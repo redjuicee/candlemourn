@@ -205,6 +205,12 @@ export class Builder {
         for (let k = 0; k < 2; k++) { const u = Math.min(len - 1, Math.floor(a - 1 + k + 0.01)); h[this.at(alongX ? x + Math.max(0, u) : x, alongX ? z : z + Math.max(0, u))] = full ? FULL : LOW; }
         this.put(full ? pick(style, Math.min(i, n - 1 - i), n, rng) : 'wall_low', X, 0, Z, rot, 1);
       }
+      // A long wall is held up by piers, 6 m apart, counted from its middle.
+      if (far && len >= 10) for (let u = (len / 2) % 6 || 6; u < len - 2; u += 6) {
+        if (u < 3) continue;
+        const X = alongX ? x + u : x - 0.12, Z = alongX ? z - 0.12 : z + u;
+        if (h[this.at(alongX ? X : x, alongX ? z : Z)] === FULL && !this.feet.some((q) => X > q.x0 - 0.3 && X < q.x1 + 0.3 && Z > q.z0 - 0.3 && Z < q.z1 + 0.3)) this.put('corner', X, 0, Z, 0, 1);
+      }
     };
     const taken = (t: Uint8Array | null, c: number) => t !== null && t[c] === 1;
     const scan = (alongX: boolean, far: boolean, h: Uint8Array, t: Uint8Array | null) => {

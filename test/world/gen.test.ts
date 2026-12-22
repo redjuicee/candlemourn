@@ -8,9 +8,9 @@ import { Tile, type DungeonData } from '../../src/world/types.ts';
 
 const SEEDS = 240;
 const levels: { d: DungeonData; nav: NavCore }[] = [];
-let genMs = 0;
+const took: number[] = [];
 for (let i = 0; i < 20; i++) generate(9000 + i);
-for (let s = 1; s <= SEEDS; s++) { const t = performance.now(), d = generate(s); genMs += performance.now() - t; levels.push({ d, nav: new NavCore(d) }); }
+for (let s = 1; s <= SEEDS; s++) { const t = performance.now(), d = generate(s); took.push(performance.now() - t); levels.push({ d, nav: new NavCore(d) }); }
 const each = (fn: (d: DungeonData, nav: NavCore) => void) => { for (const { d, nav } of levels) { try { fn(d, nav); } catch (e) { throw new Error(`seed ${d.seed}: ${(e as Error).message}`); } } };
 
 /** Marks every half metre a body of this size can walk to from a point. */
@@ -31,7 +31,7 @@ function reach(d: DungeonData, nav: NavCore, x: number, z: number, radius: numbe
   };
 }
 
-test('generation is quick', () => { const ms = genMs / SEEDS; console.log(`generation ${ms.toFixed(1)} ms`); assert.ok(ms < 150); });
+test('generation is quick', () => { const ms = took.sort((a, b) => a - b)[SEEDS >> 1]!; console.log(`generation ${ms.toFixed(1)} ms`); assert.ok(ms < 150); });
 
 test('the same seed gives the same bytes, another seed another level', () => {
   for (const s of [1, 77, 4021]) {

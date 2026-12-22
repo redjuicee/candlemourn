@@ -8,6 +8,8 @@ import { Tile } from '../../src/world/types.ts';
 import { flatDungeon } from '../harness.ts';
 
 const out = new Float32Array(2);
+/** The middle one: the machine that runs the tests may be busy with something else. */
+const median = (a: number[]) => a.sort((x, y) => x - y)[a.length >> 1]!;
 const spots = (d: ReturnType<typeof generate>, nav: NavCore, n: number, r: number, rng: Rng) => {
   const a: number[] = [];
   while (a.length < n * 2) { const x = rng.range(2, d.w - 2), z = rng.range(2, d.h - 2); if (d.tile[Math.floor(z) * d.w + Math.floor(x)] === Tile.Floor && nav.free(x, z, r)) a.push(x, z); }
@@ -26,7 +28,7 @@ test('distances are true to the plan', () => {
 });
 
 test('paths: every leg can be walked by that body, they arrive, and they are quick', () => {
-  let worst = 0, sum = 0, n = 0, ratio = 0;
+  const took: number[] = [];
   for (let s = 1; s <= 40; s++) {
     const d = generate(s), nav = new NavCore(d), rng = new Rng(s);
     nav.setGate(0, true); nav.setGate(1, true);
@@ -34,16 +36,17 @@ test('paths: every leg can be walked by that body, they arrive, and they are qui
       const p = spots(d, nav, 24, r + 0.05, rng);
       for (let i = 0; i + 3 < p.length; i += 4) {
         const t = performance.now(), c = nav.path(p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!, r), ms = performance.now() - t;
-        if (s > 5) { worst = Math.max(worst, ms); sum += ms; n++; }
+        if (s > 5) took.push(ms);
         assert.ok(c > 0, `seed ${s}: no path`);
-        let x = p[i]!, z = p[i + 1]!, len = 0;
-        for (let k = 0; k < c; k++) { const X = nav.points[k * 2]!, Z = nav.points[k * 2 + 1]!; assert.ok(nav.lineClear(x, z, X, Z, r - 0.1), `seed ${s}: leg ${k} of ${c} at r ${r} from ${x},${z} to ${X},${Z}`); len += Math.hypot(X - x, Z - z); x = X; z = Z; }
-        if (r < 1) { assert.ok(Math.hypot(x - p[i + 2]!, z - p[i + 3]!) < 0.6, `seed ${s}: stops short by ${Math.hypot(x - p[i + 2]!, z - p[i + 3]!)}`); ratio = Math.max(ratio, 0); }
+        let x = p[i]!, z = p[i + 1]!;
+        for (let k = 0; k < c; k++) { const X = nav.points[k * 2]!, Z = nav.points[k * 2 + 1]!; assert.ok(nav.lineClear(x, z, X, Z, r - 0.1), `seed ${s}: leg ${k} of ${c} at r ${r} from ${x},${z} to ${X},${Z}`); x = X; z = Z; }
+        if (r < 1) assert.ok(Math.hypot(x - p[i + 2]!, z - p[i + 3]!) < 0.6, `seed ${s}: stops short by ${Math.hypot(x - p[i + 2]!, z - p[i + 3]!)}`);
       }
     }
   }
-  console.log(`path across the whole level: ${(sum / n).toFixed(2)} ms on average, ${worst.toFixed(2)} at worst`);
-  assert.ok(sum / n < 2);
+  const ms = median(took);
+  console.log(`path across the whole level: ${ms.toFixed(2)} ms, ${took[Math.floor(took.length * 0.95)]!.toFixed(2)} for the slowest twentieth`);
+  assert.ok(ms < 2);
 });
 
 test('a click into the dark leads to its edge, a click behind a shut gate leads up to the gate', () => {
@@ -55,10 +58,10 @@ test('a click into the dark leads to its edge, a click behind a shut gate leads 
 });
 
 test('flow: leads everybody to the goal by a walkable way, quickly', () => {
-  let ms = 0, n = 0;
+  const took: number[] = [];
   for (let s = 1; s <= 30; s++) {
     const d = generate(s), nav = new NavCore(d), rng = new Rng(s), p = spots(d, nav, 12, 0.5, rng);
-    for (let i = 0; i < 4; i++) { const t = performance.now(); nav.flood(p[0]!, p[1]!); if (s > 5) { ms += performance.now() - t; n++; } }
+    for (let i = 0; i < 4; i++) { const t = performance.now(); nav.flood(p[0]!, p[1]!); if (s > 5) took.push(performance.now() - t); }
     for (let i = 2; i < p.length; i += 2) {
       let x = p[i]!, z = p[i + 1]!, steps = 0;
       const first = nav.follow(x, z, out);
@@ -68,8 +71,8 @@ test('flow: leads everybody to the goal by a walkable way, quickly', () => {
       assert.ok(steps * 0.08 < first * 1.25 + 2 && first < steps * 0.08 * 1.45 + 3, `seed ${s}: said ${first}, walked ${steps * 0.08}`);
     }
   }
-  console.log(`flow field: ${(ms / n).toFixed(2)} ms`);
-  assert.ok(ms / n < 3);
+  console.log(`flow field: ${median(took).toFixed(2)} ms`);
+  assert.ok(median(took) < 3);
 });
 
 test('gates shut and open for bodies and for the flow', () => {

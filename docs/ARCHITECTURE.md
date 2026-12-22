@@ -15,12 +15,28 @@ input ─► Simulation (fixed 60 Hz, no rendering, runs headless in Node) ─�
 
 `player` → `enemies` → `boss` → `combat` (skills, projectiles, zones) → `status` → `movement` → `loot` → `level` → `corpses` → animation time.
 
+## The level
+
+`world/gen.ts` turns a seed into `DungeonData`. It draws one plan with the last door to the north and, for half of the seeds, turns it over its diagonal; `world/build.ts` has the frames that make that possible and the pass that puts walls round whatever was painted. `node tools/map.mjs <dir> <seed...>` draws seeds from above.
+
+- **All floor is at y = 0**, except the eight steps before the last door, which go down 5 cm each (`DungeonData.ground`; movement adds it to `Transform.y`). The strip behind the eighth step has no slab on purpose: it is the gap.
+- `stairs` pieces are for looking at only. They climb from their +z end to their -z end, out of a far wall, behind an `arch`.
+- `pieces.lit` is 0 for candles nobody has lit. Every `chest` has a `chest_open` in the same place; show the one that `level.chestsOpen` asks for. The candle at nine in the Belfry is the only unlit one 3 m from that lamp.
+- `solids` are the exact footprints of props. The bench in the Keeping has none, because the first sweep takes it.
+- `packs` say when a pack comes in: `minLamps` lamps lit, or called by lamp `wave`. `systems/level.ts` makes them when the player is within 31 m, four bodies a step.
+- `gates[0]` is the last door (three lamps). `gates[1]` is the door of the Keeping: open until the player is inside, shut until they die or win.
+- Brazier events: 0..2 are the vigil lamps, 3..6 the arena lamps, 8..10 the braziers before the last door (`gateBraziers`).
+
+`NavCore` holds one distance field, sampled every 25 cm, for walls, props and gates. Movement, line tests and paths all read it. The main thread and the worker each have one; paths and the flow field are worked out in the worker only.
+
+**Bodies.** Set `Motion.vx/vz` every step. A knockback of v m/s carries a body v / 9 metres. Bodies queue behind each other instead of pushing on, unless one has more than 2.5 times the other's mass; the player always shoves. After placing a body by hand call `onLevelFloor(e)`.
+
 ## Who owns what
 
 | Area | Files | Exports others rely on |
 | --- | --- | --- |
 | Engine | `src/engine/**`, `src/main.ts`, `index.html`, `bench/**` | `View`, `Presenter`, render pipeline, character and dungeon renderers, overlay, benchmark |
-| World | `src/world/**`, `src/game/systems/movement.ts`, `src/game/systems/level.ts` | `createWorldClient(): Promise<{ generate(seed): Promise<DungeonData>, nav(d): Nav }>` in `world/client.ts`; pure functions in `world/gen.ts` and `world/navcore.ts`; `movementSystem`, `levelSystem` |
+| World | `src/world/**`, `src/game/systems/movement.ts`, `src/game/systems/level.ts` | `createWorldClient(): Promise<{ generate(seed): Promise<DungeonData>, nav(d): Nav }>` in `world/client.ts`; pure functions in `world/gen.ts` and `world/navcore.ts`; `movementSystem`, `createLevelSystem({ spawnEnemy, spawnOsmer, dropLoot, wakePack })`; `createLocalNav(d)` in `world/localnav.ts` for tests |
 | Combat | `src/game/player/**`, `src/game/systems/{combat,status,loot}.ts`, `src/game/data/{skills,items}.ts` | `spawnPlayer(g)`, `playerSystem`, `combatSystem`, `statusSystem`, `lootSystem`, `fireProjectile(...)`, `addZone(...)` (both also used by enemies) |
 | Enemies | `src/game/enemies/**`, `src/game/systems/corpses.ts`, `src/game/data/enemies.ts` | `spawnEnemy(g, model, x, z, rot, pack, pose, level): number`, `enemySystem`, `bossSystem`, `spawnOsmer(g, x, z)`, `corpseSystem` |
 | Sound and UI | `src/audio/**`, `src/ui/**` | `audioPresenter`, `uiPresenter` |
