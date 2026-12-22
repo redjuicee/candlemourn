@@ -315,7 +315,7 @@ input[type=range]::-moz-range-thumb { width: 1.3rem; height: 2.6rem; border: 0; 
 .ending { background: #050403; transition: opacity 2.4s; }
 .ending.on { transition: opacity 2.4s; }
 .ending .dark { position: absolute; left: 0; right: 0; top: 44%; text-align: center; font-size: 3rem; color: var(--tallow); }
-.book { position: absolute; left: 50%; top: 5rem; bottom: 17rem; width: 82rem; margin-left: -41rem; padding: 4rem 7rem; opacity: 0; transition: opacity 1.6s; }
+.book { position: absolute; left: 0; right: 0; top: min(5rem, 4vh); bottom: 17rem; width: min(82rem, 96vw); margin: 0 auto; padding: min(4rem, 5vh) 7rem; opacity: 0; transition: opacity 1.6s; }
 .book.on { opacity: 1; }
 .window { height: 100%; overflow: hidden; }
 .entries { position: relative; }
