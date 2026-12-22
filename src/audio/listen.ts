@@ -40,7 +40,7 @@ function crowd(s: SoundStage, rng: Rng, dt: number) {
 interface Spec { kind: 'music' | 'fight' | 'sound' | 'room'; state?: MusicState; place?: Place; heat?: number; seconds: number; name?: SoundName; volume?: number }
 async function measure(q: Spec) {
   const rate = 44100, ctx = new OfflineAudioContext(2, Math.ceil(q.seconds * rate), rate), s = new SoundStage(ctx, bank), rng = new Rng(4), vol = (q.volume ?? 1) * DEFAULTS.volMaster;
-  s.mixer.volume(Group.Sound, DEFAULTS.volSound * vol, 0.001); s.mixer.volume(Group.Music, DEFAULTS.volMusic * vol, 0.001); s.mixer.volume(Group.Room, DEFAULTS.volRoom * vol, 0.001); s.mixer.volume(Group.Voice, DEFAULTS.volVoice * vol, 0.001);
+  s.mixer.volume(Group.Sound, DEFAULTS.volSound * vol, 0.001); s.mixer.volume(Group.Music, DEFAULTS.volMusic * vol, 0.001); s.mixer.volume(Group.Room, DEFAULTS.volRoom * vol, 0.001); s.mixer.volume(Group.Voice, DEFAULTS.volVoice * vol, 0.001); s.mixer.volume(Group.Warn, DEFAULTS.volSound * vol, 0.001);
   s.enter(q.place ?? 'names'); if (q.kind === 'music' || q.kind === 'fight') { s.music.set(q.state ?? 'fight'); s.music.heat = q.heat ?? 1; }
   if (q.kind === 'sound') s.mixer.play(soundId(q.name!), 1, 1, 0, 18000, 0.05);
   let peakVoices = 0; const every = 128 * 6 / rate, frame = () => { s.music.tick(ctx.currentTime); if (q.kind !== 'sound') s.ambience(every); if (q.kind === 'fight') for (let i = 0; i < 1; i++) crowd(s, rng, every); peakVoices = Math.max(peakVoices, s.mixer.busy()); };
@@ -74,7 +74,7 @@ async function fight(q: FightSpec) {
   const stage = ears.offline(ctx, bank, g), m = stage.mixer, play = m.play.bind(m), only = q.only && new Set(q.only.map(soundId)), but = q.but && new Set(q.but.map(soundId));
   if (only || but) {
     m.play = (id, ...rest) => { const v = play(id, ...rest); if (v && (only ? !only.has(id) : but!.has(id))) { v.gain.gain.cancelScheduledValues(0); v.gain.gain.setValueAtTime(0, ctx.currentTime); } return v; };
-    m.volume(Group.Music, 0, 0.0001); m.volume(Group.Room, 0, 0.0001);
+    if (only) { m.volume(Group.Music, 0, 0.0001); m.volume(Group.Room, 0, 0.0001); }
   }
   const view = { focusX: 0, focusZ: 0 } as unknown as View, news = g.events.reader(), log: { t: number; type: string; what: number; kind: number; w: number; x: number; z: number }[] = [], names = Object.entries(Ev), at = new Map(names.map(([k, v]) => [v as number, k]));
   let steps = 0, peak = 0;

@@ -154,8 +154,8 @@ i, em { font-style: normal; }
 .notice.treasure h2 { color: #ffc77c; }
 .notice.learned p, .notice.treasure p { font-style: normal; font-size: 2rem; }
 
-.names { right: 2.6rem; bottom: calc(var(--hu) * 18.7 + 2rem); width: min(62rem, 94vw); display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; }
-.names p { display: flex; align-items: center; gap: .9rem; padding: .3rem 1rem .4rem 5rem; font-size: 1.8rem; font-style: italic; color: var(--bone); background: linear-gradient(90deg, transparent, rgba(5,4,3,.7) 22%); text-shadow: 0 .1rem .2rem #000; }
+.names { right: 2.6rem; bottom: calc(var(--hu) * 18.7 + 6.4rem); z-index: 1; width: min(62rem, 94vw); display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; }
+.names p { display: flex; align-items: center; gap: .9rem; padding: .3rem 1rem .4rem 5rem; font-size: 1.8rem; font-style: italic; color: var(--bone); background: linear-gradient(90deg, transparent, rgba(5,4,3,.88) 16%); text-shadow: 0 .1rem .2rem #000; }
 .names svg { flex: none; width: 1.8rem; height: 1.8rem; color: var(--ember); }
 
 .speech { left: 0; right: 0; top: 13.5rem; width: min(90rem, 100vw); margin: 0 auto; text-align: center; }

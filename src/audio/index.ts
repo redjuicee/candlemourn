@@ -10,7 +10,7 @@ import type { Presenter, View } from '../engine/view.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
 import { Anim, Corpse, Fighter, Health, Model, Transform } from '../game/components.ts';
 import type { Game } from '../game/game.ts';
-import { Clip, ModelId, Rarity, Side, SkillId, UiSound, type Place } from '../game/ids.ts';
+import { Clip, ModelId, Rarity, Side, SkillId, TelegraphShape, UiSound, type Place } from '../game/ids.ts';
 import { OSMER } from '../game/text.ts';
 import type { Query } from '../core/ecs.ts';
 import { onSetting, settings } from '../ui/settings.ts';
@@ -25,7 +25,7 @@ const N = {
   snuffFall: id('snuffFall'), snuffLand: id('snuffLand'), finish: id('finish'), dawnDraw: id('dawnDraw'), dawnBurst: id('dawnBurst'), gutter: id('gutter'), step: id('step'), drink: id('drink'),
   hurt: id('hurt'), pin: id('pin'), low: id('low'), footStone: id('footStone'), footWax: id('footWax'), crit: id('crit'), burnTick: id('burnTick'), claws: id('claws'), footHeavy: id('footHeavy'), footSoft: id('footSoft'),
   swipeWax: id('swipeWax'), lunge: id('lunge'), leap: id('leap'), lob: id('lob'), splat: id('splat'), slamRise: id('slamRise'), slam: id('slam'), sweepIron: id('sweepIron'),
-  osmerSweep: id('osmerSweep'), osmerFloor: id('osmerFloor'), osmerReach: id('osmerReach'), osmerSnuffout: id('osmerSnuffout'), osmerSummon: id('osmerSummon'), osmerStrike: id('osmerStrike'), phase: id('phase'), murmur: id('murmur'),
+  osmerSweep: id('osmerSweep'), osmerFloor: id('osmerFloor'), osmerRise: id('osmerRise'), osmerGasp: id('osmerGasp'), osmerReach: id('osmerReach'), osmerSnuffout: id('osmerSnuffout'), osmerSummon: id('osmerSummon'), osmerStrike: id('osmerStrike'), phase: id('phase'), murmur: id('murmur'),
   lampLit: id('lampLit'), lampOut: id('lampOut'), gate: id('gate'), chest: id('chest'), pickup: id('pickup'), levelUp: id('levelUp'), denied: id('denied'), wentOut: id('wentOut'), relit: id('relit'), greatOut: id('greatOut'), bell: id('bell'), houndBreath: id('houndBreath'),
 };
 const LOOT = [id('lootPlain'), id('lootKept'), id('lootCherished')];
@@ -86,8 +86,17 @@ export class SoundStage {
       this.mixer.play(SMALL_ID[i]!, 0.6 + this.random() * 0.9, 0.85 + this.random() * 0.3, this.random() * 1.6 - 0.8, 1800 + this.random() * 6000, 0, Group.Room, 1.2);
     }
   }
+  /** The last few heavy blows of the dead: when and where. */
+  private readonly slams = new Float64Array(12).fill(-99); private slam = 0; private floorAt = -99;
+  /** How loud a blow is that follows another on the same spot: a ring running outwards is not a second clapper. */
+  private echo(x: number, z: number, t: number, within: number, share: number) {
+    let again = false; const s = this.slams;
+    for (let i = 0; i < 12; i += 3) if (t - s[i]! < within && Math.abs(s[i + 1]! - x) + Math.abs(s[i + 2]! - z) < 1) again = true;
+    s[this.slam] = t; s[this.slam + 1] = x; s[this.slam + 2] = z; this.slam = (this.slam + 3) % 12;
+    return again ? share : 1;
+  }
   /** Ways that more than one thing sounds. */
-  impact(skill: number, x: number, z: number, w = 0) {
+  impact(skill: number, x: number, z: number) {
     const m = this.mixer, t = m.ctx.currentTime;
     switch (skill) {
       case SkillId.Lance: m.playAt(N.lanceBurst, x, z); break;
@@ -95,9 +104,10 @@ export class SoundStage {
       case SkillId.Snuff: m.playAt(N.snuffLand, x, z); m.duck(0.6, 0.15); break;
       case SkillId.Dawnfall: m.playAt(N.dawnBurst, x, z); m.duck(0.25, 1.3); m.playAt(N.gutter, x, z, 1, 1, t + 1.5); break;
       case SkillId.WaxLob: m.playAt(N.splat, x, z); break;
-      // The ring that follows the clapper is the same blow, further off.
-      case SkillId.TollSlam: m.playAt(N.slam, x, z, w > 0 ? 0.5 : 1); m.duck(0.5, 0.3); break;
-      case SkillId.OsmerFloor: m.playAt(N.osmerFloor, x, z); m.duck(0.5, 0.6); break;
+      // The ring that follows the clapper is the same blow, further off and lighter.
+      case SkillId.TollSlam: { const k = this.echo(x, z, t, 0.8, 0.3); m.playAt(N.slam, x, z, k, k < 1 ? 1.3 : 1); if (k === 1) m.duck(0.5, 0.3); break; }
+      // Eight spokes land together and are one sound (its gap sees to that); rings follow each other and only the first is whole.
+      case SkillId.OsmerFloor: { if (t - this.floorAt < 0.05) break; const k = t - this.floorAt < 1.1 ? 0.45 : 1; this.floorAt = t; m.playAt(N.osmerFloor, x, z, k); if (k === 1) m.duck(0.5, 0.6); break; }
       case SkillId.OsmerFrenzy: m.playAt(N.osmerStrike, x, z); break;
       default:
     }
@@ -142,7 +152,7 @@ export class Sound implements Presenter {
   private touched = false; private lastTime = 0;
   private volumes() {
     const m = this.stage?.mixer; if (!m) return; const s = settings, a = s.volMaster, low = this.pausedFor ? 0.6 : 1;
-    m.volume(Group.Sound, a * s.volSound); m.volume(Group.Room, a * s.volRoom * low); m.volume(Group.Music, a * s.volMusic * low); m.volume(Group.Voice, a * s.volVoice); m.volume(Group.Ui, a * s.volSound);
+    m.volume(Group.Sound, a * s.volSound); m.volume(Group.Room, a * s.volRoom * low); m.volume(Group.Music, a * s.volMusic * low); m.volume(Group.Voice, a * s.volVoice); m.volume(Group.Ui, a * s.volSound); m.volume(Group.Warn, a * s.volSound);
   }
   private ui(c: number) { this.stage?.mixer.play(UI[c] ?? N.denied, c === UiSound.Error ? 0.8 : 1, 1, 0, 18000, 0, Group.Ui); }
   private clear() { this.place = ''; this.heat = 0; this.hp = 1; this.state = 'playing'; this.censer = null; this.bellIn = -1; this.endAt = 0; this.stage?.hush(0, 0.5); this.stage?.music.set('none'); }
@@ -238,9 +248,9 @@ export class Sound implements Presenter {
         break;
       }
       case Ev.Cast: this.cast(m, c, b, x, z, ev.w[i]!); break;
-      case Ev.Impact: s.impact(c, x, z, ev.w[i]!); break;
+      case Ev.Impact: s.impact(c, x, z); break;
       case Ev.ProjectileEnd: if (c === SkillId.Lance) m.playAt(N.lanceBurst, x, z, 0.7); break;
-      case Ev.Telegraph: this.warned(m, b, x, z, ev.w[i]!); break;
+      case Ev.Telegraph: this.warned(m, b, c, x, z, ev.w[i]!); break;
       case Ev.Step: {
         const k = a >= 0 ? Model.id[a]! : 0;
         if (mine) m.play(this.place === 'pouring' || this.place === 'keeping' ? N.footWax : N.footStone, 1, 1, c ? 0.05 : -0.05);
@@ -281,23 +291,32 @@ export class Sound implements Presenter {
       default:
     }
   }
-  /** The dead announce themselves: the sound is timed so that its weight falls when the blow does. */
-  private warned(m: Mixer, skill: number, x: number, z: number, lands: number) {
-    const t = m.ctx.currentTime, at = (before: number) => t + Math.max(0, lands - before);
+  /** The dead announce themselves: the sound is timed so that its weight falls when the blow does. The big ones are heard over everybody else. */
+  private warned(m: Mixer, skill: number, shape: number, x: number, z: number, lands: number) {
+    const now = m.ctx.currentTime;
     switch (skill) {
-      case SkillId.TallowSwipe: m.playAt(N.swipeWax, x, z, 0.9, 1, at(0.14)); break;
-      case SkillId.TallowLunge: m.playAt(N.lunge, x, z, 1, 1, at(0.4)); break;
-      case SkillId.HoundLeap: m.playAt(N.leap, x, z, 1, 1, at(0.4)); break;
+      case SkillId.TallowSwipe: m.playAt(N.swipeWax, x, z, 0.9, 1, before(now, lands, 0.14)); break;
+      case SkillId.TallowLunge: m.playAt(N.lunge, x, z, 1, 1, before(now, lands, 0.4)); break;
+      case SkillId.HoundLeap: this.big(m, N.leap, x, z, now, lands, 0.62); break;
       case SkillId.WaxLob: m.playAt(N.lob, x, z); break;
-      case SkillId.LadleSwipe: m.playAt(N.swipeWax, x, z, 1, 0.9, at(0.14)); break;
-      case SkillId.TollSlam: if (lands > 0.5) m.playAt(N.slamRise, x, z, 1, 1, at(0.95)); break;
-      case SkillId.TollSweep: m.playAt(N.sweepIron, x, z, 1, 1, at(0.4)); break;
-      case SkillId.OsmerSweep: m.playAt(N.osmerSweep, x, z, 1, 1, at(0.6)); break;
-      case SkillId.OsmerReach: m.playAt(N.osmerReach, x, z, 1, 1, at(0.5)); break;
+      case SkillId.LadleSwipe: m.playAt(N.swipeWax, x, z, 1, 0.9, before(now, lands, 0.14)); break;
+      case SkillId.TollSlam: if (shape !== TelegraphShape.Ring) this.big(m, N.slamRise, x, z, now, lands, 1); break;
+      case SkillId.TollSweep: this.big(m, N.sweepIron, x, z, now, lands, 0.4); break;
+      case SkillId.OsmerSweep: this.big(m, N.osmerSweep, x, z, now, lands, 0.6); break;
+      case SkillId.OsmerFloor: if (shape !== TelegraphShape.Ring) this.big(m, N.osmerRise, x, z, now, lands, 1.25); break;
+      case SkillId.OsmerReach: this.big(m, N.osmerReach, x, z, now, lands, 0.5); break;
+      case SkillId.OsmerFrenzy: this.big(m, N.osmerGasp, x, z, now, lands, 0.6); break;
       default:
     }
   }
+  /** lead: seconds into the sound at which the blow falls. */
+  private big(m: Mixer, sound: number, x: number, z: number, now: number, lands: number, lead: number) {
+    m.playAt(sound, x, z, 1, 1, before(now, lands, lead), Group.Warn);
+    const dx = x - m.x, dz = z - m.z; if (dx * dx + dz * dz < 196) m.heed(lands);
+  }
 }
+/** When a sound has to start for the moment `lead` seconds into it to fall together with the blow. */
+const before = (now: number, lands: number, lead: number) => now + Math.max(0, lands - lead);
 
 const sound = new Sound();
 export const audioPresenter: Presenter = sound;
