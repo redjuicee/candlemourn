@@ -71,11 +71,11 @@ test('A Full Can of Oil: 40 more Flame, there at once, and more light', () => {
   assert.equal(b[0], FLAME.max + K.oil.flame); near(b[1] / a[1], 1 + K.oil.light);
 });
 test('A New Wick: every blow gives half as much Flame again, in a crowd too', () => {
-  const got = (id: KindnessId | null, many: number) => { const r = room(id); r.g.ps.flame = 40; for (let i = 0; i < many; i++) post(r.g, 21.4, 19.6 + i * 0.1); press(r.g, BUTTON[0]!, 22, 20); r.run(3); return r.g.ps.flame - 40; };
+  const got = (id: KindnessId | null, many: number) => { const r = room(id); r.g.ps.flame = 40; for (let i = 0; i < many; i++) post(r.g, 21.4, 19.6 + i * 0.1); r.run(1.5); press(r.g, BUTTON[0]!, 22, 20); r.run(2.2); return r.g.ps.flame - 40; };
   near(got('wick', 1) / got(null, 1), 1.5, 0.06); near(got('wick', 9) / got(null, 9), 1.5, 0.08);
 });
 test('Whetstone, Second Thoughts, Steady Hands: the left button, the right, Q and W', () => {
-  const hurt = (id: KindnessId | null, at: number, cls = M) => { const r = room(id, cls), e = post(r.g, cls === T ? 23 : 21.4, 20, 1e5); if (cls === B) alone(r); use(r, at, 21.6, 20); return lost(e); };
+  const hurt = (id: KindnessId | null, at: number, cls: number = M) => { const r = room(id, cls), e = post(r.g, cls === T ? 23 : 21.4, 20, 1e5); if (cls === B) alone(r); use(r, at, 21.6, 20); return lost(e); };
   for (const cls of [M, R, S, T, B]) near(hurt('whetstone', Bar.Main, cls) / hurt(null, Bar.Main, cls), 1 + K.whetstone.more, 0.06);
   for (const cls of [M, R, S]) near(hurt('second', Bar.Second, cls) / hurt(null, Bar.Second, cls), 1 + K.second.more, 0.04);
   for (const at of [Bar.Q, Bar.W]) for (const cls of [M, S]) near(hurt('steady', at, cls) / hurt(null, at, cls), 1 + K.steady.more, 0.04);
@@ -129,7 +129,7 @@ test('Mind Your Backs: a step knocks over whoever is in the way', () => {
 test('Said Twice: every fourth skill happens again by itself, for nothing, whatever it is, for all five', () => {
   // What the fourth one leaves behind, against three and one without it: more of whatever it does.
   const worth = (cls: number, at: number, id: KindnessId | null) => {
-    const r = room(id, cls), e = post(r.g, 21.6, 20, 1e6), f = post(r.g, 18.4, 20, 1e6); r.run(0.6);
+    const r = room(id, cls), e = post(r.g, 21.6, 20, 1e6), f = post(r.g, cls === M && at === Bar.E ? 15.6 : 18.4, 20, 1e6); r.run(0.6); // two candles hurt nobody twice: the second stands behind her
     P.said = 3; r.g.ps.level = 5; r.g.ps.flame = r.g.ps.flameMax; const had = r.g.ps.flame;
     // The Bell, the Muffle and the Queen take their time.
     if (at === Bar.Q && cls === M) { press(r.g, BUTTON[at]!, 21.6, 20); r.run(1); release(r.g, BUTTON[at]!); r.run(2); } else { tap(r.g, BUTTON[at]!, 21.6, 20); r.run(9); }

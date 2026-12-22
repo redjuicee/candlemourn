@@ -385,7 +385,7 @@ function smallLights(g: Game) {
     const a = g.time * L.turn + i * TAU / n;
     lights.x[i] = px + Math.sin(a) * L.radius; lights.z[i] = pz + Math.cos(a) * L.radius;
   }
-  const near = collectCircle(g, Side.Mourner, px, pz, L.radius + 0.5), rest = 0.6 * TAU / (L.turn * n);
+  const near = collectCircle(g, Side.Mourner, px, pz, L.radius + 0.5), rest = 0.9 * TAU / (L.turn * n);
   for (let k = 0; k < near; k++) {
     const t = hits[k]!;
     if (g.time - litAt[t]! < rest || !awake(g, t)) continue;
