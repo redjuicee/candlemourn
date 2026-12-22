@@ -5,7 +5,7 @@
 import { SkillId } from '../ids.ts';
 import type { Patch, Shot } from './skills.ts';
 
-export const TELLER = { hp: 104, hpPerLevel: 15, speed: 5.4 } as const;
+export const TELLER = { hp: 96, hpPerLevel: 14, speed: 5.4 } as const;
 
 /** Every one of her bees that flies: how fast, how wide it hits, and how sharply it turns after somebody (radians per second at first, and more with every second). */
 export const BEE = {
@@ -20,7 +20,7 @@ export const BEE = {
 export const TELL = {
   damage: [7, 7, 5.5] as readonly number[], bees: [1, 1, 3] as readonly number[],
   /** Flame for each bee that arrives. */
-  flame: [2.5, 2.5, 1] as readonly number[],
+  flame: [2.2, 2.2, 0.9] as readonly number[],
   push: [1.2, 1.2, 1.6] as readonly number[],
   contact: [0.15, 0.15, 0.24] as readonly number[], total: [0.42, 0.42, 0.62] as readonly number[],
   /** How far they fly, and from where she begins by herself. */
@@ -37,7 +37,7 @@ export const SMOKE = {
 } as const;
 
 export const SKEP = {
-  cost: 24, cooldown: 7, life: 9, most: 2, ahead: 0.95,
+  cost: 26, cooldown: 7, life: 9, most: 2, ahead: 0.95,
   damage: 3.8, every: 0.5, reach: 5, speed: 12, first: 0.35,
   /** Hives that are left behind by a Black Ribbon (Old Marrable's Bee Bonnet): how long, how big, and how many may stand at once. */
   smallLife: 4, smallSize: 0.62, small: 4,
@@ -55,7 +55,7 @@ export const HONEY = {
 } as const;
 
 export const CRAPE = {
-  cost: 22, cooldown: 11, reach: 10.5, life: 5, dps: 12, every: 0.25,
+  cost: 26, cooldown: 11, reach: 10.5, life: 5, dps: 12, every: 0.25,
   /** Those who stand this near to him get this share of it. */
   near: 1.3, share: 0.5,
   /** When he is finished: seconds added, how often it moves on, how far, and how fast it flies there. */

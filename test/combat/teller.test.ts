@@ -205,5 +205,5 @@ test('getting up again takes everything back, and nothing of hers hurts a corpse
   resetPlayerState(g); g.input.held = 0; run(0.05);
   assert.equal(hivesOf(g), 0); assert.equal(g.world.query(Transform, Zone).count, 0); assert.ok(!smoked(g, e));
   const hp = Health.hp[e]!; run(2); assert.equal(Health.hp[e], hp);
-  die(g, e, g.player, 1, 0); run(1); assert.equal(TELLER.hp, 104);
+  die(g, e, g.player, 1, 0); run(1); assert.equal(Health.max[g.player], TELLER.hp + 5 * TELLER.hpPerLevel);
 });

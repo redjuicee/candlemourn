@@ -25,7 +25,7 @@ def straw():
 
 
 def honey(k=0.9):
-    return mat(f'honey{k}', (0.85, 0.4, 0.03), 0.1, vary=0.15, bump=0.0, sss=0.4, coat=1.0, emit=(1.0, 0.46, 0.03), emit_k=k, ao=0.2)
+    return mat(f'honey{k}', (0.8, 0.36, 0.02), 0.1, vary=0.25, bump=0.0, sss=0.4, coat=1.0, emit=(1.0, 0.46, 0.03), emit_k=k, ao=0.2)
 
 
 def comb():
@@ -98,6 +98,7 @@ def key(m, xf=None, bow='ring', long=1.35, r=0.075, teeth=((0, 0.3), (0.16, 0.2)
         for s in (-1, 1):
             ring(bow_r * 0.6, bow_t, m, xf=xf @ T(s * bow_r * 0.62, 0, 0.06) @ R(90, 'X'), n=44)
         ring(bow_r * 0.42, bow_t * 0.9, m, xf=xf @ T(0, 0, bow_r * 0.75) @ R(90, 'X'), n=40)
+        tube([(0, 0, 0.04), (0, 0, -bow_r)], bow_t * 1.05, m, n=6, xf=xf)
     elif bow == 'cross':
         ring(bow_r, bow_t, m, xf=xf @ R(90, 'X'), n=60)
         tube([(0, 0, -bow_r), (0, 0, bow_r)], bow_t * 0.85, m, n=6, xf=xf)
@@ -130,7 +131,7 @@ def skep(xf=None, k=1.0, door=True):
                 ball(0.036, tie, xf=xf @ T((r + 0.062) * math.cos(a), (r + 0.062) * math.sin(a), z + 0.05) @ R(math.degrees(a) * 0 + 25), sx=0.5, sz=1.7, seg=8)
     lathe([(0.001, -0.84), (0.76, -0.84), (0.7, -0.3), (0.5, 0.35), (0.001, 0.66)], st, xf=xf, seg=40)
     if door:
-        ball(0.2, mat('door', (0.01, 0.006, 0.004), 1.0, vary=0, bump=0, ao=0, emit=(1.0, 0.42, 0.04), emit_k=0.55), xf=xf @ T(0.04, -0.9, -0.6), sy=0.35, sz=0.95, seg=24)
+        ball(0.2, mat('door', (0.01, 0.006, 0.004), 1.0, vary=0, bump=0, ao=0, emit=(1.0, 0.42, 0.04), emit_k=0.05), xf=xf @ T(0.04, -0.9, -0.6), sy=0.35, sz=0.95, seg=24)
         ring(0.2, 0.04, st, xf=xf @ T(0.04, -0.95, -0.6) @ R(90, 'X'), n=36)
 
 
@@ -184,7 +185,7 @@ def skep_():  # Set down a hive. It minds the place by itself for a while.
 
 @skill(3)
 def honey_():  # Throw a comb. Whoever walks in it is not walking far.
-    c, h, lit = comb(), honey(1.1), honey(2.2)
+    c, h, lit = comb(), honey(0.12), honey(0.5)
     q = 0.235
     cells = [(i, j) for j in range(-2, 3) for i in range(-2, 3)]
     tilt = T(-0.05, 0, 0.36) @ R(-14)
@@ -205,7 +206,7 @@ def honey_():  # Throw a comb. Whoever walks in it is not walking far.
 
 @skill(4)
 def ribbon():  # Tie one on. The swarm settles there, and moves house when it is done.
-    b = mat('crape', (0.035, 0.03, 0.036), 0.5, vary=0.3, scale=18, bump=0.35, bump_scale=40, sheen=0.9)
+    b = mat('crape', (0.016, 0.014, 0.018), 0.38, vary=0.3, scale=18, bump=0.12, bump_scale=60, sheen=0.2)
     for s in (-1, 1):
         def loop(w, y0):
             p = smooth_path([(0, 0, 0.32), (0.42 * s, y0, 0.72), (0.98 * s, y0, 0.86), (1.12 * s, y0 * 0.5, 0.42), (0.7 * s, -y0, 0.12), (0, 0, 0.24)], 44)
@@ -325,7 +326,7 @@ def back_door_key():  # Everybody knew which flowerpot.
 
 @keepsake
 def larder_key():  # The jam was counted. She let it be known.
-    glass = mat('jar', (0.36, 0.02, 0.02), 0.08, vary=0.1, bump=0, coat=1, emit=(0.8, 0.05, 0.02), emit_k=0.5, sss=0.3)
+    glass = mat('jar', (0.2, 0.012, 0.016), 0.07, vary=0.3, scale=3, bump=0, coat=1, emit=(0.8, 0.05, 0.02), emit_k=0.06, sss=0.2)
     xf = T(-0.4, 0.2, -0.36)
     lathe(curve_prof([(0.001, -0.72), (0.5, -0.72), (0.56, -0.62), (0.56, 0.24), (0.46, 0.4), (0.42, 0.52)], 40), glass, xf=xf, sharp=60)
     g = cloth('gingham', (0.6, 0.5, 0.36))
@@ -400,7 +401,7 @@ def honey_spoon():  # She said it was for her chest. It was not for her chest.
     g = mat('ringgold', (0.95, 0.56, 0.18), 0.2, 1.0, vary=0.12, bump=0.06, edge=0.3)
     ring(0.7, 0.085, g, xf=T(0, 0, -0.32) @ R(90, 'X') @ R(12, 'Y'), wide=1.5)
     # six little cells for a stone, and what has run out of them
-    h, lit = honey(1.2), honey(3.0)
+    h, lit = honey(0.35), honey(1.6)
     for i in range(7):
         a = 2 * PI * i / 6 + PI / 6
         x, z = (0, 0) if i == 6 else (0.27 * math.cos(a), 0.27 * math.sin(a))
