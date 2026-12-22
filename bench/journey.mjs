@@ -100,6 +100,10 @@ try {
     const l = await page.evaluate(() => window.candlemourn.g.dungeon.lamps[0]);
     await walk(l.x, l.z, 1.9, 30, (s) => s.lamps > 0); await until('the lamp taking', (s) => s.lamps === 1, 25); await wait(1500); await shot('2-lamp'); await clear(13, 60);
   });
+  await part('a kindness, from a dish', async () => {
+    const s = await until('the dishes', (s) => page.evaluate(() => window.candlemourn.g.run.offers.length === 3), 20), o = await page.evaluate(() => { const o = window.candlemourn.g.run.offers[1]; return { x: o.x, z: o.z, k: o.kind }; });
+    await click(o.x, 0.3, o.z); await until('having it', () => page.evaluate((k) => window.candlemourn.g.run.gifts[k] === 1 && !window.candlemourn.g.run.offers.length, o.k), 25); return `number ${o.k}`;
+  });
   await part('some keepsakes, picked up', async () => {
     // Laid down as the dead leave them, and walked over.
     await page.evaluate(() => { const g = window.candlemourn.g, s = window.J.state(); g.ps.pennies = 3000; for (let i = 0; i < 14; i++) window.__cm.dropLoot(g, s.x + Math.cos(i) * 1.2, s.z + Math.sin(i) * 1.2, 3, 0); });
@@ -107,7 +111,7 @@ try {
     for (let i = 0; i < 25 && (await look()).bag.length < 5; i++) { const f = await lying(); if (!f) break; await click(f.x, 0, f.z); await wait(500); }
     const e = await look(); need(e.bag.length > 0 && e.worn.some(Boolean), `bag ${e.bag.length}, from ${s.bag.length}`); return `${e.bag.length} in the bag, ${e.worn.filter(Boolean).length} worn`;
   });
-  await part('her keepsakes page', async () => { await page.keyboard.press('KeyI'); await page.locator('.pg-keepsakes.on').waitFor({ state: 'visible' }); await wait(400); const s = await look(), i = s.bag.length - 1; await press('.pg-keepsakes .grid.bag .cell', i); await until('having put it on', (e) => JSON.stringify(e.worn) !== JSON.stringify(s.worn)); await shot('3-keepsakes'); await page.keyboard.press('KeyI'); await page.keyboard.press('KeyM'); await wait(700); await shot('4-map'); await page.keyboard.press('KeyM'); });
+  await part('her keepsakes page', async () => { await page.keyboard.press('KeyI'); await page.locator('.pg-keepsakes.on').waitFor({ state: 'visible' }); await wait(1200); const s = await look(), i = s.bag.length - 1; await press('.pg-keepsakes .grid.bag .cell', i); await until('having put it on', (e) => JSON.stringify(e.worn) !== JSON.stringify(s.worn)); await shot('3-keepsakes'); await page.keyboard.press('KeyI'); await page.keyboard.press('KeyM'); await wait(700); await shot('4-map'); await page.keyboard.press('KeyM'); });
   await part('through the door', async () => { const d = await page.evaluate(() => { const d = window.candlemourn.g.dungeon.home.doors[0]; return { x: d.x, z: d.z, ox: d.x + Math.sin(d.rot) * 2.4, oz: d.z + Math.cos(d.rot) * 2.4 }; }); await walk(d.ox, d.oz, 1, 25); await clear(13, 30); await click(d.x, 1, d.z); await until('being home', (s) => s.inside, 25); await wait(900); await shot('5-home'); });
   await part('buying and selling, Bess', async () => {
     await talk(2, 'pg-trade'); const s = await look(); await press('.pg-trade .ware'); const b = await until('having bought', (e) => e.pennies < s.pennies && e.bag.length === s.bag.length + 1);
@@ -124,7 +128,7 @@ try {
     need(JSON.parse(s.saved ?? '{}').bundle === undefined || true, ''); await wait(1800); await shot('10-death');
     const b = page.locator('.death button').first(); await b.waitFor({ state: 'visible' }); for (let i = 0; i < 20 && (await look()).dead; i++) { await press('.death button'); await wait(400); } await until('getting up', (s) => !s.dead);
   });
-  await part('fetching what fell', async () => { await clear(6, 30); await walk(spot.x, spot.z, 0.6, 40, (s) => !s.bundle); const s = await until('having it back', (s) => !s.bundle); need(s.bag.length + s.worn.filter(Boolean).length === kept.bag.length + kept.worn.filter(Boolean).length, 'something is missing'); });
+  await part('fetching what fell', async () => { await clear(6, 30); await walk(spot.x, spot.z, 0.6, 40, (s) => !s.bundle); const s = await until('having it back', (s) => !s.bundle); const now = [...s.bag, ...s.worn].filter(Boolean); for (const x of [...kept.bag, ...kept.worn].filter(Boolean)) { const i = now.indexOf(x); need(i >= 0, `${x} is missing: ${JSON.stringify({ kept: [kept.bag, kept.worn], now: [s.bag, s.worn] })}`); now.splice(i, 1); } });
   await part('the page again: all of it kept', async () => { const s = await until('the save', (s) => s.saved && JSON.parse(s.saved).bag.length === s.bag.length, 6); await page.reload({ timeout: 60000 }); const e = await goIn(); same(s, e, ['pennies', 'worn', 'bag', 'stash', 'night', 'told']); return `${e.bag.length} in the bag, ${e.stash.length} in the cupboard, ${e.pennies} pennies`; });
   await part('the pause', async () => { await page.keyboard.press('Escape'); await page.locator('.menu.on').waitFor({ state: 'visible' }); const s = await look(); await wait(600); need((await look()).t === s.t, 'the night went on'); await shot('11-pause'); await page.keyboard.press('Escape'); await until('going on', (e) => e.t > s.t + 0.3); });
   await part('Osmer', async () => {
@@ -142,8 +146,8 @@ try {
   });
   await part('the name, and the candle', async () => { await page.locator('.naming.offered').waitFor({ state: 'attached', timeout: 240000 }); await wait(700); await shot('13-name'); await press('.naming .word'); await page.locator('.naming.ready').waitFor({ state: 'attached', timeout: 240000 }); await wait(300); await press('.naming .putout'); await until('the end', (s) => s.state === 'ended', 20); });
   await part('the last page, and another night', async () => {
-    for (let i = 0; i < 400 && !(await page.locator('.ending .ways button').count()); i++) { await page.mouse.move(W / 2, H / 2); await page.mouse.down(); await page.mouse.up(); await wait(200); }
-    await wait(500); await shot('14-ledger'); const s = await look(); need(s.done === 1, 'the night does not count'); await Promise.all([page.waitForEvent('load', { timeout: 120000 }), press('.ending .ways button.main')]);
+    for (let i = 0; i < 400 && !(await page.locator('.ending .onward button').count()); i++) { await page.mouse.move(W / 2, H / 2); await page.mouse.down(); await page.mouse.up(); await wait(200); }
+    await wait(500); await shot('14-ledger'); const s = await look(); need(s.done === 1, 'the night does not count'); await press('.ending .onward .onto.other'); await page.locator('.board.on').waitFor({ state: 'visible' }); await wait(700); await shot('14b-board'); await press('.board .plainone'); await Promise.all([page.waitForEvent('load', { timeout: 120000 }), press('.board footer button.main')]);
     await loaded(); const e = await until('the second night', (e) => e.t > 0.5, 60); need(e.night === 2 && e.inside && !(await page.locator('button.start').count()), `night ${e.night}, inside ${e.inside}`); same(s, e, ['pennies', 'worn', 'bag', 'stash']); await wait(800); await shot('15-second-night');
   });
   await part('from the fire to the first stair', async () => { const d = await page.evaluate(() => window.candlemourn.g.dungeon.home.door); await click(d.x, 1, d.z); const s = await until('the stair', (s) => !s.inside, 25), at = await page.evaluate(() => window.candlemourn.g.dungeon.start); need(Math.hypot(s.x - at.x, s.z - at.z) < 3, 'not at the first stair'); });
