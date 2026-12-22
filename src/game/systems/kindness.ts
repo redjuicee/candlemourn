@@ -186,7 +186,8 @@ function dishes(g: Game, dt: number) {
   if (wanted >= 0) { const w = wanted; wanted = -1; if (w < o.length) { take(g, w); return; } }
   if (input.pressed & Button.Move) {
     toKind = -1; held = false;
-    if (P.target === 0 && P.loot === 0 && g.world.deref(input.hover) < 0) {
+    // Not in a fight: a blow aimed at somebody who stands beside a dish is not a choice.
+    if (P.target === 0 && P.loot === 0 && g.world.deref(input.hover) < 0 && quiet(g, x, z, D.peace + 1)) {
       let best = -1, d2 = CLICK * CLICK;
       for (let i = 0; i < o.length; i++) { const d = (o[i]!.x - input.aimX) ** 2 + (o[i]!.z - input.aimZ) ** 2; if (d < d2) { d2 = d; best = i; } }
       if (best >= 0) { toKind = o[best]!.kind; toBy = o[best]!.by; held = true; }

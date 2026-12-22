@@ -3,7 +3,7 @@ import type { ConditionId } from './data/nights.ts';
 import { AREA_COUNT, AreaId } from './ids.ts';
 
 /** Places that are built. The board and the stair speak of no other. */
-export const BUILT: readonly AreaId[] = [AreaId.Abbey];
+export const BUILT: readonly AreaId[] = [AreaId.Abbey, AreaId.Weir];
 /** Whether one may go there: the abbey always, each other once the candle before it has been put out. */
 export const areaOpen = (candles: readonly number[], area: number) => BUILT.includes(area as AreaId) && (area === 0 || candles[area - 1]! > 0);
 /** Open, and nobody has put its candle out yet: the board always has something to say about it. The abbey is where it began. */

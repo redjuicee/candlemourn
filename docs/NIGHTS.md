@@ -8,7 +8,7 @@ What makes somebody want another night, and what is new in each. Numbers live in
 
 *When a lamp catches, somebody remembers you, and leaves you something for tonight.*
 
-- When a vigil lamp catches, three small dishes with a candle end on them stand round it. Each is one **kindness**. Over each stands its name, one line of what it does, and its picture, for as long as the hero is within 7 m. Take one by clicking it, or by standing by it for 0.7 s; the other two go out. They wait as long as you like. Hidden while enemies are awake within 4 m? No: they are always there, but standing takes only when nobody is awake within 5 m; a click always takes.
+- When a vigil lamp catches, three small dishes with a candle end on them stand round it. Each is one **kindness**. Over each stands its name, one line of what it does, and its picture, for as long as the hero is within 7 m. Take one by clicking it, or by standing by it for 0.7 s; the other two go out. They wait as long as you like. They are always there, but nothing is taken while somebody is awake within 5 or 6 m: a blow that goes past somebody is not a choice.
 - From the second night on, three stand at the first stair as well. A sitting (4) gives three after every candle put out. So a night gives 3 or 4, a sitting many.
 - 36 are for everybody, 6 more belong to each class and change that class's own skills. Of the three on offer at most one is the class's own (from the second lamp on always one, while there are any left). Some may be taken more than once (`most`), and say so. Never offer what is already at its most.
 - They last for tonight, or for the sitting. They are kept in the save (`Save.run`), so a reload loses nothing.
