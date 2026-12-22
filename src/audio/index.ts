@@ -272,9 +272,10 @@ export class Sound implements Presenter {
     if (roleOf(lv.place) === 'way') return 'stair';
     return this.stage!.music.heat > (this.stage!.music.state === 'fight' ? 0.22 : 0.34) ? 'fight' : 'walk';
   }
-  private turn(_g: Game, s: SoundStage, to: Game['level']['state']) {
+  private turn(g: Game, s: SoundStage, to: Game['level']['state']) {
     this.state = to;
-    if (to === 'ended') { s.mixer.duck(0, 3); s.mixer.play(N.greatOut, 1); s.hush(1, 0.4); this.endAt = 6; }
+    // The last page opened again: that candle has been out for a while.
+    if (to === 'ended' && g.level.seconds > 0) { s.mixer.duck(0, 3); s.mixer.play(N.greatOut, 1); s.hush(1, 0.4); this.endAt = 6; }
     if (to === 'naming') s.hush(0.3, 3);
   }
 

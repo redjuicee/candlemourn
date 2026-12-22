@@ -10,7 +10,7 @@
  * Everything read is held to what the game itself could have made: a save that was written in by hand buys little.
  */
 import { DROPS, SLOT_AFFIXES, SLOT_STAT } from './data/items.ts';
-import { xpFor } from './data/skills.ts';
+import { levelCap, xpFor } from './data/skills.ts';
 import { PENNIES, TOP_ITEM_LEVEL, STRENGTHEN, TRADE } from './data/home.ts';
 import { CONDITION_IDS, kindFor, KINDNESS_COUNT, KINDNESS_IDS, KINDNESS_MOST, NOTICES, PAY_IDS, SITTING, type KindnessId } from './data/nights.ts';
 import { KNACK, Knack } from './data/trade.ts';
@@ -127,7 +127,11 @@ export function nextNight(s: Save, notice: Notice | null = null): Save {
 export const taken = (s: Save): Notice | null => s.board[s.picked] ?? null;
 /** The night of this save is over, one way or the other, and nobody has chosen the next yet. */
 export const isDone = (s: Save) => s.run.over || (s.nightsDone >= s.night && !s.repeat);
-/** What a visit begins with: the night that was left, or whatever follows one that is done. A sitting goes on down; else it is the notice she took, or a plain night. */
+/** Closed on the last page: the candle is out, and nobody has said what comes next. The page comes again, with everything that was given still in hand. */
+export const onLastPage = (s: Save) => isDone(s) && !s.run.over;
+/** What a visit begins with: the last page again, the night that was left, or the one after a night that was lost. */
+export const opened = (s: Save): Save => (onLastPage(s) ? s : goingOn(s));
+/** What follows when nobody is asked: the night that was left, or whatever follows one that is done. A sitting goes on down; else it is the notice she took, or a plain night. */
 export const goingOn = (s: Save): Save => (!isDone(s) ? s : s.run.depth > 0 && !s.run.over ? deeper(s, areaAfter(s.run.area, s.candles), s.run.level, s.run.xp) : nextNight(s, taken(s)));
 /** On down the next stair (docs/NIGHTS.md, 4): the next night at once, in `area`, with her level and every kindness. */
 export const deeper = (s: Save, area: number, level: number, xp: number): Save => { const n = nextNight(s); return { ...n, run: { ...s.run, area, notice: null, offered: 0, owed: [0, 0, 0, 0], depth: s.run.depth + 1, stubs: s.run.depth > 0 ? s.run.stubs : SITTING.stubs + KNACK.pocket.stubs * (s.trade.knacks[Knack.pocket] ?? 0), level, xp: Math.floor(xp), over: false } }; };
@@ -235,7 +239,7 @@ function own(raw: Loose, cls: number, points: number): OwnSave {
   };
 }
 
-/** Puts a save into a game. Her Flame is not in it, and her level only in a sitting: they start again every evening. */
+/** Puts a save into a game. Her Flame is not in it, and her level only in a sitting or on the last page: they start again every evening. */
 export function applySave(g: Game, s: Save) {
   const { ps, home, run } = g, r = s.run;
   run.area = r.area; run.notice = r.notice; run.offered = r.offered; run.owed = r.owed.slice(); run.finds = r.finds; run.treasures = r.treasures; run.depth = r.depth; run.stubs = r.stubs; run.level = r.level; run.xp = r.xp; run.over = r.over;
@@ -243,7 +247,10 @@ export function applySave(g: Game, s: Save) {
   run.offers = []; run.takes = 0; run.version++;
   home.board = s.board.slice(); home.picked = s.picked; home.longest = s.longest; home.candles = s.candles.slice(); home.register = { counts: { ...s.register.counts }, deeds: s.register.deeds.slice() };
   home.trade.earned = s.trade.earned; home.trade.knacks.fill(0); home.trade.knacks.set(s.trade.knacks);
-  if (r.depth > 0) { ps.level = r.level; ps.xp = r.xp; ps.xpNext = xpFor(r.level); }
+  const last = onLastPage(s);
+  // Saves from before the last page came back don't say how far she had got: nobody puts the candle out much below the top.
+  if (r.depth > 0 || last) { ps.level = last && r.level <= 1 ? levelCap(r.depth) : r.level; ps.xp = last && r.level <= 1 ? 0 : r.xp; ps.xpNext = xpFor(ps.level); }
+  if (last) g.level.state = 'ended';
   ps.cls = s.cls; home.others = s.others;
   for (let i = 0; i < SLOT_COUNT; i++) { const it = s.worn[i]; ps.equipped[i] = it ? unpack(it) : null; }
   ps.bag = s.bag.slice(0, ps.bagMax).map(unpack); ps.stash = s.stash.slice(0, ps.stashMax).map(unpack);

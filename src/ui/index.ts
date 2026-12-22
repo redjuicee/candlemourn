@@ -115,7 +115,7 @@ class Interface implements Presenter {
   }
 
   /** The player has gone in: show where they are and say the first lines. Called by itself on the first frame that runs. */
-  private begin(g: Game) { this.began = true; this.speech.cls = g.ps.cls; this.speech.area = g.run.area; this.place = g.level.place; placeNotice(this.notices, g.level.place); this.agreed(g); if (g.level.boss === 0 && g.level.lampsLit === 0 && g.run.depth === 0) opening(this.notices, g.home.night, g.ps.cls); if (g.home.night === 2) this.hints.want('secondNight'); }
+  private begin(g: Game) { this.began = true; this.speech.cls = g.ps.cls; this.speech.area = g.run.area; this.place = g.level.place; if (g.level.state === 'ended') return; placeNotice(this.notices, g.level.place); this.agreed(g); if (g.level.boss === 0 && g.level.lampsLit === 0 && g.run.depth === 0) opening(this.notices, g.home.night, g.ps.cls); if (g.home.night === 2) this.hints.want('secondNight'); }
 
   /** What was said yes to at the board, or how deep the sitting has got: said once, after the name of the place. */
   private agreed(g: Game) {

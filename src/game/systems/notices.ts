@@ -137,8 +137,8 @@ export const noticeSystem: System = {
       else if (type === Ev.PlayerDead) count(g, 'deaths');
       else if (type === Ev.LevelUp && run.depth > 0) home.saveVersion++;
     }
-    // A sitting is taken up again where it was left: with what she has learned since.
-    if (run.depth > 0) { run.level = ps.level; run.xp = ps.xp; }
+    // A sitting is taken up again where it was left, with what she has learned since; and one can still begin on the last page.
+    run.level = ps.level; run.xp = ps.xp;
     if (wanted !== -9) {
       if (home.reading && Number.isInteger(wanted) && wanted >= -1 && wanted < home.board.length) { home.picked = wanted; home.saveVersion++; }
       wanted = -9;

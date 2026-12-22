@@ -81,8 +81,8 @@ export function createHomeSystem(): System {
         g.world.add(e, Transform); g.world.add(e, Doorway);
         Transform.x[e] = Transform.px[e] = d.x; Transform.z[e] = Transform.pz[e] = d.z; Transform.rot[e] = Transform.prot[e] = d.rot; Doorway.index[e] = i;
       }
-      // A later night begins by the fire. In a sitting there is only the next stair.
-      if (g.home.night > 1 && g.run.depth === 0 && g.player >= 0) { g.home.cameBy = -1; g.home.inside = true; put(g, h.mat, 'house'); }
+      // A later night begins by the fire. In a sitting there is only the next stair. The last page, opened again, has the fire behind it, where nobody can come up.
+      if (((g.home.night > 1 && g.run.depth === 0) || g.level.state === 'ended') && g.player >= 0) { g.home.cameBy = -1; g.home.inside = true; put(g, h.mat, 'house'); }
     },
     step(g, dt) {
       const h = g.dungeon.home, { home, level, ps } = g, e = g.player;

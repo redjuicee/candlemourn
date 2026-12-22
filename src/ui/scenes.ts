@@ -149,21 +149,25 @@ export class Ending {
     if (open === this.open) return;
     this.open = open; if (!open) this.on.set(false); this.el.inert = !open; this.t = 0; this.part = 0; this.i = 0; this.next = DARK_AT + 2.2; this.quick = false; this.bookOn.set(false);
     this.dark.set(''); this.ways.replaceChildren(); this.ways.inert = true; this.el.classList.remove('done');
-    if (open) this.write();
+    if (!open) return; this.write();
+    // Closed here and opened again: what was said over the dark has been said. The page is there, and what one can do now.
+    if (this.game().level.seconds === 0) this.skip(2);
   }
   skip(part: number) { this.t = DARK_AT; if (part >= 1) { this.part = 1; this.i = 0; this.next = 0; this.dark.set(''); this.bookOn.set(true); } if (part >= 2) this.quick = true; }
 
   /** Lays the whole ledger out at once, unseen, and measures it once; after that only opacity and one transform change. */
   private write() {
     const { level: lv, run } = this.game(), box = this.page; box.replaceChildren();
-    const seen = new Set<number>(), names: string[] = [];
+    const back = lv.seconds === 0, seen = new Set<number>(), names: string[] = [];
     for (const i of lv.finished) if (!seen.has(i)) { seen.add(i); const l = FINISHED_READ_BACK[i]; if (l) names.push(l); }
     box.append(h('h2', '', ENDING.listTitle, h('span', 'nth', NIGHT_NAME(this.game().home.night))));
     const entry = (s: string, cls = '') => { const c = s.indexOf(','); return h('p', `entry ${cls}`, h('b', '', c > 0 ? s.slice(0, c) : s), c > 0 ? s.slice(c) : ''); };
     for (const n of names) box.append(entry(n));
     keeperOf(run.area).last.forEach((n, i) => box.append(entry(n, i ? 'last girl' : 'last')));
     const mins = Math.floor(lv.seconds / 60), secs = Math.floor(lv.seconds % 60), row = (a: string, b: string, cls = '') => h('p', `sum ${cls}`, h('span', '', a), h('i'), h('b', '', b));
-    box.append(h('h3', '', UI.billTitle), row(UI.billTime, `${mins}:${String(secs).padStart(2, '0')}`), row(UI.billFinished, String(lv.kills)), row(UI.billNamed, String(names.length)),
+    // Opened again, the page has lost its small print: who it was and how long it took went with the night itself.
+    if (back) box.append(h('h3', '', UI.billTitle), row(run.depth > 0 ? NIGHTS_UI.sitting : UI.billCandles, String(run.depth + 1)), row(UI.billOwed, UI.billOwedValue, 'owed'));
+    else box.append(h('h3', '', UI.billTitle), row(UI.billTime, `${mins}:${String(secs).padStart(2, '0')}`), row(UI.billFinished, String(lv.kills)), row(UI.billNamed, String(names.length)),
       row(UI.billOut, String(this.deaths())), row(UI.billLamps, String(lv.lampsLit)), row(run.depth > 0 ? NIGHTS_UI.sitting : UI.billCandles, String(run.depth + 1)), row(UI.billOwed, UI.billOwedValue, 'owed'));
     if (run.order.length) box.append(h('h3', '', NIGHTS_UI.given), h('div', 'given', ...gifts(run, this.slip)));
     this.lines = [...box.children] as HTMLElement[];
