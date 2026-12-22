@@ -13,6 +13,9 @@ const SLOTS: readonly SlotId[] = ['snuffer', 'shroud', 'lantern', 'ring'];
 /** An effect is no use before its skill is learned, so those wait their turn. */
 const NEEDS: Partial<Record<EffectId, number>> = { vigilTwin: SkillId.Vigil, snuffChain: SkillId.Snuff, censerPull: SkillId.Censer, dawnEcho: SkillId.Dawnfall };
 
+/** The effects that change one of her own skills. */
+export const CHANGES_SKILL: ReadonlySet<EffectId> = new Set<EffectId>(['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho']);
+
 let lying: Query, news: EventReader | null = null;
 /** Dropping so far: worth gathered, worth needed, how many the dead have dropped, how many in all. */
 let gathered = 0, needed = 0, fromDead = 0, everything = 0;
@@ -31,11 +34,11 @@ const spot = new Float32Array(2);
 
 function rollAffix(g: Game, id: AffixId, level: number): Affix {
   const v = AFFIX_VALUE[id], value = Math.max(1, Math.round((v.base + v.perLevel * (level - 1)) * g.rng.range(ROLL.low, ROLL.high)));
-  return { stat: id, value, text: AFFIXES[id].stat.replace('#', String(value)) };
+  return { stat: id, value, text: AFFIXES[id].stat.replace('#', String(value)) }; // alloc-ok: about 15 keepsakes in a run
 }
 
 const scoreOf = (affixes: readonly Affix[], effect: string | null) =>
-  Math.round(affixes.reduce((s, a) => s + a.value * AFFIX_VALUE[a.stat as AffixId].weight, 0) + (effect ? EFFECT_SCORE : 0));
+  Math.round(affixes.reduce((s, a) => s + a.value * AFFIX_VALUE[a.stat as AffixId].weight, 0) + (effect ? EFFECT_SCORE : 0)); // alloc-ok: about 15 keepsakes in a run
 
 function pickBase(g: Game, slot: number): ItemBase {
   let n = 0;
@@ -51,7 +54,7 @@ function pickBase(g: Game, slot: number): ItemBase {
 
 /** Makes an item of a slot. Cherished ones are made by makeCherished. */
 function makeItem(g: Game, slot: number, rarity: number, level: number): Item {
-  const base = pickBase(g, slot), affixes = [rollAffix(g, SLOT_STAT[slot]!, level)];
+  const base = pickBase(g, slot), affixes = [rollAffix(g, SLOT_STAT[slot]!, level)]; // alloc-ok: about 15 keepsakes in a run
   let name = base.name;
   if (rarity === Rarity.Kept) {
     const pool = SLOT_AFFIXES[slot]!, a = g.rng.int(0, pool.length), second = g.rng.chance(SECOND_AFFIX);
@@ -63,17 +66,20 @@ function makeItem(g: Game, slot: number, rarity: number, level: number): Item {
       name = keptName(base.name, first, other);
     } else name = keptName(base.name, first);
   }
-  return { name, slot, rarity, level, line: base.flavour, affixes, effect: null, effectText: '', score: scoreOf(affixes, null) };
+  return { name, slot, rarity, level, line: base.flavour, affixes, effect: null, effectText: '', score: scoreOf(affixes, null) }; // alloc-ok: about 15 keepsakes in a run
 }
 
 /** A cherished keepsake not yet found, one the player can use now if there is one, for a slot that does not already hold one if possible. */
-function makeCherished(g: Game, level: number): Item | null {
+function makeCherished(g: Game, level: number, sure: boolean): Item | null {
   let best = -1, bestScore = -1;
   for (let i = 0; i < CHERISHED.length; i++) {
     if (dealtCherished[i]) continue;
     const c = CHERISHED[i]!, needs = NEEDS[c.effect], slot = SLOTS.indexOf(c.slot);
     let s = g.rng.next();
-    if (needs === undefined || g.ps.level >= UNLOCK[needs]!) s += 4;
+    const usable = needs === undefined || g.ps.level >= UNLOCK[needs]!;
+    if (usable) s += 4;
+    // The ones every run gets must change how she fights.
+    if (sure && usable && CHANGES_SKILL.has(c.effect)) s += 16;
     if (!slotDrops[slot]) s += 8;
     if (g.ps.equipped[slot]?.effect == null) s += 2;
     if (c.effect === 'lastBreath' && g.level.lampsLit >= g.level.lamps.length) s -= 4;
@@ -85,8 +91,8 @@ function makeCherished(g: Game, level: number): Item | null {
 }
 function cherishedItem(g: Game, index: number, level: number): Item {
   const c = CHERISHED[index]!, slot = SLOTS.indexOf(c.slot), pool = SLOT_AFFIXES[slot]!;
-  const affixes = [rollAffix(g, SLOT_STAT[slot]!, level), rollAffix(g, pool[g.rng.int(0, pool.length)]!, level)];
-  return { name: c.name, slot, rarity: Rarity.Cherished, level, line: c.flavour, affixes, effect: c.effect, effectText: c.effectText, score: scoreOf(affixes, c.effect) };
+  const affixes = [rollAffix(g, SLOT_STAT[slot]!, level), rollAffix(g, pool[g.rng.int(0, pool.length)]!, level)]; // alloc-ok: about 15 keepsakes in a run
+  return { name: c.name, slot, rarity: Rarity.Cherished, level, line: c.flavour, affixes, effect: c.effect, effectText: c.effectText, score: scoreOf(affixes, c.effect) }; // alloc-ok: about 15 keepsakes in a run
 }
 /** Makes the cherished keepsake with a given effect. For tests and for a debug key. */
 export function cherishedWith(g: Game, effect: EffectId, level = 1): Item { return cherishedItem(g, CHERISHED.findIndex((c) => c.effect === effect), level); }
@@ -108,10 +114,11 @@ function pickSlot(g: Game): number {
 export function dropLoot(g: Game, x: number, z: number, level: number, minRarity: number): number {
   let rarity: number = g.rng.chance(DROPS.cherished) ? Rarity.Cherished : g.rng.chance(DROPS.kept) ? Rarity.Kept : Rarity.Plain;
   if (everything < DROPS.neverPlain) rarity = Math.max(rarity, Rarity.Kept);
-  if (DROPS.cherishedAt.includes(everything + 1)) rarity = Rarity.Cherished;
+  const sure = DROPS.cherishedAt.includes(everything + 1);
+  if (sure) rarity = Rarity.Cherished;
   rarity = Math.max(rarity, minRarity);
   const lv = Math.max(1, Math.round(level));
-  let item = rarity === Rarity.Cherished ? makeCherished(g, lv) : null;
+  let item = rarity === Rarity.Cherished ? makeCherished(g, lv, sure) : null;
   if (!item) item = makeItem(g, pickSlot(g), Math.min(rarity, Rarity.Kept), lv);
   const e = lay(g, item, x, z, true);
   if (e >= 0) { everything++; slotDrops[item.slot] = slotDrops[item.slot]! + 1; }
@@ -157,7 +164,7 @@ function applyCommands(g: Game) {
     if (item) {
       const worn = ps.equipped[item.slot]!;
       ps.equipped[item.slot] = item;
-      if (worn) ps.bag[wantEquip] = worn; else ps.bag.splice(wantEquip, 1);
+      if (worn) ps.bag[wantEquip] = worn; else ps.bag.splice(wantEquip, 1); // alloc-ok: only when something is put on
       ps.itemsVersion++;
       refreshStats(g);
       g.events.emit(Ev.Ui, -1, -1, UiSound.Equip);
@@ -166,7 +173,7 @@ function applyCommands(g: Game) {
   }
   if (wantDrop >= 0) {
     const item = ps.bag[wantDrop];
-    if (item && g.player >= 0 && lay(g, item, Transform.x[g.player]!, Transform.z[g.player]!, false) >= 0) { ps.bag.splice(wantDrop, 1); ps.itemsVersion++; }
+    if (item && g.player >= 0 && lay(g, item, Transform.x[g.player]!, Transform.z[g.player]!, false) >= 0) { ps.bag.splice(wantDrop, 1); ps.itemsVersion++; } // alloc-ok: only when something is put down
     wantDrop = -1;
   }
 }

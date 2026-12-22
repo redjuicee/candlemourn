@@ -495,7 +495,7 @@ export const VIGNETTES: readonly Vignette[] = [
   },
   {
     // The free Chrism. Somebody put it out for whoever came, with a light so they would see it.
-    id: 'ninth_chrism', place: 'ninth', w: 4, d: 3, against: 'wall', required: true, keepClear: true,
+    id: 'ninth_chrism', place: 'ninth', w: 4, d: 3, against: 'wall', required: true, keepClear: true, inscription: 'ninth_turn',
     pieces: [
       { piece: 'table', x: 0, z: -0.8, rot: 0 },
       { piece: 'chest_open', x: 0.2, z: -0.8, y: TOP.table, rot: 0, scale: 0.5 },

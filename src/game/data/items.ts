@@ -51,7 +51,7 @@ export const DROPS = {
   /** Each need is varied by this much either way. */
   jitter: 0.2,
   /** Enemies stop dropping after this many, so the bag stays readable. Chests do not count. */
-  most: 11,
+  most: 9,
   /** Drops (counted over the whole run, chests included) that are cherished whatever the dice say. */
   cherishedAt: [5, 9] as readonly number[],
   /** Chances for every other drop. */

@@ -14,21 +14,25 @@ const QUEUE = 0.25, CALM = 0.95;
 const PART = 3.2;
 /** Longest stretch moved before looking at the walls again, metres. */
 const HOP = 0.24;
+/** The way field is worked out for bodies about this wide. A broader one that wedges itself between two benches pulls in its elbows, at this many metres a second, until it is through. */
+const FIT = 0.5, SQUEEZE = 0.6;
 
 const shiftX = new Float32Array(MAX_ENTITIES), shiftZ = new Float32Array(MAX_ENTITIES), touching = new Uint16Array(MAX_ENTITIES);
 /** Velocity wanted this step after slows, stuns and queueing, and the one really made in the last step. */
 const wantX = new Float32Array(MAX_ENTITIES), wantZ = new Float32Array(MAX_ENTITIES), madeX = new Float32Array(MAX_ENTITIES), madeZ = new Float32Array(MAX_ENTITIES);
-const walked = new Float32Array(MAX_ENTITIES), foot = new Uint8Array(MAX_ENTITIES), height = new Float32Array(MAX_ENTITIES);
+const walked = new Float32Array(MAX_ENTITIES), foot = new Uint8Array(MAX_ENTITIES), height = new Float32Array(MAX_ENTITIES), narrow = new Float32Array(MAX_ENTITIES);
 const out = new Float32Array(2);
+/** From one body to the other: x, z, distance squared, how near 0..1. For yieldTo. */
+const pair = new Float64Array(4);
 let bodies: Query;
 
 /** For whoever puts a body somewhere else by hand: it stands on level floor there, at y = 0. */
-export function onLevelFloor(e: number) { height[e] = 0; madeX[e] = 0; madeZ[e] = 0; }
+export function onLevelFloor(e: number) { height[e] = 0; narrow[e] = 0; madeX[e] = 0; madeZ[e] = 0; }
 
 /** Moves everything with a Motion: walls stop and turn it, others push it aside, slowed and stunned bodies obey. */
 export const movementSystem: System = {
   name: 'movement',
-  init(g) { bodies = g.world.query(Transform, Motion); walked.fill(0); height.fill(0); madeX.fill(0); madeZ.fill(0); },
+  init(g) { bodies = g.world.query(Transform, Motion); walked.fill(0); height.fill(0); narrow.fill(0); madeX.fill(0); madeZ.fill(0); },
   step(g, dt) { crowd(g); walk(g, dt); },
 };
 
@@ -63,9 +67,10 @@ function crowd(g: Game) {
       if (d2 >= (gap + QUEUE) * (gap + QUEUE)) continue;
       if (d2 > 1e-6) {
         // Fades in over the last stretch: a hard edge here would make a queue twitch.
-        const near = Math.min(1, (gap + QUEUE - Math.sqrt(d2)) / QUEUE);
-        if (a !== g.player) yieldTo(a, b, dx, dz, d2, near);
-        if (b !== g.player) yieldTo(b, a, -dx, -dz, d2, near);
+        pair[0] = dx; pair[1] = dz; pair[2] = d2; pair[3] = Math.min(1, (gap + QUEUE - Math.sqrt(d2)) / QUEUE);
+        if (a !== g.player) yieldTo(a, b);
+        pair[0] = -dx; pair[1] = -dz;
+        if (b !== g.player) yieldTo(b, a);
       }
       if (d2 >= gap * gap) continue;
       let d = Math.sqrt(d2);
@@ -79,8 +84,9 @@ function crowd(g: Game) {
 }
 
 /** Takes from a's wanted velocity what would only press on b, unless a is heavy enough to shove. The player always shoves: standing in line is not a skill. */
-function yieldTo(a: number, b: number, dx: number, dz: number, d2: number, near: number) {
+function yieldTo(a: number, b: number) {
   if (Motion.mass[a]! > Motion.mass[b]! * 2.5) return;
+  const dx = pair[0]!, dz = pair[1]!, d2 = pair[2]!, near = pair[3]!;
   const into = wantX[a]! * dx + wantZ[a]! * dz;
   if (into <= 0) return;
   const over = into - Math.max(0, madeX[b]! * dx + madeZ[b]! * dz);
@@ -89,7 +95,7 @@ function yieldTo(a: number, b: number, dx: number, dz: number, d2: number, near:
 }
 
 function walk(g: Game, dt: number) {
-  const { ids, count } = bodies, { nav, events } = g, ground = g.dungeon.ground, W = g.dungeon.w, keep = Math.exp(-KNOCK_DECAY * dt);
+  const { ids, count } = bodies, { nav, events, world } = g, ground = g.dungeon.ground, W = g.dungeon.w, keep = Math.exp(-KNOCK_DECAY * dt);
   for (let i = 0; i < count; i++) {
     const e = ids[i]!;
     const vx = wantX[e]!, vz = wantZ[e]!;
@@ -114,16 +120,20 @@ function walk(g: Game, dt: number) {
     let x = x0, z = z0;
     for (let k = 0; k < hops; k++) {
       x += dx / hops; z += dz / hops;
-      if (nav.resolve(x, z, r, out)) { x = out[0]!; z = out[1]!; }
+      if (nav.resolve(x, z, r - narrow[e]!, out)) { x = out[0]!; z = out[1]!; }
     }
     Transform.x[e] = x; Transform.z[e] = z;
+    if (narrow[e]! > 0 && nav.free(x, z, r)) narrow[e] = 0;
     const mx = x - x0, mz = z - z0;
     // Smoothed, or two neighbours would answer each other's last twitch for ever.
     madeX[e] = madeX[e]! * 0.8 + mx / dt * 0.2; madeZ[e] = madeZ[e]! * 0.8 + mz / dt * 0.2;
     if (own > 1e-4) {
       // How much of the wanted way was made. Sliding along a wall is not being blocked.
       const along = (mx * vx + mz * vz) * dt / own;
-      if (along < own * 0.3) Motion.blocked[e] = 1;
+      if (along < own * 0.3) {
+        Motion.blocked[e] = 1;
+        if (r > FIT && !world.has(e, Corpse)) narrow[e] = Math.min(r - FIT, narrow[e]! + SQUEEZE * dt);
+      }
       const went = Math.sqrt(mx * mx + mz * mz), stride = 0.55 + r * 0.6;
       walked[e] = walked[e]! + Math.min(went, own);
       if (walked[e]! >= stride && Motion.ghost[e] !== 2) {

@@ -285,7 +285,7 @@ class Generator {
       else if (p === 'belfry') { b.add(f, 'chain', -4, z, 0.3); b.add(f, 'bones', -4.2, z + 0.6, 1); this.candles(f, -4.4, z - 1.2, false); this.candles(f, -4.3, z + 1.5, true, 0.45, 4); }
       else { b.add(f, 'crate', -4.4, z - 1.3, 0.1); b.add(f, 'barrel', -4.4, z + 1.3, 0); this.candles(f, -4.3, z, true, 0.8, 5); }
     }
-    const extra: Record<Lamp, string[]> = { pouring: ['pouring_rich', 'pouring_name'], belfry: ['belfry_margit', 'belfry_hour'], names: ['names_here'] };
+    const extra: Record<Lamp, string[]> = { pouring: ['pouring_rich', 'pouring_name'], belfry: ['belfry_margit', 'belfry_hour'], names: ['names_here', 'names_kit'] };
     const ends = [-1.5, -C + 1.5, -C / 2 - 4].filter((q) => free(q, 0.5));
     if (ends[0] !== undefined) { this.write(f, p, extra[p][0]!, -2, ends[0]); if (p !== 'belfry') this.torch(f, -3, ends[0], 90, 0.8); }
     if (ends[1] !== undefined && extra[p][1]) this.write(f, p, extra[p][1]!, -2, ends[1]);

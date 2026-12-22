@@ -4,6 +4,7 @@ import { Ev } from '../../src/core/events.ts';
 import { clipLength } from '../../src/game/anim.ts';
 import { Corpse, Fighter, Health, Model, Motion, Status, Transform } from '../../src/game/components.ts';
 import { damage, spawnFighter } from '../../src/game/damage.ts';
+import { ENEMIES, hpAt } from '../../src/game/data/enemies.ts';
 import { STEP, type Game, type System } from '../../src/game/game.ts';
 import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../../src/game/ids.ts';
 import { playerSystem, spawnPlayer } from '../../src/game/player/player.ts';
@@ -62,15 +63,15 @@ export const undertaker: System & { q: Query | null } = {
 
 /** Numbers of the two Tallowed as in data/enemies.ts: walk up, wait for one of four places, swing or lunge with a warning. */
 const KIND = [
-  { hp: 34, radius: 0.38, mass: 1, poise: 14, run: 2.35, near: { damage: 7, windup: 0.5, recover: 0.45, reach: 1.9, half: 0.8, push: 2, rest: 1.3 }, far: { damage: 10, windup: 0.62, recover: 0.7, reach: 4, half: 0.55, push: 4, rest: 3.5 } },
-  { hp: 54, radius: 0.46, mass: 1.7, poise: 26, run: 1.95, near: { damage: 10, windup: 0.6, recover: 0.6, reach: 2.05, half: 0.9, push: 4, rest: 1.6 }, far: { damage: 14, windup: 0.75, recover: 0.95, reach: 3.6, half: 0.65, push: 6, rest: 6 } },
+  { hp: ENEMIES[ModelId.TallowedA]!.hp, radius: 0.38, mass: 1, poise: 14, run: 2.35, near: { damage: 7, windup: 0.5, recover: 0.45, reach: 1.9, half: 0.8, push: 2, rest: 1.3 }, far: { damage: 10, windup: 0.62, recover: 0.7, reach: 4, half: 0.55, push: 4, rest: 3.5 } },
+  { hp: ENEMIES[ModelId.TallowedB]!.hp, radius: 0.46, mass: 1.7, poise: 26, run: 1.95, near: { damage: 10, windup: 0.6, recover: 0.6, reach: 2.05, half: 0.9, push: 4, rest: 1.6 }, far: { damage: 14, windup: 0.75, recover: 0.95, reach: 3.6, half: 0.65, push: 6, rest: 6 } },
 ] as const;
 type Blow = (typeof KIND)[number]['near'] | (typeof KIND)[number]['far'];
 const blow: (Blow | null)[] = new Array<null>(1024).fill(null);
 const phase = new Float32Array(1024), nextNear = new Float32Array(1024), nextFar = new Float32Array(1024), dirX = new Float32Array(1024), dirZ = new Float32Array(1024);
 
 export function spawnTallowed(g: Game, x: number, z: number, level = 1, kind = g.rng.chance(0.35) ? 1 : 0): number {
-  const k = KIND[kind]!, e = spawnFighter(g, kind ? ModelId.TallowedB : ModelId.TallowedA, Side.Dead, x, z, 0, k.hp * (1 + 0.2 * (level - 1)), k.radius, k.mass);
+  const k = KIND[kind]!, e = spawnFighter(g, kind ? ModelId.TallowedB : ModelId.TallowedA, Side.Dead, x, z, 0, hpAt(kind ? ModelId.TallowedB : ModelId.TallowedA, level), k.radius, k.mass);
   Fighter.level[e] = level; Fighter.power[e] = 1 + 0.1 * (level - 1);
   Fighter.poise[e] = Fighter.poiseLeft[e] = k.poise * (1 + 0.12 * (level - 1));
   blow[e] = null; nextNear[e] = g.time + g.rng.range(0, 1); nextFar[e] = g.time + g.rng.range(0, 4);

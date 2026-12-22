@@ -28,23 +28,39 @@ export const P = {
   target: 0, loot: 0,
   /** The held button began on an enemy: look for the next one when this one is finished. */
   fighting: false,
+  /** Since when the held pointer has been well away from the enemy being fought, or 0. */
+  strayed: 0,
   /** Skill leftovers. */
   dashLeft: 0, fire: 0, fireX: 0, fireZ: 0, lastX: 0, lastZ: 0,
   nextTick: 0, gutterUntil: 0,
   chainLeft: 0, chainAt: 0, chainX: 0, chainZ: 0,
+  /** Room left in the neck of the lantern, and when it was last looked at. */
+  neck: FLAME.gulp as number, neckAt: 0,
   wasDead: false,
 };
 const clean = { ...P };
 
 /** Forgets everything. For a new game and for getting up again. */
-export function resetPlayerState() { Object.assign(P, clean); }
+export function resetPlayerState() { Object.assign(P, clean); } // alloc-ok: only on a new game and on getting up again
 
 const FIRE = AFFIX_IDS.indexOf('fire'), FLAME_GAIN = AFFIX_IDS.indexOf('flameGain'), SPEED = AFFIX_IDS.indexOf('speed');
 export const fireMul = (g: Game) => 1 + g.ps.stats[FIRE]! / 100;
 export const speedMul = (g: Game) => 1 + g.ps.stats[SPEED]! / 100;
 
-export function gainFlame(g: Game, n: number, thrifty = true) {
-  g.ps.flame = Math.min(g.ps.flameMax, g.ps.flame + n * (thrifty ? 1 + g.ps.stats[FLAME_GAIN]! / 100 : 1));
+/**
+ * Fills the lantern. What blows and the finished give (`fed`) goes in through a narrow neck: past FLAME.gulp at
+ * once and FLAME.neck a second, most of it is spilled, so a crowd is no faster than a few and the light stays scarce.
+ */
+export function gainFlame(g: Game, n: number, fed = true) {
+  const { ps } = g;
+  if (fed) {
+    n *= 1 + ps.stats[FLAME_GAIN]! / 100;
+    P.neck = Math.min(FLAME.gulp, P.neck + (g.time - P.neckAt) * FLAME.neck); P.neckAt = g.time;
+    const whole = Math.min(n, P.neck);
+    P.neck -= whole;
+    n = whole + (n - whole) * FLAME.spill;
+  }
+  ps.flame = Math.min(ps.flameMax, ps.flame + n);
 }
 
 /** Recomputes everything that depends on level and keepsakes. Called when either changes, not every step. */
@@ -52,13 +68,13 @@ export function refreshStats(g: Game) {
   const { ps } = g, s = ps.stats, e = g.player;
   s.fill(0);
   ps.effects = 0;
-  for (const it of ps.equipped) {
+  for (const it of ps.equipped) { // alloc-ok: only when keepsakes or the level change
     if (!it) continue;
-    for (const a of it.affixes) { const k = AFFIX_IDS.indexOf(a.stat as (typeof AFFIX_IDS)[number]); if (k >= 0) s[k] = s[k]! + a.value; }
+    for (const a of it.affixes) { const k = AFFIX_IDS.indexOf(a.stat as (typeof AFFIX_IDS)[number]); if (k >= 0) s[k] = s[k]! + a.value; } // alloc-ok: only when keepsakes or the level change
     if (it.effect) ps.effects |= EffectBit[it.effect as keyof typeof EffectBit] ?? 0;
   }
-  AFFIX_IDS.forEach((id, k) => { const cap = STAT_CAP[id]; if (cap !== undefined) s[k] = Math.min(cap, s[k]!); });
-  const of = (id: (typeof AFFIX_IDS)[number]) => s[AFFIX_IDS.indexOf(id)]!;
+  AFFIX_IDS.forEach((id, k) => { const cap = STAT_CAP[id]; if (cap !== undefined) s[k] = Math.min(cap, s[k]!); }); // alloc-ok: only when keepsakes or the level change
+  const of = (id: (typeof AFFIX_IDS)[number]) => s[AFFIX_IDS.indexOf(id)]!; // alloc-ok: only when keepsakes or the level change
 
   ps.flameMax = FLAME.max + Math.round(of('flameMax'));
   ps.flame = Math.min(ps.flame, ps.flameMax);
@@ -68,7 +84,7 @@ export function refreshStats(g: Game) {
   c[SkillId.Wickstep] = WICKSTEP.recharge * sooner; c[SkillId.Chrism] = CHRISM.cooldown;
   ps.cost[SkillId.Lance] = LANCE.cost; ps.cost[SkillId.Censer] = CENSER.cost; ps.cost[SkillId.Vigil] = VIGIL.cost;
   ps.cost[SkillId.Snuff] = SNUFF.cost; ps.cost[SkillId.Dawnfall] = DAWNFALL.least;
-  for (const id in UNLOCK) ps.unlocked[+id] = ps.level >= UNLOCK[id]! ? 1 : 0;
+  for (const id in UNLOCK) ps.unlocked[+id] = ps.level >= UNLOCK[id]! ? 1 : 0; // alloc-ok: only when keepsakes or the level change
 
   if (e < 0) return;
   const max = PLAYER.hp + PLAYER.hpPerLevel * (ps.level - 1) + Math.round(of('health')), was = Health.max[e]!;

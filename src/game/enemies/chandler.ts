@@ -4,15 +4,16 @@ import type { Game } from '../game.ts';
 import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
 import { ctx, enter, Mind, S, takeToken } from './mind.ts';
-import { face, faceTravel, gait, halt, heading, move, towards, wayOut } from './move.ts';
+import { face, facePlayer, faceTravel, gait, halt, heading, move, towards, wayOut } from './move.ts';
 import { setPuddle, strike, unbind, type FireProjectile } from './strikes.ts';
 
 const spec = ENEMIES[ModelId.Chandler]!;
 
 /** Chandler. cd0: next lob, cd1: next ladle, cd2: may run again, aimX/aimZ: where the wax is going, t0: its flight time. */
-export function chandler(g: Game, e: number, d: number, fire: FireProjectile) {
+export function chandler(g: Game, e: number, fire: FireProjectile) {
+  const d = Mind.dist[e]!;
   if (Brain.state[e] === S.Attack) return pouring(g, e, fire);
-  if (Brain.state[e] === S.Flee) return flee(g, e, d);
+  if (Brain.state[e] === S.Flee) return flee(g, e);
   if (!Mind.direct[e] && !Mind.sees[e] || d > CHANDLER.max) {
     towards(g, e, ctx.px, ctx.pz);
     move(g, e, heading.x, heading.z, spec.run * 0.6, 10);
@@ -25,7 +26,7 @@ export function chandler(g: Game, e: number, d: number, fire: FireProjectile) {
     Mind.turnAt[e] = 0; Mind.heading[e] = Math.atan2(Transform.x[e]! - ctx.px, Transform.z[e]! - ctx.pz);
     return;
   }
-  if (ctx.time > Brain.cd0[e]! && ctx.time > ctx.nextLob && Mind.sees[e] && !ctx.playerDead) return lob(g, e, d);
+  if (ctx.time > Brain.cd0[e]! && ctx.time > ctx.nextLob && Mind.sees[e] && !ctx.playerDead) return lob(g, e);
 
   // Keeps you at arm's length of a throw, and shuffles sideways between throws.
   const rx = (Transform.x[e]! - ctx.px) / Math.max(d, 0.01), rz = (Transform.z[e]! - ctx.pz) / Math.max(d, 0.01);
@@ -34,12 +35,13 @@ export function chandler(g: Game, e: number, d: number, fire: FireProjectile) {
   const drift = Math.sin(ctx.time * 0.7 + Model.seed[e]! * 30) > 0.1 ? Mind.side[e]! * 0.7 : 0;
   const mx = rx * inOut + rz * drift, mz = rz * inOut - rx * drift, l = Math.sqrt(mx * mx + mz * mz);
   move(g, e, l > 0.01 ? mx / l : 0, l > 0.01 ? mz / l : 0, l > 0.01 ? spec.walk * (inOut > 0 ? 1.4 : 1) : 0, 7);
-  face(e, ctx.px, ctx.pz); gait(e);
+  facePlayer(e); gait(e);
 }
 
-function lob(g: Game, e: number, d: number) {
+function lob(g: Game, e: number) {
+  const d = Mind.dist[e]!;
   const a = spec.attack, t = CHANDLER.flight0 + d * CHANDLER.flightPerMetre;
-  face(e, ctx.px, ctx.pz, 4);
+  facePlayer(e, 4);
   beginAttack(e, Clip.attack, a, SkillId.WaxLob);
   // Some are thrown at you and some at where you are going, so running straight is no answer and neither is standing.
   const lead = g.rng.chance(0.65) ? CHANDLER.lead * (a.windup + t) : 0;
@@ -52,7 +54,7 @@ function lob(g: Game, e: number, d: number) {
 
 function ladle(g: Game, e: number) {
   const a = spec.attack2;
-  face(e, ctx.px, ctx.pz, 6);
+  facePlayer(e, 6);
   beginAttack(e, Clip.attack2, a, SkillId.LadleSwipe);
   strike(g, e, SkillId.LadleSwipe, TelegraphShape.Cone, Transform.x[e]!, Transform.z[e]!, Brain.aimX[e]!, Brain.aimZ[e]!, a.reach, a.spread, a.windup, a.damage, a.push, true);
   Brain.cd1[e] = rested(g, a);
@@ -71,7 +73,8 @@ function pouring(g: Game, e: number, fire: FireProjectile) {
   if (phase === 3) enter(e, S.Hunt);
 }
 
-function flee(g: Game, e: number, d: number) {
+function flee(g: Game, e: number) {
+  const d = Mind.dist[e]!;
   Brain.timer[e] = Brain.timer[e]! - ctx.dt;
   const over = Brain.timer[e]! <= 0 || d > CHANDLER.far;
   if (!over && ctx.time > Mind.turnAt[e]!) {

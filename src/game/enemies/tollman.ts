@@ -7,13 +7,14 @@ import type { Game } from '../game.ts';
 import { Clip, ModelId, SkillId, TelegraphShape } from '../ids.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
 import { ctx, enter, Mind, S, takeToken } from './mind.ts';
-import { face, faceTravel, gait, halt, heading, move, towards } from './move.ts';
+import { facePlayer, faceTravel, gait, halt, heading, move, towards } from './move.ts';
 import { strike } from './strikes.ts';
 
 const spec = ENEMIES[ModelId.Tollman]!;
 
 /** Tollman. cd0: next blow of any kind, cd1: next sweep, combo: slams since it was last stuck. */
-export function tollman(g: Game, e: number, d: number) {
+export function tollman(g: Game, e: number) {
+  const d = Mind.dist[e]!;
   if (Brain.state[e] === S.Stuck) {
     halt(e);
     Brain.timer[e] = Brain.timer[e]! - ctx.dt;
@@ -24,7 +25,7 @@ export function tollman(g: Game, e: number, d: number) {
 
   const togo = towards(g, e, ctx.px, ctx.pz), near = Mind.direct[e] === 1 && d < TOLLMAN.standOff;
   move(g, e, heading.x, heading.z, near ? 0 : Math.min(spec.run, 0.3 + (togo - TOLLMAN.standOff) * 2), 5, 0.35);
-  if (d < 6 && Mind.direct[e]) face(e, ctx.px, ctx.pz); else faceTravel(e);
+  if (d < 6 && Mind.direct[e]) facePlayer(e); else faceTravel(e);
   gait(e);
 
   if (!Mind.direct[e] || ctx.playerDead || ctx.time < Brain.cd0[e]!) return;

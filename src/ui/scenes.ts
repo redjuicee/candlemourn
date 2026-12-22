@@ -1,20 +1,19 @@
 import type { Game } from '../game/game.ts';
 import { UiSound } from '../game/ids.ts';
-import { DEATH_LINES, DEATH_TITLE, ENDING, FINISHED_READ_BACK, LAST_NAMES, MOURNER_SAYS, OSMER, UI, pickLine } from '../game/text.ts';
+import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, LAST_NAMES, MOURNER_SAYS, OSMER, UI } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay } from './dom.ts';
 import { paper } from './paper.ts';
 import { NAME } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 import { settings } from './settings.ts';
 
-/** Without the one about the lamp, for those who have not lit any. */
-const UNLIT_LINES = DEATH_LINES.filter((l) => !/lamp you lit/.test(l));
 
 /** You went out. The room stays visible behind; one line, one button. */
 export class Death {
   private readonly on: Flag; private readonly el: HTMLElement; private readonly line: Txt; private readonly button: HTMLButtonElement;
-  private age = 0; private n = 0; open = false; times = 0; private readonly game: () => Game;
+  private readonly game: () => Game; private age = 0; private n = 0; open = false; times = 0;
   constructor(root: HTMLElement, game: () => Game) {
+    this.game = game;
     const line = h('p');
     this.button = h('button', 'quiet', UI.getUp); this.button.type = 'button';
     this.button.addEventListener('click', () => { if (this.open && this.age > 0.9) { uiSound(UiSound.Click); game().commands.respawn(); } });
@@ -26,7 +25,7 @@ export class Death {
   show() {
     if (this.open) return;
     this.open = true; this.age = 0; this.times++;
-    this.line.set(pickLine(this.game().level.lampsLit > 0 ? DEATH_LINES : UNLIT_LINES, this.n++)); this.on.set(true); this.el.inert = false;
+    this.line.set(deathLine(this.n++, this.game().level.lampsLit)); this.on.set(true); this.el.inert = false;
   }
   hide() { if (!this.open) return; this.open = false; this.on.set(false); this.el.inert = true; this.button.blur(); }
   key(e: KeyboardEvent) { if (this.open && (e.code === 'Enter' || e.code === 'Space')) { this.button.click(); e.preventDefault(); return true; } return this.open; }

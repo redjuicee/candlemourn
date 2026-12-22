@@ -16,11 +16,13 @@ export function pace(e: number): number {
   return x * x + z * z < ctx.lantern * ctx.lantern ? SLOW_WAX : 1;
 }
 
-/** Unit direction away from the bodies that are too close, written to `push*`, with its strength 0..2. */
-let pushX = 0, pushZ = 0;
-function crowding(g: Game, e: number, air: number) {
-  const x = Transform.x[e]!, z = Transform.z[e]!, r = Motion.radius[e]!, n = fighters.near(x, z, r + 1.1 + air);
-  pushX = pushZ = 0;
+/** What `move` was asked for: direction, speed, acceleration, air. In an array because loose numbers between functions end up on the heap. */
+const wish = new Float64Array(5);
+/** Unit direction away from the bodies that are too close, with its strength 0..2. */
+const push = new Float64Array(2);
+function crowding(g: Game, e: number) {
+  const air = wish[4]!, x = Transform.x[e]!, z = Transform.z[e]!, r = Motion.radius[e]!, n = fighters.near(x, z, r + 1.1 + air);
+  let pushX = 0, pushZ = 0;
   for (let i = 0; i < n; i++) {
     const o = fighters.found[i]!;
     if (o === e || o === g.player || g.world.has(o, Corpse)) continue;
@@ -33,7 +35,8 @@ function crowding(g: Game, e: number, air: number) {
     else { pushX += Math.sin(e); pushZ += Math.cos(e); }
   }
   const l = Math.sqrt(pushX * pushX + pushZ * pushZ);
-  if (l > 2) { pushX *= 2 / l; pushZ *= 2 / l; }
+  const k = l > 2 ? 2 / l : 1;
+  push[0] = pushX * k; push[1] = pushZ * k;
 }
 
 /**
@@ -41,8 +44,13 @@ function crowding(g: Game, e: number, air: number) {
  * overshoot, and leans into a new direction instead of snapping to it.
  */
 export function move(g: Game, e: number, dirX: number, dirZ: number, speed: number, accel: number, air: number = CROWD.air) {
-  const k = pace(e);
-  crowding(g, e, air);
+  wish[0] = dirX; wish[1] = dirZ; wish[2] = speed; wish[3] = accel; wish[4] = air;
+  steer(g, e);
+}
+function steer(g: Game, e: number) {
+  const dirX = wish[0]!, dirZ = wish[1]!, speed = wish[2]!, accel = wish[3]!, k = pace(e);
+  crowding(g, e);
+  let pushX = push[0]!, pushZ = push[1]!;
   let wx = dirX * speed, wz = dirZ * speed;
   const wishing = speed > 0.05;
   const crowd = Math.sqrt(pushX * pushX + pushZ * pushZ);
@@ -79,8 +87,11 @@ export function face(e: number, x: number, z: number, rate = 1) {
   if (dx * dx + dz * dz < 1e-4) return;
   turnTo(e, facing(dx, dz), rate);
 }
-export function turnTo(e: number, rot: number, rate = 1) {
-  const max = ENEMIES[Brain.kind[e]!]!.turn * rate, d = Math.abs(angleDelta(Transform.rot[e]!, rot));
+export function facePlayer(e: number, rate = 1) { turnTo(e, facing(ctx.px - Transform.x[e]!, ctx.pz - Transform.z[e]!), rate); }
+export function turnTo(e: number, rot: number, rate = 1) { aim[0] = rot; aim[1] = rate; turnBody(e); }
+const aim = new Float64Array(2);
+function turnBody(e: number) {
+  const rot = aim[0]!, max = ENEMIES[Brain.kind[e]!]!.turn * aim[1]!, d = Math.abs(angleDelta(Transform.rot[e]!, rot));
   // Ease in to the last few degrees, so nobody clicks into place.
   Transform.rot[e] = turn(Transform.rot[e]!, rot, Math.min(max, d * 9) * ctx.dt);
 }

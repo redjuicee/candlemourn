@@ -5,6 +5,9 @@ import type { Game } from './game.ts';
 import { Clip, ModelId, Side } from './ids.ts';
 import { play } from './anim.ts';
 
+/** Knockback of the blow that finishes somebody: times the usual, and the least of it in m/s for a body of mass 1. */
+const FINISHING = { push: 1.45, least: 4.5 } as const;
+
 /**
  * The only way anything loses health. Returns the damage dealt.
  * dx, dz: unit push direction; push: knockback speed in m/s before mass.
@@ -20,7 +23,9 @@ export function damage(g: Game, target: number, source: number, amount: number, 
   Health.hurtAt[target] = g.time;
   if (!(flags & HitFlag.Burn)) {
     Model.flash[target] = 1;
-    const k = push / Math.max(0.2, Motion.mass[target]!);
+    // The last blow throws a body further than the ones before it.
+    const last = Health.hp[target]! <= 0 && push > 0 && !onPlayer;
+    const k = (last ? Math.max(FINISHING.least, push * FINISHING.push) : push) / Math.max(0.2, Motion.mass[target]!);
     Motion.kx[target] = Motion.kx[target]! + dx * k;
     Motion.kz[target] = Motion.kz[target]! + dz * k;
     Fighter.poiseLeft[target] = Fighter.poiseLeft[target]! - dealt;

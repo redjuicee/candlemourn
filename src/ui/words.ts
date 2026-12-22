@@ -3,7 +3,7 @@ import { Health, Transform } from '../game/components.ts';
 import { Button } from '../game/game.ts';
 import { HINT, type HintId } from './say.ts';
 import { SkillId, type Place } from '../game/ids.ts';
-import { FINISHED_SHOWN, LAMP_MEMORIES, OPENING, OSMER, OSMER_IN_ORDER, PLACES, SKILLS, UI, pickLine, type LampPlaceId, type OsmerMoment } from '../game/text.ts';
+import { FINISHED_SHOWN, LAMP_MEMORIES, OPENING, OSMER, OSMER_IN_ORDER, PLACES, SKILLS, UI, pickLine, type OsmerMoment } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay, svg } from './dom.ts';
 import { ICON } from './icons.ts';
 import { readStored, store } from './settings.ts';
@@ -42,7 +42,8 @@ export class Notices {
 }
 
 export function placeNotice(n: Notices, p: Place) { n.say(PLACES[p].title, PLACES[p].under, 'place'); }
-export function memoryNotice(n: Notices, p: Place) { const m = LAMP_MEMORIES[p as LampPlaceId]; if (m) n.say('', m, 'memory'); }
+/** nth: which lamp of the night this is, from 1. */
+export function memoryNotice(n: Notices, nth: number) { const m = LAMP_MEMORIES[nth - 1]; if (m) n.say('', m, 'memory'); }
 
 /** The names of the finished, down the right-hand edge, like entries going into a book. */
 export class NameFeed {

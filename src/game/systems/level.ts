@@ -7,7 +7,7 @@ import { Corpse, Health, Model, Motion, Status, Transform } from '../components.
 import type { Game, System } from '../game.ts';
 import { Clip, Rarity, type Place } from '../ids.ts';
 import { onLevelFloor } from './movement.ts';
-import { dealFinished, type FinishedKind } from '../text.ts';
+import { dealFinished, related, type FinishedKind } from '../text.ts';
 
 /** What the level needs from the people who own the dead and the loot. */
 export interface LevelHooks {
@@ -30,8 +30,8 @@ export const LEVEL = {
   chestNear: 1.7, chrismNear: 1.8,
   /** How far into the last room the player is when the door shuts. */
   seal: 3.4,
-  /** One in so many of the finished is named, and never two within the pause. */
-  named: 6, namePause: 3.5,
+  /** After this many finished without a name (least and most) the next one has one, and never two within the pause. About 35 in a run. */
+  named0: 4, named1: 9, namePause: 3,
   /** Seconds a rising pack takes to come up out of the wax. */
   form: 0.7,
   respawnShield: 2.5,
@@ -46,7 +46,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   const wakeAt = new Float64Array(3);
   const deck: Record<FinishedKind, number> = { tallowed: 0, hound: 0, chandler: 0, tollman: 0 };
   const forming = new Int32Array(96); let formed = 0;
-  let placeIn: Place = 'stair', placeFor = 0, namedAt = 0, wantRespawn = false, chrismTaken = false, sealed = false, lastLamp = -1;
+  let placeIn: Place = 'stair', placeFor = 0, namedAt = 0, unnamed = 0, nextName = 0, wantRespawn = false, chrismTaken = false, sealed = false, lastLamp = -1;
   const out = new Float32Array(2);
 
   return {
@@ -59,7 +59,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       const rng = new Rng(d.seed ^ 0x5a110);
       decks = dealFinished(() => rng.next());
       deck.tallowed = deck.hound = deck.chandler = deck.tollman = 0;
-      wakeAt.fill(0); formed = 0; placeIn = d.start.place; placeFor = 0; namedAt = -10; wantRespawn = false; chrismTaken = false; sealed = false; lastLamp = -1;
+      wakeAt.fill(0); formed = 0; placeIn = d.start.place; placeFor = 0; namedAt = -10; unnamed = 0; nextName = 0; wantRespawn = false; chrismTaken = false; sealed = false; lastLamp = -1;
       g.commands.respawn = () => { wantRespawn = true; };
       for (let i = 0; i < d.gates.length; i++) if (d.gates[i]!.lamps <= 0) { g.level.gatesOpen[i] = 1; g.nav.setGate(i, true); }
     },
@@ -91,13 +91,16 @@ export function createLevelSystem(hooks: LevelHooks): System {
       if (type[i] !== Ev.Death || a[i] === g.player) continue;
       const kind = KIND[c[i]!];
       if (!kind) continue;
-      level.kills++;
+      level.kills++; unnamed++;
       // The first one always, so that the player learns what the lines are; a Tollman always, because he is somebody.
-      if (level.finished.length > 0 && kind !== 'tollman' && (g.time - namedAt < LEVEL.namePause || g.rng.next() * LEVEL.named >= 1)) continue;
-      const next = decks[kind][deck[kind]];
-      if (next === undefined) continue;
+      if (level.finished.length > 0 && kind !== 'tollman' && (g.time - namedAt < LEVEL.namePause || unnamed < nextName)) continue;
+      const pile = decks[kind], at = deck[kind];
+      if (at >= pile.length) continue;
+      // Family and friends turn up in the same night, but not one straight after the other.
+      if (level.finished.length > 0) for (let k = at; k < pile.length; k++) if (!related(level.finished[level.finished.length - 1]!, pile[k]!)) { const q = pile[k]!; pile[k] = pile[at]!; pile[at] = q; break; }
+      const next = pile[at]!;
       deck[kind]++;
-      namedAt = g.time;
+      namedAt = g.time; unnamed = 0; nextName = g.rng.int(LEVEL.named0, LEVEL.named1 + 1);
       level.finished.push(next);
     }
   }

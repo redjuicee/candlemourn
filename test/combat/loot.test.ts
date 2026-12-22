@@ -7,7 +7,7 @@ import { AFFIX_IDS, EFFECT, EffectBit, hasEffect } from '../../src/game/data/ite
 import { CENSER, DAWNFALL, PLAYER, VIGIL, WICKSTEP } from '../../src/game/data/skills.ts';
 import { Button, STEP, type Game } from '../../src/game/game.ts';
 import { ModelId, Rarity, Slot, SkillId } from '../../src/game/ids.ts';
-import { cherishedWith, dropLoot } from '../../src/game/systems/loot.ts';
+import { CHANGES_SKILL, cherishedWith, dropLoot } from '../../src/game/systems/loot.ts';
 import { refreshStats } from '../../src/game/player/state.ts';
 import { CHERISHED, type EffectId } from '../../src/game/text.ts';
 import { arena, post, press, tap } from './arena.ts';
@@ -22,16 +22,17 @@ const loot = (g: Game) => g.world.query(Transform, Loot);
 test('a run through the 270 dead of the abbey drops about 14 with the chests: at least two cherished, four slots early, never the same twice', () => {
   for (let seed = 1; seed <= 25; seed++) {
     const { s, g, p } = arena(1, seed, []);
-    const names: string[] = [], rar: number[] = [], slots: number[] = []; const r = g.events.reader();
+    const names: string[] = [], rar: number[] = [], slots: number[] = []; let changing = 0; const r = g.events.reader();
     // As many of each as the level has, chests at a quarter, a half and three quarters.
     for (let k = 0; k < 270; k++) {
       const model = k > 70 && k % 34 === 0 ? ModelId.Tollman : k > 20 && k % 11 === 0 ? ModelId.Chandler : k > 70 && k % 5 === 0 ? ModelId.Wickhound : ModelId.TallowedA;
       const e = post(g, 30, 30, 1, model); die(g, e, p, 1, 0); g.world.remove(e, Corpse); s.step(STEP); g.world.kill(e);
       if (k === 60 || k === 130 || k === 220) dropLoot(g, 32, 32, g.ps.level, Rarity.Kept);
-      while (r.next()) if (g.events.type[r.i] === Ev.LootDrop) { const it = g.ps.floorItems[Loot.item[g.events.a[r.i]!]!]!; names.push(it.name); rar.push(it.rarity); slots.push(it.slot); if (names.length === 1) assert.ok(k < 5, `first after ${k + 1}`); }
+      while (r.next()) if (g.events.type[r.i] === Ev.LootDrop) { const it = g.ps.floorItems[Loot.item[g.events.a[r.i]!]!]!; names.push(it.name); if (it.effect && CHANGES_SKILL.has(it.effect as EffectId)) changing++; rar.push(it.rarity); slots.push(it.slot); if (names.length === 1) assert.ok(k < 5, `first after ${k + 1}`); }
     }
     assert.ok(names.length >= 12 && names.length <= 16, `${names.length} items`);
     assert.ok(rar.filter((x) => x === Rarity.Cherished).length >= 2);
+    assert.ok(changing >= 2, `${changing} that change a skill`);
     assert.ok(rar[0]! >= Rarity.Kept && rar[1]! >= Rarity.Kept);
     assert.deepEqual([...new Set(slots.slice(0, 4))].sort(), [0, 1, 2, 3]);
     const cherished = names.filter((_, i) => rar[i] === Rarity.Cherished); assert.equal(new Set(cherished).size, cherished.length);

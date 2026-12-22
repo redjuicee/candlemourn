@@ -11,15 +11,14 @@ export function onScreen(dx: number, dz: number) {
   return Math.abs((dx - dz) * Math.SQRT1_2) < SCREEN_X && Math.abs((dx + dz) * Math.SQRT1_2) < SCREEN_Y;
 }
 
-/** What the event does not say about a shape. Check these against the attack data when it changes. */
-export const SHAPE = { coneHalf: 1.0, lineHalf: 0.9 };
-
-export interface Threat { on: boolean; shape: number; x: number; z: number; dx: number; dz: number; r: number; due: number; by: number }
+/** `size` is the second size of the shape: cone half angle, line half width, ring inner radius. */
+export interface Threat { on: boolean; shape: number; x: number; z: number; dx: number; dz: number; r: number; size: number; due: number; by: number }
 export const inThreat = (t: Threat, x: number, z: number, margin: number) => {
   const dx = x - t.x, dz = z - t.z, d = Math.hypot(dx, dz);
-  if (t.shape === TelegraphShape.Line) { const along = dx * t.dx + dz * t.dz; return along > -margin && along < t.r + margin && Math.abs(dx * t.dz - dz * t.dx) < SHAPE.lineHalf + margin; }
+  if (t.shape === TelegraphShape.Line) { const along = dx * t.dx + dz * t.dz; return along > -margin && along < t.r + margin && Math.abs(dx * t.dz - dz * t.dx) < t.size + margin; }
+  if (t.shape === TelegraphShape.Ring && d < t.size - margin) return false;
   if (d > t.r + margin) return false;
-  return t.shape !== TelegraphShape.Cone || d < margin || Math.acos(Math.max(-1, Math.min(1, (dx * t.dx + dz * t.dz) / (d || 1)))) < SHAPE.coneHalf;
+  return t.shape !== TelegraphShape.Cone || d < margin || Math.acos(Math.max(-1, Math.min(1, (dx * t.dx + dz * t.dz) / (d || 1)))) < t.size;
 };
 
 export class Eyes {
@@ -31,7 +30,7 @@ export class Eyes {
   /** Enemies in view: ids, nearest first is not guaranteed. */
   readonly seen = new Int32Array(1024);
   count = 0;
-  readonly threats: Threat[] = Array.from({ length: 48 }, () => ({ on: false, shape: 0, x: 0, z: 0, dx: 0, dz: 0, r: 0, due: 0, by: 0 }));
+  readonly threats: Threat[] = Array.from({ length: 48 }, () => ({ on: false, shape: 0, x: 0, z: 0, dx: 0, dz: 0, r: 0, size: 0, due: 0, by: 0 }));
   private readonly events: EventReader;
   constructor(g: Game) {
     this.g = g;
@@ -50,7 +49,7 @@ export class Eyes {
       if (ev.type[i] !== Ev.Telegraph || !noticed()) continue;
       const t = this.threats.find((q) => !q.on);
       if (!t) continue;
-      t.on = true; t.shape = ev.c[i]!; t.x = ev.x[i]!; t.z = ev.z[i]!; t.dx = ev.dx[i]!; t.dz = ev.dz[i]!; t.r = ev.v[i]!; t.due = g.time + ev.w[i]!; t.by = g.world.ref(ev.a[i]!);
+      t.on = true; t.shape = ev.c[i]!; t.x = ev.x[i]!; t.z = ev.z[i]!; t.dx = ev.dx[i]!; t.dz = ev.dz[i]!; t.r = ev.v[i]!; t.size = ev.y[i]!; t.due = g.time + ev.w[i]!; t.by = g.world.ref(ev.a[i]!);
       saw(t);
     }
   }

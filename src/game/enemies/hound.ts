@@ -6,38 +6,41 @@ import type { Game } from '../game.ts';
 import { Clip, ModelId, SkillId, TelegraphShape } from '../ids.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
 import { ctx, enter, Mind, S, takeToken } from './mind.ts';
-import { dash, face, faceTravel, gait, halt, heading, move, towards, wayOut } from './move.ts';
+import { dash, face, facePlayer, faceTravel, gait, halt, heading, move, towards, wayOut } from './move.ts';
 import { strike } from './strikes.ts';
 
 const spec = ENEMIES[ModelId.Wickhound]!;
 
 /** Whether the player is looking its way. */
-function seen(e: number, d: number) {
+function seen(e: number) {
+  const d = Mind.dist[e]!;
   return (Transform.x[e]! - ctx.px) * ctx.fx + (Transform.z[e]! - ctx.pz) * ctx.fz > d * 0.45;
 }
 const orbit = () => clamp(ctx.lantern + HOUND.outside, HOUND.min, HOUND.max);
 
 /** Wickhound. cd0: next run in, t0: has baulked on this run, t1: since when it circles, turnAt: when it may turn about again. */
-export function hound(g: Game, e: number, d: number) {
+export function hound(g: Game, e: number) {
+  const d = Mind.dist[e]!;
   const inLight = d < ctx.lantern;
   const wantFlame = Brain.state[e] === S.Attack || inLight ? 1 : HOUND.dim;
   Model.flame[e] = Model.flame[e]! + (wantFlame - Model.flame[e]!) * Math.min(1, ctx.dt * 6);
 
   switch (Brain.state[e]) {
     case S.Attack: return leaping(g, e);
-    case S.Rush: return rush(g, e, d);
-    case S.Baulk: return baulk(g, e, d);
-    case S.Retreat: return retreat(g, e, d);
-    case S.Circle: return circle(g, e, d);
+    case S.Rush: return rush(g, e);
+    case S.Baulk: return baulk(g, e);
+    case S.Retreat: return retreat(g, e);
+    case S.Circle: return circle(g, e);
     default:
       enter(e, S.Circle);
       Mind.t1[e] = ctx.time;
       Brain.cd0[e] = Math.max(Brain.cd0[e]!, ctx.time + g.rng.range(0.8, 2.6));
-      return circle(g, e, d);
+      return circle(g, e);
   }
 }
 
-function circle(g: Game, e: number, d: number) {
+function circle(g: Game, e: number) {
+  const d = Mind.dist[e]!;
   const R = orbit(), x = Transform.x[e]!, z = Transform.z[e]!;
   if (!Mind.direct[e] || d > R + 6) {
     const togo = towards(g, e, ctx.px, ctx.pz);
@@ -64,21 +67,22 @@ function circle(g: Game, e: number, d: number) {
   if (v > HOUND.speed * 1.4) gait(e); else play(e, Clip.circle, clamp(v / HOUND.clipSpeed, 0.5, 1.6), 0.2, true);
 
   // Behind your back the wait runs out faster.
-  if (!seen(e, d)) Brain.cd0[e] = Brain.cd0[e]! - ctx.dt * 0.6;
+  if (!seen(e)) Brain.cd0[e] = Brain.cd0[e]! - ctx.dt * 0.6;
   if (ctx.time < Brain.cd0[e]! || ctx.playerDead || ctx.rushers >= HOUND.rushers) return;
-  if (ctx.houndsAfraid && seen(e, d)) return;
+  if (ctx.houndsAfraid && seen(e)) return;
   ctx.rushers++;
   enter(e, S.Rush);
   Mind.t0[e] = d < ctx.lantern ? 1 : 0;
 }
 
-function rush(g: Game, e: number, d: number) {
+function rush(g: Game, e: number) {
+  const d = Mind.dist[e]!;
   Brain.timer[e] = Brain.timer[e]! + ctx.dt;
   const togo = towards(g, e, ctx.px + ctx.pvx * 0.25, ctx.pz + ctx.pvz * 0.25);
   // The edge of the light is where its nerve goes.
   if (!Mind.t0[e] && d < ctx.lantern + 0.3) {
     Mind.t0[e] = 1;
-    const faced = seen(e, d);
+    const faced = seen(e);
     if (d > HOUND.leapFrom && (g.rng.chance(HOUND.baulk) || ctx.houndsAfraid)) {
       enter(e, S.Baulk, g.rng.range(HOUND.baulk0, HOUND.baulk1) * (faced ? HOUND.faced : 1) * (ctx.houndsAfraid ? 1.8 : 1));
       play(e, Clip.alert, 1, 0.12, false, true);
@@ -92,18 +96,19 @@ function rush(g: Game, e: number, d: number) {
   }
   if (Brain.timer[e]! > 3.2) return giveUp(g, e);
   move(g, e, heading.x, heading.z, togo > 0.5 ? spec.run : 0, 34);
-  if (d < HOUND.leapFrom + 1.5) face(e, ctx.px, ctx.pz, 1.4); else faceTravel(e, 1.4);
+  if (d < HOUND.leapFrom + 1.5) facePlayer(e, 1.4); else faceTravel(e, 1.4);
   gait(e);
 }
 
 /** Stopped short in the light, low, deciding. */
-function baulk(g: Game, e: number, d: number) {
+function baulk(g: Game, e: number) {
+  const d = Mind.dist[e]!;
   Brain.timer[e] = Brain.timer[e]! - ctx.dt;
   const x = (Transform.x[e]! - ctx.px) / Math.max(d, 0.01), z = (Transform.z[e]! - ctx.pz) / Math.max(d, 0.01);
   move(g, e, x, z, 0.5, 26, 0.6);
-  face(e, ctx.px, ctx.pz);
+  facePlayer(e);
   if (Brain.timer[e]! > 0) return;
-  if (ctx.houndsAfraid && seen(e, d)) return giveUp(g, e);
+  if (ctx.houndsAfraid && seen(e)) return giveUp(g, e);
   enter(e, S.Rush);
 }
 
@@ -133,7 +138,8 @@ function giveUp(g: Game, e: number) {
   Mind.turnAt[e] = 0;
   Brain.cd0[e] = Math.max(Brain.cd0[e]!, g.time + g.rng.range(0.9, 2));
 }
-function retreat(g: Game, e: number, d: number) {
+function retreat(g: Game, e: number) {
+  const d = Mind.dist[e]!;
   Brain.timer[e] = Brain.timer[e]! + ctx.dt;
   if (d > orbit() - 0.3 || Brain.timer[e]! > 2.6) { enter(e, S.Circle); Mind.t1[e] = ctx.time; Mind.turnAt[e] = 0; return; }
   if (ctx.time > Mind.turnAt[e]!) {

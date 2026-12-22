@@ -142,7 +142,7 @@ class Interface implements Presenter {
         // 0 to 2 are the vigil lamps; the arena's come after them.
         const l = g.level.boss > 0 && g.level.bossPhase > 0 ? undefined : g.level.lamps[c];
         if (c > 2) this.hints.done('arenaLamps');
-        else if (l) { this.hints.done('lamp'); memoryNotice(this.notices, l.place); }
+        else if (l) { this.hints.done('lamp'); memoryNotice(this.notices, g.level.lampsLit); }
         break;
       }
       case Ev.BrazierOut: this.hints.want('arenaLamps'); break;

@@ -8,8 +8,9 @@ import { clamp, damp, turn } from '../../core/math.ts';
 import { play } from '../anim.ts';
 import { Fighter, Health, Loot, Model, Motion, Status, Transform } from '../components.ts';
 import { spawnFighter } from '../damage.ts';
+import { xpAt } from '../data/enemies.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
-import { CENSER, CHRISM, FLAME, LANTERN, PLAYER, REAP, SNUFF, WICKSTEP, XP, XP_PER_LEVEL } from '../data/skills.ts';
+import { CENSER, CHRISM, FLAME, LANTERN, PLAYER, REAP, SNUFF, WICKSTEP } from '../data/skills.ts';
 import { Button, type Game, type System } from '../game.ts';
 import { Clip, ModelId, Side, SkillId } from '../ids.ts';
 import { shake } from '../systems/combat.ts';
@@ -88,7 +89,7 @@ function readNews(g: Game) {
     const i = r.i, type = ev.type[i]!;
     if (type === Ev.Death && ev.a[i]! !== g.player) {
       const model = ev.c[i]!;
-      gainXp(g, Math.round((XP[model] ?? 0) * (1 + XP_PER_LEVEL * Math.max(0, Fighter.level[ev.a[i]!]! - 1))));
+      gainXp(g, xpAt(model, Math.max(1, Fighter.level[ev.a[i]!]!)));
       if (ev.b[i]! === g.player) gainFlame(g, FLAME.finish[model] ?? 0);
     } else if (type === Ev.BrazierLit && ev.c[i]! < 3) {
       // A vigil lamp: the oil is topped up. Arena lamps (3 and up) are not that kind.
@@ -160,10 +161,13 @@ function readOrders(g: Game, dt: number) {
   }
   if (pressed & Button.Move) {
     const t = calm ? -1 : pointed(g, 0.5), h = world.deref(input.hover);
-    P.loot = 0; P.target = 0; P.fighting = false;
+    P.loot = 0; P.target = 0; P.fighting = false; P.strayed = 0;
     if (h >= 0 && world.has(h, Loot)) { P.loot = input.hover; setGoal(g, Transform.x[h]!, Transform.z[h]!); }
     else if (t >= 0) { P.target = world.ref(t); P.fighting = true; P.going = false; }
     else steer(g);
+  } else if (input.held & Button.Move && P.target !== 0 && strayed(g)) {
+    // Dragged away from the one she was fighting: that is an order to go.
+    P.target = 0; P.fighting = false; steer(g);
   } else if (input.held & Button.Move && P.loot === 0 && P.target === 0) {
     // The one she was fighting is finished and the button is still down: the next one near the pointer, or walk on.
     const t = P.fighting ? pointed(g, 1.3) : -1;
@@ -171,6 +175,16 @@ function readOrders(g: Game, dt: number) {
   }
   // Taking it is the loot system's business; it clears this when it has.
   if (P.loot !== 0 && world.deref(P.loot) < 0) { P.loot = 0; P.going = false; }
+}
+
+/** Whether the held pointer has left the enemy it was pressed on, for long enough to mean it. */
+function strayed(g: Game): boolean {
+  const { input } = g, t = g.world.deref(P.target);
+  if (t < 0 || input.hover === P.target) { P.strayed = 0; return false; }
+  const dx = input.aimX - Transform.x[t]!, dz = input.aimZ - Transform.z[t]!, r = PLAYER.strayFrom + Motion.radius[t]!;
+  if (dx * dx + dz * dz < r * r) { P.strayed = 0; return false; }
+  if (P.strayed === 0) P.strayed = g.time;
+  return g.time - P.strayed >= PLAYER.strayFor;
 }
 
 function steer(g: Game) {

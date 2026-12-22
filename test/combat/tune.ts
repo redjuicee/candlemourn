@@ -36,7 +36,26 @@ function skills() {
   }
 }
 
+/** The same with the real dead and the real walking: groups of several sizes, as they come at her. */
+async function real(level: number, count: number, seeds = 10) {
+  const { arenaSystems } = await import('../../src/game/systems.ts'), { spawnEnemy, wake } = await import('../../src/game/enemies/index.ts'), { flatSim } = await import('../harness.ts');
+  let seconds = 0, dead = 0, hurt = 0; const flame: number[] = [];
+  for (let i = 0; i < seeds; i++) {
+    const s = flatSim(arenaSystems([]), 100 + i), { g } = s;
+    g.ps.level = level; s.init(); g.ps.xp = -1e9;
+    const bot = new Bot(g, { care: 0.7 });
+    for (let k = 0; k < count; k++) { const a = (k / count) * Math.PI * 2, d = 7 + (k % 4) * 1.6; wake(g, spawnEnemy(g, k % 3 === 2 ? 2 : 1, 20 + Math.sin(a) * d, 20 + Math.cos(a) * d, a, -1, 'idle', level)); }
+    s.step(STEP);
+    while (g.time < 120 && !g.ps.dead && s.countEnemies() > 0) { bot.think(); s.step(STEP); }
+    seconds += g.time / seeds; dead += +g.ps.dead; hurt += bot.stats.hurt / seeds; flame.push(...bot.stats.flame);
+    g.world.reset();
+  }
+  flame.sort((a, b) => a - b);
+  console.log(`real, level ${level}, ${count} Tallowed: ${seconds.toFixed(1)} s, died ${dead}/${seeds}, hurt ${hurt.toFixed(0)}, flame p10/50/90 ${[0.1, 0.5, 0.9].map((q) => flame[Math.floor(flame.length * q)]!.toFixed(0)).join('/')}`);
+}
+
 if (process.argv[2] === 'skills') skills();
+else if (process.argv[2] === 'real') for (const [level, count] of [[1, 3], [2, 5], [2, 20], [4, 6], [5, 20], [5, 40]] as const) await real(level, count);
 else if (process.argv[1]?.endsWith('tune.ts')) {
   const [level = 2, count = 20, care = 0.7] = process.argv.slice(2).map(Number);
   let t = 0, dead = 0, chrism = 0, hurt = 0;

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Ev, HitFlag } from '../../src/core/events.ts';
 import { Corpse, Fighter, Health, Model, Motion, Projectile, Status, Transform, Zone } from '../../src/game/components.ts';
 import { die } from '../../src/game/damage.ts';
-import { CENSER, DAWNFALL, LANCE, PLAYER, REAP, SNUFF, VIGIL, WICKSTEP } from '../../src/game/data/skills.ts';
+import { CENSER, DAWNFALL, FLAME, LANCE, PLAYER, REAP, SNUFF, VIGIL, WICKSTEP } from '../../src/game/data/skills.ts';
 import { Button, STEP } from '../../src/game/game.ts';
 import { ModelId, Side, SkillId } from '../../src/game/ids.ts';
 import { addWave, addZone, fireProjectile } from '../../src/game/systems/combat.ts';
@@ -32,7 +32,8 @@ test('Cinder Lance: goes through all of them, once each, burns them, costs 12', 
   near(g.ps.flame, 60 - LANCE.cost);
   for (const e of row) assert.ok(Status.burnUntil[e]! > g.time);
   run(3.5);
-  for (const e of row) near(1000 - Health.hp[e]!, LANCE.damage + LANCE.burnDps * LANCE.burnFor, 0.08);
+  // Each one it goes through takes a little of it.
+  row.forEach((e, i) => near(1000 - Health.hp[e]!, (LANCE.damage + LANCE.burnDps * LANCE.burnFor) * LANCE.through ** i, 0.08));
 });
 
 test('Lance: held it goes on; without Flame it says no', () => {
@@ -127,8 +128,20 @@ test('experience brings levels, skills, health and power; finishing gives Flame'
   for (let i = 0; i < 12; i++) { const e = post(g, 30, 30 + i * 0.1, 1); die(g, e, p, 1, 0); }
   s.step(STEP);
   assert.equal(g.ps.level, 2); assert.equal(g.ps.unlocked[SkillId.Censer], 1); assert.equal(g.ps.unlocked[SkillId.Snuff], 0);
-  assert.ok(Fighter.power[p]! > power && Health.max[p]! > max && g.ps.flame > 60);
+  assert.ok(Fighter.power[p]! > power && Health.max[p]! > max && g.ps.flame > 40 + FLAME.gulp);
   assert.ok(Model.flame[p]! > 0);
+});
+
+test('a crowd does not fill the lantern faster than a few do', () => {
+  const income = (count: number) => {
+    const { g, run } = arena(1, 7, []); plain(g); g.ps.flame = 30;
+    for (let i = 0; i < count; i++) post(g, 21.3 + (i % 3) * 0.3, 19.2 + i * (1.6 / count));
+    press(g, Button.Move | Button.Stand, 24, 20); run(4);
+    g.ps.flame = 10; run(8);
+    return (g.ps.flame - 10) / 8;
+  };
+  const few = income(2), many = income(12);
+  assert.ok(few > 5 && many < few * 1.35, `${few.toFixed(1)} and ${many.toFixed(1)} a second`);
 });
 
 test('a fast shot misses nobody and stops at walls, however far it goes in one step', () => {
