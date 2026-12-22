@@ -185,6 +185,8 @@ function dishes(g: Game, dt: number) {
 
   if (wanted >= 0) { const w = wanted; wanted = -1; if (w < o.length) { take(g, w); return; } }
   if (input.pressed & Button.Move) {
+    // Let go and pressed again within one step: the hand is hers again all the same.
+    if (held) P.led = false;
     toKind = -1; held = false;
     // Not in a fight: a blow aimed at somebody who stands beside a dish is not a choice.
     if (P.target === 0 && P.loot === 0 && g.world.deref(input.hover) < 0 && quiet(g, x, z, D.peace + 1)) {
