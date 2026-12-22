@@ -21,7 +21,7 @@ export const WEIR_SOUNDS = {
   /** Boot on wet cobbles: the same stone, with a film on it. */
   footCobble: { len: 0.26, takes: 5, loud: -27, prio: 2, room: 0.2, make(b) { thud(b, 0, 88, 0.05, 0.55); b.noise({ a: 0.002, d: 0.05, type: 'bp', f0: b.vary(1350, 0.2), f1: 700, q: 0.8, gain: 0.7 }).noise({ t: 0.035, a: 0.012, d: 0.09, type: 'bp', f0: 2500, f1: 1700, q: 0.7, gain: 0.2 }); drops(b, 0.05, 0.1, 2, 0.12, 700, 1500); } },
   /** A hand deep: in, and the pull of it coming out again. */
-  footWade: { len: 0.5, takes: 5, loud: -25, prio: 2, room: 0.2, make(b) { thud(b, 0, 96, 0.06, 0.4); b.noise({ a: 0.004, d: 0.13, type: 'bp', f0: b.vary(760, 0.2), f1: 1300, f2: 600, q: 0.7, gain: 0.9 }).noise({ t: 0.05, a: 0.05, d: 0.26, type: 'hp', f0: 2200, gain: 0.12, flutter: 0.6, rate: 22 }); drops(b, 0.09, 0.3, 6, 0.3, 320, 900); } },
+  footWade: { len: 0.5, takes: 5, loud: -25, prio: 2, room: 0.2, make(b) { thud(b, 0, 96, 0.06, 0.4); b.noise({ a: 0.004, d: 0.13, type: 'bp', f0: b.vary(760, 0.2), f1: 1300, f2: 600, q: 0.7, gain: 0.9 }).noise({ t: 0.05, a: 0.05, d: 0.26, type: 'bp', f0: 2300, q: 0.8, gain: 0.1, flutter: 0.6, rate: 22 }); drops(b, 0.09, 0.3, 6, 0.3, 320, 900); } },
   /** One of them walking in it. Far too quiet for its size. */
   footWadeSoft: { len: 0.4, takes: 4, gap: 0.05, loud: -39, prio: 0, room: 0.25, make(b) { b.noise({ a: 0.02, d: 0.16, type: 'bp', f0: 620, f1: 1000, f2: 500, q: 0.8, gain: 0.7 }); drops(b, 0.06, 0.25, 4, 0.35, 300, 800); } },
   // ---------------------------------------------------------------- the river and what stands in it, by themselves

@@ -5,9 +5,9 @@ import type { SoundSpec } from '../sounds.ts';
 const AH = [640, 1090, 2400], OH = [430, 780, 2350], OO = [320, 680, 2250], EH = [520, 1650, 2450], MM = [260, 900, 2100];
 const thud = (b: Bench, t: number, f: number, d: number, gain: number) => b.tone({ t, f0: b.vary(f * 2.1), f1: b.vary(f), glide: 0.18, a: 0.001, d, gain });
 /** Straw giving way: many short dry snaps, none of them the same. */
-const straw = (b: Bench, t: number, dur: number, n: number, gain: number, bias = 1.2) => b.scatter(t, dur, n, (at, p) => b.noise({ t: at, a: 0.0006, d: 0.008 + b.rng.next() * 0.02, type: 'bp', f0: 900 + b.rng.next() * 2300, q: 1.3, gain: gain * (0.3 + b.rng.next() * 0.7) * (1 - p * 0.4) }), bias);
+const straw = (b: Bench, t: number, dur: number, n: number, gain: number, bias = 1.2) => b.scatter(t, dur, n, (at, p) => b.noise({ t: at, a: 0.0006, d: 0.008 + b.rng.next() * 0.02, type: 'bp', f0: 800 + b.rng.next() * 1900, q: 1.5, gain: gain * (0.3 + b.rng.next() * 0.7) * (1 - p * 0.4) }), bias);
 /** Heads of corn brushing past cloth. */
-const brush = (b: Bench, t: number, a: number, d: number, gain: number) => b.noise({ t, a, d, type: 'bp', f0: 1400, f1: 2500, f2: 1500, q: 0.6, gain, flutter: 0.75, rate: 38 });
+const brush = (b: Bench, t: number, a: number, d: number, gain: number) => b.noise({ t, a, d, type: 'bp', f0: 1000, f1: 1750, f2: 1100, q: 1, gain, flutter: 0.75, rate: 38 });
 const creak = (b: Bench, t: number, dur: number, n: number, f: number, up: number, gain: number) => b.scatter(t, dur, n, (at, p) => b.modes({ t: at, f: [f * (1 + p * up), f * 2.7 * (1 + p * up), f * 4.6], g: [1, 0.4, 0.14], d: 0.04, gain: gain * (0.4 + b.rng.next() * 0.6), spread: 0.015 }), 0.9);
 /** The blade going through a row: the air of it, and under that the stalks, all in one stroke. */
 const swish = (b: Bench, t: number, a: number, d: number, gain: number, low = 420) => b.noise({ t, a, d, type: 'bp', f0: low, f1: low * 2.9, f2: low * 1.2, q: 1.1, gain }).noise({ t: t + a * 0.3, a: a * 0.75, d: d * 0.7, type: 'bp', f0: low * 3.4, f1: low * 5, f2: low * 3, q: 0.8, gain: gain * 0.35, flutter: 0.85, rate: 75 }).noise({ t, a, d, type: 'lp', f0: 170, f1: 330, gain: gain * 0.8 });

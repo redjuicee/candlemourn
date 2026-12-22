@@ -42,7 +42,7 @@ const PULSE = [[1, 0, 0, 0.55, 0, 0], [1, 0, 0.5, 0.75, 0, 0.4], [1, 0.4, 0.55, 
 /** How long an eighth is in each place, by AreaId. The song and the house keep their own. */
 const PACE = [EIGHTH, 0.4, 0.375] as const;
 /** What brings the three scores to the same loudness (test/qa/ears.mjs --area=). */
-const LEVEL = [1, 1.14, 1] as const;
+const LEVEL = [1, 1.14, 1.27] as const;
 /** The Weir: the first of three, and two that lean on it. */
 const THREE = [[1, 0, 0.42, 0, 0.5, 0], [1, 0, 0.6, 0.3, 0.68, 0], [1, 0.36, 0.7, 0.42, 0.78, 0.5]] as const;
 /** The river under her: up and over and down again, in semitones over the root. */
@@ -240,8 +240,8 @@ export class Music {
   private evening(t: number) {
     const { step, bar, rng, beat } = this, st = this.state, line = WALK[this.place], root = line[Math.floor(bar / 2) % line.length]!;
     if (st === 'stair') {
-      if (step === 0 && bar % 3 === 0) this.note('drone', 38, t, 0.15, 0, 0, 0.5, 900);
-      const k = (bar % 8) * 2 + (step >= 3 ? 1 : 0); if (step % 3 === 0 && k < 8) this.note('pluck', STAIR[k]!, t, 0.2, 0, k % 2 ? 0.2 : -0.2, 1, 1500);
+      if (step === 0 && bar % 3 === 0) this.note('drone', 38, t, 0.075, 0, 0, 0.5, 900);
+      const k = (bar % 8) * 2 + (step >= 3 ? 1 : 0); if (step % 3 === 0 && k < 8) this.note('pluck', STAIR[k]!, t, 0.13, 0, k % 2 ? 0.2 : -0.2, 1, 1500);
       return;
     }
     if (step === 0 && bar % 2 === 0 && st !== 'boss3') { const g = st === 'walk' ? 0.13 : 0.16; this.note('drone', st === 'boss2' ? 31 : 38, t, g, 0, -0.2, 0.4, st === 'walk' ? 1500 : 2200); this.note('drone', st === 'boss2' ? 38 : 45, t, g * 0.7, 0, 0.2, 0.4, 1500); }
@@ -257,7 +257,7 @@ export class Music {
     if (st === 'fight' || st === 'boss1') {
       // One, two, wide. A step up for the second and a fifth for the third, which takes the rest of the bar with it.
       const p = REAP[heat > 0.78 ? 2 : heat > 0.5 ? 1 : 0]![step]!, n = root + SWING[step]!;
-      if (p > 0) { this.note('short', n, t, 0.48 * p * (0.6 + 0.4 * heat), 0, step === 2 ? 0.25 : -0.25, 0.25); if (heat > 0.6) this.note('short', n + 12, t, 0.2 * p, 0, step === 2 ? -0.25 : 0.25, 0.25); }
+      if (p > 0) { this.note('short', n, t, 0.52 * p * (0.6 + 0.4 * heat), 0, step === 2 ? 0.25 : -0.25, 0.25); if (heat > 0.6) this.note('short', n + 12, t, 0.2 * p, 0, step === 2 ? -0.25 : 0.25, 0.25); }
       if (step === 0) this.drum(t, false, 0.55 + 0.25 * heat); else if (step === 2 && heat > 0.4) this.drum(t, false, 0.5); else if (step === 4) this.drum(t, heat > 0.6, 0.6 + 0.25 * heat);
       if (step === 4 && heat > 0.55 && bar % 2) this.note('solo', root + 19, t, 0.14, 2 * beat, 0.3, 0.5);
       if (st === 'fight') { if (step === 0 && heat > 0.6 && bar % 4 === 1) { this.note('reed', 62, t, 0.09, 1.8, -0.3, 0.6, 2600); this.note('reed', 63, t + 0.03, 0.08, 1.8, 0.3, 0.6, 2600); } return; }
@@ -267,8 +267,8 @@ export class Music {
     if (st === 'boss2') {
       // Dusk: a rustle in the strings that grows for four bars and then is gone, which is when to look round.
       const grow = bar % 4 === 3 && step > 3 ? 0 : ((bar % 4) * 6 + step) / 24;
-      if (grow > 0) { this.note('short', 31 + (step % 2 ? 12 : 7), t, 0.14 + 0.34 * grow, 0, step % 2 ? 0.35 : -0.35, 0.4); if (bar % 4 > 1) this.note('short', 43 + (step % 2), t, 0.24 * grow, 0, step % 2 ? -0.3 : 0.3, 0.4); }
-      if (step === 0 || step === 1) this.drum(t, false, step ? 0.4 : 0.75); if (step === 0 && bar % 4 === 0) this.note('low', 31, t, 0.42, 0, 0, 0.5);
+      if (grow > 0) { this.note('short', 31 + (step % 2 ? 12 : 7), t, 0.18 + 0.42 * grow, 0, step % 2 ? 0.35 : -0.35, 0.4); if (bar % 4 > 1) this.note('short', 43 + (step % 2), t, 0.3 * grow, 0, step % 2 ? -0.3 : 0.3, 0.4); }
+      if (step === 0 || step === 1) this.drum(t, false, step ? 0.5 : 0.9); if (step === 0 && bar % 4 === 0) this.note('low', 31, t, 0.5, 0, 0, 0.5);
       if (step === 0 && bar % 8 === 1) this.fragment(t, 3, 4, 'reed', 0.14, -12, 1.4);
       return;
     }

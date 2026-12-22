@@ -286,8 +286,8 @@ const BEDS: readonly (readonly ((sr: number, seed: number) => Float32Array<Array
   (sr, seed) => strip(sr, 13, seed, 3, -28, (b) => { b.noise({ a: 0.001, hold: 12.9, d: 0.1, type: 'bp', f0: 1500, f1: 2300, f2: 1600, q: 0.6, gain: 0.5, flutter: 0.9, rate: 0.7 }).noise({ a: 0.001, hold: 12.9, d: 0.1, type: 'bp', f0: 2300, f1: 1900, q: 0.8, gain: 0.28, flutter: 0.95, rate: 23 }).noise({ a: 0.001, hold: 12.9, d: 0.1, type: 'bp', f0: 480, f1: 620, f2: 460, q: 0.8, gain: 0.35, flutter: 0.8, rate: 0.6 }); }),
   // Crickets, all along the hedge, none of them near: five or six, each with its own idea of the time.
   (sr, seed) => strip(sr, 9, seed, 1.5, -33, (b) => {
-    for (let i = 0; i < 6; i++) { const f = 2350 + b.rng.next() * 750, every = 0.55 + b.rng.next() * 0.55, g = 0.15 + b.rng.next() * 0.35; for (let t = b.rng.next() * every; t < 8.8; t += every * (0.96 + b.rng.next() * 0.08)) for (let k = 0; k < 3; k++) b.tone({ t: t + k * 0.042, a: 0.008, d: 0.034, f0: f, f1: f * 0.985, gain: g }); }
-    b.filter('lp', 3000).noise({ a: 0.001, hold: 8.9, d: 0.1, type: 'lp', f0: 700, gain: 0.06, flutter: 0.3, rate: 1 });
+    for (let i = 0; i < 6; i++) { const f = 1950 + b.rng.next() * 600, every = 0.55 + b.rng.next() * 0.55, g = 0.15 + b.rng.next() * 0.35; for (let t = b.rng.next() * every; t < 8.8; t += every * (0.96 + b.rng.next() * 0.08)) for (let k = 0; k < 3; k++) b.tone({ t: t + k * 0.042, a: 0.008, d: 0.034, f0: f, f1: f * 0.985, gain: g }); }
+    b.filter('lp', 2700).noise({ a: 0.001, hold: 8.9, d: 0.1, type: 'lp', f0: 700, gain: 0.06, flutter: 0.3, rate: 1 });
   }),
 ]];
 
