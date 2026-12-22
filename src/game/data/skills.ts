@@ -161,7 +161,7 @@ export const CHRISM = {
 } as const;
 
 /** Whoever keeps a candle cannot be finished by Snuff, dragged or drawn. */
-export const isBoss = (model: number) => model === ModelId.Osmer || model === ModelId.Hester;
+export const isBoss = (model: number) => model === ModelId.Osmer || model === ModelId.Hester || model === ModelId.Harvey;
 
 export const POISE = {
   /** Heavy and critical hits count this many times against poise. */

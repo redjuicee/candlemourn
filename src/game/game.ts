@@ -78,6 +78,8 @@ export interface LevelState {
   water: Float32Array;
   /** The corn of the Long Field (game/corn.ts): how high each zone stands, 0..1; per cell what has gone down (Mown), empty elsewhere; how many cells ever did; where the ring is growing to; whether the last row goes down. */
   corn: Float32Array; mown: Uint8Array; felled: number; cornTo: number; rowDown: boolean;
+  /** Which light the Long Field has, for the mood: 0 the evening as it always is, 1 redder and lower (Harvey's second part and all after it), 2 the sun has set. */
+  evening: number;
   place: Place; lampsLit: number;
   /** Entity handle of Osmer, or 0. */
   boss: number; bossPhase: number;

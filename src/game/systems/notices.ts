@@ -15,7 +15,7 @@ import { AREA_COUNT, Rarity, SLOT_COUNT } from '../ids.ts';
 import { rollItem, slotOf, strengthenItem, treasuresOf } from '../keepsakes.ts';
 import { refreshStats } from '../player/state.ts';
 import { C, CONDITION_COUNTS } from '../data/deeds.ts';
-import { CANDLE_IDS, count, earn, foundCherished } from '../register.ts';
+import { best, CANDLE_IDS, count, earn, foundCherished } from '../register.ts';
 import { dropLoot, levelOf } from './loot.ts';
 import { pay } from './trade.ts';
 
@@ -83,10 +83,15 @@ function settleUp(g: Game, n: Notice) {
   }
 }
 
+const burnedDown = (g: Game) => { let n = 0; for (const c of g.home.candles) n += c; return n; };
+/** Whether the candle that has just gone out was the last of the three, for the first time. True until the next one goes out. */
+export const threeNow = (g: Game) => g.home.register.counts['three'] === burnedDown(g);
 /** Called by systems/trade.ts when a candle goes out, before the night is marked as finished. */
 export function candleOut(g: Game) {
   const { home, run } = g, was = home.candles.slice(), first = home.nightsDone < home.night;
   home.candles[run.area] = (home.candles[run.area] ?? 0) + 1;
+  // All three, for the first time: one page more after the ending. The number says which ending it was (threeNow).
+  if (home.candles.every((n) => n > 0) && !was.every((n) => n > 0)) best(g, 'three', burnedDown(g));
   count(g, CANDLE_IDS[run.area]!); earn(g, YEARS.candle + YEARS.deeper * run.depth);
   // Sitting the same night twice is no way to be paid twice.
   if (run.notice && first) settleUp(g, run.notice);

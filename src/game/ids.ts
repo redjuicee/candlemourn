@@ -54,10 +54,12 @@ export const SkillId = {
   Knock: 64, Ask: 65, Lift: 66, CloseRanks: 67, BlackHorse: 68, WholeVillage: 69, ExcuseMe: 70, Guest: 71,
   // Hester Quill (enemies/hester.ts).
   HesterMow: 72, HesterThrust: 73, HesterKey: 74, HesterWave: 75, HesterWheel: 76, HesterRush: 77, HesterHands: 78,
+  // Harvey Tull (enemies/harvey.ts). 79 to 89 are kept for the dead of the Long Field.
+  HarveyRow: 90, HarveyCut: 91, HarveyBack: 92, HarveyCorn: 93, HarveyThree: 94, HarveyOver: 95, HarveySwathe: 96,
 } as const;
 export type SkillId = (typeof SkillId)[keyof typeof SkillId];
 /** One more than the highest SkillId, for tables. */
-export const SKILL_COUNT = 79;
+export const SKILL_COUNT = 97;
 /** ClassId of a player's skill, or -1. Chrism counts as the Mourner's. */
 export const classOfSkill = (skill: number) => (skill >= 1 && skill <= 8 ? 0 : skill >= 40 && skill < 72 ? 1 + ((skill - 40) >> 3) : -1);
 
