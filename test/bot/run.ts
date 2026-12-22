@@ -8,6 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { auditLevel, type LevelReport } from './audit.ts';
+import { kitOf } from './kits.ts';
 import { playRun, TRY } from './play.ts';
 import type { RunResult } from './recorder.ts';
 import { loadRig, trySettings } from './rig.ts';
@@ -28,7 +29,7 @@ async function work() {
 async function main() {
   const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
   const standin = process.argv.includes('--standin'), from = Number(arg('from', '1')), seeds = Number(arg('seeds', '60')), levels = Number(arg('levels', '500'));
-  const extra = { lamp: Number(arg('lamp', '-1')), arenaLamp: Number(arg('arena-lamp', '-1')), rest: Number(arg('rest', '0')) };
+  const extra = { lamp: Number(arg('lamp', '-1')), arenaLamp: Number(arg('arena-lamp', '-1')), rest: Number(arg('rest', '0')), class: kitOf(arg('class', 'mourner')).name };
   if (extra.lamp >= 0) console.log(`Trying: a vigil lamp gives back ${extra.lamp * 100}% health`);
   if (extra.arenaLamp >= 0) console.log(`Trying: a lamp in the Keeping gives back ${extra.arenaLamp * 100}% health`);
   if (extra.rest > 0) console.log(`Trying: she goes back to a lit lamp when she has less than ${extra.rest * 100}% health`);

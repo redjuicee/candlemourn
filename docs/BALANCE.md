@@ -78,6 +78,7 @@ node test/bot/run.ts --lamp 0.5 --arena-lamp 0.1     lamps that give back this s
 node test/bot/run.ts --rest 0.85                     she goes back to a lit lamp when she has less than this
 node test/bot/economy.ts                            several nights in a row with a home, see ECONOMY.md
 node test/bot/run.ts --who stubborn                 can somebody who never dodges win?
+node test/bot/run.ts --class mourner                who is played: one kit each in test/bot/kits.ts
 node test/bot/try.ts 17 good                        one run, with what the player was doing
 node --test test/bot/*.test.ts                      tests of the test player and of fire
 ```

@@ -5,13 +5,12 @@
 import { Rng } from '../../src/core/math.ts';
 import { Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
-import { CENSER, DAWNFALL, PLAYER, REAP, SNUFF, WICKSTEP } from '../../src/game/data/skills.ts';
+import { PLAYER } from '../../src/game/data/skills.ts';
 import { ModelId, SkillId } from '../../src/game/ids.ts';
 import { Eyes } from './eyes.ts';
+import { KITS, type Kit, type Moment, type Use } from './kits.ts';
 import type { Profile } from './profiles.ts';
 
-/** What a player knows about their own skills after a minute with them. Metres. */
-export const KNOWS = { reap: REAP.start + 0.3, lance: 11, censer: CENSER.radius, vigilCast: 3, snuff: SNUFF.lunge, dawnfall: DAWNFALL.radius - 1, step: WICKSTEP.length, censerHold: CENSER.longest };
 const BODY = 0.45;
 /** Path slot of the worker that the test player asks in. The Mourner uses 0. */
 const WAY = 7;
@@ -22,6 +21,7 @@ export class Bot {
   readonly g: Game;
   readonly p: Profile;
   readonly eyes: Eyes;
+  readonly kit: Kit;
   readonly rng: Rng;
   /** What it is doing now, for traces and for saying where it got stuck. */
   doing = 'start';
@@ -52,9 +52,10 @@ export class Bot {
   private mode: 'none' | 'walk' | 'fight' = 'none'; private clickAt = 0;
   private reactAt = 0;
   private evadeUntil = 0;
-  private censerSince = -1;
-  /** Holding back Flame for Dawnfall. Decided once each time it comes back. */
-  private saving = false; private dawnWas = false;
+  /** The skill that is being held down, and since when. */
+  private holding: Use | null = null; private holdSince = 0;
+  /** Holding back Flame for the great one. Decided once each time it comes back. */
+  private saving = false; private greatWas = false;
   private targetSince = 0; private targetHp = 0;
   private readonly ignore = new Map<number, number>();
   private readonly decided = new Map<string, boolean>();
@@ -67,8 +68,8 @@ export class Bot {
   private wayKey = ''; private wayAt = 0;
   private walkX = 0; private walkZ = 0; private walkAt = 0; private freeUntil = 0;
 
-  constructor(g: Game, profile: Profile, seed: number) {
-    this.g = g; this.p = profile; this.eyes = new Eyes(g); this.rng = new Rng(seed * 7919 + profile.name.length * 104729);
+  constructor(g: Game, profile: Profile, seed: number, kit: Kit = KITS['mourner']!) {
+    this.g = g; this.kit = kit; this.p = profile; this.eyes = new Eyes(g); this.rng = new Rng(seed * 7919 + profile.name.length * 104729);
     for (let i = 0; i < g.level.lamps.length; i++) this.order.splice(this.rng.int(0, i + 1), 0, i);
   }
 
@@ -94,7 +95,7 @@ export class Bot {
     inp.held = this.held | this.press;
   }
 
-  private idle() { const inp = this.g.input; inp.held = 0; inp.pressed = 0; inp.hover = 0; this.held = 0; this.target = 0; this.hover = 0; this.censerSince = -1; }
+  private idle() { const inp = this.g.input; inp.held = 0; inp.pressed = 0; inp.hover = 0; this.held = 0; this.target = 0; this.hover = 0; this.holding = null; }
   private dead() {
     this.idle(); this.doing = 'dead';
     if (this.deadAt < 0) this.deadAt = this.g.time;
@@ -125,8 +126,8 @@ export class Bot {
     let target = -1, best = Infinity, near3 = 0, near7 = 0, cx = 0, cz = 0;
     for (let i = 0; i < n; i++) {
       const e = eyes.seen[i]!, dx = Transform.x[e]! - x, dz = Transform.z[e]! - z, d = Math.hypot(dx, dz);
-      if (d < KNOWS.censer) near3++;
-      if (d < KNOWS.dawnfall) { near7++; cx += Transform.x[e]!; cz += Transform.z[e]!; }
+      if (d < this.kit.near) near3++;
+      if (d < this.kit.wide) { near7++; cx += Transform.x[e]!; cz += Transform.z[e]!; }
       if ((this.ignore.get(g.world.ref(e)) ?? 0) > g.time) continue;
       let score = d;
       if (p.picks) { const id = Model.id[e]; if (id === ModelId.Chandler && d < 8) score -= 3; if (Health.hp[e]! < Health.max[e]! * 0.25) score -= 1.5; }
@@ -151,12 +152,13 @@ export class Bot {
     // 5. Too hurt to trade blows.
     if (fighting && hp < p.retreat && g.ps.chrism === 0 && near7 > 0 && boss < 0) {
       const ax = x - cx / near7, az = z - cz / near7, l = Math.hypot(ax, az) || 1;
-      if (this.press === 0 && this.ready(SkillId.Lance) && this.rng.chance(0.4)) { this.shoot(target); return; }
+      const last = this.kit.parting;
+      if (last && this.press === 0 && this.ready(last.skill) && this.rng.chance(0.4)) { this.target = g.world.ref(target); this.press |= last.button; this.held = 0; return; }
       const s = this.spot(x, z, x + (ax / l) * 4, z + (az / l) * 4);
       if (s) { this.doing = 'back off'; this.moveTo(s.x, s.z); this.evadeUntil = g.time + 0.35; return; }
     }
     if (fighting) { this.fight(target, x, z, near3, near7, cx, cz, false); return; }
-    this.censerSince = -1;
+    this.holding = null;
 
     // 6. Nobody about.
     if (g.time < this.lookUntil) { this.doing = 'look about'; this.stop(); return; }
@@ -169,7 +171,6 @@ export class Bot {
   private ready(s: number) { const { ps } = this.g; return !!ps.unlocked[s] && ps.cooldown[s]! <= 0 && ps.flame >= ps.cost[s]!; }
   private dist(e: number, x: number, z: number) { return Math.hypot(Transform.x[e]! - x, Transform.z[e]! - z); }
   private stop() { this.held = 0; this.target = 0; this.hover = 0; this.walkAt = this.g.time; }
-  private shoot(e: number) { this.target = this.g.world.ref(e); this.press |= Button.Lance; this.held = 0; }
 
   private fight(e: number, x: number, z: number, near3: number, near7: number, cx: number, cz: number, stand: boolean) {
     const { g, p } = this, { ps } = g, ref = g.world.ref(e), d = this.dist(e, x, z), boss = Model.id[e] === ModelId.Osmer;
@@ -181,26 +182,32 @@ export class Bot {
     this.hover = Math.hypot(this.errX, this.errZ) < Motion.radius[e]! + 0.45 ? ref : 0;
     const spare = ps.flame - p.reserve;
 
-    // Hold the censer for as long as it is worth it.
-    if (this.censerSince >= 0) {
-      if (g.time - this.censerSince < KNOWS.censerHold && near3 >= 2 && spare > 0) { this.held = Button.Censer; return; }
-      this.censerSince = -1;
+    const most = Health.max[e]!, m: Moment = { d, radius: Motion.radius[e]!, most, low: Health.hp[e]! < most * 0.25, boss, near: near3, wide: near7, lined: () => this.lined(e, x, z), flame: ps.flame, spare, cost: 0, save: false };
+
+    // Hold it for as long as it is worth it.
+    const h = this.holding;
+    if (h) {
+      if (g.time - this.holdSince < h.hold!.longest && h.hold!.on(m)) { this.held = h.button; return; }
+      this.holding = null;
     }
-    const dawn = !!ps.unlocked[SkillId.Dawnfall] && ps.cooldown[SkillId.Dawnfall]! <= 0;
-    if (dawn !== this.dawnWas) { this.dawnWas = dawn; this.saving = dawn && this.rng.chance(p.skills * 0.8); }
-    const save = this.saving && (boss || near7 >= 6);
-    if (this.rng.chance(p.skills)) {
-      const low = Health.hp[e]! < Health.max[e]! * 0.25;
-      if (dawn && ps.flame >= (save ? 60 : 40) && (near7 >= 6 || (boss && d < KNOWS.dawnfall - 1 && ps.flame > 55))) { this.press |= Button.Dawnfall; this.held = 0; return; }
-      if (this.ready(SkillId.Snuff) && d < KNOWS.snuff + Motion.radius[e]! && ((low && !boss) || (boss && spare > 18) || (Health.max[e]! > 100 && spare > 25))) { this.press |= Button.Snuff; this.held = 0; return; }
-      if (!save && this.ready(SkillId.Vigil) && spare > ps.cost[SkillId.Vigil]! && (near7 >= 5 || boss) && d < KNOWS.vigilCast) {
-        if (!boss && near7 > 0) { this.target = 0; this.hover = 0; this.aimX = cx / near7; this.aimZ = cz / near7; }
-        this.press |= Button.Vigil; this.held = 0; return;
-      }
-      if (!save && this.ready(SkillId.Censer) && near3 >= 3 && spare > ps.cost[SkillId.Censer]! + 8) { this.censerSince = g.time; this.press |= Button.Censer; this.held = Button.Censer; return; }
-      if (!save && this.ready(SkillId.Lance) && spare > ps.cost[SkillId.Lance]! && d < KNOWS.lance && (d > 3.5 || this.lined(e, x, z) >= 2)) { this.shoot(e); return; }
+    const great = this.kit.uses.find((u) => u.great), there = !!great && !!ps.unlocked[great.skill] && ps.cooldown[great.skill]! <= 0;
+    if (there !== this.greatWas) { this.greatWas = there; this.saving = there && this.rng.chance(p.skills * 0.8); }
+    m.save = this.saving && (boss || near7 >= 6);
+    if (this.rng.chance(p.skills)) for (const u of this.kit.uses) {
+      if ((m.save && !u.always) || !this.ready(u.skill)) continue;
+      m.cost = ps.cost[u.skill]!;
+      if (!u.when(m)) continue;
+      if (u.aim === 'crowd' && !boss && near7 > 0) { this.target = 0; this.hover = 0; this.aimX = cx / near7; this.aimZ = cz / near7; }
+      this.press |= u.button; this.held = 0;
+      if (u.hold) { this.holding = u; this.holdSince = g.time; this.held = u.button; }
+      return;
     }
-    const reach = KNOWS.reap + Motion.radius[e]!;
+    // Somebody who fights from afar gives ground before the nearest gets to her.
+    if (this.kit.keep > 0 && !stand && d < this.kit.keep * 0.6) {
+      const l = d || 1, s = this.spot(x, z, x + ((x - Transform.x[e]!) / l) * 3, z + ((z - Transform.z[e]!) / l) * 3);
+      if (s) { this.doing = 'keep away'; this.moveTo(s.x, s.z); this.evadeUntil = g.time + 0.3; return; }
+    }
+    const reach = this.kit.reach + Motion.radius[e]!;
     if (stand) { this.held = Button.Move | Button.Stand; this.mode = 'none'; return; }
     // Round a corner: walk there rather than into the wall.
     if (d > reach && !g.nav.lineClear(x, z, Transform.x[e]!, Transform.z[e]!, BODY * 0.8)) {
@@ -215,7 +222,7 @@ export class Bot {
   private lined(e: number, x: number, z: number) {
     const dx = Transform.x[e]! - x, dz = Transform.z[e]! - z, l = Math.hypot(dx, dz) || 1;
     let n = 0;
-    for (let i = 0; i < this.eyes.count; i++) { const o = this.eyes.seen[i]!, ox = Transform.x[o]! - x, oz = Transform.z[o]! - z, along = (ox * dx + oz * dz) / l; if (along > 0 && along < KNOWS.lance && Math.abs(ox * dz - oz * dx) / l < 0.7) n++; }
+    for (let i = 0; i < this.eyes.count; i++) { const o = this.eyes.seen[i]!, ox = Transform.x[o]! - x, oz = Transform.z[o]! - z, along = (ox * dx + oz * dz) / l; if (along > 0 && along < this.kit.shot && Math.abs(ox * dz - oz * dx) / l < 0.7) n++; }
     return n;
   }
 
@@ -231,7 +238,7 @@ export class Bot {
     if (p.walksOut && onFoot) { this.doing = 'step aside'; this.moveTo(s.x, s.z); this.evadeUntil = g.time + Math.min(0.5, d / PLAYER.speed); return true; }
     if (g.ps.stepCharges > 0 && left < 1.2) {
       this.doing = 'wickstep'; this.held = 0;
-      const l = d || 1; this.aimX = x + ((s.x - x) / l) * KNOWS.step; this.aimZ = z + ((s.z - z) / l) * KNOWS.step;
+      const l = d || 1; this.aimX = x + ((s.x - x) / l) * this.kit.step; this.aimZ = z + ((s.z - z) / l) * this.kit.step;
       this.press |= Button.Wickstep; this.evadeUntil = g.time + 0.3; return true;
     }
     if (!p.walksOut) return false;
