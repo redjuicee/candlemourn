@@ -75,7 +75,7 @@ export class Input {
       if (g.home.inside) for (let n = 0; n < this.folk.count; n++) { const e = this.folk.ids[n]!, dx = hx - Transform.x[e]!, dz = hz - Transform.z[e]!, d = (dx * dx + dz * dz) / 0.64; if (d < bestD) { bestD = d; best = e; } }
       if (best < 0) for (let n = 0; n < this.doors.count; n++) {
         const e = this.doors.ids[n]!, at = Doorway.index[e]!, dx = hx - Transform.x[e]!, dz = hz - Transform.z[e]!, d = (dx * dx + dz * dz) / 0.81;
-        if (d < bestD && (at === 3 ? g.home.inside : g.level.lamps[at]?.lit === true)) { bestD = d; best = e; }
+        if (d < bestD && (at >= 3 ? g.home.inside : g.level.lamps[at]?.lit === true)) { bestD = d; best = e; }
       }
     }
     i.hover = g.world.ref(best);

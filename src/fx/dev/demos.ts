@@ -79,7 +79,7 @@ const crowd = (g: Game, n: number, r0: number, r1: number, hp = 200) => { const 
 /** A Late House with no walls: a door, a hearth and somebody at a pot. */
 function homely(g: Game) {
   const at = (x: number, z: number) => ({ x, z, rot: 0, place: 'house' as const }), far = at(200, 200);
-  g.dungeon.home = { room: 0, mat: at(16, 18), door: at(16, 16.6), hearth: at(18, 16.4), people: [far, far, far, far, at(22, 17.6)], stand: [far, far, far, far, at(22.6, 18.6)], doors: [at(20, 16.6)] };
+  g.dungeon.home = { room: 0, mat: at(16, 18), door: at(16, 16.6), hearth: at(18, 16.4), pegs: far, coats: far, people: [far, far, far, far, at(22, 17.6)], stand: [far, far, far, far, at(22.6, 18.6)], doors: [at(20, 16.6)] };
   g.home.talking = 0;
 }
 

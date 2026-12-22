@@ -27,7 +27,7 @@ test(`the house and its doors, ${SEEDS} seeds`, () => {
     // Always the same way round, thing for thing.
     const mine: string[] = [];
     for (let i = 0; i < d.pieces.count; i++) { const px = d.pieces.x[i]! - r.x, pz = d.pieces.z[i]! - r.z; if (px >= -1 && pz >= -1 && px <= r.w + 1 && pz <= r.d + 1) mine.push(`${d.pieces.piece[i]} ${px.toFixed(2)} ${pz.toFixed(2)} ${d.pieces.rot[i]!.toFixed(2)}`); }
-    mine.push(...[h.mat, h.door, h.hearth, ...h.people, ...h.stand].map((p) => `${(p.x - r.x).toFixed(2)} ${(p.z - r.z).toFixed(2)} ${p.rot.toFixed(2)}`));
+    mine.push(...[h.mat, h.door, h.hearth, h.pegs, h.coats, ...h.people, ...h.stand].map((p) => `${(p.x - r.x).toFixed(2)} ${(p.z - r.z).toFixed(2)} ${p.rot.toFixed(2)}`));
     if (shape) assert.equal(mine.join('\n'), shape, say('the house differs')); else shape = mine.join('\n');
     // Not reachable on foot, not even with every gate open, and nobody of the dead lives there.
     nav.setGate(0, true); nav.setGate(1, true);
@@ -49,6 +49,7 @@ test(`the house and its doors, ${SEEDS} seeds`, () => {
     // Inside: everybody can be reached from the mat, by a body with room to spare.
     nav.flood(h.mat.x, h.mat.z);
     assert.ok(nav.free(h.mat.x, h.mat.z, 0.5), say('mat'));
+    assert.ok(nav.free(h.coats.x, h.coats.z, 0.4), say('no room before the coats')); assert.ok(from(h.coats.x, h.coats.z) > 0, say('the coats are out of reach'));
     for (let n = 1; n <= 4; n++) {
       const s = h.stand[n]!, p = h.people[n]!;
       assert.ok(nav.free(s.x, s.z, 0.45), say(`stand ${n}`)); assert.ok(from(s.x, s.z) > 0, say(`${n} out of reach`));

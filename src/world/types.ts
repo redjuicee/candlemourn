@@ -68,7 +68,7 @@ export interface DungeonData {
 }
 
 /** `people` by NpcId (0 unused), each facing where they look; `stand` is where she stops to talk to them. `doors` are the abbey's, one beside each vigil lamp, in the order of `lamps`. */
-export interface HomeSpec { room: number; mat: PointSpec; door: PointSpec; hearth: PointSpec; people: PointSpec[]; stand: PointSpec[]; doors: PointSpec[] }
+export interface HomeSpec { room: number; mat: PointSpec; door: PointSpec; hearth: PointSpec; /** The five coats on their pegs, and where she stops to look at them. */ pegs: PointSpec; coats: PointSpec; people: PointSpec[]; stand: PointSpec[]; doors: PointSpec[] }
 
 /** Main-thread view of the navigation worker (world/nav.ts). Nothing here allocates per call. */
 export interface Nav {
