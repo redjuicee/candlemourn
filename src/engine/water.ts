@@ -88,10 +88,13 @@ export class Water {
       const x: N = p.xz.toVar(), bank: N = texture(this.shore, x.div(vec2(d.w, d.h))).toVar();
       // How near the edge is: close by, and within a stride.
       const near: N = mix(bank.x, bank.z, river).toVar(), wide: N = mix(bank.y, bank.w, river).toVar();
-      const s1: N = texture(small, x.mul(0.19).add(vec2(t.mul(0.011), t.mul(0.017)))).xy.sub(0.502);
-      const s2: N = texture(small, vec2(x.y, x.x.negate()).mul(0.57).add(vec2(t.mul(-0.026), t.mul(0.013)))).xy.sub(0.502);
+      // Laid out as the camera sees it, across and away, and longer across: so the light lies on it in strokes and not in nets.
+      const lie: N = vec2(x.x.sub(x.y), x.x.add(x.y)).mul(Math.SQRT1_2).toVar();
+      const s1: N = texture(small, lie.mul(vec2(0.115, 0.215)).add(vec2(t.mul(0.011), t.mul(0.019)))).xy.sub(0.502);
+      const s2: N = texture(small, lie.mul(vec2(0.31, 0.63)).add(vec2(t.mul(-0.027), t.mul(0.021)))).xy.sub(0.502).toVar();
       const ring: N = texture(this.pond, x.div(POND * STEP)).xy.sub(0.502).mul(smoothstep(11.5, 14.6, max(x.x.sub(this.focus.x).abs(), x.y.sub(this.focus.y).abs())).oneMinus()).toVar();
-      const slope: N = s1.mul(0.25).add(s2.mul(0.18)).mul(mix(float(0.42), float(1), river)).add(ring.mul(STEEP * 2)).toVar();
+      const own: N = s1.mul(0.25).add(s2.mul(0.18)).mul(mix(float(0.42), float(1), river)).toVar();
+      const slope: N = vec2(own.x.add(own.y), own.y.sub(own.x)).mul(Math.SQRT1_2).add(ring.mul(STEEP * 2)).toVar();
       const n: N = vec3(slope.x.negate(), 1, slope.y.negate()).toVar(); n.divAssign(length(n));
       const V: N = cameraPosition.sub(p).toVar(); V.divAssign(max(length(V), 0.01));
       const nv: N = saturate(dot(n, V)).toVar(), gloss: N = nv.oneMinus().pow2().toVar(); gloss.assign(gloss.mul(gloss).mul(0.75).add(0.05));
