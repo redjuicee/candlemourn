@@ -16,6 +16,8 @@ MINE = ('gripR', 'shaft', 'bite', 'slide', 'holdL', 'free', 'lie', 'capoff', 'ca
 class PoleRig(Rig):
     """fists: {'R': (centre at rest, shaft direction at rest)}; points['weapon'] is the shaft's direction at rest, points['bite'] its hook's."""
 
+    enough = 0.0     # metres off the pole that will do
+
     def __init__(self, joints, fists, *a, wrist=75, **k):
         super().__init__(joints, *a, **k)
         self.wrist, self.err, self.bent = wrist, 0.0, 0.0
@@ -70,6 +72,7 @@ class PoleRig(Rig):
                 l = P[hL] + G[hL] @ oL; f = (r + d * slide) - l; lw = np.linalg.norm(f)
                 aim = P[hL] + f if n else (r + d * slide) - G[hL] @ oL
                 ch['handL>'] = loose * (1 - hold) + aim * hold
+            if n > 1 and max(np.linalg.norm(e), lw) < self.enough: break
         eR, eL = float(np.linalg.norm(e)) * kept, lw * (hold > .99)
         self.err = max(self.err, eR, eL); self.off = eR, eL
         w = self.i('weapon'); p = self.parent[w]

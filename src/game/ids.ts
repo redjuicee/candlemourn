@@ -4,12 +4,14 @@ export const ModelId = { Mourner: 0, TallowedA: 1, TallowedB: 2, Wickhound: 3, C
   /** Who comes when the Bidder asks, and what the classes put down: a stone, a hive, a bell in its frame, an open grave. */
   Guest: 15, Horse: 16, Headstone: 17, Skep: 18, BellFrame: 19, Grave: 20,
   /** The dead of the Weir, and who keeps them (docs/PLACES.md). */
-  Drowned: 21, Eelwife: 22, Lockman: 23, Hester: 24 } as const;
+  Drowned: 21, Eelwife: 22, Lockman: 23, Hester: 24,
+  /** The dead of the Long Field, and whose harvest it is. */
+  Gleaner: 25, Crowman: 26, Mower: 27, Harvey: 28 } as const;
 export type ModelId = (typeof ModelId)[keyof typeof ModelId];
 /** File names under public/assets/char, by ModelId. */
 export const MODEL_FILES = ['mourner', 'tallowed_a', 'tallowed_b', 'wickhound', 'chandler', 'tollman', 'osmer', 'ida', 'bess', 'tobit', 'maud',
   'ringer', 'sexton', 'teller', 'bidder', 'guest', 'horse', 'headstone', 'skep', 'bell_frame', 'grave',
-  'drowned', 'eelwife', 'lockman', 'hester'] as const;
+  'drowned', 'eelwife', 'lockman', 'hester', 'gleaner', 'crowman', 'mower', 'harvey'] as const;
 
 /** Who goes in tonight. See docs/CLASSES.md. */
 export const ClassId = { Mourner: 0, Ringer: 1, Sexton: 2, Teller: 3, Bidder: 4 } as const;
@@ -80,12 +82,16 @@ export const AREA_KEYS = ['abbey', 'weir', 'field'] as const;
 const ONLY_IN: readonly (readonly ModelId[])[] = [
   [ModelId.TallowedA, ModelId.TallowedB, ModelId.Chandler, ModelId.Tollman, ModelId.Osmer],
   [ModelId.Drowned, ModelId.Eelwife, ModelId.Lockman, ModelId.Hester],
-  [],
+  [ModelId.Gleaner, ModelId.Crowman, ModelId.Mower, ModelId.Harvey],
 ];
 /** Whether the Weir has its own dead (enemies/drowned.ts, eelwife.ts, lockman.ts). `cast` in world/weir.ts says who stands there for whom of the abbey's. This changes what is spawned and what is loaded together. */
 export const WEIR_DEAD: boolean = true;
+/** The same for the Long Field: `FIELD_CAST` in world/field.ts. Its models are 25 to 28 (Gleaner, Crowman, Mower, Harvey). */
+export const FIELD_DEAD: boolean = false;
+/** Whose dead walk in an area: its own, or the abbey's until they are there. */
+const deadOf = (area: number) => ((area === AreaId.Weir && !WEIR_DEAD) || (area === AreaId.Field && !FIELD_DEAD) ? AreaId.Abbey : area);
 /** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). */
-export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => ONLY_IN.every((who, a) => a === (area === AreaId.Weir && !WEIR_DEAD ? AreaId.Abbey : area) || !who.includes(id)) || (area === AreaId.Weir && id === ModelId.Hester));
+export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => ONLY_IN.every((who, a) => a === deadOf(area) || !who.includes(id)));
 
 /** The seven places of the abbey, in the order of docs/LORE.md, the Late House, and then the seven of the Weir in the same order. */
 export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house', 'landing', 'towpath', 'nets', 'lane', 'eels', 'race', 'wheelhouse'] as const;
