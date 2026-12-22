@@ -13,6 +13,9 @@ export class CameraRig {
   private x = 0; private z = 0; private lead = 0; private leadZ = 0;
   private wide = 0;
   private shakeAmp = 0; private shakeLeft = 0; private shakeFull = 1;
+  /** The last scene: draws back and lifts its head until the great candle and its flame are in the picture. */
+  candle = false;
+  private candleX = NaN; private candleZ = 0; private of: Game['dungeon'] | null = null; private last = 0; private phase = 0; private meet = 0;
   /** Set by scenes that want to frame something else than the Mourner; weight 0..1. */
   pullX = 0; pullZ = 0; pull = 0;
 
@@ -25,23 +28,44 @@ export class CameraRig {
     if (e >= 0) {
       const px = lerp(Transform.px[e]!, Transform.x[e]!, alpha), pz = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
       this.lead = damp(this.lead, clamp((g.input.aimX - px) * 0.1, -1.1, 1.1), 3, dt); this.leadZ = damp(this.leadZ, clamp((g.input.aimZ - pz) * 0.1, -1.1, 1.1), 3, dt);
-      const tx = lerp(px + this.lead, this.pullX, this.pull), tz = lerp(pz + this.leadZ, this.pullZ, this.pull);
-      this.x = damp(this.x, tx - 2.2 * this.wide, 11, dt); this.z = damp(this.z, tz - 1.8 * this.wide, 11, dt);
+      const calm = 1 - 0.5 * this.wide, tx = lerp(px + this.lead * calm, this.pullX, this.pull), tz = lerp(pz + this.leadZ * calm, this.pullZ, this.pull);
+      this.x = damp(this.x, tx - 1.4 * this.wide, 11, dt); this.z = damp(this.z, tz - 1.1 * this.wide, 11, dt);
     }
     // In the Keeping the view opens a little and leans towards the great candle, so he and it stay in the picture.
     this.wide = damp(this.wide, g.level.bossPhase > 0 && g.level.state !== 'dead' ? 1 : 0, 1.2, dt);
     this.distance = damp(this.distance, this.wanted * (1 + 0.22 * this.wide), 8, dt);
-    v.focusX = this.x; v.focusZ = this.z;
+    if (this.of !== g.dungeon) this.findCandle(g);
+    // While Osmer gets up from his bench the picture opens towards the candle he guards, and closes again before his first blow.
+    const phase = g.level.bossPhase;
+    if (phase > 0 && this.phase === 0) this.meet = 1.7;
+    this.phase = phase; this.meet = Math.max(0, this.meet - dt);
+    // Slow to begin and slow to stop.
+    const goal = this.candleX !== this.candleX ? 0 : this.candle ? 1 : this.meet > 0 ? 0.8 : 0, by = dt / (this.candle ? 3.4 : 2);
+    this.last += clamp(goal - this.last, -by, by);
+    const k = this.last * this.last * (3 - 2 * this.last);
+    let toX = this.candleX === this.candleX ? this.candleX + 4.6 - this.x : 0, toZ = this.candleX === this.candleX ? this.candleZ + 3 - this.z : 0;
+    // In the fight the Mourner must stay in the picture, however far off the candle is.
+    if (!this.candle) { const far = Math.sqrt(toX * toX + toZ * toZ), most = far > 3.6 ? 3.6 / far : 1; toX *= most; toZ *= most; }
+    const fx = this.x + toX * k, fz = this.z + toZ * k;
+    const pitch = PITCH - 0.24 * k - 0.06 * this.wide, distance = this.distance * (1 + 0.24 * k), high = 0.9 + 1.7 * k;
+    v.focusX = fx; v.focusZ = fz;
     let ox = 0, oy = 0;
     if (this.shakeLeft > 0) {
       const k = this.shakeAmp * (this.shakeLeft / this.shakeFull) ** 2 * 0.35;
       ox = Math.sin(time * 71) * k + Math.sin(time * 113) * k * 0.5; oy = Math.sin(time * 83 + 1) * k;
       this.shakeLeft = Math.max(0, this.shakeLeft - dt);
     }
-    const c = this.camera, flat = Math.cos(PITCH) * this.distance * Math.SQRT1_2;
-    c.position.set(this.x + flat + ox * Math.SQRT1_2, Math.sin(PITCH) * this.distance + 0.9 + oy, this.z + flat - ox * Math.SQRT1_2);
-    c.lookAt(this.x + ox * Math.SQRT1_2, 0.9 + oy, this.z - ox * Math.SQRT1_2);
+    const c = this.camera, flat = Math.cos(pitch) * distance * Math.SQRT1_2;
+    c.position.set(fx + flat + ox * Math.SQRT1_2, Math.sin(pitch) * distance + high + oy, fz + flat - ox * Math.SQRT1_2);
+    c.lookAt(fx + ox * Math.SQRT1_2, high + oy, fz - ox * Math.SQRT1_2);
     c.updateMatrixWorld();
   }
-  get reach() { return this.distance / DEFAULT; }
+  /** How much more of the floor is in the picture than usual. A lower camera also sees further. */
+  get reach() { return (this.distance / DEFAULT) * (1 + 0.8 * this.last); }
+
+  private findCandle(g: Game) {
+    const { pieces: p, pieceNames } = (this.of = g.dungeon), id = pieceNames.indexOf('great_candle');
+    this.candleX = NaN;
+    if (id >= 0) for (let i = 0; i < p.count; i++) if (p.piece[i] === id) { this.candleX = p.x[i]!; this.candleZ = p.z[i]!; }
+  }
 }

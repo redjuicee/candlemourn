@@ -38,6 +38,8 @@ const B = {
 };
 const helpers = new Int32Array(24);
 const wasLit = new Uint8Array(8);
+/** Those who come to hear the name. They have nobody to fight any more, and at the end they sit down. */
+const company = new Int32Array(14);
 const spot = new Float32Array(2);
 let finishAsked = false;
 
@@ -53,7 +55,7 @@ export function spawnOsmer(g: Game, x: number, z: number): number {
   B.e = e; B.cx = cx; B.cz = cz; B.homeX = x; B.homeZ = z; B.homeRot = rot;
   Fighter.level[e] = ST.level; Fighter.poise[e] = Fighter.poiseLeft[e] = 1e6;
   g.level.boss = g.world.ref(e);
-  helpers.fill(0);
+  helpers.fill(0); company.fill(0);
   settle(g);
   return e;
 }
@@ -455,10 +457,24 @@ function startNaming(g: Game, e: number) {
   play(e, Clip.kneel, 1, 0.25, false, true);
   emit(g, Ev.BossDead, e, 0);
   say(g, Moment.Named, true);
+  gather(g);
   finishAsked = false;
 }
 
+/** The rows come up out of the wax round the edge of the hall and look at him. */
+function gather(g: Game) {
+  for (let i = 0; i < company.length; i++) {
+    company[i] = 0;
+    const a = (i / company.length) * TAU + 0.3, r = 5.6 + (i % 3) * 1.7;
+    if (!g.nav.nearestFree(B.cx + Math.sin(a) * r, B.cz + Math.cos(a) * r, 0.5, spot)) continue;
+    const e = spawnEnemy(g, i % 3 === 2 ? ModelId.TallowedB : ModelId.TallowedA, spot[0]!, spot[1]!, a + Math.PI, -1, 'idle', 1);
+    if (e < 0) return;
+    Model.dissolve[e] = 1; company[i] = g.world.ref(e);
+  }
+}
+
 function naming(g: Game, e: number, dt: number) {
+  for (let i = 0; i < company.length; i++) { const c = g.world.deref(company[i]!); if (c >= 0 && g.time > B.endAt - ST.thanks + 1.5 + i * 0.4) Model.dissolve[c] = Math.max(0, Model.dissolve[c]! - dt / 1.6); }
   hold(e, dt);
   Model.glow[e] = Model.glow[e]! * Math.max(0, 1 - dt * 2);
   if (B.mode === M.Over) { Model.flame[e] = Math.max(0, Model.flame[e]! - dt * 1.2); return; }

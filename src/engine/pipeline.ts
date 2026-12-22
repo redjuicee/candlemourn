@@ -166,6 +166,8 @@ export class Pipeline {
    */
   /** For effects: metres along the camera's axis to the opaque surface behind the current fragment. */
   sceneDistance(): N { return Fn(() => this.viewPos((screenCoordinate as N).xy.div(this.fxBuf.px)).z.negate())(); }
+  /** For effects: 0 where the picture shows the Mourner, 1 everywhere else. Characters write it into the scene's unused alpha. */
+  notHero(): N { return Fn(() => this.sceneBuf.at((screenCoordinate as N).xy.div(this.fxBuf.px)).a)(); }
   softDepth(distance: number | N, viewZ: N = positionView.z): N {
     return Fn(() => {
       const p: N = (screenCoordinate as N).xy.div(this.fxBuf.px);

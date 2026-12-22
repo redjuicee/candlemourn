@@ -196,7 +196,7 @@ class Fx implements Presenter {
       if (heavy) this.solids.chips(WAX, 0.1, 3, hx, y, hz, Transform.y[e]!, dx * 2, dz * 2, 2, 2.5, 0.07);
     } else {
       // Set wax breaks: a pale crack of light, chips along the blow, and what is still soft inside.
-      p.spawn(R.flare, hx, y, hz, 0, 0, 0, (crit ? 1.35 : 0.8) * k);
+      p.spawn(R.flare, hx, y, hz, 0, 0, 0, (crit ? 1.05 : 0.7) * k);
       p.burst(R.spark, 7 * k, hx, y, hz, 0.06, 3.4, 1.6, dx * 3.2, dz * 3.2);
       p.burst(R.moltenDrop, 4 * k, hx, y, hz, 0.06, 1.7, 1.8, dx * 2.4, dz * 2.4);
       p.spawn(R.dust, hx, y, hz, dx * 0.8, 0.3, dz * 0.8, 0.6 * k);
@@ -220,7 +220,7 @@ class Fx implements Presenter {
     p.spawn(R.paleFlare, ax, ay, az, 0, 0, 0, 0.7 + 0.2 * k);
     for (let s = 0; s < 5; s++) p.spawn(R.wisp, ax, ay, az, spread(0.06), 0.4, spread(0.06), 1, 0.08 + s * 0.09);
     this.leave(R.soul, ax, ay, az);
-    this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.35, 0.8, 5);
+    this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.2, 0.8, 5);
     if (big) { this.stamp(D.Shock, x, y, z, 2.6, 0, 1, 0.3, DUST, 0.35, 0.35, 0.6); p.ring(R.dust, 14, x, y + 0.2, z, 0.5, 2.6, 0.4); }
   }
 
@@ -516,7 +516,7 @@ class Fx implements Presenter {
 
   private showWicks(v: View, g: Game) {
     const fx = v.focusX, fz = v.focusZ, ending = g.level.state === 'ended';
-    this.greatLevel = damp(this.greatLevel, ending ? 0 : 1, ending ? 1.6 : 4, this.dt);
+    this.greatLevel = damp(this.greatLevel, ending ? 0 : 1, ending ? 2.4 : 4, this.dt);
     const dim = ending ? 0.25 + 0.75 * this.greatLevel : 1;
     if (wicks !== null) {
       for (let i = 0; i < wickCount; i++) {
@@ -572,7 +572,7 @@ class Fx implements Presenter {
       if (e === g.player) { this.px = x; this.py = y; this.pz = z; this.mourner(g, e, x, y, z, lerpAngle(Transform.prot[e]!, Transform.rot[e]!, alpha)); }
       else if (!Model.hidden[e]) {
         if (!dead && (x - hx) * (x - hx) + (z - hz) * (z - hz) < 30) close += model === ModelId.Tollman ? 2 : 1;
-        const burning = Model.flame[e]! * (1 - Model.dissolve[e]!) * (dead ? saturate(1 - Corpse.t[e]! * 6) : 1);
+        const burning = Model.flame[e]! * v.lights.hush * (1 - Model.dissolve[e]!) * (dead ? saturate(1 - Corpse.t[e]! * 6) : 1);
         if (burning > 0.02) {
           anchorTo(e, Bone.Flame, at_, alpha);
           f[0] = at[0]!; f[1] = at[1]!; f[2] = at[2]!; f[5] = 1; f[6] = seed; f[7] = (Transform.px[e]! - Transform.x[e]!) * 6; f[8] = (Transform.pz[e]! - Transform.z[e]!) * 6;
@@ -764,14 +764,20 @@ class Fx implements Presenter {
       // Lands with a short flash; if whoever threatened it is finished, it just goes.
       const landed = this.wOn[i] === 2;
       if (this.wOn[i]! > 1) { this.wGone[i] = this.wGone[i]! + dt; if (this.wGone[i]! > 0.18) { this.wOn[i] = 0; continue; } }
-      const left = 1 - this.wGone[i]! / 0.18, on = smooth(0, 0.07, age) * left, show = landed ? 2.1 * left : on, kind = (D.WarnCircle + this.wShape[i]!) as D;
+      const left = 1 - this.wGone[i]! / 0.18, on = smooth(0, 0.07, age) * left, show = landed ? 1.55 * left : on, kind = (D.WarnCircle + this.wShape[i]!) as D;
       // The dark of it lies on the floor, over wax and scorch; its lines are drawn over whatever burns there.
       d.push(kind, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, BLACK, 0, 0.7 * on, t, i * 0.13);
-      this.over.push(kind, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, WARN, show, 0, landed ? 1 : t, i * 0.13);
+      this.over.push(kind, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, WARN, show, 0, landed ? 1 : t, i * 0.13, this.alone(i));
     }
     // In a crowd the floor under the Mourner's feet says where they are.
-    this.press = damp(this.press, g.ps.dead || g.level.state !== 'playing' ? 0 : 0.25 + 0.75 * saturate((this.close - 2) / 8), 3, dt);
-    if (this.press > 0.02) this.over.push(D.Hearth, this.px, this.py, this.pz, 0.95, 0, 1, 0, HEARTH, this.press, 0.45 * this.press, 0, 0.37);
+    this.press = damp(this.press, g.ps.dead || g.level.state !== 'playing' ? 0 : 0.18 + 0.82 * saturate((this.close - 2) / 8), 3, dt);
+    if (this.press > 0.02) this.over.push(D.Hearth, this.px, this.py, this.pz, 0.95, 0, 1, 0, HEARTH, this.press, 0.2 * this.press, 0, 0.37);
+  }
+  /** Several warnings on one spot share their glow, or the middle would be one bright blot. */
+  private alone(i: number): number {
+    let n = 0;
+    for (let k = 0; k < WARNINGS; k++) { if (!this.wOn[k]) continue; const dx = this.wX[k]! - this.wX[i]!, dz = this.wZ[k]! - this.wZ[i]!; if (dx * dx + dz * dz < 9) n++; }
+    return n > 1 ? 1.3 / n : 1;
   }
   /** How hard the Mourner is pressed, 0..1, from how many stand close by. */
   private press = 0; private close = 0;
