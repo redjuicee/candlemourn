@@ -1,6 +1,6 @@
 // Whether every page of the interface fits every window: in each state and size, no button lies outside the window (unless its page can be
 // scrolled to it) or under something else, no line of text is cut off, and no two of the lines that come and go lie on one another.
-//   node test/qa/fits.mjs [--only register,board] [--sizes 1280x720,720x1280] [--shots DIR]      src/ui/sandbox.html on its own server
+//   node test/qa/fits.mjs [--only register,board] [--sizes 1280x720,720x1280] [--shots DIR] [--text 1.3]      src/ui/sandbox.html on its own server
 import { chromium } from 'playwright-core';
 import spx from '@sparticuz/chromium';
 import fs from 'node:fs';
@@ -16,6 +16,7 @@ let bad = 0;
 try {
   for (const s of STATES) {
     const page = await browser.newPage({ viewport: { width: SIZES[0][0], height: SIZES[0][1] } });
+    if (opt('text')) await page.addInitScript((t) => localStorage.setItem('candlemourn.settings.1', JSON.stringify({ textSize: t })), +opt('text'));
     for (const [w, h] of SIZES) {
       await page.setViewportSize({ width: w, height: h }); await page.goto(`${base}?state=${s}`); await page.waitForFunction(() => window.ready, null, { timeout: 60000, polling: 100 });
       if (s === 'chart') await page.waitForTimeout(300); if (s === 'three') await page.locator('.leaf.on').waitFor({ timeout: 20000 });
@@ -28,7 +29,7 @@ try {
           const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, box = scrolls(b)?.getBoundingClientRect();
           if (box && (y < box.top + 2 || y > box.bottom - 2)) continue;
           if (r.left < -2 || r.right > W + 2 || r.top < -2 || r.bottom > H + 2) { if (!box) out.add(`outside: ${name(b)} ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`); continue; }
-          const top = document.elementFromPoint(x, y); if (top && !b.contains(top) && !top.contains(b) && (top.closest('#ui > *') === b.closest('#ui > *') || !top.closest('.pages, .menu, .register, .board, .goes, .ending, .morning'))) out.add(`covered: ${name(b)} by ${name(top)}`);
+          const top = document.elementFromPoint(x, y); if (top && !b.contains(top) && !top.contains(b) && (top.closest('#ui > *') === b.closest('#ui > *') || !top.closest('.pages, .menu, .register, .board, .goes, .ending, .morning, .death, .naming'))) out.add(`covered: ${name(b)} by ${name(top)}`);
         }
         const lines = [];
         for (const e of document.querySelectorAll('#ui *')) {
