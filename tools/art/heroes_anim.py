@@ -126,7 +126,7 @@ def sexton():
     shoulder = dict(C=H((-.21, -.16, .30), (-.36, .44, -.82), (-.9, -.2, .3), -.36), gR=-.36, aL=(.31, -.38, .10))
     C.append(bent(m['walk'], stoop, shoulder, W)); C.append(bent(m['run'], dict(hips=(0, .01, 0), spine=(5, 0, 0), chest=(7, 0, 0), head=(-8, 0, 0)), dict(C=H((-.30, -.30, .10), (-.30, .20, -.93), (-.85, -.3, .2), -.15), gR=-.15), W * .5))
     C.append(chop(m['reap1'], .52, W, -.04, -.12, -.66, -.06, -.06)); C.append(chop(m['reap2'], .52, W, -.04, -.12, -.66, -.06, -.06))
-    dig = stance(gR=-.36, gL=-.58, ebR=(-.85, -.2, -.3), ebL=(.85, -.1, -.3)); D = lambda y, z, lean=.06, x=-.09: H((x, y, z), (.0, -1, lean), (-1, 0, 0), -.36)
+    dig = stance(gR=-.20, gL=-.44, ebR=(-.85, -.3, -.3), ebL=(.85, -.3, -.3)); D = lambda y, z, lean=.06, x=-.09: H((x, y - .16, z), (.0, -1, lean), (-1, 0, 0), -.20)
     def driven(name, T, tail, c=None):
         c = T * .4; return Clip(name, T, [
             (0, {**dig, **B((-.02, -.08, .02), (10, -8, 0), (12, -4, 0), (14, -4, 0), (-2, 4, 0), (-8, 6, 0)), 'fL': (.16, 0, .24, 0, 12), 'fR': (-.19, 0, -.16, 0, -24), 'W': D(1.42, .40)}),
@@ -163,9 +163,13 @@ def sexton():
         (1.2, {**idle, 'W': lay(.98, .38), 'gL': .34, 'gR': -.34})], contact=.48, world=True)); C[-1].burst = .48
     # Go Under: the game lowers him through the floor and brings him up again; he only makes himself narrow, the spade straight up over him
     K = []
-    for t, d in ((0, 0), (.10, 1.), (.24, 1.), (.32, 0)): K.append((t, {**B((0, -.06 - .04 * d, 0), (8 - 4 * d, 0, 0), (12 - 10 * d, 0, 0), (13 - 11 * d, 0, 0), (-4, 0, 0), (-10 * d, 0, 0)), 'W': H((-.10, 1.16 + .50 * d, .36 - .14 * d), (.02, -1, .06), (-.9, 0, .4), -.36), 'gR': -.36, 'gL': -.54, 'lw': 1, 'fL': (.12, .10 * d, .10 - .08 * d, 40 * d, 10), 'fR': (-.12, .04 * d, -.12 + .10 * d, 50 * d, -10), 'ebR': (-.85, -.3, -.2), 'ebL': (.85, -.3, -.2)}))
+    for t, d in ((0, 0), (.10, 1.), (.24, 1.), (.32, 0)): K.append((t, {**B((0, -.06 - .04 * d, 0), (8 - 4 * d, 0, 0), (12 - 10 * d, 0, 0), (13 - 11 * d, 0, 0), (-4, 0, 0), (-10 * d, 0, 0)), 'W': H((-.10, 1.02 + .30 * d, .36 - .06 * d), (.02, -1, .06), (-.9, 0, .4), -.20), 'gR': -.20, 'gL': -.44, 'lw': 1, 'fL': (.12, .10 * d, .10 - .08 * d, 40 * d, 10), 'fR': (-.12, .04 * d, -.12 + .10 * d, 50 * d, -10), 'ebR': (-.85, -.3, -.2), 'ebL': (.85, -.3, -.2)}))
     C.append(Clip('dash', .32, K, contact=.10))
-    C.append(bent(m['drink'], half, side, W)); C.append(bent(m['hit'], half, dict(W=arc(-20, -30, (-.24, 1.12, .24), 1, -.20), gR=-.20, gL=-.52), W)); C.append(bent(m['death'], {k: v * .4 for k, v in half.items() if k != 'hips'}, None, W * .5)); return C
+    C.append(bent(m['drink'], half, side, W)); C.append(bent(m['hit'], half, dict(W=arc(-20, -30, (-.24, 1.12, .24), 1, -.20), gR=-.20, gL=-.52), W)); last = bent(m['death'], {k: v * .4 for k, v in half.items() if k != 'hips'}, None, W * .5); g = .3
+    for _, p in last.keys:   # she lets the hook sink head up; his blade is on the floor already
+        g = float(p.get('gR', g))
+        if 'W' in p: o, d, s_ = p['W']; p['W'] = H(o + d * g, -d, s_, -.07 if d[1] > .5 else -.20); p['gR'] = -.07 if d[1] > .5 else -.20
+    C.append(last); return C
 
 # ------------------------------------------------------------------------------------------------ the Teller: small neat movements, as anybody learns who works among bees
 
