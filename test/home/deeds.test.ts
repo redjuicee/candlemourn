@@ -42,7 +42,7 @@ test('nothing is asked for that nobody counts', () => {
 test('a night, from the first stair to the candle: a few are done by it, more are nearly done, each is paid once and kept', () => {
   const n = night(null, 5), { g } = n; n.news.next();
   n.run(0.5); assert.deepEqual(g.home.register.deeds, [], 'nothing for nothing');
-  for (let i = 0; i < 3; i++) n.light(i); n.candle(); n.run(1);
+  for (let i = 0; i < 3; i++) n.light(i); for (let k = 0; k < 10; k++) { n.calm(); n.run(0.3); } n.candle(); n.run(1);
   const d = g.home.register.deeds, told = n.saw(Ev.Deed); assert.equal(told.length, d.length); assert.equal(new Set(d).size, d.length);
   assert.ok(done(g, 'abbey') && done(g, 'mourner.candle') && done(g, 'whole') && done(g, 'dry') && done(g, 'atOnce'), d.join());
   assert.equal(g.home.register.counts['points'], 1); assert.equal(points(g).all, 1 + 1 + (g.home.trade.earned >= 400 ? 1 : 0));

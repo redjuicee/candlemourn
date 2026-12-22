@@ -1,6 +1,7 @@
 import type { Builder } from './build.ts';
 import { MID, SHEET, solidDistance } from './build.ts';
 import { FLOORS, PIECE_ID, SOLID, type Piece } from './kit.ts';
+import { DOOR, LECTERN } from './homespots.ts';
 import { Tile, type HomeSpec, type PointSpec } from './types.ts';
 
 /**
@@ -17,7 +18,7 @@ const DEG = Math.PI / 180;
 
 /** Local metres from the far corner; rot in degrees, 0 faces +z, 90 faces +x. */
 interface Thing { p: Piece; x: number; z: number; rot?: number; y?: number; scale?: number }
-const DOOR = { x: 11, z: 0 }, HEARTH = { x: 4, z: 0 };
+const HEARTH = { x: 4, z: 0 };
 /** The five coats, by the fire: this side of the cupboard, which would hide them from the camera. */
 const PEGS = { x: 0, z: 2.95 };
 const THINGS: readonly Thing[] = [
@@ -25,6 +26,8 @@ const THINGS: readonly Thing[] = [
   { p: 'hearth', ...HEARTH }, { p: 'firewood', x: 6.05, z: 0.3 }, { p: 'kettle', x: 5.0, z: 1.45, rot: 200 },
   { p: 'armchair', x: 2.2, z: 1.9, rot: 55 }, { p: 'stool', x: 2.75, z: 2.95, rot: 20 }, { p: 'cupboard', x: 0.36, z: 0.98, rot: 90 },
   { p: 'rug', x: 4.5, z: 3.0 },
+  // The register, where the light of the window and of the fire both fall.
+  { p: 'lectern', ...LECTERN },
   // Bess, between the window and the door.
   { p: 'shelf_clothes', x: 8.7, z: 0.27 }, { p: 'counter', x: 8.3, z: 2.3 }, { p: 'dress_form', x: 9.75, z: 1.25, rot: 25 }, { p: 'candles_b', x: 9.0, z: 2.25, y: 0.94, scale: 0.6 },
   // Tobit, with his back to the other wall.

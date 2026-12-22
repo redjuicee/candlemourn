@@ -13,17 +13,19 @@ import { growth, NIGHT, PENNIES } from '../data/home.ts';
 import { ITEM_LEVEL } from '../data/items.ts';
 import { placeOnBar } from '../data/skills.ts';
 import type { Game, System } from '../game.ts';
-import { AREA_COUNT, Bar, CLASS_COUNT, Rarity, SkillId, SLOT_COUNT } from '../ids.ts';
+import { Bar, CLASS_COUNT, Rarity, SkillId, SLOT_COUNT } from '../ids.ts';
 import { rollItem, treasuresOf } from '../keepsakes.ts';
 import { best, CANDLE_IDS, count, foundCherished } from '../register.ts';
 import { yearOf } from '../trade.ts';
 import { everywhere } from './notices.ts';
 
+/** Candles put out are kept beside the register as well, and were before there was one: whichever knows of more. */
+const CANDLE_OF: Readonly<Record<string, number>> = Object.fromEntries(CANDLE_IDS.map((id, a) => [id, a]));
 /** A row's number as it stands: the sum of what it counts, or how many of them there is any of. */
 export function total(g: Game, row: DeedRow): number {
   const c = g.home.register.counts, { of } = row;
   let n = 0;
-  for (let i = 0; i < of.length; i++) { const v = c[of[i]!] ?? 0; n += row.each ? (v > 0 ? 1 : 0) : v; }
+  for (let i = 0; i < of.length; i++) { const id = of[i]!, a = CANDLE_OF[id]; let v = c[id] ?? 0; if (a !== undefined) v = Math.max(v, g.home.candles[a] ?? 0); n += row.each ? (v > 0 ? 1 : 0) : v; }
   return n;
 }
 export const have = (g: Game, i: number) => Math.min(DEEDS[i]!.need, total(g, DEEDS[i]!.row));
@@ -49,7 +51,6 @@ const stamp = (g: Game) => g.home.night * 10 + g.ps.cls;
 /** What was done before there was a register to write it in, as far as anybody can still tell. */
 function lookBack(g: Game) {
   const { home, ps } = g;
-  for (let a = 0; a < AREA_COUNT; a++) best(g, CANDLE_IDS[a]!, home.candles[a] ?? 0);
   for (let c = 0; c < CLASS_COUNT; c++) {
     const o = c === ps.cls ? home : home.others[c];
     if (!o) continue;
@@ -80,10 +81,10 @@ function candle(g: Game) {
 
 /** Something nobody in the house has yet, for whoever is out: into the cupboard, or wherever there is room. */
 function thing(g: Game) {
-  const { ps, home } = g, { start } = g.dungeon, all = treasuresOf(ps.cls), had = new Set(everywhere(g).map((it) => it.base)), other = all.filter((c) => !had.has(c.id)), from = other.length ? other : all;
+  const { ps, home } = g, { start } = g.dungeon, all = treasuresOf(ps.cls), had = new Set(everywhere(g).map((it) => it.base)), other = all.filter((c) => !had.has(c.id)), from = other.length ? other : all; // alloc-ok: when a deed is done
   const base = from[g.rng.int(0, from.length)]!, it = rollItem(g.rng, base, Rarity.Cherished, ITEM_LEVEL + NIGHT.items * growth(home.night));
   foundCherished(g, base.id);
-  if (ps.stash.length < ps.stashMax) ps.stash.push(it); else if (ps.bag.length < ps.bagMax) ps.bag.push(it); else (home.bundle ??= { x: start.x, z: start.z, items: [] }).items.push(it);
+  if (ps.stash.length < ps.stashMax) ps.stash.push(it); else if (ps.bag.length < ps.bagMax) ps.bag.push(it); else (home.bundle ??= { x: start.x, z: start.z, items: [] }).items.push(it); // alloc-ok: when a deed is done
   ps.itemsVersion++;
 }
 
