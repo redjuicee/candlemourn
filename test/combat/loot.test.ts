@@ -171,7 +171,7 @@ test("Hollis's Gloves: the third swing mends her for each one it hits", () => {
 });
 
 test("Barnaby Crewe's Boots: after a second of standing still the next blow lands twice, and only that one", () => {
-  const hurt = (on: boolean, wait: number, button: number) => { const { g, run } = arena(3, 7, []); if (on) wear(g, 'lateGuest'); g.ps.flame = 100; g.rng.next = () => 0.5; const e = post(g, 21.6, 20, 1e5); tap(g, Button.Wickstep, 20.2, 20); run(0.6); Transform.x[g.player] = 20; Transform.z[g.player] = 20; run(wait); tap(g, button, 21.6, 20, e); run(0.45 + 0.4); g.input.held = 0; return 1e5 - Health.hp[e]!; };
+  const hurt = (on: boolean, wait: number, button: number) => { const { g, run } = arena(3, 7, []); if (on) wear(g, 'lateGuest'); g.ps.flame = 100; g.rng.next = () => 0.5; const e = post(g, 21.6, 20, 1e5); tap(g, Button.Wickstep, 10, 20); run(0.6); Transform.x[g.player] = 20; Transform.z[g.player] = 20; run(wait); tap(g, button, 21.6, 20, e); run(0.45 + 0.4); g.input.held = 0; return 1e5 - Health.hp[e]!; };
   for (const b of [Button.Snuff, Button.Lance]) { const once = hurt(false, 1.2, b); assert.ok(Math.abs(hurt(true, 0.2, b) / once - 1) < 0.2, 'too soon'); assert.ok(hurt(true, 1.2, b) / once > 1.5, `${hurt(true, 1.2, b)} against ${once}`); }
 });
 

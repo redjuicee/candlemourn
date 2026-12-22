@@ -129,18 +129,24 @@ if (!isMainThread && workerData?.economy) {
   const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
   const settings = arg('set', '').split(',').filter(Boolean), nights = Number(arg('nights', '5')), whos = arg('who', 'careless,average,good').split(',');
   if (settings.length) console.log(`Trying: ${settings.join(', ')}`);
-  const jobs = whos.flatMap((who) => Array.from({ length: Number(arg('seeds', '12')) }, (_, i) => ({ who, seed: i + 1 }))), done: { who: string; seed: number; nights: Night[] }[] = [];
+  const jobs = Array.from({ length: Number(arg('seeds', '12')) }, (_, i) => whos.map((who) => ({ who, seed: i + 1 }))).flat(), done: { who: string; seed: number; nights: Night[] }[] = [];
   let next = 0;
+  // Stopped early, it still tells what it has.
+  process.on('SIGTERM', () => { report(); process.exit(0); });
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), jobs.length) }, () => new Promise<void>((ok, fail) => {
     const w = new Worker(new URL(import.meta.url), { workerData: { economy: true, settings, nights } });
     w.on('error', fail);
     w.on('message', (m) => { if (m !== 'ready') done.push(m); if (next < jobs.length) w.postMessage(jobs[next++]); else { void w.terminate(); ok(); } });
   })));
+  report();
+  const out = arg('out', ''); if (out) writeFileSync(out, JSON.stringify({ SETTINGS, done }));
+
+  function report() {
   const mean = (a: number[]) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN), f = (v: number, k = 0) => (Number.isFinite(v) ? v.toFixed(k) : '-');
   console.log('who      night  done  run s  hall1  boss s  tries deaths | earned  sold bought  plus$ purse | power health armour  crit worn steps | found score  loose  rare fetch lost value  secs | least hp');
   for (const who of whos) for (let n = 0; n < nights; n++) {
     const r = done.filter((q) => q.who === who).map((q) => q.nights[n]!), won = r.filter((q) => q.ending === 'finished'), mid = (k: (q: Night) => number) => pct(won.map(k), 0.5);
     console.log(`${who.padEnd(9)}${String(n + 1).padStart(3)} ${`${won.length}/${r.length}`.padStart(7)} ${f(mid((q) => q.seconds)).padStart(5)} ${f(mid((q) => q.first)).padStart(6)} ${f(mid((q) => q.boss)).padStart(6)} ${f(mean(won.map((q) => q.tries)), 2).padStart(6)} ${f(mean(r.map((q) => q.deaths)), 2).padStart(6)} | ${[mean(r.map((q) => q.earned)), mean(r.map((q) => q.sold)), mean(r.map((q) => q.bought)), mean(r.map((q) => q.strengthened)), mean(r.map((q) => q.purse))].map((v) => f(v).padStart(5)).join(' ')} | ${f(mid((q) => q.power), 2)} ${f(mid((q) => q.health)).padStart(5)} ${f(mid((q) => q.armour), 2).padStart(5)} ${f(mid((q) => q.crit)).padStart(5)} ${f(mid((q) => q.worn)).padStart(4)} ${f(mean(won.map((q) => q.steps)), 1).padStart(5)} | ${f(mean(r.map((q) => q.found.length)), 1)} ${f(mean(r.flatMap((q) => q.found.map((i) => i.score))))} ${f(mean(r.map((q) => q.dropped)), 1).padStart(6)} ${f(mean(r.map((q) => q.droppedRare)), 1).padStart(5)} ${f(mean(r.map((q) => q.fetched)), 1).padStart(5)} ${f(mean(r.map((q) => q.lost)), 1).padStart(5)} ${f(mean(r.map((q) => q.lostScore * TRADE.sell))).padStart(5)} ${f(mean(r.flatMap((q) => q.fetchSeconds))).padStart(5)} | ${f(mean(won.map((q) => q.low)) * 100)}%`);
   }
-  const out = arg('out', ''); if (out) writeFileSync(out, JSON.stringify({ SETTINGS, done }));
+  }
 }

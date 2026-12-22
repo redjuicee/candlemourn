@@ -45,6 +45,8 @@ Eight places. `Slot`: Snuffer 0, Shroud 1, Lantern 2, Ring 3, **Hood 4, Gloves 5
 - 6 new bases for each new slot (24), 8 new cherished ones, 2 for each new slot, with named effects that change play. Words in `text.ts`, pictures in the atlas.
 - An item carries `base` (its id in `text.ts`), `steps` (times strengthened, 0 to 5) and `changed` (lines changed).
 - The bag holds 20.
+- A thing for one of the four small places is worth half (`SLOT_SHARE` in `data/items.ts`): its numbers, its price and what Maud asks for it. All four together weigh as much as two of the old ones.
+- `src/game/keepsakes.ts` makes them and knows their prices: `sellPrice`, `buyPrice`, `strengthenPrice`, `changePrice`, `canChange`, `lineChoices`, `afterStrengthen`.
 
 ## Money and trade (starting numbers)
 
@@ -53,10 +55,10 @@ Eight places. `Slot`: Snuffer 0, Shroud 1, Lantern 2, Ring 3, **Hood 4, Gloves 5
 | Pennies from the dead | Tallowed 2, Wickhound 3, Chandler 4, Tollman 20; chest 25; Osmer 150 |
 | She sells for | score x 0.5 |
 | She buys for | score x 5 (a kept thing about 175) |
-| Shelves | Bess 5 (snuffer, shroud, hood, gloves, boots), Tobit 3 (ring, brooch, lantern), at today's item level; new after each lamp and each night. No cherished things |
-| Bought back | the last 6 things sold, at the price paid |
-| Strengthen (Maud) | +8% of its first numbers a step, 5 steps; 90, 144, 230, 369, 590 |
-| Change one line (Maud) | choose the line, get another of the same slot; 120, and 60 more each time on the same thing |
+| Shelves | Bess 5 (snuffer, shroud, hood, gloves, boots), Tobit 3 (ring, brooch, lantern), at today's item level, and never below what the night before ended with; new after each lamp and each night. No cherished things |
+| Bought back | the last 6 things sold, at the price paid. Bess and Tobit both buy anything, and both keep the same six |
+| Strengthen (Maud) | +8% of its first numbers a step, 5 steps; 90, 144, 230, 369, 590, half for the small places |
+| Change one line (Maud) | choose the line, get another of the same slot; 120, and 60 more each time on the same thing, half for the small places. Not the first line: that is what the slot always gives |
 | Cupboard (Ida) | 32 places, free |
 | Night n | the dead +12% health and +10% damage a night, Osmer +10% / +10% and 5160 to start, item level +1 a night; stops growing at night 8 |
 
@@ -69,10 +71,12 @@ Pennies are picked up by themselves (they fly to her), and are never lost.
 - Things **in the bag** fall where she dies, in one bundle. Worn things, the cupboard and the pennies are safe.
 - The bundle can be fetched once. Dying again before that loses it for good. Maps and the edge of the screen point to it.
 - Dying in the Keeping puts it at the top of the last stair, outside the door.
+- `g.home.bundle` is all there is to draw. She has it back within 1.6 m; what the bag can't hold stays there.
+- One that is not fetched when the night ends, or when the page is closed, waits at the first stair.
 
 ## Saving
 
-`src/game/save.ts`, no browser code in it: `toSave(g)`, `readSave(text)`, `applySave(g, save)`. One JSON text with `v: 1`; `readSave` lifts older versions step by step, drops what it doesn't know, never throws. `src/main.ts` puts it in `localStorage` as `candlemourn.save.1` whenever `g.home.saveVersion` changes, and once more when the page is hidden. Settings have "Begin again from nothing", which asks twice.
+`src/game/save.ts`, no browser code in it: `toSave(g)`, `readSave(text)`, `nextNight(save)`, and `newGame(dungeon, nav, seed, save)` to begin with one. One JSON text with `v: 1`; `readSave` lifts older versions step by step, drops what it doesn't know, holds every number to what the game could have made, never throws. An item is kept as its base, level and first numbers, so new words and prices reach old things. The night itself is not saved: it begins again from its first stair. `src/main.ts` puts it in `localStorage` as `candlemourn.save.1` whenever `g.home.saveVersion` changes, and once more when the page is hidden. Settings have "Begin again from nothing", which asks twice.
 
 ## Commands and state
 
