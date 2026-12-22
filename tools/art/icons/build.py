@@ -21,10 +21,13 @@ import numpy as np
 import keepsakes
 import lib
 import marks
+import sexton
 import skills
 import wearables  # adds the hoods, gloves, boots and brooches to keepsakes.ICONS
 
-NAMES = [*keepsakes.ICONS, *skills.SKILLS, *wearables.THINGS]
+# The other classes: a file each with SKILLS (functions that return a picture) and KEEPSAKES. In the atlas after everything else, so the old cells stay.
+CLASSES = [sexton]
+NAMES = [*keepsakes.ICONS, *skills.SKILLS, *wearables.THINGS, *(n for c in CLASSES for n in (*c.SKILLS, *c.KEEPSAKES))]
 PUBLIC = os.path.join(HERE, '..', '..', '..', 'public', 'assets', 'icons')
 CELL, COLS = 128, 8
 OUT = os.path.join(HERE, '..', 'out', 'icons')
@@ -33,10 +36,11 @@ OUT = os.path.join(HERE, '..', 'out', 'icons')
 def render(name, px=448, samples=64):
     t = time.time()
     lib.reset()
-    if name in skills.SKILLS:
-        a = skills.SKILLS[name]()
+    drawn = {k: f for q in (skills, *CLASSES) for k, f in q.SKILLS.items()}
+    if name in drawn:
+        a = drawn[name]()
     else:
-        o = (keepsakes.ICONS.get(name) or wearables.THINGS[name])() or {}
+        o = {k: f for q in (keepsakes.ICONS, wearables.THINGS, *(c.KEEPSAKES for c in CLASSES)) for k, f in q.items()}[name]() or {}
         lib.light_rig(o.pop('key', 1.0), o.pop('rim', 1.0), o.pop('fill', 1.0))
         a = lib.shoot(px=px, samples=samples, **o)
     np.save(os.path.join(OUT, name + '.npy'), a.astype(np.float16))
@@ -60,8 +64,10 @@ def pack():
     """Every picture into one atlas, with an index keyed by the ids in src/game/text.ts."""
     os.makedirs(PUBLIC, exist_ok=True)
     # New pictures go at the end, so the old ones keep their cells.
-    groups = {'keepsakes': list(keepsakes.ICONS), 'skills': list(skills.SKILLS), 'slots': list(marks.MARKS), 'things': list(wearables.THINGS)}
-    total = sum(map(len, groups.values()))
+    groups = [('keepsakes', list(keepsakes.ICONS)), ('skills', list(skills.SKILLS)), ('slots', list(marks.MARKS)), ('things', list(wearables.THINGS))]
+    for c in CLASSES:
+        groups += [('skills', list(c.SKILLS)), ('keepsakes', list(c.KEEPSAKES))]
+    total = sum(len(names) for _, names in groups)
     rows = -(-total // COLS)
     sheet = np.zeros((rows * CELL, COLS * CELL, 4), np.float32)
     # What has not been rendered on this machine keeps the picture it has.
@@ -70,8 +76,8 @@ def pack():
     old = np.asarray(Image.open(os.path.join(PUBLIC, 'atlas.webp')).convert('RGBA'), np.float32) / 255
     index = {'image': 'atlas.webp', 'cell': CELL, 'cols': COLS, 'rows': rows}
     i = 0
-    for g, names in groups.items():
-        index[g] = {}
+    for g, names in groups:
+        index.setdefault(g, {})
         for n in names:
             x, y = i % COLS, i // COLS
             if g == 'slots':
