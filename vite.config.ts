@@ -10,10 +10,12 @@ function early(): Plugin {
     name: 'candlemourn-early', apply: 'build',
     transformIndexHtml: { order: 'post', handler(html, { bundle }) {
       const code = Object.values(bundle ?? {}).filter((c) => c.type === 'chunk' && !c.isEntry && /^(main|three)$/.test(c.name)).map((c) => `./${c.fileName}`);
-      const art = ['kit.glb', ...fs.readdirSync('public/assets/char').filter((f) => f.endsWith('.glb')).map((f) => `char/${f}`), 'tex/albedo.ktx2', 'tex/normal.ktx2', 'tex/orm.ktx2'].filter((f) => fs.existsSync(`public/assets/${f}`));
+      const art = ['kit.glb', ...fs.readdirSync('public/assets/char').filter((f) => f.endsWith('.glb')).map((f) => `char/${f}`), 'tex/albedo.ktx2', 'tex/normal.ktx2', 'tex/orm.ktx2', 'icons/atlas.json', 'icons/atlas.webp'].filter((f) => fs.existsSync(`public/assets/${f}`));
       return { html, tags: [
         ...code.map((href) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href }, injectTo: 'head' as const })),
         ...art.map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'fetch', fetchpriority: 'low', crossorigin: true, href: `./assets/${f}` }, injectTo: 'head' as const })),
+        // What unpacks the textures, and the sheet of pictures: found late by themselves, one after another.
+        ...['basis_transcoder.js', 'basis_transcoder.wasm'].filter((f) => fs.existsSync(`public/basis/${f}`)).map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'fetch', fetchpriority: 'low', crossorigin: true, href: `./basis/${f}` }, injectTo: 'head' as const })),
       ] };
     } },
   };

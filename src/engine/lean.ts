@@ -33,7 +33,7 @@ export function lean(renderer: WebGPURenderer): boolean {
     let list = known.get(target);
     if (!list) known.set(target, (list = []));
     const at = depth * 2 + (camera?.isOrthographicCamera === true ? 1 : 0), had = list[at];
-    const { format, type } = target.texture;
+    const format = target.texture?.format, type = target.texture?.type; // a shadow map has only depth
     if (!had || had.sampleCount !== (target.samples || 1) || had.format !== format || had.type !== type) {
       const c = (list[at] = thrifty(get(target, mrt, depth, camera)));
       c.format = format; c.type = type;

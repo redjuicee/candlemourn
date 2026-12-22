@@ -19,7 +19,8 @@ export function loadPictures(): Promise<void> {
   return (loading ??= (async () => {
     try {
       const a = (await (await fetch(`${FOLDER}atlas.json`)).json()) as Atlas, sheet = new Image();
-      sheet.src = FOLDER + a.image;
+      // Fetched once and used from memory under one address: the browser may otherwise load and unpack it a second time for the styles.
+      sheet.src = URL.createObjectURL(await (await fetch(FOLDER + a.image)).blob());
       await Promise.all([sheet.decode(), forgeLook()]);
       const { style } = document.documentElement;
       style.setProperty('--atlas', `url("${sheet.src}")`); style.setProperty('--atlas-size', `${a.cols * 100}% ${a.rows * 100}%`);
