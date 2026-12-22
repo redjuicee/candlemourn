@@ -8,6 +8,7 @@ import { Anim, Corpse, Model, Motion, Transform } from '../game/components.ts';
 import { clipLength } from '../game/anim.ts';
 import { MODEL_FILES } from '../game/ids.ts';
 import { STEP, type Game } from '../game/game.ts';
+import { ForPlayer, arrive } from './arrive.ts';
 import { lighten, shadeLightly, solid } from './cheap.ts';
 import type { Presenter, View } from './view.ts';
 import { rigFromGltf, type BakedClip, type Rig } from './rig.ts';
@@ -54,11 +55,10 @@ export class Characters implements Presenter {
     await Promise.all(MODEL_FILES.map(async (file, id) => {
       let rig: Rig | null = null;
       try {
-        const res = await fetch(`./assets/char/${file}.glb`);
-        const buf = res.ok ? await res.arrayBuffer() : null;
+        const buf = await arrive(`./assets/char/${file}.glb`);
         // A dev server answers missing files with its index page, so check for the glTF magic.
         if (buf && buf.byteLength > 20 && new DataView(buf).getUint32(0, true) === 0x46546c67) { const gltf = await loader.parseAsync(buf, ''); rig = rigFromGltf(gltf.scene, gltf.animations, file); }
-      } catch (e) { console.warn(`character ${file} could not be read, using a stand-in`, e); }
+      } catch (e) { if (e instanceof ForPlayer) throw e; console.warn(`character ${file} could not be read, using a stand-in`, e); }
       if (rig && rig.bones > BONES) { console.warn(`${file} has ${rig.bones} bones, more than ${BONES}`); rig = null; }
       this.rigs[id] = rig ?? placeholderRig(id);
       await lighten(this.rigs[id]!.geometry, v.quality.lightModels);

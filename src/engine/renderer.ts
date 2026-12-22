@@ -1,4 +1,4 @@
-import { AmbientLight, ColorManagement, DirectionalLight, GPUTimer, HalfFloatType, NoToneMapping, NodeMaterial, PCFShadowMap, QuadMesh, RenderTarget, RGBAFormat, WebGPURenderer, type PerspectiveCamera, type Scene } from 'three/webgpu';
+import { AmbientLight, ColorManagement, DirectionalLight, HalfFloatType, NoToneMapping, NodeMaterial, PCFShadowMap, QuadMesh, RenderTarget, RGBAFormat, WebGPURenderer, type Scene } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { Fn, Loop, cos, float, positionWorld, sin, uv, vec3, vec4 } from './tsl.ts';
@@ -52,7 +52,19 @@ export function keyLight(scene: Scene, sky: Sky, q: Quality): DirectionalLight {
 /** Waits until the GPU has finished everything submitted so far. */
 export async function gpuIdle(renderer: WebGPURenderer) {
   const b = renderer.backend as N;
-  if (b.isWebGLBackend) { const gl = b.gl as WebGL2RenderingContext; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
+  if (b.isWebGLBackend) {
+    // Reading one pixel of what was drawn last is the only wait WebGL has that is exact to the microsecond;
+    // a fence can only be asked from a timer, which is milliseconds late. The read has to be in the target's
+    // own number format: anything else is refused, and a refused read does not wait at all.
+    const gl = b.gl as WebGL2RenderingContext, read = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null, drawn = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, drawn);
+    while (gl.getError() !== gl.NO_ERROR && !gl.isContextLost()) { /* an old error is not ours */ }
+    const type = gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_TYPE) as number, format = gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_FORMAT) as number;
+    gl.readPixels(0, 0, 1, 1, format, type, type === gl.FLOAT ? new Float32Array(4) : type === gl.HALF_FLOAT ? new Uint16Array(4) : type === gl.UNSIGNED_BYTE ? new Uint8Array(4) : new Uint32Array(4));
+    // Should a driver refuse even that, wait the slow way: the time comes out long, never short.
+    if (gl.getError() !== gl.NO_ERROR) { const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); while (sync && !gl.isContextLost() && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) await new Promise((r) => setTimeout(r, 0)); gl.deleteSync(sync); }
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, read);
+  }
   else await b.device.queue.onSubmittedWorkDone();
 }
 
@@ -81,21 +93,3 @@ export async function gpuProbe(renderer: WebGPURenderer): Promise<number> {
   return best;
 }
 
-/** Samples GPU time every few frames without ever waiting for it. */
-export class GpuClock {
-  private readonly timer: GPUTimer;
-  private busy = false; private armed = false; private n = 0;
-  private readonly done: (r: { delta: number } | null) => void;
-  private readonly failed: () => void;
-  supported = true;
-  last = -1;
-  constructor(renderer: WebGPURenderer, onTime: (ms: number) => void) {
-    this.timer = new GPUTimer(renderer);
-    this.done = (r) => { this.busy = false; if (r) { if (r.delta > 0) { this.last = r.delta; onTime(r.delta); } } else this.supported = false; };
-    this.failed = () => { this.busy = false; this.supported = false; };
-  }
-  begin() { if (this.supported && !this.busy && this.n++ % 3 === 0) { this.timer.begin(); this.armed = true; } }
-  end() { if (this.armed) { this.armed = false; this.busy = true; this.timer.end().then(this.done, this.failed); } }
-}
-
-export interface Sized { camera: PerspectiveCamera }

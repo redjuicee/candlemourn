@@ -1,5 +1,6 @@
-import { RenderTarget, Scene, UnsignedByteType } from 'three/webgpu';
+import { Matrix4, RenderTarget, Scene, UnsignedByteType } from 'three/webgpu';
 import { clamp } from './core/math.ts';
+import { arrived, expected, ForPlayer } from './engine/arrive.ts';
 import { Benchmark, benchPlan, cardName, refreshRate } from './engine/benchmark.ts';
 import { CameraRig } from './engine/camera.ts';
 import { Characters } from './engine/characters.ts';
@@ -16,6 +17,7 @@ import { QUALITY, remembered, tierFromProbe, tooMuch, type Tier } from './engine
 import { GpuClock } from './engine/gpuclock.ts';
 import { createRenderer, gpuIdle, gpuProbe, keyLight } from './engine/renderer.ts';
 import { Sky } from './engine/sky.ts';
+import { trouble } from './engine/trouble.ts';
 import { uniform } from './engine/tsl.ts';
 import { CONTRACT } from './engine/verdict.ts';
 import type { Presenter, View } from './engine/view.ts';
@@ -28,12 +30,13 @@ import { newGame } from './game/state.ts';
 import { arenaSystems, systems } from './game/systems.ts';
 import { heavyFight } from './game/systems/heavy.ts';
 import { dropLoot } from './game/systems/loot.ts';
-import { audioPresenter } from './audio/index.ts';
+import { audioParts, audioPresenter } from './audio/index.ts';
 import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
 import { onSetting, openTitle, settings, shell, uiPresenter } from './ui/index.ts';
 import { Ev, type EventReader } from './core/events.ts';
+import { UI } from './game/text.ts';
 
-const { Fighter, Model, Transform } = components;
+const { Fighter, Health, Model, Transform } = components;
 
 const url = new URLSearchParams(location.search);
 const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -42,7 +45,7 @@ const title = openTitle();
 const progress = (share: number, text: string) => { title.progress(share, text); return new Promise<void>((r) => setTimeout(r, 0)); };
 
 async function boot() {
-  const still = url.has('still'), benching = url.has('bench'), quick = still || benching, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : Math.floor(Math.random() * 1e6) + 1);
+  const still = url.has('still'), benching = url.has('bench'), quick = still || benching, bare = still && !benching, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : Math.floor(Math.random() * 1e6) + 1);
   /** The arena has no level to play: a room and a crowd of 60 that never runs out. */
   const arena = url.get('scene') === 'arena' || (benching && !url.has('scene'));
   const lights = new LightGrid();
@@ -51,7 +54,13 @@ async function boot() {
   const laying = loadLevel(arena ? 'arena' : url.get('scene'), seed);
   laying.catch(() => {});
   await progress(0.05, 'Finding the matches');
-  const { renderer, info } = await createRenderer(canvas, lights, url.has('webgl'));
+  const { renderer, info } = await createRenderer(canvas, lights, url.has('webgl')).catch((e: unknown) => { console.error(e); throw new ForPlayer(UI.noGraphics); });
+  // The driver was updated, the laptop switched cards, or the card ran out of memory. Nothing drawn before survives that.
+  renderer.onDeviceLost = (why: unknown) => {
+    console.error('graphics device lost', why);
+    void renderer.setAnimationLoop(null); shell.paused = true;
+    trouble('Your graphics card stopped answering, so the picture went out. The night starts again from the first stair.');
+  };
 
   let probe = -1;
   const asked = (plan?.tier ?? url.get('tier') ?? settings.quality) as string;
@@ -68,13 +77,19 @@ async function boot() {
 
   await progress(0.15, 'Digging out the stairs');
   const { dungeon, nav } = await laying;
-  const g = newGame(dungeon, nav, seed), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? 60))]) : systems);
+  // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
+  const g = newGame(dungeon, nav, seed), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5)]) : systems);
 
   await progress(0.25, 'Waking the wax');
   // Sounds are made by workers, which can go on while the rest loads. They need nothing but the game.
-  const sound = quick ? Promise.resolve() : Promise.resolve(audioPresenter.init(view, g)).catch((e: unknown) => { console.warn('no sound', e); });
-  const halls = await Dungeon.load(view, sky, flames);
-  await crowd.init(view, g);
+  // The speed test has the sound and the interface too: a player's main thread carries both.
+  const sound = bare ? Promise.resolve() : Promise.resolve(audioPresenter.init(view, g)).catch((e: unknown) => { console.warn('no sound', e); });
+  // On a slow line, say how much has come so far.
+  const waited = performance.now(), count = setInterval(() => {
+    const all = expected() / 1e6, here = arrived() / 1e6;
+    if (all > 1 && performance.now() - waited > 1500) title.progress(0.25 + 0.1 * (here / all), here < all ? `Carrying it all down the stairs, ${here.toFixed(0)} of ${all.toFixed(0)} MB` : 'Waking the wax');
+  }, 400);
+  const [halls] = await Promise.all([Dungeon.load(view, sky, flames), crowd.init(view, g)]).finally(() => clearInterval(count));
   sim.init();
   halls.init(view, g);
   // Effects hide behind the world through the pipeline's depth, and sit on the real bones.
@@ -85,30 +100,39 @@ async function boot() {
   fxOptions.numbers = false; fxOptions.headLights = 0;
   shell.lootItem = (i) => g.ps.floorItems[i];
   g.commands.restart = () => location.reload();
-  const extras: Presenter[] = quick && !url.has('ui') ? [fxPresenter] : [fxPresenter, uiPresenter];
-  const presenters: Presenter[] = quick ? [halls, crowd, ...extras] : [halls, crowd, ...extras, audioPresenter];
+  const extras: Presenter[] = bare && !url.has('ui') ? [fxPresenter] : [fxPresenter, uiPresenter];
+  const presenters: Presenter[] = bare ? [halls, crowd, ...extras] : [halls, crowd, ...extras, audioPresenter];
   await progress(0.35, 'Tuning the wicks');
   for (const p of extras) await p.init(view, g);
   rig.snap(dungeon.start.x, dungeon.start.z);
 
   // ---- sizes ----------------------------------------------------------------------------------
-  let inW = 0, inH = 0;
+  let inW = 0, inH = 0, spread = 1;
   const drs = new DynamicResolution(quality.minScale);
   drs.enabled = settings.dynamicRes;
   if (plan) drs.enabled = true;
   if (url.has('scale')) { drs.enabled = false; drs.scale = clamp(Number(url.get('scale')), 0.25, 1); }
   const resize = () => {
-    const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr));
+    const dpr = Math.min(devicePixelRatio || 1, 2), most = 8192 / Math.max(innerWidth * dpr, innerHeight * dpr, 8192), w = Math.max(16, Math.round(innerWidth * dpr * most)), h = Math.max(16, Math.round(innerHeight * dpr * most));
     // The speed test always draws the size the contract speaks of, whatever the window.
     const k = plan ? Math.sqrt(Math.min(quality.maxPixels, CONTRACT.pixels) / (w * h)) : Math.min(1, Math.sqrt(quality.maxPixels / (w * h)));
     renderer.setSize(w, h, false);
+    // A window much taller or wider than usual still shows enough floor on every side to see a blow coming.
+    const shape = w / h;
+    camera.fov = 2 * Math.atan(Math.tan((16 * Math.PI) / 180) * clamp(1.25 / shape, 1, 1.9)) * (180 / Math.PI);
+    spread = Math.max(1, shape / 1.9, clamp(1.25 / shape, 1, 1.9));
     inW = Math.max(2, Math.round(w * k)); inH = Math.max(2, Math.round(h * k));
     pipeline.resize(inW, inH, w, h);
     camera.aspect = w / h; camera.updateProjectionMatrix();
   };
   resize();
-  let sizeChanged = false;
-  addEventListener('resize', () => { sizeChanged = true; });
+  // New targets cost tens of milliseconds, so while an edge is being dragged they are made a few times a second and not every frame.
+  let resizeAt = 0, resized = 0;
+  const reshape = () => { const now = performance.now(); resizeAt = Math.max(1, Math.min(now + 90, Math.max(now, resized + 300))); };
+  addEventListener('resize', reshape);
+  // Moving to a screen with another scaling changes the pixels without changing the window.
+  const watchPixels = () => { matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { reshape(); watchPixels(); }, { once: true }); };
+  watchPixels();
 
   // ---- frame ----------------------------------------------------------------------------------
   const input = new Input(canvas), overlay = new Overlay(), bench = new Benchmark(), clock = new GpuClock(renderer, (ms, scale) => drs.onGpuTime(ms, scale));
@@ -122,27 +146,39 @@ async function boot() {
     else if (k === 'frameGraph') overlay.toggle(settings.frameGraph);
   });
   const news: EventReader = g.events.reader();
-  const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 60, 28, 9, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3), wick = new Float32Array(3);
+  const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 60, 28, 9, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3), focus = new Float32Array(2);
   lights.soft[lantern] = 4; lights.carried = lantern;
   const everyone = g.world.query(Fighter, Model);
   const stats: FrameStats = { ms: 16.7, cpu: 0, sim: 0, gpu: -1, calls: 0, triangles: 0, memory: 0, characters: 0, pieces: 0, lights: 0, entities: 0 };
-  let last = 0, bank = 0, seconds = 0;
+  // The loop's own numbers live in an array: a fraction in a variable that functions share is a new heap object at every change.
+  const T_LAST = 0, T_BANK = 1, T_SECONDS = 2, T_DROWN = 3, clockwork = new Float64Array(4);
 
   const simulate = (dt: number) => {
     if (shell.paused) return;
-    bank += Math.min(dt, 0.1);
-    let steps = 0;
+    let bank = clockwork[T_BANK]! + Math.min(dt, 0.1), steps = 0;
     while (bank >= STEP && steps < 5) { if (benching) bench.drive(g); sim.step(STEP); bank -= STEP; steps++; }
-    if (steps === 5) bank = 0;
+    clockwork[T_BANK] = steps === 5 ? 0 : bank;
+  };
+  /** How many of the living dead stand inside the picture, by the camera of this frame. */
+  const eye = new Matrix4(), inPicture = () => {
+    const m = eye.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
+    let n = 0;
+    for (let i = 0; i < everyone.count; i++) {
+      const e = everyone.ids[i]!, x = Transform.x[e]!, z = Transform.z[e]!;
+      if (e === g.player || Model.hidden[e] || Health.hp[e]! <= 0) continue;
+      const w = m[3]! * x + m[7]! + m[11]! * z + m[15]!;
+      if (Math.abs(m[0]! * x + m[4]! + m[8]! * z + m[12]!) < w && Math.abs(m[1]! * x + m[5]! + m[9]! * z + m[13]!) < w) n++;
+    }
+    return n;
   };
   /** Everything between the simulation and the GPU. */
   const present = (dt: number) => {
-    const alpha = clamp(bank / STEP, 0, 1);
-    seconds += dt; time.value = seconds;
+    const alpha = clamp(clockwork[T_BANK]! / STEP, 0, 1), seconds = (clockwork[T_SECONDS] = clockwork[T_SECONDS]! + dt);
+    time.value = seconds;
     while (news.next()) if (g.events.type[news.i] === Ev.Shake) rig.shake(g.events.v[news.i]! * settings.shake, g.events.w[news.i]! || 0.25);
     rig.frame(view, g, alpha, dt, seconds);
-    halls.reach = rig.reach;
-    flames.begin(); glow.begin();
+    halls.reach = rig.reach * spread;
+    flames.begin();
     for (let i = 0; i < presenters.length; i++) presenters[i]!.frame(view, g, alpha, dt);
     // The Mourner's lantern, and the wicks of the dead.
     if (g.player >= 0) {
@@ -151,10 +187,7 @@ async function boot() {
       lights.move(lantern, hand[0]! + 0.3, Math.max(1.9, hand[1]! + 1), hand[2]! + 0.3);
       lights.radius[lantern] = 2.5 + g.ps.lanternRadius * 1.35; lights.level[lantern] = 0.35 + 0.65 * (g.ps.flame / g.ps.flameMax);
     }
-    for (let i = 0; i < everyone.count; i++) {
-      const e = everyone.ids[i]!;
-      if (Model.flame[e]! > 0.02 && crowd.socket(e, 'flame', wick) && e !== g.player) { glow.put(wick[0]!, wick[2]!, Model.flame[e]!, view.focusX, view.focusZ); }
-    }
+    focus[0] = view.focusX; focus[1] = view.focusZ; glow.gather(everyone, crowd, g.player, focus);
     flames.end(); glow.end(dt);
     lights.update(view.focusX, view.focusZ, seconds);
     pipeline.setScale(drs.scale);
@@ -182,11 +215,11 @@ async function boot() {
   await Promise.race([sound, new Promise<void>((r) => setTimeout(r, 4000))]);
   await progress(1, 'Opening the door');
 
-  let answers = 0, drowning = 0;
+  let answers = 0;
   const frame = (now: number) => {
-    const ms = last ? now - last : 16.7, began = performance.now();
-    last = now;
-    if (sizeChanged) { sizeChanged = false; resize(); }
+    const last = clockwork[T_LAST]!, ms = last ? now - last : 16.7, began = performance.now();
+    clockwork[T_LAST] = now;
+    if (resizeAt > 0 && began >= resizeAt) { resizeAt = 0; resized = began; resize(); }
     if (!quick) { input.blocked = shell.blocked || shell.paused; input.offUi = shell.overPanel; input.frame(g, camera); }
     simulate(ms / 1000);
     const simmed = performance.now();
@@ -197,8 +230,9 @@ async function boot() {
     s.calls = r.render.drawCalls; s.triangles = r.render.triangles; s.memory = r.memory.total; s.characters = crowd.visible; s.pieces = halls.visible; s.lights = lights.visible; s.entities = g.world.live;
     drs.update(ms, s.cpu);
     // Late for ten seconds at the lowest scale, and not because of the main thread: this tier is too much for this card.
-    if (!chosen && tier !== 'low' && drowning >= 0) { if (drs.scale > quality.minScale + 0.01 || ms < 20 || ms > 250 || s.cpu > 12) drowning = Math.max(0, drowning - ms / 2000); else if ((drowning += ms / 1000) > 10) { drowning = -1; tooMuch(info.name, tier); } }
-    if (bench.running) { bench.record(s, drs.scale, clock.answers > answers ? clock.last : -1, sim.countEnemies(), g); answers = clock.answers; }
+    const drowning = clockwork[T_DROWN]!;
+    if (!chosen && tier !== 'low' && drowning >= 0) { if (drs.scale > quality.minScale + 0.01 || ms < 20 || ms > 250 || s.cpu > 12) clockwork[T_DROWN] = Math.max(0, drowning - ms / 2000); else if ((clockwork[T_DROWN] = drowning + ms / 1000) > 10) { clockwork[T_DROWN] = -1; tooMuch(info.name, tier); } }
+    if (bench.running) { bench.record(s, drs.scale, clock.answers > answers ? clock.last : -1, sim.countEnemies(), inPicture(), g); answers = clock.answers; }
     overlay.frame(s, drs, quality, info, inW, inH);
   };
 
@@ -216,23 +250,27 @@ async function boot() {
     rt.dispose();
   };
 
-  const about = (adapter: string, hz: number) => ({ tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
+  /** Whether the sound really runs. A browser may keep it asleep until somebody presses something. */
+  const sounding = () => audioParts.stage?.mixer.ctx.state === 'running';
+  const about = (adapter: string, hz: number) => ({ sound: sounding(), tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform,
-    ready: !still, spawnEnemy, spawnOsmer, dropLoot, wake,
+    ready: !still, inPicture, spawnEnemy, spawnOsmer, dropLoot, wake,
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);
-      sim.step(STEP); bank = 0; present(STEP);
+      sim.step(STEP); clockwork[T_BANK] = 0; present(STEP);
       if (drawn) { pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
     },
     /** Main-thread cost and garbage of the parts of a frame, without letting the GPU get in the way. */
     simulateOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) { bench.drive(g); sim.step(STEP); } return (performance.now() - t) / n; },
+    /** A whole frame but for the drawing: one step of the fight, then everything that shows, writes and sounds it. */
+    playOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) { bench.drive(g); sim.step(STEP); present(STEP); } return (performance.now() - t) / n; },
     presentOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) present(STEP); return (performance.now() - t) / n; },
     async drawOnly(n: number) { let sum = 0; for (let i = 0; i < n; i++) { present(STEP); const t = performance.now(); pipeline.render(scene, fxScene, camera); sum += performance.now() - t; await gpuIdle(renderer); } return sum / n; },
     /** For pictures (?still): plays `s` seconds without drawing, then draws one frame. */
     async advance(s: number) {
-      for (let t = 0; t < s; t += STEP) { if (benching) bench.drive(g); sim.step(STEP); bank = 0; present(STEP); }
+      for (let t = 0; t < s; t += STEP) { if (benching) bench.drive(g); sim.step(STEP); clockwork[T_BANK] = 0; present(STEP); }
       // Two frames: the shadow cascades of the first may still use the old camera.
       for (let i = 0; i < 2; i++) { present(0); pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
       if (info.backend === 'WebGPU') await mirror();
@@ -240,6 +278,7 @@ async function boot() {
   };
   (window as unknown as { __cm: typeof api }).__cm = api;
   (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
+  if (benching) window.dispatchEvent(new Event('pointerdown'));
   // The door stands open behind the title: one ordinary frame of the first stair.
   if (quick) title.close(); else { present(0); draw(); await title.ready(); }
   if (still) { await api.advance(0.1); api.ready = true; return; }
@@ -250,4 +289,10 @@ async function boot() {
   await renderer.setAnimationLoop(frame);
 }
 
-boot().catch((e: unknown) => { console.error(e); title.fail(`The candle would not light: ${e instanceof Error ? e.message : String(e)}`); (window as unknown as { __cmError: string }).__cmError = String(e instanceof Error ? e.stack : e); });
+boot().catch((e: unknown) => {
+  console.error(e);
+  const text = e instanceof ForPlayer ? e.message : 'The candle would not light. Try again, and if it still will not, try a recent Chrome.';
+  title.fail(text);
+  if (text !== UI.noGraphics) trouble(text);
+  (window as unknown as { __cmError: string }).__cmError = String(e instanceof Error ? e.stack : e);
+});

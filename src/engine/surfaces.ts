@@ -1,5 +1,6 @@
 import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, SRGBColorSpace, NoColorSpace, UnsignedByteType, type Texture, type WebGPURenderer } from 'three/webgpu';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { ForPlayer, arrive } from './arrive.ts';
 import { Rng, clamp, smooth } from '../core/math.ts';
 
 /** The dungeon's texture arrays: layer order as in docs/ART.md. */
@@ -9,15 +10,15 @@ export async function loadSurfaces(renderer: WebGPURenderer, anisotropy: number)
   const ktx = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer as never);
   try {
     const [albedo, normal, orm] = await Promise.all(['albedo', 'normal', 'orm'].map(async (n) => {
-      const res = await fetch(`./assets/tex/${n}.ktx2`);
-      const buf = res.ok ? await res.arrayBuffer() : null;
+      const buf = await arrive(`./assets/tex/${n}.ktx2`);
       if (!buf || new Uint8Array(buf, 0, 4)[1] !== 0x4b) throw new Error('missing');
       return new Promise<Texture>((ok, bad) => (ktx as unknown as { parse(b: ArrayBuffer, ok: (t: Texture) => void, bad: (e: unknown) => void): void }).parse(buf, ok, bad));
     }));
     for (const t of [albedo!, normal!, orm!]) { t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = anisotropy; t.needsUpdate = true; }
     albedo!.colorSpace = SRGBColorSpace; normal!.colorSpace = orm!.colorSpace = NoColorSpace;
     return { albedo: albedo!, normal: normal!, orm: orm!, generated: false };
-  } catch {
+  } catch (e) {
+    if (e instanceof ForPlayer) throw e;
     return { ...generate(anisotropy), generated: true };
   } finally { ktx.dispose(); }
 }

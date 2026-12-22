@@ -15,8 +15,10 @@ export function serve(root) {
   }); s.listen(0, '127.0.0.1', () => ok({ close: () => s.close(), url: `http://127.0.0.1:${s.address().port}/` })); });
 }
 /** CHROME=/path/to/chrome uses an installed browser (with its real graphics card, headed). Otherwise a bundled headless one on software rendering. */
-export async function launch(webgl, extra = []) {
-  const common = ['--enable-precise-memory-info', '--js-flags=--expose-gc --min-semi-space-size=128 --max-semi-space-size=128', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', ...extra];
+export async function launch(webgl, extra = [], bigHeap = !process.env.CHROME) {
+  // A young heap of 128 MB is never collected during a count, so growth is what was allocated. It would also hide
+  // the pauses that collecting costs a player, so with a real Chrome only the counting itself asks for it.
+  const common = ['--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required', `--js-flags=--expose-gc${bigHeap ? ' --min-semi-space-size=128 --max-semi-space-size=128' : ''}`, '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', ...extra];
   if (process.env.CHROME) return chromium.launch({ executablePath: process.env.CHROME, headless: false, args: [...common, '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--start-fullscreen'] });
   const { default: spx } = await import('@sparticuz/chromium');
   const base = spx.args.filter((a) => !/disable-gpu|single-process|in-process-gpu|use-gl|use-angle|disable-web|webgl|vulkan/i.test(a));

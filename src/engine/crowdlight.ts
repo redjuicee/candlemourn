@@ -1,4 +1,7 @@
 import { damp } from '../core/math.ts';
+import type { Query } from '../core/ecs.ts';
+import { Model } from '../game/components.ts';
+import type { Characters } from './characters.ts';
 import { LightFlag, type LightGrid } from './lights.ts';
 
 /**
@@ -18,9 +21,16 @@ export class CrowdLight {
     this.lights = lights;
     for (let i = 0; i < N * N; i++) { const id = (this.ids[i] = lights.add(0, 2.1, 0, 1.0, 0.43, 0.12, 5.6, LightFlag.Flicker)); lights.level[id] = 0; }
   }
-  begin() { this.want.fill(0); }
-  put(x: number, z: number, bright: number, focusX: number, focusZ: number) {
-    if (Math.abs(x - focusX) > (N / 2 - 1) * STEP_M || Math.abs(z - focusZ) > (N / 2 - 1) * STEP_M) return;
+  private readonly wick = new Float32Array(3);
+  /** Collects the head flames of everybody drawn this frame, except the one who carries the lantern. */
+  gather(all: Query, crowd: Characters, but: number, focus: Float32Array) {
+    this.want.fill(0);
+    for (let i = 0; i < all.count; i++) { const e = all.ids[i]!; if (Model.flame[e]! > 0.02 && e !== but && crowd.socket(e, 'flame', this.wick)) this.put(e, focus); }
+  }
+  // Fractions travel in arrays here: passed as arguments, each would be a small object on the heap.
+  private put(e: number, focus: Float32Array) {
+    const x = this.wick[0]!, z = this.wick[2]!, bright = Model.flame[e]!, reach = (N / 2 - 1) * STEP_M;
+    if (Math.abs(x - focus[0]!) > reach || Math.abs(z - focus[1]!) > reach) return;
     const fx = x / STEP_M, fz = z / STEP_M, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
     this.splat(x0, z0, bright * (1 - tx) * (1 - tz)); this.splat(x0 + 1, z0, bright * tx * (1 - tz)); this.splat(x0, z0 + 1, bright * (1 - tx) * tz); this.splat(x0 + 1, z0 + 1, bright * tx * tz);
   }

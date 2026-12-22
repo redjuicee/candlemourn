@@ -1,5 +1,6 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Matrix4, Mesh, Vector3, type Object3D } from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { ForPlayer, arrive } from './arrive.ts';
 import { lighten } from './cheap.ts';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
@@ -10,7 +11,7 @@ const [SLAB, BRICK, TRIM, ROUGH, WAX, IRON, WOOD, BONE] = [0, 1, 2, 3, 4, 5, 6, 
 export async function loadKit(light: boolean): Promise<(name: string) => KitPiece> {
   const pieces = new Map<string, KitPiece>();
   try {
-    const res = await fetch('./assets/kit.glb'), buf = res.ok ? await res.arrayBuffer() : null;
+    const buf = await arrive('./assets/kit.glb');
     if (buf && buf.byteLength > 20 && new DataView(buf).getUint32(0, true) === 0x46546c67) {
       const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, '');
       scene.updateMatrixWorld(true);
@@ -37,7 +38,7 @@ export async function loadKit(light: boolean): Promise<(name: string) => KitPiec
       });
       await Promise.all([...pieces.values()].map((p) => lighten(p.geometry, light)));
     }
-  } catch (e) { console.warn('kit.glb could not be read, using boxes', e); }
+  } catch (e) { if (e instanceof ForPlayer) throw e; console.warn('kit.glb could not be read, using boxes', e); }
   return (name) => { let p = pieces.get(name); if (!p) { p = fallback(name); pieces.set(name, p); } return p; };
 }
 

@@ -53,7 +53,7 @@ export function refreshRate(): Promise<number> {
  * may. It is the same every run, so numbers can be compared between milestones.
  */
 export class Benchmark {
-  readonly ms = new Float32Array(MAX); readonly cpu = new Float32Array(MAX); readonly gpu = new Float32Array(MAX); readonly scale = new Float32Array(MAX); readonly enemies = new Float32Array(MAX);
+  readonly ms = new Float32Array(MAX); readonly cpu = new Float32Array(MAX); readonly gpu = new Float32Array(MAX); readonly scale = new Float32Array(MAX); readonly enemies = new Float32Array(MAX); readonly seen = new Float32Array(MAX);
   frames = 0; peakCalls = 0; peakTriangles = 0; peakCharacters = 0; memory = 0; skills = 0; private kinds = 0;
   running = false; interrupted = false;
   private left = 0;
@@ -62,11 +62,13 @@ export class Benchmark {
   /** Called before each simulation step while the benchmark owns the input. */
   drive(g: Game) {
     const t = g.time, i = g.input, cx = g.dungeon.start.x, cz = g.dungeon.start.z, p = g.player;
-    i.aimX = cx + Math.sin(t * 0.55) * 6; i.aimZ = cz + Math.sin(t * 1.1) * 4;
+    // Small steps in the middle of the crowd, so that all of it stays in the picture.
+    i.aimX = cx + Math.sin(t * 0.55) * 3; i.aimZ = cz + Math.sin(t * 1.1) * 2;
     const beat = Math.floor(t * 60) % 240;
     i.held = beat % 80 < 34 ? Button.Move : beat % 80 < 60 ? Button.Move | Button.Stand : 0;
-    i.pressed = beat === 20 || beat === 50 || beat === 110 || beat === 170 ? Button.Lance : beat === 70 ? Button.Vigil : beat === 100 ? Button.Wickstep : beat === 140 ? Button.Snuff : beat === 210 ? Button.Dawnfall : 0;
-    if (beat >= 180 && beat < 205) i.held = Button.Censer;
+    i.pressed = beat === 20 || beat === 50 || beat === 110 || beat === 170 ? Button.Lance : beat === 180 ? Button.Censer : beat === 70 ? Button.Vigil : beat === 100 ? Button.Wickstep : beat === 140 ? Button.Snuff : beat === 210 ? Button.Dawnfall : 0;
+    // The Censer is pressed once and then held: it swings for as long as the button is down.
+    if (beat >= 180 && beat < 206) i.held = Button.Censer;
     if (p >= 0 && Math.abs(Transform.x[p]! - cx) + Math.abs(Transform.z[p]! - cz) > 14) { i.aimX = cx; i.aimZ = cz; }
     g.ps.flame = g.ps.flameMax; g.ps.godMode = true; g.ps.unlocked.fill(1);
   }
@@ -75,20 +77,20 @@ export class Benchmark {
     this.news = g.events.reader(); this.running = true;
   }
   /** `gpu` is -1 on frames in which no GPU time arrived. */
-  record(s: FrameStats, scale: number, gpu: number, enemies: number, g: Game) {
+  record(s: FrameStats, scale: number, gpu: number, enemies: number, seen: number, g: Game) {
     if (!this.running) return;
     const n = this.frames, r = this.news!, b = g.events;
     while (r.next()) if (b.type[r.i] === Ev.Cast && b.a[r.i] === g.player) { this.skills++; this.kinds |= 1 << b.c[r.i]!; }
-    if (n < MAX) { this.ms[n] = s.ms; this.cpu[n] = s.cpu; this.gpu[n] = gpu; this.scale[n] = scale; this.enemies[n] = enemies; this.frames++; }
+    if (n < MAX) { this.ms[n] = s.ms; this.cpu[n] = s.cpu; this.gpu[n] = gpu; this.scale[n] = scale; this.enemies[n] = enemies; this.seen[n] = seen; this.frames++; }
     this.peakCalls = Math.max(this.peakCalls, s.calls); this.peakTriangles = Math.max(this.peakTriangles, s.triangles); this.peakCharacters = Math.max(this.peakCharacters, s.characters); this.memory = s.memory;
     if (document.hidden) this.interrupted = true;
     this.left -= s.ms / 1000;
     if (this.left <= 0 || this.frames >= MAX) this.running = false;
   }
-  raw(about: Pick<Raw, 'tier' | 'adapter' | 'backend' | 'software' | 'width' | 'height' | 'inW' | 'inH' | 'hz'>): Raw {
+  raw(about: Pick<Raw, 'sound' | 'tier' | 'adapter' | 'backend' | 'software' | 'width' | 'height' | 'inW' | 'inH' | 'hz'>): Raw {
     const cut = (a: Float32Array) => Array.from(a.subarray(0, this.frames));
     let kinds = 0; for (let k = this.kinds; k; k &= k - 1) kinds++;
-    return { ...about, frames: this.frames, ms: cut(this.ms), cpu: cut(this.cpu), gpu: cut(this.gpu), scale: cut(this.scale), enemies: cut(this.enemies), calls: this.peakCalls, triangles: this.peakTriangles, characters: this.peakCharacters, memory: this.memory, skills: this.skills, skillKinds: kinds, interrupted: this.interrupted };
+    return { ...about, frames: this.frames, ms: cut(this.ms), cpu: cut(this.cpu), gpu: cut(this.gpu), scale: cut(this.scale), enemies: cut(this.enemies), seen: cut(this.seen), calls: this.peakCalls, triangles: this.peakTriangles, characters: this.peakCharacters, memory: this.memory, skills: this.skills, skillKinds: kinds, interrupted: this.interrupted };
   }
 
   /**

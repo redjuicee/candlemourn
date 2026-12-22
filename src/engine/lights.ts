@@ -317,7 +317,17 @@ export class LightGrid {
 class GridLightsNode extends LightsNode {
   static get type() { return 'GridLightsNode'; }
   private readonly grid: LightGrid;
+  private key = 0; private keyed = -1;
   constructor(grid: LightGrid) { super(); this.grid = grid; }
+  /**
+   * three.js asks for this in every render call and works it out anew each time, a hash over the whole
+   * tree of the key light's nodes: 30 KB of garbage a frame. Our lights never change after loading.
+   */
+  override getCacheKey(force?: boolean, ignores?: never): number {
+    const n = (this as N)._lights.length as number;
+    if (n !== this.keyed) { this.keyed = n; this.key = (LightsNode.prototype as N).getCacheKey.call(this, force, ignores); }
+    return this.key;
+  }
   override setupLights(builder: N, lightNodes: N) {
     builder.context.reflectedLight.directDiffuse.toStack();
     builder.context.reflectedLight.directSpecular.toStack();
