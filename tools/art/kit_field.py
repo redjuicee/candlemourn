@@ -952,7 +952,7 @@ def corn_sacks():
 def grain_heap():
     r = rng_of(2309)
     p = Piece('grain_heap', ground=False, ao_reach=0.4)
-    p.add(lathe([(0.98, -0.01), (0.80, 0.07), (0.46, 0.27), (0.16, 0.42), (0.0, 0.45)], 13, 'earth', dye=MUSTARD, tint=1.0, angle=80, wear=0, wobble=lambda a, y: 1 + 0.10 * np.sin(2 * a + 1) + 0.05 * np.sin(5 * a)))
+    p.add(lathe([(0.98, -0.01), (0.80, 0.07), (0.46, 0.27), (0.16, 0.42), (0.0, 0.45)], 13, 'straw', uvscale=2.6, tint=1.0, angle=80, wear=0, wobble=lambda a, y: 1 + 0.10 * np.sin(2 * a + 1) + 0.05 * np.sin(5 * a)))
     p.add(tube([(0.25, 0.30, 0.25), (0.75, 0.95, 0.72)], 0.020, 5, 'wood'), oak(0.34, 0.03, 0.26, r, bevel=0.01).moved(xf((0.14, 0.22, 0.14), ry=-45, rz=52)))
     return p.add(straws(r, 20, -1.1, 1.1, -1.1, 1.1, 0.02))
 
