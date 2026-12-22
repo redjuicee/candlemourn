@@ -346,7 +346,9 @@ class GridLightsNode extends LightsNode {
 
 export class GridLighting extends Lighting {
   private readonly grid: LightGrid;
-  constructor(grid: LightGrid) { super(); this.grid = grid; }
+  /** For the full-screen passes, which have no lights. three.js keeps one of its own for them and hashes it anew for each. */
+  private readonly none: LightsNode;
+  constructor(grid: LightGrid) { super(); this.grid = grid; this.none = new GridLightsNode(grid); }
   override createNode(lights: Light[] = []) { return new GridLightsNode(this.grid).setLights(lights) as unknown as ReturnType<Lighting['createNode']>; }
-  override getNode(scene: Scene) { return super.getNode(scene); }
+  override getNode(scene: Scene) { return scene.isScene || (scene as N).isGroup ? super.getNode(scene) : (this.none as ReturnType<Lighting['getNode']>); }
 }

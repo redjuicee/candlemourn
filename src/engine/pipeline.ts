@@ -136,7 +136,11 @@ export class Pipeline {
     this.camPos.value.setFromMatrixPosition(camera.matrixWorld);
     this.projScale.value = camera.projectionMatrix.elements[5]! * 0.5;
     r.setRenderTarget(this.sceneBuf.rt);
+    // Everything here is one draw for many copies all over the picture, so there is no order by distance to find.
+    // They stand in the scene as they should be drawn: bodies, walls, and last the floor, most of which is hidden by then.
+    r.sortObjects = false;
     r.render(scene, camera);
+    r.sortObjects = true;
     r.setRenderTarget(this.fxBuf.rt);
     r.render(fxScene, camera);
     for (let i = 0; i < this.passes.length; i++) {

@@ -52,6 +52,8 @@ export class Dungeon implements Presenter {
   private lastX = 1e9; private lastZ = 1e9;
   private dirty = true;
   private readonly material: MeshStandardNodeMaterial;
+  /** The same for the floor, which never dissolves: without holes the card can skip what bodies and walls already hide. */
+  private readonly ground: MeshStandardNodeMaterial;
   private readonly eye = uniform(new Vector3()) as N;
   private readonly surfaces: Surfaces;
   private readonly kit: (name: string) => KitPiece;
@@ -67,11 +69,11 @@ export class Dungeon implements Presenter {
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece) {
     this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit;
     this.usesStandIns = surfaces.generated;
-    this.material = this.makeMaterial(v.quality);
+    this.material = this.makeMaterial(v.quality, false); this.ground = this.makeMaterial(v.quality, true);
   }
   get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm]; }
 
-  private makeMaterial(quality: Quality): MeshStandardNodeMaterial {
+  private makeMaterial(quality: Quality, floor: boolean): MeshStandardNodeMaterial {
     const m = solid(quality), { detail } = quality;
     const { albedo, normal, orm } = this.surfaces;
     const st: N = uv(), extra: N = attribute('uv1', 'vec2'), paint: N = attribute('color', 'vec4');
@@ -86,7 +88,7 @@ export class Dungeon implements Presenter {
     const tone: N = mix(float(0.62), float(1.12), stain).mul(paint.a.mul(0.3).add(0.85));
     // Whatever stands between the camera and the Mourner dissolves around them, and darkens as it goes,
     // so its grain sinks into the night instead of sparkling.
-    const gone: N = Fn(() => {
+    const gone: N = floor ? float(0) : Fn(() => {
       const f: N = cameraViewMatrix.mul(vec4(this.eye, 1)).xyz;
       // On the camera's side of the Mourner, along the floor: what is behind them hides nothing.
       const nearer: N = smoothstep(0.2, 1.5, p.x.sub(this.eye.x).add(p.z.sub(this.eye.z)).mul(Math.SQRT1_2)).mul(smoothstep(0.6, 1.5, p.y));
@@ -113,7 +115,7 @@ export class Dungeon implements Presenter {
       const r: N = T.mul(t.x.mul(k)).add(B.mul(t.y.mul(k))).add(n.mul(max(t.z, 0.05))).toVar();
       return r.div(max(length(r), 1e-5));
     })();
-    m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(gone.mul(0.97));
+    if (!floor) m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(gone.mul(0.97));
     m.maskShadowNode = bool(true);
     return m;
   }
@@ -127,7 +129,7 @@ export class Dungeon implements Presenter {
     const { pieces: P, pieceNames } = d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {
-      const n = Math.max(1, per[id]!), piece = this.kit(name), mesh = new InstancedMesh(piece.geometry, this.material, n);
+      const n = Math.max(1, per[id]!), piece = this.kit(name), mesh = new InstancedMesh(piece.geometry, name.startsWith('floor') ? this.ground : this.material, n);
       mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !STILL.test(name); mesh.count = 0; mesh.visible = false;
       return { name, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1), casts: new Uint8Array(n), casters: 0 };
     });
@@ -153,7 +155,8 @@ export class Dungeon implements Presenter {
       if (b.name === 'gate') { const gate = nearest(d.gates, x, z, 3); if (gate >= 0) this.gateSlots.push({ batch: b, slot: k, gate, y }); }
       if (b.name === 'chest' || b.name === 'chest_open') { const chest = nearest(d.chests, x, z, 1.5); if (chest >= 0) this.chestSlots.push({ batch: b, slot: k, chest, open: b.name === 'chest_open' }); }
     }
-    this.batches = batchOf.filter((b) => b.count > 0);
+    // Drawn in this order (see Pipeline.render): the floor last, because walls and bodies hide so much of it.
+    this.batches = [...batchOf.filter((b) => b.count > 0 && !b.name.startsWith('floor')), ...batchOf.filter((b) => b.count > 0 && b.name.startsWith('floor'))];
     for (const b of this.batches) v.scene.add(b.mesh);
     this.gateLift.length = 0; d.gates.forEach(() => this.gateLift.push(0));
     this.lampLevel = lamps.map(() => 0);
