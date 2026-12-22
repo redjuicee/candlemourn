@@ -9,7 +9,8 @@ import { Page, type Host } from './page.ts';
 import { button, grid, outOf, verdict, type Cell } from './parts.ts';
 import { greeting, says } from './people.ts';
 import { PW, SLOT_NAMES } from './words.ts';
-import { HOUSE_UI, npcName, type NpcMoment } from '../../game/text.ts';
+import { fits } from '../../game/keepsakes.ts';
+import { HOUSE_UI, npcName, slotName, type NpcMoment } from '../../game/text.ts';
 
 export class CupboardPage extends Page {
   private readonly said = h('p', 'aside said'); private readonly stash = grid(Where.Stash, 32, 'stash'); private readonly bag = grid(Where.Bag, 20, 'bag');
@@ -31,10 +32,10 @@ export class CupboardPage extends Page {
   }
   override open() { super.open(); this.only = -1; this.name.textContent = npcName(NpcId.Ida, this.g.home.told); this.said.textContent = greeting(this.g, NpcId.Ida); this.asked = null; }
   draw() {
-    const { ps } = this.g, look = (it: Item | null) => (it ? { dim: this.only >= 0 && it.slot !== this.only, verdict: Math.max(0, verdict(it, ps.equipped)) } : {});
+    const { ps } = this.g, look = (it: Item | null) => (it ? { dim: this.only >= 0 && it.slot !== this.only, other: !fits(it, ps.cls), verdict: Math.max(0, verdict(it, ps.equipped, ps.cls)) } : {});
     if (this.asked && this.version !== ps.itemsVersion) this.say(this.said, says(NpcId.Ida, this.asked));
     this.asked = null; this.version = ps.itemsVersion; this.empty.hidden = ps.stash.length > 0;
-    this.money();
+    this.money(); this.tabs[0]!.title = slotName(0, ps.cls); this.tabs[0]!.setAttribute('aria-label', slotName(0, ps.cls));
     this.stash.cells.forEach((c, i) => { const it = ps.stash[i] ?? null; c.set(it, look(it)); });
     this.bag.cells.forEach((c, i) => { const it = ps.bag[i] ?? null; c.set(it, look(it)); });
     this.inIt.textContent = outOf(ps.stash.length, ps.stashMax); this.count.textContent = outOf(ps.bag.length, ps.bagMax);

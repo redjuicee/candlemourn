@@ -4,12 +4,12 @@ import { NpcId, UiSound } from '../../game/ids.ts';
 import { h, svg } from '../dom.ts';
 import { uiSound } from '../shell.ts';
 import { CAMEO } from './drawings.ts';
-import { buyPrice, sellPrice } from '../../game/keepsakes.ts';
+import { buyPrice, fits, sellPrice } from '../../game/keepsakes.ts';
 import { Page, type Host } from './page.ts';
-import { button, Cell, grid, price, SETTLE, verdict } from './parts.ts';
+import { button, Cell, grid, kindOf, price, SETTLE, verdict } from './parts.ts';
 import { greeting, says } from './people.ts';
 import { HOUSE_UI, npcName, NPCS, NPC_KEYS, withNumber, type NpcMoment } from '../../game/text.ts';
-import { PW, RARITY, SLOT_NAMES } from './words.ts';
+import { PW } from './words.ts';
 
 const MOST = 5;
 interface Row { el: HTMLButtonElement; cell: Cell; name: HTMLElement; kind: HTMLElement; cost: HTMLElement }
@@ -49,17 +49,17 @@ export class TradePage extends Page {
       const it = shelf[i] ?? null; r.el.hidden = !it;
       if (!it) { r.cell.set(null); return; }
       const cost = buyPrice(it), poor = cost > ps.pennies;
-      r.cell.set(it, { verdict: verdict(it, ps.equipped), poor });
-      r.name.textContent = it.name; r.kind.textContent = `${RARITY[it.rarity]!.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}`; r.name.className = `lk-r${it.rarity}`;
+      r.cell.set(it, { verdict: verdict(it, ps.equipped, ps.cls), poor, other: !fits(it, ps.cls) });
+      r.name.textContent = it.name; r.kind.textContent = kindOf(it); r.name.className = `lk-r${it.rarity}`;
       r.cost.replaceChildren(price(cost, !poor), ...(poor ? [h('em', '', withNumber(HOUSE_UI.shortBy, cost - ps.pennies))] : []));
     });
     this.bare.hidden = shelf.length > 0;
-    this.bag.cells.forEach((c, i) => { const it = ps.bag[i] ?? null; c.set(it, it ? { price: sellPrice(it), verdict: Math.max(0, verdict(it, ps.equipped)) } : {}); });
-    this.back.cells.forEach((c, i) => { const it = home.soldBack[i] ?? null, cost = home.soldFor[i] ?? 0; c.el.hidden = !it; c.set(it, it ? { price: cost, poor: cost > ps.pennies } : {}); });
+    this.bag.cells.forEach((c, i) => { const it = ps.bag[i] ?? null; c.set(it, it ? { price: sellPrice(it), other: !fits(it, ps.cls), verdict: Math.max(0, verdict(it, ps.equipped, ps.cls)) } : {}); });
+    this.back.cells.forEach((c, i) => { const it = home.soldBack[i] ?? null, cost = home.soldFor[i] ?? 0; c.el.hidden = !it; c.set(it, it ? { price: cost, poor: cost > ps.pennies, other: !fits(it, ps.cls) } : {}); });
     this.noBack.hidden = home.soldBack.length > 0; this.back.el.hidden = !this.noBack.hidden;
     this.count.textContent = `${ps.bag.length} / ${ps.bagMax}`;
-    let sum = 0, n = 0; for (const it of ps.bag) if (it.rarity === 0) { sum += sellPrice(it); n++; }
-    this.plain.disabled = !n; this.plainText.textContent = !n ? HOUSE_UI.sellPlainNone : this.surePlain ? withNumber(HOUSE_UI.sellPlainSure, n) : HOUSE_UI.sellPlain; this.plain.classList.toggle('sure', !!n && !!this.surePlain); this.plainPrice.replaceChildren(...(n ? [price(sum)] : []));
+    let sum = 0, n = 0, others = false; for (const it of ps.bag) if (it.rarity === 0) { sum += sellPrice(it); n++; if (!fits(it, ps.cls)) others = true; }
+    this.plain.disabled = !n; this.plainText.textContent = !n ? HOUSE_UI.sellPlainNone : this.surePlain ? withNumber(others ? HOUSE_UI.sellPlainOthers : HOUSE_UI.sellPlainSure, n) : HOUSE_UI.sellPlain; this.plain.classList.toggle('sure', !!n && !!this.surePlain); this.plainPrice.replaceChildren(...(n ? [price(sum)] : []));
   }
   private buying(cost: number, go: () => void, m: NpcMoment) {
     const { ps } = this.g;

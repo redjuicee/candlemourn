@@ -2,6 +2,7 @@ import type { Query } from '../core/ecs.ts';
 import type { Game, Item } from '../game/game.ts';
 import type { View } from '../engine/view.ts';
 import { HitFlag } from '../core/events.ts';
+import { fits } from '../game/keepsakes.ts';
 import { Corpse, Doorway, Folk, Health, Loot, Model, Transform } from '../game/components.ts';
 import { ModelId } from '../game/ids.ts';
 import { DEAD_NAMES, HOUSE_UI, INSCRIPTIONS, UI, npcName, type Inscription } from '../game/text.ts';
@@ -181,7 +182,7 @@ class LootLabels {
       const e = this.ids[i]!;
       if (l.entity === e && l.item) continue;
       const item = itemOnFloor(g, Loot.item[e]!), worn = item ? g.ps.equipped[item.slot] : null, text = item ? item.name : UI.keepsakes;
-      l.show(e, item, text, Loot.rarity[e]!, item !== null && (!worn || item.score > worn.score * 1.02), widthOf(text, Loot.rarity[e] === 2));
+      l.show(e, item, text, Loot.rarity[e]!, item !== null && fits(item, g.ps.cls) && (!worn || item.score > worn.score * 1.02), widthOf(text, Loot.rarity[e] === 2));
     }
     this.moreOn.set(this.extra > 0);
     if (this.extra > 0) this.moreText.set(moreText(this.extra));

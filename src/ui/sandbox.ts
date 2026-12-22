@@ -16,7 +16,8 @@ import type { View } from '../engine/view.ts';
 import { Health, Loot, Transform } from '../game/components.ts';
 import { spawnFighter } from '../game/damage.ts';
 import type { Item } from '../game/game.ts';
-import { ModelId, SkillId, type Place } from '../game/ids.ts';
+import { CLASS_KEYS, ModelId, SkillId, type Place } from '../game/ids.ts';
+import { kitFor } from '../game/player/kits/index.ts';
 import { newGame } from '../game/state.ts';
 import { CHERISHED, FINISHED, ITEMS, INSCRIPTIONS, OSMER, UI, dealFinished, type AffixId } from '../game/text.ts';
 import { audioParts, audioPresenter } from '../audio/index.ts';
@@ -25,7 +26,7 @@ import { changeSetting, openTitle, uiParts, uiPresenter } from './index.ts';
 import type { HintId } from './say.ts';
 import { shell } from './shell.ts';
 import { AFFIX_IDS } from '../game/data/items.ts';
-import { buyPrice, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
+import { buyPrice, fits, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
 import type { PotPage } from './pages/pot.ts';
 import type { TalkPage } from './pages/talk.ts';
 
@@ -39,15 +40,18 @@ if (!q.has('real')) d.lamps = (['pouring', 'belfry', 'names'] as const).map((p, 
 d.inscriptions = INSCRIPTIONS[place].map((_, i) => ({ x: 28.2, z: 28.2 - (i === n('wall', 0) ? 0 : 60 + i), place, index: i }));
 if (!q.has('wall')) d.inscriptions = [];
 const g = newGame(d, flatNav(d), 5), { ps, level: lv, events } = g;
+/** class=ringer or 1: who is out. */
+const whose = q.get('class') ?? '0', cls = Math.max(0, (CLASS_KEYS as readonly string[]).includes(whose) ? (CLASS_KEYS as readonly string[]).indexOf(whose) : Number(whose) || 0); ps.cls = cls;
+const bar = kitFor(cls).bar;
 const spot = !q.has('real') ? { x: 30, z: 30 } : q.get('spot') === 'house' && d.home ? d.home.mat : q.get('spot') === 'boss' ? d.boss : q.get('spot') === 'start' ? d.start : { x: d.lamps[0]!.x + 2, z: d.lamps[0]!.z + 3 };
 const px = spot.x, pz = spot.z, max = 200;
-g.player = spawnFighter(g, ModelId.Mourner, 0, px, pz, 0.8, max, 0.4, 1);
+g.player = spawnFighter(g, kitFor(cls).model, 0, px, pz, 0.8, max, 0.4, 1);
 Health.hp[g.player] = max * n('hp', 0.78);
 ps.flame = n('flame', 0.62) * ps.flameMax; ps.level = n('level', 4); ps.xp = 140; ps.xpNext = 260; ps.chrism = n('chrism', 2); ps.stepCharges = n('charges', 1);
-const cost: [number, number][] = [[SkillId.Lance, 12], [SkillId.Censer, 9], [SkillId.Vigil, 25], [SkillId.Snuff, 18], [SkillId.Dawnfall, 40]];
-for (const [id, c] of cost) ps.cost[id] = c;
-[[SkillId.Censer, 2], [SkillId.Snuff, 3], [SkillId.Vigil, 4], [SkillId.Dawnfall, 5]].forEach(([id, l]) => { ps.unlocked[id!] = ps.level >= l! ? 1 : 0; });
-for (const [id, m] of [[SkillId.Censer, 4], [SkillId.Vigil, 12], [SkillId.Snuff, 6], [SkillId.Dawnfall, 30], [SkillId.Chrism, 8], [SkillId.Wickstep, 5]]) ps.cooldownMax[id!] = m!;
+kitFor(cls).numbers.forEach((c, at) => { ps.cost[bar[at]!] = c.cost; });
+ps.unlocked[bar[0]!] = ps.unlocked[bar[1]!] = ps.unlocked[bar[6]!] = 1;
+[[bar[2], 2], [bar[3], 3], [bar[4], 4], [bar[5], 5]].forEach(([id, l]) => { ps.unlocked[id!] = ps.level >= l! ? 1 : 0; });
+for (const [id, m] of [[bar[2], 4], [bar[4], 12], [bar[3], 6], [bar[5], 30], [SkillId.Chrism, 8], [bar[6], 5]]) ps.cooldownMax[id!] = m!;
 lv.place = place; lv.lampsLit = n('lamps', 1); lv.seconds = 641; lv.kills = 187;
 
 const item = (rarity: number): Item => rollItem(rng, pick(rarity === 2 ? CHERISHED : ITEMS), rarity, 1 + Math.floor(rng.next() * 4));
@@ -55,7 +59,7 @@ const floor: Item[] = [];
 shell.lootItem = (i) => floor[i];
 const inBag = state === 'trade-full' ? 20 : n('bag', 13);
 const steps = (it: Item, k: number) => { for (let i = 0; i < k; i++) strengthenItem(it); return it; };
-const inSlot = (slot: number, rarity: number) => { let it = item(rarity); while (it.slot !== slot) it = item(rarity); return it; };
+const inSlot = (slot: number, rarity: number) => { let it = item(rarity); while (it.slot !== slot || !fits(it, cls)) it = item(rarity); return it; };
 for (let i = 0; i < inBag; i++) ps.bag.push(steps(item(i % 4 === 0 ? 0 : i === 3 || i === 6 ? 2 : 1), i === 2 ? 2 : 0));
 for (let s = 0; s < 8; s++) if (s !== n('bare', 5)) ps.equipped[s] = steps(inSlot(s, s === 4 || s === 2 ? 2 : 1), s === 2 ? 3 : s === 0 ? 1 : 0);
 const { home } = g;
@@ -161,7 +165,7 @@ function act(t: number) {
     step = 1;
     if (!q.has('opening')) uiParts.notices.clear();
     if (state === 'fight' || state === 'low' || state === 'crowd') {
-      ps.cooldown[SkillId.Censer] = 2.4; ps.cooldown[SkillId.Snuff] = 4.8; ps.cooldown[SkillId.Wickstep] = 1.9; ps.cooldown[SkillId.Dawnfall] = 21;
+      ps.cooldown[bar[2]!] = 2.4; ps.cooldown[bar[3]!] = 4.8; ps.cooldown[bar[6]!] = 1.9; ps.cooldown[bar[5]!] = 21;
       g.input.hover = g.world.ref(foes[0]!); lv.finished.push(...names.slice(0, 3));
     }
     if (state.startsWith('boss')) { g.input.hover = 0; ps.cooldown[SkillId.Snuff] = 2; if (SPEAK === undefined) uiParts.speech.line(state === 'boss3' ? OSMER.ask[1]! : state === 'boss2' ? OSMER.phase2[0]! : OSMER.enter[0]!); else events.emit(SPEAK as Ev, osmer, -1, state === 'boss3' ? 8 : 0); }

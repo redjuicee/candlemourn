@@ -1,10 +1,11 @@
 /** What she wears and carries. The fight stays visible on the left. */
 import { Where, type Item } from '../../game/game.ts';
 import { SLOT_COUNT, UiSound } from '../../game/ids.ts';
-import { HOUSE_UI, UI, type AffixId } from '../../game/text.ts';
+import { fits } from '../../game/keepsakes.ts';
+import { HOUSE_UI, slotName, UI, type AffixId } from '../../game/text.ts';
 import { h, svg } from '../dom.ts';
 import { uiSound } from '../shell.ts';
-import { MOURNER } from './drawings.ts';
+import { figureFor } from './figures.ts';
 import { Page, type Host } from './page.ts';
 import { button, Cell, change, grid, outOf, verdict } from './parts.ts';
 import { said, shown, SHOWN, sums } from './sums.ts';
@@ -17,28 +18,33 @@ export class KeepsakesPage extends Page {
   private readonly worn: Cell[] = []; private readonly bag = grid(Where.Bag, 20, 'bag');
   private readonly count = h('span', 'count'); private readonly level = h('p', 'aside');
   private readonly rows = new Map<AffixId, { n: HTMLElement; by: HTMLElement; row: HTMLElement }>();
-  private readonly parts: Element[] = []; private lit = -1;
+  private readonly parts: Element[] = []; private lit = -1; private readonly stand = h('div', 'stand'); private readonly first_ = h('em'); private cls = -1;
 
   constructor(host: Host) {
     super(host, 'pg-keepsakes', UI.keepsakes);
     for (let s = 0; s < SLOT_COUNT; s++) this.worn.push(new Cell(Where.Worn, s));
-    const side = (slots: number[], cls: string) => h('div', `side ${cls}`, ...slots.map((s) => h('div', 'place', this.worn[s]!.el, h('em', '', SLOT_NAMES[s]!))));
-    const figure = svg(MOURNER);
-    for (let s = 0; s < SLOT_COUNT; s++) this.parts.push(figure.querySelector(`[data-part="${s}"]`)!);
+    const side = (slots: number[], cls: string) => h('div', `side ${cls}`, ...slots.map((s) => h('div', 'place', this.worn[s]!.el, s === 0 ? this.first_ : h('em', '', SLOT_NAMES[s]!))));
     const list = h('dl', 'sums');
     for (const id of SHOWN) { const n = h('dd'), by = h('span', 'move'), row = h('div', '', h('dt', '', SUMS[id]), by, n); this.rows.set(id, { n, by, row }); list.append(row); }
     this.el.append(this.head(h('h2', 'lk-title', UI.keepsakes), this.level),
       h('div', 'body',
-        h('div', 'her', side(LEFT, 'l'), h('div', 'stand', figure), side(RIGHT, 'r')),
+        h('div', 'her', side(LEFT, 'l'), this.stand, side(RIGHT, 'r')),
         h('div', 'ledger', h('h3', 'lk-head', PW.sums), list),
         h('div', 'carried', h('h3', 'lk-head', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el)),
       h('p', 'keys', PW.keepsakeKeys));
   }
+  /** Whoever is out stands in the middle, and the first place is called after what they carry. */
+  private figure(cls: number) {
+    this.cls = cls; this.lit = -1; this.first_.textContent = slotName(0, cls);
+    const f = svg(figureFor(cls, 'k')); this.stand.replaceChildren(f);
+    for (let s = 0; s < SLOT_COUNT; s++) this.parts[s] = f.querySelector(`[data-part="${s}"]`)!;
+  }
   draw() {
     const { ps } = this.g;
+    if (ps.cls !== this.cls) this.figure(ps.cls);
     this.money();
     for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s] ?? null; this.worn[s]!.set(it); this.parts[s]!.classList.toggle('bare', !it); }
-    this.bag.cells.forEach((c, i) => { const it = ps.bag[i] ?? null; c.set(it, it ? { verdict: Math.max(0, verdict(it, ps.equipped)) } : {}); });
+    this.bag.cells.forEach((c, i) => { const it = ps.bag[i] ?? null; c.set(it, it ? { other: !fits(it, ps.cls), verdict: Math.max(0, verdict(it, ps.equipped, ps.cls)) } : {}); });
     this.count.textContent = outOf(ps.bag.length, ps.bagMax);
     this.level.textContent = `${UI.level} ${ps.level}`;
     this.sums(-1, undefined);
@@ -53,6 +59,8 @@ export class KeepsakesPage extends Page {
     }
   }
   override at(c: Cell | null) {
+    // What belongs to another class lights nothing and moves no sum.
+    const mine = c && (!c.item || fits(c.item, this.g.ps.cls)); if (!mine) c = null;
     const it = c?.item ?? null, slot = c ? (c.where === Where.Worn ? c.index : it ? it.slot : -1) : -1;
     if (slot !== this.lit) { if (this.lit >= 0) this.parts[this.lit]!.classList.remove('lit'); if (slot >= 0) this.parts[slot]!.classList.add('lit'); this.lit = slot; }
     this.worn.forEach((w) => w.el.classList.toggle('meant', c?.where === Where.Bag && w.index === slot));
@@ -60,6 +68,7 @@ export class KeepsakesPage extends Page {
   }
   override act(c: Cell) {
     if (!c.item) { this.no(); return; }
+    if (!fits(c.item, this.g.ps.cls)) { this.no(); return; }
     if (c.where === Where.Bag) { this.g.commands.equip(c.index, c.item.uid); }
     else if (this.g.ps.bag.length < this.g.ps.bagMax) { this.g.commands.takeOff(c.index, c.item.uid); } else this.no();
   }
@@ -71,6 +80,7 @@ export class KeepsakesPage extends Page {
   }
   override look(c: Cell, it: Item) {
     if (c.where === Where.Worn) return { worth: true, keys: [[PW.click, HOUSE_UI.takeOff]] as const };
+    if (!fits(it, this.g.ps.cls)) return { worth: true, keys: [[PW.right, HOUSE_UI.leave]] as const };
     return { compare: true, against: this.g.ps.equipped[it.slot] ?? null, worth: true, keys: [[PW.click, HOUSE_UI.wear], [PW.right, HOUSE_UI.leave]] as const };
   }
   override first() { return this.g.ps.bag.length ? this.bag.cells[0]!.el : this.worn[0]!.el; }
