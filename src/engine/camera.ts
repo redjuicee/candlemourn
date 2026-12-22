@@ -37,7 +37,7 @@ export class CameraRig {
     if (this.of !== g.dungeon) this.findCandle(g);
     // Slow to begin and slow to stop. It never comes back: after this there is only the dark.
     this.last = this.candle && this.candleX === this.candleX ? Math.min(1, this.last + dt / 3.4) : 0;
-    const k = this.last * this.last * (3 - 2 * this.last), fx = lerp(this.x, this.candleX === this.candleX ? this.candleX + 2.6 : this.x, k), fz = lerp(this.z, this.candleX === this.candleX ? this.candleZ + 4.4 : this.z, k);
+    const k = this.last * this.last * (3 - 2 * this.last), fx = lerp(this.x, this.candleX === this.candleX ? this.candleX + 4.6 : this.x, k), fz = lerp(this.z, this.candleX === this.candleX ? this.candleZ + 3.0 : this.z, k);
     const pitch = PITCH - 0.3 * k, distance = this.distance * (1 + 0.24 * k), high = 0.9 + 1.7 * k;
     v.focusX = fx; v.focusZ = fz;
     let ox = 0, oy = 0;

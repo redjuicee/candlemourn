@@ -516,7 +516,7 @@ class Fx implements Presenter {
 
   private showWicks(v: View, g: Game) {
     const fx = v.focusX, fz = v.focusZ, ending = g.level.state === 'ended';
-    this.greatLevel = damp(this.greatLevel, ending ? 0 : 1, ending ? 1.6 : 4, this.dt);
+    this.greatLevel = damp(this.greatLevel, ending ? 0 : 1, ending ? 2.4 : 4, this.dt);
     const dim = ending ? 0.25 + 0.75 * this.greatLevel : 1;
     if (wicks !== null) {
       for (let i = 0; i < wickCount; i++) {
@@ -572,7 +572,7 @@ class Fx implements Presenter {
       if (e === g.player) { this.px = x; this.py = y; this.pz = z; this.mourner(g, e, x, y, z, lerpAngle(Transform.prot[e]!, Transform.rot[e]!, alpha)); }
       else if (!Model.hidden[e]) {
         if (!dead && (x - hx) * (x - hx) + (z - hz) * (z - hz) < 30) close += model === ModelId.Tollman ? 2 : 1;
-        const burning = Model.flame[e]! * (1 - Model.dissolve[e]!) * (dead ? saturate(1 - Corpse.t[e]! * 6) : 1);
+        const burning = Model.flame[e]! * v.lights.hush * (1 - Model.dissolve[e]!) * (dead ? saturate(1 - Corpse.t[e]! * 6) : 1);
         if (burning > 0.02) {
           anchorTo(e, Bone.Flame, at_, alpha);
           f[0] = at[0]!; f[1] = at[1]!; f[2] = at[2]!; f[5] = 1; f[6] = seed; f[7] = (Transform.px[e]! - Transform.x[e]!) * 6; f[8] = (Transform.pz[e]! - Transform.z[e]!) * 6;

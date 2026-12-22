@@ -57,6 +57,8 @@ export class Characters implements Presenter {
   private readonly gone = new Float32Array(MAX_ENTITIES);
   private query!: Query;
   private readonly sky: Sky;
+  /** 1 while the great candle burns; the small flames of the dead go out with it. */
+  private hush = 1;
   visible = 0;
   /** Everyone alive near the camera, drawn or not: for tests. */
   living = 0;
@@ -197,6 +199,7 @@ export class Characters implements Presenter {
 
   frame(v: View, g: Game, alpha: number, dt: number) {
     const q = this.query, { counts, casters, lists, fallen, gone, rigs } = this;
+    this.hush = v.lights.hush;
     counts.fill(0); casters.fill(0); this.rowOf.fill(-1);
     let total = 0, bodies = 0, down = 0, living = 0;
     v.lights.carrier = -1;
@@ -266,7 +269,7 @@ export class Characters implements Presenter {
       const ax = Transform.x[e]! - Transform.x[p]!, az = Transform.z[e]! - Transform.z[p]!, d = Math.sqrt(ax * ax + az * az), k = (d > 0.05 ? 0.26 / d : 0) * hit * hit / Math.max(1, Motion.mass[e]!);
       data[o + 1] = ax * k * s; data[o + 9] = az * k * s;
     }
-    data[o + 12] = hit; data[o + 13] = Math.max(Model.dissolve[e]!, this.gone[e]!); data[o + 14] = Model.flame[e]!; data[o + 15] = Model.seed[e]!;
+    data[o + 12] = hit; data[o + 13] = Math.max(Model.dissolve[e]!, this.gone[e]!); data[o + 14] = Model.flame[e]! * this.hush; data[o + 15] = Model.seed[e]!;
     data[o + 16] = Model.glow[e]!; data[o + 17] = e === p ? 1 : 0;
     // Whoever stands between the camera and the Mourner steps back into the dark a little.
     let veil = 0;

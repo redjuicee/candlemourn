@@ -1,4 +1,4 @@
-import { InstancedMesh, Matrix4, MeshStandardNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
+import { InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
 import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, vec2, vec3, vec4 } from './tsl.ts';
 import type { Game } from '../game/game.ts';
 import type { DungeonData, LightSpec } from '../world/types.ts';
@@ -15,7 +15,7 @@ import type { Flames } from './flames.ts';
 type N = any;
 
 /** All placed copies of one kit piece. Only the ones near the camera are copied into the draw. */
-interface Batch { name: string; piece: KitPiece; mesh: InstancedMesh; count: number; matrices: Float32Array; x: Float32Array; z: Float32Array; y: Float32Array; shown: Float32Array; /** 1 where the piece can stand in the way of the moon */ casts: Uint8Array; casters: number }
+interface Batch { name: string; piece: KitPiece; mesh: InstancedMesh; count: number; matrices: Float32Array; x: Float32Array; z: Float32Array; y: Float32Array; shown: Float32Array; /** 1 where the piece can stand in the way of the moon */ casts: Uint8Array; casters: number; /** per piece: how brightly its own fire burns, and how high it sits */ burns: Float32Array; burn: InstancedBufferAttribute }
 interface Wick { x: number; y: number; z: number; size: number; seed: number; lamp: number; batch: Batch; slot: number; /** burns once this many lamps are lit */ after: number; /** the one that goes out at the end */ great: boolean }
 
 /**
@@ -24,6 +24,8 @@ interface Wick { x: number; y: number; z: number; size: number; seed: number; la
  */
 const LIGHT_LOOK: Record<LightSpec['kind'], readonly [gain: number, soft: number]> = { torch: [13, 0.8], candle: [7, 0.5], brazier: [14, 2], lamp: [15, 3], vat: [9, 0.8], cold: [2.6, 3] };
 const CANDLES = /^candle/;
+/** Sky.night while the candle burns. */
+const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
 const STILL = /^(floor|candles|drip|shoes|bones)/;
 const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3 };
@@ -92,12 +94,14 @@ export class Dungeon implements Presenter {
       const rim: N = sin(p.x.mul(2.3).add(p.y.mul(1.9))).mul(sin(p.z.mul(2.1).sub(p.y.mul(1.3)))).mul(0.3);
       return nearer.mul(smoothstep(0.9, 2.9, length(positionView.xy.sub(f.xy).mul(vec2(1, 0.85))).add(rim)).oneMinus());
     })().toVar();
-    const dim: N = gone.mul(0.8).oneMinus();
-    m.colorNode = base.mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim);
+    const dim: N = gone.mul(0.8).oneMinus(), burn: N = attribute('burn', 'vec2'), iron: N = saturate(extra.x.sub(5).abs().mul(4).oneMinus());
+    m.colorNode = base.mul(iron.mul(0.9).add(1)).mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim);
     m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)).add(soot.mul(0.25)), rough.g.mul(0.5).add(0.16), wax).clamp(0.1, 1);
-    m.metalnessNode = rough.b.mul(soot.mul(0.5).oneMinus());
+    m.metalnessNode = rough.b.mul(soot.mul(0.5).oneMinus()).mul(iron.mul(0.55).oneMinus());
     m.aoNode = min(rough.r, paint.r);
-    m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1)
+    m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(burn.x).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1)
+      // Iron that carries a flame is lit by it from close by, closer than any light of the grid.
+      .add(vec3(1, 0.44, 0.13).mul(iron).mul(base.mul(1.4).add(0.02)).mul(burn.x).mul(float(0.55).div(burn.y.sub(p.y).mul(1.7).pow2().add(1))).mul(dim))
       // The great candle's own flame shines down through it.
       .add(vec3(0.85, 0.30, 0.03).mul(wax).mul(smoothstep(0.2, 6.6, p.y).mul(smoothstep(0.4, 4.5, p.y))).mul(base.g.mul(1.6).add(0.35)).mul(saturate(float(2.6).sub(length(p.xz.sub(this.greatAt.xy))))).mul(this.greatAt.z));
     m.normalNode = Fn(() => {
@@ -111,7 +115,7 @@ export class Dungeon implements Presenter {
       const r: N = T.mul(t.x.mul(k)).add(B.mul(t.y.mul(k))).add(n.mul(max(t.z, 0.05))).toVar();
       return r.div(max(length(r), 1e-5));
     })();
-    m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(gone.mul(0.97));
+    m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(smoothstep(0.3, 0.7, gone).mul(1.02));
     m.maskShadowNode = bool(true);
     return m;
   }
@@ -125,9 +129,13 @@ export class Dungeon implements Presenter {
     const { pieces: P, pieceNames } = d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {
-      const n = Math.max(1, per[id]!), piece = this.kit(name), mesh = new InstancedMesh(piece.geometry, this.material, n);
+      const n = Math.max(1, per[id]!), piece = this.kit(name), burns = new Float32Array(n * 2), burn = new InstancedBufferAttribute(new Float32Array(n * 2), 2);
+      // Hot wax and the like glow by themselves; whatever holds a flame glows only while that burns.
+      if (!piece.flames.length) for (let k = 0; k < n; k++) burns[k * 2] = 1;
+      piece.geometry.setAttribute('burn', burn);
+      const mesh = new InstancedMesh(piece.geometry, this.material, n);
       mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !STILL.test(name); mesh.count = 0; mesh.visible = false;
-      return { name, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1), casts: new Uint8Array(n), casters: 0 };
+      return { name, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1), casts: new Uint8Array(n), casters: 0, burns, burn };
     });
     const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), pos = new Vector3(), s = new Vector3();
     const nearest = (list: { x: number; z: number }[], x: number, z: number, r: number) => { let best = -1, bd = r * r; list.forEach((p, i) => { const k = (p.x - x) ** 2 + (p.z - z) ** 2; if (k < bd) { bd = k; best = i; } }); return best; };
@@ -174,6 +182,7 @@ export class Dungeon implements Presenter {
       const id = v.lights.add(w.x, w.y + 0.45, w.z, 3.4, 1.75, 0.62, 3.6, LightFlag.Flicker);
       if (id >= 0) { v.lights.soft[id] = 0.5; this.ownLights.push(id); }
     }
+    for (const w of this.wicks) { const o = w.slot * 2; w.batch.burns[o] = w.lamp >= 0 || w.after ? 0 : 1; w.batch.burns[o + 1] = Math.max(w.batch.burns[o + 1]!, w.y - w.batch.y[w.slot]!); }
     this.wickData = new Float32Array(this.wicks.length * 6);
     this.wicks.forEach((w, i) => this.wickData.set([w.x, w.y, w.z, w.size, w.seed, 1], i * 6));
     // The great candle hangs its own light over the whole Keeping.
@@ -218,16 +227,24 @@ export class Dungeon implements Presenter {
     }
     for (let i = 0; i < this.chestSlots.length; i++) { const s = this.chestSlots[i]!, show = (level.chestsOpen[s.chest] === 1) === s.open ? 1 : 0; if (s.batch.shown[s.slot] !== show) { s.batch.shown[s.slot] = show; this.dirty = true; } }
 
+    this.great = damp(this.great, level.state === 'ended' ? 0 : 1, level.state === 'ended' ? 2.4 : 4, dt);
+    // First the great flame, then the hall after it.
+    v.lights.hush = level.state === 'ended' ? damp(v.lights.hush, this.great < 0.25 ? 0.1 : 1, 1.1, dt) : 1;
+    this.sky.night.value = NIGHT * (1.3 - 0.3 * v.lights.hush);
+    for (let i = 0; i < this.wicks.length; i++) {
+      const w = this.wicks[i]!, k = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.after > level.lampsLit ? 0 : w.great ? this.great : v.lights.hush < 1 ? v.lights.hush : 1, o = w.slot * 2, B = w.batch.burns;
+      if (Math.abs(B[o]! - k) > 0.03 || (k === 0 && B[o]! > 0)) { B[o] = k < 0.02 ? 0 : k; this.dirty = true; }
+    }
     if (this.dirty || Math.abs(v.focusX - this.lastX) + Math.abs(v.focusZ - this.lastZ) > 1) { this.gather(v); this.lastX = v.focusX; this.lastZ = v.focusZ; this.dirty = false; }
 
-    this.great = damp(this.great, level.state === 'ended' ? 0 : 1, level.state === 'ended' ? 1.6 : 4, dt);
     this.greatAt.value.z = this.great;
     if (this.greatLight >= 0) v.lights.level[this.greatLight] = this.great;
-    const W = this.wickData;
+    const W = this.wickData, hush = v.lights.hush;
     for (let i = 0, o = 0; i < this.wicks.length; i++, o += 6) {
       const w = this.wicks[i]!;
       if (!this.inView(v, W[o]!, W[o + 2]!, 1)) continue;
       W[o + 5] = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.after > level.lampsLit ? 0 : w.great ? this.great : 1;
+      if (!w.great) W[o + 5] = W[o + 5]! * hush;
       this.flames.put(W, o);
     }
   }
@@ -243,7 +260,7 @@ export class Dungeon implements Presenter {
   private gather(v: View) {
     this.visible = 0;
     for (let i = 0; i < this.batches.length; i++) {
-      const b = this.batches[i]!, out = b.mesh.instanceMatrix.array as Float32Array, src = b.matrices;
+      const b = this.batches[i]!, out = b.mesh.instanceMatrix.array as Float32Array, src = b.matrices, burn = b.burn.array as Float32Array;
       let n = 0;
       // Those with a shadow come first, so that the shadow pass can stop after them.
       for (let casts = 1; casts >= 0; casts--) {
@@ -251,12 +268,13 @@ export class Dungeon implements Presenter {
           if (!b.shown[k] || b.casts[k] !== casts || !this.inView(v, b.x[k]!, b.z[k]!, 5)) continue;
           const o = n++ * 16, s = k * 16;
           for (let j = 0; j < 16; j++) out[o + j] = src[s + j]!;
+          burn[(n - 1) * 2] = b.burns[k * 2]!; burn[(n - 1) * 2 + 1] = b.burns[k * 2 + 1]!;
         }
         if (casts) b.casters = n;
       }
       if (!STILL.test(b.name)) b.mesh.castShadow = b.casters > 0;
       b.mesh.count = n; b.mesh.visible = n > 0; this.visible += n;
-      if (n > 0) { b.mesh.instanceMatrix.clearUpdateRanges(); b.mesh.instanceMatrix.addUpdateRange(0, n * 16); b.mesh.instanceMatrix.needsUpdate = true; }
+      if (n > 0) { b.mesh.instanceMatrix.clearUpdateRanges(); b.mesh.instanceMatrix.addUpdateRange(0, n * 16); b.mesh.instanceMatrix.needsUpdate = true; b.burn.clearUpdateRanges(); b.burn.addUpdateRange(0, n * 2); b.burn.needsUpdate = true; }
     }
   }
   /** Shows at least one of everything, so the loading screen can compile and upload it all. */

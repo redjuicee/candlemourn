@@ -58,6 +58,8 @@ export class LightGrid {
   /** The light somebody carries, and that somebody's place in `bodies`: nobody stands in their own light. */
   carried = -1;
   carrier = -1;
+  /** Dims every light but the carried one: the last scene, once the great candle is out. */
+  hush = 1;
   private readonly phase = new Float32Array(MAX_LIGHTS);
   private readonly dirty = new Uint8Array(MAX_LIGHTS);
   private readonly score = new Float32Array(GRID * GRID * MAX_PER_CELL);
@@ -165,7 +167,7 @@ export class LightGrid {
     for (let i = 0; i < this.top; i++) {
       if (!this.used[i]) continue;
       const lx = this.x[i]!, lz = this.z[i]!, rad = this.radius[i]!;
-      let lum = this.level[i]!;
+      let lum = this.level[i]! * (i === this.carried ? 0.4 + 0.6 * this.hush : this.hush);
       const fl = this.flags[i]!;
       if (fl & LightFlag.Flicker) {
         const p = this.phase[i]!;
