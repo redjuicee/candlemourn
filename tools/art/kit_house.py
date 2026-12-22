@@ -9,8 +9,9 @@ from kit_props import candle, wick, wood
 from kit_stone import orient, quad, rect, rubble_stones
 from mesh import A, PI, Field, Part, Piece, lathe, panel_stone, pointed, rng_of, slab_cut, stone, tube, xf
 
-# Wool is one grey layer in the game. A trace of glow warms it to madder; soot takes it down to bottle green's darkness.
-MADDER = 0.05
+# Wool is one bone-coloured layer in the game; the dye it was dipped in goes in the fraction of the layer number.
+# The colours themselves are DYES in src/engine/dungeon.ts.
+MADDER, GREEN, INDIGO, MUSTARD, PLUM, LINEN, CHARCOAL = 1, 2, 3, 4, 5, 6, 7
 
 
 def cloth(size, r, bevel=0.03, tint=0.5, soot=0.0, emit=0.0, pale=False, jitter=0.06, segments=1, drop=(), **kw):
@@ -375,13 +376,13 @@ def armchair():
     """Ida's. Faces +z; the seat is at 0.45 and 0.56 wide between the arms."""
     r = rng_of(761)
     p = Piece('armchair', ao_reach=0.5)
-    so = 0.42
-    p.add(cloth((0.60, 0.20, 0.60), r, bevel=0.05, soot=so, tint=0.4, drop=('-y',), segments=1), m=xf((0, 0.31, 0.03)))
-    p.add(cloth((0.56, 0.11, 0.56), r, bevel=0.045, soot=0.25, tint=0.8, emit=MADDER * 0.6, drop=('-y',)), m=xf((0, 0.405, 0.06)))                      # the cushion
-    p.add(cloth((0.64, 0.84, 0.15), r, bevel=0.06, soot=so, tint=0.4, drop=('-y',)), m=xf((0, 0.79, -0.30), rx=-9))                                      # back
+    so = 0.12
+    p.add(cloth((0.60, 0.20, 0.60), r, bevel=0.05, soot=so, dye=GREEN, tint=0.4, drop=('-y',), segments=1), m=xf((0, 0.31, 0.03)))
+    p.add(cloth((0.56, 0.11, 0.56), r, bevel=0.045, soot=0.10, tint=0.8, dye=MUSTARD, drop=('-y',)), m=xf((0, 0.405, 0.06)))                      # the cushion
+    p.add(cloth((0.64, 0.84, 0.15), r, bevel=0.06, soot=so, dye=GREEN, tint=0.4, drop=('-y',)), m=xf((0, 0.79, -0.30), rx=-9))                                      # back
     for s in (-1, 1):
-        p.add(cloth((0.14, 0.44, 0.60), r, bevel=0.055, soot=so, tint=0.4, drop=('-y',)), m=xf((s * 0.36, 0.44, 0.02)))                                  # arms
-        p.add(cloth((0.10, 0.52, 0.26), r, bevel=0.045, soot=so, tint=0.35), m=xf((s * 0.345, 0.93, -0.20), ry=-s * 10, rx=-7))                         # wings
+        p.add(cloth((0.14, 0.44, 0.60), r, bevel=0.055, soot=so, dye=GREEN, tint=0.4, drop=('-y',)), m=xf((s * 0.36, 0.44, 0.02)))                                  # arms
+        p.add(cloth((0.10, 0.52, 0.26), r, bevel=0.045, soot=so, dye=GREEN, tint=0.35), m=xf((s * 0.345, 0.93, -0.20), ry=-s * 10, rx=-7))                         # wings
         for z in (-0.24, 0.27):
             p.add(tube([(s * 0.33, 0, z * 1.06), (s * 0.31, 0.22, z)], [0.022, 0.034], 5, 'wood', tint=0.3, soot=0.2, uvrot=90))
     # the shawl over the back and down one side, knitted, fringed by being old
@@ -394,9 +395,9 @@ def armchair():
             return (x, 1.225 + u * 0.95 + w * 0.5, -0.485 - 0.08 * u + w + 0.07 * max(0, 1 + u * 5) )
         k = min(1, u / 0.22)
         return (x + 0.03 * u, 1.245 - 0.02 * k - max(0, u - 0.22) * 0.62 + w * 0.4, -0.45 + c * 2.35 * k + 0.08 * max(0, u - 0.22) + w)
-    p.add(sheet(fn, 5, 7, (0, 0.6, 0.6), half=1, soot=lambda v: 0.10 + 0.28 * (np.sin(v[:, 1] * 38) > 0), emit=MADDER, tint=0.9))
+    p.add(sheet(fn, 5, 7, (0, 0.6, 0.6), half=1, soot=lambda v: 0.10 + 0.28 * (np.sin(v[:, 1] * 38) > 0), dye=MADDER, tint=0.9))
     q = p.parts[-1]
-    p.add(Part(q.v, q.f[:, ::-1], q.layer, uv=q.uv[:, ::-1], angle=80, wear=0, soot=0.4, tint=0.6))
+    p.add(Part(q.v, q.f[:, ::-1], q.layer, uv=q.uv[:, ::-1], angle=80, wear=0, soot=0.4, dye=MADDER, tint=0.6))
     return p
 
 
@@ -467,7 +468,7 @@ def shelf_clothes():
     W, D, Ht = 1.60, 0.44, 1.90
     ys = (0.12, 0.62, 1.06, 1.48)
     rack(p, r, W, D, Ht, ys)
-    kinds = [dict(pale=True, soot=0.0), dict(soot=0.1, emit=MADDER), dict(soot=0.75), dict(pale=True, soot=0.3), dict(soot=0.35, emit=MADDER * 0.5), dict(soot=0.1)]
+    kinds = [dict(pale=True, dye=LINEN), dict(soot=0.1, dye=MADDER), dict(soot=0.1, dye=INDIGO), dict(pale=True, soot=0.1, dye=MUSTARD), dict(soot=0.1, dye=GREEN), dict(soot=0.1, dye=PLUM)]
     k = 0
     for y, stacks in ((0.62, ((-0.52, 3), (-0.05, 3), (0.48, 2))), (1.06, ((-0.50, 2), (0.50, 3))), (1.48, ((-0.45, 3), (0.05, 2)))):
         for x, n in stacks:
@@ -478,7 +479,7 @@ def shelf_clothes():
                 yy += h
                 k += 1
     # gloves, laid out in pairs over the edge
-    for x, kd in ((-0.10, dict(soot=0.5)), (0.12, dict(soot=0.1, emit=MADDER))):
+    for x, kd in ((-0.10, dict(soot=0.1, dye=INDIGO)), (0.12, dict(soot=0.1, dye=MADDER))):
         for s in (-1, 1):
             p.add(cloth((0.075, 0.03, 0.20), r, bevel=0.012, drop=('-y',), **kd), m=xf((x + s * 0.045, 1.095, 0.08), ry=s * 8))
             p.add(cloth((0.07, 0.10, 0.022), r, bevel=0.010, **kd), m=xf((x + s * 0.055, 1.05, 0.215), rx=6))
@@ -486,7 +487,7 @@ def shelf_clothes():
         for s in (-1, 1):
             boot(p, r, xf((x + s * 0.075, 0.137, 0.02), ry=s * 5), 0.35 + 0.2 * i)
     p.add(lathe([(0.0, 0.0), (0.055, 0.0), (0.055, 0.30), (0.0, 0.30)], 6, 'cloth_bone', half=1, tint=0.6, wear=0).moved(xf((0.40, 1.555, 0.02), rz=88) @ xf((0, -0.02, 0))))      # a bolt of shroud linen
-    p.add(cloth((0.42, 0.10, 0.30), r, bevel=0.03, soot=0.7), m=xf((-0.35, Ht + 0.095, 0.0), ry=7))
+    p.add(cloth((0.42, 0.10, 0.30), r, bevel=0.03, soot=0.2, dye=INDIGO), m=xf((-0.35, Ht + 0.095, 0.0), ry=7))
     return p
 
 
@@ -515,7 +516,7 @@ def shelf_things():
     # jars, a tray of brooches, boxes, a stopped clock
     for i, (x, y) in enumerate(((-0.25, 1.038), (-0.12, 1.038), (0.02, 1.038), (-0.62, 0.638), (-0.48, 0.638), (0.42, 0.638), (0.56, 0.638))):
         jar(p, r, x, y, r.uniform(-0.03, 0.05), r.uniform(0.11, 0.19), r.uniform(0.04, 0.055), ('cloth_bone', 'iron', 'wood')[i % 3], 5, tint=r.random(), **(dict(half=1, wear=0, emit=0.04) if i % 3 == 0 else {}))
-    p.add(cloth((0.30, 0.03, 0.22), r, bevel=0.008, soot=0.7, emit=MADDER * 0.6, drop=('-y',), jitter=0), m=xf((-0.20, 0.655, 0.05), rx=8))
+    p.add(cloth((0.30, 0.03, 0.22), r, bevel=0.008, soot=0.2, dye=PLUM, drop=('-y',), jitter=0), m=xf((-0.20, 0.655, 0.05), rx=8))
     for i in range(6):
         p.add(lathe([(0.017, 0), (0.012, 0.008), (0, 0.012)], 5, 'iron', tint=1.0, wear=1.0, emit=0.08).moved(xf((-0.30 + 0.095 * (i % 3), 0.668 + 0.012 * (i < 3), 0.0 + 0.09 * (i // 3)))))
     p.add(wood(0.34, 0.20, 0.24, r, bevel=0.012, tint=0.2, drop=('-y',)), m=xf((-0.50, 0.238, 0.0), ry=6))
@@ -610,11 +611,11 @@ def cupboard():
     for y, k in ((0.635, 3), (1.115, 2), (1.595, 3)):
         yy = y
         for i in range(k):
-            p.add(cloth((0.42, 0.08, 0.32), r, bevel=0.022, pale=i % 2 == 0, soot=0.1 + 0.3 * (i % 2), emit=MADDER * (i % 2), drop=('-y',)), m=xf((0.30, yy + 0.04, 0.0), ry=r.uniform(-5, 5)))
+            p.add(cloth((0.42, 0.08, 0.32), r, bevel=0.022, pale=i % 2 == 0, soot=0.1, dye=(LINEN, INDIGO, MUSTARD)[i % 3], drop=('-y',)), m=xf((0.30, yy + 0.04, 0.0), ry=r.uniform(-5, 5)))
             yy += 0.08
     p.add(wood(0.34, 0.20, 0.26, r, bevel=0.012, drop=('-y',), tint=0.9), m=xf((0.30, 0.24, 0.0), ry=8))
     # and on top, where things go that nobody has asked for yet
-    p.add(cloth((0.50, 0.15, 0.34), r, bevel=0.045, soot=0.2, emit=MADDER * 0.6, jitter=0.12), m=xf((-0.36, Ht + 0.185, 0.0), ry=9))
+    p.add(cloth((0.50, 0.15, 0.34), r, bevel=0.045, soot=0.1, dye=GREEN, jitter=0.12), m=xf((-0.36, Ht + 0.185, 0.0), ry=9))
     p.add(lathe([(0.10, 0), (0.12, 0.12), (0.08, 0.20), (0.09, 0.23), (0.0, 0.22)], 7, 'iron', tint=0.9, angle=40).moved(xf((0.42, Ht + 0.112, 0.02))))
     return p
 
@@ -642,7 +643,7 @@ def table_laid():
             return (x, y + 0.008, w)
         o = abs(x) - 0.79
         return (math.copysign(0.79 + min(0.02, o), x), y + 0.006 - o, w + 0.012 * math.sin(s * 9))
-    p.add(sheet(fn, 2, 9, (0, 1, 0), soot=lambda v: 0.05 + 0.5 * (np.abs(np.abs(v[:, 2]) - 0.17) < 0.02), emit=MADDER * 0.8, tint=0.7, angle=50))
+    p.add(sheet(fn, 2, 9, (0, 1, 0), soot=lambda v: 0.05 + 0.5 * (np.abs(np.abs(v[:, 2]) - 0.17) < 0.02), dye=INDIGO, tint=0.7, angle=50))
     cup(p, -0.34, y, 0.27, 1.25)
     cup(p, 0.36, y, -0.24, 1.25)
     for x, zz in ((-0.52, 0.26), (0.54, -0.25)):
@@ -674,14 +675,14 @@ def rug():
     """Woven from whatever coats were past mending. Flat: 3 x 2 m, 15 mm."""
     r = rng_of(823)
     p = Piece('rug', ao_reach=0.1, ground=False)
-    # stripes across the length: (width, soot, warmth, pale)
-    S = [(0.10, 0.80, 0, 0), (0.05, 0.0, 0, 1), (0.16, 0.25, 0.07, 0), (0.05, 0.75, 0, 0), (0.08, 0.10, 0.03, 1), (0.05, 0.75, 0, 0), (0.18, 0.45, 0.05, 0), (0.04, 0.0, 0, 1), (0.14, 0.70, 0.01, 0), (0.04, 0.0, 0, 1),
-         (0.18, 0.25, 0.07, 0), (0.06, 0.8, 0, 0)]
-    S = S + [(0.74, 0.35, 0.06, 0)] + S[::-1]
+    # stripes across the length: (width, soot, dye, pale)
+    S = [(0.10, 0.10, INDIGO, 0), (0.05, 0.0, LINEN, 1), (0.16, 0.10, MADDER, 0), (0.05, 0.2, CHARCOAL, 0), (0.08, 0.05, MUSTARD, 1), (0.05, 0.2, CHARCOAL, 0), (0.18, 0.10, GREEN, 0), (0.04, 0.0, LINEN, 1), (0.14, 0.15, INDIGO, 0),
+         (0.04, 0.0, MUSTARD, 1), (0.18, 0.10, MADDER, 0), (0.06, 0.2, CHARCOAL, 0)]
+    S = S + [(0.74, 0.15, INDIGO, 0)] + S[::-1]
     k = 3.0 / sum(q[0] for q in S)
     x = -1.5
     nz = 4
-    for w, so, em, pale in S:
+    for w, so, dy, pale in S:
         w *= k
         v, f, uv = [], [], []
         for j in range(nz + 1):
@@ -693,14 +694,14 @@ def rug():
             a = 2 * j
             f += [(a, a + 2, a + 3), (a, a + 3, a + 1)]
         f, uv = A(f), A(uv)
-        p.add(orient(Part(v, f, 'cloth_bone', uv=uv[f], soot=so, emit=em, tint=r.random(), wear=0, angle=80), (0, 1, 0)))
+        p.add(orient(Part(v, f, 'cloth_bone', uv=uv[f], soot=so, dye=dy, tint=r.random(), wear=0, angle=80), (0, 1, 0)))
         x += w
     # its thickness, and a diamond down the middle
     for a, b, d in (((-1.5, -1), (1.5, -1), (0, 0, -1)), ((-1.5, 1), (1.5, 1), (0, 0, 1)), ((-1.5, -1), (-1.5, 1), (-1, 0, 0)), ((1.5, -1), (1.5, 1), (1, 0, 0))):
         p.add(orient(quad((a[0], 0.0, a[1]), (b[0], 0.0, b[1]), (b[0], 0.013, b[1]), (a[0], 0.013, a[1]), 'cloth_bone', half=0, soot=0.6, wear=0), d))
     for z in (-0.62, 0.0, 0.62):
-        for s, y, so, pale in ((0.26, 0.020, 0.75, 0), (0.17, 0.023, 0.05, 1), (0.085, 0.026, 0.3, 0)):
-            p.add(orient(Part([(-s, y, z), (0, y, z + s), (s, y, z), (0, y, z - s)], [(0, 1, 2), (0, 2, 3)], 'cloth_bone', half=pale, soot=so, emit=0.07 if s < 0.1 else 0, wear=0, tint=0.6), (0, 1, 0)))
+        for s, y, dy, pale in ((0.26, 0.020, MADDER, 0), (0.17, 0.023, LINEN, 1), (0.085, 0.026, MUSTARD, 0)):
+            p.add(orient(Part([(-s, y, z), (0, y, z + s), (s, y, z), (0, y, z - s)], [(0, 1, 2), (0, 2, 3)], 'cloth_bone', half=pale, soot=0.08, dye=dy, wear=0, tint=0.6), (0, 1, 0)))
     for i in range(20):                                         # the fringe, in tufts
         z = -0.95 + 0.1 * i
         for s in (-1, 1):
@@ -746,7 +747,7 @@ def firewood():
     return p
 
 
-def coat(p, r, x, w, l, soot, emit, seed, pale=False):
+def coat(p, r, x, w, l, soot, dye, seed, pale=False):
     """A coat on a peg by its collar, still heavy with rain."""
     n, m = 8, 4
     ph = seed * 1.7
@@ -758,9 +759,9 @@ def coat(p, r, x, w, l, soot, emit, seed, pale=False):
         k = 1 + 0.13 * t * math.sin(s * 19 + ph)
         return (x + math.sin(a) * rx * k, 1.76 - 0.03 * abs(s - 0.5) - l * t + 0.02 * math.sin(s * 13 + ph) * t, 0.045 + math.cos(a) * rz * k)
     so = lambda v: np.clip(soot + 0.35 * np.clip((1.76 - v[:, 1]) / l - 0.45, 0, 1), 0, 1)
-    p.add(sheet(fn, n, m, (0, 0.2, 1), half=1 if pale else 0, soot=so, emit=emit, tint=0.5))
+    p.add(sheet(fn, n, m, (0, 0.2, 1), half=1 if pale else 0, soot=so, dye=dye, tint=0.5))
     for s in (-1, 1):                                          # sleeves
-        p.add(tube([(x + s * w * 0.80, 1.60, 0.09), (x + s * (w + 0.04), 1.38, 0.12), (x + s * (w + 0.02), 1.12, 0.14)], [0.055, 0.062, 0.050], 5, 'cloth_bone', half=1 if pale else 0, soot=soot + 0.1, emit=emit, wear=0, angle=80))
+        p.add(tube([(x + s * w * 0.80, 1.60, 0.09), (x + s * (w + 0.04), 1.38, 0.12), (x + s * (w + 0.02), 1.12, 0.14)], [0.055, 0.062, 0.050], 5, 'cloth_bone', half=1 if pale else 0, soot=soot + 0.1, dye=dye, wear=0, angle=80))
 
 
 def coat_pegs():
@@ -771,8 +772,8 @@ def coat_pegs():
     for i in range(5):
         x = -0.60 + 0.30 * i
         p.add(tube([(x, 1.77, 0.02), (x, 1.79, 0.09), (x, 1.82, 0.115)], [0.014, 0.012, 0.018], 5, 'wood', tint=0.3))
-    coat(p, r, -0.46, 0.17, 1.12, 0.62, 0.0, 1)
-    coat(p, r, 0.02, 0.15, 0.94, 0.15, MADDER, 2)
+    coat(p, r, -0.46, 0.17, 1.12, 0.30, INDIGO, 1)
+    coat(p, r, 0.02, 0.15, 0.94, 0.15, GREEN, 2)
     p.add(lathe([(0.17, 0.0), (0.155, 0.02), (0.08, 0.03), (0.075, 0.12), (0.0, 0.14)], 9, 'wood', soot=0.6, tint=0.2, angle=40, wear=0), m=xf((0.30, 1.72, 0.10), rx=72))
     for x, z, a in ((-0.44, 0.17, 0.26), (0.05, 0.16, 0.19)):   # what has run off them
         p.add(lathe([(a, 0.003), (0.0, 0.004)], 9, 'iron', squash=(1, 0.6), soot=0.9, wear=0, tint=0).moved(xf((x, 0, z))))
@@ -806,7 +807,7 @@ def dress_form():
         k = 0.125 + 0.145 * t ** 0.8
         q = 1 + 0.10 * t * math.sin(a * 6 + ph)
         return (math.sin(a) * k * 1.12 * q, y + 0.02 * math.sin(a * 5) * t, math.cos(a) * k * 0.9 * q)
-    a, b = sheet(fn, 11, 5, (0, 0, 1), two=True, soot=0.10, emit=MADDER * 0.9, tint=0.6)
+    a, b = sheet(fn, 11, 5, (0, 0, 1), two=True, soot=0.10, dye=MUSTARD, tint=0.6)
     # `orient` weighs by the front, which is most of it
     p.add(a, b)
 
@@ -815,7 +816,7 @@ def dress_form():
         x = 0.16 - 0.30 * t
         y = 1.40 - 0.28 * t + (s - 0.5) * 0.10
         return (x, y, 0.145 * math.sqrt(max(0.05, 1 - (x / 0.21) ** 2)) * k)
-    p.add(sheet(sash, 1, 6, (0, 0, 1), soot=0.10, emit=MADDER * 0.9, tint=0.6))
+    p.add(sheet(sash, 1, 6, (0, 0, 1), soot=0.10, dye=MUSTARD, tint=0.6))
     return p
 
 
@@ -833,7 +834,7 @@ def bundle():
         d = (math.sin(a), math.cos(a))
         F.capsule((0, 0.345, 0), (d[0] * l * 0.55, h, d[1] * l * 0.55), 0.024, 0.036, 0.015)
         F.capsule((d[0] * l * 0.55, h, d[1] * l * 0.55), (d[0] * l, h - 0.05, d[1] * l), 0.036, 0.010, 0.015)
-    q = F.mesh(380, 'cloth_bone', half=0, tint=0.8, wear=0, emit=0.08, cut=lambda v: v[:, 1] < 0.004,
+    q = F.mesh(380, 'cloth_bone', half=0, tint=0.8, wear=0, dye=MADDER, emit=0.04, cut=lambda v: v[:, 1] < 0.004,
                soot=lambda v: np.clip(0.15 + 0.30 * np.sin(np.arctan2(v[:, 0], v[:, 2]) * 7) * np.clip((v[:, 1] - 0.08) / 0.2, 0, 1), 0, 0.5))
     q.v[:, 1] = np.maximum(q.v[:, 1], 0)
     p.add(q)
