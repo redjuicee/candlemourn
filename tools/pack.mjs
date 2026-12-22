@@ -1,0 +1,19 @@
+// Quantises and meshopt-compresses a GLB, keeping vertex colours, both UV sets, joints and names.
+// Usage: node tools/pack.mjs in.glb out.glb
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { dedup, quantize, reorder, resample, weld } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
+import fs from 'node:fs';
+
+const [, , src, dst] = process.argv;
+await MeshoptEncoder.ready; await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+const doc = await io.read(src);
+// The kit's UVs run past 0..1 and its layer index is an integer, so texture coordinates keep 16 bits or stay float.
+await doc.transform(dedup(), weld(), resample(), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeColor: 8, quantizeTexcoord: 16, quantizeWeight: 8, quantizationVolume: 'mesh' }));
+doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+await io.write(dst, doc);
+let tris = 0;
+for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) tris += (p.getIndices()?.getCount() ?? p.getAttribute('POSITION').getCount()) / 3;
+console.log(`${dst}: ${(fs.statSync(dst).size / 1024).toFixed(0)} KB, ${tris} triangles, clips: ${doc.getRoot().listAnimations().map((a) => a.getName()).join(' ') || 'none'}`);

@@ -1,0 +1,71 @@
+# Art contract
+
+All art is original and made by scripts in `tools/art/` with Blender's Python module (`pip install bpy`, 5.3.1) and numpy. No downloads. Scripts are deterministic: running one again gives the same file.
+
+## Look
+
+Dark gothic, heavy stone, black iron, old bone-coloured wax, almost no saturated colour except flame. Light does the talking: big plain dark shapes, detail where light grazes an edge. The world has one accent, warm flame (`#ff9a3c`), against one fill, cold blue-grey night. Silhouette first: seen from 25 m away at 50 degrees above, each character is about 130 pixels tall at 1080p. Exaggerate shoulders, hands, weapons and head shapes. Detail smaller than 3 cm is invisible: do not model it.
+
+## Units and axes
+
+1 unit = 1 metre. glTF, +Y up. Characters stand on y=0 at the origin and face **+Z** in the exported file. The dungeon grid is 1 m cells.
+
+## Characters: `public/assets/char/<id>.glb`
+
+One skinned mesh, one primitive, one skeleton, no textures. Look comes from vertex data:
+
+| Attribute | Content |
+| --- | --- |
+| `COLOR_0` (rgba) | linear base colour, alpha = baked ambient occlusion |
+| `TEXCOORD_0` | x = roughness, y = metalness |
+| `TEXCOORD_1` | x = emissive strength 0..1 (tinted by the game), y = translucency 0..1 (1 = thin wax or cloth) |
+| `JOINTS_0`, `WEIGHTS_0` | at most **2** influences per vertex; armour and bone parts are rigid (1 influence) |
+
+At most **40 bones**. Bone names in use by the game (same spelling): `root, hips, spine, chest, neck, head, armL, foreL, handL, armR, foreR, handR, legL, shinL, footL, legR, shinR, footR`, `weapon` (child of the holding hand), `lantern` (Mourner), `flame` (where a candle flame or light sits). Extra bones are free. Four-legged and odd bodies keep `root, spine, chest, head, flame` and add their own.
+
+| id | Triangles | Height | Notes |
+| --- | --- | --- | --- |
+| `mourner` | 14k | 1.85 | hooded shroud with a long split hem, bladed candle snuffer polearm (2 m), lantern on a chain at the left hip |
+| `tallowed_a`, `tallowed_b` | 4.5k | 1.7 | people drowned in wax: drips, fused arms, a candle flame on the head; a) thin and stooped, b) broad with a basket or yoke fused to the back |
+| `wickhound` | 4k | 0.9 shoulder | long wax-dripped dog, wicks along the spine |
+| `chandler` | 5.5k | 1.9 | monk, tall pointed hood, ladle and a pouring pot of glowing wax |
+| `tollman` | 8k | 2.9 | huge, bell-shaped iron mantle, drags a bell clapper as a club |
+| `osmer` | 20k | 3.2 | abbot in a robe that is one solid pour of wax to the floor, crown of candle stubs, long hands, cradles nothing in the left arm |
+
+Clips, sampled at 30 fps, in place (no root motion), exact names. Loops must loop cleanly.
+
+- Everyone: `idle` (loop, 2-3 s), `walk` (loop, one full stride), `run` (loop; hounds and Mourner must have it, others may copy walk), `hit` (0.3 s), `death` (1.0-1.6 s, ends lying still or slumped), `alert` (0.6 s, notices the player).
+- `mourner`: `reap1`, `reap2` (0.45 s each, contact at 0.18 s), `reap3` (0.65 s, contact 0.3 s), `lance` (0.45 s, release at 0.2 s), `censer` (loop 0.6 s, full spin), `snuff` (0.8 s, contact 0.42 s), `vigil` (0.6 s, plants at 0.35 s), `dawnfall` (1.2 s, burst at 0.6 s), `dash` (0.25 s), `drink` (0.6 s).
+- `tallowed_*`: `attack` (0.9 s, contact 0.5 s), `attack2` (lunge, 1.0 s, contact 0.55 s), `rise` (1.2 s, gets up from the floor), `sit` (1.6 s, sits down and stays: the ending).
+- `wickhound`: `attack` (leap, 0.8 s, contact 0.45 s), `circle` (loop, low prowl).
+- `chandler`: `attack` (lob, 1.1 s, release 0.6 s), `attack2` (ladle swipe, 0.8 s, contact 0.4 s).
+- `tollman`: `attack` (overhead slam, 1.5 s, contact 0.95 s), `attack2` (wide sweep, 1.3 s, contact 0.7 s), `stuck` (loop, weapon stuck in the floor).
+- `osmer`: `attack` (sweep, 1.4 s, contact 0.8 s), `attack2` (both hands to the floor, 1.8 s, contact 1.1 s), `reach` (grab line, 1.2 s, contact 0.6 s), `snuffout` (raises arms, 2.0 s, lights go out at 1.2 s), `summon` (1.6 s), `frenzy` (loop 0.9 s, two hits at 0.3 and 0.7 s), `kneel` (1.5 s, stays), `speak` (loop).
+
+## Dungeon kit: `public/assets/kit.glb`
+
+One file, one mesh per piece, node names as below, all pieces sharing one material. Origin at the piece's floor centre unless noted. Pieces are drawn instanced.
+
+| Attribute | Content |
+| --- | --- |
+| `TEXCOORD_0` | box-projected UV, 1 UV unit = 2 m |
+| `TEXCOORD_1` | x = texture layer index (integer), y = emissive strength |
+| `COLOR_0` | r = baked AO, g = edge wear, b = wax/soot mask, a = tint variation |
+
+Pieces (triangle ceilings; most should be far below): `floor_a/b/c` (2x2 m slabs, 120), `floor_grate` (200), `wall_a/b/c` (2 m long, 4 m tall, 0.5 m deep, face towards +Z, origin at the foot of the face centre, 700), `wall_low` (same, 0.9 m tall broken top, for walls between the camera and a room, 400), `wall_arch` (blind gothic arch with a niche, 900), `wall_niches` (burial niches with wax-covered shapes, 1200), `corner` (0.7 m square pier, 4.4 m tall, 400), `corner_low` (0.9 m), `pillar` (1 m, 5 m tall, clustered shafts, 1200), `pillar_broken` (900), `arch` (doorway for a 4 m opening, 1200), `gate` (iron bars filling the arch, 600), `stairs` (4 m wide, 4 m long, 400), `brazier` (standing iron bowl, 1.1 m, 500), `vigil_lamp` (the tall lamp of the objective, 2.4 m, 1500), `candles_a/b/c` (clusters with wax pools, 300), `candelabrum` (1.7 m, 600), `wall_torch` (iron sconce, origin on the wall face at y=0, flame at 2.1 m, 300), `sarcophagus` and `sarcophagus_open` (900), `mould_rack` (candle moulds on a frame, 900), `vat` (wax vat, glowing, 700), `bell_fallen` (mouth-up, wax inside, 900), `bench`, `lectern`, `table` (300), `rubble_a/b` (400), `chain` (hanging, 4 m, 300), `drip_a/b` (wax running down a wall, 300), `chest` and `chest_open` (600), `shoes` (one small pair, 200), `great_candle` (3 m wide, 7 m tall, eleven years of drips, 5000), `banner` (torn, 200), `bones` (300), `crate`, `barrel` (300).
+
+Flames are not modelled; the game draws them. For each piece with a flame, add an empty child named `flame` (or `flame.001`...) at the wick.
+
+## Textures: `public/assets/tex/`
+
+Three KTX2 **array** textures, 1024x1024, full mip chain, same layer order: `albedo.ktx2` (ETC1S or UASTC, sRGB), `normal.ktx2` (UASTC, linear, +Y up), `orm.ktx2` (r = AO, g = roughness, b = metalness, linear). Each tiles over 2 m. Layers:
+
+0 `slab` worn floor flagstones, 1 `brick` large dressed wall stone, 2 `trim` carved smooth stone, 3 `rough` broken rock and rubble, 4 `wax` old layered wax, 5 `iron` pitted black iron, 6 `wood` old oak, 7 `cloth_bone` for bone, cloth and paper.
+
+Keep albedo dark and narrow (stone 0.04 to 0.18 linear), roughness varied: wet, polished walking lines on the slabs are what catches torchlight.
+
+The encoder is `~/tools/basis_universal/bin/basisu` (built from source; `-tex_type 2darray -ktx2 -mipmap`).
+
+## Size budget
+
+All of `public/assets` under 25 MB. GLBs go through `node tools/pack.mjs <in> <out>` (quantisation and meshopt).
