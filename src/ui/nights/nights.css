@@ -83,6 +83,8 @@
 .tonight .given:has(.gift:nth-child(13)) { --g: 2.8rem; gap: .5rem; }
 .mini.under .tonight * { pointer-events: none; }
 .notice.kindly, .notice.agreed { top: 17%; }
+/* While the dishes stand there, their labels take the middle, and what is said goes to the top. */
+.tabled .notice, .tabled .notice.aside, .tabled .notice.memory { top: 4%; } .tabled .notice.memory { top: -1%; padding: 3.4rem 2rem 4rem; } .tabled .notice.memory p { font-size: 3rem; } .tabled .notice.memory::before { display: none; }
 .notice.kindly h2 { font-size: 3.4rem; letter-spacing: .04em; color: #ffd9a0; } .notice.kindly p { font-size: 2.1rem; }
 .notice.agreed { display: block; padding: 2.6rem 2rem 3rem; box-shadow: none; pointer-events: none; white-space: normal; background: radial-gradient(50% 50% at 50% 50%, rgba(5,4,3,.8), rgba(5,4,3,.46) 55%, transparent); }
 .notice.agreed h2 { font-size: 4rem; color: #ffc988; } .notice.agreed p { font-size: 2.3rem; font-style: normal; color: var(--bone); }
@@ -187,7 +189,7 @@
 .weight svg { width: 1.5rem; height: 3.4rem; } .weight em { margin-left: .8rem; padding-bottom: .3rem; }
 .pays { display: flex; align-items: center; justify-content: center; gap: .9rem; min-height: 4.8rem; margin-top: min(.6rem, .5vh); font-size: 1.85rem; line-height: 1.15; font-weight: 700; color: #5e1d08; text-align: left; }
 .pays svg { flex: none; width: 3.4rem; height: 3.4rem; }
-.stamp { position: absolute !important; left: 74%; top: 19%; padding: .5rem 1.6rem .7rem; font-size: 2.3rem; line-height: 1; white-space: nowrap; font-variant-caps: small-caps; letter-spacing: .06em; color: #a3260e; border: .3rem solid #a3260e; border-radius: .5rem; background: rgba(214,198,158,.72); transform: translate(-50%, 0) rotate(-13deg); opacity: 0; }
+.stamp { position: absolute !important; left: 71%; top: 20%; padding: .4rem 1.1rem .6rem; font-size: 1.9rem; line-height: 1; white-space: nowrap; font-variant-caps: small-caps; letter-spacing: .06em; color: #a3260e; border: .3rem solid #a3260e; border-radius: .5rem; background: rgba(214,198,158,.72); transform: translate(-50%, 0) rotate(-13deg); opacity: 0; }
 .promised .stamp { opacity: .92; }
 .scrap { display: flex; align-items: center; justify-content: center; gap: 2.6rem; margin-top: min(2.6rem, 2.2vh); }
 .scrap .note { flex: 0 1 46rem; font-size: var(--t-s); font-style: italic; color: #d9c7a4; text-shadow: 0 .1rem .3rem #000; }

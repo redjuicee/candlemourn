@@ -31,6 +31,7 @@ import { WorldLayer } from './world.ts';
 import { CONDITION_IDS, KINDNESS_IDS } from '../game/data/nights.ts';
 import { CONDITIONS, KINDNESSES, NIGHTS_UI } from '../game/words/nights.ts';
 import { Board, boardReading } from './nights/board.ts';
+import { watchCorner } from './nights/corner.ts';
 import { loadKind, Slip } from './nights/pictures.ts';
 import { itIsOver, SittingOver, sittingOver } from './nights/sitting.ts';
 import { nthCandle, Tonight } from './nights/tonight.ts';
@@ -69,7 +70,7 @@ class Interface implements Presenter {
     root.classList.toggle('calm', settings.reducedFlashes);
     this.world = new WorldLayer(root, g); this.map = new MapView(root); this.hud = new Hud(root, g.ps.cls); this.boss = new BossBar(root); this.speech = new Speech(root);
     this.names = new NameFeed(root); this.notices = new Notices(root); this.hints = new Hints(root); this.slip = new Slip(root); this.panel = new Pages(root, this.slip);
-    this.tonight = new Tonight(this.slip); this.map.el.append(this.tonight.el);
+    this.tonight = new Tonight(this.slip); this.map.el.append(this.tonight.el); watchCorner(this.map.el);
     this.death = new Death(root, get); this.naming = new Naming(root, get); const another = () => this.board.show(this.g, true);
     this.ending = new Ending(root, get, () => this.death.times, this.slip, another); this.morning = new SittingOver(root, get, this.slip, () => { if (this.g.home.board.length) another(); else this.g.commands.nextNight(); }); this.board = new Board(root);
     this.board.onLeave = () => { this.ending.again(); this.morning.again(); };

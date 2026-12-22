@@ -8,6 +8,7 @@ import { FINISHED } from '../../game/text.ts';
 import { TRAITS } from '../../game/words/nights.ts';
 import { Flag, h, Mover, Scale, screen, svg, Txt } from '../dom.ts';
 import type { Projector } from '../world.ts';
+import { corner } from './corner.ts';
 import { FLAME_MARK, TRAIT_MARK } from './marks.ts';
 
 const PLATES = 3, FAR = 14;
@@ -36,7 +37,8 @@ class Plate {
     this.bar.set(share); this.soft.set(this.lag); this.over.set(pointed);
     p.at(Transform.x[e]!, (HEAD[Model.id[e]!] ?? 2.2) * Math.max(0.5, Model.scale[e]!) + 0.35, Transform.z[e]!);
     // Whole on the screen, clear of the map and of the top edge.
-    const u = screen.unit, half = 170 * u; this.x = Math.max(half, Math.min(screen.w - half, p.x)); this.y = Math.max(above, Math.min(screen.h - screen.hud - 60 * u, p.y));
+    const u = screen.unit, half = 170 * u; this.y = Math.max(above, Math.min(screen.h - screen.hud - 60 * u, p.y));
+    this.x = Math.max(half, Math.min((this.y - 80 * u < corner.foot ? Math.min(screen.w, corner.left) : screen.w) - half, p.x));
     this.spot.to(this.x, this.y); this.on.set(p.visible || pointed);
   }
 }

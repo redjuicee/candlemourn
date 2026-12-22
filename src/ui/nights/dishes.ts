@@ -8,9 +8,10 @@ import type { Game } from '../../game/game.ts';
 import { UiSound } from '../../game/ids.ts';
 import { CLASSES } from '../../game/text.ts';
 import { KINDNESSES, NIGHTS_UI } from '../../game/words/nights.ts';
-import { Flag, h, Mover, onResize, Scale, screen, svg, TURN, Txt } from '../dom.ts';
+import { Flag, h, Mover, Scale, screen, svg, TURN, Txt } from '../dom.ts';
 import { pointerOver, uiSound } from '../shell.ts';
 import type { Projector } from '../world.ts';
+import { corner } from './corner.ts';
 import { placeKind } from './pictures.ts';
 
 /** Its bit among the parts of the interface that take the pointer. */
@@ -61,27 +62,24 @@ class Card {
 const OWN = ['own c0', 'own c1', 'own c2', 'own c3', 'own c4'].map((c) => c.split(' ')[1]!);
 
 export class Dishes {
-  private readonly box = h('div', 'dishes'); private readonly cards: Card[] = []; private readonly shown: Flag; private readonly fight: Flag; private readonly ask: Txt; private readonly askOn: Flag; private readonly askAt: Mover;
-  private version = -1; private n = 0; private over: Card | null = null; private going = 0; private asked = 0; private soon = 0; private g: Game | null = null;
+  private readonly box = h('div', 'dishes'); private readonly cards: Card[] = []; private readonly shown: Flag; /** What is said meanwhile is said higher up. */ private readonly table: Flag; private readonly fight: Flag; private readonly ask: Txt; private readonly askOn: Flag; private readonly askAt: Mover;
+  private version = -1; private n = 0; private over: Card | null = null; private going = 0; private asked = 0; private g: Game | null = null;
   /** Middle of the dishes that stand there now, or stood there a moment ago. */
-  private readonly mid = new Float32Array(2); /** The corner with the map: its left edge and its foot. */ private readonly corner = new Float32Array(2); private readonly map: () => Element | null; private readonly spots = new Float32Array(MOST * 2);
-  constructor(root: HTMLElement, map: () => Element | null) {
-    this.map = map; onResize(() => this.look());
+  private readonly mid = new Float32Array(2); private readonly spots = new Float32Array(MOST * 2);
+  constructor(root: HTMLElement) {
     const ask = h('p', 'ask'); this.box.append(ask); this.ask = new Txt(ask); this.askOn = new Flag(ask, 'on'); this.askAt = new Mover(ask);
     const take = (c: Card) => { const g = this.g; if (!g || c.offer < 0 || this.going > 0 || c.offer >= g.run.offers.length) return; uiSound(UiSound.Click); g.commands.takeKindness(c.offer); };
     for (let i = 0; i < MOST; i++) this.cards.push(new Card(this.box, (c) => { this.over = c; }, take));
-    root.append(this.box); this.shown = new Flag(this.box, 'on'); this.fight = new Flag(this.box, 'fight');
+    root.append(this.box); this.shown = new Flag(this.box, 'on'); this.table = new Flag(root, 'tabled'); this.fight = new Flag(this.box, 'fight');
   }
   /** She took this one: its label goes up, the others go out. */
   took(kind: number) { for (let i = 0; i < this.n; i++) if (this.cards[i]!.kind === kind) this.cards[i]!.el.classList.add('took'); }
 
-  /** Rare: what lies in the corner has changed, or the window has. */
-  private look() { const r = this.map()?.getBoundingClientRect(); this.corner[0] = r && r.width > 0 ? r.left : 1e9; this.corner[1] = r ? r.bottom : 0; }
   /** Dishes were set out, or one was taken. */
   private lay(g: Game) {
     const { offers, gifts } = g.run; this.version = g.run.version;
     if (offers.length === 0) { if (this.n > 0 && this.going <= 0) { this.going = 0.75; for (let i = 0; i < this.n; i++) { const c = this.cards[i]!; c.offer = -1; c.ring(0); if (!c.el.classList.contains('took')) c.el.classList.add('snuffed'); } this.letGo(); } return; }
-    this.going = 0; this.n = Math.min(MOST, offers.length); this.soon = 2;
+    this.going = 0; this.n = Math.min(MOST, offers.length);
     let x = 0, z = 0; for (let i = 0; i < this.n; i++) { x += offers[i]!.x; z += offers[i]!.z; } this.mid[0] = x / this.n; this.mid[1] = z / this.n;
     // From left to right as they stand in the picture: x minus z grows to the right, because the camera never turns.
     for (let i = 0, last = -1e9, lastAt = -1; i < this.n; i++) {
@@ -96,14 +94,13 @@ export class Dishes {
   private letGo() { if (this.over) { this.over = null; pointerOver(PART, false); } }
 
   /** busy: somebody is being hit just now. */
-  frame(g: Game, p: Projector, dt: number, busy: boolean, hidden: boolean) {
+  frame(g: Game, p: Projector, dt: number, busy: boolean, hidden: boolean, title: boolean) {
     this.g = g;
     if (g.run.version !== this.version) this.lay(g);
     if (this.going > 0 && (this.going -= dt) <= 0) { this.n = 0; for (let i = 0; i < MOST; i++) this.cards[i]!.on.set(false); }
     const x = Transform.x[g.player] ?? 0, z = Transform.z[g.player] ?? 0, mx = x - this.mid[0]!, mz = z - this.mid[1]!, seen = KINDNESS.dishes.seen + (this.shown.value ? 0.6 : 0);
     const show = this.n > 0 && !hidden && !g.home.inside && !g.ps.dead && mx * mx + mz * mz < seen * seen;
-    this.shown.set(show); if (!show) { this.letGo(); return; }
-    if (this.soon > 0 && --this.soon === 0) this.look();
+    this.shown.set(show); this.table.set(show); if (!show) { this.letGo(); return; }
     const u = screen.unit, n = this.n, offers = g.run.offers;
     // Which one is meant: what the pointer is on, then what she stands by.
     let lit = this.over, near = 1.05;
@@ -117,8 +114,10 @@ export class Dishes {
     // Above, the labels stand on their feet; below, they hang from their heads.
     let foot = below ? Math.min(floor - tall, low + 30 * u) : Math.min(floor, top - 34 * u), right = screen.w - 6 * u;
     // Clear of the map and what stands under it: beside that, or where there is no room for all of them, below it.
-    const edge = this.corner[0]! - 6 * u, under = this.corner[1]! + 8 * u;
+    const edge = corner.left, under = corner.foot;
     if ((below ? foot : foot - tall) < under && mid + half > edge) { if (half * 2 <= edge) right = edge; else foot = below ? Math.max(foot, Math.min(floor - tall, under)) : Math.max(foot, Math.min(floor, under + tall)); }
+    // And of what is being said just now, at the top.
+    if (title) foot = Math.max(foot, Math.min(floor - (below ? tall : 0), screen.h * 0.24 + (below ? 0 : tall)));
     const cx = half * 2 > right ? right / 2 : Math.max(half + 2 * u, Math.min(right - half, mid));
     for (let i = 0; i < n; i++) {
       const c = this.cards[i]!, X = cx - half + each * (i + 0.5); p.at(this.spots[i * 2]!, 0.3, this.spots[i * 2 + 1]!);
@@ -128,5 +127,5 @@ export class Dishes {
     if (this.asked > 0 && this.asked < 9 && !busy) this.asked += dt;
     this.askOn.set(this.asked > 0 && this.asked < 9 && !busy && this.going <= 0); this.askAt.to(cx, below ? foot + tall + 6 * u : foot - tall - 34 * u);
   }
-  clear() { this.version = -1; this.n = 0; this.going = 0; this.letGo(); for (let i = 0; i < MOST; i++) this.cards[i]!.on.set(false); this.shown.set(false); }
+  clear() { this.version = -1; this.n = 0; this.going = 0; this.letGo(); for (let i = 0; i < MOST; i++) this.cards[i]!.on.set(false); this.shown.set(false); this.table.set(false); }
 }

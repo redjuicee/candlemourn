@@ -13,6 +13,7 @@ import { settings } from './settings.ts';
 import { setMark, slotMark } from './atlas.ts';
 import { shell } from './shell.ts';
 import { Dishes } from './nights/dishes.ts';
+import { seeCorner } from './nights/corner.ts';
 import { Remembered } from './nights/remembered.ts';
 
 /** Items on the floor live in `ps.floorItems` once the combat side is in; before that, whoever set `shell.lootItem`. */
@@ -358,7 +359,7 @@ export class WorldLayer {
   /** Somebody is being hit just now; a page or the large map lies over everything. */ busy = false; covered = false;
   private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall; private readonly lost: Lost; private readonly signs: Signs; private readonly dishes: Dishes; private readonly remembered: Remembered;
   constructor(root: HTMLElement, g: Game) {
-    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root, () => root.querySelector('.mini'));
+    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
   }
   /** A kindness was taken: index into KINDNESS_IDS. */
   took(kind: number) { this.dishes.took(kind); }
@@ -370,8 +371,8 @@ export class WorldLayer {
   heal(x: number, y: number, z: number, amount: number) { if (settings.damageNumbers) this.numbers.add(this.projector, -2, x, y + 1.6, z, amount, 4); }
   frame(v: View, g: Game, dt: number) {
     const p = this.projector;
-    p.read(v);
-    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered);
+    p.read(v); seeCorner(g);
+    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
   }
   clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); }
   rehearse(on: boolean) { this.loot.rehearse(on); }

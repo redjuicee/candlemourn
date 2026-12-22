@@ -41,5 +41,5 @@ export class SittingOver {
   /** The board was put away again: the page is under it. */
   again() { this.go?.focus({ preventScroll: true }); }
   key(e: KeyboardEvent) { if (!this.open) return false; if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) this.go?.click(); } return true; }
-  frame(dt: number) { if (this.open && this.early.value && (this.age += dt) >= UP_AFTER) { this.early.set(false); this.go?.focus({ preventScroll: true }); } }
+  frame(dt: number) { if (this.open && this.early.value && (this.age += dt) >= UP_AFTER) { this.early.set(false); this.go?.focus({ preventScroll: true }); } } // alloc-ok: once, when it may be pressed
 }
