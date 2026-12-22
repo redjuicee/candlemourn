@@ -17,10 +17,6 @@ const china = (b: Bench, t: number, gain: number) => { const f = 1100 + b.rng.ne
 
 /** More nights (docs/NIGHTS.md): dishes, kindnesses, the well-remembered, stubs of candle. */
 export const NIGHTS_SOUNDS = {
-  /** Many at once: a big bell touched, not rung, by somebody who does not want to wake anyone. Played slower the more there were. */
-  manyBell: { len: 3.4, takes: 1, loud: -24, prio: 7, room: 0.7, make(b) { b.modes({ f: [98, 196, 233, 294, 392, 523], g: [1, 0.8, 0.45, 0.3, 0.25, 0.08], d: [3.2, 2.2, 1.7, 1.2, 0.8, 0.4], gain: 0.5, a: 0.008, spread: 0.002 }); } },
-  /** The great skill can be used again: a wick takes, and two notes come with it. */
-  greatReady: { len: 1.1, takes: 1, loud: -29, prio: 5, room: 0.3, make(b) { wick(b, 0, 0.5); glow(b, 0.03, [69, 76], 0.05, 0.85, 0.2, 0.09); } },
   // ---------------------------------------------------------------- dishes
   /** Three dishes put down one after the other, and their ends of candle catch. */
   kindSet: { len: 1.5, takes: 2, loud: -23, prio: 6, room: 0.4, make(b) { for (let i = 0; i < 3; i++) { const t = 0.02 + i * 0.17; pewter(b, t, 0.9); wick(b, t + 0.12, 0.55); } glow(b, 0.25, [74, 78, 81], 0.12, 0.9, 0.05, 0.17); } },
@@ -107,4 +103,12 @@ export const NIGHTS_SOUNDS = {
   nightNoMoon: { len: 3.6, takes: 1, loud: -23, prio: 7, room: 0.7, make(b) { b.noise({ a: 0.5, d: 2.2, type: 'lp', f0: 900, f1: 380, f2: 120, gain: 1 }); glow(b, 0.6, [38, 44], 0.9, 2, 0.16); b.throat({ t: 1.5, a: 0.08, d: 0.5, f0: 370, f1: 345, vowel: OO, buzz: 0.25, air: 0.4, gain: 0.35 }).throat({ t: 2.2, a: 0.1, hold: 0.2, d: 0.7, f0: 350, f1: 330, vowel: OO, buzz: 0.25, air: 0.4, gain: 0.35 }); } },
   /** Fog, and somewhere out in it a bell with a cloth round it. */
   nightFog: { len: 4.4, takes: 1, loud: -23, prio: 7, room: 0.8, make(b) { b.noise({ a: 1.1, hold: 0.4, d: 2, type: 'lp', f0: 260, f1: 480, f2: 220, gain: 1 }); for (const [t, g] of [[0.5, 1], [2.1, 0.6]] as const) b.modes({ t, f: [174, 349, 415, 523], g: [1, 0.5, 0.25, 0.1], d: [2, 1.1, 0.7, 0.4], a: 0.012, gain: 0.5 * g }); } },
+} satisfies Record<string, SoundSpec>;
+
+/** What a fight says back (engine/moments.ts). Last in the list of sounds: what a sound is made of hangs on its place in it. */
+export const MOMENT_SOUNDS = {
+  /** Many at once: a big bell touched, not rung, by somebody who does not want to wake anyone. Played slower the more there were. */
+  manyBell: { len: 3.4, takes: 1, loud: -24, prio: 7, room: 0.7, make(b) { b.modes({ f: [98, 196, 233, 294, 392, 523], g: [1, 0.8, 0.45, 0.3, 0.25, 0.08], d: [3.2, 2.2, 1.7, 1.2, 0.8, 0.4], gain: 0.5, a: 0.008, spread: 0.002 }); } },
+  /** The great skill can be used again: a wick takes, and two notes come with it. */
+  greatReady: { len: 1.1, takes: 1, loud: -29, prio: 5, room: 0.3, make(b) { wick(b, 0, 0.5); glow(b, 0.03, [69, 76], 0.05, 0.85, 0.2, 0.09); } },
 } satisfies Record<string, SoundSpec>;
