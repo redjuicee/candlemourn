@@ -37,10 +37,10 @@ export class Flames {
       // Teardrop: wide low, drawn to a point.
       const w: N = max(h.oneMinus(), 0).pow(0.8).mul(smoothstep(-0.1, 0.22, h)).mul(0.17).add(0.0005);
       const d: N = x.abs().div(w).toVar();
-      const body: N = smoothstep(1.0, 0.25, d).mul(smoothstep(0, 0.05, y)).mul(smoothstep(1.0, 0.8, h)).toVar();
-      const core: N = smoothstep(0.75, 0.0, d).mul(smoothstep(0.75, 0.1, h)).mul(smoothstep(0, 0.07, y)).toVar();
-      const blue: N = smoothstep(0.16, 0.02, y).mul(body);
-      const halo: N = smoothstep(0.5, 0.0, length(vec2(x, p.y.sub(0.42).mul(0.8)))).toVar();
+      const body: N = smoothstep(0.25, 1.0, d).oneMinus().mul(smoothstep(0, 0.05, y)).mul(smoothstep(0.8, 1.0, h).oneMinus()).toVar();
+      const core: N = smoothstep(0.0, 0.75, d).oneMinus().mul(smoothstep(0.1, 0.75, h).oneMinus()).mul(smoothstep(0, 0.07, y)).toVar();
+      const blue: N = smoothstep(0.02, 0.16, y).oneMinus().mul(body);
+      const halo: N = smoothstep(0.0, 0.5, length(vec2(x, p.y.sub(0.42).mul(0.8)))).oneMinus().toVar();
       const col: N = mix(vec3(1.0, 0.24, 0.03), vec3(1.0, 0.60, 0.17), core).mul(body.mul(3.4).add(core.mul(6))).add(vec3(0.1, 0.25, 1).mul(blue).mul(0.9));
       const glow: N = vec3(1.0, 0.38, 0.09).mul(halo.mul(halo).mul(halo)).mul(0.35);
       const k: N = shape.y.mul(softDepth(0.12, viewZ));

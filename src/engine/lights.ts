@@ -274,7 +274,7 @@ export class LightGrid {
           const f: N = d2.div(r2).toVar();
           const fall: N = saturate(f.mul(f).oneMinus());
           const soft: N = options.minDistance === undefined ? B.w.abs() : max(B.w.abs(), options.minDistance);
-          const radiance: N = B.xyz.mul(fall.mul(fall).mul(entry.g).div(d2.add(soft))).mul(this.shadow(id, toLight, A.w, B.w, options.characters === true));
+          const radiance: N = B.xyz.mul(fall.mul(fall).mul(entry.g).div(d2.add(soft).max(1e-4))).mul(this.shadow(id, toLight, A.w, B.w, options.characters === true));
           visit(toLight, radiance);
         });
       });
