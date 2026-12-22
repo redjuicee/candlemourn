@@ -19,7 +19,7 @@ export const KNOCK = {
   flame: 3.5, flameRest: 0.5,
   start: 1.9, memory: 0.7,
   /** Whoever is knocked is named for this long: they all go for that one, from this far, and hit it this much harder. */
-  named: 6, nameReach: 15, harder: 1.3,
+  named: 6, nameReach: 15, harder: 1.2,
 } as const;
 
 /** A guest. Health is a share of hers, so a coat of hers keeps them warm too; what they do grows with her power. */
@@ -46,7 +46,7 @@ export const GUEST = {
 export const ASK = { cost: 20, contact: 0.3, total: 0.55, beside: 1.25 } as const;
 
 export const LIFT = {
-  cost: 16, cooldown: 6, contact: 0.2, total: 0.5,
+  cost: 16, cooldown: 7, contact: 0.2, total: 0.5,
   /** They are there this long after she nods. */
   rush: 0.28, reach: 9, radius: 2.6, damage: 15, each: 5, push: 3, stun: 1, high: 1.15, air: 0.55,
   /** Her own small blow, with nobody there. */

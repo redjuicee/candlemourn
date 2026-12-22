@@ -46,8 +46,12 @@ def ribbons(x, z, side=1, long=0.8, seed=0, two=True):
     """Crape tied to a staff, falling and blowing a little."""
     for i, m in enumerate((black(), white()) if two else (black(),)):
         s = side * (1 if i == 0 else 0.62)
-        pts = [(x, -0.06, z), (x + s * 0.2, -0.12 - i * 0.03, z - 0.05), (x + s * 0.32, -0.1, z - long * 0.38), (x + s * (0.5 - i * 0.1), -0.12, z - long * 0.68), (x + s * (0.42 + i * 0.12), -0.08, z - long)]
-        tube(pts, [0.03, 0.1, 0.12, 0.11, 0.09], m, n=40, seg=10, flat=0.22)
+        d = i * 0.1
+        pts = [(x, -0.08, z), (x + s * 0.16, -0.12 - d, z + 0.03), (x + s * 0.27, -0.13 - d, z - long * 0.2), (x + s * 0.2, -0.12 - d, z - long * 0.42), (x + s * 0.36, -0.13 - d, z - long * 0.62), (x + s * (0.3 + d), -0.12 - d, z - long * 0.82), (x + s * (0.46 + d), -0.1 - d, z - long)]
+        tube(pts, [0.03, 0.055, 0.066, 0.06, 0.068, 0.06, 0.066], m, n=60, seg=10, flat=0.2)
+        # the bow
+        for q in (-1, 1):
+            tube([(x, -0.1, z), (x + q * 0.13, -0.17 - d, z + 0.1 + d * 0.4), (x + q * 0.2, -0.16 - d, z + 0.01), (x, -0.1, z)], [0.02, 0.045, 0.045, 0.02], m, n=30, seg=8, flat=0.3)
     ring(0.1, 0.035, black(), xf=T(x, 0, z) @ R(-14 * side), wide=2.2)
 
 
@@ -143,8 +147,10 @@ def bidder_3():  # Close Ranks: hats, seen from above, all the way round.
 @skill
 def bidder_4():  # Black Horse: out of the dark, with his plume up.
     head = [(-0.98, -0.36), (-1.04, -0.14), (-0.9, 0.06), (-0.62, 0.3), (-0.36, 0.6), (-0.2, 0.78), (-0.16, 1.04), (0.0, 0.86), (0.1, 0.96), (0.14, 0.74), (0.42, 0.5), (0.7, 0.1), (0.92, -0.42), (1.02, -1.1), (-0.12, -1.1), (-0.12, -0.72), (-0.22, -0.38), (-0.42, -0.28), (-0.62, -0.36), (-0.8, -0.46)]
-    hide = mat('hide', (0.016, 0.016, 0.02), 0.32, vary=0.35, bump=0.15, bump_scale=30)
-    plate(head, 0.42, hide, bevel=0.15, smooth_n=160)
+    hide = mat('hide', (0.045, 0.045, 0.055), 0.36, vary=0.35, bump=0.15, bump_scale=30)
+    for y, k in ((0.0, 0.05), (-0.1, 0.05), (-0.17, 0.045)):  # built up in layers, so the cheek stands out
+        q = 1 - abs(y) * 0.55
+        plate([((a + 0.02) * q - 0.02, (b + 0.12) * q - 0.12) for a, b in head], 0.14, hide, bevel=k, smooth_n=120, xf=T(0, y, 0))
     le, br = leather(), brass()
     for a, b in (((-0.86, 0.1), (-0.62, -0.34)), ((-0.3, 0.66), (-0.16, -0.42)), ((-0.72, -0.02), (-0.2, 0.36))):
         tube([(a[0], -0.23, a[1]), ((a[0] + b[0]) / 2, -0.25, (a[1] + b[1]) / 2), (b[0], -0.23, b[1])], 0.035, le, n=12, flat=0.6)

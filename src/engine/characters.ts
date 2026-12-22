@@ -202,7 +202,7 @@ export class Characters implements Presenter {
     m.aoNode = color.a;
     m.roughnessNode = saturate(surface.x.add(noise.sub(0.5).mul(0.25))).clamp(0.12, 1);
     m.metalnessNode = surface.y;
-    const heat: N = max(max(flame, glow), 0), cold: N = smoothstep(-0.4, -0.6, glow);
+    const heat: N = max(max(flame, glow), 0), cold: N = saturate(glow.mul(-4).sub(1));
     const nw: N = nWorld.div(max(nWorld.length(), 1e-5)).toVar();
     const toEye: N = cameraPosition.sub(positionWorld), eye: N = toEye.div(max(toEye.length(), 0.001));
     const rim: N = saturate(float(1).sub(saturate(dot(cameraViewMatrix.mul(vec4(eye, 0)).xyz, normalView)))).toVar();

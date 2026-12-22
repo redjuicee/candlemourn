@@ -200,7 +200,7 @@ function leave(g: Game, i: number, e: number) {
 
 export function stepGuests(g: Game, dt: number) {
   const p = g.player, px = Transform.x[p]!, pz = Transform.z[p]!, calm = g.level.state !== 'playing' && g.level.state !== 'dead', v2 = Motion.vx[p]! * Motion.vx[p]! + Motion.vz[p]! * Motion.vz[p]!;
-  if (company.owed > 0 && !g.home.inside && g.home.passing === 0) {
+  if (company.owed > 0 && !g.ps.dead && !g.home.inside && g.home.passing === 0) {
     heading = Transform.rot[p]!;
     for (let k = 0; k < company.owed; k++) { const s = besideHer(g, Math.PI + (k & 1 ? 1 : -1) * (0.5 + (k >> 1) * 0.6), 1.7); invite(g, s[0]!, s[1]!, 0, 1); }
     company.owed = 0;
