@@ -37,12 +37,12 @@ export function tollman(g: Game, e: number) {
     const a = spec.attack2;
     beginAttack(e, Clip.attack2, a, SkillId.TollSweep);
     strike(g, e, SkillId.TollSweep, TelegraphShape.Cone, Transform.x[e]!, Transform.z[e]!, Brain.aimX[e]!, Brain.aimZ[e]!, a.reach, a.spread, a.windup, a.damage, a.push, true);
-    Brain.cd1[e] = rested(g, a) + a.windup; Brain.cd0[e] = ctx.time + a.windup + a.recover + 0.3;
+    Brain.cd1[e] = rested(g, e, a) + a.windup; Brain.cd0[e] = ctx.time + a.windup + a.recover + 0.3;
   } else if (d < TOLLMAN.slamAhead + spec.attack.reach - 0.4 && off < 0.4 && takeToken(e)) {
     const a = spec.attack;
     beginAttack(e, Clip.attack, a, SkillId.TollSlam);
     strike(g, e, SkillId.TollSlam, TelegraphShape.Circle, slamX(e), slamZ(e), Brain.aimX[e]!, Brain.aimZ[e]!, a.reach, 0, a.windup, a.damage, a.push, true);
-    Brain.cd0[e] = rested(g, a) + a.windup;
+    Brain.cd0[e] = rested(g, e, a) + a.windup;
   }
 }
 const slamX = (e: number) => Transform.x[e]! + Brain.aimX[e]! * TOLLMAN.slamAhead;

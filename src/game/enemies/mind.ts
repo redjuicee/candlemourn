@@ -4,13 +4,16 @@ import { Brain, Motion, Transform, Zone } from '../components.ts';
 import type { Game } from '../game.ts';
 import { PATCHES } from '../data/skills.ts';
 import { ModelId, Side } from '../ids.ts';
-import { CROWD, HOUND, VIEW } from '../data/enemies.ts';
+import { CONDITIONS_DO, CROWD, HOUND, PERCEPTION, VIEW } from '../data/enemies.ts';
+import { deadFar, deadSight, deadSpeed, under } from '../foes.ts';
 
 /** Private states of a Brain. Sleeping ones come first: anything below `Alert` has not noticed the player. */
 export const S = {
   Idle: 0, Wander: 1, Lie: 2, Work: 3,
   Alert: 8, Rise: 9, Hunt: 10, Attack: 11, Recover: 12, Stagger: 13, Stun: 14, Return: 15, Calm: 16,
   Circle: 20, Rush: 21, Baulk: 22, Retreat: 23, Flee: 24, Stuck: 25,
+  /** One of the well-remembered at something of its own (systems/elites.ts): stands and looks at her until the time is up. */
+  Call: 26,
 } as const;
 
 /** What only the enemies need to know about an enemy, beside Brain. Same layout as a component. */
@@ -41,6 +44,10 @@ export const Mind = {
   /** Way home. */
   way: new Float32Array(MAX_ENTITIES * 24), wayCount: new Uint8Array(MAX_ENTITIES), wayAt: new Uint8Array(MAX_ENTITIES), pathSlot: new Int8Array(MAX_ENTITIES),
   gait: f(),
+  /** How much faster than its kind this one is, how much sooner it is rested, and how it glows by itself: 1, 1 and 0 but for the well-remembered. */
+  quick: f(), rest: f(), ember: f(),
+  /** 1: it was finished once already tonight, or was only called over. Nobody is paid for it, and it stays down. */
+  again: new Uint8Array(MAX_ENTITIES),
   /** The one of her company it is after (handle, 0: she herself), until when it keeps to that one, and who of them hit it last. See allies.ts. */
   ally: new Int32Array(MAX_ENTITIES), allyUntil: f(), hitBy: new Int32Array(MAX_ENTITIES),
 };
@@ -49,7 +56,7 @@ export function clearMind(e: number) {
   const m = Mind;
   m.vx[e] = m.vz[e] = m.flinch[e] = m.wakeAt[e] = m.hurt[e] = m.t0[e] = m.t1[e] = m.heading[e] = m.turnAt[e] = m.gait[e] = m.yieldUntil[e] = m.hitAt[e] = m.endAt[e] = m.angle[e] = m.homeRot[e] = 0;
   m.sees[e] = m.direct[e] = m.standing[e] = m.skill[e] = m.landed[e] = m.count[e] = m.wayCount[e] = m.wayAt[e] = m.pose[e] = 0;
-  m.ally[e] = m.allyUntil[e] = m.hitBy[e] = 0;
+  m.ally[e] = m.allyUntil[e] = m.hitBy[e] = m.ember[e] = m.again[e] = 0; m.quick[e] = m.rest[e] = 1;
   m.sensed[e] = -100; m.hurt[e] = -50; m.walk[e] = -1; m.ring[e] = -1; m.side[e] = 1; m.pathSlot[e] = -1;
 }
 
@@ -65,7 +72,10 @@ export const ctx = {
   lull: false, nextLob: 0, rushers: 0,
   /** The planted candle that draws the weak, if one burns. */
   lure: false, lureX: 0, lureZ: 0,
-  houndsAfraid: false, slowWax: false, itemsSeen: -1,
+  houndsAfraid: false, slowWax: false,
+  /** What the notice makes of them (game/foes.ts): how fast, how well they see, how far they keep her in mind, how many dogs run in at once. */
+  speed: 1, sight: 1, far: PERCEPTION.tooFar as number, dogs: HOUND.rushers as number,
+  itemsSeen: -1,
   lastX: 0, lastZ: 0, started: false,
 };
 
@@ -93,6 +103,7 @@ export function readWorld(g: Game, dt: number, zones: Query, brains: Query) {
     her.e = p; her.x = c.px; her.z = c.pz; her.r = c.pr; her.vx = c.pvx; her.vz = c.pvz; her.fx = c.fx; her.fz = c.fz;
   }
   c.lantern = g.ps.lanternRadius; c.orbit = clamp(c.lantern + HOUND.outside, HOUND.min, HOUND.max);
+  c.speed = deadSpeed(g); c.sight = deadSight(g); c.far = deadFar(g, PERCEPTION.tooFar); c.dogs = under(g, 'dogs') ? CONDITIONS_DO.dogs.rushers : HOUND.rushers;
   c.maxTokens = g.level.bossPhase > 0 ? CROWD.tokensWithOsmer : CROWD.tokens;
   if (c.itemsSeen !== g.ps.itemsVersion) {
     c.itemsSeen = g.ps.itemsVersion; c.houndsAfraid = c.slowWax = false;

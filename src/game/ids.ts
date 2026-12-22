@@ -37,6 +37,8 @@ export const SkillId = {
   Reap: 1, Lance: 2, Censer: 3, Vigil: 4, Snuff: 5, Dawnfall: 6, Wickstep: 7, Chrism: 8,
   // The dead.
   TallowSwipe: 16, TallowLunge: 17, HoundLeap: 18, WaxLob: 19, WaxPuddle: 20, LadleSwipe: 21, TollSlam: 22, TollSweep: 23,
+  /** What the well-remembered do besides (systems/elites.ts): Ev.TraitDone says which trait. */
+  Remembered: 24,
   OsmerSweep: 32, OsmerFloor: 33, OsmerReach: 34, OsmerSnuffout: 35, OsmerSummon: 36, OsmerFrenzy: 37,
   // The other classes, eight numbers each in the order of the bar; Chrism (8) is everybody's. The last of each eight is for what their skills leave behind.
   Toll: 40, Peal: 41, PassingBell: 42, Muffle: 43, Sally: 44, NineTailors: 45, Backstroke: 46, Hum: 47,

@@ -1,0 +1,52 @@
+/**
+ * What tonight does to the dead, and to her: from the night, from how deep a sitting has gone (docs/NIGHTS.md, 4) and from the
+ * condition on the notice (3). The one place that says it; everybody else asks. Nothing here allocates or remembers anything.
+ */
+import { BIG, CONDITIONS_DO as C } from './data/enemies.ts';
+import { DEEPEST_FINDS, growth, NIGHT } from './data/home.ts';
+import { CONDITION_IDS, PAY_IDS, SITTING, type ConditionId, type PayId } from './data/nights.ts';
+import type { Game } from './game.ts';
+
+/** Whether tonight's notice has this condition; `pays` whether it pays that. */
+export const under = (g: Game, id: ConditionId) => g.run.notice !== null && CONDITION_IDS[g.run.notice.condition] === id;
+export const pays = (g: Game, id: PayId) => g.run.notice !== null && PAY_IDS[g.run.notice.pay] === id;
+export const isBig = (model: number) => BIG.includes(model);
+
+/** Nights past the last that grows. Only a sitting goes on from there, and only by as many candles as it has put out. */
+export const beyond = (g: Game) => Math.min(g.run.depth, Math.max(0, g.home.night - NIGHT.last));
+
+const thin = (g: Game) => (under(g, 'thinSkin') ? C.thinSkin.both : 1);
+/** The dead: times the health and the damage they have on the first night. */
+export const deadHealth = (g: Game, model: number) => (1 + NIGHT.hp * growth(g.home.night) + SITTING.beyond.hp * beyond(g)) * (under(g, 'bigFamily') ? C.bigFamily.hp : under(g, 'outing') && isBig(model) ? C.outing.hp : 1);
+export const deadPower = (g: Game) => (1 + NIGHT.damage * growth(g.home.night) + SITTING.beyond.damage * beyond(g)) * thin(g) * (under(g, 'bigFamily') ? C.bigFamily.damage : 1);
+/** Whoever keeps the candle. */
+export const bossHealth = (g: Game) => 1 + NIGHT.osmerHp * growth(g.home.night) + SITTING.beyond.hp * beyond(g);
+export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(g.home.night) + SITTING.beyond.damage * beyond(g)) * thin(g);
+/** Asked at every blow: after midnight they hit harder by the minute. */
+export const lateness = (g: Game) => (under(g, 'midnight') ? 1 + C.midnight.more * Math.max(0, (g.level.seconds - C.midnight.from) / 60) : 1);
+/** How fast they walk and how soon they are rested. Never how long a blow is announced. */
+export const deadSpeed = (g: Game) => (under(g, 'coffee') ? C.coffee.speed : 1);
+/** Share of the usual distance from which they notice her, and how far off they still know where she is. */
+export const deadSight = (g: Game) => (under(g, 'fog') ? C.fog.sight : under(g, 'quiet') ? C.quiet.sight : 1);
+export const deadFar = (g: Game, usual: number) => (under(g, 'fog') ? Math.min(usual, C.fog.far) : usual);
+/** How far the news goes through a pack from the one she woke. */
+export const deadHear = (g: Game) => (under(g, 'quiet') ? C.quiet.hears : Infinity);
+/** How many times its size a pack of `count` is. */
+export function packSize(g: Game, count: number): number {
+  const k = under(g, 'bigFamily') ? C.bigFamily.packs : under(g, 'quiet') ? C.quiet.packs : 1;
+  return k === 1 || count < 2 ? count : Math.max(count, Math.min(C.mostInPack, Math.ceil(count * k)));
+}
+
+/** Hers: the reach of her light, how much Flame she can carry, how hard everything of hers hits, and how much harder her skills. */
+export const herLight = (g: Game) => (under(g, 'noMoon') ? C.noMoon.light : under(g, 'fog') ? C.fog.light : 1);
+export const herFlame = (g: Game) => (under(g, 'shortOfOil') ? C.shortOfOil.flame : 1);
+export const herHand = thin;
+export const herSkills = (g: Game) => (under(g, 'shortOfOil') ? C.shortOfOil.skills : 1);
+/** Whether lamps, and the house behind their doors, mend her. */
+export const lampsMend = (g: Game) => !under(g, 'lampsUnwell');
+/** Times as long that something burns on the floor. */
+export const burnsFor = (g: Game) => (under(g, 'warm') ? C.warm.longer : 1);
+
+/** Pennies tonight, and the levels a sitting adds to what is found. */
+export const pennyShare = (g: Game) => 1 + SITTING.pennies * g.run.depth;
+export const deeperFinds = (g: Game) => SITTING.items * Math.min(DEEPEST_FINDS, g.run.depth);

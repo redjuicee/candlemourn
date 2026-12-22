@@ -3,11 +3,14 @@ import { Ev } from '../../core/events.ts';
 import { Rng } from '../../core/math.ts';
 import type { PackSpec, PointSpec, SpawnSpec } from '../../world/types.ts';
 import { play } from '../anim.ts';
-import { Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
-import { S } from '../enemies/mind.ts';
+import { Brain, Corpse, Elite, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
+import { CONDITIONS_DO, ENEMIES } from '../data/enemies.ts';
+import { Mind, S } from '../enemies/mind.ts';
+import { isBig, lampsMend, packSize, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
-import { Clip, Rarity, Side, SkillId, type Place } from '../ids.ts';
+import { Clip, ModelId, Rarity, Side, SkillId, type Place } from '../ids.ts';
 import { fighters } from '../spatial.ts';
+import { crown, lastOf, leadersFor, packOf, type Leader } from './elites.ts';
 import { onLevelFloor } from './movement.ts';
 import { dealFinished, related, type FinishedKind } from '../text.ts';
 
@@ -37,9 +40,13 @@ export const LEVEL = {
   /** Seconds a rising pack takes to come up out of the wax. */
   form: 0.7,
   respawnShield: 2.5,
+  /** Seconds between going out for the last time and morning. */
+  morning: 2.4,
   /** Stand a while: within `near` of a lamp that burns, with nobody awake within `peace`, she mends this share of her health a second, from `after` seconds since the last blow. */
   rest: { near: 3.2, peace: 9, share: 0.09, after: 2 },
 } as const;
+/** Bodies that may be waiting to get up once more. */
+const AGAIN = 160;
 const KIND: readonly (FinishedKind | null)[] = [null, 'tallowed', 'tallowed', 'hound', 'chandler', 'tollman', null];
 
 export function createLevelSystem(hooks: LevelHooks): System {
@@ -52,6 +59,11 @@ export function createLevelSystem(hooks: LevelHooks): System {
   const forming = new Int32Array(96); let formed = 0;
   let placeIn: Place = 'stair', placeFor = 0, namedAt = 0, unnamed = 0, nextName = 0, wantRespawn = false, chrismTaken = false, sealed = false, lastLamp = -1, mended = 0;
   let peaceful = false;
+  /** The well-remembered: who they are, which of them leads which pack, and which packs have a big one of their own already. */
+  let leaders: Leader[] = [], leads = new Int16Array(0), hasBig = new Uint8Array(0), models: number[] = [];
+  /** Those who will get up once more: where, who, how strong they were, when, and the body that lies there until then. */
+  const up = { n: 0, x: new Float32Array(AGAIN), z: new Float32Array(AGAIN), rot: new Float32Array(AGAIN), model: new Uint8Array(AGAIN), level: new Uint8Array(AGAIN), pack: new Int32Array(AGAIN), at: new Float64Array(AGAIN), body: new Int32Array(AGAIN) };
+  let morningAt = 0;
   const out = new Float32Array(2);
 
   return {
@@ -61,6 +73,11 @@ export function createLevelSystem(hooks: LevelHooks): System {
       events = g.events.reader();
       packs = d.packs ?? [];
       cursor = new Int16Array(packs.length).fill(-1); quota = new Int16Array(packs.length);
+      leaders = leadersFor(g); leads = packOf(leaders, packs); up.n = 0; morningAt = 0;
+      models = d.spawns.map((s) => s.model);
+      hasBig = Uint8Array.from(packs, (k) => (d.spawns.slice(k.first, k.first + k.count).some((s) => isBig(s.model)) ? 1 : 0));
+      // A sitting goes on with a full lantern.
+      if (g.run.depth > 0) g.ps.flame = g.ps.flameMax;
       const rng = new Rng(d.seed ^ 0x5a110);
       decks = dealFinished(() => rng.next());
       deck.tallowed = deck.hound = deck.chandler = deck.tollman = 0;
@@ -71,11 +88,12 @@ export function createLevelSystem(hooks: LevelHooks): System {
     step(g, dt) {
       const { level, ps } = g, p = g.player;
       listen(g);
-      form(g, dt);
+      form(g, dt); standUp(g);
       if (p < 0) return;
-      if (wantRespawn) { wantRespawn = false; if (ps.dead) respawn(g); }
+      if (wantRespawn) { wantRespawn = false; if (ps.dead && !g.run.over) respawn(g); }
       // He fell while she was out. It is over, and she is needed: she gets up where she lies.
-      if (ps.dead && fallen(g)) rise(g, Transform.x[p]!, Transform.z[p]!);
+      if (ps.dead && fallen(g)) { if (g.run.over) forgive(g); rise(g, Transform.x[p]!, Transform.z[p]!); }
+      if (g.run.over && level.state === 'dead' && g.time >= morningAt) level.state = 'ended';
       if (level.state === 'playing' || level.state === 'dead') level.state = ps.dead ? 'dead' : 'playing';
       // Time stands still for the abbey while she sits by the fire. Whatever was about to come waits until she is back.
       if (g.home.inside) { placeFor = 0; return; }
@@ -98,10 +116,15 @@ export function createLevelSystem(hooks: LevelHooks): System {
     const { type, c, a } = g.events, { level } = g;
     while (events.next()) {
       const i = events.i;
+      if (type[i] === Ev.PlayerDead) wentOut(g);
       if (type[i] !== Ev.Death || a[i] === g.player) continue;
+      if (under(g, 'again')) later(g, a[i]!);
+      const known = g.world.has(a[i]!, Elite) ? Elite.name[a[i]!]! : -1;
       const kind = KIND[c[i]!];
       if (!kind) continue;
       level.kills++; unnamed++;
+      // Somebody who is remembered twice over has a name of their own, and it is always said, once both halves are gone.
+      if (known >= 0) { if (lastOf(g, a[i]!)) { level.finished.push(known); namedAt = g.time; unnamed = 0; } continue; }
       // The first one always, so that the player learns what the lines are; a Tollman always, because he is somebody.
       if (level.finished.length > 0 && kind !== 'tollman' && (g.time - namedAt < LEVEL.namePause || unnamed < nextName)) continue;
       const pile = decks[kind], at = deck[kind];
@@ -139,6 +162,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       if (k.minLamps > 0 && k.room === here && d2 < LEVEL.unseen * LEVEL.unseen) continue;
       cursor[i] = 0;
       quota[i] = k.fixed ? k.count : Math.ceil(k.count * Math.min(1, 0.62 + 0.19 * lit));
+      quota[i] = packSize(g, quota[i]!);
     }
   }
   /** Makes a few of those that were called. */
@@ -148,11 +172,57 @@ export function createLevelSystem(hooks: LevelHooks): System {
     for (let i = 0; i < packs.length && left > 0; i++) {
       const k = packs[i]!;
       while (cursor[i]! >= 0 && cursor[i]! < quota[i]! && left > 0) {
-        const s = spawns[k.first + cursor[i]!]!;
-        cursor[i] = cursor[i]! + 1; left--;
-        const e = hooks.spawnEnemy(g, s.model, s.x, s.z, s.rot, k.id, s.pose, k.wave >= 0 ? Math.max(1, lv - 1) : lv, s.clip, s.pace);
+        // More of them than there are places for: the rest stand beside those.
+        const at = cursor[i]!, more = at >= k.count, s = spawns[k.first + at % k.count]!, who = leads[i]! >= 0 && leaders[leads[i]!]!.at === at ? leads[i]! : -1;
+        cursor[i] = at + 1;
+        const model = who >= 0 ? s.model : tonight(g, s.model, i, at);
+        if (model < 0) continue;
+        left--;
+        let x = s.x, z = s.z;
+        if (more || model !== s.model) {
+          const turn = g.rng.range(0, Math.PI * 2), by = more ? g.rng.range(0.9, 1.6) : 0;
+          if (!g.nav.nearestFree(x + Math.sin(turn) * by, z + Math.cos(turn) * by, ENEMIES[model]!.radius + 0.05, out) || !g.nav.lineClear(s.x, s.z, out[0]!, out[1]!, 0.2)) continue;
+          x = out[0]!; z = out[1]!;
+        }
+        const e = hooks.spawnEnemy(g, model, x, z, s.rot, k.id, s.pose, k.wave >= 0 ? Math.max(1, lv - 1) : lv, model === s.model ? s.clip : undefined, s.pace);
+        if (e >= 0 && who >= 0) lead(g, e, who);
         if (e >= 0 && k.wave >= 0 && formed < forming.length) { Model.dissolve[e] = 1; forming[formed++] = g.world.ref(e); }
       }
+    }
+  }
+  /** Who comes tonight in the place of `model`: the notice may turn one into another, or into nobody (-1). */
+  function tonight(g: Game, model: number, pack: number, at: number): number {
+    const D = CONDITIONS_DO.dogs, small = model === ModelId.TallowedA || model === ModelId.TallowedB, n = packs[pack]!.count;
+    if (small && n > 1 && under(g, 'dogs')) { const r = g.rng.next(); return r < D.turned ? ModelId.Wickhound : r < D.turned + D.gone ? -1 : model; }
+    // The one in front of the pack, or the next when somebody else leads it.
+    if (n >= CONDITIONS_DO.outing.from && hasBig[pack] === 0 && at === (leads[pack]! >= 0 && leaders[leads[pack]!]!.at === 0 ? 1 : 0) && under(g, 'outing')) return ModelId.Tollman;
+    return model;
+  }
+  /** Gives one of a pack its trait and its name. The names come from the far end of the night's pile, so nobody is read out twice. */
+  function lead(g: Game, e: number, i: number) {
+    const l = leaders[i]!, kind = KIND[Model.id[e]!], pile = kind ? decks[kind] : null, name = pile && pile.length > deck[kind!] ? pile.pop()! : -1;
+    crown(g, e, l.trait, l.trait2, name, l.bit);
+  }
+  /** Second Helpings: this one will get up again where it fell. Not one that has done so already, nor what Osmer called. */
+  function later(g: Game, e: number) {
+    if (up.n >= AGAIN || !g.world.has(e, Brain) || Mind.again[e] || Brain.pack[e]! < 0 || Fighter.side[e] !== Side.Dead) return;
+    const i = up.n++;
+    up.x[i] = Transform.x[e]!; up.z[i] = Transform.z[e]!; up.rot[i] = Transform.rot[e]!; up.model[i] = Model.id[e]!; up.level[i] = Math.max(1, Fighter.level[e]!); up.pack[i] = Brain.pack[e]!;
+    up.at[i] = g.time + CONDITIONS_DO.again.after; up.body[i] = g.world.ref(e);
+  }
+  function standUp(g: Game) {
+    const A = CONDITIONS_DO.again;
+    let left: number = LEVEL.perStep;
+    for (let i = up.n - 1; i >= 0 && left > 0; i--) {
+      if (g.time < up.at[i]!) continue;
+      const body = g.world.deref(up.body[i]!), n = --up.n, model = up.model[i]!, x = body >= 0 ? Transform.x[body]! : up.x[i]!, z = body >= 0 ? Transform.z[body]! : up.z[i]!;
+      const e = g.level.state === 'playing' || g.level.state === 'dead' ? hooks.spawnEnemy(g, model, x, z, up.rot[i]!, up.pack[i]!, 'lying', up.level[i]!) : -1;
+      up.x[i] = up.x[n]!; up.z[i] = up.z[n]!; up.rot[i] = up.rot[n]!; up.model[i] = up.model[n]!; up.level[i] = up.level[n]!; up.pack[i] = up.pack[n]!; up.at[i] = up.at[n]!; up.body[i] = up.body[n]!;
+      if (e < 0) continue;
+      left--;
+      if (body >= 0) g.world.kill(body);
+      Mind.again[e] = 1; Mind.wakeAt[e] = g.time + 0.05;
+      Health.hp[e] = Health.max[e] = Health.max[e]! * A.hp; Fighter.power[e] = Fighter.power[e]! * A.damage;
     }
   }
   /** Those called by a lamp come up out of the wax on the floor instead of being there at once. */
@@ -183,13 +253,20 @@ export function createLevelSystem(hooks: LevelHooks): System {
     g.events.emit(Ev.BrazierLit, g.player, -1, i, l.x, 0, l.z);
     // It likes company: whoever lit it goes on whole, with a full lantern and a full flask.
     ps.flame = ps.flameMax; ps.chrism = Math.max(ps.chrism, ps.chrismMax);
-    mend(g, Health.max[g.player]!);
+    if (lampsMend(g)) mend(g, Health.max[g.player]!);
     const b = d.gateBraziers?.[level.lampsLit - 1];
     if (b) g.events.emit(Ev.BrazierLit, g.player, -1, 7 + level.lampsLit, b.x, 0, b.z);
     for (let k = 0; k < d.gates.length; k++) if (d.gates[k]!.lamps > 0 && level.lampsLit >= d.gates[k]!.lamps && !level.gatesOpen[k]) setGate(g, k, true);
     // The later the lamp, the more of them: about half, three quarters, all.
-    for (let k = 0; k < packs.length; k++) if (packs[k]!.wave === i && cursor[k]! < 0) { cursor[k] = 0; quota[k] = Math.ceil(packs[k]!.count * Math.min(1, 0.32 + 0.23 * level.lampsLit)); }
+    for (let k = 0; k < packs.length; k++) if (packs[k]!.wave === i && cursor[k]! < 0) { cursor[k] = 0; quota[k] = packSize(g, Math.ceil(packs[k]!.count * Math.min(1, 0.32 + 0.23 * level.lampsLit))); if (level.lampsLit === level.lamps.length) thirdHall(k); }
     wakeAt[i] = g.time + LEVEL.hush;
+  }
+  /** The last of the halls: whoever is remembered best gets up with the others, one of the small ones near the front. */
+  function thirdHall(pack: number) {
+    const i = leaders.findIndex((l) => l.pack < 0), k = packs[pack]!; // alloc-ok: once a night
+    if (i < 0) return;
+    for (let n = 0; n < k.count; n++) { const m = models[k.first + n]!; if (m === ModelId.TallowedA || m === ModelId.TallowedB) { leaders[i]!.at = n; leads[pack] = i; return; } }
+    leaders[i]!.at = 0; leads[pack] = i;
   }
   /** Gives back up to `n` health and says how much it was. */
   function mend(g: Game, n: number) {
@@ -201,6 +278,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   /** Beside a burning lamp in a quiet room wounds close by themselves. It is announced once, when she is whole. */
   function rest(g: Game, x: number, z: number, dt: number) {
     const e = g.player, max = Health.max[e]!, hp = Health.hp[e]!, R = LEVEL.rest;
+    if (!lampsMend(g)) return;
     if (hp >= max || g.time - Health.hurtAt[e]! < R.after || !beside(g, x, z)) { mended = 0; return; }
     if (g.tick % 6 === 0) peaceful = !awake(g, x, z);
     if (!peaceful) return;
@@ -274,9 +352,27 @@ export function createLevelSystem(hooks: LevelHooks): System {
 
   /** Osmer has come to his end, even if his own system has not said so yet. */
   function fallen(g: Game): boolean {
-    if (g.level.state === 'naming' || g.level.state === 'ended') return true;
+    if (g.level.state === 'naming' || (g.level.state === 'ended' && !g.run.over)) return true;
     const b = g.world.deref(g.level.boss);
     return b >= 0 && g.level.bossPhase >= 3 && Health.invuln[b] === Infinity;
+  }
+  /** She has gone out. In a sitting that costs a stub of candle, and with the last one it is morning; so it is on a notice that allows it once. */
+  function wentOut(g: Game) {
+    const { run, home } = g;
+    if (run.over || fallen(g)) return;
+    if (run.depth > 0) {
+      run.stubs = Math.max(0, run.stubs - 1); home.saveVersion++; home.saveAtOnce++;
+      g.events.emit(Ev.Stub, g.player, -1, run.stubs);
+      if (run.stubs > 0) return;
+      home.longest = Math.max(home.longest, run.depth);
+    } else if (!under(g, 'onceOnly')) return;
+    // Written down at once: closing the page now does not make it night again.
+    run.over = true; morningAt = g.time + LEVEL.morning; home.saveVersion++; home.saveAtOnce++;
+  }
+  /** He came to his end in the same breath. Then it is not over: somebody has to put the candle out. */
+  function forgive(g: Game) {
+    g.run.over = false; g.home.saveVersion++; g.home.saveAtOnce++;
+    if (g.run.depth > 0 && g.run.stubs < 1) { g.run.stubs = 1; g.events.emit(Ev.Stub, g.player, -1, 1); }
   }
   /** Back at the last lamp that was lit, or at the door. What was finished stays finished. */
   function respawn(g: Game) {

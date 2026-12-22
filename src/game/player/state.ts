@@ -3,6 +3,7 @@ import { clamp } from '../../core/math.ts';
 import { Fighter, Health } from '../components.ts';
 import { AFFIX_IDS, EffectBit, STAT_CAP } from '../data/items.ts';
 import { FLAME, OPENS_AT, PLAYER } from '../data/skills.ts';
+import { herFlame, herHand, herSkills } from '../foes.ts';
 import type { Game } from '../game.ts';
 import { Bar, BAR_COUNT } from '../ids.ts';
 import type { Kit } from './kit.ts';
@@ -56,7 +57,7 @@ const clean = { ...P };
 export function resetPlayerState(g: Game | null = null) { Object.assign(P, clean); if (kit) kit.reset?.(g); } // alloc-ok: only on a new game and on getting up again
 
 const FIRE = AFFIX_IDS.indexOf('fire'), FLAME_GAIN = AFFIX_IDS.indexOf('flameGain'), SPEED = AFFIX_IDS.indexOf('speed');
-export const fireMul = (g: Game) => 1 + g.ps.stats[FIRE]! / 100;
+export const fireMul = (g: Game) => (1 + g.ps.stats[FIRE]! / 100) * herSkills(g);
 export const speedMul = (g: Game) => 1 + g.ps.stats[SPEED]! / 100;
 
 /**
@@ -89,7 +90,7 @@ export function refreshStats(g: Game) {
   AFFIX_IDS.forEach((id, k) => { const cap = STAT_CAP[id]; if (cap !== undefined) s[k] = Math.min(cap, s[k]!); }); // alloc-ok: only when keepsakes or the level change
   const of = (id: (typeof AFFIX_IDS)[number]) => s[AFFIX_IDS.indexOf(id)]!; // alloc-ok: only when keepsakes or the level change
 
-  ps.flameMax = FLAME.max + Math.round(of('flameMax'));
+  ps.flameMax = Math.round((FLAME.max + of('flameMax')) * herFlame(g));
   ps.flame = Math.min(ps.flame, ps.flameMax);
   const sooner = 1 - of('cooldown') / 100, c = ps.cooldownMax;
   for (let at = 0; at < BAR_COUNT; at++) {
@@ -106,5 +107,5 @@ export function refreshStats(g: Game) {
   Health.hp[e] = clamp(max > was ? Health.hp[e]! * (max / Math.max(1, was)) : Health.hp[e]!, Math.min(1, Health.hp[e]!), max);
   Health.armor[e] = of('armour') / 100;
   Fighter.level[e] = ps.level;
-  Fighter.power[e] = (1 + PLAYER.powerPerLevel * (ps.level - 1)) * (1 + of('damage') / 100);
+  Fighter.power[e] = (1 + PLAYER.powerPerLevel * (ps.level - 1)) * (1 + of('damage') / 100) * herHand(g);
 }

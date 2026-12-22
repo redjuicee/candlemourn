@@ -114,13 +114,13 @@ function swipe(g: Game, e: number) {
   const a = ENEMIES[Brain.kind[e]!]!.attack;
   beginAttack(e, Clip.attack, a, SkillId.TallowSwipe);
   strike(g, e, SkillId.TallowSwipe, TelegraphShape.Cone, Transform.x[e]!, Transform.z[e]!, Brain.aimX[e]!, Brain.aimZ[e]!, a.reach, a.spread, a.windup, a.damage, a.push, true);
-  Brain.cd0[e] = rested(g, a) + a.windup + a.recover;
+  Brain.cd0[e] = rested(g, e, a) + a.windup + a.recover;
 }
 function lunge(g: Game, e: number) {
   const a = ENEMIES[Brain.kind[e]!]!.attack2;
   beginAttack(e, Clip.attack2, a, SkillId.TallowLunge);
   strike(g, e, SkillId.TallowLunge, TelegraphShape.Line, Transform.x[e]!, Transform.z[e]!, Brain.aimX[e]!, Brain.aimZ[e]!, a.reach, a.spread, a.windup, a.damage, a.push, true);
-  Brain.cd1[e] = rested(g, a);
+  Brain.cd1[e] = rested(g, e, a);
   Brain.cd0[e] = Math.max(Brain.cd0[e]!, ctx.time + a.windup + a.recover + 0.6);
 }
 

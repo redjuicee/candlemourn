@@ -4,7 +4,7 @@ import { play } from '../anim.ts';
 import { Anim, Brain, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { spawnFighter } from '../damage.ts';
 import { Moment, OSMER_LAMPS as LAMPS, OSMER_MOVES as MV, OSMER_STATS as ST, OSMER_VOICE as VOICE } from '../data/enemies.ts';
-import { growth, NIGHT } from '../data/home.ts';
+import { bossHealth, bossPower } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { spawnEnemy, wake } from './index.ts';
@@ -51,10 +51,10 @@ export function spawnOsmer(g: Game, x: number, z: number): number {
   for (let i = 0; i < lamps.length; i++) { cx += lamps[i]!.x; cz += lamps[i]!.z; }
   if (lamps.length) { cx /= lamps.length; cz /= lamps.length; } else { cx = x; cz = z; }
   const rot = (x - cx) ** 2 + (z - cz) ** 2 > 0.25 ? Math.atan2(x - cx, z - cz) : 0;
-  const e = spawnFighter(g, ModelId.Osmer, Side.Dead, x, z, rot, ST.hp * (1 + NIGHT.osmerHp * growth(g.home.night)), ST.radius, ST.mass);
+  const e = spawnFighter(g, ModelId.Osmer, Side.Dead, x, z, rot, ST.hp * bossHealth(g), ST.radius, ST.mass);
   if (e < 0) return -1;
   B.e = e; B.cx = cx; B.cz = cz; B.homeX = x; B.homeZ = z; B.homeRot = rot;
-  Fighter.level[e] = ST.level; Fighter.power[e] = 1 + NIGHT.osmerDamage * growth(g.home.night); Fighter.poise[e] = Fighter.poiseLeft[e] = 1e6;
+  Fighter.level[e] = ST.level; Fighter.power[e] = bossPower(g); Fighter.poise[e] = Fighter.poiseLeft[e] = 1e6;
   g.level.boss = g.world.ref(e);
   helpers.fill(0); company.fill(0);
   settle(g);
