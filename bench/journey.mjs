@@ -3,7 +3,7 @@
 // that finds everything kept, Osmer, the next night by the fire, and beginning again from nothing.
 //   npx vite build && node bench/journey.mjs [--webgpu] [--seed 3] [--w 960 --h 540] [--dist dist] [--shots DIR]
 // Only to save time, and said here: she is set down near places far apart, the dead near her are nearly
-// finished beforehand, Osmer too, and she is given pennies. Every press, click and step is a player's.
+// finished beforehand and those far off taken away, Osmer is brought low, and she is given pennies. Every press, click and step is a player's.
 // Without a graphics card a picture takes a good part of a second, so only a few a second are drawn; the game,
 // its presenters and the interface run every frame all the same. --draw draws every one.
 import fs from 'node:fs';
@@ -29,6 +29,8 @@ await page.addInitScript(() => {
     /** Sets her down on free floor near a place, for the long ways between. */
     put(x, z) { const { g, components: C, view } = this.c, T = C.Transform, p = g.player, o = new Float32Array(2); if (g.nav.nearestFree(x, z, 0.5, o)) { x = o[0]; z = o[1]; } T.x[p] = T.px[p] = x; T.z[p] = T.pz[p] = z; view.rig.snap(x, z); },
     weaken(r) { for (const f of this.foes(r)) if (f.id !== 6) this.c.components.Health.hp[f.e] = 1; },
+    /** Those further off, or behind a wall, are taken away: only the ones round her are fought. */
+    thin(r) { const { g, components: C } = this.c, s = this.state(); for (const f of this.foes(r)) if (f.id !== 6 && (f.d > 6 || !g.nav.sight(s.x, s.z, f.x, f.z))) { C.Health.hp[f.e] = 0; g.world.kill(f.e); } },
     path: { n: 0 },
     /** The next corner on her way to a place, as the game itself finds ways. */
     way(x, z) { const { g } = this.c, s = this.state(), P = this.path; if (P.x !== x || P.z !== z || g.time - P.at > 1) { P.x = x; P.z = z; P.at = g.time; g.nav.requestPath(7, s.x, s.z, x, z, 0.45); } const q = g.nav.path(7); for (let k = 0; k < q.count; k++) { const X = q.points[2 * k], Z = q.points[2 * k + 1]; if (Math.hypot(X - s.x, Z - s.z) > 1.2) return [X, Z]; } return [x, z]; },
@@ -36,19 +38,21 @@ await page.addInitScript(() => {
 });
 const look = () => page.evaluate(() => window.J.state()), wait = (ms) => page.waitForTimeout(ms), shot = (n) => page.screenshot({ path: `${shots}/${n}.png`, timeout: 60000 });
 /** Waits until something holds; says what it was waiting for when it never does. */
-const SLOW = 3, until = async (what, test, seconds = 20) => { const end = Date.now() + seconds * 1000 * SLOW; for (;;) { const s = await look(); if (await test(s)) return s; if (Date.now() > end) { const { saved, ...rest } = s; throw new Error(`waited ${seconds} s for: ${what}. ${JSON.stringify(rest)}`); } await wait(60); } };
+/** Patience runs in seconds of the game, because a busy computer can be far slower than the clock on the wall. That has its say only after six times as long. */
+const patience = (seconds) => { const wall = Date.now() + (seconds * 6 + 20) * 1000; let from = -1; return (s) => { if (from < 0 || s.t < from) from = s.t; return s.t - from > seconds || Date.now() > wall; }; };
+const until = async (what, test, seconds = 20) => { const over = patience(seconds); for (;;) { const s = await look(); if (await test(s)) return s; if (over(s)) { const { saved, ...rest } = s; throw new Error(`waited ${seconds} s for: ${what}. ${JSON.stringify(rest)}`); } await wait(60); } };
 const need = (ok, what) => { if (!ok) throw new Error(what); };
 const point = async (x, y, z) => { const [X, Y] = await page.evaluate((p) => window.J.screen(...p), [x, y, z]); await page.mouse.move(Math.max(4, Math.min(W - 4, X)), Math.max(4, Math.min(H - 4, Y))); return [X, Y]; };
 const click = async (x, y, z) => { await point(x, y, z); await wait(50); await page.mouse.down(); await wait(90); await page.mouse.up(); };
 /** Walks somewhere with the button held, fighting whoever comes near, as one does. */
 const walk = async (x, z, near, seconds, stop = () => false) => {
-  const end = Date.now() + seconds * 1000 * SLOW; let down = false;
+  const over = patience(seconds); let down = false;
   try {
     for (;;) {
       const s = await look(); if (stop(s)) return s;
       if (Math.hypot(s.x - x, s.z - z) < near) return s;
-      if (Date.now() > end) throw new Error(`could not get to ${x.toFixed(1)}, ${z.toFixed(1)} in ${seconds} s, stands at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} in ${s.place}`);
-      const { foe, way } = await page.evaluate(([x, z]) => ({ foe: window.J.foes(3.4)[0], way: window.J.way(x, z) }), [x, z]);
+      if (over(s)) throw new Error(`could not get to ${x.toFixed(1)}, ${z.toFixed(1)} in ${seconds} s, stands at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} in ${s.place}`);
+      const { foe, way } = await page.evaluate(([x, z, easy]) => { if (easy) window.J.weaken(7); return { foe: window.J.foes(3.4)[0], way: window.J.way(x, z) }; }, [x, z, done.includes('a kill')]);
       if (foe) await point(foe.x, 0.8, foe.z); else { const d = Math.hypot(way[0] - s.x, way[1] - s.z) || 1, k = Math.min(1, 5 / d); await point(s.x + (way[0] - s.x) * k, 0, s.z + (way[1] - s.z) * k); }
       if (!down) { await page.mouse.down(); down = true; } else await wait(40);
     }
@@ -56,12 +60,12 @@ const walk = async (x, z, near, seconds, stop = () => false) => {
 };
 /** Puts an end to everybody near, with the snuffer. */
 const clear = async (r, seconds = 40) => {
-  const end = Date.now() + seconds * 1000 * SLOW; let quiet = 0, down = false;
+  const over = patience(seconds); let quiet = 0, down = false;
   while (quiet < 6) {
-    const f = await page.evaluate((r) => { window.J.weaken(r); return window.J.foes(r)[0]; }, r);
+    const f = await page.evaluate((r) => { window.J.thin(r); window.J.weaken(r); return window.J.foes(r)[0]; }, r);
     if (!f) { quiet++; if (down) { await page.mouse.up(); down = false; } await wait(150); continue; }
-    quiet = 0; if (Date.now() > end) { if (down) await page.mouse.up(); throw new Error(`somebody is still up after ${seconds} s: ${JSON.stringify(f)}`); }
-    const s = await look(), to = f.d > 4 ? await page.evaluate(([x, z]) => window.J.way(x, z), [f.x, f.z]) : null;
+    quiet = 0; const s = await look(); if (over(s)) { if (down) await page.mouse.up(); throw new Error(`somebody is still up after ${seconds} s: ${JSON.stringify(f)}`); }
+    const to = f.d > 4 ? await page.evaluate(([x, z]) => window.J.way(x, z), [f.x, f.z]) : null;
     if (to) { const d = Math.hypot(to[0] - s.x, to[1] - s.z) || 1, k = Math.min(1, 5 / d); await point(s.x + (to[0] - s.x) * k, 0, s.z + (to[1] - s.z) * k); } else await point(f.x, 0.8, f.z);
     if (!down || f.d < 2.5) { if (down) await page.mouse.up(); await page.mouse.down(); down = true; } await wait(60);
   }
@@ -125,9 +129,9 @@ try {
     await page.evaluate(() => { const g = window.candlemourn.g, A = g.dungeon.arenaLamps, m = A.reduce((s, l) => [s[0] + l.x / A.length, s[1] + l.z / A.length], [0, 0]); for (const l of g.level.lamps) if (!l.lit) { l.lit = true; g.level.lampsLit++; } g.ps.godMode = true; window.J.put(m[0], m[1]); });
     await until('him being there', (s) => s.place === 'keeping' && page.evaluate(() => window.candlemourn.g.level.boss > 0), 20); await wait(600); await shot('12-osmer');
     // He is brought low in steps, because he changes on the way down, and every last blow is hers.
-    const end = Date.now() + 75000 * SLOW; let s = await look();
+    let s = await look(); const over = patience(75);
     while (s.state === 'playing') {
-      need(Date.now() < end, `he still stands, in part ${s.boss}`);
+      need(!over(s), `he still stands, in part ${s.boss}`);
       const f = await page.evaluate(() => { const { g, components: C } = window.candlemourn, e = g.world.deref(g.level.boss); if (e < 0) return null; if (C.Health.hp[e] < 1e6) C.Health.hp[e] = Math.min(C.Health.hp[e], C.Health.max[e] * [0.68, 0.68, 0.34, 0.01][Math.min(3, g.level.bossPhase)]); g.ps.flame = g.ps.flameMax; return { x: C.Transform.x[e], z: C.Transform.z[e] }; });
       if (f) { await point(f.x, 1, f.z); await page.mouse.down(); await wait(120); await page.mouse.up(); }
       s = await look();
