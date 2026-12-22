@@ -1,3 +1,4 @@
+import { Rng } from '../core/math.ts';
 import { AreaId, FIELD_DEAD, ModelId, type Place } from '../game/ids.ts';
 import { INSCRIPTIONS } from '../game/text.ts';
 import { inside, MID, SHEET, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
@@ -51,7 +52,7 @@ export class Field extends Generator {
   private row = { x: 0, z: 0, w: 0, d: 0 };
   /** Middle of the Top Field, on the sheet. */
   private top = { x: 0, z: 0 };
-  constructor(seed: number) { super(seed, MASONRY); }
+  constructor(seed: number) { super(seed, MASONRY); this.more = new Rng(seed * 31 + 7); }
 
   override build(): DungeonData {
     const d = super.build();
@@ -112,6 +113,17 @@ export class Field extends Generator {
       b.solid(wx(f, x, z), wz(f, x, z), 0.3, 0, 0); b.claim(f, x - 0.8, z - 0.8, x + 0.8, z + 0.8); n++;
     }
   }
+  /** Numbers for what only dresses a room, so that the plan of a seed stays what it was. */
+  private readonly more: Rng;
+  /** Stooks set up where there is room for them, each a little its own way. */
+  private stooks(f: Frame, at: readonly (readonly [number, number])[], rot: number) {
+    const { b, more: rng } = this;
+    for (const [x, z] of at) if (b.open(f, x - 0.7, z - 0.7, x + 0.7, z + 0.7)) { b.add(f, 'stook', x, z, rot + rng.range(-0.18, 0.18), { scale: rng.range(0.9, 1.08) }); b.claim(f, x - 0.7, z - 0.7, x + 0.7, z + 0.7); }
+  }
+  /** Poppies never come alone. */
+  private bloom(f: Frame, x: number, z: number, n: number) {
+    for (let i = 0; i < n; i++) { const a = i * 2.4 + x, r = 0.55 * Math.sqrt(i), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (this.b.open(f, X - 0.3, Z - 0.3, X + 0.3, Z + 0.3)) this.b.add(f, this.more.chance(0.72) ? 'poppies' : 'grass_tuft', X, Z, this.more.range(0, 6), { scale: this.more.range(0.85, 1.2) }); }
+  }
   override drips() {}
   override stores(f: Frame, x: number, z: number, n: number, along: 'x' | 'z') {
     for (let i = 0; i < n; i++) {
@@ -153,6 +165,10 @@ export class Field extends Generator {
     this.stores(root, x1 - 0.8, zB + 2, rng.int(1, 4), 'z');
     // A little of it comes in over the corner, and runs along the near side.
     b.sow(root, x1 - 1, zA + 5, x1 + 5, zA + 8, STANDING); b.sow(root, x1 + 9, zA + 6, xe - 8, zA + 8, STANDING);
+    // What was cut last stands in a row along the near side to show the way in, and nobody has weeded it since.
+    this.stooks(root, [xe - 8.6, xe - 11.4, xe - 14.2, x1 + 7.4].map((x) => [x, zA + 6.4] as const), 0);
+    this.bloom(root, xe - 6.6, zA + 6.2, 5); this.bloom(root, x1 + 2, zA + 6.6, 4); this.bloom(root, x1 - 1.2, zB + 12, 4); this.bloom(root, xe - 9.6, zA + 1, 3);
+    if (b.open(root, xe - 2.4, zA + 4.6, xe - 0.4, zA + 6.6)) { b.add(root, 'grindstone', xe - 1.4, zA + 5.6, -0.5); b.claim(root, xe - 2.4, zA + 4.6, xe - 0.4, zA + 6.6); }
     this.pack(root, room, door + 1.5, zA - 4, { t: 1 }, { fixed: true });
     this.pack(root, room, door - 0.5, zB + 8, { t: 2 }, { fixed: true });
     this.pack(root, room, door + 1, zB + 3, { t: 2 }, { minLamps: 1 });
@@ -323,6 +339,9 @@ export class Field extends Generator {
     this.write(root, 'ninth', 'lastrow_said', 1.4, z1 + 0.9);
     this.candles(root, 5.3, z0 - 1, true, 0.7, 5);
     b.sow(root, 3, z1 + 3, 6, z0 - 2, STANDING); b.sow(root, -6, z1, -3, z1 + 2, STANDING);
+    // The stooks stand on both sides of the way up like people outside a church.
+    this.stooks(root, [2.6, 5.0, 7.4, 9.8, 12.2].flatMap((d) => [[-3, z0 - d] as const, [3, z0 - d - 0.5] as const]), HALF);
+    this.bloom(root, 4.8, z0 - 1.6, 3); this.bloom(root, -4.6, z1 + 3.2, 4); this.bloom(root, 2.6, z1 + 1.2, 3);
     b.paint(root, room, -2, z1 - 10, 2, z1, 'track');
     b.claim(root, -2, z1 - 10, 2, z1, true);
     b.arch(root, 0, z1 - 9, 0);
@@ -395,9 +414,9 @@ export class Field extends Generator {
     const mown = (x: number, z: number, r: number) => { for (let k = 0; k < 9; k++) if (b.corn[b.at(x + (k % 3 - 1) * r, z + (Math.floor(k / 3) - 1) * r)]) return false; return true; };
     const kinds = [
       { p: 'hawthorn', most: 14, from: 3, to: 9, tall: 4.2, wide: 1.8, r: 4 }, { p: 'thorn_bush', most: 22, from: 2, to: 9, tall: 1.6, wide: 0.9, r: 1.6 }, { p: 'rick', most: 9, from: 4, to: 13, tall: 2.7, wide: 1.5, r: 3.4 },
-      { p: 'stook', most: 90, from: 2, to: 15, tall: 1.1, wide: 0.6, r: 1.5 }, { p: 'poppies', most: 60, from: 2, to: 9, tall: 0.4, wide: 0.4, r: 0.6 }, { p: 'sheaf', most: 26, from: 2, to: 10, tall: 0.4, wide: 0.6, r: 1.1 },
+      { p: 'stook', most: 130, from: 2, to: 15, tall: 1.1, wide: 0.6, r: 1.5 }, { p: 'poppies', most: 60, from: 2, to: 9, tall: 0.4, wide: 0.4, r: 0.6 }, { p: 'sheaf', most: 26, from: 2, to: 10, tall: 0.4, wide: 0.6, r: 1.1 },
     ] as const, count = kinds.map(() => 0);
-    for (let tries = 0; tries < 9000; tries++) {
+    for (let tries = 0; tries < 12000; tries++) {
       const i = tries % kinds.length, k = kinds[i]!;
       if (count[i]! >= k.most) continue;
       let x = rng.range(4 - MID, MID - 4), z = rng.range(4 - MID, MID - 4);
@@ -406,6 +425,7 @@ export class Field extends Generator {
       const o = at(x, z);
       if (o < k.from || o > k.to || !away(x, z) || !mown(x, z, k.p === 'poppies' ? 0 : 0.9) || !alone(x, z, k.r * 0.5) || !clear(x, z, k.tall, k.wide)) continue;
       b.put(k.p, x, 0, z, k.p === 'stook' ? (this.root.t ? 0 : HALF) + rng.range(-0.2, 0.2) : rng.range(0, 6.28), rng.range(0.88, 1.12));
+      if (k.p === 'poppies') for (let j = rng.int(1, 5); j > 0; j--) { const X = x + rng.range(-1.6, 1.6), Z = z + rng.range(-1.6, 1.6); if (at(X, Z) >= 1 && mown(X, Z, 0)) b.put(rng.chance(0.75) ? 'poppies' : 'grass_tuft', X, 0, Z, rng.range(0, 6.28), rng.range(0.8, 1.2)); }
       taken.push(x, z, k.r * 0.5); count[i] = count[i]! + 1;
     }
     this.sunlight(home.room);

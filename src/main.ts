@@ -10,7 +10,7 @@ import { Dungeon } from './engine/dungeon.ts';
 import { fetchAhead, prepareAhead } from './engine/files.ts';
 import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
-import { LANTERN_AT_HOME, Mood } from './engine/mood.ts';
+import { Mood } from './engine/mood.ts';
 import { asksWho, forgetEverything, Keeper, load, skipsTitle } from './engine/keep.ts';
 import { loadLevel } from './engine/level.ts';
 import { LightFlag, LightGrid } from './engine/lights.ts';
@@ -223,7 +223,7 @@ async function boot() {
       if (!crowd.socket(g.player, 'lantern', hand)) { hand[0] = view.focusX; hand[1] = 1.1; hand[2] = view.focusZ; }
       // The light sits above the lantern and a little towards the camera: it falls on the Mourner's face and far across the floor.
       lights.move(lantern, hand[0]! + 0.3, Math.max(1.9, hand[1]! + 1), hand[2]! + 0.3);
-      lights.radius[lantern] = 2.5 + g.ps.lanternRadius * 1.35; lights.level[lantern] = (0.35 + 0.65 * (g.ps.flame / g.ps.flameMax)) * (g.home.inside ? LANTERN_AT_HOME : 1 - 0.8 * draught.k);
+      lights.radius[lantern] = 2.5 + g.ps.lanternRadius * 1.35; lights.level[lantern] = (0.35 + 0.65 * (g.ps.flame / g.ps.flameMax)) * mood.lantern * (g.home.inside ? 1 : 1 - 0.8 * draught.k);
     }
     for (let i = 0; i < everyone.count; i++) {
       const e = everyone.ids[i]!;
