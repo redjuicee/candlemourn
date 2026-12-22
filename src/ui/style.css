@@ -379,6 +379,8 @@ input[type=range]:focus-visible { outline: .15rem solid rgba(255,154,60,.75); ou
 .offered .word { opacity: 1; visibility: visible; transition: opacity 1.4s; }
 .word:hover, .word:focus-visible { outline: none; color: #fff3d8; }
 .naming .his { bottom: min(25rem, 32vh); font-size: 3.2rem; font-style: italic; color: #fbeed0; }
+.long .mine { top: 25%; font-size: 4.6rem; letter-spacing: .02em; }
+.long .word { font-size: 4rem; letter-spacing: .02em; white-space: nowrap; }
 .putout { position: absolute; left: 50%; bottom: min(11rem, 13vh); translate: -50% 0; padding: 1rem 3rem 1.2rem; font-size: 3rem; color: var(--bone); background: none; border: 0; border-bottom: .2rem solid var(--ember); cursor: pointer; opacity: 0; visibility: hidden; transition: opacity 1.6s; }
 .ready .putout { opacity: 1; visibility: visible; }
 .putout:hover, .putout:focus-visible { outline: none; color: #ffcf8d; }
