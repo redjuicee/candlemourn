@@ -166,7 +166,7 @@ class Interface implements Presenter {
     shell.blocked = scene || this.death.open || this.menu.open || this.who.open || this.board.open || this.register.open;
     // In the abbey the night waits while she looks through her things. At home nothing hurries her.
     shell.reading = this.panel.open && !g.home.inside && !scene && !this.death.open;
-    shell.paused = this.menu.open || this.who.open || ((this.board.open || this.register.open) && !scene) || (shell.reading && this.panel.stirred <= 0); if (this.panel.stirred > 0) this.panel.stirred -= dt;
+    shell.paused = this.menu.open || this.who.open || ((this.board.open || this.register.open) && !scene) || (shell.reading && !this.panel.stirred);
 
     if (!scene) {
       const held = this.menu.open || shell.reading; if (held !== this.held) { this.held = held; this.root.classList.toggle('reading', shell.reading); this.notices.hold(this.held); this.speech.hold(this.held); }

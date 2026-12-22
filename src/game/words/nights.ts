@@ -120,6 +120,8 @@ export const PAYS: Readonly<Record<PayId, string>> = {
   pennies: '# pennies on top', finds: 'Four more good things to find', years: 'Half as much again for your years in the trade', twoAtLamps: 'Two kindnesses at every lamp',
   cherished: 'A cherished ~', strengthened: 'Your ~ made two steps stronger',
 };
+/** The same for what comes in twos: gloves and boots. */
+export const CHERISHED_PAIR = 'A pair of cherished ~';
 
 export const NIGHTS_UI = {
   board: 'The board', boardUnder: 'People have started writing to it.', plain: 'Nobody in particular', plainLine: 'The abbey, as it is.', take: 'Take this one', taken: 'You said you would',
