@@ -15,6 +15,14 @@ export const PROMISES = {
   place: { stair: [40, 80], pouring: [90, 150], belfry: [90, 150], names: [120, 180], ninth: [15, 45] } as Record<string, [number, number]>,
 };
 
+/** One line for each kind of player, for comparing one set of numbers with another. */
+export function brief(all: RunResult[]): string {
+  return [...new Set(all.map((r) => r.profile))].map((who) => {
+    const r = all.filter((q) => q.profile === who), w = r.filter((q) => q.ending === 'finished'), mid = (f: (q: RunResult) => number) => pct(w.map(f), 0.5);
+    return `${who.padEnd(8)} finished ${w.length}/${r.length}, run ${min(mid((q) => q.seconds))} (${min(pct(w.map((q) => q.seconds), 0.1))} to ${min(pct(w.map((q) => q.seconds), 0.9))}), halls ${(['pouring', 'belfry', 'names'] as const).map((p) => min(mid((q) => q.time[p]))).join(' ')} (in order ${[0, 1, 2].map((i) => min(mid((q) => q.time[q.halls[i]!]))).join(' ')}), Osmer ${min(mid((q) => q.boss.seconds))} (${[0, 1, 2].map((i) => mid((q) => q.boss.phases[i]!).toFixed(0)).join('+')}) in ${mean(w.map((q) => q.boss.tries)).toFixed(2)} tries, deaths ${mean(r.map((q) => q.deaths.length)).toFixed(2)} (${topOf(count(r.flatMap((q) => q.deaths.map((d) => d.place))))}), no death ${share(r.filter((q) => !q.deaths.length).length / r.length)}, Chrism ${mean(r.map((q) => q.chrismUsed)).toFixed(1)}, Flame ${share(mean(r.map((q) => q.flame.mean)))} low ${share(mean(r.map((q) => q.flame.under25)))}, crowd ${mid((q) => q.crowd).toFixed(0)}, kills ${mid((q) => q.kills).toFixed(0)}, drops ${mid((q) => q.drops[0] + q.drops[1] + q.drops[2]).toFixed(0)}`;
+  }).join('\n');
+}
+
 export function summarise(all: RunResult[]): string {
   const out: string[] = [], by = new Map<string, RunResult[]>();
   for (const r of all) by.set(r.profile, [...(by.get(r.profile) ?? []), r]);
@@ -26,6 +34,8 @@ export function summarise(all: RunResult[]): string {
   row('Whole run', (r) => spread(won(r).map((q) => q.seconds), min), '10:00');
   const promised: Record<string, string> = { stair: '1:00', pouring: '2:00', belfry: '2:00', names: '2:30', ninth: '0:30', keeping: '2:00' };
   for (const p of PLACES) row(`Time in ${p}`, (r) => spread(won(r).map((q) => q.time[p]), min), promised[p]);
+  for (const i of [0, 1, 2] as const) row(`Time in the ${['first', 'second', 'third'][i]} hall, whichever it is`, (r) => spread(won(r).map((q) => q.time[q.halls[i]!]), min));
+  row('Most on screen when the Row of Names comes last', (r) => spread(won(r).filter((q) => q.halls[2] === 'names').map((q) => q.crowd), n1), '60');
   row('Share of the run spent fighting', (r) => share(mean(won(r).map((q) => Object.values(q.fight).reduce((s, v) => s + v, 0) / q.seconds))));
   row('Osmer, the attempt that won', (r) => spread(won(r).map((q) => q.boss.seconds), min), '1:30');
   for (const i of [0, 1, 2] as const) row(`Osmer phase ${i + 1}`, (r) => spread(won(r).map((q) => q.boss.phases[i]), min));
@@ -45,7 +55,7 @@ export function summarise(all: RunResult[]): string {
   row('Things dropped', (r) => spread(won(r).map((q) => q.drops[0] + q.drops[1] + q.drops[2]), n1), 'about 14');
   row('Runs with 2 or more cherished', (r) => share(won(r).filter((q) => q.drops[2] >= 2).length / Math.max(1, won(r).length)), '100%');
   row('Dead finished', (r) => spread(won(r).map((q) => q.kills), n1));
-  row('Most on screen at once', (r) => spread(r.map((q) => q.crowd), n1), '60 in names');
+  row('Most on screen at once', (r) => spread(r.map((q) => q.crowd), n1));
   row('Died after Osmer had lost', (r) => share(r.filter((q) => q.diedAfterWinning).length / r.length), '0%');
   row('Times stuck on something', (r) => n1(mean(r.map((q) => q.stuck))), '0');
   out.push('', `| Skill: casts a minute, share of runs that never use it, opened at | ${names.join(' | ')} |`, `| --- | ${names.map(() => '---').join(' | ')} |`);

@@ -9,7 +9,7 @@ import type { Rig } from './rig.ts';
 export function playRun(rig: Rig, seed: number, profile: string, trace?: (bot: Bot) => void, level?: DungeonData): RunResult {
   const sim = rig.make(seed, level), bot = new Bot(sim.g, PROFILES[profile]!, seed), rec = new Recorder(sim.g, bot, seed);
   for (;;) {
-    try { bot.step(); sim.step(STEP * sim.g.hitStop); } catch (err) { rec.end('crashed', String((err as Error).stack ?? err).split('\n').slice(0, 3).join(' | ')); return rec.r; }
+    try { bot.step(); sim.step(STEP); } catch (err) { rec.end('crashed', String((err as Error).stack ?? err).split('\n').slice(0, 3).join(' | ')); return rec.r; }
     trace?.(bot);
     if (rec.step(STEP)) return rec.r;
   }

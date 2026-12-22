@@ -7,7 +7,7 @@ import { playRun } from './play.ts';
 import { loadRig } from './rig.ts';
 import { standinDungeon } from './standin.ts';
 
-const rig = await loadRig(true);
+const rig = loadRig(true);
 
 test('finishes the pretend level with every kind of player, and measures it', () => {
   for (const who of ['careless', 'average', 'good']) {
@@ -33,10 +33,10 @@ test('a better player is hurt less', () => {
 
 test('the audit finds a walled-off lamp and a spawn inside a wall', () => {
   const d = standinDungeon(1);
-  assert.deepEqual(auditLevel(d).faults, []);
+  assert.deepEqual(auditLevel(d, gridNav(d)).faults, []);
   for (let z = 36; z < 40; z++) d.blocked[z * d.w + 32] = 1;
-  d.spawns[0]!.x = 1; d.spawns[0]!.z = 1;
-  const f = auditLevel(d).faults;
+  Object.assign(d.spawns[0]!, { x: 41, z: 60 }); for (let i = 40; i < 43; i++) for (let j = 59; j < 62; j++) d.blocked[j * d.w + i] = 1;
+  const f = auditLevel(d, gridNav(d)).faults;
   assert.ok(f.some((s) => s.includes('lamp 1')) && f.some((s) => s.includes('something solid')), f.join('\n'));
 });
 

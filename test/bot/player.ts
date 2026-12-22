@@ -5,14 +5,16 @@
 import { Rng } from '../../src/core/math.ts';
 import { Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
+import { CENSER, DAWNFALL, PLAYER, REAP, SNUFF, WICKSTEP } from '../../src/game/data/skills.ts';
 import { ModelId, SkillId } from '../../src/game/ids.ts';
 import { Eyes } from './eyes.ts';
-import { clearLine, Field, openFloor } from './field.ts';
 import type { Profile } from './profiles.ts';
 
-/** What a player knows about their own skills after a minute with them. Metres. Keep in step with data/skills.ts. */
-export const KNOWS = { reap: 2.3, lance: 11, censer: 3, vigil: 3.2, vigilCast: 7, snuff: 2.4, dawnfall: 7, step: 4.5, censerHold: 1.6 };
+/** What a player knows about their own skills after a minute with them. Metres. */
+export const KNOWS = { reap: REAP.start + 0.3, lance: 11, censer: CENSER.radius, vigilCast: 3, snuff: SNUFF.lunge, dawnfall: DAWNFALL.radius - 1, step: WICKSTEP.length, censerHold: CENSER.longest };
 const BODY = 0.45;
+/** Path slot of the worker that the test player asks in. The Mourner uses 0. */
+const WAY = 7;
 
 interface Goal { key: string; x: number; z: number; near: number; stay: number }
 
@@ -26,6 +28,8 @@ export class Bot {
   /** Why it has no way forward, or ''. */
   noRoute = '';
   stuckCount = 0;
+  /** Times the map had no way to a place that can be reached. */
+  noAnswer = 0;
   /** Order in which it visits the three lamps. */
   readonly order: number[] = [];
   goal: Goal | null = null;
@@ -38,6 +42,8 @@ export class Bot {
   private errX = 0; private errZ = 0;
   private target = 0;
   private hover = 0;
+  /** Whether the button that is down went down on one of the dead (then she fights) or on the floor (then she walks). */
+  private mode: 'none' | 'walk' | 'fight' = 'none'; private clickAt = 0;
   private reactAt = 0;
   private evadeUntil = 0;
   private censerSince = -1;
@@ -52,14 +58,11 @@ export class Bot {
   private equipAt = 0;
   private place = '';
   private lookUntil = 0;
-  private floor: Uint8Array;
-  private gates = -1;
-  private readonly fields = new Map<string, Field>();
+  private wayKey = ''; private wayAt = 0;
   private walkX = 0; private walkZ = 0; private walkAt = 0; private freeUntil = 0;
 
   constructor(g: Game, profile: Profile, seed: number) {
     this.g = g; this.p = profile; this.eyes = new Eyes(g); this.rng = new Rng(seed * 7919 + profile.name.length * 104729);
-    this.floor = g.dungeon.blocked;
     for (let i = 0; i < g.level.lamps.length; i++) this.order.splice(this.rng.int(0, i + 1), 0, i);
   }
 
@@ -81,6 +84,7 @@ export class Bot {
     if (t >= 0) { this.aimX = Transform.x[t]! + this.errX; this.aimZ = Transform.z[t]! + this.errZ; }
     inp.aimX = this.aimX; inp.aimZ = this.aimZ; inp.hover = this.hover;
     inp.pressed = this.press | (this.held & ~inp.held);
+    if (!(this.held & Button.Move)) this.mode = 'none';
     inp.held = this.held | this.press;
   }
 
@@ -93,7 +97,7 @@ export class Bot {
   private naming() {
     this.idle(); this.doing = 'naming';
     if (this.namingAt < 0) this.namingAt = this.g.time;
-    if (this.g.time - this.namingAt > 5) { this.namingAt = this.g.time; this.g.commands.finishCandle(); }
+    if (this.g.time - this.namingAt > 10) { this.namingAt = this.g.time; this.g.commands.finishCandle(); }
   }
 
   private think() {
@@ -101,10 +105,9 @@ export class Bot {
     const n = eyes.look(x, z), hp = Health.hp[me]! / Health.max[me]!;
     this.errX = (this.rng.next() + this.rng.next() - 1) * 1.6 * p.aim; this.errZ = (this.rng.next() + this.rng.next() - 1) * 1.6 * p.aim;
     if (g.level.place !== this.place) { this.place = g.level.place; if (!this.done.has('look' + this.place)) { this.done.add('look' + this.place); this.lookUntil = g.time + p.look; } }
-    this.refreshFloor();
 
     // 1. Something is about to land here.
-    if (g.time >= this.reactAt && (eyes.threatened(x, z, BODY * 0.8, g.time) > 0 || (p.walksOut && eyes.burning(x, z))) && this.evade(x, z)) return;
+    if (g.time >= this.reactAt && (eyes.threatened(x, z, 0.25) > 0 || (p.walksOut && eyes.burning(x, z))) && this.evade(x, z)) return;
     if (g.time < this.evadeUntil) return;
 
     // 2. Flesh.
@@ -164,7 +167,7 @@ export class Bot {
     this.doing = boss ? 'fight Osmer' : 'fight'; this.walkAt = g.time;
     if (ref !== this.target || Health.hp[e]! < this.targetHp - 0.01) { this.targetSince = g.time; this.targetHp = Health.hp[e]!; }
     else if (g.time - this.targetSince > 7 && !boss) { this.ignore.set(ref, g.time + 8); this.target = 0; return; }
-    this.target = ref;
+    const fresh = this.target !== ref; this.target = ref;
     // A slow or careless hand misses small bodies: then the click lands on the floor beside them.
     this.hover = Math.hypot(this.errX, this.errZ) < Motion.radius[e]! + 0.45 ? ref : 0;
     const spare = ps.flame - p.reserve;
@@ -189,15 +192,16 @@ export class Bot {
       if (!save && this.ready(SkillId.Lance) && spare > ps.cost[SkillId.Lance]! && d < KNOWS.lance && (d > 3.5 || this.lined(e, x, z) >= 2)) { this.shoot(e); return; }
     }
     const reach = KNOWS.reap + Motion.radius[e]!;
-    if (stand) { this.held = Button.Move | Button.Stand; return; }
+    if (stand) { this.held = Button.Move | Button.Stand; this.mode = 'none'; return; }
     // Round a corner: walk there rather than into the wall.
-    if (d > reach && !clearLine(this.floor, g.dungeon.w, g.dungeon.h, x, z, Transform.x[e]!, Transform.z[e]!, BODY * 0.8)) {
+    if (d > reach && !g.nav.lineClear(x, z, Transform.x[e]!, Transform.z[e]!, BODY * 0.8)) {
       this.goal = { key: 'enemy' + ref, x: Transform.x[e]!, z: Transform.z[e]!, near: 1.5, stay: 0 };
-      this.fields.delete(this.goal.key);
-      this.target = 0; this.walk(x, z); this.fields.delete(this.goal.key); this.target = 0; this.targetHp = Health.hp[e]!;
+      this.walk(x, z); this.targetHp = Health.hp[e]!;
       return;
     }
-    this.held = Button.Move | (this.hover === 0 && d < reach ? Button.Stand : 0);
+    // Click her target: when it changes, and again now and then as people do.
+    if (this.mode !== 'fight' || fresh || g.time - this.clickAt > 0.45) { this.press |= Button.Move; this.clickAt = g.time; }
+    this.mode = 'fight'; this.held = Button.Move;
   }
   private lined(e: number, x: number, z: number) {
     const dx = Transform.x[e]! - x, dz = Transform.z[e]! - z, l = Math.hypot(dx, dz) || 1;
@@ -213,9 +217,9 @@ export class Bot {
     for (const t of this.eyes.threats) if (t.on && t.due > g.time) left = Math.min(left, t.due - g.time);
     const s = this.spot(x, z, x, z);
     if (!s) return false;
-    const d = Math.hypot(s.x - x, s.z - z), onFoot = d / 4.2 + 0.08 < left;
+    const d = Math.hypot(s.x - x, s.z - z), onFoot = d / (PLAYER.speed * 0.95) + 0.08 < left;
     this.target = 0; this.hover = 0;
-    if (p.walksOut && onFoot) { this.doing = 'step aside'; this.moveTo(s.x, s.z); this.evadeUntil = g.time + Math.min(0.5, d / 4.2); return true; }
+    if (p.walksOut && onFoot) { this.doing = 'step aside'; this.moveTo(s.x, s.z); this.evadeUntil = g.time + Math.min(0.5, d / PLAYER.speed); return true; }
     if (g.ps.stepCharges > 0 && left < 1.2) {
       this.doing = 'wickstep'; this.held = 0;
       const l = d || 1; this.aimX = x + ((s.x - x) / l) * KNOWS.step; this.aimZ = z + ((s.z - z) / l) * KNOWS.step;
@@ -229,16 +233,20 @@ export class Bot {
   private spot(x: number, z: number, wx: number, wz: number) {
     const { g, eyes } = this;
     let best = Infinity;
-    for (let k = 1; k <= 4; k++) for (let a = 0; a < 16; a++) {
+    for (let k = 1; k <= 5; k++) for (let a = 0; a < 16; a++) {
       const tx = x + Math.sin((a * Math.PI) / 8) * k * 1.2, tz = z + Math.cos((a * Math.PI) / 8) * k * 1.2;
-      if (!clearLine(this.floor, g.dungeon.w, g.dungeon.h, x, z, tx, tz, BODY)) continue;
-      let c = k * 1.2 + eyes.threatened(tx, tz, BODY + 0.2, g.time) * 20 + (eyes.burning(tx, tz) ? 8 : 0) + Math.hypot(tx - wx, tz - wz) * 0.8;
+      if (!g.nav.lineClear(x, z, tx, tz, BODY)) continue;
+      let c = k * 1.2 + eyes.threatened(tx, tz, BODY) * 20 + (eyes.burning(tx, tz) ? 8 : 0) + Math.hypot(tx - wx, tz - wz) * 0.8;
       for (let i = 0; i < eyes.count; i++) { const d = this.dist(eyes.seen[i]!, tx, tz); if (d < 2.5) c += (2.5 - d) * 1.5; }
       if (c < best) { best = c; this.out.x = tx; this.out.z = tz; }
     }
-    return best < 20 ? this.out : null;
+    return best < 30 ? this.out : null;
   }
-  private moveTo(x: number, z: number) { this.target = 0; this.hover = 0; this.aimX = x; this.aimZ = z; this.held = Button.Move; }
+  private moveTo(x: number, z: number) {
+    this.target = 0; this.hover = 0; this.aimX = x; this.aimZ = z; this.held = Button.Move;
+    if (this.mode !== 'walk') this.press |= Button.Move;
+    this.mode = 'walk';
+  }
 
   /** Looks at the bag when nothing is happening, and puts on what the arrow says is better. */
   private sortBag() {
@@ -272,33 +280,21 @@ export class Bot {
     for (let i = 0; i < d.chests.length; i++) {
       const c = d.chests[i]!, key = 'chest' + i;
       if (lv.chestsOpen[i] || this.done.has(key) || d.roomOf[Math.floor(c.z) * d.w + Math.floor(c.x)] !== room || !this.once(key, p.chest)) continue;
-      this.doing = 'open a chest'; this.setGoal({ key, x: c.x, z: c.z, near: 1.4, stay: 2.5 }); return;
+      this.doing = 'open a chest'; this.setGoal({ key, x: c.x, z: c.z, near: 1.55, stay: 1.5 }); return;
     }
     for (let i = 0; i < d.inscriptions.length; i++) {
       const c = d.inscriptions[i]!, key = 'words' + i;
       if (this.done.has(key) || c.place !== lv.place || Math.hypot(c.x - x, c.z - z) > 9 || !this.once(key, p.read)) continue;
       this.doing = 'read'; this.setGoal({ key, x: c.x, z: c.z, near: 2, stay: 2 }); return;
     }
-    if (lv.boss) { const b = g.world.deref(lv.boss); if (b >= 0) { this.doing = 'find Osmer'; this.goal = { key: 'osmer', x: Transform.x[b]!, z: Transform.z[b]!, near: 1.5, stay: 0 }; this.fields.delete('osmer'); return; } }
     for (const i of this.order) if (!lv.lamps[i]!.lit) { const l = lv.lamps[i]!; this.doing = 'to lamp ' + l.place; this.setGoal({ key: 'lamp' + i, x: l.x, z: l.z, near: 1.3, stay: 0 }); return; }
-    if (!this.done.has('chrism')) { this.doing = 'to the last stair'; this.setGoal({ key: 'chrism', x: d.chrism.x, z: d.chrism.z, near: 0.8, stay: 1 }); return; }
+    if (!this.done.has('chrism')) { this.doing = 'to the last stair'; this.setGoal({ key: 'chrism', x: d.chrism.x, z: d.chrism.z, near: 1.6, stay: 0.8 }); return; }
+    if (lv.boss) { const b = g.world.deref(lv.boss); if (b >= 0) { this.doing = 'find Osmer'; this.goal = { key: 'osmer', x: Transform.x[b]!, z: Transform.z[b]!, near: 1.5, stay: 0 }; return; } }
     this.doing = 'to the Keeping'; this.setGoal({ key: 'boss', x: d.boss.x, z: d.boss.z, near: 2, stay: 0 });
   }
 
-  private refreshFloor() {
-    const { g } = this;
-    let open = 0;
-    for (let i = 0; i < g.level.gatesOpen.length; i++) open += g.level.gatesOpen[i]! * 2 ** i;
-    if (open !== this.gates) { this.gates = open; this.floor = openFloor(g.dungeon, (i) => !!g.level.gatesOpen[i]); this.fields.clear(); }
-  }
-  private field(q: Goal) {
-    let f = this.fields.get(q.key);
-    if (!f) { f = new Field(this.g.dungeon.w, this.g.dungeon.h).build(this.floor, q.x, q.z, 0.8); this.fields.set(q.key, f); }
-    return f;
-  }
-
   private walk(x: number, z: number) {
-    const { g } = this, q = this.goal, { w, h } = g.dungeon;
+    const { g } = this, q = this.goal;
     this.target = 0; this.hover = 0;
     if (!q) { this.stop(); return; }
     const straight = Math.hypot(q.x - x, q.z - z);
@@ -310,11 +306,19 @@ export class Bot {
       this.stop(); return;
     }
     this.arrivedKey = '';
-    const f = this.field(q), left = f.near(x, z);
+    // A person who knows the way: asks the same map the Mourner walks by, and clicks on the furthest corner in sight.
+    if (this.wayKey !== q.key || g.time >= this.wayAt) { this.wayKey = q.key; this.wayAt = g.time + 0.4; g.nav.requestPath(WAY, x, z, q.x, q.z, BODY); }
+    const way = g.nav.path(WAY), pts = way.points, n = way.count;
+    let left = n > 0 && Math.hypot(pts[n * 2 - 2]! - q.x, pts[n * 2 - 1]! - q.z) < q.near + 2 ? 0 : -1;
+    if (left === 0) for (let i = 0, ax = x, az = z; i < n; i++) { left += Math.hypot(pts[i * 2]! - ax, pts[i * 2 + 1]! - az); ax = pts[i * 2]!; az = pts[i * 2 + 1]!; }
     if (left < 0) {
       this.noRoute = `${q.key} from ${g.level.place} (${x.toFixed(1)}, ${z.toFixed(1)})`;
       if (/^(loot|chest|words)/.test(q.key)) this.done.add(q.key);
-      this.goal = null; this.stop(); return;
+      this.goal = null;
+      // The map gives no answer from here. Anybody would click somewhere else and try again.
+      if (g.time < this.freeUntil) return;
+      this.noAnswer++; this.freeUntil = g.time + 0.6; this.wayAt = 0;
+      const a = this.rng.range(0, Math.PI * 2); this.moveTo(x + Math.sin(a) * 3, z + Math.cos(a) * 3); return;
     }
     this.noRoute = ''; this.toGoal = left;
     // Held against something: try another way for a moment, as anybody would.
@@ -327,18 +331,11 @@ export class Bot {
       if (/^(loot|chest|words)/.test(q.key) && this.stuckCount % 2 === 0) { this.done.add(q.key); this.goal = null; }
       return;
     }
-    let c = f.cell(x, z);
-    if (f.d[c]! < 0) c = f.nearestOpen(this.floor, x, z);
-    let tx = q.x, tz = q.z;
-    if (straight > 9 || !clearLine(this.floor, w, h, x, z, q.x, q.z, BODY)) {
-      tx = (c % w) + 0.5; tz = ((c / w) | 0) + 0.5;
-      for (let i = 0; i < 10; i++) {
-        const t = f.next(this.floor, c); if (t < 0) break;
-        const nx = (t % w) + 0.5, nz = ((t / w) | 0) + 0.5;
-        if (i > 0 && !clearLine(this.floor, w, h, x, z, nx, nz, BODY)) break;
-        tx = nx; tz = nz; c = t;
-      }
-    }
+    let tx = pts[0]!, tz = pts[1]!;
+    for (let i = n - 1; i > 0; i--) if (g.nav.lineClear(x, z, pts[i * 2]!, pts[i * 2 + 1]!, BODY * 0.9)) { tx = pts[i * 2]!; tz = pts[i * 2 + 1]!; break; }
+    // No further than the edge of the screen.
+    const far = Math.hypot(tx - x, tz - z), k = far > 9 ? 9 / far : 1;
+    tx = x + (tx - x) * k; tz = z + (tz - z) * k;
     this.moveTo(tx, tz);
   }
 }

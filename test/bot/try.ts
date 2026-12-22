@@ -1,10 +1,10 @@
 /** Plays one run and prints what the player was doing, for looking at one seed: node test/bot/try.ts <seed> <profile> [--standin] */
 import { Health } from '../../src/game/components.ts';
 import { playRun } from './play.ts';
-import { loadRig } from './rig.ts';
+import { loadRig, trySettings } from './rig.ts';
 
-const rig = await loadRig(process.argv.includes('--standin'));
-console.log(`real: ${rig.real.join(', ') || 'none'}; stand-in: ${rig.standin.join(', ') || 'none'}`);
+const rig = loadRig(process.argv.includes('--standin')), set = process.argv.indexOf('--set');
+if (set > 0) await trySettings(process.argv[set + 1]!.split(','));
 let was = '';
 const t0 = performance.now();
 const r = playRun(rig, Number(process.argv[2] ?? 1), process.argv[3] ?? 'average', (b) => {

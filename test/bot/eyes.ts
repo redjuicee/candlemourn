@@ -3,7 +3,8 @@ import type { Query } from '../../src/core/ecs.ts';
 import { Ev, type EventReader } from '../../src/core/events.ts';
 import { Corpse, Fighter, Health, Loot, Model, Projectile, Transform, Zone } from '../../src/game/components.ts';
 import type { Game } from '../../src/game/game.ts';
-import { Side, TelegraphShape } from '../../src/game/ids.ts';
+import { inShape } from '../../src/game/enemies/strikes.ts';
+import { Side } from '../../src/game/ids.ts';
 
 /** Half of what a 16:9 screen shows of the floor, from the camera in docs/ARCHITECTURE.md (yaw 45 degrees, 50 down, about 25 m away). */
 export const SCREEN_X = 13, SCREEN_Y = 9.5;
@@ -11,16 +12,14 @@ export function onScreen(dx: number, dz: number) {
   return Math.abs((dx - dz) * Math.SQRT1_2) < SCREEN_X && Math.abs((dx + dz) * Math.SQRT1_2) < SCREEN_Y;
 }
 
-/** What the event does not say about a shape. Check these against the attack data when it changes. */
-export const SHAPE = { coneHalf: 1.0, lineHalf: 0.9 };
-
-export interface Threat { on: boolean; shape: number; x: number; z: number; dx: number; dz: number; r: number; due: number; by: number }
+/** One shape on the floor. `second` is the cone's half angle, the line's half width or the ring's safe inside. */
+export interface Threat { on: boolean; shape: number; x: number; z: number; dx: number; dz: number; r: number; second: number; due: number; by: number }
+/** Whether a body of this width touches the shape, by the game's own rule: the centre, and a point `margin` away on each side. */
 export const inThreat = (t: Threat, x: number, z: number, margin: number) => {
-  const dx = x - t.x, dz = z - t.z, d = Math.hypot(dx, dz);
-  if (t.shape === TelegraphShape.Line) { const along = dx * t.dx + dz * t.dz; return along > -margin && along < t.r + margin && Math.abs(dx * t.dz - dz * t.dx) < SHAPE.lineHalf + margin; }
-  if (d > t.r + margin) return false;
-  return t.shape !== TelegraphShape.Cone || d < margin || Math.acos(Math.max(-1, Math.min(1, (dx * t.dx + dz * t.dz) / (d || 1)))) < SHAPE.coneHalf;
+  for (let k = 0; k < 5; k++) if (inShape(t.shape, t.x, t.z, t.dx, t.dz, t.r, t.second, x + SX[k]! * margin, z + SZ[k]! * margin)) return true;
+  return false;
 };
+const SX = [0, 1, -1, 0, 0], SZ = [0, 0, 0, 1, -1];
 
 export class Eyes {
   readonly g: Game;
@@ -31,7 +30,7 @@ export class Eyes {
   /** Enemies in view: ids, nearest first is not guaranteed. */
   readonly seen = new Int32Array(1024);
   count = 0;
-  readonly threats: Threat[] = Array.from({ length: 48 }, () => ({ on: false, shape: 0, x: 0, z: 0, dx: 0, dz: 0, r: 0, due: 0, by: 0 }));
+  readonly threats: Threat[] = Array.from({ length: 48 }, () => ({ on: false, shape: 0, x: 0, z: 0, dx: 0, dz: 0, r: 0, second: 0, due: 0, by: 0 }));
   private readonly events: EventReader;
   constructor(g: Game) {
     this.g = g;
@@ -47,10 +46,11 @@ export class Eyes {
     for (const t of this.threats) if (t.on && g.time > t.due + 0.1) t.on = false;
     while (events.next()) {
       const i = events.i;
+      if (ev.type[i] === Ev.TelegraphEnd) { const h = g.world.ref(ev.a[i]!); for (const t of this.threats) if (t.by === h) t.on = false; continue; }
       if (ev.type[i] !== Ev.Telegraph || !noticed()) continue;
       const t = this.threats.find((q) => !q.on);
       if (!t) continue;
-      t.on = true; t.shape = ev.c[i]!; t.x = ev.x[i]!; t.z = ev.z[i]!; t.dx = ev.dx[i]!; t.dz = ev.dz[i]!; t.r = ev.v[i]!; t.due = g.time + ev.w[i]!; t.by = g.world.ref(ev.a[i]!);
+      t.on = true; t.shape = ev.c[i]!; t.x = ev.x[i]!; t.z = ev.z[i]!; t.dx = ev.dx[i]!; t.dz = ev.dz[i]!; t.r = ev.v[i]!; t.second = ev.y[i]!; t.due = g.time + ev.w[i]!; t.by = g.world.ref(ev.a[i]!);
       saw(t);
     }
   }
@@ -73,9 +73,10 @@ export class Eyes {
     for (const l of g.dungeon.lights) if (Math.hypot(l.x - ex, l.z - ez) < l.radius * 0.6) return true;
     return false;
   }
-  threatened(x: number, z: number, margin: number, after = -Infinity) {
-    let n = 0;
-    for (const t of this.threats) if (t.on && t.due > after && inThreat(t, x, z, margin)) n++;
+  /** How bad it is to be here: 1 for every shape about to land, less for one that leaves time to walk on. */
+  threatened(x: number, z: number, margin: number) {
+    let n = 0; const now = this.g.time;
+    for (const t of this.threats) if (t.on && t.due > now && inThreat(t, x, z, margin)) n += t.due - now < 0.75 ? 1 : 0.3;
     return n;
   }
   /** Standing in something that hurts. */
