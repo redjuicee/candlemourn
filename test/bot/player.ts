@@ -406,7 +406,8 @@ export class Bot {
     if (g.time < this.freeUntil) return;
     if (Math.hypot(x - this.walkX, z - this.walkZ) > 0.6) { this.walkX = x; this.walkZ = z; this.walkAt = g.time; }
     else if (g.time - this.walkAt > 1.6) {
-      this.stuckCount++; this.walkAt = g.time; this.freeUntil = g.time + 0.6;
+      // Lets go of the button and clicks anew: an order she has forgotten about may be holding her.
+      this.stuckCount++; this.walkAt = g.time; this.freeUntil = g.time + 0.6; this.mode = 'none';
       const a = this.rng.range(0, Math.PI * 2); this.moveTo(x + Math.sin(a) * 3, z + Math.cos(a) * 3);
       if (this.stuckCount % 3 === 0 && g.ps.stepCharges > 0) this.press |= Button.Step;
       if (/^(loot|chest|words)/.test(q.key) && this.stuckCount % 2 === 0) { this.done.add(q.key); this.goal = null; }
