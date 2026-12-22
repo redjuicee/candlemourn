@@ -35,6 +35,8 @@ export function night(save: Save | null, seed = 5, area = 0) {
   const foes = () => { const out: number[] = []; for (let i = 0; i < all.count; i++) { const e = all.ids[i]!; if (Fighter.side[e] === Side.Dead && !g.world.has(e, Corpse) && e !== g.world.deref(g.level.boss)) out.push(e); } return out; };
   const finish = (e: number) => damage(g, e, g.player, 1e7, 0, 0, 0, 0);
   const calm = () => { for (const e of foes()) finish(e); };
+  /** The same, but for one: whoever a test is about. */
+  const calmButHer = (her: number) => () => { for (const e of foes()) if (e !== her) finish(e); };
   const leave = () => { if (g.home.inside) { g.home.inside = false; go(d.start.x, d.start.z); g.level.place = 'stair'; } };
   const light = (i: number, each: () => void = calm) => { leave(); const l = d.lamps[i]!; go(l.x + Math.sin(l.rot) * 1.7, l.z + Math.cos(l.rot) * 1.7); run(1.5, each); };
   const fall = () => { g.ps.godMode = false; H.invuln[g.player] = 0; damage(g, g.player, -1, 1e7, 0, 0, 0, 0); run(1 / 60); };
@@ -43,5 +45,5 @@ export function night(save: Save | null, seed = 5, area = 0) {
   const saw = (type: number) => { const out: number[] = []; while (news.next()) if (g.events.type[news.i] === type) out.push(news.i); return out; };
   /** What the browser would have written down now, read again. */
   const kept = () => readSave(JSON.stringify(toSave(g)))!;
-  return { g, d, sim, p: g.player, run, go, foes, finish, calm, light, fall, candle, leave, saw, kept, news };
+  return { g, d, sim, p: g.player, run, go, foes, finish, calm, calmButHer, light, fall, candle, leave, saw, kept, news };
 }
