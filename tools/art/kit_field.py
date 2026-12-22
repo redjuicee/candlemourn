@@ -75,20 +75,29 @@ CAM = A([1, 0, -1.0]) / math.sqrt(2)
 def stubble(name, seed, gone=0.08, green=0.0):
     r = rng_of(seed)
     p = Piece(name, ground=False, tile='floor', ao_reach=0.12, ao_power=0.6)
-    p.add(bumpy(r, 4, 0.016, 0.0, 'earth', tint=0.6))
-    for j in range(8):
-        z = -0.875 + 0.25 * j
+    p.add(bumpy(r, 4, 0.014, 0.0, 'earth', tint=0.5, soot=0.12))
+    for j in range(7):
+        z = -1 + (j + 0.5) * 2 / 7
+        # What was trodden down along the row, as an uneven band of straw. It ends as it began, so that rows run on.
+        xs = np.linspace(-1, 1, 6)
+        w = r.uniform(0.045, 0.085, 6) * (1 - gone * 0.9)
+        w[-1] = w[0] = 0.06 * (1 - gone * 0.9)
+        dz = r.uniform(-0.018, 0.018, 6)
+        dz[0] = dz[-1] = 0
+        v = [(x, 0.017, z + d + s * k) for x, k, d in zip(xs, w, dz) for s in (1, -1)]
+        f = [t for i in range(5) for t in ((2 * i, 2 * i + 2, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 1))]
+        p.add(orient(Part(v, f, 'straw', tint=r.uniform(0.3, 0.8), soot=0.10, wear=0, angle=80, uvoff=(r.random(), r.random())), (0, 1, 0)))
         for i in range(15):
             x = -0.94 + 0.134 * i + r.uniform(-0.035, 0.035)
             if r.random() < gone:
                 continue
-            h, w = r.uniform(0.085, 0.165), r.uniform(0.035, 0.06)
-            q = A([x, -0.012, z + r.uniform(-0.028, 0.028)])
-            top = q + A([r.uniform(-0.03, 0.03), h, r.uniform(-0.03, 0.03)])
+            h, w1 = r.uniform(0.12, 0.23), r.uniform(0.05, 0.085)
+            q = A([x, 0.0, z + r.uniform(-0.03, 0.03)])
+            top = q + A([r.uniform(-0.04, 0.04), h, r.uniform(-0.04, 0.04)])
             g = r.random() < green
-            p.add(blade([q, top], w * 0.55, w, CAM, up_from((r.uniform(-1, 1), 0, r.uniform(-1, 1)), 0.35), tint=r.uniform(0.35, 1), at=(r.random(), r.random()),
-                        layer='cloth_bone' if g else 'straw', dye=GREEN if g else 0, soot=lambda v, y0=h: np.clip(0.55 - v[:, 1] / y0 * 0.7, 0, 0.55)))
-    return p.add(straws(r, 9, -0.85, 0.85, -0.85, 0.85, 0.02))
+            p.add(blade([q, top], w1 * 0.5, w1, CAM, up_from((r.uniform(-1, 1), 0, r.uniform(-1, 1)), 0.35), tint=r.uniform(0.5, 1), at=(r.random(), r.random()),
+                        layer='cloth_bone' if g else 'straw', dye=GREEN if g else 0, soot=lambda v, y0=h: np.clip(0.50 - v[:, 1] / y0 * 0.75, 0, 0.5)))
+    return p.add(straws(r, 10, -0.85, 0.85, -0.85, 0.85, 0.026))
 
 
 def stubble_a():
@@ -102,7 +111,7 @@ def stubble_b():
 def stubble_c():
     """Where somebody has walked."""
     r = rng_of(2017)
-    p = stubble('stubble_c', 2017, 0.55, 0.05)
+    p = stubble('stubble_c', 2017, 0.5, 0.05)
     return p.add(pebble(r, 0.42, -0.3, 0.12, layer='rough'), straws(r, 8, -0.8, 0.8, -0.8, 0.8, 0.02))
 
 
