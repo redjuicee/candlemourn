@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Rng } from '../../src/core/math.ts';
+import { clearOf } from '../../src/world/build.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import { NavCore } from '../../src/world/navcore.ts';
@@ -113,4 +114,10 @@ test('nothing here allocates once it is set up', () => {
   const before = process.memoryUsage(); work(200);
   const after = process.memoryUsage();
   assert.ok(after.heapUsed - before.heapUsed < 1.5e6 && after.arrayBuffers - before.arrayBuffers < 1e5, `${(after.heapUsed - before.heapUsed) / 200} bytes a round`);
+});
+
+test('the widest hole that leaves no lamp or desk standing on nothing', () => {
+  // A round one 3 m off, a bench turned by a quarter 2 m off: its near side counts.
+  const lamp = [3, 0, 0.45, 0, 0], bench = [0, 2, 0.8, 0.2, Math.PI / 2];
+  assert.equal(clearOf(undefined, 0, 0, 4.5), 4.5); assert.ok(Math.abs(clearOf(lamp, 0, 0, 4.5) - 2.43) < 1e-6); assert.ok(Math.abs(clearOf([...lamp, ...bench], 0, 0, 4.5) - 1.08) < 1e-6); assert.equal(clearOf(bench, 0, 2, 4.5), 0); assert.equal(clearOf(lamp, -9, 0, 4.5), 4.5);
 });

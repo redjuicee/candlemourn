@@ -11,7 +11,9 @@ export const REGISTER_UI = {
 } as const;
 
 /** What a finished deed says in the middle of a night, under its name. */
-export const DEED_SAID = { pennies: 'It is in the register. # pennies.', point: 'It is in the register. A point for your trade.', thing: 'It is in the register. Look in the cupboard.', opens: 'It is in the register. From now on somebody leaves out ~.' } as const;
+export const DEED_SAID = { pennies: 'It is in the register. # pennies.', point: 'It is in the register. A point for your trade.', thing: 'It is in the register. Look in the cupboard.', opens: 'It is in the register. From now on somebody leaves out ~.',
+  /** Several that came close together: `#` how many. Then the names of the first few, how many more, and what they were worth together. */
+  many: '# lines in the register', more: 'and # more', sum: '# pennies.', points: ['', 'A point for your trade.', '# points for your trade.'], things: 'Look in the cupboard.', leaves: 'Somebody has started leaving out ~.', tonight: 'Written in the register' } as const;
 
 /** The dead, as the register has them: what they are called, and one line. */
 export const DEAD_TEXT = {

@@ -125,11 +125,14 @@ export const NIGHTS_UI = {
   board: 'The board', boardUnder: 'People have started writing to it.', plain: 'Nobody in particular', plainLine: 'The abbey, as it is.', take: 'Take this one', taken: 'You said you would',
   candles: ['', 'One candle heavy', 'Two candles heavy', 'Three candles heavy'], pays: 'Pays', where: 'Where',
   offered: 'Take one. The others go out.', offeredTwo: 'Take two. The rest go out.', takeOne: 'Stand by one of them, or click it.', given: 'What you were given',
-  goDown: 'Go on down', goDownLine: 'The next stair, heavier. You keep everything. Three stubs of candle.', goHome: 'That will do for tonight',
-  stub: ['The last stub.', 'One stub after this.', 'Two stubs after this.'], sitting: 'Candles in one sitting', longest: 'Your longest sitting', sittingOver: 'Morning', sittingOverLine: 'You sat up as long as there was a candle to sit by.', onceOverLine: 'It did say once only. The candle is still burning down there.',
+  /** `~`: how many stubs, from stubsAre. stub: by how many are left after this one. */
+  goDown: 'Go on down', goDownLine: 'The next stair, heavier. You keep everything. ~ stubs of candle.', stubsAre: ['No', 'One', 'Two', 'Three', 'Four', 'Five'], goHome: 'That will do for tonight',
+  stub: ['The last stub.', 'One stub after this.', 'Two stubs after this.', 'Three stubs after this.', 'Four stubs after this.'], sitting: 'Candles in one sitting', longest: 'Your longest sitting', sittingOver: 'Morning', sittingOverLine: 'You sat up as long as there was a candle to sit by.', onceOverLine: 'It did say once only. The candle is still burning down there.',
   remembered: 'Well remembered',
   /** By AreaId: where a notice sends one, and where the next stair goes. */
   areas: ['The abbey', 'The Weir', 'The Long Field'],
+  /** By AreaId: under the map once the third lamp burns. */
+  wayOpen: ['The last stair is open', 'The way to the Wheelhouse is open', 'The way to the Top Field is open'],
   /** By how many of one kindness she has. */
   times: ['', 'You have one', 'You have two', 'You have three'],
   nth: 'Candle # of this sitting', stubLine: 'Going out burns one down. After the last it is morning.', late: 'Past midnight',

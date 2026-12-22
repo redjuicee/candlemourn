@@ -476,8 +476,8 @@ function stepHeights(g: Game, dt: number) {
     let to = 0;
     if (e === g.player) {
       const t = (g.time - M.underAt) / UNDER.time;
-      // Up again by himself when a wall has stopped him.
-      to = t >= 0 && t < 1 && P.act === SkillId.GoUnder ? -UNDER.depth * smooth(0, 0.3, t) * smooth(1.05, 0.72, t) : Math.min(0, now + 14 * dt);
+      // On the floor from the first moment of whatever comes after it: a wall, or a blow in the middle of it, throws him out with the earth.
+      to = t >= 0 && t < 1 && P.act === SkillId.GoUnder ? -UNDER.depth * smooth(0, 0.3, t) * smooth(1.05, 0.72, t) : 0;
     } else {
       const t = (g.time - thrownAt[e]!) / LYCH.air;
       if (t >= 0 && t < 1) to = LYCH.height * 4 * t * (1 - t);

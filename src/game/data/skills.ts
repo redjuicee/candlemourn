@@ -22,6 +22,8 @@ export const PLAYER = {
   buffer: 0.2,
   /** With the button held, an enemy is let go when the pointer has been this far from it for this long. Then she goes where the pointer is. */
   strayFrom: 2.6, strayFor: 0.15,
+  /** Dragged this far from where it went down, a button that was pressed on a keepsake, a dish, a door or a person steers again. */
+  dragged: 1.5,
   levelMax: 6,
   /**
    * Experience to go from level n+1 to n+2. Meant for the abbey as built (about 270 dead): Censer as the first hall

@@ -55,6 +55,13 @@ export const PAY_MARK: Readonly<Record<PayId, string>> = {
   strengthened: wrap(`<path ${ink} d="M6 24h36c0 12-6 18-18 18S6 36 6 24z"/><path d="M24 20V6M17 12l7-7 7 7" stroke-width="3.400"/>`),
 };
 
+/** By AreaId, where a notice sends one: the abbey on its rock, the wheel of the mill, a stook. */
+export const AREA_MARK: readonly string[] = [
+  wrap(`<path ${ink} d="M5 43V27h9V17l5-9 5 9v10h19v16z"/><path ${cut} d="M19 21v5M29 43v-5c0-5 7-5 7 0v5M10 33v4M19 33v4"/><path d="M19 8V3M16.500 5h5"/>`),
+  wrap(`<circle cx="24" cy="22" r="15" stroke-width="3.400"/><circle ${ink} cx="24" cy="22" r="4"/><path d="M24 4v36M6 22h36M11.300 9.300l25.400 25.400M36.700 9.300 11.300 34.700" stroke-width="2.200"/><path d="M3 43c5-4 8 3 13 0s8 3 13 0 9 3 16 0" stroke-width="3.200"/>`),
+  wrap(`<path ${ink} d="M24 21C17 27 12 36 9 45h30c-3-9-8-18-15-24z"/><path d="M24 21C19 15 15 11 9 8M24 21c-2-7-4-12-7-17M24 21c2-7 4-12 7-17M24 21c5-6 9-10 15-13M24 21V4" stroke-width="3"/><path ${cut} d="M16 28c5 3 11 3 16 0M24 33v12M17 38l-3 7M31 38l3 7"/>`),
+];
+
 /** How heavy a notice is, a candle for each. */
 export const CANDLE_MARK = `<svg viewBox="0 0 20 48"><path ${hot} d="M10 2c4 6 5.500 8 5.500 11.500a5.500 5 0 0 1-11 0C4.500 10 6 8 10 2z"/><path d="M10 14v7" stroke="currentColor" stroke-width="1.800"/><path fill="currentColor" d="M3 23c2-3 12-3 14 0v22H3z"/></svg>`;
 /** What is left of a candle in a sitting. Lit while there is any of it. */

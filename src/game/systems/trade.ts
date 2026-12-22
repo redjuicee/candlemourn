@@ -54,10 +54,10 @@ export function restock(g: Game) {
 
 // ----------------------------------------------------------------------------------------- pennies
 
-/** Pennies that fall at (x, z): more of them the deeper a sitting has gone. */
-export function pay(g: Game, n: number, x: number, z: number) {
+/** Pennies that fall at (x, z): more of them the deeper a sitting has gone. `agreed`: what was written on a notice, which is that much and no more, whatever is down the back of the settle. */
+export function pay(g: Game, n: number, x: number, z: number, agreed = false) {
   // Loose Change.
-  if (g.run.gifts[Kind.change]) n *= KINDNESS.change.times;
+  if (!agreed && g.run.gifts[Kind.change]) n *= KINDNESS.change.times;
   const { ps } = g, got = Math.min(Math.round(n * pennyShare(g) * (1 + KNACK.face.pennies * knack(g, Knack.face))), PENNIES.most - ps.pennies);
   if (got <= 0) return;
   ps.pennies += got; count(g, 'pennies', got);

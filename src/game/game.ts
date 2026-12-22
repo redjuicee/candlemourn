@@ -110,7 +110,7 @@ export interface RunState {
   version: number;
   /** Candles put out in this sitting before this one; 0 for an ordinary night. Stubs left. */
   depth: number; stubs: number;
-  /** Sitting: the level she came down with, and its progress. */
+  /** Her level and its progress, for a sitting and for the last page. An ordinary night that is opened again begins at the first. */
   level: number; xp: number;
   /** It is morning: the last stub has burned down, or she went out on a notice that allows it once. `level.state` is 'ended' and the candle is not out. The next visit is an ordinary night. */
   over: boolean;

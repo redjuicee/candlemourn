@@ -69,7 +69,7 @@ function settleUp(g: Game, n: Notice) {
   const { ps, home, player: p } = g, x = p >= 0 ? Transform.x[p]! : 0, z = p >= 0 ? Transform.z[p]! : 0;
   count(g, 'notices'); count(g, CONDITION_COUNTS[n.condition]!); if (CONDITION_WEIGHT[n.condition]! > 2) count(g, C.heavy); earn(g, YEARS.notice * CONDITION_WEIGHT[n.condition]!);
   const id = PAY_IDS[n.pay];
-  if (id === 'pennies') pay(g, n.pennies, x, z);
+  if (id === 'pennies') pay(g, n.pennies, x, z, true);
   else if (id === 'cherished') {
     const all = treasuresOf(ps.cls), of = all.filter((c) => slotOf(c) === n.slot), had = new Set(everywhere(g).map((it) => it.base)), other = of.filter((c) => !had.has(c.id));
     const base = pick(g.rng, other.length ? other : of.length ? of : all); foundCherished(g, base.id);
@@ -79,7 +79,7 @@ function settleUp(g: Game, n: Notice) {
     const room = (it: Item | null | undefined) => (it ? STRENGTHEN.steps - it.steps : 0);
     let it = ps.equipped[n.slot] ?? null;
     if (room(it) === 0) for (const q of ps.equipped) if (room(q) > room(it)) it = q;
-    if (it && room(it) > 0) { for (let i = 0; i < NOTICES_STEPS && room(it) > 0; i++) strengthenItem(it); ps.itemsVersion++; refreshStats(g); } else pay(g, NOTICES.pennies * CONDITION_WEIGHT[n.condition]!, x, z);
+    if (it && room(it) > 0) { for (let i = 0; i < NOTICES_STEPS && room(it) > 0; i++) strengthenItem(it); ps.itemsVersion++; refreshStats(g); } else pay(g, NOTICES.pennies * CONDITION_WEIGHT[n.condition]!, x, z, true);
   }
 }
 
@@ -142,8 +142,8 @@ export const noticeSystem: System = {
       else if (type === Ev.PlayerDead) count(g, 'deaths');
       else if (type === Ev.LevelUp && run.depth > 0) home.saveVersion++;
     }
-    // A sitting is taken up again where it was left: with what she has learned since.
-    if (run.depth > 0) { run.level = ps.level; run.xp = ps.xp; }
+    // A sitting is taken up again where it was left, with what she has learned since; and one can still begin on the last page.
+    run.level = ps.level; run.xp = ps.xp;
     if (wanted !== -9) {
       if (home.reading && Number.isInteger(wanted) && wanted >= -1 && wanted < home.board.length) { home.picked = wanted; home.saveVersion++; }
       wanted = -9;

@@ -117,5 +117,8 @@
   { "file": "src/ui/register/register.ts", "fn": "name", "why": "the register opens, or a page of it is turned" },
   { "file": "src/ui/register/dead.ts", "fn": "likeness", "why": "the register opens, or a page of it is turned" },
   { "file": "src/ui/nights/pictures.ts", "fn": "say", "why": "something was given, or the pointer comes to rest on it" },
-  { "file": "src/ui/nights/tonight.ts", "fn": "free", "why": "a year begins, a point is given, or something was learned" }
+  { "file": "src/ui/nights/tonight.ts", "fn": "free", "why": "a year begins, a point is given, or something was learned" },
+  { "file": "src/ui/nights/tonight.ts", "fn": "stand", "why": "a stub of candle burns down" },
+  { "file": "src/ui/register/lines.ts", "fn": "deedLine", "why": "deeds are finished: a few times in a night" },
+  { "file": "src/ui/register/lines.ts", "fn": "n", "why": "deeds are finished: a few times in a night" }
 ]

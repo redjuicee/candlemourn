@@ -95,7 +95,7 @@ export class Mover {
 
 /** A ready-made animation, resting at its end, that can be started again without touching layout or classes. */
 export function ready(el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions): Animation {
-  const a = el.animate(frames, { fill: 'both', ...opts });
+  const a = el.animate(frames, { fill: 'both', ...opts }); // alloc-ok: when something is built, and when a stub burns down
   a.finish();
   return a;
 }

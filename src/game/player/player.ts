@@ -17,7 +17,7 @@ import { netted } from '../held.ts';
 import { Button, type Game, type System } from '../game.ts';
 import { Bar, BAR_COUNT, Clip, Side, SkillId } from '../ids.ts';
 import { burningNear, shake } from '../systems/combat.ts';
-import { P, gainFlame, kit, refreshStats, resetPlayerState, speedMul, wearKit } from './state.ts';
+import { P, dragged, gainFlame, kit, refreshStats, resetPlayerState, speedMul, wearKit } from './state.ts';
 import { stepSaid, unsaid, Ready, aimAt, canInterrupt, canWalkOff, endAction, isFoe, nearestFoe, pointed, reachTo, readiness, runs, startSkill, stepAction, walks } from './skills.ts';
 
 /** Buttons that ask for a skill, and the place on the bar they mean. The step is last, so it wins when two go down together. */
@@ -176,6 +176,15 @@ function moved(g: Game, by: number): boolean {
   const dx = g.input.aimX - Transform.x[g.player]! - P.handX, dz = g.input.aimZ - Transform.z[g.player]! - P.handZ;
   return dx * dx + dz * dz > by * by;
 }
+/** The thing she was sent to can't be got at. Whoever still holds the button has it back at once: it steers, or fights whoever is in the way. */
+function giveUp(g: Game, blocked: boolean) {
+  P.balked = true; P.loot = 0;
+  if (P.target === 0) return;
+  P.target = 0; P.fighting = false;
+  if (!blocked || !(g.input.held & Button.Move)) return;
+  const n = nearestFoe(g, Transform.x[g.player]!, Transform.z[g.player]!, kit.start);
+  if (n >= 0 && sees(g, n)) take(g, n);
+}
 const sees = (g: Game, t: number) => g.nav.sight(Transform.x[g.player]!, Transform.z[g.player]!, Transform.x[t]!, Transform.z[t]!);
 /** Somebody she would have to walk to before she can strike. */
 const tooFar = (g: Game, t: number, slack: number) => reachTo(g, t) > kit.start + slack || (far() && !sees(g, t));
@@ -205,7 +214,8 @@ function readOrders(g: Game, dt: number) {
   }
   if (pressed & Button.Move) {
     const t = calm ? -1 : pointed(g, far() ? 0.9 : 0.5), h = world.deref(input.hover);
-    P.loot = 0; P.target = 0; P.fighting = false; P.strayed = 0; P.rested = 0;
+    P.loot = 0; P.target = 0; P.fighting = false; P.strayed = 0; P.rested = 0; P.balked = false;
+    P.pressX = input.aimX; P.pressZ = input.aimZ; P.wasX = Transform.x[g.player]!; P.wasZ = Transform.z[g.player]!;
     if (h >= 0 && world.has(h, Loot)) { P.loot = input.hover; setGoal(g, Transform.x[h]!, Transform.z[h]!); }
     else if (t >= 0) take(g, t);
     else steer(g);
@@ -217,7 +227,8 @@ function readOrders(g: Game, dt: number) {
     // The pointer has come to rest on another one within reach: that one next. Farther ones wait until this one is finished.
     const t = far() && !moved(g, 0.35) ? -1 : pointed(g, 0.2);
     if (t >= 0 && reachTo(g, t) <= kit.start && world.ref(t) !== P.target) take(g, t);
-  } else if (input.held & Button.Move && P.loot === 0 && !P.led) {
+  } else if (input.held & Button.Move && !P.led && (P.loot === 0 || dragged(g, PLAYER.dragged))) {
+    P.loot = 0;
     // The one she was fighting is finished and the button is still down: the next one near the pointer, or walk on.
     // A hold that is walking, because it began on the floor or was dragged away, turns into a fight only with the pointer right on
     // somebody within her reach: so she never stands in front of one of them with the button down and does nothing.
@@ -347,11 +358,15 @@ function walkTo(g: Game, dt: number, share: number) {
       nav.requestPath(SLOT, x, z, P.goalX, P.goalZ, r);
     }
     if (path.version !== P.version) {
-      // An answer. An old one, to somewhere else, is not worth following.
+      // An answer, always to the last question.
       P.version = path.version; P.corner = 0;
       const n = path.count * 2;
-      if (path.count > 0) P.usable = (path.points[n - 2]! - P.askX) ** 2 + (path.points[n - 1]! - P.askZ) ** 2 < 2.25;
-      else if (!P.usable) { P.going = false; P.asked = false; return; }
+      if (path.count > 0) {
+        // Where there is no way it ends short of it. Then what she was sent to is out of reach, unless she can deal with it from there; she goes on straight towards it.
+        const ex = path.points[n - 2]!, ez = path.points[n - 1]!;
+        P.usable = (ex - P.askX) ** 2 + (ez - P.askZ) ** 2 < 2.25;
+        if (!P.usable) { const t = g.world.deref(P.target); if (t < 0 || Math.sqrt((ex - Transform.x[t]!) ** 2 + (ez - Transform.z[t]!) ** 2) - Motion.radius[t]! > kit.start || (far() && !g.nav.sight(ex, ez, Transform.x[t]!, Transform.z[t]!))) giveUp(g, false); }
+      } else if (!P.usable) { giveUp(g, false); P.going = false; P.asked = false; return; }
     }
     // Until the answer comes she sets off towards the goal and slides along whatever is in the way.
     if (P.usable) {
@@ -371,6 +386,6 @@ function walkTo(g: Game, dt: number, share: number) {
   if (g.time >= P.checkAt) {
     const stuck = (x - P.checkX) ** 2 + (z - P.checkZ) ** 2 < 0.04;
     P.checkAt = g.time + 0.4; P.checkX = x; P.checkZ = z;
-    if (stuck && P.target === 0 && !(g.input.held & Button.Move)) P.going = false;
+    if (stuck) { if (g.input.held & Button.Move) giveUp(g, true); else if (P.target === 0) P.going = false; }
   }
 }

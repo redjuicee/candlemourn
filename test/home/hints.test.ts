@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CLASS_COUNT } from '../../src/game/ids.ts';
 import { CLASSES } from '../../src/game/text.ts';
+import { DEED_AT, DEEDS } from '../../src/game/data/deeds.ts';
+import { KINDNESSES } from '../../src/game/words/nights.ts';
+import { DeedLines, deedLine } from '../../src/ui/register/lines.ts';
 import { ENOUGH, HINT_IDS, hintText, keysOf, nextHint, type HintId } from '../../src/ui/say.ts';
 
 const none = <T>(v: T) => Object.fromEntries(HINT_IDS.map((id) => [id, v])) as Record<HintId, T>;
@@ -28,4 +31,18 @@ test('hints and keys speak of the skills of whoever is out', () => {
     const said = keysOf(c).map((k) => k[1]).join('|'); for (const s of CLASSES[c]!.skills) assert.ok(said.includes(s.name), s.name);
   }
   assert.match(hintText('reap', 1), /Toll/); assert.match(hintText('lance', 2), /Spadeful/); assert.match(hintText('reap', 0), /Reap/);
+});
+test('deeds that come together are one line: how many, the first of them, and what they were worth', () => {
+  const at = (...ids: string[]) => ids.map((id) => DEEDS[DEED_AT.get(id)!]!);
+  assert.deepEqual(deedLine(at('tallowed')), ['Sit Down, All of You', 'It is in the register. 40 pennies.']);
+  assert.deepEqual(deedLine(at('abbey')), ['It Keeps Coming Back', 'It is in the register. A point for your trade.']);
+  const [head, under] = deedLine(at('tallowed', 'lamps', 'abbey', 'hounds', 'bought')); assert.equal(head, '5 lines in the register');
+  assert.equal(under, 'Sit Down, All of You. Somebody Is In, and 3 more. 165 pennies. A point for your trade. Somebody has started leaving out A Good Dog.'.replace('A Good Dog', KINDNESSES.dog.name));
+  assert.match(deedLine(at('tallowed', 'lamps', 'bought'))[1], /^Sit Down, All of You\. Somebody Is In\. Bess Had Your Size\. 165 pennies\.$/);
+  assert.ok(!/[\u2013\u2014#~]/.test(DEEDS.map((_, i) => deedLine(DEEDS.slice(i, i + 4)).join()).join()));
+});
+test('they wait for the end of the fight, and for each other', () => {
+  const lines = new DeedLines(), said: string[] = [], n = { say: (h: string) => { said.push(h); } }, run = (s: number, fight: boolean) => { for (let i = 0; i < s * 60; i++) lines.frame(1 / 60, fight, n); };
+  lines.put(0); run(3, true); lines.put(5); run(5, true); assert.deepEqual(said, []); run(0.5, false); lines.put(9); run(2, false); assert.deepEqual(said, []); run(1, false); assert.deepEqual(said, ['3 lines in the register']);
+  run(9, false); lines.put(3); run(3, false); assert.equal(said.length, 2); lines.put(4); run(60, true); assert.equal(said.length, 3, 'not for ever');
 });

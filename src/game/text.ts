@@ -1355,6 +1355,8 @@ export const HINTS = {
   bundleOnce: 'It only waits once. Go out again and it is gone.',
   secondNight: 'They are heavier tonight. The things they leave are better.',
   coats: 'Five coats by the fire. Another of them could go in.',
+  board: 'There is a board by the door. People ask for things, and pay.',
+  remembered: 'That one is well remembered. Harder to put out, and worth it.',
 } as const;
 
 // ---------------------------------------------------------------------------------------------

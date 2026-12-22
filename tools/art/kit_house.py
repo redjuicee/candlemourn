@@ -866,7 +866,34 @@ def pennies():
     return p
 
 
+def notice_board():
+    """By the door, on the wall: z = 0 is its face. Four planks in a frame, and three pieces of paper on it, each pinned by somebody else."""
+    r = rng_of(863)
+    p = Piece('notice_board', wall=True, ground=False, ao_reach=0.35)
+    y0, w = 1.06, 0.86
+    for i in range(4):
+        p.add(wood(w - 0.05 - 0.012 * (i % 2), 0.188, 0.030, r, bevel=0.007, drop=('-z',), tint=0.35 + 0.14 * (i % 3)), m=xf(((-1) ** i * 0.006, y0 + 0.10 + 0.195 * i, 0.045)))
+    for s in (-1, 1):
+        p.add(post(0.86, 0.055, 0.055, r, bevel=0.007, drop=('-x',), tint=0.8), m=xf((s * w / 2, y0 - 0.035, 0.052)))
+    p.add(wood(w + 0.16, 0.055, 0.110, r, bevel=0.010, drop=('-z',), chips=1, tint=0.95), m=xf((0, y0 + 0.845, 0.062)))          # a small roof, for no rain ever
+    p.add(wood(w + 0.03, 0.050, 0.060, r, bevel=0.007, drop=('-z',), tint=0.7), m=xf((0, y0 - 0.015, 0.052)))
+
+    # The papers: pale, a little too long for their pins, with something printed at the top and lines of writing under it.
+    for x, y, sw, sh, turn, curl, ph in ((-0.255, y0 + 0.700, 0.235, 0.400, 4, 0.050, 0.3), (0.020, y0 + 0.740, 0.215, 0.330, -3, 0.030, 1.9), (0.275, y0 + 0.665, 0.225, 0.430, -7, 0.065, 4.0)):
+        def leaf(s, t, sw=sw, sh=sh, curl=curl, ph=ph):
+            return ((s - 0.5) * sw, -sh * t, 0.006 + curl * t * t + 0.010 * math.sin(s * 5 + ph) * t)
+
+        def ink(v, sw=sw, sh=sh):
+            t, s = -v[:, 1] / sh, v[:, 0] / sw
+            print_ = (t > 0.10) & (t < 0.42) & (np.abs(s) < 0.30)
+            line = (t > 0.48) & (t < 0.92) & (np.abs(s) < 0.40) & ((t * 100).astype(int) % 14 < 6)
+            return np.where(print_, 0.85, np.where(line, 0.55, 0.02))
+        p.add(sheet(leaf, 5, 12, (0, 0, 1), half=1, tint=1.0, soot=ink, emit=0.05), m=xf((x, y, 0.062), rz=turn))
+        p.add(stone((0.030, 0.030, 0.022), r, bevel=0.008, chips=0, drop=('-z',), layer='cloth_bone', dye=MADDER, tint=1.0, wear=0), m=xf((x, y - 0.022, 0.078)))
+    return p
+
+
 HOUSE = [door_frame, door_light, house_floor, house_wall, house_wall_window, house_wall_low, house_corner, house_door, beam, hearth, armchair, counter, shelf_clothes, shelf_things, dipping_pot,
-         cupboard, table_laid, stool, rug, hanging_lamp, firewood, coat_pegs, kettle, dress_form, bundle, pennies]
+         cupboard, table_laid, stool, rug, hanging_lamp, firewood, coat_pegs, kettle, dress_form, bundle, pennies, notice_board]
 HOUSE_LIMIT = dict(door_frame=700, door_light=400, house_floor=200, house_wall=300, house_wall_window=600, house_wall_low=250, house_corner=250, house_door=500, beam=350, hearth=1200, armchair=700, counter=900,
-                   shelf_clothes=1350, shelf_things=1350, dipping_pot=1200, cupboard=1000, table_laid=1050, stool=200, rug=400, hanging_lamp=350, firewood=700, coat_pegs=1150, kettle=200, dress_form=500, bundle=520, pennies=250)
+                   shelf_clothes=1350, shelf_things=1350, dipping_pot=1200, cupboard=1000, table_laid=1050, stool=200, rug=400, hanging_lamp=350, firewood=700, coat_pegs=1150, kettle=200, dress_form=500, bundle=520, pennies=250, notice_board=760)

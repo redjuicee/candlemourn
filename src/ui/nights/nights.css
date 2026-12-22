@@ -129,7 +129,7 @@
 .onto b { font-size: 3rem; line-height: 1.05; font-weight: 700; color: var(--bone); letter-spacing: .01em; }
 .onto em { font-style: italic; color: var(--faint); font-size: var(--t-xs); }
 .onto .remains { position: static; display: flex; align-items: flex-end; inset: auto; place-content: normal; gap: .35rem; font-size: var(--t-s); font-weight: 400; font-style: normal; color: var(--tallow); text-shadow: none; }
-.onto .remains span { margin-left: .9rem; }
+.onto .remains span { margin-left: .9rem; } .areamark { width: 2.7rem; height: 2.7rem; margin-right: .5rem; vertical-align: -.7rem; --cut: #17100b; }
 .onto:hover, .onto:focus-visible { outline: none; color: var(--bone); transform: translateX(-.6rem); box-shadow: 0 0 0 .1rem #0a0807, 0 0 0 .35rem #ffbe70, 0 0 0 .45rem #0a0807, 0 0 5rem -.6rem rgba(255,140,50,.7), 0 1.4rem 3rem #000; }
 .onto:hover .view svg, .onto:focus-visible .view svg { filter: none; }
 .onto:hover em, .onto:focus-visible em { color: var(--dim); }
@@ -185,7 +185,7 @@
 .slipp .sheet { position: absolute; inset: 0; width: auto; border: 0; box-shadow: none; }
 .pin { position: absolute !important; left: 50%; top: 1rem; width: 2.3rem; height: 2.3rem; margin-left: -1.15rem; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #ff9a78, #b9351a 42%, #5c1206 82%); box-shadow: .2rem .5rem .5rem rgba(30,14,4,.7), inset 0 0 0 .1rem rgba(70,12,4,.5); z-index: 1; }
 .slipp .where { display: block; margin: 0; padding: 0; background: none; text-shadow: none; font-size: var(--t-s); line-height: 1.2; font-variant-caps: small-caps; letter-spacing: .1em; color: var(--ink-2); }
-.print { width: min(9.6rem, 11vh); margin: min(.6rem, .6vh) 0; color: #2c1c10; } .print svg { display: block; width: 100%; }
+.slipp .where svg { width: 2.6rem; height: 2.6rem; margin-right: .6rem; vertical-align: -.55rem; } .print { width: min(9.6rem, 11vh); margin: min(.6rem, .6vh) 0; color: #2c1c10; } .print svg { display: block; width: 100%; }
 .pinned .slipp b { font-size: min(3.2rem, 4.2vh); line-height: 1.04; font-style: italic; font-weight: 700; letter-spacing: -.01em; }
 .slipp .terms { margin-top: min(.9rem, .9vh); font-size: 2.05rem; line-height: 1.22; font-style: italic; }
 .slipp .hand { align-self: center; padding: min(.9rem, .9vh) 0; font-size: var(--t-s); line-height: 1.2; font-style: italic; color: #6b4a2c; transform: rotate(-1.6deg); }

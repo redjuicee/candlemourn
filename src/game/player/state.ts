@@ -1,6 +1,6 @@
 /** The player's private state, and the numbers that follow from her level and keepsakes. */
 import { clamp } from '../../core/math.ts';
-import { Fighter, Health } from '../components.ts';
+import { Fighter, Health, Transform } from '../components.ts';
 import { AFFIX_IDS, EffectBit, STAT_CAP } from '../data/items.ts';
 import { Find, FIND_COUNT, worth, SET_FOUR, SET_IDS, SETS, type FindId } from '../data/finds.ts';
 import { KINDNESS, Kind } from '../data/nights.ts';
@@ -34,6 +34,8 @@ export const P = {
   buf: 0, bufButton: 0, bufLeft: 0,
   /** Where she is going. */
   going: false, goalX: 0, goalZ: 0,
+  /** Where the pointer and she were when the button went down; and whether what it was pressed on turned out to be out of reach. */
+  pressX: 0, pressZ: 0, wasX: 0, wasZ: 0, balked: false,
   /** The Late House has the reins (systems/home.ts): the held button leads to a person or a door, not to the pointer. */
   led: false,
   /** The worker's path: whether one was asked for, for where, when, the version seen, the next corner. */
@@ -66,6 +68,16 @@ const clean = { ...P };
 
 /** Forgets everything. For a new game and for getting up again. */
 export function resetPlayerState(g: Game | null = null) { Object.assign(P, clean); if (kit) kit.reset?.(g); } // alloc-ok: only on a new game and on getting up again
+
+/**
+ * Whether the hand has been dragged away by more than this since the button went down. While she walks, the floor slides under a hand
+ * that stays where it is, by anything between nothing and the whole way she has gone: that is no dragging.
+ */
+export function dragged(g: Game, by: number): boolean {
+  const ax = g.input.aimX - P.pressX, az = g.input.aimZ - P.pressZ, wx = Transform.x[g.player]! - P.wasX, wz = Transform.z[g.player]! - P.wasZ, w2 = wx * wx + wz * wz;
+  const k = w2 > 1e-6 ? clamp((ax * wx + az * wz) / w2, 0, 1) : 0, dx = ax - wx * k, dz = az - wz * k;
+  return dx * dx + dz * dz > by * by;
+}
 
 const FIRE = AFFIX_IDS.indexOf('fire'), FLAME_GAIN = AFFIX_IDS.indexOf('flameGain'), SPEED = AFFIX_IDS.indexOf('speed'), ARMOUR = AFFIX_IDS.indexOf('armour'), LIGHT = AFFIX_IDS.indexOf('light'), CRITICAL = AFFIX_IDS.indexOf('critical'), DRAUGHT = AFFIX_IDS.indexOf('chrism');
 export const fireMul = (g: Game) => (1 + g.ps.stats[FIRE]! / 100) * herSkills(g);

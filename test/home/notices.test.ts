@@ -5,7 +5,7 @@ import { Ev } from '../../src/core/events.ts';
 import { BUILT } from '../../src/game/areas.ts';
 import { Brain, Corpse, Doorway, Elite, Fighter, Health, Model, Transform, Zone } from '../../src/game/components.ts';
 import { CONDITIONS_DO as C } from '../../src/game/data/enemies.ts';
-import { CONDITION_IDS, CONDITION_WEIGHT, NOTICES, PAY_FROM, PAY_IDS } from '../../src/game/data/nights.ts';
+import { CONDITION_IDS, CONDITION_WEIGHT, Kind, NOTICES, PAY_FROM, PAY_IDS } from '../../src/game/data/nights.ts';
 import { S } from '../../src/game/enemies/mind.ts';
 import { spawnEnemy } from '../../src/game/enemies/index.ts';
 import { deadPower, isBig, lateness } from '../../src/game/foes.ts';
@@ -72,6 +72,11 @@ test('in the house: a click on the board and she walks up to it, picks, and turn
   g.commands.pickNotice(2); r.run(0.1); assert.equal(g.home.picked, 2); g.commands.pickNotice(7); r.run(0.1); assert.equal(g.home.picked, 2); g.commands.pickNotice(-1); r.run(0.1); assert.equal(g.home.picked, -1);
   g.commands.leave(); r.run(0.1); assert.equal(g.home.reading, false); click(b.x, b.z, g.world.ref(e)); r.run(1); assert.ok(g.home.reading);
   click(h.stand[1]!.x, h.stand[1]!.z); r.run(4); assert.equal(g.home.reading, false);
+});
+
+test('Loose Change doubles what the dead leave, and not what was written down and agreed to', () => {
+  const paid = (change: number) => { const r = night(savedNight(3, notice('coffee', 'pennies', -1, 520))), { g } = r; r.leave(); g.run.gifts[Kind.change] = change; let fell = 0; r.run(0.1); r.saw(-1); g.events.emit(Ev.BossDead, -1); r.run(1 / 60); for (const i of r.saw(Ev.Pennies)) if (g.events.v[i]! === 520) fell++; return fell; };
+  assert.equal(paid(0), 1); assert.equal(paid(1), 1);
 });
 
 // -------------------------------------------------------------------------------------- the conditions
