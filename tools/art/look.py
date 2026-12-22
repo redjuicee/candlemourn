@@ -2,7 +2,7 @@
 
     python3 tools/art/look.py sheet out.png piece piece ...     pieces side by side from the game's angle
     python3 tools/art/look.py room out.png                      a small assembled room
-Options: --size 1200x800 --samples 24 --near (closer camera) --ao (vertex occlusion only)"""
+Options: --field (the Long Field's), --size 1200x800 --samples 24 --near (closer camera) --ao (vertex occlusion only)"""
 import math
 import os
 import pickle
@@ -14,8 +14,11 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 OUT = os.path.join(HERE, 'out')
-from layout import LAYERS as COMMON, WEIR_LAYERS  # noqa: E402
-LAYERS = COMMON + WEIR_LAYERS
+from layout import FIELD_LAYERS, LAYERS as COMMON, WEIR_LAYERS  # noqa: E402
+FIELD = '--field' in sys.argv         # the Long Field's kit and its four layers in the place of the Weir's
+if FIELD:
+    sys.argv.remove('--field')
+LAYERS = COMMON + (FIELD_LAYERS if FIELD else WEIR_LAYERS)
 
 
 def arg(name, default=None):
@@ -30,7 +33,7 @@ def arg(name, default=None):
 SIZE = [int(a) for a in arg('--size', '960x540').split('x')]
 SAMPLES = int(arg('--samples', '10'))
 NEAR, AO, DOWN = arg('--near'), arg('--ao'), float(arg('--down', '50'))
-kit = {m['name']: m for f in ('kit.pkl', 'kit_weir.pkl') if os.path.exists(f'{OUT}/{f}') for m in pickle.load(open(f'{OUT}/{f}', 'rb'))}
+kit = {m['name']: m for f in ('kit.pkl', 'kit_field.pkl' if FIELD else 'kit_weir.pkl') if os.path.exists(f'{OUT}/{f}') for m in pickle.load(open(f'{OUT}/{f}', 'rb'))}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 
@@ -54,7 +57,7 @@ def material(i):
 
     def tex(k, space):
         q = n.new('ShaderNodeTexImage')
-        q.image = bpy.data.images.load(f'{OUT}/{k}_{i}.png')
+        q.image = bpy.data.images.load(f'{OUT}/{k}_{i + 4 if FIELD and i > 7 else i}.png')
         q.image.colorspace_settings.name = space
         l.new(uv.outputs[0], q.inputs[0])
         return q
@@ -100,7 +103,7 @@ def material(i):
     return m
 
 
-MATS = [material(i) for i in range(8)]
+MATS = [material(i) for i in range(12)]
 B = lambda p: np.stack([p[..., 0], -p[..., 2], p[..., 1]], -1)
 meshes = {}
 

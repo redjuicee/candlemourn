@@ -3,6 +3,7 @@
     python3 tools/art/textures.py            all layers, then encode
     python3 tools/art/textures.py slab wax   only these layers, no encoding (for looking at)
     python3 tools/art/textures.py --weir     the four the Weir adds, then encode those (tex/weir_*.ktx2)
+    python3 tools/art/textures.py --field    the four of the Long Field (tex/field_*.ktx2)
 
 A layer is a height field in metres first. Normal, occlusion and most of the roughness and colour come
 from it: dirt sits where the height is low, polish where it is high, streaks run down from joints.
@@ -18,9 +19,9 @@ from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from layout import LAYERS as COMMON, SLABS, TILE, WEIR_LAYERS, bricks  # noqa: E402
+from layout import FIELD_LAYERS, LAYERS as COMMON, SLABS, TILE, WEIR_LAYERS, bricks  # noqa: E402
 
-LAYERS = COMMON + WEIR_LAYERS
+LAYERS = COMMON + WEIR_LAYERS + FIELD_LAYERS
 
 OUT = os.path.join(HERE, 'out')
 TEX = os.path.join(HERE, '..', '..', 'public', 'assets', 'tex')
@@ -628,7 +629,108 @@ def mud():
     return c, h, r, 0.0, None
 
 
-STRENGTH = {'wet': 1.4, 'tar': 1.3, 'moss': 1.15, 'mud': 1.1, 'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
+def straw():
+    """Straw laid one way, along u: thatch, the side of a rick, a sheaf. Stalks lie over each other in lengths of a hand."""
+    h, tone = np.full((N, N), -0.02, np.float32), np.zeros((N, N), np.float32)
+    rng = np.random.default_rng(241)
+    wander = 0.016 * fbm(3, 3, 242, 3)
+    for k in range(2600):
+        cx, cy, L, w = rng.random() * TILE, rng.random() * TILE, 0.16 + 0.34 * rng.random(), 0.0042 + 0.0036 * rng.random()
+        a, z = rng.normal(0, 0.075), 0.010 * k / 2600 + 0.006 * rng.random()
+        ca, sa = np.cos(a), np.sin(a)
+        r = int((L / 2 * abs(ca) + 0.02) / PX) + 2
+        t = int((L / 2 * abs(sa) + 0.02 + 0.02) / PX) + 2
+        ix, iy = np.arange(-r, r + 1), np.arange(-t, t + 1)
+        X, Y = np.meshgrid((int(cx / PX) + ix) % N, (int(cy / PX) + iy) % N)
+        dx, dy = np.meshgrid(ix * PX, iy * PX)
+        dy = dy - wander[Y, X] + wander[int(cy / PX) % N, int(cx / PX) % N]
+        u, v = dx * ca + dy * sa, -dx * sa + dy * ca
+        on = (np.abs(u) < L / 2) & (np.abs(v) < w)
+        q = z + np.sqrt(np.clip(1 - (v / w) ** 2, 0, 1)) * w
+        up = on & (q > h[Y, X])
+        h[Y[up], X[up]] = q[up]
+        tone[Y[up], X[up]] = rng.random()
+    h = np.maximum(h, -0.006)
+    big, mid, fine = fbm(2, 2, 243, 4), fbm(7, 7, 244, 5), fbm(6, 160, 245, 2)
+    cav = np.clip((blur(h, 0.012) - h) / 0.006, 0, 1)
+    c = tint(col(0.300, 0.205, 0.088), (col(0.430, 0.320, 0.150), smooth(0.55, 1.0, tone)), (col(0.170, 0.108, 0.044), smooth(0.38, 0.0, tone)),
+             (col(0.215, 0.180, 0.120), smooth(0.05, 0.6, big + 0.4 * mid) * 0.55),                                     # weathered grey
+             (col(0.050, 0.030, 0.012), cav * 0.88))
+    c *= (1 + 0.14 * fine)[..., None]
+    r = np.clip(0.72 + 0.12 * mid + 0.15 * cav, 0.3, 1)
+    return c, h, r, 0.0, None
+
+
+def earth():
+    """August ground: baked, cracked where it was wet in spring, small flints, chaff trodden in."""
+    wu, wv = warp(0.03, 8, 251, 4)
+    d, i, p = cells(150, 252, 2, wu, wv)
+    gap = (d[..., 1] - d[..., 0]) * TILE
+    big, mid, fine = fbm(2, 2, 253, 4), fbm(8, 8, 254, 5), fbm(64, 64, 255, 4, 0.65)
+    dry = smooth(-0.1, 0.4, big + 0.3 * mid)
+    crack = smooth(0.016, 0.003, gap + 0.004 * fine) * dry
+    st = pits(520, 256, 0.004, 0.017, 1.0, 0.8)
+    peb = np.clip(-st if st.min() < 0 else st, 0, 1)
+    h = 0.007 * mid + 0.0022 * fine + 0.008 * big - 0.010 * crack + 0.008 * peb
+    chaff = np.zeros((N, N), np.float32)
+    rng = np.random.default_rng(257)
+    for k in range(900):
+        x, y, L, a, w = rng.random() * N, rng.random() * N, rng.uniform(12, 46), rng.uniform(0, np.pi), rng.uniform(1.2, 2.4)
+        s = np.linspace(-L / 2, L / 2, int(L * 2))
+        for o in np.linspace(-w / 2, w / 2, 3):
+            X, Y = (x + s * np.cos(a) - o * np.sin(a)).astype(int) % N, (y + s * np.sin(a) + o * np.cos(a)).astype(int) % N
+            chaff[Y, X] = 0.5 + 0.5 * rng.random()
+    h = h + 0.003 * (chaff > 0)
+    cav = np.clip((blur(h, 0.02) - h) / 0.006, 0, 1)
+    c = tint(col(0.128, 0.082, 0.047), (col(0.185, 0.128, 0.078), dry * smooth(-0.3, 0.5, mid) * 0.8), (col(0.070, 0.043, 0.025), smooth(0, 0.6, -big) * 0.7),
+             (col(0.200, 0.180, 0.150), smooth(0.3, 0.7, peb) * 0.75), (col(0.028, 0.017, 0.010), np.clip(crack + 0.5 * cav, 0, 1) * 0.85), (col(0.380, 0.275, 0.125), chaff * 0.9))
+    c *= (1 + 0.16 * fine)[..., None]
+    r = np.clip(0.90 + 0.06 * mid - 0.12 * smooth(0.3, 0.7, peb), 0.4, 1)
+    return c, h, r, 0.0, None
+
+
+ROWS, LONG = 26, 9
+
+
+def redbrick():
+    """Farm brick, hand made: 26 rows to two metres, every other one half a brick along, lime mortar gone from the joints."""
+    rows = []
+    for j in range(ROWS):
+        y0, y1, L = j * TILE / ROWS, (j + 1) * TILE / ROWS, TILE / LONG
+        for k in range(LONG):
+            x0 = k * L + (j % 2) * L / 2
+            rows.append((x0, y0, x0 + L, y1))
+    dist, ids, lx, ly = rect_field(rows, 0, 261, 0.004)
+    n = len(rows)
+    big, mid, fine = fbm(2, 2, 262, 4), fbm(9, 9, 263, 5), fbm(70, 70, 264, 3, 0.7)
+    face = smooth(0.004, 0.013, dist + 0.003 * mid)
+    lost = smooth(0.16, 0.5, fbm(5, 5, 265, 5) + 0.2 * big)
+    spall = (pick(ids, n, 266) < 0.07) * face
+    h = face * (0.010 + pick(ids, n, 267, -0.002, 0.003)) + 0.0016 * mid + 0.0009 * fine - 0.006 * lost * (1 - face) - 0.007 * spall + 0.0015 * (lx * pick(ids, n, 268, -1, 1)) * face
+    t = pick(ids, n, 269)
+    cav = np.clip((blur(h, 0.012) - h) / 0.005, 0, 1)
+    b = tint(col(0.225, 0.082, 0.046), (col(0.300, 0.132, 0.072), smooth(0.6, 1, t)), (col(0.110, 0.046, 0.036), smooth(0.3, 0, t)), (col(0.075, 0.052, 0.052), (np.abs(t - 0.47) < 0.035) * 0.9))
+    c = tint(col(0.250, 0.215, 0.165), (col(0.120, 0.092, 0.064), lost), (b, face), (col(0.270, 0.125, 0.070), spall * 0.8),
+             (col(0.255, 0.225, 0.180), smooth(0.35, 0.7, big + 0.5 * mid) * face * 0.35),                              # old limewash
+             (col(0.040, 0.026, 0.020), cav * 0.7))
+    c *= (1 + 0.13 * fine + 0.1 * mid)[..., None]
+    r = np.clip(0.86 + 0.08 * mid, 0.4, 1)
+    return c, h, r, 0.0, None
+
+
+def board():
+    """Barn boards nobody ever painted: silver on top, brown where the weather does not get, open in the grain."""
+    c, h, r, m, _ = wood()
+    big, mid, fine = fbm(2, 3, 271, 4), fbm(4, 14, 272, 5), fbm(6, 200, 273, 2)
+    ridge = np.clip((h - blur(h, 0.012)) / 0.0018, -1, 1)
+    sun = smooth(-0.45, 0.25, big + 0.5 * mid)
+    c = tint(c * 1.5, (col(0.205, 0.180, 0.150), sun * 0.80), (col(0.275, 0.250, 0.215), sun * np.clip(ridge, 0, 1) * 0.6), (col(0.045, 0.032, 0.022), np.clip(-ridge, 0, 1) * 0.75),
+             (col(0.150, 0.095, 0.040), smooth(0.35, 0.7, fbm(5, 5, 274, 4)) * 0.4))
+    c *= (1 + 0.14 * fine)[..., None]
+    return c, h * 1.25, np.clip(0.84 + 0.08 * mid, 0.4, 1), 0.0, None
+
+
+STRENGTH = {'straw': 1.0, 'earth': 1.15, 'redbrick': 1.2, 'board': 1.4, 'wet': 1.4, 'tar': 1.3, 'moss': 1.15, 'mud': 1.1, 'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
 
 
 def save(name):
@@ -687,9 +789,9 @@ def encode(first=0, count=len(COMMON), prefix=''):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    want, weir = [a for a in sys.argv[1:] if a in LAYERS], '--weir' in sys.argv
+    want, weir, field = [a for a in sys.argv[1:] if a in LAYERS], '--weir' in sys.argv, '--field' in sys.argv
     if '--encode' not in sys.argv:
-        for name in want or (WEIR_LAYERS if weir else COMMON):
+        for name in want or (FIELD_LAYERS if field else WEIR_LAYERS if weir else COMMON):
             save(name)
     if not want:
-        encode(*((len(COMMON), len(WEIR_LAYERS), 'weir_') if weir else ()))
+        encode(*((len(COMMON + WEIR_LAYERS), len(FIELD_LAYERS), 'field_') if field else (len(COMMON), len(WEIR_LAYERS), 'weir_') if weir else ()))
