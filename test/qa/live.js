@@ -67,8 +67,8 @@ window.Q = { ev: [], err: [], paced: false, gaps: [] };
         if (ps.flame >= 30 && f.d > 3 && i - lance > 40) { Q.down(2); Q.up(2); lance = i; }
         if (ps.unlocked[3] && crowd >= 3 && ps.flame > 35 && spin < 0) { Q.key('KeyQ'); spin = i; }
         if (spin >= 0 && i - spin > 90) { Q.key('KeyQ', true); spin = -1; }
-        if (ps.unlocked[5] && f.d < 2.2 && ps.flame > 25 && i % 50 === 0) Q.tap('KeyE');
-        if (ps.unlocked[4] && crowd >= 4 && ps.flame > 50 && i % 200 === 0) Q.tap('KeyW');
+        if (ps.unlocked[5] && f.d < 2.2 && ps.flame > 25 && i % 50 === 0) Q.tap('KeyW');
+        if (ps.unlocked[4] && crowd >= 4 && ps.flame > 50 && i % 200 === 0) Q.tap('KeyE');
         if (ps.unlocked[6] && crowd >= 6 && ps.flame > 80 && i % 100 === 0) Q.tap('KeyR');
         if (!held) { Q.down(); held = 1; } path = null; return;
       }
@@ -98,5 +98,5 @@ window.Q = { ev: [], err: [], paced: false, gaps: [] };
   };
   Q.lamp = async (i, sec = 25) => { const l = g.level.lamps[i], n = g.level.lampsLit; const r = l.lit ? null : await Q.go(l, sec, () => l.lit); if (r?.why === 'there') await Q.play({ sec: 2, until: () => l.lit }); return { lit: l.lit, before: n, ...(r ?? Q.s()) }; };
   Q.up2 = async () => { await Q.step(75); document.querySelector('.death button').click(); await Q.step(20); };
-  Q.start = async () => { document.querySelector('button.start').click(); await new Promise((r) => setTimeout(r, 300)); await Q.step(60); return Q.s(); };
+  Q.start = async () => { document.querySelector('button.start').click(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('.goes.on .main')?.click(); await Q.step(60); return Q.s(); };
 })();

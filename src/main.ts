@@ -10,7 +10,7 @@ import { Dungeon } from './engine/dungeon.ts';
 import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
 import { LANTERN_AT_HOME, Mood } from './engine/mood.ts';
-import { forgetEverything, Keeper, load, skipsTitle } from './engine/keep.ts';
+import { asksWho, forgetEverything, Keeper, load, skipsTitle } from './engine/keep.ts';
 import { loadLevel } from './engine/level.ts';
 import { LightFlag, LightGrid } from './engine/lights.ts';
 import { Overlay, type FrameStats } from './engine/overlay.ts';
@@ -28,14 +28,16 @@ import { spawnEnemy, wake } from './game/enemies/index.ts';
 import { spawnOsmer } from './game/enemies/osmer.ts';
 import { STEP } from './game/game.ts';
 import { Simulation } from './game/run.ts';
-import { readSave } from './game/save.ts';
+import { CLASS_KEYS } from './game/ids.ts';
+import { WHO } from './game/text.ts';
+import { newSave, readSave, withClass } from './game/save.ts';
 import { newGame } from './game/state.ts';
 import { arenaSystems, systems } from './game/systems.ts';
 import { heavyFight } from './game/systems/heavy.ts';
 import { dropLoot } from './game/systems/loot.ts';
 import { audioParts, audioPresenter } from './audio/index.ts';
 import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
-import { onSetting, openTitle, settings, shell, uiPresenter } from './ui/index.ts';
+import { askWho, onSetting, openTitle, settings, shell, uiPresenter } from './ui/index.ts';
 import { Ev, type EventReader } from './core/events.ts';
 
 const { Fighter, Health, Model, Transform } = components;
@@ -52,7 +54,10 @@ async function boot() {
   const arena = url.get('scene') === 'arena' || (benching && !url.has('scene'));
   // A night is kept only when somebody plays it: not for pictures, not for the speed test, not in the arena.
   // Until it is finished it is the same abbey each time.
-  const keeps = !quick && !arena, kept = keeps ? load(url.has('fresh')) : null, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : kept?.seed || Math.floor(Math.random() * 1e6) + 1);
+  const keeps = !quick && !arena, had = keeps ? load(url.has('fresh')) : null, first = keeps && !url.has('class') && asksWho(had);
+  // Any of the five can be asked for by number or name: ?class=ringer.
+  const wanted = url.get('class') ?? '', named = (CLASS_KEYS as readonly string[]).indexOf(wanted), asClass = named >= 0 ? named : Number(wanted) || 0;
+  const kept = keeps && url.has('class') ? withClass(had ?? newSave(0), asClass) : had, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : kept?.seed || Math.floor(Math.random() * 1e6) + 1);
   const lights = new LightGrid();
   const plan = benchPlan(url);
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
@@ -85,7 +90,7 @@ async function boot() {
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
   // Pictures and tests can ask for a later night: ?still&night=3.
   const late = quick ? Number(url.get('night')) || 1 : 1;
-  const g = newGame(dungeon, nav, seed, late > 1 ? readSave(`{"v":1,"night":${late},"nightsDone":${late - 1}}`) : kept), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5)]) : systems);
+  const g = newGame(dungeon, nav, seed, quick ? readSave(`{"v":2,"cls":${asClass},"night":${late},"nightsDone":${late - 1}}`) : kept), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5)]) : systems);
 
   await progress(0.25, 'Waking the wax');
   // Sounds are made by workers, which can go on while the rest loads. They need nothing but the game.
@@ -108,7 +113,7 @@ async function boot() {
   shell.lootItem = (i) => g.ps.floorItems[i];
   g.commands.restart = g.commands.nextNight = () => location.reload();
   const keeper = keeps ? new Keeper(g) : null;
-  if (keeps) shell.forget = forgetEverything;
+  if (keeper) { shell.forget = forgetEverything; shell.becomes = (cls) => keeper.becomes(cls); }
   const extras: Presenter[] = bare && !url.has('ui') ? [fxPresenter] : [fxPresenter, uiPresenter];
   const presenters: Presenter[] = bare ? [halls, crowd, ...extras] : [halls, crowd, ...extras, audioPresenter];
   await progress(0.35, 'Tuning the wicks');
@@ -190,7 +195,7 @@ async function boot() {
     halls.reach = rig.reach * spread;
     flames.begin(); glow.begin(view.focusX, view.focusZ);
     for (let i = 0; i < presenters.length; i++) presenters[i]!.frame(view, g, alpha, dt);
-    // The Mourner's lantern, and the wicks of the dead.
+    // The lantern of whoever is out, and the wicks of the dead.
     if (g.player >= 0) {
       if (!crowd.socket(g.player, 'lantern', hand)) { hand[0] = view.focusX; hand[1] = 1.1; hand[2] = view.focusZ; }
       // The light sits above the lantern and a little towards the camera: it falls on the Mourner's face and far across the floor.
@@ -246,7 +251,7 @@ async function boot() {
     drs.update(ms, s.cpu);
     // Ten seconds of a load the lowest scale can't hold: this tier is too much for this card.
     if (!chosen && !written && tier !== 'low' && drs.drowned > 10) { written = true; tooMuch(info.name, tier); }
-    if (bench.running) { bench.record(s, drs.scale, clock.answers > answers ? clock.last : -1, sim.countEnemies(), inPicture(), g); answers = clock.answers; }
+    if (bench.running) { bench.record(s, drs.scale, clock.answers > answers ? clock.last : -1, sim.countBodies(), inPicture(), g); answers = clock.answers; }
     overlay.frame(s, drs, quality, info, inW, inH);
   };
 
@@ -294,7 +299,12 @@ async function boot() {
   (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
   if (benching) window.dispatchEvent(new Event('pointerdown'));
   // The door stands open behind the title: one ordinary frame of the first stair.
-  if (quick) title.close(); else { present(0); draw(); if (skipsTitle()) title.close(); else await title.ready(); keeper?.enter(); }
+  if (quick) title.close(); else {
+    present(0); draw();
+    const ask = skipsTitle() ? title.close() : (await title.ready(keeps && !first ? WHO.other : '')) || first;
+    // From here on this tab is the one that keeps the night, so whoever is picked now can be written down.
+    if ((keeper?.enter() ?? true) && ask) await askWho(g);
+  }
   if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {
     const adapter = cardName(info), hz = await refreshRate();

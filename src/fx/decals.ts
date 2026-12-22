@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, type DataTexture } from 'three/webgpu';
-import { Discard, Fn, If, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cross, dFdx, dFdy, dot, float, floor, fract, max, min, mix, saturate, select, sin, sqrt, step, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { Discard, Fn, If, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cross, dFdx, dFdy, dot, float, floor, fract, max, min, mix, mod, saturate, select, sin, sqrt, step, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
 import { ramp } from './ramp.ts';
 import type { LightGrid } from '../engine/lights.ts';
 import { Instances } from './buffer.ts';
@@ -15,7 +15,7 @@ export const D = {
   /** Warning shapes. t: 0 just announced, 1 lands. */ WarnCircle: 1, WarnCone: 2, WarnLine: 3, WarnRing: 4,
   /** Burnt floor with embers in the cracks. t: age 0..1. */ Scorch: 5,
   /** A line of fire along dir. t: age 0..1. */ FireLine: 6,
-  /** Hot wax. t: 0 molten .. 1 set. */ Puddle: 7,
+  /** Hot wax. t: 0 molten .. 1 set. With fill 2 it is honey: clear, smooth and set in cells. */ Puddle: 7,
   /** The ground a planted candle holds. */ Vigil: 8,
   /** A ring running outwards; t is how far, 0..1. */ Shock: 9,
   /** Stone cracked by a blow. t: age 0..1. */ Cracks: 10,
@@ -171,12 +171,17 @@ export class Decals {
         const crust: N = (texture(noiseTex, flow) as N).level(0).toVar(), beside: N = (texture(noiseTex, flow.add(vec2(0.014, 0.014))) as N).level(0).toVar();
         const hot: N = t.oneMinus().toVar(), body: N = ramp(1, 0.5, rn.add(n.x.sub(0.5).mul(0.5))).toVar();
         // Slopes of the skin, seen from the camera's side: folds, a rounded lip, a wet shine.
-        const slope: N = crust.x.sub(beside.x).mul(5).add(crust.y.sub(beside.y).mul(1.2)).toVar();
+        const honey: N = step(1.5, v3.z).toVar();
+        const slope: N = crust.x.sub(beside.x).mul(5).add(crust.y.sub(beside.y).mul(1.2)).mul(mix(1, 0.45, honey)).toVar();
         const lip: N = e.mul(body.oneMinus()).toVar(), shine: N = ramp(0.32, 0.75, slope).toVar();
         const lit: N = saturate(slope.add(0.5)).mul(0.9).add(0.2).mul(mix(1, 0.62, lip));
-        rgb.assign(vec3(0.42, 0.33, 0.2).mul(vLit).mul(lit).add(vLit.mul(shine).mul(0.16)).mul(e).mul(cover));
+        // Honey: the light goes in and comes back amber, paler where it is thin, and the walls of the comb show from below.
+        const ha: N = mod(hit.xz.mul(1.9), vec2(1, 1.732)).sub(vec2(0.5, 0.866)), hb: N = mod(hit.xz.mul(1.9).add(vec2(0.5, 0.866)), vec2(1, 1.732)).sub(vec2(0.5, 0.866));
+        const cell: N = abs(select(dot(ha, ha).lessThan(dot(hb, hb)), ha, hb)).toVar(), wall: N = ramp(0.38, 0.49, max(cell.x, dot(cell, vec2(0.5, 0.866)))).mul(ramp(0.75, 0.35, crust.x)).toVar();
+        const clear: N = mix(vec3(0.62, 0.27, 0.025), vec3(0.95, 0.56, 0.09), lip.mul(0.8).add(wall.mul(0.7)));
+        rgb.assign(mix(vec3(0.42, 0.33, 0.2), clear, honey).mul(vLit).mul(lit).add(vLit.mul(shine).mul(mix(0.16, 0.5, honey))).mul(e).mul(cover));
         const molten: N = ramp(0.62, 0.3, crust.x.add(rn.mul(0.35)).sub(hot.mul(0.28))).mul(body), seam: N = ramp(0.5, 1, crust.z).mul(body);
-        rgb.addAssign(base.mul(molten.mul(0.15).add(seam.mul(0.40))).mul(hot).mul(e));
+        rgb.addAssign(base.mul(mix(molten.mul(0.15).add(seam.mul(0.40)), wall.mul(0.12).add(body.mul(0.05)), honey)).mul(hot).mul(e));
         a.assign(e.mul(cover));
       }).ElseIf(kind.lessThan(8.5), () => { // Vigil
         const g: N = saturate(rn.oneMinus()), edge: N = ramp(0.09, 0, abs(dist.sub(R.mul(0.965)))).toVar();

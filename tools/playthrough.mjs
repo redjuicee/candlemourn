@@ -32,7 +32,7 @@ for (let i = 0; i < 60 * 60 * 12 && g.level.state !== 'naming'; i++) {
   g.input.held = Button.Move; g.input.hover = 0; g.ps.flame = g.ps.flameMax;
   if (best >= 0) {
     g.input.aimX = Transform.x[best]; g.input.aimZ = Transform.z[best]; g.input.hover = g.world.ref(best);
-    if (i % 40 === 0) g.input.pressed |= Button.Lance | Button.Snuff | Button.Vigil;
+    if (i % 40 === 0) g.input.pressed |= Button.Second | Button.W | Button.E;
   } else {
     if (i % 30 === 0) { g.nav.requestPath(3, x, z, to.x, to.z, 0.45); path = g.nav.path(3); k = 0; g.input.pressed |= Button.Move; }
     while (k < path.count - 1 && Math.hypot(path.points[k * 2] - x, path.points[k * 2 + 1] - z) < 0.6) k++;

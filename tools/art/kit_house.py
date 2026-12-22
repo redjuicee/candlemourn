@@ -747,7 +747,7 @@ def firewood():
     return p
 
 
-def coat(p, r, x, w, l, soot, dye, seed, pale=False):
+def coat(p, r, x, w, l, soot, dye, seed, pale=False, tint=0.5, top=1.76):
     """A coat on a peg by its collar, still heavy with rain."""
     n, m = 8, 4
     ph = seed * 1.7
@@ -757,28 +757,43 @@ def coat(p, r, x, w, l, soot, dye, seed, pale=False):
         rx = (0.07 + (w - 0.07) * min(1, t * 3.2) ** 0.6) * (1 + 0.12 * t)
         rz = 0.05 + 0.12 * min(1, t * 2.5) + 0.03 * t
         k = 1 + 0.13 * t * math.sin(s * 19 + ph)
-        return (x + math.sin(a) * rx * k, 1.76 - 0.03 * abs(s - 0.5) - l * t + 0.02 * math.sin(s * 13 + ph) * t, 0.045 + math.cos(a) * rz * k)
-    so = lambda v: np.clip(soot + 0.35 * np.clip((1.76 - v[:, 1]) / l - 0.45, 0, 1), 0, 1)
-    p.add(sheet(fn, n, m, (0, 0.2, 1), half=1 if pale else 0, soot=so, dye=dye, tint=0.5))
+        return (x + math.sin(a) * rx * k, top - 0.03 * abs(s - 0.5) - l * t + 0.02 * math.sin(s * 13 + ph) * t, 0.045 + math.cos(a) * rz * k)
+    so = lambda v: np.clip(soot + 0.35 * np.clip((top - v[:, 1]) / l - 0.45, 0, 1), 0, 1)
+    p.add(sheet(fn, n, m, (0, 0.2, 1), half=1 if pale else 0, soot=so, dye=dye, tint=tint))
     for s in (-1, 1):                                          # sleeves
-        p.add(tube([(x + s * w * 0.80, 1.60, 0.09), (x + s * (w + 0.04), 1.38, 0.12), (x + s * (w + 0.02), 1.12, 0.14)], [0.055, 0.062, 0.050], 5, 'cloth_bone', half=1 if pale else 0, soot=soot + 0.1, dye=dye, wear=0, angle=80))
+        p.add(tube([(x + s * w * 0.80, top - 0.16, 0.09), (x + s * (w + 0.04), top - 0.38, 0.12), (x + s * (w + 0.02), top - 0.64, 0.14)], [0.055, 0.062, 0.050], 5, 'cloth_bone', half=1 if pale else 0, soot=soot + 0.1, dye=dye, wear=0, tint=tint, angle=80))
 
 
 def coat_pegs():
-    """On a wall, like the walls: z = 0 is its face. Two wet coats and a hat; one peg is free, and it is hers."""
+    """On a wall, like the walls: z = 0 is its face. Five coats on five pegs, one for each who may go in, told apart by colour
+    and by what hangs over the peg: the Ringer's cape and flaps, the Sexton's wide hat, the Mourner's hood in the middle, the
+    Teller's straw hat, the Bidder's top hat."""
     r = rng_of(839)
     p = Piece('coat_pegs', wall=True, ao_reach=0.5)
-    p.add(wood(1.50, 0.13, 0.03, r, bevel=0.010, drop=('-z',), tint=0.7), m=xf((0, 1.78, 0.015)))
-    for i in range(5):
-        x = -0.60 + 0.30 * i
-        p.add(tube([(x, 1.77, 0.02), (x, 1.79, 0.09), (x, 1.82, 0.115)], [0.014, 0.012, 0.018], 5, 'wood', tint=0.3))
-    coat(p, r, -0.46, 0.17, 1.12, 0.30, INDIGO, 1)
-    coat(p, r, 0.02, 0.15, 0.94, 0.15, GREEN, 2)
-    p.add(lathe([(0.17, 0.0), (0.155, 0.02), (0.08, 0.03), (0.075, 0.12), (0.0, 0.14)], 9, 'wood', soot=0.6, tint=0.2, angle=40, wear=0), m=xf((0.30, 1.72, 0.10), rx=72))
-    for x, z, a in ((-0.44, 0.17, 0.26), (0.05, 0.16, 0.19)):   # what has run off them
-        p.add(lathe([(a, 0.003), (0.0, 0.004)], 9, 'iron', squash=(1, 0.6), soot=0.9, wear=0, tint=0).moved(xf((x, 0, z))))
+    p.add(wood(2.24, 0.13, 0.03, r, bevel=0.010, drop=('-z',), tint=0.7), m=xf((0, 1.86, 0.015)))
+    X = [-0.88, -0.44, 0.0, 0.44, 0.88]
+    for x in X:
+        p.add(tube([(x, 1.85, 0.02), (x, 1.87, 0.09), (x, 1.90, 0.115)], [0.014, 0.012, 0.018], 4, 'wood', tint=0.3))
+    for x, w, l, soot, dye, tint in ((X[0], 0.185, 0.86, 0.04, GREEN, 0.9), (X[1], 0.155, 1.04, 0.30, MUSTARD, 0.35), (X[2], 0.165, 1.22, 0.02, MADDER, 1.0), (X[3], 0.175, 1.10, 0.0, MUSTARD, 1.0), (X[4], 0.150, 1.26, 0.12, CHARCOAL, 0.6)):
+        coat(p, r, x, w, l, soot, dye, x * 3 + 4, tint=tint, top=1.84)
+    # the Ringer's short cape over his coat
+    def cape(s, t):
+        a = (s - 0.5) * PI * 1.04
+        k = 0.09 + 0.135 * t ** 0.7
+        return (X[0] + math.sin(a) * k * 1.12, 1.84 - 0.36 * t, 0.055 + math.cos(a) * (0.075 + 0.11 * t ** 0.7))
+    p.add(sheet(cape, 7, 2, (0, 0.2, 1), soot=0.16, dye=GREEN, tint=1.0))
+    # hats, tipped forward over the pegs
+    wide = [(0.215, 0.0), (0.105, 0.030), (0.098, 0.095), (0.045, 0.130), (0.0, 0.134)]
+    p.add(lathe(wide, 10, 'cloth_bone', soot=0.42, dye=MUSTARD, tint=0.2, angle=50, wear=0), m=xf((X[1], 1.86, 0.10), rx=50))
+    p.add(lathe([(0.235, 0.0), (0.110, 0.028), (0.100, 0.085), (0.0, 0.118)], 11, 'cloth_bone', half=1, soot=0.0, dye=MUSTARD, tint=1.0, angle=50, wear=0), m=xf((X[3], 1.86, 0.10), rx=50))
+    p.add(lathe([(0.150, 0.0), (0.098, 0.012), (0.088, 0.10), (0.102, 0.215), (0.0, 0.218)], 9, 'cloth_bone', soot=0.10, dye=CHARCOAL, tint=0.4, angle=45, wear=0), m=xf((X[4], 1.87, 0.08), rx=38))
+    p.add(lathe([(0.105, 0.0), (0.108, 0.055), (0.075, 0.115), (0.0, 0.140)], 8, 'cloth_bone', soot=0.05, dye=GREEN, tint=1.0, angle=70, wear=0), m=xf((X[0], 1.85, 0.09), rx=30))
+    # her hood hangs down behind its own collar
+    p.add(lathe([(0.118, 0.0), (0.112, 0.07), (0.060, 0.155), (0.0, 0.185)], 8, 'cloth_bone', soot=0.05, dye=MADDER, tint=1.0, squash=(1, 0.75), angle=70, wear=0), m=xf((X[2], 1.80, 0.10), rx=24))
+    # what has run off them
+    p.add(lathe([(0.30, 0.003), (0.0, 0.004)], 9, 'iron', squash=(1.9, 0.42), soot=0.9, wear=0, tint=0).moved(xf((-0.35, 0, 0.17))))
     for s in (-1, 1):
-        boot(p, r, xf((0.42 + s * 0.08, 0, 0.18), ry=s * 7), 0.65)
+        boot(p, r, xf((0.44 + s * 0.08, 0, 0.18), ry=s * 7), 0.65)
     return p
 
 
@@ -854,4 +869,4 @@ def pennies():
 HOUSE = [door_frame, door_light, house_floor, house_wall, house_wall_window, house_wall_low, house_corner, house_door, beam, hearth, armchair, counter, shelf_clothes, shelf_things, dipping_pot,
          cupboard, table_laid, stool, rug, hanging_lamp, firewood, coat_pegs, kettle, dress_form, bundle, pennies]
 HOUSE_LIMIT = dict(door_frame=700, door_light=400, house_floor=200, house_wall=300, house_wall_window=600, house_wall_low=250, house_corner=250, house_door=500, beam=350, hearth=1200, armchair=700, counter=900,
-                   shelf_clothes=1350, shelf_things=1350, dipping_pot=1200, cupboard=1000, table_laid=1050, stool=200, rug=400, hanging_lamp=350, firewood=700, coat_pegs=600, kettle=200, dress_form=500, bundle=520, pennies=250)
+                   shelf_clothes=1350, shelf_things=1350, dipping_pot=1200, cupboard=1000, table_laid=1050, stool=200, rug=400, hanging_lamp=350, firewood=700, coat_pegs=1150, kettle=200, dress_form=500, bundle=520, pennies=250)

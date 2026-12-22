@@ -91,13 +91,13 @@ test('worn affixes count: damage, health, armour, speed, Flame, light, cooldown'
 test('Toasting Fork: the Lance splits at the first one it finishes', () => {
   const { g, run } = arena(1, 7, []); wear(g, 'lanceFork');
   post(g, 23, 20, 5); const left = post(g, 26, 21.2), right = post(g, 26, 18.8), ahead = post(g, 27, 20);
-  tap(g, Button.Lance, 30, 20); run(0.29); assert.equal(g.world.query(Transform, Projectile).count, 2); run(0.6);
+  tap(g, Button.Second, 30, 20); run(0.29); assert.equal(g.world.query(Transform, Projectile).count, 2); run(0.6);
   assert.ok(Health.hp[left]! < 1000 && Health.hp[right]! < 1000); assert.equal(Health.hp[ahead], 1000);
 });
 
 test("Dancing Shawl: the line of fire burns twice as long", () => {
   const { g, run } = arena(1, 7, []); wear(g, 'danceFire');
-  tap(g, Button.Wickstep, 30, 20); run(WICKSTEP.fireLife + 0.5); const q = g.world.query(Zone); assert.equal(q.count, 1); run(WICKSTEP.fireLife); assert.equal(q.count, 0);
+  tap(g, Button.Step, 30, 20); run(WICKSTEP.fireLife + 0.5); const q = g.world.query(Zone); assert.equal(q.count, 1); run(WICKSTEP.fireLife); assert.equal(q.count, 0);
 });
 
 test('Bean Hook: the third swing throws a wave', () => {
@@ -108,23 +108,23 @@ test('Bean Hook: the third swing throws a wave', () => {
 test("Last Orders: Snuff goes on to the next weak one", () => {
   const { g, run } = arena(3, 7, []); wear(g, 'snuffChain'); g.ps.flame = 60;
   const row = [21.7, 25, 28, 31].map((x) => post(g, x, 20, 1000)); for (const e of row.slice(0, 3)) Health.hp[e] = 200;
-  tap(g, Button.Snuff, 21.7, 20, row[0]!); run(1);
+  tap(g, Button.W, 21.7, 20, row[0]!); run(1);
   for (const e of row.slice(0, 3)) assert.ok(g.world.has(e, Corpse)); assert.equal(Health.hp[row[3]!], 1000);
 });
 
 test("Bedside Lamp: two candles, both burning", () => {
   const { g, run } = arena(4, 7, []); wear(g, 'vigilTwin'); g.ps.flame = 60;
-  tap(g, Button.Vigil, 30, 20); run(0.5); const q = g.world.query(Zone); assert.equal(q.count, 2); assert.ok(Math.abs(Transform.z[q.ids[0]!]! - Transform.z[q.ids[1]!]!) > 1.5);
+  tap(g, Button.E, 30, 20); run(0.5); const q = g.world.query(Zone); assert.equal(q.count, 2); assert.ok(Math.abs(Transform.z[q.ids[0]!]! - Transform.z[q.ids[1]!]!) > 1.5);
 });
 
 test("Quince's Censer: drags them in", () => {
-  const out = (with_: boolean) => { const { g, run } = arena(2, 7, []); if (with_) wear(g, 'censerPull'); g.ps.flame = 90; const e = post(g, 22.9, 20, 1000); Motion.mass[e] = 1; press(g, Button.Censer, 30, 20); run(CENSER.longest); return Math.hypot(Transform.x[e]! - 20, Transform.z[e]! - 20); };
+  const out = (with_: boolean) => { const { g, run } = arena(2, 7, []); if (with_) wear(g, 'censerPull'); g.ps.flame = 90; const e = post(g, 22.9, 20, 1000); Motion.mass[e] = 1; press(g, Button.Q, 30, 20); run(CENSER.longest); return Math.hypot(Transform.x[e]! - 20, Transform.z[e]! - 20); };
   assert.ok(out(false) > 3); assert.ok(out(true) < 2.2);
 });
 
 test("Sea Ring: Dawnfall breaks twice", () => {
   const { g, run } = arena(5, 7, []); wear(g, 'dawnEcho'); g.ps.flame = 100; g.rng.next = () => 0.5;
-  const e = post(g, 23, 20); tap(g, Button.Dawnfall, 30, 20); run(1); const once = 1000 - Health.hp[e]!; run(0.8); const twice = 1000 - Health.hp[e]!;
+  const e = post(g, 23, 20); tap(g, Button.R, 30, 20); run(1); const once = 1000 - Health.hp[e]!; run(0.8); const twice = 1000 - Health.hp[e]!;
   assert.ok(Math.abs(once - 100 * DAWNFALL.damagePerFlame * 1.4) < 15); assert.ok(Math.abs(twice / once - 1 - EFFECT.dawnEcho.damage) < 0.05);
 });
 
@@ -161,7 +161,7 @@ test("Counter Gloves: pennies give a little Flame, and a heap no more than a han
 });
 
 test('Muddy Boots: nothing hurts for a moment longer after a Wickstep', () => {
-  const safe = (on: boolean) => { const { g, p, run } = arena(1, 7, []); if (on) wear(g, 'sureFoot'); tap(g, Button.Wickstep, 30, 20); run(0.5); return damage(g, p, -1, 20, 0, 1, 0, 0) === 0; };
+  const safe = (on: boolean) => { const { g, p, run } = arena(1, 7, []); if (on) wear(g, 'sureFoot'); tap(g, Button.Step, 30, 20); run(0.5); return damage(g, p, -1, 20, 0, 1, 0, 0) === 0; };
   assert.equal(safe(false), false); assert.equal(safe(true), true);
 });
 
@@ -171,12 +171,12 @@ test("Hollis's Gloves: the third swing mends her for each one it hits", () => {
 });
 
 test("Barnaby Crewe's Boots: after a second of standing still the next blow lands twice, and only that one", () => {
-  const hurt = (on: boolean, wait: number, button: number) => { const { g, run } = arena(3, 7, []); if (on) wear(g, 'lateGuest'); g.ps.flame = 100; g.rng.next = () => 0.5; const e = post(g, 21.6, 20, 1e5); tap(g, Button.Wickstep, 10, 20); run(0.6); Transform.x[g.player] = 20; Transform.z[g.player] = 20; run(wait); tap(g, button, 21.6, 20, e); run(0.45 + 0.4); g.input.held = 0; return 1e5 - Health.hp[e]!; };
-  for (const b of [Button.Snuff, Button.Lance]) { const once = hurt(false, 1.2, b); assert.ok(Math.abs(hurt(true, 0.2, b) / once - 1) < 0.2, 'too soon'); assert.ok(hurt(true, 1.2, b) / once > 1.5, `${hurt(true, 1.2, b)} against ${once}`); }
+  const hurt = (on: boolean, wait: number, button: number) => { const { g, run } = arena(3, 7, []); if (on) wear(g, 'lateGuest'); g.ps.flame = 100; g.rng.next = () => 0.5; const e = post(g, 21.6, 20, 1e5); tap(g, Button.Step, 10, 20); run(0.6); Transform.x[g.player] = 20; Transform.z[g.player] = 20; run(wait); tap(g, button, 21.6, 20, e); run(0.45 + 0.4); g.input.held = 0; return 1e5 - Health.hp[e]!; };
+  for (const b of [Button.W, Button.Second]) { const once = hurt(false, 1.2, b); assert.ok(Math.abs(hurt(true, 0.2, b) / once - 1) < 0.2, 'too soon'); assert.ok(hurt(true, 1.2, b) / once > 1.5, `${hurt(true, 1.2, b)} against ${once}`); }
 });
 
 test('Spoon Brooch: Chrism fills some Flame as well', () => {
-  const { g, p, run } = arena(1, 7, []); wear(g, 'secondCup'); g.ps.flame = 40; Health.hp[p] = 20; tap(g, Button.Chrism); run(0.5); assert.ok(Math.abs(g.ps.flame - 40 - EFFECT.secondCup.flame) < 0.5);
+  const { g, p, run } = arena(1, 7, []); wear(g, 'secondCup'); g.ps.flame = 40; Health.hp[p] = 20; tap(g, Button.Drink); run(0.5); assert.ok(Math.abs(g.ps.flame - 40 - EFFECT.secondCup.flame) < 0.5);
 });
 
 test('Well Hood: the darker the lantern, the harder the blow', () => {
@@ -192,7 +192,7 @@ test("Watch Pin: waiting goes faster while one of them burns near her", () => {
 test('god mode: no hurt, no cost, no waiting', () => {
   const { g, p, run } = arena(5, 7, []); g.ps.godMode = true; g.ps.flame = 3;
   assert.equal(damage(g, p, -1, 50, 0, 1, 0, 0), 0);
-  const from = g.events.head; tap(g, Button.Dawnfall, 30, 20); run(1.3); tap(g, Button.Dawnfall, 30, 20); run(1.3);
+  const from = g.events.head; tap(g, Button.R, 30, 20); run(1.3); tap(g, Button.R, 30, 20); run(1.3);
   let n = 0; for (let i = from; i < g.events.head; i++) if (g.events.type[i % 1024] === Ev.Cast) n++; assert.equal(n, 2);
 });
 
@@ -200,7 +200,7 @@ test('god mode: no hurt, no cost, no waiting', () => {
 test('while he is told the name she walks but does not strike', () => {
   const { g, p, run } = arena(6, 7, []), osmer = post(g, 22.5, 20, 500, ModelId.Osmer, 1), from = g.events.head;
   g.level.state = 'naming'; g.ps.flame = 100;
-  tap(g, Button.Move, 22.5, 20, osmer); run(0.5); tap(g, Button.Lance, 22.5, 20, osmer); run(0.5);
+  tap(g, Button.Move, 22.5, 20, osmer); run(0.5); tap(g, Button.Second, 22.5, 20, osmer); run(0.5);
   for (let i = from; i < g.events.head; i++) assert.notEqual(g.events.type[i % 1024], Ev.Cast);
   assert.equal(Health.hp[osmer], 500); tap(g, Button.Move, 16, 20); run(1); assert.ok(Transform.x[p]! < 16.2);
 });

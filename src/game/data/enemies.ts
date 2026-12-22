@@ -129,6 +129,16 @@ export const CROWD = {
   yield: 0.4, yieldFor: 2.2,
 };
 
+/** When one of the dead goes for somebody of her company instead of for her. */
+export const ALLIES = {
+  /** Looks this far for one, this many steps apart. */
+  look: 7, every: 12,
+  /** That one has to be this much nearer than she is. A headstone counts as this much nearer than it stands. */
+  nearer: 0.5, stone: 5,
+  /** Keeps to it for this long, least and most, before it looks round again. */
+  keep0: 2.5, keep1: 4.5,
+};
+
 /** Those who follow a planted Vigil candle, from how far, and how close they stand. */
 export const LURE = { radius: 7.5, stand: 1.5, holdAttack: 1.7 };
 

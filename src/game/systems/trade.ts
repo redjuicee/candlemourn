@@ -12,10 +12,11 @@ import { EFFECT, EffectBit, hasEffect, ITEM_LEVEL, SLOT_IDS } from '../data/item
 import { answers, Ask, ask, missing, placeOf, REFUSED, STALE } from '../asked.ts';
 import { Where, type Game, type Item, type System } from '../game.ts';
 import { NpcId, Rarity, SLOT_COUNT, UiSound } from '../ids.ts';
-import { buyPrice, canChange, changeLine, changePrice, hasBases, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../keepsakes.ts';
+import { buyPrice, canChange, changeLine, changePrice, findsOf, fits, hasBases, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../keepsakes.ts';
 import { gainFlame, refreshStats } from '../player/state.ts';
+import { nightsBegun } from '../save.ts';
 import { putSold, takeSold } from '../sold.ts';
-import { ITEMS, type ItemBase } from '../text.ts';
+import type { ItemBase } from '../text.ts';
 import { levelOf } from './loot.ts';
 
 let news: EventReader | null = null, seenItems = 0;
@@ -37,7 +38,7 @@ export function restock(g: Game) {
   const lv = shelfLevel(g);
   for (let n = 0; n < TRADE.shelf.length; n++) {
     g.home.shelf[n] = TRADE.shelf[n]!.filter(hasBases).map((slot) => {
-      const all = ITEMS.filter((b: ItemBase) => b.slot === SLOT_IDS[slot]);
+      const all = findsOf(g.ps.cls).filter((b: ItemBase) => b.slot === SLOT_IDS[slot]);
       return rollItem(dice, all[dice.int(0, all.length)]!, Rarity.Kept, lv);
     });
   }
@@ -86,7 +87,7 @@ function fetch(g: Game) {
   let left = 0, wore = false;
   for (let i = 0; i < had; i++) {
     const it = b.items[i]!;
-    if (ps.equipped[it.slot] === null) { ps.equipped[it.slot] = it; wore = true; }
+    if (ps.equipped[it.slot] === null && fits(it, ps.cls)) { ps.equipped[it.slot] = it; wore = true; }
     else if (ps.bag.length < ps.bagMax) ps.bag.push(it);
     else b.items[left++] = it;
   }
@@ -186,7 +187,7 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
       if (a === Where.Bag) ps.bag.sort(order); else if (a === Where.Stash && who === NpcId.Ida) ps.stash.sort(order); else return REFUSED;
       return UiSound.Click;
     case Ask.Heard:
-      if (who !== NpcId.Ida || home.told >= home.night) return REFUSED;
+      if (who !== NpcId.Ida || home.told >= nightsBegun(home)) return REFUSED;
       home.told++; home.saveVersion++;
       return UiSound.Hover;
   }
@@ -228,6 +229,7 @@ export const tradeSystem: System = {
       else if (type === Ev.ChestOpen) pay(g, PENNIES.chest, ev.x[i]!, ev.z[i]!);
       else if (type === Ev.BossDead) {
         pay(g, PENNIES.osmer, ev.x[i]!, ev.z[i]!);
+        home.repeat = false;
         home.nightsDone = Math.max(home.nightsDone, home.night);
         home.best = home.best > 0 ? Math.min(home.best, g.level.seconds) : g.level.seconds;
         home.saveVersion++;

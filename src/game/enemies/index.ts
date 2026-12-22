@@ -10,6 +10,7 @@ import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
 import type { Game, System } from '../game.ts';
 import { Clip, ModelId, Side } from '../ids.ts';
 import type { SpawnSpec } from '../../world/types.ts';
+import { allies, mean, meanHer, pick } from './allies.ts';
 import { interrupt, warm } from './attack.ts';
 import { chandler } from './chandler.ts';
 import { assignPlaces, resetCrowd } from './crowd.ts';
@@ -90,11 +91,28 @@ export function createEnemySystem(hooks: EnemyHooks): System {
       for (let i = brains.count - 1; i >= 0; i--) {
         const e = brains.ids[i]!;
         if (g.world.has(e, Corpse)) { retire(g, e); continue; }
-        if (calm) quiet(g, e); else think(g, e, hooks);
+        if (calm) quiet(g, e);
+        else if (allies.count === 0 && Mind.ally[e] === 0) think(g, e, hooks);
+        else beside(g, e, hooks);
         warm(e);
       }
     },
   };
+}
+
+/** One step of one of the dead while she has company: first whom it is after, then the same as ever, with that one's place for hers. */
+function beside(g: Game, e: number, hooks: EnemyHooks) {
+  const was = Mind.ally[e]!, a = pick(g, e);
+  if (a >= 0) mean(a);
+  if (Mind.ally[e] !== was) {
+    // Somebody else, somewhere else: what it knew about the way is worth nothing.
+    Mind.ring[e] = -1; Mind.standing[e] = 0;
+    const dx = ctx.px - Transform.x[e]!, dz = ctx.pz - Transform.z[e]!;
+    Mind.dist[e] = Math.sqrt(dx * dx + dz * dz);
+    if (Brain.state[e]! >= S.Alert) look(g, e);
+  }
+  think(g, e, hooks);
+  if (a >= 0) meanHer();
 }
 
 /** A finished one gives back everything it held. */

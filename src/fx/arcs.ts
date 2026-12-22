@@ -37,8 +37,8 @@ export interface Swing {
   grow?: number;
 }
 
-const SEG = 48, CAP = 40, NAMES = ['c0', 'c1', 'c2', 'c3', 'c4'] as const, F = NAMES.length * 4;
-const LIVE = 32;
+const SEG = 48, CAP = 160, NAMES = ['c0', 'c1', 'c2', 'c3', 'c4'] as const, F = NAMES.length * 4;
+const LIVE = 64;
 
 /** Weapon trails, wax waves and walls of fire: bent ribbons in one draw call. */
 export class Arcs {
@@ -92,6 +92,20 @@ export class Arcs {
     d[o + 8] = from; d[o + 9] = span; d[o + 10] = pitch; d[o + 11] = roll;
     d[o + 12] = color[0] * gain; d[o + 13] = color[1] * gain; d[o + 14] = color[2] * gain; d[o + 15] = cover;
     d[o + 16] = head; d[o + 17] = tail; d[o + 18] = fade; d[o + 19] = kind + 0.1 + Math.min(1, Math.max(0, seed)) * 0.4; // never near a whole number, which interpolation could cross
+  }
+
+  /** What `ring` draws: x, y, z, inner radius, outer radius, height, how far it leans (two ways), where its thin place is, brightness, cover. */
+  readonly q = new Float32Array(11);
+  /** A whole ring of light for this frame, lying round something. For many of them: takes its numbers from `q`. */
+  ring(color: Rgb) {
+    const q = this.q, gain = q[9]!;
+    if (this.n >= CAP || gain <= 0.004) return;
+    const d = this.inst.data, o = this.n++ * F;
+    d[o] = q[0]!; d[o + 1] = q[1]!; d[o + 2] = q[2]!; d[o + 3] = q[8]!;
+    d[o + 4] = q[3]!; d[o + 5] = q[5]!; d[o + 6] = q[4]!; d[o + 7] = q[5]!;
+    d[o + 8] = 0; d[o + 9] = 7; d[o + 10] = q[6]!; d[o + 11] = q[7]!;
+    d[o + 12] = color[0] * gain; d[o + 13] = color[1] * gain; d[o + 14] = color[2] * gain; d[o + 15] = q[10]!;
+    d[o + 16] = 1; d[o + 17] = 50; d[o + 18] = 1; d[o + 19] = A.Blade + 0.3;
   }
 
   end(warm: boolean) {
