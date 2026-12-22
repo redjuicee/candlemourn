@@ -26,6 +26,8 @@ export class Simulation {
 
   step(dt: number) {
     const { g } = this, q = this.moving;
+    // Hit-stop: the world all but stands still for a few steps. Input is still read, so nothing pressed is lost.
+    if (g.hitStopFor > 0) { g.hitStopFor -= dt; dt *= g.hitStop; } else g.hitStop = 1;
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!;
       Transform.px[e] = Transform.x[e]!; Transform.py[e] = Transform.y[e]!; Transform.pz[e] = Transform.z[e]!; Transform.prot[e] = Transform.rot[e]!;

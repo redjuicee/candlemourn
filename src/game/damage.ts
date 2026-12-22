@@ -1,5 +1,6 @@
 import { Ev, HitFlag } from '../core/events.ts';
 import { Anim, Corpse, Fighter, Health, Model, Motion, Status, Transform } from './components.ts';
+import { EFFECT, EffectBit } from './data/items.ts';
 import type { Game } from './game.ts';
 import { Clip, ModelId, Side } from './ids.ts';
 import { play } from './anim.ts';
@@ -25,6 +26,12 @@ export function damage(g: Game, target: number, source: number, amount: number, 
   }
   const i = events.emit(Ev.Hit, target, source, flags | (onPlayer ? HitFlag.OnPlayer : 0), Transform.x[target], 1.1 * Model.scale[target]!, Transform.z[target], dealt);
   events.dx[i] = dx; events.dz[i] = dz;
+  if (onPlayer && Health.hp[target]! <= 0 && g.ps.effects & EffectBit.lastBreath && g.ps.breathsUsed < g.level.lampsLit) {
+    g.ps.breathsUsed++;
+    Health.hp[target] = Health.max[target]! * EFFECT.lastBreath.health;
+    Health.invuln[target] = g.time + EFFECT.lastBreath.invuln;
+    events.emit(Ev.Heal, target, -1, 0, Transform.x[target], 1.1, Transform.z[target], Health.hp[target]);
+  }
   if (Health.hp[target]! <= 0) die(g, target, source, dx, dz);
   return dealt;
 }
