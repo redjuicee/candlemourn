@@ -224,23 +224,24 @@ NAMES[ModelId.Wickhound] = DEAD_NAMES.hound; NAMES[ModelId.Chandler] = DEAD_NAME
 const HEIGHT = [2, 2.05, 2.05, 1.35, 2.3, 3.3, 3.6];
 
 class Hover {
-  private readonly on: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly bar: Scale;
+  private readonly on: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly bar: Scale; private readonly soft: Scale; private lag = 1;
   private hold = 0; private e = -1; private handle = 0;
   /** The box the name and its bar take up, for whoever has to keep out of it. */
   shown = false; x = 0; top = 0; bottom = 0; half = 0;
   constructor(root: HTMLElement) {
-    const name = h('span'), bar = h('i'), el = h('div', 'hover', name, h('div', 'stub', bar));
+    const name = h('span'), bar = h('i'), soft = h('i', 'soft'), el = h('div', 'hover', name, h('div', 'stub', soft, bar));
     root.append(el);
-    this.on = new Flag(el, 'on'); this.spot = new Mover(el); this.name = new Txt(name); this.bar = new Scale(bar, 'x');
+    this.on = new Flag(el, 'on'); this.spot = new Mover(el); this.name = new Txt(name); this.bar = new Scale(bar, 'x'); this.soft = new Scale(soft, 'x');
   }
   frame(g: Game, p: Projector, dt: number) {
-    const e = g.input.hover ? g.world.deref(g.input.hover) : -1;
+    const was = this.handle, e = g.input.hover ? g.world.deref(g.input.hover) : -1;
     if (e >= 0 && g.world.has(e, Health) && NAMES[Model.id[e]!] !== undefined && !g.world.has(e, Corpse)) { this.e = e; this.handle = g.input.hover; this.hold = 0.5; }
     else this.hold -= dt;
     if (this.hold <= 0 || this.e < 0 || g.world.deref(this.handle) !== this.e) { this.on.set(false); this.shown = false; this.e = -1; return; }
     const i = this.e;
     const name = NAMES[Model.id[i]!]!;
-    this.name.set(name); this.bar.set(Math.max(0, Health.hp[i]! / Math.max(1, Health.max[i]!)));
+    const share = Math.max(0, Health.hp[i]! / Math.max(1, Health.max[i]!)); if (was !== this.handle || this.lag < share) this.lag = share; else this.lag = Math.max(share, this.lag - dt * (0.1 + (this.lag - share) * 2.4));
+    this.name.set(name); this.bar.set(share); this.soft.set(this.lag);
     p.at(Transform.x[i]!, HEIGHT[Model.id[i]!]! * Math.max(0.5, Model.scale[i]!), Transform.z[i]!);
     this.spot.to(p.x, p.y - 8 * screen.unit);
     this.shown = true; this.x = p.x; this.bottom = p.y - 4 * screen.unit; this.top = p.y - 46 * screen.unit; this.half = Math.max(50, (widthOf(name, false) - 72) * 0.56 + 6) * screen.unit;

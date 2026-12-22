@@ -37,11 +37,17 @@ export const bar = (d: number, c: number, hw: number, tall = hw) => { const t = 
 export const blob = (x: number, y: number, r: number, tall = r) => { const t = (x * x + y * y) / (r * r); return t >= 1 ? 0 : Math.sqrt(1 - t) * tall; };
 
 // ------------------------------------------------------------------ light
-const BASE = [[0.155, 0.15, 0.15], [0.4, 0.285, 0.14], [0.56, 0.485, 0.35], [0.105, 0.12, 0.14]] as const;
+const BASE = [[0.155, 0.15, 0.15], [0.42, 0.315, 0.155], [0.56, 0.485, 0.35], [0.105, 0.12, 0.14]] as const;
 const GLOSS = [0.62, 0.95, 0.35, 0.1], SHARP = [18, 26, 10, 6];
 export interface Light { /** 0 to 1: how much candle comes from below. */ warm?: number; /** Beaten marks in the iron, in design pixels. */ beaten?: number; seed?: number }
 
-export function relief(w: number, h: number, k: number, shape: Shape, { warm = 0.5, beaten = 0.55, seed = 0 }: Light = {}): HTMLCanvasElement {
+export function relief(w: number, h: number, k: number, shape: Shape, light: Light = {}): HTMLCanvasElement {
+  if (k >= 1.7) return hammer(w, h, k, shape, light);
+  // Struck at twice the size and drawn down, so that edges come out clean on an ordinary screen.
+  const big = hammer(w, h, k * 2, shape, light), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, c.width, c.height); return c;
+}
+function hammer(w: number, h: number, k: number, shape: Shape, { warm = 0.5, beaten = 0.55, seed = 0 }: Light): HTMLCanvasElement {
   const c = document.createElement('canvas'), W = (c.width = Math.max(1, Math.round(w * k))), H = (c.height = Math.max(1, Math.round(h * k)));
   const g = c.getContext('2d')!, img = g.createImageData(W, H), d = img.data, n = W * H;
   const tall = new Float32Array(n), mat = new Uint8Array(n), cover = new Float32Array(n), o = new Float32Array(3);
@@ -83,6 +89,7 @@ export async function setPicture(name: string, c: HTMLCanvasElement) { document.
 
 /** Wax that ran over an edge: thick where it pooled, bare iron between, drips of every length. x in design pixels; answers height, 0 for none. Repeats after `period`. */
 export function drips(x: number, y: number, period: number, long: number, seed = 0) {
+  if (y < 0) return 0;
   const pools = Math.max(2, Math.round(period / 70)), pool = (X: number) => smooth(-0.35, 0.35, noise(X / period * pools + seed * 1.7, 5.5 + seed, pools));
   const cells = Math.round(period / 15), size = period / cells, at = Math.floor(x / size), here = pool(x); let top = 0;
   const lip = here * (8 + 2.6 * noise(x / size * 0.7 + seed, 3 + seed, 0));
@@ -126,6 +133,11 @@ const plate = (wax: boolean): Shape => (x, y, o) => {
   o[0] = t; o[1] = wax ? Metal.Wax : Metal.Iron; o[2] = Math.min(1, d + 0.5);
 };
 const keycap: Shape = (x, y, o) => { const d = box(x - 24, y - 24, 23, 23, 7); if (d < -0.5) return; o[0] = 4 * smooth(0, 7, d) - 0.8 * smooth(9, 16, d); o[1] = Metal.Iron; o[2] = Math.min(1, d + 0.5); };
+/** A wax seal with a sunk middle, 64 square. */
+const seal: Shape = (x, y, o) => { const dx = x - 32, dy = y - 32, a = Math.atan2(dy, dx), r = Math.hypot(dx, dy) - 2.2 * noise(a * 1.6, 4) - 1.4 * Math.sin(a * 3 + 1), d = 28 - r; if (d < -0.5) return; o[0] = 4 + 3.4 * smooth(0, 5, d) - 3 * smooth(6.5, 9, d) + bar(d, 11.5, 1, 0.8); o[1] = Metal.Wax; o[2] = Math.min(1, d + 0.5); };
+/** Pennies, as they were left: a heap seen from above. 84 by 60. */
+const HEAP = [[24, 44, 13], [58, 45, 13], [41, 46, 14], [31, 34, 13], [53, 33, 13], [42, 23, 13.5]] as const;
+const heap: Shape = (x, y, o) => { for (let i = 0; i < HEAP.length; i++) { const [cx, cy, r] = HEAP[i]!, dx = x - cx, dy = (y - cy) * 1.45, q = r - Math.hypot(dx, dy), side = r - Math.hypot(dx, (y - cy - 4) * 1.45); if (q > 0) { o[0] = 4 + i * 1.2 + bar(q, 1.8, 1.8, 2) - 1.2 * smooth(2.5, 4, q) + 1.6 * smooth(5.4, 7, q); o[1] = Metal.Brass; o[2] = 1; } else if (side > 0) { o[0] = 2 + side * 0.4; o[1] = Metal.Brass; o[2] = 1; } } };
 /** Dark blue-grey stone, 256 square, repeats. */
 function slab() {
   const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d')!, img = g.createImageData(n, n), d = img.data;
@@ -145,7 +157,7 @@ export function forgeLook(): Promise<void> {
       const jobs: [string, () => HTMLCanvasElement][] = [
         ['--lk-page', () => relief(160, 160, k, pageFrame)], ['--lk-slab', slab],
         ['--lk-cell0', () => relief(80, 80, k * 1.2, cell(0), { warm: 0.3 })], ['--lk-cell1', () => relief(80, 80, k * 1.2, cell(1), { beaten: 0.2 })], ['--lk-cell2', () => relief(80, 80, k * 1.2, cell(2), { warm: 0.9, beaten: 0.2 })],
-        ['--lk-plate', () => relief(120, 48, k, plate(false))], ['--lk-tablet', () => relief(120, 48, k, plate(true), { warm: 0.7 })], ['--lk-key', () => relief(48, 48, k, keycap)],
+        ['--lk-plate', () => relief(120, 48, k, plate(false))], ['--lk-tablet', () => relief(120, 48, k, plate(true), { warm: 0.7 })], ['--hud-seal', () => relief(64, 64, k * 1.2, seal, { warm: 0.6 })], ['--hud-heap', () => relief(84, 60, k * 1.2, heap, { warm: 0.5, beaten: 0.15 })], ['--lk-key', () => relief(48, 48, k, keycap)],
         ['--lk-drips', () => relief(416, 56, k, (x, y, o) => { const t = drips(x, y, 416, 46, 1); o[0] = t; o[1] = Metal.Wax; o[2] = Math.min(1, t * 1.6); }, { warm: 0.45 })],
       ];
       for (const [name, paint] of jobs) { await setPicture(name, paint()); await rest(); }

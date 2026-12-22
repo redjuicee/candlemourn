@@ -1,0 +1,391 @@
+/**
+ * The map: a round of slate in an iron ring, and the same drawing laid large over the game on M.
+ *
+ * The whole level is drawn once, seen from where the camera stands (up on the screen is up on the map).
+ * What she has not seen is masked. Walking uncovers it: each cell that comes into sight stamps one soft
+ * dot into the mask, and only that corner of the picture is put together again. A frame is one drawImage
+ * of the level and one for each mark.
+ */
+import type { Query } from '../core/ecs.ts';
+import { clamp, smooth } from '../core/math.ts';
+import { Brain, Corpse, Loot, Model, Transform } from '../game/components.ts';
+import { S } from '../game/enemies/mind.ts';
+import type { Game } from '../game/game.ts';
+import { ModelId, type Place } from '../game/ids.ts';
+import { PLACES, UI } from '../game/text.ts';
+import { Tile, type DungeonData } from '../world/types.ts';
+import { Flag, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
+import { ICON } from './icons.ts';
+import { Metal, bar, blob, noise, relief } from './look/forge.ts';
+import { MAP_WORDS } from './say.ts';
+import { onSetting, settings } from './settings.ts';
+import { pointerOver, uiSound } from './shell.ts';
+import { UiSound } from '../game/ids.ts';
+
+/** How far she sees, in cells, and how much flatter the floor looks from the camera's height. */
+const SIGHT = 11, FLAT = 0.8, R2 = Math.SQRT1_2;
+/** Metres from the middle of the round map to its rim. */
+const REACH = 21;
+
+const make = (w: number, h_: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h_)); return c; };
+
+/** The level as a picture, and how much of it has been seen. Shared by both maps. */
+class Chart {
+  d: DungeonData | null = null;
+  /** Pixels to a cell. */
+  s = 8;
+  seen!: HTMLCanvasElement;
+  private base!: HTMLCanvasElement; private mask!: HTMLCanvasElement; private sg!: CanvasRenderingContext2D; private mg!: CanvasRenderingContext2D; private stamp!: HTMLCanvasElement;
+  known!: Uint8Array; private cell = -1; private house = false;
+  /** The largest room of each place, for its name. */
+  readonly names: { place: Place; x: number; z: number; cell: number; picture: HTMLCanvasElement | null }[] = [];
+
+  use(d: DungeonData) {
+    this.d = d; this.cell = -1; this.house = false;
+    const s = (this.s = clamp(Math.floor(1500 / Math.max(d.w, d.h)), 4, 9)), W = d.w * s, H = d.h * s;
+    this.base = make(W, H); this.seen = make(W, H); this.mask = make(W, H); this.known = new Uint8Array(d.w * d.h);
+    this.sg = this.seen.getContext('2d')!; this.mg = this.mask.getContext('2d')!;
+    const r = s * 2.6, st = (this.stamp = make(r * 2, r * 2)), g = st.getContext('2d')!, fade = g.createRadialGradient(r, r, r * 0.25, r, r, r);
+    fade.addColorStop(0, 'rgba(0,0,0,.85)'); fade.addColorStop(0.55, 'rgba(0,0,0,.4)'); fade.addColorStop(1, 'transparent'); g.fillStyle = fade; g.fillRect(0, 0, r * 2, r * 2);
+    this.paint(d, this.base.getContext('2d')!, s);
+    this.names.length = 0;
+    for (const m of d.rooms) {
+      const had = this.names.find((n) => n.place === m.place), size = m.w * m.d;
+      const at = { place: m.place, x: m.x + (m.w > 0 ? m.w / 2 : 0), z: m.z + (m.d > 0 ? m.d / 2 : 0), cell: size, picture: null };
+      if (!had) this.names.push(at); else if (size > had.cell) Object.assign(had, at);
+    }
+  }
+  floor(x: number, z: number) { const d = this.d!; if (x < 0 || z < 0 || x >= d.w || z >= d.h) return false; const t = d.tile[z * d.w + x]!; return t === Tile.Floor || t === Tile.Gate; }
+
+  private paint(d: DungeonData, g: CanvasRenderingContext2D, s: number) {
+    const { w, h: hh, tile } = d;
+    for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
+      const t = tile[z * w + x]!; if (t !== Tile.Floor && t !== Tile.Gate && t !== Tile.Pit) continue;
+      const n = noise(x * 0.31, z * 0.31) * 5 + noise(x * 1.7, z * 1.7) * 4 + (((x >> 1) + (z >> 1)) & 1) * 2.5, up = (d.ground?.[z * w + x] ?? 0) * 3;
+      g.fillStyle = t === Tile.Pit ? '#07090c' : `rgb(${46 + n + up},${52 + n + up},${60 + n + up})`;
+      g.fillRect(x * s, z * s, s + 0.5, s + 0.5);
+    }
+    // Flagstones, only just.
+    g.strokeStyle = 'rgba(6,8,10,.28)'; g.lineWidth = Math.max(0.6, s * 0.09); g.beginPath();
+    for (let z = 0; z < hh; z += 2) for (let x = 0; x < w; x += 2) if (this.floor(x, z)) { g.moveTo((x + 2) * s, z * s); g.lineTo(x * s, z * s); g.lineTo(x * s, (z + 2) * s); }
+    g.stroke();
+    g.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i + 2 < d.pillars.length; i += 3) {
+      const x = d.pillars[i]! * s, z = d.pillars[i + 1]! * s, r = Math.max(0.5, d.pillars[i + 2]!) * s;
+      g.fillStyle = 'rgba(4,5,7,.6)'; g.beginPath(); g.ellipse(x + r * 0.5, z + r * 0.5, r * 1.15, r * 1.15, 0, 0, 7); g.fill();
+      g.fillStyle = '#77828d'; g.beginPath(); g.ellipse(x, z, r, r, 0, 0, 7); g.fill(); g.fillStyle = '#a9b3bb'; g.beginPath(); g.ellipse(x - r * 0.3, z - r * 0.3, r * 0.5, r * 0.5, 0, 0, 7); g.fill();
+    }
+    // The candles that burn there, as warmth on the floor.
+    for (const l of d.lights) {
+      if (l.kind === 'cold') continue;
+      const r = Math.min(9, l.radius) * s * 0.8, x = l.x * s, z = l.z * s, a = g.createRadialGradient(x, z, 0, x, z, r); a.addColorStop(0, 'rgba(255,150,64,.34)'); a.addColorStop(0.4, 'rgba(220,110,40,.13)'); a.addColorStop(1, 'transparent');
+      g.fillStyle = a; g.fillRect(x - r, z - r, r * 2, r * 2);
+    }
+    // Shade along the foot of the near walls, then the far walls standing up behind the floor.
+    g.globalCompositeOperation = 'source-over';
+    const tall = 1.05 * s;
+    for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
+      if (!this.floor(x, z)) continue;
+      const X = x * s, Z = z * s, north = !this.floor(x, z - 1), west = !this.floor(x - 1, z);
+      if (north) { g.fillStyle = '#58646f'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X + s + 0.4, Z); g.lineTo(X + s + 0.4 - tall, Z - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
+      if (west) { g.fillStyle = '#343d47'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X, Z + s + 0.4); g.lineTo(X - tall, Z + s + 0.4 - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
+    }
+    g.lineCap = 'round'; g.lineWidth = Math.max(1, s * 0.2);
+    for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
+      if (!this.floor(x, z)) continue;
+      const X = x * s, Z = z * s;
+      g.strokeStyle = '#c3b894'; g.beginPath();
+      if (!this.floor(x, z - 1)) { g.moveTo(X - tall, Z - tall); g.lineTo(X + s - tall, Z - tall); }
+      if (!this.floor(x - 1, z)) { g.moveTo(X - tall, Z - tall); g.lineTo(X - tall, Z + s - tall); }
+      g.stroke();
+      g.strokeStyle = '#867d68'; g.beginPath();
+      if (!this.floor(x, z + 1)) { g.moveTo(X, Z + s); g.lineTo(X + s, Z + s); }
+      if (!this.floor(x + 1, z)) { g.moveTo(X + s, Z); g.lineTo(X + s, Z + s); }
+      g.stroke();
+    }
+  }
+
+  /** Uncovers what can be seen from here. Does nothing until she stands on another cell. */
+  look(px: number, pz: number) {
+    const d = this.d!, cx = Math.floor(px), cz = Math.floor(pz), at = cz * d.w + cx;
+    if (at === this.cell || cx < 0 || cz < 0 || cx >= d.w || cz >= d.h) return;
+    this.cell = at;
+    const home = d.home;
+    if (home && !this.house && d.roomOf[at] === home.room + 1) { this.house = true; this.all(home.room + 1); return; }
+    let x0 = 1e9, z0 = 1e9, x1 = -1, z1 = -1;
+    for (let dz = -SIGHT; dz <= SIGHT; dz++) for (let dx = -SIGHT; dx <= SIGHT; dx++) {
+      const x = cx + dx, z = cz + dz; if (dx * dx + dz * dz > SIGHT * SIGHT || x < 0 || z < 0 || x >= d.w || z >= d.h) continue;
+      const c = z * d.w + x; if (this.known[c] || !this.floor(x, z) || !this.clear(cx, cz, x, z)) continue;
+      this.known[c] = 1; this.dot(x, z);
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
+    }
+    if (x1 >= 0) this.join(x0 - 4, z0 - 4, x1 + 5, z1 + 5);
+  }
+  /** A straight look from cell to cell. Only full walls stop it. */
+  private clear(x0: number, z0: number, x1: number, z1: number) {
+    const d = this.d!, n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
+    for (let i = 1; i < n; i++) { const c = Math.round(z0 + ((z1 - z0) * i) / n) * d.w + Math.round(x0 + ((x1 - x0) * i) / n); if (d.opaque[c] || (d.tile[c] === Tile.Gate && d.blocked[c])) return false; }
+    return true;
+  }
+  private dot(x: number, z: number) { const s = this.s, r = this.stamp.width / 2; this.mg.drawImage(this.stamp, (x + 0.5) * s - r, (z + 0.5) * s - r); this.mg.drawImage(this.stamp, (x + 0.5) * s - r, (z + 0.5) * s - r); }
+  private join(x0: number, z0: number, x1: number, z1: number) {
+    const s = this.s, g = this.sg; x0 = Math.max(0, x0) * s; z0 = Math.max(0, z0) * s; const w = Math.min(this.seen.width, x1 * s) - x0, h_ = Math.min(this.seen.height, z1 * s) - z0;
+    g.globalCompositeOperation = 'copy'; g.save(); g.beginPath(); g.rect(x0, z0, w, h_); g.clip();
+    g.drawImage(this.base, x0, z0, w, h_, x0, z0, w, h_); g.globalCompositeOperation = 'destination-in'; g.drawImage(this.mask, x0, z0, w, h_, x0, z0, w, h_); g.restore();
+  }
+  /** Shows a whole room, or everything (0). For the house, and for pictures. */
+  all(room = 0) {
+    const d = this.d!; for (let z = 0; z < d.h; z++) for (let x = 0; x < d.w; x++) if (this.floor(x, z) && (!room || d.roomOf[z * d.w + x] === room)) { this.known[z * d.w + x] = 1; this.dot(x, z); }
+    this.join(0, 0, d.w, d.h);
+  }
+}
+
+type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'person' | 'arrow' | 'glow' | 'goal';
+/** Marks tell themselves apart by shape as well as by colour. In units of a 24 square, middle at 0. */
+const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => void]> = {
+  // Her: a snuffer's cone seen from above, point first.
+  her: [24, (g) => { ink(g, 'M0 -10 L7.5 8 L0 4 L-7.5 8 Z', '#fff3d6', 3); }],
+  dark: [22, (g) => { ink(g, 'M-7 -1 H7 C7 4 4 6 1.6 6.5 V9 H4 V11 H-4 V9 H-1.6 V6.5 C-4 6 -7 4 -7 -1 Z', '#8d99a5', 2.6); g.strokeStyle = '#8d99a5'; g.lineWidth = 1.4; g.stroke(new Path2D('M0 -10 C3 -6 3 -3 0 -3 C-3 -3 -3 -6 0 -10 Z')); }],
+  lit: [26, (g) => { halo(g, 12, '255,150,50', 0.75); ink(g, 'M-7 -1 H7 C7 4 4 6 1.6 6.5 V9 H4 V11 H-4 V9 H-1.6 V6.5 C-4 6 -7 4 -7 -1 Z', '#f0dcae', 2.6); ink(g, 'M0 -12 C5 -6 4 -2 0 -2 C-4 -2 -5 -6 0 -12 Z', '#ffa840', 1.4); }],
+  shut: [18, (g) => ink(g, 'M-6 10 V-3 C-6 -8 -2 -10 0 -11 C2 -10 6 -8 6 -3 V10 Z', '#46505b', 2.6)],
+  open: [22, (g) => { halo(g, 12, '255,190,100', 0.6); ink(g, 'M-6 10 V-3 C-6 -8 -2 -10 0 -11 C2 -10 6 -8 6 -3 V10 Z', '#ffd892', 2.6); }],
+  chest: [18, (g) => { ink(g, 'M-9 -1 C-9 -7 9 -7 9 -1 V8 H-9 Z', '#d1a052', 2.6); g.fillStyle = '#2a1a08'; g.fillRect(-9, -0.6, 18, 1.8); g.fillRect(-1.6, -1.4, 3.2, 4.4); }],
+  kept: [14, (g) => ink(g, 'M0 -9 L8 0 L0 9 L-8 0 Z', '#edc367', 3)],
+  cherished: [22, (g) => { halo(g, 12, '255,130,40', 0.9); ink(g, 'M0 -11 L2.6 -3 L11 0 L2.6 3 L0 11 L-2.6 3 L-11 0 L-2.6 -3 Z', '#ffb067', 2.4); }],
+  bundle: [22, (g) => { halo(g, 12, '160,200,240', 0.5); ink(g, 'M-3 -5 L-6 -10 L0 -8 L6 -10 L3 -5 C9 -1 10 9 0 9 C-10 9 -9 -1 -3 -5 Z', '#d6e4f0', 2.8); }],
+  osmer: [28, (g) => { halo(g, 12, '255,90,40', 0.7); ink(g, 'M-9 7 L-10 -5 L-5 0 L-3 -9 L0 -2 L3 -9 L5 0 L10 -5 L9 7 Z', '#ffc890', 2.8); }],
+  dead: [14, (g) => { halo(g, 11, '255,110,60', 0.85); g.fillStyle = '#ffb183'; g.beginPath(); g.arc(0, 0, 2.6, 0, 7); g.fill(); }],
+  person: [18, (g) => ink(g, 'M0 -10 C4 -10 4 -3 0 -3 C-4 -3 -4 -10 0 -10 Z M-7 10 C-7 -1 7 -1 7 10 Z', '#f3cf86', 2.6)],
+  arrow: [22, (g) => { halo(g, 12, '255,150,50', 0.55); ink(g, 'M0 -11 L9 3 L0 -1 L-9 3 Z', '#ffb04f', 2.8); }],
+  glow: [128, (g) => halo(g, 12, '255,176,92', 0.34)],
+  goal: [34, (g) => { g.strokeStyle = '#0a0705'; g.lineWidth = 2.6; g.beginPath(); g.arc(0, 0, 10, 0, 7); g.stroke(); g.strokeStyle = '#ffb04f'; g.lineWidth = 1.3; g.stroke(); }],
+};
+function ink(g: CanvasRenderingContext2D, path: string, fill: string, edge: number) { const p = new Path2D(path); g.lineJoin = 'round'; g.strokeStyle = '#0a0807'; g.lineWidth = edge; g.stroke(p); g.fillStyle = fill; g.fill(p); }
+function halo(g: CanvasRenderingContext2D, r: number, rgb: string, a: number) { const c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, `rgba(${rgb},${a})`); c.addColorStop(0.5, `rgba(${rgb},${a * 0.3})`); c.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = c; g.fillRect(-r, -r, r * 2, r * 2); }
+
+/** One canvas that shows the chart. */
+class Face {
+  readonly el = document.createElement('canvas');
+  private readonly g = this.el.getContext('2d')!;
+  private readonly marks = {} as Record<Mark, HTMLCanvasElement>;
+  private k = 1; private cx = 0; private cz = 0; private a = 1; private halfW = 1; private halfH = 1;
+  constructor() { this.el.setAttribute('aria-hidden', 'true'); }
+  /** w, h in CSS pixels; k device pixels for each; marks grow with `size`. */
+  resize(w: number, h_: number, k: number, size: number) {
+    this.k = k; this.el.width = Math.round(w * k); this.el.height = Math.round(h_ * k);
+    for (const name of Object.keys(MARKS) as Mark[]) { const [n, draw] = MARKS[name], px = Math.max(4, Math.round(n * size * k)), c = make(px, px), g = c.getContext('2d')!; g.translate(px / 2, px / 2); g.scale(px / 24, px / 24); draw(g); this.marks[name] = c; }
+  }
+  begin(c: Chart, x: number, z: number, perMetre: number) {
+    const g = this.g, W = this.el.width, H = this.el.height, m = perMetre * this.k; this.halfW = W / 2; this.halfH = H / 2; this.cx = x; this.cz = z; this.a = m * R2;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H);
+    const a = this.a, q = a * FLAT, s = c.s;
+    g.setTransform(a / s, q / s, -a / s, q / s, this.halfW - (x - z) * a, this.halfH - (x + z) * q); g.imageSmoothingQuality = 'medium';
+    g.drawImage(c.seen, 0, 0);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  sx(x: number, z: number) { return (x - this.cx - (z - this.cz)) * this.a; }
+  sy(x: number, z: number) { return (x - this.cx + (z - this.cz)) * this.a * FLAT; }
+  put(m: Mark, x: number, z: number, alpha = 1, grow = 1) {
+    const p = this.marks[m], w = p.width * grow, g = this.g; g.globalAlpha = alpha; g.drawImage(p, this.halfW + this.sx(x, z) - w / 2, this.halfH + this.sy(x, z) - w / 2, w, w);
+  }
+  /** At a place on the canvas, turned to point along (dx, dy). */
+  turned(m: Mark, X: number, Y: number, dx: number, dy: number, alpha = 1) {
+    const n = Math.sqrt(dx * dx + dy * dy); if (n < 1e-5) return; const s = dx / n, c = -dy / n, p = this.marks[m], g = this.g;
+    g.globalAlpha = alpha; g.setTransform(c, s, -s, c, this.halfW + X, this.halfH + Y); g.drawImage(p, -p.width / 2, -p.height / 2); g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  /** A gate: its bars across the way, or two stubs when it stands open. */
+  gate(x0: number, z0: number, x1: number, z1: number, open: boolean) {
+    const g = this.g, X0 = this.halfW + this.sx(x0, z0), Y0 = this.halfH + this.sy(x0, z0), X1 = this.halfW + this.sx(x1, z1), Y1 = this.halfH + this.sy(x1, z1), e = open ? 0.22 : 0.5;
+    g.globalAlpha = 1; g.lineCap = 'round';
+    for (let pass = 0; pass < 2; pass++) {
+      g.strokeStyle = pass ? (open ? '#a39a84' : '#ff9a62') : '#0a0807'; g.lineWidth = (pass ? 2.4 : 5) * this.k * Math.min(1.6, screen.unit); g.beginPath();
+      g.moveTo(X0, Y0); g.lineTo(X0 + (X1 - X0) * e, Y0 + (Y1 - Y0) * e); g.moveTo(X1, Y1); g.lineTo(X1 + (X0 - X1) * e, Y1 + (Y0 - Y1) * e); g.stroke();
+    }
+  }
+  picture(p: HTMLCanvasElement, x: number, z: number, dy: number) { const g = this.g; g.globalAlpha = 1; g.drawImage(p, Math.round(this.halfW + this.sx(x, z) - p.width / 2), Math.round(this.halfH + this.sy(x, z) + dy * this.k - p.height / 2)); }
+  get width() { return this.el.width; }
+  get height() { return this.el.height; }
+}
+
+/** The ring: black iron, a bead of brass inside it, three cups for the lamps at its foot, and a candle's worth of wax over one shoulder. 260 square, the round is 94 wide each way. */
+const RING = 260, ROUND = 95;
+const cups = [Math.PI / 2 + 0.44, Math.PI / 2, Math.PI / 2 - 0.44];
+function ring(k: number) {
+  return relief(RING, RING, k, (x, y, o) => {
+    const dx = x - RING / 2, dy = y - RING / 2, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx), d = r - ROUND;
+    let t = Math.max(bar(d, 10, 9, 6), 0), m: number = Metal.Iron;
+    if (d > -3 && d < 2) { const bead = bar(d, -0.5, 2.3, 2); if (bead > 0) { t = bead + 1; m = Metal.Brass; } }
+    // Nails, a hand's breadth apart.
+    const step = Math.PI / 8, na = (Math.round(a / step - 0.5) + 0.5) * step, nail = blob(dx - Math.cos(na) * (ROUND + 10), dy - Math.sin(na) * (ROUND + 10), 3.4, 2.6); if (nail > 0) t = Math.max(t, 5 + nail);
+    for (let i = 0; i < 3; i++) {
+      const cx = Math.cos(cups[i]!) * (ROUND + 9), cy = Math.sin(cups[i]!) * (ROUND + 9), q = Math.hypot(dx - cx, dy - cy);
+      if (q < 17.5) { t = q < 12.5 ? 1.6 + (q / 12.5) ** 2 * 1.5 : 4 + bar(q, 15, 2.8, 4); m = q < 12.5 ? Metal.Iron : Metal.Brass; }
+    }
+    // Wax: poured over the left shoulder, lumpy, thickest at the top, running down outside and in over the glass.
+    const along = noise(a * 4 + 3, 2.5) + 0.5 * noise(a * 11, 7.5), pour = smooth(1.3, 0.3, Math.abs(a + 2.2)), lie = pour * (12 + 4.5 * along);
+    if (lie > 2) { const w = Math.abs(d - 8.5 - 2 * along) / lie; if (w < 1) { t = Math.max(t, 5.5 + Math.sqrt(1 - w * w) * Math.min(6, lie * 0.5) + 0.9 * noise(a * 26, d * 0.09)); m = Metal.Wax; } }
+    for (let i = 0; i < 12; i++) {
+      const out = i < 5, fx = out ? -120 + i * 12 + 3 * Math.sin(i * 5) : -78 + (i - 5) * 14.5 + 4 * Math.sin(i * 3), R = out ? ROUND + 14 : ROUND + 2, top = -Math.sqrt(Math.max(0, R * R - fx * fx)), len = [0, 34, 15, 26, 11, 20, 9, 31, 13, 22, 8, 12][i]!, wide = 2.6 + (i % 3) * 0.8;
+      if (len === 0 || dy < top - 3 || Math.abs(dx - fx) > wide * 1.6 || Math.abs(fx) > R) continue;
+      const yy = dy - top - len, xx = Math.abs(dx - fx) / (wide * (0.7 + 0.5 * smooth(-9, 0, yy) + 0.6 * smooth(8, 0, dy - top))), q = yy > 0 ? Math.hypot(xx, yy / (wide * 1.4)) : xx; if (q < 1) { t = Math.max(t, 5.5 + Math.sqrt(1 - q * q) * wide); m = Metal.Wax; }
+    }
+    // The seal with the night's number, pressed into it.
+    const sx = dx + 78, sy = dy + 78, sr = Math.hypot(sx, sy) - 1.6 * noise(Math.atan2(sy, sx) * 2.2, 8); if (sr < 23) { t = 8 + (sr < 15.5 ? 1 : 1 + bar(sr, 19, 4, 3.4)); m = Metal.Wax; }
+    o[0] = t; o[1] = m; o[2] = t > 0.03 ? 1 : 0;
+  }, { warm: 0.55, beaten: 0.7 });
+}
+
+export class MapView {
+  private readonly chart = new Chart(); private readonly small = new Face(); private readonly large = new Face();
+  private readonly el: HTMLElement; private readonly ringEl: HTMLElement; private readonly sheet: HTMLElement; private readonly on: Flag;
+  private readonly lamps: Flag[] = []; private readonly place: Txt; private readonly goal: Txt; private readonly night: Txt; private readonly litUp: Animation[] = []; private readonly found: Animation;
+  private readonly sheetPlace: Txt; private readonly sheetGoal: Txt; private readonly bigPlaces: Flag;
+  private lampsLit = -1; private placeNow = ''; private nightNow = 0;
+  private dead: Query | null = null; private loot: Query | null = null; private world: Game['world'] | null = null;
+  private tick = 0; private zoom = 11; private zoomTo = 11; private time = 0; private panes = 0; private built = 0;
+  private gates: Float32Array = new Float32Array(0);
+  private gx = 0; private gz = 0; private has = false;
+  open = false;
+
+  constructor(root: HTMLElement) {
+    const place = h('b'), goal = h('span'), night = h('b', 'night'), cupsEl = h('div', 'cups');
+    this.ringEl = h('div', 'ring');
+    for (let i = 0; i < 3; i++) { const s = svg(ICON.lamp), c = h('i', '', s); c.style.left = `${50 + (Math.cos(cups[i]!) * (ROUND + 9)) / RING * 100}%`; c.style.top = `${50 + (Math.sin(cups[i]!) * (ROUND + 9)) / RING * 100}%`; cupsEl.append(c); this.lamps.push(new Flag(c, 'lit')); this.litUp.push(ready(s, [{ transform: 'scale(2.6)', opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' })); }
+    const round = h('button', 'round', this.small.el); round.type = 'button'; round.tabIndex = -1; round.setAttribute('aria-label', MAP_WORDS.open);
+    this.el = h('div', 'mini', h('div', 'dial', round, this.ringEl, cupsEl, night, h('kbd', 'lk-key', 'M')), h('div', 'where', place, goal));
+    round.addEventListener('click', () => this.toggle());
+    round.addEventListener('pointerenter', () => pointerOver(4, true)); round.addEventListener('pointerleave', () => pointerOver(4, false));
+    const sp = h('h2'), sg = h('p');
+    this.sheet = h('div', 'chart', this.large.el, h('div', 'cartouche', sp, sg), h('p', 'legend', ...MAP_WORDS.keys.map(([k, t]) => h('span', '', h('kbd', 'lk-key', k), t))));
+    root.append(this.sheet, this.el);
+    this.on = new Flag(this.sheet, 'on'); this.bigPlaces = new Flag(this.el, 'under');
+    this.place = new Txt(place); this.goal = new Txt(goal); this.night = new Txt(night); this.sheetPlace = new Txt(sp); this.sheetGoal = new Txt(sg);
+    this.found = ready(place, [{ opacity: 0, transform: 'translateY(.5rem)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'ease-out' });
+    window.addEventListener('wheel', (e) => { if (this.open) { this.scale(e.deltaY < 0 ? 1.15 : 1 / 1.15); e.stopPropagation(); } }, { capture: true, passive: true });
+    const size = () => this.resize();
+    size(); onResize(size); onSetting((k) => { if (k === 'minimap' || k === 'mapSize') size(); });
+  }
+  private resize() {
+    const s = settings.mapSize, cs = getComputedStyle(document.documentElement);
+    this.el.hidden = !settings.minimap; this.el.style.setProperty('--m', String(s));
+    // The dial is 26 of the page's own units across, and its round window follows the ring.
+    const dial = 26 * s * parseFloat(cs.fontSize), k = Math.min(2, devicePixelRatio || 1), round = (dial * ROUND * 2) / RING;
+    this.panes = round; this.small.resize(round, round, k, 0.86 * Math.min(1.5, screen.unit * (0.55 + 0.45 * s)));
+    this.large.resize(screen.w, screen.h, Math.min(1.5, k), 1.25 * Math.min(1.6, screen.unit));
+    const want = Math.round((dial / RING) * k * 20) / 20;
+    if (Math.abs(want - this.built) > 0.04) { this.built = want; const c = ring(want); this.ringEl.replaceChildren(c); }
+    for (const n of this.chart.names) n.picture = null;
+    this.tick = 0;
+  }
+  scale(by: number) { this.zoomTo = clamp(this.zoomTo * by, 4, 34); }
+  toggle(want = !this.open) { if (want === this.open) return; this.open = want; this.on.set(want); this.tick = 0; uiSound(want ? UiSound.Open : UiSound.Close); }
+  /** Returns true when the key was ours. */
+  key(e: KeyboardEvent) {
+    if (e.code === 'KeyM') { if (!e.repeat) this.toggle(); return true; }
+    if (!this.open) return false;
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') { this.scale(1.25); return true; }
+    if (e.code === 'Minus' || e.code === 'NumpadSubtract') { this.scale(0.8); return true; }
+    return false;
+  }
+  /** Forget what has been seen: another night, another plan. */
+  reset() { this.chart.d = null; this.toggle(false); }
+  /** For pictures. */
+  showAll() { this.chart.all(); }
+
+  private load(g: Game) {
+    const d = g.dungeon; this.chart.use(d); this.met.clear();
+    // Each gate as the line its cells make.
+    this.gates = new Float32Array(d.gates.length * 4);
+    d.gates.forEach((q, i) => {
+      let x0 = 1e9, z0 = 1e9, x1 = -1, z1 = -1; for (const c of q.cells) { const x = c % d.w, z = Math.floor(c / d.w); x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); z0 = Math.min(z0, z); z1 = Math.max(z1, z + 1); }
+      if (x1 - x0 > z1 - z0) z0 = z1 = (z0 + z1) / 2; else x0 = x1 = (x0 + x1) / 2; this.gates.set([x0, z0, x1, z1], i * 4);
+    });
+  }
+  /** Where she ought to go next. Fills gx, gz. */
+  private seek(g: Game, x: number, z: number) {
+    const { level: lv, home, dungeon: d } = g; this.has = false;
+    if (home.inside) return;
+    if (home.bundle) { this.gx = home.bundle.x; this.gz = home.bundle.z; this.has = true; return; }
+    let best = 1e9;
+    for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!, r = Math.hypot(l.x - x, l.z - z); if (!l.lit && r < best) { best = r; this.gx = l.x; this.gz = l.z; this.has = true; } }
+    if (this.has) return;
+    if (lv.place === 'ninth' || lv.place === 'keeping') { this.gx = d.boss.x; this.gz = d.boss.z; this.has = lv.state === 'playing'; if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) { this.gx = Transform.x[e]!; this.gz = Transform.z[e]!; } } return; }
+    for (let i = 0; i < d.rooms.length; i++) if (d.rooms[i]!.place === 'ninth') { for (let j = 0; j < this.chart.names.length; j++) { const n = this.chart.names[j]!; if (n.place === 'ninth') { this.gx = n.x; this.gz = n.z; this.has = true; } } return; }
+  }
+
+  frame(g: Game, dt: number) {
+    const e = g.player; if (e < 0) return;
+    if (this.chart.d !== g.dungeon) this.load(g);
+    if (this.world !== g.world) { this.world = g.world; this.dead = g.world.query(Brain, Transform); this.loot = g.world.query(Loot, Transform); }
+    const lv = g.level, x = Transform.x[e]!, z = Transform.z[e]!;
+    if (lv.lampsLit !== this.lampsLit) {
+      for (let i = 0; i < 3; i++) { this.lamps[i]!.set(i < lv.lampsLit); if (this.lampsLit >= 0 && i < lv.lampsLit && i >= this.lampsLit) replay(this.litUp[i]!); }
+      this.lampsLit = lv.lampsLit; this.placeNow = '';
+    }
+    if (lv.place !== this.placeNow) {
+      this.placeNow = lv.place; this.place.set(PLACES[lv.place].title); this.sheetPlace.set(PLACES[lv.place].title); replay(this.found);
+      const text = lv.place === 'house' ? PLACES.house.under : lv.place === 'keeping' ? PLACES.keeping.under : lv.lampsLit <= 0 ? UI.lampsLeft3 : lv.lampsLit === 1 ? UI.lampsLeft2 : lv.lampsLit === 2 ? UI.lampsLeft1 : UI.lampsLeft0;
+      this.goal.set(text); this.sheetGoal.set(text);
+    }
+    if (g.home.night !== this.nightNow) { this.nightNow = g.home.night; this.night.set(num(this.nightNow)); }
+    this.chart.look(x, z);
+    this.time += dt;
+    // Thirty pictures a second are plenty for a map.
+    if ((this.tick -= dt) > 0) return; this.tick = 0.03;
+    this.zoom += (this.zoomTo - this.zoom) * 0.35;
+    this.seek(g, x, z);
+    if (settings.minimap && !this.open) this.draw(this.small, g, x, z, this.panes / 2 / REACH, false);
+    this.bigPlaces.set(this.open);
+    if (this.open) this.draw(this.large, g, x, z, this.zoom * screen.unit, true);
+  }
+
+  private known(x: number, z: number) { const d = this.chart.d!; return this.chart.known[Math.floor(z) * d.w + Math.floor(x)] === 1; }
+  private draw(f: Face, g: Game, x: number, z: number, perMetre: number, big: boolean) {
+    const lv = g.level, d = g.dungeon, home = d.home, beat = settings.reducedFlashes ? 0.5 : 0.5 + 0.5 * Math.sin(this.time * 4);
+    f.begin(this.chart, x, z, perMetre);
+    const reach = (g.ps.lanternRadius * perMetre * 2) / 128 / (big ? 1.25 : 0.86) * 1.6; f.put('glow', x, z, 1, clamp(reach, 0.2, 4));
+    for (let i = 0; i < d.gates.length; i++) { const j = i * 4, q = this.gates; if (this.near(q[j]!, q[j + 1]!)) f.gate(q[j]!, q[j + 1]!, q[j + 2]!, q[j + 3]!, lv.gatesOpen[i] === 1); }
+    for (let i = 0; i < d.chests.length; i++) { const c = d.chests[i]!; if (!lv.chestsOpen[i] && this.near(c.x, c.z)) f.put('chest', c.x, c.z); }
+    if (home) {
+      for (let i = 0; i < home.doors.length; i++) { const p = home.doors[i]!; if (this.near(p.x, p.z)) f.put(lv.lamps[i]?.lit ? 'open' : 'shut', p.x, p.z); }
+      if (g.home.inside || lv.place === 'house') f.put('open', home.door.x, home.door.z);
+    }
+    for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!; if (l.lit || this.near(l.x, l.z)) f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
+    if (lv.bossPhase > 0) for (let i = 0; i < lv.arenaLamps.length; i++) { const l = lv.arenaLamps[i]!; f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
+    const loot = this.loot!, dead = this.dead!;
+    for (let i = 0; i < loot.count; i++) { const e = loot.ids[i]!, r = Loot.rarity[e]!; if (r > 0) f.put(r === 2 ? 'cherished' : 'kept', Transform.x[e]!, Transform.z[e]!, 1, r === 2 ? 0.9 + 0.2 * beat : 1); }
+    for (let i = 0; i < dead.count; i++) {
+      const e = dead.ids[i]!, id = Model.id[e]!, ex = Transform.x[e]!, ez = Transform.z[e]!; if (id === ModelId.Osmer || Model.hidden[e] || g.world.has(e, Corpse)) continue;
+      const far = Math.hypot(ex - x, ez - z); if (far > 15 || Brain.state[e]! < S.Alert || Brain.state[e] === S.Return || !this.near(ex, ez)) continue;
+      f.put('dead', ex, ez, 0.9 * smooth(15, 9, far));
+    }
+    if (home && (g.home.inside || lv.place === 'house')) for (let i = 1; i < home.people.length; i++) { const p = home.people[i]; if (p) f.put('person', p.x, p.z); }
+    if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) f.put('osmer', Transform.x[e]!, Transform.z[e]!); }
+    const b = g.home.bundle; if (b) f.put('bundle', b.x, b.z, 1, 0.95 + 0.15 * beat);
+    if (big) this.words(f);
+    const r = Transform.rot[g.player]!, s = Math.sin(r), c = Math.cos(r);
+    f.turned('her', 0, 0, s - c, (s + c) * FLAT);
+    if (this.has) {
+      const X = f.sx(this.gx, this.gz), Y = f.sy(this.gx, this.gz);
+      if (big) { const hx = f.width / 2 - 60, hy = f.height / 2 - 60, t = Math.max(Math.abs(X) / hx, Math.abs(Y) / hy); if (t > 1) f.turned('arrow', X / t, Y / t, X, Y); else f.put('goal', this.gx, this.gz, 1 - beat * 0.5, 0.9 + 0.3 * beat); }
+      else { const rim = f.width / 2 * 0.86, far = Math.hypot(X, Y); if (far > rim) f.turned('arrow', (X / far) * rim, (Y / far) * rim, X, Y, 0.75 + 0.25 * beat); else f.put('goal', this.gx, this.gz, 1 - beat * 0.5, 0.85 + 0.3 * beat); }
+    }
+  }
+  /** Whether a mark's place, or the floor beside it, has been seen. Lamps and doors stand against walls. */
+  private near(x: number, z: number) { return this.known(x, z) || this.known(x + 1, z) || this.known(x - 1, z) || this.known(x, z + 1) || this.known(x, z - 1); }
+  private words(f: Face) {
+    for (let i = 0; i < this.chart.names.length; i++) {
+      const n = this.chart.names[i]!; if (!this.room(n.place)) continue;
+      n.picture ??= lettering(PLACES[n.place].title, 21 * screen.unit * Math.min(1.5, devicePixelRatio || 1)); f.picture(n.picture, n.x, n.z, 0);
+    }
+  }
+  private readonly met = new Set<Place>();
+  private room(p: Place) { if (this.placeNow === p) this.met.add(p); return this.met.has(p); }
+}
+
+function lettering(s: string, px: number) {
+  const font = `italic ${Math.round(px)}px ${getComputedStyle(document.documentElement).getPropertyValue('--serif')}`, c = make(8, 8); let g = c.getContext('2d')!; g.font = font;
+  c.width = Math.ceil(g.measureText(s).width + px * 1.6); c.height = Math.ceil(px * 1.9); g = c.getContext('2d')!; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = '#000'; g.shadowBlur = px * 0.35; g.fillStyle = '#f3e7c8'; for (let i = 0; i < 3; i++) g.fillText(s, c.width / 2, c.height / 2);
+  return c;
+}

@@ -18,11 +18,13 @@ export interface Settings {
   /** 0.85 to 1.3, multiplies every size in the interface. */
   textSize: number;
   frameGraph: boolean;
+  /** The map in the corner, and how large: 0.8 to 1.4. */
+  minimap: boolean; mapSize: number;
 }
 
 export const DEFAULTS: Readonly<Settings> = {
   volMaster: 0.8, volSound: 0.8, volMusic: 0.7, volRoom: 0.7, volVoice: 0.8,
-  quality: 'auto', dynamicRes: true, damageNumbers: true, lootNames: true, shake: 1, reducedFlashes: false, textSize: 1, frameGraph: false,
+  quality: 'auto', dynamicRes: true, damageNumbers: true, lootNames: true, shake: 1, reducedFlashes: false, textSize: 1, frameGraph: false, minimap: true, mapSize: 1,
 };
 
 const KEY = 'candlemourn.settings.1';
@@ -48,7 +50,7 @@ export function store(key: string, value: object) {
 const unit = (x: number) => Math.min(1, Math.max(0, x));
 function tidy(s: Settings): Settings {
   s.volMaster = unit(s.volMaster); s.volSound = unit(s.volSound); s.volMusic = unit(s.volMusic); s.volRoom = unit(s.volRoom); s.volVoice = unit(s.volVoice);
-  s.shake = unit(s.shake); s.textSize = Math.min(1.3, Math.max(0.85, s.textSize));
+  s.shake = unit(s.shake); s.textSize = Math.min(1.3, Math.max(0.85, s.textSize)); s.mapSize = Math.min(1.4, Math.max(0.8, s.mapSize));
   if (!['auto', 'low', 'medium', 'high'].includes(s.quality)) s.quality = 'auto';
   return s;
 }
