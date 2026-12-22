@@ -48,6 +48,8 @@ const seen = new Int32Array(160);
 /** Things owed to the frame by the second: dust of the rush, green flakes. And how many bursts this frame has lit. */
 const owed = new Float32Array(2);
 let burstsAt = 0, bursts = 0, bowAt = -1;
+/** How many bodies hummed in the last frame. In a crowd each of them is drawn fainter, or nobody could see who is who. */
+let choir = 0;
 
 /** A ring of sound that runs out over the floor and through the air. k: how loud, 0 to 1. */
 function sound(fx: Fx, x: number, y: number, z: number, r: number, k: number) {
@@ -91,7 +93,7 @@ export const ringer: KitFx = {
       case SkillId.Sally: p.burst(R.dust, 7, x, y + 0.2, z, 0.35, 1, 0.4, -dx * 2.5, -dz * 2.5); p.burst(brassSpark, 8, x, y + 0.2, z, 0.2, 1.5, 1.4, -dx * 4, -dz * 4); break;
       case SkillId.NineTailors:
         fx.stamp(D.Dark, x, y, z, 4.5, 0, 1, 0, DUST, 0, 0.5, 0.5);
-        for (let s = 0; s < 34 * p.share; s++) { const a = rnd() * 6.283, r = 1.5 + rnd() * 2.4; p.spawn(R.gather, x + Math.cos(a) * r, y + 0.2 + rnd() * 1.7, z + Math.sin(a) * r, -Math.sin(a) * 2, 0.4, Math.cos(a) * 2, 1, rnd() * 0.15); }
+        for (let s = 0; s < 34 * p.share; s++) { const a = rnd() * 6.283, r = 1.5 + rnd() * 2.4; p.spawn(R.gather, x + Math.cos(a) * r, y + 0.2 + rnd() * 1.7, z + Math.sin(a) * r, -Math.sin(a) * 2, 0.4, Math.cos(a) * 2, 1, rnd() * 0.1); }
         break;
       case SkillId.Backstroke:
         fx.arcs.play(sweepBack, x, y, z, yaw, 1.7, 0.02, who);
@@ -173,11 +175,13 @@ export const ringer: KitFx = {
   frame(fx, g, alpha) {
     const p = fx.parts, dt = fx.dt, t = fx.time;
     // The hums. Nearest cells first is good enough: there is room for more rings than anybody can count.
-    const n = fighters.near(fx.px, fx.pz, 15, seen);
+    const n = fighters.near(fx.px, fx.pz, 15, seen), faint = 1 / (1 + Math.max(0, choir - 4) * 0.055);
+    choir = 0;
     for (let i = 0; i < n; i++) {
       const e = seen[i]!, hums = g.world.isAlive(e) && !g.world.has(e, Corpse) ? humsOn(g, e) : 0;
       if (hums === 0) continue;
-      drawHums(fx, e, hums, saturate(humLeft(g, e) * 1.6), alpha);
+      choir++;
+      drawHums(fx, e, hums, saturate(humLeft(g, e) * 1.6) * faint, alpha);
       if (hums >= HUM.most && rnd() < dt * 3 * p.share) p.spawn(scale, Transform.x[e]! + spread(0.4), Transform.y[e]! + 0.6 + rnd() * 0.8, Transform.z[e]! + spread(0.4), 0, 0.4, 0, 0.8);
     }
     const m = muffled(g);
@@ -204,12 +208,12 @@ export const ringer: KitFx = {
 
 /** Rings shaking round a body: one for each hum, at different heights, each leaning its own way. */
 function drawHums(fx: Fx, e: number, hums: number, left: number, alpha: number) {
-  const q = fx.arcs.q, k = Model.scale[e]!, id = Model.id[e]!, seed = Model.seed[e]!, t = fx.time, wide = 0.16 + Math.min(Motion.radius[e]!, 0.75) * 0.72;
+  const q = fx.arcs.q, k = Model.scale[e]!, id = Model.id[e]!, seed = Model.seed[e]!, t = fx.time, wide = 0.13 + Math.min(Motion.radius[e]!, 0.8) * 0.66;
   const tall = (id === ModelId.Tollman ? 1.9 : id === ModelId.Osmer ? 2.2 : id === ModelId.Wickhound ? 0.75 : 1.35) * k;
   q[0] = lerp(Transform.px[e]!, Transform.x[e]!, alpha); q[1] = lerp(Transform.py[e]!, Transform.y[e]!, alpha); q[2] = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
   for (let s = 0; s < hums; s++) {
     const a = t * (31 + s * 5) + seed * 40 + s * 2.1, shake = Math.sin(a), other = Math.sin(a * 0.73 + 1.3), r = wide + s * 0.035 + shake * 0.022;
-    q[3] = r - 0.06; q[4] = r + 0.018;
+    q[3] = r - 0.05; q[4] = r + 0.016;
     q[5] = tall * (0.36 + 0.24 * (s % 3)) + (s > 2 ? 0.14 : 0) + other * 0.02;
     q[6] = 0.2 * shake + 0.1 * (s - 1); q[7] = 0.2 * other - 0.08 * (s - 1); q[8] = seed * 6 + s * 2.4 + t * (s & 1 ? 1.7 : -1.4);
     q[9] = left * (0.55 + 0.2 * hums + 0.2 * shake); q[10] = 0;

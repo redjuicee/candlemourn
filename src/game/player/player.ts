@@ -283,9 +283,9 @@ function walk(g: Game, dt: number) {
     else { P.going = false; Transform.rot[e] = turn(Transform.rot[e]!, Math.atan2(Transform.x[t]! - Transform.x[e]!, Transform.z[t]! - Transform.z[e]!), PLAYER.turnRun * dt); }
   }
   walkTo(g, dt, 1);
-  const vx = Motion.vx[e]!, vz = Motion.vz[e]!, v = Math.sqrt(vx * vx + vz * vz), own = kit.gait ? kit.gait(v) : -1;
-  if (own >= 0) play(e, own, v / kit.speed, 0.14, true);
-  else if (v < 0.1) stand(e);
+  const vx = Motion.vx[e]!, vz = Motion.vz[e]!, v = Math.sqrt(vx * vx + vz * vz);
+  if (kit.gait?.(g, v)) return;
+  if (v < 0.1) stand(e);
   else play(e, v < 2.6 ? Clip.walk : Clip.run, v < 2.6 ? v / 1.6 : v / kit.speed, 0.1, true);
 }
 

@@ -92,7 +92,7 @@ export const ringer: Kit = {
       case SkillId.Toll: P.twice = lateGuest(g); playFor(e, ModelId.Ringer, TOLLS[P.swing]!, TOLL.total[P.swing]!, 0.06); return P.swing === 2 ? TOLL.ahead + TOLL.range[2]! : TOLL.range[P.swing]!;
       case SkillId.Peal: playFor(e, ModelId.Ringer, Clip.lance, PEAL.total, 0.06); return PEAL.radius;
       case SkillId.PassingBell: playFor(e, ModelId.Ringer, Clip.censer, PASSING_BELL.total, 0.06); return PASSING_BELL.radius;
-      case SkillId.Muffle: playFor(e, ModelId.Ringer, Clip.snuff, MUFFLE.total, 0.06); return MUFFLE.radius;
+      case SkillId.Muffle: play(e, Clip.snuff, 1, 0.1, true, true); return MUFFLE.radius;
       case SkillId.Sally: return beginSally(g);
       default: M.strokes = 0; if (nineIsOne()) playFor(e, ModelId.Ringer, Clip.dawnfall, nineTotal, 0.08); return NINE_TAILORS.to;
     }
@@ -103,6 +103,8 @@ export const ringer: Kit = {
   run: (g, skill, _held, dt) => (skill === SkillId.Sally ? runSally(g, dt) : ringNine(g, dt)),
   shortest: (skill) => (skill === SkillId.NineTailors ? NINE_TAILORS.first + NINE_TAILORS.every * (NINE_TAILORS.tolls - 1) + 0.05 : Infinity),
   walks: (skill) => (skill === SkillId.NineTailors ? NINE_TAILORS.walk : 0),
+  /** Muffled, he holds the bell in both arms like a child, whether he walks or stands. */
+  gait(g, v) { if (M.muffledUntil <= 0) return false; play(g.player, Clip.snuff, v / MUFFLE.tread, 0.14, true); return true; },
   ended(g, skill) { if (skill === SkillId.Sally) Motion.ghost[g.player] = 0; },
   land,
   before(g, dt) {
@@ -261,7 +263,9 @@ function hangBell(g: Game) {
     Transform.rot[b] = Transform.prot[b] = Math.atan2(P.dirX, P.dirZ);
     Model.id[b] = ModelId.BellFrame; Model.scale[b] = 0.2; Model.seed[b] = 0.5; Model.flame[b] = 0;
     Anim.rate[b] = 1; Anim.loop[b] = 1; Anim.blend[b] = 1;
+    // It swings there and back in two strokes, and is at the end of its swing when it strikes.
     play(b, Clip.idle, 1, 0, true);
+    Anim.time[b] = PASSING_BELL.every - PASSING_BELL.first;
     M.bell = world.ref(b);
   }
   M.bellFrom = g.time; M.bellUntil = g.time + PASSING_BELL.life; M.bellNext = g.time + PASSING_BELL.first; M.bellStrokes = 0;
@@ -278,7 +282,6 @@ function stepBell(g: Game, dt: number) {
   if (g.time < M.bellNext || left < PASSING_BELL.fade) return;
   M.bellNext += PASSING_BELL.every; M.bellStrokes++;
   const e = g.player, x = Transform.x[b]!, z = Transform.z[b]!, amount = PASSING_BELL.damage * Fighter.power[e]! * fireMul(g);
-  playFor(b, ModelId.BellFrame, Clip.attack, PASSING_BELL.every * 0.95, 0.05);
   const n = collectCircle(g, Side.Mourner, x, z, PASSING_BELL.radius);
   for (let i = 0; i < n; i++) if (strike(g, e, hits[i]!, amount, 0, 0, 0, 0) > 0) addHum(g, hits[i]!, 1);
   g.events.emit(Ev.Impact, b, M.bellStrokes, SkillId.PassingBell, x, 0, z, PASSING_BELL.radius);
@@ -333,8 +336,7 @@ function beginSally(g: Game): number {
   P.lastX = Transform.x[e]!; P.lastZ = Transform.z[e]!;
   M.slamAt = 0; M.against = false; M.run++;
   Motion.ghost[e] = 1;
-  // The clip runs up to the slam in as long as the way takes; the slam itself is started when it comes.
-  playFor(e, ModelId.Ringer, Clip.vigil, P.dashLeft / SALLY.speed / SALLY.slamAt, 0.05);
+  play(e, Clip.vigil, 1.2, 0.05, true, true);
   return P.dashLeft;
 }
 
@@ -365,10 +367,11 @@ function runSally(g: Game, dt: number): boolean {
 
 function slam(g: Game) {
   const e = g.player, x = Transform.x[e]! + P.dirX * SALLY.ahead * 0.8, z = Transform.z[e]! + P.dirZ * SALLY.ahead * 0.8, k = M.against ? SALLY.wall : 1;
-  const amount = SALLY.damage * k * Fighter.power[e]! * fireMul(g), len = clipLength[ModelId.Ringer]![Clip.vigil]!;
+  const amount = SALLY.damage * k * Fighter.power[e]! * fireMul(g), len = clipLength[ModelId.Ringer]![Clip.reap3]!;
   M.slamAt = Math.max(P.t, 0.01); P.fired = true;
   Motion.ghost[e] = 0; Motion.vx[e] = 0; Motion.vz[e] = 0;
-  Anim.time[e] = Math.max(Anim.time[e]!, len * SALLY.slamAt); Anim.rate[e] = (len * (1 - SALLY.slamAt)) / SALLY.after;
+  play(e, Clip.reap3, (len * (1 - SALLY.slamFrom)) / SALLY.after, 0.04, false, true);
+  Anim.time[e] = len * SALLY.slamFrom;
   const n = collectCircle(g, Side.Mourner, x, z, SALLY.radius);
   let struck = 0;
   for (let i = 0; i < n; i++) {

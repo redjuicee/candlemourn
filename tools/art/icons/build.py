@@ -23,6 +23,7 @@ import lib
 import marks
 import skills
 import wearables  # adds the hoods, gloves, boots and brooches to keepsakes.ICONS
+import ringer  # adds the Ringer's to both
 
 NAMES = [*keepsakes.ICONS, *skills.SKILLS, *wearables.THINGS]
 PUBLIC = os.path.join(HERE, '..', '..', '..', 'public', 'assets', 'icons')
