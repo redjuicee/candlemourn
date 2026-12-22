@@ -42,7 +42,7 @@ export function spawnEnemy(g: Game, model: number, x: number, z: number, rot: nu
   Fighter.level[e] = level; Fighter.power[e] = powerAt(level) * deadPower(g);
   Fighter.poise[e] = Fighter.poiseLeft[e] = s.poise * (1 + SCALING.poise * (level - 1));
   Model.scale[e] = 0.94 + seed * 0.12;
-  Brain.kind[e] = model; Brain.pack[e] = pack; Brain.seed[e] = seed; Brain.homeX[e] = x; Brain.homeZ[e] = z;
+  Brain.kind[e] = model; Brain.pack[e] = Mind.from[e] = pack; Brain.seed[e] = seed; Brain.homeX[e] = x; Brain.homeZ[e] = z;
   Brain.cd1[e] = g.time + g.rng.range(0.5, 3); Brain.cd2[e] = g.time + g.rng.range(1, 6);
   Mind.homeRot[e] = rot; Mind.stroll[e] = stroll; Mind.side[e] = g.rng.chance(0.5) ? 1 : -1; Mind.turnAt[e] = g.time + g.rng.range(PACE.pause0, PACE.pause1);
   Mind.t0[e] = g.time + g.rng.range(2, 9);

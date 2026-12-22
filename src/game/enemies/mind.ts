@@ -48,6 +48,8 @@ export const Mind = {
   quick: f(), rest: f(), ember: f(),
   /** 1: it was finished once already tonight, or was only called over. Nobody is paid for it, and it stays down. */
   again: new Uint8Array(MAX_ENTITIES),
+  /** The pack it came with, or -1. Still true of a body, which has no Brain any more. */
+  from: new Int16Array(MAX_ENTITIES).fill(-1),
   /** The one of her company it is after (handle, 0: she herself), until when it keeps to that one, and who of them hit it last. See allies.ts. */
   ally: new Int32Array(MAX_ENTITIES), allyUntil: f(), hitBy: new Int32Array(MAX_ENTITIES),
 };

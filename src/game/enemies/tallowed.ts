@@ -62,8 +62,8 @@ function inRing(g: Game, e: number) {
   const dx = tx - x, dz = tz - z, togo = Math.sqrt(dx * dx + dz * dz);
 
   if (Mind.standing[e]) {
-    // In front it also steps up when she has been moved just out of its reach, or the two would look at each other for ever.
-    if (togo > (waiting ? 0.7 : 0.5) || (!waiting && togo > 0.2 && d > ENEMIES[Brain.kind[e]!]!.attack.reach - 0.32)) Mind.standing[e] = 0;
+    // One of the well-remembered, in front, also steps up when she has been moved just out of its reach, or the two would look at each other for ever.
+    if (togo > (waiting ? 0.7 : 0.5) || (!waiting && togo > 0.2 && Mind.ember[e]! > 0 && d > ENEMIES[Brain.kind[e]!]!.attack.reach - 0.32)) Mind.standing[e] = 0;
   } else if (togo < 0.16) Mind.standing[e] = 1;
 
   if (Mind.standing[e]) {

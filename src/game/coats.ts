@@ -21,7 +21,8 @@ export function everybody(g: Game): (Out | null)[] {
  */
 export function canChangeHere(g: Game, cls: number): boolean {
   const o = g.home.others[cls];
-  return g.tick === 0 && (o?.seed ?? 0) === 0 && (o?.night ?? 1) === g.home.night;
+  // A notice or a sitting has been seen to already when the level was filled: neither may change hands.
+  return g.tick === 0 && (o?.seed ?? 0) === 0 && (o?.night ?? 1) === g.home.night && !g.run.notice && g.run.depth === 0 && !o?.run.notice && !o?.run.depth;
 }
 
 /** Changes it, in the abbey that is already laid out. Ask canChangeHere first. */
