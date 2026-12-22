@@ -216,7 +216,7 @@ export class Particles {
         clip.assign(cameraProjectionMatrix.mul(vec4(view, 1)));
 
         const col: N = a3.xyz.toVar();
-        If(kind.equal(P.Smoke).or(kind.equal(P.Drop)), () => { col.mulAssign(lights.irradianceAt(pos, 4).add(vec3(0.03, 0.034, 0.045))); });
+        If(kind.equal(P.Smoke).or(kind.equal(P.Drop)), () => { const lit: N = lights.irradianceAt(pos, 4).toVar(); col.mulAssign(lit.div(max(max(lit.x, max(lit.y, lit.z)), 1.6)).mul(0.9).add(vec3(0.05, 0.065, 0.09))); });
         const fadeIn: N = select(kind.equal(P.Smoke), ramp(0, 0.18, t), ramp(0, 0.04, t));
         const fade: N = select(standing, float(1), fadeIn.mul(ramp(0.55, 1, t).oneMinus()));
         // Where to read the tiling noise: up a flame or a beam, or drifting through a billow.

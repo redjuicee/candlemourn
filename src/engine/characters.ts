@@ -39,8 +39,8 @@ export class Characters implements Presenter {
   visible = 0;
   /** Warm light of head flames and glowing wax. */
   readonly glowColor = uniform(new Color(1.0, 0.45, 0.13).multiplyScalar(3.4)) as N;
-  readonly heroKey = uniform(new Color(1.15, 1.0, 0.9)) as N;
-  readonly crowdKey = uniform(new Color(0.34, 0.40, 0.52)) as N;
+  readonly heroKey = uniform(new Color(0.5, 0.44, 0.42)) as N;
+  readonly crowdKey = uniform(new Color(0.16, 0.20, 0.27)) as N;
   readonly heroRim = uniform(new Color(0.20, 0.28, 0.44)) as N;
   readonly crowdRim = uniform(new Color(0.10, 0.15, 0.25)) as N;
 
@@ -117,7 +117,7 @@ export class Characters implements Presenter {
     const edgeLight: N = mix(this.crowdRim, this.heroRim, hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4));
     m.emissiveNode = this.glowColor.mul(surface.z.mul(heat.mul(0.85).add(0.15)).add(inner))
       .add(key.mul(skinColor)).add(edgeLight)
-      .add(vec3(1, 0.8, 0.55).mul(flash.mul(flash)).mul(1.6))
+      .add(vec3(1, 0.8, 0.55).mul(flash.mul(flash)).mul(mix(float(0.7), 0.1, hero)))
       .add(vec3(1, 0.32, 0.06).mul(edge).mul(6));
     void this.time;
     return m;

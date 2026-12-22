@@ -11,6 +11,7 @@ export class CameraRig {
   distance = DEFAULT;
   wanted = DEFAULT;
   private x = 0; private z = 0; private lead = 0; private leadZ = 0;
+  private wide = 0;
   private shakeAmp = 0; private shakeLeft = 0; private shakeFull = 1;
   /** Set by scenes that want to frame something else than the Mourner; weight 0..1. */
   pullX = 0; pullZ = 0; pull = 0;
@@ -25,9 +26,11 @@ export class CameraRig {
       const px = lerp(Transform.px[e]!, Transform.x[e]!, alpha), pz = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
       this.lead = damp(this.lead, clamp((g.input.aimX - px) * 0.1, -1.1, 1.1), 3, dt); this.leadZ = damp(this.leadZ, clamp((g.input.aimZ - pz) * 0.1, -1.1, 1.1), 3, dt);
       const tx = lerp(px + this.lead, this.pullX, this.pull), tz = lerp(pz + this.leadZ, this.pullZ, this.pull);
-      this.x = damp(this.x, tx, 11, dt); this.z = damp(this.z, tz, 11, dt);
+      this.x = damp(this.x, tx - 2.2 * this.wide, 11, dt); this.z = damp(this.z, tz - 1.8 * this.wide, 11, dt);
     }
-    this.distance = damp(this.distance, this.wanted, 8, dt);
+    // In the Keeping the view opens a little and leans towards the great candle, so he and it stay in the picture.
+    this.wide = damp(this.wide, g.level.bossPhase > 0 && g.level.state !== 'dead' ? 1 : 0, 1.2, dt);
+    this.distance = damp(this.distance, this.wanted * (1 + 0.22 * this.wide), 8, dt);
     v.focusX = this.x; v.focusZ = this.z;
     let ox = 0, oy = 0;
     if (this.shakeLeft > 0) {

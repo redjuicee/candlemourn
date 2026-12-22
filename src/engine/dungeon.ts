@@ -2,7 +2,8 @@ import { InstancedMesh, Matrix4, MeshStandardNodeMaterial, Quaternion, Vector3 }
 import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, vec2, vec3, vec4 } from './tsl.ts';
 import type { Game } from '../game/game.ts';
 import type { DungeonData, LightSpec } from '../world/types.ts';
-import { damp } from '../core/math.ts';
+import { damp, lerp } from '../core/math.ts';
+import { Transform } from '../game/components.ts';
 import { LightFlag } from './lights.ts';
 import { loadKit, type KitPiece } from './kit.ts';
 import { loadSurfaces, type Surfaces } from './surfaces.ts';
@@ -23,7 +24,10 @@ interface Wick { x: number; y: number; z: number; size: number; seed: number; la
  */
 const LIGHT_LOOK: Record<LightSpec['kind'], readonly [gain: number, soft: number]> = { torch: [13, 0.8], candle: [7, 0.5], brazier: [14, 2], lamp: [15, 3], vat: [9, 0.8], cold: [2.6, 3] };
 const CANDLES = /^candle/;
-const FLAME_SIZE: Record<string, number> = { brazier: 0.95, vigil_lamp: 0.8, wall_torch: 0.62, great_candle: 1.9, candelabrum: 0.24, vat: 0.3 };
+const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3 };
+/** The tongues of a fire that is more than one wick: offset across and towards the camera, drop and size as shares of the flame's size. */
+const ONE = [0, 0, 0, 1] as const, FIRE = [0, 0, 0.02, 1, 0.2, 0.1, 0.06, 0.66, -0.19, 0.12, 0.05, 0.72, 0.02, 0.24, 0.09, 0.5] as const, PAIR = [0, 0, 0, 1, 0.07, 0.05, 0.02, 0.62, -0.08, 0.04, 0.02, 0.55] as const;
+const TONGUES: Record<string, readonly number[]> = { brazier: FIRE, great_candle: PAIR, vigil_lamp: PAIR };
 
 export class Dungeon implements Presenter {
   readonly name = 'dungeon';
@@ -36,7 +40,8 @@ export class Dungeon implements Presenter {
   private lampLevel: number[] = [];
   private readonly ownLights: number[] = [];
   private readonly doorLights: { id: number; after: number }[] = [];
-  private great = 1;
+  private great = 1; private greatLight = -1;
+  private readonly greatGlow = uniform(1) as N;
   private lastX = 1e9; private lastZ = 1e9;
   private dirty = true;
   private readonly material: MeshStandardNodeMaterial;
@@ -70,12 +75,26 @@ export class Dungeon implements Presenter {
     const p: N = positionWorld;
     const stain: N = saturate(sin(p.x.mul(0.61).add(sin(p.z.mul(0.43)).mul(1.7))).mul(sin(p.z.mul(0.53).add(sin(p.x.mul(0.37).add(p.y)).mul(1.9)))).mul(0.5).add(0.5)).toVar();
     const wax: N = saturate(paint.b), wear: N = saturate(paint.g);
+    const ofWax: N = saturate(extra.x.sub(4).abs().mul(4).oneMinus());
     const tone: N = mix(float(0.62), float(1.12), stain).mul(paint.a.mul(0.3).add(0.85));
-    m.colorNode = mix(base.mul(tone).mul(wear.mul(0.9).add(1)), vec3(0.30, 0.235, 0.15), wax.mul(0.85));
+    // Whatever stands between the camera and the Mourner dissolves around them, and darkens as it goes,
+    // so its grain sinks into the night instead of sparkling.
+    const gone: N = Fn(() => {
+      const f: N = cameraViewMatrix.mul(vec4(this.eye, 1)).xyz;
+      // On the camera's side of the Mourner, along the floor: what is behind them hides nothing.
+      const nearer: N = smoothstep(0.2, 1.5, p.x.sub(this.eye.x).add(p.z.sub(this.eye.z)).mul(Math.SQRT1_2)).mul(smoothstep(0.6, 1.5, p.y));
+      // A wide feather with an uneven rim, so it never reads as a circle; the foot of a wall always stays.
+      const rim: N = sin(p.x.mul(2.3).add(p.y.mul(1.9))).mul(sin(p.z.mul(2.1).sub(p.y.mul(1.3)))).mul(0.3);
+      return nearer.mul(smoothstep(0.9, 2.9, length(positionView.xy.sub(f.xy).mul(vec2(1, 0.85))).add(rim)).oneMinus());
+    })().toVar();
+    const dim: N = gone.mul(0.8).oneMinus();
+    m.colorNode = mix(base.mul(tone).mul(wear.mul(0.9).add(1)), vec3(0.30, 0.235, 0.15), wax.mul(0.85)).mul(dim);
     m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)), float(0.42), wax).clamp(0.1, 1);
     m.metalnessNode = rough.b.mul(wax.oneMinus());
     m.aoNode = min(rough.r, paint.r);
-    m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1);
+    m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1)
+      // Only the great candle is made of wax this high up: its own flame shines down through it.
+      .add(vec3(1.15, 0.38, 0.09).mul(ofWax).mul(smoothstep(0.2, 6.6, p.y).mul(smoothstep(0.4, 4.5, p.y))).mul(this.greatGlow));
     m.normalNode = Fn(() => {
       const t: N = from(normal).xyz.mul(2).sub(1).toVar();
       if (detail) { const d: N = from(normal, st.mul(3.7)).xyz.mul(2).sub(1); t.xy.addAssign(d.xy.mul(0.35)); }
@@ -87,15 +106,7 @@ export class Dungeon implements Presenter {
       const r: N = T.mul(t.x.mul(k)).add(B.mul(t.y.mul(k))).add(n.mul(max(t.z, 0.05))).toVar();
       return r.div(max(length(r), 1e-5));
     })();
-    // Whatever stands between the camera and the Mourner dissolves around them.
-    m.maskNode = Fn(() => {
-      const f: N = cameraViewMatrix.mul(vec4(this.eye, 1)).xyz;
-      const nearer: N = smoothstep(0.8, 2.4, positionView.z.sub(f.z)).mul(smoothstep(0.6, 1.5, p.y));
-      // A wide feather with an uneven rim, so it never reads as a circle; the foot of a wall always stays.
-      const rim: N = sin(p.x.mul(2.3).add(p.y.mul(1.9))).mul(sin(p.z.mul(2.1).sub(p.y.mul(1.3)))).mul(0.45);
-      const around: N = smoothstep(1.3, 4.3, length(positionView.xy.sub(f.xy).mul(vec2(1, 0.85))).add(rim)).oneMinus();
-      return interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(nearer.mul(around).mul(0.96));
-    })();
+    m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(gone.mul(0.97));
     m.maskShadowNode = bool(true);
     return m;
   }
@@ -126,7 +137,11 @@ export class Dungeon implements Presenter {
         const door = d.gateBraziers ? nearest(d.gateBraziers, x, z, 1.2) : -1;
         // Nobody has lit these, and only the three braziers by the last door ever will be.
         if (P.lit && P.lit[i] === 0 && lamp < 0 && door < 0) continue;
-        this.wicks.push({ x: pos.x, y: pos.y, z: pos.z, size: (FLAME_SIZE[b.name] ?? 0.2) * sc, seed: (x * 12.9898 + z * 78.233 + f) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle' });
+        const size = (FLAME_SIZE[b.name] ?? 0.2) * sc, tongues = TONGUES[b.name] ?? ONE;
+        for (let t = 0; t < tongues.length; t += 4) {
+          const side = tongues[t]! * size * Math.SQRT1_2, near = tongues[t + 1]! * size * Math.SQRT1_2;
+          this.wicks.push({ x: pos.x + side + near, y: pos.y - tongues[t + 2]! * size, z: pos.z - side + near, size: size * tongues[t + 3]!, seed: (x * 12.9898 + z * 78.233 + f + t * 0.37) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle' });
+        }
       }
       if (b.name === 'gate') { const gate = nearest(d.gates, x, z, 3); if (gate >= 0) this.gateSlots.push({ batch: b, slot: k, gate, y }); }
       if (b.name === 'chest' || b.name === 'chest_open') { const chest = nearest(d.chests, x, z, 1.5); if (chest >= 0) this.chestSlots.push({ batch: b, slot: k, chest, open: b.name === 'chest_open' }); }
@@ -154,15 +169,23 @@ export class Dungeon implements Presenter {
       const id = v.lights.add(w.x, w.y + 0.45, w.z, 3.4, 1.75, 0.62, 3.6, LightFlag.Flicker);
       if (id >= 0) { v.lights.soft[id] = 0.5; this.ownLights.push(id); }
     }
+    // The great candle hangs its own light over the whole Keeping.
+    this.greatLight = -1;
+    for (const w of this.wicks) if (w.great && this.greatLight < 0) {
+      const id = this.greatLight = v.lights.add(w.x, w.y - 0.6, w.z, 85, 40, 12, 19, LightFlag.Flicker);
+      if (id >= 0) { v.lights.soft[id] = 6; this.ownLights.push(id); }
+    }
     this.doorLights.length = 0;
     for (const [n, p] of (d.gateBraziers ?? []).entries()) { const id = v.lights.add(p.x, 1.7, p.z, 15, 6.6, 1.9, 8, LightFlag.Flicker | LightFlag.CharacterShadows); if (id >= 0) { v.lights.level[id] = 0; this.ownLights.push(id); this.doorLights.push({ id, after: n + 1 }); } }
     this.sky.paint(d.skyHoles);
   }
   private flagsFor(l: LightSpec) { return l.kind === 'cold' ? 0 : l.kind === 'torch' || l.kind === 'brazier' || l.kind === 'lamp' ? LightFlag.Flicker | LightFlag.CharacterShadows : LightFlag.Flicker; }
 
-  frame(v: View, g: Game, _alpha: number, dt: number) {
+  frame(v: View, g: Game, alpha: number, dt: number) {
     const { level } = g, lampCount = level.lamps.length;
-    this.eye.value.set(v.focusX, 1, v.focusZ); this.sky.focus.value.set(v.focusX, v.focusZ);
+    const who = g.player;
+    if (who >= 0) this.eye.value.set(lerp(Transform.px[who]!, Transform.x[who]!, alpha), 1, lerp(Transform.pz[who]!, Transform.z[who]!, alpha)); else this.eye.value.set(v.focusX, 1, v.focusZ);
+    this.sky.focus.value.set(v.focusX, v.focusZ);
     for (let i = 0; i < this.lampLevel.length; i++) {
       const s = i < lampCount ? level.lamps[i]! : level.arenaLamps[i - lampCount]!;
       this.lampLevel[i] = damp(this.lampLevel[i]!, s.lit ? 1 : s.progress * 0.3, s.lit ? 4 : 7, dt);
@@ -183,6 +206,8 @@ export class Dungeon implements Presenter {
     if (this.dirty || Math.abs(v.focusX - this.lastX) + Math.abs(v.focusZ - this.lastZ) > 1) { this.gather(v); this.lastX = v.focusX; this.lastZ = v.focusZ; this.dirty = false; }
 
     this.great = damp(this.great, level.state === 'ended' ? 0 : 1, level.state === 'ended' ? 1.6 : 4, dt);
+    this.greatGlow.value = this.great;
+    if (this.greatLight >= 0) v.lights.level[this.greatLight] = this.great;
     for (let i = 0; i < this.wicks.length; i++) {
       const w = this.wicks[i]!;
       if (!this.inView(v, w.x, w.z, 1)) continue;

@@ -53,35 +53,35 @@ export const ENEMIES: readonly EnemySpec[] = [
   // Thin and stooped. Quick to lunge, falls over if you breathe on it.
   {
     name: 'Tallowed', hp: 34, armor: 0, radius: 0.38, mass: 1, xp: 5, poise: 14, stagger: 0.42,
-    walk: 0.95, run: 2.35, walkClip: 1.3, runClip: 1.3, turn: 5, notice: -1.5, behind: 0.55,
+    walk: 0.95, run: 2.35, walkClip: 1, runClip: 2.37, turn: 5, notice: -1.5, behind: 0.55,
     attack: { damage: 7, windup: 0.5, contact: 0.5, recover: 0.45, reach: 1.9, spread: 0.8, push: 1, rest0: 1.3, rest1: 2.6 },
     attack2: { damage: 10, windup: 0.62, contact: 0.55, recover: 0.7, reach: 4.0, spread: 0.55, push: 4, rest0: 3.5, rest1: 7 },
   },
   // Broad, with a yoke on. Slower and harder to stop, and hits like a sack.
   {
     name: 'Tallowed', hp: 54, armor: 0, radius: 0.46, mass: 1.7, xp: 5, poise: 26, stagger: 0.4,
-    walk: 0.85, run: 1.95, walkClip: 1.2, runClip: 1.2, turn: 4, notice: -1.5, behind: 0.55,
+    walk: 0.85, run: 1.95, walkClip: 0.88, runClip: 2.09, turn: 4, notice: -1.5, behind: 0.55,
     attack: { damage: 10, windup: 0.6, contact: 0.5, recover: 0.6, reach: 2.05, spread: 0.9, push: 2, rest0: 1.6, rest1: 3 },
     attack2: { damage: 14, windup: 0.75, contact: 0.55, recover: 0.95, reach: 3.6, spread: 0.65, push: 6, rest0: 6, rest1: 11 },
   },
   // attack2 is not used.
   {
     name: 'Wickhound', hp: 40, armor: 0, radius: 0.45, mass: 1.1, xp: 7, poise: 16, stagger: 0.5,
-    walk: 1.4, run: 7.6, walkClip: 1.4, runClip: 6.5, turn: 9, notice: 3, behind: 0.8,
+    walk: 1.4, run: 7.6, walkClip: 1.38, runClip: 6.62, turn: 9, notice: 3, behind: 0.8,
     attack: { damage: 12, windup: 0.62, contact: 0.45, recover: 0.4, reach: 5.4, spread: 0.6, push: 5, rest0: 2.8, rest1: 5.4 },
     attack2: none,
   },
   // attack is the lob: windup is the release, and the flight comes on top. attack2 is the ladle.
   {
     name: 'Chandler', hp: 46, armor: 0, radius: 0.42, mass: 1.2, xp: 11, poise: 18, stagger: 0.5,
-    walk: 1.3, run: 3.5, walkClip: 1.4, runClip: 3, turn: 5, notice: 1.5, behind: 0.6,
+    walk: 1.3, run: 3.5, walkClip: 1.29, runClip: 3.3, turn: 5, notice: 1.5, behind: 0.6,
     attack: { damage: 13, windup: 0.7, contact: 0.6, recover: 0.55, reach: 1.45, spread: 0, push: 1, rest0: 2.6, rest1: 4.2 },
     attack2: { damage: 9, windup: 0.52, contact: 0.4, recover: 0.5, reach: 2.1, spread: 1, push: 6, rest0: 2, rest1: 3 },
   },
   // attack is the slam, attack2 the sweep.
   {
     name: 'Tollman', hp: 260, armor: 0.35, radius: 0.85, mass: 9, xp: 40, poise: 110, stagger: 0.7,
-    walk: 1.0, run: 1.75, walkClip: 1.5, runClip: 1.5, turn: 2.4, notice: 0, behind: 0.5,
+    walk: 1.0, run: 1.75, walkClip: 1.16, runClip: 1.73, turn: 2.4, notice: 0, behind: 0.5,
     attack: { damage: 28, windup: 1.0, contact: 0.95, recover: 0.8, reach: 2.1, spread: 0, push: 10, rest0: 1.2, rest1: 2 },
     attack2: { damage: 20, windup: 0.8, contact: 0.7, recover: 0.7, reach: 3.3, spread: 1.5, push: 9, rest0: 2.4, rest1: 4 },
   },

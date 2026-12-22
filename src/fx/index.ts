@@ -50,6 +50,7 @@ const CONTACT_BY_MODEL: Partial<Record<number, readonly [number, number]>> = {
 };
 /** Swing height above the floor differs by model size; swings are drawn for a 1.8 m body. */
 const NUMBER: Rgb = [0.95, 0.88, 0.72], NUMBER_CRIT: Rgb = [1.5, 0.95, 0.3], NUMBER_HURT: Rgb = [1.3, 0.12, 0.07], NUMBER_BURN: Rgb = [1.25, 0.5, 0.14], NUMBER_HEAL: Rgb = [0.95, 1.05, 0.55];
+const CROWN = ['flame', 'flame1', 'flame2', 'flame3', 'flame4'] as const;
 const spreadOf = (seed: number, i: number) => ((seed * 7.7 + i * 0.618) % 1) * 2 - 1;
 const STONE: Rgb = [0.13, 0.125, 0.12], BLACK: Rgb = [0, 0, 0];
 
@@ -505,6 +506,7 @@ class Fx implements Presenter {
     for (let i = 0; i < list.length && base + i < 16; i++) {
       const l = list[i]!, k = (this.lampLevel[base + i] = damp(this.lampLevel[base + i]!, l.lit ? 1 : 0, l.lit ? 5 : 9, this.dt));
       if (k > 0.02) {
+        this.parts.show(P.Glow, FLAME, 0.05 * k, l.x, wick + 0.35, l.z, 0, 1, 0, 1.1, 1.1, 0.3 + i * 0.2, 0.8);
         if (rnd() < this.dt * 4 * this.parts.share) this.parts.spawn(R.ember, l.x + spread(0.12), wick + 0.3, l.z + spread(0.12), spread(0.2), 0.7, spread(0.2), 0.8);
       }
       if (!l.lit && l.progress > 0.005) {
@@ -528,7 +530,7 @@ class Fx implements Presenter {
         if (burning > 0.02) {
           anchor(e, Bone.Flame, x, y, z, rot);
           const ax = at[0]!, ay = at[1]!, az = at[2]!, lx = (Transform.px[e]! - Transform.x[e]!) * 6, lz = (Transform.pz[e]! - Transform.z[e]!) * 6;
-          if (model === ModelId.Osmer) this.osmer(g, e, ax, ay, az, k, burning);
+          if (model === ModelId.Osmer) this.osmer(v, g, e, ax, ay, az, k, burning);
           else if (model === ModelId.Wickhound) {
             const s = Math.sin(rot), c = Math.cos(rot);
             for (let w = 0; w < 3; w++) { const o = 0.12 - w * 0.24; this.flame(ax + s * o, ay - w * 0.03, az + c * o, 0.055 * k, (0.2 - w * 0.03) * k * burning, 0.9, (seed + w * 0.31) % 1, lx, lz); }
@@ -585,10 +587,11 @@ class Fx implements Presenter {
     this.decals.push(D.Glow, x, y, z, this.censerReach * 1.1, 0, 1, 0, FLAME, 0.09, 0, 0);
   }
 
-  private osmer(g: Game, e: number, x: number, y: number, z: number, k: number, burning: number) {
-    const p = this.parts, phase = g.level.bossPhase, rot = Transform.rot[e]!, fierce = phase >= 3 ? 1.55 : phase === 2 ? 1.2 : 1;
+  private osmer(v: View, g: Game, e: number, x: number, y: number, z: number, k: number, burning: number) {
+    const p = this.parts, phase = g.level.bossPhase, fierce = phase >= 3 ? 1.55 : phase === 2 ? 1.2 : 1;
     p.boss.value.set(x, y, z);
-    for (let i = 0; i < 7; i++) { const a = rot + (i / 7) * TAU; this.flame(x + Math.sin(a) * 0.19 * k, y + (i % 2) * 0.05, z + Math.cos(a) * 0.19 * k, 0.05 * k * fierce, (0.2 + (i % 3) * 0.04) * k * fierce * burning, 0.95, (i * 0.29) % 1); }
+    // One flame on each stub of the crown that still burns.
+    for (let i = 0; i < CROWN.length; i++) if (v.crowd.socket(e, CROWN[i]!, at)) this.flame(at[0]!, at[1]!, at[2]!, 0.075 * k * fierce, (0.26 + (i % 3) * 0.05) * k * fierce * burning, 0.95, (i * 0.29) % 1);
     this.lights.hold(2002, x, y + 0.5, z, phase === 2 ? DANGER : FLAME, 1.5 * fierce, 8, LightFlag.Flicker);
     if (rnd() < this.dt * (phase === 2 ? 14 : 4) * p.share) p.spawn(phase === 2 ? R.soot : R.wisp, x + spread(0.5), y - rnd() * 1.6, z + spread(0.5), spread(0.3), 0.3, spread(0.3), phase === 2 ? 1.2 : 1.6);
     if (rnd() < this.dt * (phase >= 3 ? 34 : 9) * p.share) p.spawn(phase >= 3 ? R.ember : R.moltenDrop, x + spread(0.6), y - 0.3 - rnd() * 1.7, z + spread(0.6), spread(0.6), 0.3, spread(0.6), 1.1);

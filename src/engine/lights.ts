@@ -1,4 +1,4 @@
-import { DataTexture, FloatType, LightsNode, Lighting, NearestFilter, RedFormat, RGBAFormat, RGFormat, UnsignedByteType, Vector2, type Light, type Scene } from 'three/webgpu';
+import { DataTexture, FloatType, LightsNode, Lighting, NearestFilter, RGBAFormat, RGFormat, UnsignedByteType, Vector2, type Light, type Scene } from 'three/webgpu';
 import { Break, Fn, If, Loop, atan, cameraViewMatrix, float, floor, int, ivec2, max, mix, positionWorld, saturate, textureLoad, uniform, vec3, vec4 } from './tsl.ts';
 import { TAU } from '../core/math.ts';
 
@@ -66,10 +66,12 @@ export class LightGrid {
   visible = 0;
 
   private readonly data = new Float32Array(MAX_LIGHTS * 4 * 2);
-  private readonly cells = new Uint8Array(GRID * MAX_PER_CELL * GRID);
+  private readonly cells = new Uint8Array(GRID * MAX_PER_CELL * GRID * 2);
+  /** Per tile: how strong the best light is that found no place in its list. */
+  private readonly left = new Float32Array(GRID * GRID);
   private readonly polar = new Uint8Array(ANGLES * MAX_LIGHTS * 2);
   private readonly dataTex = new DataTexture(this.data, MAX_LIGHTS, 2, RGBAFormat, FloatType);
-  private readonly cellTex = new DataTexture(this.cells, GRID * MAX_PER_CELL, GRID, RedFormat, UnsignedByteType);
+  private readonly cellTex = new DataTexture(this.cells, GRID * MAX_PER_CELL, GRID, RGFormat, UnsignedByteType);
   private readonly polarTex = new DataTexture(this.polar, ANGLES, MAX_LIGHTS, RGFormat, UnsignedByteType);
   private readonly origin = uniform(new Vector2());
   private readonly perCell = uniform(MAX_PER_CELL, 'int');
@@ -155,8 +157,8 @@ export class LightGrid {
     const ox = Math.floor((focusX - half) / CELL) * CELL, oz = Math.floor((focusZ - half) / CELL) * CELL;
     this.origin.value.set(ox, oz);
     this.cells.fill(NONE);
-    this.score.fill(0);
-    const { data, cells, score } = this;
+    this.score.fill(0); this.left.fill(0);
+    const { data, cells, score, left } = this;
     const per = this.perCell.value as number;
     this.pick(focusX, focusZ);
     this.visible = 0;
@@ -190,9 +192,20 @@ export class LightGrid {
         // Insertion into the tile's list, brightest first; the dimmest falls off the end.
         const base = (cz * GRID + cx) * MAX_PER_CELL;
         let k = per - 1;
-        if (s <= score[base + k]!) continue;
-        while (k > 0 && score[base + k - 1]! < s) { score[base + k] = score[base + k - 1]!; cells[base + k] = cells[base + k - 1]!; k--; }
-        score[base + k] = s; cells[base + k] = i;
+        const least = score[base + k]!, tile = cz * GRID + cx;
+        if (s <= least) { if (s > left[tile]!) left[tile] = s; continue; }
+        if (least > left[tile]!) left[tile] = least;
+        while (k > 0 && score[base + k - 1]! < s) { score[base + k] = score[base + k - 1]!; cells[(base + k) * 2] = cells[(base + k - 1) * 2]!; k--; }
+        score[base + k] = s; cells[(base + k) * 2] = i;
+      }
+    }
+    // Where a list is full, its weakest lights fade towards the strongest one left out, so a light
+    // that loses its place was already dark there: no seams between tiles, no popping.
+    for (let c = 0; c < GRID * GRID; c++) {
+      const out = left[c]!;
+      for (let k = 0, o = c * MAX_PER_CELL; k < per; k++, o++) {
+        if (cells[o * 2] === NONE) break;
+        cells[o * 2 + 1] = out <= 0 ? 255 : Math.min(255, (score[o]! / out - 1) * 255);
       }
     }
     this.dataTex.needsUpdate = true;
@@ -249,7 +262,8 @@ export class LightGrid {
     const limit: N = options.limit === undefined ? this.perCell : int(options.limit);
     If(inside, () => {
       Loop({ start: int(0), end: limit, type: 'int', condition: '<' }, ({ i }: N) => {
-        const id: N = (textureLoad(this.cellTex, ivec2(int(cell.x).mul(MAX_PER_CELL).add(i), int(cell.y))) as N).r.mul(255).add(0.5).toInt().toVar();
+        const entry: N = (textureLoad(this.cellTex, ivec2(int(cell.x).mul(MAX_PER_CELL).add(i), int(cell.y))) as N).toVar();
+        const id: N = entry.r.mul(255).add(0.5).toInt().toVar();
         If(id.equal(NONE), () => { Break(); });
         const A: N = (textureLoad(this.dataTex, ivec2(id, 0)) as N).toVar();
         const toLight: N = A.xyz.sub(pos).toVar();
@@ -260,7 +274,7 @@ export class LightGrid {
           const f: N = d2.div(r2).toVar();
           const fall: N = saturate(f.mul(f).oneMinus());
           const soft: N = options.minDistance === undefined ? B.w.abs() : max(B.w.abs(), options.minDistance);
-          const radiance: N = B.xyz.mul(fall.mul(fall).div(d2.add(soft))).mul(this.shadow(id, toLight, A.w, B.w, options.characters === true));
+          const radiance: N = B.xyz.mul(fall.mul(fall).mul(entry.g).div(d2.add(soft))).mul(this.shadow(id, toLight, A.w, B.w, options.characters === true));
           visit(toLight, radiance);
         });
       });
