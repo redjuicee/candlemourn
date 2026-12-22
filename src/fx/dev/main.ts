@@ -73,7 +73,7 @@ const lantern = grid.add(20, 1.4, 20, 3.4, 1.7, 0.7, 9, LightFlag.Dynamic);
 const g = newGame(dungeon, flatNav(dungeon), 5), script = new Script();
 const sim = new Simulation(g, [script]);
 sim.init();
-const view: View = { renderer, quality: QUALITY[tier], camera, scene, fxScene, lights: grid, time: uniform(0), shake() {}, focusX: 20, focusZ: 20 };
+const view: View = { renderer, quality: QUALITY[tier], camera, scene, fxScene, lights: grid, time: uniform(0), shake() {}, focusX: 20, focusZ: 20 } as unknown as View;
 const all = g.world.query(Model, Transform);
 const zoom = Number(q.get('zoom') ?? 1);
 

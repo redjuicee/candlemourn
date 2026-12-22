@@ -14,6 +14,7 @@ export function gridNav(d: DungeonData): Nav {
     path: (slot) => paths[slot]!, setGoal(x, z) { gx = x; gz = z; },
     flow(x, z, out) { const dx = gx - x, dz = gz - z, l = Math.hypot(dx, dz); out[0] = l > 1e-4 ? dx / l : 0; out[1] = l > 1e-4 ? dz / l : 0; return l; },
     nearestFree(x, z, r, out) { for (let k = 0; k < 60; k++) { const a = k * 2.4, s = k * 0.12, px = x + Math.cos(a) * s, pz = z + Math.sin(a) * s; if (free(px, pz, r)) { out[0] = px; out[1] = pz; return true; } } return false; },
+    resolve(x, z, _r, out) { out[0] = x; out[1] = z; return false; },
     setGate(i, open) { const g = d.gates[i]; if (g) for (const c of g.cells) { d.blocked[c] = open ? 0 : 1; d.opaque[c] = 0; } },
   };
 }

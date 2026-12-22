@@ -125,6 +125,7 @@ export function gridNav(d: DungeonData): Nav {
     free: (x, z, r) => clearSpot(blocked, w, h, x, z, r),
     lineClear: (x0, z0, x1, z1, r) => clearLine(blocked, w, h, x0, z0, x1, z1, r),
     sight: (x0, z0, x1, z1) => clearLine(opaque, w, h, x0, z0, x1, z1, 0.01),
+    resolve(x: number, z: number, _r: number, out: Float32Array) { out[0] = x; out[1] = z; return false; },
     requestPath(slot, x0, z0, x1, z1, r) {
       const p = paths[slot]!; one.build(blocked, x1, z1, 1);
       p.count = 0; p.version++;

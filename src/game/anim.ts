@@ -27,6 +27,7 @@ export function stepAnim(world: World, ids: Int32Array, count: number, modelOf: 
   void world;
   for (let i = 0; i < count; i++) {
     const e = ids[i]!, len = clipLength[modelOf[e]!]![Anim.clip[e]!]!;
+    if (!(len > 0)) { Anim.done[e] = 1; continue; }
     let t = Anim.time[e]! + dt * Anim.rate[e]!;
     if (t >= len) { if (Anim.loop[e]) t %= len; else { t = len; Anim.done[e] = 1; } }
     Anim.time[e] = t;

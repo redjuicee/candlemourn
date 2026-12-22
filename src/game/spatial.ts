@@ -1,5 +1,5 @@
 import { MAX_ENTITIES, type Query } from '../core/ecs.ts';
-import { Transform } from './components.ts';
+import { Health, Transform } from './components.ts';
 
 /** Uniform grid over the floor plan, rebuilt every step. Answers "who is near" without allocating. */
 const SIZE = 64, CELL = 2;
@@ -11,7 +11,9 @@ export class Spatial {
   rebuild(q: Query) {
     this.head.fill(-1);
     for (let i = 0; i < q.count; i++) {
-      const e = q.ids[i]!, c = this.cell(Transform.x[e]!, Transform.z[e]!);
+      const e = q.ids[i]!;
+      if (Health.hp[e]! <= 0) continue; // corpses
+      const c = this.cell(Transform.x[e]!, Transform.z[e]!);
       this.next[e] = this.head[c]!;
       this.head[c] = e;
     }

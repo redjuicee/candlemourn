@@ -1,0 +1,23 @@
+# Assets and licences
+
+Everything you see and hear in Candlemourn was made for this project. The art comes out of the scripts named below, the sound is calculated when the game loads, and no model, texture, sound or font was downloaded.
+
+## Original work, made for this project
+
+| File | Made by |
+| --- | --- |
+| `public/assets/kit.glb` | `tools/art/kit.py` (Blender as a Python module) |
+| `public/assets/tex/albedo.ktx2`, `normal.ktx2`, `orm.ktx2` | `tools/art/textures.py` (numpy), encoded with Basis Universal |
+| `public/assets/char/mourner.glb` | `tools/art/mourner.py` |
+| `public/assets/char/osmer.glb` | `tools/art/osmer.py` |
+| `public/assets/char/tallowed_a.glb`, `tallowed_b.glb`, `wickhound.glb`, `chandler.glb`, `tollman.glb` | `tools/art/enemies.py` |
+| `public/assets/icons/*` | `tools/art/icons/` |
+| all sound and music | `src/audio/`, synthesised in the browser |
+
+## Third-party files that ship with the game
+
+| File | What it is | Licence |
+| --- | --- | --- |
+| `public/basis/basis_transcoder.js`, `basis_transcoder.wasm` | Basis Universal transcoder by Binomial LLC, unchanged, from the three.js 0.188.0 package | Apache 2.0, text in `public/basis/LICENSE-Apache-2.0.txt` |
+
+Code dependency in the build: three.js 0.188.0, MIT licence, copyright three.js authors.

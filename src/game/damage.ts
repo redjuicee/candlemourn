@@ -13,8 +13,9 @@ export function damage(g: Game, target: number, source: number, amount: number, 
   const { world, events } = g;
   if (!world.isAlive(target) || !world.has(target, Health) || world.has(target, Corpse)) return 0;
   const onPlayer = target === g.player;
-  if (Health.invuln[target]! > g.time || (onPlayer && g.ps.godMode)) return 0;
-  const dealt = Math.max(1, amount * (1 - Health.armor[target]!));
+  if (Health.invuln[target]! > g.time || (onPlayer && (g.ps.godMode || g.ps.dead))) return 0;
+  // Fire comes in small ticks, so only real blows have a floor of 1.
+  const cut = amount * (1 - Health.armor[target]!), dealt = flags & HitFlag.Burn ? cut : Math.max(1, cut);
   Health.hp[target] = Health.hp[target]! - dealt;
   Health.hurtAt[target] = g.time;
   if (!(flags & HitFlag.Burn)) {

@@ -5,12 +5,14 @@ import { Button, type Game } from '../game/game.ts';
 import { Side } from '../game/ids.ts';
 
 /** Mouse and keyboard to `g.input`. The pointer is turned into a floor point again every frame, because the camera moves under it. */
-const KEYS: Record<string, number> = { KeyQ: Button.Censer, KeyW: Button.Vigil, KeyE: Button.Snuff, KeyR: Button.Dawnfall, Space: Button.Wickstep, Digit1: Button.Chrism, ShiftLeft: Button.Stand, ShiftRight: Button.Stand };
+const KEYS: Record<string, number> = { KeyQ: Button.Censer, KeyW: Button.Vigil, KeyE: Button.Snuff, KeyR: Button.Dawnfall, KeyF: Button.Stand, Space: Button.Wickstep, Digit1: Button.Chrism, ShiftLeft: Button.Stand, ShiftRight: Button.Stand };
 export class Input {
   /** Pointer in device coordinates, -1..1. */
   nx = 0; ny = 0;
   /** While true (menus, benchmark) nothing reaches the game. */
   blocked = false;
+  /** The pointer is over a panel, so clicks belong to it. */
+  offUi = false;
   private held = 0; private pressed = 0;
   private readonly ray = new Vector3();
   private enemies: Query | null = null; private loot: Query | null = null;
@@ -20,7 +22,7 @@ export class Input {
   constructor(el: HTMLElement) {
     const at = (e: MouseEvent) => { this.nx = (e.clientX / innerWidth) * 2 - 1; this.ny = 1 - (e.clientY / innerHeight) * 2; };
     window.addEventListener('pointermove', at, { passive: true });
-    el.addEventListener('pointerdown', (e) => { at(e); el.focus(); this.down(e.button === 2 ? Button.Lance : e.button === 0 ? Button.Move : 0); });
+    el.addEventListener('pointerdown', (e) => { at(e); el.focus(); if (!this.offUi) this.down(e.button === 2 ? Button.Lance : e.button === 0 ? Button.Move : 0); });
     window.addEventListener('pointerup', (e) => this.up(e.button === 2 ? Button.Lance : e.button === 0 ? Button.Move : 0));
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('wheel', (e) => this.onWheel(Math.sign(e.deltaY)), { passive: true });
@@ -38,7 +40,7 @@ export class Input {
   private up(b: number) { this.held &= ~b; }
 
   frame(g: Game, camera: PerspectiveCamera) {
-    if (this.blocked) { this.pressed = 0; g.input.held = 0; return; }
+    if (this.blocked) { this.pressed = 0; this.held = 0; g.input.held = 0; g.input.pressed = 0; g.input.hover = 0; return; }
     const i = g.input, r = this.ray.set(this.nx, this.ny, 0.5).unproject(camera).sub(camera.position), down = Math.max(-r.y, 1e-4), k = camera.position.y / down;
     i.aimX = camera.position.x + r.x * k; i.aimZ = camera.position.z + r.z * k;
     i.held = this.held; i.pressed |= this.pressed; this.pressed = 0;

@@ -159,6 +159,8 @@ export class Pipeline {
    * `distance` metres in front of it. Multiply it into the opacity. Materials that build their own
    * `vertexNode` must pass their view-space z as a varying.
    */
+  /** For effects: metres along the camera's axis to the opaque surface behind the current fragment. */
+  sceneDistance(): N { return Fn(() => this.viewPos((screenCoordinate as N).xy.div(this.fxBuf.px)).z.negate())(); }
   softDepth(distance: number | N, viewZ: N = positionView.z): N {
     return Fn(() => {
       const p: N = (screenCoordinate as N).xy.div(this.fxBuf.px);

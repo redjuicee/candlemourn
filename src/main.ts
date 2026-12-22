@@ -17,28 +17,36 @@ import { GpuClock, createRenderer, gpuIdle, gpuProbe, keyLight } from './engine/
 import { Sky } from './engine/sky.ts';
 import { uniform } from './engine/tsl.ts';
 import type { Presenter, View } from './engine/view.ts';
-import { Fighter, Model, Transform } from './game/components.ts';
+import * as components from './game/components.ts';
 import { STEP } from './game/game.ts';
 import { Simulation } from './game/run.ts';
 import { newGame } from './game/state.ts';
-import { systems } from './game/systems.ts';
-import { presenters as extras } from './presenters.ts';
+import { arenaSystems, systems } from './game/systems.ts';
+import { heavyFight } from './game/systems/heavy.ts';
+import { audioPresenter } from './audio/index.ts';
+import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
+import { onSetting, openTitle, settings, shell, uiPresenter } from './ui/index.ts';
+import { Ev, type EventReader } from './core/events.ts';
+
+const { Fighter, Model, Transform } = components;
 
 const url = new URLSearchParams(location.search);
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-const bar = document.querySelector<HTMLElement>('#loading-bar i')!, note = document.getElementById('loading-text')!;
+const title = openTitle();
 /** Shows progress and lets the browser paint it. */
-const progress = (share: number, text: string) => { bar.style.width = `${share * 100}%`; note.textContent = text; return new Promise<void>((r) => setTimeout(r, 0)); };
+const progress = (share: number, text: string) => { title.progress(share, text); return new Promise<void>((r) => setTimeout(r, 0)); };
 
 async function boot() {
-  const still = url.has('still'), benching = url.has('bench'), seed = Number(url.get('seed') ?? 0) || (benching ? 1 : Math.floor(Math.random() * 1e6) + 1);
+  const still = url.has('still'), benching = url.has('bench'), quick = still || benching, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : Math.floor(Math.random() * 1e6) + 1);
+  /** The arena has no level to play: a room and a crowd of 60 that never runs out. */
+  const arena = url.get('scene') === 'arena' || (benching && !url.has('scene'));
   const lights = new LightGrid();
   await progress(0.05, 'Finding the matches');
   const { renderer, info } = await createRenderer(canvas, lights, url.has('webgl'));
 
   let probe = -1;
-  const asked = url.get('tier') as Tier | null, saved = asked ?? (localStorage.getItem('candlemourn.tier') as Tier | null);
-  const tier: Tier = saved && saved in QUALITY ? saved : info.software ? 'low' : tierFromProbe((probe = await gpuProbe(renderer)));
+  const asked = (url.get('tier') ?? settings.quality) as string;
+  const tier: Tier = asked in QUALITY ? (asked as Tier) : info.software ? 'low' : tierFromProbe((probe = await gpuProbe(renderer)));
   const quality = QUALITY[tier];
   lights.setPerCell(quality.lightsPerCell); lights.dynamicBudget = quality.dynamicShadowLights;
 
@@ -50,21 +58,32 @@ async function boot() {
   const view: View = { renderer, quality, camera, scene, fxScene, lights, time, shake: (s, t) => rig.shake(s, t), focusX: 0, focusZ: 0, pipeline, crowd, rig, flames };
 
   await progress(0.15, 'Digging out the stairs');
-  const { dungeon, nav } = await loadLevel(url.get('scene'), seed);
-  const g = newGame(dungeon, nav, seed), sim = new Simulation(g, systems);
+  const { dungeon, nav } = await loadLevel(arena ? 'arena' : url.get('scene'), seed);
+  const g = newGame(dungeon, nav, seed), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? 60))]) : systems);
 
   await progress(0.25, 'Waking the wax');
   const halls = await Dungeon.load(view, sky, flames);
   await crowd.init(view, g);
   sim.init();
   halls.init(view, g);
+  // Effects hide behind the world through the pipeline's depth, and sit on the real bones.
+  setSceneDistance(() => pipeline.sceneDistance());
+  const BONES = ['flame', 'lantern', 'weapon'];
+  setBoneSource((e, bone, out) => crowd.socket(e, BONES[bone]!, out));
+  setWicks(new Float32Array(5), 0);
+  fxOptions.numbers = false; fxOptions.headLights = 0;
+  shell.lootItem = (i) => g.ps.floorItems[i];
+  g.commands.restart = () => location.reload();
+  const extras: Presenter[] = quick && !url.has('ui') ? [fxPresenter] : quick ? [fxPresenter, uiPresenter] : [fxPresenter, uiPresenter, audioPresenter];
   const presenters: Presenter[] = [halls, crowd, ...extras];
+  await progress(0.35, 'Tuning the wicks');
   for (const p of extras) await p.init(view, g);
   rig.snap(dungeon.start.x, dungeon.start.z);
 
   // ---- sizes ----------------------------------------------------------------------------------
   let inW = 0, inH = 0;
   const drs = new DynamicResolution(quality.minScale);
+  drs.enabled = settings.dynamicRes;
   if (url.has('scale')) { drs.enabled = false; drs.scale = clamp(Number(url.get('scale')), 0.25, 1); }
   const resize = () => {
     const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr));
@@ -80,18 +99,24 @@ async function boot() {
 
   // ---- frame ----------------------------------------------------------------------------------
   const input = new Input(canvas), overlay = new Overlay(), bench = new Benchmark(), clock = new GpuClock(renderer, (ms) => drs.onGpuTime(ms));
-  input.blocked = benching || still;
+  input.blocked = quick;
   input.onWheel = (d) => rig.zoom(d * 1.2);
   input.onKey = (code) => { if (code === 'F3') overlay.toggle(); };
-  if (url.has('debug')) overlay.toggle(true);
+  if (url.has('debug') || settings.frameGraph) overlay.toggle(true);
+  onSetting((k) => {
+    if (k === 'dynamicRes') { drs.enabled = settings.dynamicRes; if (!drs.enabled) drs.scale = 1; }
+    else if (k === 'frameGraph') overlay.toggle(settings.frameGraph);
+    else if (k === 'quality' && settings.quality !== 'auto' && settings.quality !== tier) location.reload();
+  });
+  const news: EventReader = g.events.reader();
   const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 24, 12, 4.4, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3), wick = new Float32Array(3);
   const everyone = g.world.query(Fighter, Model);
   const stats: FrameStats = { ms: 16.7, cpu: 0, sim: 0, gpu: -1, calls: 0, triangles: 0, memory: 0, characters: 0, pieces: 0, lights: 0, entities: 0 };
   let last = 0, bank = 0, seconds = 0;
 
   const simulate = (dt: number) => {
-    bank += Math.min(dt, 0.1) * g.hitStop;
-    g.hitStop = Math.min(1, g.hitStop + dt * 9);
+    if (shell.paused) return;
+    bank += Math.min(dt, 0.1);
     let steps = 0;
     while (bank >= STEP && steps < 5) { if (benching) bench.drive(g); sim.step(STEP); bank -= STEP; steps++; }
     if (steps === 5) bank = 0;
@@ -100,6 +125,7 @@ async function boot() {
   const present = (dt: number) => {
     const alpha = clamp(bank / STEP, 0, 1);
     seconds += dt; time.value = seconds;
+    while (news.next()) if (g.events.type[news.i] === Ev.Shake) rig.shake(g.events.v[news.i]! * settings.shake, g.events.w[news.i]! || 0.25);
     rig.frame(view, g, alpha, dt, seconds);
     halls.reach = rig.reach;
     flames.begin(); glow.begin();
@@ -112,7 +138,7 @@ async function boot() {
     }
     for (let i = 0; i < everyone.count; i++) {
       const e = everyone.ids[i]!;
-      if (Model.flame[e]! > 0.02 && crowd.socket(e, 'flame', wick)) { flames.put(wick[0]!, wick[1]!, wick[2]!, 0.4 * Model.scale[e]!, Model.seed[e]!, Model.flame[e]!); glow.put(wick[0]!, wick[2]!, Model.flame[e]!, view.focusX, view.focusZ); }
+      if (Model.flame[e]! > 0.02 && crowd.socket(e, 'flame', wick) && e !== g.player) { glow.put(wick[0]!, wick[2]!, Model.flame[e]!, view.focusX, view.focusZ); }
     }
     flames.end(); glow.end(dt);
     lights.update(view.focusX, view.focusZ, seconds);
@@ -139,7 +165,7 @@ async function boot() {
     const ms = last ? now - last : 16.7, began = performance.now();
     last = now;
     if (sizeChanged) { sizeChanged = false; resize(); }
-    if (!input.blocked) input.frame(g, camera);
+    if (!quick) { input.blocked = shell.blocked || shell.paused; input.offUi = shell.overPanel; input.frame(g, camera); }
     simulate(ms / 1000);
     const simmed = performance.now();
     present(Math.min(ms / 1000, 0.1));
@@ -182,9 +208,11 @@ async function boot() {
     },
   };
   (window as unknown as { __cm: typeof api }).__cm = api;
-  document.getElementById('loading')!.classList.add('done');
+  (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
+  if (quick) title.close(); else await title.ready();
   if (still) { await api.advance(0.1); return; }
+  if (url.get('bench') === 'heavy') bench.page(info, tier, Number(url.get('seconds') ?? 30), () => `${innerWidth}x${innerHeight} at ${devicePixelRatio}, internal ${inW}x${inH}`);
   await renderer.setAnimationLoop(frame);
 }
 
-boot().catch((e: unknown) => { console.error(e); note.textContent = `The candle would not light: ${e instanceof Error ? e.message : String(e)}`; (window as unknown as { __cmError: string }).__cmError = String(e instanceof Error ? e.stack : e); });
+boot().catch((e: unknown) => { console.error(e); title.fail(`The candle would not light: ${e instanceof Error ? e.message : String(e)}`); (window as unknown as { __cmError: string }).__cmError = String(e instanceof Error ? e.stack : e); });

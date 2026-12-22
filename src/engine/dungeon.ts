@@ -15,7 +15,7 @@ type N = any;
 
 /** All placed copies of one kit piece. Only the ones near the camera are copied into the draw. */
 interface Batch { name: string; piece: KitPiece; mesh: InstancedMesh; count: number; matrices: Float32Array; x: Float32Array; z: Float32Array; y: Float32Array; shown: Float32Array }
-interface Wick { x: number; y: number; z: number; size: number; seed: number; lamp: number; batch: Batch; slot: number }
+interface Wick { x: number; y: number; z: number; size: number; seed: number; lamp: number; batch: Batch; slot: number; /** burns once this many lamps are lit */ after: number }
 
 const FLAME_SIZE: Record<string, number> = { brazier: 0.95, vigil_lamp: 0.8, wall_torch: 0.62, great_candle: 1.9, candelabrum: 0.24, vat: 0.3 };
 
@@ -29,6 +29,7 @@ export class Dungeon implements Presenter {
   private lampLights: { id: number; lamp: number }[] = [];
   private lampLevel: number[] = [];
   private readonly ownLights: number[] = [];
+  private readonly doorLights: { id: number; after: number }[] = [];
   private lastX = 1e9; private lastZ = 1e9;
   private dirty = true;
   private readonly material: MeshStandardNodeMaterial;
@@ -113,7 +114,10 @@ export class Dungeon implements Presenter {
       for (let f = 0; f + 2 < b.piece.flames.length; f += 3) {
         pos.fromArray(b.piece.flames, f).applyMatrix4(m);
         const lamp = b.name === 'vigil_lamp' || b.name === 'brazier' ? nearest(lamps, x, z, 1.2) : -1;
-        this.wicks.push({ x: pos.x, y: pos.y, z: pos.z, size: (FLAME_SIZE[b.name] ?? 0.2) * sc, seed: (x * 12.9898 + z * 78.233 + f) % 1, lamp, batch: b, slot: k });
+        const door = d.gateBraziers ? nearest(d.gateBraziers, x, z, 1.2) : -1;
+        // Nobody has lit these, and only the three braziers by the last door ever will be.
+        if (P.lit && P.lit[i] === 0 && lamp < 0 && door < 0) continue;
+        this.wicks.push({ x: pos.x, y: pos.y, z: pos.z, size: (FLAME_SIZE[b.name] ?? 0.2) * sc, seed: (x * 12.9898 + z * 78.233 + f) % 1, lamp, batch: b, slot: k, after: door + 1 });
       }
       if (b.name === 'gate') { const gate = nearest(d.gates, x, z, 3); if (gate >= 0) this.gateSlots.push({ batch: b, slot: k, gate, y }); }
       if (b.name === 'chest' || b.name === 'chest_open') { const chest = nearest(d.chests, x, z, 1.5); if (chest >= 0) this.chestSlots.push({ batch: b, slot: k, chest, open: b.name === 'chest_open' }); }
@@ -132,6 +136,8 @@ export class Dungeon implements Presenter {
       const lamp = l.kind === 'lamp' || l.kind === 'brazier' ? nearest(lamps, l.x, l.z, 1.6) : -1;
       if (id >= 0 && lamp >= 0) this.lampLights.push({ id, lamp });
     }
+    this.doorLights.length = 0;
+    for (const [n, p] of (d.gateBraziers ?? []).entries()) { const id = v.lights.add(p.x, 1.7, p.z, 15, 6.6, 1.9, 8, LightFlag.Flicker | LightFlag.CharacterShadows); if (id >= 0) { v.lights.level[id] = 0; this.ownLights.push(id); this.doorLights.push({ id, after: n + 1 }); } }
     this.sky.paint(d.skyHoles);
   }
   private flagsFor(l: LightSpec) { return l.kind === 'cold' ? 0 : l.kind === 'torch' || l.kind === 'brazier' || l.kind === 'lamp' ? LightFlag.Flicker | LightFlag.CharacterShadows : LightFlag.Flicker; }
@@ -144,13 +150,14 @@ export class Dungeon implements Presenter {
       this.lampLevel[i] = damp(this.lampLevel[i]!, s.lit ? 1 : s.progress * 0.3, s.lit ? 4 : 7, dt);
     }
     for (let i = 0; i < this.lampLights.length; i++) { const l = this.lampLights[i]!; v.lights.level[l.id] = this.lampLevel[l.lamp]!; }
+    for (let i = 0; i < this.doorLights.length; i++) { const l = this.doorLights[i]!; v.lights.level[l.id] = damp(v.lights.level[l.id]!, level.lampsLit >= l.after ? 1 : 0, 3, dt); }
     for (let i = 0; i < this.gateSlots.length; i++) {
       const s = this.gateSlots[i]!, open = level.gatesOpen[s.gate] ? 1 : 0, was = this.gateLift[s.gate]!;
       if (was === open) continue;
       const now = open ? Math.min(1, was + dt / 1.6) : Math.max(0, was - dt / 0.5);
       this.gateLift[s.gate] = now;
       s.batch.matrices[s.slot * 16 + 13] = s.y + now * now * (3 - 2 * now) * 3.55;
-      if (now === open) v.lights.invalidateShadows();
+      if (now === open) v.lights.invalidateShadows(s.batch.x[s.slot]!, s.batch.z[s.slot]!);
       this.dirty = true;
     }
     for (let i = 0; i < this.chestSlots.length; i++) { const s = this.chestSlots[i]!, show = (level.chestsOpen[s.chest] === 1) === s.open ? 1 : 0; if (s.batch.shown[s.slot] !== show) { s.batch.shown[s.slot] = show; this.dirty = true; } }
@@ -160,7 +167,7 @@ export class Dungeon implements Presenter {
     for (let i = 0; i < this.wicks.length; i++) {
       const w = this.wicks[i]!;
       if (!this.inView(v, w.x, w.z, 1)) continue;
-      const k = w.lamp >= 0 ? this.lampLevel[w.lamp]! : 1;
+      const k = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.after > level.lampsLit ? 0 : 1;
       this.flames.put(w.x, w.y, w.z, w.size * (0.4 + 0.6 * k), w.seed, k);
     }
   }

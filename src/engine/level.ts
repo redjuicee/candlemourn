@@ -1,10 +1,14 @@
 import type { DungeonData, Nav } from '../world/types.ts';
+import { createWorldClient, type WorldClient } from '../world/client.ts';
 import { arenaDungeon } from './arena.ts';
 import { gridNav } from './gridnav.ts';
 
-/** Where levels come from. The generator in src/world plugs in here; the arena always works. */
+let client: Promise<WorldClient> | null = null;
+
+/** The abbey for a seed, made in the worker; or, with ?scene=arena, one built-in room that needs no worker. */
 export async function loadLevel(scene: string | null, seed: number): Promise<{ dungeon: DungeonData; nav: Nav }> {
-  void scene; void seed;
-  const dungeon = arenaDungeon();
-  return { dungeon, nav: gridNav(dungeon) };
+  if (scene === 'arena') { const dungeon = arenaDungeon(); return { dungeon, nav: gridNav(dungeon) }; }
+  const world = await (client ??= createWorldClient());
+  const dungeon = await world.generate(seed);
+  return { dungeon, nav: world.nav(dungeon) };
 }

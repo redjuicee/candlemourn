@@ -96,6 +96,8 @@ export class World {
 
   add(e: number, c: ComponentMeta) {
     if (!this.components.includes(c)) this.components.push(c);
+    // The arrays outlive the World, so whatever an earlier game left in this slot goes first.
+    if ((this.mask[e]! & c.bit) === 0) c.clear(e);
     const m = (this.mask[e] = this.mask[e]! | c.bit);
     for (let q = 0; q < this.queries.length; q++) { const Q = this.queries[q]!; if ((m & Q.mask) === Q.mask) Q._add(e); }
   }

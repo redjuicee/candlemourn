@@ -1,5 +1,24 @@
+import { createBossSystem, spawnOsmer } from './enemies/osmer.ts';
+import { createEnemySystem, spawnEnemy, wakePack } from './enemies/index.ts';
 import type { System } from './game.ts';
-import { standinSystem } from '../engine/standin.ts';
+import { playerSystem, spawnPlayer } from './player/player.ts';
+import { addZone, combatSystem, fireProjectile } from './systems/combat.ts';
+import { corpseSystem } from './systems/corpses.ts';
+import { createLevelSystem } from './systems/level.ts';
+import { dropLoot, lootSystem } from './systems/loot.ts';
+import { movementSystem } from './systems/movement.ts';
+import { statusSystem } from './systems/status.ts';
+
+const hooks = { fireProjectile, addZone };
+const mourner: System = { name: 'spawn player', init(g) { spawnPlayer(g); }, step() {} };
 
 /** The simulation, in step order. See docs/ARCHITECTURE.md. */
-export const systems: System[] = [standinSystem];
+export const systems: System[] = [
+  mourner, playerSystem, createEnemySystem(hooks), createBossSystem(hooks), combatSystem, statusSystem, movementSystem, lootSystem,
+  createLevelSystem({ spawnEnemy, spawnOsmer, dropLoot, wakePack }), corpseSystem,
+];
+
+/** The same without a level to run: for the arena and the benchmark, which bring their own crowd. */
+export const arenaSystems = (extra: System[]): System[] => [
+  mourner, ...extra, playerSystem, createEnemySystem(hooks), createBossSystem(hooks), combatSystem, statusSystem, movementSystem, lootSystem, corpseSystem,
+];

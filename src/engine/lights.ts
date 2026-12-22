@@ -18,7 +18,8 @@ type N = any;
  * directions, traced on the CPU through the dungeon grid. The red channel holds walls and pillars,
  * the green channel also holds characters. One row costs a fragment two texel loads.
  */
-export const MAX_LIGHTS = 256;
+/** One less than a byte holds: 255 marks an empty place in a tile. */
+export const MAX_LIGHTS = 255;
 const ANGLES = 256;
 const GRID = 28;
 const CELL = 2;
@@ -78,6 +79,9 @@ export class LightGrid {
   readonly bodies = new Float32Array(128 * 3);
   bodyCount = 0;
   dynamicBudget = 6;
+  private readonly near = new Int32Array(16);
+  private readonly nearD = new Float32Array(16);
+  private readonly chosen = new Uint8Array(MAX_LIGHTS);
   private readonly row = new Float32Array(ANGLES);
   private readonly rowBodies = new Float32Array(ANGLES);
 
@@ -95,7 +99,29 @@ export class LightGrid {
     this.dirty.fill(1);
   }
   /** Call after a gate opens or closes. */
-  invalidateShadows() { this.dirty.fill(1); }
+  /** Marks the shadows of every light that reaches a changed spot (a gate). */
+  invalidateShadows(x: number, z: number) {
+    for (let i = 0; i < this.top; i++) if (Math.abs(this.x[i]! - x) < this.radius[i]! + 3 && Math.abs(this.z[i]! - z) < this.radius[i]! + 3) this.dirty[i] = 1;
+  }
+
+  /** The few lights whose shadows follow the characters this frame: the lantern and spells first, then the nearest torches. */
+  private pick(focusX: number, focusZ: number) {
+    const { near, nearD, chosen } = this, n = Math.min(near.length, this.dynamicBudget);
+    nearD.fill(Infinity); near.fill(-1);
+    for (let i = 0; i < this.top; i++) {
+      const fl = this.flags[i]!;
+      if (!this.used[i] || !(fl & (LightFlag.Dynamic | LightFlag.CharacterShadows)) || fl & LightFlag.NoShadow || this.level[i]! <= 0.001) continue;
+      const dx = this.x[i]! - focusX, dz = this.z[i]! - focusZ, d = dx * dx + dz * dz - (fl & LightFlag.Dynamic ? 1e6 : 0);
+      if (n === 0 || d >= nearD[n - 1]!) continue;
+      let k = n - 1;
+      while (k > 0 && nearD[k - 1]! > d) { nearD[k] = nearD[k - 1]!; near[k] = near[k - 1]!; k--; }
+      nearD[k] = d; near[k] = i;
+    }
+    // Mark the new choice; whoever lost their place is drawn once more, without bodies.
+    for (let i = 0; i < this.top; i++) if (chosen[i]) chosen[i] = 2;
+    for (let k = 0; k < n; k++) if (near[k]! >= 0) chosen[near[k]!] = 1;
+    for (let i = 0; i < this.top; i++) if (chosen[i] === 2) { chosen[i] = 0; this.dirty[i] = 1; }
+  }
 
   /** Returns a light slot, or -1 when all are taken. Colours are linear and may exceed 1. */
   add(x: number, y: number, z: number, r: number, g: number, b: number, radius: number, flags = 0): number {
@@ -127,7 +153,7 @@ export class LightGrid {
     this.score.fill(0);
     const { data, cells, score } = this;
     const per = this.perCell.value as number;
-    let traced = 0;
+    this.pick(focusX, focusZ);
     this.visible = 0;
     for (let i = 0; i < this.top; i++) {
       if (!this.used[i]) continue;
@@ -144,8 +170,8 @@ export class LightGrid {
       data[o] = lx; data[o + 1] = this.y[i]!; data[o + 2] = lz; data[o + 3] = rad;
       data[o2] = this.r[i]! * lum; data[o2 + 1] = this.g[i]! * lum; data[o2 + 2] = this.b[i]! * lum; data[o2 + 3] = fl & LightFlag.NoShadow ? 0 : 1;
       if (!(fl & LightFlag.NoShadow)) {
-        const dyn = (fl & (LightFlag.Dynamic | LightFlag.CharacterShadows)) !== 0;
-        if (this.dirty[i] || (dyn && traced < this.dynamicBudget)) { this.trace(i, dyn && traced < this.dynamicBudget); if (dyn) traced++; this.dirty[i] = 0; }
+        const live = this.chosen[i] === 1;
+        if (live || this.dirty[i]) { this.trace(i, live); this.dirty[i] = 0; }
       }
       const bright = (this.r[i]! + this.g[i]! + this.b[i]!) * lum;
       const x0 = Math.max(0, Math.floor((lx - rad - ox) / CELL)), x1 = Math.min(GRID - 1, Math.floor((lx + rad - ox) / CELL));
@@ -279,7 +305,8 @@ class GridLightsNode extends LightsNode {
     const pos = positionWorld;
     (Fn(() => {
       this.grid.forEach(pos, { characters }, (toLight, radiance) => {
-        const lightDirection: N = (cameraViewMatrix as N).mul(vec4(toLight, 0)).xyz.normalize();
+        const lightDirection: N = (cameraViewMatrix as N).mul(vec4(toLight.add(vec3(0, 1e-4, 0)), 0)).xyz.normalize(); // shader-ok: nudged off zero
+
         (this as N).setupDirectLight(builder, this, { lightDirection, lightColor: radiance });
       });
     }, 'void') as N)();
