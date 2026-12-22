@@ -624,12 +624,14 @@ def iron_paint(col, worn=(.27, .25, .21), rust=(.052, .032, .022), rough=.5, met
     return f
 
 
-def bake(mesh, rays=56, dist=0.55, foot=1.7, keep=None):
-    """Ambient occlusion against the whole character and the floor. Drops triangles nobody can see."""
+def bake(mesh, rays=56, dist=0.55, foot=1.7, keep=None, off=None):
+    """Ambient occlusion against the whole character and the floor. Drops triangles nobody can see.
+    `off` marks the vertices of what can be taken off or put down: it throws no shade on the rest and hides nothing."""
     from mathutils.bvhtree import BVHTree
     from mathutils import Vector
     P, N, T = mesh.P, mesh.N, mesh.T
     bvh = BVHTree.FromPolygons(P.tolist(), T.tolist())
+    without = bvh if off is None else BVHTree.FromPolygons(P.tolist(), T[~off[T].any(1)].tolist())
     i = np.arange(rays) + .5
     z = np.sqrt(1 - i / rays); r = np.sqrt(1 - z * z); w = i * 2.399963
     H = np.stack([r * np.cos(w), r * np.sin(w), z], 1)
@@ -640,7 +642,7 @@ def bake(mesh, rays=56, dist=0.55, foot=1.7, keep=None):
         s, dead = 0.0, 0
         for h in H:
             q = x * h[0] + y * h[1] + d * h[2]
-            hit = bvh.ray_cast(o, Vector(q), dist)[3]
+            hit = (bvh if off is None or off[v] else without).ray_cast(o, Vector(q), dist)[3]
             if hit is None:
                 s += 1 if q[1] > -.05 else .55 + .45 * min(1, P[v, 1] / .5)
             else:

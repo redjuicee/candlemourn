@@ -1,4 +1,4 @@
-import { AreaId, ModelId, type Place } from '../game/ids.ts';
+import { AreaId, ModelId, WEIR_DEAD, type Place } from '../game/ids.ts';
 import { INSCRIPTIONS } from '../game/text.ts';
 import { inside, MID, SHEET, wr, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
 import { ALL_PIECES, RIVER, type Piece } from './kit.ts';
@@ -12,10 +12,8 @@ import { Tile, type DungeonData, type PointSpec } from './types.ts';
  * give them their own (`OWN`). Whatever is not floor is river: there is no wall where one can look out over it.
  */
 const OWN: Partial<Record<Place, Place>> = { stair: 'landing', well: 'towpath', pouring: 'nets', belfry: 'eels', names: 'lane', ninth: 'race', keeping: 'wheelhouse' };
-/** The Weir's own dead are drawn and written elsewhere. Until they are here the abbey's stand in for them: turn this on when ModelId 21 to 24 are in the game. */
-export const OWN_DEAD: boolean = false;
-/** Drowned 21, Eelwife 22, Lockman 23. The dogs went everywhere. */
-export const WEIR_CAST: Cast = { [ModelId.TallowedA]: 21, [ModelId.TallowedB]: 21, [ModelId.Chandler]: 22, [ModelId.Tollman]: 23 };
+/** Who stands at the Weir where the abbey's plan speaks of its own dead, once ids.ts says they are there (WEIR_DEAD). The dogs went everywhere. */
+export const WEIR_CAST: Cast = { [ModelId.TallowedA]: ModelId.Drowned, [ModelId.TallowedB]: ModelId.Drowned, [ModelId.Chandler]: ModelId.Eelwife, [ModelId.Tollman]: ModelId.Lockman, [ModelId.Osmer]: ModelId.Hester };
 
 const MASONRY: Masonry = {
   floor(style, _i, _j, _nx, _nz, _lx, _x0, _x1, rng) {
@@ -40,7 +38,7 @@ const MASONRY: Masonry = {
 export class Weir extends Generator {
   override readonly area = AreaId.Weir;
   override readonly pieceNames = ALL_PIECES;
-  override readonly cast = OWN_DEAD ? WEIR_CAST : null;
+  override readonly cast = WEIR_DEAD ? WEIR_CAST : null;
   protected override readonly gatePiece: Piece = 'sluice_gate';
   protected override readonly onTheWay: Readonly<Record<Lamp, readonly string[]>> = { pouring: ['nets_long', 'nets_mend'], belfry: ['eels_hatch', 'eels_wind'], names: ['lane_shop', 'lane_sill'] };
   constructor(seed: number) { super(seed, MASONRY); }
@@ -358,6 +356,8 @@ export class Weir extends Generator {
   /** The moon comes through broken cloud: soft-edged pools of it, the biggest where there is most to see. */
   private moonlight() {
     const { b, rng } = this;
+    // Each wheel stands in one of its own, so that its rim and its wet paddles are seen against the river.
+    for (const [p, x, z, , s, y] of this.afloat) if (p === 'great_wheel') this.sky.push({ x: x + 0.5 * (y + 2), z: z + 0.3 * (y + 2), w: 15 * s, d: 15 * s, rot: 0, shape: 4, strength: 0.95 });
     for (const r of b.rooms) {
       const n = Math.max(1, Math.round((r.w * r.d) / 70));
       for (let i = 0; i < n; i++) this.sky.push({ x: rng.range(r.x + 1, r.x + r.w - 1), z: rng.range(r.z + 1, r.z + r.d - 1), w: rng.range(6, 11), d: rng.range(5, 9), rot: rng.range(0, 3), shape: 4, strength: rng.range(0.5, 0.85) });

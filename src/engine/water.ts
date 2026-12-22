@@ -98,7 +98,7 @@ export class Water {
       // The sky in it: nearly black overhead, bottle green low down, and the moon behind thin cloud.
       const R: N = reflect(V.negate(), n).toVar(), to: N = saturate(dot(R, vec3(...unit(MOON)))).toVar(), to8: N = to.pow(20).toVar();
       const cloud: N = sin(R.x.mul(9).add(R.z.mul(5))).mul(sin(R.z.mul(11).sub(R.x.mul(4)))).mul(0.25).add(0.75);
-      const heaven: N = mix(vec3(0.16, 0.40, 0.33), vec3(0.035, 0.085, 0.085), saturate(R.y)).mul(cloud).add(vec3(0.42, 0.80, 0.68).mul(to8.mul(1.3))).add(vec3(0.86, 1.0, 0.86).mul(to.pow(700)).mul(mix(float(6), float(17), river))).toVar();
+      const heaven: N = mix(vec3(0.16, 0.40, 0.33), vec3(0.035, 0.085, 0.085), saturate(R.y)).mul(cloud).add(vec3(0.42, 0.80, 0.68).mul(to8.mul(mix(float(0.7), float(1.3), river)))).add(vec3(0.86, 1.0, 0.86).mul(to.pow(700)).mul(mix(float(6), float(17), river))).toVar();
       const inMoon: N = sky.opening(p).toVar(), fade: N = smoothstep(6, 22, length(x.sub(sky.focus))).oneMinus().mul(0.55).add(0.45);
       // Walls and banks stand in it upside down: a dark hem along every edge.
       const hem: N = smoothstep(0.1, 0.62, wide).mul(mix(float(0.45), float(0.8), river)).oneMinus().toVar();

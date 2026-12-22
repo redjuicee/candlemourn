@@ -6,12 +6,12 @@ import { generate, buffersOf } from '../../src/world/gen.ts';
 import { NavCore } from '../../src/world/navcore.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import { SUNK } from '../../src/world/kit.ts';
-import { OWN_DEAD, WEIR_CAST } from '../../src/world/weir.ts';
-import { AREA_PLACES, AreaId, ModelId, roleOf } from '../../src/game/ids.ts';
+import { WEIR_CAST } from '../../src/world/weir.ts';
+import { AREA_PLACES, AreaId, ModelId, WEIR_DEAD, roleOf } from '../../src/game/ids.ts';
 import { INSCRIPTIONS } from '../../src/game/text.ts';
 import { Tile, type DungeonData } from '../../src/world/types.ts';
 
-const SEEDS = 60, TOLL = OWN_DEAD ? WEIR_CAST[ModelId.Tollman]! : ModelId.Tollman;
+const SEEDS = 60, TOLL = WEIR_DEAD ? WEIR_CAST[ModelId.Tollman]! : ModelId.Tollman;
 const levels: { d: DungeonData; nav: NavCore; abbey: DungeonData }[] = [];
 for (let s = 1; s <= SEEDS; s++) { const d = generate(s, AreaId.Weir); levels.push({ d, nav: new NavCore(d), abbey: generate(s) }); }
 const each = (fn: (d: DungeonData, nav: NavCore, abbey: DungeonData) => void) => { for (const { d, nav, abbey } of levels) { try { fn(d, nav, abbey); } catch (e) { throw new Error(`seed ${d.seed}: ${(e as Error).message}`); } } };

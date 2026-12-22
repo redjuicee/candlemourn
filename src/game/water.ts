@@ -1,4 +1,5 @@
 import type { Game } from './game.ts';
+import { ModelId } from './ids.ts';
 
 /** The water of the Weir (docs/PLACES.md). Where it stands is `DungeonData.water`, how much of it is left `level.water`, both by zone. */
 export const WATER = {
@@ -8,7 +9,7 @@ export const WATER = {
   drain: 5,
 } as const;
 /** The Drowned are at home in it: ModelId 21. */
-const DROWNED = 21;
+const DROWNED = ModelId.Drowned;
 /** Zones 0 (dry land) to 5. */
 export const WATER_ZONES = 6;
 
