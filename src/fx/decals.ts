@@ -230,6 +230,9 @@ export class Decals {
         const line: N = ramp(v1.z.mul(0.026).add(0.036), v1.z.mul(0.026).add(0.018), away).toVar(), hair: N = ramp(0.018, 0.006, away), bead: N = ramp(t.sub(0.045), t, share).mul(lit).mul(step(t, 0.995));
         rgb.assign(base.mul(line.mul(lit).mul(bead.mul(1.1).add(0.85)).add(ramp(0.16, 0, away).mul(lit).mul(0.1)).add(hair.mul(lit.oneMinus()).mul(0.2)).add(line.mul(was).mul(0.38))));
         a.assign(ramp(v1.z.mul(0.03).add(0.12), v1.z.mul(0.03).add(0.05), away).mul(lit.mul(0.2).add(0.72)).mul(cover)); // a dark bed, so that it stands out on fire as well as on stone
+        // The same arc round anybody else (whoever the Bidder has knocked) stays well behind the hero's own.
+        const from: N = v0.xz.sub(hero.xz), mine: N = select(dot(from, from).lessThan(0.3), float(1), float(0.36));
+        rgb.mulAssign(mine); a.mulAssign(mine);
       }).Else(() => { // Hearth
         const off_: N = dist.sub(R.mul(0.74)).add(n.x.sub(0.5).mul(0.12)).toVar(), line: N = ramp(0.05, 0.008, abs(off_)).mul(ramp(0.3, 0.75, n.y).mul(0.75).add(0.25)).mul(0.62);
         const pool: N = saturate(rn.mul(1.2).oneMinus());
