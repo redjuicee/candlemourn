@@ -142,7 +142,7 @@ test('Said Twice: every fourth skill happens again by itself, for nothing, whate
     const a = worth(cls, at, null), b = worth(cls, at, 'saidTwice'), of = `class ${cls}, place ${at}`;
     assert.equal(b.said, 1, of); assert.ok(b.hurt > a.hurt * 1.12 && b.hurt < a.hurt * 2.6, `${of}: ${a.hurt.toFixed(0)} and ${b.hurt.toFixed(0)}`); assert.ok(b.flame <= a.flame + 0.5, `${of} costs ${b.flame}, not ${a.flame}`);
   }
-  const r = room('saidTwice', T); for (let i = 0; i < 3; i++) use(r, Bar.Second, 24, 20); assert.equal(heard(r, Kind.saidTwice), 0); use(r, Bar.Second, 24, 20); assert.equal(zonesOf(r.g, SkillId.Smoke).length, 5); assert.equal(heard(r, Kind.saidTwice), 1);
+  const r = room('saidTwice', T); for (let i = 0; i < 3; i++) use(r, Bar.Second, 24, 20); assert.equal(heard(r, Kind.saidTwice), 0); use(r, Bar.Second, 24, 20); const clouds = zonesOf(r.g, SkillId.Smoke).map((z) => Math.round(Transform.z[z]! * 10)); assert.equal(clouds.length, 4, 'the first has gone'); assert.equal(new Set(clouds).size, 2, 'the second cloud hangs beside the first'); assert.equal(heard(r, Kind.saidTwice), 1);
   const s = room('saidTwice', B); s.run(0.6); P.said = 3; use(s, Bar.W, 24, 20); assert.ok(company.ranksUntil > s.g.time + RANKS.life - 1.2);
 });
 test('Your Coat on a Chair: they go for it, and she is rid of them for a while', () => {
