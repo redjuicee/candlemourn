@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Matrix4, Mesh, Vector3 } from 'three/webgpu';
+import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Matrix4, Mesh, Vector3, type Object3D } from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
@@ -17,7 +17,9 @@ export async function loadKit(): Promise<(name: string) => KitPiece> {
       scene.traverse((o) => {
         const m = o as Mesh;
         if (!m.isMesh) return;
-        const owner = m.name && !/^mesh/i.test(m.name) ? m : m.parent!, src = m.geometry, n = src.getAttribute('position').count;
+        // A piece is a top node of the file. One with candles holds its mesh as a child, beside its flames.
+        let owner: Object3D = m; while (owner.parent && owner.parent !== scene) owner = owner.parent;
+        const src = m.geometry, n = src.getAttribute('position').count;
         // Pieces may be laid out side by side in the file: use the geometry in the piece's own space.
         const read = (key: string, size: number, fill: number) => { const a = src.getAttribute(key), out = new Float32Array(n * size).fill(fill); if (a) for (let i = 0; i < n; i++) for (let k = 0; k < Math.min(size, a.itemSize); k++) out[i * size + k] = a.getComponent(i, k); return new BufferAttribute(out, size); };
         const g = new BufferGeometry();
