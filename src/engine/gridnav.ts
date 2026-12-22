@@ -1,0 +1,19 @@
+import type { DungeonData, Nav } from '../world/types.ts';
+
+/** Navigation without a worker, for the built-in arena: straight lines and the blocked grid only. */
+export function gridNav(d: DungeonData): Nav {
+  let gx = d.start.x, gz = d.start.z;
+  const paths = Array.from({ length: 8 }, () => ({ version: 0, count: 0, points: new Float32Array(256) }));
+  const hit = (x: number, z: number) => x < 0 || z < 0 || x >= d.w || z >= d.h || d.blocked[Math.floor(z) * d.w + Math.floor(x)] !== 0;
+  const pillar = (x: number, z: number, r: number) => { for (let i = 0; i < d.pillars.length; i += 3) { const dx = d.pillars[i]! - x, dz = d.pillars[i + 1]! - z, k = d.pillars[i + 2]! + r; if (dx * dx + dz * dz < k * k) return true; } return false; };
+  const free = (x: number, z: number, r: number) => !hit(x - r, z - r) && !hit(x + r, z - r) && !hit(x - r, z + r) && !hit(x + r, z + r) && !pillar(x, z, r);
+  const line = (x0: number, z0: number, x1: number, z1: number, r: number) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.3); for (let i = 1; i <= n; i++) if (!free(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, r)) return false; return true; };
+  return {
+    free, lineClear: line, sight: (a, b, c, e) => line(a, b, c, e, 0.05),
+    requestPath(slot, _x, _z, x1, z1) { const p = paths[slot]!; p.points[0] = x1; p.points[1] = z1; p.count = 1; p.version++; },
+    path: (slot) => paths[slot]!, setGoal(x, z) { gx = x; gz = z; },
+    flow(x, z, out) { const dx = gx - x, dz = gz - z, l = Math.hypot(dx, dz); out[0] = l > 1e-4 ? dx / l : 0; out[1] = l > 1e-4 ? dz / l : 0; return l; },
+    nearestFree(x, z, r, out) { for (let k = 0; k < 60; k++) { const a = k * 2.4, s = k * 0.12, px = x + Math.cos(a) * s, pz = z + Math.sin(a) * s; if (free(px, pz, r)) { out[0] = px; out[1] = pz; return true; } } return false; },
+    setGate(i, open) { const g = d.gates[i]; if (g) for (const c of g.cells) { d.blocked[c] = open ? 0 : 1; d.opaque[c] = 0; } },
+  };
+}

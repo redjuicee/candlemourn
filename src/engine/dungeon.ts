@@ -1,0 +1,189 @@
+import { InstancedMesh, Matrix4, MeshStandardNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
+import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, vec3, vec4 } from './tsl.ts';
+import type { Game } from '../game/game.ts';
+import type { DungeonData, LightSpec } from '../world/types.ts';
+import { damp } from '../core/math.ts';
+import { LightFlag } from './lights.ts';
+import { loadKit, type KitPiece } from './kit.ts';
+import { loadSurfaces, type Surfaces } from './surfaces.ts';
+import type { Presenter, View } from './view.ts';
+import type { Sky } from './sky.ts';
+import type { Flames } from './flames.ts';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type N = any;
+
+/** All placed copies of one kit piece. Only the ones near the camera are copied into the draw. */
+interface Batch { name: string; piece: KitPiece; mesh: InstancedMesh; count: number; matrices: Float32Array; x: Float32Array; z: Float32Array; y: Float32Array; shown: Float32Array }
+interface Wick { x: number; y: number; z: number; size: number; seed: number; lamp: number; batch: Batch; slot: number }
+
+const FLAME_SIZE: Record<string, number> = { brazier: 0.95, vigil_lamp: 0.8, wall_torch: 0.62, great_candle: 1.9, candelabrum: 0.24, vat: 0.3 };
+
+export class Dungeon implements Presenter {
+  readonly name = 'dungeon';
+  private batches: Batch[] = [];
+  private wicks: Wick[] = [];
+  private readonly gateLift: number[] = [];
+  private gateSlots: { batch: Batch; slot: number; gate: number; y: number }[] = [];
+  private chestSlots: { batch: Batch; slot: number; chest: number; open: boolean }[] = [];
+  private lampLights: { id: number; lamp: number }[] = [];
+  private lampLevel: number[] = [];
+  private lastX = 1e9; private lastZ = 1e9;
+  private dirty = true;
+  private readonly material: MeshStandardNodeMaterial;
+  private readonly eye = uniform(new Vector3()) as N;
+  private readonly surfaces: Surfaces;
+  private readonly kit: (name: string) => KitPiece;
+  private readonly sky: Sky;
+  private readonly flames: Flames;
+  visible = 0;
+  readonly usesStandIns: boolean;
+
+  static async load(v: View, sky: Sky, flames: Flames) {
+    const [surfaces, kit] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy), loadKit()]);
+    return new Dungeon(v, sky, flames, surfaces, kit);
+  }
+  private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece) {
+    this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit;
+    this.usesStandIns = surfaces.generated;
+    this.material = this.makeMaterial(v.quality.detail);
+  }
+  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm]; }
+
+  private makeMaterial(detail: boolean): MeshStandardNodeMaterial {
+    const m = new MeshStandardNodeMaterial();
+    const { albedo, normal, orm } = this.surfaces;
+    const st: N = uv(), extra: N = attribute('uv1', 'vec2'), paint: N = attribute('color', 'vec4');
+    const layer: N = extra.x.add(0.5).floor().toInt();
+    const from = (t: unknown, p: N = st): N => texture(t, p).depth(layer);
+    const rough: N = from(orm).toVar(), base: N = from(albedo).rgb;
+    // Broad stains break up the repeat of the tiles, and drag damp and soot across several of them.
+    const p: N = positionWorld;
+    const stain: N = saturate(sin(p.x.mul(0.61).add(sin(p.z.mul(0.43)).mul(1.7))).mul(sin(p.z.mul(0.53).add(sin(p.x.mul(0.37).add(p.y)).mul(1.9)))).mul(0.5).add(0.5)).toVar();
+    const wax: N = saturate(paint.b), wear: N = saturate(paint.g);
+    const tone: N = mix(float(0.62), float(1.12), stain).mul(paint.a.mul(0.3).add(0.85));
+    m.colorNode = mix(base.mul(tone).mul(wear.mul(0.9).add(1)), vec3(0.30, 0.235, 0.15), wax.mul(0.85));
+    m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)), float(0.42), wax).clamp(0.1, 1);
+    m.metalnessNode = rough.b.mul(wax.oneMinus());
+    m.aoNode = min(rough.r, paint.r);
+    m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(3.2);
+    m.normalNode = Fn(() => {
+      const t: N = from(normal).xyz.mul(2).sub(1).toVar();
+      if (detail) { const d: N = from(normal, st.mul(3.7)).xyz.mul(2).sub(1); t.xy.addAssign(d.xy.mul(0.35)); }
+      t.xy.mulAssign(wax.mul(0.7).oneMinus());
+      const n: N = normalView.toVar(), q0: N = dFdx(positionView).toVar(), q1: N = dFdy(positionView).toVar(), s0: N = dFdx(st).toVar(), s1: N = dFdy(st).toVar();
+      const a: N = cross(q1, n).toVar(), b: N = cross(n, q0).toVar();
+      const T: N = a.mul(s0.x).add(b.mul(s1.x)).toVar(), B: N = a.mul(s0.y).add(b.mul(s1.y)).toVar();
+      const det: N = max(dot(T, T), dot(B, B)), k: N = select(det.greaterThan(1e-20), float(1).div(sqrt(max(det, 1e-20))), float(0));
+      const r: N = T.mul(t.x.mul(k)).add(B.mul(t.y.mul(k))).add(n.mul(max(t.z, 0.05))).toVar();
+      return r.div(max(length(r), 1e-5));
+    })();
+    // Whatever stands between the camera and the Mourner dissolves around them.
+    m.maskNode = Fn(() => {
+      const f: N = cameraViewMatrix.mul(vec4(this.eye, 1)).xyz;
+      const nearer: N = smoothstep(0.9, 1.8, positionView.z.sub(f.z)).mul(smoothstep(0.7, 1.2, p.y));
+      const around: N = smoothstep(3.0, 1.7, length(positionView.xy.sub(f.xy)));
+      return interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(nearer.mul(around).mul(0.93));
+    })();
+    m.maskShadowNode = bool(true);
+    return m;
+  }
+
+  init(v: View, g: Game) { this.build(v, g.dungeon); }
+  reset(v: View, g: Game) { this.build(v, g.dungeon); }
+
+  private build(v: View, d: DungeonData) {
+    for (const b of this.batches) { v.scene.remove(b.mesh); b.mesh.dispose(); }
+    this.batches = []; this.wicks = []; this.gateSlots = []; this.chestSlots = []; this.lampLights = []; this.dirty = true;
+    const { pieces: P, pieceNames } = d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
+    for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
+    const batchOf: Batch[] = pieceNames.map((name, id) => {
+      const n = Math.max(1, per[id]!), piece = this.kit(name), mesh = new InstancedMesh(piece.geometry, this.material, n);
+      mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !/^(floor|candles|drip|shoes|bones)/.test(name); mesh.count = 0; mesh.visible = false;
+      return { name, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1) };
+    });
+    const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), pos = new Vector3(), s = new Vector3();
+    const nearest = (list: { x: number; z: number }[], x: number, z: number, r: number) => { let best = -1, bd = r * r; list.forEach((p, i) => { const k = (p.x - x) ** 2 + (p.z - z) ** 2; if (k < bd) { bd = k; best = i; } }); return best; };
+    const lamps = [...d.lamps, ...d.arenaLamps];
+    for (let i = 0; i < P.count; i++) {
+      const b = batchOf[P.piece[i]!]!, k = slotOf[i]!, x = P.x[i]!, y = P.y[i]!, z = P.z[i]!, rot = P.rot[i]!, sc = P.scale[i] || 1;
+      m.compose(pos.set(x, y, z), q.setFromAxisAngle(up, rot), s.set(sc, sc, sc)).toArray(b.matrices, k * 16);
+      b.x[k] = x; b.y[k] = y; b.z[k] = z;
+      for (let f = 0; f + 2 < b.piece.flames.length; f += 3) {
+        pos.fromArray(b.piece.flames, f).applyMatrix4(m);
+        const lamp = b.name === 'vigil_lamp' || b.name === 'brazier' ? nearest(lamps, x, z, 1.2) : -1;
+        this.wicks.push({ x: pos.x, y: pos.y, z: pos.z, size: (FLAME_SIZE[b.name] ?? 0.2) * sc, seed: (x * 12.9898 + z * 78.233 + f) % 1, lamp, batch: b, slot: k });
+      }
+      if (b.name === 'gate') { const gate = nearest(d.gates, x, z, 3); if (gate >= 0) this.gateSlots.push({ batch: b, slot: k, gate, y }); }
+      if (b.name === 'chest' || b.name === 'chest_open') { const chest = nearest(d.chests, x, z, 1.5); if (chest >= 0) this.chestSlots.push({ batch: b, slot: k, chest, open: b.name === 'chest_open' }); }
+    }
+    this.batches = batchOf.filter((b) => b.count > 0);
+    for (const b of this.batches) v.scene.add(b.mesh);
+    this.gateLift.length = 0; d.gates.forEach(() => this.gateLift.push(0));
+    this.lampLevel = lamps.map(() => 0);
+
+    v.lights.clear();
+    v.lights.setOccluders(d.opaque, d.w, d.h, d.pillars);
+    for (const l of d.lights) {
+      const id = v.lights.add(l.x, l.y, l.z, l.r, l.g, l.b, l.radius, this.flagsFor(l));
+      const lamp = l.kind === 'lamp' || l.kind === 'brazier' ? nearest(lamps, l.x, l.z, 1.6) : -1;
+      if (id >= 0 && lamp >= 0) this.lampLights.push({ id, lamp });
+    }
+    this.sky.paint(d.skyHoles);
+  }
+  private flagsFor(l: LightSpec) { return l.kind === 'cold' ? 0 : l.kind === 'torch' || l.kind === 'brazier' || l.kind === 'lamp' ? LightFlag.Flicker | LightFlag.CharacterShadows : LightFlag.Flicker; }
+
+  frame(v: View, g: Game, _alpha: number, dt: number) {
+    const { level } = g, lampCount = level.lamps.length;
+    this.eye.value.set(v.focusX, 1, v.focusZ);
+    for (let i = 0; i < this.lampLevel.length; i++) {
+      const s = i < lampCount ? level.lamps[i]! : level.arenaLamps[i - lampCount]!;
+      this.lampLevel[i] = damp(this.lampLevel[i]!, s.lit ? 1 : s.progress * 0.3, s.lit ? 4 : 7, dt);
+    }
+    for (let i = 0; i < this.lampLights.length; i++) { const l = this.lampLights[i]!; v.lights.level[l.id] = this.lampLevel[l.lamp]!; }
+    for (let i = 0; i < this.gateSlots.length; i++) {
+      const s = this.gateSlots[i]!, open = level.gatesOpen[s.gate] ? 1 : 0, was = this.gateLift[s.gate]!;
+      if (was === open) continue;
+      const now = open ? Math.min(1, was + dt / 1.6) : Math.max(0, was - dt / 0.5);
+      this.gateLift[s.gate] = now;
+      s.batch.matrices[s.slot * 16 + 13] = s.y + now * now * (3 - 2 * now) * 3.55;
+      if (now === open) v.lights.invalidateShadows();
+      this.dirty = true;
+    }
+    for (let i = 0; i < this.chestSlots.length; i++) { const s = this.chestSlots[i]!, show = (level.chestsOpen[s.chest] === 1) === s.open ? 1 : 0; if (s.batch.shown[s.slot] !== show) { s.batch.shown[s.slot] = show; this.dirty = true; } }
+
+    if (this.dirty || Math.abs(v.focusX - this.lastX) + Math.abs(v.focusZ - this.lastZ) > 1) { this.gather(v); this.lastX = v.focusX; this.lastZ = v.focusZ; this.dirty = false; }
+
+    for (let i = 0; i < this.wicks.length; i++) {
+      const w = this.wicks[i]!;
+      if (!this.inView(v, w.x, w.z, 1)) continue;
+      const k = w.lamp >= 0 ? this.lampLevel[w.lamp]! : 1;
+      this.flames.put(w.x, w.y, w.z, w.size * (0.4 + 0.6 * k), w.seed, k);
+    }
+  }
+
+  /** The camera looks along (-x, -z), so the visible floor is a rectangle turned 45 degrees. */
+  private inView(v: View, x: number, z: number, margin: number) {
+    const dx = x - v.focusX, dz = z - v.focusZ, right = (dx - dz) * Math.SQRT1_2, ahead = -(dx + dz) * Math.SQRT1_2, k = this.reach;
+    return right > -15 * k - margin && right < 15 * k + margin && ahead > -8.5 * k - margin && ahead < 13 * k + margin;
+  }
+  /** Camera distance over the default one, set by the camera when zooming. */
+  reach = 1;
+
+  private gather(v: View) {
+    this.visible = 0;
+    for (let i = 0; i < this.batches.length; i++) {
+      const b = this.batches[i]!, out = b.mesh.instanceMatrix.array as Float32Array, src = b.matrices;
+      let n = 0;
+      for (let k = 0; k < b.count; k++) {
+        if (!b.shown[k] || !this.inView(v, b.x[k]!, b.z[k]!, 5)) continue;
+        const o = n++ * 16, s = k * 16;
+        for (let j = 0; j < 16; j++) out[o + j] = src[s + j]!;
+      }
+      b.mesh.count = n; b.mesh.visible = n > 0; this.visible += n;
+      if (n > 0) { b.mesh.instanceMatrix.clearUpdateRanges(); b.mesh.instanceMatrix.addUpdateRange(0, n * 16); b.mesh.instanceMatrix.needsUpdate = true; }
+    }
+  }
+  /** Shows at least one of everything, so the loading screen can compile and upload it all. */
+  showAll() { for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = 1; b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.dirty = true; }
+}

@@ -1,5 +1,5 @@
 import { DataTexture, FloatType, LightsNode, Lighting, NearestFilter, RedFormat, RGBAFormat, RGFormat, UnsignedByteType, Vector2, type Light, type Scene } from 'three/webgpu';
-import { Break, Fn, If, Loop, atan, cameraViewMatrix, float, floor, int, ivec2, max, mix, positionWorld, saturate, textureLoad, uniform, vec3, vec4 } from 'three/tsl';
+import { Break, Fn, If, Loop, atan, cameraViewMatrix, float, floor, int, ivec2, max, mix, positionWorld, saturate, textureLoad, uniform, vec3, vec4 } from './tsl.ts';
 import { TAU } from '../core/math.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

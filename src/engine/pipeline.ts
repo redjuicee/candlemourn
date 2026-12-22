@@ -1,0 +1,360 @@
+import {
+  Color, DepthTexture, FloatType, HalfFloatType, LinearFilter, Matrix4, NearestFilter, NodeMaterial, QuadMesh, RenderTarget, RGBAFormat, RGFormat, UnsignedByteType, Vector2, Vector3, Vector4,
+  type PerspectiveCamera, type Scene, type Texture, type WebGPURenderer,
+} from 'three/webgpu';
+import {
+  Fn, If, Loop, abs, acesFilmicToneMapping, cos, cross, dot, exp, float, floor, getViewPosition, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, vec2, vec3, vec4,
+} from './tsl.ts';
+import type { Quality } from './quality.ts';
+import type { LightGrid } from './lights.ts';
+import type { Sky } from './sky.ts';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type N = any;
+
+/**
+ * The frame, pass by pass:
+ *   scene (HDR colour + depth) → ambient occlusion → fog and light shafts → effects → combine → bloom → grade → FXAA, upscale, sharpen.
+ *
+ * Every target is allocated once at its largest size. Dynamic resolution only moves the viewport
+ * inside them, so changing the render scale never allocates, recompiles or stalls.
+ */
+class Buf {
+  readonly rt: RenderTarget;
+  /** xy: used fraction of the target, zw: largest uv that is safe to sample with a linear filter. */
+  readonly used = uniform(new Vector4(1, 1, 1, 1)) as N;
+  /** Used size in pixels. */
+  readonly px = uniform(new Vector2(1, 1)) as N;
+  readonly share: number;
+  constructor(share: number, options: ConstructorParameters<typeof RenderTarget>[2] = {}) {
+    this.share = share;
+    this.rt = new RenderTarget(4, 4, { type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false, generateMipmaps: false, ...options });
+  }
+  allocate(w: number, h: number) { this.rt.setSize(Math.max(2, Math.ceil(w * this.share)), Math.max(2, Math.ceil(h * this.share))); }
+  setScale(k: number) {
+    const { width: w, height: h } = this.rt, vw = Math.max(1, Math.floor(w * k)), vh = Math.max(1, Math.floor(h * k));
+    this.rt.viewport.set(0, 0, vw, vh);
+    this.used.value.set(vw / w, vh / h, (vw - 0.5) / w, (vh - 0.5) / h);
+    this.px.value.set(vw, vh);
+  }
+  /** Samples with a uv that runs 0..1 over the used part. */
+  at(p: N): N { return texture(this.rt.texture as Texture, min(p.mul(this.used.xy), this.used.zw)); }
+}
+
+function pass(name: string, node: N): QuadMesh {
+  const m = new NodeMaterial();
+  m.name = name; m.fragmentNode = node; m.depthTest = false; m.depthWrite = false;
+  const q = new QuadMesh(m);
+  q.name = name;
+  return q;
+}
+
+export class Pipeline {
+  readonly sceneBuf: Buf;
+  readonly fxBuf: Buf;
+  private readonly ao: Buf;
+  private readonly aoBlur: Buf;
+  private readonly fog: Buf;
+  private readonly fogBlurA: Buf;
+  private readonly fogBlurB: Buf;
+  private readonly hdr: Buf;
+  private readonly down: Buf[] = [];
+  private readonly up: Buf[] = [];
+  private readonly ldr: Buf;
+  private readonly all: Buf[] = [];
+  private readonly passes: { quad: QuadMesh; to: Buf | null }[] = [];
+  private readonly depth: DepthTexture;
+
+  readonly projInv = uniform(new Matrix4()) as N;
+  readonly viewInv = uniform(new Matrix4()) as N;
+  readonly camPos = uniform(new Vector3()) as N;
+  private readonly projScale = uniform(1) as N;
+  private readonly outSize = uniform(new Vector2(1, 1)) as N;
+
+  // Art direction knobs.
+  readonly exposure = uniform(1.0) as N;
+  readonly bloomStrength = uniform(0.07) as N;
+  readonly vignette = uniform(0.32) as N;
+  readonly saturation = uniform(1.06) as N;
+  readonly fogDensity = uniform(0.02) as N;
+  readonly fogTint = uniform(new Color(0.012, 0.017, 0.026)) as N;
+  readonly shaftStrength = uniform(1) as N;
+  readonly fogLightStrength = uniform(1) as N;
+  readonly aoStrength = uniform(1.15) as N;
+  /** 0 normal, 1 pulls colour out and closes the edges: low health, death. */
+  readonly despair = uniform(0) as N;
+  /** Adds warm light over everything for a moment: Dawnfall. */
+  readonly flare = uniform(0) as N;
+  readonly time: N;
+
+  /** When set, the finished frame goes here instead of the canvas (pictures in headless browsers). */
+  mirror: RenderTarget | null = null;
+
+  private readonly renderer: WebGPURenderer;
+  private readonly quality: Quality;
+
+  constructor(renderer: WebGPURenderer, quality: Quality, lights: LightGrid, sky: Sky, time: N) {
+    this.renderer = renderer; this.quality = quality; this.time = time;
+    this.depth = new DepthTexture(4, 4, FloatType);
+    this.depth.minFilter = this.depth.magFilter = NearestFilter;
+    const buf = (share: number, o = {}) => { const b = new Buf(share, o); this.all.push(b); return b; };
+    this.sceneBuf = buf(1, { depthBuffer: true, depthTexture: this.depth });
+    this.ao = buf(0.5, { format: RGFormat }); this.aoBlur = buf(0.5, { format: RGFormat });
+    this.fog = buf(quality.fogScale); this.fogBlurA = buf(quality.fogScale); this.fogBlurB = buf(quality.fogScale);
+    this.fxBuf = buf(quality.fxScale);
+    this.hdr = buf(1);
+    for (let i = 0; i < quality.bloomLevels; i++) { this.down.push(buf(0.5 ** (i + 1))); if (i < quality.bloomLevels - 1) this.up.push(buf(0.5 ** (i + 1))); }
+    this.ldr = buf(1, { type: UnsignedByteType });
+
+    if (quality.ao) {
+      this.passes.push({ quad: pass('ao', this.aoNode()), to: this.ao });
+      this.passes.push({ quad: pass('ao blur', this.aoBlurNode()), to: this.aoBlur });
+    }
+    this.passes.push({ quad: pass('fog', this.fogNode(lights, sky)), to: this.fog });
+    this.passes.push({ quad: pass('fog blur x', this.blurNode(this.fog, 1, 0)), to: this.fogBlurA });
+    this.passes.push({ quad: pass('fog blur y', this.blurNode(this.fogBlurA, 0, 1)), to: this.fogBlurB });
+    this.passes.push({ quad: pass('combine', this.combineNode()), to: this.hdr });
+    for (let i = 0; i < quality.bloomLevels; i++) this.passes.push({ quad: pass(`bloom down ${i}`, this.downNode(i === 0 ? this.hdr : this.down[i - 1]!, i === 0)), to: this.down[i]! });
+    for (let i = quality.bloomLevels - 2; i >= 0; i--) this.passes.push({ quad: pass(`bloom up ${i}`, this.upNode(this.down[i]!, i === quality.bloomLevels - 2 ? this.down[i + 1]! : this.up[i + 1]!)), to: this.up[i]! });
+    this.passes.push({ quad: pass('grade', this.gradeNode()), to: this.ldr });
+    this.passes.push({ quad: pass('output', this.outputNode()), to: null });
+  }
+
+  /** Allocates every target for an internal size. Only on start and when the window changes. */
+  resize(w: number, h: number, outW: number, outH: number) {
+    for (const b of this.all) b.allocate(w, h);
+    this.outSize.value.set(outW, outH);
+    this.setScale(1);
+  }
+  setScale(k: number) { for (let i = 0; i < this.all.length; i++) this.all[i]!.setScale(k); }
+
+  render(scene: Scene, fxScene: Scene, camera: PerspectiveCamera) {
+    const r = this.renderer;
+    this.projInv.value.copy(camera.projectionMatrixInverse);
+    this.viewInv.value.copy(camera.matrixWorld);
+    this.camPos.value.setFromMatrixPosition(camera.matrixWorld);
+    this.projScale.value = camera.projectionMatrix.elements[5]! * 0.5;
+    r.setRenderTarget(this.sceneBuf.rt);
+    r.render(scene, camera);
+    r.setRenderTarget(this.fxBuf.rt);
+    r.render(fxScene, camera);
+    for (let i = 0; i < this.passes.length; i++) {
+      const p = this.passes[i]!;
+      r.setRenderTarget(p.to ? p.to.rt : this.mirror);
+      p.quad.render(r);
+    }
+  }
+
+  // ---- shared lookups -------------------------------------------------------------------------
+
+  private depthAt(p: N): N { return (textureLoad(this.depth, ivec2(p.clamp(0, 0.99999).mul(this.sceneBuf.px).floor())) as N).r; }
+  /** View position of the pixel under p, taken at that pixel's centre so depth and direction always agree. */
+  private viewPos(p: N): N {
+    const i: N = p.clamp(0, 0.99999).mul(this.sceneBuf.px).floor().toVar();
+    return getViewPosition(i.add(0.5).div(this.sceneBuf.px), (textureLoad(this.depth, ivec2(i)) as N).r, this.projInv);
+  }
+
+  /**
+   * For materials in `fxScene`: 0 where the fragment is behind the world, rising to 1 once it is
+   * `distance` metres in front of it. Multiply it into the opacity. Materials that build their own
+   * `vertexNode` must pass their view-space z as a varying.
+   */
+  softDepth(distance: number | N, viewZ: N = positionView.z): N {
+    return Fn(() => {
+      const p: N = (screenCoordinate as N).xy.div(this.fxBuf.px);
+      const behind: N = this.viewPos(p).z;
+      return saturate(viewZ.sub(behind).div(distance));
+    })();
+  }
+
+  // ---- passes ---------------------------------------------------------------------------------
+
+  /** Scalable ambient obscurance (McGuire): eight taps on a spiral, normals rebuilt from depth. */
+  private aoNode(): N {
+    const TAPS = 9, R = 0.95;
+    return Fn(() => {
+      // Half-size pixels are centred on the corners of full-size ones; step off the corner.
+      const p: N = uv().sub(vec2(0.25).div(this.sceneBuf.px)).toVar();
+      const d: N = this.depthAt(p).toVar();
+      const out: N = vec4(1, -1000, 0, 1).toVar();
+      If(d.lessThan(1), () => {
+        const px: N = vec2(1).div(this.sceneBuf.px).toVar();
+        const P: N = this.viewPos(p).toVar();
+        const l: N = this.viewPos(p.sub(vec2(px.x, 0))).toVar(), r: N = this.viewPos(p.add(vec2(px.x, 0))).toVar();
+        const t: N = this.viewPos(p.sub(vec2(0, px.y))).toVar(), b: N = this.viewPos(p.add(vec2(0, px.y))).toVar();
+        const dx: N = select(abs(l.z.sub(P.z)).lessThan(abs(r.z.sub(P.z))), P.sub(l), r.sub(P)).toVar();
+        const dy: N = select(abs(t.z.sub(P.z)).lessThan(abs(b.z.sub(P.z))), t.sub(P), P.sub(b)).toVar();
+        const c: N = cross(dx, dy).toVar();
+        const n: N = c.div(max(length(c), 1e-9)).toVar();
+        const rad: N = this.projScale.mul(R).div(max(P.z.negate(), 0.1)).toVar();
+        const aspect: N = this.sceneBuf.px.y.div(this.sceneBuf.px.x);
+        const spin: N = interleavedGradientNoise((screenCoordinate as N).xy).mul(Math.PI * 2).toVar();
+        const sum: N = float(0).toVar();
+        Loop(TAPS, ({ i }: N) => {
+          const k: N = float(i).add(0.5).div(TAPS);
+          const a: N = k.mul(Math.PI * 2 * 3).add(spin);
+          const q: N = p.add(vec2(cos(a).mul(aspect), sin(a)).mul(k.mul(rad)));
+          const v: N = this.viewPos(q).sub(P).toVar();
+          const vv: N = dot(v, v), vn: N = dot(v, n);
+          const f: N = max(float(R * R).sub(vv), 0);
+          sum.addAssign(f.mul(f).mul(f).mul(max(vn.sub(0.03).div(vv.add(0.02)), 0)));
+        });
+        const ao: N = max(float(1).sub(sum.mul(this.aoStrength).mul(5 / (R ** 6 * TAPS))), 0);
+        out.assign(vec4(ao, P.z, 0, 1));
+      });
+      return out;
+    })();
+  }
+
+  private aoBlurNode(): N {
+    return Fn(() => {
+      const p: N = uv(), px: N = vec2(1).div(this.ao.px);
+      const c: N = this.ao.at(p).toVar();
+      const sum: N = c.r.toVar(), w: N = float(1).toVar();
+      for (const [x, y] of [[-1.5, -0.5], [0.5, -1.5], [1.5, 0.5], [-0.5, 1.5], [-2.5, 1.5], [2.5, -1.5], [1.5, 2.5], [-1.5, -2.5]] as const) {
+        const s: N = this.ao.at(p.add(px.mul(vec2(x, y)))).toVar();
+        const k: N = max(float(1).sub(abs(s.g.sub(c.g)).mul(1.6)), 0);
+        sum.addAssign(s.r.mul(k)); w.addAssign(k);
+      }
+      return vec4(sum.div(w), c.g, 0, 1);
+    })();
+  }
+
+  /** Marches the view ray through a low layer of haze, collecting key-light shafts and torch glow. */
+  private fogNode(lights: LightGrid, sky: Sky): N {
+    const { fogSteps, fogLights } = this.quality, TOP = 7;
+    return Fn(() => {
+      const p: N = uv();
+      const view: N = this.viewPos(p).toVar();
+      const world: N = this.viewInv.mul(vec4(view, 1)).xyz.toVar();
+      const ray: N = world.sub(this.camPos).toVar();
+      const dist: N = max(length(ray), 0.001).toVar();
+      const dir: N = ray.div(dist).toVar();
+      // The camera is always above the haze and looks down, so dir.y is safely negative.
+      const down: N = max(dir.y.negate(), 0.05);
+      const t0: N = max(this.camPos.y.sub(TOP).div(down), 0).toVar();
+      const t1: N = min(dist, this.camPos.y.add(0.5).div(down)).toVar();
+      const stepLen: N = max(t1.sub(t0), 0).div(fogSteps).toVar();
+      const jitter: N = interleavedGradientNoise((screenCoordinate as N).xy).toVar();
+      const light: N = vec3(0).toVar(), through: N = float(1).toVar();
+      // Forward scattering: shafts are brightest when we look towards their source.
+      const phase: N = pow(max(dot(dir, sky.direction).mul(0.5).add(0.5), 0.001), 3).mul(1.4).add(0.35).toVar();
+      Loop({ start: int(0), end: int(fogSteps), type: 'int', condition: '<', name: 'fogStep' }, ({ fogStep }: N) => {
+        const q: N = this.camPos.add(dir.mul(t0.add(float(fogStep).add(jitter).mul(stepLen)))).toVar();
+        const drift: N = sin(q.x.mul(0.55).add(this.time.mul(0.23))).mul(sin(q.z.mul(0.47).sub(this.time.mul(0.17)))).mul(sin(q.x.mul(0.19).sub(q.z.mul(0.23)).add(q.y.mul(0.8)))).mul(0.45).add(0.75);
+        const density: N = exp(max(q.y, 0).mul(-0.42)).mul(drift).add(0.10).mul(this.fogDensity).toVar();
+        const inLight: N = sky.irradianceAt(q).mul(phase).mul(this.shaftStrength).toVar();
+        if (fogLights > 0) inLight.addAssign(lights.irradianceAt(q, fogLights).mul(this.fogLightStrength));
+        inLight.addAssign(this.fogTint);
+        const amount: N = density.mul(stepLen);
+        light.addAssign(inLight.mul(amount).mul(through));
+        through.mulAssign(exp(amount.negate()));
+      });
+      return vec4(light, through);
+    })();
+  }
+
+  private blurNode(from: Buf, x: number, y: number): N {
+    return Fn(() => {
+      const p: N = uv(), px: N = vec2(x, y).div(from.px);
+      const s: N = from.at(p).mul(0.2270270270).toVar();
+      s.addAssign(from.at(p.add(px.mul(1.3846153846))).add(from.at(p.sub(px.mul(1.3846153846)))).mul(0.3162162162));
+      s.addAssign(from.at(p.add(px.mul(3.2307692308))).add(from.at(p.sub(px.mul(3.2307692308)))).mul(0.0702702703));
+      return s;
+    })();
+  }
+
+  private combineNode(): N {
+    return Fn(() => {
+      const p: N = uv();
+      const c: N = this.sceneBuf.at(p).rgb.toVar();
+      if (this.quality.ao) {
+        // Bright surfaces are lit directly, so they keep most of their light.
+        const ao: N = this.aoBlur.at(p).r, lum: N = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c.mulAssign(mix(ao, 1, saturate(lum.mul(0.7))));
+      }
+      const fog: N = this.fogBlurB.at(p).toVar(), fx: N = this.fxBuf.at(p).toVar();
+      c.assign(c.mul(fog.a).add(fog.rgb));
+      c.assign(c.mul(saturate(fx.a).oneMinus()).add(fx.rgb));
+      // Stops a single bad or infinite pixel from spreading through bloom.
+      return vec4(select(c.greaterThan(0), min(c, 200), vec3(0)), 1);
+    })();
+  }
+
+  /** 13-tap downsample. The first level weighs down fireflies and keeps mostly what is bright. */
+  private downNode(from: Buf, first: boolean): N {
+    return Fn(() => {
+      const p: N = uv(), px: N = vec2(1).div(from.px);
+      const s = (x: number, y: number): N => {
+        const c: N = from.at(p.add(px.mul(vec2(x, y)))).rgb;
+        if (!first) return c;
+        const v: N = c.toVar();
+        return v.div(max(v.r, max(v.g, v.b)).mul(0.12).add(1));
+      };
+      const inner: N = s(-1, -1).add(s(1, -1)).add(s(-1, 1)).add(s(1, 1)).mul(0.125);
+      const outer: N = s(-2, -2).add(s(2, -2)).add(s(-2, 2)).add(s(2, 2)).mul(0.03125);
+      const cross_: N = s(0, -2).add(s(-2, 0)).add(s(2, 0)).add(s(0, 2)).mul(0.0625);
+      const c: N = inner.add(outer).add(cross_).add(s(0, 0).mul(0.125)).toVar();
+      if (first) { const b: N = max(c.r, max(c.g, c.b)); c.mulAssign(smoothstep(0.25, 1.4, b).mul(0.92).add(0.08)); }
+      return vec4(c, 1);
+    })();
+  }
+
+  private upNode(same: Buf, below: Buf): N {
+    return Fn(() => {
+      const p: N = uv(), px: N = vec2(1).div(below.px);
+      const s = (x: number, y: number): N => below.at(p.add(px.mul(vec2(x, y)))).rgb;
+      const wide: N = s(0, 0).mul(4).add(s(-1, 0).add(s(1, 0)).add(s(0, -1)).add(s(0, 1)).mul(2)).add(s(-1, -1)).add(s(1, -1)).add(s(-1, 1)).add(s(1, 1)).div(16);
+      return vec4(same.at(p).rgb.add(wide), 1);
+    })();
+  }
+
+  private gradeNode(): N {
+    return Fn(() => {
+      const p: N = uv();
+      const c: N = this.hdr.at(p).rgb.toVar();
+      c.addAssign(this.up[0]!.at(p).rgb.mul(this.bloomStrength));
+      c.addAssign(vec3(1.0, 0.62, 0.3).mul(this.flare));
+      const e: N = p.sub(0.5).mul(vec2(1.05, 1.15)), r2: N = dot(e, e);
+      c.mulAssign(float(1).sub(saturate(r2.mul(this.vignette.add(this.despair.mul(1.6)).mul(2.2)))));
+      const t: N = (acesFilmicToneMapping as N)(c, this.exposure).toVar();
+      // Cold shadows against warm light; the split is what makes the flames read as heat.
+      const y: N = dot(t, vec3(0.2126, 0.7152, 0.0722)).toVar();
+      t.assign(t.mul(mix(vec3(0.90, 0.99, 1.13), vec3(1.05, 1.0, 0.93), smoothstep(0.02, 0.45, y))));
+      t.assign(max(mix(vec3(y), t, this.saturation.mul(float(1).sub(this.despair.mul(0.75)))), 0));
+      // sRGB encoding by hand: the canvas is written as is.
+      const lo: N = t.mul(12.92), hi: N = pow(max(t, 0.0031308), 1 / 2.4).mul(1.055).sub(0.055);
+      const s: N = saturate(select(t.lessThanEqual(0.0031308), lo, hi)).toVar();
+      const grain: N = interleavedGradientNoise((screenCoordinate as N).xy.add(floor(this.time.mul(24).mod(16)).mul(5.588))).sub(0.5);
+      s.addAssign(grain.mul(1.6 / 255));
+      return vec4(s, dot(s, vec3(0.299, 0.587, 0.114)));
+    })();
+  }
+
+  /** FXAA in the style of its console version, then a light sharpen that follows the upscale. */
+  private outputNode(): N {
+    return Fn(() => {
+      const p: N = uv(), px: N = vec2(1).div(this.ldr.px).toVar();
+      const mid: N = this.ldr.at(p).toVar();
+      const nw: N = this.ldr.at(p.add(px.mul(vec2(-0.5, -0.5)))).a, ne: N = this.ldr.at(p.add(px.mul(vec2(0.5, -0.5)))).a;
+      const sw: N = this.ldr.at(p.add(px.mul(vec2(-0.5, 0.5)))).a, se: N = this.ldr.at(p.add(px.mul(vec2(0.5, 0.5)))).a;
+      const lo: N = min(mid.a, min(min(nw, ne), min(sw, se))).toVar(), hi: N = max(mid.a, max(max(nw, ne), max(sw, se))).toVar();
+      const out: N = mid.rgb.toVar();
+      If(hi.sub(lo).greaterThan(max(hi.mul(0.125), 0.025)), () => {
+        const d: N = vec2(sw.add(se).sub(nw.add(ne)), nw.add(sw).sub(ne.add(se))).toVar();
+        const reduce: N = max(nw.add(ne).add(sw).add(se).mul(0.03125), 0.0078125);
+        const k: N = float(1).div(min(abs(d.x), abs(d.y)).add(reduce));
+        d.assign(d.mul(k).clamp(-8, 8).mul(px));
+        const a: N = this.ldr.at(p.add(d.mul(-1 / 6))).add(this.ldr.at(p.add(d.mul(1 / 6)))).mul(0.5).toVar();
+        const b: N = a.mul(0.5).add(this.ldr.at(p.add(d.mul(-0.5))).add(this.ldr.at(p.add(d.mul(0.5)))).mul(0.25)).toVar();
+        out.assign(select(b.a.lessThan(lo).or(b.a.greaterThan(hi)), a.rgb, b.rgb));
+      }).Else(() => {
+        const around: N = this.ldr.at(p.add(px.mul(vec2(0, -1)))).rgb.add(this.ldr.at(p.add(px.mul(vec2(0, 1)))).rgb).add(this.ldr.at(p.add(px.mul(vec2(-1, 0)))).rgb).add(this.ldr.at(p.add(px.mul(vec2(1, 0)))).rgb).mul(0.25);
+        out.assign(saturate(mid.rgb.add(mid.rgb.sub(around).mul(0.28))));
+      });
+      return vec4(out, 1);
+    })();
+  }
+
+  dispose() { for (const b of this.all) b.rt.dispose(); for (const p of this.passes) (p.quad.material as NodeMaterial).dispose(); }
+}

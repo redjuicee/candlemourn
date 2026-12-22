@@ -1,0 +1,97 @@
+import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Matrix4, Mesh, Vector3 } from 'three/webgpu';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+export interface KitPiece { geometry: BufferGeometry; /** wick positions, x y z each */ flames: number[]; triangles: number }
+const [SLAB, BRICK, TRIM, ROUGH, WAX, IRON, WOOD, BONE] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+
+/** Reads kit.glb. Pieces it lacks (or all of them, when the file is missing) become plain boxes of about the right size. */
+export async function loadKit(): Promise<(name: string) => KitPiece> {
+  const pieces = new Map<string, KitPiece>();
+  try {
+    const res = await fetch('./assets/kit.glb'), buf = res.ok ? await res.arrayBuffer() : null;
+    if (buf && buf.byteLength > 20 && new DataView(buf).getUint32(0, true) === 0x46546c67) {
+      const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, '');
+      scene.updateMatrixWorld(true);
+      const v = new Vector3(), inv = new Matrix4();
+      scene.traverse((o) => {
+        const m = o as Mesh;
+        if (!m.isMesh) return;
+        const owner = m.name && !/^mesh/i.test(m.name) ? m : m.parent!, src = m.geometry, n = src.getAttribute('position').count;
+        // Pieces may be laid out side by side in the file: use the geometry in the piece's own space.
+        const read = (key: string, size: number, fill: number) => { const a = src.getAttribute(key), out = new Float32Array(n * size).fill(fill); if (a) for (let i = 0; i < n; i++) for (let k = 0; k < Math.min(size, a.itemSize); k++) out[i * size + k] = a.getComponent(i, k); return new BufferAttribute(out, size); };
+        const g = new BufferGeometry();
+        for (const [k, s, f] of [['position', 3, 0], ['normal', 3, 0], ['uv', 2, 0], ['uv1', 2, 0], ['color', 4, 1]] as const) g.setAttribute(k, read(k, s, f));
+        if (src.index) g.setIndex(new BufferAttribute(n > 65535 ? new Uint32Array(src.index.array) : new Uint16Array(src.index.array), 1));
+        // Quantised files carry their scale on the node; keep it, drop only the layout offset of the piece.
+        const local = new Matrix4().copy(m.matrixWorld), root = new Vector3().setFromMatrixPosition(owner === m ? m.matrixWorld : owner.matrixWorld);
+        const quantised = src.getAttribute('position').normalized;
+        if (quantised || owner !== m) g.applyMatrix4(owner === m ? local : inv.copy(owner.matrixWorld).invert().multiply(local));
+        const flames: number[] = [];
+        const holder = owner === m ? m : owner;
+        holder.traverse((c) => { if (/^flame/i.test(c.name)) { c.getWorldPosition(v); if (owner !== m) v.sub(root); flames.push(v.x, v.y, v.z); } });
+        pieces.set(owner.name, { geometry: g, flames, triangles: (g.index?.count ?? n) / 3 });
+      });
+    }
+  } catch (e) { console.warn('kit.glb could not be read, using boxes', e); }
+  return (name) => { let p = pieces.get(name); if (!p) { p = fallback(name); pieces.set(name, p); } return p; };
+}
+
+/** Box-projected UVs (1 unit = 2 m), one texture layer, simple baked occlusion near the floor. */
+function finish(g: BufferGeometry, layer: number, glow = 0, waxMask = 0): BufferGeometry {
+  const p = g.getAttribute('position'), nr = g.getAttribute('normal'), n = p.count, uv = new Float32Array(n * 2), uv1 = new Float32Array(n * 2), col = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const ax = Math.abs(nr.getX(i)), ay = Math.abs(nr.getY(i)), az = Math.abs(nr.getZ(i)), x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (ay >= ax && ay >= az) { uv[i * 2] = x / 2; uv[i * 2 + 1] = z / 2; } else if (ax > az) { uv[i * 2] = z / 2; uv[i * 2 + 1] = y / 2; } else { uv[i * 2] = x / 2; uv[i * 2 + 1] = y / 2; }
+    uv1[i * 2] = layer; uv1[i * 2 + 1] = glow;
+    col[i * 4] = Math.min(1, 0.55 + Math.max(0, y) * 0.35); col[i * 4 + 1] = 0; col[i * 4 + 2] = waxMask; col[i * 4 + 3] = 0.5;
+  }
+  const out = new BufferGeometry();
+  out.setAttribute('position', p); out.setAttribute('normal', nr); out.setAttribute('uv', new BufferAttribute(uv, 2)); out.setAttribute('uv1', new BufferAttribute(uv1, 2)); out.setAttribute('color', new BufferAttribute(col, 4)); out.setIndex(g.index);
+  return out;
+}
+function join(parts: BufferGeometry[]): BufferGeometry {
+  const out = new BufferGeometry(), idx: number[] = [];
+  let base = 0;
+  for (const g of parts) { for (let i = 0; i < g.index!.count; i++) idx.push(g.index!.getX(i) + base); base += g.getAttribute('position').count; }
+  for (const k of ['position', 'normal', 'uv', 'uv1', 'color']) { const s = parts[0]!.getAttribute(k).itemSize; out.setAttribute(k, new BufferAttribute(new Float32Array(parts.flatMap((g) => Array.from(g.getAttribute(k).array))), s)); }
+  out.setIndex(idx);
+  return out;
+}
+const box = (w: number, h: number, d: number, x: number, y: number, z: number, layer: number, glow = 0, wax = 0) => finish(new BoxGeometry(w, h, d, Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), 1).translate(x, y, z), layer, glow, wax);
+const cyl = (r0: number, r1: number, h: number, y: number, layer: number, sides = 12, glow = 0) => finish(new CylinderGeometry(r1, r0, h, sides, Math.max(1, Math.round(h))).translate(0, y + h / 2, 0), layer, glow);
+
+function fallback(name: string): KitPiece {
+  let parts: BufferGeometry[], flames: number[] = [];
+  const is = (s: string) => name.startsWith(s);
+  if (is('floor')) parts = [box(1.98, 0.2, 1.98, 0, -0.1, 0, name === 'floor_grate' ? IRON : SLAB)];
+  else if (is('wall_torch')) { parts = [box(0.08, 0.5, 0.08, 0, 1.85, 0.12, IRON), box(0.2, 0.08, 0.2, 0, 2.06, 0.2, IRON)]; flames = [0, 2.14, 0.2]; }
+  else if (name === 'wall_low') parts = [box(2, 0.85, 0.5, 0, 0.42, -0.25, BRICK), box(2, 0.08, 0.56, 0, 0.88, -0.25, TRIM)];
+  else if (is('wall')) parts = [box(2, 3.7, 0.5, 0, 1.85, -0.25, BRICK), box(2, 0.35, 0.62, 0, 0.17, -0.25, TRIM), box(2, 0.3, 0.66, 0, 3.8, -0.25, TRIM), box(0.3, 3.5, 0.2, -0.85, 1.9, 0.05, TRIM)];
+  else if (name === 'corner_low') parts = [box(0.7, 0.95, 0.7, 0, 0.47, 0, TRIM)];
+  else if (is('corner')) parts = [box(0.7, 4.4, 0.7, 0, 2.2, 0, TRIM)];
+  else if (name === 'pillar_broken') parts = [cyl(0.55, 0.5, 0.4, 0, TRIM), cyl(0.38, 0.36, 1.7, 0.4, TRIM)];
+  else if (is('pillar')) parts = [cyl(0.6, 0.52, 0.45, 0, TRIM, 8), cyl(0.36, 0.36, 4, 0.45, TRIM), cyl(0.38, 0.62, 0.55, 4.45, TRIM, 8)];
+  else if (is('arch')) parts = [box(0.7, 4.4, 0.8, -2.2, 2.2, 0, TRIM), box(0.7, 4.4, 0.8, 2.2, 2.2, 0, TRIM), box(4, 0.7, 0.7, 0, 4.05, 0, TRIM)];
+  else if (is('gate')) parts = [-1.75, -1.25, -0.75, -0.25, 0.25, 0.75, 1.25, 1.75].map((x) => box(0.07, 3.5, 0.07, x, 1.75, 0, IRON)).concat([box(4, 0.1, 0.1, 0, 1, 0, IRON), box(4, 0.1, 0.1, 0, 2.6, 0, IRON)]);
+  else if (is('stairs')) parts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => box(4, 0.2 + i * 0.2, 0.5, 0, 0.1 + i * 0.1, 1.75 - i * 0.5, SLAB));
+  else if (is('brazier')) { parts = [cyl(0.24, 0.08, 0.75, 0, IRON, 6), cyl(0.2, 0.42, 0.32, 0.75, IRON, 10), cyl(0.36, 0.34, 0.05, 1.03, ROUGH, 10, 0.9)]; flames = [0, 1.12, 0]; }
+  else if (is('vigil_lamp')) { parts = [cyl(0.5, 0.4, 0.3, 0, TRIM, 8), cyl(0.1, 0.08, 1.6, 0.3, IRON, 8), cyl(0.2, 0.34, 0.3, 1.9, IRON, 8), cyl(0.12, 0.1, 0.3, 2.1, WAX, 8)]; flames = [0, 2.46, 0]; }
+  else if (is('candles')) { parts = [cyl(0.42, 0.34, 0.05, 0, WAX, 10), cyl(0.07, 0.06, 0.36, 0.04, WAX, 8), finish(new CylinderGeometry(0.05, 0.06, 0.24, 8).translate(0.18, 0.16, 0.08), WAX), finish(new CylinderGeometry(0.05, 0.06, 0.16, 8).translate(-0.12, 0.12, 0.17), WAX)]; flames = [0, 0.44, 0, 0.18, 0.32, 0.08, -0.12, 0.24, 0.17]; }
+  else if (is('candelabrum')) { parts = [cyl(0.25, 0.06, 0.15, 0, IRON, 8), cyl(0.035, 0.03, 1.45, 0.15, IRON, 6), box(0.7, 0.05, 0.05, 0, 1.45, 0, IRON)]; flames = [-0.33, 1.68, 0, 0, 1.78, 0, 0.33, 1.68, 0]; }
+  else if (is('sarcophagus')) parts = [box(1.1, 0.75, 2.2, 0, 0.37, 0, TRIM), box(1.25, 0.2, 2.35, name.endsWith('open') ? 0.5 : 0, 0.85, 0, TRIM)];
+  else if (is('great_candle')) { parts = [cyl(1.9, 1.5, 0.6, 0, WAX, 20), cyl(1.45, 1.25, 5.6, 0.6, WAX, 20), cyl(1.25, 1.0, 0.4, 6.2, WAX, 20, 0.4)]; flames = [0, 6.9, 0]; }
+  else if (is('vat')) parts = [cyl(0.8, 0.95, 0.9, 0, IRON, 14), cyl(0.86, 0.86, 0.04, 0.88, WAX, 14, 0.8)];
+  else if (is('bell')) parts = [finish(new ConeGeometry(0.95, 1.3, 14, 1, true).rotateX(Math.PI).translate(0, 0.65, 0), IRON), cyl(0.7, 0.72, 0.05, 1.0, WAX, 14, 0.25)];
+  else if (is('chain')) parts = [box(0.05, 4, 0.05, 0, 4, 0, IRON)];
+  else if (is('drip')) parts = [box(0.5, 1.6, 0.1, 0, 0.8, 0.05, WAX), box(0.2, 2.4, 0.08, 0.2, 1.2, 0.05, WAX)];
+  else if (is('chest')) parts = [box(0.9, 0.5, 0.55, 0, 0.25, 0, WOOD), name.endsWith('open') ? box(0.92, 0.5, 0.12, 0, 0.7, -0.3, WOOD) : box(0.92, 0.18, 0.58, 0, 0.58, 0, IRON)];
+  else if (is('rubble')) parts = [finish(new BoxGeometry(0.7, 0.4, 0.5).rotateY(0.4).translate(0, 0.18, 0), ROUGH), finish(new BoxGeometry(0.35, 0.3, 0.4).rotateY(1.1).translate(0.5, 0.13, 0.25), ROUGH), finish(new BoxGeometry(0.3, 0.2, 0.25).rotateY(2).translate(-0.45, 0.09, 0.2), ROUGH)];
+  else if (is('banner')) parts = [box(0.9, 2.2, 0.03, 0, 2.6, 0.06, BONE)];
+  else if (is('bones') || is('shoes')) parts = [box(0.35, 0.08, 0.1, 0, 0.04, 0, BONE), box(0.1, 0.1, 0.3, 0.2, 0.05, 0.1, BONE)];
+  else if (is('barrel')) parts = [cyl(0.32, 0.32, 0.9, 0, WOOD, 12)];
+  else if (is('table') || is('bench') || is('lectern') || is('mould_rack')) parts = [box(1.5, 0.08, is('bench') ? 0.35 : 0.8, 0, is('bench') ? 0.45 : 0.85, 0, WOOD), box(0.08, 0.8, 0.3, -0.6, 0.4, 0, WOOD), box(0.08, 0.8, 0.3, 0.6, 0.4, 0, WOOD)];
+  else parts = [box(0.7, 0.7, 0.7, 0, 0.35, 0, WOOD)];
+  const geometry = parts.length > 1 ? join(parts) : parts[0]!;
+  return { geometry, flames, triangles: geometry.index!.count / 3 };
+}
