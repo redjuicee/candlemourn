@@ -2,7 +2,7 @@
  * Plays the same Mourner through several nights in a row, with the game's own pennies, shelves, dipping pot, bundle and saves.
  * She goes home at the start of every later night and once after each lamp, sells what she won't wear, buys what is clearly
  * better and spends the rest on making things stronger. She goes in and out by the real doors; the walk from person to person in the house is left out.
- *   node test/bot/economy.ts [--seeds 12] [--nights 5] [--who careless,average,good] [--class mourner] [--set NIGHT.hp=0.2,TRADE.buy=6] [--out file.json]
+ *   node test/bot/economy.ts [--seeds 12] [--nights 5] [--who careless,average,good] [--class mourner] [--sit 14] [--likes smallLights,window,-soup] [--set NIGHT.hp=0.2,TRADE.buy=6] [--out file.json]
  */
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -145,7 +145,7 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
     bot.errand = !within && !ps.dead && ((PLAY.home > 0 && g.level.lampsLit > visits) || (PLAY.home > 1 && near < 30 && (share < 0.85 || ps.chrism === 0)) || (PLAY.home > 1 && bot.errand && near < 50 && share < 0.99));
     end = rec.step(STEP);
     // In a sitting going out costs a stub, and with the last one it is over.
-    if (g.run.over && g.level.state !== 'dead') end ??= rec.end('out of stubs', '');
+    if (g.run.over) end = rec.end('out of stubs', '');
     if (process.env.TRACE && end && end !== 'finished') console.log(who, seed, n + 1, end, 'at', Transform.x[g.player]!.toFixed(1), Transform.z[g.player]!.toFixed(1), g.level.place, 'lamps', g.level.lampsLit, 'doing', bot.doing, JSON.stringify(bot.goal), 'fetch', !!bot.fetch);
   }
   const q = rec.r;
@@ -169,24 +169,27 @@ export function campaign(who: string, seed: number, nights: number, cls = 0, sit
   return out;
 }
 
+/** She takes the first of these she is offered, and otherwise anything. With a `-` in front of it she takes that one only when there is nothing else. */
+const liking = (ids: string[]) => (ids.length ? (kind: number) => { const id = KINDNESS_IDS[kind]!, at = ids.indexOf(id); return at >= 0 ? ids.length - at : ids.includes('-' + id) ? -1 : 0; } : null);
+
 function trySet(list: string[]) {
   for (const s of list) { const [path, v] = s.split('=') as [string, string], keys = path.split('.'), key = keys.pop()!; let at = SETTINGS as unknown as Record<string, unknown>; for (const k of keys) at = at?.[k] as Record<string, unknown>; if (typeof at?.[key] !== 'number') throw new Error(`no number at ${path}`); at[key] = +v!; }
 }
 
 if (!isMainThread && workerData?.economy) {
   trySet(workerData.settings as string[]);
-  parentPort!.on('message', (j: { who: string; seed: number }) => parentPort!.postMessage({ who: j.who, seed: j.seed, nights: campaign(j.who, j.seed, workerData.nights as number, workerData.cls as number, workerData.sit as number) }));
+  parentPort!.on('message', (j: { who: string; seed: number }) => parentPort!.postMessage({ who: j.who, seed: j.seed, nights: campaign(j.who, j.seed, workerData.nights as number, workerData.cls as number, workerData.sit as number, liking(workerData.wants as string[])) }));
   parentPort!.postMessage('ready');
 } else if (process.argv[1]?.endsWith('economy.ts')) {
   const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
-  const settings = arg('set', '').split(',').filter(Boolean), nights = Number(arg('nights', '5')), whos = arg('who', 'careless,average,good').split(','), sit = Number(arg('sit', '0')), cls = classNamed(arg('class', 'mourner'));
+  const settings = arg('set', '').split(',').filter(Boolean), nights = Number(arg('nights', '5')), whos = arg('who', 'careless,average,good').split(','), sit = Number(arg('sit', '0')), cls = classNamed(arg('class', 'mourner')), wants = arg('likes', '').split(',').filter(Boolean);
   if (settings.length) console.log(`Trying: ${settings.join(', ')}`);
   const jobs = Array.from({ length: Number(arg('seeds', '12')) }, (_, i) => whos.map((who) => ({ who, seed: i + 1 }))).flat(), done: { who: string; seed: number; nights: Night[] }[] = [];
   let next = 0;
   // Stopped early, it still tells what it has.
   process.on('SIGTERM', () => { report(); process.exit(0); });
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), jobs.length) }, () => new Promise<void>((ok, fail) => {
-    const w = new Worker(new URL(import.meta.url), { workerData: { economy: true, settings, nights, cls, sit } });
+    const w = new Worker(new URL(import.meta.url), { workerData: { economy: true, settings, nights, cls, sit, wants } });
     w.on('error', fail);
     w.on('message', (m) => { if (m !== 'ready') done.push(m); if (next < jobs.length) w.postMessage(jobs[next++]); else { void w.terminate(); ok(); } });
   })));
