@@ -3,6 +3,7 @@ import { BIDDER, BIDDER_SAYS } from './words/bidder.ts';
 import { RINGER, RINGER_SAYS } from './words/ringer.ts';
 import { SEXTON, SEXTON_SAYS } from './words/sexton.ts';
 import { TELLER, TELLER_SAYS } from './words/teller.ts';
+import { DEAD_NAMES_WEIR, FINISHED_WEIR } from './words/weir.ts';
 
 /**
  * Every word the game shows. Plain data and a few pure helpers. What belongs to one of the four other classes alone is in words/.
@@ -20,7 +21,7 @@ import { TELLER, TELLER_SAYS } from './words/teller.ts';
 
 export type PlaceId = 'stair' | 'well' | 'pouring' | 'belfry' | 'names' | 'ninth' | 'keeping' | 'house'
   | 'landing' | 'towpath' | 'nets' | 'lane' | 'eels' | 'race' | 'wheelhouse';
-export type FinishedKind = 'tallowed' | 'hound' | 'chandler' | 'tollman';
+export type FinishedKind = 'tallowed' | 'hound' | 'chandler' | 'tollman' | 'drowned' | 'eelwife' | 'lockman';
 export type SlotId = 'snuffer' | 'shroud' | 'lantern' | 'ring' | 'hood' | 'gloves' | 'boots' | 'brooch';
 export type RarityId = 'plain' | 'kept' | 'cherished';
 export type SkillId = 'reap' | 'lance' | 'censer' | 'vigil' | 'snuff' | 'dawnfall' | 'wickstep' | 'chrism';
@@ -177,6 +178,9 @@ export const FINISHED: readonly Finished[] = [
   { name: 'Ebb Thornley', line: 'who could not close his hands by the end', kind: 'tollman' },
   { name: 'Gaffer Noakes', line: 'never once thanked for midnight', kind: 'tollman' },
   { name: 'Edmer Sallis', line: 'who rang for his wife, and kept time', kind: 'tollman' },
+
+  // The river's. Only at the Weir.
+  ...FINISHED_WEIR,
 ];
 
 /** What is shown at the edge of the screen. FINISHED_SHOWN[i] belongs to FINISHED[i]. */
@@ -216,7 +220,7 @@ export function dealFinished(random: () => number): Record<FinishedKind, number[
     }
     return s + random() * 0.25;
   });
-  const decks: Record<FinishedKind, number[]> = { tallowed: [], hound: [], chandler: [], tollman: [] };
+  const decks: Record<FinishedKind, number[]> = { tallowed: [], hound: [], chandler: [], tollman: [], drowned: [], eelwife: [], lockman: [] };
   FINISHED.forEach((f, i) => decks[f.kind].push(i));
   for (const deck of Object.values(decks)) deck.sort((a, b) => score[a]! - score[b]!);
   return decks;
@@ -362,6 +366,7 @@ export const LAMP_MEMORIES: readonly string[] = [
 /** What hovering over one of the dead says, by kind. */
 export const DEAD_NAMES: Readonly<Record<FinishedKind, string>> = {
   tallowed: 'Tallowed', hound: 'Wickhound', chandler: 'Chandler', tollman: 'Tollman',
+  ...DEAD_NAMES_WEIR,
 };
 
 // ---------------------------------------------------------------------------------------------

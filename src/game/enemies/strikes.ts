@@ -1,6 +1,7 @@
 import { Ev, HitFlag } from '../../core/events.ts';
 import { Corpse, Elite, Fighter, Health, Transform } from '../components.ts';
 import { damage } from '../damage.ts';
+import { Mind } from './mind.ts';
 import { allies, blow, findAllies, resetAllies, strikeAllies } from './allies.ts';
 import { TRAITS_DO } from '../data/enemies.ts';
 import { Trait } from '../data/nights.ts';
@@ -112,7 +113,7 @@ export function stepStrikes(g: Game, addZone: AddZone) {
       const ox = px - x[i]!, oz = pz - z[i]!, d = Math.sqrt(ox * ox + oz * oz);
       if (d > 0.05) { ux = ox / d; uz = oz / d; }
     }
-    if (damage(g, p, by, dmg[i]!, dmg[i]! > Health.max[p]! * 0.1 ? HitFlag.Heavy : 0, ux, uz, push[i]!) > 0) { landed.skill = skill[i]!; landed.owner = by; landed.time = g.time; }
+    if (damage(g, p, by, dmg[i]!, dmg[i]! > Health.max[p]! * 0.1 ? HitFlag.Heavy : 0, ux, uz, push[i]!) > 0) { landed.skill = skill[i]!; landed.owner = by; landed.time = g.time; if (by >= 0) Mind.touched[by] = g.time; }
   }
 }
 

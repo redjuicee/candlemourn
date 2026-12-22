@@ -41,7 +41,7 @@ export function pick(g: Game, e: number): number {
   if (now >= 0 && !isAlly(g, now)) now = -1;
   if (allies.count === 0 || ctx.playerDead || st < S.Alert || st === S.Return || st === S.Calm) { Mind.ally[e] = Mind.hitBy[e] = 0; return -1; }
   // A blow that has begun is seen through, and so is a run in.
-  if (st === S.Attack || st === S.Rush || st === S.Baulk || st === S.Stuck) return keep(g, e, now);
+  if (st === S.Attack || st === S.Rush || st === S.Baulk || st === S.Stuck || st === S.Hold) return keep(g, e, now);
   const by = g.world.deref(Mind.hitBy[e]!);
   Mind.hitBy[e] = 0;
   if (now < 0 && isAlly(g, by) && far(e, by) < ALLIES.look && clear(g, e, by)) return take(g, e, by);

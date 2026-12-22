@@ -12,6 +12,7 @@ import { xpAt } from '../data/enemies.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
 import { FLAME, LANTERN, PLAYER, levelCap, xpFor } from '../data/skills.ts';
 import { herLight } from '../foes.ts';
+import { netted } from '../held.ts';
 import { Button, type Game, type System } from '../game.ts';
 import { Bar, BAR_COUNT, Clip, Side, SkillId } from '../ids.ts';
 import { burningNear, shake } from '../systems/combat.ts';
@@ -196,7 +197,8 @@ function readOrders(g: Game, dt: number) {
   // Held, the right button goes on by itself.
   if (P.buf === 0 && held & Button.Second && readiness(g, kit.bar[Bar.Second]!, 0) !== Ready.No) { P.buf = kit.bar[Bar.Second]!; P.bufButton = Button.Second; P.bufLeft = PLAYER.buffer; }
 
-  if (held & Button.Stand && held & Button.Move) {
+  // Under a net there is nowhere to go: the button that walks is a hand that tears at it.
+  if (held & Button.Move && (held & Button.Stand || netted())) {
     P.standUntil = g.time + PLAYER.buffer; P.going = false; P.target = 0; P.loot = 0; P.fighting = true;
     return;
   }

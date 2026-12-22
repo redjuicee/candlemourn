@@ -84,6 +84,16 @@ export const Ev = {
   TraitDone: 37,
   /** A stub of candle burned down (docs/NIGHTS.md, 4). c: how many are left */
   Stub: 38,
+  /**
+   * An Eelwife's net (game/held.ts has its whole state). a: thrower, b: her, x/z: where it comes down or where she is.
+   * c: 0 it leaves the hand (v: height, w: seconds until it lands, dx/dz: direction), 1 it is over her (w: seconds at the most), 2 it caught nobody,
+   * 3 it is pulled in once (dx/dz: which way she goes, v: metres), 4 a blow has gone into it (v: how many more it needs), 5 she is out of it.
+   */
+  Net: 39,
+  /** Water, or a floor, that somebody comes up through. a: who, c: 0 out of water, 1 out of dry boards, x/y/z, v: size, w: seconds until it is on its feet */
+  Splash: 40,
+  /** One of the Drowned. a: who, b: her, c: 1 it takes hold (w: seconds at the most), 0 it has let go; v: how many hold her now; x/z: her */
+  Held: 41,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

@@ -236,7 +236,8 @@ const moreText = (n: number) => MORE[Math.min(99, n)]!;
 const NAMES: string[] = [];
 NAMES[ModelId.TallowedA] = NAMES[ModelId.TallowedB] = DEAD_NAMES.tallowed;
 NAMES[ModelId.Wickhound] = DEAD_NAMES.hound; NAMES[ModelId.Chandler] = DEAD_NAMES.chandler; NAMES[ModelId.Tollman] = DEAD_NAMES.tollman;
-const HEIGHT = [2, 2.05, 2.05, 1.35, 2.3, 3.3, 3.6];
+NAMES[ModelId.Drowned] = DEAD_NAMES.drowned; NAMES[ModelId.Eelwife] = DEAD_NAMES.eelwife; NAMES[ModelId.Lockman] = DEAD_NAMES.lockman;
+const HEIGHT = [2, 2.05, 2.05, 1.35, 2.3, 3.3, 3.6]; HEIGHT[ModelId.Drowned] = 1.85; HEIGHT[ModelId.Eelwife] = 2.15; HEIGHT[ModelId.Lockman] = 3.1;
 
 class Hover {
   private readonly on: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly bar: Scale; private readonly soft: Scale; private lag = 1;

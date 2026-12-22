@@ -14,6 +14,8 @@ export const S = {
   Circle: 20, Rush: 21, Baulk: 22, Retreat: 23, Flee: 24, Stuck: 25,
   /** One of the well-remembered at something of its own (systems/elites.ts): stands and looks at her until the time is up. */
   Call: 26,
+  /** One of the Drowned, with both arms round her (enemies/weir.ts). */
+  Hold: 27,
 } as const;
 
 /** What only the enemies need to know about an enemy, beside Brain. Same layout as a component. */
@@ -39,6 +41,8 @@ export const Mind = {
   yieldUntil: f(),
   /** Attack timing: when it lands and when it is over; what it is. */
   hitAt: f(), endAt: f(), skill: new Uint8Array(MAX_ENTITIES), landed: new Uint8Array(MAX_ENTITIES),
+  /** When a blow of its own last touched her, herself and not somebody of her company. */
+  touched: f(),
   /** General timers whose meaning belongs to one kind. */
   t0: f(), t1: f(), heading: f(), turnAt: f(), count: new Uint8Array(MAX_ENTITIES),
   /** Way home. */
@@ -56,7 +60,7 @@ export const Mind = {
 
 export function clearMind(e: number) {
   const m = Mind;
-  m.vx[e] = m.vz[e] = m.flinch[e] = m.wakeAt[e] = m.hurt[e] = m.t0[e] = m.t1[e] = m.heading[e] = m.turnAt[e] = m.gait[e] = m.yieldUntil[e] = m.hitAt[e] = m.endAt[e] = m.angle[e] = m.homeRot[e] = 0;
+  m.vx[e] = m.vz[e] = m.flinch[e] = m.wakeAt[e] = m.hurt[e] = m.t0[e] = m.t1[e] = m.heading[e] = m.turnAt[e] = m.gait[e] = m.yieldUntil[e] = m.hitAt[e] = m.endAt[e] = m.angle[e] = m.homeRot[e] = 0; m.touched[e] = -100;
   m.sees[e] = m.direct[e] = m.standing[e] = m.skill[e] = m.landed[e] = m.count[e] = m.wayCount[e] = m.wayAt[e] = m.pose[e] = 0;
   m.ally[e] = m.allyUntil[e] = m.hitBy[e] = m.ember[e] = m.again[e] = 0; m.quick[e] = m.rest[e] = 1;
   m.sensed[e] = -100; m.hurt[e] = -50; m.walk[e] = -1; m.ring[e] = -1; m.side[e] = 1; m.pathSlot[e] = -1;
@@ -132,7 +136,8 @@ export function readWorld(g: Game, dt: number, zones: Query, brains: Query) {
   }
 }
 
-export const isTallowed = (kind: number) => kind === ModelId.TallowedA || kind === ModelId.TallowedB;
+/** The small ones that come in crowds: the Tallowed, and at the Weir the Drowned. They stand in rings round her, follow a planted candle and get up off the floor. */
+export const isTallowed = (kind: number) => kind === ModelId.TallowedA || kind === ModelId.TallowedB || kind === ModelId.Drowned;
 
 /**
  * Whether the player can see it: what a 16:9 screen shows of the floor round her at the usual distance (engine/camera.ts: 52 degrees

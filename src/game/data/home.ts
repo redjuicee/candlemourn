@@ -24,7 +24,7 @@ export const YEARS = { finished: 1, big: 6, remembered: 10, lamp: 25, candle: 10
 
 export const PENNIES = {
   /** Left by the finished, by ModelId. */
-  dead: [0, 2, 2, 3, 4, 20, 0] as readonly number[],
+  dead: [0, 2, 2, 3, 4, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 20] as readonly number[],
   chest: 25, osmer: 150,
   /** Nobody can carry more. */
   most: 999_999,
