@@ -40,6 +40,8 @@ export const Clip = Object.fromEntries(CLIPS.map((c, i) => [c, i])) as { readonl
 export const SkillId = {
   None: 0,
   Reap: 1, Lance: 2, Censer: 3, Vigil: 4, Snuff: 5, Dawnfall: 6, Wickstep: 7, Chrism: 8,
+  /** The dead of the Long Field (enemies/gleaner.ts, crowman.ts, mower.ts). */
+  GleanerSnatch: 9, GleanerClod: 10, CrowmanStrike: 11, CrowmanBirds: 12, MowerOne: 13, MowerTwo: 14, MowerThree: 15,
   // The dead.
   TallowSwipe: 16, TallowLunge: 17, HoundLeap: 18, WaxLob: 19, WaxPuddle: 20, LadleSwipe: 21, TollSlam: 22, TollSweep: 23,
   /** What the well-remembered do besides (systems/elites.ts): Ev.TraitDone says which trait. */
@@ -86,12 +88,14 @@ const ONLY_IN: readonly (readonly ModelId[])[] = [
 ];
 /** Whether the Weir has its own dead (enemies/drowned.ts, eelwife.ts, lockman.ts). `cast` in world/weir.ts says who stands there for whom of the abbey's. This changes what is spawned and what is loaded together. */
 export const WEIR_DEAD: boolean = true;
-/** The same for the Long Field: `FIELD_CAST` in world/field.ts. Its models are 25 to 28 (Gleaner, Crowman, Mower, Harvey). */
-export const FIELD_DEAD: boolean = false;
+/** The same for the Long Field (enemies/gleaner.ts, crowman.ts, mower.ts): `FIELD_CAST` in world/field.ts. Its models are 25 to 28 (Gleaner, Crowman, Mower, Harvey). */
+export const FIELD_DEAD: boolean = true;
 /** Whose dead walk in an area: its own, or the abbey's until they are there. */
 const deadOf = (area: number) => ((area === AreaId.Weir && !WEIR_DEAD) || (area === AreaId.Field && !FIELD_DEAD) ? AreaId.Abbey : area);
+/** Whoever keeps the candle in a place that has no keeper of its own yet (enemies/keepers.ts): he is loaded there as well. */
+const STANDS_IN: Partial<Record<number, ModelId>> = { [AreaId.Field]: ModelId.Osmer };
 /** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). */
-export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => ONLY_IN.every((who, a) => a === deadOf(area) || !who.includes(id)));
+export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => STANDS_IN[area] === id || ONLY_IN.every((who, a) => a === deadOf(area) || !who.includes(id)));
 
 /** The seven places of the abbey, in the order of docs/LORE.md, the Late House, then the seven of the Weir and the seven of the Long Field in the same order. */
 export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house', 'landing', 'towpath', 'nets', 'lane', 'eels', 'race', 'wheelhouse',

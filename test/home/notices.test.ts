@@ -51,12 +51,14 @@ test('written when the night begins, also the first; a reload shows the same thr
 });
 
 test('a new place is written about as soon as the way is open, and nobody is sent where they can not go', () => {
-  const built = BUILT as AreaId[]; built.push(AreaId.Weir);
+  const built = BUILT as AreaId[], there = new Set<string>(); built.push(AreaId.Weir);
   try {
     const { g } = home(4); g.home.night = 4; g.home.board = writeBoard(g); assert.ok(g.home.board.every((n) => n.area === 0));
     const said = g.home.board[2]!, h = home(4); h.g.home.night = 4; h.g.home.board = writeBoard(h.g); h.g.home.picked = 2; h.g.events.emit(Ev.BossDead, -1); h.step(); assert.equal(h.g.home.candles[0], 1);
     assert.equal(h.g.home.board.filter((n) => n.area === AreaId.Weir).length, 1); assert.deepEqual(h.g.home.board[2], said, 'a promise is a promise');
-    for (let seed = 1; seed < 30; seed++) { const k = home(seed).g; k.home.night = 5; k.home.candles = [3, 0, 0]; const b = writeBoard(k); assert.equal(b.filter((n) => n.area === AreaId.Weir).length >= 1, true); assert.ok(b.every((n) => n.area === 0 || !['dogs', 'outing'].includes(CONDITION_IDS[n.condition]!))); }
+    for (let seed = 1; seed < 80; seed++) { const k = home(seed).g; k.home.night = 5; k.home.candles = [3, 0, 0]; const b = writeBoard(k); assert.equal(b.filter((n) => n.area === AreaId.Weir).length >= 1, true); for (const n of b) if (n.area === AreaId.Weir) there.add(CONDITION_IDS[n.condition]!); }
+    // Dogs went everywhere, and every place has a big one of its own.
+    assert.ok(there.has('dogs') && there.has('outing'), [...there].join());
     const s = savedNight(3); s.candles = [0, 0, 0]; assert.equal(nextNight(s, { ...notice('coffee'), area: AreaId.Weir }).run.area, 0);
   } finally { built.pop(); }
 });

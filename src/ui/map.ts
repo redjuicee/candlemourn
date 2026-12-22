@@ -359,7 +359,7 @@ export class MapView {
     const loot = this.loot!, dead = this.dead!;
     for (let i = 0; i < loot.count; i++) { const e = loot.ids[i]!, r = Loot.rarity[e]!; if (r > 0) f.put(r >= 2 ? 'cherished' : 'kept', Transform.x[e]!, Transform.z[e]!, 1, r >= 2 ? 0.9 + 0.2 * beat : 1); }
     for (let i = 0; i < dead.count; i++) {
-      const e = dead.ids[i]!, id = Model.id[e]!, ex = Transform.x[e]!, ez = Transform.z[e]!; if (id === ModelId.Osmer || Model.hidden[e] || g.world.has(e, Corpse)) continue;
+      const e = dead.ids[i]!, id = Model.id[e]!, ex = Transform.x[e]!, ez = Transform.z[e]!; if (id === ModelId.Osmer || Model.hidden[e] || (id === ModelId.Crowman && Model.flame[e] === 0) || g.world.has(e, Corpse)) continue;
       if (g.world.has(e, Elite)) { if (this.near(ex, ez)) f.put('remembered', ex, ez, 1, 0.94 + 0.12 * beat); continue; }
       const dx = ex - x, dz = ez - z, far = dx * dx + dz * dz; if (far > 225 || Brain.state[e]! < S.Alert || Brain.state[e] === S.Return || !this.near(ex, ez)) continue;
       f.put('dead', ex, ez, 0.9 * smooth(15, 9, Math.sqrt(far)));

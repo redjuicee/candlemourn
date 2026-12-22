@@ -1,4 +1,5 @@
 import { ModelId } from '../ids.ts';
+import { CROWMAN_SPEC, GLEANER_SPEC, MOWER_SPEC } from './fielddead.ts';
 import { DROWNED, EELWIFE_SPEC, LOCKMAN_SPEC } from './weir.ts';
 
 /**
@@ -89,7 +90,8 @@ export const ENEMIES: readonly EnemySpec[] = [
     attack2: { damage: 20, windup: 0.8, contact: 0.7, recover: 0.7, reach: 3.3, spread: 1.5, push: 9, rest0: 2.4, rest1: 4 },
   },
   ...Array.from({ length: ModelId.Drowned - ModelId.Osmer }, () => nobody('Nobody')),
-  DROWNED, EELWIFE_SPEC, LOCKMAN_SPEC,
+  DROWNED, EELWIFE_SPEC, LOCKMAN_SPEC, nobody('Nobody'),
+  GLEANER_SPEC, CROWMAN_SPEC, MOWER_SPEC,
 ];
 
 /** Per level above the first: health grows faster than damage, so later fights are longer, not unfair. */
@@ -259,7 +261,7 @@ export const Moment = { Enter: 0, Phase1: 1, Sweep: 2, Phase2: 3, LampsOut: 4, L
 export const FROM_CLASS: readonly number[] = [1, 1, 1, 0.86, 0.8];
 
 /** Those of the dead that are big, whatever the place: they are somebody, and count for more. */
-export const BIG: readonly number[] = [ModelId.Tollman, ModelId.Lockman];
+export const BIG: readonly number[] = [ModelId.Tollman, ModelId.Lockman, ModelId.Mower];
 
 /** The well-remembered (docs/NIGHTS.md, 2): how much more of everything they are, and how many come. */
 export const REMEMBERED = {
