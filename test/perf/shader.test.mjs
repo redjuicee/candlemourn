@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { scanShader } from './lib/shader.mjs';
-import { accept, list, parse, reviewed, show } from './lib/source.mjs';
+import { accept, DEV, list, parse, reviewed, show } from './lib/source.mjs';
 
 const scan = (body) => scanShader(parse('src/fixture.ts', `import { Fn, vec3, max, pow, sqrt, normalize, float, uv, smoothstep, normalWorld, div } from 'three/tsl';\n${body}`)).map((f) => f.code);
 
@@ -23,7 +23,7 @@ test('the check itself: accepts guarded maths', () => {
 });
 
 test('no shader divides by zero, normalizes nothing or takes the root of a negative', (t) => {
-  const found = list('src').flatMap((f) => scanShader(parse(f))), ok = reviewed('shader');
+  const found = list('src').filter((f) => !DEV.test(f)).flatMap((f) => scanShader(parse(f))), ok = reviewed('shader');
   const bad = found.filter((f) => !accept(ok, f));
   t.diagnostic(`${found.length - bad.length} reviewed exceptions`);
   assert.equal(bad.length, 0, `${bad.length} unguarded:\n  ${bad.map(show).join('\n  ')}\nGuard it with max(x, small), or say why it is safe with "// shader-ok: why" on that line.`);

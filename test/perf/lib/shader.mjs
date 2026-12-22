@@ -36,6 +36,7 @@ function facts(n, env, depth = 0) {
     const p = n.property.name, o = bare(n.object);
     if (o.type === 'Identifier' && o.name === 'Math' && p === 'PI') return { min: 3, max: 4 };
     if (/^[xyzwrgba]{1,4}$/.test(p)) return go(n.object);
+    if (p === 'px') return { min: 1, max: Infinity }; // The size of a render target in pixels; engine/pipeline.ts keeps it at 1 or more.
     return none;
   }
   if (n.type !== 'CallExpression') return none;
@@ -62,6 +63,7 @@ function facts(n, env, depth = 0) {
   if (name === 'pow' || name === 'pow2' || name === 'pow3' || name === 'pow4') { const a = go(args[0]); return a.min >= 0 ? { min: a.min > 0 && name === 'pow2' ? a.min ** 2 : 0, max: Infinity } : name === 'pow2' || name === 'pow4' ? { min: 0, max: Infinity } : none; }
   if (name === 'sin' || name === 'cos') return { min: -1, max: 1 };
   if (name === 'saturate' || name === 'smoothstep' || name === 'step' || name === 'fract') return { min: 0, max: 1 };
+  if (name === 'sqrt') { const a = go(args[0]); return { min: a.min > 0 ? Math.sqrt(a.min) : 0, max: Infinity }; }
   if (POSITIVE_CALLS.has(name)) return { min: 1e-30, max: Infinity };
   if (NONNEG_CALLS.has(name)) return { min: 0, max: Infinity };
   if (name === 'uniform' && args.length) { const a = go(args[0]); return a.min === a.max ? { min: a.min > 0 ? 1e-9 : -Infinity, max: Infinity, soft: true } : none; }
@@ -109,7 +111,8 @@ export function scanShader(src) {
   const out = [];
   const tsl = new Set();
   let shader = false;
-  walk(src.ast, (n) => { if (n.type === 'ImportDeclaration' && /^three\/(tsl|webgpu)$/.test(n.source.value)) { if (n.source.value === 'three/tsl') { shader = true; for (const s of n.specifiers) tsl.add(s.local.name); } } });
+  walk(src.ast, (n) => { // The engine hands TSL on through its own tsl.ts, with looser types, so that counts as well.
+    if (n.type === 'ImportDeclaration' && (n.source.value === 'three/tsl' || /(^|\/)tsl(\.ts)?$/.test(n.source.value))) { shader = true; for (const s of n.specifiers) tsl.add(s.local.name); } });
   const raw = /\b(wgslFn|glslFn)\b/.test(src.text);
   if (!shader && !raw) return out;
   const add = (n, what) => { const line = src.lineOf(n.start); if (!excused(src, line, 'shader-ok')) out.push({ file: src.file, line, what, code: code(src, n).slice(0, 160) }); };
@@ -123,7 +126,7 @@ export function scanShader(src) {
       name = c.name; args = n.arguments;
     } else if (c.type === 'MemberExpression' && !c.computed) {
       const o = bare(c.object);
-      if (o.type === 'Identifier' && o.name === 'Math') return true;
+      if ((o.type === 'Identifier' && o.name === 'Math') || o.type === 'NewExpression') return true; // Plain JavaScript.
       name = c.property.name; args = [c.object, ...n.arguments];
     } else return true;
     const env = envAt(src, n), f = (a) => facts(a, env);
