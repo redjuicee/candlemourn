@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { Ev } from '../../src/core/events.ts';
-import { Fighter, Health, Loot, Transform } from '../../src/game/components.ts';
+import { Fighter, Health, Loot, Model, Transform } from '../../src/game/components.ts';
 import { OSMER_STATS } from '../../src/game/data/enemies.ts';
 import { CHANGE, DEATH, NIGHT, PENNIES, STRENGTHEN, TRADE } from '../../src/game/data/home.ts';
 import { DROPS } from '../../src/game/data/items.ts';
@@ -21,7 +21,7 @@ import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
 import { answerAll } from '../../src/game/asked.ts';
 import { nextArea } from '../../src/game/areas.ts';
-import { KINDNESS, KINDNESS_IDS, SITTING } from '../../src/game/data/nights.ts';
+import { KINDNESS, KINDNESS_IDS, SITTING, TRAIT_IDS } from '../../src/game/data/nights.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import * as bidderData from '../../src/game/data/bidder.ts';
@@ -61,95 +61,110 @@ export interface Night {
   first: number; low: number;
   /** Candles put out in this sitting before this one, her level at the end, every kindness she has then, and the stubs she has left. */
   depth: number; level: number; gifts: string[]; stubs: number;
+  /** The well-remembered, one row for each trait of each: how long it stood once met (-1: it still did), the health it cost as a share of all of it, and whether she went out by it. */
+  elites: { trait: string; model: number; seconds: number; cost: number; killed: number; two: boolean }[];
 }
 
 /** The level of tonight, in the place it is in, once there is more than one. */
 const place = (seed: number, area: number) => (generate as (seed: number, area?: number) => ReturnType<typeof generate>)(seed, area);
 let last: Game | null = null;
+/** One night from this save on, `n` nights after the first. Tells what happened, and what the game keeps of it. */
+export function playNight(who: string, seed: number, n: number, save: Save | null, likes: ((kind: number) => number) | null = null): { r: Night; g: Game } {
+  last?.world.reset();
+  const d = place(seed * 100 + n, save?.run.area ?? 0), g: Game = newGame(d, createLocalNav(d), seed * 100 + n, save), sim = new Simulation(g, systems);
+  last = g;
+  sim.init();
+  const { ps, home, commands: ask } = g;
+  const bot = new Bot(g, PROFILES[who]!, seed * 100 + n), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
+  const r: Night = { night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], stubs: SITTING.stubs, elites: [] };
+  bot.gifts = PLAY.gifts > 0; bot.likes = likes;
+  const met = new Map<number, Night['elites']>(); let byElite: Night['elites'] | null = null, byAt = -9;
+  let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
+
+  /** One request, answered at once, and what it did to her purse. */
+  const now = (what: () => void) => { const had = ps.pennies; what(); answerAll(g); return ps.pennies - had; };
+  const wear = (i: number) => { const it = ps.bag[i]!, old = ps.equipped[it.slot] ?? null; ps.equipped[it.slot] = it; if (old) ps.bag[i] = old; else ps.bag.splice(i, 1); ps.itemsVersion++; };
+  const atHome = () => {
+    home.talking = NpcId.Tobit;
+    for (let i = 0; i < ps.bag.length; i++) if (ps.bag[i]!.score > (ps.equipped[ps.bag[i]!.slot]?.score ?? 0)) { wear(i); i--; }
+    while (ps.bag.length) r.sold += now(() => ask.sell(0));
+    if (PLAY.shop) for (const npc of [NpcId.Bess, NpcId.Tobit]) {
+      home.talking = npc;
+      for (let i = 0; i < home.shelf[npc]!.length; i++) {
+        const it = home.shelf[npc]![i]!, has = ps.equipped[it.slot];
+        if (it.score <= (has?.score ?? 0) * 1.15 || buyPrice(it) > ps.pennies) continue;
+        r.bought -= now(() => ask.buy(npc, i)); i--;
+        wear(ps.bag.length - 1); while (ps.bag.length) r.sold += now(() => ask.sell(0));
+      }
+    }
+    home.talking = NpcId.Maud;
+    while (PLAY.pot) {
+      let best = -1;
+      for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s], cost = it ? strengthenPrice(it) : 0; if (cost > 0 && (best < 0 || cost < strengthenPrice(ps.equipped[best]!))) best = s; }
+      if (best < 0 || strengthenPrice(ps.equipped[best]!) > ps.pennies) break;
+      r.strengthened -= now(() => ask.strengthen(Where.Worn, best));
+    }
+    home.talking = NpcId.Nobody;
+  };
+  // The first step puts everybody where they belong; every later night begins by the fire.
+  sim.step(STEP);
+  let within = g.home.inside;
+  if (n > 0 && PLAY.home) { atHome(); Health.hp[g.player] = Health.max[g.player]!; }
+
+  for (let end: Ending | null = null; !end;) {
+    bot.step(); sim.step(STEP);
+    while (ev.next()) {
+      const i = ev.i, e = g.events, t = e.type[i];
+      if (t === Ev.Remembered) {
+        const rows = [e.c[i]!, e.b[i]!].filter((q) => q > 0).map((q) => ({ trait: TRAIT_IDS[q]!, model: Model.id[e.a[i]!]!, seconds: -g.time, cost: 0, killed: 0, two: e.b[i]! > 0 }));
+        met.set(g.world.ref(e.a[i]!), rows); r.elites.push(...rows);
+      } else if (t === Ev.Hit && e.a[i] === g.player && e.b[i]! >= 0) {
+        const by = met.get(g.world.ref(e.b[i]!));
+        if (by) { for (const q of by) q.cost += e.v[i]! / Health.max[g.player]!; byElite = by; byAt = g.time; }
+      } else if (t === Ev.PlayerDead) { if (byElite && g.time - byAt < 1.5) for (const q of byElite) q.killed++; }
+      else if (t === Ev.Death && met.has(g.world.ref(e.a[i]!))) { for (const q of met.get(g.world.ref(e.a[i]!))!) if (q.seconds < 0) q.seconds += g.time; }
+      if (t === Ev.Pennies) r.earned += e.v[i]!;
+      else if (t === Ev.BossSpawn) { r.power = Fighter.power[g.player]!; r.health = Health.max[g.player]!; r.armour = Health.armor[g.player]!; r.crit = ps.stats[8]!; r.steps = ps.equipped.reduce((s, it) => s + (it?.steps ?? 0), 0); r.worn = ps.equipped.filter(Boolean).length; const b = g.world.deref(g.level.boss); r.bossMax = b >= 0 ? Health.max[b]! : 0; }
+      else if (t === Ev.LootDrop) { const it = ps.floorItems[Loot.item[e.a[i]!]!]; if (it && !seen.has(it)) { seen.add(it); r.found.push({ rarity: it.rarity, level: it.level, score: it.score, effect: it.effect }); } }
+      else if (t === Ev.Bundle) {
+        if (e.c[i] === 0) { r.dropped += e.v[i]!; lying = home.bundle?.items.slice() ?? []; r.droppedRare += lying.filter((q) => q.rarity === 2).length; }
+        else if (e.c[i] === 1) { r.fetched += e.v[i]!; r.fetchSeconds.push(rec.r.seconds - upAt); }
+        else { r.lost += e.v[i]!; r.lostScore += lying.reduce((s, q) => s + q.score, 0); }
+      }
+    }
+    if (wasDead && !ps.dead) upAt = rec.r.seconds;
+    wasDead = ps.dead;
+    bot.fetch = PLAY.fetch && !ps.dead && ps.bag.length < ps.bagMax ? home.bundle : null;
+    // From the first lamp on a door stands open beside each lit one.
+    const share = Health.hp[g.player]! / Health.max[g.player]!;
+    if (home.inside && !within) { r.trips++; visits = g.level.lampsLit; atHome(); }
+    within = home.inside;
+    if (within) r.housed += STEP;
+    let near = Infinity;
+    for (const l of g.level.lamps) if (l.lit) near = Math.min(near, Math.hypot(l.x - Transform.x[g.player]!, l.z - Transform.z[g.player]!));
+    bot.errand = !within && !ps.dead && ((PLAY.home > 0 && g.level.lampsLit > visits) || (PLAY.home > 1 && near < 30 && (share < 0.85 || ps.chrism === 0)) || (PLAY.home > 1 && bot.errand && near < 50 && share < 0.99));
+    end = rec.step(STEP);
+    // In a sitting going out costs a stub, and with the last one it is over.
+    if (g.run.over && g.level.state !== 'dead') end ??= rec.end('out of stubs', '');
+    if (process.env.TRACE && end && end !== 'finished') console.log(who, seed, n + 1, end, 'at', Transform.x[g.player]!.toFixed(1), Transform.z[g.player]!.toFixed(1), g.level.place, 'lamps', g.level.lampsLit, 'doing', bot.doing, JSON.stringify(bot.goal), 'fetch', !!bot.fetch);
+  }
+  const q = rec.r;
+  r.ending = q.ending; r.seconds = q.seconds - r.housed; r.boss = q.boss.seconds; r.tries = q.boss.tries; r.deaths = q.deaths.length; r.purse = ps.pennies + ps.bag.reduce((s, it) => s + sellPrice(it), 0); r.first = q.halls[0] ? q.time[q.halls[0]] : 0; r.low = q.bossLow; r.worst = q.worstSecond; r.unannounced = q.unannounced;
+  r.level = ps.level; r.gifts = g.run.order.map((k) => KINDNESS_IDS[k]!); r.stubs = g.run.stubs;
+  return { r, g };
+}
+
 /** `nights` ordinary nights, and then on down after the last of them for as long as her stubs of candle last, or `sit` candles more. */
-export function campaign(who: string, seed: number, nights: number, cls = 0, sit = 0): Night[] {
+export function campaign(who: string, seed: number, nights: number, cls = 0, sit = 0, likes: ((kind: number) => number) | null = null): Night[] {
   const out: Night[] = [];
   let save: Save | null = cls > 0 ? newSave(cls) : null;
-  let gone = 0;
   for (let n = 0; n < nights + sit; n++) {
-    last?.world.reset();
-    const d = place(seed * 100 + n, save?.run.area ?? 0), g: Game = newGame(d, createLocalNav(d), seed * 100 + n, save), sim = new Simulation(g, systems);
-    last = g;
-    sim.init();
-    const { ps, home, commands: ask } = g;
-    const bot = new Bot(g, PROFILES[who]!, seed * 100 + n), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
-    const r: Night = { night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], stubs: SITTING.stubs };
-    bot.gifts = PLAY.gifts > 0;
-    let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
-
-    /** One request, answered at once, and what it did to her purse. */
-    const now = (what: () => void) => { const had = ps.pennies; what(); answerAll(g); return ps.pennies - had; };
-    const wear = (i: number) => { const it = ps.bag[i]!, old = ps.equipped[it.slot] ?? null; ps.equipped[it.slot] = it; if (old) ps.bag[i] = old; else ps.bag.splice(i, 1); ps.itemsVersion++; };
-    const atHome = () => {
-      home.talking = NpcId.Tobit;
-      for (let i = 0; i < ps.bag.length; i++) if (ps.bag[i]!.score > (ps.equipped[ps.bag[i]!.slot]?.score ?? 0)) { wear(i); i--; }
-      while (ps.bag.length) r.sold += now(() => ask.sell(0));
-      if (PLAY.shop) for (const npc of [NpcId.Bess, NpcId.Tobit]) {
-        home.talking = npc;
-        for (let i = 0; i < home.shelf[npc]!.length; i++) {
-          const it = home.shelf[npc]![i]!, has = ps.equipped[it.slot];
-          if (it.score <= (has?.score ?? 0) * 1.15 || buyPrice(it) > ps.pennies) continue;
-          r.bought -= now(() => ask.buy(npc, i)); i--;
-          wear(ps.bag.length - 1); while (ps.bag.length) r.sold += now(() => ask.sell(0));
-        }
-      }
-      home.talking = NpcId.Maud;
-      while (PLAY.pot) {
-        let best = -1;
-        for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s], cost = it ? strengthenPrice(it) : 0; if (cost > 0 && (best < 0 || cost < strengthenPrice(ps.equipped[best]!))) best = s; }
-        if (best < 0 || strengthenPrice(ps.equipped[best]!) > ps.pennies) break;
-        r.strengthened -= now(() => ask.strengthen(Where.Worn, best));
-      }
-      home.talking = NpcId.Nobody;
-    };
-    // The first step puts everybody where they belong; every later night begins by the fire.
-    sim.step(STEP);
-    let within = g.home.inside;
-    if (n > 0 && PLAY.home) { atHome(); Health.hp[g.player] = Health.max[g.player]!; }
-
-    for (let end: Ending | null = null; !end;) {
-      bot.step(); sim.step(STEP);
-      while (ev.next()) {
-        const i = ev.i, e = g.events, t = e.type[i];
-        if (t === Ev.Pennies) r.earned += e.v[i]!;
-        else if (t === Ev.BossSpawn) { r.power = Fighter.power[g.player]!; r.health = Health.max[g.player]!; r.armour = Health.armor[g.player]!; r.crit = ps.stats[8]!; r.steps = ps.equipped.reduce((s, it) => s + (it?.steps ?? 0), 0); r.worn = ps.equipped.filter(Boolean).length; const b = g.world.deref(g.level.boss); r.bossMax = b >= 0 ? Health.max[b]! : 0; }
-        else if (t === Ev.LootDrop) { const it = ps.floorItems[Loot.item[e.a[i]!]!]; if (it && !seen.has(it)) { seen.add(it); r.found.push({ rarity: it.rarity, level: it.level, score: it.score, effect: it.effect }); } }
-        else if (t === Ev.Bundle) {
-          if (e.c[i] === 0) { r.dropped += e.v[i]!; lying = home.bundle?.items.slice() ?? []; r.droppedRare += lying.filter((q) => q.rarity === 2).length; }
-          else if (e.c[i] === 1) { r.fetched += e.v[i]!; r.fetchSeconds.push(rec.r.seconds - upAt); }
-          else { r.lost += e.v[i]!; r.lostScore += lying.reduce((s, q) => s + q.score, 0); }
-        }
-      }
-      if (wasDead && !ps.dead) upAt = rec.r.seconds;
-      wasDead = ps.dead;
-      bot.fetch = PLAY.fetch && !ps.dead && ps.bag.length < ps.bagMax ? home.bundle : null;
-      // From the first lamp on a door stands open beside each lit one.
-      const share = Health.hp[g.player]! / Health.max[g.player]!;
-      if (home.inside && !within) { r.trips++; visits = g.level.lampsLit; atHome(); }
-      within = home.inside;
-      if (within) r.housed += STEP;
-      let near = Infinity;
-      for (const l of g.level.lamps) if (l.lit) near = Math.min(near, Math.hypot(l.x - Transform.x[g.player]!, l.z - Transform.z[g.player]!));
-      bot.errand = !within && !ps.dead && ((PLAY.home > 0 && g.level.lampsLit > visits) || (PLAY.home > 1 && near < 30 && (share < 0.85 || ps.chrism === 0)) || (PLAY.home > 1 && bot.errand && near < 50 && share < 0.99));
-      end = rec.step(STEP);
-      // In a sitting going out costs a stub, and with the last one it is over.
-      if (g.run.depth > 0 && ps.dead && Math.min(g.run.stubs, SITTING.stubs - gone - rec.r.deaths.length) <= 0) end ??= rec.end('out of stubs', '');
-      if (process.env.TRACE && end && end !== 'finished') console.log(who, seed, n + 1, end, 'at', Transform.x[g.player]!.toFixed(1), Transform.z[g.player]!.toFixed(1), g.level.place, 'lamps', g.level.lampsLit, 'doing', bot.doing, JSON.stringify(bot.goal), 'fetch', !!bot.fetch);
-    }
-    const q = rec.r;
-    r.ending = q.ending; r.seconds = q.seconds - r.housed; r.boss = q.boss.seconds; r.tries = q.boss.tries; r.deaths = q.deaths.length; r.purse = ps.pennies + ps.bag.reduce((s, it) => s + sellPrice(it), 0); r.first = q.halls[0] ? q.time[q.halls[0]] : 0; r.low = q.bossLow; r.worst = q.worstSecond; r.unannounced = q.unannounced;
-    if (g.run.depth > 0) gone += r.deaths;
-    r.level = ps.level; r.gifts = g.run.order.map((k) => KINDNESS_IDS[k]!); r.stubs = g.run.depth > 0 ? SITTING.stubs - gone : SITTING.stubs;
+    const { r, g } = playNight(who, seed, n, save, likes);
     out.push(r);
     if (r.ending !== 'finished' && n >= nights) break;
     // Through the text and back, as the page does it.
     const kept = readSave(JSON.stringify(toSave(g)))!;
-    save = n + 1 < nights ? nextNight(kept) : deeper(kept, nextArea(g), ps.level, ps.xp);
+    save = n + 1 < nights ? nextNight(kept) : deeper(kept, nextArea(g), g.ps.level, g.ps.xp);
   }
   return out;
 }
