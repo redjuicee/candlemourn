@@ -5,7 +5,7 @@ import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, has = (k) => a.includes(`--${k}`);
 const site = await serve(opt('dist', 'dist')), browser = await launch(has('webgl')), only = opt('only', '').split(',').filter(Boolean);
 try {
-  const { page, log } = await open(browser, `${site.url}?still&tier=${opt('tier', 'high')}&area=${opt('area', 'abbey')}&seed=${opt('seed', 3)}${opt('q') ? `&${opt('q')}` : ''}`, +opt('w', 1600), +opt('h', 900));
+  const { page, log } = await open(browser, `${site.url}?still&tier=${opt('tier', 'high')}&area=${opt('area', 'abbey')}&seed=${opt('seed', 3)}${has('webgl') ? '&webgl' : ''}${opt('q') ? `&${opt('q')}` : ''}`, +opt('w', 1600), +opt('h', 900));
   const spots = await page.evaluate((lit) => {
     const cm = window.__cm, { g } = cm, d = g.dungeon, out = [], at = (n, p, o = 0) => out.push([n, p.x + o, p.z + o]);
     g.ps.godMode = true;
