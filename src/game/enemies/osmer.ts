@@ -1,7 +1,7 @@
 import { Ev } from '../../core/events.ts';
 import { angleDelta, clamp, TAU, turn } from '../../core/math.ts';
 import { play } from '../anim.ts';
-import { Anim, Brain, Fighter, Health, Model, Motion, Transform } from '../components.ts';
+import { Anim, Brain, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { spawnFighter } from '../damage.ts';
 import { Moment, OSMER_LAMPS as LAMPS, OSMER_MOVES as MV, OSMER_STATS as ST, OSMER_VOICE as VOICE } from '../data/enemies.ts';
 import type { Game, System } from '../game.ts';
@@ -62,6 +62,7 @@ function settle(g: Game) {
   const e = B.e;
   B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.pullUntil = 0; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.summonAt = Infinity; B.darkAt = 0; B.lit = 4;
   Health.hp[e] = Health.max[e]!; Health.armor[e] = ST.armor; Health.invuln[e] = 0;
+  Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
   Model.flame[e] = 0; Model.glow[e] = 0;
   g.level.bossPhase = 0;
   play(e, Clip.idle, 0.8, 0.4, true);
@@ -90,7 +91,9 @@ function think(g: Game, e: number, dt: number) {
   if (B.mode === M.Naming || B.mode === M.Over) { naming(g, e, dt); return; }
   // Damage never finishes him; it only brings him to the end (see die() in game/damage.ts).
   if (Health.hp[e]! <= 1 && Health.invuln[e] === Infinity) {
-    if (B.phase >= 3) { startNaming(g, e); return; }
+    // Unless she has just got up at her lamp, in the step before he starts again: nobody would be here to say the name.
+    const gone = B.mode === M.Alone && !g.ps.dead && p >= 0 && (Transform.x[p]! - Transform.x[e]!) ** 2 + (Transform.z[p]! - Transform.z[e]!) ** 2 > (ST.wake + 2) ** 2;
+    if (B.phase >= 3 && !gone) { startNaming(g, e); return; }
     Health.invuln[e] = 0;
   }
   if (p < 0) return;
@@ -98,7 +101,10 @@ function think(g: Game, e: number, dt: number) {
 
   if (B.mode === M.Wait) {
     hold(e, dt);
-    if (!g.ps.dead && ((d < ST.wake && g.nav.sight(x, z, px, pz)) || Health.hp[e]! < Health.max[e]!)) begin(g, e);
+    // A candle she left beside him last time must not start the fight while she is at the other end of the abbey.
+    const hurt = Health.hp[e]! < Health.max[e]!;
+    if (!g.ps.dead && (d < ST.wake || (hurt && d < ST.lost)) && g.nav.sight(x, z, px, pz)) begin(g, e);
+    else if (hurt) Health.hp[e] = Health.max[e]!;
     return;
   }
   if (g.ps.dead || B.mode === M.Alone) { alone(g, e, dt, d); return; }

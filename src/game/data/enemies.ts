@@ -169,7 +169,7 @@ export const TOLLMAN = {
 
 export const CORPSE = { dissolve: 1.4, flameOut: 0.35, /** Bosses' helpers and big crowds: over this many bodies the oldest go early. */ max: 48 };
 
-/** Osmer, for a level 5 Mourner with about 190 health who does about 50 damage a second when free to hit. */
+/** Osmer, for a level 5 Mourner with about 190 health who does about 90 damage a second when free to hit. */
 export const OSMER_STATS = {
   hp: 4300, armor: 0.1, radius: 1.05, mass: 60, xp: 0, level: 5,
   /** Metres per second and radians per second, and the same for the last phase. */
