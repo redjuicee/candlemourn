@@ -2,7 +2,7 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`, all the same day. Nothing here says anything about 60 fps: no graphics card has run this code yet.
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`, all the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that.
 
 ## Pass 5: the Late House, main at `6ae2b04`
 
@@ -28,7 +28,7 @@ Findings first, worst first, then how to run the checks. Every finding was repro
 
 ### C. Checked and holds
 
-- **Nothing is doubled or lost.** 48,000 steps of random requests to all four people, with deaths, fetching and wrong numbers mixed in, 23,000 of them carried out: no item in two places, no negative or broken money, no list over its limit.
+- **Nothing is doubled or lost.** 48,000 steps of random requests to all four people, with deaths, fetching and wrong numbers mixed in, which moved or changed things about 23,000 times: no item in two places, no negative or broken money, no list over its limit.
 - **Broken saves:** 20,000 cut or scrambled texts, none throws, none gives a game that breaks. 30 full bags with strengthened and changed things come back the same.
 - **Writes during a fight:** at most one in 1.5 s, and kills alone cause none. About 0.1 ms for 60 items.
 - **Bundle:** falls, is saved at once, comes back at the first stair after a reload; what doesn't fit stays lying; a second death replaces it, as planned. "This night again" after dying therefore puts the bundle at her feet, and chests pay again. Both follow from the plan; tell balance if that isn't wanted.
