@@ -25,7 +25,7 @@ export class PotPage extends Page {
   private readonly held = h('div', 'held'); private readonly pour = h('i', 'coating'); private readonly hot = h('i', 'hot'); private readonly pic = h('span', 'lk-cell empty'); private readonly name = h('h4'); private readonly kind = h('p', 'kind'); private readonly coats = h('div');
   private readonly coatRows = h('ul', 'coatrows'); private readonly dip: HTMLButtonElement; private readonly dipPrice = h('span'); private readonly dipNote = h('p', 'note');
   private readonly lineRows = h('div', 'linerows'); private readonly melt: HTMLButtonElement; private readonly meltPrice = h('span'); private readonly could = h('p', 'note could');
-  private readonly work: HTMLElement; private readonly none = h('p', 'nothing big', HOUSE_UI.choose);
+  private readonly work: HTMLElement; private readonly effect = h('p', 'effect'); private readonly line2 = h('p', 'line'); private readonly none = h('p', 'nothing big', HOUSE_UI.choose);
   private readonly wax: Animation[];
   private where: Where = Where.Worn; private index = -1; private item: Item | null = null; private line = -1;
   private asked: 'strengthened' | 'changed' | null = null; private version = -1; private was: string[] = [];
@@ -38,7 +38,8 @@ export class PotPage extends Page {
     this.held.append(this.hot, this.pic, h('div', 'pourbox', this.pour));
     this.work = h('div', 'work',
       h('div', 'job', h('h3', 'lk-head', HOUSE_UI.strengthen, h('span', 'count', HOUSE_UI.strengthenWhat)), this.coatRows, h('div', 'go', this.dipNote, this.dip)),
-      h('div', 'job', h('h3', 'lk-head', HOUSE_UI.change, h('span', 'count', PW.chooseLine)), this.lineRows, h('div', 'go', this.could, this.melt)));
+      h('div', 'job', h('h3', 'lk-head', HOUSE_UI.change, h('span', 'count', PW.chooseLine)), this.lineRows, h('div', 'go', this.could, this.melt)),
+      h('div', 'story', h('div', 'lk-rule'), this.effect, this.line2));
     this.el.append(this.head(h('h2', 'lk-title', npcName(MAUD, 0)), this.said, h('div', 'face', svg(CAMEO[MAUD]!))),
       h('div', 'body',
         h('div', 'hers', h('h3', 'lk-head', HOUSE_UI.worn), h('div', 'grid worn', ...this.worn.map((c) => c.el)), h('h3', 'lk-head second', HOUSE_UI.bag, this.count), this.bag.el),
@@ -73,7 +74,7 @@ export class PotPage extends Page {
     this.pic.className = `lk-cell ${it ? RARITY_CLASS[it.rarity] : 'empty'}`; this.pic.replaceChildren(...(it ? [keepsakePicture(it)] : []));
     this.name.textContent = it?.name ?? ''; this.kind.textContent = it ? `${RARITY[it.rarity]!.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}` : ''; this.name.className = it ? `lk-r${it.rarity}` : '';
     this.coats.replaceChildren(...(it ? [beads(it.steps, done === 'strengthened' ? 'big new' : 'big')] : []));
-    if (it) { this.drawCoat(it); this.drawLines(it, done === 'changed'); }
+    if (it) { this.effect.textContent = it.effectText; this.line2.textContent = it.line; this.drawCoat(it); this.drawLines(it, done === 'changed'); }
     if (done) { this.answer(done); this.moment(); }
     this.was = it ? it.affixes.map((a) => a.text) : [];
   }

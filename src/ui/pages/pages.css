@@ -16,6 +16,9 @@
 .pages .pg .lk-btn.at { outline: none; }
 .pages .pg .lk-btn.at::after { content: ""; position: absolute; inset: -.4rem; border: .2rem solid var(--bone); border-radius: .5rem; box-shadow: 0 0 1.2rem rgba(255, 170, 80, .6); }
 
+/* Nobody needs the fight's instruments at a table; the purse is on the page. */
+#ui.attable > .hud, #ui.attable > .mini { opacity: 0; }
+
 /* ---- the top: who, what they say, the purse, the way out */
 .pages .pg .top { display: flex; align-items: center; gap: var(--s4); margin-bottom: min(1.8rem, 1.7vh); }
 .pages .pg .whose { flex: 1; min-width: 0; }
@@ -181,6 +184,9 @@
 .pages .wick { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; box-shadow: inset 0 0 0 .2rem var(--tallow); opacity: .8; }
 .pages .on > .wick { background: radial-gradient(circle, #ffe2a0 22%, #ff9a3c 40%, transparent 58%); box-shadow: inset 0 0 0 .2rem #ffcf8a, 0 0 1rem #ff8a2a; opacity: 1; }
 .pages :disabled > .wick { box-shadow: none; }
+.pages .story { text-align: center; }
+.pages .story .effect { color: var(--r2); font-weight: 700; }
+.pages .story .line { color: var(--dim); font-style: italic; font-size: 2.1rem; }
 .pages .go { display: flex; align-items: center; justify-content: flex-end; gap: 2rem; margin-top: min(1.6rem, 1vh); min-height: 4.6rem; }
 .pages .go .lk-btn { flex: none; }
 .pages .lk-btn.main .lk-price { color: #4a2708; }
@@ -220,4 +226,4 @@
 /* Old-style faces sit their figures high; level them with the words beside them. */
 .pages .pg .lk-btn .lk-price, .pages .coins .lk-price, .pages .ware .lk-price { position: relative; top: .12em; }
 /* A low window has no room for the footnote. */
-@media (max-height: 660px) { .pages .pg .keys { display: none; } .pages .pg-keepsakes .whose { display: flex; align-items: baseline; gap: 1.6rem; } }
+@media (max-height: 660px) { .pages .story { display: none; } .pages .pg .keys { display: none; } .pages .pg-keepsakes .whose { display: flex; align-items: baseline; gap: 1.6rem; } }

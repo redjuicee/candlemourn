@@ -5,9 +5,10 @@ import { LightFlag } from '../engine/lights.ts';
 import type { View } from '../engine/view.ts';
 import type { Game } from '../game/game.ts';
 import { NpcId, UiSound } from '../game/ids.ts';
+import type { HomeSpec } from '../world/types.ts';
 import { D, type Decals } from './decals.ts';
 import type { FxLights } from './lights.ts';
-import { DAWN, FLAME, HEAL, HEARTH, SOUL, type Rgb } from './palette.ts';
+import { DAWN, FLAME, HEAL, HOME, SOUL, type Rgb } from './palette.ts';
 import { P, rnd, spread, type Particles } from './particles.ts';
 import * as R from './recipes.ts';
 import { S, type Solids } from './solids.ts';
@@ -34,10 +35,13 @@ export class House {
   private readonly wx = new Float32Array(WINDOWS); private readonly wz = new Float32Array(WINDOWS); private readonly wdx = new Float32Array(WINDOWS); private readonly wdz = new Float32Array(WINDOWS);
   private windows = 0; private potX = 0; private potZ = 0; private coins = 0; private bundleIn = 0; private time = 0;
 
+  private spec: HomeSpec | undefined;
+
   constructor(t: Tools) { this.t = t; }
 
   /** Finds the windows and the pot among the pieces of the level. */
   attach(g: Game) {
+    this.spec = g.dungeon.home;
     const d = g.dungeon, h = d.home, pane = d.pieceNames.indexOf('house_wall_window'), pot = d.pieceNames.indexOf('dipping_pot');
     this.open.fill(0); this.opens.fill(-1); this.windows = 0; this.bundleIn = 0;
     if (!h) return;
@@ -68,10 +72,10 @@ export class House {
       case Ev.Bundle:
         if (c === 0) {
           this.bundleIn = 0.0001;
-          p.ring(R.dust, 9, x, 0.15, z, 0.2, 1.1, 0.3, 0.8); this.t.stamp(D.Shock, x, 0, z, 1.5, 0, 1, 0.3, HEARTH, 0.4, 0, 0.7, 0.3);
+          p.ring(R.dust, 9, x, 0.15, z, 0.2, 1.1, 0.3, 0.8); this.t.stamp(D.Shock, x, 0, z, 1.5, 0, 1, 0.3, HOME, 0.4, 0, 0.7, 0.3);
         } else if (c === 1) {
           for (let s = 0; s < 14 * p.share; s++) p.spawn(R.gather, x + spread(0.35), 0.2 + rnd() * 0.4, z + spread(0.35), spread(0.8), 1.4, spread(0.8), 1, rnd() * 0.15);
-          p.spawn(R.flare, x, 0.45, z, 0, 0, 0, 1.6); lights.flash(x, 1, z, HEAL, 2.2, 4, 0.5);
+          p.spawn(R.flare, x, 0.45, z, 0, 0, 0, 0.8); lights.flash(x, 1, z, HEAL, 2.2, 4, 0.5);
         } else for (let s = 0; s < 7; s++) p.spawn(R.wisp, x + spread(0.2), 0.2, z + spread(0.2), spread(0.08), 0.35, spread(0.08), 1.6, s * 0.14);
         return true;
       case Ev.Ui:
@@ -100,8 +104,8 @@ export class House {
     p.spawn(R.doorLine, x, 0.02, z, 0, 1, 0, 1, late - 0.25);
     p.spawn(R.flare, x, 1.15, z, 0, 0, 0, 2.6, late);
     p.ring(R.mote, 26, x, 0.2, z, 0.35, 1.5, 2.2, 1.2, late); p.burst(R.ember, 10, x, 1.1, z, 0.4, 1.1, 0.6, 0, 0, 1, late);
-    this.t.stamp(D.Shock, x, 0, z, 3.4, 0, 1, 0.35, HEARTH, 0.7, 0, 1.0, late);
-    lights.flash(x, 1.6, z, HEARTH, 5, 8, 1.6);
+    this.t.stamp(D.Shock, x, 0, z, 3.4, 0, 1, 0.35, HOME, 0.7, 0, 1.0, late);
+    lights.flash(x, 1.6, z, HOME, 5, 8, 1.6);
   }
 
   /** Half a second of white gold, on the side she leaves and on the side she comes to. */
@@ -110,7 +114,7 @@ export class House {
     p.spawn(R.breath, x, 1.1, z, 0, 0, 0, going ? 1 : 1.25);
     p.spawn(R.doorLine, x, 0.02, z, 0, 1, 0, 1.5);
     p.ring(R.goldMote, 30, x, 0.9, z, going ? 1.7 : 0.35, going ? -2.6 : 1.9, 0.9, 1.1); p.burst(R.goldMote, 18, x, 1.1, z, 0.35, going ? 0.6 : 1.5, 0.6);
-    if (!going) this.t.stamp(D.Shock, x, 0, z, 2.6, 0, 1, 0.4, HEARTH, 0.7, 0, 0.8);
+    if (!going) this.t.stamp(D.Shock, x, 0, z, 2.6, 0, 1, 0.4, HOME, 0.7, 0, 0.8);
     lights.flash(x, 1.6, z, DAWN, going ? 7 : 5, 8, going ? 0.55 : 0.9);
   }
 
@@ -135,6 +139,7 @@ export class House {
   frame(v: View, g: Game, dt: number) {
     this.coins = 0; this.time += dt;
     const h = g.dungeon.home, { parts: p } = this.t;
+    if (h !== this.spec) this.attach(g);
     this.bundle(v, g, dt);
     if (!h) return;
     for (let i = 0; i < h.doors.length && i < DOORS; i++) {
@@ -162,11 +167,11 @@ export class House {
     // Three soft curtains of light across the opening, breathing against each other.
     for (let s = -1; s < 2; s++) {
       const a = s * HALF * 0.62 + 0.05 * Math.sin(t * 0.9 + s * 2.1);
-      p.show(P.Beam, HEARTH, 0.3 * k * (0.85 + 0.2 * Math.sin(t * 1.3 + s * 1.9 + i)), x + dz * a, 0.03, z - dx * a, 0, 1, 0, 0.34, TALL * 1.12, (0.13 + s * 0.31 + i * 0.17 + 1) % 1, 0.25);
+      p.show(P.Beam, HOME, 0.3 * k * (0.85 + 0.2 * Math.sin(t * 1.3 + s * 1.9 + i)), x + dz * a, 0.03, z - dx * a, 0, 1, 0, 0.34, TALL * 1.12, (0.13 + s * 0.31 + i * 0.17 + 1) % 1, 0.25);
     }
-    p.show(P.Glow, HEARTH, 0.12 * k * sway, x + dx * 0.1, 1.05, z + dz * 0.1, 0, 1, 0, 1.15, 1.15, 0.4, 0.6);
-    decals.push(D.Glow, x + dx * 0.9, 0, z + dz * 0.9, 1.7, 0, 1, 0, HEARTH, 0.14 * k * sway, 0, 0, i * 0.11);
-    lights.hold(7001 + i, x + dx * 0.55, 1.35, z + dz * 0.55, HEARTH, 1.5 * k * sway, 5.5, LightFlag.NoShadow);
+    p.show(P.Glow, HOME, 0.09 * k * sway, x + dx * 0.1, 1.05, z + dz * 0.1, 0, 1, 0, 1.15, 1.15, 0.4, 0.6);
+    decals.push(D.Glow, x + dx * 0.8, 0, z + dz * 0.8, 1.9, 0, 1, 0, HOME, 0.07 * k * sway, 0, 0, i * 0.11);
+    lights.hold(7001 + i, x + dx * 0.55, 1.35, z + dz * 0.55, HOME, 1.5 * k * sway, 5.5, LightFlag.NoShadow);
     if (this.due(0, 5 * k, dt)) { const a = spread(HALF * 0.8); p.spawn(R.drift, x + dz * a, 0.2 + rnd() * 1.6, z - dx * a, dx * (0.35 + rnd() * 0.4), 0.05, dz * (0.35 + rnd() * 0.4)); }
   }
 
@@ -178,10 +183,10 @@ export class House {
     if (Math.abs(b.x - v.focusX) > 17 || Math.abs(b.z - v.focusZ) > 17) return;
     const { parts: p, decals, lights, solids } = this.t, k = this.bundleIn, t = this.time, breath = 0.75 + 0.25 * Math.sin(t * 1.9), on = saturate(k * 2 - 1), hop = k < 0.5 ? 1.2 * (1 - k * 2) * (1 - k * 2) : 0;
     if (this.parcel) solids.show(S.Parcel, BUNDLE, 1, 0.1 + 0.05 * breath, b.x, 0.24 + hop, b.z, 0.34, 0.25, 0.31, 0, 1, 0, 0.7, 0.3);
-    decals.push(D.Glow, b.x, 0, b.z, 1.15, 0, 1, 0, HEARTH, 0.16 * breath * on, 0, 0, 0.3);
-    p.show(P.Beam, HEARTH, 0.34 * breath * on, b.x, 0.15, b.z, 0, 1, 0, 0.26, 2.7, 0.62, 0.4);
-    p.show(P.Glow, HEARTH, 0.1 * breath * on, b.x, 0.4, b.z, 0, 1, 0, 0.7, 0.7, 0.3, 0.5);
-    lights.hold(7101, b.x, 0.9, b.z, HEARTH, 0.7 * breath * on, 4, LightFlag.NoShadow);
+    decals.push(D.Glow, b.x, 0, b.z, 1.15, 0, 1, 0, HOME, 0.11 * breath * on, 0, 0, 0.3);
+    p.show(P.Beam, HOME, 0.34 * breath * on, b.x, 0.15, b.z, 0, 1, 0, 0.26, 2.7, 0.62, 0.4);
+    p.show(P.Glow, HOME, 0.1 * breath * on, b.x, 0.4, b.z, 0, 1, 0, 0.7, 0.7, 0.3, 0.5);
+    lights.hold(7101, b.x, 0.9, b.z, HOME, 0.7 * breath * on, 4, LightFlag.NoShadow);
     // One spark at a time goes up and leans her way.
     if (this.due(3, 2.2, dt)) p.spawn(R.beckon, b.x + spread(0.2), 0.45, b.z + spread(0.2), spread(0.15), 0.8, spread(0.15));
   }

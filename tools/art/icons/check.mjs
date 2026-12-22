@@ -11,7 +11,8 @@ const same = (have, want, what) => assert.deepEqual([...have].sort(), [...want].
 same(Object.keys(a.keepsakes), items.map((i) => i.id), 'keepsakes');
 same(Object.keys(a.skills), Object.keys(SKILLS), 'skills');
 same(Object.keys(a.slots), new Set(items.map((i) => i.slot)), 'slots');
-const cells = [a.keepsakes, a.skills, a.slots].flatMap((g) => Object.values(g));
+same(Object.keys(a.things), ['penny', 'bundle', 'door'], 'things of the house');
+const cells = [a.keepsakes, a.skills, a.slots, a.things].flatMap((g) => Object.values(g));
 assert.equal(new Set(cells.map(String)).size, cells.length, 'two pictures share a cell');
 for (const [x, y] of cells) assert.ok(x >= 0 && x < a.cols && y >= 0 && y < a.rows, 'cell outside the atlas');
 const bytes = fs.readdirSync(dir).reduce((n, f) => n + fs.statSync(new URL(f, dir)).size, 0);
