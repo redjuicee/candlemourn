@@ -84,8 +84,8 @@ function changed(g: Game) {
 
 /** What a save says, held to what could have been learned: too many steps are cut off, and a page that nobody can have paid for is empty. */
 export function honestKnacks(said: readonly number[], earned: number, given: number): number[] {
-  const n = Array.from({ length: KNACK_COUNT }, (_, i) => Math.min(KNACK_MOST[i]!, Math.max(0, said[i] ?? 0))), spent = spentOn(n);
-  // Columns: whatever stands in a later one needs its points in the ones before it.
+  const n = Array.from({ length: 16 }, (_, i) => Math.min(KNACK_MOST[i] ?? 0, Math.max(0, said[i] ?? 0))), spent = spentOn(n);
+  // Sixteen places, as in HomeState. Columns: whatever stands in a later one needs its points in the ones before it.
   const before = (c: number) => { let k = 0; for (let i = 0; i < KNACK_COUNT; i++) if (KNACK_COLUMN[i]! < c) k += n[i]!; return k; };
   const fair = spent <= pointsFor(earned, given) && [1, 2].every((c) => !n.some((v, i) => v > 0 && KNACK_COLUMN[i] === c) || before(c) >= COLUMN_FROM[c]!);
   return fair ? n : n.map(() => 0);

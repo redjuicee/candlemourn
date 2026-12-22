@@ -29,6 +29,7 @@ import * as ringerData from '../../src/game/data/ringer.ts';
 import * as sextonData from '../../src/game/data/sexton.ts';
 import * as tellerData from '../../src/game/data/teller.ts';
 import { kitFor } from '../../src/game/player/kits/index.ts';
+import { learnAtRandom } from './learn.ts';
 import { Bot } from './player.ts';
 import { classNamed } from './kits.ts';
 import { PROFILES } from './profiles.ts';
@@ -38,9 +39,9 @@ import { pct } from './summary.ts';
 /**
  * What --set can change: the game's own numbers, and what she does with the house.
  * home: 0 never, 1 once after each lamp, 2 also whenever she is under 85% health or out of Chrism and a lit lamp is within 30 m.
- * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things. gifts: whether she takes a kindness at each lamp.
+ * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things. gifts: whether she takes a kindness at each lamp. knacks: whether she spends her years in the trade.
  */
-const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1 };
+const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
 const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
@@ -79,6 +80,7 @@ export function campaign(who: string, seed: number, nights: number, cls = 0, sit
     const { ps, home, commands: ask } = g;
     const bot = new Bot(g, PROFILES[who]!, seed * 100 + n), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
     const r: Night = { night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], stubs: SITTING.stubs };
+    if (PLAY.knacks) learnAtRandom(g, seed * 100 + n);
     bot.gifts = PLAY.gifts > 0;
     let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
 

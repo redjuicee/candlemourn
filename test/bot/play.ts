@@ -2,6 +2,7 @@ import { Ev, type EventReader } from '../../src/core/events.ts';
 import { Health } from '../../src/game/components.ts';
 import { STEP, type Game } from '../../src/game/game.ts';
 import type { DungeonData } from '../../src/world/types.ts';
+import { learnAtRandom } from './learn.ts';
 import { Bot } from './player.ts';
 import { PROFILES } from './profiles.ts';
 import { Recorder, type RunResult } from './recorder.ts';
@@ -9,13 +10,14 @@ import type { Rig } from './rig.ts';
 
 /**
  * Tried from outside. lamp and arenaLamp: health given back by a vigil lamp and by one in the Keeping, as a share of the maximum,
- * in place of what the game gives (-1 leaves the game alone). cls: who is played, a ClassId. rest: she goes back to a lit lamp when nobody is about and she has less than this share. gifts: she takes a kindness at each lamp.
+ * in place of what the game gives (-1 leaves the game alone). cls: who is played, a ClassId. rest: she goes back to a lit lamp when nobody is about and she has less than this share. knacks: points spent at random before she sets out. gifts: she takes a kindness at each lamp.
  */
-export const TRY = { lamp: -1, arenaLamp: -1, rest: 0, cls: 0, gifts: true };
+export const TRY = { lamp: -1, arenaLamp: -1, rest: 0, cls: 0, gifts: true, knacks: 0 };
 
 /** One whole run, from the first stair to the end of Osmer or to wherever it stops. */
 export function playRun(rig: Rig, seed: number, profile: string, trace?: (bot: Bot) => void, level?: DungeonData): RunResult {
   const sim = rig.make(seed, level, TRY.cls), bot = new Bot(sim.g, PROFILES[profile]!, seed), rec = new Recorder(sim.g, bot, seed), lights = sim.g.events.reader();
+  if (TRY.knacks > 0) learnAtRandom(sim.g, seed, TRY.knacks);
   bot.rests = TRY.rest; bot.gifts = TRY.gifts;
   for (;;) {
     try { bot.step(); const before = Health.hp[sim.g.player]!; sim.step(STEP); giveHealth(sim.g, lights, before); } catch (err) { rec.end('crashed', String((err as Error).stack ?? err).split('\n').slice(0, 3).join(' | ')); return rec.r; }
