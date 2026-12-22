@@ -19,6 +19,15 @@ await me.run(async () => {
       await page.keyboard.press('KeyI'); await page.locator('.pg-keepsakes.on').waitFor({ state: 'visible' }); await wait(200); await page.keyboard.press('KeyI'); await wait(200);
     }
   });
+  await part('the page made larger and smaller', async () => {
+    // Ctrl and plus in a window that stays as it is: fewer of the page's own pixels, and more of the screen's to each.
+    const cdp = await context.newCDPSession(page);
+    for (const k of [1.25, 0.8, 1.5, 1]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: Math.round(1920 / k), height: Math.round(1080 / k), deviceScaleFactor: k, mobile: false }); await wait(900);
+      const c = await page.evaluate(() => { const c = document.getElementById('view'), r = c.getBoundingClientRect(); return [c.width, c.height, Math.round(r.width), innerWidth, devicePixelRatio]; }); need(Math.abs(c[0] - 1920) < 4 && Math.abs(c[1] - 1080) < 4 && Math.abs(c[2] - c[3]) < 2, `at ${k * 100} per cent the picture is ${c}`);
+    }
+    await cdp.send('Emulation.clearDeviceMetricsOverride'); await cdp.detach(); await page.setViewportSize({ width: W, height: H }); await wait(700);
+  });
   await part('the pointer out of the window, the button held', async () => {
     const s = await look(), to = await page.evaluate(() => { const g = window.candlemourn.g, p = g.dungeon.packs[0]; return window.J.way(p.x, p.z); }); await point(to[0], 0, to[1]); await page.mouse.down(); await wait(300);
     // Let go out there, where nobody hears of it: the first the page knows is a pointer that comes back with nothing held.
