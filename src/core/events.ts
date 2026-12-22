@@ -24,9 +24,9 @@ export const Ev = {
   Heal: 9,
   /** v: new level */
   LevelUp: 10,
-  /** c: brazier index, x/z */
+  /** c: 0..2 a vigil lamp, 3..6 an arena lamp (3 + its index), 8..10 a brazier before the last door; x/z */
   BrazierLit: 11,
-  /** c: brazier index, x/z */
+  /** c: as BrazierLit; x/z */
   BrazierOut: 12,
   /** c: gate index, x/z */
   GateOpen: 13,
@@ -48,6 +48,8 @@ export const Ev = {
   Denied: 23,
   /** a: enemy, it noticed the player */
   Alert: 24,
+  /** c: gate index, x/z; the last door shuts behind the player */
+  GateClose: 25,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

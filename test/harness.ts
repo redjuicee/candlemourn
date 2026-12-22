@@ -21,6 +21,7 @@ export function flatNav(d: DungeonData): Nav {
     requestPath(slot, _x0, _z0, x1, z1) { const p = paths[slot]!; p.points[0] = x1; p.points[1] = z1; p.count = 1; p.version++; },
     path: (slot) => paths[slot]!, setGoal(x, z) { gx = x; gz = z; },
     flow(x, z, out) { const dx = gx - x, dz = gz - z, l = Math.hypot(dx, dz); out[0] = l > 1e-4 ? dx / l : 0; out[1] = l > 1e-4 ? dz / l : 0; return l; },
+    resolve(x, z, r, out) { out[0] = Math.min(d.w - 1 - r, Math.max(1 + r, x)); out[1] = Math.min(d.h - 1 - r, Math.max(1 + r, z)); return out[0] !== x || out[1] !== z; },
     nearestFree(x, z, _r, out) { out[0] = x; out[1] = z; return true; }, setGate() {},
   };
 }
