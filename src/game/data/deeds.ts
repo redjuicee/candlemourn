@@ -70,7 +70,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'gleaners', chapter: 'others', area: 2, of: kill('gleaner'), steps: [[100, 100], [600, 500]] },
   { id: 'crowmen', chapter: 'others', area: 2, of: kill('crowman'), steps: [[15, 100], [100, 400]] },
   { id: 'mowers', chapter: 'others', area: 2, of: kill('mower'), steps: [[5, 100], [40, 500]] },
-  { id: 'three', chapter: 'others', area: 1, of: ['candles.abbey', 'candles.weir', 'candles.field'], each: true, steps: [[3, 800]] },
+  { id: 'three', chapter: 'others', area: 1, of: ['candles.abbey', 'candles.weir', 'candles.field'], each: true, steps: [[3, 300]] },
 
   { id: 'pennies', chapter: 'trade', of: ['pennies'], steps: [[1000, opens('change')], [10_000, 'point'], [50_000, 'thing']] },
   { id: 'bought', chapter: 'trade', of: [C.bought], steps: [[5, 50], [40, 400]] },

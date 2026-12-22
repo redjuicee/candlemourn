@@ -51,7 +51,7 @@ export const STRENGTHEN = {
   /** Each step adds this share of its first numbers. */
   share: 0.08, steps: 5,
   /** Pennies for step n: first * more ^ (n - 1). Hoods, gloves, boots and brooches cost SLOT_SHARE of it, as they give. */
-  first: 90, more: 1.6,
+  first: 130, more: 1.6,
 } as const;
 
 /** Sister Maud's pot: getting another line in place of one. */
