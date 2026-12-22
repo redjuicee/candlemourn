@@ -4,7 +4,7 @@ import { angleDelta, clamp, lerp } from '../../core/math.ts';
 import { play } from '../anim.ts';
 import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform, Zone } from '../components.ts';
 import { spawnFighter } from '../damage.ts';
-import { CROWD, ENEMIES, hpAt, HOUND, PACE, PERCEPTION, powerAt, SCALING } from '../data/enemies.ts';
+import { CROWD, ENEMIES, FLINCH, hpAt, HOUND, PACE, PERCEPTION, powerAt, SCALING } from '../data/enemies.ts';
 import type { Game, System } from '../game.ts';
 import { Clip, ModelId, Side } from '../ids.ts';
 import type { SpawnSpec } from '../../world/types.ts';
@@ -157,6 +157,9 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
     }
   }
   const k = Brain.kind[e]!;
+  // Struck, but not hard enough to stagger: it stops and jerks. `flash` is only near 1 just after a real blow, never from fire.
+  if (Model.flash[e]! > 0.85 && k !== ModelId.Tollman && st !== S.Attack && g.time > Mind.flinch[e]! + 0.1) { Mind.flinch[e] = g.time + FLINCH; play(e, Clip.hit, 0.3 / FLINCH, 0.04, false, true); }
+  if (g.time < Mind.flinch[e]! && st !== S.Attack) { halt(e, 40); return; }
   if (isTallowed(k)) tallowed(g, e);
   else if (k === ModelId.Wickhound) hound(g, e);
   else if (k === ModelId.Chandler) chandler(g, e, hooks.fireProjectile);

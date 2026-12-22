@@ -1,9 +1,9 @@
 import { Brain, Fighter, Model, Motion, Transform } from '../components.ts';
-import { CHANDLER, ENEMIES } from '../data/enemies.ts';
+import { CHANDLER, ENEMIES, VIEW } from '../data/enemies.ts';
 import type { Game } from '../game.ts';
 import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
-import { ctx, enter, Mind, S, takeToken } from './mind.ts';
+import { ctx, enter, inView, Mind, S, takeToken } from './mind.ts';
 import { face, facePlayer, faceTravel, gait, halt, heading, move, towards, wayOut } from './move.ts';
 import { setPuddle, strike, unbind, type FireProjectile } from './strikes.ts';
 
@@ -14,7 +14,8 @@ export function chandler(g: Game, e: number, fire: FireProjectile) {
   const d = Mind.dist[e]!;
   if (Brain.state[e] === S.Attack) return pouring(g, e, fire);
   if (Brain.state[e] === S.Flee) return flee(g, e);
-  if (!Mind.direct[e] && !Mind.sees[e] || d > CHANDLER.max) {
+  const seen = inView(e);
+  if (!Mind.direct[e] && !Mind.sees[e] || d > CHANDLER.max || (!seen && d > CHANDLER.fleeAt)) {
     towards(g, e, ctx.px, ctx.pz);
     move(g, e, heading.x, heading.z, spec.run * 0.6, 10);
     faceTravel(e); gait(e);
@@ -26,11 +27,13 @@ export function chandler(g: Game, e: number, fire: FireProjectile) {
     Mind.turnAt[e] = 0; Mind.heading[e] = Math.atan2(Transform.x[e]! - ctx.px, Transform.z[e]! - ctx.pz);
     return;
   }
-  if (ctx.time > Brain.cd0[e]! && ctx.time > ctx.nextLob && Mind.sees[e] && !ctx.playerDead) return lob(g, e);
+  if (ctx.time > Brain.cd0[e]! && ctx.time > ctx.nextLob && Mind.sees[e] && seen && !ctx.playerDead) return lob(g, e);
 
   // Keeps you at arm's length of a throw, and shuffles sideways between throws.
   const rx = (Transform.x[e]! - ctx.px) / Math.max(d, 0.01), rz = (Transform.z[e]! - ctx.pz) / Math.max(d, 0.01);
-  const inOut = d < CHANDLER.near ? 1 : d > CHANDLER.far ? -1 : 0;
+  // It does not back out of the picture either.
+  const back = (Transform.x[e]! - ctx.px + Transform.z[e]! - ctx.pz) * Math.SQRT1_2 < VIEW.near - 0.7;
+  const inOut = d < CHANDLER.near && back ? 1 : d > CHANDLER.far ? -1 : 0;
   if (Motion.blocked[e] && ctx.time > Mind.turnAt[e]!) { Mind.side[e] = -Mind.side[e]!; Mind.turnAt[e] = ctx.time + 1; }
   const drift = Math.sin(ctx.time * 0.7 + Model.seed[e]! * 30) > 0.1 ? Mind.side[e]! * 0.7 : 0;
   const mx = rx * inOut + rz * drift, mz = rz * inOut - rx * drift, l = Math.sqrt(mx * mx + mz * mz);

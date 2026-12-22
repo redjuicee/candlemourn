@@ -106,6 +106,12 @@ export const PERCEPTION = {
   alert: 0.6, rise: 1.2,
 };
 
+/** Metres of floor on the screen from the player: towards the camera, away from it, and to either side. */
+export const VIEW = { near: 4.9, far: 9.6, side: 9.4 };
+
+/** A blow that does not stagger still stops a light body for this long. Not in the middle of its own blow, and not a Tollman. */
+export const FLINCH = 0.16;
+
 export const CROWD = {
   /** Melee attackers that may be winding up or landing at one moment, and while Osmer is fighting. */
   tokens: 4, tokensWithOsmer: 2,
