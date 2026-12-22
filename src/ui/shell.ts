@@ -15,6 +15,8 @@ export const shell = {
   lootItem: null as ((index: number) => Item | null | undefined) | null,
   /** Set by the audio: plays an interface sound that is not caused by the simulation. c: UiSound. */
   sound: null as ((ui: number) => void) | null,
+  /** Set by whoever keeps the save: throws it away and starts at the first night. While null, the settings do not offer it. */
+  forget: null as (() => void) | null,
   /** Set by the audio: Osmer says a line in a scene of ours. The music makes way. */
   murmur: null as (() => void) | null,
 };

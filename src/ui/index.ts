@@ -17,8 +17,9 @@ import { UI } from '../game/text.ts';
 import { loadPictures } from './atlas.ts';
 import { measure } from './dom.ts';
 import { BossBar, Hud } from './hud.ts';
+import { MapView } from './map.ts';
 import { Menu } from './menu.ts';
-import { Keepsakes } from './panel.ts';
+import { Pages } from './pages/index.ts';
 import { Death, Ending, Naming, Title } from './scenes.ts';
 import { changeSetting, onSetting, settings } from './settings.ts';
 import { shell } from './shell.ts';
@@ -34,7 +35,7 @@ const SPEAK = (Ev as Record<string, number>)['Speak'] ?? -1;
 class Interface implements Presenter {
   readonly name = 'ui';
   private g!: Game; private events!: EventReader;
-  hud!: Hud; boss!: BossBar; world!: WorldLayer; notices!: Notices; names!: NameFeed; speech!: Speech; hints!: Hints; panel!: Keepsakes; menu!: Menu;
+  hud!: Hud; map!: MapView; boss!: BossBar; world!: WorldLayer; notices!: Notices; names!: NameFeed; speech!: Speech; hints!: Hints; panel!: Pages; menu!: Menu;
   death!: Death; naming!: Naming; ending!: Ending;
   private readonly learning = new Learning();
   private place = ''; private began = false; private made = false; private chrism = -1; private root!: HTMLElement;
@@ -50,10 +51,10 @@ class Interface implements Presenter {
     const root = (this.root = document.getElementById('ui')!), get = () => this.g;
     measure(settings.textSize);
     root.classList.toggle('calm', settings.reducedFlashes);
-    this.world = new WorldLayer(root, g); this.hud = new Hud(root); this.boss = new BossBar(root); this.speech = new Speech(root);
-    this.names = new NameFeed(root); this.notices = new Notices(root); this.hints = new Hints(root); this.panel = new Keepsakes(root);
+    this.world = new WorldLayer(root, g); this.map = new MapView(root); this.hud = new Hud(root); this.boss = new BossBar(root); this.speech = new Speech(root);
+    this.names = new NameFeed(root); this.notices = new Notices(root); this.hints = new Hints(root); this.panel = new Pages(root);
     this.death = new Death(root, get); this.naming = new Naming(root, get); this.ending = new Ending(root, get, () => this.death.times);
-    this.menu = new Menu(root);
+    this.menu = new Menu(root); this.map.prepare(g);
     let wait = 0;
     window.addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => measure(settings.textSize), 120) as unknown as number; });
     onSetting((k) => { if (k === 'textSize') measure(settings.textSize); if (k === 'reducedFlashes') root.classList.toggle('calm', settings.reducedFlashes); });
@@ -69,9 +70,10 @@ class Interface implements Presenter {
     if (!this.began || e.ctrlKey || e.metaKey || e.altKey) return;
     if (this.ending.open) return;
     if (this.naming.key(e) || (this.death.open && !this.menu.open && e.code !== 'Escape' && this.death.key(e))) return;
-    if (e.code === 'Escape') { e.preventDefault(); if (e.repeat) return; if (this.menu.open) this.menu.back(); else if (this.panel.open) this.panel.toggle(this.g, false); else this.menu.toggle(true, this.g); return; }
+    if (e.code === 'Escape') { e.preventDefault(); if (e.repeat) return; if (this.menu.open) this.menu.back(); else if (this.panel.open) this.panel.toggle(this.g, false); else if (this.map.open) this.map.toggle(false); else this.menu.toggle(true, this.g); return; }
     if (this.menu.key(e)) return;
     if ((e.code === 'KeyI' || e.code === 'Tab' || e.code === 'KeyC') && !e.repeat) { e.preventDefault(); this.panel.toggle(this.g); if (this.panel.open) this.hints.done('panel'); return; }
+    if (this.map.key(e)) return;
     if (e.code === 'KeyG' && !e.repeat) { changeSetting('lootNames', !settings.lootNames); return; }
     if (e.code === 'Tab') { e.preventDefault(); return; }
     this.panel.key(e);
@@ -82,7 +84,7 @@ class Interface implements Presenter {
 
   private clear() {
     this.notices.clear(); this.names.clear(); this.speech.clear(); this.world.clear(); this.learning.reset(); this.death.hide(); this.death.times = 0;
-    this.naming.show(false); this.ending.show(false); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.began = false; this.chrism = -1;
+    this.naming.show(false); this.ending.show(false); this.map.reset(); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.began = false; this.chrism = -1;
     shell.blocked = false; this.root.classList.remove('scene', 'out');
   }
   reset(v: View, g: Game) { this.init(v, g); }
@@ -105,7 +107,7 @@ class Interface implements Presenter {
     const out = g.ps.dead || lv.state === 'dead';
     if (out !== this.death.open) { if (out) this.death.show(); else this.death.hide(); this.root.classList.toggle('out', out); }
     const scene = named || ended;
-    if (scene !== this.scene) { this.scene = scene; this.root.classList.toggle('scene', scene); if (scene) this.panel.toggle(g, false); }
+    if (scene !== this.scene) { this.scene = scene; this.root.classList.toggle('scene', scene); if (scene) { this.panel.toggle(g, false); this.map.toggle(false); } }
     shell.blocked = scene || this.death.open || this.menu.open;
 
     if (!scene) {
@@ -116,7 +118,7 @@ class Interface implements Presenter {
         if (this.busy > 0) this.busy -= dt;
       }
       this.world.hint = this.hints.up; this.world.hush = this.speech.up || this.notices.rank !== Rank.None || this.hints.up || this.busy > 0;
-      this.world.frame(v, g, dt); this.hud.frame(g, dt);
+      this.world.frame(v, g, dt); this.hud.frame(g, dt); this.map.frame(g, dt);
       if ((this.lampClock -= dt) <= 0) { this.lampClock = 0.5; this.nearLamp(g); }
       this.names.frame(g, dt); this.learning.frame(g, this.notices); this.panel.frame(g);
     }

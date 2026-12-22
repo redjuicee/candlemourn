@@ -2,35 +2,42 @@ import type { Game } from '../game/game.ts';
 import { UiSound } from '../game/ids.ts';
 import { UI } from '../game/text.ts';
 import { Flag, h } from './dom.ts';
-import { paper } from './paper.ts';
+import { heading, keyCap } from './look/look.ts';
 import { changeSetting, onSetting, settings, type Settings } from './settings.ts';
-import { KEYS, LOOT_NAMES, LOOT_NAMES_NOTE, QUALITY_NOTE } from './say.ts';
+import { COMFORT, FORGET, FORGET_SURE, KEYS, LOOT_NAMES, LOOT_NAMES_NOTE, MAP_SIZE, MAP_SIZES, MINIMAP, MINIMAP_NOTE, QUALITY_NOTE, READING } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 
 type NumberKey = 'volMaster' | 'volSound' | 'volMusic' | 'volRoom' | 'volVoice' | 'shake';
-type SwitchKey = 'dynamicRes' | 'damageNumbers' | 'lootNames' | 'reducedFlashes' | 'frameGraph';
+type SwitchKey = 'minimap' | 'dynamicRes' | 'damageNumbers' | 'lootNames' | 'reducedFlashes' | 'frameGraph';
 
 /** Pause (with the keys beside it) and settings: one sheet of paper each. */
+/** "Q  W  E  R" as four caps, "Hold F" as a word and a cap; a click stays words. */
+function caps(keys: string): (Node | string)[] {
+  return keys.split(/\s+/).map((k) => (/^([A-Z0-9]|Space|Tab|Esc|Wheel)$/.test(k.replace(',', '')) ? keyCap(k.replace(',', '')) : h('i', '', k)));
+}
+
 export class Menu {
   private readonly on: Flag; private readonly el: HTMLElement; private readonly pages: HTMLElement[] = [];
   private page = 0; private g: Game | null = null;
+  private readonly forget: HTMLElement;
   open = false;
 
   constructor(root: HTMLElement) {
-    const front = h('div', 'page front',
-      h('section', '', h('h2', '', 'Candlemourn'), h('p', 'under', UI.paused), this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.again()),
-      h('section', 'keys', h('h3', '', UI.controls), h('ul', 'keylist', ...KEYS.map(([key, what]) => h('li', '', h('b', '', key), h('span', '', what))))));
-    const set = h('div', 'page settings', h('h2', '', UI.settings),
-      this.slider(UI.volume, 'volMaster'), this.slider(UI.effects, 'volSound'), this.slider(UI.music, 'volMusic'), this.slider(UI.room, 'volRoom'), this.slider(UI.voices, 'volVoice'),
-      h('hr'),
-      this.choice(UI.quality, 'quality', [['auto', UI.qualityAuto], ['low', UI.qualityLow], ['medium', UI.qualityMedium], ['high', UI.qualityHigh]], QUALITY_NOTE),
-      this.toggleRow(UI.scaling, 'dynamicRes', UI.scalingNote),
-      h('hr'),
-      this.toggleRow(UI.damageNumbers, 'damageNumbers'), this.toggleRow(LOOT_NAMES, 'lootNames', LOOT_NAMES_NOTE), this.slider(UI.shake, 'shake'), this.toggleRow(UI.lessFlash, 'reducedFlashes'),
-      this.choice(UI.textSize, 'textSize', [[0.9, 'A'], [1, 'A'], [1.15, 'A'], [1.3, 'A']]), this.toggleRow(UI.frameGraph, 'frameGraph'),
+    const word = h('img', 'lettering'); word.src = `${import.meta.env.BASE_URL}assets/icons/title.webp`; word.alt = 'Candlemourn'; word.width = 1800; word.height = 483;
+    const front = h('div', 'page front lk-page wax',
+      h('section', '', word, h('p', 'under', UI.paused), this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.sure(UI.restart, [UI.sureRestart], () => this.g?.commands.restart())),
+      h('section', 'keys', heading(UI.controls), h('ul', 'keylist', ...KEYS.map(([key, what]) => h('li', '', h('span', 'k', ...caps(key)), h('span', '', what))))));
+    this.forget = this.sure(FORGET, FORGET_SURE, () => shell.forget?.());
+    const set = h('div', 'page settings lk-page wax', h('h2', 'lk-title', UI.settings),
+      h('div', 'halves',
+        h('section', '',
+          heading(UI.sound), this.slider(UI.volume, 'volMaster'), this.slider(UI.effects, 'volSound'), this.slider(UI.music, 'volMusic'), this.slider(UI.room, 'volRoom'), this.slider(UI.voices, 'volVoice'),
+          heading(UI.quality), this.choice(UI.quality, 'quality', [['auto', UI.qualityAuto], ['low', UI.qualityLow], ['medium', UI.qualityMedium], ['high', UI.qualityHigh]], QUALITY_NOTE), this.toggleRow(UI.scaling, 'dynamicRes', UI.scalingNote), this.toggleRow(UI.frameGraph, 'frameGraph')),
+        h('section', '',
+          heading(READING), this.choice(UI.textSize, 'textSize', [[0.85, 'A'], [1, 'A'], [1.15, 'A'], [1.3, 'A']]), this.toggleRow(UI.damageNumbers, 'damageNumbers'), this.toggleRow(LOOT_NAMES, 'lootNames', LOOT_NAMES_NOTE), this.toggleRow(MINIMAP, 'minimap', MINIMAP_NOTE), this.choice(MAP_SIZE, 'mapSize', [[0.85, MAP_SIZES[0]], [1, MAP_SIZES[1]], [1.25, MAP_SIZES[2]]]),
+          heading(COMFORT), this.slider(UI.shake, 'shake'), this.toggleRow(UI.lessFlash, 'reducedFlashes'), this.forget)),
       this.item(UI.back, () => this.show(0)));
     this.pages = [front, set];
-    for (const p of this.pages) paper(p);
     this.el = h('div', 'menu', ...this.pages);
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', UI.settings); this.el.inert = true;
     this.on = new Flag(this.el, 'on');
@@ -43,6 +50,7 @@ export class Menu {
     this.g = g; this.open = want; this.on.set(want); this.el.inert = !want;
     shell.paused = want;
     uiSound(want ? UiSound.Open : UiSound.Close);
+    this.forget.hidden = !shell.forget;
     if (want) this.show(0, true); else (document.activeElement as HTMLElement | null)?.blur();
   }
   /** Escape: one page back, or out. */
@@ -68,14 +76,14 @@ export class Menu {
     b.addEventListener('click', fn); b.addEventListener('pointerenter', () => { if (document.activeElement !== b) { b.focus({ preventScroll: true }); uiSound(UiSound.Hover); } });
     return b;
   }
-  private again() {
-    let sure = false;
-    const b = this.item(UI.restart, () => {
-      if (!sure) { sure = true; b.textContent = UI.sureRestart; uiSound(UiSound.Click); return; }
-      sure = false; b.textContent = UI.restart;
-      const g = this.g; this.toggle(false); g?.commands.restart();
-    });
-    b.addEventListener('blur', () => { sure = false; b.textContent = UI.restart; });
+  /** A row that asks before it does anything: once for each question. */
+  private sure(text: string, asks: readonly string[], fn: () => void) {
+    let step = 0;
+    const b = this.item(text, () => {
+      if (step < asks.length) { b.textContent = asks[step++]!; b.classList.add('sure'); uiSound(UiSound.Click); return; }
+      calm(); this.toggle(false); fn();
+    }), calm = () => { step = 0; b.textContent = text; b.classList.remove('sure'); };
+    b.addEventListener('blur', calm);
     return b;
   }
   private row(label: string, control: HTMLElement, note?: string) { return h('div', 'setting', h('span', 'name', label, ...(note ? [h('small', '', note)] : [])), control); }
@@ -95,11 +103,11 @@ export class Menu {
     onSetting((k) => { if (k === key) sync(); }); sync();
     return this.row(label, b, note);
   }
-  private choice<K extends 'quality' | 'textSize'>(label: string, key: K, options: [Settings[K], string][], note?: string) {
+  private choice<K extends 'quality' | 'textSize' | 'mapSize'>(label: string, key: K, options: [Settings[K], string][], note?: string) {
     const box = h('span', `choice ${key}`), all = options.map(([value, text]) => {
       const b = h('button', '', text); b.type = 'button';
       b.addEventListener('click', () => { changeSetting(key, value); uiSound(UiSound.Click); });
-      if (key === 'textSize') { b.style.fontSize = `${1.65 + (Number(value) - 0.9) * 2.2}rem`; b.setAttribute('aria-label', `${label} ${Math.round(Number(value) * 100)}`); }
+      if (key === 'textSize') { b.style.fontSize = `${1.65 + (Number(value) - 0.85) * 2}rem`; b.setAttribute('aria-label', `${label} ${Math.round(Number(value) * 100)}`); }
       box.append(b); return b;
     });
     const sync = () => all.forEach((b, i) => b.setAttribute('aria-pressed', String(settings[key] === options[i]![0])));

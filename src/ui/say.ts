@@ -30,6 +30,7 @@ export const KEYS: readonly (readonly [keys: string, what: string])[] = [
   ['Hold F', 'stand still and swing (or Shift)'],
   ['I, Tab or C', 'keepsakes'],
   ['G', 'names on the floor, on or off'],
+  ['M', 'map'],
   ['Wheel', 'closer, or further off'],
   ['Esc', 'pause'],
 ];
@@ -40,3 +41,24 @@ export const QUALITY_NOTE = 'Takes hold the next time you go in.';
 export const NAME = 'Linnet';
 /** When the door will not open and it is not the browser's fault. */
 export const BROKEN = 'The candle would not light. Reload the page and try again.';
+/** The map. */
+export const MAP_WORDS = { open: 'Map', keys: [['M', 'shuts it'], ['Wheel', 'closer, or further off']] } as const;
+export const MINIMAP = 'Map in the corner';
+export const MINIMAP_NOTE = 'M opens the large one.';
+export const MAP_SIZE = 'Size of the corner map';
+export const FORGET = 'Begin again from nothing';
+export const FORGET_SURE = ['Everything you have and every night, gone?', 'Really gone. Press once more.'] as const;
+export const NIGHT = 'Night';
+export const ANOTHER_NIGHT = 'Another night';
+export const CARRIES = 'Your things, the cupboard and your pennies come with you. The dead will be heavier.';
+/** What the slips over the skills say. */
+export const HUD_WORDS = {
+  leftClick: 'Left click', rightClick: 'Right click', pennies: 'Pennies', opens: 'Opens at level',
+  burning: 'Alight', slowed: 'Stuck in wax', stunned: 'Seeing stars',
+  facts: { damage: 'damage', flame: 'Flame', burn: 'more over', turn: 'each turn', held: 'Flame a second', second: 'a second', stands: 'stands', finishes: 'finishes below', least: 'at least', steps: 'steps', health: 'health', left: 'left', costs: 'Costs', rest: 'between' },
+} as const;
+export const READING = 'Reading';
+export const MAP_SIZES = ['Small', 'Middling', 'Large'] as const;
+export const DROPPED = 'What was in the bag lies where you fell. It can be fetched once.';
+export const NIGHT_NAME = (n: number) => `${NIGHT} ${n}`;
+export const COMFORT = 'Easier on the eyes';

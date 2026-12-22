@@ -5,7 +5,7 @@ import { HitFlag } from '../core/events.ts';
 import { Corpse, Health, Loot, Model, Transform } from '../game/components.ts';
 import { ModelId } from '../game/ids.ts';
 import { DEAD_NAMES, INSCRIPTIONS, UI, type Inscription } from '../game/text.ts';
-import { Flag, Mover, Scale, Txt, h, num, ready, replay, screen, svg } from './dom.ts';
+import { Flag, Mover, Scale, TURN, Txt, h, num, ready, replay, screen, svg } from './dom.ts';
 import { ICON } from './icons.ts';
 import { settings } from './settings.ts';
 import { setMark, slotMark } from './atlas.ts';
@@ -224,23 +224,24 @@ NAMES[ModelId.Wickhound] = DEAD_NAMES.hound; NAMES[ModelId.Chandler] = DEAD_NAME
 const HEIGHT = [2, 2.05, 2.05, 1.35, 2.3, 3.3, 3.6];
 
 class Hover {
-  private readonly on: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly bar: Scale;
+  private readonly on: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly bar: Scale; private readonly soft: Scale; private lag = 1;
   private hold = 0; private e = -1; private handle = 0;
   /** The box the name and its bar take up, for whoever has to keep out of it. */
   shown = false; x = 0; top = 0; bottom = 0; half = 0;
   constructor(root: HTMLElement) {
-    const name = h('span'), bar = h('i'), el = h('div', 'hover', name, h('div', 'stub', bar));
+    const name = h('span'), bar = h('i'), soft = h('i', 'soft'), el = h('div', 'hover', name, h('div', 'stub', soft, bar));
     root.append(el);
-    this.on = new Flag(el, 'on'); this.spot = new Mover(el); this.name = new Txt(name); this.bar = new Scale(bar, 'x');
+    this.on = new Flag(el, 'on'); this.spot = new Mover(el); this.name = new Txt(name); this.bar = new Scale(bar, 'x'); this.soft = new Scale(soft, 'x');
   }
   frame(g: Game, p: Projector, dt: number) {
-    const e = g.input.hover ? g.world.deref(g.input.hover) : -1;
+    const was = this.handle, e = g.input.hover ? g.world.deref(g.input.hover) : -1;
     if (e >= 0 && g.world.has(e, Health) && NAMES[Model.id[e]!] !== undefined && !g.world.has(e, Corpse)) { this.e = e; this.handle = g.input.hover; this.hold = 0.5; }
     else this.hold -= dt;
     if (this.hold <= 0 || this.e < 0 || g.world.deref(this.handle) !== this.e) { this.on.set(false); this.shown = false; this.e = -1; return; }
     const i = this.e;
     const name = NAMES[Model.id[i]!]!;
-    this.name.set(name); this.bar.set(Math.max(0, Health.hp[i]! / Math.max(1, Health.max[i]!)));
+    const share = Math.max(0, Health.hp[i]! / Math.max(1, Health.max[i]!)); if (was !== this.handle || this.lag < share) this.lag = share; else this.lag = Math.max(share, this.lag - dt * (0.1 + (this.lag - share) * 2.4));
+    this.name.set(name); this.bar.set(share); this.soft.set(this.lag);
     p.at(Transform.x[i]!, HEIGHT[Model.id[i]!]! * Math.max(0.5, Model.scale[i]!), Transform.z[i]!);
     this.spot.to(p.x, p.y - 8 * screen.unit);
     this.shown = true; this.x = p.x; this.bottom = p.y - 4 * screen.unit; this.top = p.y - 46 * screen.unit; this.half = Math.max(50, (widthOf(name, false) - 72) * 0.56 + 6) * screen.unit;
@@ -289,13 +290,29 @@ class Wall {
   }
 }
 
+/** At the edge of the screen, when what she dropped is further off than she can see: which way it lies. */
+class Lost {
+  private readonly on: Flag; private readonly spot: Mover; private readonly arrow: HTMLElement; private last = -1;
+  constructor(root: HTMLElement) { this.arrow = h('i', 'way'); const el = h('div', 'lost', h('div', '', this.arrow, svg(ICON.sack))); root.append(el); this.on = new Flag(el, 'on'); this.spot = new Mover(el); }
+  frame(g: Game, p: Projector) {
+    const b = g.home.bundle; if (!b || g.home.inside || g.ps.dead) { this.on.set(false); return; }
+    p.at(b.x, 0.5, b.z); const m = 70 * screen.unit, low = screen.h - screen.hud - 20 * screen.unit;
+    if (p.visible && p.x > m && p.x < screen.w - m && p.y > m && p.y < low) { this.on.set(false); return; }
+    // By the floor, not by the lens: what lies behind the camera has no place in the picture.
+    const dx = b.x - Transform.x[g.player]!, dz = b.z - Transform.z[g.player]!, X = dx - dz, Y = (dx + dz) * 0.79, n = Math.max(1e-3, Math.sqrt(X * X + Y * Y)), ux = X / n, uy = Y / n;
+    const cx = screen.w / 2, cy = (m + low) / 2, t = Math.min((cx - m) / Math.max(1e-3, Math.abs(ux)), (low - m) / 2 / Math.max(1e-3, Math.abs(uy)));
+    this.spot.to(cx + ux * t, cy + uy * t); this.on.set(true);
+    const deg = (Math.round((Math.atan2(ux, -uy) * 180) / Math.PI / 3) * 3 + 360) % 360; if (deg !== this.last) { this.last = deg; this.arrow.style.transform = TURN[deg]!; }
+  }
+}
+
 export class WorldLayer {
   readonly projector = new Projector();
   /** Set each frame by the interface: a hint is up; the walls are to keep quiet. */
   hint = false; hush = false;
-  private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall;
+  private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall; private readonly lost: Lost;
   constructor(root: HTMLElement, g: Game) {
-    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root);
+    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root);
   }
   hit(target: number, x: number, y: number, z: number, amount: number, flags: number) {
     if (!settings.damageNumbers) return;
@@ -306,7 +323,7 @@ export class WorldLayer {
   frame(v: View, g: Game, dt: number) {
     const p = this.projector;
     p.read(v);
-    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush);
+    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p);
   }
   clear() { this.numbers.clear(); }
 }

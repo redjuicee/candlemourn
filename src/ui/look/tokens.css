@@ -1,0 +1,21 @@
+/* The palette, the type scale and the spacing of the whole interface. See README.md. */
+:root {
+  /* Soot and slate: what things lie on. */
+  --soot-0: #050403; --soot-1: #0b0908; --soot-2: #14110f; --soot-3: #1f1b18;
+  --slate-1: #10141a; --slate-2: #1a2028; --slate-3: #2b343f; --slate-4: #4b5866;
+  /* What is written. bone on soot is 14:1, tallow 9:1, dim 7:1, faint 4.6:1. */
+  --bone: #efe6d0; --tallow: #dcc08a; --dim: #b5aa93; --faint: #8b8272;
+  /* Light: gold is worth something, ember burns, moon is cold (and means "not enough"). */
+  --gold: #e3ae4c; --ember: #ff9a3c; --moon: #9db7d1; --better: #b9d986; --worse: #ff9478;
+  /* On vellum. */
+  --ink: #1c140d; --ink-2: #4b3a28; --paper: #cdbd97;
+  /* Rarity: always with its frame, never the colour alone. */
+  --r0: #a59b8a; --r1: #edc367; --r2: #ffa256;
+
+  --serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, "Iowan Old Style", Charter, "Bitstream Charter", Georgia, serif;
+  /* 1rem is ten design pixels at 1080p. Nothing is smaller than --t-xs. */
+  --t-xs: 1.6rem; --t-s: 1.75rem; --t-m: 1.95rem; --t-l: 2.4rem; --t-xl: 3.2rem; --t-xxl: 4.8rem; --t-huge: 8rem;
+  --s1: .4rem; --s2: .8rem; --s3: 1.2rem; --s4: 1.8rem; --s5: 2.8rem; --s6: 4.4rem;
+  --quick: .12s; --calm: .24s; --ease: cubic-bezier(.2, .8, .2, 1);
+  --over: 0 0 .3rem #000, 0 .1rem .3rem #000, 0 0 1rem rgba(0, 0, 0, .8);
+}

@@ -5,6 +5,7 @@
 import { CHERISHED, ITEMS } from '../game/text.ts';
 import type { Item } from '../game/game.ts';
 import { h } from './dom.ts';
+import { forgeLook } from './look/forge.ts';
 
 type Cell = readonly [number, number];
 interface Atlas { image: string; cols: number; rows: number; keepsakes: Record<string, Cell>; skills: Record<string, Cell>; slots: Record<string, Cell> }
@@ -19,8 +20,9 @@ export function loadPictures(): Promise<void> {
     try {
       const a = (await (await fetch(`${FOLDER}atlas.json`)).json()) as Atlas, sheet = new Image();
       sheet.src = FOLDER + a.image;
-      await sheet.decode();
-      document.documentElement.style.setProperty('--atlas', `url("${sheet.src}")`);
+      await Promise.all([sheet.decode(), forgeLook()]);
+      const { style } = document.documentElement;
+      style.setProperty('--atlas', `url("${sheet.src}")`); style.setProperty('--atlas-size', `${a.cols * 100}% ${a.rows * 100}%`);
       keep = sheet; atlas = a;
     } catch (e) { console.warn('The interface pictures did not load', e); }
   })());
@@ -39,7 +41,7 @@ const byLine = new Map<string, string>();
 for (const i of [...ITEMS, ...CHERISHED]) byLine.set(i.flavour, i.id);
 
 export const skillPicture = (id: string) => put(h('i', 'pic'), atlas?.skills[id]);
-export const keepsakePicture = (it: Item) => put(h('i', 'pic'), atlas?.keepsakes[byLine.get(it.line) ?? '']);
+export const keepsakePicture = (it: Item) => put(h('i', 'pic'), atlas?.keepsakes[it.base || (byLine.get(it.line) ?? '')]);
 const SLOTS = ['snuffer', 'shroud', 'lantern', 'ring', 'hood', 'gloves', 'boots', 'brooch'] as const;
 /** One flat shape in the colour of the text, for empty places and small sizes. */
 export const slotMark = () => h('i', 'mark');

@@ -11,5 +11,6 @@ export const ICON = {
   tick: wrap(`<path d="M9 27c4 3 6 6 8 11C22 24 30 14 41 8" stroke-width="4"/>`),
   up: wrap(`<path ${ink} d="M24 8l16 18H30v14H18V26H8z"/>`),
   down: wrap(`<path ${ink} d="M24 40 8 22h10V8h12v14h10z"/>`),
+  sack: wrap(`<path ${ink} d="M18 15 12 5l12 4 12-4-6 10c12 8 14 28-6 28S6 23 18 15z"/><path d="M17 17h14" stroke="var(--cut)" stroke-width="3"/>`),
 } as const;
 export type IconName = keyof typeof ICON;

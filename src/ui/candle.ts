@@ -5,8 +5,9 @@
  * into sprites; a frame is five or six drawImage calls and nothing else. 
  */
 import { clamp, saturate, smooth } from '../core/math.ts';
+import { Metal, bar, blob, noise, relief } from './look/forge.ts';
 
-const FRAMES = 24, FCOLS = 6;
+const FRAMES = 24, FCOLS = 6, DROPS = 7, DROP_LIFE = 1.5;
 const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 /** Smooth 1D noise, -1 to 1. */
 function noise1(x: number, seed: number) {
@@ -37,6 +38,7 @@ function pixels(w: number, h: number, paint: Paint) {
   return c;
 }
 
+const f0 = (flame: number) => flame > 0.002, W2 = (w: number) => w / 2;
 export interface CandleLook {
   /** Design pixels. */
   width: number; wax: number; flame: number; pan: boolean;
@@ -56,6 +58,8 @@ export class Candle {
   /** Shown values: they follow the real ones. */
   private wax = 1; private soft = 1; private flame = 0.6; private kick = 0;
   private first = true;
+  /** Runs of hot wax: seconds since each set out (above DROP_LIFE: none), which side, how fast. */
+  private readonly drops = new Float32Array(DROPS * 3).fill(9); private nextDrop = 0; private idle = 2;
   /** Size in design pixels. */
   readonly w: number; readonly h: number;
   private readonly base: number;
@@ -64,8 +68,8 @@ export class Candle {
     this.look = look;
     this.el = document.createElement('canvas');
     this.g = this.el.getContext('2d')!;
-    this.w = Math.max(look.width * (look.pan ? 2.8 : 1.9), look.flame * 1.7 * 1.22);
-    this.base = look.pan ? 24 : 4;
+    this.w = Math.max(look.width * (look.pan ? 3.25 : 1.9), look.flame * 1.7 * 1.22);
+    this.base = look.pan ? 30 : 4;
     this.h = look.wax + look.flame * 1.3 + this.base + 6;
     this.el.style.width = `calc(var(--hu) * ${this.w / 10})`; this.el.style.height = `calc(var(--hu) * ${this.h / 10})`;
     this.el.setAttribute('aria-hidden', 'true');
@@ -101,7 +105,9 @@ export class Candle {
       const grain = noise1(x / k * 0.7 + y / k * 0.11, 5) * 0.02 + noise1(y / k * 0.35, 8) * 0.025;
       const l = 0.2 + side * 0.62 + ridge * 0.1 - under * 0.12 + grain - 0.16 * smooth(0.75, 1, v);
       o[0] = l * 0.93 + back * 0.05; o[1] = l * 0.83 + back * 0.06; o[2] = l * 0.63 + back * 0.09;
-      o[3] = saturate(edge + 0.5);
+      // The foot is round, as seen from above.
+      const sole = bh - 1 - (1 - Math.sqrt(Math.max(0, 1 - Math.min(1, u * u)))) * W * 0.15 * k;
+      o[3] = saturate(edge + 0.5) * saturate(sole - y);
     });
     if (this.look.pins) {
       const g = this.body.getContext('2d')!;
@@ -169,23 +175,22 @@ export class Candle {
     });
 
     if (this.look.pan) {
-      const pw = this.el.width, ph = Math.round(36 * k);
-      this.pan = canvas(pw, ph);
-      const g = this.pan.getContext('2d')!, cx = pw / 2, cy = 17 * k, rx = W * 1.12 * k, ry = 10 * k;
-      const oval = (x: number, y: number, a: number, b: number, fill: string | CanvasGradient) => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
-      g.strokeStyle = '#1b1816'; g.lineWidth = 5 * k; g.beginPath(); g.ellipse(cx + rx + 1 * k, cy + 1 * k, 9 * k, 7.5 * k, 0, 0, 7); g.stroke();
-      g.strokeStyle = '#5d554c'; g.lineWidth = 1.2 * k; g.beginPath(); g.ellipse(cx + rx + 1 * k, cy + 0.2 * k, 10.5 * k, 8.8 * k, 0, 3.6, 5.6); g.stroke();
-      const iron = g.createLinearGradient(cx - rx, 0, cx + rx, 0);
-      iron.addColorStop(0, '#3a3530'); iron.addColorStop(0.3, '#4b443d'); iron.addColorStop(0.62, '#211e1b'); iron.addColorStop(1, '#161311');
-      oval(cx, cy + 6 * k, rx * 0.93, ry, iron);
-      oval(cx, cy, rx, ry, '#7b7063'); oval(cx, cy + 0.9 * k, rx * 0.985, ry * 0.95, iron); oval(cx, cy + 1.6 * k, rx * 0.9, ry * 0.78, '#14110f');
-      // Eleven years of drips, or tonight's.
-      const wax = g.createRadialGradient(cx, cy, 2 * k, cx, cy, rx * 0.8);
-      wax.addColorStop(0, '#c9a56a'); wax.addColorStop(0.55, '#8d7a56'); wax.addColorStop(1, '#4e4434');
-      g.fillStyle = wax; g.beginPath();
-      for (let i = 0; i <= 40; i++) { const a = (i / 40) * Math.PI * 2, r = 0.66 + 0.1 * noise1(3 + Math.cos(a) * 1.6 + Math.sin(a) * 2.3, 31); g.lineTo(cx + Math.cos(a) * rx * r, cy + 1.2 * k + Math.sin(a) * ry * r * 1.02); }
-      g.fill();
-      g.globalCompositeOperation = 'destination-over'; oval(cx, cy + 9 * k, rx * 1.05, ry * 0.9, 'rgba(0,0,0,.55)');
+      // A dish on a stem, two curls and a ring of thorns, all wrought; wax of other evenings lying in it.
+      const PW = this.w, PH = 46, cx = PW / 2, rx = W * 1.12, ry = 9.5, cy = 15;
+      this.pan = relief(PW, PH, k, (x, y, o) => {
+        const dx = x - cx, dy = y - cy, q = Math.hypot(dx / rx, dy / ry), ax = Math.abs(dx); let t = 0, m: number = Metal.Iron;
+        if (dy > 0) { const bowl = Math.hypot(dx / (rx * 0.97), dy / 21); if (bowl < 1) t = Math.sqrt(1 - bowl * bowl) * 15 + 1; }
+        if (ax < 9 && dy > 12) t = Math.max(t, 12 + bar(ax, 0, 9, 5));
+        const curl = Math.hypot(ax - rx - 5, dy - 13), c = bar(curl, 11, 2.8, 3.4); if (c > 0 && !(ax < rx && dy < 6)) t = Math.max(t, 5 + c);
+        const tipB = blob(ax - rx - 1, dy - 7, 4, 3); if (tipB > 0) { t = 7 + tipB; m = Metal.Brass; }
+        if (q < 1.06) { t = 16 + bar(q, 0.98, 0.08, 3); m = Metal.Iron; if (q < 0.9) { const pool = 0.82 + 0.1 * noise(x * 0.09, y * 0.3); t = q < pool ? 14 + 2.6 * Math.sqrt(1 - (q / pool) ** 2) : 11; m = q < pool ? Metal.Wax : Metal.Iron; } }
+        // Wax that found its way over the rim.
+        for (let i = 0; i < 5; i++) { const fx = (i - 2) * rx * 0.36 + 5 * Math.sin(i * 7), top = Math.sqrt(Math.max(0, 1 - (fx / rx) ** 2)) * ry, len = [13, 7, 19, 9, 15][i]!, yy = dy - top - len, xx = Math.abs(dx - fx) / (2.4 + (i % 2) + 1.2 * smooth(-6, 0, yy)); if (dy < top - 2) continue; const z = yy > 0 ? Math.hypot(xx, yy / 4) : xx; if (z < 1) { t = Math.max(t, 18) + Math.sqrt(1 - z * z) * 3; m = Metal.Wax; } }
+        o[0] = t; o[1] = m; o[2] = t > 0 ? 1 : 0;
+      }, { warm: 0.35, beaten: 0.5 });
+      const g = this.pan.getContext('2d')!; g.globalCompositeOperation = 'destination-over'; g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(cx * k, (cy + 24) * k, rx * 1.1 * k, 9 * k, 0, 0, 7); g.fill();
+      // Candlelight on the near rim.
+      g.globalCompositeOperation = 'source-atop'; const l = g.createRadialGradient(cx * k, cy * k, 0, cx * k, cy * k, rx * 1.2 * k); l.addColorStop(0, 'rgba(255,160,70,.5)'); l.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = l; g.fillRect(0, 0, PW * k, 26 * k);
     } else this.pan = null;
     this.first = true;
   }
@@ -202,6 +207,8 @@ export class Candle {
     this.flame += (flame - this.flame) * Math.min(1, dt * 11);
     this.kick = Math.max(this.kick - dt * 3.2, hurt);
 
+    // Lost health runs down the side; an unhurt candle lets a drop go now and then.
+    if ((hurt > 0 || (this.idle -= dt) < 0) && f0(flame) && this.look.pan) { this.idle = 5 + 4 * hash(this.t); for (let n = hurt > 0 ? 1 + Math.round(hurt * 2.4) : 1; n > 0; n--) { const j = this.nextDrop * 3; this.nextDrop = (this.nextDrop + 1) % DROPS; this.drops[j] = -0.09 * n; this.drops[j + 1] = hash(this.nextDrop * 7.3 + Math.floor(this.t * 5)) * 1.7 - 0.85; this.drops[j + 2] = 0.8 + hash(this.t + n * 5) * 0.6; } }
     const cw = this.el.width, ch = this.el.height, cx = cw / 2, foot = ch - this.base * k;
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     g.clearRect(0, 0, cw, ch);
@@ -221,10 +228,16 @@ export class Candle {
     g.globalCompositeOperation = 'source-atop'; g.globalAlpha = saturate(0.18 + 0.95 * size);
     g.drawImage(this.glow, x0, top);
     g.globalCompositeOperation = 'destination-over'; g.globalAlpha = 1;
-    if (this.pan) g.drawImage(this.pan, 0, Math.round(foot - 13 * k));
+    if (this.pan) g.drawImage(this.pan, 0, Math.round(foot - 14 * k));
     g.globalCompositeOperation = 'source-over';
     g.globalAlpha = lit ? 1 : 0.6;
     g.drawImage(this.rim, x0, Math.round(top - rh * 0.5));
+    for (let j = 0; j < DROPS * 3; j += 3) {
+      let a = this.drops[j]!; if (a > DROP_LIFE) continue; a = this.drops[j] = a + dt; if (a < 0) continue;
+      const u = this.drops[j + 1]!, e = saturate((a / DROP_LIFE) * this.drops[j + 2]!), y = top + e * e * (foot - top - 2 * k), x = cx + u * (W2(this.look.width) - 2) * k, len = (3 + 9 * e * (1 - e) * 2.2) * k, fade = saturate((DROP_LIFE - a) * 4);
+      g.globalAlpha = 0.95 * fade; g.fillStyle = '#ffdf9e'; g.beginPath(); g.ellipse(x, y, 2.5 * k, len, 0, 0, 7); g.fill();
+      g.globalAlpha = 0.9 * fade; g.fillStyle = '#fff8e2'; g.beginPath(); g.ellipse(x - 0.8 * k, y + len * 0.5, 0.9 * k, 1.7 * k, 0, 0, 7); g.fill();
+    }
     // The wick, bent the way wicks bend.
     g.globalAlpha = 1; g.strokeStyle = '#17100a'; g.lineWidth = 2.6 * k; g.lineCap = 'round';
     g.beginPath(); g.moveTo(cx, top + 1 * k); g.quadraticCurveTo(cx - 0.4 * k, top - 5 * k, cx + 1.8 * k, top - 9 * k); g.stroke();
