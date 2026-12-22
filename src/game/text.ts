@@ -4,6 +4,7 @@ import type { ClassKey } from './ids.ts';
 import { BIDDER, BIDDER_SAYS } from './words/bidder.ts';
 import { HARVEY } from './words/harvey.ts';
 import { HESTER } from './words/hester.ts';
+import { IDA_LATER } from './words/house.ts';
 import { RINGER, RINGER_SAYS } from './words/ringer.ts';
 import { SEXTON, SEXTON_SAYS } from './words/sexton.ts';
 import { TELLER, TELLER_SAYS } from './words/teller.ts';
@@ -902,6 +903,7 @@ export interface EveningLine {
  * One a night, the first time you come home that night: IDA_EVENINGS[home.told]. Said once, one line at a
  * time, over whatever else is going on in the room. The last one is why the house is there. Until it has
  * been told she has no name on screen (IDA_BEFORE), and nobody says what she is to you, then or after.
+ * She goes on with IDA_LATER (words/house.ts).
  */
 export const IDA_EVENINGS: readonly (readonly EveningLine[])[] = [
   [
@@ -1404,7 +1406,7 @@ export function npcGreeting(npc: number, night: number, first: boolean, n: numbe
 
 /** What Ida tells on one of her evenings, to whoever is out. Null when there is nothing more to tell. */
 export function idaEvening(told: number, cls: number): readonly EveningLine[] | null {
-  const lines = IDA_EVENINGS[told];
+  const lines = IDA_EVENINGS[told] ?? IDA_LATER[told - IDA_EVENINGS.length];
   return !lines ? null : told === 1 ? [{ by: 'ida', line: CLASS_SAYS[cls]!.trade }, ...lines.slice(1)] : lines; // alloc-ok: once a night, by the fire
 }
 /** The first lines of a first night. */

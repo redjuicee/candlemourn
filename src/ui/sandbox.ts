@@ -7,7 +7,7 @@
  * trade (Bess), trade-tobit, trade-poor, trade-full, pot, pot-line, pot-done, pot-changed, cupboard, cupboard-empty, talk, talk-end,
  * dishes (dishes=5, held=0.6, takes=2, near=1), remembered (two of them, one under the pointer), sitting (stubs in the corner), board (on the last page), board-home, morning,
  * written (deed= places in DEEDS, 4,12,20: the line in the middle of a night),
- * register (leaf=abbey, others, trade, company, finds, long, dead, places; much=0.2 of a long life), trade-page and trade-page-pot (years=, spent=),
+ * register (leaf=abbey, others, trade, company, finds, long, dead, places, letters; letters=5 of the twelve; much=0.2 of a long life), trade-page and trade-page-pot (years=, spent=),
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
  */
@@ -33,6 +33,7 @@ import type { HintId } from './say.ts';
 import { shell } from './shell.ts';
 import { DEED_NIGHT, DEED_ROWS, DEEDS } from '../game/data/deeds.ts';
 import { total } from '../game/systems/deeds.ts';
+import { said } from '../game/remarks.ts';
 import { forgetAll, learn, points } from '../game/trade.ts';
 import { AFFIX_IDS } from '../game/data/items.ts';
 import { BELONGINGS, buyPrice, canBeLoved, fits, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
@@ -75,7 +76,7 @@ if (q.has('finds')) { const of = BELONGINGS.filter((b) => b.of === (q.get('of') 
 for (let s = 0; s < 8; s++) if (s !== n('bare', 5)) ps.equipped[s] = steps(inSlot(s, s === 4 || s === 2 ? 2 : 1), s === 2 ? 3 : s === 0 ? 1 : 0);
 if (q.has('finds')) for (const b of BELONGINGS.filter((x) => x.of === (q.get('of') ?? 'voss') && (!x.for || x.for === CLASS_KEYS[cls])).slice(0, 2)) { const it = rollItem(rng, b, 1, 6); ps.equipped[it.slot] = it; }
 const { home } = g;
-ps.pennies = n('pennies', state === 'trade-poor' ? 23 : 486); home.night = n('night', 1); home.told = state.startsWith('talk') ? home.night - 1 : home.night;
+ps.pennies = n('pennies', state === 'trade-poor' ? 23 : 486); home.night = n('night', 1); home.told = state.startsWith('talk') ? n('told', home.night - 1) : home.night; if (q.has('letters')) home.register.counts['letters'] = n('letters', 0);
 if (state !== 'cupboard-empty') for (let i = 0; i < n('stash', 19); i++) ps.stash.push(steps(item(i % 5 === 0 ? 2 : 1), i % 4));
 for (let i = 0; i < 4; i++) home.shelf[i + 1] = i === 1 ? [0, 1, 4, 5, 6].map((s) => inSlot(s, s === 6 ? 0 : 1)) : i === 2 ? [3, 7, 2].map((s) => inSlot(s, 1)) : [];
 if (state !== 'trade-poor') for (let i = 0; i < 3; i++) { const it = item(i ? 1 : 0); home.soldBack.push(it); home.soldFor.push(sellPrice(it)); }
@@ -99,7 +100,7 @@ Object.assign(g.commands, {
   takeKindness(i: number) { const o = run.offers[i]; if (!o) return; give(o.kind); run.takes--; if (run.takes <= 0) run.offers = []; else run.offers.splice(i, 1); run.version++; events.emit(Ev.Kindness, g.player, run.gifts[o.kind]!, o.kind, o.x, 0, o.z); },
   nextNight() { location.reload(); }, ...{ pickNotice(i: number) { Object.assign(home, { picked: i }); } }, goDown() { location.reload(); },
   learn(i: number) { if (learn(g, i)) moved(); }, forgetAll() { if (forgetAll(g)) moved(); },
-  heard() { home.told++; }, leave() { home.talking = 0; },
+  heard() { home.told++; }, said(key: number, mark: number) { said(g, key, mark); }, leave() { home.talking = 0; },
   respawn() { ps.dead = false; lv.state = 'playing'; }, finishCandle() { lv.state = 'ended'; }, restart() { location.reload(); },
 } satisfies Partial<typeof g.commands>);
 

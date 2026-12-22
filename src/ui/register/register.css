@@ -62,9 +62,26 @@
 .five td, .five thead th + th { text-align: right; } .five tbody th { font-style: italic; font-weight: 700; } .five tbody th, .five td { padding: min(.7rem, .7vh) 1rem; border-bottom: .1rem solid rgba(60,42,24,.26); } .five .none { color: rgba(60,42,24,.6); }
 .five .dot { display: inline-block; width: 1.3rem; height: 1.3rem; margin-right: 1.1rem; border-radius: 50%; background: var(--own); box-shadow: 0 0 0 .15rem rgba(42,26,14,.75); }
 
+/* ---- letters: scraps of other paper, each in its own hand */
+.leafpage.letters .found { columns: 3; column-gap: 2.2rem; padding: .8rem .4rem 0; }
+.letter { position: relative; break-inside: avoid; display: grid; gap: .5rem; margin: 0 0 2rem; padding: 2rem 1.7rem 1.5rem; font-size: 1.95rem; line-height: 1.32; color: #2a1b10; background: linear-gradient(168deg, #f0e5c6, #dccb9d); box-shadow: 0 .25rem .8rem rgba(40,24,10,.5), inset 0 0 1.6rem rgba(130,90,40,.22); transform: rotate(-.5deg); }
+.letter:nth-child(2n) { transform: rotate(.6deg); } .letter:nth-child(3n) { transform: rotate(-.9deg); }
+.letter::before { content: ""; position: absolute; top: .6rem; left: 50%; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #d8644a, #8a2f14 60%); box-shadow: .1rem .3rem .3rem rgba(40,15,5,.5); }
+.letter .from { text-align: right; }
+.letter.nan { font-style: italic; color: #33261f; }
+.letter.school { color: #1e2a3c; letter-spacing: .015em; } .letter.school .from { font-style: italic; }
+.letter.levin { font-size: 1.85rem; font-style: italic; word-spacing: .08em; color: #3a2a1a; }
+.letter.osmer { color: #1b120b; font-weight: 600; background: linear-gradient(168deg, #ece4d2, #cfc4a8); } .letter.osmer .from { font-variant-caps: small-caps; letter-spacing: .08em; }
+.letter.hester { color: #17302c; letter-spacing: -.008em; }
+.letter.harvey { color: #43230f; line-height: 1.42; letter-spacing: .02em; background: linear-gradient(168deg, #e9d6a6, #cfb67c); }
+.letter.pask { font-size: 1.8rem; font-style: italic; } .letter.cissy { color: #2f1f33; font-style: italic; letter-spacing: .02em; }
+.letter.ida { font-size: 2.1rem; color: #2a170a; background: linear-gradient(168deg, #f6ecd0, #e6d5a4); }
+.leafpage.letters .blank { padding-bottom: .8rem; }
+.missing { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.6rem 2.2rem; } .torn { display: block; } .torn svg { display: block; width: 100%; filter: drop-shadow(0 .2rem .3rem rgba(40,24,10,.4)); } .torn:nth-child(2n) { transform: rotate(3deg); } .torn:nth-child(3n) { transform: rotate(-4deg) scaleX(.94); }
+
 .register footer { display: flex; justify-content: space-between; align-items: center; gap: 2rem; color: var(--dim); font-size: var(--t-s); } .register footer .sum { font-style: italic; color: var(--tallow); font-variant-numeric: lining-nums; } .register footer .keys { display: flex; align-items: center; gap: .7rem; font-size: var(--t-xs); } .register footer .keys kbd:nth-of-type(3) { margin-left: 1.6rem; }
 .calm .register, .calm .chapter { transition-duration: .01s !important; }
-@media (max-aspect-ratio: 14/10) { .leafpage.deeds { grid-template-columns: 1fr; } .kinds { grid-template-columns: 1fr 1fr; } }
+@media (max-aspect-ratio: 14/10) { .leafpage.letters .found { columns: 2; } .leafpage.deeds { grid-template-columns: 1fr; } .kinds { grid-template-columns: 1fr 1fr; } }
 @media (max-height: 640px) { .register header.over p { display: none; } }
 
 /* ------------------------------------------------------------------ said in the middle of a night */

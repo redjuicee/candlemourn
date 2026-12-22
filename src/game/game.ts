@@ -204,6 +204,8 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   learn(i: number): void; forgetAll(): void;
   /** Ida has said all of tonight's lines. */
   heard(): void;
+  /** Somebody in the house has said what remarkOf or threadOf (game/remarks.ts) had for them. */
+  said(key: number, mark: number): void;
   /** Stop talking. */
   leave(): void }
 
