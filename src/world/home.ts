@@ -90,7 +90,7 @@ export function layHouse(b: Builder): Omit<HomeSpec, 'doors'> {
   for (const x of WINDOWS_N) light(x, 1.9, 0.55, 'night', 'cold', 2.6, 4);
   for (const z of WINDOWS_W) light(0.55, 1.9, z, 'night', 'cold', 2.6, 4);
   put('bundle', DOOR.x, 1.35, 0);
-  return { room: id, mat: at(DOOR.x, 1.35, 0), door: at(DOOR.x, DOOR.z, 0), hearth: at(HEARTH.x, 0.9, 0), people, stand };
+  return { room: id, mat: at(DOOR.x, 1.35, 0), door: at(DOOR.x, DOOR.z, 0), hearth: at(HEARTH.x, 0.42, 0), people, stand };
 }
 /** Pieces with their origin at the foot of the wall behind them. */
 const BACKED: ReadonlySet<Piece> = new Set<Piece>(['hearth', 'coat_pegs']);
