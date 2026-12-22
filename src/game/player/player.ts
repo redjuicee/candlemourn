@@ -210,7 +210,10 @@ function beginSkills(g: Game) {
 }
 
 /** Distance from the player's centre to the edge of a body. */
-const reachTo = (g: Game, t: number) => Math.hypot(Transform.x[t]! - Transform.x[g.player]!, Transform.z[t]! - Transform.z[g.player]!) - Motion.radius[t]!;
+function reachTo(g: Game, t: number): number {
+  const dx = Transform.x[t]! - Transform.x[g.player]!, dz = Transform.z[t]! - Transform.z[g.player]!;
+  return Math.sqrt(dx * dx + dz * dz) - Motion.radius[t]!;
+}
 
 /** Whether she has somewhere to be, so that the end of a swing may be cut short. */
 function wantsToWalk(g: Game): boolean {
@@ -253,7 +256,7 @@ function walk(g: Game, dt: number) {
     else { P.going = false; Transform.rot[e] = turn(Transform.rot[e]!, Math.atan2(Transform.x[t]! - Transform.x[e]!, Transform.z[t]! - Transform.z[e]!), PLAYER.turnRun * dt); }
   }
   walkTo(g, dt, 1);
-  const v = Math.hypot(Motion.vx[e]!, Motion.vz[e]!);
+  const vx = Motion.vx[e]!, vz = Motion.vz[e]!, v = Math.sqrt(vx * vx + vz * vz);
   if (v < 0.1) stand(e);
   else play(e, v < 2.6 ? Clip.walk : Clip.run, v < 2.6 ? v / 1.6 : v / PLAYER.speed, 0.1, true);
 }

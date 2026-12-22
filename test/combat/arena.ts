@@ -119,10 +119,15 @@ export const dummies: System & { q: Query | null; tokens: number } = {
   },
 };
 
+/** Component arrays belong to the module and not to a world, so the last fight has to be cleared away before the next. */
+let last: Game | null = null;
+
 /** The Mourner in the middle of the empty room, with everything of hers running. */
 export function arena(level = 1, seed = 7, enemies: System[] = [dummies]) {
+  last?.world.reset();
   const s = flatSim([playerSystem, ...enemies, combatSystem, statusSystem, mover, lootSystem, undertaker], seed), { g } = s;
   s.init();
+  last = g;
   g.ps.level = level;
   const p = spawnPlayer(g);
   s.step(STEP);

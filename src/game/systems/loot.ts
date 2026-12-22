@@ -74,6 +74,7 @@ function makeCherished(g: Game, level: number): Item | null {
     const c = CHERISHED[i]!, needs = NEEDS[c.effect], slot = SLOTS.indexOf(c.slot);
     let s = g.rng.next();
     if (needs === undefined || g.ps.level >= UNLOCK[needs]!) s += 4;
+    if (!slotDrops[slot]) s += 8;
     if (g.ps.equipped[slot]?.effect == null) s += 2;
     if (c.effect === 'lastBreath' && g.level.lampsLit >= g.level.lamps.length) s -= 4;
     if (s > bestScore) { bestScore = s; best = i; }
