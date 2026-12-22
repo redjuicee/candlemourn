@@ -1,9 +1,10 @@
 /** Keepsake numbers: what each affix is worth, what the named effects do, and how often things drop. Words are in game/text.ts. */
-import type { AffixId, EffectId } from '../text.ts';
+import type { AffixId, EffectId, SlotId } from '../text.ts';
 import type { PlayerState } from '../game.ts';
 
 export const AFFIX_IDS = ['damage', 'fire', 'health', 'armour', 'speed', 'flameMax', 'flameGain', 'light', 'critical', 'cooldown', 'chrism'] as const satisfies readonly AffixId[];
-export const EFFECT_IDS = ['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho', 'flameOnHurt', 'lampwalk', 'houndsAfraid', 'slowWax', 'lastBreath'] as const satisfies readonly EffectId[];
+export const EFFECT_IDS = ['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho', 'flameOnHurt', 'lampwalk', 'houndsAfraid', 'slowWax', 'lastBreath',
+  'coinTrail', 'sureFoot', 'warmHands', 'lateGuest', 'softTread', 'secondCup', 'openHood', 'borrowedTime'] as const satisfies readonly EffectId[];
 /** The bit of each cherished effect in PlayerState.effects. */
 export const EffectBit = Object.fromEntries(EFFECT_IDS.map((id, i) => [id, 1 << i])) as Readonly<Record<EffectId, number>>;
 /** Whether the Mourner is wearing something with this effect. */
@@ -26,21 +27,31 @@ export const AFFIX_VALUE: Readonly<Record<AffixId, { base: number; perLevel: num
 /** Every roll is between these. */
 export const ROLL = { low: 0.85, high: 1.15 } as const;
 
+/** The eight places, in the order of `Slot`. */
+export const SLOT_IDS: readonly SlotId[] = ['snuffer', 'shroud', 'lantern', 'ring', 'hood', 'gloves', 'boots', 'brooch'];
+/** Every number on a thing for this slot is worth this share of the table above: the four small places together weigh as much as two of the old ones. */
+export const SLOT_SHARE: readonly number[] = [1, 1, 1, 1, 0.5, 0.5, 0.5, 0.5];
 /** What every item of a slot gives, whatever its rarity, by Slot. So no keepsake is ever useless. */
-export const SLOT_STAT: readonly AffixId[] = ['damage', 'health', 'flameMax', 'critical'];
+export const SLOT_STAT: readonly AffixId[] = ['damage', 'health', 'flameMax', 'critical', 'health', 'critical', 'speed', 'flameGain'];
 /** What a kept or cherished item of a slot can add, by Slot. */
 export const SLOT_AFFIXES: readonly (readonly AffixId[])[] = [
   ['fire', 'critical', 'flameGain', 'cooldown'],
   ['armour', 'speed', 'chrism', 'cooldown'],
   ['light', 'flameGain', 'fire', 'cooldown'],
   ['damage', 'flameGain', 'health', 'speed', 'fire'],
+  ['armour', 'light', 'cooldown', 'critical'],
+  ['damage', 'fire', 'flameGain', 'armour'],
+  ['armour', 'health', 'cooldown', 'flameMax'],
+  ['fire', 'chrism', 'light', 'flameMax'],
 ];
 /** Chance that a kept item has two affixes instead of one. */
 export const SECOND_AFFIX = 0.45;
+/** Things found are never better than this on the first night; each later night adds NIGHT.items (data/home.ts). */
+export const ITEM_LEVEL = 8;
 /** Score added for a named effect: more than any two affixes, because it changes how you play. */
 export const EFFECT_SCORE = 30;
 
-/** Upper limits of a stat over all four items, in per cent. */
+/** Upper limits of a stat over everything worn, in per cent. */
 export const STAT_CAP: Partial<Record<AffixId, number>> = { armour: 40, speed: 25, critical: 40, cooldown: 35 };
 
 export const DROPS = {
@@ -69,7 +80,7 @@ export const PICKUP = {
   settle: 0.45,
 } as const;
 
-/** The numbers behind the twelve cherished effects. */
+/** The numbers behind the cherished effects. */
 export const EFFECT = {
   /** The Lance's two halves: angle in radians either side, share of its damage, seconds of flight. */
   lanceFork: { angle: 0.38, damage: 0.75, life: 0.5 },
@@ -86,4 +97,19 @@ export const EFFECT = {
   // houndsAfraid and slowWax change how the dead walk, so game/enemies does them (HOUND, SLOW_WAX in data/enemies.ts).
   /** Health left standing, and the moment of peace after it. */
   lastBreath: { health: 0.2, invuln: 1.2 },
+  /** Flame for each penny, and the most that one handful gives. */
+  coinTrail: { each: 0.6, most: 6 },
+  /** Seconds longer that nothing hurts after a Wickstep. */
+  sureFoot: { grace: 0.4 },
+  /** Share of her health for each one that Reap's third swing hits, and how many count. */
+  warmHands: { share: 0.012, most: 4 },
+  /** Seconds of standing still, and the beat between the two blows of Reap or Snuff. The second Lance flies at this share of the speed of the first. */
+  lateGuest: { still: 1, after: 0.12, lance: 0.8 },
+  /** How far they notice you from, as a share of the usual. */
+  softTread: { notice: 0.6 },
+  secondCup: { flame: 40 },
+  /** Damage added to her blows when the lantern is empty; at a full one there is none. */
+  openHood: { most: 0.3 },
+  /** How near the burning one has to be, and how much faster the waiting goes. */
+  borrowedTime: { near: 7, speed: 1.5 },
 } as const;

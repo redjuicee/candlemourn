@@ -13,7 +13,7 @@
 import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
 import { Ev, HitFlag } from '../../core/events.ts';
 import { angleDelta, clamp } from '../../core/math.ts';
-import { Corpse, Fighter, Model, Motion, Projectile, Transform, Zone } from '../components.ts';
+import { Corpse, Fighter, Model, Motion, Projectile, Status, Transform, Zone } from '../components.ts';
 import { burn, damage, slow, stun } from '../damage.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
 import { HITSTOP, LANCE, PATCHES, PLAYER, POISE, SHOTS, isBoss } from '../data/skills.ts';
@@ -45,6 +45,8 @@ let shakeUntil = 0, shakeStrength = 0;
  */
 export function strike(g: Game, src: number, target: number, amount: number, flags: number, dx: number, dz: number, push: number): number {
   let a = amount * g.rng.range(1 - PLAYER.spread, 1 + PLAYER.spread);
+  // The open hood: the darker her lantern, the harder she hits.
+  if (src === g.player && hasEffect(g.ps, EffectBit.openHood)) a *= 1 + EFFECT.openHood.most * (1 - clamp(g.ps.flame / g.ps.flameMax, 0, 1));
   if (src === g.player && g.rng.next() < PLAYER.critChance + g.ps.stats[8]! / 100) { a *= PLAYER.critDamage; flags |= HitFlag.Crit; push *= 1.5; }
   const dealt = damage(g, target, src, a, flags, dx, dz, push);
   if (dealt > 0) {
@@ -237,6 +239,16 @@ export function addZone(g: Game, skill: number, side: number, owner: number, x: 
 
 /** Patches of one kind overlap (two candles, a crossed fire line, a floor full of wax) but hurt a body only once per tick. By body and skill. */
 const lastTick = new Float32Array(MAX_ENTITIES * 40);
+
+/** Whether one of the dead is on fire within `r` of a spot: lit by a Lance, or standing in her fire. */
+export function burningNear(g: Game, x: number, z: number, r: number): boolean {
+  const n = fighters.near(x, z, r), since = g.time - 0.4;
+  for (let i = 0; i < n; i++) {
+    const e = fighters.found[i]!;
+    if (isFoe(g, e, Side.Mourner) && (Status.burnUntil[e]! > g.time || lastTick[e * 40 + SkillId.Vigil]! > since || lastTick[e * 40 + SkillId.Wickstep]! > since)) return true;
+  }
+  return false;
+}
 
 function stepZone(g: Game, e: number, dt: number) {
   if (!g.world.isAlive(e)) return;
