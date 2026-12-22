@@ -5,11 +5,25 @@ export const Tile = { Void: 0, Floor: 1, Wall: 2, Gate: 3, Pit: 4 } as const;
 
 export interface RoomInfo { id: number; place: Place; x: number; z: number; w: number; d: number }
 /** One placed kit piece. `piece` indexes `DungeonData.pieceNames`. y is up, rot in radians. */
-export interface PieceList { count: number; piece: Uint8Array; x: Float32Array; y: Float32Array; z: Float32Array; rot: Float32Array; scale: Float32Array }
+export interface PieceList {
+  count: number; piece: Uint8Array; x: Float32Array; y: Float32Array; z: Float32Array; rot: Float32Array; scale: Float32Array;
+  /** 0 where a piece has wicks and nobody has lit them. 1 for everything else. */
+  lit?: Uint8Array;
+}
 export interface LightSpec { x: number; y: number; z: number; r: number; g: number; b: number; radius: number; kind: 'torch' | 'candle' | 'brazier' | 'vat' | 'cold' | 'lamp' }
 /** An opening above through which the key light falls. Drawn into the light cookie; w, d in metres; shape 0 rectangle, 1 lancet window, 2 round, 3 grate. */
 export interface SkyHole { x: number; z: number; w: number; d: number; rot: number; shape: 0 | 1 | 2 | 3; strength: number }
-export interface SpawnSpec { model: number; x: number; z: number; rot: number; pack: number; room: number; /** what it is doing before it notices the player */ pose: 'idle' | 'wander' | 'lying' }
+export interface SpawnSpec { model: number; x: number; z: number; rot: number; pack: number; room: number; /** what it is doing before it notices the player */ pose: 'idle' | 'wander' | 'lying'; /** the clip it is busy with, when that is not plain idling */ clip?: 'attack' | 'circle' | 'stuck'; /** metres it walks to and fro, with 'wander' */ pace?: number }
+/** One pack of spawns, `id` being SpawnSpec.pack. Its spawns stand together in `DungeonData.spawns`, from `first`. */
+export interface PackSpec {
+  id: number; room: number; first: number; count: number; x: number; z: number;
+  /** Comes in only once this many lamps are lit. */
+  minLamps: number;
+  /** Index of the vigil lamp whose lighting calls this pack, or -1 when it is simply there. */
+  wave: number;
+  /** Always there in full. Others come in smaller numbers while few lamps are lit. */
+  fixed: boolean;
+}
 export interface GateSpec { x: number; z: number; rot: number; /** opens after this many lamps are lit, or -1 when a script opens it */ lamps: number; cells: Int32Array }
 export interface PointSpec { x: number; z: number; rot: number; place: Place }
 export interface InscriptionSpec { x: number; z: number; place: Place; index: number }
@@ -29,14 +43,21 @@ export interface DungeonData {
   rooms: RoomInfo[];
   pieceNames: string[];
   pieces: PieceList;
+  /** x, z, half width, half depth, rot for each solid prop; half depth 0 means a circle. Movement uses these, `blocked` only has them by whole cells. */
+  solids?: Float32Array;
+  /** Height of the floor per cell, 0 but on the eight steps. Movement adds it to Transform.y. */
+  ground?: Float32Array;
   /** x, z, radius for each round light blocker (pillars, statues). */
   pillars: Float32Array;
   lights: LightSpec[];
   skyHoles: SkyHole[];
   spawns: SpawnSpec[];
+  packs?: PackSpec[];
   gates: GateSpec[];
   lamps: PointSpec[];
   arenaLamps: PointSpec[];
+  /** The three dead braziers before the last door, left to right. The nth burns once n lamps are lit. */
+  gateBraziers?: PointSpec[];
   chests: PointSpec[];
   inscriptions: InscriptionSpec[];
   start: PointSpec;
@@ -59,6 +80,8 @@ export interface Nav {
   setGoal(x: number, z: number): void;
   /** Writes the unit direction towards the goal into out[0], out[1]. Returns walking distance in metres, or -1 when unreachable. */
   flow(x: number, z: number, out: Float32Array): number;
+  /** Moves a circle out of whatever it overlaps, by the shortest way. Writes the spot to out[0], out[1]; true when it had to move. */
+  resolve(x: number, z: number, radius: number, out: Float32Array): boolean;
   /** Nearest free spot, written to out[0], out[1]. */
   nearestFree(x: number, z: number, radius: number, out: Float32Array): boolean;
   /** Opens or closes a gate for movement and light. */
