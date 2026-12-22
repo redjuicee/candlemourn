@@ -2,7 +2,7 @@
 // a scripted run through the whole abbey with every skill, every kind of enemy, loot, lamps, a new
 // level, a death, the house and everybody in it, every page of the interface, the boss and the ending,
 // then the start of a later night in a page of its own, and lists every pipeline, texture, target and buffer made on the way.
-//   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later|ringer|sexton|teller|bidder]
+//   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later|ringer|sexton|teller|bidder] [--area weir|field]
 import { launch, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, has = (k) => a.includes(`--${k}`);
 const SPY = () => {
@@ -30,12 +30,12 @@ if (opt('part') && opt('part') !== part) continue;
 const page = await browser.newPage({ viewport: { width: 128, height: 72 } }), errors = [];
 page.on('pageerror', (e) => errors.push(String(e.stack ?? e))); page.on('console', (m) => { if (process.env.SAY && m.text().startsWith('scene')) console.log(((Date.now() - t0) / 1000).toFixed(0), m.text()); if (m.type() === 'error') errors.push(m.text().slice(0, 400)); });
 await page.addInitScript(SPY);
-await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3' : part === 'first' ? '' : `&class=${part}`}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
+await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3' : part === 'first' ? '' : `&class=${part}`}&area=${opt('area', 'abbey')}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
 await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, { timeout: 240000, polling: 200 });
 await page.waitForTimeout(1500);
 const played = await page.evaluate(async ([every, part]) => {
   const cm = window.__cm, { g } = cm, C = window.candlemourn.components, T = C.Transform, H = C.Health, seen = [], loading = window.__made.length;
-  let n = 0, visited = false;
+  let n = 0, visited = false; const dead = cm.dead;
   const run = async (name, seconds, scripted, each) => { window.__scene = name; seen.push(name); console.log(`scene ${name}`); for (let i = 0; i < seconds * 60; i++) { each?.(i); await cm.tick(scripted, i < 2 || n++ % every === 0); } };
   const go = (p, off = 0) => { T.x[g.player] = T.px[g.player] = p.x + off; T.z[g.player] = T.pz[g.player] = p.z + off; };
   const start = { x: g.dungeon.start.x, z: g.dungeon.start.z }, near = () => ({ x: T.x[g.player], z: T.z[g.player] });
@@ -62,7 +62,7 @@ const played = await page.evaluate(async ([every, part]) => {
     const p = near(), E = g.events, led = [];
     cm.offer(g, p.x, p.z, 0, 3, 1); await run('dishes', 1.5, false); g.commands.takeKindness(0); await run('a dish is taken', 2, false);
     for (let k = 0; k < g.run.gifts.length; k++) cm.give(g, k);
-    for (let t = 1; t <= 12; t++) { const e = cm.spawnEnemy(g, 1 + (t % 2), p.x + Math.sin(t) * 3, p.z + Math.cos(t) * 3, 0, -1, 'idle', 3); if (e < 0) continue; cm.crown(g, e, t); cm.wake(g, e, 0); led.push(e); }
+    for (let t = 1; t <= 12; t++) { const e = cm.spawnEnemy(g, dead[t % 2], p.x + Math.sin(t) * 3, p.z + Math.cos(t) * 3, 0, -1, 'idle', 3); if (e < 0) continue; cm.crown(g, e, t); cm.wake(g, e, 0); led.push(e); }
     await run('the well-remembered and every kindness', 6, true);
     await run('all they do', 4, true, (i) => { const q = near(); if (i % 4 === 0) E.emit(35, g.player, (i / 4) % 4, (i / 4) % g.run.gifts.length, q.x + 1, 0, q.z, 1.5); if (i % 16 === 0) { const t = 1 + (i / 16) % 12, e = led.find((x) => g.world.isAlive(x)) ?? -1, k = E.emit(37, e, -1, t, q.x + 1, 0, q.z + 1, 1.5); E.w[k] = 0.7; } if (i % 100 === 50) E.emit(38, g.player, -1, i > 120 ? 2 : 1); });
     for (const e of led) if (g.world.isAlive(e)) H.hp[e] = Math.min(H.hp[e], 1);
@@ -72,7 +72,7 @@ const played = await page.evaluate(async ([every, part]) => {
   // The other four: only what is theirs. Two rounds of every skill among all kinds of the dead, a fall in the middle of it, and up again.
   if (part !== 'first' && part !== 'later') {
     await run('the stair', 1, false);
-    const more = () => { const p = near(); for (let id = 1; id <= 5; id++) for (let k = 0; k < 3; k++) { const e = cm.spawnEnemy(g, id, p.x + 1.5 + k, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } };
+    const more = () => { const p = near(); for (let id = 1; id <= 5; id++) for (let k = 0; k < 3; k++) { const e = cm.spawnEnemy(g, dead[id - 1], p.x + 1.5 + k, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } };
     g.ps.godMode = true; more(); await run('every skill', 9, true); more();
     await run('drink', 1, false, (i) => { if (i === 5) { H.hp[g.player] = 10; g.ps.chrism = 3; g.input.pressed = 128; } });
     await run('every skill again', 9, true, (i) => { if (i % 240 === 0) more(); });
@@ -86,26 +86,28 @@ const played = await page.evaluate(async ([every, part]) => {
   }
   if (part === 'later') {
     await run('the mat', 2, false); const inside = g.home.inside; await visit(false);
-    const p = near(); for (let id = 1; id <= 5; id++) { const e = cm.spawnEnemy(g, id, p.x + 1.5 + id * 0.5, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); }
+    const p = near(); for (let id = 1; id <= 5; id++) { const e = cm.spawnEnemy(g, dead[id - 1], p.x + 1.5 + id * 0.5, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); }
     g.ps.godMode = true; await run('every enemy', 4, false); await run('every skill', 9, true);
     const l = g.dungeon.lamps[0]; go(l, 1.1); await run('lamp', 4, false); await run('its room', 4, true);
     await visit(true);
     return { loading, seen, draws: Math.round(n / every), facts: { inside, visited, night: g.home.night, lamps: g.level.lampsLit, steps: g.tick } };
   }
   await run('the stair', 2, false); await pages();
-  for (let id = 1; id <= 5; id++) { const p = near(); for (let k = 0; k < 3; k++) { const e = cm.spawnEnemy(g, id, p.x + 1.5 + k, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } }
+  for (let id = 1; id <= 5; id++) { const p = near(); for (let k = 0; k < 3; k++) { const e = cm.spawnEnemy(g, dead[id - 1], p.x + 1.5 + k, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } }
   g.ps.godMode = true;
   await run('every enemy, blows of the dead', 6, false);
   await run('every skill', 9, true);
   await run('drink', 1.5, false, (i) => { if (i === 5) { H.hp[g.player] = 10; g.ps.chrism = 3; g.input.pressed = 128; } });
   await run('loot of every kind', 3, false, (i) => { if (i % 20 === 0) { const p = near(); cm.dropLoot(g, p.x + 1, p.z - 1, 5, (i / 20) % 5); } });
-  await run('a new level', 2, false, (i) => { if (i === 2) g.ps.xp = g.ps.xpNext - 1; if (i === 3) { const p = near(), e = cm.spawnEnemy(g, 1, p.x + 1, p.z, 0, -1, 'idle', 1); if (e >= 0) H.hp[e] = 1; } if (i > 3) { g.input.held = 1 | 256; const p = near(); g.input.aimX = p.x + 1; g.input.aimZ = p.z; } });
+  await run('a new level', 2, false, (i) => { if (i === 2) g.ps.xp = g.ps.xpNext - 1; if (i === 3) { const p = near(), e = cm.spawnEnemy(g, dead[0], p.x + 1, p.z, 0, -1, 'idle', 1); if (e >= 0) H.hp[e] = 1; } if (i > 3) { g.input.held = 1 | 256; const p = near(); g.input.aimX = p.x + 1; g.input.aimZ = p.z; } });
   for (const r of g.dungeon.chests) { go(r, 0.8); await run('chest', 1, false); }
   for (const l of g.dungeon.lamps) { go(l, 1.1); await run('lamp', 4, false); await run('its room', 4, true); }
+  for (const r of g.dungeon.rooms) if (r.place !== 'house') { go({ x: r.x + r.w / 2, z: r.z + r.d / 2 }); await run(`through ${r.place}`, 0.5, false); }
+  if (g.dungeon.corn) { g.level.cornTo = 1; await run('the corn comes up', 2, false); g.level.cornTo = 0; await run('and goes', 2, true); }
   await visit(true); await pages();
   await run('low health', 2, false, () => { H.hp[g.player] = Math.max(1, H.max[g.player] * 0.15); });
   g.ps.godMode = false; H.invuln[g.player] = 0;
-  { const p = near(); for (let k = 0; k < 8; k++) { const e = cm.spawnEnemy(g, 5, p.x + 1.5, p.z + k * 0.6 - 2, 0, -1, 'idle', 30); if (e >= 0) cm.wake(g, e, 0); } }
+  { const p = near(); for (let k = 0; k < 8; k++) { const e = cm.spawnEnemy(g, dead[4], p.x + 1.5, p.z + k * 0.6 - 2, 0, -1, 'idle', 30); if (e >= 0) cm.wake(g, e, 0); } }
   H.hp[g.player] = 1;
   // She stays where she is: an old walking order would carry her away from them.
   const stay = near(); g.input.held = g.input.pressed = 0;
@@ -117,8 +119,8 @@ const played = await page.evaluate(async ([every, part]) => {
   const gate = g.dungeon.gates[0]; if (gate) { go(gate, 2.5); await run('the last door', 3, false); }
   const A = g.dungeon.arenaLamps, mid = A.length ? { x: A.reduce((s, l) => s + l.x, 0) / A.length, z: A.reduce((s, l) => s + l.z, 0) / A.length } : start;
   go(mid, 3); await run('the Keeping', 3, false);
-  if (g.level.boss === 0 && g.level.bossPhase === 0) cm.spawnOsmer(g, mid.x, mid.z);
-  const boss = () => { const q = g.world.query(C.Fighter, C.Model); for (let i = 0; i < q.count; i++) if (C.Model.id[q.ids[i]] === 6) return q.ids[i]; return -1; };
+  if (g.level.boss === 0 && g.level.bossPhase === 0) cm.keeper().spawn(g, mid.x, mid.z);
+  const boss = () => { const q = g.world.query(C.Fighter, C.Model); for (let i = 0; i < q.count; i++) if (C.Model.id[q.ids[i]] === cm.keeper().model) return q.ids[i]; return -1; };
   await run('Osmer', 14, false);
   const met = boss() >= 0;
   for (const share of [0.6, 0.3]) { const e = boss(); if (e >= 0) H.hp[e] = H.max[e] * share; await run(`Osmer below ${share}`, 12, true); }

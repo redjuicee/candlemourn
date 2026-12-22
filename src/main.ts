@@ -27,6 +27,7 @@ import * as components from './game/components.ts';
 import { spawnEnemy, wake } from './game/enemies/index.ts';
 import { spawnOsmer } from './game/enemies/osmer.ts';
 import { spawnHester } from './game/enemies/hester.ts';
+import { boss } from './game/enemies/keepers.ts';
 import { STEP } from './game/game.ts';
 import { Simulation } from './game/run.ts';
 import { AREA_KEYS, AreaId, CLASS_KEYS } from './game/ids.ts';
@@ -35,7 +36,7 @@ import { newSave, readSave, withClass } from './game/save.ts';
 import { newGame } from './game/state.ts';
 import { arenaSystems, systems } from './game/systems.ts';
 import { crown } from './game/systems/elites.ts';
-import { heavyFight, oddNight } from './game/systems/heavy.ts';
+import { deadAt, fightIn, heavyFight, oddNight } from './game/systems/heavy.ts';
 import { give, offer } from './game/systems/kindness.ts';
 import { dropLoot } from './game/systems/loot.ts';
 import { audioParts, audioPresenter } from './audio/index.ts';
@@ -63,10 +64,12 @@ async function boot() {
   const kept = keeps && url.has('class') ? withClass(had ?? newSave(0), asClass) : had, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : kept?.seed || Math.floor(Math.random() * 1e6) + 1);
   // Tonight's place is in the save. ?area=weir or ?area=field asks for one, to look at or to play.
   const place = (AREA_KEYS as readonly string[]).indexOf(url.get('area') ?? ''), area = place >= 0 ? place : kept?.run.area ?? 0;
+  // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall.
+  const hall = benching && area > 0 && !url.has('scene');
   const lights = new LightGrid();
   const plan = benchPlan(url);
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
-  const laying = loadLevel(arena ? 'arena' : url.get('scene'), seed, area);
+  const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), seed, area);
   laying.catch(() => {});
   await progress(0.05, 'Finding the matches');
   const { renderer, info } = await createRenderer(canvas, lights, url.has('webgl'));
@@ -93,6 +96,7 @@ async function boot() {
 
   await progress(0.15, 'Digging out the stairs');
   const { dungeon, nav } = await laying;
+  if (hall) fightIn(dungeon, url.get('at'));
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
   // Pictures and tests can ask for a later night: ?still&night=3.
   const late = quick ? Number(url.get('night')) || 1 : 1;
@@ -284,7 +288,7 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ sound: sounding(), tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, inPicture, spawnEnemy, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer,
+    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer,
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);
