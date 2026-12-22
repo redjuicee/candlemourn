@@ -346,7 +346,9 @@ export class MapView {
   private known(x: number, z: number) { const d = this.chart.d!; return this.chart.known[Math.floor(z) * d.w + Math.floor(x)] === 1; }
   private draw(f: Face, g: Game, x: number, z: number, perMetre: number, big: boolean) {
     const lv = g.level, d = g.dungeon, home = d.home, beat = settings.reducedFlashes ? 0.5 : 0.5 + 0.5 * Math.sin(this.time * 4);
-    f.begin(this.chart, x, z, perMetre);
+    // The house stands still and she walks about in it; everywhere else she is the middle.
+    const room = home && (g.home.inside || lv.place === 'house') ? d.rooms[home.room] : undefined;
+    if (room) f.begin(this.chart, room.x + room.w / 2, room.z + room.d / 2, perMetre); else f.begin(this.chart, x, z, perMetre);
     const reach = (g.ps.lanternRadius * perMetre * 2) / 128 / (big ? 1.25 : 0.86) * 1.6; f.put('glow', x, z, 1, clamp(reach, 0.2, 4));
     for (let i = 0; i < d.gates.length; i++) { const j = i * 4, q = this.gates; if (this.near(q[j]!, q[j + 1]!)) f.gate(q[j]!, q[j + 1]!, q[j + 2]!, q[j + 3]!, lv.gatesOpen[i] === 1); }
     for (let i = 0; i < d.chests.length; i++) { const c = d.chests[i]!; if (!lv.chestsOpen[i] && this.near(c.x, c.z)) f.put('chest', c.x, c.z); }
@@ -368,7 +370,7 @@ export class MapView {
     const b = g.home.bundle; if (b) f.put('bundle', b.x, b.z, 1, 0.95 + 0.15 * beat);
     if (big) this.words(f);
     const r = Transform.rot[g.player]!, s = Math.sin(r), c = Math.cos(r);
-    f.turned('her', 0, 0, s - c, (s + c) * FLAT);
+    f.turned('her', f.sx(x, z), f.sy(x, z), s - c, (s + c) * FLAT);
     if (this.has) {
       const X = f.sx(this.gx, this.gz), Y = f.sy(this.gx, this.gz);
       if (big) { const hx = f.width / 2 - 60, hy = f.height / 2 - 60, t = Math.max(Math.abs(X) / hx, Math.abs(Y) / hy); if (t > 1) f.turned('arrow', X / t, Y / t, X, Y); else f.put('goal', this.gx, this.gz, 1 - beat * 0.5, 0.9 + 0.3 * beat); }
