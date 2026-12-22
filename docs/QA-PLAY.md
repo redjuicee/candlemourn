@@ -168,9 +168,9 @@ Pictures are in the project folder under `candlemourn/shots/qa/build-14e4927/`. 
 
 | No. | Bad | Commit | What is wrong | How to see it, and a likely fix | Picture | State |
 | --- | --- | --- | --- | --- | --- | --- |
-| 3 | B | `14e4927` | The Mourner is a black cut-out in most rooms, and a black wedge follows them over up to a third of their own light. Enemies can stand in it unseen | Any dark room. The lantern casts the shadow of the body that carries it: `characters.ts` puts the player in `lights.bodies`, and the lantern has `CharacterShadows`. Leave the player out for that one light, and add a faint warm fill on the player only | 02, 04, 18, 24 | open |
+| 3 | B | `14e4927` | The Mourner is a black cut-out in most rooms, and their own shadow blacks out a wide wedge of their light | Any dark room. The lantern casts the shadow of the body that carries it: `characters.ts` puts the player in `lights.bodies`, and the lantern has `CharacterShadows`. Leave the player out for that one light, and add a faint warm fill on the player only | 02, 04, 18, 24 | open |
 | 4 | B | `14e4927` | An enemy that is hit turns into a flat white paper shape. It hides the model just when it reacts, and a crowd flickers | Hit anything. `characters.ts`: `flash * flash * 1.6` is added over the whole body. Try about a quarter of that, or put it on the edge only | 04, 05, 12 | open |
-| 5 | B | `14e4927` | Dying is better than living. A lamp gives back Flame and Chrism but no health, and nothing else heals. The player left the belfry with 4 of 224 health and no Chrism, died at once, and got up with full health and three Chrism | Fight at the belfry lamp until Chrism is gone. `level.ts` line 172: heal too, or let standing at a lit lamp heal while nobody is near ("stand a while") | 16, 17 | open |
+| 5 | B | `14e4927` | Dying is better than living. A lamp gives back Flame and Chrism but no health, and nothing else heals. The player ended the fight at the second lamp with 4 of 224 health and no Chrism; a death gives full health and three Chrism | Fight at the belfry lamp until Chrism is gone. `level.ts` line 172: heal too, or let standing at a lit lamp heal while nobody is near ("stand a while") | 16, 17 | open |
 | 6 | B | `14e4927` | On WebGL 2 the startup test always says the card is fast, so a weak laptop gets the high setting | `?webgl`: the probe says 0.2 ms, where WebGPU says 1.7 on the same card. `gpuIdle` reads bytes from a half-float target, which WebGL refuses, so it never waits. Read with `gl.FLOAT`, or from the canvas | none | open |
 | 7 | B | `14e4927` | The heavy fight draws 2.06 million triangles on high. The contract says 1.5 | `?bench&crowd=60`. Low and medium draw 1.40. Fewer triangles in the far shadow cascade or in fallen bodies | 36 | open |
 | 8 | B | `14e4927` | Only 128 characters are ever drawn, the fallen included, and the heavy fight reaches that. After that somebody alive may be missing from the picture | `characters.ts`, `MAX_VISIBLE`. Draw the living first, or raise it. The played level reached 62, so it has only been seen in the benchmark | none | open |
@@ -188,19 +188,19 @@ Risks above: number 2 is answered by F, once the Controls page names it. Number 
 
 ### What works
 
-Loading, about 7 s, with no stall seen afterwards. Click to walk, both ways of fighting, all six skills, Wickstep, Chrism. Four kinds of enemy, with floor shapes for their blows. Lamps, checkpoints, the last gate. Osmer in three phases, his lamps going out, and his fight starting over whole after a death. The name, the end screen, another night. Pause, settings, keepsakes, and pausing when the window loses focus. WebGL 2 looks the same as WebGPU.
+Loading and the title. Click to walk, fighting, skills, Wickstep, Chrism. Lamps, checkpoints, the last gate. Osmer in three phases, his lamps going out, and his fight starting over whole after a death. The name, the end screen, another night. Pause, settings, keepsakes, and pausing when the window loses focus. WebGL 2 looks the same as WebGPU.
 
 ### Work per frame
 
 Radeon RX 9070 XT, 2552x1274 window, full render scale, the benchmark's fight with 60 alive. Milliseconds from the start of a frame until the card has finished it. **Not paced by a screen and not on the target laptop: this says nothing yet about 60 fps.** That card is much faster than an RTX 3060 laptop.
 
-| Level | Middle | 95% under | Worst | Main thread, 95% | Card, middle | Draw calls | Triangles |
+| Level | Middle | 95% under | Worst | Main thread, 95% | Card, 95% | Draw calls | Triangles |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| high | 8.3 | 10.0 | 13.9 | 4.1 | 5.7 | 105 | 2.06 M |
-| medium | 8.2 | 10.1 | 20.5 | 3.7 | 4.4 | 78 | 1.40 M |
-| low | 7.5 | 9.0 | 15.8 | 3.4 | 3.4 | 74 | 1.40 M |
+| high | 8.3 | 10.0 | 13.9 | 4.1 | 6.1 | 105 | 2.06 M |
+| medium | 8.2 | 10.1 | 20.5 | measure again | 5.4 | 78 | 1.40 M |
+| low | 7.5 | 9.0 | 15.8 | measure again | 4.0 | 74 | 1.40 M |
 
-Low costs the card more than half of what high does, though it draws 720p. Integrated graphics are many times slower than this card, so low probably misses its target there. Triangles look like the place to save. WebGL 2 could not be timed: the browser does not wait for the card.
+Low still costs the card about two thirds of what high does. Integrated graphics are many times slower than this card, so low probably misses its target there. Triangles look like the place to save. WebGL 2 could not be timed: the browser does not wait for the card.
 
 ### Not judged yet
 
