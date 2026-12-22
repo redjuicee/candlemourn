@@ -11,7 +11,8 @@ import { Anim, Brain, Doorway, Fighter, Folk, Health, Model, Motion, Status, Tra
 import { S } from '../enemies/mind.ts';
 import { Button, type Game, type System } from '../game.ts';
 import { Clip, ModelId, NpcId, Side, UiSound } from '../ids.ts';
-import { P, resetPlayerState } from '../player/state.ts';
+import { PLAYER } from '../data/skills.ts';
+import { dragged, P, resetPlayerState } from '../player/state.ts';
 import { lampsMend } from '../foes.ts';
 import { fighters } from '../spatial.ts';
 import { onLevelFloor } from './movement.ts';
@@ -149,6 +150,8 @@ export function createHomeSystem(): System {
   function orders(g: Game) {
     const { input, world } = g;
     if (!(input.held & Button.Move)) held = false;
+    // On the way there, a hand that is dragged off somewhere else, or an end of the way, gives the button back.
+    if (held && !(input.pressed & Button.Move) && (toPerson > 0 || toDoor > 0) && (P.balked || dragged(g, PLAYER.dragged))) { held = false; toPerson = toDoor = 0; }
     const at = input.hover ? world.deref(input.hover) : -1;
     if (!(input.pressed & Button.Move)) {
       // Walking with the button down, and the pointer comes to rest on an open door: that is where she is going.
