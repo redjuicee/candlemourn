@@ -2,7 +2,7 @@
 
 Plays each build as a player would and writes down what breaks, looks wrong or feels bad. Balance belongs to `test/bot`, code reading to `docs/REVIEW.md`, the owner's brief to `docs/QA-BRIEF.md`.
 
-**Status, 22 December 2026:** pass 1 on `14e4927`, in Chrome on Windows with a Radeon RX 9070 XT. Played from the title to the end screen: no crash, no error, and the story holds together. Findings below, worst first.
+**Status, 22 December 2026:** pass 1 on `14e4927`, in Chrome on a desktop faster than the target laptop. Played from the title to the end screen: no crash, no error, and the story holds together. Findings below, worst first.
 
 **How it was played.** The tab was in the background, where Chrome gives a page one frame a second, so `test/qa/live.js` fed the game its frames and stopped it between steps. The player was a script using real pointer and key events, at one seed (1207). Osmer beat it twice; the third time his health was lowered and damage turned off, to see the ending. Sound was off. So this pass judges pictures, rules and the order of events. It does not judge sound, how the controls feel in the hand, or whether 60 fps holds.
 
@@ -192,7 +192,7 @@ Loading and the title. Click to walk, fighting, skills, Wickstep, Chrism. Lamps,
 
 ### Work per frame
 
-Radeon RX 9070 XT, 2552x1274 window, full render scale, the benchmark's fight with 60 alive. Milliseconds from the start of a frame until the card has finished it. **Not paced by a screen and not on the target laptop: this says nothing yet about 60 fps.** That card is much faster than an RTX 3060 laptop.
+A desktop faster than the target laptop, a large window, full render scale, the benchmark's fight with 60 alive. Milliseconds from the start of a frame until the card has finished it. **Not paced by a screen and not on the target laptop: this says nothing yet about 60 fps.** That computer is much faster than an RTX 3060 laptop.
 
 | Level | Middle | 95% under | Worst | Main thread, 95% | Card, 95% | Draw calls | Triangles |
 | --- | --- | --- | --- | --- | --- | --- | --- |
