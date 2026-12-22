@@ -189,20 +189,20 @@ def turley_lamp():  # Filled to the top. You heard the cart first anyway.
 @keepsake
 def quick_ring():  # She had heard the joke. She let you finish, every time.
     g = gold()
-    band(g, 0.7, 0.1, 1.5, xf=T(0, 0.1, -0.24) @ R(70, 'X'))
-    # somebody laughing, on the front of it
-    x = T(0, -0.16, 0.56) @ R(-8)
-    lathe([(0.001, -0.09), (0.44, -0.09), (0.5, -0.04), (0.5, 0.05), (0.42, 0.1), (0.001, 0.13)], g, xf=x @ R(90, 'X'), sharp=30)
-    e = ember(6)
-    f = x @ T(0, -0.13, 0)
-    tube([(-0.29, 0.02, -0.02), (-0.17, 0, -0.2), (0, 0, -0.27), (0.17, 0, -0.2), (0.29, 0.02, -0.02)], [0.02, 0.055, 0.075, 0.055, 0.02], e, xf=f, n=30, seg=10)
-    for s in (-1, 1):   # eyes shut with it
-        tube([(s * 0.3, 0.02, 0.12), (s * 0.2, 0, 0.23), (s * 0.1, 0.0, 0.12)], [0.02, 0.036, 0.02], e, xf=f, n=16, seg=8)
-        ball(0.05, mat('tear', (0.4, 0.6, 0.8), 0.05, bump=0, vary=0, emit=(0.4, 0.65, 1), emit_k=1.0), xf=T(s * 0.62, -0.3, 0.72 - 0.1 * s), sz=1.5, seg=14)
-    # once, twice, three times
-    for k, (r, w) in enumerate(((0.62, 0.012), (0.73, 0.018), (0.85, 0.026))):
-        for s in (-1, 1):
-            tube([(s * r * math.cos(a), -0.05, 0.56 + r * math.sin(a)) for a in np.linspace(-0.3, 0.55, 14)], [0.003, w, w, 0.003], ember(3.0, 'ha', (1.0, 0.5, 0.12)), n=14, seg=8, smooth=False)
+    band(g, 0.74, 0.1, 1.7, xf=T(0, 0.1, -0.2) @ R(68, 'X'))
+    # the same stone three times over, and each time it is funnier
+    for i, (x, z, r, k, tl) in enumerate(((-0.44, 0.44, 0.12, 0.9, -24), (-0.1, 0.62, 0.18, 1.8, -5), (0.4, 0.55, 0.28, 3.4, 22))):
+        q = T(x, -0.16, z) @ R(tl)
+        gm = mat(f'joke{i}', (0.8, 0.16, 0.02), 0.06, vary=0.12, bump=0, coat=1, emit=(1.0, 0.27, 0.03), emit_k=k)
+        lathe([(0.001, -r * 0.7), (r, 0.0), (r, r * 0.22), (r * 0.62, r * 0.62), (0.001, r * 0.62)], gm, xf=q, seg=8, sharp=10)
+        for j in range(4):
+            a = j * PI / 2 + PI / 4
+            tube([(r * 0.4 * math.cos(a), r * 0.4 * math.sin(a), -r * 0.8), (r * 1.06 * math.cos(a), r * 1.06 * math.sin(a), r * 0.24)], r * 0.12, g, xf=q, n=5, seg=8)
+    ha = ember(4.0, 'ha', (1.0, 0.5, 0.12))
+    for a in (-32, -4, 24, 52):
+        c = T(0.42, -0.2, 0.6) @ R(a + 12)
+        tube([c @ Vector((0, 0, 0.36)), c @ Vector((0, 0, 0.52))], [0.012, 0.024], ha, n=4, seg=8)
+    point((0.45, -0.6, 0.7), 10)
     return dict(pitch=10)
 
 
@@ -222,21 +222,25 @@ def grange_ring():  # She let the abbot have his turn. Then she had hers.
         for k in range(n):
             lathe([(0.001, 0), (0.15, 0), (0.16, 0.02), (0.16, 0.08), (0.14, 0.1), (0.1, 0.085), (0.001, 0.085)], m, xf=x @ T(*p, -0.04 + k * 0.105), sharp=30, seg=40)
     bk, wh = mat('manb', (0.03, 0.025, 0.025), 0.3, vary=0.1, bump=0, coat=0.6), mat('manw', (0.8, 0.66, 0.46), 0.35, vary=0.1, bump=0, coat=0.5)
-    man(bk, (-0.54, 0.18)), man(bk, (-0.18, 0.54)), man(bk, (0.54, -0.54))
-    man(wh, (-0.18, -0.54), 2)
-    ring(0.17, 0.02, ember(7), xf=x @ T(-0.18, -0.54, 0.18), n=30, seg=8)
-    # she has jumped two of them
-    tube([x @ Vector(p) for p in ((0.54, 0.2, 0.0), (0.36, 0.0, 0.42), (0.18, -0.18, 0.03), (0.0, -0.36, 0.4), (-0.18, -0.54, 0.26))], [0.004, 0.02, 0.024, 0.03, 0.036], ember(5), n=60, seg=8)
+    man(bk, (-0.18, 0.18)), man(bk, (-0.18, -0.54)), man(bk, (0.54, 0.18))
+    man(wh, (0.18, -0.18), 2)
+    ring(0.17, 0.02, ember(7), xf=x @ T(0.18, -0.18, 0.18), n=30, seg=8)
+    # she has jumped him
+    tube([x @ Vector(p) for p in ((-0.54, 0.54, 0.0), (-0.42, 0.42, 0.34), (-0.18, 0.18, 0.52), (0.06, -0.06, 0.44), (0.18, -0.18, 0.22))], [0.006, 0.02, 0.028, 0.036], ember(5), n=60, seg=8)
     return dict(pitch=24)
 
 
 @keepsake
 def dale_cap():  # Beaten by a goat, on purpose. It takes good timing.
-    c = cloth('goatcap', (0.3, 0.24, 0.17), bump=1.0, bump_scale=22)
+    c = cloth('goatcap', (0.34, 0.1, 0.055), bump=1.0, bump_scale=26)
     lathe(curve_prof([(0.001, 0.4), (0.3, 0.37), (0.62, 0.2), (0.74, -0.08), (0.66, -0.3), (0.6, -0.34)], 30), c, solid=0.05, squash=0.94, wob=0.02, lining=void())
-    ring(0.63, 0.1, cloth('capband', (0.13, 0.1, 0.085), bump=1.0), xf=T(0, 0, -0.34) @ S(1, 0.94, 1), wide=1.3)
+    ring(0.63, 0.1, cloth('capband', (0.62, 0.52, 0.36), bump=1.0, bump_scale=30), xf=T(0, 0, -0.34) @ S(1, 0.94, 1), wide=1.3)
     plate([(-0.56, 0), (-0.42, 0.24), (0, 0.36), (0.42, 0.24), (0.56, 0), (0.3, -0.06), (-0.3, -0.06)], 0.07, c, xf=T(0, -0.6, -0.42) @ R(66, 'X') @ R(180), bevel=0.025, smooth_n=50)
-    h = mat('gohorn', (0.36, 0.27, 0.17), 0.45, vary=0.5, scale=5, bump=0.4, bump_scale=8)
+    for i in range(14):    # knitted, in ribs
+        a = -PI * (i + 0.5) / 14
+        tube([(r * math.cos(a), r * 0.94 * math.sin(a), z + 0.01) for r, z in ((0.12, 0.395), (0.36, 0.35), (0.63, 0.19), (0.745, -0.06), (0.67, -0.27))], 0.036, c, n=14, seg=8)
+    ball(0.13, cloth('capband', (0.62, 0.52, 0.36)), xf=T(0, 0, 0.46), bumps=0.15, seg=18)
+    h = mat('gohorn', (0.2, 0.15, 0.1), 0.4, vary=0.5, scale=5, bump=0.4, bump_scale=8)
     for s in (-1, 1):
         pts = [(s * 0.36, -0.1, 0.26), (s * 0.52, 0.0, 0.68), (s * 0.8, 0.12, 0.98), (s * 1.12, 0.1, 0.94), (s * 1.24, -0.02, 0.66)]
         tube(pts, [0.17, 0.15, 0.115, 0.075, 0.012], h, n=60, seg=20)
@@ -313,13 +317,13 @@ def dray_gloves():  # Everybody got an arm to lean on, and a wet shoulder.
 def thornley_mitts():  # He could not close his hands by the end. Others did it.
     a, b = cloth('ebb', (0.17, 0.2, 0.25), bump=1.0, bump_scale=24), cloth('ebb2', (0.6, 0.52, 0.38), bump=1.0, bump_scale=24)
     r_, w = cloth('other', (0.5, 0.11, 0.06), bump=1.0, bump_scale=26), cloth('other2', (0.66, 0.56, 0.4), bump=1.0, bump_scale=26)
-    mitten(a, T(-0.12, 0.2, 0.0) @ R(4) @ S(1.55), True, b, b)
+    mitten(a, T(0.08, 0.2, 0.14) @ R(6) @ S(1.6), True, b, b)
     # somebody else's, smaller, closed round it from both sides
-    mitten(r_, T(-0.6, -0.42, -0.2) @ R(64) @ S(0.98), True, w, w)
-    mitten(r_, T(0.62, -0.42, 0.06) @ R(-66) @ S(0.98), False, w, w)
-    for x, z in ((-0.1, 0.1), (0.06, -0.06), (0.2, 0.1), (-0.22, -0.1)):
-        ball(0.036, ember(7), xf=T(x, -0.66, z), seg=10)
-    point((0.0, -0.5, 0.0), 14)
+    mitten(r_, T(-0.56, -0.5, -0.62) @ R(58) @ S(0.86), True, w, w)
+    mitten(r_, T(0.56, -0.5, -0.56) @ R(-60) @ S(0.86), False, w, w)
+    for x, z in ((-0.1, -0.28), (0.06, -0.18), (0.2, -0.3)):
+        ball(0.036, ember(7), xf=T(x, -0.74, z), seg=10)
+    point((0.0, -0.7, -0.4), 14)
     return dict(pitch=8)
 
 
@@ -499,10 +503,11 @@ def sparrow_boots():  # There is gravy on the left one. He would not hear of it.
     # the gravy
     g = mat('gravy', (0.3, 0.11, 0.025), 0.08, vary=0.2, bump=0, coat=1, emit=(1, 0.3, 0.03), emit_k=0.25)
     b = T(0.14, -0.05, 0.08) @ R(8, 'Z')
-    ball(0.17, g, xf=b @ T(-0.46, -0.2, -0.52), sy=0.5, sz=0.6, seg=20, bumps=0.1)
-    for x, ln in ((-0.56, 0.2), (-0.42, 0.32), (-0.32, 0.16)):
-        tube([(x, -0.26, -0.54), (x - 0.01, -0.29, -0.54 - ln)], [0.05, 0.055], g, xf=b, n=8, seg=10)
-        ball(0.055, g, xf=b @ T(x - 0.01, -0.29, -0.54 - ln), seg=12)
+    tube([(0.33 * math.sin(a), -0.35 * math.cos(a), 0.5) for a in np.linspace(-0.9, 0.7, 14)], [0.02, 0.075, 0.08, 0.075, 0.02], g, xf=b, n=14, seg=10)
+    for a, ln in ((-0.6, 0.3), (-0.15, 0.56), (0.3, 0.36)):
+        x, y = 0.34 * math.sin(a), -0.355 * math.cos(a)
+        tube([(x, y, 0.5), (x, y - 0.01, 0.5 - ln)], [0.06, 0.05], g, xf=b, n=8, seg=10)
+        ball(0.066, g, xf=b @ T(x, y - 0.01, 0.5 - ln), sz=1.3, seg=12)
     # the pie
     cr = mat('piecrust', (0.72, 0.4, 0.13), 0.6, vary=0.35, scale=6, bump=0.4, bump_scale=16)
     p = T(-0.66, -0.66, -0.98)
@@ -629,13 +634,10 @@ def dapper_staff():  # Remembered for the hat. The staff was just as good.
     ang = math.degrees(math.atan2(b[0] - a[0], b[1] - a[1]))
     ring(0.075, 0.03, brass(), xf=T(-0.47, 0, -1.02) @ R(ang), wide=2.4)
     for q in (0.62, 0.67):
-        ring(0.09, 0.022, gold(), xf=T(a[0] + (b[0] - a[0]) * q, 0, a[1] + (b[1] - a[1]) * q) @ R(ang), wide=1.4)
-    # a face carved at the top, looking pleased, and the hat it is remembered for
+        ring(0.09, 0.024, ember(5), xf=T(a[0] + (b[0] - a[0]) * q, 0, a[1] + (b[1] - a[1]) * q) @ R(ang), wide=1.2)
+    # polished where his hand went, and the hat it is remembered for
     ball(0.2, w, xf=T(0.13, -0.02, 0.62), sz=1.15, seg=26)
-    for s in (-1, 1):
-        ball(0.028, ember(7), xf=T(0.13 + 0.075 * s, -0.2, 0.66), seg=10)
-    ball(0.045, w, xf=T(0.13, -0.24, 0.59), seg=12)
-    tube([(0.03, -0.17, 0.52), (0.13, -0.2, 0.48), (0.23, -0.17, 0.52)], [0.01, 0.02, 0.01], ink(), n=12, seg=8)
+    ring(0.17, 0.03, brass(), xf=T(0.12, 0, 0.44) @ R(ang), wide=1.3, n=40)
     tall_hat(0.16, 0.0, 0.8, 0.98, 12)
     f = mat('jay', (0.12, 0.25, 0.42), 0.5, vary=0.3, bump=0.1, sheen=0.4)
     plate([(0, 0), (0.07, 0.16), (0.06, 0.42), (0, 0.6), (-0.06, 0.42), (-0.07, 0.16)], 0.02, f, xf=T(0.44, -0.3, 0.86) @ R(34), bevel=0.006, smooth_n=30)
