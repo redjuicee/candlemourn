@@ -1,4 +1,4 @@
-import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DataTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, NodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RepeatWrapping, RGBAFormat, RGFormat, UnsignedByteType, Vector2, Vector4, ZeroFactor } from 'three/webgpu';
+import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DataTexture, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, NodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RepeatWrapping, RGBAFormat, RGFormat, UnsignedByteType, Vector2, Vector4, ZeroFactor, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, length, max, mix, reflect, saturate, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Game } from '../game/game.ts';
 import type { DungeonData } from '../world/types.ts';
@@ -7,6 +7,7 @@ import type { Query } from '../core/ecs.ts';
 import { Corpse, Fighter, Model, Motion, Transform } from '../game/components.ts';
 import { waterAt } from '../game/water.ts';
 import { RIVER, SUNK } from '../world/kit.ts';
+import { solid } from './cheap.ts';
 import type { View } from './view.ts';
 import type { Sky } from './sky.ts';
 
@@ -65,9 +66,14 @@ export class Water {
     this.mesh = new Mesh(sheet(d), this.material(v, sky, waves(Math.min(4, v.quality.anisotropy)), d));
     this.mesh.name = 'water'; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
     v.scene.add(this.mesh);
+    this.drifting = new Mesh(flotsam(), adrift(v, this.focus));
+    this.drifting.name = 'adrift'; this.drifting.frustumCulled = false; this.drifting.matrixAutoUpdate = false; this.drifting.receiveShadow = true;
+    v.scene.add(this.drifting);
   }
+  /** What the river carries: reeds, floats, leaves, and once in a while a hat. One draw, moved by the clock alone. */
+  private readonly drifting: Mesh;
   get textures() { return [this.pond, this.shore]; }
-  dispose(v: View) { v.scene.remove(this.mesh); this.mesh.geometry.dispose(); (this.mesh.material as NodeMaterial).dispose(); this.pond.dispose(); this.shore.dispose(); }
+  dispose(v: View) { v.scene.remove(this.drifting); this.drifting.geometry.dispose(); (this.drifting.material as NodeMaterial).dispose(); v.scene.remove(this.mesh); this.mesh.geometry.dispose(); (this.mesh.material as NodeMaterial).dispose(); this.pond.dispose(); this.shore.dispose(); }
 
   private material(v: View, sky: Sky, small: DataTexture, d: DungeonData): NodeMaterial {
     const m = new NodeMaterial(), t: N = v.time, plain = !v.quality.fullLighting;
@@ -186,6 +192,54 @@ export class Water {
   }
 }
 function unit(v: readonly [number, number, number]): [number, number, number] { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; }
+
+/** How many of them there are round the camera, on a square of how many metres, and how fast the river goes. It goes nowhere quickly: every sluice is shut. */
+const THINGS = 64, ROUND = 46, GOES = 0.22;
+/** Where each of them is comes from two numbers of its own and the clock; past the edge of the square it comes in again on the other side. */
+function adrift(v: View, focus: N): MeshStandardNodeMaterial {
+  const m = solid(v.quality), t: N = v.time, at: N = attribute('position', 'vec3'), up: N = attribute('normal', 'vec3'), own: N = attribute('own', 'vec4'), kind: N = attribute('kind', 'float');
+  m.name = 'adrift';
+  const turn: N = own.z.mul(6.2832).add(sin(t.mul(0.21).add(own.w.mul(40))).mul(0.9)).add(t.mul(own.w.sub(0.5)).mul(0.1)).toVar(), c: N = turn.cos(), s: N = turn.sin();
+  const round = (a: N): N => vec3(a.x.mul(c).add(a.z.mul(s)), a.y, a.z.mul(c).sub(a.x.mul(s)));
+  m.positionNode = Fn(() => {
+    const go: N = own.xy.mul(ROUND).add(vec2(0.55, 0.84).mul(t.mul(own.w.mul(0.5).add(0.75)).mul(GOES))).add(vec2(sin(t.mul(0.13).add(own.z.mul(9))), sin(t.mul(0.11).add(own.w.mul(17)))).mul(0.5)).sub(focus).toVar();
+    const p: N = go.sub(go.div(ROUND).floor().mul(ROUND)).sub(ROUND / 2).toVar();
+    const mine: N = kind.sub(own.w.mul(4.35).floor()).abs().lessThan(0.5).select(float(1), float(0)), size: N = own.z.mul(0.5).add(0.8).mul(mine);
+    const q: N = round(at.mul(size));
+    return vec3(p.x.add(focus.x).add(q.x), q.y.add(RIVER).add(sin(t.mul(1.3).add(own.z.mul(30))).mul(0.018)).sub(mine.oneMinus()), p.y.add(focus.y).add(q.z));
+  })();
+  m.normalNode = varying(cameraViewMatrix.mul(vec4(round(up), 0)).xyz, 'vAdriftUp').normalize(); // shader-ok: a turned unit vector
+  m.colorNode = varying(attribute('tint', 'vec3'), 'vAdriftTint');
+  m.roughnessNode = varying(kind.sub(1).abs().lessThan(0.5).select(float(0.12), float(0.62)), 'vAdriftDull'); m.metalnessNode = float(0);
+  return m;
+}
+/** Kinds, all in one model and each copy showing its own: 0 a few broken reeds, 1 a glass float in its net, 2 willow leaves, 3 a branch, 4 a hat. */
+function flotsam(): InstancedBufferGeometry {
+  const at: number[] = [], up: number[] = [], tint: number[] = [], kind: number[] = [], idx: number[] = [], rng = new Rng(616);
+  const corner = (x: number, y: number, z: number, nx: number, ny: number, nz: number, c: readonly number[], k: number) => { const l = Math.hypot(nx, ny, nz) || 1; at.push(x, y, z); up.push(nx / l, ny / l, nz / l); tint.push(c[0]!, c[1]!, c[2]!); kind.push(k); return at.length / 3 - 1; };
+  /** A stick lying in the water: a roof of two sides. */
+  const stick = (x0: number, z0: number, x1: number, z1: number, w: number, h: number, c: readonly number[], k: number) => {
+    const l = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / l, nz = (x1 - x0) / l, n = [-1, 1].map((s) => [corner(x0 + nx * w * s, -0.03, z0 + nz * w * s, nx * s, 0.5, nz * s, c, k), corner(x1 + nx * w * 0.5 * s, -0.03, z1 + nz * w * 0.5 * s, nx * s, 0.5, nz * s, c, k)]), a = corner(x0, h, z0, 0, 1, 0, c, k), b = corner(x1, h * 0.7, z1, 0, 1, 0, c, k);
+    idx.push(n[0]![0]!, a, b, n[0]![0]!, b, n[0]![1]!, n[1]![0]!, b, a, n[1]![0]!, n[1]![1]!, b);
+  };
+  /** Rings one over the other: radius, height, colour. */
+  const dome = (rings: readonly (readonly [number, number, readonly number[]])[], k: number) => {
+    const N = 9, first = at.length / 3;
+    rings.forEach(([r, y], i) => { const below = rings[Math.max(0, i - 1)]!, above = rings[Math.min(rings.length - 1, i + 1)]!, slope = below[0] - above[0], rise = above[1] - below[1]; for (let j = 0; j < N; j++) { const a = (j / N) * Math.PI * 2; corner(Math.sin(a) * r, y, Math.cos(a) * r, Math.sin(a) * rise, Math.max(slope, 0.001), Math.cos(a) * rise, rings[i]![2], k); } });
+    for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < N; j++) { const a = first + i * N + j, b = first + i * N + ((j + 1) % N); idx.push(a, b, b + N, a, b + N, a + N); }
+  };
+  const REED = [0.30, 0.25, 0.10], DARK = [0.13, 0.13, 0.05], GLASS = [0.05, 0.30, 0.17], ROPE = [0.24, 0.19, 0.11], LEAF = [0.17, 0.25, 0.07], BARK = [0.10, 0.075, 0.05], FELT = [0.27, 0.13, 0.075], BAND = [0.40, 0.33, 0.20];
+  for (let i = 0; i < 6; i++) { const a = rng.range(-0.3, 0.3), x = rng.range(-0.12, 0.12), z = rng.range(-0.3, 0.1); stick(x, z, x + Math.sin(a) * 0.9, z + Math.cos(a) * 0.9, 0.018, 0.02, i % 3 ? REED : DARK, 0); }
+  dome([[0.17, -0.06, GLASS], [0.17, 0.05, GLASS], [0.12, 0.13, GLASS], [0.05, 0.17, ROPE], [0.0, 0.18, ROPE]], 1); stick(0.1, 0.1, 0.55, 0.4, 0.016, 0.015, ROPE, 1);
+  for (let i = 0; i < 9; i++) { const a = rng.range(0, 6.28), x = rng.range(-0.45, 0.45), z = rng.range(-0.45, 0.45); stick(x, z, x + Math.sin(a) * 0.2, z + Math.cos(a) * 0.2, 0.034, 0.012, i % 4 ? LEAF : REED, 2); }
+  stick(-0.7, 0, 0.75, 0.1, 0.055, 0.07, BARK, 3); stick(0.05, 0.04, 0.42, 0.42, 0.026, 0.04, BARK, 3); stick(-0.25, 0.02, -0.05, -0.36, 0.022, 0.03, BARK, 3);
+  dome([[0.30, 0.0, FELT], [0.29, 0.03, FELT], [0.17, 0.035, FELT], [0.165, 0.06, BAND], [0.15, 0.12, FELT], [0.09, 0.155, FELT], [0.0, 0.14, FELT]], 4);
+  const g = new InstancedBufferGeometry(), own = new Float32Array(THINGS * 4);
+  for (let i = 0; i < THINGS; i++) { own[i * 4] = rng.next(); own[i * 4 + 1] = rng.next(); own[i * 4 + 2] = rng.next(); own[i * 4 + 3] = (i + 0.5) / THINGS; }
+  g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(up), 3)); g.setAttribute('tint', new BufferAttribute(new Float32Array(tint), 3)); g.setAttribute('kind', new BufferAttribute(new Float32Array(kind), 1));
+  g.setAttribute('own', new InstancedBufferAttribute(own, 4)); g.setIndex(idx); g.instanceCount = THINGS;
+  return g;
+}
 
 /** The river as one big square, and a square for every stretch of flooded floor along x. */
 function sheet(d: DungeonData): BufferGeometry {

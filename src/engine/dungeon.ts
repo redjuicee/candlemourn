@@ -21,7 +21,7 @@ type N = any;
 
 /** All placed copies of one kit piece. Only the ones near the camera are copied into the draw. */
 interface Batch { name: string; piece: KitPiece; mesh: InstancedMesh; count: number; matrices: Float32Array; x: Float32Array; z: Float32Array; y: Float32Array; shown: Float32Array; /** 1 where the piece can stand in the way of the moon */ casts: Uint8Array; casters: number; /** per piece: how brightly its own fire burns, and how high it sits */ burns: Float32Array; burn: InstancedBufferAttribute }
-interface Wick { x: number; y: number; z: number; size: number; seed: number; lamp: number; batch: Batch; slot: number; /** burns once this many lamps are lit */ after: number; /** the one that goes out at the end */ great: boolean }
+interface Wick { x: number; y: number; z: number; size: number; seed: number; lamp: number; batch: Batch; slot: number; /** burns once this many lamps are lit */ after: number; /** the one that goes out at the end */ great: boolean; /** the vigil lamp of the hall it burns in, or -1 */ hall: number }
 
 /**
  * The generator says how bright its lights are next to each other; this is how bright that is, and how
@@ -33,6 +33,8 @@ const CANDLES = /^candle/;
 const CANDLE = 0.15;
 /** What cloth was dipped in: madder, bottle green, indigo, mustard, plum, bleached linen, charcoal. Kit pieces name one in the fraction of their layer number (layer + n / 16). */
 const DYES: readonly (readonly [number, number, number])[] = [[0.95, 0.17, 0.14], [0.27, 0.50, 0.32], [0.24, 0.36, 0.74], [1.25, 0.76, 0.24], [0.60, 0.26, 0.46], [1.35, 1.32, 1.25], [0.26, 0.25, 0.28]];
+/** How much taller and brighter every small flame of a hall burns once its lamp has caught. */
+const STANDS_UP = 0.55;
 /** Sky.night while the candle burns. */
 const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
@@ -63,6 +65,8 @@ export class Dungeon implements Presenter {
   private gateSlots: { batch: Batch; slot: number; gate: number; y: number; way: number; /** where it stands and how it is turned, for one that swings */ x: number; z: number; rot: number }[] = [];
   private chestSlots: { batch: Batch; slot: number; chest: number; open: boolean }[] = [];
   private lampLights: { id: number; lamp: number }[] = [];
+  /** Whatever else burns in the hall of a lamp: it stands up when that catches. */
+  private readonly hallLights: { id: number; lamp: number }[] = [];
   private lampLevel: number[] = [];
   private readonly ownLights: number[] = [];
   private readonly doorLights: { id: number; after: number }[] = [];
@@ -116,7 +120,7 @@ export class Dungeon implements Presenter {
       DYES.forEach((d, i) => { c.assign(select(n.equal(i + 1), vec3(...d), c)); });
       return c;
     })(), 'vDye');
-    const rough: N = from(orm).toVar(), base: N = floor ? this.earth(from(albedo).rgb.mul(dyed).toVar(), rough) : from(albedo).rgb.mul(dyed);
+    const rough: N = from(orm).toVar(), been: N = floor ? this.sky.ground(positionWorld).toVar() : null, base: N = floor ? this.earth(from(albedo).rgb.mul(dyed), rough, been) : from(albedo).rgb.mul(dyed);
     // Broad stains break up the repeat of the tiles, and drag damp and soot across several of them.
     const p: N = positionWorld;
     const stain: N = saturate(sin(p.x.mul(0.61).add(sin(p.z.mul(0.43)).mul(1.7))).mul(sin(p.z.mul(0.53).add(sin(p.x.mul(0.37).add(p.y)).mul(1.9)))).mul(0.5).add(0.5)).toVar();
@@ -135,7 +139,7 @@ export class Dungeon implements Presenter {
     })().toVar();
     const dim: N = gone.mul(0.8).oneMinus(), fire: N = attribute('burn', 'vec2'), burn: N = vec2(max(fire.x, 0), fire.y), iron: N = saturate(extra.x.sub(5).abs().mul(4).oneMinus());
     m.colorNode = base.mul(iron.mul(0.9).add(1)).mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim);
-    m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)).add(soot.mul(0.25)), rough.g.mul(0.5).add(0.16), wax).clamp(0.1, 1);
+    m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)).add(soot.mul(0.25)), rough.g.mul(0.5).add(0.16), floor && this.area === AreaId.Abbey ? this.poured(rough, been) : wax).clamp(0.1, 1);
     m.metalnessNode = rough.b.mul(soot.mul(0.5).oneMinus()).mul(iron.mul(0.55).oneMinus());
     m.aoNode = min(rough.r, paint.r);
     m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(burn.x).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1)
@@ -162,19 +166,26 @@ export class Dungeon implements Presenter {
   }
 
   /** What a floor has been through (ground.ts): the ways people went, what grows along the edges, and in the Field the strips it was cut in. */
-  private earth(c: N, rough: N): N {
-    const s: N = this.sky.ground(positionWorld).toVar(), light: N = dot(c, vec3(0.30, 0.55, 0.15)).toVar(), grain: N = rough.r.sub(0.5).mul(0.25);
-    const way: N = smoothstep(0.18, 0.75, s.x.add(grain)).toVar(), wild: N = smoothstep(0.30, 0.80, s.y.sub(way.mul(0.5)).add(grain)).toVar();
-    if (this.area === AreaId.Field) {
-      // Under a red sun only what is very green looks green, and only what is nearly white looks pale.
-      c.assign(mix(c, vec3(light), 0.22).mul(mix(vec3(0.66, 0.80, 0.92), vec3(1.62, 1.84, 1.66), smoothstep(0.34, 0.58, s.z.add(grain)))));
-      c.assign(mix(c, vec3(0.32, 1.12, 0.14).mul(light.mul(0.85).add(0.012)), wild.mul(0.84)));
-      return mix(c, vec3(0.50, 0.56, 0.62).mul(light), way.mul(0.86)).toVar();
-    }
-    // Stone and timber: dry and pale where feet went, something damp and green along the foot of the walls.
-    c.assign(mix(c, vec3(0.52, 0.80, 0.46).mul(light), wild.mul(this.area === AreaId.Weir ? 0.55 : 0.34)));
-    return c.mul(way.mul(0.26).add(0.94)).toVar();
+  private earth(bare: N, rough: N, s: N): N {
+    return Fn(() => {
+      const c: N = bare.toVar(), light: N = dot(c, vec3(0.30, 0.55, 0.15)).toVar(), grain: N = rough.r.sub(0.5).mul(0.25);
+      const way: N = smoothstep(0.18, 0.75, s.x.add(grain)).toVar(), wild: N = smoothstep(0.30, 0.80, s.y.sub(way.mul(0.5)).add(grain)).toVar();
+      if (this.area === AreaId.Field) {
+        // Under a red sun only what is very green looks green, and only what is nearly white looks pale.
+        c.assign(mix(c, vec3(light), 0.22).mul(mix(vec3(0.74, 0.86, 0.96), vec3(1.50, 1.64, 1.42), smoothstep(0.36, 0.60, s.z.add(grain)))));
+        c.assign(mix(c, vec3(0.42, 1.30, 0.15).mul(light.mul(0.9).add(0.012)), wild.mul(0.84)));
+        return mix(c, vec3(0.62, 0.66, 0.68).mul(light), way.mul(0.82));
+      }
+      // Stone and timber: dry and pale where feet went, something damp and green along the foot of the walls.
+      c.assign(mix(c, vec3(0.52, 0.80, 0.46).mul(light), wild.mul(this.area === AreaId.Weir ? 0.55 : 0.34)));
+      c.mulAssign(way.mul(0.26).add(0.94));
+      if (this.area !== AreaId.Abbey) return c;
+      // Wax that ran out over the flags and set there (ground.ts): thick in the middle, a rim where it stopped, and dulled where they walk through it.
+      const wax: N = this.poured(rough, s).toVar(), rim: N = smoothstep(0.50, 0.62, s.z).oneMinus().mul(wax);
+      return mix(c, mix(vec3(0.46, 0.33, 0.185), vec3(0.62, 0.50, 0.32), rim).mul(rough.r.mul(0.35).add(0.65)).mul(way.mul(0.45).oneMinus()), wax.mul(0.9));
+    })().toVar();
   }
+  private poured(rough: N, s: N): N { return smoothstep(0.34, 0.50, s.z.add(rough.r.sub(0.5).mul(0.15))); }
 
   init(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
   reset(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
@@ -186,7 +197,7 @@ export class Dungeon implements Presenter {
 
   private build(v: View, d: DungeonData) {
     for (const b of this.batches) { v.scene.remove(b.mesh); b.mesh.dispose(); }
-    this.batches = []; this.wicks = []; this.gateSlots = []; this.chestSlots = []; this.homeDoors.length = 0; this.lampLights = []; this.dirty = true;
+    this.batches = []; this.wicks = []; this.gateSlots = []; this.chestSlots = []; this.homeDoors.length = 0; this.lampLights = []; this.hallLights.length = 0; this.dirty = true;
     const { pieces: P, pieceNames } = d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {
@@ -201,6 +212,8 @@ export class Dungeon implements Presenter {
     const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), pos = new Vector3(), s = new Vector3();
     const nearest = (list: { x: number; z: number }[], x: number, z: number, r: number) => { let best = -1, bd = r * r; list.forEach((p, i) => { const k = (p.x - x) ** 2 + (p.z - z) ** 2; if (k < bd) { bd = k; best = i; } }); return best; };
     const lamps = [...d.lamps, ...d.arenaLamps];
+    /** Whose hall this is, the way to it counted in. */
+    const hallOf = (x: number, z: number) => { for (let k = 0; k < 9; k++) { const at = d.roomOf[Math.floor(z + (k % 3 - 1) * 0.7) * d.w + Math.floor(x + (((k / 3) | 0) - 1) * 0.7)], room = at ? d.rooms[at - 1] : undefined; if (room) return d.lamps.findIndex((l) => l.place === room.place); } return -1; };
     for (let i = 0; i < P.count; i++) {
       const b = batchOf[P.piece[i]!]!, k = slotOf[i]!, x = P.x[i]!, y = P.y[i]!, z = P.z[i]!, rot = P.rot[i]!, sc = P.scale[i] || 1;
       m.compose(pos.set(x, y, z), q.setFromAxisAngle(up, rot), s.set(sc, sc, sc)).toArray(b.matrices, k * 16);
@@ -214,7 +227,7 @@ export class Dungeon implements Presenter {
         const size = (b.name === 'hearth' && b.piece.flames[f + 1]! > 1 ? CANDLE : FLAME_SIZE[b.name] ?? 0.2) * sc, tongues = size < 0.3 ? ONE : TONGUES[b.name] ?? ONE;
         for (let t = 0; t < tongues.length; t += 4) {
           const side = tongues[t]! * size * Math.SQRT1_2, near = tongues[t + 1]! * size * Math.SQRT1_2;
-          this.wicks.push({ x: pos.x + side + near, y: pos.y - tongues[t + 2]! * size, z: pos.z - side + near, size: size * tongues[t + 3]!, seed: (x * 12.9898 + z * 78.233 + f + t * 0.37) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle' });
+          this.wicks.push({ x: pos.x + side + near, y: pos.y - tongues[t + 2]! * size, z: pos.z - side + near, size: size * tongues[t + 3]!, seed: (x * 12.9898 + z * 78.233 + f + t * 0.37) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle', hall: lamp >= 0 || door >= 0 ? -1 : hallOf(x, z) });
         }
       }
       if (GATE_WAY[b.name] !== undefined || b.name === SWINGS) { const gate = nearest(d.gates, x, z, 3); if (gate >= 0) this.gateSlots.push({ batch: b, slot: k, gate, y, way: GATE_WAY[b.name] ?? 0, x, z, rot }); }
@@ -239,7 +252,7 @@ export class Dungeon implements Presenter {
       // The built-in hall (seed 0) already speaks in final brightness.
       if (id >= 0 && d.seed !== 0) { const [gain, soft] = LIGHT_LOOK[l.kind]; v.lights.r[id] = l.r * gain; v.lights.g[id] = l.g * gain; v.lights.b[id] = l.b * gain; v.lights.soft[id] = soft; }
       const lamp = l.kind === 'lamp' || l.kind === 'brazier' ? nearest(lamps, l.x, l.z, 1.6) : -1;
-      if (id >= 0 && lamp >= 0) this.lampLights.push({ id, lamp });
+      if (id >= 0 && lamp >= 0) this.lampLights.push({ id, lamp }); else if (id >= 0 && l.kind !== 'cold') { const hall = hallOf(l.x, l.z); if (hall >= 0) this.hallLights.push({ id, lamp: hall }); }
     }
     // A candle that burns lights what it stands on, whether or not the plan gave it a light.
     for (const b of this.batches) if (CANDLES.test(b.name)) for (let k = 0; k < b.count; k++) {
@@ -285,6 +298,7 @@ export class Dungeon implements Presenter {
       this.lampLevel[i] = damp(this.lampLevel[i]!, s.lit ? 1 : s.progress * 0.3, s.lit ? 4 : 7, dt);
     }
     for (let i = 0; i < this.lampLights.length; i++) { const l = this.lampLights[i]!; v.lights.level[l.id] = this.lampLevel[l.lamp]!; }
+    for (let i = 0; i < this.hallLights.length; i++) { const l = this.hallLights[i]!; if (level.lamps[l.lamp]!.lit) v.lights.level[l.id] = 1 + this.lampLevel[l.lamp]! * STANDS_UP; }
     for (let i = 0; i < this.doorLights.length; i++) { const l = this.doorLights[i]!; v.lights.level[l.id] = damp(v.lights.level[l.id]!, level.lampsLit >= l.after ? 1 : 0, 3, dt); }
     for (let i = 0; i < this.gateSlots.length; i++) {
       const s = this.gateSlots[i]!, open = level.gatesOpen[s.gate] ? 1 : 0, was = this.gateLift[s.gate]!;
@@ -333,7 +347,7 @@ export class Dungeon implements Presenter {
     for (let i = 0, o = 0; i < this.wicks.length; i++, o += 6) {
       const w = this.wicks[i]!;
       if (!this.inView(v, W[o]!, W[o + 2]!, 1)) continue;
-      W[o + 5] = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.after > level.lampsLit ? 0 : w.great ? this.great : 1;
+      W[o + 5] = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.after > level.lampsLit ? 0 : w.great ? this.great : w.hall >= 0 && level.lamps[w.hall]!.lit ? 1 + this.lampLevel[w.hall]! * STANDS_UP : 1;
       if (!w.great) W[o + 5] = W[o + 5]! * hush;
       this.flames.put(W, o);
     }

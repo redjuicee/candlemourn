@@ -2,7 +2,7 @@ import { Color, DataTexture, LinearFilter, RGBAFormat, UnsignedByteType, Vector2
 import { Fn, dot, float, length, max, mix, normalWorld, positionWorld, saturate, smoothstep, texture, uniform, vec3 } from './tsl.ts';
 import type { DungeonData, SkyHole } from '../world/types.ts';
 import { smooth } from '../core/math.ts';
-import { SOIL, soil } from './ground.ts';
+import { SOIL, soil, wax } from './ground.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -87,12 +87,13 @@ export class Sky {
       const x = Math.max(0, Math.min(w - 1.001, (tx + 0.5) / TEXELS - 0.5)), z = Math.max(0, Math.min(h - 1.001, (tz + 0.5) / TEXELS - 0.5)), X = x | 0, Z = z | 0, a = x - X, b = z - Z, o = (Z * w + X) * SOIL, to = (tz * n + tx) * 4;
       for (let k = 0; k < SOIL; k++) data[to + 1 + k] = (s[o + k]! * (1 - a) + s[o + SOIL + k]! * a) * (1 - b) + (s[o + w * SOIL + k]! * (1 - a) + s[o + w * SOIL + SOIL + k]! * a) * b;
     }
+    wax(d, data, n, TEXELS);
   }
   /** Thin cloud before a low sun: it lies on the field in long pools, with something less between them. */
   private clouds(data: Uint8Array, n: number) {
     for (let tz = 0; tz < n; tz++) for (let tx = 0; tx < n; tx++) {
       const x = tx / TEXELS, z = tz / TEXELS, u = x * 0.95 - z * 0.3, v = x * 0.3 + z * 0.95, k = Math.sin(v * 0.36 + Math.sin(u * 0.11) * 1.9) * Math.sin(u * 0.17 + Math.sin(v * 0.19 + 1) * 1.6), i = (tz * n + tx) * 4;
-      data[i] = data[i]! * (0.60 + 0.40 * smooth(-0.45, 0.35, k));
+      data[i] = data[i]! * (0.66 + 0.40 * smooth(-0.5, 0.4, k));
     }
   }
 
