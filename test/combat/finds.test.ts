@@ -21,10 +21,13 @@ import { home } from '../home/util.ts';
 import { arena, post, tap, press, release } from './arena.ts';
 
 const seen = new Set<FindId>();
+/** Which of them have been heard to say that they did something (Ev.Find). */
+const said = new Set<number>();
 /** An empty room, no luck, with something on. */
 function room(find: FindId | null, cls: number = ClassId.Mourner, rarity: number = Rarity.Cherished) {
   const a = arena(5, 7, [findSystem], cls), { g } = a;
   g.rng.next = () => 0.5; g.rng.range = (x, y) => (x + y) / 2;
+  const { events } = g, emit = events.emit.bind(events); events.emit = (type, x, y, c, ...rest) => { if (type === Ev.Find) said.add(c!); return emit(type, x, y, c, ...rest); };
   if (find) { seen.add(find); wear(g, cherishedWith(g, find, 1, rarity)); }
   g.ps.stats[8] = 0; g.ps.flame = g.ps.flameMax * 0.6; a.run(0.1);
   return { ...a, x: Transform.x[a.p]!, z: Transform.z[a.p]!, news: g.events.reader() };
@@ -68,7 +71,7 @@ test('boots: nothing slows her, and a run ends in a blow', () => {
 });
 test('brooches: a kettle, and string', () => {
   const { p, run } = room('kettle'); Health.hp[p] = Health.max[p]! * 0.1; run(5); assert.ok(Health.hp[p]! > Health.max[p]! * 0.17); run(20); assert.ok(Health.hp[p]! <= Health.max[p]! * 0.3401);
-  const s = room('saveString'), e = post(s.g, s.x + 2, s.z, 1e6), one = blow(s.g, e); s.g.level.lampsLit = 3; assert.ok(Math.abs(blow(s.g, e) / one - 1.15) < 1e-3);
+  const s = room('saveString'), e = post(s.g, s.x + 2, s.z, 1e6), one = blow(s.g, e); s.g.level.lampsLit = 3; assert.ok(Math.abs(blow(s.g, e) / one - 1.15) < 1e-3); s.g.events.emit(Ev.BrazierLit, s.p, -1, 2, s.x + 3, 0, s.z); s.run(0.1);
 });
 test('two for each class', () => {
   const [near, far] = both((on) => { const r = room(on ? 'longReach' : null), t = post(r.g, r.x + 3, r.z, 1e6); tap(r.g, Button.Stand | Button.Move, r.x + 3, r.z, t); r.run(0.35); return 1e6 - Health.hp[t]!; }); assert.ok(near === 0 && far > 0);
@@ -121,3 +124,4 @@ test('a save keeps them: old ones as they were, new ones with their count, and n
   const j = JSON.parse(text); j.worn[loved.slot].n = 1e9; j.bag[0].n = 50; assert.equal(readSave(JSON.stringify(j))!.worn[loved.slot]!.n, 3000); assert.equal(readSave(JSON.stringify(j))!.bag[0]!.n, undefined, 'a kept thing remembers nothing');
   const old = JSON.parse(JSON.stringify(newSave(0))); old.v = 3; old.bag = [{ b: 'berrit_ring', l: 3, a: [['critical', 4]], s: 1, c: 0 }]; const o = readSave(JSON.stringify(old))!; assert.equal(o.v, SAVE_VERSION); assert.equal(o.bag[0]!.b, 'berrit_ring'); assert.equal(home(7, o).g.ps.bag[0]!.rarity, Rarity.Cherished);
 });
+test('each of the two dozen shows itself when it does something', () => assert.deepEqual(FIND_IDS.slice(0, 24).filter((_, i) => !said.has(i)), []));

@@ -126,7 +126,7 @@ function walk(g: Game, dt: number) {
     }
     const len = Math.sqrt(dx * dx + dz * dz);
     Motion.blocked[e] = 0;
-    if (len < 1e-5) { madeX[e] = madeX[e]! * 0.8; madeZ[e] = madeZ[e]! * 0.8; if (g.dungeon.water !== undefined && ground) stand(e, ground[Math.floor(Transform.z[e]!) * W + Math.floor(Transform.x[e]!)] ?? 0, dt); continue; }
+    if (len < 1e-5) { madeX[e] = madeX[e]! * 0.8; madeZ[e] = madeZ[e]! * 0.8; if (g.dungeon.water !== undefined && ground) { const h = ground[Math.floor(Transform.z[e]!) * W + Math.floor(Transform.x[e]!)] ?? 0; if (h !== height[e]) stand(e, h, dt); } continue; }
     const x0 = Transform.x[e]!, z0 = Transform.z[e]!, hops = Math.ceil(len / HOP);
     let x = x0, z = z0;
     for (let k = 0; k < hops; k++) {
@@ -155,7 +155,9 @@ function walk(g: Game, dt: number) {
     }
     if (ground) {
       // Adds only the change, so that whoever lifts a body off the floor for a leap still can.
-      stand(e, ground[Math.floor(z) * W + Math.floor(x)] ?? 0, dt);
+      // Asked here and not in there: nearly always there is nothing to do, and a fraction handed over is a fraction made.
+      const h = ground[Math.floor(z) * W + Math.floor(x)] ?? 0;
+      if (h !== height[e]) stand(e, h, dt);
     }
   }
 }

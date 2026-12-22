@@ -31,8 +31,8 @@ export function night(save: Save | null, seed = 5, area = 0) {
   const all = g.world.query(Fighter, H), news = g.events.reader();
   const run = (s: number, each?: () => void) => { for (let i = 0; i < Math.round(s * 60); i++) { each?.(); sim.step(STEP); } };
   const go = (x: number, z: number) => { const p = g.player; T.x[p] = T.px[p] = x; T.z[p] = T.pz[p] = z; onLevelFloor(p); };
-  /** Everybody of the dead who stands. */
-  const foes = () => { const out: number[] = []; for (let i = 0; i < all.count; i++) { const e = all.ids[i]!; if (Fighter.side[e] === Side.Dead && !g.world.has(e, Corpse) && e !== g.world.deref(g.level.boss)) out.push(e); } return out; };
+  /** Everybody of the dead who stands. Not the one with the change, who has no mind of her own (systems/happenings.ts). */
+  const foes = () => { const out: number[] = []; for (let i = 0; i < all.count; i++) { const e = all.ids[i]!; if (Fighter.side[e] === Side.Dead && g.world.has(e, C.Brain) && !g.world.has(e, Corpse) && e !== g.world.deref(g.level.boss)) out.push(e); } return out; };
   const finish = (e: number) => damage(g, e, g.player, 1e7, 0, 0, 0, 0);
   const calm = () => { for (const e of foes()) finish(e); };
   const leave = () => { if (g.home.inside) { g.home.inside = false; go(d.start.x, d.start.z); g.level.place = 'stair'; } };

@@ -11,7 +11,8 @@ import { DEATH, growth, NIGHT, PENNIES, STRENGTHEN, TOP_ITEM_LEVEL, TRADE, YEARS
 import { KINDNESS, Kind } from '../data/nights.ts';
 import { KNACK, Knack, knack } from '../data/trade.ts';
 import { EFFECT, EffectBit, hasEffect, ITEM_LEVEL, SLOT_IDS } from '../data/items.ts';
-import { answers, Ask, ask, missing, placeOf, REFUSED, STALE } from '../asked.ts';
+import { draughtPennies } from '../draught.ts';
+import { answers, Ask, ask, missing, placeOf, REFUSED, SILENT, STALE } from '../asked.ts';
 import { Mind } from '../enemies/mind.ts';
 import { isBig, pennyShare } from '../foes.ts';
 import { Where, type Game, type Item, type System } from '../game.ts';
@@ -20,6 +21,7 @@ import { buyPrice, canChange, changeLine, changePrice, findsOf, fits, hasBases, 
 import { gainFlame, refreshStats } from '../player/state.ts';
 import { BY_CLASS, C } from '../data/deeds.ts';
 import { count, earn, KILL_IDS } from '../register.ts';
+import { said } from '../remarks.ts';
 import { nightsBegun } from '../save.ts';
 import { putSold, takeSold } from '../sold.ts';
 import type { ItemBase } from '../text.ts';
@@ -199,6 +201,7 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
       return UiSound.Click;
     case Ask.Learn: return learn(g, a) ? UiSound.Spend : REFUSED;
     case Ask.Forget: return forgetAll(g) ? UiSound.Unspend : REFUSED;
+    case Ask.Said: return home.inside && said(g, a, b) ? SILENT : STALE;
     case Ask.Heard:
       if (who !== NpcId.Ida || home.told >= nightsBegun(home)) return REFUSED;
       home.told++; home.saveVersion++;
@@ -213,7 +216,7 @@ export const tradeSystem: System = {
     news = g.events.reader(); laidOut = 0; seenItems = g.ps.itemsVersion;
     // Her own dice, so that shopping never changes a fight.
     dice = new Rng((g.dungeon.seed ^ (g.home.night * 0x9e3779b1) ^ (g.home.tonight.lamps * 0x6a09e667)) >>> 0);
-    answers(answer, Ask.TakeOff, Ask.Buy, Ask.BuyBack, Ask.Sell, Ask.SellPlain, Ask.Strengthen, Ask.Change, Ask.StashPut, Ask.StashTake, Ask.Sort, Ask.Heard, Ask.Learn, Ask.Forget);
+    answers(answer, Ask.TakeOff, Ask.Buy, Ask.BuyBack, Ask.Sell, Ask.SellPlain, Ask.Strengthen, Ask.Change, Ask.StashPut, Ask.StashTake, Ask.Sort, Ask.Heard, Ask.Said, Ask.Learn, Ask.Forget);
     const c = g.commands;
     c.takeOff = (slot, uid) => ask(Ask.TakeOff, slot, 0, 0, uid);
     c.buy = (npc, i, uid, price) => ask(Ask.Buy, npc, i, 0, uid, price);
@@ -228,6 +231,7 @@ export const tradeSystem: System = {
     c.learn = (i) => ask(Ask.Learn, i);
     c.forgetAll = () => ask(Ask.Forget);
     c.heard = () => ask(Ask.Heard);
+    c.said = (key, mark) => ask(Ask.Said, key, mark);
     // A saved shelf stays as it was, so that starting again is no way to look at another one.
     if (g.home.shelf.every((s) => s.length === 0)) restock(g);
   },
@@ -241,7 +245,7 @@ export const tradeSystem: System = {
         // Those she finished before the page was opened again have paid already: only what goes past that is new.
         laidOut += worth;
         const due = laidOut - tonight.pennies;
-        if (worth > 0 && due > 0) { tonight.pennies = laidOut; pay(g, due, ev.x[i]!, ev.z[i]!); count(g, KILL_IDS[ev.c[i]!]!); count(g, BY_CLASS[ps.cls]!.finished); earn(g, isBig(ev.c[i]!) ? YEARS.big : YEARS.finished); }
+        if (worth > 0 && due > 0) { tonight.pennies = laidOut; pay(g, due * draughtPennies(), ev.x[i]!, ev.z[i]!); count(g, KILL_IDS[ev.c[i]!]!); count(g, BY_CLASS[ps.cls]!.finished); earn(g, isBig(ev.c[i]!) ? YEARS.big : YEARS.finished); }
       }
       else if (type === Ev.ChestOpen) pay(g, PENNIES.chest, ev.x[i]!, ev.z[i]!);
       else if (type === Ev.BossDead) {

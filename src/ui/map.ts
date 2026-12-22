@@ -12,6 +12,8 @@ import { clamp, smooth } from '../core/math.ts';
 import { Brain, Corpse, Elite, Loot, Model, Transform } from '../game/components.ts';
 import { S } from '../game/enemies/mind.ts';
 import type { Game } from '../game/game.ts';
+import { Happen, Is } from '../game/data/happenings.ts';
+import { things as aside } from '../game/systems/happenings.ts';
 import { ModelId, roleOf, type Place } from '../game/ids.ts';
 import { PLACES, UI } from '../game/text.ts';
 import { NIGHTS_UI } from '../game/words/nights.ts';
@@ -31,6 +33,8 @@ const SIGHT = 13, FLAT = 0.8, R2 = Math.SQRT1_2;
 /** Metres from the middle of the round map to its rim. */
 const REACH = 17, REACH_HOME = 10;
 
+/** Stones the river has left, ten shades of them. */
+const DRY = Array.from({ length: 10 }, (_, n) => `rgb(${66 + n * 1.5},${66 + n * 1.4},${54 + n * 1.2})`);
 const make = (w: number, h_: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h_)); return c; };
 
 /** The level as a picture, and how much of it has been seen. Shared by both maps. */
@@ -40,12 +44,12 @@ class Chart {
   s = 8;
   seen!: HTMLCanvasElement;
   private base!: HTMLCanvasElement; private mask!: HTMLCanvasElement; private sg!: CanvasRenderingContext2D; private mg!: CanvasRenderingContext2D; private stamp!: HTMLCanvasElement;
-  known!: Uint8Array; private cell = -1; private house = false;
+  known!: Uint8Array; private readonly ebb = new Uint8Array(8); private cell = -1; private house = false;
   /** The largest room of each place, for its name. */
   readonly names: { place: Place; x: number; z: number; cell: number; picture: HTMLCanvasElement | null }[] = [];
 
   use(d: DungeonData) {
-    this.d = d; this.cell = -1; this.house = false;
+    this.d = d; this.cell = -1; this.house = false; this.ebb.fill(0);
     const s = (this.s = clamp(Math.floor(1500 / Math.max(d.w, d.h)), 4, 9)), W = d.w * s, H = d.h * s;
     this.base = make(W, H); this.seen = make(W, H); this.mask = make(W, H); this.known = new Uint8Array(d.w * d.h);
     this.sg = this.seen.getContext('2d')!; this.mg = this.mask.getContext('2d')!;
@@ -123,6 +127,26 @@ class Chart {
     }
   }
 
+  /** What has run out runs out here too, in three goes, and leaves the line where it stood. `level` is `level.water`. */
+  tide(level: Float32Array) {
+    const d = this.d!, wet = d.water;
+    if (!wet) return;
+    for (let k = 1; k < level.length; k++) {
+      const to = Math.floor((1 - level[k]!) * 3 + 0.05);
+      if (to <= this.ebb[k]!) continue;
+      this.ebb[k] = this.ebb[k]! + 1;
+      const g = this.base.getContext('2d')!, s = this.s, last = this.ebb[k] === 3; let x0 = 1e9, z0 = 1e9, x1 = -1, z1 = -1;
+      g.globalAlpha = last ? 0.88 : this.ebb[k] === 2 ? 0.5 : 0.34;
+      for (let z = 0; z < d.h; z++) for (let x = 0; x < d.w; x++) {
+        if (wet[z * d.w + x] !== k) continue;
+        const n = noise(x * 0.31, z * 0.31) * 5 + noise(x * 1.7, z * 1.7) * 4; g.fillStyle = DRY[Math.max(0, Math.min(9, n | 0))]!; g.fillRect(x * s, z * s, s, s);
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
+      }
+      g.globalAlpha = 1;
+      if (x1 >= 0) this.lay(x0 - 1, z0 - 1, x1 + 2, z1 + 2);
+      return;
+    }
+  }
   /** Uncovers what can be seen from here. Does nothing until she stands on another cell. */
   look(px: number, pz: number) {
     const d = this.d!, cx = Math.floor(px), cz = Math.floor(pz), at = cz * d.w + cx;
@@ -158,7 +182,7 @@ class Chart {
   }
 }
 
-type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'remembered' | 'ida' | 'bess' | 'tobit' | 'maud' | 'board' | 'book' | 'arrow' | 'glow' | 'goal';
+type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'remembered' | 'ida' | 'bess' | 'tobit' | 'maud' | 'board' | 'book' | 'arrow' | 'glow' | 'goal' | 'aside';
 /** Marks tell themselves apart by shape as well as by colour. In units of a 24 square, middle at 0. */
 const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => void]> = {
   // Her: a snuffer's cone seen from above, point first.
@@ -184,9 +208,13 @@ const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => 
   board: [20, (g) => { ink(g, 'M-10 -8 H10 V8 H-10 Z', '#8a6233', 2.6); g.fillStyle = '#f3e2b8'; g.fillRect(-7.5, -5, 4.4, 7); g.fillRect(-1.8, -6, 4, 7.5); g.fillRect(3.8, -4.5, 4, 7); }],
   book: [21, (g) => { ink(g, 'M0 -6 C-3 -8.5 -8 -8.5 -11 -7 V7 C-8 5.5 -3 5.5 0 8 C3 5.5 8 5.5 11 7 V-7 C8 -8.5 3 -8.5 0 -6 Z', '#f3e2b8', 2.6); g.strokeStyle = '#2a1a08'; g.lineWidth = 1.6; g.stroke(new Path2D('M0 -5 V7 M-8 -3 H-3.5 M-8 0.5 H-3.5 M3.5 -3 H8 M3.5 0.5 H8')); }],
   arrow: [22, (g) => { halo(g, 12, '255,150,50', 0.55); ink(g, 'M0 -11 L9 3 L0 -1 L-9 3 Z', '#ffb04f', 2.8); }],
+  // Something aside from the way: a small pale light with nobody's name on it.
+  aside: [18, (g) => { halo(g, 12, '175,220,160', 0.55); g.beginPath(); g.arc(0, 0, 6, 0, 7); g.strokeStyle = '#0a0807'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#cfe6b8'; g.lineWidth = 2.4; g.stroke(); g.fillStyle = '#eef7dc'; g.beginPath(); g.arc(0, 0, 2, 0, 7); g.fill(); }],
   glow: [128, (g) => halo(g, 12, '255,176,92', 0.34)],
   goal: [34, (g) => { g.strokeStyle = '#0a0705'; g.lineWidth = 2.6; g.beginPath(); g.arc(0, 0, 10, 0, 7); g.stroke(); g.strokeStyle = '#ffb04f'; g.lineWidth = 1.3; g.stroke(); }],
 };
+/** Eighths, as objects made once. */
+const CLEAR = [0, 1 / 8, 2 / 8, 3 / 8, 4 / 8, 5 / 8, 6 / 8, 7 / 8, 1];
 /** By NpcId. */
 const FOLK: readonly Mark[] = ['ida', 'ida', 'bess', 'tobit', 'maud'];
 function ink(g: CanvasRenderingContext2D, path: string, fill: string, edge: number) { const p = new Path2D(path); g.lineJoin = 'round'; g.strokeStyle = '#0a0807'; g.lineWidth = edge; g.stroke(p); g.fillStyle = fill; g.fill(p); }
@@ -206,7 +234,7 @@ class Face {
   }
   begin(c: Chart, x: number, z: number, perMetre: number) {
     const g = this.g, W = this.el.width, H = this.el.height, m = perMetre * this.k; this.halfW = W / 2; this.halfH = H / 2; this.cx = x; this.cz = z; this.a = m * R2;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = this.shade = 1; g.clearRect(0, 0, W, H);
+    this.eighths = 0; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = this.shade = 1; g.clearRect(0, 0, W, H);
     const a = this.a, q = a * FLAT, s = c.s;
     g.setTransform(a / s, q / s, -a / s, q / s, this.halfW - (x - z) * a, this.halfH - (x + z) * q); g.imageSmoothingQuality = 'medium';
     g.drawImage(c.seen, 0, 0);
@@ -215,11 +243,23 @@ class Face {
   sx(x: number, z: number) { return (x - this.cx - (z - this.cz)) * this.a; }
   sy(x: number, z: number) { return (x - this.cx + (z - this.cz)) * this.a * FLAT; }
   /** Where the next mark goes, how clear and how large. Numbers go through here because a fraction handed to a function becomes an object, and sixty of the dead have one mark each. */
-  private readonly q = new Float32Array(4);
+  readonly q = new Float32Array(4);
+  /**
+   * Marks of the crowd, one after another: `q` holds where and how clear (0..1). Whole pixels and eighths of clearness, because the canvas makes an
+   * object of every fraction it is handed, and at twenty pictures a second nobody sees half a pixel.
+   */
+  crowd(m: Mark) {
+    const q = this.q, g = this.g, p = this.marks[m], x = q[0]! - this.cx, z = q[1]! - this.cz, clear = Math.ceil(q[2]! * 8) | 0;
+    if (clear <= 0) return;
+    if (clear !== this.eighths) { this.eighths = clear; this.shade = -1; g.globalAlpha = CLEAR[clear]!; }
+    g.drawImage(p, (this.halfW + (x - z) * this.a - p.width / 2 + 0.5) | 0, (this.halfH + (x + z) * this.a * FLAT - p.height / 2 + 0.5) | 0);
+  }
+  /** How clear the crowd's marks are being drawn, in eighths; 0 when the canvas was told something else since. */
+  private eighths = 0;
   put(m: Mark, x: number, z: number, alpha = 1, grow = 1) { const q = this.q; q[0] = x; q[1] = z; q[2] = alpha; q[3] = grow; this.press(this.marks[m]); }
   private press(p: HTMLCanvasElement) {
     const q = this.q, g = this.g, x = q[0]! - this.cx, z = q[1]! - this.cz, w = p.width * q[3]!;
-    if (q[2]! !== this.shade) { this.shade = q[2]!; g.globalAlpha = this.shade; }
+    this.eighths = 0; if (q[2]! !== this.shade) { this.shade = q[2]!; g.globalAlpha = this.shade; }
     g.drawImage(p, this.halfW + (x - z) * this.a - w / 2, this.halfH + (x + z) * this.a * FLAT - w / 2, w, w);
   }
   /** What the canvas was last told about seeing through marks; -1 when somebody else told it. */
@@ -227,18 +267,18 @@ class Face {
   /** At a place on the canvas, turned to point along (dx, dy). */
   turned(m: Mark, X: number, Y: number, dx: number, dy: number, alpha = 1) {
     const n = Math.sqrt(dx * dx + dy * dy); if (n < 1e-5) return; const s = dx / n, c = -dy / n, p = this.marks[m], g = this.g;
-    g.globalAlpha = alpha; this.shade = -1; g.setTransform(c, s, -s, c, this.halfW + X, this.halfH + Y); g.drawImage(p, -p.width / 2, -p.height / 2); g.setTransform(1, 0, 0, 1, 0, 0);
+    this.eighths = 0; g.globalAlpha = alpha; this.shade = -1; g.setTransform(c, s, -s, c, this.halfW + X, this.halfH + Y); g.drawImage(p, -p.width / 2, -p.height / 2); g.setTransform(1, 0, 0, 1, 0, 0);
   }
   /** A gate: its bars across the way, or two stubs when it stands open. */
   gate(x0: number, z0: number, x1: number, z1: number, open: boolean) {
     const g = this.g, X0 = this.halfW + this.sx(x0, z0), Y0 = this.halfH + this.sy(x0, z0), X1 = this.halfW + this.sx(x1, z1), Y1 = this.halfH + this.sy(x1, z1), e = open ? 0.22 : 0.5;
-    g.globalAlpha = this.shade = 1; g.lineCap = 'round';
+    this.eighths = 0; g.globalAlpha = this.shade = 1; g.lineCap = 'round';
     for (let pass = 0; pass < 2; pass++) {
       g.strokeStyle = pass ? (open ? '#a39a84' : '#ff9a62') : '#0a0807'; g.lineWidth = (pass ? 2.4 : 5) * this.k * Math.min(1.6, screen.unit); g.beginPath();
       g.moveTo(X0, Y0); g.lineTo(X0 + (X1 - X0) * e, Y0 + (Y1 - Y0) * e); g.moveTo(X1, Y1); g.lineTo(X1 + (X0 - X1) * e, Y1 + (Y0 - Y1) * e); g.stroke();
     }
   }
-  picture(p: HTMLCanvasElement, x: number, z: number, dy: number) { const g = this.g; g.globalAlpha = this.shade = 1; g.drawImage(p, Math.round(this.halfW + this.sx(x, z) - p.width / 2), Math.round(this.halfH + this.sy(x, z) + dy * this.k - p.height / 2)); }
+  picture(p: HTMLCanvasElement, x: number, z: number, dy: number) { const g = this.g; this.eighths = 0; g.globalAlpha = this.shade = 1; g.drawImage(p, Math.round(this.halfW + this.sx(x, z) - p.width / 2), Math.round(this.halfH + this.sy(x, z) + dy * this.k - p.height / 2)); }
   get width() { return this.el.width; }
   get height() { return this.el.height; }
 }
@@ -344,7 +384,7 @@ export class MapView {
       this.goal.set(text); this.sheetGoal.set(text);
     }
     if (g.home.night !== this.nightNow) { this.nightNow = g.home.night; this.night.set(num(this.nightNow)); }
-    this.chart.look(x, z);
+    this.chart.look(x, z); this.chart.tide(g.level.water);
     this.time += dt;
     // Thirty pictures a second are plenty for a map, and twenty for the small one, on which she walks less than two pixels in that time.
     if ((this.tick -= dt) > 0) return; this.tick = this.open ? 0.03 : 0.046;
@@ -370,16 +410,21 @@ export class MapView {
     for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!; if (l.lit || this.near(l.x, l.z)) f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
     if (lv.bossPhase > 0) for (let i = 0; i < lv.arenaLamps.length; i++) { const l = lv.arenaLamps[i]!; f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
     const loot = this.loot!, dead = this.dead!;
-    for (let i = 0; i < loot.count; i++) { const e = loot.ids[i]!, r = Loot.rarity[e]!; if (r > 0) f.put(r >= 2 ? 'cherished' : 'kept', Transform.x[e]!, Transform.z[e]!, 1, r >= 2 ? 0.9 + 0.2 * beat : 1); }
-    for (let i = 0; i < dead.count; i++) {
-      const e = dead.ids[i]!, id = Model.id[e]!, ex = Transform.x[e]!, ez = Transform.z[e]!; if (id === ModelId.Osmer || Model.hidden[e] || (id === ModelId.Crowman && Model.flame[e] === 0) || g.world.has(e, Corpse)) continue;
-      if (g.world.has(e, Elite)) { if (this.near(ex, ez)) f.put('remembered', ex, ez, 1, 0.94 + 0.12 * beat); continue; }
-      const dx = ex - x, dz = ez - z, far = dx * dx + dz * dz; if (far > 225 || Brain.state[e]! < S.Alert || Brain.state[e] === S.Return || !this.near(ex, ez)) continue;
-      f.put('dead', ex, ez, 0.9 * smooth(15, 9, Math.sqrt(far)));
+    const keeper = lv.boss ? g.world.deref(lv.boss) : -1, q = f.q, w = d.w;
+    for (let i = 0; i < loot.count; i++) {
+      const e = loot.ids[i]!, r = Loot.rarity[e]!, ex = Transform.x[e]!, ez = Transform.z[e]!; if (r <= 0 || (!big && Math.abs(ex - x) + Math.abs(ez - z) > REACH * 2)) continue;
+      if (r >= 2) f.put('cherished', ex, ez, 1, 0.9 + 0.2 * beat); else { q[0] = ex; q[1] = ez; q[2] = 1; f.crowd('kept'); }
     }
+    for (let i = 0; i < dead.count; i++) {
+      const e = dead.ids[i]!, id = Model.id[e]!, ex = Transform.x[e]!, ez = Transform.z[e]!; if (e === keeper || Model.hidden[e] || (id === ModelId.Crowman && Model.flame[e] === 0) || g.world.has(e, Corpse)) continue;
+      if (g.world.has(e, Elite)) { if (this.near(ex, ez)) f.put('remembered', ex, ez, 1, 0.94 + 0.12 * beat); continue; }
+      const dx = ex - x, dz = ez - z, far = dx * dx + dz * dz; if (far > 225 || Brain.state[e]! < S.Alert || Brain.state[e] === S.Return || !this.cell(Math.floor(ez) * w + Math.floor(ex), w)) continue;
+      q[0] = ex; q[1] = ez; q[2] = 0.9 * smooth(15, 9, Math.sqrt(far)); f.crowd('dead');
+    }
+    for (let i = 0; i < aside.count; i++) if (aside.seen[i] === 1 && (aside.is[i] === Is.Waits || (aside.is[i] === Is.Busy && !(aside.of[i] === Happen.boot && aside.part[i] === 1)))) f.put('aside', aside.x[i]!, aside.z[i]!, 1, aside.part[i] === 1 && aside.of[i] !== Happen.stones ? 0.95 + 0.25 * beat : 1);
     if (home && (g.home.inside || lv.place === 'house')) for (let i = 1; i < home.people.length; i++) { const p = home.people[i]; if (p) f.put(FOLK[i]!, p.x, p.z); }
     if (home && (g.home.inside || lv.place === 'house')) { if (g.home.board.length > 0) f.put('board', home.door.x - 1.15, home.door.z + 0.12); f.put('book', home.door.x + LECTERN.x - DOOR.x, home.door.z + LECTERN.z - DOOR.z); }
-    if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) f.put('osmer', Transform.x[e]!, Transform.z[e]!); }
+    if (keeper >= 0) f.put('osmer', Transform.x[keeper]!, Transform.z[keeper]!);
     const b = g.home.bundle; if (b) f.put('bundle', b.x, b.z, 1, 0.95 + 0.15 * beat);
     if (big) this.words(f);
     const r = Transform.rot[g.player]!, s = Math.sin(r), c = Math.cos(r);

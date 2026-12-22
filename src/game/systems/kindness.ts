@@ -116,6 +116,9 @@ function pick(g: Game, own: boolean): number {
   return n;
 }
 
+/** One that somebody could still give her, drawn as for a dish; -1 when there is none. */
+export const anyKind = (g: Game): number => (draw(g, 1) > 0 ? drawn[0]! : -1);
+
 /** Sets out `many` dishes round (x, z), of which `takes` may be taken. What the same lamp had set out before is gone. */
 export function offer(g: Game, x: number, z: number, by: number, many: number, takes: number) {
   const { run } = g;

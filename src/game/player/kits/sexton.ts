@@ -85,7 +85,7 @@ export const sexton: Kit = {
       const e = g.world.deref(plots[i]!);
       if (e < 0 || !inside(t, e)) continue;
       const got = Math.min(Health.max[p]! - Health.hp[p]!, Health.max[p]! * FIND.restful.mends * k);
-      if (got > 0) { Health.hp[p] = Health.hp[p]! + got; g.events.emit(Ev.Heal, p, -1, SkillId.OpenGrave, Transform.x[p], 1.1, Transform.z[p], got); }
+      if (got > 0) { Health.hp[p] = Health.hp[p]! + got; g.events.emit(Ev.Heal, p, -1, SkillId.OpenGrave, Transform.x[p], 1.1, Transform.z[p], got); g.events.emit(Ev.Find, p, -1, Find.restful, Transform.x[t], 0, Transform.z[t], 0); }
       return;
     }
   },
@@ -154,7 +154,7 @@ function land(g: Game, act: number) {
       spadeful(g, x, z, P.dirX, P.dirZ, 1);
       // Cole Barrow's Wide Spade.
       const k = worth(ps, Find.overShoulder);
-      if (k > 0) spadeful(g, x, z, -P.dirX, -P.dirZ, FIND.overShoulder.share * k);
+      if (k > 0) { spadeful(g, x, z, -P.dirX, -P.dirZ, FIND.overShoulder.share * k); const i = g.events.emit(Ev.Find, e, -1, Find.overShoulder, x, 0, z, SPADEFUL.reach); g.events.dx[i] = -P.dirX; g.events.dz[i] = -P.dirZ; }
       return;
     }
     case SkillId.OpenGrave:

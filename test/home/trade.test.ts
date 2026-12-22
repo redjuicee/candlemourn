@@ -61,7 +61,7 @@ test('strengthening: every step shows on every line, costs what it says, and sto
     assert.equal(it.steps, 5); assert.deepEqual(it.first, first); assert.ok(it.affixes.every((a, i) => Math.abs(a.value / first[i]! - 1.4) < 0.1)); assert.equal(strengthenPrice(it), 0);
     g.commands.strengthen(Where.Worn, slot); step(); assert.equal(ps.pennies, 5000 - spent); assert.equal(it.steps, 5);
   }
-  const { g } = home(); assert.deepEqual([0, 1, 2, 3, 4].map((steps) => strengthenPrice({ ...thing(g, Slot.Snuffer), steps })), [90, 144, 230, 369, 590]);
+  const { g } = home(); assert.deepEqual([0, 1, 2, 3, 4].map((steps) => strengthenPrice({ ...thing(g, Slot.Snuffer), steps })), [130, 208, 333, 532, 852]);
 });
 
 test('strengthening what she wears is felt at once; on the shelf or in the cupboard it is refused', () => {

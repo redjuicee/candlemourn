@@ -4,6 +4,8 @@
  */
 import { BELONGINGS, CHERISHED, findItem, ITEMS } from '../game/text.ts';
 import type { Item } from '../game/game.ts';
+import { BELOVED, fondness } from '../game/data/finds.ts';
+import { Rarity } from '../game/ids.ts';
 import { h } from './dom.ts';
 import { forgeLook } from './look/smithy.ts';
 
@@ -47,7 +49,18 @@ for (const i of [...ITEMS, ...CHERISHED, ...BELONGINGS]) byLine.set(i.flavour, i
 const pictured = (id: string) => atlas?.keepsakes[id] ?? atlas?.keepsakes[findItem(id)?.pic ?? ''];
 
 export const skillPicture = (id: string) => put(h('i', 'pic'), atlas?.skills[id]);
-export const keepsakePicture = (it: Item) => put(h('i', 'pic'), pictured(it.base || (byLine.get(it.line) ?? '')));
+/** A beloved thing has a string of small lights round it, one lit for each hundred it remembers, and glows more the more there are. */
+function lights(times: number) {
+  const el = h('span', 'dear'), way = `<rect x="7" y="7" width="86" height="86" rx="9" pathLength="${BELOVED.most}"`; // alloc-ok: when a page or a sheet is made
+  el.style.setProperty('--much', (times / BELOVED.most).toFixed(2)); // alloc-ok: as above
+  el.innerHTML = `<svg viewBox="0 0 100 100">${way} class="all"/>${times > 0 ? `${way} class="lit" stroke-dasharray="${'0 1 '.repeat(times)}0 ${BELOVED.most * 2}"/>` : ''}</svg>`; // alloc-ok: as above
+  return el;
+}
+export function keepsakePicture(it: Item) {
+  const el = put(h('i', 'pic'), pictured(it.base || (byLine.get(it.line) ?? '')));
+  if (it.rarity === Rarity.Beloved) el.append(lights(fondness(it.count)));
+  return el;
+}
 const SLOTS = ['snuffer', 'shroud', 'lantern', 'ring', 'hood', 'gloves', 'boots', 'brooch'] as const;
 /** One flat shape in the colour of the text, for empty places and small sizes. */
 export const slotMark = () => h('i', 'mark');

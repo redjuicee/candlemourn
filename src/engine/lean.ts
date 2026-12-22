@@ -60,6 +60,27 @@ export function lean(renderer: WebGPURenderer): boolean {
     return c;
   };
 
+  // Every draw asks for the formats of what it is drawn into as a fresh list, and joins that into a text to compare it with the last. A list
+  // that knows its own text serves for as long as the target's textures keep their kind.
+  const utils = backend.utils, formats = utils?.getCurrentColorFormats?.bind(utils);
+  if (formats) {
+    const lists = new WeakMap<object, string[]>();
+    utils.getCurrentColorFormats = (c: N) => {
+      const t = c.textures as N[] | null;
+      if (t === null) return formats(c);
+      const had = lists.get(t);
+      if (had && had.length === t.length) {
+        let same = true;
+        for (let i = 0; i < t.length; i++) if (had[i] !== utils.getTextureFormatGPU(t[i])) same = false;
+        if (same) return had;
+      }
+      const list = formats(c) as string[], text = list.join();
+      list.join = () => text;
+      lists.set(t, list);
+      return list;
+    };
+  }
+
   backend.updateTimeStampUID = () => {};
   return true;
 }

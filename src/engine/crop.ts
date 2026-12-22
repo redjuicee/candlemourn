@@ -207,7 +207,8 @@ export class Crop {
     // The camera stands on the side of larger x and z: from there backwards, so that what is near is drawn first and hides the rest before it costs anything.
     if (!home) for (let z = Z + span; z >= Z - span; z--) for (let x = X + span; x >= X - span; x--) {
       const dx = x + 0.5 - v.focusX, dz = z + 0.5 - v.focusZ, right = (dx - dz) * Math.SQRT1_2, on = -(dx + dz) * Math.SQRT1_2;
-      if (right < -side - 1.5 || right > side + 1.5 || on < -back - 1.5 || on > ahead + 1.5) continue;
+      // Room to spare only towards the sun, from where shadows still reach into the picture.
+      if (right < -side - 1.5 || right > side + 0.5 || on < -back - 0.2 || on > ahead + 1) continue;
       // Past the edge of the plan it goes on as it was at the edge.
       const i = clamp(z, 0, h - 1) * w + clamp(x, 0, w - 1), inside = x >= 0 && z >= 0 && x < w && z < h, zone = corn[i]!;
       if (zone && high[zone]! > 0.02 && n < MOST && (inside || zone === CORN.beyond)) {

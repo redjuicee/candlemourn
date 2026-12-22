@@ -31,10 +31,12 @@ export const DOG = {
 } as const;
 /** What each is doing. Read by whoever shows it. */
 export const DogDo = { Heel: 0, Bite: 1, Down: 2 } as const;
-export const dogs = { ref: new Int32Array(DOGS), doing: new Uint8Array(DOGS), upAt: new Float64Array(DOGS) };
+/** The last place is for one that is only being walked somewhere (systems/happenings.ts): it keeps at her heel and bites nobody. */
+export const WALKED = DOGS, PLACES = DOGS + 1;
+export const dogs = { ref: new Int32Array(PLACES), doing: new Uint8Array(PLACES), upAt: new Float64Array(PLACES) };
 /** Lying down it is on nobody's side. */
 const NOBODY = 2;
-const t = new Float32Array(DOGS), restUntil = new Float64Array(DOGS), foe = new Int32Array(DOGS), bitten = new Uint8Array(DOGS), stuckFor = new Float32Array(DOGS), straight = new Uint8Array(DOGS);
+const t = new Float32Array(PLACES), restUntil = new Float64Array(PLACES), foe = new Int32Array(PLACES), bitten = new Uint8Array(PLACES), stuckFor = new Float32Array(PLACES), straight = new Uint8Array(PLACES);
 const spot = new Float32Array(2), out = new Float32Array(2);
 
 /** The dog's body, or -1. */
@@ -65,6 +67,15 @@ function come(g: Game, i: number) {
   play(e, Clip.idle, 1, 0, true, true);
   dogs.ref[i] = g.world.ref(e); dogs.doing[i] = DogDo.Heel; foe[i] = 0; restUntil[i] = g.time + 0.4; stuckFor[i] = 0; straight[i] = 1;
   say(g, e, 0);
+}
+
+/** One step of the one that is being walked: `e` comes along, and is afraid of everybody. */
+export function walkDog(g: Game, e: number, dt: number) { dogs.ref[WALKED] = g.world.ref(e); one(g, WALKED, e, true, dt); }
+/** From now on it is one of hers: the first free place is its own. False when there is none, or when she has not been given a dog. */
+export function adopt(g: Game, e: number): boolean {
+  dogs.ref[WALKED] = 0;
+  for (let i = 0; i < DOGS; i++) if (dogAt(g, i) < 0) { dogs.ref[i] = g.world.ref(e); dogs.doing[i] = DogDo.Heel; foe[i] = 0; restUntil[i] = g.time + 0.4; stuckFor[i] = 0; straight[i] = 1; return true; }
+  return false;
 }
 
 /** `n`: how many she has; `calm`: nobody is to be bitten now. */

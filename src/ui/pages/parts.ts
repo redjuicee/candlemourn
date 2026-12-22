@@ -6,6 +6,7 @@ import { FOR_CLASS, HOUSE_UI, slotName, UI, withNumber } from '../../game/text.t
 import { keepsakePicture, setMark, slotMark } from '../atlas.ts';
 import { h, svg } from '../dom.ts';
 import { button as plate, price, RARITY_CLASS } from '../look/look.ts';
+import { fondness } from '../../game/data/finds.ts';
 import { STRENGTHEN } from '../../game/data/home.ts';
 import { DOWN, UP } from './drawings.ts';
 import { RARITY } from './words.ts';
@@ -51,7 +52,7 @@ export class Cell {
   set(it: Item | null, look: Look = {}) {
     const slot = this.where === Where.Worn ? this.index : -1;
     // A place that has not changed keeps its picture, so nothing flickers.
-    const key = it ? `${it.base}|${it.steps}|${it.rarity}|${look.price ?? ''}|${look.verdict ?? 0}|${!!look.poor}|${!!look.other}` : `-${slot}|${look.cls ?? 0}`;
+    const key = it ? `${it.base}|${it.steps}|${it.rarity}|${fondness(it.count)}|${look.price ?? ''}|${look.verdict ?? 0}|${!!look.poor}|${!!look.other}` : `-${slot}|${look.cls ?? 0}`;
     if (key !== this.was || it !== this.item) {
       if (it && it !== this.item && this.where !== Where.Worn && this.el.closest('.pg.on')) this.hot = performance.now() + SETTLE;
       this.was = key; this.item = it; this.box.replaceChildren();

@@ -1,7 +1,7 @@
 import type { Game } from '../game/game.ts';
 import { UiSound } from '../game/ids.ts';
 import { UI } from '../game/text.ts';
-import { Flag, h } from './dom.ts';
+import { fit, Flag, h, onResize } from './dom.ts';
 import { heading, keyCap } from './look/look.ts';
 import { changeSetting, onSetting, settings, type Settings } from './settings.ts';
 import { DEED_LINES, DEED_LINES_NOTE, COMFORT, FORGET, FORGET_SURE, KEPT_NOTE, keysOf, LOOT_NAMES, LOOT_NAMES_NOTE, MAP_SIZE, MAP_SIZES, MINIMAP, MINIMAP_NOTE, MUTED, MUTED_NOTE, QUALITY_NOTE, READING } from './say.ts';
@@ -41,10 +41,11 @@ export class Menu {
     this.el = h('div', 'menu', ...this.pages);
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', UI.settings); this.el.inert = true;
     this.on = new Flag(this.el, 'on');
-    root.append(this.el);
+    root.append(this.el); onResize(this.fits);
     this.show(0, true);
   }
 
+  private readonly fits = () => { if (this.open) fit(this.pages[this.page]!, true); };
   toggle(want: boolean, g: Game | null = this.g) {
     if (want === this.open) return;
     this.g = g; this.open = want; this.on.set(want); this.el.inert = !want;
@@ -58,7 +59,7 @@ export class Menu {
   back() { if (this.page) this.show(0); else this.toggle(false); }
   show(i: number, quiet = false) {
     this.page = i;
-    this.pages.forEach((p, n) => { p.hidden = n !== i; });
+    this.pages.forEach((p, n) => { p.hidden = n !== i; }); this.fits();
     if (!quiet) uiSound(UiSound.Click);
     if (this.open) this.pages[i]!.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true });
   }

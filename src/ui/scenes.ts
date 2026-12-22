@@ -134,7 +134,7 @@ export class Ending {
   private readonly on: Flag; private readonly el: HTMLElement; private readonly dark: Txt; private readonly darkIn: Animation; private readonly page: HTMLElement; private readonly book: HTMLElement;
   private readonly bookOn: Flag;
   private t = 0; private part = 0; private i = 0; private next = 0; private lines: HTMLElement[] = []; private tops: number[] = []; private shift = 0; private want = 0; private view = 0;
-  private quick = false; open = false;
+  private quick = false; private inBook = false; open = false;
   private readonly game: () => Game; private readonly deaths: () => number;
   private readonly slip: Slip; private readonly board: () => void; private readonly ways = h('div', 'onward');
   /** One page more, once: the first time all three candles are out. */
@@ -179,7 +179,7 @@ export class Ending {
     else box.append(h('h3', '', UI.billTitle), row(UI.billTime, `${mins}:${String(secs).padStart(2, '0')}`), row(UI.billFinished, String(lv.kills)), row(UI.billNamed, String(names.length)),
       row(UI.billOut, String(this.deaths())), row(UI.billLamps, String(lv.lampsLit)), row(run.depth > 0 ? NIGHTS_UI.sitting : UI.billCandles, String(run.depth + 1)), row(UI.billOwed, UI.billOwedValue, 'owed'));
     // What was finished as the candle went out was said to nobody.
-    const lines = writtenTonight(this.game()); if (lines > 0) box.append(row(DEED_SAID.tonight, String(lines)));
+    const lines = writtenTonight(this.game()); this.inBook = lines > 0; if (lines > 0) box.append(row(DEED_SAID.tonight, String(lines)));
     if (run.order.length) box.append(h('h3', '', NIGHTS_UI.given), h('div', 'given', ...gifts(run, this.slip)));
     this.lines = [...box.children] as HTMLElement[];
     this.tops = this.lines.map((l) => l.offsetTop + l.offsetHeight);
@@ -214,6 +214,8 @@ export class Ending {
   private finish() {
     this.part = 2;
     const g = this.game(), { run, home } = g, sits = run.depth > 0;
+    // Somebody comes back from before there was a register: it is written up while the page opens.
+    const lines = writtenTonight(g); if (!this.inBook && lines > 0) { this.inBook = true; [...this.page.querySelectorAll('.sum')].pop()?.after(h('p', 'sum in', h('span', '', DEED_SAID.tonight), h('i'), h('b', '', String(lines)))); }
     const way = (cls: string, picture: string, name: string, fn: () => void, ...lines: (HTMLElement | string)[]) => {
       const b = h('button', `onto ${cls}`, h('span', 'view', svg(picture)), h('span', 'tells', h('b', '', name), ...lines.map((l) => (typeof l === 'string' ? h('span', '', l) : l)))); b.type = 'button';
       b.addEventListener('click', () => { uiSound(UiSound.Click); fn(); }); return b;

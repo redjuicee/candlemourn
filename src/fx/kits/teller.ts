@@ -194,9 +194,12 @@ export const teller: KitFx = {
       const big = i < SKEP.most, k = Math.min(1, Model.scale[e]! / (big ? 1 : SKEP.smallSize)), y = Transform.y[e]!, s = big ? 1 : SKEP.smallSize;
       w[0] = hives.x[i]!; w[1] = y + 0.72 * s; w[2] = hives.z[i]!; w[3] = 0.62 * s; w[4] = 0.4 * s; w[5] = Math.round((big ? 12 : 7) * k); w[6] = (e * 0.137) % 1; w[7] = 3.2; w[8] = w[9] = w[10] = 0;
       swarm(fx); shed(fx, 7);
-      p.show(P.Glow, HONEY, 0.13 * k, w[0]!, y + 0.45 * s, w[2]!, 0, 1, 0, 0.75 * s, 0.75 * s, 0.4, 0.4);
-      fx.decals.push(D.Glow, w[0]!, y, w[2]!, 1.5 * s, 0, 1, 0, HONEY, 0.1 * k, 0, 0, 0.3);
-      fx.lights.hold(e + 3001, w[0]!, y + 0.9, w[2]!, HONEY, 0.75 * k * s, 3.6, LightFlag.NoShadow);
+      // Numbers go through the lists of whoever draws them: handed over one by one each would become an object.
+      const q = p.q, d = fx.decals.q, l = fx.lights.q;
+      q[0] = d[0] = l[0] = w[0]!; q[2] = d[2] = l[2] = w[2]!; q[1] = y + 0.45 * s; d[1] = y; l[1] = y + 0.9;
+      q[3] = q[5] = 0; q[4] = 1; q[6] = q[7] = 0.75 * s; q[8] = 0.13 * k; q[9] = q[10] = 0.4; q[11] = 0; p.put(P.Glow, HONEY);
+      d[3] = 1.5 * s; d[4] = 0; d[5] = 1; d[6] = 0; d[7] = 0.1 * k; d[8] = d[9] = 0; d[10] = 0.3; d[11] = 1; fx.decals.lay(D.Glow, HONEY);
+      l[3] = 0.75 * k * s; l[4] = 3.6; fx.lights.keep(e + 3001, HONEY, LightFlag.NoShadow);
     }
 
     // A swarm on a ribbon: thick about whoever it is on, a comet between one and the next.
@@ -210,14 +213,16 @@ export const teller: KitFx = {
       w[0] = x; w[1] = y + (there ? tall * 0.55 : 1); w[2] = z; w[3] = there ? body + 0.3 : 0.36; w[4] = there ? tall * 0.42 : 0.24; w[5] = Math.round(40 * k); w[6] = 0.17 + i * 0.29; w[7] = 6.5; w[8] = w[9] = w[10] = 0;
       if (!there && t >= 0) { const dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1; w[8] = dx / d; w[9] = dz / d; w[10] = 1; }
       swarm(fx); shed(fx, there ? 34 : 80);
-      p.show(P.Glow, GOLD, 0.07 * k, x, w[1]! + 0.3, z, 0, 1, 0, 0.7, 0.7, 0.6, 0.4);
+      const q = p.q; q[0] = x; q[1] = w[1]! + 0.3; q[2] = z; q[3] = q[5] = 0; q[4] = 1; q[6] = q[7] = 0.7; q[8] = 0.07 * k; q[9] = 0.6; q[10] = 0.4; q[11] = 0; p.put(P.Glow, GOLD);
       if (there) {
         // The ribbon itself, wound twice about him, its ends lifting.
         const a = fx.time * 1.6 + i;
-        fx.arcs.show(A.Blade, CRAPE_BLACK, 1, 1, x, y, z, a, 0, TAU * 1.1, body + 0.05, tall * 0.6, body + 0.09, tall * 0.7, 0.14, 0.1, 1.02, 60, k, 0.2);
-        fx.arcs.show(A.Blade, CRAPE_BLACK, 1, 1, x, y, z, a + 2.4, 0, TAU * 0.9, body + 0.07, tall * 0.44, body + 0.14, tall * 0.53, -0.18, 0.1, 1.02, 60, k, 0.6);
+        const r = fx.arcs.w;
+        r[0] = x; r[1] = y; r[2] = z; r[8] = 0; r[11] = 0.1; r[12] = 1; r[13] = 1; r[14] = 1.02; r[15] = 60; r[16] = k;
+        r[3] = a; r[9] = TAU * 1.1; r[4] = body + 0.05; r[5] = tall * 0.6; r[6] = body + 0.09; r[7] = tall * 0.7; r[10] = 0.14; r[17] = 0.2; fx.arcs.lay(A.Blade, CRAPE_BLACK);
+        r[3] = a + 2.4; r[9] = TAU * 0.9; r[4] = body + 0.07; r[5] = tall * 0.44; r[6] = body + 0.14; r[7] = tall * 0.53; r[10] = -0.18; r[17] = 0.6; fx.arcs.lay(A.Blade, CRAPE_BLACK);
       }
-      if (i === 0 || there) fx.lights.hold(3900 + i, x, y + tall + 0.4, z, GOLD, 0.6 * k, 3.2, LightFlag.NoShadow);
+      if (i === 0 || there) { const l = fx.lights.q; l[0] = x; l[1] = y + tall + 0.4; l[2] = z; l[3] = 0.6 * k; l[4] = 3.2; fx.lights.keep(3900 + i, GOLD, LightFlag.NoShadow); }
     }
 
     if (queen.on) theQueen(fx, g);

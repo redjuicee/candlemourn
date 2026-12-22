@@ -1,6 +1,6 @@
 # Speed, loading and long evenings
 
-**No graphics card has run this yet: no frame rate in here.** Counted on a computer that draws in software. What the numbers must stay under is the contract in `docs/BENCHMARKS.md`; how the test on a real card goes is there as well, and it works in every place: `?bench=heavy&area=weir`, `?bench=heavy&area=field` (add `&at=towpath` for another hall).
+**No graphics card has run this yet: no frame rate in here.** Counted on a computer that draws in software. What the numbers must stay under is the contract in `docs/BENCHMARKS.md`; how the test on a real card goes is there as well, and it works in every place: `?bench=heavy&area=weir`, and `?bench=all&mute` plays every place with each of the five, silent, in about 8 minutes and ends in one table.
 
 ## The heavy fight in the three places
 
@@ -14,21 +14,21 @@
 | Teller | 95 / 0.78 M | 118 / 0.60 M | 128 / 1.19 M |
 | Bidder | 96 / 0.62 M | 119 / 0.52 M | 129 / 1.01 M |
 
-| Our own garbage a frame (16 KB) | Abbey | Weir | Field |
-| --- | --- | --- | --- |
-| Mourner | 10.2 KB | 10.7 | 11.2 |
-| Ringer | 10.1 | 10.9 | 9.5 |
-| Sexton | 10.3 | 11.9 | 10.7 |
-| Teller | 12.6 | 12.8 | 11.8 |
-| Bidder | 10.8 | 11.2 | 10.4 |
+| Our own garbage a frame (12 KB) | Abbey | Weir | Field | Before, the worst of the three |
+| --- | --- | --- | --- | --- |
+| Mourner | 7.0 KB | 8.1 | 8.1 | 11.2 |
+| Ringer | 8.0 | 6.7 | 6.2 | 10.9 |
+| Sexton | 7.8 | 7.9 | 7.9 | 11.9 |
+| Teller | 8.7 | 8.2 | 8.6 | 12.8 |
+| Bidder | 8.0 | 7.5 | 8.0 | 11.2 |
 
-The aim was 8 KB and is **not reached**. No object is made: it is fractions boxed between functions, spread so thin that the largest single place is 1.4 KB (`showMarks` in `src/fx`), then the small map with 1.2.
+The aim of 8 KB is reached by ten of fifteen, the rest are within 0.7. Two runs of the same fight differ by about 1 KB. With three.js it is 40 KB (Teller, Weir). With every kindness of the nights at its most and six of the well-remembered at once (`&odd`) it is 13. No object is made: it is fractions boxed between functions, and no single place makes more than 0.7 KB. The largest were 3.1 KB for asking how wet each body is, 2 KB for the marks on the round map, 0.4 for the lists of what to send to the card, and 5 KB of three.js's own, which asked for the formats of a target anew at every draw.
 
 | | Abbey | Weir | Field |
 | --- | --- | --- | --- |
 | Main thread, step and everything shown, Teller, 2.1 GHz server core, without handing over the draw | 1.1 ms | 1.4 ms | 1.1 ms |
-| Longest single frame of the fight (Mourner, shorter of two runs) | not run again | 3.6 ms | 5.1 ms |
-| Longest rare frame | not run again | 14.3 ms, the lamp catches | 8.8 ms, the same |
+| Longest single frame of the fight (Mourner, shorter of two runs), wall clock, before the next section | not run again | 3.6 ms | 5.1 ms |
+| Longest rare frame, the same | not run again | 14.3 ms, the lamp catches | 8.8 ms, the same |
 | GPU memory at 1920x1080, high (1 GB) | 140 MB (earlier) | 146 MB | 148 MB |
 | Low: draws / triangles | 68 / 0.43 M (earlier) | 85 / 0.35 M | 90 / 0.50 M |
 | Medium: draws / triangles | 74 / 0.73 M (earlier) | 91 / 0.56 M | 96 / 0.86 M |
@@ -36,6 +36,20 @@ The aim was 8 KB and is **not reached**. No object is made: it is fractions boxe
 Low and medium at the Weir and in the Field were counted with the Mourner for 12 s and each place's own dead.
 
 Nothing is made late: `bench/warm.mjs --area weir|field` finds 0 pipelines, shaders, textures, targets and, on WebGPU, buffers after loading, over some 9500 steps through every room, the boss and the end; the same without the buffers on WebGL 2 at low. The other four heroes and a later night at the Weir made no pipeline, shader, texture or target either (the Field: the four heroes). Until this round each kind of body made its shadow's bindings the first time it stood in the light. The check draws one frame in 24 or 30, so something seen for less than half a second could slip through.
+
+## Long frames: what made them
+
+`bench/long.mjs` times our own frame on the wall's clock, so on a busy computer it blames whoever runs when another program cuts in. `bench/spikes.mjs` counts only samples in which the frame really ran and says which functions they were in; `bench/tasks.mjs` shows what the browser does besides: styling, laying out, painting, collecting garbage.
+
+| What | When | Before | Now |
+| --- | --- | --- | --- |
+| Asking for the place of the round map in the middle of a frame, which lays the whole page out for the answer | a lamp catches, a kindness is taken, another room, the door home | 14 ms at a lamp | gone: the browser says it after its own layout |
+| Two style rules ending in `*` under a class of the whole interface: all 2,181 parts styled anew | a page opens or shuts at the house, she dies, a scene begins | 34 ms the first time, 10 after that | about 460 parts, 5 ms |
+| Six lamps' rays walked to the walls in every frame, though neither moved | always | a tenth of all our own time | a thirtieth: only whoever stands in the light is traced each frame |
+
+With that the longest frame of our own in a scripted night at the Weir (3,608 frames: every kind of the dead waking fifteen at once, eighty falling at once, rooms, chests, three lamps, kindnesses, a new level, pages, the house and everybody in it, the gate, the boss in all its parts, the end) is 5.6 ms, one in a hundred is over 3.0, the middle one 0.75 (2.1 GHz server core). The page opening at Bess's is 17 ms with everything the browser does.
+
+In the heavy fight (Teller, Weir, 76 alive) a frame costs 1.1 ms before three.js: 0.20 the step, 0.12 the poses of the crowd, 0.15 the lights, 0.17 the rings in the water, 0.09 the round map (twenty times a second). Handing it over to the graphics card is another 2.5 ms, a quarter of it in the browser's `submit`, a quarter for the shadows.
 
 ## What was brought down
 
