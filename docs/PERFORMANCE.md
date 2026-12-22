@@ -14,21 +14,21 @@
 | Teller | 95 / 0.78 M | 118 / 0.60 M | 128 / 1.19 M |
 | Bidder | 96 / 0.62 M | 119 / 0.52 M | 129 / 1.01 M |
 
-| Our own garbage a frame (16 KB) | Abbey | Weir | Field |
-| --- | --- | --- | --- |
-| Mourner | 10.2 KB | 10.7 | 11.2 |
-| Ringer | 10.1 | 10.9 | 9.5 |
-| Sexton | 10.3 | 11.9 | 10.7 |
-| Teller | 12.6 | 12.8 | 11.8 |
-| Bidder | 10.8 | 11.2 | 10.4 |
+| Our own garbage a frame (12 KB) | Abbey | Weir | Field | Before, the worst of the three |
+| --- | --- | --- | --- | --- |
+| Mourner | 7.0 KB | 8.1 | 8.1 | 11.2 |
+| Ringer | 8.0 | 6.7 | 6.2 | 10.9 |
+| Sexton | 7.8 | 7.9 | 7.9 | 11.9 |
+| Teller | 8.7 | 8.2 | 8.6 | 12.8 |
+| Bidder | 8.0 | 7.5 | 8.0 | 11.2 |
 
-GARBAGE
+The aim of 8 KB is reached by ten of fifteen, the rest are within 0.7. Two runs of the same fight differ by about 1 KB. With three.js it is 40 KB (Teller, Weir). With every kindness of the nights at its most and six of the well-remembered at once (`&odd`) it is 13. No object is made: it is fractions boxed between functions, and no single place makes more than 0.7 KB. The largest were 3.1 KB for asking how wet each body is, 2 KB for the marks on the round map, 0.4 for the lists of what to send to the card, and 5 KB of three.js's own, which asked for the formats of a target anew at every draw.
 
 | | Abbey | Weir | Field |
 | --- | --- | --- | --- |
 | Main thread, step and everything shown, Teller, 2.1 GHz server core, without handing over the draw | 1.1 ms | 1.4 ms | 1.1 ms |
-| Longest single frame of the fight (Mourner, shorter of two runs) | not run again | 3.6 ms | 5.1 ms |
-| Longest rare frame | not run again | 14.3 ms, the lamp catches | 8.8 ms, the same |
+| Longest single frame of the fight (Mourner, shorter of two runs), wall clock, before the next section | not run again | 3.6 ms | 5.1 ms |
+| Longest rare frame, the same | not run again | 14.3 ms, the lamp catches | 8.8 ms, the same |
 | GPU memory at 1920x1080, high (1 GB) | 140 MB (earlier) | 146 MB | 148 MB |
 | Low: draws / triangles | 68 / 0.43 M (earlier) | 85 / 0.35 M | 90 / 0.50 M |
 | Medium: draws / triangles | 74 / 0.73 M (earlier) | 91 / 0.56 M | 96 / 0.86 M |
