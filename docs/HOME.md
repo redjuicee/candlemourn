@@ -82,7 +82,7 @@ Pennies are picked up by themselves (they fly to her), and are never lost.
 
 The interface only reads state and calls `g.commands`. Every command is checked again in the simulation (enough pennies, room in the bag, standing at the right person). Each success bumps `ps.itemsVersion`; a refusal emits `Ev.Ui` with `UiSound.Error`.
 
-`g.home.talking` is the person she stands with (`NpcId`, 0 for nobody). It is set when she clicks one of them and arrives, and cleared when she walks 2.6 m away. The matching page opens by itself, and closing it calls `commands.leave()`.
+`g.home.talking` is the person she stands with (`NpcId`, 0 for nobody). It is set when she clicks one of them and arrives, and cleared when she walks 2.6 m away. The matching page opens by itself, and closing it calls `commands.leave()`. Ida's evenings come before her cupboard: one a night, and `commands.heard()` counts it as told when its last line has been read.
 
 ## Who builds what
 

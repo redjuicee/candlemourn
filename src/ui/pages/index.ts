@@ -113,10 +113,10 @@ export class Pages implements Host {
     const p = this.now; if (!p) return false;
     const c = this.cellAt(this.cursor);
     switch (e.code) {
-      case 'ArrowRight': this.step(1, 0); break;
-      case 'ArrowLeft': this.step(-1, 0); break;
-      case 'ArrowDown': this.step(0, 1); break;
-      case 'ArrowUp': this.step(0, -1); break;
+      case 'ArrowRight': this.towards(1, 0); break;
+      case 'ArrowLeft': this.towards(-1, 0); break;
+      case 'ArrowDown': this.towards(0, 1); break;
+      case 'ArrowUp': this.towards(0, -1); break;
       case 'Enter': case 'NumpadEnter':
         if (e.repeat) break;
         if (c) p.act(c); else if (this.cursor) (this.cursor as HTMLElement).click(); else { this.byKeys = true; this.point(p.first()); if (!this.cellAt(this.cursor)) (this.cursor as HTMLElement | null)?.click(); }
@@ -130,7 +130,7 @@ export class Pages implements Host {
     return true;
   }
   /** To the nearest thing in that direction. */
-  private step(dx: number, dy: number) {
+  private towards(dx: number, dy: number) {
     const p = this.now!; this.byKeys = true;
     if (!this.cursor || !p.el.contains(this.cursor)) { this.point(p.first()); return; }
     const a = this.cursor.getBoundingClientRect(), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2;
