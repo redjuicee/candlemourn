@@ -24,7 +24,7 @@ export const TELLER: ClassWords = {
     { id: 'spare_key', slot: 'snuffer', name: 'Spare Key', flavour: 'Nobody remembers what it is spare to.', for: 'teller' },
   ],
   cherished: [
-    { id: 'fenn_key', slot: 'snuffer', name: "Hester Fenn's Front Door Key", flavour: 'Knock three times, she said, and wipe your feet.', for: 'teller', effect: 'moreBees', effectText: 'Tell sends one more bee each time.' },
+    { id: 'fenn_key', slot: 'snuffer', name: "Polly Reeve's Front Door Key", flavour: 'Knock three times, she said, and wipe your feet.', for: 'teller', effect: 'moreBees', effectText: 'Tell sends one more bee each time.' },
     { id: 'straw_bonnet', slot: 'hood', name: "Old Marrable's Bee Bonnet", flavour: 'Stung once in sixty years, and he apologised.', for: 'teller', effect: 'newHive', effectText: 'Whoever dies under a Black Ribbon leaves a hive.' },
     { id: 'honey_spoon', slot: 'ring', name: "Sib Lark's Honey Ring", flavour: 'She said it was for her chest. It was not for her chest.', for: 'teller', effect: 'winterHoney', effectText: 'Standing in your own Honey mends you.' },
   ],

@@ -163,3 +163,23 @@ test('more nights: every kindness, trait, condition and pay has its words, and t
   for (const c of Object.values(w.CONDITIONS)) assert.ok(c.line.length <= 60, c.line);
   assert.ok(!/[\u2013\u2014]/.test(JSON.stringify(w)), 'a dash');
 });
+
+test('what the four say about what has happened: enough, short, said once, true of anybody, and never what she is to you', async () => {
+  const h = await import('../src/game/words/house.ts');
+  const lines = [...strings(h.REMARKS)].map(([, s]) => s), told = [...h.THREADS.flatMap((t) => t.lines), ...h.IDA_LATER.flat().map((l) => l.line)], every = [...lines, ...told];
+  assert.ok(lines.length >= 85, `${lines.length}`); assert.equal(h.THREADS.length, 5); assert.equal(h.IDA_LATER.length, T.IDA_EVENINGS.length);
+  assert.deepEqual(every.filter((s) => s.length > 70), []); assert.deepEqual(every.filter((s) => /[\u2013\u2014]/.test(s)), []);
+  const before = new Set([...strings(T.NPC_LINES)].map(([, s]) => s).concat(T.IDA_EVENINGS.flat().map((l) => l.line))); assert.deepEqual(every.filter((s, i) => before.has(s) || every.indexOf(s) !== i), []);
+  assert.deepEqual(every.filter((s) => /\b(mothers?|mum|mam|ma|daughters?|sons?|parents?|child|children|small ones|Ida|mourner|ringer|sexton|teller|bidder|snuffer|souls?|ancient|evil|darkness)\b/i.test(s)), []);
+  for (const e of h.IDA_LATER) { assert.ok(e.length >= 3 && e.length <= 6); assert.ok(e.every((l) => l.by !== 'you'), 'she has said her two words'); }
+  // Everybody has something to say about each of the other places, and about being beaten.
+  for (const id of ['weir', 'hester', 'field', 'harvey', 'three', 'beaten', 'sitting', 'remembered', 'beloved']) assert.deepEqual(Object.keys(h.REMARKS[id]), [...T.NPC_KEYS], id);
+});
+
+test('twelve letters: 25 to 45 words, different hands, and the last of them from the Late House', async () => {
+  const { LETTERS, LETTERS_UI } = await import('../src/game/words/letters.ts');
+  assert.equal(LETTERS.length, 12); assert.equal(new Set(LETTERS.map((l) => l.id)).size, 12); assert.ok(new Set(LETTERS.map((l) => l.hand)).size >= 8);
+  for (const l of LETTERS) { const n = l.text.split(' ').length; assert.ok(n >= 25 && n <= 45, `${l.id} ${n}`); assert.ok(!/[\u2013\u2014]/.test(l.to + l.text + l.from), l.id); }
+  // The lamps tell these, and nobody else does.
+  assert.deepEqual(LETTERS.filter((l) => /Linnet|scar|one hat|sit down/i.test(l.text)), []); assert.equal(LETTERS.at(-1).from, 'The Late House'); assert.ok(LETTERS_UI.name);
+});

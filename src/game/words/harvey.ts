@@ -131,7 +131,7 @@ export const THREE = {
   lines: [
     'A name, a face, and the last thing she said.',
     'They had all sat up with somebody. Nobody had sat up with them.',
-    'So each of them kept a light in, and did not say what it was for.',
+    'So each of them kept a light in, for somebody who had gone.',
     'Yours comes off an older fire, over the hill, in a kitchen.',
     'It was lit for somebody to come in to. It has not been out since.',
     'The valley will have mislaid it all again by Thursday. It does.',

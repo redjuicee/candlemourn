@@ -4,7 +4,7 @@ import type { ChapterId } from '../data/deeds.ts';
 export const CHAPTERS: Readonly<Record<ChapterId, { readonly name: string; readonly under: string }>> = {
   abbey: { name: 'The abbey', under: 'Where it began. It keeps beginning.' },
   others: { name: 'The other places', under: 'Down the river, and over the hill.' },
-  trade: { name: 'The trade', under: 'What one picks up in eleven years.' },
+  trade: { name: 'The trade', under: 'What you pick up as you go.' },
   company: { name: 'Company', under: 'He had asked for a whole funeral.' },
   finds: { name: 'Finds', under: 'What was kept, and what was left out for you.' },
   long: { name: 'Long nights', under: 'For whoever is still up.' },
@@ -14,7 +14,7 @@ export interface DeedText { readonly name: string; readonly line: string }
 export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   abbey: { name: 'It Keeps Coming Back', line: 'Put out the abbey\'s candle.' },
   tallowed: { name: 'Sit Down, All of You', line: 'Finish the Tallowed.' },
-  hounds: { name: 'Lie Down Now', line: 'Finish Wickhounds. They were good dogs.' },
+  hounds: { name: 'Lie Down Now', line: 'Finish Wickhounds, whoever\'s they were.' },
   chandlers: { name: 'Put the Ladle Down', line: 'Finish Chandlers.' },
   tollmen: { name: 'That Was the Last Bell', line: 'Finish Tollmen.' },
   lamps: { name: 'Somebody Is In', line: 'Light the vigil lamps.' },

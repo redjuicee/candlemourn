@@ -14,7 +14,7 @@ export const FINISHED_WEIR: readonly Finished[] = [
   // The ones who knew each other.
   { name: 'Marten Fell', line: 'who taught half the valley to swim', kind: 'drowned', tie: 'swim' },
   { name: 'Clem Acre', line: 'who would only learn if Marten held on', kind: 'drowned', tie: 'swim' },
-  { name: 'Morgan Shale', line: 'who could skim a stone eleven times', kind: 'drowned', tie: 'skim' },
+  { name: 'Morgan Shale', line: 'who threw the stone, and asked how many', kind: 'drowned', tie: 'skim' },
   { name: 'Fern Shale', line: 'who counted them for him, and was fair', kind: 'drowned', tie: 'skim' },
   { name: 'Ellis Boon', line: 'who went back to see to the goat', kind: 'drowned', tie: 'goat' },
   { name: 'Bridie Boon', line: 'who had already let the goat out', kind: 'drowned', tie: 'goat' },
@@ -44,7 +44,7 @@ export const FINISHED_WEIR: readonly Finished[] = [
   { name: 'Hepsy Rill', line: 'who was asked to dance, apron and all', kind: 'eelwife' },
 
   // Those who saw to the gates.
-  { name: 'Abner Keel', line: 'who pulled out eleven, and knew their birthdays', kind: 'lockman' },
+  { name: 'Abner Keel', line: 'who pulled out nine, and knew their birthdays', kind: 'lockman' },
   { name: 'Amos Gurney', line: 'who got up at any hour, if you shouted', kind: 'lockman' },
   { name: 'Walter Dunn', line: 'who handed the ladies out, and the pigs', kind: 'lockman' },
   { name: 'Reuben Ferris', line: 'who grew marrows beside the lock', kind: 'lockman' },

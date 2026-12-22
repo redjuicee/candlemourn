@@ -23,6 +23,8 @@ That is where the door goes. **The Late House** is an inn over the hill, where t
 
 **What Ida is told, night by night** (six short beats, one each night, said once when you first come home that night; the last on night 6): she sat up for you as a child too; you went out for one night, eleven years ago; she never let the lantern's flame out in the house; *what was my name?* she asks once, lightly; and then you know it. Nobody says "mother" out loud. You did to Ida what the valley did to its dead, and you mend it. There is one evening for each night that anybody begins, whichever of the five it is (`nightsBegun`). That is the long story, told entirely by one person pouring tea.
 
+**What else they say** is in `src/game/words/house.ts`, and when is in `src/game/remarks.ts`. `remarkOf(g, who)` and `threadOf(g, who)` only read; a page shows the line and calls `commands.said(key, mark)`. What has been said is kept in the register's numbers as `said.<topic>.<who>`. The order as she comes up to somebody (`greeting` in `src/ui/pages/people.ts`): news of the other places, the night's own greeting, the thread of whoever is out, any other remark, the weather. A letter is found by `count(g, 'letters')`, and shows in the register's last leaf.
+
 ## The house
 
 - One room, 12 x 10 m, always the same, always the same way round to the camera (tall walls only on the two far sides). It is part of the level's own grid, 30 m clear of the abbey (22 at least, in one plan of a hundred) so that neither shows at the edge of the other's picture, so nothing loads and nobody can walk there. `DungeonData.home` says where things are.

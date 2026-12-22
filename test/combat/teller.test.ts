@@ -179,7 +179,7 @@ test('Drift: goes through them, stings each once, and three stay', () => {
   run(3); assert.ok(lost(e) >= DRIFT.damage + 3 * DRIFT.stayDamage && lost(e) < DRIFT.damage + 3 * DRIFT.stayDamage + BEE.sting * 3.1, `${lost(e)}`);
 });
 
-test('Hester Fenn\'s key sends one more; the bonnet leaves a hive; the ring mends her in her honey', () => {
+test('Polly Reeve\'s key sends one more; the bonnet leaves a hive; the ring mends her in her honey', () => {
   const { g, p, run } = room(); plain(g);
   g.ps.effects |= EffectBit.moreBees;
   const e = post(g, 26, 20); tap(g, Button.Move, 26, 20, e); run(0.6); tap(g, Button.Move, 20, 20.1); near(lost(e), TELL.damage[0]! * 2);

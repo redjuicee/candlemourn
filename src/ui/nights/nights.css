@@ -8,7 +8,7 @@
 .dish, .thread, .dishes .ask { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .dish { visibility: hidden; }
 .dish.on { visibility: inherit; }
-.face { position: absolute; left: -14.4rem; bottom: 0; width: 28.8rem; min-height: 9.4rem; display: grid; grid-template-columns: 8rem 1fr; align-items: center; gap: .8rem; padding: .7rem .9rem .8rem .6rem; border: 0; text-align: left; color: var(--bone); cursor: pointer; pointer-events: auto; background: linear-gradient(90deg, rgba(46,29,15,.95), rgba(13,10,8,.93) 46%, rgba(9,7,6,.9)); box-shadow: 0 0 0 .1rem #0a0807, 0 0 0 .25rem #6e5c40, 0 0 0 .35rem #0a0807, 0 1rem 2.4rem rgba(0,0,0,.75); transition: transform .18s var(--ease), box-shadow .18s, opacity .25s; transform-origin: 50% 100%; }
+.dish .face { position: absolute; left: -14.4rem; bottom: 0; width: 28.8rem; min-height: 9.4rem; display: grid; grid-template-columns: 8rem 1fr; align-items: center; gap: .8rem; padding: .7rem .9rem .8rem .6rem; border: 0; text-align: left; color: var(--bone); cursor: pointer; pointer-events: auto; background: linear-gradient(90deg, rgba(46,29,15,.95), rgba(13,10,8,.93) 46%, rgba(9,7,6,.9)); box-shadow: 0 0 0 .1rem #0a0807, 0 0 0 .25rem #6e5c40, 0 0 0 .35rem #0a0807, 0 1rem 2.4rem rgba(0,0,0,.75); transition: transform .18s var(--ease), box-shadow .18s, opacity .25s; transform-origin: 50% 100%; }
 .dish.below .face { top: 0; bottom: auto; transform-origin: 50% 0; }
 .medal { position: relative; width: 8rem; height: 8rem; border-radius: 50%; background: radial-gradient(circle at 50% 42%, #503620, #1c120b 62%, #0b0807 78%); }
 .medal .kpic { position: absolute; inset: .6rem; }

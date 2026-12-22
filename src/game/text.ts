@@ -71,7 +71,7 @@ export const FINISHED: readonly Finished[] = [
   { name: 'Colm Reddy', line: 'borrower of the abbey ladder', kind: 'tallowed', tie: 'ladder' },
   { name: 'Brother Stepney', line: 'who could have done with that ladder', kind: 'chandler', tie: 'ladder' },
 
-  { name: 'Wat Hobley', line: 'the younger twin, by an hour', kind: 'tallowed', tie: 'twins' },
+  { name: 'Will Hobley', line: 'the younger twin, by an hour', kind: 'tallowed', tie: 'twins' },
   { name: 'Wen Hobley', line: 'who had one good hour to herself', kind: 'tallowed', tie: 'twins' },
 
   { name: 'Brother Cuddy', line: 'who salted the porridge twice', kind: 'chandler', tie: 'porridge' },
@@ -99,7 +99,7 @@ export const FINISHED: readonly Finished[] = [
   { name: 'Nan Ockley', line: 'who taught a girl to count, as far as eight', kind: 'tallowed', tie: 'child' },
   { name: 'Jory Last', line: 'who left growing room in small shoes', kind: 'tallowed', tie: 'child' },
   { name: 'Brother Aldous', line: 'who was told not to sing back to her', kind: 'chandler', tie: 'child' },
-  { name: 'Brother Tobit', line: 'who asked the abbot if he was sure', kind: 'chandler', tie: 'child' },
+  { name: 'Brother Jerome', line: 'who asked the abbot if he was sure', kind: 'chandler', tie: 'child' },
   { name: 'Corm Yarrow', line: 'who cut his own bell down, being asked nicely', kind: 'tollman', tie: 'child' },
 
   // People of Sallow.
@@ -502,7 +502,7 @@ export interface ItemBase {
 export const ITEMS: readonly ItemBase[] = [
   { id: 'kitchen_snuffer', slot: 'snuffer', name: 'Kitchen Snuffer', flavour: 'Has taken the tops off candles, eggs and one thumb.', for: 'mourner' },
   { id: 'daisy_hook', slot: 'snuffer', name: "Apprentice's Hook", flavour: 'Worn down by somebody who practised on daisies.', for: 'mourner' },
-  { id: 'left_snuffer', slot: 'snuffer', name: 'Left-Handed Snuffer', flavour: 'Made for Ida Croom, who was told there was no such thing.', for: 'mourner' },
+  { id: 'left_snuffer', slot: 'snuffer', name: 'Left-Handed Snuffer', flavour: 'Made for Edie Croom, who was told there was no such thing.', for: 'mourner' },
   { id: 'verger_pole', slot: 'snuffer', name: "Verger's Pole", flavour: 'For high candles, cobwebs and, one evening, a bat.', for: 'mourner' },
   { id: 'borrowed_snuffer', slot: 'snuffer', name: 'Borrowed Snuffer', flavour: '"Return to M. Tarn," it says. Nobody liked to ask who.', for: 'mourner' },
   { id: 'ash_snuffer', slot: 'snuffer', name: 'Ash-Handled Snuffer', flavour: 'The handle has outlasted two wives and a roof.', for: 'mourner' },
@@ -1019,7 +1019,7 @@ export const HOUSE_UI = {
   minimap: 'Map in the corner',
 
   doorHome: 'The Late House',
-  doorBack: 'Back to the abbey',
+  doorBack: 'Back to work',
   doorUse: 'Go through',
   doorAwake: 'Not with one of them awake behind you',
   doorShut: 'Shut until the lamp is lit',
@@ -1152,8 +1152,8 @@ export const PLACES: Readonly<Record<PlaceId, PlaceText>> = {
   house: { title: 'The Late House', under: 'open late, for the late' },
   landing: { title: 'The Landing', under: 'mind the last step, it is the river' },
   towpath: { title: 'The Towpath', under: 'where everything was carried round the mill' },
-  nets: { title: 'The Net Loft', under: 'hung up to dry, eleven years ago' },
-  lane: { title: 'The Drowned Lane', under: 'eleven doors, and water at every one' },
+  nets: { title: 'The Net Loft', under: 'hung up to dry, and never fetched' },
+  lane: { title: 'The Drowned Lane', under: 'water at every door' },
   eels: { title: 'The Eel House', under: 'they still want feeding' },
   race: { title: 'The Race', under: 'after a hat' },
   wheelhouse: { title: 'The Wheelhouse', under: 'nothing goes past her' },
