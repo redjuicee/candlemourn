@@ -16,6 +16,8 @@ const GONE_MS = 250;
 /** Frames between a change of scale and the first interval that shows it: what is queued has to drain. */
 const SETTLE = 4;
 const STEP_UP = 0.03;
+/** Frames counted at the lowest scale, and then at full size, to compare how many are late; and how many late ones make it worth asking. */
+const TRIAL = 300, ASK = 3;
 
 /**
  * Dynamic resolution. Lowers the render scale before frames are missed and raises it slowly when
@@ -34,6 +36,13 @@ const STEP_UP = 0.03;
  * battery saver does that). So when frames are late even at the lowest scale, one short look at full
  * size settles it: if they take no longer there, the scale is not the cause. Then the picture stays
  * sharp, that interval counts as the pace of the screen, and nothing is held against the card.
+ *
+ * And they can't tell the card from anything else that makes a frame late now and then: another
+ * program, the browser itself. One such frame in a hundred would hold the picture at its lowest for
+ * good. So when a few frames in 300 go on being late down there, 300 at full size are counted too,
+ * ended early if they do worse. If full size is no worse it stays, and that share of late frames is
+ * `usual` from then on: only clearly more of them lower the picture again. If it is worse, the next
+ * such trial waits twice as long.
  */
 export class DynamicResolution {
   scale = 1;
@@ -69,6 +78,11 @@ export class DynamicResolution {
   drowned = 0;
   private looking = 0; private looked = 0; private lookSum = 0; private lowest = 0; private longest = 0; private lookLate = 0; private nextLook = 0; private lookWait = 8;
   private short = 0; private forget = 60;
+  /** The share of frames that are late here whatever the scale, 0 when there is none to speak of. Two stretches of frames are counted for it. */
+  usual = 0;
+  private lowFrames = 0; private lowLate = 0; private trying = false; private fullFrames = 0; private fullLate = 0; private nextTrial = 0; private trialWait = 30; private share = 0;
+  /** One bit for each of the last 32 frames, for when late ones are usual. */
+  private recent = 0;
 
   constructor(min: number) { this.min = min; }
 
@@ -118,13 +132,13 @@ export class DynamicResolution {
     // The interval that ends now was spent on the frame before this one.
     const cpu = this.prevCpu; this.prevCpu = cpuMs;
     this.sinceAnswer++; this.sinceFail += frameMs / 1000;
-    if (frameMs > GONE_MS) { this.late = 0; this.settle = SETTLE; this.probing = 0; return; }
+    if (frameMs > GONE_MS) { this.late = this.recent = 0; this.settle = SETTLE; this.probing = 0; return; }
     if (this.hold > 0) this.hold -= frameMs / 1000;
     // Once it has lived with the failed scale for a while, that failure is history.
     else if (this.failedAt < 2 && this.scale >= this.failedAt - 0.01 && this.sinceFail > this.wait * 3) this.failedAt = 2;
     this.shortest = Math.min(this.shortest, frameMs);
     if (++this.window >= 120) { this.refresh = clamp(this.shortest * 1.03, 3, this.pace); this.shortest = 1e9; this.window = 0; }
-    if (this.timed) { this.drown(this.drowning, frameMs); this.looking = 0; return; }
+    if (this.timed) { this.drown(this.drowning, frameMs); this.looking = 0; this.trying = false; this.usual = 0; return; }
     if (!this.enabled) return;
     this.gpuMs = -1; this.above = this.drowning = false;
 
@@ -137,6 +151,7 @@ export class DynamicResolution {
     const late = frameMs > (this.pace > FRAME_MS ? this.pace * PACE_SLACK : LATE_MS) && cpu < FRAME_MS * 0.7 ? 1 : 0;
     this.beat *= 1 - Math.min(0.5, frameMs / 8000);
     if (this.look(frameMs, late)) return;
+    if (this.trial(frameMs, late)) return;
     this.late = ((this.late << 1) | late) & 0xfff;
     if (late) {
       this.calm = 0;
@@ -205,6 +220,48 @@ export class DynamicResolution {
     }
     return true;
   }
+
+  /**
+   * A few late frames that go on at the lowest scale (many are `look`'s to settle): are there fewer of them there than at full size?
+   * True while full size is being tried, and while a late frame there is nothing out of the usual.
+   */
+  private trial(frameMs: number, late: number): boolean {
+    this.nextTrial -= frameMs / 1000;
+    if (this.trying) {
+      this.fullFrames++; this.fullLate += late;
+      const like = this.share * this.fullFrames;
+      if (this.fullLate > 2 + like + 2 * Math.sqrt(like)) return this.lose();
+      if (this.fullFrames < TRIAL) return true;
+      if (this.fullLate > this.lowLate + Math.max(2, 1.5 * Math.sqrt(this.lowLate))) return this.lose();
+      this.trying = false; this.usual = Math.max(this.share, this.fullLate / TRIAL); this.trialWait = 30;
+      this.failedAt = 2; this.hold = this.wait = this.beat = 0; this.fullFrames = this.fullLate = this.recent = 0;
+      return true;
+    }
+    if (this.usual > 0) {
+      if (this.scale < 0.98) { this.usual = 0; return false; }
+      this.recent = ((this.recent << 1) | late) >>> 0;
+      let n = 0; for (let b = this.recent; b !== 0; b = (b & (b - 1)) >>> 0) n++;
+      this.fullFrames++; this.fullLate += late;
+      let more = late === 1 && n > Math.min(16, 4 + 96 * this.usual);
+      if (this.fullFrames >= TRIAL) {
+        const now = this.fullLate / TRIAL;
+        more ||= now > this.usual * 2 + 0.03;
+        this.usual = this.usual * 0.7 + now * 0.3; if (this.usual < 0.002) this.usual = 0;
+        this.fullFrames = this.fullLate = 0;
+      }
+      if (!more) return true;
+      // Clearly more than there used to be: a load after all. The usual rules take it from the next late frame.
+      this.usual = 0; this.lowFrames = this.lowLate = 0; this.late = 1;
+      return false;
+    }
+    if (this.scale > this.min + 0.01 || this.min >= 0.99) { this.lowFrames = this.lowLate = 0; return false; }
+    this.lowFrames++; this.lowLate += late;
+    if (this.lowFrames < TRIAL) return false;
+    if (this.lowLate < ASK || this.lowLate > TRIAL * 0.3 || this.nextTrial > 0) { this.lowFrames = this.lowLate = 0; return false; }
+    this.share = this.lowLate / this.lowFrames; this.fullFrames = this.fullLate = 0; this.trying = true; this.probing = 0; this.set(1);
+    return true;
+  }
+  private lose() { this.trying = false; this.nextTrial = this.trialWait; this.trialWait = Math.min(this.trialWait * 2, 480); this.lowFrames = this.lowLate = 0; this.set(this.min); return true; }
 
   private set(scale: number) { this.scale = clamp(scale, this.min, 1); this.late = 0; this.settle = SETTLE; this.calm = 0; }
 }

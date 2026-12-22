@@ -528,7 +528,9 @@ export class Fx implements Presenter {
   readonly f = new Float32Array(9);
   burn(kind: P, color: Rgb, soft: number, cover: number) {
     const f = this.f, q = this.parts.q, id = f[6]!, flick = 1 + 0.07 * Math.sin(this.time * 11.3 + id * 40) + 0.05 * Math.sin(this.time * 19.7 + id * 71);
-    q[0] = f[0]!; q[1] = f[1]!; q[2] = f[2]!; q[3] = f[7]!; q[4] = 1; q[5] = f[8]!; q[6] = f[3]!; q[7] = f[4]! * flick; q[8] = f[5]! * flick; q[9] = id; q[10] = soft > 0 ? soft : Math.min(0.3, f[3]!); q[11] = cover;
+    q[0] = f[0]!; q[1] = f[1]!; q[2] = f[2]!; q[3] = f[7]!; q[4] = 1; q[5] = f[8]!; q[6] = f[3]!; q[7] = f[4]! * flick; q[8] = f[5]! * flick; q[9] = id; q[11] = cover;
+    // Two stores, not one of either: a value that is one argument or a sum has to become an object first.
+    if (soft > 0) q[10] = soft; else q[10] = Math.min(0.3, f[3]!);
     this.parts.put(kind, color);
   }
   flame(x: number, y: number, z: number, w: number, h: number, gain: number, id: number, leanX = 0, leanZ = 0, color: Rgb = FLAME) {

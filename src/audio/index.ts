@@ -222,7 +222,7 @@ export class Sound implements Presenter {
     const q = this.foes; let n = 0, beast = 0, best = 14; const px = p >= 0 ? Transform.x[p]! : 0, pz = p >= 0 ? Transform.z[p]! : 0;
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!; if (Fighter.side[e] !== Side.Dead || g.world.has(e, Corpse) || Model.id[e] === ModelId.Osmer) continue;
-      const d = Math.hypot(Transform.x[e]! - px, Transform.z[e]! - pz);
+      const dx = Transform.x[e]! - px, dz = Transform.z[e]! - pz, d = Math.sqrt(dx * dx + dz * dz);
       if (d < 11 && Anim.clip[e] !== Clip.idle && Anim.clip[e] !== Clip.sit) n++;
       if (Model.id[e] === ModelId.Wickhound && d < best && d > 3 && Anim.clip[e] !== Clip.idle) { best = d; beast = e + 1; }
     }

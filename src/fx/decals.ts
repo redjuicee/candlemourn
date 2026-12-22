@@ -61,12 +61,20 @@ export class Decals {
    * angle in radians for cones. (dx, dz) must be a unit vector. fill: how strongly the inside of a warning glows.
    */
   push(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, t: number, seed = 0, fill = 1) {
-    if (this.n >= this.cap || (gain <= 0.003 && cover <= 0.003) || r <= 0) return;
+    const q = this.q;
+    q[0] = x; q[1] = y; q[2] = z; q[3] = r; q[4] = dx; q[5] = dz; q[6] = len; q[7] = gain; q[8] = cover; q[9] = t; q[10] = seed; q[11] = fill;
+    this.lay(kind, color);
+  }
+  private readonly q = new Float32Array(12);
+  /** `push` with its numbers in `q`, so that none becomes a heap object on the way here (see `Particles.spawn`). */
+  private lay(kind: D, color: Rgb) {
+    const q = this.q, gain = q[7]!, cover = q[8]!;
+    if (this.n >= this.cap || (gain <= 0.003 && cover <= 0.003) || q[3]! <= 0) return;
     const d = this.inst.data, o = this.n++ * F;
-    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = r;
-    d[o + 4] = dx; d[o + 5] = dz; d[o + 6] = len; d[o + 7] = kind;
+    d[o] = q[0]!; d[o + 1] = q[1]!; d[o + 2] = q[2]!; d[o + 3] = q[3]!;
+    d[o + 4] = q[4]!; d[o + 5] = q[5]!; d[o + 6] = q[6]!; d[o + 7] = kind;
     d[o + 8] = color[0] * gain; d[o + 9] = color[1] * gain; d[o + 10] = color[2] * gain; d[o + 11] = cover;
-    d[o + 12] = t; d[o + 13] = seed; d[o + 14] = fill; d[o + 15] = 0;
+    d[o + 12] = q[9]!; d[o + 13] = q[10]!; d[o + 14] = q[11]!; d[o + 15] = 0;
   }
 
   end(warm: boolean) {

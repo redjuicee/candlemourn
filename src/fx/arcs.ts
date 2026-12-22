@@ -85,13 +85,20 @@ export class Arcs {
 
   /** A ribbon for this frame only. head: where the front is, 0..1 along the arc. */
   show(kind: A, color: Rgb, gain: number, cover: number, x: number, y: number, z: number, yaw: number, from: number, span: number, r0: number, h0: number, r1: number, h1: number, pitch: number, roll: number, head: number, tail: number, fade: number, seed: number) {
-    if (this.n >= CAP || fade <= 0.004) return;
+    const q = this.w;
+    q[0] = x; q[1] = y; q[2] = z; q[3] = yaw; q[4] = r0; q[5] = h0; q[6] = r1; q[7] = h1; q[8] = from; q[9] = span; q[10] = pitch; q[11] = roll;
+    q[12] = gain; q[13] = cover; q[14] = head; q[15] = tail; q[16] = fade; q[17] = seed;
+    this.lay(kind, color);
+  }
+  private readonly w = new Float32Array(18);
+  /** `show` with its numbers in `w`, so that none becomes a heap object on the way here (see `Particles.spawn`). */
+  private lay(kind: A, color: Rgb) {
+    const q = this.w, gain = q[12]!;
+    if (this.n >= CAP || q[16]! <= 0.004) return;
     const d = this.inst.data, o = this.n++ * F;
-    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = yaw;
-    d[o + 4] = r0; d[o + 5] = h0; d[o + 6] = r1; d[o + 7] = h1;
-    d[o + 8] = from; d[o + 9] = span; d[o + 10] = pitch; d[o + 11] = roll;
-    d[o + 12] = color[0] * gain; d[o + 13] = color[1] * gain; d[o + 14] = color[2] * gain; d[o + 15] = cover;
-    d[o + 16] = head; d[o + 17] = tail; d[o + 18] = fade; d[o + 19] = kind + 0.1 + Math.min(1, Math.max(0, seed)) * 0.4; // never near a whole number, which interpolation could cross
+    for (let i = 0; i < 12; i++) d[o + i] = q[i]!;
+    d[o + 12] = color[0] * gain; d[o + 13] = color[1] * gain; d[o + 14] = color[2] * gain; d[o + 15] = q[13]!;
+    d[o + 16] = q[14]!; d[o + 17] = q[15]!; d[o + 18] = q[16]!; d[o + 19] = kind + 0.1 + Math.min(1, Math.max(0, q[17]!)) * 0.4; // never near a whole number, which interpolation could cross
   }
 
   /** What `ring` draws: x, y, z, inner radius, outer radius, height, how far it leans (two ways), where its thin place is, brightness, cover. */
