@@ -105,7 +105,7 @@ const evening = { init(g: Game) {
     const i = T.count++;
     T.of[i] = l.of; T.slot[i] = l.slot; T.part[i] = l.part; T.x[i] = l.x; T.y[i] = floor(g, l.x, l.z); T.z[i] = l.z; T.rot[i] = l.rot; T.is[i] = Is.Waits; T.seen[i] = 0; T.held[i] = 0; T.ref[i] = 0;
     const { x, z, rot, of, part } = l;
-    if (of === Happen.boot && part === 0) T.ref[i] = somebody(g, smallOne(g), x, z, rot, Clip.sit);
+    if (of === Happen.boot && part === 0) { T.ref[i] = somebody(g, smallOne(g), x, z, rot, Clip.sit); const e = g.world.deref(T.ref[i]!); if (e >= 0) Model.flame[e] = 0.55; }
     else if (of === Happen.gong) T.ref[i] = stands(g, ModelId.BellFrame, x, z, rot);
     else if (of === Happen.stones) T.ref[i] = stands(g, ModelId.Headstone, x, z, rot);
     else if (of === Happen.dog && part === 0) { T.ref[i] = somebody(g, ModelId.Wickhound, x, z, rot, Clip.sit); const e = g.world.deref(T.ref[i]!); if (e >= 0) { Model.flame[e] = 0; Motion.radius[e] = 0.38; } }
@@ -330,6 +330,9 @@ function letter(g: Game, i: number, x: number, z: number) {
 
 // ------------------------------------------------------------------------------------------- the system
 
+/** Nobody walks on while nobody is thinking for them. */
+function still(g: Game) { for (let i = 0; i < T.count; i++) { const e = T.ref[i] ? g.world.deref(T.ref[i]!) : -1; if (e >= 0 && g.world.has(e, Motion)) Motion.vx[e] = Motion.vz[e] = 0; } }
+
 /** Blows and ends that mean something here. */
 function listen(g: Game) {
   const r = news!, ev = g.events;
@@ -358,7 +361,7 @@ export const happeningSystem: System = {
     listen(g);
     draught.k = clamp(draught.k + (draught.left > 0 && !g.home.inside ? dt * 2.5 : -dt * 1.2), 0, 1);
     // Whoever goes home for a while finds everything as it was.
-    if (T.count === 0 || g.home.inside || g.home.passing > 0 || g.level.state !== 'playing') { if (g.level.state === 'naming' || g.level.state === 'ended') draught.left = 0; return; }
+    if (T.count === 0 || g.home.inside || g.home.passing > 0 || g.level.state !== 'playing') { if (g.level.state === 'naming' || g.level.state === 'ended') draught.left = 0; still(g); return; }
     const x = Transform.x[p]!, z = Transform.z[p]!, late = roleOf(g.level.place) === 'keep';
     for (let i = 0; i < T.count; i++) {
       const is = T.is[i]!;

@@ -128,9 +128,14 @@ export function layOut(g: Game, list: readonly number[]): { lays: Lay[]; asked: 
         for (let p = 0; p < 3; p++) put(p, { x: s.x + (p - 1) * k, z: s.z - (p - 1) * k, place: s.place }, Math.PI / 4);
         return;
       }
+    } else if (of === Happen.dinner) {
+      // A table is longer than it is wide: along one wall or the other, with room at both ends to sit down.
+      const fits = (s: Spot, ax: number, az: number) => nav.free(s.x + ax * H.dinner.long, s.z + az * H.dinner.long, H.dinner.room) && nav.free(s.x - ax * H.dinner.long, s.z - az * H.dinner.long, H.dinner.room);
+      const s = find(H.dinner.room, (q) => hall(q) && (fits(q, 0, 1) || fits(q, 1, 0)));
+      if (s) put(0, s, fits(s, 0, 1) ? 0 : Math.PI / 2);
     } else {
-      const s = find(of === Happen.dinner ? H.dinner.room : of === Happen.draught ? 1.3 : 0.9, of === Happen.letter ? undefined : hall) ?? find(1, hall);
-      if (s) put(0, s, of === Happen.dinner ? (rng.chance(0.5) ? 0 : Math.PI / 2) : undefined);
+      const s = find(of === Happen.draught ? 1.3 : 0.9, of === Happen.letter ? undefined : hall) ?? find(1, hall);
+      if (s) put(0, s);
     }
   });
   return { lays, asked };

@@ -29,7 +29,7 @@ export const HAPPEN = {
   /** Within this of a thing, and with nobody awake within `peace`, standing still counts. */
   near: 1.5, peace: 5,
   boot: { hold: 0.8, from: 24, to: 75, /** Picked up in passing. */ pick: 1.1, /** She may have been hit by mistake: not while somebody is about. */ safe: 7 },
-  dinner: { room: 2.1, hold: 1, lasts: 25, waves: [0.6, 8, 16], heads: [4, 4, 3], ring: 6.5, leave: 11, hp: 0.8, pennies: 60, cherished: 0.35 },
+  dinner: { /** Free floor round its middle and round both ends, and how far off those are. */ room: 1.4, long: 1.2, hold: 1, lasts: 25, waves: [0.6, 8, 16], heads: [4, 4, 3], ring: 6.5, leave: 11, hp: 0.8, pennies: 60, cherished: 0.35 },
   gong: { hold: 0.7, lasts: 75, each: 3, more: 0.25, most: 30, least: 15 },
   change: { near: 7, hp: 5, scale: 1.18, speed: 4.7, stop: 2.4, waits: 24, back: 9, shakes: 5, spill: 9, pennies: 70, more: 8 },
   breath: { from: 8.5, to: 13, touch: 1.15, burns: 4, pennies: 40 },
