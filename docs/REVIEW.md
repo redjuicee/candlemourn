@@ -2,7 +2,50 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. All the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that.
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. All the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that.
+
+## Pass 8: more nights (kindnesses, the well-remembered, the board, sitting up), main at `2ee98c0`
+
+"Run" = reproduced. "Read" = from the code only. All 579 tests pass, types and build are clean.
+
+**In short:** old saves load whole, and what she wears, carries and has put away survives closing, dying and going on down. Four rarer things are lost, all in the new parts. Three have a tried fix in `handover/review-night-save-fix.patch` (made on `2ee98c0`; all 579 tests pass with it). Garbage is now under its limit for everybody, and nothing grows without end.
+
+### A. To fix, worst first
+
+1. **Whatever cherished thing still lies on the floor is lost** when she goes on down, when the next night begins, and when the page is closed (run). `toSave` in `save.ts` leaves `floorItems` out; only a change of coat keeps them. It matters more now: notices and Under the Stairs lay down things that were promised, their count is used up as they fall, and with a full bag they stay lying. How: treasure falls, bag full or a few steps away, candle out, "Go on down". It is in neither bag nor bundle. Fix in the patch: cherished things on the floor go into the bundle at the first stair.
+2. **"The same night again", then out for good, leaves a night that is already done** (run; with the last stub, and with the notice that allows it once). `nextNight` keeps the number of a night that ended with her out, but that one had been finished before. So she plays night 5 with `nightsDone` 5: its notice is not paid, and closing the page at any point throws the night away, kindnesses and all, and opens night 6. Fix in the patch: keep the number only while `nightsDone < night`.
+3. **Two kindnesses at one lamp: closing the page in between costs the second** (run; Two Cups, and the notice that pays two). The first take already marks the lamp as done, and Two Cups is used up as the lamp catches, so closing before the first take loses the cup too. Fix in the patch: how many are still owed at each lamp is kept with the night (`run.owed`).
+4. **Closing the page on the last page after the first candle takes "Go on down" away** (run). In a sitting the next visit goes on down by itself; after the first candle it begins a plain next night, and all kindnesses are gone. A browser that restarts, or a phone call, costs the whole sitting. No fix tried, because it is a choice: best would be to ask on the title page, with the kindnesses still in the save. If it is meant, the last page should say so.
+5. **Without GPU times, very rare late frames still hold the picture small for minutes** (run against the scaler alone, ten minutes, 30 tries each). One late frame in a hundred is now settled after about a minute and a half. One in two hundred is not: not sharp for 5 to 7 minutes of ten in the middle case, and a third of the tries still weren't at the end. `drs.ts` asks for 3 late frames in 300 before it tries full size (`ASK`, `TRIAL`), and one in two hundred gives 1 or 2. Fix, not tried: when the scale has been at its lowest for 30 seconds, try full size whatever the count.
+6. **The Sexton still comes up through the floor** when a step under the ground is cut short: up to 1.9 m below it, for about a tenth of a second (run). It only looks odd.
+
+**Before the next stage:** raise `SAVE_VERSION` with every list that gets longer (kindnesses, conditions, pay, areas, things). An older page would hold a higher number down to its own last one, and so read one notice as another.
+
+### B. The points of pass 7
+
+| Point | |
+|---|---|
+| Garbage | Fixed (run): Mourner 9.3, Ringer 9.1, Sexton 10.0, Teller 11.1, Bidder 9.7 KB a frame, against 16. With five kindnesses and three of the well-remembered 11.7 to 12.9. With every kindness that shows, at its most, and six of them: 12.8 to 15.7 |
+| `?class=` undoing a coat | Fixed (run) |
+| Picture at half size without GPU times | Better, see A5 |
+| Test player standing still as the Bidder | Fixed (run): seed 1 finishes |
+| The Teller's hives while she is down | Fixed (read): they shut |
+| The Sexton below the floor | Still there, see A6 |
+
+### C. Checked and holds
+
+- **Older saves** (run): 40 full saves of version 2, written by the code of `72f83fb`, with all five classes, finished and unfinished nights, bundles, open chests and strengthened things. Every one reads back with nothing changed; ten of them also played for a second, kept, and sent round all five. Version 1 as well.
+- **Closing, dying and going on, at random** (run, 10,000 visits after fix 2): lamps, kindnesses, falls, candles, going on down, notices, changes of class, and the page closed at any point. Things, pennies, kindnesses, stubs, level, years, register, board and the other four are the same after each reload.
+- **In the browser** (run): two tabs, a nearly full store, a save that can't be read, one from a newer version, and changing coats, all as before.
+- **Sitting up without end** (run): what is found stops getting better after five candles, so nothing is cut down by the save; kindnesses stop at 40; a save is 3 KB in a sitting and 30 KB with all five full. The page is loaded anew at every stair, so nothing piles up from one to the next. At the 16th candle the dead have 290 times the health, which is what ends it.
+- **Half an hour in one fight with everything on** (run): 1.5 MB more held after 28 minutes, less each time; pictures, shapes and page elements stay as many as they were. At most 813 of 1,024 bodies and effects there; at most 130 in a played night.
+- **Every notice** (run): the test player finished 48 nights of 48, all 16 conditions with the Mourner and some with each other class. 60,000 boards written: no broken notice.
+- **Hitches** (run): nothing is compiled or created after loading, first night and later night, with every kindness and every trait.
+- **Drawing** (run): at most 94 draws and 0.86 M triangles in the heavy fight. Up to 85 stand within 20 m at the last lamp on some seeds; that was so before this stage.
+
+### Not checked
+
+The graphics card, and how it plays by hand.
 
 ## Pass 7: the save fixes, and the five classes on main at `72f83fb`
 
