@@ -51,9 +51,9 @@ const pictured = (id: string) => atlas?.keepsakes[id] ?? atlas?.keepsakes[findIt
 export const skillPicture = (id: string) => put(h('i', 'pic'), atlas?.skills[id]);
 /** A beloved thing has a string of small lights round it, one lit for each hundred it remembers, and glows more the more there are. */
 function lights(times: number) {
-  const el = h('span', 'dear'), way = `<rect x="7" y="7" width="86" height="86" rx="9" pathLength="${BELOVED.most}"`;
-  el.style.setProperty('--much', (times / BELOVED.most).toFixed(2));
-  el.innerHTML = `<svg viewBox="0 0 100 100">${way} class="all"/>${times > 0 ? `${way} class="lit" stroke-dasharray="${'0 1 '.repeat(times)}0 ${BELOVED.most * 2}"/>` : ''}</svg>`;
+  const el = h('span', 'dear'), way = `<rect x="7" y="7" width="86" height="86" rx="9" pathLength="${BELOVED.most}"`; // alloc-ok: when a page or a sheet is made
+  el.style.setProperty('--much', (times / BELOVED.most).toFixed(2)); // alloc-ok: as above
+  el.innerHTML = `<svg viewBox="0 0 100 100">${way} class="all"/>${times > 0 ? `${way} class="lit" stroke-dasharray="${'0 1 '.repeat(times)}0 ${BELOVED.most * 2}"/>` : ''}</svg>`; // alloc-ok: as above
   return el;
 }
 export function keepsakePicture(it: Item) {
