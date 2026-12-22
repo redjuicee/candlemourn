@@ -2,14 +2,14 @@
 //   node tools/art/icons/check.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { ITEMS, CHERISHED, SKILLS } from '../../../src/game/text.ts';
+import { ITEMS, CHERISHED, SKILL_PICTURES } from '../../../src/game/text.ts';
 
 const dir = new URL('../../../public/assets/icons/', import.meta.url);
 const a = JSON.parse(fs.readFileSync(new URL('atlas.json', dir), 'utf8'));
 const items = [...ITEMS, ...CHERISHED];
 const same = (have, want, what) => assert.deepEqual([...have].sort(), [...want].sort(), what);
 same(Object.keys(a.keepsakes), items.map((i) => i.id), 'keepsakes');
-same(Object.keys(a.skills), Object.keys(SKILLS), 'skills');
+same(Object.keys(a.skills), new Set(SKILL_PICTURES.flat()), 'skills');
 same(Object.keys(a.slots), new Set(items.map((i) => i.slot)), 'slots');
 same(Object.keys(a.things), ['penny', 'bundle', 'door'], 'things of the house');
 const cells = [a.keepsakes, a.skills, a.slots, a.things].flatMap((g) => Object.values(g));

@@ -69,24 +69,35 @@ Object.assign(globalThis, {
   addEventListener: listen, window: { addEventListener: listen }, document: { addEventListener: listen, hidden: false },
 });
 const { Keeper, load } = await import('../../src/engine/keep.ts');
+/** A page that has been opened, and she has gone in. */
+const goIn = (g: Game) => { load(false); const k = new Keeper(g); k.enter(); return k; };
 
 test('kept at once when she goes out, a little later for anything else', () => {
-  store.clear(); const { g, step } = home(8), k = new Keeper(g), saved = () => readSave(store.get(SAVE_KEY))!;
+  store.clear(); const { g, step } = home(8), k = goIn(g), saved = () => readSave(store.get(SAVE_KEY))!;
   assert.equal(saved().seed, 8, 'the abbey is known from the first moment'); k.frame(1000);
   const find = () => { g.ps.bag.push(thing(g, 1)); g.ps.itemsVersion++; step(); }; find(); k.frame(2000); assert.equal(saved().bag.length, 1); find(); k.frame(3000); assert.equal(saved().bag.length, 1, 'not more than every second and a half'); k.frame(3600); assert.equal(saved().bag.length, 2);
   Health.invuln[g.player] = 0; damage(g, g.player, -1, 1e6, 0, 0, 0, 0); step(2); assert.ok(g.ps.dead); k.frame(3616); assert.deepEqual([saved().bag.length, saved().bundle.length], [0, 2]);
 });
 
 test('a save that can not be written is told, one of a newer version is left alone, and the spare is there when the first is spoilt', () => {
-  store.clear(); room.full = true; const a = home(1).g; new Keeper(a); assert.equal(a.home.saveFailed, SaveTrouble.Full); room.full = false;
-  const newer = JSON.stringify({ ...toSave(a), v: 2, pennies: 77, more: 1 }); store.set(SAVE_KEY, newer); const kept = load(false)!; assert.equal(kept.pennies, 77);
-  const b = home(1, kept).g, k = new Keeper(b); b.ps.pennies = 5; k.now(); assert.equal(store.get(SAVE_KEY), newer); assert.equal(b.home.saveFailed, SaveTrouble.Newer);
+  store.clear(); room.full = true; const a = home(1).g; goIn(a); assert.equal(a.home.saveFailed, SaveTrouble.Full); room.full = false;
+  const newer = JSON.stringify({ ...toSave(a), v: 3, pennies: 77, more: 1 }); store.set(SAVE_KEY, newer); const kept = load(false)!; assert.equal(kept.pennies, 77);
+  const b = home(1, kept).g, k = goIn(b); b.ps.pennies = 5; k.now(); assert.equal(store.get(SAVE_KEY), newer); assert.equal(b.home.saveFailed, SaveTrouble.Newer);
   store.clear(); b.ps.pennies = 61; store.set(SAVE_KEY, JSON.stringify(toSave(b))); load(false); store.set(SAVE_KEY, '{"v":1,"pen'); assert.equal(load(false)!.pennies, 61); assert.equal(readSave(store.get(SPARE_KEY))!.pennies, 61);
   assert.equal(load(true), null);
 });
 
 test('two tabs: the one opened last goes on, the older one stops', () => {
-  store.clear(); const { g } = home(1), old = new Keeper(g); g.ps.pennies = 10; old.now(); assert.equal(load(false)!.pennies, 10);
-  const other = home(1, load(false)).g, young = new Keeper(other); other.ps.pennies = 500; young.now();
+  store.clear(); const { g } = home(1), old = goIn(g); g.ps.pennies = 10; old.now(); assert.equal(load(false)!.pennies, 10);
+  const other = home(1, load(false)).g, young = goIn(other); other.ps.pennies = 500; young.now();
   g.ps.pennies = 11; old.now(); assert.equal(load(false)!.pennies, 500); assert.equal(g.home.saveFailed, SaveTrouble.Elsewhere); assert.equal(other.home.saveFailed, SaveTrouble.None);
+});
+test('a second tab that is only looked at takes nothing over', () => {
+  store.clear(); const { g } = home(1), k = goIn(g); g.ps.pennies = 10; k.now();
+  load(false); new Keeper(home(1, load(false)).g).now();
+  g.ps.pennies = 11; k.now(); assert.equal(load(false)!.pennies, 11); assert.equal(g.home.saveFailed, SaveTrouble.None);
+});
+test('no room for the spare: the night is read all the same', () => {
+  store.clear(); const { g } = home(1), k = goIn(g); g.ps.pennies = 10; k.now();
+  room.full = true; assert.equal(load(false)!.pennies, 10); room.full = false;
 });

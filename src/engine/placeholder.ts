@@ -53,7 +53,7 @@ function pose(clip: string, bone: string, t: number, e: Euler, p: Vector3) {
 const LENGTH: Record<string, number> = { idle: 2.4, walk: 1.0, run: 0.7, circle: 1, hit: 0.3, death: 1.1, alert: 0.6, reap1: 0.45, reap2: 0.45, reap3: 0.65, lance: 0.45, censer: 0.6, snuff: 0.8, vigil: 0.6, dawnfall: 1.2, dash: 0.25, drink: 0.6, attack: 0.95, attack2: 0.95, sit: 1.6, rise: 1.2 };
 
 export function placeholderRig(model: number): Rig {
-  const spec = SPECS[model]!, inv = spec.map((b) => new Matrix4().makeTranslation(...b.at).invert());
+  const spec = SPECS[model] ?? SPECS[ModelId.Mourner]!, inv = spec.map((b) => new Matrix4().makeTranslation(...b.at).invert());
   const pos: number[] = [], nor: number[] = [], col: number[] = [], sur: number[] = [], skin: number[] = [], idx: number[] = [];
   const up = new Vector3(0, 1, 0), d = new Vector3(), q = new Quaternion(), m = new Matrix4(), mid = new Vector3();
   spec.forEach((b, i) => {

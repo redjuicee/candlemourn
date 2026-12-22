@@ -6,6 +6,7 @@ import { MAX_ENTITIES, type Query } from '../core/ecs.ts';
 import { damp, lerp, lerpAngle, saturate as clamp01 } from '../core/math.ts';
 import { Anim, Corpse, Fighter, Folk, Model, Motion, Transform } from '../game/components.ts';
 import { clipLength } from '../game/anim.ts';
+import { kitFor } from '../game/player/kits/index.ts';
 import { MODEL_FILES, ModelId } from '../game/ids.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
@@ -59,6 +60,16 @@ class Crowd extends Mesh { base = 0; tall = 1; casters = 0; whole = 0; private a
   override onAfterShadow = () => { this.count = this.all; this.geometry.setDrawRange(0, this.whole); };
 }
 
+/** Whoever can be played has no outline of her own. */
+/** By ClassId: madder red, verdigris, moss, honey, undertaker's white. What shows of the hero behind others: the body, then the edge. */
+const OWN: readonly (readonly [number, number, number, number, number, number])[] = [
+  [0.10, 0.004, 0.004, 0.95, 0.22, 0.07], [0.004, 0.055, 0.038, 0.18, 0.85, 0.52], [0.022, 0.05, 0.008, 0.5, 0.82, 0.18], [0.10, 0.055, 0.004, 1.05, 0.7, 0.12], [0.02, 0.034, 0.075, 0.5, 0.68, 1.1],
+];
+
+/** Her company, and what comes out of the dark with it: nothing about them glows, and what shows when they are struck or come and go is cold. Told to the shader as a glow of -1. */
+const COLD: ReadonlySet<number> = new Set([ModelId.Guest, ModelId.Horse]);
+const HEROES: ReadonlySet<number> = new Set([ModelId.Mourner, ModelId.Ringer, ModelId.Sexton, ModelId.Teller, ModelId.Bidder]);
+
 export class Characters implements Presenter {
   readonly name = 'characters';
   readonly rigs: Rig[] = [];
@@ -82,6 +93,7 @@ export class Characters implements Presenter {
   /** Everyone alive near the camera, drawn or not: for tests. */
   living = 0;
   private ghost!: Mesh; private readonly ghostRow = uniform(0, 'int') as N;
+  private readonly ghostFill = uniform(new Color(0.1, 0.004, 0.004)) as N; private readonly ghostRim = uniform(new Color(0.95, 0.22, 0.07)) as N;
   private readonly outlines: Mesh[] = []; private readonly outlineRow = uniform(0, 'int') as N; private readonly outlineOn = uniform(0) as N;
   private pointedAt = 0;
   /** Warm light of head flames and glowing wax. */
@@ -124,13 +136,13 @@ export class Characters implements Presenter {
       const low = (this.lying[id] = new Crowd(flat, wax));
       low.name = `fallen ${MODEL_FILES[id]}`; low.castShadow = false;
       for (const m of [mesh, low]) { m.tall = rig.height; m.frustumCulled = false; m.receiveShadow = true; m.count = m.casters = 1; m.matrixAutoUpdate = false; v.scene.add(m); }
-      if (id !== ModelId.Mourner) {
+      if (!HEROES.has(id)) {
         const o = (this.outlines[id] = new Mesh(g, line));
         o.name = `outline ${MODEL_FILES[id]}`; o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 28; v.fxScene.add(o);
       }
     });
-    this.ghost = new Mesh(this.rigs[ModelId.Mourner]!.geometry, hidden);
-    this.ghost.name = 'the Mourner behind others'; this.ghost.frustumCulled = false; this.ghost.matrixAutoUpdate = false; this.ghost.renderOrder = 27; v.fxScene.add(this.ghost);
+    this.ghost = new Mesh(this.rigs[kitFor(g.ps.cls).model]!.geometry, hidden);
+    this.ghost.name = 'the player behind others'; this.ghost.frustumCulled = false; this.ghost.matrixAutoUpdate = false; this.ghost.renderOrder = 27; v.fxScene.add(this.ghost);
   }
 
   /** Reads one row of the texture: where a point of the model is now, and which way a direction points. */
@@ -159,11 +171,11 @@ export class Characters implements Presenter {
   }
   /** A pale line round whoever the pointer is on. */
   private outline(v: View) { return this.overlay('outline', 0.03, this.outlineRow, (behind) => vec4(vec3(1.5, 1.05, 0.62).mul(smoothstep(0.07, 0.2, behind)).mul(this.outlineOn), 0), v); }
-  /** What others hide of the Mourner shows through them in her own red, with a thin warm edge. */
+  /** What others hide of the hero shows through them in the hero's own colour (OWN), with a thin bright edge. */
   private silhouette(v: View) {
     return this.overlay('hidden', 0, this.ghostRow, (behind, facing) => {
       const rim: N = saturate(facing.oneMinus()).toVar(), on: N = smoothstep(0.1, 0.35, behind.negate()).mul(smoothstep(0.5, 0.9, v.pipeline.notHero()));
-      return vec4(vec3(0.10, 0.004, 0.004).add(vec3(0.95, 0.22, 0.07).mul(rim.mul(rim).mul(rim))), 0.34).mul(on);
+      return vec4(this.ghostFill.add(this.ghostRim.mul(rim.mul(rim).mul(rim))), 0.34).mul(on);
     }, v);
   }
 
@@ -196,7 +208,7 @@ export class Characters implements Presenter {
     m.aoNode = color.a;
     m.roughnessNode = saturate(surface.x.add(noise.sub(0.5).mul(0.25))).clamp(0.12, 1);
     m.metalnessNode = surface.y;
-    const heat: N = max(flame, glow);
+    const heat: N = max(max(flame, glow), 0), cold: N = saturate(glow.mul(-4).sub(1));
     const nw: N = nWorld.div(max(nWorld.length(), 1e-5)).toVar();
     const toEye: N = cameraPosition.sub(positionWorld), eye: N = toEye.div(max(toEye.length(), 0.001));
     const rim: N = saturate(float(1).sub(saturate(dot(cameraViewMatrix.mul(vec4(eye, 0)).xyz, normalView)))).toVar();
@@ -212,8 +224,8 @@ export class Characters implements Presenter {
     m.emissiveNode = this.glowColor.mul(surface.z.mul(heat.mul(0.85).add(0.15)).add(inner))
       .add(key.mul(skinColor)).add(edgeLight.mul(back))
       // A blow lights the edge of the body for a moment, as if the wax were struck like a match. Never the whole of it.
-      .add(vec3(1, 0.46, 0.13).mul(flash).mul(rim.mul(rim).mul(1.9).add(skinColor.g.mul(0.5))).mul(mix(float(1), 0.4, hero)))
-      .add(vec3(1, 0.30, 0.05).mul(edge.mul(edge)).mul(1.5));
+      .add(mix(vec3(1, 0.46, 0.13), vec3(0.5, 0.6, 0.72), cold).mul(flash).mul(rim.mul(rim).mul(1.9).add(skinColor.g.mul(0.5))).mul(mix(float(1), 0.4, hero)))
+      .add(mix(vec3(1, 0.30, 0.05), vec3(0.24, 0.34, 0.5), cold).mul(edge.mul(edge)).mul(1.5));
     // Marks the Mourner's own pixels, so that what hides them can be told from themselves.
     m.outputNode = vec4(output.rgb, hero.oneMinus());
     return m;
@@ -267,7 +279,7 @@ export class Characters implements Presenter {
     this.tex.needsUpdate = true;
   }
 
-  /** The two overlays: whoever the pointer is on, and the Mourner behind others. */
+  /** The two overlays: whoever the pointer is on, and the hero behind others. */
   private marks(g: Game, dt: number) {
     const at = g.input.hover ? g.world.deref(g.input.hover) : -1, live = at >= 0 && at !== g.player && (g.world.has(at, Fighter) || g.world.has(at, Folk)) && !g.world.has(at, Corpse) && this.rowOf[at]! >= 0;
     if (live) { if (this.pointedAt !== g.input.hover) this.outlineOn.value *= 0.4; this.pointedAt = g.input.hover; }
@@ -276,7 +288,11 @@ export class Characters implements Presenter {
     if (row >= 0) this.outlineRow.value = row;
     for (let id = 0; id < this.outlines.length; id++) { const o = this.outlines[id]; if (o) o.visible = row >= 0 && Model.id[e] === id && this.outlineOn.value > 0.02; }
     const hero = g.player >= 0 ? this.rowOf[g.player]! : -1;
-    this.ghost.visible = hero >= 0; if (hero >= 0) this.ghostRow.value = hero;
+    this.ghost.visible = hero >= 0; if (hero < 0) return;
+    this.ghostRow.value = hero;
+    const own = OWN[g.ps.cls]!; this.ghostFill.value.setRGB(own[0], own[1], own[2]); this.ghostRim.value.setRGB(own[3], own[4], own[5]);
+    // She may have changed coats since: everybody's body is loaded.
+    const body = this.rigs[Model.id[g.player]!]!.geometry; if (this.ghost.geometry !== body) this.ghost.geometry = body;
   }
 
   private write(g: Game, e: number, row: number, alpha: number) {
@@ -293,7 +309,7 @@ export class Characters implements Presenter {
       data[o + 1] = ax * k * s; data[o + 9] = az * k * s;
     }
     data[o + 12] = hit; data[o + 13] = Math.max(Model.dissolve[e]!, this.gone[e]!); data[o + 14] = Model.flame[e]! * this.hush; data[o + 15] = Model.seed[e]!;
-    data[o + 16] = Model.glow[e]!; data[o + 17] = e === p ? 1 : 0;
+    data[o + 16] = COLD.has(Model.id[e]!) ? -1 : Model.glow[e]!; data[o + 17] = e === p ? 1 : 0;
     // Whoever stands between the camera and the Mourner steps back into the dark a little.
     let veil = 0;
     if (e !== p && p >= 0) {

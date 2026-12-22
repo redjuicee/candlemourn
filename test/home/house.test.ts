@@ -147,7 +147,7 @@ test('talking: a click walks to each of them, walking off ends it, no skill does
   while (reader.next()) if (g.events.type[reader.i] === Ev.Talk) said.push(g.events.c[reader.i]! * 10 + g.events.v[reader.i]!);
   assert.deepEqual(said, [11, 10, 21, 20, 31, 30, 41, 40, 11, 10, 11, 10]);
   const casts = g.events.reader(); g.ps.level = 8; g.ps.unlocked.fill(1); g.ps.flame = 100;
-  for (const b of [Button.Lance, Button.Censer, Button.Vigil, Button.Snuff, Button.Dawnfall, Button.Wickstep, Button.Chrism, Button.Stand | Button.Move]) { g.input.pressed = b; g.input.held = b; r.run(0.4); }
+  for (const b of [Button.Second, Button.Q, Button.E, Button.W, Button.R, Button.Step, Button.Drink, Button.Stand | Button.Move]) { g.input.pressed = b; g.input.held = b; r.run(0.4); }
   g.input.held = 0;
   while (casts.next()) assert.notEqual(g.events.type[casts.i], Ev.Cast);
   assert.ok(Fighter.side[r.who(2)] === 0 && !g.world.has(r.who(2), H));
@@ -158,4 +158,16 @@ test('a finished night is counted once, with its time', () => {
   r.run(0.3); r.pass(3); g.ps.godMode = true; r.run(3);
   const v = g.home.saveVersion; g.level.state = 'ended'; r.run(1);
   assert.equal(g.home.nightsDone, 2); assert.ok(g.home.best > 1 && g.home.best < 9); assert.equal(g.home.saveVersion, v + 1);
+});
+
+test('the five coats: she walks up to them, they are there until she turns away or puts the page down', () => {
+  const r = start(3, 2), { g, d } = r, h = d.home!;
+  r.run(0.2); assert.ok(g.home.inside && !g.home.coats);
+  r.click(h.pegs.x, h.pegs.z, r.door(4)); r.run(6);
+  assert.ok(g.home.coats, `at the coats, ${r.at(h.coats)} off`); assert.ok(r.at(h.coats) < 0.6); assert.equal(g.home.talking, 0);
+  g.commands.leave(); r.run(0.1); assert.ok(!g.home.coats, 'put down');
+  r.click(h.pegs.x, h.pegs.z, r.door(4)); r.run(0.5); assert.ok(g.home.coats, 'and taken up again from where she stands');
+  r.click(h.stand[2]!.x, h.stand[2]!.z, g.world.ref(r.who(2))); r.run(6); assert.ok(!g.home.coats); assert.equal(g.home.talking, 2, 'or somebody else is spoken to');
+  r.click(h.pegs.x, h.pegs.z, r.door(4)); r.run(6); assert.ok(g.home.coats); assert.equal(g.home.talking, 0);
+  r.pass(3); assert.ok(!g.home.inside && !g.home.coats, 'and nobody takes them along');
 });

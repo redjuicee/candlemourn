@@ -2,6 +2,7 @@ import type { Query } from '../core/ecs.ts';
 import { stepAnim } from './anim.ts';
 import { Anim, Corpse, Fighter, Health, Model, Transform } from './components.ts';
 import type { Game, System } from './game.ts';
+import { Side } from './ids.ts';
 import { fighters } from './spatial.ts';
 
 /** Speed of the world during hit-stop. Not zero, so that nothing looks broken and nobody divides by it. */
@@ -46,10 +47,16 @@ export class Simulation {
     g.input.pressed = 0;
     g.world.flush();
   }
+  /** Everybody alive but her, her company too: what the speed test counts, for they have to be drawn and thought for like the rest. */
+  countBodies() {
+    let n = 0;
+    for (let i = 0; i < this.living.count; i++) { const e = this.living.ids[i]!; if (e !== this.g.player && !this.g.world.has(e, Corpse)) n++; }
+    return n;
+  }
   /** Living, not yet finished enemies; for tests and the overlay. */
   countEnemies() {
     this.aliveCount = 0;
-    for (let i = 0; i < this.living.count; i++) { const e = this.living.ids[i]!; if (e !== this.g.player && !this.g.world.has(e, Corpse)) this.alive[this.aliveCount++] = e; }
+    for (let i = 0; i < this.living.count; i++) { const e = this.living.ids[i]!; if (Fighter.side[e] === Side.Dead && !this.g.world.has(e, Corpse)) this.alive[this.aliveCount++] = e; }
     return this.aliveCount;
   }
 }

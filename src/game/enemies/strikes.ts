@@ -1,12 +1,13 @@
 import { Ev, HitFlag } from '../../core/events.ts';
 import { Corpse, Fighter, Health, Transform } from '../components.ts';
 import { damage } from '../damage.ts';
+import { allies, blow, findAllies, resetAllies, strikeAllies } from './allies.ts';
 import type { Game } from '../game.ts';
 import { Side, SkillId, TelegraphShape } from '../ids.ts';
 
 /**
  * Every blow the dead land goes through here. `strike` paints the shape on the floor (Ev.Telegraph) and
- * remembers it; when its time comes the player is hurt only if they are standing in it. So nothing can
+ * remembers it; when its time comes the player, and whoever fights on her side, is hurt only if they are standing in it. So nothing can
  * hit without a warning, and the warning is never a lie.
  */
 const MAX = 96;
@@ -26,7 +27,7 @@ export interface EnemyHooks { fireProjectile: FireProjectile; addZone: AddZone }
 /** Result of the last landing for the boss: the owner (entity) whose strike last touched the player, by skill. */
 export const landed = { skill: 0, owner: -1, time: -1 };
 
-export function resetStrikes(g: Game) { live.fill(0); game = g; lastTick = -1; landed.skill = 0; landed.owner = -1; landed.time = -1; }
+export function resetStrikes(g: Game) { live.fill(0); resetAllies(g); game = g; lastTick = -1; landed.skill = 0; landed.owner = -1; landed.time = -1; }
 
 /** Whether a point is in a telegraphed shape. Exported so that tests, bots and effects agree with the game. */
 export function inShape(kind: number, sx: number, sz: number, ux: number, uz: number, size: number, second: number, px: number, pz: number): boolean {
@@ -80,6 +81,7 @@ export function stepStrikes(g: Game, addZone: AddZone) {
   if (game !== g || g.tick < lastTick) resetStrikes(g);
   if (g.tick === lastTick) return;
   lastTick = g.tick;
+  findAllies(g);
   const p = g.player;
   for (let i = 0; i < MAX; i++) {
     if (!live[i]) continue;
@@ -94,6 +96,10 @@ export function stepStrikes(g: Game, addZone: AddZone) {
     const k = g.events.emit(Ev.Impact, by, shape[i], skill[i], x[i], 0, z[i], r[i]);
     g.events.dx[k] = dx[i]!; g.events.dz[k] = dz[i]!;
     if (life[i]! > 0) addZone(g, SkillId.WaxPuddle, Side.Dead, by, x[i]!, z[i]!, puddle[i]!, life[i]!, dps[i]!, 0, 0, 0);
+    if (allies.count > 0) {
+      blow[0] = x[i]!; blow[1] = z[i]!; blow[2] = dx[i]!; blow[3] = dz[i]!; blow[4] = r[i]!; blow[5] = extra[i]!; blow[6] = dmg[i]!; blow[7] = push[i]!;
+      strikeAllies(g, by, shape[i]!, inShape);
+    }
     if (p < 0 || g.ps.dead) continue;
     const px = Transform.x[p]!, pz = Transform.z[p]!;
     if (!inShape(shape[i]!, x[i]!, z[i]!, dx[i]!, dz[i]!, r[i]!, extra[i]!, px, pz)) continue;

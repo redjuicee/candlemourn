@@ -5,9 +5,9 @@ import { Button, type Game } from '../game/game.ts';
 import { Side } from '../game/ids.ts';
 
 /** Mouse and keyboard to `g.input`. The pointer is turned into a floor point again every frame, because the camera moves under it. */
-const KEYS: Record<string, number> = { KeyQ: Button.Censer, KeyW: Button.Vigil, KeyE: Button.Snuff, KeyR: Button.Dawnfall, KeyF: Button.Stand, Space: Button.Wickstep, Digit1: Button.Chrism, ShiftLeft: Button.Stand, ShiftRight: Button.Stand };
+const KEYS: Record<string, number> = { KeyQ: Button.Q, KeyW: Button.W, KeyE: Button.E, KeyR: Button.R, KeyF: Button.Stand, Space: Button.Step, Digit1: Button.Drink, ShiftLeft: Button.Stand, ShiftRight: Button.Stand };
 /** By MouseEvent.button. */
-const BUTTONS: Record<number, number> = { 0: Button.Move, 2: Button.Lance };
+const BUTTONS: Record<number, number> = { 0: Button.Move, 2: Button.Second };
 export class Input {
   /** Pointer in device coordinates, -1..1. */
   nx = 0; ny = 0;
@@ -28,7 +28,7 @@ export class Input {
       at(e);
       // Let go outside the window, or swallowed by something else: nothing sticks.
       if ((e.buttons & 1) === 0) this.held &= ~Button.Move;
-      if ((e.buttons & 2) === 0) this.held &= ~Button.Lance;
+      if ((e.buttons & 2) === 0) this.held &= ~Button.Second;
     }, { passive: true });
     el.addEventListener('mousedown', (e) => { at(e); e.preventDefault(); el.focus(); if (!this.offUi && !this.blocked) this.down(BUTTONS[e.button] ?? 0); });
     window.addEventListener('mouseup', (e) => this.up(BUTTONS[e.button] ?? 0));
@@ -75,7 +75,7 @@ export class Input {
       if (g.home.inside) for (let n = 0; n < this.folk.count; n++) { const e = this.folk.ids[n]!, dx = hx - Transform.x[e]!, dz = hz - Transform.z[e]!, d = (dx * dx + dz * dz) / 0.64; if (d < bestD) { bestD = d; best = e; } }
       if (best < 0) for (let n = 0; n < this.doors.count; n++) {
         const e = this.doors.ids[n]!, at = Doorway.index[e]!, dx = hx - Transform.x[e]!, dz = hz - Transform.z[e]!, d = (dx * dx + dz * dz) / 0.81;
-        if (d < bestD && (at === 3 ? g.home.inside : g.level.lamps[at]?.lit === true)) { bestD = d; best = e; }
+        if (d < bestD && (at >= 3 ? g.home.inside : g.level.lamps[at]?.lit === true)) { bestD = d; best = e; }
       }
     }
     i.hover = g.world.ref(best);

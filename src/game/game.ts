@@ -3,6 +3,7 @@ import type { EventBus } from '../core/events.ts';
 import type { Rng } from '../core/math.ts';
 import type { DungeonData, Nav } from '../world/types.ts';
 import type { Place } from './ids.ts';
+import type { OwnSave } from './save.ts';
 
 /** Player input for one step, already turned into world terms. `pressed` bits are set for exactly one step. */
 export interface InputState {
@@ -13,12 +14,15 @@ export interface InputState {
   /** Bit per Button: held now / went down since the last step. */
   held: number; pressed: number;
 }
-export const Button = { Move: 1, Lance: 2, Censer: 4, Vigil: 8, Snuff: 16, Dawnfall: 32, Wickstep: 64, Chrism: 128, Stand: 256 } as const;
+/** By place on the bar (Bar in ids.ts), not by skill: every class has its own behind them. */
+export const Button = { Move: 1, Second: 2, Q: 4, W: 8, E: 16, R: 32, Step: 64, Drink: 128, Stand: 256 } as const;
 
 export interface Affix { stat: string; value: number; text: string }
 export interface Item { name: string; slot: number; rarity: number; level: number; line: string; affixes: Affix[]; effect: string | null; effectText: string; score: number;
   /** A number of its own that never changes and that no other thing has while the page is open. Commands are given it, so that they mean this one wherever it has got to. */
   uid: number;
+  /** ClassId of the only one who can use it, or -1. */
+  cls: number;
   /** Its id among ITEMS or CHERISHED in text.ts: for its picture and for saving. */
   base: string;
   /** Times strengthened, 0 to 5, and how often a line of it was changed. `affixes` already have the steps in them; `first` holds the values before any. */
@@ -30,6 +34,8 @@ export type Where = (typeof Where)[keyof typeof Where];
 
 /** The one player's state beyond components. The HUD reads it and never writes it. */
 export interface PlayerState {
+  /** ClassId. Set once, before the first step. */
+  cls: number;
   level: number; xp: number; xpNext: number;
   flame: number; flameMax: number;
   chrism: number; chrismMax: number;
@@ -80,6 +86,8 @@ export interface HomeState {
   cameBy: number;
   /** NpcId she stands with, 0 for nobody. */
   talking: number;
+  /** She stands at the five coats: somebody else may go in. */
+  coats: boolean;
   /** What each of them has out, by NpcId. Sold things wait in soldBack, newest first, each with what she was paid for it at the same place in soldFor (changed only in game/sold.ts). */
   shelf: Item[][]; soldBack: Item[]; soldFor: number[];
   /** What she dropped when she last went out, or null. */
@@ -88,8 +96,12 @@ export interface HomeState {
   told: number;
   /** Best night finished, and the shortest time, in seconds, 0 for none. */
   nightsDone: number; best: number;
+  /** She sits a night she has already finished once more: until its candle is out again, a visit goes on with it and not with the next. */
+  repeat: boolean;
   /** What this night has given so far, also before the page was opened again: starting the night over is no way to be paid twice. */
   tonight: Tonight;
+  /** Everybody who is not out tonight, by ClassId, as the save keeps them (OwnSave in save.ts). Nothing in the game looks inside. */
+  others: (OwnSave | null)[];
   /** Bumped when something worth saving changed; `saveAtOnce` when it must not wait for the next round. */
   saveVersion: number; saveAtOnce: number;
   /** Why this night is not being kept, or SaveTrouble.None. Set once and never taken back, so it can be told once. */

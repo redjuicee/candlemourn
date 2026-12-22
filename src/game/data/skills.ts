@@ -2,7 +2,11 @@
  * Every number of the Mourner and her skills. Metres, seconds, and damage at power 1 (level 1, no keepsakes).
  * `contact` and `total` are clip times from docs/ART.md: change them there first.
  */
-import { ModelId, SkillId } from '../ids.ts';
+import { classOfSkill, ModelId, SKILL_COUNT, SkillId } from '../ids.ts';
+import { BIDDER_PATCHES, BIDDER_SHOTS } from './bidder.ts';
+import { RINGER_PATCHES, RINGER_SHOTS } from './ringer.ts';
+import { SEXTON_PATCHES, SEXTON_SHOTS } from './sexton.ts';
+import { TELLER_PATCHES, TELLER_SHOTS } from './teller.ts';
 
 export const PLAYER = {
   /** Health at level 1 and what each level adds. */
@@ -33,11 +37,14 @@ export const PLAYER = {
   hurtShake: 0.08,
 } as const;
 
-/** The level at which a skill is learned. */
-export const UNLOCK: Readonly<Record<number, number>> = {
-  [SkillId.Reap]: 1, [SkillId.Lance]: 1, [SkillId.Wickstep]: 1, [SkillId.Chrism]: 1,
-  [SkillId.Censer]: 2, [SkillId.Snuff]: 3, [SkillId.Vigil]: 4, [SkillId.Dawnfall]: 5,
-};
+/** The level at which each place on the bar opens (Bar in ids.ts), the same for every class. */
+export const OPENS_AT = [1, 1, 2, 3, 4, 5, 1, 1] as const;
+/** What the Mourner has on her bar, by place. */
+export const MOURNER_BAR = [SkillId.Reap, SkillId.Lance, SkillId.Censer, SkillId.Snuff, SkillId.Vigil, SkillId.Dawnfall, SkillId.Wickstep, SkillId.Chrism] as const;
+/** The place of a player's skill on the bar, or -1. */
+export const placeOnBar = (skill: number) => (skill === SkillId.Chrism ? 7 : skill < 8 ? MOURNER_BAR.indexOf(skill as 1) : classOfSkill(skill) >= 0 && (skill & 7) < 7 ? skill & 7 : -1);
+/** The level at which a skill is learned, by SkillId. */
+export const UNLOCK: Readonly<Record<number, number>> = Object.fromEntries(Array.from({ length: SKILL_COUNT }, (_, id) => [id, placeOnBar(id)] as const).filter(([, at]) => at >= 0).map(([id, at]) => [id, OPENS_AT[at]!]));
 
 export const FLAME = {
   start: 60, max: 100,
@@ -169,13 +176,20 @@ export interface Shot {
   /** Radius of the damage where it ends, or 0. */
   readonly splash: number;
   /** SkillId of the patch it leaves, or 0. */
+  /** Share of its damage and fire that is left after each body it goes through. */
+  readonly through: number;
   readonly leaves: number; readonly leavesRadius: number; readonly leavesLife: number; readonly leavesDps: number;
 }
-const shot: Shot = { push: 0, flags: 0, gravity: 0, burnDps: 0, burnFor: 0, splash: 0, leaves: 0, leavesRadius: 0, leavesLife: 0, leavesDps: 0 };
+const shot: Shot = { push: 0, flags: 0, gravity: 0, burnDps: 0, burnFor: 0, splash: 0, through: 1, leaves: 0, leavesRadius: 0, leavesLife: 0, leavesDps: 0 };
+/** The shots and patches of the other classes, from their own files. */
+const OTHER_SHOTS: Readonly<Record<number, Partial<Shot>>> = { ...RINGER_SHOTS, ...SEXTON_SHOTS, ...TELLER_SHOTS, ...BIDDER_SHOTS };
+const OTHER_PATCHES: Readonly<Record<number, Partial<Patch>>> = { ...RINGER_PATCHES, ...SEXTON_PATCHES, ...TELLER_PATCHES, ...BIDDER_PATCHES };
 /** By SkillId. */
-export const SHOTS: readonly Shot[] = Array.from({ length: 40 }, (_, id) => {
+export const SHOTS: readonly Shot[] = Array.from({ length: SKILL_COUNT }, (_, id) => {
+  const own = OTHER_SHOTS[id];
+  if (own) return { ...shot, ...own };
   switch (id) {
-    case SkillId.Lance: return { ...shot, push: LANCE.push, burnDps: LANCE.burnDps, burnFor: LANCE.burnFor };
+    case SkillId.Lance: return { ...shot, push: LANCE.push, through: LANCE.through, burnDps: LANCE.burnDps, burnFor: LANCE.burnFor };
     // The wave of Una Slate's Bean Hook.
     case SkillId.Reap: return { ...shot, push: 4, burnDps: 5, burnFor: 2 };
     // Gravity as CHANDLER.gravity in data/enemies.ts. The rest only counts for a lob fired with damage of its own.
@@ -184,10 +198,15 @@ export const SHOTS: readonly Shot[] = Array.from({ length: 40 }, (_, id) => {
   }
 });
 
-/** What a patch on the floor does besides its damage: seconds between ticks, and speed for those inside (0: no change). */
-export interface Patch { readonly every: number; readonly slow: number }
+/**
+ * What a patch on the floor does besides its damage: seconds between ticks, and speed for those inside (0: no change).
+ * fire: whoever stands in it counts as burning. lures: the weak of the dead walk to it, as to a Vigil candle.
+ */
+export interface Patch { readonly every: number; readonly slow: number; readonly fire: boolean; readonly lures: boolean }
 /** By SkillId. */
-export const PATCHES: readonly Patch[] = Array.from({ length: 40 }, (_, id) => ({
+export const PATCHES: readonly Patch[] = Array.from({ length: SKILL_COUNT }, (_, id) => ({
   every: 0.25,
   slow: id === SkillId.Vigil ? VIGIL.slow : id === SkillId.WaxPuddle ? 0.8 : 0,
+  fire: id === SkillId.Vigil || id === SkillId.Wickstep, lures: id === SkillId.Vigil,
+  ...OTHER_PATCHES[id],
 }));

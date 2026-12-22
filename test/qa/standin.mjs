@@ -64,7 +64,7 @@ export class StandIn {
     return {
       time: this.time, state: this.level, place: 'stair', lampsLit: this.lamp.lit ? 1 : 0, kills: this.kills, lamps: [{ ...this.lamp }], arenaLamps: [place(this.arena, 190, 190)],
       player: { x: p.x, z: p.z, hp: p.hp, max: 100, clip: p.act ? Clip[p.act] : this.goal ? Clip.run : Clip.idle }, dead: p.hp <= 0, level: 1, flame: this.flame, light: this.gutter ? 3 : 9, chrism: this.chrism, steps: this.steps, bag: [],
-      input: { aimX: this.ptr.x + (this.has('aimOff') ? 0.6 : 0), aimZ: this.ptr.z, hover: 0, held: (this.held.left ? Button.Move : 0) | (this.held.q ? Button.Censer : 0) },
+      input: { aimX: this.ptr.x + (this.has('aimOff') ? 0.6 : 0), aimZ: this.ptr.z, hover: 0, held: (this.held.left ? Button.Move : 0) | (this.held.q ? Button.Q : 0) },
       foes: this.foes.map((f) => ({ ...f })), boss: this.phase ? 9 : 0, bossPhase: this.phase, start: { x: 20, z: 20 }, bossAt: { x: 200, z: 200 },
       view: { w: this.size[0], h: this.size[1], aspect: this.has('squash') ? 16 / 9 : this.size[0] / this.size[1] }, focus: 'view',
       visible: { title: UI.start, play: '', pause: UI.resume, dead: `${this.has('lampLine') ? DEATH_LINES[6] : DEATH_LINES[0]}\n${UI.getUp}`, word: NAME, ask: ENDING.prompt, end: ENDING.again }[this.screen],

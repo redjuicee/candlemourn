@@ -28,7 +28,7 @@ test('Reap: wide, wide, heavy; whole into the nearest, less into the rest; gives
 test('Cinder Lance: goes through all of them, once each, burns them, costs 12', () => {
   const { g, run } = arena(1, 7, []); plain(g); g.ps.flame = 60;
   const row = [23, 23.5, 24, 28, 32].map((x) => post(g, x, 20));
-  tap(g, Button.Lance, 30, 20); run(1);
+  tap(g, Button.Second, 30, 20); run(1);
   near(g.ps.flame, 60 - LANCE.cost);
   for (const e of row) assert.ok(Status.burnUntil[e]! > g.time);
   run(3.5);
@@ -39,30 +39,30 @@ test('Cinder Lance: goes through all of them, once each, burns them, costs 12', 
 test('Lance: held it goes on; without Flame it says no', () => {
   const { g, run } = arena(1, 7, []); g.ps.flame = 40;
   const from = g.events.head;
-  press(g, Button.Lance, 30, 20); run(3);
+  press(g, Button.Second, 30, 20); run(3);
   let casts = 0, denied = 0; const ev = g.events;
   for (let i = from; i < ev.head; i++) if (ev.c[i % 1024] === SkillId.Lance) { if (ev.type[i % 1024] === Ev.Cast) casts++; if (ev.type[i % 1024] === Ev.Denied) denied++; }
   assert.equal(casts, 3); assert.equal(denied, 0);
-  release(g, Button.Lance); g.ps.flame = 5; tap(g, Button.Lance, 30, 20); run(0.05);
+  release(g, Button.Second); g.ps.flame = 5; tap(g, Button.Second, 30, 20); run(0.05);
   assert.equal(ev.type[(ev.head - 1) % 1024], Ev.Denied);
 });
 
 test('Censer: turns as long as it is held, up to 1.6 s, and burns Flame by the second', () => {
   const { g, p, run } = arena(2, 7, []); plain(g); g.ps.flame = 90;
   const e = post(g, 22, 20), far = post(g, 24.5, 20), x = Transform.x[p]!;
-  press(g, Button.Censer, 10, 20); run(CENSER.longest + 0.1);
+  press(g, Button.Q, 10, 20); run(CENSER.longest + 0.1);
   near(1000 - Health.hp[e]!, CENSER.damage * 5 * (1 + PLAYER.powerPerLevel)); assert.equal(Health.hp[far], 1000);
   near(g.ps.flame, 90 - CENSER.cost - CENSER.perSecond * CENSER.longest, 0.03);
   assert.ok(g.ps.cooldown[SkillId.Censer]! > 1); assert.equal(Transform.x[p], x);
-  release(g, Button.Censer); run(1.6);
-  const hp = Health.hp[e]!; tap(g, Button.Censer, 10, 20); run(0.5);
+  release(g, Button.Q); run(1.6);
+  const hp = Health.hp[e]!; tap(g, Button.Q, 10, 20); run(0.5);
   near(hp - Health.hp[e]!, CENSER.damage * (1 + PLAYER.powerPerLevel));
 });
 
 test('Vigil: burns and slows whoever stands near it for six seconds', () => {
   const { g, run } = arena(4, 7, []); plain(g); g.ps.flame = 60;
   const e = post(g, 22.5, 20);
-  tap(g, Button.Vigil, 25, 20); run(1);
+  tap(g, Button.E, 25, 20); run(1);
   assert.equal(Status.slow[e], Math.fround(VIGIL.slow)); near(g.ps.flame, 35);
   run(6.5);
   near(1000 - Health.hp[e]!, VIGIL.dps * VIGIL.life * Fighter.power[g.player]!, 0.06);
@@ -72,53 +72,53 @@ test('Vigil: burns and slows whoever stands near it for six seconds', () => {
 test('Snuff: finishes what is under a quarter, gives its cost and half its cooldown back; never finishes Osmer', () => {
   const { g, run } = arena(3, 7, []); plain(g); g.ps.flame = 60;
   const strong = post(g, 21.7, 20, 1000);
-  tap(g, Button.Snuff, 21.7, 20, strong); run(0.6);
+  tap(g, Button.W, 21.7, 20, strong); run(0.6);
   near(1000 - Health.hp[strong]!, SNUFF.damage * 1.2); near(g.ps.flame, 60 - SNUFF.cost);
   g.ps.cooldown[SkillId.Snuff] = 0; run(0.3); Health.hp[strong] = 240; g.ps.flame = 60; const from = g.time;
-  tap(g, Button.Snuff, 21.7, 20, strong); run(0.45);
+  tap(g, Button.W, 21.7, 20, strong); run(0.45);
   assert.ok(g.world.has(strong, Corpse)); assert.ok(g.ps.flame >= 60, `${g.ps.flame}`);
   assert.ok(g.ps.cooldown[SkillId.Snuff]! <= SNUFF.cooldown / 2 && g.time > from);
   run(0.6); g.ps.cooldown[SkillId.Snuff] = 0;
   const boss = post(g, 21.7, 21.2, 1000, ModelId.Osmer, 1); Health.hp[boss] = 200;
-  tap(g, Button.Snuff, 21.7, 21.2, boss); run(0.6);
+  tap(g, Button.W, 21.7, 21.2, boss); run(0.6);
   near(Health.hp[boss]!, 200 - SNUFF.damage * 1.2);
 });
 
 test('Snuff steps in to a target a little too far away', () => {
   const { g, p, run } = arena(3, 7, []), e = post(g, 23.5, 20);
-  tap(g, Button.Snuff, 23.5, 20, e); run(0.5);
+  tap(g, Button.W, 23.5, 20, e); run(0.5);
   assert.ok(Health.hp[e]! < 1000); assert.ok(Transform.x[p]! > 21);
 });
 
 test('Dawnfall: all of it at once, near ones first, then dark for a while', () => {
   const { s, g, p, run } = arena(5, 7, []); plain(g); g.ps.flame = 100; g.ps.lanternRadius = 11;
   const a = post(g, 22, 20), b = post(g, 28, 20), c = post(g, 31, 20);
-  tap(g, Button.Dawnfall, 25, 20);
+  tap(g, Button.R, 25, 20);
   let ta = 0, tb = 0;
   for (let i = 0; i < 90; i++) { s.step(STEP); if (!ta && Health.hp[a]! < 1000) ta = i; if (!tb && Health.hp[b]! < 1000) tb = i; }
   assert.ok(ta > 30 && tb > ta + 5, `${ta} ${tb}`); assert.equal(Health.hp[c], 1000);
   near(1000 - Health.hp[a]!, 100 * DAWNFALL.damagePerFlame * 1.4);
   assert.ok(g.ps.flame < 4); run(1); assert.ok(g.ps.lanternRadius < 4.2, `${g.ps.lanternRadius}`); assert.ok(g.ps.lanternRadius >= 3.49);
-  g.ps.cooldown[SkillId.Dawnfall] = 0; g.ps.flame = 39; tap(g, Button.Dawnfall, 25, 20); s.step(STEP);
+  g.ps.cooldown[SkillId.Dawnfall] = 0; g.ps.flame = 39; tap(g, Button.R, 25, 20); s.step(STEP);
   assert.equal(g.events.type[(g.events.head - 1) % 1024], Ev.Denied); assert.ok(p >= 0);
 });
 
 test('Wickstep: 4.5 m through bodies, safe on the way, fire behind, two charges that come back', () => {
   const { s, g, p, run } = arena(1, 7, []);
   const e = post(g, 22, 20);
-  tap(g, Button.Wickstep, 30, 20); s.step(STEP);
+  tap(g, Button.Step, 30, 20); s.step(STEP);
   assert.ok(Health.invuln[p]! > g.time); run(0.3);
   near(Transform.x[p]!, 24.5, 0.01); assert.ok(Math.abs(Transform.z[p]! - 20) < 0.05); assert.equal(Motion.ghost[p], 0);
   const z = g.world.query(Zone).ids[0]!; near(Zone.len[z]!, WICKSTEP.length, 0.03); assert.ok(Health.hp[e]! < 1000);
-  tap(g, Button.Wickstep, 30, 20); run(0.3); assert.equal(g.ps.stepCharges, 0);
-  tap(g, Button.Wickstep, 30, 20); s.step(STEP); assert.equal(g.events.type[(g.events.head - 1) % 1024], Ev.Denied);
+  tap(g, Button.Step, 30, 20); run(0.3); assert.equal(g.ps.stepCharges, 0);
+  tap(g, Button.Step, 30, 20); s.step(STEP); assert.equal(g.events.type[(g.events.head - 1) % 1024], Ev.Denied);
   run(WICKSTEP.recharge); assert.equal(g.ps.stepCharges, 1); run(WICKSTEP.recharge); assert.equal(g.ps.stepCharges, 2);
 });
 
 test('Chrism heals, can be drunk on the move, and is not wasted on the well', () => {
   const { s, g, p, run } = arena(1, 7, []);
-  tap(g, Button.Chrism); s.step(STEP); assert.equal(g.ps.chrism, 3);
-  Health.hp[p] = 20; press(g, Button.Chrism | Button.Move, 30, 20); run(0.4);
+  tap(g, Button.Drink); s.step(STEP); assert.equal(g.ps.chrism, 3);
+  Health.hp[p] = 20; press(g, Button.Drink | Button.Move, 30, 20); run(0.4);
   assert.ok(Health.hp[p]! > 60); assert.equal(g.ps.chrism, 2); assert.ok(Transform.x[p]! > 20.8);
 });
 
@@ -184,7 +184,7 @@ test('a wave of the dead passes once, and whoever steps through it is safe', () 
   addWave(g, SkillId.TollSlam, e, 26, 20, 9, 8, 20, 5, 0, 0); run(0.5); assert.equal(Health.hp[p], hp);
   run(1); near(hp - Health.hp[p]!, 20, 0.1);
   addWave(g, SkillId.TollSlam, e, 26, 20, 9, 8, 20, 5, 0, 0);
-  const now = Health.hp[p]!; run(0.62); tap(g, Button.Wickstep, 26, 20); run(1); assert.equal(Health.hp[p], now);
+  const now = Health.hp[p]!; run(0.62); tap(g, Button.Step, 26, 20); run(1); assert.equal(Health.hp[p], now);
 });
 
 test('fire ticks twice a second for its time; losing poise staggers', () => {

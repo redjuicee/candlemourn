@@ -2,11 +2,15 @@
 import { Ev, HitFlag, type EventReader } from '../../src/core/events.ts';
 import { Corpse, Fighter, Health, Loot, Model, Transform } from '../../src/game/components.ts';
 import type { Game } from '../../src/game/game.ts';
-import { MODEL_FILES, PLACES, Side, SkillId, type Place } from '../../src/game/ids.ts';
+import { MODEL_FILES, PLACES, Side, type Place } from '../../src/game/ids.ts';
+import { MOURNER_BAR, placeOnBar } from '../../src/game/data/skills.ts';
 import type { Bot } from './player.ts';
+import { kitFor } from '../../src/game/player/kits/index.ts';
 import { onScreen, viewOf } from './eyes.ts';
 
 export const SKILLS = ['Reap', 'Lance', 'Censer', 'Vigil', 'Snuff', 'Dawnfall', 'Wickstep', 'Chrism'] as const;
+/** A skill of another class is counted under the Mourner's name for its place on the bar. */
+const byPlace = (skill: number) => SKILLS[MOURNER_BAR[placeOnBar(skill)]! - 1]!;
 const zeros = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
 export type Ending = 'finished' | 'no way forward' | 'no progress' | 'too long' | 'crashed';
 
@@ -110,7 +114,7 @@ export class Recorder {
     }
     if (ps.chrism < this.chrism) r.chrismUsed += this.chrism - ps.chrism;
     this.chrism = ps.chrism;
-    for (let i = 0; i < SKILLS.length; i++) if (ps.unlocked[i + 1] && r.unlockedAt[SKILLS[i]!] === -1) r.unlockedAt[SKILLS[i]!] = r.seconds;
+    for (let i = 0; i < SKILLS.length; i++) if (ps.unlocked[kitFor(ps.cls).bar[MOURNER_BAR.indexOf((i + 1) as 1)]!] && r.unlockedAt[SKILLS[i]!] === -1) r.unlockedAt[SKILLS[i]!] = r.seconds;
     if (this.bossAt >= 0) {
       const b = g.world.deref(g.level.boss);
       if (b >= 0) { const hp = Health.hp[b]! / Health.max[b]!; if (hp < this.bossHp) { this.bossHp = hp; this.progress(); } r.boss.lowestHp = Math.min(r.boss.lowestHp, hp); }
@@ -192,8 +196,8 @@ export class Recorder {
         r.boss.phases = [0, 0, 0]; this.progress(); this.best = Infinity; break;
       }
       case Ev.PlayerRespawn: this.progress(); this.best = Infinity; this.recent.length = 0; break;
-      case Ev.Cast: if (a === me && c >= SkillId.Reap && c <= SkillId.Chrism) r.casts[SKILLS[c - 1]!]!++; break;
-      case Ev.Denied: if (c >= SkillId.Reap && c <= SkillId.Chrism) r.denied[SKILLS[c - 1]!]!++; break;
+      case Ev.Cast: if (a === me && placeOnBar(c) >= 0) r.casts[byPlace(c)]!++; break;
+      case Ev.Denied: if (placeOnBar(c) >= 0) r.denied[byPlace(c)]!++; break;
       case Ev.LevelUp: r.levelUps.push(r.seconds); break;
       case Ev.LootDrop: {
         // Something thrown out of a full bag is not a new find.

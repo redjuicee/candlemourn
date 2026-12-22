@@ -6,6 +6,7 @@
 @import "./look/tokens.css";
 @import "./look/frame.css";
 @import "./pages/pages.css";
+@import "./who.css";
 :root {
   color-scheme: dark;
   font-size: clamp(8.75px, min(100vw / 192, 100vh / 108), 24px);
@@ -431,6 +432,7 @@ input[type=range]:focus-visible { outline: .15rem solid rgba(255,154,60,.75); ou
 #loading::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #050403; transition: opacity 2.6s; }
 #loading.ready::before { opacity: 0; }
 #loading.failed .meaning { display: none; }
+#loading .other { margin-top: .4rem; min-width: 26rem; }
 #loading .start { margin-top: 2.2rem; min-width: 26rem; min-height: 5.8rem; font-size: 2.6rem; }
 /* No room for the word: the number says at which level it opens. */
 @media (max-height: 500px) { .skill.locked .left::before { content: none; } }

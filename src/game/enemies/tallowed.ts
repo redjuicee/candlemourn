@@ -1,9 +1,9 @@
 import { angleDelta } from '../../core/math.ts';
 import { play } from '../anim.ts';
-import { Anim, Brain, Corpse, Model, Motion, Transform } from '../components.ts';
+import { Anim, Brain, Corpse, Fighter, Model, Motion, Transform } from '../components.ts';
 import { CROWD, ENEMIES, LURE } from '../data/enemies.ts';
 import type { Game } from '../game.ts';
-import { Clip, SkillId, TelegraphShape } from '../ids.ts';
+import { Clip, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { fighters } from '../spatial.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
 import { placeRadius } from './crowd.ts';
@@ -42,9 +42,11 @@ export function tallowed(g: Game, e: number) {
   if (Mind.ring[e]! < 0) {
     // Still on the way in: straight at where you are heading, or round the corner.
     towards(g, e, 0.4);
-    wish[0] = heading.x; wish[1] = heading.z; wish[2] = heading.left > 1 ? speed : 0; wish[3] = 8; wish[4] = CROWD.air;
+    wish[0] = heading.x; wish[1] = heading.z; wish[2] = heading.left > (Mind.ally[e] !== 0 ? ctx.pr + 0.85 : 1) ? speed : 0; wish[3] = 8; wish[4] = CROWD.air;
     steer(g, e);
-    faceTravel(e); gait(e);
+    // Beside one of her company there are no places: it stands where it can reach, and turns after that one.
+    if (Mind.ally[e] !== 0 && heading.left < s.attack.reach + 0.5) facePlayer(e); else faceTravel(e);
+    gait(e);
     return;
   }
   inRing(g, e);
@@ -104,7 +106,7 @@ function inRing(g: Game, e: number) {
 /** Nobody of their own in the way: they do not throw themselves into each other's backs. */
 function roomToFall(g: Game, e: number, x: number, z: number) {
   const n = fighters.near((x + ctx.px) * 0.5, (z + ctx.pz) * 0.5, 0.75);
-  for (let i = 0; i < n; i++) { const o = fighters.found[i]!; if (o !== e && o !== g.player && !g.world.has(o, Corpse)) return false; }
+  for (let i = 0; i < n; i++) { const o = fighters.found[i]!; if (o !== e && Fighter.side[o] === Side.Dead && !g.world.has(o, Corpse)) return false; }
   return true;
 }
 

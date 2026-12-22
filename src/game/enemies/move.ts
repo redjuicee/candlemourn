@@ -5,14 +5,14 @@ import { CROWD, ENEMIES, SLOW_WAX } from '../data/enemies.ts';
 import type { Game } from '../game.ts';
 import { Clip } from '../ids.ts';
 import { fighters } from '../spatial.ts';
-import { ctx, isTallowed, Mind } from './mind.ts';
+import { ctx, her, isTallowed, Mind } from './mind.ts';
 
 const out = new Float32Array(2);
 
 /** The Kitchen Lamp's slow wax. Slow and stun from Status act on Motion in the status system, not here. */
 export function pace(e: number): number {
   if (!ctx.slowWax) return 1;
-  const x = Transform.x[e]! - ctx.px, z = Transform.z[e]! - ctx.pz;
+  const x = Transform.x[e]! - her.x, z = Transform.z[e]! - her.z;
   return x * x + z * z < ctx.lantern * ctx.lantern ? SLOW_WAX : 1;
 }
 
@@ -25,7 +25,7 @@ function crowding(g: Game, e: number) {
   let pushX = 0, pushZ = 0;
   for (let i = 0; i < n; i++) {
     const o = fighters.found[i]!;
-    if (o === e || o === g.player || g.world.has(o, Corpse)) continue;
+    if (o === e || o === g.player || o === ctx.target || g.world.has(o, Corpse)) continue;
     const dx = x - Transform.x[o]!, dz = z - Transform.z[o]!, reach = r + Motion.radius[o]! + air, d2 = dx * dx + dz * dz;
     if (d2 >= reach * reach) continue;
     const d = Math.sqrt(d2);

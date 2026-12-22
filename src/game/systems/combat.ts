@@ -16,9 +16,10 @@ import { angleDelta, clamp } from '../../core/math.ts';
 import { Corpse, Fighter, Model, Motion, Projectile, Status, Transform, Zone } from '../components.ts';
 import { burn, damage, slow, stun } from '../damage.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
-import { HITSTOP, LANCE, PATCHES, PLAYER, POISE, SHOTS, isBoss } from '../data/skills.ts';
+import { HITSTOP, PATCHES, PLAYER, POISE, SHOTS, isBoss } from '../data/skills.ts';
 import type { Game, System } from '../game.ts';
-import { Side, SkillId } from '../ids.ts';
+import { Side, SKILL_COUNT, SkillId } from '../ids.ts';
+import { kit } from '../player/state.ts';
 import { fighters } from '../spatial.ts';
 
 /** Widest body in the game, so that a search by centres misses nobody. */
@@ -192,6 +193,7 @@ function stepProjectile(g: Game, e: number, dt: number) {
       if (strike(g, owner, t, Projectile.damage[e]!, how.flags, ux, uz, how.push) <= 0) continue;
       remember(g, e, t);
       const finished = g.world.has(t, Corpse);
+      if (owner === g.player) kit.shotHit?.(g, e, t);
       if (!finished && how.burnFor > 0) burn(g, t, owner, how.burnDps * Projectile.data[e]!, how.burnFor);
       const splits = finished && skill === SkillId.Lance && owner === g.player && Projectile.lastHit[e] === 0 && hasEffect(g.ps, EffectBit.lanceFork);
       if (splits || Projectile.pierce[e]! <= 0) {
@@ -200,7 +202,7 @@ function stepProjectile(g: Game, e: number, dt: number) {
         return;
       }
       Projectile.pierce[e] = Projectile.pierce[e]! - 1;
-      if (skill === SkillId.Lance) { Projectile.damage[e] = Projectile.damage[e]! * LANCE.through; Projectile.data[e] = Projectile.data[e]! * LANCE.through; }
+      if (how.through < 1) { Projectile.damage[e] = Projectile.damage[e]! * how.through; Projectile.data[e] = Projectile.data[e]! * how.through; }
     }
   }
   if (stop || Projectile.life[e]! <= 0) land(g, e, owner);
@@ -238,14 +240,16 @@ export function addZone(g: Game, skill: number, side: number, owner: number, x: 
 }
 
 /** Patches of one kind overlap (two candles, a crossed fire line, a floor full of wax) but hurt a body only once per tick. By body and skill. */
-const lastTick = new Float32Array(MAX_ENTITIES * 40);
+const lastTick = new Float32Array(MAX_ENTITIES * SKILL_COUNT);
+/** When a body last stood in fire on the floor. */
+const scorched = new Float32Array(MAX_ENTITIES);
 
 /** Whether one of the dead is on fire within `r` of a spot: lit by a Lance, or standing in her fire. */
 export function burningNear(g: Game, x: number, z: number, r: number): boolean {
   const n = fighters.near(x, z, r), since = g.time - 0.4;
   for (let i = 0; i < n; i++) {
     const e = fighters.found[i]!;
-    if (isFoe(g, e, Side.Mourner) && (Status.burnUntil[e]! > g.time || lastTick[e * 40 + SkillId.Vigil]! > since || lastTick[e * 40 + SkillId.Wickstep]! > since)) return true;
+    if (isFoe(g, e, Side.Mourner) && (Status.burnUntil[e]! > g.time || scorched[e]! > since)) return true;
   }
   return false;
 }
@@ -260,10 +264,10 @@ function stepZone(g: Game, e: number, dt: number) {
   Zone.tick[e] = Zone.tick[e]! + how.every;
   const n = Zone.len[e]! > 0 ? collectLine(g, side, x, z, Zone.dx[e]!, Zone.dz[e]!, Zone.len[e]!, Zone.radius[e]!) : collectCircle(g, side, x, z, Zone.radius[e]!);
   for (let i = 0; i < n; i++) {
-    const t = hits[i]!, k = t * 40 + skill;
+    const t = hits[i]!, k = t * SKILL_COUNT + skill;
     if (how.slow > 0) slow(g, t, how.slow, how.every + 0.1);
     if (g.time - lastTick[k]! < how.every * 0.9) continue;
-    if (Zone.dps[e]! > 0 && damage(g, t, owner, Zone.dps[e]! * how.every, HitFlag.Burn, 0, 0, 0) > 0) lastTick[k] = g.time;
+    if (Zone.dps[e]! > 0 && damage(g, t, owner, Zone.dps[e]! * how.every, HitFlag.Burn, 0, 0, 0) > 0) { lastTick[k] = g.time; if (how.fire) scorched[t] = g.time; }
   }
 }
 
@@ -273,11 +277,11 @@ class Wave {
   live = false; skill = 0; side = 0; owner = 0; x = 0; z = 0; r = 0; max = 0; speed = 0; amount = 0; push = 0; stun = 0; flags = 0; delay = 0;
   readonly done = new Uint8Array(MAX_ENTITIES);
 }
-const waves = [new Wave(), new Wave(), new Wave(), new Wave(), new Wave(), new Wave()];
+const waves = Array.from({ length: 14 }, () => new Wave());
 
 /**
  * A ring that grows from (x, z) and hits every body of the other side once as it passes.
- * Emits Impact when it starts, with v = radius and w = seconds to get there. False when all six rings are in use.
+ * Emits Impact when it starts, with v = radius and w = seconds to get there. False when all fourteen rings are in use.
  */
 export function addWave(g: Game, skill: SkillId, owner: number, x: number, z: number, radius: number, speed: number, amount: number, push: number, stunFor: number, flags: number, delay = 0): boolean {
   for (let i = 0; i < waves.length; i++) {
@@ -308,6 +312,7 @@ function stepWave(g: Game, w: Wave, dt: number) {
     if (w.done[t] || d + Motion.radius[t]! < before - 0.2) continue;
     if (strike(g, owner, t, w.amount, w.flags, d > 1e-3 ? dx / d : 0, d > 1e-3 ? dz / d : 1, w.push) <= 0) continue;
     w.done[t] = 1;
+    if (owner === g.player) kit.waveHit?.(g, w.skill, t);
     if (w.stun > 0 && !isBoss(Model.id[t]!)) stun(g, t, w.stun);
   }
   if (w.r >= w.max) w.live = false;
@@ -321,7 +326,7 @@ export const combatSystem: System = {
     shots = g.world.query(Transform, Projectile);
     zones = g.world.query(Transform, Zone);
     stopBucket = HITSTOP.bucket; shakeUntil = 0;
-    lastTick.fill(-10);
+    lastTick.fill(-10); scorched.fill(-10);
     for (let i = 0; i < waves.length; i++) waves[i]!.live = false;
   },
   step(g, dt) {
