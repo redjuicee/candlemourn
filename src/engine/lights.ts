@@ -20,7 +20,7 @@ type N = any;
  */
 /** One less than a byte holds: 255 marks an empty place in a tile. */
 export const MAX_LIGHTS = 255;
-const ANGLES = 256;
+export const ANGLES = 256;
 const GRID = 28;
 const CELL = 2;
 const MAX_PER_CELL = 8;
@@ -71,7 +71,7 @@ export class LightGrid {
   private readonly cells = new Uint8Array(GRID * MAX_PER_CELL * GRID * 2);
   /** Per tile: how strong the best light is that found no place in its list. */
   private readonly left = new Float32Array(GRID * GRID);
-  private readonly polar = new Uint8Array(ANGLES * MAX_LIGHTS * 2);
+  readonly polar = new Uint8Array(ANGLES * MAX_LIGHTS * 2);
   private readonly dataTex = new DataTexture(this.data, MAX_LIGHTS, 2, RGBAFormat, FloatType);
   private readonly cellTex = new DataTexture(this.cells, GRID * MAX_PER_CELL, GRID, RGFormat, UnsignedByteType);
   private readonly polarTex = new DataTexture(this.polar, ANGLES, MAX_LIGHTS, RGFormat, UnsignedByteType);
@@ -91,7 +91,9 @@ export class LightGrid {
   private readonly near = new Int32Array(16);
   private readonly nearD = new Float32Array(16);
   private readonly chosen = new Uint8Array(MAX_LIGHTS);
-  private readonly row = new Float32Array(ANGLES);
+  /** How far each light's rays get before a wall or a pillar, and where it stood when they were traced. */
+  private readonly rows = Array.from({ length: MAX_LIGHTS }, () => new Float32Array(ANGLES)); // alloc-ok: once
+  private readonly tracedX = new Float32Array(MAX_LIGHTS); private readonly tracedZ = new Float32Array(MAX_LIGHTS); private readonly tracedR = new Float32Array(MAX_LIGHTS);
   private readonly rowBodies = new Float32Array(ANGLES);
 
   constructor() {
@@ -180,7 +182,9 @@ export class LightGrid {
       data[o2] = this.r[i]! * lum; data[o2 + 1] = this.g[i]! * lum; data[o2 + 2] = this.b[i]! * lum; data[o2 + 3] = fl & LightFlag.NoShadow ? -this.soft[i]! : this.soft[i]!; // the sign says whether it casts shadows
       if (!(fl & LightFlag.NoShadow)) {
         const live = this.chosen[i] === 1;
-        if (live || this.dirty[i]) { this.trace(i, live); this.dirty[i] = 0; }
+        // Walls and pillars only when the light, or they, have moved; the bodies in its way each frame.
+        const moved = this.dirty[i] === 1 || Math.abs(this.tracedX[i]! - lx) + Math.abs(this.tracedZ[i]! - lz) > 0.02 || this.tracedR[i] !== rad;
+        if (live || this.dirty[i]) { this.trace(i, live, moved); this.dirty[i] = 0; }
       }
       const bright = (this.r[i]! + this.g[i]! + this.b[i]!) * lum;
       const x0 = Math.max(0, Math.floor((lx - rad - ox) / CELL)), x1 = Math.min(GRID - 1, Math.floor((lx + rad - ox) / CELL));
@@ -234,8 +238,17 @@ export class LightGrid {
   }
 
   /** Traces one light's 256 rays through the wall grid, then narrows them by pillars and characters. */
-  private trace(i: number, bodies: boolean) {
-    const lx = this.x[i]!, lz = this.z[i]!, range = this.radius[i]!, { solid, solidW: W, solidH: H, row, rowBodies } = this;
+  private trace(i: number, bodies: boolean, walls: boolean) {
+    const range = this.radius[i]!, { rowBodies } = this, row = this.rows[i]!;
+    this.from[0] = this.x[i]!; this.from[1] = this.z[i]!; this.from[2] = range;
+    if (walls) { this.wallsFrom(i, row); this.tracedX[i] = this.x[i]!; this.tracedZ[i] = this.z[i]!; this.tracedR[i] = range; }
+    rowBodies.set(row);
+    if (bodies && this.flags[i]! & LightFlag.CharacterShadows) for (let p = 0; p < this.bodyCount; p++) if (i !== this.carried || p !== this.carrier) this.circle(this.bodies, p, rowBodies);
+    const o = i * ANGLES * 2, k = 255 / range;
+    for (let a = 0; a < ANGLES; a++) { this.polar[o + a * 2] = Math.min(255, row[a]! * k); this.polar[o + a * 2 + 1] = Math.min(255, rowBodies[a]! * k); }
+  }
+  private wallsFrom(i: number, row: Float32Array) {
+    const lx = this.x[i]!, lz = this.z[i]!, range = this.radius[i]!, { solid, solidW: W, solidH: H } = this;
     const cx0 = Math.floor(lx), cz0 = Math.floor(lz);
     for (let a = 0; a < ANGLES; a++) {
       const dx = COS[a]!, dz = SIN[a]!;
@@ -251,12 +264,7 @@ export class LightGrid {
       }
       row[a] = hit;
     }
-    this.from[0] = lx; this.from[1] = lz; this.from[2] = range;
     for (let p = 0; p < this.pillarCount; p++) this.circle(this.pillars, p, row);
-    rowBodies.set(row);
-    if (bodies && this.flags[i]! & LightFlag.CharacterShadows) for (let p = 0; p < this.bodyCount; p++) if (i !== this.carried || p !== this.carrier) this.circle(this.bodies, p, rowBodies);
-    const o = i * ANGLES * 2, k = 255 / range;
-    for (let a = 0; a < ANGLES; a++) { this.polar[o + a * 2] = Math.min(255, row[a]! * k); this.polar[o + a * 2 + 1] = Math.min(255, rowBodies[a]! * k); }
   }
 
   /**
