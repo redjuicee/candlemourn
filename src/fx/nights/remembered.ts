@@ -88,7 +88,7 @@ export class Remembered {
         break;
       case Trait.toldNot: p.ring(mote, 14, x, y + 0.15, z, 0.7, 0.2, 2.6, 1.2); fx.stamp(D.Shock, x, y, z, 1.5, 0, 1, 0.2, c, 0.8, 0, 0.5); break;
       case Trait.late: p.ring(R.dust, 8, x, y + 0.15, z, 0.3, 1.4, 0.2, 0.8); p.burst(streak, 12, x, y + 0.8, z, 0.3, 1, 0.2, -dx * 5, -dz * 5); break;
-      case Trait.knewAll: for (let s = 0; s < 3; s++) fx.stamp(D.Shock, x, y, z, (r > 0 ? r : 7) * (0.5 + s * 0.25), 0, 1, 0.1, c, 1.1 - s * 0.25, 0, 0.8, s * 0.17); p.burst(mote, 18, x, y + 1.8, z, 0.3, 1.8, 1.4); fx.lights.flash(x, y + 2, z, c, 2.4, 7, 0.7); break;
+      case Trait.knewAll: for (let s = 0; s < 3; s++) fx.stamp(D.Shock, x, y, z, Math.min(8, r > 0 ? r : 7) * (0.55 + s * 0.22), 0, 1, 0.05, c, 0.5 - s * 0.12, 0, 0.9, s * 0.35); p.burst(mote, 18, x, y + 1.8, z, 0.3, 1.8, 1.4); fx.lights.flash(x, y + 2, z, c, 2.4, 7, 0.7); break;
       case Trait.letGo: case Trait.temper: {
         if (wait <= 0 && k === Trait.temper) { this.bang(x, y, z, r > 0 ? r : 3); break; }
         this.wait(g, k, live ? e : -1, x, z, r > 0 ? r : k === Trait.temper ? 3 : 6, wait > 0 ? wait : 0.7);

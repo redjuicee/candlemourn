@@ -44,12 +44,12 @@ export class Kindnesses {
   private readonly tColor: Rgb[] = new Array<Rgb>(THREADS).fill(HERS); private tNext = 0;
   private readonly sOn = new Float32Array(SHAFTS); private readonly sx = new Float32Array(SHAFTS); private readonly sz = new Float32Array(SHAFTS); private readonly sTo = new Int32Array(SHAFTS); private sNext = 0;
   private readonly hOn = new Float32Array(CHAIRS); private readonly hFor = new Float32Array(CHAIRS); private readonly hx = new Float32Array(CHAIRS); private readonly hz = new Float32Array(CHAIRS); private readonly hRot = new Float32Array(CHAIRS); private readonly hBy = new Int32Array(CHAIRS); private hNext = 0;
-  /** The first one is free: how long since it held (or -1). One more log: the same. Then: how much of the small lights there is. */
-  private readonly m = new Float32Array([-1, -1, 0]);
+  /** The first one is free: how long since it held (or -1). One more log: the same. Then: how much of the small lights there is, and how much has gone off just now: a crowd going down together is not to be a white wall. */
+  private readonly m = new Float32Array([-1, -1, 0, 0]);
   private bodies: Query | null = null; private world: Game['world'] | null = null;
 
   constructor(fx: Fx, chairs: Props) { this.fx = fx; this.props = chairs; }
-  clear() { this.tOn.fill(0); this.sOn.fill(0); this.hOn.fill(0); this.m[0] = this.m[1] = -1; this.m[2] = 0; }
+  clear() { this.tOn.fill(0); this.sOn.fill(0); this.hOn.fill(0); this.m[0] = this.m[1] = -1; this.m[2] = this.m[3] = 0; }
 
   /** From (x, y, z) to somebody, or to where dx/dz point. */
   thread(g: Game, x: number, y: number, z: number, to: number, ex: number, ez: number, c: Rgb) {
@@ -61,14 +61,17 @@ export class Kindnesses {
     const b = g.events, fx = this.fx, p = fx.parts, a = b.a[i]!, k = b.c[i]!, dx = b.dx[i]!, dz = b.dz[i]!, r = b.v[i]!, who = a >= 0 && g.world.isAlive(a) ? a : -1, y = who >= 0 ? Transform.y[who]! : 0;
     // Some are done to somebody and some in a place: whichever it is, the place is known.
     const some = b.x[i] !== 0 || b.z[i] !== 0, x = some ? b.x[i]! : who >= 0 ? Transform.x[who]! : fx.px, z = some ? b.z[i]! : who >= 0 ? Transform.z[who]! : fx.pz;
+    // What comes often is smaller the more of it there is.
+    let few = 1;
+    if (k === Kind.chestnuts || k === Kind.thread || k === Kind.window || k === Kind.smallLights || k === Kind.nettles || k === Kind.elbows) { few = 1 / (1 + this.m[3]! * 0.45); this.m[3] = Math.min(12, this.m[3]! + 1); }
     switch (k) {
       case Kind.chestnuts: {
         // It pops: a crack of light, brown shells flying, a small ring as wide as it reaches.
         const R0 = r > 0 ? r : KINDNESS.chestnuts.radius;
-        p.spawn(goldFlare, x, y + 0.7, z, 0, 0, 0, 1.15); p.burst(R.fireSmall, 5, x, y + 0.6, z, 0.12, 2, 0.6); p.ring(goldSpark, 16, x, y + 0.6, z, 0.2, R0 * 3, 1.6, 1.1); p.burst(R.ember, 5, x, y + 0.6, z, 0.2, 1.5, 1);
-        fx.solids.chips(SHELL_BROWN, 0.5, 7, x, y + 0.7, z, y, 0, 0, 4, 3.4, 0.1, 1.8);
-        fx.stamp(D.Shock, x, y, z, R0 * 1.05, 0, 1, 0.22, HERS, 0.55, 0.08, 0.34);
-        fx.lights.flash(x, y + 1, z, HERS, 1.2, R0 * 1.5, 0.2);
+        p.spawn(goldFlare, x, y + 0.7, z, 0, 0, 0, 0.35 + 0.6 * few); p.burst(R.fireSmall, 4 * few, x, y + 0.6, z, 0.12, 2, 0.6); p.ring(goldSpark, 4 + 9 * few, x, y + 0.6, z, 0.2, R0 * 3, 1.6, 0.9); p.burst(R.ember, 4, x, y + 0.6, z, 0.2, 1.5, 1);
+        fx.solids.chips(SHELL_BROWN, 0.5, 3 + 4 * few, x, y + 0.7, z, y, 0, 0, 4, 3.4, 0.1, 1.8);
+        fx.stamp(D.Shock, x, y, z, R0 * 1.05, 0, 1, 0.12, HERS, 0.34 * few, 0.04, 0.24);
+        if (few > 0.4) fx.lights.flash(x, y + 1, z, HERS, 1.1 * few, R0 * 1.5, 0.2);
         break;
       }
       case Kind.thread: {
@@ -76,7 +79,7 @@ export class Kindnesses {
         const from = b.y[i]! > 0 ? b.y[i]! : 1, far = r > 0 ? r : 3, tx = who >= 0 ? Transform.x[who]! : x + dx * far, tz = who >= 0 ? Transform.z[who]! : z + dz * far;
         const near = Math.abs(tx - x) + Math.abs(tz - z) < 0.2; // the event stands where it arrives: then it comes from the way it points
         this.thread(g, near ? x - dx * far : x, from, near ? z - dz * far : z, who, tx, tz, PALE_GOLD);
-        p.spawn(goldFlare, tx, 1.05, tz, 0, 0, 0, 0.9); p.burst(goldSpark, 6, tx, 1.05, tz, 0.05, 2.4, 1);
+        p.spawn(goldFlare, tx, 1.05, tz, 0, 0, 0, 0.3 + 0.5 * few); p.burst(goldSpark, 2 + 4 * few, tx, 1.05, tz, 0.05, 2.4, 1);
         break;
       }
       case Kind.milk: p.burst(milkDrop, 7, x, y + 1.1, z, 0.1, 1.7, 1.6, dx * 1.2, dz * 1.2); p.burst(milkMist, 2, x, y + 0.9, z, 0.2, 0.4, 0); break;
@@ -95,8 +98,8 @@ export class Kindnesses {
         p.ring(R.dust, 9, x, 0.12, z, 0.25, 1.1, 0.3, 0.8); p.burst(gold, 8, x, 0.9, z, 0.3, 0.7, 0.5); fx.stamp(D.Shock, x, 0, z, 1.5, 0, 1, 0.25, HERS, 0.5, 0.05, 0.5);
         break;
       }
-      case Kind.smallLights: p.spawn(goldFlare, x, y + 0.9, z, 0, 0, 0, 0.8); p.burst(R.fireSmall, 3, x, y + 0.9, z, 0.08, 0.9, 0.6); p.burst(goldSpark, 4, x, y + 0.9, z, 0.05, 2, 1); break;
-      case Kind.window: { const n = this.sNext; this.sNext = (n + 1) % SHAFTS; this.sOn[n] = 0.001; this.sx[n] = x; this.sz[n] = z; this.sTo[n] = who >= 0 ? g.world.ref(who) : 0; p.burst(dustOfLight, 12, x, y + 1.5, z, 0.45, 0.35, 0.2); p.spawn(goldFlare, x, y + 1.1, z, 0, 0, 0, 1.1); fx.lights.flash(x, y + 1.8, z, WINDOW, 1.4, 4.2, 0.8); break; }
+      case Kind.smallLights: p.spawn(goldFlare, x, y + 0.9, z, 0, 0, 0, 0.25 + 0.5 * few); p.burst(R.fireSmall, 3, x, y + 0.9, z, 0.08, 0.9, 0.6); p.burst(goldSpark, 4, x, y + 0.9, z, 0.05, 2, 1); break;
+      case Kind.window: { const n = this.sNext; this.sNext = (n + 1) % SHAFTS; this.sOn[n] = 0.001; this.sx[n] = x; this.sz[n] = z; this.sTo[n] = who >= 0 ? g.world.ref(who) : 0; p.burst(dustOfLight, 12, x, y + 1.5, z, 0.45, 0.35, 0.2); p.spawn(goldFlare, x, y + 1.1, z, 0, 0, 0, 0.4 + 0.6 * few); fx.lights.flash(x, y + 1.8, z, WINDOW, 1.4 * few, 4.2, 0.8); break; }
       case Kind.dog: {
         // b: 0 it comes, 1 it bites, 2 it lies down, 3 it gets up. A breath of cold light each time, larger when it comes.
         const what = b.b[i]!, much = what === 1 ? 0.5 : what === 2 ? 0.7 : 1.4;
@@ -142,6 +145,7 @@ export class Kindnesses {
     const { fx } = this, p = fx.parts, dt = fx.dt, t = fx.time, gifts = g.run.gifts, me = g.player;
     if (g.world !== this.world) { this.world = g.world; this.bodies = g.world.query(Status, Health, Model, Transform); } // alloc-ok: once a level
     this.threads(g, alpha); this.shafts(g, alpha);
+    this.m[3] = Math.max(0, this.m[3]! - dt * 7);
     const back = this.back;
     if (back[4]! < back[3]!) { const k = (back[4] = back[4]! + dt) / back[3]!, r = back[2]! * Math.max(0.04, 1 - k); fx.decals.push(D.Mark, back[0]!, 0, back[1]!, r * 1.28, 0, 1, 0, this.backColor, 1.5 * smooth(0, 0.12, k), 0.15, 0, 0, 0); }
 
@@ -204,7 +208,7 @@ export class Kindnesses {
       if (len < 0.1) continue;
       // It is thrown in a tenth of a second and hangs there for the rest of its time.
       const out = Math.min(1, (1 - left) * 3.4 + 0.25), k = left * left;
-      p.show(P.Thread, c, 2.1 * k, x, y, z, dx, dy, dz, 0.22, len * out, (i * 0.37) % 1, 0.15, 1); p.show(P.Thread, c, 1.1 * k, x, y, z, dx, dy, dz, 0.16, len * out, (i * 0.37 + 0.5) % 1, 0.15, 1.6);
+      p.show(P.Thread, c, 1.6 * k, x, y, z, dx, dy, dz, 0.22, len * out, (i * 0.37) % 1, 0.15, 1); p.show(P.Thread, c, 0.7 * k, x, y, z, dx, dy, dz, 0.16, len * out, (i * 0.37 + 0.5) % 1, 0.15, 1.6);
     }
   }
 
