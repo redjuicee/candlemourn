@@ -59,7 +59,7 @@ def ringer():
 
 # ------------------------------------------------------------------------------------------------ the Sexton
 
-MOSS, MOSS2, EARTH, LINEN, ASHG = V(.110, .150, .040), V(.050, .068, .026), V(.088, .056, .034), V(.42, .39, .29), V(.30, .33, .26)
+MOSS, MOSS2, EARTH, LINEN, ASHG = V(.078, .118, .034), V(.050, .068, .026), V(.088, .056, .034), V(.42, .39, .29), V(.30, .33, .26)
 
 def sexton():
     PN = dict(hemF=0, hemSL=80, hemBL=148, hemBR=212, hemSR=280)
@@ -78,7 +78,7 @@ def sexton():
     stub = rg.sculpt(lambda p: rg.smin(rg.sd_ball(p, V(0, 1.585, .105), (.072, .050, .046)), rg.sd_bone(p, V(-.045, 1.630, .128), V(.045, 1.630, .128), .014), .03), (-.12, 1.5, .02), (.12, 1.68, .20), .014, 130).paint(V(.30, .29, .26), .9).mottle(30, .4, 4).edges(.6, .8); P.append(stub.skin('head'))
     # the hat: wide, heavy with rain, worn pale along its edge
     wav = lambda t, r: smooth(.13, .37, r) * (-.050 * np.cos(2 * t) - .022 * np.sin(3 * t + .8) - .012 * np.cos(5 * t))
-    hat = disc_hat([(.375, 1.655), (.355, 1.672), (.285, 1.700), (.205, 1.716), (.150, 1.722), (.139, 1.752), (.136, 1.800), (.122, 1.855), (.092, 1.900), (.048, 1.922), (.0, 1.926)], 26, (0, 0, .012), wav, .018); top_ = smooth(1.75, 1.93, hat.v[:, 1]); hat.v[:, 2] -= .055 * top_; hat.v[:, 0] += .020 * top_ * np.sin(hat.v[:, 2] * 40); hat.skin('head'); kit.cloth(hat, MOSS, 7, inner=.35); r = np.hypot(hat.v[:, 0], hat.v[:, 2] - .012); hat.mix(ASHG * 1.15, smooth(.325, .372, r) * (hat.uv[:, 2] < .5) * .75); hat.shade(1 + .35 * smooth(1.80, 1.87, hat.v[:, 1])); hat.mix(EARTH, smooth(.5, .8, fbm(hat.v, 8, 3)) * .5); P.append(hat)
+    hat = disc_hat([(.375, 1.655), (.355, 1.672), (.285, 1.700), (.205, 1.716), (.150, 1.722), (.139, 1.752), (.136, 1.800), (.122, 1.855), (.092, 1.900), (.048, 1.922), (.0, 1.926)], 26, (0, 0, .012), wav, .018); top_ = smooth(1.75, 1.93, hat.v[:, 1]); hat.v[:, 2] -= .055 * top_; hat.v[:, 0] += .020 * top_ * np.sin(hat.v[:, 2] * 40); hat.skin('head'); kit.cloth(hat, MOSS, 7, inner=.35); r = np.hypot(hat.v[:, 0], hat.v[:, 2] - .012); hat.mix(ASHG * 1.15, smooth(.325, .372, r) * (hat.uv[:, 2] < .5) * .55); hat.shade(1 + .35 * smooth(1.80, 1.87, hat.v[:, 1])); hat.mix(EARTH, smooth(.5, .8, fbm(hat.v, 8, 3)) * .5); P.append(hat)
     P.append(rg.lathe([(.139, 1.722), (.156, 1.728), (.154, 1.768), (.137, 1.774)], 16, (0, 0, .012), deg=50).paint(LINEN * .95, .85).mottle(22, .35, 6).edges(.4, .5).skin('head'))
     sprig = [rg.tube([V(-.150, 1.745, .02 + .02 * k), V(-.185 - .01 * k, 1.80, -.01 - .045 * k), V(-.205 - .015 * k, 1.835 - .01 * k, -.05 - .075 * k)], [.011, .024, .004], 5) for k in (-.6, .3, 1.1)]; P += [q.paint(V(.030, .075, .030), .7).edges(.8, .3).skin('head') for q in sprig]   # yew, from the churchyard
     P += kit.both(kit.leg(b, EARTH * .75, 1.30, LEATHER * .9, .45, mud=.75)); 
@@ -100,7 +100,7 @@ def sexton():
 
 # ------------------------------------------------------------------------------------------------ the Teller
 
-STRAW, HONEY, INKB, GAUZE = V(.52, .33, .105), V(.56, .30, .050), V(.030, .026, .027), V(.170, .150, .125)
+STRAW, HONEY, INKB, GAUZE = V(.50, .275, .058), V(.58, .29, .040), V(.030, .026, .027), V(.170, .150, .125)
 
 def coils(p, axis_h, pitch, dark=.45):
     k = np.abs(((axis_h / pitch) % 1) - .5) * 2; return p.shade(lerp(1.0, dark, smooth(.55, 1, k)))
@@ -115,7 +115,7 @@ def teller():
     for i in range(rows):
         t = i / (rows - 1)
         for j in range(cols): a = lerp(-1, 1, j / (cols - 1)); y = lerp(.985, .245 + .035 * a * a, t); r = np.interp(y, [.05, .3, .6, .86, .96, 1.0], [.580, .500, .382, .258, .200, .178]) + (.010 + .02 * t) * cos(a * pi * 3); Q[i, j] = kit.ring(a * lerp(26, 29, t), r, y)
-    q = rg.sheet(Q[::-1], .011, deg=75); kit.cloth(q, V(.29, .225, .120), 77, hem=(-.35, .75)); q.mix(HONEY * .8, smooth(.90, .95, 1 - q.uv[:, 1]) * (q.uv[:, 2] < .5)); h, x = q.v[:, 1], q.v[:, 0]; lo = smooth(.62, .40, h); up = smooth(.70, .93, h); L = smooth(-.10, .10, x)
+    q = rg.sheet(Q[::-1], .011, deg=75); kit.cloth(q, V(.105, .075, .042), 77, hem=(-.35, .75)); q.mix(HONEY * .9, np.maximum(smooth(.86, .90, 1 - q.uv[:, 1]), smooth(.90, .96, np.abs(q.uv[:, 0] * 2 - 1)) * .8) * (q.uv[:, 2] < .5)); h, x = q.v[:, 1], q.v[:, 0]; lo = smooth(.62, .40, h); up = smooth(.70, .93, h); L = smooth(-.10, .10, x)
     P.append(q.skin_top2(['hips', 'hemFL1', 'hemFR1', 'hemFL2', 'hemFR2'], np.stack([up, (1 - up) * (1 - lo) * L, (1 - up) * (1 - lo) * (1 - L), lo * L, lo * (1 - L)], 1)))
     P.append(kit.cape(b, INKB * 1.9, .84, .92, .62, .006, trim=HONEY, rows=7, cols=32, seed=17, ragged=.03, fold=.8, lining=STRAW * .5))
     P.append(kit.face(kit.SKIN * 1.05, r=(.078, .108, .086)))
@@ -123,7 +123,7 @@ def teller():
     th = np.arange(24) / 24 * 2 * pi; rowsv = [(.262, 1.735), (.270, 1.66), (.262, 1.58), (.222, 1.505), (.170, 1.478)]; vl = rg.sheet(np.array([np.stack([np.sin(th) * r * (1 + .05 * np.sin(th * 8 + i)), y + 0 * th, np.cos(th) * r * (1 + .05 * np.sin(th * 8 + i)) * .95 + .008], 1) for i, (r, y) in enumerate(rowsv)])[::-1], .008, closed=True, deg=80)
     kit.cloth(vl, GAUZE, 8, inner=.4); vl.trans[:] = .12; net = (np.abs(np.sin(np.arctan2(vl.v[:, 0], vl.v[:, 2]) * 12)) * .3 + .8); vl.shade(net); vl.mix(STRAW * .45, smooth(1.52, 1.49, vl.v[:, 1]) * .7); P.append(vl.skin2('head', 'chest', smooth(1.66, 1.50, vl.v[:, 1])))
     wav = lambda t, r: smooth(.14, .39, r) * (-.028 * np.cos(2 * t) + .010 * np.sin(3 * t + 1)); hat = disc_hat([(.395, 1.708), (.388, 1.722), (.352, 1.731), (.316, 1.738), (.280, 1.745), (.244, 1.751), (.208, 1.755), (.172, 1.759), (.146, 1.762), (.142, 1.800), (.128, 1.842), (.088, 1.862), (.0, 1.868)], 28, (0, 0, .010), wav, .015, 60); hat.paint(STRAW, .8).mottle(18, .3, 5).edges(.6, .5); r = np.hypot(hat.v[:, 0], hat.v[:, 2] - .01)
-    k = np.round(hat.uv[:, 1] * 12).astype(int); hat.shade(np.where((k % 2 == 0) & (r > .15), .58, 1.10)); hat.shade(np.where(hat.uv[:, 2] > .5, .35, 1)); hat.mix(V(.75, .55, .23), smooth(.36, .39, r) * (hat.uv[:, 2] < .5) * .8); P.append(hat.skin('head'))
+    k = np.round(hat.uv[:, 1] * 12).astype(int); hat.shade(np.where((k % 2 == 0) & (r > .15), .46, 1.08)); hat.shade(np.where(hat.uv[:, 2] > .5, .35, 1)); hat.mix(INKB, smooth(.368, .384, r) * .95); P.append(hat.skin('head'))
     P.append(rg.lathe([(.143, 1.762), (.156, 1.766), (.153, 1.802), (.141, 1.806)], 16, (0, 0, .01), deg=50).paint(INKB, .7).skin('head')); 
     for s in (1, -1): tb = rg.sheet(np.array([[(s * (.03 + .05 * t) + x * (1 + t), 1.785 - .075 * t - .06 * t * t, -.150 - .20 * t) for x in (-.020, .020)] for t in np.linspace(0, 1, 5)]), .006, deg=70, flip=True); P.append(kit.cloth(tb, INKB, 4).skin('head'))
     P += kit.both(kit.leg(b, INKB, .9, LEATHER * .8, .40, tris=150))
@@ -148,24 +148,24 @@ def teller():
 
 # ------------------------------------------------------------------------------------------------ the Bidder
 
-BLACK, WHITE, PLUSH = V(.026, .029, .040), V(.66, .62, .53), V(.020, .022, .030)
+BLACK, WHITE, PLUSH = V(.019, .021, .030), V(.66, .62, .53), V(.020, .022, .030)
 
 def bidder():
     PN = dict(tailL=158, tailR=202, sideL=102, sideR=258)
     b = kit.Build(-.012, -.006, PN, r1=.180, r2=.245, y2=.56, lamp=('weapon', (.215, .985, 0), .10), extra=[('rib1', 'head', (0, 1.80, -.125)), ('rib2', 'rib1', (0, 1.50, -.215)), ('crape1', 'weapon', ('W', 0, 1.02, 0)), ('crape2', 'crape1', ('W', 0, .80, -.03))], tip=(0, 1.12, 0)); P = []
     t = kit.trunk([(.90, .170, .135, 0), (.985, .152, .124, 0), (1.06, .146, .122, .004), (1.16, .160, .132, .006), (1.27, .188, .146, .004), (1.37, .205, .146, -.002), (1.46, .180, .122, -.008), (1.53, .085, .08, -.01)], BLACK * 1.3, folds=.35, cols=24); x, y, z = t.v.T; f = smooth(.012, -.004, np.abs(x) - np.interp(y, [.9, 1.05, 1.3, 1.5], [.075, .050, .085, .055])) * (z > .02); t.mix(WHITE * .85, f); t.mix(BLACK, f * (np.abs(x) < .008) * .6); P.append(t)
     P.append(kit.under(b, BLACK, .150, .112, .70))
-    rad = ([.2, .4, .6, .86, .96], [.330, .295, .250, .185, .170])
+    rad = ([.2, .4, .6, .86, .96], [.375, .325, .265, .185, .170])
     for k, n in enumerate(PN): tl = 'tail' in n; P.append(kit.panel(b, n, k, rad, .27 if tl else .62, BLACK * 1.35, WHITE * .75, WHITE * .75, half=26 if tl else 34, rows=11 if tl else 6, cols=7, ragged=.0, wave=.016, flare=.03, dirt=.12, dark=(-.8, .6)))
-    P.append(kit.cape(b, BLACK * 1.55, .86, .93, .30, .010, trim=WHITE * .95, rows=8, cols=34, seed=44, ragged=0., fold=.35, lining=WHITE * .4))
+    P.append(kit.cape(b, BLACK * 1.5, 1.0, 1.06, .52, .012, trim=WHITE * .95, rows=8, cols=34, seed=44, ragged=0., fold=.35, lining=WHITE * .4))
     # collar, bands, sash
     P.append(kit.roll(1.548, .100, .046, WHITE, sq=.92, sag=.02, seed=2, z=.005, n=18, sway=0.)); 
     for s in (1, -1): q = rg.sheet(np.array([[(s * (.008 + .05 * a + .022 * tt), 1.535 - .20 * tt, .128 + .045 * tt - .02 * a) for a in ((0, .5, 1) if s > 0 else (1, .5, 0))] for tt in np.linspace(0, 1, 4)]), .010, deg=60, flip=True); P.append(kit.cloth(q, WHITE, 3, inner=.5).skin('chest'))
     P.append(kit.strap([(.185, 1.455, .0), (.155, 1.50, .085), (.09, 1.40, .165), (0, 1.27, .175), (-.09, 1.13, .150), (-.155, 1.02, .07), (-.165, .985, -.03), (-.09, 1.06, -.135), (.02, 1.23, -.175), (.12, 1.40, -.160), (.175, 1.49, -.075), (.185, 1.455, .0)], .046, .014, (.35, 1, 0), WHITE * .95, .9)); P[-1].skin_chain(['hips', 'spine', 'chest'], np.interp(P[-1].v[:, 1], [.98, 1.10, 1.20, 1.33], [0, .9, 1.1, 2]))
     P.append(kit.face(kit.SKIN * 1.25, r=(.076, .116, .088), nose=.040)); hair = rg.sculpt(lambda p: rg.smax(rg.sd_ball(p, V(0, 1.665, .005), (.098, .110, .105)), p[..., 2] - .045, .02), (-.13, 1.52, -.13), (.13, 1.80, .08), .016, 120).paint(V(.34, .33, .31), .85).mottle(25, .35, 3).edges(.4, .8); P.append(hair.skin('head'))
     # the hat, with the crape falling behind
-    hc = (0, 0, .004); hat = disc_hat([(.200, 1.742), (.192, 1.754), (.150, 1.744), (.121, 1.745), (.117, 1.80), (.114, 1.88), (.118, 1.96), (.127, 2.025), (.120, 2.036), (.0, 2.036)], 20, hc, lambda t, r: smooth(.12, .2, r) * .028 * np.abs(np.sin(t)) ** 2 - smooth(.12, .2, r) * .012 * np.cos(t) ** 2, .013, 45); hat.paint(PLUSH * 1.7, .34).mottle(7, .25, 4).edges(.9, .4); r = np.hypot(hat.v[:, 0], hat.v[:, 2] - .004); hat.mix(WHITE * .30, smooth(.185, .20, r) * .8); hat.mix(V(.09, .10, .13), smooth(2.02, 2.035, hat.v[:, 1]) * .6); P.append(hat.skin('head'))
-    P.append(rg.lathe([(.120, 1.752), (.132, 1.757), (.130, 1.845), (.117, 1.850)], 18, hc, deg=50, disp=lambda t, u: .004 * np.sin(t * 4)).paint(WHITE, .9).mottle(20, .25, 5).edges(.4, .5).skin('head'))
+    hc = (0, 0, .004); hat = disc_hat([(.200, 1.742), (.192, 1.754), (.150, 1.744), (.123, 1.745), (.120, 1.80), (.119, 1.90), (.127, 2.00), (.140, 2.070), (.133, 2.084), (.0, 2.084)], 20, hc, lambda t, r: smooth(.12, .2, r) * .028 * np.abs(np.sin(t)) ** 2 - smooth(.12, .2, r) * .012 * np.cos(t) ** 2, .013, 45); hat.paint(PLUSH * 1.7, .34).mottle(7, .25, 4).edges(.9, .4); r = np.hypot(hat.v[:, 0], hat.v[:, 2] - .004); hat.mix(WHITE * .30, smooth(.185, .20, r) * .8); hat.mix(V(.09, .10, .13), smooth(2.066, 2.083, hat.v[:, 1]) * .6); P.append(hat.skin('head'))
+    P.append(rg.lathe([(.121, 1.752), (.134, 1.757), (.133, 1.850), (.119, 1.856)], 18, hc, deg=50, disp=lambda t, u: .004 * np.sin(t * 4)).paint(WHITE, .9).mottle(20, .25, 5).edges(.4, .5).skin('head'))
     for s in (1, -1): P.append(rg.sculpt(lambda p: rg.sd_ball(p, V(s * .048, 1.80, -.142), (.050, .034, .022)), (s * .048 - .07, 1.74, -.19), (s * .048 + .07, 1.86, -.10), .013, 60).paint(WHITE * .95, .9).edges(.5, .8).skin('head'))
     for s, w, ln, col in ((1, .040, .80, WHITE * .9), (-1, .044, .62, BLACK * 1.6)):
         ts = np.linspace(0, 1, 10); q = rg.sheet(np.array([[(s * (.022 + .045 * a) + u * w * (1 + .35 * a), 1.80 - ln * a + (.03 * abs(u) if a == 1 else 0), np.interp(1.80 - ln * a, [1.0, 1.3, 1.5, 1.7, 1.8], [-.285, -.262, -.222, -.165, -.140]) - .010 * sin(a * 9 + s) - .008 * (1 - abs(u))) for u in (-1, 0, 1)] for a in ts]), .007, deg=75, flip=True); kit.cloth(q, col, 9 + s, inner=.7); P.append(q.skin_chain(['head', 'rib1', 'rib2'], np.interp(q.v[:, 1], [1.42, 1.56, 1.72, 1.80], [2, 1.1, .9, 0])))
@@ -180,9 +180,9 @@ def bidder():
     for i, (s, w, ln, col) in enumerate(((1, .034, .56, WHITE), (-1, .036, .44, BLACK * 1.7))):
         ts = np.linspace(0, 1, 8); q = rg.sheet(np.array([[(-.015 - .03 * a + u * w, 1.0 - ln * a, -.030 - .012 * s - .045 * a + .010 * sin(a * 8 + i * 2)) for u in (-1, 0, 1)] for a in ts]), .006, deg=75, flip=True); kit.cloth(q, col, 19 + s, inner=.75); q = q.moved(b.WF, b.grip); wy = (q.v - b.grip) @ b.WF[:, 1]; P.append(q.skin_chain(['weapon', 'crape1', 'crape2'], np.interp(wy, [.72, .84, .96, 1.0], [2, 1.1, .9, 0])))
     P += kit.lantern(b, 1.10, links=2)
-    chains = [kit.hems(b, .31, .27, rad=.10, keep=.12, freq=1.7, drag=1.1), rg.Chains(b.rig, [dict(bones=['rib1', 'rib2'], tip=V(0, 1.10, -.275), freq=1.0, damp=.4, drag=1.6, hang=.9, limit=80, soft=.6, out=V(0, 0, -1), keep=.13)], floor=.05),
+    chains = [kit.hems(b, .35, .27, rad=.10, keep=.12, freq=1.7, drag=1.1), rg.Chains(b.rig, [dict(bones=['rib1', 'rib2'], tip=V(0, 1.10, -.275), freq=1.0, damp=.4, drag=1.6, hang=.9, limit=80, soft=.6, out=V(0, 0, -1), keep=.13)], floor=.05),
               rg.Chains(b.rig, [dict(bones=['chain', 'lantern'], tip=b.lamp_y - V(0, .36, 0), freq=.8, damp=.6, drag=.12, soft=1., hang=1., limit=100), dict(bones=['crape1', 'crape2'], tip=b.on((0, .50, -.06)), freq=.25, damp=.9, drag=1.6, hang=0., limit=175, grav=11)], floor=.05)]
-    return b, P, chains, 1.045
+    return b, P, chains, 1.08
 
 HEROES = dict(ringer=ringer, sexton=sexton, teller=teller, bidder=bidder)
 

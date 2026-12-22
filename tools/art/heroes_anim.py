@@ -122,7 +122,7 @@ def fall(m, add, wide, g=None):
 
 def sexton():
     m = hers(); C = []; W = .035; stoop = dict(hips=(0, -.055, -.03), hipsR=(6, 0, 0), spine=(11, 0, 0), chest=(13, 0, 0), neck=(-4, 0, 0), head=(-14, 0, 0)); half = {k: V(*v) * .5 for k, v in stoop.items()}
-    C.append(bent(m['idle'], stoop, dict(W=H((-.42, 1.12, .30), (.0, -1, .02), (-.75, 0, .66), -.07), gR=-.07, LW=(.13, 1.02, .30), eL=(0, 0, 0), ebR=(-.8, -.4, -.3), ebL=(.8, -.45, -.3)), W)); C[-1].keys[0][1].pop('aL', None); idle = dict(C[0].keys[0][1])
+    C.append(bent(m['idle'], stoop, dict(W=H((-.42, 1.12, .30), (.0, -1, .02), (-1, 0, .12), -.07), gR=-.07, LW=(.13, 1.02, .30), eL=(0, 0, 0), ebR=(-.8, -.4, -.3), ebL=(.8, -.45, -.3)), W)); C[-1].keys[0][1].pop('aL', None); idle = dict(C[0].keys[0][1])
     shoulder = dict(C=H((-.21, -.16, .30), (-.36, .44, -.82), (-.9, -.2, .3), -.36), gR=-.36, aL=(.31, -.38, .10))
     C.append(bent(m['walk'], stoop, shoulder, W)); C.append(bent(m['run'], dict(hips=(0, .01, 0), spine=(5, 0, 0), chest=(7, 0, 0), head=(-8, 0, 0)), dict(C=H((-.30, -.30, .10), (-.30, .20, -.93), (-.85, -.3, .2), -.15), gR=-.15), W * .5))
     C.append(chop(m['reap1'], .52, W, -.04, -.12, -.66, -.06, -.06)); C.append(chop(m['reap2'], .52, W, -.04, -.12, -.66, -.06, -.06))

@@ -10,7 +10,7 @@ from lib import rig as rg, preview
 
 W, H = 480, 640
 # yaw of the body, what the camera looks at, metres from top to bottom of the picture, and how high it looks from
-FRAME = dict(mourner=(24, (-.02, 1.20, 0), 1.95, 4), ringer=(20, (-.10, 1.30, 0), 2.05, 4), sexton=(26, (0, 1.12, .10), 1.85, 0), teller=(30, (0, 1.16, 0), 1.90, 3), bidder=(20, (-.10, 1.36, 0), 2.00, 2))
+FRAME = dict(mourner=(24, (-.20, 1.22, 0), 2.15, 4), ringer=(20, (-.10, 1.30, 0), 2.05, 4), sexton=(26, (0, 1.12, .10), 1.85, 0), teller=(30, (0, 1.16, 0), 1.90, 3), bidder=(20, (-.10, 1.36, 0), 2.10, 2))
 
 LOOK = dict(mourner=-14, ringer=-20, sexton=-24, teller=-18, bidder=-10)   # degrees the head comes up
 
