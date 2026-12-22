@@ -183,7 +183,7 @@ def wall_b():
             if (c, i) in gone:
                 p.add(hole(x0, y0, x1, y1, 0.17 if c == 3 else 0.12, r))
                 want.append((x0, y0))
-    p.add(plinth(r), courses(r, range(1, 7), chip=0.24, nick=0.3, depth=0.026, soot=SOOT_HIGH, skip=lambda x0, y0, x1, y1: (x0, y0) in want))
+    p.add(plinth(r), courses(r, range(1, 7), chip=0.20, nick=0.26, depth=0.026, soot=SOOT_HIGH, skip=lambda x0, y0, x1, y1: (x0, y0) in want))
     # one of them has slid half out and hangs there
     x0, y0, x1, y1, *_ = course(3)[2]
     p.add(stone((0.40, 0.40, 0.2), r, bevel=0.03, chips=3, chipsize=0.14, drop=('-z',), layer='brick', uvoff=(0.35, 0.2)), m=xf((0.60, y0 + 0.215, 0.0), rz=-5, ry=-9))
@@ -476,7 +476,7 @@ def arch():
     r = rng_of(97)
     p = Piece('arch')
     path = [(-AW, 0.0), (-AW, 0.95)] + pointed(AW, ASPR, ARAD, 6) + [(AW, 0.95), (AW, 0.0)]
-    half = [(0.44, 0.50), (0.44, 0.60), (0.35, 0.62), (0.30, 0.53), (0.22, 0.54), (0.14, 0.38), (0.07, 0.40), (0.0, 0.33), (0.0, 0.0)]
+    half = [(0.44, 0.50), (0.44, 0.60), (0.35, 0.62), (0.30, 0.53), (0.22, 0.54), (0.14, 0.38), (0.06, 0.38), (0.0, 0.0)]
     dark = lambda v: 0.6 * np.clip((v[:, 1] - 2.6) / 1.6, 0, 1)
     p.add(arch_mould(path, half, soot=dark))
     p.add(arch_mould(path, half, soot=dark).moved(np.diag([1.0, 1, -1, 1])))
@@ -507,7 +507,7 @@ def arch():
         y = 0
         for i, h in enumerate((0.50, 1.20, 1.30, 1.42)):
             w = 0.62 if i == 0 else 0.50
-            s = stone((w, h, 1.36 if i == 0 else 1.22), r, bevel=0.045, chips=1 if i else 0, chipsize=0.14, drop=('-y', '+y') if i < 3 else ('-y',), layer='trim',
+            s = stone((w, h, 1.36 if i == 0 else 1.22), r, bevel=0.045, chips=1 if i else 0, chipsize=0.14, drop=('-y', '+y') if 0 < i < 3 else ('-y',), layer='trim',
                       uvoff=(r.random(), r.random()), soot=dark)
             p.add(s, m=xf((sx * 2.27, y + h / 2, 0)))
             y += h

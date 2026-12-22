@@ -101,10 +101,10 @@ def cells(n, seed, k=2, u=U, v=V, aspect=1.0):
     return d.reshape(shp).astype(np.float32), i.reshape(shp), p
 
 
-def pits(n, seed, r0, r1, depth, soft=0.5, wob=0.35):
+def pits(n, seed, r0, r1, depth, soft=0.6, wob=0.9):
     """n round-ish pits of radius r0..r1 metres; returns a height to add (negative)."""
     rng = np.random.default_rng(seed)
-    wu, wv = warp(r1 * wob * 2, 32, seed + 3, 3)
+    wu, wv = warp(r1 * wob * 2, 56, seed + 3, 4)
     d, i, p = cells(n, seed, 3, wu, wv)
     r = (r0 + (r1 - r0) * rng.random(n) ** 3) / TILE
     dep = 0.4 + 0.6 * rng.random(n)
@@ -244,7 +244,7 @@ def slab():
     flake2 = smooth(0.66, 0.70, fl)
     h -= body * (0.0022 * flake + 0.003 * flake2)
     ck = cracks([(1.22, 0.84, 1.52, 1.14), (0.42, 1.28, 0.26, 1.62)], 27, 0.0026, 0.13) * body
-    pit = pits(900, 28, 0.002, 0.014, 0.0045)
+    pit = pits(620, 28, 0.002, 0.016, 0.0045)
     h += body * pit * smooth(-0.3, 0.3, mid) - 0.010 * ck + body * 0.0007 * fine
     # packed grit in the joints
     joint = 1 - body
@@ -252,7 +252,7 @@ def slab():
     cav = np.clip((blur(h, 0.02) - h) / 0.006, 0, 1)
     high = np.clip((h - blur(h, 0.03)) / 0.004, 0, 1)
     wear = smooth(-0.25, 0.35, big + 0.5 * mid) * body             # where feet go
-    polish = wear * smooth(0.10, 0.55, dish + 0.3 * high) * (1 - 0.8 * flake)
+    polish = wear * smooth(0.02, 0.45, dish + 0.3 * high) * (1 - 0.8 * flake)
     wet = smooth(0.18, 0.42, -big + 0.6 * fbm(4, 4, 31, 4) - 40 * (h - blur(h, 0.12))) * 0.75
     dirt = np.clip(joint * 0.9 + cav * 0.7 + 0.45 * smooth(0.05, 0.5, -mid - big) * (1 - polish), 0, 1)
     warm = pick(ids, n, 8)
@@ -265,10 +265,12 @@ def slab():
              (col(0.150, 0.145, 0.135), high * 0.5 * body),
              (col(0.030, 0.026, 0.021), dirt * 0.8),
              (col(0.012, 0.011, 0.010), ck * 0.9))
-    c *= (1 + 0.22 * fine * body + 0.10 * perlin(200, 200, 34))[..., None]
+    c *= pick(ids, n, 12, 0.76, 1.20)[..., None]            # no two slabs from the same bed
+    c *= (1 + 0.55 * mid * body)[..., None]
+    c *= (1 + 0.38 * fine * body + 0.14 * perlin(200, 200, 34))[..., None]
     c *= (1 - 0.42 * wet)[..., None]
     r = 0.80 + 0.10 * mid + 0.06 * fine
-    r = mix(r, 0.40 + 0.07 * fine + 0.05 * und, polish * 0.9)
+    r = mix(r, 0.30 + 0.12 * fine + 0.10 * und, polish)
     r = mix(r, 0.95, dirt * 0.6)
     r = mix(r, 0.17 + 0.05 * smooth(0, 1, joint), wet * 0.9)
     return c, h, r, 0.0, None
@@ -297,7 +299,7 @@ def brick():
     facets = ridged(9, 9, 59, 4, 0.55)
     h -= body * spall * (0.007 + 0.009 * facets)
     ck = cracks([(0.92, 0.50, 1.04, 0.98), (0.98, 0.76, 1.22, 0.60), (1.40, 1.55, 1.58, 1.80)], 60, 0.0028, 0.13) * body
-    h += body * pits(700, 61, 0.002, 0.016, 0.006) - 0.012 * ck
+    h += body * pits(480, 61, 0.002, 0.018, 0.006) - 0.012 * ck
     joint = 1 - body
     h += joint * (0.006 * smooth(-0.3, 0.4, mid) + 0.003 * fbm(34, 34, 62, 4))
     cav = np.clip((blur(h, 0.022) - h) / 0.008, 0, 1)
@@ -319,9 +321,12 @@ def brick():
              (col(0.175, 0.170, 0.158), lime * 0.5),
              (col(0.034, 0.030, 0.026), grime * 0.75),
              (col(0.012, 0.011, 0.010), ck * 0.9))
-    c *= (1 + 0.24 * fine * body + 0.08 * perlin(200, 200, 70))[..., None]
+    c *= pick(ids, n, 13, 0.80, 1.18)[..., None]
+    c *= (1 + 0.45 * mid * body)[..., None]
+    c *= (1 + 0.36 * fine * body + 0.12 * perlin(200, 200, 70))[..., None]
     r = 0.80 + 0.09 * mid + 0.07 * fine + 0.08 * spall
-    r = mix(r, 0.58, high * 0.5)
+    r = mix(r, 0.50, high * 0.6)
+    r = r - 0.10 * pick(ids, n, 14) * body
     r = mix(r, 0.30 + 0.1 * fine, run * smooth(0.0, 0.5, big + 0.3) * 0.85)
     r = mix(r, 0.95, grime * 0.5)
     return c, h, r, 0.0, None
@@ -354,7 +359,7 @@ def trim():
              (col(0.042, 0.038, 0.034), run * 0.65),
              (col(0.040, 0.036, 0.031), grime * 0.7),
              (col(0.020, 0.018, 0.016), ck * 0.8))
-    c *= (1 + 0.20 * fine + 0.07 * perlin(210, 210, 97))[..., None]
+    c *= (1 + 0.40 * mid)[..., None] * (1 + 0.32 * fine + 0.10 * perlin(210, 210, 97))[..., None]
     r = 0.66 + 0.12 * mid + 0.06 * fine + 0.18 * lost
     r = mix(r, 0.42, high * 0.5 * smooth(-0.2, 0.3, big))
     r = mix(r, 0.34, run * 0.6)
