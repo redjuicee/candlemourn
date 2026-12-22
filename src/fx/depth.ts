@@ -16,3 +16,8 @@ export function setSceneDistance(node: () => N) { read = node; }
 export const hasSceneDistance = () => read !== null;
 /** Without a hook nothing hides, which is wrong but visible, so a missing hook is easy to notice. */
 export const sceneDistance = (): N => (read ? read() : float(1e4));
+
+let hero: (() => N) | null = null;
+/** The same for the Mourner's own pixels: 0 on them, 1 everywhere else. */
+export function setNotHero(node: () => N) { hero = node; }
+export const notHero = (): N => (hero ? hero() : float(1));

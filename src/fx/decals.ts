@@ -3,7 +3,7 @@ import { Discard, Fn, If, abs, attribute, cameraPosition, cameraProjectionMatrix
 import { ramp } from './ramp.ts';
 import type { LightGrid } from '../engine/lights.ts';
 import { Instances } from './buffer.ts';
-import { sceneDistance } from './depth.ts';
+import { notHero, sceneDistance } from './depth.ts';
 import type { Rgb } from './palette.ts';
 import { premultiplied } from './particles.ts';
 
@@ -22,6 +22,7 @@ export const D = {
   /** How far a lamp is lit. t: 0..1. */ Progress: 11,
   /** Light gone out of the floor for a moment. */ Dark: 12,
   /** Where the Mourner stands: a soft pool with a thin broken rim. */ Hearth: 13,
+  /** Her health, as an arc round her feet that burns down from the far side towards the camera (dir). t: health 0..1, fill: what it was a moment ago. */ Life: 14,
 } as const;
 export type D = (typeof D)[keyof typeof D];
 
@@ -86,14 +87,14 @@ export class Decals {
     m.vertexNode = Fn(() => {
       const d0: N = attribute('d0', 'vec4'), d1: N = attribute('d1', 'vec4'), d2: N = attribute('d2', 'vec4'), d3: N = attribute('d3', 'vec4'), corner: N = attribute('position', 'vec3');
       const isLine: N = d1.w.equal(D.WarnLine).or(d1.w.equal(D.FireLine));
-      const grow: N = d0.w.mul(1.08).add(0.06), along: N = select(isLine, d1.z.add(d0.w).add(0.06), grow);
+      const grow: N = d0.w.mul(select(d1.w.equal(D.Puddle), float(1.24), float(1.08))).add(0.06), along: N = select(isLine, d1.z.add(d0.w).add(0.06), grow);
       const p: N = d0.xyz.add(vec3(d1.x, 0, d1.y).mul(corner.z.mul(along))).add(vec3(d1.y, 0, d1.x.negate()).mul(corner.x.mul(grow))).toVar();
       p.y.addAssign(0.02);
       const view: N = cameraViewMatrix.mul(vec4(p, 1)).toVar();
       vWorld.assign(vec4(p, view.z.negate()));
       v0.assign(d0); v1.assign(d1); v2.assign(d2); v3.assign(d3);
       vLit.assign(vec3(0));
-      If(d1.w.equal(D.Puddle), () => { const lit: N = lights.irradianceAt(p.add(vec3(0, 0.25, 0)), 4).toVar(); vLit.assign(lit.div(max(lit.x, max(lit.y, lit.z)).mul(0.3).add(1)).add(vec3(0.012, 0.014, 0.02))); }); // shader-ok: at least 1
+      If(d1.w.equal(D.Puddle), () => { const lit: N = lights.irradianceAt(p.add(vec3(0, 0.25, 0)), 4).toVar(); vLit.assign(lit.div(max(lit.x, max(lit.y, lit.z)).mul(0.75).add(1)).add(vec3(0.012, 0.014, 0.02))); }); // shader-ok: at least 1
       return select(d0.w.greaterThan(0), cameraProjectionMatrix.mul(view), vec4(0, 0, 2, 1));
     })();
 
@@ -106,7 +107,12 @@ export class Decals {
       const rise: N = hit.y.sub(v0.y).toVar();
       // Only what faces up: steps and rubble yes, walls, pillars and legs no.
       const face: N = (cross(dFdx(hit) as N, dFdy(hit) as N) as N).toVar(), level: N = abs(face.y).div(max(sqrt(max(dot(face, face) as N, 1e-20)), 1e-10));
+      const life: N = floor(v1.w.add(0.5)).equal(D.Life).toVar();
       const ground: N = ramp(0.62, 0.4, rise).mul(ramp(-0.9, -0.5, rise)).mul(select(known, ramp(0.45, 0.65, level), float(1))).toVar();
+      // Her health shows, dimly, through whoever stands on it, but never on herself.
+      const over: N = select(life.and(scene.lessThan(vWorld.w)), notHero().mul(0.38), float(0)).toVar();
+      hit.assign(select(over.greaterThan(ground), vWorld.xyz, hit));
+      ground.assign(max(ground, over));
       Discard(ground.lessThan(0.01));
       const rel: N = hit.xz.sub(v0.xz), R: N = max(v0.w, 1e-3), dir: N = v1.xy, kind: N = floor(v1.w.add(0.5)).toVar(), t: N = v3.x, seed: N = v3.y, len: N = v1.z;
       const lx: N = rel.x.mul(dir.y).sub(rel.y.mul(dir.x)).toVar(), lz: N = rel.x.mul(dir.x).add(rel.y.mul(dir.y)).toVar();
@@ -160,7 +166,7 @@ export class Decals {
         rgb.assign(base.mul(e.mul(e).mul(lick.x.mul(1.3).add(0.1)).add(ramp(0.5, 0.95, n.z).mul(e).mul(0.8))).mul(fade));
         a.assign(e.mul(cover).mul(fade.mul(0.5).add(0.5)).mul(ramp(1, 0.8, t)));
       }).ElseIf(kind.lessThan(7.5), () => { // Puddle
-        const e: N = ramp(1, 0.86, rn.add(n.x.sub(0.5).mul(0.5)).add(n.y.sub(0.5).mul(0.1))).toVar();
+        const e: N = ramp(1, 0.86, rn.add(n.x.sub(0.5).mul(0.34)).add(n.y.sub(0.5).mul(0.1))).toVar();
         const flow: N = hit.xz.mul(0.27).add(off).add(vec2(now.mul(0.012), now.mul(-0.009))).toVar();
         const crust: N = (texture(noiseTex, flow) as N).level(0).toVar(), beside: N = (texture(noiseTex, flow.add(vec2(0.014, 0.014))) as N).level(0).toVar();
         const hot: N = t.oneMinus().toVar(), body: N = ramp(1, 0.5, rn.add(n.x.sub(0.5).mul(0.5))).toVar();
@@ -170,7 +176,7 @@ export class Decals {
         const lit: N = saturate(slope.add(0.5)).mul(0.9).add(0.2).mul(mix(1, 0.62, lip));
         rgb.assign(vec3(0.42, 0.33, 0.2).mul(vLit).mul(lit).add(vLit.mul(shine).mul(0.16)).mul(e).mul(cover));
         const molten: N = ramp(0.62, 0.3, crust.x.add(rn.mul(0.35)).sub(hot.mul(0.28))).mul(body), seam: N = ramp(0.5, 1, crust.z).mul(body);
-        rgb.addAssign(base.mul(molten.mul(0.26).add(seam.mul(0.42))).mul(hot).mul(e));
+        rgb.addAssign(base.mul(molten.mul(0.15).add(seam.mul(0.40))).mul(hot).mul(e));
         a.assign(e.mul(cover));
       }).ElseIf(kind.lessThan(8.5), () => { // Vigil
         const g: N = saturate(rn.oneMinus()), edge: N = ramp(0.09, 0, abs(dist.sub(R.mul(0.965)))).toVar();
@@ -213,6 +219,12 @@ export class Decals {
       }).ElseIf(kind.lessThan(12.5), () => { // Dark
         const g: N = saturate(rn.oneMinus());
         a.assign(ramp(0, 0.6, g).mul(cover));
+      }).ElseIf(kind.greaterThan(13.5), () => { // Life
+        const share: N = lz.div(max(abs(lx).add(abs(lz)), 1e-4)).oneMinus().mul(0.5).toVar(), away: N = abs(dist.sub(R.mul(0.92))).toVar();
+        const lit: N = ramp(t.add(0.004), t.sub(0.004), share).toVar(), was: N = ramp(v3.z.add(0.004), v3.z.sub(0.004), share).mul(lit.oneMinus()).toVar();
+        const line: N = ramp(0.034, 0.014, away).toVar(), hair: N = ramp(0.016, 0.004, away), bead: N = ramp(t.sub(0.045), t, share).mul(lit).mul(step(t, 0.995));
+        rgb.assign(base.mul(line.mul(lit).mul(bead.mul(1.1).add(0.85)).add(ramp(0.16, 0, away).mul(lit).mul(0.1)).add(hair.mul(lit.oneMinus()).mul(0.1))).add(vec3(1.9, 0.16, 0.04).mul(line).mul(was).mul(v2.w)));
+        a.assign(ramp(0.085, 0.03, away).mul(lit.mul(0.25).add(0.55)).mul(cover));
       }).Else(() => { // Hearth
         const off_: N = dist.sub(R.mul(0.74)).add(n.x.sub(0.5).mul(0.12)).toVar(), line: N = ramp(0.05, 0.008, abs(off_)).mul(ramp(0.3, 0.75, n.y).mul(0.75).add(0.25)).mul(0.62);
         const pool: N = saturate(rn.mul(1.2).oneMinus());

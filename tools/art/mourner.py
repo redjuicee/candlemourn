@@ -8,6 +8,8 @@ from lib.rig import V, Part, smooth, fbm, noise, norm, lerp
 
 pi_ = math.pi
 INK, ASH, BONE = V(.034, .036, .046), V(.21, .195, .175), V(.46, .40, .31)
+# She wears the only dyed cloth in the abbey: madder, the red of the wool by Ida's fire. Nobody she went to finish has any colour left.
+MADDER, LINING, GOLD, BRASS = V(.170, .0085, .011), V(.40, .165, .040), V(.50, .27, .075), V(.62, .38, .12)
 LEATHER, IRON, STEEL, WOOD, SKINV = V(.075, .047, .032), V(.17, .17, .18), V(.52, .52, .54), V(.10, .06, .038), V(.012, .011, .012)
 
 # ------------------------------------------------------------------------------------------------ skeleton
@@ -52,8 +54,8 @@ def panel(name, deg, k):
             a = lerp(-1, 1, j / (cols - 1)); w = half * (1 - .16 * smooth(.45, 1, t)); y = lerp(.955, hemy[j], t); r = np.interp(y, [.05, .3, .6, .86, .96], [.455, .385, .30, .215, .178]) + lay
             r += (.012 + .036 * t) * math.cos(a * math.pi * 2.0 + k) * smooth(.12, .5, t); r += .05 * smooth(.6, 1, t) * (1 - abs(a)) * (.5 if 'F' in name else 1)
             P[i, j] = ring(deg + a * w, r, y, .84 if not 'B' in name else .92)
-    p = rg.sheet(P[::-1], .012, deg=75); cloth(p, INK, 10 + k, hem=(.02, .75))
-    h = p.v[:, 1]; edge = smooth(.90, 1.0, np.abs(p.uv[:, 0] * 2 - 1)); p.mix(INK * 2.6, edge * .5 * (p.uv[:, 2] < .5)); p.mix(V(.13, .12, .11), smooth(.24, .04, h) * fbm(p.v, 14, 3) * .55)
+    p = rg.sheet(P[::-1], .012, deg=75); cloth(p, MADDER * .62, 10 + k, hem=(-.10, .75)); p.mix(LINING, (p.uv[:, 2] > .5) * .85)
+    h = p.v[:, 1]; edge = smooth(.90, 1.0, np.abs(p.uv[:, 0] * 2 - 1)); p.mix(GOLD * .55, edge * .5 * (p.uv[:, 2] < .5)); p.mix(V(.13, .12, .11), smooth(.24, .04, h) * fbm(p.v, 14, 3) * .55)
     return p.skin_chain(['hips', name + '1', name + '2'], np.interp(h, [.36, .60, .74, .93], [2, 1.1, .95, 0]))
 
 def under():
@@ -77,7 +79,7 @@ def mantle():
         drop = np.interp(t, [0, .15, .35, .55, .8, 1], [1.565, 1.545, 1.505, 1.44, 1.32, 1.21]); fz = np.interp(t, [0, .2, .5, 1], [1.565, 1.52, 1.41, 1.19]); s = np.abs(sx) ** 1.6; y = drop * s + fz * (1 - s)
         y = y - smooth(.5, 1, t) * (.10 * np.maximum(-cz, 0) ** 2 + .05 * np.maximum(cz, 0) ** 6) - smooth(.6, 1, t) * .10 * (tat - .5)
         fold = 1 + (.075 * np.sin(th * 9 + 1.0) + .03 * np.sin(th * 15)) * smooth(.3, 1, t); P[i] = np.stack([np.sign(sx) * np.abs(sx) ** .88 * X * fold, y, np.sign(cz) * np.abs(cz) ** .92 * Z * fold - .012], 1)
-    p = rg.sheet(P[::-1], .014, closed=True, deg=75); cloth(p, ASH, 31, inner=.25); e = 1 - p.uv[:, 1]; p.shade(lerp(1.08, .50, smooth(.35, 1, 1 - p.uv[:, 1]))); p.mix(INK * 1.6, smooth(.90, 1.0, e) * .7)
+    p = rg.sheet(P[::-1], .014, closed=True, deg=75); cloth(p, MADDER * 1.1, 31, inner=.25); e = 1 - p.uv[:, 1]; p.shade(lerp(1.08, .62, smooth(.35, 1, 1 - p.uv[:, 1]))); p.mix(GOLD * .7, smooth(.90, .97, e) * .7)
     x, y = p.v[:, 0], p.v[:, 1]; a = smooth(.15, .32, np.abs(x)) * .86
     return p.skin_top2(['chest', 'armL', 'armR'], np.stack([1 - a, a * (x > 0), a * (x <= 0)], 1))
 
@@ -88,7 +90,7 @@ def tail():
         for j in range(cols):
             a = lerp(-1, 1, j / (cols - 1)); hem = .36 + .12 * noise(V(j * .9, 3, 1), 1, 4) - .06 * (1 - abs(a)) + (.10 if j == 5 else 0); y = lerp(1.44, hem, t); w = np.interp(t, [0, .3, 1], [.13, .165, .15])
             z = -np.interp(y, [.3, .6, .9, 1.2, 1.35, 1.45], [.50, .43, .33, .235, .195, .155]) + .045 * abs(a) ** 2 - .028 * math.cos(a * 6.5) * smooth(.15, .7, t); P[i, j] = (a * w + .012 * math.sin(t * 7), y, z)
-    P = P[:, ::-1]; p = rg.sheet(P[::-1], .012, deg=75); cloth(p, ASH * .82, 41, inner=.3); y = p.v[:, 1]; p.shade(lerp(.32, 1, smooth(.35, 1.25, y))); p.mix(INK * 1.5, smooth(.86, 1, np.abs(p.uv[:, 0] * 2 - 1)) * .6)
+    P = P[:, ::-1]; p = rg.sheet(P[::-1], .012, deg=75); cloth(p, MADDER * .9, 41, inner=.3); y = p.v[:, 1]; p.shade(lerp(.45, 1, smooth(.35, 1.25, y))); p.mix(GOLD * .5, smooth(.88, 1, np.abs(p.uv[:, 0] * 2 - 1)) * .6)
     return p.skin_chain(['chest', 'tail1', 'tail2'], np.interp(y, [.70, .95, 1.18, 1.36], [2, 1.1, .9, 0]))
 
 def hood():
@@ -98,7 +100,7 @@ def hood():
     for i, (y, z, w, h, lean) in enumerate(K):
         th = np.arange(cols) / cols * 2 * math.pi; s, c = np.sin(th), np.cos(th); ww = w * np.where(c > 0, np.abs(s) ** (1 + .45 * np.maximum(c, 0)) * np.sign(s) + 0, np.sign(s) * np.abs(s) ** .75)
         crease = 1 + (.045 * np.cos(th * 4 + i * .35) * np.abs(np.sin(th)) + .035 * np.abs(np.sin(i * 1.9 + np.abs(((th + pi_) % (2 * pi_)) - pi_) * 1.6)) + .05 * np.exp(-((((th + pi_) % (2 * pi_)) - pi_) / .16) ** 2)) * (i > 0) * (i < 8); P.append(np.stack([ww * crease, y + h * c * crease, z + lean * c - .028 * (1 - np.abs(c)) * (i == 0)], 1))
-    p = rg.sheet(np.array(P)[::-1], .017, closed=True, deg=75, flip=True); cloth(p, ASH * .66, 51, inner=.07); front = p.uv[:, 1]; th = np.abs(((p.uv[:, 0] + .5) % 1) - .5); p.mix(INK * 2.2, np.maximum(smooth(.80, .86, front), smooth(.035, .012, th) * smooth(.25, .5, front) * .8) * (p.uv[:, 2] < .5) * .85); p.shade(np.where(p.uv[:, 2] < .5, 1 + .25 * smooth(1.6, 1.88, p.v[:, 1]), 1))
+    p = rg.sheet(np.array(P)[::-1], .017, closed=True, deg=75, flip=True); cloth(p, MADDER * .95, 51, inner=.07); front = p.uv[:, 1]; th = np.abs(((p.uv[:, 0] + .5) % 1) - .5); p.mix(GOLD * .6, np.maximum(smooth(.80, .86, front), smooth(.035, .012, th) * smooth(.25, .5, front) * .8) * (p.uv[:, 2] < .5) * .85); p.shade(np.where(p.uv[:, 2] < .5, 1 + .25 * smooth(1.6, 1.88, p.v[:, 1]), 1))
     p.skin2('head', 'hood', smooth(-.11, -.23, p.v[:, 2]))
     face = rg.ellipsoid((0, 1.665, .045), (.088, .125, .088), 10, 8).paint(SKINV, .95); wrap = (face.v[:, 1] < 1.655); face.mix(BONE * .22, wrap * (.75 + .25 * np.sin(face.v[:, 1] * 160))); face.skin('head')
     # layered cowl
@@ -108,7 +110,7 @@ def hood():
         for i in range(n):
             o = norm(path[i] * V(1, 0, 1)); 
             for j in range(rr): a = j / rr * 2 * math.pi; Q[i, j] = path[i] + o * math.cos(a) * h * .62 * (1 + .2 * math.sin(i * 1.7 + j)) + V(0, 1, 0) * math.sin(a) * h
-        q = rg.grid(np.concatenate([Q, Q[:1]]), closed=True, deg=80); rg.weld(q); rg.outward_ring(q, path); cloth(q, BONE * (.82 - .12 * k), 60 + k); q.edges(.3, .6); q.skin2('chest', 'neck', .5 if k == 0 else .15); out.append(q)
+        q = rg.grid(np.concatenate([Q, Q[:1]]), closed=True, deg=80); rg.weld(q); rg.outward_ring(q, path); cloth(q, INK * (2.0 - .4 * k), 60 + k); q.edges(.3, .6); q.skin2('chest', 'neck', .5 if k == 0 else .15); out.append(q)
     return out
 
 def stole():
@@ -118,7 +120,7 @@ def stole():
         for i, y in enumerate(ys):
             t = i / (len(ys) - 1); r = np.interp(y, [.3, .6, .86, .985, 1.06, 1.16, 1.27, 1.37, 1.47], [.405, .33, .245, .165, .162, .172, .186, .182, .15]); cx = sx * np.interp(y, [.3, .9, 1.2, 1.47], [.135, .072, .080, .105]); w = np.interp(y, [.3, 1.0, 1.47], [.062, .048, .05])
             P.append([(cx + a * w, y + (.03 * abs(a) if i == len(ys) - 1 else 0), math.sqrt(max(r * r - (cx + a * w) ** 2 * .7, .001)) + .010 + .006 * math.cos(a * 3)) for a in (-1, -.33, .33, 1)])
-        p = rg.sheet(np.array(P)[::-1], .010, deg=60); cloth(p, BONE, 70 + sx, inner=.4); y = p.v[:, 1]; p.shade(lerp(.42, 1, smooth(.30, 1.15, y))); mark = (np.abs(y - .50) < .035) | (np.abs(y - .43) < .012); p.mix(INK, mark * .75)
+        p = rg.sheet(np.array(P)[::-1], .010, deg=60); cloth(p, INK * 1.7, 70 + sx, inner=.4); y = p.v[:, 1]; p.shade(lerp(.42, 1, smooth(.30, 1.15, y))); mark = (np.abs(y - .50) < .035) | (np.abs(y - .43) < .012); p.mix(GOLD, mark * .85)
         p.skin_top2(['chest', 'spine', 'hips', nm + '1', nm + '2'], np.stack([np.interp(y, [1.2, 1.33], [0, 1]), np.interp(y, [1.0, 1.10, 1.2, 1.33], [0, .9, 1, 0]), np.interp(y, [.80, .93, .99, 1.1], [0, .95, 1, .05]), np.interp(y, [.36, .60, .74, .93], [0, .9, 1, .05]), np.interp(y, [.36, .60, .74], [1, .1, 0])], 1)); out.append(p)
     return out
 
@@ -139,7 +141,7 @@ def arm():
     up = rg.tube([s - d1 * .02, s + d1 * .08, s + d1 * .18, e - d1 * .03, e + d2 * .05, e + d2 * .115], [.080, .082, .076, .074, .082, .090], 12, deg=80, cap=(True, False), disp=lambda u, v: .007 * np.sin(u * 2 * math.pi * 4 + v * 9) + .016 * (v > .95) * np.sin(u * 2 * math.pi * 5)); t = (up.v - e) @ norm(d1 + d2)
     cloth(up, INK * 1.35, 81); up.mix(ASH * .5, smooth(.86, 1, up.uv[:, 1]) * .7); up.skin2('armL', 'foreL', smooth(-.05, .05, t)); out.append(up)
     K = 15; path = [e + d2 * x for x in np.linspace(-.02, .285, K)]; r = np.interp(np.linspace(0, 1, K), [0, .35, 1], [.052, .056, .040]) + .0055 * np.where(np.arange(K) % 2, 1, -1)
-    f = rg.tube(path, r, 9, deg=35, cap=(False, True)); lo = (np.round(f.uv[:, 1] * (K - 1)) % 2) == 0; f.paint(BONE * .85, .9).mottle(25, .3, 7).shade(np.where(lo, .42, 1.0)); f.shade(lerp(1, .72, smooth(.6, 1, f.uv[:, 1]))); f.skin('foreL'); out.append(f)
+    f = rg.tube(path, r, 9, deg=35, cap=(False, True)); lo = (np.round(f.uv[:, 1] * (K - 1)) % 2) == 0; f.paint(BONE * .42, .9).mottle(25, .3, 7).shade(np.where(lo, .42, 1.0)); f.shade(lerp(1, .72, smooth(.6, 1, f.uv[:, 1]))); f.skin('foreL'); out.append(f)
     out.append(fist()); return out
 
 def fist():
@@ -174,7 +176,7 @@ def lantern():
     return out
 
 def lantern_parts():
-    x, z = .30, .07; out = []; L = lambda prof, s, y, **k: rg.lathe(prof, s, (x, y, z), **k); iron = lambda p, b='lantern': p.paint(IRON * .85, .5, 1).edges(1.3, .4).skin(b)
+    x, z = .30, .07; out = []; L = lambda prof, s, y, **k: rg.lathe(prof, s, (x, y, z), **k); iron = lambda p, b='lantern': p.paint(BRASS * .8, .38, 1).edges(1.3, .4).skin(b)
     for k in range(6):   # chain: links alternate, stretched between hook and lantern
         t0, t1 = k / 6, (k + 1.25) / 6; y0, y1 = lerp(.955, .725, t0), lerp(.955, .725, min(t1, 1)); a = .013; X = V(1, 0, 0) if k % 2 else V(0, 0, 1); m = (y0 + y1) / 2; hh = (y0 - y1) / 2; c = V(x, 0, z)
         path = [c + X * a * u + V(0, m + hh * w, 0) for u, w in ((1, .6), (1, -.6), (0, -1), (-1, -.6), (-1, .6), (0, 1), (1, .6))]; p = rg.tube(path, .0052, 4, cap=(False, False), deg=80).paint(IRON * 1.3, .4, 1); out.append(p.skin2('chain', 'lantern', np.clip((.955 - p.v[:, 1]) / .23, 0, 1)))
