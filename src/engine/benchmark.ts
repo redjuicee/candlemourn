@@ -112,7 +112,7 @@ export class Benchmark {
     this.left -= s.ms / 1000;
     if (this.left <= 0 || this.frames >= MAX) this.running = false;
   }
-  raw(about: Pick<Raw, 'place' | 'who' | 'sound' | 'tier' | 'adapter' | 'backend' | 'software' | 'width' | 'height' | 'inW' | 'inH' | 'hz'>): Raw {
+  raw(about: Pick<Raw, 'place' | 'who' | 'sound' | 'probe' | 'tier' | 'adapter' | 'backend' | 'software' | 'width' | 'height' | 'inW' | 'inH' | 'hz'>): Raw {
     const cut = (a: Float32Array) => Array.from(a.subarray(0, this.frames));
     let kinds = 0; for (let k = this.kinds; k; k &= k - 1) kinds++;
     return { ...about, frames: this.frames, ms: cut(this.ms), cpu: cut(this.cpu), gpu: cut(this.gpu), scale: cut(this.scale), enemies: cut(this.enemies), seen: cut(this.seen), calls: this.peakCalls, triangles: this.peakTriangles, characters: this.peakCharacters, memory: this.memory, skills: this.skills, skillKinds: kinds, interrupted: this.interrupted };

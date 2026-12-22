@@ -85,6 +85,8 @@ async function boot() {
   let probe = -1;
   const asked = (plan?.tier ?? url.get('tier') ?? settings.quality) as string;
   const chosen = asked in QUALITY, tier: Tier = chosen ? (asked as Tier) : info.software ? 'low' : remembered(info.name, tierFromProbe((probe = await gpuProbe(renderer))));
+  // The speed test tells what the card was measured at when a tier is picked for it, so that the lines can be set by real cards.
+  if (plan && probe < 0 && !info.software) probe = await gpuProbe(renderer);
   const quality = QUALITY[tier];
   lights.setPerCell(quality.lightsPerCell); lights.dynamicBudget = quality.dynamicShadowLights;
 
@@ -294,7 +296,7 @@ async function boot() {
 
   /** Whether the sound really runs. A browser may keep it asleep until somebody presses something. */
   const sounding = () => audioParts.stage?.mixer.ctx.state === 'running';
-  const about = (adapter: string, hz: number) => ({ place: AREA_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
+  const about = (adapter: string, hz: number) => ({ place: AREA_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
     ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer,

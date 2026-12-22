@@ -48,5 +48,6 @@ test('one line says where, who, how long and how many were dropped', () => {
 test('the big table has a line for each place and class and says whose limits were missed', () => {
   const all = ['abbey', 'weir'].flatMap((place) => ['mourner', 'teller'].map((who) => summarise(raw({ place, who, triangles: place === 'weir' && who === 'teller' ? 1.6e6 : 9e5 })))), t = grid(all, 15);
   assert.match(t, /4 of 15, stopped early/); assert.equal(t.split('\n').filter((l) => /^(abbey|weir) +(mourner|teller) /.test(l)).length, 4);
+  assert.match(grid([summarise(raw({ probe: 2.2 }))]), /On a first visit: measured at 2\.20 ms, which gives the medium tier/); assert.match(report(summarise(raw({ probe: 0.8 }))), /first visit +measured at 0\.80 ms, which gives the high tier/);
   assert.match(t, /! triangles: the limit is under 1\.5 M \(weir teller\)/); assert.ok(!/undefined|NaN/.test(t), t);
 });
