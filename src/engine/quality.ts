@@ -28,8 +28,8 @@ export interface Quality {
 }
 
 export const QUALITY: Record<Tier, Quality> = {
-  low: { tier: 'low', maxPixels: 1280 * 720, minScale: 0.6, lightsPerCell: 4, dynamicShadowLights: 1, cascades: 1, shadowSize: 1024, ao: false, fogScale: 0.25, fogSteps: 6, fogLights: 0, fxScale: 0.5, bloomLevels: 4, particles: 0.5, anisotropy: 2, detail: false },
-  medium: { tier: 'medium', maxPixels: 1920 * 1080, minScale: 0.55, lightsPerCell: 6, dynamicShadowLights: 3, cascades: 1, shadowSize: 2048, ao: true, fogScale: 0.25, fogSteps: 10, fogLights: 3, fxScale: 0.5, bloomLevels: 5, particles: 0.8, anisotropy: 4, detail: true },
+  low: { tier: 'low', maxPixels: 1280 * 720, minScale: 0.6, lightsPerCell: 4, dynamicShadowLights: 1, cascades: 1, shadowSize: 1024, ao: false, fogScale: 0.25, fogSteps: 6, fogLights: 0, fxScale: 0.75, bloomLevels: 4, particles: 0.5, anisotropy: 2, detail: false },
+  medium: { tier: 'medium', maxPixels: 1920 * 1080, minScale: 0.55, lightsPerCell: 6, dynamicShadowLights: 3, cascades: 1, shadowSize: 2048, ao: true, fogScale: 0.25, fogSteps: 10, fogLights: 3, fxScale: 0.75, bloomLevels: 5, particles: 0.8, anisotropy: 4, detail: true },
   high: { tier: 'high', maxPixels: 2560 * 1440, minScale: 0.5, lightsPerCell: 8, dynamicShadowLights: 6, cascades: 2, shadowSize: 2048, ao: true, fogScale: 0.5, fogSteps: 12, fogLights: 4, fxScale: 1, bloomLevels: 6, particles: 1, anisotropy: 8, detail: true },
 };
 

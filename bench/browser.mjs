@@ -13,7 +13,7 @@ export function serve(root) {
 }
 /** CHROME=/path/to/chrome uses an installed browser (with its real graphics card, headed). Otherwise a bundled headless one on software rendering. */
 export async function launch(webgl, extra = []) {
-  const common = ['--enable-precise-memory-info', '--js-flags=--expose-gc', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', ...extra];
+  const common = ['--enable-precise-memory-info', '--js-flags=--expose-gc --min-semi-space-size=128 --max-semi-space-size=128', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', ...extra];
   if (process.env.CHROME) return chromium.launch({ executablePath: process.env.CHROME, headless: false, args: [...common, '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--start-fullscreen'] });
   const { default: spx } = await import('@sparticuz/chromium');
   const base = spx.args.filter((a) => !/disable-gpu|single-process|in-process-gpu|use-gl|use-angle|disable-web|webgl|vulkan/i.test(a));

@@ -28,6 +28,7 @@ export class Dungeon implements Presenter {
   private chestSlots: { batch: Batch; slot: number; chest: number; open: boolean }[] = [];
   private lampLights: { id: number; lamp: number }[] = [];
   private lampLevel: number[] = [];
+  private readonly ownLights: number[] = [];
   private lastX = 1e9; private lastZ = 1e9;
   private dirty = true;
   private readonly material: MeshStandardNodeMaterial;
@@ -66,7 +67,7 @@ export class Dungeon implements Presenter {
     m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)), float(0.42), wax).clamp(0.1, 1);
     m.metalnessNode = rough.b.mul(wax.oneMinus());
     m.aoNode = min(rough.r, paint.r);
-    m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(3.2);
+    m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1);
     m.normalNode = Fn(() => {
       const t: N = from(normal).xyz.mul(2).sub(1).toVar();
       if (detail) { const d: N = from(normal, st.mul(3.7)).xyz.mul(2).sub(1); t.xy.addAssign(d.xy.mul(0.35)); }
@@ -122,10 +123,12 @@ export class Dungeon implements Presenter {
     this.gateLift.length = 0; d.gates.forEach(() => this.gateLift.push(0));
     this.lampLevel = lamps.map(() => 0);
 
-    v.lights.clear();
+    for (const id of this.ownLights) v.lights.free(id);
+    this.ownLights.length = 0;
     v.lights.setOccluders(d.opaque, d.w, d.h, d.pillars);
     for (const l of d.lights) {
       const id = v.lights.add(l.x, l.y, l.z, l.r, l.g, l.b, l.radius, this.flagsFor(l));
+      if (id >= 0) this.ownLights.push(id); else console.warn('too many lights in the level');
       const lamp = l.kind === 'lamp' || l.kind === 'brazier' ? nearest(lamps, l.x, l.z, 1.6) : -1;
       if (id >= 0 && lamp >= 0) this.lampLights.push({ id, lamp });
     }

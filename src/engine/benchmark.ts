@@ -10,9 +10,9 @@ import type { FrameStats } from './overlay.ts';
 const MAX = 60 * 120;
 export class Benchmark {
   readonly ms = new Float32Array(MAX); readonly cpu = new Float32Array(MAX); readonly gpu = new Float32Array(MAX); readonly scale = new Float32Array(MAX);
-  frames = 0; peakCalls = 0; peakTriangles = 0; peakCharacters = 0; allocated = 0; memory = 0;
+  frames = 0; peakCalls = 0; peakTriangles = 0; peakCharacters = 0; memory = 0;
   running = false;
-  private lastHeap = 0; private left = 0;
+  private left = 0;
 
   /** Called before each simulation step while the benchmark owns the input. */
   drive(g: Game) {
@@ -25,20 +25,17 @@ export class Benchmark {
     if (p >= 0 && Math.abs(Transform.x[p]! - cx) + Math.abs(Transform.z[p]! - cz) > 14) { i.aimX = cx; i.aimZ = cz; }
     g.ps.flame = g.ps.flameMax; g.ps.godMode = true;
   }
-  start(seconds: number) { this.frames = 0; this.peakCalls = this.peakTriangles = this.peakCharacters = this.allocated = 0; this.lastHeap = 0; this.left = seconds; this.running = true; }
+  start(seconds: number) { this.frames = 0; this.peakCalls = this.peakTriangles = this.peakCharacters = 0; this.left = seconds; this.running = true; }
   record(s: FrameStats, scale: number) {
     if (!this.running) return;
     const n = this.frames;
     if (n < MAX) { this.ms[n] = s.ms; this.cpu[n] = s.cpu; this.gpu[n] = s.gpu; this.scale[n] = scale; this.frames++; }
     this.peakCalls = Math.max(this.peakCalls, s.calls); this.peakTriangles = Math.max(this.peakTriangles, s.triangles); this.peakCharacters = Math.max(this.peakCharacters, s.characters); this.memory = s.memory;
-    // The heap only ever rises between collections, so the sum of the rises is what was allocated.
-    if (this.lastHeap > 0 && s.heap > this.lastHeap) this.allocated += s.heap - this.lastHeap;
-    this.lastHeap = s.heap;
     this.left -= s.ms / 1000;
     if (this.left <= 0 || this.frames >= MAX) this.running = false;
   }
   result() {
     const cut = (a: Float32Array) => Array.from(a.subarray(0, this.frames));
-    return { frames: this.frames, ms: cut(this.ms), cpu: cut(this.cpu), gpu: cut(this.gpu), scale: cut(this.scale), peakCalls: this.peakCalls, peakTriangles: this.peakTriangles, peakCharacters: this.peakCharacters, allocatedPerFrame: this.frames ? this.allocated / this.frames : 0, memory: this.memory };
+    return { frames: this.frames, ms: cut(this.ms), cpu: cut(this.cpu), gpu: cut(this.gpu), scale: cut(this.scale), peakCalls: this.peakCalls, peakTriangles: this.peakTriangles, peakCharacters: this.peakCharacters, memory: this.memory };
   }
 }

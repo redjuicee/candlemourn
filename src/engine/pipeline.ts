@@ -75,11 +75,11 @@ export class Pipeline {
   readonly exposure = uniform(1.0) as N;
   readonly bloomStrength = uniform(0.07) as N;
   readonly vignette = uniform(0.32) as N;
-  readonly saturation = uniform(1.06) as N;
+  readonly saturation = uniform(0.94) as N;
   readonly fogDensity = uniform(0.02) as N;
   readonly fogTint = uniform(new Color(0.012, 0.017, 0.026)) as N;
   readonly shaftStrength = uniform(1) as N;
-  readonly fogLightStrength = uniform(1) as N;
+  readonly fogLightStrength = uniform(0.6) as N;
   readonly aoStrength = uniform(1.15) as N;
   /** 0 normal, 1 pulls colour out and closes the edges: low health, death. */
   readonly despair = uniform(0) as N;

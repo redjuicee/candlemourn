@@ -3,7 +3,7 @@ import type { GpuInfo } from './renderer.ts';
 import type { Quality } from './quality.ts';
 
 /** Numbers for one frame, filled by the loop. */
-export interface FrameStats { ms: number; cpu: number; sim: number; gpu: number; calls: number; triangles: number; memory: number; characters: number; pieces: number; lights: number; entities: number; heap: number }
+export interface FrameStats { ms: number; cpu: number; sim: number; gpu: number; calls: number; triangles: number; memory: number; characters: number; pieces: number; lights: number; entities: number }
 
 /** The debug overlay: F3 or ?debug. Redraws its text five times a second, so watching it costs little. */
 const W = 240, H = 64;
@@ -26,7 +26,7 @@ export class Overlay {
     c.fillStyle = '#0b0d10'; c.fillRect(this.x, 0, 2, H);
     c.fillStyle = s.ms < 17.5 ? '#4fbf7a' : s.ms < 33.4 ? '#e0a93a' : '#e0523a'; c.fillRect(this.x, H - bar, 1, bar);
     c.fillStyle = '#8fd0ff'; c.fillRect(this.x, H - cpu, 1, 1);
-    c.fillStyle = '#ffffff30'; c.fillRect(0, H - (16.7 / 40) * H, W, 1); c.fillRect(0, H - (33.3 / 40) * H, W, 1);
+    c.fillStyle = '#ffffff50'; c.fillRect(this.x, H - (16.7 / 40) * H, 1, 1); c.fillRect(this.x, H - (33.3 / 40) * H, 1, 1);
     this.x = (this.x + 1) % W;
     this.sum += s.ms; this.frames++; this.worst = Math.max(this.worst, s.ms); this.since += s.ms;
     if (this.since < 200) return;

@@ -3,6 +3,7 @@ import { clamp } from './core/math.ts';
 import { Benchmark } from './engine/benchmark.ts';
 import { CameraRig } from './engine/camera.ts';
 import { Characters } from './engine/characters.ts';
+import { CrowdLight } from './engine/crowdlight.ts';
 import { DynamicResolution } from './engine/drs.ts';
 import { Dungeon } from './engine/dungeon.ts';
 import { Flames } from './engine/flames.ts';
@@ -16,7 +17,7 @@ import { GpuClock, createRenderer, gpuIdle, gpuProbe, keyLight } from './engine/
 import { Sky } from './engine/sky.ts';
 import { uniform } from './engine/tsl.ts';
 import type { Presenter, View } from './engine/view.ts';
-import { Fighter, Model } from './game/components.ts';
+import { Fighter, Model, Transform } from './game/components.ts';
 import { STEP } from './game/game.ts';
 import { Simulation } from './game/run.ts';
 import { newGame } from './game/state.ts';
@@ -45,20 +46,20 @@ async function boot() {
   scene.matrixWorldAutoUpdate = true;
   keyLight(scene, sky, quality);
   const pipeline = new Pipeline(renderer, quality, lights, sky, time);
-  const view: View = { renderer, quality, camera, scene, fxScene, lights, time, shake: (s, t) => rig.shake(s, t), focusX: 0, focusZ: 0 };
+  const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters();
+  const view: View = { renderer, quality, camera, scene, fxScene, lights, time, shake: (s, t) => rig.shake(s, t), focusX: 0, focusZ: 0, pipeline, crowd, rig, flames };
 
   await progress(0.15, 'Digging out the stairs');
   const { dungeon, nav } = await loadLevel(url.get('scene'), seed);
   const g = newGame(dungeon, nav, seed), sim = new Simulation(g, systems);
 
   await progress(0.25, 'Waking the wax');
-  const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z));
-  const [halls, crowd] = [await Dungeon.load(view, sky, flames), new Characters()];
+  const halls = await Dungeon.load(view, sky, flames);
   await crowd.init(view, g);
   sim.init();
   halls.init(view, g);
   const presenters: Presenter[] = [halls, crowd, ...extras];
-  for (const p of extras) await p.init(Object.assign(view, { pipeline, crowd, rig, flames }), g);
+  for (const p of extras) await p.init(view, g);
   rig.snap(dungeon.start.x, dungeon.start.z);
 
   // ---- sizes ----------------------------------------------------------------------------------
@@ -83,10 +84,9 @@ async function boot() {
   input.onWheel = (d) => rig.zoom(d * 1.2);
   input.onKey = (code) => { if (code === 'F3') overlay.toggle(); };
   if (url.has('debug')) overlay.toggle(true);
-  const lantern = lights.add(0, 1.2, 0, 13, 6.4, 2.3, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3), wick = new Float32Array(3);
+  const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 24, 12, 4.4, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3), wick = new Float32Array(3);
   const everyone = g.world.query(Fighter, Model);
-  const stats: FrameStats = { ms: 16.7, cpu: 0, sim: 0, gpu: -1, calls: 0, triangles: 0, memory: 0, characters: 0, pieces: 0, lights: 0, entities: 0, heap: 0 };
-  const heap = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
+  const stats: FrameStats = { ms: 16.7, cpu: 0, sim: 0, gpu: -1, calls: 0, triangles: 0, memory: 0, characters: 0, pieces: 0, lights: 0, entities: 0 };
   let last = 0, bank = 0, seconds = 0;
 
   const simulate = (dt: number) => {
@@ -102,7 +102,7 @@ async function boot() {
     seconds += dt; time.value = seconds;
     rig.frame(view, g, alpha, dt, seconds);
     halls.reach = rig.reach;
-    flames.begin();
+    flames.begin(); glow.begin();
     for (let i = 0; i < presenters.length; i++) presenters[i]!.frame(view, g, alpha, dt);
     // The Mourner's lantern, and the wicks of the dead.
     if (g.player >= 0) {
@@ -112,9 +112,9 @@ async function boot() {
     }
     for (let i = 0; i < everyone.count; i++) {
       const e = everyone.ids[i]!;
-      if (Model.flame[e]! > 0.02 && crowd.socket(e, 'flame', wick)) flames.put(wick[0]!, wick[1]!, wick[2]!, 0.4 * Model.scale[e]!, Model.seed[e]!, Model.flame[e]!);
+      if (Model.flame[e]! > 0.02 && crowd.socket(e, 'flame', wick)) { flames.put(wick[0]!, wick[1]!, wick[2]!, 0.4 * Model.scale[e]!, Model.seed[e]!, Model.flame[e]!); glow.put(wick[0]!, wick[2]!, Model.flame[e]!, view.focusX, view.focusZ); }
     }
-    flames.end();
+    flames.end(); glow.end(dt);
     lights.update(view.focusX, view.focusZ, seconds);
     pipeline.setScale(drs.scale);
   };
@@ -146,7 +146,7 @@ async function boot() {
     draw();
     const s = stats, r = renderer.info;
     s.ms = ms; s.cpu = performance.now() - began; s.sim = simmed - began; s.gpu = clock.supported ? drs.gpuMs : -1;
-    s.calls = r.render.drawCalls; s.triangles = r.render.triangles; s.memory = r.memory.total; s.characters = crowd.visible; s.pieces = halls.visible; s.lights = lights.visible; s.entities = g.world.live; s.heap = heap ? heap.usedJSHeapSize : 0;
+    s.calls = r.render.drawCalls; s.triangles = r.render.triangles; s.memory = r.memory.total; s.characters = crowd.visible; s.pieces = halls.visible; s.lights = lights.visible; s.entities = g.world.live;
     drs.update(ms, s.cpu);
     bench.record(s, drs.scale);
     overlay.frame(s, drs, quality, info, inW, inH);
@@ -167,8 +167,12 @@ async function boot() {
   };
 
   const api = {
-    info, tier, probe, stats, drs, g, view, pipeline, rig, lights, bench, crowd,
+    info, tier, probe, stats, drs, g, view, pipeline, rig, lights, bench, crowd, T: Transform,
     ready: true,
+    /** Main-thread cost and garbage of the parts of a frame, without letting the GPU get in the way. */
+    simulateOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) { bench.drive(g); sim.step(STEP); } return (performance.now() - t) / n; },
+    presentOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) present(STEP); return (performance.now() - t) / n; },
+    async drawOnly(n: number) { let sum = 0; for (let i = 0; i < n; i++) { present(STEP); const t = performance.now(); pipeline.render(scene, fxScene, camera); sum += performance.now() - t; await gpuIdle(renderer); } return sum / n; },
     /** For pictures (?still): plays `s` seconds without drawing, then draws one frame. */
     async advance(s: number) {
       for (let t = 0; t < s; t += STEP) { if (benching) bench.drive(g); sim.step(STEP); bank = 0; present(STEP); }
