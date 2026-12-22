@@ -9,7 +9,8 @@ import { DIG, FILL, GRAVE, LYCH, SEXTON_EFFECT, SPADEFUL, STONE, UNDER } from '.
 import { LANTERN } from '../../src/game/data/skills.ts';
 import { Button, STEP, type Game } from '../../src/game/game.ts';
 import { ClassId, ModelId, Side, SkillId } from '../../src/game/ids.ts';
-import { refreshStats, resetPlayerState } from '../../src/game/player/state.ts';
+import { endAction } from '../../src/game/player/skills.ts';
+import { P, refreshStats, resetPlayerState } from '../../src/game/player/state.ts';
 import { cherishedWith } from '../../src/game/systems/loot.ts';
 import { arena, dummies, post, press, release, spawnTallowed, tap } from './arena.ts';
 
@@ -158,6 +159,18 @@ test('Go Under into a wall: he comes up where he is stopped', () => {
   const { g, p, run } = dugout(1);
   Transform.x[p] = 37; tap(g, Button.Step, 60, 20); run(0.6);
   near(Transform.y[p]!, 0); assert.ok(Transform.x[p]! > 37.5 && Transform.x[p]! < 39);
+});
+
+test('Go Under cut short in the middle: he is on the floor on the very next step, and never below it after that', () => {
+  for (const how of ['a wall', 'a skill']) {
+    const { g, p, s, run } = dugout(6); if (how === 'a wall') Transform.x[p] = 37.4; g.ps.flame = 100;
+    tap(g, Button.Step, 60, 20); let low = 0, after = 0, over = false;
+    for (let i = 0; i < 40; i++) {
+      if (how === 'a skill' && i === 9) endAction(g);
+      s.step(STEP); if (P.act === SkillId.GoUnder) low = Math.min(low, Transform.y[p]!); else { over = true; after = Math.min(after, Transform.y[p]!); }
+    }
+    assert.ok(over && low < -0.5, `${how}: only ${low} deep`); assert.ok(after > -1e-6, `${how}: ${after} below the floor`); run(0.1); near(Transform.y[p]!, 0);
+  }
 });
 
 test('deepGrave: pulls them in from 4 m', () => {
