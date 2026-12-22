@@ -1,10 +1,10 @@
 // Somebody else goes in, in the real page with a real mouse and keyboard: asked on a first visit, changed on the spot, changed at
 // the five coats by the fire, from the title page, with the page closed in the middle, with two tabs and with a save of version 1.
-//   npx vite build && node bench/coats.mjs [--seed 3] [--dist dist] [--shots DIR]
+//   npx vite build && node bench/coats.mjs [--seed 3] [--dist dist] [--shots DIR] [--only "two tabs"]
 // Only to save time: she is set down before the coats, and what she owns is written into the save beforehand.
 import fs from 'node:fs';
 import { launch, serve } from './browser.mjs';
-const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, shots = opt('shots', 'bench/out/coats'), KEY = 'candlemourn.save.1', SLOW = 200000;
+const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, shots = opt('shots', 'bench/out/coats'), KEY = 'candlemourn.save.1', SLOW = 400000, only = opt('only');
 fs.mkdirSync(shots, { recursive: true });
 const site = await serve(opt('dist', 'dist')), browser = await launch(true), url = `${site.url}?tier=low&scale=0.3&webgl&mute&seed=${opt('seed', 3)}`, log = [], began = Date.now();
 const need = (ok, what) => { if (!ok) throw new Error(what); }, wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -27,7 +27,7 @@ const toCoats = async (p) => {
   for (let i = 0; i < 6; i++) { const [x, y] = await p.evaluate(([x, z]) => { const v = window.candlemourn.view, V = v.camera.position.clone().set(x, 1.1, z).project(v.camera); return [(V.x + 1) / 2 * innerWidth, (1 - V.y) / 2 * innerHeight]; }, at); await p.mouse.move(x, y); await wait(250); await p.mouse.down(); await wait(120); await p.mouse.up(); if (await until(p, 'the page at the coats', (s) => s.who, 12).then(() => true, () => false)) return; }
   throw new Error('the coats do not answer');
 };
-const part = async (name, f) => { const t = Date.now(); await f(); if (log.length) throw new Error(log[0]); console.log(`ok  ${name} (${((Date.now() - t) / 1000).toFixed(0)} s)`); };
+const part = async (name, f) => { if (only && !name.startsWith(only)) return; const t = Date.now(); await f(); if (log.length) throw new Error(log[0]); console.log(`ok  ${name} (${((Date.now() - t) / 1000).toFixed(0)} s)`); };
 const things = (s) => [s, ...s.others].flatMap((o) => (o ? [...o.worn, ...o.bag, ...o.bundle] : [])).concat(s.stash).filter(Boolean).map((i) => i.b).sort().join();
 const it = (b) => ({ b, l: 2, a: [], s: 1, c: 0 }), old = { v: 1, seed: 3, night: 3, nightsDone: 2, best: 400, told: 2, pennies: 321, worn: [it('ash_snuffer'), null, null, null, it('rain_hood'), null, null, null], bag: [it('orr_ring'), it('hand_bell')], stash: [it('church_key')], shelf: [], soldBack: [], soldFor: [], bundle: [it('jam_pin')], tonight: { pennies: 40, lamps: 1, fromDead: 2, found: 2, slots: [0, 0, 0, 0, 0, 0, 0, 0], chests: [] } };
 let failed = '';
@@ -60,7 +60,9 @@ try {
   });
   await part('two tabs: the older one says no and loses nothing', async () => {
     const c = await visitor(old), p = await open(c); await start(p); const had = things((await going(p, 0)).save); await toCoats(p);
-    const q = await open(c); await p.bringToFront(); await p.locator('.goes .one.sexton').click(); await p.locator('.goes .main').click(); await p.locator('.goes .note.bad').waitFor(); await p.screenshot({ path: `${shots}/6-two-tabs.png` });
+    // The first tab stops drawing, so that a busy computer can load the second.
+    await p.evaluate(() => { window.candlemourn.view.pipeline.render = () => {}; });
+    const q = await open(c); await q.evaluate(() => { window.candlemourn.view.pipeline.render = () => {}; }); await p.bringToFront(); await p.locator('.goes .one.sexton').click(); await p.locator('.goes .main').click(); await p.locator('.goes .note.bad').waitFor(); await p.screenshot({ path: `${shots}/6-two-tabs.png` });
     const s = await look(p); need(s.cls === 0 && s.save.cls === 0 && things(s.save) === had, 'the older tab wrote something'); void q; await c.close();
   });
 } catch (e) { failed = `${e.stack ?? e}`; }

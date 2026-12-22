@@ -18,12 +18,12 @@ const DEG = Math.PI / 180;
 /** Local metres from the far corner; rot in degrees, 0 faces +z, 90 faces +x. */
 interface Thing { p: Piece; x: number; z: number; rot?: number; y?: number; scale?: number }
 const DOOR = { x: 11, z: 0 }, HEARTH = { x: 4, z: 0 };
-/** The five coats, on the only free length of wall, between Ida's chair and her cupboard. */
-const PEGS = { x: 0, z: 1.35 };
+/** The five coats, by the fire: this side of the cupboard, which would hide them from the camera. */
+const PEGS = { x: 0, z: 2.95 };
 const THINGS: readonly Thing[] = [
   // The hearth, and Ida's corner round it.
   { p: 'hearth', ...HEARTH }, { p: 'firewood', x: 6.05, z: 0.3 }, { p: 'kettle', x: 5.0, z: 1.45, rot: 200 },
-  { p: 'armchair', x: 2.55, z: 1.9, rot: 55 }, { p: 'stool', x: 3.05, z: 2.95, rot: 20 }, { p: 'cupboard', x: 0.36, z: 3.38, rot: 90 },
+  { p: 'armchair', x: 2.2, z: 1.9, rot: 55 }, { p: 'stool', x: 2.75, z: 2.95, rot: 20 }, { p: 'cupboard', x: 0.36, z: 0.98, rot: 90 },
   { p: 'rug', x: 4.5, z: 3.0 },
   // Bess, between the window and the door.
   { p: 'shelf_clothes', x: 8.7, z: 0.27 }, { p: 'counter', x: 8.3, z: 2.3 }, { p: 'dress_form', x: 9.75, z: 1.25, rot: 25 }, { p: 'candles_b', x: 9.0, z: 2.25, y: 0.94, scale: 0.6 },
@@ -42,7 +42,7 @@ const THINGS: readonly Thing[] = [
 /** By NpcId: where they are and which way they look, and where she stops. */
 const PEOPLE: readonly (readonly [number, number, number, number, number])[] = [
   [0, 0, 0, 0, 0],
-  [2.55, 1.9, 55, 4.0, 3.15],
+  [2.2, 1.9, 55, 3.75, 3.1],
   [8.3, 1.35, 0, 8.3, 3.4],
   [1.3, 7, 90, 3.35, 7],
   [8.72, 5.98, 90, 10.0, 7.4],
@@ -92,7 +92,7 @@ export function layHouse(b: Builder): Omit<HomeSpec, 'doors'> {
   for (const x of WINDOWS_N) light(x, 1.9, 0.55, 'night', 'cold', 2.6, 4);
   for (const z of WINDOWS_W) light(0.55, 1.9, z, 'night', 'cold', 2.6, 4);
   put('bundle', DOOR.x, 1.35, 0);
-  return { room: id, mat: at(DOOR.x, 1.35, 0), door: at(DOOR.x, DOOR.z, 0), hearth: at(HEARTH.x, 0.42, 0), pegs: at(PEGS.x, PEGS.z, Math.PI / 2), coats: at(1.05, 1.5, -Math.PI / 2), people, stand };
+  return { room: id, mat: at(DOOR.x, 1.35, 0), door: at(DOOR.x, DOOR.z, 0), hearth: at(HEARTH.x, 0.42, 0), pegs: at(PEGS.x, PEGS.z, Math.PI / 2), coats: at(1.05, 3.05, -Math.PI / 2), people, stand };
 }
 /** Pieces with their origin at the foot of the wall behind them. */
 const BACKED: ReadonlySet<Piece> = new Set<Piece>(['hearth', 'coat_pegs']);
