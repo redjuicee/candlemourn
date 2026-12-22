@@ -1,0 +1,90 @@
+/** What a person at the screen can see. The test player acts on this and never on hidden state. */
+import type { Query } from '../../src/core/ecs.ts';
+import { Ev, type EventReader } from '../../src/core/events.ts';
+import { Corpse, Fighter, Health, Loot, Model, Projectile, Transform, Zone } from '../../src/game/components.ts';
+import type { Game } from '../../src/game/game.ts';
+import { Side, TelegraphShape } from '../../src/game/ids.ts';
+
+/** Half of what a 16:9 screen shows of the floor, from the camera in docs/ARCHITECTURE.md (yaw 45 degrees, 50 down, about 25 m away). */
+export const SCREEN_X = 13, SCREEN_Y = 9.5;
+export function onScreen(dx: number, dz: number) {
+  return Math.abs((dx - dz) * Math.SQRT1_2) < SCREEN_X && Math.abs((dx + dz) * Math.SQRT1_2) < SCREEN_Y;
+}
+
+/** What the event does not say about a shape. Check these against the attack data when it changes. */
+export const SHAPE = { coneHalf: 1.0, lineHalf: 0.9 };
+
+export interface Threat { on: boolean; shape: number; x: number; z: number; dx: number; dz: number; r: number; due: number; by: number }
+export const inThreat = (t: Threat, x: number, z: number, margin: number) => {
+  const dx = x - t.x, dz = z - t.z, d = Math.hypot(dx, dz);
+  if (t.shape === TelegraphShape.Line) { const along = dx * t.dx + dz * t.dz; return along > -margin && along < t.r + margin && Math.abs(dx * t.dz - dz * t.dx) < SHAPE.lineHalf + margin; }
+  if (d > t.r + margin) return false;
+  return t.shape !== TelegraphShape.Cone || d < margin || Math.acos(Math.max(-1, Math.min(1, (dx * t.dx + dz * t.dz) / (d || 1)))) < SHAPE.coneHalf;
+};
+
+export class Eyes {
+  readonly g: Game;
+  readonly fighters: Query;
+  readonly loot: Query;
+  readonly shots: Query;
+  readonly zones: Query;
+  /** Enemies in view: ids, nearest first is not guaranteed. */
+  readonly seen = new Int32Array(1024);
+  count = 0;
+  readonly threats: Threat[] = Array.from({ length: 48 }, () => ({ on: false, shape: 0, x: 0, z: 0, dx: 0, dz: 0, r: 0, due: 0, by: 0 }));
+  private readonly events: EventReader;
+  constructor(g: Game) {
+    this.g = g;
+    this.fighters = g.world.query(Fighter, Health, Transform);
+    this.loot = g.world.query(Loot, Transform);
+    this.shots = g.world.query(Projectile, Transform);
+    this.zones = g.world.query(Zone, Transform);
+    this.events = g.events.reader();
+  }
+  /** Reads new shapes on the floor. Call every step; `noticed` decides whether this person takes it in. */
+  read(noticed: () => boolean, saw: (t: Threat) => void) {
+    const { g, events } = this, ev = g.events;
+    for (const t of this.threats) if (t.on && g.time > t.due + 0.1) t.on = false;
+    while (events.next()) {
+      const i = events.i;
+      if (ev.type[i] !== Ev.Telegraph || !noticed()) continue;
+      const t = this.threats.find((q) => !q.on);
+      if (!t) continue;
+      t.on = true; t.shape = ev.c[i]!; t.x = ev.x[i]!; t.z = ev.z[i]!; t.dx = ev.dx[i]!; t.dz = ev.dz[i]!; t.r = ev.v[i]!; t.due = g.time + ev.w[i]!; t.by = g.world.ref(ev.a[i]!);
+      saw(t);
+    }
+  }
+  look(x: number, z: number) {
+    const { g, fighters: q } = this;
+    this.count = 0;
+    for (let i = 0; i < q.count; i++) {
+      const e = q.ids[i]!;
+      if (e === g.player || Fighter.side[e] !== Side.Dead || g.world.has(e, Corpse)) continue;
+      if (this.visible(e, x, z)) this.seen[this.count++] = e;
+    }
+    return this.count;
+  }
+  /** On the screen, in a straight line, and lit: by the lantern, by its own flame or by a light in the room. */
+  visible(e: number, x: number, z: number) {
+    const { g } = this, ex = Transform.x[e]!, ez = Transform.z[e]!, dx = ex - x, dz = ez - z;
+    if (!onScreen(dx, dz) || Model.hidden[e] || !g.nav.sight(x, z, ex, ez)) return false;
+    const d = Math.hypot(dx, dz);
+    if (d < Math.max(3, g.ps.lanternRadius) || Model.flame[e]! > 0.25) return true;
+    for (const l of g.dungeon.lights) if (Math.hypot(l.x - ex, l.z - ez) < l.radius * 0.6) return true;
+    return false;
+  }
+  threatened(x: number, z: number, margin: number, after = -Infinity) {
+    let n = 0;
+    for (const t of this.threats) if (t.on && t.due > after && inThreat(t, x, z, margin)) n++;
+    return n;
+  }
+  /** Standing in something that hurts. */
+  burning(x: number, z: number) {
+    const q = this.zones;
+    for (let i = 0; i < q.count; i++) {
+      const e = q.ids[i]!;
+      if (Zone.side[e] === Side.Dead && Math.hypot(Transform.x[e]! - x, Transform.z[e]! - z) < Zone.radius[e]! + 0.3) return true;
+    }
+    return false;
+  }
+}
