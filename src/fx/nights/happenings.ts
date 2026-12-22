@@ -4,7 +4,8 @@
  */
 import { TAU } from '../../core/math.ts';
 import { LightFlag } from '../../engine/lights.ts';
-import { Anim, Transform } from '../../game/components.ts';
+import type { Query } from '../../core/ecs.ts';
+import { Anim, Brain, Model, Transform } from '../../game/components.ts';
 import { Happen, Is, Now } from '../../game/data/happenings.ts';
 import { draught } from '../../game/draught.ts';
 import type { Game } from '../../game/game.ts';
@@ -30,6 +31,7 @@ const FAR = 26;
 
 export class Happenings {
   private readonly fx: Fx; private readonly dishes: Props;
+  private dead: Query | null = null; private world: Game['world'] | null = null;
   constructor(fx: Fx, dishes: Props) { this.fx = fx; this.dishes = dishes; }
 
   event(g: Game, i: number) {
@@ -56,8 +58,22 @@ export class Happenings {
       if (is === Is.Waits) this.invites(i);
       if (is !== Is.Done && T.held[i]! > 0.01 && T.of[i] !== Happen.breath && T.of[i] !== Happen.change) fx.over.push(D.Progress, T.x[i]!, T.y[i]!, T.z[i]!, T.of[i] === Happen.dinner ? 2.2 : 0.95, 0, 1, 0, ASIDE, 0.9, 0.4, T.held[i]!, i * 0.13);
     }
+    if (draught.k > 0.02) this.showing(g);
     // While the draught has her light it goes round and round her.
     if (draught.k > 0.05 && rnd() < fx.dt * 9 * draught.k * fx.parts.share) { const a = rnd() * TAU, r = 1.2 + rnd() * 1.8; fx.parts.spawn(R.wisp, fx.px + Math.cos(a) * r, fx.py + 0.3 + rnd(), fx.pz + Math.sin(a) * r, -Math.sin(a) * 1.7, 0.1, Math.cos(a) * 1.7, 1.5); }
+  }
+
+  /** Everybody has a light of their own while hers is out: warm through the wax, and a pool of it round their feet. */
+  private showing(g: Game) {
+    if (this.world !== g.world) { this.world = g.world; this.dead = g.world.query(Brain, Transform); } // alloc-ok: once in a night
+    const { fx } = this, all = this.dead!, q = fx.parts.q, d = fx.decals.q;
+    for (let i = 0, n = 0; i < all.count && n < 40; i++) {
+      const e = all.ids[i]!, x = Transform.x[e]!, z = Transform.z[e]!;
+      if (Model.hidden[e] || (x - fx.px) ** 2 + (z - fx.pz) ** 2 > 260) continue;
+      const y = Transform.y[e]!, k = draught.k * (0.85 + 0.15 * Math.sin(fx.time * 2.3 + Model.seed[e]! * 9)); n++;
+      q[0] = x; q[1] = y + 0.95 * Model.scale[e]!; q[2] = z; q[3] = q[5] = 0; q[4] = 1; q[6] = 1.5; q[7] = 1.9; q[8] = 0.3 * k; q[9] = Model.seed[e]!; q[10] = 0.5; q[11] = 0; fx.parts.put(P.Glow, R.flash.color);
+      d[0] = x; d[1] = y; d[2] = z; d[3] = 1.5; d[4] = 0; d[5] = 1; d[6] = 0; d[7] = 0.2 * k; d[8] = d[9] = 0; d[10] = Model.seed[e]!; d[11] = 1; fx.decals.lay(D.Glow, R.flash.color);
+    }
   }
 
   /** There is something here. A pool of pale light, a mote now and then, and over what she was sent for a line of light to find it by. */
