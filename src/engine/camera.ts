@@ -19,6 +19,9 @@ export class CameraRig {
   /** Set by scenes that want to frame something else than the Mourner; weight 0..1. */
   pullX = 0; pullZ = 0; pull = 0;
 
+  /** A smaller room is looked at from a little nearer. */
+  closer = 1;
+
   snap(x: number, z: number) { this.x = x; this.z = z; this.lead = this.leadZ = 0; }
   shake(strength: number, seconds: number) { if (strength >= this.shakeAmp * (this.shakeLeft / this.shakeFull)) { this.shakeAmp = strength; this.shakeLeft = this.shakeFull = Math.max(0.05, seconds); } }
   zoom(delta: number) { this.wanted = clamp(this.wanted + delta, 14, 24); }
@@ -33,7 +36,7 @@ export class CameraRig {
     }
     // In the Keeping the view opens a little and leans towards the great candle, so he and it stay in the picture.
     this.wide = damp(this.wide, g.level.bossPhase > 0 && g.level.state !== 'dead' ? 1 : 0, 1.2, dt);
-    this.distance = damp(this.distance, this.wanted * (1 + 0.22 * this.wide), 8, dt);
+    this.distance = damp(this.distance, this.wanted * this.closer * (1 + 0.22 * this.wide), 8, dt);
     if (this.of !== g.dungeon) this.findCandle(g);
     // While Osmer gets up from his bench the picture opens towards the candle he guards, and closes again before his first blow.
     const phase = g.level.bossPhase;

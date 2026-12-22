@@ -1,7 +1,9 @@
 """Builds the dungeon kit and packs it: python3 tools/art/kit.py [piece ...]
 
-All pieces by default; with names, only those are rebuilt into tools/art/out for looking at.
+All pieces by default; with names (or patterns), only those are rebuilt into tools/art/out for looking at.
+With --pack beside names, the rest comes from the last full run and the file is written too.
 Set-up: pip install bpy==5.3.1 numpy scipy Pillow. The same input always gives the same file."""
+import fnmatch
 import os
 import pickle
 import subprocess
@@ -17,13 +19,15 @@ try:
 except ImportError:
     PROPS = []
 
+from kit_house import HOUSE, HOUSE_LIMIT  # noqa: E402
+
 OUT = os.path.join(HERE, 'out')
 DST = os.path.join(HERE, '..', '..', 'public', 'assets', 'kit.glb')
 LIMIT = dict(floor_a=120, floor_b=120, floor_c=120, floor_grate=200, wall_a=700, wall_b=700, wall_c=700, wall_low=400, wall_arch=900, wall_niches=1200,
              corner=400, corner_low=400, pillar=1200, pillar_broken=900, arch=1200, gate=600, stairs=400, brazier=500, vigil_lamp=1500, candles_a=300,
              candles_b=300, candles_c=300, candelabrum=600, wall_torch=300, sarcophagus=900, sarcophagus_open=900, mould_rack=900, vat=700, bell_fallen=900,
              bench=300, lectern=300, table=300, rubble_a=400, rubble_b=400, chain=300, drip_a=300, drip_b=300, chest=600, chest_open=600, shoes=200,
-             great_candle=5000, banner=200, bones=300, crate=300, barrel=300)
+             great_candle=5000, banner=200, bones=300, crate=300, barrel=300, **HOUSE_LIMIT)
 
 
 def main():
@@ -32,8 +36,11 @@ def main():
     cache = f'{OUT}/kit.pkl'
     have = {m['name']: m for m in pickle.load(open(cache, 'rb'))} if want and os.path.exists(cache) else {}
     built = {}
-    for make in STONE + PROPS:
+    for make in STONE + PROPS + HOUSE:
         t = time.time()
+        if want and make.__name__ in have and not any(fnmatch.fnmatch(make.__name__, w) for w in want):
+            built[make.__name__] = have[make.__name__]
+            continue
         p = make() if not want else None
         if p is None:
             p = make()
@@ -50,7 +57,7 @@ def main():
               f"  ao {m['col'][:, 0].mean():.2f}  {len(p.flames)} flames  {time.time() - t:.1f}s{warn}", flush=True)
     done = list(built.values())
     pickle.dump(done, open(cache, 'wb'))
-    if not want:
+    if not want or '--pack' in want:
         missing = set(LIMIT) - set(built)
         if missing:
             print('missing:', *sorted(missing))

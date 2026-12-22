@@ -186,7 +186,7 @@ function answer(g: Game, what: number, a: number, b: number, c: number): number 
 }
 
 function answerAll(g: Game) {
-  const { ps, home, events } = g;
+  const { ps, events } = g;
   for (let i = 0; i < waiting; i++) {
     const q = i * 4, what = queue[q]!;
     const sound = ps.dead ? -1 : answer(g, what, queue[q + 1]!, queue[q + 2]!, queue[q + 3]!);

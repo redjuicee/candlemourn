@@ -1,4 +1,8 @@
 [
+  {"file": "src/engine/keep.ts", "fn": "write", "why": "a night is written down when something was gained or bought, at most every second and a half"},
+  {"file": "src/engine/keep.ts", "fn": "again", "why": "the page is loaded anew"},
+  {"file": "src/game/save.ts", "fn": "pack", "why": "a night is written down when something was gained or bought, at most every second and a half"},
+  {"file": "src/game/save.ts", "fn": "toSave", "why": "a night is written down when something was gained or bought, at most every second and a half"},
   {"file": "src/game/text.ts", "fn": "findItem", "why": "when a keepsake is changed or read from a save"},
   {"file": "src/game/keepsakes.ts", "fn": "line", "why": "a keepsake is made, strengthened or changed: a few dozen times a run"},
   {"file": "src/game/keepsakes.ts", "fn": "scoreOf", "why": "a keepsake is made, strengthened or changed: a few dozen times a run"},

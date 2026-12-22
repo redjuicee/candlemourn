@@ -4,6 +4,7 @@ import type { System } from './game.ts';
 import { playerSystem, spawnPlayer } from './player/player.ts';
 import { addZone, combatSystem, fireProjectile } from './systems/combat.ts';
 import { corpseSystem } from './systems/corpses.ts';
+import { createHomeSystem } from './systems/home.ts';
 import { createLevelSystem } from './systems/level.ts';
 import { dropLoot, lootSystem } from './systems/loot.ts';
 import { movementSystem } from './systems/movement.ts';
@@ -15,7 +16,7 @@ const mourner: System = { name: 'spawn player', init(g) { spawnPlayer(g); }, ste
 
 /** The simulation, in step order. See docs/ARCHITECTURE.md. */
 export const systems: System[] = [
-  mourner, playerSystem, createEnemySystem(hooks), createBossSystem(hooks), combatSystem, statusSystem, movementSystem, lootSystem, tradeSystem,
+  mourner, playerSystem, createHomeSystem(), createEnemySystem(hooks), createBossSystem(hooks), combatSystem, statusSystem, movementSystem, lootSystem, tradeSystem,
   createLevelSystem({ spawnEnemy, spawnOsmer, dropLoot, wakePack }), corpseSystem,
 ];
 

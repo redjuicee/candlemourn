@@ -9,6 +9,8 @@ import { DynamicResolution } from './engine/drs.ts';
 import { Dungeon } from './engine/dungeon.ts';
 import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
+import { LANTERN_AT_HOME, Mood } from './engine/mood.ts';
+import { Keeper, load, skipsTitle } from './engine/keep.ts';
 import { loadLevel } from './engine/level.ts';
 import { LightFlag, LightGrid } from './engine/lights.ts';
 import { Overlay, type FrameStats } from './engine/overlay.ts';
@@ -77,7 +79,8 @@ async function boot() {
   await progress(0.15, 'Digging out the stairs');
   const { dungeon, nav } = await laying;
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
-  const g = newGame(dungeon, nav, seed), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5)]) : systems);
+  // A night is kept only when somebody plays it: not for pictures, not for the speed test, not in the arena.
+  const keeps = !quick && !arena, g = newGame(dungeon, nav, seed, keeps ? load(url.has('fresh')) : null), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5)]) : systems);
 
   await progress(0.25, 'Waking the wax');
   // Sounds are made by workers, which can go on while the rest loads. They need nothing but the game.
@@ -98,12 +101,13 @@ async function boot() {
   setWicks(new Float32Array(5), 0);
   fxOptions.numbers = false; fxOptions.headLights = 0;
   shell.lootItem = (i) => g.ps.floorItems[i];
-  g.commands.restart = () => location.reload();
+  g.commands.restart = g.commands.nextNight = () => location.reload();
+  const keeper = keeps ? new Keeper(g) : null;
   const extras: Presenter[] = bare && !url.has('ui') ? [fxPresenter] : [fxPresenter, uiPresenter];
   const presenters: Presenter[] = bare ? [halls, crowd, ...extras] : [halls, crowd, ...extras, audioPresenter];
   await progress(0.35, 'Tuning the wicks');
   for (const p of extras) await p.init(view, g);
-  rig.snap(dungeon.start.x, dungeon.start.z);
+  rig.snap(Transform.x[g.player] ?? dungeon.start.x, Transform.z[g.player] ?? dungeon.start.z);
 
   // ---- sizes ----------------------------------------------------------------------------------
   let inW = 0, inH = 0, spread = 1;
@@ -144,7 +148,7 @@ async function boot() {
     if (k === 'dynamicRes') { drs.enabled = settings.dynamicRes; if (!drs.enabled) drs.scale = 1; }
     else if (k === 'frameGraph') overlay.toggle(settings.frameGraph);
   });
-  const news: EventReader = g.events.reader();
+  const news: EventReader = g.events.reader(), mood = new Mood();
   const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 60, 28, 9, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3);
   lights.soft[lantern] = 4; lights.carried = lantern;
   const everyone = g.world.query(Fighter, Model);
@@ -175,6 +179,7 @@ async function boot() {
     const alpha = clamp(clockwork[T_BANK]! / STEP, 0, 1), seconds = (clockwork[T_SECONDS] = clockwork[T_SECONDS]! + dt);
     time.value = seconds;
     while (news.next()) if (g.events.type[news.i] === Ev.Shake) rig.shake(g.events.v[news.i]! * settings.shake, g.events.w[news.i]! || 0.25);
+    mood.before(g, rig, dt);
     rig.frame(view, g, alpha, dt, seconds);
     halls.reach = rig.reach * spread;
     flames.begin(); glow.begin(view.focusX, view.focusZ);
@@ -184,13 +189,14 @@ async function boot() {
       if (!crowd.socket(g.player, 'lantern', hand)) { hand[0] = view.focusX; hand[1] = 1.1; hand[2] = view.focusZ; }
       // The light sits above the lantern and a little towards the camera: it falls on the Mourner's face and far across the floor.
       lights.move(lantern, hand[0]! + 0.3, Math.max(1.9, hand[1]! + 1), hand[2]! + 0.3);
-      lights.radius[lantern] = 2.5 + g.ps.lanternRadius * 1.35; lights.level[lantern] = 0.35 + 0.65 * (g.ps.flame / g.ps.flameMax);
+      lights.radius[lantern] = 2.5 + g.ps.lanternRadius * 1.35; lights.level[lantern] = (0.35 + 0.65 * (g.ps.flame / g.ps.flameMax)) * (g.home.inside ? LANTERN_AT_HOME : 1);
     }
     for (let i = 0; i < everyone.count; i++) {
       const e = everyone.ids[i]!;
       if (Model.flame[e]! > 0.02 && e !== g.player && crowd.socket(e, 'flame', glow.at)) glow.put(e);
     }
     flames.end(); glow.end(dt);
+    mood.after(pipeline, sky, rig);
     lights.update(view.focusX, view.focusZ, seconds);
     pipeline.setScale(drs.scale);
   };
@@ -224,6 +230,7 @@ async function boot() {
     if (resizeAt > 0 && began >= resizeAt) { resizeAt = 0; resized = began; resize(); }
     if (!quick) { input.blocked = shell.blocked || shell.paused; input.offUi = shell.overPanel; input.frame(g, camera); }
     simulate(ms / 1000);
+    if (keeper) keeper.frame(now);
     const simmed = performance.now();
     present(Math.min(ms / 1000, 0.1));
     draw();
@@ -282,7 +289,7 @@ async function boot() {
   (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
   if (benching) window.dispatchEvent(new Event('pointerdown'));
   // The door stands open behind the title: one ordinary frame of the first stair.
-  if (quick) title.close(); else { present(0); draw(); await title.ready(); }
+  if (quick) title.close(); else { present(0); draw(); if (skipsTitle()) title.close(); else await title.ready(); }
   if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {
     const adapter = cardName(info), hz = await refreshRate();

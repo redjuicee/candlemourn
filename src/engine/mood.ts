@@ -1,0 +1,49 @@
+import { Color } from 'three/webgpu';
+import { lerp } from '../core/math.ts';
+import type { Game } from '../game/game.ts';
+import { Transform } from '../game/components.ts';
+import type { Pipeline } from './pipeline.ts';
+import type { Sky } from './sky.ts';
+import type { CameraRig } from './camera.ts';
+
+/** What the picture is made of besides lights: the abbey is cold between its flames, the Late House is warm all through. */
+interface Look { fog: Color; density: number; haze: number; tint: Color; night: number; saturation: number; vignette: number; exposure: number; near: number }
+const ABBEY: Look = { fog: new Color(0.05, 0.085, 0.145), density: 0.02, haze: 0.22, tint: new Color(1, 1, 1), night: 1, saturation: 0.94, vignette: 0.32, exposure: 1, near: 1 };
+const HOUSE: Look = { fog: new Color(0.075, 0.05, 0.034), density: 0.013, haze: 0.2, tint: new Color(2.5, 1.12, 0.5), night: 0.62, saturation: 1.0, vignette: 0.36, exposure: 1.06, near: 0.92 };
+/** How the lantern burns at home: the hearth is the light there. */
+export const LANTERN_AT_HOME = 0.3;
+/** How far the camera leans from her towards the middle of the house, 0..1. */
+const LEAN = 0.55;
+/** Seconds the white-gold takes to clear once she is through. */
+const CLEAR = 0.55;
+
+/** Going through a door: the wash, the cut of the camera, and the change of weather. Nothing here compiles or uploads anything. */
+export class Mood {
+  private home: boolean | null = null;
+  private wash = 0;
+
+  /** Before the camera moves. */
+  before(g: Game, rig: CameraRig, dt: number) {
+    const { inside, passing } = g.home, came = inside && this.home !== true;
+    if (inside !== this.home) {
+      const first = this.home === null;
+      this.home = inside;
+      if (g.player >= 0 && !inside) rig.snap(Transform.x[g.player]!, Transform.z[g.player]!);
+      if (!first) this.wash = 1;
+    }
+    // At home the camera leans towards the middle of the room, so that the fire is in the picture from every corner.
+    const r = inside && g.dungeon.home ? g.dungeon.rooms[g.dungeon.home.room]! : null;
+    rig.pull = r ? LEAN : 0;
+    if (r) { rig.pullX = r.x + r.w * 0.5; rig.pullZ = r.z + r.d * 0.5; if (came) rig.snap(lerp(Transform.x[g.player]!, rig.pullX, LEAN), lerp(Transform.z[g.player]!, rig.pullZ, LEAN)); }
+    if (passing > 0) this.wash = passing * passing;
+    else this.wash = Math.max(0, this.wash - dt / CLEAR);
+  }
+  /** After everybody else has set what they set. */
+  after(pipeline: Pipeline, sky: Sky, rig: CameraRig) {
+    const l = this.home ? HOUSE : ABBEY, w = this.wash;
+    pipeline.fogTint.value.copy(l.fog); pipeline.fogDensity.value = l.density; pipeline.fogLightStrength.value = l.haze;
+    pipeline.saturation.value = l.saturation; pipeline.vignette.value = l.vignette; pipeline.exposure.value = l.exposure;
+    pipeline.wash.value = w * w * (3 - 2 * w);
+    sky.tint.value.copy(l.tint); sky.night.value *= l.night; rig.closer = l.near;
+  }
+}

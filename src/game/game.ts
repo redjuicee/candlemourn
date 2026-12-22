@@ -8,7 +8,7 @@ import type { Place } from './ids.ts';
 export interface InputState {
   /** Pointer on the floor plane. */
   aimX: number; aimZ: number;
-  /** Entity handle under the pointer (enemy or loot), or 0. */
+  /** Entity handle under the pointer (enemy, loot, one of the house (Folk) or an open door (Doorway)), or 0. */
   hover: number;
   /** Bit per Button: held now / went down since the last step. */
   held: number; pressed: number;

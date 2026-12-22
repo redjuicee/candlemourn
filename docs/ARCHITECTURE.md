@@ -13,7 +13,7 @@ input ─► Simulation (fixed 60 Hz, no rendering, runs headless in Node) ─�
 
 ## Step order (`src/game/systems.ts`)
 
-`player` → `enemies` → `boss` → `combat` (skills, projectiles, zones) → `status` → `movement` → `loot` → `level` → `corpses` → animation time.
+`player` → `home` → `enemies` → `boss` → `combat` (skills, projectiles, zones) → `status` → `movement` → `loot` → `level` → `corpses` → animation time.
 
 ## The level
 

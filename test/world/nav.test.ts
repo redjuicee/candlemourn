@@ -12,7 +12,9 @@ const out = new Float32Array(2);
 const median = (a: number[]) => a.sort((x, y) => x - y)[a.length >> 1]!;
 const spots = (d: ReturnType<typeof generate>, nav: NavCore, n: number, r: number, rng: Rng) => {
   const a: number[] = [];
-  while (a.length < n * 2) { const x = rng.range(2, d.w - 2), z = rng.range(2, d.h - 2); if (d.tile[Math.floor(z) * d.w + Math.floor(x)] === Tile.Floor && nav.free(x, z, r)) a.push(x, z); }
+  while (a.length < n * 2) { const x = rng.range(2, d.w - 2), z = rng.range(2, d.h - 2); const c = Math.floor(z) * d.w + Math.floor(x);
+    // The Late House is an island: nobody walks there from the abbey.
+    if (d.tile[c] === Tile.Floor && d.roomOf[c] !== (d.home?.room ?? -1) + 1 && nav.free(x, z, r)) a.push(x, z); }
   return a;
 };
 
