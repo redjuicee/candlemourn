@@ -5,7 +5,9 @@ import { clamp, smooth } from '../../../core/math.ts';
 import { play, playFor } from '../../anim.ts';
 import { Anim, Corpse, Fighter, Health, Model, Motion, Transform, Zone } from '../../components.ts';
 import { burn, slow, spawnFighter, stun } from '../../damage.ts';
+import { FIND, Find, worth } from '../../data/finds.ts';
 import { EFFECT, EffectBit, hasEffect } from '../../data/items.ts';
+import { KNACK, Knack, knack, lasts } from '../../data/trade.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
 import { CHRISM, HITSTOP, LANTERN, isBoss } from '../../data/skills.ts';
 import { DIG, FILL, GRAVE, LYCH, SEXTON, SEXTON_EFFECT, SPADEFUL, STONE, UNDER } from '../../data/sexton.ts';
@@ -22,6 +24,8 @@ const DIGS = [Clip.reap1, Clip.reap2, Clip.reap3] as const;
 const has = (g: Game, k: number) => g.run.gifts[k]! > 0;
 /** Room for Two; A Wider Spade. */
 const graveRadius = (g: Game) => GRAVE.radius * (has(g, Kind.roomForTwo) ? KINDNESS.roomForTwo.wide : 1);
+/** Good Boards. */
+const graveLife = (g: Game) => GRAVE.life + lasts(g);
 const digRange = (g: Game, s: number) => DIG.range[s]! + (has(g, Kind.widerSpade) ? KINDNESS.widerSpade.further : 0);
 
 export const sexton: Kit = {
@@ -61,12 +65,30 @@ export const sexton: Kit = {
     if (skill !== SkillId.GoUnder) return;
     const x = Transform.x[g.player]!, z = Transform.z[g.player]!;
     g.events.emit(Ev.Impact, g.player, -1, SkillId.GoUnder, x, groundAt(g, x, z), z, UNDER.hole);
+    // Mind Your Feet: the floor comes up with him.
+    if (!knack(g, Knack.way) || g.home.inside) return;
+    const C = KNACK.comesUp, n = collectCircle(g, Side.Mourner, x, z, C.radius);
+    for (let i = 0; i < n; i++) joltOne(g, hits[i]!, x, z, C.damage * Fighter.power[g.player]!, C.push, C.stun);
+    if (n > 0) { hitStop(g, HITSTOP.light); shake(g, 0.2, 0.16); }
+    g.events.emit(Ev.Impact, g.player, 0, SkillId.Headstone, x, groundAt(g, x, z), z, C.radius);
   },
   /** Said Twice: a grave beside the first one, a stone behind him, and everything that is open shuts once more. */
   again(g, skill) { if (skill === SkillId.OpenGrave) { M.plotX += P.dirZ * graveRadius(g) * 1.9; M.plotZ -= P.dirX * graveRadius(g) * 1.9; if (!g.nav.free(M.plotX, M.plotZ, 0.5)) { M.plotX = Transform.x[g.player]!; M.plotZ = Transform.z[g.player]!; } } land(g, skill); },
   againAfter: (_g, skill) => (skill === SkillId.FillIn ? FILL.open + FILL.beat * PLOTS + GRAVE.closing + 0.15 : KINDNESS.saidTwice.after),
   before(g, dt) { M.game = g; stepSecondDig(g); stepStones(g); stepGraves(g); stepRoads(g, dt); stepFill(g); },
   after(g, dt) { stepHeights(g, dt); },
+  /** Marten Fipps's Letter Gloves: whoever goes out in one of his graves mends him. */
+  death(g, t) {
+    const k = worth(g.ps, Find.restful), p = g.player;
+    if (k <= 0 || g.ps.dead || Fighter.side[t] !== Side.Dead) return;
+    for (let i = 0; i < PLOTS; i++) {
+      const e = g.world.deref(plots[i]!);
+      if (e < 0 || !inside(t, e)) continue;
+      const got = Math.min(Health.max[p]! - Health.hp[p]!, Health.max[p]! * FIND.restful.mends * k);
+      if (got > 0) { Health.hp[p] = Health.hp[p]! + got; g.events.emit(Ev.Heal, p, -1, SkillId.OpenGrave, Transform.x[p], 1.1, Transform.z[p], got); }
+      return;
+    }
+  },
   died: reset,
   reset,
   land,
@@ -120,7 +142,7 @@ function reset(g: Game | null) {
 // ------------------------------------------------------------------------------------------- blows
 
 function land(g: Game, act: number) {
-  const e = g.player, { ps, events } = g, x = Transform.x[e]!, z = Transform.z[e]!, y = groundAt(g, x, z), power = Fighter.power[e]!;
+  const e = g.player, { ps } = g, x = Transform.x[e]!, z = Transform.z[e]!, power = Fighter.power[e]!;
   switch (act) {
     case SkillId.Dig: {
       dig(g, P.swing, x, z, P.dirX, P.dirZ, false);
@@ -129,23 +151,15 @@ function land(g: Game, act: number) {
     }
     case SkillId.Spadeful: {
       spend(g, ps.cost[SkillId.Spadeful]!);
-      const n = collectArc(g, Side.Mourner, x, z, Math.atan2(P.dirX, P.dirZ), SPADEFUL.reach, SPADEFUL.arc), fire = power * fireMul(g) * mul[Bar.Second]!, soil = has(g, Kind.goodSoil), G = KINDNESS.goodSoil;
-      for (let i = 0; i < n; i++) {
-        const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
-        if (strike(g, e, t, SPADEFUL.damage * fire, 0, dx / d, dz / d, SPADEFUL.push) <= 0 || g.world.has(t, Corpse)) continue;
-        burn(g, t, e, SPADEFUL.burnDps * fire, SPADEFUL.burnFor);
-        // Good Soil: held where they stand. The slowness would outlast it, so it is one or the other.
-        if (soil) { slow(g, t, isBoss(Model.id[t]!) ? G.boss : 0.02, G.hold); g.events.emit(Ev.Kind, t, -1, Kind.goodSoil, Transform.x[t], 0, Transform.z[t], Motion.radius[t]); }
-        else slow(g, t, SPADEFUL.slow, SPADEFUL.slowFor);
-      }
-      if (n > 0) hitStop(g, HITSTOP.light);
-      const i = events.emit(Ev.Impact, e, -1, SkillId.Spadeful, x, y, z, SPADEFUL.reach);
-      events.dx[i] = P.dirX; events.dz[i] = P.dirZ;
+      spadeful(g, x, z, P.dirX, P.dirZ, 1);
+      // Cole Barrow's Wide Spade.
+      const k = worth(ps, Find.overShoulder);
+      if (k > 0) spadeful(g, x, z, -P.dirX, -P.dirZ, FIND.overShoulder.share * k);
       return;
     }
     case SkillId.OpenGrave:
       spend(g, ps.cost[SkillId.OpenGrave]!); cool(g, SkillId.OpenGrave);
-      openGrave(g, freePlot(g), M.plotX, M.plotZ, graveRadius(g), GRAVE.life, GRAVE.dps * mul[Bar.Q]! * power * fireMul(g));
+      openGrave(g, freePlot(g), M.plotX, M.plotZ, graveRadius(g), graveLife(g), GRAVE.dps * mul[Bar.Q]! * power * fireMul(g));
       shake(g, 0.12, 0.14);
       return;
     case SkillId.Headstone: {
@@ -180,6 +194,22 @@ function land(g: Game, act: number) {
       shake(g, 0.35, 0.3);
     }
   }
+}
+
+/** One load of ash, (dx, dz) from him. */
+function spadeful(g: Game, x: number, z: number, ax: number, az: number, share: number) {
+  const e = g.player, n = collectArc(g, Side.Mourner, x, z, Math.atan2(ax, az), SPADEFUL.reach, SPADEFUL.arc), fire = Fighter.power[e]! * fireMul(g) * mul[Bar.Second]! * share, soil = has(g, Kind.goodSoil), G = KINDNESS.goodSoil;
+  for (let i = 0; i < n; i++) {
+    const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
+    if (strike(g, e, t, SPADEFUL.damage * fire, 0, dx / d, dz / d, SPADEFUL.push) <= 0 || g.world.has(t, Corpse)) continue;
+    burn(g, t, e, SPADEFUL.burnDps * fire, SPADEFUL.burnFor);
+    // Good Soil: held where they stand. The slowness would outlast it, so it is one or the other.
+    if (soil) { slow(g, t, isBoss(Model.id[t]!) ? G.boss : 0.02, G.hold); g.events.emit(Ev.Kind, t, -1, Kind.goodSoil, Transform.x[t], 0, Transform.z[t], Motion.radius[t]); }
+    else slow(g, t, SPADEFUL.slow, SPADEFUL.slowFor);
+  }
+  if (n > 0) hitStop(g, HITSTOP.light);
+  const i = g.events.emit(Ev.Impact, e, -1, SkillId.Spadeful, x, groundAt(g, x, z), z, SPADEFUL.reach);
+  g.events.dx[i] = ax; g.events.dz[i] = az;
 }
 
 function dig(g: Game, s: number, x: number, z: number, dx: number, dz: number, echo: boolean) {
@@ -326,9 +356,9 @@ function shut(g: Game, grave: number, big: boolean) {
   M.filled += struck;
   // Dig It Again: those that were dug stay as if they had just been, and where there was none he stands in one.
   const again = has(g, Kind.digAgain);
-  if (again && !big) { Zone.life[grave] = GRAVE.life; g.events.emit(Ev.Kind, -1, -1, Kind.digAgain, x, 0, z, r); }
+  if (again && !big) { Zone.life[grave] = graveLife(g); g.events.emit(Ev.Kind, -1, -1, Kind.digAgain, x, 0, z, r); }
   else Zone.life[grave] = GRAVE.closing * (big ? 1 : 0.6);
-  if (again && big && openGraves(g) === 0) openGrave(g, freePlot(g), x, z, graveRadius(g), GRAVE.life, GRAVE.dps * mul[Bar.Q]! * Fighter.power[g.player]! * fireMul(g));
+  if (again && big && openGraves(g) === 0) openGrave(g, freePlot(g), x, z, graveRadius(g), graveLife(g), GRAVE.dps * mul[Bar.Q]! * Fighter.power[g.player]! * fireMul(g));
   if (struck > 0 || big) hitStop(g, HITSTOP.heavy);
   shake(g, big ? 0.65 : 0.4, big ? 0.45 : 0.2);
   g.events.emit(Ev.Impact, g.player, big ? 2 : 1, SkillId.FillIn, x, Transform.y[grave]!, z, r);
@@ -371,6 +401,8 @@ function burst(g: Game, at: number) {
   if (n > 0) hitStop(g, HITSTOP.heavy);
   shake(g, 0.3, 0.2);
   g.events.emit(Ev.Impact, g.player, 1, SkillId.Headstone, x, groundAt(g, x, z), z, B.radius);
+  // A Stone Wants a Grave: once it is gone for good.
+  if (last[at] && knack(g, Knack.other)) openGrave(g, freePlot(g), x, z, graveRadius(g), KNACK.stoneWants.life + lasts(g), GRAVE.dps * mul[Bar.Q]! * Fighter.power[g.player]! * fireMul(g));
 }
 
 // ---------------------------------------------------------------------------------------- the road

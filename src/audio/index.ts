@@ -36,7 +36,7 @@ const N = {
   lampLit: id('lampLit'), lampOut: id('lampOut'), gate: id('gate'), chest: id('chest'), pickup: id('pickup'), levelUp: id('levelUp'), denied: id('denied'), wentOut: id('wentOut'), relit: id('relit'), greatOut: id('greatOut'), bell: id('bell'), houndBreath: id('houndBreath'),
   penny: id('penny'), purse: id('purse'), doorOpen: id('doorOpen'), doorPass: id('doorPass'), bundleFall: id('bundleFall'), bundleGot: id('bundleGot'), footWood: id('footWood'),
 };
-const LOOT = [id('lootPlain'), id('lootKept'), id('lootCherished')];
+const LOOT = [id('lootPlain'), id('lootKept'), id('lootCherished'), id('lootCherished')];
 const UI = [id('uiHover'), id('uiClick'), id('uiOpen'), id('uiClose'), id('uiEquip'), id('denied'), id('title'), id('coins'), id('dip'), id('dipChange'), id('cupboard')];
 /** By NpcId. */
 const GREET = [-1, id('idaMurmur'), id('bessMurmur'), id('tobitMurmur'), id('maudMurmur')];
@@ -299,7 +299,7 @@ export class Sound implements Presenter {
         else if (k === ModelId.Tollman || k === ModelId.Lockman) m.playAt(N.footHeavy, x, z); else if (isBoss(k)) m.playAt(N.footHeavy, x, z, 0.7, 0.85); else m.playAt(k === ModelId.Wickhound ? N.claws : N.footSoft, x, z, 0.8);
         break;
       }
-      case Ev.LootDrop: m.playAt(LOOT[c] ?? LOOT[0]!, x, z); if (c === Rarity.Cherished) m.duck(0.4, 1.6); break;
+      case Ev.LootDrop: m.playAt(LOOT[c] ?? LOOT[0]!, x, z); if (c >= Rarity.Cherished) m.duck(0.4, 1.6); break;
       case Ev.LootPickup: m.play(N.pickup, 1); break;
       case Ev.Heal: m.play(N.drink, 1); break;
       case Ev.LevelUp: m.play(N.levelUp, 1); m.duck(0.35, 1.8); break;

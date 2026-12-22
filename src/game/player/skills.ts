@@ -10,6 +10,7 @@ import { netted } from '../held.ts';
 import { Bar, Clip, Side, SkillId } from '../ids.ts';
 import { fighters } from '../spatial.ts';
 import { fireProjectile, hits } from '../systems/combat.ts';
+import { foundFor } from '../systems/finds.ts';
 import { mul } from './boons.ts';
 import { P, fireMul, gainFlame, kit } from './state.ts';
 
@@ -48,7 +49,7 @@ export function readiness(g: Game, skill: number, wait: number): number {
   return ps.cooldown[skill]! <= 0 ? Ready.Yes : ps.cooldown[skill]! <= wait ? Ready.Soon : Ready.No;
 }
 
-export function spend(g: Game, n: number) { if (!g.ps.godMode && P.free === 0) g.ps.flame = Math.max(0, g.ps.flame - n); }
+export function spend(g: Game, n: number) { if (!g.ps.godMode && P.free === 0 && !(g.ps.found > 0 && foundFor(g, n))) g.ps.flame = Math.max(0, g.ps.flame - n); }
 export function cool(g: Game, skill: number) { if (P.free === 0) g.ps.cooldown[skill] = g.ps.godMode ? 0 : g.ps.cooldownMax[skill]!; }
 
 /** The great skill: all the Flame there is, and never less than `least`. `keeps`: the share that stays in the lantern. Says how much went in. */

@@ -9,6 +9,7 @@ import { borne, dealt as boon, ends, hers } from './player/boons.ts';
 import type { Game } from './game.ts';
 import { Clip, ModelId, Side } from './ids.ts';
 import { play } from './anim.ts';
+import { foundBorne, foundDealt, foundFree, foundMissed } from './systems/finds.ts';
 import { stepIn } from './systems/movement.ts';
 
 /** Knockback of the blow that finishes somebody: times the usual, and the least of it in m/s for a body of mass 1. */
@@ -22,9 +23,13 @@ export function damage(g: Game, target: number, source: number, amount: number, 
   const { world, events } = g;
   if (!world.isAlive(target) || !world.has(target, Health) || world.has(target, Corpse)) return 0;
   const onPlayer = target === g.player;
+  if (onPlayer && g.ps.found > 0 && Health.invuln[target]! > g.time && !g.ps.dead) foundMissed(g, flags);
   if (Health.invuln[target]! > g.time || (onPlayer && (g.ps.godMode || g.ps.dead))) return 0;
-  if (onPlayer) { amount = borne(g, amount, flags); if (amount < 0) return 0; }
-  else if (g.run.order.length > 0 && Fighter.side[target] === Side.Dead && hers(g, source)) amount = ends(g, target, flags) ? Health.hp[target]! / Math.max(0.05, 1 - Health.armor[target]!) + 1 : boon(g, target, amount);
+  if (onPlayer) { amount = borne(g, amount, flags); if (amount < 0) return 0; if (g.ps.found > 0) amount = foundBorne(g, amount); }
+  else if ((g.run.order.length > 0 || g.ps.found > 0) && Fighter.side[target] === Side.Dead && hers(g, source)) {
+    if (g.ps.found > 0) amount = foundDealt(g, target, source, amount, flags);
+    if (g.run.order.length > 0) amount = ends(g, target, flags) ? Health.hp[target]! / Math.max(0.05, 1 - Health.armor[target]!) + 1 : boon(g, target, amount);
+  }
   // Fire comes in small ticks, so only real blows have a floor of 1.
   if (isBoss(Model.id[target]!)) amount *= FROM_CLASS[g.ps.cls]!;
   if (Model.id[target] === ModelId.Lockman && dx * Math.sin(Transform.rot[target]!) + dz * Math.cos(Transform.rot[target]!) > LOCKMAN.behind) amount *= LOCKMAN.back;
@@ -86,7 +91,7 @@ export function burn(g: Game, target: number, by: number, dps: number, seconds: 
   Status.burnBy[target] = g.world.ref(by);
 }
 export function slow(g: Game, target: number, multiplier: number, seconds: number) {
-  if (!g.world.has(target, Status)) return;
+  if (!g.world.has(target, Status) || (target === g.player && multiplier < 1 && foundFree(g))) return;
   Status.slow[target] = Status.slowUntil[target]! > g.time ? Math.min(Status.slow[target]!, multiplier) : multiplier;
   Status.slowUntil[target] = Math.max(Status.slowUntil[target]!, g.time + seconds);
 }

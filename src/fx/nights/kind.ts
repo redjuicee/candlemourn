@@ -57,8 +57,9 @@ export class Kindnesses {
     this.tOn[i] = 1; this.tx[i] = x; this.ty[i] = y; this.tz[i] = z; this.tTo[i] = to >= 0 ? g.world.ref(to) : 0; this.ex[i] = ex; this.ey[i] = 1; this.ez[i] = ez; this.tColor[i] = c;
   }
 
-  event(g: Game, i: number) {
-    const b = g.events, fx = this.fx, p = fx.parts, a = b.a[i]!, k = b.c[i]!, dx = b.dx[i]!, dz = b.dz[i]!, r = b.v[i]!, who = a >= 0 && g.world.isAlive(a) ? a : -1, y = who >= 0 ? Transform.y[who]! : 0;
+  /** `k`: which kindness; a find borrows the look of one. */
+  event(g: Game, i: number, k: number) {
+    const b = g.events, fx = this.fx, p = fx.parts, a = b.a[i]!, dx = b.dx[i]!, dz = b.dz[i]!, r = b.v[i]!, who = a >= 0 && g.world.isAlive(a) ? a : -1, y = who >= 0 ? Transform.y[who]! : 0;
     // Some are done to somebody and some in a place: whichever it is, the place is known.
     const some = b.x[i] !== 0 || b.z[i] !== 0, x = some ? b.x[i]! : who >= 0 ? Transform.x[who]! : fx.px, z = some ? b.z[i]! : who >= 0 ? Transform.z[who]! : fx.pz;
     // What comes often is smaller the more of it there is.

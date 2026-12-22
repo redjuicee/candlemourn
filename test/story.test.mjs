@@ -39,20 +39,24 @@ test('the finished: enough, no duplicates, nobody alone in a tie', () => {
 });
 
 test('flavour lines, items and effects are all different', () => {
-  const all = [...T.ITEMS, ...T.CHERISHED];
+  const all = [...T.ITEMS, ...T.CHERISHED, ...T.BELONGINGS];
   for (const key of ['id', 'name', 'flavour']) assert.equal(new Set(all.map((i) => i[key])).size, all.length, key);
-  assert.equal(new Set(T.CHERISHED.map((c) => c.effect)).size, 32);
-  assert.equal(new Set(T.CHERISHED.map((c) => c.effectText)).size, 32);
-  // Four weapons and three cherished things for each of the four who came after the Mourner.
+  assert.equal(new Set(T.CHERISHED.map((c) => c.effect)).size, 32 + 24);
+  assert.equal(new Set(T.CHERISHED.map((c) => c.effectText)).size, 32 + 24);
+  // Six people, four things each in four places, one of them a lantern; and every picture that is borrowed is there.
+  assert.equal(T.BELONGINGS.length, 24);
+  for (const who of new Set(T.BELONGINGS.map((b) => b.of))) { const things = T.BELONGINGS.filter((b) => b.of === who); assert.equal(new Set(things.map((b) => b.slot)).size, 4, who); assert.ok(things.some((b) => b.slot === 'lantern'), who); }
+  for (const i of all) if (i.pic) assert.ok(T.ITEMS.some((b) => b.id === i.pic && b.slot === i.slot), i.id);
+  // Four weapons and five cherished things for each of the four who came after the Mourner.
   assert.equal(T.ITEMS.length, 28 + 24 + 4 * 4);
-  for (const who of ['ringer', 'sexton', 'teller', 'bidder']) { assert.equal(T.ITEMS.filter((i) => i.for === who).length, 4, who); assert.equal(T.CHERISHED.filter((i) => i.for === who).length, 3, who); }
+  for (const who of ['ringer', 'sexton', 'teller', 'bidder']) { assert.equal(T.ITEMS.filter((i) => i.for === who).length, 4, who); assert.equal(T.CHERISHED.filter((i) => i.for === who).length, 5, who); }
   for (const slot of ['snuffer', 'shroud', 'lantern', 'ring', 'hood', 'gloves', 'boots', 'brooch']) {
     assert.ok(T.ITEMS.filter((i) => i.slot === slot).length >= 6, slot);
     assert.ok(T.CHERISHED.filter((i) => i.slot === slot).length >= 2, slot);
   }
   for (const slot of ['hood', 'gloves', 'boots', 'brooch']) {
     assert.equal(T.ITEMS.filter((i) => i.slot === slot).length, 6, slot);
-    assert.equal(T.CHERISHED.filter((i) => i.slot === slot && !i.for).length, 2, slot);
+    assert.equal(T.CHERISHED.filter((i) => i.slot === slot && !i.for).length, 4, slot);
   }
   for (const i of all) assert.ok(i.name.length <= 30, i.name);
 });

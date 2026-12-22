@@ -49,6 +49,8 @@
 .lk-cell.r1::before { border-image-source: var(--lk-cell1); }
 .lk-cell.r2 { background: radial-gradient(circle at 50% 80%, rgba(255, 140, 50, .62), transparent 62%), radial-gradient(circle at 50% 42%, #5a3216, #170b05 78%); border-radius: 1rem; box-shadow: 0 0 1.6rem rgba(255, 130, 40, .5); }
 .lk-cell.r2::before { border-image-source: var(--lk-cell2); }
+/* .r3 beloved: the same, held near something warm for years */
+.lk-cell.r3 { background: radial-gradient(circle at 50% 80%, rgba(255, 96, 80, .66), transparent 62%), radial-gradient(circle at 50% 42%, #64231f, #1a0706 78%); box-shadow: 0 0 1.8rem rgba(255, 100, 80, .6); }
 .lk-cell.empty { background: radial-gradient(circle at 50% 42%, #181512, #0a0908 74%); }
 .lk-cell.empty::before { opacity: .55; }
 .lk-cell.empty .mark { opacity: .28; }
@@ -58,7 +60,7 @@ button.lk-cell { cursor: pointer; }
 .lk-cell.r1::after { inset: .1rem; }
 .lk-cell.at::after, .lk-cell:focus-visible::after { opacity: 1; }
 .lk-cell:focus-visible { outline: none; }
-.lk-r0 { color: var(--r0); } .lk-r1 { color: var(--r1); } .lk-r2 { color: var(--r2); }
+.lk-r0 { color: var(--r0); } .lk-r1 { color: var(--r1); } .lk-r2 { color: var(--r2); } .lk-r3 { color: var(--r3); }
 
 /* ---- a key on the keyboard */
 .lk-key { display: inline-grid; place-items: center; min-width: 2.7rem; height: 2.7rem; padding: 0 .75rem .15rem; border: 0; font-size: var(--t-xs); line-height: 1; color: var(--bone); text-shadow: 0 .1rem .2rem #000; border-style: solid; border-width: 0; position: relative; isolation: isolate; }

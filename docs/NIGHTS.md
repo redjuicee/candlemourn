@@ -53,6 +53,8 @@ State: `g.run.depth` (0 for an ordinary night), `g.run.stubs`; kept in the save.
 
 Each class has **years in the trade**: every finished one, lamp, candle and notice adds to them, on every night, for good. Each new year up to 40 gives one point for its page of **knacks**: 8 that everybody has and 6 of the class's own, of 1 to 5 steps each, in three columns that open as points go in. Points may be taken back at Maud's pot for pennies. Years are kept by class (`OwnSave.trade`).
 
+Built: `src/game/trade.ts` (years, points, learning), numbers in `data/trade.ts`, words in `words/trade.ts`. The first year takes one night, later ones more; the fortieth begins after about 90. A page has 45 steps for the 40 points. For what the years give, the dead get a little back on every night from the ninth to the ninetieth (`NIGHT.long`). To put a knack in a skill: `knack(g, Knack.way)`.
+
 ## 6. The register
 
 *Somebody ought to write them down.* A book on Ida's shelf, kept for everybody together (`Save.register`): how many of each kind you have seen off, places, notices, sittings, and about 70 **deeds** in six chapters, each with a reward (pennies, a thing, a kindness that can be offered from now on, a knack point). Progress shows, so that there is always something nearly done.
@@ -61,6 +63,8 @@ Each class has **years in the trade**: every finished one, lamp, candle and noti
 
 - 24 more cherished things, and **belongings**: things that were one person's. Two of one person's things worn together do something, three or four do more. Six people, four things each.
 - From the fifth night on **beloved** things: rare, with two effects' worth of character, and they remember: every hundred you finish with it on makes it a little better, up to thirty times.
+
+Built: numbers in `data/finds.ts`, words in `words/finds.ts`, what they do in `systems/finds.ts` and in the kits. Ask `worth(g.ps, Find.x)`: 0 when it is not worn, else how strong it is. `setOf(item)` and `wornOf(g, set)` in `keepsakes.ts` are for the pages. They share pictures (`pic`) until they have their own.
 
 ## 8. The other places
 

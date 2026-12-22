@@ -25,5 +25,5 @@ export function resetHeld() {
 }
 /** Under the net she can neither walk nor step. */
 export const netted = () => net.state === NetIs.Over;
-/** Share of her speed that is left to her. */
-export const heldSpeed = () => (net.state === NetIs.Over ? 0 : held.count > 0 ? HOLD.slow : 1);
+/** Share of her speed that is left to her. `slips`: hands do not hold her (Find.dryFeet); a net still does. */
+export const heldSpeed = (slips = false) => (net.state === NetIs.Over ? 0 : held.count > 0 && !slips ? HOLD.slow : 1);

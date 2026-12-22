@@ -351,7 +351,7 @@ export class MapView {
     for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!; if (l.lit || this.near(l.x, l.z)) f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
     if (lv.bossPhase > 0) for (let i = 0; i < lv.arenaLamps.length; i++) { const l = lv.arenaLamps[i]!; f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
     const loot = this.loot!, dead = this.dead!;
-    for (let i = 0; i < loot.count; i++) { const e = loot.ids[i]!, r = Loot.rarity[e]!; if (r > 0) f.put(r === 2 ? 'cherished' : 'kept', Transform.x[e]!, Transform.z[e]!, 1, r === 2 ? 0.9 + 0.2 * beat : 1); }
+    for (let i = 0; i < loot.count; i++) { const e = loot.ids[i]!, r = Loot.rarity[e]!; if (r > 0) f.put(r >= 2 ? 'cherished' : 'kept', Transform.x[e]!, Transform.z[e]!, 1, r >= 2 ? 0.9 + 0.2 * beat : 1); }
     for (let i = 0; i < dead.count; i++) {
       const e = dead.ids[i]!, id = Model.id[e]!, ex = Transform.x[e]!, ez = Transform.z[e]!; if (id === ModelId.Osmer || Model.hidden[e] || g.world.has(e, Corpse)) continue;
       if (g.world.has(e, Elite)) { if (this.near(ex, ez)) f.put('remembered', ex, ez, 1, 0.94 + 0.12 * beat); continue; }

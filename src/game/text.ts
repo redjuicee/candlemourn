@@ -1,3 +1,5 @@
+import type { FindId, SetId } from './data/finds.ts';
+import { BELONGINGS, FOUND } from './words/finds.ts';
 import type { ClassKey } from './ids.ts';
 import { BIDDER, BIDDER_SAYS } from './words/bidder.ts';
 import { HESTER } from './words/hester.ts';
@@ -484,6 +486,10 @@ export interface ItemBase {
   readonly flavour: string;
   /** Only one class can use it: its weapons, and what changes its own skills. Everybody's when it is not there. */
   readonly for?: ClassKey;
+  /** Whose it was, for the belongings (data/finds.ts). They are kept things, with a name of their own. */
+  readonly of?: SetId;
+  /** The id of the thing whose picture it shares, while it has none. */
+  readonly pic?: string;
 }
 
 export const ITEMS: readonly ItemBase[] = [
@@ -557,7 +563,7 @@ export type EffectId =
   | 'moreBees' | 'newHive' | 'winterHoney' | 'oneMore' | 'warmWelcome' | 'longFarewell';
 
 export interface CherishedItem extends ItemBase {
-  readonly effect: EffectId;
+  readonly effect: EffectId | FindId;
   /** Plain language, no numbers: the numbers live in src/game/data and may be tuned. */
   readonly effectText: string;
 }
@@ -584,8 +590,9 @@ export const CHERISHED: readonly CherishedItem[] = [
   { id: 'crewe_boots', slot: 'boots', name: "Barnaby Crewe's Boots", flavour: 'He had stopped to do them up. He had always stopped.', effect: 'lateGuest', effectText: 'Stand still for a second, and your next blow lands twice.' },
   { id: 'ward_spoon', slot: 'brooch', name: "Clemence Ward's Spoon Brooch", flavour: 'Made out of the other spoon, when she was ready to.', effect: 'secondCup', effectText: 'Chrism fills some of your Flame as well.' },
   { id: 'pottinger_pin', slot: 'brooch', name: "Lew Pottinger's Watch Pin", flavour: 'There is no watch on it. He liked to come in and ask.', effect: 'borrowedTime', effectText: 'Skills are ready sooner while one of the dead burns near you.' },
-  ...RINGER.cherished, ...SEXTON.cherished, ...TELLER.cherished, ...BIDDER.cherished,
+  ...RINGER.cherished, ...SEXTON.cherished, ...TELLER.cherished, ...BIDDER.cherished, ...FOUND,
 ];
+export { BELONGINGS };
 
 /**
  * Words for kept items. The first affix goes in front and the second one after a comma, the way a
@@ -1235,6 +1242,7 @@ export const UI = {
   rarityPlain: 'plain',
   rarityKept: 'kept',
   rarityCherished: 'cherished',
+  rarityBeloved: 'beloved',
   wearing: 'Wearing',
   wear: 'Wear it',
   leave: 'Leave it',
@@ -1360,7 +1368,7 @@ export function deathLine(n: number, lampsLit: number): string {
 
 /** A keepsake, cherished or not, by id. */
 export function findItem(id: string): ItemBase | undefined {
-  return ITEMS.find((i) => i.id === id) ?? CHERISHED.find((i) => i.id === id);
+  return ITEMS.find((i) => i.id === id) ?? CHERISHED.find((i) => i.id === id) ?? BELONGINGS.find((i) => i.id === id);
 }
 
 /** One of the people of the house, by NpcId. `told` is home.told: Ida has no name until her last evening. */

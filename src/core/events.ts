@@ -95,6 +95,12 @@ export const Ev = {
   Splash: 40,
   /** One of the Drowned. a: who, b: her, c: 1 it takes hold (w: seconds at the most), 0 it has let go; v: how many hold her now; x/z: her */
   Held: 41,
+  /** Another year in the trade has begun (game/trade.ts). a: she, c: which */
+  Year: 48,
+  /** A find does what it does (systems/finds.ts), for what is seen and heard. c: Find in game/data/finds.ts, a: who it is done to or she, x/z, v: how far it reaches, 0 for one body */
+  Find: 49,
+  /** Something beloved has got better by one more hundred. a: she, b: its slot, c: how many times now (1 to 30) */
+  Fond: 50,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

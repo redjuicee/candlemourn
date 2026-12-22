@@ -11,9 +11,16 @@ export const NIGHT = {
   items: 1,
   /** The last night that still gets harder. */
   last: 8,
+  /**
+   * After that the years in the trade go on making her stronger (about 1.6 times over 90 nights, KNACK in data/trade.ts), so the dead
+   * go on too, a little with every night until `until`: whatever they were, times 1 + this. About a third of what she gains.
+   */
+  long: { hp: 0.22, damage: 0.12, boss: 0.25, until: 90 },
 } as const;
 /** How many nights' worth of growth this night has: 0 on the first. */
 export const growth = (night: number) => Math.max(0, Math.min(NIGHT.last, night) - 1);
+/** How far along the long road after the last heavier night this one is, 0 to 1. */
+export const longRoad = (night: number) => Math.max(0, Math.min(1, (night - NIGHT.last) / (NIGHT.long.until - NIGHT.last)));
 /** A sitting makes what is found better for this many candles, and no further. */
 export const DEEPEST_FINDS = 5;
 /** The highest level anything can have. The shelves stop DEEPEST_FINDS below it. */

@@ -5,12 +5,15 @@ import { play, playFor } from '../../anim.ts';
 import { Anim, Fighter, Health, Model, Transform } from '../../components.ts';
 import { stun } from '../../damage.ts';
 import { ASK, BIDDER, EXCUSE, GUEST, HORSE, KNOCK, LIFT, RANKS, VILLAGE } from '../../data/bidder.ts';
+import { FIND, Find, worth } from '../../data/finds.ts';
 import { AFFIX_IDS, EFFECT } from '../../data/items.ts';
+import { KNACK, Knack, knack, lasts } from '../../data/trade.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
 import { CHRISM, HITSTOP, LANTERN, isBoss } from '../../data/skills.ts';
 import type { Game } from '../../game.ts';
 import { Bar, ClassId, Clip, ModelId, Side, SkillId } from '../../ids.ts';
 import { collectArc, collectCircle, hitStop, hits, shake, strike } from '../../systems/combat.ts';
+import { throwBack } from '../../systems/finds.ts';
 import { mul } from '../boons.ts';
 import type { Kit } from '../kit.ts';
 import { aimAt, burnAll, cool, lateGuest, nearestFirst, spend, warmHands } from '../skills.ts';
@@ -121,7 +124,7 @@ function land(g: Game, act: number) {
       if (company.staying < mayKeep(g)) {
         // And Your Sister: whoever is asked brings one more, as long as there is room.
         const come = Math.min(1 + (has(g, Kind.andYourSister) ? KINDNESS.andYourSister.brings : 0), mayKeep(g) - company.staying);
-        for (let k = 0; k < come; k++) { const s = besideHer(g, company.staying & 1 ? 1.5 : -1.5, ASK.beside); if (invite(g, s[0]!, s[1]!, 0, 1) < 0 && k === 0) return; }
+        for (let k = 0; k < come; k++) { const s = besideHer(g, company.staying & 1 ? 1.5 : -1.5, ASK.beside); const sx = s[0]!, sz = s[1]!; if (invite(g, sx, sz, 0, 1) < 0) { if (k === 0) return; continue; } comesIn(g, sx, sz); }
       } else if (!warmAll(g)) return; // Everybody is here and well: nothing to pay for.
       spend(g, ps.cost[act]!);
       return; // Whoever comes announces himself.
@@ -136,10 +139,12 @@ function land(g: Game, act: number) {
     }
     case SkillId.CloseRanks:
       spend(g, ps.cost[act]!); cool(g, act);
-      company.ranksUntil = g.time + RANKS.life; size = RANKS.radius;
+      company.ranksUntil = g.time + RANKS.life + lasts(g); size = RANKS.radius;
       break;
     case SkillId.BlackHorse: spend(g, ps.cost[act]!); cool(g, act);
       if (has(g, Kind.pairOfHorses)) { letOut(g, x, z, 0.5); letOut(g, x, z, -0.5); } else letOut(g, x, z, 0);
+      // Room on the Cart: one gets down beside her, to stay if there is room.
+      if (knack(g, Knack.other)) { const s = besideHer(g, 1.5, ASK.beside); invite(g, s[0]!, s[1]!, company.staying < mayKeep(g) ? 0 : KNACK.comeAlong.seconds, 1); }
       shake(g, 0.2, 0.3);
       return;
     default: {
@@ -154,6 +159,12 @@ function land(g: Game, act: number) {
   }
   const i = events.emit(Ev.Impact, e, act === SkillId.Knock ? P.swing : -1, act, ex, 0, ez, size);
   events.dx[i] = P.dirX; events.dz[i] = P.dirZ;
+}
+
+/** Petra Loom's Hen Pin: whoever comes when asked comes in hard. */
+function comesIn(g: Game, x: number, z: number) {
+  const k = worth(g.ps, Find.crowdIn), E = FIND.crowdIn;
+  if (k > 0) throwBack(g, Find.crowdIn, x, z, E.damage * k, E.radius, E.push, E.stun);
 }
 
 /** Her own blow. The nearest one it touches is named. Returns how many it touched. */
