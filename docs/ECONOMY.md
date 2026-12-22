@@ -1,64 +1,59 @@
-# Economy: home, merchants, strengthening, stash
+# Economy: what the Late House costs and gives
 
-First numbers for the home that opens from the first lit lamp. Played by the test player on the round 3 fights (branch `r3-combat`): three kinds of player, 12 seeds each, 5 nights in a row, all 180 runs finished. A simulated player can't tell whether shopping or losing things feels good. **(guess)** marks what was not played.
+Numbers are in `src/game/data/home.ts` and `src/game/data/items.ts`, prices in `src/game/keepsakes.ts`. Played by the test player on the real game (real shelves, commands, bundle and saves): three kinds of player, 6 seeds each, 5 nights in a row, all 90 nights finished. A simulated player can't tell whether shopping or losing things feels good. **(guess)** marks what was not played.
 
-**In short:** a run pays about 1,050 pennies whoever plays. That buys two things or two to four strengthening steps. Without a counterweight, Osmer falls in about a minute by the fifth night. With the night rule below he holds at 1:16 to 1:45.
+**In short:** a night pays about 950 pennies on the first and 1,200 by the fifth, whoever plays. That buys a few things at first, and later strengthening. Osmer holds at 1:15 to 1:46 on every night. Nights take 6:10 to 8:08.
 
-## Starting numbers
+## The numbers
 
 | What | Number |
 |---|---|
 | Pennies from the dead | Tallowed 2, Wickhound 3, Chandler 4, Tollman 20 |
 | Pennies from a chest, from Osmer | 25, 150 |
-| Merchant buys from her | score x 0.5 (plain 8, kept 18, cherished 30 on the first night) |
-| Merchant sells to her | score x 5 (a kept thing about 175) |
-| Shelf | 1 kept thing for each slot, at the level things are found at now; new after each lamp |
-| Cherished things on the shelf | none, they are only found (guess) |
-| Strengthen a thing | +8% of its first numbers a step, 5 steps at most |
-| Cost of a step | 90, 144, 230, 369, 590 (all five 1,423) |
-| Change one line of a thing | 120, and 60 more each time on the same thing (guess) |
-| Stash | 24 places, free (guess) |
-| Osmer's health, once home is in | 4300 -> 5160 |
-| Each night after the first: the dead | +12% health, +10% damage |
-| Each night after the first: Osmer | +10% health, +10% damage |
-| Each night after the first: things found and sold | +1 item level, past the present limit of 8 |
+| She sells for, she buys for | score x 0.5, score x 5 |
+| Shelves | 8 kept things, one for each place, new after each lamp and each night, never below the level the night before ended with. Nothing cherished |
+| Hoods, gloves, boots, brooches | half the numbers, half the price, half the cost at the pot |
+| Strengthen | +8% of its first numbers a step, 5 steps: 90, 144, 230, 369, 590 (all five 1,423) |
+| Change one line | 120, and 60 more each time on the same thing (guess) |
+| Cupboard | 32 places, free (guess) |
+| Osmer on the first night | 5160 health |
+| Each night after the first: the dead | +20% health, +10% damage |
+| Each night after the first: Osmer | +13% health, +10% damage |
+| Each night after the first: things found and sold | +1 item level |
 | Last night that still gets harder | the 8th (guess, played only to the 5th) |
 
-Shares add up from the first night, they don't multiply: night 5 is +48% health for the dead.
+Shares add up from the first night, they don't multiply: night 5 is +80% health for the dead.
 
 ## What it does over five nights
 
-Middle run of 12, so a boss time can be 10 seconds off either way. "Pennies" is found plus sold.
+Middle run of 6, so a boss time can be 10 seconds off either way. "Pennies" is found plus sold. The walk to the door and the time spent in the house are not in the run.
 
-| Player | Night | Run | Osmer | Deaths a run | Pennies | Steps on what she wears |
-|---|---|---|---|---|---|---|
-| careless | 1 / 3 / 5 | 7:45 / 6:38 / 6:47 | 1:31 / 1:19 / 1:16 | 1.8 / 0.8 / 0.7 | 990 / 1080 / 1180 | 2 / 9 / 12 |
-| average | 1 / 3 / 5 | 7:36 / 6:31 / 6:55 | 1:29 / 1:17 / 1:23 | 0.3 / 0.1 / 0 | 1030 / 1160 / 1300 | 3 / 8 / 13 |
-| good | 1 / 3 / 5 | 7:43 / 6:47 / 6:30 | 1:45 / 1:29 / 1:33 | 0 / 0 / 0 | 1070 / 1210 / 1330 | 3 / 10 / 12 |
+| Player | Night | Run | Osmer | Deaths a run | Pennies | Steps on what she wears | Damage |
+|---|---|---|---|---|---|---|---|
+| careless | 1 / 3 / 5 | 7:54 / 6:36 / 6:45 | 1:19 / 1:16 / 1:15 | 1.2 / 0 / 0.2 | 961 / 1082 / 1178 | 2 / 11 / 17 | 1.91 / 2.20 / 2.29 |
+| average | 1 / 3 / 5 | 7:06 / 6:44 / 6:49 | 1:27 / 1:25 / 1:18 | 0 / 0 / 0 | 946 / 1114 / 1220 | 2 / 12 / 22 | 1.86 / 2.25 / 2.53 |
+| good | 1 / 3 / 5 | 8:08 / 6:10 / 6:27 | 1:46 / 1:23 / 1:24 | 0 / 0 / 0 | 1010 / 1204 / 1273 | 1 / 13 / 17 | 2.02 / 2.39 / 2.50 |
 
-- Skill hardly changes the money, because everyone puts out nearly the same number of the dead.
-- **Osmer needs the extra health on the first night too.** Shopping during the run cuts him from 1:33 to 1:13 (careless), 1:25 to 1:18 (average) and 1:36 to 1:22 (good) at today's 4300 (24 runs each).
-- **Found things must get better each night.** With the limit at 8, almost nothing found after the second night beats what she wears.
-- Runs still get about a minute shorter by the fifth night. She should feel stronger, so I left that. For even length, try +16% health for the dead (guess).
-- All 20 steps are bought by about the eighth night (guess, from 12 or 13 by the fifth). After that, changing lines is the only thing to spend on.
+- **Runs are meant to take 6:30 to 9:00.** Four of the fifteen fall short, by 3 to 20 seconds: the good player on nights 3, 4 and 5, the average one on night 4. More health for the dead would close it (+24% a night, guess).
+- **The first numbers were too weak.** At +12% for the dead and +10% for Osmer (8 seeds) later nights fell to 5:53 and the careless player's Osmer to 1:11. Eight places to wear and full gear from the first stair are why.
+- All eight places are full by the time she meets Osmer on the first night. Eight things did not double her: damage 1.9 to 2.0 on the first night, 2.3 to 2.5 on the fifth.
+- Deaths are rare after the first night. If later nights should bite, raise damage and not health (guess).
+- All 40 steps are not bought within five nights (17 to 22 by the fifth).
 
 ## Dying
 
-Loose things fall where she dies. She can fetch them until she dies again, then they are gone. Worn and stashed things and pennies are safe.
+Loose things fall where she dies, in one bundle. She can fetch it until she dies again, then it is gone. Worn and stashed things and pennies are safe.
 
-- **It is mild.** The careless player drops 1 to 3 things a run, a cherished one in every third run, and gets them all back in 10 to 25 seconds. The average player rarely drops anything.
-- If she never goes back for them on purpose she loses under one thing a run, about 1% of her money. The sting is only the odd cherished thing.
-- **Harsher, if wanted:** a tenth of her carried pennies fall with them (guess).
-- **If she dies in the Keeping, drop them at the top of the stair, outside the door.** The door seals behind her. Played this way.
+- **It is mild.** The careless player drops 1 or 2 things on the first night and has them back in about 15 seconds. Nobody lost anything for good in either run of the test.
+- **Harsher, if wanted:** `DEATH` in `data/home.ts` can take a share of the pennies, or drop what she wears.
+- If she dies in the Keeping, they lie at the top of the stair, outside the door, which shuts behind her.
 
 ## What this rests on
 
-- Her level and Flame start over each night. What she wears, its steps, the stash and pennies stay. If her level stays too, these numbers are wrong.
-- She goes home once after each lamp and sells everything she won't wear. Someone who saves up or never goes home was not played.
-- Her bag is sold after every lamp, which is why so little is loose. Without a home she would drop about 6 things a run (careless).
-- "Pennies" and "night" are only suggested words.
+- Her level and Flame start over each night. What she wears, its steps, the cupboard and the pennies stay.
+- She goes home at the start of a night and once after each lamp, sells everything she won't wear, buys what is at least 15% better, and spends the rest on the cheapest step. Someone who saves up, changes lines or never goes home was not played.
 
-Again after changes, once `r3-combat` is merged: `node test/bot/economy.ts --seeds 10 --who average` (40 s). Try others with `--set buy=6,night.osmerHp=0.12`.
+Again after changes: `node test/bot/economy.ts --seeds 6` (a few minutes on four free cores; stopped early, it prints what it has). Try others with `--set NIGHT.hp=0.24,TRADE.buy=6`.
 
 ## Seen on the way
 
