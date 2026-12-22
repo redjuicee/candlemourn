@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, fract, instanceIndex, int, ivec2, max, mix, normalView, output, positionGeometry, positionWorld, saturate, sin, smoothstep, textureLoad, uniform, varying, varyingProperty, vec3, vec4 } from './tsl.ts';
 import { MAX_ENTITIES, type Query } from '../core/ecs.ts';
 import { damp, lerp, lerpAngle, saturate as clamp01 } from '../core/math.ts';
-import { Anim, Corpse, Fighter, Model, Motion, Transform } from '../game/components.ts';
+import { Anim, Corpse, Fighter, Folk, Model, Motion, Transform } from '../game/components.ts';
 import { clipLength } from '../game/anim.ts';
 import { MODEL_FILES, ModelId } from '../game/ids.ts';
 import { STEP, type Game } from '../game/game.ts';
@@ -248,7 +248,7 @@ export class Characters implements Presenter {
 
   /** The two overlays: whoever the pointer is on, and the Mourner behind others. */
   private marks(g: Game, dt: number) {
-    const at = g.input.hover ? g.world.deref(g.input.hover) : -1, live = at >= 0 && at !== g.player && g.world.has(at, Fighter) && !g.world.has(at, Corpse) && this.rowOf[at]! >= 0;
+    const at = g.input.hover ? g.world.deref(g.input.hover) : -1, live = at >= 0 && at !== g.player && (g.world.has(at, Fighter) || g.world.has(at, Folk)) && !g.world.has(at, Corpse) && this.rowOf[at]! >= 0;
     if (live) { if (this.pointedAt !== g.input.hover) this.outlineOn.value *= 0.4; this.pointedAt = g.input.hover; }
     const e = this.pointedAt ? g.world.deref(this.pointedAt) : -1, row = e >= 0 ? this.rowOf[e]! : -1;
     this.outlineOn.value = row < 0 ? 0 : damp(this.outlineOn.value, live ? 1 : 0, live ? 22 : 14, dt);

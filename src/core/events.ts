@@ -66,7 +66,7 @@ export const Ev = {
   TelegraphEnd: 28,
   /** Pennies fall and fly to her. v: how many, x/z: from where. They count at once. */
   Pennies: 29,
-  /** c: 0 a door opens beside lamp a, 1 she steps in, 2 she steps out; x/z: the door */
+  /** a: the door, 0..2 beside that lamp, 3 the house's own (-1 for the first stair). c: 0 it opens, 1 she steps in, 2 she steps out of it, 3 it will not have her while one of the dead is awake near by; x/z: the door */
   Door: 30,
   /** a: the person's entity, c: NpcId. She has begun to talk (v 1) or stopped (v 0) */
   Talk: 31,

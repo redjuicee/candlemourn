@@ -1,0 +1,122 @@
+/**
+ * What outlives a night, as one line of text. No browser in here: whoever calls decides where the text is kept.
+ *
+ *   toSave(g)        what is worth keeping, as plain data; JSON.stringify it
+ *   readSave(text)   back from text; null when there is nothing to be had from it. Never throws
+ *   applySave(g, s)  into a new game, before its systems start (newGame does it) or after
+ *   nextNight(s)     the same save, one night on
+ *
+ * An item is kept as what it was made from, never as its words or its worth, so new words and new numbers reach old things.
+ * Everything read is held to what the game itself could have made: a save that was written in by hand buys little.
+ */
+import { PENNIES, TOP_ITEM_LEVEL, STRENGTHEN, TRADE } from './data/home.ts';
+import { SLOT_AFFIXES, SLOT_STAT } from './data/items.ts';
+import type { Game, Item } from './game.ts';
+import { SLOT_COUNT } from './ids.ts';
+import { buildItem, leastOf, mostOf, sellPrice, slotOf } from './keepsakes.ts';
+import { refreshStats } from './player/state.ts';
+import { findItem, type AffixId } from './text.ts';
+
+export const SAVE_VERSION = 1;
+/** Where the page keeps it. */
+export const SAVE_KEY = 'candlemourn.save.1';
+
+/** b: base, l: level, a: its lines as [stat, first value], s: steps, c: times changed. */
+export interface SavedItem { b: string; l: number; a: [string, number][]; s: number; c: number }
+export interface Save {
+  v: number;
+  night: number; nightsDone: number; best: number; told: number; pennies: number;
+  worn: (SavedItem | null)[]; bag: SavedItem[]; stash: SavedItem[];
+  shelf: SavedItem[][]; soldBack: SavedItem[]; soldFor: number[];
+  /** What lies in the bundle she has not fetched. It waits at the first stair. */
+  bundle: SavedItem[];
+}
+
+const BAG = 20, STASH = 32, NIGHTS = 9999, SHELF = 12;
+
+const pack = (it: Item): SavedItem => ({ b: it.base, l: it.level, a: it.affixes.map((a, i) => [a.stat, it.first[i] ?? a.value]), s: it.steps, c: it.changed });
+
+export function toSave(g: Game): Save {
+  const { ps, home } = g;
+  return {
+    v: SAVE_VERSION, night: home.night, nightsDone: home.nightsDone, best: Math.round(home.best * 10) / 10, told: home.told, pennies: ps.pennies,
+    worn: ps.equipped.map((it) => (it ? pack(it) : null)), bag: ps.bag.map(pack), stash: ps.stash.map(pack),
+    shelf: home.shelf.map((s) => s.map(pack)), soldBack: home.soldBack.map(pack), soldFor: home.soldFor.slice(), bundle: home.bundle ? home.bundle.items.map(pack) : [],
+  };
+}
+
+/** The next, heavier night, with new shelves. Nights stop growing at NIGHT.last but go on counting. */
+export const nextNight = (s: Save): Save => ({ ...s, night: Math.min(NIGHTS, s.night + 1), shelf: [] });
+
+// ----------------------------------------------------------------------------------------- reading
+
+type Loose = Record<string, unknown>;
+const loose = (v: unknown): v is Loose => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** A whole number between two limits; `or` when it is not a number at all. */
+const whole = (v: unknown, least: number, most: number, or = least) => (typeof v === 'number' && !Number.isNaN(v) ? Math.min(most, Math.max(least, Math.floor(v))) : or);
+const rows = (v: unknown, most: number): unknown[] => (Array.isArray(v) ? v.slice(0, most) : []);
+const items = (v: unknown, most: number): SavedItem[] => rows(v, 200).map(readItem).filter((it) => it !== null).slice(0, most);
+
+/** One item, or null when nobody knows what it is any more. Lines its slot can't have are dropped, numbers are held to what can be rolled. */
+function readItem(v: unknown): SavedItem | null {
+  if (!loose(v) || typeof v.b !== 'string') return null;
+  const base = findItem(v.b);
+  if (!base) return null;
+  const slot = slotOf(base), l = whole(v.l, 1, TOP_ITEM_LEVEL), given = rows(v.a, 8), lines: [AffixId, number][] = [], special = 'effect' in base;
+  const value = (stat: AffixId, n: unknown) => { const lo = leastOf(stat, slot, l), hi = mostOf(stat, slot, l); return typeof n === 'number' && !Number.isNaN(n) ? Math.min(hi, Math.max(lo, Math.round(n * 10) / 10)) : lo; };
+  const own = SLOT_STAT[slot]!, first = given[0];
+  lines.push([own, value(own, Array.isArray(first) && first[0] === own ? first[1] : undefined)]);
+  for (const q of given) {
+    if (!Array.isArray(q)) continue;
+    const stat = SLOT_AFFIXES[slot]!.find((s) => s === q[0]);
+    if (stat && lines.length < (special ? 2 : 3) && !lines.some((x) => x[0] === stat)) lines.push([stat, value(stat, q[1])]);
+  }
+  return { b: base.id, l, a: lines, s: whole(v.s, 0, STRENGTHEN.steps), c: lines.length > 1 ? whole(v.c, 0, 999) : 0 };
+}
+
+const unpack = (s: SavedItem): Item => buildItem(findItem(s.b)!, s.l, s.a.map((q) => q[0] as AffixId), s.a.map((q) => q[1]), s.s, s.c);
+
+/** From an older version to the next, step by step: LIFT[n] takes version n to n + 1. There is none yet. */
+const LIFT: ((s: Loose) => Loose)[] = [];
+
+export function readSave(text: string | null | undefined): Save | null {
+  if (typeof text !== 'string' || text.length === 0) return null;
+  try {
+    let raw: unknown = JSON.parse(text);
+    if (!loose(raw) || typeof raw.v !== 'number' || !(raw.v >= 1)) return null;
+    for (let v = Math.floor(raw.v); v < SAVE_VERSION; v++) raw = LIFT[v]?.(raw as Loose) ?? raw;
+    return clean(raw as Loose);
+  } catch { return null; }
+}
+
+function clean(raw: Loose): Save {
+  const night = whole(raw.night, 1, NIGHTS), worn: (SavedItem | null)[] = [], soldBack: SavedItem[] = [], soldFor: number[] = [], given = rows(raw.worn, SLOT_COUNT);
+  for (let s = 0; s < SLOT_COUNT; s++) { const it = readItem(given[s]); worn.push(it && slotOf(findItem(it.b)!) === s ? it : null); }
+  const prices = rows(raw.soldFor, 200);
+  rows(raw.soldBack, 200).forEach((v, i) => {
+    const it = readItem(v);
+    // Bought back for what she was paid, so never for less than it brings.
+    if (it && soldBack.length < TRADE.soldBack) { soldBack.push(it); soldFor.push(whole(prices[i], sellPrice(unpack(it)), PENNIES.most)); }
+  });
+  return {
+    v: SAVE_VERSION, night, nightsDone: whole(raw.nightsDone, 0, night), best: typeof raw.best === 'number' && raw.best > 0 && raw.best < 1e6 ? raw.best : 0,
+    told: whole(raw.told, 0, 99), pennies: whole(raw.pennies, 0, PENNIES.most),
+    worn, bag: items(raw.bag, BAG), stash: items(raw.stash, STASH),
+    shelf: rows(raw.shelf, TRADE.shelf.length).map((s, npc) => items(s, SHELF).filter((it) => { const b = findItem(it.b)!; return !('effect' in b) && TRADE.shelf[npc]!.includes(slotOf(b)); })),
+    soldBack, soldFor, bundle: items(raw.bundle, BAG + SLOT_COUNT),
+  };
+}
+
+/** Puts a save into a game. Her level and her Flame are not in it: they start again every evening. */
+export function applySave(g: Game, s: Save) {
+  const { ps, home } = g;
+  for (let i = 0; i < SLOT_COUNT; i++) { const it = s.worn[i]; ps.equipped[i] = it ? unpack(it) : null; }
+  ps.bag = s.bag.slice(0, ps.bagMax).map(unpack); ps.stash = s.stash.slice(0, ps.stashMax).map(unpack);
+  ps.pennies = s.pennies;
+  home.night = s.night; home.nightsDone = s.nightsDone; home.best = s.best; home.told = s.told;
+  for (let n = 0; n < home.shelf.length; n++) home.shelf[n] = (s.shelf[n] ?? []).map(unpack);
+  home.soldBack = s.soldBack.map(unpack); home.soldFor = s.soldFor.slice();
+  home.bundle = s.bundle.length ? { x: g.dungeon.start.x, z: g.dungeon.start.z, items: s.bundle.map(unpack) } : null;
+  ps.itemsVersion++;
+  if (g.player >= 0) refreshStats(g);
+}

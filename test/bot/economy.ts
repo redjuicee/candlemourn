@@ -1,0 +1,152 @@
+/**
+ * Plays the same Mourner through several nights in a row, with the game's own pennies, shelves, dipping pot, bundle and saves.
+ * She goes home at the start of every later night and once after each lamp, sells what she won't wear, buys what is clearly
+ * better and spends the rest on making things stronger. Only the walk to the door and back is left out.
+ *   node test/bot/economy.ts [--seeds 12] [--nights 5] [--who careless,average,good] [--set NIGHT.hp=0.2,TRADE.buy=6] [--out file.json]
+ */
+import { writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import { Ev } from '../../src/core/events.ts';
+import { Fighter, Health, Loot, Transform } from '../../src/game/components.ts';
+import { OSMER_STATS } from '../../src/game/data/enemies.ts';
+import { CHANGE, DEATH, NIGHT, PENNIES, STRENGTHEN, TRADE } from '../../src/game/data/home.ts';
+import { DROPS } from '../../src/game/data/items.ts';
+import { STEP, Where, type Game, type Item } from '../../src/game/game.ts';
+import { NpcId, SLOT_COUNT } from '../../src/game/ids.ts';
+import { buyPrice, sellPrice, strengthenPrice } from '../../src/game/keepsakes.ts';
+import { Simulation } from '../../src/game/run.ts';
+import { nextNight, readSave, toSave, type Save } from '../../src/game/save.ts';
+import { newGame } from '../../src/game/state.ts';
+import { systems } from '../../src/game/systems.ts';
+import { tradeSystem } from '../../src/game/systems/trade.ts';
+import { generate } from '../../src/world/gen.ts';
+import { createLocalNav } from '../../src/world/localnav.ts';
+import { Bot } from './player.ts';
+import { PROFILES } from './profiles.ts';
+import { Recorder, type Ending } from './recorder.ts';
+import { pct } from './summary.ts';
+
+/** What --set can change: the game's own numbers, and whether she ever goes home or back for her things. */
+const PLAY = { home: 1, fetch: 1 };
+const SETTINGS = { PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
+
+export interface Night {
+  night: number; ending: Ending; seconds: number; boss: number; tries: number; deaths: number;
+  /** Pennies: from the dead and chests and Osmer, from selling, spent on things, spent on strengthening, left at the end. */
+  earned: number; sold: number; bought: number; strengthened: number; purse: number;
+  /** On meeting Osmer the last time. */
+  power: number; health: number; armour: number; steps: number; crit: number; worn: number;
+  found: { rarity: number; level: number; score: number }[];
+  /** Things dropped, fetched, lost, and seconds from getting up to having them back. */
+  dropped: number; droppedRare: number; fetched: number; lost: number; lostScore: number; fetchSeconds: number[];
+  first: number; low: number;
+}
+
+let last: Game | null = null;
+export function campaign(who: string, seed: number, nights: number): Night[] {
+  const out: Night[] = [];
+  let save: Save | null = null;
+  for (let n = 0; n < nights; n++) {
+    last?.world.reset();
+    const d = generate(seed * 100 + n), g: Game = newGame(d, createLocalNav(d), seed * 100 + n, save), sim = new Simulation(g, systems);
+    last = g;
+    sim.init();
+    const { ps, home, commands: ask } = g;
+    const bot = new Bot(g, PROFILES[who]!, seed * 100 + n), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
+    const r: Night = { night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1 };
+    let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
+
+    /** One request, answered at once, and what it did to her purse. */
+    const now = (what: () => void) => { const had = ps.pennies; what(); tradeSystem.step(g, 0); return ps.pennies - had; };
+    const wear = (i: number) => { const it = ps.bag[i]!, old = ps.equipped[it.slot] ?? null; ps.equipped[it.slot] = it; if (old) ps.bag[i] = old; else ps.bag.splice(i, 1); ps.itemsVersion++; };
+    const atHome = () => {
+      Health.hp[g.player] = Health.max[g.player]!; ps.chrism = Math.max(ps.chrism, ps.chrismMax);
+      home.talking = NpcId.Tobit;
+      for (let i = 0; i < ps.bag.length; i++) if (ps.bag[i]!.score > (ps.equipped[ps.bag[i]!.slot]?.score ?? 0)) { wear(i); i--; }
+      while (ps.bag.length) r.sold += now(() => ask.sell(0));
+      for (const npc of [NpcId.Bess, NpcId.Tobit]) {
+        home.talking = npc;
+        for (let i = 0; i < home.shelf[npc]!.length; i++) {
+          const it = home.shelf[npc]![i]!, has = ps.equipped[it.slot];
+          if (it.score <= (has?.score ?? 0) * 1.15 || buyPrice(it) > ps.pennies) continue;
+          r.bought -= now(() => ask.buy(npc, i)); i--;
+          wear(ps.bag.length - 1); while (ps.bag.length) r.sold += now(() => ask.sell(0));
+        }
+      }
+      home.talking = NpcId.Maud;
+      for (;;) {
+        let best = -1;
+        for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s], cost = it ? strengthenPrice(it) : 0; if (cost > 0 && (best < 0 || cost < strengthenPrice(ps.equipped[best]!))) best = s; }
+        if (best < 0 || strengthenPrice(ps.equipped[best]!) > ps.pennies) break;
+        r.strengthened -= now(() => ask.strengthen(Where.Worn, best));
+      }
+      home.talking = NpcId.Nobody;
+    };
+    // The first step puts everybody where they belong; every later night begins by the fire.
+    sim.step(STEP);
+    if (n > 0 && PLAY.home) { atHome(); Health.hp[g.player] = Health.max[g.player]!; }
+
+    for (let end: Ending | null = null; !end;) {
+      bot.step(); sim.step(STEP);
+      while (ev.next()) {
+        const i = ev.i, e = g.events, t = e.type[i];
+        if (t === Ev.Pennies) r.earned += e.v[i]!;
+        else if (t === Ev.BossSpawn) { r.power = Fighter.power[g.player]!; r.health = Health.max[g.player]!; r.armour = Health.armor[g.player]!; r.crit = ps.stats[8]!; r.steps = ps.equipped.reduce((s, it) => s + (it?.steps ?? 0), 0); r.worn = ps.equipped.filter(Boolean).length; }
+        else if (t === Ev.LootDrop) { const it = ps.floorItems[Loot.item[e.a[i]!]!]; if (it && !seen.has(it)) { seen.add(it); r.found.push({ rarity: it.rarity, level: it.level, score: it.score }); } }
+        else if (t === Ev.Bundle) {
+          if (e.c[i] === 0) { r.dropped += e.v[i]!; lying = home.bundle?.items.slice() ?? []; r.droppedRare += lying.filter((q) => q.rarity === 2).length; }
+          else if (e.c[i] === 1) { r.fetched += e.v[i]!; r.fetchSeconds.push(rec.r.seconds - upAt); }
+          else { r.lost += e.v[i]!; r.lostScore += lying.reduce((s, q) => s + q.score, 0); }
+        }
+      }
+      if (wasDead && !ps.dead) upAt = rec.r.seconds;
+      wasDead = ps.dead;
+      bot.fetch = PLAY.fetch && !ps.dead && ps.bag.length < ps.bagMax ? home.bundle : null;
+      // From the first lamp on a door stands open. She goes once after each lamp, from the Cloister Well.
+      if (PLAY.home && g.level.lampsLit > visits && g.level.place === 'well' && !ps.dead && g.time - Health.hurtAt[g.player]! > 2) { visits = g.level.lampsLit; atHome(); }
+      end = rec.step(STEP);
+      if (process.env.TRACE && end && end !== 'finished') console.log(who, seed, n + 1, end, 'at', Transform.x[g.player]!.toFixed(1), Transform.z[g.player]!.toFixed(1), g.level.place, 'lamps', g.level.lampsLit, 'doing', bot.doing, JSON.stringify(bot.goal), 'fetch', !!bot.fetch);
+    }
+    const q = rec.r;
+    r.ending = q.ending; r.seconds = q.seconds; r.boss = q.boss.seconds; r.tries = q.boss.tries; r.deaths = q.deaths.length; r.purse = ps.pennies + ps.bag.reduce((s, it) => s + sellPrice(it), 0); r.first = q.halls[0] ? q.time[q.halls[0]] : 0; r.low = q.bossLow;
+    out.push(r);
+    // Through the text and back, as the page does it.
+    save = nextNight(readSave(JSON.stringify(toSave(g)))!);
+  }
+  return out;
+}
+
+function trySet(list: string[]) {
+  for (const s of list) { const [path, v] = s.split('=') as [string, string], keys = path.split('.'), key = keys.pop()!; let at = SETTINGS as unknown as Record<string, unknown>; for (const k of keys) at = at?.[k] as Record<string, unknown>; if (typeof at?.[key] !== 'number') throw new Error(`no number at ${path}`); at[key] = +v!; }
+}
+
+if (!isMainThread && workerData?.economy) {
+  trySet(workerData.settings as string[]);
+  parentPort!.on('message', (j: { who: string; seed: number }) => parentPort!.postMessage({ who: j.who, seed: j.seed, nights: campaign(j.who, j.seed, workerData.nights as number) }));
+  parentPort!.postMessage('ready');
+} else if (process.argv[1]?.endsWith('economy.ts')) {
+  const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
+  const settings = arg('set', '').split(',').filter(Boolean), nights = Number(arg('nights', '5')), whos = arg('who', 'careless,average,good').split(',');
+  if (settings.length) console.log(`Trying: ${settings.join(', ')}`);
+  const jobs = Array.from({ length: Number(arg('seeds', '12')) }, (_, i) => whos.map((who) => ({ who, seed: i + 1 }))).flat(), done: { who: string; seed: number; nights: Night[] }[] = [];
+  let next = 0;
+  // Stopped early, it still tells what it has.
+  process.on('SIGTERM', () => { report(); process.exit(0); });
+  await Promise.all(Array.from({ length: Math.min(availableParallelism(), jobs.length) }, () => new Promise<void>((ok, fail) => {
+    const w = new Worker(new URL(import.meta.url), { workerData: { economy: true, settings, nights } });
+    w.on('error', fail);
+    w.on('message', (m) => { if (m !== 'ready') done.push(m); if (next < jobs.length) w.postMessage(jobs[next++]); else { void w.terminate(); ok(); } });
+  })));
+  report();
+  const out = arg('out', ''); if (out) writeFileSync(out, JSON.stringify({ SETTINGS, done }));
+
+  function report() {
+  const mean = (a: number[]) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN), f = (v: number, k = 0) => (Number.isFinite(v) ? v.toFixed(k) : '-');
+  console.log('who      night  done  run s  hall1  boss s  tries deaths | earned  sold bought  plus$ purse | power health armour  crit worn steps | found score  loose  rare fetch lost value  secs | least hp');
+  for (const who of whos) for (let n = 0; n < nights; n++) {
+    const r = done.filter((q) => q.who === who).map((q) => q.nights[n]!), won = r.filter((q) => q.ending === 'finished'), mid = (k: (q: Night) => number) => pct(won.map(k), 0.5);
+    console.log(`${who.padEnd(9)}${String(n + 1).padStart(3)} ${`${won.length}/${r.length}`.padStart(7)} ${f(mid((q) => q.seconds)).padStart(5)} ${f(mid((q) => q.first)).padStart(6)} ${f(mid((q) => q.boss)).padStart(6)} ${f(mean(won.map((q) => q.tries)), 2).padStart(6)} ${f(mean(r.map((q) => q.deaths)), 2).padStart(6)} | ${[mean(r.map((q) => q.earned)), mean(r.map((q) => q.sold)), mean(r.map((q) => q.bought)), mean(r.map((q) => q.strengthened)), mean(r.map((q) => q.purse))].map((v) => f(v).padStart(5)).join(' ')} | ${f(mid((q) => q.power), 2)} ${f(mid((q) => q.health)).padStart(5)} ${f(mid((q) => q.armour), 2).padStart(5)} ${f(mid((q) => q.crit)).padStart(5)} ${f(mid((q) => q.worn)).padStart(4)} ${f(mean(won.map((q) => q.steps)), 1).padStart(5)} | ${f(mean(r.map((q) => q.found.length)), 1)} ${f(mean(r.flatMap((q) => q.found.map((i) => i.score))))} ${f(mean(r.map((q) => q.dropped)), 1).padStart(6)} ${f(mean(r.map((q) => q.droppedRare)), 1).padStart(5)} ${f(mean(r.map((q) => q.fetched)), 1).padStart(5)} ${f(mean(r.map((q) => q.lost)), 1).padStart(5)} ${f(mean(r.map((q) => q.lostScore * TRADE.sell))).padStart(5)} ${f(mean(r.flatMap((q) => q.fetchSeconds))).padStart(5)} | ${f(mean(won.map((q) => q.low)) * 100)}%`);
+  }
+  }
+}

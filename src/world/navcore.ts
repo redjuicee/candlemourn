@@ -275,7 +275,8 @@ export class NavCore {
         const room = this.field[z * NODE * this.sw + x * NODE]!;
         if (room < need) continue;
         if (k > 3 && (this.field[nz * NODE * this.sw + x * NODE]! < need || this.field[z * NODE * this.sw + nx * NODE]! < need)) continue;
-        const v = c + (k > 3 ? 1.41421 : 1) * (room < need + 0.25 ? 1.15 : 1);
+        // Where the body only just fits it may stick; such a gap is for when there is no other way.
+        const v = c + (k > 3 ? 1.41421 : 1) * (room < radius ? 4 : room < need + 0.25 ? 1.15 : 1);
         if (mark[m] === open && v >= cost[m]!) continue;
         const ax = Math.abs(x - gx), az = Math.abs(z - gz), hh = Math.max(ax, az) + 0.41421 * Math.min(ax, az);
         cost[m] = v; from[m] = n; mark[m] = open;

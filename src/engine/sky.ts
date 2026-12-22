@@ -20,6 +20,8 @@ export class Sky {
   readonly focus = uniform(new Vector2()) as N;
   /** How much light the night itself gives, where neither moon nor flame reaches. */
   readonly night = uniform(1.8) as N;
+  /** What colour the night has. White in the abbey; in the Late House the fire has got into every corner. */
+  readonly tint = uniform(new Color(1, 1, 1)) as N;
   private readonly size = uniform(new Vector2(1, 1)) as N;
   private readonly tex: DataTexture;
   private readonly side: number;
@@ -94,7 +96,7 @@ export class Sky {
       const up: N = n.y.mul(0.5).add(0.5), side: N = saturate(dot(n, vec3(0.86, 0.36, 0.36)));
       const e: N = mix(vec3(0.07, 0.08, 0.11), vec3(0.15, 0.27, 0.44), up.mul(up)).add(vec3(0.24, 0.40, 0.64).mul(side)).toVar();
       const far: N = smoothstep(5, 19, length(p.xz.sub(this.focus)));
-      return e.mul(mix(float(1), 0.42, far)).mul(this.night);
+      return e.mul(mix(float(1), 0.42, far)).mul(this.night).mul(this.tint);
     })();
   }
   irradianceAt(pos: N): N { return this.color.mul(this.opening(pos)); }

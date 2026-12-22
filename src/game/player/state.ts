@@ -20,6 +20,8 @@ export const P = {
   buf: 0, bufButton: 0, bufLeft: 0,
   /** Where she is going. */
   going: false, goalX: 0, goalZ: 0,
+  /** The Late House has the reins (systems/home.ts): the held button leads to a person or a door, not to the pointer. */
+  led: false,
   /** The worker's path: whether one was asked for, for where, when, the version seen, the next corner. */
   asked: false, askX: 0, askZ: 0, askAt: -1, version: 0, usable: false, corner: 0,
   /** Checks that walking gets somewhere. */
@@ -33,9 +35,13 @@ export const P = {
   /** Skill leftovers. */
   dashLeft: 0, fire: 0, fireX: 0, fireZ: 0, lastX: 0, lastZ: 0,
   nextTick: 0, gutterUntil: 0,
+  /** Since when she has stood still and done nothing. The blow being made lands twice (Late Guest), and when the second one is due. */
+  stillSince: 0, twice: false, againAt: 0,
   chainLeft: 0, chainAt: 0, chainX: 0, chainZ: 0,
   /** Room left in the neck of the lantern, and when it was last looked at. */
   neck: FLAME.gulp as number, neckAt: 0,
+  /** How fast the waiting for skills goes (Borrowed Time). */
+  hurry: 1,
   wasDead: false,
 };
 const clean = { ...P };
