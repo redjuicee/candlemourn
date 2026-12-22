@@ -1,0 +1,594 @@
+"""Paints the eight kit materials from height fields and packs them as three KTX2 array textures.
+
+    python3 tools/art/textures.py            all layers, then encode
+    python3 tools/art/textures.py slab wax   only these layers, no encoding (for looking at)
+
+A layer is a height field in metres first. Normal, occlusion and most of the roughness and colour come
+from it: dirt sits where the height is low, polish where it is high, streaks run down from joints.
+Row 0 of an image is v = 0, the top of a wall. Everything wraps at 2 m."""
+import os
+import subprocess
+import sys
+
+import numpy as np
+from PIL import Image
+from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.spatial import cKDTree
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from layout import LAYERS, SLABS, TILE, bricks  # noqa: E402
+
+OUT = os.path.join(HERE, 'out')
+TEX = os.path.join(HERE, '..', '..', 'public', 'assets', 'tex')
+BASISU = os.environ.get('BASISU', '/root/tools/basis_universal/bin/basisu')
+N = 1024
+PX = TILE / N
+
+_g = (np.arange(N, dtype=np.float32) + 0.5) / N
+U, V = np.meshgrid(_g, _g)          # 0..1, V down
+MX, MY = U * TILE, V * TILE         # metres, MY down
+UP = TILE - MY                      # metres above the bottom edge
+
+
+# ---- tools -------------------------------------------------------------------------------------
+
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def mix(a, b, t):
+    return a + (b - a) * t
+
+
+def blur(a, m):
+    """Gaussian blur, radius in metres (a number, or (vertical, horizontal))."""
+    s = tuple(v / PX for v in m) if isinstance(m, tuple) else m / PX
+    return gaussian_filter(a, s, mode='wrap')
+
+
+def perlin(fu, fv, seed, u=U, v=V):
+    """Tileable gradient noise, about -1..1, fu x fv cells per tile."""
+    rng = np.random.default_rng(seed)
+    a = rng.random((fv, fu)) * 2 * np.pi
+    gx, gy = np.cos(a).astype(np.float32), np.sin(a).astype(np.float32)
+    x, y = (u % 1) * fu, (v % 1) * fv
+    x0, y0 = np.floor(x).astype(np.int32), np.floor(y).astype(np.int32)
+    dx, dy = x - x0, y - y0
+    sx, sy = dx ** 3 * (dx * (dx * 6 - 15) + 10), dy ** 3 * (dy * (dy * 6 - 15) + 10)
+
+    def g(ix, iy):
+        cx, cy = (x0 + ix) % fu, (y0 + iy) % fv
+        return gx[cy, cx] * (dx - ix) + gy[cy, cx] * (dy - iy)
+    return 1.5 * mix(mix(g(0, 0), g(1, 0), sx), mix(g(0, 1), g(1, 1), sx), sy)
+
+
+def fbm(fu, fv, seed, octaves=5, gain=0.5, u=U, v=V):
+    s, a, t = 0, 1.0, 0
+    for i in range(octaves):
+        if max(fu, fv) << i > N // 2:
+            break
+        s = s + a * perlin(fu << i, fv << i, seed + i * 101, u, v)
+        t += a
+        a *= gain
+    return s / t
+
+
+def ridged(fu, fv, seed, octaves=5, gain=0.5, u=U, v=V):
+    s, a, t = 0, 1.0, 0
+    for i in range(octaves):
+        if max(fu, fv) << i > N // 2:
+            break
+        s = s + a * (1 - np.abs(perlin(fu << i, fv << i, seed + i * 101, u, v)) * 1.6)
+        t += a
+        a *= gain
+    return s / t
+
+
+def warp(amount, f, seed, octaves=4):
+    """Warped U, V. amount in metres."""
+    a = amount / TILE
+    return U + a * fbm(f, f, seed, octaves), V + a * fbm(f, f, seed + 7, octaves)
+
+
+def cells(n, seed, k=2, u=U, v=V, aspect=1.0):
+    """Tileable Worley noise. Distances in tiles (v stretched by aspect), ids, and the points."""
+    rng = np.random.default_rng(seed)
+    p = rng.random((n, 2)) * (1, aspect)
+    d, i = cKDTree(p, boxsize=(1, aspect)).query(np.stack([(u % 1).ravel(), ((v % 1) * aspect).ravel()], 1) % (1, aspect), k=k, workers=2)
+    shp = (N, N) if k == 1 else (N, N, k)
+    return d.reshape(shp).astype(np.float32), i.reshape(shp), p
+
+
+def pits(n, seed, r0, r1, depth, soft=0.6, wob=0.9):
+    """n round-ish pits of radius r0..r1 metres; returns a height to add (negative)."""
+    rng = np.random.default_rng(seed)
+    wu, wv = warp(r1 * wob * 2, 56, seed + 3, 4)
+    d, i, p = cells(n, seed, 3, wu, wv)
+    r = (r0 + (r1 - r0) * rng.random(n) ** 3) / TILE
+    dep = 0.4 + 0.6 * rng.random(n)
+    h = 0
+    for k in range(3):
+        rr = r[i[..., k]]
+        h = np.minimum(h, -(1 - smooth(1 - soft, 1, d[..., k] / rr)) * dep[i[..., k]] * np.minimum(1, rr / (r1 / TILE) + 0.3))
+    return h * depth
+
+
+def streaks(src, length, wander=0.0, seed=0):
+    """Smears src downwards the way water carries dirt, fading over `length` metres."""
+    k = np.exp(-PX / length)
+    out = np.zeros_like(src)
+    acc = np.zeros(N, np.float32)
+    rng = np.random.default_rng(seed)
+    w = gaussian_filter(rng.standard_normal((N, N)).astype(np.float32), (14, 5), mode='wrap')
+    w = w / w.std()
+    for turn in range(2):
+        for y in range(N):
+            if wander:
+                acc = map_coordinates(acc, [np.arange(N) + wander * w[y]], order=1, mode='wrap')
+            acc = np.maximum(acc * k, src[y])
+            if turn:
+                out[y] = acc
+    return out
+
+
+def cracks(lines, seed, width=0.003, rough=0.05):
+    """Cracks along given lines [(x0,y0,x1,y1)] in metres, wandering, thinning to their ends. Returns depth 0..1."""
+    wx = rough * fbm(5, 5, seed, 6, 0.6)
+    wy = rough * fbm(5, 5, seed + 9, 6, 0.6)
+    out = np.zeros((N, N), np.float32)
+    for x0, y0, x1, y1 in lines:
+        for ox in (-TILE, 0, TILE):
+            for oy in (-TILE, 0, TILE):
+                px, py = MX + wx - x0 - ox, MY + wy - y0 - oy
+                dx, dy = x1 - x0, y1 - y0
+                L2 = dx * dx + dy * dy
+                t = (px * dx + py * dy) / L2
+                tt = np.clip(t, 0, 1)
+                d = np.hypot(px - tt * dx, py - tt * dy)
+                w = width * (0.25 + 1.5 * np.sqrt(np.clip(4 * tt * (1 - tt), 0, 1)))
+                out = np.maximum(out, 1 - smooth(w * 0.35, w * 1.4, d))
+    return out
+
+
+def rect_field(rects, jitter, seed, warp_m=0.006):
+    """For tiles of stones: distance to the nearest joint (m), stone id, and local coords -1..1."""
+    wx = warp_m * fbm(9, 9, seed, 5, 0.55)
+    wy = warp_m * fbm(9, 9, seed + 5, 5, 0.55)
+    dist = np.full((N, N), -1.0, np.float32)
+    ids = np.zeros((N, N), np.int32)
+    lx, ly = np.zeros((N, N), np.float32), np.zeros((N, N), np.float32)
+    for i, (x0, y0, x1, y1) in enumerate(rects):
+        cx, cy, hx, hy = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
+        for ox in (-TILE, 0, TILE):
+            for oy in (-TILE, 0, TILE):
+                ax, ay = MX + wx - cx - ox, MY + wy - cy - oy
+                r = 0.045   # rounded corners
+                qx, qy = np.abs(ax) - hx + r, np.abs(ay) - hy + r
+                d = -(np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r)
+                m = d > dist
+                dist[m], ids[m] = d[m], i
+                lx[m], ly[m] = (ax / hx)[m], (ay / hy)[m]
+    return dist, ids, lx, ly
+
+
+def normal(h, strength=1.0):
+    """OpenGL normal map (+Y up the image) from a height in metres."""
+    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / (2 * PX) * strength
+    dy = (np.roll(h, 1, 0) - np.roll(h, -1, 0)) / (2 * PX) * strength
+    # slopes past 60 degrees only alias
+    m = np.hypot(dx, dy)
+    k = np.minimum(1, 1.7 / np.maximum(m, 1e-6))
+    n = np.stack([-dx * k, -dy * k, np.ones_like(h)], -1)
+    return n / np.linalg.norm(n, axis=-1, keepdims=True)
+
+
+def occlusion(h, reach=0.09):
+    """Horizon occlusion of the height field, eight directions."""
+    occ = np.zeros_like(h)
+    steps, s = [], 1.0
+    while s * PX < reach:
+        steps.append(s)
+        s *= 1.7
+    for a in np.arange(8) * np.pi / 4 + 0.2:
+        hor = np.zeros_like(h)
+        for s in steps:
+            q = np.roll(h, (int(round(np.sin(a) * s)), int(round(np.cos(a) * s))), (0, 1))
+            hor = np.maximum(hor, (q - h) / (s * PX) * (1 - (s * PX / reach) ** 2))
+        occ += hor / np.sqrt(1 + hor * hor)
+    return np.clip(1 - occ / 8, 0, 1)
+
+
+def col(r, g, b):
+    return np.array([r, g, b], np.float32)
+
+
+def tint(base, *layers):
+    """base colour (3,) or (N,N,3); then (colour, mask) pairs painted over it."""
+    c = np.broadcast_to(np.asarray(base, np.float32), (N, N, 3)).copy()
+    for color, m in layers:
+        c += (np.asarray(color, np.float32) - c) * np.clip(m, 0, 1)[..., None]
+    return c
+
+
+def pick(ids, n, seed, lo=0.0, hi=1.0):
+    return (lo + (hi - lo) * np.random.default_rng(seed).random(n).astype(np.float32))[ids]
+
+
+# ---- materials ---------------------------------------------------------------------------------
+# Each returns linear albedo, height (m), roughness, metalness, and an optional extra occlusion factor.
+
+def slab():
+    n = len(SLABS)
+    d, ids, lx, ly = rect_field(SLABS, 0, 11, 0.008)
+    big = fbm(2, 2, 21, 4)
+    mid = fbm(7, 7, 22, 5)
+    fine = fbm(40, 40, 23, 4, 0.6)
+    # edges knocked about by feet: the joint widens where noise bites
+    bite = smooth(0.12, 0.65, fbm(14, 14, 24, 4)) * 0.045
+    e = d - bite * smooth(0.1, 0.02, d)
+    body = smooth(-0.002, 0.026, e)
+    dish = (1 - np.clip(lx * lx, 0, 1)) * (1 - np.clip(ly * ly, 0, 1))
+    tiltx, tilty = pick(ids, n, 1, -1, 1), pick(ids, n, 2, -1, 1)
+    h = body * (0.020 + 0.0035 * pick(ids, n, 3, -1, 1)) + body * (0.0026 * (tiltx * lx + tilty * ly))
+    h -= body * dish * 0.0045 * pick(ids, n, 4, 0.3, 1)
+    # undulation left by the saw and the years, offset per slab so nothing runs over a joint
+    uo, vo = U + pick(ids, n, 5), V + pick(ids, n, 6)
+    und = fbm(6, 6, 25, 5, 0.55, uo, vo)
+    h += body * 0.0038 * und
+    # flaked patches: thin layers lifted off, with a crisp lip
+    rim = np.exp(-d / 0.07)                               # flakes start at an edge and creep in
+    fl = fbm(5, 5, 26, 6, 0.5, uo, vo) + 0.55 * rim + 0.25 * pick(ids, n, 7, -1, 1)
+    flake = smooth(0.46, 0.52, fl)
+    flake2 = smooth(0.66, 0.70, fl)
+    h -= body * (0.0022 * flake + 0.003 * flake2)
+    ck = cracks([(1.22, 0.84, 1.52, 1.14), (0.42, 1.28, 0.26, 1.62)], 27, 0.0026, 0.13) * body
+    pit = pits(620, 28, 0.002, 0.016, 0.0045)
+    h += body * pit * smooth(-0.3, 0.3, mid) - 0.010 * ck + body * 0.0007 * fine
+    # packed grit in the joints
+    joint = 1 - body
+    h += joint * (0.0035 + 0.0035 * fbm(30, 30, 29, 4) + 0.004 * mid)
+    cav = np.clip((blur(h, 0.02) - h) / 0.006, 0, 1)
+    high = np.clip((h - blur(h, 0.03)) / 0.004, 0, 1)
+    wear = smooth(-0.25, 0.35, big + 0.5 * mid) * body             # where feet go
+    polish = wear * smooth(0.02, 0.45, dish + 0.3 * high) * (1 - 0.8 * flake)
+    wet = smooth(0.18, 0.42, -big + 0.6 * fbm(4, 4, 31, 4) - 40 * (h - blur(h, 0.12))) * 0.75
+    dirt = np.clip(joint * 0.9 + cav * 0.7 + 0.45 * smooth(0.05, 0.5, -mid - big) * (1 - polish), 0, 1)
+    warm = pick(ids, n, 8)
+    c = tint(col(0.088, 0.087, 0.088),
+             (col(0.115, 0.104, 0.088), warm * 0.8),
+             (col(0.046, 0.051, 0.061), pick(ids, n, 9) ** 1.5 * 0.95),
+             (col(0.140, 0.134, 0.124), smooth(0.05, 0.5, fbm(9, 9, 32, 6, 0.6, uo, vo)) * 0.55),
+             (col(0.036, 0.035, 0.035), smooth(-0.05, 0.6, fbm(6, 6, 33, 6, 0.62, uo, vo)) * 0.5),
+             (col(0.125, 0.120, 0.112), flake * 0.45),
+             (col(0.150, 0.145, 0.135), high * 0.5 * body),
+             (col(0.030, 0.026, 0.021), dirt * 0.8),
+             (col(0.012, 0.011, 0.010), ck * 0.9))
+    c *= pick(ids, n, 12, 0.76, 1.20)[..., None]            # no two slabs from the same bed
+    c *= (1 + 0.55 * mid * body)[..., None]
+    c *= (1 + 0.38 * fine * body + 0.14 * perlin(200, 200, 34))[..., None]
+    c *= (1 - 0.42 * wet)[..., None]
+    r = 0.80 + 0.10 * mid + 0.06 * fine
+    r = mix(r, 0.30 + 0.12 * fine + 0.10 * und, polish)
+    r = mix(r, 0.95, dirt * 0.6)
+    r = mix(r, 0.17 + 0.05 * smooth(0, 1, joint), wet * 0.9)
+    return c, h, r, 0.0, None
+
+
+def brick():
+    st = [(x0, TILE - y1, x1, TILE - y0) for x0, y0, x1, y1 in bricks()]
+    n = len(st)
+    d, ids, lx, ly = rect_field(st, 0, 41, 0.007)
+    uo, vo = U + pick(ids, n, 5), V + pick(ids, n, 6)
+    big, mid, fine = fbm(2, 2, 51, 4), fbm(6, 6, 52, 5), fbm(44, 44, 53, 4, 0.6)
+    bite = smooth(0.15, 0.7, fbm(12, 12, 54, 5)) * 0.05
+    e = d - bite * smooth(0.09, 0.015, d)
+    body = smooth(0.0, 0.028, e)
+    h = body * (0.026 + 0.005 * pick(ids, n, 3, -1, 1)) + body * 0.003 * (pick(ids, n, 1, -1, 1) * lx + pick(ids, n, 2, -1, 1) * ly)
+    # chisel work: short slanting strokes, each stone cut by its own hand and mostly worn off
+    ang = pick(ids, n, 7, -0.9, 0.9)
+    s = (MX * np.cos(ang) + MY * np.sin(ang)) + 0.006 * fbm(12, 12, 55, 3)
+    stroke = np.abs(((s / 0.024) % 1) * 2 - 1)
+    margin = smooth(0.055, 0.075, d)
+    keep = smooth(-0.1, 0.35, fbm(5, 5, 56, 4, 0.5, uo, vo) + 0.25 * pick(ids, n, 8, -1, 1))
+    h += body * margin * keep * 0.0022 * (stroke - 0.5)
+    h += body * 0.0055 * fbm(4, 4, 57, 6, 0.55, uo, vo) + body * 0.0012 * fine
+    fl = fbm(5, 5, 58, 6, 0.5, uo, vo) + 0.75 * np.exp(-d / 0.06) + 0.30 * pick(ids, n, 9, -1, 1)
+    spall = smooth(0.60, 0.68, fl)
+    facets = ridged(9, 9, 59, 4, 0.55)
+    h -= body * spall * (0.007 + 0.009 * facets)
+    ck = cracks([(0.92, 0.50, 1.04, 0.98), (0.98, 0.76, 1.22, 0.60), (1.40, 1.55, 1.58, 1.80)], 60, 0.0028, 0.13) * body
+    h += body * pits(480, 61, 0.002, 0.018, 0.006) - 0.012 * ck
+    joint = 1 - body
+    h += joint * (0.006 * smooth(-0.3, 0.4, mid) + 0.003 * fbm(34, 34, 62, 4))
+    cav = np.clip((blur(h, 0.022) - h) / 0.008, 0, 1)
+    high = np.clip((h - blur(h, 0.03)) / 0.005, 0, 1)
+    # water runs out of the joints and down the faces, wide and faint, then thin and dark
+    seed_w = smooth(0.25, 0.65, perlin(26, 6, 63)) * joint
+    run = blur(streaks(seed_w, 0.55, 0.5, 64), (0.004, 0.005)) * smooth(-0.3, 0.3, fbm(3, 3, 65, 3))
+    seed_l = smooth(0.45, 0.8, perlin(40, 8, 66)) * joint
+    lime = blur(streaks(seed_l, 0.28, 0.4, 67), (0.004, 0.003))
+    grime = np.clip(joint * 0.85 + cav * 0.6 + 0.5 * smooth(0.0, 0.6, -big - 0.6 * mid), 0, 1)
+    c = tint(col(0.098, 0.095, 0.092),
+             (col(0.128, 0.114, 0.094), pick(ids, n, 10) * 0.8),
+             (col(0.050, 0.054, 0.062), pick(ids, n, 11) ** 1.4 * 0.95),
+             (col(0.150, 0.142, 0.130), smooth(0.05, 0.5, fbm(8, 8, 68, 6, 0.6, uo, vo)) * 0.55),
+             (col(0.038, 0.036, 0.035), smooth(-0.05, 0.45, fbm(3, 3, 69, 6, 0.62, uo, vo)) * 0.65),
+             (col(0.150, 0.138, 0.120), spall * 0.55),
+             (col(0.165, 0.158, 0.145), high * 0.45 * body),
+             (col(0.036, 0.033, 0.030), run * 0.75),
+             (col(0.175, 0.170, 0.158), lime * 0.5),
+             (col(0.034, 0.030, 0.026), grime * 0.75),
+             (col(0.012, 0.011, 0.010), ck * 0.9))
+    c *= pick(ids, n, 13, 0.80, 1.18)[..., None]
+    c *= (1 + 0.45 * mid * body)[..., None]
+    c *= (1 + 0.36 * fine * body + 0.12 * perlin(200, 200, 70))[..., None]
+    r = 0.80 + 0.09 * mid + 0.07 * fine + 0.08 * spall
+    r = mix(r, 0.50, high * 0.6)
+    r = r - 0.10 * pick(ids, n, 14) * body
+    r = mix(r, 0.30 + 0.1 * fine, run * smooth(0.0, 0.5, big + 0.3) * 0.85)
+    r = mix(r, 0.95, grime * 0.5)
+    return c, h, r, 0.0, None
+
+
+def trim():
+    big, mid, fine = fbm(2, 2, 81, 5), fbm(6, 6, 82, 5), fbm(48, 48, 83, 4, 0.6)
+    wu, wv = warp(0.25, 3, 84, 5)
+    bed = fbm(2, 9, 85, 5, 0.55, wu, wv)                 # bedding of the stone, lying flat
+    h = 0.0035 * mid + 0.0016 * bed + 0.0007 * fine
+    rasp = np.abs(((MX * 0.35 + MY + 0.01 * fbm(6, 6, 86, 3)) / 0.013 % 1) * 2 - 1)
+    h += 0.0005 * rasp * smooth(-0.1, 0.4, fbm(4, 4, 87, 4))
+    lost = smooth(0.34, 0.37, fbm(5, 5, 88, 6, 0.58))    # skin of the stone gone
+    h -= lost * (0.003 + 0.004 * ridged(12, 12, 89, 4))
+    h += pits(1300, 90, 0.0015, 0.010, 0.0045)
+    vein = np.abs(fbm(2, 3, 91, 6, 0.55, wu, wv))
+    hair = 1 - smooth(0.002, 0.012, vein)
+    ck = hair * smooth(0.0, 0.35, fbm(3, 3, 92, 3))
+    h -= 0.006 * ck
+    cav = np.clip((blur(h, 0.02) - h) / 0.004, 0, 1)
+    high = np.clip((h - blur(h, 0.03)) / 0.003, 0, 1)
+    s = smooth(0.35, 0.8, perlin(30, 5, 93)) * smooth(0.0, 0.4, fbm(4, 4, 94, 3))
+    run = blur(streaks(s, 0.7, 0.5, 95), (0.006, 0.004))
+    grime = np.clip(cav * 0.8 + 0.55 * smooth(0.05, 0.6, -big - 0.5 * mid), 0, 1)
+    c = tint(col(0.118, 0.112, 0.103),
+             (col(0.150, 0.138, 0.118), smooth(-0.1, 0.5, bed) * 0.6),
+             (col(0.078, 0.078, 0.082), smooth(0.0, 0.5, fbm(3, 3, 96, 6, 0.6)) * 0.7),
+             (col(0.170, 0.160, 0.142), lost * 0.5),
+             (col(0.180, 0.172, 0.158), high * 0.4),
+             (col(0.042, 0.038, 0.034), run * 0.65),
+             (col(0.040, 0.036, 0.031), grime * 0.7),
+             (col(0.020, 0.018, 0.016), ck * 0.8))
+    c *= (1 + 0.40 * mid)[..., None] * (1 + 0.32 * fine + 0.10 * perlin(210, 210, 97))[..., None]
+    r = 0.66 + 0.12 * mid + 0.06 * fine + 0.18 * lost
+    r = mix(r, 0.42, high * 0.5 * smooth(-0.2, 0.3, big))
+    r = mix(r, 0.34, run * 0.6)
+    r = mix(r, 0.92, grime * 0.5)
+    return c, h, r, 0.0, None
+
+
+def facet(n, seed, amp, slope, u, v, bulge=0.25):
+    """Broken faces: every cell is a tilted plane, and the highest plane wins."""
+    rng = np.random.default_rng(seed)
+    d, i, p = cells(n, seed, 6, u, v)
+    a = rng.random(n) * 2 * np.pi
+    s = slope * (0.35 + 0.65 * rng.random(n))
+    gx, gy, off = (np.cos(a) * s), (np.sin(a) * s), rng.random(n) * amp
+    best = np.full((N, N), -9, np.float32)
+    who = np.zeros((N, N), np.int32)
+    for k in range(6):
+        j = i[..., k]
+        dx = ((u - p[j, 0] + 0.5) % 1 - 0.5) * TILE
+        dy = ((v - p[j, 1] + 0.5) % 1 - 0.5) * TILE
+        z = off[j] + gx[j] * dx + gy[j] * dy - (d[..., k] * TILE) ** 2 * bulge * slope / (TILE / n ** 0.5)
+        m = z > best
+        best[m], who[m] = z[m], j[m]
+    return best, who
+
+
+def ledge(n, seed, amp, slope, u, v):
+    """Broken faces that step: each cell keeps its own plane, so edges are little cliffs."""
+    rng = np.random.default_rng(seed)
+    _, j, p = cells(n, seed, 1, u, v)
+    a = rng.random(n) * 2 * np.pi
+    s = slope * rng.random(n)
+    dx = ((u - p[j, 0] + 0.5) % 1 - 0.5) * TILE
+    dy = ((v - p[j, 1] + 0.5) % 1 - 0.5) * TILE
+    return ((rng.random(n) * amp)[j] + (np.cos(a) * s)[j] * dx + (np.sin(a) * s)[j] * dy).astype(np.float32), j
+
+
+def rough():
+    wu, wv = warp(0.03, 7, 101, 5)
+    a, ia = facet(46, 102, 0.07, 0.55, wu, wv)
+    wu2, wv2 = warp(0.03, 12, 103, 5)
+    b, ib = ledge(170, 104, 0.020, 0.30, wu2, wv2 * 1.0)
+    c3, _ = facet(2600, 105, 0.003, 0.35, U, V)
+    fine = fbm(50, 50, 106, 4, 0.65)
+    h = 0.8 * a + blur(b, 0.0016) + 0.7 * c3 + 0.0015 * fine
+    h -= blur(h, 0.30) * 0.75
+    mid, big = fbm(6, 6, 107, 5), fbm(2, 2, 108, 4)
+    cav = np.clip((blur(h, 0.03) - h) / 0.012, 0, 1)
+    high = np.clip((h - blur(h, 0.03)) / 0.012, 0, 1)
+    dust = smooth(0.0, 0.5, mid + 0.3 * big) * (1 - high)
+    c = tint(col(0.086, 0.082, 0.079),
+             (col(0.128, 0.116, 0.098), pick(ia, 46, 1) * 0.7),
+             (col(0.050, 0.052, 0.058), pick(ib, 170, 2) ** 1.5 * 0.7),
+             (col(0.165, 0.156, 0.140), high * 0.5),
+             (col(0.120, 0.110, 0.094), dust * 0.35),
+             (col(0.024, 0.021, 0.018), cav * 0.8))
+    c *= (1 + 0.25 * fine)[..., None]
+    r = np.clip(0.84 + 0.08 * mid + 0.05 * fine - 0.14 * high, 0, 1)
+    return c, h, r, 0.0, None
+
+
+def wax():
+    """Eleven years of it: sheets, then runs over them, all soft, dust in the folds. Runs go down the wall."""
+    rng = np.random.default_rng(121)
+    wob = 0.050 * fbm(2, 1, 122, 3) + 0.014 * fbm(7, 3, 123, 2)
+    x = MX + wob
+    lump = fbm(4, 2, 130, 3)
+    h = 0.016 * fbm(5, 1, 131, 3) + 0.012 * lump
+    age = np.full((N, N), 0.25, np.float32)
+    for k in range(74):
+        t = k / 74
+        cx, cy = rng.random() * TILE, rng.random() * TILE
+        w = 0.105 - 0.075 * t ** 0.6 + 0.02 * rng.random()
+        L = (0.45 + 0.9 * rng.random()) * (1.2 - 0.5 * t)
+        dx = (x - cx + TILE / 2) % TILE - TILE / 2
+        dy = (MY - cy) % TILE                         # 0 at the head, grows downwards
+        s = dy / L
+        tip = 1 - 0.8 * w / L
+        bulb = 1 + 0.35 * np.exp(-((s - tip) / (0.9 * w / L)) ** 2)
+        end = np.sqrt(np.clip(1 - np.clip((s - tip) / (1 - tip), 0, 1) ** 2, 0, 1))
+        ww = w * mix(1.5, 1.0, smooth(0, 0.5, s)) * bulb * end + 1e-5
+        q = np.clip(1 - (dx / ww) ** 2, 0, 1)
+        z = q ** 0.62 * w * 0.26 * smooth(0.0, 0.45, s) * np.sqrt(end + 1e-6) * ((s < 1) & (q > 0))
+        # each run lies on what is already there, and takes up its bumps
+        base = blur(h, 0.012) if k % 6 == 0 else base
+        nh = np.maximum(h, mix(h, base, 0.55) + z)
+        cover = smooth(0.0008, 0.004, z)
+        age = mix(age, t, cover)
+        h = nh
+    h = blur(h, 0.0035) + 0.0014 * fbm(5, 3, 124, 4) + 0.0003 * fbm(24, 24, 125, 4)
+    h -= blur(h, 0.35) * 0.7
+    big, mid = fbm(2, 2, 126, 4), fbm(7, 5, 127, 5)
+    cav = np.clip((blur(h, 0.025) - h) / 0.008, 0, 1)
+    high = np.clip((h - blur(h, 0.025)) / 0.008, 0, 1)
+    dust = np.clip(cav * 0.95 + 0.35 * smooth(0, 0.6, mid) * (1 - age), 0, 1)
+    c = tint(col(0.360, 0.300, 0.205),
+             (col(0.460, 0.400, 0.290), age * 0.7),
+             (col(0.250, 0.185, 0.105), smooth(-0.1, 0.6, -big + 0.4 * mid) * 0.6),
+             (col(0.500, 0.445, 0.340), high * 0.45),
+             (col(0.110, 0.084, 0.055), dust * 0.6))
+    c *= (1 + 0.07 * fbm(30, 30, 128, 3) + 0.04 * perlin(150, 150, 129))[..., None]
+    r = mix(0.50 - 0.16 * age + 0.10 * mid, 0.80, dust * 0.8)
+    r = mix(r, 0.28, high * age * 0.6)
+    return c, h, r, 0.0, None
+
+
+def iron():
+    big, mid, fine = fbm(2, 2, 141, 4), fbm(7, 7, 142, 5), fbm(52, 52, 143, 4, 0.65)
+    d, i, p = cells(300, 144, 2, *warp(0.02, 9, 149, 3))                         # hammer marks: shallow dishes that meet in ridges
+    dish = (d[..., 0] * TILE) ** 2
+    h = 0.42 * np.minimum(dish, 0.004) * smooth(-0.35, 0.35, fbm(3, 3, 148, 4)) + 0.0026 * mid + 0.0006 * fine
+    rustm = smooth(0.02, 0.45, fbm(5, 5, 145, 6, 0.62) + 0.35 * big)
+    h += pits(2200, 146, 0.0015, 0.009, 0.0032) * (0.3 + rustm) + rustm * 0.0012 * fbm(60, 60, 147, 3, 0.7)
+    cav = np.clip((blur(h, 0.016) - h) / 0.0022, 0, 1)
+    high = np.clip((h - blur(h, 0.02)) / 0.0018, 0, 1)
+    rust = np.clip(rustm * 0.75 + cav * 0.35 - high * 0.4, 0, 1)
+    c = tint(col(0.075, 0.074, 0.076),
+             (col(0.150, 0.148, 0.146), high * 0.8),
+             (col(0.040, 0.040, 0.043), smooth(0, 0.5, mid) * 0.6),
+             (col(0.085, 0.038, 0.018), rust * 0.6),
+             (col(0.028, 0.017, 0.011), cav * 0.7))
+    c *= (1 + 0.25 * fine)[..., None]
+    r = np.clip(mix(0.46 + 0.12 * mid + 0.06 * fine - 0.14 * high, 0.88, rust * 0.9), 0.2, 1)
+    m = np.clip(0.92 - rust * 0.95 - cav * 0.2, 0, 1)
+    return c, h, r, m, None
+
+
+def wood():
+    """Old oak, grain along u."""
+    wu, wv = U + 0.05 * fbm(2, 5, 161, 3), V + 0.022 * fbm(2, 6, 162, 4)
+    # knots push the grain aside
+    rng = np.random.default_rng(163)
+    kn = np.zeros((N, N), np.float32)
+    for _ in range(9):
+        cx, cy, r = rng.random(), rng.random(), 0.010 + 0.012 * rng.random()
+        dx, dy = (U - cx + 0.5) % 1 - 0.5, (V - cy + 0.5) % 1 - 0.5
+        g = np.exp(-((dx / (r * 3.2)) ** 2 + (dy / (r * 1.5)) ** 2))
+        wv = wv + g * np.sign(dy) * r * 0.8 * (1 - np.exp(-(dy / r) ** 2))
+        kn = np.maximum(kn, np.exp(-((dx / (r * 1.1)) ** 2 + (dy / (r * 0.7)) ** 2)))
+    ring = fbm(1, 26, 164, 4, 0.6, wu, wv)
+    ring2 = fbm(3, 90, 165, 3, 0.6, wu, wv)
+    pore = fbm(18, 256, 166, 1, 0.5, wu, wv)
+    big, mid = fbm(2, 3, 167, 4), fbm(6, 10, 168, 5)
+    check = smooth(0.40, 0.62, fbm(3, 60, 169, 2, 0.5, wu, wv)) * smooth(0.0, 0.35, fbm(3, 7, 170, 3))
+    h = 0.0022 * ring + 0.0010 * ring2 - 0.0007 * smooth(0.1, 0.6, pore) + 0.002 * mid - 0.0075 * check - 0.002 * kn
+    h -= 0.0025 * smooth(0.30, 0.36, fbm(3, 22, 171, 4))   # splinters gone
+    cav = np.clip((blur(h, 0.01) - h) / 0.003, 0, 1)
+    high = np.clip((h - blur(h, 0.02)) / 0.002, 0, 1)
+    c = tint(col(0.070, 0.044, 0.026),
+             (col(0.110, 0.074, 0.046), smooth(-0.2, 0.5, ring) * 0.7),
+             (col(0.120, 0.104, 0.086), smooth(0.0, 0.5, big + 0.3 * mid) * 0.55),   # gone grey
+             (col(0.034, 0.021, 0.013), smooth(0.0, 0.5, ring2) * 0.5),
+             (col(0.145, 0.108, 0.072), high * 0.35),
+             (col(0.022, 0.013, 0.008), kn * 0.8),
+             (col(0.012, 0.008, 0.006), np.clip(cav * 0.7 + check, 0, 1) * 0.9))
+    c *= (1 + 0.10 * pore + 0.08 * perlin(180, 180, 172))[..., None]
+    r = np.clip(0.76 + 0.10 * mid - 0.22 * high * smooth(-0.2, 0.3, -big) + 0.15 * check, 0, 1)
+    return c, h, r, 0.0, None
+
+
+def cloth_bone():
+    """Two materials: v below 0.5 (the top half of the image) is cloth, the rest is bone and paper."""
+    half = smooth(0.496, 0.504, V) * smooth(1.0, 0.992, V) + smooth(0.004, 0.0, V)
+    # cloth: coarse weave, sagging folds, water marks
+    warpn, weft = np.sin(U * 2 * np.pi * 190 + 2 * fbm(8, 8, 181, 3)), np.sin(V * 2 * np.pi * 190 + 2 * fbm(8, 8, 182, 3))
+    weave = np.maximum(warpn * (weft > 0), weft * (weft <= 0) * -1)
+    slub = fbm(8, 120, 183, 2) + fbm(120, 8, 184, 2)
+    fold = fbm(7, 2, 185, 4)
+    hc = 0.0011 * weave + 0.0009 * slub + 0.010 * fold
+    mark = fbm(3, 3, 186, 6, 0.55)
+    edge = 1 - smooth(0.0, 0.035, np.abs(mark - 0.12))     # tide lines
+    cc = tint(col(0.170, 0.150, 0.118), (col(0.095, 0.080, 0.060), smooth(0.0, 0.5, mark) * 0.75),
+              (col(0.060, 0.048, 0.034), edge * 0.5), (col(0.235, 0.215, 0.178), smooth(0, 0.6, fold) * 0.4),
+              (col(0.050, 0.040, 0.030), smooth(0.2, 0.7, fbm(5, 5, 187, 5)) * 0.6))
+    cc *= (1 + 0.16 * weave + 0.10 * slub)[..., None]
+    # bone: dense, slightly fibrous, porous patches
+    fib = fbm(6, 40, 188, 4, 0.55)
+    mid = fbm(6, 6, 189, 5)
+    hb = 0.0014 * fib + 0.003 * mid + pits(1500, 190, 0.001, 0.006, 0.0035) * smooth(-0.1, 0.4, fbm(4, 4, 191, 4))
+    cavb = np.clip((blur(hb, 0.012) - hb) / 0.002, 0, 1)
+    cb = tint(col(0.300, 0.262, 0.195), (col(0.190, 0.150, 0.098), smooth(-0.1, 0.5, mid) * 0.7),
+              (col(0.370, 0.335, 0.265), smooth(0.0, 0.6, fib) * 0.4), (col(0.075, 0.056, 0.036), cavb * 0.75))
+    cb *= (1 + 0.08 * fbm(50, 50, 192, 3))[..., None]
+    c = mix(cc, cb, half[..., None])
+    h = mix(hc, hb, half)
+    r = mix(0.93 + 0.04 * weave, np.clip(0.58 + 0.12 * mid + 0.25 * cavb, 0, 1), half)
+    return c, h, r, 0.0, None
+
+
+STRENGTH = {'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
+
+
+def save(name):
+    c, h, r, m, _ = globals()[name]()
+    ao = occlusion(h) ** 1.25
+    n = normal(h, STRENGTH[name])
+    c = np.clip(c, 0.004, 0.75)
+    s = np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+    to8 = lambda a: np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8)
+    i = LAYERS.index(name)
+    Image.fromarray(to8(s)).save(f'{OUT}/albedo_{i}.png')
+    Image.fromarray(to8(n * 0.5 + 0.5)).save(f'{OUT}/normal_{i}.png')
+    orm = np.stack([ao, np.clip(r, 0.05, 1), np.broadcast_to(np.float32(m), (N, N))], -1)
+    Image.fromarray(to8(orm)).save(f'{OUT}/orm_{i}.png')
+    print(f'{i} {name}: albedo {c.mean():.3f} ({np.percentile(c, 2):.3f}..{np.percentile(c, 98):.3f})  rough {np.percentile(r, 5):.2f}..{np.percentile(r, 95):.2f}  height {(h.max() - h.min()) * 1000:.0f} mm', flush=True)
+
+
+def encode():
+    os.makedirs(TEX, exist_ok=True)
+    common = ['-ktx2', '-tex_type', '2darray', '-mipmap', '-mip_filter', 'kaiser']
+    jobs = {
+        'albedo': ['-etc1s', '-q', '255', '-comp_level', '2', '-mip_srgb'],
+        'normal': ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '0.6', '-uastc_rdo_m', '-linear', '-mip_linear', '-mip_renorm'],
+        'orm': ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '1.5', '-uastc_rdo_m', '-linear', '-mip_linear'],
+    }
+    for k, opt in jobs.items():
+        files = [f'{OUT}/{k}_{i}.png' for i in range(len(LAYERS))]
+        dst = os.path.abspath(f'{TEX}/{k}.ktx2')
+        p = subprocess.run([BASISU, *common, *opt, '-output_file', dst, *files], capture_output=True, text=True)
+        if p.returncode or not os.path.exists(dst):
+            sys.exit(p.stdout[-3000:] + p.stderr[-2000:])
+        print(f'{k}.ktx2 {os.path.getsize(dst) / 1e6:.2f} MB', flush=True)
+
+
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
+    want = [a for a in sys.argv[1:] if a in LAYERS]
+    if '--encode' not in sys.argv:
+        for name in want or LAYERS:
+            save(name)
+    if not want:
+        encode()

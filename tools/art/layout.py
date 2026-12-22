@@ -1,0 +1,34 @@
+"""Joint layouts shared by the textures and the models, so that a carved joint in a mesh lies on
+the painted joint in its texture. Metres. One texture tile is 2 x 2 m."""
+
+TILE = 2.0
+
+# Flagstones: x0, z0, x1, z1. No joint runs right across a tile except its own edge.
+SLABS = [
+    (0.00, 0.00, 0.55, 0.65), (0.55, 0.00, 1.20, 0.65),
+    (1.20, 0.00, 2.00, 0.55), (1.20, 0.55, 2.00, 1.15),
+    (0.75, 1.15, 1.35, 2.00), (1.35, 1.15, 2.00, 2.00),
+    (0.00, 0.65, 0.75, 1.30), (0.00, 1.30, 0.75, 2.00),
+    (0.75, 0.65, 1.20, 1.15),
+]
+
+# Wall courses from the floor up: (y0, y1, joints). Courses 0 and 2 have a stone that runs over the tile edge.
+COURSES = [
+    (0.00, 0.48, (0.38, 1.02, 1.66)),
+    (0.48, 1.00, (0.00, 0.70, 1.32)),
+    (1.00, 1.46, (0.30, 0.92, 1.62)),
+    (1.46, 2.00, (0.00, 0.62, 1.30)),
+]
+
+
+def bricks():
+    """x0, y0, x1, y1 for every wall stone in a tile; x1 may be past 2 for the stone over the edge."""
+    out = []
+    for y0, y1, j in COURSES:
+        for i, a in enumerate(j):
+            b = j[i + 1] if i + 1 < len(j) else j[0] + TILE
+            out.append((a, y0, b, y1))
+    return out
+
+
+LAYERS = ['slab', 'brick', 'trim', 'rough', 'wax', 'iron', 'wood', 'cloth_bone']
