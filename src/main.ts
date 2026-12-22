@@ -299,7 +299,12 @@ async function boot() {
   (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
   if (benching) window.dispatchEvent(new Event('pointerdown'));
   // The door stands open behind the title: one ordinary frame of the first stair.
-  if (quick) title.close(); else { present(0); draw(); if (skipsTitle()) title.close(); else if ((await title.ready(keeps && !first ? WHO.other : '')) || first) await askWho(g); }
+  if (quick) title.close(); else {
+    present(0); draw();
+    const ask = skipsTitle() ? title.close() : (await title.ready(keeps && !first ? WHO.other : '')) || first;
+    // From here on this tab is the one that keeps the night, so whoever is picked now can be written down.
+    if ((keeper?.enter() ?? true) && ask) await askWho(g);
+  }
   if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {
     const adapter = cardName(info), hz = await refreshRate();

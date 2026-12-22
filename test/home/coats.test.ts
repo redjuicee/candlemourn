@@ -89,11 +89,13 @@ const page = () => ({ addEventListener() {}, hidden: false });
 Object.assign(globalThis, { localStorage: box(store), sessionStorage: box(session), window: page(), document: page(), addEventListener() {}, location: { href: 'http://x/', reload() { reloads++; }, replace() { reloads++; } } });
 /** A page of its own: the module remembers that it is leaving. */
 let n = 0; const visit = async () => (await import(`../../src/engine/keep.ts?${n++}`)) as typeof import('../../src/engine/keep.ts');
+/** The Keeper of a page that has been gone into. */
+const keep = (m: Awaited<ReturnType<typeof visit>>, g: Game) => { const k = new m.Keeper(g); k.enter(); return k; };
 const wipe = () => { store.clear(); session.clear(); reloads = 0; full = false; };
 
 test('kept in the browser: written in one go, past the title, and nothing after it writes over it', async () => {
   wipe(); store.set(SAVE_KEY, JSON.stringify(lived()));
-  const a = await visit(), { g } = start(a.load(false)), k = new a.Keeper(g), had = all(readSave(store.get(SAVE_KEY))!);
+  const a = await visit(), { g } = start(a.load(false)), k = keep(a, g), had = all(readSave(store.get(SAVE_KEY))!);
   assert.ok(k.becomes(2)); assert.equal(reloads, 1);
   // The page goes away, and says so: what it still believes must not be written.
   k.now(); g.commands.nextNight();
@@ -102,19 +104,19 @@ test('kept in the browser: written in one go, past the title, and nothing after 
 });
 test('closed before it was written: she is still out, whole', async () => {
   wipe(); const s = lived(); store.set(SAVE_KEY, JSON.stringify(s));
-  const a = await visit(), { g } = start(a.load(false)), k = new a.Keeper(g); full = true;
+  const a = await visit(), { g } = start(a.load(false)), k = keep(a, g); full = true;
   assert.equal(k.becomes(2), false); assert.equal(reloads, 0); assert.equal(g.ps.cls, 0); assert.equal(g.home.saveFailed, SaveTrouble.Full); full = false;
   assert.deepEqual(all((await visit()).load(false)!), all(s));
 });
 test('two tabs: the older one can no longer change anybody', async () => {
   wipe(); store.set(SAVE_KEY, JSON.stringify(lived()));
-  const a = await visit(), one: Game = start(a.load(false)).g, first = new a.Keeper(one), b = await visit(), two = start(b.load(false)).g, second = new b.Keeper(two);
+  const a = await visit(), one: Game = start(a.load(false)).g, first = keep(a, one), b = await visit(), two = start(b.load(false)).g, second = keep(b, two);
   assert.equal(first.becomes(1), false); assert.equal(one.home.saveFailed, SaveTrouble.Elsewhere); assert.equal(readSave(store.get(SAVE_KEY))!.cls, 0);
   assert.ok(second.becomes(3)); assert.equal(readSave(store.get(SAVE_KEY))!.cls, 3);
 });
 test('asked on a first visit until it is answered, and never of somebody who has things', async () => {
   wipe(); const a = await visit(); assert.ok(a.asksWho(a.load(false)));
-  const { g } = start(null), k = new a.Keeper(g); assert.ok((await visit()).asksWho(a.load(false)), 'looked in and went away again');
+  const { g } = start(null), k = keep(a, g); assert.ok((await visit()).asksWho(a.load(false)), 'looked in and went away again');
   assert.ok(k.becomes(0)); assert.equal(reloads, 0); assert.ok(!a.asksWho(a.load(false)));
   assert.ok(!a.asksWho(lived())); a.forgetEverything(); assert.ok((await visit()).asksWho(null));
 });

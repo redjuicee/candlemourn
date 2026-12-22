@@ -30,14 +30,20 @@ const same = () => { try { const yes = sessionStorage.getItem(SAME) === '1'; ses
 const parse = (s: Save | null) => (s && s.nightsDone >= s.night && !same() ? nextNight(s) : s);
 /** What there is, or null. A night that was finished and not followed by another is followed now. */
 export function load(fresh: boolean): Save | null {
-  if (fresh) return null;
   try {
-    const text = localStorage.getItem(SAVE_KEY), s = readSave(text);
-    if (!s) return parse(readSave(localStorage.getItem(SPARE_KEY)));
-    localStorage.setItem(SPARE_KEY, text!);
-    return parse(s);
+    const text = loaded = localStorage.getItem(SAVE_KEY);
+    if (fresh) return null;
+    const s = readSave(text);
+    if (s) { put(SPARE_KEY, text!); return parse(s); }
+    if (text) put(BROKEN_KEY, text);
+    return parse(readSave(localStorage.getItem(SPARE_KEY)));
   } catch { return null; }
 }
+/** What was kept when this page was opened. */
+let loaded: string | null = null;
+const BROKEN_KEY = 'candlemourn.save.1.unread';
+/** A copy that there may be no room for: the game goes on without it. */
+const put = (key: string, text: string) => { try { localStorage.setItem(key, text); } catch { /* no room */ } };
 
 /** The page again, without the word that would make it forget. `skip` goes past the title, straight in. */
 function again(skip: boolean) {
@@ -66,22 +72,30 @@ export class Keeper {
     this.g = g; this.urgent = g.home.saveAtOnce;
     try {
       if (versionOf(localStorage.getItem(SAVE_KEY)) > SAVE_VERSION) g.home.saveFailed = SaveTrouble.Newer;
-      localStorage.setItem(TAB, this.me);
     } catch { g.home.saveFailed = SaveTrouble.Full; }
     window.addEventListener('storage', (e) => { if (e.key === TAB && e.newValue !== null && e.newValue !== this.me) this.fail(SaveTrouble.Elsewhere); });
     addEventListener('pagehide', () => this.now());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.now(); });
     g.commands.restart = () => { this.now(); try { if (g.level.state === 'ended') sessionStorage.setItem(SAME, '1'); } catch { /* then it is the next one */ } again(false); };
     g.commands.nextNight = () => { if (leaving) return; this.write(nextNight(toSave(g))); again(true); };
-    // The first thing kept is which abbey tonight's is.
+  }
+  private inside = false;
+  /** She goes in: from now on this tab is the one that keeps the night. If another went further since this page was opened, begin from there: false, the page is on its way. */
+  enter(): boolean {
+    try {
+      if (localStorage.getItem(SAVE_KEY) !== loaded) { again(true); return false; }
+      localStorage.setItem(TAB, this.me);
+    } catch { this.fail(SaveTrouble.Full); }
+    this.inside = true;
     this.now();
+    return true;
   }
   /** Said once: the first reason stays, unless another tab has taken over, which nothing here can put right. */
   private fail(why: SaveTrouble) { const { home } = this.g; if (home.saveFailed === SaveTrouble.None || why === SaveTrouble.Elsewhere) home.saveFailed = why; }
   /** Whether it is written down. */
   private write(s: Save): boolean {
     const { home } = this.g;
-    if (home.saveFailed === SaveTrouble.Newer || home.saveFailed === SaveTrouble.Elsewhere) return false;
+    if (!this.inside || home.saveFailed === SaveTrouble.Newer || home.saveFailed === SaveTrouble.Elsewhere) return false;
     try {
       const last = localStorage.getItem(TAB);
       if (last !== null && last !== this.me) { this.fail(SaveTrouble.Elsewhere); return false; }
