@@ -29,7 +29,7 @@ const LATE = 0.7;
 
 export class House {
   /** Set false if the bundle gets a model of its own; the light over it stays. */
-  parcel = true;
+  parcel = false;
   private readonly t: Tools;
   private readonly open = new Float32Array(DOORS); private readonly opens = new Float32Array(DOORS); private readonly owed = new Float32Array(4);
   private readonly wx = new Float32Array(WINDOWS); private readonly wz = new Float32Array(WINDOWS); private readonly wdx = new Float32Array(WINDOWS); private readonly wdz = new Float32Array(WINDOWS);
