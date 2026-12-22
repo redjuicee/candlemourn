@@ -34,6 +34,6 @@ export const WAX: Rgb = [0.62, 0.52, 0.36];
 export const SMOKE: Rgb = [0.2, 0.19, 0.18];
 export const SOOT: Rgb = [0.05, 0.045, 0.045];
 export const DUST: Rgb = [0.3, 0.27, 0.23];
-export const RARITY: readonly Rgb[] = [[0.55, 0.52, 0.45], [1.7, 0.72, 0.16], [1.7, 1.55, 1.2], [2.35, 0.7, 0.62]];
+export const RARITY: readonly Rgb[] = [[0.55, 0.52, 0.45], [1.7, 0.72, 0.16], [1.7, 1.55, 1.2], [2.0, 0.92, 1.05]];
 /** Somebody's belongings, on the floor and on their label: the blue of an evening window, which no fire and no warning has. */
 export const THEIRS: Rgb = [0.62, 0.9, 2.2];

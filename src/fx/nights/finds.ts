@@ -19,7 +19,7 @@ import { S } from '../solids.ts';
 import { HERS, OWN_LIGHT, PALE_GOLD, WINDOW } from './colors.ts';
 
 /** The rose gold of a beloved thing, as on its label. */
-export const DEAR: Rgb = [2.3, 0.72, 0.62];
+export const DEAR: Rgb = [2.0, 0.92, 1.05];
 const LINEN: Rgb = [0.75, 0.85, 0.95], WOOL: Rgb = [1.5, 0.5, 0.42], BEAN: Rgb = [0.24, 0.32, 0.09], CHINA: Rgb = [0.8, 0.84, 0.9], CHINA_BLUE: Rgb = [0.12, 0.2, 0.5], SEAL: Rgb = [0.62, 0.035, 0.028], SEAL_LIP: Rgb = [0.72, 0.045, 0.034], BRASS: Rgb = [0.85, 0.40, 0.10], BLACK: Rgb = [0, 0, 0], RAIN: Rgb = [0.55, 0.72, 0.85], CLOTH: Rgb = [1.4, 1.2, 0.95], GREEN: Rgb = [0.75, 1, 0.35];
 const suds: Spec = { ...R.drop, color: LINEN, life: 0.75, size: 0.055, end: 0.045, gravity: 1.4, drag: 2.6, wobble: 0.3 };
 const feather: Spec = { kind: P.Straw, color: [0.85, 0.82, 0.74], life: 1.5, size: 0.15, end: 0.13, gravity: 1.2, drag: 2.8, spin: 7, wobble: 0.45, cover: 0.95, vary: 0.4 };
@@ -38,22 +38,24 @@ const past: Swing = { ...R.reap1, color: [1.2, 1.25, 1.35], gain: 1, cover: 0, f
 const oven: Swing = { ...R.dawnWall, color: [2.4, 0.95, 0.25], gain: 0.75, cover: 0.12, h1: 0.8, linger: 0.4 };
 
 // The seventeen that only change a number: each has one small sign, seen where it counts and gone in half a second.
-const PLAID: Rgb = [0.42, 0.13, 0.075], WHISPER: Rgb = [0.8, 0.72, 1.7], CREAM: Rgb = [1.5, 1.25, 0.85], STEEL: Rgb = [1.1, 1.2, 1.4], CRUST: Rgb = [0.62, 0.34, 0.12], EARTH: Rgb = [0.09, 0.055, 0.035], MOSS = OWN_LIGHT[2]!, BRONZE = OWN_LIGHT[1]!, HIVE = OWN_LIGHT[3]!, RIBBON = OWN_LIGHT[4]!, OIL: Rgb = [1.9, 1.05, 0.32];
+const PLAID: Rgb = [0.3, 0.05, 0.045], WHISPER: Rgb = [0.8, 0.72, 1.7], CREAM: Rgb = [1.5, 1.25, 0.85], STEEL: Rgb = [1.1, 1.2, 1.4], CRUST: Rgb = [0.62, 0.34, 0.12], EARTH: Rgb = [0.2, 0.125, 0.075], MOSS = OWN_LIGHT[2]!, BRONZE = OWN_LIGHT[1]!, HIVE = OWN_LIGHT[3]!, RIBBON = OWN_LIGHT[4]!, OIL: Rgb = [1.9, 1.05, 0.32];
 /** A blanket held up round her on the side the blow came from. */
-const blanket: Swing = { kind: A.Wax, color: PLAID, gain: 0.05, cover: 0.62, from: 1.5, to: -1.5, r0: 0.58, h0: 0.25, r1: 0.66, h1: 1.3, sweep: 0.1, linger: 0.34, tail: 1 };
+const blanket: Swing = { kind: A.Wax, color: PLAID, gain: 0, cover: 0.8, from: 1.5, to: -1.5, r0: 0.58, h0: 0.25, r1: 0.66, h1: 1.3, sweep: 0.1, linger: 0.34, tail: 1 };
 /** The ham hook's own reach: only the outermost hand's breadth of the swing. */
 const hook: Swing = { ...R.reap1, color: STEEL, gain: 1.15, cover: 0, from: 1.15, to: -1.15, r0: 0.86, h0: 0.95, h1: 0.92, sweep: 0.1, linger: 0.2, tail: 0.9 };
 const fluff: Spec = { ...feather, color: [0.5, 0.2, 0.13], size: 0.07, end: 0.05, life: 0.9 };
 const hush: Spec = { ...R.wisp, color: [0.3, 0.27, 0.5], life: 0.8, size: 0.09, end: 0.34, cover: 0.42, gravity: -0.5 };
+/** Steam that is seen: from a kettle, a pie, a hot dish. */
+const puff: Spec = { ...R.wisp, color: [1.0, 0.92, 0.8], life: 1, size: 0.1, end: 0.38, cover: 0.42 };
 const psst: Spec = { ...R.flare, color: WHISPER, life: 0.2 };
 const oil: Spec = { ...R.moltenDrop, color: OIL, life: 0.5, size: 0.038 };
-const rush: Spec = { kind: P.Spark, color: PALE_GOLD, life: 0.34, size: 0.02, end: 0.004, drag: 2.4, stretch: 0.12, vary: 0.4 };
+const rush: Spec = { kind: P.Spark, color: PALE_GOLD, life: 0.34, size: 0.03, end: 0.006, drag: 2.4, stretch: 0.12, vary: 0.4 };
 const rest: Spec = { ...R.gather, color: [MOSS[0] * 1.2, MOSS[1] * 1.2, MOSS[2] * 1.2], life: 0.85, size: 0.06 };
 const pollen: Spec = { ...R.goldMote, color: HIVE, life: 0.8, size: 0.045 };
 const ribbon: Spec = { ...feather, color: [0.75, 0.76, 0.8], size: 0.12, end: 0.1, life: 1.1 };
 const crape: Spec = { ...ribbon, color: [0.02, 0.02, 0.024] };
-const smoked: Spec = { ...R.wisp, color: [0.42, 0.33, 0.2], life: 1.5, size: 0.14, end: 0.6, cover: 0.3, gravity: -0.35 };
-const earthDust: Spec = { ...R.dust, color: [0.13, 0.09, 0.06], life: 0.8, size: 0.22, end: 0.6 };
+const smoked: Spec = { ...R.wisp, color: [0.85, 0.7, 0.45], life: 1.6, size: 0.16, end: 0.65, cover: 0.42, gravity: -0.35 };
+const earthDust: Spec = { ...R.dust, color: [0.36, 0.26, 0.18], life: 0.8, size: 0.24, end: 0.7, cover: 0.45 };
 
 /** What the lamp, the boots and the gloves she wears leave of themselves, by their id; the others are the colour of all that is hers. Only what is cherished or beloved. */
 const TINTS: Readonly<Record<string, Rgb>> = {
@@ -148,28 +150,28 @@ export class Finds {
       // The same joke, once more: a point more on the ring each time, until she laughs.
       case Find.insist: fx.stamp(D.Mark, x, y, z, 0.42 + 0.035 * r, 0, 1, r, PALE_GOLD, 0.35 + 0.05 * r, 0.15, 0.55); if (r >= 7.5) p.spawn(R.glint, x, y + 1.2, z, 0, 0, 0, 1.5); break;
       // The dark man has moved. Now the pale one.
-      case Find.turnAbout: fx.stamp(D.Shock, fx.px, fx.py, fx.pz, 0.9, 0, 1, 0.3, BLACK, 0, 0.7, 0.26); fx.stamp(D.Shock, fx.px, fx.py, fx.pz, 1.25, 0, 1, 0.2, CREAM, 0.75, 0, 0.34, 0.09); anchor(g.player, Bone.Weapon, fx.px, fx.py, fx.pz, Transform.rot[g.player]!); p.spawn(R.paleFlare, at[0]!, at[1]!, at[2]!, 0, 0, 0, 1, 0.06); break;
+      case Find.turnAbout: fx.stamp(D.Shock, fx.px, fx.py, fx.pz, 0.9, 0, 1, 0.3, BLACK, 0, 0.7, 0.26); fx.stamp(D.Shock, fx.px, fx.py, fx.pz, 1.25, 0, 1, 0.2, CREAM, 0.75, 0, 0.34, 0.09); anchor(g.player, Bone.Weapon, fx.px, fx.py, fx.pz, Transform.rot[g.player]!); p.spawn(R.paleFlare, at[0]!, at[1]!, at[2]!, 0, 0, 0, 0.45, 0.06); break;
       // Somebody whispered.
-      case Find.unawares: fx.stamp(D.Dark, x, y, z, 1, 0, 1, 0, BLACK, 0, 0.55, 0.6); p.burst(hush, 4, x, y + 1.35, z, 0.18, 0.35, 0.2); p.spawn(psst, x, y + 1.45, z, 0, 0, 0, 1.15); break;
+      case Find.unawares: fx.stamp(D.Dark, x, y, z, 1, 0, 1, 0, BLACK, 0, 0.55, 0.6); p.burst(hush, 4, x, y + 1.35, z, 0.18, 0.35, 0.2); p.spawn(psst, x, y + 1.45, z, 0, 0, 0, 0.55); break;
       // All the way from back there.
       case Find.goodRun: { const turn = Transform.rot[g.player]!, fxd = Math.sin(turn), fzd = Math.cos(turn), n = 4 + 10 * r; for (let k = 0; k < n; k++) p.spawn(rush, fx.px - fxd * (0.5 + rnd() * 1.1) + spread(0.35), fx.py + 0.25 + rnd() * 1.1, fx.pz - fzd * (0.5 + rnd() * 1.1) + spread(0.35), fxd * 6.5, 0, fzd * 6.5, 1, rnd() * 0.08); p.burst(R.dust, 3, fx.px - fxd * 0.5, fx.py + 0.12, fx.pz - fzd * 0.5, 0.2, 0.6, 0.2, -fxd, -fzd, 0.6); break; }
       // It has begun to sing.
-      case Find.kettle: for (let k = 0; k < 4; k++) p.spawn(steam, fx.px + spread(0.12), fx.py + 1.15, fx.pz + spread(0.12), spread(0.2), 0.7, spread(0.2), 0.8, k * 0.13); p.ring(R.gather, 5, fx.px, fx.py + 0.5, fx.pz, 0.7, 0.3, 0.5, 0.9); break;
+      case Find.kettle: for (let k = 0; k < 6; k++) p.spawn(puff, fx.px + spread(0.16), fx.py + 1.25, fx.pz + spread(0.16), spread(0.35), 0.9, spread(0.35), 0.9, k * 0.1); p.ring(R.gather, 8, fx.px, fx.py + 0.5, fx.pz, 0.75, 0.3, 0.5, 1.2); break;
       // Tied from the lamp to her.
       case Find.saveString: fx.nights.pull(g, x, 1.3, z, g.player, fx.px, fx.pz, CREAM); fx.stamp(D.Mark, fx.px, fx.py, fx.pz, 0.9, 0, 1, Math.max(1, r), CREAM, 0.7, 0.2, 1.4); break;
       case Find.longReach: fx.arcs.play(hook, x, y, z, Math.atan2(dx, dz), r); break;
       // It comes along, and drips.
-      case Find.carried: p.burst(R.moltenDrop, 2, x, y + 0.5, z, 0.06, 0.4, 0.5); fx.stamp(D.Glow, x, y, z, 0.6, 0, 1, 0, CREAM, 0.16, 0, 0.7); break;
+      case Find.carried: p.burst(R.moltenDrop, 3, x, y + 0.5, z, 0.06, 0.5, 0.6); fx.stamp(D.Glow, x, y, z, 0.7, 0, 1, 0, CREAM, 0.3, 0, 0.8); break;
       // Two of them, one inside the other, a little out of tune.
       case Find.twoHums: for (let k = 0; k < 2; k++) fx.stamp(D.Shock, x, y, z, 0.75 + 0.4 * k, 0, 1, 0.1, BRONZE, 0.6, 0, 0.42, k * 0.13); break;
-      case Find.ringHome: fx.solids.chips(CRUST, 0, 7, fx.px, fx.py + 0.4, fx.pz, fx.py, 0, 0, 2, 2.4, 0.05, 1.5); p.ring(R.dust, 6, fx.px, fx.py + 0.12, fx.pz, 0.35, r * 0.9, 0.2, 0.6); p.spawn(steam, fx.px, fx.py + 0.3, fx.pz, 0, 0.5, 0, 0.8); break;
+      case Find.ringHome: fx.solids.chips(CRUST, 0.06, 9, fx.px, fx.py + 0.4, fx.pz, fx.py, 0, 0, 2.2, 2.6, 0.085, 1.7); fx.stamp(D.Shock, fx.px, fx.py, fx.pz, r * 0.5, 0, 1, 0.16, CREAM, 0.45, 0, 0.34); p.ring(R.dust, 6, fx.px, fx.py + 0.12, fx.pz, 0.35, r * 0.9, 0.2, 0.6); for (let k = 0; k < 3; k++) p.spawn(puff, fx.px + spread(0.3), fx.py + 0.25, fx.pz + spread(0.3), 0, 0.6, 0, 0.8, k * 0.08); break;
       // Over the shoulder: it leaves from behind her head.
-      case Find.overShoulder: fx.solids.chips(EARTH, 0, 10, fx.px, fx.py + 1.5, fx.pz, fx.py, dx * 4.5, dz * 4.5, 1.1, 2.2, 0.075, 1.8); p.burst(earthDust, 4, fx.px + dx * 0.5, fx.py + 1.3, fx.pz + dz * 0.5, 0.2, 0.5, 0.2, dx * 2.4, dz * 2.4); break;
+      case Find.overShoulder: fx.solids.chips(EARTH, 0, 14, fx.px, fx.py + 1.5, fx.pz, fx.py, dx * 4.5, dz * 4.5, 1.1, 2.2, 0.12, 1.9); p.burst(earthDust, 4, fx.px + dx * 0.5, fx.py + 1.3, fx.pz + dz * 0.5, 0.2, 0.5, 0.2, dx * 2.4, dz * 2.4); break;
       // Somebody rests, and it does her good.
       case Find.restful: for (let k = 0; k < 7; k++) p.spawn(rest, x + spread(0.4), 0.25, z + spread(0.4), spread(0.6), 1.3, spread(0.6), 1, k * 0.05); fx.stamp(D.Glow, x, 0, z, 0.9, 0, 1, 0, MOSS, 0.22, 0, 0.7); break;
       // Heard in the hive: it hums, on the side of whoever was meant.
       case Find.callHome: { const d = Math.max(0.01, Math.sqrt(dx * dx + dz * dz)); fx.stamp(D.Shock, x, 0, z, 1.05, 0, 1, 0.16, HIVE, 0.7, 0, 0.4); p.burst(pollen, 8, x, 0.7, z, 0.25, 0.8, 0.5, dx / d * 2.2, dz / d * 2.2); break; }
-      case Find.smokedHoney: for (let k = 0; k < 3; k++) { const a = rnd() * TAU, o = Math.sqrt(rnd()) * r * 0.8; p.spawn(smoked, x + Math.cos(a) * o, 0.12, z + Math.sin(a) * o, spread(0.12), 0.25, spread(0.12), 1, rnd() * 0.5); } break;
+      case Find.smokedHoney: for (let k = 0; k < 4; k++) { const a = rnd() * TAU, o = Math.sqrt(rnd()) * r * 0.8; p.spawn(smoked, x + Math.cos(a) * o, 0.12, z + Math.sin(a) * o, spread(0.12), 0.25, spread(0.12), 1, rnd() * 0.5); } break;
       // Called by name: black ribbon and white, and everybody looks round.
       case Find.firstName: p.ring(ribbon, 5, x, y + 1.7, z, 0.25, 0.7, 0.8); p.ring(crape, 5, x, y + 1.7, z, 0.25, 0.6, 0.9); fx.stamp(D.Shock, x, y, z, 1.2, 0, 1, 0.18, RIBBON, 0.65, 0, 0.45); p.spawn(R.paleFlare, x, y + 1.75, z, 0, 0, 0, 0.9); break;
       default: return false;

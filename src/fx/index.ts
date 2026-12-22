@@ -804,14 +804,14 @@ export class Fx implements Presenter {
       const w = slot === 0 ? 0.12 : slot === 3 ? 0.13 : 0.23, d = slot === 0 ? 0.46 : slot === 3 ? 0.13 : 0.19, tall = slot === 2 ? 0.24 : slot === 1 ? 0.1 : 0.11;
       const b = this.solids.q; b[0] = x; b[1] = y + tall + hop; b[2] = z; b[3] = w; b[4] = tall; b[5] = d; b[6] = 0; b[7] = 1; b[8] = 0; b[9] = rare === Rarity.Plain ? 0.6 : 0.95; b[10] = rare >= Rarity.Cherished ? 0.12 : 0; b[11] = id * 6 + (age < 0.45 ? age * 9 : 4); b[12] = id; this.solids.put(S.Parcel, WAX);
       const breath = 0.85 + 0.15 * Math.sin(this.time * 2.4 + id * 6);
-      const l = this.decals.q; l[0] = x; l[1] = y; l[2] = z; l[3] = 0.5 + rare * 0.3; l[4] = 0; l[5] = 1; l[6] = 0; l[7] = (0.05 + 0.06 * rare) * on * breath; l[8] = l[9] = 0; l[10] = id; l[11] = 1; this.decals.lay(D.Glow, c);
+      const l = this.decals.q; l[0] = x; l[1] = y; l[2] = z; l[3] = 0.5 + rare * 0.3; l[4] = 0; l[5] = 1; l[6] = 0; l[7] = (0.05 + 0.06 * (dear ? 1.4 : rare)) * on * breath; l[8] = l[9] = 0; l[10] = id; l[11] = 1; this.decals.lay(D.Glow, c);
       if (e === wanted) { this.over.push(D.Hearth, x, y, z, 0.62, 0, 1, 0, HEARTH, 1.25, 0.3, 0, id); p.show(P.Glow, c, 0.45, x, y + tall, z, 0, 1, 0, 0.6, 0.6, id, 0.4); }
       if (rare === Rarity.Plain) continue;
       // Told apart from afar: somebody's things stand in two thin blue lights leaning together, a beloved one in a tall one that beats like a heart.
       const beam = dear ? 5 : rare >= Rarity.Cherished ? 3.4 : theirs ? 2.7 : 1.7, heart = dear ? 0.8 + 0.5 * Math.max(0, Math.sin(this.time * 3.4)) ** 6 + 0.35 * Math.max(0, Math.sin(this.time * 3.4 - 0.9)) ** 6 : 1;
       if (theirs) { for (let k = -1; k <= 1; k += 2) { const o = 0.17 * k; p.show(P.Beam, c, 0.42 * on * breath, x + o, y + 0.05, z - o, -o * 0.36, 1, o * 0.36, 0.13, beam, id, 0.4); } if (rnd() < this.dt * 3) p.spawn(blueMote, x + spread(0.25), y + 0.2, z + spread(0.25), 0, 0.3, 0, 0.8); continue; }
       const f = p.q; f[0] = x; f[1] = y + 0.05; f[2] = z; f[3] = 0; f[4] = 1; f[5] = 0; f[6] = dear ? 0.42 : rare >= Rarity.Cherished ? 0.3 : 0.18; f[7] = beam; f[8] = (rare >= Rarity.Cherished ? 0.5 : 0.26) * on * (dear ? heart : breath); f[9] = id; f[10] = 0.4; f[11] = 0; p.put(P.Beam, c);
-      if (rare >= Rarity.Cherished) { if (rnd() < this.dt * 7) p.spawn(dear ? dearMote : R.paleMote, x + spread(0.25), y + 0.2, z + spread(0.25), 0, 0.4, 0, 0.9); this.lights.hold(e + 5001, x, y + 0.7, z, c, (dear ? 0.8 * heart : 0.55) * on, dear ? 4.5 : 3.5, LightFlag.NoShadow); }
+      if (rare >= Rarity.Cherished) { if (rnd() < this.dt * 7) p.spawn(dear ? dearMote : R.paleMote, x + spread(0.25), y + 0.2, z + spread(0.25), 0, 0.4, 0, 0.9); this.lights.hold(e + 5001, x, y + 0.7, z, c, (dear ? 0.6 * heart : 0.55) * on, dear ? 4.5 : 3.5, LightFlag.NoShadow); }
       if (dear) for (let k = 0; k < 2; k++) { const a = this.time * 1.7 + k * Math.PI, h = 0.5 + 0.35 * Math.sin(this.time * 1.1 + k); p.show(P.Glow, c, 0.9 * on, x + Math.cos(a) * 0.42, y + h, z + Math.sin(a) * 0.42, 0, 1, 0, 0.07, 0.07, k * 0.5, 0.1); }
     }
   }
