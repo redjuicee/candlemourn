@@ -135,7 +135,7 @@ i, em { font-style: normal; }
 .ails span.on { display: block; }
 .ails i { position: absolute; left: 0; right: 0; bottom: 0; height: .25rem; background: var(--worse); transform-origin: left; }
 /* What a skill does, while the pointer rests on it. */
-.about { left: 50%; bottom: calc(100% + 1.8rem); width: 36rem; margin-left: -18rem; opacity: 0; visibility: hidden; transform: translateY(.6rem); transition: opacity .15s, transform .15s, visibility 0s .15s; }
+.about { left: 50%; bottom: calc(100% + var(--hu) * 4.2 + 1.4rem); width: 36rem; margin-left: -18rem; opacity: 0; visibility: hidden; transform: translateY(.6rem); transition: opacity .15s, transform .15s, visibility 0s .15s; }
 .about h4 { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .about h4 .lk-key { font-weight: 400; }
 .about .cool { margin-top: .5rem; padding-top: 0; border: 0; color: var(--dim); }
