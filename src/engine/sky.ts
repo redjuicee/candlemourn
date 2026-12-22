@@ -19,7 +19,7 @@ export class Sky {
   /** Where the camera looks. The night light is a little stronger there. */
   readonly focus = uniform(new Vector2()) as N;
   /** How much light the night itself gives, where neither moon nor flame reaches. */
-  readonly night = uniform(1.45) as N;
+  readonly night = uniform(1.8) as N;
   private readonly size = uniform(new Vector2(1, 1)) as N;
   private readonly tex: DataTexture;
   private readonly side: number;

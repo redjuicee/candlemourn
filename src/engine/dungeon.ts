@@ -41,7 +41,8 @@ export class Dungeon implements Presenter {
   private readonly ownLights: number[] = [];
   private readonly doorLights: { id: number; after: number }[] = [];
   private great = 1; private greatLight = -1;
-  private readonly greatGlow = uniform(1) as N;
+  /** Where the great candle stands (x, z), and how brightly it burns. */
+  private readonly greatAt = uniform(new Vector3(-99, -99, 1)) as N;
   private lastX = 1e9; private lastZ = 1e9;
   private dirty = true;
   private readonly material: MeshStandardNodeMaterial;
@@ -74,8 +75,8 @@ export class Dungeon implements Presenter {
     // Broad stains break up the repeat of the tiles, and drag damp and soot across several of them.
     const p: N = positionWorld;
     const stain: N = saturate(sin(p.x.mul(0.61).add(sin(p.z.mul(0.43)).mul(1.7))).mul(sin(p.z.mul(0.53).add(sin(p.x.mul(0.37).add(p.y)).mul(1.9)))).mul(0.5).add(0.5)).toVar();
-    const wax: N = saturate(paint.b), wear: N = saturate(paint.g);
-    const ofWax: N = saturate(extra.x.sub(4).abs().mul(4).oneMinus());
+    const soot: N = saturate(paint.b), wear: N = saturate(paint.g);
+    const wax: N = saturate(extra.x.sub(4).abs().mul(4).oneMinus()).toVar();
     const tone: N = mix(float(0.62), float(1.12), stain).mul(paint.a.mul(0.3).add(0.85));
     // Whatever stands between the camera and the Mourner dissolves around them, and darkens as it goes,
     // so its grain sinks into the night instead of sparkling.
@@ -88,17 +89,17 @@ export class Dungeon implements Presenter {
       return nearer.mul(smoothstep(0.9, 2.9, length(positionView.xy.sub(f.xy).mul(vec2(1, 0.85))).add(rim)).oneMinus());
     })().toVar();
     const dim: N = gone.mul(0.8).oneMinus();
-    m.colorNode = mix(base.mul(tone).mul(wear.mul(0.9).add(1)), vec3(0.30, 0.235, 0.15), wax.mul(0.85)).mul(dim);
-    m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)), float(0.42), wax).clamp(0.1, 1);
-    m.metalnessNode = rough.b.mul(wax.oneMinus());
+    m.colorNode = base.mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim);
+    m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)).add(soot.mul(0.25)), rough.g.mul(0.5).add(0.16), wax).clamp(0.1, 1);
+    m.metalnessNode = rough.b.mul(soot.mul(0.5).oneMinus());
     m.aoNode = min(rough.r, paint.r);
     m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1)
-      // Only the great candle is made of wax this high up: its own flame shines down through it.
-      .add(vec3(1.15, 0.38, 0.09).mul(ofWax).mul(smoothstep(0.2, 6.6, p.y).mul(smoothstep(0.4, 4.5, p.y))).mul(this.greatGlow));
+      // The great candle's own flame shines down through it.
+      .add(vec3(0.95, 0.27, 0.05).mul(wax).mul(smoothstep(0.2, 6.6, p.y).mul(smoothstep(0.4, 4.5, p.y))).mul(base.g.mul(1.6).add(0.35)).mul(saturate(float(2.6).sub(length(p.xz.sub(this.greatAt.xy))))).mul(this.greatAt.z));
     m.normalNode = Fn(() => {
       const t: N = from(normal).xyz.mul(2).sub(1).toVar();
       if (detail) { const d: N = from(normal, st.mul(3.7)).xyz.mul(2).sub(1); t.xy.addAssign(d.xy.mul(0.35)); }
-      t.xy.mulAssign(wax.mul(0.7).oneMinus());
+      t.xy.mulAssign(wax.mul(0.3).oneMinus());
       const n: N = normalView.toVar(), q0: N = dFdx(positionView).toVar(), q1: N = dFdy(positionView).toVar(), s0: N = dFdx(st).toVar(), s1: N = dFdy(st).toVar();
       const a: N = cross(q1, n).toVar(), b: N = cross(n, q0).toVar();
       const T: N = a.mul(s0.x).add(b.mul(s1.x)).toVar(), B: N = a.mul(s0.y).add(b.mul(s1.y)).toVar();
@@ -170,9 +171,10 @@ export class Dungeon implements Presenter {
       if (id >= 0) { v.lights.soft[id] = 0.5; this.ownLights.push(id); }
     }
     // The great candle hangs its own light over the whole Keeping.
-    this.greatLight = -1;
+    this.greatLight = -1; this.greatAt.value.set(-99, -99, 0);
     for (const w of this.wicks) if (w.great && this.greatLight < 0) {
       const id = this.greatLight = v.lights.add(w.x, w.y - 0.6, w.z, 85, 40, 12, 19, LightFlag.Flicker);
+      this.greatAt.value.set(w.x, w.z, 1);
       if (id >= 0) { v.lights.soft[id] = 6; this.ownLights.push(id); }
     }
     this.doorLights.length = 0;
@@ -206,7 +208,7 @@ export class Dungeon implements Presenter {
     if (this.dirty || Math.abs(v.focusX - this.lastX) + Math.abs(v.focusZ - this.lastZ) > 1) { this.gather(v); this.lastX = v.focusX; this.lastZ = v.focusZ; this.dirty = false; }
 
     this.great = damp(this.great, level.state === 'ended' ? 0 : 1, level.state === 'ended' ? 1.6 : 4, dt);
-    this.greatGlow.value = this.great;
+    this.greatAt.value.z = this.great;
     if (this.greatLight >= 0) v.lights.level[this.greatLight] = this.great;
     for (let i = 0; i < this.wicks.length; i++) {
       const w = this.wicks[i]!;
