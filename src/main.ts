@@ -294,7 +294,7 @@ async function boot() {
   (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
   if (benching) window.dispatchEvent(new Event('pointerdown'));
   // The door stands open behind the title: one ordinary frame of the first stair.
-  if (quick) title.close(); else { present(0); draw(); if (skipsTitle()) title.close(); else await title.ready(); }
+  if (quick) title.close(); else { present(0); draw(); if (skipsTitle()) title.close(); else await title.ready(); keeper?.enter(); }
   if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {
     const adapter = cardName(info), hz = await refreshRate();
