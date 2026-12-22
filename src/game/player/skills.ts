@@ -1,11 +1,12 @@
 /** What every class does alike with a skill: when it may start, starting it, the step, the Chrism, ending it. What is their own is in kits/. */
 import { Ev } from '../../core/events.ts';
 import { playFor } from '../anim.ts';
-import { Corpse, Fighter, Health, Motion, Projectile, Transform } from '../components.ts';
+import { Corpse, Fighter, Health, Model, Motion, Projectile, Transform } from '../components.ts';
 import { AFFIX_IDS, EFFECT, EffectBit, hasEffect } from '../data/items.ts';
 import { KINDNESS, Kind } from '../data/nights.ts';
 import { CHRISM, PLAYER } from '../data/skills.ts';
 import type { Game } from '../game.ts';
+import { netted } from '../held.ts';
 import { Bar, Clip, Side, SkillId } from '../ids.ts';
 import { fighters } from '../spatial.ts';
 import { fireProjectile, hits } from '../systems/combat.ts';
@@ -39,7 +40,8 @@ export function readiness(g: Game, skill: number, wait: number): number {
   const { ps } = g;
   if (!ps.unlocked[skill]) return Ready.No;
   if (skill === kit.bar[Bar.Main]) return g.time >= P.mainReady ? Ready.Yes : Ready.Soon;
-  if (skill === kit.bar[Bar.Step]) return ps.stepCharges > 0 ? Ready.Yes : ps.cooldown[skill]! <= wait ? Ready.Soon : Ready.No;
+  // Under a net she cannot step.
+  if (skill === kit.bar[Bar.Step]) return netted() ? Ready.No : ps.stepCharges > 0 ? Ready.Yes : ps.cooldown[skill]! <= wait ? Ready.Soon : Ready.No;
   if (skill === SkillId.Chrism && (ps.chrism <= 0 || Health.hp[g.player]! >= Health.max[g.player]!)) return Ready.No;
   if (!ps.godMode && ps.flame < ps.cost[skill]!) return Ready.No;
   if (skill === kit.bar[Bar.Second]) return g.time >= P.secondReady ? Ready.Yes : Ready.Soon;
@@ -65,7 +67,7 @@ export function nearestFoe(g: Game, x: number, z: number, r: number): number {
   let best = -1, bestGap = r;
   for (let i = 0; i < n; i++) {
     const e = fighters.found[i]!;
-    if (!foe(g, e)) continue;
+    if (!foe(g, e) || Model.hidden[e]) continue;
     const gap = Math.sqrt((Transform.x[e]! - x) ** 2 + (Transform.z[e]! - z) ** 2) - Motion.radius[e]!;
     if (gap < bestGap || (gap === bestGap && best < 0)) { bestGap = gap; best = e; }
   }

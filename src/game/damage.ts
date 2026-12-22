@@ -2,6 +2,7 @@ import { Ev, HitFlag } from '../core/events.ts';
 import { Anim, Corpse, Fighter, Health, Model, Motion, Status, Transform } from './components.ts';
 import { EFFECT, EffectBit } from './data/items.ts';
 import { FROM_CLASS } from './data/enemies.ts';
+import { LOCKMAN } from './data/weir.ts';
 import { KINDNESS, Kind } from './data/nights.ts';
 import { borne, dealt as boon, ends, hers } from './player/boons.ts';
 import type { Game } from './game.ts';
@@ -25,6 +26,7 @@ export function damage(g: Game, target: number, source: number, amount: number, 
   else if (g.run.order.length > 0 && Fighter.side[target] === Side.Dead && hers(g, source)) amount = ends(g, target, flags) ? Health.hp[target]! / Math.max(0.05, 1 - Health.armor[target]!) + 1 : boon(g, target, amount);
   // Fire comes in small ticks, so only real blows have a floor of 1.
   if (Model.id[target] === ModelId.Osmer) amount *= FROM_CLASS[g.ps.cls]!;
+  if (Model.id[target] === ModelId.Lockman && dx * Math.sin(Transform.rot[target]!) + dz * Math.cos(Transform.rot[target]!) > LOCKMAN.behind) amount *= LOCKMAN.back;
   const cut = amount * (1 - Health.armor[target]!), dealt = flags & HitFlag.Burn ? cut : Math.max(1, cut);
   Health.hp[target] = Health.hp[target]! - dealt;
   Health.hurtAt[target] = g.time;

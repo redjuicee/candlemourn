@@ -1,4 +1,5 @@
 /** Every number of the Late House: pennies, trade, the dipping pot, dying and the later nights. docs/HOME.md says why, docs/ECONOMY.md what they do over five nights. */
+import { ModelId } from '../ids.ts';
 import { ITEM_LEVEL } from './items.ts';
 
 /** What each night after the first adds, as a share of the first. The shares add up, they don't multiply. */
@@ -24,7 +25,7 @@ export const YEARS = { finished: 1, big: 6, remembered: 10, lamp: 25, candle: 10
 
 export const PENNIES = {
   /** Left by the finished, by ModelId. */
-  dead: [0, 2, 2, 3, 4, 20, 0] as readonly number[],
+  dead: [0, 2, 2, 3, 4, 20, 0, ...Array<number>(ModelId.Drowned - ModelId.Osmer - 1).fill(0), 2, 4, 20] as readonly number[],
   chest: 25, osmer: 150,
   /** Nobody can carry more. */
   most: 999_999,

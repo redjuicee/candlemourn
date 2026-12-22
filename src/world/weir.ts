@@ -47,10 +47,22 @@ export class Weir extends Generator {
   constructor(seed: number) { super(seed, MASONRY); }
 
   override build(): DungeonData {
-    const d = super.build(), own = <T extends { place: Place }>(p: T) => { p.place = OWN[p.place] ?? p.place; };
+    const d = super.build();
+    if (WEIR_DEAD) this.sinkSome(d);
+    const own = <T extends { place: Place }>(p: T) => { p.place = OWN[p.place] ?? p.place; };
     for (const list of [d.rooms, d.lamps, d.arenaLamps, d.chests, d.gateBraziers!, d.home!.doors, d.inscriptions, [d.start, d.boss, d.chrism]]) for (const p of list) own(p);
     return d;
   }
+  /** Two out of three of the Drowned who would stand about in the water lie under it instead, where nobody sees them. Those who are part of a scene stay as they are. */
+  private sinkSome(d: DungeonData) {
+    const { water, spawns, w } = d;
+    if (!water) return;
+    for (const p of d.packs ?? []) for (let i = p.first; i < p.first + p.count; i++) {
+      const s = spawns[i]!;
+      if (s.model === ModelId.Drowned && s.pose !== 'lying' && s.clip === undefined && p.count > 1 && !this.inScene(p) && water[Math.floor(s.z) * w + Math.floor(s.x)]! > 0 && this.rng.chance(0.66)) s.pose = 'lying';
+    }
+  }
+  private inScene(p: { fixed: boolean; minLamps: number }) { return p.fixed && p.minLamps === 0; }
   override write(f: Frame, place: Place, id: string, x: number, z: number) {
     const own = OWN[place] ?? place, index = INSCRIPTIONS[own].findIndex((i) => i.id === id);
     if (index >= 0) this.inscriptions.push({ x: wx(f, x, z), z: wz(f, x, z), place: own, index });

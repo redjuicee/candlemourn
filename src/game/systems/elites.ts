@@ -22,7 +22,7 @@ import { hasTrait, landed, setPuddle, strike } from '../enemies/strikes.ts';
 import { enter, her, isTallowed, Mind, S } from '../enemies/mind.ts';
 import { isBig, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
-import { Clip, ModelId, Rarity, Side, SkillId, TelegraphShape } from '../ids.ts';
+import { AreaId, Clip, ModelId, Rarity, Side, SkillId, TelegraphShape, WEIR_DEAD, roleOf } from '../ids.ts';
 import { count, earn } from '../register.ts';
 import { fighters } from '../spatial.ts';
 import { dropLoot, levelOf } from './loot.ts';
@@ -33,10 +33,12 @@ import { pay } from './trade.ts';
 /** pack: index into DungeonData.packs, or -1 for the one that gets up when the third lamp catches. at: which of its spawns. bit: its place in Tonight.led. */
 export interface Leader { pack: number; at: number; trait: number; trait2: number; bit: number }
 
-/** What does not suit a kind: a dog never stands near you, a Chandler never comes close. */
+/** What does not suit a kind: a dog never stands near you, a Chandler never comes close, nor does an Eelwife, and a Lockman has a hook of his own to fetch her with. */
 const NOT_FOR: Partial<Record<number, readonly number[]>> = {
   [ModelId.Wickhound]: [Trait.cold, Trait.backDoor, Trait.letGo, Trait.lookedAfter, Trait.knewAll],
   [ModelId.Chandler]: [Trait.backDoor, Trait.letGo],
+  [ModelId.Eelwife]: [Trait.backDoor, Trait.letGo],
+  [ModelId.Lockman]: [Trait.letGo],
 };
 export const suits = (model: number, trait: number) => !(NOT_FOR[model] ?? []).includes(trait);
 /** For the first one anybody meets. */
@@ -261,7 +263,7 @@ function apart(g: Game, e: number, k: number) {
 
 /** Everybody within hearing turns round, and a few who had stopped listening get up out of the wax beside it. */
 function come(g: Game, e: number) {
-  const C = T.knewAll, x = Transform.x[e]!, z = Transform.z[e]!, kind = isTallowed(Brain.kind[e]!) ? Brain.kind[e]! : ModelId.TallowedA;
+  const C = T.knewAll, x = Transform.x[e]!, z = Transform.z[e]!, kind = isTallowed(Brain.kind[e]!) ? Brain.kind[e]! : g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Drowned : ModelId.TallowedA;
   for (let i = 0; i < brains.count; i++) {
     const o = brains.ids[i]!, dx = Transform.x[o]! - x, dz = Transform.z[o]! - z;
     if (Brain.state[o]! < S.Alert && dx * dx + dz * dz < C.hears * C.hears) wake(g, o, 0.1 + Math.sqrt(dx * dx + dz * dz) * 0.05);

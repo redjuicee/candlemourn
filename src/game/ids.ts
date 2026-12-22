@@ -42,6 +42,8 @@ export const SkillId = {
   TallowSwipe: 16, TallowLunge: 17, HoundLeap: 18, WaxLob: 19, WaxPuddle: 20, LadleSwipe: 21, TollSlam: 22, TollSweep: 23,
   /** What the well-remembered do besides (systems/elites.ts): Ev.TraitDone says which trait. */
   Remembered: 24,
+  /** The dead of the Weir (enemies/weir.ts). HookBlow is what follows when the hook has fetched her. */
+  DrownedSlap: 25, DrownedHold: 26, NetThrow: 27, NetReel: 28, HookSweep: 29, HookPull: 30, HookBlow: 31,
   OsmerSweep: 32, OsmerFloor: 33, OsmerReach: 34, OsmerSnuffout: 35, OsmerSummon: 36, OsmerFrenzy: 37,
   // The other classes, eight numbers each in the order of the bar; Chrism (8) is everybody's. The last of each eight is for what their skills leave behind.
   Toll: 40, Peal: 41, PassingBell: 42, Muffle: 43, Sally: 44, NineTailors: 45, Backstroke: 46, Hum: 47,
@@ -72,15 +74,13 @@ export const AREA_COUNT = 3;
 export const AREA_KEYS = ['abbey', 'weir', 'field'] as const;
 /** Who is met in one place only, by AreaId. Whoever is on none of these lists (heroes, company, the Late House, the dogs) may turn up anywhere. */
 const ONLY_IN: readonly (readonly ModelId[])[] = [
-  [ModelId.TallowedA, ModelId.TallowedB, ModelId.Chandler, ModelId.Tollman, ModelId.Osmer],
+  // Osmer stands in for Hester until somebody has written how she fights: then he belongs in this row again.
+  [ModelId.TallowedA, ModelId.TallowedB, ModelId.Chandler, ModelId.Tollman],
   [ModelId.Drowned, ModelId.Eelwife, ModelId.Lockman, ModelId.Hester],
   [],
 ];
-/**
- * Whether the Weir has its own dead. Until somebody has written how they fight, the abbey's stand in for them there: `cast` in
- * world/weir.ts says who for whom. Turning this on changes what is spawned and what is loaded together.
- */
-export const WEIR_DEAD: boolean = false;
+/** Whether the Weir has its own dead (enemies/drowned.ts, eelwife.ts, lockman.ts). `cast` in world/weir.ts says who stands there for whom of the abbey's. This changes what is spawned and what is loaded together. */
+export const WEIR_DEAD: boolean = true;
 /** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). */
 export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => ONLY_IN.every((who, a) => a === (area === AreaId.Weir && !WEIR_DEAD ? AreaId.Abbey : area) || !who.includes(id)));
 
