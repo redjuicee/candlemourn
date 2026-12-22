@@ -2,7 +2,7 @@
  * Pennies, shelves, the dipping pot, the cupboard, and what happens to her things when she goes out.
  * The interface asks through `g.commands`; every request waits in a small queue and is checked here, at the start of the
  * step, against what is true then. One that worked bumps `ps.itemsVersion`, one that did not says no with a sound.
- * Whoever she stands with is `g.home.talking`, which game/systems/home.ts sets.
+ * Whoever she stands with is `g.home.talking`: game/systems/home.ts sets it, and answers `leave`.
  */
 import { Ev, type EventReader } from '../../core/events.ts';
 import { Rng } from '../../core/math.ts';
@@ -16,7 +16,7 @@ import { gainFlame, refreshStats } from '../player/state.ts';
 import { ITEMS, type ItemBase } from '../text.ts';
 import { levelOf } from './loot.ts';
 
-const Ask = { TakeOff: 1, Buy: 2, BuyBack: 3, Sell: 4, SellPlain: 5, Strengthen: 6, Change: 7, StashPut: 8, StashTake: 9, Sort: 10, Leave: 11 } as const;
+const Ask = { TakeOff: 1, Buy: 2, BuyBack: 3, Sell: 4, SellPlain: 5, Strengthen: 6, Change: 7, StashPut: 8, StashTake: 9, Sort: 10 } as const;
 /** Requests waiting for the next step: what, and up to three numbers. More than this in one step are not heard. */
 const WAITING = 16, queue = new Float64Array(WAITING * 4);
 let waiting = 0, news: EventReader | null = null, seenItems = 0;
@@ -189,8 +189,6 @@ function answerAll(g: Game) {
   const { ps, home, events } = g;
   for (let i = 0; i < waiting; i++) {
     const q = i * 4, what = queue[q]!;
-    // Leaving works always, and quietly. Whoever looks after the people tells the rest that she has gone (Ev.Talk).
-    if (what === Ask.Leave) { home.talking = NpcId.Nobody; continue; }
     const sound = ps.dead ? -1 : answer(g, what, queue[q + 1]!, queue[q + 2]!, queue[q + 3]!);
     if (sound >= 0) ps.itemsVersion++;
     events.emit(Ev.Ui, -1, -1, sound >= 0 ? sound : UiSound.Error);
@@ -215,7 +213,6 @@ export const tradeSystem: System = {
     c.stashPut = (i) => ask(Ask.StashPut, i);
     c.stashTake = (i) => ask(Ask.StashTake, i);
     c.sort = (where) => ask(Ask.Sort, where);
-    c.leave = () => ask(Ask.Leave);
     // A saved shelf stays as it was, so that starting again is no way to look at another one.
     if (g.home.shelf.every((s) => s.length === 0)) restock(g);
   },

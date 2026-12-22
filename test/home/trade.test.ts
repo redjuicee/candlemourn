@@ -105,14 +105,14 @@ test('taking off: into the bag if there is room, and the numbers follow', () => 
   while (ps.bag.length < ps.bagMax) ps.bag.push(thing(g, 3)); g.commands.takeOff(0); step(); assert.ok(ps.equipped[0]);
 });
 
-test('a refusal makes one sound and changes nothing; out cold, nothing works but leaving', () => {
+test('a refusal makes one sound and changes nothing; out cold, nothing works', () => {
   const { g, step } = home(), { ps, commands: c } = g; fillWorn(g); ps.pennies = 5000; ps.bag = [thing(g, 0)]; g.home.talking = NpcId.Tobit; const r = g.events.reader();
   c.buy(NpcId.Tobit, 77); step(); assert.deepEqual(sounds(g, r), [UiSound.Error]);
   for (const bad of [NaN, Infinity, -1, 0.5, 1e9]) { c.buy(bad, bad); c.sell(bad); c.buyBack(bad); c.takeOff(bad); c.strengthen(bad as Where, bad); step(); }
   assert.equal(ps.pennies, 5000); assert.equal(ps.bag.length, 1); sounds(g, r);
   ps.dead = true; const v = ps.itemsVersion;
   c.sell(0); c.buy(NpcId.Tobit, 0); c.takeOff(0); c.sellPlain(); c.sort(Where.Bag); c.equip(0); c.drop(0); step();
-  assert.equal(ps.itemsVersion, v); assert.equal(ps.bag.length, 1); assert.ok(sounds(g, r).every((s) => s === UiSound.Error)); c.leave(); step(); assert.equal(g.home.talking, 0);
+  assert.equal(ps.itemsVersion, v); assert.equal(ps.bag.length, 1); assert.ok(sounds(g, r).every((s) => s === UiSound.Error));
 });
 
 test('whatever is asked for, in any order, no thing and no penny appears or goes missing', () => {

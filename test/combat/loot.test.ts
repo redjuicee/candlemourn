@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
 import { Corpse, Health, Loot, Motion, Projectile, Transform, Zone } from '../../src/game/components.ts';
-import { damage, die } from '../../src/game/damage.ts';
+import { burn, damage, die } from '../../src/game/damage.ts';
 import { AFFIX_IDS, EFFECT, EffectBit, hasEffect } from '../../src/game/data/items.ts';
 import { CENSER, DAWNFALL, PLAYER, VIGIL, WICKSTEP } from '../../src/game/data/skills.ts';
 import { Button, STEP, type Game } from '../../src/game/game.ts';
@@ -10,7 +10,10 @@ import { ModelId, Rarity, Slot, SkillId } from '../../src/game/ids.ts';
 import { CHANGES_SKILL, cherishedWith, dropLoot } from '../../src/game/systems/loot.ts';
 import { refreshStats } from '../../src/game/player/state.ts';
 import { CHERISHED, type EffectId } from '../../src/game/text.ts';
+import { home } from '../home/util.ts';
 import { arena, post, press, tap } from './arena.ts';
+
+let last: Game | null = null;
 
 function wear(g: Game, effect: EffectId) {
   const it = cherishedWith(g, effect);
@@ -147,6 +150,43 @@ test('Goose Cloak and Kitchen Lamp are announced to the enemies, who do the rest
   const { g } = arena(1, 7, []); wear(g, 'houndsAfraid'); wear(g, 'slowWax');
   assert.ok(hasEffect(g.ps, EffectBit.houndsAfraid) && hasEffect(g.ps, EffectBit.slowWax));
   assert.equal(CHERISHED.length, Object.keys(EffectBit).length);
+});
+
+// --------------------------------------------------------------------------- the eight from the small places
+
+test("Counter Gloves: pennies give a little Flame, and a heap no more than a handful", () => {
+  last?.world.reset(); const { g, s } = home(3); last = g; wear(g, 'coinTrail'); g.ps.flame = 40;
+  g.events.emit(Ev.Death, 5, -1, ModelId.TallowedA); s.step(STEP); assert.ok(Math.abs(g.ps.flame - 40 - 2 * EFFECT.coinTrail.each) < 0.01);
+  g.events.emit(Ev.Death, 5, -1, ModelId.Tollman); s.step(STEP); assert.ok(Math.abs(g.ps.flame - 40 - 2 * EFFECT.coinTrail.each - EFFECT.coinTrail.most) < 0.01); g.world.reset();
+});
+
+test('Muddy Boots: nothing hurts for a moment longer after a Wickstep', () => {
+  const safe = (on: boolean) => { const { g, p, run } = arena(1, 7, []); if (on) wear(g, 'sureFoot'); tap(g, Button.Wickstep, 30, 20); run(0.5); return damage(g, p, -1, 20, 0, 1, 0, 0) === 0; };
+  assert.equal(safe(false), false); assert.equal(safe(true), true);
+});
+
+test("Hollis's Gloves: the third swing mends her for each one it hits", () => {
+  const after = (n: number) => { const { g, p, run } = arena(1, 7, []); wear(g, 'warmHands'); for (let i = 0; i < n; i++) post(g, 21.5, 19 + i); Health.hp[p] = 50; press(g, Button.Stand | Button.Move, 30, 20); run(1); const early = Health.hp[p]!; run(0.6); return [early, Health.hp[p]! - 50]; };
+  assert.deepEqual(after(0), [50, 0]); const [early, one] = after(1), three = after(3)[1]!; assert.equal(early, 50); assert.ok(one! > 1); assert.ok(Math.abs(three / one! - 3) < 0.01);
+});
+
+test("Barnaby Crewe's Boots: after a second of standing still the next blow lands twice, and only that one", () => {
+  const hurt = (on: boolean, wait: number, button: number) => { const { g, run } = arena(3, 7, []); if (on) wear(g, 'lateGuest'); g.ps.flame = 100; g.rng.next = () => 0.5; const e = post(g, 21.6, 20, 1e5); tap(g, Button.Wickstep, 20.2, 20); run(0.6); Transform.x[g.player] = 20; Transform.z[g.player] = 20; run(wait); tap(g, button, 21.6, 20, e); run(0.45 + 0.4); g.input.held = 0; return 1e5 - Health.hp[e]!; };
+  for (const b of [Button.Snuff, Button.Lance]) { const once = hurt(false, 1.2, b); assert.ok(Math.abs(hurt(true, 0.2, b) / once - 1) < 0.2, 'too soon'); assert.ok(hurt(true, 1.2, b) / once > 1.5, `${hurt(true, 1.2, b)} against ${once}`); }
+});
+
+test('Spoon Brooch: Chrism fills some Flame as well', () => {
+  const { g, p, run } = arena(1, 7, []); wear(g, 'secondCup'); g.ps.flame = 40; Health.hp[p] = 20; tap(g, Button.Chrism); run(0.5); assert.ok(Math.abs(g.ps.flame - 40 - EFFECT.secondCup.flame) < 0.5);
+});
+
+test('Well Hood: the darker the lantern, the harder the blow', () => {
+  const hurt = (flame: number) => { const { g, run } = arena(1, 7, []); wear(g, 'openHood'); g.rng.next = () => 0.5; const e = post(g, 21.4, 20); g.ps.flame = flame; tap(g, Button.Move, 21.4, 20, e); run(0.3); return 1000 - Health.hp[e]!; };
+  assert.ok(Math.abs(hurt(40) / hurt(100) - 1 - EFFECT.openHood.most * 0.6) < 0.02);
+});
+
+test("Watch Pin: waiting goes faster while one of them burns near her", () => {
+  const left = (burning: boolean, x: number) => { const { g, run } = arena(4, 7, []); wear(g, 'borrowedTime'); const e = post(g, x, 20, 1e5); run(0.1); g.ps.cooldown[SkillId.Vigil] = 10; if (burning) burn(g, e, g.player, 3, 9); run(2); return 10 - g.ps.cooldown[SkillId.Vigil]!; };
+  assert.ok(Math.abs(left(false, 24) - 2) < 0.02); assert.ok(Math.abs(left(true, 24) - 2 * EFFECT.borrowedTime.speed) < 0.15); assert.ok(Math.abs(left(true, 35) - 2) < 0.02);
 });
 
 test('god mode: no hurt, no cost, no waiting', () => {
