@@ -2,7 +2,42 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. All the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that.
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. All the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+
+## Pass 9: the Weir, the trade, the register and save version 4, main at `f1d9eb8`
+
+"Run" = reproduced. "Read" = from the code only. Compared with `2ee98c0`.
+
+**In short:** saves are safe. Versions 1 to 3 load whole into 4, and closing the page at any of the new steps loses nothing. The Weir keeps to the limits, and leaving a place frees all of it. What is left is small, but two of the points hide other faults: the tests on `main` are red, and the speed test measures an empty fight at the Weir. Fixes 1 to 3 are tried in `handover/review-stage2-fix.patch` (made on `f1d9eb8`; all 665 tests pass with it).
+
+### A. To fix, worst first
+
+1. **`npm test` fails on `main`** (run, every time): "three candles in one sitting" in `test/home/sitting.test.ts`. The game is right and the test is old: the second stair leads to the Weir now, so the abbey's candle goes out twice and not three times. The helper `test/home/night.ts` also lays out the abbey whatever the save says. While this one is red, a real fault beside it is easily missed. In the patch: the helper builds tonight's place, and the test expects abbey, Weir, abbey. (One more test, "a step with eighty bodies", fails only while the machine is busy.)
+2. **The speed test sees nobody at the Weir** (run). `?bench&area=weir` loads the Weir's dead but `heavyFight` in `systems/heavy.ts` still spawns the abbey's, and whoever isn't loaded isn't drawn. It shows 229,000 triangles where there are 564,000, and `odd` crowns nobody, because its table ends at model 7. Any figure taken that way is too good. In the patch: the Weir's own dead stand in. The Long Field needs the same line before it opens. The hitch check (`bench/warm.mjs`) also knows only the abbey.
+3. **The Lockman and Hester are taken for people of ordinary height in three effects** (read): the Ringer's hums (`fx/kits/ringer.ts`, `drawHums`), the Teller's bees and wax (`fx/kits/teller.ts`, `tallOf`), and a remembered one's crown and signs (`fx/nights/remembered.ts`). So they sit far too low on two of the tallest there are. In the patch: the Tollman's and Osmer's numbers for them. I haven't looked at a picture of it.
+4. **The first visit with an older save does many deeds at once, and most go by unsaid** (run). They are all paid within four seconds, but `Notices` in `ui/words.ts` keeps six lines of 4.6 s and drops the rest, along with whatever else wants to speak in that half minute. A small old save did 3, a middling one 6, very full ones 32 to 45, with cherished things put away in the cupboard and nobody told. Nothing is lost. Fix, not tried: while `lookBack` is catching up, one line for all of them together, and no `Ev.Deed` for each.
+5. **Still open from pass 8** (read: those files haven't changed there): closing on the last page after the first candle takes "Go on down" away; one late frame in 200 keeps the picture small for minutes; the Sexton under the floor.
+
+**Before the Long Field opens:** raise `SAVE_VERSION` to 5 (read). Version 4 already accepts place 2, so a page that was left open would take a night in the Field for its own unfinished one.
+
+### B. The points of pass 8
+
+Fixed (run): cherished things on the floor, "the same night again" after going out for good, and the second kindness at a lamp. The other three are A5.
+
+### C. Checked and holds
+
+- **Older saves** (run): 101 full saves written by the older versions' own code (1 of version 1, 40 of version 2, 60 of version 3, with all five classes, sittings, notices, kindnesses, the board and the register). Every one reads whole; 41 of them were also played for a while, kept, and sent round all five.
+- **Closing the page** (run, 23,110 times at random, two in five of them at the Weir): after a point spent or boiled out, in the step a deed is done, with beloved things and their counts, going from place to place, dying, changing coats, next night, same night again. Things, pennies, points, knacks, deeds, years, stubs, kindnesses and the other four are all the same afterwards. In a real browser as well: a point spent and the tab shut a tenth of a second later is kept, and a deed is written down before any goodbye.
+- **Two tabs, a nearly full store, a save that can't be read, one from version 5** (run): as before.
+- **Knacks** (run and read): what was honestly learned is never cut on loading. Nothing can be bought or made stronger and sold at a gain, even with the haggling knack at its most.
+- **The Weir with sixty awake in every room** (run, all five classes, `node test/perf/places.mjs`): at most 129 draws, 0.90 M triangles, 62 MB. Garbage 10.6 to 11.6 KB a frame plain and 10.9 to 15.6 with one in ten of them remembered; limit 16. The Teller and the Bidder are the nearest to it.
+- **Memory** (run): 14 minutes of that fight leave 0.3 MB behind. In one sitting with 13 changes of place in one tab the memory after each is the same (abbey about 16.1 MB, Weir 16.6), and so are pictures and shapes on the card. Each stair loads the page anew, so all of a place goes: an empty page afterwards holds 0.9 MB.
+- **Hitches at the Weir** (run, 9,133 steps with every skill, lamps, a death, the house, Hester and the ending): nothing is compiled after loading.
+- **160 nights at the Weir by the test player** (all five, each under all 16 notices): 160 finished, no broken numbers, nobody undrawn, at most 133 bodies and effects at once.
+
+### Not checked
+
+The frame rate on a real card, and how the Weir looks and feels. Tonight everything ran on this computer only, which has no graphics card.
 
 ## Pass 8: more nights (kindnesses, the well-remembered, the board, sitting up), main at `2ee98c0`
 
