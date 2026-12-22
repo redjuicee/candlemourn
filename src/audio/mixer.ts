@@ -1,13 +1,13 @@
 import { roomImpulse } from './dsp.ts';
 import type { Bank } from './bank.ts';
-import { ROOM_SHAPES, SOUNDS, SOUND_NAMES, type SoundName, type SoundSpec } from './sounds.ts';
+import { SOUNDS, SOUND_NAMES, roomShapes, type SoundName, type SoundSpec } from './sounds.ts';
 
 export const Group = { Sound: 0, Room: 1, Music: 2, Voice: 3, Ui: 4, /** What is about to hurt. Kept apart, so that the crowd can step back under it. */ Warn: 5 } as const;
 /** How many voices each group owns. 37 in all; music makes its own nodes. */
 const VOICES = [22, 5, 0, 2, 4, 4] as const;
 const SPECS: SoundSpec[] = SOUND_NAMES.map((n) => SOUNDS[n]);
 export const soundId = (n: SoundName) => SOUND_NAMES.indexOf(n);
-/** Echo sizes: a stair, a hall, a tower. */
+/** Echo sizes: a stair, a hall, a tower. Elsewhere something of about that size (sounds.ts). */
 export const Space = { Small: 0, Hall: 1, Vast: 2 } as const;
 
 interface Voice { gain: GainNode; filter: BiquadFilterNode; pan: StereoPannerNode; send: GainNode; src: AudioBufferSourceNode | null; ends: number; prio: number; level: number }
@@ -53,7 +53,7 @@ export class Mixer {
     this.wet = gain(0.55, this.sum);
     for (let i = 0; i < 3; i++) {
       const c = ctx.createConvolver(); let ir = bank.rooms[i];
-      if (!ir || ir.sampleRate !== ctx.sampleRate) { const [s, size, dull, seed] = ROOM_SHAPES[i]!, [l, r] = roomImpulse(ctx.sampleRate, s, size, dull, seed); ir = ctx.createBuffer(2, l.length, ctx.sampleRate); ir.copyToChannel(l as Float32Array<ArrayBuffer>, 0); ir.copyToChannel(r as Float32Array<ArrayBuffer>, 1); }
+      if (!ir || ir.sampleRate !== ctx.sampleRate) { const [s, size, dull, seed] = roomShapes(bank.night.area)[i]!, [l, r] = roomImpulse(ctx.sampleRate, s, size, dull, seed); ir = ctx.createBuffer(2, l.length, ctx.sampleRate); ir.copyToChannel(l as Float32Array<ArrayBuffer>, 0); ir.copyToChannel(r as Float32Array<ArrayBuffer>, 1); }
       c.normalize = false; c.buffer = ir;
       const low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 130; low.connect(c); c.connect(gain(0.32, this.wet));
       this.rooms.push(gain(0, low));
