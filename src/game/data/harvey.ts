@@ -1,6 +1,6 @@
 /** Every number of Harvey Tull, who has not brought it in (docs/PLACES.md). Damage is absolute, for the level he is met at, like Osmer's. */
 export const HARVEY_STATS = {
-  hp: 5000, radius: 0.95, mass: 60, level: 5, scale: 1.1,
+  hp: 5900, radius: 0.95, mass: 60, level: 5, scale: 1.1,
   /** With the scythe up; out of breath, or while the point sticks in the ground; and once he has stopped hurrying. */
   armor: 0.15, openArmor: -0.15, stuckArmor: -0.35, slowArmor: 0,
   /** Metres per second and radians per second, and the same in the third part. The clips' own speeds beside them. */
