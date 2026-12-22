@@ -46,6 +46,13 @@ export const chairs = { ref: new Int32Array(CHAIRS), until: new Float64Array(CHA
 // ------------------------------------------------------------------------------------------ giving
 
 /** She has it, and what it gives at once she has at once. */
+/** A kindness that is good for once has been used. It may be offered again. */
+function spend(g: Game, k: number) {
+  const { run } = g, at = run.order.lastIndexOf(k);
+  if (at < 0) return;
+  run.order.splice(at, 1); run.gifts[k]!--; run.version++; // alloc-ok: once at a lamp
+  g.home.saveVersion++;
+}
 export function give(g: Game, k: number): boolean {
   const { run, ps } = g, e = g.player;
   if (k < 0 || k >= KINDNESS_COUNT || run.gifts[k]! >= KINDNESS_MOST[k]! || (kindFor(k) >= 0 && kindFor(k) !== ps.cls)) return false;
@@ -246,7 +253,11 @@ function listen(g: Game) {
     else if (type === Ev.Cast) { if (a === p && ev.c[i] === kit.bar[Bar.Step]) { F.elbows++; if (has(g, Kind.chair)) coat(g, ev.x[i]!, ev.z[i]!); } }
     else if (type === Ev.BrazierLit) {
       const lamp = ev.c[i]!;
-      if (lamp < 3 && !(g.run.offered & (1 << lamp))) offer(g, ev.x[i]!, ev.z[i]!, lamp, K.dishes.many, 1 + K.twoCups.more * has(g, Kind.twoCups) + (g.run.notice?.pay === TWO_AT_LAMPS ? 1 : 0));
+      if (lamp < 3 && !(g.run.offered & (1 << lamp))) {
+        const cups = has(g, Kind.twoCups);
+        if (cups > 0) spend(g, Kind.twoCups);
+        offer(g, ev.x[i]!, ev.z[i]!, lamp, K.dishes.many, 1 + K.twoCups.more * cups + (g.run.notice?.pay === TWO_AT_LAMPS ? 1 : 0));
+      }
     } else if (type === Ev.PlayerRespawn) disarm(g);
   }
 }

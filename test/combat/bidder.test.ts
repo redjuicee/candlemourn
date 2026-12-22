@@ -64,7 +64,7 @@ test('Ask: one more each time, four at most, then it heals them; it costs nothin
   for (let i = 0; i < 2; i++) { g.ps.flame = 100; tap(g, Button.Second, 24, 20); run(0.8); assert.ok(Math.abs(g.ps.flame - (100 - ASK.cost)) < 0.5); }
   assert.equal(all(g).length, GUEST.keeps);
   g.ps.flame = 100; tap(g, Button.Second, 24, 20); run(0.8); assert.equal(g.ps.flame, 100); assert.equal(all(g).length, GUEST.keeps);
-  const him = all(g)[1]!; damage(g, him, -1, 40, 0, 0, 0, 0); assert.ok(lost(him) > 30);
+  const him = all(g)[1]!; damage(g, him, -1, 40, 0, 0, 0, 0); assert.ok(lost(him) > 20);
   tap(g, Button.Second, 24, 20); run(0.8); assert.equal(lost(him), 0); assert.ok(g.ps.flame < 81);
   g.ps.effects = EffectBit.oneMore; g.ps.flame = 100; tap(g, Button.Second, 24, 20); run(0.8); assert.equal(all(g).length, GUEST.keeps + 1);
 });

@@ -68,7 +68,7 @@ A weapon and some cherished things belong to one class. They can lie in anybody'
 | Strengthen (Maud) | +8% of its first numbers a step, 5 steps; 90, 144, 230, 369, 590, half for the small places |
 | Change one line (Maud) | choose the line, get another of the same slot; 120, and 60 more each time on the same thing, half for the small places. Not the first line: that is what the slot always gives |
 | Cupboard (Ida) | 32 places, free |
-| Night n | the dead +20% health and +10% damage a night, Osmer +13% / +10% and 5160 to start, item level +1 a night; stops growing at night 8 |
+| Night n | see NIGHT in data/home.ts and OSMER_STATS.hp in data/enemies.ts, item level +1 a night; stops growing at night 8 |
 
 Pennies are picked up by themselves (they fly to her), and are never lost.
 

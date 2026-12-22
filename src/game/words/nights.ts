@@ -38,7 +38,7 @@ export const KINDNESSES: Readonly<Record<KindnessId, KindnessText>> = {
   kindWord: { name: 'A Kind Word', line: 'Whoever is nearly finished is, at your next blow.', from: 'It was all they had been waiting for.' },
   change: { name: 'Loose Change', line: 'Twice the pennies.', from: 'Down the back of a settle, eleven years.' },
   stairs: { name: 'Under the Stairs', line: 'The next three things you find are good ones.', from: 'Everything goes there in the end.' },
-  twoCups: { name: 'Two Cups', line: 'From the next lamp on you may take two.', from: 'One has been standing there a while.' },
+  twoCups: { name: 'Two Cups', line: 'At the next lamp you may take two.', from: 'One has been standing there a while.' },
   oneMoreLog: { name: 'One More Log', line: 'The next time you go out, you don\'t.', from: 'You know who this is from. You don\'t.' },
 
   bothSides: { name: 'Both Sides of the Blade', line: 'Reap goes all the way round you.', from: 'He mowed the verge going and coming.' },

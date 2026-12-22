@@ -62,5 +62,5 @@ export type PayId = (typeof PAY_IDS)[number];
 export const PAY_FROM: readonly number[] = [1, 1, 1, 1, 2, 2];
 export const NOTICES = { many: 3, pennies: 260, finds: 4, years: 1.5 } as const;
 
-/** Sitting up: stubs of candle one starts with, what each candle put out adds to pennies and to the levels of what is found, and how the dead grow after NIGHT.last, a night. */
-export const SITTING = { stubs: 3, pennies: 0.25, items: 1, beyond: { hp: 0.12, damage: 0.08 } } as const;
+/** Sitting up: stubs of candle one starts with, what each candle put out adds to pennies and to the levels of what is found, and what every stair does to the dead: times `each`, and once times `first`, so that the first one is felt. */
+export const SITTING = { stubs: 3, pennies: 0.25, items: 1, first: 1.15, each: { hp: 1.45, damage: 1.36, boss: 1.55 } } as const;

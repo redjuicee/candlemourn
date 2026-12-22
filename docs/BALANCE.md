@@ -2,6 +2,41 @@
 
 What the test player found, which numbers to change, and how to run it again. **A simulated player can't tell whether a fight feels good.** It can say how long things take, where people die, what runs out and what nobody uses. Whether twenty Tallowed are fun needs a person with a mouse.
 
+## The five classes
+
+Measured on main at `72f83fb`, December 22: six nights in a row with shopping, 8 seeds, careless, average and good, so 144 nights for each class. Averages over the six nights; deaths are a night.
+
+| | Night: careless, average, good | Osmer | Deaths |
+| --- | --- | --- | --- |
+| Mourner | 6:54, 7:17, 6:44 | 1:20, 1:25, 1:30 | 0.8, 0.0, 0.0 |
+| Ringer | 7:19, 7:19, 6:39 | 1:30, 1:15, 1:22 | 0.7, 0.0, 0.0 |
+| Sexton | 6:47, 7:19, 7:21 | 1:18, 1:24, 1:36 | 0.4, 0.0, 0.0 |
+| Bidder as she was | 8:25, 8:07, 7:55 | 1:07, 1:10, 1:16 | **2.6**, 0.2, 0.1 |
+| Bidder with the changes | 8:10, 8:18, 7:59 | 1:11, 1:09, 1:17 | 1.3, 0.0, 0.1 |
+| Teller with the changes | 7:44, 7:58, 7:24 | 1:17, 1:22, 1:19 | 1.1, 0.3, 0.1 |
+
+- **The Ringer needs nothing.** She does up to 3.4 times the Mourner's damage to a packed crowd that cannot die, but a crowd that can is gone in 9 to 16 seconds against 9 to 22, and her nights are no shorter and no safer.
+- **The Sexton needs nothing either.** Her graves do up to 4 times the Mourner's damage to a throng that cannot die (30 at level 3), and she dies least; her nights and her time with Osmer are the Mourner's.
+- **The Bidder was too frail on later nights and too quick with Osmer.** For the careless one deaths climbed to 4.4 on the sixth night, against 0.5. With the changes it is 2.4 on the sixth, still the highest, and Osmer still falls 10 to 20% sooner than to the Mourner.
+- **The Teller was weak against groups.** Thirty Tallowed on level 1 took her 43 seconds, the Mourner 17. With the changes 33, and her damage on one body comes down, level 1 to 5, from 1.5 to 1.7 times the Mourner's to 1.3 to 1.5. Over whole nights she was on target before and is now; Osmer takes her about 10 seconds longer.
+
+| Number | Was | Now |
+| --- | --- | --- |
+| `BIDDER.hp`, `hpPerLevel` | 112, 17 | 130, 20 |
+| `GUEST.armor` | 0.1 | 0.35 |
+| `KNOCK.harder` | 1.2 | 1.1 |
+| `HORSE.damage` | 46 | 36 |
+| `BEE.sting`, `stingFor` | 2, 2 | 5, 3 |
+| `TELL.damage` | 7, 7, 5.5 | 5, 5, 3.6 |
+| `TELL.beside` | 2.6 | 3.2 |
+| `CRAPE.dps` | 12 | 9 |
+
+The sting does not add up on one body, so more of it helps against many and hardly against one. The changes are on the branch `class-balance`. All 288 nights with them finish.
+
+`node test/bot/bench.ts [--class ringer] [--level 1,3,5] [--set teller.BEE.sting=4]` measures damage and clearing times in an open room. It says how hard somebody hits, not how a night goes. `economy.ts --set` takes the class tables too, and `KIT.bidder.hp` for health, which a kit copies when it is made.
+
+## The Mourner alone
+
 Round 3, measured on main at `f692d68`: 40 seeds for each kind of player, stubborn too, and 500 levels checked without playing.
 
 ## In short

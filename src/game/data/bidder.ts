@@ -4,7 +4,7 @@
  */
 import type { Patch, Shot } from './skills.ts';
 
-export const BIDDER = { hp: 112, hpPerLevel: 17, speed: 5.4 } as const;
+export const BIDDER = { hp: 120, hpPerLevel: 22, speed: 5.4 } as const;
 
 /** The left button, by blow: a rap, a rap, and a push with both hands. */
 export const KNOCK = {
@@ -24,7 +24,7 @@ export const KNOCK = {
 
 /** A guest. Health is a share of hers, so a coat of hers keeps them warm too; what they do grows with her power. */
 export const GUEST = {
-  hp: 1, armor: 0.1, radius: 0.36, mass: 1.6, poise: 0.5,
+  hp: 1, armor: 0.35, radius: 0.36, mass: 1.6, poise: 0.5,
   /** Metres a second: beside her, after somebody, and left behind. The clips are drawn at these speeds. */
   walk: 1.6, run: 5.9, hurry: 7.4, walkClip: 1.5, runClip: 5,
   /** One blow: seconds until it lands and until it is over, then the rest, least and most. `room`: the gap between two skins at which it begins and may still land. */

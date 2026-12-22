@@ -43,7 +43,7 @@ State: `g.run.notice`, `g.home.board`, `systems/notices.ts`.
 
 *You could go home. There is another stair.*
 
-After a candle is put out, besides "Another night" there is **Go on down**: the next place at once, heavier, and you keep your level, your Flame and every kindness. That is a *sitting*. You start with three stubs of candle; going out costs one, and when the last is gone the sitting is over and the ledger says how many candles you put out in one go. Each candle in a sitting pays more pennies and finds better things. The dead go on getting heavier for ever (slowly, after the eighth night). The longest sitting of each class is kept.
+After a candle is put out, besides "Another night" there is **Go on down**: the next place at once, heavier, and you keep your level, your Flame and every kindness. That is a *sitting*. You start with three stubs of candle; going out costs one, and when the last is gone the sitting is over and the ledger says how many candles you put out in one go. Each candle in a sitting pays more pennies and finds better things. Every stair makes the dead heavier by about half, on and on (SITTING.each). The longest sitting of each class is kept.
 
 State: `g.run.depth` (0 for an ordinary night), `g.run.stubs`; kept in the save.
 

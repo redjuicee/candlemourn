@@ -76,7 +76,7 @@ Nights get about a minute shorter. She should feel stronger, so I left that.
 | Deaths, average | 0.2 | 0.1 | 0.1 |
 | Osmer, careless and average | 1:41, 1:40 | 1:28, 1:23 | 1:27, 1:23 |
 
-Osmer's 5160 health is sized for somebody who shops. Going back again and again for a full flask gains nothing more.
+Osmer's health is sized for somebody who shops. Going back again and again for a full flask gains nothing more.
 
 ## Dying
 

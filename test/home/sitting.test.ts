@@ -109,7 +109,7 @@ test('both in the same breath, on the last stub: the candle is put out after all
 
 test('deeper: heavier without end, better things, more pennies', () => {
   const at = (n: number, depth: number) => { const { g } = home(3); g.home.night = n; g.run.depth = depth; return { hp: deadHealth(g, ModelId.TallowedA), power: deadPower(g), pennies: pennyShare(g), finds: deeperFinds(g) }; };
-  let was = at(3, 0); for (let d = 1; d < 40; d++) { const now = at(3 + d, d); assert.ok(now.hp > was.hp && now.power > was.power && now.pennies > was.pennies, `${d}`); assert.ok(3 + d <= NIGHT.last || now.hp - was.hp < NIGHT.hp, 'slowly, later on'); was = now; }
+  let was = at(3, 0); for (let d = 1; d < 40; d++) { const now = at(3 + d, d); assert.ok(now.hp > was.hp && now.power > was.power && now.pennies > was.pennies, `${d}`); was = now; }
   assert.equal(was.finds, DEEPEST_FINDS); assert.equal(at(40, 0).hp, at(NIGHT.last, 0).hp, 'an ordinary night stays as it was');
   assert.ok(Math.abs(was.pennies - (1 + SITTING.pennies * 39)) < 1e-9);
   const { g, step } = home(3); g.home.night = 5; g.run.depth = 2; g.events.emit(Ev.BossDead, -1); step(); assert.equal(g.ps.pennies, 225); assert.equal(g.home.trade.earned, YEARS.candle + 2 * YEARS.deeper);
