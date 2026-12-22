@@ -15,6 +15,7 @@ import { makeNoise } from '../textures.ts';
 import * as R from '../recipes.ts';
 import { D } from '../decals.ts';
 import { Dishes } from './dishes.ts';
+import { Finds } from './finds.ts';
 import { Kindnesses } from './kind.ts';
 import { P, spread } from '../particles.ts';
 import { small } from './small.ts';
@@ -29,7 +30,7 @@ const SHOWN = 3.2, GOES = 0.9;
 export class Nights {
   readonly dishes: Props; readonly chairs: Props;
   private readonly fx: Fx;
-  private readonly offers: Dishes; private readonly kinds: Kindnesses; private readonly crowned: Remembered;
+  private readonly offers: Dishes; private readonly kinds: Kindnesses; private readonly finds: Finds; private readonly crowned: Remembered;
   /** Stubs over her: how long they have been there (-1 when they are not), how many, and whether one of them goes out (1) or is lit after all (-1); then how many she is known to have. */
   private readonly s = new Float32Array([-1, 0, 0, 0]);
 
@@ -38,11 +39,11 @@ export class Nights {
     const noise = makeNoise();
     this.dishes = new Props('fx dishes', dishGeometry(), 12, noise, false); this.chairs = new Props('fx chairs', chairGeometry(), 4, noise, false);
     this.dishes.add(v.scene); this.chairs.add(v.scene);
-    this.offers = new Dishes(fx, this.dishes); this.kinds = new Kindnesses(fx, this.chairs); this.crowned = new Remembered(fx);
+    this.offers = new Dishes(fx, this.dishes); this.kinds = new Kindnesses(fx, this.chairs); this.finds = new Finds(fx); this.crowned = new Remembered(fx);
   }
 
   attach(g: Game) {
-    this.offers.clear(); this.kinds.clear(); this.crowned.attach(g); this.s[0] = -1; this.s[3] = g.run.stubs;
+    this.offers.clear(); this.kinds.clear(); this.finds.clear(); this.crowned.attach(g); this.s[0] = -1; this.s[3] = g.run.stubs;
     // Further down in the same sitting: she stands there with what is left to her.
     if (g.run.depth > 0 && g.level.seconds < 1) { this.s[0] = -0.9; this.s[1] = g.run.stubs; this.s[2] = 0; }
   }
@@ -54,7 +55,10 @@ export class Nights {
       case Ev.Offered: this.offers.offered(); return true;
       case Ev.Kindness: this.offers.taken(b.x[i]!, b.z[i]!); return true;
       case Ev.Kind: this.kinds.event(g, i, b.c[i]!); return true;
-      case Ev.Find: { const k = LIKE_KIND[b.c[i]!] ?? -1; if (k >= 0) this.kinds.event(g, i, k); return true; }
+      case Ev.Find: { if (this.finds.event(g, i)) return true; const k = LIKE_KIND[b.c[i]!] ?? -1; if (k >= 0) this.kinds.event(g, i, k); return true; }
+      case Ev.Fond: this.finds.fond(); return true;
+      case Ev.Year: this.finds.year(g); return true;
+      case Ev.Deed: this.finds.deed(); return true;
       case Ev.Remembered: this.crowned.comes(g, b.a[i]!); return true;
       case Ev.TraitDone: this.crowned.does(g, i); return true;
       case Ev.Stub: { const n = b.c[i]!, less = n < this.s[3]!; this.s[0] = 0; this.s[1] = less ? n + 1 : n; this.s[2] = less ? 1 : -1; this.s[3] = n; return true; }
@@ -66,7 +70,7 @@ export class Nights {
 
   frame(g: Game, alpha: number, warm: boolean) {
     this.dishes.begin(); this.chairs.begin();
-    this.offers.frame(g); this.kinds.frame(g, alpha); this.crowned.frame(g, alpha); this.stubs();
+    this.offers.frame(g); this.kinds.frame(g, alpha); this.finds.frame(g); this.crowned.frame(g, alpha); this.stubs();
     this.dishes.end(warm); this.chairs.end(warm);
   }
   /** A stretch of hot cobbles, for the presenter that draws what lies on the floor. */

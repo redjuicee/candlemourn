@@ -38,8 +38,17 @@
 | `solids.ts` | 1 | lit chips, wax in flight, the planted candle, keepsakes |
 | `numbers.ts` | 1 | damage numbers |
 | `house.ts` | none of its own | pennies, doors, the bundle, the hearth, the dipping pot. All of it goes through the meshes above, so there is nothing new to warm up |
+| `places/weir.ts` | 3, only at the Weir and only while they show | water, drips, wet feet, the hands at the hem, the net (`net.ts`, with its lines), the river over Hester's floor (`wave.ts`), her paddles, the sluices |
+| `places/field.ts` | none of its own | straw, chaff, dust, clods, birds, burning corn, scythes. What a blow there looks like is one line in `BLOWS`, by the name of its SkillId |
+| `nights/finds.ts` | none of its own | what each find does, a beloved thing getting better, a year in the trade, a deed |
 | `recipes.ts`, `palette.ts` | | how each effect looks: tune here |
 | `ramp.ts` | | use instead of `smoothstep`, whose falling form is undefined on some graphics cards |
+
+## The places
+
+A place's effects are made in `init` when `g.run.area` is that place, and nowhere else. The wave and the paddles read nothing of Hester's: they come from her warnings (`Telegraph` with `HesterWave` or `HesterWheel`), so they are always where and when the damage is. Warnings have a dark hem outside their line, and in the Field a deeper red (`WARN_FIELD`), so that they read on black water and on gold stubble. New kinds in the shared meshes: `P.Straw`, `P.Bird`, `D.Ripple`, `D.Grip`, `D.Print`, `A.Water`, `S.Plank`.
+
+To see any of it: `node bench/reel.mjs out.png --q "area=weir&seed=3" --js setup.js --at 0.2,0.5,1` makes a row of pictures from one loading, with the draws of each. `node bench/warm.mjs --area weir` plays a whole place and lists what was made after loading.
 
 ## The effects room
 
