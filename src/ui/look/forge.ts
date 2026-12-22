@@ -1,9 +1,9 @@
 /**
  * The smithy. Paints iron, brass, wax and slate from shapes: every picture is a height field, lit by a
- * cold window above and a candle below. Nothing here runs while the game is being played.
+ * cold window above and a candle below. The pieces themselves are in pieces.ts, and smithy.ts has them
+ * painted by a worker, so that neither loading nor a new window size waits for them.
  *
- *   await forgeLook();      // once, behind the loading bar: fills the CSS variables that frame.css uses
- *   relief(w, h, k, shape)  // a picture of your own; w and h in design pixels, k device pixels for each
+ *   relief(w, h, k, shape)  // w and h in design pixels, k device pixels for each. No DOM is needed.
  */
 import { clamp, saturate, smooth } from '../../core/math.ts';
 
@@ -37,20 +37,27 @@ export function lancet(x: number, y: number, hw: number, h: number, spring: numb
 export const bar = (d: number, c: number, hw: number, tall = hw) => { const t = (d - c) / hw; return Math.abs(t) >= 1 ? 0 : Math.sqrt(1 - t * t) * tall; };
 export const blob = (x: number, y: number, r: number, tall = r) => { const t = (x * x + y * y) / (r * r); return t >= 1 ? 0 : Math.sqrt(1 - t) * tall; };
 
+/** A canvas on this thread or on a worker's. */
+export type Sheet = HTMLCanvasElement | OffscreenCanvas;
+export function sheet(w: number, h: number): Sheet {
+  const W = Math.max(1, Math.round(w)), H = Math.max(1, Math.round(h));
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(W, H);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; return c;
+}
+export const pen = (c: Sheet) => c.getContext('2d') as CanvasRenderingContext2D;
+
 // ------------------------------------------------------------------ light
 const BASE = [[0.155, 0.15, 0.15], [0.42, 0.315, 0.155], [0.56, 0.485, 0.35], [0.105, 0.12, 0.14]] as const;
 const GLOSS = [0.62, 0.95, 0.35, 0.1], SHARP = [18, 26, 10, 6];
 export interface Light { /** 0 to 1: how much candle comes from below. */ warm?: number; /** Beaten marks in the iron, in design pixels. */ beaten?: number; seed?: number }
 
-export function relief(w: number, h: number, k: number, shape: Shape, light: Light = {}): HTMLCanvasElement {
+export function relief(w: number, h: number, k: number, shape: Shape, light: Light = {}): Sheet {
   if (k >= 1.7) return hammer(w, h, k, shape, light);
   // Struck larger and drawn down, so that edges come out clean on an ordinary screen.
-  const big = hammer(w, h, k * 1.6, shape, light), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
-  const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, c.width, c.height); return c;
+  const big = hammer(w, h, k * 1.6, shape, light), c = sheet(w * k, h * k), g = pen(c); g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, c.width, c.height); return c;
 }
-function hammer(w: number, h: number, k: number, shape: Shape, { warm = 0.5, beaten = 0.55, seed = 0 }: Light): HTMLCanvasElement {
-  const c = document.createElement('canvas'), W = (c.width = Math.max(1, Math.round(w * k))), H = (c.height = Math.max(1, Math.round(h * k)));
-  const g = c.getContext('2d')!, img = g.createImageData(W, H), d = img.data, n = W * H;
+function hammer(w: number, h: number, k: number, shape: Shape, { warm = 0.5, beaten = 0.55, seed = 0 }: Light): Sheet {
+  const c = sheet(w * k, h * k), W = c.width, H = c.height, g = pen(c), img = g.createImageData(W, H), d = img.data, n = W * H;
   const tall = new Float32Array(n), mat = new Uint8Array(n), cover = new Float32Array(n), o = new Float32Array(3);
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
     const X = (x + 0.5) / k, Y = (y + 0.5) / k;
@@ -82,12 +89,6 @@ function hammer(w: number, h: number, k: number, shape: Shape, { warm = 0.5, bea
   g.putImageData(img, 0, 0);
   return c;
 }
-const url = (c: HTMLCanvasElement) => new Promise<string>((ok) => c.toBlob((b) => ok(b ? `url("${URL.createObjectURL(b)}")` : 'none'), 'image/png'));
-/** Puts a painted picture into a CSS variable. */
-export async function setPicture(name: string, c: HTMLCanvasElement) { document.documentElement.style.setProperty(name, await url(c)); }
-
-// ------------------------------------------------------------------ the shared pieces
-
 /** Wax that ran over an edge: thick where it pooled, bare iron between, drips of every length. x in design pixels; answers height, 0 for none. Repeats after `period`. */
 export function drips(x: number, y: number, period: number, long: number, seed = 0) {
   if (y < 0 || y > long + 22) return 0;
@@ -103,65 +104,4 @@ export function drips(x: number, y: number, period: number, long: number, seed =
     if (t < 1) top = Math.max(top, Math.sqrt(1 - t * t) * wide * (0.7 + 0.4 * smooth(len * 0.6, len, y)));
   }
   return top;
-}
-
-/** Iron round a page: a heavy outer bar, a thin inner one, straps at the corners held by rivets. 160 square, cut at 48. */
-const pageFrame: Shape = (x, y, o) => {
-  const cx = x - 80, cy = y - 80, d = cutBox(cx, cy, 79, 79, 9), ax = 80 - Math.abs(cx), ay = 80 - Math.abs(cy);
-  if (d < -0.5) return;
-  const corner = Math.max(ax, ay) < 40 ? 1 : 0;
-  let t = Math.max(bar(d, 6, 5.6, 4.4), bar(d, 15, 1.7, 1.5));
-  // Corners: a forged leaf folded round the bar, held by one big nail.
-  if (corner) {
-    const far = Math.max(ax, ay), near = Math.min(ax, ay), leaf = 13 * Math.pow(Math.max(0, 1 - far / 40), 0.62) + 3; 
-    if (near < leaf && far < 39) t = Math.max(t, 3.6 + Math.min(1.4, (leaf - near) * 0.7) + bar(near, leaf * 0.5, 1.6, 0.9));
-    t = Math.max(t, 5 + blob(ax - 11.5, ay - 11.5, 5.4, 4) - (Math.hypot(ax - 11.5, ay - 11.5) < 5.4 ? 0 : 9));
-  }
-  o[0] = t; o[1] = Metal.Iron; o[2] = d < 0 ? 0 : t > 0.05 || d < 12 ? Math.min(1, d + 0.5) : 0;
-};
-/** One square for one thing, 80 square, cut at 20. kind: 0 plain iron, 1 kept: brass with a stud on each side, 2 cherished: brass drowned in wax. */
-const cell = (kind: number): Shape => (x, y, o) => {
-  const cx = x - 40, cy = y - 40, d = cutBox(cx, cy, 39.5, 39.5, kind ? 10 : 5); if (d < -0.5) return;
-  const edge = kind ? 6.2 : 5; let t = bar(d, edge / 2, edge / 2, kind ? 3 : 2.4), m: number = kind ? Metal.Brass : Metal.Iron;
-  if (kind) { const s = Math.min(Math.hypot(Math.abs(cx) - 36, cy), Math.hypot(cx, Math.abs(cy) - 36)); if (s < 5) t = Math.max(t, Math.sqrt(1 - (s / 5) ** 2) * 4.6); const q = Math.hypot(Math.abs(cx) - 31, Math.abs(cy) - 31); if (q < 5.4) t = Math.max(t, Math.sqrt(1 - (q / 5.4) ** 2) * 4.2); }
-  if (kind === 2) { const run = drips(x, y - 1, 80, 26, 7); if (run > 0) { t = run + 2.6; m = Metal.Wax; } }
-  o[0] = t; o[1] = m; o[2] = t > 0.05 ? Math.min(1, d + 0.5) : 0;
-};
-/** A button, 120 by 48, cut at 18. wax: a poured tablet; otherwise an iron plate. */
-const plate = (wax: boolean): Shape => (x, y, o) => {
-  const cx = x - 60, cy = y - 24, d = wax ? box(cx, cy, 59, 23, 9) + 0.9 * noise(x * 0.13, y * 0.13) : cutBox(cx, cy, 59, 23, 8); if (d < -0.5) return;
-  const t = wax ? 4.2 * smooth(0, 8, d) - 1.1 * smooth(6, 10, d) : Math.max(bar(d, 3, 3, 2.8), 0.7 * smooth(6, 8, d));
-  o[0] = t; o[1] = wax ? Metal.Wax : Metal.Iron; o[2] = Math.min(1, d + 0.5);
-};
-const keycap: Shape = (x, y, o) => { const d = box(x - 24, y - 24, 23, 23, 7); if (d < -0.5) return; o[0] = 4 * smooth(0, 7, d) - 0.8 * smooth(9, 16, d); o[1] = Metal.Iron; o[2] = Math.min(1, d + 0.5); };
-/** A wax seal with a sunk middle, 64 square. */
-const seal: Shape = (x, y, o) => { const dx = x - 32, dy = y - 32, a = Math.atan2(dy, dx), r = Math.hypot(dx, dy) - 2.2 * noise(a * 1.6, 4) - 1.4 * Math.sin(a * 3 + 1), d = 28 - r; if (d < -0.5) return; o[0] = 4 + 3.4 * smooth(0, 5, d) - 3 * smooth(6.5, 9, d) + bar(d, 11.5, 1, 0.8); o[1] = Metal.Wax; o[2] = Math.min(1, d + 0.5); };
-/** Pennies, as they were left: a heap seen from above. 84 by 60. */
-const HEAP = [[24, 44, 13], [58, 45, 13], [41, 46, 14], [31, 34, 13], [53, 33, 13], [42, 23, 13.5]] as const;
-const heap: Shape = (x, y, o) => { for (let i = 0; i < HEAP.length; i++) { const [cx, cy, r] = HEAP[i]!, dx = x - cx, dy = (y - cy) * 1.45, q = r - Math.hypot(dx, dy), side = r - Math.hypot(dx, (y - cy - 4) * 1.45); if (q > 0) { o[0] = 4 + i * 1.2 + bar(q, 1.8, 1.8, 2) - 1.2 * smooth(2.5, 4, q) + 1.6 * smooth(5.4, 7, q); o[1] = Metal.Brass; o[2] = 1; } else if (side > 0) { o[0] = 2 + side * 0.4; o[1] = Metal.Brass; o[2] = 1; } } };
-/** Dark blue-grey stone, 256 square, repeats. */
-function slab() {
-  const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d')!, img = g.createImageData(n, n), d = img.data;
-  for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i += 4) {
-    const s = noise(x / 32, y / 32, 8) * 0.34 + noise(x / 8, y / 16, 32) * 0.16 + noise(x / 2, y / 2, 128) * 0.16;
-    const l = 0.082 + s * 0.03; d[i] = l * 235; d[i + 1] = l * 246; d[i + 2] = l * 272; d[i + 3] = 255;
-  }
-  g.putImageData(img, 0, 0); return c;
-}
-
-let done: Promise<void> | null = null;
-/** Paints everything frame.css needs. About a tenth of a second, in small pieces. Never rejects. */
-export function forgeLook(): Promise<void> {
-  return (done ??= (async () => {
-    const k = Math.min(2, Math.max(1, devicePixelRatio || 1)), rest = () => new Promise<void>((r) => setTimeout(r));
-    try {
-      const jobs: [string, () => HTMLCanvasElement][] = [
-        ['--lk-page', () => relief(160, 160, k, pageFrame)], ['--lk-slab', slab],
-        ['--lk-cell0', () => relief(80, 80, k * 1.2, cell(0), { warm: 0.3 })], ['--lk-cell1', () => relief(80, 80, k * 1.2, cell(1), { beaten: 0.2 })], ['--lk-cell2', () => relief(80, 80, k * 1.2, cell(2), { warm: 0.9, beaten: 0.2 })],
-        ['--lk-plate', () => relief(120, 48, k, plate(false))], ['--lk-tablet', () => relief(120, 48, k, plate(true), { warm: 0.7 })], ['--hud-seal', () => relief(64, 64, k * 1.2, seal, { warm: 0.6 })], ['--hud-heap', () => relief(84, 60, k * 1.2, heap, { warm: 0.5, beaten: 0.15 })], ['--lk-key', () => relief(48, 48, k, keycap)],
-        ['--lk-drips', () => relief(910, 56, Math.min(k, 1.5), (x, y, o) => { const t = drips(x, y, 910, 46, 1); o[0] = t; o[1] = Metal.Wax; o[2] = Math.min(1, t * 1.6); }, { warm: 0.45 })],
-      ];
-      for (const [name, paint] of jobs) { await setPicture(name, paint()); await rest(); }
-    } catch (e) { console.warn('The frames could not be painted', e); }
-  })());
 }

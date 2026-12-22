@@ -1,6 +1,6 @@
 /** Small builders for the shared look. Everything is a plain element; frame.css does the rest. */
 import { h } from '../dom.ts';
-export { forgeLook } from './forge.ts';
+export { forgeLook } from './smithy.ts';
 
 export const RARITY_CLASS = ['r0', 'r1', 'r2'] as const;
 /** `main`: the wax tablet, at most one on a page. `key` prints a key cap in front. */

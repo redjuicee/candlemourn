@@ -16,7 +16,9 @@ import { PLACES, UI } from '../game/text.ts';
 import { Tile, type DungeonData } from '../world/types.ts';
 import { Flag, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
 import { ICON } from './icons.ts';
-import { Metal, bar, blob, noise, relief } from './look/forge.ts';
+import { noise } from './look/forge.ts';
+import { CUPS, RING, ROUND } from './look/sizes.ts';
+import { hang } from './look/smithy.ts';
 import { MAP_WORDS } from './say.ts';
 import { onSetting, settings } from './settings.ts';
 import { pointerOver, uiSound } from './shell.ts';
@@ -207,34 +209,6 @@ class Face {
   get height() { return this.el.height; }
 }
 
-/** The ring: black iron, a bead of brass inside it, three cups for the lamps at its foot, and a candle's worth of wax over one shoulder. 260 square, the round is 94 wide each way. */
-const RING = 260, ROUND = 95;
-const cups = [Math.PI / 2 + 0.44, Math.PI / 2, Math.PI / 2 - 0.44];
-function ring(k: number) {
-  return relief(RING, RING, k, (x, y, o) => {
-    const dx = x - RING / 2, dy = y - RING / 2, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx), d = r - ROUND;
-    let t = Math.max(bar(d, 10, 9, 6), 0), m: number = Metal.Iron;
-    if (d > -3 && d < 2) { const bead = bar(d, -0.5, 2.3, 2); if (bead > 0) { t = bead + 1; m = Metal.Brass; } }
-    // Nails, a hand's breadth apart.
-    const step = Math.PI / 8, na = (Math.round(a / step - 0.5) + 0.5) * step, nail = blob(dx - Math.cos(na) * (ROUND + 10), dy - Math.sin(na) * (ROUND + 10), 3.4, 2.6); if (nail > 0) t = Math.max(t, 5 + nail);
-    for (let i = 0; i < 3; i++) {
-      const cx = Math.cos(cups[i]!) * (ROUND + 9), cy = Math.sin(cups[i]!) * (ROUND + 9), q = Math.hypot(dx - cx, dy - cy);
-      if (q < 17.5) { t = q < 12.5 ? 1.6 + (q / 12.5) ** 2 * 1.5 : 4 + bar(q, 15, 2.8, 4); m = q < 12.5 ? Metal.Iron : Metal.Brass; }
-    }
-    // Wax: poured over the left shoulder, lumpy, thickest at the top, running down outside and in over the glass.
-    const along = noise(a * 4 + 3, 2.5) + 0.5 * noise(a * 11, 7.5), pour = smooth(1.3, 0.3, Math.abs(a + 2.2)), lie = pour * (12 + 4.5 * along);
-    if (lie > 2) { const w = Math.abs(d - 8.5 - 2 * along) / lie; if (w < 1) { t = Math.max(t, 5.5 + Math.sqrt(1 - w * w) * Math.min(6, lie * 0.5) + 0.9 * noise(a * 26, d * 0.09)); m = Metal.Wax; } }
-    for (let i = 0; i < 12; i++) {
-      const out = i < 5, fx = out ? -120 + i * 12 + 3 * Math.sin(i * 5) : -78 + (i - 5) * 14.5 + 4 * Math.sin(i * 3), R = out ? ROUND + 14 : ROUND + 2, top = -Math.sqrt(Math.max(0, R * R - fx * fx)), len = [0, 34, 15, 26, 11, 20, 9, 31, 13, 22, 8, 12][i]!, wide = 2.6 + (i % 3) * 0.8;
-      if (len === 0 || dy < top - 3 || Math.abs(dx - fx) > wide * 1.6 || Math.abs(fx) > R) continue;
-      const yy = dy - top - len, xx = Math.abs(dx - fx) / (wide * (0.7 + 0.5 * smooth(-9, 0, yy) + 0.6 * smooth(8, 0, dy - top))), q = yy > 0 ? Math.hypot(xx, yy / (wide * 1.4)) : xx; if (q < 1) { t = Math.max(t, 5.5 + Math.sqrt(1 - q * q) * wide); m = Metal.Wax; }
-    }
-    // The seal with the night's number, pressed into it.
-    const sx = dx + 78, sy = dy + 78, sr = Math.hypot(sx, sy) - 1.6 * noise(Math.atan2(sy, sx) * 2.2, 8); if (sr < 23) { t = 8 + (sr < 15.5 ? 1 : 1 + bar(sr, 19, 4, 3.4)); m = Metal.Wax; }
-    o[0] = t; o[1] = m; o[2] = t > 0.03 ? 1 : 0;
-  }, { warm: 0.55, beaten: 0.7 });
-}
-
 export class MapView {
   private readonly chart = new Chart(); private readonly small = new Face(); private readonly large = new Face();
   private readonly el: HTMLElement; private readonly ringEl: HTMLElement; private readonly sheet: HTMLElement; private readonly on: Flag;
@@ -246,11 +220,13 @@ export class MapView {
   private gates: Float32Array = new Float32Array(0);
   private gx = 0; private gz = 0; private has = false;
   open = false;
+  /** Settles when the ring is there. */
+  painted: Promise<void> = Promise.resolve();
 
   constructor(root: HTMLElement) {
     const place = h('b'), goal = h('span'), night = h('b', 'night'), cupsEl = h('div', 'cups');
     this.ringEl = h('div', 'ring');
-    for (let i = 0; i < 3; i++) { const s = svg(ICON.lamp), c = h('i', '', s); c.style.left = `${50 + (Math.cos(cups[i]!) * (ROUND + 9)) / RING * 100}%`; c.style.top = `${50 + (Math.sin(cups[i]!) * (ROUND + 9)) / RING * 100}%`; cupsEl.append(c); this.lamps.push(new Flag(c, 'lit')); this.litUp.push(ready(s, [{ transform: 'scale(2.6)', opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' })); }
+    for (let i = 0; i < 3; i++) { const s = svg(ICON.lamp), c = h('i', '', s); c.style.left = `${50 + (Math.cos(CUPS[i]!) * (ROUND + 9)) / RING * 100}%`; c.style.top = `${50 + (Math.sin(CUPS[i]!) * (ROUND + 9)) / RING * 100}%`; cupsEl.append(c); this.lamps.push(new Flag(c, 'lit')); this.litUp.push(ready(s, [{ transform: 'scale(2.6)', opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' })); }
     const round = h('button', 'round', this.small.el); round.type = 'button'; round.tabIndex = -1; round.setAttribute('aria-label', MAP_WORDS.open);
     this.el = h('div', 'mini', h('div', 'dial', round, this.ringEl, cupsEl, night, h('kbd', 'lk-key', 'M')), h('div', 'where', place, goal));
     round.addEventListener('click', () => this.toggle());
@@ -273,7 +249,7 @@ export class MapView {
     this.panes = round; this.small.resize(round, round, k, 0.86 * Math.min(1.5, (dial / 280) * 0.6 + 0.4));
     this.large.resize(screen.w, screen.h, Math.min(1.5, k), 1.25 * Math.min(1.6, screen.unit));
     const want = Math.round((dial / RING) * k * 20) / 20;
-    if (Math.abs(want - this.built) > 0.04) { this.built = want; const c = ring(want); this.ringEl.replaceChildren(c); }
+    if (Math.abs(want - this.built) > 0.04) { this.built = want; this.painted = hang(this.ringEl, 'ring', want); }
     for (const n of this.chart.names) n.picture = null;
     this.tick = 0;
   }

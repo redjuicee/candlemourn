@@ -3,7 +3,7 @@ import { UiSound } from '../game/ids.ts';
 import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, LAST_NAMES, MOURNER_SAYS, OSMER, UI } from '../game/text.ts';
 import { Candle } from './candle.ts';
 import { Flag, Txt, h, onResize, ready, replay, screen } from './dom.ts';
-import { forgeLook } from './look/forge.ts';
+import { forgeLook } from './look/smithy.ts';
 import { button } from './look/look.ts';
 import { paper } from './paper.ts';
 import { ANOTHER_NIGHT, BROKEN, CARRIES, DROPPED, NAME, NIGHT_NAME } from './say.ts';

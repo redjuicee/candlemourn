@@ -5,7 +5,7 @@
  * into sprites; a frame is five or six drawImage calls and nothing else. 
  */
 import { clamp, saturate, smooth } from '../core/math.ts';
-import { Metal, bar, blob, noise, relief } from './look/forge.ts';
+import { Metal, bar, blob, noise, pen, relief, type Sheet } from './look/forge.ts';
 
 const FRAMES = 24, FCOLS = 6, DROPS = 7, DROP_LIFE = 1.5;
 const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -52,7 +52,7 @@ export class Candle {
   private readonly g: CanvasRenderingContext2D;
   private k = 0;
   private body!: HTMLCanvasElement; private glow!: HTMLCanvasElement; private rim!: HTMLCanvasElement;
-  private fire!: HTMLCanvasElement; private halo!: HTMLCanvasElement; private pan: HTMLCanvasElement | null = null;
+  private fire!: HTMLCanvasElement; private halo!: HTMLCanvasElement; private pan: Sheet | null = null;
   private fw = 0; private fh = 0;
   private t = 0;
   /** Shown values: they follow the real ones. */
@@ -188,7 +188,7 @@ export class Candle {
         for (let i = 0; i < 5; i++) { const fx = (i - 2) * rx * 0.36 + 5 * Math.sin(i * 7), top = Math.sqrt(Math.max(0, 1 - (fx / rx) ** 2)) * ry, len = [13, 7, 19, 9, 15][i]!, yy = dy - top - len, xx = Math.abs(dx - fx) / (2.4 + (i % 2) + 1.2 * smooth(-6, 0, yy)); if (dy < top - 2) continue; const z = yy > 0 ? Math.hypot(xx, yy / 4) : xx; if (z < 1) { t = Math.max(t, 18) + Math.sqrt(1 - z * z) * 3; m = Metal.Wax; } }
         o[0] = t; o[1] = m; o[2] = t > 0 ? 1 : 0;
       }, { warm: 0.35, beaten: 0.5 });
-      const g = this.pan.getContext('2d')!; g.globalCompositeOperation = 'destination-over'; g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(cx * k, (cy + 24) * k, rx * 1.1 * k, 9 * k, 0, 0, 7); g.fill();
+      const g = pen(this.pan); g.globalCompositeOperation = 'destination-over'; g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(cx * k, (cy + 24) * k, rx * 1.1 * k, 9 * k, 0, 0, 7); g.fill();
       // Candlelight on the near rim.
       g.globalCompositeOperation = 'source-atop'; const l = g.createRadialGradient(cx * k, cy * k, 0, cx * k, cy * k, rx * 1.2 * k); l.addColorStop(0, 'rgba(255,160,70,.5)'); l.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = l; g.fillRect(0, 0, PW * k, 26 * k);
     } else this.pan = null;

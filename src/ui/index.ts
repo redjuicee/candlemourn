@@ -44,7 +44,7 @@ class Interface implements Presenter {
   init(_v: View, g: Game): void | Promise<void> {
     this.g = g; this.events = g.events.reader();
     if (this.made) { this.clear(); return; }
-    return loadPictures().then(() => { if (!this.made) this.build(this.g); });
+    return loadPictures().then(async () => { if (this.made) return; this.build(this.g); await Promise.all([this.hud.painted, this.map.painted, this.boss.painted]); });
   }
   private build(g: Game) {
     this.made = true;

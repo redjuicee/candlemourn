@@ -20,7 +20,8 @@
 .pages .pg .lk-btn.at::after { content: ""; position: absolute; inset: -.4rem; border: .2rem solid var(--bone); border-radius: .5rem; box-shadow: 0 0 1.2rem rgba(255, 170, 80, .6); }
 
 /* Nobody needs the fight's instruments at a table; the purse is on the page. */
-#ui.attable > .hud, #ui.attable > .mini { opacity: 0; }
+#ui.attable > .hud, #ui.attable > .mini { opacity: 0; visibility: hidden; }
+#ui.attable > .hud *, #ui.attable > .mini * { pointer-events: none; }
 
 /* ---- the top: who, what they say, the purse, the way out */
 .pages .pg .top { display: flex; align-items: center; gap: var(--s4); margin-bottom: min(1.8rem, 1.7vh); }
