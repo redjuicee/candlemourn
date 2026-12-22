@@ -8,7 +8,7 @@ What makes somebody want another night, and what is new in each. Numbers live in
 
 *When a lamp catches, somebody remembers you, and leaves you something for tonight.*
 
-- When a vigil lamp catches, three small dishes with a candle end on them stand round it. Each is one **kindness**. Over each stands its name, one line of what it does, and its picture, for as long as the hero is within 7 m. Take one by clicking it, or by standing by it for 0.7 s; the other two go out. They wait as long as you like. Hidden while enemies are awake within 4 m? No: they are always there, but standing takes only when nobody is awake within 5 m; a click always takes.
+- When a vigil lamp catches, three small dishes with a candle end on them stand round it. Each is one **kindness**. Over each stands its name, one line of what it does, and its picture, for as long as the hero is within 7 m. Take one by clicking it, or by standing by it for 0.7 s; the other two go out. They wait as long as you like. They are always there, but nothing is taken while somebody is awake within 5 or 6 m: a blow that goes past somebody is not a choice.
 - From the second night on, three stand at the first stair as well. A sitting (4) gives three after every candle put out. So a night gives 3 or 4, a sitting many.
 - 36 are for everybody, 6 more belong to each class and change that class's own skills. Of the three on offer at most one is the class's own (from the second lamp on always one, while there are any left). Some may be taken more than once (`most`), and say so. Never offer what is already at its most.
 - They last for tonight, or for the sitting. They are kept in the save (`Save.run`), so a reload loses nothing.
@@ -53,6 +53,8 @@ State: `g.run.depth` (0 for an ordinary night), `g.run.stubs`; kept in the save.
 
 Each class has **years in the trade**: every finished one, lamp, candle and notice adds to them, on every night, for good. Each new year up to 40 gives one point for its page of **knacks**: 8 that everybody has and 6 of the class's own, of 1 to 5 steps each, in three columns that open as points go in. Points may be taken back at Maud's pot for pennies. Years are kept by class (`OwnSave.trade`).
 
+Built: `src/game/trade.ts` (years, points, learning), numbers in `data/trade.ts`, words in `words/trade.ts`. The first year takes one night, later ones more; the fortieth begins after about 90. A page has 45 steps for the 40 points. For what the years give, the dead get a little back on every night from the ninth to the ninetieth (`NIGHT.long`). To put a knack in a skill: `knack(g, Knack.way)`.
+
 ## 6. The register
 
 *Somebody ought to write them down.* A book on Ida's shelf, kept for everybody together (`Save.register`): how many of each kind you have seen off, places, notices, sittings, and about 70 **deeds** in six chapters, each with a reward (pennies, a thing, a kindness that can be offered from now on, a knack point). Progress shows, so that there is always something nearly done.
@@ -62,6 +64,8 @@ Each class has **years in the trade**: every finished one, lamp, candle and noti
 - 24 more cherished things, and **belongings**: things that were one person's. Two of one person's things worn together do something, three or four do more. Six people, four things each.
 - From the fifth night on **beloved** things: rare, with two effects' worth of character, and they remember: every hundred you finish with it on makes it a little better, up to thirty times.
 
+Built: numbers in `data/finds.ts`, words in `words/finds.ts`, what they do in `systems/finds.ts` and in the kits. Ask `worth(g.ps, Find.x)`: 0 when it is not worn, else how strong it is. `setOf(item)` and `wornOf(g, set)` in `keepsakes.ts` are for the pages. They share pictures (`pic`) until they have their own.
+
 ## 8. The other places
 
 See [PLACES.md](PLACES.md). The Weir opens when the abbey's candle has been put out once, the Long Field when the Weir's has.
@@ -69,3 +73,10 @@ See [PLACES.md](PLACES.md). The Weir opens when the abbey's candle has been put 
 ## Balance
 
 A plain night stays 7.5 to 9 minutes for the test player. With kindnesses the hero is stronger from the first lamp on, so the dead of later halls and nights take it back: `NIGHT` in data/home.ts is tuned with the test player taking kindnesses at random. A sitting should last a good player 30 to 60 minutes.
+
+## How the register and the trade page are built
+
+- **Counting.** `count(g, id)` and `best(g, id, n)` in `game/register.ts`, at the moment a thing happens. Ids are ready-made strings: `kill.<model file>`, `candles.<area>`, `kindness.<id>`, `trait.<id>`, `notice.<condition>`, `found.<item>`, `by.<class>`, and those in `C` of `data/deeds.ts`.
+- **Deeds.** `data/deeds.ts` (rows with steps, what is counted, what is paid), `words/deeds.ts`, `systems/deeds.ts` (looks at one every other step, all of them when a candle is out). A finished step is an id in `register.deeds`, its night `on.<id>` = night * 10 + ClassId. `Ev.Deed` tells of it. New places and dead count by themselves once their ids are in `ids.ts`.
+- **Kindnesses that wait.** A deed that pays `{ opens }` keeps that kindness off the dishes until it is done (`kindOpen`).
+- **Pages.** `ui/register/` (B, the lectern in the house, the last page), `ui/pages/craft.ts` (K, and from Maud's pot). The dead are printed from their models: `node tools/art/icons/build_dead.mjs`, again when a new one has a model.

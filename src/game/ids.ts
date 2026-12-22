@@ -2,11 +2,16 @@
 export const ModelId = { Mourner: 0, TallowedA: 1, TallowedB: 2, Wickhound: 3, Chandler: 4, Tollman: 5, Osmer: 6, Ida: 7, Bess: 8, Tobit: 9, Maud: 10,
   Ringer: 11, Sexton: 12, Teller: 13, Bidder: 14,
   /** Who comes when the Bidder asks, and what the classes put down: a stone, a hive, a bell in its frame, an open grave. */
-  Guest: 15, Horse: 16, Headstone: 17, Skep: 18, BellFrame: 19, Grave: 20 } as const;
+  Guest: 15, Horse: 16, Headstone: 17, Skep: 18, BellFrame: 19, Grave: 20,
+  /** The dead of the Weir, and who keeps them (docs/PLACES.md). */
+  Drowned: 21, Eelwife: 22, Lockman: 23, Hester: 24,
+  /** The dead of the Long Field, and whose harvest it is. */
+  Gleaner: 25, Crowman: 26, Mower: 27, Harvey: 28 } as const;
 export type ModelId = (typeof ModelId)[keyof typeof ModelId];
 /** File names under public/assets/char, by ModelId. */
 export const MODEL_FILES = ['mourner', 'tallowed_a', 'tallowed_b', 'wickhound', 'chandler', 'tollman', 'osmer', 'ida', 'bess', 'tobit', 'maud',
-  'ringer', 'sexton', 'teller', 'bidder', 'guest', 'horse', 'headstone', 'skep', 'bell_frame', 'grave'] as const;
+  'ringer', 'sexton', 'teller', 'bidder', 'guest', 'horse', 'headstone', 'skep', 'bell_frame', 'grave',
+  'drowned', 'eelwife', 'lockman', 'hester', 'gleaner', 'crowman', 'mower', 'harvey'] as const;
 
 /** Who goes in tonight. See docs/CLASSES.md. */
 export const ClassId = { Mourner: 0, Ringer: 1, Sexton: 2, Teller: 3, Bidder: 4 } as const;
@@ -39,22 +44,28 @@ export const SkillId = {
   TallowSwipe: 16, TallowLunge: 17, HoundLeap: 18, WaxLob: 19, WaxPuddle: 20, LadleSwipe: 21, TollSlam: 22, TollSweep: 23,
   /** What the well-remembered do besides (systems/elites.ts): Ev.TraitDone says which trait. */
   Remembered: 24,
+  /** The dead of the Weir (enemies/weir.ts). HookBlow is what follows when the hook has fetched her. */
+  DrownedSlap: 25, DrownedHold: 26, NetThrow: 27, NetReel: 28, HookSweep: 29, HookPull: 30, HookBlow: 31,
   OsmerSweep: 32, OsmerFloor: 33, OsmerReach: 34, OsmerSnuffout: 35, OsmerSummon: 36, OsmerFrenzy: 37,
   // The other classes, eight numbers each in the order of the bar; Chrism (8) is everybody's. The last of each eight is for what their skills leave behind.
   Toll: 40, Peal: 41, PassingBell: 42, Muffle: 43, Sally: 44, NineTailors: 45, Backstroke: 46, Hum: 47,
   Dig: 48, Spadeful: 49, OpenGrave: 50, Headstone: 51, LychWay: 52, FillIn: 53, GoUnder: 54, Earth: 55,
   Tell: 56, Smoke: 57, Skep: 58, Honey: 59, Crape: 60, Queen: 61, Drift: 62, Sting: 63,
   Knock: 64, Ask: 65, Lift: 66, CloseRanks: 67, BlackHorse: 68, WholeVillage: 69, ExcuseMe: 70, Guest: 71,
+  // Hester Quill (enemies/hester.ts).
+  HesterMow: 72, HesterThrust: 73, HesterKey: 74, HesterWave: 75, HesterWheel: 76, HesterRush: 77, HesterHands: 78,
 } as const;
 export type SkillId = (typeof SkillId)[keyof typeof SkillId];
 /** One more than the highest SkillId, for tables. */
-export const SKILL_COUNT = 72;
+export const SKILL_COUNT = 79;
 /** ClassId of a player's skill, or -1. Chrism counts as the Mourner's. */
 export const classOfSkill = (skill: number) => (skill >= 1 && skill <= 8 ? 0 : skill >= 40 && skill < 72 ? 1 + ((skill - 40) >> 3) : -1);
 
 export const Side = { Mourner: 0, Dead: 1 } as const;
-export const TelegraphShape = { Circle: 0, Cone: 1, Line: 2, Ring: 3 } as const;
-export const Rarity = { Plain: 0, Kept: 1, Cherished: 2 } as const;
+export const TelegraphShape = { Circle: 0, Cone: 1, Line: 2, Ring: 3,
+  /** A piece of a ring, ARC_DEPTH deep: v is its outer radius, y its half angle. */ Arc: 4 } as const;
+export const ARC_DEPTH = 3;
+export const Rarity = { Plain: 0, Kept: 1, Cherished: 2, /** A cherished thing that remembers (data/finds.ts). */ Beloved: 3 } as const;
 export const Slot = { Snuffer: 0, Shroud: 1, Lantern: 2, Ring: 3, Hood: 4, Gloves: 5, Boots: 6, Brooch: 7 } as const;
 export const SLOT_COUNT = 8;
 /** The people of the Late House (docs/HOME.md). 0 is nobody. */
@@ -67,7 +78,33 @@ export const AreaId = { Abbey: 0, Weir: 1, Field: 2 } as const;
 export type AreaId = (typeof AreaId)[keyof typeof AreaId];
 export const AREA_COUNT = 3;
 export const AREA_KEYS = ['abbey', 'weir', 'field'] as const;
+/** Who is met in one place only, by AreaId. Whoever is on none of these lists (heroes, company, the Late House, the dogs) may turn up anywhere. */
+const ONLY_IN: readonly (readonly ModelId[])[] = [
+  [ModelId.TallowedA, ModelId.TallowedB, ModelId.Chandler, ModelId.Tollman, ModelId.Osmer],
+  [ModelId.Drowned, ModelId.Eelwife, ModelId.Lockman, ModelId.Hester],
+  [ModelId.Gleaner, ModelId.Crowman, ModelId.Mower, ModelId.Harvey],
+];
+/** Whether the Weir has its own dead (enemies/drowned.ts, eelwife.ts, lockman.ts). `cast` in world/weir.ts says who stands there for whom of the abbey's. This changes what is spawned and what is loaded together. */
+export const WEIR_DEAD: boolean = true;
+/** The same for the Long Field: `FIELD_CAST` in world/field.ts. Its models are 25 to 28 (Gleaner, Crowman, Mower, Harvey). */
+export const FIELD_DEAD: boolean = false;
+/** Whose dead walk in an area: its own, or the abbey's until they are there. */
+const deadOf = (area: number) => ((area === AreaId.Weir && !WEIR_DEAD) || (area === AreaId.Field && !FIELD_DEAD) ? AreaId.Abbey : area);
+/** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). */
+export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => ONLY_IN.every((who, a) => a === deadOf(area) || !who.includes(id)));
 
-/** The seven places of the abbey, in the order of docs/LORE.md, and the Late House. */
-export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house'] as const;
+/** The seven places of the abbey, in the order of docs/LORE.md, the Late House, then the seven of the Weir and the seven of the Long Field in the same order. */
+export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house', 'landing', 'towpath', 'nets', 'lane', 'eels', 'race', 'wheelhouse',
+  'gap', 'headland', 'barn', 'corn', 'stackyard', 'lastrow', 'topfield'] as const;
 export type Place = (typeof PLACES)[number];
+/** What a place is for, whichever area it belongs to: where one comes in, where the ways part, the three with a lamp, the last way, the round floor at the end of it. */
+export type Role = 'start' | 'hub' | 'hall' | 'way' | 'keep' | 'house';
+const ROLES: Readonly<Record<Place, Role>> = {
+  stair: 'start', well: 'hub', pouring: 'hall', belfry: 'hall', names: 'hall', ninth: 'way', keeping: 'keep', house: 'house',
+  landing: 'start', towpath: 'hub', nets: 'hall', lane: 'hall', eels: 'hall', race: 'way', wheelhouse: 'keep',
+  gap: 'start', headland: 'hub', barn: 'hall', corn: 'hall', stackyard: 'hall', lastrow: 'way', topfield: 'keep',
+};
+export const roleOf = (p: Place): Role => ROLES[p];
+/** The places of each area by AreaId: start, hub, the three halls, way, keep. */
+export const AREA_PLACES: readonly (readonly Place[])[] = [['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping'], ['landing', 'towpath', 'nets', 'eels', 'lane', 'race', 'wheelhouse'],
+  ['gap', 'headland', 'barn', 'stackyard', 'corn', 'lastrow', 'topfield']];

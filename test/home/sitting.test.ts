@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
 import { Elite, Health, Loot, Model, Transform } from '../../src/game/components.ts';
-import { DEEPEST_FINDS, NIGHT, YEARS } from '../../src/game/data/home.ts';
+import { DEEPEST_FINDS, longRoad, NIGHT, YEARS } from '../../src/game/data/home.ts';
 import { Condition, Kind, NOTICES, SITTING } from '../../src/game/data/nights.ts';
+import { DEEDS } from '../../src/game/data/deeds.ts';
 import { burn } from '../../src/game/damage.ts';
 import { spawnEnemy } from '../../src/game/enemies/index.ts';
 import { deadHealth, deadPower, deeperFinds, pennyShare } from '../../src/game/foes.ts';
@@ -18,6 +19,8 @@ import { night, notice, savedNight } from './night.ts';
 
 type Night = ReturnType<typeof night>;
 const counts = (g: Game) => g.home.register.counts;
+/** Pennies the register has paid so far, for deeds that were done on the way. */
+const forDeeds = (g: Game) => DEEDS.reduce((n, d) => n + (typeof d.pay === 'number' && g.home.register.deeds.includes(d.id) ? d.pay : 0), 0);
 
 // ---------------------------------------------------------------------------------- as much of a browser as it takes
 
@@ -63,7 +66,7 @@ test('a notice from the board: taken for the next night, paid when its candle is
   const b = await open(6); assert.deepEqual(b.g.run.notice, notice('noMoon', 'pennies', -1, 520)); assert.deepEqual([b.g.home.night, b.g.ps.pennies], [4, before]); b.close();
   const c = await open(6); assert.deepEqual(c.g.run.notice, b.g.run.notice, 'still agreed after a reload'); c.candle(); const paid = c.g.ps.pennies - before; assert.ok(paid >= 150 + 520); assert.equal(counts(c.g)['notices'], 1); assert.ok(c.g.home.board.every((n) => n.condition !== Condition.noMoon));
   // The same night again: he pays, whoever wrote the notice does not.
-  c.g.commands.restart(); const d = await open(6); assert.equal(d.g.home.night, 4); const had = d.g.ps.pennies, killed = d.g.home.tonight.pennies; d.candle(); assert.equal(d.g.ps.pennies - had - (d.g.home.tonight.pennies - killed), 150); assert.equal(counts(d.g)['notices'], 1);
+  c.g.commands.restart(); const d = await open(6); assert.equal(d.g.home.night, 4); const had = d.g.ps.pennies - forDeeds(d.g), killed = d.g.home.tonight.pennies; d.candle(); assert.equal(d.g.ps.pennies - forDeeds(d.g) - had - (d.g.home.tonight.pennies - killed), 150); assert.equal(counts(d.g)['notices'], 1);
   // None of them: a plain night, whatever she said at the board.
   d.g.home.picked = 2; d.g.commands.nextNight(-1); const e = await open(7); assert.deepEqual([e.g.home.night, e.g.run.notice], [5, null]); e.candle(); e.g.home.picked = 2; const said = e.g.home.board[2]; e.g.commands.nextNight(); assert.deepEqual(kept().run.notice, said);
 });
@@ -110,7 +113,7 @@ test('both in the same breath, on the last stub: the candle is put out after all
 test('deeper: heavier without end, better things, more pennies', () => {
   const at = (n: number, depth: number) => { const { g } = home(3); g.home.night = n; g.run.depth = depth; return { hp: deadHealth(g, ModelId.TallowedA), power: deadPower(g), pennies: pennyShare(g), finds: deeperFinds(g) }; };
   let was = at(3, 0); for (let d = 1; d < 40; d++) { const now = at(3 + d, d); assert.ok(now.hp > was.hp && now.power > was.power && now.pennies > was.pennies, `${d}`); was = now; }
-  assert.equal(was.finds, DEEPEST_FINDS); assert.equal(at(40, 0).hp, at(NIGHT.last, 0).hp, 'an ordinary night stays as it was');
+  assert.equal(was.finds, DEEPEST_FINDS); assert.equal(at(40, 0).hp, at(NIGHT.last, 0).hp * (1 + NIGHT.long.hp * longRoad(40)), 'an ordinary night grows only as her years do'); assert.equal(at(400, 0).hp, at(NIGHT.long.until, 0).hp);
   assert.ok(Math.abs(was.pennies - (1 + SITTING.pennies * 39)) < 1e-9);
   const { g, step } = home(3); g.home.night = 5; g.run.depth = 2; g.events.emit(Ev.BossDead, -1); step(); assert.equal(g.ps.pennies, 225); assert.equal(g.home.trade.earned, YEARS.candle + 2 * YEARS.deeper);
   const level = (depth: number) => { const h = home(3).g; h.home.night = 5; h.run.depth = depth; const e = dropLoot(h, 5, 5, 3, Rarity.Kept); return h.ps.floorItems[Loot.item[e]!]!.level; }; assert.equal(level(2) - level(0), 2 * SITTING.items);

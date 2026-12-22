@@ -17,7 +17,7 @@ export function flatNav(d: DungeonData): Nav {
   const paths = Array.from({ length: 8 }, () => ({ version: 0, count: 0, points: new Float32Array(256) }));
   const free = (x: number, z: number, r: number) => x - r > 1 && z - r > 1 && x + r < d.w - 1 && z + r < d.h - 1;
   return {
-    free, lineClear: (_a, _b, x, z, r) => free(x, z, r), sight: () => true,
+    free, lineClear: (_a, _b, x, z, r) => free(x, z, r), sight: () => true, spies: () => true,
     requestPath(slot, _x0, _z0, x1, z1) { const p = paths[slot]!; p.points[0] = x1; p.points[1] = z1; p.count = 1; p.version++; },
     path: (slot) => paths[slot]!, setGoal(x, z) { gx = x; gz = z; },
     flow(x, z, out) { const dx = gx - x, dz = gz - z, l = Math.hypot(dx, dz); out[0] = l > 1e-4 ? dx / l : 0; out[1] = l > 1e-4 ? dz / l : 0; return l; },

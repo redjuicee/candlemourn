@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { generate, buffersOf } from '../../src/world/gen.ts';
 import { NavCore } from '../../src/world/navcore.ts';
 import { VIGNETTES } from '../../src/game/data/vignettes.ts';
-import { ModelId, PLACES } from '../../src/game/ids.ts';
+import { AREA_PLACES, ModelId } from '../../src/game/ids.ts';
 import { Tile, type DungeonData } from '../../src/world/types.ts';
 
 const SEEDS = 240;
@@ -131,7 +131,7 @@ test('every scene that must be there is there, whole', () => {
   each((d) => {
     assert.equal(count(d, 'shoes'), 1); assert.equal(count(d, 'great_candle'), 1); assert.equal(count(d, 'vigil_lamp'), 3); assert.equal(count(d, 'gate'), 2);
     assert.equal(count(d, 'chest'), d.chests.length); assert.equal(d.gateBraziers!.length, 3);
-    for (const p of PLACES) assert.ok(d.rooms.some((r) => r.place === p));
+    for (const p of [...AREA_PLACES[0]!, 'house']) assert.ok(d.rooms.some((r) => r.place === p));
     const ids = new Set(d.inscriptions.map((i) => i.place));
     assert.equal(ids.size, 7);
     // Scenes that belong to the story bring their pieces: eleven candles burn round the clock, one does not.

@@ -22,6 +22,7 @@ export const Ev = {
    * a: enemy, b: SkillId, c: TelegraphShape, x/z: centre (tip of a cone, near end of a line), dx/dz: direction,
    * v: radius or length, w: seconds until it lands.
    * y holds the second size, not a height: Cone half angle (radians), Line half width, Ring inner radius.
+   * Arc: a piece of a ring, ARC_DEPTH deep; v is its outer radius, y its half angle.
    */
   Telegraph: 5,
   /** a: entity, c: 0 left foot, 1 right foot, v: weight */
@@ -84,6 +85,24 @@ export const Ev = {
   TraitDone: 37,
   /** A stub of candle burned down (docs/NIGHTS.md, 4). c: how many are left */
   Stub: 38,
+  /**
+   * An Eelwife's net (game/held.ts has its whole state). a: thrower, b: her, x/z: where it comes down or where she is.
+   * c: 0 it leaves the hand (v: height, w: seconds until it lands, dx/dz: direction), 1 it is over her (w: seconds at the most), 2 it caught nobody,
+   * 3 it is pulled in once (dx/dz: which way she goes, v: metres), 4 a blow has gone into it (v: how many more it needs), 5 she is out of it.
+   */
+  Net: 39,
+  /** Water, or a floor, that somebody comes up through. a: who, c: 0 out of water, 1 out of dry boards, x/y/z, v: size, w: seconds until it is on its feet */
+  Splash: 40,
+  /** One of the Drowned. a: who, b: her, c: 1 it takes hold (w: seconds at the most), 0 it has let go; v: how many hold her now; x/z: her */
+  Held: 41,
+  /** Another year in the trade has begun (game/trade.ts). a: she, c: which */
+  Year: 48,
+  /** A find does what it does (systems/finds.ts), for what is seen and heard. c: Find in game/data/finds.ts, a: who it is done to or she, x/z, v: how far it reaches, 0 for one body */
+  Find: 49,
+  /** Something beloved has got better by one more hundred. a: she, b: its slot, c: how many times now (1 to 30) */
+  Fond: 50,
+  /** Something in the register is done (game/data/deeds.ts). a: she, c: its place in DEEDS. What it gives she has already */
+  Deed: 45,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

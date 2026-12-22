@@ -6,6 +6,8 @@
  * state: title, loading, start, fight, low, crowd, loot, boss, boss2, boss3, keepsakes, pause, settings,
  * trade (Bess), trade-tobit, trade-poor, trade-full, pot, pot-line, pot-done, pot-changed, cupboard, cupboard-empty, talk, talk-end,
  * dishes (dishes=5, held=0.6, takes=2, near=1), remembered (two of them, one under the pointer), sitting (stubs in the corner), board (on the last page), board-home, morning,
+ * written (deed= its place in DEEDS: the line in the middle of a night),
+ * register (leaf=abbey, others, trade, company, finds, long, dead, places; much=0.2 of a long life), trade-page and trade-page-pot (years=, spent=),
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
  */
@@ -19,7 +21,7 @@ import { CONDITION_IDS, KINDNESS_IDS, kindFor, KINDNESS_MOST, PAY_IDS } from '..
 import { S } from '../game/enemies/mind.ts';
 import { spawnFighter } from '../game/damage.ts';
 import type { Item } from '../game/game.ts';
-import { CLASS_KEYS, ModelId, SkillId, type Place } from '../game/ids.ts';
+import { CLASS_KEYS, ModelId, Rarity, SkillId, type Place } from '../game/ids.ts';
 import { kitFor } from '../game/player/kits/index.ts';
 import { toSave } from '../game/save.ts';
 import { newGame } from '../game/state.ts';
@@ -29,8 +31,11 @@ import { generate } from '../world/gen.ts';
 import { askWho, changeSetting, openTitle, uiParts, uiPresenter } from './index.ts';
 import type { HintId } from './say.ts';
 import { shell } from './shell.ts';
+import { DEED_NIGHT, DEED_ROWS, DEEDS } from '../game/data/deeds.ts';
+import { total } from '../game/systems/deeds.ts';
+import { forgetAll, learn, points } from '../game/trade.ts';
 import { AFFIX_IDS } from '../game/data/items.ts';
-import { buyPrice, fits, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
+import { BELONGINGS, buyPrice, canBeLoved, fits, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
 import type { PotPage } from './pages/pot.ts';
 import type { TalkPage } from './pages/talk.ts';
 
@@ -65,7 +70,10 @@ const inBag = state === 'trade-full' ? 20 : n('bag', 13);
 const steps = (it: Item, k: number) => { for (let i = 0; i < k; i++) strengthenItem(it); return it; };
 const inSlot = (slot: number, rarity: number) => { let it = item(rarity); while (it.slot !== slot || !fits(it, cls)) it = item(rarity); return it; };
 for (let i = 0; i < inBag; i++) ps.bag.push(steps(item(i % 4 === 0 ? 0 : i === 3 || i === 6 ? 2 : 1), i === 2 ? 2 : 0));
+/** finds=1: somebody's things and a beloved one among the rest. */
+if (q.has('finds')) { const of = BELONGINGS.filter((b) => b.of === (q.get('of') ?? 'voss') && (!b.for || b.for === CLASS_KEYS[cls])); ps.bag.unshift(...of.slice(2).map((b) => rollItem(rng, b, 1, 6))); const dear = CHERISHED.filter((c) => canBeLoved(c)); const it = rollItem(rng, dear[n('dear', 3)]!, Rarity.Beloved, 7); it.count = 1240; ps.bag.unshift(it); }
 for (let s = 0; s < 8; s++) if (s !== n('bare', 5)) ps.equipped[s] = steps(inSlot(s, s === 4 || s === 2 ? 2 : 1), s === 2 ? 3 : s === 0 ? 1 : 0);
+if (q.has('finds')) for (const b of BELONGINGS.filter((x) => x.of === (q.get('of') ?? 'voss') && (!x.for || x.for === CLASS_KEYS[cls])).slice(0, 2)) { const it = rollItem(rng, b, 1, 6); ps.equipped[it.slot] = it; }
 const { home } = g;
 ps.pennies = n('pennies', state === 'trade-poor' ? 23 : 486); home.night = n('night', 1); home.told = state.startsWith('talk') ? home.night - 1 : home.night;
 if (state !== 'cupboard-empty') for (let i = 0; i < n('stash', 19); i++) ps.stash.push(steps(item(i % 5 === 0 ? 2 : 1), i % 4));
@@ -90,6 +98,7 @@ Object.assign(g.commands, {
   sort(w: number) { (w === 2 ? ps.stash : ps.bag).sort((a, b) => a.slot - b.slot || b.score - a.score); moved(); },
   takeKindness(i: number) { const o = run.offers[i]; if (!o) return; give(o.kind); run.takes--; if (run.takes <= 0) run.offers = []; else run.offers.splice(i, 1); run.version++; events.emit(Ev.Kindness, g.player, run.gifts[o.kind]!, o.kind, o.x, 0, o.z); },
   nextNight() { location.reload(); }, ...{ pickNotice(i: number) { Object.assign(home, { picked: i }); } }, goDown() { location.reload(); },
+  learn(i: number) { if (learn(g, i)) moved(); }, forgetAll() { if (forgetAll(g)) moved(); },
   heard() { home.told++; }, leave() { home.talking = 0; },
   respawn() { ps.dead = false; lv.state = 'playing'; }, finishCandle() { lv.state = 'ended'; }, restart() { location.reload(); },
 } satisfies Partial<typeof g.commands>);
@@ -110,6 +119,16 @@ if (state === 'dishes') {
   run.takes = n('takes', 1); run.version++;
 }
 
+// ---- the register: as if a good many nights had been written down already. much=0 a new book, 1 nearly all of it
+if (q.has('much') || /^(register|trade-page|ledger|bill)/.test(state)) {
+  const much = n('much', 0.22), c = home.register.counts, r3 = new Rng(8);
+  for (const row of DEED_ROWS) if (row.area === undefined || much > 0.5) for (const id of row.of) { const top = row.steps.at(-1)![0]; c[id] = Math.max(c[id] ?? 0, row.each ? (r3.next() < much * 1.6 ? 1 : 0) : Math.round(top * much * (0.4 + 1.2 * r3.next()))); }
+  if (much > 0) c['kill.osmer'] = home.candles[0] = c['candles.abbey'] ?? 0; if (much > 0.5) { home.candles[1] = c['candles.weir']!; c['kill.hester'] = 4; } home.longest = Math.round(9 * much); home.trade.earned = 12000 * much;
+  DEEDS.forEach((dd, i) => { if (total(g, dd.row) >= dd.need) { home.register.deeds.push(dd.id); c[DEED_NIGHT[i]!] = (1 + Math.floor(r3.next() * 12)) * 10 + Math.floor(r3.next() * 5); } });
+}
+
+if (q.has('years')) home.trade.earned = n('years', 0) * 700;
+{ const r4 = new Rng(4); for (let i = 0; i < n('spent', state.startsWith('trade-page') ? 12 : 0) && points(g).free > 0; ) { if (learn(g, Math.floor(r4.next() * 14))) i++; else if (r4.next() < 0.02) break; } }
 // ---- a picture that is dark in the way the game is dark
 const cam = new PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 200), view = document.getElementById('view') as HTMLCanvasElement;
 function place3d() {
@@ -193,7 +212,7 @@ function act(t: number) {
     }
     if (state.startsWith('boss')) { g.input.hover = 0; ps.cooldown[SkillId.Snuff] = 2; if (SPEAK === undefined) uiParts.speech.line(state === 'boss3' ? OSMER.ask[1]! : state === 'boss2' ? OSMER.phase2[0]! : OSMER.enter[0]!); else events.emit(SPEAK as Ev, osmer, -1, state === 'boss3' ? 8 : 0); }
     if (state === 'keepsakes') { uiParts.panel.toggle(g, true); }
-    const person = { trade: 2, pot: 4, cupboard: 1, talk: 1 }[state.split('-')[0]!];
+    const person = state.startsWith('trade-page') ? 0 : { trade: 2, pot: 4, cupboard: 1, talk: 1 }[state.split('-')[0]!];
     if (person) { home.inside = true; home.talking = state === 'trade-tobit' ? 3 : person; }
     if (state === 'pause' || state === 'settings') { uiParts.menu.toggle(true, g); uiParts.menu.show(state === 'settings' ? 1 : 0, true); }
     if (q.has('real')) { uiParts.map.walk(n('walked', 0.5)); for (let i = 0; i < d.lamps.length; i++) lv.lamps[i]!.lit = i < lv.lampsLit; if (d.home && q.get('spot') === 'house') { g.home.inside = true; lv.place = 'house'; } if (q.has('bundle')) g.home.bundle = { x: d.start.x + 3, z: d.start.z - 4, items: [] }; }
@@ -205,6 +224,9 @@ function act(t: number) {
     if (state === 'remembered') { g.input.hover = g.world.ref(foes[n('over', 0)]!); lv.finished.push(3, Elite.name[foes[0]!]!); }
     if (state === 'dishes') { if (q.has('held')) run.offers[n('near', 1)]!.held = n('held', 0.6); const o = run.offers[n('near', 1)]; if (o && q.has('near')) { g.input.aimX = o.x; g.input.aimZ = o.z; } else g.input.aimX = -99; }
     if (state === 'board-home') { home.inside = true; Object.assign(home, { reading: true }); }
+    if (state.startsWith('trade-page')) { if (state === 'trade-page-pot') { home.inside = true; home.talking = 4; } setTimeout(() => { uiParts.panel.craft(g); }, 120); }
+    if (state === 'written') { uiParts.notices.clear(); events.emit(Ev.Deed, g.player, -1, n('deed', 6)); }
+    if (state === 'register') { home.inside = true; Object.assign(home, { booking: true }); }
     if (state === 'morning') { ps.dead = true; lv.state = 'ended'; Object.assign(run, { over: true }); }
     if (state === 'agreed') { uiParts.notices.clear(); const c = run.notice; if (c) { run.notice = null; run.notice = c; } }
     if (state === 'death') { ps.dead = true; Health.hp[g.player] = 0; }
@@ -216,6 +238,7 @@ function act(t: number) {
   }
   if (step === 1 && t > 0.6 && ++frames > 7) {
     step = 2;
+    if (state === 'register' && q.has('leaf')) uiParts.register.turn(q.get('leaf') as never);
     if (state === 'naming') uiParts.naming.skip(1.2, false);
     if (state === 'naming-said') uiParts.naming.skip(0, true);
     if (state === 'naming-end') uiParts.naming.skip(60, true);

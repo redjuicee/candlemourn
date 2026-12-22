@@ -102,5 +102,20 @@
   {"file": "src/ui/map.ts", "code": "this.join(x0 - 4, z0 - 4, x1 + 5, z1 + 5)", "why": "not an array's join: it copies a piece of one canvas to another"},
   {"file": "src/ui/map.ts", "code": "this.join(0, 0, d.w, d.h)", "why": "not an array's join: it copies one canvas to another"},
   {"file": "src/ui/map.ts", "code": "g.world.query(Brain, Transform)", "why": "only when a new game brings a new world"},
-  {"file": "src/ui/map.ts", "code": "g.world.query(Loot, Transform)", "why": "only when a new game brings a new world"}
+  {"file": "src/ui/map.ts", "code": "g.world.query(Loot, Transform)", "why": "only when a new game brings a new world"},
+  { "file": "src/ui/register/register.ts", "fn": "candle", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/register/register.ts", "fn": "standing", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/register/register.ts", "fn": "when", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/register/register.ts", "fn": "show", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/register/register.ts", "fn": "turn", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/register/register.ts", "fn": "near", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/register/register.ts", "fn": "chapter", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/register/register.ts", "fn": "deed", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/register/register.ts", "fn": "pays", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/register/register.ts", "fn": "dead", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/register/register.ts", "fn": "places", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/register/register.ts", "fn": "name", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/register/dead.ts", "fn": "likeness", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/nights/pictures.ts", "fn": "say", "why": "something was given, or the pointer comes to rest on it" },
+  { "file": "src/ui/nights/tonight.ts", "fn": "free", "why": "a year begins, a point is given, or something was learned" }
 ]

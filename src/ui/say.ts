@@ -35,6 +35,7 @@ export const HINT = {
   stand: { key: 'F', text: 'held down, keeps you standing while you swing.' },
   secondNight: { key: '', text: HINTS.secondNight },
   coats: { key: '', text: HINTS.coats },
+  trade: { key: 'K', text: 'opens your trade. There is a point to spend.' },
 } as const satisfies Record<string, { key: string; text: string; own?: keyof ClassSays['hints'] }>;
 export type HintId = keyof typeof HINT;
 export const HINT_IDS = Object.keys(HINT) as HintId[];
@@ -67,6 +68,8 @@ export function keysOf(cls: number): readonly (readonly [keys: string, what: str
     ['1', 'Chrism'],
     ['Hold F', 'stand still and swing (or Shift)'],
     ['I, Tab or C', 'keepsakes'],
+    ['K', 'your years in the trade'], ['B', 'the register'],
+    ['F', 'by a lamp: take the nearest dish'],
     ['G', 'names on the floor, on or off'],
     ['M', 'map'],
     ['N', 'sound, on or off'],

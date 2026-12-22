@@ -1,4 +1,5 @@
 import { ModelId } from '../ids.ts';
+import { DROWNED, EELWIFE_SPEC, LOCKMAN_SPEC } from './weir.ts';
 
 /**
  * Every number the dead use. Damage and health are for level 1 and grow with `SCALING`.
@@ -45,6 +46,8 @@ export interface EnemySpec {
   attack: AttackSpec; attack2: AttackSpec;
 }
 
+/** For places in the table that belong to nobody who fights by it: the boss, the Late House, the heroes and their company. */
+const nobody = (name: string): EnemySpec => ({ name, hp: 1, armor: 0, radius: 0.4, mass: 1, xp: 0, poise: 1, stagger: 0, walk: 0, run: 0, walkClip: 1, runClip: 1, turn: 0, notice: 0, behind: 1, attack: none, attack2: none });
 const none: AttackSpec = { damage: 0, windup: 1, contact: 1, recover: 0, reach: 0, spread: 0, push: 0, rest0: 1, rest1: 1 };
 
 /** By ModelId. */
@@ -85,13 +88,15 @@ export const ENEMIES: readonly EnemySpec[] = [
     attack: { damage: 28, windup: 1.0, contact: 0.95, recover: 0.8, reach: 2.1, spread: 0, push: 10, rest0: 1.2, rest1: 2 },
     attack2: { damage: 20, windup: 0.8, contact: 0.7, recover: 0.7, reach: 3.3, spread: 1.5, push: 9, rest0: 2.4, rest1: 4 },
   },
+  ...Array.from({ length: ModelId.Drowned - ModelId.Osmer }, () => nobody('Nobody')),
+  DROWNED, EELWIFE_SPEC, LOCKMAN_SPEC,
 ];
 
 /** Per level above the first: health grows faster than damage, so later fights are longer, not unfair. */
 export const SCALING = { hp: 0.45, damage: 0.18, xp: 0.15, poise: 0.12 };
 export const hpAt = (model: number, level: number) => ENEMIES[model]!.hp * (1 + SCALING.hp * (level - 1));
 export const powerAt = (level: number) => 1 + SCALING.damage * (level - 1);
-export const xpAt = (model: number, level: number) => Math.round((model === ModelId.Osmer ? OSMER_STATS.xp : ENEMIES[model]!.xp) * (1 + SCALING.xp * (level - 1)));
+export const xpAt = (model: number, level: number) => Math.round((model === ModelId.Osmer || model === ModelId.Hester ? OSMER_STATS.xp : ENEMIES[model]!.xp) * (1 + SCALING.xp * (level - 1)));
 
 export const PERCEPTION = {
   /** How long the news takes through a pack: nearest first, everyone within about half a second. */
@@ -254,7 +259,7 @@ export const Moment = { Enter: 0, Phase1: 1, Sweep: 2, Phase2: 3, LampsOut: 4, L
 export const FROM_CLASS: readonly number[] = [1, 1, 1, 0.86, 0.8];
 
 /** Those of the dead that are big, whatever the place: they are somebody, and count for more. */
-export const BIG: readonly number[] = [ModelId.Tollman];
+export const BIG: readonly number[] = [ModelId.Tollman, ModelId.Lockman];
 
 /** The well-remembered (docs/NIGHTS.md, 2): how much more of everything they are, and how many come. */
 export const REMEMBERED = {

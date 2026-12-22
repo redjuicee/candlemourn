@@ -2,6 +2,7 @@ import type { World } from '../core/ecs.ts';
 import type { EventBus } from '../core/events.ts';
 import type { Rng } from '../core/math.ts';
 import type { DungeonData, Nav } from '../world/types.ts';
+import type { SetId } from './data/finds.ts';
 import type { Place } from './ids.ts';
 import type { OwnSave } from './save.ts';
 
@@ -26,7 +27,11 @@ export interface Item { name: string; slot: number; rarity: number; level: numbe
   /** Its id among ITEMS or CHERISHED in text.ts: for its picture and for saving. */
   base: string;
   /** Times strengthened, 0 to 5, and how often a line of it was changed. `affixes` already have the steps in them; `first` holds the values before any. */
-  steps: number; changed: number; first: number[] }
+  steps: number; changed: number; first: number[];
+  /** How many of the dead have been finished with it on: only a beloved thing counts. */
+  count: number;
+  /** Whose it was (data/finds.ts), or null. */
+  of: SetId | null }
 
 /** Where an item is, for commands and pages. */
 export const Where = { Bag: 0, Worn: 1, Stash: 2, Shelf: 3, SoldBack: 4 } as const;
@@ -57,6 +62,8 @@ export interface PlayerState {
   stats: Float32Array;
   /** Bits of the worn cherished effects: `hasEffect(ps, EffectBit.houndsAfraid)`. */
   effects: number;
+  /** How much each find is worth to her now, by Find (data/finds.ts); and how many are worth anything. */
+  finds: Float32Array; found: number;
   /** Items lying on the floor; Loot.item is an index into this. Null where the place is free. */
   floorItems: (Item | null)[];
   /** How many of the lit lamps' "last breaths" have been spent (Berrit Oake's Ring). */
@@ -67,6 +74,10 @@ export interface LampState { x: number; z: number; place: Place; lit: boolean; p
 export interface LevelState {
   lamps: LampState[]; arenaLamps: LampState[];
   gatesOpen: Uint8Array; chestsOpen: Uint8Array;
+  /** How much is left of each water of the Weir, by the zones of DungeonData.water: 1 a hand deep, 0 run out (game/water.ts). */
+  water: Float32Array;
+  /** The corn of the Long Field (game/corn.ts): how high each zone stands, 0..1; per cell what has gone down (Mown), empty elsewhere; how many cells ever did; where the ring is growing to; whether the last row goes down. */
+  corn: Float32Array; mown: Uint8Array; felled: number; cornTo: number; rowDown: boolean;
   place: Place; lampsLit: number;
   /** Entity handle of Osmer, or 0. */
   boss: number; bossPhase: number;
@@ -89,6 +100,8 @@ export interface RunState {
   gifts: Uint8Array; order: number[];
   /** The dishes standing there now, how many of them may still be taken, and which lamps (bit 0..2, bit 3 for the first stair) have set out theirs. */
   offers: Offer[]; takes: number; offered: number;
+  /** By lamp + 1 (0 is the first stair): how many may still be taken there once it has set out its dishes; 0 before that and after. Kept, so that closing the page between two takes costs nothing. */
+  owed: number[];
   /** How many of the next things found are sure to be good ones (Under the Stairs, a notice). The loot system counts them down. `treasures`: how many of the next are cherished, whatever `finds` says. */
   finds: number; treasures: number;
   /** Bumped whenever gifts or offers change. */
@@ -115,6 +128,8 @@ export interface HomeState {
   coats: boolean;
   /** She stands at the board by the door (boardAt in systems/home.ts): the notices for the next night. */
   reading: boolean;
+  /** She stands at the register on its lectern (bookAt in systems/home.ts). */
+  booking: boolean;
   /** What each of them has out, by NpcId. Sold things wait in soldBack, newest first, each with what she was paid for it at the same place in soldFor (changed only in game/sold.ts). */
   shelf: Item[][]; soldBack: Item[]; soldFor: number[];
   /** What she dropped when she last went out, or null. */
@@ -183,6 +198,8 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   stashPut(bagIndex: number, uid?: number): void; stashTake(index: number, uid?: number): void;
   /** Sorts bag or stash by slot, then by score. */
   sort(where: Where): void;
+  /** One more step of a knack (game/trade.ts), by its place in knacksOf(cls); and all points back, from Maud, for forgetPrice(g) pennies. */
+  learn(i: number): void; forgetAll(): void;
   /** Ida has said all of tonight's lines. */
   heard(): void;
   /** Stop talking. */

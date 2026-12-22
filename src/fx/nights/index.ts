@@ -3,6 +3,7 @@
  * candle burning down. Everything here reads: `g.run` (offers, gifts, stubs), the Elite component, and these events:
  *   Offered (b, c, x/z), Kindness (c, x/z), Kind (c, a, x/y/z, dx/dz, v), Remembered (a, c, b), TraitDone (a, c, x/z, dx/dz, v, w), Stub (c).
  */
+import { LIKE_KIND } from '../../game/data/finds.ts';
 import { Ev } from '../../core/events.ts';
 import { smooth } from '../../core/math.ts';
 import type { View } from '../../engine/view.ts';
@@ -52,7 +53,8 @@ export class Nights {
     switch (b.type[i]) {
       case Ev.Offered: this.offers.offered(); return true;
       case Ev.Kindness: this.offers.taken(b.x[i]!, b.z[i]!); return true;
-      case Ev.Kind: this.kinds.event(g, i); return true;
+      case Ev.Kind: this.kinds.event(g, i, b.c[i]!); return true;
+      case Ev.Find: { const k = LIKE_KIND[b.c[i]!] ?? -1; if (k >= 0) this.kinds.event(g, i, k); return true; }
       case Ev.Remembered: this.crowned.comes(g, b.a[i]!); return true;
       case Ev.TraitDone: this.crowned.does(g, i); return true;
       case Ev.Stub: { const n = b.c[i]!, less = n < this.s[3]!; this.s[0] = 0; this.s[1] = less ? n + 1 : n; this.s[2] = less ? 1 : -1; this.s[3] = n; return true; }

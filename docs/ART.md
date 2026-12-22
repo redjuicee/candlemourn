@@ -57,6 +57,44 @@ To judge them in motion: `node bench/film.mjs OUT --hero ringer` films everythin
 
 Each of the five has one strong colour under lantern light, which bleaches: keep it dark and saturated (nothing over 0.2 in its second channel for moss and straw), and the white of the Bidder and the guests cold, because the wax is warm.
 
+### The Weir's people
+
+`tools/art/weirfolk.py` (models `lib/weir_people.py`, moves `lib/weir_clips.py`, fists on poles `lib/weir_rig.py`), by the recipe of the abbey's dead: people under wax that has run, one small warm flame on the head, and everything else wet. Only the nights in their own place load them (`modelsFor` in `src/game/ids.ts`). Told apart from above by shape: a great round back with two long pale hands; a green head beside a basket; a long pole over a cape as wide as it is high; a white disc with a flame in the middle.
+
+| id | ModelId | Triangles | Height | Notes |
+| --- | --- | --- | --- | --- |
+| `drowned` | 21 | 2.5k | 1.45, bent | went in with a coat on, and it has filled; hair to the chest, one boot, weed. There may be many at once, so it is the lightest |
+| `eelwife` | 22 | 5.5k | 1.75 | bottle-green scarf, basket of eels on her back, tarred apron, the net in her right hand (`weapon`), its line in her left |
+| `lockman` | 23 | 8k | 2.7 | hood and cape of oilskin, rope across it, a ferry lantern gone out; the boat hook (`weapon`) is 3.75 m |
+| `hester` | 24 | 20k | 2.7 | miller's cap (`cap`), sleeves rolled, wet to the waist, key of the great sluice (`weapon`, 2.1 m). Jaw (`jaw`) for speaking |
+
+Seconds are of the clip at its own speed; **bold** is when the blow lands. Distances are from the middle of the body, straight ahead, at scale 1.
+
+- `drowned`: `idle` 3.0 loop, `walk` 1.13 loop (0.9 m/s), `run` 0.70 loop (2.4 m/s), `hit` 0.3, `alert` 0.6, `attack` 0.9 (one arm over and down, **0.50**, reaches 1.2 m), `attack2` 1.0 (both arms shut round you, **0.55**, 1.2 m; they stay shut until 0.80), `stuck` 1.0 loop (holding on and dragging: play it from 0.70 of `attack2` for as long as the hold lasts), `rise` 1.2 (up through the floor or the water: under it at 0, first hand out at 0.16, on its feet at 1.0), `death` 1.5, `sit` 1.6.
+- `eelwife`: `idle` 3.0 loop, `walk` 0.98 loop (1.1 m/s), `run` 0.60 loop (2.5 m/s), `hit` 0.3, `alert` 0.6, `attack` 1.2 (the net is swung over the scarf, **leaves her hand at 0.60** at 1.6 m height, 0.6 m ahead; what flies from 0.70 on is the game's; she takes the next one off her shoulder at 1.0), `attack2` 1.2 (reels in, empty-handed: **pulls at 0.42 and again at 0.82**), `death` 1.5, `sit` 1.6.
+- `lockman`: `idle` 3.6 loop, `walk` 1.44 loop (1.2 m/s), `run` 1.06 loop, `hit` 0.3, `alert` 0.6, `attack` 1.5 (from his right to his left, the hook a hand above the floor: starts at 0.66, straight ahead at **0.80**, at his left at 1.0; reaches 3.5 m), `attack2` 1.7 (thrust, **the hook is out at 0.80**, 3.8 m; it bites at 0.92 and is home at 1.32: that is when whoever is on it stands before him), `stuck` 1.0 loop (the hook in the floor 2.9 m ahead), `death` 1.7, `sit` 1.7.
+- `hester`, with key and cap: `idle` 3.0 loop, `walk` 1.32 loop (key on the shoulder), `speak` 2.4 loop, `hit` 0.3, `alert` 0.6, `attack` 1.4 (mows with the key, from her right to her left: 0.70 to 0.95, straight ahead at **0.80**, 2.4 m), `attack2` 1.9 (key through the floor in front of her, **1.10**; turned by 1.46), `reach` 1.2 (straight thrust, **0.60**, 2.7 m; the key turns until 0.74), `snuffout` 2.0 (left hand up to the lever of the wheel, 2.6 m up at her left; **down at 1.20**), `summon` 1.6 (calls "Wat", hand beside her mouth: **0.90**).
+- `hester`, third part: `rise` 2.0 is the change (key let go at 0.60, flat on the floor at 1.17, cap off at 1.08 and on the floor at 1.6). After it only the clips without either: `circle` 2.4 loop (stands and feels along the water; her `idle` from here on), `run` 0.86 loop, `stuck` 0.3 (her `hit`), `frenzy` 0.9 loop (right **0.30**, left **0.70**), `kneel` 1.6 (on her knees by 0.8, a face that is not there between her hands; stays), `sit` 2.4 (from there: lets him go past), `death` 1.6.
+
+### The Long Field's people
+
+`tools/art/fieldfolk.py` (models `lib/field_people.py`, moves `lib/field_clips.py`, hands that slide along a scythe and a scarecrow that comes apart `lib/field_rig.py`), by the same recipe, but dry: sacking, corduroy, straw. Only the nights in the Field load them, once `FIELD_DEAD` in `src/game/ids.ts` is on. Dark shapes with one light part each, because the ground there is gold: a bent blue back beside a pale full apron; a black cross, one end of it straw and the other a hand; a pair of shoulders under a long bright blade; a straw disc over two bare arms. The faces are drawn to be seen when somebody looks up.
+
+| id | ModelId | Triangles | Height | Notes |
+| --- | --- | --- | --- | --- |
+| `gleaner` | 25 | 2.1k | 1.2, bent double | rust kerchief, shawl crossed behind, her apron gathered up in her left hand (`sack`), a long right arm. There may be many at once |
+| `crowman` | 26 | 4.3k | 2.2 with its hat | stands on a pole (`pole`), a good coat on it, a flour sack for a face, the right hand real. No legs that carry anything |
+| `mower` | 27 | 6k | 2.5 | leather apron, poppy neckerchief, a stalk to chew; the scythe (`weapon`) is 2.25 m and its blade 1.05 |
+| `harvey` | 28 | 13k | 2.75 with the hat, stooped | straw hat (`cap`) with a poppy in it, arms bare from the shoulder; scythe (`weapon`) 2.65 m, blade 1.25. Jaw (`jaw`) for speaking |
+
+Seconds, bold blows and distances as above. "Right to left" is his own right.
+
+- `gleaner`: `idle` 3.0 loop (picks one up and puts it in), `walk` 0.80 loop (1.2 m/s), `run` 0.47 loop (3.4 m/s), `stuck` 0.47 loop (the same run with the apron hugged in both arms: she has got something), `hit` 0.3, `alert` 0.6, `attack` 0.8 (snatch, **0.45**, 1.2 m, and into the apron at 0.62), `attack2` 1.0 (picks a clod up at 0.19, **leaves her hand at 0.50** at 1.25 m height, 0.75 m ahead), `rise` 1.2 (out of the stubble, 0.6 m high at 0; upright with a hand to the small of her back at 0.72 to 0.84), `death` 1.5, `sit` 1.6.
+- `crowman`: `idle` 3.0 loop (stock still, arms out: the pose nobody looks at twice), and three more to be found in, nothing in them moves: `speak` 0.5 loop (head on one side, one arm hanging from the elbow), `circle` 0.5 loop (both hands out in front of him), `snuffout` 0.5 loop (leaning over you, arms up). Use them in that order as he comes nearer. `walk` 1.20 loop (two hops of the pole, 1.55 m/s), `run` 0.67 loop (3.4 m/s), `hit` 0.3, `alert` 0.6 (the head turns at 0.14, the rest at 0.29), `attack` 1.1 (arms up from 0.24, both down at **0.60**, 1.3 m, bent over until 0.84: that is when to hit him), `attack2` 1.3 (shut from 0.22, thrown open at **0.70**: the birds are the game's, let them leave at 1.7 m height), `death` 1.6 (the coat comes down the pole, the hat rolls, the pole falls at 1.26), `sit` 1.6 (lets his arms down, slides to the foot of the pole).
+- `mower`: `idle` 3.6 loop and `walk` 1.30 loop (1.3 m/s) with the scythe on his shoulder, `run` 0.90 loop (2.5 m/s), `hit` 0.3, `alert` 0.6 (it comes off the shoulder at 0.24 and goes back), `attack` 1.13 (one, right to left: 0.50 to 0.70, straight ahead at **0.60**, 2.3 m), `attack2` 1.13 (two, left to right, the same), `reach` 2.1 (three: wound up by 0.55, **1.00** straight ahead, then right round with it: at his left 1.12, behind him 1.25, at his right 1.40, ahead again 1.70; the scythe is let out through his hands and the end of it goes round at 3.3 m), `stuck` 1.0 loop (the point in the ground 2.2 m ahead), `death` 1.7, `sit` 1.8. To run the three together cut `attack` and `attack2` at 0.90.
+- `harvey`: `idle` 3.6 loop, `walk` 1.40 loop (1.45 m/s) and `run` 0.96 loop (2.6 m/s) with the scythe on his shoulder, `speak` 2.4 loop, `hit` 0.3, `alert` 0.6, `attack` 1.4 (the step is 0.55 to 0.70 and the cut right to left lands at **0.70**, 2.7 m: move him 0.9 m during the step), `attack2` 1.3 (the return, left to right, **0.60**, 2.7 m), `reach` 1.8 (up by 0.66, straight down at **1.00**, the point in the ground 2.7 m ahead, one cell wide; it is free at 1.40), `stuck` 1.2 loop (goes on from 1.0 of `reach` for as long as it stays in: when to hit him), `circle` 2.0 loop (along the row at 0.7 m/s: cuts right to left from 0.25 to 0.95, straight ahead at **0.62**), `snuffout` 2.2 (hand over his eyes from 0.80; the sun goes down a little at **1.20**), `summon` 1.6 (two fingers, the whistle is **0.80** to 1.10), `frenzy` 2.6 (**0.50** right to left, **1.10** left to right, **1.80** right to left with a long step and the scythe let out: 3.4 m; the first two 2.7), `rise` 2.8 (the change to the third part: wipes the blade from 0.80 to 1.60, looks at you at 2.20).
+- `harvey`, the end: `death` 2.0 (puts the scythe down at his right, gently, and goes down on his knees), or `kneel` 2.4 (the same, but he sits: on the ground by 1.86) and from there `sit` 2.8 (takes his hat off at 0.83, has it on his knee at 1.70, looks up). The scythe lies in the same place in all three.
+
 ## Dungeon kit: `public/assets/kit.glb`
 
 One file, one mesh per piece, node names as below, all pieces sharing one material. Origin at the piece's floor centre unless noted. Pieces are drawn instanced.
@@ -73,6 +111,14 @@ The Late House (`tools/art/kit_house.py`), an oak and limewash kitchen: `door_fr
 
 Flames are not modelled; the game draws them. For each piece with a flame, add an empty child named `flame` (or `flame.001`...) at the wick.
 
+The Weir (`tools/art/kit_weir.py`, a file of its own, `kit_weir.glb`, built with `python3 tools/art/kit.py --weir`; its names and footprints are `WEIR_PIECES` and `SOLID` in `src/world/kit.ts`, its triangle ceilings `WEIR_LIMIT` in the script): 49 pieces. Underfoot `deck`, `cobble`, `shingle`, `bed` (2x2 m), `kerb_stone`, `kerb_timber` where water begins; walls `river_wall`, `paling`, `log_wall`, `mill_wall`, `cottage` (2 m long, face towards +Z like the abbey's); towards the river `quay_stone`, `quay_rope`, `post_low`, `post_tall`; `gateway` and `sluice_gate`, which goes down when it opens; and what stands about. `great_wheel` has its origin in its axle, which lies along z, and the game turns it. A night at the Weir loads `kit.glb` as well, for what every place has: lamps, chests, benches, the Late House. The abbey never loads the Weir's.
+
+The Long Field (`tools/art/kit_field.py`, `kit_field.glb`, built with `python3 tools/art/kit.py --field`; names and footprints `FIELD_PIECES` and `SOLID` in `src/world/kit.ts`, triangle ceilings `FIELD_LIMIT` in the script): 50 pieces. Underfoot `stubble_a/b/c` (never turned, so that the rows run on), `track_a/b`, `thresh_a/b`; walls `hedge_a/b`, `barn_wall_a/b/c` under thatch and `barn_wall_d` where the roof came in, `rick_wall_a/b`; near sides `hurdle_a/b`, `bank_low`, `brick_low`; `post_corn`, `post_stub`, `gateposts`, each with a corn dolly; `field_gate`, which swings on its left post when it opens (`SWINGS` in `engine/dungeon.ts`); and what stands about. The corn itself is no piece: `engine/crop.ts` makes it, 76 stalks and 319 triangles to a square metre, and lays stubble over everything beyond the hedges. The evening comes from `Sky.evening()` (a low sun from the left that reaches everywhere) and `FIELD` in `engine/mood.ts`.
+
+Look at the pieces with `python3 tools/art/look.py sheet out.png --field PIECE ...` (dyes do not show there).
+
+Leaves (`willow`, `reeds`) are bright by edge wear, not by a brighter dye: strips that thin catch little light.
+
 The walls, `house_door`, `hearth` and `coat_pegs` have their origin at the foot of the wall's face and stand out towards +Z, like the abbey's walls; the house's walls are 3.72 m tall. Everything else in the house has its origin in the middle of its foot and its front towards +Z. A piece keeps its colour through its layer: wool is `cloth_bone`, warmed to madder by a trace of emission (0.05) and taken dark by soot.
 
 ## Textures: `public/assets/tex/`
@@ -80,6 +126,8 @@ The walls, `house_door`, `hearth` and `coat_pegs` have their origin at the foot 
 Three KTX2 **array** textures, painted at 1024x1024 and shipped at 512x512 (256 pixels to the metre; the camera never sees more), full mip chain, same layer order: `albedo.ktx2` (ETC1S or UASTC, sRGB), `normal.ktx2` (UASTC, linear, +Y up), `orm.ktx2` (r = AO, g = roughness, b = metalness, linear). Each tiles over 2 m. Layers:
 
 0 `slab` worn floor flagstones, 1 `brick` large dressed wall stone, 2 `trim` carved smooth stone, 3 `rough` broken rock and rubble, 4 `wax` old layered wax, 5 `iron` pitted black iron, 6 `wood` old oak, 7 `cloth_bone` for bone, cloth and paper.
+
+The Weir has four more in files of its own, `weir_albedo.ktx2` and so on, which `engine/surfaces.ts` puts behind the eight on a night there: 8 `wet` old timber, 9 `tar` tarred boards, 10 `moss` mossy river stone, 11 `mud`. Same size, same encoding, or they will not join. The Long Field has its own four in the same place, `field_albedo.ktx2` and so on: 8 `straw` laid one way, 9 `earth` baked and cracked, 10 `redbrick`, 11 `board` silver oak.
 
 Keep albedo dark and narrow (stone 0.04 to 0.18 linear), roughness varied: wet, polished walking lines on the slabs are what catches torchlight.
 

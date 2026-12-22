@@ -2,11 +2,15 @@ import { Ev, HitFlag } from '../core/events.ts';
 import { Anim, Corpse, Fighter, Health, Model, Motion, Status, Transform } from './components.ts';
 import { EFFECT, EffectBit } from './data/items.ts';
 import { FROM_CLASS } from './data/enemies.ts';
+import { LOCKMAN } from './data/weir.ts';
 import { KINDNESS, Kind } from './data/nights.ts';
+import { isBoss } from './data/skills.ts';
 import { borne, dealt as boon, ends, hers } from './player/boons.ts';
 import type { Game } from './game.ts';
 import { Clip, ModelId, Side } from './ids.ts';
 import { play } from './anim.ts';
+import { foundBorne, foundDealt, foundFree, foundMissed } from './systems/finds.ts';
+import { stepIn } from './systems/movement.ts';
 
 /** Knockback of the blow that finishes somebody: times the usual, and the least of it in m/s for a body of mass 1. */
 const FINISHING = { push: 1.45, least: 4.5 } as const;
@@ -19,11 +23,16 @@ export function damage(g: Game, target: number, source: number, amount: number, 
   const { world, events } = g;
   if (!world.isAlive(target) || !world.has(target, Health) || world.has(target, Corpse)) return 0;
   const onPlayer = target === g.player;
+  if (onPlayer && g.ps.found > 0 && Health.invuln[target]! > g.time && !g.ps.dead) foundMissed(g, flags);
   if (Health.invuln[target]! > g.time || (onPlayer && (g.ps.godMode || g.ps.dead))) return 0;
-  if (onPlayer) { amount = borne(g, amount, flags); if (amount < 0) return 0; }
-  else if (g.run.order.length > 0 && Fighter.side[target] === Side.Dead && hers(g, source)) amount = ends(g, target, flags) ? Health.hp[target]! / Math.max(0.05, 1 - Health.armor[target]!) + 1 : boon(g, target, amount);
+  if (onPlayer) { amount = borne(g, amount, flags); if (amount < 0) return 0; if (g.ps.found > 0) amount = foundBorne(g, amount); }
+  else if ((g.run.order.length > 0 || g.ps.found > 0) && Fighter.side[target] === Side.Dead && hers(g, source)) {
+    if (g.ps.found > 0) amount = foundDealt(g, target, source, amount, flags);
+    if (g.run.order.length > 0) amount = ends(g, target, flags) ? Health.hp[target]! / Math.max(0.05, 1 - Health.armor[target]!) + 1 : boon(g, target, amount);
+  }
   // Fire comes in small ticks, so only real blows have a floor of 1.
-  if (Model.id[target] === ModelId.Osmer) amount *= FROM_CLASS[g.ps.cls]!;
+  if (isBoss(Model.id[target]!)) amount *= FROM_CLASS[g.ps.cls]!;
+  if (Model.id[target] === ModelId.Lockman && dx * Math.sin(Transform.rot[target]!) + dz * Math.cos(Transform.rot[target]!) > LOCKMAN.behind) amount *= LOCKMAN.back;
   const cut = amount * (1 - Health.armor[target]!), dealt = flags & HitFlag.Burn ? cut : Math.max(1, cut);
   Health.hp[target] = Health.hp[target]! - dealt;
   Health.hurtAt[target] = g.time;
@@ -66,8 +75,8 @@ export function die(g: Game, e: number, by: number, dx: number, dz: number) {
   const i = events.emit(Ev.Death, e, by, Model.id[e], Transform.x[e], 0, Transform.z[e]);
   events.dx[i] = dx; events.dz[i] = dz;
   if (e === g.player) { if (!g.ps.dead) { g.ps.dead = true; events.emit(Ev.PlayerDead, e); play(e, Clip.death, 1, 0.08); } return; }
-  // Osmer does not die: his last phase ends in the naming scene.
-  if (Model.id[e] === ModelId.Osmer) { Health.hp[e] = 1; Health.invuln[e] = Infinity; return; }
+  // Whoever keeps a candle does not die: the last phase ends in the naming scene.
+  if (isBoss(Model.id[e]!)) { Health.hp[e] = 1; Health.invuln[e] = Infinity; return; }
   world.add(e, Corpse);
   Corpse.hold[e] = 2.2;
   Motion.vx[e] = 0; Motion.vz[e] = 0; Motion.ghost[e] = 2;
@@ -82,7 +91,7 @@ export function burn(g: Game, target: number, by: number, dps: number, seconds: 
   Status.burnBy[target] = g.world.ref(by);
 }
 export function slow(g: Game, target: number, multiplier: number, seconds: number) {
-  if (!g.world.has(target, Status)) return;
+  if (!g.world.has(target, Status) || (target === g.player && multiplier < 1 && foundFree(g))) return;
   Status.slow[target] = Status.slowUntil[target]! > g.time ? Math.min(Status.slow[target]!, multiplier) : multiplier;
   Status.slowUntil[target] = Math.max(Status.slowUntil[target]!, g.time + seconds);
 }
@@ -102,5 +111,6 @@ export function spawnFighter(g: Game, model: number, side: number, x: number, z:
   Fighter.side[e] = side; Fighter.power[e] = 1; Fighter.level[e] = 1; Fighter.poise[e] = Fighter.poiseLeft[e] = hp * 0.35;
   Model.id[e] = model; Model.scale[e] = 1; Model.seed[e] = g.rng.next(); Model.flame[e] = side === Side.Dead ? 1 : 0;
   Anim.rate[e] = 1; Anim.loop[e] = 1; Anim.blend[e] = 1;
+  if (g.dungeon.water !== undefined) stepIn(g, e);
   return e;
 }

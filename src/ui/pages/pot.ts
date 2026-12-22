@@ -12,6 +12,7 @@ import { STRENGTHEN } from '../../game/data/home.ts';
 import { afterStrengthen, canChange, changePrice, fits, lineChoices, strengthenPrice } from '../../game/keepsakes.ts';
 import { Page, type Host } from './page.ts';
 import { beads, button, Cell, grid, kindOf as whatIs, outOf, price } from './parts.ts';
+import { TRADE_UI } from '../../game/words/register.ts';
 import { greeting, says } from './people.ts';
 import { PW } from './words.ts';
 
@@ -42,7 +43,7 @@ export class PotPage extends Page {
       h('div', 'job', h('h3', 'lk-head', HOUSE_UI.strengthen, h('span', 'count', HOUSE_UI.strengthenWhat)), this.coatRows, h('div', 'go', this.dipNote, this.dip)),
       h('div', 'job', h('h3', 'lk-head', HOUSE_UI.change, h('span', 'count', PW.chooseLine)), this.lineRows, h('div', 'go', this.could, this.melt)),
       h('div', 'story', h('div', 'lk-rule'), this.effect, this.line2));
-    this.el.append(this.head(h('h2', 'lk-title', npcName(MAUD, 0)), this.said, h('div', 'face', svg(CAMEO[MAUD]!))),
+    this.el.append(this.head(h('h2', 'lk-title', npcName(MAUD, 0)), this.said, h('div', 'face', svg(CAMEO[MAUD]!))), button(TRADE_UI.pot, 'small toyears', () => { uiSound(UiSound.Click); this.host.to('craft'); }),
       h('div', 'body',
         h('div', 'hers', h('h3', 'lk-head', HOUSE_UI.worn), h('div', 'grid worn', ...this.worn.map((c) => c.el)), h('h3', 'lk-head second', HOUSE_UI.bag, this.count), this.bag.el),
         h('div', 'stage', h('div', 'over', this.held, this.name, this.kind, this.coats), svg(POT)),

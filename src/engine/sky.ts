@@ -39,6 +39,13 @@ export class Sky {
     this.size.value.set(side, side);
   }
 
+  /** Out in the Long Field there is no vault: the sun is low, comes from the left, and reaches everywhere that is painted, past the edge of the plan as well. Before anything is built. */
+  evening() {
+    (this.direction.value as Vector3).set(-0.80, 0.50, 0.25).normalize(); // shader-ok: three fixed numbers
+    this.open = true;
+  }
+  private open = false;
+
   paint(holes: SkyHole[]) {
     const n = this.side * TEXELS, data = this.tex.image.data as Uint8Array;
     data.fill(0);
@@ -57,6 +64,7 @@ export class Sky {
             const lane = Math.abs(Math.abs(u) - 0.5) * 2, tip = v < -0.35 ? Math.hypot(lane, (v + 0.35) / 0.65) : Math.max(lane, Math.abs(v));
             k = edge(tip * 1.12);
           } else k = edge(Math.max(Math.abs(u), Math.abs(v)));
+          if (h.shape === 4) { const r = Math.hypot(u, v) + Math.sin(dx * 1.1 + h.x) * Math.sin(dz * 0.9 + h.z) * 0.16; k = Math.max(0, 1 - r); k = k * k * (3 - 2 * k) * 1.25; }
           if (h.shape === 3) k *= Math.abs(((dx * c - dz * s) / 0.55) % 1) > 0.32 && Math.abs(((dx * s + dz * c) / 0.55) % 1) > 0.32 ? 1 : 0.12;
           const i = tz * n + tx;
           data[i] = Math.max(data[i]!, Math.min(255, k * h.strength * 200));
@@ -71,7 +79,8 @@ export class Sky {
   reaches(x: number, z: number, r: number, h: number): boolean {
     const L = this.direction.value as Vector3, n = this.side * TEXELS, data = this.tex.image.data as Uint8Array, k = 1 / Math.max(0.1, L.y);
     for (let up = 0; up <= h; up += 0.5) for (let a = -1; a <= 1; a += 0.5) for (let b = -1; b <= 1; b += 0.5) {
-      const tx = Math.floor((x - L.x * k * up + a * r) * TEXELS), tz = Math.floor((z - L.z * k * up + b * r) * TEXELS);
+      let tx = Math.floor((x - L.x * k * up + a * r) * TEXELS), tz = Math.floor((z - L.z * k * up + b * r) * TEXELS);
+      if (this.open) { tx = Math.max(0, Math.min(n - 1, tx)); tz = Math.max(0, Math.min(n - 1, tz)); }
       if (tx >= 0 && tz >= 0 && tx < n && tz < n && data[tz * n + tx]! > 6) return true;
     }
     return false;

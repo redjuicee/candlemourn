@@ -11,8 +11,8 @@ export interface PieceList {
   lit?: Uint8Array;
 }
 export interface LightSpec { x: number; y: number; z: number; r: number; g: number; b: number; radius: number; kind: 'torch' | 'candle' | 'brazier' | 'vat' | 'cold' | 'lamp' }
-/** An opening above through which the key light falls. Drawn into the light cookie; w, d in metres; shape 0 rectangle, 1 lancet window, 2 round, 3 grate. */
-export interface SkyHole { x: number; z: number; w: number; d: number; rot: number; shape: 0 | 1 | 2 | 3; strength: number }
+/** An opening above through which the key light falls. Drawn into the light cookie; w, d in metres; shape 0 rectangle, 1 lancet window, 2 round, 3 grate, 4 a gap in the clouds. */
+export interface SkyHole { x: number; z: number; w: number; d: number; rot: number; shape: 0 | 1 | 2 | 3 | 4; strength: number }
 export interface SpawnSpec { model: number; x: number; z: number; rot: number; pack: number; room: number; /** what it is doing before it notices the player */ pose: 'idle' | 'wander' | 'lying'; /** the clip it is busy with, when that is not plain idling */ clip?: 'attack' | 'circle' | 'stuck'; /** metres it walks to and fro, with 'wander' */ pace?: number }
 /** One pack of spawns, `id` being SpawnSpec.pack. Its spawns stand together in `DungeonData.spawns`, from `first`. */
 export interface PackSpec {
@@ -30,6 +30,8 @@ export interface InscriptionSpec { x: number; z: number; place: Place; index: nu
 
 export interface DungeonData {
   seed: number;
+  /** AreaId. Missing: the abbey. */
+  area?: number;
   /** Size in 1 m cells. Cell (cx, cz) covers x in [cx, cx+1), z in [cz, cz+1). */
   w: number; h: number;
   /** Tile per cell, row-major. */
@@ -45,8 +47,22 @@ export interface DungeonData {
   pieces: PieceList;
   /** x, z, half width, half depth, rot for each solid prop; half depth 0 means a circle. Movement uses these, `blocked` only has them by whole cells. */
   solids?: Float32Array;
-  /** Height of the floor per cell, 0 but on the eight steps. Movement adds it to Transform.y. */
+  /** Height of the floor per cell, 0 but on the eight steps and under water. Movement adds it to Transform.y. */
   ground?: Float32Array;
+  /**
+   * The Weir: which water stands on a cell, 0 none. 1 to 3 run out when that lamp (0 to 2) is lit, 4 goes down by a third with each
+   * lamp, 5 stays until the end. How much of it is left: `level.water` (game/water.ts). The floor there is SUNK lower (world/kit.ts).
+   */
+  water?: Uint8Array;
+  /** 1 where a net hangs or corn stands: nobody notices anybody through it (`Nav.spies`). Light, bodies and blows go through. */
+  veil?: Uint8Array;
+  /**
+   * The Long Field: which corn stands on a cell, 0 none, as CORN in game/corn.ts names them. How high each zone stands is
+   * `level.corn`, what has gone down `level.mown`. `veil` follows both: it is the one thing in here that changes.
+   */
+  corn?: Uint8Array;
+  /** The Long Field: the last row, its middle and its size along x and z. */
+  row?: { x: number; z: number; w: number; d: number };
   /** x, z, radius for each round light blocker (pillars, statues). */
   pillars: Float32Array;
   lights: LightSpec[];
@@ -78,6 +94,8 @@ export interface Nav {
   lineClear(x0: number, z0: number, x1: number, z1: number, radius: number): boolean;
   /** Straight sight: only full walls block. */
   sight(x0: number, z0: number, x1: number, z1: number): boolean;
+  /** Sight for noticing somebody: nets are in the way too. */
+  spies(x0: number, z0: number, x1: number, z1: number): boolean;
   /** Asks the worker for a path into `slot` (0..7). The answer replaces `path(slot)` a frame or so later and bumps its version. */
   requestPath(slot: number, x0: number, z0: number, x1: number, z1: number, radius: number): void;
   path(slot: number): { version: number; count: number; points: Float32Array };

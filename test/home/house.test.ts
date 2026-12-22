@@ -11,6 +11,7 @@ import { ModelId, NpcId, SkillId } from '../../src/game/ids.ts';
 import { Simulation } from '../../src/game/run.ts';
 import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
+import { BOOK, bookAt, bookStand } from '../../src/game/systems/home.ts';
 import { fireProjectile } from '../../src/game/systems/combat.ts';
 import { onLevelFloor } from '../../src/game/systems/movement.ts';
 import { generate } from '../../src/world/gen.ts';
@@ -170,4 +171,12 @@ test('the five coats: she walks up to them, they are there until she turns away 
   r.click(h.stand[2]!.x, h.stand[2]!.z, g.world.ref(r.who(2))); r.run(6); assert.ok(!g.home.coats); assert.equal(g.home.talking, 2, 'or somebody else is spoken to');
   r.click(h.pegs.x, h.pegs.z, r.door(4)); r.run(6); assert.ok(g.home.coats); assert.equal(g.home.talking, 0);
   r.pass(3); assert.ok(!g.home.inside && !g.home.coats, 'and nobody takes them along');
+});
+
+test('the register on its lectern: walked up to like the board, one of the three at a time', () => {
+  const r = start(3, 2), { g, d } = r, h = d.home!, at = bookAt(h);
+  r.run(0.2); assert.ok(!g.home.booking); assert.equal(d.pieces.piece.filter((p, i) => d.pieceNames[p] === 'lectern' && Math.hypot(d.pieces.x[i]! - at.x, d.pieces.z[i]! - at.z) < 0.01).length, 1, 'it lies on something');
+  r.click(at.x, at.z, r.door(BOOK)); r.run(6); assert.ok(g.home.booking, `${r.at(bookStand(h))} off`); assert.ok(r.at(bookStand(h)) < 0.6); assert.ok(!g.home.reading && !g.home.coats && g.home.talking === 0);
+  g.commands.leave(); r.run(0.1); assert.ok(!g.home.booking);
+  r.click(at.x, at.z, r.door(BOOK)); r.run(0.5); assert.ok(g.home.booking); r.click(h.pegs.x, h.pegs.z, r.door(4)); r.run(7); assert.ok(g.home.coats && !g.home.booking);
 });

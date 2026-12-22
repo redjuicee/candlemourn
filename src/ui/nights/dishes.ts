@@ -24,7 +24,7 @@ const FILL = Array.from({ length: 61 }, (_, i) => String(100 - (i / 60) * 100));
 const RING = '<svg class="fill" viewBox="0 0 36 36"><circle class="bed" cx="18" cy="18" r="15.9155"/><circle class="go" cx="18" cy="18" r="15.9155" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 18 18)"/></svg>';
 
 class Card {
-  readonly el: HTMLElement; readonly spot: Mover; readonly on: Flag; readonly lit: Flag; private readonly under: Flag;
+  readonly el: HTMLElement; readonly spot: Mover; readonly on: Flag; readonly lit: Flag; readonly cap: Flag; private readonly under: Flag;
   private readonly picture = h('i', 'kpic'); private readonly name: Txt; private readonly line: Txt; private readonly whose: Txt; private readonly pips: HTMLElement[] = [];
   private readonly go: SVGCircleElement; private readonly threadAt: Mover; private readonly turn: HTMLElement; private readonly long: Scale;
   kind = -1; offer = -1; private cls = ''; private filled = -1; private deg = -1;
@@ -32,11 +32,11 @@ class Card {
     const name = h('b'), line = h('p'), whose = h('em'), ring = svg(RING), long = h('i'), pips = h('span', 'howmany');
     for (let i = 0; i < 3; i++) { const p = h('i'); pips.append(p); this.pips.push(p); }
     this.go = ring.querySelector('.go')!;
-    const face = h('button', 'face', h('span', 'medal', ring, this.picture), h('span', 'said', h('span', 'top', whose, pips), name, line)); face.type = 'button'; face.tabIndex = -1;
+    const face = h('button', 'face', h('span', 'medal', ring, this.picture), h('span', 'said', h('span', 'top', whose, pips), name, line), h('kbd', 'lk-key', 'F')); face.type = 'button'; face.tabIndex = -1;
     this.turn = h('i', 'turn', long); const thread = h('i', 'thread', this.turn);
     this.el = h('div', 'dish', face); root.append(thread, this.el);
     this.spot = new Mover(this.el); this.threadAt = new Mover(thread); this.long = new Scale(long, 'y');
-    this.on = new Flag(this.el, 'on'); this.under = new Flag(this.el, 'below'); this.lit = new Flag(this.el, 'lit'); this.name = new Txt(name); this.line = new Txt(line); this.whose = new Txt(whose);
+    this.on = new Flag(this.el, 'on'); this.under = new Flag(this.el, 'below'); this.lit = new Flag(this.el, 'lit'); this.cap = new Flag(this.el, 'cap'); this.name = new Txt(name); this.line = new Txt(line); this.whose = new Txt(whose);
     face.addEventListener('pointerenter', () => { pointerOver(PART, true); hover(this); }); face.addEventListener('pointerleave', () => { pointerOver(PART, false); hover(null); });
     face.addEventListener('mousedown', (e) => { e.preventDefault(); if (e.button === 0) take(this); });
   }
@@ -91,6 +91,15 @@ export class Dishes {
     if (this.asked === 0 || g.run.takes > 1) this.asked = 1;
     this.ask.set(g.run.takes > 1 ? NIGHTS_UI.offeredTwo : NIGHTS_UI.offered);
   }
+  /** F: the one that is meant, or else the nearest she could reach in a few steps. True when there was one. */
+  take(g: Game): boolean {
+    if (!this.shown.value || this.going > 0 || this.fight.value) return false;
+    const x = Transform.x[g.player]!, z = Transform.z[g.player]!; let best = this.meant, near = 4.5;
+    if (!best) for (let i = 0; i < this.n; i++) { const d = Math.hypot(x - this.spots[i * 2]!, z - this.spots[i * 2 + 1]!); if (d < near) { near = d; best = this.cards[i]!; } }
+    if (!best || best.offer < 0 || best.offer >= g.run.offers.length) return false;
+    uiSound(UiSound.Click); g.commands.takeKindness(best.offer); return true;
+  }
+  private meant: Card | null = null;
   private letGo() { if (this.over) { this.over = null; pointerOver(PART, false); } }
 
   /** busy: somebody is being hit just now. */
@@ -106,7 +115,9 @@ export class Dishes {
     let lit = this.over, near = 1.05;
     if (!lit) for (let i = 0; i < n; i++) { const dx = g.input.aimX - this.spots[i * 2]!, dz = g.input.aimZ - this.spots[i * 2 + 1]!, d = Math.sqrt(dx * dx + dz * dz); if (d < near) { near = d; lit = this.cards[i]!; } }
     if (!lit) { near = KINDNESS.dishes.take + 0.35; for (let i = 0; i < n; i++) { const dx = x - this.spots[i * 2]!, dz = z - this.spots[i * 2 + 1]!, d = Math.sqrt(dx * dx + dz * dz); if (d < near) { near = d; lit = this.cards[i]!; } } }
-    this.fight.set(busy);
+    this.fight.set(busy); this.meant = lit;
+    // F takes the lit one, or else the nearest: the cap stands on that one.
+    let capped = lit; if (!capped) { near = 4.5; for (let i = 0; i < n; i++) { const dx = x - this.spots[i * 2]!, dz = z - this.spots[i * 2 + 1]!, d = Math.sqrt(dx * dx + dz * dz); if (d < near) { near = d; capped = this.cards[i]!; } } }
     // The row stands over the highest dish, or under the lowest where there is no room above.
     let top = 1e9, low = -1e9, mid = 0;
     for (let i = 0; i < n; i++) { p.at(this.spots[i * 2]!, 0.45, this.spots[i * 2 + 1]!); mid += p.x / n; if (p.y < top) top = p.y; if (p.y > low) low = p.y; }
@@ -122,7 +133,7 @@ export class Dishes {
     for (let i = 0; i < n; i++) {
       const c = this.cards[i]!, X = cx - half + each * (i + 0.5); p.at(this.spots[i * 2]!, 0.3, this.spots[i * 2 + 1]!);
       if (below) c.place(X, foot, p.x, p.y, true); else c.place(X, foot, p.x, p.y - 6 * u, false);
-      c.lit.set(c === lit); c.ring(c.offer >= 0 && c.offer < offers.length ? offers[c.offer]!.held : 0);
+      c.lit.set(c === lit); c.cap.set(c === capped && c.offer >= 0 && !busy); c.ring(c.offer >= 0 && c.offer < offers.length ? offers[c.offer]!.held : 0);
     }
     if (this.asked > 0 && this.asked < 9 && !busy) this.asked += dt;
     this.askOn.set(this.asked > 0 && this.asked < 9 && !busy && this.going <= 0); this.askAt.to(cx, below ? foot + tall + 6 * u : foot - tall - 34 * u);

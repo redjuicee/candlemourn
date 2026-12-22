@@ -130,6 +130,8 @@ export const SOUNDS = S({
   osmerSummon: { len: 3, takes: 1, loud: -18, prio: 8, room: 0.6, make(b) { [38, 45, 50, 51].forEach((n, i) => b.throat({ t: i * 0.12, a: 0.7, hold: 0.7, d: 1.3, f0: midi(n) * (1 + (i - 1.5) * 0.004), vowel: V.oo, vowel2: V.ah, buzz: 0.7, air: 0.25, gain: 0.5 })); b.crumbs(0.8, 1.6, 34, 0.25); } },
   osmerStrike: { len: 0.7, takes: 3, loud: -18, prio: 6, room: 0.25, make(b) { whoosh(b, 0.3, 300, 0.9); thud(b, 0.16, 56, 0.24, 1); b.noise({ t: 0.16, a: 0.002, d: 0.12, type: 'lp', f0: 1100, f1: 260, gain: 0.9 }).drive(1.5); } },
   phase: { len: 5, takes: 1, loud: -15, prio: 9, room: 0.7, make(b) { for (const n of [26, 33, 38, 39]) add(b, bowed(b.sr, midi(n), 4.6, n * 7, { players: 2, attack: 0.05, release: 2.6, bite: 1.5 }), 0.3); b.tone({ a: 0.002, d: 1.6, f0: 90, f1: 32, glide: 0.3, gain: 1.1 }); puff(b, 0, 0.7); } },
+  /** The river coming over the floor: a weight, then the hiss of it running away. */
+  water: { len: 1.7, takes: 3, gap: 0.05, loud: -15, prio: 7, room: 0.45, make(b) { thud(b, 0, 74, 0.2, 0.9); b.noise({ a: 0.02, d: 0.5, type: 'lp', f0: 900, f1: 260, gain: 1.3 }).noise({ t: 0.04, a: 0.09, d: 1.3, type: 'hp', f0: 2300, f1: 3600, gain: 0.3, flutter: 0.5, rate: 13 }); bubbles(b, 0.1, 1.2, 22, 0.35); } },
   /** He speaks in murmurs; the words are on the screen. */
   murmur: { len: 2.1, takes: 5, loud: -23, prio: 8, room: 0.4, make(b, k) {
     const beat = [[0, 0.21, 0.4, 0.75, 0.92], [0, 0.18, 0.5, 0.7], [0, 0.26, 0.42, 0.63, 0.98, 1.15], [0, 0.33, 0.55], [0, 0.16, 0.31, 0.62, 0.8, 1.05, 1.24]][k]!, mouth = [V.oh, V.ah, V.eh, V.oo, V.mm];

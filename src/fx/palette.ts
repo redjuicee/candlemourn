@@ -34,4 +34,4 @@ export const WAX: Rgb = [0.62, 0.52, 0.36];
 export const SMOKE: Rgb = [0.2, 0.19, 0.18];
 export const SOOT: Rgb = [0.05, 0.045, 0.045];
 export const DUST: Rgb = [0.3, 0.27, 0.23];
-export const RARITY: readonly Rgb[] = [[0.55, 0.52, 0.45], [1.7, 0.72, 0.16], [1.7, 1.55, 1.2]];
+export const RARITY: readonly Rgb[] = [[0.55, 0.52, 0.45], [1.7, 0.72, 0.16], [1.7, 1.55, 1.2], [2.1, 0.95, 0.75]];

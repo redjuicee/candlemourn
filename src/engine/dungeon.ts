@@ -1,6 +1,7 @@
 import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Game } from '../game/game.ts';
+import { AreaId } from '../game/ids.ts';
 import type { DungeonData, LightSpec } from '../world/types.ts';
 import { damp, lerp } from '../core/math.ts';
 import { Transform } from '../game/components.ts';
@@ -12,6 +13,8 @@ import type { Presenter, View } from './view.ts';
 import type { Quality } from './quality.ts';
 import type { Sky } from './sky.ts';
 import type { Flames } from './flames.ts';
+import { Crop } from './crop.ts';
+import { Water } from './water.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -33,10 +36,16 @@ const DYES: readonly (readonly [number, number, number])[] = [[0.95, 0.17, 0.14]
 /** Sky.night while the candle burns. */
 const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
-const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|bundle|hanging_lamp)/;
+const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|bundle|hanging_lamp|deck|cobble|shingle|bed|kerb|boy_cap|oars|hatch|reeds|wall_lantern|quay_rope|net_floats|stubble|track|thresh|poppies|grass_tuft|wall_lamp|plates|cider|straw_hat|straw_heap|grain_heap)/;
 /** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
-const FLOOR = /^(floor|house_floor|rug)/;
-const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17 };
+const FLOOR = /^(floor|house_floor|rug|deck|cobble|shingle|bed|stubble|track|thresh)/;
+const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17, ferry_lantern: 0.2, wall_lantern: 0.18, gateway: 0.2, stake_lantern: 0.2, wall_lamp: 0.19, gateposts: 0.2 };
+/** What lets one through: the abbey's grilles go up, Hester's sluices go down into the river. Metres. */
+const GATE_WAY: Record<string, number> = { gate: 3.55, sluice_gate: -2.75 };
+/** The field gate swings on its left post instead: where that is from its middle, and how far it opens, away from whoever comes. */
+const SWINGS = 'field_gate', HINGE = [-1.95, -0.2] as const, OPENS = 1.72;
+/** How fast a mill wheel turns by itself, and once she has let it go, in radians a second. */
+const MILL = 0.16, LET_GO = 0.75;
 /** The tongues of a fire that is more than one wick: offset across and towards the camera, drop and size as shares of the flame's size. */
 const ONE = [0, 0, 0, 1] as const, FIRE = [0, 0, 0.02, 1, 0.13, 0.08, 0.05, 0.58, -0.12, 0.09, 0.04, 0.74, 0.04, 0.2, 0.1, 0.42] as const, PAIR = [0, 0, 0, 1, 0.07, 0.05, 0.02, 0.62, -0.08, 0.04, 0.02, 0.55] as const;
 const TONGUES: Record<string, readonly number[]> = { brazier: FIRE, great_candle: PAIR, vigil_lamp: PAIR, hearth: FIRE };
@@ -51,7 +60,7 @@ export class Dungeon implements Presenter {
   /** Per wick what `Flames.put` reads: x, y, z, size, seed, brightness. */
   private wickData = new Float32Array(0);
   private readonly gateLift: number[] = [];
-  private gateSlots: { batch: Batch; slot: number; gate: number; y: number }[] = [];
+  private gateSlots: { batch: Batch; slot: number; gate: number; y: number; way: number; /** where it stands and how it is turned, for one that swings */ x: number; z: number; rot: number }[] = [];
   private chestSlots: { batch: Batch; slot: number; chest: number; open: boolean }[] = [];
   private lampLights: { id: number; lamp: number }[] = [];
   private lampLevel: number[] = [];
@@ -59,6 +68,10 @@ export class Dungeon implements Presenter {
   private readonly doorLights: { id: number; after: number }[] = [];
   /** The doors to the Late House: the pane that glows, its light, and how far each is open. */
   private readonly homeDoors: { batch: Batch; slot: number; lamp: number; light: number; open: number }[] = [];
+  private water: Water | null = null;
+  private crop: Crop | null = null;
+  /** The mill wheels: which batch, how far round, and how fast. */
+  private wheels: Batch | null = null; private readonly turned = new Float64Array(2);
   /** What she dropped, where she dropped it. */
   private bundle: Batch | null = null; private bundleX = NaN; private bundleZ = NaN;
   private great = 1; private greatLight = -1;
@@ -79,8 +92,8 @@ export class Dungeon implements Presenter {
   visible = 0;
   readonly usesStandIns: boolean;
 
-  static async load(v: View, sky: Sky, flames: Flames) {
-    const [surfaces, kit] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy), loadKit(v.quality.lightModels)]);
+  static async load(v: View, sky: Sky, flames: Flames, area = 0) {
+    const [surfaces, kit] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy, area), loadKit(v.quality.lightModels, area)]);
     return new Dungeon(v, sky, flames, surfaces, kit);
   }
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece) {
@@ -88,7 +101,7 @@ export class Dungeon implements Presenter {
     this.usesStandIns = surfaces.generated;
     this.material = this.makeMaterial(v.quality, false, v.time); this.ground = this.makeMaterial(v.quality, true, v.time);
   }
-  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm]; }
+  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : [])]; }
 
   private makeMaterial(quality: Quality, floor: boolean, time: N): MeshStandardNodeMaterial {
     const m = solid(quality), { detail } = quality;
@@ -147,8 +160,9 @@ export class Dungeon implements Presenter {
     return m;
   }
 
-  init(v: View, g: Game) { this.build(v, g.dungeon); }
-  reset(v: View, g: Game) { this.build(v, g.dungeon); }
+  init(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
+  reset(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
+  private flood(v: View, g: Game) { this.water?.dispose(v); this.water = g.dungeon.water ? new Water(v, g, this.sky, g.dungeon) : null; this.crop?.dispose(v); this.crop = g.dungeon.corn ? new Crop(v, g, this.sky, this.kit, this.ground) : null; }
 
   private build(v: View, d: DungeonData) {
     for (const b of this.batches) { v.scene.remove(b.mesh); b.mesh.dispose(); }
@@ -183,7 +197,7 @@ export class Dungeon implements Presenter {
           this.wicks.push({ x: pos.x + side + near, y: pos.y - tongues[t + 2]! * size, z: pos.z - side + near, size: size * tongues[t + 3]!, seed: (x * 12.9898 + z * 78.233 + f + t * 0.37) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle' });
         }
       }
-      if (b.name === 'gate') { const gate = nearest(d.gates, x, z, 3); if (gate >= 0) this.gateSlots.push({ batch: b, slot: k, gate, y }); }
+      if (GATE_WAY[b.name] !== undefined || b.name === SWINGS) { const gate = nearest(d.gates, x, z, 3); if (gate >= 0) this.gateSlots.push({ batch: b, slot: k, gate, y, way: GATE_WAY[b.name] ?? 0, x, z, rot }); }
       if (b.name === 'door_light' && d.home) { const lamp = nearest(d.home.doors, x, z, 0.5); if (lamp >= 0) { b.shown[k] = 0; b.burns[k * 2] = 0; this.homeDoors.push({ batch: b, slot: k, lamp, light: -1, open: LATE }); } }
       if (b.name === 'chest' || b.name === 'chest_open') { const chest = nearest(d.chests, x, z, 1.5); if (chest >= 0) this.chestSlots.push({ batch: b, slot: k, chest, open: b.name === 'chest_open' }); }
     }
@@ -192,6 +206,7 @@ export class Dungeon implements Presenter {
     for (const b of this.batches) v.scene.add(b.mesh);
     this.bundle = batchOf.find((b) => b.name === 'bundle' && b.count > 0) ?? null; this.bundleX = NaN;
     if (this.bundle) this.bundle.shown[0] = 0;
+    this.wheels = batchOf.find((b) => b.name === 'great_wheel' && b.count > 0) ?? null;
     this.gateLift.length = 0; d.gates.forEach(() => this.gateLift.push(0));
     this.lampLevel = lamps.map(() => 0);
 
@@ -256,7 +271,8 @@ export class Dungeon implements Presenter {
       if (was === open) continue;
       const now = open ? Math.min(1, was + dt / 1.6) : Math.max(0, was - dt / 0.5);
       this.gateLift[s.gate] = now;
-      s.batch.matrices[s.slot * 16 + 13] = s.y + now * now * (3 - 2 * now) * 3.55;
+      const eased = now * now * (3 - 2 * now);
+      if (s.way === 0) this.swing(s.batch.matrices, s.slot * 16, s.x, s.z, s.rot, eased * OPENS); else s.batch.matrices[s.slot * 16 + 13] = s.y + eased * s.way;
       if (now === open) v.lights.invalidateShadows(s.batch.x[s.slot]!, s.batch.z[s.slot]!);
       this.dirty = true;
     }
@@ -279,8 +295,8 @@ export class Dungeon implements Presenter {
     }
 
     this.great = damp(this.great, level.state === 'ended' ? 0 : 1, level.state === 'ended' ? 2.4 : 4, dt);
-    // First the great flame, then the hall after it.
-    v.lights.hush = level.state === 'ended' ? damp(v.lights.hush, this.great < 0.25 ? 0.1 : 1, 1.1, dt) : 1;
+    // First the great flame, then the hall after it. At the Weir nothing goes dark: the river goes by, and every lamp burns up.
+    v.lights.hush = level.state === 'ended' ? damp(v.lights.hush, g.run.area === AreaId.Weir ? 1.3 : this.great < 0.25 ? 0.1 : 1, 1.1, dt) : 1;
     this.sky.night.value = NIGHT * (1.3 - 0.3 * v.lights.hush);
     for (let i = 0; i < this.wicks.length; i++) {
       const w = this.wicks[i]!, k = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.after > level.lampsLit ? 0 : w.great ? this.great : v.lights.hush < 1 ? v.lights.hush : 1, o = w.slot * 2, B = w.batch.burns;
@@ -288,6 +304,9 @@ export class Dungeon implements Presenter {
     }
     if (this.dirty || Math.abs(v.focusX - this.lastX) + Math.abs(v.focusZ - this.lastZ) > 1) { this.gather(v); this.lastX = v.focusX; this.lastZ = v.focusZ; this.dirty = false; }
 
+    if (this.wheels) this.turn(this.wheels, level.state === 'ended' ? 0 : level.bossPhase >= 2 ? LET_GO : MILL, dt);
+    if (this.water) this.water.frame(v, g, dt);
+    if (this.crop) this.crop.frame(v, g, dt, this.reach);
     this.greatAt.value.z = this.great;
     if (this.greatLight >= 0) v.lights.level[this.greatLight] = this.great;
     const W = this.wickData, hush = v.lights.hush;
@@ -300,6 +319,26 @@ export class Dungeon implements Presenter {
     }
   }
 
+  /** Turns a gate by `a` round its hinge, in the matrix at `o`. */
+  private swing(M: Float32Array, o: number, x: number, z: number, rot: number, a: number) {
+    const hx = HINGE[0], hz = HINGE[1], c = Math.cos(a), s = Math.sin(a), dx = hx - (hx * c + hz * s), dz = hz - (hz * c - hx * s), C = Math.cos(rot), S = Math.sin(rot), ct = Math.cos(rot + a), st = Math.sin(rot + a);
+    M[o] = ct; M[o + 2] = -st; M[o + 8] = st; M[o + 10] = ct; M[o + 12] = x + dx * C + dz * S; M[o + 14] = z + dz * C - dx * S;
+  }
+  /** Turns the wheels round their axles (their own z), in what is drawn: where they stand in `matrices` stays as it was laid. */
+  private turn(b: Batch, speed: number, dt: number) {
+    const t = this.turned; t[1] = damp(t[1]!, speed, 0.8, dt); t[0] = (t[0]! + t[1]! * dt) % (Math.PI * 2);
+    if (b.mesh.count === 0) return;
+    const out = b.mesh.instanceMatrix.array as Float32Array, src = b.matrices, c = Math.cos(t[0]!), s = Math.sin(t[0]!);
+    let n = 0;
+    for (let casts = 1; casts >= 0; casts--) for (let k = 0; k < b.count && n < b.mesh.count; k++) {
+      if (b.casts[k] !== casts || !this.near[k]) continue;
+      const o = n++ * 16, q = k * 16;
+      for (let j = 0; j < 3; j++) { const X = src[q + j]!, Y = src[q + 4 + j]!; out[o + j] = X * c + Y * s; out[o + 4 + j] = Y * c - X * s; }
+    }
+    b.mesh.instanceMatrix.clearUpdateRanges(); b.mesh.instanceMatrix.addUpdateRange(0, n * 16); b.mesh.instanceMatrix.needsUpdate = true;
+  }
+  /** Which mill wheels are in the picture. */
+  private readonly near = new Uint8Array(16);
   /** The camera looks along (-x, -z), so the visible floor is a rectangle turned 45 degrees. */
   private inView(v: View, x: number, z: number, margin: number) {
     const dx = x - v.focusX, dz = z - v.focusZ, right = (dx - dz) * Math.SQRT1_2, ahead = -(dx + dz) * Math.SQRT1_2, k = this.reach;
@@ -313,10 +352,12 @@ export class Dungeon implements Presenter {
     for (let i = 0; i < this.batches.length; i++) {
       const b = this.batches[i]!, out = b.mesh.instanceMatrix.array as Float32Array, src = b.matrices, burn = b.burn.array as Float32Array;
       let n = 0;
+      if (b === this.wheels) this.near.fill(0);
       // Those with a shadow come first, so that the shadow pass can stop after them.
       for (let casts = 1; casts >= 0; casts--) {
         for (let k = 0; k < b.count; k++) {
-          if (!b.shown[k] || b.casts[k] !== casts || !this.inView(v, b.x[k]!, b.z[k]!, 5)) continue;
+          if (!b.shown[k] || b.casts[k] !== casts || !this.inView(v, b.x[k]!, b.z[k]!, b === this.wheels ? 9 : 5)) continue;
+          if (b === this.wheels) this.near[k] = 1;
           const o = n++ * 16, s = k * 16;
           for (let j = 0; j < 16; j++) out[o + j] = src[s + j]!;
           burn[(n - 1) * 2] = b.burns[k * 2]!; burn[(n - 1) * 2 + 1] = b.burns[k * 2 + 1]!;
@@ -329,5 +370,5 @@ export class Dungeon implements Presenter {
     }
   }
   /** Shows at least one of everything, so the loading screen can compile and upload it all. */
-  showAll() { for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.dirty = true; }
+  showAll() { for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.crop?.showAll(); this.dirty = true; }
 }

@@ -48,7 +48,7 @@ class Scene:
             self.parts.append(flame_mesh(f, size))
             self.pts.append((*(f + (0, .12 * size, 0)), .16 * size, .068 * size, .020 * size))
 
-    def shoot(self, path, target, width, size, el=50, az=0, persp=0, suns=None, amb=(.10, .125, .18), ss=2, exposure=.42):
+    def shoot(self, path, target, width, size, el=50, az=0, persp=0, suns=None, amb=(.10, .125, .18), ss=2, exposure=.42, floor=(.034, .035, .041)):
         o, A = 0, [[], [], [], [], []]
         for p in self.parts:
             for i in range(4):
@@ -79,7 +79,7 @@ class Scene:
         f32 = lambda x: np.ascontiguousarray(x, np.float32)
         ptr = lambda x: x.ctypes.data_as(ctypes.c_void_p)
         img = np.zeros((h, w, 3), np.float32)
-        arr = [f32(cam), f32(target + v * persp), f32(v), f32(S), f32(SM), f32(self.pts or np.zeros((1, 6))), f32(amb), f32((.034, .035, .041, .62))]
+        arr = [f32(cam), f32(target + v * persp), f32(v), f32(S), f32(SM), f32(self.pts or np.zeros((1, 6))), f32(amb), f32((*floor, .62))]
         lib().render(ptr(P), ptr(N), ptr(C), ptr(M), len(P), ptr(T), len(T), ptr(arr[0]), ctypes.c_float(persp), ptr(arr[1]), ptr(arr[2]), w, h,
                      ptr(arr[3]), len(S), ptr(arr[4]), sn, ptr(arr[5]), len(self.pts), ptr(arr[6]), ptr(arr[7]), ptr(img))
         x = np.maximum(img, 0) * exposure

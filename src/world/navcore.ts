@@ -22,6 +22,7 @@ export class NavCore {
   private readonly field: Float32Array;
   private readonly open: Float32Array;
   private readonly opaque: Uint8Array;
+  private readonly veil: Uint8Array | undefined;
   private readonly gateBox: Float32Array;
   private readonly gateOpen: Uint8Array;
   // Path nodes, 50 cm apart.
@@ -48,7 +49,7 @@ export class NavCore {
     this.gw = w * FS / NODE + 1; this.gh = h * FS / NODE + 1;
     const n = this.sw * this.sh, g = this.gw * this.gh;
     this.open = new Float32Array(n); this.field = new Float32Array(n);
-    this.opaque = d.opaque.slice();
+    this.opaque = d.opaque.slice(); this.veil = d.veil;
     this.cost = new Float32Array(g); this.from = new Int32Array(g); this.mark = new Uint32Array(g); this.aims = new Uint32Array(g);
     this.heap = new Int32Array(g * 4); this.heapF = new Float32Array(g * 4); this.trail = new Int32Array(g);
     this.flow = new Uint16Array(g).fill(UNREACHED); this.entryNode = new Int32Array(g * 8); this.entryNext = new Int32Array(g * 8);
@@ -187,7 +188,10 @@ export class NavCore {
       t = Math.min(len, t + Math.max(0.12, d - radius));
     }
   }
-  sight(x0: number, z0: number, x1: number, z1: number): boolean {
+  sight(x0: number, z0: number, x1: number, z1: number): boolean { return this.look(x0, z0, x1, z1, undefined); }
+  /** The same with the nets in the way, but not the one that either of them stands in. */
+  spies(x0: number, z0: number, x1: number, z1: number): boolean { return this.look(x0, z0, x1, z1, this.veil); }
+  private look(x0: number, z0: number, x1: number, z1: number, veil: Uint8Array | undefined): boolean {
     const { w, h, opaque } = this;
     let x = Math.floor(x0), z = Math.floor(z0);
     const ex = Math.floor(x1), ez = Math.floor(z1), dx = x1 - x0, dz = z1 - z0, sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
@@ -196,6 +200,7 @@ export class NavCore {
     for (let i = 0; i < 400; i++) {
       if (x < 0 || z < 0 || x >= w || z >= h || opaque[z * w + x]) return false;
       if (x === ex && z === ez) return true;
+      if (veil !== undefined && i > 0 && veil[z * w + x] === 1) return false;
       if (tx < tz) { x += sx; tx += ax; } else { z += sz; tz += az; }
     }
     return false;

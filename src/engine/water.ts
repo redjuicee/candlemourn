@@ -1,0 +1,214 @@
+import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DataTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, NodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RepeatWrapping, RGBAFormat, RGFormat, UnsignedByteType, Vector2, Vector4, ZeroFactor } from 'three/webgpu';
+import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, length, max, mix, reflect, saturate, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from './tsl.ts';
+import type { Game } from '../game/game.ts';
+import type { DungeonData } from '../world/types.ts';
+import { Rng, clamp } from '../core/math.ts';
+import type { Query } from '../core/ecs.ts';
+import { Corpse, Fighter, Model, Motion, Transform } from '../game/components.ts';
+import { waterAt } from '../game/water.ts';
+import { RIVER, SUNK } from '../world/kit.ts';
+import type { View } from './view.ts';
+import type { Sky } from './sky.ts';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type N = any;
+
+/** How far under the dry floor the water stands, and how far it goes down when it runs out: just below its bed. */
+const TOP = -0.055, DOWN = SUNK + 0.05;
+/** The pond of rings round the camera: cells on a side (a power of two), metres to a cell. It wraps round, so it follows without being copied. */
+const POND = 128, STEP = 0.24;
+/** Metres a ring runs in a second, what is left of it after a sixtieth, and how steep a slope of 1 in the texture is. */
+const SPEED = 2.1, FADE = 0.978, STEEP = 0.5;
+/** Where the moon is seen in it: to the right and far, above whatever is being fought. */
+const MOON: readonly [number, number, number] = [-0.40, 0.76, -0.51];
+
+/** A tile of small waves as slopes, made once: some 60 sines that all fit the tile, short ones low. */
+function waves(anisotropy: number): DataTexture {
+  const n = 256, rng = new Rng(4711), sum = new Float32Array(n * n * 2), wave = new Float32Array(n), data = new Uint8Array(n * n * 2);
+  for (let i = 0; i < n; i++) wave[i] = Math.cos((i / n) * Math.PI * 2);
+  for (let k = 0; k < 60; k++) {
+    const long = 2 + Math.pow(rng.next(), 1.6) * 17, a = rng.range(0, Math.PI * 2), kx = Math.round(Math.cos(a) * long), kz = Math.round(Math.sin(a) * long), q = Math.hypot(kx, kz), phase = rng.int(0, n - 1);
+    if (q < 1) continue;
+    const s = Math.pow(q, -0.8);
+    for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) { const v = wave[(kx * x + kz * z + phase) & (n - 1)]! * s, o = (z * n + x) * 2; sum[o] = sum[o]! + (kx / q) * v; sum[o + 1] = sum[o + 1]! + (kz / q) * v; }
+  }
+  for (let i = 0; i < sum.length; i++) data[i] = clamp(sum[i]! * 42 + 128, 0, 255);
+  const t = new DataTexture(data, n, n, RGFormat, UnsignedByteType);
+  t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = anisotropy; t.needsUpdate = true;
+  return t;
+}
+
+/**
+ * All the water of a place in one draw: the river round everything, and what stands on the floors. It is dark, and says where it is
+ * by what shines in it: the moon, and every flame that stands near. Bodies walking in it push a small sheet of
+ * water on the main thread (16 000 cells, about a seventh of a millisecond a frame, and nothing while it lies still), which is read back as slopes.
+ */
+export class Water {
+  private readonly mesh: Mesh;
+  private readonly pond: DataTexture;
+  private readonly slopes = new Uint8Array(POND * POND * 2);
+  private now = new Float32Array(POND * POND);
+  private was = new Float32Array(POND * POND);
+  private readonly corner = new Int32Array(2);
+  /** Time not yet run, and how much still moves. */
+  private readonly state = new Float64Array(2);
+  private readonly shore: DataTexture;
+  private readonly low = [uniform(new Vector4()), uniform(new Vector2())] as [N, N];
+  private readonly focus = uniform(new Vector2()) as N;
+  private readonly people: Query;
+
+  constructor(v: View, g: Game, sky: Sky, d: DungeonData) {
+    this.people = g.world.query(Transform, Motion, Fighter, Model);
+    this.pond = new DataTexture(this.slopes, POND, POND, RGFormat, UnsignedByteType);
+    this.pond.wrapS = this.pond.wrapT = RepeatWrapping; this.pond.magFilter = this.pond.minFilter = LinearFilter; this.slopes.fill(128); this.pond.needsUpdate = true;
+    this.shore = banks(d);
+    this.mesh = new Mesh(sheet(d), this.material(v, sky, waves(Math.min(4, v.quality.anisotropy)), d));
+    this.mesh.name = 'water'; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
+    v.scene.add(this.mesh);
+  }
+  get textures() { return [this.pond, this.shore]; }
+  dispose(v: View) { v.scene.remove(this.mesh); this.mesh.geometry.dispose(); (this.mesh.material as NodeMaterial).dispose(); this.pond.dispose(); this.shore.dispose(); }
+
+  private material(v: View, sky: Sky, small: DataTexture, d: DungeonData): NodeMaterial {
+    const m = new NodeMaterial(), t: N = v.time;
+    m.name = 'water';
+    m.transparent = true; m.depthWrite = true; m.depthTest = true;
+    // The picture's alpha belongs to the effects (Pipeline.notHero), so it stays as it is.
+    m.blending = CustomBlending; m.blendEquation = AddEquation; m.blendSrc = OneFactor; m.blendDst = OneMinusSrcAlphaFactor; m.blendSrcAlpha = ZeroFactor; m.blendDstAlpha = OneFactor;
+    const at: N = attribute('position', 'vec3'), zone: N = attribute('zone', 'float');
+    const [a, b] = this.low;
+    const world: N = Fn(() => {
+      const is = (z: number): N => zone.sub(z).abs().lessThan(0.5).select(1, 0);
+      const down: N = is(1).mul(a.x).add(is(2).mul(a.y)).add(is(3).mul(a.z)).add(is(4).mul(a.w)).add(is(5).mul(b.x));
+      return vec3(at.x, at.y.sub(down.mul(DOWN)), at.z);
+    })();
+    m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(world, 1));
+    const p: N = varying(world, 'vWaterAt'), river: N = varying(zone.lessThan(0.5).select(float(1), float(0)), 'vRiver');
+    m.fragmentNode = Fn(() => {
+      const x: N = p.xz.toVar(), bank: N = texture(this.shore, x.div(vec2(d.w, d.h))).toVar(); // shader-ok: the size of the level
+      // How near the edge is: close by, and within a stride.
+      const near: N = mix(bank.x, bank.z, river).toVar(), wide: N = mix(bank.y, bank.w, river).toVar();
+      // Laid out as the camera sees it, across and away, and longer across: so the light lies on it in strokes and not in nets.
+      const lie: N = vec2(x.x.sub(x.y), x.x.add(x.y)).mul(Math.SQRT1_2).toVar();
+      const s1: N = texture(small, lie.mul(vec2(0.115, 0.215)).add(vec2(t.mul(0.011), t.mul(0.019)))).xy.sub(0.502);
+      const s2: N = texture(small, lie.mul(vec2(0.31, 0.63)).add(vec2(t.mul(-0.027), t.mul(0.021)))).xy.sub(0.502).toVar();
+      const ring: N = texture(this.pond, x.div(POND * STEP)).xy.sub(0.502).mul(smoothstep(11.5, 14.6, max(x.x.sub(this.focus.x).abs(), x.y.sub(this.focus.y).abs())).oneMinus()).toVar();
+      const own: N = s1.mul(0.25).add(s2.mul(0.18)).mul(mix(float(0.62), float(1), river)).toVar();
+      const slope: N = vec2(own.x.add(own.y), own.y.sub(own.x)).mul(Math.SQRT1_2).add(ring.mul(STEEP * 2)).toVar();
+      const n: N = vec3(slope.x.negate(), 1, slope.y.negate()).toVar(); n.divAssign(length(n)); // shader-ok: its middle number is 1
+      const V: N = cameraPosition.sub(p).toVar(); V.divAssign(max(length(V), 0.01));
+      const nv: N = saturate(dot(n, V)).toVar(), gloss: N = nv.oneMinus().pow2().toVar(); gloss.assign(gloss.mul(gloss).mul(0.75).add(0.05));
+      // The sky in it: nearly black overhead, bottle green low down, and the moon behind thin cloud.
+      const R: N = reflect(V.negate(), n).toVar(), to: N = saturate(dot(R, vec3(...unit(MOON)))).toVar(), to8: N = to.pow(20).toVar();
+      const cloud: N = sin(R.x.mul(9).add(R.z.mul(5))).mul(sin(R.z.mul(11).sub(R.x.mul(4)))).mul(0.25).add(0.75);
+      const heaven: N = mix(vec3(0.16, 0.40, 0.33), vec3(0.035, 0.085, 0.085), saturate(R.y)).mul(cloud).add(vec3(0.42, 0.80, 0.68).mul(to8.mul(mix(float(0.7), float(1.3), river)))).add(vec3(0.86, 1.0, 0.86).mul(to.pow(700)).mul(mix(float(9), float(17), river))).toVar();
+      const inMoon: N = sky.opening(p).toVar(), fade: N = smoothstep(6, 22, length(x.sub(sky.focus))).oneMinus().mul(0.55).add(0.45);
+      // Walls and banks stand in it upside down: a dark hem along every edge.
+      const hem: N = smoothstep(0.1, 0.62, wide).mul(mix(float(0.45), float(0.8), river)).oneMinus().toVar();
+      const shine: N = heaven.mul(gloss).mul(hem).mul(inMoon.mul(1.1).add(0.8)).mul(fade).toVar();
+      const inside: N = vec3(0.10, 0.17, 0.17).mul(fade).mul(sky.night).mul(0.42).add(vec3(0.62, 0.95, 0.85).mul(inMoon).mul(mix(float(0.55), float(0.3), river))).toVar();
+      v.lights.forEach(p, { characters: true }, (l: N, light: N) => {
+        const L: N = l.div(max(length(l), 0.02)).toVar(), H: N = L.add(V).toVar(); H.divAssign(max(length(H), 0.01));
+        const nh: N = saturate(dot(n, H)).toVar(), k: N = nh.pow(90).toVar();
+        inside.addAssign(light.mul(saturate(L.y)).mul(0.30));
+        // A bright heart and a long broken streak round it.
+        shine.addAssign(light.mul(k.mul(0.10).add(k.mul(k).mul(k).mul(k).mul(k).mul(0.55))));
+      });
+      const silt: N = texture(small, x.mul(0.061)).x, scum: N = smoothstep(0.50, 0.60, near.add(silt.sub(0.5).mul(0.34)).add(s2.x.mul(0.2))).toVar();
+      // Bottle green where light gets into it, tar where none does; a pale line of scum along its edges.
+      const body: N = mix(vec3(0.007, 0.032, 0.025), vec3(0.016, 0.046, 0.032), smoothstep(0.15, 0.55, wide)).add(vec3(0.085, 0.125, 0.092).mul(scum));
+      const deep: N = mix(mix(float(0.86), float(0.60), smoothstep(0.12, 0.6, near)), float(1), river).add(scum.mul(0.15)).toVar(); deep.assign(saturate(deep));
+      return vec4(body.mul(inside).mul(deep).add(shine), deep);
+    })();
+    return m;
+  }
+
+  /** `dt` in seconds of the picture. Nothing here makes anything. */
+  frame(v: View, g: Game, dt: number) {
+    const w = g.level.water, low = this.low[0].value as Vector4;
+    low.set(1 - w[1]!, 1 - w[2]!, 1 - w[3]!, 1 - w[4]!); (this.low[1].value as Vector2).set(1 - w[5]!, 0);
+    // The middle of the picture lies a little ahead of what the camera looks at.
+    const fx = v.focusX - 2, fz = v.focusZ - 2; (this.focus.value as Vector2).set(fx, fz);
+    this.follow(Math.floor(fx / STEP) - POND / 2, Math.floor(fz / STEP) - POND / 2);
+    const st = this.state;
+    st[0] = Math.min(0.05, st[0]! + dt);
+    let ran = false;
+    while (st[0]! >= 1 / 60) { st[0] = st[0]! - 1 / 60; this.push(g); if (st[1]! > 0) { this.run(); ran = true; } }
+    if (ran) { this.write(); this.pond.needsUpdate = true; }
+  }
+  /** Clears the rows and columns the pond comes to stand on when it moves along. */
+  private follow(x: number, z: number) {
+    const c = this.corner, dx = x - c[0]!, dz = z - c[1]!, { now, was } = this, M = POND - 1;
+    if (dx === 0 && dz === 0) return;
+    c[0] = x; c[1] = z;
+    if (Math.abs(dx) >= POND || Math.abs(dz) >= POND) { now.fill(0); was.fill(0); return; }
+    for (let i = 0; i < Math.abs(dx); i++) { const k = (dx > 0 ? x + POND - 1 - i : x + i) & M; for (let j = 0; j < POND; j++) now[j * POND + k] = was[j * POND + k] = 0; }
+    for (let i = 0; i < Math.abs(dz); i++) { const k = ((dz > 0 ? z + POND - 1 - i : z + i) & M) * POND; for (let j = 0; j < POND; j++) now[k + j] = was[k + j] = 0; }
+  }
+  /** Everybody who stands in it and moves lifts and drops the water where they are, twice a second. */
+  private push(g: Game) {
+    const { people, now, corner } = this, M = POND - 1, time = g.time;
+    for (let i = 0; i < people.count; i++) {
+      const e = people.ids[i]!, x = Transform.x[e]!, z = Transform.z[e]!, cx = Math.round(x / STEP), cz = Math.round(z / STEP);
+      if (cx - corner[0]! < 2 || cz - corner[1]! < 2 || cx - corner[0]! > POND - 3 || cz - corner[1]! > POND - 3) continue;
+      if (Model.hidden[e] || g.world.has(e, Corpse) || waterAt(g, x, z) < 0.15) continue;
+      const mx = x - Transform.px[e]!, mz = z - Transform.pz[e]!, v = Math.min(5, Math.sqrt(mx * mx + mz * mz) * 60);
+      // Somebody who only stands there still breathes.
+      const by = (v > 0.15 ? 0.010 + v * 0.0075 : 0.0022) * Math.sin(time * (v > 0.15 ? 15 : 5) + e * 2.4);
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const o = ((cz + b) & M) * POND + ((cx + a) & M); now[o] = now[o]! + by * (a === 0 && b === 0 ? 1.6 : a === 0 || b === 0 ? 0.8 : 0.4); }
+      this.state[1] = 240;
+    }
+  }
+  private run() {
+    const { now, was } = this, M = POND - 1, k = (SPEED / 60 / STEP) ** 2;
+    for (let z = 0; z < POND; z++) {
+      const up = ((z - 1) & M) * POND, mid = z * POND, down = ((z + 1) & M) * POND;
+      for (let x = 0; x < POND; x++) {
+        const h = now[mid + x]!;
+        const to = (h + (h - was[mid + x]!) + k * (now[up + x]! + now[down + x]! + now[mid + ((x - 1) & M)]! + now[mid + ((x + 1) & M)]! - 4 * h)) * FADE;
+        // Numbers next to nothing take a processor ten times as long as nothing.
+        was[mid + x] = to < 1e-7 && to > -1e-7 ? 0 : to;
+      }
+    }
+    this.now = was; this.was = now; this.state[1] = this.state[1]! - 1;
+  }
+  private write() {
+    const { now, slopes } = this, M = POND - 1, k = 127 / STEEP / (2 * STEP);
+    for (let z = 0; z < POND; z++) {
+      const up = ((z - 1) & M) * POND, mid = z * POND, down = ((z + 1) & M) * POND;
+      for (let x = 0; x < POND; x++) {
+        const a = (now[mid + ((x + 1) & M)]! - now[mid + ((x - 1) & M)]!) * k + 128, b = (now[down + x]! - now[up + x]!) * k + 128, o = (mid + x) * 2;
+        slopes[o] = a < 0 ? 0 : a > 255 ? 255 : a; slopes[o + 1] = b < 0 ? 0 : b > 255 ? 255 : b;
+      }
+    }
+  }
+}
+function unit(v: readonly [number, number, number]): [number, number, number] { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; }
+
+/** The river as one big square, and a square for every stretch of flooded floor along x. */
+function sheet(d: DungeonData): BufferGeometry {
+  const at: number[] = [], zone: number[] = [], idx: number[] = [], w = d.water!, quad = (x0: number, z0: number, x1: number, z1: number, y: number, z: number) => {
+    const o = at.length / 3; at.push(x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0); zone.push(z, z, z, z); idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  };
+  for (let z = 0; z < d.h; z++) for (let x = 0; x < d.w; x++) { const k = w[z * d.w + x]!; if (!k) continue; let e = x + 1; while (e < d.w && w[z * d.w + e] === k) e++; quad(x, z, e, z + 1, TOP, k); x = e - 1; }
+  quad(-40, -40, d.w + 40, d.h + 40, RIVER, 0);
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.setAttribute('zone', new BufferAttribute(new Float32Array(zone), 1)); g.setIndex(idx);
+  return g;
+}
+/** Per metre: how much dry floor is near water that stands on floors (close by, within a stride), and how much floor of any kind is near the river. */
+function banks(d: DungeonData): DataTexture {
+  const { w, h } = d, wet = d.water!, data = new Uint8Array(w * h * 4);
+  for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
+    let dry = 0, land = 0, all = 0;
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+      const X = clamp(x + a, 0, w - 1), Z = clamp(z + b, 0, h - 1), k = a === 0 && b === 0 ? 2 : 1;
+      all += k; dry += wet[Z * w + X] ? 0 : k; land += d.roomOf[Z * w + X] ? k : 0;
+    }
+    const c = z * w + x, o = c * 4;
+    data[o] = wet[c] ? 0 : 255; data[o + 1] = (dry / all) * 255; data[o + 2] = d.roomOf[c] ? 255 : 0; data[o + 3] = (land / all) * 255;
+  }
+  const t = new DataTexture(data, w, h, RGBAFormat, UnsignedByteType);
+  t.magFilter = t.minFilter = LinearFilter; t.needsUpdate = true;
+  return t;
+}

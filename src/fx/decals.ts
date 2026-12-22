@@ -5,6 +5,7 @@ import type { LightGrid } from '../engine/lights.ts';
 import { Instances } from './buffer.ts';
 import { notHero, sceneDistance } from './depth.ts';
 import type { Rgb } from './palette.ts';
+import { ARC_DEPTH } from '../game/ids.ts';
 import { premultiplied } from './particles.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -25,6 +26,7 @@ export const D = {
   /** Her health, as an arc round her feet that burns down from the far side towards the camera (dir). t: health 0..1, fill: what it was a moment ago, len: how low it is, which makes it thicker. */ Life: 14,
   /** The light of a window with four panes, lying on the floor along dir: r half its width, len half its length. t: how sharp, 0..1. */ Window: 15,
   /** The well-remembered: a thin ring with `len` small points on it like the flames of a crown. t: how far it has turned, 0..1. fill: how much of the ring glows. */ Mark: 16,
+  /** The warning for a piece of a ring, ARC_DEPTH deep. len: half its angle. */ WarnArc: 17,
 } as const;
 export type D = (typeof D)[keyof typeof D];
 
@@ -137,12 +139,13 @@ export class Decals {
         const g: N = saturate(rn.mul(rn).oneMinus());
         rgb.assign(base.mul(g.mul(g).mul(g)).mul(n.x.mul(0.3).add(0.85)));
         a.assign(g.mul(g).mul(cover));
-      }).ElseIf(kind.lessThan(4.5), () => { // Warnings: distance to the far edge and to the flanks, then the same drawing for all four
+      }).ElseIf(kind.lessThan(4.5).or(kind.equal(D.WarnArc)), () => { // Warnings: distance to the far edge and to the flanks, then the same drawing for all of them
         const edge: N = R.sub(dist).toVar(), flank: N = float(9).toVar(), fill: N = rn.toVar();
-        If(kind.equal(D.WarnCone), () => {
+        If(kind.equal(D.WarnCone).or(kind.equal(D.WarnArc)), () => {
           const half: N = max(len, 0.05), edgeX: N = sin(half), edgeZ: N = sin(half.add(1.5708));
           const side: N = abs(lx).mul(edgeZ).sub(lz.mul(edgeX)).negate();
           flank.assign(select(lz.lessThan(0).and(half.lessThan(1.57)), dist.negate(), side));
+          If(kind.equal(D.WarnArc), () => { const deep: N = dist.sub(R.sub(ARC_DEPTH)).toVar(); edge.assign(min(edge, deep)); fill.assign(deep.div(ARC_DEPTH)); }); // shader-ok: a constant, 3
         }).ElseIf(kind.equal(D.WarnLine), () => {
           edge.assign(len.sub(lz)); flank.assign(min(R.sub(abs(lx)), len.add(lz)));
           fill.assign(lz.add(len).div(max(len.mul(2), 0.05)));

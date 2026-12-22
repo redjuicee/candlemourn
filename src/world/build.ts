@@ -1,7 +1,7 @@
 import type { Rng } from '../core/math.ts';
 import { PLACES, type Place } from '../game/ids.ts';
 import type { Vignette } from '../game/data/vignettes.ts';
-import { PIECE_ID, SOLID, WICKS, type Piece } from './kit.ts';
+import { FLOORS, PIECE_ID, SOLID, WICKS, type Piece } from './kit.ts';
 import { Tile, type LightSpec, type RoomInfo } from './types.ts';
 
 /**
@@ -19,8 +19,40 @@ export const wx = (f: Frame, x: number, z: number) => f.ox + (f.t ? z : x);
 export const wz = (f: Frame, x: number, z: number) => f.oz + (f.t ? x : z);
 export const wr = (f: Frame, r: number) => (f.t ? Math.PI / 2 - r : r);
 
-export type FloorStyle = 'plain' | 'nave' | 'court' | 'worn';
-export type WallStyle = 'plain' | 'arcade' | 'niches' | 'rough';
+export type FloorStyle = 'plain' | 'nave' | 'court' | 'worn' | 'deck' | 'cobble' | 'shingle' | 'stubble' | 'track' | 'thresh';
+export type WallStyle = 'plain' | 'arcade' | 'niches' | 'rough' | 'quay' | 'bank' | 'river' | 'paling' | 'logs' | 'mill' | 'wheel' | 'lane' | 'hedge' | 'open' | 'far' | 'barn' | 'rick';
+/** Which pieces an area builds with. `k` counts along a run of `n` lengths from its nearer end; `lx` runs across a floor from x0 to x1. */
+export interface Masonry {
+  floor(style: FloorStyle, i: number, j: number, nx: number, nz: number, lx: number, x0: number, x1: number, rng: Rng): Piece;
+  wall(style: WallStyle, k: number, n: number, rng: Rng): Piece;
+  low(style: WallStyle, rng: Rng): Piece;
+  /** Whether a far side of this room has a full wall at all; without one there is a low one, and the river behind it. */
+  tall(style: WallStyle, alongX: boolean): boolean;
+  pier: Piece; stub: Piece; arch: Piece;
+  /** Floors that are laid all one way, because their rows run on from piece to piece. */
+  rows?: RegExp;
+}
+export const ABBEY: Masonry = {
+  floor(style, i, j, nx, nz, lx, x0, x1, rng) {
+    const kx = Math.min(i, nx - 1 - i), kz = Math.min(j, nz - 1 - j);
+    let p: Piece = 'floor_a';
+    if (style === 'nave') p = Math.abs(lx - (x0 + x1) / 2) <= 2 ? 'floor_b' : 'floor_a';
+    else if (style === 'court') p = Math.min(kx, kz) % 2 === 0 ? 'floor_b' : 'floor_a';
+    else if (style === 'worn') p = (i + j) % 2 === 0 ? 'floor_a' : 'floor_b';
+    return rng.chance(style === 'worn' ? 0.16 : 0.07) ? 'floor_c' : p;
+  },
+  /** Walls answer each other across the middle of a run: the same piece at the same distance from both ends. */
+  wall(style, k, n, rng) {
+    if (rng.chance(0.06)) return 'wall_c';
+    switch (style) {
+      case 'arcade': return n >= 3 && k % 2 === 1 ? 'wall_arch' : 'wall_a';
+      case 'niches': return n >= 3 && k % 3 === 1 ? 'wall_arch' : 'wall_niches';
+      case 'rough': return k % 3 === 2 ? 'wall_c' : 'wall_b';
+      default: return k % 2 === 0 ? 'wall_a' : 'wall_b';
+    }
+  },
+  low: () => 'wall_low', tall: () => true, pier: 'corner', stub: 'corner_low', arch: 'arch',
+};
 export interface Rect { x0: number; z0: number; x1: number; z1: number }
 interface Foot extends Rect { keepClear: boolean }
 
@@ -56,7 +88,15 @@ export class Builder {
   private readonly jambs = new Set<number>();
   readonly low = new Uint8Array(N * N);
 
-  constructor(rng: Rng) { this.rng = rng; }
+  readonly masonry: Masonry;
+  /** Water and nets, per cell, as in DungeonData. */
+  readonly wet = new Uint8Array(N * N); readonly veil = new Uint8Array(N * N);
+  anyWater = false; anyVeil = false;
+  /** Corn, per cell, as in DungeonData. */
+  readonly corn = new Uint8Array(N * N);
+  anyCorn = false;
+
+  constructor(rng: Rng, masonry: Masonry = ABBEY) { this.rng = rng; this.masonry = masonry; }
 
   room(f: Frame, place: Place, x0: number, z0: number, x1: number, z1: number, style: WallStyle): number {
     const r = rect(f, x0, z0, x1, z1), id = this.rooms.length;
@@ -78,13 +118,8 @@ export class Builder {
       const lx = Math.min(x0 + i * 2, x1 - 2) + 1, lz = Math.min(z0 + j * 2, z1 - 2) + 1;
       const X = wx(f, lx, lz), Z = wz(f, lx, lz);
       if (this.isPaved(X, Z) === 4) continue;
-      const kx = Math.min(i, nx - 1 - i), kz = Math.min(j, nz - 1 - j);
-      let p: Piece = 'floor_a';
-      if (style === 'nave') p = Math.abs(lx - (x0 + x1) / 2) <= 2 ? 'floor_b' : 'floor_a';
-      else if (style === 'court') p = Math.min(kx, kz) % 2 === 0 ? 'floor_b' : 'floor_a';
-      else if (style === 'worn') p = (i + j) % 2 === 0 ? 'floor_a' : 'floor_b';
-      if (rng.chance(style === 'worn' ? 0.16 : 0.07)) p = 'floor_c';
-      this.put(p, X, this.isPaved(X, Z) ? -0.012 : 0, Z, rng.int(0, 4) * Math.PI / 2, 1);
+      const p = this.masonry.floor(style, i, j, nx, nz, lx, x0, x1, rng);
+      this.put(p, X, this.isPaved(X, Z) ? -0.012 : 0, Z, rng.int(0, 4) * (this.masonry.rows?.test(p) ? 0 : Math.PI / 2), 1);
       this.pave(X, Z, 1);
     }
   }
@@ -96,7 +131,7 @@ export class Builder {
     const r = rect(f, x0, z0, x1, z1);
     for (let z = r.z0; z < r.z1; z++) for (let x = r.x0; x < r.x1; x++) { const c = this.at(x, z); this.tile[c] = Tile.Void; this.roomOf[c] = 0; this.paved[c] = 0; }
     for (let i = this.piece.length - 1; i >= 0; i--) {
-      if (this.piece[i]! <= PIECE_ID.floor_grate && this.px[i]! > r.x0 && this.px[i]! < r.x1 && this.pz[i]! > r.z0 && this.pz[i]! < r.z1) this.drop(i);
+      if (FLOORS.has(this.piece[i]!) && this.px[i]! > r.x0 && this.px[i]! < r.x1 && this.pz[i]! > r.z0 && this.pz[i]! < r.z1) this.drop(i);
     }
   }
   private drop(i: number) { for (const a of [this.piece, this.px, this.py, this.pz, this.prot, this.pscale, this.plit]) a.splice(i, 1); }
@@ -167,8 +202,8 @@ export class Builder {
       if (p.y !== undefined) opt.y = p.y;
       if (p.scale !== undefined) opt.scale = p.scale;
       this.add(f, p.piece, x, z, r, opt);
-      if (back && (p.piece === 'wall_arch' || p.piece === 'wall_niches')) this.takeWall(f, x, z, rot, 1);
-      if (p.piece === 'arch') this.jamb(f, x, z, rot);
+      if (back && (p.piece === 'wall_arch' || p.piece === 'wall_niches' || p.piece === 'cottage_a' || p.piece === 'cottage_b' || p.piece === 'cottage_c')) this.takeWall(f, x, z, rot, 1);
+      if (p.piece === 'arch' || p.piece === 'gateway' || p.piece === 'gateposts') this.jamb(f, x, z, rot);
       if (p.piece === 'floor_grate') this.pave(Math.round(wx(f, x, z)), Math.round(wz(f, x, z)), 1);
     }
     const fire = v.pieces.some((p) => p.piece === 'brazier' && p.lit !== false);
@@ -177,6 +212,29 @@ export class Builder {
       this.light(f, x, l.y, z, l.kind, l.kind === 'night' ? 'cold' : l.kind === 'wax' ? 'vat' : fire ? 'brazier' : 'candle', l.radius, l.strength, 3);
     }
     return map;
+  }
+  /** Lets water in over a stretch of floor, sides even. What stands there already stands in it. */
+  flood(f: Frame, x0: number, z0: number, x1: number, z1: number, zone: number) {
+    const r = rect(f, x0, z0, x1, z1);
+    for (let z = r.z0; z < r.z1; z++) for (let x = r.x0; x < r.x1; x++) { const c = this.at(x, z); if (this.tile[c] === Tile.Floor && this.ground[c] === 0) { this.wet[c] = zone; this.anyWater = true; } }
+  }
+  /** Hangs something on a line of cells that nobody sees through. */
+  curtain(f: Frame, x0: number, z0: number, x1: number, z1: number) { const r = rect(f, x0, z0, x1, z1); for (let z = r.z0; z < r.z1; z++) for (let x = r.x0; x < r.x1; x++) this.veil[this.at(x, z)] = 1; this.anyVeil = true; }
+  /** Sows a stretch of floor. Zone 0 takes it away again. */
+  sow(f: Frame, x0: number, z0: number, x1: number, z1: number, zone: number) {
+    const r = rect(f, x0, z0, x1, z1);
+    for (let z = Math.floor(r.z0); z < r.z1; z++) for (let x = Math.floor(r.x0); x < r.x1; x++) { const c = this.at(x, z); if (zone === 0 || this.tile[c] === Tile.Floor) this.corn[c] = zone; }
+    this.anyCorn = true;
+  }
+  /** Lowers whatever stands on a wet cell, walls beside one included, by the depth of the water. */
+  sink(depth: number) {
+    for (let i = 0; i < this.piece.length; i++) {
+      // A wall belongs to the floor before its face, a slab to the cell north-west of its middle.
+      const r = this.prot[i]!, x = this.px[i]!, z = this.pz[i]!, y = this.py[i]!;
+      if (y < -0.5 || this.piece[i] === PIECE_ID.kerb_stone || this.piece[i] === PIECE_ID.kerb_timber) continue;
+      const c = FLOORS.has(this.piece[i]!) ? this.at(x - 0.5, z - 0.5) : this.at(x + Math.sin(r) * 0.3, z + Math.cos(r) * 0.3);
+      if (this.wet[c] || this.wet[this.at(x, z)]) this.py[i] = y - depth;
+    }
   }
   /** Marks the room's own wall as already there. */
   private takeWall(f: Frame, x: number, z: number, rot: number, half: number) {
@@ -187,7 +245,7 @@ export class Builder {
     for (const s of [-2, 2]) { const lx = rot === 90 ? x : x + s, lz = rot === 90 ? z + s : z; this.jambs.add(this.at(wx(f, lx, lz), wz(f, lx, lz))); }
   }
   /** A doorway of 4 m in a far wall. rot 0 leads to -z, 90 to -x. */
-  arch(f: Frame, x: number, z: number, rot: 0 | 90) { this.add(f, 'arch', x, z, rot * DEG); this.jamb(f, x, z, rot); }
+  arch(f: Frame, x: number, z: number, rot: 0 | 90) { this.add(f, this.masonry.arch, x, z, rot * DEG); this.jamb(f, x, z, rot); }
 
   /** Walls, piers and light blocking round everything painted. */
   walls() {
@@ -201,15 +259,15 @@ export class Builder {
       for (let i = 0; i < n; i++) {
         const lap = i * 2 + 2 > len && len > 1, a = len === 1 ? 0.5 : lap ? len - 1 : i * 2 + 1, back = lap && len % 2 ? 0.02 : 0;
         const X = alongX ? x + a : far ? x - back : x + 1 + back, Z = alongX ? (far ? z - back : z + 1 + back) : z + a;
-        const full = far && !(alongX ? hides(X - 0.6, Z) || hides(X + 0.6, Z) : hides(X, Z - 0.6) || hides(X, Z + 0.6));
+        const full = far && this.masonry.tall(style, alongX) && !(alongX ? hides(X - 0.6, Z) || hides(X + 0.6, Z) : hides(X, Z - 0.6) || hides(X, Z + 0.6));
         for (let k = 0; k < 2; k++) { const u = Math.min(len - 1, Math.floor(a - 1 + k + 0.01)); h[this.at(alongX ? x + Math.max(0, u) : x, alongX ? z : z + Math.max(0, u))] = full ? FULL : LOW; }
-        this.put(full ? pick(style, Math.min(i, n - 1 - i), n, rng) : 'wall_low', X, 0, Z, rot, 1);
+        this.put(full ? this.masonry.wall(style, Math.min(i, n - 1 - i), n, rng) : this.masonry.low(style, rng), X, 0, Z, rot, 1);
       }
       // A long wall is held up by piers, 6 m apart, counted from its middle.
       if (far && len >= 10) for (let u = (len / 2) % 6 || 6; u < len - 2; u += 6) {
         if (u < 3) continue;
         const X = alongX ? x + u : x - 0.12, Z = alongX ? z - 0.12 : z + u;
-        if (h[this.at(alongX ? X : x, alongX ? z : Z)] === FULL && !this.feet.some((q) => X > q.x0 - 0.3 && X < q.x1 + 0.3 && Z > q.z0 - 0.3 && Z < q.z1 + 0.3)) this.put('corner', X, 0, Z, 0, 1);
+        if (h[this.at(alongX ? X : x, alongX ? z : Z)] === FULL && !this.feet.some((q) => X > q.x0 - 0.3 && X < q.x1 + 0.3 && Z > q.z0 - 0.3 && Z < q.z1 + 0.3)) this.put(this.masonry.pier, X, 0, Z, 0, 1);
       }
     };
     const taken = (t: Uint8Array | null, c: number) => t !== null && t[c] === 1;
@@ -242,7 +300,7 @@ export class Builder {
       if (c !== d) top = Math.max(top, d ? hW[cd]! : hE[cc]!);
       // Towards the stone: away from the one floor cell, or towards the one stone cell.
       const one = n === 1, sx = (a === one && n !== 2) || (c === one && n !== 2) ? -1 : 1, sz = (a === one && n !== 2) || (b === one && n !== 2) ? -1 : 1, k = n === 2 ? 0 : one ? -0.2 : 0.2;
-      this.put(top === FULL ? 'corner' : 'corner_low', x + sx * k, 0, z + sz * k, rng.int(0, 4) * Math.PI / 2, 1);
+      this.put(top === FULL ? this.masonry.pier : this.masonry.stub, x + sx * k, 0, z + sz * k, rng.int(0, 4) * Math.PI / 2, 1);
     }
 
     // Light passes over low walls, but not on into the next room.
@@ -254,17 +312,6 @@ export class Builder {
       if (hW[i] === LOW) this.low[i - 1] = 1;
     }
     for (let i = 0; i < N * N; i++) { if (hN[i] === FULL) this.low[i - N] = 0; if (hW[i] === FULL) this.low[i - 1] = 0; }
-  }
-}
-
-/** Walls answer each other across the middle of a run: the same piece at the same distance from both ends. */
-function pick(style: WallStyle, k: number, n: number, rng: Rng): Piece {
-  if (rng.chance(0.06)) return 'wall_c';
-  switch (style) {
-    case 'arcade': return n >= 3 && k % 2 === 1 ? 'wall_arch' : 'wall_a';
-    case 'niches': return n >= 3 && k % 3 === 1 ? 'wall_arch' : 'wall_niches';
-    case 'rough': return k % 3 === 2 ? 'wall_c' : 'wall_b';
-    default: return k % 2 === 0 ? 'wall_a' : 'wall_b';
   }
 }
 

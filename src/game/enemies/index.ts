@@ -5,7 +5,8 @@ import { play } from '../anim.ts';
 import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform, Zone } from '../components.ts';
 import { spawnFighter } from '../damage.ts';
 import { CROWD, ENEMIES, FLINCH, hpAt, HOUND, PACE, PERCEPTION, powerAt, SCALING } from '../data/enemies.ts';
-import { deadHealth, deadHear, deadPower } from '../foes.ts';
+import { UNDER } from '../data/weir.ts';
+import { deadHealth, deadHear, deadPower, isBig } from '../foes.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
 import type { Game, System } from '../game.ts';
 import { Clip, ModelId, Side } from '../ids.ts';
@@ -14,12 +15,16 @@ import { allies, mean, meanHer, pick } from './allies.ts';
 import { interrupt, warm } from './attack.ts';
 import { chandler } from './chandler.ts';
 import { assignPlaces, resetCrowd } from './crowd.ts';
+import { drowned } from './drowned.ts';
+import { eelwife } from './eelwife.ts';
 import { hound } from './hound.ts';
+import { lockman } from './lockman.ts';
 import { clearMind, ctx, enter, isTallowed, Mind, readWorld, resetCtx, S } from './mind.ts';
 import { facePlayer, faceTravel, gait, halt, heading, lurch, move, turnTo } from './move.ts';
 import { cancelStrikes, resetStrikes, stepStrikes, type EnemyHooks } from './strikes.ts';
 import { tallowed } from './tallowed.ts';
 import { tollman } from './tollman.ts';
+import { resetWeir, splash, stepWeir } from './weir.ts';
 
 export type { AddZone, EnemyHooks, FireProjectile } from './strikes.ts';
 export { inShape } from './strikes.ts';
@@ -61,13 +66,13 @@ export function wake(g: Game, e: number, delay = 0) {
 }
 let brains: Query;
 
-/** Tells a pack: those nearest to (x, z) hear it first, and nobody farther off than `reach`. */
-export function wakePack(g: Game, pack: number, x: number, z: number, delay = 0, reach = Infinity) {
+/** Tells a pack: those nearest to (x, z) hear it first, and nobody farther off than `reach`. `under`: also whoever lies under the water, who do not get up for a noise. */
+export function wakePack(g: Game, pack: number, x: number, z: number, delay = 0, reach = Infinity, under = true) {
   if (pack < 0) return;
   const q = brains;
   for (let i = 0; i < q.count; i++) {
     const e = q.ids[i]!;
-    if (Brain.pack[e] !== pack) continue;
+    if (Brain.pack[e] !== pack || (!under && Brain.kind[e] === ModelId.Drowned && Brain.state[e] === S.Lie)) continue;
     const dx = Transform.x[e]! - x, dz = Transform.z[e]! - z, d = Math.sqrt(dx * dx + dz * dz);
     if (d <= reach) wake(g, e, delay + Math.min(PERCEPTION.rippleMax, PERCEPTION.rippleBase + d * PERCEPTION.ripplePerMetre));
   }
@@ -79,13 +84,14 @@ export function createEnemySystem(hooks: EnemyHooks): System {
     name: 'enemies',
     init(g) {
       brains = g.world.query(Brain); zones = g.world.query(Zone);
-      resetCtx(); resetCrowd(); resetStrikes(g); resetWays();
+      resetCtx(); resetCrowd(); resetStrikes(g); resetWays(); resetWeir(g);
     },
     step(g, dt) {
       if (g.time < ctx.time) { resetCtx(); resetCrowd(); resetWays(); }
       readWorld(g, dt, zones, brains);
       if (g.tick % 6 === 0 && g.player >= 0) g.nav.setGoal(ctx.px, ctx.pz);
       stepStrikes(g, hooks.addZone);
+      stepWeir(g);
       assignPlaces(g, brains);
       const calm = g.level.state === 'naming' || g.level.state === 'ended';
       for (let i = brains.count - 1; i >= 0; i--) {
@@ -120,6 +126,7 @@ function retire(g: Game, e: number) {
   cancelStrikes(g, e);
   releaseWay(e);
   Model.glow[e] = 0;
+  if (Brain.kind[e] === ModelId.Drowned) Model.hidden[e] = 0;
   g.world.remove(e, Brain);
 }
 
@@ -175,7 +182,7 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
   if (st === S.Return) { goHome(g, e, wounded); return; }
 
   // Lost you, or you are finished yourself: back to the chore.
-  if (st !== S.Attack && st !== S.Stuck) {
+  if (st !== S.Attack && st !== S.Stuck && st !== S.Hold) {
     if (ctx.playerDead ? g.time - Mind.sensed[e]! > 1.5 + Model.seed[e]! * 2 : g.time - Mind.sensed[e]! > PERCEPTION.forget || d > ctx.far) {
       ground(e);
       enter(e, S.Return); Mind.wayCount[e] = 0; Mind.wayAt[e] = 0;
@@ -184,12 +191,15 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
   }
   const k = Brain.kind[e]!;
   // Struck, but not hard enough to stagger: it stops and jerks. `flash` is only near 1 just after a real blow, never from fire.
-  if (Model.flash[e]! > 0.85 && k !== ModelId.Tollman && st !== S.Attack && g.time > Mind.flinch[e]! + 0.1) { Mind.flinch[e] = g.time + FLINCH; play(e, Clip.hit, 0.3 / FLINCH, 0.04, false, true); }
-  if (g.time < Mind.flinch[e]! && st !== S.Attack) { halt(e, 40); return; }
-  if (isTallowed(k)) tallowed(g, e);
+  if (Model.flash[e]! > 0.85 && !isBig(k) && st !== S.Attack && st !== S.Hold && g.time > Mind.flinch[e]! + 0.1) { Mind.flinch[e] = g.time + FLINCH; play(e, Clip.hit, 0.3 / FLINCH, 0.04, false, true); }
+  if (g.time < Mind.flinch[e]! && st !== S.Attack && st !== S.Hold) { halt(e, 40); return; }
+  if (k === ModelId.Drowned) drowned(g, e);
+  else if (isTallowed(k)) tallowed(g, e);
   else if (k === ModelId.Wickhound) hound(g, e);
   else if (k === ModelId.Chandler) chandler(g, e, hooks.fireProjectile);
   else if (k === ModelId.Tollman) tollman(g, e);
+  else if (k === ModelId.Eelwife) eelwife(g, e);
+  else if (k === ModelId.Lockman) lockman(g, e);
 }
 
 /** Undoes what a move may have left on the body. */
@@ -201,7 +211,7 @@ function ground(e: number) {
 /** What it knows about you: sight, a clear straight way, how long the walk is. A few times a second. */
 function look(g: Game, e: number) {
   const d = Mind.dist[e]!, x = Transform.x[e]!, z = Transform.z[e]!;
-  Mind.sees[e] = d < ctx.far && g.nav.sight(x, z, ctx.px, ctx.pz) ? 1 : 0;
+  Mind.sees[e] = d < ctx.far && g.nav.spies(x, z, ctx.px, ctx.pz) ? 1 : 0;
   Mind.direct[e] = Mind.sees[e] && d < 16 && g.nav.lineClear(x, z, ctx.px, ctx.pz, Math.min(0.5, Motion.radius[e]!) * 0.85) ? 1 : 0;
   Mind.walk[e] = Mind.direct[e] ? d : g.nav.flow(x, z, scratch);
   if (ctx.playerDead) return;
@@ -219,6 +229,8 @@ function settle(g: Game, e: number, state: number) {
     if (isTallowed(Brain.kind[e]!)) play(e, Clip.rise, 0, 0, false, true);
     else { play(e, Clip.death, 0, 0, false, true); Anim.time[e] = 5; }
     Model.flame[e] = 0;
+    // Under the water, or under the boards, there is nothing to be seen of one yet.
+    if (Brain.kind[e] === ModelId.Drowned) Model.hidden[e] = 1;
   } else if (state === S.Work) play(e, Clip.attack, 0.55, 0.2, true);
   else { play(e, Clip.idle, 0.85 + Model.seed[e]! * 0.3, 0.2, true); Anim.time[e] = g.rng.next() * 2; }
 }
@@ -240,12 +252,12 @@ function asleep(g: Game, e: number, wounded: boolean) {
   chore(g, e);
 }
 
-/** Now and then the hands remember: the Chandler pours, the Tollman breathes in as if to pull. */
+/** Now and then the hands remember: the Chandler pours, the Tollman breathes in as if to pull, the Eelwife swings a net she does not let go of. */
 function chore(g: Game, e: number) {
   const k = Brain.kind[e]!;
-  if ((k === ModelId.Chandler || k === ModelId.Tollman) && g.time > Mind.t0[e]!) {
+  if ((k === ModelId.Chandler || k === ModelId.Eelwife || isBig(k)) && g.time > Mind.t0[e]!) {
     Mind.t0[e] = g.time + g.rng.range(6, 12);
-    play(e, k === ModelId.Chandler ? Clip.attack : Clip.alert, 0.45, 0.35, false, true);
+    play(e, isBig(k) ? Clip.alert : Clip.attack, 0.45, 0.35, false, true);
     return;
   }
   if ((Anim.clip[e] === Clip.attack || Anim.clip[e] === Clip.alert) && !Anim.done[e]) return;
@@ -277,16 +289,16 @@ function notices(g: Game, e: number): boolean {
   const d = Mind.dist[e]!;
   if (d > 22) return false;
   const x = Transform.x[e]!, z = Transform.z[e]!;
-  if (Brain.state[e] === S.Lie) return d < PERCEPTION.lying * ctx.sight && g.nav.sight(x, z, ctx.px, ctx.pz);
+  if (Brain.state[e] === S.Lie) return d < (Brain.kind[e] === ModelId.Drowned ? UNDER.near : PERCEPTION.lying) * ctx.sight && g.nav.spies(x, z, ctx.px, ctx.pz);
   const s = ENEMIES[Brain.kind[e]!]!, off = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(ctx.px - x, ctx.pz - z)));
   const range = Math.max(2.5, ctx.lantern + s.notice) * lerp(1, s.behind, clamp((off - 1) / 1.4, 0, 1)) * (hasEffect(g.ps, EffectBit.softTread) ? EFFECT.softTread.notice : 1) * ctx.sight;
-  return d < range && g.nav.sight(x, z, ctx.px, ctx.pz);
+  return d < range && g.nav.spies(x, z, ctx.px, ctx.pz);
 }
 
 /** This one has noticed; the rest of the pack hears of it. */
 function rouse(g: Game, e: number) {
   wake(g, e);
-  wakePack(g, Brain.pack[e]!, Transform.x[e]!, Transform.z[e]!, 0, deadHear(g));
+  wakePack(g, Brain.pack[e]!, Transform.x[e]!, Transform.z[e]!, 0, deadHear(g), false);
 }
 
 function stir(g: Game, e: number) {
@@ -294,7 +306,8 @@ function stir(g: Game, e: number) {
   Mind.wakeAt[e] = 0; Mind.sensed[e] = g.time; Mind.standing[e] = 0; Mind.count[e] = 0;
   g.events.emit(Ev.Alert, e, -1, Brain.kind[e], x, 1.4, z);
   if (Brain.kind[e] !== ModelId.Wickhound) Model.flame[e] = 1;
-  if (lying && isTallowed(Brain.kind[e]!)) { play(e, Clip.rise, 1, 0, false, true); enter(e, S.Rise, PERCEPTION.rise); }
+  if (lying && Brain.kind[e] === ModelId.Drowned) { Model.hidden[e] = 0; splash(g, e, UNDER.rise); play(e, Clip.rise, PERCEPTION.rise / UNDER.rise, 0, false, true); enter(e, S.Rise, UNDER.rise); }
+  else if (lying && isTallowed(Brain.kind[e]!)) { play(e, Clip.rise, 1, 0, false, true); enter(e, S.Rise, PERCEPTION.rise); }
   else { play(e, Clip.alert, 1, lying ? 0.35 : 0.12, false, true); enter(e, S.Alert, PERCEPTION.alert); }
 }
 

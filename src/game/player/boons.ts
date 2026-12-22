@@ -7,7 +7,8 @@ import { Ev, HitFlag } from '../../core/events.ts';
 import { Corpse, Elite, Fighter, Health, Model, Motion, Transform } from '../components.ts';
 import { KINDNESS as K, Kind } from '../data/nights.ts';
 import type { Game } from '../game.ts';
-import { BAR_COUNT, ModelId, Side } from '../ids.ts';
+import { isBoss } from '../data/skills.ts';
+import { BAR_COUNT, Side } from '../ids.ts';
 import { fighters } from '../spatial.ts';
 
 /** Times the usual damage, by place on the bar. Written by refreshStats. */
@@ -35,7 +36,7 @@ function look(g: Game) {
 
 /** Whether a blow comes from her or from somebody on her side. */
 export const hers = (g: Game, source: number) => source >= 0 && (source === g.player || (Fighter.side[source] === Side.Mourner && g.world.has(source, Fighter)));
-export const isBig = (g: Game, e: number) => Motion.mass[e]! >= BIG || Model.id[e] === ModelId.Osmer || g.world.has(e, Elite);
+export const isBig = (g: Game, e: number) => Motion.mass[e]! >= BIG || isBoss(Model.id[e]!) || g.world.has(e, Elite);
 
 /** What a blow of her side does to one of the dead, with everything she was given. */
 export function dealt(g: Game, target: number, amount: number): number {
@@ -52,7 +53,7 @@ function far(a: number, b: number) { const x = Transform.x[a]! - Transform.x[b]!
 
 /** A Kind Word: whether this blow ends somebody who is nearly finished. */
 export function ends(g: Game, target: number, flags: number): boolean {
-  if (!g.run.gifts[Kind.kindWord] || flags & HitFlag.Burn || Model.id[target] === ModelId.Osmer || Health.hp[target]! >= Health.max[target]! * K.kindWord.under) return false;
+  if (!g.run.gifts[Kind.kindWord] || flags & HitFlag.Burn || isBoss(Model.id[target]!) || Health.hp[target]! >= Health.max[target]! * K.kindWord.under) return false;
   g.events.emit(Ev.Kind, target, -1, Kind.kindWord, Transform.x[target], 1.1, Transform.z[target]);
   return true;
 }

@@ -7,20 +7,23 @@
 import { Ev, type EventReader } from '../../core/events.ts';
 import { Rng } from '../../core/math.ts';
 import { Model, Transform } from '../components.ts';
-import { DEATH, growth, NIGHT, PENNIES, TOP_ITEM_LEVEL, TRADE, YEARS } from '../data/home.ts';
+import { DEATH, growth, NIGHT, PENNIES, STRENGTHEN, TOP_ITEM_LEVEL, TRADE, YEARS } from '../data/home.ts';
 import { KINDNESS, Kind } from '../data/nights.ts';
+import { KNACK, Knack, knack } from '../data/trade.ts';
 import { EFFECT, EffectBit, hasEffect, ITEM_LEVEL, SLOT_IDS } from '../data/items.ts';
 import { answers, Ask, ask, missing, placeOf, REFUSED, STALE } from '../asked.ts';
 import { Mind } from '../enemies/mind.ts';
 import { isBig, pennyShare } from '../foes.ts';
 import { Where, type Game, type Item, type System } from '../game.ts';
-import { NpcId, Rarity, SLOT_COUNT, UiSound } from '../ids.ts';
+import { NpcId, Rarity, SLOT_COUNT, UiSound, roleOf } from '../ids.ts';
 import { buyPrice, canChange, changeLine, changePrice, findsOf, fits, hasBases, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../keepsakes.ts';
 import { gainFlame, refreshStats } from '../player/state.ts';
+import { BY_CLASS, C } from '../data/deeds.ts';
 import { count, earn, KILL_IDS } from '../register.ts';
 import { nightsBegun } from '../save.ts';
 import { putSold, takeSold } from '../sold.ts';
 import type { ItemBase } from '../text.ts';
+import { forgetAll, learn } from '../trade.ts';
 import { levelOf } from './loot.ts';
 import { candleOut } from './notices.ts';
 
@@ -55,7 +58,7 @@ export function restock(g: Game) {
 export function pay(g: Game, n: number, x: number, z: number) {
   // Loose Change.
   if (g.run.gifts[Kind.change]) n *= KINDNESS.change.times;
-  const { ps } = g, got = Math.min(Math.round(n * pennyShare(g)), PENNIES.most - ps.pennies);
+  const { ps } = g, got = Math.min(Math.round(n * pennyShare(g) * (1 + KNACK.face.pennies * knack(g, Knack.face))), PENNIES.most - ps.pennies);
   if (got <= 0) return;
   ps.pennies += got; count(g, 'pennies', got);
   g.events.emit(Ev.Pennies, g.player, -1, 0, x, 0, z, got);
@@ -67,7 +70,7 @@ export function pay(g: Game, n: number, x: number, z: number) {
 /** Whether (x, z) is in the Keeping, behind the door that shuts. */
 const behindLastDoor = (g: Game, x: number, z: number) => {
   const d = g.dungeon, r = d.roomOf[Math.floor(z) * d.w + Math.floor(x)] ?? 0;
-  return g.level.place === 'keeping' || (r > 0 && d.rooms[r - 1]?.place === 'keeping');
+  return roleOf(g.level.place) === 'keep' || (r > 0 && roleOf(d.rooms[r - 1]!.place) === 'keep');
 };
 
 /** She has gone out: an older bundle is lost, and what she carried falls. */
@@ -121,7 +124,7 @@ function sellOne(g: Game, i: number) {
   const { ps, home } = g, it = ps.bag[i]!, price = Math.min(sellPrice(it), PENNIES.most - ps.pennies);
   ps.bag.splice(i, 1);
   ps.pennies += price;
-  putSold(home, it, price);
+  putSold(home, it, price); count(g, C.sold);
 }
 
 const order = (a: Item, b: Item) => a.slot - b.slot || b.score - a.score || (a.base < b.base ? -1 : a.base > b.base ? 1 : 0);
@@ -144,7 +147,7 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
       const it = shelf[i]!, price = buyPrice(it);
       if (!agreed(seen, price)) return STALE;
       if (!room || ps.pennies < price) return REFUSED;
-      ps.pennies -= price; shelf.splice(i, 1); ps.bag.push(it);
+      ps.pennies -= price; shelf.splice(i, 1); ps.bag.push(it); count(g, C.bought);
       return UiSound.Coins;
     }
     case Ask.BuyBack: {
@@ -178,7 +181,7 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
       if (stronger ? price <= 0 : !Number.isInteger(c) || !canChange(it, c)) return REFUSED;
       if (ps.pennies < price) return REFUSED;
       ps.pennies -= price;
-      if (stronger) strengthenItem(it); else changeLine(dice, it, c);
+      if (stronger) { strengthenItem(it); count(g, C.strengthened); if (it.steps >= STRENGTHEN.steps) count(g, C.fiveCoats); } else { changeLine(dice, it, c); count(g, C.changed); }
       if (a === Where.Worn) refreshStats(g);
       return stronger ? UiSound.Strengthen : UiSound.Change;
     }
@@ -194,6 +197,8 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
     case Ask.Sort:
       if (a === Where.Bag) ps.bag.sort(order); else if (a === Where.Stash && who === NpcId.Ida) ps.stash.sort(order); else return REFUSED;
       return UiSound.Click;
+    case Ask.Learn: return learn(g, a) ? UiSound.Strengthen : REFUSED;
+    case Ask.Forget: return forgetAll(g) ? UiSound.Change : REFUSED;
     case Ask.Heard:
       if (who !== NpcId.Ida || home.told >= nightsBegun(home)) return REFUSED;
       home.told++; home.saveVersion++;
@@ -208,7 +213,7 @@ export const tradeSystem: System = {
     news = g.events.reader(); laidOut = 0; seenItems = g.ps.itemsVersion;
     // Her own dice, so that shopping never changes a fight.
     dice = new Rng((g.dungeon.seed ^ (g.home.night * 0x9e3779b1) ^ (g.home.tonight.lamps * 0x6a09e667)) >>> 0);
-    answers(answer, Ask.TakeOff, Ask.Buy, Ask.BuyBack, Ask.Sell, Ask.SellPlain, Ask.Strengthen, Ask.Change, Ask.StashPut, Ask.StashTake, Ask.Sort, Ask.Heard);
+    answers(answer, Ask.TakeOff, Ask.Buy, Ask.BuyBack, Ask.Sell, Ask.SellPlain, Ask.Strengthen, Ask.Change, Ask.StashPut, Ask.StashTake, Ask.Sort, Ask.Heard, Ask.Learn, Ask.Forget);
     const c = g.commands;
     c.takeOff = (slot, uid) => ask(Ask.TakeOff, slot, 0, 0, uid);
     c.buy = (npc, i, uid, price) => ask(Ask.Buy, npc, i, 0, uid, price);
@@ -220,6 +225,8 @@ export const tradeSystem: System = {
     c.stashPut = (i, uid) => ask(Ask.StashPut, i, 0, 0, uid);
     c.stashTake = (i, uid) => ask(Ask.StashTake, i, 0, 0, uid);
     c.sort = (where) => ask(Ask.Sort, where);
+    c.learn = (i) => ask(Ask.Learn, i);
+    c.forgetAll = () => ask(Ask.Forget);
     c.heard = () => ask(Ask.Heard);
     // A saved shelf stays as it was, so that starting again is no way to look at another one.
     if (g.home.shelf.every((s) => s.length === 0)) restock(g);
@@ -234,7 +241,7 @@ export const tradeSystem: System = {
         // Those she finished before the page was opened again have paid already: only what goes past that is new.
         laidOut += worth;
         const due = laidOut - tonight.pennies;
-        if (worth > 0 && due > 0) { tonight.pennies = laidOut; pay(g, due, ev.x[i]!, ev.z[i]!); count(g, KILL_IDS[ev.c[i]!]!); earn(g, isBig(ev.c[i]!) ? YEARS.big : YEARS.finished); }
+        if (worth > 0 && due > 0) { tonight.pennies = laidOut; pay(g, due, ev.x[i]!, ev.z[i]!); count(g, KILL_IDS[ev.c[i]!]!); count(g, BY_CLASS[ps.cls]!.finished); earn(g, isBig(ev.c[i]!) ? YEARS.big : YEARS.finished); }
       }
       else if (type === Ev.ChestOpen) pay(g, PENNIES.chest, ev.x[i]!, ev.z[i]!);
       else if (type === Ev.BossDead) {

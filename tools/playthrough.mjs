@@ -14,7 +14,7 @@ const { createLevelSystem } = await import('../src/game/systems/level.ts'), { co
 const { playerSystem, spawnPlayer } = await import('../src/game/player/player.ts'), { Transform, Brain, Motion, Corpse } = await import('../src/game/components.ts');
 
 const seed = +seeds[0], d = generate(seed), g = newGame(d, createLocalNav(d), seed), hooks = { fireProjectile, addZone };
-const sim = new Simulation(g, [playerSystem, createEnemySystem(hooks), createBossSystem(hooks), combatSystem, statusSystem, movementSystem, lootSystem, createLevelSystem({ spawnEnemy, spawnOsmer, dropLoot, wakePack }), corpseSystem]);
+const sim = new Simulation(g, [playerSystem, createEnemySystem(hooks), createBossSystem(hooks), combatSystem, statusSystem, movementSystem, lootSystem, createLevelSystem({ spawnEnemy, spawnBoss: spawnOsmer, dropLoot, wakePack }), corpseSystem]);
 const p = (g.player = spawnPlayer(g));
 sim.init();
 g.ps.godMode = true;

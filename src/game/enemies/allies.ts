@@ -41,7 +41,7 @@ export function pick(g: Game, e: number): number {
   if (now >= 0 && !isAlly(g, now)) now = -1;
   if (allies.count === 0 || ctx.playerDead || st < S.Alert || st === S.Return || st === S.Calm) { Mind.ally[e] = Mind.hitBy[e] = 0; return -1; }
   // A blow that has begun is seen through, and so is a run in.
-  if (st === S.Attack || st === S.Rush || st === S.Baulk || st === S.Stuck) return keep(g, e, now);
+  if (st === S.Attack || st === S.Rush || st === S.Baulk || st === S.Stuck || st === S.Hold) return keep(g, e, now);
   const by = g.world.deref(Mind.hitBy[e]!);
   Mind.hitBy[e] = 0;
   if (now < 0 && isAlly(g, by) && far(e, by) < ALLIES.look && clear(g, e, by)) return take(g, e, by);
@@ -73,7 +73,7 @@ export function meanHer() { ctx.px = her.x; ctx.pz = her.z; ctx.pr = her.r; ctx.
 export const blow = new Float64Array(8);
 /** A blow of the dead lands: everybody of her side who stands in the shape. She is looked after by strikes.ts itself. */
 export function strikeAllies(g: Game, by: number, shape: number, inShape: (kind: number, sx: number, sz: number, ux: number, uz: number, size: number, second: number, px: number, pz: number) => boolean) {
-  const sx = blow[0]!, sz = blow[1]!, amount = blow[6]!, round = shape === TelegraphShape.Circle || shape === TelegraphShape.Ring;
+  const sx = blow[0]!, sz = blow[1]!, amount = blow[6]!, round = shape === TelegraphShape.Circle || shape === TelegraphShape.Ring || shape === TelegraphShape.Arc;
   for (let i = 0; i < allies.count; i++) {
     const a = allies.ids[i]!, x = Transform.x[a]!, z = Transform.z[a]!;
     if (!isAlly(g, a) || !inShape(shape, sx, sz, blow[2]!, blow[3]!, blow[4]!, blow[5]!, x, z)) continue;

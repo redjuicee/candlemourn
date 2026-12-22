@@ -9,6 +9,7 @@ import { Button, STEP, type Game } from '../../src/game/game.ts';
 import { ModelId, Rarity, Slot, SkillId } from '../../src/game/ids.ts';
 import { CHANGES_SKILL, cherishedWith, dropLoot } from '../../src/game/systems/loot.ts';
 import { refreshStats } from '../../src/game/player/state.ts';
+import { FOUND } from '../../src/game/words/finds.ts';
 import { CHERISHED, type EffectId } from '../../src/game/text.ts';
 import { home } from '../home/util.ts';
 import { arena, post, press, tap } from './arena.ts';
@@ -149,7 +150,7 @@ test("Berrit Oake's Ring: once for each lamp lit, a killing blow leaves her stan
 test('Goose Cloak and Kitchen Lamp are announced to the enemies, who do the rest', () => {
   const { g } = arena(1, 7, []); wear(g, 'houndsAfraid'); wear(g, 'slowWax');
   assert.ok(hasEffect(g.ps, EffectBit.houndsAfraid) && hasEffect(g.ps, EffectBit.slowWax));
-  assert.equal(CHERISHED.length, Object.keys(EffectBit).length);
+  assert.equal(CHERISHED.length, Object.keys(EffectBit).length + FOUND.length);
 });
 
 // --------------------------------------------------------------------------- the eight from the small places
