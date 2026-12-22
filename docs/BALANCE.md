@@ -2,64 +2,88 @@
 
 What the test player found, which numbers to change, and how to run it again. **A simulated player can't tell whether a fight feels good.** It can say how long things take, where people die, what runs out and what nobody uses. Whether twenty Tallowed are fun needs a person with a mouse.
 
-Measured on main at `14e4927`, with every real system and level: 40 seeds for each kind of player, and 500 levels checked without playing. The suggested set was then tried on 30 other seeds.
+Round 2, measured on main at `cd427dd`: 40 seeds each for careless, average and good, 24 for stubborn, and 500 levels checked without playing.
 
 ## In short
 
-- **Every run can be finished.** 160 of 160 runs, and no level of 500 has a goal that can't be reached or one of the dead inside a wall.
-- **It is too short.** 6:32 to Osmer's end for the average player, not 10:00. The test player never gets lost, so aim for about 8 minutes here to give people about 10. That allowance is a judgement, not a measurement.
-- **Osmer is too weak.** 0:54, not 1:30. The stubborn player, who never dodges, beat him in 40 runs of 40, 38 of them at the first try.
-- **The halls don't build up.** The first takes longest (1:31), then 1:18 and 1:22: the Mourner grows faster than the dead do.
-- Flame, skills, warnings and cherished things do what the design promises.
+- **Length is on target.** 7:51 for the average player. The test player never gets lost, so 8 minutes here is meant to be about 10 for people. That allowance is a judgement, not a measurement.
+- **Osmer is on target.** 1:25 for the average player, promised 1:30.
+- **He no longer falls to somebody who never dodges.** Stubborn won at the first try in 6 runs of 24, and at all within 40 minutes in 10. Before: 38 of 40 at the first try.
+- **Flame and cherished things are on target.**
+- **One figure is off: the big fight.** 28 on screen for the average player when the Row of Names comes last, promised 60. See below.
+- **A lamp should give back half her health.** The four lamps in the Keeping should give none.
 
-## Change these, in this order
-
-Each line was tried by itself on 20 to 24 seeds, average player. "Together" is all of 1 to 4.
-
-| | Number | Now | Make it | What it does |
+| Middle run | Promised | careless | average | good |
 | --- | --- | --- | --- | --- |
-| 1 | `enemies.ts` `OSMER_STATS.hp` | 2400 | **4200** | Osmer 0:54 to about 1:20 (measured 1:16 at 4000, 1:24 at 4600). With all changes, stubborn wins at the first try in 14 runs of 40, not 38. |
-| 2 | `enemies.ts` `SCALING.hp` | 0.2 | **0.5** | Halls in order 1:39, 1:18, 1:23 become 1:39, 1:28, 1:34 (tried with 1). |
-| 3 | `enemies.ts` `ENEMIES[1..5].hp` | 34, 54, 40, 46, 260 | **39, 62, 46, 53, 300** | On top of 1 and 2, the run goes from 7:21 to 8:09. |
-| 4 | `items.ts` `DROPS.most` | 11 | **8** | 17 things a run become 14, as promised, still with 2 cherished in every run. The bag (12) no longer overflows: average 15 runs of 40 to 0 of 30, good 32 of 40 to 2 of 30. |
+| Finished | 100% | 100% | 100% | 100% |
+| Whole run | 10:00 | 8:14 | 7:51 | 7:39 |
+| Tenth to tenth | | 7:12 to 9:29 | 7:06 to 8:35 | 7:07 to 8:32 |
+| First, second, third hall | | 1:58, 1:39, 1:22 | 1:37, 1:35, 1:35 | 1:38, 1:37, 1:28 |
+| Osmer | 1:30 | 1:28 | 1:25 | 1:37 |
+| Tries at Osmer | | 1.2 | 1.0 | 1.0 |
+| Deaths in a run | | 2.3 | 0.2 | 0.0 |
+| Runs without a death | | 0% | 80% | 100% |
+| Flame, average | | 61% | 36% | 36% |
+| Time under a quarter Flame | | 12% | 31% | 14% |
+| Time under a tenth | | 3% | 2% | 1% |
+| Time with it full | | 15% | 1% | 1% |
+| Chrism drunk | | 14.1 | 6.5 | 2.3 |
+| Things dropped | about 15 | 13 | 15 | 15 |
+| Cherished: average, least | 2 | 2.8, 2 | 2.8, 2 | 3.1, 2 |
 
-### Before and after
+Careless players die to the Tollman (36%), the Chandler (34%, two fifths of it from standing in burning wax), Tallowed (14%), Osmer (8%) and Wickhounds (8%). By place: Row of Names 44%, Belfry 29%, Pouring Hall 17%, the Keeping 8%.
 
-Middle run of 40 seeds, changes 1 to 3.
+## Change this
 
-| | Promised | careless | average | good |
+**More of the dead in the Row of Names wave** (`world/gen.ts`, `names`, the pack called by the lamp): `{ t: 44, h: 8, c: 6, b: 3 }` to `{ t: 66, h: 10, c: 6, b: 3 }`, and the rows of `spots` 1.4 m apart instead of 1.8, so that they fit.
+
+Tried in a copy of the game on 40 seeds, with that hall last:
+
+| | average | careless |
+| --- | --- | --- |
+| Most on screen, middle run | 28 to 49 | 38 to 47 |
+| Most on screen, best run | 47 to 62 | 54 to 69 |
+| Time in the hall | 2:08 to 2:08 | 1:42 to 1:52 |
+| Deaths there | 0.13 to 0.06 | 0.92 to 0.85 |
+
+The whole run stays within half a minute and the level tests pass. It makes 85 in that wave, so the frame rate needs a look: the promise is for 60 on screen.
+
+**Correction.** Round 1 gave 48 on screen for this fight. That was counted with a wider view than the real camera has. The true figure was about 30 then too.
+
+## Health from the lamps
+
+A vigil lamp already fills the Chrism. When it catches, the average player has 80, 71 and 60% health at the first, second and third, and the careless one 75, 49 and 50%. Then the hall gets up. Tried on 40 careless seeds:
+
+| A vigil lamp gives back | Nothing | 25% | **50%** | All |
 | --- | --- | --- | --- | --- |
-| Whole run | 10:00 | 6:44 to 8:06 | 6:32 to 8:01 | 6:29 to 8:13 |
-| Pouring Hall | 2:00 | 1:07 to 1:20 | 1:12 to 1:18 | 1:13 to 1:22 |
-| Dumb Belfry | 2:00 | 1:24 to 1:38 | 1:20 to 1:37 | 1:23 to 1:35 |
-| Row of Names | 2:30 | 1:46 to 2:07 | 1:41 to 2:07 | 1:40 to 2:07 |
-| First, second, third hall | | 1:46, 1:25, 1:11 to 2:01, 1:35, 1:23 | 1:31, 1:18, 1:22 to 1:42, 1:38, 1:38 | 1:24, 1:25, 1:27 to 1:36, 1:45, 1:35 |
-| Osmer | 1:30 | 0:56 to 1:22 | 0:54 to 1:22 | 0:56 to 1:36 |
-| Deaths in a run | | 1.4 to 2.3 | 0.0 to 0.2 | 0.0 to 0.0 |
-| Runs without a death | | 5% to 0% | 98% to 80% | 100% to 100% |
-| Chrism drunk | | 10.9 to 14.3 | 4.1 to 6.9 | 0.7 to 2.4 |
-| Flame, average | | 63% to 65% | 39% to 37% | 36% to 36% |
-| Time under a quarter Flame | | 14% to 13% | 33% to 35% | 20% to 20% |
+| Deaths in a run | 2.25 | 2.00 | **1.90** | 1.95 |
+| Whole run | 8:14 | 8:05 | **8:01** | 7:58 |
 
-Stubborn: 40 of 40 runs finished before. After, 24 of 40 within the 40-minute limit, with 13.8 deaths a run, most of them to Osmer. The careless player still finishes every run and beats Osmer in 1.1 tries.
-
-On 30 seeds not used for choosing, with 4 as well: average 7:53, Osmer 1:25, 0.2 deaths, 14 things. Good 8:06, Osmer 1:45.
+- **50% of full health** fills four in five average players and over half of the careless ones to the top. More does nothing measurable. The differences in deaths are small, about the size of chance (0.2), so choose it for how it feels: it can't upset the balance. Average: 0.20 deaths either way, 7:51 to 7:57, Osmer 1:25 to 1:28.
+- **Nothing from the four lamps in the Keeping.** At only 10% each, stubborn beats Osmer in 21 runs of 24, not 10.
 
 ## Found, not tried
 
-5. **The big fight is under 60.** With the Row of Names last, the most on screen is 48 for the average player (tenth to tenth 44 to 53), and 59 is the most any player saw. When it comes first, about 34. More health doesn't change it (46). It needs about a quarter more bodies in that hall's packs in `world/gen.ts`. Check the frame rate after.
-6. **A spot in the Cloister Well where long clicks do nothing.** Seed 7, at (72.60, 57.60), asking for a path to the last stair with radius 0.4: the answer is one point, (73.0, 57.5), and she stands still. `NavCore.nodeNear` picks the nearest grid node without asking whether it can be walked to, and that one is cut off. Fix: take only nodes with `lineClear` from the start, and fall back to today's rule. It came up in 3 runs of 120, always by the words on the wall, and a click elsewhere frees her.
-7. **What kills careless players** is the Tollman (32%) and the Chandler (33%, two thirds of it from standing in burning wax). Neither needs a change yet.
-8. **The Mourner has more Chrism than she needs.** Average drinks 4, good fewer than 1, of about 13. After the changes 7 and 2. Leave it until people have played.
+- **Clicks that do nothing** still happen now and then: 3 runs of 120. `NavCore.nodeNear` picks the nearest grid node without asking whether it can be walked to. Seen in round 1 on seed 7 at (72.60, 57.60), towards the last stair with radius 0.4. Fix: take only nodes with `lineClear` from the start, and fall back to today's rule.
+- **`test/enemies/osmer.test.ts` fails on main:** "beats him in about a minute and a half" still fights with 50 damage a second, and takes 167 s against 4300 health. It needs a figure nearer 90, not a weaker Osmer.
 
 ## Checked and fine
 
-- Burning: the floor of 1 damage a tick is gone on main. 5 a second for 4 seconds takes about 20, a 9 a second patch takes 30 to 42 in 4 seconds, on either side (`test/bot/fire.test.ts`).
-- No hit over 10% of health came without a shape on the floor half a second ahead: 0 of 1242 for the three players.
-- No skill goes unused in any run of the three players, except Chrism, which the good one leaves alone in about half. Censer opens at about 0:38, Snuff 1:28, Vigil 2:36, Dawnfall 3:42. The rarest is Dawnfall, 0.6 casts a minute.
-- Low Flame happens: a third of the average run is under a quarter. Careless spends 19% of the run with it full.
-- At least 2 cherished in every run.
-- Nobody dies once Osmer has lost.
+- No hit over 10% of health came without a shape on the floor half a second ahead: 0 of 1826.
+- No skill goes unused in any run, except Chrism in 3 of the good player's. The average player opens Censer at about 0:40, Snuff 1:31, Vigil 2:47, Dawnfall 4:13.
+- No level of 500 has a goal that can't be reached or one of the dead inside a wall.
+- Burning does what the data says, on either side (`test/bot/fire.test.ts`).
+- The bag still overflows now and then: 4 average runs of 40, 7 good ones. It was 15 and 32.
+
+## What round 1 changed
+
+| Average player | Round 1, `14e4927` | Round 2, `cd427dd` |
+| --- | --- | --- |
+| Whole run | 6:32 | 7:51 |
+| Halls in order | 1:31, 1:18, 1:22 | 1:37, 1:35, 1:35 |
+| Osmer | 0:54 | 1:25 |
+| Deaths in a run | 0.0 | 0.2 |
+| Things dropped | 17 | 15 |
 
 ## Running it
 
@@ -67,6 +91,7 @@ On 30 seeds not used for choosing, with 4 as well: average 7:53, Osmer 1:25, 0.2
 node test/bot/run.ts                                60 seeds x 3 players, and 500 levels checked without playing (about 2 minutes)
 node test/bot/run.ts --seeds 24 --levels 0 --brief  one line for each player (about 45 seconds)
 node test/bot/run.ts --set enemies.OSMER_STATS.hp=4200,skills.PLAYER.hp=130   try numbers without editing anything
+node test/bot/run.ts --lamp 0.5 --arena-lamp 0.1     lamps that give back this share of health, which the game doesn't do yet
 node test/bot/run.ts --who stubborn                 can somebody who never dodges win?
 node test/bot/try.ts 17 good                        one run, with what the player was doing
 node --test test/bot/*.test.ts                      tests of the test player and of fire

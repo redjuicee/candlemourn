@@ -4,7 +4,7 @@ import { Corpse, Fighter, Health, Loot, Model, Transform } from '../../src/game/
 import type { Game } from '../../src/game/game.ts';
 import { MODEL_FILES, PLACES, Side, SkillId, type Place } from '../../src/game/ids.ts';
 import type { Bot } from './player.ts';
-import { onScreen } from './eyes.ts';
+import { onScreen, viewOf } from './eyes.ts';
 
 export const SKILLS = ['Reap', 'Lance', 'Censer', 'Vigil', 'Snuff', 'Dawnfall', 'Wickstep', 'Chrism'] as const;
 const zeros = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
@@ -34,6 +34,12 @@ export interface RunResult {
   crowd: number; crowdPlace: Place;
   /** The halls in the order their lamps were lit. */
   halls: Place[];
+  /** At each vigil lamp, as it catches: health as a share, Chrism left, and the lowest health in the 25 seconds after. Then: died in those seconds. */
+  lamps: { hp: number; chrism: number; low: number; died: boolean }[];
+  /** Health and Chrism on meeting Osmer the last time, and the least health while beating him. */
+  bossHp: number; bossLow: number;
+  /** The least Flame after the first minute. */
+  flameLeast: number;
   /** Most damage taken in any one second, as a share of full health. */
   worstSecond: number;
   /** Hits of at least a tenth of full health that no shape on the floor announced half a second ahead. */
@@ -65,6 +71,7 @@ export class Recorder {
   private readonly recent: { at: number; v: number }[] = [];
   private readonly shapes: { by: number; from: number; due: number }[] = [];
   private lastBy = 'unknown';
+  private lampAt = -100; private hpWas = 1; private chrismWas = 3;
   private readonly found = new Set<unknown>();
 
   constructor(g: Game, bot: Bot, seed: number) {
@@ -76,7 +83,7 @@ export class Recorder {
       casts: zeros(SKILLS), denied: zeros(SKILLS), unlockedAt: Object.fromEntries(SKILLS.map((s) => [s, -1])), levelUps: [], endLevel: 1,
       flame: { mean: 0, fightMean: 0, under25: 0, under10: 0, full: 0, bins: new Array(10).fill(0) }, lanternMean: 0,
       taken: {}, takenBy: zeros(dead), dealt: 0, chrismUsed: 0, chrismLeft: 0, drops: [0, 0, 0], picked: [0, 0, 0], equipped: 0, upgrades: 0, thrown: 0,
-      kills: 0, killsBy: zeros(dead), crowd: 0, crowdPlace: 'stair', halls: [], worstSecond: 0, unannounced: 0, bigHits: 0, stuck: 0, stuckAt: [], noAnswer: 0, metres: 0, diedAfterWinning: false,
+      kills: 0, killsBy: zeros(dead), crowd: 0, crowdPlace: 'stair', halls: [], lamps: [], bossHp: 0, bossLow: 1, flameLeast: 1, worstSecond: 0, unannounced: 0, bigHits: 0, stuck: 0, stuckAt: [], noAnswer: 0, metres: 0, diedAfterWinning: false,
     };
   }
 
@@ -84,6 +91,13 @@ export class Recorder {
   step(dt: number): Ending | null {
     const { g, r, ev } = this, me = g.player, { ps } = g;
     while (ev.next()) this.event(ev.i);
+    if (me >= 0) {
+      this.hpWas = Math.max(0, Health.hp[me]! / Health.max[me]!); this.chrismWas = ps.chrism;
+      const l = r.lamps[r.lamps.length - 1];
+      if (l && r.seconds - this.lampAt < 25) { l.low = Math.min(l.low, this.hpWas); if (ps.dead) l.died = true; }
+      if (this.bossAt >= 0) r.bossLow = Math.min(r.bossLow, this.hpWas);
+      if (r.seconds > 60 && !ps.dead) r.flameLeast = Math.min(r.flameLeast, ps.flame / ps.flameMax);
+    }
     // The clock stops when Osmer has lost: the ending is a scene, and how long it takes is up to the player.
     const over = g.level.state === 'naming' || g.level.state === 'ended';
     if (over) r.epilogue += dt; else { r.seconds += dt; r.time[g.level.place] += dt; }
@@ -125,12 +139,13 @@ export class Recorder {
 
   private sample(x: number, z: number) {
     const { g, r } = this, { ps } = g, share = ps.flame / ps.flameMax, q = this.bot.eyes.fighters;
+    const wide = viewOf(g);
     let close = 0, seen = 0;
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!;
       if (Fighter.side[e] !== Side.Dead || g.world.has(e, Corpse)) continue;
       const dx = Transform.x[e]! - x, dz = Transform.z[e]! - z;
-      if (onScreen(dx, dz)) seen++;
+      if (onScreen(dx, dz, wide)) seen++;
       if (dx * dx + dz * dz < 100 && g.nav.sight(x, z, Transform.x[e]!, Transform.z[e]!)) close++;
     }
     if (seen > r.crowd) { r.crowd = seen; r.crowdPlace = this.place; }
@@ -188,10 +203,10 @@ export class Recorder {
         break;
       }
       case Ev.LootPickup: if (c < 3) r.picked[c]!++; this.progress(); break;
-      case Ev.BrazierLit: if (c < 3) r.halls.push(g.level.lamps[c]!.place); this.progress(); this.best = Infinity; break;
+      case Ev.BrazierLit: if (c < 3) { r.halls.push(g.level.lamps[c]!.place); this.lampAt = r.seconds; r.lamps.push({ hp: this.hpWas, chrism: this.chrismWas, low: 1, died: false }); } this.progress(); this.best = Infinity; break;
       case Ev.GateOpen: case Ev.ChestOpen: this.progress(); this.best = Infinity; break;
       case Ev.BossSpawn:
-        r.boss.tries++; this.bossAt = r.seconds; this.bossHp = Infinity; this.phase = 0; r.boss.phases = [0, 0, 0];
+        r.boss.tries++; r.bossHp = this.hpWas; r.bossLow = 1; this.bossAt = r.seconds; this.bossHp = Infinity; this.phase = 0; r.boss.phases = [0, 0, 0];
         r.boss.levelAtStart = g.ps.level; r.boss.chrismAtStart = g.ps.chrism; this.progress(); break;
       case Ev.BossPhase: this.progress(); break;
     }
