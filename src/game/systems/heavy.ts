@@ -34,6 +34,8 @@ export function heavyFight(size: number, level = 5, from = 9.5): System {
 /** Everything of docs/NIGHTS.md that shows, on top of that fight: every kindness that does something by itself, dishes set out, and up to `crowned` of the well-remembered, each with two traits. */
 export function oddNight(crowned = 6): System {
   let all: Query, next = 1;
+  /** By body and trait. */
+  const fits = new Uint8Array(8 * TRAIT_IDS.length).map((_, i) => (suits(Math.floor(i / TRAIT_IDS.length), i % TRAIT_IDS.length) ? 1 : 0)), fit = (model: number, trait: number) => fits[model * TRAIT_IDS.length + trait] === 1;
   const kinds = [Kind.chestnuts, Kind.thread, Kind.cobbles, Kind.milk, Kind.elbows, Kind.saidTwice, Kind.chair, Kind.smallLights, Kind.window, Kind.dog, Kind.nettles, Kind.firstFree, Kind.soup, Kind.kindWord];
   return {
     name: 'odd night',
@@ -45,9 +47,9 @@ export function oddNight(crowned = 6): System {
       for (let i = 0; i < all.count; i++) if (g.world.has(all.ids[i]!, Elite) && !g.world.has(all.ids[i]!, Corpse)) n++;
       for (let i = 0; i < all.count && n < crowned; i++) {
         const e = all.ids[i]!;
-        if (g.world.has(e, Elite) || g.world.has(e, Corpse) || Fighter.side[e] !== 1 || !suits(Model.id[e]!, next)) continue;
+        if (g.world.has(e, Elite) || g.world.has(e, Corpse) || Fighter.side[e] !== 1 || !fit(Model.id[e]!, next)) continue;
         const second = 1 + ((next + 4) % (TRAIT_IDS.length - 1));
-        crown(g, e, next, suits(Model.id[e]!, second) ? second : 0); next = 1 + (next % (TRAIT_IDS.length - 1)); n++;
+        crown(g, e, next, fit(Model.id[e]!, second) ? second : 0); next = 1 + (next % (TRAIT_IDS.length - 1)); n++;
       }
     },
   };

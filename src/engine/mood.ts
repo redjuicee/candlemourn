@@ -1,5 +1,4 @@
 import { Color } from 'three/webgpu';
-import { Ev, type EventReader } from '../core/events.ts';
 import { damp, lerp, smooth } from '../core/math.ts';
 import { Condition } from '../game/data/nights.ts';
 import type { Game } from '../game/game.ts';
@@ -38,16 +37,17 @@ const DIP = 2.6, COMES_UP = 3;
 export class Mood {
   private home: boolean | null = null;
   private wash = 0;
-  private weather = CLEAR_NIGHT; private news: EventReader | null = null; private world: Game['world'] | null = null;
+  private weather = CLEAR_NIGHT; private stubs = 0; private world: Game['world'] | null = null;
   /** The light of the moon as it was made; seconds since a stub burned down and since she stepped on to a further stair, far beyond their time when neither is so. */
   private readonly moon = new Color(); private known = false; private readonly since = new Float32Array([99, 99, 1]);
 
   /** Before the camera moves. */
   before(g: Game, rig: CameraRig, dt: number) {
-    if (g.world !== this.world || !this.news) { this.world = g.world; this.news = g.events.reader(); this.since[0] = 99; this.since[1] = g.run.depth > 0 && g.level.seconds < 1 ? 0 : 99; } // alloc-ok: once a night
-    const c = g.run.notice ? g.run.notice.condition : -1, t = this.since, r0 = this.news;
+    if (g.world !== this.world) { this.world = g.world; this.stubs = g.run.stubs; this.since[0] = 99; this.since[1] = g.run.depth > 0 && g.level.seconds < 1 ? 0 : 99; }
+    const c = g.run.notice ? g.run.notice.condition : -1, t = this.since;
     this.weather = g.home.inside ? CLEAR_NIGHT : c === Condition.noMoon ? NO_MOON : c === Condition.fog ? FOG : CLEAR_NIGHT;
-    while (r0.next()) if (g.events.type[r0.i] === Ev.Stub) t[0] = 0;
+    if (g.run.stubs < this.stubs) t[0] = 0;
+    this.stubs = g.run.stubs;
     t[0] = t[0]! + dt; t[1] = t[1]! + dt;
     // Down quickly, and slowly up again.
     t[2] = damp(t[2]!, t[0]! < 0.9 ? 0.42 : 1, t[0]! < 0.9 ? 6 : 2.2, dt);
