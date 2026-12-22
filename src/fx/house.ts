@@ -1,4 +1,4 @@
-/** The Late House and what belongs to it: pennies, doors, the bundle, the hearth, rain on the glass, the dipping pot. */
+/** The Late House and what belongs to it: pennies, doors, the bundle, the hearth, the dipping pot. */
 import { Ev } from '../core/events.ts';
 import { damp, saturate } from '../core/math.ts';
 import { LightFlag } from '../engine/lights.ts';
@@ -19,7 +19,7 @@ export interface Tools {
   stamp(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, life: number, delay?: number): void;
 }
 
-const DOORS = 9, WINDOWS = 6, BUNDLE: Rgb = [0.34, 0.25, 0.16];
+const DOORS = 9, BUNDLE: Rgb = [0.34, 0.25, 0.16];
 /** Coins shown in one frame, whoever fell. The sum on the screen is right whatever is shown. */
 const COINS = 28;
 /** A door frame as it is made: half the opening, and its height. */
@@ -32,28 +32,21 @@ export class House {
   parcel = true;
   private readonly t: Tools;
   private readonly open = new Float32Array(DOORS); private readonly opens = new Float32Array(DOORS); private readonly owed = new Float32Array(4);
-  private readonly wx = new Float32Array(WINDOWS); private readonly wz = new Float32Array(WINDOWS); private readonly wdx = new Float32Array(WINDOWS); private readonly wdz = new Float32Array(WINDOWS);
-  private windows = 0; private potX = 0; private potZ = 0; private coins = 0; private bundleIn = 0; private time = 0;
+  private potX = 0; private potZ = 0; private coins = 0; private bundleIn = 0; private time = 0;
 
   private spec: HomeSpec | undefined;
 
   constructor(t: Tools) { this.t = t; }
 
-  /** Finds the windows and the pot among the pieces of the level. */
+  /** Finds the pot among the pieces of the level. */
   attach(g: Game) {
     this.spec = g.dungeon.home;
-    const d = g.dungeon, h = d.home, pane = d.pieceNames.indexOf('house_wall_window'), pot = d.pieceNames.indexOf('dipping_pot');
-    this.open.fill(0); this.opens.fill(-1); this.windows = 0; this.bundleIn = 0;
+    const d = g.dungeon, h = d.home, pot = d.pieceNames.indexOf('dipping_pot');
+    this.open.fill(0); this.opens.fill(-1); this.bundleIn = 0;
     if (!h) return;
     const a = h.people[NpcId.Maud], b = h.stand[NpcId.Maud];
     if (a && b) { this.potX = (a.x + b.x) / 2; this.potZ = (a.z + b.z) / 2; }
-    for (let i = 0; i < d.pieces.count; i++) {
-      const k = d.pieces.piece[i];
-      if (k === pot && pot >= 0) { this.potX = d.pieces.x[i]!; this.potZ = d.pieces.z[i]!; }
-      if (k !== pane || pane < 0 || this.windows >= WINDOWS) continue;
-      const w = this.windows++, r = d.pieces.rot[i]!;
-      this.wx[w] = d.pieces.x[i]!; this.wz[w] = d.pieces.z[i]!; this.wdx[w] = Math.sin(r); this.wdz[w] = Math.cos(r);
-    }
+    if (pot >= 0) for (let i = 0; i < d.pieces.count; i++) if (d.pieces.piece[i] === pot) { this.potX = d.pieces.x[i]!; this.potZ = d.pieces.z[i]!; }
     // Doors that were open before this night's effects began just stand open.
     for (let i = 0; i < h.doors.length && i < DOORS; i++) if (g.level.lamps[i]?.lit) this.open[i] = 1;
   }
@@ -153,11 +146,6 @@ export class House {
     this.standing(v, DOORS - 1, h.door.x, h.door.z, Math.sin(h.door.rot), Math.cos(h.door.rot), 0.45, dt);
     if (this.due(1, 7, dt)) p.spawn(R.ember, h.hearth.x + spread(0.45), 0.35 + rnd() * 0.3, h.hearth.z + spread(0.12), spread(0.12), 0.9, spread(0.12), 0.8);
     if (rnd() < dt * 0.22) p.burst(R.hotSpark, 6, h.hearth.x + spread(0.3), 0.4, h.hearth.z, 0.05, 0.9, 1.6);
-    // Rain, on the inside of the picture: beads that run down the glass.
-    if (this.windows > 0 && this.due(2, 4 * this.windows, dt)) {
-      const w = (rnd() * this.windows) | 0, a = spread(0.42), dx = this.wdx[w]!, dz = this.wdz[w]!;
-      p.spawn(R.rain, this.wx[w]! + dx * 0.2 + dz * a, 2.25 - rnd() * 0.7, this.wz[w]! + dz * 0.2 - dx * a, 0, -0.35 - rnd() * 0.5, 0, 1);
-    }
   }
 
   /** The light in an open door, what drifts out of it, and what it lays on the floor. (dx, dz) is where it faces. */

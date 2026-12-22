@@ -38,6 +38,10 @@ const STAIR = [50, 53, 55, 57, 60, 57, 55, 52] as const;
 /** Which note of a bar starts on each eighth: long, short, long, short. */
 const LILT = [0, -1, 1, 2, -1, 3] as const;
 
+const turn = (p: AudioParam, v: number, now: number, slow: number) => { p.cancelScheduledValues(now); p.setTargetAtTime(v, now, slow); };
+/** The chord that is turned over between one time through and the next, in semitones over its root. */
+const TURN = [19, 24, 28] as const;
+
 export class Music {
   state: MusicState = 'none'; place: Place = 'stair';
   /** 0 to 1: how much of a fight it is. */
@@ -73,9 +77,9 @@ export class Music {
 
   /** Through a door: one kind of music under the other, a second and a half of both. */
   private cross(to: MusicState, now: number) {
-    const inside = to === 'home', turn = (p: AudioParam, v: number, slow: number) => { p.cancelScheduledValues(now); p.setTargetAtTime(v, now, slow); };
-    turn(this.out.gain, inside ? 0 : 1, inside ? 0.45 : 0.7); turn(this.far.gain, inside ? 0 : 0.75, inside ? 0.45 : 0.7);
-    turn(this.home.gain, inside ? 0.8 : 0, inside ? 0.5 : 0.4); turn(this.homeFar.gain, inside ? 0.3 : 0, inside ? 0.5 : 0.4);
+    const inside = to === 'home', up = inside ? 0.5 : 0.7, down = 0.45;
+    turn(this.out.gain, inside ? 0 : 1, now, inside ? down : up); turn(this.far.gain, inside ? 0 : 0.75, now, inside ? down : up);
+    turn(this.home.gain, inside ? 0.8 : 0, now, inside ? up : down); turn(this.homeFar.gain, inside ? 0.3 : 0, now, inside ? up : down);
     this.step = 0; this.bar = 0; this.song = 0; this.next = now + (inside ? 1 : 0.7); this.rest = 1;
   }
 
@@ -168,7 +172,7 @@ export class Music {
     const { step, rng } = this, bar = this.song % 36, verse = bar < 12 ? 0 : bar >= 14 && bar < 26 ? 1 : -1, soft = rng.range(0.9, 1.08);
     if (step === 5) this.song++;
     if (verse < 0) {
-      if (step === 0 && bar % 2 === 0) { const r = bar % 4 === 0 ? 38 : 41; this.note('pluck', r, t, 0.2, 0, -0.15, 0.5); for (let i = 0; i < 3; i++) this.note('pluck', r + [19, 24, 28][i]! + (r === 41 && i === 2 ? -1 : 0), t + (i + 1) * EIGHTH, 0.12 * soft, 0, 0.1 * i, 0.5); }
+      if (step === 0 && bar % 2 === 0) { const r = bar % 4 === 0 ? 38 : 41; this.note('pluck', r, t, 0.2, 0, -0.15, 0.5); for (let i = 0; i < 3; i++) this.note('pluck', r + TURN[i]! + (r === 41 && i === 2 ? -1 : 0), t + (i + 1) * EIGHTH, 0.12 * soft, 0, 0.1 * i, 0.5); }
       return;
     }
     const b = verse ? bar - 14 : bar, line = Math.floor(b / 3), inLine = b % 3, last = line === 3 && inLine === 2, s = SONG[line]!, under = UNDER[line]![inLine]!, third = last || (under !== 38 && under !== 33 && under !== 31) ? 16 : 15;

@@ -38,7 +38,6 @@ export const goldMote: Spec = { ...mote, color: gain(HOME, 2), life: 0.95, size:
 export const drift: Spec = { ...mote, color: gain(HOME, 1.3), life: 2.6, size: 0.026, end: 0.012, gravity: -0.08, drag: 0.5, wobble: 0.35 };
 export const beckon: Spec = { ...mote, color: gain(HOME, 1.5), life: 2.4, size: 0.036, end: 0.012, gravity: -0.35, drag: 0.7, wobble: 0.3 };
 export const breath: Spec = { kind: P.Glow, color: gain(HOME, 0.5), life: 0.65, size: 1.0, end: 2.9, vary: 0 };
-export const rain: Spec = { kind: P.Spark, color: [0.42, 0.56, 0.8], life: 0.9, size: 0.01, end: 0.008, gravity: 0.7, drag: 0.4, stretch: 0.09, soft: 0.04, vary: 0.4 };
 /** For a beam, `size` is its width and `end` its height. */
 /** The first line of light down a door, as it comes open. */
 export const doorLine: Spec = { kind: P.Beam, color: gain(HOME, 1.3), life: 0.75, size: 0.3, end: 2.5, vary: 0 };
