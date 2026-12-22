@@ -181,3 +181,14 @@ Main f1d9eb8, points spent at random, six nights, 8 seeds, all five classes; the
 - **Fair**: no blow over 10% of health without half a second's warning in about 1,900 nights at the Weir.
 - **Sittings** through both places: an average player lasts 6 to 7.5 candles, 45 to 54 minutes; a good one 7 to 13, 44 to 103.
 - **Pennies**: deeds bring 59% of what is found on the first night and 25% on the sixth, and everything is strengthened to the end by then. At half pay 41 and 16%, and it takes a night or two longer. A first step at 130 pennies with half pay gives back the pace from before there were deeds.
+
+## The Long Field, and going round three places
+
+Main 40304e5, nights 1 to 8 going abbey, Weir, Field, 8 seeds, all five classes; then sittings after a third night, 4 seeds. `--set PLAY.round=1` goes round the three, `PLAY.field=2` stays at the Field from the third night on. Numbers in `data/fielddead.ts` and `DEEDS` can be tried with `--set`; a class's own health can't (its kit copies it), so change the file for that.
+
+- **All 960 nights finish**, on main and with the numbers below, and no blow over 10% of health comes without half a second's warning.
+- **The Field was the mildest place**: a careless player went out 0.09 times a night there, 0.45 at the abbey, 0.23 at the Weir. With its dead hitting 10 to 17% harder and 7 to 9% more health it is 0.44, 0.57 and 0.33.
+- **Harvey** stands 77 to 90 seconds and puts out nobody before the later candles of a sitting.
+- **Pennies**: the third night found 2,750, 800 of it for having a candle in each place. At 300 for that and 130 for the first step of strengthening, it finds 2,190 and there is still something to strengthen after the eighth night.
+- **The Bidder**, played carelessly, goes out 0.90 times a night; with 135 health and 26 a level, 0.63 (32 seeds).
+- **Sittings**: an average player lasts 52 to 62 minutes with these numbers (37 to 56 without), a good one 65 to 78.
