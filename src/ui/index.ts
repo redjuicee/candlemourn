@@ -90,7 +90,7 @@ class Interface implements Presenter {
 
   private clear() {
     this.notices.clear(); this.names.clear(); this.speech.clear(); this.world.clear(); this.learning.reset(); this.death.hide(); this.death.times = 0;
-    this.naming.show(false); this.ending.show(false); this.map.reset(); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.began = false; this.chrism = -1;
+    this.who.close(); this.atCoats = false; this.naming.show(false); this.ending.show(false); this.map.reset(); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.began = false; this.chrism = -1;
     this.kept = 0; this.already(this.g);
     shell.blocked = shell.reading = false; this.root.classList.remove('scene', 'out');
   }

@@ -68,5 +68,7 @@
 /* Low ones: the pictures give way first, then the names of the skills, which the slips say as well. */
 @media (max-height: 760px) { .goes .chosen { grid-template-columns: 1fr 62rem; gap: 2.6rem; } .goes .five { --p: 34vh; } }
 @media (max-height: 640px) { .goes .five { --p: 27vh; } .goes .lk-page { padding-top: 2.6rem; padding-bottom: 1.6rem; } .goes .deed .under, .goes .does .lk-head { display: none; } .goes .skills { margin-top: .4rem; } .goes .chosen { grid-template-columns: 1fr 44rem; min-height: 0; } .goes .words p { font-size: var(--t-s); line-height: 1.25; margin-top: .3rem; } .goes .ways .lk-btn { min-height: 3.8rem; } }
-@media (max-height: 640px) and (max-width: 1100px) { .goes .one em { display: none; } }
+/* Too narrow for the line under each name: the chosen one's stands below, beside the name. */
+.goes .trade { display: none; }
+@media (max-height: 640px) and (max-width: 1200px) { .goes .one em { display: none; } .goes .trade { display: inline; font-size: var(--t-s); color: var(--dim); } .goes .five { --p: 30vh; } }
 .calm .goes, .calm .goes * { transition-duration: .01s; }

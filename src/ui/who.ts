@@ -28,7 +28,7 @@ interface One { el: HTMLButtonElement; night: HTMLElement; best: HTMLElement }
 
 export class Who {
   private readonly el: HTMLElement; private readonly on: Flag; private readonly door: Flag;
-  private readonly five: One[] = []; private readonly name = h('h3', 'name'); private readonly plays = h('p'); private readonly sallow = h('p', 'sallow');
+  private readonly five: One[] = []; private readonly name = h('h3', 'name'); private readonly trade = h('em', 'trade'); private readonly plays = h('p'); private readonly sallow = h('p', 'sallow');
   private readonly skills = h('div', 'skills'); private readonly tip = h('div', 'lk-tip'); private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement; private readonly shut: HTMLButtonElement;
   private readonly note = h('p', 'note'); private readonly tally = h('div', 'tally');
   private g: Game | null = null; private at = 0; private atDoor = false; private busy = false; private answer: (() => void) | null = null;
@@ -50,7 +50,7 @@ export class Who {
     this.shut = h('button', 'shut', svg(CROSS)); this.shut.type = 'button'; this.shut.setAttribute('aria-label', WHO.stay); this.shut.addEventListener('click', () => this.leave());
     this.el = h('div', 'goes', h('section', 'lk-page wax', h('h2', 'lk-title', WHO.title), this.shut, row,
       h('div', 'chosen',
-        h('div', 'words', h('div', 'whose', this.name, this.tally), this.plays, this.sallow),
+        h('div', 'words', h('div', 'whose', this.name, this.trade, this.tally), this.plays, this.sallow),
         h('div', 'does', heading(WHO_WORDS.does), this.skills)),
       h('footer', '', this.note, h('div', 'ways', this.back, this.go))), this.tip);
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', WHO.title); this.el.inert = true;
@@ -78,7 +78,7 @@ export class Who {
     this.at = c; this.hideTip();
     const g = this.g!, w = CLASSES[c]!, same = c === g.ps.cls, o = everybody(g)[c];
     this.five.forEach(({ el }, i) => { el.setAttribute('aria-checked', String(i === c)); el.classList.toggle('at', i === c); el.tabIndex = i === c ? 0 : -1; });
-    this.name.textContent = w.name; [this.plays.textContent, this.sallow.textContent] = w.about;
+    this.name.textContent = w.name; this.trade.textContent = w.under; [this.plays.textContent, this.sallow.textContent] = w.about;
     this.tally.replaceChildren(...(o ? [h('span', '', withNumber(WHO.night, o.night)), ...(o.best ? [h('span', `lk-r${o.best.rarity}`, o.best.name)] : [])] : []));
     this.skills.replaceChildren(...w.skills.map((s, at) => {
       const pic = skillPicture(SKILL_PICTURES[c]![at]!), b = h('span', 'deed', h('span', 'lk-cell r0', pic.hidden ? h('b', '', s.name[0]!) : pic), h('span', 'under', s.name));
