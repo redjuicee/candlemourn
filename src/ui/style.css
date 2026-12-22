@@ -8,6 +8,7 @@
 @import "./pages/pages.css";
 @import "./who.css";
 @import "./nights/nights.css";
+@import "./register/register.css";
 :root {
   color-scheme: dark;
   font-size: clamp(8.75px, min(100vw / 192, 100vh / 108), 24px);

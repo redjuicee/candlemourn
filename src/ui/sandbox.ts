@@ -6,6 +6,7 @@
  * state: title, loading, start, fight, low, crowd, loot, boss, boss2, boss3, keepsakes, pause, settings,
  * trade (Bess), trade-tobit, trade-poor, trade-full, pot, pot-line, pot-done, pot-changed, cupboard, cupboard-empty, talk, talk-end,
  * dishes (dishes=5, held=0.6, takes=2, near=1), remembered (two of them, one under the pointer), sitting (stubs in the corner), board (on the last page), board-home, morning,
+ * register (leaf=abbey, others, trade, company, finds, long, dead, places; much=0.2 of a long life), trade-page and trade-page-pot (years=, spent=),
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
  */
@@ -29,6 +30,8 @@ import { generate } from '../world/gen.ts';
 import { askWho, changeSetting, openTitle, uiParts, uiPresenter } from './index.ts';
 import type { HintId } from './say.ts';
 import { shell } from './shell.ts';
+import { DEED_NIGHT, DEED_ROWS, DEEDS } from '../game/data/deeds.ts';
+import { total } from '../game/systems/deeds.ts';
 import { AFFIX_IDS } from '../game/data/items.ts';
 import { buyPrice, fits, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
 import type { PotPage } from './pages/pot.ts';
@@ -108,6 +111,14 @@ if (state === 'dishes') {
   const names = q.get('kind')?.split(',') ?? ['bread', 'chestnuts', KINDNESS_IDS[36 + cls * 6 + 1]!], many = names.length;
   names.forEach((id, i) => { const a = n('turn', 0.6) + (i / many) * 6.283; run.offers.push({ x: px + 2.4 + Math.cos(a) * 2.1, z: pz - 1 + Math.sin(a) * 2.1, kind: KINDNESS_IDS.indexOf(id as never), by: 0, held: 0 }); });
   run.takes = n('takes', 1); run.version++;
+}
+
+// ---- the register: as if a good many nights had been written down already. much=0 a new book, 1 nearly all of it
+if (q.has('much') || /^(register|trade-page|ledger|bill)/.test(state)) {
+  const much = n('much', 0.22), c = home.register.counts, r3 = new Rng(8);
+  for (const row of DEED_ROWS) if (row.area === undefined || much > 0.5) for (const id of row.of) { const top = row.steps.at(-1)![0]; c[id] = Math.max(c[id] ?? 0, row.each ? (r3.next() < much * 1.6 ? 1 : 0) : Math.round(top * much * (0.4 + 1.2 * r3.next()))); }
+  if (much > 0) c['kill.osmer'] = home.candles[0] = c['candles.abbey'] ?? 0; if (much > 0.5) { home.candles[1] = c['candles.weir']!; c['kill.hester'] = 4; } home.longest = Math.round(9 * much); home.trade.earned = 12000 * much;
+  DEEDS.forEach((dd, i) => { if (total(g, dd.row) >= dd.need) { home.register.deeds.push(dd.id); c[DEED_NIGHT[i]!] = (1 + Math.floor(r3.next() * 12)) * 10 + Math.floor(r3.next() * 5); } });
 }
 
 // ---- a picture that is dark in the way the game is dark
@@ -205,6 +216,7 @@ function act(t: number) {
     if (state === 'remembered') { g.input.hover = g.world.ref(foes[n('over', 0)]!); lv.finished.push(3, Elite.name[foes[0]!]!); }
     if (state === 'dishes') { if (q.has('held')) run.offers[n('near', 1)]!.held = n('held', 0.6); const o = run.offers[n('near', 1)]; if (o && q.has('near')) { g.input.aimX = o.x; g.input.aimZ = o.z; } else g.input.aimX = -99; }
     if (state === 'board-home') { home.inside = true; Object.assign(home, { reading: true }); }
+    if (state === 'register') { home.inside = true; Object.assign(home, { booking: true }); }
     if (state === 'morning') { ps.dead = true; lv.state = 'ended'; Object.assign(run, { over: true }); }
     if (state === 'agreed') { uiParts.notices.clear(); const c = run.notice; if (c) { run.notice = null; run.notice = c; } }
     if (state === 'death') { ps.dead = true; Health.hp[g.player] = 0; }
@@ -216,6 +228,7 @@ function act(t: number) {
   }
   if (step === 1 && t > 0.6 && ++frames > 7) {
     step = 2;
+    if (state === 'register' && q.has('leaf')) uiParts.register.turn(q.get('leaf') as never);
     if (state === 'naming') uiParts.naming.skip(1.2, false);
     if (state === 'naming-said') uiParts.naming.skip(0, true);
     if (state === 'naming-end') uiParts.naming.skip(60, true);

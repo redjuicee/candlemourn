@@ -18,7 +18,7 @@ import { readStored, store } from './settings.ts';
 export const Rank = { None: 0, Opening: 1, Title: 2, Memory: 3 } as const;
 const RANK: Record<string, number> = { memory: Rank.Memory, opening: Rank.Opening };
 /** Seconds a line may wait for its turn. A room's title is old news soon after the door. */
-const WAITS: Record<string, number> = { place: 6, aside: 8, kindly: 12 };
+const WAITS: Record<string, number> = { place: 6, aside: 8, kindly: 12, deed: 25 };
 interface Line { head: string; under: string; cls: string; rank: number; wait: number }
 
 /** Two lines in the upper middle: where you are, and what a lamp gave back. One at a time, never stacked. */
