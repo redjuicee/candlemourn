@@ -117,7 +117,7 @@ class Interface implements Presenter {
   }
 
   /** The player has gone in: show where they are and say the first lines. Called by itself on the first frame that runs. */
-  private begin(g: Game) { this.began = true; this.speech.cls = g.ps.cls; this.speech.area = g.run.area; this.place = g.level.place; if (g.level.state === 'ended') return; placeNotice(this.notices, g.level.place); this.agreed(g); if (g.level.boss === 0 && g.level.lampsLit === 0 && g.run.depth === 0) opening(this.notices, g.home.night, g.ps.cls); if (g.home.night === 2) this.hints.want('secondNight'); }
+  private begin(g: Game) { this.began = true; this.speech.cls = g.ps.cls; this.speech.area = g.run.area; this.place = g.level.place; if (g.level.state === 'ended') return; placeNotice(this.notices, g.level.place); this.agreed(g); if (g.level.boss === 0 && g.level.lampsLit === 0 && g.run.depth === 0) opening(this.notices, g.home.night, g.ps.cls); if (g.home.night > 1 && points(g).free > 0) this.hints.want('trade'); }
 
   /** What was said yes to at the board, or how deep the sitting has got: said once, after the name of the place. */
   private agreed(g: Game) {
@@ -264,9 +264,9 @@ class Interface implements Presenter {
       }
       return;
     }
-    this.taught = 0;
+    this.taught = 0; if (g.home.night === 2 && g.level.lampsLit === 0) this.hints.want('secondNight');
     const x = Transform.x[g.player]!, z = Transform.z[g.player]!;
-    for (let i = 0; i < h.doors.length; i++) { const d = h.doors[i]!; if (g.level.lamps[i]?.lit && Math.hypot(d.x - x, d.z - z) < 6) { this.hints.want('doorUse'); return; } }
+    for (let i = 0; i < h.doors.length; i++) { const d = h.doors[i]!; if (g.level.lamps[i]?.lit && Math.hypot(d.x - x, d.z - z) < 6) { this.hints.done('door'); this.hints.want('doorUse'); return; } }
   }
   /** Which of AT_HOME this visit is for. */
   private taught = 0;

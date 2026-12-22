@@ -8,6 +8,7 @@ import { FINISHED, FINISHED_SHOWN, NIGHT_OPENINGS, OSMER, OSMER_IN_ORDER, CLASSE
 import { Flag, Txt, h, ready, replay, svg } from './dom.ts';
 import { ICON } from './icons.ts';
 import { FLAME_MARK } from './nights/marks.ts';
+import { held, netted } from '../game/held.ts';
 import { readStored, store } from './settings.ts';
 
 /**
@@ -162,11 +163,13 @@ const HINT_KEY = 'candlemourn.hints.2', TIMES_KEY = 'candlemourn.hints.times';
 /** Nobody reads anything in the speed test or in a picture, so nothing is learned there. */
 const PLAYED = !/[?&](bench|still)\b/.test(location.search);
 /** These only explain something: they are learned by being read. */
-const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'lowFlame', 'hounds', 'arenaLamps', 'name', 'door', 'doorUse', 'house', 'pennies', 'fullBag', 'strengthen', 'cupboard', 'bundle', 'bundleOnce', 'loose', 'coats', 'trade', 'board', 'remembered', 'register']);
+const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'lowFlame', 'hounds', 'arenaLamps', 'name', 'door', 'doorUse', 'house', 'pennies', 'fullBag', 'strengthen', 'cupboard', 'bundle', 'bundleOnce', 'loose', 'coats', 'trade', 'board', 'remembered', 'register', 'secondNight', 'net', 'arms']);
 /** Seconds after the last time something called for it that a hint is still about now. Anything later would be wrong. */
-const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 5, flame: 8, keepsake: 8, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25, loose: 30, secondNight: 20, coats: 1, trade: 40, board: 1, remembered: 10, register: 40 };
+const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 5, flame: 8, keepsake: 8, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25, loose: 30, secondNight: 20, coats: 1, trade: 40, board: 1, remembered: 10, register: 40, net: 3, arms: 3 };
+/** Seconds in which one of those is read, and how often anything is said in all. */
+const READ_IN = 2.6, OFTEN = 4;
 /** All that is worth saying while Osmer is up. */
-const WITH_HIM: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep', 'lowFlame', 'arenaLamps']);
+const WITH_HIM: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep', 'lowFlame', 'arenaLamps', 'net', 'arms']);
 
 /**
  * One small paper tag above the candle, shown when it is useful and gone for good once the thing has
@@ -200,7 +203,12 @@ export class Hints {
   /** While another page covers everything: the one that is up goes unread, and nothing that waits grows old. */
   still() { if (this.now) { this.on.set(false); this.now = ''; this.rest = 1.2; } }
   forget() { for (const id of HINT_IDS) { this.known[id] = false; this.wanted[id] = false; this.times[id] = 0; } this.dirty = true; this.now = ''; this.on.set(false); this.walked = 0; }
-  private drop() { this.on.set(false); this.now = ''; this.rest = 1.2; }
+  /** One that only explains is learned once it has stood there long enough to be read, whatever took it away; what is to be done has been said often enough after four times. */
+  private drop() {
+    const was = this.now;
+    this.on.set(false); this.now = ''; this.rest = 1.2;
+    if (was !== '' && !this.known[was] && ((READ.has(was) && this.age > READ_IN && was !== 'lowFlame' && was !== 'arenaLamps') || (!URGENT.has(was) && this.times[was] >= OFTEN))) this.done(was);
+  }
   private hide = 0; private finished = 0;
   /** hush: something that matters more is being said. */
   frame(g: Game, dt: number, hush: boolean) {
@@ -214,6 +222,8 @@ export class Hints {
     if (this.walked > 4) this.done('walk'); else if (g.time > 1 && lv.kills === 0 && lv.lampsLit === 0 && lv.boss === 0) this.want('walk');
     if (Health.hp[p]! < Health.max[p]! * 0.45 && ps.chrism > 0 && !ps.dead) this.want('chrism');
     if (ps.flame < 12 && this.known.lance) this.want('lowFlame');
+    // The Weir's two ways of taking hold of her.
+    if (netted()) this.want('net'); else if (held.count > 0) this.want('arms');
     if (lv.finished.length !== this.finished) { this.finished = lv.finished.length; if (this.finished > 0) this.want('name'); }
     if (lv.bossPhase === 2) for (let i = 0; i < lv.arenaLamps.length; i++) if (!lv.arenaLamps[i]!.lit) { this.want('arenaLamps'); break; }
     for (let i = 0; i < HINT_IDS.length; i++) { const id = HINT_IDS[i]!; if (this.wanted[id] && ((this.fresh[id] -= dt) <= 0 || (him && !WITH_HIM.has(id)))) this.wanted[id] = false; }
