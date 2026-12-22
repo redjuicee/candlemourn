@@ -5,16 +5,23 @@ import { play, playFor } from '../../anim.ts';
 import { Corpse, Fighter, Health, Model, Motion, Transform, Zone } from '../../components.ts';
 import { damage } from '../../damage.ts';
 import { EFFECT, EffectBit, hasEffect } from '../../data/items.ts';
+import { KINDNESS, Kind } from '../../data/nights.ts';
 import { CENSER, CHRISM, DAWNFALL, HITSTOP, LANCE, LANTERN, MOURNER_BAR, PLAYER, REAP, SNUFF, VIGIL, WICKSTEP, isBoss } from '../../data/skills.ts';
 import type { Game } from '../../game.ts';
-import { ClassId, Clip, ModelId, Side, SkillId } from '../../ids.ts';
+import { Bar, ClassId, Clip, ModelId, Side, SkillId } from '../../ids.ts';
 import { fighters } from '../../spatial.ts';
 import { addWave, addZone, collectArc, collectCircle, hitStop, hits, shake, strike } from '../../systems/combat.ts';
+import { mul } from '../boons.ts';
 import type { Kit } from '../kit.ts';
-import { aimAt, cool, isFoe as foe, lateGuest, launch, nearestFirst, pointed, reachTo, spend, warmHands } from '../skills.ts';
+import { aimAt, burnAll, cool, isFoe as foe, lateGuest, launch, nearestFirst, pointed, reachTo, spend, warmHands } from '../skills.ts';
 import { P, fireMul, gainFlame } from '../state.ts';
 
 const REAPS = [Clip.reap1, Clip.reap2, Clip.reap3] as const;
+const has = (g: Game, k: number) => g.run.gifts[k]! > 0;
+/** Both Sides of the Blade: all the way round her, and whole into twice as many. */
+const reapArc = (g: Game, s: number) => (has(g, Kind.bothSides) ? Math.PI : REAP.arc[s]!), reapFull = (g: Game, s: number) => REAP.full[s]! * (has(g, Kind.bothSides) ? KINDNESS.bothSides.full : 1);
+/** A Longer Chain. */
+const chain = (g: Game) => CENSER.radius * (has(g, Kind.longerChain) ? KINDNESS.longerChain.wide : 1);
 
 export const mourner: Kit = {
   cls: ClassId.Mourner, model: ModelId.Mourner, bar: MOURNER_BAR,
@@ -34,7 +41,7 @@ export const mourner: Kit = {
     P.twice = lateGuest(g);
     switch (skill) {
       case SkillId.Reap: playFor(e, ModelId.Mourner, REAPS[P.swing]!, REAP.total[P.swing]!, 0.05); return REAP.range[P.swing]!;
-      case SkillId.Censer: M.nextTick = CENSER.first; spend(g, CENSER.cost); play(e, Clip.censer, 1, 0.08, true, true); return CENSER.radius;
+      case SkillId.Censer: M.nextTick = CENSER.first; spend(g, CENSER.cost); play(e, Clip.censer, 1, 0.08, true, true); return chain(g);
       case SkillId.Lance: playFor(e, ModelId.Mourner, Clip.lance, LANCE.total, 0.06); return LANCE.speed * LANCE.life;
       case SkillId.Snuff: playFor(e, ModelId.Mourner, Clip.snuff, SNUFF.total, 0.06); return SNUFF.radius;
       case SkillId.Vigil: playFor(e, ModelId.Mourner, Clip.vigil, VIGIL.total, 0.06); return VIGIL.radius;
@@ -66,7 +73,9 @@ export const mourner: Kit = {
   },
   walks: (skill) => (skill === SkillId.Censer ? CENSER.move : 0),
   ended(g, skill) { if (skill === SkillId.Censer) cool(g, SkillId.Censer); },
-  before(g) { trailFire(g); stepSecondBlow(g); },
+  /** The Censer comes round twice more by itself; a second candle stands behind her. */
+  again(g, skill) { if (skill === SkillId.Censer) { M.turns = 2; M.turnAt = g.time; M.turnShare = P.free; } else land(g, skill); },
+  before(g) { trailFire(g); stepSecondBlow(g); if (M.turns > 0 && g.time >= M.turnAt) { M.turns--; M.turnAt = g.time + CENSER.every; swing(g, M.turnShare); } },
   after(g) { stepSnuffChain(g); },
   reset() { Object.assign(M, clean); }, // alloc-ok: only on a new game and on getting up again
   land,
@@ -77,6 +86,8 @@ const M = {
   /** The line of fire of her last Wickstep, and where it began. */
   fire: 0, fireX: 0, fireZ: 0,
   nextTick: 0, lungeTo: 0,
+  /** Turns the Censer still makes by itself (Said Twice), when, and for how much. */
+  turns: 0, turnAt: 0, turnShare: 0,
   /** The blow being made lands twice (Late Guest); when the second one is due. */
   againAt: 0,
   chainLeft: 0, chainAt: 0, chainX: 0, chainZ: 0,
@@ -108,12 +119,12 @@ function land(g: Game, act: number) {
     case SkillId.Reap: {
       const s = P.swing;
       size = REAP.range[s]!;
-      const n = collectArc(g, Side.Mourner, x, z, Math.atan2(P.dirX, P.dirZ), REAP.range[s]!, REAP.arc[s]!);
+      const n = collectArc(g, Side.Mourner, x, z, Math.atan2(P.dirX, P.dirZ), REAP.range[s]!, reapArc(g, s)), full = reapFull(g, s);
       let struck = 0;
-      nearestFirst(n, x, z, REAP.full[s]!);
+      nearestFirst(n, x, z, full);
       for (let i = 0; i < n; i++) {
         const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
-        if (strike(g, e, t, REAP.damage[s]! * power * (i < REAP.full[s]! ? 1 : REAP.rest[s]!), s === 2 ? HitFlag.Heavy : 0, dx / d, dz / d, REAP.push[s]!) > 0) struck++;
+        if (strike(g, e, t, REAP.damage[s]! * power * mul[Bar.Main]! * (i < full ? 1 : REAP.rest[s]!), s === 2 ? HitFlag.Heavy : 0, dx / d, dz / d, REAP.push[s]!) > 0) struck++;
       }
       if (struck > 0) {
         gainFlame(g, REAP.flame + (struck - 1) * REAP.flameRest);
@@ -130,15 +141,20 @@ function land(g: Game, act: number) {
     case SkillId.Lance: {
       spend(g, ps.cost[SkillId.Lance]!);
       launch(g, SkillId.Lance, 0.7, LANCE.height, LANCE.speed, LANCE.radius, LANCE.life, LANCE.damage);
+      if (has(g, Kind.boxOfThree)) for (let k = -1; k <= 1; k += 2) launch(g, SkillId.Lance, 0.7, LANCE.height, LANCE.speed, LANCE.radius, LANCE.life, LANCE.damage * KINDNESS.boxOfThree.share, k * KINDNESS.boxOfThree.apart);
       if (P.twice) launch(g, SkillId.Lance, 0.3, LANCE.height, LANCE.speed * EFFECT.lateGuest.lance, LANCE.radius, LANCE.life / EFFECT.lateGuest.lance, LANCE.damage);
       return; // The bolt speaks for itself: it is a Projectile, and ends with ProjectileEnd.
     }
     case SkillId.Vigil: {
       spend(g, ps.cost[SkillId.Vigil]!); cool(g, SkillId.Vigil);
       size = VIGIL.radius;
-      ex = x + P.dirX * VIGIL.ahead; ez = z + P.dirZ * VIGIL.ahead;
+      const ahead = P.free > 0 ? -2 * VIGIL.ahead : VIGIL.ahead;
+      ex = x + P.dirX * ahead; ez = z + P.dirZ * ahead;
       if (!g.nav.free(ex, ez, 0.2)) { ex = x; ez = z; }
-      if (hasEffect(ps, EffectBit.vigilTwin)) {
+      if (has(g, Kind.rowOfCandles)) {
+        const R = KINDNESS.rowOfCandles, many = R.many + (hasEffect(ps, EffectBit.vigilTwin) ? 1 : 0);
+        for (let k = 0; k < many; k++) { const o = (k - (many - 1) / 2) * R.apart; plant(g, ex, ez, P.dirZ * o, -P.dirX * o); }
+      } else if (hasEffect(ps, EffectBit.vigilTwin)) {
         const o = EFFECT.vigilTwin.apart / 2;
         plant(g, ex, ez, P.dirZ * o, -P.dirX * o); plant(g, ex, ez, -P.dirZ * o, P.dirX * o);
       } else plant(g, ex, ez, 0, 0);
@@ -153,7 +169,7 @@ function land(g: Game, act: number) {
       nearestFirst(n, ex, ez, 1);
       for (let i = 0; i < n; i++) {
         const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
-        const got = snuffOne(g, t, SNUFF.damage * power * (i === 0 ? 1 : SNUFF.beside), dx / d, dz / d);
+        const got = snuffOne(g, t, SNUFF.damage * power * mul[Bar.W]! * (i === 0 ? 1 : SNUFF.beside), dx / d, dz / d);
         if (got > 0) struck++;
         if (got === 2) { finished++; M.chainX = Transform.x[t]!; M.chainZ = Transform.z[t]!; }
       }
@@ -163,9 +179,9 @@ function land(g: Game, act: number) {
       break;
     }
     case SkillId.Dawnfall: {
-      const flame = Math.max(ps.flame, DAWNFALL.least), amount = flame * DAWNFALL.damagePerFlame * fireMul(g) * power;
-      spend(g, ps.flame); cool(g, SkillId.Dawnfall);
-      P.gutterUntil = g.time + LANTERN.gutter;
+      const morning = has(g, Kind.morning), flame = burnAll(g, DAWNFALL.least, morning ? KINDNESS.morning.keeps : 0), amount = flame * DAWNFALL.damagePerFlame * fireMul(g) * power;
+      cool(g, SkillId.Dawnfall);
+      if (!morning) P.gutterUntil = g.time + LANTERN.gutter;
       Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + 0.4);
       addWave(g, SkillId.Dawnfall, e, x, z, DAWNFALL.radius, DAWNFALL.waveSpeed, amount, DAWNFALL.push, DAWNFALL.stun, HitFlag.Heavy);
       if (hasEffect(ps, EffectBit.dawnEcho)) addWave(g, SkillId.Dawnfall, e, x, z, EFFECT.dawnEcho.radius, DAWNFALL.waveSpeed, amount * EFFECT.dawnEcho.damage, DAWNFALL.push * 0.6, 0, HitFlag.Heavy, EFFECT.dawnEcho.after);
@@ -185,8 +201,8 @@ function stepSecondBlow(g: Game) {
   if (M.againAt === 0 || g.time < M.againAt) return;
   M.againAt = 0;
   const e = g.player, reap = again.act === SkillId.Reap, s = again.swing, size = reap ? REAP.range[s]! : SNUFF.radius, power = Fighter.power[e]!;
-  const n = reap ? collectArc(g, Side.Mourner, again.x, again.z, Math.atan2(again.dx, again.dz), size, REAP.arc[s]!) : collectCircle(g, Side.Mourner, again.x, again.z, size);
-  const full = reap ? REAP.full[s]! : 1, rest = reap ? REAP.rest[s]! : SNUFF.beside, amount = (reap ? REAP.damage[s]! : SNUFF.damage) * power;
+  const n = reap ? collectArc(g, Side.Mourner, again.x, again.z, Math.atan2(again.dx, again.dz), size, reapArc(g, s)) : collectCircle(g, Side.Mourner, again.x, again.z, size);
+  const full = reap ? reapFull(g, s) : 1, rest = reap ? REAP.rest[s]! : SNUFF.beside, amount = (reap ? REAP.damage[s]! * mul[Bar.Main]! : SNUFF.damage * mul[Bar.W]!) * power;
   nearestFirst(n, again.x, again.z, full);
   for (let i = 0; i < n; i++) strike(g, e, hits[i]!, amount * (i < full ? 1 : rest), HitFlag.Heavy, again.dx, again.dz, reap ? REAP.push[s]! : SNUFF.push);
   const i = g.events.emit(Ev.Impact, e, reap ? s : -1, again.act, again.x, 0, again.z, size);
@@ -200,8 +216,8 @@ function plant(g: Game, x: number, z: number, ox: number, oz: number) {
 
 /** Snuff's blow on one body: 0 nothing, 1 hurt, 2 finished. Whatever would be left with too little is finished in the same blow. */
 function snuffOne(g: Game, t: number, amount: number, dx: number, dz: number): number {
-  const keep = 1 - Health.armor[t]!;
-  if (isBoss(Model.id[t]!) || Health.hp[t]! - amount * keep >= SNUFF.finish * Health.max[t]!) {
+  const keep = 1 - Health.armor[t]!, finish = has(g, Kind.gently) ? KINDNESS.gently.finish : SNUFF.finish;
+  if (isBoss(Model.id[t]!) || Health.hp[t]! - amount * keep >= finish * Health.max[t]!) {
     if (strike(g, g.player, t, amount, HitFlag.Heavy, dx, dz, SNUFF.push) <= 0) return 0;
     return g.world.has(t, Corpse) ? 2 : 1;
   }
@@ -232,19 +248,23 @@ function stepSnuffChain(g: Game) {
 }
 
 function stepCenser(g: Game, dt: number) {
-  const e = g.player, { ps } = g;
+  const { ps } = g;
   if (!ps.godMode) ps.flame = Math.max(0, ps.flame - CENSER.perSecond * dt);
   if (P.t >= M.nextTick) {
     M.nextTick += CENSER.every;
     P.fired = true;
-    const x = Transform.x[e]!, z = Transform.z[e]!, amount = CENSER.damage * Fighter.power[e]! * fireMul(g), pull = hasEffect(ps, EffectBit.censerPull);
-    const n = collectCircle(g, Side.Mourner, x, z, CENSER.radius);
-    nearestFirst(n, x, z, CENSER.full);
-    for (let i = 0; i < n; i++) {
-      const t = hits[i]!, bite = i < CENSER.full ? amount : amount * CENSER.rest, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
-      if (pull && !isBoss(Model.id[t]!)) strike(g, e, t, bite, 0, -dx / d, -dz / d, d - Motion.radius[t]! > EFFECT.censerPull.stop ? EFFECT.censerPull.speed : 0);
-      else strike(g, e, t, bite, 0, dx / d, dz / d, CENSER.push);
-    }
-    g.events.emit(Ev.Impact, e, -1, SkillId.Censer, x, 0, z, CENSER.radius);
+    swing(g, 1);
   }
+}
+/** Once round. */
+function swing(g: Game, share: number) {
+  const e = g.player, x = Transform.x[e]!, z = Transform.z[e]!, radius = chain(g), amount = CENSER.damage * share * mul[Bar.Q]! * Fighter.power[e]! * fireMul(g), pull = hasEffect(g.ps, EffectBit.censerPull);
+  const n = collectCircle(g, Side.Mourner, x, z, radius);
+  nearestFirst(n, x, z, CENSER.full);
+  for (let i = 0; i < n; i++) {
+    const t = hits[i]!, bite = i < CENSER.full ? amount : amount * CENSER.rest, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
+    if (pull && !isBoss(Model.id[t]!)) strike(g, e, t, bite, 0, -dx / d, -dz / d, d - Motion.radius[t]! > EFFECT.censerPull.stop ? EFFECT.censerPull.speed : 0);
+    else strike(g, e, t, bite, 0, dx / d, dz / d, CENSER.push);
+  }
+  g.events.emit(Ev.Impact, e, -1, SkillId.Censer, x, 0, z, radius);
 }

@@ -37,6 +37,12 @@ export const KINDNESS = {
   nettles: { damage: 18 }, firstFree: { every: 8 }, soup: { every: 10, health: 8 },
   nothingToLose: { under: 0.33, more: 0.5 }, fullStomach: { over: 0.95, more: 0.33 }, roomful: { each: 0.03, most: 0.45, reach: 5 }, twoOfYou: { more: 0.5, reach: 6 },
   armsLength: { over: 6, more: 0.33 }, bigOnes: { more: 0.33 }, kindWord: { under: 0.15 }, change: { times: 2 }, stairs: { finds: 3, cherished: 1 }, twoCups: { more: 1 }, oneMoreLog: { health: 0.5, peace: 2 },
+  // The classes' own. `wide`: times the usual size. `again`, `share`: how long after, and how much of it.
+  bothSides: { full: 2 }, boxOfThree: { apart: 0.85, share: 0.6 }, longerChain: { wide: 1.5 }, rowOfCandles: { many: 3, apart: 2.6 }, gently: { finish: 0.5 }, morning: { keeps: 0.5 },
+  bothEnds: { again: 0.24 }, fullCircles: { hums: 1 }, heavierBell: { wide: 1.45, harder: 2.2 }, itCarries: { reach: 6 }, oneForLuck: { again: 0.45, radius: 14, harder: 5, stun: 0.9 }, throughTheWall: { length: 11, width: 1.3, harder: 1.35 },
+  widerSpade: { arc: 1.4, further: 0.35 }, roomForTwo: { wide: 1.5 }, familyStone: { damage: 24, stun: 0.4, every: 0.5 }, bothWays: {}, goodSoil: { hold: 1.6, boss: 0.7 }, digAgain: {},
+  strongYear: { bees: 1 }, wetLeaves: { wide: 1.5, longer: 1.75 }, threeSkeps: { more: 1 }, comb: { dps: 9, every: 0.5 }, wholeRow: { many: 3 }, longLiveHer: { longer: 1.5 },
+  sundayBest: { more: 0.5 }, andYourSister: { brings: 1, keeps: 2 }, pairOfHorses: { apart: 2.4 }, shoulders: { mends: 0.05 }, andAgain: { after: 0.36 }, theyStayed: { many: 2 },
 } as const;
 
 /** What the well-remembered do (docs/NIGHTS.md, 2). 0 is nothing. */

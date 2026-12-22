@@ -3,11 +3,13 @@ import { Ev } from '../../core/events.ts';
 import { playFor } from '../anim.ts';
 import { Corpse, Fighter, Health, Motion, Projectile, Transform } from '../components.ts';
 import { AFFIX_IDS, EFFECT, EffectBit, hasEffect } from '../data/items.ts';
+import { KINDNESS, Kind } from '../data/nights.ts';
 import { CHRISM, PLAYER } from '../data/skills.ts';
 import type { Game } from '../game.ts';
 import { Bar, Clip, Side, SkillId } from '../ids.ts';
 import { fighters } from '../spatial.ts';
 import { fireProjectile, hits } from '../systems/combat.ts';
+import { mul } from './boons.ts';
 import { P, fireMul, gainFlame, kit } from './state.ts';
 
 const CHRISM_STAT = AFFIX_IDS.indexOf('chrism');
@@ -44,8 +46,16 @@ export function readiness(g: Game, skill: number, wait: number): number {
   return ps.cooldown[skill]! <= 0 ? Ready.Yes : ps.cooldown[skill]! <= wait ? Ready.Soon : Ready.No;
 }
 
-export function spend(g: Game, n: number) { if (!g.ps.godMode) g.ps.flame = Math.max(0, g.ps.flame - n); }
-export function cool(g: Game, skill: number) { g.ps.cooldown[skill] = g.ps.godMode ? 0 : g.ps.cooldownMax[skill]!; }
+export function spend(g: Game, n: number) { if (!g.ps.godMode && P.free === 0) g.ps.flame = Math.max(0, g.ps.flame - n); }
+export function cool(g: Game, skill: number) { if (P.free === 0) g.ps.cooldown[skill] = g.ps.godMode ? 0 : g.ps.cooldownMax[skill]!; }
+
+/** The great skill: all the Flame there is, and never less than `least`. `keeps`: the share that stays in the lantern. Says how much went in. */
+export function burnAll(g: Game, least: number, keeps = 0): number {
+  if (P.free > 0) return P.burnt;
+  P.burnt = Math.max(g.ps.flame, least);
+  spend(g, g.ps.flame * (1 - keeps));
+  return P.burnt;
+}
 
 const foe = (g: Game, e: number) => e >= 0 && g.world.isAlive(e) && Fighter.side[e] === Side.Dead && g.world.has(e, Health) && !g.world.has(e, Corpse);
 
@@ -84,7 +94,7 @@ export function pointed(g: Game, slack: number): number {
 export function startSkill(g: Game, skill: number) {
   const e = g.player, { events } = g, x = Transform.x[e]!, z = Transform.z[e]!, main = skill === kit.bar[Bar.Main], stride = skill === kit.bar[Bar.Step];
   if (P.act !== SkillId.None) endAction(g);
-  P.act = skill; P.t = 0; P.fired = false; P.twice = false;
+  P.act = skill; P.t = 0; P.fired = false; P.twice = false; P.counted = false;
   P.glideX = Motion.vx[e]!; P.glideZ = Motion.vz[e]!;
   let length = 0;
   if (stride) { startStep(g, skill, x, z); length = kit.step.length; }
@@ -106,9 +116,36 @@ export function endAction(g: Game) {
   const skill = P.act;
   if (skill === SkillId.None) return;
   if (skill === kit.bar[Bar.Step]) Motion.ghost[g.player] = 0;
+  if (P.fired) said(g, skill);
   P.act = SkillId.None;
   kit.ended?.(g, skill);
 }
+
+/** Said Twice: which skill is to happen again, when, and which way. */
+const once = { skill: 0, at: 0, dx: 0, dz: 0 };
+/** One of her skills has landed. Every so many, it is said again a moment later. */
+function said(g: Game, skill: number) {
+  if (P.counted || !g.run.gifts[Kind.saidTwice]) return;
+  P.counted = true;
+  const at = kit.bar.indexOf(skill), T = KINDNESS.saidTwice;
+  if (at < Bar.Second || at > Bar.R || ++P.said < T.every) return;
+  P.said = 0;
+  once.skill = skill; once.at = g.time + (kit.againAfter ? kit.againAfter(g, skill) : T.after); once.dx = P.dirX; once.dz = P.dirZ;
+}
+/** The same skill from where she stands now, the way it went before. It costs nothing, and she goes on with whatever she does. */
+export function stepSaid(g: Game) {
+  if (once.at === 0) return;
+  if (g.home.inside) { once.at = 0; return; }
+  if (g.time < once.at) return;
+  once.at = 0;
+  const e = g.player, power = Fighter.power[e]!, dx = P.dirX, dz = P.dirZ, twice = P.twice;
+  P.free = KINDNESS.saidTwice.share; P.dirX = once.dx; P.dirZ = once.dz; P.twice = false; Fighter.power[e] = power * P.free;
+  g.events.emit(Ev.Kind, -1, once.skill, Kind.saidTwice, Transform.x[e], 0, Transform.z[e], 2);
+  if (kit.again) kit.again(g, once.skill); else kit.land(g, once.skill);
+  P.free = 0; P.dirX = dx; P.dirZ = dz; P.twice = twice; Fighter.power[e] = power;
+}
+/** Nothing is said again any more: a new game, or she has gone out. */
+export function unsaid() { once.at = 0; }
 
 function startStep(g: Game, skill: number, x: number, z: number) {
   const e = g.player, { ps } = g, S = kit.step;
@@ -137,7 +174,7 @@ export function stepAction(g: Game, dt: number) {
     if (step > 0 && roomAhead(g) > 0.35) { vx += P.dirX * step; vz += P.dirZ * step; }
   }
   Motion.vx[e] = vx; Motion.vz[e] = vz;
-  if (!P.fired && P.t >= contactOf(P.act) - 1e-4) { P.fired = true; if (P.act === SkillId.Chrism) drink(g); else kit.land(g, P.act); }
+  if (!P.fired && P.t >= contactOf(P.act) - 1e-4) { P.fired = true; if (P.act === SkillId.Chrism) drink(g); else { kit.land(g, P.act); said(g, P.act); } }
   if (P.act !== SkillId.None && P.t >= totalOf(P.act) - 1e-4) endAction(g);
 }
 
@@ -181,9 +218,11 @@ export function nearestFirst(n: number, x: number, z: number, k: number) {
   }
 }
 
-/** A shot of fire from her hand, `ahead` metres in front if no wall is that near. Goes through everybody. */
-export function launch(g: Game, skill: number, ahead: number, height: number, speed: number, radius: number, life: number, amount: number) {
-  const e = g.player, x = Transform.x[e]!, z = Transform.z[e]!, d = g.nav.sight(x, z, x + P.dirX * ahead, z + P.dirZ * ahead) ? ahead : 0, scale = Fighter.power[e]! * fireMul(g);
+/** A shot of fire from her hand, `ahead` metres in front if no wall is that near, `aside` metres to one side of the line. Goes through everybody. */
+export function launch(g: Game, skill: number, ahead: number, height: number, speed: number, radius: number, life: number, amount: number, aside = 0) {
+  const e = g.player, x = Transform.x[e]! + P.dirZ * aside, z = Transform.z[e]! - P.dirX * aside;
+  if (aside !== 0 && !g.nav.sight(Transform.x[e]!, Transform.z[e]!, x, z)) return;
+  const d = g.nav.sight(x, z, x + P.dirX * ahead, z + P.dirZ * ahead) ? ahead : 0, scale = Fighter.power[e]! * fireMul(g) * mul[skill === kit.bar[Bar.Second] ? Bar.Second : Bar.Main]!;
   const shot = fireProjectile(g, skill, Side.Mourner, e, x + P.dirX * d, height, z + P.dirZ * d, P.dirX * speed, 0, P.dirZ * speed, radius, life, amount * scale, 99);
   if (shot >= 0) Projectile.data[shot] = scale;
 }

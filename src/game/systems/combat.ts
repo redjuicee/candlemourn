@@ -4,7 +4,7 @@
  *
  *   fireProjectile(g, skill, side, owner, x, y, z, vx, vy, vz, radius, life, damage, pierce)
  *   addZone(g, skill, side, owner, x, z, radius, life, dps, dx, dz, len)
- *   addWave(g, skill, owner, x, z, radius, speed, damage, push, stun, flags, delay)
+ *   addWave(g, skill, owner, x, z, radius, speed, damage, push, stun, flags, delay, inward)
  *
  * Damage is what it is given: multiply by the owner's power before calling. What a shot or a patch does
  * besides (push, fire, slowness, how it falls, what it leaves behind) is in SHOTS and PATCHES in
@@ -274,7 +274,7 @@ function stepZone(g: Game, e: number, dt: number) {
 // ------------------------------------------------------------------------------------------ waves
 
 class Wave {
-  live = false; skill = 0; side = 0; owner = 0; x = 0; z = 0; r = 0; max = 0; speed = 0; amount = 0; push = 0; stun = 0; flags = 0; delay = 0;
+  live = false; skill = 0; side = 0; owner = 0; x = 0; z = 0; r = 0; max = 0; speed = 0; amount = 0; push = 0; stun = 0; flags = 0; delay = 0; inward = false;
   readonly done = new Uint8Array(MAX_ENTITIES);
 }
 const waves = Array.from({ length: 14 }, () => new Wave());
@@ -282,13 +282,14 @@ const waves = Array.from({ length: 14 }, () => new Wave());
 /**
  * A ring that grows from (x, z) and hits every body of the other side once as it passes.
  * Emits Impact when it starts, with v = radius and w = seconds to get there. False when all fourteen rings are in use.
+ * `inward`: it comes from the edge to the middle instead, and whoever sends it says so himself.
  */
-export function addWave(g: Game, skill: SkillId, owner: number, x: number, z: number, radius: number, speed: number, amount: number, push: number, stunFor: number, flags: number, delay = 0): boolean {
+export function addWave(g: Game, skill: SkillId, owner: number, x: number, z: number, radius: number, speed: number, amount: number, push: number, stunFor: number, flags: number, delay = 0, inward = false): boolean {
   for (let i = 0; i < waves.length; i++) {
     const w = waves[i]!;
     if (w.live) continue;
     w.live = true; w.skill = skill; w.side = owner >= 0 && g.world.has(owner, Fighter) ? Fighter.side[owner]! : Side.Dead; w.owner = g.world.ref(owner);
-    w.x = x; w.z = z; w.r = 0; w.max = radius; w.speed = speed; w.amount = amount;
+    w.x = x; w.z = z; w.r = inward ? radius : 0; w.inward = inward; w.max = radius; w.speed = speed; w.amount = amount;
     w.push = push; w.stun = stunFor; w.flags = flags; w.delay = delay;
     w.done.fill(0);
     if (delay <= 0) announce(g, w);
@@ -297,6 +298,7 @@ export function addWave(g: Game, skill: SkillId, owner: number, x: number, z: nu
   return false;
 }
 function announce(g: Game, w: Wave) {
+  if (w.inward) return;
   const i = g.events.emit(Ev.Impact, g.world.deref(w.owner), -1, w.skill, w.x, 0, w.z, w.max);
   g.events.w[i] = w.max / w.speed;
 }
@@ -304,18 +306,18 @@ function announce(g: Game, w: Wave) {
 function stepWave(g: Game, w: Wave, dt: number) {
   if (w.delay > 0) { w.delay -= dt; if (w.delay > 0) return; announce(g, w); }
   const before = w.r;
-  w.r = Math.min(w.max, w.r + w.speed * dt);
-  const n = collectCircle(g, w.side, w.x, w.z, w.r), owner = g.world.deref(w.owner);
+  w.r = w.inward ? Math.max(0, w.r - w.speed * dt) : Math.min(w.max, w.r + w.speed * dt);
+  const n = collectCircle(g, w.side, w.x, w.z, w.inward ? w.max : w.r), owner = g.world.deref(w.owner);
   for (let i = 0; i < n; i++) {
     const t = hits[i]!, dx = Transform.x[t]! - w.x, dz = Transform.z[t]! - w.z, d = Math.sqrt(dx * dx + dz * dz);
     // Someone who stepped over the ring is behind it, and safe.
-    if (w.done[t] || d + Motion.radius[t]! < before - 0.2) continue;
+    if (w.done[t] || d + Motion.radius[t]! < (w.inward ? w.r : before - 0.2)) continue;
     if (strike(g, owner, t, w.amount, w.flags, d > 1e-3 ? dx / d : 0, d > 1e-3 ? dz / d : 1, w.push) <= 0) continue;
     w.done[t] = 1;
-    if (owner === g.player) kit.waveHit?.(g, w.skill, t);
+    if (owner === g.player) kit.waveHit?.(g, w.skill, t, w.inward);
     if (w.stun > 0 && !isBoss(Model.id[t]!)) stun(g, t, w.stun);
   }
-  if (w.r >= w.max) w.live = false;
+  if (w.inward ? w.r <= 0 : w.r >= w.max) w.live = false;
 }
 
 // ----------------------------------------------------------------------------------------- system

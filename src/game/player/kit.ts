@@ -64,7 +64,13 @@ export interface Kit {
   /** One of her shots has hit `target` (it may be finished), one of her waves (addWave) has. */
   // Both are called from inside a walk through the shared list `hits` (combat.ts): never collect into it from here.
   shotHit?(g: Game, shot: number, target: number): void;
-  waveHit?(g: Game, skill: number, target: number): void;
+  waveHit?(g: Game, skill: number, target: number, inward: boolean): void;
+  /**
+   * Said Twice: the skill happens once more by itself, for nothing (`P.free` is its share, and is in her power already). Without it `land` is called.
+   * `againAfter`: seconds until then, when it is not the usual while.
+   */
+  again?(g: Game, skill: number): void;
+  againAfter?(g: Game, skill: number): number;
   /** Somebody died: `by` may be anybody. */
   death?(g: Game, e: number, by: number): void;
   /** She has fallen: takes back at once what must not wait until she gets up. Nothing else of a kit runs until then. */

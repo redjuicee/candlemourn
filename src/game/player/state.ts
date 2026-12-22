@@ -2,9 +2,11 @@
 import { clamp } from '../../core/math.ts';
 import { Fighter, Health } from '../components.ts';
 import { AFFIX_IDS, EffectBit, STAT_CAP } from '../data/items.ts';
-import { FLAME, OPENS_AT, PLAYER } from '../data/skills.ts';
+import { KINDNESS, Kind } from '../data/nights.ts';
+import { CHRISM, FLAME, OPENS_AT, PLAYER } from '../data/skills.ts';
 import type { Game } from '../game.ts';
 import { Bar, BAR_COUNT } from '../ids.ts';
+import { mul } from './boons.ts';
 import type { Kit } from './kit.ts';
 import { kitFor } from './kits/index.ts';
 
@@ -48,6 +50,10 @@ export const P = {
   neck: FLAME.gulp as number, neckAt: 0,
   /** How fast the waiting for skills goes (Borrowed Time). */
   hurry: 1,
+  /** Said Twice: skills since the last one that was, and while one happens again, its share (0: she does it herself). */
+  said: 0, counted: false, free: 0,
+  /** The Flame that went into the last great skill. */
+  burnt: 0,
   wasDead: false,
 };
 const clean = { ...P };
@@ -55,7 +61,7 @@ const clean = { ...P };
 /** Forgets everything. For a new game and for getting up again. */
 export function resetPlayerState(g: Game | null = null) { Object.assign(P, clean); if (kit) kit.reset?.(g); } // alloc-ok: only on a new game and on getting up again
 
-const FIRE = AFFIX_IDS.indexOf('fire'), FLAME_GAIN = AFFIX_IDS.indexOf('flameGain'), SPEED = AFFIX_IDS.indexOf('speed');
+const FIRE = AFFIX_IDS.indexOf('fire'), FLAME_GAIN = AFFIX_IDS.indexOf('flameGain'), SPEED = AFFIX_IDS.indexOf('speed'), LIGHT = AFFIX_IDS.indexOf('light'), CRITICAL = AFFIX_IDS.indexOf('critical'), DRAUGHT = AFFIX_IDS.indexOf('chrism');
 export const fireMul = (g: Game) => 1 + g.ps.stats[FIRE]! / 100;
 export const speedMul = (g: Game) => 1 + g.ps.stats[SPEED]! / 100;
 
@@ -66,8 +72,10 @@ export const speedMul = (g: Game) => 1 + g.ps.stats[SPEED]! / 100;
 export function gainFlame(g: Game, n: number, fed = true) {
   const { ps } = g;
   if (fed) {
+    // A new wick draws more at a time as well.
+    const wide = 1 + KINDNESS.wick.more * g.run.gifts[Kind.wick]!;
     n *= 1 + ps.stats[FLAME_GAIN]! / 100;
-    P.neck = Math.min(FLAME.gulp, P.neck + (g.time - P.neckAt) * FLAME.neck); P.neckAt = g.time;
+    P.neck = Math.min(FLAME.gulp * wide, P.neck + (g.time - P.neckAt) * FLAME.neck * wide); P.neckAt = g.time;
     const whole = Math.min(n, P.neck);
     P.neck -= whole;
     n = whole + (n - whole) * FLAME.spill;
@@ -89,18 +97,26 @@ export function refreshStats(g: Game) {
   AFFIX_IDS.forEach((id, k) => { const cap = STAT_CAP[id]; if (cap !== undefined) s[k] = Math.min(cap, s[k]!); }); // alloc-ok: only when keepsakes or the level change
   const of = (id: (typeof AFFIX_IDS)[number]) => s[AFFIX_IDS.indexOf(id)]!; // alloc-ok: only when keepsakes or the level change
 
-  ps.flameMax = FLAME.max + Math.round(of('flameMax'));
+  // Kindnesses come on top of what is worn, and over its limits.
+  const has = g.run.gifts, K = KINDNESS;
+  s[SPEED] = s[SPEED]! + K.socks.speed * 100 * has[Kind.socks]!; s[LIGHT] = s[LIGHT]! + K.oil.light * 100 * has[Kind.oil]!; s[FLAME_GAIN] = s[FLAME_GAIN]! + K.wick.more * 100 * has[Kind.wick]!;
+  s[CRITICAL] = s[CRITICAL]! + K.eye.critical * has[Kind.eye]!; s[DRAUGHT] = s[DRAUGHT]! + K.flask.heals * 100 * has[Kind.flask]!;
+  mul.fill(1); mul[Bar.Main] = 1 + K.whetstone.more * has[Kind.whetstone]!; mul[Bar.Second] = 1 + K.second.more * has[Kind.second]!; mul[Bar.Q] = mul[Bar.W] = 1 + K.steady.more * has[Kind.steady]!;
+  ps.stepChargesMax = kit.step.charges + K.headstart.charges * has[Kind.headstart]!; ps.stepCharges = Math.min(ps.stepCharges, ps.stepChargesMax);
+  ps.chrismMax = CHRISM.charges + K.flask.more * has[Kind.flask]!;
+
+  ps.flameMax = FLAME.max + Math.round(of('flameMax')) + K.oil.flame * has[Kind.oil]!;
   ps.flame = Math.min(ps.flame, ps.flameMax);
-  const sooner = 1 - of('cooldown') / 100, c = ps.cooldownMax;
+  const sooner = 1 - of('cooldown') / 100, late = Math.pow(1 - K.evening.sooner, has[Kind.evening]!), c = ps.cooldownMax;
   for (let at = 0; at < BAR_COUNT; at++) {
     const id = kit.bar[at]!, n = kit.numbers[at]!;
     // The right button and the Chrism are as quick as their clips; nothing worn changes that.
-    c[id] = at === Bar.Step ? kit.step.recharge * sooner : at === Bar.Second || at === Bar.Drink ? n.cooldown : n.cooldown * sooner;
+    c[id] = at === Bar.Step ? kit.step.recharge * sooner : at === Bar.Second || at === Bar.Drink ? n.cooldown : n.cooldown * sooner * (at === Bar.E || at === Bar.R ? late : 1);
     ps.cost[id] = n.cost; ps.unlocked[id] = ps.level >= OPENS_AT[at]! ? 1 : 0;
   }
 
   if (e < 0) return;
-  const max = kit.hp + kit.hpPerLevel * (ps.level - 1) + Math.round(of('health')), was = Health.max[e]!;
+  const max = kit.hp + kit.hpPerLevel * (ps.level - 1) + Math.round(of('health')) + K.bread.health * has[Kind.bread]!, was = Health.max[e]!;
   Health.max[e] = max;
   // More health arrives filled. Taking a shroud off and putting it on again is no way to heal.
   Health.hp[e] = clamp(max > was ? Health.hp[e]! * (max / Math.max(1, was)) : Health.hp[e]!, Math.min(1, Health.hp[e]!), max);
