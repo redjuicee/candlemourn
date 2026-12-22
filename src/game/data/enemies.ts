@@ -290,7 +290,7 @@ export const TRAITS_DO = {
   /** How much faster, up to `top` metres a second, and how much shorter it rests. */
   late: { speed: 1.9, top: 4.9, least: 1.15, rest: 0.75 },
   knewAll: { every: 9, first: 2, call: 1.2, hears: 18, come: 3, times: 3, ring: 2.8, hp: 0.6 },
-  letGo: { every: 7, first: 2.5, warn: 0.9, radius: 6, near: 5.5, damage: 6, pull: 15, stop: 1.7, pullFor: 0.45 },
+  letGo: { every: 7, first: 1, warn: 0.9, radius: 6, near: 5.5, damage: 6, pull: 15, stop: 1.7, pullFor: 0.45 },
   temper: { warn: 1.1, radius: 3.4, damage: 18, push: 8 },
 } as const;
 
