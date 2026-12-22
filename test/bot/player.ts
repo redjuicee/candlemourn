@@ -5,7 +5,7 @@
 import { Rng } from '../../src/core/math.ts';
 import { Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
-import { PLAYER } from '../../src/game/data/skills.ts';
+import { isBoss, PLAYER } from '../../src/game/data/skills.ts';
 import { Bar, ModelId } from '../../src/game/ids.ts';
 import { Eyes } from './eyes.ts';
 import { BUTTON_AT, HABITS, said, type Habits, type Moment, type Use } from './kits.ts';
@@ -192,7 +192,7 @@ export class Bot {
   private moment(e: number, x: number, z: number, near: number, wide: number): Moment {
     const { g } = this, { ps } = g, me = g.player, most = e >= 0 ? Health.max[e]! : 0;
     return {
-      d: e >= 0 ? this.dist(e, x, z) : Infinity, radius: e >= 0 ? Motion.radius[e]! : 0, most, low: e >= 0 && Health.hp[e]! < most * 0.25, boss: e >= 0 && Model.id[e] === ModelId.Osmer,
+      d: e >= 0 ? this.dist(e, x, z) : Infinity, radius: e >= 0 ? Motion.radius[e]! : 0, most, low: e >= 0 && Health.hp[e]! < most * 0.25, boss: e >= 0 && isBoss(Model.id[e]!),
       near, wide, lined: () => (e >= 0 ? this.lined(e, x, z) : 0), hp: Health.hp[me]! / Health.max[me]!, danger: this.eyes.threatened(x, z, 0.25) > 0,
       flame: ps.flame, spare: ps.flame - this.p.reserve, cost: 0, save: false, g, foe: e,
     };
@@ -204,7 +204,7 @@ export class Bot {
   }
 
   private fight(e: number, x: number, z: number, near3: number, near7: number, cx: number, cz: number, stand: boolean) {
-    const { g, p } = this, { ps } = g, ref = g.world.ref(e), d = this.dist(e, x, z), boss = Model.id[e] === ModelId.Osmer;
+    const { g, p } = this, { ps } = g, ref = g.world.ref(e), d = this.dist(e, x, z), boss = isBoss(Model.id[e]!);
     this.doing = boss ? 'fight Osmer' : 'fight'; this.walkAt = g.time;
     if (ref !== this.target || Health.hp[e]! < this.targetHp - 0.01) { this.targetSince = g.time; this.targetHp = Health.hp[e]!; }
     else if (g.time - this.targetSince > 7 && !boss) { this.ignore.set(ref, g.time + 8); this.target = 0; return; }
@@ -320,6 +320,7 @@ export class Bot {
   /** Where to go when nobody is about. A thing on the floor first, then what is in this room, then the next lamp, then the stair. */
   private chooseGoal(x: number, z: number) {
     const { g, p, eyes } = this, d = g.dungeon, lv = g.level;
+    if (this.kindness(x, z)) return;
     if (this.fetch) { this.doing = 'fetch her things'; this.setGoal({ key: 'pile' + this.fetch.x.toFixed(1), x: this.fetch.x, z: this.fetch.z, near: 1, stay: 0 }); return; }
     if (this.errand && lv.place !== 'keeping') {
       let l = -1, ld = Infinity;
@@ -362,6 +363,23 @@ export class Bot {
     if (!this.done.has('chrism')) { this.doing = 'to the last stair'; this.setGoal({ key: 'chrism', x: d.chrism.x, z: d.chrism.z, near: 1.6, stay: 0.8 }); return; }
     if (lv.boss) { const b = g.world.deref(lv.boss); if (b >= 0) { this.doing = 'find Osmer'; this.goal = { key: 'osmer', x: Transform.x[b]!, z: Transform.z[b]!, near: 1.5, stay: 0 }; return; } }
     this.doing = 'to the Keeping'; this.setGoal({ key: 'boss', x: d.boss.x, z: d.boss.z, near: 2, stay: 0 });
+  }
+
+  /** The dishes that stand near: chooses one as soon as she sees them, walks to it and stands there. By default at random, as docs/NIGHTS.md wants the numbers made; `likes` says otherwise. */
+  likes: ((kind: number) => number) | null = null; private pick = -1; private pickAt = -1;
+  private kindness(x: number, z: number): boolean {
+    const { offers, takes, version } = this.g.run;
+    if (takes <= 0 || offers.length === 0) return false;
+    let near = Infinity;
+    for (const o of offers) near = Math.min(near, Math.hypot(o.x - x, o.z - z));
+    if (near > 14) return false;
+    if (this.pickAt !== version || this.pick >= offers.length) {
+      this.pickAt = version; let most = -Infinity;
+      offers.forEach((o, i) => { const v = this.likes ? this.likes(o.kind) + this.rng.next() * 0.01 : this.rng.next(); if (v > most) { most = v; this.pick = i; } });
+    }
+    const o = offers[this.pick]!;
+    this.doing = 'take a kindness'; this.setGoal({ key: `gift${version}.${this.pick}`, x: o.x, z: o.z, near: 0.4, stay: 0 });
+    return true;
   }
 
   /** Goes to a door and clicks it: 0 to 2 beside the lamps, 3 the one of the house. */

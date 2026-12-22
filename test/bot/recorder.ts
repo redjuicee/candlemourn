@@ -10,7 +10,7 @@ import { onScreen, viewOf } from './eyes.ts';
 /** What the skills of a class are called, by place on the bar. */
 const skillNames = (cls: number) => { const all = Object.entries(SkillId); return kitFor(cls).bar.map((id) => all.find((q) => q[1] === id)![0]); };
 const zeros = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
-export type Ending = 'finished' | 'no way forward' | 'no progress' | 'too long' | 'crashed';
+export type Ending = 'finished' | 'no way forward' | 'no progress' | 'too long' | 'crashed' | 'out of stubs';
 
 export interface RunResult {
   seed: number; profile: string; ending: Ending; why: string;
@@ -79,7 +79,7 @@ export class Recorder {
 
   constructor(g: Game, bot: Bot, seed: number) {
     this.g = g; this.bar = kitFor(g.ps.cls).bar; this.names = skillNames(g.ps.cls); this.bot = bot; this.ev = g.events.reader(); this.place = g.level.place; this.chrism = g.ps.chrism;
-    const dead = MODEL_FILES.slice(1, 7);
+    const dead = MODEL_FILES.filter((_, i) => (i >= ModelId.TallowedA && i <= ModelId.Osmer) || i > ModelId.Grave);
     this.r = {
       seed, profile: bot.p.name, ending: 'too long', why: '', seconds: 0, epilogue: 0, time: zeros(PLACES), fight: zeros(PLACES), deaths: [],
       boss: { seconds: 0, tries: 0, phases: [0, 0, 0], levelAtStart: 0, chrismAtStart: 0, lowestHp: 1 },
@@ -186,7 +186,7 @@ export class Recorder {
       }
       case Ev.Death:
         // Her own company falls too: that is no kill.
-        if (a === me || c < ModelId.TallowedA || c > ModelId.Osmer) break;
+        if (a === me || !(MODEL_FILES[c]! in r.killsBy)) break;
         r.kills++; r.killsBy[MODEL_FILES[c] ?? 'unknown'] = (r.killsBy[MODEL_FILES[c] ?? 'unknown'] ?? 0) + 1; this.progress(); break;
       case Ev.PlayerDead: {
         if (this.bossAt === -2) { r.diedAfterWinning = true; break; }

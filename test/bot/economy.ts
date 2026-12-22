@@ -16,10 +16,12 @@ import { STEP, Where, type Game, type Item } from '../../src/game/game.ts';
 import { CLASS_KEYS, NpcId, SLOT_COUNT } from '../../src/game/ids.ts';
 import { buyPrice, sellPrice, strengthenPrice } from '../../src/game/keepsakes.ts';
 import { Simulation } from '../../src/game/run.ts';
-import { newSave, nextNight, readSave, toSave, type Save } from '../../src/game/save.ts';
+import { deeper, newSave, nextNight, readSave, toSave, type Save } from '../../src/game/save.ts';
 import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
 import { answerAll } from '../../src/game/asked.ts';
+import { nextArea } from '../../src/game/areas.ts';
+import { KINDNESS, KINDNESS_IDS, SITTING } from '../../src/game/data/nights.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import * as bidderData from '../../src/game/data/bidder.ts';
@@ -41,7 +43,7 @@ import { pct } from './summary.ts';
 const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
-const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
+const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
 
 export interface Night {
   night: number; ending: Ending; seconds: number; boss: number; tries: number; deaths: number;
@@ -57,20 +59,26 @@ export interface Night {
   /** Things dropped, fetched, lost, and seconds from getting up to having them back. */
   dropped: number; droppedRare: number; fetched: number; lost: number; lostScore: number; fetchSeconds: number[];
   first: number; low: number;
+  /** Candles put out in this sitting before this one, her level at the end, every kindness she has then, and the stubs she has left. */
+  depth: number; level: number; gifts: string[]; stubs: number;
 }
 
+/** The level of tonight, in the place it is in, once there is more than one. */
+const place = (seed: number, area: number) => (generate as (seed: number, area?: number) => ReturnType<typeof generate>)(seed, area);
 let last: Game | null = null;
-export function campaign(who: string, seed: number, nights: number, cls = 0): Night[] {
+/** `nights` ordinary nights, and then on down after the last of them for as long as her stubs of candle last, or `sit` candles more. */
+export function campaign(who: string, seed: number, nights: number, cls = 0, sit = 0): Night[] {
   const out: Night[] = [];
   let save: Save | null = cls > 0 ? newSave(cls) : null;
-  for (let n = 0; n < nights; n++) {
+  let gone = 0;
+  for (let n = 0; n < nights + sit; n++) {
     last?.world.reset();
-    const d = generate(seed * 100 + n), g: Game = newGame(d, createLocalNav(d), seed * 100 + n, save), sim = new Simulation(g, systems);
+    const d = place(seed * 100 + n, save?.run.area ?? 0), g: Game = newGame(d, createLocalNav(d), seed * 100 + n, save), sim = new Simulation(g, systems);
     last = g;
     sim.init();
     const { ps, home, commands: ask } = g;
     const bot = new Bot(g, PROFILES[who]!, seed * 100 + n), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
-    const r: Night = { night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1 };
+    const r: Night = { night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], stubs: SITTING.stubs };
     let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
 
     /** One request, answered at once, and what it did to her purse. */
@@ -128,13 +136,19 @@ export function campaign(who: string, seed: number, nights: number, cls = 0): Ni
       for (const l of g.level.lamps) if (l.lit) near = Math.min(near, Math.hypot(l.x - Transform.x[g.player]!, l.z - Transform.z[g.player]!));
       bot.errand = !within && !ps.dead && ((PLAY.home > 0 && g.level.lampsLit > visits) || (PLAY.home > 1 && near < 30 && (share < 0.85 || ps.chrism === 0)) || (PLAY.home > 1 && bot.errand && near < 50 && share < 0.99));
       end = rec.step(STEP);
+      // In a sitting going out costs a stub, and with the last one it is over.
+      if (g.run.depth > 0 && ps.dead && Math.min(g.run.stubs, SITTING.stubs - gone - rec.r.deaths.length) <= 0) end ??= rec.end('out of stubs', '');
       if (process.env.TRACE && end && end !== 'finished') console.log(who, seed, n + 1, end, 'at', Transform.x[g.player]!.toFixed(1), Transform.z[g.player]!.toFixed(1), g.level.place, 'lamps', g.level.lampsLit, 'doing', bot.doing, JSON.stringify(bot.goal), 'fetch', !!bot.fetch);
     }
     const q = rec.r;
     r.ending = q.ending; r.seconds = q.seconds - r.housed; r.boss = q.boss.seconds; r.tries = q.boss.tries; r.deaths = q.deaths.length; r.purse = ps.pennies + ps.bag.reduce((s, it) => s + sellPrice(it), 0); r.first = q.halls[0] ? q.time[q.halls[0]] : 0; r.low = q.bossLow; r.worst = q.worstSecond; r.unannounced = q.unannounced;
+    if (g.run.depth > 0) gone += r.deaths;
+    r.level = ps.level; r.gifts = g.run.order.map((k) => KINDNESS_IDS[k]!); r.stubs = g.run.depth > 0 ? SITTING.stubs - gone : SITTING.stubs;
     out.push(r);
+    if (r.ending !== 'finished' && n >= nights) break;
     // Through the text and back, as the page does it.
-    save = nextNight(readSave(JSON.stringify(toSave(g)))!);
+    const kept = readSave(JSON.stringify(toSave(g)))!;
+    save = n + 1 < nights ? nextNight(kept) : deeper(kept, nextArea(g), ps.level, ps.xp);
   }
   return out;
 }
@@ -145,18 +159,18 @@ function trySet(list: string[]) {
 
 if (!isMainThread && workerData?.economy) {
   trySet(workerData.settings as string[]);
-  parentPort!.on('message', (j: { who: string; seed: number }) => parentPort!.postMessage({ who: j.who, seed: j.seed, nights: campaign(j.who, j.seed, workerData.nights as number, workerData.cls as number) }));
+  parentPort!.on('message', (j: { who: string; seed: number }) => parentPort!.postMessage({ who: j.who, seed: j.seed, nights: campaign(j.who, j.seed, workerData.nights as number, workerData.cls as number, workerData.sit as number) }));
   parentPort!.postMessage('ready');
 } else if (process.argv[1]?.endsWith('economy.ts')) {
   const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
-  const settings = arg('set', '').split(',').filter(Boolean), nights = Number(arg('nights', '5')), whos = arg('who', 'careless,average,good').split(','), cls = classNamed(arg('class', 'mourner'));
+  const settings = arg('set', '').split(',').filter(Boolean), nights = Number(arg('nights', '5')), whos = arg('who', 'careless,average,good').split(','), sit = Number(arg('sit', '0')), cls = classNamed(arg('class', 'mourner'));
   if (settings.length) console.log(`Trying: ${settings.join(', ')}`);
   const jobs = Array.from({ length: Number(arg('seeds', '12')) }, (_, i) => whos.map((who) => ({ who, seed: i + 1 }))).flat(), done: { who: string; seed: number; nights: Night[] }[] = [];
   let next = 0;
   // Stopped early, it still tells what it has.
   process.on('SIGTERM', () => { report(); process.exit(0); });
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), jobs.length) }, () => new Promise<void>((ok, fail) => {
-    const w = new Worker(new URL(import.meta.url), { workerData: { economy: true, settings, nights, cls } });
+    const w = new Worker(new URL(import.meta.url), { workerData: { economy: true, settings, nights, cls, sit } });
     w.on('error', fail);
     w.on('message', (m) => { if (m !== 'ready') done.push(m); if (next < jobs.length) w.postMessage(jobs[next++]); else { void w.terminate(); ok(); } });
   })));
@@ -167,8 +181,18 @@ if (!isMainThread && workerData?.economy) {
   const mean = (a: number[]) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN), f = (v: number, k = 0) => (Number.isFinite(v) ? v.toFixed(k) : '-');
   console.log('who      night  done  run s  hall1  boss s  tries deaths | earned  sold bought  plus$ purse | power health armour  crit worn steps trips | found score  loose  rare fetch lost value  secs | least hp');
   for (const who of whos) for (let n = 0; n < nights; n++) {
-    const r = done.filter((q) => q.who === who).map((q) => q.nights[n]!), won = r.filter((q) => q.ending === 'finished'), mid = (k: (q: Night) => number) => pct(won.map(k), 0.5);
+    const r = done.filter((q) => q.who === who).flatMap((q) => q.nights[n] ?? []), won = r.filter((q) => q.ending === 'finished'), mid = (k: (q: Night) => number) => pct(won.map(k), 0.5);
     console.log(`${who.padEnd(9)}${String(n + 1).padStart(3)} ${`${won.length}/${r.length}`.padStart(7)} ${f(mid((q) => q.seconds)).padStart(5)} ${f(mid((q) => q.first)).padStart(6)} ${f(mid((q) => q.boss)).padStart(6)} ${f(mean(won.map((q) => q.tries)), 2).padStart(6)} ${f(mean(r.map((q) => q.deaths)), 2).padStart(6)} | ${[mean(r.map((q) => q.earned)), mean(r.map((q) => q.sold)), mean(r.map((q) => q.bought)), mean(r.map((q) => q.strengthened)), mean(r.map((q) => q.purse))].map((v) => f(v).padStart(5)).join(' ')} | ${f(mid((q) => q.power), 2)} ${f(mid((q) => q.health)).padStart(5)} ${f(mid((q) => q.armour), 2).padStart(5)} ${f(mid((q) => q.crit)).padStart(5)} ${f(mid((q) => q.worn)).padStart(4)} ${f(mean(won.map((q) => q.steps)), 1).padStart(5)} ${f(mean(r.map((q) => q.trips)), 1).padStart(5)} | ${f(mean(r.map((q) => q.found.length)), 1)} ${f(mean(r.flatMap((q) => q.found.map((i) => i.score))))} ${f(mean(r.map((q) => q.dropped)), 1).padStart(6)} ${f(mean(r.map((q) => q.droppedRare)), 1).padStart(5)} ${f(mean(r.map((q) => q.fetched)), 1).padStart(5)} ${f(mean(r.map((q) => q.lost)), 1).padStart(5)} ${f(mean(r.map((q) => q.lostScore * TRADE.sell))).padStart(5)} ${f(mean(r.flatMap((q) => q.fetchSeconds))).padStart(5)} | ${f(mean(won.map((q) => q.low)) * 100)}%`);
+  }
+  if (sit > 0) for (const who of whos) {
+    // Candles put out in one go: the one before the first stair down counts, as it does in the game.
+    const all = done.filter((q) => q.who === who), put = all.map((q) => q.nights.slice(nights - 1).filter((n) => n.ending === 'finished').length), took = all.map((q) => q.nights.slice(nights - 1).reduce((t, n) => t + n.seconds, 0) / 60);
+    console.log(`\n${who}: candles put out in a sitting ${f(pct(put, 0.5), 1)} (${Math.min(...put)} to ${Math.max(...put)}), minutes ${f(pct(took, 0.5))} (${f(Math.min(...took))} to ${f(Math.max(...took))})`);
+    console.log('candle  still there  run s  boss s  deaths  level  power health  gifts  least hp  worst second');
+    for (let k = 0; k <= sit; k++) {
+      const r = all.flatMap((q) => q.nights[nights - 1 + k] ?? []), mid = (v: (q: Night) => number) => f(pct(r.map(v), 0.5), 0);
+      if (r.length) console.log(`${String(k + 1).padStart(6)} ${`${r.filter((q) => q.ending === 'finished').length}/${all.length}`.padStart(12)} ${mid((q) => q.seconds).padStart(6)} ${mid((q) => q.boss).padStart(7)} ${f(mean(r.map((q) => q.deaths)), 2).padStart(7)} ${mid((q) => q.level).padStart(6)} ${f(pct(r.map((q) => q.power), 0.5), 2).padStart(6)} ${mid((q) => q.health).padStart(6)} ${mid((q) => q.gifts.length).padStart(6)} ${`${f(mean(r.map((q) => q.low)) * 100)}%`.padStart(9)} ${`${f(mean(r.map((q) => q.worst)) * 100)}%`.padStart(13)}`);
+    }
   }
   }
 }
