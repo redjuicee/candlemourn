@@ -7,12 +7,12 @@ import { Ev } from '../../core/events.ts';
 import { clamp, damp, turn } from '../../core/math.ts';
 import { play } from '../anim.ts';
 import { Fighter, Health, Loot, Model, Motion, Status, Transform } from '../components.ts';
-import { slow, spawnFighter } from '../damage.ts';
+import { spawnFighter } from '../damage.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
-import { CENSER, CHRISM, FLAME, LANTERN, PLAYER, REAP, SNUFF, WICKSTEP, XP } from '../data/skills.ts';
+import { CENSER, CHRISM, FLAME, LANTERN, PLAYER, REAP, SNUFF, WICKSTEP, XP, XP_PER_LEVEL } from '../data/skills.ts';
 import { Button, type Game, type System } from '../game.ts';
 import { Clip, ModelId, Side, SkillId } from '../ids.ts';
-import { collectCircle, hits, shake } from '../systems/combat.ts';
+import { shake } from '../systems/combat.ts';
 import { P, gainFlame, refreshStats, resetPlayerState, speedMul } from './state.ts';
 import { Ready, aimAt, canInterrupt, canWalkOff, censerOver, endAction, isFoe, nearestFoe, readiness, setLunge, startSkill, stepAction, stepSnuffChain, trailFire } from './skills.ts';
 
@@ -88,7 +88,7 @@ function readNews(g: Game) {
     const i = r.i, type = ev.type[i]!;
     if (type === Ev.Death && ev.a[i]! !== g.player) {
       const model = ev.c[i]!;
-      gainXp(g, XP[model] ?? 0);
+      gainXp(g, Math.round((XP[model] ?? 0) * (1 + XP_PER_LEVEL * Math.max(0, Fighter.level[ev.a[i]!]! - 1))));
       if (ev.b[i]! === g.player) gainFlame(g, FLAME.finish[model] ?? 0);
     } else if (type === Ev.Hit && ev.a[i]! === g.player && !ps.dead) {
       const share = ev.v[i]! / Health.max[g.player]!;
@@ -124,11 +124,6 @@ function resources(g: Game, dt: number) {
   const want = g.time < P.gutterUntil ? LANTERN.near : lanternFor(g);
   ps.lanternRadius = damp(ps.lanternRadius, want, want < ps.lanternRadius ? LANTERN.shrink : LANTERN.grow, dt);
   Model.flame[e] = ps.flame / ps.flameMax;
-  // Ede Marsh's Kitchen Lamp: checked ten times a second, and each check lasts a little longer than that.
-  if (hasEffect(ps, EffectBit.slowWax) && g.tick % 6 === 0) {
-    const n = collectCircle(g, Side.Mourner, Transform.x[e]!, Transform.z[e]!, ps.lanternRadius);
-    for (let i = 0; i < n; i++) slow(g, hits[i]!, EFFECT.slowWax.speed, 0.15);
-  }
 }
 
 // ----------------------------------------------------------------------------------------- orders

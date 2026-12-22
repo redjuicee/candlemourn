@@ -2,12 +2,13 @@
  * Hit shapes, projectiles, floor zones and travelling waves. Everything here works for either side:
  * whoever owns a shot or a patch hurts the other side.
  *
- *   fireProjectile(g, SPEC, owner, x, y, z, dirX, dirZ)       a straight shot
- *   lobProjectile(g, SPEC, owner, x, y, z, toX, toZ)          an arc that lands on a point and may leave a zone
- *   addZone(g, SPEC, owner, x, z)                             a round patch; give dx, dz, len for a line
- *   addWave(g, skill, owner, x, z, radius, speed, damage...)  a ring that grows and hits each body once
+ *   fireProjectile(g, skill, side, owner, x, y, z, vx, vy, vz, radius, life, damage, pierce)
+ *   addZone(g, skill, side, owner, x, z, radius, life, dps, dx, dz, len)
+ *   addWave(g, skill, owner, x, z, radius, speed, damage, push, stun, flags, delay)
  *
- * A spec is a constant that lives in a data file. Nothing here allocates while the game runs.
+ * Damage is what it is given: multiply by the owner's power before calling. What a shot or a patch does
+ * besides (push, fire, slowness, how it falls, what it leaves behind) is in SHOTS and PATCHES in
+ * data/skills.ts, by SkillId. Nothing here allocates while the game runs.
  */
 import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
 import { Ev, HitFlag } from '../../core/events.ts';
@@ -15,38 +16,10 @@ import { angleDelta, clamp } from '../../core/math.ts';
 import { Corpse, Fighter, Model, Motion, Projectile, Transform, Zone } from '../components.ts';
 import { burn, damage, slow, stun } from '../damage.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
-import { HITSTOP, PLAYER, POISE, VIGIL, isBoss } from '../data/skills.ts';
+import { HITSTOP, PATCHES, PLAYER, POISE, SHOTS, isBoss } from '../data/skills.ts';
 import type { Game, System } from '../game.ts';
-import { ModelId, Side, SkillId } from '../ids.ts';
+import { Side, SkillId } from '../ids.ts';
 import { fighters } from '../spatial.ts';
-
-export interface ZoneSpec {
-  readonly skill: SkillId;
-  readonly radius: number; readonly life: number;
-  /** Damage per second at power 1, dealt every `every` seconds. */
-  readonly dps: number; readonly every: number;
-  /** Speed multiplier for those inside, or 0. */
-  readonly slow: number;
-  /** Sets fire to those inside, or 0. */
-  readonly burnDps: number; readonly burnFor: number;
-  /** Tallowed within this distance walk to it, or 0. */
-  readonly draw: number;
-}
-
-export interface ProjectileSpec {
-  readonly skill: SkillId;
-  readonly speed: number; readonly radius: number; readonly life: number;
-  readonly damage: number; readonly push: number; readonly flags: number;
-  /** How many bodies it passes through before it stops. */
-  readonly pierce: number;
-  /** m/s^2. Above 0 it flies over bodies and only does anything where it lands. */
-  readonly gravity: number;
-  readonly burnDps: number; readonly burnFor: number;
-  /** Radius of the damage where it lands or stops, or 0. */
-  readonly splash: number;
-  /** Left on the floor where it lands. */
-  readonly zone: ZoneSpec | null;
-}
 
 /** Widest body in the game, so that a search by centres misses nobody. */
 const WIDEST = 1.6;
@@ -55,8 +28,6 @@ const HITS_KEPT = 16;
 /** Bodies found by the last collect* call. */
 export const hits = new Int32Array(256);
 
-const zoneSpec: (ZoneSpec | null)[] = new Array<null>(MAX_ENTITIES).fill(null);
-const shotSpec: (ProjectileSpec | null)[] = new Array<null>(MAX_ENTITIES).fill(null);
 /** Who each shot has already hit: a small ring of handles per shot. */
 const already = new Int32Array(MAX_ENTITIES * HITS_KEPT);
 const alreadyCount = new Uint16Array(MAX_ENTITIES);
@@ -89,7 +60,6 @@ export function hitStop(g: Game, seconds: number) {
   if (s < HITSTOP.least) return;
   stopBucket -= s;
   g.hitStopFor = Math.max(0, g.hitStopFor) + s;
-  g.hitStop = HITSTOP.scale;
 }
 
 /** Shakes the screen. A weaker shake during a stronger one is dropped, so a crowd does not turn it into a buzz. */
@@ -144,33 +114,21 @@ export function collectLine(g: Game, side: number, x: number, z: number, dx: num
 
 // ------------------------------------------------------------------------------------ projectiles
 
-const powerOf = (g: Game, owner: number) => (owner >= 0 && g.world.has(owner, Fighter) ? Fighter.power[owner]! : 1);
-const sideOf = (g: Game, owner: number) => (owner >= 0 && g.world.has(owner, Fighter) ? Fighter.side[owner]! : Side.Dead);
-
-/** Fires a shot along the unit direction (dirX, dirZ). Returns the entity, or -1 when the world is full. `scale` multiplies its damage. */
-export function fireProjectile(g: Game, spec: ProjectileSpec, owner: number, x: number, y: number, z: number, dirX: number, dirZ: number, scale = 1): number {
+/**
+ * Fires a shot with a velocity in m/s. `pierce`: how many bodies it passes through before it stops.
+ * A skill with gravity in SHOTS flies in an arc over everybody and only acts where it comes down;
+ * a shot with no damage is only for the eye. Returns the entity, or -1 when the world is full.
+ */
+export function fireProjectile(g: Game, skill: number, side: number, owner: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, radius: number, life: number, damage: number, pierce: number): number {
   const { world } = g, e = world.spawn();
   if (e < 0) return -1;
   world.add(e, Transform); world.add(e, Projectile);
   Transform.x[e] = Transform.px[e] = x; Transform.y[e] = Transform.py[e] = y; Transform.z[e] = Transform.pz[e] = z;
-  Transform.rot[e] = Transform.prot[e] = Math.atan2(dirX, dirZ);
-  Projectile.skill[e] = spec.skill; Projectile.side[e] = sideOf(g, owner); Projectile.owner[e] = world.ref(owner);
-  Projectile.vx[e] = dirX * spec.speed; Projectile.vz[e] = dirZ * spec.speed;
-  Projectile.life[e] = spec.life; Projectile.radius[e] = spec.radius; Projectile.pierce[e] = spec.pierce; Projectile.flags[e] = spec.flags;
-  Projectile.damage[e] = spec.damage * powerOf(g, owner) * scale;
-  Projectile.data[e] = scale;
-  shotSpec[e] = spec; alreadyCount[e] = 0;
-  return e;
-}
-
-/** Throws a shot so that it comes down on (toX, toZ). The spec needs gravity above 0. Returns the entity; its flight time is `Projectile.life`. */
-export function lobProjectile(g: Game, spec: ProjectileSpec, owner: number, x: number, y: number, z: number, toX: number, toZ: number, scale = 1): number {
-  const dx = toX - x, dz = toZ - z, d = Math.sqrt(dx * dx + dz * dz), t = Math.max(0.45, d / spec.speed);
-  const e = fireProjectile(g, spec, owner, x, y, z, d > 1e-3 ? dx / d : 0, d > 1e-3 ? dz / d : 1, scale);
-  if (e < 0) return -1;
-  Projectile.vx[e] = dx / t; Projectile.vz[e] = dz / t;
-  Projectile.vy[e] = (0.5 * spec.gravity * t * t - y) / t;
-  Projectile.life[e] = t;
+  Transform.rot[e] = Transform.prot[e] = Math.atan2(vx, vz);
+  Projectile.skill[e] = skill; Projectile.side[e] = side; Projectile.owner[e] = world.ref(owner);
+  Projectile.vx[e] = vx; Projectile.vy[e] = vy; Projectile.vz[e] = vz;
+  Projectile.life[e] = life; Projectile.radius[e] = radius; Projectile.damage[e] = damage; Projectile.pierce[e] = pierce;
+  Projectile.data[e] = 1; alreadyCount[e] = 0;
   return e;
 }
 
@@ -182,25 +140,24 @@ function hasHit(g: Game, shot: number, target: number) {
 function remember(g: Game, shot: number, target: number) { already[shot * HITS_KEPT + (alreadyCount[shot]!++ % HITS_KEPT)] = g.world.ref(target); }
 
 /** Ends a shot at its present place, with its splash and its puddle. */
-function land(g: Game, e: number, spec: ProjectileSpec, owner: number) {
-  const x = Transform.x[e]!, y = Math.max(0, Transform.y[e]!), z = Transform.z[e]!, side = Projectile.side[e]!;
-  if (spec.splash > 0) {
-    const n = collectCircle(g, side, x, z, spec.splash);
+function land(g: Game, e: number, owner: number) {
+  const skill = Projectile.skill[e]!, how = SHOTS[skill]!, x = Transform.x[e]!, y = Math.max(0, Transform.y[e]!), z = Transform.z[e]!, side = Projectile.side[e]!, amount = Projectile.damage[e]!;
+  if (amount > 0 && how.splash > 0) {
+    const n = collectCircle(g, side, x, z, how.splash);
     for (let i = 0; i < n; i++) {
       const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
-      if (strike(g, owner, t, Projectile.damage[e]!, spec.flags, dx / d, dz / d, spec.push) > 0 && spec.burnFor > 0) burn(g, t, owner, spec.burnDps * powerOf(g, owner) * Projectile.data[e]!, spec.burnFor);
+      if (strike(g, owner, t, amount, how.flags, dx / d, dz / d, how.push) > 0 && how.burnFor > 0) burn(g, t, owner, how.burnDps * Projectile.data[e]!, how.burnFor);
     }
+    g.events.emit(Ev.Impact, owner, -1, skill, x, y, z, how.splash);
   }
-  if (spec.gravity > 0 || spec.splash > 0) g.events.emit(Ev.Impact, owner, -1, spec.skill, x, y, z, Math.max(spec.splash, spec.radius));
-  if (spec.zone) { const p = addZone(g, spec.zone, owner, x, z); if (p >= 0) Zone.side[p] = side; }
-  g.events.emit(Ev.ProjectileEnd, e, owner, spec.skill, x, y, z);
+  if (amount > 0 && how.leaves !== 0) addZone(g, how.leaves, side, owner, x, z, how.leavesRadius, how.leavesLife, how.leavesDps * Projectile.data[e]!, 0, 0, 0);
+  g.events.emit(Ev.ProjectileEnd, e, owner, skill, x, y, z);
   g.world.kill(e);
 }
 
 function stepProjectile(g: Game, e: number, dt: number) {
-  const spec = shotSpec[e];
-  if (!spec || !g.world.isAlive(e)) return;
-  const owner = g.world.deref(Projectile.owner[e]!), x0 = Transform.x[e]!, z0 = Transform.z[e]!;
+  if (!g.world.isAlive(e)) return;
+  const skill = Projectile.skill[e]!, how = SHOTS[skill]!, owner = g.world.deref(Projectile.owner[e]!), x0 = Transform.x[e]!, z0 = Transform.z[e]!;
   let mx = Projectile.vx[e]! * dt, mz = Projectile.vz[e]! * dt, stop = false;
   Projectile.life[e] = Projectile.life[e]! - dt;
   // Walls first: shorten the move to the last clear point, so nothing behind the wall is hit.
@@ -210,109 +167,89 @@ function stepProjectile(g: Game, e: number, dt: number) {
     mx *= lo; mz *= lo; stop = true;
   }
   Transform.x[e] = x0 + mx; Transform.z[e] = z0 + mz;
-  if (spec.gravity > 0) {
-    Projectile.vy[e] = Projectile.vy[e]! - spec.gravity * dt;
-    Transform.y[e] = Transform.y[e]! + Projectile.vy[e]! * dt;
+  if (how.gravity > 0) {
+    // Half a step of gravity either side of the move keeps the arc exact, so it lands where it was aimed.
+    Transform.y[e] = Transform.y[e]! + Projectile.vy[e]! * dt - 0.5 * how.gravity * dt * dt;
+    Projectile.vy[e] = Projectile.vy[e]! - how.gravity * dt;
     if (Transform.y[e]! <= 0.02 && Projectile.vy[e]! < 0) { Transform.y[e] = 0; stop = true; }
-    if (stop) land(g, e, spec, owner);
+    if (stop) land(g, e, owner);
     return;
   }
   // Everything touched on the way, nearest first, so a shot that stops stops at the right body.
-  const len = Math.sqrt(mx * mx + mz * mz), ux = len > 1e-6 ? mx / len : 0, uz = len > 1e-6 ? mz / len : 0;
-  const n = collectLine(g, Projectile.side[e]!, x0, z0, ux, uz, len, Projectile.radius[e]!);
-  for (let i = 0; i < n; i++) reach[i] = clamp((Transform.x[hits[i]!]! - x0) * ux + (Transform.z[hits[i]!]! - z0) * uz, 0, len);
-  for (let k = 0; k < n; k++) {
-    let best = -1;
-    for (let i = 0; i < n; i++) if (reach[i]! >= 0 && (best < 0 || reach[i]! < reach[best]!)) best = i;
-    const t = hits[best]!, at = reach[best]!;
-    reach[best] = -1;
-    if (hasHit(g, e, t)) continue;
-    const v = Math.sqrt(Projectile.vx[e]! ** 2 + Projectile.vz[e]! ** 2) || 1, dx = Projectile.vx[e]! / v, dz = Projectile.vz[e]! / v;
-    if (strike(g, owner, t, Projectile.damage[e]!, spec.flags, dx, dz, spec.push) <= 0) continue;
-    remember(g, e, t);
-    const finished = g.world.has(t, Corpse);
-    if (!finished && spec.burnFor > 0) burn(g, t, owner, spec.burnDps * powerOf(g, owner) * Projectile.data[e]!, spec.burnFor);
-    if (finished && spec.skill === SkillId.Lance && owner === g.player && Projectile.lastHit[e] === 0 && hasEffect(g.ps, EffectBit.lanceFork)) {
-      Transform.x[e] = x0 + ux * at; Transform.z[e] = z0 + uz * at;
-      fork(g, e, spec, owner, dx, dz);
-      return;
+  if (Projectile.damage[e]! > 0) {
+    const len = Math.sqrt(mx * mx + mz * mz), v = Math.sqrt(Projectile.vx[e]! ** 2 + Projectile.vz[e]! ** 2) || 1, ux = Projectile.vx[e]! / v, uz = Projectile.vz[e]! / v;
+    const n = collectLine(g, Projectile.side[e]!, x0, z0, ux, uz, len, Projectile.radius[e]!);
+    for (let i = 0; i < n; i++) reach[i] = clamp((Transform.x[hits[i]!]! - x0) * ux + (Transform.z[hits[i]!]! - z0) * uz, 0, len);
+    for (let k = 0; k < n; k++) {
+      let best = -1;
+      for (let i = 0; i < n; i++) if (reach[i]! >= 0 && (best < 0 || reach[i]! < reach[best]!)) best = i;
+      const t = hits[best]!, at = reach[best]!;
+      reach[best] = -1;
+      if (hasHit(g, e, t)) continue;
+      if (strike(g, owner, t, Projectile.damage[e]!, how.flags, ux, uz, how.push) <= 0) continue;
+      remember(g, e, t);
+      const finished = g.world.has(t, Corpse);
+      if (!finished && how.burnFor > 0) burn(g, t, owner, how.burnDps * Projectile.data[e]!, how.burnFor);
+      const splits = finished && skill === SkillId.Lance && owner === g.player && Projectile.lastHit[e] === 0 && hasEffect(g.ps, EffectBit.lanceFork);
+      if (splits || Projectile.pierce[e]! <= 0) {
+        Transform.x[e] = x0 + ux * at; Transform.z[e] = z0 + uz * at;
+        if (splits) fork(g, e, owner, ux, uz); else land(g, e, owner);
+        return;
+      }
+      Projectile.pierce[e] = Projectile.pierce[e]! - 1;
     }
-    if (Projectile.pierce[e]! <= 0) { Transform.x[e] = x0 + ux * at; Transform.z[e] = z0 + uz * at; land(g, e, spec, owner); return; }
-    Projectile.pierce[e] = Projectile.pierce[e]! - 1;
   }
-  if (stop || Projectile.life[e]! <= 0) land(g, e, spec, owner);
+  if (stop || Projectile.life[e]! <= 0) land(g, e, owner);
 }
 
 /** The Hobleys' Toasting Fork: one bolt becomes two. They remember who the first one hit. */
-function fork(g: Game, e: number, spec: ProjectileSpec, owner: number, dx: number, dz: number) {
+function fork(g: Game, e: number, owner: number, ux: number, uz: number) {
+  const x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!, v = Math.sqrt(Projectile.vx[e]! ** 2 + Projectile.vz[e]! ** 2), F = EFFECT.lanceFork;
   for (let s = -1; s <= 1; s += 2) {
-    const a = Math.atan2(dx, dz) + s * EFFECT.lanceFork.angle;
-    const f = fireProjectile(g, spec, owner, Transform.x[e]!, Transform.y[e]!, Transform.z[e]!, Math.sin(a), Math.cos(a), Projectile.data[e]! * EFFECT.lanceFork.damage);
+    const a = Math.atan2(ux, uz) + s * F.angle;
+    const f = fireProjectile(g, SkillId.Lance, Projectile.side[e]!, owner, x, y, z, Math.sin(a) * v, 0, Math.cos(a) * v, Projectile.radius[e]!, F.life, Projectile.damage[e]! * F.damage, Projectile.pierce[e]!);
     if (f < 0) continue;
     // `lastHit` marks a half, which does not split again.
-    Projectile.lastHit[f] = 1;
+    Projectile.lastHit[f] = 1; Projectile.data[f] = Projectile.data[e]! * F.damage;
     for (let i = 0; i < HITS_KEPT; i++) already[f * HITS_KEPT + i] = already[e * HITS_KEPT + i]!;
     alreadyCount[f] = Math.min(alreadyCount[e]!, HITS_KEPT);
   }
-  g.events.emit(Ev.ProjectileEnd, e, owner, spec.skill, Transform.x[e], Transform.y[e], Transform.z[e]);
+  g.events.emit(Ev.ProjectileEnd, e, owner, SkillId.Lance, x, y, z);
   g.world.kill(e);
 }
 
 // ------------------------------------------------------------------------------------------ zones
 
-/** Puts a patch on the floor. With `len` it is a line from (x, z) along the unit direction (dx, dz). `scale` multiplies its damage. Returns the entity or -1. */
-export function addZone(g: Game, spec: ZoneSpec, owner: number, x: number, z: number, dx = 0, dz = 0, len = 0, scale = 1): number {
+/** Puts a patch on the floor. With `len` above 0 it is a line from (x, z) along the unit direction (dx, dz). Returns the entity or -1. */
+export function addZone(g: Game, skill: number, side: number, owner: number, x: number, z: number, radius: number, life: number, dps: number, dx: number, dz: number, len: number): number {
   const { world } = g, e = world.spawn();
   if (e < 0) return -1;
   world.add(e, Transform); world.add(e, Zone);
   Transform.x[e] = Transform.px[e] = x; Transform.z[e] = Transform.pz[e] = z;
   Transform.rot[e] = Transform.prot[e] = Math.atan2(dx, dz);
-  Zone.skill[e] = spec.skill; Zone.side[e] = sideOf(g, owner); Zone.owner[e] = world.ref(owner);
-  Zone.radius[e] = spec.radius; Zone.len[e] = len; Zone.dx[e] = dx; Zone.dz[e] = dz;
-  Zone.life[e] = Zone.max[e] = spec.life; Zone.dps[e] = spec.dps * powerOf(g, owner) * scale; Zone.tick[e] = 0;
-  zoneSpec[e] = spec;
+  Zone.skill[e] = skill; Zone.side[e] = side; Zone.owner[e] = world.ref(owner);
+  Zone.radius[e] = radius; Zone.len[e] = len; Zone.dx[e] = dx; Zone.dz[e] = dz;
+  Zone.life[e] = Zone.max[e] = life; Zone.dps[e] = dps; Zone.tick[e] = 0;
   return e;
 }
 
-/** Zones of one kind overlap (two candles, a crossed fire line, a floor full of wax) but hurt only once per tick. By [side] and entity. */
-const lastTick: readonly Float32Array[] = [new Float32Array(MAX_ENTITIES * 40), new Float32Array(MAX_ENTITIES * 40)];
+/** Patches of one kind overlap (two candles, a crossed fire line, a floor full of wax) but hurt a body only once per tick. By body and skill. */
+const lastTick = new Float32Array(MAX_ENTITIES * 40);
 
 function stepZone(g: Game, e: number, dt: number) {
-  const spec = zoneSpec[e];
-  if (!spec || !g.world.isAlive(e)) return;
+  if (!g.world.isAlive(e)) return;
   Zone.life[e] = Zone.life[e]! - dt;
   if (Zone.life[e]! <= 0) { g.world.kill(e); return; }
-  const x = Transform.x[e]!, z = Transform.z[e]!, side = Zone.side[e]!;
-  if (spec.draw > 0) drawTo(g, x, z, spec.draw, side);
   Zone.tick[e] = Zone.tick[e]! - dt;
   if (Zone.tick[e]! > 0) return;
-  Zone.tick[e] = Zone.tick[e]! + spec.every;
-  const owner = g.world.deref(Zone.owner[e]!), seen = lastTick[side === Side.Mourner ? 0 : 1]!;
+  const skill = Zone.skill[e]!, how = PATCHES[skill]!, side = Zone.side[e]!, x = Transform.x[e]!, z = Transform.z[e]!, owner = g.world.deref(Zone.owner[e]!);
+  Zone.tick[e] = Zone.tick[e]! + how.every;
   const n = Zone.len[e]! > 0 ? collectLine(g, side, x, z, Zone.dx[e]!, Zone.dz[e]!, Zone.len[e]!, Zone.radius[e]!) : collectCircle(g, side, x, z, Zone.radius[e]!);
   for (let i = 0; i < n; i++) {
-    const t = hits[i]!, k = t * 40 + spec.skill;
-    if (spec.slow > 0) slow(g, t, spec.slow, spec.every + 0.1);
-    if (g.time - seen[k]! < spec.every * 0.9 && g.time >= seen[k]!) continue;
-    seen[k] = g.time;
-    if (Zone.dps[e]! > 0) damage(g, t, owner, Zone.dps[e]! * spec.every, HitFlag.Burn, 0, 0, 0);
-    if (spec.burnFor > 0) burn(g, t, owner, spec.burnDps, spec.burnFor);
-  }
-}
-
-/** Vigil calls the weaker dead: their wish to walk is turned towards the candle, unless the Mourner is right beside them. */
-function drawTo(g: Game, x: number, z: number, r: number, side: number) {
-  const n = fighters.near(x, z, r), px = g.player >= 0 ? Transform.x[g.player]! : 1e6, pz = g.player >= 0 ? Transform.z[g.player]! : 1e6;
-  for (let i = 0; i < n; i++) {
-    const e = fighters.found[i]!, m = Model.id[e]!;
-    if ((m !== ModelId.TallowedA && m !== ModelId.TallowedB) || !isFoe(g, e, side)) continue;
-    const vx = Motion.vx[e]!, vz = Motion.vz[e]!, v = Math.sqrt(vx * vx + vz * vz);
-    // Whoever stands still is asleep, striking or staggered: leave them be. So is anyone lunging.
-    if (v < 0.2 || v > 4) continue;
-    const ex = Transform.x[e]!, ez = Transform.z[e]!;
-    if ((ex - px) ** 2 + (ez - pz) ** 2 < VIGIL.leash * VIGIL.leash) continue;
-    const dx = x - ex, dz = z - ez, d = Math.sqrt(dx * dx + dz * dz), k = d > 0.9 ? v / d : 0;
-    Motion.vx[e] = dx * k; Motion.vz[e] = dz * k;
-    if (d > 0.3) Transform.rot[e] = Math.atan2(dx, dz);
+    const t = hits[i]!, k = t * 40 + skill;
+    if (how.slow > 0) slow(g, t, how.slow, how.every + 0.1);
+    if (g.time - lastTick[k]! < how.every * 0.9) continue;
+    if (Zone.dps[e]! > 0 && damage(g, t, owner, Zone.dps[e]! * how.every, HitFlag.Burn, 0, 0, 0) > 0) lastTick[k] = g.time;
   }
 }
 
@@ -325,15 +262,15 @@ class Wave {
 const waves = [new Wave(), new Wave(), new Wave(), new Wave(), new Wave(), new Wave()];
 
 /**
- * A ring that grows from (x, z) and hits every body once as it passes. `amount` is multiplied by the owner's power.
+ * A ring that grows from (x, z) and hits every body of the other side once as it passes.
  * Emits Impact when it starts, with v = radius and w = seconds to get there. False when all six rings are in use.
  */
 export function addWave(g: Game, skill: SkillId, owner: number, x: number, z: number, radius: number, speed: number, amount: number, push: number, stunFor: number, flags: number, delay = 0): boolean {
   for (let i = 0; i < waves.length; i++) {
     const w = waves[i]!;
     if (w.live) continue;
-    w.live = true; w.skill = skill; w.side = sideOf(g, owner); w.owner = g.world.ref(owner);
-    w.x = x; w.z = z; w.r = 0; w.max = radius; w.speed = speed; w.amount = amount * powerOf(g, owner);
+    w.live = true; w.skill = skill; w.side = owner >= 0 && g.world.has(owner, Fighter) ? Fighter.side[owner]! : Side.Dead; w.owner = g.world.ref(owner);
+    w.x = x; w.z = z; w.r = 0; w.max = radius; w.speed = speed; w.amount = amount;
     w.push = push; w.stun = stunFor; w.flags = flags; w.delay = delay;
     w.done.fill(0);
     if (delay <= 0) announce(g, w);
@@ -370,9 +307,8 @@ export const combatSystem: System = {
     shots = g.world.query(Transform, Projectile);
     zones = g.world.query(Transform, Zone);
     stopBucket = HITSTOP.bucket; shakeUntil = 0;
-    lastTick[0]!.fill(-10); lastTick[1]!.fill(-10);
+    lastTick.fill(-10);
     for (let i = 0; i < waves.length; i++) waves[i]!.live = false;
-    shotSpec.fill(null); zoneSpec.fill(null);
   },
   step(g, dt) {
     stopBucket = Math.min(HITSTOP.bucket, stopBucket + HITSTOP.refill * dt);

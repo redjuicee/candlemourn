@@ -7,7 +7,7 @@
 import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
 import { HitFlag } from '../../core/events.ts';
 import { playFor } from '../anim.ts';
-import { Corpse, Fighter, Health, Model, Motion, Status } from '../components.ts';
+import { Brain, Corpse, Fighter, Health, Model, Motion, Status } from '../components.ts';
 import { damage, stun } from '../damage.ts';
 import { BURN_EVERY, POISE, isBoss } from '../data/skills.ts';
 import type { System } from '../game.ts';
@@ -36,7 +36,8 @@ export const statusSystem: System = {
         }
       } else nextBurn[e] = now + BURN_EVERY * 0.5;
 
-      if (e !== g.player) {
+      // Those with a Brain stagger in their own way, in game/enemies.
+      if (e !== g.player && !g.world.has(e, Brain)) {
         const full = Fighter.poise[e]!;
         if (Fighter.poiseLeft[e]! <= 0) {
           Fighter.poiseLeft[e] = full;

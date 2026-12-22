@@ -70,9 +70,9 @@ export interface Game {
   /** The Mourner's entity id. */
   player: number;
   ps: PlayerState; level: LevelState; commands: Commands;
-  /** Scales the simulation step for hit-stop; 1 is normal. Simulation.step applies it and puts it back, so the loop must not. */
+  /** Scales the simulation step for hit-stop; 1 is normal. Recovers by itself. */
   hitStop: number;
-  /** Real seconds of hit-stop left. Set both through `hitStop()` in systems/combat.ts. */
+  /** Seconds of hit-stop left. Combat sets it through `hitStop()` in systems/combat.ts and Simulation.step runs it down, so it is the same headless and in the browser. */
   hitStopFor: number;
 }
 

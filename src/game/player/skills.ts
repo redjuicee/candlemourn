@@ -2,26 +2,16 @@
 import { Ev, HitFlag } from '../../core/events.ts';
 import { clamp } from '../../core/math.ts';
 import { play, playFor } from '../anim.ts';
-import { Corpse, Fighter, Health, Model, Motion, Transform, Zone } from '../components.ts';
+import { Corpse, Fighter, Health, Model, Motion, Projectile, Transform, Zone } from '../components.ts';
 import { damage } from '../damage.ts';
 import { AFFIX_IDS, EFFECT, EffectBit, hasEffect } from '../data/items.ts';
 import { CENSER, CHRISM, DAWNFALL, HITSTOP, LANCE, LANTERN, PLAYER, REAP, SNUFF, VIGIL, WICKSTEP, isBoss } from '../data/skills.ts';
 import type { Game } from '../game.ts';
 import { Clip, ModelId, Side, SkillId } from '../ids.ts';
 import { fighters } from '../spatial.ts';
-import { addWave, addZone, collectArc, collectCircle, fireProjectile, hitStop, hits, shake, strike, type ProjectileSpec, type ZoneSpec } from '../systems/combat.ts';
+import { addWave, addZone, collectArc, collectCircle, fireProjectile, hitStop, hits, shake, strike } from '../systems/combat.ts';
 import { P, fireMul, gainFlame } from './state.ts';
 
-const LANCE_SHOT: ProjectileSpec = {
-  skill: SkillId.Lance, speed: LANCE.speed, radius: LANCE.radius, life: LANCE.life, damage: LANCE.damage, push: LANCE.push,
-  flags: 0, pierce: 99, gravity: 0, burnDps: LANCE.burnDps, burnFor: LANCE.burnFor, splash: 0, zone: null,
-};
-const REAP_WAVE: ProjectileSpec = {
-  skill: SkillId.Reap, speed: EFFECT.reapWave.speed, radius: EFFECT.reapWave.radius, life: EFFECT.reapWave.life, damage: EFFECT.reapWave.damage, push: 4,
-  flags: 0, pierce: 99, gravity: 0, burnDps: EFFECT.reapWave.burnDps, burnFor: EFFECT.reapWave.burnFor, splash: 0, zone: null,
-};
-const CANDLE: ZoneSpec = { skill: SkillId.Vigil, radius: VIGIL.radius, life: VIGIL.life, dps: VIGIL.dps, every: 0.25, slow: VIGIL.slow, burnDps: 0, burnFor: 0, draw: VIGIL.draw };
-const FIRE_LINE: ZoneSpec = { skill: SkillId.Wickstep, radius: WICKSTEP.fireWidth, life: WICKSTEP.fireLife, dps: WICKSTEP.fireDps, every: 0.25, slow: 0, burnDps: 0, burnFor: 0, draw: 0 };
 const CHRISM_STAT = AFFIX_IDS.indexOf('chrism');
 
 /** Seconds from the start of each action until its blow lands and until it is over, by SkillId. Reap has its own table. */
@@ -135,8 +125,7 @@ function startStep(g: Game, x: number, z: number) {
   Motion.ghost[e] = 2; Motion.kx[e] = 0; Motion.kz[e] = 0;
   Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + WICKSTEP.time + WICKSTEP.grace);
   Transform.rot[e] = Math.atan2(P.dirX, P.dirZ);
-  const line = addZone(g, FIRE_LINE, e, x, z, P.dirX, P.dirZ, 0.01, fireMul(g));
-  if (line >= 0 && hasEffect(g.ps, EffectBit.danceFire)) Zone.life[line] = Zone.max[line] = WICKSTEP.fireLife * EFFECT.danceFire.life;
+  const line = addZone(g, SkillId.Wickstep, Side.Mourner, e, x, z, WICKSTEP.fireWidth, WICKSTEP.fireLife * (hasEffect(g.ps, EffectBit.danceFire) ? EFFECT.danceFire.life : 1), WICKSTEP.fireDps * Fighter.power[e]! * fireMul(g), P.dirX, P.dirZ, 0.01);
   P.fire = g.world.ref(line); P.fireX = x; P.fireZ = z;
   playFor(e, ModelId.Mourner, Clip.dash, WICKSTEP.time, 0.04);
 }
@@ -204,22 +193,25 @@ function land(g: Game) {
       size = REAP.range[s]!;
       const n = collectArc(g, Side.Mourner, x, z, Math.atan2(P.dirX, P.dirZ), REAP.range[s]!, REAP.arc[s]!);
       let struck = 0;
+      nearestFirst(n, x, z, REAP.full[s]!);
       for (let i = 0; i < n; i++) {
         const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
-        if (strike(g, e, t, REAP.damage[s]! * power, s === 2 ? HitFlag.Heavy : 0, dx / d, dz / d, REAP.push[s]!) > 0) struck++;
+        if (strike(g, e, t, REAP.damage[s]! * power * (i < REAP.full[s]! ? 1 : REAP.rest[s]!), s === 2 ? HitFlag.Heavy : 0, dx / d, dz / d, REAP.push[s]!) > 0) struck++;
       }
       if (struck > 0) {
-        gainFlame(g, Math.min(struck, REAP.flameFull) * REAP.flame + Math.max(0, struck - REAP.flameFull) * REAP.flameRest);
+        gainFlame(g, REAP.flame + (struck - 1) * REAP.flameRest);
         hitStop(g, s === 2 ? HITSTOP.heavy : HITSTOP.light);
         if (s === 2) shake(g, 0.12, 0.12);
       }
-      if (s === 2 && hasEffect(ps, EffectBit.reapWave)) fireProjectile(g, REAP_WAVE, e, x, 0.6, z, P.dirX, P.dirZ, fireMul(g));
+      if (s === 2 && hasEffect(ps, EffectBit.reapWave)) {
+        const W = EFFECT.reapWave;
+        launch(g, SkillId.Reap, 0.4, 0.6, W.speed, W.radius, W.life, W.damage);
+      }
       break;
     }
     case SkillId.Lance: {
       spend(g, ps.cost[SkillId.Lance]!);
-      const clear = g.nav.sight(x, z, x + P.dirX * 0.7, z + P.dirZ * 0.7) ? 0.7 : 0;
-      fireProjectile(g, LANCE_SHOT, e, x + P.dirX * clear, LANCE.height, z + P.dirZ * clear, P.dirX, P.dirZ, fireMul(g));
+      launch(g, SkillId.Lance, 0.7, LANCE.height, LANCE.speed, LANCE.radius, LANCE.life, LANCE.damage);
       return; // The bolt speaks for itself: it is a Projectile, and ends with ProjectileEnd.
     }
     case SkillId.Vigil: {
@@ -239,9 +231,10 @@ function land(g: Game) {
       ex = x + P.dirX * SNUFF.ahead; ez = z + P.dirZ * SNUFF.ahead;
       const n = collectCircle(g, Side.Mourner, ex, ez, SNUFF.radius);
       let struck = 0, finished = 0;
+      nearestFirst(n, ex, ez, 1);
       for (let i = 0; i < n; i++) {
         const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
-        const got = snuffOne(g, t, SNUFF.damage * power, dx / d, dz / d);
+        const got = snuffOne(g, t, SNUFF.damage * power * (i === 0 ? 1 : SNUFF.beside), dx / d, dz / d);
         if (got > 0) struck++;
         if (got === 2) { finished++; P.chainX = Transform.x[t]!; P.chainZ = Transform.z[t]!; }
       }
@@ -251,7 +244,7 @@ function land(g: Game) {
       break;
     }
     case SkillId.Dawnfall: {
-      const flame = Math.max(ps.flame, DAWNFALL.least), amount = flame * DAWNFALL.damagePerFlame * fireMul(g);
+      const flame = Math.max(ps.flame, DAWNFALL.least), amount = flame * DAWNFALL.damagePerFlame * fireMul(g) * power;
       spend(g, ps.flame); cool(g, SkillId.Dawnfall);
       P.gutterUntil = g.time + LANTERN.gutter;
       Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + 0.4);
@@ -273,9 +266,25 @@ function land(g: Game) {
   events.dx[i] = P.dirX; events.dz[i] = P.dirZ;
 }
 
+/** Moves the `k` nearest of the first `n` hits to the front. */
+function nearestFirst(n: number, x: number, z: number, k: number) {
+  for (let i = 0; i < k && i < n; i++) {
+    let best = i, bestD = Infinity;
+    for (let j = i; j < n; j++) { const t = hits[j]!, d = (Transform.x[t]! - x) ** 2 + (Transform.z[t]! - z) ** 2; if (d < bestD) { bestD = d; best = j; } }
+    const t = hits[i]!; hits[i] = hits[best]!; hits[best] = t;
+  }
+}
+
+/** A shot of fire from her hand, `ahead` metres in front if no wall is that near. Goes through everybody. */
+function launch(g: Game, skill: number, ahead: number, height: number, speed: number, radius: number, life: number, amount: number) {
+  const e = g.player, x = Transform.x[e]!, z = Transform.z[e]!, d = g.nav.sight(x, z, x + P.dirX * ahead, z + P.dirZ * ahead) ? ahead : 0, scale = Fighter.power[e]! * fireMul(g);
+  const shot = fireProjectile(g, skill, Side.Mourner, e, x + P.dirX * d, height, z + P.dirZ * d, P.dirX * speed, 0, P.dirZ * speed, radius, life, amount * scale, 99);
+  if (shot >= 0) Projectile.data[shot] = scale;
+}
+
 function plant(g: Game, x: number, z: number, ox: number, oz: number) {
   const ok = g.nav.free(x + ox, z + oz, 0.2);
-  addZone(g, CANDLE, g.player, ok ? x + ox : x, ok ? z + oz : z, 0, 0, 0, fireMul(g));
+  addZone(g, SkillId.Vigil, Side.Mourner, g.player, ok ? x + ox : x, ok ? z + oz : z, VIGIL.radius, VIGIL.life, VIGIL.dps * Fighter.power[g.player]! * fireMul(g), 0, 0, 0);
 }
 
 /** Snuff's blow on one body: 0 nothing, 1 hurt, 2 finished. Whatever would be left with too little is finished in the same blow. */

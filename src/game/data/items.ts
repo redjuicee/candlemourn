@@ -71,10 +71,10 @@ export const PICKUP = {
 
 /** The numbers behind the twelve cherished effects. */
 export const EFFECT = {
-  /** The Lance's two halves: angle in radians either side, and share of its damage. */
-  lanceFork: { angle: 0.38, damage: 0.75 },
+  /** The Lance's two halves: angle in radians either side, share of its damage, seconds of flight. */
+  lanceFork: { angle: 0.38, damage: 0.75, life: 0.5 },
   danceFire: { life: 2 },
-  reapWave: { damage: 17, speed: 15, radius: 1.15, life: 0.55, burnDps: 5, burnFor: 2 },
+  reapWave: { damage: 17, speed: 15, radius: 1.15, life: 0.55 },
   vigilTwin: { apart: 1.9 },
   /** How far the next one may be, how weak, how many, and the beat between them. */
   snuffChain: { reach: 5, weak: 0.35, most: 5, every: 0.12, refund: 6 },
@@ -83,9 +83,7 @@ export const EFFECT = {
   /** Flame for losing all your health; a hit gives its share. */
   flameOnHurt: { full: 110 },
   lampwalk: { over: 0.5, speed: 0.18 },
-  /** Read by game/enemies: extra circling time, and the half angle in front of you that a hound will not leap from. */
-  houndsAfraid: { circle: 1.8, front: 1.1 },
-  slowWax: { speed: 0.72 },
+  // houndsAfraid and slowWax change how the dead walk, so game/enemies does them (HOUND, SLOW_WAX in data/enemies.ts).
   /** Health left standing, and the moment of peace after it. */
   lastBreath: { health: 0.2, invuln: 1.2 },
 } as const;
