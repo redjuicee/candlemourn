@@ -32,7 +32,7 @@ export const KINDNESS = {
   bread: { health: 40 }, coat: { less: 0.2 }, socks: { speed: 0.14 }, oil: { flame: 40, light: 0.25 }, wick: { more: 0.5 },
   whetstone: { more: 0.33 }, second: { more: 0.4 }, steady: { more: 0.33 }, evening: { sooner: 0.33 }, headstart: { charges: 1 }, flask: { more: 2, heals: 0.25 }, eye: { critical: 15 },
   chestnuts: { damage: 16, radius: 2.4 }, thread: { every: 5, others: 3, reach: 5, share: 0.7 }, cobbles: { dps: 9, life: 3, radius: 0.7, every: 0.35 }, milk: { slow: 0.66, seconds: 1.2 },
-  elbows: { stun: 0.9, push: 7, reach: 1.4 }, saidTwice: { every: 4, after: 0.4, share: 0.8 }, chair: { seconds: 2.2, reach: 9 },
+  elbows: { stun: 0.9, push: 7, reach: 1.4 }, saidTwice: { every: 4, after: 0.4, share: 0.8, /** Nine Tailors is one stroke then, as hard as this many. */ nine: 3 }, chair: { seconds: 2.2, reach: 9 },
   smallLights: { lights: 3, radius: 1.9, dps: 14, turn: 2.4 }, window: { every: 2, damage: 24, reach: 9 }, dog: { damage: 11, hp: 90, back: 12 },
   nettles: { damage: 18 }, firstFree: { every: 8 }, soup: { every: 10, health: 8 },
   nothingToLose: { under: 0.33, more: 0.5 }, fullStomach: { over: 0.95, more: 0.33 }, roomful: { each: 0.03, most: 0.45, reach: 5 }, twoOfYou: { more: 0.5, reach: 6 },

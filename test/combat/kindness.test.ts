@@ -129,10 +129,12 @@ test('Mind Your Backs: a step knocks over whoever is in the way', () => {
 test('Said Twice: every fourth skill happens again by itself, for nothing, whatever it is, for all five', () => {
   // What the fourth one leaves behind, against three and one without it: more of whatever it does.
   const worth = (cls: number, at: number, id: KindnessId | null) => {
-    const r = room(id, cls), e = post(r.g, 21.6, 20, 1e6), f = post(r.g, cls === M && at === Bar.E ? 15.6 : 18.4, 20, 1e6); r.run(0.6); // two candles hurt nobody twice: the second stands behind her
+    const r = room(id, cls), e = post(r.g, 21.6, 20, 1e6), grave = cls === S && at === Bar.Q;
+    // Two candles hurt nobody twice, nor do two graves: the second candle stands behind her, the second grave is dug beside the first.
+    const f = post(r.g, grave ? 21.6 : cls === M && at === Bar.E ? 15.6 : 18.4, grave ? 20 - GRAVE.radius * 1.9 : 20, 1e6); r.run(0.6);
     P.said = 3; r.g.ps.level = 5; r.g.ps.flame = r.g.ps.flameMax; const had = r.g.ps.flame;
     // The Bell, the Muffle and the Queen take their time.
-    if (at === Bar.Q && cls === M) { press(r.g, BUTTON[at]!, 21.6, 20); r.run(1); release(r.g, BUTTON[at]!); r.run(2); } else { tap(r.g, BUTTON[at]!, 21.6, 20); r.run(9); }
+    if (at === Bar.Q && cls === M) { press(r.g, BUTTON[at]!, 21.6, 20); r.run(1); release(r.g, BUTTON[at]!); r.run(2); } else { tap(r.g, BUTTON[at]!, 21.6, 20); r.run(cls === B && at === Bar.R ? VILLAGE.life * 2 : 9); }
     return { hurt: lost(e) + lost(f), said: heard(r, Kind.saidTwice), flame: had - r.g.ps.flame };
   };
   for (const cls of [M, R, S, T, B]) for (let at: number = Bar.Second; at <= Bar.R; at++) {

@@ -125,7 +125,7 @@ export const ringer: Kit = {
       case SkillId.PassingBell: hangBell(g, 1); return;
       case SkillId.Muffle: M.ringTwice = P.free; return;
       case SkillId.Sally: comeDown(g, M.slamX, M.slamZ, SALLY.damage * slamHarder(g)); return;
-      case SkillId.NineTailors: M.last = true; M.bursts = 0; addWave(g, skill, e, Transform.x[e]!, Transform.z[e]!, NINE_TAILORS.to, NINE_TAILORS.waveSpeed, P.burnt * NINE_TAILORS.damagePerFlame * Fighter.power[e]! * fireMul(g), NINE_TAILORS.lastPush, 0, HitFlag.Heavy); shake(g, 0.4, 0.3); return;
+      case SkillId.NineTailors: M.last = true; M.bursts = 0; addWave(g, skill, e, Transform.x[e]!, Transform.z[e]!, NINE_TAILORS.to, NINE_TAILORS.waveSpeed, P.burnt * NINE_TAILORS.damagePerFlame * KINDNESS.saidTwice.nine * Fighter.power[e]! * fireMul(g), NINE_TAILORS.lastPush, 0, HitFlag.Heavy); shake(g, 0.4, 0.3); return;
       default: land(g, skill);
     }
   },
