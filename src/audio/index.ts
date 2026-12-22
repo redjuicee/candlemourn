@@ -195,6 +195,7 @@ export class Sound implements Presenter {
     if ((this.check -= dt) <= 0) { this.check = 0.25; this.count(g, p); }
     if (this.beasts > 0 && (this.breath -= dt) <= 0) { this.breath = 1.6 + (g.tick % 17) * 0.12; const e = this.beasts - 1; if (g.world.isAlive(e)) m.playAt(N.houndBreath, Transform.x[e]!, Transform.z[e]!); }
     this.osmer(g, m);
+    KITS[g.ps.cls]?.frame?.(m, g, dt);
     if (lv.state !== this.state) this.turn(g, s, lv.state);
     if (this.endAt > 0 && (this.endAt -= dt) <= 0) { s.music.set('song'); this.endAt = 0; this.bellIn = 25 * 6 * 0.345 + 8; }
     if (this.bellIn > 0 && (this.bellIn -= dt) <= 0) { this.bellIn = -1; m.play(N.bell, 1, 1, -0.4, 1600); }
@@ -250,7 +251,7 @@ export class Sound implements Presenter {
     switch (type) {
       case Ev.Hit: {
         if (c & HitFlag.OnPlayer) { if (c & HitFlag.Burn) { m.play(N.burnTick, 1); break; } m.play(N.hurt, 0.7 + Math.min(0.5, v / 40)); m.duck(0.6, 0.2); this.heat = Math.min(1, this.heat + 0.15); break; }
-        if (c & HitFlag.Burn) { m.playAt(N.burnTick, x, z, 0.8); break; }
+        if (c & HitFlag.Burn) { m.playAt(KITS[g.ps.cls]?.tick ?? N.burnTick, x, z, 0.8); break; }
         const kind = a >= 0 ? Model.id[a]! : 0, heavy = (c & HitFlag.Heavy) !== 0;
         m.playAt(HIT[kind]!, x, z, heavy ? 1.15 : 0.9, heavy ? 0.9 : 1);
         if (c & HitFlag.Crit) m.playAt(N.crit, x, z);
