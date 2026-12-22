@@ -39,6 +39,7 @@
   {"file": "src/engine/gridnav.ts", "fn": "setGate", "why": "two gates, a few times a run"},
   {"file": "src/game/player/state.ts", "fn": "resetPlayerState", "why": "once a run"},
   {"file": "src/engine/quality.ts", "fn": "tooMuch", "why": "at most once, after ten seconds of being too slow"},
+  {"file": "src/engine/quality.ts", "fn": "note", "why": "read once at the start, and once when a tier has failed for ten seconds"},
   {"file": "src/ui/atlas.ts", "fn": "put", "why": "when a label gets an item of another slot, or a page opens"},
   {"file": "src/ui/dom.ts", "fn": "num", "why": "each number once, then kept"},
   {"file": "src/ui/dom.ts", "fn": "to", "why": "only in browsers without typed styles"},

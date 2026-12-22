@@ -1,7 +1,8 @@
 // Checks that nothing is compiled, created or grown on the GPU once the loading screen has gone: plays
 // a scripted run through the whole abbey with every skill, every kind of enemy, loot, lamps, a new
-// level, a death, the boss and the ending, and lists every pipeline, texture, target and buffer made on the way.
-//   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist]
+// level, a death, the house and everybody in it, every page of the interface, the boss and the ending,
+// then the start of a later night in a page of its own, and lists every pipeline, texture, target and buffer made on the way.
+//   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later]
 import { launch, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, has = (k) => a.includes(`--${k}`);
 const SPY = () => {
@@ -22,19 +23,49 @@ const SPY = () => {
     wrap(P, 'bufferData', 'buffer', ([, d]) => String(typeof d === 'number' ? d : d?.byteLength));
   }
 };
-const site = await serve(opt('dist', 'dist')), browser = await launch(has('webgl')), page = await browser.newPage({ viewport: { width: 128, height: 72 } }), errors = [], t0 = Date.now();
+const site = await serve(opt('dist', 'dist')), browser = await launch(has('webgl')), t0 = Date.now();
+let bad = false;
+for (const part of ['first', 'later']) {
+if (opt('part') && opt('part') !== part) continue;
+const page = await browser.newPage({ viewport: { width: 128, height: 72 } }), errors = [];
 page.on('pageerror', (e) => errors.push(String(e.stack ?? e))); page.on('console', (m) => { if (process.env.SAY && m.text().startsWith('scene')) console.log(((Date.now() - t0) / 1000).toFixed(0), m.text()); if (m.type() === 'error') errors.push(m.text().slice(0, 400)); });
 await page.addInitScript(SPY);
-await page.goto(`${site.url}?still&ui&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
+await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3' : ''}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
 await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, { timeout: 240000, polling: 200 });
 await page.waitForTimeout(1500);
-const played = await page.evaluate(async (every) => {
+const played = await page.evaluate(async ([every, part]) => {
   const cm = window.__cm, { g } = cm, C = window.candlemourn.components, T = C.Transform, H = C.Health, seen = [], loading = window.__made.length;
   let n = 0, visited = false;
   const run = async (name, seconds, scripted, each) => { window.__scene = name; seen.push(name); console.log(`scene ${name}`); for (let i = 0; i < seconds * 60; i++) { each?.(i); await cm.tick(scripted, i < 2 || n++ % every === 0); } };
   const go = (p, off = 0) => { T.x[g.player] = T.px[g.player] = p.x + off; T.z[g.player] = T.pz[g.player] = p.z + off; };
   const start = { x: g.dungeon.start.x, z: g.dungeon.start.z }, near = () => ({ x: T.x[g.player], z: T.z[g.player] });
-  await run('the stair', 2, false);
+  const press = (code) => { window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
+  /** Every page of the interface that opens by a key, moved about in with the arrows, over whatever is going on. */
+  const pages = async () => { for (const [name, keys] of [['keepsakes', ['KeyI', 'ArrowDown', 'ArrowRight', 'ArrowDown', 'Escape']], ['the big map', ['KeyM', 'KeyM']], ['the pause', ['Escape', 'ArrowDown', 'Escape']]]) for (const k of keys) { press(k); await run(name, 0.3, false); } };
+  /** Through a door, a visit to everybody in the Late House, and out again. `cameBy` is what she came through. */
+  const house = g.dungeon.home;
+  const visit = async (going) => {
+    if (!house) return;
+    if (going) { g.home.passing = 0.01; await run('going home', 2, false); }
+    visited = g.home.inside; g.ps.pennies = 9000;
+    for (let n = 1; n <= 4; n++) {
+      go(house.stand[n]); g.home.talking = n; await run(`the house, person ${n}`, 0.8, false);
+      for (const k of ['ArrowDown', 'Enter', 'ArrowRight', 'Enter', 'Enter', 'Enter']) { press(k); await run(`the page of person ${n}`, 0.2, false); }
+      press('Escape'); await run('leaving them', 0.4, false);
+    }
+    g.home.talking = 0; await pages();
+    go(house.mat); g.home.passing = 0.01; await run('going out', 2, false);
+    visited = visited && !g.home.inside;
+  };
+  if (part === 'later') {
+    await run('the mat', 2, false); const inside = g.home.inside; await visit(false);
+    const p = near(); for (let id = 1; id <= 5; id++) { const e = cm.spawnEnemy(g, id, p.x + 1.5 + id * 0.5, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); }
+    g.ps.godMode = true; await run('every enemy', 4, false); await run('every skill', 9, true);
+    const l = g.dungeon.lamps[0]; go(l, 1.1); await run('lamp', 4, false); await run('its room', 4, true);
+    await visit(true);
+    return { loading, seen, draws: Math.round(n / every), facts: { inside, visited, night: g.home.night, lamps: g.level.lampsLit, steps: g.tick } };
+  }
+  await run('the stair', 2, false); await pages();
   for (let id = 1; id <= 5; id++) { const p = near(); for (let k = 0; k < 3; k++) { const e = cm.spawnEnemy(g, id, p.x + 1.5 + k, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } }
   g.ps.godMode = true;
   await run('every enemy, blows of the dead', 6, false);
@@ -44,19 +75,14 @@ const played = await page.evaluate(async (every) => {
   await run('a new level', 2, false, (i) => { if (i === 2) g.ps.xp = g.ps.xpNext - 1; if (i === 3) { const p = near(), e = cm.spawnEnemy(g, 1, p.x + 1, p.z, 0, -1, 'idle', 1); if (e >= 0) H.hp[e] = 1; } if (i > 3) { g.input.held = 1 | 256; const p = near(); g.input.aimX = p.x + 1; g.input.aimZ = p.z; } });
   for (const r of g.dungeon.chests) { go(r, 0.8); await run('chest', 1, false); }
   for (const l of g.dungeon.lamps) { go(l, 1.1); await run('lamp', 4, false); await run('its room', 4, true); }
-  // Through a door, a visit to everybody in the Late House, and out again.
-  const house = g.dungeon.home;
-  if (house) {
-    g.home.passing = 0.01; await run('going home', 2, false);
-    for (let n = 1; n <= 4; n++) { go(house.stand[n]); g.home.talking = n; await run(`the house, person ${n}`, 1.2, false); }
-    visited = g.home.inside; go(house.mat); g.home.passing = 0.01; await run('going back', 2, false);
-    visited = visited && !g.home.inside;
-  }
+  await visit(true); await pages();
   await run('low health', 2, false, () => { H.hp[g.player] = Math.max(1, H.max[g.player] * 0.15); });
   g.ps.godMode = false; H.invuln[g.player] = 0;
   { const p = near(); for (let k = 0; k < 8; k++) { const e = cm.spawnEnemy(g, 5, p.x + 1.5, p.z + k * 0.6 - 2, 0, -1, 'idle', 30); if (e >= 0) cm.wake(g, e, 0); } }
   H.hp[g.player] = 1;
-  await run('death', 8, false, () => { if (!g.ps.dead) H.hp[g.player] = Math.min(H.hp[g.player], 1); });
+  // She stays where she is: an old walking order would carry her away from them.
+  const stay = near(); g.input.held = g.input.pressed = 0;
+  await run('death', 8, false, () => { if (!g.ps.dead) go(stay); if (!g.ps.dead) H.hp[g.player] = Math.min(H.hp[g.player], 1); });
   const died = g.ps.dead; g.commands.respawn();
   await run('standing up again', 2, false);
   g.ps.godMode = true;
@@ -72,16 +98,19 @@ const played = await page.evaluate(async (every) => {
   { const e = boss(); if (e >= 0) H.hp[e] = 1; }
   await run('his end', 12, true); g.commands.finishCandle(); await run('the ending', 10, false);
   return { loading, seen, draws: Math.round(n / every), facts: { died, met, visited, state: g.level.state, lamps: g.level.lampsLit, level: g.ps.level, steps: g.tick } };
-}, +opt('every', 12)).catch((e) => ({ error: String(e) }));
+}, [+opt('every', 12), part]).catch((e) => ({ error: String(e) }));
 const made = await page.evaluate(() => window.__made);
-await browser.close(); site.close();
-if (played.error) { console.error(played.error, errors.slice(0, 5)); process.exit(1); }
+await page.close();
+if (played.error) { console.error(played.error, errors.slice(0, 5)); bad = true; continue; }
 const late = made.slice(played.loading), by = (list) => { const m = new Map(); for (const x of list) { const k = `${x.at} | ${x.kind} | ${x.what}`; m.set(k, (m.get(k) ?? 0) + 1); } return [...m]; };
 const count = (l, k) => l.filter((x) => x.kind === k).length;
-console.log(`while loading: ${count(made.slice(0, played.loading), 'pipeline')} pipelines, ${count(made.slice(0, played.loading), 'texture')} textures, ${count(made.slice(0, played.loading), 'buffer')} buffers`);
+console.log(`${part === 'later' ? 'A later night. While' : 'The first night. While'} loading: ${count(made.slice(0, played.loading), 'pipeline')} pipelines, ${count(made.slice(0, played.loading), 'texture')} textures, ${count(made.slice(0, played.loading), 'buffer')} buffers`);
 console.log(`afterwards, over ${played.facts.steps} steps and about ${played.draws} drawn frames: ${count(late, 'pipeline')} pipelines, ${count(late, 'shader')} shaders, ${count(late, 'texture')} textures, ${count(late, 'target')} targets, ${count(late, 'buffer')} buffers`, JSON.stringify(played.facts));
 for (const [k, n] of by(late).slice(0, 40)) console.log(`  ${String(n).padStart(4)}  ${k}`);
 for (const e of [...new Set(errors)].slice(0, 5)) console.log('error:', e);
-const bad = late.some((x) => x.kind !== 'buffer') || errors.length > 0 || !played.facts.died || !played.facts.met || !played.facts.visited;
-console.log(bad ? 'FAILED' : 'PASSED: nothing is compiled or created after loading');
+const facts = played.facts, wrong = late.some((x) => x.kind !== 'buffer') || errors.length > 0 || !facts.visited || (part === 'later' ? !facts.inside : !facts.died || !facts.met || facts.state !== 'ended');
+bad ||= wrong; console.log(wrong ? 'FAILED' : 'nothing is compiled or created after loading');
+}
+await browser.close(); site.close();
+console.log(bad ? 'FAILED' : 'PASSED');
 process.exit(bad ? 1 : 0);
