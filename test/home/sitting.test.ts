@@ -5,6 +5,7 @@ import { Ev } from '../../src/core/events.ts';
 import { Elite, Health, Loot, Model, Transform } from '../../src/game/components.ts';
 import { DEEPEST_FINDS, longRoad, NIGHT, YEARS } from '../../src/game/data/home.ts';
 import { Condition, Kind, NOTICES, SITTING } from '../../src/game/data/nights.ts';
+import { DEEDS } from '../../src/game/data/deeds.ts';
 import { burn } from '../../src/game/damage.ts';
 import { spawnEnemy } from '../../src/game/enemies/index.ts';
 import { deadHealth, deadPower, deeperFinds, pennyShare } from '../../src/game/foes.ts';
@@ -18,6 +19,8 @@ import { night, notice, savedNight } from './night.ts';
 
 type Night = ReturnType<typeof night>;
 const counts = (g: Game) => g.home.register.counts;
+/** Pennies the register has paid so far, for deeds that were done on the way. */
+const forDeeds = (g: Game) => DEEDS.reduce((n, d) => n + (typeof d.pay === 'number' && g.home.register.deeds.includes(d.id) ? d.pay : 0), 0);
 
 // ---------------------------------------------------------------------------------- as much of a browser as it takes
 
@@ -63,7 +66,7 @@ test('a notice from the board: taken for the next night, paid when its candle is
   const b = await open(6); assert.deepEqual(b.g.run.notice, notice('noMoon', 'pennies', -1, 520)); assert.deepEqual([b.g.home.night, b.g.ps.pennies], [4, before]); b.close();
   const c = await open(6); assert.deepEqual(c.g.run.notice, b.g.run.notice, 'still agreed after a reload'); c.candle(); const paid = c.g.ps.pennies - before; assert.ok(paid >= 150 + 520); assert.equal(counts(c.g)['notices'], 1); assert.ok(c.g.home.board.every((n) => n.condition !== Condition.noMoon));
   // The same night again: he pays, whoever wrote the notice does not.
-  c.g.commands.restart(); const d = await open(6); assert.equal(d.g.home.night, 4); const had = d.g.ps.pennies, killed = d.g.home.tonight.pennies; d.candle(); assert.equal(d.g.ps.pennies - had - (d.g.home.tonight.pennies - killed), 150); assert.equal(counts(d.g)['notices'], 1);
+  c.g.commands.restart(); const d = await open(6); assert.equal(d.g.home.night, 4); const had = d.g.ps.pennies - forDeeds(d.g), killed = d.g.home.tonight.pennies; d.candle(); assert.equal(d.g.ps.pennies - forDeeds(d.g) - had - (d.g.home.tonight.pennies - killed), 150); assert.equal(counts(d.g)['notices'], 1);
   // None of them: a plain night, whatever she said at the board.
   d.g.home.picked = 2; d.g.commands.nextNight(-1); const e = await open(7); assert.deepEqual([e.g.home.night, e.g.run.notice], [5, null]); e.candle(); e.g.home.picked = 2; const said = e.g.home.board[2]; e.g.commands.nextNight(); assert.deepEqual(kept().run.notice, said);
 });

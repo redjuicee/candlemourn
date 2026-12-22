@@ -14,7 +14,8 @@ import type { Game, Item, Notice, System } from '../game.ts';
 import { AREA_COUNT, Rarity, SLOT_COUNT } from '../ids.ts';
 import { rollItem, slotOf, strengthenItem, treasuresOf } from '../keepsakes.ts';
 import { refreshStats } from '../player/state.ts';
-import { CANDLE_IDS, count, earn } from '../register.ts';
+import { C, CONDITION_COUNTS } from '../data/deeds.ts';
+import { CANDLE_IDS, count, earn, foundCherished } from '../register.ts';
 import { dropLoot, levelOf } from './loot.ts';
 import { pay } from './trade.ts';
 
@@ -56,7 +57,7 @@ const NOTICES_STEPS = 2;
 
 // ------------------------------------------------------------------------------------- the pay
 
-const everywhere = (g: Game): Item[] => [...g.ps.equipped, ...g.ps.bag, ...g.ps.stash, ...g.home.soldBack, ...(g.home.bundle?.items ?? [])].filter((it) => it !== null);
+export const everywhere = (g: Game): Item[] => [...g.ps.equipped, ...g.ps.bag, ...g.ps.stash, ...g.home.soldBack, ...(g.home.bundle?.items ?? [])].filter((it) => it !== null);
 /** Hers, wherever there is room: the bag, the cupboard, or the bundle at the first stair. */
 function hand(g: Game, it: Item) {
   const { ps, home } = g, { start } = g.dungeon;
@@ -66,13 +67,13 @@ function hand(g: Game, it: Item) {
 /** The candle is out, and somebody keeps their word. */
 function settleUp(g: Game, n: Notice) {
   const { ps, home, player: p } = g, x = p >= 0 ? Transform.x[p]! : 0, z = p >= 0 ? Transform.z[p]! : 0;
-  count(g, 'notices'); earn(g, YEARS.notice * CONDITION_WEIGHT[n.condition]!);
+  count(g, 'notices'); count(g, CONDITION_COUNTS[n.condition]!); if (CONDITION_WEIGHT[n.condition]! > 2) count(g, C.heavy); earn(g, YEARS.notice * CONDITION_WEIGHT[n.condition]!);
   const id = PAY_IDS[n.pay];
   if (id === 'pennies') pay(g, n.pennies, x, z);
   else if (id === 'cherished') {
     const all = treasuresOf(ps.cls), of = all.filter((c) => slotOf(c) === n.slot), had = new Set(everywhere(g).map((it) => it.base)), other = of.filter((c) => !had.has(c.id));
-    const base = pick(g.rng, other.length ? other : of.length ? of : all);
-    hand(g, rollItem(g.rng, base, Rarity.Cherished, ITEM_LEVEL + NIGHT.items * growth(home.night) + deeperFinds(g))); count(g, 'found.cherished');
+    const base = pick(g.rng, other.length ? other : of.length ? of : all); foundCherished(g, base.id);
+    hand(g, rollItem(g.rng, base, Rarity.Cherished, ITEM_LEVEL + NIGHT.items * growth(home.night) + deeperFinds(g)));
   } else if (id === 'strengthened') {
     // What was meant may have been changed for something else, or been to Maud since: then the least worked on of what she wears.
     const room = (it: Item | null | undefined) => (it ? STRENGTHEN.steps - it.steps : 0);

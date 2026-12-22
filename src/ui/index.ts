@@ -36,6 +36,10 @@ import { watchCorner } from './nights/corner.ts';
 import { loadKind, Slip } from './nights/pictures.ts';
 import { itIsOver, SittingOver, sittingOver } from './nights/sitting.ts';
 import { nthCandle, Tonight } from './nights/tonight.ts';
+import { DEEDS } from '../game/data/deeds.ts';
+import { DEEDS_TEXT } from '../game/words/deeds.ts';
+import { DEED_SAID, TRADE_UI } from '../game/words/register.ts';
+import { Register } from './register/register.ts';
 
 export { settings, onSetting, changeSetting } from './settings.ts';
 export { shell } from './shell.ts';
@@ -47,7 +51,7 @@ class Interface implements Presenter {
   readonly name = 'ui';
   private g!: Game; private events!: EventReader;
   hud!: Hud; map!: MapView; boss!: BossBar; world!: WorldLayer; notices!: Notices; names!: NameFeed; speech!: Speech; hints!: Hints; panel!: Pages; menu!: Menu;
-  tonight!: Tonight; board!: Board; morning!: SittingOver; slip!: Slip;
+  tonight!: Tonight; board!: Board; morning!: SittingOver; slip!: Slip; register!: Register;
   who!: Who; death!: Death; naming!: Naming; ending!: Ending;
   private readonly learning = new Learning();
   private place = ''; private began = false; private made = false; private chrism = -1; private root!: HTMLElement; private unkept!: Flag;
@@ -71,9 +75,10 @@ class Interface implements Presenter {
     root.classList.toggle('calm', settings.reducedFlashes);
     this.world = new WorldLayer(root, g); this.map = new MapView(root); this.hud = new Hud(root, g.ps.cls); this.boss = new BossBar(root); this.speech = new Speech(root);
     this.names = new NameFeed(root); this.notices = new Notices(root); this.hints = new Hints(root); this.slip = new Slip(root); this.panel = new Pages(root, this.slip);
-    this.tonight = new Tonight(this.slip); this.map.el.append(this.tonight.el); watchCorner(this.map.el);
+    this.tonight = new Tonight(this.slip, () => { if (!this.panel.open || this.panel.showing === 'keepsakes') this.panel.craft(this.g); }); this.map.el.append(this.tonight.el); watchCorner(this.map.el);
     this.death = new Death(root, get); this.naming = new Naming(root, get); const another = () => this.board.show(this.g, true);
-    this.ending = new Ending(root, get, () => this.death.times, this.slip, another); this.morning = new SittingOver(root, get, this.slip, () => { if (this.g.home.board.length) another(); else this.g.commands.nextNight(); }); this.board = new Board(root);
+    this.ending = new Ending(root, get, () => this.death.times, this.slip, another, () => this.register.show(this.g)); this.morning = new SittingOver(root, get, this.slip, () => { if (this.g.home.board.length) another(); else this.g.commands.nextNight(); }); this.board = new Board(root);
+    this.register = new Register(root, this.slip); this.register.onLeave = () => { this.ending.again(); };
     this.board.onLeave = () => { this.ending.again(); this.morning.again(); };
     root.append(this.slip.el);
     this.who = new Who(root); this.menu = new Menu(root); this.map.prepare(g); this.already(g);
@@ -93,12 +98,15 @@ class Interface implements Presenter {
 
   private key(e: KeyboardEvent) {
     if (e.ctrlKey || e.metaKey || e.altKey || (this.who.open && this.who.key(e)) || !this.began) return;
-    if (this.board.key(e) || this.morning.key(e)) return;
+    if (this.board.key(e) || this.register.key(e) || this.morning.key(e)) return;
     if (this.ending.open) { this.ending.key(e); return; }
     if (this.naming.key(e) || (this.death.open && !this.menu.open && e.code !== 'Escape' && this.death.key(e))) return;
     if (e.code === 'Escape') { e.preventDefault(); if (e.repeat) return; if (this.menu.open) this.menu.back(); else if (this.panel.open) this.panel.toggle(this.g, false); else if (this.map.open) this.map.toggle(false); else this.menu.toggle(true, this.g); return; }
     if (this.menu.key(e)) return;
-    if ((e.code === 'KeyI' || e.code === 'Tab' || e.code === 'KeyC') && !e.repeat) { e.preventDefault(); this.panel.toggle(this.g); if (this.panel.open) this.hints.done('panel'); return; }
+    if ((e.code === 'KeyI' || e.code === 'Tab' || e.code === 'KeyC') && !e.repeat) { e.preventDefault(); if (this.panel.showing === 'craft' && !this.g.home.talking) this.panel.to('keepsakes'); else this.panel.toggle(this.g); if (this.panel.open) this.hints.done('panel'); return; }
+    if (e.code === 'KeyK' && !e.repeat) { e.preventDefault(); this.panel.craft(this.g); this.hints.done('trade'); return; }
+    if (e.code === 'KeyF' && !e.repeat && !this.panel.open && this.world.takeDish(this.g)) return;
+    if (e.code === 'KeyB' && !e.repeat) { e.preventDefault(); if (this.panel.open) this.panel.toggle(this.g, false); this.map.toggle(false); this.register.show(this.g); return; }
     if (this.map.key(e)) return;
     if (e.code === 'KeyN' && !e.repeat) { changeSetting('muted', !settings.muted); this.notices.say('', silentPage ? SOUND_NONE : settings.muted ? SOUND_OFF : SOUND_ON, 'aside'); return; }
     if (e.code === 'KeyG' && !e.repeat) { changeSetting('lootNames', !settings.lootNames); return; }
@@ -117,7 +125,7 @@ class Interface implements Presenter {
 
   private clear() {
     this.notices.clear(); this.names.clear(); this.speech.clear(); this.world.clear(); this.learning.reset(); this.death.hide(); this.death.times = 0;
-    this.who.close(); this.board.close(); this.morning.show(false); this.tonight.clear(); this.atBoard = false; this.atCoats = false; this.naming.show(false); this.ending.show(false); this.map.reset(); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.began = false; this.chrism = -1;
+    this.who.close(); this.board.close(); this.register.close(); this.atBook = false; this.morning.show(false); this.tonight.clear(); this.atBoard = false; this.atCoats = false; this.naming.show(false); this.ending.show(false); this.map.reset(); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.began = false; this.chrism = -1;
     this.kept = 0; this.already(this.g);
     shell.blocked = shell.reading = false; this.down = this.scene = false; this.root.classList.remove('scene', 'out');
   }
@@ -149,11 +157,13 @@ class Interface implements Presenter {
     if (g.home.coats !== this.atCoats) { this.atCoats = g.home.coats; if (this.atCoats && !scene) { this.panel.toggle(g, false); this.hints.done('coats'); this.who.show(g, false); } }
     // Or to the board by the door.
     const reads = boardReading(g); if (reads !== this.atBoard) { this.atBoard = reads; if (reads && !scene) { this.panel.toggle(g, false); this.board.show(g, false); } else if (!reads && this.board.open && !scene) this.board.close(); }
+    // Or to the book.
+    if (g.home.booking !== this.atBook) { this.atBook = g.home.booking; if (this.atBook && !scene) { this.panel.toggle(g, false); this.register.show(g); } else if (!this.atBook && this.register.open && !scene) this.register.close(); }
     if (g.ps.cls !== this.dressed) { this.dressed = g.ps.cls; this.speech.cls = g.ps.cls; this.already(g); }
-    shell.blocked = scene || this.death.open || this.menu.open || this.who.open || this.board.open;
+    shell.blocked = scene || this.death.open || this.menu.open || this.who.open || this.board.open || this.register.open;
     // In the abbey the night waits while she looks through her things. At home nothing hurries her.
     shell.reading = this.panel.open && !g.home.inside && !scene && !this.death.open;
-    shell.paused = this.menu.open || this.who.open || (this.board.open && !scene) || (shell.reading && this.panel.stirred <= 0); if (this.panel.stirred > 0) this.panel.stirred -= dt;
+    shell.paused = this.menu.open || this.who.open || ((this.board.open || this.register.open) && !scene) || (shell.reading && this.panel.stirred <= 0); if (this.panel.stirred > 0) this.panel.stirred -= dt;
 
     if (!scene) {
       const held = this.menu.open || shell.reading; if (held !== this.held) { this.held = held; this.root.classList.toggle('reading', shell.reading); this.notices.hold(this.held); this.speech.hold(this.held); }
@@ -173,7 +183,7 @@ class Interface implements Presenter {
     this.chrism = g.ps.chrism;
   }
   /** Seconds during which a fight keeps the walls quiet. */
-  private busy = 0; private kept = 0; private atCoats = false; private atBoard = false; private dressed = -1; private down = false; private held = false; private readonly told = new WeakSet<Item>();
+  private busy = 0; private kept = 0; private atCoats = false; private atBoard = false; private atBook = false; private dressed = -1; private down = false; private held = false; private readonly told = new WeakSet<Item>();
   private swings = 0; private scene = false; private lampClock = 1; private fullAt = 0; private lastTime = 0;
 
   private event(g: Game, type: number, i: number) {
@@ -220,6 +230,11 @@ class Interface implements Presenter {
         const k = KINDNESSES[KINDNESS_IDS[c]!]; if (!k) break; this.world.took(c); this.notices.say(k.name, k.from, 'kindly'); break;
       }
       case Ev.Remembered: this.names.rich(g, a); break;
+      case Ev.Deed: {
+        const d = DEEDS[c]; if (!d) break; const { pay } = d; // alloc-ok: when a deed is done
+        this.notices.say(DEEDS_TEXT[d.row.id]!.name, typeof pay === 'number' ? DEED_SAID.pennies.replace('#', String(pay)) : pay === 'point' ? DEED_SAID.point : pay === 'thing' ? DEED_SAID.thing : DEED_SAID.opens.replace('~', KINDNESSES[pay.opens].name), 'inbook'); break;
+      }
+      case Ev.Year: this.notices.say('', c === 2 ? TRADE_UI.yearOne : TRADE_UI.yearMore.replace('#', String(c - 1)), 'aside'); this.hints.want('trade'); break; // alloc-ok: when a year begins
       case Ev.Fond: { const it = g.ps.equipped[e.b[i]!]; if (it) this.notices.say(it.name, FINDS_UI.remembers.replace('#', String(it.count)), 'kindly'); break; } // alloc-ok: once in a hundred of the dead
       case Ev.Stub: if (c > 0) this.notices.say('', NIGHTS_UI.stub[Math.min(2, c - 1)]!, 'aside'); break;
       default: if (type === SPEAK) this.speech.say(c, -1);

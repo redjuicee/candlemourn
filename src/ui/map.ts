@@ -7,6 +7,7 @@
  * of the level and one for each mark.
  */
 import type { Query } from '../core/ecs.ts';
+import { DOOR, LECTERN } from '../world/homespots.ts';
 import { clamp, smooth } from '../core/math.ts';
 import { Brain, Corpse, Elite, Loot, Model, Transform } from '../game/components.ts';
 import { S } from '../game/enemies/mind.ts';
@@ -142,7 +143,7 @@ class Chart {
   }
 }
 
-type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'remembered' | 'ida' | 'bess' | 'tobit' | 'maud' | 'arrow' | 'glow' | 'goal';
+type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'remembered' | 'ida' | 'bess' | 'tobit' | 'maud' | 'board' | 'book' | 'arrow' | 'glow' | 'goal';
 /** Marks tell themselves apart by shape as well as by colour. In units of a 24 square, middle at 0. */
 const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => void]> = {
   // Her: a snuffer's cone seen from above, point first.
@@ -164,6 +165,9 @@ const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => 
   bess: [22, (g) => ink(g, 'M-4 -9 L-11 -4 L-8 1.5 L-5.5 0 V10 H5.5 V0 L8 1.5 L11 -4 L4 -9 C2 -6 -2 -6 -4 -9 Z', '#f3cf86', 2.6)],
   tobit: [22, (g) => { g.lineWidth = 6; g.strokeStyle = '#0a0807'; g.beginPath(); g.arc(0, 3.5, 6, 0, 7); g.stroke(); g.lineWidth = 3; g.strokeStyle = '#f3cf86'; g.stroke(); ink(g, 'M0 -11 L4.5 -6.5 L0 -1.5 L-4.5 -6.5 Z', '#ffe9b8', 2.2); }],
   maud: [22, (g) => { ink(g, 'M-10 -1 H10 C10 7 6 10 0 10 C-6 10 -10 7 -10 -1 Z', '#f3cf86', 2.6); ink(g, 'M0 -12 C4 -7 4 -4 0 -4 C-4 -4 -4 -7 0 -12 Z', '#ffa840', 1.8); }],
+  // What hangs and lies there to be read: papers on a board, an open book.
+  board: [20, (g) => { ink(g, 'M-10 -8 H10 V8 H-10 Z', '#8a6233', 2.6); g.fillStyle = '#f3e2b8'; g.fillRect(-7.5, -5, 4.4, 7); g.fillRect(-1.8, -6, 4, 7.5); g.fillRect(3.8, -4.5, 4, 7); }],
+  book: [21, (g) => { ink(g, 'M0 -6 C-3 -8.5 -8 -8.5 -11 -7 V7 C-8 5.5 -3 5.5 0 8 C3 5.5 8 5.5 11 7 V-7 C8 -8.5 3 -8.5 0 -6 Z', '#f3e2b8', 2.6); g.strokeStyle = '#2a1a08'; g.lineWidth = 1.6; g.stroke(new Path2D('M0 -5 V7 M-8 -3 H-3.5 M-8 0.5 H-3.5 M3.5 -3 H8 M3.5 0.5 H8')); }],
   arrow: [22, (g) => { halo(g, 12, '255,150,50', 0.55); ink(g, 'M0 -11 L9 3 L0 -1 L-9 3 Z', '#ffb04f', 2.8); }],
   glow: [128, (g) => halo(g, 12, '255,176,92', 0.34)],
   goal: [34, (g) => { g.strokeStyle = '#0a0705'; g.lineWidth = 2.6; g.beginPath(); g.arc(0, 0, 10, 0, 7); g.stroke(); g.strokeStyle = '#ffb04f'; g.lineWidth = 1.3; g.stroke(); }],
@@ -359,6 +363,7 @@ export class MapView {
       f.put('dead', ex, ez, 0.9 * smooth(15, 9, Math.sqrt(far)));
     }
     if (home && (g.home.inside || lv.place === 'house')) for (let i = 1; i < home.people.length; i++) { const p = home.people[i]; if (p) f.put(FOLK[i]!, p.x, p.z); }
+    if (home && (g.home.inside || lv.place === 'house')) { if (g.home.board.length > 0) f.put('board', home.door.x - 1.15, home.door.z + 0.12); f.put('book', home.door.x + LECTERN.x - DOOR.x, home.door.z + LECTERN.z - DOOR.z); }
     if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) f.put('osmer', Transform.x[e]!, Transform.z[e]!); }
     const b = g.home.bundle; if (b) f.put('bundle', b.x, b.z, 1, 0.95 + 0.15 * beat);
     if (big) this.words(f);

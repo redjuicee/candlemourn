@@ -1,5 +1,6 @@
-/** The register and the years in the trade (docs/NIGHTS.md, 5 and 6): what is counted. The pages, the deeds and the knacks are somebody else's. */
+/** The register and the years in the trade (docs/NIGHTS.md, 5 and 6): what is counted. The deeds are data/deeds.ts and systems/deeds.ts, the knacks trade.ts. */
 import { Ev } from '../core/events.ts';
+import { C, FOUND_COUNTS, KIND_NEEDS } from './data/deeds.ts';
 import { NOTICES } from './data/nights.ts';
 import { pays } from './foes.ts';
 import type { Game } from './game.ts';
@@ -12,6 +13,12 @@ export const CANDLE_IDS: readonly string[] = AREA_KEYS.map((a) => `candles.${a}`
 
 /** Adds `n` to a number of the register. Anybody may; use an id that is there already, not one put together in the loop. */
 export function count(g: Game, id: string, n = 1) { const c = g.home.register.counts; c[id] = (c[id] ?? 0) + n; }
+/** The same for a number that only remembers the most there has ever been. */
+export function best(g: Game, id: string, n: number) { const c = g.home.register.counts; if (n > (c[id] ?? 0)) c[id] = n; }
+/** Something cherished was found: `base` is its Item.base. */
+export function foundCherished(g: Game, base: string, beloved = false) { if (beloved) count(g, C.beloved); count(g, 'found.cherished'); const id = FOUND_COUNTS[base]; if (id) count(g, id); }
+/** Whether anybody would leave this kindness (index into KINDNESS_IDS) yet: a few of them wait for a deed. */
+export const kindOpen = (g: Game, k: number) => { const need = KIND_NEEDS[k]; return !need || g.home.register.deeds.includes(need); };
 
 /** Years in the trade for the one who is out, as many times as tonight's notice says. */
 export function earn(g: Game, n: number) {

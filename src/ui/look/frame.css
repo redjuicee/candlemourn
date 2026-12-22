@@ -49,8 +49,8 @@
 .lk-cell.r1::before { border-image-source: var(--lk-cell1); }
 .lk-cell.r2 { background: radial-gradient(circle at 50% 80%, rgba(255, 140, 50, .62), transparent 62%), radial-gradient(circle at 50% 42%, #5a3216, #170b05 78%); border-radius: 1rem; box-shadow: 0 0 1.6rem rgba(255, 130, 40, .5); }
 .lk-cell.r2::before { border-image-source: var(--lk-cell2); }
-/* .r3 beloved: the same, held near something warm for years */
-.lk-cell.r3 { background: radial-gradient(circle at 50% 80%, rgba(255, 96, 80, .66), transparent 62%), radial-gradient(circle at 50% 42%, #64231f, #1a0706 78%); box-shadow: 0 0 1.8rem rgba(255, 100, 80, .6); }
+.lk-cell.r3 { background: radial-gradient(circle at 50% 84%, rgba(255, 190, 130, .75), transparent 58%), radial-gradient(circle at 50% 42%, #7a2a22, #22080a 78%); border-radius: 1rem; box-shadow: 0 0 0 .14rem #ffcdb4, 0 0 2rem rgba(255, 110, 80, .7); }
+.lk-cell.r3::before { border-image-source: var(--lk-cell2); filter: saturate(.7) brightness(1.25) hue-rotate(-14deg); }
 .lk-cell.empty { background: radial-gradient(circle at 50% 42%, #181512, #0a0908 74%); }
 .lk-cell.empty::before { opacity: .55; }
 .lk-cell.empty .mark { opacity: .28; }

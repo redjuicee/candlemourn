@@ -1,7 +1,7 @@
 /** Words the pages need that are not in game/text.ts (HOUSE_UI). Same voice, docs/LORE.md. One file, so they can move. */
 import { HOUSE_UI, UI } from '../../game/text.ts';
 export const SLOT_NAMES: readonly string[] = HOUSE_UI.slots;
-export const RARITY = [{ cls: 'plain', name: UI.rarityPlain }, { cls: 'kept', name: UI.rarityKept }, { cls: 'cherished', name: UI.rarityCherished }, { cls: 'cherished beloved', name: UI.rarityBeloved }] as const;
+export const RARITY = [{ cls: 'plain', name: UI.rarityPlain }, { cls: 'kept', name: UI.rarityKept }, { cls: 'cherished', name: UI.rarityCherished }, { cls: 'beloved', name: UI.rarityBeloved }] as const;
 
 export const PW = {
   shut: 'Shut', bagFalls: 'What is in the bag falls where you do.', sums: 'What it comes to', worth: 'Worth',

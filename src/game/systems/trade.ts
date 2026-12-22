@@ -7,7 +7,7 @@
 import { Ev, type EventReader } from '../../core/events.ts';
 import { Rng } from '../../core/math.ts';
 import { Model, Transform } from '../components.ts';
-import { DEATH, growth, NIGHT, PENNIES, TOP_ITEM_LEVEL, TRADE, YEARS } from '../data/home.ts';
+import { DEATH, growth, NIGHT, PENNIES, STRENGTHEN, TOP_ITEM_LEVEL, TRADE, YEARS } from '../data/home.ts';
 import { KINDNESS, Kind } from '../data/nights.ts';
 import { KNACK, Knack, knack } from '../data/trade.ts';
 import { EFFECT, EffectBit, hasEffect, ITEM_LEVEL, SLOT_IDS } from '../data/items.ts';
@@ -18,6 +18,7 @@ import { Where, type Game, type Item, type System } from '../game.ts';
 import { NpcId, Rarity, SLOT_COUNT, UiSound, roleOf } from '../ids.ts';
 import { buyPrice, canChange, changeLine, changePrice, findsOf, fits, hasBases, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../keepsakes.ts';
 import { gainFlame, refreshStats } from '../player/state.ts';
+import { BY_CLASS, C } from '../data/deeds.ts';
 import { count, earn, KILL_IDS } from '../register.ts';
 import { nightsBegun } from '../save.ts';
 import { putSold, takeSold } from '../sold.ts';
@@ -123,7 +124,7 @@ function sellOne(g: Game, i: number) {
   const { ps, home } = g, it = ps.bag[i]!, price = Math.min(sellPrice(it), PENNIES.most - ps.pennies);
   ps.bag.splice(i, 1);
   ps.pennies += price;
-  putSold(home, it, price);
+  putSold(home, it, price); count(g, C.sold);
 }
 
 const order = (a: Item, b: Item) => a.slot - b.slot || b.score - a.score || (a.base < b.base ? -1 : a.base > b.base ? 1 : 0);
@@ -146,7 +147,7 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
       const it = shelf[i]!, price = buyPrice(it);
       if (!agreed(seen, price)) return STALE;
       if (!room || ps.pennies < price) return REFUSED;
-      ps.pennies -= price; shelf.splice(i, 1); ps.bag.push(it);
+      ps.pennies -= price; shelf.splice(i, 1); ps.bag.push(it); count(g, C.bought);
       return UiSound.Coins;
     }
     case Ask.BuyBack: {
@@ -180,7 +181,7 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
       if (stronger ? price <= 0 : !Number.isInteger(c) || !canChange(it, c)) return REFUSED;
       if (ps.pennies < price) return REFUSED;
       ps.pennies -= price;
-      if (stronger) strengthenItem(it); else changeLine(dice, it, c);
+      if (stronger) { strengthenItem(it); count(g, C.strengthened); if (it.steps >= STRENGTHEN.steps) count(g, C.fiveCoats); } else { changeLine(dice, it, c); count(g, C.changed); }
       if (a === Where.Worn) refreshStats(g);
       return stronger ? UiSound.Strengthen : UiSound.Change;
     }
@@ -240,7 +241,7 @@ export const tradeSystem: System = {
         // Those she finished before the page was opened again have paid already: only what goes past that is new.
         laidOut += worth;
         const due = laidOut - tonight.pennies;
-        if (worth > 0 && due > 0) { tonight.pennies = laidOut; pay(g, due, ev.x[i]!, ev.z[i]!); count(g, KILL_IDS[ev.c[i]!]!); earn(g, isBig(ev.c[i]!) ? YEARS.big : YEARS.finished); }
+        if (worth > 0 && due > 0) { tonight.pennies = laidOut; pay(g, due, ev.x[i]!, ev.z[i]!); count(g, KILL_IDS[ev.c[i]!]!); count(g, BY_CLASS[ps.cls]!.finished); earn(g, isBig(ev.c[i]!) ? YEARS.big : YEARS.finished); }
       }
       else if (type === Ev.ChestOpen) pay(g, PENNIES.chest, ev.x[i]!, ev.z[i]!);
       else if (type === Ev.BossDead) {

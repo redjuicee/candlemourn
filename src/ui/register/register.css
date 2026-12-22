@@ -1,0 +1,71 @@
+/* The register: an open leaf on dark boards, chapters down the side (docs/NIGHTS.md, 6). Lettering in rem; heights are held to the window. */
+.register { inset: 0; z-index: 46; display: grid; place-items: center; opacity: 0; visibility: hidden; pointer-events: none; background: radial-gradient(90% 80% at 50% 44%, rgba(12,8,5,.72), rgba(3,2,2,.95)); transition: opacity .25s, visibility 0s .25s; }
+.register.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .25s; }
+.register > .lk-page { width: min(152rem, 97vw); height: min(102rem, 97vh); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: min(4rem, 3.6vh) min(3.6rem, 2.6vw) min(2.2rem, 2.2vh); }
+.register header.over { text-align: center; } .register header.over .lk-title { font-size: min(4rem, 5vh); } .register header.over p { font-size: var(--t-m); font-style: italic; color: var(--dim); }
+.register .shut { position: absolute; top: 3.4rem; right: 3.2rem; z-index: 3; width: 4rem; height: 4rem; padding: 1rem; border: 0; border-radius: 50%; color: var(--dim); background: rgba(0,0,0,.4); cursor: pointer; } .register .shut:hover { color: var(--bone); }
+.desk { position: relative; display: grid; grid-template: minmax(0, 1fr) / min(27rem, 24vw) minmax(0, 1fr); margin: min(1.2rem, 1.2vh) 0 min(1.2rem, 1.1vh); padding: min(2.4rem, 2.2vh) min(2.6rem, 2vw) min(2.4rem, 2.2vh) 0; background: radial-gradient(70% 90% at 60% 40%, rgba(255,170,90,.2), transparent 60%, rgba(0,0,0,.6)), var(--wood, none) 0 0 / 72rem, #21150d; box-shadow: inset 0 0 4rem rgba(0,0,0,.85), 0 0 0 .2rem #0b0705; }
+
+/* ---- chapters: tags that stick out of the book */
+.chapters { position: relative; z-index: 1; display: grid; align-content: start; gap: min(.7rem, .7vh); padding: min(4rem, 3.6vh) 0 0 min(1.4rem, 1vw); }
+.chapter { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; margin-right: .8rem; padding: min(.9rem, .85vh) 1.6rem min(1rem, .95vh) 1.4rem; border: 0; background: linear-gradient(90deg, rgba(20,13,8,.88), rgba(38,26,16,.92)); color: #c9b48c; font: inherit; font-size: 2.05rem; line-height: 1.15; text-align: left; cursor: pointer; box-shadow: 0 .3rem .8rem rgba(0,0,0,.6), inset .35rem 0 0 #6b2a14; transition: color var(--quick), margin var(--calm) var(--ease), background var(--quick); }
+.chapter em { flex: none; font-size: var(--t-xs); font-style: normal; font-variant-numeric: lining-nums tabular-nums; color: #9c8762; }
+.chapter:hover { color: var(--bone); margin-right: .3rem; }
+.chapter.at { margin-right: -1.6rem; color: var(--ink); background: linear-gradient(90deg, #a8946a, #c6b48b 30%); box-shadow: 0 .3rem .9rem rgba(0,0,0,.6), inset .45rem 0 0 #a5341a; font-weight: 700; }
+.chapter.at em { color: var(--ink-2); font-weight: 400; }
+.chapter.near em { min-width: 2.2rem; padding: 0 .6rem; border-radius: 1.4rem; text-align: center; background: #8a2f14; color: #ffe6bd; } .chapter em:empty { display: none; }
+.chapter.dead { margin-top: min(1.4rem, 1.2vh); }
+
+/* ---- the leaf */
+.leaf { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; padding: min(2.6rem, 2.3vh) min(2.4rem, 1.8vw) min(2rem, 1.8vh) min(3.4rem, 2.4vw); color: var(--ink); filter: drop-shadow(0 1rem 1.6rem rgba(0,0,0,.7)); }
+.leaf > .sheet { position: absolute; inset: 0; width: auto; border: 0; box-shadow: none; }
+.leaf > :not(.sheet) { position: relative; }
+.leaf header { display: flex; align-items: baseline; gap: 1.8rem; padding-bottom: min(.8rem, .8vh); border-bottom: .15rem solid rgba(60,42,24,.5); }
+.leaf h3 { font-size: 3.2rem; line-height: 1.1; font-style: italic; font-weight: 700; } .leaf .under { font-size: var(--t-m); font-style: italic; color: var(--ink-2); }
+.register .window { overflow-y: auto; mask: linear-gradient(#000 calc(100% - 2.6rem), transparent); scrollbar-width: thin; scrollbar-color: rgba(75,58,40,.65) transparent; padding: min(1rem, 1vh) .8rem 2.4rem 0; }
+.leafpage.deeds { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3.4rem; align-content: start; }
+.leafpage .place { grid-column: 1 / -1; margin: min(1.4rem, 1.2vh) 0 .4rem; font-size: 2.3rem; font-variant-caps: small-caps; letter-spacing: .07em; color: #5e1d08; } .leafpage .place:first-child { margin-top: 0; }
+.leafpage .blank { grid-column: 1 / -1; padding: .4rem 0 1.4rem; font-size: var(--t-m); font-style: italic; color: var(--ink-2); }
+
+.deed { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) auto; align-items: center; gap: 1.2rem; min-height: min(9rem, 8.6vh); padding: min(.8rem, .7vh) 0 min(.9rem, .8vh); border-bottom: .1rem solid rgba(60,42,24,.26); }
+.deed .waxed { position: relative; display: grid; place-items: center; width: 5.6rem; height: 5.6rem; border-radius: 50%; }
+.deed .waxed::before { content: ""; position: absolute; inset: .5rem; border: .15rem dashed rgba(75,58,40,.4); border-radius: 50%; }
+.deed.done .waxed::before { display: none; }
+.deed .waxed svg { width: 5.8rem; height: 5.8rem; filter: drop-shadow(0 .25rem .3rem rgba(40,15,5,.55)); transform: rotate(-8deg); } .deed:nth-child(3n) .waxed svg { transform: rotate(11deg); } .deed:nth-child(4n) .waxed svg { transform: rotate(-19deg); }
+.deed .drops { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; max-width: 3.4rem; }
+.deed .drops i { width: 1.15rem; height: 1.15rem; border-radius: 50%; box-shadow: inset 0 0 0 .14rem rgba(75,58,40,.6); }
+.deed .drops .on { background: radial-gradient(circle at 36% 30%, #d8644a, #97281a 50%, #5a1009); box-shadow: 0 .1rem .2rem rgba(40,15,5,.6); }
+.deed .what { display: grid; line-height: 1.18; min-width: 0; }
+.deed b { font-size: 2.1rem; font-style: italic; font-weight: 700; } .deed .line { font-size: var(--t-s); color: #37281a; }
+.deed .far { display: flex; align-items: center; gap: 1rem; margin-top: .45rem; }
+.deed .track { flex: 1; height: .95rem; background: rgba(60,42,24,.22); box-shadow: inset 0 0 0 .1rem rgba(60,42,24,.55); }
+.deed .track i { display: block; height: 100%; transform-origin: left; background: linear-gradient(#8a5a2c, #5e3513); } .deed.close .track i { background: linear-gradient(#d8622a, #9c2f10); }
+.deed .far em { flex: none; min-width: 9.6rem; text-align: right; font-size: var(--t-xs); font-style: normal; font-variant-numeric: lining-nums tabular-nums; color: var(--ink-2); } .deed.close .far em { color: #7c2309; font-weight: 700; }
+.deed .when { font-size: var(--t-xs); font-style: italic; color: #7c2f18; } .deed:not(.done) .when { display: none; }
+.deed .pays { display: grid; justify-items: center; width: 9.2rem; font-size: var(--t-xs); line-height: 1.1; text-align: center; color: var(--ink-2); --cut: #c9b992; --hot: #a5441a; } .deed.done { grid-template-columns: 5.6rem minmax(0, 1fr); } .deed.done .pays { display: none; }
+.deed .pays svg { width: 3.4rem; height: 3.4rem; color: #4b2c16; } .deed .pays em { font-style: normal; } .deed .pays .kpic { width: 4.4rem; height: 4.4rem; border-radius: .5rem; box-shadow: 0 0 0 .15rem #8a6c42, 0 0 0 .25rem #2a1a0e; margin-bottom: .4rem; }
+.deed .pays .lk-price { color: #5e3508; font-size: 1.95rem; }
+
+/* ---- the dead */
+.kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: min(1.2rem, 1.1vh) 2rem; margin-bottom: min(1.6rem, 1.4vh); }
+.register .kind { display: grid; grid-template-columns: min(13rem, 14vh) minmax(0, 1fr); align-items: center; gap: 1.4rem; margin: 0; padding: .4rem 0; }
+.register .print { display: block; width: 100%; aspect-ratio: 220 / 260; background-size: 1300% 100%; background-repeat: no-repeat; }
+.register .kind figcaption { display: grid; gap: .3rem; line-height: 1.18; min-width: 0; } .register .kind b { font-size: 2.2rem; font-style: italic; } .register .kind .many { font-size: var(--t-s); color: var(--ink-2); } .register .kind strong { font-size: 2.8rem; line-height: 1; color: #5e1d08; font-variant-numeric: lining-nums; } .register .kind .line { font-size: var(--t-xs); font-style: italic; color: #37281a; }
+.register .nobody .print { background: none; border: .15rem dashed rgba(75,58,40,.35); border-radius: 50% 50% 8% 8%; } .register .nobody b, .register .nobody .line { border-bottom: .12rem solid rgba(60,42,24,.4); } .register .nobody .many { font-style: italic; opacity: .8; }
+
+/* ---- places and candles */
+.leafpage.places { display: grid; gap: min(2.6rem, 2.4vh); }
+.three3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+.stand { display: grid; justify-items: center; margin: 0; text-align: center; } .stand svg { height: min(24rem, 25vh); width: auto; } .stand figcaption { display: grid; gap: .3rem; font-size: var(--t-s); line-height: 1.25; color: var(--ink-2); max-width: 30rem; } .stand b { font-size: 2.6rem; font-style: italic; color: var(--ink); } .stand strong { font-size: 2.4rem; color: #5e1d08; }
+.stand.shut3 svg { opacity: .28; } .stand.shut3 b { opacity: .6; }
+.five { width: 100%; border-collapse: collapse; font-size: 2rem; font-variant-numeric: lining-nums tabular-nums; } .five th { text-align: left; font-weight: 400; } .five thead th { padding: .3rem 1rem .5rem; font-size: var(--t-s); font-variant-caps: small-caps; letter-spacing: .07em; color: var(--ink-2); border-bottom: .15rem solid rgba(60,42,24,.5); }
+.five td, .five thead th + th { text-align: right; } .five tbody th { font-style: italic; font-weight: 700; } .five tbody th, .five td { padding: min(.7rem, .7vh) 1rem; border-bottom: .1rem solid rgba(60,42,24,.26); } .five .none { color: rgba(60,42,24,.6); }
+.five .dot { display: inline-block; width: 1.3rem; height: 1.3rem; margin-right: 1.1rem; border-radius: 50%; background: var(--own); box-shadow: 0 0 0 .15rem rgba(42,26,14,.75); }
+
+.register footer { display: flex; justify-content: space-between; align-items: center; gap: 2rem; color: var(--dim); font-size: var(--t-s); } .register footer .sum { font-style: italic; color: var(--tallow); font-variant-numeric: lining-nums; } .register footer .keys { display: flex; align-items: center; gap: .7rem; font-size: var(--t-xs); } .register footer .keys kbd:nth-of-type(3) { margin-left: 1.6rem; }
+.calm .register, .calm .chapter { transition-duration: .01s !important; }
+@media (max-aspect-ratio: 14/10) { .leafpage.deeds { grid-template-columns: 1fr; } .kinds { grid-template-columns: 1fr 1fr; } }
+@media (max-height: 640px) { .register header.over p { display: none; } }
+
+/* ------------------------------------------------------------------ said in the middle of a night */
+.notice.inbook { top: 19%; padding: 1.6rem 2rem 2rem; } .notice.inbook h2 { font-size: 2.9rem; letter-spacing: .04em; color: #f0d6a4; } .notice.inbook i { width: 26rem; margin: .4rem auto .3rem; } .notice.inbook p { font-size: 1.95rem; }

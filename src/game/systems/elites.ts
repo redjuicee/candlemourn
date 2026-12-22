@@ -23,6 +23,7 @@ import { enter, her, isTallowed, Mind, S } from '../enemies/mind.ts';
 import { isBig, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { AreaId, Clip, ModelId, Rarity, Side, SkillId, TelegraphShape, WEIR_DEAD, roleOf } from '../ids.ts';
+import { TRAIT_COUNTS } from '../data/deeds.ts';
 import { count, earn } from '../register.ts';
 import { fighters } from '../spatial.ts';
 import { dropLoot, levelOf } from './loot.ts';
@@ -301,7 +302,7 @@ function finished(g: Game, e: number) {
   if (!lastOf(g, e) || bit < 0 || tonight.led & (1 << bit)) return;
   // Once a night, however often the page is opened again.
   tonight.led |= 1 << bit; g.home.saveVersion++;
-  count(g, 'remembered'); earn(g, YEARS.remembered);
+  count(g, 'remembered'); count(g, TRAIT_COUNTS[Elite.trait[e]!]!); if (Elite.trait2[e]) count(g, TRAIT_COUNTS[Elite.trait2[e]!]!); earn(g, YEARS.remembered);
   pay(g, REMEMBERED.pennies + REMEMBERED.penniesMore * growth(g.home.night), x, z);
   dropLoot(g, x, z, levelOf(g), g.rng.chance(REMEMBERED.cherished) ? Rarity.Cherished : Rarity.Kept);
 }

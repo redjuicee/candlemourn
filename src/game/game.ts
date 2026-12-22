@@ -126,6 +126,8 @@ export interface HomeState {
   coats: boolean;
   /** She stands at the board by the door (boardAt in systems/home.ts): the notices for the next night. */
   reading: boolean;
+  /** She stands at the register on its lectern (bookAt in systems/home.ts). */
+  booking: boolean;
   /** What each of them has out, by NpcId. Sold things wait in soldBack, newest first, each with what she was paid for it at the same place in soldFor (changed only in game/sold.ts). */
   shelf: Item[][]; soldBack: Item[]; soldFor: number[];
   /** What she dropped when she last went out, or null. */

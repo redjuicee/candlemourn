@@ -194,7 +194,7 @@ function clean(raw: Loose): Save {
 /** Numbers and ids only, and not too many of them. What the ids mean is the register's business. */
 function register(v: unknown): Save['register'] {
   const r = loose(v) ? v : {}, counts: Record<string, number> = {};
-  if (loose(r.counts)) for (const [k, n] of Object.entries(r.counts).slice(0, 400)) if (k.length <= 40) counts[k] = whole(n, 0, 1e9);
+  if (loose(r.counts)) for (const [k, n] of Object.entries(r.counts).slice(0, 900)) if (k.length <= 40) counts[k] = whole(n, 0, 1e9);
   return { counts, deeds: [...new Set(rows(r.deeds, 400).filter((d) => typeof d === 'string' && d.length <= 40) as string[])] };
 }
 function notice(v: unknown): Notice | null {

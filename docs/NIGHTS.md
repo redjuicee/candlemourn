@@ -73,3 +73,10 @@ See [PLACES.md](PLACES.md). The Weir opens when the abbey's candle has been put 
 ## Balance
 
 A plain night stays 7.5 to 9 minutes for the test player. With kindnesses the hero is stronger from the first lamp on, so the dead of later halls and nights take it back: `NIGHT` in data/home.ts is tuned with the test player taking kindnesses at random. A sitting should last a good player 30 to 60 minutes.
+
+## How the register and the trade page are built
+
+- **Counting.** `count(g, id)` and `best(g, id, n)` in `game/register.ts`, at the moment a thing happens. Ids are ready-made strings: `kill.<model file>`, `candles.<area>`, `kindness.<id>`, `trait.<id>`, `notice.<condition>`, `found.<item>`, `by.<class>`, and those in `C` of `data/deeds.ts`.
+- **Deeds.** `data/deeds.ts` (rows with steps, what is counted, what is paid), `words/deeds.ts`, `systems/deeds.ts` (looks at one every other step, all of them when a candle is out). A finished step is an id in `register.deeds`, its night `on.<id>` = night * 10 + ClassId. `Ev.Deed` tells of it. New places and dead count by themselves once their ids are in `ids.ts`.
+- **Kindnesses that wait.** A deed that pays `{ opens }` keeps that kindness off the dishes until it is done (`kindOpen`).
+- **Pages.** `ui/register/` (B, the lectern in the house, the last page), `ui/pages/craft.ts` (K, and from Maud's pot). The dead are printed from their models: `node tools/art/icons/build_dead.mjs`, again when a new one has a model.

@@ -101,6 +101,8 @@ export const Ev = {
   Find: 49,
   /** Something beloved has got better by one more hundred. a: she, b: its slot, c: how many times now (1 to 30) */
   Fond: 50,
+  /** Something in the register is done (game/data/deeds.ts). a: she, c: its place in DEEDS. What it gives she has already */
+  Deed: 45,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

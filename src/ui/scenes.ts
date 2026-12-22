@@ -11,6 +11,7 @@ import { BROKEN, CARRIES, DROPPED, DROPPED_OUTSIDE, NIGHT_NAME } from './say.ts'
 import { shell, uiSound } from './shell.ts';
 import { nextArea } from '../game/areas.ts';
 import { NIGHTS_UI } from '../game/words/nights.ts';
+import { REGISTER_UI } from '../game/words/register.ts';
 import { STUB_MARK, WAY_BOARD, WAY_DOWN } from './nights/marks.ts';
 import { gifts, type Slip } from './nights/pictures.ts';
 import { settings } from './settings.ts';
@@ -132,8 +133,10 @@ export class Ending {
   private readonly game: () => Game; private readonly deaths: () => number;
   private readonly slip: Slip; private readonly board: () => void; private readonly ways = h('div', 'onward');
   /** `board`: brings up the notices for another night. */
-  constructor(root: HTMLElement, game: () => Game, deaths: () => number, slip: Slip, board: () => void) {
-    this.game = game; this.deaths = deaths; this.slip = slip; this.board = board;
+  /** Opens the register over it. */
+  private readonly read: () => void;
+  constructor(root: HTMLElement, game: () => Game, deaths: () => number, slip: Slip, board: () => void, read: () => void) {
+    this.game = game; this.deaths = deaths; this.slip = slip; this.board = board; this.read = read;
     const dark = h('p', 'dark'); this.dark = new Txt(dark);
     this.page = h('div', 'entries');
     this.book = h('div', 'book', h('div', 'window', this.page)); paper(this.book);
@@ -203,7 +206,8 @@ export class Ending {
     const down = way('down', WAY_DOWN, NIGHTS_UI.goDown, () => g.commands.goDown(), sits ? NIGHTS_UI.goDeeper : NIGHTS_UI.goDownLine, left);
     const other = way('other', WAY_BOARD, NIGHTS_UI.another, () => { if (home.board.length) this.board(); else g.commands.nextNight(); }, home.board.length ? NIGHTS_UI.anotherLine : NIGHTS_UI.anotherPlain, h('em', '', `${NIGHT_NAME(home.night + 1)}. ${CARRIES}`));
     const same = sits ? null : button(NIGHTS_UI.same, () => { uiSound(UiSound.Click); g.commands.restart(); });
-    this.ways.replaceChildren(h('div', 'said', ...keeperOf(run.area).after.map((l) => h('p', '', l))), down, other, ...(same ? [same] : [])); this.ways.inert = false; this.el.classList.add('done'); this.at(0);
+    const book = button(REGISTER_UI.open, () => { uiSound(UiSound.Click); this.read(); });
+    this.ways.replaceChildren(h('div', 'said', ...keeperOf(run.area).after.map((l) => h('p', '', l))), down, other, h('div', 'small2', ...(same ? [same] : []), book)); this.ways.inert = false; this.el.classList.add('done'); this.at(0);
   }
   private at(i: number) { const all = [...this.ways.querySelectorAll('button')]; all[(i + all.length) % all.length]?.focus({ preventScroll: true }); }
   /** The board was put away again. */

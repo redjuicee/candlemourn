@@ -1,17 +1,18 @@
 /** What a keepsake is, written out: beside the pointer, and next to what is worn in its place. */
-import type { Affix, Game, Item } from '../../game/game.ts';
+import type { Affix, Item } from '../../game/game.ts';
 import { AFFIXES, FOR_CLASS, HOUSE_UI, type AffixId } from '../../game/text.ts';
 import { keepsakePicture } from '../atlas.ts';
 import { h, screen } from '../dom.ts';
 import { keyCap, RARITY_CLASS } from '../look/look.ts';
 import { beads, change, kindOf, price } from './parts.ts';
-import { Rarity } from '../../game/ids.ts';
-import { sellPrice, setOf, wornOf } from '../../game/keepsakes.ts';
+import { BELOVED } from '../../game/data/finds.ts';
+import { sellPrice, setOf } from '../../game/keepsakes.ts';
 import { FINDS_UI } from '../../game/words/finds.ts';
+import { Rarity } from '../../game/ids.ts';
 import { shown } from './sums.ts';
 import { PW, RARITY } from './words.ts';
 
-export interface SheetLook { against?: Item | null; compare?: boolean; worn?: boolean; keys?: readonly (readonly [string, string])[]; cost?: { price: number; poor: boolean; word: string }; worth?: boolean; /** It belongs to another class: says to whom, and compares nothing. */ other?: boolean; /** The game, to say how many of somebody's things are worn. */ set?: Game }
+export interface SheetLook { against?: Item | null; compare?: boolean; worn?: boolean; keys?: readonly (readonly [string, string])[]; cost?: { price: number; poor: boolean; word: string }; worth?: boolean; /** It belongs to another class: says to whom, and compares nothing. */ other?: boolean; /** What she wears: for how many of somebody's things are on. */ on?: readonly (Item | null)[] }
 
 const unit = (stat: string) => (AFFIXES[stat as AffixId]?.stat.includes('%') ? '%' : '');
 
@@ -30,14 +31,16 @@ export function sheet(it: Item, o: SheetLook): HTMLElement {
   if (o.compare && against) for (const w of against.affixes) if (!it.affixes.some((a) => a.stat === w.stat)) row(w, -w.value, true);
   if (list.childElementCount) el.append(list);
   if (it.effectText) el.append(h('p', 'effect', it.effectText));
-  if (it.rarity === Rarity.Beloved) el.append(h('p', 'fond', FINDS_UI.remembers.replace('#', String(it.count))));
-  el.append(h('p', 'line', it.line));
-  const set = setOf(it), g = o.set;
-  if (set) {
-    // Whose it was, and what their things do together: lit as far as they are worn.
-    const n = g ? wornOf(g, set.id) : 0;
-    el.append(h('div', 'set', h('p', 'whose', set.name), h('p', 'under', set.under), h('ul', 'lines', ...set.lines.map((l) => h('li', n >= l.n ? 'has' : '', h('i', '', String(l.n)), h('span', '', l.text)))), h('p', 'worn', FINDS_UI.worn.replace('#', String(n)))));
+  if (it.rarity === Rarity.Beloved) {
+    const times = Math.min(BELOVED.most, Math.floor(it.count / BELOVED.each)), full = times >= BELOVED.most, bar = h('i'); bar.style.transform = `scaleX(${full ? 1 : (it.count % BELOVED.each) / BELOVED.each})`;
+    el.append(h('div', 'loved', h('span', '', FINDS_UI.remembers.replace('#', it.count.toLocaleString('en'))), h('em', '', `${times} / ${BELOVED.most}`), h('span', 'long', bar)));
   }
+  const set = setOf(it);
+  if (set) {
+    const n = o.on ? o.on.reduce((k, w) => k + (w?.of === set.id ? 1 : 0), 0) : 0;
+    el.append(h('div', 'theirs', h('p', '', h('b', '', set.name), h('em', '', FINDS_UI.worn.replace('#', String(n)))), h('p', 'line', `${set.under}.`), h('ul', '', ...set.lines.map((l) => h('li', n >= l.n ? 'on' : '', h('b', '', String(l.n)), l.text)))));
+  }
+  el.append(h('p', 'line', it.line));
   const foot = h('footer');
   if (o.cost) foot.append(h('span', `comes${o.cost.poor ? ' poor' : ''}`, o.cost.word, price(o.cost.price, !o.cost.poor)));
   else if (o.worth) foot.append(h('span', 'comes', PW.worth, price(sellPrice(it))));
