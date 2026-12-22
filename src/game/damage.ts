@@ -2,6 +2,7 @@ import { Ev, HitFlag } from '../core/events.ts';
 import { Anim, Corpse, Fighter, Health, Model, Motion, Status, Transform } from './components.ts';
 import { EFFECT, EffectBit } from './data/items.ts';
 import { FROM_CLASS } from './data/enemies.ts';
+import { CROWMAN, MOWER } from './data/fielddead.ts';
 import { LOCKMAN } from './data/weir.ts';
 import { KINDNESS, Kind } from './data/nights.ts';
 import { isBoss } from './data/skills.ts';
@@ -32,7 +33,10 @@ export function damage(g: Game, target: number, source: number, amount: number, 
   }
   // Fire comes in small ticks, so only real blows have a floor of 1.
   if (isBoss(Model.id[target]!)) amount *= FROM_CLASS[g.ps.cls]!;
-  if (Model.id[target] === ModelId.Lockman && dx * Math.sin(Transform.rot[target]!) + dz * Math.cos(Transform.rot[target]!) > LOCKMAN.behind) amount *= LOCKMAN.back;
+  const big = Model.id[target] === ModelId.Lockman ? LOCKMAN : Model.id[target] === ModelId.Mower ? MOWER : null;
+  if (big !== null && dx * Math.sin(Transform.rot[target]!) + dz * Math.cos(Transform.rot[target]!) > big.behind) amount *= big.back;
+  // Bent over, with both arms down.
+  if (Model.id[target] === ModelId.Crowman && Anim.clip[target] === Clip.attack && Anim.time[target]! > CROWMAN.bent) amount *= CROWMAN.open;
   const cut = amount * (1 - Health.armor[target]!), dealt = flags & HitFlag.Burn ? cut : Math.max(1, cut);
   Health.hp[target] = Health.hp[target]! - dealt;
   Health.hurtAt[target] = g.time;

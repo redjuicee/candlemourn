@@ -3,7 +3,7 @@ import { clipLength, play } from '../anim.ts';
 import { Anim, Brain, Corpse, Model, Motion, Transform } from '../components.ts';
 import { CROWD, ENEMIES, SLOW_WAX } from '../data/enemies.ts';
 import type { Game } from '../game.ts';
-import { Clip } from '../ids.ts';
+import { Clip, ModelId } from '../ids.ts';
 import { fighters } from '../spatial.ts';
 import { ctx, her, isTallowed, Mind } from './mind.ts';
 
@@ -114,7 +114,7 @@ export function gait(e: number, still: number = Clip.idle) {
 
 /** The Tallowed do not walk evenly: they fall forward and catch themselves, twice a stride. Leaves the share of their speed in Mind.gait. */
 export function lurch(e: number) {
-  if (!isTallowed(Brain.kind[e]!)) { Mind.gait[e] = 1; return; }
+  if (!isTallowed(Brain.kind[e]!) || Brain.kind[e] === ModelId.Gleaner) { Mind.gait[e] = 1; return; }
   const len = clipLength[Model.id[e]!]![Clip.walk]!;
   Mind.gait[e] = 0.7 + 0.6 * Math.abs(Math.sin((Math.PI * 2 * Anim.time[e]!) / Math.max(0.2, len)));
 }

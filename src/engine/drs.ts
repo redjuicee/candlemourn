@@ -18,6 +18,8 @@ const SETTLE = 4;
 const STEP_UP = 0.03;
 /** Frames counted at the lowest scale, and then at full size, to compare how many are late; and how many late ones make it worth asking. */
 const TRIAL = 300, ASK = 3;
+/** Seconds at the lowest scale after which full size is tried however few frames were late; and at any scale below full, when `ODD` were late there that no step up can be blamed for. */
+const LOW = 30, SMALL = 75, ODD = 4;
 
 /**
  * Dynamic resolution. Lowers the render scale before frames are missed and raises it slowly when
@@ -43,6 +45,9 @@ const TRIAL = 300, ASK = 3;
  * ended early if they do worse. If full size is no worse it stays, and that share of late frames is
  * `usual` from then on: only clearly more of them lower the picture again. If it is worse, the next
  * such trial waits twice as long.
+ *
+ * Rarer ones, one in two or three hundred, are too few to count, and yet each costs a small step down and a longer wait before the next one up.
+ * So a picture that has been small for a good while, with late frames nobody can explain, is tried at full size whatever the count. Under a real load that is over after two frames.
  */
 export class DynamicResolution {
   scale = 1;
@@ -81,6 +86,8 @@ export class DynamicResolution {
   /** The share of frames that are late here whatever the scale, 0 when there is none to speak of. Two stretches of frames are counted for it. */
   usual = 0;
   private lowFrames = 0; private lowLate = 0; private trying = false; private fullFrames = 0; private fullLate = 0; private nextTrial = 0; private trialWait = 30; private share = 0;
+  /** Seconds at the lowest scale and below full, and where a trial goes back to. */
+  private low = 0; private small = 0; private odd = 0; private back = 1;
   /** One bit for each of the last 32 frames, for when late ones are usual. */
   private recent = 0;
 
@@ -230,10 +237,10 @@ export class DynamicResolution {
     if (this.trying) {
       this.fullFrames++; this.fullLate += late;
       const like = this.share * this.fullFrames;
-      if (this.fullLate > 2 + like + 2 * Math.sqrt(like)) return this.lose();
+      if (this.fullLate > 2 + like + 2 * Math.sqrt(like) || (this.fullLate > 1 && this.fullFrames < 12)) return this.lose();
       if (this.fullFrames < TRIAL) return true;
       if (this.fullLate > this.lowLate + Math.max(2, 1.5 * Math.sqrt(this.lowLate))) return this.lose();
-      this.trying = false; this.usual = Math.max(this.share, this.fullLate / TRIAL); this.trialWait = 30;
+      this.trying = false; this.usual = Math.max(this.share, (this.fullLate + 1) / TRIAL); this.trialWait = 30; this.low = this.small = this.odd = 0;
       this.failedAt = 2; this.hold = this.wait = this.beat = 0; this.fullFrames = this.fullLate = this.recent = 0;
       return true;
     }
@@ -254,14 +261,19 @@ export class DynamicResolution {
       this.usual = 0; this.lowFrames = this.lowLate = 0; this.late = 1;
       return false;
     }
-    if (this.scale > this.min + 0.01 || this.min >= 0.99) { this.lowFrames = this.lowLate = 0; return false; }
+    const lowest = this.scale <= this.min + 0.01;
+    this.small = this.scale < 0.98 ? this.small + frameMs / 1000 : 0; this.low = lowest ? this.low + frameMs / 1000 : 0;
+    this.odd = this.small === 0 ? 0 : late === 1 && this.probing === 0 ? this.odd + 1 : this.odd;
+    const long = (this.small > SMALL && this.odd >= ODD) || this.low > LOW;
+    if ((!lowest && !long) || this.min >= 0.99) { this.lowFrames = this.lowLate = 0; return false; }
     this.lowFrames++; this.lowLate += late;
     if (this.lowFrames < TRIAL) return false;
-    if (this.lowLate < ASK || this.lowLate > TRIAL * 0.3 || this.nextTrial > 0) { this.lowFrames = this.lowLate = 0; return false; }
+    if ((this.lowLate < ASK && !long) || this.lowLate > TRIAL * 0.3 || this.nextTrial > 0) { this.lowFrames = this.lowLate = 0; return false; }
+    this.back = this.scale;
     this.share = this.lowLate / this.lowFrames; this.fullFrames = this.fullLate = 0; this.trying = true; this.probing = 0; this.set(1);
     return true;
   }
-  private lose() { this.trying = false; this.nextTrial = this.trialWait; this.trialWait = Math.min(this.trialWait * 2, 480); this.lowFrames = this.lowLate = 0; this.set(this.min); return true; }
+  private lose() { this.trying = false; this.nextTrial = this.trialWait; this.trialWait = Math.min(this.trialWait * 2, 480); this.lowFrames = this.lowLate = 0; this.low = this.small = this.odd = 0; this.set(this.back); return true; }
 
   private set(scale: number) { this.scale = clamp(scale, this.min, 1); this.late = 0; this.settle = SETTLE; this.calm = 0; }
 }

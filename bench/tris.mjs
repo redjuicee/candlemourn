@@ -1,12 +1,12 @@
 // Counts what the heavy fight draws, the fallen included, in a wide window: a sample every two seconds of play.
-//   npx vite build && node bench/tris.mjs [--seconds 40] [--tier high] [--w 640 --h 320] [--class ringer|all] [--dist dist]
+//   npx vite build && node bench/tris.mjs [--seconds 40] [--tier high] [--w 640 --h 320] [--class ringer|all] [--area weir|field] [--at towpath] [--dist dist]
 // `all` plays the five heroes in turn and prints one line for each.
 import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
-const site = await serve(opt('dist', 'dist')), browser = await launch(a.includes('--webgl')), who = opt('class', 'mourner'), sum = {};
+const site = await serve(opt('dist', 'dist')), browser = await launch(a.includes('--webgl')), who = opt('class', 'mourner'), sum = {}, where = opt('area', '') ? `&area=${opt('area')}${opt('at') ? `&at=${opt('at')}` : ''}` : '&scene=arena';
 try {
   for (const cls of who === 'all' ? ['mourner', 'ringer', 'sexton', 'teller', 'bidder'] : who.split(',')) {
-  const { page, log } = await open(browser, `${site.url}?still&bench&scene=arena&seed=1&class=${cls}&tier=${opt('tier', 'high')}${a.includes('--webgl') ? '&webgl' : ''}`, +opt('w', 640), +opt('h', 320));
+  const { page, log } = await open(browser, `${site.url}?still&bench${where}&seed=1&class=${cls}&tier=${opt('tier', 'high')}${a.includes('--webgl') ? '&webgl' : ''}`, +opt('w', 640), +opt('h', 320));
   const rows = await page.evaluate(async (seconds) => {
     const cm = window.__cm, r = cm.view.renderer, out = [];
     for (let s = 0; s < seconds; s += 2) {

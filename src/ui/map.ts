@@ -14,6 +14,7 @@ import { S } from '../game/enemies/mind.ts';
 import type { Game } from '../game/game.ts';
 import { ModelId, roleOf, type Place } from '../game/ids.ts';
 import { PLACES, UI } from '../game/text.ts';
+import { NIGHTS_UI } from '../game/words/nights.ts';
 import { Tile, type DungeonData } from '../world/types.ts';
 import { Flag, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
 import { ICON } from './icons.ts';
@@ -61,14 +62,26 @@ class Chart {
   floor(x: number, z: number) { const d = this.d!; if (x < 0 || z < 0 || x >= d.w || z >= d.h) return false; const t = d.tile[z * d.w + x]!; return t === Tile.Floor || t === Tile.Gate; }
 
   private paint(d: DungeonData, g: CanvasRenderingContext2D, s: number) {
-    const { w, h: hh, tile } = d, field = d.corn !== undefined, house = d.home ? d.home.room + 1 : -1;
+    const { w, h: hh, tile } = d, field = d.corn !== undefined, weir = d.water !== undefined, house = d.home ? d.home.room + 1 : -1;
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
       const t = tile[z * w + x]!; if (t !== Tile.Floor && t !== Tile.Gate && t !== Tile.Pit) continue;
       const n = noise(x * 0.31, z * 0.31) * 5 + noise(x * 1.7, z * 1.7) * 4 + (((x >> 1) + (z >> 1)) & 1) * 2.5, up = (d.ground?.[z * w + x] ?? 0) * 3;
       // The Long Field is stubble, and paler where it still stands.
       if (field && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const c = d.corn![z * w + x]!, k = c === 1 || c === 2 ? 1 : 0; g.fillStyle = `rgb(${92 + k * 62 + n * 1.5},${76 + k * 46 + n * 1.3},${50 + k * 8 + n})`; }
+      // The Weir is wet boards and cobbles, and the river comes up between them.
+      else if (weir && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const wet = d.water![z * w + x]! > 0; g.fillStyle = wet ? `rgb(${30 + n},${82 + n * 1.6},${88 + n * 1.8})` : `rgb(${72 + n * 1.5},${78 + n * 1.4},${64 + n * 1.2})`; }
       else g.fillStyle = t === Tile.Pit ? '#07090c' : `rgb(${62 + n * 1.3 + up},${70 + n * 1.3 + up},${80 + n * 1.3 + up})`;
       g.fillRect(x * s, z * s, s + 0.5, s + 0.5);
+    }
+    // A paler line where the water stops.
+    if (weir) {
+      g.strokeStyle = 'rgba(150,205,196,.5)'; g.lineWidth = Math.max(0.8, s * 0.14); g.beginPath();
+      const wet = (x: number, z: number) => d.water![z * w + x]! > 0;
+      for (let z = 1; z < hh; z++) for (let x = 1; x < w; x++) if (this.floor(x, z)) {
+        if (this.floor(x - 1, z) && wet(x, z) !== wet(x - 1, z)) { g.moveTo(x * s, z * s); g.lineTo(x * s, (z + 1) * s); }
+        if (this.floor(x, z - 1) && wet(x, z) !== wet(x, z - 1)) { g.moveTo(x * s, z * s); g.lineTo((x + 1) * s, z * s); }
+      }
+      g.stroke();
     }
     // Flagstones, only just.
     g.strokeStyle = 'rgba(6,8,10,.28)'; g.lineWidth = Math.max(0.6, s * 0.09); g.beginPath();
@@ -92,8 +105,8 @@ class Chart {
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
       if (!this.floor(x, z)) continue;
       const X = x * s, Z = z * s, north = !this.floor(x, z - 1), west = !this.floor(x - 1, z);
-      if (north) { g.fillStyle = field ? '#6f7850' : '#83909c'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X + s + 0.4, Z); g.lineTo(X + s + 0.4 - tall, Z - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
-      if (west) { g.fillStyle = field ? '#3a4229' : '#3f4a56'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X, Z + s + 0.4); g.lineTo(X - tall, Z + s + 0.4 - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
+      if (north) { g.fillStyle = field ? '#6f7850' : weir ? '#8a7a60' : '#83909c'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X + s + 0.4, Z); g.lineTo(X + s + 0.4 - tall, Z - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
+      if (west) { g.fillStyle = field ? '#3a4229' : weir ? '#443a2c' : '#3f4a56'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X, Z + s + 0.4); g.lineTo(X - tall, Z + s + 0.4 - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
     }
     g.lineCap = 'round'; g.lineWidth = Math.max(1, s * 0.2);
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
@@ -327,7 +340,7 @@ export class MapView {
     }
     if (lv.place !== this.placeNow) {
       this.placeNow = lv.place; this.place.set(PLACES[lv.place].title); this.sheetPlace.set(PLACES[lv.place].title); replay(this.found);
-      const text = lv.place === 'house' ? PLACES.house.under : roleOf(lv.place) === 'keep' ? PLACES[lv.place].under : lv.lampsLit <= 0 ? UI.lampsLeft3 : lv.lampsLit === 1 ? UI.lampsLeft2 : lv.lampsLit === 2 ? UI.lampsLeft1 : UI.lampsLeft0;
+      const text = lv.place === 'house' ? PLACES.house.under : roleOf(lv.place) === 'keep' ? PLACES[lv.place].under : lv.lampsLit <= 0 ? UI.lampsLeft3 : lv.lampsLit === 1 ? UI.lampsLeft2 : lv.lampsLit === 2 ? UI.lampsLeft1 : NIGHTS_UI.wayOpen[g.run.area] ?? UI.lampsLeft0;
       this.goal.set(text); this.sheetGoal.set(text);
     }
     if (g.home.night !== this.nightNow) { this.nightNow = g.home.night; this.night.set(num(this.nightNow)); }
@@ -359,7 +372,7 @@ export class MapView {
     const loot = this.loot!, dead = this.dead!;
     for (let i = 0; i < loot.count; i++) { const e = loot.ids[i]!, r = Loot.rarity[e]!; if (r > 0) f.put(r >= 2 ? 'cherished' : 'kept', Transform.x[e]!, Transform.z[e]!, 1, r >= 2 ? 0.9 + 0.2 * beat : 1); }
     for (let i = 0; i < dead.count; i++) {
-      const e = dead.ids[i]!, id = Model.id[e]!, ex = Transform.x[e]!, ez = Transform.z[e]!; if (id === ModelId.Osmer || Model.hidden[e] || g.world.has(e, Corpse)) continue;
+      const e = dead.ids[i]!, id = Model.id[e]!, ex = Transform.x[e]!, ez = Transform.z[e]!; if (id === ModelId.Osmer || Model.hidden[e] || (id === ModelId.Crowman && Model.flame[e] === 0) || g.world.has(e, Corpse)) continue;
       if (g.world.has(e, Elite)) { if (this.near(ex, ez)) f.put('remembered', ex, ez, 1, 0.94 + 0.12 * beat); continue; }
       const dx = ex - x, dz = ez - z, far = dx * dx + dz * dz; if (far > 225 || Brain.state[e]! < S.Alert || Brain.state[e] === S.Return || !this.near(ex, ez)) continue;
       f.put('dead', ex, ez, 0.9 * smooth(15, 9, Math.sqrt(far)));

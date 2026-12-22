@@ -11,7 +11,7 @@ import { button } from '../look/look.ts';
 import { CROSS } from '../pages/drawings.ts';
 import { paper } from '../paper.ts';
 import { pointerOver, uiSound } from '../shell.ts';
-import { CANDLE_MARK, CONDITION_MARK, PAY_MARK } from './marks.ts';
+import { AREA_MARK, CANDLE_MARK, CONDITION_MARK, PAY_MARK } from './marks.ts';
 import { payOf } from './tonight.ts';
 import { wood } from './wood.ts';
 
@@ -37,7 +37,7 @@ export class Board {
   }
   private paperFor(n: Notice, i: number, cls: number) {
     const c = CONDITION_IDS[n.condition] ?? 'dogs', t = CONDITIONS[c], weight = CONDITION_WEIGHT[n.condition] ?? 1, pay = PAY_IDS[n.pay] ?? 'pennies';
-    const b = h('button', `slipp n${i}`, h('i', 'pin'), h('span', 'where', NIGHTS_UI.areas[n.area] ?? ''), h('span', 'print', svg(CONDITION_MARK[c])), h('b', '', t.name), h('span', 'terms', t.line), h('span', 'hand', t.hand),
+    const b = h('button', `slipp n${i}`, h('i', 'pin'), h('span', 'where', svg(AREA_MARK[n.area] ?? AREA_MARK[0]!), NIGHTS_UI.areas[n.area] ?? ''), h('span', 'print', svg(CONDITION_MARK[c])), h('b', '', t.name), h('span', 'terms', t.line), h('span', 'hand', t.hand),
       h('span', 'weight', ...Array.from({ length: weight }, () => svg(CANDLE_MARK)), h('em', '', NIGHTS_UI.candles[weight] ?? '')), h('span', 'pays', svg(PAY_MARK[pay]), h('span', '', payOf(n, cls))), h('span', 'stamp', NIGHTS_UI.taken));
     b.type = 'button'; b.setAttribute('aria-label', `${NIGHTS_UI.areas[n.area] ?? ''}. ${t.name}. ${t.line} ${NIGHTS_UI.candles[weight]}. ${NIGHTS_UI.pays}: ${payOf(n, cls)}`);
     // The cut edge is the paper's; the pin and the shadow lie outside it.

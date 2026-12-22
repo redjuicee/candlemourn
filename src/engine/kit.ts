@@ -2,18 +2,16 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeo
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ForPlayer, arrive } from './arrive.ts';
 import { lighten } from './cheap.ts';
+import { kitFiles } from './files.ts';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export interface KitPiece { geometry: BufferGeometry; /** wick positions, x y z each */ flames: number[]; triangles: number }
 const [SLAB, BRICK, TRIM, ROUGH, WAX, IRON, WOOD, BONE] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
-/** Which files each place is built from, by AreaId. The first holds what every place has: lamps, chests, benches, the Late House. */
-const FILES: readonly (readonly string[])[] = [['kit'], ['kit', 'kit_weir'], ['kit', 'kit_field']];
-
-/** Reads tonight's kit. Pieces it lacks (or all of them, when the file is missing) become plain boxes of about the right size. */
+/** Reads tonight's kit: what every place has (lamps, chests, benches, the Late House), then the place's own. Pieces it lacks (or all of them, when the file is missing) become plain boxes of about the right size. */
 export async function loadKit(light: boolean, area: number): Promise<(name: string) => KitPiece> {
   const pieces = new Map<string, KitPiece>();
-  await Promise.all((FILES[area] ?? FILES[0]!).map((f) => read(pieces, f, light)));
+  await Promise.all(kitFiles(area).map((f) => read(pieces, f, light)));
   return (name) => { let p = pieces.get(name); if (!p) { p = fallback(name); pieces.set(name, p); } return p; };
 }
 async function read(pieces: Map<string, KitPiece>, file: string, light: boolean) {
@@ -102,6 +100,7 @@ function house(name: string): { parts: BufferGeometry[]; flames: number[] } | nu
     case 'hanging_lamp': return { parts: [box(0.02, 1, 0.02, 0, 2.9, 0, IRON), box(0.2, 0.03, 0.2, 0, 2.2, 0, IRON), box(0.22, 0.05, 0.22, 0, 2.46, 0, IRON), cyl(0.04, 0.035, 0.1, 2.2, WAX, 6)], flames: [0, 2.32, 0] };
     case 'firewood': return only(...[0, 1, 2, 3].map((i) => box(0.8, 0.13, 0.13, 0, 0.07, -0.21 + i * 0.14, WOOD)), ...[0, 1, 2].map((i) => box(0.8, 0.13, 0.13, 0, 0.2, -0.14 + i * 0.14, WOOD)), box(0.8, 0.13, 0.13, 0, 0.33, 0, WOOD));
     case 'coat_pegs': return only(box(1.1, 0.1, 0.05, 0, 1.75, 0.04, WOOD), box(0.42, 1.0, 0.14, -0.25, 1.2, 0.12, BONE), box(0.3, 0.7, 0.12, 0.3, 1.35, 0.1, IRON));
+    case 'notice_board': return only(box(0.9, 0.86, 0.04, 0, 1.48, 0.04, WOOD), ...[-0.26, 0.02, 0.28].map((x) => box(0.22, 0.36, 0.02, x, 1.55, 0.07, BONE)));
     case 'kettle': return only(cyl(0.16, 0.12, 0.18, 0, IRON, 10), box(0.2, 0.03, 0.03, 0, 0.27, 0, IRON));
     case 'dress_form': return only(cyl(0.2, 0.04, 0.1, 0, WOOD, 8), cyl(0.03, 0.03, 0.8, 0.1, WOOD, 6), cyl(0.2, 0.15, 0.7, 0.85, BONE, 10));
     default: return null;

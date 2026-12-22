@@ -1,5 +1,7 @@
 import type { Game } from '../game/game.ts';
 import { UiSound } from '../game/ids.ts';
+import { threeNow } from '../game/systems/notices.ts';
+import { THREE } from '../game/words/harvey.ts';
 import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, keeperOf, KEEPERS, UI, darkFor, type KeeperWords } from '../game/text.ts';
 import { Candle } from './candle.ts';
 import { Flag, Txt, h, onResize, ready, replay, screen, svg } from './dom.ts';
@@ -10,10 +12,13 @@ import { Transform } from '../game/components.ts';
 import { BROKEN, CARRIES, DROPPED, DROPPED_OUTSIDE, NIGHT_NAME } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 import { nextArea } from '../game/areas.ts';
+import { stubPlaces } from '../game/trade.ts';
 import { NIGHTS_UI } from '../game/words/nights.ts';
-import { REGISTER_UI } from '../game/words/register.ts';
-import { STUB_MARK, WAY_BOARD, WAY_DOWN } from './nights/marks.ts';
+import { DEED_SAID, REGISTER_UI } from '../game/words/register.ts';
+import { writtenTonight } from '../game/systems/deeds.ts';
+import { AREA_MARK, WAY_BOARD, WAY_DOWN } from './nights/marks.ts';
 import { gifts, type Slip } from './nights/pictures.ts';
+import { stubMarks, stubsLeft } from './nights/tonight.ts';
 import { settings } from './settings.ts';
 
 
@@ -27,7 +32,7 @@ export class Death {
   private readonly game: () => Game; private age = 0; private n = 0; open = false; times = 0;
   constructor(root: HTMLElement, game: () => Game) {
     this.game = game;
-    const line = h('p'), dropped = h('p', 'dropped'), left = h('span'); this.stubs = h('div', 'stubs', h('span', 'three', ...Array.from({ length: 3 }, () => svg(STUB_MARK, 'stubmark'))), left); this.left = new Txt(left);
+    const line = h('p'), dropped = h('p', 'dropped'), left = h('span'); this.stubs = h('div', 'stubs', h('span', 'three'), left); this.left = new Txt(left);
     const build = () => this.stub.build(screen.unit * devicePixelRatio); build(); onResize(build);
     this.button = h('button', 'lk-btn main', UI.getUp); this.button.type = 'button';
     this.button.addEventListener('click', () => { if (this.open && this.age >= UP_AFTER) { uiSound(UiSound.Click); game().commands.respawn(); } });
@@ -43,7 +48,7 @@ export class Death {
     this.on.set(true); this.el.inert = false;
   }
   /** In a sitting: how many stubs of candle that leaves. The game counts the one that has just gone when she goes out, or when she gets up. */
-  private count() { const { run } = this.game(), sits = run.depth > 0; this.stubs.classList.toggle('on', sits); if (!sits) return; [...this.stubs.querySelectorAll('.stubmark')].forEach((s, i) => s.classList.toggle('burns', i < run.stubs)); this.left.set(NIGHTS_UI.stub[Math.max(0, Math.min(2, run.stubs - 1))]!); this.shownStubs = run.stubs; }
+  private count() { const { run } = this.game(), sits = run.depth > 0; this.stubs.classList.toggle('on', sits); if (!sits) return; this.stubs.firstElementChild!.replaceChildren(...stubMarks(this.game(), run.stubs)); this.left.set(stubsLeft(this.game())); this.shownStubs = run.stubs; }
   private shownStubs = -1;
   hide() { if (!this.open) return; this.open = false; this.on.set(false); this.el.inert = true; this.button.blur(); }
   key(e: KeyboardEvent) { if (this.open && (e.code === 'Enter' || e.code === 'Space')) { this.button.click(); e.preventDefault(); return true; } return this.open; }
@@ -132,6 +137,8 @@ export class Ending {
   private quick = false; open = false;
   private readonly game: () => Game; private readonly deaths: () => number;
   private readonly slip: Slip; private readonly board: () => void; private readonly ways = h('div', 'onward');
+  /** One page more, once: the first time all three candles are out. */
+  private readonly leaf: HTMLElement; private readonly leafOn: Flag; private readonly turn: HTMLButtonElement; private leafed = false;
   /** `board`: brings up the notices for another night. */
   /** Opens the register over it. */
   private readonly read: () => void;
@@ -140,31 +147,39 @@ export class Ending {
     const dark = h('p', 'dark'); this.dark = new Txt(dark);
     this.page = h('div', 'entries');
     this.book = h('div', 'book', h('div', 'window', this.page)); paper(this.book);
-    this.el = h('div', 'ending', dark, h('div', 'spread', this.book, this.ways)); this.el.inert = true; root.append(this.el);
-    this.on = new Flag(this.el, 'on'); this.bookOn = new Flag(this.book, 'on');
+    this.turn = button(THREE.turn, () => { if (this.part !== 3) return; uiSound(UiSound.Click); this.turn.blur(); this.leafOn.set(false); this.leaf.inert = true; this.finish(); }, { main: true });
+    this.leaf = h('div', 'book leaf', h('h2', '', THREE.title), ...THREE.lines.map((l) => h('p', '', l)), this.turn); paper(this.leaf); this.leaf.inert = true;
+    this.el = h('div', 'ending', dark, h('div', 'spread', this.book, this.leaf, this.ways)); this.el.inert = true; root.append(this.el);
+    this.on = new Flag(this.el, 'on'); this.bookOn = new Flag(this.book, 'on'); this.leafOn = new Flag(this.leaf, 'on');
     this.darkIn = ready(dark, [{ opacity: 0 }, { opacity: 1, offset: 0.22 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 4300 });
     this.el.addEventListener('click', () => { if (this.part === 1) this.quick = true; });
   }
   show(open: boolean) {
     if (open === this.open) return;
-    this.open = open; if (!open) this.on.set(false); this.el.inert = !open; this.t = 0; this.part = 0; this.i = 0; this.next = DARK_AT + 2.2; this.quick = false; this.bookOn.set(false);
+    this.open = open; if (!open) this.on.set(false); this.el.inert = !open; this.t = 0; this.part = 0; this.i = 0; this.next = DARK_AT + 2.2; this.quick = false; this.bookOn.set(false); this.leafOn.set(false); this.leaf.inert = true; this.leafed = false;
     this.dark.set(''); this.ways.replaceChildren(); this.ways.inert = true; this.el.classList.remove('done');
-    if (open) this.write();
+    if (!open) return; this.write();
+    // Closed here and opened again: what was said over the dark has been said. The page is there, and what one can do now.
+    if (this.game().level.seconds === 0) this.skip(2);
   }
   skip(part: number) { this.t = DARK_AT; if (part >= 1) { this.part = 1; this.i = 0; this.next = 0; this.dark.set(''); this.bookOn.set(true); } if (part >= 2) this.quick = true; }
 
   /** Lays the whole ledger out at once, unseen, and measures it once; after that only opacity and one transform change. */
   private write() {
     const { level: lv, run } = this.game(), box = this.page; box.replaceChildren();
-    const seen = new Set<number>(), names: string[] = [];
+    const back = lv.seconds === 0, seen = new Set<number>(), names: string[] = [];
     for (const i of lv.finished) if (!seen.has(i)) { seen.add(i); const l = FINISHED_READ_BACK[i]; if (l) names.push(l); }
     box.append(h('h2', '', ENDING.listTitle, h('span', 'nth', NIGHT_NAME(this.game().home.night))));
     const entry = (s: string, cls = '') => { const c = s.indexOf(','); return h('p', `entry ${cls}`, h('b', '', c > 0 ? s.slice(0, c) : s), c > 0 ? s.slice(c) : ''); };
     for (const n of names) box.append(entry(n));
     keeperOf(run.area).last.forEach((n, i) => box.append(entry(n, i ? 'last girl' : 'last')));
     const mins = Math.floor(lv.seconds / 60), secs = Math.floor(lv.seconds % 60), row = (a: string, b: string, cls = '') => h('p', `sum ${cls}`, h('span', '', a), h('i'), h('b', '', b));
-    box.append(h('h3', '', UI.billTitle), row(UI.billTime, `${mins}:${String(secs).padStart(2, '0')}`), row(UI.billFinished, String(lv.kills)), row(UI.billNamed, String(names.length)),
+    // Opened again, the page has lost its small print: who it was and how long it took went with the night itself.
+    if (back) box.append(h('h3', '', UI.billTitle), row(run.depth > 0 ? NIGHTS_UI.sitting : UI.billCandles, String(run.depth + 1)), row(UI.billOwed, UI.billOwedValue, 'owed'));
+    else box.append(h('h3', '', UI.billTitle), row(UI.billTime, `${mins}:${String(secs).padStart(2, '0')}`), row(UI.billFinished, String(lv.kills)), row(UI.billNamed, String(names.length)),
       row(UI.billOut, String(this.deaths())), row(UI.billLamps, String(lv.lampsLit)), row(run.depth > 0 ? NIGHTS_UI.sitting : UI.billCandles, String(run.depth + 1)), row(UI.billOwed, UI.billOwedValue, 'owed'));
+    // What was finished as the candle went out was said to nobody.
+    const lines = writtenTonight(this.game()); if (lines > 0) box.append(row(DEED_SAID.tonight, String(lines)));
     if (run.order.length) box.append(h('h3', '', NIGHTS_UI.given), h('div', 'given', ...gifts(run, this.slip)));
     this.lines = [...box.children] as HTMLElement[];
     this.tops = this.lines.map((l) => l.offsetTop + l.offsetHeight);
@@ -187,13 +202,14 @@ export class Ending {
         const last = this.lines[this.i]?.classList.contains('last') || l.classList.contains('last');
         this.next += this.quick ? 0.06 : last ? 2.4 : l.tagName !== 'P' ? 0.9 : l.classList.contains('sum') ? 0.4 : 0.85;
       }
-      if (this.i >= this.lines.length && this.next <= 0) this.finish();
+      if (this.i >= this.lines.length && this.next <= 0) { if (!this.leafed && threeNow(this.game())) this.showLeaf(); else this.finish(); }
     }
     if (Math.abs(this.want - this.shift) > 0.3) {
       this.shift += (this.want - this.shift) * Math.min(1, dt * (this.quick ? 7 : 2.4));
       this.page.style.transform = `translateY(${-this.shift.toFixed(1)}px)`;
     }
   }
+  private showLeaf() { this.part = 3; this.leafed = true; this.leaf.inert = false; this.leafOn.set(true); this.turn.focus({ preventScroll: true }); } // alloc-ok: once in all the nights
   /** The ledger moves aside, and what one can do now stands beside it. */
   private finish() {
     this.part = 2;
@@ -202,8 +218,8 @@ export class Ending {
       const b = h('button', `onto ${cls}`, h('span', 'view', svg(picture)), h('span', 'tells', h('b', '', name), ...lines.map((l) => (typeof l === 'string' ? h('span', '', l) : l)))); b.type = 'button';
       b.addEventListener('click', () => { uiSound(UiSound.Click); fn(); }); return b;
     };
-    const left = h('em', 'remains', ...Array.from({ length: 3 }, (_, i) => svg(STUB_MARK, i < run.stubs ? 'stubmark burns' : 'stubmark')), h('span', '', `${NIGHTS_UI.nextIs}: ${NIGHTS_UI.areas[nextArea(g)]}`));
-    const down = way('down', WAY_DOWN, NIGHTS_UI.goDown, () => g.commands.goDown(), sits ? NIGHTS_UI.goDeeper : NIGHTS_UI.goDownLine, left);
+    const left = h('em', 'remains', ...stubMarks(g, sits ? run.stubs : stubPlaces(g)), h('span', 'nextis', svg(AREA_MARK[nextArea(g)] ?? AREA_MARK[0]!, 'areamark'), `${NIGHTS_UI.nextIs}: ${NIGHTS_UI.areas[nextArea(g)]}`));
+    const down = way('down', WAY_DOWN, NIGHTS_UI.goDown, () => g.commands.goDown(), sits ? NIGHTS_UI.goDeeper : NIGHTS_UI.goDownLine.replace('~', NIGHTS_UI.stubsAre[stubPlaces(g)] ?? String(stubPlaces(g))), left);
     const other = way('other', WAY_BOARD, NIGHTS_UI.another, () => { if (home.board.length) this.board(); else g.commands.nextNight(); }, home.board.length ? NIGHTS_UI.anotherLine : NIGHTS_UI.anotherPlain, h('em', '', `${NIGHT_NAME(home.night + 1)}. ${CARRIES}`));
     const same = sits ? null : button(NIGHTS_UI.same, () => { uiSound(UiSound.Click); g.commands.restart(); });
     const book = button(REGISTER_UI.open, () => { uiSound(UiSound.Click); this.read(); });
@@ -214,6 +230,7 @@ export class Ending {
   again() { if (this.part === 2) this.at(1); }
   key(e: KeyboardEvent) {
     if (!this.open || this.part < 1) return; const by = e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? -1 : 0;
+    if (this.part === 3) return;
     if (this.part === 1) { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); this.quick = true; } return; }
     const page = e.code === 'PageDown' ? 0.8 : e.code === 'PageUp' ? -0.8 : 0; if (page) { e.preventDefault(); this.page.parentElement!.scrollBy({ top: page * this.view }); }
     if (by) { e.preventDefault(); this.at([...this.ways.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement) + by); }

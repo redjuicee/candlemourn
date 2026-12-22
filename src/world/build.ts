@@ -330,5 +330,11 @@ export function solidDistance(s: ArrayLike<number>, i: number, x: number, z: num
   const a = Math.max(u, 0), b = Math.max(v, 0);
   return Math.sqrt(a * a + b * b);
 }
+/** Radius of the widest circle about (x, z), up to `most`, that keeps a hand's breadth clear of every solid prop. */
+export function clearOf(solids: ArrayLike<number> | undefined, x: number, z: number, most: number): number {
+  let clear = most;
+  if (solids) for (let i = 0; i < solids.length; i += 5) { const d = solidDistance(solids, i, x, z) - 0.12; if (d < clear) clear = d; }
+  return Math.max(0, clear);
+}
 
 export const placeIndex = (p: Place) => PLACES.indexOf(p);

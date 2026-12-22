@@ -7,6 +7,7 @@ import { Characters } from './engine/characters.ts';
 import { CrowdLight } from './engine/crowdlight.ts';
 import { DynamicResolution } from './engine/drs.ts';
 import { Dungeon } from './engine/dungeon.ts';
+import { fetchAhead, prepareAhead } from './engine/files.ts';
 import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
 import { LANTERN_AT_HOME, Mood } from './engine/mood.ts';
@@ -27,15 +28,17 @@ import * as components from './game/components.ts';
 import { spawnEnemy, wake } from './game/enemies/index.ts';
 import { spawnOsmer } from './game/enemies/osmer.ts';
 import { spawnHester } from './game/enemies/hester.ts';
+import { boss } from './game/enemies/keepers.ts';
 import { STEP } from './game/game.ts';
 import { Simulation } from './game/run.ts';
 import { AREA_KEYS, AreaId, CLASS_KEYS } from './game/ids.ts';
 import { WHO } from './game/text.ts';
 import { newSave, readSave, withClass } from './game/save.ts';
 import { newGame } from './game/state.ts';
+import { nextArea } from './game/areas.ts';
 import { arenaSystems, systems } from './game/systems.ts';
 import { crown } from './game/systems/elites.ts';
-import { heavyFight, oddNight } from './game/systems/heavy.ts';
+import { deadAt, fightIn, heavyFight, oddNight } from './game/systems/heavy.ts';
 import { give, offer } from './game/systems/kindness.ts';
 import { dropLoot } from './game/systems/loot.ts';
 import { audioParts, audioPresenter } from './audio/index.ts';
@@ -63,10 +66,12 @@ async function boot() {
   const kept = keeps && url.has('class') ? withClass(had ?? newSave(0), asClass) : had, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : kept?.seed || Math.floor(Math.random() * 1e6) + 1);
   // Tonight's place is in the save. ?area=weir or ?area=field asks for one, to look at or to play.
   const place = (AREA_KEYS as readonly string[]).indexOf(url.get('area') ?? ''), area = place >= 0 ? place : kept?.run.area ?? 0;
+  // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall.
+  const hall = benching && area > 0 && !url.has('scene');
   const lights = new LightGrid();
   const plan = benchPlan(url);
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
-  const laying = loadLevel(arena ? 'arena' : url.get('scene'), seed, area);
+  const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), seed, area);
   laying.catch(() => {});
   await progress(0.05, 'Finding the matches');
   const { renderer, info } = await createRenderer(canvas, lights, url.has('webgl'));
@@ -91,8 +96,9 @@ async function boot() {
   const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters(sky);
   const view: View = { renderer, quality, camera, scene, fxScene, lights, time, shake: (s, t) => rig.shake(s, t), focusX: 0, focusZ: 0, pipeline, crowd, rig, flames };
 
-  await progress(0.15, 'Digging out the stairs');
+  await progress(0.15, area === AreaId.Weir ? 'Going down to the river' : area === AreaId.Field ? 'Going out to the Long Field' : 'Digging out the stairs');
   const { dungeon, nav } = await laying;
+  if (hall) fightIn(dungeon, url.get('at'));
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
   // Pictures and tests can ask for a later night: ?still&night=3.
   const late = quick ? Number(url.get('night')) || 1 : 1;
@@ -121,6 +127,13 @@ async function boot() {
   shell.lootItem = (i) => g.ps.floorItems[i];
   g.commands.restart = g.commands.nextNight = () => location.reload();
   const keeper = keeps ? new Keeper(g) : null;
+  prepareAhead(area);
+  /** Where the next night may be: what hangs on her nail, or the next stair once this candle is out. Its files come while she reads. */
+  let ahead = area;
+  const lookAhead = () => {
+    const picked = g.home.picked >= 0 ? g.home.board[g.home.picked] : null, next = picked ? picked.area : g.level.state === 'ended' ? nextArea(g) : area;
+    if (next !== ahead) { ahead = next; if (next !== area) fetchAhead(next); }
+  };
   if (keeper) { shell.forget = forgetEverything; shell.becomes = (cls) => keeper.becomes(cls); }
   const extras: Presenter[] = bare && !url.has('ui') ? [fxPresenter] : [fxPresenter, uiPresenter];
   const presenters: Presenter[] = bare ? [halls, crowd, ...extras] : [halls, crowd, ...extras, audioPresenter];
@@ -224,12 +237,12 @@ async function boot() {
   // ---- warm-up --------------------------------------------------------------------------------
   // Draw every material once, at full size, behind the loading screen: pipelines compile and
   // textures upload now instead of in the middle of a fight.
-  await progress(0.6, 'Warming the wax');
+  await progress(0.6, keeps && !had ? 'Warming the wax. The first time takes longest.' : 'Warming the wax');
   for (const t of halls.textures) renderer.initTexture(t);
   lights.update(dungeon.start.x, dungeon.start.z, 0);
   rig.frame(view, g, 0, 0, 0);
   // `present` hides whatever is not on screen, so this has to come after it each time.
-  const showAll = () => { halls.showAll(); for (const o of scene.children) o.visible = true; for (const o of fxScene.children) o.visible = true; };
+  const showAll = () => { halls.showAll(); crowd.showAll(); for (const o of scene.children) o.visible = true; for (const o of fxScene.children) o.visible = true; };
   showAll();
   // A pipeline belongs to the format it draws into, so compile for the targets the frame really uses.
   renderer.setRenderTarget(pipeline.sceneBuf.rt); await renderer.compileAsync(scene, camera);
@@ -251,7 +264,7 @@ async function boot() {
     if (resizeAt > 0 && began >= resizeAt) { resizeAt = 0; resized = began; resize(); }
     if (!quick) { input.blocked = shell.blocked || shell.paused; input.offUi = shell.overPanel; input.frame(g, camera); }
     simulate(ms / 1000);
-    if (keeper) keeper.frame(now);
+    if (keeper) { keeper.frame(now); lookAhead(); }
     const simmed = performance.now();
     present(Math.min(ms / 1000, 0.1));
     draw();
@@ -284,7 +297,7 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ sound: sounding(), tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, inPicture, spawnEnemy, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer,
+    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer,
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);

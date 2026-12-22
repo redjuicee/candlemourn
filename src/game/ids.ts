@@ -40,6 +40,8 @@ export const Clip = Object.fromEntries(CLIPS.map((c, i) => [c, i])) as { readonl
 export const SkillId = {
   None: 0,
   Reap: 1, Lance: 2, Censer: 3, Vigil: 4, Snuff: 5, Dawnfall: 6, Wickstep: 7, Chrism: 8,
+  /** The dead of the Long Field (enemies/gleaner.ts, crowman.ts, mower.ts). */
+  GleanerSnatch: 9, GleanerClod: 10, CrowmanStrike: 11, CrowmanBirds: 12, MowerOne: 13, MowerTwo: 14, MowerThree: 15,
   // The dead.
   TallowSwipe: 16, TallowLunge: 17, HoundLeap: 18, WaxLob: 19, WaxPuddle: 20, LadleSwipe: 21, TollSlam: 22, TollSweep: 23,
   /** What the well-remembered do besides (systems/elites.ts): Ev.TraitDone says which trait. */
@@ -54,10 +56,12 @@ export const SkillId = {
   Knock: 64, Ask: 65, Lift: 66, CloseRanks: 67, BlackHorse: 68, WholeVillage: 69, ExcuseMe: 70, Guest: 71,
   // Hester Quill (enemies/hester.ts).
   HesterMow: 72, HesterThrust: 73, HesterKey: 74, HesterWave: 75, HesterWheel: 76, HesterRush: 77, HesterHands: 78,
+  // Harvey Tull (enemies/harvey.ts). 79 to 89 are free.
+  HarveyRow: 90, HarveyCut: 91, HarveyBack: 92, HarveyCorn: 93, HarveyThree: 94, HarveyOver: 95, HarveySwathe: 96,
 } as const;
 export type SkillId = (typeof SkillId)[keyof typeof SkillId];
 /** One more than the highest SkillId, for tables. */
-export const SKILL_COUNT = 79;
+export const SKILL_COUNT = 97;
 /** ClassId of a player's skill, or -1. Chrism counts as the Mourner's. */
 export const classOfSkill = (skill: number) => (skill >= 1 && skill <= 8 ? 0 : skill >= 40 && skill < 72 ? 1 + ((skill - 40) >> 3) : -1);
 
@@ -71,7 +75,7 @@ export const SLOT_COUNT = 8;
 /** The people of the Late House (docs/HOME.md). 0 is nobody. */
 export const NpcId = { Nobody: 0, Ida: 1, Bess: 2, Tobit: 3, Maud: 4 } as const;
 export type NpcId = (typeof NpcId)[keyof typeof NpcId];
-export const UiSound = { Hover: 0, Click: 1, Open: 2, Close: 3, Equip: 4, Error: 5, Title: 6, Coins: 7, Strengthen: 8, Change: 9, Stash: 10 } as const;
+export const UiSound = { Hover: 0, Click: 1, Open: 2, Close: 3, Equip: 4, Error: 5, Title: 6, Coins: 7, Strengthen: 8, Change: 9, Stash: 10, /** A point of the trade given, all of them back, a leaf of the register. */ Spend: 11, Unspend: 12, Leaf: 13 } as const;
 
 /** Where a night is spent: the abbey, the Weir, the Long Field (docs/PLACES.md). */
 export const AreaId = { Abbey: 0, Weir: 1, Field: 2 } as const;
@@ -86,8 +90,8 @@ const ONLY_IN: readonly (readonly ModelId[])[] = [
 ];
 /** Whether the Weir has its own dead (enemies/drowned.ts, eelwife.ts, lockman.ts). `cast` in world/weir.ts says who stands there for whom of the abbey's. This changes what is spawned and what is loaded together. */
 export const WEIR_DEAD: boolean = true;
-/** The same for the Long Field: `FIELD_CAST` in world/field.ts. Its models are 25 to 28 (Gleaner, Crowman, Mower, Harvey). */
-export const FIELD_DEAD: boolean = false;
+/** The same for the Long Field (enemies/gleaner.ts, crowman.ts, mower.ts): `FIELD_CAST` in world/field.ts. Its models are 25 to 28 (Gleaner, Crowman, Mower, Harvey). */
+export const FIELD_DEAD: boolean = true;
 /** Whose dead walk in an area: its own, or the abbey's until they are there. */
 const deadOf = (area: number) => ((area === AreaId.Weir && !WEIR_DEAD) || (area === AreaId.Field && !FIELD_DEAD) ? AreaId.Abbey : area);
 /** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). */

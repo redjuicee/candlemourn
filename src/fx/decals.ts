@@ -27,6 +27,9 @@ export const D = {
   /** The light of a window with four panes, lying on the floor along dir: r half its width, len half its length. t: how sharp, 0..1. */ Window: 15,
   /** The well-remembered: a thin ring with `len` small points on it like the flames of a crown. t: how far it has turned, 0..1. fill: how much of the ring glows. */ Mark: 16,
   /** The warning for a piece of a ring, ARC_DEPTH deep. len: half its angle. */ WarnArc: 17,
+  /** Rings on water, lit by what stands near. t: age 0..1, len: how much foam the first of them carries. */ Ripple: 18,
+  /** Wet hands round somebody's hem. len: how many pairs, t: how far they have closed, 0..1. */ Grip: 19,
+  /** A wet foot on dry ground, r long, along dir. */ Print: 20,
 } as const;
 export type D = (typeof D)[keyof typeof D];
 
@@ -107,7 +110,7 @@ export class Decals {
       vWorld.assign(vec4(p, view.z.negate()));
       v0.assign(d0); v1.assign(d1); v2.assign(d2); v3.assign(d3);
       vLit.assign(vec3(0));
-      If(d1.w.equal(D.Puddle), () => { const lit: N = lights.irradianceAt(p.add(vec3(0, 0.25, 0)), 4).toVar(); vLit.assign(lit.div(max(lit.x, max(lit.y, lit.z)).mul(0.75).add(1)).add(vec3(0.012, 0.014, 0.02))); }); // shader-ok: at least 1
+      If(d1.w.equal(D.Puddle).or(d1.w.greaterThan(D.WarnArc + 0.5)), () => { const lit: N = lights.irradianceAt(p.add(vec3(0, 0.25, 0)), 4).toVar(); vLit.assign(lit.div(max(lit.x, max(lit.y, lit.z)).mul(0.75).add(1)).add(vec3(0.012, 0.014, 0.02))); }); // shader-ok: at least 1
       return select(d0.w.greaterThan(0), cameraProjectionMatrix.mul(view), vec4(0, 0, 2, 1));
     })();
 
@@ -165,7 +168,9 @@ export class Decals {
         const lip: N = front.mul(ramp(t.sub(0.16), t, fill)).toVar();
         const grain: N = n.z.mul(0.55).add(n.x.mul(0.6)).toVar();
         rgb.assign(base.mul(rim.mul(mix(0.45, 1.15, urgent)).add(inward.mul(mix(0.05, 0.11, urgent)).add(front.mul(grain).mul(mix(0.03, 0.1, urgent))).add(lip.mul(mix(0.12, 0.32, urgent))).mul(v3.z))));
-        a.assign(inside.mul(cover).mul(mix(0.6, 0.85, front)));
+        // Outside its line a dark hem, so that the line stands out on gold stubble as it does on black water.
+        const hem: N = ramp(-0.13, -0.03, sdf).mul(ramp(0.02, -0.01, sdf)).mul(select(edge.lessThan(flank), float(1), ramp(0.35, 1, fill).mul(0.7)));
+        a.assign(max(inside.mul(mix(0.6, 0.85, front)), hem.mul(0.8)).mul(cover));
       }).ElseIf(kind.lessThan(5.5), () => { // Scorch
         const e: N = ramp(1, 0.35, rn.add(n.x.sub(0.5).mul(0.75))).toVar();
         const live: N = saturate(t.mul(2.6).oneMinus()).toVar();
@@ -238,6 +243,35 @@ export class Decals {
       }).ElseIf(kind.lessThan(12.5), () => { // Dark
         const g: N = saturate(rn.oneMinus());
         a.assign(ramp(0, 0.6, g).mul(cover));
+      }).ElseIf(kind.greaterThan(19.5), () => { // Print: the ball of the foot and the heel
+        const u: N = lx.div(R).toVar(), w: N = lz.div(R).toVar(), ball: N = u.mul(u).mul(9).add(w.sub(0.3).mul(w.sub(0.3)).mul(3.6)).toVar(), heel: N = u.mul(u).mul(14).add(w.add(0.55).mul(w.add(0.55)).mul(9));
+        const e: N = max(ramp(1, 0.55, ball.add(n.x.sub(0.5).mul(0.9))), ramp(1, 0.5, heel.add(n.y.sub(0.5).mul(0.6)))).toVar();
+        a.assign(e.mul(cover));
+        rgb.assign(vLit.mul(vec3(0.10, 0.12, 0.11)).mul(ramp(0.5, 0.8, n.z)).mul(a));
+      }).ElseIf(kind.greaterThan(18.5), () => { // Grip
+        const s: N = max(abs(lx).add(abs(lz)), 1e-4), k: N = lz.div(s);
+        const turn: N = select(lx.greaterThanEqual(0), k.oneMinus().mul(0.25), k.mul(0.25).add(0.75)).toVar();
+        const q4: N = fract(turn.mul(4)).sub(0.5).toVar(), even: N = turn.add(q4.mul(q4.mul(q4).sub(0.25)).mul(-0.241)).add(seed).add(1).toVar();
+        // Hands from all sides, one more than there are arms, so that some are always in front of her. Each is a palm at the rim and what it closes: four fingers and a thumb.
+        const hands: N = max(len, 1).mul(2).add(1).toVar(), one: N = fract(even.mul(hands)).sub(0.5).mul(6.2832).div(hands).toVar(); // shader-ok: at least 3
+        const hx: N = sin(one).mul(rn).toVar(), hy: N = sin(one.add(1.5708)).mul(rn).oneMinus().sub(t.mul(0.30)).add(0.20).add(sin(now.mul(7).add(floor(even.mul(hands)).mul(2.1))).mul(0.012)).toVar();
+        const bone = (x0: number, y0: number, x1: number, y1: number, thick: number): N => {
+          const ex: number = x1 - x0, ey: number = y1 - y0, k: N = saturate(hx.sub(x0).mul(ex).add(hy.sub(y0).mul(ey)).mul(1 / (ex * ex + ey * ey))).toVar(), u: N = hx.sub(k.mul(ex)).sub(x0), w: N = hy.sub(k.mul(ey)).sub(y0);
+          return sqrt(max(u.mul(u).add(w.mul(w)), 1e-8)).sub(k.mul(-0.014).add(thick));
+        };
+        const near: N = min(min(min(bone(-0.09, 0.12, -0.19, 0.36, 0.043), bone(-0.03, 0.15, -0.065, 0.45, 0.045)), min(bone(0.035, 0.15, 0.06, 0.44, 0.045), bone(0.095, 0.12, 0.17, 0.35, 0.041))), min(bone(-0.05, 0.05, 0.05, 0.05, 0.105), bone(0.10, 0.02, 0.25, 0.16, 0.042))).toVar();
+        const wrist: N = bone(0, -0.3, 0, 0.02, 0.075), finger: N = ramp(0.012, -0.008, min(near, wrist)).mul(ramp(1.06, 0.98, rn)).toVar(), ridge: N = ramp(0.002, -0.05, min(near, wrist)).mul(0.65).add(0.35);
+        const pool: N = ramp(1, 0.86, rn.add(n.x.sub(0.5).mul(0.22))).toVar(), lip: N = pool.mul(ramp(0.78, 0.95, rn.add(n.x.sub(0.5).mul(0.22)))).toVar();
+        const skin: N = vLit.mul(vec3(0.42, 0.5, 0.46)).add(vec3(0.30, 0.42, 0.37)).mul(ridge);
+        rgb.assign(base.mul(skin).mul(finger).add(base.mul(vLit.mul(0.25).add(0.12)).mul(lip)).mul(cover));
+        a.assign(max(finger, pool.mul(0.72)).mul(cover));
+      }).ElseIf(kind.greaterThan(17.5), () => { // Ripple
+        const at: N = t.oneMinus().mul(t.oneMinus()).oneMinus().toVar(), x: N = rn.add(n.x.sub(0.5).mul(0.05)).toVar(), fine: N = max(float(0.05).div(R), 0.02).toVar();
+        const one: N = ramp(fine, 0, abs(x.sub(at.mul(0.94)))).toVar(), two: N = ramp(fine, 0, abs(x.sub(at.mul(0.68)))), three: N = ramp(fine, 0, abs(x.sub(at.mul(0.42))));
+        const line: N = one.mul(n.y.mul(0.7).add(0.45)).add(two.mul(0.55)).add(three.mul(0.3)).toVar(), foam: N = ramp(0.16, 0, abs(x.sub(at.mul(0.88)))).mul(ramp(0.42, 0.72, n.z.mul(0.6).add(n.y.mul(0.5)))).mul(len).toVar();
+        const fade: N = t.oneMinus().toVar();
+        rgb.assign(base.mul(vLit.mul(0.9).add(0.3)).mul(line.mul(0.8).add(foam)).mul(fade));
+        a.assign(max(foam.mul(0.6), ramp(at.add(0.02), at.sub(0.1), x).mul(0.22)).mul(cover).mul(fade));
       }).ElseIf(kind.greaterThan(15.5), () => { // Mark
         const s: N = max(abs(lx).add(abs(lz)), 1e-4), k: N = lz.div(s);
         const turn: N = select(lx.greaterThanEqual(0), k.oneMinus().mul(0.25), k.mul(0.25).add(0.75)).toVar();

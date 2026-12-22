@@ -95,8 +95,8 @@ test('taken by standing by it, but not while anybody is awake about, not in pass
 });
 test('Two Cups and a notice let her take more, and the rest go out then', () => {
   const { g, light, run } = real(null, 5); g.run.gifts.fill(0); light(0); assert.equal(g.run.takes, 1); g.commands.takeKindness(0); run(STEP);
-  give(g, Kind.twoCups); light(1); assert.equal(g.run.offers.length, 3); assert.equal(g.run.takes, 2);
-  g.commands.takeKindness(0); run(STEP); assert.equal(g.run.offers.length, 2); assert.equal(g.run.takes, 1); g.commands.takeKindness(0); run(STEP); assert.equal(g.run.offers.length, 0);
+  give(g, Kind.twoCups); light(1); assert.equal(g.run.offers.length, 3); assert.equal(g.run.takes, 3);
+  g.commands.takeKindness(0); run(STEP); assert.equal(g.run.offers.length, 2); assert.equal(g.run.takes, 2); g.commands.takeKindness(0); run(STEP); g.commands.takeKindness(0); run(STEP); assert.equal(g.run.offers.length, 0);
   const b = real(null, 5); b.g.run.notice = notice(0, TWO); b.light(0); assert.equal(b.g.run.takes, 2); assert.ok(!kinds(b.g).includes(Kind.twoCups));
 });
 test('with the condition nobody there is nothing, at no lamp and not at the stair', () => {

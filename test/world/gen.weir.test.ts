@@ -36,8 +36,8 @@ function reach(d: DungeonData, nav: NavCore, x: number, z: number, radius: numbe
 test('the abbey is the one it was before the Weir, to the byte', () => {
   const h = createHash('sha256');
   for (const { abbey } of levels) h.update(JSON.stringify(abbey, (_k, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as Uint8Array) : v)));
-  // Once since then something was added on purpose: the register's lectern in the Late House.
-  assert.equal(h.digest('hex'), '320cdc251a473b2768ed61f6a8804c56bfe5435d3281f49890c8969f3eb161af');
+  // Twice since then something was added on purpose: the register's lectern in the Late House, and the board by its door.
+  assert.equal(h.digest('hex'), '22ef670bc0435a39fe8ad00232cbc8121b984b48ea9cf690339ba62f364da5ba');
 });
 
 test('the same seed gives the same bytes, another seed another level', () => {

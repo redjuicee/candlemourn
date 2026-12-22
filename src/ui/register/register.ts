@@ -74,7 +74,7 @@ export class Register {
   }
   /** Shows a chapter. */
   turn(l: Leaf, quiet = false) {
-    const g = this.g; if (!g) return; if (l !== this.leaf && !quiet) uiSound(UiSound.Click);
+    const g = this.g; if (!g) return; if (l !== this.leaf && !quiet) uiSound(UiSound.Leaf);
     this.leaf = l; this.slip.hide(); for (const [k, b] of this.tabs) { b.classList.toggle('at', k === l); b.setAttribute('aria-current', String(k === l)); }
     this.head.textContent = this.name(l); this.under.textContent = l === 'near' ? W.nearUnder : l === 'dead' ? W.deadUnder : l === 'places' ? W.placesUnder : CHAPTERS[l].under;
     this.page.className = `leafpage ${l === 'dead' || l === 'places' ? l : 'deeds'}`; this.page.replaceChildren(...(l === 'dead' ? this.dead(g) : l === 'places' ? this.places(g) : l === 'near' ? this.near(g) : this.chapter(g, l)));

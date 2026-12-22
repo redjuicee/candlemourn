@@ -6,10 +6,14 @@ import { BIG, CONDITIONS_DO as C } from './data/enemies.ts';
 import { DEEPEST_FINDS, growth, longRoad, NIGHT } from './data/home.ts';
 import { CONDITION_IDS, PAY_IDS, SITTING, type ConditionId, type PayId } from './data/nights.ts';
 import type { Game } from './game.ts';
+import { AreaId, FIELD_DEAD, ModelId, WEIR_DEAD } from './ids.ts';
 
 /** Whether tonight's notice has this condition; `pays` whether it pays that. */
 export const under = (g: Game, id: ConditionId) => g.run.notice !== null && CONDITION_IDS[g.run.notice.condition] === id;
 export const pays = (g: Game, id: PayId) => g.run.notice !== null && PAY_IDS[g.run.notice.pay] === id;
+/** One of the small ones, and one of the big ones, of the place where she is: for whatever calls somebody up. */
+export const smallOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Drowned : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Gleaner : ModelId.TallowedA);
+export const bigOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Lockman : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Mower : ModelId.Tollman);
 export const isBig = (model: number) => BIG.includes(model);
 
 /** What the stairs of a sitting have made of the dead: `each` for every candle put out before this one. */

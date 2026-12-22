@@ -4,11 +4,14 @@ import { play } from '../anim.ts';
 import { Anim, Brain, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { spawnFighter } from '../damage.ts';
 import { Moment, OSMER_LAMPS as LAMPS, OSMER_MOVES as MV, OSMER_STATS as ST, OSMER_VOICE as VOICE } from '../data/enemies.ts';
-import { bossHealth, bossPower } from '../foes.ts';
+import { bossHealth, bossPower, smallOne } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { spawnEnemy, wake } from './index.ts';
 import { cancelStrikes, landed, resetStrikes, stepStrikes, strike, type EnemyHooks } from './strikes.ts';
+
+/** Whom he calls: his own, or where he only stands in for somebody (keepers.ts), theirs. */
+const helper = (g: Game, i: number) => { const who = smallOne(g); return who === ModelId.TallowedA && i % 3 === 2 ? ModelId.TallowedB : who; };
 
 /** What he is about. */
 const M = { Wait: 0, Enter: 1, Breath: 2, Act: 3, Rest: 4, Flinch: 5, Knees: 6, Turn: 7, Naming: 8, Over: 9, Alone: 10 } as const;
@@ -412,7 +415,7 @@ function summon(g: Game) {
   for (let i = 0; i < m.count; i++) {
     const a = away + first + (i - (m.count - 1) / 2) * 0.75, x = B.cx + Math.sin(a) * m.radius, z = B.cz + Math.cos(a) * m.radius;
     if (!g.nav.nearestFree(x, z, 0.5, spot)) continue;
-    const e = spawnEnemy(g, i % 3 === 2 ? ModelId.TallowedB : ModelId.TallowedA, spot[0]!, spot[1]!, a + Math.PI, -1, 'lying', m.level);
+    const e = spawnEnemy(g, helper(g, i), spot[0]!, spot[1]!, a + Math.PI, -1, 'lying', m.level);
     if (e < 0) return;
     wake(g, e, i * 0.18);
     for (let k = 0; k < helpers.length; k++) if (g.world.deref(helpers[k]!) < 0 || !g.world.has(g.world.deref(helpers[k]!), Brain)) { helpers[k] = g.world.ref(e); break; }
@@ -474,7 +477,7 @@ function gather(g: Game) {
     company[i] = 0;
     const a = (i / company.length) * TAU + 0.3, r = 5.6 + (i % 3) * 1.7;
     if (!g.nav.nearestFree(B.cx + Math.sin(a) * r, B.cz + Math.cos(a) * r, 0.5, spot)) continue;
-    const e = spawnEnemy(g, i % 3 === 2 ? ModelId.TallowedB : ModelId.TallowedA, spot[0]!, spot[1]!, a + Math.PI, -1, 'idle', 1);
+    const e = spawnEnemy(g, helper(g, i), spot[0]!, spot[1]!, a + Math.PI, -1, 'idle', 1);
     if (e < 0) return;
     Model.dissolve[e] = 1; company[i] = g.world.ref(e);
   }

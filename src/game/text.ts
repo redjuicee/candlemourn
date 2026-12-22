@@ -2,10 +2,12 @@ import type { FindId, SetId } from './data/finds.ts';
 import { BELONGINGS, FOUND } from './words/finds.ts';
 import type { ClassKey } from './ids.ts';
 import { BIDDER, BIDDER_SAYS } from './words/bidder.ts';
+import { HARVEY } from './words/harvey.ts';
 import { HESTER } from './words/hester.ts';
 import { RINGER, RINGER_SAYS } from './words/ringer.ts';
 import { SEXTON, SEXTON_SAYS } from './words/sexton.ts';
 import { TELLER, TELLER_SAYS } from './words/teller.ts';
+import { DEAD_NAMES_FIELD, FINISHED_FIELD } from './words/fielddead.ts';
 import { DEAD_NAMES_WEIR, FINISHED_WEIR } from './words/weir.ts';
 import { FIELD_INSCRIPTIONS, FIELD_PLACES, type FieldPlace } from './words/field.ts';
 
@@ -25,7 +27,7 @@ import { FIELD_INSCRIPTIONS, FIELD_PLACES, type FieldPlace } from './words/field
 
 export type PlaceId = 'stair' | 'well' | 'pouring' | 'belfry' | 'names' | 'ninth' | 'keeping' | 'house'
   | 'landing' | 'towpath' | 'nets' | 'lane' | 'eels' | 'race' | 'wheelhouse' | FieldPlace;
-export type FinishedKind = 'tallowed' | 'hound' | 'chandler' | 'tollman' | 'drowned' | 'eelwife' | 'lockman';
+export type FinishedKind = 'tallowed' | 'hound' | 'chandler' | 'tollman' | 'drowned' | 'eelwife' | 'lockman' | 'gleaner' | 'crowman' | 'mower';
 export type SlotId = 'snuffer' | 'shroud' | 'lantern' | 'ring' | 'hood' | 'gloves' | 'boots' | 'brooch';
 export type RarityId = 'plain' | 'kept' | 'cherished';
 export type SkillId = 'reap' | 'lance' | 'censer' | 'vigil' | 'snuff' | 'dawnfall' | 'wickstep' | 'chrism';
@@ -185,6 +187,7 @@ export const FINISHED: readonly Finished[] = [
 
   // The river's. Only at the Weir.
   ...FINISHED_WEIR,
+  ...FINISHED_FIELD,
 ];
 
 /** What is shown at the edge of the screen. FINISHED_SHOWN[i] belongs to FINISHED[i]. */
@@ -224,7 +227,7 @@ export function dealFinished(random: () => number): Record<FinishedKind, number[
     }
     return s + random() * 0.25;
   });
-  const decks: Record<FinishedKind, number[]> = { tallowed: [], hound: [], chandler: [], tollman: [], drowned: [], eelwife: [], lockman: [] };
+  const decks: Record<FinishedKind, number[]> = { tallowed: [], hound: [], chandler: [], tollman: [], drowned: [], eelwife: [], lockman: [], gleaner: [], crowman: [], mower: [] };
   FINISHED.forEach((f, i) => decks[f.kind].push(i));
   for (const deck of Object.values(decks)) deck.sort((a, b) => score[a]! - score[b]!);
   return decks;
@@ -372,6 +375,7 @@ export const LAMP_MEMORIES: readonly string[] = [
 export const DEAD_NAMES: Readonly<Record<FinishedKind, string>> = {
   tallowed: 'Tallowed', hound: 'Wickhound', chandler: 'Chandler', tollman: 'Tollman',
   ...DEAD_NAMES_WEIR,
+  ...DEAD_NAMES_FIELD,
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -1351,6 +1355,8 @@ export const HINTS = {
   bundleOnce: 'It only waits once. Go out again and it is gone.',
   secondNight: 'They are heavier tonight. The things they leave are better.',
   coats: 'Five coats by the fire. Another of them could go in.',
+  board: 'There is a board by the door. People ask for things, and pay.',
+  remembered: 'That one is well remembered. Harder to put out, and worth it.',
 } as const;
 
 // ---------------------------------------------------------------------------------------------
@@ -1438,7 +1444,7 @@ export const KEEPERS: readonly KeeperWords[] = [
     tells: [{ word: PLAYER_SAYS.slice(0, -1), says: PLAYER_SAYS }], prompt: ENDING.prompt, dark: ENDING.dark.slice(1), last: LAST_NAMES, after: ENDING.after,
     ledger: 'He sent for you himself, and had forgotten it.',
   },
-  HESTER,
+  HESTER, HARVEY,
 ];
 /** A place without a keeper of its own borrows the abbey's. */
 export const keeperOf = (area: number): KeeperWords => KEEPERS[area] ?? KEEPERS[0]!;

@@ -181,7 +181,7 @@ test('what it leaves: a kept thing or better, a fistful of pennies, and only onc
 test('who leads: one easy one on the first night, more later, never two in a pack, the same again after a reload', () => {
   const rig = loadRig();
   for (let seed = 1; seed <= 8; seed++) {
-    const { g } = rig.make(seed), first = leadersFor(g); assert.equal(first.length, 1); assert.equal(first[0]!.pack, -1); assert.ok([Trait.late, Trait.toldNot, Trait.stove].includes(first[0]!.trait)); assert.equal(first[0]!.trait2, 0);
+    const { g } = rig.make(seed), first = leadersFor(g); assert.equal(first.length, 1); assert.equal(first[0]!.pack, -1); assert.ok([Trait.late, Trait.toldNot, Trait.letGo].includes(first[0]!.trait)); assert.equal(first[0]!.trait2, 0);
     let two = 0;
     for (let night = 2; night <= 20; night++) {
       g.home.night = night; const l = leadersFor(g); assert.deepEqual(leadersFor(g), l); assert.equal(l.length, Math.min(8, 3 + Math.floor((night - 2) / 2))); assert.equal(l.filter((q) => q.pack < 0).length, 1); assert.equal(new Set(l.map((q) => q.pack)).size, l.length);

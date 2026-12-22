@@ -15,7 +15,7 @@ import { AREA_COUNT, Rarity, SLOT_COUNT } from '../ids.ts';
 import { rollItem, slotOf, strengthenItem, treasuresOf } from '../keepsakes.ts';
 import { refreshStats } from '../player/state.ts';
 import { C, CONDITION_COUNTS } from '../data/deeds.ts';
-import { CANDLE_IDS, count, earn, foundCherished } from '../register.ts';
+import { best, CANDLE_IDS, count, earn, foundCherished } from '../register.ts';
 import { dropLoot, levelOf } from './loot.ts';
 import { pay } from './trade.ts';
 
@@ -69,7 +69,7 @@ function settleUp(g: Game, n: Notice) {
   const { ps, home, player: p } = g, x = p >= 0 ? Transform.x[p]! : 0, z = p >= 0 ? Transform.z[p]! : 0;
   count(g, 'notices'); count(g, CONDITION_COUNTS[n.condition]!); if (CONDITION_WEIGHT[n.condition]! > 2) count(g, C.heavy); earn(g, YEARS.notice * CONDITION_WEIGHT[n.condition]!);
   const id = PAY_IDS[n.pay];
-  if (id === 'pennies') pay(g, n.pennies, x, z);
+  if (id === 'pennies') pay(g, n.pennies, x, z, true);
   else if (id === 'cherished') {
     const all = treasuresOf(ps.cls), of = all.filter((c) => slotOf(c) === n.slot), had = new Set(everywhere(g).map((it) => it.base)), other = of.filter((c) => !had.has(c.id));
     const base = pick(g.rng, other.length ? other : of.length ? of : all); foundCherished(g, base.id);
@@ -79,14 +79,19 @@ function settleUp(g: Game, n: Notice) {
     const room = (it: Item | null | undefined) => (it ? STRENGTHEN.steps - it.steps : 0);
     let it = ps.equipped[n.slot] ?? null;
     if (room(it) === 0) for (const q of ps.equipped) if (room(q) > room(it)) it = q;
-    if (it && room(it) > 0) { for (let i = 0; i < NOTICES_STEPS && room(it) > 0; i++) strengthenItem(it); ps.itemsVersion++; refreshStats(g); } else pay(g, NOTICES.pennies * CONDITION_WEIGHT[n.condition]!, x, z);
+    if (it && room(it) > 0) { for (let i = 0; i < NOTICES_STEPS && room(it) > 0; i++) strengthenItem(it); ps.itemsVersion++; refreshStats(g); } else pay(g, NOTICES.pennies * CONDITION_WEIGHT[n.condition]!, x, z, true);
   }
 }
 
+const burnedDown = (g: Game) => { const c = g.home.candles; let n = 0; for (let i = 0; i < c.length; i++) n += c[i]!; return n; };
+/** Whether the candle that has just gone out was the last of the three, for the first time. True until the next one goes out. */
+export const threeNow = (g: Game) => g.home.register.counts['three'] === burnedDown(g);
 /** Called by systems/trade.ts when a candle goes out, before the night is marked as finished. */
 export function candleOut(g: Game) {
   const { home, run } = g, was = home.candles.slice(), first = home.nightsDone < home.night;
   home.candles[run.area] = (home.candles[run.area] ?? 0) + 1;
+  // All three, for the first time: one page more after the ending. The number says which ending it was (threeNow).
+  if (home.candles.every((n) => n > 0) && !was.every((n) => n > 0)) best(g, 'three', burnedDown(g));
   count(g, CANDLE_IDS[run.area]!); earn(g, YEARS.candle + YEARS.deeper * run.depth);
   // Sitting the same night twice is no way to be paid twice.
   if (run.notice && first) settleUp(g, run.notice);
@@ -137,8 +142,8 @@ export const noticeSystem: System = {
       else if (type === Ev.PlayerDead) count(g, 'deaths');
       else if (type === Ev.LevelUp && run.depth > 0) home.saveVersion++;
     }
-    // A sitting is taken up again where it was left: with what she has learned since.
-    if (run.depth > 0) { run.level = ps.level; run.xp = ps.xp; }
+    // A sitting is taken up again where it was left, with what she has learned since; and one can still begin on the last page.
+    run.level = ps.level; run.xp = ps.xp;
     if (wanted !== -9) {
       if (home.reading && Number.isInteger(wanted) && wanted >= -1 && wanted < home.board.length) { home.picked = wanted; home.saveVersion++; }
       wanted = -9;
