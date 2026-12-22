@@ -39,6 +39,7 @@
   {"file": "src/engine/gridnav.ts", "fn": "setGate", "why": "two gates, a few times a run"},
   {"file": "src/game/player/state.ts", "fn": "resetPlayerState", "why": "once a run"},
   {"file": "src/engine/quality.ts", "fn": "tooMuch", "why": "at most once, after ten seconds of being too slow"},
+  {"file": "src/engine/quality.ts", "fn": "note", "why": "read once at the start, and once when a tier has failed for ten seconds"},
   {"file": "src/ui/atlas.ts", "fn": "put", "why": "when a label gets an item of another slot, or a page opens"},
   {"file": "src/ui/dom.ts", "fn": "num", "why": "each number once, then kept"},
   {"file": "src/ui/dom.ts", "fn": "to", "why": "only in browsers without typed styles"},
@@ -51,5 +52,13 @@
   {"file": "src/ui/world.ts", "fn": "widthOf", "why": "each name once, then kept"},
   {"file": "src/ui/world.ts", "code": "g.world.query(Loot, Transform)", "why": "only when a new game brings a new world"},
   {"file": "src/engine/input.ts", "code": "g.world.query(Fighter, Model)", "why": "once, on the first frame"},
-  {"file": "src/engine/input.ts", "code": "g.world.query(Loot, Transform)", "why": "once, on the first frame"}
+  {"file": "src/engine/input.ts", "code": "g.world.query(Loot, Transform)", "why": "once, on the first frame"},
+  {"file": "src/ui/look/look.ts", "fn": "button", "why": "a button is made when a page opens, or on the last page"},
+  {"file": "src/ui/say.ts", "fn": "NIGHT_NAME", "why": "part of the last page"},
+  {"file": "src/ui/map.ts", "fn": "make", "why": "a canvas for a place's name, once each, then kept"},
+  {"file": "src/ui/map.ts", "fn": "lettering", "why": "a place's name on the big map, once each, then kept"},
+  {"file": "src/ui/map.ts", "code": "this.join(x0 - 4, z0 - 4, x1 + 5, z1 + 5)", "why": "not an array's join: it copies a piece of one canvas to another"},
+  {"file": "src/ui/map.ts", "code": "this.join(0, 0, d.w, d.h)", "why": "not an array's join: it copies one canvas to another"},
+  {"file": "src/ui/map.ts", "code": "g.world.query(Brain, Transform)", "why": "only when a new game brings a new world"},
+  {"file": "src/ui/map.ts", "code": "g.world.query(Loot, Transform)", "why": "only when a new game brings a new world"}
 ]

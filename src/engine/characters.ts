@@ -225,15 +225,15 @@ export class Characters implements Presenter {
     counts.fill(0); casters.fill(0); this.rowOf.fill(-1);
     let total = 0, bodies = 0, down = 0, living = 0;
     v.lights.carrier = -1;
-    // First everyone who is alive, those who can throw a shadow into the moonlight at the head of each list.
-    for (let i = 0; i < q.count; i++) {
-      const e = q.ids[i]!;
-      if (Model.hidden[e]) continue;
+    // First everyone who is alive, then, in a pass of their own, whoever is still falling: a blow that finishes
+    // fifty at once must not push the living out. Those who can throw a shadow into the moonlight stand at the head of each list.
+    for (let falling = 0; falling < 2; falling++) for (let i = 0; i < q.count; i++) {
+      const e = q.ids[i]!, lying = g.world.has(e, Corpse);
+      if (Model.hidden[e] || (falling === 1) !== lying) continue;
       const dx = Transform.x[e]! - v.focusX, dz = Transform.z[e]! - v.focusZ;
       if (dx * dx + dz * dz > CULL * CULL) continue;
-      const lying = g.world.has(e, Corpse);
       if (lying && Corpse.t[e]! > FALLING) { fallen[down++] = e; continue; }
-      living++;
+      if (!lying) living++;
       // One place is always kept for the Mourner.
       if (total >= MAX_VISIBLE - 1 && e !== g.player) continue;
       const id = Model.id[e]!, list = lists[id]!;

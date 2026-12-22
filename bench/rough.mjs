@@ -1,5 +1,5 @@
 // Treats the game badly and checks that it copes: a missing file, a line that goes dead, a window dragged
-// about, odd shapes and scalings, a hidden tab, a lost graphics card. Pictures of the odd shapes go to bench/out.
+// about, odd shapes and scalings, a crowd that falls all at once, a hidden tab, a lost graphics card. Pictures of the odd shapes go to bench/out.
 //   npx vite build && node bench/rough.mjs [--webgl] [--only shapes,lost]
 import fs from 'node:fs';
 import { launch, open, serve } from './browser.mjs';
@@ -39,6 +39,21 @@ await part('shapes', async () => {
     const r = await page.evaluate(() => { const c = document.getElementById('view'), out = [...document.querySelectorAll('#ui .hud .skill')].filter((e) => { const b = e.getBoundingClientRect(); return b.left < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1; }).length; return { w: c.width, h: c.height, out }; });
     say(name, r.w === Math.round(width * deviceScaleFactor) && r.h === Math.round(height * deviceScaleFactor) && r.out === 0, `${JSON.stringify(r)} ${file}`); await ctx.close();
   }
+});
+await part('crowd', async () => {
+  // Far more than there are places for, and most of them finished by one blow: nobody still standing may go missing.
+  const { page } = await open(browser, `${site.url}?still&scene=arena&crowd=0&${q}`, 320, 180);
+  const r = await page.evaluate(async () => {
+    const cm = window.__cm, { g, crowd } = cm, C = window.candlemourn.components, made = [], x = cm.T.x[g.player], z = cm.T.z[g.player]; g.ps.godMode = true;
+    for (let k = 0; k < 170; k++) { const e = cm.spawnEnemy(g, 1 + (k % 4), x + Math.cos(k * 2.4) * (2 + Math.sqrt(k) * 0.8), z + Math.sin(k * 2.4) * (2 + Math.sqrt(k) * 0.8), 0, -1, 'idle', 1); if (e >= 0) made.push(e); } const refs = new Map(made.map((e) => [e, g.world.ref(e)]));
+    await cm.tick(false, false);
+    // The first born hold the lowest numbers, so they are the ones to fall.
+    for (const e of made.slice(0, 80)) { C.Health.hp[e] = 0; g.world.add(e, C.Corpse); C.Corpse.t[e] = 0; }
+    await cm.tick(false, false);
+    const up = made.slice(80).filter((e) => g.world.deref(refs.get(e)) === e && !g.world.has(e, C.Corpse) && Math.hypot(cm.T.x[e] - x, cm.T.z[e] - z) < 20);
+    return { up: up.length, missing: up.filter((e) => !crowd.onScreen(e)).length, drawn: crowd.visible, her: crowd.onScreen(g.player) };
+  });
+  say('eighty fall in one blow', r.up > 60 && r.missing === 0 && r.her, JSON.stringify(r)); await page.close();
 });
 await part('hidden', async () => {
   const { page } = await open(browser, `${site.url}?bench&${q}`, 320, 180);

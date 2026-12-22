@@ -215,7 +215,11 @@ export class LightGrid {
     this.polarTex.needsUpdate = true;
   }
 
-  private circle(x: number, z: number, rad: number, lx: number, lz: number, range: number, out: Float32Array) {
+  /** Where the light being traced stands, and how far it reaches. An array, because fractions handed to a function are boxed, and `circle` runs hundreds of times a frame. */
+  private readonly from = new Float64Array(3);
+  /** Narrows the rays by the `p`th circle of a list of x, z and radius. */
+  private circle(list: Float32Array, p: number, out: Float32Array) {
+    const lx = this.from[0]!, lz = this.from[1]!, range = this.from[2]!, x = list[p * 3]!, z = list[p * 3 + 1]!, rad = list[p * 3 + 2]!;
     const dx = x - lx, dz = z - lz, d2 = dx * dx + dz * dz;
     if (d2 > (range + rad) * (range + rad) || d2 < rad * rad * 1.2) return;
     const d = Math.sqrt(d2), half = Math.asin(Math.min(1, rad / d));
@@ -247,9 +251,10 @@ export class LightGrid {
       }
       row[a] = hit;
     }
-    for (let p = 0; p < this.pillarCount; p++) this.circle(this.pillars[p * 3]!, this.pillars[p * 3 + 1]!, this.pillars[p * 3 + 2]!, lx, lz, range, row);
+    this.from[0] = lx; this.from[1] = lz; this.from[2] = range;
+    for (let p = 0; p < this.pillarCount; p++) this.circle(this.pillars, p, row);
     rowBodies.set(row);
-    if (bodies && this.flags[i]! & LightFlag.CharacterShadows) for (let p = 0; p < this.bodyCount; p++) if (i !== this.carried || p !== this.carrier) this.circle(this.bodies[p * 3]!, this.bodies[p * 3 + 1]!, this.bodies[p * 3 + 2]!, lx, lz, range, rowBodies);
+    if (bodies && this.flags[i]! & LightFlag.CharacterShadows) for (let p = 0; p < this.bodyCount; p++) if (i !== this.carried || p !== this.carrier) this.circle(this.bodies, p, rowBodies);
     const o = i * ANGLES * 2, k = 255 / range;
     for (let a = 0; a < ANGLES; a++) { this.polar[o + a * 2] = Math.min(255, row[a]! * k); this.polar[o + a * 2 + 1] = Math.min(255, rowBodies[a]! * k); }
   }

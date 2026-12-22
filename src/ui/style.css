@@ -141,7 +141,7 @@ i, em { font-style: normal; }
 .skill:hover .about { opacity: 1; visibility: visible; transform: none; transition: opacity .15s .2s, transform .15s .2s, visibility 0s .2s; }
 
 /* ------------------------------------------------------------------ the map */
-.mini { --d: calc(min(28rem, 26vh, 19vw) * var(--m, 1)); right: 1.4rem; top: 1.2rem; width: var(--d); display: grid; justify-items: center; }
+.mini { --d: calc(min(28rem, 26vh, 19vw) * var(--m, 1)); right: 1.4rem; top: 1.2rem; width: max-content; min-width: var(--d); display: grid; justify-items: center; }
 .dial { position: relative; width: var(--d); height: var(--d); filter: drop-shadow(0 .8rem 1.4rem rgba(0,0,0,.75)); }
 .dial > * { position: absolute; }
 .round { inset: 13.46%; padding: 0; border: 0; border-radius: 50%; overflow: hidden; cursor: pointer; pointer-events: auto; background: radial-gradient(circle, rgba(16,20,25,.9), rgba(6,8,10,.94) 72%, #050505); }
