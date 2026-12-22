@@ -166,7 +166,7 @@ function toll(g: Game, s: number, x: number, z: number, dx: number, dz: number, 
   nearestFirst(n, cx, cz, TOLL.full[s]!);
   for (let i = 0; i < n; i++) {
     const t = hits[i]!, ox = Transform.x[t]! - x, oz = Transform.z[t]! - z, d = Math.sqrt(ox * ox + oz * oz) || 1;
-    if (strike(g, e, t, TOLL.damage[s]! * power * (i < TOLL.full[s]! ? 1 : TOLL.rest[s]!), heavy ? HitFlag.Heavy : 0, ox / d, oz / d, TOLL.push[s]!) <= 0) continue;
+    if (strike(g, e, t, TOLL.damage[s]! * power * (i < TOLL.full[s]! ? 1 : TOLL.rest[s]!), heavy && i < TOLL.full[s]! ? HitFlag.Heavy : 0, ox / d, oz / d, TOLL.push[s]!) <= 0) continue;
     struck++;
     if (!again) addHum(g, t, 1);
   }
@@ -191,8 +191,8 @@ function burst(g: Game, t: number) {
   const n = humsOn(g, t), e = g.player;
   if (n === 0) return;
   const x = Transform.x[t]!, z = Transform.z[t]!, dx = x - Transform.x[e]!, dz = z - Transform.z[e]!, d = Math.sqrt(dx * dx + dz * dz) || 1;
-  const amount = PEAL.perHum * n * Fighter.power[e]! * fireMul(g) * (M.bursts++ < PEAL.full ? 1 : PEAL.rest);
-  if (!g.world.has(t, Corpse)) strike(g, e, t, amount, n > 1 ? HitFlag.Heavy : 0, dx / d, dz / d, PEAL.pushPerHum * n);
+  const whole = M.bursts++ < PEAL.full, amount = PEAL.perHum * n * Fighter.power[e]! * fireMul(g) * (whole ? 1 : PEAL.rest);
+  if (!g.world.has(t, Corpse)) strike(g, e, t, amount, whole && n > 1 ? HitFlag.Heavy : 0, dx / d, dz / d, PEAL.pushPerHum * n);
   // Whoever is finished by it still hums, for Mossy Tarn's Ear Flaps; `death` takes it off.
   if (!g.world.has(t, Corpse)) hum[t] = 0;
   const near = fighters.near(x, z, PEAL.splashRadius + 0.5, beside);

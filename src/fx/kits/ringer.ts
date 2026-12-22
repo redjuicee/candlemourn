@@ -19,16 +19,16 @@ import * as R from '../recipes.ts';
 import type { KitFx } from './kit.ts';
 
 /** Sound: paler than any flame, so that a ring is never taken for a warning. */
-const GOLD: Rgb = [1.75, 1.42, 0.78];
-const BRASS: Rgb = [1.7, 1.08, 0.42];
+const GOLD: Rgb = [1.75, 1.2, 0.5];
+const BRASS: Rgb = [1.7, 0.98, 0.32];
 const VERDIGRIS: Rgb = [0.3, 0.95, 0.7];
 /** Reflectances. */
 const PATINA: Rgb = [0.2, 0.42, 0.34], STONE: Rgb = [0.13, 0.125, 0.12];
 
 const brassSpark: Spec = { ...R.spark, color: [3, 2.1, 0.9], life: 0.38, size: 0.022 };
 const greenSpark: Spec = { ...R.spark, color: [0.5, 1.7, 1.2], life: 0.5, size: 0.024, gravity: 5 };
-const goldFlash: Spec = { ...R.flash, color: [2.6, 2.1, 1.1] };
-const goldFlare: Spec = { ...R.flare, color: [3, 2.5, 1.4], life: 0.2 };
+const goldFlash: Spec = { ...R.flash, color: [2.2, 1.5, 0.62] };
+const goldFlare: Spec = { ...R.flare, color: [2.7, 1.9, 0.82], life: 0.2 };
 const scale: Spec = { ...R.mote, color: [0.35, 1, 0.72], life: 0.9, size: 0.03, gravity: 1.2, wobble: 0.5 };
 
 const sweep: Swing = { kind: A.Blade, color: BRASS, gain: 1.35, cover: 0.14, from: 1.45, to: -1.45, r0: 0.3, h0: 1.1, r1: 1, h1: 0.85, roll: 0.08, sweep: 0.17, linger: 0.22, tail: 0.9 };
@@ -64,7 +64,9 @@ function burst(fx: Fx, g: Game, i: number) {
   bursts++;
   fx.arcs.play(letGo, x, y, z, rnd() * 6.283, size);
   if (n > 1) fx.arcs.play(letGoLow, x, y, z, rnd() * 6.283, size * 0.85, 0.03);
-  p.spawn(goldFlare, x, y + 1, z, 0, 0, 0, 0.9 + 0.7 * k); p.spawn(goldFlash, x, y + 0.95, z, 0, 0, 0, 0.6 + 0.6 * k);
+  // Many at once share the glare, or ten of them are one white blot.
+  const share = 1 / Math.sqrt(bursts);
+  p.spawn(goldFlare, x, y + 1, z, 0, 0, 0, (0.8 + 0.6 * k) * (0.5 + 0.5 * share)); if (bursts <= 5) p.spawn(goldFlash, x, y + 0.95, z, 0, 0, 0, (0.5 + 0.5 * k) * share);
   p.ring(brassSpark, 5 + 5 * n, x, y + 1, z, 0.3, 3.5 + 2 * k, 1.6); p.burst(greenSpark, 3 * n, x, y + 1, z, 0.2, 2.4, 1.8, b.dx[i]! * 2, b.dz[i]! * 2);
   if (n > 1) fx.solids.chips(PATINA, 0.08, 2 + n, x, y + 1, z, y, b.dx[i]! * 2.5, b.dz[i]! * 2.5, 2.2, 3, 0.07);
   fx.stamp(D.Shock, x, y, z, 1.1 + 0.7 * k, 0, 1, 0.35, GOLD, 0.5 + 0.3 * k, 0.1, 0.34);
@@ -202,15 +204,15 @@ export const ringer: KitFx = {
 
 /** Rings shaking round a body: one for each hum, at different heights, each leaning its own way. */
 function drawHums(fx: Fx, e: number, hums: number, left: number, alpha: number) {
-  const q = fx.arcs.q, k = Model.scale[e]!, id = Model.id[e]!, seed = Model.seed[e]!, t = fx.time, wide = Motion.radius[e]! + 0.2;
+  const q = fx.arcs.q, k = Model.scale[e]!, id = Model.id[e]!, seed = Model.seed[e]!, t = fx.time, wide = 0.16 + Math.min(Motion.radius[e]!, 0.75) * 0.72;
   const tall = (id === ModelId.Tollman ? 1.9 : id === ModelId.Osmer ? 2.2 : id === ModelId.Wickhound ? 0.75 : 1.35) * k;
   q[0] = lerp(Transform.px[e]!, Transform.x[e]!, alpha); q[1] = lerp(Transform.py[e]!, Transform.y[e]!, alpha); q[2] = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
   for (let s = 0; s < hums; s++) {
     const a = t * (31 + s * 5) + seed * 40 + s * 2.1, shake = Math.sin(a), other = Math.sin(a * 0.73 + 1.3), r = wide + s * 0.035 + shake * 0.022;
-    q[3] = r - 0.075; q[4] = r + 0.02;
+    q[3] = r - 0.06; q[4] = r + 0.018;
     q[5] = tall * (0.36 + 0.24 * (s % 3)) + (s > 2 ? 0.14 : 0) + other * 0.02;
     q[6] = 0.2 * shake + 0.1 * (s - 1); q[7] = 0.2 * other - 0.08 * (s - 1); q[8] = seed * 6 + s * 2.4 + t * (s & 1 ? 1.7 : -1.4);
-    q[9] = left * (0.62 + 0.16 * hums + 0.18 * shake); q[10] = 0;
+    q[9] = left * (0.55 + 0.2 * hums + 0.2 * shake); q[10] = 0;
     fx.arcs.ring(GOLD);
   }
 }
