@@ -1,6 +1,6 @@
 /**
  * The same night, over and over, with one thing changed: a kindness, two of them, or what a notice asks. Not a test.
- *   node test/bot/tries.ts --what gifts|notices|pairs [--class mourner] [--who average] [--seeds 8] [--night 5] [--times 1] [--of bread,coat] [--out file.json]
+ *   node test/bot/tries.ts --what gifts|notices|pairs [--class mourner] [--who average] [--seeds 8] [--night 5] [--times 1] [--of bread,coat] [--set CONDITIONS_DO.thinSkin.both=1.6] [--out file.json]
  * She has played the nights before it as anybody would. gifts: she has the kindness from the first step, as often as it may be taken
  * (or --times), and is offered no other. notices: kindnesses as usual. Every number is against the same seeds with nothing changed.
  */
@@ -9,7 +9,7 @@ import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { CONDITION_IDS, CONDITION_WEIGHT, KINDNESS_IDS, KINDNESS_MOST, kindFor, type KindnessId } from '../../src/game/data/nights.ts';
 import { newSave, nextNight, readSave, toSave, type Save } from '../../src/game/save.ts';
-import { playNight, type Night } from './economy.ts';
+import { playNight, trySet, type Night } from './economy.ts';
 import { classNamed } from './kits.ts';
 import { pct } from './summary.ts';
 
@@ -36,11 +36,12 @@ function one(j: Job): Night {
 }
 
 if (!isMainThread && workerData?.tries) {
+  trySet(workerData.settings as string[]);
   parentPort!.on('message', (j: Job) => parentPort!.postMessage({ j, r: one(j) }));
   parentPort!.postMessage(null);
 } else if (process.argv[1]?.endsWith('tries.ts')) {
   const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
-  const what = arg('what', 'gifts'), cls = classNamed(arg('class', 'mourner')), whos = arg('who', 'average').split(','), seeds = Number(arg('seeds', '8')), night = Number(arg('night', '5')), times = Number(arg('times', '9')), of = arg('of', '').split(',').filter(Boolean);
+  const what = arg('what', 'gifts'), cls = classNamed(arg('class', 'mourner')), whos = arg('who', 'average').split(','), seeds = Number(arg('seeds', '8')), night = Number(arg('night', '5')), times = Number(arg('times', '9')), settings = arg('set', '').split(',').filter(Boolean), of = arg('of', '').split(',').filter(Boolean);
   const mine = KINDNESS_IDS.filter((id, k) => (kindFor(k) < 0 || kindFor(k) === cls) && (!of.length || of.includes(id)));
   const base = what === 'notices' ? 'plain' : 'bare';
   const changes = what === 'notices' ? CONDITION_IDS.filter((id) => !of.length || of.includes(id)).map((id) => `notice:${id}`)
@@ -51,7 +52,7 @@ if (!isMainThread && workerData?.tries) {
   const lanes = Math.min(availableParallelism(), seeds), done: { j: Job; r: Night }[] = [];
   process.on('SIGTERM', () => { report(); process.exit(0); });
   await Promise.all(Array.from({ length: lanes }, (_, lane) => new Promise<void>((ok, fail) => {
-    const mineOnly = jobs.filter((j) => (j.seed - 1) % lanes === lane), w = new Worker(new URL(import.meta.url), { workerData: { tries: true } });
+    const mineOnly = jobs.filter((j) => (j.seed - 1) % lanes === lane), w = new Worker(new URL(import.meta.url), { workerData: { tries: true, settings } });
     w.on('error', fail);
     w.on('message', (m) => { if (m) done.push(m); const j = mineOnly.shift(); if (j) w.postMessage(j); else { void w.terminate(); ok(); } });
   })));

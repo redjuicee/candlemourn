@@ -9,7 +9,7 @@ import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { Ev } from '../../src/core/events.ts';
 import { Fighter, Health, Loot, Model, Transform } from '../../src/game/components.ts';
-import { OSMER_STATS } from '../../src/game/data/enemies.ts';
+import { CONDITIONS_DO, OSMER_STATS, TRAITS_DO } from '../../src/game/data/enemies.ts';
 import { CHANGE, DEATH, NIGHT, PENNIES, STRENGTHEN, TRADE } from '../../src/game/data/home.ts';
 import { DROPS } from '../../src/game/data/items.ts';
 import { STEP, Where, type Game, type Item } from '../../src/game/game.ts';
@@ -43,7 +43,7 @@ import { pct } from './summary.ts';
 const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
-const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
+const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, TRAITS_DO, CONDITIONS_DO, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
 
 export interface Night {
   night: number; ending: Ending; seconds: number; boss: number; tries: number; deaths: number;
@@ -172,7 +172,7 @@ export function campaign(who: string, seed: number, nights: number, cls = 0, sit
 /** She takes the first of these she is offered, and otherwise anything. With a `-` in front of it she takes that one only when there is nothing else. */
 const liking = (ids: string[]) => (ids.length ? (kind: number) => { const id = KINDNESS_IDS[kind]!, at = ids.indexOf(id); return at >= 0 ? ids.length - at : ids.includes('-' + id) ? -1 : 0; } : null);
 
-function trySet(list: string[]) {
+export function trySet(list: string[]) {
   for (const s of list) { const [path, v] = s.split('=') as [string, string], keys = path.split('.'), key = keys.pop()!; let at = SETTINGS as unknown as Record<string, unknown>; for (const k of keys) at = at?.[k] as Record<string, unknown>; if (typeof at?.[key] !== 'number') throw new Error(`no number at ${path}`); at[key] = +v!; }
 }
 
