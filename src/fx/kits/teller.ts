@@ -28,8 +28,8 @@ const dart: Spec = { kind: P.Spark, color: [2.4, 1.6, 0.42], life: 0.26, size: 0
 /** Bees that are knocked off or fly away: black, falling upwards. */
 const stray: Spec = { kind: P.Drop, color: BODY, life: 0.7, size: 0.05, end: 0.03, gravity: -1.6, drag: 1.4, wobble: 0.7, vary: 0.4, soft: 0.08 };
 const inward: Spec = { ...stray, life: 0.6, size: 0.056, end: 0.04, gravity: 0, drag: 0.1, wobble: 0.35 };
-const inGold: Spec = { ...dart, life: 0.5, size: 0.026, gravity: 0, drag: 0.1, stretch: 0.05 };
-const cloud: Spec = { kind: P.Smoke, color: [0.62, 0.68, 0.78], life: 1.8, size: 0.5, end: 1.3, gravity: -0.1, drag: 1.5, spin: 0.5, cover: 0.4, wobble: 0.35, soft: 0.6 };
+const inGold: Spec = { ...dart, life: 0.5, size: 0.024, gravity: 0, drag: 0.1, stretch: 0.026 };
+const cloud: Spec = { kind: P.Smoke, color: [0.44, 0.54, 0.74], life: 1.8, size: 0.5, end: 1.3, gravity: -0.1, drag: 1.5, spin: 0.5, cover: 0.36, wobble: 0.35, soft: 0.6 };
 const whiff: Spec = { ...cloud, life: 0.8, size: 0.16, end: 0.62, cover: 0.42 };
 const cling: Spec = { ...cloud, life: 1.1, size: 0.1, end: 0.34, gravity: -0.7, cover: 0.3, soft: 0.2 };
 const drip: Spec = { kind: P.Drop, color: [0.95, 0.52, 0.06], life: 0.75, size: 0.055, end: 0.035, gravity: 11, drag: 0.6, vary: 0.5, soft: 0.08 };
@@ -207,15 +207,15 @@ export const teller: KitFx = {
       if (k <= 0.02) continue;
       const t = g.world.deref(ribbons.ref[i]!), there = ribbons.there[i]! === 1 && t >= 0, body = there ? Motion.radius[t]! : 0.4, tall = there ? tallOf(t) : 0.7;
       const x = there ? lerp(Transform.px[t]!, Transform.x[t]!, alpha) : ribbons.x[i]!, z = there ? lerp(Transform.pz[t]!, Transform.z[t]!, alpha) : ribbons.z[i]!, y = there ? Transform.y[t]! : 0;
-      w[0] = x; w[1] = y + (there ? tall * 0.55 : 1); w[2] = z; w[3] = there ? body + 0.18 : 0.36; w[4] = there ? tall * 0.42 : 0.24; w[5] = Math.round(34 * k); w[6] = 0.17 + i * 0.29; w[7] = 6.5; w[8] = w[9] = w[10] = 0;
+      w[0] = x; w[1] = y + (there ? tall * 0.55 : 1); w[2] = z; w[3] = there ? body + 0.3 : 0.36; w[4] = there ? tall * 0.42 : 0.24; w[5] = Math.round(40 * k); w[6] = 0.17 + i * 0.29; w[7] = 6.5; w[8] = w[9] = w[10] = 0;
       if (!there && t >= 0) { const dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1; w[8] = dx / d; w[9] = dz / d; w[10] = 1; }
       swarm(fx); shed(fx, there ? 34 : 80);
-      p.show(P.Glow, GOLD, 0.12 * k, x, w[1]!, z, 0, 1, 0, 0.8, 0.8, 0.6, 0.4);
+      p.show(P.Glow, GOLD, 0.07 * k, x, w[1]! + 0.3, z, 0, 1, 0, 0.7, 0.7, 0.6, 0.4);
       if (there) {
         // The ribbon itself, wound twice about him, its ends lifting.
         const a = fx.time * 1.6 + i;
-        fx.arcs.show(A.Blade, CRAPE_BLACK, 1, 1, x, y, z, a, 0, TAU * 1.1, body + 0.16, tall * 0.52, body + 0.18, tall * 0.7, 0.16, 0.12, 1.02, 60, k, 0.2);
-        fx.arcs.show(A.Blade, CRAPE_BLACK, 1, 1, x, y, z, a + 2.4, 0, TAU * 0.95, body + 0.2, tall * 0.3, body + 0.26, tall * 0.46, -0.2, 0.14, 1.02, 60, k, 0.6);
+        fx.arcs.show(A.Blade, CRAPE_BLACK, 1, 1, x, y, z, a, 0, TAU * 1.1, body + 0.05, tall * 0.56, body + 0.1, tall * 0.74, 0.2, 0.12, 1.02, 60, k, 0.2);
+        fx.arcs.show(A.Blade, CRAPE_BLACK, 1, 1, x, y, z, a + 2.4, 0, TAU * 0.9, body + 0.07, tall * 0.4, body + 0.2, tall * 0.54, -0.26, 0.14, 1.02, 60, k, 0.6);
       }
       if (i === 0 || there) fx.lights.hold(3900 + i, x, y + tall + 0.4, z, GOLD, 0.6 * k, 3.2, LightFlag.NoShadow);
     }
