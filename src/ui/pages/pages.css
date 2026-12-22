@@ -261,7 +261,7 @@
 .knack.at { outline: .2rem solid var(--bone); outline-offset: .1rem; z-index: 1; }
 .knack .wicks { display: flex; gap: .2rem; } .wickstep { width: 1.25rem; height: 2.35rem; overflow: visible; } .wickstep .lit { opacity: 0; } .wickstep .wax { fill: #5a5040; } .wickstep.on .lit { opacity: 1; } .wickstep.on .wax { fill: #ecd9ae; } .wickstep.on { filter: drop-shadow(0 0 .5rem rgba(255,140,50,.8)); }
 .pages .pg-craft .go { justify-content: space-between; } .pg-craft .go .lk-btn .lk-price { margin-left: .6rem; } .pg-craft .go .sure { color: #ffd9a0; } .pages .pg-craft .keys { color: var(--faint); font-size: var(--t-xs); text-align: center; }
-.pages .toyears { position: absolute; right: 26rem; top: calc(var(--pad) + 1.4rem); z-index: 3; }
+.pages .toyears { position: absolute; right: 29rem; top: calc(var(--pad) + 1.4rem); z-index: 3; }
 @media (max-height: 800px) { .knack .then { display: none; } .knack.at .then { display: block; } .knack.at .now { display: none; } .knack { min-height: 7rem; } .knack.some.all.at .now { display: block; } }
 /* The rail over her keepsakes says what they are, so the title need not. */
 .pages .pg-keepsakes .whose h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .pages .pg-keepsakes .top { margin-bottom: min(1rem, 1vh); } .pages .pg-keepsakes .aside { font-size: 2.2rem; color: var(--bone); }
