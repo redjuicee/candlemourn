@@ -4,7 +4,7 @@
  */
 import type { Patch, Shot } from './skills.ts';
 
-export const BIDDER = { hp: 112, hpPerLevel: 17, speed: 5.4 } as const;
+export const BIDDER = { hp: 130, hpPerLevel: 20, speed: 5.4 } as const;
 
 /** The left button, by blow: a rap, a rap, and a push with both hands. */
 export const KNOCK = {
@@ -19,12 +19,12 @@ export const KNOCK = {
   flame: 3.5, flameRest: 0.5,
   start: 1.9, memory: 0.7,
   /** Whoever is knocked is named for this long: they all go for that one, from this far, and hit it this much harder. */
-  named: 6, nameReach: 15, harder: 1.2,
+  named: 6, nameReach: 15, harder: 1.1,
 } as const;
 
 /** A guest. Health is a share of hers, so a coat of hers keeps them warm too; what they do grows with her power. */
 export const GUEST = {
-  hp: 1, armor: 0.1, radius: 0.36, mass: 1.6, poise: 0.5,
+  hp: 1, armor: 0.35, radius: 0.36, mass: 1.6, poise: 0.5,
   /** Metres a second: beside her, after somebody, and left behind. The clips are drawn at these speeds. */
   walk: 1.6, run: 5.9, hurry: 7.4, walkClip: 1.5, runClip: 5,
   /** One blow: seconds until it lands and until it is over, then the rest, least and most. `room`: the gap between two skins at which it begins and may still land. */
@@ -62,7 +62,7 @@ export const RANKS = {
 export const HORSE = {
   cost: 26, cooldown: 12, contact: 0.3, total: 0.65,
   /** Comes out this far behind her and runs this far past her. */
-  behind: 3, length: 14, speed: 17, width: 1.25, damage: 46, push: 9, stun: 0.45, fade: 0.35, clip: 11,
+  behind: 3, length: 14, speed: 17, width: 1.25, damage: 36, push: 9, stun: 0.45, fade: 0.35, clip: 11,
 } as const;
 
 export const VILLAGE = {

@@ -63,7 +63,7 @@ Hum: a mark on a body, 0 to 3, that fades 5 s after the last. Kept in the kit's 
 
 The company is the class. **Guests** are Fighters on her side (`ModelId.Guest`), with health, a walk and a blow of their own.
 
-- **Knock** (left). A rap with the staff, 2.6 m, two and a push. Weak. Whoever is knocked is *named* for 6 s: every guest goes for that one, and hits it 30% harder. Feeds Flame.
+- **Knock** (left). A rap with the staff, 2.6 m, two and a push. Weak. Whoever is knocked is *named* for 6 s: every guest goes for that one, and hits it 10% harder. Feeds Flame.
 - **Ask** (right, 20). A guest comes out of the dark beside her. Four at most, and stays until he falls; a fifth ask heals them all instead. She begins the night with two.
 - **Lift Together** (Q). All guests rush where she points and heave: 2.6 m, thrown up and stunned for a second. More of them, more damage. None there: the staff's own small blow.
 - **Close Ranks** (W). 4 s: the guests stand round her and take 80% of what is meant for her, and are 50% harder to hurt.

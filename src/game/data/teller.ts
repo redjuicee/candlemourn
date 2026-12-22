@@ -11,14 +11,14 @@ export const TELLER = { hp: 96, hpPerLevel: 14, speed: 5.4 } as const;
 export const BEE = {
   speed: 17, touch: 0.34, turn: 5, turnMore: 40, height: 1.15,
   /** The little sting that stays, per second. It starts again with every bee and never adds up. */
-  sting: 2, stingFor: 2, stingEvery: 0.5,
+  sting: 5, stingFor: 3, stingEvery: 0.5,
   /** One that has lost whoever it was meant for looks for another one this near. */
   look: 3.2,
 } as const;
 
 /** Tell, by knock. */
 export const TELL = {
-  damage: [7, 7, 5.5] as readonly number[], bees: [1, 1, 3] as readonly number[],
+  damage: [5, 5, 3.6] as readonly number[], bees: [1, 1, 3] as readonly number[],
   /** Flame for each bee that arrives. */
   flame: [2.2, 2.2, 0.9] as readonly number[],
   push: [1.2, 1.2, 1.6] as readonly number[],
@@ -26,7 +26,7 @@ export const TELL = {
   /** How far they fly, and from where she begins by herself. */
   reach: 9.5, start: 7.5, memory: 0.7,
   /** The bees of the third knock leave this far apart (radians), and the ones after the first go to others within `beside` of the one she means. */
-  fan: 0.5, beside: 2.6,
+  fan: 0.5, beside: 3.2,
 } as const;
 
 export const SMOKE = {
@@ -55,7 +55,7 @@ export const HONEY = {
 } as const;
 
 export const CRAPE = {
-  cost: 26, cooldown: 11, reach: 10.5, life: 5, dps: 12, every: 0.25,
+  cost: 26, cooldown: 11, reach: 10.5, life: 5, dps: 9, every: 0.25,
   /** Those who stand this near to him get this share of it. */
   near: 1.3, share: 0.5,
   /** When he is finished: seconds added, how often it moves on, how far, and how fast it flies there. */

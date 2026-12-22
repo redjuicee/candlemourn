@@ -13,17 +13,22 @@ import { OSMER_STATS } from '../../src/game/data/enemies.ts';
 import { CHANGE, DEATH, NIGHT, PENNIES, STRENGTHEN, TRADE } from '../../src/game/data/home.ts';
 import { DROPS } from '../../src/game/data/items.ts';
 import { STEP, Where, type Game, type Item } from '../../src/game/game.ts';
-import { NpcId, SLOT_COUNT } from '../../src/game/ids.ts';
+import { CLASS_KEYS, NpcId, SLOT_COUNT } from '../../src/game/ids.ts';
 import { buyPrice, sellPrice, strengthenPrice } from '../../src/game/keepsakes.ts';
 import { Simulation } from '../../src/game/run.ts';
-import { nextNight, newSave, readSave, toSave, type Save } from '../../src/game/save.ts';
+import { newSave, nextNight, readSave, toSave, type Save } from '../../src/game/save.ts';
 import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
 import { answerAll } from '../../src/game/asked.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
+import * as bidderData from '../../src/game/data/bidder.ts';
+import * as ringerData from '../../src/game/data/ringer.ts';
+import * as sextonData from '../../src/game/data/sexton.ts';
+import * as tellerData from '../../src/game/data/teller.ts';
+import { kitFor } from '../../src/game/player/kits/index.ts';
 import { Bot } from './player.ts';
-import { classOf, kitOf } from './kits.ts';
+import { classNamed } from './kits.ts';
 import { PROFILES } from './profiles.ts';
 import { Recorder, type Ending } from './recorder.ts';
 import { pct } from './summary.ts';
@@ -34,7 +39,9 @@ import { pct } from './summary.ts';
  * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things.
  */
 const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1 };
-const SETTINGS = { PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
+/** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
+const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
+const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
 
 export interface Night {
   night: number; ending: Ending; seconds: number; boss: number; tries: number; deaths: number;
@@ -53,16 +60,16 @@ export interface Night {
 }
 
 let last: Game | null = null;
-export function campaign(who: string, seed: number, nights: number, as = 'mourner'): Night[] {
+export function campaign(who: string, seed: number, nights: number, cls = 0): Night[] {
   const out: Night[] = [];
-  let save: Save | null = as === 'mourner' ? null : newSave(classOf(as));
+  let save: Save | null = cls > 0 ? newSave(cls) : null;
   for (let n = 0; n < nights; n++) {
     last?.world.reset();
     const d = generate(seed * 100 + n), g: Game = newGame(d, createLocalNav(d), seed * 100 + n, save), sim = new Simulation(g, systems);
     last = g;
     sim.init();
     const { ps, home, commands: ask } = g;
-    const bot = new Bot(g, PROFILES[who]!, seed * 100 + n, kitOf(as)), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
+    const bot = new Bot(g, PROFILES[who]!, seed * 100 + n), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
     const r: Night = { night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1 };
     let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
 
@@ -138,18 +145,18 @@ function trySet(list: string[]) {
 
 if (!isMainThread && workerData?.economy) {
   trySet(workerData.settings as string[]);
-  parentPort!.on('message', (j: { who: string; seed: number }) => parentPort!.postMessage({ who: j.who, seed: j.seed, nights: campaign(j.who, j.seed, workerData.nights as number, workerData.as as string) }));
+  parentPort!.on('message', (j: { who: string; seed: number }) => parentPort!.postMessage({ who: j.who, seed: j.seed, nights: campaign(j.who, j.seed, workerData.nights as number, workerData.cls as number) }));
   parentPort!.postMessage('ready');
 } else if (process.argv[1]?.endsWith('economy.ts')) {
   const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
-  const settings = arg('set', '').split(',').filter(Boolean), nights = Number(arg('nights', '5')), whos = arg('who', 'careless,average,good').split(','), as = kitOf(arg('class', 'mourner')).name;
+  const settings = arg('set', '').split(',').filter(Boolean), nights = Number(arg('nights', '5')), whos = arg('who', 'careless,average,good').split(','), cls = classNamed(arg('class', 'mourner'));
   if (settings.length) console.log(`Trying: ${settings.join(', ')}`);
   const jobs = Array.from({ length: Number(arg('seeds', '12')) }, (_, i) => whos.map((who) => ({ who, seed: i + 1 }))).flat(), done: { who: string; seed: number; nights: Night[] }[] = [];
   let next = 0;
   // Stopped early, it still tells what it has.
   process.on('SIGTERM', () => { report(); process.exit(0); });
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), jobs.length) }, () => new Promise<void>((ok, fail) => {
-    const w = new Worker(new URL(import.meta.url), { workerData: { economy: true, settings, nights, as } });
+    const w = new Worker(new URL(import.meta.url), { workerData: { economy: true, settings, nights, cls } });
     w.on('error', fail);
     w.on('message', (m) => { if (m !== 'ready') done.push(m); if (next < jobs.length) w.postMessage(jobs[next++]); else { void w.terminate(); ok(); } });
   })));

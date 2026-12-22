@@ -101,7 +101,7 @@ test('shift: from where she stands, towards the pointer, and into nothing as wel
   const { g, p, run } = room(), e = post(g, 20, 28), from = g.events.head;
   press(g, Button.Stand | Button.Move, 20, 27.5); run(1);
   assert.ok(count(g, from, Ev.Cast, SkillId.Tell) >= 2); assert.equal(Transform.z[p], 20); assert.equal(Transform.x[p], 20); assert.ok(lost(e) > 0);
-  g.input.aimX = 8; g.input.aimZ = 20; run(3); const hp = Health.hp[e]!; run(1.2); release(g, Button.Stand | Button.Move); run(3);
+  g.input.aimX = 8; g.input.aimZ = 20; run(BEE.stingFor + 1.5); const hp = Health.hp[e]!; run(1.2); release(g, Button.Stand | Button.Move); run(3);
   assert.equal(Health.hp[e], hp); assert.equal(g.world.query(Transform, Projectile).count, 0);
 });
 
@@ -131,7 +131,7 @@ test('Skep: stands nine seconds, sends two bees a second, two at most; the smoke
   tap(g, Button.Q, 21, 20); run(1); assert.equal(hivesOf(g), 1); near(g.ps.flame, 100 - SKEP.cost);
   assert.ok(lost(e) > 0); assert.equal(lost(f), 0);
   tap(g, Button.Second, 20, 24); run(0.6); const was = lost(e); run(2);
-  assert.ok(lost(f) > 2 * SKEP.damage); assert.ok(lost(e) - was < SKEP.damage * 2.2);
+  assert.ok(lost(f) > 2 * SKEP.damage); assert.ok(lost(e) - was < SKEP.damage * 2.2 + BEE.sting * BEE.stingFor);
   g.ps.cooldown.fill(0); g.ps.flame = 100; tap(g, Button.Q, 21, 20); run(0.6); assert.equal(hivesOf(g), 2);
   g.ps.cooldown.fill(0); tap(g, Button.Q, 21, 20); run(0.6); assert.equal(hivesOf(g), 2);
   run(SKEP.life + 0.5); assert.equal(hivesOf(g), 0);
@@ -183,7 +183,7 @@ test('Hester Fenn\'s key sends one more; the bonnet leaves a hive; the ring mend
   const { g, p, run } = room(); plain(g);
   g.ps.effects |= EffectBit.moreBees;
   const e = post(g, 26, 20); tap(g, Button.Move, 26, 20, e); run(0.6); tap(g, Button.Move, 20, 20.1); near(lost(e), TELL.damage[0]! * 2);
-  run(3); g.ps.effects = EffectBit.newHive; Health.hp[e] = 5; tap(g, Button.E, 26, 20, e); run(1.2); assert.equal(hivesOf(g), 1); run(SKEP.smallLife); assert.equal(hivesOf(g), 0);
+  run(BEE.stingFor + 1); g.ps.effects = EffectBit.newHive; Health.hp[e] = 2; tap(g, Button.E, 26, 20, e); run(1.2); assert.equal(hivesOf(g), 1); run(SKEP.smallLife + 0.5); assert.equal(hivesOf(g), 0);
   g.ps.effects = EffectBit.winterHoney; Health.hp[p] = 50; tap(g, Button.W, 20.2, 20); run(3);
   assert.ok(Health.hp[p]! > 50 + Health.max[p]! * HONEY.mends * 1.8 && Health.hp[p]! < 50 + Health.max[p]! * HONEY.mends * 3);
 });

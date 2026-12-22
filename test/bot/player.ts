@@ -2,14 +2,13 @@
  * The test player. It writes `g.input` and calls `g.commands`, nothing else, and it acts on what `Eyes` can see,
  * late and slightly off, the way a person does. It has its own random numbers so that it never disturbs the game's.
  */
-import { smoked } from '../../src/game/player/kits/teller.ts';
 import { Rng } from '../../src/core/math.ts';
 import { Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
 import { PLAYER } from '../../src/game/data/skills.ts';
-import { ModelId, SkillId } from '../../src/game/ids.ts';
+import { Bar, ModelId } from '../../src/game/ids.ts';
 import { Eyes } from './eyes.ts';
-import { KITS, type Kit, type Moment, type Use } from './kits.ts';
+import { BUTTON_AT, HABITS, said, type Habits, type Moment, type Use } from './kits.ts';
 import type { Profile } from './profiles.ts';
 
 const BODY = 0.45;
@@ -22,7 +21,8 @@ export class Bot {
   readonly g: Game;
   readonly p: Profile;
   readonly eyes: Eyes;
-  readonly kit: Kit;
+  /** How this class is played, and what the game says about it. */
+  readonly kit: Habits; private readonly own: ReturnType<typeof said>;
   readonly rng: Rng;
   /** What it is doing now, for traces and for saying where it got stuck. */
   doing = 'start';
@@ -53,6 +53,11 @@ export class Bot {
   private mode: 'none' | 'walk' | 'fight' = 'none'; private clickAt = 0;
   private reactAt = 0;
   private evadeUntil = 0;
+  /** Until when she backs off, once she has begun. */
+  private turnRound = 0;
+  /** Until when she stands her ground, after giving some of it. */
+  private stayUntil = 0;
+  private cameOut = false;
   /** The skill that is being held down, and since when. */
   private holding: Use | null = null; private holdSince = 0;
   /** Holding back Flame for the great one. Decided once each time it comes back. */
@@ -69,8 +74,8 @@ export class Bot {
   private wayKey = ''; private wayAt = 0;
   private walkX = 0; private walkZ = 0; private walkAt = 0; private freeUntil = 0;
 
-  constructor(g: Game, profile: Profile, seed: number, kit: Kit = KITS['mourner']!) {
-    this.g = g; this.kit = kit; this.p = profile; this.eyes = new Eyes(g); this.rng = new Rng(seed * 7919 + profile.name.length * 104729);
+  constructor(g: Game, profile: Profile, seed: number) {
+    this.g = g; this.kit = HABITS[g.ps.cls]!; this.own = said(g.ps.cls); this.p = profile; this.eyes = new Eyes(g); this.rng = new Rng(seed * 7919 + profile.name.length * 104729);
     for (let i = 0; i < g.level.lamps.length; i++) this.order.splice(this.rng.int(0, i + 1), 0, i);
   }
 
@@ -86,6 +91,10 @@ export class Bot {
     if (g.ps.dead || g.level.state === 'dead') { this.dead(); return; }
     this.deadAt = -1;
     if (me < 0) return;
+    // Through a door the button that was down leads nowhere: she lets go and clicks anew.
+    if (g.home.passing > 0) { this.held = 0; this.mode = 'none'; this.cameOut = g.home.inside; }
+    // Out of the house, a few steps straight on first: whoever turns along the wall at once walks in again.
+    else if (this.cameOut && !g.home.inside) { this.cameOut = false; const r = Transform.rot[me]!; this.moveTo(Transform.x[me]! + Math.sin(r) * 2, Transform.z[me]! + Math.cos(r) * 2); this.evadeUntil = g.time + 0.4; }
     if (g.time >= this.nextLook) { this.nextLook = g.time + this.p.think * this.rng.range(0.7, 1.3); this.think(); }
     // The hand follows a moving target between looks.
     const t = g.world.deref(this.target);
@@ -121,7 +130,7 @@ export class Bot {
     if (g.time < this.evadeUntil) return;
 
     // 2. Flesh.
-    if (hp < p.healAt && g.ps.chrism > 0 && this.ready(SkillId.Chrism)) { this.press |= Button.Drink; this.nextLook = g.time + this.delay(); }
+    if (hp < p.healAt && g.ps.chrism > 0 && this.ready(Bar.Drink)) { this.press |= Button.Drink; this.nextLook = g.time + this.delay(); }
 
     // 3. The dead.
     let target = -1, best = Infinity, near3 = 0, near7 = 0, cx = 0, cz = 0;
@@ -150,18 +159,23 @@ export class Bot {
       }
     }
 
-    // 5. Too hurt to trade blows.
-    if (fighting && hp < p.retreat && g.ps.chrism === 0 && near7 > 0 && boss < 0) {
+    // 5. Too hurt to trade blows. Nobody runs for ever, for nothing gets better by it: after a few seconds she turns round.
+    if (hp >= p.retreat || g.time > this.turnRound + 8) this.turnRound = g.time + 4;
+    if (fighting && hp < p.retreat && g.time < this.turnRound && g.ps.chrism === 0 && near7 > 0 && boss < 0) {
       const ax = x - cx / near7, az = z - cz / near7, l = Math.hypot(ax, az) || 1;
       const last = this.kit.parting;
-      if (last && this.press === 0 && this.ready(last.skill) && this.rng.chance(0.4)) { this.target = g.world.ref(target); this.press |= last.button; this.held = 0; return; }
+      if (last !== undefined && this.press === 0 && this.ready(last) && this.rng.chance(0.4)) { this.target = g.world.ref(target); this.press |= BUTTON_AT[last]!; this.held = 0; return; }
       const s = this.spot(x, z, x + (ax / l) * 4, z + (az / l) * 4);
       if (s) { this.doing = 'back off'; this.moveTo(s.x, s.z); this.evadeUntil = g.time + 0.35; return; }
     }
     if (fighting) { this.fight(target, x, z, near3, near7, cx, cz, false); return; }
     this.holding = null;
 
-    // 6. Nobody about.
+    // 6. Nobody about. Some things are best done now.
+    if (this.kit.uses.some((u) => u.calm) && !g.home.inside && this.rng.chance(p.skills)) {
+      const m = this.moment(-1, x, z, 0, 0), u = this.kit.uses.find((q) => q.calm && this.fits(q, m));
+      if (u) { this.stop(); this.press |= BUTTON_AT[u.at]!; this.nextLook = g.time + 0.5; return; }
+    }
     if (g.time < this.lookUntil) { this.doing = 'look about'; this.stop(); return; }
     this.sortBag();
     this.homeward = -1;
@@ -169,9 +183,25 @@ export class Bot {
     if (this.homeward >= 0) this.door(this.homeward, x, z); else this.walk(x, z);
   }
 
-  private ready(s: number) { const { ps } = this.g; return !!ps.unlocked[s] && ps.cooldown[s]! <= 0 && ps.flame >= ps.cost[s]!; }
+  /** Whether what is at this place on the bar can be used now. */
+  private ready(at: number) { const { ps } = this.g, s = this.own.bar[at]!; return !!ps.unlocked[s] && ps.cooldown[s]! <= 0 && ps.flame >= ps.cost[s]!; }
   private dist(e: number, x: number, z: number) { return Math.hypot(Transform.x[e]! - x, Transform.z[e]! - z); }
   private stop() { this.held = 0; this.target = 0; this.hover = 0; this.walkAt = this.g.time; }
+
+  /** The fight as it is now, with `e` as the one she means, or -1 when there is nobody. */
+  private moment(e: number, x: number, z: number, near: number, wide: number): Moment {
+    const { g } = this, { ps } = g, me = g.player, most = e >= 0 ? Health.max[e]! : 0;
+    return {
+      d: e >= 0 ? this.dist(e, x, z) : Infinity, radius: e >= 0 ? Motion.radius[e]! : 0, most, low: e >= 0 && Health.hp[e]! < most * 0.25, boss: e >= 0 && Model.id[e] === ModelId.Osmer,
+      near, wide, lined: () => (e >= 0 ? this.lined(e, x, z) : 0), hp: Health.hp[me]! / Health.max[me]!, danger: this.eyes.threatened(x, z, 0.25) > 0,
+      flame: ps.flame, spare: ps.flame - this.p.reserve, cost: 0, save: false, g, foe: e,
+    };
+  }
+  private fits(u: Use, m: Moment) {
+    if (!this.ready(u.at)) return false;
+    m.cost = this.g.ps.cost[this.own.bar[u.at]!]!;
+    return u.when(m);
+  }
 
   private fight(e: number, x: number, z: number, near3: number, near7: number, cx: number, cz: number, stand: boolean) {
     const { g, p } = this, { ps } = g, ref = g.world.ref(e), d = this.dist(e, x, z), boss = Model.id[e] === ModelId.Osmer;
@@ -181,34 +211,40 @@ export class Bot {
     const fresh = this.target !== ref; this.target = ref;
     // A slow or careless hand misses small bodies: then the click lands on the floor beside them.
     this.hover = Math.hypot(this.errX, this.errZ) < Motion.radius[e]! + 0.45 ? ref : 0;
-    const spare = ps.flame - p.reserve;
 
-    const most = Health.max[e]!, m: Moment = { d, radius: Motion.radius[e]!, most, low: Health.hp[e]! < most * 0.25, boss, near: near3, wide: near7, lined: () => this.lined(e, x, z), flame: ps.flame, spare, cost: 0, save: false, g, foe: e, marked: smoked(g, e) };
+
+    const m = this.moment(e, x, z, near3, near7);
 
     // Hold it for as long as it is worth it.
     const h = this.holding;
     if (h) {
-      if (g.time - this.holdSince < h.hold!.longest && h.hold!.on(m)) { this.held = h.button; return; }
+      if (g.time - this.holdSince < h.hold!.longest && h.hold!.on(m)) { this.held = BUTTON_AT[h.at]!; return; }
       this.holding = null;
     }
-    const great = this.kit.uses.find((u) => u.great), there = !!great && !!ps.unlocked[great.skill] && ps.cooldown[great.skill]! <= 0;
+    const great = this.own.bar[Bar.R]!, there = !!ps.unlocked[great] && ps.cooldown[great]! <= 0;
     if (there !== this.greatWas) { this.greatWas = there; this.saving = there && this.rng.chance(p.skills * 0.8); }
     m.save = this.saving && (boss || near7 >= 6);
     if (this.rng.chance(p.skills)) for (const u of this.kit.uses) {
-      if ((m.save && !u.always) || !this.ready(u.skill)) continue;
-      m.cost = ps.cost[u.skill]!;
-      if (!u.when(m)) continue;
+      if ((m.save && !u.always) || !this.fits(u, m)) continue;
       if (u.aim === 'crowd' && !boss && near7 > 0) { this.target = 0; this.hover = 0; this.aimX = cx / near7; this.aimZ = cz / near7; }
-      this.press |= u.button; this.held = 0;
-      if (u.hold) { this.holding = u; this.holdSince = g.time; this.held = u.button; }
+      this.press |= BUTTON_AT[u.at]!; this.held = 0;
+      if (u.hold) { this.holding = u; this.holdSince = g.time; this.held = BUTTON_AT[u.at]!; }
       return;
     }
-    // Somebody who fights from afar gives ground before the nearest gets to her.
-    if (this.kit.keep > 0 && !stand && d < this.kit.keep * 0.6) {
+    // Somebody who fights from afar gives ground before the nearest gets to her: a few steps, a blow or two, and again. Out of a throng she leaps.
+    if (this.own.start > 4 && !stand && !boss && d < this.own.start * 0.36 && g.time > this.stayUntil) {
+      this.stayUntil = g.time + 1.1;
       const l = d || 1, s = this.spot(x, z, x + ((x - Transform.x[e]!) / l) * 3, z + ((z - Transform.z[e]!) / l) * 3);
-      if (s) { this.doing = 'keep away'; this.moveTo(s.x, s.z); this.evadeUntil = g.time + 0.3; return; }
+      if (s) {
+        this.doing = 'keep away';
+        if (near3 >= 3 && ps.stepCharges > 1 && this.rng.chance(p.skills)) {
+          const far = Math.hypot(s.x - x, s.z - z) || 1;
+          this.held = 0; this.target = 0; this.hover = 0; this.aimX = x + ((s.x - x) / far) * this.own.step; this.aimZ = z + ((s.z - z) / far) * this.own.step; this.press |= Button.Step;
+        } else this.moveTo(s.x, s.z);
+        this.evadeUntil = g.time + 0.3; return;
+      }
     }
-    const reach = this.kit.reach + Motion.radius[e]!;
+    const reach = this.own.start + 0.3 + Motion.radius[e]!;
     if (stand) { this.held = Button.Move | Button.Stand; this.mode = 'none'; return; }
     // Round a corner: walk there rather than into the wall.
     if (d > reach && !g.nav.lineClear(x, z, Transform.x[e]!, Transform.z[e]!, BODY * 0.8)) {
@@ -238,8 +274,8 @@ export class Bot {
     this.target = 0; this.hover = 0;
     if (p.walksOut && onFoot) { this.doing = 'step aside'; this.moveTo(s.x, s.z); this.evadeUntil = g.time + Math.min(0.5, d / PLAYER.speed); return true; }
     if (g.ps.stepCharges > 0 && left < 1.2) {
-      this.doing = 'wickstep'; this.held = 0;
-      const l = d || 1; this.aimX = x + ((s.x - x) / l) * this.kit.step; this.aimZ = z + ((s.z - z) / l) * this.kit.step;
+      this.doing = 'step'; this.held = 0;
+      const l = d || 1; this.aimX = x + ((s.x - x) / l) * this.own.step; this.aimZ = z + ((s.z - z) / l) * this.own.step;
       this.press |= Button.Step; this.evadeUntil = g.time + 0.3; return true;
     }
     if (!p.walksOut) return false;
@@ -375,7 +411,8 @@ export class Bot {
     if (g.time < this.freeUntil) return;
     if (Math.hypot(x - this.walkX, z - this.walkZ) > 0.6) { this.walkX = x; this.walkZ = z; this.walkAt = g.time; }
     else if (g.time - this.walkAt > 1.6) {
-      this.stuckCount++; this.walkAt = g.time; this.freeUntil = g.time + 0.6;
+      // Lets go of the button and clicks anew: an order she has forgotten about may be holding her.
+      this.stuckCount++; this.walkAt = g.time; this.freeUntil = g.time + 0.6; this.mode = 'none';
       const a = this.rng.range(0, Math.PI * 2); this.moveTo(x + Math.sin(a) * 3, z + Math.cos(a) * 3);
       if (this.stuckCount % 3 === 0 && g.ps.stepCharges > 0) this.press |= Button.Step;
       if (/^(loot|chest|words)/.test(q.key) && this.stuckCount % 2 === 0) { this.done.add(q.key); this.goal = null; }

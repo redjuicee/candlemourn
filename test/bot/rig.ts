@@ -34,7 +34,7 @@ export function loadRig(pretend = false): Rig {
     make(seed, level, cls = 0) {
       // Component arrays are shared by every game in the process, so the last one has to be cleared away first.
       last?.world.reset();
-      const d = level ?? dungeon(seed), g = newGame(d, nav(d), seed, cls ? newSave(cls) : null), list: System[] = pretend ? Object.values(standinSystems()) : systems;
+      const d = level ?? dungeon(seed), g = newGame(d, nav(d), seed, cls > 0 ? newSave(cls) : null), list: System[] = pretend ? Object.values(standinSystems()) : systems;
       last = g;
       const sim = new Simulation(g, list);
       sim.init();
