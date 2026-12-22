@@ -191,7 +191,7 @@ def quick_ring():  # She had heard the joke. She let you finish, every time.
     g = gold()
     band(g, 0.74, 0.1, 1.7, xf=T(0, 0.1, -0.2) @ R(68, 'X'))
     # the same stone three times over, and each time it is funnier
-    for i, (x, z, r, k, tl) in enumerate(((-0.44, 0.44, 0.12, 0.9, -24), (-0.1, 0.62, 0.18, 1.8, -5), (0.4, 0.55, 0.28, 3.4, 22))):
+    for i, (x, z, r, k, tl) in enumerate(((-0.44, 0.44, 0.12, 0.2, -24), (-0.1, 0.62, 0.18, 0.55, -5), (0.4, 0.55, 0.28, 1.1, 22))):
         q = T(x, -0.16, z) @ R(tl)
         gm = mat(f'joke{i}', (0.8, 0.16, 0.02), 0.06, vary=0.12, bump=0, coat=1, emit=(1.0, 0.27, 0.03), emit_k=k)
         lathe([(0.001, -r * 0.7), (r, 0.0), (r, r * 0.22), (r * 0.62, r * 0.62), (0.001, r * 0.62)], gm, xf=q, seg=8, sharp=10)
@@ -1025,8 +1025,8 @@ def thorpe_cap():  # You could tell what was for supper by it.
     bow(r, x @ T(0.3, -0.62, -0.22) @ R(-6), 1.0, 0.36)
     # beetroot, gravy, a leaf of something
     for px, pz, rr, rgb in ((-0.34, 0.34, 0.13, (0.42, 0.02, 0.08)), (-0.12, 0.2, 0.07, (0.42, 0.02, 0.08)), (0.4, 0.42, 0.1, (0.34, 0.15, 0.03)), (0.2, 0.58, 0.055, (0.34, 0.15, 0.03))):
-        d = math.sqrt(max(0.05, 0.83 ** 2 - px ** 2 - max(0, pz - 0.16) ** 2 * 1.0))
-        ball(rr, mat(f'stain{rgb[0]}', rgb, 0.8, bump=0), xf=x @ T(px, -d * 0.93, pz) @ R(math.degrees(math.atan2(px, d)), 'Z') @ R(-30 * max(0, pz - 0.1) * 2, 'X'), sy=0.16, bumps=0.2, seg=18)
+        d = 1.05 * math.sqrt(max(0.02, float(np.interp(-pz, [-z_ for _, z_ in prof[:30]], [r_ for r_, _ in prof[:30]])) ** 2 - px ** 2))
+        ball(rr, mat(f'stain{rgb[0]}', rgb, 0.8, bump=0), xf=x @ T(px, -d * 0.93, pz) @ R(math.degrees(math.atan2(px, d)), 'Z') @ R(-30 * max(0, pz - 0.1) * 2, 'X'), sy=0.35, bumps=0.2, seg=18)
     gr = mat('parsley', (0.12, 0.26, 0.05), 0.6)
     for a in (-50, 0, 50):
         ball(0.07, gr, xf=x @ T(-0.52, -0.62, 0.52) @ R(a) @ T(0, 0, 0.08), sy=0.35, seg=12, bumps=0.2)
@@ -1193,7 +1193,7 @@ def pellow_ring():  # Kept in the box. The box was the everyday one.
     # the ring, standing in it, good as new
     s = x @ T(0, -0.12, 0.34)
     ring(0.42, 0.065, gold(), xf=s @ R(80, 'X'), wide=1.2, n=100)
-    gm = mat('sapph', (0.05, 0.16, 0.6), 0.04, vary=0.1, bump=0, coat=1, emit=(0.1, 0.3, 1.0), emit_k=0.9)
+    gm = mat('sapph', (0.05, 0.16, 0.6), 0.04, vary=0.1, bump=0, coat=1, emit=(0.1, 0.3, 1.0), emit_k=0.12)
     lathe([(0.001, -0.16), (0.17, 0.0), (0.17, 0.05), (0.1, 0.11), (0.001, 0.11)], gm, xf=s @ T(0, -0.06, 0.52), seg=8, sharp=10)
     for i in range(4):
         a = i * PI / 2 + PI / 4
@@ -1231,7 +1231,7 @@ def pellow_brooch():  # She was going to wear it. She was waiting for a nice day
     tube([(-0.76, 0.2, -0.72), (0.4, 0.2, -0.8)], 0.014, gold(), n=4, seg=6)
     g = gold()
     x = T(-0.05, 0, 0.02)
-    bl, cl = mat('sapph', (0.05, 0.16, 0.6), 0.04, vary=0.1, bump=0, coat=1, emit=(0.1, 0.3, 1.0), emit_k=0.6), mat('pearl', (0.85, 0.78, 0.7), 0.12, vary=0.03, bump=0, coat=1, sss=0.3)
+    bl, cl = mat('sapph', (0.05, 0.16, 0.6), 0.04, vary=0.1, bump=0, coat=1, emit=(0.1, 0.3, 1.0), emit_k=0.1), mat('pearl', (0.85, 0.78, 0.7), 0.12, vary=0.03, bump=0, coat=1, sss=0.3)
     # a sun, for the day
     for i in range(16):
         a = i * 22.5

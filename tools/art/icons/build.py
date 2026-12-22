@@ -97,7 +97,7 @@ def pack():
             sheet[y * CELL:(y + 1) * CELL, x * CELL:(x + 1) * CELL] = c
             index[g][n] = [x, y]
             i += 1
-    lib.to_image(sheet).save(os.path.join(PUBLIC, 'atlas.webp'), quality=92, method=6, alpha_quality=100)
+    lib.to_image(sheet).save(os.path.join(PUBLIC, 'atlas.webp'), quality=90, method=6, alpha_quality=90)
     if os.path.exists(os.path.join(OUT, 'title.npz')):
         import title
         z = np.load(os.path.join(OUT, 'title.npz'))
