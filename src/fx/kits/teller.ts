@@ -167,7 +167,7 @@ export const teller: KitFx = {
     }
     // Honey: runs out thick, lies there and shines; it never burns.
     const out = smooth(0, 0.35, age), k = smooth(0, 0.7, left);
-    fx.decals.push(D.Puddle, x, y, z, r * (0.4 + 0.6 * out), 0, 1, 0, HONEY, 0.75 * k, 0.94 * k, 0.32, id);
+    fx.decals.push(D.Puddle, x, y, z, r * (0.4 + 0.6 * out), 0, 1, 0, HONEY, 0.75 * k, 0.94 * k, 0.32, id, 2);
     fx.decals.push(D.Glow, x, y, z, r * 0.95 * out, 0, 1, 0, HONEY, 0.08 * k, 0, 0, id);
     if (rnd() < fx.dt * 5 * p.share) p.spawn(fleck, x + spread(r * 0.65), y + 0.08, z + spread(r * 0.65), 0, 0.25, 0);
     w[0] = x; w[1] = y + 0.35; w[2] = z; w[3] = r * 0.7; w[4] = 0.12; w[5] = 6; w[6] = id; w[7] = 1.4; w[8] = w[9] = w[10] = 0;

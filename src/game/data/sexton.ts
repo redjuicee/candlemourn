@@ -39,7 +39,7 @@ export const GRAVE = {
   /** The last moment, in which it closes and holds nobody any more; and how long it takes to open. */
   closing: 0.3, opening: 0.22,
   /** Half the width of the pit in ModelId.Grave at scale 1. */
-  modelRadius: 1.9,
+  modelRadius: 0.78,
 } as const;
 
 export const STONE = {

@@ -180,16 +180,22 @@ def bell_frame():
     return b, P, swing, []
 
 def grave():
-    b = still(); P = []; c = 26; th = np.arange(c) / c * 2 * pi; q4 = lambda t: 1 / (np.abs(np.sin(t)) ** 3.2 + np.abs(np.cos(t)) ** 3.2) ** (1 / 3.2); dirs = np.stack([np.sin(th), 0 * th, np.cos(th)], 1) * q4(th)[:, None]; R = []
-    for i, (r, h, j) in enumerate(((.0, .010, 0), (.45, .010, 0), (.69, .014, .02), (.735, .085, .04), (.80, .165, .10), (.90, .175, .16), (1.02, .080, .18), (1.14, .004, .16))): a = noise(dirs * 2.1 + V(0, i * .25, 0), 1.7, 5) - .5; e = noise(dirs * 4.2 + V(0, i * .4, 3), 1.6, 9) - .5; R.append(dirs * (r * (1 + j * a))[:, None] + V(0, 1, 0) * (h * (1 + 1.1 * e * (h > .05)))[:, None])
-    g = rg.grid(np.array(R), closed=True, deg=34); rg.weld(g); up = np.einsum('ij->i', np.cross(g.v[g.f[:, 1]] - g.v[g.f[:, 0]], g.v[g.f[:, 2]] - g.v[g.f[:, 0]])[:, 1:2]).sum(); g = g if up > 0 else g.flipped(); r = np.hypot(g.v[:, 0], g.v[:, 2]) / q4(np.arctan2(g.v[:, 0], g.v[:, 2])); y = g.v[:, 1]
-    g.paint(EARTH * 1.5, .95).mottle(7, .55, 7).edges(1.3, .6); g.mix(V(.14, .10, .07), smooth(.55, .75, fbm(g.v, 11, 3)) * .5); g.shade(np.interp(r, [0, .60, .70, .76, .84], [.012, .03, .16, .55, 1.])); g.mix(TURF * 1.3, smooth(.90, 1.02, r) * smooth(.36, .55, fbm(g.v, 6, 2)) * .9); g.ao_floor = 0.; P.append(g)
-    for a, s in ((.4, 1.), (1.3, .8), (2.5, 1.1), (3.6, .9), (4.5, 1.05), (5.6, .85)):   # cut sods, grass side up
-        k = V(sin(a), 0, cos(a)) * q4(a) * .93 + V(0, .150, 0); o = rg.lathe([(0, .055), (.10, .055), (.125, .035), (.12, -.05), (0, -.05)], 6, deg=35); o.v = o.v * V(1.3 * s, 1, .85 * s); o.moved(rg.ry(a * 57 + 40 * s) @ rg.rx(10 * cos(a * 3)), k); o.paint(EARTH * 1.1, .95).mottle(12, .4, 5); o.mix(TURF * 2.0, smooth(.0, .5, o.vnormals()[:, 1]) * .95); P.append(o)
+    b = still(); P = []; c = 36; th = np.arange(c) / c * 2 * pi; q4 = lambda t: 1 / (np.abs(np.sin(t)) ** 3.2 + np.abs(np.cos(t)) ** 3.2) ** (1 / 3.2); dirs = np.stack([np.sin(th), 0 * th, np.cos(th)], 1) * q4(th)[:, None]; R = []
+    # The bank is narrow and broken: it is seen at a little over twice this size.
+    for i, (r, h, j) in enumerate(((.0, .010, 0), (.45, .010, 0), (.69, .014, .03), (.735, .075, .07), (.785, .135, .13), (.85, .130, .2), (.92, .055, .24), (1.0, .003, .26))): a = noise(dirs * 3.4 + V(0, i * .25, 0), 1.7, 5) - .5; e = noise(dirs * 8.5 + V(0, i * .5, 3), 1.6, 9) - .5; R.append(dirs * (r * (1 + j * a))[:, None] + V(0, 1, 0) * (h * (1 + 1.7 * e * (h > .05)))[:, None])
+    g = rg.grid(np.array(R), closed=True, deg=20); rg.weld(g); up = np.einsum('ij->i', np.cross(g.v[g.f[:, 1]] - g.v[g.f[:, 0]], g.v[g.f[:, 2]] - g.v[g.f[:, 0]])[:, 1:2]).sum(); g = g if up > 0 else g.flipped(); r = np.hypot(g.v[:, 0], g.v[:, 2]) / q4(np.arctan2(g.v[:, 0], g.v[:, 2])); y = g.v[:, 1]
+    g.paint(EARTH * 1.35, .97).mottle(16, .8, 7).edges(1.6, .6); g.mix(V(.12, .085, .06), smooth(.5, .7, fbm(g.v, 18, 3)) * .6); g.shade(np.interp(r, [0, .60, .70, .76, .84], [.012, .03, .16, .55, 1.])); g.ao_floor = 0.; P.append(g)
+    rng = np.random.default_rng(11)
+    for n in range(20):   # clods thrown up, every fourth one a sod with its grass
+        a = n / 20 * 2 * pi + rng.uniform(-.12, .12); s = rng.uniform(.6, 1.25); sod = n % 4 == 0; w = rng.uniform(.8, .98)
+        k = V(sin(a), 0, cos(a)) * q4(a) * w + V(0, float(np.interp(w, [.8, .87, .98], [.135, .11, .02])), 0); o = rg.lathe([(0, .042), (.05, .034), (.062, .0), (.04, -.04), (0, -.04)] if not sod else [(0, .036), (.075, .036), (.085, .02), (.07, -.035), (0, -.035)], 5, deg=20)
+        o.v = o.v * V(rng.uniform(.8, 1.4) * s, rng.uniform(.8, 1.2) * s, rng.uniform(.8, 1.2) * s) + (noise(o.v * 30, 1.3, n) - .5)[:, None] * .02; o.moved(rg.ry(rng.uniform(0, 360)) @ rg.rx(rng.uniform(-25, 25)), k); o.paint(EARTH * rng.uniform(.9, 1.5), .95).mottle(24, .6, 5)
+        if sod: o.mix(TURF * 1.5, smooth(.2, .7, o.vnormals()[:, 1]) * .95)
+        P.append(o)
     for p in P: p.skin('root')
     return b, P, frozen, []
 
-CAST = dict(guest=(guest, 1500), horse=(horse, 2500), headstone=(headstone, 600), skep=(skep, 600), bell_frame=(bell_frame, 600), grave=(grave, 600))
+CAST = dict(guest=(guest, 1500), horse=(horse, 2500), headstone=(headstone, 600), skep=(skep, 600), bell_frame=(bell_frame, 600), grave=(grave, 1400))
 
 if __name__ == '__main__':
     a = sys.argv[1:]; out = a[a.index('--preview') + 1] if '--preview' in a else None
