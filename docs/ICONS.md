@@ -1,0 +1,72 @@
+# Interface pictures
+
+Original pictures for the interface, all made by script: the 40 keepsakes, the seven skills and Chrism, four marks for the empty slots, and the title lettering. Nothing is downloaded and nothing is traced.
+
+| File in `public/assets/icons/` | What it is |
+| --- | --- |
+| `atlas.webp` | 52 pictures on a transparent ground, 8 across and 7 down, 128 x 128 each |
+| `atlas.json` | where each one is, by the ids in `src/game/text.ts` |
+| `title.webp` | the word Candlemourn, 1800 pixels wide, on a transparent ground |
+
+## Using the atlas
+
+```json
+{ "image": "atlas.webp", "cell": 128, "cols": 8, "rows": 7,
+  "keepsakes": { "kitchen_snuffer": [0, 0] }, "skills": { "reap": [0, 5] }, "slots": { "snuffer": [0, 6] },
+  "title": { "image": "title.webp", "size": [1800, 500], "flame": [0.38, 0.29] } }
+```
+
+(Shortened. The real numbers are in the file.) Each pair is a column and a row. With the background sized in percent, the same rule works at any size:
+
+```ts
+import atlas from '../../public/assets/icons/atlas.json';   // or fetch it with the other assets
+
+/** Call once per element, when it is made or its keepsake changes. Not every frame. */
+function setIcon(el: HTMLElement, cell: readonly number[]): void {
+  el.style.backgroundImage = `url(${import.meta.env.BASE_URL}assets/icons/${atlas.image})`;
+  el.style.backgroundSize = `${atlas.cols * 100}% ${atlas.rows * 100}%`;
+  el.style.backgroundPosition = `${(cell[0]! / (atlas.cols - 1)) * 100}% ${(cell[1]! / (atlas.rows - 1)) * 100}%`;
+}
+setIcon(slot, atlas.keepsakes.kitchen_snuffer);
+setIcon(button, atlas.skills.lance);
+```
+
+- **Size:** drawn for 48 to 64 CSS pixels, with enough in the file for a screen at double density. Judged at 64 and 48. Below about 32, use the slot marks instead.
+- **Ground:** they expect a dark slot. `radial-gradient(#241e1a, #0e0c0b 70%)` is what they were judged on. A light ground makes the glows look dirty.
+- **Rarity:** not in the picture. Give it to the border of the slot. Cherished keepsakes have fire somewhere in the picture, apart from the Goose Cloak, which has a beak.
+- **Not ready, or not enough Flame:** `filter: grayscale(1) brightness(.45)`. The glow goes grey with the rest.
+- **Slot marks** are one flat bone colour (`#d9cfb8`). At `opacity: .25` they sit well in an empty slot. They also work as a CSS mask.
+- **Load it before the first screen** (`new Image().decode()` behind the loading bar), so that opening the keepsakes panel never waits.
+
+## Using the title
+
+`<img src="…/title.webp" alt="Candlemourn">`, about 60% of the window's width. It is lit from its own candle, so it wants black behind it. `title.flame` is the middle of the flame as fractions of the width and height, if you want a flicker over it: a small radial gradient in `#ff9a3c` with `mix-blend-mode: screen` is enough.
+
+## The style
+
+- **An object on a table at night.** One warm candle to the upper left, cold blue-grey behind on the right, and nothing else. This is `light_rig` in `lib.py`, and every picture uses it.
+- **Whose it was.** The picture shows the line in `text.ts`, not only the name: the egg beside the Kitchen Snuffer, two wedding rings pushed on over the ash handle, one wick out on the Oakes' lamp. The line is quoted beside each function in `keepsakes.py`.
+- **Materials:** bone wax, black iron, old brass, undyed wool. Colour only from flame, or from something that has to be a colour to be itself.
+- **Skills are fire,** because they are things you do. Chrism is the one with no fire in it, only oil, so the heal can be found in a hurry.
+- **Lettering:** strokes of a broad nib held at 30 degrees, drawn in `title.py`, no font. The L is the candle, and the snuffer is already on its way.
+
+## Making them again
+
+Needs Python 3.13 with `bpy` 5.3.1, `numpy`, `scipy`, `scikit-image`, `shapely` and `pillow`. No graphics card.
+
+```
+python3 tools/art/icons/build.py --all            # everything, about three minutes on four cores
+python3 tools/art/icons/build.py daisy_hook reap  # just these, then pack
+python3 tools/art/icons/build.py --pack           # develop and pack again without rendering
+python3 tools/art/icons/sheet.py /tmp/sheet.png   # look at them, large and at 64 and 48 pixels
+node tools/art/icons/check.mjs                    # every id has a picture
+```
+
+| File | Holds |
+| --- | --- |
+| `lib.py` | materials, modelling helpers, light, camera, and turning a render into a picture |
+| `keepsakes.py`, `skills.py`, `marks.py`, `title.py` | the pictures |
+| `sheet.py`, `show.py` | contact sheets: raw renders for the maker, packed and named for everyone else |
+| `build.py` | renders into `tools/art/out/icons` (not in git), then writes `public/assets/icons` |
+
+**A new keepsake:** add a function named after its id to `keepsakes.py`, run `build.py <id>`, look at the sheet, run `check.mjs`. Fit the object in -1 to 1. The crop is automatic.
