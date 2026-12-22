@@ -18,26 +18,28 @@ const run = () => page.evaluate(() => { const { g } = window.candlemourn, r = g.
 /** A page of the browser's own storage, with nothing of the game running in it, to lay a save down in. */
 const lay = async (save) => { await page.goto(`${url().split('?')[0]}favicon.none`, { timeout: 60000 }); await page.evaluate(([k, s]) => { localStorage.clear(); sessionStorage.clear(); if (s) localStorage.setItem(k, s); localStorage.setItem('candlemourn.asked', '1'); }, [KEY, save && JSON.stringify(save)]); };
 const enter = async () => { await loaded(); await page.locator('button.start').waitFor({ state: 'visible', timeout: 90000 }); await wait(300); await press('button.start'); await wait(900); };
-const deeperKept = (was, now) => { need(JSON.stringify(was.gifts) === JSON.stringify(now.gifts), `kindnesses were ${was.gifts}, are ${now.gifts}`); need(now.level === was.level, `level was ${was.level}, is ${now.level}`); };
+/** On the first level nobody puts a candle out but by the shortcuts here: the page then takes her for as good as whoever does (save.ts). */
+const deeperKept = (was, now) => { need(JSON.stringify(was.gifts) === JSON.stringify(now.gifts), `kindnesses were ${was.gifts}, are ${now.gifts}`); need(now.level === was.level || was.level === 1, `level was ${was.level}, is ${now.level}`); };
 const lampAt = (i) => page.evaluate((i) => window.candlemourn.g.dungeon.lamps[i], i);
 /** To a lamp from six metres off, on foot, and one kindness of three. */
 const lamp = async (i) => {
   await page.evaluate((i) => { const g = window.candlemourn.g, l = g.dungeon.lamps[i]; g.ps.godMode = true; window.J.put(l.x + Math.sin(l.rot) * 6, l.z + Math.cos(l.rot) * 6); }, i);
-  const l = await lampAt(i), n = (await look()).lamps; await walk(l.x, l.z, 1.9, 30, (s) => s.lamps > n); await until('the lamp taking', (s) => s.lamps === n + 1, 25); await wait(1500); await shot(`lamp-${(await run()).area}-${i}`); await clear(13, 60);
-  await kindness();
+  const l = await lampAt(i), n = (await look()).lamps, had = (await run()).gifts.length; await walk(l.x, l.z, 1.9, 30, (s) => s.lamps > n); await until('the lamp taking', (s) => s.lamps === n + 1, 25); await wait(1500); await shot(`lamp-${(await run()).area}-${i}`); await clear(13, 60);
+  await kindness(had);
 };
-const kindness = async () => {
-  const none = await page.evaluate(() => { const n = window.candlemourn.g.run.notice; return !!n && n.condition === 12; }); if (none) return;
-  await until('the dishes', () => page.evaluate(() => window.candlemourn.g.run.offers.length > 0), 20);
-  const o = await page.evaluate(() => { const o = window.candlemourn.g.run.offers[1] ?? window.candlemourn.g.run.offers[0]; return { x: o.x, z: o.z, k: o.kind, n: window.candlemourn.g.run.gifts[o.kind] }; });
-  await clear(8, 30); await click(o.x, 0.3, o.z); await until('having the kindness', () => page.evaluate(([k, n]) => window.candlemourn.g.run.gifts[k] === n + 1, [o.k, o.n]), 25);
+/** One of the dishes, by a click. Standing by one while the last of the dead is seen off takes it as well. */
+const kindness = async (had) => {
+  if (await page.evaluate(() => window.candlemourn.g.run.notice?.condition === 12)) return;
+  const have = () => page.evaluate(() => window.candlemourn.g.run.order.length); const n = had ?? await have();
+  await until('the dishes', async () => (await have()) > n || page.evaluate(() => window.candlemourn.g.run.offers.length > 0), 20); if ((await have()) > n) return; await clear(8, 30);
+  for (let i = 0; i < 4 && (await have()) === n; i++) { const o = await page.evaluate(() => { const s = window.J.state(), far = (o) => Math.hypot(o.x - s.x, o.z - s.z), o = window.candlemourn.g.run.offers.slice().sort((p, q) => far(p) - far(q))[0]; return o && { x: o.x, z: o.z }; }); if (o) await click(o.x, 0.3, o.z); await until('having the kindness', async () => (await have()) > n, 8).catch((e) => { if (i === 3) throw e; }); }
 };
 const dies = async () => {
   const g0 = await run();
   await page.evaluate(() => { const { g, components: C } = window.candlemourn, s = window.J.state(), o = new Float32Array(2); g.ps.godMode = false; C.Health.invuln[g.player] = 0; g.nav.nearestFree(s.x + 1.6, s.z + 1.2, 0.5, o); const e = window.__cm.spawnEnemy(g, [1, 21, 25][g.run.area], o[0], o[1], 0, -1, 'idle', 6); window.__cm.wake(g, e, 0); C.Health.hp[g.player] = 1; });
   await until('dying', (s) => s.dead, 40); return g0;
 };
-const getsUp = async () => { await wait(1500); const b = page.locator('.death button').first(); await b.waitFor({ state: 'visible' }); for (let i = 0; i < 25 && (await look()).dead; i++) { await press('.death button'); await wait(400); } await until('getting up', (s) => !s.dead); };
+const getsUp = async () => { await wait(1500); const b = page.locator('.death button').first(); await b.waitFor({ state: 'visible' }); for (let i = 0; i < 25 && (await look()).dead; i++) { try { await press('.death button'); } catch (e) { if ((await look()).dead) throw e; } await wait(400); } await until('getting up', (s) => !s.dead); };
 const outside = async () => { const d = await page.evaluate(() => window.candlemourn.g.dungeon.home.door); await click(d.x, 1, d.z); return until('standing outside', (s) => !s.inside, 25); };
 const keeper = async (picture, stopIn) => { await page.evaluate(() => window.J.toKeeper()); await until('the keeper being there', () => page.evaluate(() => window.candlemourn.g.level.boss > 0), 20); await wait(900); if (picture) await shot(picture); return finishKeeper(stopIn); };
 const button = async (css) => { const el = page.locator(css).first(); await el.waitFor({ state: 'visible', timeout: 60000 }); };

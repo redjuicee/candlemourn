@@ -10,10 +10,10 @@ import { launch, serve } from './browser.mjs';
 export const KEEPERS = [6, 24, 28];
 export const KEY = 'candlemourn.save.1';
 
-export async function hands({ gpu = false, W = 960, H = 540, shots, dist = 'dist', draw = false, from }) {
+export async function hands({ gpu = false, W = 960, H = 540, shots, dist = 'dist', draw = false, from, how = {} }) {
 const began = Date.now();
 fs.mkdirSync(shots, { recursive: true });
-const site = await serve(dist), browser = await launch(!gpu), page = await browser.newPage({ viewport: { width: W, height: H } }), log = [], done = [];
+const site = await serve(dist), browser = await launch(!gpu), context = await browser.newContext({ viewport: { width: W, height: H }, ...how }), page = await context.newPage(), log = [], done = [];
 page.setDefaultTimeout(120000);
 page.on('pageerror', (e) => log.push(`exception: ${e.stack ?? e}`)); page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) log.push(m.text().slice(0, 500)); });
 const url = (more = 'seed=3') => `${site.url}?tier=low&scale=0.3&${more}${gpu ? '' : '&webgl'}`;
@@ -124,5 +124,5 @@ const run = async (f) => {
   console.log(`${failed ? 'FAILED' : 'PASSED'} in ${((Date.now() - began) / 1000).toFixed(0)} s, pictures in ${shots}`);
   process.exit(failed ? 1 : 0);
 };
-return { W, H, site, browser, page, log, done, url, look, wait, shot, until, need, point, click, walk, clear, press, talk, leave, loaded, goIn, same, part, finishKeeper, name, throughLedger, reloads, patience, run };
+return { W, H, site, browser, context, page, log, done, url, look, wait, shot, until, need, point, click, walk, clear, press, talk, leave, loaded, goIn, same, part, finishKeeper, name, throughLedger, reloads, patience, run };
 }
