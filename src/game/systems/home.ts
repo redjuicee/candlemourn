@@ -78,6 +78,7 @@ export function createHomeSystem(): System {
         if (home.passing >= 1) arrive(g);
         return;
       }
+      if (level.state === 'ended') finish(g);
       if (level.state !== 'playing') return;
       if (wantLeave) { wantLeave = false; quiet(g); }
       orders(g);
@@ -96,6 +97,15 @@ export function createHomeSystem(): System {
     Anim.rate[e] = 1; Anim.loop[e] = 1; Anim.blend[e] = 1; Anim.time[e] = n * 0.7;
     play(e, Clip.idle, 0.92 + n * 0.03, 0, true);
     return e;
+  }
+
+  /** The candle is out: this night counts, and so does how long it took. */
+  function finish(g: Game) {
+    const { home, level } = g;
+    if (home.nightsDone >= home.night) return;
+    home.nightsDone = home.night;
+    if (home.best === 0 || level.seconds < home.best) home.best = level.seconds;
+    home.saveVersion++;
   }
 
   /** A lamp has caught, and with it the door beside it. */

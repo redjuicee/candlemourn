@@ -177,7 +177,7 @@ export const CORPSE = { dissolve: 1.4, flameOut: 0.35, /** Bosses' helpers and b
 
 /** Osmer, for a level 5 Mourner with about 190 health who does about 90 damage a second when free to hit. */
 export const OSMER_STATS = {
-  hp: 4300, armor: 0.1, radius: 1.05, mass: 60, xp: 0, level: 5,
+  hp: 5160, armor: 0.1, radius: 1.05, mass: 60, xp: 0, level: 5,
   /** Metres per second and radians per second, and the same for the last phase. */
   walk: 1.5, haste: 2.7, walkClip: 1.2, turn: 2, hasteTurn: 3.2,
   /** Wakes when you are this near, and takes this long to turn round. Keeps within `leash` of the middle of the lamps. */

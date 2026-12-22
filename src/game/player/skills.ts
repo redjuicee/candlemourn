@@ -82,6 +82,7 @@ export function startSkill(g: Game, skill: number) {
   const e = g.player, { events } = g, x = Transform.x[e]!, z = Transform.z[e]!;
   if (P.act !== SkillId.None) endAction(g);
   P.act = skill; P.t = 0; P.fired = false;
+  P.twice = hasEffect(g.ps, EffectBit.lateGuest) && g.time - P.stillSince >= EFFECT.lateGuest.still;
   P.glideX = Motion.vx[e]!; P.glideZ = Motion.vz[e]!;
   let length = 0;
   if (skill === SkillId.Reap) {
@@ -123,7 +124,7 @@ function startStep(g: Game, x: number, z: number) {
   }
   P.dashLeft = WICKSTEP.length; P.lastX = x; P.lastZ = z;
   Motion.ghost[e] = 2; Motion.kx[e] = 0; Motion.kz[e] = 0;
-  Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + WICKSTEP.time + WICKSTEP.grace);
+  Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + WICKSTEP.time + WICKSTEP.grace + (hasEffect(ps, EffectBit.sureFoot) ? EFFECT.sureFoot.grace : 0));
   Transform.rot[e] = Math.atan2(P.dirX, P.dirZ);
   const line = addZone(g, SkillId.Wickstep, Side.Mourner, e, x, z, WICKSTEP.fireWidth, WICKSTEP.fireLife * (hasEffect(g.ps, EffectBit.danceFire) ? EFFECT.danceFire.life : 1), WICKSTEP.fireDps * Fighter.power[e]! * fireMul(g), P.dirX, P.dirZ, 0.01);
   P.fire = g.world.ref(line); P.fireX = x; P.fireZ = z;
@@ -202,6 +203,7 @@ function land(g: Game) {
         gainFlame(g, REAP.flame + (struck - 1) * REAP.flameRest);
         hitStop(g, s === 2 ? HITSTOP.heavy : HITSTOP.light);
         if (s === 2) shake(g, 0.12, 0.12);
+        if (s === 2 && hasEffect(ps, EffectBit.warmHands)) Health.hp[e] = Math.min(Health.max[e]!, Health.hp[e]! + Health.max[e]! * EFFECT.warmHands.share * Math.min(struck, EFFECT.warmHands.most));
       }
       if (s === 2 && hasEffect(ps, EffectBit.reapWave)) {
         const W = EFFECT.reapWave;
@@ -212,6 +214,7 @@ function land(g: Game) {
     case SkillId.Lance: {
       spend(g, ps.cost[SkillId.Lance]!);
       launch(g, SkillId.Lance, 0.7, LANCE.height, LANCE.speed, LANCE.radius, LANCE.life, LANCE.damage);
+      if (P.twice) launch(g, SkillId.Lance, 0.3, LANCE.height, LANCE.speed * EFFECT.lateGuest.lance, LANCE.radius, LANCE.life / EFFECT.lateGuest.lance, LANCE.damage);
       return; // The bolt speaks for itself: it is a Projectile, and ends with ProjectileEnd.
     }
     case SkillId.Vigil: {
@@ -258,12 +261,29 @@ function land(g: Game) {
       cool(g, SkillId.Chrism);
       const heal = Math.min(Health.max[e]! - Health.hp[e]!, Health.max[e]! * CHRISM.heal * (1 + ps.stats[CHRISM_STAT]! / 100));
       Health.hp[e] = Health.hp[e]! + heal;
+      if (hasEffect(ps, EffectBit.secondCup)) gainFlame(g, EFFECT.secondCup.flame, false);
       events.emit(Ev.Heal, e, -1, SkillId.Chrism, x, 1.1, z, heal);
       return;
     }
   }
   const i = events.emit(Ev.Impact, e, act === SkillId.Reap ? P.swing : -1, act, ex, 0, ez, size);
   events.dx[i] = P.dirX; events.dz[i] = P.dirZ;
+  if (P.twice && (act === SkillId.Reap || act === SkillId.Snuff)) { P.againAt = g.time + EFFECT.lateGuest.after; again.act = act; again.swing = P.swing; again.x = ex; again.z = ez; again.dx = P.dirX; again.dz = P.dirZ; }
+}
+
+/** The blow that is to land a second time: which, where from and which way. */
+const again = { act: 0, swing: 0, x: 0, z: 0, dx: 0, dz: 0 };
+/** The late guest knocks once more: the same blow in the same place. It costs nothing, gives nothing, and only hurts. */
+export function stepSecondBlow(g: Game) {
+  if (P.againAt === 0 || g.time < P.againAt) return;
+  P.againAt = 0;
+  const e = g.player, reap = again.act === SkillId.Reap, s = again.swing, size = reap ? REAP.range[s]! : SNUFF.radius, power = Fighter.power[e]!;
+  const n = reap ? collectArc(g, Side.Mourner, again.x, again.z, Math.atan2(again.dx, again.dz), size, REAP.arc[s]!) : collectCircle(g, Side.Mourner, again.x, again.z, size);
+  const full = reap ? REAP.full[s]! : 1, rest = reap ? REAP.rest[s]! : SNUFF.beside, amount = (reap ? REAP.damage[s]! : SNUFF.damage) * power;
+  nearestFirst(n, again.x, again.z, full);
+  for (let i = 0; i < n; i++) strike(g, e, hits[i]!, amount * (i < full ? 1 : rest), HitFlag.Heavy, again.dx, again.dz, reap ? REAP.push[s]! : SNUFF.push);
+  const i = g.events.emit(Ev.Impact, e, reap ? s : -1, again.act, again.x, 0, again.z, size);
+  g.events.dx[i] = again.dx; g.events.dz[i] = again.dz;
 }
 
 /** Moves the `k` nearest of the first `n` hits to the front. */

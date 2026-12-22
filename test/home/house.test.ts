@@ -152,3 +152,10 @@ test('talking: a click walks to each of them, walking off ends it, no skill does
   while (casts.next()) assert.notEqual(g.events.type[casts.i], Ev.Cast);
   assert.ok(Fighter.side[r.who(2)] === 0 && !g.world.has(r.who(2), H));
 });
+
+test('a finished night is counted once, with its time', () => {
+  const r = start(9, 2), { g } = r;
+  r.run(0.3); r.pass(3); g.ps.godMode = true; r.run(3);
+  const v = g.home.saveVersion; g.level.state = 'ended'; r.run(1);
+  assert.equal(g.home.nightsDone, 2); assert.ok(g.home.best > 1 && g.home.best < 5); assert.equal(g.home.saveVersion, v + 1);
+});

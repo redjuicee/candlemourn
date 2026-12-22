@@ -13,9 +13,9 @@ import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
 import { CENSER, CHRISM, FLAME, LANTERN, PLAYER, REAP, SNUFF, WICKSTEP } from '../data/skills.ts';
 import { Button, type Game, type System } from '../game.ts';
 import { Clip, ModelId, Side, SkillId } from '../ids.ts';
-import { shake } from '../systems/combat.ts';
+import { burningNear, shake } from '../systems/combat.ts';
 import { P, gainFlame, refreshStats, resetPlayerState, speedMul } from './state.ts';
-import { Ready, aimAt, canInterrupt, canWalkOff, censerOver, endAction, isFoe, nearestFoe, readiness, setLunge, startSkill, stepAction, stepSnuffChain, trailFire } from './skills.ts';
+import { Ready, aimAt, canInterrupt, canWalkOff, censerOver, endAction, isFoe, nearestFoe, readiness, setLunge, startSkill, stepAction, stepSecondBlow, stepSnuffChain, trailFire } from './skills.ts';
 
 /** Buttons that ask for a skill, and which. The step is last, so it wins when two go down together. */
 const ASK_BUTTON = [Button.Lance, Button.Censer, Button.Vigil, Button.Snuff, Button.Dawnfall, Button.Chrism, Button.Wickstep] as const;
@@ -61,6 +61,7 @@ export const playerSystem: System = {
     if (P.wasDead) { resetPlayerState(); Motion.ghost[e] = 0; play(e, Clip.idle, 1, 0.1, true, true); }
     resources(g, dt);
     trailFire(g);
+    stepSecondBlow(g);
     readOrders(g, dt);
     if (Status.stunUntil[e]! > g.time) {
       if (P.act !== SkillId.None) endAction(g);
@@ -119,7 +120,12 @@ function gainXp(g: Game, n: number) {
 
 function resources(g: Game, dt: number) {
   const { ps } = g, e = g.player;
-  for (let s = SkillId.Reap; s <= SkillId.Chrism; s++) if (ps.cooldown[s]! > 0) ps.cooldown[s] = Math.max(0, ps.cooldown[s]! - dt);
+  // Borrowed time: the waiting goes faster while one of them burns near her.
+  const E = EFFECT.borrowedTime;
+  if (!hasEffect(ps, EffectBit.borrowedTime)) P.hurry = 1;
+  else if (g.tick % 6 === 0) P.hurry = burningNear(g, Transform.x[e]!, Transform.z[e]!, E.near) ? E.speed : 1;
+  for (let s = SkillId.Reap; s <= SkillId.Chrism; s++) if (ps.cooldown[s]! > 0) ps.cooldown[s] = Math.max(0, ps.cooldown[s]! - dt * P.hurry);
+  if (P.act !== SkillId.None || P.going || Motion.vx[e] !== 0 || Motion.vz[e] !== 0) P.stillSince = g.time;
   if (ps.stepCharges < ps.stepChargesMax && ps.cooldown[SkillId.Wickstep]! <= 0) {
     ps.stepCharges++;
     ps.cooldown[SkillId.Wickstep] = ps.stepCharges < ps.stepChargesMax ? ps.cooldownMax[SkillId.Wickstep]! : 0;

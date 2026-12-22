@@ -10,6 +10,7 @@ import { Dungeon } from './engine/dungeon.ts';
 import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
 import { LANTERN_AT_HOME, Mood } from './engine/mood.ts';
+import { Keeper, load, skipsTitle } from './engine/keep.ts';
 import { loadLevel } from './engine/level.ts';
 import { LightFlag, LightGrid } from './engine/lights.ts';
 import { Overlay, type FrameStats } from './engine/overlay.ts';
@@ -78,7 +79,8 @@ async function boot() {
   await progress(0.15, 'Digging out the stairs');
   const { dungeon, nav } = await laying;
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
-  const g = newGame(dungeon, nav, seed), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5)]) : systems);
+  // A night is kept only when somebody plays it: not for pictures, not for the speed test, not in the arena.
+  const keeps = !quick && !arena, g = newGame(dungeon, nav, seed, keeps ? load(url.has('fresh')) : null), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5)]) : systems);
 
   await progress(0.25, 'Waking the wax');
   // Sounds are made by workers, which can go on while the rest loads. They need nothing but the game.
@@ -99,12 +101,13 @@ async function boot() {
   setWicks(new Float32Array(5), 0);
   fxOptions.numbers = false; fxOptions.headLights = 0;
   shell.lootItem = (i) => g.ps.floorItems[i];
-  g.commands.restart = () => location.reload();
+  g.commands.restart = g.commands.nextNight = () => location.reload();
+  const keeper = keeps ? new Keeper(g) : null;
   const extras: Presenter[] = bare && !url.has('ui') ? [fxPresenter] : [fxPresenter, uiPresenter];
   const presenters: Presenter[] = bare ? [halls, crowd, ...extras] : [halls, crowd, ...extras, audioPresenter];
   await progress(0.35, 'Tuning the wicks');
   for (const p of extras) await p.init(view, g);
-  rig.snap(dungeon.start.x, dungeon.start.z);
+  rig.snap(Transform.x[g.player] ?? dungeon.start.x, Transform.z[g.player] ?? dungeon.start.z);
 
   // ---- sizes ----------------------------------------------------------------------------------
   let inW = 0, inH = 0, spread = 1;
@@ -227,6 +230,7 @@ async function boot() {
     if (resizeAt > 0 && began >= resizeAt) { resizeAt = 0; resized = began; resize(); }
     if (!quick) { input.blocked = shell.blocked || shell.paused; input.offUi = shell.overPanel; input.frame(g, camera); }
     simulate(ms / 1000);
+    if (keeper) keeper.frame(now);
     const simmed = performance.now();
     present(Math.min(ms / 1000, 0.1));
     draw();
@@ -285,7 +289,7 @@ async function boot() {
   (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
   if (benching) window.dispatchEvent(new Event('pointerdown'));
   // The door stands open behind the title: one ordinary frame of the first stair.
-  if (quick) title.close(); else { present(0); draw(); await title.ready(); }
+  if (quick) title.close(); else { present(0); draw(); if (skipsTitle()) title.close(); else await title.ready(); }
   if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {
     const adapter = cardName(info), hz = await refreshRate();

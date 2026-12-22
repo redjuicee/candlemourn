@@ -5,6 +5,8 @@ import { play } from '../anim.ts';
 import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform, Zone } from '../components.ts';
 import { spawnFighter } from '../damage.ts';
 import { CROWD, ENEMIES, FLINCH, hpAt, HOUND, PACE, PERCEPTION, powerAt, SCALING } from '../data/enemies.ts';
+import { growth, NIGHT } from '../data/home.ts';
+import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
 import type { Game, System } from '../game.ts';
 import { Clip, ModelId, Side } from '../ids.ts';
 import type { SpawnSpec } from '../../world/types.ts';
@@ -30,13 +32,13 @@ export type EnemyPose = SpawnSpec['pose'];
  * Returns the entity, or -1 when the world is full.
  */
 export function spawnEnemy(g: Game, model: number, x: number, z: number, rot: number, pack: number, pose: EnemyPose, level: number, clip = '', stroll = PACE.length): number {
-  const s = ENEMIES[model]!, e = spawnFighter(g, model, Side.Dead, x, z, rot, hpAt(model, level), s.radius, s.mass);
+  const s = ENEMIES[model]!, e = spawnFighter(g, model, Side.Dead, x, z, rot, hpAt(model, level) * (1 + NIGHT.hp * growth(g.home.night)), s.radius, s.mass);
   if (e < 0) return -1;
   g.world.add(e, Brain);
   Brain.clear(e); clearMind(e);
   const seed = Model.seed[e]!;
   Health.armor[e] = s.armor;
-  Fighter.level[e] = level; Fighter.power[e] = powerAt(level);
+  Fighter.level[e] = level; Fighter.power[e] = powerAt(level) * (1 + NIGHT.damage * growth(g.home.night));
   Fighter.poise[e] = Fighter.poiseLeft[e] = s.poise * (1 + SCALING.poise * (level - 1));
   Model.scale[e] = 0.94 + seed * 0.12;
   Brain.kind[e] = model; Brain.pack[e] = pack; Brain.seed[e] = seed; Brain.homeX[e] = x; Brain.homeZ[e] = z;
@@ -253,7 +255,7 @@ function notices(g: Game, e: number): boolean {
   const x = Transform.x[e]!, z = Transform.z[e]!;
   if (Brain.state[e] === S.Lie) return d < PERCEPTION.lying && g.nav.sight(x, z, ctx.px, ctx.pz);
   const s = ENEMIES[Brain.kind[e]!]!, off = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(ctx.px - x, ctx.pz - z)));
-  const range = Math.max(2.5, ctx.lantern + s.notice) * lerp(1, s.behind, clamp((off - 1) / 1.4, 0, 1));
+  const range = Math.max(2.5, ctx.lantern + s.notice) * lerp(1, s.behind, clamp((off - 1) / 1.4, 0, 1)) * (hasEffect(g.ps, EffectBit.softTread) ? EFFECT.softTread.notice : 1);
   return d < range && g.nav.sight(x, z, ctx.px, ctx.pz);
 }
 

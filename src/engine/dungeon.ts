@@ -26,13 +26,15 @@ interface Wick { x: number; y: number; z: number; size: number; seed: number; la
  */
 const LIGHT_LOOK: Record<LightSpec['kind'], readonly [gain: number, soft: number]> = { torch: [13, 0.8], candle: [7, 0.5], brazier: [14, 2], lamp: [15, 3], vat: [9, 0.8], cold: [2.6, 3] };
 const CANDLES = /^candle/;
+/** A wick on the shelf of the hearth. */
+const CANDLE = 0.15;
 /** Sky.night while the candle burns. */
 const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
-const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|hanging_lamp)/;
+const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|bundle|hanging_lamp)/;
 /** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
 const FLOOR = /^(floor|house_floor|rug)/;
-const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.62, dipping_pot: 0.26, hanging_lamp: 0.17 };
+const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.5, dipping_pot: 0.26, hanging_lamp: 0.17 };
 /** The tongues of a fire that is more than one wick: offset across and towards the camera, drop and size as shares of the flame's size. */
 const ONE = [0, 0, 0, 1] as const, FIRE = [0, 0, 0.02, 1, 0.13, 0.08, 0.05, 0.58, -0.12, 0.09, 0.04, 0.74, 0.04, 0.2, 0.1, 0.42] as const, PAIR = [0, 0, 0, 1, 0.07, 0.05, 0.02, 0.62, -0.08, 0.04, 0.02, 0.55] as const;
 const TONGUES: Record<string, readonly number[]> = { brazier: FIRE, great_candle: PAIR, vigil_lamp: PAIR, hearth: FIRE };
@@ -54,6 +56,8 @@ export class Dungeon implements Presenter {
   private readonly doorLights: { id: number; after: number }[] = [];
   /** The doors to the Late House: the pane that glows, its light, and how far each is open. */
   private readonly homeDoors: { batch: Batch; slot: number; lamp: number; light: number; open: number }[] = [];
+  /** What she dropped, where she dropped it. */
+  private bundle: Batch | null = null; private bundleX = NaN; private bundleZ = NaN;
   private great = 1; private greatLight = -1;
   /** Where the great candle stands (x, z), and how brightly it burns. */
   private readonly greatAt = uniform(new Vector3(-99, -99, 1)) as N;
@@ -160,7 +164,7 @@ export class Dungeon implements Presenter {
         const door = d.gateBraziers ? nearest(d.gateBraziers, x, z, 1.2) : -1;
         // Nobody has lit these, and only the three braziers by the last door ever will be.
         if (P.lit && P.lit[i] === 0 && lamp < 0 && door < 0) continue;
-        const size = (FLAME_SIZE[b.name] ?? 0.2) * sc, tongues = TONGUES[b.name] ?? ONE;
+        const size = (b.name === 'hearth' && b.piece.flames[f + 1]! > 1 ? CANDLE : FLAME_SIZE[b.name] ?? 0.2) * sc, tongues = size < 0.3 ? ONE : TONGUES[b.name] ?? ONE;
         for (let t = 0; t < tongues.length; t += 4) {
           const side = tongues[t]! * size * Math.SQRT1_2, near = tongues[t + 1]! * size * Math.SQRT1_2;
           this.wicks.push({ x: pos.x + side + near, y: pos.y - tongues[t + 2]! * size, z: pos.z - side + near, size: size * tongues[t + 3]!, seed: (x * 12.9898 + z * 78.233 + f + t * 0.37) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle' });
@@ -173,6 +177,8 @@ export class Dungeon implements Presenter {
     // Drawn in this order (see Pipeline.render): the floor last, because walls and bodies hide so much of it.
     this.batches = [...batchOf.filter((b) => b.count > 0 && !FLOOR.test(b.name)), ...batchOf.filter((b) => b.count > 0 && FLOOR.test(b.name))];
     for (const b of this.batches) v.scene.add(b.mesh);
+    this.bundle = batchOf.find((b) => b.name === 'bundle' && b.count > 0) ?? null; this.bundleX = NaN;
+    if (this.bundle) this.bundle.shown[0] = 0;
     this.gateLift.length = 0; d.gates.forEach(() => this.gateLift.push(0));
     this.lampLevel = lamps.map(() => 0);
 
@@ -243,6 +249,12 @@ export class Dungeon implements Presenter {
     }
     for (let i = 0; i < this.chestSlots.length; i++) { const s = this.chestSlots[i]!, show = (level.chestsOpen[s.chest] === 1) === s.open ? 1 : 0; if (s.batch.shown[s.slot] !== show) { s.batch.shown[s.slot] = show; this.dirty = true; } }
 
+    const lost = g.home.bundle, sack = this.bundle;
+    if (sack && (lost ? lost.x !== this.bundleX || lost.z !== this.bundleZ : sack.shown[0] === 1)) {
+      sack.shown[0] = lost ? 1 : 0; this.dirty = true;
+      this.bundleX = lost ? lost.x : NaN; this.bundleZ = lost ? lost.z : NaN;
+      if (lost) { sack.x[0] = sack.matrices[12] = lost.x; sack.z[0] = sack.matrices[14] = lost.z; }
+    }
     for (let i = 0; i < this.homeDoors.length; i++) {
       const q = this.homeDoors[i]!, want = level.lamps[q.lamp]!.lit ? 1 : 0;
       if (q.open === want) continue;

@@ -2,107 +2,86 @@
 import type { Query } from '../../core/ecs.ts';
 import { Ev, type EventReader } from '../../core/events.ts';
 import { Loot, Transform } from '../components.ts';
-import { AFFIX_VALUE, DROPS, EFFECT_SCORE, PICKUP, ROLL, SECOND_AFFIX, SLOT_AFFIXES, SLOT_STAT } from '../data/items.ts';
+import { growth, NIGHT } from '../data/home.ts';
+import { DROPS, ITEM_LEVEL, PICKUP, SLOT_IDS, SLOT_SHARE } from '../data/items.ts';
 import { UNLOCK } from '../data/skills.ts';
-import type { Affix, Game, Item, System } from '../game.ts';
-import { Rarity, SkillId, UiSound } from '../ids.ts';
+import type { Game, Item, System } from '../game.ts';
+import { Rarity, SkillId, SLOT_COUNT, UiSound } from '../ids.ts';
+import { hasBases, rollItem, slotOf } from '../keepsakes.ts';
 import { P, refreshStats } from '../player/state.ts';
-import { AFFIXES, CHERISHED, ITEMS, keptName, type AffixId, type EffectId, type ItemBase, type SlotId } from '../text.ts';
+import { CHERISHED, ITEMS, type CherishedItem, type EffectId, type ItemBase } from '../text.ts';
 
-const SLOTS: readonly SlotId[] = ['snuffer', 'shroud', 'lantern', 'ring'];
 /** An effect is no use before its skill is learned, so those wait their turn. */
 const NEEDS: Partial<Record<EffectId, number>> = { vigilTwin: SkillId.Vigil, snuffChain: SkillId.Snuff, censerPull: SkillId.Censer, dawnEcho: SkillId.Dawnfall };
 
 /** The effects that change one of her own skills. */
-export const CHANGES_SKILL: ReadonlySet<EffectId> = new Set<EffectId>(['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho']);
+export const CHANGES_SKILL: ReadonlySet<EffectId> = new Set<EffectId>(['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho', 'sureFoot', 'warmHands', 'lateGuest', 'secondCup']);
 
 let lying: Query, news: EventReader | null = null;
 /** Dropping so far: worth gathered, worth needed, how many the dead have dropped, how many in all. */
 let gathered = 0, needed = 0, fromDead = 0, everything = 0;
-/** Which slots have had something, so that the first four keepsakes fill all four. */
-const slotDrops = new Uint8Array(4);
-/** Bases and cherished things already dealt. Nobody finds the same fork twice. */
-const dealt = new Uint8Array(ITEMS.length), dealtCherished = new Uint8Array(CHERISHED.length);
+/** How much each slot has had tonight, so that the first keepsakes fill the empty places in turn, and whether there is anything to find for it. */
+const slotDrops = new Uint8Array(SLOT_COUNT), ready = new Uint8Array(SLOT_COUNT);
+/** Ids of the bases and cherished things already dealt tonight. Nobody finds the same fork twice in a night. */
+const dealt = new Set<string>();
 /** By floor place: 1 when the player put it there and has not walked away yet. */
 const left = new Uint8Array(64);
 let wantEquip = -1, wantDrop = -1;
 
 const spot = new Float32Array(2);
 
-// ------------------------------------------------------------------------------------ making items
-// Building an item allocates a little. It happens about 14 times in a run, never as part of the steady loop.
+// ------------------------------------------------------------------------------------ what it is
+// See game/keepsakes.ts for how one is made. It happens about 14 times in a run, never as part of the steady loop.
 
-function rollAffix(g: Game, id: AffixId, level: number): Affix {
-  const v = AFFIX_VALUE[id], value = Math.max(1, Math.round((v.base + v.perLevel * (level - 1)) * g.rng.range(ROLL.low, ROLL.high)));
-  return { stat: id, value, text: AFFIXES[id].stat.replace('#', String(value)) }; // alloc-ok: about 15 keepsakes in a run
-}
-
-const scoreOf = (affixes: readonly Affix[], effect: string | null) =>
-  Math.round(affixes.reduce((s, a) => s + a.value * AFFIX_VALUE[a.stat as AffixId].weight, 0) + (effect ? EFFECT_SCORE : 0)); // alloc-ok: about 15 keepsakes in a run
-
-function pickBase(g: Game, slot: number): ItemBase {
+/** Something plain or kept for a slot, not dealt yet if there is one left. Null while nobody has thought of any for that slot. */
+function pickBase(g: Game, slot: number): ItemBase | null {
   let n = 0;
   for (let pass = 0; pass < 2; pass++) {
-    for (let i = 0; i < ITEMS.length; i++) if (ITEMS[i]!.slot === SLOTS[slot] && !dealt[i]) n++;
+    for (let i = 0; i < ITEMS.length; i++) if (ITEMS[i]!.slot === SLOT_IDS[slot] && !dealt.has(ITEMS[i]!.id)) n++;
     if (n > 0) break;
-    for (let i = 0; i < ITEMS.length; i++) if (ITEMS[i]!.slot === SLOTS[slot]) dealt[i] = 0;
+    for (let i = 0; i < ITEMS.length; i++) if (ITEMS[i]!.slot === SLOT_IDS[slot]) dealt.delete(ITEMS[i]!.id);
   }
   let k = g.rng.int(0, n);
-  for (let i = 0; i < ITEMS.length; i++) if (ITEMS[i]!.slot === SLOTS[slot] && !dealt[i] && k-- === 0) { dealt[i] = 1; return ITEMS[i]!; }
-  return ITEMS[0]!;
+  for (let i = 0; i < ITEMS.length; i++) if (ITEMS[i]!.slot === SLOT_IDS[slot] && !dealt.has(ITEMS[i]!.id) && k-- === 0) { dealt.add(ITEMS[i]!.id); return ITEMS[i]!; }
+  return null;
 }
 
-/** Makes an item of a slot. Cherished ones are made by makeCherished. */
-function makeItem(g: Game, slot: number, rarity: number, level: number): Item {
-  const base = pickBase(g, slot), affixes = [rollAffix(g, SLOT_STAT[slot]!, level)]; // alloc-ok: about 15 keepsakes in a run
-  let name = base.name;
-  if (rarity === Rarity.Kept) {
-    const pool = SLOT_AFFIXES[slot]!, a = g.rng.int(0, pool.length), second = g.rng.chance(SECOND_AFFIX);
-    const first = pool[a]!;
-    affixes.push(rollAffix(g, first, level));
-    if (second) {
-      const other = pool[(a + g.rng.int(1, pool.length)) % pool.length]!;
-      affixes.push(rollAffix(g, other, level));
-      name = keptName(base.name, first, other);
-    } else name = keptName(base.name, first);
-  }
-  return { name, slot, rarity, level, line: base.flavour, affixes, effect: null, effectText: '', score: scoreOf(affixes, null), base: base.id, steps: 0, changed: 0, first: affixes.map((a) => a.value) }; // alloc-ok: about 15 keepsakes in a run
-}
-
-/** A cherished keepsake not yet found, one the player can use now if there is one, for a slot that does not already hold one if possible. */
+/** A cherished keepsake not yet found tonight, one the player can use now if there is one, for a slot that does not already hold one if possible, and not one she still has from another night. */
 function makeCherished(g: Game, level: number, sure: boolean): Item | null {
-  let best = -1, bestScore = -1;
+  let best: CherishedItem | null = null, bestScore = -1e9;
   for (let i = 0; i < CHERISHED.length; i++) {
-    if (dealtCherished[i]) continue;
-    const c = CHERISHED[i]!, needs = NEEDS[c.effect], slot = SLOTS.indexOf(c.slot);
+    const c = CHERISHED[i]!, needs = NEEDS[c.effect], slot = slotOf(c);
+    if (dealt.has(c.id)) continue;
     let s = g.rng.next();
     const usable = needs === undefined || g.ps.level >= UNLOCK[needs]!;
     if (usable) s += 4;
     // The ones every run gets must change how she fights.
     if (sure && usable && CHANGES_SKILL.has(c.effect)) s += 16;
-    if (!slotDrops[slot]) s += 8;
+    // The four old places are filled first; which of the small ones comes when is left to luck.
+    if (!slotDrops[slot] && !g.ps.equipped[slot]) s += slot < 4 ? 8 : 0.5;
     if (g.ps.equipped[slot]?.effect == null) s += 2;
     if (c.effect === 'lastBreath' && g.level.lampsLit >= g.level.lamps.length) s -= 4;
-    if (s > bestScore) { bestScore = s; best = i; }
+    if (owns(g, c.id)) s -= 40;
+    if (s > bestScore) { bestScore = s; best = c; }
   }
-  if (best < 0) return null;
-  dealtCherished[best] = 1;
-  return cherishedItem(g, best, level);
+  if (!best) return null;
+  dealt.add(best.id);
+  return rollItem(g.rng, best, Rarity.Cherished, level);
 }
-function cherishedItem(g: Game, index: number, level: number): Item {
-  const c = CHERISHED[index]!, slot = SLOTS.indexOf(c.slot), pool = SLOT_AFFIXES[slot]!;
-  const affixes = [rollAffix(g, SLOT_STAT[slot]!, level), rollAffix(g, pool[g.rng.int(0, pool.length)]!, level)]; // alloc-ok: about 15 keepsakes in a run
-  return { name: c.name, slot, rarity: Rarity.Cherished, level, line: c.flavour, affixes, effect: c.effect, effectText: c.effectText, score: scoreOf(affixes, c.effect), base: c.id, steps: 0, changed: 0, first: affixes.map((a) => a.value) }; // alloc-ok: about 15 keepsakes in a run
+function owns(g: Game, id: string): boolean {
+  const { equipped, bag, stash } = g.ps, same = (it: Item | null) => it !== null && it.base === id; // alloc-ok: a few times in a run
+  return equipped.some(same) || bag.some(same) || stash.some(same); // alloc-ok: a few times in a run
 }
 /** Makes the cherished keepsake with a given effect. For tests and for a debug key. */
-export function cherishedWith(g: Game, effect: EffectId, level = 1): Item { return cherishedItem(g, CHERISHED.findIndex((c) => c.effect === effect), level); }
+export function cherishedWith(g: Game, effect: EffectId, level = 1): Item { return rollItem(g.rng, CHERISHED.find((c) => c.effect === effect)!, Rarity.Cherished, level); }
 
-/** The slot that needs something most: one that has never had anything, then the weakest worn, with some luck in it. */
+/** The slot that needs something most: an empty one that has had nothing, then the weakest worn for its kind, with some luck in it. */
 function pickSlot(g: Game): number {
   let best = 0, bestNeed = -Infinity;
-  for (let s = 0; s < 4; s++) {
+  for (let s = 0; s < SLOT_COUNT; s++) {
+    if (!ready[s]) continue;
     const worn = g.ps.equipped[s];
-    const need = (slotDrops[s] ? 0 : 1000 - s * 200) - (worn ? worn.score : 0) - slotDrops[s]! * 6 + g.rng.range(0, 24);
+    const need = (slotDrops[s] || worn ? 0 : 1000 - s * 100) - (worn ? worn.score / SLOT_SHARE[s]! : 0) - slotDrops[s]! * 6 + g.rng.range(0, 24);
     if (need > bestNeed) { bestNeed = need; best = s; }
   }
   return best;
@@ -110,16 +89,16 @@ function pickSlot(g: Game): number {
 
 // ------------------------------------------------------------------------------------ on the floor
 
-/** Drops one keepsake at (x, z). Its rarity is at least `minRarity`; the pacing of the run may raise it. Returns the loot entity or -1. */
+/** Drops one keepsake at (x, z). `level` is that of a first night; later ones add to it. Its rarity is at least `minRarity`; the pacing of the run may raise it. Returns the loot entity or -1. */
 export function dropLoot(g: Game, x: number, z: number, level: number, minRarity: number): number {
   let rarity: number = g.rng.chance(DROPS.cherished) ? Rarity.Cherished : g.rng.chance(DROPS.kept) ? Rarity.Kept : Rarity.Plain;
   if (everything < DROPS.neverPlain) rarity = Math.max(rarity, Rarity.Kept);
   const sure = DROPS.cherishedAt.includes(everything + 1);
   if (sure) rarity = Rarity.Cherished;
   rarity = Math.max(rarity, minRarity);
-  const lv = Math.max(1, Math.round(level));
+  const lv = Math.max(1, Math.round(level)) + NIGHT.items * growth(g.home.night);
   let item = rarity === Rarity.Cherished ? makeCherished(g, lv, sure) : null;
-  if (!item) item = makeItem(g, pickSlot(g), Math.min(rarity, Rarity.Kept), lv);
+  if (!item) item = rollItem(g.rng, pickBase(g, pickSlot(g)) ?? ITEMS[0]!, Math.min(rarity, Rarity.Kept), lv);
   const e = lay(g, item, x, z, true);
   if (e >= 0) { everything++; slotDrops[item.slot] = slotDrops[item.slot]! + 1; }
   return e;
@@ -159,6 +138,7 @@ function pickUp(g: Game, e: number): boolean {
 
 function applyCommands(g: Game) {
   const { ps } = g;
+  if (ps.dead) wantEquip = wantDrop = -1;
   if (wantEquip >= 0) {
     const item = ps.bag[wantEquip];
     if (item) {
@@ -184,7 +164,8 @@ export const lootSystem: System = {
     lying = g.world.query(Transform, Loot);
     news = g.events.reader();
     gathered = 0; fromDead = 0; everything = 0; needed = DROPS.every[0]!;
-    slotDrops.fill(0); dealt.fill(0); dealtCherished.fill(0); left.fill(0);
+    slotDrops.fill(0); dealt.clear(); left.fill(0);
+    for (let s = 0; s < SLOT_COUNT; s++) ready[s] = hasBases(s) ? 1 : 0;
     wantEquip = wantDrop = -1;
     g.commands.equip = (i) => { wantEquip = i; };
     g.commands.drop = (i) => { wantDrop = i; };
@@ -220,5 +201,5 @@ export const lootSystem: System = {
   },
 };
 
-/** Keepsakes are as good as the night is old: the player's level, and one more for each lamp after the first. */
-const levelOf = (g: Game) => Math.min(8, g.ps.level + Math.max(0, g.level.lampsLit - 1));
+/** Keepsakes are as good as the night is old, before what later nights add: the player's level, and one more for each lamp after the first. */
+export const levelOf = (g: Game) => Math.min(ITEM_LEVEL, g.ps.level + Math.max(0, g.level.lampsLit - 1));

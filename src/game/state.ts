@@ -4,6 +4,7 @@ import { World } from '../core/ecs.ts';
 import { EventBus } from '../core/events.ts';
 import { Rng } from '../core/math.ts';
 import { SkillId, SLOT_COUNT } from './ids.ts';
+import { applySave, type Save } from './save.ts';
 
 export function newPlayerState(): PlayerState {
   const n = 64;
@@ -33,11 +34,14 @@ export const newHomeState = (): HomeState => ({
 
 const nothing = () => {};
 const COMMANDS = ['equip', 'drop', 'respawn', 'finishCandle', 'restart', 'nextNight', 'takeOff', 'buy', 'buyBack', 'sell', 'sellPlain', 'strengthen', 'change', 'stashPut', 'stashTake', 'sort', 'leave'] as const satisfies readonly (keyof Commands)[];
-export function newGame(dungeon: DungeonData, nav: Nav, seed: number): Game {
-  return {
+/** A game about to begin. With a save, the night, her things and her pennies are what they were. */
+export function newGame(dungeon: DungeonData, nav: Nav, seed: number, save: Save | null = null): Game {
+  const g: Game = {
     world: new World(), events: new EventBus(), rng: new Rng(seed), time: 0, tick: 0, dungeon, nav,
     input: { aimX: 0, aimZ: 0, hover: 0, held: 0, pressed: 0 }, player: -1,
     ps: newPlayerState(), level: newLevelState(dungeon), home: newHomeState(),
     commands: Object.fromEntries(COMMANDS.map((c) => [c, nothing])) as unknown as Commands, hitStop: 1, hitStopFor: 0,
   };
+  if (save) applySave(g, save);
+  return g;
 }

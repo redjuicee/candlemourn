@@ -33,6 +33,8 @@ export class Bot {
   /** Order in which it visits the three lamps. */
   readonly order: number[] = [];
   goal: Goal | null = null;
+  /** What she dropped when she died, if she wants it back. Set from outside: the game has no such thing yet. */
+  fetch: { x: number; z: number } | null = null;
   toGoal = Infinity;
 
   private nextLook = 0;
@@ -260,11 +262,14 @@ export class Bot {
     if (ps.bag.length >= ps.bagMax) { let w = 0; for (let i = 1; i < ps.bag.length; i++) if (ps.bag[i]!.score < ps.bag[w]!.score) w = i; g.commands.drop(w); }
   }
 
-  private setGoal(q: Goal) { if (this.goal?.key !== q.key) { this.goal = q; this.toGoal = Infinity; this.walkAt = this.g.time; } else { this.goal.x = q.x; this.goal.z = q.z; } }
+  /** How often she has set out for something she could do without. After the fourth time she gives it up, so two wishes can't pull her to and fro all night. */
+  private readonly tries = new Map<string, number>();
+  private setGoal(q: Goal) { if (this.goal?.key !== q.key) { if (/^(loot|words|chest)/.test(q.key)) { const n = (this.tries.get(q.key) ?? 0) + 1; this.tries.set(q.key, n); if (n > 4) this.done.add(q.key); } this.goal = q; this.toGoal = Infinity; this.walkAt = this.g.time; } else { this.goal.x = q.x; this.goal.z = q.z; } }
 
   /** Where to go when nobody is about. A thing on the floor first, then what is in this room, then the next lamp, then the stair. */
   private chooseGoal(x: number, z: number) {
     const { g, p, eyes } = this, d = g.dungeon, lv = g.level;
+    if (this.fetch) { this.doing = 'fetch her things'; this.setGoal({ key: 'pile' + this.fetch.x.toFixed(1), x: this.fetch.x, z: this.fetch.z, near: 1, stay: 0 }); return; }
     let best = 10, loot = -1;
     for (let i = 0; i < eyes.loot.count; i++) {
       // Having set out for something, she doesn't turn back halfway because another thing is now as near.
@@ -332,8 +337,11 @@ export class Bot {
       if (/^(loot|chest|words)/.test(q.key) && this.stuckCount % 2 === 0) { this.done.add(q.key); this.goal = null; }
       return;
     }
-    let tx = pts[0]!, tz = pts[1]!;
-    for (let i = n - 1; i > 0; i--) if (g.nav.lineClear(x, z, pts[i * 2]!, pts[i * 2 + 1]!, BODY * 0.9)) { tx = pts[i * 2]!; tz = pts[i * 2 + 1]!; break; }
+    // A corner she is already standing on is no place to click: take the next one.
+    let from = 0;
+    while (from < n - 1 && Math.hypot(pts[from * 2]! - x, pts[from * 2 + 1]! - z) < 0.6) from++;
+    let tx = pts[from * 2]!, tz = pts[from * 2 + 1]!;
+    for (let i = n - 1; i > from; i--) if (g.nav.lineClear(x, z, pts[i * 2]!, pts[i * 2 + 1]!, BODY * 0.9)) { tx = pts[i * 2]!; tz = pts[i * 2 + 1]!; break; }
     // No further than the edge of the screen.
     const far = Math.hypot(tx - x, tz - z), k = far > 9 ? 9 / far : 1;
     tx = x + (tx - x) * k; tz = z + (tz - z) * k;
