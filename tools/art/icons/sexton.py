@@ -40,7 +40,7 @@ def cold(d, k=1.0):
     """Density to light, as `fire` does it, in the green of his."""
     d = np.clip(d, 0, 1.4)
     hot = 1.0 + 3.6 * np.clip(d, 0, 1.2)[..., None] ** 3
-    rgb = np.stack([0.42 * d ** 1.35, 0.72 * d ** 1.05, 0.2 * d ** 1.9], -1) * hot * k
+    rgb = np.stack([0.56 * d ** 1.25, 0.7 * d ** 1.05, 0.33 * d ** 1.6], -1) * hot * k
     a = 1 - np.exp(-3.0 * d)
     return np.concatenate([rgb * a[..., None], a[..., None]], -1)
 
@@ -118,10 +118,11 @@ def dig():  # Two cuts with the spade and a stamp.
 
 @skill('sexton_1')
 def spadeful():  # A shovel of hot ash in their faces.
-    spade(T(-0.42, 0, -0.42) @ R(52) @ T(0, 0, 0.9) @ R(180) @ S(0.86), w=0.46, h=0.86, shaft_=0.95, dish=0.2, point=0.1, blade=iron())
+    spade(T(-0.62, 0, -0.6) @ R(50) @ R(180) @ S(0.8), w=0.46, h=0.86, shaft_=0.8, dish=-0.2, point=0.1, blade=steel())
+    clods(9, lambda g, i: (-0.12 + g.uniform(-.2, .22), -0.28, -0.14 + g.uniform(-.18, .2)), 0.1, 3, (mat('ashheap', (0.2, 0.21, 0.17), 0.95, vary=0.4, bump=0.8, bump_scale=30), ember(3.0)))
     obj = picture(pitch=14, key=1.3)
     c, s = math.cos(math.radians(38)), math.sin(math.radians(38))
-    ox, oz = -0.3, -0.32
+    ox, oz = -0.12, -0.16
     u, v = (X - ox) * c + (Z - oz) * s, -(X - ox) * s + (Z - oz) * c
     q = np.clip(u / 1.75, 0, 1)
     wide = 0.13 + 0.62 * q ** 0.9
@@ -145,7 +146,7 @@ def spadeful():  # A shovel of hot ash in their faces.
 
 def pit(rx=0.98, ry=0.62, z=-0.42, seed=2, stones=26, size=0.17):
     """A hole seen from above, earth heaped round it."""
-    lathe([(0.001, 0.0), (1, 0.0)], void(), xf=T(0, 0, z + 0.02) @ S(rx, ry, 1))
+    lathe([(0.001, 0.0), (1, 0.0)], mat('hole', (0.0, 0.0, 0.0), 1.0, vary=0, bump=0, ao=0), xf=T(0, 0, z + 0.02) @ S(rx, ry, 1))
     clods(stones, lambda g, i: ((rx + g.uniform(0.02, 0.2)) * math.cos(2 * PI * i / stones), (ry + g.uniform(0.02, 0.2)) * math.sin(2 * PI * i / stones), z + g.uniform(-0.02, 0.1)), size, seed)
     clods(stones, lambda g, i: ((rx + g.uniform(0.18, 0.36)) * math.cos(2 * PI * (i + 0.5) / stones), (ry + g.uniform(0.18, 0.36)) * math.sin(2 * PI * (i + 0.5) / stones), z - g.uniform(0.03, 0.09)), size * 0.85, seed + 1)
 
@@ -170,7 +171,7 @@ def open_grave():  # Whoever walks in sinks.
     obj = picture(pitch=33, key=1.35, center=(0, 0, -0.1))
     q = np.hypot(X / 0.95, (Z + 0.42) / 0.45)
     mist = np.clip(1 - q, 0, 1) ** 0.7 * (0.25 + 0.5 * noise(X * 4, Z * 5, 3)) * 0.5
-    return over(cold(mist * 0.55), obj)
+    return over(cold(mist * 0.2), obj)
 
 
 @skill('sexton_3')
@@ -188,7 +189,7 @@ def headstone():  # They cannot leave it alone.
     clods(16, lambda g, i: (-0.6 + g.uniform(0, 0.34), -0.12 - g.uniform(0, 0.1), 0.62 - g.uniform(0, 0.5) if i % 2 else -0.6 + g.uniform(0, .25)), 0.085, 12, (ms,))
     heap(1.12, 0.6, 0.34, -1.1, 6)
     clods(20, lambda g, i: (1.0 * math.cos(2 * PI * i / 20) * g.uniform(0.75, 1.05), 0.5 * math.sin(2 * PI * i / 20) - 0.1, g.uniform(-1.05, -0.82)), 0.14, 3)
-    area((0, -2.0, -1.5), (0, 0, -0.4), 1.8, 60, (0.5, 1.0, 0.35))
+    area((0, -2.0, -1.5), (0, 0, -0.4), 1.8, 22, (0.6, 1.0, 0.45))
     obj = picture(pitch=12, key=1.2)
     q = np.hypot(X / 1.28, (Z + 0.86) / 0.36)
     d = np.exp(-((q - 1) / 0.06) ** 2) * (0.5 + 0.8 * noise(X * 5, Z * 6, 8))
@@ -200,15 +201,15 @@ def lych_way():  # The old road opens in front of you.
     r = rock()
     g = rng(5)
     # slabs along a road that goes from lower left to upper right, standing up as it breaks
-    for i in range(6):
-        t = i / 5
-        x, z, k = -1.0 + 1.86 * t, -0.92 + 1.5 * t, 0.5 - 0.2 * t
+    for i in range(5):
+        t = i / 4
+        x, z, k = -0.92 + 1.8 * t, -0.86 + 1.46 * t, 0.62 - 0.24 * t
         for s in (-1, 1):
             h = k * g.uniform(0.9, 1.2)
-            xf = T(x + s * k * 0.46 * 0.75, 0.3 * t, z - s * k * 0.46 * 0.62) @ R(s * -30 + 38 + g.uniform(-9, 9)) @ R(g.uniform(-20, 20), 'Z')
+            xf = T(x + s * (k * 0.46 * 0.75 + 0.09), 0.3 * t, z - s * (k * 0.46 * 0.62 + 0.09)) @ R(s * -34 + 38 + g.uniform(-9, 9)) @ R(g.uniform(-20, 20), 'Z')
             plate([(-k * 0.42, -h * 0.5), (k * 0.36, -h * 0.54), (k * 0.45, h * 0.36), (k * 0.05, h * 0.6), (-k * 0.38, h * 0.42)], 0.15, r, bevel=0.03, xf=xf)
     clods(26, lambda g, i: (-1.05 + 2.0 * (i / 26) + g.uniform(-.24, .24), -0.25, -1.0 + 1.62 * (i / 26) + g.uniform(-.34, .42)), 0.075, 9, (earth(), rock()))
-    area((-0.6, -2.0, -1.4), (0, 0, 0), 1.6, 90, (0.5, 1.0, 0.35))
+    area((-0.6, -2.0, -1.4), (0, 0, 0), 1.6, 14, (0.6, 1.0, 0.45))
     obj = picture(pitch=8, key=1.2)
     c, s = math.cos(math.radians(39)), math.sin(math.radians(39))
     u, v = X * c + (Z + 0.17) * s, -X * s + (Z + 0.17) * c

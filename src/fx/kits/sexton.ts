@@ -35,7 +35,7 @@ const toss: Swing = { ...cut1, color: [0.62, 0.7, 0.5], gain: 0.8, from: 0.9, to
 const wall: Swing = { kind: A.Wax, color: [0.09, 0.11, 0.05], gain: 0.5, cover: 0.85, from: 0, to: 6.2832, r0: 0.78, h0: 0, r1: 0.98, h1: 0.42, sweep: 0.01, linger: 0.34, tail: 50, grow: 0.12 };
 
 /** The road under way: from where, which way, how far it has come, how far it goes. */
-const road = { on: false, x: 0, y: 0, z: 0, dx: 0, dz: 0, at: 0, len: 0, side: 1 };
+const road = { on: false, x: 0, y: 0, z: 0, dx: 0, dz: 0, at: 0, front: 0, len: 0, side: 1 };
 /** Stones that stand: their handles, and since when. */
 const stood = new Int32Array(4), since = new Float64Array(4);
 let nextStone = 0;
@@ -63,8 +63,10 @@ const CLODS = 9;
 /** One yard of the old road coming up. */
 function heave(fx: Fx, s: number) {
   const { parts: p } = fx, side = (road.side = -road.side), x = road.x + road.dx * s, y = road.y, z = road.z + road.dz * s, ox = road.dz * side, oz = -road.dx * side;
-  fx.stamp(D.Cracks, x + ox * 0.12, y, z + oz * 0.12, LYCH.half * 1.15, road.dx, road.dz, 0, MOSS, 0.55, 0.9, 3.6);
-  fx.solids.chips(rnd() < 0.5 ? STONE_ : CLAY, 0, 3, x, y + 0.1, z, y, ox * 1.4 + road.dx, oz * 1.4 + road.dz, 1.2, 5.2, 0.2, 1.7);
+  if (side > 0) fx.stamp(D.Cracks, x + ox * 0.12, y, z + oz * 0.12, LYCH.half * 1.15, road.dx, road.dz, 0, MOSS, 0.55, 0.9, 3.6);
+  fx.solids.chips(rnd() < 0.6 ? STONE_ : CLAY, 0, 4, x, y + 0.1, z, y, ox * 1.4 + road.dx, oz * 1.4 + road.dz, 1.2, 5.4, 0.27, 2.4);
+  fx.stamp(D.Scorch, x, y, z, LYCH.half * 1.05, 0, 1, 0, BLACK, 0.01, 0.7, 3.4);
+  p.spawn(thump, x, y + 0.35, z, 0, 0, 0, 0.7);
   p.burst(soil, 3, x, y + 0.25, z, 0.35, 0.8, 1.9, road.dx * 1.4, road.dz * 1.4, 1.1);
   p.burst(crumb, 5, x, y + 0.15, z, 0.3, 1.6, 4.6);
   if (rnd() < 0.6) p.burst(spore, 2, x, y + 0.3, z, 0.4, 0.5, 1);
@@ -150,7 +152,7 @@ export const sexton: KitFx = {
         }
         break;
       case SkillId.LychWay:
-        road.on = true; road.x = x; road.y = y; road.z = z; road.dx = dx; road.dz = dz; road.at = 0.5; road.len = r;
+        road.on = true; road.x = x; road.y = y; road.z = z; road.dx = dx; road.dz = dz; road.at = 0.4; road.front = 0; road.len = r;
         p.ring(soil, 8, x, y + 0.15, z, 0.4, 2.2, 0.4);
         fx.lights.flash(x + dx * 2, y + 0.9, z + dz * 2, MOSS, 1.8, 6, 0.4);
         break;
@@ -189,9 +191,9 @@ export const sexton: KitFx = {
   frame(fx, g) {
     for (let i = 0; i < 4; i++) if (stood[i] !== 0) stand(fx, g, i);
     if (!road.on) return;
-    const to = Math.min(road.len, road.at + LYCH.speed * fx.dt);
-    while (road.at + 0.55 <= to) { road.at += 0.55; heave(fx, road.at); }
-    if (to >= road.len - 0.55) road.on = false;
+    road.front = Math.min(road.len, road.front + LYCH.speed * fx.dt);
+    while (road.at + 0.5 <= road.front) { road.at += 0.5; heave(fx, road.at); }
+    if (road.front >= road.len) road.on = false;
   },
 };
 
