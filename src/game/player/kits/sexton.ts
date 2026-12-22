@@ -6,17 +6,23 @@ import { play, playFor } from '../../anim.ts';
 import { Anim, Corpse, Fighter, Health, Model, Motion, Transform, Zone } from '../../components.ts';
 import { burn, slow, spawnFighter, stun } from '../../damage.ts';
 import { EFFECT, EffectBit, hasEffect } from '../../data/items.ts';
+import { KINDNESS, Kind } from '../../data/nights.ts';
 import { CHRISM, HITSTOP, LANTERN, isBoss } from '../../data/skills.ts';
 import { DIG, FILL, GRAVE, LYCH, SEXTON, SEXTON_EFFECT, SPADEFUL, STONE, UNDER } from '../../data/sexton.ts';
 import { STEP, type Game } from '../../game.ts';
-import { ClassId, Clip, ModelId, Side, SkillId } from '../../ids.ts';
+import { Bar, ClassId, Clip, ModelId, Side, SkillId } from '../../ids.ts';
 import { fighters } from '../../spatial.ts';
 import { addZone, collectArc, collectCircle, collectLine, hitStop, hits, shake, strike } from '../../systems/combat.ts';
+import { mul } from '../boons.ts';
 import type { Kit } from '../kit.ts';
-import { cool, isFoe as foe, lateGuest, nearestFirst, spend, warmHands } from '../skills.ts';
+import { burnAll, cool, isFoe as foe, lateGuest, nearestFirst, spend, warmHands } from '../skills.ts';
 import { P, fireMul, gainFlame } from '../state.ts';
 
 const DIGS = [Clip.reap1, Clip.reap2, Clip.reap3] as const;
+const has = (g: Game, k: number) => g.run.gifts[k]! > 0;
+/** Room for Two; A Wider Spade. */
+const graveRadius = (g: Game) => GRAVE.radius * (has(g, Kind.roomForTwo) ? KINDNESS.roomForTwo.wide : 1);
+const digRange = (g: Game, s: number) => DIG.range[s]! + (has(g, Kind.widerSpade) ? KINDNESS.widerSpade.further : 0);
 
 export const sexton: Kit = {
   cls: ClassId.Sexton, model: ModelId.Sexton,
@@ -36,9 +42,9 @@ export const sexton: Kit = {
     const e = g.player;
     P.twice = lateGuest(g);
     switch (skill) {
-      case SkillId.Dig: playFor(e, ModelId.Sexton, DIGS[P.swing]!, DIG.total[P.swing]!, 0.05); return DIG.range[P.swing]!;
+      case SkillId.Dig: playFor(e, ModelId.Sexton, DIGS[P.swing]!, DIG.total[P.swing]!, 0.05); return digRange(g, P.swing);
       case SkillId.Spadeful: playFor(e, ModelId.Sexton, Clip.lance, SPADEFUL.total, 0.06); return SPADEFUL.reach;
-      case SkillId.OpenGrave: choosePlot(g); playFor(e, ModelId.Sexton, Clip.censer, GRAVE.total, 0.06); return GRAVE.radius;
+      case SkillId.OpenGrave: choosePlot(g); playFor(e, ModelId.Sexton, Clip.censer, GRAVE.total, 0.06); return graveRadius(g);
       case SkillId.Headstone: playFor(e, ModelId.Sexton, Clip.snuff, STONE.total, 0.06); return STONE.jolt.radius;
       case SkillId.LychWay: playFor(e, ModelId.Sexton, Clip.vigil, LYCH.total, 0.06); return LYCH.length;
       default: playFor(e, ModelId.Sexton, Clip.dawnfall, FILL.total, 0.06); return FILL.radius;
@@ -56,7 +62,10 @@ export const sexton: Kit = {
     const x = Transform.x[g.player]!, z = Transform.z[g.player]!;
     g.events.emit(Ev.Impact, g.player, -1, SkillId.GoUnder, x, groundAt(g, x, z), z, UNDER.hole);
   },
-  before(g, dt) { M.game = g; stepSecondDig(g); stepStones(g); stepGraves(g); stepRoad(g, dt); stepFill(g); },
+  /** Said Twice: a grave beside the first one, a stone behind him, and everything that is open shuts once more. */
+  again(g, skill) { if (skill === SkillId.OpenGrave) { M.plotX += P.dirZ * graveRadius(g) * 1.9; M.plotZ -= P.dirX * graveRadius(g) * 1.9; if (!g.nav.free(M.plotX, M.plotZ, 0.5)) { M.plotX = Transform.x[g.player]!; M.plotZ = Transform.z[g.player]!; } } land(g, skill); },
+  againAfter: (_g, skill) => (skill === SkillId.FillIn ? FILL.open + FILL.beat * PLOTS + GRAVE.closing + 0.15 : KINDNESS.saidTwice.after),
+  before(g, dt) { M.game = g; stepSecondDig(g); stepStones(g); stepGraves(g); stepRoads(g, dt); stepFill(g); },
   after(g, dt) { stepHeights(g, dt); },
   died: reset,
   reset,
@@ -72,10 +81,8 @@ const M = {
   underAt: -9,
   /** The stamp or cut that lands twice (Late Guest). */
   againAt: 0, again: 0, againX: 0, againZ: 0, againDx: 0, againDz: 0,
-  /** The road that is breaking open: how far it has come, how far it goes. */
-  road: false, roadAt: 0, roadLen: 0, roadX: 0, roadZ: 0, roadDx: 0, roadDz: 0,
   /** Everything shuts: the next at `fillAt`, `fillNext` is which. 0: nothing under way. */
-  fillAt: 0, fillNext: 0, fillFlame: 0, filled: 0,
+  fillAt: 0, fillNext: 0, fillFlame: 0, fillShare: 1, filled: 0,
 };
 
 /** Open graves: handles of their patches, the oldest first when it matters. The last place is for the big one. */
@@ -89,6 +96,8 @@ const backAt = new Float64Array(STONES), backX = new Float32Array(STONES), backZ
 /** Whoever stands lower or higher than the floor because of him, by how much, how low they should be, and when they were thrown up. */
 const lifted = new Int32Array(MAX_ENTITIES), owner = new Int32Array(MAX_ENTITIES), by = new Float32Array(MAX_ENTITIES), want = new Float32Array(MAX_ENTITIES), thrownAt = new Float64Array(MAX_ENTITIES);
 let liftedCount = 0;
+/** Roads that are breaking open: how far each has come, how far it goes (0: there is none), from where, which way, and what it does. With Both Ways two at once. */
+const ROADS = 2, road = { at: new Float32Array(ROADS), len: new Float32Array(ROADS), x: new Float32Array(ROADS), z: new Float32Array(ROADS), dx: new Float32Array(ROADS), dz: new Float32Array(ROADS), amount: new Float32Array(ROADS) };
 /** Whom the road, or the shutting graves, have had already. */
 const roadHad = new Uint8Array(MAX_ENTITIES), fillHad = new Uint8Array(MAX_ENTITIES);
 const nearby = new Int32Array(256);
@@ -105,7 +114,7 @@ function reset(g: Game | null) {
   }
   plots.fill(0); stones.fill(0); backAt.fill(0); by.fill(0); want.fill(0); owner.fill(0); thrownAt.fill(-9);
   liftedCount = 0;
-  M.game = g; M.underAt = -9; M.againAt = 0; M.road = false; M.fillAt = 0; M.fillNext = 0;
+  M.game = g; M.underAt = -9; M.againAt = 0; road.len.fill(0); M.fillAt = 0; M.fillNext = 0;
 }
 
 // ------------------------------------------------------------------------------------------- blows
@@ -120,12 +129,14 @@ function land(g: Game, act: number) {
     }
     case SkillId.Spadeful: {
       spend(g, ps.cost[SkillId.Spadeful]!);
-      const n = collectArc(g, Side.Mourner, x, z, Math.atan2(P.dirX, P.dirZ), SPADEFUL.reach, SPADEFUL.arc), fire = power * fireMul(g);
+      const n = collectArc(g, Side.Mourner, x, z, Math.atan2(P.dirX, P.dirZ), SPADEFUL.reach, SPADEFUL.arc), fire = power * fireMul(g) * mul[Bar.Second]!, soil = has(g, Kind.goodSoil), G = KINDNESS.goodSoil;
       for (let i = 0; i < n; i++) {
         const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
         if (strike(g, e, t, SPADEFUL.damage * fire, 0, dx / d, dz / d, SPADEFUL.push) <= 0 || g.world.has(t, Corpse)) continue;
         burn(g, t, e, SPADEFUL.burnDps * fire, SPADEFUL.burnFor);
-        slow(g, t, SPADEFUL.slow, SPADEFUL.slowFor);
+        // Good Soil: held where they stand. The slowness would outlast it, so it is one or the other.
+        if (soil) { slow(g, t, isBoss(Model.id[t]!) ? G.boss : 0.02, G.hold); g.events.emit(Ev.Kind, t, -1, Kind.goodSoil, Transform.x[t], 0, Transform.z[t], Motion.radius[t]); }
+        else slow(g, t, SPADEFUL.slow, SPADEFUL.slowFor);
       }
       if (n > 0) hitStop(g, HITSTOP.light);
       const i = events.emit(Ev.Impact, e, -1, SkillId.Spadeful, x, y, z, SPADEFUL.reach);
@@ -134,36 +145,33 @@ function land(g: Game, act: number) {
     }
     case SkillId.OpenGrave:
       spend(g, ps.cost[SkillId.OpenGrave]!); cool(g, SkillId.OpenGrave);
-      openGrave(g, freePlot(g), M.plotX, M.plotZ, GRAVE.radius, GRAVE.life, GRAVE.dps * power * fireMul(g));
+      openGrave(g, freePlot(g), M.plotX, M.plotZ, graveRadius(g), GRAVE.life, GRAVE.dps * mul[Bar.Q]! * power * fireMul(g));
       shake(g, 0.12, 0.14);
       return;
     case SkillId.Headstone: {
       spend(g, ps.cost[SkillId.Headstone]!); cool(g, SkillId.Headstone);
-      let sx = x + P.dirX * STONE.ahead, sz = z + P.dirZ * STONE.ahead;
+      const ahead = P.free > 0 ? -STONE.ahead : STONE.ahead;
+      let sx = x + P.dirX * ahead, sz = z + P.dirZ * ahead;
       if (!g.nav.free(sx, sz, STONE.radius)) { sx = x + P.dirX * 0.5; sz = z + P.dirZ * 0.5; }
       if (!g.nav.free(sx, sz, STONE.radius)) { sx = x; sz = z; }
       raise(g, sx, sz, Math.atan2(P.dirX, P.dirZ), STONE.life, 1, !hasEffect(ps, EffectBit.secondStone));
       const J = STONE.jolt, n = collectCircle(g, Side.Mourner, sx, sz, J.radius);
-      for (let i = 0; i < n; i++) joltOne(g, hits[i]!, sx, sz, J.damage * power, J.push, J.stun);
+      for (let i = 0; i < n; i++) joltOne(g, hits[i]!, sx, sz, J.damage * mul[Bar.W]! * power, J.push, J.stun);
       if (n > 0) hitStop(g, HITSTOP.heavy);
       shake(g, 0.25, 0.18);
       return;
     }
     case SkillId.LychWay: {
       spend(g, ps.cost[SkillId.LychWay]!); cool(g, SkillId.LychWay);
-      M.road = true; M.roadAt = 0; M.roadX = x; M.roadZ = z; M.roadDx = P.dirX; M.roadDz = P.dirZ; roadHad.fill(0);
-      // Up to the first wall.
-      let len = 1;
-      while (len < LYCH.length && g.nav.sight(x, z, x + P.dirX * (len + 0.5), z + P.dirZ * (len + 0.5))) len += 0.5;
-      M.roadLen = len;
+      roadHad.fill(0);
+      breakOpen(g, 0, x, z, P.dirX, P.dirZ, LYCH.damage * power);
+      if (has(g, Kind.bothWays)) breakOpen(g, 1, x, z, -P.dirX, -P.dirZ, LYCH.damage * power);
       shake(g, 0.35, 0.35);
-      const i = events.emit(Ev.Impact, e, -1, SkillId.LychWay, x, y, z, len);
-      events.dx[i] = P.dirX; events.dz[i] = P.dirZ; events.w[i] = len / LYCH.speed;
       return;
     }
     default: {
-      M.fillFlame = Math.max(ps.flame, FILL.least); M.filled = 0; M.fillNext = 0; M.fillAt = g.time + FILL.open; fillHad.fill(0);
-      spend(g, ps.flame); cool(g, SkillId.FillIn);
+      M.fillFlame = burnAll(g, FILL.least); M.fillShare = P.free || 1; M.filled = 0; M.fillNext = 0; M.fillAt = g.time + FILL.open; fillHad.fill(0);
+      cool(g, SkillId.FillIn);
       P.gutterUntil = g.time + LANTERN.gutter;
       Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + FILL.open + FILL.beat * PLOTS + 0.15);
       // Those that are open stay so until their turn comes.
@@ -175,13 +183,13 @@ function land(g: Game, act: number) {
 }
 
 function dig(g: Game, s: number, x: number, z: number, dx: number, dz: number, echo: boolean) {
-  const e = g.player, power = Fighter.power[e]!, stamp = s === 2, cx = stamp ? x + dx * DIG.ahead : x, cz = stamp ? z + dz * DIG.ahead : z;
-  const n = stamp ? collectCircle(g, Side.Mourner, cx, cz, DIG.range[s]!) : collectArc(g, Side.Mourner, x, z, Math.atan2(dx, dz), DIG.range[s]!, DIG.arc[s]!);
+  const e = g.player, power = Fighter.power[e]! * mul[Bar.Main]!, wide = has(g, Kind.widerSpade), range = digRange(g, s), full = wide ? 99 : DIG.full[s]!, stamp = s === 2, cx = stamp ? x + dx * DIG.ahead : x, cz = stamp ? z + dz * DIG.ahead : z;
+  const n = stamp ? collectCircle(g, Side.Mourner, cx, cz, range) : collectArc(g, Side.Mourner, x, z, Math.atan2(dx, dz), range, wide ? Math.max(KINDNESS.widerSpade.arc, DIG.arc[s]!) : DIG.arc[s]!);
   let struck = 0;
-  nearestFirst(n, x, z, DIG.full[s]!);
+  nearestFirst(n, x, z, full);
   for (let i = 0; i < n; i++) {
     const t = hits[i]!, ox = Transform.x[t]! - x, oz = Transform.z[t]! - z, d = Math.sqrt(ox * ox + oz * oz) || 1;
-    if (strike(g, e, t, DIG.damage[s]! * power * (i < DIG.full[s]! ? 1 : DIG.rest[s]!), stamp ? HitFlag.Heavy : 0, ox / d, oz / d, DIG.push[s]!) <= 0) continue;
+    if (strike(g, e, t, DIG.damage[s]! * power * (i < full ? 1 : DIG.rest[s]!), stamp ? HitFlag.Heavy : 0, ox / d, oz / d, DIG.push[s]!) <= 0) continue;
     struck++;
     if (stamp && Motion.mass[t]! < GRAVE.heavy && !isBoss(Model.id[t]!)) stun(g, t, DIG.jolt);
   }
@@ -191,7 +199,7 @@ function dig(g: Game, s: number, x: number, z: number, dx: number, dz: number, e
     if (stamp) warmHands(g, struck);
   }
   if (stamp) shake(g, struck > 0 ? 0.16 : 0.08, 0.12);
-  const i = g.events.emit(Ev.Impact, e, s, SkillId.Dig, cx, groundAt(g, cx, cz), cz, DIG.range[s]!);
+  const i = g.events.emit(Ev.Impact, e, s, SkillId.Dig, cx, groundAt(g, cx, cz), cz, range);
   g.events.dx[i] = dx; g.events.dz[i] = dz;
 }
 /** Somebody late knocks once more: the same blow in the same place, for nothing and giving nothing. */
@@ -232,6 +240,7 @@ function freePlot(g: Game): number {
   return best;
 }
 
+function openGraves(g: Game) { let n = 0; for (let i = 0; i < BIG; i++) { const e = g.world.deref(plots[i]!); if (e >= 0 && Zone.life[e]! > GRAVE.closing) n++; } return n; }
 function openGrave(g: Game, at: number, x: number, z: number, radius: number, life: number, dps: number) {
   const e = addZone(g, at === BIG ? SkillId.FillIn : SkillId.OpenGrave, Side.Mourner, g.player, x, z, radius, life, dps, 0, 0, 0);
   if (e < 0) return;
@@ -302,7 +311,7 @@ function stepFill(g: Game) {
   }
 }
 function shut(g: Game, grave: number, big: boolean) {
-  const x = Transform.x[grave]!, z = Transform.z[grave]!, r = Zone.radius[grave]!, amount = M.fillFlame * (big ? FILL.damagePerFlame : FILL.dug) * Fighter.power[g.player]! * fireMul(g);
+  const x = Transform.x[grave]!, z = Transform.z[grave]!, r = Zone.radius[grave]!, amount = M.fillFlame * (big ? FILL.damagePerFlame : FILL.dug) * Fighter.power[g.player]! * M.fillShare * fireMul(g);
   const n = collectCircle(g, Side.Mourner, x, z, r);
   let struck = 0;
   for (let i = 0; i < n; i++) {
@@ -315,7 +324,11 @@ function shut(g: Game, grave: number, big: boolean) {
     if (!isBoss(Model.id[t]!)) stun(g, t, FILL.stun);
   }
   M.filled += struck;
-  Zone.life[grave] = GRAVE.closing * (big ? 1 : 0.6);
+  // Dig It Again: those that were dug stay as if they had just been, and where there was none he stands in one.
+  const again = has(g, Kind.digAgain);
+  if (again && !big) { Zone.life[grave] = GRAVE.life; g.events.emit(Ev.Kind, -1, -1, Kind.digAgain, x, 0, z, r); }
+  else Zone.life[grave] = GRAVE.closing * (big ? 1 : 0.6);
+  if (again && big && openGraves(g) === 0) openGrave(g, freePlot(g), x, z, graveRadius(g), GRAVE.life, GRAVE.dps * mul[Bar.Q]! * Fighter.power[g.player]! * fireMul(g));
   if (struck > 0 || big) hitStop(g, HITSTOP.heavy);
   shake(g, big ? 0.65 : 0.4, big ? 0.45 : 0.2);
   g.events.emit(Ev.Impact, g.player, big ? 2 : 1, SkillId.FillIn, x, Transform.y[grave]!, z, r);
@@ -353,7 +366,7 @@ function burst(g: Game, at: number) {
   stones[at] = 0; Model.hidden[e] = 1; Motion.ghost[e] = 2; Health.hp[e] = 0;
   g.world.kill(e);
   if (!last[at]) { backAt[at] = g.time + SEXTON_EFFECT.secondStone.after; backX[at] = x; backZ[at] = z; backRot[at] = Transform.rot[e]!; }
-  const n = collectCircle(g, Side.Mourner, x, z, B.radius), amount = B.damage * Fighter.power[g.player]!;
+  const n = collectCircle(g, Side.Mourner, x, z, B.radius), amount = B.damage * mul[Bar.W]! * Fighter.power[g.player]!;
   for (let i = 0; i < n; i++) joltOne(g, hits[i]!, x, z, amount, B.push, B.stun);
   if (n > 0) hitStop(g, HITSTOP.heavy);
   shake(g, 0.3, 0.2);
@@ -362,20 +375,28 @@ function burst(g: Game, at: number) {
 
 // ---------------------------------------------------------------------------------------- the road
 
-function stepRoad(g: Game, dt: number) {
-  if (!M.road) return;
-  const from = M.roadAt, to = Math.min(M.roadLen, from + LYCH.speed * dt), amount = LYCH.damage * Fighter.power[g.player]!;
-  M.roadAt = to;
-  if (to >= M.roadLen) M.road = false;
-  const n = collectLine(g, Side.Mourner, M.roadX + M.roadDx * from, M.roadZ + M.roadDz * from, M.roadDx, M.roadDz, to - from, LYCH.half);
+/** One road, up to the first wall. */
+function breakOpen(g: Game, i: number, x: number, z: number, dx: number, dz: number, amount: number) {
+  let len = 1;
+  while (len < LYCH.length && g.nav.sight(x, z, x + dx * (len + 0.5), z + dz * (len + 0.5))) len += 0.5;
+  road.at[i] = 0; road.len[i] = len; road.x[i] = x; road.z[i] = z; road.dx[i] = dx; road.dz[i] = dz; road.amount[i] = amount;
+  const k = g.events.emit(Ev.Impact, g.player, -1, SkillId.LychWay, x, groundAt(g, x, z), z, len);
+  g.events.dx[k] = dx; g.events.dz[k] = dz; g.events.w[k] = len / LYCH.speed;
+}
+function stepRoads(g: Game, dt: number) { for (let i = 0; i < ROADS; i++) if (road.len[i]! > 0) stepRoad(g, i, dt); }
+function stepRoad(g: Game, r: number, dt: number) {
+  const rx = road.x[r]!, rz = road.z[r]!, rdx = road.dx[r]!, rdz = road.dz[r]!, from = road.at[r]!, to = Math.min(road.len[r]!, from + LYCH.speed * dt), amount = road.amount[r]!;
+  road.at[r] = to;
+  if (to >= road.len[r]!) road.len[r] = 0;
+  const n = collectLine(g, Side.Mourner, rx + rdx * from, rz + rdz * from, rdx, rdz, to - from, LYCH.half);
   let struck = 0;
   for (let i = 0; i < n; i++) {
     const t = hits[i]!;
     if (roadHad[t]) continue;
     roadHad[t] = 1;
-    if (!g.nav.sight(M.roadX, M.roadZ, Transform.x[t]!, Transform.z[t]!)) continue;
+    if (!g.nav.sight(rx, rz, Transform.x[t]!, Transform.z[t]!)) continue;
     const light = Motion.mass[t]! < GRAVE.heavy && !isBoss(Model.id[t]!), grave = light ? nearestGrave(g, t) : -1;
-    let ux = M.roadDx, uz = M.roadDz, v: number = LYCH.push;
+    let ux = rdx, uz = rdz, v: number = LYCH.push;
     if (grave >= 0) {
       ux = Transform.x[grave]! - Transform.x[t]!; uz = Transform.z[grave]! - Transform.z[t]!;
       const d = Math.sqrt(ux * ux + uz * uz) || 1;

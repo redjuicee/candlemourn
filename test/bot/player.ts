@@ -40,6 +40,8 @@ export class Bot {
   rests = 0;
   /** She wants to go home by the door of the nearest lit lamp. Set from outside, which also does what she does there; she leaves the house by herself. */
   errand = false;
+  /** Whether she takes one of the kindnesses at each lamp, any of them. */
+  gifts = true;
   toGoal = Infinity;
 
   private nextLook = 0;
@@ -299,8 +301,8 @@ export class Bot {
   }
 
   /** How often she has set out for something she could do without. After the fourth time she gives it up, so two wishes can't pull her to and fro all night. */
-  private readonly tries = new Map<string, number>();
-  private setGoal(q: Goal) { if (this.goal?.key !== q.key) { if (/^(loot|words|chest)/.test(q.key)) { const n = (this.tries.get(q.key) ?? 0) + 1; this.tries.set(q.key, n); if (n > 4) this.done.add(q.key); } this.goal = q; this.toGoal = Infinity; this.walkAt = this.g.time; } else { this.goal.x = q.x; this.goal.z = q.z; } }
+  private readonly tries = new Map<string, number>(); private readonly wish = new Map<string, number>();
+  private setGoal(q: Goal) { if (this.goal?.key !== q.key) { if (/^(loot|words|chest|dish)/.test(q.key)) { const n = (this.tries.get(q.key) ?? 0) + 1; this.tries.set(q.key, n); if (n > 4) this.done.add(q.key); } this.goal = q; this.toGoal = Infinity; this.walkAt = this.g.time; } else { this.goal.x = q.x; this.goal.z = q.z; } }
 
   /** Where to go when nobody is about. A thing on the floor first, then what is in this room, then the next lamp, then the stair. */
   private chooseGoal(x: number, z: number) {
@@ -318,6 +320,18 @@ export class Bot {
         let l = -1, ld = lv.lampsLit === lv.lamps.length ? Infinity : going ? 50 : 30;
         for (let i = 0; i < lv.lamps.length; i++) { const r = Math.hypot(lv.lamps[i]!.x - x, lv.lamps[i]!.z - z); if (lv.lamps[i]!.lit && r < ld) { ld = r; l = i; } }
         if (l >= 0) { this.doing = 'rest'; this.setGoal({ key: 'rest' + l, x: lv.lamps[l]!.x, z: lv.lamps[l]!.z, near: 2.2, stay: 0 }); return; }
+      }
+    }
+    // Dishes about: one of them, whichever it happens to be. The version says when there are others.
+    const dishes = g.run.offers;
+    if (this.gifts && dishes.length > 0) {
+      let near = 0;
+      for (let i = 1; i < dishes.length; i++) if (Math.hypot(dishes[i]!.x - x, dishes[i]!.z - z) < Math.hypot(dishes[near]!.x - x, dishes[near]!.z - z)) near = i;
+      const by = dishes[near]!.by, set = dishes.filter((o) => o.by === by), key = `dish${by}/${set.map((o) => o.kind).join()}`;
+      if (Math.hypot(set[0]!.x - x, set[0]!.z - z) < 14 && !this.done.has(key)) {
+        if (!this.wish.has(key)) this.wish.set(key, this.rng.int(0, set.length));
+        const o = set[this.wish.get(key)!]!;
+        this.doing = 'take a kindness'; this.setGoal({ key, x: o.x, z: o.z, near: 0.3, stay: 3 }); return;
       }
     }
     let best = 10, loot = -1;
@@ -384,7 +398,7 @@ export class Bot {
     if (left === 0) for (let i = 0, ax = x, az = z; i < n; i++) { left += Math.hypot(pts[i * 2]! - ax, pts[i * 2 + 1]! - az); ax = pts[i * 2]!; az = pts[i * 2 + 1]!; }
     if (left < 0) {
       this.noRoute = `${q.key} from ${g.level.place} (${x.toFixed(1)}, ${z.toFixed(1)})`;
-      if (/^(loot|chest|words)/.test(q.key)) this.done.add(q.key);
+      if (/^(loot|chest|words|dish)/.test(q.key)) this.done.add(q.key);
       this.goal = null;
       // The map gives no answer from here. Anybody would click somewhere else and try again.
       if (g.time < this.freeUntil) return;

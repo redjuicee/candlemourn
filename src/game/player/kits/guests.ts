@@ -11,15 +11,17 @@ import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform 
 import { damage, spawnFighter, stun } from '../../damage.ts';
 import { BIDDER_EFFECT, GUEST, KNOCK, LIFT, RANKS, VILLAGE } from '../../data/bidder.ts';
 import { AFFIX_IDS, EffectBit, hasEffect } from '../../data/items.ts';
+import { KINDNESS, Kind } from '../../data/nights.ts';
 import { FLAME, isBoss, PLAYER } from '../../data/skills.ts';
 import { S } from '../../enemies/mind.ts';
 import type { Game } from '../../game.ts';
-import { Clip, ModelId, Side, SkillId } from '../../ids.ts';
+import { Bar, Clip, ModelId, Side, SkillId } from '../../ids.ts';
 import { fighters } from '../../spatial.ts';
 import { collectCircle, hits, hitStop, shake, strike } from '../../systems/combat.ts';
 import { onLevelFloor } from '../../systems/movement.ts';
+import { mul } from '../boons.ts';
 import { isFoe } from '../skills.ts';
-import { gainFlame } from '../state.ts';
+import { gainFlame, P } from '../state.ts';
 
 const N = GUEST.most, CRIT = AFFIX_IDS.indexOf('critical');
 /** What one is doing. */
@@ -42,7 +44,7 @@ export const company = {
   /** Come out as soon as she is out in the abbey. */
   owed: 0,
 };
-let world: World | null = null, heading = 0, heaveAt = 0, heaveX = 0, heaveZ = 0, turnTaken = 0;
+let world: World | null = null, heading = 0, heaveAt = 0, heaveX = 0, heaveZ = 0, heaves = 0, heaveShare = 1, turnTaken = 0;
 const out = new Float32Array(2), spot = new Float32Array(2);
 
 /** The body in one place of the company, or -1. */
@@ -50,7 +52,7 @@ export const guestAt = (g: Game, i: number) => (world === g.world ? g.world.dere
 export const isGuest = (e: number) => e >= 0 && placeOf[e]! > 0;
 export const isVillage = (e: number) => placeOf[e]! > 0 && village[placeOf[e]! - 1] === 1;
 export const GUESTS = N;
-export const mayKeep = (g: Game) => GUEST.keeps + (hasEffect(g.ps, EffectBit.oneMore) ? BIDDER_EFFECT.oneMore : 0);
+export const mayKeep = (g: Game) => GUEST.keeps + (hasEffect(g.ps, EffectBit.oneMore) ? BIDDER_EFFECT.oneMore : 0) + (g.run.gifts[Kind.andYourSister] ? KINDNESS.andYourSister.keeps : 0);
 
 /** Everybody goes, at once, and will be there again when she is out in the abbey: as many as were with her, and never fewer than she begins with. */
 export function resetGuests(g: Game | null) {
@@ -75,7 +77,7 @@ export function invite(g: Game, x: number, z: number, life: number, much: number
   if (i === N) return -1;
   const p = g.player, e = spawnFighter(g, ModelId.Guest, Side.Mourner, x, z, Transform.rot[p]!, 1, GUEST.radius, GUEST.mass);
   if (e < 0) return -1;
-  id[i] = g.world.ref(e); placeOf[e] = i + 1; village[i] = life > 0 ? 1 : 0; until[i] = life > 0 ? g.time + life : Infinity; share[i] = much;
+  id[i] = g.world.ref(e); placeOf[e] = i + 1; kept[i] = 0; village[i] = life > 0 ? 1 : 0; until[i] = life > 0 ? g.time + life : Infinity; share[i] = much;
   doing[i] = Do.Keep; t[i] = 0; foe[i] = 0; restUntil[i] = g.time + GUEST.come; stuckFor[i] = 0; straight[i] = 1;
   Health.hp[e] = Health.max[e] = healthOf(g, i);
   Health.armor[e] = GUEST.armor; Health.invuln[e] = g.time + GUEST.come;
@@ -126,7 +128,9 @@ export function lift(g: Game, x: number, z: number): boolean {
     play(e, Clip.run, 1.8, 0.06, true);
   }
   if (k === 0) return false;
-  heaveAt = g.time + LIFT.rush; heaveX = x; heaveZ = z;
+  heaveAt = g.time + LIFT.rush; heaveX = x; heaveZ = z; heaveShare = P.free || 1;
+  // And Again: it got stuck in every doorway.
+  heaves = g.run.gifts[Kind.andAgain] ? 2 : 1;
   return true;
 }
 
@@ -227,7 +231,11 @@ export function stepGuests(g: Game, dt: number) {
       continue;
     }
     if (Model.dissolve[e]! > 0) Model.dissolve[e] = Math.max(0, Model.dissolve[e]! - dt / GUEST.come);
-    if (g.time >= until[i]!) { leave(g, i, e); continue; }
+    if (g.time >= until[i]!) {
+      // They Stayed: two of the village, and never more than that beyond her own.
+      if (village[i] && g.run.gifts[Kind.theyStayed] && staying < mayKeep(g) + KINDNESS.theyStayed.many && keptOn(g) < KINDNESS.theyStayed.many) { village[i] = 0; until[i] = Infinity; share[i] = 1; kept[i] = 1; announce(g, SkillId.Ask, e, Transform.x[e]!, Transform.z[e]!, 0); continue; }
+      leave(g, i, e); continue;
+    }
     if (doing[i] === Do.Rush) { rush(e, i, dt); continue; }
     if (Status.stunUntil[e]! > g.time) { doing[i] = Do.Keep; Motion.vx[e] = 0; Motion.vz[e] = 0; continue; }
     const dx = px - Transform.x[e]!, dz = pz - Transform.z[e]!, away = Math.sqrt(dx * dx + dz * dz);
@@ -248,6 +256,12 @@ export function stepGuests(g: Game, dt: number) {
   }
   company.all = all; company.staying = staying;
 }
+
+/** Those of the village who did not go home. */
+const kept = new Uint8Array(N);
+function keptOn(g: Game) { let n = 0; for (let i = 0; i < N; i++) if (kept[i] && guestAt(g, i) >= 0) n++; return n; }
+/** The village stays on for this many seconds more. */
+export function stayOn(seconds: number) { for (let i = 0; i < N; i++) if (village[i]) until[i] = until[i]! + seconds; }
 
 /** Whom to go for: the named one, whoever is at hand, or nobody. Never somebody who has not noticed anything yet. */
 function choose(g: Game, i: number, e: number, named: number, away: number, ranks: boolean) {
@@ -294,7 +308,7 @@ function blow(g: Game, i: number, e: number, dt: number) {
       if (d - Motion.radius[f]! - GUEST.radius < GUEST.lands) {
         // Her luck is theirs, spread evenly over all their blows.
         const luck = 1 + (PLAYER.critChance + g.ps.stats[CRIT]! / 100) * (PLAYER.critDamage - 1);
-        const amount = GUEST.damage * share[i]! * luck * Fighter.power[e]!, n = collectCircle(g, Side.Mourner, Transform.x[f]!, Transform.z[f]!, GUEST.wide);
+        const amount = GUEST.damage * share[i]! * (g.run.gifts[Kind.sundayBest] ? 1 + KINDNESS.sundayBest.more : 1) * (1 + (mul[Bar.Second]! - 1) * 0.5) * luck * Fighter.power[e]!, n = collectCircle(g, Side.Mourner, Transform.x[f]!, Transform.z[f]!, GUEST.wide);
         if (hit(g, e, f, amount * (f === namedOne(g) ? KNOCK.harder : 1), dx / d, dz / d) && hasEffect(g.ps, EffectBit.warmWelcome)) gainFlame(g, BIDDER_EFFECT.warmWelcome);
         for (let k = 0; k < n; k++) if (hits[k] !== f) hit(g, e, hits[k]!, amount * GUEST.beside, dx / d, dz / d);
       }
@@ -387,8 +401,8 @@ function rush(e: number, i: number, dt: number) {
 
 /** All together. */
 function heave(g: Game) {
-  heaveAt = 0;
-  const p = g.player, x = heaveX, z = heaveZ, amount = (LIFT.damage + LIFT.each * company.all) * Fighter.power[p]!, n = collectCircle(g, Side.Mourner, x, z, LIFT.radius);
+  heaveAt = --heaves > 0 ? g.time + KINDNESS.andAgain.after : 0;
+  const p = g.player, x = heaveX, z = heaveZ, amount = (LIFT.damage + LIFT.each * company.all) * heaveShare * mul[Bar.Q]! * Fighter.power[p]!, n = collectCircle(g, Side.Mourner, x, z, LIFT.radius);
   let any = false;
   for (let k = 0; k < n; k++) {
     const o = hits[k]!, dx = Transform.x[o]! - x, dz = Transform.z[o]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;

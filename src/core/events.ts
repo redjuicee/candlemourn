@@ -76,7 +76,7 @@ export const Ev = {
   Offered: 33,
   /** She took a kindness. c: its index in KINDNESS_IDS, b: how many of it she has now, x/z: the dish */
   Kindness: 34,
-  /** Something a kindness does by itself, for what is seen and heard. c: its index, a: who it is done to or -1, x/y/z, dx/dz, v: radius or reach */
+  /** Something a kindness does by itself, for what is seen and heard. c: its index, a: who it is done to or -1, x/y/z, dx/dz, v: radius or reach, w: seconds; what each of them says besides is written over systems/kindness.ts */
   Kind: 35,
   /** One of the well-remembered is there. a: who, c: Trait, b: second Trait or 0 */
   Remembered: 36,
@@ -87,7 +87,7 @@ export const Ev = {
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 
-export const HitFlag = { Crit: 1, Burn: 2, Heavy: 4, OnPlayer: 8, Blocked: 16 } as const;
+export const HitFlag = { Crit: 1, Burn: 2, Heavy: 4, OnPlayer: 8, Blocked: 16, /** Done by a kindness, not by a blow of hers: nothing that counts or answers blows answers this one. */ Kind: 32 } as const;
 export type HitFlag = (typeof HitFlag)[keyof typeof HitFlag];
 
 const CAP = 1024;

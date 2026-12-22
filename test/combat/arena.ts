@@ -10,6 +10,7 @@ import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../../src/game/ids
 import { playerSystem, spawnPlayer } from '../../src/game/player/player.ts';
 import { fighters } from '../../src/game/spatial.ts';
 import { combatSystem } from '../../src/game/systems/combat.ts';
+import { kindnessSystem } from '../../src/game/systems/kindness.ts';
 import { lootSystem } from '../../src/game/systems/loot.ts';
 import { statusSystem } from '../../src/game/systems/status.ts';
 import { flatSim } from '../harness.ts';
@@ -127,7 +128,7 @@ let last: Game | null = null;
 /** The Mourner in the middle of the empty room, with everything of hers running. */
 export function arena(level = 1, seed = 7, enemies: System[] = [dummies], cls = 0) {
   last?.world.reset();
-  const s = flatSim([playerSystem, ...enemies, combatSystem, statusSystem, mover, lootSystem, undertaker], seed), { g } = s;
+  const s = flatSim([playerSystem, kindnessSystem, ...enemies, combatSystem, statusSystem, mover, lootSystem, undertaker], seed), { g } = s;
   g.ps.cls = cls;
   s.init();
   last = g;

@@ -10,12 +10,12 @@ import { Fighter, Health, Loot, Model, Motion, Status, Transform } from '../comp
 import { spawnFighter } from '../damage.ts';
 import { xpAt } from '../data/enemies.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
-import { CHRISM, FLAME, LANTERN, PLAYER, levelCap, xpFor } from '../data/skills.ts';
+import { FLAME, LANTERN, PLAYER, levelCap, xpFor } from '../data/skills.ts';
 import { Button, type Game, type System } from '../game.ts';
 import { Bar, BAR_COUNT, Clip, Side, SkillId } from '../ids.ts';
 import { burningNear, shake } from '../systems/combat.ts';
 import { P, gainFlame, kit, refreshStats, resetPlayerState, speedMul, wearKit } from './state.ts';
-import { Ready, aimAt, canInterrupt, canWalkOff, endAction, isFoe, nearestFoe, pointed, reachTo, readiness, runs, startSkill, stepAction, walks } from './skills.ts';
+import { stepSaid, unsaid, Ready, aimAt, canInterrupt, canWalkOff, endAction, isFoe, nearestFoe, pointed, reachTo, readiness, runs, startSkill, stepAction, walks } from './skills.ts';
 
 /** Buttons that ask for a skill, and the place on the bar they mean. The step is last, so it wins when two go down together. */
 const ASK_BUTTON = [Button.Second, Button.Q, Button.W, Button.E, Button.R, Button.Drink, Button.Step] as const;
@@ -44,8 +44,9 @@ export function dressPlayer(g: Game) {
   const { ps, player: e } = g;
   wearKit(ps.cls); Model.id[e] = kit.model;
   ps.xpNext = xpFor(ps.level);
-  ps.flame = FLAME.start; ps.stepCharges = ps.stepChargesMax = kit.step.charges; ps.chrism = ps.chrismMax = CHRISM.charges;
+  ps.flame = FLAME.start;
   refreshStats(g);
+  ps.stepCharges = ps.stepChargesMax; ps.chrism = ps.chrismMax;
   Health.hp[e] = Health.max[e]!;
   ps.lanternRadius = lanternFor(g);
   resetPlayerState(g);
@@ -58,17 +59,18 @@ export const playerSystem: System = {
   name: 'player',
   init(g) {
     news = g.events.reader();
-    resetPlayerState(g);
+    resetPlayerState(g); unsaid();
   },
   step(g, dt) {
     const e = g.player;
     if (e < 0) return;
     readNews(g);
     const { ps } = g;
-    if (ps.dead) { if (!P.wasDead) kit.died?.(g); P.wasDead = true; Motion.vx[e] = 0; Motion.vz[e] = 0; kit.down?.(g, dt); return; }
+    if (ps.dead) { if (!P.wasDead) { kit.died?.(g); unsaid(); } P.wasDead = true; Motion.vx[e] = 0; Motion.vz[e] = 0; kit.down?.(g, dt); return; }
     if (P.wasDead) { resetPlayerState(g); Motion.ghost[e] = 0; play(e, Clip.idle, 1, 0.1, true, true); }
     resources(g, dt);
     kit.before?.(g, dt);
+    stepSaid(g);
     readOrders(g, dt);
     if (Status.stunUntil[e]! > g.time) {
       if (P.act !== SkillId.None) endAction(g);

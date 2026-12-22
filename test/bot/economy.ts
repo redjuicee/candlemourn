@@ -2,7 +2,7 @@
  * Plays the same Mourner through several nights in a row, with the game's own pennies, shelves, dipping pot, bundle and saves.
  * She goes home at the start of every later night and once after each lamp, sells what she won't wear, buys what is clearly
  * better and spends the rest on making things stronger. She goes in and out by the real doors; the walk from person to person in the house is left out.
- *   node test/bot/economy.ts [--seeds 12] [--nights 5] [--who careless,average,good] [--class mourner] [--set NIGHT.hp=0.2,TRADE.buy=6] [--out file.json]
+ *   node test/bot/economy.ts [--seeds 12] [--nights 5] [--who careless,average,good] [--class mourner] [--gifts none] [--set NIGHT.hp=0.2,TRADE.buy=6] [--out file.json]
  */
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -31,9 +31,9 @@ import { pct } from './summary.ts';
 /**
  * What --set can change: the game's own numbers, and what she does with the house.
  * home: 0 never, 1 once after each lamp, 2 also whenever she is under 85% health or out of Chrism and a lit lamp is within 30 m.
- * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things.
+ * gifts: whether she takes a kindness at each lamp. shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things.
  */
-const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1 };
+const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1 };
 const SETTINGS = { PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
 
 export interface Night {
@@ -64,6 +64,7 @@ export function campaign(who: string, seed: number, nights: number, cls = 0): Ni
     const { ps, home, commands: ask } = g;
     const bot = new Bot(g, PROFILES[who]!, seed * 100 + n), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
     const r: Night = { night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1 };
+    bot.gifts = PLAY.gifts > 0;
     let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
 
     /** One request, answered at once, and what it did to her purse. */
@@ -142,7 +143,7 @@ if (!isMainThread && workerData?.economy) {
   parentPort!.postMessage('ready');
 } else if (process.argv[1]?.endsWith('economy.ts')) {
   const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
-  const settings = arg('set', '').split(',').filter(Boolean), nights = Number(arg('nights', '5')), whos = arg('who', 'careless,average,good').split(','), cls = classNamed(arg('class', 'mourner'));
+  const settings = [...arg('set', '').split(',').filter(Boolean), ...(arg('gifts', 'any') === 'none' ? ['PLAY.gifts=0'] : [])], nights = Number(arg('nights', '5')), whos = arg('who', 'careless,average,good').split(','), cls = classNamed(arg('class', 'mourner'));
   if (settings.length) console.log(`Trying: ${settings.join(', ')}`);
   const jobs = Array.from({ length: Number(arg('seeds', '12')) }, (_, i) => whos.map((who) => ({ who, seed: i + 1 }))).flat(), done: { who: string; seed: number; nights: Night[] }[] = [];
   let next = 0;

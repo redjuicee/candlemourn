@@ -6,16 +6,19 @@ import { Anim, Fighter, Health, Model, Transform } from '../../components.ts';
 import { stun } from '../../damage.ts';
 import { ASK, BIDDER, EXCUSE, GUEST, HORSE, KNOCK, LIFT, RANKS, VILLAGE } from '../../data/bidder.ts';
 import { AFFIX_IDS, EFFECT } from '../../data/items.ts';
+import { KINDNESS, Kind } from '../../data/nights.ts';
 import { CHRISM, HITSTOP, LANTERN, isBoss } from '../../data/skills.ts';
 import type { Game } from '../../game.ts';
-import { ClassId, Clip, ModelId, Side, SkillId } from '../../ids.ts';
+import { Bar, ClassId, Clip, ModelId, Side, SkillId } from '../../ids.ts';
 import { collectArc, collectCircle, hitStop, hits, shake, strike } from '../../systems/combat.ts';
+import { mul } from '../boons.ts';
 import type { Kit } from '../kit.ts';
-import { aimAt, cool, lateGuest, nearestFirst, spend, warmHands } from '../skills.ts';
+import { aimAt, burnAll, cool, lateGuest, nearestFirst, spend, warmHands } from '../skills.ts';
 import { P, fireMul, gainFlame } from '../state.ts';
-import { besideHer, company, guestDeath, guestNear, invite, lift, mayKeep, name, resetGuests, sendHome, stepGuests, takeFor, trade, warmAll } from './guests.ts';
+import { besideHer, company, guestDeath, guestNear, invite, lift, mayKeep, name, resetGuests, sendHome, stayOn, stepGuests, takeFor, trade, warmAll } from './guests.ts';
 
 const RAPS = [Clip.reap1, Clip.reap2, Clip.reap3] as const, ARMOUR = AFFIX_IDS.indexOf('armour');
+const has = (g: Game, k: number) => g.run.gifts[k]! > 0;
 
 export const bidder: Kit = {
   cls: ClassId.Bidder, model: ModelId.Bidder, bar: [SkillId.Knock, SkillId.Ask, SkillId.Lift, SkillId.CloseRanks, SkillId.BlackHorse, SkillId.WholeVillage, SkillId.ExcuseMe, SkillId.Chrism],
@@ -64,13 +67,19 @@ export const bidder: Kit = {
   },
   into(_g, skill) { return skill === SkillId.Knock ? KNOCK.step[P.swing]! : 0; },
   follows: (skill) => skill === SkillId.Lift || skill === SkillId.BlackHorse,
-  before(g, dt) { takeHers(g); stepGuests(g, dt); stepHorse(g, dt); stepSecondRap(g); },
-  down(g, dt) { if (!B.gone) { B.gone = true; sendHome(g); } open(g); stepGuests(g, dt); stepHorse(g, dt); },
+  before(g, dt) { takeHers(g); stepGuests(g, dt); stepHorses(g, dt); stepSecondRap(g); if (has(g, Kind.shoulders) && g.time < company.ranksUntil && company.all > 0) mend(g, dt); },
+  /** Said Twice: they stand round her for longer, and the village stays on. */
+  again(g, skill) {
+    if (skill === SkillId.CloseRanks) company.ranksUntil = Math.max(company.ranksUntil, g.time) + RANKS.life * P.free;
+    else if (skill === SkillId.WholeVillage) { company.quickUntil += VILLAGE.life * P.free; stayOn(VILLAGE.life * P.free); }
+    else land(g, skill);
+  },
+  down(g, dt) { if (!B.gone) { B.gone = true; sendHome(g); } open(g); stepGuests(g, dt); stepHorses(g, dt); },
   death(g, e, by) { guestDeath(g, e, by); },
   reset(g) {
     open(g);
-    if (B.world && (!g || B.world === g.world)) { const h = B.world.deref(B.horse); if (h >= 0) B.world.kill(h); }
-    B.horse = B.swap = B.againAt = 0; B.gone = false; B.world = g ? g.world : null;
+    if (B.world && (!g || B.world === g.world)) for (let i = 0; i < HORSES; i++) { const h = B.world.deref(horses.ref[i]!); if (h >= 0) B.world.kill(h); }
+    horses.ref.fill(0); B.swap = B.againAt = 0; B.gone = false; B.world = g ? g.world : null;
     news = g ? new EventReader(g.events) : null; // alloc-ok: only on a new game, on getting up again and at a door
     resetGuests(g);
   },
@@ -80,15 +89,17 @@ export const bidder: Kit = {
 /** What only she has to remember. */
 const B = {
   world: null as Game['world'] | null,
-  /** The guest she is about to change places with; the horse, how far it has run and how far it may. */
-  swap: 0, horse: 0, ran: 0, may: 0, hx: 0, hz: 0, power: 0,
+  /** The guest she is about to change places with. */
+  swap: 0,
   /** Late Guest: when the second rap comes, where from and which. */
   againAt: 0, ax: 0, az: 0, adx: 0, adz: 0, swing: 0,
   /** They are standing round her now. Whether they have been sent home since she fell. */
   closed: false, gone: false,
 };
 let news: EventReader | null = null;
-/** Who has been run over already. */
+/** Horses that are out: how far each has run and how far it may, which way, and what it does. A pair, and another pair when it was Said Twice. */
+const HORSES = 4, horses = { ref: new Int32Array(HORSES), ran: new Float32Array(HORSES), may: new Float32Array(HORSES), x: new Float32Array(HORSES), z: new Float32Array(HORSES), power: new Float32Array(HORSES) };
+/** Whom each of them has run over already, one bit for each. */
 const trampled = new Uint8Array(MAX_ENTITIES);
 
 function land(g: Game, act: number) {
@@ -108,8 +119,9 @@ function land(g: Game, act: number) {
     }
     case SkillId.Ask: {
       if (company.staying < mayKeep(g)) {
-        const s = besideHer(g, company.staying & 1 ? 1.5 : -1.5, ASK.beside);
-        if (invite(g, s[0]!, s[1]!, 0, 1) < 0) return;
+        // And Your Sister: whoever is asked brings one more, as long as there is room.
+        const come = Math.min(1 + (has(g, Kind.andYourSister) ? KINDNESS.andYourSister.brings : 0), mayKeep(g) - company.staying);
+        for (let k = 0; k < come; k++) { const s = besideHer(g, company.staying & 1 ? 1.5 : -1.5, ASK.beside); if (invite(g, s[0]!, s[1]!, 0, 1) < 0 && k === 0) return; }
       } else if (!warmAll(g)) return; // Everybody is here and well: nothing to pay for.
       spend(g, ps.cost[act]!);
       return; // Whoever comes announces himself.
@@ -126,10 +138,13 @@ function land(g: Game, act: number) {
       spend(g, ps.cost[act]!); cool(g, act);
       company.ranksUntil = g.time + RANKS.life; size = RANKS.radius;
       break;
-    case SkillId.BlackHorse: spend(g, ps.cost[act]!); cool(g, act); letOut(g, x, z); shake(g, 0.2, 0.3); return;
+    case SkillId.BlackHorse: spend(g, ps.cost[act]!); cool(g, act);
+      if (has(g, Kind.pairOfHorses)) { letOut(g, x, z, 0.5); letOut(g, x, z, -0.5); } else letOut(g, x, z, 0);
+      shake(g, 0.2, 0.3);
+      return;
     default: {
-      const flame = Math.max(ps.flame, VILLAGE.least), much = (VILLAGE.poor + (VILLAGE.whole - VILLAGE.poor) * Math.min(1, (flame - VILLAGE.least) / 60)) * fireMul(g);
-      spend(g, ps.flame); cool(g, act);
+      const flame = burnAll(g, VILLAGE.least), much = (VILLAGE.poor + (VILLAGE.whole - VILLAGE.poor) * Math.min(1, (flame - VILLAGE.least) / 60)) * fireMul(g);
+      cool(g, act);
       P.gutterUntil = g.time + LANTERN.gutter;
       company.quickUntil = g.time + VILLAGE.life;
       for (let k = 0; k < VILLAGE.many; k++) { const s = besideHer(g, (k / VILLAGE.many) * Math.PI * 2, VILLAGE.ring); invite(g, s[0]!, s[1]!, VILLAGE.life, much); }
@@ -143,7 +158,7 @@ function land(g: Game, act: number) {
 
 /** Her own blow. The nearest one it touches is named. Returns how many it touched. */
 function rap(g: Game, x: number, z: number, dx: number, dz: number, s: number): number {
-  const n = collectArc(g, Side.Mourner, x, z, Math.atan2(dx, dz), KNOCK.range[s]!, KNOCK.arc[s]!), amount = KNOCK.damage[s]! * Fighter.power[g.player]!;
+  const n = collectArc(g, Side.Mourner, x, z, Math.atan2(dx, dz), KNOCK.range[s]!, KNOCK.arc[s]!), amount = KNOCK.damage[s]! * mul[Bar.Main]! * Fighter.power[g.player]!;
   let struck = 0;
   nearestFirst(n, x, z, KNOCK.full[s]!);
   // The one she is fighting comes first, however many stand nearer: that is the one she means.
@@ -166,7 +181,7 @@ function stepSecondRap(g: Game) {
 
 /** Lift Together with nobody there: the staff, on the floor before her. */
 function alone(g: Game, x: number, z: number) {
-  const ex = x + P.dirX * 1.4, ez = z + P.dirZ * 1.4, n = collectCircle(g, Side.Mourner, ex, ez, LIFT.aloneRadius), amount = LIFT.alone * Fighter.power[g.player]!;
+  const ex = x + P.dirX * 1.4, ez = z + P.dirZ * 1.4, n = collectCircle(g, Side.Mourner, ex, ez, LIFT.aloneRadius), amount = LIFT.alone * mul[Bar.Q]! * Fighter.power[g.player]!;
   for (let i = 0; i < n; i++) strike(g, g.player, hits[i]!, amount, HitFlag.Heavy, P.dirX, P.dirZ, LIFT.push * 2);
   if (n > 0) hitStop(g, HITSTOP.light);
   g.events.emit(Ev.Impact, g.player, -1, SkillId.Lift, ex, 0, ez, LIFT.aloneRadius);
@@ -184,19 +199,25 @@ function takeHers(g: Game) {
   }
   if (on) { Health.armor[g.player] = 1 - (1 - own) * (1 - RANKS.share); B.closed = true; } else open(g);
 }
+/** Shoulder to Shoulder. */
+function mend(g: Game, dt: number) { const e = g.player; Health.hp[e] = Math.min(Health.max[e]!, Health.hp[e]! + Health.max[e]! * KINDNESS.shoulders.mends * dt); }
 function open(g: Game | null) { if (B.closed && g && g.player >= 0) Health.armor[g.player] = g.ps.stats[ARMOUR]! / 100; B.closed = false; }
 
 // ------------------------------------------------------------------------------------------ the horse
 
-function letOut(g: Game, x: number, z: number) {
-  const { world, nav } = g, before = world.deref(B.horse);
+/** `aside`: which of a pair, half to either side of the line; 0 for one alone. */
+function letOut(g: Game, x: number, z: number, aside: number) {
+  const { world, nav } = g;
+  let at = 0;
+  for (let i = 0; i < HORSES; i++) { if (world.deref(horses.ref[i]!) < 0) { at = i; break; } if (horses.ran[i]! > horses.ran[at]!) at = i; }
+  const before = world.deref(horses.ref[at]!);
   if (before >= 0) world.kill(before);
   let back: number = HORSE.behind;
   while (back > 0 && !nav.lineClear(x, z, x - P.dirX * back, z - P.dirZ * back, 0.6)) back = Math.max(0, back - 0.5);
   // It comes out on one side of him, whichever has the room, passes him by and is on his line where he points.
-  let sx = x - P.dirX * back, sz = z - P.dirZ * back, side: number = HORSE.beside;
+  let sx = x - P.dirX * back, sz = z - P.dirZ * back, side: number = aside < 0 ? -HORSE.beside : HORSE.beside;
   for (let i = 0; i < 2; i++, side = -side) if (nav.lineClear(sx, sz, sx + P.dirZ * side, sz - P.dirX * side, 0.6) && nav.lineClear(x, z, sx + P.dirZ * side, sz - P.dirX * side, 0.4)) { sx += P.dirZ * side; sz -= P.dirX * side; break; }
-  const hx = x + P.dirX * HORSE.meets - sx, hz = z + P.dirZ * HORSE.meets - sz, far = Math.hypot(hx, hz);
+  const wide = aside * KINDNESS.pairOfHorses.apart, hx = x + P.dirX * HORSE.meets + P.dirZ * wide - sx, hz = z + P.dirZ * HORSE.meets - P.dirX * wide - sz, far = Math.hypot(hx, hz);
   const e = world.spawn();
   if (e < 0) return;
   world.add(e, Transform); world.add(e, Model); world.add(e, Anim);
@@ -205,42 +226,44 @@ function letOut(g: Game, x: number, z: number) {
   Model.id[e] = ModelId.Horse; Model.scale[e] = 1; Model.seed[e] = 0.5; Model.dissolve[e] = 1;
   Anim.rate[e] = 1; Anim.blend[e] = 1;
   play(e, Clip.run, 1, 0, true, true); Anim.rate[e] = HORSE.speed / HORSE.clip;
-  B.horse = world.ref(e); B.ran = 0; B.may = back + HORSE.length; B.hx = hx / far; B.hz = hz / far; B.power = HORSE.damage * Fighter.power[g.player]! * fireMul(g);
-  trampled.fill(0);
+  horses.ref[at] = world.ref(e); horses.ran[at] = 0; horses.may[at] = back + HORSE.length; horses.x[at] = hx / far; horses.z[at] = hz / far; horses.power[at] = HORSE.damage * Fighter.power[g.player]! * fireMul(g);
+  for (let i = 0; i < trampled.length; i++) trampled[i] = trampled[i]! & ~(1 << at);
 }
 const floorAt = (g: Game, x: number, z: number) => (g.dungeon.ground ? g.dungeon.ground[Math.floor(z) * g.dungeon.w + Math.floor(x)] ?? 0 : 0);
 
-function stepHorse(g: Game, dt: number) {
-  const e = g.world.deref(B.horse);
-  if (e < 0) return;
-  const step = HORSE.speed * dt, x = Transform.x[e]! + B.hx * step, z = Transform.z[e]! + B.hz * step;
-  if (B.ran < B.may && !g.nav.free(x, z, 0.5)) B.may = B.ran;
-  B.ran += step;
-  if (B.ran >= B.may) {
+function stepHorses(g: Game, dt: number) { for (let i = 0; i < HORSES; i++) if (horses.ref[i] !== 0) stepHorse(g, i, dt); }
+function stepHorse(g: Game, at: number, dt: number) {
+  const e = g.world.deref(horses.ref[at]!), hx = horses.x[at]!, hz = horses.z[at]!, bit = 1 << at;
+  if (e < 0) { horses.ref[at] = 0; return; }
+  const step = HORSE.speed * dt, x = Transform.x[e]! + hx * step, z = Transform.z[e]! + hz * step;
+  if (horses.ran[at]! < horses.may[at]! && !g.nav.free(x, z, 0.5)) horses.may[at] = horses.ran[at]!;
+  horses.ran[at] = horses.ran[at]! + step;
+  if (horses.ran[at]! >= horses.may[at]!) {
     // Into the dark, or the wall, from where it stands.
     Model.dissolve[e] = Model.dissolve[e]! + dt / HORSE.fade;
-    if (Model.dissolve[e]! >= 1) { g.events.emit(Ev.ProjectileEnd, e, g.player, SkillId.BlackHorse, Transform.x[e], 0, Transform.z[e]); g.world.kill(e); B.horse = 0; return; }
+    if (Model.dissolve[e]! >= 1) { g.events.emit(Ev.ProjectileEnd, e, g.player, SkillId.BlackHorse, Transform.x[e], 0, Transform.z[e]); g.world.kill(e); horses.ref[at] = 0; return; }
     if (!g.nav.free(x, z, 0.5)) return;
   } else Model.dissolve[e] = Math.max(0, Model.dissolve[e]! - dt / 0.16);
   Transform.x[e] = x; Transform.z[e] = z; Transform.y[e] = Transform.y[e]! + (floorAt(g, x, z) - Transform.y[e]!) * Math.min(1, dt * 12);
-  if (B.ran >= B.may) return;
+  if (horses.ran[at]! >= horses.may[at]!) return;
   const n = collectCircle(g, Side.Mourner, x, z, HORSE.width);
   let any = false;
   for (let i = 0; i < n; i++) {
     const t = hits[i]!;
-    if (trampled[t]) continue;
-    trampled[t] = 1;
+    if (trampled[t]! & bit) continue;
+    trampled[t] = trampled[t]! | bit;
     // Off to whichever side he stands on, and a little along.
-    const side = (Transform.x[t]! - x) * B.hz - (Transform.z[t]! - z) * B.hx >= 0 ? 1 : -1, dx = B.hz * side * 0.85 + B.hx * 0.5, dz = -B.hx * side * 0.85 + B.hz * 0.5;
-    if (strike(g, g.player, t, B.power, HitFlag.Heavy, dx, dz, HORSE.push) <= 0) continue;
+    const side = (Transform.x[t]! - x) * hz - (Transform.z[t]! - z) * hx >= 0 ? 1 : -1, dx = hz * side * 0.85 + hx * 0.5, dz = -hx * side * 0.85 + hz * 0.5;
+    if (strike(g, g.player, t, horses.power[at]!, HitFlag.Heavy, dx, dz, HORSE.push) <= 0) continue;
     any = true;
     if (!isBoss(Model.id[t]!)) stun(g, t, HORSE.stun);
     const k = g.events.emit(Ev.Impact, e, 0, SkillId.BlackHorse, Transform.x[t], 0, Transform.z[t], HORSE.width);
-    g.events.dx[k] = B.hx; g.events.dz[k] = B.hz;
+    g.events.dx[k] = hx; g.events.dz[k] = hz;
   }
   if (any) { hitStop(g, HITSTOP.light); shake(g, 0.25, 0.15); }
 }
-/** The horse, while it runs, or -1. For the effects. */
-export const horse = (g: Game) => (B.world === g.world ? g.world.deref(B.horse) : -1);
+/** A horse, while it runs, or -1. For the effects: ask for each of them, 0 to HORSES - 1. */
+export const horse = (g: Game, i = 0) => (B.world === g.world ? g.world.deref(horses.ref[i]!) : -1);
+export { HORSES };
 /** What a guest hits for, for the figures. */
 export const GUEST_BLOW = GUEST.damage;

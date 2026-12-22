@@ -9,14 +9,14 @@ import type { Rig } from './rig.ts';
 
 /**
  * Tried from outside. lamp and arenaLamp: health given back by a vigil lamp and by one in the Keeping, as a share of the maximum,
- * in place of what the game gives (-1 leaves the game alone). cls: who is played, a ClassId. rest: she goes back to a lit lamp when nobody is about and she has less than this share.
+ * in place of what the game gives (-1 leaves the game alone). cls: who is played, a ClassId. rest: she goes back to a lit lamp when nobody is about and she has less than this share. gifts: she takes a kindness at each lamp.
  */
-export const TRY = { lamp: -1, arenaLamp: -1, rest: 0, cls: 0 };
+export const TRY = { lamp: -1, arenaLamp: -1, rest: 0, cls: 0, gifts: true };
 
 /** One whole run, from the first stair to the end of Osmer or to wherever it stops. */
 export function playRun(rig: Rig, seed: number, profile: string, trace?: (bot: Bot) => void, level?: DungeonData): RunResult {
   const sim = rig.make(seed, level, TRY.cls), bot = new Bot(sim.g, PROFILES[profile]!, seed), rec = new Recorder(sim.g, bot, seed), lights = sim.g.events.reader();
-  bot.rests = TRY.rest;
+  bot.rests = TRY.rest; bot.gifts = TRY.gifts;
   for (;;) {
     try { bot.step(); const before = Health.hp[sim.g.player]!; sim.step(STEP); giveHealth(sim.g, lights, before); } catch (err) { rec.end('crashed', String((err as Error).stack ?? err).split('\n').slice(0, 3).join(' | ')); return rec.r; }
     trace?.(bot);
