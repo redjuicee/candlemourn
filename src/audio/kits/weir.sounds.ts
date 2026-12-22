@@ -36,7 +36,7 @@ export const WEIR_SOUNDS = {
   sluice: { len: 5.4, takes: 1, loud: -20, prio: 7, room: 0.5, make(b) { creak(b, 0, 1, 26, 128, 0.35, 0.8); thud(b, 1.05, 58, 0.3, 1); b.noise({ t: 0.7, a: 0.7, hold: 1.4, d: 2.8, type: 'lp', f0: 420, f1: 900, f2: 260, gain: 1.1, flutter: 0.4, rate: 8 }).noise({ t: 0.8, a: 0.8, hold: 1, d: 2.6, type: 'bp', f0: 1500, f1: 1100, q: 0.6, gain: 0.3, flutter: 0.5, rate: 14 }); b.scatter(2.6, 2.4, 22, (t) => { const f = 110 + b.rng.next() * 210; b.tone({ t, a: 0.02, d: 0.07, f0: f, f1: f * 1.9, glide: 1.3, gain: 0.35 }); }); } },
 
   // ---------------------------------------------------------------- the Drowned
-  hitWet: { len: 0.42, takes: 4, loud: -19, prio: 5, room: 0.12, make(b) { thud(b, 0, 88, 0.13, 1); slap(b, 0, 0.85); b.drive(1.3); drops(b, 0.05, 0.28, 7, 0.22, 450, 1200); } },
+  hitWet: { len: 0.42, takes: 4, loud: -18, prio: 5, room: 0.12, make(b) { thud(b, 0, 88, 0.13, 1); slap(b, 0, 0.85); b.drive(1.3); drops(b, 0.05, 0.28, 7, 0.22, 450, 1200); } },
   /** The coat gives back what was in it, and there is hardly anything left to fall. */
   fallWet: { len: 1.7, takes: 4, loud: -20, prio: 5, room: 0.3, make(b) { b.throat({ a: 0.06, d: 0.6, f0: b.vary(112, 0.12), f1: 70, vowel: OH, vowel2: OO, buzz: 0.18, air: 0.8, rough: 0.35, roughRate: 21, gain: 0.8 }); thud(b, 0.3, 62, 0.2, 0.9); slap(b, 0.3, 0.6); pour(b, 0.28, 0.8, 0.6); drops(b, 0.4, 1.1, 24, 0.3, 280, 950); } },
   /** It notices, through water. */

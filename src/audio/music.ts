@@ -41,6 +41,8 @@ const PULSE = [[1, 0, 0, 0.55, 0, 0], [1, 0, 0.5, 0.75, 0, 0.4], [1, 0.4, 0.55, 
 
 /** How long an eighth is in each place, by AreaId. The song and the house keep their own. */
 const PACE = [EIGHTH, 0.4, 0.375] as const;
+/** What brings the three scores to the same loudness (test/qa/ears.mjs --area=). */
+const LEVEL = [1, 1.14, 1] as const;
 /** The Weir: the first of three, and two that lean on it. */
 const THREE = [[1, 0, 0.42, 0, 0.5, 0], [1, 0, 0.6, 0.3, 0.68, 0], [1, 0.36, 0.7, 0.42, 0.78, 0.5]] as const;
 /** The river under her: up and over and down again, in semitones over the root. */
@@ -70,7 +72,7 @@ export class Music {
     this.m = m; this.bank = bank; this.area = bank.night.area; this.rng = new Rng(seed);
     const { ctx } = m;
     this.out = ctx.createGain(); this.dark = ctx.createBiquadFilter(); this.dark.type = 'lowpass'; this.dark.frequency.value = 6500; this.dark.Q.value = 0.2;
-    this.out.connect(this.dark); const level = ctx.createGain(); level.gain.value = 1.9; this.dark.connect(level);
+    this.out.connect(this.dark); const level = ctx.createGain(); level.gain.value = 1.9 * (LEVEL[this.area] ?? 1); this.dark.connect(level);
     // Strings this low turn to mud on small speakers: a little less under 110 Hz, a little more wood above.
     const floor = ctx.createBiquadFilter(); floor.type = 'lowshelf'; floor.frequency.value = 110; floor.gain.value = -3.5; const wood = ctx.createBiquadFilter(); wood.type = 'peaking'; wood.frequency.value = 1000; wood.Q.value = 0.5; wood.gain.value = 5;
     level.connect(floor); floor.connect(wood); wood.connect(m.musicDuck);
@@ -188,11 +190,11 @@ export class Music {
       // Drops off the wheel, going down, and a gap to hear it turn in.
       const k = (bar % 8) * 2 + (step >= 3 ? 1 : 0);
       if (step === 0 && bar % 4 === 0) this.note('low', 38, t, 0.24, 0, 0, 0.6, 700);
-      if (step % 3 === 0 && k < 8) this.note('glass', STAIR[7 - k]! + 12, t, 0.2, 1.6, k % 2 ? 0.25 : -0.25, 1, 2400);
+      if (step % 3 === 0 && k < 8) this.note('glass', STAIR[7 - k]! + 12, t, 0.13, 1.6, k % 2 ? 0.25 : -0.25, 1, 2400);
       return;
     }
     const heat = st === 'fight' || st === 'walk' ? this.heat : 0.85;
-    if (step === 0 && bar % 2 === 0) { this.note('low', root, t, st === 'boss3' ? 0.34 : 0.42 + 0.12 * heat, 0, -0.1, 0.5); if (st === 'fight' && heat > 0.5) this.note('low', root + 7, t + beat, 0.2, 0, 0.2, 0.5); }
+    if (step === 0 && bar % 2 === 0) { this.note('low', root, t, st === 'boss3' ? 0.42 : 0.42 + 0.12 * heat + (st === 'walk' ? 0.05 : 0), 0, -0.1, 0.5); if (st === 'fight' && heat > 0.5) this.note('low', root + 7, t + beat, 0.2, 0, 0.2, 0.5); }
     if (st === 'walk') {
       // The second and the third of the three are hardly there: a boat moving at its rope.
       if (bar % 2 === 1 && (step === 2 || step === 4)) this.note('low', root + (step === 2 ? 7 : 12), t, 0.085, 1.1, 0.15, 0.7, 700);
@@ -201,7 +203,7 @@ export class Music {
       if (rng.chance(0.5)) {
         // Two or three glasses, one after the other, mostly going down.
         const n = rng.chance(0.4) ? 3 : 2; let k = Math.min(TONES.length - 1, 5 + rng.int(0, 3));
-        for (let i = 0; i < n; i++) { this.note('glass', TONES[k]!, t + i * 2 * beat, 0.17 - i * 0.025, 0, rng.range(-0.4, 0.4), 0.9, 3000); k = Math.max(0, k - rng.int(1, 2)); }
+        for (let i = 0; i < n; i++) { this.note('glass', TONES[k]!, t + i * 2 * beat, 0.2 - i * 0.03, 0, rng.range(-0.4, 0.4), 0.9, 3000); k = Math.max(0, k - rng.int(1, 2)); }
         this.rest = rng.range(4, 8);
       }
       return;
@@ -231,7 +233,7 @@ export class Music {
     }
     // Only her. The first beat of each bar, and the song, which she never knew was one.
     if (step === 0) { this.drum(t, false, 0.6); this.note('short', root, t, 0.36, 0, 0, 0.4); this.note('solo', root + 12, t, 0.13, 0, -0.3, 0.5); }
-    if (step === 0 && bar % 4 === 0) { this.fragment(t, (bar / 4) % 4, 8, 'solo', 0.25, 0, 1); this.fragment(t + 0.03, (bar / 4) % 4, 8, 'glass', 0.1, 12, 1); }
+    if (step === 0 && bar % 4 === 0) { this.fragment(t, (bar / 4) % 4, 8, 'solo', 0.29, 0, 1); this.fragment(t + 0.03, (bar / 4) % 4, 8, 'glass', 0.12, 12, 1); }
   }
 
   /** The Long Field. The drone does not move, so everything over it is either at home or waiting to be. */

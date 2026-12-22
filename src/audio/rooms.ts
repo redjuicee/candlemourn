@@ -28,7 +28,7 @@ export const ROOMS: Record<Place, Air> = {
   nets: { space: Space.Hall, cutoff: 460, wind: 0.42, flame: 0.12, near: 0.34, far: 0.26, drip: 1.7, wood: 9, chain: 0, sigh: 0, spit: 6, bubble: 0, lap: 6, rope: 4, hull: 0, owl: 60 },
   lane: { space: Space.Hall, cutoff: 420, wind: 0.45, flame: 0.08, near: 0.44, far: 0.2, drip: 1.5, wood: 13, chain: 0, sigh: 14, spit: 8, bubble: 0, lap: 3, rope: 0, hull: 9, owl: 48 },
   eels: { space: Space.Small, cutoff: 320, wind: 0.24, flame: 0.14, near: 0.5, far: 0.18, drip: 1.1, wood: 10, chain: 0, sigh: 0, spit: 6, bubble: 0, lap: 1.9, rope: 8, hull: 0 },
-  race: { space: Space.Hall, cutoff: 560, wind: 0.45, flame: 0.05, near: 0.75, far: 0.85, drip: 2, wood: 0, chain: 0, sigh: 0, spit: 12, bubble: 0, lap: 5, rope: 9 },
+  race: { space: Space.Hall, cutoff: 560, wind: 0.45, flame: 0.05, near: 0.7, far: 0.66, drip: 2, wood: 0, chain: 0, sigh: 0, spit: 12, bubble: 0, lap: 5, rope: 9 },
   wheelhouse: { space: Space.Vast, cutoff: 520, wind: 0.42, flame: 0.16, near: 0.62, far: 0.62, drip: 1.6, wood: 0, chain: 0, sigh: 0, spit: 6, bubble: 0, lap: 3.4, rope: 10 },
   // The Long Field: the wind has nothing to cross but corn, and gives nothing back. Warmth, then dust, then very little.
   gap: { space: Space.Hall, cutoff: 460, wind: 0.34, flame: 0.03, near: 0.34, far: 0.3, drip: 0, wood: 0, chain: 0, sigh: 0, spit: 10, bubble: 0, rustle: 6, rook: 19, hinge: 11, tick: 15 },
