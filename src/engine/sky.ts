@@ -72,7 +72,7 @@ export class Sky {
    * The light between the lights: cold, from above and a little from the camera's right, so floors,
    * the two visible faces of a wall and their carving all keep their own tone in the dark. No shadow, no texture read.
    */
-  fill(): N {
+  nightLight(): N {
     return Fn(() => {
       const n: N = normalWorld, p: N = positionWorld;
       const up: N = n.y.mul(0.5).add(0.5), side: N = saturate(dot(n, vec3(0.86, 0.36, 0.36)));

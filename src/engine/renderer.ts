@@ -42,7 +42,7 @@ export function keyLight(scene: Scene, sky: Sky, q: Quality): DirectionalLight {
   (key as N).colorNode = sky.irradianceAt(positionWorld);
   scene.add(key, key.target);
   const fill = new AmbientLight(0xffffff, 1);
-  (fill as N).colorNode = sky.fill();
+  (fill as N).colorNode = sky.nightLight();
   scene.add(fill);
   return key;
 }
