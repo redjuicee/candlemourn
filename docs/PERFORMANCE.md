@@ -1,0 +1,61 @@
+# Speed, loading and long evenings
+
+**No graphics card has run this yet: no frame rate in here.** Counted on a computer that draws in software. What the numbers must stay under is the contract in `docs/BENCHMARKS.md`; how the test on a real card goes is there as well, and it works in every place: `?bench=heavy&area=weir`, `?bench=heavy&area=field` (add `&at=towpath` for another hall).
+
+## The heavy fight in the three places
+
+76 of the dead alive and what is left of the others, all skills, high level, window 2:1, 24 s, a sample every 2 s. The abbey is the round arena, the Weir the flooded eel house, the Field the standing corn. The dead are each place's own; the Field was counted with the abbey's, which are heavier (with its own, the Mourner's fight has at most 1.04 M triangles and 126 draws).
+
+| Most draw calls (300) / most triangles (1.5 M) | Abbey | Weir | Field |
+| --- | --- | --- | --- |
+| Mourner | 91 / 0.85 M | 116 / 0.74 M | 128 / 1.32 M |
+| Ringer | 95 / 0.70 M | 116 / 0.60 M | 128 / 1.09 M |
+| Sexton | 96 / 0.80 M | 121 / 0.68 M | 129 / 1.25 M |
+| Teller | 95 / 0.78 M | 118 / 0.60 M | 128 / 1.19 M |
+| Bidder | 96 / 0.62 M | 119 / 0.52 M | 129 / 1.01 M |
+
+| Our own garbage a frame (16 KB) | Abbey | Weir | Field |
+| --- | --- | --- | --- |
+| Mourner | 10.2 KB | 10.7 | 11.2 |
+| Ringer | 10.1 | 10.9 | 9.5 |
+| Sexton | 10.3 | 11.9 | 10.7 |
+| Teller | 12.6 | 12.8 | 11.8 |
+| Bidder | 10.8 | 11.2 | 10.4 |
+
+The aim was 8 KB and is **not reached**. No object is made: it is fractions boxed between functions, spread so thin that the largest single place is 1.4 KB (`showMarks` in `src/fx`), then the small map with 1.2.
+
+| | Abbey | Weir | Field |
+| --- | --- | --- | --- |
+| Main thread, step and everything shown, Teller, 2.1 GHz server core, without handing over the draw | 1.1 ms | 1.4 ms | 1.1 ms |
+| Longest single frame of the fight (Mourner, shorter of two runs) | not run again | 3.6 ms | 5.1 ms |
+| Longest rare frame | not run again | 14.3 ms, the lamp catches | 8.8 ms, the same |
+| GPU memory at 1920x1080, high (1 GB) | 140 MB (earlier) | 146 MB | 148 MB |
+| Low: draws / triangles | 68 / 0.43 M (earlier) | 85 / 0.35 M | 90 / 0.50 M |
+| Medium: draws / triangles | 74 / 0.73 M (earlier) | 91 / 0.56 M | 96 / 0.86 M |
+
+Low and medium at the Weir and in the Field were counted with the Mourner for 12 s and each place's own dead.
+
+Nothing is compiled late: `bench/warm.mjs --part first --area weir|field` makes 0 pipelines, 0 shaders, 0 textures and 0 targets after loading over some 9500 steps through every room, the boss and the end. A few buffers of 80 bytes are made the first time a kind of body throws a shadow. It draws one frame in 24, so something seen for less than half a second could slip through. The other four heroes were not played there.
+
+## What was brought down
+
+- Shadows of bodies and the fallen: the simplifier's 45% of the triangles for whoever lies on the floor, and shadows start from those and drop what comes out twice. In the Field, where the sun reaches everybody, 1.46 M became 1.32 M at most; the shadows of the crowd 225,000 became 144,000.
+- Corn is gathered from the camera backwards and drawn before the ground, so what is hidden is not shaded. Not timed: that needs a card.
+- Corn lies back up only where it was pushed: 1.0 ms a frame became 0.2, against the same neighbours on a busy machine. The rings in the water about a fifth less.
+- Water on low: four texture reads and a short highlight, instead of five and a long one.
+
+## Loading
+
+At 50 Mbit/s and 30 ms, low level, on this machine; most of the wait is drawing in software.
+
+| | Abbey | Weir | Field |
+| --- | --- | --- | --- |
+| Download | 12.4 MB | 15.0 MB | 15.7 MB |
+| Title and its candle | 0.2 s | 0.2 s | 0.3 s |
+| Ready to go in | 9.2 s | 10.6 s | 10.2 s |
+
+`src/engine/files.ts` says which files a place needs; the loaders and the page both read it. A line of script in the page looks into the save (or at `?area=`) and asks for tonight's place at once. Before, every night fetched the abbey's five as well, 1.4 MB for nothing at the Weir. No file is fetched twice. Once the candle is out, or another notice hangs on her nail, the next place's files are fetched when the line is idle and wait in the browser's own store.
+
+## A long evening
+
+`bench/sitting.mjs` plays the real page with a real save: 14 stairs, abbey and Weir in turn, every lamp, the boss, the end, each stair a new page. All saves were written and read again. The save grew from 2 to 8 KB, everything in the store from 3 to 15 KB (the browser allows about 5 MB), memory after collecting stayed at 18 to 19 MB. Then 24 minutes of the heavy fight in the Field without leaving: 18.0 MB after four minutes, 18.5 after 24, no more elements or listeners than at the start.
