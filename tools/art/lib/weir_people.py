@@ -83,7 +83,7 @@ def drowned():
          *legs((.105, .74, -.08), (.13, .42, .035), (.135, .085, -.03)),
          ('bag', 'spine', (0, .92, -.14)), ('skirtF', 'hips', (0, .70, .06)), ('skirtB', 'hips', (0, .70, -.22))]
     rig = Rig(J, dict(LIMBS, handR=Limb('armR', 'foreR', 'handR', (-1, .15, -.3)), handL=Limb('armL', 'foreL', 'handL', (1, .15, -.3))),
-              [Spring('bag', (0, -.12, -.30), 150, .1, 7, 13), Spring('hair', (0, -.30, .04), 25, 1.0, 5, 55)],
+              [Spring('bag', (0, -.12, -.30), 150, .1, 7, 13, -9), Spring('hair', (0, -.30, .04), 25, 1.0, 5, 55, -9)],
               skirt_follow(.7, back=.55, limit=50), {}, BALLS_D)
     b = rig.names; jp = {n: rig.rest[i] for i, n in enumerate(b)}
     coat = Loft([(1.17, 0, .06, .15, .12), (1.11, 0, .02, .27, .20), (.98, 0, -.09, .375, .315), (.82, 0, -.15, .435, .395), (.68, 0, -.14, .42, .38), (.55, 0, -.10, .315, .30), (.47, 0, -.08, .29, .28), (.31, 0, -.06, .335, .33)], 7, .075, .7)
@@ -114,7 +114,12 @@ def drowned():
         h = jp['hand' + n]; f = unit(h - jp['fore' + n])
         w.cone(h - f * .10, h, .030, .031, ('fore' + n, 'hand' + n), .02)
         open_hand(w, h, unit(f + V(0, -.15, .35)), V(-s * .35, -.75, -.4), 'hand' + n, 'fing' + n, 1.42, s, .26, 1.35, .22, 0, .008)
-    pour(w, Both(coat, cl, w), ring_points((0, 1.13, .03), .17, .13, 60, 300, 8, .02, 4), [.30, .44, .26, .52, .36, .48, .24, .34], lambda P: ['chest' if p[1] > 1.0 else 'bag' for p in P], (.030, .017, .026), .025, .03, seed=17, sink=.2)
+    over = Both(coat, cl)
+    for pts in ([(-.03, 1.17, .05), (-.05, 1.10, -.12), (-.02, .98, -.32), (.0, .86, -.46)], [(.07, 1.16, .05), (.11, 1.09, -.10), (.13, .99, -.24)], [(-.09, 1.16, .06), (-.17, 1.10, -.04), (-.22, .99, -.20), (-.24, .86, -.33)],
+                [(.09, 1.15, .10), (.19, 1.12, .08), (.29, 1.04, .10), (.37, .95, .16)], [(-.10, 1.15, .11), (-.22, 1.12, .12), (-.33, 1.0, .16)]):
+        q = np.array(pts, float)
+        for _ in range(4): q -= field_grad(over.d, q) * (over.d(q) - .010)[:, None]
+        strand(w, list(q), .034, ['chest', 'chest', 'bag'] if abs(q[-1][0]) < .28 else ['chest', 'armL' if q[-1][0] > 0 else 'armR'], .03)
     ft = Field()               # one boot; the river kept the other
     ft.ell(jp['footL'] + (0, -.03, .055), (.062, .055, .135), 'footL', None, .04).cone(jp['footL'] + (0, .10, 0), jp['footL'] + (0, .0, 0), .066, .062, ('shinL', 'footL'), .03)
     ft.ell(jp['footR'] + (0, -.045, .06), (.045, .034, .115), 'footR', None, .03, 1).cone(jp['shinR'] * .3 + jp['footR'] * .7, jp['footR'] + (0, -.03, 0), .034, .036, ('shinR', 'footR'), .03, 1)
@@ -166,7 +171,7 @@ def eelwife():
          ('skirtF', 'hips', (0, .84, .08)), ('skirtB', 'hips', (0, .84, -.14)),
          ('eel1', 'chest', (-.20, 1.27, -.62)), ('eel2', 'chest', (.27, 1.30, -.52)), ('drape', 'chest', (-.26, 1.18, .22))]
     rig = GoneRig(J, dict(LIMBS, handR=Limb('armR', 'foreR', 'handR', (-1, -.4, -.4)), handL=Limb('armL', 'foreL', 'handL', (1, -.4, -.4))),
-                  [Spring('weapon', (0, -.40, 0), 0, 1.0, 5, 160, .02), Spring('coil', (0, -.22, 0), 0, 1.0, 6, 70), Spring('eel1', (0, -.28, -.05), 12, 1.0, 2.0, 60), Spring('eel2', (0.05, -.28, 0), 12, 1.0, 1.6, 60), Spring('drape', (0, -.30, .05), 60, .8, 6, 24)],
+                  [Spring('weapon', (0, -.40, 0), 0, 1.0, 5, 160, -9), Spring('coil', (0, -.22, 0), 0, 1.0, 6, 70), Spring('eel1', (0, -.28, -.05), 12, 1.0, 2.0, 60), Spring('eel2', (0.05, -.28, 0), 12, 1.0, 1.6, 60), Spring('drape', (0, -.30, .05), 60, .8, 6, 24)],
                   skirt_follow(.8, back=.62), {}, {'footL': V(.15, 0, .12), 'footR': V(-.15, 0, .12)})
     b = rig.names; jp = {n: rig.rest[i] for i, n in enumerate(b)}
     dress = Loft([(1.38, 0, .0, .16, .13), (1.29, 0, -.01, .30, .20), (1.10, 0, .01, .335, .285), (.94, 0, .0, .325, .285), (.86, 0, .0, .345, .310), (.50, 0, .0, .430, .410), (.05, 0, .0, .480, .480)], 9, .05, .4)
@@ -281,7 +286,7 @@ def lockman():
          ('skirtF', 'hips', (0, 1.16, .10)), ('skirtB', 'hips', (0, 1.16, -.18)), ('capeB', 'chest', (0, 1.90, -.22)), ('lamp', 'hips', (.36, 1.16, .10))]
     rig = PoleRig(J, {'R': (rf, d0), 'L': (lf, d0)}, dict(LIMBS, handR=Limb('armR', 'foreR', 'handR', (-1, -.4, -.7)), handL=Limb('armL', 'foreL', 'handL', (1, -.4, -.7))),
                   [Spring('capeB', (0, -.45, -.12), 90, .5, 8, 26), Spring('lamp', (0, -.40, 0), 0, 1.0, 3, 60)],
-                  skirt_follow(.85, back=.65, limit=45), {'weapon': d0}, {'footL': V(.24, 0, .19), 'footR': V(-.24, 0, .19)})
+                  skirt_follow(.85, back=.65, limit=45), {'weapon': d0, 'bite': np.cross(d0, unit(np.cross(d0, UP)))}, {'footL': V(.24, 0, .19), 'footR': V(-.24, 0, .19)})
     b = rig.names; jp = {n: rig.rest[i] for i, n in enumerate(b)}
     coat = Loft([(2.0, 0, -.02, .28, .20), (1.86, 0, -.03, .43, .27), (1.55, 0, -.02, .40, .31), (1.22, 0, -.01, .345, .30), (1.12, 0, .0, .36, .32), (.70, 0, .0, .46, .43), (.33, 0, .0, .545, .53)], 8, .05, .9)
     cape = Loft([(2.12, 0, .0, .20, .18), (2.03, 0, -.02, .47, .30), (1.90, 0, -.02, .70, .42), (1.70, 0, -.03, .80, .50), (1.44, 0, -.04, .86, .56)], 8, .045, 2.2)
@@ -296,7 +301,7 @@ def lockman():
     sl = Field(.006, 7, 3)
     for s, n in ((1, 'L'), (-1, 'R')):
         a, f, h = jp['arm' + n], jp['fore' + n], jp['hand' + n]
-        sl.ell(a - (0, .02, 0), (.15, .13, .15), 'arm' + n, None, .06).cone(a - (0, .02, 0), f, .135, .125, 'arm' + n, .06)
+        sl.ell(a - (0, .08, 0), (.13, .12, .13), 'arm' + n, None, .06).cone(a - (0, .08, 0), f, .125, .125, 'arm' + n, .06)
         m = f * .22 + h * .78
         sl.cone(f, m, .135, .138, 'fore' + n, .05); e = unit(h - f); sl.ell(m + e * .115, (.095, .095, .055), 'fore' + n, np.stack(frame(e), 1), .02, 1, True)
         sl.cone(jp['leg' + n], jp['shin' + n], .15, .125, 'leg' + n, .04, 2).cone(jp['shin' + n], jp['foot' + n] + UP * .02, .130, .115, 'shin' + n, .04, 2)   # waders
@@ -314,7 +319,7 @@ def lockman():
     w.cone((0, 2.55, .01), (0, 2.645, .02), .10, .062, 'head', .05); crater(w, V(0, 2.65, .02), .058)
     crown = Both(hd, cape)
     a_ = np.radians(np.array([25, 80, 130, 172, 220, 285]))
-    pour(w, crown, np.stack([np.sin(a_) * .09, np.full(6, 2.57), .01 + np.cos(a_) * .09], 1), [.15, .30, .62, .38, .72, .28], lambda P: ['head' if p[1] > 2.12 else 'chest' for p in P], (.056, .030, .042), .05, .05, .045, seed=71, wander=.2)
+    pour(w, crown, np.stack([np.sin(a_) * .09, np.full(6, 2.57), .01 + np.cos(a_) * .09], 1), [.15, .30, .62, .38, .72, .28], lambda P: ['head' if p[1] > 2.12 else 'chest' for p in P], (.046, .024, .034), .06, .05, .045, seed=71, wander=.12)
     fist(w, rf, d0, jp['handR'], 'handR', 2.05, .045, 0, .016); fist(w, lf, d0, jp['handL'], 'handL', 2.05, .045, 0, .016)
     ms = [mesh_field(w, 2500, b, wax_paint([None, DARK], (.94, 1.02, 1.0), seed=10, height=2.3, soot=(V(0, 2.67, .02), .12)), .0185, .04, (0, 1)),
           mesh_field(sl, 900, b, wax_paint([wet(OILSKIN * 1.15, .25), (V(.004, .005, .005), .9, 0, 0, 0), wet(TAR * 1.7, .26)], seed=9, height=2.2), .024, .045, (0, 1, 2), .012),
@@ -369,7 +374,7 @@ def hester():
          ('skirtF', 'hips', (0, 1.20, .12)), ('skirtB', 'hips', (0, 1.20, -.16)), ('hem1', 'skirtF', (0, .55, .30)), ('hem2', 'skirtB', (0, .55, -.38)), ('apron', 'hips', (0, 1.20, .26))]
     rig = PoleRig(J, {'R': (rf, d0), 'L': (lf, d0)}, dict(LIMBS, handR=Limb('armR', 'foreR', 'handR', (-1, -.5, -.6)), handL=Limb('armL', 'foreL', 'handL', (1, -.5, -.6))),
                   [Spring('hair1', (0, -.28, -.10), 40, .8, 6, 45), Spring('hair2', (0, -.34, -.04), 18, .9, 4, 55), Spring('hem1', (0, -.45, .10), 110, .4, 7, 20), Spring('hem2', (0, -.45, -.16), 60, .4, 5, 26), Spring('apron', (0, -.7, .15), 90, .5, 6, 16)],
-                  skirt_follow(.85, back=.6, limit=55), {'weapon': d0}, {'footL': V(.17, 0, .17), 'footR': V(-.17, 0, .17)})
+                  skirt_follow(.85, back=.6, limit=55), {'weapon': d0, 'bite': np.cross(d0, unit(np.cross(d0, UP)))}, {'footL': V(.17, 0, .17), 'footR': V(-.17, 0, .17)})
     b = rig.names; jp = {n: rig.rest[i] for i, n in enumerate(b)}
     skirt = Loft([(1.46, 0, -.02, .245, .185), (1.32, 0, -.01, .265, .215), (1.22, 0, .0, .315, .265), (.95, 0, -.01, .385, .355), (.55, 0, -.03, .49, .485), (.22, 0, -.05, .60, .63), (.02, 0, -.07, .70, .75)], 10, .06, .3)
 

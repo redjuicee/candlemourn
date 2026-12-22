@@ -1,7 +1,7 @@
 """What the Weir's people need beyond enemy_anim: fists that really hold a long shaft, hands with fingers, and things that can be let go of.
 
 A clip of somebody with a pole gives the fists, not the wrists: 'gripR' (x, y, z) where the right fist is, 'shaft' the direction
-the pole points, 'roll' its turn about itself in degrees, 'slide' how far up the pole the left fist sits and 'holdL' (0..1)
+the pole points, 'bite' which way its hook or bit looks, 'slide' how far up the pole the left fist sits and 'holdL' (0..1)
 whether it holds at all (at 0 'handL>' is where the left wrist goes). 'free' (0..1) takes the weapon out of the hand to 'lie'
 (x, y, z); 'capoff' and 'capat' do the same for a cap.
 """
@@ -10,17 +10,21 @@ import numpy as np
 from enemy_geo import V, unit, frame, UP
 from enemy_anim import Rig, axis_angle, between, between_mat
 
-MINE = ('gripR', 'shaft', 'roll', 'slide', 'holdL', 'free', 'lie', 'capoff', 'capat')
-F = V(0, 0, 1)
+MINE = ('gripR', 'shaft', 'bite', 'slide', 'holdL', 'free', 'lie', 'capoff', 'capat')
 
 
 class PoleRig(Rig):
-    """fists: {'R': (centre at rest, shaft direction at rest)}; points['weapon'] is the shaft's direction at rest."""
+    """fists: {'R': (centre at rest, shaft direction at rest)}; points['weapon'] is the shaft's direction at rest, points['bite'] its hook's."""
 
     def __init__(self, joints, fists, *a, wrist=75, **k):
         super().__init__(joints, *a, **k)
         self.wrist, self.err, self.bent = wrist, 0.0, 0.0
         self.fists = {s: (self.i('hand' + s), np.asarray(c, float) - self.rest[self.i('hand' + s)], unit(np.asarray(d, float))) for s, (c, d) in fists.items()}
+
+    @staticmethod
+    def about(d, b):
+        b = b - d * (b @ d); b = unit(b) if np.linalg.norm(b) > 1e-3 else frame(d)[0]
+        return np.stack([d, b, np.cross(d, b)], 1)
 
     def turn_hand(self, s, d, w, L, G):
         """Bends the wrist until the fist closes round a shaft pointing along d."""
@@ -58,7 +62,7 @@ class PoleRig(Rig):
                 ch['handL>'] = loose * (1 - hold) + aim * hold
         self.err = max(self.err, float(np.linalg.norm(e)) * kept, lw * (hold > .99))
         w = self.i('weapon'); p = self.parent[w]
-        W = axis_angle(d, math.radians(one('roll'))) @ between(F, d) @ between(F, self.points['weapon']).T
+        W = self.about(d, m['bite']) @ self.about(self.points['weapon'], self.points['bite']).T
         L[w] = G[p].T @ W
         if free > 0:
             at = P[w] * (1 - free) + m['lie'] * free
