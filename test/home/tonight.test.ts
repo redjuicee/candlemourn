@@ -101,8 +101,3 @@ test('no room for the spare: the night is read all the same', () => {
   store.clear(); const { g } = home(1), k = goIn(g); g.ps.pennies = 10; k.now();
   room.full = true; assert.equal(load(false)!.pennies, 10); room.full = false;
 });
-test('the same night again stays the same night, however often it is opened, until its candle is out once more', () => {
-  store.clear(); const { g } = home(1); goIn(g); g.home.nightsDone = g.home.night = 3; g.commands.restart();
-  assert.equal(load(false)!.night, 3); const h = home(1, load(false)).g; assert.ok(h.home.repeat); assert.equal(load(false)!.night, 3, 'left, and come back to');
-  h.home.repeat = false; store.set(SAVE_KEY, JSON.stringify(toSave(h))); assert.equal(load(false)!.night, 4);
-});

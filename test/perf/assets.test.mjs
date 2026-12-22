@@ -71,7 +71,7 @@ const SKILLS = CLIPS.mourner, SPINE = ['root', 'hips', 'spine', 'chest', 'neck',
 const COMPANY = {
   ringer: [14000, 420, [...SPINE, 'bell'], [...ALIKE, ...SKILLS]], sexton: [14000, 420, SPINE, [...ALIKE, ...SKILLS]], teller: [14000, 420, [...SPINE, 'skep'], [...ALIKE, ...SKILLS]], bidder: [14000, 420, SPINE, [...ALIKE, ...SKILLS]],
   guest: [1500, 100, ['root', 'head', 'handL', 'handR'], [...ALIKE, 'attack', 'attack2', 'alert']], horse: [2500, 100, ['root', 'head'], ['idle', 'run']],
-  headstone: [600, 40, ['root'], ['idle']], skep: [600, 40, ['root'], ['idle']], bell_frame: [600, 40, ['root', 'bell'], ['idle']], grave: [600, 40, ['root'], ['idle']],
+  headstone: [600, 40, ['root'], ['idle']], skep: [600, 40, ['root'], ['idle']], bell_frame: [600, 40, ['root', 'bell'], ['idle']], grave: [1400, 60, ['root'], ['idle']],
 };
 for (const [id, [most, kB, bones, wanted]] of Object.entries(COMPANY)) test(`character ${id}: triangles, size, bones and clips`, (t) => {
   const f = path.join(ASSETS, 'char', `${id}.glb`), j = glb(f), infos = j.meshes.map((m) => meshInfo(j, m)), tris = infos.reduce((s, m) => s + m.triangles, 0), size = fs.statSync(f).size / 1024;

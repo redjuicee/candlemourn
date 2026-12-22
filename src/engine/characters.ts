@@ -61,6 +61,11 @@ class Crowd extends Mesh { base = 0; tall = 1; casters = 0; whole = 0; private a
 }
 
 /** Whoever can be played has no outline of her own. */
+/** By ClassId: madder red, verdigris, moss, honey, undertaker's white. What shows of the hero behind others: the body, then the edge. */
+const OWN: readonly (readonly [number, number, number, number, number, number])[] = [
+  [0.10, 0.004, 0.004, 0.95, 0.22, 0.07], [0.004, 0.055, 0.038, 0.18, 0.85, 0.52], [0.022, 0.05, 0.008, 0.5, 0.82, 0.18], [0.10, 0.055, 0.004, 1.05, 0.7, 0.12], [0.02, 0.034, 0.075, 0.5, 0.68, 1.1],
+];
+
 /** Her company, and what comes out of the dark with it: nothing about them glows, and what shows when they are struck or come and go is cold. Told to the shader as a glow of -1. */
 const COLD: ReadonlySet<number> = new Set([ModelId.Guest, ModelId.Horse]);
 const HEROES: ReadonlySet<number> = new Set([ModelId.Mourner, ModelId.Ringer, ModelId.Sexton, ModelId.Teller, ModelId.Bidder]);
@@ -88,6 +93,7 @@ export class Characters implements Presenter {
   /** Everyone alive near the camera, drawn or not: for tests. */
   living = 0;
   private ghost!: Mesh; private readonly ghostRow = uniform(0, 'int') as N;
+  private readonly ghostFill = uniform(new Color(0.1, 0.004, 0.004)) as N; private readonly ghostRim = uniform(new Color(0.95, 0.22, 0.07)) as N;
   private readonly outlines: Mesh[] = []; private readonly outlineRow = uniform(0, 'int') as N; private readonly outlineOn = uniform(0) as N;
   private pointedAt = 0;
   /** Warm light of head flames and glowing wax. */
@@ -165,11 +171,11 @@ export class Characters implements Presenter {
   }
   /** A pale line round whoever the pointer is on. */
   private outline(v: View) { return this.overlay('outline', 0.03, this.outlineRow, (behind) => vec4(vec3(1.5, 1.05, 0.62).mul(smoothstep(0.07, 0.2, behind)).mul(this.outlineOn), 0), v); }
-  /** What others hide of the Mourner shows through them in her own red, with a thin warm edge. */
+  /** What others hide of the hero shows through them in the hero's own colour (OWN), with a thin bright edge. */
   private silhouette(v: View) {
     return this.overlay('hidden', 0, this.ghostRow, (behind, facing) => {
       const rim: N = saturate(facing.oneMinus()).toVar(), on: N = smoothstep(0.1, 0.35, behind.negate()).mul(smoothstep(0.5, 0.9, v.pipeline.notHero()));
-      return vec4(vec3(0.10, 0.004, 0.004).add(vec3(0.95, 0.22, 0.07).mul(rim.mul(rim).mul(rim))), 0.34).mul(on);
+      return vec4(this.ghostFill.add(this.ghostRim.mul(rim.mul(rim).mul(rim))), 0.34).mul(on);
     }, v);
   }
 
@@ -273,7 +279,7 @@ export class Characters implements Presenter {
     this.tex.needsUpdate = true;
   }
 
-  /** The two overlays: whoever the pointer is on, and the Mourner behind others. */
+  /** The two overlays: whoever the pointer is on, and the hero behind others. */
   private marks(g: Game, dt: number) {
     const at = g.input.hover ? g.world.deref(g.input.hover) : -1, live = at >= 0 && at !== g.player && (g.world.has(at, Fighter) || g.world.has(at, Folk)) && !g.world.has(at, Corpse) && this.rowOf[at]! >= 0;
     if (live) { if (this.pointedAt !== g.input.hover) this.outlineOn.value *= 0.4; this.pointedAt = g.input.hover; }
@@ -284,6 +290,7 @@ export class Characters implements Presenter {
     const hero = g.player >= 0 ? this.rowOf[g.player]! : -1;
     this.ghost.visible = hero >= 0; if (hero < 0) return;
     this.ghostRow.value = hero;
+    const own = OWN[g.ps.cls]!; this.ghostFill.value.setRGB(own[0], own[1], own[2]); this.ghostRim.value.setRGB(own[3], own[4], own[5]);
     // She may have changed coats since: everybody's body is loaded.
     const body = this.rigs[Model.id[g.player]!]!.geometry; if (this.ghost.geometry !== body) this.ghost.geometry = body;
   }
