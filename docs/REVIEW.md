@@ -2,7 +2,36 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. All the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. **Pass 11:** happenings, letters and what the house says at `a1be052`. All the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+
+## Pass 11: happenings, letters and what the house says, main at `a1be052` and `7e059b0`
+
+"Run" = reproduced. "Read" = from the code only. Compared with `40304e5`. A short pass: saves first, then whole nights, then garbage. All of it was run on `a1be052`; the types, all 745 tests, the older saves and two places in the browser again on `7e059b0`, which is live and differs by one quiet sound and two signs in the house.
+
+**In short:** nothing found that could spoil a save or stop a night. Both points of pass 10 are fixed.
+
+### A. To fix
+
+Nothing that has to be fixed. The version stays 5, and that is right: the happenings and letters live among the register's numbers, which `40304e5` already keeps whole, so a page left open since last night drops nothing of them (read).
+
+### B. The points of pass 10
+
+- **Garbage** (run, sixty awake, one in ten remembered, rooms 1 to 4): the Weir 12.8, 10.9, 11.2, 13.1 KB for the Mourner and 12.3, 11.0, 11.3, 12.8 for the Teller, where it was 16.5 to 20. The Field 11.7, 11.1, 12.1, 15.1 and 11.4, 10.0, 10.6, 11.7. Limit 16.
+
+### C. Checked and holds
+
+- **Older saves** (run): 261 full saves written by the older versions' own code, 100 of them by `40304e5` with all three places. Every one reads whole; 221 were also played for a while, kept, and sent round all five classes.
+- **Closing the page** (run, 15,253 visits at random over all three places): in the step a happening ends, in the middle of one, with a letter just picked up, after something was said in the house. Nothing lost, nothing paid twice, no happening twice in a night.
+- **480 nights by the test player** (run, all five classes, 160 in each place, nights 2 to 13 under all 16 notices, doing the happenings on the way): all finished, no broken numbers.
+- **In the browser** (run, from an older save): several places in a row with every lamp, chest, boss and ending; every save written and read again, no page errors, 19 to 21 MB after each.
+- **Drawing** (run, the same sixty): the Weir at most 131 draws and 0.81 M triangles, the Field 148 and 1.02 M, 63 MB on the card. Limits 300, 1.5 M, 1 GB.
+- **Hitches** (run, `bench/warm.mjs`, the Weir, WebGL 2): nothing is compiled after loading.
+
+"A step with eighty bodies" in `test/world/movement.test.ts` still fails now and then when the machine is busy, and passes alone.
+
+### Not checked
+
+The frame rate on a real card, and how the happenings feel to a person.
 
 ## Pass 10: the Long Field, the places' effects and sound, save version 5, main at `40304e5`
 
