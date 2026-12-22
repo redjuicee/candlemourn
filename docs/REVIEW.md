@@ -2,7 +2,49 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`, all the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that.
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. All the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that.
+
+## Pass 6: round five, main at `a7cdd9c`, and the class branch at `ef4f11a`
+
+"Run" = reproduced. "Read" = from the code only. `docs/CLASSES.md` speaks of four new classes, so this looks at what is on `classes` for them.
+
+**In short:** of the eight points of pass 5, five are fixed (two tabs overwriting each other, quick presses, the house in view, the 30 and 50 Hz rule, the living placed first). Two save faults are left, both rarer than before but each can cost a whole save, and soon that is five characters' worth. The class code is well laid out for more classes.
+
+### A. To fix, worst first
+
+1. **A second tab that is only opened stops the first one from saving, for good.** `engine/keep.ts`: the `Keeper` claims the save when the page has loaded, still on the title. Run: play in A, open B, close B on its title, play on in A to 9,000 pennies. The save still has 100, and so has the next visit. A says so once, in a line that goes by. If A then finishes the night, "Another night" writes nothing either (read). Fix, tried: claim only when she goes in, and if the save has changed since that page was opened, load it again first.
+2. **With the browser's storage nearly full, opening the game wipes the save.** `load()` in `keep.ts`: the copy to the spare fails, the whole function lands in its `catch` and returns nothing, and the new game that starts is small enough to fit over the old one. Run: night 6, 7,777 pennies and 40 things in the cupboard became night 1 with nothing, and no warning. Rare, but it takes everything. Fix, tried: the copy gets a `try` of its own.
+3. **A save that can't be read, with no readable spare, is still replaced within seconds** (run). A mistake in the step from version 1 to 2 would do that to every player at once, because both texts go through the same step. Fix, tried: keep the text under a third key before anything is written.
+   All three are in `handover/review-save-fix.patch` (made on `classes`; `k-who` changes the same lines, so there by hand). All 344 tests pass with it, two of them new, and the browser runs above come out right.
+4. **"The same night again" opens the next night after one more reload** (`SAME` in `keep.ts`). QA found it (38), and it shows here too: night 1 again, reload, night 2. Fix, not tried: write that choice into the save instead of a note that is used up by the first load.
+5. **Without GPU times, one dropped frame in a hundred holds the picture at half size.** `engine/drs.ts`, run against the scaler alone: a light load (8 ms) at 30, 50 or 60 Hz, 1 to 5% of frames dropped for a reason that isn't the card, and the scale sits at its lowest for nearly all of three minutes. Even frames are fine, 120 Hz is fine, and with GPU times all are fine. So it depends on the browser: check it on the owner's (F3 shows `gpu n/a` when there are none). Fix, not tried: when late frames go on at the lowest scale, look at full size for about 300 frames and compare the share of late ones, not the average. The same share means that the scale isn't to blame.
+6. **Garbage is where it was:** 18.2 to 18.7 KB a frame in `bench/run.mjs` against 16, which fails; 14.9 KB fully warmed up (14.8 last time). The round map is still 2.7 KB of it.
+7. **One red test on main:** `nav.test.ts`, seed 37. The goal lies in a gap between crates that she fits in but could never get into. Not a path fault. `classes` already has the right fix for the test.
+
+### B. More classes: what is ready, and what to watch
+
+The base on `classes` answers most of what I meant to warn about: a kit for each class, buttons by place, skill numbers above 40 with tables to match, `cls` on things, and a real step from version 1 to 2.
+
+**Run, and it holds:** a full save made by today's main reads into the new version with nothing changed. Sent round all five and back, the Mourner's part is the same. The test that presses every button of all five passes (they are stand-ins there). Nothing is compiled after loading. The heavy fight costs the same as the Ringer (87 draws, 0.61 M triangles, 58 MB). 200 fallen guests give no pennies, finds, experience or kills.
+
+**To watch, worst first:**
+
+1. **`?still&night=3&class=ringer` plays night 1** (run; `main.ts`). The late night is given to the Mourner and then somebody else goes in. Every picture, test and speed run of a new class on a later night looks at the wrong night. Make the save with `cls` in it: `readSave('{"v":2,"cls":1,"night":3,"nightsDone":2}')`.
+2. **All 32 cherished effects are taken** (`data/items.ts`). Number 33 would silently be the same bit as `lanceFork`. The comment says so, nothing stops it. Add one test: `EFFECT_IDS.length <= 32`. A sixth class needs a second number.
+3. **Raise `SAVE_VERSION` whenever new things are added, not only when the shape changes.** `readItem` drops a thing whose name it doesn't know, so a browser with last week's page open would throw the new ones away. With a higher number it leaves the save alone (run).
+4. **`hits` in `combat.ts` is one shared list.** `waveHit` and `shotHit` are called while it is being read, so a kit must not collect inside them, or inside its own loop over `hits`. The Ringer does it right: a list of its own, and the splash a step later. My runs lost nobody even when it was broken, so a test won't notice. Say it in `player/kit.ts` beside those two functions.
+5. **Every visit loads every class:** character files are 5.8 MB instead of 2.7 (run, with stand-ins). Changing coats on the spot needs them, but they could come after the door opens. Compare again when the real bodies are in.
+
+### C. Checked and holds
+
+- **Two tabs that both play:** the older one stops, the newer save stays when the old tab closes (run). A save from a newer version is left alone.
+- **Quick presses,** with a real mouse: two presses 0 to 300 ms apart on a shelf take one thing. At Maud's pot two presses up to 450 ms apart take one step.
+- **Random requests:** the 48,000 steps of pass 5 again: nothing doubled, no broken money. Saves with a half-spent night, open chests and strengthened things come back the same.
+- **30 and 50 Hz** (also 24, 40 and 48): sharp after 1.5 s, and nothing is held against the card. A card that is really too slow is still found out.
+- **The house** can't be seen from the abbey, nor the abbey from the house, on the two seeds that failed (562 places, both zooms).
+- **Speed limits:** worst view of the sweep 86 draws, 0.48 M triangles. No hitches (`warm.mjs`). Ninety standing while eighty fall at once: none missing.
+- **Tests:** main 334 of 335 (see A7), `classes` 342 of 342, speed checks 36 of 36.
+- `bench/run.mjs` keeps 58 to 59 enemies in the picture on average here, just under the 60 it wants, but at two frames a second that says little. Look at it in the next run on a real card.
 
 ## Pass 5: the Late House, main at `6ae2b04`
 
