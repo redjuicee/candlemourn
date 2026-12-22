@@ -160,14 +160,16 @@ export class Water {
     }
   }
   private run() {
-    const { now, was } = this, M = POND - 1, k = (SPEED / 60 / STEP) ** 2;
+    const { now, was } = this, M = POND - 1, k = (SPEED / 60 / STEP) ** 2, own = (2 - 4 * k) * FADE, side = k * FADE;
     for (let z = 0; z < POND; z++) {
       const up = ((z - 1) & M) * POND, mid = z * POND, down = ((z + 1) & M) * POND;
+      // Left, here and right are carried along, so each cell is read once.
+      let left = now[mid + M]!, here = now[mid]!;
       for (let x = 0; x < POND; x++) {
-        const h = now[mid + x]!;
-        const to = (h + (h - was[mid + x]!) + k * (now[up + x]! + now[down + x]! + now[mid + ((x - 1) & M)]! + now[mid + ((x + 1) & M)]! - 4 * h)) * FADE;
+        const right = now[mid + ((x + 1) & M)]!, to = here * own - was[mid + x]! * FADE + side * (now[up + x]! + now[down + x]! + left + right);
         // Numbers next to nothing take a processor ten times as long as nothing.
         was[mid + x] = to < 1e-7 && to > -1e-7 ? 0 : to;
+        left = here; here = right;
       }
     }
     this.now = was; this.was = now; this.state[1] = this.state[1]! - 1;

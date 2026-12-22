@@ -19,6 +19,8 @@ const STALKS = 76, MOST = 900, TILES = 420;
 const SHEET = 128, STEP = 0.32;
 /** What is left of a push after a sixtieth of a second, and how long a blow takes to lay it flat. */
 const BACK = 0.955, FALLS = 0.35;
+/** A push too small to see. */
+const LEAST = 0.004;
 /** What a corner belongs to. */
 const STEM = 0, EAR = 1, POPPY = 2, CARD = 3;
 
@@ -143,7 +145,7 @@ export class Crop {
     s[0] = Math.min(0.05, s[0]! + dt);
     let ran = false;
     while (s[0]! >= 1 / 60) { s[0] = s[0]! - 1 / 60; this.tread(g); if (s[1]! > 0) { this.rise(); ran = true; } }
-    if (ran) { this.write(); this.bend.needsUpdate = true; }
+    if (ran) this.bend.needsUpdate = true;
     if (s[5] !== level.felled) { s[5] = level.felled; s[4] = this.clock + FALLS + 0.1; }
     const h = level.corn, sum = h[1]! + h[2]! * 3 + h[3]! * 7 + (g.home.inside ? 100 : 0);
     if (Math.abs(v.focusX - s[2]!) + Math.abs(v.focusZ - s[3]!) > 1 || this.clock < s[4]! || sum !== s[6] || reach !== s[7]) { s[2] = v.focusX; s[3] = v.focusZ; s[6] = sum; s[7] = reach; this.gather(v, g, reach); }
@@ -151,12 +153,12 @@ export class Crop {
 
   /** Clears the rows and columns the sheet comes to lie on when it moves along. */
   private follow(x: number, z: number) {
-    const c = this.corner, dx = x - c[0]!, dz = z - c[1]!, p = this.push, M = SHEET - 1;
+    const c = this.corner, dx = x - c[0]!, dz = z - c[1]!, p = this.push, s = this.sheet, M = SHEET - 1;
     if (dx === 0 && dz === 0) return;
     c[0] = x; c[1] = z;
-    if (Math.abs(dx) >= SHEET || Math.abs(dz) >= SHEET) { p.fill(0); return; }
-    for (let i = 0; i < Math.abs(dx); i++) { const k = (dx > 0 ? x + SHEET - 1 - i : x + i) & M; for (let j = 0; j < SHEET; j++) { const o = (j * SHEET + k) * 3; p[o] = p[o + 1] = p[o + 2] = 0; } }
-    for (let i = 0; i < Math.abs(dz); i++) { const k = ((dz > 0 ? z + SHEET - 1 - i : z + i) & M) * SHEET * 3; p.fill(0, k, k + SHEET * 3); }
+    if (Math.abs(dx) >= SHEET || Math.abs(dz) >= SHEET) { p.fill(0); s.fill(128); this.state[1] = Math.max(1, this.state[1]!); return; }
+    for (let i = 0; i < Math.abs(dx); i++) { const k = (dx > 0 ? x + SHEET - 1 - i : x + i) & M; for (let j = 0; j < SHEET; j++) { const o = j * SHEET + k; p[o * 3] = p[o * 3 + 1] = p[o * 3 + 2] = 0; s[o * 4] = s[o * 4 + 1] = s[o * 4 + 2] = 128; } }
+    for (let i = 0; i < Math.abs(dz); i++) { const k = ((dz > 0 ? z + SHEET - 1 - i : z + i) & M) * SHEET; p.fill(0, k * 3, (k + SHEET) * 3); s.fill(128, k * 4, (k + SHEET) * 4); }
   }
   /** Whoever stands in it leans it away from themselves, and wider the faster they go. */
   private tread(g: Game) {
@@ -180,14 +182,19 @@ export class Crop {
       this.state[1] = 200;
     }
   }
+  /** Lets everything come up a little, and writes down how it lies now. What stands straight costs a look and no more. */
   private rise() {
-    const p = this.push;
-    for (let i = 0; i < p.length; i++) { const v = p[i]! * BACK; p[i] = v < 1e-4 && v > -1e-4 ? 0 : v; }
-    this.state[1] = this.state[1]! - 1;
-  }
-  private write() {
     const { push: p, sheet: s } = this;
-    for (let i = 0, a = 0, b = 0; i < SHEET * SHEET; i++, a += 3, b += 4) { s[b] = p[a]! * 127 + 128; s[b + 1] = p[a + 1]! * 127 + 128; s[b + 2] = p[a + 2]! * 127 + 128; }
+    for (let a = 0, b = 0; b < s.length; a += 3, b += 4) {
+      let x = p[a]!, z = p[a + 1]!, d = p[a + 2]!;
+      if (x === 0 && z === 0 && d === 0) continue;
+      x *= BACK; z *= BACK; d *= BACK;
+      // Less than half a step of the texture is nothing.
+      if (x < LEAST && x > -LEAST && z < LEAST && z > -LEAST && d < LEAST) x = z = d = 0;
+      p[a] = x; p[a + 1] = z; p[a + 2] = d;
+      s[b] = x * 127 + 128; s[b + 1] = z * 127 + 128; s[b + 2] = d * 127 + 128;
+    }
+    this.state[1] = this.state[1]! - 1;
   }
 
   /** The camera looks along (-x, -z), so what it sees of the ground is a rectangle turned 45 degrees: every metre in it is asked. */

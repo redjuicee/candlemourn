@@ -34,8 +34,8 @@ const CULL = 27;
 const MAX_FALLEN = 44, FADING = 8;
 /** Seconds after the last blow during which somebody still falls: whole, and with a shadow. */
 const FALLING = 0.55;
-/** Corners closer than this become one, in the shadows and on the floor. */
-const SHADOW_CELL = 0.1, FALLEN_CELL = 0.045;
+/** Corners closer than this become one, in the shadows and, on the low tier, on the floor. Elsewhere the fallen keep this share of their triangles, and shadows start from those. */
+const SHADOW_CELL = 0.1, FALLEN_CELL = 0.045, FALLEN_SHARE = 0.45;
 
 /**
  * What each kind is made of, so that they are told apart by colour before shape: bone, tallow, soot, and iron gone green.
@@ -118,6 +118,7 @@ export class Characters implements Presenter {
 
   async init(v: View, g: Game) {
     this.query = g.world.query(Transform, Model, Anim);
+    const thin: (Uint16Array | null)[] = [];
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     await Promise.all(modelsFor(g.run.area).map(async (id) => {
       const file = MODEL_FILES[id];
@@ -133,13 +134,13 @@ export class Characters implements Presenter {
       rig ??= placeholderRig(id);
       this.rigs[id] = rig;
       dye(rig.geometry, id);
-      if (v.quality.lightModels) { const less = await fewer(rig.geometry); if (less) rig.geometry.setIndex(new BufferAttribute(less, 1)); }
+      if (v.quality.lightModels) { const less = await fewer(rig.geometry); if (less) rig.geometry.setIndex(new BufferAttribute(less, 1)); } else thin[id] = await fewer(rig.geometry, FALLEN_SHARE);
     }));
     const wax = this.material(solid(v.quality)), line = this.outline(v), hidden = this.silhouette(v);
     this.rigs.forEach((rig, id) => {
       if (!rig) return;
       for (let c = 0; c < rig.clips.length; c++) clipLength[id]![c] = rig.clips[c]!.seconds;
-      const g = rig.geometry, whole = g.index!, few = coarser(g, SHADOW_CELL, false);
+      const g = rig.geometry, whole = g.index!, less = thin[id] ? new BufferAttribute(thin[id]!, 1) : null, few = coarser(g, SHADOW_CELL, false, less ?? whole);
       // The coarse triangles for the shadow lie behind the real ones in the same index.
       const both = whole.array instanceof Uint32Array ? new Uint32Array(whole.count + few.length) : new Uint16Array(whole.count + few.length);
       both.set(whole.array); both.set(few, whole.count);
@@ -148,7 +149,7 @@ export class Characters implements Presenter {
       mesh.name = `crowd ${MODEL_FILES[id]}`; mesh.whole = whole.count; mesh.castShadow = true;
       const flat = new BufferGeometry();
       for (const k of Object.keys(g.attributes)) flat.setAttribute(k, g.attributes[k]!);
-      flat.setIndex(new BufferAttribute(coarser(flat.setIndex(whole), FALLEN_CELL, true), 1));
+      flat.setIndex(less ?? new BufferAttribute(coarser(flat, FALLEN_CELL, true, whole), 1));
       const low = (this.lying[id] = new Crowd(flat, wax));
       low.name = `fallen ${MODEL_FILES[id]}`; low.castShadow = false;
       for (const m of [mesh, low]) { m.tall = rig.height; m.frustumCulled = false; m.receiveShadow = true; m.count = m.casters = 1; m.matrixAutoUpdate = false; v.scene.add(m); }

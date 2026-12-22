@@ -40,14 +40,21 @@ export function borrow(clips: (BakedClip | undefined)[]): { clips: BakedClip[]; 
  * on the same bone and facing about the same way, become one. Rough, but nobody sees it from closer
  * than fifteen metres: it is for shadows and for those who lie on the floor.
  */
-export function coarser(g: BufferGeometry, cell: number, facing: boolean): Uint16Array | Uint32Array {
-  const p = g.getAttribute('position'), nr = g.getAttribute('normal'), s = g.getAttribute('skin'), index = g.index!, seen = new Map<number, number>(), to = new Uint32Array(p.count), out: number[] = [];
+export function coarser(g: BufferGeometry, cell: number, facing: boolean, index = g.index!): Uint16Array | Uint32Array {
+  const p = g.getAttribute('position'), nr = g.getAttribute('normal'), s = g.getAttribute('skin'), seen = new Map<number, number>(), to = new Uint32Array(p.count), out: number[] = [];
   for (let i = 0; i < p.count; i++) {
     const q = (v: number) => (Math.round(v / cell) + 256) & 511, face = facing ? (nr.getX(i) > 0 ? 1 : 0) + (nr.getY(i) > 0 ? 2 : 0) + (nr.getZ(i) > 0 ? 4 : 0) : 0;
     const key = ((q(p.getX(i)) * 512 + q(p.getY(i))) * 512 + q(p.getZ(i))) * 512 + s.getX(i) * 8 + face, had = seen.get(key);
     if (had === undefined) { seen.set(key, i); to[i] = i; } else to[i] = had;
   }
-  for (let i = 0; i < index.count; i += 3) { const a = to[index.getX(i)]!, b = to[index.getX(i + 1)]!, c = to[index.getX(i + 2)]!; if (a !== b && b !== c && c !== a) out.push(a, b, c); }
+  // What was a front and a back, or two sides of a fold, often comes out as the same triangle twice. Without `facing` one of them is enough.
+  const had = new Set<number>(), n = p.count;
+  for (let i = 0; i < index.count; i += 3) {
+    const a = to[index.getX(i)]!, b = to[index.getX(i + 1)]!, c = to[index.getX(i + 2)]!;
+    if (a === b || b === c || c === a) continue;
+    if (!facing) { const lo = Math.min(a, b, c), hi = Math.max(a, b, c), key = (lo * n + a + b + c - lo - hi) * n + hi; if (had.has(key)) continue; had.add(key); }
+    out.push(a, b, c);
+  }
   return p.count > 65535 ? new Uint32Array(out) : new Uint16Array(out);
 }
 
