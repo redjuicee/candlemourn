@@ -40,7 +40,7 @@ const UI = [id('uiHover'), id('uiClick'), id('uiOpen'), id('uiClose'), id('uiEqu
 const GREET = [-1, id('idaMurmur'), id('bessMurmur'), id('tobitMurmur'), id('maudMurmur')];
 /** By ModelId: what a blow sounds like on it, how it falls, how it notices. */
 const list = (a: Partial<Record<number, SoundName>>, other: SoundName) => Array.from({ length: MODEL_FILES.length }, (_, i) => id(a[i] ?? other));
-const HIT = list({ [ModelId.Wickhound]: 'hitHound', [ModelId.Chandler]: 'hitCloth', [ModelId.Tollman]: 'hitIron', [ModelId.Osmer]: 'hitOsmer' }, 'hitWax');
+const HIT = list({ [ModelId.Wickhound]: 'hitHound', [ModelId.Chandler]: 'hitCloth', [ModelId.Tollman]: 'hitIron', [ModelId.Osmer]: 'hitOsmer', [ModelId.Guest]: 'hitCloth' }, 'hitWax');
 const FALL = list({ [ModelId.Wickhound]: 'fallHound', [ModelId.Chandler]: 'fallMonk', [ModelId.Tollman]: 'fallIron' }, 'fallWax');
 const NOTICE = list({ [ModelId.Wickhound]: 'noticeHound', [ModelId.Chandler]: 'noticeMonk', [ModelId.Tollman]: 'noticeIron' }, 'noticeWax');
 
@@ -259,6 +259,7 @@ export class Sound implements Presenter {
       }
       case Ev.Death: {
         if (mine || c === ModelId.Osmer) break;
+        if (a >= 0 && Fighter.side[a] === Side.Mourner) { KITS[g.ps.cls]?.fell?.(m, x, z); break; }
         m.playAt(FALL[c] ?? FALL[0]!, x, z); m.playAt(N.finish, x, z, 0.75, 1, m.ctx.currentTime + 0.06); this.heat = Math.min(1, this.heat + 0.05);
         break;
       }

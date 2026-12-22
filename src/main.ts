@@ -249,7 +249,7 @@ async function boot() {
     drs.update(ms, s.cpu);
     // Ten seconds of a load the lowest scale can't hold: this tier is too much for this card.
     if (!chosen && !written && tier !== 'low' && drs.drowned > 10) { written = true; tooMuch(info.name, tier); }
-    if (bench.running) { bench.record(s, drs.scale, clock.answers > answers ? clock.last : -1, sim.countEnemies(), inPicture(), g); answers = clock.answers; }
+    if (bench.running) { bench.record(s, drs.scale, clock.answers > answers ? clock.last : -1, sim.countBodies(), inPicture(), g); answers = clock.answers; }
     overlay.frame(s, drs, quality, info, inW, inH);
   };
 

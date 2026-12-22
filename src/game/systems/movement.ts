@@ -1,6 +1,6 @@
 import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
 import { Ev } from '../../core/events.ts';
-import { Corpse, Motion, Status, Transform } from '../components.ts';
+import { Corpse, Fighter, Motion, Status, Transform } from '../components.ts';
 import type { Game, System } from '../game.ts';
 import { fighters } from '../spatial.ts';
 
@@ -62,6 +62,8 @@ function crowd(g: Game) {
     for (let k = 0; k < n; k++) {
       const b = fighters.found[k]!;
       if (b <= a || Motion.ghost[b]! > 0 || world.has(b, Corpse) || !world.has(b, Motion)) continue;
+      // She walks through her own company, and they never stand in her way.
+      if ((a === g.player || b === g.player) && Fighter.side[a] === Fighter.side[b]) continue;
       let dx = Transform.x[b]! - x, dz = Transform.z[b]! - z;
       const gap = ra + Motion.radius[b]! - SLOP, d2 = dx * dx + dz * dz;
       if (d2 >= (gap + QUEUE) * (gap + QUEUE)) continue;

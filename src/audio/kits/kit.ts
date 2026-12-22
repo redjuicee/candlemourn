@@ -9,4 +9,6 @@ export interface KitSounds {
   cast(m: Mixer, skill: number, swing: number, x: number, z: number, lands: number): void;
   /** Ev.Impact of one of its SkillIds, the ones it leaves behind included. */
   impact(m: Mixer, skill: number, x: number, z: number): void;
+  /** Ev.Death of one of its own side that is not the player. */
+  fell?(m: Mixer, x: number, z: number): void;
 }

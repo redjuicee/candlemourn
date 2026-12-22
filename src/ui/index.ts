@@ -11,9 +11,9 @@
 import type { Presenter, View } from '../engine/view.ts';
 import type { Game, Item } from '../game/game.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
-import { Health, Model, Transform } from '../game/components.ts';
+import { Fighter, Health, Model, Transform } from '../game/components.ts';
 import { OPENS_AT, placeOnBar } from '../game/data/skills.ts';
-import { Bar, ModelId, NpcId, Rarity, SkillId, UiSound } from '../game/ids.ts';
+import { Bar, ModelId, NpcId, Rarity, Side, SkillId, UiSound } from '../game/ids.ts';
 import { HOUSE_UI, UI } from '../game/text.ts';
 import { loadPictures } from './atlas.ts';
 import { measure } from './dom.ts';
@@ -145,7 +145,7 @@ class Interface implements Presenter {
     switch (type) {
       case Ev.Hit:
         this.busy = 2.5;
-        this.world.hit(a, e.x[i]!, e.y[i]!, e.z[i]!, e.v[i]!, c);
+        if (a < 0 || a === g.player || Fighter.side[a] === Side.Dead) this.world.hit(a, e.x[i]!, e.y[i]!, e.z[i]!, e.v[i]!, c);
         if (c & HitFlag.OnPlayer) { this.hud.hit(e.v[i]! / Math.max(1, Health.max[a]!), settings.reducedFlashes); this.hints.want('wickstep'); }
         break;
       case Ev.Heal: this.world.heal(e.x[i]!, e.y[i]!, e.z[i]!, e.v[i]!); break;
@@ -156,7 +156,7 @@ class Interface implements Presenter {
         if (placeOnBar(c) === Bar.Main) { this.hints.done('reap'); this.hints.want('lance'); if (++this.swings === 12) this.hints.want('stand'); }
         else if (placeOnBar(c) === Bar.Second) this.hints.done('lance'); else if (placeOnBar(c) === Bar.Step) this.hints.done('wickstep'); else if (c === SkillId.Chrism) this.hints.done('chrism'); else if (placeOnBar(c) === Bar.Q) this.hints.done('censer');
         break;
-      case Ev.Death: if (a !== g.player) this.hints.want('flame'); break;
+      case Ev.Death: if (a !== g.player && Fighter.side[a] === Side.Dead) this.hints.want('flame'); break;
       case Ev.Alert: this.busy = 2.5; this.notices.endOpening(); this.hints.want('reap'); if (a >= 0 && Model.id[a] === ModelId.Wickhound) this.hints.want('hounds'); break;
       case Ev.LootDrop: this.hints.want('keepsake'); break;
       case Ev.LootPickup: this.hints.done('keepsake'); this.hints.want('panel'); if (g.ps.bag.length > 0) this.hints.want('loose'); if (c === Rarity.Cherished) this.cherished(g); break;
