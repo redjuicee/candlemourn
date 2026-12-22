@@ -4,8 +4,11 @@
  * A new class needs one more Kit here, under the name that --class is given, and one line in `startAs`.
  */
 import { CENSER, DAWNFALL, REAP, SNUFF, WICKSTEP } from '../../src/game/data/skills.ts';
+import { DIG, FILL, GRAVE, SPADEFUL, UNDER } from '../../src/game/data/sexton.ts';
 import { Button, type Game } from '../../src/game/game.ts';
-import { SkillId } from '../../src/game/ids.ts';
+import { CLASS_KEYS, SkillId, type ClassKey } from '../../src/game/ids.ts';
+import { kit as worn, refreshStats, resetPlayerState } from '../../src/game/player/state.ts';
+import { Health, Model } from '../../src/game/components.ts';
 
 /** The fight as it looks at the moment of choosing. Metres, shares and Flame. */
 export interface Moment {
@@ -54,12 +57,29 @@ const mourner: Kit = {
   parting: { skill: SkillId.Lance, button: Button.Second },
 };
 
-export const KITS: Readonly<Record<string, Kit>> = { mourner };
+const sexton: Kit = {
+  name: 'sexton', reach: DIG.start + 0.3, keep: 0, near: 3, wide: 7, step: UNDER.length, shot: SPADEFUL.reach,
+  uses: [
+    { skill: SkillId.FillIn, button: Button.R, great: true, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && ((m.near >= 4 && m.wide >= 5) || (m.boss && m.d < FILL.radius - 1 && m.flame > 55)) },
+    { skill: SkillId.OpenGrave, button: Button.Q, when: (m) => m.d < GRAVE.reach && m.spare > m.cost * 0.6 && (m.wide >= 3 || m.boss || m.most > 100) },
+    { skill: SkillId.Headstone, button: Button.W, when: (m) => m.d < 3.2 && m.spare > m.cost * 0.6 && (m.near >= 3 || m.boss || m.most > 100) },
+    { skill: SkillId.LychWay, button: Button.E, when: (m) => m.d < 8 && m.spare > m.cost && (m.lined() >= 2 || m.boss || m.most > 100) },
+    { skill: SkillId.Spadeful, button: Button.Second, when: (m) => m.spare > m.cost && m.d < SPADEFUL.reach && (m.d > 2.8 || m.near >= 3) },
+  ],
+  parting: { skill: SkillId.Spadeful, button: Button.Second },
+};
+
+export const KITS: Readonly<Record<string, Kit>> = { mourner, sexton };
 export function kitOf(name: string): Kit {
   const kit = KITS[name];
   if (!kit) throw new Error(`no kit for "${name}" in test/bot/kits.ts. There is: ${Object.keys(KITS).join(', ')}`);
   return kit;
 }
 
-/** Begins the game as this class. The game has only the Mourner so far: when it can begin as another, this is the one place to say how. */
-export function startAs(_g: Game, name: string) { kitOf(name); }
+/** Begins the game as this class. Called when the game has been set up and before its first step. */
+export function startAs(g: Game, name: string) {
+  const cls = CLASS_KEYS.indexOf(kitOf(name).name as ClassKey), e = g.player, { ps } = g;
+  if (ps.cls === cls || e < 0) return;
+  ps.cls = cls; refreshStats(g); resetPlayerState(g);
+  Model.id[e] = worn.model; Health.hp[e] = Health.max[e]!; ps.stepCharges = ps.stepChargesMax = worn.step.charges;
+}
