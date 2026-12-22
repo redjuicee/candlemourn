@@ -128,8 +128,11 @@ export class NavCore {
   }
 
   /** Distance to the nearest obstacle at any point, at most 2 m. */
-  dist(x: number, z: number): number {
-    const fx = x * FS, fz = z * FS, ix = Math.floor(fx), iz = Math.floor(fz);
+  dist(x: number, z: number): number { this.spot[0] = x; this.spot[1] = z; return this.here(); }
+  /** Where `here` measures. The crowd asks hundreds of times a frame, and a fraction handed to a function that is not inlined becomes an object. */
+  private readonly spot = new Float64Array(2);
+  private here(): number {
+    const fx = this.spot[0]! * FS, fz = this.spot[1]! * FS, ix = Math.floor(fx), iz = Math.floor(fz);
     if (ix < 0 || iz < 0 || ix >= this.sw - 1 || iz >= this.sh - 1) return -1;
     const i = iz * this.sw + ix, a = fx - ix, b = fz - iz, f = this.field;
     return (f[i]! * (1 - a) + f[i + 1]! * a) * (1 - b) + (f[i + this.sw]! * (1 - a) + f[i + this.sw + 1]! * a) * b;
@@ -143,12 +146,13 @@ export class NavCore {
   }
   private pushOut(out: Float32Array): boolean {
     let x = this.ask[0]!, z = this.ask[1]!, moved = false;
-    const radius = this.ask[2]!;
+    const radius = this.ask[2]!, at = this.spot;
     for (let i = 0; i < 6; i++) {
-      const d = this.dist(x, z);
+      at[0] = x; at[1] = z; const d = this.here();
       if (d >= radius - 0.002) break;
       const e = 0.13;
-      let gx = this.dist(x + e, z) - this.dist(x - e, z), gz = this.dist(x, z + e) - this.dist(x, z - e);
+      at[0] = x + e; let gx = this.here(); at[0] = x - e; gx -= this.here();
+      at[0] = x; at[1] = z + e; let gz = this.here(); at[1] = z - e; gz -= this.here();
       const l = Math.sqrt(gx * gx + gz * gz);
       if (l < 1e-4) { moved = this.nearestFree(x, z, radius, out) || moved; return moved; }
       gx /= l; gz /= l;
@@ -182,7 +186,7 @@ export class NavCore {
     if (len < 1e-5) return this.free(x0, z0, radius);
     const ux = dx / len, uz = dz / len;
     for (let t = 0; ; ) {
-      const d = this.dist(x0 + ux * t, z0 + uz * t);
+      this.spot[0] = x0 + ux * t; this.spot[1] = z0 + uz * t; const d = this.here();
       if (d < radius - 0.05) return false;
       if (t >= len) return true;
       t = Math.min(len, t + Math.max(0.12, d - radius));
@@ -388,7 +392,7 @@ export class NavCore {
       if (to < 0) break;
       n = to;
       const X = (n % gw) * step, Z = ((n / gw) | 0) * step;
-      if (i > 0 && !this.lineClear(x, z, X, Z, 0.42)) break;
+      if (i > 0) { const q = this.ask; q[0] = x; q[1] = z; q[2] = X; q[3] = Z; q[4] = 0.42; if (!this.clear()) break; }
       tx = X; tz = Z;
     }
     const dx = tx - x, dz = tz - z, l = Math.sqrt(dx * dx + dz * dz);
