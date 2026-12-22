@@ -14,7 +14,7 @@ import { ITEM_LEVEL } from '../data/items.ts';
 import { placeOnBar } from '../data/skills.ts';
 import type { Game, System } from '../game.ts';
 import { Bar, CLASS_COUNT, Rarity, SkillId, SLOT_COUNT } from '../ids.ts';
-import { rollItem, treasuresOf } from '../keepsakes.ts';
+import { rollItem, treasuresOf, wornOf } from '../keepsakes.ts';
 import { best, CANDLE_IDS, count, foundCherished } from '../register.ts';
 import { yearOf } from '../trade.ts';
 import { everywhere } from './notices.ts';
@@ -64,7 +64,8 @@ function look(g: Game) {
   const { home, ps } = g;
   let worn = 0, cherished = 0;
   for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s]; if (it) { worn++; if (it.rarity >= Rarity.Cherished) cherished++; } }
-  best(g, C.worn, worn); best(g, C.wornCherished, cherished); best(g, C.evenings, home.told); best(g, C.night, home.nightsDone);
+  let together = 0; for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s]; if (it && it.of) together = Math.max(together, wornOf(g, it.of)); }
+  best(g, C.together, together); best(g, C.worn, worn); best(g, C.wornCherished, cherished); best(g, C.evenings, home.told); best(g, C.night, home.nightsDone);
   best(g, C.deepest, home.longest); best(g, BY_CLASS[ps.cls]!.sitting, home.longest); best(g, C.busiest, g.level.kills);
 }
 
@@ -118,6 +119,7 @@ export const deedSystem: System = {
       else if (type === Ev.Kindness) { count(g, C.kindnesses); if (ev.b[i] === 3) count(g, C.thrice); }
       else if (type === Ev.PlayerDead) counts[C.wentOut] = stamp(g);
       else if (type === Ev.Heal) { if (c === SkillId.Chrism && ev.a[i] === g.player) counts[C.drank] = stamp(g); }
+      else if (type === Ev.Fond) best(g, C.fondest, c);
       else if (type === Ev.Year) best(g, C.years, c);
       else if (type === Ev.BossDead) { candle(g); look(g); hurry = DEEDS.length; }
     }

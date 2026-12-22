@@ -2,6 +2,7 @@ import type { World } from '../core/ecs.ts';
 import type { EventBus } from '../core/events.ts';
 import type { Rng } from '../core/math.ts';
 import type { DungeonData, Nav } from '../world/types.ts';
+import type { SetId } from './data/finds.ts';
 import type { Place } from './ids.ts';
 import type { OwnSave } from './save.ts';
 
@@ -26,7 +27,11 @@ export interface Item { name: string; slot: number; rarity: number; level: numbe
   /** Its id among ITEMS or CHERISHED in text.ts: for its picture and for saving. */
   base: string;
   /** Times strengthened, 0 to 5, and how often a line of it was changed. `affixes` already have the steps in them; `first` holds the values before any. */
-  steps: number; changed: number; first: number[] }
+  steps: number; changed: number; first: number[];
+  /** How many of the dead have been finished with it on: only a beloved thing counts. */
+  count: number;
+  /** Whose it was (data/finds.ts), or null. */
+  of: SetId | null }
 
 /** Where an item is, for commands and pages. */
 export const Where = { Bag: 0, Worn: 1, Stash: 2, Shelf: 3, SoldBack: 4 } as const;
@@ -57,6 +62,8 @@ export interface PlayerState {
   stats: Float32Array;
   /** Bits of the worn cherished effects: `hasEffect(ps, EffectBit.houndsAfraid)`. */
   effects: number;
+  /** How much each find is worth to her now, by Find (data/finds.ts); and how many are worth anything. */
+  finds: Float32Array; found: number;
   /** Items lying on the floor; Loot.item is an index into this. Null where the place is free. */
   floorItems: (Item | null)[];
   /** How many of the lit lamps' "last breaths" have been spent (Berrit Oake's Ring). */

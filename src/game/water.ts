@@ -1,3 +1,5 @@
+import { Model } from './components.ts';
+import { Find, worth } from './data/finds.ts';
 import type { Game } from './game.ts';
 import { ModelId } from './ids.ts';
 
@@ -19,7 +21,7 @@ export function waterAt(g: Game, x: number, z: number): number {
   return w === undefined ? 0 : g.level.water[w[Math.floor(z) * d.w + Math.floor(x)] ?? 0]!;
 }
 /** What is left of its speed to a body of this model at (x, z). */
-export const wade = (g: Game, model: number, x: number, z: number) => (model === DROWNED ? 1 : 1 - (1 - WATER.slow) * waterAt(g, x, z));
+export const wade = (g: Game, model: number, x: number, z: number) => (model === DROWNED || (worth(g.ps, Find.dryFeet) > 0 && model === Model.id[g.player]) ? 1 : 1 - (1 - WATER.slow) * waterAt(g, x, z));
 
 /** Lets it run out: each hall when its lamp is lit, the towpath by a third with every lamp, the wheelhouse once she comes herself. */
 export function drain(g: Game, dt: number) {

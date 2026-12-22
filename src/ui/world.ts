@@ -123,7 +123,7 @@ const LANES = [0, 17, -14, 8, -20];
 // ------------------------------------------------------------------------------------- What is on the floor
 
 const LABELS = 12;
-const RARITY = ['plain', 'kept', 'cherished'] as const;
+const RARITY = ['plain', 'kept', 'cherished', 'beloved'] as const;
 class Label {
   readonly el: HTMLElement; readonly spot: Mover; private readonly name: Txt; private readonly better: Flag; private readonly on: Flag; readonly lit: Flag;
   entity = -1; item: Item | null = null; width = 0; lift = 0; shown = 0; private rarity = -1; private slot = -1; private whose = 0; private readonly mark = slotMark();
@@ -174,7 +174,7 @@ class LootLabels {
     this.count = 0; this.extra = 0;
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, dx = Transform.x[e]! - px, dz = Transform.z[e]! - pz, d = Math.sqrt(dx * dx + dz * dz), r = Loot.rarity[e]!;
-      if (!(settings.lootNames ? d < 16 : r === 2 ? d < 13 : e === hover)) continue;
+      if (!(settings.lootNames ? d < 16 : r >= 2 ? d < 13 : e === hover)) continue;
       // Keep the best twelve: rarer first, then nearer.
       const score = d - r * 6;
       if (this.count === LABELS && score >= this.dist[LABELS - 1]!) { this.extra++; continue; }
@@ -189,7 +189,7 @@ class LootLabels {
       const e = this.ids[i]!;
       if (l.entity === e && l.item) continue;
       const item = itemOnFloor(g, Loot.item[e]!), worn = item ? g.ps.equipped[item.slot] : null, text = item ? item.name : UI.keepsakes;
-      l.show(e, item, text, Loot.rarity[e]!, item !== null && fits(item, g.ps.cls) && (!worn || item.score > worn.score * 1.02), widthOf(text, Loot.rarity[e] === 2));
+      l.show(e, item, text, Loot.rarity[e]!, item !== null && fits(item, g.ps.cls) && (!worn || item.score > worn.score * 1.02), widthOf(text, Loot.rarity[e]! >= 2));
     }
     this.moreOn.set(this.extra > 0);
     if (this.extra > 0) this.moreText.set(moreText(this.extra));

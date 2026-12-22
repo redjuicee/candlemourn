@@ -57,7 +57,7 @@ export const classOfSkill = (skill: number) => (skill >= 1 && skill <= 8 ? 0 : s
 
 export const Side = { Mourner: 0, Dead: 1 } as const;
 export const TelegraphShape = { Circle: 0, Cone: 1, Line: 2, Ring: 3 } as const;
-export const Rarity = { Plain: 0, Kept: 1, Cherished: 2 } as const;
+export const Rarity = { Plain: 0, Kept: 1, Cherished: 2, /** A cherished thing that remembers (data/finds.ts). */ Beloved: 3 } as const;
 export const Slot = { Snuffer: 0, Shroud: 1, Lantern: 2, Ring: 3, Hood: 4, Gloves: 5, Boots: 6, Brooch: 7 } as const;
 export const SLOT_COUNT = 8;
 /** The people of the Late House (docs/HOME.md). 0 is nobody. */

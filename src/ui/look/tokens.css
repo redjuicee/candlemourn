@@ -10,7 +10,7 @@
   /* On vellum. */
   --ink: #1c140d; --ink-2: #4b3a28; --paper: #cdbd97;
   /* Rarity: always with its frame, never the colour alone. */
-  --r0: #a59b8a; --r1: #edc367; --r2: #ffa256;
+  --r0: #a59b8a; --r1: #edc367; --r2: #ffa256; --r3: #ffb8a2;
 
   --serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, "Iowan Old Style", Charter, "Bitstream Charter", Georgia, serif;
   /* 1rem is ten design pixels at 1080p. Nothing is smaller than --t-xs. */

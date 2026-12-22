@@ -10,7 +10,7 @@
  *
  * What they do is asked where it happens: player/state.ts for numbers of hers, the kits for their skills, keepsakes.ts for prices.
  */
-import { CLASS_KNACK_IDS, COLUMN_FROM, FORGET, KNACK_COLUMN, KNACK_COUNT, KNACK_MOST, SHARED_KNACK_IDS, SHARED_KNACKS, TRADE_YEARS as Y, type KnackId } from './data/trade.ts';
+import { CLASS_KNACK_IDS, COLUMN_FROM, FORGET, knack, KNACK_COLUMN, KNACK_COUNT, KNACK_MOST, SHARED_KNACK_IDS, SHARED_KNACKS, TRADE_YEARS as Y, type KnackId } from './data/trade.ts';
 import type { Game } from './game.ts';
 import { CLASS_KEYS, NpcId } from './ids.ts';
 import { refreshStats } from './player/state.ts';
@@ -48,7 +48,7 @@ export function points(g: Game): Points {
   return { all, spent, free: Math.max(0, all - spent) };
 }
 
-export const knack = (g: Game, i: number) => g.home.trade.knacks[i]!;
+export { knack };
 /** Points still to be spent before a column opens; 0 when it is open. */
 export const opens = (g: Game, column: number) => Math.max(0, COLUMN_FROM[column]! - spentOn(g.home.trade.knacks));
 
@@ -84,8 +84,8 @@ function changed(g: Game) {
 
 /** What a save says, held to what could have been learned: too many steps are cut off, and a page that nobody can have paid for is empty. */
 export function honestKnacks(said: readonly number[], earned: number, given: number): number[] {
-  const n = Array.from({ length: KNACK_COUNT }, (_, i) => Math.min(KNACK_MOST[i]!, Math.max(0, said[i] ?? 0))), spent = spentOn(n);
-  // Columns: whatever stands in a later one needs its points in the ones before it.
+  const n = Array.from({ length: 16 }, (_, i) => Math.min(KNACK_MOST[i] ?? 0, Math.max(0, said[i] ?? 0))), spent = spentOn(n);
+  // Sixteen places, as in HomeState. Columns: whatever stands in a later one needs its points in the ones before it.
   const before = (c: number) => { let k = 0; for (let i = 0; i < KNACK_COUNT; i++) if (KNACK_COLUMN[i]! < c) k += n[i]!; return k; };
   const fair = spent <= pointsFor(earned, given) && [1, 2].every((c) => !n.some((v, i) => v > 0 && KNACK_COLUMN[i] === c) || before(c) >= COLUMN_FROM[c]!);
   return fair ? n : n.map(() => 0);

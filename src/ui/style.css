@@ -211,6 +211,8 @@ i, em { font-style: normal; }
 .label.kept .tab::before, .label.kept .tab::after, .label.cherished .tab::before, .label.cherished .tab::after { content: ""; position: absolute; top: 50%; width: .9rem; height: .9rem; margin-top: -.45rem; rotate: 45deg; background: #e0b45e; box-shadow: 0 0 0 .15rem #0b0806; }
 .label .tab::before { left: -.55rem; } .label .tab::after { right: -.55rem; }
 .label.cherished .tab { color: #ffd9a0; background: linear-gradient(90deg, #4a1e08, #7a3510 50%, #4a1e08); border-color: #ffab52; font-weight: 700; box-shadow: inset 0 0 0 .1rem #1a0a04, 0 0 2rem rgba(255,130,40,.65); text-shadow: 0 .1rem .2rem #000; }
+.label.beloved .tab { color: #ffe6da; background: linear-gradient(90deg, #571410, #8f2f22 50%, #571410); border-color: #ffb8a2; font-weight: 700; box-shadow: inset 0 0 0 .1rem #2a0806, 0 0 1.8rem rgba(255, 100, 70, .75); }
+.label.beloved .tab::before, .label.beloved .tab::after { content: ""; position: absolute; top: 50%; width: .9rem; height: .9rem; background: #ffc9b4; transform: translateY(-50%) rotate(45deg); box-shadow: 0 0 0 .15rem #1a0504, 0 0 1.2rem #ff6a4a; } .label.beloved .tab::before { left: -.5rem; } .label.beloved .tab::after { right: -.5rem; }
 .label.cherished .tab::before, .label.cherished .tab::after { background: #ffc46e; box-shadow: 0 0 0 .15rem #1a0a04, 0 0 1.2rem #ff8a2a; }
 .label.lit .tab { outline: .2rem solid var(--bone); outline-offset: .15rem; }
 .label.more { padding: .15rem .9rem .25rem; color: var(--dim); background: rgba(9,7,6,.84); translate: -50% 0; font-size: 1.6rem; }

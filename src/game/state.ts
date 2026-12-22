@@ -4,6 +4,7 @@ import { World } from '../core/ecs.ts';
 import { EventBus } from '../core/events.ts';
 import { Rng } from '../core/math.ts';
 import { AREA_COUNT, CLASS_COUNT, ClassId, SKILL_COUNT, SkillId, SLOT_COUNT } from './ids.ts';
+import { FIND_COUNT } from './data/finds.ts';
 import { KINDNESS_COUNT, SITTING } from './data/nights.ts';
 import { applySave, type Save } from './save.ts';
 
@@ -15,7 +16,7 @@ export function newPlayerState(): PlayerState {
     cooldown: new Float32Array(n), cooldownMax: new Float32Array(n), cost: new Float32Array(n), unlocked: new Uint8Array(n),
     stepCharges: 2, stepChargesMax: 2, equipped: new Array<null>(SLOT_COUNT).fill(null), bag: [], bagMax: 20, stash: [], stashMax: 32, pennies: 0, itemsVersion: 0,
     lanternRadius: 9, dead: false, godMode: false,
-    stats: new Float32Array(16), effects: 0, floorItems: new Array<null>(64).fill(null), breathsUsed: 0,
+    stats: new Float32Array(16), effects: 0, finds: new Float32Array(FIND_COUNT), found: 0, floorItems: new Array<null>(64).fill(null), breathsUsed: 0,
   };
   s.unlocked[SkillId.Reap] = s.unlocked[SkillId.Lance] = s.unlocked[SkillId.Wickstep] = s.unlocked[SkillId.Chrism] = 1;
   return s;

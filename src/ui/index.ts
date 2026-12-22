@@ -202,7 +202,7 @@ class Interface implements Presenter {
       case Ev.Death: if (a !== g.player && Fighter.side[a] === Side.Dead) this.hints.want('flame'); break;
       case Ev.Alert: this.busy = 2.5; this.notices.endOpening(); this.hints.want('reap'); if (a >= 0 && Model.id[a] === ModelId.Wickhound) this.hints.want('hounds'); break;
       case Ev.LootDrop: this.hints.want('keepsake'); break;
-      case Ev.LootPickup: this.hints.done('keepsake'); this.hints.want('panel'); if (g.ps.bag.length > 0) this.hints.want('loose'); if (c === Rarity.Cherished) this.cherished(g); break;
+      case Ev.LootPickup: this.hints.done('keepsake'); this.hints.want('panel'); if (g.ps.bag.length > 0) this.hints.want('loose'); if (c >= Rarity.Cherished) this.cherished(g); break;
       case Ev.BrazierLit: {
         // 0 to 2 are the vigil lamps; the arena's come after them.
         const l = g.level.bossPhase > 0 ? undefined : g.level.lamps[c];
@@ -260,7 +260,7 @@ class Interface implements Presenter {
     for (let i = 0; i < h.doors.length; i++) { const d = h.doors[i]!; if (g.level.lamps[i]?.lit && Math.hypot(d.x - x, d.z - z) < 6) { this.hints.want('doorUse'); return; } }
   }
   private announce(it: Item | null | undefined) {
-    if (!it || it.rarity !== Rarity.Cherished || this.told.has(it)) return;
+    if (!it || it.rarity < Rarity.Cherished || this.told.has(it)) return;
     this.told.add(it); this.notices.say(it.name, it.effectText, 'treasure');
   }
   /** An unlit lamp close by calls for its hint. */

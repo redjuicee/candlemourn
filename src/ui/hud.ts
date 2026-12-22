@@ -1,4 +1,5 @@
 import type { Game } from '../game/game.ts';
+import { mul } from '../game/player/boons.ts';
 import { Fighter, Health, Status } from '../game/components.ts';
 import { CHRISM, OPENS_AT } from '../game/data/skills.ts';
 import { Bar, SkillId } from '../game/ids.ts';
@@ -100,7 +101,7 @@ class Tile {
 const KEY_NAME: Record<string, string> = { 'mouse-left': WORDS.leftClick, 'mouse-right': WORDS.rightClick };
 /** What a skill does, with real numbers: her power, what she wears, what it costs her now. Runs when the pointer comes, never by the frame. */
 function about(el: HTMLElement, spec: TileSpec, g: Game) {
-  const { ps } = g, t = spec.text, id = spec.id, p = g.player, power = p >= 0 ? Fighter.power[p] || 1 : 1, hit = (n: number, fire = false) => String(Math.round(n * power * (fire ? 1 + ps.stats[1]! / 100 : 1))), facts: string[] = [];
+  const { ps } = g, t = spec.text, id = spec.id, p = g.player, power = p >= 0 ? Fighter.power[p] || 1 : 1, hit = (n: number, fire = false) => String(Math.round(n * power * (mul[spec.at] ?? 1) * (fire ? 1 + ps.stats[1]! / 100 : 1))), facts: string[] = [];
   const f = WORDS.facts;
   if (spec.at !== Bar.Drink) facts.push(...(FACTS[ps.cls]?.[spec.at]?.(g, hit) ?? []));
   if (id === SkillId.Chrism) facts.push(`+${Math.round(CHRISM.heal * (100 + ps.stats[10]!))}% ${f.health}`, `${ps.chrism} / ${ps.chrismMax} ${f.left}`);

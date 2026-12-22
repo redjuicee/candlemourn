@@ -28,7 +28,7 @@ export interface DeedRow {
 /** Numbers of the register that only this file and those who count for it know. The others are built from ids: kill.<model>, candles.<area>, kindness.<id>. */
 export const C = {
   chests: 'chests', atOnce: 'atOnce', bought: 'bought', sold: 'sold', strengthened: 'strengthened', fiveCoats: 'fiveCoats', changed: 'changed', evenings: 'evenings', heavy: 'notices.heavy',
-  years: 'years', kindnesses: 'kindnesses', thrice: 'thrice', worn: 'worn', wornCherished: 'worn.cherished', night: 'night', deepest: 'deepest', whole: 'whole', dry: 'dry', quick: 'quick', lastStub: 'lastStub', thread: 'thread', busiest: 'busiest',
+  years: 'years', kindnesses: 'kindnesses', thrice: 'thrice', worn: 'worn', wornCherished: 'worn.cherished', together: 'worn.together', beloved: 'found.beloved', fondest: 'fondest', night: 'night', deepest: 'deepest', whole: 'whole', dry: 'dry', quick: 'quick', lastStub: 'lastStub', thread: 'thread', busiest: 'busiest',
   /** Not for anybody to read: the last night (night * 10 + ClassId) on which somebody went out, or drank. */
   wentOut: 'last.out', drank: 'last.drank',
 } as const;
@@ -90,6 +90,9 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'different', chapter: 'finds', of: Object.values(FOUND_COUNTS), each: true, steps: [[10, 300], [30, 'thing']] },
   { id: 'dressed', chapter: 'finds', of: [C.worn], steps: [[8, 150]] },
   { id: 'sunday', chapter: 'finds', of: [C.wornCherished], steps: [[4, 300], [8, 1000]] },
+  { id: 'together', chapter: 'finds', of: [C.together], steps: [[2, 200], [4, 'thing']] },
+  { id: 'beloved', chapter: 'finds', of: [C.beloved], steps: [[1, 300], [6, 900]] },
+  { id: 'fondest', chapter: 'finds', of: [C.fondest], steps: [[3, 300], [30, 'thing']] },
   { id: 'kindnesses', chapter: 'finds', of: [C.kindnesses], steps: [[10, 100], [100, 400]] },
   { id: 'kinds', chapter: 'finds', of: kinds(0, SHARED_KINDNESSES), each: true, steps: [[15, 200], [SHARED_KINDNESSES, 'point']] },
   { id: 'thrice', chapter: 'finds', of: [C.thrice], steps: [[1, 200]] },
