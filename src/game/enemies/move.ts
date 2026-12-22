@@ -1,0 +1,135 @@
+import { angleDelta, clamp, facing, turn } from '../../core/math.ts';
+import { clipLength, play } from '../anim.ts';
+import { Anim, Brain, Corpse, Model, Motion, Transform } from '../components.ts';
+import { CROWD, ENEMIES, SLOW_WAX } from '../data/enemies.ts';
+import type { Game } from '../game.ts';
+import { Clip } from '../ids.ts';
+import { fighters } from '../spatial.ts';
+import { ctx, isTallowed, Mind } from './mind.ts';
+
+const out = new Float32Array(2);
+
+/** The Kitchen Lamp's slow wax. Slow and stun from Status act on Motion in the status system, not here. */
+export function pace(e: number): number {
+  if (!ctx.slowWax) return 1;
+  const x = Transform.x[e]! - ctx.px, z = Transform.z[e]! - ctx.pz;
+  return x * x + z * z < ctx.lantern * ctx.lantern ? SLOW_WAX : 1;
+}
+
+/** Unit direction away from the bodies that are too close, written to `push*`, with its strength 0..2. */
+let pushX = 0, pushZ = 0;
+function crowding(g: Game, e: number, air: number) {
+  const x = Transform.x[e]!, z = Transform.z[e]!, r = Motion.radius[e]!, n = fighters.near(x, z, r + 1.1 + air);
+  pushX = pushZ = 0;
+  for (let i = 0; i < n; i++) {
+    const o = fighters.found[i]!;
+    if (o === e || o === g.player || g.world.has(o, Corpse)) continue;
+    const dx = x - Transform.x[o]!, dz = z - Transform.z[o]!, reach = r + Motion.radius[o]! + air, d2 = dx * dx + dz * dz;
+    if (d2 >= reach * reach) continue;
+    const d = Math.sqrt(d2);
+    // Heavier ones do not give way, lighter ones give way more.
+    const w = ((reach - d) / air) * Math.min(1.6, Motion.mass[o]! / Motion.mass[e]!);
+    if (d > 1e-3) { pushX += (dx / d) * w; pushZ += (dz / d) * w; }
+    else { pushX += Math.sin(e); pushZ += Math.cos(e); }
+  }
+  const l = Math.sqrt(pushX * pushX + pushZ * pushZ);
+  if (l > 2) { pushX *= 2 / l; pushZ *= 2 / l; }
+}
+
+/**
+ * Turns a wish (direction and speed) into smooth movement intent: gives way to neighbours, does not
+ * overshoot, and leans into a new direction instead of snapping to it.
+ */
+export function move(g: Game, e: number, dirX: number, dirZ: number, speed: number, accel: number, air: number = CROWD.air) {
+  const k = pace(e);
+  crowding(g, e, air);
+  let wx = dirX * speed, wz = dirZ * speed;
+  const wishing = speed > 0.05;
+  const crowd = Math.sqrt(pushX * pushX + pushZ * pushZ);
+  if (wishing) {
+    // Slide past whoever is in front: drop the part of the push that only slows us down, keep the sideways part.
+    const against = pushX * dirX + pushZ * dirZ;
+    if (against < 0) { pushX -= dirX * against * 0.6; pushZ -= dirZ * against * 0.6; }
+    const s = Math.max(0.9, speed * 0.55);
+    wx += pushX * s; wz += pushZ * s;
+    const l = Math.sqrt(wx * wx + wz * wz), top = speed * 1.12;
+    if (l > top) { wx *= top / l; wz *= top / l; }
+  } else if (crowd > 0.7) {
+    // Standing still, only real pressing moves anyone. The gap to 0.7 is what keeps a full ring from trembling.
+    const s = (crowd - 0.7) * 0.9 / crowd;
+    wx = pushX * s; wz = pushZ * s;
+  }
+  const dx = wx - Mind.vx[e]!, dz = wz - Mind.vz[e]!, l = Math.sqrt(dx * dx + dz * dz), step = accel * ctx.dt;
+  if (l > step) { Mind.vx[e] = Mind.vx[e]! + (dx / l) * step; Mind.vz[e] = Mind.vz[e]! + (dz / l) * step; }
+  else { Mind.vx[e] = wx; Mind.vz[e] = wz; }
+  Motion.vx[e] = Mind.vx[e]! * k; Motion.vz[e] = Mind.vz[e]! * k;
+}
+
+/** Moves without asking the neighbours: leaps, lunges. */
+export function dash(e: number, dirX: number, dirZ: number, speed: number) {
+  Mind.vx[e] = Motion.vx[e] = dirX * speed; Mind.vz[e] = Motion.vz[e] = dirZ * speed;
+}
+export function halt(e: number, rate = 14) {
+  const k = Math.max(0, 1 - rate * ctx.dt);
+  Motion.vx[e] = Mind.vx[e] = Mind.vx[e]! * k; Motion.vz[e] = Mind.vz[e] = Mind.vz[e]! * k;
+}
+
+export function face(e: number, x: number, z: number, rate = 1) {
+  const dx = x - Transform.x[e]!, dz = z - Transform.z[e]!;
+  if (dx * dx + dz * dz < 1e-4) return;
+  turnTo(e, facing(dx, dz), rate);
+}
+export function turnTo(e: number, rot: number, rate = 1) {
+  const max = ENEMIES[Brain.kind[e]!]!.turn * rate, d = Math.abs(angleDelta(Transform.rot[e]!, rot));
+  // Ease in to the last few degrees, so nobody clicks into place.
+  Transform.rot[e] = turn(Transform.rot[e]!, rot, Math.min(max, d * 9) * ctx.dt);
+}
+export function faceTravel(e: number, rate = 1) {
+  const vx = Mind.vx[e]!, vz = Mind.vz[e]!;
+  if (vx * vx + vz * vz > 0.04) turnTo(e, facing(vx, vz), rate);
+}
+
+/** Walk, run or stand, with the clip's rate matched to the ground speed so feet do not slide. */
+export function gait(e: number, still: number = Clip.idle) {
+  const s = ENEMIES[Brain.kind[e]!]!, v = Math.sqrt(Motion.vx[e]! * Motion.vx[e]! + Motion.vz[e]! * Motion.vz[e]!);
+  const moving = Anim.clip[e] === Clip.walk || Anim.clip[e] === Clip.run || Anim.clip[e] === Clip.circle;
+  if (v < (moving ? 0.18 : 0.34)) { play(e, still, 0.85 + Model.seed[e]! * 0.3, 0.22, true); return; }
+  const running = s.runClip > s.walkClip * 1.5 && v > (Anim.clip[e] === Clip.run ? s.walkClip * 1.5 : s.walkClip * 2);
+  play(e, running ? Clip.run : Clip.walk, clamp(v / (running ? s.runClip : s.walkClip), 0.4, 2.1), 0.18, true);
+}
+
+/** The Tallowed do not walk evenly: they fall forward and catch themselves, twice a stride. */
+export function lurch(e: number): number {
+  if (!isTallowed(Brain.kind[e]!)) return 1;
+  const len = clipLength[Model.id[e]!]![Clip.walk]!;
+  return 0.7 + 0.6 * Math.abs(Math.sin((Math.PI * 2 * Anim.time[e]!) / Math.max(0.2, len)));
+}
+
+/**
+ * Heads for a point near the player: straight when the way is clear, along the flow field otherwise.
+ * Leaves the unit direction in `heading` and returns the distance still to go.
+ */
+export const heading = { x: 0, z: 0 };
+export function towards(g: Game, e: number, tx: number, tz: number): number {
+  const x = Transform.x[e]!, z = Transform.z[e]!, dx = tx - x, dz = tz - z, d = Math.sqrt(dx * dx + dz * dz);
+  if (!Mind.direct[e]) {
+    const w = g.nav.flow(x, z, out);
+    if (w >= 0) { heading.x = out[0]!; heading.z = out[1]!; return Math.max(d, w); }
+  }
+  heading.x = d > 1e-4 ? dx / d : 0; heading.z = d > 1e-4 ? dz / d : 0;
+  return d;
+}
+
+/** Picks the best way to get away from the player: open floor, not back past them, not too sharp a turn. Result in `heading`. */
+export function wayOut(g: Game, e: number, far: number, bias: number): boolean {
+  const x = Transform.x[e]!, z = Transform.z[e]!, ax = x - ctx.px, az = z - ctx.pz, away = facing(ax, az), r = Motion.radius[e]!;
+  let best = -1e9, found = false;
+  for (let i = 0; i < 12; i++) {
+    const a = away + bias + ((i & 1) ? 1 : -1) * Math.ceil(i / 2) * 0.5, sx = Math.sin(a), sz = Math.cos(a);
+    if (!g.nav.free(x + sx * 0.8, z + sz * 0.8, r) || !g.nav.lineClear(x, z, x + sx * far, z + sz * far, r)) continue;
+    const px = x + sx * far - ctx.px, pz = z + sz * far - ctx.pz;
+    const s = Math.min(9, Math.sqrt(px * px + pz * pz)) - Math.abs(angleDelta(Mind.heading[e]!, a)) * 0.5;
+    if (s > best) { best = s; heading.x = sx; heading.z = sz; found = true; }
+  }
+  return found;
+}
