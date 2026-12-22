@@ -1,0 +1,5 @@
+{ "image": "kind.webp", "cell": 128, "cols": 9, "rows": 8, "kindnesses": {
+  "bread": [0, 0],
+  "window": [2, 2],
+  "dog": [3, 2]
+} }

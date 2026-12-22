@@ -8,7 +8,7 @@
  */
 import type { Query } from '../core/ecs.ts';
 import { clamp, smooth } from '../core/math.ts';
-import { Brain, Corpse, Loot, Model, Transform } from '../game/components.ts';
+import { Brain, Corpse, Elite, Loot, Model, Transform } from '../game/components.ts';
 import { S } from '../game/enemies/mind.ts';
 import type { Game } from '../game/game.ts';
 import { ModelId, type Place } from '../game/ids.ts';
@@ -142,7 +142,7 @@ class Chart {
   }
 }
 
-type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'ida' | 'bess' | 'tobit' | 'maud' | 'arrow' | 'glow' | 'goal';
+type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'remembered' | 'ida' | 'bess' | 'tobit' | 'maud' | 'arrow' | 'glow' | 'goal';
 /** Marks tell themselves apart by shape as well as by colour. In units of a 24 square, middle at 0. */
 const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => void]> = {
   // Her: a snuffer's cone seen from above, point first.
@@ -157,6 +157,8 @@ const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => 
   bundle: [22, (g) => { halo(g, 12, '160,200,240', 0.5); ink(g, 'M-3 -5 L-6 -10 L0 -8 L6 -10 L3 -5 C9 -1 10 9 0 9 C-10 9 -9 -1 -3 -5 Z', '#d6e4f0', 2.8); }],
   osmer: [28, (g) => { halo(g, 12, '255,90,40', 0.7); ink(g, 'M-9 7 L-10 -5 L-5 0 L-3 -9 L0 -2 L3 -9 L5 0 L10 -5 L9 7 Z', '#ffc890', 2.8); }],
   dead: [14, (g) => { halo(g, 11, '255,110,60', 0.85); g.fillStyle = '#ffb183'; g.beginPath(); g.arc(0, 0, 2.6, 0, 7); g.fill(); }],
+  // One with two memories: a ring of small flames.
+  remembered: [24, (g) => { halo(g, 12, '255,120,40', 0.8); for (let i = 0; i < 5; i++) { g.save(); g.rotate((i / 5) * Math.PI * 2); ink(g, 'M0 -11.5 C2.6 -8 2.6 -5.5 0 -5.5 C-2.6 -5.5 -2.6 -8 0 -11.5 Z', '#ffcf7a', 1.8); g.restore(); } g.fillStyle = '#ffe9c0'; g.beginPath(); g.arc(0, 0, 2.6, 0, 7); g.fill(); }],
   // The four at home, each by their trade: a cupboard, a shirt, a ring, the pot.
   ida: [22, (g) => { ink(g, 'M-8 -10 H8 V9 H-8 Z', '#f3cf86', 2.6); g.strokeStyle = '#2a1a08'; g.lineWidth = 1.8; g.stroke(new Path2D('M0 -8 V7 M-3 -1 V1.5 M3 -1 V1.5')); }],
   bess: [22, (g) => ink(g, 'M-4 -9 L-11 -4 L-8 1.5 L-5.5 0 V10 H5.5 V0 L8 1.5 L11 -4 L4 -9 C2 -6 -2 -6 -4 -9 Z', '#f3cf86', 2.6)],
@@ -224,7 +226,7 @@ class Face {
 
 export class MapView {
   private readonly chart = new Chart(); private readonly small = new Face(); private readonly large = new Face();
-  private readonly el: HTMLElement; private readonly ringEl: HTMLElement; private readonly sheet: HTMLElement; private readonly on: Flag;
+  readonly el: HTMLElement; private readonly ringEl: HTMLElement; private readonly sheet: HTMLElement; private readonly on: Flag;
   private readonly lamps: Flag[] = []; private readonly place: Txt; private readonly goal: Txt; private readonly night: Txt; private readonly litUp: Animation[] = []; private readonly found: Animation;
   private readonly sheetPlace: Txt; private readonly sheetGoal: Txt; private readonly bigPlaces: Flag;
   private lampsLit = -1; private placeNow = ''; private nightNow = 0;
@@ -352,6 +354,7 @@ export class MapView {
     for (let i = 0; i < loot.count; i++) { const e = loot.ids[i]!, r = Loot.rarity[e]!; if (r > 0) f.put(r === 2 ? 'cherished' : 'kept', Transform.x[e]!, Transform.z[e]!, 1, r === 2 ? 0.9 + 0.2 * beat : 1); }
     for (let i = 0; i < dead.count; i++) {
       const e = dead.ids[i]!, id = Model.id[e]!, ex = Transform.x[e]!, ez = Transform.z[e]!; if (id === ModelId.Osmer || Model.hidden[e] || g.world.has(e, Corpse)) continue;
+      if (g.world.has(e, Elite)) { if (this.near(ex, ez)) f.put('remembered', ex, ez, 1, 0.94 + 0.12 * beat); continue; }
       const dx = ex - x, dz = ez - z, far = dx * dx + dz * dz; if (far > 225 || Brain.state[e]! < S.Alert || Brain.state[e] === S.Return || !this.near(ex, ez)) continue;
       f.put('dead', ex, ez, 0.9 * smooth(15, 9, Math.sqrt(far)));
     }

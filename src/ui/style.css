@@ -7,6 +7,7 @@
 @import "./look/frame.css";
 @import "./pages/pages.css";
 @import "./who.css";
+@import "./nights/nights.css";
 :root {
   color-scheme: dark;
   font-size: clamp(8.75px, min(100vw / 192, 100vh / 108), 24px);
@@ -384,7 +385,7 @@ input[type=range]:focus-visible { outline: .15rem solid rgba(255,154,60,.75); ou
 .ending { background: #050403; transition: opacity 2.4s; }
 .ending.on { transition: opacity 2.4s; }
 .ending .dark { position: absolute; left: 0; right: 0; top: 44%; text-align: center; font-size: 3rem; color: var(--tallow); }
-.book { position: absolute; left: 0; right: 0; top: min(5rem, 4vh); bottom: 20rem; width: min(82rem, 96vw); margin: 0 auto; padding: min(4rem, 5vh) 7rem; opacity: 0; transition: opacity 1.6s; }
+.book { position: absolute; opacity: 0; }
 .book.on { opacity: 1; }
 .window { height: 100%; overflow: hidden; }
 .entries { position: relative; }
@@ -399,14 +400,6 @@ input[type=range]:focus-visible { outline: .15rem solid rgba(255,154,60,.75); ou
 .sum { display: flex; align-items: baseline; gap: 1rem; font-size: 2rem; line-height: 1.7; font-variant-numeric: lining-nums; }
 .sum i { flex: 1; border-bottom: .2rem dotted rgba(60,42,24,.6); }
 .sum.owed { font-size: 2.3rem; margin-top: .5rem; }
-.foot { position: absolute; left: 0; right: 0; bottom: 2.6rem; display: grid; justify-items: center; gap: .5rem; text-align: center; opacity: 0; visibility: hidden; transition: opacity 1.6s; }
-.foot.on { opacity: 1; visibility: visible; }
-.foot p { font-size: 2.1rem; color: var(--tallow); }
-.foot .said { display: flex; gap: 1rem; }
-.foot .carries { font-size: var(--t-s); font-style: italic; color: var(--dim); }
-.foot .carries b { margin-right: 1rem; font-style: normal; color: var(--ember); }
-.foot .ways { display: flex; gap: 4rem; margin-top: 1rem; }
-.foot .main { min-width: 26rem; min-height: 5.2rem; }
 .entries .nth { float: right; font-size: 2.2rem; line-height: 3.8rem; font-style: italic; }
 
 /* ------------------------------------------------------------------ loading and title */

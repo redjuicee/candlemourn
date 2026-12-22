@@ -10,6 +10,8 @@ import { Page, type Host } from './page.ts';
 import { button, Cell, change, grid, outOf, verdict } from './parts.ts';
 import { said, shown, SHOWN, sums } from './sums.ts';
 import { PW, SLOT_NAMES, SUMS } from './words.ts';
+import { gifts, type Slip } from '../nights/pictures.ts';
+import { NIGHTS_UI } from '../../game/words/nights.ts';
 
 /** Slots down her left side and down her right, by the part of her they cover. */
 const LEFT = [4, 1, 5, 0], RIGHT = [7, 3, 2, 6];
@@ -20,8 +22,10 @@ export class KeepsakesPage extends Page {
   private readonly rows = new Map<AffixId, { n: HTMLElement; by: HTMLElement; row: HTMLElement }>();
   private readonly parts: Element[] = []; private lit = -1; private readonly stand = h('div', 'stand'); private readonly first_ = h('em'); private cls = -1;
 
-  constructor(host: Host) {
-    super(host, 'pg-keepsakes', UI.keepsakes);
+  /** What was left for her tonight. */
+  private readonly given = h('div', 'given'); private readonly tonight = h('div', 'fortonight', h('h3', 'lk-head', NIGHTS_UI.given), this.given); private readonly slip: Slip; private gifts = -1;
+  constructor(host: Host, slip: Slip) {
+    super(host, 'pg-keepsakes', UI.keepsakes); this.slip = slip;
     for (let s = 0; s < SLOT_COUNT; s++) this.worn.push(new Cell(Where.Worn, s));
     const side = (slots: number[], cls: string) => h('div', `side ${cls}`, ...slots.map((s) => h('div', 'place', this.worn[s]!.el, s === 0 ? this.first_ : h('em', '', SLOT_NAMES[s]!))));
     const list = h('dl', 'sums');
@@ -30,7 +34,7 @@ export class KeepsakesPage extends Page {
       h('div', 'body',
         h('div', 'her', side(LEFT, 'l'), this.stand, side(RIGHT, 'r')),
         h('div', 'ledger', h('h3', 'lk-head', PW.sums), list),
-        h('div', 'carried', h('h3', 'lk-head', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el)),
+        h('div', 'carried', h('h3', 'lk-head', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el), this.tonight),
       h('p', 'keys', PW.keepsakeKeys));
   }
   /** Whoever is out stands in the middle, and the first place is called after what they carry. */
@@ -48,7 +52,9 @@ export class KeepsakesPage extends Page {
     this.count.textContent = outOf(ps.bag.length, ps.bagMax);
     this.level.textContent = `${UI.level} ${ps.level}`;
     this.sums(-1, undefined);
+    const { run } = this.g; if (run.version !== this.gifts) { this.gifts = run.version; this.tonight.hidden = run.order.length === 0; const all = gifts(run, this.slip); this.given.replaceChildren(...all); this.given.style.setProperty('--many', String(Math.max(1, all.length))); }
   }
+  override shut() { this.slip.hide(); }
   private sums(slot: number, instead: Item | null | undefined) {
     const get = sums(this.g, slot, instead);
     for (const [id, r] of this.rows) {

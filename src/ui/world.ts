@@ -3,7 +3,7 @@ import type { Game, Item } from '../game/game.ts';
 import type { View } from '../engine/view.ts';
 import { HitFlag } from '../core/events.ts';
 import { fits } from '../game/keepsakes.ts';
-import { Corpse, Doorway, Folk, Health, Loot, Model, Transform } from '../game/components.ts';
+import { Corpse, Doorway, Elite, Folk, Health, Loot, Model, Transform } from '../game/components.ts';
 import { ModelId } from '../game/ids.ts';
 import { DEAD_NAMES, HOUSE_UI, INSCRIPTIONS, UI, npcName, type Inscription, WHO } from '../game/text.ts';
 import { Flag, Mover, Scale, TURN, Txt, h, num, ready, replay, screen, svg } from './dom.ts';
@@ -12,6 +12,8 @@ import { TRADES } from './say.ts';
 import { settings } from './settings.ts';
 import { setMark, slotMark } from './atlas.ts';
 import { shell } from './shell.ts';
+import { Dishes } from './nights/dishes.ts';
+import { Remembered } from './nights/remembered.ts';
 
 /** Items on the floor live in `ps.floorItems` once the combat side is in; before that, whoever set `shell.lootItem`. */
 export function itemOnFloor(g: Game, index: number): Item | null {
@@ -245,7 +247,7 @@ class Hover {
   }
   frame(g: Game, p: Projector, dt: number) {
     const was = this.handle, e = g.input.hover ? g.world.deref(g.input.hover) : -1;
-    if (e >= 0 && g.world.has(e, Health) && NAMES[Model.id[e]!] !== undefined && !g.world.has(e, Corpse)) { this.e = e; this.handle = g.input.hover; this.hold = 0.5; }
+    if (e >= 0 && g.world.has(e, Health) && NAMES[Model.id[e]!] !== undefined && !g.world.has(e, Corpse) && !g.world.has(e, Elite)) { this.e = e; this.handle = g.input.hover; this.hold = 0.5; }
     else this.hold -= dt;
     if (this.hold <= 0 || this.e < 0 || g.world.deref(this.handle) !== this.e) { this.on.set(false); this.shown = false; this.e = -1; return; }
     const i = this.e;
@@ -353,10 +355,13 @@ export class WorldLayer {
   readonly projector = new Projector();
   /** Set each frame by the interface: a hint is up; the walls are to keep quiet. */
   hint = false; hush = false; /** A title stands over the middle of the picture. */ title = false;
-  private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall; private readonly lost: Lost; private readonly signs: Signs;
+  /** Somebody is being hit just now; a page or the large map lies over everything. */ busy = false; covered = false;
+  private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall; private readonly lost: Lost; private readonly signs: Signs; private readonly dishes: Dishes; private readonly remembered: Remembered;
   constructor(root: HTMLElement, g: Game) {
-    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root);
+    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
   }
+  /** A kindness was taken: index into KINDNESS_IDS. */
+  took(kind: number) { this.dishes.took(kind); }
   hit(target: number, x: number, y: number, z: number, amount: number, flags: number) {
     if (!settings.damageNumbers) return;
     const mine = (flags & HitFlag.OnPlayer) !== 0;
@@ -366,8 +371,8 @@ export class WorldLayer {
   frame(v: View, g: Game, dt: number) {
     const p = this.projector;
     p.read(v);
-    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title);
+    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered);
   }
-  clear() { this.numbers.clear(); }
+  clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); }
   rehearse(on: boolean) { this.loot.rehearse(on); }
 }
