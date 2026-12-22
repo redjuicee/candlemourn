@@ -54,6 +54,23 @@ export function raiseCorn(g: Game, to: number) { g.level.cornTo = to; }
 /** For the end: the last row goes down by itself. */
 export function endRow(g: Game) { g.level.rowDown = true; }
 
+/**
+ * A row that walks: from `start` metres before the middle (x, z) along (ux, uz), `speed` metres a second from the time `from` on, till `until`, on a floor `round`
+ * metres about the middle, open for `wide` metres to either side of `gap` across.
+ */
+export interface March { from: number; until: number; x: number; z: number; ux: number; uz: number; start: number; speed: number; round: number; gap: number; wide: number }
+/** How long it takes to stand up before it sets out, and how deep it is, in metres to either side of its middle. */
+const STANDS = 0.9, DEEP = 1.9;
+/** How high it stands at (px, pz), 0..1. */
+export function marchAt(m: March, now: number, px: number, pz: number): number {
+  const dx = px - m.x, dz = pz - m.z, side = dx * m.uz - dz * m.ux, off = side - m.gap;
+  if (now >= m.until || (off < m.wide && off > -m.wide) || dx * dx + dz * dz > m.round * m.round) return 0;
+  const t = now - m.from, along = dx * m.ux + dz * m.uz + m.start - (t > 0 ? t * m.speed : 0), k = 1 - (along < 0 ? -along : along) / DEEP;
+  if (k <= 0) return 0;
+  const up = Math.min(1, Math.max(0, 1 + (t + 0.3) / STANDS)), down = Math.min(1, (m.until - now) * 4);
+  return Math.min(1, k * 1.7) * up * down;
+}
+
 let news: EventReader, zones: Query, people: Query;
 /** How often the slower half looks, in steps. */
 const EVERY = 6;

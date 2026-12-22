@@ -1,3 +1,4 @@
+import type { March } from './corn.ts';
 import type { World } from '../core/ecs.ts';
 import type { EventBus } from '../core/events.ts';
 import type { Rng } from '../core/math.ts';
@@ -78,6 +79,8 @@ export interface LevelState {
   water: Float32Array;
   /** The corn of the Long Field (game/corn.ts): how high each zone stands, 0..1; per cell what has gone down (Mown), empty elsewhere; how many cells ever did; where the ring is growing to; whether the last row goes down. */
   corn: Float32Array; mown: Uint8Array; felled: number; cornTo: number; rowDown: boolean;
+  /** A row of corn on its way over the Top Field (enemies/harvey.ts): marchAt() in corn.ts says how high it stands where. Only for the picture. */
+  march: March;
   /** Which light the Long Field has, for the mood: 0 the evening as it always is, 1 redder and lower (Harvey's second part and all after it), 2 the sun has set. */
   evening: number;
   place: Place; lampsLit: number;

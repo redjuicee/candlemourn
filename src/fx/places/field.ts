@@ -111,6 +111,11 @@ export class FieldFx {
   /** What a blow of one of these looks like as it lands. True when it is in the table. `wide`: half the width of a line. */
   blow(skill: number, who: number, x: number, y: number, z: number, dx: number, dz: number, r: number, wide: number): boolean {
     const w = skill >= 0 ? blows[skill] : null, fx = this.fx, p = fx.parts;
+    if (skill === SkillId.HarveyWalk) {
+      // The corn itself is engine/crop.ts. This is what it throws up as it comes by, the whole length of it.
+      for (let d = 1; d < r; d += 2) { this.straw(x + dx * d, y, z + dz * d, 7, wide * 0.6, 0, 0, 2.4); p.ring(fieldDust, 1, x + dx * d, y + 0.15, z + dz * d, 0.6, 1.2, 0.3); }
+      return true;
+    }
     if (!w) return false;
     const yaw = Math.atan2(dx, dz), n = this.turn++, other = n % 2 === 1;
     if (w.lane) {

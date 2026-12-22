@@ -17,7 +17,7 @@ const none = () => new Int16Array(MODEL_FILES.length).fill(-1);
 /** Skills and events of the Field by name, so that this file does not mind in which order its dead arrive: what is not there yet is simply never heard. */
 const skill = (name: string) => (SkillId as Readonly<Record<string, number>>)[name] ?? -9, news = (name: string) => (Ev as Readonly<Record<string, number>>)[name] ?? -9;
 const Snatch = skill('GleanerSnatch'), Clod = skill('GleanerClod'), Strike = skill('CrowmanStrike'), Birds = skill('CrowmanBirds'), One = skill('MowerOne'), Two = skill('MowerTwo'), Three = skill('MowerThree');
-const Row = skill('HarveyRow'), Cut = skill('HarveyCut'), Back = skill('HarveyBack'), FromCorn = skill('HarveyCorn'), Wide = skill('HarveyThree'), Over = skill('HarveyOver'), Swathe = skill('HarveySwathe');
+const Walks = skill('HarveyWalk'), Row = skill('HarveyRow'), Cut = skill('HarveyCut'), Back = skill('HarveyBack'), FromCorn = skill('HarveyCorn'), Wide = skill('HarveyThree'), Over = skill('HarveyOver'), Swathe = skill('HarveySwathe');
 const BirdsUp = news('Birds'), Gleaned = news('Gleaned');
 class Field implements PlaceSounds {
   readonly hit = none(); readonly fall = none(); readonly notice = none();
@@ -54,6 +54,7 @@ class Field implements PlaceSounds {
     if (k === Snatch) m.playAt(snatch, x, z, 1, 1, before(now, lands, 0.2)); else if (k === Clod) m.playAt(clod, x, z, 1, 1, now + 0.22);
     else if (k === Strike) warn(m, crow, x, z, lands, 0.5); else if (k === Birds) warn(m, birds, x, z, lands, 0.8);
     else if (k === One) warn(m, one, x, z, lands, 0.6); else if (k === Two) warn(m, two, x, z, lands, 0.6); else if (k === Three) warn(m, wide, x, z, lands, 1);
+    else if (k === Walks) { if (now - this.lane < 0.6) return true; this.lane = now; m.playAt(inCorn, x, z, 1, 0.85, now + 0.2, Group.Warn); }
     else if (k === Row || k === FromCorn) { if (now - this.lane < 0.6) return true; this.lane = now; if (k === Row) this.stroke(m, x, z, lands, 1); else warn(m, wide, x, z, lands, 1); }
     else if (k === Cut) warn(m, one, x, z, lands, 0.6); else if (k === Back) warn(m, two, x, z, lands, 0.6);
     // Three wide ones, evenly, and the last is the long one.
@@ -65,7 +66,7 @@ class Field implements PlaceSounds {
     if (k === Clod) m.playAt(clodLands, x, z); else if (k === Strike) m.playAt(crowHit, x, z);
     // After the third the point is in the ground: that is the moment to go to him, so it is told.
     else if (k === Three) { m.duck(0.6, 0.3); m.playAt(stuck, x, z, 0.55, 1.15, m.ctx.currentTime + 0.6); }
-    else if (k === Row || k === FromCorn) m.playAt(down, x, z, k === Row ? 0.7 : 1, 1.1); else if (k === Over) { m.playAt(stuck, x, z); m.duck(0.5, 0.6); }
+    else if (k === Walks) m.playAt(down, x, z, 0.55, 0.9); else if (k === Row || k === FromCorn) m.playAt(down, x, z, k === Row ? 0.7 : 1, 1.1); else if (k === Over) { m.playAt(stuck, x, z); m.duck(0.5, 0.6); }
     else return k === Snatch || k === Birds || k === One || k === Two || k === Cut || k === Back || k === Wide || k === Swathe;
     return true;
   }

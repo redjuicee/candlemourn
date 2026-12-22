@@ -13,4 +13,9 @@ export const AGAIN = {
    * her one way and the other, and every metre of it is shown `warn` seconds before the first row lands. In place of the paddles.
    */
   hester: { damage: 22, warn: 1.95, rows: 7, every: 0.27, gap: 1.8, near: 1.6, far: 3, edge: 7.5, push: 5, first: 5, again: 26, rest: 6 },
+  /**
+   * Harvey whistles, and the row beside him gets up and walks: `rows` strips of the field, one after the other, from the last row's side to the other, with one opening, `gap`
+   * metres to either side of its middle and `near` to `far` metres from her. Behind it, `behind` seconds later, come those he whistles for: this is his call for that time.
+   */
+  harvey: { damage: 28, warn: 1.5, rows: 9, every: 0.36, gap: 1.9, near: 2, far: 4, edge: 7, clear: 2.6, push: 7, behind: 1, first: 1.5, again: 26 },
 } as const;

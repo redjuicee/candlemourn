@@ -22,6 +22,8 @@ const CASES: Case[] = [
   { name: 'Osmer', area: 0, mine: (s, k) => s === SkillId.OsmerFloor && k === TelegraphShape.Arc, pace: () => 5.4, free: inside },
   // Fourteen pieces are one wave. Two cross when twice as many are announced together. In the water one wades.
   { name: 'Hester', area: 1, mine: (s, _k, w) => s === SkillId.HesterWave && w >= AGAIN.hester.warn - 0.01, pace: (part) => (part === 3 ? 5.4 : 4.05), free: inside },
+  // The pace is that of the slowest of the five.
+  { name: 'Harvey', area: 2, mine: (s) => s === SkillId.HarveyWalk, pace: () => 5, free: (x, z) => Math.hypot(x - 20, z - 20) < 13.5 },
 ];
 
 function meet(c: Case, seed: number, candles: number): { a: Puppet; b: number } {
