@@ -50,7 +50,7 @@ const TINT: Partial<Record<number, readonly [wax: readonly [number, number, numb
   // The Weir's: under the moon black oilskin goes blue, so theirs is pushed towards bottle green.
   [ModelId.Drowned]: [[0.80, 0.94, 0.80], [1.25, 1.75, 1.0]],
   [ModelId.Eelwife]: [[0.90, 0.92, 0.74], [1.15, 1.3, 0.8]],
-  [ModelId.Lockman]: [[0.82, 0.86, 0.66], [1.2, 1.5, 0.8]],
+  [ModelId.Lockman]: [[0.82, 0.86, 0.70], [0.95, 1.15, 0.72]],
   [ModelId.Hester]: [[0.96, 0.94, 0.80], [1.1, 1.25, 0.85]],
 };
 function dye(g: BufferGeometry, id: number) {
