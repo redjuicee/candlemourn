@@ -182,7 +182,7 @@ export class Bot {
     this.hover = Math.hypot(this.errX, this.errZ) < Motion.radius[e]! + 0.45 ? ref : 0;
     const spare = ps.flame - p.reserve;
 
-    const most = Health.max[e]!, m: Moment = { d, radius: Motion.radius[e]!, most, low: Health.hp[e]! < most * 0.25, boss, near: near3, wide: near7, lined: () => this.lined(e, x, z), flame: ps.flame, spare, cost: 0, save: false };
+    const most = Health.max[e]!, m: Moment = { d, radius: Motion.radius[e]!, most, low: Health.hp[e]! < most * 0.25, boss, near: near3, wide: near7, lined: () => this.lined(e, x, z), flame: ps.flame, spare, cost: 0, save: false, g, foe: e };
 
     // Hold it for as long as it is worth it.
     const h = this.holding;

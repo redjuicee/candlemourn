@@ -18,12 +18,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import numpy as np
 
+import bidder
 import keepsakes
 import lib
 import marks
 import skills
 import wearables  # adds the hoods, gloves, boots and brooches to keepsakes.ICONS
 
+# The other classes, each in a file of its own.
+CLASSES = [bidder]
+for c in CLASSES:
+    skills.SKILLS.update(c.SKILLS)
+    keepsakes.ICONS.update(c.KEEPSAKES)
 NAMES = [*keepsakes.ICONS, *skills.SKILLS, *wearables.THINGS]
 PUBLIC = os.path.join(HERE, '..', '..', '..', 'public', 'assets', 'icons')
 CELL, COLS = 128, 8

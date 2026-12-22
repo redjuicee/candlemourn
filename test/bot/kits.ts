@@ -4,8 +4,11 @@
  * A new class needs one more Kit here, under the name that --class is given, and one line in `startAs`.
  */
 import { CENSER, DAWNFALL, REAP, SNUFF, WICKSTEP } from '../../src/game/data/skills.ts';
+import { EXCUSE, HORSE, KNOCK, LIFT } from '../../src/game/data/bidder.ts';
+import { Health } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
 import { SkillId } from '../../src/game/ids.ts';
+import { company, mayKeep } from '../../src/game/player/kits/guests.ts';
 
 /** The fight as it looks at the moment of choosing. Metres, shares and Flame. */
 export interface Moment {
@@ -15,6 +18,8 @@ export interface Moment {
   near: number; wide: number; lined(): number;
   /** Flame, Flame above what this person keeps back, what the skill costs, and whether she is saving for the great one. */
   flame: number; spare: number; cost: number; save: boolean;
+  /** The game and the target itself, for what only one class looks at. */
+  g: Game; foe: number;
 }
 export interface Use {
   skill: number; button: number;
@@ -54,7 +59,19 @@ const mourner: Kit = {
   parting: { skill: SkillId.Lance, button: Button.Second },
 };
 
-export const KITS: Readonly<Record<string, Kit>> = { mourner };
+/** Keeps four about her, sends them where the crowd is thickest, and has them close in when she is hurt. Her target is the one she names. */
+const bidder: Kit = {
+  name: 'bidder', reach: KNOCK.start + 0.3, keep: 0, near: LIFT.radius, wide: 7, step: EXCUSE.length, shot: HORSE.length - 2,
+  uses: [
+    { skill: SkillId.WholeVillage, button: Button.R, great: true, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && (m.wide >= 6 || (m.boss && m.d < 7 && m.flame > 55)) },
+    { skill: SkillId.Ask, button: Button.Second, always: true, when: (m) => company.staying < mayKeep(m.g) },
+    { skill: SkillId.CloseRanks, button: Button.W, always: true, when: (m) => company.all >= 2 && m.near >= 2 && Health.hp[m.g.player]! < Health.max[m.g.player]! * 0.6 },
+    { skill: SkillId.Lift, button: Button.Q, aim: 'crowd', when: (m) => m.spare > m.cost && m.d < LIFT.reach && (m.wide >= 3 || m.boss || m.most > 100) },
+    { skill: SkillId.BlackHorse, button: Button.E, when: (m) => m.spare > m.cost && m.d < HORSE.length - 3 && (m.lined() >= 2 || m.wide >= 4 || m.boss || m.most > 100) },
+  ],
+};
+
+export const KITS: Readonly<Record<string, Kit>> = { bidder, mourner };
 export function kitOf(name: string): Kit {
   const kit = KITS[name];
   if (!kit) throw new Error(`no kit for "${name}" in test/bot/kits.ts. There is: ${Object.keys(KITS).join(', ')}`);

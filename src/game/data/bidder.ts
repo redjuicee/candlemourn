@@ -48,7 +48,7 @@ export const ASK = { cost: 20, contact: 0.3, total: 0.55, beside: 1.25 } as cons
 export const LIFT = {
   cost: 16, cooldown: 6, contact: 0.2, total: 0.5,
   /** They are there this long after she nods. */
-  rush: 0.28, reach: 9, radius: 2.6, damage: 11, each: 4, push: 3, stun: 1, high: 1.15, air: 0.55,
+  rush: 0.28, reach: 9, radius: 2.6, damage: 15, each: 5, push: 3, stun: 1, high: 1.15, air: 0.55,
   /** Her own small blow, with nobody there. */
   alone: 16, aloneRadius: 1.8,
 } as const;
@@ -62,7 +62,7 @@ export const RANKS = {
 export const HORSE = {
   cost: 26, cooldown: 12, contact: 0.3, total: 0.65,
   /** Comes out this far behind her and runs this far past her. */
-  behind: 3, length: 14, speed: 17, width: 1.25, damage: 38, push: 9, stun: 0.45, fade: 0.35, clip: 11,
+  behind: 3, length: 14, speed: 17, width: 1.25, damage: 46, push: 9, stun: 0.45, fade: 0.35, clip: 11,
 } as const;
 
 export const VILLAGE = {
