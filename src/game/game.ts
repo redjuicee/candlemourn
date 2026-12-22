@@ -67,6 +67,8 @@ export interface LampState { x: number; z: number; place: Place; lit: boolean; p
 export interface LevelState {
   lamps: LampState[]; arenaLamps: LampState[];
   gatesOpen: Uint8Array; chestsOpen: Uint8Array;
+  /** How much is left of each water of the Weir, by the zones of DungeonData.water: 1 a hand deep, 0 run out (game/water.ts). */
+  water: Float32Array;
   place: Place; lampsLit: number;
   /** Entity handle of Osmer, or 0. */
   boss: number; bossPhase: number;

@@ -2,6 +2,7 @@
 
     python3 tools/art/textures.py            all layers, then encode
     python3 tools/art/textures.py slab wax   only these layers, no encoding (for looking at)
+    python3 tools/art/textures.py --weir     the four the Weir adds, then encode those (tex/weir_*.ktx2)
 
 A layer is a height field in metres first. Normal, occlusion and most of the roughness and colour come
 from it: dirt sits where the height is low, polish where it is high, streaks run down from joints.
@@ -17,7 +18,9 @@ from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from layout import LAYERS, SLABS, TILE, bricks  # noqa: E402
+from layout import LAYERS as COMMON, SLABS, TILE, WEIR_LAYERS, bricks  # noqa: E402
+
+LAYERS = COMMON + WEIR_LAYERS
 
 OUT = os.path.join(HERE, 'out')
 TEX = os.path.join(HERE, '..', '..', 'public', 'assets', 'tex')
@@ -549,7 +552,83 @@ def cloth_bone():
     return c, h, r, 0.0, None
 
 
-STRENGTH = {'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
+def wet():
+    """The same oak, eleven years under water and out of it again: black in the grain, green where it stays damp, and a skin of water."""
+    c, h, r, m, _ = wood()
+    big, mid = fbm(2, 2, 201, 4), fbm(7, 9, 202, 5)
+    damp = smooth(-0.25, 0.35, big + 0.4 * mid)
+    slime = smooth(0.05, 0.55, fbm(3, 5, 203, 5) + 0.3 * mid)
+    c = tint(c * 1.05,
+             (c * col(0.42, 0.44, 0.42), damp * 0.8),
+             (col(0.112, 0.112, 0.100), smooth(0.1, 0.6, -big + 0.3 * mid) * 0.45),        # bleached where the sun got it
+             (col(0.026, 0.046, 0.022), slime * 0.55))
+    high = np.clip((h - blur(h, 0.02)) / 0.002, 0, 1)
+    r = np.clip(mix(0.74, 0.30, damp) + 0.10 * mid + 0.10 * slime - 0.08 * high, 0.16, 1)
+    return c, h, r, 0.0, None
+
+
+def tar():
+    """Boards under coat on coat of tar: the grain still shows, runs that set on the way down, dull where it has weathered through."""
+    _, h, _, _, _ = wood()
+    # The grain of `wood` runs along u; so do the boards that wear this.
+    rng = np.random.default_rng(211)
+    coat = 0.0
+    for k in range(40):
+        cx, cy, w, L = rng.random() * TILE, rng.random() * TILE, 0.010 + 0.016 * rng.random(), 0.15 + 0.4 * rng.random()
+        dy = (MY - cy + TILE / 2) % TILE - TILE / 2
+        s = ((MX - cx) % TILE) / L
+        coat = np.maximum(coat, np.sqrt(np.clip(1 - (dy / w) ** 2, 0, 1)) * smooth(0, 0.3, s) * (s < 1) * np.sqrt(np.clip(1 - s ** 6, 0, 1)) * w * 0.35)
+    big, mid, fine = fbm(2, 2, 212, 4), fbm(6, 9, 213, 5), fbm(40, 40, 214, 3)
+    h = 0.55 * h + coat + 0.0006 * mid
+    worn = smooth(0.12, 0.6, fbm(3, 9, 215, 6, 0.6) + 0.35 * big) * (coat < 0.0005)
+    cav = np.clip((blur(h, 0.01) - h) / 0.002, 0, 1)
+    c = tint(col(0.0155, 0.0150, 0.0165), (col(0.030, 0.029, 0.030), smooth(0, 0.6, mid) * 0.7), (col(0.070, 0.058, 0.046), worn * 0.55), (col(0.006, 0.006, 0.007), cav * 0.8))
+    c *= (1 + 0.15 * fine)[..., None]
+    r = np.clip(0.34 + 0.14 * mid + 0.42 * worn - 0.10 * (coat > 0.001) + 0.1 * cav, 0.14, 1)
+    return c, h, r, 0.0, None
+
+
+def moss():
+    """River wall: the abbey's dressed stone with the water at it. Moss sits in the joints and on the ledges, slime runs down from them."""
+    c, h, r, m, _ = brick()
+    big, mid, fine = fbm(2, 2, 221, 4), fbm(8, 8, 222, 5), fbm(70, 70, 223, 3, 0.7)
+    cav = np.clip((blur(h, 0.02) - h) / 0.006, 0, 1)
+    grow = smooth(0.10, 0.62, 0.9 * cav + 0.75 * mid + 0.45 * big)
+    clump, _i, _p = cells(2600, 224, 1, *warp(0.02, 14, 225, 3))
+    tuft = np.clip(1 - (clump * TILE / 0.026) ** 2, 0, 1) * grow
+    run = streaks((cav * (mid > 0) * 0.8).astype(np.float32), 0.35, 0.8, 226)
+    h = h + 0.006 * grow + 0.007 * tuft + 0.001 * fine * grow
+    stone = c * col(0.72, 0.78, 0.80) * 0.88
+    c = tint(stone,
+             (stone * col(0.45, 0.52, 0.46), np.clip(run, 0, 1) * 0.75),
+             (col(0.024, 0.040, 0.014), grow * 0.88),
+             (col(0.062, 0.088, 0.026), np.clip(tuft, 0, 1) * smooth(-0.2, 0.5, fbm(5, 5, 227, 4)) * 0.75),
+             (col(0.130, 0.130, 0.100), smooth(0.42, 0.62, fbm(14, 14, 228, 4)) * (1 - grow) * 0.35))      # lichen
+    r = np.clip(mix(np.clip(r * 0.72 - 0.16 * run, 0.2, 1), 0.93, grow), 0.16, 1)
+    return c, h, r, 0.0, None
+
+
+def mud():
+    """The river's floor where it shows: mud with a skin on it, and shingle pressed in."""
+    wu, wv = warp(0.03, 9, 231, 4)
+    d, i, p = cells(900, 232, 2, wu, wv)
+    size = pick(i[..., 0], 900, 233, 0.4, 1.0)
+    edge = (d[..., 1] - d[..., 0]) * TILE
+    dome = np.sqrt(np.clip(1 - (d[..., 0] * TILE / (0.045 * size)) ** 2, 0, 1)) * smooth(0.0, 0.010, edge)
+    big, mid, fine = fbm(2, 2, 234, 4), fbm(7, 7, 235, 5), fbm(60, 60, 236, 3)
+    out = smooth(-0.25, 0.25, big + 0.5 * mid)                               # where stones show, and where the mud has closed over them
+    st = dome * out
+    h = 0.016 * st * size + 0.005 * mid + 0.0008 * fine + 0.006 * big
+    seen = smooth(0.12, 0.45, st)
+    tone = pick(i[..., 0], 900, 237)
+    peb = tint(col(0.075, 0.074, 0.070), (col(0.150, 0.140, 0.120), smooth(0.55, 1, tone)), (col(0.048, 0.056, 0.062), smooth(0.45, 0, tone)), (col(0.095, 0.062, 0.042), (np.abs(tone - 0.5) < 0.05) * 1.0))
+    c = tint(col(0.040, 0.034, 0.024), (col(0.026, 0.028, 0.018), smooth(0, 0.5, mid) * 0.7), (peb, seen), (col(0.012, 0.012, 0.009), (1 - seen) * smooth(0.012, 0.0, edge) * out * 0.6), (col(0.026, 0.040, 0.016), smooth(0.25, 0.7, -big + mid) * 0.5))
+    c *= (1 + 0.14 * fine)[..., None]
+    r = np.clip(mix(0.40 + 0.22 * mid, 0.34 + 0.2 * tone, seen), 0.18, 1)
+    return c, h, r, 0.0, None
+
+
+STRENGTH = {'wet': 1.4, 'tar': 1.3, 'moss': 1.15, 'mud': 1.1, 'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
 
 
 def save(name):
@@ -589,7 +668,7 @@ def shipped(kind, i):
     return dst
 
 
-def encode():
+def encode(first=0, count=len(COMMON), prefix=''):
     os.makedirs(TEX, exist_ok=True)
     common = ['-ktx2', '-tex_type', '2darray', '-mipmap', '-mip_filter', 'kaiser']
     jobs = {
@@ -598,19 +677,19 @@ def encode():
         'orm': ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '1.5', '-uastc_rdo_m', '-linear', '-mip_linear'],
     }
     for k, opt in jobs.items():
-        files = [shipped(k, i) for i in range(len(LAYERS))]
-        dst = os.path.abspath(f'{TEX}/{k}.ktx2')
+        files = [shipped(k, i) for i in range(first, first + count)]
+        dst = os.path.abspath(f'{TEX}/{prefix}{k}.ktx2')
         p = subprocess.run([BASISU, *common, *opt, '-output_file', dst, *files], capture_output=True, text=True)
         if p.returncode or not os.path.exists(dst):
             sys.exit(p.stdout[-3000:] + p.stderr[-2000:])
-        print(f'{k}.ktx2 {os.path.getsize(dst) / 1e6:.2f} MB', flush=True)
+        print(f'{prefix}{k}.ktx2 {os.path.getsize(dst) / 1e6:.2f} MB', flush=True)
 
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    want = [a for a in sys.argv[1:] if a in LAYERS]
+    want, weir = [a for a in sys.argv[1:] if a in LAYERS], '--weir' in sys.argv
     if '--encode' not in sys.argv:
-        for name in want or LAYERS:
+        for name in want or (WEIR_LAYERS if weir else COMMON):
             save(name)
     if not want:
-        encode()
+        encode(*((len(COMMON), len(WEIR_LAYERS), 'weir_') if weir else ()))

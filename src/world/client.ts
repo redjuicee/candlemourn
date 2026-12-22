@@ -6,7 +6,7 @@ import type { DungeonData, Nav } from './types.ts';
 /** Milliseconds between two flow fields. */
 const FLOW_EVERY = 100;
 
-export interface WorldClient { generate(seed: number): Promise<DungeonData>; nav(d: DungeonData): Nav; dispose(): void }
+export interface WorldClient { generate(seed: number, area?: number): Promise<DungeonData>; nav(d: DungeonData): Nav; dispose(): void }
 
 /** Starts the world worker. */
 export function createWorldClient(): Promise<WorldClient> {
@@ -21,7 +21,7 @@ export function createWorldClient(): Promise<WorldClient> {
   };
   worker.onerror = (e) => { for (const w of waiting.values()) w.no(new Error(e.message || 'the world worker did not start')); waiting.clear(); };
   return Promise.resolve({
-    generate(seed) { return new Promise((ok, no) => { const id = next++; waiting.set(id, { ok, no }); worker.postMessage({ t: 'generate', id, seed } satisfies ToWorker); }); },
+    generate(seed, area = 0) { return new Promise((ok, no) => { const id = next++; waiting.set(id, { ok, no }); worker.postMessage({ t: 'generate', id, seed, area } satisfies ToWorker); }); },
     nav(d) {
       // Always loaded afresh: a new run on the same level starts with its gates shut.
       worker.postMessage({ t: 'load', d } satisfies ToWorker);

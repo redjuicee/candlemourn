@@ -64,7 +64,7 @@ export function leadersFor(g: Game): Leader[] {
   if (howMany(g) === 1) return packs.some((k) => k.wave >= 0) ? [{ pack: -1, at: 0, trait: EASY[rng.int(0, EASY.length)]!, trait2: 0, bit: 0 }] : [];
   if (packs.some((k) => k.wave >= 0)) add(-1, 0, ModelId.TallowedA);
   // The rest are spread over the halls and the yard between them, never on the first stair or the last.
-  const quiet = ['stair', 'ninth', 'keeping', 'house'], able = shuffle(rng, packs.filter((k) => k.wave < 0 && k.count >= 3 && !quiet.includes(rooms[k.room]!.place)));
+  const able = shuffle(rng, packs.filter((k) => k.wave < 0 && k.count >= 3 && ['start', 'way', 'keep', 'house'].includes(roleOf(rooms[k.room]!.place)) === false));
   able.sort((a, b) => a.minLamps - b.minLamps);
   let last = '';
   while (out.length < howMany(g) && able.length) {

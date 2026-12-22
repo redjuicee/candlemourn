@@ -7,6 +7,7 @@ import { borne, dealt as boon, ends, hers } from './player/boons.ts';
 import type { Game } from './game.ts';
 import { Clip, ModelId, Side } from './ids.ts';
 import { play } from './anim.ts';
+import { stepIn } from './systems/movement.ts';
 
 /** Knockback of the blow that finishes somebody: times the usual, and the least of it in m/s for a body of mass 1. */
 const FINISHING = { push: 1.45, least: 4.5 } as const;
@@ -102,5 +103,6 @@ export function spawnFighter(g: Game, model: number, side: number, x: number, z:
   Fighter.side[e] = side; Fighter.power[e] = 1; Fighter.level[e] = 1; Fighter.poise[e] = Fighter.poiseLeft[e] = hp * 0.35;
   Model.id[e] = model; Model.scale[e] = 1; Model.seed[e] = g.rng.next(); Model.flame[e] = side === Side.Dead ? 1 : 0;
   Anim.rate[e] = 1; Anim.loop[e] = 1; Anim.blend[e] = 1;
+  if (g.dungeon.water !== undefined) stepIn(g, e);
   return e;
 }

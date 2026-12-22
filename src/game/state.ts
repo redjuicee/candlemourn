@@ -25,7 +25,7 @@ export function newLevelState(d: DungeonData): LevelState {
   const lamp = (p: { x: number; z: number; place: LevelState['place'] }) => ({ x: p.x, z: p.z, place: p.place, lit: false, progress: 0 });
   return {
     lamps: d.lamps.map(lamp), arenaLamps: d.arenaLamps.map((p) => ({ ...lamp(p), lit: true })),
-    gatesOpen: new Uint8Array(d.gates.length), chestsOpen: new Uint8Array(d.chests.length),
+    gatesOpen: new Uint8Array(d.gates.length), chestsOpen: new Uint8Array(d.chests.length), water: Float32Array.of(0, 1, 1, 1, 1, 1),
     place: d.start.place, lampsLit: 0, boss: 0, bossPhase: 0, finished: [], kills: 0, seconds: 0, state: 'playing',
   };
 }

@@ -36,9 +36,10 @@ class Enemy:
         model, clips, self.ceiling, self.height = CAST[name]
         self.name = name
         self.rig, mesh = model()
-        self.mesh = bake(mesh, dist=.55 * max(1, self.height / 2))
+        loose = [self.rig.i(n) for n in getattr(self.rig, 'loose', ())]   # what comes off: see bake
+        self.mesh = bake(mesh, dist=.55 * max(1, self.height / 2), **({'off': np.isin(mesh.W.argmax(1), loose)} if loose else {}))
         self.J, self.W = two_weights(self.mesh.W)
-        solid = [i for i, b in enumerate(self.rig.names) if not b.startswith(('skirt', 'pail', 'pot', 'rope', 'weapon', 'tail'))]
+        solid = [i for i, b in enumerate(self.rig.names) if not b.startswith(('skirt', 'pail', 'pot', 'rope', 'weapon', 'tail', 'cap'))]
         firm = np.isin(self.J[:, 0], solid)
         self.skin = skinner(self.rig, self.mesh.P, self.J, self.W)
         self.firm = skinner(self.rig, self.mesh.P[firm], self.J[firm], self.W[firm])

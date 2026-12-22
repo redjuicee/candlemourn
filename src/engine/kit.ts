@@ -7,11 +7,19 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 export interface KitPiece { geometry: BufferGeometry; /** wick positions, x y z each */ flames: number[]; triangles: number }
 const [SLAB, BRICK, TRIM, ROUGH, WAX, IRON, WOOD, BONE] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
-/** Reads kit.glb. Pieces it lacks (or all of them, when the file is missing) become plain boxes of about the right size. */
-export async function loadKit(light: boolean): Promise<(name: string) => KitPiece> {
+/** Which files each place is built from, by AreaId. The first holds what every place has: lamps, chests, benches, the Late House. */
+const FILES: readonly (readonly string[])[] = [['kit'], ['kit', 'kit_weir']];
+
+/** Reads tonight's kit. Pieces it lacks (or all of them, when the file is missing) become plain boxes of about the right size. */
+export async function loadKit(light: boolean, area: number): Promise<(name: string) => KitPiece> {
   const pieces = new Map<string, KitPiece>();
+  await Promise.all((FILES[area] ?? FILES[0]!).map((f) => read(pieces, f, light)));
+  return (name) => { let p = pieces.get(name); if (!p) { p = fallback(name); pieces.set(name, p); } return p; };
+}
+async function read(pieces: Map<string, KitPiece>, file: string, light: boolean) {
+  const mine: KitPiece[] = [];
   try {
-    const buf = await arrive('./assets/kit.glb');
+    const buf = await arrive(`./assets/${file}.glb`);
     if (buf && buf.byteLength > 20 && new DataView(buf).getUint32(0, true) === 0x46546c67) {
       const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, '');
       scene.updateMatrixWorld(true);
@@ -34,12 +42,12 @@ export async function loadKit(light: boolean): Promise<(name: string) => KitPiec
         const flames: number[] = [];
         const holder = owner === m ? m : owner;
         holder.traverse((c) => { if (/^flame/i.test(c.name)) { c.getWorldPosition(v); if (owner !== m) v.sub(root); flames.push(v.x, v.y, v.z); } });
-        pieces.set(owner.name, { geometry: g, flames, triangles: (g.index?.count ?? n) / 3 });
+        const piece = { geometry: g, flames, triangles: (g.index?.count ?? n) / 3 };
+        mine.push(piece); pieces.set(owner.name, piece);
       });
-      await Promise.all([...pieces.values()].map((p) => lighten(p.geometry, light)));
+      await Promise.all(mine.map((p) => lighten(p.geometry, light)));
     }
-  } catch (e) { if (e instanceof ForPlayer) throw e; console.warn('kit.glb could not be read, using boxes', e); }
-  return (name) => { let p = pieces.get(name); if (!p) { p = fallback(name); pieces.set(name, p); } return p; };
+  } catch (e) { if (e instanceof ForPlayer) throw e; console.warn(`${file}.glb could not be read, using boxes`, e); }
 }
 
 /** Box-projected UVs (1 unit = 2 m), one texture layer, simple baked occlusion near the floor. */

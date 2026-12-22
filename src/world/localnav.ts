@@ -13,6 +13,7 @@ export class NavBase {
   free(x: number, z: number, radius: number) { return this.core.free(x, z, radius); }
   lineClear(x0: number, z0: number, x1: number, z1: number, radius: number) { return this.core.lineClear(x0, z0, x1, z1, radius); }
   sight(x0: number, z0: number, x1: number, z1: number) { return this.core.sight(x0, z0, x1, z1); }
+  spies(x0: number, z0: number, x1: number, z1: number) { return this.core.spies(x0, z0, x1, z1); }
   resolve(x: number, z: number, radius: number, out: Float32Array) { return this.core.resolve(x, z, radius, out); }
   nearestFree(x: number, z: number, radius: number, out: Float32Array) { return this.core.nearestFree(x, z, radius, out); }
   flow(x: number, z: number, out: Float32Array) { return this.core.follow(x, z, out); }

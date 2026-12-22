@@ -2,6 +2,7 @@
 
 All pieces by default; with names (or patterns), only those are rebuilt into tools/art/out for looking at.
 With --pack beside names, the rest comes from the last full run and the file is written too.
+With --weir all of this speaks of the Weir's own pieces, kit_weir.glb.
 Set-up: pip install bpy==5.3.1 numpy scipy Pillow. The same input always gives the same file."""
 import fnmatch
 import os
@@ -20,6 +21,7 @@ except ImportError:
     PROPS = []
 
 from kit_house import HOUSE, HOUSE_LIMIT  # noqa: E402
+from kit_weir import WEIR, WEIR_LIMIT  # noqa: E402
 
 OUT = os.path.join(HERE, 'out')
 DST = os.path.join(HERE, '..', '..', 'public', 'assets', 'kit.glb')
@@ -31,12 +33,17 @@ LIMIT = dict(floor_a=120, floor_b=120, floor_c=120, floor_grate=200, wall_a=700,
 
 
 def main():
+    global LIMIT, DST
     os.makedirs(OUT, exist_ok=True)
-    want = sys.argv[1:]
-    cache = f'{OUT}/kit.pkl'
+    weir = '--weir' in sys.argv
+    want = [a for a in sys.argv[1:] if a != '--weir']
+    file = 'kit_weir' if weir else 'kit'
+    if weir:
+        LIMIT, DST = WEIR_LIMIT, DST.replace('kit.glb', 'kit_weir.glb')
+    cache = f'{OUT}/{file}.pkl'
     have = {m['name']: m for m in pickle.load(open(cache, 'rb'))} if want and os.path.exists(cache) else {}
     built = {}
-    for make in STONE + PROPS + HOUSE:
+    for make in WEIR if weir else STONE + PROPS + HOUSE:
         t = time.time()
         if want and make.__name__ in have and not any(fnmatch.fnmatch(make.__name__, w) for w in want):
             built[make.__name__] = have[make.__name__]
@@ -61,7 +68,7 @@ def main():
         missing = set(LIMIT) - set(built)
         if missing:
             print('missing:', *sorted(missing))
-        raw = f'{OUT}/kit_raw.glb'
+        raw = f'{OUT}/{file}_raw.glb'
         mesh.write_glb(raw, done)
         subprocess.run(['node', os.path.join(HERE, '..', 'pack.mjs'), raw, os.path.abspath(DST)], check=True)
 

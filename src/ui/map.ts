@@ -11,7 +11,7 @@ import { clamp, smooth } from '../core/math.ts';
 import { Brain, Corpse, Elite, Loot, Model, Transform } from '../game/components.ts';
 import { S } from '../game/enemies/mind.ts';
 import type { Game } from '../game/game.ts';
-import { ModelId, type Place } from '../game/ids.ts';
+import { ModelId, roleOf, type Place } from '../game/ids.ts';
 import { PLACES, UI } from '../game/text.ts';
 import { Tile, type DungeonData } from '../world/types.ts';
 import { Flag, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
@@ -306,8 +306,8 @@ export class MapView {
     let best = 1e9;
     for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!, dx = l.x - x, dz = l.z - z, r = Math.sqrt(dx * dx + dz * dz); if (!l.lit && r < best) { best = r; this.gx = l.x; this.gz = l.z; this.has = true; } }
     if (this.has) return;
-    if (lv.place === 'ninth' || lv.place === 'keeping') { this.gx = d.boss.x; this.gz = d.boss.z; this.has = lv.state === 'playing'; if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) { this.gx = Transform.x[e]!; this.gz = Transform.z[e]!; } } return; }
-    for (let i = 0; i < d.rooms.length; i++) if (d.rooms[i]!.place === 'ninth') { for (let j = 0; j < this.chart.names.length; j++) { const n = this.chart.names[j]!; if (n.place === 'ninth') { this.gx = n.x; this.gz = n.z; this.has = true; } } return; }
+    if (roleOf(lv.place) === 'way' || roleOf(lv.place) === 'keep') { this.gx = d.boss.x; this.gz = d.boss.z; this.has = lv.state === 'playing'; if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) { this.gx = Transform.x[e]!; this.gz = Transform.z[e]!; } } return; }
+    for (let i = 0; i < d.rooms.length; i++) if (roleOf(d.rooms[i]!.place) === 'way') { for (let j = 0; j < this.chart.names.length; j++) { const n = this.chart.names[j]!; if (roleOf(n.place) === 'way') { this.gx = n.x; this.gz = n.z; this.has = true; } } return; }
   }
 
   frame(g: Game, dt: number) {
@@ -321,7 +321,7 @@ export class MapView {
     }
     if (lv.place !== this.placeNow) {
       this.placeNow = lv.place; this.place.set(PLACES[lv.place].title); this.sheetPlace.set(PLACES[lv.place].title); replay(this.found);
-      const text = lv.place === 'house' ? PLACES.house.under : lv.place === 'keeping' ? PLACES.keeping.under : lv.lampsLit <= 0 ? UI.lampsLeft3 : lv.lampsLit === 1 ? UI.lampsLeft2 : lv.lampsLit === 2 ? UI.lampsLeft1 : UI.lampsLeft0;
+      const text = lv.place === 'house' ? PLACES.house.under : roleOf(lv.place) === 'keep' ? PLACES[lv.place].under : lv.lampsLit <= 0 ? UI.lampsLeft3 : lv.lampsLit === 1 ? UI.lampsLeft2 : lv.lampsLit === 2 ? UI.lampsLeft1 : UI.lampsLeft0;
       this.goal.set(text); this.sheetGoal.set(text);
     }
     if (g.home.night !== this.nightNow) { this.nightNow = g.home.night; this.night.set(num(this.nightNow)); }

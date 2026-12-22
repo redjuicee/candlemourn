@@ -5,19 +5,22 @@ import path from 'node:path';
 import test from 'node:test';
 import { glb, ktx2, meshInfo, readGlb, readKtx2 } from './lib/assets.mjs';
 import { ROOT } from './lib/source.mjs';
+import { WEIR_PIECES } from '../../src/world/kit.ts';
 
 const MB = 1024 * 1024, ASSETS = path.join(ROOT, 'public/assets');
 const files = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true, recursive: true }).filter((f) => f.isFile()).map((f) => path.join(f.parentPath, f.name)) : []);
 const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
 const art = fs.readFileSync(path.join(ROOT, 'docs/ART.md'), 'utf8');
 
-const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 4000, chandler: 5500, tollman: 8000, osmer: 20000 };
+const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 4000, chandler: 5500, tollman: 8000, osmer: 20000, drowned: 2500, eelwife: 5500, lockman: 8000, hester: 20000 };
 const EVERYONE = ['idle', 'walk', 'run', 'hit', 'death', 'alert'];
 const TALLOWED = ['attack', 'attack2', 'rise', 'sit'];
 const CLIPS = {
   mourner: ['reap1', 'reap2', 'reap3', 'lance', 'censer', 'snuff', 'vigil', 'dawnfall', 'dash', 'drink'],
   tallowed_a: TALLOWED, tallowed_b: TALLOWED, wickhound: ['attack', 'circle'], chandler: ['attack', 'attack2'], tollman: ['attack', 'attack2', 'stuck'],
   osmer: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'frenzy', 'kneel', 'speak'],
+  drowned: [...TALLOWED, 'stuck'], eelwife: ['attack', 'attack2', 'sit'], lockman: ['attack', 'attack2', 'stuck', 'sit'],
+  hester: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'speak', 'circle', 'stuck', 'frenzy', 'rise', 'kneel', 'sit'],
 };
 const BONES = ['root', 'spine', 'chest', 'head', 'flame'];
 /** The four of the Late House never fight, fall or carry a flame on their heads: they need fewer clips and bones than the rest. */
@@ -128,6 +131,18 @@ test('dungeon kit: every piece is there and under its ceiling', (t) => {
   }
   if ((j.materials?.length ?? 0) > 1) bad.push(`${j.materials.length} materials; all pieces share one`);
   t.diagnostic(`${want.size} pieces, heaviest ${heaviest} triangles`);
+  assert.equal(bad.length, 0, `\n  ${bad.join('\n  ')}`);
+});
+
+test('the Weir\'s kit: the pieces the plan knows, each under the ceiling its script gives it, as for the abbey', () => {
+  const ceilings = new Map([...fs.readFileSync(path.join(ROOT, 'tools/art/kit_weir.py'), 'utf8').split('WEIR_LIMIT = dict(')[1].split(')')[0].matchAll(/(\w+)=(\d+)/g)].map((m) => [m[1], Number(m[2])]));
+  const j = glb(path.join(ASSETS, 'kit_weir.glb')), pieces = piecesOf(j), bad = [];
+  assert.deepEqual([...pieces.keys()].sort(), [...WEIR_PIECES].sort());
+  for (const [name, meshes] of pieces) {
+    const n = meshInfo(j, j.meshes[meshes[0]]).triangles;
+    if (meshes.length > 1) bad.push(`${name} has ${meshes.length} meshes`);
+    if (n > ceilings.get(name) * SLACK) bad.push(`${name}: ${n} triangles, the ceiling is ${ceilings.get(name)}`);
+  }
   assert.equal(bad.length, 0, `\n  ${bad.join('\n  ')}`);
 });
 

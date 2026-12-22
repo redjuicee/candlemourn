@@ -7,14 +7,14 @@ import { damp, lerp, lerpAngle, saturate as clamp01 } from '../core/math.ts';
 import { Anim, Corpse, Fighter, Folk, Model, Motion, Transform } from '../game/components.ts';
 import { clipLength } from '../game/anim.ts';
 import { kitFor } from '../game/player/kits/index.ts';
-import { MODEL_FILES, ModelId, Side } from '../game/ids.ts';
+import { MODEL_FILES, ModelId, Side, modelsFor } from '../game/ids.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
 import type { Presenter, View } from './view.ts';
 import type { Sky } from './sky.ts';
 import { coarser, rigFromGltf, type BakedClip, type Rig } from './rig.ts';
-import { placeholderRig } from './placeholder.ts';
+import { hasStandIn, placeholderRig } from './placeholder.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -47,6 +47,11 @@ const TINT: Partial<Record<number, readonly [wax: readonly [number, number, numb
   [ModelId.Wickhound]: [[0.44, 0.39, 0.38], [0.5, 0.5, 0.55]],
   [ModelId.Chandler]: [[1.0, 0.92, 0.72], [0.8, 0.8, 0.9]],
   [ModelId.Tollman]: [[0.60, 0.66, 0.55], [0.8, 1.12, 1.0]],
+  // The Weir's: under the moon black oilskin goes blue, so theirs is pushed towards bottle green.
+  [ModelId.Drowned]: [[0.80, 0.94, 0.80], [1.25, 1.75, 1.0]],
+  [ModelId.Eelwife]: [[0.90, 0.92, 0.74], [1.15, 1.3, 0.8]],
+  [ModelId.Lockman]: [[0.82, 0.86, 0.66], [1.2, 1.5, 0.8]],
+  [ModelId.Hester]: [[0.96, 0.94, 0.80], [1.1, 1.25, 0.85]],
 };
 function dye(g: BufferGeometry, id: number) {
   const t = TINT[id], c = g.getAttribute('color'), s = g.getAttribute('surface');
@@ -72,11 +77,12 @@ const HEROES: ReadonlySet<number> = new Set([ModelId.Mourner, ModelId.Ringer, Mo
 
 export class Characters implements Presenter {
   readonly name = 'characters';
-  readonly rigs: Rig[] = [];
+  /** By ModelId. Whoever is not met in tonight's place has none, is not loaded and not drawn. */
+  readonly rigs: (Rig | undefined)[] = new Array(MODEL_FILES.length).fill(undefined);
   private readonly data = new Float32Array(WIDTH * MAX_VISIBLE * 4);
   private readonly tex = new DataTexture(this.data, WIDTH, MAX_VISIBLE, RGBAFormat, FloatType);
-  private readonly meshes: Crowd[] = [];
-  private readonly lying: Crowd[] = [];
+  private readonly meshes: (Crowd | undefined)[] = [];
+  private readonly lying: (Crowd | undefined)[] = [];
   private readonly rowOf = new Int16Array(MAX_ENTITIES).fill(-1);
   private readonly lists = MODEL_FILES.map(() => new Int32Array(MAX_VISIBLE));
   private readonly counts = new Int32Array(MODEL_FILES.length);
@@ -108,20 +114,25 @@ export class Characters implements Presenter {
   async init(v: View, g: Game) {
     this.query = g.world.query(Transform, Model, Anim);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    await Promise.all(MODEL_FILES.map(async (file, id) => {
+    await Promise.all(modelsFor(g.run.area).map(async (id) => {
+      const file = MODEL_FILES[id];
       let rig: Rig | null = null;
       try {
         const buf = await arrive(`./assets/char/${file}.glb`);
         // A dev server answers missing files with its index page, so check for the glTF magic.
         if (buf && buf.byteLength > 20 && new DataView(buf).getUint32(0, true) === 0x46546c67) { const gltf = await loader.parseAsync(buf, ''); rig = rigFromGltf(gltf.scene, gltf.animations, file); }
-      } catch (e) { if (e instanceof ForPlayer) throw e; console.warn(`character ${file} could not be read, using a stand-in`, e); }
+      } catch (e) { if (e instanceof ForPlayer) throw e; console.warn(`character ${file} could not be read`, e); }
       if (rig && rig.bones > BONES) { console.warn(`${file} has ${rig.bones} bones, more than ${BONES}`); rig = null; }
-      this.rigs[id] = rig ?? placeholderRig(id);
-      dye(this.rigs[id]!.geometry, id);
-      if (v.quality.lightModels) { const g = this.rigs[id]!.geometry, less = await fewer(g); if (less) g.setIndex(new BufferAttribute(less, 1)); }
+      // Without a file and without capsules of their own they are not drawn at all; a hero always has the Mourner's.
+      if (!rig && !hasStandIn(id) && !HEROES.has(id)) return;
+      rig ??= placeholderRig(id);
+      this.rigs[id] = rig;
+      dye(rig.geometry, id);
+      if (v.quality.lightModels) { const less = await fewer(rig.geometry); if (less) rig.geometry.setIndex(new BufferAttribute(less, 1)); }
     }));
     const wax = this.material(solid(v.quality)), line = this.outline(v), hidden = this.silhouette(v);
     this.rigs.forEach((rig, id) => {
+      if (!rig) return;
       for (let c = 0; c < rig.clips.length; c++) clipLength[id]![c] = rig.clips[c]!.seconds;
       const g = rig.geometry, whole = g.index!, few = coarser(g, SHADOW_CELL, false);
       // The coarse triangles for the shadow lie behind the real ones in the same index.
@@ -242,7 +253,7 @@ export class Characters implements Presenter {
     for (let falling = 0; falling < 2; falling++) for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, lying = g.world.has(e, Corpse);
       // Her coat on a chair stands there as somebody like her; what is seen of it is the chair (fx/nights).
-      if (Model.hidden[e] || (falling === 1) !== lying || (e !== g.player && HEROES.has(Model.id[e]!))) continue;
+      if (Model.hidden[e] || (falling === 1) !== lying || !rigs[Model.id[e]!] || (e !== g.player && HEROES.has(Model.id[e]!))) continue;
       const dx = Transform.x[e]! - v.focusX, dz = Transform.z[e]! - v.focusZ;
       if (dx * dx + dz * dz > CULL * CULL) continue;
       if (lying && Corpse.t[e]! > FALLING) { fallen[down++] = e; continue; }
@@ -261,7 +272,8 @@ export class Characters implements Presenter {
     v.lights.bodyCount = bodies; this.living = living;
     let row = 0;
     for (let id = 0; id < rigs.length; id++) {
-      const n = counts[id]!, mesh = this.meshes[id]!;
+      const n = counts[id]!, mesh = this.meshes[id];
+      if (!mesh) continue;
       mesh.base = row; mesh.count = Math.max(1, n); mesh.visible = n > 0; mesh.casters = casters[id]!; mesh.castShadow = casters[id]! > 0;
       for (let k = 0; k < n; k++, row++) this.write(g, lists[id]![k]!, row, alpha);
     }
@@ -271,7 +283,8 @@ export class Characters implements Presenter {
     for (let i = room - FADING < 0 ? 0 : room - FADING; i < down; i++) gone[fallen[i]!] = Math.min(1, gone[fallen[i]!]! + dt * 2.5);
     if (down > room) down = room;
     for (let id = 0; id < rigs.length; id++) {
-      const mesh = this.lying[id]!, from = row;
+      const mesh = this.lying[id], from = row;
+      if (!mesh) continue;
       for (let i = 0; i < down; i++) { const e = fallen[i]!; if (Model.id[e] === id && gone[e]! < 1 && Model.dissolve[e]! < 1) this.write(g, e, row++, alpha); }
       mesh.base = from; mesh.count = Math.max(1, row - from); mesh.visible = row > from; mesh.casters = 0;
     }

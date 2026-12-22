@@ -1,6 +1,6 @@
 import type { Builder } from './build.ts';
 import { MID, SHEET, solidDistance } from './build.ts';
-import { PIECE_ID, SOLID, type Piece } from './kit.ts';
+import { FLOORS, PIECE_ID, SOLID, type Piece } from './kit.ts';
 import { Tile, type HomeSpec, type PointSpec } from './types.ts';
 
 /**
@@ -141,7 +141,7 @@ export function layDoor(b: Builder, lamp: PointSpec): PointSpec {
   for (let i = 0; i < b.solids.length; i += 5) if (Math.hypot(b.solids[i]! - lamp.x, b.solids[i + 1]! - lamp.z) < R + 3.5) for (let k = 0; k < 5; k++) solids.push(b.solids[i + k]!);
   for (let i = 0; i < b.piece.length; i++) {
     const x = b.px[i]! - lamp.x, z = b.pz[i]! - lamp.z;
-    if (b.piece[i]! > PIECE_ID.floor_grate && x * x + z * z < (R + 2) ** 2 && !BEHIND.has(b.piece[i]!)) small.push(b.px[i]!, b.pz[i]!);
+    if (!FLOORS.has(b.piece[i]!) && x * x + z * z < (R + 2) ** 2 && !BEHIND.has(b.piece[i]!)) small.push(b.px[i]!, b.pz[i]!);
   }
   const lampR = SOLID.vigil_lamp![0], fx = lamp.x + Math.sin(lamp.rot) * 1.7, fz = lamp.z + Math.cos(lamp.rot) * 1.7;
   /** Distance from a point to stone, and to the nearest prop but the lamp. */
@@ -185,4 +185,4 @@ export function layDoor(b: Builder, lamp: PointSpec): PointSpec {
 }
 const floorAt = (b: Builder, x: number, z: number) => b.tile[b.at(x, z)] === Tile.Floor;
 /** Pieces of the walls themselves, which a door may stand against. */
-const BEHIND: ReadonlySet<number> = new Set(['wall_a', 'wall_b', 'wall_c', 'wall_low', 'wall_arch', 'wall_niches'].map((p) => PIECE_ID[p as Piece]));
+const BEHIND: ReadonlySet<number> = new Set(['wall_a', 'wall_b', 'wall_c', 'wall_low', 'wall_arch', 'wall_niches', 'river_wall_a', 'river_wall_b', 'paling_a', 'paling_b', 'log_wall', 'mill_wall_a', 'mill_wall_b', 'cottage_a', 'cottage_b', 'cottage_c', 'quay_stone', 'quay_rope'].map((p) => PIECE_ID[p as Piece]));

@@ -14,7 +14,7 @@ import { answers, Ask, ask, missing, placeOf, REFUSED, STALE } from '../asked.ts
 import { Mind } from '../enemies/mind.ts';
 import { isBig, pennyShare } from '../foes.ts';
 import { Where, type Game, type Item, type System } from '../game.ts';
-import { NpcId, Rarity, SLOT_COUNT, UiSound } from '../ids.ts';
+import { NpcId, Rarity, SLOT_COUNT, UiSound, roleOf } from '../ids.ts';
 import { buyPrice, canChange, changeLine, changePrice, findsOf, fits, hasBases, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../keepsakes.ts';
 import { gainFlame, refreshStats } from '../player/state.ts';
 import { count, earn, KILL_IDS } from '../register.ts';
@@ -67,7 +67,7 @@ export function pay(g: Game, n: number, x: number, z: number) {
 /** Whether (x, z) is in the Keeping, behind the door that shuts. */
 const behindLastDoor = (g: Game, x: number, z: number) => {
   const d = g.dungeon, r = d.roomOf[Math.floor(z) * d.w + Math.floor(x)] ?? 0;
-  return g.level.place === 'keeping' || (r > 0 && d.rooms[r - 1]?.place === 'keeping');
+  return roleOf(g.level.place) === 'keep' || (r > 0 && roleOf(d.rooms[r - 1]!.place) === 'keep');
 };
 
 /** She has gone out: an older bundle is lost, and what she carried falls. */

@@ -8,8 +8,9 @@ import { CONDITIONS_DO, ENEMIES } from '../data/enemies.ts';
 import { Mind, S } from '../enemies/mind.ts';
 import { isBig, lampsMend, packSize, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
-import { Clip, ModelId, Rarity, Side, SkillId, type Place } from '../ids.ts';
+import { Clip, ModelId, Rarity, Side, SkillId, roleOf, type Place } from '../ids.ts';
 import { fighters } from '../spatial.ts';
+import { drain } from '../water.ts';
 import { crown, lastOf, leadersFor, packOf, type Leader } from './elites.ts';
 import { onLevelFloor } from './movement.ts';
 import { dealFinished, related, type FinishedKind } from '../text.ts';
@@ -88,7 +89,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
     step(g, dt) {
       const { level, ps } = g, p = g.player;
       listen(g);
-      form(g, dt); standUp(g);
+      form(g, dt); standUp(g); drain(g, dt);
       if (p < 0) return;
       if (wantRespawn) { wantRespawn = false; if (ps.dead && !g.run.over) respawn(g); }
       // He fell while she was out. It is over, and she is needed: she gets up where she lies.
@@ -332,8 +333,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
   /** Osmer is there from the moment the last stair is in sight, and the door shuts once the player is well inside. */
   function last(g: Game, x: number, z: number) {
     const { level, dungeon: d } = g;
-    if (level.boss === 0 && (level.place === 'ninth' || level.place === 'keeping')) { const e = hooks.spawnOsmer(g, d.boss.x, d.boss.z); if (e >= 0) level.boss = g.world.ref(e); }
-    if (sealed || level.place !== 'keeping' || g.world.deref(level.boss) < 0) return;
+    if (level.boss === 0 && (roleOf(level.place) === 'way' || roleOf(level.place) === 'keep')) { const e = hooks.spawnOsmer(g, d.boss.x, d.boss.z); if (e >= 0) level.boss = g.world.ref(e); }
+    if (sealed || roleOf(level.place) !== 'keep' || g.world.deref(level.boss) < 0) return;
     for (let i = 0; i < d.gates.length; i++) {
       const q = d.gates[i]!;
       if (q.lamps !== -1 || (q.x - x) ** 2 + (q.z - z) ** 2 < LEVEL.seal * LEVEL.seal) continue;

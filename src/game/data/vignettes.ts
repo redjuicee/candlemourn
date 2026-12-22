@@ -9,6 +9,7 @@
  * a piece at rot 0 faces +z, at rot 90 it faces +x, at rot -90 it faces -x.
  */
 import type { FinishedKind, PlaceId } from '../text.ts';
+import type { WeirPiece } from '../../world/kit.ts';
 
 export type KitPiece =
   | 'floor_a' | 'floor_b' | 'floor_c' | 'floor_grate'
@@ -17,7 +18,7 @@ export type KitPiece =
   | 'brazier' | 'vigil_lamp' | 'candles_a' | 'candles_b' | 'candles_c' | 'candelabrum' | 'wall_torch'
   | 'sarcophagus' | 'sarcophagus_open' | 'mould_rack' | 'vat' | 'bell_fallen'
   | 'bench' | 'lectern' | 'table' | 'rubble_a' | 'rubble_b' | 'chain' | 'drip_a' | 'drip_b'
-  | 'chest' | 'chest_open' | 'shoes' | 'great_candle' | 'banner' | 'bones' | 'crate' | 'barrel';
+  | 'stool' | 'cupboard' | 'chest' | 'chest_open' | 'shoes' | 'great_candle' | 'banner' | 'bones' | 'crate' | 'barrel' | WeirPiece;
 
 export interface VignettePiece {
   readonly piece: KitPiece;

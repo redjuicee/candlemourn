@@ -13,7 +13,7 @@ import type { Game, Item } from '../game/game.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
 import { Fighter, Health, Model, Transform } from '../game/components.ts';
 import { OPENS_AT, placeOnBar } from '../game/data/skills.ts';
-import { Bar, ModelId, NpcId, Rarity, Side, SkillId, UiSound } from '../game/ids.ts';
+import { Bar, ModelId, NpcId, Rarity, Side, SkillId, UiSound, roleOf } from '../game/ids.ts';
 import { HOUSE_UI, UI } from '../game/text.ts';
 import { loadPictures } from './atlas.ts';
 import { Flag, h, measure } from './dom.ts';
@@ -168,7 +168,7 @@ class Interface implements Presenter {
       this.names.frame(g, dt); this.learning.frame(g, this.notices); this.panel.frame(g);
     }
     this.boss.frame(g, dt); this.death.frame(dt); this.naming.frame(dt); this.ending.frame(dt); this.morning.frame(dt);
-    if (this.chrism >= 0 && g.ps.chrism > this.chrism && lv.place === 'ninth') this.notices.say('', UI.chrismFound, 'aside');
+    if (this.chrism >= 0 && g.ps.chrism > this.chrism && roleOf(lv.place) === 'way') this.notices.say('', UI.chrismFound, 'aside');
     this.chrism = g.ps.chrism;
   }
   /** Seconds during which a fight keeps the walls quiet. */
