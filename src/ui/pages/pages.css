@@ -139,7 +139,8 @@
 .pages .ticket { position: absolute; left: .4rem; right: .4rem; bottom: .4rem; display: flex; justify-content: center; padding: .7rem 0 .15rem; background: linear-gradient(transparent, rgba(6, 4, 3, .92) 55%); z-index: 1; font-size: var(--t-xs); line-height: 1; }
 .pages .ticket .lk-price { gap: .35rem; text-shadow: 0 0 .2rem #000; }
 .pages .cell:has(.ticket) .pic { translate: 0 -8%; scale: .9; }
-.pages .pg-trade .hers { display: flex; flex-direction: column; }
+.pages .pg-trade .hers { display: flex; flex-direction: column; gap: min(1.6rem, 1.5vh); }
+.pages .pg-trade .hers h3 { margin-bottom: calc(min(1rem, 1vh) - min(1.6rem, 1.5vh)); }
 .pages .sellplain { width: 100%; margin-top: auto; }
 .pages .sellplain > span:empty { display: none; }
 .pages .sellplain.sure { color: #ffd9a0; }
@@ -163,7 +164,7 @@
 .pages .held { overflow: visible; }
 .pages .coating { position: absolute; inset: .3rem; z-index: 3; opacity: 0; pointer-events: none; }
 .pages .pourbox { position: absolute; inset: 0; overflow: hidden; border-radius: 1rem; z-index: 3; pointer-events: none; }
-.pages .coating { inset: -2% 0 -12%; background: radial-gradient(60% 30% at 40% 30%, rgba(255, 255, 240, .85), transparent), linear-gradient(100deg, #b98f50, #f6e3b4 28%, #fff4d2 42%, #e6c88a 68%, #a87a3c); clip-path: polygon(0 0, 100% 0, 100% 86%, 96% 92%, 90% 90%, 86% 84%, 78% 85%, 73% 97%, 67% 99%, 61% 92%, 57% 84%, 47% 85%, 42% 94%, 35% 95%, 31% 86%, 22% 84%, 17% 92%, 11% 98%, 5% 94%, 0 85%); }
+.pages .coating { inset: -2% 0 -12%; background: radial-gradient(60% 30% at 40% 30%, rgba(255, 255, 240, .85), transparent), linear-gradient(100deg, #b98f50, #f6e3b4 28%, #fff4d2 42%, #e6c88a 68%, #a87a3c); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100V86C100 90 97 91 96 87 95 82 91 81 89 84 87 88 87 97 83 97 79 97 80 87 77 84 74 81 70 82 69 86 68 91 65 92 63 88 61 82 56 81 54 85 52 90 53 100 48 100 43 100 45 89 42 85 39 81 35 82 34 86 33 90 30 91 28 87 26 82 21 81 19 85 17 89 18 95 14 95 10 95 11 87 8 84 5 82 2 83 0 87Z'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
 .pages .hot { position: absolute; inset: -60%; opacity: 0; background: radial-gradient(closest-side, rgba(255, 170, 70, .65), rgba(255, 120, 30, .22) 45%, transparent); pointer-events: none; }
 .pages .beads.new i.on:nth-last-child(1), .pages .fresh { animation: warm 1.6s ease-out; }
 @keyframes warm { 0%, 35% { filter: brightness(2.6) drop-shadow(0 0 1rem #ff9a3c); } 100% { filter: none; } }
