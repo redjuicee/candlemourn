@@ -327,7 +327,7 @@ export class Weir extends Generator {
   /** Something out on the river, world coordinates. */
   private river(p: Piece, X: number, Z: number, rot: number, scale: number, y = AFLOAT) { this.afloat.push([p, X, Z, rot, scale, y]); }
   /** A mill wheel in the river, turning, with the moon in what it throws up (engine/dungeon.ts). Its axle lies along z at rot 0. */
-  private wheel(f: Frame, x: number, z: number, rot: number, scale: number, axle: number) { this.b.light(f, x + (rot ? 1.2 : 0), 1.6, z + (rot ? 0 : 1.2), 'night', 'cold', 8 * scale, 2.4, 2); this.river('great_wheel', wx(f, x, z), wz(f, x, z), wr(f, rot), scale, axle); }
+  private wheel(f: Frame, x: number, z: number, rot: number, scale: number, axle: number) { this.b.light(f, x + (rot ? 1.2 : 0), 1.6, z + (rot ? 0 : 1.2), 'moon', 'cold', 8 * scale, 2.2, 2); this.river('great_wheel', wx(f, x, z), wz(f, x, z), wr(f, rot), scale, axle); }
 
   protected override dress(doors: readonly PointSpec[]) {
     const { b, rng } = this, N = SHEET;
