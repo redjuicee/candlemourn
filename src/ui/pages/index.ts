@@ -26,7 +26,7 @@ const PART = 1;
 export class Pages implements Host {
   readonly el = h('div', 'pages'); g!: Game;
   readonly pages: Record<PageName, Page>;
-  private readonly tip = new Tip(); private readonly on: Flag; private readonly house: Flag;
+  private readonly tip = new Tip(); private readonly on: Flag; private readonly house: Flag; private readonly table: Flag;
   private now: Page | null = null; private name: PageName | null = null;
   private version = -1; private pennies = -1; private talking = 0; private cursor: Element | null = null; private byKeys = false;
   // Dragging
@@ -46,7 +46,7 @@ export class Pages implements Host {
     }
     this.el.append(this.tip.el, this.ghost);
     root.append(this.el);
-    this.on = new Flag(this.el, 'on'); this.house = new Flag(this.el, 'house');
+    this.on = new Flag(this.el, 'on'); this.house = new Flag(this.el, 'house'); this.table = new Flag(root, 'attable');
     window.addEventListener('pointermove', (e) => this.drag(e)); window.addEventListener('pointerup', (e) => this.release(e)); window.addEventListener('pointercancel', () => this.letGo());
     window.addEventListener('blur', () => this.letGo());
   }
@@ -67,7 +67,7 @@ export class Pages implements Host {
     if (this.now) { this.now.el.classList.remove('on'); this.now.el.inert = true; this.now.shut(); }
     this.name = name; this.now = name ? this.pages[name] : null;
     if (!quiet) uiSound(name ? UiSound.Open : UiSound.Close);
-    this.on.set(!!name); this.house.set(!!name && name !== 'keepsakes');
+    this.on.set(!!name); const house = !!name && name !== 'keepsakes'; this.house.set(house); this.table.set(house);
     if (!this.now) { pointerOver(PART, false); return; }
     this.now.open(); this.now.draw(); this.version = this.g.ps.itemsVersion; this.pennies = this.g.ps.pennies;
     this.now.el.inert = false; this.now.el.classList.add('on');
@@ -113,10 +113,10 @@ export class Pages implements Host {
     const p = this.now; if (!p) return false;
     const c = this.cellAt(this.cursor);
     switch (e.code) {
-      case 'ArrowRight': this.step(1, 0); break;
-      case 'ArrowLeft': this.step(-1, 0); break;
-      case 'ArrowDown': this.step(0, 1); break;
-      case 'ArrowUp': this.step(0, -1); break;
+      case 'ArrowRight': this.towards(1, 0); break;
+      case 'ArrowLeft': this.towards(-1, 0); break;
+      case 'ArrowDown': this.towards(0, 1); break;
+      case 'ArrowUp': this.towards(0, -1); break;
       case 'Enter': case 'NumpadEnter':
         if (e.repeat) break;
         if (c) p.act(c); else if (this.cursor) (this.cursor as HTMLElement).click(); else { this.byKeys = true; this.point(p.first()); if (!this.cellAt(this.cursor)) (this.cursor as HTMLElement | null)?.click(); }
@@ -130,7 +130,7 @@ export class Pages implements Host {
     return true;
   }
   /** To the nearest thing in that direction. */
-  private step(dx: number, dy: number) {
+  private towards(dx: number, dy: number) {
     const p = this.now!; this.byKeys = true;
     if (!this.cursor || !p.el.contains(this.cursor)) { this.point(p.first()); return; }
     const a = this.cursor.getBoundingClientRect(), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2;

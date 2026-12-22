@@ -147,3 +147,10 @@ test('pennies: from the dead, a chest and Osmer; told once each; never past the 
 });
 
 test('nights grow up to the eighth', () => { assert.deepEqual([1, 2, 5, 8, 9, 400].map(growth), [0, 1, 4, 7, 7, 7]); assert.equal(NIGHT.last, 8); assert.equal(DEATH.loose, 'drop'); });
+
+test('an evening of hers counts as told once it has been heard, never ahead of the night', () => {
+  const { g, step } = home(); g.home.night = 2; const was = g.home.saveVersion;
+  g.commands.heard(); step(); assert.equal(g.home.told, 0, 'nobody is there'); g.home.talking = NpcId.Ida;
+  g.commands.heard(); step(); assert.equal(g.home.told, 1); assert.ok(g.home.saveVersion > was);
+  g.commands.heard(); step(); g.commands.heard(); step(); assert.equal(g.home.told, 2);
+});
