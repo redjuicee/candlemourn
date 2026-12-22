@@ -7,6 +7,6 @@ import type { Mixer } from '../mixer.ts';
 export interface KitSounds {
   /** A skill begins; it lands `lands` seconds from now. `swing` is the blow of the left button, else -1. */
   cast(m: Mixer, skill: number, swing: number, x: number, z: number, lands: number): void;
-  /** Ev.Impact of one of its SkillIds, the ones it leaves behind included. */
-  impact(m: Mixer, skill: number, x: number, z: number): void;
+  /** Ev.Impact of one of its SkillIds, the ones it leaves behind included. `kind` is the event's b: a skill that lands more than once can tell its blows apart by it. */
+  impact(m: Mixer, skill: number, x: number, z: number, kind: number): void;
 }
