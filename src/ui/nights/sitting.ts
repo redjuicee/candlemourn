@@ -10,7 +10,10 @@ import { uiSound } from '../shell.ts';
 import { STUB_MARK } from './marks.ts';
 import { gifts, type Slip } from './pictures.ts';
 
-export const sittingOver = (g: Game) => (g.run as { over?: boolean }).over === true;
+/** The last stub is gone, or she went out on a notice that allows it once: from the moment she falls. */
+export const itIsOver = (g: Game) => (g.run as { over?: boolean }).over === true;
+/** And the page for it is due. */
+export const sittingOver = (g: Game) => itIsOver(g) && g.level.state === 'ended';
 /** Seconds before anything can be pressed, so that a press meant for the fight does nothing. */
 const UP_AFTER = 1.4, NAMES = 40;
 
@@ -27,8 +30,9 @@ export class SittingOver {
     const g = this.game(), { run, level: lv, home } = g, n = run.depth, best = Math.max(home.longest, n), names = [...new Set(lv.finished)].map((i) => FINISHED_READ_BACK[i]).filter((s) => s !== undefined).slice(-NAMES);
     const candles = h('div', 'burned', ...Array.from({ length: Math.min(n, 24) }, () => svg(STUB_MARK))); candles.setAttribute('aria-hidden', 'true');
     const sum = (a: string, b: string, cls = '') => h('p', `sum ${cls}`, h('span', '', a), h('i'), h('b', '', b));
-    this.book.replaceChildren(h('h2', '', NIGHTS_UI.sittingOver), h('p', 'under', NIGHTS_UI.sittingOverLine),
-      h('div', 'tally', h('b', '', String(n)), h('span', '', n === 1 ? NIGHTS_UI.sittingOne : NIGHTS_UI.sitting), candles), sum(NIGHTS_UI.longest, String(best), n > 0 && n >= home.longest ? 'owed' : ''),
+    const sat = n > 0;
+    this.book.replaceChildren(h('h2', '', NIGHTS_UI.sittingOver), h('p', 'under', sat ? NIGHTS_UI.sittingOverLine : NIGHTS_UI.onceOverLine),
+      ...(sat ? [h('div', 'tally', h('b', '', String(n)), h('span', '', n === 1 ? NIGHTS_UI.sittingOne : NIGHTS_UI.sitting), candles), sum(NIGHTS_UI.longest, String(best), n >= home.longest ? 'owed' : '')] : []),
       ...(run.order.length ? [h('h3', '', NIGHTS_UI.given), h('div', 'given', ...gifts(run, this.slip))] : []),
       ...(names.length ? [h('h3', '', NIGHTS_UI.lastNames), h('div', 'whom', ...names.map((s) => { const c = s.indexOf(','); return h('p', '', h('b', '', s.slice(0, c)), s.slice(c)); }))] : []));
     this.go = button(NIGHTS_UI.another, () => { if (this.age >= UP_AFTER) { uiSound(UiSound.Click); this.next(); } }, { main: true });

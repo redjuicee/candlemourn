@@ -89,7 +89,7 @@ Object.assign(g.commands, {
   stashPut(i: number) { if (put(ps.bag[i], ps.stash, 32)) { ps.bag.splice(i, 1); moved(); } }, stashTake(i: number) { if (put(ps.stash[i], ps.bag, 20)) { ps.stash.splice(i, 1); moved(); } },
   sort(w: number) { (w === 2 ? ps.stash : ps.bag).sort((a, b) => a.slot - b.slot || b.score - a.score); moved(); },
   takeKindness(i: number) { const o = run.offers[i]; if (!o) return; give(o.kind); run.takes--; if (run.takes <= 0) run.offers = []; else run.offers.splice(i, 1); run.version++; events.emit(Ev.Kindness, g.player, run.gifts[o.kind]!, o.kind, o.x, 0, o.z); },
-  nextNight() { location.reload(); }, goDown() { location.reload(); },
+  nextNight() { location.reload(); }, ...{ pickNotice(i: number) { Object.assign(home, { picked: i }); } }, goDown() { location.reload(); },
   heard() { home.told++; }, leave() { home.talking = 0; },
   respawn() { ps.dead = false; lv.state = 'playing'; }, finishCandle() { lv.state = 'ended'; }, restart() { location.reload(); },
 } satisfies Partial<typeof g.commands>);
@@ -102,6 +102,7 @@ for (let i = 0; i < n('gifts', /^(dishes|sitting|morning|bill|ledger|board|keeps
 if (q.has('notice')) run.notice = { area: 0, condition: CONDITION_IDS.indexOf(q.get('notice') as never), pay: 0, slot: -1, pennies: 260 };
 home.board = q.has('noboard') ? [] : [{ area: n('area', 0), condition: n('c0', 6), pay: 4, slot: 2, pennies: 0 }, { area: 0, condition: n('c1', 5), pay: 3, slot: -1, pennies: 0 }, { area: 0, condition: n('c2', 0), pay: 0, slot: -1, pennies: 260 }].map((b, i) => ({ ...b, pay: n(`p${i}`, b.pay) }));
 void PAY_IDS;
+if (q.has('picked')) Object.assign(home, { picked: n('picked', 1) });
 if (state === 'sitting' || state === 'morning' || q.has('depth')) { run.depth = n('depth', state === 'morning' ? 7 : 2); run.stubs = n('stubs', state === 'morning' ? 0 : 2); home.longest = 5; }
 if (state === 'dishes') {
   const names = q.get('kind')?.split(',') ?? ['bread', 'chestnuts', KINDNESS_IDS[36 + cls * 6 + 1]!], many = names.length;
@@ -204,7 +205,7 @@ function act(t: number) {
     if (state === 'remembered') { g.input.hover = g.world.ref(foes[n('over', 0)]!); lv.finished.push(3, Elite.name[foes[0]!]!); }
     if (state === 'dishes') { if (q.has('held')) run.offers[n('near', 1)]!.held = n('held', 0.6); const o = run.offers[n('near', 1)]; if (o && q.has('near')) { g.input.aimX = o.x; g.input.aimZ = o.z; } else g.input.aimX = -99; }
     if (state === 'board-home') { home.inside = true; Object.assign(home, { reading: true }); }
-    if (state === 'morning') { ps.dead = true; lv.state = 'dead'; Object.assign(run, { over: true }); }
+    if (state === 'morning') { ps.dead = true; lv.state = 'ended'; Object.assign(run, { over: true }); }
     if (state === 'agreed') { uiParts.notices.clear(); const c = run.notice; if (c) { run.notice = null; run.notice = c; } }
     if (state === 'death') { ps.dead = true; Health.hp[g.player] = 0; }
     if (state.startsWith('naming')) { lv.state = 'naming'; }

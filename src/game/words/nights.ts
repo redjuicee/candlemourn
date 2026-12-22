@@ -126,7 +126,7 @@ export const NIGHTS_UI = {
   candles: ['', 'One candle heavy', 'Two candles heavy', 'Three candles heavy'], pays: 'Pays', where: 'Where',
   offered: 'Take one. The others go out.', offeredTwo: 'Take two. The rest go out.', takeOne: 'Stand by one of them, or click it.', given: 'What you were given',
   goDown: 'Go on down', goDownLine: 'The next stair, heavier. You keep everything. Three stubs of candle.', goHome: 'That will do for tonight',
-  stub: ['The last stub.', 'One stub after this.', 'Two stubs after this.'], sitting: 'Candles in one sitting', longest: 'Your longest sitting', sittingOver: 'Morning', sittingOverLine: 'You sat up as long as there was a candle to sit by.',
+  stub: ['The last stub.', 'One stub after this.', 'Two stubs after this.'], sitting: 'Candles in one sitting', longest: 'Your longest sitting', sittingOver: 'Morning', sittingOverLine: 'You sat up as long as there was a candle to sit by.', onceOverLine: 'It did say once only. The candle is still burning down there.',
   remembered: 'Well remembered',
   /** By AreaId: where a notice sends one, and where the next stair goes. */
   areas: ['The abbey', 'The Weir', 'The Long Field'],

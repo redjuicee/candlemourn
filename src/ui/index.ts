@@ -32,7 +32,7 @@ import { CONDITION_IDS, KINDNESS_IDS } from '../game/data/nights.ts';
 import { CONDITIONS, KINDNESSES, NIGHTS_UI } from '../game/words/nights.ts';
 import { Board, boardReading } from './nights/board.ts';
 import { loadKind, Slip } from './nights/pictures.ts';
-import { SittingOver, sittingOver } from './nights/sitting.ts';
+import { itIsOver, SittingOver, sittingOver } from './nights/sitting.ts';
 import { nthCandle, Tonight } from './nights/tonight.ts';
 
 export { settings, onSetting, changeSetting } from './settings.ts';
@@ -117,7 +117,7 @@ class Interface implements Presenter {
     this.notices.clear(); this.names.clear(); this.speech.clear(); this.world.clear(); this.learning.reset(); this.death.hide(); this.death.times = 0;
     this.who.close(); this.board.close(); this.morning.show(false); this.tonight.clear(); this.atBoard = false; this.atCoats = false; this.naming.show(false); this.ending.show(false); this.map.reset(); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.began = false; this.chrism = -1;
     this.kept = 0; this.already(this.g);
-    shell.blocked = shell.reading = false; this.root.classList.remove('scene', 'out');
+    shell.blocked = shell.reading = false; this.down = this.scene = false; this.root.classList.remove('scene', 'out');
   }
   reset(v: View, g: Game) { this.init(v, g); }
 
@@ -132,13 +132,15 @@ class Interface implements Presenter {
     while (r.next()) this.event(g, ev.type[r.i]!, r.i);
 
     if (lv.place !== this.place && this.began) { this.place = lv.place; if (lv.bossPhase === 0) placeNotice(this.notices, lv.place); this.notices.endOpening(); }
-    const named = lv.state === 'naming', ended = lv.state === 'ended', over = sittingOver(g);
+    const named = lv.state === 'naming', over = sittingOver(g), ended = lv.state === 'ended' && !over;
     if (named !== this.naming.open) { this.naming.show(named); this.speech.quiet = named; }
     if (ended !== this.ending.open) this.ending.show(ended);
     v.rig.candle = ended || this.naming.atCandle;
     if (over !== this.morning.open) this.morning.show(over);
-    const out = (g.ps.dead || lv.state === 'dead') && !over;
-    if (out !== this.death.open) { if (out) this.death.show(); else this.death.hide(); this.root.classList.toggle('out', out); }
+    // Out for good, there is nothing to press: it stays dark until the page for it comes.
+    const down = (g.ps.dead || lv.state === 'dead') && !over, out = down && !itIsOver(g);
+    if (out !== this.death.open) { if (out) this.death.show(); else this.death.hide(); }
+    if (down !== this.down) { this.down = down; this.root.classList.toggle('out', down); }
     const scene = named || ended || over;
     if (scene !== this.scene) { this.scene = scene; this.root.classList.toggle('scene', scene); if (scene) { this.panel.toggle(g, false); this.map.toggle(false); } }
     // She has come up to the coats, or walked off from them.
@@ -169,7 +171,7 @@ class Interface implements Presenter {
     this.chrism = g.ps.chrism;
   }
   /** Seconds during which a fight keeps the walls quiet. */
-  private busy = 0; private kept = 0; private atCoats = false; private atBoard = false; private dressed = -1; private held = false; private readonly told = new WeakSet<Item>();
+  private busy = 0; private kept = 0; private atCoats = false; private atBoard = false; private dressed = -1; private down = false; private held = false; private readonly told = new WeakSet<Item>();
   private swings = 0; private scene = false; private lampClock = 1; private fullAt = 0; private lastTime = 0;
 
   private event(g: Game, type: number, i: number) {

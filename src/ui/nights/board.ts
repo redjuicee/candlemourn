@@ -16,8 +16,8 @@ import { payOf } from './tonight.ts';
 import { wood } from './wood.ts';
 
 const PART = 64;
-/** Which paper she said she would take: kept beside the save until the night it was for has begun. */
-const SAID = 'candlemourn.said';
+/** The paper she said yes to at the board, or -1. */
+const said = (g: Game) => (g.home as { picked?: number }).picked ?? -1;
 
 export class Board {
   private readonly el: HTMLElement; private readonly on: Flag; private readonly after: Flag; private readonly row = h('div', 'pinned'); private readonly plain: HTMLButtonElement; private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement; private readonly note = h('p', 'note');
@@ -48,11 +48,8 @@ export class Board {
     this.g = g; this.home = !after; this.busy = false; this.open = true;
     this.papers = g.home.board.map((n, i) => this.paperFor(n, i, g.ps.cls)); this.row.replaceChildren(...this.papers); this.after.set(after);
     this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Open);
-    const said = this.said(g); this.mark(said); this.pick(said >= 0 ? said : 0, true);
+    const yes = said(g); this.mark(yes); this.pick(yes >= 0 && yes < this.papers.length ? yes : 0, true);
   }
-  private key_(g: Game) { return `${g.ps.cls}.${g.home.night}.${g.home.board.map((n) => `${n.area}-${n.condition}-${n.pay}`).join('.')}`; }
-  /** The paper she said yes to, or -1. */
-  private said(g: Game): number { try { const [k, i] = (sessionStorage.getItem(SAID) ?? '').split('|'); return k === this.key_(g) && Number(i) < g.home.board.length ? Number(i) : -1; } catch { return -1; } }
   private mark(i: number) { this.papers.forEach((p, j) => p.classList.toggle('promised', i === j)); }
   private pick(i: number, quiet = false) {
     if (this.busy) return; if (i !== this.at && !quiet) uiSound(UiSound.Hover);
@@ -64,10 +61,10 @@ export class Board {
     const g = this.g; if (!this.open || this.busy || !g) return;
     const i = this.at < this.papers.length ? this.at : -1;
     if (this.home) {
-      uiSound(UiSound.Title); try { if (i >= 0) sessionStorage.setItem(SAID, `${this.key_(g)}|${i}`); else sessionStorage.removeItem(SAID); } catch { /* then it has to be said again */ }
+      uiSound(UiSound.Title); (g.commands as { pickNotice?(i: number): void }).pickNotice?.(i);
       this.mark(i); if (i < 0) this.leave(); return;
     }
-    this.busy = true; uiSound(UiSound.Title); this.el.classList.add('leaving'); g.commands.nextNight(i >= 0 ? i : undefined);
+    this.busy = true; uiSound(UiSound.Title); this.el.classList.add('leaving'); g.commands.nextNight(i);
   }
   leave() { if (!this.open || this.busy) return; uiSound(UiSound.Close); this.close(); }
   /** What to do when it has been put away without an answer. */

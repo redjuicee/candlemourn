@@ -27,7 +27,7 @@ def raw(n):
     return os.path.join(OUT, n + '.npy')
 
 
-def render(n, px=448, samples=40):
+def render(n, px=352, samples=28):
     t = time.time()
     lib.reset()
     a = kind.KIND[n]()
