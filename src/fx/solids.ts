@@ -15,6 +15,7 @@ export const S = {
   /** A thick candle: scale x is its radius, y half its height. */ Candle: 2,
   /** A keepsake tied up in cloth and sealed: loot on the floor. */ Parcel: 3,
   /** A plate off somebody's good service, with a rim: scale z is how thick it is. */ Plate: 4,
+  /** A board, sawn square. */ Plank: 5,
 } as const;
 export type S = (typeof S)[keyof typeof S];
 
@@ -135,6 +136,8 @@ export class Solids {
         const box: N = mix(p, p.div(top), 0.8).toVar();
         box.y.mulAssign(float(1).sub(ramp(0.35, 0, abs(p.x)).mul(0.16)).sub(ramp(0.35, 0, abs(p.z)).mul(0.12)));
         local.assign(box.mul(s2.xyz));
+      }).ElseIf(kind.greaterThanEqual(5), () => { // Plank
+        local.assign(p.div(max(max(abs(p.x), abs(p.y)), max(abs(p.z), 0.05))).mul(s2.xyz));
       }).Else(() => { // Plate: flat, with a well in the middle and a turned-up edge
         const far: N = sqrt(max(p.x.mul(p.x).add(p.y.mul(p.y)), 1e-6)).toVar(), lip: N = ramp(0.6, 0.8, far).toVar();
         local.assign(vec3(p.x.mul(s2.x), p.y.mul(s2.y), p.z.mul(0.5).add(lip).mul(s2.z)));
@@ -161,7 +164,7 @@ export class Solids {
     })();
 
     const grain: N = texture(noiseTex, positionWorld.xz.add(positionWorld.yy.mul(0.7)).mul(0.9));
-    const smoothKind: N = vInfo.y.greaterThanEqual(1).and(vInfo.y.lessThan(3)).or(vInfo.y.greaterThanEqual(4));
+    const smoothKind: N = vInfo.y.greaterThanEqual(1).and(vInfo.y.lessThan(3)).or(vInfo.y.greaterThanEqual(4).and(vInfo.y.lessThan(5)));
     const len: N = max(sqrt(max(dot(vNormal, vNormal), 1e-6)), 1e-3);
     m.normalNode = select(smoothKind, transformNormalToView(vNormal.div(len)), normalFlat);
     m.colorNode = vCol.xyz.mul(grain.x.mul(0.5).add(0.72));

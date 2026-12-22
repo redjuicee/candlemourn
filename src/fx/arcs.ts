@@ -18,6 +18,7 @@ export const A = {
   /** The same in fire. */ Fire: 1,
   /** Hot wax thrown or pushed: covers, lit by the room. */ Wax: 2,
   /** A standing wall of flame, v = height. */ Wall: 3,
+  /** River water thrown up: dark and clear at its foot, torn white at its edge, lit by the room. */ Water: 4,
 } as const;
 export type A = (typeof A)[keyof typeof A];
 
@@ -159,7 +160,7 @@ export class Arcs {
       const len: N = abs(c2.y).mul(max(c1.z, c1.x));
       vUv.assign(vec4(uv.x, uv.y, len, view.z.negate()));
       vCol.assign(c3); vInfo.assign(c4); vLit.assign(vec3(0));
-      If(c4.w.greaterThanEqual(A.Wax).and(c4.w.lessThan(A.Wall)), () => { const lit: N = lights.irradianceAt(p, 3).toVar(); vLit.assign(lit.div(max(lit.x, max(lit.y, lit.z)).mul(0.45).add(1)).add(vec3(0.02, 0.024, 0.03))); }); // shader-ok: at least 1
+      If(c4.w.greaterThanEqual(A.Wax).and(c4.w.lessThan(A.Wall)).or(c4.w.greaterThanEqual(A.Water)), () => { const lit: N = lights.irradianceAt(p, 3).toVar(); vLit.assign(lit.div(max(lit.x, max(lit.y, lit.z)).mul(0.45).add(1)).add(vec3(0.02, 0.024, 0.03))); }); // shader-ok: at least 1
       return select(c4.z.greaterThan(0), cameraProjectionMatrix.mul(view), vec4(0, 0, 2, 1));
     })();
 
@@ -191,6 +192,13 @@ export class Arcs {
         const fold: N = n.w.mul(0.75).add(0.35);
         rgb.assign(vec3(0.46, 0.37, 0.24).mul(vLit).mul(fold).mul(e).add(base.mul(e).mul(ramp(0.55, 1, n.z).mul(0.7).add(ramp(0.6, 0.1, v).mul(0.35))).mul(trail)));
         a.assign(e.mul(vCol.w));
+      }).ElseIf(kind.greaterThanEqual(4), () => { // Water
+        const along: N = trail.mul(select(vUv.z.greaterThan(20), float(1), lead)).toVar();
+        const torn: N = v.add(n.x.sub(0.5).mul(0.55)).add(w.y.sub(0.5).mul(0.35)).toVar(), body: N = ramp(1, 0.8, torn).mul(ramp(0, 0.12, along.add(n.y.sub(0.5).mul(0.2)))).toVar();
+        const streak: N = (texture(noiseTex, vec2(u.mul(vUv.z).mul(0.5).add(seed), v.mul(0.12).sub(now.mul(0.35)))) as N).toVar();
+        const foam: N = ramp(0.45, 0.95, torn.add(streak.x.sub(0.5).mul(0.7))).add(ramp(0.62, 0.9, streak.z).mul(0.45)).mul(body).toVar();
+        rgb.assign(vec3(0.016, 0.05, 0.04).mul(vLit.add(0.4)).mul(body).add(base.mul(vLit.mul(0.85).add(0.22)).mul(foam)));
+        a.assign(body.mul(foam.mul(0.4).add(0.6)).mul(vCol.w));
       }).Else(() => { // Wall
         const up: N = v.add(w.x.sub(0.5).mul(0.75)).add(w.y.sub(0.5).mul(0.25)).toVar();
         const heat: N = ramp(0.95, 0.05, up).mul(ramp(0, 0.06, v)).mul(ramp(0, 0.03, trail)).toVar();
