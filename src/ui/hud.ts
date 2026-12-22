@@ -5,7 +5,7 @@ import { saturate, smooth } from '../core/math.ts';
 import { SkillId } from '../game/ids.ts';
 import { BOSS_PHASES, SKILLS, UI, type SkillId as SkillText } from '../game/text.ts';
 import { Candle } from './candle.ts';
-import { Flag, Scale, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
+import { Flag, Scale, TURN, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
 import { Metal, bar, blob, box, cutBox, disc, drips, lancet, relief, setPicture } from './look/forge.ts';
 import { HUD_WORDS as WORDS } from './say.ts';
 import { skillPicture } from './atlas.ts';
@@ -34,7 +34,6 @@ const mouse = (right: boolean) => `<svg viewBox="0 0 20 24" fill="none" stroke="
 const TENTHS = Array.from({ length: 31 }, (_, i) => (i / 10).toFixed(1));
 const secondsLeft = (s: number) => (s >= 3 ? num(Math.ceil(s)) : TENTHS[Math.max(1, Math.ceil(s * 10))]!);
 
-const turn = Array.from({ length: 181 }, (_, i) => `rotate(${i}deg)`);
 /** A hand that goes round once while a skill cools. Two half discs turn behind two halves of a window, so it is transforms only. */
 class Sweep {
   readonly el: HTMLElement; private readonly r = h('i'); private readonly l = h('i'); private readonly on: Flag; private readonly past: Flag; private last = -1;
@@ -43,7 +42,7 @@ class Sweep {
   set(done: number, on: boolean) {
     this.on.set(on); if (!on) return;
     const a = Math.max(0, Math.min(360, Math.round(done * 360))); if (a === this.last) return; this.last = a;
-    this.r.style.transform = turn[Math.min(180, a)]!; this.l.style.transform = turn[Math.max(0, a - 180)]!; this.past.set(a > 180);
+    this.r.style.transform = TURN[Math.min(180, a)]!; this.l.style.transform = TURN[Math.max(0, a - 180)]!; this.past.set(a > 180);
   }
 }
 

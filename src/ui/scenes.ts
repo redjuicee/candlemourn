@@ -168,9 +168,9 @@ export class Ending {
   }
   private finish() {
     this.part = 2;
-    const g = this.game(), night = g.home.night, on = button(`${ANOTHER_NIGHT} (${night + 1})`, () => { uiSound(UiSound.Click); g.commands.nextNight(); }, { main: true });
+    const g = this.game(), night = g.home.night, on = button(ANOTHER_NIGHT, () => { uiSound(UiSound.Click); g.commands.nextNight(); }, { main: true });
     const same = button(UI.restart, () => { uiSound(UiSound.Click); g.commands.restart(); });
-    this.foot.replaceChildren(h('div', 'said', ...ENDING.after.map((l) => h('p', '', l))), h('p', 'carries', CARRIES), h('div', 'ways', on, same)); this.foot.classList.add('on'); on.focus({ preventScroll: true });
+    this.foot.replaceChildren(h('div', 'said', ...ENDING.after.map((l) => h('p', '', l))), h('p', 'carries', h('b', '', NIGHT_NAME(night + 1)), CARRIES), h('div', 'ways', on, same)); this.foot.classList.add('on'); on.focus({ preventScroll: true });
   }
 }
 

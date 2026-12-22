@@ -47,10 +47,10 @@ export const MINIMAP = 'Map in the corner';
 export const MINIMAP_NOTE = 'M opens the large one.';
 export const MAP_SIZE = 'Size of the corner map';
 export const FORGET = 'Begin again from nothing';
-export const FORGET_SURE = ['Everything she has and every night, gone?', 'Really gone. Press once more.'] as const;
+export const FORGET_SURE = ['Everything you have and every night, gone?', 'Really gone. Press once more.'] as const;
 export const NIGHT = 'Night';
 export const ANOTHER_NIGHT = 'Another night';
-export const CARRIES = 'What she wears, the cupboard and her pennies come along. The dead will be heavier.';
+export const CARRIES = 'Your things, the cupboard and your pennies come with you. The dead will be heavier.';
 /** What the slips over the skills say. */
 export const HUD_WORDS = {
   leftClick: 'Left click', rightClick: 'Right click', pennies: 'Pennies', opens: 'Opens at level',
@@ -61,3 +61,4 @@ export const READING = 'Reading';
 export const MAP_SIZES = ['Small', 'Middling', 'Large'] as const;
 export const DROPPED = 'What was in the bag lies where you fell. It can be fetched once.';
 export const NIGHT_NAME = (n: number) => `${NIGHT} ${n}`;
+export const COMFORT = 'Easier on the eyes';

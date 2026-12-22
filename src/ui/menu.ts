@@ -4,7 +4,7 @@ import { UI } from '../game/text.ts';
 import { Flag, h } from './dom.ts';
 import { heading, keyCap } from './look/look.ts';
 import { changeSetting, onSetting, settings, type Settings } from './settings.ts';
-import { FORGET, FORGET_SURE, KEYS, LOOT_NAMES, LOOT_NAMES_NOTE, MAP_SIZE, MAP_SIZES, MINIMAP, MINIMAP_NOTE, QUALITY_NOTE, READING } from './say.ts';
+import { COMFORT, FORGET, FORGET_SURE, KEYS, LOOT_NAMES, LOOT_NAMES_NOTE, MAP_SIZE, MAP_SIZES, MINIMAP, MINIMAP_NOTE, QUALITY_NOTE, READING } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 
 type NumberKey = 'volMaster' | 'volSound' | 'volMusic' | 'volRoom' | 'volVoice' | 'shake';
@@ -23,7 +23,7 @@ export class Menu {
   open = false;
 
   constructor(root: HTMLElement) {
-    const word = h('img', 'word'); word.src = `${import.meta.env.BASE_URL}assets/icons/title.webp`; word.alt = 'Candlemourn'; word.width = 1800; word.height = 483;
+    const word = h('img', 'lettering'); word.src = `${import.meta.env.BASE_URL}assets/icons/title.webp`; word.alt = 'Candlemourn'; word.width = 1800; word.height = 483;
     const front = h('div', 'page front lk-page wax',
       h('section', '', word, h('p', 'under', UI.paused), this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.sure(UI.restart, [UI.sureRestart], () => this.g?.commands.restart())),
       h('section', 'keys', heading(UI.controls), h('ul', 'keylist', ...KEYS.map(([key, what]) => h('li', '', h('span', 'k', ...caps(key)), h('span', '', what))))));
@@ -35,7 +35,7 @@ export class Menu {
           heading(UI.quality), this.choice(UI.quality, 'quality', [['auto', UI.qualityAuto], ['low', UI.qualityLow], ['medium', UI.qualityMedium], ['high', UI.qualityHigh]], QUALITY_NOTE), this.toggleRow(UI.scaling, 'dynamicRes', UI.scalingNote), this.toggleRow(UI.frameGraph, 'frameGraph')),
         h('section', '',
           heading(READING), this.choice(UI.textSize, 'textSize', [[0.85, 'A'], [1, 'A'], [1.15, 'A'], [1.3, 'A']]), this.toggleRow(UI.damageNumbers, 'damageNumbers'), this.toggleRow(LOOT_NAMES, 'lootNames', LOOT_NAMES_NOTE), this.toggleRow(MINIMAP, 'minimap', MINIMAP_NOTE), this.choice(MAP_SIZE, 'mapSize', [[0.85, MAP_SIZES[0]], [1, MAP_SIZES[1]], [1.25, MAP_SIZES[2]]]),
-          heading(UI.shake), this.slider(UI.shake, 'shake'), this.toggleRow(UI.lessFlash, 'reducedFlashes'), this.forget)),
+          heading(COMFORT), this.slider(UI.shake, 'shake'), this.toggleRow(UI.lessFlash, 'reducedFlashes'), this.forget)),
       this.item(UI.back, () => this.show(0)));
     this.pages = [front, set];
     this.el = h('div', 'menu', ...this.pages);

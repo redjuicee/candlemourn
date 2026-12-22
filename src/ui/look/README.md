@@ -8,7 +8,7 @@ Soot, cold slate, black iron, old wax. Light comes from two places: a window (co
 | --- | --- |
 | `lk-page` (`wax`) | a whole page: stone in an iron frame; `wax` pours a candle over the top edge. Keep 4.2rem of padding |
 | `lk-title`, `lk-head`, `lk-rule`, `lk-quiet`, `lk-num` | page title; small-caps heading with a line; a divider; an aside; lining figures |
-| `lk-btn` (`main`, `small`, `at`) | iron plate; `main` is the one wax tablet; `at` is keyboard choice. `disabled` or `aria-disabled` |
+| `lk-btn` (`main`, `small`, `at`) | iron plate; `main` is the one wax tablet; `at` is keyboard choice: an ember at each end, so leave 1.5rem beside a button. `disabled` or `aria-disabled` |
 | `lk-tabs` > `lk-tab[aria-selected]` | tabs |
 | `lk-cell` `r0` `r1` `r2` `empty` (`at`) | a square for one keepsake. Kept: brass, cut corners and studs. Cherished: brass, wax and fire. Set `width` freely, 5 to 12rem |
 | `lk-r0/1/2` | colour for a name; always beside its cell or with the rarity in words |

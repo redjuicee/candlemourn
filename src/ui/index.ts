@@ -54,7 +54,7 @@ class Interface implements Presenter {
     this.world = new WorldLayer(root, g); this.map = new MapView(root); this.hud = new Hud(root); this.boss = new BossBar(root); this.speech = new Speech(root);
     this.names = new NameFeed(root); this.notices = new Notices(root); this.hints = new Hints(root); this.panel = new Pages(root);
     this.death = new Death(root, get); this.naming = new Naming(root, get); this.ending = new Ending(root, get, () => this.death.times);
-    this.menu = new Menu(root);
+    this.menu = new Menu(root); this.map.prepare(g);
     let wait = 0;
     window.addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => measure(settings.textSize), 120) as unknown as number; });
     onSetting((k) => { if (k === 'textSize') measure(settings.textSize); if (k === 'reducedFlashes') root.classList.toggle('calm', settings.reducedFlashes); });

@@ -23,9 +23,9 @@ import { pointerOver, uiSound } from './shell.ts';
 import { UiSound } from '../game/ids.ts';
 
 /** How far she sees, in cells, and how much flatter the floor looks from the camera's height. */
-const SIGHT = 11, FLAT = 0.8, R2 = Math.SQRT1_2;
+const SIGHT = 13, FLAT = 0.8, R2 = Math.SQRT1_2;
 /** Metres from the middle of the round map to its rim. */
-const REACH = 21;
+const REACH = 17;
 
 const make = (w: number, h_: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h_)); return c; };
 
@@ -62,7 +62,7 @@ class Chart {
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
       const t = tile[z * w + x]!; if (t !== Tile.Floor && t !== Tile.Gate && t !== Tile.Pit) continue;
       const n = noise(x * 0.31, z * 0.31) * 5 + noise(x * 1.7, z * 1.7) * 4 + (((x >> 1) + (z >> 1)) & 1) * 2.5, up = (d.ground?.[z * w + x] ?? 0) * 3;
-      g.fillStyle = t === Tile.Pit ? '#07090c' : `rgb(${46 + n + up},${52 + n + up},${60 + n + up})`;
+      g.fillStyle = t === Tile.Pit ? '#07090c' : `rgb(${62 + n * 1.3 + up},${70 + n * 1.3 + up},${80 + n * 1.3 + up})`;
       g.fillRect(x * s, z * s, s + 0.5, s + 0.5);
     }
     // Flagstones, only just.
@@ -87,18 +87,18 @@ class Chart {
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
       if (!this.floor(x, z)) continue;
       const X = x * s, Z = z * s, north = !this.floor(x, z - 1), west = !this.floor(x - 1, z);
-      if (north) { g.fillStyle = '#58646f'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X + s + 0.4, Z); g.lineTo(X + s + 0.4 - tall, Z - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
-      if (west) { g.fillStyle = '#343d47'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X, Z + s + 0.4); g.lineTo(X - tall, Z + s + 0.4 - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
+      if (north) { g.fillStyle = '#83909c'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X + s + 0.4, Z); g.lineTo(X + s + 0.4 - tall, Z - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
+      if (west) { g.fillStyle = '#3f4a56'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X, Z + s + 0.4); g.lineTo(X - tall, Z + s + 0.4 - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
     }
     g.lineCap = 'round'; g.lineWidth = Math.max(1, s * 0.2);
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
       if (!this.floor(x, z)) continue;
       const X = x * s, Z = z * s;
-      g.strokeStyle = '#c3b894'; g.beginPath();
+      g.strokeStyle = '#e6dab4'; g.beginPath();
       if (!this.floor(x, z - 1)) { g.moveTo(X - tall, Z - tall); g.lineTo(X + s - tall, Z - tall); }
       if (!this.floor(x - 1, z)) { g.moveTo(X - tall, Z - tall); g.lineTo(X - tall, Z + s - tall); }
       g.stroke();
-      g.strokeStyle = '#867d68'; g.beginPath();
+      g.strokeStyle = '#a89c7e'; g.beginPath();
       if (!this.floor(x, z + 1)) { g.moveTo(X, Z + s); g.lineTo(X + s, Z + s); }
       if (!this.floor(x + 1, z)) { g.moveTo(X + s, Z); g.lineTo(X + s, Z + s); }
       g.stroke();
@@ -268,8 +268,8 @@ export class MapView {
   private resize() {
     const s = settings.mapSize, cs = getComputedStyle(document.documentElement);
     this.el.hidden = !settings.minimap; this.el.style.setProperty('--m', String(s));
-    // The dial is 26 of the page's own units across, and its round window follows the ring.
-    const dial = 26 * s * parseFloat(cs.fontSize), k = Math.min(2, devicePixelRatio || 1), round = (dial * ROUND * 2) / RING;
+    // The dial is 28 of the page's own units across, and its round window follows the ring.
+    const dial = 28 * s * parseFloat(cs.fontSize), k = Math.min(2, devicePixelRatio || 1), round = (dial * ROUND * 2) / RING;
     this.panes = round; this.small.resize(round, round, k, 0.86 * Math.min(1.5, screen.unit * (0.55 + 0.45 * s)));
     this.large.resize(screen.w, screen.h, Math.min(1.5, k), 1.25 * Math.min(1.6, screen.unit));
     const want = Math.round((dial / RING) * k * 20) / 20;
@@ -289,8 +289,12 @@ export class MapView {
   }
   /** Forget what has been seen: another night, another plan. */
   reset() { this.chart.d = null; this.toggle(false); }
+  /** Draws the level behind the loading bar, so that the first step does not wait for it. */
+  prepare(g: Game) { if (this.chart.d !== g.dungeon) this.load(g); }
   /** For pictures. */
   showAll() { this.chart.all(); }
+  /** As if she had been through the first part of the level. */
+  walk(share: number) { const d = this.chart.d!, n = Math.round(d.rooms.length * share); for (let i = 0; i < n; i++) { const r = d.rooms[i]!; if (r.place === 'house') continue; for (let z = r.z + 2; z < r.z + r.d; z += 5) for (let x = r.x + 2; x < r.x + r.w; x += 5) this.chart.look(x, z); this.met.add(r.place); } }
 
   private load(g: Game) {
     const d = g.dungeon; this.chart.use(d); this.met.clear();
@@ -368,7 +372,7 @@ export class MapView {
     if (this.has) {
       const X = f.sx(this.gx, this.gz), Y = f.sy(this.gx, this.gz);
       if (big) { const hx = f.width / 2 - 60, hy = f.height / 2 - 60, t = Math.max(Math.abs(X) / hx, Math.abs(Y) / hy); if (t > 1) f.turned('arrow', X / t, Y / t, X, Y); else f.put('goal', this.gx, this.gz, 1 - beat * 0.5, 0.9 + 0.3 * beat); }
-      else { const rim = f.width / 2 * 0.86, far = Math.hypot(X, Y); if (far > rim) f.turned('arrow', (X / far) * rim, (Y / far) * rim, X, Y, 0.75 + 0.25 * beat); else f.put('goal', this.gx, this.gz, 1 - beat * 0.5, 0.85 + 0.3 * beat); }
+      else { const rim = f.width / 2 * 0.84, far = Math.hypot(X, Y); if (far > rim) f.turned('arrow', (X / far) * rim, (Y / far) * rim, X, Y, 0.85 + 0.15 * beat); else f.put('goal', this.gx, this.gz, 1 - beat * 0.5, 0.85 + 0.3 * beat); }
     }
   }
   /** Whether a mark's place, or the floor beside it, has been seen. Lamps and doors stand against walls. */
@@ -376,7 +380,7 @@ export class MapView {
   private words(f: Face) {
     for (let i = 0; i < this.chart.names.length; i++) {
       const n = this.chart.names[i]!; if (!this.room(n.place)) continue;
-      n.picture ??= lettering(PLACES[n.place].title, 21 * screen.unit * Math.min(1.5, devicePixelRatio || 1)); f.picture(n.picture, n.x, n.z, 0);
+      n.picture ??= lettering(PLACES[n.place].title, 21 * screen.unit * Math.min(1.5, devicePixelRatio || 1)); f.picture(n.picture, n.x, n.z, 34 * Math.min(1.6, screen.unit));
     }
   }
   private readonly met = new Set<Place>();
