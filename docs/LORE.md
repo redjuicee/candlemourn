@@ -47,6 +47,38 @@ He wants to be told a name. He does not know that is what he wants.
 - **Phase 3, the Father.** The wax has gone from his face. He fights badly. "What was she called?" and later "You have been down the stairs. *What was she called?*"
 - **The end.** The Mourner says it. He repeats it once, and remembers that it was he who wrote the notice on the stair: *I sent for you. I remember now. It was only to be one night.* Then he hands over the snuffer, and it is the player who presses the button that puts the Great Candle out. The room goes dark, and every wax figure in the abbey sits down. In the valley the lights come on: people have remembered, all at once, and somebody puts the kettle on.
 
+## The Late House
+
+Over the hill, where the forgetting did not reach, there is an inn that keeps mourner's hours. *Open late, for the late*: it has always served both kinds. Bearers may put it down there and have something hot. Mourners eat first. How it works as a place in the game is in [HOME.md](HOME.md); this is what is true about it.
+
+- **The doors.** Your lantern was lit from that hearth. A lamp you light with it burns with the same flame, and a flame is one thing however many wicks it stands on. So where a vigil lamp takes, a door comes open beside it, and it smells of bread.
+- **The pennies.** The dead of Sallow were laid out with pennies on their eyes, to pay whoever sat up. When they are finished they leave them. You are meant to have them.
+- **The nights.** Putting the candle out does not hold for good. *It comes back. It does, the first few times.* A valley that has lost its griefs and got them again keeps mislaying them for a while. Each night is heavier than the last, and people say the names at breakfast for a little longer after it.
+- **The song.** In the abbey Linnet's song always stops at the eighth note. In this house somebody plays all of it, on a small gut-strung thing that hangs by the hearth, as often as you like. Nobody here has been told that she died.
+
+### The people
+
+| Who | What they do | What is wrong, or the other thing |
+| --- | --- | --- |
+| **Ida**, who sits up | keeps the cupboard, pours two cups | She knows you. You do not know her. On the screen she is *Somebody, sitting up* until her last evening |
+| **Bess Harrow** | cuts burying clothes, and some for the living | She has everybody's measure by eye and says it out loud. She is the only one who notices when you stand straighter |
+| **Tobit Fenn** | buys and sells small things | He knows every scratch on everything he ever had in his hands, and has never once recognised a customer. His wife wears the same hat every day to help him |
+| **Sister Maud** | the dipping pot | She poured at the Long Vigil for thirty-one years, saw a gap on the shelf, said nothing, and left the week before. She answers questions nobody has asked, and they are all the same question. By the eighth night she has an answer: *Somebody who left. That's what it makes me. It'll do.* |
+
+### Ida
+
+You went out to a job over the hill for one night. That was eleven years ago. The notice on the stair was Osmer's, and you are the mourner he sent for; you have been going back in ever since, and what the valley lost, you lost too, being in it. What you lost was her.
+
+She does not make a thing of it. She tells you, one evening at a time, about *a small one who only slept if somebody sat up*, and lets you think it is a story about somebody else. She has kept the hearth in for eleven years, because if yours is lit, that is lit, and she could see how you were doing. *There were some low nights. I put a log on.* She forgives you by way of a stranger with two shawls. Then she asks, once, lightly, with her back to you, the question that Osmer asks with his whole face: *what was my name?*
+
+So the two stories are one, told from both ends. Osmer kept a flame alight for somebody and forgot who. Ida kept a flame alight for somebody and was forgotten. On the sixth evening she has fallen asleep in the chair, and it is you who puts a log on and sits up, and that is how you know. The Mourner says two words in the whole game. One is *Linnet*. The other is hers.
+
+**Never say it.** No line of hers or of the others says what she is to you, before or after. The player will.
+
+### How they talk
+
+They are the living, so they may be quicker than the abbey: contractions, half sentences, jokes that they do not wait for. Ida says ordinary things that turn out not to be. Bess talks about cloth and means people. Tobit talks about things and means people. Maud talks about wax and means herself. One line at a time, over the shop, never a box to be closed.
+
 ## What the enemies used to be
 
 | Name | Was | The last thing remembered |
@@ -65,6 +97,7 @@ Nothing stops the action, and no text box ever asks to be closed.
 - **Items** are keepsakes. Each carries one line about whoever it belonged to.
 - **Osmer** speaks during the fight, in short lines, never waiting for you.
 - **Rooms** show it: moulds still full, eleven years of drips, bells hanging mouth-up as wax bowls, a wall of names with every name scraped out, one small pair of shoes at the top of the last stair.
+- **Evenings** in the Late House: a few lines by the fire each night, once, while you are free to walk off.
 
 ## Voice
 

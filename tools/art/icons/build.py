@@ -1,11 +1,13 @@
 """Makes every interface picture again.
 
-    python3 tools/art/icons/build.py                 render whatever is missing, then pack
+    python3 tools/art/icons/build.py                 render whatever is not in the atlas yet, then pack
     python3 tools/art/icons/build.py daisy_hook ...  render these again, then pack
     python3 tools/art/icons/build.py --all           render everything again, then pack
+    python3 tools/art/icons/build.py title           only the lettering (needs shapely), then pack
     python3 tools/art/icons/build.py --pack          only develop and pack
 
 Raw renders are kept in tools/art/out/icons (not in git), so developing and packing take seconds.
+A picture with no raw render here is copied from the atlas that is there.
 """
 import json
 import os
@@ -20,9 +22,9 @@ import keepsakes
 import lib
 import marks
 import skills
-import title
+import wearables  # adds the hoods, gloves, boots and brooches to keepsakes.ICONS
 
-NAMES = [*keepsakes.ICONS, *skills.SKILLS]
+NAMES = [*keepsakes.ICONS, *skills.SKILLS, *wearables.THINGS]
 PUBLIC = os.path.join(HERE, '..', '..', '..', 'public', 'assets', 'icons')
 CELL, COLS = 128, 8
 OUT = os.path.join(HERE, '..', 'out', 'icons')
@@ -34,7 +36,7 @@ def render(name, px=448, samples=64):
     if name in skills.SKILLS:
         a = skills.SKILLS[name]()
     else:
-        o = keepsakes.ICONS[name]() or {}
+        o = (keepsakes.ICONS.get(name) or wearables.THINGS[name])() or {}
         lib.light_rig(o.pop('key', 1.0), o.pop('rim', 1.0), o.pop('fill', 1.0))
         a = lib.shoot(px=px, samples=samples, **o)
     np.save(os.path.join(OUT, name + '.npy'), a.astype(np.float16))
@@ -42,6 +44,7 @@ def render(name, px=448, samples=64):
 
 
 def render_title():
+    import title  # needs shapely, which nothing else does
     t = time.time()
     a, spot = title.build(px=1800, samples=64)
     np.savez(os.path.join(OUT, 'title.npz'), a=a.astype(np.float16), spot=spot)
@@ -56,24 +59,40 @@ def picture(name, size=CELL):
 def pack():
     """Every picture into one atlas, with an index keyed by the ids in src/game/text.ts."""
     os.makedirs(PUBLIC, exist_ok=True)
-    groups = {'keepsakes': list(keepsakes.ICONS), 'skills': list(skills.SKILLS), 'slots': list(marks.MARKS)}
+    # New pictures go at the end, so the old ones keep their cells.
+    groups = {'keepsakes': list(keepsakes.ICONS), 'skills': list(skills.SKILLS), 'slots': list(marks.MARKS), 'things': list(wearables.THINGS)}
     total = sum(map(len, groups.values()))
     rows = -(-total // COLS)
     sheet = np.zeros((rows * CELL, COLS * CELL, 4), np.float32)
+    # What has not been rendered on this machine keeps the picture it has.
+    from PIL import Image
+    was = json.load(open(os.path.join(PUBLIC, 'atlas.json')))
+    old = np.asarray(Image.open(os.path.join(PUBLIC, 'atlas.webp')).convert('RGBA'), np.float32) / 255
     index = {'image': 'atlas.webp', 'cell': CELL, 'cols': COLS, 'rows': rows}
     i = 0
     for g, names in groups.items():
         index[g] = {}
         for n in names:
             x, y = i % COLS, i // COLS
-            sheet[y * CELL:(y + 1) * CELL, x * CELL:(x + 1) * CELL] = marks.cell(n, CELL) if g == 'slots' else picture(n)
+            if g == 'slots':
+                c = marks.cell(n, CELL)
+            elif os.path.exists(os.path.join(OUT, n + '.npy')):
+                c = picture(n)
+            else:
+                u, v = was[g][n]
+                c = old[v * CELL:(v + 1) * CELL, u * CELL:(u + 1) * CELL]
+            sheet[y * CELL:(y + 1) * CELL, x * CELL:(x + 1) * CELL] = c
             index[g][n] = [x, y]
             i += 1
     lib.to_image(sheet).save(os.path.join(PUBLIC, 'atlas.webp'), quality=92, method=6, alpha_quality=100)
-    z = np.load(os.path.join(OUT, 'title.npz'))
-    im = lib.to_image(title.finish_title(z['a'].astype(np.float32)))
-    im.save(os.path.join(PUBLIC, 'title.webp'), quality=92, method=6, alpha_quality=100)
-    index['title'] = {'image': 'title.webp', 'size': list(im.size), 'flame': [round(float(v), 4) for v in z['spot']]}
+    if os.path.exists(os.path.join(OUT, 'title.npz')):
+        import title
+        z = np.load(os.path.join(OUT, 'title.npz'))
+        im = lib.to_image(title.finish_title(z['a'].astype(np.float32)))
+        im.save(os.path.join(PUBLIC, 'title.webp'), quality=92, method=6, alpha_quality=100)
+        index['title'] = {'image': 'title.webp', 'size': list(im.size), 'flame': [round(float(v), 4) for v in z['spot']]}
+    else:  # not rendered here: the one that is there stays
+        index['title'] = was['title']
     text = json.dumps(index, indent=1)
     import re
     text = re.sub(r'\[\s+([\d.]+),\s+([\d.]+)\s+\]', r'[\1, \2]', text)
@@ -94,9 +113,10 @@ if __name__ == '__main__':
         if '--all' in args:
             names = NAMES
         elif not names and 'title' not in args:
-            names = [n for n in NAMES if not os.path.exists(os.path.join(OUT, n + '.npy'))]
+            have = json.load(open(os.path.join(PUBLIC, 'atlas.json')))
+            names = [n for n in NAMES if not any(n in have.get(g, {}) for g in ('keepsakes', 'skills', 'things'))]
         for n in names:
             render(n)
-        if '--all' in args or 'title' in args or not os.path.exists(os.path.join(OUT, 'title.npz')):
+        if '--all' in args or 'title' in args:
             render_title()
     pack()

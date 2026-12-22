@@ -4,7 +4,7 @@ import { Ev, HitFlag } from '../../core/events.ts';
 import { Corpse, Loot, Model, Projectile, Transform, Zone } from '../../game/components.ts';
 import { burn, damage, spawnFighter, stun } from '../../game/damage.ts';
 import { clipLength, play } from '../../game/anim.ts';
-import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../../game/ids.ts';
+import { Clip, ModelId, Side, SkillId, TelegraphShape, UiSound } from '../../game/ids.ts';
 
 /** Stand-in for the game's own systems: moves shots, ages zones, and runs a timed list of actions. */
 export interface Demo { seconds: number; lantern?: number; flame?: number; focus?: readonly [number, number]; build(s: Script, g: Game): void }
@@ -20,6 +20,7 @@ export class Script implements System {
   restart(sim: Simulation, g: Game, d: Demo) {
     g.world.reset(); this.list = []; this.every = []; this.time = 0; this.length = d.seconds; this.lantern = d.lantern ?? 1;
     this.focus[0] = d.focus?.[0] ?? 20; this.focus[1] = d.focus?.[1] ?? 20;
+    g.home.bundle = null; g.home.talking = 0; delete g.dungeon.home;
     g.level.bossPhase = 0; g.level.boss = 0; g.ps.flame = d.flame ?? 80; g.ps.dead = false;
     for (const l of g.level.lamps) { l.lit = false; l.progress = 0; } for (const l of g.level.arenaLamps) l.lit = false;
     clipLength[ModelId.Mourner]![Clip.censer] = 0.6; clipLength[ModelId.Mourner]![Clip.snuff] = 0.8; clipLength[ModelId.Mourner]![Clip.dawnfall] = 1.2;
@@ -75,6 +76,13 @@ function drop(g: Game, x: number, z: number, rarity: number, slot: number) {
 }
 const crowd = (g: Game, n: number, r0: number, r1: number, hp = 200) => { const out: number[] = []; for (let i = 0; i < n; i++) { const a = i * 2.399, r = r0 + (r1 - r0) * Math.sqrt((i + 0.5) / n); out.push(foe(g, i % 9 === 8 ? ModelId.Chandler : i % 5 === 4 ? ModelId.Wickhound : i % 2 ? ModelId.TallowedB : ModelId.TallowedA, 20 + Math.cos(a) * r, 20 + Math.sin(a) * r, hp)); } return out; };
 
+/** A Late House with no walls: a door, a hearth and somebody at a pot. */
+function homely(g: Game) {
+  const at = (x: number, z: number) => ({ x, z, rot: 0, place: 'house' as const }), far = at(200, 200);
+  g.dungeon.home = { room: 0, mat: at(16, 18), door: at(16, 16.6), hearth: at(18, 16.4), people: [far, far, far, far, at(22, 17.6)], stand: [far, far, far, far, at(22.6, 18.6)], doors: [at(20, 16.6)] };
+  g.home.talking = 0;
+}
+
 export const demos: Record<string, Demo> = {
   room: { seconds: 4, build(_s, g) { crowd(g, 7, 2.5, 5); } },
   reap: { seconds: 2, build(s, g) {
@@ -112,6 +120,13 @@ export const demos: Record<string, Demo> = {
   osmer2: { seconds: 5, build(s, g) { const o = foe(g, 6, 20, 17, 4000); g.level.boss = g.world.ref(o); g.level.bossPhase = 1; for (const l of g.level.arenaLamps) l.lit = true;
     s.at(0.2, () => { g.level.bossPhase = 2; g.events.emit(Ev.BossPhase, o, -1, 2); }); s.at(1.2, () => cast(g, o, SkillId.OsmerSnuffout, Clip.snuffout, 0, 1)); s.at(2.2, () => g.level.arenaLamps.forEach((l, i) => { l.lit = false; g.events.emit(Ev.BrazierOut, -1, -1, i, l.x, 0, l.z); })); s.at(3.4, () => cast(g, o, SkillId.OsmerSummon, Clip.summon, 0, 1)); } },
   osmer3: { seconds: 3, build(s, g) { const o = foe(g, 6, 20, 17.4, 4000); g.level.boss = g.world.ref(o); g.level.bossPhase = 2; s.at(0.1, () => { g.level.bossPhase = 3; g.events.emit(Ev.BossPhase, o, -1, 3); }); s.at(1.4, () => cast(g, o, SkillId.OsmerFrenzy, Clip.frenzy, 0, 1, 3.2)); } },
+  /** Pennies from a few of them, then a chest's worth. */
+  pennies: { seconds: 3.4, build(s, g) { const b = [foe(g, 1, 17.6, 17.8, 10), foe(g, 3, 22.6, 17.2, 10), foe(g, 5, 19.6, 15.6, 10)]; b.forEach((e, i) => s.at(0.1 + i * 0.2, () => { damage(g, e, g.player, 30, 0, 0, -1, 1); g.events.emit(Ev.Pennies, g.player, -1, 0, Transform.x[e]!, 0, Transform.z[e]!, [2, 3, 20][i]!); })); s.at(1.7, () => g.events.emit(Ev.Pennies, g.player, -1, 0, 17, 0, 20, 25)); } },
+  /** A door opens at 0.1, she goes in at 3 and comes out at 3.8. */
+  door: { seconds: 5, build(s, g) { homely(g); g.level.lamps[0]!.lit = false; s.at(0.1, () => { g.level.lamps[0]!.lit = true; g.events.emit(Ev.Door, 0, -1, 0, 20, 0, 16.6); }); s.at(3, () => g.events.emit(Ev.Door, 0, -1, 1, 20, 0, 16.6)); s.at(3.8, () => g.events.emit(Ev.Door, 0, -1, 2, 20, 0, 16.6)); } },
+  bundle: { seconds: 5, build(s, g) { s.at(0.1, () => { g.home.bundle = { x: 18.6, z: 18.2, items: [] }; g.events.emit(Ev.Bundle, -1, -1, 0, 18.6, 0, 18.2, 4); }); s.at(4, () => { g.home.bundle = null; g.events.emit(Ev.Bundle, g.player, -1, 1, 18.6, 0, 18.2, 4); }); } },
+  /** The hearth at the back, the pot on the right: strengthened at 0.8, changed at 2.6. */
+  house: { seconds: 4.5, build(s, g) { homely(g); g.home.talking = 4; s.at(0.8, () => g.events.emit(Ev.Ui, -1, -1, UiSound.Strengthen)); s.at(2.6, () => g.events.emit(Ev.Ui, -1, -1, UiSound.Change)); } },
   /** The heavy case: sixty bodies, every skill going. Used for budgets. */
   heavy: { seconds: 6, build(s, g) { const c = crowd(g, 60, 2.2, 8.5, 90);
     for (let r = 0; r < 12; r++) { const t = 0.1 + r * 0.45, a = r * 1.1;
