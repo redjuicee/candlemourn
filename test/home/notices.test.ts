@@ -12,7 +12,7 @@ import { deadPower, isBig, lateness } from '../../src/game/foes.ts';
 import { Button } from '../../src/game/game.ts';
 import { AreaId, ModelId, Rarity, SkillId } from '../../src/game/ids.ts';
 import { fits, treasuresOf } from '../../src/game/keepsakes.ts';
-import { refreshStats } from '../../src/game/player/state.ts';
+import { fireMul, refreshStats } from '../../src/game/player/state.ts';
 import { goingOn, nextNight, taken } from '../../src/game/save.ts';
 import { addZone } from '../../src/game/systems/combat.ts';
 import { BOARD, boardAt, boardStand } from '../../src/game/systems/home.ts';
@@ -111,7 +111,7 @@ test('no moon, fog, short of oil, thin skin, coffee: what she has, and what they
   const a = plain(), flame = a.g.ps.flameMax, hand = Fighter.power[a.p]!, dead = deadPower(a.g); a.run(3); const reach = a.g.ps.lanternRadius;
   const light = (c: 'noMoon' | 'fog') => { const r = under(c); r.run(3); return r.g.ps.lanternRadius; };
   assert.ok(Math.abs(light('noMoon') / reach - 0.5) < 0.02); assert.ok(Math.abs(light('fog') / reach - 0.7) < 0.02);
-  assert.equal(under('shortOfOil').g.ps.flameMax, flame / 2);
+  const skills = fireMul(plain().g), short = under('shortOfOil').g; assert.equal(short.ps.flameMax, flame / 2); assert.ok(Math.abs(fireMul(short) / skills - 1.5) < 1e-9);
   const t = under('thinSkin'); assert.ok(Math.abs(Fighter.power[t.p]! / hand - 2) < 1e-5); assert.ok(Math.abs(deadPower(t.g) / dead - 2) < 1e-9);
   // How far one of them sees her.
   const noticed = (c: 'fog' | 'quiet' | null) => { const r = c ? under(c) : plain(); r.calm(); r.run(0.1); let far = 0; const { start } = r.d; for (let d = 1; d < 9; d += 0.5) { const s = Math.sin(start.rot), k = Math.cos(start.rot); if (!r.g.nav.sight(start.x, start.z, start.x + s * d, start.z + k * d)) break; const e = spawnEnemy(r.g, ModelId.Tollman, start.x + s * d, start.z + k * d, start.rot + Math.PI, -1, 'idle', 1); r.go(start.x, start.z); r.run(0.3); if (Brain.state[e]! >= S.Alert) far = d; r.g.world.kill(e); r.run(0.1); } return far; };
