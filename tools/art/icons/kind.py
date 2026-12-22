@@ -111,7 +111,6 @@ def _():  # Still warm. No note.
 
 @kind('coat')
 def _():  # He said it never suited him.
-    hanger_peg()
     coat(cloth('goodcoat', (0.2, 0.12, 0.06), bump=0.8, bump_scale=26), cloth('goodlining', (0.55, 0.16, 0.05)), w=0.52, waist=0.45, hemw=0.6, hem=-0.98, gap=9, lower=28, seed=5)
     for x, z in ((0.1, 0.32), (0.1, 0.1), (0.1, -0.12)):
         ball(0.055, brass(), xf=T(x, -0.32, z), sy=0.5, seg=18)
@@ -508,7 +507,7 @@ def _():  # There is always more in the pot than you think.
     m = mat('potiron', (0.1, 0.095, 0.095), 0.5, 0.7, vary=0.4, bump=0.5, bump_scale=10, edge=1.6)
     lathe(curve_prof([(0.001, -0.82), (0.44, -0.76), (0.78, -0.44), (0.82, -0.06), (0.7, 0.18), (0.76, 0.26)], 44), m, solid=0.06)
     ring(0.76, 0.045, m, xf=T(0, 0, 0.27))
-    for a in (30, 150, 270):
+    for a in (90, 218, 322):
         tube([(0.44 * math.cos(math.radians(a)), 0.44 * math.sin(math.radians(a)), -0.72), (0.56 * math.cos(math.radians(a)), 0.56 * math.sin(math.radians(a)), -1.02)], [0.09, 0.07], m, n=5)
     lathe([(0.001, 0), (0.72, 0)], soup_(), xf=T(0, 0, 0.16))
     g = rng(5)
@@ -1148,12 +1147,15 @@ def _():  # There was washing up to do.
     tub = mat('tub', (0.32, 0.34, 0.37), 0.35, 0.8, vary=0.3, bump=0.2, edge=0.8)
     mug(T(0.62, -0.16, -0.86) @ S(1.1), mat('glaze2', (0.12, 0.2, 0.28), 0.22, vary=0.2, bump=0.06, coat=0.7), r=0.3, h=0.5)
     mug(T(0.62, -0.16, -0.26) @ R(180) @ T(0, 0, -0.52) @ S(1.0), g, r=0.28, h=0.46, side=-1)
-    c = red()
-    robe([(0.5, 0.05, 0.05, 0), (0.42, 0.24, 0.12, 0), (0.1, 0.34, 0.16, 0), (-0.42, 0.42, 0.2, 0)], linen(), xf=T(-0.42, -0.34, 0.2) @ S(0.9), pleats=7, amp=0.12)
-    for q in (0.0, -0.1):
-        ring(1.0, 0.03, c, xf=T(-0.42, -0.34, 0.0 + q) @ S(0.345 - q * 0.2, 0.17, 1), n=60, seg=8)
     s = mat('suds', (0.8, 0.84, 0.88), 0.1, vary=0.05, bump=0, coat=1, sss=0.3)
-    for x, z, r in ((0.1, 0.2, 0.09), (0.28, 0.42, 0.06), (0.5, 0.62, 0.08), (0.2, 0.72, 0.045)):
+    top = -0.86 + 5 * 0.13 + 0.1
+    lathe(curve_prof([(0.001, 0), (0.44, 0), (0.7, 0.1), (0.72, 0.1)], 12), g, xf=T(-0.34, 0.3, 0.42) @ R(74, 'X') @ R(8, 'Y'), solid=0.035)
+    ring(0.6, 0.016, blue(), xf=T(-0.34, 0.3, 0.42) @ R(74, 'X') @ R(8, 'Y') @ T(0, 0, 0.085))
+    q = rng(4)
+    for i in range(26):
+        a, d = q.uniform(0, 6.3), 0.42 * math.sqrt(q.uniform(0, 1))
+        ball(0.17 - 0.2 * d * q.uniform(0.6, 1), s, xf=T(-0.42 + d * math.cos(a), -0.06 + d * math.sin(a) * 0.7, top + 0.24 * (0.5 - d) + 0.05), seg=18)
+    for x, z, r in ((0.3, 0.44, 0.08), (0.5, 0.7, 0.06), (0.26, 0.86, 0.045)):
         ball(r, s, xf=T(x, -0.3, z), seg=18)
     return dict(pitch=18)
 

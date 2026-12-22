@@ -183,10 +183,10 @@ export class Ending {
     this.part = 2;
     const g = this.game(), { run, home } = g, sits = run.depth > 0;
     const way = (cls: string, picture: string, name: string, fn: () => void, ...lines: (HTMLElement | string)[]) => {
-      const b = h('button', `way ${cls}`, h('span', 'view', svg(picture)), h('span', 'tells', h('b', '', name), ...lines.map((l) => (typeof l === 'string' ? h('span', '', l) : l)))); b.type = 'button';
+      const b = h('button', `onto ${cls}`, h('span', 'view', svg(picture)), h('span', 'tells', h('b', '', name), ...lines.map((l) => (typeof l === 'string' ? h('span', '', l) : l)))); b.type = 'button';
       b.addEventListener('click', () => { uiSound(UiSound.Click); fn(); }); return b;
     };
-    const left = h('em', 'left', ...Array.from({ length: 3 }, (_, i) => svg(STUB_MARK, i < run.stubs ? 'stubmark burns' : 'stubmark')), h('span', '', `${NIGHTS_UI.nextIs}: ${NIGHTS_UI.areas[nextArea(g)]}`));
+    const left = h('em', 'remains', ...Array.from({ length: 3 }, (_, i) => svg(STUB_MARK, i < run.stubs ? 'stubmark burns' : 'stubmark')), h('span', '', `${NIGHTS_UI.nextIs}: ${NIGHTS_UI.areas[nextArea(g)]}`));
     const down = way('down', WAY_DOWN, NIGHTS_UI.goDown, () => g.commands.goDown(), sits ? NIGHTS_UI.goDeeper : NIGHTS_UI.goDownLine, left);
     const other = way('other', WAY_BOARD, NIGHTS_UI.another, () => { if (home.board.length) this.board(); else g.commands.nextNight(); }, home.board.length ? NIGHTS_UI.anotherLine : NIGHTS_UI.anotherPlain, h('em', '', `${NIGHT_NAME(home.night + 1)}. ${CARRIES}`));
     const same = sits ? null : button(NIGHTS_UI.same, () => { uiSound(UiSound.Click); g.commands.restart(); });

@@ -8,7 +8,7 @@ import type { Game } from '../../game/game.ts';
 import { UiSound } from '../../game/ids.ts';
 import { CLASSES } from '../../game/text.ts';
 import { KINDNESSES, NIGHTS_UI } from '../../game/words/nights.ts';
-import { Flag, h, Mover, Scale, screen, svg, TURN, Txt } from '../dom.ts';
+import { Flag, h, Mover, onResize, Scale, screen, svg, TURN, Txt } from '../dom.ts';
 import { pointerOver, uiSound } from '../shell.ts';
 import type { Projector } from '../world.ts';
 import { placeKind } from './pictures.ts';
@@ -17,7 +17,7 @@ import { placeKind } from './pictures.ts';
 const PART = 16;
 const MOST = 6;
 /** A label's width and the room it takes above its foot, in design pixels (nights.css says the same). */
-const WIDE = 306, GAP = 10, TALL = 128, THREAD = 400;
+const WIDE = 288, GAP = 8, TALL = 128, THREAD = 400;
 /** The ring round the picture, filling: made once. */
 const FILL = Array.from({ length: 61 }, (_, i) => String(100 - (i / 60) * 100));
 const RING = '<svg class="fill" viewBox="0 0 36 36"><circle class="bed" cx="18" cy="18" r="15.9155"/><circle class="go" cx="18" cy="18" r="15.9155" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 18 18)"/></svg>';
@@ -28,7 +28,7 @@ class Card {
   private readonly go: SVGCircleElement; private readonly threadAt: Mover; private readonly turn: HTMLElement; private readonly long: Scale;
   kind = -1; offer = -1; private cls = ''; private filled = -1; private deg = -1;
   constructor(root: HTMLElement, hover: (c: Card | null) => void, take: (c: Card) => void) {
-    const name = h('b'), line = h('p'), whose = h('em'), ring = svg(RING), long = h('i'), pips = h('span', 'pips');
+    const name = h('b'), line = h('p'), whose = h('em'), ring = svg(RING), long = h('i'), pips = h('span', 'howmany');
     for (let i = 0; i < 3; i++) { const p = h('i'); pips.append(p); this.pips.push(p); }
     this.go = ring.querySelector('.go')!;
     const face = h('button', 'face', h('span', 'medal', ring, this.picture), h('span', 'said', h('span', 'top', whose, pips), name, line)); face.type = 'button'; face.tabIndex = -1;
@@ -62,10 +62,11 @@ const OWN = ['own c0', 'own c1', 'own c2', 'own c3', 'own c4'].map((c) => c.spli
 
 export class Dishes {
   private readonly box = h('div', 'dishes'); private readonly cards: Card[] = []; private readonly shown: Flag; private readonly fight: Flag; private readonly ask: Txt; private readonly askOn: Flag; private readonly askAt: Mover;
-  private version = -1; private n = 0; private over: Card | null = null; private going = 0; private asked = 0; private g: Game | null = null;
+  private version = -1; private n = 0; private over: Card | null = null; private going = 0; private asked = 0; private soon = 0; private g: Game | null = null;
   /** Middle of the dishes that stand there now, or stood there a moment ago. */
-  private readonly mid = new Float32Array(2); private readonly spots = new Float32Array(MOST * 2);
-  constructor(root: HTMLElement) {
+  private readonly mid = new Float32Array(2); /** The corner with the map: its left edge and its foot. */ private readonly corner = new Float32Array(2); private readonly map: () => Element | null; private readonly spots = new Float32Array(MOST * 2);
+  constructor(root: HTMLElement, map: () => Element | null) {
+    this.map = map; onResize(() => this.look());
     const ask = h('p', 'ask'); this.box.append(ask); this.ask = new Txt(ask); this.askOn = new Flag(ask, 'on'); this.askAt = new Mover(ask);
     const take = (c: Card) => { const g = this.g; if (!g || c.offer < 0 || this.going > 0 || c.offer >= g.run.offers.length) return; uiSound(UiSound.Click); g.commands.takeKindness(c.offer); };
     for (let i = 0; i < MOST; i++) this.cards.push(new Card(this.box, (c) => { this.over = c; }, take));
@@ -74,11 +75,13 @@ export class Dishes {
   /** She took this one: its label goes up, the others go out. */
   took(kind: number) { for (let i = 0; i < this.n; i++) if (this.cards[i]!.kind === kind) this.cards[i]!.el.classList.add('took'); }
 
+  /** Rare: what lies in the corner has changed, or the window has. */
+  private look() { const r = this.map()?.getBoundingClientRect(); this.corner[0] = r && r.width > 0 ? r.left : 1e9; this.corner[1] = r ? r.bottom : 0; }
   /** Dishes were set out, or one was taken. */
   private lay(g: Game) {
     const { offers, gifts } = g.run; this.version = g.run.version;
     if (offers.length === 0) { if (this.n > 0 && this.going <= 0) { this.going = 0.75; for (let i = 0; i < this.n; i++) { const c = this.cards[i]!; c.offer = -1; c.ring(0); if (!c.el.classList.contains('took')) c.el.classList.add('snuffed'); } this.letGo(); } return; }
-    this.going = 0; this.n = Math.min(MOST, offers.length);
+    this.going = 0; this.n = Math.min(MOST, offers.length); this.soon = 2;
     let x = 0, z = 0; for (let i = 0; i < this.n; i++) { x += offers[i]!.x; z += offers[i]!.z; } this.mid[0] = x / this.n; this.mid[1] = z / this.n;
     // From left to right as they stand in the picture: x minus z grows to the right, because the camera never turns.
     for (let i = 0, last = -1e9, lastAt = -1; i < this.n; i++) {
@@ -100,6 +103,7 @@ export class Dishes {
     const x = Transform.x[g.player] ?? 0, z = Transform.z[g.player] ?? 0, mx = x - this.mid[0]!, mz = z - this.mid[1]!, seen = KINDNESS.dishes.seen + (this.shown.value ? 0.6 : 0);
     const show = this.n > 0 && !hidden && !g.home.inside && !g.ps.dead && mx * mx + mz * mz < seen * seen;
     this.shown.set(show); if (!show) { this.letGo(); return; }
+    if (this.soon > 0 && --this.soon === 0) this.look();
     const u = screen.unit, n = this.n, offers = g.run.offers;
     // Which one is meant: what the pointer is on, then what she stands by.
     let lit = this.over, near = 1.05;
@@ -111,8 +115,11 @@ export class Dishes {
     for (let i = 0; i < n; i++) { p.at(this.spots[i * 2]!, 0.45, this.spots[i * 2 + 1]!); mid += p.x / n; if (p.y < top) top = p.y; if (p.y > low) low = p.y; }
     const each = (WIDE + GAP) * u, half = (each * n) / 2, tall = TALL * u, below = top - 34 * u < tall + 44 * u, floor = screen.h - screen.hud - 26 * u;
     // Above, the labels stand on their feet; below, they hang from their heads.
-    const foot = below ? Math.min(floor - tall, low + 30 * u) : Math.min(floor, top - 34 * u);
-    const cx = half * 2 > screen.w ? screen.w / 2 : Math.max(half + 6 * u, Math.min(screen.w - half - 6 * u, mid));
+    let foot = below ? Math.min(floor - tall, low + 30 * u) : Math.min(floor, top - 34 * u), right = screen.w - 6 * u;
+    // Clear of the map and what stands under it: beside that, or where there is no room for all of them, below it.
+    const edge = this.corner[0]! - 6 * u, under = this.corner[1]! + 8 * u;
+    if ((below ? foot : foot - tall) < under && mid + half > edge) { if (half * 2 <= edge) right = edge; else foot = below ? Math.max(foot, Math.min(floor - tall, under)) : Math.max(foot, Math.min(floor, under + tall)); }
+    const cx = half * 2 > right ? right / 2 : Math.max(half + 2 * u, Math.min(right - half, mid));
     for (let i = 0; i < n; i++) {
       const c = this.cards[i]!, X = cx - half + each * (i + 0.5); p.at(this.spots[i * 2]!, 0.3, this.spots[i * 2 + 1]!);
       if (below) c.place(X, foot, p.x, p.y, true); else c.place(X, foot, p.x, p.y - 6 * u, false);
