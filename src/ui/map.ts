@@ -40,12 +40,12 @@ class Chart {
   s = 8;
   seen!: HTMLCanvasElement;
   private base!: HTMLCanvasElement; private mask!: HTMLCanvasElement; private sg!: CanvasRenderingContext2D; private mg!: CanvasRenderingContext2D; private stamp!: HTMLCanvasElement;
-  known!: Uint8Array; private cell = -1; private house = false;
+  known!: Uint8Array; private readonly ebb = new Uint8Array(8); private cell = -1; private house = false;
   /** The largest room of each place, for its name. */
   readonly names: { place: Place; x: number; z: number; cell: number; picture: HTMLCanvasElement | null }[] = [];
 
   use(d: DungeonData) {
-    this.d = d; this.cell = -1; this.house = false;
+    this.d = d; this.cell = -1; this.house = false; this.ebb.fill(0);
     const s = (this.s = clamp(Math.floor(1500 / Math.max(d.w, d.h)), 4, 9)), W = d.w * s, H = d.h * s;
     this.base = make(W, H); this.seen = make(W, H); this.mask = make(W, H); this.known = new Uint8Array(d.w * d.h);
     this.sg = this.seen.getContext('2d')!; this.mg = this.mask.getContext('2d')!;
@@ -123,6 +123,26 @@ class Chart {
     }
   }
 
+  /** What has run out runs out here too, in three goes, and leaves the line where it stood. `level` is `level.water`. */
+  tide(level: Float32Array) {
+    const d = this.d!, wet = d.water;
+    if (!wet) return;
+    for (let k = 1; k < level.length; k++) {
+      const to = Math.floor((1 - level[k]!) * 3 + 0.05);
+      if (to <= this.ebb[k]!) continue;
+      this.ebb[k] = this.ebb[k]! + 1;
+      const g = this.base.getContext('2d')!, s = this.s, last = this.ebb[k] === 3; let x0 = 1e9, z0 = 1e9, x1 = -1, z1 = -1;
+      g.globalAlpha = last ? 0.88 : this.ebb[k] === 2 ? 0.5 : 0.34;
+      for (let z = 0; z < d.h; z++) for (let x = 0; x < d.w; x++) {
+        if (wet[z * d.w + x] !== k) continue;
+        const n = noise(x * 0.31, z * 0.31) * 5 + noise(x * 1.7, z * 1.7) * 4; g.fillStyle = `rgb(${66 + n * 1.5},${66 + n * 1.4},${54 + n * 1.2})`; g.fillRect(x * s, z * s, s, s);
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
+      }
+      g.globalAlpha = 1;
+      if (x1 >= 0) this.lay(x0 - 1, z0 - 1, x1 + 2, z1 + 2);
+      return;
+    }
+  }
   /** Uncovers what can be seen from here. Does nothing until she stands on another cell. */
   look(px: number, pz: number) {
     const d = this.d!, cx = Math.floor(px), cz = Math.floor(pz), at = cz * d.w + cx;
@@ -344,7 +364,7 @@ export class MapView {
       this.goal.set(text); this.sheetGoal.set(text);
     }
     if (g.home.night !== this.nightNow) { this.nightNow = g.home.night; this.night.set(num(this.nightNow)); }
-    this.chart.look(x, z);
+    this.chart.look(x, z); this.chart.tide(g.level.water);
     this.time += dt;
     // Thirty pictures a second are plenty for a map, and twenty for the small one, on which she walks less than two pixels in that time.
     if ((this.tick -= dt) > 0) return; this.tick = this.open ? 0.03 : 0.046;

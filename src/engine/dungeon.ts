@@ -88,16 +88,17 @@ export class Dungeon implements Presenter {
   private readonly surfaces: Surfaces;
   private readonly kit: (name: string) => KitPiece;
   private readonly sky: Sky;
+  private readonly area: number;
   private readonly flames: Flames;
   visible = 0;
   readonly usesStandIns: boolean;
 
   static async load(v: View, sky: Sky, flames: Flames, area = 0) {
     const [surfaces, kit] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy, area), loadKit(v.quality.lightModels, area)]);
-    return new Dungeon(v, sky, flames, surfaces, kit);
+    return new Dungeon(v, sky, flames, surfaces, kit, area);
   }
-  private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece) {
-    this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit;
+  private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece, area: number) {
+    this.area = area; this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit;
     this.usesStandIns = surfaces.generated;
     this.material = this.makeMaterial(v.quality, false, v.time); this.ground = this.makeMaterial(v.quality, true, v.time);
   }
@@ -115,7 +116,7 @@ export class Dungeon implements Presenter {
       DYES.forEach((d, i) => { c.assign(select(n.equal(i + 1), vec3(...d), c)); });
       return c;
     })(), 'vDye');
-    const rough: N = from(orm).toVar(), base: N = from(albedo).rgb.mul(dyed);
+    const rough: N = from(orm).toVar(), base: N = floor ? this.earth(from(albedo).rgb.mul(dyed).toVar(), rough) : from(albedo).rgb.mul(dyed);
     // Broad stains break up the repeat of the tiles, and drag damp and soot across several of them.
     const p: N = positionWorld;
     const stain: N = saturate(sin(p.x.mul(0.61).add(sin(p.z.mul(0.43)).mul(1.7))).mul(sin(p.z.mul(0.53).add(sin(p.x.mul(0.37).add(p.y)).mul(1.9)))).mul(0.5).add(0.5)).toVar();
@@ -158,6 +159,21 @@ export class Dungeon implements Presenter {
     if (!floor) m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(smoothstep(0.3, 0.7, gone).mul(1.02));
     m.maskShadowNode = bool(true);
     return m;
+  }
+
+  /** What a floor has been through (ground.ts): the ways people went, what grows along the edges, and in the Field the strips it was cut in. */
+  private earth(c: N, rough: N): N {
+    const s: N = this.sky.ground(positionWorld).toVar(), light: N = dot(c, vec3(0.30, 0.55, 0.15)).toVar(), grain: N = rough.r.sub(0.5).mul(0.25);
+    const way: N = smoothstep(0.18, 0.75, s.x.add(grain)).toVar(), wild: N = smoothstep(0.30, 0.80, s.y.sub(way.mul(0.5)).add(grain)).toVar();
+    if (this.area === AreaId.Field) {
+      // Under a red sun only what is very green looks green, and only what is nearly white looks pale.
+      c.assign(mix(c, vec3(light), 0.22).mul(mix(vec3(0.66, 0.80, 0.92), vec3(1.62, 1.84, 1.66), smoothstep(0.34, 0.58, s.z.add(grain)))));
+      c.assign(mix(c, vec3(0.32, 1.12, 0.14).mul(light.mul(0.85).add(0.012)), wild.mul(0.84)));
+      return mix(c, vec3(0.50, 0.56, 0.62).mul(light), way.mul(0.86)).toVar();
+    }
+    // Stone and timber: dry and pale where feet went, something damp and green along the foot of the walls.
+    c.assign(mix(c, vec3(0.52, 0.80, 0.46).mul(light), wild.mul(this.area === AreaId.Weir ? 0.55 : 0.34)));
+    return c.mul(way.mul(0.26).add(0.94)).toVar();
   }
 
   init(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
@@ -248,7 +264,7 @@ export class Dungeon implements Presenter {
       const p = d.home!.doors[q.lamp]!, id = (q.light = v.lights.add(p.x + Math.sin(p.rot) * 0.55, 1.25, p.z + Math.cos(p.rot) * 0.55, ...DOOR_LIGHT, 6.5, LightFlag.CharacterShadows));
       if (id >= 0) { v.lights.level[id] = 0; v.lights.soft[id] = 1; this.ownLights.push(id); }
     }
-    this.sky.paint(d.skyHoles);
+    this.sky.paint(d.skyHoles, d);
     // The moon only reaches the floor through a few holes, so only what stands around those pools has a shadow to throw.
     for (const b of this.batches) {
       for (let k = 0; k < b.count; k++) b.casts[k] = b.mesh.castShadow && this.sky.reaches(b.x[k]!, b.z[k]!, 1.4, 5) ? 1 : 0;
