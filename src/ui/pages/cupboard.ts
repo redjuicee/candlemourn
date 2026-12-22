@@ -12,22 +12,22 @@ import { PW, SLOT_NAMES } from './words.ts';
 import { HOUSE_UI, npcName, type NpcMoment } from '../../game/text.ts';
 
 export class CupboardPage extends Page {
-  private readonly said = h('p', 'under said'); private readonly stash = grid(Where.Stash, 32, 'stash'); private readonly bag = grid(Where.Bag, 20, 'bag');
+  private readonly said = h('p', 'aside said'); private readonly stash = grid(Where.Stash, 32, 'stash'); private readonly bag = grid(Where.Bag, 20, 'bag');
   private readonly inIt = h('span', 'count'); private readonly count = h('span', 'count'); private readonly tabs: HTMLButtonElement[] = [];
-  private only = -1; private readonly name = h('h2'); private readonly empty = h('p', 'nothing', HOUSE_UI.cupboardEmpty);
+  private only = -1; private readonly name = h('h2', 'lk-title'); private readonly empty = h('p', 'nothing', HOUSE_UI.cupboardEmpty);
   private asked: NpcMoment | null = null; private version = -1;
   constructor(host: Host) {
     super(host, 'pg-cupboard', HOUSE_UI.cupboard);
     const filter = h('div', 'filter');
     for (let s = 0; s < SLOT_COUNT; s++) {
-      const b = button('', 'tab', () => { this.only = this.only === s ? -1 : s; uiSound(UiSound.Hover); this.draw(); });
+      const b = button('', 'sieve', () => { this.only = this.only === s ? -1 : s; uiSound(UiSound.Hover); this.draw(); });
       { const m = slotMark(); setMark(m, s); if (m.hidden) b.append(SLOT_NAMES[s]!); else b.append(m); b.setAttribute('aria-label', SLOT_NAMES[s]!); b.title = SLOT_NAMES[s]!; }
       this.tabs.push(b); filter.append(b);
     }
     this.el.append(this.head(this.name, this.said, h('div', 'face', svg(CAMEO[NpcId.Ida]!))),
       h('div', 'body',
-        h('div', 'theirs', h('h3', '', HOUSE_UI.cupboard, this.inIt, button(HOUSE_UI.sort, 'small', () => { this.g.commands.sort(Where.Stash); uiSound(UiSound.Stash); })), h('div', 'doors', this.stash.el, this.empty), filter),
-        h('div', 'hers', h('h3', '', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el, h('p', 'note', HOUSE_UI.cupboardWhat))));
+        h('div', 'theirs', h('h3', 'lk-head', HOUSE_UI.cupboard, this.inIt, button(HOUSE_UI.sort, 'small', () => { this.g.commands.sort(Where.Stash); uiSound(UiSound.Stash); })), h('div', 'doors', this.stash.el, this.empty), filter),
+        h('div', 'hers', h('h3', 'lk-head', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el, h('p', 'note', HOUSE_UI.cupboardWhat))));
   }
   override open() { super.open(); this.only = -1; this.name.textContent = npcName(NpcId.Ida, this.g.home.told); this.said.textContent = greeting(this.g, NpcId.Ida); this.asked = null; }
   draw() {

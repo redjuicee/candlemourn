@@ -15,7 +15,7 @@ const LEFT = [4, 1, 5, 0], RIGHT = [7, 3, 2, 6];
 
 export class KeepsakesPage extends Page {
   private readonly worn: Cell[] = []; private readonly bag = grid(Where.Bag, 20, 'bag');
-  private readonly count = h('span', 'count'); private readonly level = h('p', 'under');
+  private readonly count = h('span', 'count'); private readonly level = h('p', 'aside');
   private readonly rows = new Map<AffixId, { n: HTMLElement; by: HTMLElement; row: HTMLElement }>();
   private readonly parts: Element[] = []; private lit = -1;
 
@@ -27,18 +27,18 @@ export class KeepsakesPage extends Page {
     for (let s = 0; s < SLOT_COUNT; s++) this.parts.push(figure.querySelector(`[data-part="${s}"]`)!);
     const list = h('dl', 'sums');
     for (const id of SHOWN) { const n = h('dd'), by = h('span', 'move'), row = h('div', '', h('dt', '', SUMS[id]), by, n); this.rows.set(id, { n, by, row }); list.append(row); }
-    this.el.append(this.head(h('h2', '', UI.keepsakes), this.level),
+    this.el.append(this.head(h('h2', 'lk-title', UI.keepsakes), this.level),
       h('div', 'body',
         h('div', 'her', side(LEFT, 'l'), h('div', 'stand', figure), side(RIGHT, 'r')),
-        h('div', 'ledger', h('h3', '', PW.sums), list),
-        h('div', 'carried', h('h3', '', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el)),
+        h('div', 'ledger', h('h3', 'lk-head', PW.sums), list),
+        h('div', 'carried', h('h3', 'lk-head', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el)),
       h('p', 'keys', PW.keepsakeKeys));
   }
   draw() {
     const { ps } = this.g;
     this.money();
     for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s] ?? null; this.worn[s]!.set(it); this.parts[s]!.classList.toggle('bare', !it); }
-    this.bag.cells.forEach((c, i) => { const it = ps.bag[i] ?? null; c.set(it, it ? { verdict: verdict(it, ps.equipped) } : {}); });
+    this.bag.cells.forEach((c, i) => { const it = ps.bag[i] ?? null; c.set(it, it ? { verdict: Math.max(0, verdict(it, ps.equipped)) } : {}); });
     this.count.textContent = outOf(ps.bag.length, ps.bagMax);
     this.level.textContent = `${UI.level} ${ps.level}`;
     this.sums(-1, undefined);

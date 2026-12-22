@@ -13,7 +13,7 @@ export interface Host { g: Game; close(): void; redraw(): void; to(page: PageNam
 export type PageName = 'keepsakes' | 'trade' | 'pot' | 'cupboard' | 'talk';
 
 export abstract class Page {
-  readonly el = h('section', 'pg');
+  readonly el = h('section', 'pg lk-page wax');
   protected readonly host: Host;
   private purse: HTMLElement | null = null; private had = -1;
   constructor(host: Host, cls: string, label: string) {
@@ -24,7 +24,7 @@ export abstract class Page {
   protected head(title: HTMLElement, under: HTMLElement | null, cameo?: HTMLElement) {
     this.purse = h('div', 'purse');
     const x = h('button', 'shut nav', svg(CROSS)); x.type = 'button'; x.tabIndex = -1; x.setAttribute('aria-label', PW.shut); x.addEventListener('click', () => this.host.close());
-    return h('header', 'top', ...(cameo ? [cameo] : []), h('div', 'who', title, ...(under ? [under] : [])), this.purse, x);
+    return h('header', 'top', ...(cameo ? [cameo] : []), h('div', 'whose', title, ...(under ? [under] : [])), this.purse, x);
   }
   protected money() {
     const n = this.g.ps.pennies;

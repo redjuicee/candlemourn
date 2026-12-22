@@ -4,7 +4,7 @@ import { NpcId, UiSound } from '../../game/ids.ts';
 import { h, svg } from '../dom.ts';
 import { uiSound } from '../shell.ts';
 import { CAMEO } from './drawings.ts';
-import { buyPrice, sellPrice } from './money.ts';
+import { buyPrice, sellPrice } from '../../game/keepsakes.ts';
 import { Page, type Host } from './page.ts';
 import { button, Cell, grid, price, verdict } from './parts.ts';
 import { greeting, says } from './people.ts';
@@ -15,7 +15,7 @@ const MOST = 5;
 interface Row { el: HTMLButtonElement; cell: Cell; name: HTMLElement; kind: HTMLElement; cost: HTMLElement }
 
 export class TradePage extends Page {
-  private readonly title = h('h2'); private readonly over = h('h3'); private readonly said = h('p', 'under said'); private readonly cameo = h('div', 'face');
+  private readonly title = h('h2', 'lk-title'); private readonly over = h('h3', 'lk-head'); private readonly said = h('p', 'aside said'); private readonly cameo = h('div', 'face');
   private readonly rows: Row[] = []; private readonly bare = h('p', 'nothing', HOUSE_UI.shelfEmpty);
   private readonly bag = grid(Where.Bag, 20, 'bag'); private readonly back = grid(Where.SoldBack, 6, 'bought'); private readonly noBack = h('p', 'nothing', HOUSE_UI.soldBackEmpty);
   private readonly count = h('span', 'count'); private readonly plain: HTMLButtonElement; private readonly plainText = h('span'); private readonly plainPrice = h('span');
@@ -28,14 +28,14 @@ export class TradePage extends Page {
     const shelf = h('div', 'shelf');
     for (let i = 0; i < MOST; i++) {
       const cell = new Cell(Where.Shelf, i), name = h('b'), kind = h('em'), cost = h('span', 'ask');
-      cell.el.classList.add('ware'); cell.el.append(h('span', 'what', name, kind), cost);
+      cell.el.classList.add('ware', 'lk-well'); cell.el.append(h('span', 'what', name, kind), cost);
       this.rows.push({ el: cell.el, cell, name, kind, cost }); shelf.append(cell.el);
     }
     this.plain = button('', 'sellplain', () => this.sellPlain()); this.plain.append(this.plainText, this.plainPrice);
     this.el.append(this.head(this.title, this.said, this.cameo),
       h('div', 'body',
-        h('div', 'theirs', this.over, shelf, this.bare, h('h3', 'second', HOUSE_UI.soldBack), h('div', 'backs', this.back.el, this.noBack)),
-        h('div', 'hers', h('h3', '', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el, this.plain)));
+        h('div', 'theirs', this.over, shelf, this.bare, h('h3', 'lk-head second', HOUSE_UI.soldBack), h('div', 'backs', this.back.el, this.noBack)),
+        h('div', 'hers', h('h3', 'lk-head', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el, this.plain)));
   }
   override open() { super.open(); this.who = this.g.home.talking; this.asked = null; this.version = -1; this.title.textContent = npcName(this.who, this.g.home.told); this.over.textContent = NPCS[NPC_KEYS[this.who - 1] ?? 'bess'].page; this.sure = null; this.surePlain = 0; this.cameo.replaceChildren(svg(CAMEO[this.who] || '<svg/>')); this.said.textContent = greeting(this.g, this.who); }
   draw() {
@@ -48,8 +48,8 @@ export class TradePage extends Page {
       if (!it) { r.cell.set(null); return; }
       const cost = buyPrice(it), poor = cost > ps.pennies;
       r.cell.set(it, { verdict: verdict(it, ps.equipped), poor });
-      r.name.textContent = it.name; r.kind.textContent = `${RARITY[it.rarity]!.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}`; r.name.className = RARITY[it.rarity]!.cls;
-      r.cost.replaceChildren(price(cost), ...(poor ? [h('em', '', withNumber(HOUSE_UI.shortBy, cost - ps.pennies))] : []));
+      r.name.textContent = it.name; r.kind.textContent = `${RARITY[it.rarity]!.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}`; r.name.className = `lk-r${it.rarity}`;
+      r.cost.replaceChildren(price(cost, !poor), ...(poor ? [h('em', '', withNumber(HOUSE_UI.shortBy, cost - ps.pennies))] : []));
     });
     this.bare.hidden = shelf.length > 0;
     this.bag.cells.forEach((c, i) => { const it = ps.bag[i] ?? null; c.set(it, it ? { price: sellPrice(it), verdict: Math.max(0, verdict(it, ps.equipped)) } : {}); });

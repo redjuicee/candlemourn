@@ -3,12 +3,13 @@ import type { Item } from '../../game/game.ts';
 import { Where } from '../../game/game.ts';
 import { HOUSE_UI, UI, withNumber } from '../../game/text.ts';
 import { keepsakePicture, setMark, slotMark } from '../atlas.ts';
-import { h, num, svg } from '../dom.ts';
-import { STRENGTHEN } from './money.ts';
-import { COIN, DOWN, UP } from './drawings.ts';
+import { h, svg } from '../dom.ts';
+import { button as plate, price, RARITY_CLASS } from '../look/look.ts';
+import { STRENGTHEN } from '../../game/data/home.ts';
+import { DOWN, UP } from './drawings.ts';
 import { RARITY, SLOT_NAMES } from './words.ts';
 
-export const price = (n: number, cls = '') => h('span', `price ${cls}`, svg(COIN), num(n));
+export { price } from '../look/look.ts';
 
 /** Better, worse or the same, by shape as well as by colour. */
 export function change(by: number, text: string) {
@@ -26,8 +27,9 @@ export function beads(steps: number, cls = '') {
 /** "12 of 20", for the head of a grid. */
 export const outOf = (n: number, most: number) => `${n} / ${most}`;
 
+/** A button of the look that the arrows can reach. cls `main` is the tablet of wax, `small` the little one. */
 export function button(text: string, cls: string, fn: () => void) {
-  const b = h('button', `act nav ${cls}`, text); b.type = 'button'; b.tabIndex = -1; b.addEventListener('click', fn); return b;
+  const b = plate(text, fn, { main: cls === 'main', small: cls === 'small', cls: `nav ${cls}` }); b.tabIndex = -1; return b;
 }
 
 export interface Look { price?: number; poor?: boolean; verdict?: number; dim?: boolean; chosen?: boolean }
@@ -36,25 +38,25 @@ export interface Look { price?: number; poor?: boolean; verdict?: number; dim?: 
 export class Cell {
   readonly el = h('button', 'cell nav'); item: Item | null = null;
   readonly where: Where; readonly index: number;
-  private readonly box = h('span', 'slot'); private was = '';
+  private readonly box = h('span', 'lk-cell'); private was = '';
   constructor(where: Where, index: number) {
     this.where = where; this.index = index; this.el.type = 'button'; this.el.tabIndex = -1; this.el.append(this.box); of.set(this.el, this);
   }
   set(it: Item | null, look: Look = {}) {
     const slot = this.where === Where.Worn ? this.index : -1;
     // A place that has not changed keeps its picture, so nothing flickers.
-    const key = it ? `${it.base}|${it.steps}|${it.rarity}|${look.price ?? ''}|${look.verdict ?? 0}` : `-${slot}`;
+    const key = it ? `${it.base}|${it.steps}|${it.rarity}|${look.price ?? ''}|${look.verdict ?? 0}|${!!look.poor}` : `-${slot}`;
     if (key !== this.was || it !== this.item) {
       this.was = key; this.item = it; this.box.replaceChildren();
       if (it) {
         this.box.append(keepsakePicture(it));
         if (it.steps) this.box.append(h('span', 'coats', ...Array.from({ length: it.steps }, () => h('i'))));
-        if (look.verdict) this.box.append(svg(look.verdict > 0 ? UP : DOWN, look.verdict > 0 ? 'mk up' : 'mk down'));
-        if (look.price !== undefined) this.box.append(price(look.price, 'tag'));
+        if ((look.verdict ?? 0) > 0) this.box.append(svg(UP, 'mk up'));
+        if (look.price !== undefined) this.box.append(h('span', 'ticket', price(look.price, !look.poor)));
       } else if (slot >= 0) { const m = slotMark(); setMark(m, slot); this.box.append(m); }
       this.el.setAttribute('aria-label', it ? `${it.name}, ${RARITY[it.rarity]!.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}` : slot >= 0 ? `${SLOT_NAMES[slot]!}: ${UI.slotEmpty}` : UI.slotEmpty);
     }
-    this.box.className = `slot ${it ? RARITY[it.rarity]!.cls : 'empty'}${look.price !== undefined ? ' priced' : ''}`;
+    this.box.className = `lk-cell ${it ? RARITY_CLASS[it.rarity] : 'empty'}`;
     this.el.classList.toggle('poor', !!look.poor); this.el.classList.toggle('dim', !!look.dim); this.el.classList.toggle('chosen', !!look.chosen);
   }
 }

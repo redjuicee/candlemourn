@@ -3,8 +3,9 @@ import type { Affix, Item } from '../../game/game.ts';
 import { AFFIXES, HOUSE_UI, type AffixId } from '../../game/text.ts';
 import { keepsakePicture } from '../atlas.ts';
 import { h, screen } from '../dom.ts';
+import { keyCap, RARITY_CLASS } from '../look/look.ts';
 import { beads, change, price } from './parts.ts';
-import { sellPrice } from './money.ts';
+import { sellPrice } from '../../game/keepsakes.ts';
 import { shown } from './sums.ts';
 import { PW, RARITY, SLOT_NAMES } from './words.ts';
 
@@ -14,9 +15,9 @@ const unit = (stat: string) => (AFFIXES[stat as AffixId]?.stat.includes('%') ? '
 
 /** With `compare`, each figure says how it differs from the thing it would replace. */
 export function sheet(it: Item, o: SheetLook): HTMLElement {
-  const r = RARITY[it.rarity]!, el = h('article', `sheet ${r.cls}`);
+  const r = RARITY[it.rarity]!, el = h('article', `sheet lk-tip ${r.cls}`);
   if (o.worn) el.append(h('p', 'ribbon', HOUSE_UI.worn));
-  el.append(h('header', '', h('span', `slot ${r.cls}`, keepsakePicture(it)), h('div', '', h('h4', '', it.name), h('p', 'kind', `${r.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}`), ...(it.steps ? [beads(it.steps)] : []))));
+  el.append(h('header', '', h('span', `lk-cell ${RARITY_CLASS[it.rarity]}`, keepsakePicture(it)), h('div', '', h('h4', `lk-r${it.rarity}`, it.name), h('p', 'kind', `${r.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}`), ...(it.steps ? [beads(it.steps)] : []))));
   const list = h('ul', 'lines'), against = o.against ?? null;
   const row = (a: Affix, by: number, gone: boolean) => {
     const li = h('li', gone ? 'gone' : '', h('span', '', a.text));
@@ -29,9 +30,9 @@ export function sheet(it: Item, o: SheetLook): HTMLElement {
   if (it.effectText) el.append(h('p', 'effect', it.effectText));
   el.append(h('p', 'line', it.line));
   const foot = h('footer');
-  if (o.cost) foot.append(h('span', `cost${o.cost.poor ? ' poor' : ''}`, o.cost.word, price(o.cost.price)));
-  else if (o.worth) foot.append(h('span', 'cost', PW.worth, price(sellPrice(it))));
-  if (o.keys) for (const [k, what] of o.keys) foot.append(h('span', 'key', h('kbd', '', k), what));
+  if (o.cost) foot.append(h('span', `comes${o.cost.poor ? ' poor' : ''}`, o.cost.word, price(o.cost.price, !o.cost.poor)));
+  else if (o.worth) foot.append(h('span', 'comes', PW.worth, price(sellPrice(it))));
+  if (o.keys) for (const [k, what] of o.keys) foot.append(h('span', 'does', keyCap(k), what));
   if (foot.childElementCount) el.append(foot);
   return el;
 }
@@ -47,7 +48,7 @@ export class Tip {
     // Beside the place, on the side with more room; never over it, never off the screen.
     const left = r.left > screen.w - r.right;
     // The sheet of the thing itself always lies next to the pointer.
-    t.classList.toggle('left', left);
+    t.classList.toggle('leftward', left);
     const x = left ? r.left - gap - w : r.right + gap, y = r.top - gap;
     t.style.transform = `translate(${Math.round(Math.max(edge, Math.min(screen.w - w - edge, x)))}px,${Math.round(Math.max(edge, Math.min(screen.h - hh - edge, y)))}px)`;
     if (!this.on) { this.on = true; t.classList.add('on'); }

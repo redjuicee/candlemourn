@@ -15,16 +15,16 @@ import { Rng } from '../core/math.ts';
 import type { View } from '../engine/view.ts';
 import { Health, Loot, Transform } from '../game/components.ts';
 import { spawnFighter } from '../game/damage.ts';
-import type { Affix, Item } from '../game/game.ts';
+import type { Item } from '../game/game.ts';
 import { ModelId, SkillId, type Place } from '../game/ids.ts';
 import { newGame } from '../game/state.ts';
-import { AFFIXES, CHERISHED, FINISHED, ITEMS, INSCRIPTIONS, OSMER, UI, dealFinished, keptName, type AffixId } from '../game/text.ts';
+import { CHERISHED, FINISHED, ITEMS, INSCRIPTIONS, OSMER, UI, dealFinished, type AffixId } from '../game/text.ts';
 import { audioParts, audioPresenter } from '../audio/index.ts';
 import { openTitle, uiParts, uiPresenter } from './index.ts';
 import type { HintId } from './say.ts';
 import { shell } from './shell.ts';
 import { AFFIX_IDS } from '../game/data/items.ts';
-import { afterStrengthen, buyPrice, changePrice, lineChoices, sellPrice, strengthenPrice } from './pages/money.ts';
+import { buyPrice, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
 import type { PotPage } from './pages/pot.ts';
 import type { TalkPage } from './pages/talk.ts';
 
@@ -47,20 +47,11 @@ for (const [id, c] of cost) ps.cost[id] = c;
 for (const [id, m] of [[SkillId.Censer, 4], [SkillId.Vigil, 12], [SkillId.Snuff, 6], [SkillId.Dawnfall, 30], [SkillId.Chrism, 8], [SkillId.Wickstep, 5]]) ps.cooldownMax[id!] = m!;
 lv.place = place; lv.lampsLit = n('lamps', 1); lv.seconds = 641; lv.kills = 187;
 
-const statOf: [AffixId, number][] = [['damage', 12], ['fire', 9], ['health', 25], ['armour', 6], ['speed', 5], ['flameMax', 15], ['flameGain', 10], ['light', 8], ['critical', 4], ['cooldown', 7], ['chrism', 20]];
-const SLOT = { snuffer: 0, shroud: 1, lantern: 2, ring: 3, hood: 4, gloves: 5, boots: 6, brooch: 7 };
-const affix = (): Affix => { const [stat, v] = pick(statOf), value = Math.max(1, Math.round(v * (0.5 + rng.next()))); return { stat, value, text: AFFIXES[stat].stat.replace('#', String(value)) }; };
-function item(rarity: number): Item { const it = made(rarity); it.first = it.affixes.map((a) => a.value); return it; }
-function made(rarity: number): Item {
-  if (rarity === 2) { const c = pick(CHERISHED); return { name: c.name, slot: SLOT[c.slot], rarity, level: 4, line: c.flavour, affixes: [affix()], effect: c.effect, effectText: c.effectText, score: 40 + rng.next() * 20, base: c.id, steps: 0, changed: 0, first: [] }; }
-  const b = pick(ITEMS), a = rarity ? [affix(), affix()].filter((x, i, l) => l.findIndex((y) => y.stat === x.stat) === i) : [];
-  return { name: rarity ? keptName(b.name, a[0]!.stat as AffixId, a[1]?.stat as AffixId | undefined) : b.name, slot: SLOT[b.slot], rarity, level: 3, line: b.flavour, affixes: a, effect: null, effectText: '', score: rarity ? 22 + rng.next() * 20 : 8 + rng.next() * 8, base: b.id, steps: 0, changed: 0, first: [] };
-}
+const item = (rarity: number): Item => rollItem(rng, pick(rarity === 2 ? CHERISHED : ITEMS), rarity, 1 + Math.floor(rng.next() * 4));
 const floor: Item[] = [];
 shell.lootItem = (i) => floor[i];
 const inBag = state === 'trade-full' ? 20 : n('bag', 13);
-const steps = (it: Item, k: number) => { for (let i = 0; i < k; i++) coat(it); return it; };
-function coat(it: Item) { it.affixes = afterStrengthen(it); it.steps++; it.score = Math.round(it.score * 1.06); }
+const steps = (it: Item, k: number) => { for (let i = 0; i < k; i++) strengthenItem(it); return it; };
 const inSlot = (slot: number, rarity: number) => { let it = item(rarity); while (it.slot !== slot) it = item(rarity); return it; };
 for (let i = 0; i < inBag; i++) ps.bag.push(steps(item(i % 4 === 0 ? 0 : i === 3 || i === 6 ? 2 : 1), i === 2 ? 2 : 0));
 for (let s = 0; s < 8; s++) if (s !== n('bare', 5)) ps.equipped[s] = steps(inSlot(s, s === 4 || s === 2 ? 2 : 1), s === 2 ? 3 : s === 0 ? 1 : 0);
@@ -82,8 +73,8 @@ Object.assign(g.commands, {
   buy(who: number, i: number) { const it = home.shelf[who]![i]; if (it && ps.pennies >= buyPrice(it) && put(it, ps.bag, 20)) { ps.pennies -= buyPrice(it); home.shelf[who]!.splice(i, 1); moved(); } },
   buyBack(i: number) { const it = home.soldBack[i]; if (it && ps.pennies >= home.soldFor[i]! && put(it, ps.bag, 20)) { ps.pennies -= home.soldFor[i]!; home.soldBack.splice(i, 1); home.soldFor.splice(i, 1); moved(); } },
   sell: sellOne, sellPlain() { for (let i = ps.bag.length - 1; i >= 0; i--) if (ps.bag[i]!.rarity === 0) sellOne(i); },
-  strengthen(w: number, i: number) { const it = at(w, i); if (it && it.steps < 5 && ps.pennies >= strengthenPrice(it)) { ps.pennies -= strengthenPrice(it); coat(it); moved(); } },
-  change(w: number, i: number, line: number) { const it = at(w, i); if (!it || ps.pennies < changePrice(it)) return; ps.pennies -= changePrice(it); it.changed++; const stat = pick(lineChoices(it)); const v = 14; it.affixes[line] = { stat, value: v, text: AFFIXES[stat].stat.replace('#', String(v)) }; moved(); },
+  strengthen(w: number, i: number) { const it = at(w, i); if (it && it.steps < 5 && ps.pennies >= strengthenPrice(it)) { ps.pennies -= strengthenPrice(it); strengthenItem(it); moved(); } },
+  change(w: number, i: number, line: number) { const it = at(w, i); if (!it || ps.pennies < changePrice(it)) return; ps.pennies -= changePrice(it); changeLine(rng, it, line); moved(); },
   stashPut(i: number) { if (put(ps.bag[i], ps.stash, 32)) { ps.bag.splice(i, 1); moved(); } }, stashTake(i: number) { if (put(ps.stash[i], ps.bag, 20)) { ps.stash.splice(i, 1); moved(); } },
   sort(w: number) { (w === 2 ? ps.stash : ps.bag).sort((a, b) => a.slot - b.slot || b.score - a.score); moved(); },
   leave() { home.talking = 0; },
@@ -122,7 +113,7 @@ function backdrop() {
   }
   p.at(px, 0, pz); c.fillStyle = '#15110f'; c.beginPath(); c.ellipse(p.x, p.y - 40, 22, 52, 0, 0, 7); c.fill();
 }
-const fake = { camera: cam, focusX: px, focusZ: pz, shake() {}, time: null } as unknown as View;
+const fake = { camera: cam, focusX: px, focusZ: pz, shake() {}, time: null, rig: {} } as unknown as View;
 
 const foes: number[] = [];
 const count = state === 'crowd' ? 60 : state.startsWith('boss') || state === 'title' ? 0 : 16;

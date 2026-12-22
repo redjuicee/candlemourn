@@ -27,7 +27,7 @@ export function said(g: Game, id: AffixId, v: number): string {
   switch (id) {
     case 'health': return String(Math.round(Health.max[g.player] ?? 0));
     case 'flameMax': return String(Math.round(g.ps.flameMax));
-    case 'armour': return n ? `\u2212${n}%` : '0%';
+    case 'armour': return `${n}%`;
     case 'cooldown': return n ? `${n}% sooner` : 'on time';
     default: return n ? `+${n}%` : '0%';
   }

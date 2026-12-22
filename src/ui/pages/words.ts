@@ -15,6 +15,6 @@ export const PW = {
 
 /** What each sum is called, short. By affix id. */
 export const SUMS = {
-  damage: 'Damage', fire: 'Fire damage', health: 'Health', armour: 'Damage taken', speed: 'Walking', flameMax: 'Flame', flameGain: 'Flame gained',
+  damage: 'Damage', fire: 'Fire damage', health: 'Health', armour: 'Damage kept off', speed: 'Walking', flameMax: 'Flame', flameGain: 'Flame gained',
   light: 'Light', critical: 'Telling blows', cooldown: 'Skills ready', chrism: 'Chrism heals',
 } as const;

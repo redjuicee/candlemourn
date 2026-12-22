@@ -4,10 +4,12 @@ import { SLOT_COUNT, UiSound } from '../../game/ids.ts';
 import { AFFIXES, HOUSE_UI, NPCS, npcName, type AffixId, type NpcMoment } from '../../game/text.ts';
 import { keepsakePicture } from '../atlas.ts';
 import { h, ready, replay, svg } from '../dom.ts';
+import { RARITY_CLASS } from '../look/look.ts';
 import { settings } from '../settings.ts';
 import { uiSound } from '../shell.ts';
 import { CAMEO, POT, UP } from './drawings.ts';
-import { afterStrengthen, canChange, changePrice, lineChoices, STRENGTHEN, strengthenPrice } from './money.ts';
+import { STRENGTHEN } from '../../game/data/home.ts';
+import { afterStrengthen, canChange, changePrice, lineChoices, strengthenPrice } from '../../game/keepsakes.ts';
 import { Page, type Host } from './page.ts';
 import { beads, button, Cell, grid, outOf, price } from './parts.ts';
 import { greeting, says } from './people.ts';
@@ -18,9 +20,9 @@ const MAUD = 4;
 const kindOf = (s: AffixId) => (s === 'cooldown' ? 'skills ready sooner' : AFFIXES[s].stat.replace(/^\+?#%? /, ''));
 
 export class PotPage extends Page {
-  private readonly said = h('p', 'under said');
+  private readonly said = h('p', 'aside said');
   private readonly worn: Cell[] = []; private readonly bag = grid(Where.Bag, 20, 'bag'); private readonly count = h('span', 'count');
-  private readonly held = h('div', 'held'); private readonly pour = h('i', 'pour'); private readonly hot = h('i', 'hot'); private readonly pic = h('span', 'slot empty'); private readonly name = h('h4'); private readonly kind = h('p', 'kind'); private readonly coats = h('div');
+  private readonly held = h('div', 'held'); private readonly pour = h('i', 'coating'); private readonly hot = h('i', 'hot'); private readonly pic = h('span', 'lk-cell empty'); private readonly name = h('h4'); private readonly kind = h('p', 'kind'); private readonly coats = h('div');
   private readonly coatRows = h('ul', 'coatrows'); private readonly dip: HTMLButtonElement; private readonly dipPrice = h('span'); private readonly dipNote = h('p', 'note');
   private readonly lineRows = h('div', 'linerows'); private readonly melt: HTMLButtonElement; private readonly meltPrice = h('span'); private readonly could = h('p', 'note could');
   private readonly work: HTMLElement; private readonly none = h('p', 'nothing big', HOUSE_UI.choose);
@@ -33,13 +35,13 @@ export class PotPage extends Page {
     for (let s = 0; s < SLOT_COUNT; s++) this.worn.push(new Cell(Where.Worn, s));
     this.dip = button(HOUSE_UI.dip, 'main', () => this.strengthen()); this.dip.append(this.dipPrice);
     this.melt = button(HOUSE_UI.change, 'main', () => this.changeLine()); this.melt.append(this.meltPrice);
-    this.held.append(this.pic, this.pour, this.hot);
+    this.held.append(this.hot, this.pic, h('div', 'pourbox', this.pour));
     this.work = h('div', 'work',
-      h('div', 'job', h('h3', '', HOUSE_UI.strengthen, h('span', 'count', HOUSE_UI.strengthenWhat)), this.coatRows, h('div', 'go', this.dipNote, this.dip)),
-      h('div', 'job', h('h3', '', HOUSE_UI.change, h('span', 'count', PW.chooseLine)), this.lineRows, h('div', 'go', this.could, this.melt)));
-    this.el.append(this.head(h('h2', '', npcName(MAUD, 0)), this.said, h('div', 'face', svg(CAMEO[MAUD]!))),
+      h('div', 'job', h('h3', 'lk-head', HOUSE_UI.strengthen, h('span', 'count', HOUSE_UI.strengthenWhat)), this.coatRows, h('div', 'go', this.dipNote, this.dip)),
+      h('div', 'job', h('h3', 'lk-head', HOUSE_UI.change, h('span', 'count', PW.chooseLine)), this.lineRows, h('div', 'go', this.could, this.melt)));
+    this.el.append(this.head(h('h2', 'lk-title', npcName(MAUD, 0)), this.said, h('div', 'face', svg(CAMEO[MAUD]!))),
       h('div', 'body',
-        h('div', 'hers', h('h3', '', HOUSE_UI.worn), h('div', 'grid worn', ...this.worn.map((c) => c.el)), h('h3', 'second', HOUSE_UI.bag, this.count), this.bag.el),
+        h('div', 'hers', h('h3', 'lk-head', HOUSE_UI.worn), h('div', 'grid worn', ...this.worn.map((c) => c.el)), h('h3', 'lk-head second', HOUSE_UI.bag, this.count), this.bag.el),
         h('div', 'stage', h('div', 'over', this.held, this.name, this.kind, this.coats), svg(POT)),
         h('div', 'jobs', this.none, this.work)));
     // Wax runs down over the picture, sets, and is gone. All of it transforms and opacity.
@@ -68,8 +70,8 @@ export class PotPage extends Page {
     this.count.textContent = outOf(ps.bag.length, ps.bagMax);
     const it = (this.item = this.find());
     this.none.hidden = !!it; this.work.hidden = !it;
-    this.pic.className = `slot ${it ? RARITY[it.rarity]!.cls : 'empty'}`; this.pic.replaceChildren(...(it ? [keepsakePicture(it)] : []));
-    this.name.textContent = it?.name ?? ''; this.kind.textContent = it ? `${RARITY[it.rarity]!.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}` : ''; this.name.className = it ? RARITY[it.rarity]!.cls : '';
+    this.pic.className = `lk-cell ${it ? RARITY_CLASS[it.rarity] : 'empty'}`; this.pic.replaceChildren(...(it ? [keepsakePicture(it)] : []));
+    this.name.textContent = it?.name ?? ''; this.kind.textContent = it ? `${RARITY[it.rarity]!.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}` : ''; this.name.className = it ? `lk-r${it.rarity}` : '';
     this.coats.replaceChildren(...(it ? [beads(it.steps, done === 'strengthened' ? 'big new' : 'big')] : []));
     if (it) { this.drawCoat(it); this.drawLines(it, done === 'changed'); }
     if (done) { this.answer(done); this.moment(done); }
@@ -83,7 +85,7 @@ export class PotPage extends Page {
       if (next) li.append(h('span', `next${next.value > a.value ? '' : ' same'}`, svg(UP), next.text));
       return li;
     }));
-    this.dip.disabled = top; this.dip.hidden = top; this.dip.classList.toggle('poor', !top && poor); this.dipPrice.replaceChildren(...(top ? [] : [price(cost)]));
+    this.dip.disabled = top; this.dip.hidden = top; this.dip.classList.toggle('poor', !top && poor); this.dipPrice.replaceChildren(...(top ? [] : [price(cost, !poor)]));
     this.dipNote.textContent = top ? HOUSE_UI.strengthenFull : poor ? HOUSE_UI.tooPoor : ''; this.dipNote.classList.toggle('bad', !top && poor);
   }
   private drawLines(it: Item, fresh: boolean) {
@@ -93,7 +95,7 @@ export class PotPage extends Page {
       const may = canChange(it, i), b = button('', `pick${i === this.line ? ' on' : ''}${fresh && a.text !== this.was[i] ? ' fresh' : ''}`, () => { this.line = this.line === i ? -1 : i; uiSound(UiSound.Hover); this.drawLines(it, false); });
       b.append(h('i', 'wick'), a.text); b.disabled = !may; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(i === this.line)); return b;
     }));
-    this.melt.hidden = !any; this.melt.disabled = !chosen; this.melt.classList.toggle('poor', poor); this.meltPrice.replaceChildren(price(cost));
+    this.melt.hidden = !any; this.melt.disabled = !chosen; this.melt.classList.toggle('poor', poor); this.meltPrice.replaceChildren(price(cost, !poor));
     this.could.classList.toggle('bad', poor);
     this.could.replaceChildren(...(!any ? [HOUSE_UI.changeNone] : poor ? [HOUSE_UI.tooPoor] : chosen ? [`${PW.could} `, h('b', '', lineChoices(it).map(kindOf).join(', '))] : [HOUSE_UI.changeWhat]));
   }

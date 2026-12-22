@@ -11,7 +11,7 @@ import { PW } from './words.ts';
 
 export class TalkPage extends Page {
   private readonly lines = h('div', 'lines'); private readonly acts = h('div', 'acts'); private readonly on: HTMLButtonElement; private readonly cup: HTMLButtonElement; private readonly tea: HTMLButtonElement;
-  private readonly name = h('h2'); private words: readonly EveningLine[] = []; private n = 0;
+  private readonly name = h('h2', 'lk-title'); private words: readonly EveningLine[] = []; private n = 0;
   constructor(host: Host) {
     super(host, 'pg-talk', 'Ida');
     this.on = button(PW.goOn, 'main', () => this.next()); this.cup = button(PW.openCupboard, 'main', () => { uiSound(UiSound.Open); host.to('cupboard'); }); this.tea = button(PW.drink, '', () => host.close());
