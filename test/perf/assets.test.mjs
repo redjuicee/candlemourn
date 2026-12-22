@@ -82,12 +82,14 @@ test('dungeon kit: every piece is there and under its ceiling', (t) => {
     if (m[1]) { const [first, ...more] = m[1].split('/'); open.push(first, ...more.map((x) => first.replace(/[a-z]$/, x))); } else { const n = Number(/(\d{2,})\s*$/.exec(m[2])?.[1]); for (const p of open) want.set(p, n || Infinity); open = []; }
   }
   assert.ok(want.size > 35, `read only ${want.size} pieces from docs/ART.md`);
-  const nodes = new Map(j.nodes.filter((n) => n.mesh !== undefined).map((n) => [n.name, n]));
+  // A piece is a top node of the file. One with candles holds its mesh as a child, beside its flames.
+  const meshOf = (n) => (n.mesh !== undefined ? n.mesh : (n.children ?? []).map((c) => meshOf(j.nodes[c])).find((m) => m !== undefined));
+  const nodes = new Map(j.scenes[j.scene ?? 0].nodes.map((i) => [j.nodes[i].name, meshOf(j.nodes[i])]));
   let heaviest = 0;
   for (const [name, max] of want) {
-    const n = nodes.get(name);
-    if (!n) { bad.push(`${name} is missing`); continue; }
-    const m = meshInfo(j, j.meshes[n.mesh]);
+    const mesh = nodes.get(name);
+    if (mesh === undefined) { bad.push(`${name} is missing`); continue; }
+    const m = meshInfo(j, j.meshes[mesh]);
     heaviest = Math.max(heaviest, m.triangles);
     if (m.triangles > max * SLACK) bad.push(`${name}: ${m.triangles} triangles, the ceiling is ${max}`);
     for (const a of ['NORMAL', 'TEXCOORD_0', 'TEXCOORD_1', 'COLOR_0']) if (!m.attributes.has(a)) bad.push(`${name}: no ${a}`);

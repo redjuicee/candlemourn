@@ -113,5 +113,12 @@
       "frame"
     ],
     "why": "asks for its two lists on the first frame only"
+  },
+  {
+    "file": "src/audio/bank.ts",
+    "fn": [
+      "put"
+    ],
+    "why": "runs while the sounds are baked; the scan mixes it up with Flames.put, which has the same name"
   }
 ]
