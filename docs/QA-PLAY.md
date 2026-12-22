@@ -37,7 +37,7 @@ They use a real mouse and keyboard and wait in game seconds, so a slow renderer 
 | E4 | A real graphics card, WebGPU, then WebGL 2 | Whole night by hand, 60-enemy fight, first use of each skill | |
 | E5 | A laptop with integrated graphics, low | The same | |
 
-E4 and E5 need a page address that a normal browser can open. Until then smoothness, hitches, sound, and the choice of quality level stay **not judged**.
+E4 plays the public test page, which `.github/workflows/test-page.yml` rebuilds from every new `main` (its `version.txt` names the commit). E1 to E3 need somebody who can start the software renderer. Until E4 and E5 are done, smoothness, hitches, sound, and the choice of quality level stay **not judged**.
 
 ## The plan
 
