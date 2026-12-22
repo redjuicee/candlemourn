@@ -46,6 +46,8 @@ function clod(g: Game, e: number) {
   Brain.aimX[e] = x; Brain.aimZ[e] = z; Mind.t0[e] = t;
   strike(g, e, SkillId.GleanerClod, TelegraphShape.Circle, x, z, 0, 0, a.reach, 0, a.windup + t, a.damage, a.push, true);
   Brain.cd1[e] = rested(g, e, a) + a.windup; clods.next = ctx.time + GLEANER.gap;
+  // One thing after the other: she does not come in under her own clod.
+  Brain.cd0[e] = Math.max(Brain.cd0[e]!, ctx.time + a.windup + t + 0.1);
 }
 function busy(g: Game, e: number, fire: FireProjectile) {
   const phase = attackPhase(e), throws = Mind.skill[e] === SkillId.GleanerClod;

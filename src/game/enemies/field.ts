@@ -92,7 +92,7 @@ function send(g: Game, brains: Query, s: number, x: number, z: number): boolean 
   let best = -1, d2 = GLEANER.look * GLEANER.look;
   for (let i = 0; i < brains.count; i++) {
     const e = brains.ids[i]!;
-    if (Brain.kind[e] !== ModelId.Gleaner || Brain.state[e] !== S.Hunt || Mind.ring[e] === 0 || Mind.ally[e] !== 0 || g.world.has(e, Corpse)) continue;
+    if (Brain.kind[e] !== ModelId.Gleaner || Brain.state[e] !== S.Hunt || Mind.ally[e] !== 0 || g.world.has(e, Corpse)) continue;
     const dx = Transform.x[e]! - x, dz = Transform.z[e]! - z, d = dx * dx + dz * dz;
     if (d < d2 && g.nav.lineClear(Transform.x[e]!, Transform.z[e]!, x, z, 0.3)) { d2 = d; best = e; }
   }

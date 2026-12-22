@@ -5,7 +5,7 @@ import type { AttackSpec, EnemySpec } from './enemies.ts';
 export const GLEANER_SPEC: EnemySpec = {
   name: 'Gleaner', hp: 42, armor: 0, radius: 0.38, mass: 1, xp: 5, poise: 14, stagger: 0.42,
   walk: 1.15, run: 2.9, walkClip: 1.2, runClip: 3.4, turn: 6, notice: -1.5, behind: 0.55,
-  attack: { damage: 11, windup: 0.5, contact: 0.45, recover: 0.4, reach: 1.9, spread: 0.75, push: 1, rest0: 1.1, rest1: 2.2 },
+  attack: { damage: 11, windup: 0.55, contact: 0.45, recover: 0.4, reach: 1.9, spread: 0.75, push: 1, rest0: 1.1, rest1: 2.2 },
   attack2: { damage: 8, windup: 0.55, contact: 0.5, recover: 0.5, reach: 0.95, spread: 0, push: 1, rest0: 6, rest1: 11 },
 };
 /** walk is not used: it stands, or it is on its way. attack brings both arms down, attack2 throws the coat open, and the birds go up round it. */
