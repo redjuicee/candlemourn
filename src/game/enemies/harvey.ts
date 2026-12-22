@@ -426,11 +426,11 @@ function out(g: Game, e: number) {
   if (d < 1) { dx = B.cx - x; dz = B.cz - z; d = Math.sqrt(dx * dx + dz * dz); }
   let ux = dx / d, uz = dz / d;
   // Somebody who hugs the hedge is not worth a cut along the hedge: always some way through the field.
-  for (let q = Math.atan2(dx, dz), i = 0; i < 12 && (!across(x, z, ux, uz, TOP.corn) || chord[1]! < 16); i++) { q = turn(q, Math.atan2(B.cx - x, B.cz - z), 0.1); ux = Math.sin(q); uz = Math.cos(q); }
+  for (let q = Math.atan2(dx, dz), i = 0; i < 12 && (!across(x, z, ux, uz, TOP.corn) || chord[1]! < 12); i++) { q = turn(q, Math.atan2(B.cx - x, B.cz - z), 0.1); ux = Math.sin(q); uz = Math.cos(q); }
   across(x, z, ux, uz, TOP.corn);
   const far = Math.max(1, chord[1]!), t = roundOf(x + ux * far, z + uz * far), through = --B.passes > 0 && far > 9 && Math.abs(t) <= most() && g.nav.free(x + ux * far, z + uz * far, 0.6);
-  across(x, z, ux, uz, TOP.open);
-  const stop = through ? far : clamp(d + m.past, Math.min(5, chord[1]!), Math.max(1, chord[1]!));
+  // Where he stops he has room round him; along the edge that is halfway.
+  const stop = through ? far : across(x, z, ux, uz, TOP.open) ? clamp(d + m.past, Math.min(5, chord[1]!), chord[1]!) : far / 2;
   across(x, z, ux, uz, TOP.cuts);
   if (!through) B.passes = 0;
   lane[LX] = x; lane[LZ] = z; lane[UX] = ux; lane[UZ] = uz; lane[B0] = 0; lane[B1] = stop; lane[C0] = -0.8; lane[C1] = Math.min(chord[1]!, stop + 2);

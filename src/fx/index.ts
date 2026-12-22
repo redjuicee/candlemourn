@@ -392,7 +392,7 @@ export class Fx implements Presenter {
 
   private onTelegraph(g: Game, i: number) {
     const b = g.events, k = this.wNext, e = b.a[i]!, shape = b.c[i]!, r = b.v[i]!; this.wNext = (k + 1) % WARNINGS;
-    this.wOn[k] = 1; this.wBy[k] = e >= 0 ? g.world.ref(e) : 0; this.wShape[k] = shape; this.wX[k] = this.wOx[k] = b.x[i]!; this.wY[k] = e >= 0 ? Transform.y[e]! : 0; this.wZ[k] = this.wOz[k] = b.z[i]!;
+    this.wOn[k] = 1; this.wBy[k] = e >= 0 ? g.world.ref(e) : 0; this.wShape[k] = shape; this.wX[k] = this.wOx[k] = b.x[i]!; this.wY[k] = e >= 0 && Model.id[e] !== ModelId.Harvey /* stoops in the corn: the floor is where it was */ ? Transform.y[e]! : 0; this.wZ[k] = this.wOz[k] = b.z[i]!;
     let dx = b.dx[i]!, dz = b.dz[i]!;
     const l = Math.sqrt(dx * dx + dz * dz);
     if (l > 1e-4) { dx /= l; dz /= l; } else { dx = 0; dz = 1; }
