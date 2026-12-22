@@ -250,4 +250,4 @@ async function boot() {
   await renderer.setAnimationLoop(frame);
 }
 
-boot().catch((e: unknown) => { console.error(e); title.fail(`The candle would not light: ${e instanceof Error ? e.message : String(e)}`); (window as unknown as { __cmError: string }).__cmError = String(e instanceof Error ? e.stack : e); });
+boot().catch((e: unknown) => { console.error(e); void title.broke(); (window as unknown as { __cmError: string }).__cmError = String(e instanceof Error ? e.stack : e); });

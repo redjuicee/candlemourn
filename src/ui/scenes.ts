@@ -3,7 +3,7 @@ import { UiSound } from '../game/ids.ts';
 import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, LAST_NAMES, MOURNER_SAYS, OSMER, UI } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay } from './dom.ts';
 import { paper } from './paper.ts';
-import { NAME } from './say.ts';
+import { BROKEN, NAME } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 import { settings } from './settings.ts';
 
@@ -33,7 +33,7 @@ export class Death {
   hide() { if (!this.open) return; this.open = false; this.on.set(false); this.el.inert = true; this.button.blur(); }
   key(e: KeyboardEvent) { if (this.open && (e.code === 'Enter' || e.code === 'Space')) { this.button.click(); e.preventDefault(); return true; } return this.open; }
   /** Dimmed while a press would still do nothing. */
-  private wait(v: boolean) { this.early.set(v); this.button.setAttribute('aria-disabled', String(v)); }
+  private wait(v: boolean) { this.early.set(v); this.button.setAttribute('aria-disabled', v ? 'true' : 'false'); }
   frame(dt: number) { if (this.open) { this.age += dt; if (this.age >= UP_AFTER && this.early.value) { this.wait(false); this.button.focus({ preventScroll: true }); } } }
 }
 
@@ -163,6 +163,16 @@ export class Ending {
   }
 }
 
+/** Whether this browser has any 3D at all. */
+async function canDraw() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (gl) { gl.getExtension('WEBGL_lose_context')?.loseContext(); return true; }
+    const gpu = (navigator as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
+    return !!(await gpu?.requestAdapter());
+  } catch { return false; }
+}
+
 /** The middle of the painted flame, as shares of the lettering's width and height (atlas.json, title.flame). */
 const FLAME_X = 39.1, FLAME_Y = 29.1;
 
@@ -211,5 +221,7 @@ export class Title {
     this.started = true; this.el.classList.add('done'); document.body.classList.remove('atdoor');
     setTimeout(() => { cancelAnimationFrame(this.raf); this.el.remove(); }, 1200);
   }
+  /** Something stopped the game from starting. Says why in words; the error itself belongs in the console. */
+  async broke() { this.fail((await canDraw()) ? BROKEN : UI.noGraphics); }
   fail(text: string = UI.noGraphics) { if (this.text) this.text.textContent = text; this.el.classList.add('failed'); }
 }

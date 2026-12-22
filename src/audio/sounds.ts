@@ -67,8 +67,8 @@ export const SOUNDS = S({
   /** A pin dropping out of the candle: a quarter of your wax is gone. */
   pin: { len: 0.7, takes: 2, loud: -28, prio: 6, room: 0.3, make(b) { [0, 0.13, 0.21, 0.26].forEach((t, i) => b.modes({ t, f: [3720, 6100, 8350], g: [1, 0.55, 0.3], d: 0.16 / (1 + i * 0.5), gain: 0.6 / (1 + i * 1.1), spread: 0.03 })); } },
   low: { len: 0.6, takes: 1, loud: -27, prio: 4, make(b) { thud(b, 0, 46, 0.14, 1); thud(b, 0.19, 42, 0.16, 0.7); } },
-  footStone: { len: 0.2, takes: 4, loud: -36, prio: 2, room: 0.25, make(b) { thud(b, 0, 92, 0.05, 0.9); b.noise({ a: 0.002, d: 0.05, type: 'bp', f0: b.vary(1900, 0.2), f1: 1000, q: 0.8, gain: 0.55 }).noise({ t: 0.03, a: 0.01, d: 0.07, type: 'hp', f0: 3000, gain: 0.12 }); } },
-  footWax: { len: 0.24, takes: 4, loud: -36, prio: 2, room: 0.15, make(b) { thud(b, 0, 80, 0.06, 1); b.noise({ a: 0.006, d: 0.07, type: 'lp', f0: 800, f1: 300, gain: 0.7 }).tone({ t: 0.07, a: 0.01, d: 0.05, f0: b.vary(280, 0.2), f1: 620, gain: 0.16 }); } },
+  footStone: { len: 0.2, takes: 4, loud: -28.5, prio: 2, room: 0.25, make(b) { thud(b, 0, 92, 0.05, 0.6); b.noise({ a: 0.002, d: 0.05, type: 'bp', f0: b.vary(1700, 0.2), f1: 900, q: 0.8, gain: 0.75 }).noise({ t: 0.03, a: 0.01, d: 0.07, type: 'hp', f0: 3000, gain: 0.12 }); } },
+  footWax: { len: 0.24, takes: 4, loud: -28.5, prio: 2, room: 0.15, make(b) { thud(b, 0, 80, 0.06, 1); b.noise({ a: 0.006, d: 0.07, type: 'lp', f0: 800, f1: 300, gain: 0.7 }).tone({ t: 0.07, a: 0.01, d: 0.05, f0: b.vary(280, 0.2), f1: 620, gain: 0.16 }); } },
 
   // ---------------------------------------------------------------- hits, by what was hit
   hitWax: { len: 0.34, takes: 4, loud: -19, prio: 5, room: 0.12, make(b) { thud(b, 0, 96, 0.11, 1); waxCrack(b, 0, 0.75); b.drive(1.3); } },
@@ -111,7 +111,7 @@ export const SOUNDS = S({
   sweepIron: { len: 0.95, takes: 2, loud: -18, prio: 6, room: 0.3, make(b) { b.noise({ a: 0.34, d: 0.5, type: 'lp', f0: 160, f1: 620, f2: 200, q: 1.4, gain: 1.3 }).noise({ a: 0.2, d: 0.6, type: 'bp', f0: 1800, f1: 1400, q: 6, gain: 0.22 }); b.links(0.1, 0.6, 9, 0.15, 0.4); } },
 
   // ---------------------------------------------------------------- Osmer
-  osmerSweep: { len: 1.6, takes: 2, loud: -15, prio: 7, room: 0.4, make(b) { b.noise({ a: 0.55, d: 0.9, type: 'lp', f0: 200, f1: 900, f2: 240, q: 1, gain: 1.6 }).noise({ t: 0.3, a: 0.3, d: 0.6, type: 'bp', f0: 1500, f1: 2600, f2: 1200, q: 0.8, gain: 0.25 }); bubbles(b, 0.4, 0.9, 20, 0.4); } },
+  osmerSweep: { len: 1.6, takes: 2, loud: -15, prio: 7, room: 0.4, make(b) { b.throat({ a: 0.7, d: 0.35, f0: 98, f1: 175, vowel: V.oo, vowel2: V.oh, buzz: 0.7, air: 0.5, gain: 0.8 }).noise({ a: 0.8, d: 0.7, type: 'lp', f0: 200, f1: 900, f2: 240, q: 1, gain: 1.6 }).noise({ t: 0.5, a: 0.35, d: 0.5, type: 'bp', f0: 1500, f1: 2600, f2: 1200, q: 0.8, gain: 0.25 }); bubbles(b, 0.4, 0.9, 20, 0.4); } },
   /** Before the floor opens: a long breath in, a chord sliding up, wax coming to the boil. It stops where the blow lands (at 1.25). */
   osmerRise: { len: 1.3, takes: 1, gap: 0.5, loud: -15, prio: 9, room: 0.35, make(b) {
     b.throat({ a: 1.05, hold: 0.15, d: 0.08, f0: 147, f1: 294, vowel: V.oo, vowel2: V.ah, buzz: 0.6, air: 0.6, gain: 1 }).throat({ a: 1.05, hold: 0.15, d: 0.08, f0: 220, f1: 466, vowel: V.oh, vowel2: V.ah, buzz: 0.6, air: 0.3, gain: 0.6 });

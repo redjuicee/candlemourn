@@ -6,6 +6,7 @@ import { Clip, ModelId, SkillId } from '../../src/game/ids.ts';
 import { Ev, HitFlag } from '../../src/core/events.ts';
 import { Button } from '../../src/game/game.ts';
 import { DEATH_LINES, ENDING, UI } from '../../src/game/text.ts';
+import { NAME } from '../../src/ui/say.ts';
 
 const DT = 1 / 60, KEYS = { q: 'Censer', w: 'Vigil', e: 'Snuff', r: 'Dawnfall', right: 'Lance' };
 const COST = { Lance: 12, Censer: 9, Vigil: 25, Snuff: 18, Dawnfall: 100 }, HOLD = { Lance: 0.45, Censer: 0.6, Vigil: 0.6, Snuff: 0.8, Dawnfall: 1.2 };
@@ -15,7 +16,7 @@ export class StandIn {
   has(b) { return this.bugs.has(b); }
   night() {
     this.time = 0; this.ev = []; this.held = {}; this.ptr = { x: 20, z: 20 }; this.p = { x: 20, z: 20, hp: 100, act: null, actT: 0, dash: 0 };
-    this.flame = 60; this.chrism = 3; this.steps = 2; this.unlocked = new Set(['Lance']); this.lamp = { x: 60, z: 20, lit: false, progress: 0 }; this.kills = 0; this.phase = 0; this.level = 'playing'; this.arena = true; this.naming = 0; this.gutter = 0;
+    this.flame = 60; this.chrism = 3; this.steps = 2; this.unlocked = new Set(['Lance']); this.lamp = { x: 60, z: 20, lit: false, progress: 0 }; this.kills = 0; this.phase = 0; this.level = 'playing'; this.arena = true; this.naming = 0; this.said = false; this.gutter = 0;
     this.foes = [[1, 'TallowedA', 35], [2, 'Wickhound', 50], [3, 'Chandler', 80], [4, 'Tollman', 100]].map(([e, m, x]) => ({ e, model: ModelId[m], x, z: 40, hp: 50, max: 50, t: 0, seen: false, warned: 0 }));
     this.screen = 'play';
   }
@@ -40,7 +41,8 @@ export class StandIn {
     }
     const L = this.lamp; if (!L.lit && Math.hypot(L.x - p.x, L.z - p.z) < 3) { L.progress += DT / 2; if (L.progress >= 1) L.lit = true; }
     if (!this.phase && Math.hypot(200 - p.x, 200 - p.z) < 10) { this.phase = 1; this.foes.push({ e: 9, model: ModelId.Osmer, x: 200, z: 200, hp: 1000, max: 1000, t: -1e9, seen: true }); }
-    if (this.naming && (this.naming += DT) > 4) this.screen = 'ask';
+    // He asks; she has to be named; only then can the candle be put out.
+    if (this.naming && (this.naming += DT) > 4) this.screen = this.said || this.has('unnamed') ? 'ask' : 'word';
   }
   hurt(f, v) {
     f.hp -= v;
@@ -65,7 +67,7 @@ export class StandIn {
       input: { aimX: this.ptr.x + (this.has('aimOff') ? 0.6 : 0), aimZ: this.ptr.z, hover: 0, held: (this.held.left ? Button.Move : 0) | (this.held.q ? Button.Censer : 0) },
       foes: this.foes.map((f) => ({ ...f })), boss: this.phase ? 9 : 0, bossPhase: this.phase, start: { x: 20, z: 20 }, bossAt: { x: 200, z: 200 },
       view: { w: this.size[0], h: this.size[1], aspect: this.has('squash') ? 16 / 9 : this.size[0] / this.size[1] }, focus: 'view',
-      visible: { title: UI.start, play: '', pause: UI.resume, dead: `${this.has('lampLine') ? DEATH_LINES[6] : DEATH_LINES[0]}\n${UI.getUp}`, ask: ENDING.prompt, end: ENDING.again }[this.screen],
+      visible: { title: UI.start, play: '', pause: UI.resume, dead: `${this.has('lampLine') ? DEATH_LINES[6] : DEATH_LINES[0]}\n${UI.getUp}`, word: NAME, ask: ENDING.prompt, end: ENDING.again }[this.screen],
     };
   }
   async events(since = 0) { return this.ev.filter((e) => e.t > since); }
@@ -98,6 +100,7 @@ export class StandIn {
   async pressText(text) {
     if (text === UI.start) this.screen = 'play';
     if (text === UI.getUp) { this.p.hp = 100; this.level = 'playing'; this.screen = 'play'; if (!this.has('upHere')) { this.p.x = this.p.z = 20; } }
+    if (text === NAME && this.screen === 'word') { this.said = true; this.naming = DT; this.screen = 'play'; }
     if (text === ENDING.prompt) { this.level = 'ended'; this.screen = 'end'; this.naming = 0; }
     if (text === ENDING.again) { const k = this.kills; this.night(); if (this.has('keeps')) this.kills = k; }
   }

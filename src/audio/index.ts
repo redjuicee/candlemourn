@@ -301,10 +301,10 @@ export class Sound implements Presenter {
       case SkillId.WaxLob: m.playAt(N.lob, x, z); break;
       case SkillId.LadleSwipe: m.playAt(N.swipeWax, x, z, 1, 0.9, before(now, lands, 0.14)); break;
       case SkillId.TollSlam: if (shape !== TelegraphShape.Ring) this.big(m, N.slamRise, x, z, now, lands, 1); break;
-      case SkillId.TollSweep: this.big(m, N.sweepIron, x, z, now, lands, 0.4); break;
-      case SkillId.OsmerSweep: this.big(m, N.osmerSweep, x, z, now, lands, 0.6); break;
+      case SkillId.TollSweep: this.big(m, N.sweepIron, x, z, now, lands, 0.5); break;
+      case SkillId.OsmerSweep: this.big(m, N.osmerSweep, x, z, now, lands, 0.9); break;
       case SkillId.OsmerFloor: if (shape !== TelegraphShape.Ring) this.big(m, N.osmerRise, x, z, now, lands, 1.25); break;
-      case SkillId.OsmerReach: this.big(m, N.osmerReach, x, z, now, lands, 0.5); break;
+      case SkillId.OsmerReach: this.big(m, N.osmerReach, x, z, now, lands, 0.7); break;
       case SkillId.OsmerFrenzy: this.big(m, N.osmerGasp, x, z, now, lands, 0.6); break;
       default:
     }
