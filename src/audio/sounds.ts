@@ -2,7 +2,7 @@
  * Every effect in the game as a short recipe. Nothing here plays anything: `bake` returns samples.
  * `loud` is the loudest 50 ms in dBFS after baking, so the balance of the whole game reads down one column.
  */
-import { Bench, bowed, finish, hum, midi, roomImpulse } from './dsp.ts';
+import { Bench, bowed, finish, hum, midi, plucked, roomImpulse } from './dsp.ts';
 
 export interface SoundSpec {
   /** Seconds. */
@@ -162,10 +162,53 @@ export const SOUNDS = S({
   uiClose: { len: 0.35, takes: 2, loud: -30, prio: 5, make(b) { b.noise({ a: 0.03, d: 0.2, type: 'bp', f0: 3400, f1: 1300, q: 0.7, gain: 1, flutter: 0.5, rate: 40 }); thud(b, 0.13, 110, 0.05, 0.6); } },
   uiEquip: { len: 0.5, takes: 2, loud: -25, prio: 5, make(b) { b.noise({ a: 0.03, d: 0.14, type: 'bp', f0: 700, f1: 1500, q: 0.8, gain: 0.8 }); ironOn(b, 0.1, 980, 0.12, 0.25); thud(b, 0.1, 120, 0.07, 0.8); } },
   title: { len: 3.2, takes: 1, loud: -20, prio: 9, room: 0.7, make(b) { thud(b, 0, 70, 0.4, 1); b.scatter(0.05, 0.9, 18, (t, p) => b.modes({ t, f: [150 + p * 60, 410], d: 0.06, gain: 0.35, spread: 0.05 })); b.noise({ t: 0.1, a: 0.5, d: 1.9, type: 'lp', f0: 240, f1: 480, f2: 200, gain: 0.7 }); } },
+  // ---------------------------------------------------------------- the Late House. New sounds go at the end: the place in this list is the seed.
+  /** One penny landing in a pocket with others in it. Many of them are many quiet ones. */
+  penny: { len: 0.32, takes: 7, gap: 0.045, loud: -34, prio: 1, room: 0.08, make(b) { const f = b.vary(2350, 0.17); b.modes({ f: [f, f * 1.62, f * 2.74], g: [1, 0.6, 0.25], d: [0.07, 0.05, 0.03], gain: 0.5, spread: 0.02 }); b.modes({ t: 0.035 + b.rng.next() * 0.03, f: [f * 1.06, f * 1.7], d: 0.035, gain: 0.22 }); b.noise({ a: 0.001, d: 0.025, type: 'bp', f0: 900, q: 0.8, gain: 0.3 }); } },
+  /** A chest, or Osmer: a purse poured out. */
+  purse: { len: 1.2, takes: 2, gap: 0.5, loud: -27, prio: 5, room: 0.15, make(b) { b.scatter(0, 0.75, 20, (t, p) => { const f = b.vary(2300, 0.3); b.modes({ t, f: [f, f * 1.6, f * 2.7], g: [1, 0.6, 0.25], d: [0.08, 0.05, 0.03], gain: 0.4 * (1 - p * 0.5) }); }); b.noise({ a: 0.05, d: 0.5, type: 'bp', f0: 1500, f1: 800, q: 0.7, gain: 0.25, flutter: 0.8, rate: 40 }); thud(b, 0.02, 150, 0.06, 0.4); } },
+  /** Counted out on a wooden counter, one, two, and the rest pushed over. */
+  coins: { len: 0.8, takes: 3, loud: -26, prio: 5, room: 0.12, make(b, k) {
+    [0, 0.12 + k * 0.01, 0.23, 0.31, 0.37].slice(0, 4 + (k % 2)).forEach((t, i) => { const f = b.vary(2050, 0.12); b.modes({ t, f: [f, f * 1.61, f * 2.72], g: [1, 0.55, 0.2], d: [0.09, 0.06, 0.03], gain: 0.5 / (1 + i * 0.12) }); b.modes({ t, f: [240, 610], d: 0.04, gain: 0.4 }); });
+    b.noise({ t: 0.42, a: 0.04, d: 0.16, type: 'bp', f0: 1900, f1: 1100, q: 0.8, gain: 0.35, flutter: 0.7, rate: 50 }); } },
+  /** In, and out again, and what runs off it. */
+  dip: { len: 2, takes: 2, loud: -23, prio: 6, room: 0.3, make(b) {
+    b.noise({ a: 0.05, d: 0.32, type: 'lp', f0: 900, f1: 260, gain: 0.9 }).tone({ t: 0.05, a: 0.02, d: 0.2, f0: 190, f1: 95, gain: 0.5 }); bubbles(b, 0.12, 0.5, 9, 0.5);
+    b.noise({ t: 0.55, a: 0.12, d: 0.4, type: 'bp', f0: 400, f1: 950, q: 0.8, gain: 0.5 }); b.scatter(0.85, 0.7, 5, (t) => { const f = b.vary(620, 0.3); b.tone({ t, a: 0.004, d: 0.06, f0: f, f1: f * 1.8, glide: 0.8, gain: 0.3 }); });
+    [62, 69, 74].forEach((n, i) => b.tone({ t: 0.62 + i * 0.09, a: 0.06, d: 1.1, f0: midi(n), gain: 0.12 / (1 + i * 0.3) })); } },
+  /** The same pot, and something comes out that did not go in. */
+  dipChange: { len: 2.2, takes: 2, loud: -23, prio: 6, room: 0.4, make(b) {
+    b.noise({ a: 0.05, d: 0.32, type: 'lp', f0: 760, f1: 240, gain: 0.9 }).tone({ t: 0.05, a: 0.02, d: 0.22, f0: 170, f1: 84, gain: 0.5 }); bubbles(b, 0.1, 0.8, 16, 0.55);
+    glass(b, 0.62, 65, 0.7, 0.32); glass(b, 0.86, 64, 0.7, 0.32); glass(b, 1.1, 69, 1, 0.4); b.noise({ t: 0.6, a: 0.3, d: 0.5, type: 'bp', f0: 700, f1: 1700, q: 0.9, gain: 0.3 }); } },
+  /** The cupboard: a latch, a hinge, cloth on a shelf, and shut. */
+  cupboard: { len: 0.95, takes: 3, loud: -27, prio: 5, room: 0.15, make(b) {
+    b.modes({ f: [980, 2210], d: 0.035, gain: 0.35 }); const f = b.vary(290, 0.15); b.scatter(0.05, 0.22, 11, (t, p) => b.modes({ t, f: [f * (1 + p * 0.3), f * 2.6], g: [1, 0.4], d: 0.028, gain: 0.3, spread: 0.01 }));
+    b.noise({ t: 0.26, a: 0.04, d: 0.14, type: 'bp', f0: 750, f1: 420, q: 0.7, gain: 0.45 }); thud(b, 0.5, 118, 0.08, 0.9); b.modes({ t: 0.5, f: [205, 470, 890], d: 0.07, gain: 0.45 }); b.modes({ t: 0.54, f: [1020, 2300], d: 0.03, gain: 0.2 }); } },
+  /** Home, heard from the wrong side of a door: the latch, the hinge, and the kitchen's own chord. */
+  doorOpen: { len: 3.6, takes: 1, loud: -19, prio: 8, room: 0.45, make(b) {
+    b.modes({ f: [760, 1830, 2900], g: [1, 0.5, 0.2], d: 0.06, gain: 0.5 }); thud(b, 0.01, 130, 0.07, 0.6); b.scatter(0.14, 0.75, 26, (t, p) => b.modes({ t, f: [230 + p * 95, 610 + p * 200], g: [1, 0.35], d: 0.035, gain: 0.26 * (1 - p * 0.4), spread: 0.015 }));
+    b.noise({ t: 0.25, a: 0.5, d: 1.5, type: 'lp', f0: 300, f1: 900, f2: 380, gain: 0.6 }); [50, 57, 62, 66, 69].forEach((n, i) => { for (const s of [0.9985, 1.0015]) b.tone({ t: 0.35 + i * 0.07, a: 0.5, hold: 0.3, d: 2.2, f0: midi(n) * s, gain: 0.1 / (1 + i * 0.16) }); }); b.crackle(0.8, 2.2, 14, 0.1); } },
+  /** Half a second between the cold and the warm. */
+  doorPass: { len: 1.7, takes: 2, loud: -20, prio: 8, room: 0.4, make(b) {
+    b.noise({ a: 0.22, d: 0.7, type: 'bp', f0: 320, f1: 1500, f2: 480, q: 0.7, gain: 1 }).noise({ a: 0.16, d: 0.5, type: 'lp', f0: 220, f1: 420, gain: 0.7 }); [62, 66, 69, 74].forEach((n, i) => b.tone({ t: 0.16 + i * 0.035, a: 0.12, d: 1.2, f0: midi(n), gain: 0.13 / (1 + i * 0.25) })); thud(b, 0.5, 120, 0.09, 0.5); b.modes({ t: 0.52, f: [700, 1720], d: 0.045, gain: 0.25 }); } },
+  /** Everything she was carrying, all at once, on stone. */
+  bundleFall: { len: 0.9, takes: 2, loud: -22, prio: 7, room: 0.35, make(b) { b.noise({ a: 0.01, d: 0.16, type: 'lp', f0: 700, f1: 260, gain: 1 }); thud(b, 0.01, 90, 0.12, 0.9); b.scatter(0.04, 0.4, 7, (t, p) => { const f = b.vary(1300, 0.4); b.modes({ t, f: [f, f * 1.7], d: 0.08, gain: 0.2 * (1 - p * 0.6) }); }); } },
+  bundleGot: { len: 1.5, takes: 1, loud: -21, prio: 7, room: 0.3, make(b) { b.noise({ a: 0.04, d: 0.22, type: 'bp', f0: 520, f1: 1100, q: 0.7, gain: 0.8 }).noise({ t: 0.16, a: 0.02, d: 0.12, type: 'bp', f0: 1500, f1: 700, q: 0.9, gain: 0.5 }); [57, 62, 66, 69].forEach((n, i) => glass(b, 0.14 + i * 0.085, n, 0.95, 0.42)); } },
+  footWood: { len: 0.24, takes: 5, loud: -29, prio: 2, room: 0.1, make(b) { thud(b, 0, 104, 0.06, 0.9); const f = b.vary(260, 0.12); b.modes({ f: [f, f * 2.3, f * 3.9], g: [1, 0.4, 0.15], d: 0.05, gain: 0.4 }); b.noise({ a: 0.003, d: 0.05, type: 'bp', f0: 1100, q: 0.8, gain: 0.35 }); } },
+  /** Four people saying good evening, without the words. Low and tired, brisk, through the nose, level. */
+  idaMurmur: { len: 1.5, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 176, [[0, 0.26, V.eh, V.ah, 1], [0.34, 0.2, V.ah, V.oh, 0.94], [0.6, 0.5, V.oh, V.mm, 0.82]], k, 0.5, 0.32); } },
+  bessMurmur: { len: 1.1, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 222, [[0, 0.13, V.eh, V.eh, 1], [0.17, 0.12, V.ah, V.eh, 1.08], [0.33, 0.13, V.oh, V.ah, 0.98], [0.5, 0.26, V.ah, V.mm, 0.86]], k, 0.24, 0.42); } },
+  tobitMurmur: { len: 1.2, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 124, [[0, 0.16, V.oh, V.eh, 0.94], [0.21, 0.13, V.eh, V.ah, 1.06], [0.4, 0.4, V.oo, V.eh, 1.2]], k, 0.2, 0.62); } },
+  maudMurmur: { len: 1.5, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 192, [[0, 0.2, V.oh, V.oo, 1], [0.27, 0.16, V.ah, V.oh, 0.99], [0.5, 0.2, V.eh, V.oh, 0.98], [0.8, 0.34, V.oo, V.mm, 0.96]], k, 0.34, 0.34); } },
 });
 export type SoundName = keyof typeof SOUNDS;
 export const SOUND_NAMES = Object.keys(SOUNDS) as SoundName[];
 
+/** A few syllables: when, how long, from one vowel to another, how high. Every take leans a little differently. */
+function say(b: Bench, f: number, words: readonly (readonly [number, number, readonly number[], readonly number[], number])[], take: number, air: number, buzz: number) {
+  const up = [1, 1.05, 0.96][take]!, pace = [1, 0.92, 1.1][take]!;
+  words.forEach(([t, d, from, to, h], i) => { const p = f * up * h * (take === 1 && i === words.length - 1 ? 1.1 : 1); b.throat({ t: t * pace + 0.02, a: 0.045, hold: d * 0.45 * pace, d: d * pace * 0.9, f0: b.vary(p, 0.03), f1: b.vary(p * 0.93, 0.03), vowel: from, vowel2: to, air, buzz, gain: 1 / (1 + i * 0.12) }); });
+}
 function bubbles(b: Bench, t0: number, dur: number, n: number, gain: number) {
   b.scatter(t0, dur, n, (t) => { const f = 130 + b.rng.next() * 340, d = 0.03 + b.rng.next() * 0.05; b.tone({ t, a: d * 0.35, d, f0: f, f1: f * 2.1, glide: 1.3, gain: gain * (0.3 + b.rng.next() * 0.7) }); });
 }
@@ -180,9 +223,10 @@ function add(b: Bench, x: Float32Array, gain: number) { for (let i = 0; i < Math
 export const NOTES = {
   /** Long, alone. */ solo: [36, 41, 46, 51, 57, 63], /** Long, three together, low. */ low: [26, 33, 38, 45],
   /** Short strokes. */ short: [26, 33, 38, 45, 51], /** Her. */ hum: [62, 67, 73],
+  /** The one in the Late House, on its nail by the hearth. */ pluck: [38, 45, 52, 58, 64, 70, 76],
 } as const;
 export type Instrument = keyof typeof NOTES;
-const BAND: Record<Instrument, { len: number; loud: number }> = { solo: { len: 5.6, loud: -20 }, low: { len: 7, loud: -20 }, short: { len: 0.85, loud: -20 }, hum: { len: 2.8, loud: -20 } };
+const BAND: Record<Instrument, { len: number; loud: number }> = { solo: { len: 5.6, loud: -20 }, low: { len: 7, loud: -20 }, short: { len: 0.85, loud: -20 }, hum: { len: 2.8, loud: -20 }, pluck: { len: 3.2, loud: -20 } };
 
 export interface Baked { name: string; take: number; data: Float32Array<ArrayBuffer>; extra?: Float32Array<ArrayBuffer> }
 type Job = () => Baked;
@@ -204,7 +248,7 @@ export function jobs(sr: number): Job[] {
   });
   (Object.keys(NOTES) as Instrument[]).forEach((ins) => NOTES[ins].forEach((n, take) => list.push(() => {
     const { len, loud } = BAND[ins], f = midi(n);
-    const x = ins === 'hum' ? hum(sr, f, len, n) : bowed(sr, f, len, n * 31 + 5, ins === 'solo' ? { attack: 0.55, release: 1.6, players: 1 } : ins === 'low' ? { attack: 1.4, release: 2.4, players: 3, bright: 0.7, vib: 0.002 } : { short: true, players: 2, bite: 1.3, attack: 0.02, release: 0.2 });
+    const x = ins === 'hum' ? hum(sr, f, len, n) : ins === 'pluck' ? plucked(sr, f, len, n * 17 + 3) : bowed(sr, f, len, n * 31 + 5, ins === 'solo' ? { attack: 0.55, release: 1.6, players: 1 } : ins === 'low' ? { attack: 1.4, release: 2.4, players: 3, bright: 0.7, vib: 0.002 } : { short: true, players: 2, bite: 1.3, attack: 0.02, release: 0.2 });
     return { name: `@${ins}`, take, data: own(finish(x, sr, loud, 0.95)) };
   })));
   // Skin drums, struck soft and hard.
@@ -221,5 +265,11 @@ export function jobs(sr: number): Job[] {
   });
   // Many flames, seen as sound: a low flutter.
   list.push(() => { const b = new Bench(sr, 9, 77); b.noise({ a: 0.001, hold: 8.9, d: 0.1, type: 'lp', f0: 330, q: 0.6, gain: 1, flutter: 0.92, rate: 11 }).crackle(0, 8.9, 26, 0.1, 1); return { name: '@flame', take: 0, data: own(finish(b.loop(1.5), sr, -24, 0.9, true)) }; });
+  // Rain on a roof, and nearer, on glass. The Late House only.
+  list.push(() => {
+    const b = new Bench(sr, 8, 91); b.noise({ a: 0.001, hold: 7.9, d: 0.1, type: 'lp', f0: 1300, q: 0.5, gain: 0.5, flutter: 0.35, rate: 3 }).noise({ a: 0.001, hold: 7.9, d: 0.1, type: 'hp', f0: 3800, gain: 0.05, flutter: 0.5, rate: 5 });
+    b.scatter(0, 7.9, 150, (t) => { const f = b.vary(1500, 0.5); b.tone({ t, a: 0.001, d: 0.02 + b.rng.next() * 0.02, f0: f, f1: f * 1.4, gain: 0.14 * b.rng.next() * b.rng.next() }); });
+    return { name: '@rain', take: 0, data: own(finish(b.loop(1.2), sr, -26, 0.9, true)) };
+  });
   return list;
 }

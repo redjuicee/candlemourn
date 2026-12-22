@@ -6,16 +6,16 @@ export const RATE = 44100;
 export class Bank {
   /** By index in SOUND_NAMES, then take. */
   readonly sounds: AudioBuffer[][] = SOUND_NAMES.map(() => []);
-  readonly band: Record<Instrument, AudioBuffer[]> = { solo: [], low: [], short: [], hum: [] };
+  readonly band: Record<Instrument, AudioBuffer[]> = { solo: [], low: [], short: [], hum: [], pluck: [] };
   readonly drum: AudioBuffer[] = []; readonly rooms: AudioBuffer[] = [];
-  air: AudioBuffer | null = null; flame: AudioBuffer | null = null;
+  air: AudioBuffer | null = null; flame: AudioBuffer | null = null; rain: AudioBuffer | null = null;
   bytes = 0; failed = 0;
 
   put(b: Baked) {
     const x = new AudioBuffer({ length: b.data.length, sampleRate: RATE, numberOfChannels: b.extra ? 2 : 1 });
     x.copyToChannel(b.data, 0); if (b.extra) x.copyToChannel(b.extra, 1);
     this.bytes += b.data.length * 4 * (b.extra ? 2 : 1);
-    if (b.name === '@air') this.air = x; else if (b.name === '@flame') this.flame = x; else if (b.name === '@drum') this.drum[b.take] = x; else if (b.name === '@room') this.rooms[b.take] = x;
+    if (b.name === '@air') this.air = x; else if (b.name === '@flame') this.flame = x; else if (b.name === '@rain') this.rain = x; else if (b.name === '@drum') this.drum[b.take] = x; else if (b.name === '@room') this.rooms[b.take] = x;
     else if (b.name[0] === '@') this.band[b.name.slice(1) as Instrument][b.take] = x;
     else this.sounds[SOUND_NAMES.indexOf(b.name as SoundName)]![b.take] = x;
   }

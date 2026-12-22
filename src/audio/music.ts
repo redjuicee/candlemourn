@@ -5,6 +5,9 @@
  * is one song in it. It belongs to Linnet, its line has nine notes, and she always lost her place at
  * nine, so whenever a piece of it is heard before the end it stops after the eighth. At the very
  * end it is sung through, and the ninth note is there.
+ *
+ * In the Late House somebody plays it on a small gut-strung thing, all of it, as often as you like,
+ * with the ninth note in its place every time. Nobody has told them that she died.
  */
 import { Rng } from '../core/math.ts';
 import type { Place } from '../game/ids.ts';
@@ -12,7 +15,7 @@ import type { Bank } from './bank.ts';
 import type { Mixer } from './mixer.ts';
 import { NOTES, type Instrument } from './sounds.ts';
 
-export type MusicState = 'none' | 'walk' | 'fight' | 'stair' | 'boss1' | 'boss2' | 'boss3' | 'naming' | 'song' | 'after' | 'dead';
+export type MusicState = 'none' | 'walk' | 'fight' | 'stair' | 'boss1' | 'boss2' | 'boss3' | 'naming' | 'song' | 'after' | 'dead' | 'home';
 export const EIGHTH = 0.345;
 
 /** Her song. Eight notes, long and short by turns, then the ninth, which is held. */
@@ -40,6 +43,8 @@ export class Music {
   /** 0 to 1: how much of a fight it is. */
   heat = 0;
   private readonly m: Mixer; private readonly bank: Bank; private readonly rng: Rng; private readonly out: GainNode; private readonly dark: BiquadFilterNode; private readonly far: GainNode;
+  /** The house has its own way out, so that one can go down while the other comes up. */
+  private readonly home: GainNode; private readonly homeFar: GainNode;
   private next = 0; private step = 0; private bar = 0; private melody = 4; private song = 0; private sinceSong = 0; private rest = 0;
 
   constructor(m: Mixer, bank: Bank, seed = 9) {
@@ -51,16 +56,27 @@ export class Music {
     const floor = ctx.createBiquadFilter(); floor.type = 'lowshelf'; floor.frequency.value = 110; floor.gain.value = -3.5; const wood = ctx.createBiquadFilter(); wood.type = 'peaking'; wood.frequency.value = 1000; wood.Q.value = 0.5; wood.gain.value = 5;
     level.connect(floor); floor.connect(wood); wood.connect(m.musicDuck);
     this.far = ctx.createGain(); this.far.gain.value = 0.75; this.far.connect(m.musicSend);
+    this.home = ctx.createGain(); this.home.gain.value = 0; this.home.connect(this.dark); this.homeFar = ctx.createGain(); this.homeFar.gain.value = 0; this.homeFar.connect(m.musicSend);
   }
 
   set(state: MusicState) {
     if (state === this.state) return;
     const was = this.state; this.state = state;
-    const now = this.m.ctx.currentTime, g = this.out.gain, quiet = state === 'naming' || state === 'dead' || state === 'none';
+    const now = this.m.ctx.currentTime, quiet = state === 'naming' || state === 'dead' || state === 'none';
+    if (state === 'home' || was === 'home') return this.cross(state, now);
+    const g = this.out.gain;
     if (quiet || state === 'song') { g.cancelScheduledValues(now); g.setTargetAtTime(0.0001, now, quiet ? 0.5 : 0.25); g.setTargetAtTime(1, now + (state === 'dead' ? 3.2 : 1.6), 0.6); }
     if (state === 'song') { this.song = 0; this.step = 0; this.bar = 0; this.next = now + 3; }
     else if (was === 'none') { this.step = 0; this.next = now + 0.4; }
     if (state.startsWith('boss')) { this.bar = 0; this.step = 0; }
+  }
+
+  /** Through a door: one kind of music under the other, a second and a half of both. */
+  private cross(to: MusicState, now: number) {
+    const inside = to === 'home', turn = (p: AudioParam, v: number, slow: number) => { p.cancelScheduledValues(now); p.setTargetAtTime(v, now, slow); };
+    turn(this.out.gain, inside ? 0 : 1, inside ? 0.45 : 0.7); turn(this.far.gain, inside ? 0 : 0.75, inside ? 0.45 : 0.7);
+    turn(this.home.gain, inside ? 0.8 : 0, inside ? 0.5 : 0.4); turn(this.homeFar.gain, inside ? 0.3 : 0, inside ? 0.5 : 0.4);
+    this.step = 0; this.bar = 0; this.song = 0; this.next = now + (inside ? 1 : 0.7); this.rest = 1;
   }
 
   /** Writes ahead: everything that starts before `now + ahead`. Call every frame. */
@@ -84,8 +100,8 @@ export class Music {
     const { ctx } = this.m, src = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner();
     src.buffer = buf; src.playbackRate.value = rate; g.gain.value = gain; p.pan.value = pan;
     if (cutoff > 0) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff; f.Q.value = 0.3; src.connect(f); f.connect(g); } else src.connect(g);
-    g.connect(p); p.connect(this.out);
-    const s = ctx.createGain(); s.gain.value = far; p.connect(s); s.connect(this.far);
+    const inside = this.state === 'home'; g.connect(p); p.connect(inside ? this.home : this.out);
+    const s = ctx.createGain(); s.gain.value = far; p.connect(s); s.connect(inside ? this.homeFar : this.far);
     src.start(t);
     if (seconds > 0) { g.gain.setValueAtTime(gain, t + seconds); g.gain.setTargetAtTime(0, t + seconds, 0.14); src.stop(t + seconds + 0.9); }
   }
@@ -101,6 +117,7 @@ export class Music {
   private write(t: number) {
     const { step, bar, rng } = this, st = this.state;
     if (st === 'song') return this.sing(t);
+    if (st === 'home') return this.kitchen(t);
     if (st === 'after') { if (step === 0 && bar % 4 === 0) { this.note('low', 38, t, 0.4); this.note('solo', 54, t + 0.5, 0.12); this.note('solo', 57, t + 1.1, 0.12); } return; }
     if (st === 'dead' || st === 'naming') { if (step === 0 && bar % 3 === 0) this.note('low', st === 'dead' ? 33 : 38, t, 0.32, 0, 0, 0.8, 500); return; }
     if (st === 'stair') {
@@ -141,6 +158,32 @@ export class Music {
       if (step === 0 && bar % 8 === 5) this.fragment(t, 0, 8, 'solo', 0.17, -12, 1.2);
     }
     if (st === 'boss3') { if (step === 0 && bar % 4 === 0) this.fragment(t, (bar / 4) % 4, 8, 'solo', 0.27, 0, 1); if (step === 0) this.note('solo', root + 12, t, 0.12, 0, -0.3, 0.5); }
+  }
+
+  /**
+   * All of it, to the ninth note, by the fire. Twice through, the second time with one bowed string under it,
+   * then a while of nothing but a chord turned over now and then, and again from the start.
+   */
+  private kitchen(t: number) {
+    const { step, rng } = this, bar = this.song % 36, verse = bar < 12 ? 0 : bar >= 14 && bar < 26 ? 1 : -1, soft = rng.range(0.9, 1.08);
+    if (step === 5) this.song++;
+    if (verse < 0) {
+      if (step === 0 && bar % 2 === 0) { const r = bar % 4 === 0 ? 38 : 41; this.note('pluck', r, t, 0.2, 0, -0.15, 0.5); for (let i = 0; i < 3; i++) this.note('pluck', r + [19, 24, 28][i]! + (r === 41 && i === 2 ? -1 : 0), t + (i + 1) * EIGHTH, 0.12 * soft, 0, 0.1 * i, 0.5); }
+      return;
+    }
+    const b = verse ? bar - 14 : bar, line = Math.floor(b / 3), inLine = b % 3, last = line === 3 && inLine === 2, s = SONG[line]!, under = UNDER[line]![inLine]!, third = last || (under !== 38 && under !== 33 && under !== 31) ? 16 : 15;
+    // The thumb: root, then the chord on the way up.
+    if (step === 0) this.note('pluck', under, t, 0.3 * soft, 0, -0.18, 0.4);
+    else if (step === 2 || step === 4) this.note('pluck', under + (step === 2 ? 12 : third), t, 0.11 * soft, 0, -0.1, 0.4);
+    else if (step === 3) this.note('pluck', under + 7, t, 0.15 * soft, 0, -0.14, 0.4);
+    let n = -1, d = 0;
+    if (inLine < 2) { const k = LILT[step]!; if (k >= 0) { n = s[inLine * 4 + k]!; d = k % 2 ? 1 : 2; } } else if (step === 0) { n = s[8]!; d = 5; }
+    if (n < 0) return;
+    // Hands are not clocks.
+    const late = rng.range(0, 0.018);
+    this.note('pluck', n, t + late, (d === 1 ? 0.27 : 0.34) * soft, 0, 0.08, 0.5);
+    if (d === 5) { this.note('pluck', n + (last ? 4 : 7), t + late + 0.05, 0.15, 0, 0.14, 0.5); this.note('pluck', n + 12, t + late + 0.1, 0.12, 0, 0.18, 0.5); }
+    if (verse) this.note('solo', n - 12, t, 0.1, d * EIGHTH * 1.1, 0.25, 0.5, 1700);
   }
 
   /** All of it, twice: first she sings alone, then the strings know it too. */

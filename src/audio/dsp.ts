@@ -208,6 +208,26 @@ export function bowed(sr: number, hz: number, seconds: number, seed: number, opt
   return out;
 }
 
+/** A gut string plucked with a thumb, on something small enough to keep on a kitchen wall. */
+export function plucked(sr: number, hz: number, seconds: number, seed: number): Float32Array {
+  const n = Math.ceil(seconds * sr), out = new Float32Array(n), rng = new Rng(seed), len = sr / hz - (1 - Math.min(0.86, 0.52 + hz / 1300)), size = Math.ceil(len) + 2, line = new Float32Array(size), soft = new Svf(sr, 'lp'); soft.set(Math.min(3400, hz * 7), 0.6);
+  // The thumb: a dull burst, with the comb of being plucked a fifth of the way along.
+  const raw = new Float32Array(size); for (let i = 0; i < size; i++) raw[i] = soft.run(rng.next() * 2 - 1);
+  const k = Math.max(1, Math.round(len * 0.21)); for (let i = 0; i < size; i++) line[i] = raw[i]! - 0.8 * raw[(i + size - k) % size]!;
+  // Longer low, shorter high, the way strings are.
+  const whole = Math.floor(len), part = len - whole, hold = Math.pow(0.001, 1 / (hz * (3.4 * Math.pow(220 / hz, 0.45)))), wood = new Svf(sr, 'bp'), box = new Svf(sr, 'bp'); wood.set(240, 1.6); box.set(520, 1.4);
+  // Thin strings lose their shine more slowly for each time round, or they would be over at once.
+  const keep = Math.min(0.86, 0.52 + hz / 1300); let last = 0, w = 0;
+  for (let i = 0; i < n; i++) {
+    const a = line[(w + size - whole) % size]!, b = line[(w + size - whole - 1) % size]!, x = a + (b - a) * part, y = (x * keep + last * (1 - keep)) * hold; last = x;
+    if (i >= size) line[w] = y; else line[w] = i < whole ? line[w]! : y;
+    w = (w + 1) % size;
+    const s = i / sr, tap = rng.next() * 2 - 1, e = Math.min(1, s / 0.0015) * Math.min(1, (seconds - s) / 0.12);
+    out[i] = (x + wood.run(x) * 0.5 + box.run(x) * 0.25 + tap * 0.12 * Math.exp(-s * 160)) * e;
+  }
+  return out;
+}
+
 /** Somebody humming with her mouth shut, a long way down a corridor. */
 export function hum(sr: number, hz: number, seconds: number, seed: number): Float32Array {
   const n = Math.ceil(seconds * sr), out = new Float32Array(n), rng = new Rng(seed), f = new Svf(sr, 'bp'); f.set(hz * 2.300, 0.7);

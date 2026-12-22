@@ -40,7 +40,7 @@ for (const i of [...ITEMS, ...CHERISHED]) byLine.set(i.flavour, i.id);
 
 export const skillPicture = (id: string) => put(h('i', 'pic'), atlas?.skills[id]);
 export const keepsakePicture = (it: Item) => put(h('i', 'pic'), atlas?.keepsakes[byLine.get(it.line) ?? '']);
-const SLOTS = ['snuffer', 'shroud', 'lantern', 'ring'] as const;
+const SLOTS = ['snuffer', 'shroud', 'lantern', 'ring', 'hood', 'gloves', 'boots', 'brooch'] as const;
 /** One flat shape in the colour of the text, for empty places and small sizes. */
 export const slotMark = () => h('i', 'mark');
 export function setMark(el: HTMLElement, slot: number) { el.hidden = false; put(el, atlas?.slots[SLOTS[slot] ?? '']); }
