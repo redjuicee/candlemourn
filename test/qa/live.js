@@ -28,12 +28,12 @@ window.Q = { ev: [], err: [], paced: false, gaps: [] };
   };
   /** With `Q.paced = true` and the tab in front, frames come when the screen asks for them, and `n` still means sixtieths of a second. */
   const paced = async (n, each) => {
-    let last = 0; const from = await new Promise((ok) => real(ok)); now = Math.max(now, from);
+    let last = 0; const from = await new Promise((ok) => real(ok)), ahead = Math.max(0, now - from); // stepping runs ahead of the clock on the wall; a frame must never lie before the last one
     for (;;) {
       const t = await new Promise((ok) => real(ok)), i = Math.floor((t - from) * 0.06);
       if (last) Q.gaps.push(t - last); last = t;
       if (i >= n || (each && each(i) === false)) return;
-      frame(t);
+      frame(t + ahead);
     }
   };
   Q.step = async (n, each) => { if (Q.paced) return paced(n, each); for (let i = 0; i < n; i++) { if (each && each(i) === false) break; frame(); if (i % 3 === 2) await settle(); } await settle(); };
