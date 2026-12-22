@@ -10,7 +10,7 @@ import { Homing, P, rnd, spread, type Spec } from '../particles.ts';
 import * as R from '../recipes.ts';
 import { GENTLE, OWN_LIGHT } from './colors.ts';
 import { WICK, type Props } from './props.ts';
-import { small } from './small.ts';
+import { burn } from './small.ts';
 
 const SLOTS = 12, There = 1, Taken = 2, Out = 3;
 /** Seconds between one dish and the next when they are set out; the light's way to her; what stays of a dish afterwards. */
@@ -77,6 +77,15 @@ export class Dishes {
     p.burst(R.emberFall, 3, x, y, z, 0.02, 0.3, 0.3);
   }
 
+  /** A dish that waits: its flame, and the invitation, a soft thread of light that is seen over a crowd and a pool on the floor. */
+  private burning(i: number, on: number, own: number) {
+    const { fx } = this, x = this.x[i]!, z = this.z[i]!, held = this.held[i]!, near = 0.75 + 0.6 * held, l = this.light(this.kind[i]!), c = colors[l]!, id = (i * 0.29 + 0.1) % 1, y = WICK * SIZE, q = fx.parts.q, d = fx.decals.q, h = fx.lights.q;
+    q[0] = x; q[1] = y; q[2] = z; q[3] = q[5] = 0; q[6] = 0.15 * own * near; q[7] = 0.46 * own * near * on; q[8] = 1.5; q[9] = id; burn(fx, c);
+    q[1] = y + 0.1; q[4] = 1; q[6] = q[7] = 0.5; q[8] = 0.26 * on * near; q[10] = 0.4; q[11] = 0; fx.parts.put(P.Glow, c);
+    q[1] = 0.2; q[6] = 0.2; q[7] = 2.3; q[8] = 0.42 * on * own; fx.parts.put(P.Beam, c);
+    d[0] = x; d[1] = 0; d[2] = z; d[3] = 1.05 + 0.25 * held; d[4] = 0; d[5] = 1; d[6] = 0; d[7] = (0.13 + 0.1 * held) * on; d[8] = d[9] = 0; d[10] = id; d[11] = 1; fx.decals.lay(D.Glow, c);
+    h[0] = x; h[1] = 0.85; h[2] = z; h[3] = 0.9 * on * near * own; h[4] = 3; fx.lights.keep(7201 + i, c, LightFlag.NoShadow);
+  }
   private show(i: number) {
     const { fx, props } = this, p = fx.parts, age = this.age[i]!, state = this.on[i]!, x = this.x[i]!, z = this.z[i]!, l = this.light(this.kind[i]!), c = colors[l]!, id = (i * 0.29 + 0.1) % 1, t = fx.time, q = props.q;
     if (age < 0) return;
@@ -95,13 +104,7 @@ export class Dishes {
       return;
     }
     if (lit <= 0.02) return;
-    const near = 0.75 + 0.6 * held, own = l > 2 ? 1.2 : 1;
-    small(fx, x, y, z, 0.15 * lit * own * near, 0.46 * lit * own * near, 1.5, id, 0, 0, c);
-    p.show(P.Glow, c, 0.26 * lit * breath * near, x, y + 0.1, z, 0, 1, 0, 0.5, 0.5, id, 0.4);
-    // The invitation: a soft thread of light that is seen over a crowd, a pool on the floor, a mote now and then.
-    p.show(P.Beam, c, 0.42 * lit * breath * own, x, 0.2, z, 0, 1, 0, 0.2, 2.3, id, 0.4);
-    fx.decals.push(D.Glow, x, 0, z, 1.05 + 0.25 * held, 0, 1, 0, c, (0.13 + 0.1 * held) * lit * breath, 0, 0, id);
-    fx.lights.hold(7201 + i, x, 0.85, z, c, 0.9 * lit * breath * near * own, 3, LightFlag.NoShadow);
+    this.burning(i, lit * breath, l > 2 ? 1.2 : 1);
     if (held > 0.01) fx.over.push(D.Progress, x, 0, z, 0.62, 0, 1, 0, c, 1.1, 0.5, held, id);
     if (rnd() < fx.dt * (2.2 + held * 26) * p.share) { const a = rnd() * TAU, r = 0.35 + held * 0.25; p.spawn(motes[l]!, x + Math.cos(a) * r, 0.08, z + Math.sin(a) * r, -Math.cos(a) * r * 0.5, 0.35 + held, -Math.sin(a) * r * 0.5); }
   }

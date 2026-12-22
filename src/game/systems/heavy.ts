@@ -31,17 +31,17 @@ export function heavyFight(size: number, level = 5, from = 9.5): System {
   };
 }
 
-/** Everything of docs/NIGHTS.md that shows, on top of that fight: every kindness that does something by itself, dishes set out, and up to `crowned` of the well-remembered, each with two traits. */
-export function oddNight(crowned = 6): System {
+/** Everything of docs/NIGHTS.md that shows, on top of that fight: every kindness that does something by itself, dishes set out, and up to `crowned` of the well-remembered, each with two traits. `few`: as much of it as somebody has after three lamps, and three of them. */
+export function oddNight(few = false, crowned = few ? 3 : 6): System {
   let all: Query, next = 1;
   /** By body and trait. */
   const fits = new Uint8Array(8 * TRAIT_IDS.length).map((_, i) => (suits(Math.floor(i / TRAIT_IDS.length), i % TRAIT_IDS.length) ? 1 : 0)), fit = (model: number, trait: number) => fits[model * TRAIT_IDS.length + trait] === 1;
-  const kinds = [Kind.chestnuts, Kind.thread, Kind.cobbles, Kind.milk, Kind.elbows, Kind.saidTwice, Kind.chair, Kind.smallLights, Kind.window, Kind.dog, Kind.nettles, Kind.firstFree, Kind.soup, Kind.kindWord];
+  const kinds = few ? [Kind.dog, Kind.smallLights, Kind.cobbles, Kind.window, Kind.thread] : [Kind.chestnuts, Kind.thread, Kind.cobbles, Kind.milk, Kind.elbows, Kind.saidTwice, Kind.chair, Kind.smallLights, Kind.window, Kind.dog, Kind.nettles, Kind.firstFree, Kind.soup, Kind.kindWord];
   return {
     name: 'odd night',
     init(g) { all = g.world.query(Fighter, Brain); next = 1; },
     step(g) {
-      if (g.tick === 5) { for (const k of kinds) for (let i = 0; i < KINDNESS_MOST[k]!; i++) give(g, k); offer(g, g.dungeon.start.x, g.dungeon.start.z, 0, 3, 1); } // alloc-ok: once
+      if (g.tick === 5) { for (const k of kinds) for (let i = 0; i < (few ? 1 : KINDNESS_MOST[k]!); i++) give(g, k); offer(g, g.dungeon.start.x, g.dungeon.start.z, 0, 3, 1); } // alloc-ok: once
       if (g.tick % 30 !== 6) return;
       let n = 0;
       for (let i = 0; i < all.count; i++) if (g.world.has(all.ids[i]!, Elite) && !g.world.has(all.ids[i]!, Corpse)) n++;

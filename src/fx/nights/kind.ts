@@ -189,7 +189,7 @@ export class Kindnesses {
   readonly w = new Float32Array(9);
   private stone(d: number, own: number, on: number, k: number, low: number) {
     const { fx } = this, h = this.w, dx = h[3]!, dz = h[4]!, r = h[6]!, cx = h[0]! + dx * d, cz = h[2]! + dz * d, side = (own - 0.5) * r * 1.2, q = fx.decals.q, f = fx.parts.q;
-    q[0] = cx; q[1] = h[1]!; q[2] = cz; q[3] = r * 1.12; q[4] = 0; q[5] = 1; q[6] = 0; q[7] = 1.9 * k; q[8] = 0.5 * k; q[9] = saturate(h[7]! * 0.1); q[10] = own; q[11] = 1; fx.decals.lay(D.Scorch, HOME);
+    q[0] = cx; q[1] = h[1]!; q[2] = cz; q[3] = r * 1.12; q[4] = 0; q[5] = 1; q[6] = 0; q[7] = 0.8 * k * (0.5 + 0.5 * low); q[8] = 0.3 * k; q[9] = saturate(h[7]! * 0.1); q[10] = own; q[11] = 1; fx.decals.lay(D.Scorch, HERS);
     q[3] = r * 1.25; q[7] = 0.12 * k * low; q[8] = q[9] = 0; fx.decals.lay(D.Glow, HOME);
     f[0] = cx + dz * side + dx * on * 0.5; f[1] = h[1]!; f[2] = cz - dx * side + dz * on * 0.5; f[3] = f[5] = 0; f[6] = 0.12 * k; f[7] = (0.26 + 0.2 * own) * k * (0.5 + 0.5 * low); f[8] = 0.8 * low; f[9] = own; burn(fx, HERS);
   }
