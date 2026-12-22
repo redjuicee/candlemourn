@@ -1,25 +1,29 @@
-import type { Game } from '../game/game.ts';
-import { nextNight, readSave, SAVE_KEY, toSave, type Save } from '../game/save.ts';
+import { SaveTrouble, type Game } from '../game/game.ts';
+import { nextNight, readSave, SAVE_KEY, SAVE_VERSION, SPARE_KEY, toSave, versionOf, type Save } from '../game/save.ts';
 
 /**
- * Where a night is kept between visits: one text in this browser's own storage. The game itself knows
- * nothing of it. Pictures, the speed test and the arena never come here.
+ * Where a night is kept between visits: one text in this browser's own storage, and beside it the last one that could be
+ * read. The game itself knows nothing of it. Pictures, the speed test and the arena never come here.
  */
 const SKIP = 'candlemourn.skip';
+/** Who has the game open: the tab that was opened last. Any other stops writing, so that two never undo each other's evening. */
+const TAB = 'candlemourn.tab';
 /** At most one write in this many milliseconds, however often something changes. */
 const EVERY = 1500;
 /** The page is on its way out with a save already written: nothing may write over it. */
 let leaving = false;
 
+const parse = (s: Save | null) => (s && s.nightsDone >= s.night ? nextNight(s) : s);
 /** What there is, or null. A night that was finished and not followed by another is followed now. */
 export function load(fresh: boolean): Save | null {
   if (fresh) return null;
   try {
-    const s = readSave(localStorage.getItem(SAVE_KEY));
-    return s && s.nightsDone >= s.night ? nextNight(s) : s;
+    const text = localStorage.getItem(SAVE_KEY), s = readSave(text);
+    if (!s) return parse(readSave(localStorage.getItem(SPARE_KEY)));
+    localStorage.setItem(SPARE_KEY, text!);
+    return parse(s);
   } catch { return null; }
 }
-const write = (s: Save) => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch { /* full or forbidden: the night still plays */ } };
 
 /** The page again, without the word that would make it forget. `skip` goes past the title, straight in. */
 function again(skip: boolean) {
@@ -35,22 +39,44 @@ export function skipsTitle(): boolean {
 /** "Begin again from nothing", after it has been asked twice: the first night, with empty hands. */
 export function forgetEverything() {
   leaving = true;
-  try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing was kept, then */ }
+  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SPARE_KEY); } catch { /* nothing was kept, then */ }
   again(false);
 }
 
-/** Writes the game down whenever something worth keeping changed, and once more when the page goes away. */
+/** Writes the game down whenever something worth keeping changed, at once when she goes out, and once more when the page goes away. */
 export class Keeper {
-  private seen: number; private at = -Infinity;
+  private seen = -1; private urgent: number; private at = -Infinity;
   private readonly g: Game;
+  private readonly me = `${Date.now().toString(36)}.${Math.random().toString(36).slice(2, 8)}`;
   constructor(g: Game) {
-    this.g = g; this.seen = g.home.saveVersion;
+    this.g = g; this.urgent = g.home.saveAtOnce;
+    try {
+      if (versionOf(localStorage.getItem(SAVE_KEY)) > SAVE_VERSION) g.home.saveFailed = SaveTrouble.Newer;
+      localStorage.setItem(TAB, this.me);
+    } catch { g.home.saveFailed = SaveTrouble.Full; }
+    window.addEventListener('storage', (e) => { if (e.key === TAB && e.newValue !== null && e.newValue !== this.me) this.fail(SaveTrouble.Elsewhere); });
     addEventListener('pagehide', () => this.now());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.now(); });
     g.commands.restart = () => { this.now(); again(false); };
-    g.commands.nextNight = () => { if (leaving) return; write(nextNight(toSave(g))); again(true); };
+    g.commands.nextNight = () => { if (leaving) return; this.write(nextNight(toSave(g))); again(true); };
+    // The first thing kept is which abbey tonight's is.
+    this.now();
   }
-  now() { if (leaving) return; this.seen = this.g.home.saveVersion; write(toSave(this.g)); }
-  /** Every frame; costs one comparison until there is something to do. */
-  frame(ms: number) { if (this.seen !== this.g.home.saveVersion && ms - this.at > EVERY) { this.at = ms; this.now(); } } // alloc-ok: at most every second and a half, when something was gained, bought or worn
+  /** Said once: the first reason stays, unless another tab has taken over, which nothing here can put right. */
+  private fail(why: SaveTrouble) { const { home } = this.g; if (home.saveFailed === SaveTrouble.None || why === SaveTrouble.Elsewhere) home.saveFailed = why; }
+  private write(s: Save) {
+    const { home } = this.g;
+    if (home.saveFailed === SaveTrouble.Newer || home.saveFailed === SaveTrouble.Elsewhere) return;
+    try {
+      const last = localStorage.getItem(TAB);
+      if (last !== null && last !== this.me) { this.fail(SaveTrouble.Elsewhere); return; }
+      localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    } catch { this.fail(SaveTrouble.Full); /* full or forbidden: the night still plays, and the next change tries again */ }
+  }
+  now() { if (leaving) return; this.seen = this.g.home.saveVersion; this.urgent = this.g.home.saveAtOnce; this.write(toSave(this.g)); }
+  /** Every frame; costs two comparisons until there is something to do. */
+  frame(ms: number) {
+    const { home } = this.g;
+    if (this.urgent !== home.saveAtOnce || (this.seen !== home.saveVersion && ms - this.at > EVERY)) { this.at = ms; this.now(); } // alloc-ok: at most every second and a half, when something was gained, bought or worn, and when she goes out
+  }
 }

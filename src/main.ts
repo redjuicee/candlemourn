@@ -46,9 +46,12 @@ const title = openTitle();
 const progress = (share: number, text: string) => { title.progress(share, text); return new Promise<void>((r) => setTimeout(r, 0)); };
 
 async function boot() {
-  const still = url.has('still'), benching = url.has('bench'), quick = still || benching, bare = still && !benching, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : Math.floor(Math.random() * 1e6) + 1);
+  const still = url.has('still'), benching = url.has('bench'), quick = still || benching, bare = still && !benching;
   /** The arena has no level to play: a room and a crowd of 60 that never runs out. */
   const arena = url.get('scene') === 'arena' || (benching && !url.has('scene'));
+  // A night is kept only when somebody plays it: not for pictures, not for the speed test, not in the arena.
+  // Until it is finished it is the same abbey each time.
+  const keeps = !quick && !arena, kept = keeps ? load(url.has('fresh')) : null, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : kept?.seed || Math.floor(Math.random() * 1e6) + 1);
   const lights = new LightGrid();
   const plan = benchPlan(url);
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
@@ -79,8 +82,7 @@ async function boot() {
   await progress(0.15, 'Digging out the stairs');
   const { dungeon, nav } = await laying;
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
-  // A night is kept only when somebody plays it: not for pictures, not for the speed test, not in the arena.
-  const keeps = !quick && !arena, g = newGame(dungeon, nav, seed, keeps ? load(url.has('fresh')) : null), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5)]) : systems);
+  const g = newGame(dungeon, nav, seed, kept), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5)]) : systems);
 
   await progress(0.25, 'Waking the wax');
   // Sounds are made by workers, which can go on while the rest loads. They need nothing but the game.
