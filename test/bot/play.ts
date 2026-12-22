@@ -3,7 +3,7 @@ import { Health } from '../../src/game/components.ts';
 import { STEP, type Game } from '../../src/game/game.ts';
 import type { DungeonData } from '../../src/world/types.ts';
 import { Bot } from './player.ts';
-import { kitOf, startAs } from './kits.ts';
+import { classOf, kitOf } from './kits.ts';
 import { PROFILES } from './profiles.ts';
 import { Recorder, type RunResult } from './recorder.ts';
 import type { Rig } from './rig.ts';
@@ -16,8 +16,7 @@ export const TRY = { lamp: -1, arenaLamp: -1, rest: 0, class: 'mourner' };
 
 /** One whole run, from the first stair to the end of Osmer or to wherever it stops. */
 export function playRun(rig: Rig, seed: number, profile: string, trace?: (bot: Bot) => void, level?: DungeonData): RunResult {
-  const sim = rig.make(seed, level), bot = new Bot(sim.g, PROFILES[profile]!, seed, kitOf(TRY.class)), rec = new Recorder(sim.g, bot, seed), lights = sim.g.events.reader();
-  startAs(sim.g, TRY.class);
+  const sim = rig.make(seed, level, classOf(TRY.class)), bot = new Bot(sim.g, PROFILES[profile]!, seed, kitOf(TRY.class)), rec = new Recorder(sim.g, bot, seed), lights = sim.g.events.reader();
   bot.rests = TRY.rest;
   for (;;) {
     try { bot.step(); const before = Health.hp[sim.g.player]!; sim.step(STEP); giveHealth(sim.g, lights, before); } catch (err) { rec.end('crashed', String((err as Error).stack ?? err).split('\n').slice(0, 3).join(' | ')); return rec.r; }

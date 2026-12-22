@@ -16,14 +16,14 @@ import { STEP, Where, type Game, type Item } from '../../src/game/game.ts';
 import { NpcId, SLOT_COUNT } from '../../src/game/ids.ts';
 import { buyPrice, sellPrice, strengthenPrice } from '../../src/game/keepsakes.ts';
 import { Simulation } from '../../src/game/run.ts';
-import { nextNight, readSave, toSave, type Save } from '../../src/game/save.ts';
+import { nextNight, newSave, readSave, toSave, type Save } from '../../src/game/save.ts';
 import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
 import { answerAll } from '../../src/game/asked.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import { Bot } from './player.ts';
-import { kitOf, startAs } from './kits.ts';
+import { classOf, kitOf } from './kits.ts';
 import { PROFILES } from './profiles.ts';
 import { Recorder, type Ending } from './recorder.ts';
 import { pct } from './summary.ts';
@@ -55,13 +55,12 @@ export interface Night {
 let last: Game | null = null;
 export function campaign(who: string, seed: number, nights: number, as = 'mourner'): Night[] {
   const out: Night[] = [];
-  let save: Save | null = null;
+  let save: Save | null = as === 'mourner' ? null : newSave(classOf(as));
   for (let n = 0; n < nights; n++) {
     last?.world.reset();
     const d = generate(seed * 100 + n), g: Game = newGame(d, createLocalNav(d), seed * 100 + n, save), sim = new Simulation(g, systems);
     last = g;
     sim.init();
-    startAs(g, as);
     const { ps, home, commands: ask } = g;
     const bot = new Bot(g, PROFILES[who]!, seed * 100 + n, kitOf(as)), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
     const r: Night = { night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1 };
