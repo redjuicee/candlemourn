@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, type DataTexture } from 'three/webgpu';
-import { Discard, Fn, If, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cross, dFdx, dFdy, dot, float, floor, fract, max, min, mix, saturate, select, sin, smoothstep, sqrt, step, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { Discard, Fn, If, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cross, dFdx, dFdy, dot, float, floor, fract, max, min, mix, saturate, select, sin, sqrt, step, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { ramp } from './ramp.ts';
 import type { LightGrid } from '../engine/lights.ts';
 import { Instances } from './buffer.ts';
 import { sceneDistance } from './depth.ts';
@@ -98,8 +99,8 @@ export class Decals {
       const hit: N = select(known, cameraPosition.add(ray.mul(reach)), vWorld.xyz).toVar();
       const rise: N = hit.y.sub(v0.y).toVar();
       // Only what faces up: steps and rubble yes, walls, pillars and legs no.
-      const face: N = cross(dFdx(hit), dFdy(hit)).toVar(), level: N = abs(face.y).div(max(sqrt(max(dot(face, face) as N, 1e-20)), 1e-10));
-      const ground: N = smoothstep(0.62, 0.4, rise).mul(smoothstep(-0.9, -0.5, rise)).mul(select(known, smoothstep(0.45, 0.65, level), float(1))).toVar();
+      const face: N = (cross(dFdx(hit) as N, dFdy(hit) as N) as N).toVar(), level: N = abs(face.y).div(max(sqrt(max(dot(face, face) as N, 1e-20)), 1e-10));
+      const ground: N = ramp(0.62, 0.4, rise).mul(ramp(-0.9, -0.5, rise)).mul(select(known, ramp(0.45, 0.65, level), float(1))).toVar();
       Discard(ground.lessThan(0.01));
       const rel: N = hit.xz.sub(v0.xz), R: N = max(v0.w, 1e-3), dir: N = v1.xy, kind: N = floor(v1.w.add(0.5)).toVar(), t: N = v3.x, seed: N = v3.y, len: N = v1.z;
       const lx: N = rel.x.mul(dir.y).sub(rel.y.mul(dir.x)).toVar(), lz: N = rel.x.mul(dir.x).add(rel.y.mul(dir.y)).toVar();
@@ -128,55 +129,55 @@ export class Decals {
           sdf.assign(min(R.sub(dist), dist.sub(inner)));
           fill.assign(dist.sub(inner).div(max(R.sub(inner), 0.05)));
         });
-        const inside: N = smoothstep(0, 0.03, sdf).toVar();
-        const rim: N = inside.mul(smoothstep(px.mul(2.2), px, sdf)).toVar();
-        const inward: N = smoothstep(0.55, 0, sdf).mul(inside);
+        const inside: N = ramp(0, 0.03, sdf).toVar();
+        const rim: N = inside.mul(ramp(px.mul(2.2), px, sdf)).toVar();
+        const inward: N = ramp(0.55, 0, sdf).mul(inside);
         // Heat runs outwards and reaches the rim exactly when the blow lands.
-        const front: N = smoothstep(t.add(0.02), t.sub(0.04), fill).mul(inside).toVar();
-        const lip: N = front.mul(smoothstep(t.sub(0.16), t, fill)).toVar();
+        const front: N = ramp(t.add(0.02), t.sub(0.04), fill).mul(inside).toVar();
+        const lip: N = front.mul(ramp(t.sub(0.16), t, fill)).toVar();
         const grain: N = n.z.mul(0.55).add(n.x.mul(0.6)).toVar();
         const urgent: N = t.mul(t).toVar();
         rgb.assign(base.mul(rim.mul(mix(0.5, 1, urgent)).add(inward.mul(0.07)).add(front.mul(grain).mul(mix(0.05, 0.16, urgent))).add(lip.mul(0.3))));
         a.assign(inside.mul(cover).mul(mix(0.6, 0.85, front)));
       }).ElseIf(kind.lessThan(5.5), () => { // Scorch
-        const e: N = smoothstep(1, 0.35, rn.add(n.x.sub(0.5).mul(0.75))).toVar();
+        const e: N = ramp(1, 0.35, rn.add(n.x.sub(0.5).mul(0.75))).toVar();
         const live: N = saturate(t.mul(2.6).oneMinus()).toVar();
-        a.assign(e.mul(cover).mul(smoothstep(1, 0.6, t)));
+        a.assign(e.mul(cover).mul(ramp(1, 0.6, t)));
         const vein: N = (texture(noiseTex, hit.xz.mul(0.37).add(off)) as N).level(0).toVar();
         // Charred: mostly soot, a few seams still alight, crumbs of ember.
-        rgb.assign(base.mul(smoothstep(0.6, 1, vein.z).mul(smoothstep(0.42, 0.7, n.x)).mul(0.7).add(smoothstep(0.8, 0.95, vein.y).mul(0.4))).mul(e.mul(e)).mul(live.mul(live)));
+        rgb.assign(base.mul(ramp(0.6, 1, vein.z).mul(ramp(0.42, 0.7, n.x)).mul(0.7).add(ramp(0.8, 0.95, vein.y).mul(0.4))).mul(e.mul(e)).mul(live.mul(live)));
       }).ElseIf(kind.lessThan(6.5), () => { // FireLine
         const z: N = max(abs(lz).sub(len), 0), d: N = sqrt(max(lx.mul(lx).add(z.mul(z)), 1e-8)).div(R).toVar();
         const lick: N = (texture(noiseTex, vec2(lx.mul(0.4).add(seed), lz.mul(0.3).sub(now.mul(0.35)))) as N).level(0).toVar();
-        const e: N = smoothstep(1, 0.15, d.add(n.x.sub(0.5).mul(0.8))).toVar(), fade: N = smoothstep(1, 0.55, t).toVar();
-        rgb.assign(base.mul(e.mul(e).mul(lick.x.mul(1.3).add(0.1)).add(smoothstep(0.5, 0.95, n.z).mul(e).mul(0.8))).mul(fade));
-        a.assign(e.mul(cover).mul(fade.mul(0.5).add(0.5)).mul(smoothstep(1, 0.8, t)));
+        const e: N = ramp(1, 0.15, d.add(n.x.sub(0.5).mul(0.8))).toVar(), fade: N = ramp(1, 0.55, t).toVar();
+        rgb.assign(base.mul(e.mul(e).mul(lick.x.mul(1.3).add(0.1)).add(ramp(0.5, 0.95, n.z).mul(e).mul(0.8))).mul(fade));
+        a.assign(e.mul(cover).mul(fade.mul(0.5).add(0.5)).mul(ramp(1, 0.8, t)));
       }).ElseIf(kind.lessThan(7.5), () => { // Puddle
-        const e: N = smoothstep(1, 0.86, rn.add(n.x.sub(0.5).mul(0.5)).add(n.y.sub(0.5).mul(0.1))).toVar();
+        const e: N = ramp(1, 0.86, rn.add(n.x.sub(0.5).mul(0.5)).add(n.y.sub(0.5).mul(0.1))).toVar();
         const flow: N = hit.xz.mul(0.27).add(off).add(vec2(now.mul(0.012), now.mul(-0.009))).toVar();
         const crust: N = (texture(noiseTex, flow) as N).level(0).toVar(), beside: N = (texture(noiseTex, flow.add(vec2(0.014, 0.014))) as N).level(0).toVar();
-        const hot: N = t.oneMinus().toVar(), body: N = smoothstep(1, 0.5, rn.add(n.x.sub(0.5).mul(0.5))).toVar();
+        const hot: N = t.oneMinus().toVar(), body: N = ramp(1, 0.5, rn.add(n.x.sub(0.5).mul(0.5))).toVar();
         // Slopes of the skin, seen from the camera's side: folds, a rounded lip, a wet shine.
         const slope: N = crust.x.sub(beside.x).mul(5).add(crust.y.sub(beside.y).mul(1.2)).toVar();
-        const lip: N = e.mul(body.oneMinus()).toVar(), shine: N = smoothstep(0.32, 0.75, slope).toVar();
+        const lip: N = e.mul(body.oneMinus()).toVar(), shine: N = ramp(0.32, 0.75, slope).toVar();
         const lit: N = saturate(slope.add(0.5)).mul(0.9).add(0.2).mul(mix(1, 0.62, lip));
         rgb.assign(vec3(0.42, 0.33, 0.2).mul(vLit).mul(lit).add(vLit.mul(shine).mul(0.16)).mul(e).mul(cover));
-        const molten: N = smoothstep(0.62, 0.3, crust.x.add(rn.mul(0.35)).sub(hot.mul(0.28))).mul(body), seam: N = smoothstep(0.5, 1, crust.z).mul(body);
+        const molten: N = ramp(0.62, 0.3, crust.x.add(rn.mul(0.35)).sub(hot.mul(0.28))).mul(body), seam: N = ramp(0.5, 1, crust.z).mul(body);
         rgb.addAssign(base.mul(molten.mul(0.42).add(seam.mul(0.5))).mul(hot).mul(e));
         a.assign(e.mul(cover));
       }).ElseIf(kind.lessThan(8.5), () => { // Vigil
-        const g: N = saturate(rn.oneMinus()), edge: N = smoothstep(0.09, 0, abs(dist.sub(R.mul(0.965)))).toVar();
+        const g: N = saturate(rn.oneMinus()), edge: N = ramp(0.09, 0, abs(dist.sub(R.mul(0.965)))).toVar();
         const crawl: N = (texture(noiseTex, vec2(rn.mul(0.6).add(now.mul(0.11)), lx.mul(0.05).add(lz.mul(0.07))).add(off)) as N).level(0).toVar();
-        const inside: N = smoothstep(1, 0.94, rn);
+        const inside: N = ramp(1, 0.94, rn);
         // Rings of warmth going out from the candle, and an edge like a run of wax: thick, thin, broken.
         const wave: N = sin(rn.mul(17).sub(now.mul(2.4)).add(n.x.mul(3))).mul(0.5).add(0.5).toVar();
-        const line: N = edge.mul(smoothstep(0.3, 0.62, n.y.mul(0.6).add(crawl.x.mul(0.5)))).toVar();
+        const line: N = edge.mul(ramp(0.3, 0.62, n.y.mul(0.6).add(crawl.x.mul(0.5)))).toVar();
         rgb.assign(base.mul(line.mul(0.55).add(inside.mul(g.mul(g).mul(0.2).add(0.006)).mul(crawl.x.mul(0.8).add(0.3))).add(inside.mul(wave.mul(wave)).mul(rn.mul(0.06).add(0.02)).mul(n.x))).mul(t));
         a.assign(inside.mul(cover).mul(t));
       }).ElseIf(kind.lessThan(9.5), () => { // Shock
         const at: N = t.oneMinus().mul(t.oneMinus()).oneMinus().toVar(), w: N = max(len, 0.05);
         const x: N = rn.sub(at.mul(0.95)).add(n.x.sub(0.5).mul(0.05)).toVar();
-        const wake: N = smoothstep(0.02, 0, x).mul(smoothstep(w.negate(), 0, x)).toVar(), m: N = x.mul(R), lip: N = smoothstep(0.03, 0, m).mul(smoothstep(-0.2, -0.03, m)); // the lip is as wide on a big ring as on a small one
+        const wake: N = ramp(0.02, 0, x).mul(ramp(w.negate(), 0, x)).toVar(), m: N = x.mul(R), lip: N = ramp(0.03, 0, m).mul(ramp(-0.2, -0.03, m)); // the lip is as wide on a big ring as on a small one
         const fade: N = t.oneMinus();
         rgb.assign(base.mul(lip.mul(n.y.mul(0.6).add(0.5)).add(wake.mul(wake).mul(wake).mul(0.2))).mul(fade));
         a.assign(wake.mul(wake).mul(cover).mul(fade));
@@ -188,23 +189,23 @@ export class Decals {
         const id: N = floor(turn), reachOf: N = fract(sin(id.mod(11).mul(12.9898).add(seed.mul(78.2))).mul(43758.5)).mul(0.6).add(0.4).toVar();
         const away: N = abs(fract(turn).sub(0.5)).mul(dist).mul(0.571).toVar();
         const thick: N = max(rn.div(reachOf).oneMinus(), 0).mul(0.075).toVar();
-        const main: N = smoothstep(thick, thick.mul(0.35), away).mul(step(0.004, thick));
-        const line: N = max(main, smoothstep(0.7, 1, web.z).mul(smoothstep(0.75, 0.2, rn.add(n.x.sub(0.5).mul(0.5)))).mul(0.8)).toVar();
+        const main: N = ramp(thick, thick.mul(0.35), away).mul(step(0.004, thick));
+        const line: N = max(main, ramp(0.7, 1, web.z).mul(ramp(0.75, 0.2, rn.add(n.x.sub(0.5).mul(0.5)))).mul(0.8)).toVar();
         const live: N = saturate(t.mul(3).oneMinus());
-        a.assign(max(line.mul(cover), smoothstep(0.6, 0, rn.add(n.x.sub(0.5).mul(0.4))).mul(cover).mul(0.5)).mul(smoothstep(1, 0.7, t)));
-        rgb.assign(base.mul(line.mul(line)).mul(live.mul(live)).mul(smoothstep(1, 0.3, rn)));
+        a.assign(max(line.mul(cover), ramp(0.6, 0, rn.add(n.x.sub(0.5).mul(0.4))).mul(cover).mul(0.5)).mul(ramp(1, 0.7, t)));
+        rgb.assign(base.mul(line.mul(line)).mul(live.mul(live)).mul(ramp(1, 0.3, rn)));
       }).ElseIf(kind.lessThan(11.5), () => { // Progress
-        const band: N = smoothstep(0.05, 0.015, abs(dist.sub(R.mul(0.93)))).toVar();
+        const band: N = ramp(0.05, 0.015, abs(dist.sub(R.mul(0.93)))).toVar();
         // Angle without atan: a full turn as a smooth 0..1 ramp from the diamond angle.
         const s: N = max(abs(lx).add(abs(lz)), 1e-4), k: N = lz.div(s);
         const turn: N = select(lx.greaterThanEqual(0), k.oneMinus().mul(0.25), k.mul(0.25).add(0.75));
-        const lit: N = smoothstep(t.add(0.004), t.sub(0.004), turn).toVar();
-        const haze: N = smoothstep(1, 0.2, rn).mul(0.1).mul(t);
+        const lit: N = ramp(t.add(0.004), t.sub(0.004), turn).toVar();
+        const haze: N = ramp(1, 0.2, rn).mul(0.1).mul(t);
         rgb.assign(base.mul(band.mul(mix(0.1, 1, lit)).add(haze)));
         a.assign(band.mul(cover));
       }).Else(() => { // Dark
         const g: N = saturate(rn.oneMinus());
-        a.assign(smoothstep(0, 0.6, g).mul(cover));
+        a.assign(ramp(0, 0.6, g).mul(cover));
       });
       return vec4(max(rgb, vec3(0)), saturate(a)).mul(ground);
     })();

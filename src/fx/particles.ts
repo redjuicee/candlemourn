@@ -1,5 +1,6 @@
 import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, Vector3, type DataTexture } from 'three/webgpu';
-import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, fract, max, min, mix, saturate, select, sin, smoothstep, sqrt, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, fract, max, min, mix, saturate, select, sin, sqrt, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { ramp } from './ramp.ts';
 import type { LightGrid } from '../engine/lights.ts';
 import { Instances } from './buffer.ts';
 import { sceneDistance } from './depth.ts';
@@ -39,8 +40,8 @@ const HOT0 = SMOKE_CAP + FRAME_CAP, TOTAL = HOT0 + HOT_CAP;
 const NAMES = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5'] as const, F = NAMES.length * 4;
 
 /** Presentation-only noise. Never used by the simulation. */
-let seed = 0x1234567;
-export function rnd() { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; }
+const seed = new Uint32Array([0x1234567]); // a typed array, because a plain variable this large is put on the heap at every write
+export function rnd() { let s = seed[0]!; s ^= s << 13; s ^= s >>> 17; s ^= s << 5; seed[0] = s; return (s >>> 0) / 4294967296; }
 export const spread = (r: number) => (rnd() * 2 - 1) * r;
 
 /**
@@ -197,7 +198,7 @@ export class Particles {
         If(upright.or(kind.greaterThan(P.Spark - 0.5).and(kind.lessThan(P.Spark + 0.5))), () => {
           const axis: N = cameraViewMatrix.mul(vec4(vel, 0)).xyz.toVar();
           const speed: N = sqrt(max(dot(axis, axis), 1e-6)).toVar();
-          axis.divAssign(speed);
+          axis.divAssign(speed); // shader-ok: speed is at least 0.001
           const flat: N = max(sqrt(max(dot(axis.xy, axis.xy), 1e-8)), 1e-3).toVar();
           const side: N = vec3(axis.y.negate().div(flat), axis.x.div(flat), 0);
           If(upright, () => {
@@ -215,8 +216,8 @@ export class Particles {
 
         const col: N = a3.xyz.toVar();
         If(kind.equal(P.Smoke).or(kind.equal(P.Drop)), () => { col.mulAssign(lights.irradianceAt(pos, 4).add(vec3(0.03, 0.034, 0.045))); });
-        const fadeIn: N = select(kind.equal(P.Smoke), smoothstep(0, 0.18, t), smoothstep(0, 0.04, t));
-        const fade: N = select(standing, float(1), fadeIn.mul(smoothstep(0.55, 1, t).oneMinus()));
+        const fadeIn: N = select(kind.equal(P.Smoke), ramp(0, 0.18, t), ramp(0, 0.04, t));
+        const fade: N = select(standing, float(1), fadeIn.mul(ramp(0.55, 1, t).oneMinus()));
         // Where to read the tiling noise: up a flame or a beam, or drifting through a billow.
         const rise: N = vec2(corner.x.mul(0.16).add(sd.mul(7.3)), corner.y.mul(0.14).sub(now.mul(select(kind.equal(P.Beam), 0.12, 0.62))).add(sd.mul(3.1)));
         const drift: N = corner.xy.mul(0.22).add(vec2(sd.mul(5.7), sd.mul(9.1).add(age.mul(0.12))));
@@ -243,14 +244,14 @@ export class Particles {
         rgb.assign(base.mul(g.mul(g).mul(g)));
       }).ElseIf(kind.lessThan(1.5), () => { // Fire
         const cut: N = mix(0.06, 0.62, t);
-        const e: N = smoothstep(cut, cut.add(0.26), puff.add(n.y.sub(0.5).mul(0.22))).toVar();
+        const e: N = ramp(cut, cut.add(0.26), puff.add(n.y.sub(0.5).mul(0.22))).toVar();
         const heat: N = saturate(e.mul(t.oneMinus()).mul(1.25)).toVar();
-        rgb.assign(mix(base.mul(vec3(0.3, 0.13, 0.08)), base, heat).add(vec3(1, 0.56, 0.2).mul(base.r.mul(0.7)).mul(smoothstep(0.62, 1, heat))).mul(e));
+        rgb.assign(mix(base.mul(vec3(0.3, 0.13, 0.08)), base, heat).add(vec3(1, 0.56, 0.2).mul(base.r.mul(0.7)).mul(ramp(0.62, 1, heat))).mul(e));
         a.assign(e.mul(vCol.w));
       }).ElseIf(kind.lessThan(2.5), () => { // Smoke
         const cut: N = mix(0.02, 0.42, t);
         const ball: N = saturate(r2.oneMinus()).toVar();
-        const e: N = smoothstep(cut, cut.add(0.75), puff.mul(0.55).add(ball.mul(0.5)).add(n.x.sub(0.5).mul(0.3))).mul(smoothstep(0, 0.35, ball)).toVar();
+        const e: N = ramp(cut, cut.add(0.75), puff.mul(0.55).add(ball.mul(0.5)).add(n.x.sub(0.5).mul(0.3))).mul(ramp(0, 0.35, ball)).toVar();
         a.assign(e.mul(vCol.w));
         rgb.assign(base.mul(puff.mul(0.6).add(0.6)).mul(a));
       }).ElseIf(kind.lessThan(3.5), () => { // Spark
@@ -261,11 +262,11 @@ export class Particles {
         const y: N = q.y.mul(0.56).add(0.44).toVar(); // 0 at the wick, 1 at the tip
         const up: N = saturate(y);
         const x: N = q.x.add(n.x.sub(0.5).mul(up).mul(1.5)).add(n.y.sub(0.5).mul(up).mul(0.35)).toVar();
-        const width: N = smoothstep(-0.12, 0.2, y).mul(saturate(up.oneMinus())).mul(sqrt(max(up.oneMinus(), 1e-4))).mul(0.72).add(0.012).toVar();
-        const d: N = saturate(abs(x).div(width).oneMinus()).toVar();
-        const body: N = smoothstep(0, 0.45, d).mul(smoothstep(-0.12, 0, y)).toVar();
-        const core: N = smoothstep(0.35, 0.95, d).mul(smoothstep(0.75, 0.1, y)).toVar();
-        const blue: N = body.mul(smoothstep(0.16, 0, y)).mul(0.25);
+        const width: N = ramp(-0.12, 0.2, y).mul(saturate(up.oneMinus())).mul(sqrt(max(up.oneMinus(), 1e-4))).mul(0.72).add(0.012).toVar();
+        const d: N = saturate(abs(x).div(width).oneMinus()).toVar(); // shader-ok: width is at least 0.012
+        const body: N = ramp(0, 0.45, d).mul(ramp(-0.12, 0, y)).toVar();
+        const core: N = ramp(0.35, 0.95, d).mul(ramp(0.75, 0.1, y)).toVar();
+        const blue: N = body.mul(ramp(0.16, 0, y)).mul(0.25);
         rgb.assign(mix(base.mul(vec3(0.75, 0.42, 0.25)), base, core).mul(body).add(vec3(1, 0.64, 0.26).mul(base.r).mul(core).mul(0.8)).mul(blue.oneMinus()).add(vec3(0.12, 0.2, 0.55).mul(base.r).mul(blue)));
         const halo: N = saturate(q.x.mul(q.x).add(y.sub(0.32).mul(y.sub(0.32)).mul(2.6)).oneMinus());
         rgb.addAssign(base.mul(halo.mul(halo).mul(halo).mul(0.055)));
@@ -273,10 +274,10 @@ export class Particles {
       }).ElseIf(kind.lessThan(5.5), () => { // Beam
         const y: N = saturate(q.y.mul(0.56).add(0.44)), w: N = saturate(abs(q.x).oneMinus());
         const streak: N = mix(0.55, 1.35, n.x).mul(mix(0.7, 1.2, n.w));
-        rgb.assign(base.mul(w.mul(w).mul(w)).mul(y.oneMinus().mul(y.oneMinus())).mul(smoothstep(0, 0.06, y)).mul(streak));
+        rgb.assign(base.mul(w.mul(w).mul(w)).mul(y.oneMinus().mul(y.oneMinus())).mul(ramp(0, 0.06, y)).mul(streak));
       }).ElseIf(kind.lessThan(6.5), () => { // Drop
-        const e: N = smoothstep(1, 0.78, r2).toVar();
-        const hi: N = smoothstep(0.16, 0.02, dot(q.sub(vec2(-0.32, 0.36)), q.sub(vec2(-0.32, 0.36))));
+        const e: N = ramp(1, 0.78, r2).toVar();
+        const hi: N = ramp(0.16, 0.02, dot(q.sub(vec2(-0.32, 0.36)), q.sub(vec2(-0.32, 0.36))));
         a.assign(e);
         rgb.assign(base.mul(q.y.mul(0.3).add(0.75)).add(base.mul(hi.mul(1.6))).mul(e));
       }).Else(() => { // Flare
@@ -285,7 +286,7 @@ export class Particles {
         rgb.assign(base.mul(c.mul(c).mul(0.8).add(g.mul(g).mul(1.6))));
       });
 
-      const soft: N = saturate(sceneDistance().sub(vDepth.x).div(vDepth.y).add(0.12));
+      const soft: N = saturate(sceneDistance().sub(vDepth.x).div(vDepth.y).add(0.12)); // shader-ok: vDepth.y is at least 0.02
       const k: N = vInfo.z.mul(soft);
       return vec4(max(rgb, vec3(0)).mul(k), saturate(a.mul(k)));
     })();

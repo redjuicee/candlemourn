@@ -107,6 +107,8 @@ async function draw(dt: number, alpha = 1) {
 
 await fxPresenter.init(view, g);
 if (q.has('only')) { const keep = q.get('only')!.split(','); for (const r of [scene, fxScene]) for (const m of [...r.children]) if (m.name.startsWith('fx ') && !keep.includes(m.name.slice(3))) r.remove(m); }
+// &layers counts how often each pixel is painted instead of painting it.
+if (q.has('layers')) for (const m of fxScene.children) ((m as Mesh).material as N).fragmentNode = vec4(1, 0, 0, 0);
 let info = await draw(1 / 60);
 const step = 1 / 60;
 const api = {
@@ -134,6 +136,12 @@ const api = {
     const px = await renderer.readRenderTargetPixelsAsync(effects, 0, 0, W, H) as unknown as Uint16Array; let bad = 0, peak = 0;
     for (let i = 0; i < px.length; i++) { const e = (px[i]! >> 10) & 31; if (e === 31 || (px[i]! & 0x8000 && px[i]! !== 0x8000)) bad++; else if (e > peak) peak = e; }
     return { bad, peak: 2 ** (peak - 14), texels: px.length / 4 };
+  },
+  /** Mean and worst number of effect layers per pixel, with &layers. */
+  async layers() {
+    const px = await renderer.readRenderTargetPixelsAsync(effects, 0, 0, W, H) as unknown as Uint16Array; let sum = 0, most = 0;
+    for (let i = 0; i < px.length; i += 4) { const h = px[i]!, e = h >> 10, v = e === 0 ? 0 : 2 ** (e - 15) * (1 + (h & 1023) / 1024); sum += v; if (v > most) most = v; }
+    return { mean: +(sum / (px.length / 4)).toFixed(2), most };
   },
   /** Bytes the presenter leaves for the collector per frame, once warm. Needs --js-flags=--expose-gc. */
   garbage(n: number) {

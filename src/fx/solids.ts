@@ -1,6 +1,7 @@
 import { IcosahedronGeometry, Mesh, MeshStandardNodeMaterial, type DataTexture } from 'three/webgpu';
-import { Fn, If, abs, attribute, cos, cross, dot, float, max, min, mix, normalFlat, positionWorld, saturate, select, sign, sin, smoothstep, sqrt, step, texture, transformNormalToView, uniform, varyingProperty, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, attribute, cos, cross, dot, float, max, min, mix, normalFlat, positionWorld, saturate, select, sign, sin, sqrt, step, texture, transformNormalToView, uniform, varyingProperty, vec3, vec4 } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ramp } from './ramp.ts';
 import { Instances } from './buffer.ts';
 import type { Rgb } from './palette.ts';
 import { rnd, spread } from './particles.ts';
@@ -112,16 +113,16 @@ export class Solids {
       }).ElseIf(kind.lessThan(3), () => { // Candle: the ball pulled out to a cylinder that has run
         const rr: N = max(sqrt(max(p.x.mul(p.x).add(p.z.mul(p.z)), 1e-6)), 1e-3).toVar(), top: N = max(rr, abs(p.y)).toVar();
         const c: N = p.div(max(top, 1e-3)).toVar();
-        const cap: N = smoothstep(0.85, 1.12, abs(p.y).div(rr)).toVar();
+        const cap: N = ramp(0.85, 1.12, abs(p.y).div(rr)).toVar();
         const down: N = saturate(c.y.mul(-0.5).add(0.5)).toVar();
         const run: N = sin(p.x.div(rr).mul(4.3).add(seed.mul(17))).mul(sin(p.z.div(rr).mul(3.7).add(seed.mul(9)))).toVar();
-        const wide: N = down.mul(0.16).add(1).add(run.mul(0.13).mul(cap.oneMinus())).add(smoothstep(0.86, 1, down).mul(0.75));
+        const wide: N = down.mul(0.16).add(1).add(run.mul(0.13).mul(cap.oneMinus())).add(ramp(0.86, 1, down).mul(0.75));
         local.assign(vec3(c.x.mul(s2.x).mul(wide), c.y.mul(s2.y).add(run.mul(0.02)).sub(step(0.5, c.y).mul(cap).mul(rr.oneMinus()).mul(0.05)), c.z.mul(s2.x).mul(wide)));
         nrm.assign(mix(vec3(p.x.div(rr), 0.12, p.z.div(rr)), vec3(0, sign(p.y), 0), cap));
       }).Else(() => { // Parcel: a soft box, pinched where it is tied
         const top: N = max(max(abs(p.x), abs(p.y)), max(abs(p.z), 0.05));
         const box: N = mix(p, p.div(top), 0.8).toVar();
-        box.y.mulAssign(float(1).sub(smoothstep(0.35, 0, abs(p.x)).mul(0.16)).sub(smoothstep(0.35, 0, abs(p.z)).mul(0.12)));
+        box.y.mulAssign(float(1).sub(ramp(0.35, 0, abs(p.x)).mul(0.16)).sub(ramp(0.35, 0, abs(p.z)).mul(0.12)));
         local.assign(box.mul(s2.xyz));
       });
       // Turn about the axis (Rodrigues), until it has come to rest.
@@ -137,7 +138,7 @@ export class Solids {
         const hop: N = s5.y.mul(0.45 * G * 0.5); // speed of a hop that lasts 0.45 of the flight
         const flying: N = s0.y.add(s1.y.mul(t1)).sub(t1.mul(t1).mul(G * 0.5));
         at.y.assign(select(age.lessThan(s5.y), flying, s5.z.add(max(hop.mul(t2).sub(t2.mul(t2).mul(G * 0.5)), 0))));
-        turned.mulAssign(smoothstep(1, 0.8, age.div(max(s1.w, 1e-3))));
+        turned.mulAssign(ramp(1, 0.8, age.div(max(s1.w, 1e-3))));
       });
       vInfo.assign(vec4(select(standing, float(1), saturate(age.mul(1.6).oneMinus())), kind, seed, 0));
       vCol.assign(s4);
@@ -151,7 +152,7 @@ export class Solids {
     m.colorNode = vCol.xyz.mul(grain.x.mul(0.5).add(0.72));
     m.roughnessNode = select(smoothKind, float(0.38), float(0.62));
     // Fresh breaks and molten wax glow, hottest in the seams.
-    m.emissiveNode = vec3(3.0, 0.8, 0.12).mul(vCol.w).mul(vInfo.x).mul(smoothstep(0.35, 0.95, grain.z).mul(0.8).add(0.35));
+    m.emissiveNode = vec3(3.0, 0.8, 0.12).mul(vCol.w).mul(vInfo.x).mul(ramp(0.35, 0.95, grain.z).mul(0.8).add(0.35));
     return m;
   }
 }

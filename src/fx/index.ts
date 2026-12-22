@@ -101,17 +101,17 @@ class Fx implements Presenter {
     this.parts.share = this.solids.share = v.quality.particles;
     v.fxScene.add(this.decals.mesh, this.arcs.mesh, this.parts.mesh, this.numbers.mesh);
     v.scene.add(this.solids.mesh);
-    this.bind(g);
+    this.attach(g);
   }
 
   reset(_v: View, g: Game) {
     this.parts.clear(); this.arcs.clear(); this.solids.clear(); this.numbers.clear(); this.lights.clear();
     this.sLife.fill(0); this.wOn.fill(0); this.kBy.fill(0); this.owed.fill(0); this.burnSum.fill(0); this.lampLevel.fill(0);
     this.gutter = 0; this.greatLevel = 1; this.lowFlame = 0;
-    this.bind(g);
+    this.attach(g);
   }
 
-  private bind(g: Game) {
+  private attach(g: Game) {
     this.reader = g.events.reader();
     this.bodies = g.world.query(Model, Transform, Status);
     this.shots = g.world.query(Projectile, Transform);

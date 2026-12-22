@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, type DataTexture } from 'three/webgpu';
-import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, cos, float, max, mix, saturate, select, sin, smoothstep, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, cos, float, max, mix, saturate, select, sin, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { ramp } from './ramp.ts';
 import type { World } from '../core/ecs.ts';
 import { lerp } from '../core/math.ts';
 import { Transform } from '../game/components.ts';
@@ -145,33 +146,33 @@ export class Arcs {
       const n: N = (texture(noiseTex, vec2(u.mul(vUv.z).mul(0.07).add(seed), v.mul(0.42).add(seed.mul(1.7)))) as N).toVar();
       const w: N = (texture(noiseTex, vec2(u.mul(vUv.z).mul(0.16).add(seed), v.mul(0.3).sub(now.mul(0.75)))) as N).toVar();
       const back: N = head.sub(u).toVar(); // how far behind the front
-      const trail: N = smoothstep(-0.004, 0.012, back).mul(saturate(back.div(tail).oneMinus())).toVar();
+      const trail: N = ramp(-0.004, 0.012, back).mul(saturate(back.div(tail).oneMinus())).toVar();
       // A swing comes to a point at both ends.
-      const lead: N = smoothstep(0, 0.16, back).mul(smoothstep(1, 0.86, u)).mul(smoothstep(0, 0.08, u)).toVar();
+      const lead: N = ramp(0, 0.16, back).mul(ramp(1, 0.86, u)).mul(ramp(0, 0.08, u)).toVar();
       const rgb: N = vec3(0).toVar(), a: N = float(0).toVar(), base: N = vCol.xyz;
       If(kind.lessThan(1), () => { // Blade
         const wide: N = lead.mul(trail).mul(0.85).toVar();
-        const inside: N = smoothstep(wide.oneMinus().sub(0.04), wide.oneMinus().add(0.3), v).mul(smoothstep(1, 0.965, v)).toVar();
+        const inside: N = ramp(wide.oneMinus().sub(0.04), wide.oneMinus().add(0.3), v).mul(ramp(1, 0.965, v)).toVar();
         const lines: N = (texture(noiseTex, vec2(u.mul(vUv.z).mul(0.018).add(seed), v.mul(0.8).add(seed))) as N).toVar();
-        const hair: N = smoothstep(0.35, 0.85, lines.y).mul(0.75).add(0.12);
-        const edge: N = smoothstep(0.86, 0.95, v).mul(smoothstep(1, 0.965, v)).mul(lead);
+        const hair: N = ramp(0.35, 0.85, lines.y).mul(0.75).add(0.12);
+        const edge: N = ramp(0.86, 0.95, v).mul(ramp(1, 0.965, v)).mul(lead);
         rgb.assign(base.mul(edge.mul(trail.mul(trail)).mul(1.5).add(inside.mul(hair).mul(trail).mul(v).mul(0.62))));
         a.assign(inside.mul(trail).mul(vCol.w));
       }).ElseIf(kind.lessThan(2), () => { // Fire
-        const body: N = smoothstep(0, 0.7, v).mul(smoothstep(1, 0.86, v)).mul(lead.mul(0.8).add(0.2)).toVar();
+        const body: N = ramp(0, 0.7, v).mul(ramp(1, 0.86, v)).mul(lead.mul(0.8).add(0.2)).toVar();
         const heat: N = saturate(body.mul(trail).mul(w.x.mul(1.1).add(0.35)).sub(trail.oneMinus().mul(n.y).mul(0.55))).toVar();
-        rgb.assign(mix(base.mul(vec3(0.45, 0.2, 0.1)), base, heat).mul(heat).add(vec3(1, 0.62, 0.26).mul(base.r).mul(smoothstep(0.7, 1, heat)).mul(0.6)));
+        rgb.assign(mix(base.mul(vec3(0.45, 0.2, 0.1)), base, heat).mul(heat).add(vec3(1, 0.62, 0.26).mul(base.r).mul(ramp(0.7, 1, heat)).mul(0.6)));
         a.assign(heat.mul(vCol.w));
       }).ElseIf(kind.lessThan(3), () => { // Wax
-        const lip: N = smoothstep(1, 0.72, v.add(n.y.sub(0.5).mul(0.5))), foot: N = smoothstep(0, 0.12, v.add(n.x.sub(0.5).mul(0.2)));
-        const e: N = lip.mul(foot).mul(smoothstep(0, 0.35, trail.mul(select(vUv.z.greaterThan(20), float(1), lead)).add(n.x.sub(0.45).mul(0.5)))).toVar();
+        const lip: N = ramp(1, 0.72, v.add(n.y.sub(0.5).mul(0.5))), foot: N = ramp(0, 0.12, v.add(n.x.sub(0.5).mul(0.2)));
+        const e: N = lip.mul(foot).mul(ramp(0, 0.35, trail.mul(select(vUv.z.greaterThan(20), float(1), lead)).add(n.x.sub(0.45).mul(0.5)))).toVar();
         const fold: N = n.w.mul(0.75).add(0.35);
-        rgb.assign(vec3(0.46, 0.37, 0.24).mul(vLit).mul(fold).mul(e).add(base.mul(e).mul(smoothstep(0.55, 1, n.z).mul(0.7).add(smoothstep(0.6, 0.1, v).mul(0.35))).mul(trail)));
+        rgb.assign(vec3(0.46, 0.37, 0.24).mul(vLit).mul(fold).mul(e).add(base.mul(e).mul(ramp(0.55, 1, n.z).mul(0.7).add(ramp(0.6, 0.1, v).mul(0.35))).mul(trail)));
         a.assign(e.mul(vCol.w));
       }).Else(() => { // Wall
         const up: N = v.add(w.x.sub(0.5).mul(0.75)).add(w.y.sub(0.5).mul(0.25)).toVar();
-        const heat: N = smoothstep(0.95, 0.05, up).mul(smoothstep(0, 0.06, v)).mul(smoothstep(0, 0.03, trail)).toVar();
-        rgb.assign(mix(base.mul(vec3(0.4, 0.17, 0.09)), base, heat).mul(heat).add(vec3(1, 0.6, 0.25).mul(base.r).mul(smoothstep(0.72, 1, heat)).mul(0.4)));
+        const heat: N = ramp(0.95, 0.05, up).mul(ramp(0, 0.06, v)).mul(ramp(0, 0.03, trail)).toVar();
+        rgb.assign(mix(base.mul(vec3(0.4, 0.17, 0.09)), base, heat).mul(heat).add(vec3(1, 0.6, 0.25).mul(base.r).mul(ramp(0.72, 1, heat)).mul(0.4)));
         a.assign(heat.mul(vCol.w));
       });
       const soft: N = saturate(sceneDistance().sub(vUv.w).div(0.3).add(0.2));

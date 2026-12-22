@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshBasicNodeMaterial, NoColorSpace } from 'three/webgpu';
-import { Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, float, max, mix, saturate, select, smoothstep, texture, uniform, varyingProperty, vec2, vec4 } from 'three/tsl';
+import { Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, float, max, mix, saturate, select, texture, uniform, varyingProperty, vec2, vec4 } from 'three/tsl';
+import { ramp } from './ramp.ts';
 import { Instances } from './buffer.ts';
 import type { Rgb } from './palette.ts';
 import { premultiplied, spread } from './particles.ts';
@@ -79,12 +80,12 @@ export class Numbers {
       const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), n2: N = attribute('n2', 'vec4'), corner: N = attribute('position', 'vec3');
       const age: N = now.sub(n0.w), t: N = saturate(age.div(LIFE)).toVar();
       const alive: N = n1.z.greaterThan(0).and(age.greaterThanEqual(0)).and(age.lessThan(LIFE));
-      const pop: N = mix(n1.w.add(1), float(1), smoothstep(0, 0.16, t)), size: N = n1.z.mul(pop).toVar();
+      const pop: N = mix(n1.w.add(1), float(1), ramp(0, 0.16, t)), size: N = n1.z.mul(pop).toVar();
       const view: N = cameraViewMatrix.mul(vec4(n0.xyz, 1)).toVar();
       const rise: N = t.oneMinus().mul(t.oneMinus()).oneMinus().mul(0.75);
       view.xy.addAssign(vec2(n2.w.add(n1.x.add(corner.x.mul(0.667)).mul(size)), rise.add(corner.y.mul(size))));
       vUv.assign(vec2(n1.y.add(corner.x).add(0.5).div(10), corner.y.add(0.5)));
-      vCol.assign(vec4(n2.xyz, smoothstep(1, 0.6, t)));
+      vCol.assign(vec4(n2.xyz, ramp(1, 0.6, t)));
       return select(alive, cameraProjectionMatrix.mul(view), vec4(0, 0, 2, 1));
     })();
     m.fragmentNode = Fn(() => {

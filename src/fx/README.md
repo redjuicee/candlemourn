@@ -1,0 +1,41 @@
+# Effects
+
+`fxPresenter` (in `index.ts`) turns events and components into fire, light, wax, smoke, floor warnings and damage numbers. It only reads the simulation.
+
+## Joining it to the engine
+
+1. **Scene depth.** Before `fxPresenter.init`, call `setSceneDistance(() => node)` with a TSL node that gives, for the current fragment of the effects pass, the distance along the camera's axis to the opaque surface, in metres and positive. Everything soft, hidden or laid on the floor uses it. Without it nothing hides behind walls.
+2. **Passes.** `View.fxScene` holds four meshes, drawn in `renderOrder` 10, 15, 20, 30. They write premultiplied colour: final = scene x (1 - alpha) + rgb. The effects target must be cleared to 0, 0, 0, 0 and be a half-float format. `View.scene` gets one lit mesh (`fx solids`). For the first four frames all five are drawn, even when empty, so draw a few frames behind the loading screen to compile them.
+3. **Order.** Call `fxPresenter.frame` before `LightGrid.update`, because it places its lights there. After a new level, clear the grid first and call `fxPresenter.reset` after it.
+4. **Bones.** Call `setBoneSource((entity, bone, out) => boolean)` from the character renderer, so flames sit on the real `flame`, `lantern` and `weapon` bones. Until then a fixed point per model is used, and a flame will float off a head that moves in its animation.
+5. **Wicks.** Call `setWicks(data, count)` with the `flame` nodes of the placed pieces (x, y, z, width, height each). Until then one flame per dungeon light of kind torch, candle or brazier is used.
+6. **Not done here.** `Ev.Shake` is left to the camera, and the lantern's own light to the engine. The effects add a second light to the lantern only while Censer spins.
+
+`fxOptions.numbers` turns the damage numbers off, `fxOptions.headLights` the small lights on burning heads, `fxOptions.air` the drifting dust. `fxLights` has the lights as plain arrays, for an engine that wants to place them itself.
+
+## What the effects expect from the simulation
+
+| Event or component | Expected |
+| --- | --- |
+| `Cast` | sent when the clip starts (or later: the swing joins in at the clip's time). `v` = reach in metres |
+| `Impact` | sent when a blow lands, with its place and `v` = radius. Needed for Snuff, Dawnfall, Vigil, TollSlam, WaxLob, OsmerFloor; Reap only for the third swing |
+| `Telegraph` | `Circle` and `Ring`: x, z = middle, v = outer radius (ring: safe inside 0.55 of it). `Cone`: x, z = the attacker, v = reach; half angle 1.35 for Osmer, 1.3 Tollman, 0.9 others. `Line`: x, z = where it starts, v = length; half width 0.9 Osmer, 0.8 Tollman, 0.45 others. **The damage must use the same shapes.** The table is in `onTelegraph` |
+| `ProjectileEnd` | x, y, z if it has them, otherwise the last place the shot was drawn |
+| `Zone` | `life` counts down from `max`. A line starts at the transform and runs `len` along dx, dz |
+| `Projectile` | y from the transform; a Cinder Lance is lifted to at least 1.05 m |
+
+## Files
+
+| File | Draw calls | Holds |
+| --- | --- | --- |
+| `particles.ts` | 1 | every billboard: flames, fire, smoke, sparks, drops, beams. Written once at birth; the shader moves them |
+| `decals.ts` | 1 | everything on the floor, laid on the real surface through the depth |
+| `arcs.ts` | 1 | weapon trails, waves of wax, walls of fire |
+| `solids.ts` | 1 | lit chips, wax in flight, the planted candle, keepsakes |
+| `numbers.ts` | 1 | damage numbers |
+| `recipes.ts`, `palette.ts` | | how each effect looks: tune here |
+| `ramp.ts` | | use instead of `smoothstep`, whose falling form is undefined on some graphics cards |
+
+## The effects room
+
+`npm run dev`, then `/src/fx/dev/?play=dawnfall` (`&gl` for WebGL 2, `&tier=low`, `&zoom=2`, `&tm=aces`). The names are at the bottom of the page. Pictures: `node src/fx/dev/shots.mjs <folder> dawnfall=0.7,0.9 heavy=2.6`. Add `--cpu=1` for main-thread time and memory, `--layers` for how often each pixel is painted. It fails loudly on a shader error or a broken (NaN) pixel.
