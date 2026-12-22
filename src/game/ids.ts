@@ -2,11 +2,14 @@
 export const ModelId = { Mourner: 0, TallowedA: 1, TallowedB: 2, Wickhound: 3, Chandler: 4, Tollman: 5, Osmer: 6, Ida: 7, Bess: 8, Tobit: 9, Maud: 10,
   Ringer: 11, Sexton: 12, Teller: 13, Bidder: 14,
   /** Who comes when the Bidder asks, and what the classes put down: a stone, a hive, a bell in its frame, an open grave. */
-  Guest: 15, Horse: 16, Headstone: 17, Skep: 18, BellFrame: 19, Grave: 20 } as const;
+  Guest: 15, Horse: 16, Headstone: 17, Skep: 18, BellFrame: 19, Grave: 20,
+  /** The dead of the Weir, and who keeps them (docs/PLACES.md). */
+  Drowned: 21, Eelwife: 22, Lockman: 23, Hester: 24 } as const;
 export type ModelId = (typeof ModelId)[keyof typeof ModelId];
 /** File names under public/assets/char, by ModelId. */
 export const MODEL_FILES = ['mourner', 'tallowed_a', 'tallowed_b', 'wickhound', 'chandler', 'tollman', 'osmer', 'ida', 'bess', 'tobit', 'maud',
-  'ringer', 'sexton', 'teller', 'bidder', 'guest', 'horse', 'headstone', 'skep', 'bell_frame', 'grave'] as const;
+  'ringer', 'sexton', 'teller', 'bidder', 'guest', 'horse', 'headstone', 'skep', 'bell_frame', 'grave',
+  'drowned', 'eelwife', 'lockman', 'hester'] as const;
 
 /** Who goes in tonight. See docs/CLASSES.md. */
 export const ClassId = { Mourner: 0, Ringer: 1, Sexton: 2, Teller: 3, Bidder: 4 } as const;
@@ -65,6 +68,14 @@ export const AreaId = { Abbey: 0, Weir: 1, Field: 2 } as const;
 export type AreaId = (typeof AreaId)[keyof typeof AreaId];
 export const AREA_COUNT = 3;
 export const AREA_KEYS = ['abbey', 'weir', 'field'] as const;
+/** Who is met in one place only, by AreaId. Whoever is on none of these lists (heroes, company, the Late House, the dogs) may turn up anywhere. */
+const ONLY_IN: readonly (readonly ModelId[])[] = [
+  [ModelId.TallowedA, ModelId.TallowedB, ModelId.Chandler, ModelId.Tollman, ModelId.Osmer],
+  [ModelId.Drowned, ModelId.Eelwife, ModelId.Lockman, ModelId.Hester],
+  [],
+];
+/** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). */
+export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => ONLY_IN.every((who, a) => a === area || !who.includes(id)));
 
 /** The seven places of the abbey, in the order of docs/LORE.md, and the Late House. */
 export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house'] as const;
