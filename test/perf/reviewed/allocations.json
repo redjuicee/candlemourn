@@ -25,6 +25,7 @@
   {"file": "src/ui/scenes.ts", "fn": "frame", "why": "the death, naming and last pages: a moment each, with no fight going on"},
   {"file": "src/ui/scenes.ts", "fn": "tick", "why": "the title page, before the game starts"},
   {"file": "src/ui/settings.ts", "fn": "store", "why": "once for each hint in a lifetime"},
+  {"file": "src/ui/words.ts", "fn": "forget", "why": "takes back a place name not said yet, when she walks into the next room"},
   {"file": "src/ui/words.ts", "fn": "say", "why": "a notice, a few times a room"},
   {"file": "src/ui/words.ts", "fn": "frame", "why": "a newly learned skill, seven times a run"},
   {"file": "src/ui/world.ts", "fn": "widthOf", "why": "each name once, then kept"},
