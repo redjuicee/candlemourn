@@ -11,15 +11,14 @@ import type { FxLights } from './lights.ts';
 import { DAWN, FLAME, HEAL, HOME, SOUL, type Rgb } from './palette.ts';
 import { P, rnd, spread, type Particles } from './particles.ts';
 import * as R from './recipes.ts';
-import { S, type Solids } from './solids.ts';
 
 /** What the effects lend it. `stamp` leaves a mark on the floor that ages by itself. */
 export interface Tools {
-  parts: Particles; decals: Decals; solids: Solids; lights: FxLights;
+  parts: Particles; decals: Decals; lights: FxLights;
   stamp(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, life: number, delay?: number): void;
 }
 
-const DOORS = 9, BUNDLE: Rgb = [0.34, 0.25, 0.16];
+const DOORS = 9;
 /** Coins shown in one frame, whoever fell. The sum on the screen is right whatever is shown. */
 const COINS = 28;
 /** A door frame as it is made: half the opening, and its height. */
@@ -28,8 +27,6 @@ const HALF = 0.5, TALL = 2.05;
 const LATE = 0.7;
 
 export class House {
-  /** Set false if the bundle gets a model of its own; the light over it stays. */
-  parcel = true;
   private readonly t: Tools;
   private readonly open = new Float32Array(DOORS); private readonly opens = new Float32Array(DOORS); private readonly owed = new Float32Array(4);
   private potX = 0; private potZ = 0; private coins = 0; private bundleIn = 0; private time = 0;
@@ -148,10 +145,10 @@ export class House {
     if (rnd() < dt * 0.22) p.burst(R.hotSpark, 6, h.hearth.x + spread(0.3), 0.4, h.hearth.z, 0.05, 0.9, 1.6);
   }
 
-  /** The light in an open door, what drifts out of it, and what it lays on the floor. (dx, dz) is where it faces. */
+  /** The air in an open door, what drifts out of it, and what it lays on the floor. The pane that glows and its light are the level's (engine/dungeon.ts). (dx, dz) is where it faces. */
   private standing(v: View, i: number, x: number, z: number, dx: number, dz: number, k: number, dt: number) {
     if (Math.abs(x - v.focusX) > 17 || Math.abs(z - v.focusZ) > 17) return;
-    const { parts: p, decals, lights } = this.t, t = this.time, sway = 0.86 + 0.09 * Math.sin(t * 1.7 + i * 2) + 0.05 * Math.sin(t * 4.3 + i);
+    const { parts: p, decals } = this.t, t = this.time, sway = 0.86 + 0.09 * Math.sin(t * 1.7 + i * 2) + 0.05 * Math.sin(t * 4.3 + i);
     // Three soft curtains of light across the opening, breathing against each other.
     for (let s = -1; s < 2; s++) {
       const a = s * HALF * 0.62 + 0.05 * Math.sin(t * 0.9 + s * 2.1);
@@ -159,18 +156,16 @@ export class House {
     }
     p.show(P.Glow, HOME, 0.09 * k * sway, x + dx * 0.1, 1.05, z + dz * 0.1, 0, 1, 0, 1.15, 1.15, 0.4, 0.6);
     decals.push(D.Glow, x + dx * 0.8, 0, z + dz * 0.8, 1.9, 0, 1, 0, HOME, 0.07 * k * sway, 0, 0, i * 0.11);
-    lights.hold(7001 + i, x + dx * 0.55, 1.35, z + dz * 0.55, HOME, 1.5 * k * sway, 5.5, LightFlag.NoShadow);
     if (this.due(0, 5 * k, dt)) { const a = spread(HALF * 0.8); p.spawn(R.drift, x + dz * a, 0.2 + rnd() * 1.6, z - dx * a, dx * (0.35 + rnd() * 0.4), 0.05, dz * (0.35 + rnd() * 0.4)); }
   }
 
-  /** What was in her bag, waiting. It calls softly, and no louder than something cherished. */
+  /** What was in her bag, waiting (the sack itself is a piece of the level). It calls softly, and no louder than something cherished. */
   private bundle(v: View, g: Game, dt: number) {
     const b = g.home.bundle;
     if (!b) { this.bundleIn = 0; return; }
     this.bundleIn = Math.min(1, this.bundleIn + dt * 1.6);
     if (Math.abs(b.x - v.focusX) > 17 || Math.abs(b.z - v.focusZ) > 17) return;
-    const { parts: p, decals, lights, solids } = this.t, k = this.bundleIn, t = this.time, breath = 0.75 + 0.25 * Math.sin(t * 1.9), on = saturate(k * 2 - 1), hop = k < 0.5 ? 1.2 * (1 - k * 2) * (1 - k * 2) : 0;
-    if (this.parcel) solids.show(S.Parcel, BUNDLE, 1, 0.1 + 0.05 * breath, b.x, 0.24 + hop, b.z, 0.34, 0.25, 0.31, 0, 1, 0, 0.7, 0.3);
+    const { parts: p, decals, lights } = this.t, k = this.bundleIn, t = this.time, breath = 0.75 + 0.25 * Math.sin(t * 1.9), on = saturate(k * 2 - 1);
     decals.push(D.Glow, b.x, 0, b.z, 1.15, 0, 1, 0, HOME, 0.11 * breath * on, 0, 0, 0.3);
     p.show(P.Beam, HOME, 0.34 * breath * on, b.x, 0.15, b.z, 0, 1, 0, 0.26, 2.7, 0.62, 0.4);
     p.show(P.Glow, HOME, 0.1 * breath * on, b.x, 0.4, b.z, 0, 1, 0, 0.7, 0.7, 0.3, 0.5);
