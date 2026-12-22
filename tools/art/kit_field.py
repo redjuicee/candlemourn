@@ -75,7 +75,7 @@ CAM = A([1, 0, -1.0]) / math.sqrt(2)
 def stubble(name, seed, gone=0.08, green=0.0):
     r = rng_of(seed)
     p = Piece(name, ground=False, tile='floor', ao_reach=0.12, ao_power=0.6)
-    p.add(bumpy(r, 4, 0.014, 0.0, 'earth', tint=0.5, soot=0.12))
+    p.add(bumpy(r, 4, 0.014, 0.0, 'earth', tint=0.9))
     for j in range(7):
         z = -1 + (j + 0.5) * 2 / 7
         # What was trodden down along the row, as an uneven band of straw. It ends as it began, so that rows run on.
@@ -85,8 +85,9 @@ def stubble(name, seed, gone=0.08, green=0.0):
         dz = r.uniform(-0.018, 0.018, 6)
         dz[0] = dz[-1] = 0
         v = [(x, 0.017, z + d + s * k) for x, k, d in zip(xs, w, dz) for s in (1, -1)]
-        f = [t for i in range(5) for t in ((2 * i, 2 * i + 2, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 1))]
-        p.add(orient(Part(v, f, 'straw', tint=r.uniform(0.3, 0.8), soot=0.10, wear=0, angle=80, uvoff=(r.random(), r.random())), (0, 1, 0)))
+        f = [t for i in range(5) if r.random() > 0.22 + gone for t in ((2 * i, 2 * i + 2, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 1))]
+        if f:
+            p.add(orient(Part(v, f, 'straw', tint=r.uniform(0.2, 0.9), soot=r.uniform(0.08, 0.34), wear=0, angle=80, uvoff=(r.random(), r.random())), (0, 1, 0)))
         for i in range(15):
             x = -0.94 + 0.134 * i + r.uniform(-0.035, 0.035)
             if r.random() < gone:
@@ -97,7 +98,7 @@ def stubble(name, seed, gone=0.08, green=0.0):
             g = r.random() < green
             p.add(blade([q, top], w1 * 0.5, w1, CAM, up_from((r.uniform(-1, 1), 0, r.uniform(-1, 1)), 0.35), tint=r.uniform(0.5, 1), at=(r.random(), r.random()),
                         layer='cloth_bone' if g else 'straw', dye=GREEN if g else 0, soot=lambda v, y0=h: np.clip(0.50 - v[:, 1] / y0 * 0.75, 0, 0.5)))
-    return p.add(straws(r, 10, -0.85, 0.85, -0.85, 0.85, 0.026))
+    return p.add(straws(r, 20, -0.9, 0.9, -0.9, 0.9, 0.026))
 
 
 def stubble_a():
@@ -118,7 +119,7 @@ def stubble_c():
 def track_a():
     r = rng_of(2027)
     p = Piece('track_a', ground=False, tile='floor', ao_reach=0.2, ao_power=0.7)
-    return p.add(bumpy(r, 6, 0.020, 0.0, 'earth', tint=0.75), pebble(r, 0.5, 0.35, 0.10, layer='rough'), straws(r, 6, -0.8, 0.8, -0.8, 0.8, 0.022))
+    return p.add(bumpy(r, 6, 0.020, 0.0, 'earth', tint=0.75), straws(r, 9, -0.8, 0.8, -0.8, 0.8, 0.022))
 
 
 def track_b():
@@ -167,7 +168,7 @@ def leaves(r, n, at, s=(0.10, 0.20), dye=GREEN, soot=lambda y: 0.15, bright=1.0)
         c, o = at(r)
         o = A(o, float)
         o /= max(np.linalg.norm(o), 1e-6)
-        k, dark = (MUSTARD if r.random() < 0.10 else dye), r.uniform(-0.14, 0.14)
+        k, dark = (MUSTARD if r.random() < 0.05 else dye), r.uniform(-0.14, 0.14)
         for _ in range(2):
             d = o * 0.5 + r.normal(0, 0.7, 3)
             d /= np.linalg.norm(d)
@@ -182,7 +183,7 @@ def leaves(r, n, at, s=(0.10, 0.20), dye=GREEN, soot=lambda y: 0.15, bright=1.0)
                 t = [t[1], t[0], t[2]]
             f.append((len(v), len(v) + 1, len(v) + 2))
             v += t
-            u = r.random(2) * (0.8, 0.3) + (0.02, 0.04)
+            u = r.random(2) * (0.8, 0.3) + (0.02, 0.54)          # the paler half of the sheet
             uv += [u, u + (0.05, 0), u + (0.025, 0.09)]
             nn += [n1] * 3
             z = float(np.clip(soot(q[1]) + dark, 0, 0.8))
@@ -404,6 +405,32 @@ def barn_wall_c():
     return p.add(straws(r, 8, -0.9, 0.9, 0.12, 0.3, 0.02))
 
 
+def barn_wall_d():
+    """Where the roof came in. The wall has been going since, a brick at a time."""
+    r = rng_of(2088)
+    p = Piece('barn_wall_d', tile='wall')
+    plinth(p, r)
+    top, x = [], -1.0
+    y = 1.95
+    while x < 1 - 1e-6:
+        x1 = min(1.0, x + r.uniform(0.18, 0.42))
+        if 1 - x1 < 0.12:
+            x1 = 1.0
+        top.append((x, x1, y if x > -0.99 and x1 < 0.99 else 1.95))
+        x, y = x1, float(np.clip(y + r.choice([-2, -1, 1, 2]) * 0.077, 1.45, 2.3))
+    for x0, x1, y in top:
+        p.add(orient(quad((x0, 0.3, 0), (x1, 0.3, 0), (x1, y, 0), (x0, y, 0), 'redbrick', soot=DAMP, tint=0.5, wear=0), (0, 0, 1)), orient(quad((x0, y, 0), (x1, y, 0), (x1, y, -0.4), (x0, y, -0.4), 'redbrick', tint=0.8, wear=0), (0, 1, 0)))
+        p.add(orient(quad((x0, 0.0, -0.4), (x1, 0.0, -0.4), (x1, y, -0.4), (x0, y, -0.4), 'redbrick', soot=0.4, wear=0), (0, 0, -1)))
+    for (_, xa, ya), (xb, _, yb) in zip(top, top[1:]):
+        p.add(orient(quad((xa, min(ya, yb), 0), (xa, min(ya, yb), -0.4), (xa, max(ya, yb), -0.4), (xa, max(ya, yb), 0), 'redbrick', tint=0.6, wear=0), (1 if ya > yb else -1, 0, 0)))
+    for x0, x1, y in top[1:-1:2]:
+        p.add(brick(r, (x0 + x1) / 2, y + 0.038, -0.1, r.uniform(-20, 20)))
+    for x, z, a in ((-0.5, 0.24, 30), (-0.2, 0.36, 100), (0.5, 0.3, 10), (0.62, 0.2, 65)):
+        p.add(brick(r, x, 0.04, z, a))
+    p.add(oak(1.5, 0.12, 0.12, r, bevel=0.012), m=xf((0.2, 0.62, 0.30), rz=52, ry=14))
+    return p.add(grass(r, -0.75, 0.2, 9, 0.36, 0.12), grass(r, 0.8, 0.2, 8, 0.3, 0.1), grass(r, 0.1, 0.16, 6, 0.3, 0.1))
+
+
 def rickface(r, H=1.75, n=7, belly=0.16, top=2.75, cut=False):
     prof = [(-0.02, 0.0), (0.05, 0.25), (belly * 0.8, H * 0.55), (belly, H * 0.85), (belly * 0.7, H), (belly + 0.22, H - 0.10), (belly + 0.26, H + 0.04), (belly * 0.4, H + 0.42), (-0.5, top)]
     xs, m = np.linspace(-1, 1, n), len(prof)
@@ -611,14 +638,14 @@ def hawthorn():
     head = path[-1]
     for k in range(9):
         a = k * 2 * PI / 9 + r.uniform(-0.25, 0.25)
-        d = A([math.sin(a) + 0.45, 0, math.cos(a) * 0.9])
+        d = A([math.sin(a) + 0.2, 0, math.cos(a) * 0.95])
         R, H = r.uniform(0.9, 1.5), r.uniform(0.35, 1.05)
         tip = head + d * R + (0, H, 0)
         p.add(tube([path[2 + k % 2], head + d * R * 0.45 + (0, H * 0.25, 0), tip], [0.07, 0.045, 0.015], 4, 'wood', caps=False, soot=0.3))
         blobs += [(tip, r.uniform(0.5, 0.75)), (head + d * R * 0.55 + (0, H * 0.7 + 0.25, 0), r.uniform(0.55, 0.8))]
     blobs.append((head + (0.35, 1.05, 0), 0.8))
     for c, q in blobs:                                          # dark hearts, so that one does not see through it
-        p.add(lathe([(0.0, -0.45 * q), (0.55 * q, -0.25 * q), (0.66 * q, 0.05 * q), (0.36 * q, 0.38 * q), (0.0, 0.46 * q)], 6, 'cloth_bone', dye=GREEN, soot=0.68, tint=0.1, wear=0, angle=80).moved(xf(c, ry=r.uniform(0, 90))))
+        p.add(lathe([(0.0, -0.36 * q), (0.42 * q, -0.2 * q), (0.50 * q, 0.02 * q), (0.28 * q, 0.26 * q), (0.0, 0.32 * q)], 6, 'cloth_bone', dye=GREEN, soot=0.68, tint=0.1, wear=0, angle=80).moved(xf(c, ry=r.uniform(0, 90))))
 
     def at(r):
         c, q = blobs[r.integers(len(blobs))]
@@ -626,7 +653,7 @@ def hawthorn():
         d[1] = abs(d[1]) * 0.9 - 0.25
         d /= np.linalg.norm(d)
         return c + d * A([1, 0.72, 1]) * q * r.uniform(0.75, 1.05), d
-    p.add(leaves(r, 1150, at, (0.14, 0.26), soot=lambda y: np.clip(0.55 - 0.16 * (y - 0.8), 0.05, 0.5)))
+    p.add(leaves(r, 1450, at, (0.15, 0.29), soot=lambda y: np.clip(0.62 - 0.17 * (y - 0.8), 0.12, 0.6)))
     return p.add(haws(r, 16, at), grass(r, 0.3, 0.3, 14, 0.4, 0.3), grass(r, -0.3, 0.2, 12, 0.36, 0.3))
 
 
@@ -635,7 +662,7 @@ def thorn_bush():
     p = Piece('thorn_bush', ground=False, ao_reach=0.8)
     blobs = [(A([-0.35, 0.55, 0.05]), 0.62), (A([0.32, 0.62, -0.10]), 0.68), (A([0.05, 0.95, 0.0]), 0.6), (A([0.1, 0.42, 0.42]), 0.5)]
     for c, q in blobs:
-        p.add(lathe([(0.0, -0.6 * q), (0.62 * q, -0.35 * q), (0.70 * q, 0.05 * q), (0.36 * q, 0.42 * q), (0.0, 0.50 * q)], 6, 'cloth_bone', dye=GREEN, soot=0.66, tint=0.1, wear=0, angle=80).moved(xf(c, ry=r.uniform(0, 90))))
+        p.add(lathe([(0.0, -0.5 * q), (0.54 * q, -0.32 * q), (0.60 * q, 0.02 * q), (0.30 * q, 0.34 * q), (0.0, 0.40 * q)], 6, 'cloth_bone', dye=GREEN, soot=0.66, tint=0.1, wear=0, angle=80).moved(xf(c, ry=r.uniform(0, 90))))
 
     def at(r):
         c, q = blobs[r.integers(len(blobs))]
@@ -643,7 +670,7 @@ def thorn_bush():
         d[1] = abs(d[1]) - 0.2
         d /= np.linalg.norm(d)
         return c + d * A([1, 0.8, 1]) * q * r.uniform(0.78, 1.05), d
-    p.add(leaves(r, 340, at, (0.13, 0.24), soot=lambda y: np.clip(0.5 - 0.3 * y, 0.05, 0.5)))
+    p.add(leaves(r, 440, at, (0.13, 0.25), soot=lambda y: np.clip(0.5 - 0.3 * y, 0.05, 0.5)))
     return p.add(haws(r, 6, at), grass(r, 0.3, 0.5, 9, 0.34, 0.3))
 
 
@@ -1047,10 +1074,10 @@ def wall_lamp():
     return p
 
 
-FIELD = [stubble_a, stubble_b, stubble_c, track_a, track_b, thresh_a, thresh_b, hedge_a, hedge_b, barn_wall_a, barn_wall_b, barn_wall_c, rick_wall_a, rick_wall_b,
+FIELD = [stubble_a, stubble_b, stubble_c, track_a, track_b, thresh_a, thresh_b, hedge_a, hedge_b, barn_wall_a, barn_wall_b, barn_wall_c, barn_wall_d, rick_wall_a, rick_wall_b,
          hurdle_a, hurdle_b, bank_low, brick_low, post_corn, post_stub, gateposts, field_gate, hawthorn, thorn_bush, poppies, grass_tuft, rick, rick_half, rick_long, stook, sheaf, straw_heap,
          cart, cart_wheel, tools_rack, scythe, grindstone, winnower, corn_sacks, grain_heap, ladder, trough, plates, cider, nan_chair, straw_hat, crow_post, stake_lantern, wall_lamp]
-FIELD_LIMIT = dict(stubble_a=330, stubble_b=330, stubble_c=280, track_a=160, track_b=240, thresh_a=150, thresh_b=190, hedge_a=1100, hedge_b=1400, barn_wall_a=500, barn_wall_b=500, barn_wall_c=600, rick_wall_a=600, rick_wall_b=600,
-                   hurdle_a=1000, hurdle_b=800, bank_low=700, brick_low=600, post_corn=420, post_stub=340, gateposts=1250, field_gate=500, hawthorn=4200, thorn_bush=1100, poppies=420, grass_tuft=200, rick=1150, rick_half=1000, rick_long=1150,
+FIELD_LIMIT = dict(stubble_a=330, stubble_b=330, stubble_c=280, track_a=160, track_b=240, thresh_a=150, thresh_b=190, hedge_a=1100, hedge_b=1400, barn_wall_a=500, barn_wall_b=500, barn_wall_c=600, barn_wall_d=560, rick_wall_a=600, rick_wall_b=600,
+                   hurdle_a=1000, hurdle_b=800, bank_low=700, brick_low=600, post_corn=420, post_stub=340, gateposts=1250, field_gate=500, hawthorn=4600, thorn_bush=1250, poppies=420, grass_tuft=200, rick=1150, rick_half=1000, rick_long=1150,
                    stook=1250, sheaf=440, straw_heap=300, cart=2000, cart_wheel=420, tools_rack=880, scythe=150, grindstone=440, winnower=600, corn_sacks=680, grain_heap=200, ladder=260, trough=360, plates=380, cider=360, nan_chair=500,
                    straw_hat=200, crow_post=400, stake_lantern=400, wall_lamp=250)

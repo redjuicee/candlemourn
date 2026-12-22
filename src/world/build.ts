@@ -29,8 +29,8 @@ export interface Masonry {
   /** Whether a far side of this room has a full wall at all; without one there is a low one, and the river behind it. */
   tall(style: WallStyle, alongX: boolean): boolean;
   pier: Piece; stub: Piece; arch: Piece;
-  /** Floors are laid all one way, because their rows run on from piece to piece. */
-  rows?: boolean;
+  /** Floors that are laid all one way, because their rows run on from piece to piece. */
+  rows?: RegExp;
 }
 export const ABBEY: Masonry = {
   floor(style, i, j, nx, nz, lx, x0, x1, rng) {
@@ -119,7 +119,7 @@ export class Builder {
       const X = wx(f, lx, lz), Z = wz(f, lx, lz);
       if (this.isPaved(X, Z) === 4) continue;
       const p = this.masonry.floor(style, i, j, nx, nz, lx, x0, x1, rng);
-      this.put(p, X, this.isPaved(X, Z) ? -0.012 : 0, Z, rng.int(0, 4) * (this.masonry.rows ? 0 : Math.PI / 2), 1);
+      this.put(p, X, this.isPaved(X, Z) ? -0.012 : 0, Z, rng.int(0, 4) * (this.masonry.rows?.test(p) ? 0 : Math.PI / 2), 1);
       this.pave(X, Z, 1);
     }
   }

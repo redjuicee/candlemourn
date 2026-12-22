@@ -25,7 +25,7 @@ const MASONRY: Masonry = {
   },
   wall(style, k, n, rng) {
     switch (style) {
-      case 'barn': return n >= 3 && k % 3 === 1 ? (rng.chance(0.55) ? 'barn_wall_b' : 'barn_wall_c') : 'barn_wall_a';
+      case 'barn': if (n < 3 || rng.chance(0.24)) return 'barn_wall_d'; return n >= 3 && k % 3 === 1 ? (rng.chance(0.55) ? 'barn_wall_b' : 'barn_wall_c') : 'barn_wall_a';
       case 'rick': return rng.chance(0.25) ? 'rick_wall_b' : 'rick_wall_a';
       default: return n > 2 && rng.chance(0.16) ? 'hedge_b' : 'hedge_a';
     }
@@ -38,7 +38,7 @@ const MASONRY: Masonry = {
   },
   // Where there is no hedge one looks out over the rest of it.
   tall: (style, alongX) => style !== 'far' && (style !== 'open' || alongX),
-  pier: 'post_corn', stub: 'post_stub', arch: 'gateposts', rows: true,
+  pier: 'post_corn', stub: 'post_stub', arch: 'gateposts', rows: /^(stubble|thresh)/,
 };
 
 export class Field extends Generator {

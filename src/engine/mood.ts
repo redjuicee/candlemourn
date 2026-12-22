@@ -13,7 +13,7 @@ const ABBEY: Look = { fog: new Color(0.05, 0.085, 0.145), density: 0.02, haze: 0
 /** Out of doors under a moon: greener, and the mist lies low on the water. */
 const WEIR: Look = { fog: new Color(0.040, 0.092, 0.084), density: 0.020, haze: 0.24, tint: new Color(0.86, 1.02, 0.80), night: 1.08, saturation: 0.98, vignette: 0.34, exposure: 1.06, near: 1, moon: new Color(0.62, 0.92, 0.80).multiplyScalar(4.7), shafts: 0.7 };
 /** An August evening: the sun is red gold and nearly down, whatever it does not reach is blue, and there is dust in between. */
-const FIELD: Look = { fog: new Color(0.15, 0.092, 0.066), density: 0.012, haze: 0.16, tint: new Color(0.95, 1.10, 1.50), night: 1.7, saturation: 1.0, vignette: 0.34, exposure: 1, near: 1, moon: new Color(1, 0.47, 0.17).multiplyScalar(7.6), shafts: 0.22 };
+const FIELD: Look = { fog: new Color(0.15, 0.092, 0.066), density: 0.012, haze: 0.16, tint: new Color(1.05, 1.02, 1.22), night: 1.6, saturation: 1.0, vignette: 0.34, exposure: 1.1, near: 1, moon: new Color(1, 0.47, 0.17).multiplyScalar(7.6), shafts: 0.22 };
 /** By AreaId. */
 const OUTSIDE: readonly Look[] = [ABBEY, WEIR, FIELD];
 const HOUSE: Look = { fog: new Color(0.075, 0.05, 0.034), density: 0.013, haze: 0.2, tint: new Color(2.5, 1.12, 0.5), night: 0.72, saturation: 1.1, vignette: 0.36, exposure: 1.15, near: 0.92, moon: new Color(0.55, 0.72, 1).multiplyScalar(5.5), shafts: 1.5 };

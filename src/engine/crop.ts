@@ -208,7 +208,7 @@ export class Crop {
       if ((x & 1) || (z & 1)) continue;
       const bare = inside && x + 1 < w && z + 1 < h ? (d.roomOf[i] ? 0 : 1) + (d.roomOf[i + 1] ? 0 : 1) + (d.roomOf[i + w] ? 0 : 1) + (d.roomOf[i + w + 1] ? 0 : 1) : 4;
       if (bare === 0) continue;
-      const which = bare < 4 || zone ? 2 : hash(x + 7, z) < 0.6 ? 0 : 1, q = tiles[which]!, m = count[which]!;
+      const which = bare < 4 || zone === CORN.beyond || zone === CORN.standing ? 2 : hash(x + 7, z) < 0.6 ? 0 : 1, q = tiles[which]!, m = count[which]!;
       if (m >= TILES) continue;
       count[which] = m + 1;
       const M = q.instanceMatrix.array as Float32Array, o = m * 16;

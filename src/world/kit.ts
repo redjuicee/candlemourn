@@ -27,7 +27,7 @@ export type WeirPiece = (typeof WEIR_PIECES)[number];
 /** The Long Field's own (docs/ART.md, kit_field.glb), numbered on after the Weir's. */
 export const FIELD_PIECES = [
   'stubble_a', 'stubble_b', 'stubble_c', 'track_a', 'track_b', 'thresh_a', 'thresh_b', 'hedge_a', 'hedge_b', 'barn_wall_a', 'barn_wall_b',
-  'barn_wall_c', 'rick_wall_a', 'rick_wall_b', 'hurdle_a', 'hurdle_b', 'bank_low', 'brick_low', 'post_corn', 'post_stub', 'gateposts', 'field_gate',
+  'barn_wall_c', 'barn_wall_d', 'rick_wall_a', 'rick_wall_b', 'hurdle_a', 'hurdle_b', 'bank_low', 'brick_low', 'post_corn', 'post_stub', 'gateposts', 'field_gate',
   'hawthorn', 'thorn_bush', 'poppies', 'grass_tuft', 'rick', 'rick_half', 'rick_long', 'stook', 'sheaf', 'straw_heap', 'cart',
   'cart_wheel', 'tools_rack', 'scythe', 'grindstone', 'winnower', 'corn_sacks', 'grain_heap', 'ladder', 'trough', 'plates', 'cider',
   'nan_chair', 'straw_hat', 'crow_post', 'stake_lantern', 'wall_lamp',
