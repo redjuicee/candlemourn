@@ -22,17 +22,17 @@ const SPEED = 2.1, FADE = 0.978, STEEP = 0.5;
 /** Where the moon is seen in it: to the right and far, above whatever is being fought. */
 const MOON: readonly [number, number, number] = [-0.40, 0.76, -0.51];
 
-/** A tile of small waves as slopes, made once: some 40 sines that all fit the tile, short ones low. */
+/** A tile of small waves as slopes, made once: some 60 sines that all fit the tile, short ones low. */
 function waves(anisotropy: number): DataTexture {
   const n = 256, rng = new Rng(4711), sum = new Float32Array(n * n * 2), wave = new Float32Array(n), data = new Uint8Array(n * n * 2);
   for (let i = 0; i < n; i++) wave[i] = Math.cos((i / n) * Math.PI * 2);
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < 60; k++) {
     const long = 2 + Math.pow(rng.next(), 1.6) * 17, a = rng.range(0, Math.PI * 2), kx = Math.round(Math.cos(a) * long), kz = Math.round(Math.sin(a) * long), q = Math.hypot(kx, kz), phase = rng.int(0, n - 1);
     if (q < 1) continue;
-    const s = Math.pow(q, -0.55);
+    const s = Math.pow(q, -0.8);
     for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) { const v = wave[(kx * x + kz * z + phase) & (n - 1)]! * s, o = (z * n + x) * 2; sum[o] = sum[o]! + (kx / q) * v; sum[o + 1] = sum[o + 1]! + (kz / q) * v; }
   }
-  for (let i = 0; i < sum.length; i++) data[i] = clamp(sum[i]! * 34 + 128, 0, 255);
+  for (let i = 0; i < sum.length; i++) data[i] = clamp(sum[i]! * 42 + 128, 0, 255);
   const t = new DataTexture(data, n, n, RGFormat, UnsignedByteType);
   t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = anisotropy; t.needsUpdate = true;
   return t;

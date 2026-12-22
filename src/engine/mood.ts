@@ -7,13 +7,13 @@ import type { Sky } from './sky.ts';
 import type { CameraRig } from './camera.ts';
 
 /** What the picture is made of besides lights: the abbey is cold between its flames, the Late House is warm all through. */
-interface Look { fog: Color; density: number; haze: number; tint: Color; night: number; saturation: number; vignette: number; exposure: number; near: number; /** The moon: its colour, and how strong it comes in. */ moon: Color }
-const ABBEY: Look = { fog: new Color(0.05, 0.085, 0.145), density: 0.02, haze: 0.22, tint: new Color(1, 1, 1), night: 1, saturation: 0.94, vignette: 0.32, exposure: 1, near: 1, moon: new Color(0.55, 0.72, 1).multiplyScalar(5.5) };
+interface Look { fog: Color; density: number; haze: number; tint: Color; night: number; saturation: number; vignette: number; exposure: number; near: number; /** The moon: its colour, and how strong it comes in. */ moon: Color; /** How bright its light hangs in the air. */ shafts: number }
+const ABBEY: Look = { fog: new Color(0.05, 0.085, 0.145), density: 0.02, haze: 0.22, tint: new Color(1, 1, 1), night: 1, saturation: 0.94, vignette: 0.32, exposure: 1, near: 1, moon: new Color(0.55, 0.72, 1).multiplyScalar(5.5), shafts: 1.5 };
 /** Out of doors under a moon: greener, and the mist lies low on the water. */
-const WEIR: Look = { fog: new Color(0.040, 0.092, 0.084), density: 0.022, haze: 0.24, tint: new Color(0.86, 1.02, 0.80), night: 1.08, saturation: 0.98, vignette: 0.34, exposure: 1.06, near: 1, moon: new Color(0.62, 0.92, 0.80).multiplyScalar(4.7) };
+const WEIR: Look = { fog: new Color(0.040, 0.092, 0.084), density: 0.020, haze: 0.24, tint: new Color(0.86, 1.02, 0.80), night: 1.08, saturation: 0.98, vignette: 0.34, exposure: 1.06, near: 1, moon: new Color(0.62, 0.92, 0.80).multiplyScalar(4.7), shafts: 0.7 };
 /** By AreaId. */
 const OUTSIDE: readonly Look[] = [ABBEY, WEIR];
-const HOUSE: Look = { fog: new Color(0.075, 0.05, 0.034), density: 0.013, haze: 0.2, tint: new Color(2.5, 1.12, 0.5), night: 0.72, saturation: 1.1, vignette: 0.36, exposure: 1.15, near: 0.92, moon: new Color(0.55, 0.72, 1).multiplyScalar(5.5) };
+const HOUSE: Look = { fog: new Color(0.075, 0.05, 0.034), density: 0.013, haze: 0.2, tint: new Color(2.5, 1.12, 0.5), night: 0.72, saturation: 1.1, vignette: 0.36, exposure: 1.15, near: 0.92, moon: new Color(0.55, 0.72, 1).multiplyScalar(5.5), shafts: 1.5 };
 /** How the lantern burns at home: the hearth is the light there. */
 export const LANTERN_AT_HOME = 0.3;
 /** How far the camera leans from her towards the middle of the house, 0..1. */
@@ -55,6 +55,6 @@ export class Mood {
     pipeline.saturation.value = l.saturation; pipeline.vignette.value = l.vignette;
     const over = w * w * (3 - 2 * w);
     pipeline.exposure.value = l.exposure * (1 - DARK * over); pipeline.wash.value = calm ? 0 : over * GLOW;
-    sky.tint.value.copy(l.tint); sky.color.value.copy(l.moon); sky.night.value *= l.night; rig.closer = l.near;
+    sky.tint.value.copy(l.tint); sky.color.value.copy(l.moon); pipeline.shaftStrength.value = l.shafts; sky.night.value *= l.night; rig.closer = l.near;
   }
 }
