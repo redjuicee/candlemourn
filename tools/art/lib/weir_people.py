@@ -116,10 +116,10 @@ def drowned():
         open_hand(w, h, unit(f + V(0, -.15, .35)), V(-s * .35, -.75, -.4), 'hand' + n, 'fing' + n, 1.42, s, .26, 1.35, .22, 0, .008)
     over = Both(coat, cl)
     for pts in ([(-.03, 1.17, .05), (-.05, 1.10, -.12), (-.02, .98, -.32), (.0, .86, -.46)], [(.07, 1.16, .05), (.11, 1.09, -.10), (.13, .99, -.24)], [(-.09, 1.16, .06), (-.17, 1.10, -.04), (-.22, .99, -.20), (-.24, .86, -.33)],
-                [(.09, 1.15, .10), (.19, 1.12, .08), (.29, 1.04, .10), (.37, .95, .16)], [(-.10, 1.15, .11), (-.22, 1.12, .12), (-.33, 1.0, .16)]):
+                [(.08, 1.16, .10), (.13, 1.13, .02), (.20, 1.09, -.06)], [(-.08, 1.16, .11), (-.13, 1.12, .10), (-.17, 1.07, .09)]):
         q = np.array(pts, float)
         for _ in range(4): q -= field_grad(over.d, q) * (over.d(q) - .010)[:, None]
-        strand(w, list(q), .034, ['chest', 'chest', 'bag'] if abs(q[-1][0]) < .28 else ['chest', 'armL' if q[-1][0] > 0 else 'armR'], .03)
+        strand(w, list(q), .034, ['chest', 'chest', 'bag'] if abs(q[-1][0]) < .28 else ['chest'], .03)
     ft = Field()               # one boot; the river kept the other
     ft.ell(jp['footL'] + (0, -.03, .055), (.062, .055, .135), 'footL', None, .04).cone(jp['footL'] + (0, .10, 0), jp['footL'] + (0, .0, 0), .066, .062, ('shinL', 'footL'), .03)
     ft.ell(jp['footR'] + (0, -.045, .06), (.045, .034, .115), 'footR', None, .03, 1).cone(jp['shinR'] * .3 + jp['footR'] * .7, jp['footR'] + (0, -.03, 0), .034, .036, ('shinR', 'footR'), .03, 1)
@@ -373,7 +373,7 @@ def hester():
          *legs((.15, 1.16, -.02), (.16, .62, .07), (.165, .10, -.01)),
          ('skirtF', 'hips', (0, 1.20, .12)), ('skirtB', 'hips', (0, 1.20, -.16)), ('hem1', 'skirtF', (0, .55, .30)), ('hem2', 'skirtB', (0, .55, -.38)), ('apron', 'hips', (0, 1.20, .26))]
     rig = PoleRig(J, {'R': (rf, d0), 'L': (lf, d0)}, dict(LIMBS, handR=Limb('armR', 'foreR', 'handR', (-1, -.5, -.6)), handL=Limb('armL', 'foreL', 'handL', (1, -.5, -.6))),
-                  [Spring('hair1', (0, -.28, -.10), 40, .8, 6, 45), Spring('hair2', (0, -.34, -.04), 18, .9, 4, 55), Spring('hem1', (0, -.45, .10), 110, .4, 7, 20), Spring('hem2', (0, -.45, -.16), 60, .4, 5, 26), Spring('apron', (0, -.7, .15), 90, .5, 6, 16)],
+                  [Spring('hair1', (0, -.28, -.10), 75, .5, 13, 20), Spring('hair2', (0, -.34, -.04), 45, .6, 10, 26), Spring('hem1', (0, -.45, .10), 110, .4, 7, 20), Spring('hem2', (0, -.45, -.16), 60, .4, 5, 26), Spring('apron', (0, -.7, .15), 90, .5, 6, 16)],
                   skirt_follow(.85, back=.6, limit=55), {'weapon': d0, 'bite': np.cross(d0, unit(np.cross(d0, UP)))}, {'footL': V(.17, 0, .17), 'footR': V(-.17, 0, .17)})
     b = rig.names; jp = {n: rig.rest[i] for i, n in enumerate(b)}
     skirt = Loft([(1.46, 0, -.02, .245, .185), (1.32, 0, -.01, .265, .215), (1.22, 0, .0, .315, .265), (.95, 0, -.01, .385, .355), (.55, 0, -.03, .49, .485), (.22, 0, -.05, .60, .63), (.02, 0, -.07, .70, .75)], 10, .06, .3)
@@ -469,4 +469,5 @@ def hester():
     P, T = ribbon([k + d0 * .05 - up_ * .34, k + d0 * .04 - up_ * .50, k + d0 * .07 - up_ * .68], .075, d0); ms.append(hard(P, T, 'weapon', b, WEED_PALE, .3, trans=.4))
     ms.append(wick(V(0, 2.635, .02), b, 'head', .08, .013))
     rig.tips = {'key': ('weapon', e), 'bar': ('weapon', a)}
+    rig.loose = ('cap', 'weapon')
     return rig, Mesh.join(ms)

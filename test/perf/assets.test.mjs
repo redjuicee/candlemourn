@@ -11,13 +11,15 @@ const files = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true
 const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
 const art = fs.readFileSync(path.join(ROOT, 'docs/ART.md'), 'utf8');
 
-const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 4000, chandler: 5500, tollman: 8000, osmer: 20000 };
+const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 4000, chandler: 5500, tollman: 8000, osmer: 20000, drowned: 2500, eelwife: 5500, lockman: 8000, hester: 20000 };
 const EVERYONE = ['idle', 'walk', 'run', 'hit', 'death', 'alert'];
 const TALLOWED = ['attack', 'attack2', 'rise', 'sit'];
 const CLIPS = {
   mourner: ['reap1', 'reap2', 'reap3', 'lance', 'censer', 'snuff', 'vigil', 'dawnfall', 'dash', 'drink'],
   tallowed_a: TALLOWED, tallowed_b: TALLOWED, wickhound: ['attack', 'circle'], chandler: ['attack', 'attack2'], tollman: ['attack', 'attack2', 'stuck'],
   osmer: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'frenzy', 'kneel', 'speak'],
+  drowned: [...TALLOWED, 'stuck'], eelwife: ['attack', 'attack2', 'sit'], lockman: ['attack', 'attack2', 'stuck', 'sit'],
+  hester: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'speak', 'circle', 'stuck', 'frenzy', 'rise', 'kneel', 'sit'],
 };
 const BONES = ['root', 'spine', 'chest', 'head', 'flame'];
 /** The four of the Late House never fight, fall or carry a flame on their heads: they need fewer clips and bones than the rest. */

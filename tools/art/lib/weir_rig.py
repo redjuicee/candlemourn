@@ -7,7 +7,7 @@ whether it holds at all (at 0 'handL>' is where the left wrist goes). 'free' (0.
 """
 import math
 import numpy as np
-from enemy_geo import V, unit, frame, UP
+from enemy_geo import V, unit, frame, smooth, UP
 from enemy_anim import Rig, axis_angle, between, between_mat
 
 MINE = ('gripR', 'shaft', 'bite', 'slide', 'holdL', 'free', 'lie', 'capoff', 'capat')
@@ -27,12 +27,21 @@ class PoleRig(Rig):
         return np.stack([d, b, np.cross(d, b)], 1)
 
     def turn_hand(self, s, d, w, L, G):
-        """Bends the wrist until the fist closes round a shaft pointing along d."""
-        h, _, a = self.fists[s]; p = self.parent[h]
-        R = between(G[h] @ a, d); ax, an = between_mat(np.eye(3), R)
+        """Bends the wrist until the fist closes round a shaft pointing along d. Past a right angle the fist takes it the other way up."""
+        h, _, a = self.fists[s]; p = self.parent[h]; now = G[h] @ a
+        if s not in self.way: self.way[s] = smooth(math.degrees(math.acos(max(-1.0, min(1.0, float(now @ d))))), 88, 108)   # settled by the first look, or the hand would swing to and fro
+        over = self.way[s]
+        def bend(to):
+            ax, an = between_mat(np.eye(3), between(now, to))
+            return an, axis_angle(ax, min(an, math.radians(self.wrist)) * w)
+        if over < 1: an, R = bend(d)
+        if over > 0:
+            am, Rm = bend(-d)
+            if over < 1:
+                ax, t = between_mat(np.eye(3), Rm @ R.T); R = axis_angle(ax, t * over) @ R; an = min(an, am)
+            else: an, R = am, Rm
         self.bent = max(self.bent, math.degrees(an) * w)
-        an = min(an, math.radians(self.wrist)) * w
-        L[h] = G[p].T @ axis_angle(ax, an) @ G[h]
+        L[h] = G[p].T @ R @ G[h]
 
     def solve(self, ch):
         ch = dict(ch); m = {k: np.asarray(ch.pop(k), float) for k in MINE if k in ch}
@@ -46,7 +55,8 @@ class PoleRig(Rig):
         ch['handR>'] = want - oR
         loose = np.asarray(ch.get('handL>', self.rest[hL]), float)
         ch['handL>'] = loose
-        for n in range(5):
+        self.way = {}
+        for n in range(8):
             L, D, G, P = super().solve(ch)
             if kept > 0 and 'handR!' not in ch:
                 self.turn_hand('R', d, kept, L, G)
@@ -60,7 +70,8 @@ class PoleRig(Rig):
                 l = P[hL] + G[hL] @ oL; f = (r + d * slide) - l; lw = np.linalg.norm(f)
                 aim = P[hL] + f if n else (r + d * slide) - G[hL] @ oL
                 ch['handL>'] = loose * (1 - hold) + aim * hold
-        self.err = max(self.err, float(np.linalg.norm(e)) * kept, lw * (hold > .99))
+        eR, eL = float(np.linalg.norm(e)) * kept, lw * (hold > .99)
+        self.err = max(self.err, eR, eL); self.off = eR, eL
         w = self.i('weapon'); p = self.parent[w]
         W = self.about(d, m['bite']) @ self.about(self.points['weapon'], self.points['bite']).T
         L[w] = G[p].T @ W
