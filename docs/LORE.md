@@ -36,7 +36,7 @@ Three vigil lamps still hold something true about her. Lighting each one gives b
 2. **The Dumb Belfry**, where the bells were cut down: *She counted the stairs aloud, and always lost her place at nine.*
 3. **The Row of Names**, where every niche is scraped blank: *She would not stop singing, so they called her Linnet.*
 
-Then the Ninth Stair, which has eight steps and a gap, and the Keeping, where the Great Candle stands.
+Then the Ninth Stair, which has eight steps and a gap: Osmer had the ninth taken out, so that she would be right. Then the Keeping, where the Great Candle stands.
 
 ## The boss: Osmer, Who Keeps Her
 
@@ -44,8 +44,8 @@ He wants to be told a name. He does not know that is what he wants.
 
 - **Phase 1, the Keeper.** He protects the candle. "You are a draught. That is all. Shut the door."
 - **Phase 2, the Pourer.** He puts out the room's lamps to feed the flame and calls the rows to help him. "Take them. Take all of them. She is cold."
-- **Phase 3, the Father.** The wax has gone from his face. He fights badly. "What was she called? You have been down the stairs. *What was she called?*"
-- **The end.** The Mourner says it. He repeats it once. Then he hands over the snuffer, and it is the player who presses the button that puts the Great Candle out. The room goes dark, and every wax figure in the abbey sits down.
+- **Phase 3, the Father.** The wax has gone from his face. He fights badly. "What was she called?" and later "You have been down the stairs. *What was she called?*"
+- **The end.** The Mourner says it. He repeats it once. Then he hands over the snuffer, and it is the player who presses the button that puts the Great Candle out. The room goes dark, and every wax figure in the abbey sits down. In the valley the lights come on: people have remembered, all at once, and somebody puts the kettle on.
 
 ## What the enemies used to be
 
