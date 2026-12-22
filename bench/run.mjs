@@ -9,7 +9,7 @@ import { launch, open, serve } from './browser.mjs';
 import { report, summarise } from '../src/engine/verdict.ts';
 import fs from 'node:fs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, has = (k) => a.includes(`--${k}`);
-const BYTES_PER_FRAME = 16384;
+const BYTES_PER_FRAME = 12288;
 const real = !!process.env.CHROME, seconds = +opt('seconds', real ? 30 : 20), tier = opt('tier', 'high');
 // Software rendering of 1080p takes seconds a frame; a small picture gives the same calls, triangles and main-thread work.
 const w = +opt('w', real ? 1920 : 480), h = +opt('h', real ? 1080 : 270);
@@ -53,7 +53,7 @@ try {
   failed = !lean || s.checks.some((c) => !c.ok) || (!s.software && s.verdict !== 'pass');
   console.log(`\n${report(s)}\n`);
   for (const c of s.checks) console.log(`${c.ok ? 'pass' : 'FAIL'}  ${c.name.padEnd(30)} ${c.value} (${c.limit})`);
-  console.log(`${lean ? 'pass' : 'FAIL'}  ${'garbage of our own a frame'.padEnd(30)} ${(bytes / 1024).toFixed(2)} KB (under 16 KB): step ${f(parts.sim.bytes, 0)} B, the rest effects, interface, sound and engine; three.js adds ${(library / 1024).toFixed(0)} KB`);
+  console.log(`${lean ? 'pass' : 'FAIL'}  ${'garbage of our own a frame'.padEnd(30)} ${(bytes / 1024).toFixed(2)} KB (under 12 KB): step ${f(parts.sim.bytes, 0)} B, the rest effects, interface, sound and engine; three.js adds ${(library / 1024).toFixed(0)} KB`);
   console.log(`  -   ${'main thread, one of each'.padEnd(30)} step ${f(parts.sim.ms, 2)}, step and present ${f(parts.play.ms, 2)}, draw ${f(parts.draw.ms, 2)} ms (without the drawing itself)`);
   if (log.length) { console.log(`\n${log.length} browser warnings:`); console.log([...new Set(log)].slice(0, 6).join('\n')); }
   console.log(`\n${failed ? 'FAILED' : s.software ? 'BUDGETS PASSED, frame rate not measured' : 'PASSED'}  ${file}`);

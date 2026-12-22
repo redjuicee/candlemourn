@@ -55,7 +55,7 @@ node bench/strip.mjs /tmp/x/hit --n 12 --every 0.03   # a strip of pictures from
 DIST=/tmp/dbg node bench/alloc.mjs presentOnly 600   # who allocates; build with --minify false --outDir /tmp/dbg
 ```
 
-With `CHROME` the timed run has the young heap every player has, so pauses for collecting garbage count; garbage is then counted in a second browser with a large one. Without `CHROME` the browser draws on the processor and frame times are neither valid nor judged. `run.mjs` also fails above 16 KB of garbage a frame from our own code. three.js adds about 39 KB, 64 before `src/engine/lean.ts`. In the game: F3 or `?debug`. URL options: `tier`, `seed`, `scene=arena`, `webgl`, `scale=0.6` (fixed render scale), `bench`, `still`.
+With `CHROME` the timed run has the young heap every player has, so pauses for collecting garbage count; garbage is then counted in a second browser with a large one. Without `CHROME` the browser draws on the processor and frame times are neither valid nor judged. `run.mjs` also fails above 12 KB of garbage a frame from our own code. three.js adds about 39 KB, 64 before `src/engine/lean.ts`. In the game: F3 or `?debug`. URL options: `tier`, `seed`, `scene=arena`, `webgl`, `scale=0.6` (fixed render scale), `bench`, `still`.
 
 ## The five heroes
 
