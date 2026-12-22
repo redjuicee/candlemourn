@@ -230,17 +230,20 @@ def hall_stand():  # It had held a lot of hats.
 
 @keepsake
 def curtain_pole():  # She drew them herself, when she heard you on the path.
-    a, b = (-0.86, -0.92), (0.72, 0.86)
+    a, b = (-1.12, 0.2), (0.78, 0.94)
+    k = (b[1] - a[1]) / (b[0] - a[0])
     staff(oak(), a, b, 0.07)
-    xf = T(b[0], 0, b[1]) @ R(41.6)
+    xf = T(b[0], 0, b[1]) @ R(68.7)
     lathe(curve_prof([(0.06, -0.06), (0.11, 0.0), (0.06, 0.06), (0.15, 0.2), (0.12, 0.34), (0.001, 0.42)], 30), brass(), xf=xf)
     cu = cloth('curtain', (0.3, 0.32, 0.36), bump=0.9)
-    for i in range(5):
-        t = 0.36 + i * 0.105
+    for i in range(6):
+        t = 0.2 + i * 0.125
         x, z = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
-        ring(0.125, 0.022, brass(), xf=T(x, 0, z - 0.02) @ R(41.6))
-    rows = [(0.0, 0.42, 0.06, 0), (-0.3, 0.4, 0.09, 0), (-0.7, 0.44, 0.11, 0), (-1.1, 0.5, 0.13, 0)]
-    robe(rows, cu, pleats=10, amp=0.16, seed=5, xf=T(0.14, 0.02, 0.1) @ R(0))
+        ring(0.125, 0.022, brass(), xf=T(x, 0, z - 0.03) @ R(68.7))
+    # it hangs straight down from a pole that is not level
+    rows = [(0.0, 0.64, 0.05, 0), (-0.35, 0.6, 0.09, 0), (-0.85, 0.63, 0.11, 0), (-1.42, 0.68, 0.13, 0)]
+    lean = Matrix(((1, 0, 0, 0), (0, 1, 0, 0), (k, 0, 1, 0), (0, 0, 0, 1)))
+    robe(rows, cu, pleats=11, amp=0.2, seed=5, xf=T(-0.14, 0.0, 0.46) @ lean)
     return dict(rim=1.15)
 
 

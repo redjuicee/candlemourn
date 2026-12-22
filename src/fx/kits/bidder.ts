@@ -21,6 +21,8 @@ const knock2: Swing = { ...knock1, from: -0.85, to: 0.85, roll: -0.12 };
 const shove: Swing = { ...knock1, gain: 1.35, from: 1.2, to: -1.2, r0: 0.3, h0: 1.05, h1: 0.95, linger: 0.24, grow: 0.12 };
 /** The crape on the staff, a little behind the wood. */
 const ribbon: Swing = { ...R.reap1, color: CRAPE, gain: 0.4, cover: 0.55, r0: 0.72, h0: 1.35, r1: 0.95, h1: 1.05, linger: 0.34, tail: 0.7 };
+/** The air going up with them: a low cold wall that runs outwards. */
+const wall: Swing = { ...R.dawnWall, color: [0.34, 0.44, 0.6], gain: 0.9, cover: 0.12, r0: 0.3, r1: 0.36, h1: 1.05, linger: 0.42, grow: 2.1 };
 const frost: Spec = { ...R.paleMote, color: COLD, life: 1, size: 0.035, gravity: -0.4 };
 const chill: Spec = { ...R.wisp, color: [0.32, 0.35, 0.4], life: 1.4, size: 0.12, end: 0.5, cover: 0.32 };
 const dark: Spec = { ...R.soot, color: [0.02, 0.022, 0.028], life: 0.8, size: 0.3, end: 0.8, cover: 0.62, gravity: -0.3 };
@@ -41,7 +43,7 @@ export const bidder: KitFx = {
     switch (b.c[i]) {
       case SkillId.Knock: { const s = b.b[i]!, r = b.v[i]!; fx.swing(g, s === 2 ? shove : s === 1 ? knock2 : knock1, e, x, y, z, yaw, r); fx.swing(g, ribbon, e, x, y, z, yaw + (s === 1 ? 0.3 : -0.3), r * 0.9); break; }
       // Three knocks: three rings where the staff comes down.
-      case SkillId.Ask: for (let k = 0; k < 3; k++) fx.stamp(D.Shock, x + dx * 0.55, y, z + dz * 0.55, 0.8 + k * 0.35, 0, 1, 0.12, COLD, 0.75, 0, 0.4, wait * (0.2 + k * 0.4)); break;
+      case SkillId.Ask: for (let k = 0; k < 3; k++) fx.stamp(D.Shock, x + dx * 0.55, y, z + dz * 0.55, 0.8 + k * 0.35, 0, 1, 0.12, COLD, 1.2, 0, 0.45, wait * (0.2 + k * 0.4)); break;
       case SkillId.Lift: p.burst(frost, 6, x + dx * 0.4, y + 1.7, z + dz * 0.4, 0.15, 0.7, 0.4, dx * 3, dz * 3); break;
       case SkillId.CloseRanks: p.ring(chill, 9, x, y + 0.2, z, 1.6, -1.4, 0.1); break;
       case SkillId.BlackHorse: {
@@ -70,7 +72,8 @@ export const bidder: KitFx = {
         break;
       case SkillId.Lift: {
         const n = 1 + Math.min(1.2, company.all * 0.1);
-        fx.stamp(D.Shock, x, y, z, r * 1.25, 0, 1, 0.26, BONE, 0.7 * n, 0.12, 0.5); fx.stamp(D.Cracks, x, y, z, r * 0.95, 0, 1, 0, BLACK, 0, 0.7, 4.5);
+        fx.arcs.play(wall, x, y, z, 0, r);
+        fx.stamp(D.Shock, x, y, z, r * 1.25, 0, 1, 0.26, BONE, 1 * n, 0.12, 0.55); fx.stamp(D.Cracks, x, y, z, r * 0.95, 0, 1, 0, BLACK, 0, 0.7, 4.5);
         p.ring(R.dust, 14, x, y + 0.2, z, r * 0.4, 2.6, 0.9, n); p.ring(hoof, 10, x, y + 0.1, z, r * 0.8, 1.6, 0.4); p.burst(frost, 12, x, y + 0.5, z, r * 0.4, 1, 2.2);
         fx.solids.chips(DUST, 0, 9, x, y + 0.2, z, y, 0, 0, 2.6, 4.6, 0.08); fx.lights.flash(x, y + 1.6, z, COLD, 1.7 * n, 5.5, 0.28);
         break;
@@ -82,6 +85,7 @@ export const bidder: KitFx = {
         break;
       case SkillId.WholeVillage:
         for (let k = 0; k < 2; k++) fx.stamp(D.Shock, x, y, z, r * (1.4 + k * 0.9), 0, 1, 0.2, k ? FAINT : COLD, 1.3, 0.08, 0.7 + k * 0.25);
+        fx.arcs.play(wall, x, y, z, 0, r * 1.2);
         p.ring(R.dust, 22, x, y + 0.2, z, r * 0.8, 1.7, 0.3); p.burst(frost, 26, x, y + 1.2, z, r * 0.7, 0.8, 0.9); fx.lights.flash(x, y + 2, z, COLD, 3.4, 10, 0.8);
         break;
       default:
