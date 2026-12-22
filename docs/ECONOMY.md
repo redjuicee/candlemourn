@@ -93,4 +93,4 @@ Osmer's 5160 health is sized for somebody who shops. Going back again and again 
 - Her level and Flame start over each night. What she wears, its steps, the cupboard and the pennies stay.
 - She sells everything she won't wear, buys what is at least 15% better, and spends the rest on the cheapest step. The walk from person to person in the house, changing a line, and saving up were not played.
 
-Again after changes: `node test/bot/economy.ts --seeds 10 --nights 8 --who careless` (50 seconds on four free cores; stopped early, it prints what it has). Try others with `--set NIGHT.damage=0.25,TRADE.buy=6`. `--class` says who is played: a new class needs a kit in `test/bot/kits.ts`.
+Again after changes: `node test/bot/economy.ts --seeds 10 --nights 8 --who careless` (50 seconds on four free cores; stopped early, it prints what it has). Try others with `--set NIGHT.damage=0.25,TRADE.buy=6`. `--class ringer` says who is played.

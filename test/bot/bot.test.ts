@@ -1,9 +1,10 @@
 /** Tests the test player itself, in the pretend level. Whether the real game keeps its promises is `node test/bot/run.ts`. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Bar, CLASS_KEYS } from '../../src/game/ids.ts';
 import { auditLevel } from './audit.ts';
 import { gridNav } from './field.ts';
-import { KITS, kitOf } from './kits.ts';
+import { classNamed, HABITS, said } from './kits.ts';
 import { playRun } from './play.ts';
 import { loadRig } from './rig.ts';
 import { standinDungeon } from './standin.ts';
@@ -59,10 +60,12 @@ test('the simple paths lead round a wall and stay off it', () => {
   assert.equal(nav.lineClear(p.points[0]!, p.points[1]!, p.points[2]!, p.points[3]!, 0.3), true);
 });
 
-test('every kit names skills on buttons of their own, and an unknown class is said to be unknown', () => {
-  for (const kit of Object.values(KITS)) {
-    assert.equal(new Set(kit.uses.map((u) => u.button)).size, kit.uses.length); assert.equal(new Set(kit.uses.map((u) => u.skill)).size, kit.uses.length);
-    assert.ok(kit.uses.filter((u) => u.great).length <= 1 && kit.reach > 0 && kit.near <= kit.wide);
-  }
-  assert.throws(() => kitOf('nobody'), /mourner/);
+test('there are habits for every class, each place on the bar once, and an unknown name is said to be unknown', () => {
+  CLASS_KEYS.forEach((name, cls) => {
+    const h = HABITS[cls]!;
+    assert.equal(classNamed(name), cls); assert.equal(h.cls, cls); assert.equal(said(cls).bar.length, 8);
+    assert.deepEqual(h.uses.map((u) => u.at).sort(), [Bar.Second, Bar.Q, Bar.W, Bar.E, Bar.R], name);
+    assert.ok(h.near <= h.wide);
+  });
+  assert.throws(() => classNamed('nobody'), /mourner/);
 });

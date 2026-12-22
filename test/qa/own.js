@@ -18,6 +18,9 @@ window.own = (() => {
   for (const k of ['AudioContext', 'webkitAudioContext', 'Audio']) Object.defineProperty(window, k, { get: mute, configurable: false });
   HTMLMediaElement.prototype.play = async () => {}; if (window.speechSynthesis) speechSynthesis.speak = () => {};
   const silent = () => ['AudioContext', 'webkitAudioContext', 'Audio'].every((k) => { try { return window[k] === null; } catch { return true; } });
+  // Another tab of the same browser is somebody's own game: what it writes is no news here, and nothing here is news there.
+  const listen = window.addEventListener.bind(window);
+  window.addEventListener = (type, f, ...more) => listen(type, type === 'storage' ? (e) => { if (!e.isTrusted) f(e); } : f, ...more);
   Object.defineProperty(window, 'localStorage', { value: store, configurable: true });
   return {
     store, silent, save: () => JSON.parse(store.getItem(SAVE)), put: (s) => store.setItem(SAVE, typeof s === 'string' ? s : JSON.stringify(s)), clear: () => store.clear(),
