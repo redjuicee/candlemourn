@@ -1,0 +1,79 @@
+/* Iron, wax and stone. Classes start with lk-. The pictures are painted by forge.ts into --lk-* variables. */
+
+/* ---- lettering */
+.lk-title { font-size: var(--t-xl); line-height: 1.1; letter-spacing: .03em; color: var(--bone); text-shadow: 0 .2rem .2rem #000; }
+.lk-head { display: flex; align-items: baseline; gap: var(--s3); font-size: var(--t-s); font-variant-caps: small-caps; letter-spacing: .09em; color: var(--tallow); }
+.lk-head::after { content: ""; flex: 1; align-self: center; height: .1rem; background: linear-gradient(90deg, rgba(220, 192, 138, .5), transparent); }
+.lk-num { font-variant-numeric: lining-nums tabular-nums; }
+.lk-quiet { color: var(--dim); font-style: italic; }
+.lk-rule { height: 1.1rem; border: 0; margin: var(--s3) 0; background: radial-gradient(circle at 50% 50%, var(--tallow) 0 .22rem, transparent .28rem), linear-gradient(90deg, transparent, rgba(220, 192, 138, .55) 30%, transparent 47%, transparent 53%, rgba(220, 192, 138, .55) 70%, transparent) center / 100% .1rem no-repeat; }
+
+/* ---- a page: stone in an iron frame. .wax pours a candle over its top edge */
+.lk-page { position: relative; padding: 4.2rem 4.4rem 3.6rem; color: var(--bone); border: 4.8rem solid transparent; border-width: 0; }
+.lk-page { background: radial-gradient(110% 80% at 50% 0, rgba(255, 170, 80, .1), transparent 60%), linear-gradient(rgba(5, 4, 3, .1), rgba(5, 4, 3, .62)), var(--lk-slab) center / 25.6rem, var(--slate-1); background-clip: padding-box; box-shadow: 0 2.4rem 6rem rgba(0, 0, 0, .75), inset 0 0 5rem rgba(0, 0, 0, .7); clip-path: none; border-radius: 1rem; }
+.lk-page::before { content: ""; position: absolute; inset: -.6rem; border: 4.8rem solid transparent; border-image: var(--lk-page) 48 / 4.8rem stretch; border-image-slice: 30%; pointer-events: none; z-index: 1; }
+.lk-page.wax::after { content: ""; position: absolute; left: 3.4rem; right: 3.4rem; top: -.55rem; height: 4.2rem; background: var(--lk-drips) 0 0 / auto 100% repeat-x; filter: drop-shadow(0 .3rem .3rem rgba(0, 0, 0, .7)); pointer-events: none; z-index: 2; }
+/* A lighter sort, for small things over the game. */
+.lk-well { background: linear-gradient(rgba(0, 0, 0, .5), rgba(0, 0, 0, .28)); box-shadow: inset 0 .2rem 1rem rgba(0, 0, 0, .8), 0 .1rem 0 rgba(160, 180, 205, .12); }
+
+/* ---- buttons. .main is the one thing to do here: a tablet of wax */
+.lk-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 4.4rem; padding: .5rem 2.4rem .7rem; border: 0; background: none; color: var(--bone); font: inherit; font-size: var(--t-m); line-height: 1.2; letter-spacing: .02em; cursor: pointer; isolation: isolate; text-shadow: 0 .1rem .2rem #000; transition: transform var(--quick), color var(--quick); }
+.lk-btn::before { content: ""; position: absolute; inset: 0; z-index: -1; border-style: solid; border-width: 1.6rem; border-image: var(--lk-plate) 38% 15% fill / 1.6rem stretch; transition: filter var(--quick); }
+.lk-btn.main { color: #22160a; font-weight: 700; text-shadow: 0 .1rem 0 rgba(255, 246, 218, .55); }
+.lk-btn.main::before { border-image-source: var(--lk-tablet); }
+.lk-btn:hover::before, .lk-btn:focus-visible::before, .lk-btn.at::before { filter: brightness(1.5) sepia(.25); }
+.lk-btn.main:hover::before, .lk-btn.main:focus-visible::before, .lk-btn.main.at::before { filter: brightness(1.16) drop-shadow(0 0 1rem rgba(255, 150, 60, .65)); }
+.lk-btn:focus-visible, .lk-btn.at { outline: .2rem solid var(--ember); outline-offset: .3rem; }
+.lk-btn:active { transform: translateY(.2rem); }
+.lk-btn:active::before { filter: brightness(.8); }
+.lk-btn:disabled, .lk-btn[aria-disabled=true] { color: var(--faint); cursor: default; text-shadow: none; transform: none; }
+.lk-btn:disabled::before, .lk-btn[aria-disabled=true]::before { filter: grayscale(1) brightness(.6); }
+.lk-btn.small { min-height: 3.4rem; padding: .3rem 1.6rem .4rem; font-size: var(--t-s); }
+
+/* ---- tabs: tags hung on a rail */
+.lk-tabs { display: flex; gap: .4rem; border-bottom: .2rem solid #4d463e; box-shadow: 0 .2rem 0 #0a0807; }
+.lk-tab { position: relative; padding: .7rem 2rem .8rem; border: 0; background: linear-gradient(#221e1b, #14110f); color: var(--dim); font: inherit; font-size: var(--t-m); cursor: pointer; clip-path: polygon(.8rem 0, calc(100% - .8rem) 0, 100% .8rem, 100% 100%, 0 100%, 0 .8rem); transition: color var(--quick), background var(--quick); }
+.lk-tab:hover { color: var(--bone); }
+.lk-tab[aria-selected=true] { color: var(--bone); background: linear-gradient(#4a3a26, #221a12); }
+.lk-tab[aria-selected=true]::after { content: ""; position: absolute; left: 1.4rem; right: 1.4rem; bottom: 0; height: .3rem; background: var(--ember); border-radius: .3rem .3rem 0 0; box-shadow: 0 0 1rem var(--ember); }
+.lk-tab:focus-visible { outline: .2rem solid var(--ember); outline-offset: -.4rem; }
+
+/* ---- a square for one thing. .r0 plain iron, .r1 kept: brass and studs, .r2 cherished: brass, wax and fire */
+.lk-cell { position: relative; display: block; width: 6.8rem; aspect-ratio: 1; padding: .8rem; border: 0; background: radial-gradient(circle at 50% 42%, #2b2521, #0d0b0a 74%); color: var(--dim); cursor: default; clip-path: none; transition: transform var(--quick); }
+.lk-cell::before { content: ""; position: absolute; inset: 0; border: 1.7rem solid transparent; border-image: var(--lk-cell0) 25% / 1.7rem stretch; pointer-events: none; z-index: 1; }
+.lk-cell > .pic, .lk-cell > .mark { width: 100%; height: 100%; }
+.lk-cell.r1 { background: radial-gradient(circle at 50% 42%, #4a381c, #130e08 76%); clip-path: polygon(.8rem 0, calc(100% - .8rem) 0, 100% .8rem, 100% calc(100% - .8rem), calc(100% - .8rem) 100%, .8rem 100%, 0 calc(100% - .8rem), 0 .8rem); }
+.lk-cell.r1::before { border-image-source: var(--lk-cell1); }
+.lk-cell.r2 { background: radial-gradient(circle at 50% 80%, rgba(255, 140, 50, .62), transparent 62%), radial-gradient(circle at 50% 42%, #5a3216, #170b05 78%); border-radius: 1rem; box-shadow: 0 0 1.6rem rgba(255, 130, 40, .5); }
+.lk-cell.r2::before { border-image-source: var(--lk-cell2); }
+.lk-cell.empty { background: radial-gradient(circle at 50% 42%, #181512, #0a0908 74%); }
+.lk-cell.empty::before { opacity: .55; }
+.lk-cell.empty .mark { opacity: .28; }
+button.lk-cell { cursor: pointer; }
+.lk-cell:hover, .lk-cell.at { transform: scale(1.05); z-index: 2; }
+.lk-cell::after { content: ""; position: absolute; inset: -.35rem; border: .25rem solid var(--bone); border-radius: .4rem; opacity: 0; box-shadow: 0 0 1.4rem rgba(255, 170, 80, .7); pointer-events: none; transition: opacity var(--quick); }
+.lk-cell.r1::after { inset: .1rem; }
+.lk-cell.at::after, .lk-cell:focus-visible::after { opacity: 1; }
+.lk-cell:focus-visible { outline: none; }
+.lk-r0 { color: var(--r0); } .lk-r1 { color: var(--r1); } .lk-r2 { color: var(--r2); }
+
+/* ---- a key on the keyboard */
+.lk-key { display: inline-grid; place-items: center; min-width: 2.7rem; height: 2.7rem; padding: 0 .75rem .15rem; border: 0; font-size: var(--t-xs); line-height: 1; color: var(--bone); text-shadow: 0 .1rem .2rem #000; border-style: solid; border-width: 0; position: relative; isolation: isolate; }
+.lk-key::before { content: ""; position: absolute; inset: 0; z-index: -1; border-style: solid; border-width: .9rem; border-image: var(--lk-key) 30% fill / .9rem stretch; }
+
+/* ---- what a thing costs: a penny and a number. .poor when she has not got it (and it is struck through) */
+.lk-price { display: inline-flex; align-items: center; gap: .55rem; color: var(--gold); font-variant-numeric: lining-nums tabular-nums; font-weight: 700; }
+.lk-penny { flex: none; display: inline-block; width: 1.1em; height: 1.1em; border-radius: 50%; background: radial-gradient(circle at 50% 50%, transparent 0 34%, rgba(60, 28, 6, .65) 38% 44%, transparent 48%), radial-gradient(circle at 34% 28%, #ffdf9c, #c98a3a 42%, #6d3f14 88%); box-shadow: 0 .1rem .2rem #000, inset 0 0 0 .1rem rgba(70, 34, 8, .8); }
+.lk-price.poor { color: var(--moon); text-decoration: line-through; text-decoration-thickness: .1rem; }
+.lk-price.poor .lk-penny { filter: grayscale(1) brightness(.75); }
+
+/* ---- a slip that explains something: lies over everything, takes no clicks */
+.lk-tip { position: absolute; width: 34rem; padding: 1.5rem 1.8rem 1.6rem; color: var(--bone); font-size: var(--t-s); line-height: 1.35; background: linear-gradient(rgba(30, 27, 25, .97), rgba(12, 10, 9, .98)); border: .1rem solid #6b5f4c; outline: .1rem solid #070605; outline-offset: -.5rem; box-shadow: 0 0 0 .3rem #0c0a09, 0 0 0 .4rem #3b352e, 0 1.4rem 3.6rem #000; pointer-events: none; z-index: 30; text-align: left; }
+.lk-tip h4 { font-size: 2.1rem; line-height: 1.15; font-weight: 700; color: var(--bone); }
+.lk-tip p + p, .lk-tip h4 + p { margin-top: .5rem; }
+.lk-tip .facts { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; margin-top: .9rem; padding-top: .8rem; border-top: .1rem solid rgba(220, 192, 138, .28); color: var(--tallow); font-variant-numeric: lining-nums; }
+
+/* ---- vellum: only for what somebody wrote by hand (the ledger, notes) */
+.lk-vellum { color: var(--ink); background: var(--sheet, none) #c9b992; background-size: 51.2rem; }
+/* ---- scrolling */
+.lk-scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #6b5f4c transparent; }
