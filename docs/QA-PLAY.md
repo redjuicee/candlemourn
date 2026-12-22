@@ -2,9 +2,9 @@
 
 Plays each build as a player would and writes down what breaks, looks wrong or feels bad. Balance belongs to `test/bot`, code reading to `docs/REVIEW.md`, the owner's brief to `docs/QA-BRIEF.md`.
 
-**Status, 22 December 2026:** four passes. Pass 4 on `6ae2b04`, the first build with the Late House, in Chrome on a desktop faster than the target laptop: the door both ways and in a fight, all four people, dying with loose things three times, a reload in the middle of a night, a damaged save, the start of night two, a full bag and a full cupboard. No crash, no error, and nothing was lost that the rules say is kept. What hurts players most now: a double click spends or sells more than was meant (25), and the words that explain the house, the door and the bundle are written but never shown (26). Then one whole night from the stair to the ledger, silent: no crash and no error, and the ending is still the best part. The speed tests pass on some runs and fail on others by a few late frames (32).
+**Status, 22 December 2026:** five passes. Pass 5 on `a7cdd9c` (round five), in Chrome on a desktop faster than the target laptop, silent from the first moment: every shop with real double clicks, a first night from nothing to the ledger, night two, part of night four with bought things, a second tab, a small window. No crash, no error. Nine of the open findings are settled, both B ones that hurt most (25, 26) among them. What hurts most now: in the biggest crowds the hero and the health ring still drown in fire of their own colour (23). `?bench=heavy` passed four times out of five and `?bench=all` on all three levels.
 
-**How it was played.** The player was a script (`test/qa/live.js`) using real mouse and key events. It is a clumsy player: its deaths say little about balance, which is `test/bot`'s. It brought Osmer down to a tenth of his health without help and then fell, so for the ending his health was lowered. Sound was off while it played, but in pass 4 the title screen and the speed test were heard: `test/qa/own.js` now takes the sound away before the game loads. So these passes judge pictures, rules and the order of events, not sound or how the controls feel in the hand.
+**How it was played.** The player was a script (`test/qa/live.js`) using real mouse and key events. It is a clumsy player: its deaths say little about balance, which is `test/bot`'s. It brought Osmer down to a tenth of his health without help and then fell, so for the ending his health was lowered. In pass 5 the first night was also made easy after the first lamp (she was kept whole and the dead made weak), so it says nothing about difficulty; night four up to the second lamp was played as it is. Sound was off while it played, but in pass 4 the title screen and the speed test were heard: `test/qa/own.js` now takes the sound away before the game loads. So these passes judge pictures, rules and the order of events, not sound or how the controls feel in the hand.
 
 ## How a test is done
 
@@ -164,31 +164,30 @@ E4 plays the public test page, which `.github/workflows/test-page.yml` rebuilds 
 
 ## Log
 
-Pictures are in the project folder under `candlemourn/shots/qa/`, one folder for each build: `build-14e4927`, `build-cd427dd`, `build-f692d68`, `build-6ae2b04`. The pictures named under Open are from the last, those under Settled from the build of their pass. A crash or a stop would be **A**; there were none.
+Pictures are in the project folder under `candlemourn/shots/qa/`, one folder for each build: `build-14e4927`, `build-cd427dd`, `build-f692d68`, `build-6ae2b04`, `build-a7cdd9c`. The pictures named under Open are from the last, those under Settled from the build of their pass. A crash or a stop would be **A**; there were none.
 
-### Open on `6ae2b04`, worst first
+### Open on `a7cdd9c`, worst first
 
 | No. | Bad | What is wrong | How to see it, and a likely fix | Picture |
 | --- | --- | --- | --- | --- |
-| 25 | B | A double click does more than was meant. On the shelf it bought two different things, 120 and 80 pennies, because the next one slides under the pointer; they sell back for a tenth. At Maud's it paid for two coats, 144 and 230. On "Sell everything plain" it answered the question by itself: 16 things went, some of them dipped, and only the last six can be bought back | Double-click each. Leave a gap on the shelf until the page is opened again, keep the page the same height (it jumps when something is bought), and take no second press for about half a second. Known to the lead for bag and shop; the sale and the coats are new | 05, 06, 18 |
-| 26 | B | The words that explain the new things are never shown. In `text.ts` and used nowhere: the hints `door`, `house`, `pennies`, `fullBag`, `strengthen`, `cupboard`, `bundle`, `bundleOnce`, `secondNight`, and the lines `doorAwake`, `doorShut`, `bundleGot`, `bundleLost`. So nothing says that a door has opened or where it goes, a door that refuses during a fight only makes a sound, and fetching a bundle, losing the first one by dying again, or standing on one with a full bag passes without a word | Light a lamp; click its door with the dead awake; die twice with something in the bag | 11, 15 |
-| 27 | B | "What is in here is never lost." stands under **the bag**, whose contents are exactly what is lost. It belongs to the cupboard | Talk to Ida, open the cupboard. `pages/cupboard.ts`: the note sits in `hers`, move it to `theirs` | 09 |
-| 22 | B | Health in a fight is still a small number beside another. It now shows its maximum. Known to the lead | As before | 11 |
-| 32 | C | The speed test passes on some runs and not on others: see the table under Speed. On high as shipped it passed three times out of five. The failures are single late frames, 1 to 7 in about 3,000 to 4,000 and never over 55 ms, once with 94.0% on time. The card had room each time. They come with the interface hidden as well, and the slow runs measured the screen itself at 116 and 120 frames a second instead of 164, so other work on this computer explains at least part. The new screen does cost something: with it hidden the card needs about 0.5 to 1 ms less | Compare this build with `f692d68` on a quiet computer. Look at what the interface repaints each frame | none |
-| 36 | C | After the ledger, "Start the night again" does not: it opens night two, just as "Another night" does. The save says one night is done, and `load()` in `keep.ts` then always goes on to the next | Finish a night, press the right-hand button | 26, 27 |
-| 23 | C | The Mourner is pale among the pale dead. Known to the lead | As before | none |
-| 28 | C | Every step through the door fills the screen with near white for about half a second, in a very dark game, also with "Fewer flashes" on (read in the code: `mood.ts` never looks at the setting) | Fade through dark when it is on, or always at less strength | 03 |
-| 30 | C | Leaving in the middle of a night starts it over at level 1 with no lamp lit. Things, pennies and the cupboard are kept. Neither the pause page nor the title says so | Reload after a lamp. One line on the pause page | none |
-| 31 | C | Night two opens with the words of the first: "You were hired for one night, to sit with one candle." `NIGHT_OPENINGS` is written and used nowhere | Finish a night, go in again | none |
-| 33 | D | In a window 800 wide and 540 high the list of keys on the pause page runs out at the bottom, the shop page loses its top and bottom edge, and the name under the map is cut at the right. At 1024 and 1366 wide the pages fit | Make the window small | 19, 20 |
-| 34 | D | A price that is too high is struck through, which reads as a reduced one. "Short by" already says it | Open a shop with few pennies | 05 |
-| 35 | D | Reloading brings the bundle to her feet at the first stair, so it need never be fetched | Die with something in the bag, reload | none |
-| 37 | D | Going out behind the last door says the things lie "where you fell". They lie outside that door, by the stair, which is right; the words are not | Die to Osmer with something in the bag | 23 |
+| 23 | B | Much better: in red she is found at once in every quiet picture and in small fights. In a crowd of thirty she is lost again, just when it matters: her own Reap, Censer and sparks are orange over red, and a label with a name stands over her. The ring at her feet turns orange-red as health falls, the colour of every warning on the floor, so at 62 of 276 it was one of five orange circles | Night four, second lamp, let them close in. Give the low ring a colour nothing else has (white or pale blue, pulsing), draw it over the fire, and thin her own sparks within a metre of her | 12, 13, 14 |
+| 38 | C | New, what is left of 36. "Start the night again" after the ledger now stays on the same night. But when that repeated night is left, or started again from the pause page, it opens the **next** night, though the page says "If you stop here, the night starts over". `keep.ts`: the word that keeps the night (`SAME`) is used up by the first visit and only written when the night has ended | Finish night one, "Start the night again", go in, Esc, "Start the night again" twice: night two. Reloading does the same. Keep the word in the save instead, until the night is finished again or "Another night" is pressed | 08, 09, 10 |
+| 33 | C | The shop and the name under the map now fit in a window 800 wide and 540 high, but the pause page is worse than before: "Settings" is cut in half and "Start the night again" lies below the edge. The list of keys has one narrow column and grows too tall | Make the window small and press Esc. Hide the list of keys or let the page scroll when it is low | 15, 16 |
+| 39 | C | Hints run on behind the death screen. After her first death with things in the bag, "What was in your bag is lying down there" and "It only waits once" were shown there, unseen, and counted as read | Die with something in the bag and wait 20 seconds before getting up. `Hints.frame` should be hushed while she is out | 05 |
+| 32 | C | `?bench=heavy` failed once in five: 7 of 4,498 frames late, the worst 123 ms, the card and the main thread both had room. All three levels passed in `?bench=all`. This computer was in use, so other work may explain it | See Speed. Again on a quiet computer | none |
+| 40 | D | "Sell everything plain" sold 16 and 12 can be bought back. The four that are gone were the last in the bag, among them the dearest, and nothing says so before the second press | Fill the bag, sell. Name the number, or keep the dearest twelve | 02 |
+| 41 | D | The figure on the keepsakes page still wears brown | Press I | 17 |
+| 42 | D | The keepsakes page cuts a hint and a title in half where it covers them | Press I while one is up | 17 |
+| 28 | D | "Fewer flashes" now works: the room stays visible through the door. Without it the screen still goes nearly white for about half a second | Go through the door. A weaker or warmer wash for everybody | 18, 19 |
+| 43 | D | Another tab taking over is said once, for five seconds. After that nothing in the old tab shows that its night is not kept | Open the game twice. A small mark that stays | 11 |
+| 37 | D | Going out behind the last door still says "where you fell". Read in the code, not played again | | none |
+| 35 | D | Reloading brings the bundle to her feet at the first stair. Seen again; it may be meant that way | | none |
+| 44 | D | With `?mute`, N says "Sound on." and there is none. Only testers meet it | | none |
 | 21 | D | The speed test may save hints as learned. Not checked again | | none |
 
-Not looked at again: 20 (keepsakes page in a small window).
+Skills opening out of order in the row (2, 4, 3, 5) is known and left out.
 
-**The ten points for the new screen:** settled: 3 (the count sits on the flask), 6 (clicks go through everywhere that was tried, the open map included), 7. Better: 1 (see 22), 2 (the seconds lie over the dimmed picture). Still so: 4 (levels 2, 4, 3, 5 in a row), 9 (the keepsakes page over a running fight). 10 holds down to 1024 wide, see 33. Not looked at: 5 and 8.
+**The ten points for the new screen:** settled: 3 (the count sits on the flask), 6 (clicks go through everywhere that was tried, the open map included), 7. Better: 1 (see 22), 2 (the seconds lie over the dimmed picture). Still so: 4 (levels 2, 4, 3, 5 in a row), and see 33 for small windows. Settled in round five: 9 (the night waits while the keepsakes page is open). Not looked at: 5 and 8.
 
 ### Works in the Late House
 
@@ -210,6 +209,15 @@ Not looked at again: 20 (keepsakes page in a small window).
 
 | No. | What was wrong | How it was checked |
 | --- | --- | --- |
+| 25 | A double click bought two things, paid for two coats, sold the bag | Real double clicks (01, 02, 03): one thing bought, one bought back, one sold, one coat of 90 pennies, and the question before "Sell everything plain" stays until a separate press |
+| 26 | Hints and lines that never showed | Each seen in play: the door, going home, the four people, Maud, the cupboard, pennies, loose things, the bundle, and a door that refuses. Signs over people and doors help as much (04, 06). Not met: a full bag, night two's. See 39 |
+| 27 | "Never lost" stood under the bag | Now "What is in the bag falls where you do." Read in the code |
+| 22 | Health was a small number | A long bar with a large number, a red edge when low, a ring at her feet. See 23 for the ring |
+| 36 | "Start the night again" after the ledger opened night two | Stays on night one. See 38 |
+| 30 | Nothing said that leaving starts the night over | The pause page says it (09) |
+| 31 | Night two opened with the first night's words | Nights two and four each have their own |
+| 34 | Prices struck through | Grey, with "205 short" under them (15) |
+| 20 | The keepsakes page in a small window, over a running fight | It fits, and in the abbey the night waits while it is open |
 | 24 | Osmer's last line stood under his question | One question at a time (24) |
 | 19 | One hiccup blurred the picture for seconds | From 57% back to full size in about three seconds, and a pause of over a quarter of a second no longer counts |
 | 5 | Nothing healed but Chrism | A lamp gave back 121 on lighting (10). Beside a lit one, 118 rose to 190 of 190 in about eight seconds, and not while somebody was near |
@@ -238,6 +246,21 @@ Not looked at again: 20 (keepsakes page in a small window).
 8. **Everything talks in the middle:** place titles, memories, a cherished find, Osmer's bar and his lines all use the top centre. A shop or stash message must join the same queue.
 9. **Pages over a running fight.** The keepsakes page covers half a small window and nothing stops (20). At home that is harmless; in the abbey it is not.
 10. **Keep what works:** it fits 700 and 1280 wide windows, no writing is smaller than 12 px, and a full bag says so.
+
+### Speed on `a7cdd9c`, tab in front
+
+The same computer, no sound at all, so its share of the main thread is missing. Milliseconds. **They say nothing about the target laptop.**
+
+| Run | Result | Between frames, average | 95% under | Worst | Over 33 ms | Card, average | Card, 95% |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| heavy, high, 1st | passed | 6.1 | 6.2 | 18.2 | 0 | 4.5 | 5.7 |
+| heavy, high, 2nd | failed | 6.7 | 12.1 | 122.6 | 7 of 4,498 | 4.7 | 5.9 |
+| heavy, high, 3rd | passed | 6.3 | 6.2 | 18.3 | 0 | 4.4 | 5.4 |
+| heavy, high, 4th | passed | 6.1 | 6.2 | 18.1 | 0 | 4.4 | 5.4 |
+| heavy, high, 5th | passed | 6.1 | 6.2 | 18.2 | 0 | 4.4 | 5.6 |
+| all: low, medium, high | passed, passed, passed | | | | | | |
+
+High: 92 draw calls, 0.92 M triangles, 138 MB, as before. Steadier than `6ae2b04`: the picture stayed at full size in the run where that was read.
 
 ### Speed on `6ae2b04`, tab in front
 
@@ -275,4 +298,4 @@ Loading: 13.8 s the first time this build was opened, 3.9 s after that. About 8.
 
 ### Not judged yet
 
-Nights three and later. Sound. How it feels in a person's hand. Zoom. Alt with other keys. The cherished effects one by one. Losing the graphics device. Integrated graphics and the target laptop.
+Night three, night four after the second lamp, and later ones. Sound. How it feels in a person's hand. Zoom. Alt with other keys. The cherished effects one by one. Losing the graphics device. Integrated graphics and the target laptop.
