@@ -106,8 +106,8 @@ function finish(g: Game, i: number) {
 
 export const deedSystem: System = {
   name: 'deeds',
-  // On a last page that is opened again nothing else is going on, and it wants to say how many lines there are.
-  init(g) { news = g.events.reader(); at = 0; hurry = g.level.state === 'ended' ? DEEDS.length : 0; together = 0; togetherAt = lastUntil = -9; list = null; lookBack(g); if (hurry > 0) look(g); },
+  // On a last page that is opened again nothing else is going on, and it wants to say how many lines there are. Twice round: what one pays may finish another.
+  init(g) { news = g.events.reader(); at = 0; hurry = g.level.state === 'ended' ? 2 * DEEDS.length : 0; together = 0; togetherAt = lastUntil = -9; list = null; lookBack(g); if (hurry > 0) look(g); },
   step(g) {
     const { events: ev, ps, run } = g, r = news!, { counts } = g.home.register;
     while (r.next()) {

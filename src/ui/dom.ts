@@ -128,10 +128,10 @@ export function fit(el: HTMLElement, centre: boolean) {
   s.scale = s.translate = s.transformOrigin = s.maxWidth = s.maxHeight = s.width = '';
   if (el.offsetWidth === 0) return;
   // What spills over a page counts, but not the glow round the last button on it.
-  const spills = () => el.scrollWidth > el.clientWidth + 6;
+  const spills = () => el.scrollWidth > el.clientWidth + 6; // alloc-ok: when a page comes up or something on it changes
   if (!spills() && el.scrollHeight <= el.clientHeight + 6 && el.offsetTop >= 0 && el.offsetLeft >= 0 && el.offsetTop + el.offsetHeight <= H && el.offsetLeft + el.offsetWidth <= W) return;
   s.maxWidth = s.maxHeight = 'none';
-  if (spills()) s.width = `${el.scrollWidth + parseFloat(getComputedStyle(el).paddingRight)}px`;
-  const w = el.offsetWidth, h = Math.max(el.offsetHeight, el.scrollHeight), k = Math.min(1, (W - 2 * edge) / w, (H - 2 * edge) / h), at = (from: number, size: number, all: number) => (centre ? (all - size) / 2 : Math.max(edge, Math.min(all - edge - size, from)));
-  s.transformOrigin = '0 0'; s.scale = String(k); s.translate = `${at(el.offsetLeft + w * (1 - k), w * k, W) - el.offsetLeft}px ${at(el.offsetTop, h * k, H) - el.offsetTop}px`;
+  if (spills()) s.width = `${el.scrollWidth + parseFloat(getComputedStyle(el).paddingRight)}px`; // alloc-ok: the same
+  const w = el.offsetWidth, h = Math.max(el.offsetHeight, el.scrollHeight), k = Math.min(1, (W - 2 * edge) / w, (H - 2 * edge) / h), at = (from: number, size: number, all: number) => (centre ? (all - size) / 2 : Math.max(edge, Math.min(all - edge - size, from))); // alloc-ok: the same
+  s.transformOrigin = '0 0'; s.scale = String(k); s.translate = `${at(el.offsetLeft + w * (1 - k), w * k, W) - el.offsetLeft}px ${at(el.offsetTop, h * k, H) - el.offsetTop}px`; // alloc-ok: the same
 }
