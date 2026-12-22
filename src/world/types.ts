@@ -63,6 +63,8 @@ export interface DungeonData {
   corn?: Uint8Array;
   /** The Long Field: the last row, its middle and its size along x and z. */
   row?: { x: number; z: number; w: number; d: number };
+  /** The Long Field: scarecrows that are only scarecrows. They look like a Crowman to the last button (enemies/field.ts puts them up). */
+  scarecrows?: PointSpec[];
   /** x, z, radius for each round light blocker (pillars, statues). */
   pillars: Float32Array;
   lights: LightSpec[];

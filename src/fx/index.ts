@@ -68,7 +68,7 @@ const CONTACT_BY_MODEL: Partial<Record<number, readonly [number, number]>> = {
 const NUMBER: Rgb = [0.95, 0.88, 0.72], NUMBER_CRIT: Rgb = [1.5, 0.95, 0.3], NUMBER_HURT: Rgb = [1.3, 0.12, 0.07], NUMBER_BURN: Rgb = [1.25, 0.5, 0.14], NUMBER_HEAL: Rgb = [0.95, 1.05, 0.55];
 const CROWN = ['flame', 'flame1', 'flame2', 'flame3', 'flame4'] as const;
 const spreadOf = (seed: number, i: number) => ((seed * 7.7 + i * 0.618) % 1) * 2 - 1;
-const STONE: Rgb = [0.13, 0.125, 0.12], BLACK: Rgb = [0, 0, 0];
+const STONE: Rgb = [0.13, 0.125, 0.12], EARTH: Rgb = [0.16, 0.1, 0.055], BLACK: Rgb = [0, 0, 0];
 
 /** How the other classes look when they do something, by ClassId. The Mourner's own are in this file. */
 const KITS: readonly (KitFx | null)[] = [null, ringer, sexton, teller, bidder];
@@ -326,6 +326,7 @@ export class Fx implements Presenter {
       case SkillId.WaxLob: case SkillId.WaxPuddle:
         this.splash(x, y, z, r > 0 ? r : 1.3);
         break;
+      case SkillId.GleanerClod: p.ring(R.dust, 6, x, y + 0.12, z, 0.15, 1.2, 0.4, 0.8); this.solids.chips(EARTH, 0, 5, x, y + 0.1, z, y, 0, 0, 2, 2.5, 0.07, 1.2); break;
       case SkillId.TollSlam: {
         const k = r > 0 ? r : 3;
         // The ring that runs out after the slam is a wave in the floor, not a second slam.
@@ -441,6 +442,10 @@ export class Fx implements Presenter {
         break;
       case SkillId.TollSlam: if (this.wShape[k] === TelegraphShape.Circle && e >= 0) this.smear(R.tollSlam, Transform.x[e]!, floor, Transform.z[e]!, yaw, 3, who); break;
       case SkillId.TollSweep: case SkillId.HookSweep: case SkillId.HookBlow: this.smear(R.tollSweep, x, floor, z, yaw, r, who); p.burst(R.dust, 5, x + dx * r * 0.6, floor + 0.2, z + dz * r * 0.6, r * 0.4, 1, 0.4, dx * 1.5, dz * 1.5); break;
+      // The Long Field, in what there is until it has a look of its own.
+      case SkillId.GleanerSnatch: this.smear(R.tallow, x, floor, z, yaw, r, who); break;
+      case SkillId.CrowmanStrike: this.smear(R.claw, x, floor, z, yaw, r, who); break;
+      case SkillId.MowerOne: case SkillId.MowerTwo: case SkillId.MowerThree: this.smear(R.tollSweep, x, floor, z, yaw, r, who); p.burst(R.dust, 5, x + dx * r * 0.6, floor + 0.2, z + dz * r * 0.6, r * 0.4, 1, 0.4, dx * 1.5, dz * 1.5); break;
       case SkillId.OsmerSweep:
         this.smear(R.osmerSweep, x, floor, z, yaw, r, who);
         for (let s = 0; s < 26 * p.share; s++) { const a = yaw + spread(1.1), q = Math.sin(a), c = Math.cos(a), out = r * 0.9; p.spawn(R.moltenDrop, x + q * out, floor + rnd() * 1.3, z + c * out, q * 3.5, 1.5 + rnd() * 2, c * 3.5, 1.3, rnd() * 0.16); }
@@ -694,6 +699,7 @@ export class Fx implements Presenter {
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, x = lerp(Transform.px[e]!, Transform.x[e]!, alpha), z = lerp(Transform.pz[e]!, Transform.z[e]!, alpha), ty = lerp(Transform.py[e]!, Transform.y[e]!, alpha);
       const vx = Projectile.vx[e]!, vz = Projectile.vz[e]!, speed = Math.max(0.01, Math.sqrt(vx * vx + vz * vz)), dx = vx / speed, dz = vz / speed;
+      if (Projectile.skill[e] === SkillId.GleanerClod) { this.solids.show(S.Glob, EARTH, 0, 1, x, ty, z, 0.12, 0.1, 0.13, 0.71, 0, 0.71, this.time * 9 + e, (e * 0.137) % 1); if (rnd() < this.dt * 12 * p.share) p.spawn(R.dust, x, ty, z, 0, 0, 0, 0.3); continue; }
       const wax = Projectile.skill[e] === SkillId.WaxLob || Projectile.skill[e] === SkillId.LadleSwipe, y = wax ? ty : Math.max(ty, 1.05), key = e + 1025;
       this.lastX[e] = x; this.lastY[e] = y; this.lastZ[e] = z; this.lastVx[e] = vx; this.lastVz[e] = vz;
       const own = KITS[classOfSkill(Projectile.skill[e]!)];

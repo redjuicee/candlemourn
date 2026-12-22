@@ -59,6 +59,7 @@ export class Field extends Generator {
     const own = <T extends { place: Place }>(p: T) => { p.place = OWN[p.place] ?? p.place; };
     for (const list of [d.rooms, d.lamps, d.arenaLamps, d.chests, d.gateBraziers!, d.home!.doors, d.inscriptions, [d.start, d.boss, d.chrism]]) for (const p of list) own(p);
     d.row = { ...this.row, x: this.row.x + d.boss.x - this.bossAt.x, z: this.row.z + d.boss.z - this.bossAt.z };
+    d.scarecrows = this.crows.map((c) => ({ ...c, x: c.x + d.boss.x - this.bossAt.x, z: c.z + d.boss.z - this.bossAt.z, place: OWN[c.place] ?? c.place }));
     return d;
   }
   private bossAt = { x: 0, z: 0 };
@@ -99,6 +100,17 @@ export class Field extends Generator {
     if (!lit) { this.b.add(f, this.rng.chance(0.6) ? 'poppies' : 'grass_tuft', x, z, this.rng.range(0, 6), { scale: this.rng.range(0.8, 1.1) }); return; }
     this.b.add(f, 'stake_lantern', x, z, this.rng.range(-0.4, 0.4));
     this.b.light(f, x + (f.t ? 0 : 0.3), 1.65, z + (f.t ? 0.3 : 0), 'flame', 'torch', radius + 1.5, strength * 1.4, 1);
+  }
+  /** Two sticks and a coat, up to `most` of them where there is room: harmless, and nobody can tell them from a Crowman by looking. */
+  private crows: PointSpec[] = [];
+  private posts(f: Frame, at: readonly (readonly [number, number])[], most: number) {
+    const { b, rng } = this;
+    let n = 0;
+    for (const [x, z] of at) {
+      if (n >= most || !b.open(f, x - 0.8, z - 0.8, x + 0.8, z + 0.8)) continue;
+      this.crows.push(this.point(f, x, z, rng.range(0, 6.28), 'names'));
+      b.solid(wx(f, x, z), wz(f, x, z), 0.3, 0, 0); b.claim(f, x - 0.8, z - 0.8, x + 0.8, z + 0.8); n++;
+    }
   }
   override drips() {}
   override stores(f: Frame, x: number, z: number, n: number, along: 'x' | 'z') {
@@ -165,6 +177,7 @@ export class Field extends Generator {
     this.candles(root, H - 0.8, H - 0.8, true, 0.7, 5);
     this.stores(root, H - 0.8, H - 4.2, 3, 'z');
     b.sow(root, H - 3, -H, H, -3, STANDING); b.sow(root, -door + 3, H - 1, H - 8, H, STANDING);
+    this.posts(root, [[H - 2.2, 4.4], [-H + 2.2, -4.6], [4.6, H - 2.2]], 2);
     for (let i = 1; i <= 3; i++) this.pack(root, room, (i - 2) * 5.5, 5.6 - (i === 2 ? 0.8 : 0), i === 3 ? { t: 4, c: 1 } : { t: 3 }, { minLamps: i, fixed: true, pose: 'idle' });
     return room;
   }
@@ -247,6 +260,7 @@ export class Field extends Generator {
       b.add(f, long ? 'rick_long' : 'rick', x, z, long ? HALF : rng.range(0, 6));
       b.claim(f, x - u, z - v, x + u, z + v);
     }
+    this.posts(f, [[-6.4, -1.8], [6.2, -21.6], [-1.8, -21.4], [1.6, -7.6]], 2);
     this.pack(f, room, 6, -12, { h: 3, t: 2 });
     this.pack(f, room, -7, -12, { h: 3 }, { minLamps: 1 });
     this.pack(f, room, 0, -4, { t: 7, h: 1 });
@@ -282,6 +296,7 @@ export class Field extends Generator {
       const z = bay(i), x = Math.round(way(z)) + (i % 2 ? 2.4 : -2.4);
       if (z > -L + 13 && b.open(f, x - 0.5, z - 0.5, x + 0.5, z + 0.5)) this.candles(f, x, z, i % 2 === 0, 0.6, 4.2);
     }
+    this.posts(f, [[-7.4, bay(0)], [7.2, bay(1) - 1.5], [-6.6, bay(mid) + 2.4], [6.4, bay(mid) - 3], [-7.6, -L + 11.5], [7.4, -L + 9]], 5);
     this.pack(f, room, 0, -5, { t: 9, c: 1 });
     this.pack(f, room, 0, bay(mid), { t: 8, h: 3, b: 1 });
     this.pack(f, room, h - 2.4, -4, { h: 3 }, { minLamps: 1 });
