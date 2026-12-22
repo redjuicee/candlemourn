@@ -1,5 +1,5 @@
 import { BufferAttribute, DataTexture, DoubleSide, DynamicDrawUsage, FrontSide, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LinearFilter, Mesh, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector2, type Material, type MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, attribute, cameraViewMatrix, float, fract, length, max, mix, positionWorld, pow, saturate, select, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from './tsl.ts';
+import { Fn, attribute, cameraViewMatrix, float, fract, length, max, min, mix, positionWorld, pow, saturate, select, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from './tsl.ts';
 import { Rng, clamp } from '../core/math.ts';
 import type { Query } from '../core/ecs.ts';
 import { Corpse, Fighter, Model, Motion, Transform } from '../game/components.ts';
@@ -53,7 +53,7 @@ export class Crop {
     this.bend = new DataTexture(this.sheet, SHEET, SHEET, RGBAFormat, UnsignedByteType);
     this.bend.wrapS = this.bend.wrapT = RepeatWrapping; this.bend.magFilter = this.bend.minFilter = LinearFilter; this.bend.needsUpdate = true;
     const geo = stalks(v.quality.lightModels);
-    this.cells = new InstancedBufferAttribute(new Float32Array(MOST * 4), 4); this.looks = new InstancedBufferAttribute(new Float32Array(MOST * 2), 2);
+    this.cells = new InstancedBufferAttribute(new Float32Array(MOST * 4), 4); this.looks = new InstancedBufferAttribute(new Float32Array(MOST * 4), 4);
     this.cells.setUsage(DynamicDrawUsage); this.looks.setUsage(DynamicDrawUsage);
     geo.setAttribute('cell', this.cells); geo.setAttribute('look', this.looks); geo.instanceCount = 0;
     const own = geo.userData['own'] as number, all = geo.index!.count, m = (this.mesh = new Mesh(geo, this.material(v, sky)));
@@ -83,11 +83,11 @@ export class Crop {
   private material(v: View, sky: Sky): MeshStandardNodeMaterial {
     const m = solid(v.quality), t: N = v.time;
     m.name = 'corn'; m.side = FrontSide; m.shadowSide = DoubleSide;
-    // cell: where its corner is, how high it stands, how far it has fallen (more than 1: it burned). look: two numbers of its own.
-    const at: N = attribute('position', 'vec3'), root: N = attribute('root', 'vec4'), cell: N = attribute('cell', 'vec4'), look: N = attribute('look', 'vec2');
+    // cell: where its corner is, how high it stands, how far it has fallen (more than 1: it burned). look: two numbers of its own, and which of its sides are open: 1 the lower along x (and z), 2 the upper, 3 both.
+    const at: N = attribute('position', 'vec3'), root: N = attribute('root', 'vec4'), cell: N = attribute('cell', 'vec4'), look: N = attribute('look', 'vec4');
     const kind: N = root.w, own: N = root.z, high: N = saturate(at.y.mul(1 / CORN.high));
     const card: N = kind.greaterThan(CARD - 0.5), poppy: N = kind.sub(POPPY).abs().lessThan(0.5);
-    const foot: N = cell.xy.add(select(card, root.xy, fract(root.xy.add(look))));
+    const foot: N = cell.xy.add(select(card, root.xy, fract(root.xy.add(look.xy))));
     const down: N = saturate(cell.w), black: N = saturate(cell.w.sub(1));
     const world: N = Fn(() => {
       const p: N = foot.toVar(), h2: N = high.mul(high).toVar();
@@ -103,7 +103,11 @@ export class Crop {
       const a: N = own.mul(37).add(look.x.mul(9)).toVar(), lie: N = vec2(sin(a), sin(a.add(1.571)));
       const y: N = at.y.mul(cell.z).mul(down.mul(0.90).oneMinus()).mul(flat.mul(0.72).oneMinus()).mul(ducks.mul(0.5).oneMinus()).mul(length(pushed).mul(0.22).oneMinus());
       const over: N = pushed.mul(h2).mul(0.95).add(vec2(0.84, 0.54).mul(sway).mul(h2).mul(down.oneMinus())).add(lie.mul(at.y).mul(down).mul(0.75)).mul(cell.z);
-      const shown: N = select(poppy, select(fract(look.x.mul(7.31).add(look.y.mul(3.7))).greaterThan(0.74), float(1), float(0)), float(1));
+      const shown: N = select(poppy, select(fract(look.x.mul(7.31).add(look.y.mul(3.7))).greaterThan(0.74), float(1), float(0)), float(1)).toVar();
+      // Where it ends, it ends raggedly.
+      const u: N = p.sub(cell.xy).toVar(), low: N = fract(look.zw.mul(0.5)).greaterThan(vec2(0.25)), up: N = look.zw.greaterThan(vec2(1.5));
+      const edge: N = min(min(select(low.x, u.x, float(1)), select(low.y, u.y, float(1))), min(select(up.x, u.x.oneMinus(), float(1)), select(up.y, u.y.oneMinus(), float(1))));
+      shown.mulAssign(select(card, float(1), select(edge.lessThan(own.mul(own).mul(0.62)), float(0), float(1))));
       return vec3(p.x.add(at.x.mul(shown)).add(over.x), y.mul(shown).sub(shown.oneMinus()), p.y.add(at.z.mul(shown)).add(over.y));
     })();
     m.positionNode = world;
@@ -201,7 +205,7 @@ export class Crop {
         let f = 0;
         if (flat !== Mown.No) { if (this.fell[i] === 0) this.fell[i] = this.clock; const k = Math.min(1, (this.clock - this.fell[i]!) / FALLS); f = k * k * (flat === Mown.Burnt ? 1.9 : 0.96); if (flat === Mown.Burnt && f < 1) f = Math.min(1, f); } else if (this.fell[i] !== 0) this.fell[i] = 0;
         C[o] = x; C[o + 1] = z; C[o + 2] = high[zone]! * (0.9 + 0.2 * r); C[o + 3] = f;
-        K[n * 2] = r; K[n * 2 + 1] = (r * 57.31) % 1;
+        K[o] = r; K[o + 1] = (r * 57.31) % 1; K[o + 2] = this.open(corn, high, mown, w, h, x - 1, z) + this.open(corn, high, mown, w, h, x + 1, z) * 2; K[o + 3] = this.open(corn, high, mown, w, h, x, z - 1) + this.open(corn, high, mown, w, h, x, z + 1) * 2;
         n++;
       }
       // Two metres to a tile, on whatever has no floor of its own.
@@ -215,9 +219,11 @@ export class Crop {
       M[o + 12] = x + 1; M[o + 13] = bare < 4 ? -0.035 : -0.012; M[o + 14] = z + 1;
     }
     this.mesh.geometry.instanceCount = n; this.mesh.visible = n > 0;
-    if (n > 0) { this.cells.clearUpdateRanges(); this.cells.addUpdateRange(0, n * 4); this.cells.needsUpdate = true; this.looks.clearUpdateRanges(); this.looks.addUpdateRange(0, n * 2); this.looks.needsUpdate = true; }
+    if (n > 0) { this.cells.clearUpdateRanges(); this.cells.addUpdateRange(0, n * 4); this.cells.needsUpdate = true; this.looks.clearUpdateRanges(); this.looks.addUpdateRange(0, n * 4); this.looks.needsUpdate = true; }
     for (let k = 0; k < tiles.length; k++) { const q = tiles[k]!, m = count[k]!; q.count = m; q.visible = m > 0; if (m > 0) { q.instanceMatrix.clearUpdateRanges(); q.instanceMatrix.addUpdateRange(0, m * 16); q.instanceMatrix.needsUpdate = true; } }
   }
+  /** 1 where nothing stands. Past the edge of the plan it is as at the edge. */
+  private open(corn: Uint8Array, high: Float32Array, mown: Uint8Array, w: number, h: number, x: number, z: number) { const i = clamp(z, 0, h - 1) * w + clamp(x, 0, w - 1); return corn[i] === 0 || high[corn[i]!]! <= 0.02 || mown[i] !== 0 ? 1 : 0; }
   private readonly count = new Int32Array(3);
 }
 /** A number of its own for every metre, 0 to 1. */
