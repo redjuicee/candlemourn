@@ -118,7 +118,7 @@ const SPEAK = (Ev as Record<string, number>)['Speak'];
 // ---- the loop
 const loud = q.has('sound'); if (loud) void audioPresenter.init(fake, g);
 const title = openTitle();
-let start = -1, last = 0, hits = 0, step = 0, frames = 0;
+let start = -1, last = 0, hits = 0, step = 0, frames = 0, drawn = 0;
 const hit = (e: number, v: number, f = 0) => events.emit(Ev.Hit, e, g.player, f, Transform.x[e], 1.1, Transform.z[e], v);
 /** Set by the picture script: the page is as it will be. */
 const flags = window as unknown as { ready?: boolean; sandbox?: unknown };
@@ -165,7 +165,7 @@ function frame(now: number) {
   act(t);
   uiPresenter.frame(fake, g, 1, dt);
   if (loud) audioPresenter.frame(fake, g, 1, dt);
-  if (t > n('t', 2.2)) flags.ready = true;
+  if (t > n('t', 2.2) && ++drawn > 14) flags.ready = true;
   requestAnimationFrame(frame);
 }
 

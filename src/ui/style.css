@@ -3,12 +3,12 @@
  * 1rem is ten design pixels at 1080p; ui/dom.ts sets it from the window size and the text-size setting.
  * Nothing is set smaller than 1.6rem, and ui/dom.ts keeps that at 14 pixels or more.
  */
+@import "./look/tokens.css";
+@import "./look/frame.css";
 :root {
   color-scheme: dark;
   font-size: clamp(8.75px, min(100vw / 192, 100vh / 108), 24px);
-  --bone: #ece2c9; --tallow: #d9c79f; --dim: #b3a78c; --paper: #cdbd97; --ink: #1c140d; --ink-2: #4b3a28;
-  --soot: #0b0908; --plain: #7d7263; --kept: #d8a43c; --cherished: #ff8a2a; --iron: #2b2724; --ember: #ff9a3c; --hot: #ff9a3c; --cut: #14100d; --hurt: #ff8468; --cold: #8fa0ad;
-  --serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, "Iowan Old Style", Charter, "Bitstream Charter", Georgia, serif;
+  --soot: #0b0908; --plain: #7d7263; --kept: #d8a43c; --cherished: #ff8a2a; --iron: #2b2724; --hot: #ff9a3c; --cut: #14100d; --hurt: #ff8468; --cold: #8fa0ad;
   --hu: 10px; --ts: 1;
   --lancet: polygon(50% 0, 60% 4.5%, 70% 10.5%, 79% 17.5%, 87% 25.5%, 93.5% 34%, 98% 43%, 100% 52%, 100% 100%, 0 100%, 0 52%, 2% 43%, 6.5% 34%, 13% 25.5%, 21% 17.5%, 30% 10.5%, 40% 4.5%);
 }
