@@ -49,7 +49,7 @@ const ROOMS: Record<Place, Air> = {
   names: { space: Space.Hall, cutoff: 600, wind: 0.55, flame: 0.14, drip: 8, wood: 22, chain: 0, sigh: 9, spit: 5, bubble: 0 },
   ninth: { space: Space.Small, cutoff: 260, wind: 0.45, flame: 0.08, drip: 14, wood: 0, chain: 0, sigh: 24, spit: 9, bubble: 0 },
   keeping: { space: Space.Vast, cutoff: 420, wind: 0.5, flame: 0.5, drip: 10, wood: 26, chain: 0, sigh: 0, spit: 1.6, bubble: 6 },
-  house: { space: Space.Small, cutoff: 240, wind: 0.2, flame: 0.52, drip: 0, wood: 11, chain: 0, sigh: 0, spit: 1.8, bubble: 7 },
+  house: { space: Space.Small, cutoff: 240, wind: 0.16, flame: 0.42, drip: 0, wood: 11, chain: 0, sigh: 0, spit: 1.8, bubble: 7 },
 };
 const SMALL = ['drip', 'wood', 'chain', 'sigh', 'spit', 'bubble'] as const, SMALL_ID = SMALL.map((n) => id(n));
 
@@ -172,7 +172,7 @@ export class Sound implements Presenter {
     if (!s || (this.ctx!.state !== 'running' && !this.awake)) { while (r.next()) { /* nobody is listening yet */ } return; }
     const m = s.mixer, ev = g.events, p = g.player, lv = g.level;
     m.x = v.focusX; m.z = v.focusZ;
-    if (shell.paused !== this.pausedFor) { this.pausedFor = shell.paused; this.volumes(); }
+    const held = shell.paused || shell.reading; if (held !== this.pausedFor) { this.pausedFor = held; this.volumes(); }
     if (lv.place !== this.place) { this.place = lv.place; s.enter(lv.place); }
     while (r.next()) this.event(g, s, ev.type[r.i]!, r.i);
     s.music.tick(m.ctx.currentTime);

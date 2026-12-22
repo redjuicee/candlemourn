@@ -121,7 +121,7 @@ class Chart {
       this.known[c] = 1; this.dot(x, z);
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
     }
-    if (x1 >= 0) this.join(x0 - 4, z0 - 4, x1 + 5, z1 + 5);
+    if (x1 >= 0) this.lay(x0 - 4, z0 - 4, x1 + 5, z1 + 5);
   }
   /** A straight look from cell to cell. Only full walls stop it. */
   private clear(x0: number, z0: number, x1: number, z1: number) {
@@ -130,7 +130,7 @@ class Chart {
     return true;
   }
   private dot(x: number, z: number) { const s = this.s, r = this.stamp.width / 2; this.mg.drawImage(this.stamp, (x + 0.5) * s - r, (z + 0.5) * s - r); this.mg.drawImage(this.stamp, (x + 0.5) * s - r, (z + 0.5) * s - r); }
-  private join(x0: number, z0: number, x1: number, z1: number) {
+  private lay(x0: number, z0: number, x1: number, z1: number) {
     const s = this.s, g = this.sg; x0 = Math.max(0, x0) * s; z0 = Math.max(0, z0) * s; const w = Math.min(this.seen.width, x1 * s) - x0, h_ = Math.min(this.seen.height, z1 * s) - z0;
     g.globalCompositeOperation = 'copy'; g.save(); g.beginPath(); g.rect(x0, z0, w, h_); g.clip();
     g.drawImage(this.base, x0, z0, w, h_, x0, z0, w, h_); g.globalCompositeOperation = 'destination-in'; g.drawImage(this.mask, x0, z0, w, h_, x0, z0, w, h_); g.restore();
@@ -138,11 +138,11 @@ class Chart {
   /** Shows a whole room, or everything (0). For the house, and for pictures. */
   all(room = 0) {
     const d = this.d!; for (let z = 0; z < d.h; z++) for (let x = 0; x < d.w; x++) if (this.floor(x, z) && (!room || d.roomOf[z * d.w + x] === room)) { this.known[z * d.w + x] = 1; this.dot(x, z); }
-    this.join(0, 0, d.w, d.h);
+    this.lay(0, 0, d.w, d.h);
   }
 }
 
-type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'person' | 'arrow' | 'glow' | 'goal';
+type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'ida' | 'bess' | 'tobit' | 'maud' | 'arrow' | 'glow' | 'goal';
 /** Marks tell themselves apart by shape as well as by colour. In units of a 24 square, middle at 0. */
 const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => void]> = {
   // Her: a snuffer's cone seen from above, point first.
@@ -157,11 +157,17 @@ const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => 
   bundle: [22, (g) => { halo(g, 12, '160,200,240', 0.5); ink(g, 'M-3 -5 L-6 -10 L0 -8 L6 -10 L3 -5 C9 -1 10 9 0 9 C-10 9 -9 -1 -3 -5 Z', '#d6e4f0', 2.8); }],
   osmer: [28, (g) => { halo(g, 12, '255,90,40', 0.7); ink(g, 'M-9 7 L-10 -5 L-5 0 L-3 -9 L0 -2 L3 -9 L5 0 L10 -5 L9 7 Z', '#ffc890', 2.8); }],
   dead: [14, (g) => { halo(g, 11, '255,110,60', 0.85); g.fillStyle = '#ffb183'; g.beginPath(); g.arc(0, 0, 2.6, 0, 7); g.fill(); }],
-  person: [18, (g) => ink(g, 'M0 -10 C4 -10 4 -3 0 -3 C-4 -3 -4 -10 0 -10 Z M-7 10 C-7 -1 7 -1 7 10 Z', '#f3cf86', 2.6)],
+  // The four at home, each by their trade: a cupboard, a shirt, a ring, the pot.
+  ida: [22, (g) => { ink(g, 'M-8 -10 H8 V9 H-8 Z', '#f3cf86', 2.6); g.strokeStyle = '#2a1a08'; g.lineWidth = 1.8; g.stroke(new Path2D('M0 -8 V7 M-3 -1 V1.5 M3 -1 V1.5')); }],
+  bess: [22, (g) => ink(g, 'M-4 -9 L-11 -4 L-8 1.5 L-5.5 0 V10 H5.5 V0 L8 1.5 L11 -4 L4 -9 C2 -6 -2 -6 -4 -9 Z', '#f3cf86', 2.6)],
+  tobit: [22, (g) => { g.lineWidth = 6; g.strokeStyle = '#0a0807'; g.beginPath(); g.arc(0, 3.5, 6, 0, 7); g.stroke(); g.lineWidth = 3; g.strokeStyle = '#f3cf86'; g.stroke(); ink(g, 'M0 -11 L4.5 -6.5 L0 -1.5 L-4.5 -6.5 Z', '#ffe9b8', 2.2); }],
+  maud: [22, (g) => { ink(g, 'M-10 -1 H10 C10 7 6 10 0 10 C-6 10 -10 7 -10 -1 Z', '#f3cf86', 2.6); ink(g, 'M0 -12 C4 -7 4 -4 0 -4 C-4 -4 -4 -7 0 -12 Z', '#ffa840', 1.8); }],
   arrow: [22, (g) => { halo(g, 12, '255,150,50', 0.55); ink(g, 'M0 -11 L9 3 L0 -1 L-9 3 Z', '#ffb04f', 2.8); }],
   glow: [128, (g) => halo(g, 12, '255,176,92', 0.34)],
   goal: [34, (g) => { g.strokeStyle = '#0a0705'; g.lineWidth = 2.6; g.beginPath(); g.arc(0, 0, 10, 0, 7); g.stroke(); g.strokeStyle = '#ffb04f'; g.lineWidth = 1.3; g.stroke(); }],
 };
+/** By NpcId. */
+const FOLK: readonly Mark[] = ['ida', 'ida', 'bess', 'tobit', 'maud'];
 function ink(g: CanvasRenderingContext2D, path: string, fill: string, edge: number) { const p = new Path2D(path); g.lineJoin = 'round'; g.strokeStyle = '#0a0807'; g.lineWidth = edge; g.stroke(p); g.fillStyle = fill; g.fill(p); }
 function halo(g: CanvasRenderingContext2D, r: number, rgb: string, a: number) { const c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, `rgba(${rgb},${a})`); c.addColorStop(0.5, `rgba(${rgb},${a * 0.3})`); c.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = c; g.fillRect(-r, -r, r * 2, r * 2); }
 
@@ -250,7 +256,7 @@ export class MapView {
     this.large.resize(screen.w, screen.h, Math.min(1.5, k), 1.25 * Math.min(1.6, screen.unit));
     const want = Math.round((dial / RING) * k * 20) / 20;
     if (Math.abs(want - this.built) > 0.04) { this.built = want; this.painted = hang(this.ringEl, 'ring', want); }
-    for (const n of this.chart.names) n.picture = null;
+    this.letter();
     this.tick = 0;
   }
   scale(by: number) { this.zoomTo = clamp(this.zoomTo * by, 4, 34); }
@@ -272,8 +278,10 @@ export class MapView {
   /** As if she had been through the first part of the level. */
   walk(share: number) { const d = this.chart.d!, n = Math.round(d.rooms.length * share); for (let i = 0; i < n; i++) { const r = d.rooms[i]!; if (r.place === 'house') continue; for (let z = r.z + 2; z < r.z + r.d; z += 5) for (let x = r.x + 2; x < r.x + r.w; x += 5) this.chart.look(x, z); this.met.add(r.place); } }
 
+  /** The names of the rooms as pictures, for this size of window. */
+  private letter() { for (const n of this.chart.names) n.picture = lettering(PLACES[n.place].title, 21 * screen.unit * Math.min(1.5, devicePixelRatio || 1)); }
   private load(g: Game) {
-    const d = g.dungeon; this.chart.use(d); this.met.clear();
+    const d = g.dungeon; this.chart.use(d); this.met.clear(); this.letter();
     // Each gate as the line its cells make.
     this.gates = new Float32Array(d.gates.length * 4);
     d.gates.forEach((q, i) => {
@@ -296,7 +304,7 @@ export class MapView {
   frame(g: Game, dt: number) {
     const e = g.player; if (e < 0) return;
     if (this.chart.d !== g.dungeon) this.load(g);
-    if (this.world !== g.world) { this.world = g.world; this.dead = g.world.query(Brain, Transform); this.loot = g.world.query(Loot, Transform); }
+    if (this.world !== g.world) { this.world = g.world; this.dead = g.world.query(Brain, Transform); this.loot = g.world.query(Loot, Transform); } // alloc-ok: once in a night
     const lv = g.level, x = Transform.x[e]!, z = Transform.z[e]!;
     if (lv.lampsLit !== this.lampsLit) {
       for (let i = 0; i < 3; i++) { this.lamps[i]!.set(i < lv.lampsLit); if (this.lampsLit >= 0 && i < lv.lampsLit && i >= this.lampsLit) replay(this.litUp[i]!); }
@@ -341,7 +349,7 @@ export class MapView {
       const far = Math.hypot(ex - x, ez - z); if (far > 15 || Brain.state[e]! < S.Alert || Brain.state[e] === S.Return || !this.near(ex, ez)) continue;
       f.put('dead', ex, ez, 0.9 * smooth(15, 9, far));
     }
-    if (home && (g.home.inside || lv.place === 'house')) for (let i = 1; i < home.people.length; i++) { const p = home.people[i]; if (p) f.put('person', p.x, p.z); }
+    if (home && (g.home.inside || lv.place === 'house')) for (let i = 1; i < home.people.length; i++) { const p = home.people[i]; if (p) f.put(FOLK[i]!, p.x, p.z); }
     if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) f.put('osmer', Transform.x[e]!, Transform.z[e]!); }
     const b = g.home.bundle; if (b) f.put('bundle', b.x, b.z, 1, 0.95 + 0.15 * beat);
     if (big) this.words(f);
@@ -359,7 +367,7 @@ export class MapView {
   private words(f: Face) {
     for (let i = 0; i < this.chart.names.length; i++) {
       const n = this.chart.names[i]!; if (!this.room(n.place)) continue;
-      n.picture ??= lettering(PLACES[n.place].title, 21 * screen.unit * Math.min(1.5, devicePixelRatio || 1)); f.picture(n.picture, n.x, n.z, 34 * Math.min(1.6, screen.unit));
+      if (n.picture) f.picture(n.picture, n.x, n.z, 34 * Math.min(1.6, screen.unit));
     }
   }
   private readonly met = new Set<Place>();

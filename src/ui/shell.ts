@@ -11,6 +11,8 @@ export const shell = {
   paused: false,
   blocked: false,
   overPanel: false,
+  /** Her keepsakes are open in the abbey: the night waits, but goes on for a step whenever something was asked of it. */
+  reading: false,
   /** Turns the item index of a Loot entity into the item. Set by whoever wires the game together. */
   lootItem: null as ((index: number) => Item | null | undefined) | null,
   /** Set by the audio: plays an interface sound that is not caused by the simulation. c: UiSound. */

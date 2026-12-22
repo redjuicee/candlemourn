@@ -60,10 +60,10 @@ export class KeepsakesPage extends Page {
   }
   override act(c: Cell) {
     if (!c.item) { this.no(); return; }
-    if (c.where === Where.Bag) { this.g.commands.equip(c.index); }
-    else if (this.g.ps.bag.length < this.g.ps.bagMax) { this.g.commands.takeOff(c.index); } else this.no();
+    if (c.where === Where.Bag) { this.g.commands.equip(c.index, c.item.uid); }
+    else if (this.g.ps.bag.length < this.g.ps.bagMax) { this.g.commands.takeOff(c.index, c.item.uid); } else this.no();
   }
-  override alt(c: Cell) { if (c.item && c.where === Where.Bag) { this.g.commands.drop(c.index); uiSound(UiSound.Click); } else this.no(); }
+  override alt(c: Cell) { if (c.item && c.where === Where.Bag) { this.g.commands.drop(c.index, c.item.uid); uiSound(UiSound.Click); } else this.no(); }
   override sort() { this.g.commands.sort(Where.Bag); }
   override drop(from: Cell, to: Cell | null, outside: boolean) {
     if (from.where === Where.Bag) { if (outside) this.alt(from); else if (to?.where === Where.Worn && to.index === from.item?.slot) this.act(from); else this.no(); }

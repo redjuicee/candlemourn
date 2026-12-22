@@ -4,8 +4,8 @@ export { forgeLook } from './smithy.ts';
 
 export const RARITY_CLASS = ['r0', 'r1', 'r2'] as const;
 /** `main`: the wax tablet, at most one on a page. `key` prints a key cap in front. */
-export function button(text: string, onClick: () => void, o: { main?: boolean; small?: boolean; key?: string; cls?: string } = {}) {
-  const b = h('button', `lk-btn${o.main ? ' main' : ''}${o.small ? ' small' : ''}${o.cls ? ` ${o.cls}` : ''}`); b.type = 'button';
+export function button(text: string, onClick: () => void, o: { main?: boolean; small?: boolean; key?: string; cls?: string } = {}) { // alloc-ok: when a page is made, and once when a night ends
+  const b = h('button', `lk-btn${o.main ? ' main' : ''}${o.small ? ' small' : ''}${o.cls ? ` ${o.cls}` : ''}`); b.type = 'button'; // alloc-ok: when a page is made, and once when a night ends
   if (o.key) b.append(keyCap(o.key));
   b.append(h('span', '', text)); b.addEventListener('click', onClick);
   return b;

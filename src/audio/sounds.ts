@@ -67,8 +67,8 @@ export const SOUNDS = S({
   /** A pin dropping out of the candle: a quarter of your wax is gone. */
   pin: { len: 0.7, takes: 2, loud: -28, prio: 6, room: 0.3, make(b) { [0, 0.13, 0.21, 0.26].forEach((t, i) => b.modes({ t, f: [3720, 6100, 8350], g: [1, 0.55, 0.3], d: 0.16 / (1 + i * 0.5), gain: 0.6 / (1 + i * 1.1), spread: 0.03 })); } },
   low: { len: 0.6, takes: 1, loud: -27, prio: 4, make(b) { thud(b, 0, 46, 0.14, 1); thud(b, 0.19, 42, 0.16, 0.7); } },
-  footStone: { len: 0.2, takes: 4, loud: -28.5, prio: 2, room: 0.25, make(b) { thud(b, 0, 92, 0.05, 0.6); b.noise({ a: 0.002, d: 0.05, type: 'bp', f0: b.vary(1700, 0.2), f1: 900, q: 0.8, gain: 0.75 }).noise({ t: 0.03, a: 0.01, d: 0.07, type: 'hp', f0: 3000, gain: 0.12 }); } },
-  footWax: { len: 0.24, takes: 4, loud: -28.5, prio: 2, room: 0.15, make(b) { thud(b, 0, 80, 0.06, 1); b.noise({ a: 0.006, d: 0.07, type: 'lp', f0: 800, f1: 300, gain: 0.7 }).tone({ t: 0.07, a: 0.01, d: 0.05, f0: b.vary(280, 0.2), f1: 620, gain: 0.16 }); } },
+  footStone: { len: 0.2, takes: 4, loud: -27, prio: 2, room: 0.25, make(b) { thud(b, 0, 92, 0.05, 0.6); b.noise({ a: 0.002, d: 0.05, type: 'bp', f0: b.vary(1700, 0.2), f1: 900, q: 0.8, gain: 0.75 }).noise({ t: 0.03, a: 0.01, d: 0.07, type: 'hp', f0: 3000, gain: 0.12 }); } },
+  footWax: { len: 0.24, takes: 4, loud: -27, prio: 2, room: 0.15, make(b) { thud(b, 0, 80, 0.06, 1); b.noise({ a: 0.006, d: 0.07, type: 'lp', f0: 800, f1: 300, gain: 0.7 }).tone({ t: 0.07, a: 0.01, d: 0.05, f0: b.vary(280, 0.2), f1: 620, gain: 0.16 }); } },
 
   // ---------------------------------------------------------------- hits, by what was hit
   hitWax: { len: 0.34, takes: 4, loud: -19, prio: 5, room: 0.12, make(b) { thud(b, 0, 96, 0.11, 1); waxCrack(b, 0, 0.75); b.drive(1.3); } },
@@ -164,7 +164,7 @@ export const SOUNDS = S({
   title: { len: 3.2, takes: 1, loud: -20, prio: 9, room: 0.7, make(b) { thud(b, 0, 70, 0.4, 1); b.scatter(0.05, 0.9, 18, (t, p) => b.modes({ t, f: [150 + p * 60, 410], d: 0.06, gain: 0.35, spread: 0.05 })); b.noise({ t: 0.1, a: 0.5, d: 1.9, type: 'lp', f0: 240, f1: 480, f2: 200, gain: 0.7 }); } },
   // ---------------------------------------------------------------- the Late House. New sounds go at the end: the place in this list is the seed.
   /** One penny landing in a pocket with others in it. Many of them are many quiet ones. */
-  penny: { len: 0.32, takes: 7, gap: 0.045, loud: -34, prio: 1, room: 0.08, make(b) { const f = b.vary(2350, 0.17); b.modes({ f: [f, f * 1.62, f * 2.74], g: [1, 0.6, 0.25], d: [0.07, 0.05, 0.03], gain: 0.5, spread: 0.02 }); b.modes({ t: 0.035 + b.rng.next() * 0.03, f: [f * 1.06, f * 1.7], d: 0.035, gain: 0.22 }); b.noise({ a: 0.001, d: 0.025, type: 'bp', f0: 900, q: 0.8, gain: 0.3 }); } },
+  penny: { len: 0.32, takes: 7, gap: 0.045, loud: -31, prio: 1, room: 0.08, make(b) { const f = b.vary(2350, 0.17); b.modes({ f: [f, f * 1.62, f * 2.74], g: [1, 0.6, 0.25], d: [0.07, 0.05, 0.03], gain: 0.5, spread: 0.02 }); b.modes({ t: 0.035 + b.rng.next() * 0.03, f: [f * 1.06, f * 1.7], d: 0.035, gain: 0.22 }); b.noise({ a: 0.001, d: 0.025, type: 'bp', f0: 900, q: 0.8, gain: 0.3 }); } },
   /** A chest, or Osmer: a purse poured out. */
   purse: { len: 1.2, takes: 2, gap: 0.5, loud: -27, prio: 5, room: 0.15, make(b) { b.scatter(0, 0.75, 20, (t, p) => { const f = b.vary(2300, 0.3); b.modes({ t, f: [f, f * 1.6, f * 2.7], g: [1, 0.6, 0.25], d: [0.08, 0.05, 0.03], gain: 0.4 * (1 - p * 0.5) }); }); b.noise({ a: 0.05, d: 0.5, type: 'bp', f0: 1500, f1: 800, q: 0.7, gain: 0.25, flutter: 0.8, rate: 40 }); thud(b, 0.02, 150, 0.06, 0.4); } },
   /** Counted out on a wooden counter, one, two, and the rest pushed over. */
@@ -194,7 +194,7 @@ export const SOUNDS = S({
   /** Everything she was carrying, all at once, on stone. */
   bundleFall: { len: 0.9, takes: 2, loud: -22, prio: 7, room: 0.35, make(b) { b.noise({ a: 0.01, d: 0.16, type: 'lp', f0: 700, f1: 260, gain: 1 }); thud(b, 0.01, 90, 0.12, 0.9); b.scatter(0.04, 0.4, 7, (t, p) => { const f = b.vary(1300, 0.4); b.modes({ t, f: [f, f * 1.7], d: 0.08, gain: 0.2 * (1 - p * 0.6) }); }); } },
   bundleGot: { len: 1.5, takes: 1, loud: -21, prio: 7, room: 0.3, make(b) { b.noise({ a: 0.04, d: 0.22, type: 'bp', f0: 520, f1: 1100, q: 0.7, gain: 0.8 }).noise({ t: 0.16, a: 0.02, d: 0.12, type: 'bp', f0: 1500, f1: 700, q: 0.9, gain: 0.5 }); [57, 62, 66, 69].forEach((n, i) => glass(b, 0.14 + i * 0.085, n, 0.95, 0.42)); } },
-  footWood: { len: 0.24, takes: 5, loud: -29, prio: 2, room: 0.1, make(b) { thud(b, 0, 104, 0.06, 0.9); const f = b.vary(260, 0.12); b.modes({ f: [f, f * 2.3, f * 3.9], g: [1, 0.4, 0.15], d: 0.05, gain: 0.4 }); b.noise({ a: 0.003, d: 0.05, type: 'bp', f0: 1100, q: 0.8, gain: 0.35 }); } },
+  footWood: { len: 0.24, takes: 5, loud: -25.5, prio: 2, room: 0.1, make(b) { thud(b, 0, 104, 0.06, 0.9); const f = b.vary(260, 0.12); b.modes({ f: [f, f * 2.3, f * 3.9], g: [1, 0.4, 0.15], d: 0.05, gain: 0.4 }); b.noise({ a: 0.003, d: 0.05, type: 'bp', f0: 1100, q: 0.8, gain: 0.35 }); } },
   /** Four people saying good evening, without the words. Low and tired, brisk, through the nose, level. */
   idaMurmur: { len: 1.5, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 176, [[0, 0.26, V.eh, V.ah, 1], [0.34, 0.2, V.ah, V.oh, 0.94], [0.6, 0.5, V.oh, V.mm, 0.82]], k, 0.5, 0.32); } },
   bessMurmur: { len: 1.1, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 222, [[0, 0.13, V.eh, V.eh, 1], [0.17, 0.12, V.ah, V.eh, 1.08], [0.33, 0.13, V.oh, V.ah, 0.98], [0.5, 0.26, V.ah, V.mm, 0.86]], k, 0.24, 0.42); } },
