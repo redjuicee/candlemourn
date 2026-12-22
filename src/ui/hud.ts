@@ -145,7 +145,7 @@ export class Hud {
 const LEVEL = Array.from({ length: 31 }, (_, i) => `${UI.level} ${i}`);
 
 /** Shares of his health at which Osmer changes, for the pins. Change it here if game/enemies does. */
-export const BOSS_PINS = [0.66, 0.33] as const;
+export const BOSS_PINS = [0.68, 0.36] as const;
 const TIP = Array.from({ length: 401 }, (_, i) => `translateX(${i / 4}%)`);
 
 /** Osmer's health: one long taper lying on its side, burning down from the right, with a pin at each phase. */

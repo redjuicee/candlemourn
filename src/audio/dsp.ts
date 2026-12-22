@@ -42,7 +42,9 @@ export class Bench {
 
   /** Filtered noise whose cutoff travels f0 to f1 (to f2). The body of every whoosh, thud and hiss. */
   noise(e: Env & { type?: Filter; f0: number; f1?: number; f2?: number; q?: number; flutter?: number; rate?: number }) {
-    const [i0, i1] = this.span(e), f = new Svf(this.sr, e.type ?? 'bp'), g = e.gain ?? 1, f1 = e.f1 ?? e.f0, f2 = e.f2 ?? f1, len = i1 - i0, q = e.q ?? 1;
+    const [i0, i1] = this.span(e), f = new Svf(this.sr, e.type ?? 'bp'), f1 = e.f1 ?? e.f0, f2 = e.f2 ?? f1, len = i1 - i0, q = e.q ?? 1;
+    // A narrow band of noise carries little; make it up, so that a gain of 1 sounds like a tone at 1.
+    const mid = Math.sqrt(e.f0 * f1), band = (e.type === 'hp' ? this.sr / 2 - mid : e.type === 'lp' ? mid : mid / q) / (this.sr / 2), g = (e.gain ?? 1) * Math.min(4, Math.max(1, 0.32 / (0.577 * Math.sqrt(band * 1.57))));
     let wob = 0, target = 0, next = 0;
     for (let i = i0; i < i1; i++) {
       const s = (i - i0) / this.sr, p = (i - i0) / len;

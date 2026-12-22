@@ -151,7 +151,7 @@ export class Title {
   constructor() {
     this.el = document.getElementById('loading') ?? h('div'); this.text = document.getElementById('loading-text');
     this.el.classList.add('dressed');
-    const h1 = this.el.querySelector('h1');
+    const h1 = this.el.querySelector('h1'), bar = this.el.querySelector<HTMLElement>('#loading-bar i');
     this.el.prepend(this.candle.el);
     h1?.after(h('p', 'meaning', UI.meaning));
     const size = () => this.candle.build(screen.unit * devicePixelRatio);
@@ -159,6 +159,8 @@ export class Title {
     this.last = performance.now();
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
+      // The page's own bar (which works without any of this) also counts.
+      if (bar && !this.started) this.p = Math.max(this.p, (parseFloat(bar.style.width) || 0) / 100);
       this.shown += (this.p - this.shown) * Math.min(1, dt * 5);
       this.candle.draw(dt, 0.06 + this.shown * 0.94, this.lit);
       if (!this.started || this.lit > 0) this.raf = requestAnimationFrame(tick);

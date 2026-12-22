@@ -11,8 +11,8 @@
 import type { Presenter, View } from '../engine/view.ts';
 import type { Game } from '../game/game.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
-import { Health, Loot, Transform } from '../game/components.ts';
-import { ModelId, Rarity, SkillId } from '../game/ids.ts';
+import { Health, Loot, Model, Transform } from '../game/components.ts';
+import { ModelId, Rarity, SkillId, UiSound } from '../game/ids.ts';
 import { UI } from '../game/text.ts';
 import { measure } from './dom.ts';
 import { BossBar, Hud } from './hud.ts';
@@ -22,7 +22,7 @@ import { Death, Ending, Naming, Title } from './scenes.ts';
 import { onSetting, settings } from './settings.ts';
 import { shell } from './shell.ts';
 import { Hints, Learning, NameFeed, Notices, Speech, memoryNotice, opening, placeNotice } from './words.ts';
-import { WorldLayer } from './world.ts';
+import { WorldLayer, itemOnFloor } from './world.ts';
 
 export { settings, onSetting, changeSetting } from './settings.ts';
 export { shell } from './shell.ts';
@@ -75,13 +75,15 @@ class Interface implements Presenter {
 
   private clear() {
     this.notices.clear(); this.names.clear(); this.speech.clear(); this.world.clear(); this.learning.reset(); this.death.hide(); this.death.times = 0;
-    this.naming.show(false); this.ending.show(false); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.place = ''; this.began = false; this.chrism = -1;
+    this.naming.show(false); this.ending.show(false); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.began = false; this.chrism = -1;
     shell.blocked = false; this.root.classList.remove('scene', 'out');
   }
   reset(v: View, g: Game) { this.init(v, g); }
 
   frame(v: View, g: Game, _alpha: number, dt: number) {
-    if (this.g !== g) this.init(v, g);
+    // A new game, or the same one started again.
+    if (this.g !== g || g.time < this.lastTime - 0.5) this.init(v, g);
+    this.lastTime = g.time;
     if (!this.began && g.time > 0) this.begin();
     const ev = g.events, r = this.events, lv = g.level;
     this.world.projector.read(v);
@@ -107,7 +109,7 @@ class Interface implements Presenter {
     if (this.chrism >= 0 && g.ps.chrism > this.chrism && lv.place === 'ninth') this.notices.say('', UI.chrismFound, 'opening');
     this.chrism = g.ps.chrism;
   }
-  private scene = false; private lampClock = 1;
+  private scene = false; private lampClock = 1; private fullAt = 0; private lastTime = 0;
 
   private event(g: Game, type: number, i: number) {
     const e = g.events, c = e.c[i]!, a = e.a[i]!;
@@ -125,22 +127,23 @@ class Interface implements Presenter {
         else if (c === SkillId.Lance) this.hints.done('lance'); else if (c === SkillId.Wickstep) this.hints.done('wickstep'); else if (c === SkillId.Chrism) this.hints.done('chrism');
         break;
       case Ev.Death: if (a !== g.player) this.hints.want('flame'); break;
-      case Ev.Alert: this.hints.want('reap'); if (c === ModelId.Wickhound) this.hints.want('hounds'); break;
+      case Ev.Alert: this.hints.want('reap'); if (a >= 0 && Model.id[a] === ModelId.Wickhound) this.hints.want('hounds'); break;
       case Ev.LootDrop: this.hints.want('keepsake'); break;
       case Ev.LootPickup: this.hints.done('keepsake'); if (c === Rarity.Cherished) this.cherished(g, a); break;
       case Ev.BrazierLit: {
-        const l = g.level.lamps[c];
-        if (g.level.boss > 0) this.hints.done('arenaLamps');
+        // 0 to 2 are the vigil lamps; the arena's come after them.
+        const l = g.level.boss > 0 && g.level.bossPhase > 0 ? undefined : g.level.lamps[c];
+        if (c > 2) this.hints.done('arenaLamps');
         else if (l) { this.hints.done('lamp'); memoryNotice(this.notices, l.place); }
         break;
       }
       case Ev.BrazierOut: this.hints.want('arenaLamps'); break;
+      case Ev.Ui: if (c === UiSound.Error && g.ps.bag.length >= g.ps.bagMax && g.time > this.fullAt) { this.fullAt = g.time + 20; this.notices.say('', UI.bagFull, 'opening'); } break;
       default: if (type === SPEAK) this.speech.say(c, -1);
     }
   }
   private cherished(g: Game, entity: number) {
-    const it = entity >= 0 ? shell.lootItem?.(Loot.item[entity]!) : null, bag = g.ps.bag;
-    const found = it ?? bag[bag.length - 1];
+    const bag = g.ps.bag, found = (entity >= 0 ? itemOnFloor(g, Loot.item[entity]!) : null) ?? bag[bag.length - 1];
     if (found && found.rarity === Rarity.Cherished) this.notices.say(found.name, found.effectText, 'treasure');
   }
   /** An unlit lamp close by calls for its hint. */

@@ -18,6 +18,7 @@ import type { Affix, Item } from '../game/game.ts';
 import { ModelId, SkillId, type Place } from '../game/ids.ts';
 import { newGame } from '../game/state.ts';
 import { AFFIXES, CHERISHED, FINISHED, ITEMS, INSCRIPTIONS, OSMER, UI, dealFinished, keptName, type AffixId } from '../game/text.ts';
+import { audioParts, audioPresenter } from '../audio/index.ts';
 import { openTitle, uiParts, uiPresenter } from './index.ts';
 import { shell } from './shell.ts';
 
@@ -115,12 +116,13 @@ if (state === 'ending' || state === 'ledger' || state === 'bill') { lv.finished.
 const SPEAK = (Ev as Record<string, number>)['Speak'];
 
 // ---- the loop
+const loud = q.has('sound'); if (loud) void audioPresenter.init(fake, g);
 const title = openTitle();
 const start = performance.now(); let last = start, hits = 0, step = 0, frames = 0;
 const hit = (e: number, v: number, f = 0) => events.emit(Ev.Hit, e, g.player, f, Transform.x[e], 1.1, Transform.z[e], v);
 /** Set by the picture script: the page is as it will be. */
 const flags = window as unknown as { ready?: boolean; sandbox?: unknown };
-flags.sandbox = { g, shell, ui: uiParts };
+flags.sandbox = { g, shell, ui: uiParts, audio: audioParts };
 
 function act(t: number) {
   const fighting = ['fight', 'low', 'crowd', 'boss', 'boss2', 'boss3'].includes(state);
@@ -158,6 +160,7 @@ function frame(now: number) {
   if (!shell.paused) { g.time += dt; for (let i = 0; i < 64; i++) if (ps.cooldown[i]! > 0) ps.cooldown[i] = Math.max(0, ps.cooldown[i]! - dt); }
   act(t);
   uiPresenter.frame(fake, g, 1, dt);
+  if (loud) audioPresenter.frame(fake, g, 1, dt);
   if (t > n('t', 2.2)) flags.ready = true;
   requestAnimationFrame(frame);
 }

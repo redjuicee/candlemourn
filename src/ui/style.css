@@ -196,7 +196,7 @@ kbd { display: inline-block; padding: 0 .8rem; border: .15rem solid currentColor
 .cell.cherished { background: #2a1a10; color: #f5dba4; --hot: #ff9a3c; --cut: #2a1a10; }
 .cell.cherished::after, .cell.kept::after { content: ""; position: absolute; left: .6rem; bottom: .6rem; width: .8rem; height: 1.2rem; background: #7c4a06; border-radius: 50% 50% 50% 50% / 80% 80% 30% 30%; }
 .cell.cherished::after { background: #ff9a3c; box-shadow: 1.1rem 0 0 #ff9a3c; }
-.cell .arrow { position: absolute; right: .3rem; top: .3rem; width: 2.2rem; height: 2.2rem; color: #2f5a10; }
+.cell .arrow { position: absolute; right: .3rem; top: .3rem; width: 2.2rem; height: 2.2rem; color: #234008; }
 .cell.cherished .arrow { color: #b9dc6e; }
 .cell.at { box-shadow: inset 0 0 0 .3rem #7a2c0c; }
 .cell.line { width: 100%; height: 6.9rem; grid-template-columns: 5rem 1fr; place-content: center start; align-items: center; gap: 1.2rem; padding: 0 1.2rem; text-align: left; }
@@ -210,16 +210,16 @@ kbd { display: inline-block; padding: 0 .8rem; border: .15rem solid currentColor
 .detail { display: grid; grid-template-columns: 1fr 28rem; gap: 3.6rem; min-height: 23rem; margin-top: 1.8rem; padding-top: 1.4rem; border-top: .2rem solid var(--ink-2); }
 .sheet h4 { font-size: 2.4rem; line-height: 1.15; font-weight: 700; }
 .sheet .kind { font-size: 1.7rem; font-style: italic; color: #3a2b1b; }
-.sheet.kept .kind { color: #6a3f04; }
-.sheet.cherished .kind, .sheet.cherished h4 { color: #7d2408; }
+.sheet.kept .kind { color: #513003; }
+.sheet.cherished .kind, .sheet.cherished h4 { color: #6a1c05; }
 .verdict { display: flex; align-items: center; gap: .5rem; margin-top: .5rem; font-weight: 700; }
 .verdict svg { width: 2rem; height: 2rem; }
-.v1 { color: #2f5410; } .v-1 { color: #7a1f0c; } .v0 { font-weight: 400; color: #3a2b1b; }
+.v1 { color: #234008; } .v-1 { color: #651606; } .v0 { font-weight: 400; color: #3a2b1b; }
 .sheet ul { margin-top: .6rem; }
 .sheet li { display: flex; justify-content: space-between; gap: 1.2rem; max-width: 34rem; font-variant-numeric: lining-nums; }
 .sheet li.gone s { opacity: .8; }
-.plus { color: #2f5410; font-weight: 700; } .minus { color: #7a1f0c; font-weight: 700; }
-.sheet .effect { margin-top: .6rem; font-weight: 700; color: #7d2408; }
+.plus { color: #234008; font-weight: 700; } .minus { color: #651606; font-weight: 700; }
+.sheet .effect { margin-top: .6rem; font-weight: 700; color: #6a1c05; }
 .sheet .line { margin-top: .8rem; font-style: italic; color: #3a2b1b; }
 .acts { display: flex; gap: 1.2rem; margin-top: 1.2rem; }
 .act { display: flex; align-items: center; gap: .8rem; padding: .5rem 1.4rem .6rem .8rem; box-shadow: inset 0 0 0 .15rem var(--ink-2); }
@@ -252,7 +252,7 @@ kbd { display: inline-block; padding: 0 .8rem; border: .15rem solid currentColor
 .settings h2 { margin-bottom: 1.2rem; }
 .settings hr { border: 0; border-top: .2rem solid var(--ink-2); margin: .8rem 0; }
 .settings .item { margin-top: 1rem; }
-.setting { display: grid; grid-template-columns: 1fr 34rem; align-items: center; min-height: 4rem; gap: 2rem; }
+.setting { display: grid; grid-template-columns: 1fr 34rem; align-items: center; min-height: 4rem; gap: 2rem; padding: .2rem 0; }
 .setting small { display: block; font-size: 1.6rem; line-height: 1.2; font-style: italic; color: #3a2b1b; }
 .slide { display: grid; grid-template-columns: 1fr 4rem; align-items: center; gap: 1.4rem; }
 .slide output { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
@@ -301,7 +301,7 @@ input[type=range]::-moz-range-thumb { width: 1.3rem; height: 2.6rem; border: 0; 
 .entry { padding: .55rem 0 .6rem; font-size: 2.1rem; font-style: italic; border-bottom: .1rem solid rgba(60,42,24,.28); }
 .entry b { font-style: normal; font-weight: 700; }
 .entry.last { font-size: 2.6rem; padding: 1.2rem 0; }
-.entry.girl { color: #7d2408; }
+.entry.girl { color: #6a1c05; }
 .entries h3 { margin: 4rem 0 1rem; font-size: 2.7rem; font-style: normal; color: var(--ink); }
 .sum { display: flex; align-items: baseline; gap: 1rem; font-size: 2rem; line-height: 1.7; font-variant-numeric: lining-nums; }
 .sum i { flex: 1; border-bottom: .2rem dotted rgba(60,42,24,.6); }

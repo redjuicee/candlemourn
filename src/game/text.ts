@@ -686,7 +686,7 @@ export const UI = {
   effects: 'Blows and steps',
   room: 'The rooms',
   scaling: 'Draw smaller when busy',
-  scalingNote: 'Keeps it smooth. Things look a little softer.',
+  scalingNote: 'Keeps it smooth, a little softer.',
   qualityNote: 'Takes hold next time you start.',
   lessFlash: 'Fewer flashes',
   bag: 'In the bag',

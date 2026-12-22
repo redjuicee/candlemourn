@@ -1,0 +1,162 @@
+/**
+ * The band: a few bowed strings, a skin drum, and somebody humming.
+ *
+ * Everything is written in eighths, six to the bar, one long lilting tempo for the whole night. There
+ * is one song in it. It belongs to Linnet, its line has nine notes, and she always lost her place at
+ * nine, so whenever a piece of it is heard before the end it stops after the eighth. At the very
+ * end it is sung through, and the ninth note is there.
+ */
+import { Rng } from '../core/math.ts';
+import type { Place } from '../game/ids.ts';
+import type { Bank } from './bank.ts';
+import type { Mixer } from './mixer.ts';
+import { NOTES, type Instrument } from './sounds.ts';
+
+export type MusicState = 'none' | 'walk' | 'fight' | 'stair' | 'boss1' | 'boss2' | 'boss3' | 'naming' | 'song' | 'after' | 'dead';
+export const EIGHTH = 0.345;
+
+/** Her song. Eight notes, long and short by turns, then the ninth, which is held. */
+export const SONG: readonly (readonly number[])[] = [
+  [62, 65, 67, 69, 72, 69, 67, 64, 62],
+  [62, 65, 67, 69, 72, 74, 72, 69, 67],
+  [69, 72, 74, 72, 69, 67, 69, 65, 64],
+  [62, 65, 67, 69, 72, 69, 65, 64, 62],
+];
+/** Bass under it, three bars to a line; the last bar of all turns to the major. */
+const UNDER = [[38, 33, 38], [38, 34, 36], [41, 31, 33], [34, 33, 38]] as const;
+const WALK: Record<Place, readonly number[]> = {
+  stair: [38, 38, 34, 33], well: [38, 36, 34, 36], pouring: [33, 36, 38, 31], belfry: [31, 31, 33, 34], names: [38, 41, 34, 33], ninth: [38, 38, 38, 38], keeping: [38, 34, 38, 39],
+};
+const TONES = [50, 52, 53, 55, 57, 60, 62, 64, 65] as const;
+/** Which eighths the short strokes fall on, from hardly any to all of them. */
+const PULSE = [[1, 0, 0, 0.55, 0, 0], [1, 0, 0.5, 0.75, 0, 0.4], [1, 0.4, 0.55, 0.85, 0.4, 0.6]] as const;
+
+const STAIR = [50, 53, 55, 57, 60, 57, 55, 52] as const;
+/** Which note of a bar starts on each eighth: long, short, long, short. */
+const LILT = [0, -1, 1, 2, -1, 3] as const;
+
+export class Music {
+  state: MusicState = 'none'; place: Place = 'stair';
+  /** 0 to 1: how much of a fight it is. */
+  heat = 0;
+  private readonly m: Mixer; private readonly bank: Bank; private readonly rng: Rng; private readonly out: GainNode; private readonly dark: BiquadFilterNode; private readonly far: GainNode;
+  private next = 0; private step = 0; private bar = 0; private melody = 4; private song = 0; private sinceSong = 0; private rest = 0;
+
+  constructor(m: Mixer, bank: Bank, seed = 9) {
+    this.m = m; this.bank = bank; this.rng = new Rng(seed);
+    const { ctx } = m;
+    this.out = ctx.createGain(); this.dark = ctx.createBiquadFilter(); this.dark.type = 'lowpass'; this.dark.frequency.value = 6500; this.dark.Q.value = 0.2;
+    this.out.connect(this.dark); const level = ctx.createGain(); level.gain.value = 1.9; this.dark.connect(level);
+    // Strings this low turn to mud on small speakers: a little less under 110 Hz, a little more wood above.
+    const floor = ctx.createBiquadFilter(); floor.type = 'lowshelf'; floor.frequency.value = 110; floor.gain.value = -3.5; const wood = ctx.createBiquadFilter(); wood.type = 'peaking'; wood.frequency.value = 1000; wood.Q.value = 0.5; wood.gain.value = 5;
+    level.connect(floor); floor.connect(wood); wood.connect(m.musicDuck);
+    this.far = ctx.createGain(); this.far.gain.value = 0.75; this.far.connect(m.musicSend);
+  }
+
+  set(state: MusicState) {
+    if (state === this.state) return;
+    const was = this.state; this.state = state;
+    const now = this.m.ctx.currentTime, g = this.out.gain, quiet = state === 'naming' || state === 'dead' || state === 'none';
+    if (quiet || state === 'song') { g.cancelScheduledValues(now); g.setTargetAtTime(0.0001, now, quiet ? 0.5 : 0.25); g.setTargetAtTime(1, now + (state === 'dead' ? 3.2 : 1.6), 0.6); }
+    if (state === 'song') { this.song = 0; this.step = 0; this.bar = 0; this.next = now + 3; }
+    else if (was === 'none') { this.step = 0; this.next = now + 0.4; }
+    if (state.startsWith('boss')) { this.bar = 0; this.step = 0; }
+  }
+
+  /** Writes ahead: everything that starts before `now + ahead`. Call every frame. */
+  tick(now: number, ahead = 0.25) {
+    if (this.next < now - 1) this.next = now + 0.05;
+    while (this.next < now + ahead) {
+      if (this.state !== 'none') this.write(this.next);
+      this.next += EIGHTH; this.sinceSong += EIGHTH; this.rest -= EIGHTH;
+      if (++this.step === 6) { this.step = 0; this.bar++; }
+    }
+  }
+
+  /** One note: the nearest baked one, bent to pitch. seconds 0 lets it ring. */
+  private note(ins: Instrument, n: number, t: number, gain: number, seconds = 0, pan = 0, far = 0.5, cutoff = 0) {
+    const notes = NOTES[ins]; let k = 0;
+    for (let i = 1; i < notes.length; i++) if (Math.abs(notes[i]! - n) < Math.abs(notes[k]! - n)) k = i;
+    const buf = this.bank.band[ins][k]; if (!buf) return;
+    this.sound(buf, Math.pow(2, (n - notes[k]!) / 12), t, gain, seconds, pan, far, cutoff);
+  }
+  private sound(buf: AudioBuffer, rate: number, t: number, gain: number, seconds: number, pan: number, far: number, cutoff: number) {
+    const { ctx } = this.m, src = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner();
+    src.buffer = buf; src.playbackRate.value = rate; g.gain.value = gain; p.pan.value = pan;
+    if (cutoff > 0) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff; f.Q.value = 0.3; src.connect(f); f.connect(g); } else src.connect(g);
+    g.connect(p); p.connect(this.out);
+    const s = ctx.createGain(); s.gain.value = far; p.connect(s); s.connect(this.far);
+    src.start(t);
+    if (seconds > 0) { g.gain.setValueAtTime(gain, t + seconds); g.gain.setTargetAtTime(0, t + seconds, 0.14); src.stop(t + seconds + 0.9); }
+  }
+  private drum(t: number, hard: boolean, gain: number) { const b = this.bank.drum[hard ? 1 : 0]; if (b) this.sound(b, 0.97 + this.rng.next() * 0.05, t, gain, 0, 0, 0.35, 0); }
+
+  /** A line of her song from this step on, always without the last note. count: 4 or 8. */
+  private fragment(t: number, line: number, count: number, ins: Instrument, gain: number, shift: number, slow = 1) {
+    let at = t; const s = SONG[line % SONG.length]!;
+    for (let i = 0; i < count; i++) { const long = i % 2 === 0, d = (long ? 2 : 1) * EIGHTH * slow; this.note(ins, s[i]! + shift, at, gain * (long ? 1 : 0.82), d * (i === count - 1 ? 1.8 : 1.04), 0.15, 1, ins === 'hum' ? 1500 : 2300); at += d; }
+    this.sinceSong = 0; this.rest = (at - t) + 3;
+  }
+
+  private write(t: number) {
+    const { step, bar, rng } = this, st = this.state;
+    if (st === 'song') return this.sing(t);
+    if (st === 'after') { if (step === 0 && bar % 4 === 0) { this.note('low', 38, t, 0.4); this.note('solo', 54, t + 0.5, 0.12); this.note('solo', 57, t + 1.1, 0.12); } return; }
+    if (st === 'dead' || st === 'naming') { if (step === 0 && bar % 3 === 0) this.note('low', st === 'dead' ? 33 : 38, t, 0.32, 0, 0, 0.8, 500); return; }
+    if (st === 'stair') {
+      // Eight footsteps going up, and a gap.
+      const k = (bar % 8) * 2 + (step >= 3 ? 1 : 0);
+      if (step % 3 === 0 && k < 8) this.note('short', STAIR[k]!, t, 0.3, 0, 0, 1, 1200);
+      return;
+    }
+    const line = WALK[this.place], root = line[Math.floor(bar / 2) % line.length]!, boss = st.startsWith('boss'), heat = boss ? (st === 'boss2' ? 0.5 : st === 'boss3' ? 1 : 0.8) : this.heat;
+    // The ground: one low note breathing in as the last breathes out.
+    if (step === 0 && bar % 2 === 0) { this.note('low', root, t, 0.42 + 0.12 * heat, 0, -0.1, 0.5); if (heat > 0.5 && !boss) this.note('low', root + 7, t + EIGHTH, 0.2, 0, 0.2, 0.5); }
+
+    if (st === 'walk' && heat < 0.3) {
+      if (step === 0 && this.rest <= 0) {
+        // Every minute or so, far off, somebody starts a song.
+        if (this.sinceSong > 38 && rng.chance(0.3)) { this.fragment(t, rng.int(0, 2), rng.chance(0.6) ? 8 : 4, 'hum', 0.15, 0); return; }
+        if (rng.chance(0.42)) {
+          this.melody = Math.max(0, Math.min(TONES.length - 1, this.melody + rng.int(-2, 3)));
+          const late = rng.chance(0.4) ? 3 * EIGHTH : 0; this.note('solo', TONES[this.melody]!, t + late, 0.2, 0, rng.range(-0.35, 0.35), 0.7, 2600);
+          this.rest = rng.range(2.5, 6);
+        }
+      }
+      return;
+    }
+
+    // Fighting: short strokes and skin. They thicken with the heat rather than getting faster.
+    if (st !== 'boss2') {
+      const p = PULSE[heat > 0.78 ? 2 : heat > 0.5 ? 1 : 0]![step]!, turn = bar % 4 === 3;
+      if (p > 0) { const n = root + (turn && step >= 3 ? 1 : step === 5 ? 3 : 0); this.note('short', n, t, 0.44 * p * (0.6 + 0.4 * heat), 0, -0.22, 0.25); if (heat > 0.6) this.note('short', n + 12, t, 0.2 * p, 0, 0.25, 0.25); }
+      if (step === 0) this.drum(t, heat > 0.7, 0.55 + 0.25 * heat); else if (step === 3 && heat > 0.45) this.drum(t, false, 0.45); else if (step === 5 && heat > 0.75 && bar % 2) this.drum(t, false, 0.35);
+    }
+    if (step === 0 && !boss && heat > 0.6 && bar % 4 === 1) { this.note('solo', root + 25, t, 0.13, 0, 0.3, 0.6); this.note('solo', root + 24, t + 0.04, 0.13, 0, -0.3, 0.6); }
+    if (st === 'boss1') { if (step === 0 && bar % 4 === 2) { this.note('solo', 57, t, 0.17, 0, -0.2, 0.6); this.note('solo', 58, t + 3 * EIGHTH, 0.17, 0, 0.2, 0.6); } if (step === 3 && bar % 2) this.drum(t, true, 0.6); }
+    if (st === 'boss2') {
+      // The lamps are out. A heart, a cluster, and the song an octave too low.
+      if (step === 0) this.drum(t, false, 0.75); if (step === 1) this.drum(t + 0.03, false, 0.45);
+      if (step === 0 && bar % 2 === 0) { this.note('low', 39, t + 0.2, 0.24, 0, 0.25, 0.7); this.note('solo', 51 - (bar % 4 ? 1 : 0), t, 0.15, 0, 0.3, 0.8, 1400); }
+      if (step === 0 && bar % 8 === 5) this.fragment(t, 0, 8, 'solo', 0.17, -12, 1.2);
+    }
+    if (st === 'boss3') { if (step === 0 && bar % 4 === 0) this.fragment(t, (bar / 4) % 4, 8, 'solo', 0.27, 0, 1); if (step === 0) this.note('solo', root + 12, t, 0.12, 0, -0.3, 0.5); }
+  }
+
+  /** All of it, twice: first she sings alone, then the strings know it too. */
+  private sing(t: number) {
+    const verse = Math.floor(this.song / 12), b = this.song % 12, line = Math.floor(b / 3), inLine = b % 3, last = line === 3 && inLine === 2, { step } = this, s = SONG[line]!;
+    if (verse < 2) {
+      const under = UNDER[line]![inLine]!;
+      if (step === 0) {
+        this.note('low', under, t, verse ? 0.4 : 0.26, 0, -0.1, 0.5);
+        if (verse) { this.note('solo', under + 19, t, 0.13, 2.4, 0.3, 0.6); this.note('solo', last ? 54 : under + 12 + (under === 38 || under === 33 || under === 31 ? 3 : 4), t, 0.15, 2.4, -0.35, 0.6); }
+        else if (last) { this.note('solo', 54, t + EIGHTH, 0.14, 0, 0.2, 0.6); this.note('solo', 57, t + 2 * EIGHTH, 0.12, 0, -0.2, 0.6); }
+      }
+      let n = -1, d = 0;
+      if (inLine < 2) { const k = LILT[step]!; if (k >= 0) { n = s[inLine * 4 + k]!; d = k % 2 ? 1 : 2; } } else if (step === 0) { n = s[8]!; d = 5; }
+      if (n >= 0) { this.note('hum', n, t, 0.3, d * EIGHTH * 1.05, 0.05, 0.75, 3200); if (verse) this.note('solo', n - 12, t, 0.2, d * EIGHTH * 1.1, -0.15, 0.6); }
+    }
+    if (step === 5) { this.song++; if (this.song >= 25) { this.state = 'after'; this.bar = 1; } }
+  }
+}

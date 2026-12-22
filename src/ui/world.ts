@@ -10,6 +10,12 @@ import { ICON } from './icons.ts';
 import { settings } from './settings.ts';
 import { shell } from './shell.ts';
 
+/** Items on the floor live in `ps.floorItems` once the combat side is in; before that, whoever set `shell.lootItem`. */
+export function itemOnFloor(g: Game, index: number): Item | null {
+  const list = (g.ps as { floorItems?: (Item | null)[] }).floorItems;
+  return shell.lootItem?.(index) ?? list?.[index] ?? null;
+}
+
 /** World to screen, without making vectors. `read` once a frame, then `at` as often as needed. */
 export class Projector {
   x = 0; y = 0; visible = false;
@@ -142,16 +148,17 @@ function widthOf(s: string, bold: boolean) {
 class LootLabels {
   private readonly labels: Label[] = [];
   private readonly more: HTMLElement; private readonly moreText: Txt; private readonly moreSpot: Mover; private readonly moreOn: Flag;
-  private readonly query: Query; private readonly ids = new Int32Array(LABELS); private readonly dist = new Float32Array(LABELS);
+  private query: Query; private world: Game['world']; private readonly ids = new Int32Array(LABELS); private readonly dist = new Float32Array(LABELS);
   private count = 0; private extra = 0; private timer = 0;
   constructor(root: HTMLElement, g: Game) {
     for (let i = 0; i < LABELS; i++) this.labels.push(new Label(root));
     this.more = h('div', 'label more'); root.append(this.more);
     this.moreText = new Txt(this.more); this.moreSpot = new Mover(this.more); this.moreOn = new Flag(this.more, 'on');
-    this.query = g.world.query(Loot, Transform);
+    this.world = g.world; this.query = g.world.query(Loot, Transform);
   }
 
   private choose(g: Game) {
+    if (this.world !== g.world) { this.world = g.world; this.query = g.world.query(Loot, Transform); }
     const q = this.query, px = Transform.x[g.player] ?? 0, pz = Transform.z[g.player] ?? 0;
     this.count = 0; this.extra = 0;
     for (let i = 0; i < q.count; i++) {
@@ -170,7 +177,7 @@ class LootLabels {
       if (i >= this.count) { l.hide(); continue; }
       const e = this.ids[i]!;
       if (l.entity === e && l.item) continue;
-      const item = shell.lootItem?.(Loot.item[e]!) ?? null, worn = item ? g.ps.equipped[item.slot] : null, text = item ? item.name : UI.keepsakes;
+      const item = itemOnFloor(g, Loot.item[e]!), worn = item ? g.ps.equipped[item.slot] : null, text = item ? item.name : UI.keepsakes;
       l.show(e, item, text, Loot.rarity[e]!, item !== null && (!worn || item.score > worn.score * 1.02), widthOf(text, Loot.rarity[e] === 2));
     }
     this.moreOn.set(this.extra > 0);
@@ -186,6 +193,7 @@ class LootLabels {
       if (e < 0 || !g.world.isAlive(e)) { l.hide(); continue; }
       p.at(Transform.x[e]!, 0.35, Transform.z[e]!);
       let y = p.y - 26 * screen.unit;
+      if (y > screen.h - 225 * screen.unit && Math.abs(p.x - screen.w / 2) < 520 * screen.unit) y = screen.h - 225 * screen.unit;
       const x = p.x, w = l.width * screen.unit * 0.5;
       // Stack upwards out of the way of every label already placed.
       for (let guard = 0, j = 0; j < i && guard < 60; j++, guard++) {
