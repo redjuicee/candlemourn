@@ -1,8 +1,10 @@
 /** Wet earth, moss, green-grey ash. His light is dim and cold-green; what is dark on the floor is a hole. Never the orange of a warning. */
+import { MAX_ENTITIES } from '../../core/ecs.ts';
 import { smooth, TAU } from '../../core/math.ts';
-import { Transform, Zone } from '../../game/components.ts';
+import { Fighter, Health, Model, Transform, Zone } from '../../game/components.ts';
 import { FILL, GRAVE, LYCH, SPADEFUL, STONE, UNDER } from '../../game/data/sexton.ts';
-import { SkillId } from '../../game/ids.ts';
+import type { Game } from '../../game/game.ts';
+import { ModelId, SkillId } from '../../game/ids.ts';
 import { A, type Swing } from '../arcs.ts';
 import { D } from '../decals.ts';
 import type { Fx } from '../index.ts';
@@ -34,6 +36,27 @@ const wall: Swing = { kind: A.Wax, color: [0.09, 0.11, 0.05], gain: 0.5, cover: 
 
 /** The road under way: from where, which way, how far it has come, how far it goes. */
 const road = { on: false, x: 0, y: 0, z: 0, dx: 0, dz: 0, at: 0, len: 0, side: 1 };
+/** Stones that stand: their handles, and since when. */
+const stood = new Int32Array(4), since = new Float64Array(4);
+let nextStone = 0;
+function remember(fx: Fx, g: Game, x: number, z: number) {
+  for (let e = 0; e < MAX_ENTITIES; e++) if (g.world.isAlive(e) && g.world.has(e, Fighter) && Model.id[e] === ModelId.Headstone && Math.abs(Transform.x[e]! - x) + Math.abs(Transform.z[e]! - z) < 0.05) {
+    stood[nextStone] = g.world.ref(e); since[nextStone] = fx.time; nextStone = (nextStone + 1) % 4;
+    return;
+  }
+}
+/** The ground a stone holds, as far as it will burst, and what makes it hard to look away from. */
+function stand(fx: Fx, g: Game, i: number) {
+  const e = g.world.deref(stood[i]!), p = fx.parts;
+  if (e < 0 || Model.id[e] !== ModelId.Headstone) { stood[i] = 0; return; }
+  const x = Transform.x[e]!, z = Transform.z[e]!, y = Math.max(0, Transform.y[e]!), k = smooth(0.05, 0.4, fx.time - since[i]!), worn = Health.hp[e]! / Math.max(1, Health.max[e]!), id = (e * 0.137) % 1;
+  fx.decals.push(D.Vigil, x, y, z, STONE.burst.radius * (0.6 + 0.4 * k), 0, 1, 0, MOSS, 0.62, 0.12, k, id);
+  fx.lights.hold(e + 3001, x, y + 1.7, z, PALE, 1.15 * k, 4.2, 0);
+  if (rnd() < fx.dt * 12 * p.share) { const a = rnd() * TAU; p.spawn(spore, x + Math.cos(a) * 0.55, y + 0.2 + rnd(), z + Math.sin(a) * 0.55, 0, 0.6, 0, 1.2); }
+  // The more of it is broken off, the more comes down.
+  if (rnd() < fx.dt * 14 * (1 - worn) * p.share) p.spawn(crumb, x + spread(0.35), y + 0.6 + rnd() * 0.7, z + spread(0.35), spread(0.8), 0.6, spread(0.8), 0.9);
+}
+
 /** Clods on the rim of a grave: the turn and the size of each, the same for all of them. */
 const CLODS = 9;
 
@@ -108,11 +131,12 @@ export const sexton: KitFx = {
       }
       case SkillId.OpenGrave:
         dugUp(fx, x, y, z, r, 12, 4.4);
-        fx.stamp(D.Shock, x, y, z, r * 1.5, 0, 1, 0.3, MOSS, 0.55, 0.4, 0.4);
+        fx.stamp(D.Shock, x, y, z, r * 1.5, 0, 1, 0.3, CLAY, 1.1, 0.5, 0.4);
         fx.stamp(D.Cracks, x, y, z, r * 1.55, 0, 1, 0, MOSS, 0.12, 0.7, GRAVE.life);
         break;
       case SkillId.Headstone:
         if (kind === 0) {
+          remember(fx, g, x, z);
           fx.stamp(D.Cracks, x, y, z, r * 1.05, 0, 1, 0, MOSS, 0.7, 0.9, STONE.life);
           fx.stamp(D.Shock, x, y, z, r * 1.3, 0, 1, 0.26, PALE, 0.8, 0.35, 0.4);
           dugUp(fx, x, y, z, 0.6, 8, 4.8); p.burst(spore, 8, x, y + 0.8, z, 0.35, 0.8, 1);
@@ -163,8 +187,8 @@ export const sexton: KitFx = {
   },
 
   frame(fx, g) {
+    for (let i = 0; i < 4; i++) if (stood[i] !== 0) stand(fx, g, i);
     if (!road.on) return;
-    void g;
     const to = Math.min(road.len, road.at + LYCH.speed * fx.dt);
     while (road.at + 0.55 <= to) { road.at += 0.55; heave(fx, road.at); }
     if (to >= road.len - 0.55) road.on = false;

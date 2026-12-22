@@ -202,3 +202,21 @@ test('when he falls, and when he gets up, the floor is whole and everybody stand
     void Zone;
   }
 });
+
+test('after a wild minute in a crowd everybody stands on the floor again', () => {
+  const { s, g, p, run } = arena(6, 5, [dummies], ClassId.Sexton), all7 = [Button.Q, Button.E, Button.Second, Button.Q, Button.W, Button.R, Button.Step, Button.Q];
+  for (const e of ['deepGrave', 'secondStone', 'sharedPlot'] as const) { const it = cherishedWith(g, e); g.ps.equipped[it.slot] = it; }
+  refreshStats(g);
+  for (let i = 0; i < 3600; i++) {
+    if (i % 24 === 0) {
+      for (let c = s.countEnemies(); c < 40; c++) { const a = g.rng.range(0, 6.28); spawnTallowed(g, 20 + Math.sin(a) * 9, 20 + Math.cos(a) * 9, 6); }
+      Health.hp[p] = Health.max[p]!; g.ps.flame = 80; g.ps.cooldown.fill(0); g.ps.stepCharges = 2; g.input.aimX = 20 + g.rng.range(-7, 7); g.input.aimZ = 20 + g.rng.range(-7, 7);
+      g.input.pressed |= all7[(i / 24) % 8]!; g.input.held = Button.Move;
+    }
+    s.step(STEP);
+  }
+  g.input.held = 0; run(STONE.life + SEXTON_EFFECT.secondStone.life + 3);
+  let living = 0;
+  for (let e = 0; e < 1024; e++) if (g.world.isAlive(e) && g.world.has(e, Fighter) && !g.world.has(e, Corpse)) { living++; near(Transform.y[e]!, 0, 1e-4); }
+  assert.ok(living > 5); assert.equal(all(g, ModelId.Grave).length + all(g, ModelId.Headstone).length, 0);
+});
