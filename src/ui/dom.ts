@@ -1,0 +1,110 @@
+/** Small helpers for a DOM that is only touched when something changed. */
+
+type Child = Node | string;
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...children: Child[]): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (children.length) e.append(...children);
+  return e;
+}
+/** Parses one inline SVG of our own. */
+export function svg(markup: string, cls = ''): SVGSVGElement {
+  const t = document.createElement('template');
+  t.innerHTML = markup;
+  const s = t.content.firstElementChild as SVGSVGElement;
+  if (cls) s.setAttribute('class', cls);
+  s.setAttribute('aria-hidden', 'true');
+  return s;
+}
+
+/** Text that is written only when it is different. */
+export class Txt {
+  private last = '';
+  readonly el: HTMLElement;
+  private readonly node = document.createTextNode('');
+  constructor(el: HTMLElement) { this.el = el; el.append(this.node); }
+  set(s: string) { if (s !== this.last) { this.last = s; this.node.data = s; } }
+}
+
+/** Whole numbers as strings, made once. */
+const numbers: string[] = [];
+export function num(n: number): string {
+  const i = n < 0 ? 0 : n > 9999 ? 9999 : Math.round(n);
+  return (numbers[i] ??= String(i));
+}
+
+/** A bar or sweep: one transform from a ready-made table, written only when its step changes. */
+const STEPS = 200;
+const SCALE_X = Array.from({ length: STEPS + 1 }, (_, i) => `scaleX(${i / STEPS})`);
+const SCALE_Y = Array.from({ length: STEPS + 1 }, (_, i) => `scaleY(${i / STEPS})`);
+export class Scale {
+  private last = -1;
+  private readonly el: HTMLElement;
+  private readonly table: string[];
+  constructor(el: HTMLElement, axis: 'x' | 'y') { this.el = el; this.table = axis === 'x' ? SCALE_X : SCALE_Y; }
+  set(p: number) {
+    const i = Math.max(0, Math.min(STEPS, Math.round(p * STEPS)));
+    if (i !== this.last) { this.last = i; this.el.style.transform = this.table[i]!; }
+  }
+}
+
+/** A class that is on or off. */
+export class Flag {
+  private on = false;
+  private readonly el: Element;
+  private readonly cls: string;
+  constructor(el: Element, cls: string) { this.el = el; this.cls = cls; }
+  set(v: boolean) { if (v !== this.on) { this.on = v; this.el.classList.toggle(this.cls, v); } }
+  get value() { return this.on; }
+}
+
+const typed = typeof CSSTranslate !== 'undefined' && 'attributeStyleMap' in Element.prototype;
+
+/**
+ * Moves an element to a point on the screen. Uses the browser's typed style objects, so a moving
+ * label makes no strings; older browsers get an ordinary transform.
+ */
+export class Mover {
+  x = NaN; y = NaN;
+  private readonly el: HTMLElement;
+  private readonly ux: CSSUnitValue | null = null;
+  private readonly uy: CSSUnitValue | null = null;
+  private readonly value: CSSTransformValue | null = null;
+  constructor(el: HTMLElement) {
+    this.el = el;
+    if (typed) {
+      this.ux = new CSSUnitValue(0, 'px'); this.uy = new CSSUnitValue(0, 'px');
+      const t = new CSSTranslate(this.ux, this.uy);
+      this.value = new CSSTransformValue([t]);
+      // Some versions copy the units into the translate; keep hold of the ones that count.
+      if (t.x instanceof CSSUnitValue) this.ux = t.x;
+      if (t.y instanceof CSSUnitValue) this.uy = t.y;
+    }
+  }
+  to(x: number, y: number) {
+    x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2;
+    if (x === this.x && y === this.y) return;
+    this.x = x; this.y = y;
+    if (this.value) { this.ux!.value = x; this.uy!.value = y; this.el.attributeStyleMap.set('transform', this.value); }
+    else this.el.style.transform = `translate(${x}px,${y}px)`;
+  }
+}
+
+/** A ready-made animation, resting at its end, that can be started again without touching layout or classes. */
+export function ready(el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions): Animation {
+  const a = el.animate(frames, { fill: 'both', ...opts });
+  a.finish();
+  return a;
+}
+export function replay(a: Animation, at = 0) { a.currentTime = at; a.play(); }
+
+/** Viewport size, kept without reading layout every frame. `unit` is one design pixel at 1080p. */
+export const screen = { w: innerWidth, h: innerHeight, unit: 1 };
+const resizers: (() => void)[] = [];
+export function onResize(fn: () => void) { resizers.push(fn); }
+export function measure(textSize: number) {
+  screen.w = innerWidth; screen.h = innerHeight;
+  screen.unit = Math.min(2.4, Math.max(0.8, Math.min(screen.w / 1920, screen.h / 1080))) * textSize;
+  document.documentElement.style.fontSize = `${10 * screen.unit}px`;
+  for (const f of resizers) f();
+}
