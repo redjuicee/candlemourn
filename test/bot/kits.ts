@@ -1,9 +1,10 @@
 /**
  * What the test player knows about the skills of the one it plays: which button does what, from how far, and when a person would press it.
  * Everything else (walking, dodging, healing, looting, the house) is the same for everybody and lives in player.ts.
- * A new class needs one more Kit here, under the name that --class is given, and one line in `startAs`.
+ * A new class needs one more Kit here, under the name that --class is given.
  */
 import { CENSER, DAWNFALL, REAP, SNUFF, WICKSTEP } from '../../src/game/data/skills.ts';
+import { CRAPE, DRIFT, QUEEN, SMOKE, TELL } from '../../src/game/data/teller.ts';
 import { Button, type Game } from '../../src/game/game.ts';
 import { SkillId } from '../../src/game/ids.ts';
 
@@ -15,6 +16,8 @@ export interface Moment {
   near: number; wide: number; lined(): number;
   /** Flame, Flame above what this person keeps back, what the skill costs, and whether she is saving for the great one. */
   flame: number; spare: number; cost: number; save: boolean;
+  /** Whether the target smells of the Teller's smoke. */
+  marked: boolean;
 }
 export interface Use {
   skill: number; button: number;
@@ -54,12 +57,23 @@ const mourner: Kit = {
   parting: { skill: SkillId.Lance, button: Button.Second },
 };
 
-export const KITS: Readonly<Record<string, Kit>> = { mourner };
+const teller: Kit = {
+  name: 'teller', reach: TELL.start + 0.3, keep: 4.5, near: 3, wide: 7, step: DRIFT.length, shot: 9,
+  uses: [
+    { skill: SkillId.Queen, button: Button.R, aim: 'crowd', great: true, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && m.d < QUEEN.reach && (m.wide >= 6 || (m.boss && m.flame > 55)) },
+    { skill: SkillId.Skep, button: Button.Q, always: true, when: (m) => m.spare > m.cost && m.d < 6 && (m.wide >= 2 || m.most > 100 || m.boss) },
+    { skill: SkillId.Crape, button: Button.E, always: true, when: (m) => m.spare > m.cost && m.d < CRAPE.reach && (m.wide >= 3 || m.most > 100 || m.boss) },
+    { skill: SkillId.Honey, button: Button.W, when: (m) => m.spare > m.cost && m.d < 5 && m.wide >= 4 && !m.boss },
+    { skill: SkillId.Smoke, button: Button.Second, when: (m) => m.spare > m.cost + 10 && m.d < SMOKE.reach && !m.marked && (m.wide >= 3 || m.most > 100 || m.boss) },
+  ],
+};
+
+export const KITS: Readonly<Record<string, Kit>> = { mourner, teller };
 export function kitOf(name: string): Kit {
   const kit = KITS[name];
   if (!kit) throw new Error(`no kit for "${name}" in test/bot/kits.ts. There is: ${Object.keys(KITS).join(', ')}`);
   return kit;
 }
 
-/** Begins the game as this class. The game has only the Mourner so far: when it can begin as another, this is the one place to say how. */
+/** Begins the game as this class; rig.make has already made her one. */
 export function startAs(_g: Game, name: string) { kitOf(name); }

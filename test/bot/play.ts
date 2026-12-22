@@ -1,6 +1,7 @@
 import { Ev, type EventReader } from '../../src/core/events.ts';
 import { Health } from '../../src/game/components.ts';
 import { STEP, type Game } from '../../src/game/game.ts';
+import { CLASS_KEYS, type ClassKey } from '../../src/game/ids.ts';
 import type { DungeonData } from '../../src/world/types.ts';
 import { Bot } from './player.ts';
 import { kitOf, startAs } from './kits.ts';
@@ -16,7 +17,7 @@ export const TRY = { lamp: -1, arenaLamp: -1, rest: 0, class: 'mourner' };
 
 /** One whole run, from the first stair to the end of Osmer or to wherever it stops. */
 export function playRun(rig: Rig, seed: number, profile: string, trace?: (bot: Bot) => void, level?: DungeonData): RunResult {
-  const sim = rig.make(seed, level), bot = new Bot(sim.g, PROFILES[profile]!, seed, kitOf(TRY.class)), rec = new Recorder(sim.g, bot, seed), lights = sim.g.events.reader();
+  const sim = rig.make(seed, level, CLASS_KEYS.indexOf(TRY.class as ClassKey)), bot = new Bot(sim.g, PROFILES[profile]!, seed, kitOf(TRY.class)), rec = new Recorder(sim.g, bot, seed), lights = sim.g.events.reader();
   startAs(sim.g, TRY.class);
   bot.rests = TRY.rest;
   for (;;) {
