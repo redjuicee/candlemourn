@@ -1,6 +1,7 @@
 import { Ev, HitFlag } from '../core/events.ts';
 import { Anim, Corpse, Fighter, Health, Model, Motion, Status, Transform } from './components.ts';
 import { EFFECT, EffectBit } from './data/items.ts';
+import { FROM_CLASS } from './data/enemies.ts';
 import type { Game } from './game.ts';
 import { Clip, ModelId, Side } from './ids.ts';
 import { play } from './anim.ts';
@@ -18,6 +19,7 @@ export function damage(g: Game, target: number, source: number, amount: number, 
   const onPlayer = target === g.player;
   if (Health.invuln[target]! > g.time || (onPlayer && (g.ps.godMode || g.ps.dead))) return 0;
   // Fire comes in small ticks, so only real blows have a floor of 1.
+  if (Model.id[target] === ModelId.Osmer) amount *= FROM_CLASS[g.ps.cls]!;
   const cut = amount * (1 - Health.armor[target]!), dealt = flags & HitFlag.Burn ? cut : Math.max(1, cut);
   Health.hp[target] = Health.hp[target]! - dealt;
   Health.hurtAt[target] = g.time;

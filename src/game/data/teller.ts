@@ -5,7 +5,7 @@
 import { SkillId } from '../ids.ts';
 import type { Patch, Shot } from './skills.ts';
 
-export const TELLER = { hp: 96, hpPerLevel: 14, speed: 5.4 } as const;
+export const TELLER = { hp: 102, hpPerLevel: 15, speed: 5.4 } as const;
 
 /** Every one of her bees that flies: how fast, how wide it hits, and how sharply it turns after somebody (radians per second at first, and more with every second). */
 export const BEE = {
@@ -18,7 +18,7 @@ export const BEE = {
 
 /** Tell, by knock. */
 export const TELL = {
-  damage: [7, 7, 5.5] as readonly number[], bees: [1, 1, 3] as readonly number[],
+  damage: [7.6, 7.6, 6.2] as readonly number[], bees: [1, 1, 3] as readonly number[],
   /** Flame for each bee that arrives. */
   flame: [2.2, 2.2, 0.9] as readonly number[],
   push: [1.2, 1.2, 1.6] as readonly number[],
