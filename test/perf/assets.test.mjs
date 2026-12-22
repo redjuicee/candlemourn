@@ -1,0 +1,131 @@
+// The budgets of docs/ART.md and the performance contract, read from the files themselves.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { glb, ktx2, meshInfo, readGlb, readKtx2 } from './lib/assets.mjs';
+import { ROOT } from './lib/source.mjs';
+
+const MB = 1024 * 1024, ASSETS = path.join(ROOT, 'public/assets');
+const files = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true, recursive: true }).filter((f) => f.isFile()).map((f) => path.join(f.parentPath, f.name)) : []);
+const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
+const art = fs.readFileSync(path.join(ROOT, 'docs/ART.md'), 'utf8');
+
+const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 4000, chandler: 5500, tollman: 8000, osmer: 20000 };
+const EVERYONE = ['idle', 'walk', 'run', 'hit', 'death', 'alert'];
+const TALLOWED = ['attack', 'attack2', 'rise', 'sit'];
+const CLIPS = {
+  mourner: ['reap1', 'reap2', 'reap3', 'lance', 'censer', 'snuff', 'vigil', 'dawnfall', 'dash', 'drink'],
+  tallowed_a: TALLOWED, tallowed_b: TALLOWED, wickhound: ['attack', 'circle'], chandler: ['attack', 'attack2'], tollman: ['attack', 'attack2', 'stuck'],
+  osmer: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'frenzy', 'kneel', 'speak'],
+};
+const BONES = ['root', 'spine', 'chest', 'head', 'flame'];
+/** 10% over a ceiling is a rounding matter; more is a different model. */
+const SLACK = 1.1;
+
+function box(json) {
+  const text = Buffer.from(JSON.stringify(json).padEnd(Math.ceil(JSON.stringify(json).length / 4) * 4)), b = Buffer.alloc(20 + text.length);
+  b.writeUInt32LE(0x46546c67, 0); b.writeUInt32LE(2, 4); b.writeUInt32LE(b.length, 8); b.writeUInt32LE(text.length, 12); b.write('JSON', 16); text.copy(b, 20);
+  return b;
+}
+test('the check itself: reads triangles, influences and texture memory', () => {
+  const j = readGlb(box({ accessors: [{ count: 8, type: 'VEC3', componentType: 5126 }, { count: 36, type: 'SCALAR', componentType: 5123 }, { count: 8, type: 'VEC4', componentType: 5121 }], meshes: [{ primitives: [{ attributes: { POSITION: 0, JOINTS_0: 2, JOINTS_1: 2 }, indices: 1 }] }] }));
+  const m = meshInfo(j, j.meshes[0]);
+  assert.equal(m.triangles, 12); assert.equal(m.influences, 8); assert.equal(m.bytes, 72 + 96 + 32 + 32);
+  const k = Buffer.alloc(80); k.write('\u00abKTX 20\u00bb', 'latin1'); [1024, 1024, 0, 8, 1, 11].forEach((v, i) => k.writeUInt32LE(v, 20 + i * 4));
+  assert.equal(readKtx2(k).gpuBytes, Math.round((8 * MB * 4) / 3));
+  assert.throws(() => readGlb(Buffer.from('nope')), /not a GLB/);
+});
+
+test('the whole download stays under 25 MB', (t) => {
+  const all = files(ASSETS), total = all.reduce((s, f) => s + fs.statSync(f).size, 0);
+  if (!all.length) return t.skip('no assets in this checkout yet');
+  t.diagnostic(`${(total / MB).toFixed(1)} MB in ${all.length} files`);
+  assert.ok(total < 25 * MB, `${(total / MB).toFixed(1)} MB`);
+});
+
+for (const id of Object.keys(TRIS)) test(`character ${id}: triangles, bones, influences and clips`, (t) => {
+  const f = path.join(ASSETS, 'char', `${id}.glb`);
+  if (!fs.existsSync(f)) return t.skip('not in this checkout yet');
+  const j = glb(f), infos = j.meshes.map((m) => meshInfo(j, m)), bad = [];
+  const tris = infos.reduce((s, m) => s + m.triangles, 0), joints = j.skins?.[0]?.joints ?? [], names = joints.map((n) => j.nodes[n].name), clips = (j.animations ?? []).map((a) => a.name);
+  t.diagnostic(`${tris} triangles, ${joints.length} bones, ${clips.length} clips, ${(fs.statSync(f).size / 1024).toFixed(0)} KB`);
+  if (tris > TRIS[id] * SLACK) bad.push(`${tris} triangles, the ceiling is ${TRIS[id]}`);
+  if (infos.length !== 1 || infos[0].primitives !== 1) bad.push('must be one mesh with one primitive, because each extra one is a draw call per character');
+  if (j.skins?.length !== 1) bad.push(`${j.skins?.length ?? 0} skeletons`);
+  if (joints.length > 40) bad.push(`${joints.length} bones, the ceiling is 40`);
+  if (infos.some((m) => m.influences > 4)) bad.push('more than one set of joints per vertex');
+  for (const a of ['COLOR_0', 'TEXCOORD_0', 'TEXCOORD_1', 'JOINTS_0', 'WEIGHTS_0', 'NORMAL']) if (!infos.every((m) => m.attributes.has(a))) bad.push(`no ${a}`);
+  if (j.images?.length || j.textures?.length) bad.push('carries textures; characters use vertex data only');
+  for (const b of id === 'wickhound' ? BONES : [...BONES, 'hips', 'handR']) if (!names.includes(b)) bad.push(`no bone called ${b}`);
+  for (const c of [...EVERYONE, ...CLIPS[id]]) if (!clips.includes(c)) bad.push(`no clip called ${c}`);
+  assert.equal(bad.length, 0, `\n  ${bad.join('\n  ')}`);
+});
+
+test('the heaviest fight leaves room for the dungeon under 1.5 million triangles', (t) => {
+  const has = Object.keys(TRIS).every((id) => id === 'osmer' || fs.existsSync(path.join(ASSETS, 'char', `${id}.glb`)));
+  if (!has) return t.skip('not every character is in this checkout yet');
+  const tris = (id) => { const j = glb(path.join(ASSETS, 'char', `${id}.glb`)); return j.meshes.reduce((s, m) => s + meshInfo(j, m).triangles, 0); };
+  // Sixty dead in the mix of the Row of Names, drawn once for the camera and once for each of the high tier's two shadow cascades.
+  const people = tris('mourner') + 22 * tris('tallowed_a') + 20 * tris('tallowed_b') + 8 * tris('wickhound') + 7 * tris('chandler') + 3 * tris('tollman');
+  t.diagnostic(`${people} triangles of characters, ${people * 3} with both cascades, which leaves ${1500000 - people * 3} for everything else`);
+  assert.ok(people * 3 < 1000000, `characters alone take ${people * 3} triangles with shadows`);
+});
+
+test('dungeon kit: every piece is there and under its ceiling', (t) => {
+  const f = path.join(ASSETS, 'kit.glb');
+  if (!fs.existsSync(f)) return t.skip('not in this checkout yet');
+  const j = glb(f), kit = art.slice(art.indexOf('Pieces (triangle ceilings'), art.indexOf('Flames are not modelled')), bad = [];
+  // "`floor_a/b/c` (2x2 m slabs, 120), `bench`, `lectern`, `table` (300)": names run up to the bracket whose last number is their ceiling.
+  const want = new Map(); let open = [];
+  for (const m of kit.matchAll(/`([a-z_/]+)`|\(([^)]*)\)/g)) {
+    if (m[1]) { const [first, ...more] = m[1].split('/'); open.push(first, ...more.map((x) => first.replace(/[a-z]$/, x))); } else { const n = Number(/(\d{2,})\s*$/.exec(m[2])?.[1]); for (const p of open) want.set(p, n || Infinity); open = []; }
+  }
+  assert.ok(want.size > 35, `read only ${want.size} pieces from docs/ART.md`);
+  const nodes = new Map(j.nodes.filter((n) => n.mesh !== undefined).map((n) => [n.name, n]));
+  let heaviest = 0;
+  for (const [name, max] of want) {
+    const n = nodes.get(name);
+    if (!n) { bad.push(`${name} is missing`); continue; }
+    const m = meshInfo(j, j.meshes[n.mesh]);
+    heaviest = Math.max(heaviest, m.triangles);
+    if (m.triangles > max * SLACK) bad.push(`${name}: ${m.triangles} triangles, the ceiling is ${max}`);
+    for (const a of ['NORMAL', 'TEXCOORD_0', 'TEXCOORD_1', 'COLOR_0']) if (!m.attributes.has(a)) bad.push(`${name}: no ${a}`);
+  }
+  if ((j.materials?.length ?? 0) > 1) bad.push(`${j.materials.length} materials; all pieces share one`);
+  t.diagnostic(`${want.size} pieces, heaviest ${heaviest} triangles`);
+  assert.equal(bad.length, 0, `\n  ${bad.join('\n  ')}`);
+});
+
+test('textures: array textures of 8 layers with a full mip chain', (t) => {
+  const all = files(path.join(ASSETS, 'tex')).filter((f) => f.endsWith('.ktx2'));
+  if (!all.length) return t.skip('not in this checkout yet');
+  const bad = []; let gpu = 0;
+  for (const f of all) {
+    const k = ktx2(f), name = path.basename(f, '.ktx2'); gpu += k.gpuBytes;
+    t.diagnostic(`${name}: ${k.width}x${k.height}, ${k.layers} layers, ${k.levels} mips, about ${(k.gpuBytes / MB).toFixed(1)} MB on the graphics card`);
+    if (k.levels < Math.log2(Math.max(k.width, k.height)) + 1) bad.push(`${name} has ${k.levels} mip levels, so it will shimmer and read slowly`);
+    if (['albedo', 'normal', 'orm'].includes(name) && (k.layers !== 8 || k.width !== 1024 || k.height !== 1024)) bad.push(`${name} is ${k.width}x${k.height} with ${k.layers} layers, not 1024x1024 with 8`);
+    if (k.width % 4 || k.height % 4) bad.push(`${name} is not a multiple of 4 wide and high, which block compression needs`);
+  }
+  // The other 750 MB of the 1 GB budget belong to render targets, shadow maps and geometry.
+  if (gpu > 250 * MB) bad.push(`textures take ${(gpu / MB).toFixed(0)} MB on the graphics card`);
+  assert.equal(bad.length, 0, `\n  ${bad.join('\n  ')}`);
+});
+
+test('no picture is shipped uncompressed to the graphics card by accident', (t) => {
+  const big = files(ASSETS).filter((f) => /\.(png|jpe?g|webp|exr|hdr)$/i.test(f) && fs.statSync(f).size > 1.5 * MB);
+  t.diagnostic(`${files(ASSETS).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).length} plain pictures`);
+  assert.deepEqual(big.map(rel), []);
+});
+
+test('ASSETS.md lists everything under public/', () => {
+  const shipped = files(path.join(ROOT, 'public')).map(rel);
+  if (!shipped.length) return;
+  const f = path.join(ROOT, 'ASSETS.md');
+  assert.ok(fs.existsSync(f), 'there is no ASSETS.md, and the brief asks for every asset and its licence in it');
+  const text = fs.readFileSync(f, 'utf8');
+  // A folder listed with a trailing slash, or as folder/*, covers what is in it.
+  const missing = shipped.filter((s) => { const parts = s.split('/'); const names = [s, s.replace(/^public\//, ''), parts.at(-1)]; for (let i = 1; i < parts.length; i++) names.push(`${parts.slice(0, i).join('/')}/`, `${parts.slice(1, i).join('/')}/`); return !names.some((x) => x.length > 7 && text.includes(x)); });
+  assert.deepEqual(missing, []);
+});
