@@ -2,7 +2,8 @@ import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
 import { clamp, damp } from '../../core/math.ts';
 import { Brain, Motion, Transform, Zone } from '../components.ts';
 import type { Game } from '../game.ts';
-import { ModelId, Side, SkillId } from '../ids.ts';
+import { PATCHES } from '../data/skills.ts';
+import { ModelId, Side } from '../ids.ts';
 import { CROWD, HOUND, VIEW } from '../data/enemies.ts';
 
 /** Private states of a Brain. Sleeping ones come first: anything below `Alert` has not noticed the player. */
@@ -106,7 +107,7 @@ export function readWorld(g: Game, dt: number, zones: Query, brains: Query) {
   c.lure = false;
   for (let i = 0; i < zones.count; i++) {
     const z = zones.ids[i]!;
-    if (Zone.skill[z] === SkillId.Vigil && Zone.side[z] === Side.Mourner) { c.lure = true; c.lureX = Transform.x[z]!; c.lureZ = Transform.z[z]!; }
+    if (PATCHES[Zone.skill[z]!]!.lures && Zone.side[z] === Side.Mourner) { c.lure = true; c.lureX = Transform.x[z]!; c.lureZ = Transform.z[z]!; }
   }
 }
 

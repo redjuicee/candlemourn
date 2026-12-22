@@ -35,7 +35,7 @@ export type HintId = keyof typeof HINT;
 export const KEYS: readonly (readonly [keys: string, what: string])[] = [
   ['Left click', 'walk, or Reap whoever is there'],
   ['Right click', 'Cinder Lance'],
-  ['Q  W  E  R', 'Censer, Vigil, Snuff, Dawnfall'],
+  ['Q  W  E  R', 'Censer, Snuff, Vigil, Dawnfall'],
   ['Space', 'Wickstep'],
   ['1', 'Chrism'],
   ['Hold F', 'stand still and swing (or Shift)'],

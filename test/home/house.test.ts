@@ -147,7 +147,7 @@ test('talking: a click walks to each of them, walking off ends it, no skill does
   while (reader.next()) if (g.events.type[reader.i] === Ev.Talk) said.push(g.events.c[reader.i]! * 10 + g.events.v[reader.i]!);
   assert.deepEqual(said, [11, 10, 21, 20, 31, 30, 41, 40, 11, 10, 11, 10]);
   const casts = g.events.reader(); g.ps.level = 8; g.ps.unlocked.fill(1); g.ps.flame = 100;
-  for (const b of [Button.Lance, Button.Censer, Button.Vigil, Button.Snuff, Button.Dawnfall, Button.Wickstep, Button.Chrism, Button.Stand | Button.Move]) { g.input.pressed = b; g.input.held = b; r.run(0.4); }
+  for (const b of [Button.Second, Button.Q, Button.E, Button.W, Button.R, Button.Step, Button.Drink, Button.Stand | Button.Move]) { g.input.pressed = b; g.input.held = b; r.run(0.4); }
   g.input.held = 0;
   while (casts.next()) assert.notEqual(g.events.type[casts.i], Ev.Cast);
   assert.ok(Fighter.side[r.who(2)] === 0 && !g.world.has(r.who(2), H));

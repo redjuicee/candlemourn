@@ -58,7 +58,7 @@ if (real) {
   sim.init();
   if (g.player < 0) { const e = spawnPlayer(g); if (g.player < 0) g.player = e; }
   const { Button } = await load('src/game/game.ts');
-  const skills = [Button.Lance, Button.Censer, Button.Vigil, Button.Snuff, Button.Dawnfall, Button.Wickstep];
+  const skills = [Button.Second, Button.Q, Button.E, Button.W, Button.R, Button.Step];
   g.ps.unlocked.fill(1);
   /** A player who never stops: chases, holds the basic attack and presses a skill four times a second. */
   drive = () => {

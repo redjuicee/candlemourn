@@ -113,7 +113,7 @@ test('a skill pressed during a swing waits for the blow; pressed too early it is
   tap(g, Button.Move, 21.6, 20, e); s.step(STEP); run(0.05);
   const hp = Health.hp[e]!;
   let from = g.events.head;
-  tap(g, Button.Lance, 25, 20); s.step(STEP);
+  tap(g, Button.Second, 25, 20); s.step(STEP);
   assert.equal(P.act, SkillId.Reap);
   let n = 0; while (P.act === SkillId.Reap && n++ < 60) s.step(STEP);
   assert.equal(P.act, SkillId.Lance); assert.ok(Health.hp[e]! < hp); assert.ok(n * STEP < 0.2);
@@ -121,19 +121,19 @@ test('a skill pressed during a swing waits for the blow; pressed too early it is
 
   // Dawnfall's wind-up is 0.6 s, longer than the buffer.
   const b = arena(6); b.g.ps.flame = 100;
-  tap(b.g, Button.Dawnfall, 25, 20); b.s.step(STEP); b.run(0.1);
+  tap(b.g, Button.R, 25, 20); b.s.step(STEP); b.run(0.1);
   from = b.g.events.head;
-  tap(b.g, Button.Lance, 25, 20); b.run(1.4);
+  tap(b.g, Button.Second, 25, 20); b.run(1.4);
   assert.equal(count(b.g, from, Ev.Cast, SkillId.Lance), 0);
 });
 
 test('the step cancels a wind-up, which then costs nothing', () => {
   const { s, g, p, run } = arena(3); g.ps.flame = 60;
   const e = post(g, 21.6, 20);
-  tap(g, Button.Snuff, 21.6, 20, e); s.step(STEP); run(0.2);
+  tap(g, Button.W, 21.6, 20, e); s.step(STEP); run(0.2);
   assert.equal(P.act, SkillId.Snuff);
   const x = Transform.x[p]!;
-  tap(g, Button.Wickstep, 10, 20); s.step(STEP);
+  tap(g, Button.Step, 10, 20); s.step(STEP);
   assert.equal(P.act, SkillId.Wickstep); assert.ok(Transform.x[p]! < x - 0.25);
   run(0.6);
   assert.equal(g.ps.flame, 60); assert.equal(g.ps.cooldown[SkillId.Snuff], 0); assert.ok(Health.hp[e]! > 980, 'only singed by the fire line');

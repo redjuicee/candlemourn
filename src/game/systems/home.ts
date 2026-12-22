@@ -191,7 +191,7 @@ export function createHomeSystem(): System {
         return;
       }
       through = i; toDoor = 0; held = false; quiet(g);
-      resetPlayerState();
+      resetPlayerState(g);
       still(e);
       play(e, Clip.walk, 0.8, 0.1, true);
       Transform.rot[e] = d.rot + Math.PI;
@@ -233,7 +233,7 @@ export function createHomeSystem(): System {
     if (g.nav.nearestFree(x, z, Motion.radius[e]! + 0.05, spot)) { x = spot[0]!; z = spot[1]!; }
     Transform.x[e] = Transform.px[e] = x; Transform.z[e] = Transform.pz[e] = z; Transform.y[e] = Transform.py[e] = 0; Transform.rot[e] = Transform.prot[e] = at.rot;
     g.input.aimX = x + Math.sin(at.rot); g.input.aimZ = z + Math.cos(at.rot);
-    onLevelFloor(e); resetPlayerState(); still(e);
+    onLevelFloor(e); resetPlayerState(g); still(e);
     Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
     play(e, Clip.idle, 1, 0, true, true);
     g.level.place = place;

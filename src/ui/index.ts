@@ -12,7 +12,8 @@ import type { Presenter, View } from '../engine/view.ts';
 import type { Game, Item } from '../game/game.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
 import { Health, Model, Transform } from '../game/components.ts';
-import { ModelId, NpcId, Rarity, SkillId, UiSound } from '../game/ids.ts';
+import { OPENS_AT, placeOnBar } from '../game/data/skills.ts';
+import { Bar, ModelId, NpcId, Rarity, SkillId, UiSound } from '../game/ids.ts';
 import { HOUSE_UI, UI } from '../game/text.ts';
 import { loadPictures } from './atlas.ts';
 import { measure } from './dom.ts';
@@ -52,7 +53,7 @@ class Interface implements Presenter {
     const root = (this.root = document.getElementById('ui')!), get = () => this.g;
     measure(settings.textSize);
     root.classList.toggle('calm', settings.reducedFlashes);
-    this.world = new WorldLayer(root, g); this.map = new MapView(root); this.hud = new Hud(root); this.boss = new BossBar(root); this.speech = new Speech(root);
+    this.world = new WorldLayer(root, g); this.map = new MapView(root); this.hud = new Hud(root, g.ps.cls); this.boss = new BossBar(root); this.speech = new Speech(root);
     this.names = new NameFeed(root); this.notices = new Notices(root); this.hints = new Hints(root); this.panel = new Pages(root);
     this.death = new Death(root, get); this.naming = new Naming(root, get); this.ending = new Ending(root, get, () => this.death.times);
     this.menu = new Menu(root); this.map.prepare(g); this.already(g);
@@ -149,11 +150,11 @@ class Interface implements Presenter {
         break;
       case Ev.Heal: this.world.heal(e.x[i]!, e.y[i]!, e.z[i]!, e.v[i]!); break;
       case Ev.Denied: this.hud.denied(c); break;
-      case Ev.LevelUp: this.hud.levelled(); if (g.ps.unlocked[SkillId.Censer]) this.hints.want('censer'); break;
+      case Ev.LevelUp: this.hud.levelled(); if (g.ps.level >= OPENS_AT[Bar.Q]) this.hints.want('censer'); break;
       case Ev.Cast:
         if (a !== g.player) break;
-        if (c === SkillId.Reap) { this.hints.done('reap'); this.hints.want('lance'); if (++this.swings === 12) this.hints.want('stand'); }
-        else if (c === SkillId.Lance) this.hints.done('lance'); else if (c === SkillId.Wickstep) this.hints.done('wickstep'); else if (c === SkillId.Chrism) this.hints.done('chrism'); else if (c === SkillId.Censer) this.hints.done('censer');
+        if (placeOnBar(c) === Bar.Main) { this.hints.done('reap'); this.hints.want('lance'); if (++this.swings === 12) this.hints.want('stand'); }
+        else if (placeOnBar(c) === Bar.Second) this.hints.done('lance'); else if (placeOnBar(c) === Bar.Step) this.hints.done('wickstep'); else if (c === SkillId.Chrism) this.hints.done('chrism'); else if (placeOnBar(c) === Bar.Q) this.hints.done('censer');
         break;
       case Ev.Death: if (a !== g.player) this.hints.want('flame'); break;
       case Ev.Alert: this.busy = 2.5; this.notices.endOpening(); this.hints.want('reap'); if (a >= 0 && Model.id[a] === ModelId.Wickhound) this.hints.want('hounds'); break;
