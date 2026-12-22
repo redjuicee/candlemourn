@@ -17,6 +17,8 @@ export const Button = { Move: 1, Lance: 2, Censer: 4, Vigil: 8, Snuff: 16, Dawnf
 
 export interface Affix { stat: string; value: number; text: string }
 export interface Item { name: string; slot: number; rarity: number; level: number; line: string; affixes: Affix[]; effect: string | null; effectText: string; score: number;
+  /** A number of its own that never changes and that no other thing has while the page is open. Commands are given it, so that they mean this one wherever it has got to. */
+  uid: number;
   /** Its id among ITEMS or CHERISHED in text.ts: for its picture and for saving. */
   base: string;
   /** Times strengthened, 0 to 5, and how often a line of it was changed. `affixes` already have the steps in them; `first` holds the values before any. */
@@ -78,7 +80,7 @@ export interface HomeState {
   cameBy: number;
   /** NpcId she stands with, 0 for nobody. */
   talking: number;
-  /** What each of them has out, by NpcId. Sold things wait in soldBack, newest first. */
+  /** What each of them has out, by NpcId. Sold things wait in soldBack, newest first, each with what she was paid for it at the same place in soldFor (changed only in game/sold.ts). */
   shelf: Item[][]; soldBack: Item[]; soldFor: number[];
   /** What she dropped when she last went out, or null. */
   bundle: { x: number; z: number; items: Item[] } | null;
@@ -86,22 +88,42 @@ export interface HomeState {
   told: number;
   /** Best night finished, and the shortest time, in seconds, 0 for none. */
   nightsDone: number; best: number;
-  /** Bumped when something worth saving changed. */
-  saveVersion: number;
+  /** What this night has given so far, also before the page was opened again: starting the night over is no way to be paid twice. */
+  tonight: Tonight;
+  /** Bumped when something worth saving changed; `saveAtOnce` when it must not wait for the next round. */
+  saveVersion: number; saveAtOnce: number;
+  /** Why this night is not being kept, or SaveTrouble.None. Set once and never taken back, so it can be told once. */
+  saveFailed: SaveTrouble;
 }
 
-/** What the UI may ask of the game. Each call is applied at the start of the next step. */
-export interface Commands { equip(bagIndex: number): void; drop(bagIndex: number): void; respawn(): void; finishCandle(): void;
+/** `Full`: the browser would not write it down. `Newer`: a newer version of the game was here, and what it kept is left alone. `Elsewhere`: the game was opened in another tab, and that one goes on. */
+export const SaveTrouble = { None: 0, Full: 1, Newer: 2, Elsewhere: 3 } as const;
+export type SaveTrouble = (typeof SaveTrouble)[keyof typeof SaveTrouble];
+
+/** See HomeState.tonight. The chests are in LevelState.chestsOpen. */
+export interface Tonight {
+  /** Pennies the dead have paid, and lamps that have brought new things to the shelves. */
+  pennies: number; lamps: number;
+  /** Things found: left by the dead, in all, and by Slot. */
+  fromDead: number; found: number; slots: number[];
+}
+
+/**
+ * What the UI may ask of the game. All of it is done in the next step, in the order it was asked.
+ * `uid` is that of the thing meant, `price` the one that was shown: if the thing is no longer in that list, or costs something else by
+ * now, nothing happens. Pass them wherever a press could come twice. Without them the place in the list alone counts.
+ */
+export interface Commands { equip(bagIndex: number, uid?: number): void; drop(bagIndex: number, uid?: number): void; respawn(): void; finishCandle(): void;
   /** The same night from the first stair. */
   restart(): void;
   /** After the candle is out: the next, heavier night. */
   nextNight(): void;
   /** Takes off what is worn in a slot, into the bag. */
-  takeOff(slot: number): void;
-  buy(npc: number, index: number): void; buyBack(index: number): void;
-  sell(bagIndex: number): void; sellPlain(): void;
-  strengthen(where: Where, index: number): void; change(where: Where, index: number, line: number): void;
-  stashPut(bagIndex: number): void; stashTake(index: number): void;
+  takeOff(slot: number, uid?: number): void;
+  buy(npc: number, index: number, uid?: number, price?: number): void; buyBack(index: number, uid?: number, price?: number): void;
+  sell(bagIndex: number, uid?: number): void; sellPlain(): void;
+  strengthen(where: Where, index: number, uid?: number, price?: number): void; change(where: Where, index: number, line: number, uid?: number, price?: number): void;
+  stashPut(bagIndex: number, uid?: number): void; stashTake(index: number, uid?: number): void;
   /** Sorts bag or stash by slot, then by score. */
   sort(where: Where): void;
   /** Ida has said all of tonight's lines. */

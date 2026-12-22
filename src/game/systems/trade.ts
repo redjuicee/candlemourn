@@ -1,7 +1,7 @@
 /**
  * Pennies, shelves, the dipping pot, the cupboard, and what happens to her things when she goes out.
- * The interface asks through `g.commands`; every request waits in a small queue and is checked here, at the start of the
- * step, against what is true then. One that worked bumps `ps.itemsVersion`, one that did not says no with a sound.
+ * The interface asks through `g.commands`; every request waits its turn (game/asked.ts) and is checked here against what is true
+ * then. One that worked bumps `ps.itemsVersion`, one that did not says no with a sound.
  * Whoever she stands with is `g.home.talking`: game/systems/home.ts sets it, and answers `leave`.
  */
 import { Ev, type EventReader } from '../../core/events.ts';
@@ -9,25 +9,20 @@ import { Rng } from '../../core/math.ts';
 import { Transform } from '../components.ts';
 import { DEATH, growth, NIGHT, PENNIES, TOP_ITEM_LEVEL, TRADE } from '../data/home.ts';
 import { EFFECT, EffectBit, hasEffect, ITEM_LEVEL, SLOT_IDS } from '../data/items.ts';
+import { answers, Ask, ask, missing, placeOf, REFUSED, STALE } from '../asked.ts';
 import { Where, type Game, type Item, type System } from '../game.ts';
 import { NpcId, Rarity, SLOT_COUNT, UiSound } from '../ids.ts';
 import { buyPrice, canChange, changeLine, changePrice, hasBases, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../keepsakes.ts';
 import { gainFlame, refreshStats } from '../player/state.ts';
+import { putSold, takeSold } from '../sold.ts';
 import { ITEMS, type ItemBase } from '../text.ts';
 import { levelOf } from './loot.ts';
 
-const Ask = { TakeOff: 1, Buy: 2, BuyBack: 3, Sell: 4, SellPlain: 5, Strengthen: 6, Change: 7, StashPut: 8, StashTake: 9, Sort: 10, Heard: 11 } as const;
-/** Requests waiting for the next step: what, and up to three numbers. More than this in one step are not heard. */
-const WAITING = 16, queue = new Float64Array(WAITING * 4);
-let waiting = 0, news: EventReader | null = null, seenItems = 0;
+let news: EventReader | null = null, seenItems = 0;
+/** Pennies' worth of the dead finished since the page was opened. */
+let laidOut = 0;
 let dice = new Rng(1);
 const spot = new Float32Array(2);
-
-function ask(what: number, a = 0, b = 0, c = 0) {
-  if (waiting >= WAITING) return;
-  const at = waiting++ * 4;
-  queue[at] = what; queue[at + 1] = a; queue[at + 2] = b; queue[at + 3] = c;
-}
 
 // ----------------------------------------------------------------------------------------- shelves
 
@@ -75,7 +70,8 @@ function fall(g: Game) {
   const things: Item[] = [];
   if (DEATH.loose !== 'keep') { if (DEATH.loose === 'drop') things.push(...ps.bag); ps.bag.length = 0; }
   if (DEATH.worn !== 'keep') { for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s]; if (it && DEATH.worn === 'drop') things.push(it); ps.equipped[s] = null; } refreshStats(g); }
-  ps.itemsVersion++; home.saveVersion++;
+  // Written down at once: closing the page now must not bring anything back.
+  ps.itemsVersion++; home.saveVersion++; home.saveAtOnce++;
   if (things.length === 0) return;
   // Nobody can fetch anything from behind the last door: what falls in there lies at the top of the stair, outside it.
   if (behindLastDoor(g, x, z)) { x = g.dungeon.chrism.x; z = g.dungeon.chrism.z + 1; }
@@ -104,136 +100,138 @@ function fetch(g: Game) {
 
 // ---------------------------------------------------------------------------------------- requests
 
-const at = <T>(list: readonly T[], i: number): T | null => (Number.isInteger(i) && i >= 0 && i < list.length ? list[i]! : null);
 const merchant = (npc: number) => npc === NpcId.Bess || npc === NpcId.Tobit;
+/** Whether it still costs what was shown. */
+const agreed = (seen: number, now: number) => seen < 0 || seen === now;
 
 /** What Maud is asked to work on: something she wears or carries. */
-const onTable = (g: Game, where: number, i: number) => (where === Where.Bag ? at(g.ps.bag, i) : where === Where.Worn ? at(g.ps.equipped, i) : null);
+const onTable = (g: Game, where: number): readonly (Item | null)[] => (where === Where.Bag ? g.ps.bag : where === Where.Worn ? g.ps.equipped : NOTHING);
+const NOTHING: readonly Item[] = [];
 
-function sellOne(g: Game, i: number): number {
+function sellOne(g: Game, i: number) {
   const { ps, home } = g, it = ps.bag[i]!, price = Math.min(sellPrice(it), PENNIES.most - ps.pennies);
   ps.bag.splice(i, 1);
   ps.pennies += price;
-  home.soldBack.unshift(it); home.soldFor.unshift(price);
-  home.soldBack.length = Math.min(home.soldBack.length, TRADE.soldBack); home.soldFor.length = home.soldBack.length;
-  return price;
+  putSold(home, it, price);
 }
 
 const order = (a: Item, b: Item) => a.slot - b.slot || b.score - a.score || (a.base < b.base ? -1 : a.base > b.base ? 1 : 0);
 
-/** Does one request. Returns the sound it makes, or -1 when it can't be done. */
-function answer(g: Game, what: number, a: number, b: number, c: number): number {
+/** Does one request, see game/asked.ts. Everything is checked before anything changes: money and thing change hands together or not at all. */
+function answer(g: Game, what: number, a: number, b: number, c: number, uid: number, seen: number): number {
   const { ps, home } = g, who = home.talking, room = ps.bag.length < ps.bagMax;
   switch (what) {
     case Ask.TakeOff: {
-      const it = at(ps.equipped, a);
-      if (!it || !room) return -1;
+      const it = ps.equipped[a];
+      if (!it || (uid !== 0 && it.uid !== uid)) return missing(uid);
+      if (!room) return REFUSED;
       ps.equipped[a] = null; ps.bag.push(it); refreshStats(g);
       return UiSound.Equip;
     }
     case Ask.Buy: {
-      const it = who === a && merchant(a) ? at(home.shelf[a]!, b) : null;
-      if (!it || !room || ps.pennies < buyPrice(it)) return -1;
-      ps.pennies -= buyPrice(it); home.shelf[a]!.splice(b, 1); ps.bag.push(it);
+      if (who !== a || !merchant(a)) return REFUSED;
+      const shelf = home.shelf[a]!, i = placeOf(shelf, b, uid);
+      if (i < 0) return missing(uid);
+      const it = shelf[i]!, price = buyPrice(it);
+      if (!agreed(seen, price)) return STALE;
+      if (!room || ps.pennies < price) return REFUSED;
+      ps.pennies -= price; shelf.splice(i, 1); ps.bag.push(it);
       return UiSound.Coins;
     }
     case Ask.BuyBack: {
-      const it = merchant(who) ? at(home.soldBack, a) : null, price = home.soldFor[a] ?? 0;
-      if (!it || !room || ps.pennies < price) return -1;
-      ps.pennies -= price; home.soldBack.splice(a, 1); home.soldFor.splice(a, 1); ps.bag.push(it);
+      if (!merchant(who)) return REFUSED;
+      const i = placeOf(home.soldBack, a, uid);
+      if (i < 0) return missing(uid);
+      const it = home.soldBack[i]!, price = home.soldFor[i]!;
+      if (!agreed(seen, price)) return STALE;
+      if (!room || ps.pennies < price) return REFUSED;
+      ps.pennies -= price; takeSold(home, i); ps.bag.push(it);
       return UiSound.Coins;
     }
-    case Ask.Sell:
-      if (!merchant(who) || !at(ps.bag, a)) return -1;
-      sellOne(g, a);
+    case Ask.Sell: {
+      if (!merchant(who)) return REFUSED;
+      const i = placeOf(ps.bag, a, uid);
+      if (i < 0) return missing(uid);
+      sellOne(g, i);
       return UiSound.Coins;
+    }
     case Ask.SellPlain: {
       let n = 0;
       if (merchant(who)) for (let i = ps.bag.length - 1; i >= 0; i--) if (ps.bag[i]!.rarity === Rarity.Plain) { sellOne(g, i); n++; }
-      return n > 0 ? UiSound.Coins : -1;
+      return n > 0 ? UiSound.Coins : REFUSED;
     }
-    case Ask.Strengthen: {
-      const it = who === NpcId.Maud ? onTable(g, a, b) : null, price = it ? strengthenPrice(it) : 0;
-      if (!it || price <= 0 || ps.pennies < price) return -1;
-      ps.pennies -= price; strengthenItem(it);
+    case Ask.Strengthen: case Ask.Change: {
+      if (who !== NpcId.Maud) return REFUSED;
+      const table = onTable(g, a), i = placeOf(table, b, uid);
+      if (i < 0) return missing(uid);
+      const it = table[i]!, stronger = what === Ask.Strengthen, price = stronger ? strengthenPrice(it) : changePrice(it);
+      if (!agreed(seen, price)) return STALE;
+      if (stronger ? price <= 0 : !Number.isInteger(c) || !canChange(it, c)) return REFUSED;
+      if (ps.pennies < price) return REFUSED;
+      ps.pennies -= price;
+      if (stronger) strengthenItem(it); else changeLine(dice, it, c);
       if (a === Where.Worn) refreshStats(g);
-      return UiSound.Strengthen;
+      return stronger ? UiSound.Strengthen : UiSound.Change;
     }
-    case Ask.Change: {
-      const it = who === NpcId.Maud ? onTable(g, a, b) : null;
-      if (!it || !Number.isInteger(c) || !canChange(it, c) || ps.pennies < changePrice(it)) return -1;
-      ps.pennies -= changePrice(it); changeLine(dice, it, c);
-      if (a === Where.Worn) refreshStats(g);
-      return UiSound.Change;
-    }
-    case Ask.StashPut: {
-      const it = who === NpcId.Ida && ps.stash.length < ps.stashMax ? at(ps.bag, a) : null;
-      if (!it) return -1;
-      ps.bag.splice(a, 1); ps.stash.push(it);
-      return UiSound.Stash;
-    }
-    case Ask.StashTake: {
-      const it = who === NpcId.Ida && room ? at(ps.stash, a) : null;
-      if (!it) return -1;
-      ps.stash.splice(a, 1); ps.bag.push(it);
+    case Ask.StashPut: case Ask.StashTake: {
+      if (who !== NpcId.Ida) return REFUSED;
+      const put = what === Ask.StashPut, from = put ? ps.bag : ps.stash, i = placeOf(from, a, uid);
+      if (i < 0) return missing(uid);
+      if (put ? ps.stash.length >= ps.stashMax : !room) return REFUSED;
+      const it = from[i]!;
+      from.splice(i, 1); (put ? ps.stash : ps.bag).push(it);
       return UiSound.Stash;
     }
     case Ask.Sort:
-      if (a === Where.Bag) ps.bag.sort(order); else if (a === Where.Stash && who === NpcId.Ida) ps.stash.sort(order); else return -1;
+      if (a === Where.Bag) ps.bag.sort(order); else if (a === Where.Stash && who === NpcId.Ida) ps.stash.sort(order); else return REFUSED;
       return UiSound.Click;
     case Ask.Heard:
-      if (who !== NpcId.Ida || home.told >= home.night) return -1;
+      if (who !== NpcId.Ida || home.told >= home.night) return REFUSED;
       home.told++; home.saveVersion++;
       return UiSound.Hover;
   }
-  return -1;
-}
-
-function answerAll(g: Game) {
-  const { ps, events } = g;
-  for (let i = 0; i < waiting; i++) {
-    const q = i * 4, what = queue[q]!;
-    const sound = ps.dead ? -1 : answer(g, what, queue[q + 1]!, queue[q + 2]!, queue[q + 3]!);
-    if (sound >= 0) ps.itemsVersion++;
-    events.emit(Ev.Ui, -1, -1, sound >= 0 ? sound : UiSound.Error);
-  }
-  waiting = 0;
+  return REFUSED;
 }
 
 export const tradeSystem: System = {
   name: 'trade',
   init(g) {
-    news = g.events.reader(); waiting = 0; seenItems = g.ps.itemsVersion;
+    news = g.events.reader(); laidOut = 0; seenItems = g.ps.itemsVersion;
     // Her own dice, so that shopping never changes a fight.
-    dice = new Rng((g.dungeon.seed ^ (g.home.night * 0x9e3779b1)) >>> 0);
+    dice = new Rng((g.dungeon.seed ^ (g.home.night * 0x9e3779b1) ^ (g.home.tonight.lamps * 0x6a09e667)) >>> 0);
+    answers(answer, Ask.TakeOff, Ask.Buy, Ask.BuyBack, Ask.Sell, Ask.SellPlain, Ask.Strengthen, Ask.Change, Ask.StashPut, Ask.StashTake, Ask.Sort, Ask.Heard);
     const c = g.commands;
-    c.takeOff = (slot) => ask(Ask.TakeOff, slot);
-    c.buy = (npc, i) => ask(Ask.Buy, npc, i);
-    c.buyBack = (i) => ask(Ask.BuyBack, i);
-    c.sell = (i) => ask(Ask.Sell, i);
+    c.takeOff = (slot, uid) => ask(Ask.TakeOff, slot, 0, 0, uid);
+    c.buy = (npc, i, uid, price) => ask(Ask.Buy, npc, i, 0, uid, price);
+    c.buyBack = (i, uid, price) => ask(Ask.BuyBack, i, 0, 0, uid, price);
+    c.sell = (i, uid) => ask(Ask.Sell, i, 0, 0, uid);
     c.sellPlain = () => ask(Ask.SellPlain);
-    c.strengthen = (where, i) => ask(Ask.Strengthen, where, i);
-    c.change = (where, i, line) => ask(Ask.Change, where, i, line);
-    c.stashPut = (i) => ask(Ask.StashPut, i);
-    c.stashTake = (i) => ask(Ask.StashTake, i);
+    c.strengthen = (where, i, uid, price) => ask(Ask.Strengthen, where, i, 0, uid, price);
+    c.change = (where, i, line, uid, price) => ask(Ask.Change, where, i, line, uid, price);
+    c.stashPut = (i, uid) => ask(Ask.StashPut, i, 0, 0, uid);
+    c.stashTake = (i, uid) => ask(Ask.StashTake, i, 0, 0, uid);
     c.sort = (where) => ask(Ask.Sort, where);
     c.heard = () => ask(Ask.Heard);
     // A saved shelf stays as it was, so that starting again is no way to look at another one.
     if (g.home.shelf.every((s) => s.length === 0)) restock(g);
   },
   step(g) {
-    if (waiting > 0) answerAll(g);
-    const { events: ev, ps, home } = g, r = news!;
+    const { events: ev, ps, home } = g, { tonight } = home, r = news!;
     while (r.next()) {
       const i = r.i, type = ev.type[i];
-      if (type === Ev.Death && ev.a[i] !== g.player) pay(g, PENNIES.dead[ev.c[i]!] ?? 0, ev.x[i]!, ev.z[i]!);
+      if (type === Ev.Death && ev.a[i] !== g.player) {
+        // Those she finished before the page was opened again have paid already: only what goes past that is new.
+        laidOut += PENNIES.dead[ev.c[i]!] ?? 0;
+        const due = laidOut - tonight.pennies;
+        if (due > 0) { tonight.pennies = laidOut; pay(g, due, ev.x[i]!, ev.z[i]!); }
+      }
       else if (type === Ev.ChestOpen) pay(g, PENNIES.chest, ev.x[i]!, ev.z[i]!);
       else if (type === Ev.BossDead) {
         pay(g, PENNIES.osmer, ev.x[i]!, ev.z[i]!);
         home.nightsDone = Math.max(home.nightsDone, home.night);
         home.best = home.best > 0 ? Math.min(home.best, g.level.seconds) : g.level.seconds;
         home.saveVersion++;
-      } else if (type === Ev.BrazierLit && ev.c[i]! < 3) { restock(g); home.saveVersion++; } // alloc-ok: three times a run
+      } else if (type === Ev.BrazierLit && ev.c[i]! < 3 && g.level.lampsLit > tonight.lamps) { tonight.lamps = g.level.lampsLit; restock(g); home.saveVersion++; } // alloc-ok: three times a run
       else if (type === Ev.PlayerDead) fall(g); // alloc-ok: only when she goes out
     }
     const b = home.bundle;

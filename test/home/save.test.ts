@@ -19,20 +19,22 @@ function rich(seed: number) {
   return h;
 }
 
+/** Everything about a thing but its number, which is a new one each time the page is opened. */
+const plain = ({ uid: _, ...it }: Item) => it;
 test('there and back: every thing, every number, every word', () => {
   for (let seed = 1; seed <= 20; seed++) {
-    const { g } = rich(seed), before = { all: everything(g).map((i) => ({ ...i })), pennies: g.ps.pennies, soldFor: g.home.soldFor.slice() }, text = JSON.stringify(toSave(g)), save = readSave(text)!;
+    const { g } = rich(seed), before = { all: everything(g).map(plain), pennies: g.ps.pennies, soldFor: g.home.soldFor.slice() }, text = JSON.stringify(toSave(g)), save = readSave(text)!;
     assert.deepEqual(JSON.parse(JSON.stringify(save)), JSON.parse(text)); assert.ok(text.length < 12_000, `${text.length}`);
     const { g: h } = home(seed + 50, save, 0); h.home.bundle && assert.ok(h.home.bundle.items.length);
     const { night, nightsDone, best, told, soldFor } = h.home; assert.deepEqual([night, nightsDone, best, told, soldFor], [4, 3, 432.1, 4, before.soldFor]); assert.equal(h.ps.pennies, before.pennies);
     // The empty place for boots takes nothing by itself: the bundle at the first stair holds a shroud.
-    assert.deepEqual(everything(h).sort(by), before.all.sort(by)); assert.equal(Health.hp[h.player], Health.max[h.player]);
+    assert.deepEqual(everything(h).map(plain).sort(by), before.all.sort(by)); assert.equal(Health.hp[h.player], Health.max[h.player]);
   }
 });
-const by = (a: Item, b: Item) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1);
+const by = (a: object, b: object) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1);
 
 test('the next night: one on, new shelves, everything else the same; the same night keeps its shelves', () => {
-  const { g } = rich(2), s = toSave(g), n = nextNight(s); assert.equal(n.night, 5); assert.deepEqual({ ...n, night: 4, shelf: s.shelf }, s);
+  const { g } = rich(2), s = toSave(g), n = nextNight(s); assert.equal(n.night, 5); assert.deepEqual([n.seed, n.tonight.chests, n.tonight.found], [0, [], 0]); assert.deepEqual({ ...n, seed: s.seed, tonight: s.tonight, night: 4, shelf: s.shelf }, s);
   const again = home(9, readSave(JSON.stringify(s))).g, was = JSON.stringify(s.shelf); assert.equal(JSON.stringify(toSave(again).shelf), was);
   const later = home(9, readSave(JSON.stringify(n))).g; assert.equal(later.home.night, 5); assert.equal(later.home.shelf.flat().length, 8); assert.ok(later.home.shelf.flat().every((i) => i.level === 11));
 });

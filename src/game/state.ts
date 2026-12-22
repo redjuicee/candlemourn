@@ -1,4 +1,4 @@
-import type { Commands, Game, HomeState, LevelState, PlayerState } from './game.ts';
+import type { Commands, Game, HomeState, LevelState, PlayerState, Tonight } from './game.ts';
 import type { DungeonData, Nav } from '../world/types.ts';
 import { World } from '../core/ecs.ts';
 import { EventBus } from '../core/events.ts';
@@ -28,8 +28,10 @@ export function newLevelState(d: DungeonData): LevelState {
   };
 }
 
+export const newTonight = (): Tonight => ({ pennies: 0, lamps: 0, fromDead: 0, found: 0, slots: new Array<number>(SLOT_COUNT).fill(0) });
 export const newHomeState = (): HomeState => ({
-  night: 1, inside: false, passing: 0, cameBy: -1, talking: 0, shelf: [[], [], [], [], []], soldBack: [], soldFor: [], bundle: null, told: 0, nightsDone: 0, best: 0, saveVersion: 0,
+  night: 1, inside: false, passing: 0, cameBy: -1, talking: 0, shelf: [[], [], [], [], []], soldBack: [], soldFor: [], bundle: null, told: 0, nightsDone: 0, best: 0,
+  tonight: newTonight(), saveVersion: 0, saveAtOnce: 0, saveFailed: 0,
 });
 
 const nothing = () => {};

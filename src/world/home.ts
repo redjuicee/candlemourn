@@ -10,7 +10,7 @@ import { Tile, type HomeSpec, type PointSpec } from './types.ts';
  * The camera looks towards -x, -z, so the walls at z = 0 and x = 0 are tall and everything that is worth
  * looking at stands along them. The near sides get the low wall.
  */
-export const HOUSE = { w: 12, d: 10, /** metres of nothing between the house and the abbey */ apart: 14 } as const;
+export const HOUSE = { w: 12, d: 10, /** metres of nothing between the house and the abbey, so that neither is ever in the picture of the other (its far corners are 21 m off, more on a wide screen); and the least, for the one plan in a hundred with no such corner */ apart: 30, least: 22 } as const;
 /** Largest level edge: the light cookie is made for this. */
 const EDGE = 128;
 const DEG = Math.PI / 180;
@@ -103,7 +103,7 @@ export function windows(home: Pick<HomeSpec, 'mat'>): { x: number; z: number; w:
   return out;
 }
 
-/** The place for the house's far corner: 14 m clear of every floor of the abbey, making the level as little larger as can be. */
+/** The place for the house's far corner: 30 m clear of every floor of the abbey, making the level as little larger as can be. */
 function room(b: Builder): [number, number] {
   const N = SHEET, { tile } = b, sum = new Int32Array((N + 1) * (N + 1)), { w, d } = HOUSE;
   let x0 = N, z0 = N, x1 = 0, z1 = 0;
@@ -112,7 +112,7 @@ function room(b: Builder): [number, number] {
     sum[(z + 1) * (N + 1) + x + 1] = sum[z * (N + 1) + x + 1]! + run;
   }
   const cap = (v: number) => Math.max(0, Math.min(N, v));
-  for (let gap = HOUSE.apart as number; gap >= 6; gap--) {
+  for (let gap = HOUSE.apart as number; gap >= HOUSE.least; gap--) {
     let best = Infinity, bx = 0, bz = 0;
     for (let z = 3; z + d < N - 3; z++) for (let x = 3; x + w < N - 3; x++) {
       const W = Math.max(x1, x + w) - Math.min(x0, x) + 4, H = Math.max(z1, z + d) - Math.min(z0, z) + 4;

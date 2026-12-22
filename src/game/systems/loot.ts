@@ -5,6 +5,7 @@ import { Loot, Transform } from '../components.ts';
 import { growth, NIGHT } from '../data/home.ts';
 import { DROPS, ITEM_LEVEL, PICKUP, SLOT_IDS, SLOT_SHARE } from '../data/items.ts';
 import { UNLOCK } from '../data/skills.ts';
+import { answerAll, answers, Ask, ask, forgetAsked, missing, placeOf, REFUSED, SILENT } from '../asked.ts';
 import type { Game, Item, System } from '../game.ts';
 import { Rarity, SkillId, SLOT_COUNT, UiSound } from '../ids.ts';
 import { hasBases, rollItem, slotOf } from '../keepsakes.ts';
@@ -18,15 +19,14 @@ const NEEDS: Partial<Record<EffectId, number>> = { vigilTwin: SkillId.Vigil, snu
 export const CHANGES_SKILL: ReadonlySet<EffectId> = new Set<EffectId>(['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho', 'sureFoot', 'warmHands', 'lateGuest', 'secondCup']);
 
 let lying: Query, news: EventReader | null = null;
-/** Dropping so far: worth gathered, worth needed, how many the dead have dropped, how many in all. */
-let gathered = 0, needed = 0, fromDead = 0, everything = 0;
-/** How much each slot has had tonight, so that the first keepsakes fill the empty places in turn, and whether there is anything to find for it. */
-const slotDrops = new Uint8Array(SLOT_COUNT), ready = new Uint8Array(SLOT_COUNT);
+/** Dropping so far: worth gathered, worth needed. How many have dropped, and for which slots, is in g.home.tonight. */
+let gathered = 0, needed = 0;
+/** Whether there is anything to find for a slot. */
+const ready = new Uint8Array(SLOT_COUNT);
 /** Ids of the bases and cherished things already dealt tonight. Nobody finds the same fork twice in a night. */
 const dealt = new Set<string>();
 /** By floor place: 1 when the player put it there and has not walked away yet. */
 const left = new Uint8Array(64);
-let wantEquip = -1, wantDrop = -1;
 
 const spot = new Float32Array(2);
 
@@ -49,6 +49,7 @@ function pickBase(g: Game, slot: number): ItemBase | null {
 /** A cherished keepsake not yet found tonight, one the player can use now if there is one, for a slot that does not already hold one if possible, and not one she still has from another night. */
 function makeCherished(g: Game, level: number, sure: boolean): Item | null {
   let best: CherishedItem | null = null, bestScore = -1e9;
+  const slotDrops = g.home.tonight.slots;
   for (let i = 0; i < CHERISHED.length; i++) {
     const c = CHERISHED[i]!, needs = NEEDS[c.effect], slot = slotOf(c);
     if (dealt.has(c.id)) continue;
@@ -69,14 +70,15 @@ function makeCherished(g: Game, level: number, sure: boolean): Item | null {
   return rollItem(g.rng, best, Rarity.Cherished, level);
 }
 function owns(g: Game, id: string): boolean {
-  const { equipped, bag, stash } = g.ps, same = (it: Item | null) => it !== null && it.base === id; // alloc-ok: a few times in a run
-  return equipped.some(same) || bag.some(same) || stash.some(same); // alloc-ok: a few times in a run
+  const { equipped, bag, stash, floorItems } = g.ps, { soldBack, bundle } = g.home, same = (it: Item | null) => it !== null && it.base === id; // alloc-ok: a few times in a run
+  return equipped.some(same) || bag.some(same) || stash.some(same) || floorItems.some(same) || soldBack.some(same) || (bundle !== null && bundle.items.some(same)); // alloc-ok: a few times in a run
 }
 /** Makes the cherished keepsake with a given effect. For tests and for a debug key. */
 export function cherishedWith(g: Game, effect: EffectId, level = 1): Item { return rollItem(g.rng, CHERISHED.find((c) => c.effect === effect)!, Rarity.Cherished, level); }
 
 /** The slot that needs something most: an empty one that has had nothing, then the weakest worn for its kind, with some luck in it. */
 function pickSlot(g: Game): number {
+  const slotDrops = g.home.tonight.slots;
   let best = 0, bestNeed = -Infinity;
   for (let s = 0; s < SLOT_COUNT; s++) {
     if (!ready[s]) continue;
@@ -91,16 +93,17 @@ function pickSlot(g: Game): number {
 
 /** Drops one keepsake at (x, z). `level` is that of a first night; later ones add to it. Its rarity is at least `minRarity`; the pacing of the run may raise it. Returns the loot entity or -1. */
 export function dropLoot(g: Game, x: number, z: number, level: number, minRarity: number): number {
+  const { tonight } = g.home;
   let rarity: number = g.rng.chance(DROPS.cherished) ? Rarity.Cherished : g.rng.chance(DROPS.kept) ? Rarity.Kept : Rarity.Plain;
-  if (everything < DROPS.neverPlain) rarity = Math.max(rarity, Rarity.Kept);
-  const sure = DROPS.cherishedAt.includes(everything + 1);
+  if (tonight.found < DROPS.neverPlain) rarity = Math.max(rarity, Rarity.Kept);
+  const sure = DROPS.cherishedAt.includes(tonight.found + 1);
   if (sure) rarity = Rarity.Cherished;
   rarity = Math.max(rarity, minRarity);
   const lv = Math.max(1, Math.round(level)) + NIGHT.items * growth(g.home.night);
   let item = rarity === Rarity.Cherished ? makeCherished(g, lv, sure) : null;
   if (!item) item = rollItem(g.rng, pickBase(g, pickSlot(g)) ?? ITEMS[0]!, Math.min(rarity, Rarity.Kept), lv);
   const e = lay(g, item, x, z, true);
-  if (e >= 0) { everything++; slotDrops[item.slot] = slotDrops[item.slot]! + 1; }
+  if (e >= 0) { tonight.found++; tonight.slots[item.slot] = tonight.slots[item.slot]! + 1; g.home.saveVersion++; }
   return e;
 }
 
@@ -136,26 +139,21 @@ function pickUp(g: Game, e: number): boolean {
   return true;
 }
 
-function applyCommands(g: Game) {
-  const { ps } = g;
-  if (ps.dead) wantEquip = wantDrop = -1;
-  if (wantEquip >= 0) {
-    const item = ps.bag[wantEquip];
-    if (item) {
-      const worn = ps.equipped[item.slot]!;
-      ps.equipped[item.slot] = item;
-      if (worn) ps.bag[wantEquip] = worn; else ps.bag.splice(wantEquip, 1); // alloc-ok: only when something is put on
-      ps.itemsVersion++;
-      refreshStats(g);
-      g.events.emit(Ev.Ui, -1, -1, UiSound.Equip);
-    }
-    wantEquip = -1;
+/** Puts something from the bag on, or leaves it where she stands. */
+function answer(g: Game, what: number, a: number, _b: number, _c: number, uid: number): number {
+  const { ps } = g, i = placeOf(ps.bag, a, uid);
+  if (i < 0) return missing(uid);
+  const item = ps.bag[i]!;
+  if (what === Ask.Equip) {
+    const worn = ps.equipped[item.slot]!;
+    ps.equipped[item.slot] = item;
+    if (worn) ps.bag[i] = worn; else ps.bag.splice(i, 1); // alloc-ok: only when something is put on
+    refreshStats(g);
+    return UiSound.Equip;
   }
-  if (wantDrop >= 0) {
-    const item = ps.bag[wantDrop];
-    if (item && g.player >= 0 && lay(g, item, Transform.x[g.player]!, Transform.z[g.player]!, false) >= 0) { ps.bag.splice(wantDrop, 1); ps.itemsVersion++; } // alloc-ok: only when something is put down
-    wantDrop = -1;
-  }
+  if (g.player < 0 || lay(g, item, Transform.x[g.player]!, Transform.z[g.player]!, false) < 0) return REFUSED;
+  ps.bag.splice(i, 1); // alloc-ok: only when something is put down
+  return SILENT;
 }
 
 export const lootSystem: System = {
@@ -163,26 +161,26 @@ export const lootSystem: System = {
   init(g) {
     lying = g.world.query(Transform, Loot);
     news = g.events.reader();
-    gathered = 0; fromDead = 0; everything = 0; needed = DROPS.every[0]!;
-    slotDrops.fill(0); dealt.clear(); left.fill(0);
+    gathered = 0; needed = DROPS.every[Math.min(g.home.tonight.fromDead, DROPS.every.length - 1)]!;
+    dealt.clear(); left.fill(0);
     for (let s = 0; s < SLOT_COUNT; s++) ready[s] = hasBases(s) ? 1 : 0;
-    wantEquip = wantDrop = -1;
-    g.commands.equip = (i) => { wantEquip = i; };
-    g.commands.drop = (i) => { wantDrop = i; };
+    forgetAsked(); answers(answer, Ask.Equip, Ask.Drop);
+    g.commands.equip = (i, uid) => ask(Ask.Equip, i, 0, 0, uid);
+    g.commands.drop = (i, uid) => ask(Ask.Drop, i, 0, 0, uid);
   },
   step(g, dt) {
-    applyCommands(g);
-    const { events: ev, ps } = g, r = news;
+    answerAll(g);
+    const { events: ev, ps } = g, { tonight } = g.home, r = news;
     while (r && r.next()) {
       const i = r.i;
       if (ev.type[i] !== Ev.Death || ev.a[i] === g.player) continue;
       const worth = DROPS.worth[ev.c[i]!] ?? 0;
-      if (worth <= 0 || fromDead >= DROPS.most) continue;
+      if (worth <= 0 || tonight.fromDead >= DROPS.most) continue;
       gathered += worth;
       if (gathered < needed) continue;
       gathered -= needed;
-      fromDead++;
-      needed = DROPS.every[Math.min(fromDead, DROPS.every.length - 1)]! * g.rng.range(1 - DROPS.jitter, 1 + DROPS.jitter);
+      tonight.fromDead++;
+      needed = DROPS.every[Math.min(tonight.fromDead, DROPS.every.length - 1)]! * g.rng.range(1 - DROPS.jitter, 1 + DROPS.jitter);
       dropLoot(g, ev.x[i]!, ev.z[i]!, levelOf(g), Rarity.Plain);
     }
     if (g.player < 0 || ps.dead) return;

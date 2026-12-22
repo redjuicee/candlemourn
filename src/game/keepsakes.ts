@@ -35,13 +35,15 @@ const scoreOf = (affixes: readonly Affix[], effect: string | null) =>
 const isCherished = (b: ItemBase): b is CherishedItem => 'effect' in b;
 export const slotOf = (b: ItemBase) => SLOT_IDS.indexOf(b.slot);
 
+/** The number of the last thing made. */
+let made = 0;
 /** Puts an item together from what makes it that one: also how a save is read. Name, texts and score follow from it. */
 export function buildItem(base: ItemBase, level: number, stats: readonly AffixId[], first: number[], steps = 0, changed = 0): Item {
   const affixes = stats.map((s, i) => line(s, first[i]!, steps)), special = isCherished(base) ? base : null;
   const rarity = special ? Rarity.Cherished : stats.length > 1 ? Rarity.Kept : Rarity.Plain;
   return {
     name: rarity === Rarity.Kept ? keptName(base.name, stats[1]!, stats[2]) : base.name, slot: slotOf(base), rarity, level, line: base.flavour,
-    affixes, effect: special ? special.effect : null, effectText: special ? special.effectText : '', score: scoreOf(affixes, special ? special.effect : null), base: base.id, steps, changed, first,
+    affixes, effect: special ? special.effect : null, effectText: special ? special.effectText : '', score: scoreOf(affixes, special ? special.effect : null), base: base.id, uid: ++made, steps, changed, first,
   };
 }
 

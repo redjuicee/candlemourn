@@ -35,7 +35,7 @@ export function tallowed(g: Game, e: number) {
   // How far the body reaches past the player's skin decides, not the exact place it was given.
   if (Mind.direct[e] && !ctx.playerDead) {
     const facingIt = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(ctx.px - x, ctx.pz - z)));
-    if (d < s.attack.reach - 0.3 && ctx.time > Brain.cd0[e]! && facingIt < 0.35 && takeToken(e)) return swipe(g, e);
+    if (d < s.attack.reach - 0.3 && (ctx.lull || ctx.time > Brain.cd0[e]!) && facingIt < 0.35 && takeToken(e)) return swipe(g, e);
     if (d > 2.3 && d < s.attack2.reach - 0.25 && ctx.time > Brain.cd1[e]! && facingIt < 0.25 && roomToFall(g, e, x, z) && takeToken(e)) return lunge(g, e);
   }
 

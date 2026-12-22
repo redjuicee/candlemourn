@@ -55,7 +55,9 @@ export const ctx = {
   px: 0, pz: 0, pr: 0.4, pvx: 0, pvz: 0, fx: 0, fz: 1,
   /** Reach of her light, and how far from her the hounds go round. */
   lantern: 9, orbit: 9, playerDead: false,
-  tokens: 0, maxTokens: CROWD.tokens as number, nextStart: 0, nextLob: 0, rushers: 0,
+  tokens: 0, maxTokens: CROWD.tokens as number, nextStart: 0,
+  /** Nobody has raised a hand for a while, though enough of them stand round her. */
+  lull: false, nextLob: 0, rushers: 0,
   /** The planted candle that draws the weak, if one burns. */
   lure: false, lureX: 0, lureZ: 0,
   houndsAfraid: false, slowWax: false, itemsSeen: -1,
@@ -92,11 +94,15 @@ export function readWorld(g: Game, dt: number, zones: Query, brains: Query) {
     }
   }
   c.tokens = 0; c.rushers = 0;
+  let close = 0;
   for (let i = 0; i < brains.count; i++) {
     const e = brains.ids[i]!;
     if (Brain.token[e]) c.tokens++;
+    if (Brain.state[e] === S.Hunt && Mind.dist[e]! < CROWD.closeBy) close++;
     if (Brain.state[e] === S.Rush || Brain.state[e] === S.Baulk) c.rushers++;
   }
+  // `nextStart` is `gap` after the last one began.
+  c.lull = close >= CROWD.many && c.tokens === 0 && g.time > c.nextStart - CROWD.gap + CROWD.lull;
   c.lure = false;
   for (let i = 0; i < zones.count; i++) {
     const z = zones.ids[i]!;

@@ -29,7 +29,7 @@ function firstFight(seed: number, size: number) {
   for (let i = 0; i < 240; i++) s.step(STEP);
   const r = g.events.reader();
   while (r.next()) { /* what came before does not count */ }
-  const log = { d, seed, swings: [] as Swing[], moved: [] as { step: number; e: number; x: number; z: number; far: number; heavy: boolean }[], stopRun: 0, stopRunMost: 0, stopWindow: 0, striking: 0, starts: [] as number[], hidden: [] as string[], idle: 0, idleMost: 0, quiet: 0, quietMost: 0, overlap: 0, spread: 0, staggers: 0, kills: 0, steps: 0, walkedOn: -1 };
+  const log = { d, seed, swings: [] as Swing[], moved: [] as { step: number; e: number; x: number; z: number; far: number; heavy: boolean }[], stopRun: 0, stopRunMost: 0, stopWindow: 0, striking: 0, starts: [] as number[], hidden: [] as string[], idle: 0, idleMost: 0, idleHand: 0, idleHandMost: 0, quiet: 0, quietMost: 0, overlap: 0, spread: 0, staggers: 0, kills: 0, steps: 0, walkedOn: -1 };
   const stops: number[] = [], inReach: number[] = [];
   let aimed = false;
   for (let i = 0; i < 60 * 30; i++) {
@@ -73,7 +73,10 @@ function firstFight(seed: number, size: number) {
     const reach = best >= 0 && bd - Motion.radius[best]! <= REAP.start;
     inReach.push(reach ? 1 : 0);
     const last = log.swings[log.swings.length - 1];
-    log.idle = reach && (!last || i - last.step - last.stopped > REAP.total[last.swing]! / STEP) ? log.idle + 1 : 0; log.idleMost = Math.max(log.idleMost, log.idle);
+    const still = reach && (!last || i - last.step - last.stopped > REAP.total[last.swing]! / STEP), there = best >= 0 && Math.hypot(Transform.x[best]! - g.input.aimX, Transform.z[best]! - g.input.aimZ) < 0.6;
+    // With the pointer on him she may not wait at all. While the hand is still on its way to him (somebody else walked in from the side), a little longer.
+    log.idle = still && there ? log.idle + 1 : 0; log.idleMost = Math.max(log.idleMost, log.idle);
+    log.idleHand = still ? log.idleHand + 1 : 0; log.idleHandMost = Math.max(log.idleHandMost, log.idleHand);
     // Several of them round her, and none begins anything.
     let round = 0; for (const e of a) if (D(e) < 3.5 && Brain.state[e]! >= S.Hunt) round++;
     log.quiet = round >= 3 && log.starts[log.starts.length - 1] !== i ? log.quiet + 1 : 0; log.quietMost = Math.max(log.quietMost, log.quiet);
@@ -106,12 +109,12 @@ test('a click on somebody within reach is a swing in under 50 ms', () => {
 
 test('holding the button through the first packs: rhythm, weight, and nobody left standing', () => {
   const lines: string[] = [];
-  for (const [seed, size] of [[1, 6], [2, 6], [3, 6], [4, 7], [5, 7], [6, 8], [7, 6], [8, 8]] as const) {
+  for (const [seed, size] of [[1, 6], [2, 6], [3, 6], [4, 7], [5, 7], [6, 8], [7, 6], [8, 8], [10, 6], [11, 6], [17, 6], [19, 6]] as const) {
     const o = firstFight(seed, size), at = `seed ${seed}`;
     assert.ok(o.swings.length > 6 && o.kills >= size - 2, `${at}: ${o.swings.length} swings, ${o.kills} finished`);
     // The damage falls on the step in which the clip shows the blade passing.
     for (const w of o.swings) if (w.hit >= 0) assert.ok(Math.abs((w.hit + 1) * STEP - REAP.contact[w.swing]!) <= STEP + 1e-6, `${at}: swing ${w.swing} lands ${w.hit + 1} steps in`);
-    assert.ok(o.idleMost <= 6, `${at}: ${o.idleMost} steps with somebody in reach and no swing`);
+    assert.ok(o.idleMost <= 6, `${at}: ${o.idleMost} steps with somebody in reach and no swing`); assert.ok(o.idleHandMost <= 12, `${at}: ${o.idleHandMost} steps until the hand was there`);
     // A stop is short, and they do not add up.
     assert.ok(o.stopRunMost <= 6, `${at}: ${o.stopRunMost} steps of hit-stop in a row`); assert.ok(o.stopWindow <= 0.17, `${at}: ${(o.stopWindow * 100).toFixed(0)}% of two seconds standing still`);
     // Every blow moves somebody, a heavy one plainly.

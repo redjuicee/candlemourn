@@ -12,6 +12,7 @@ import { Fighter, Health, Loot, Transform } from '../../src/game/components.ts';
 import { OSMER_STATS } from '../../src/game/data/enemies.ts';
 import { CHANGE, DEATH, NIGHT, PENNIES, STRENGTHEN, TRADE } from '../../src/game/data/home.ts';
 import { DROPS } from '../../src/game/data/items.ts';
+import { answerAll } from '../../src/game/asked.ts';
 import { STEP, Where, type Game, type Item } from '../../src/game/game.ts';
 import { NpcId, SLOT_COUNT } from '../../src/game/ids.ts';
 import { buyPrice, sellPrice, strengthenPrice } from '../../src/game/keepsakes.ts';
@@ -58,7 +59,7 @@ export function campaign(who: string, seed: number, nights: number): Night[] {
     let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
 
     /** One request, answered at once, and what it did to her purse. */
-    const now = (what: () => void) => { const had = ps.pennies; what(); tradeSystem.step(g, 0); return ps.pennies - had; };
+    const now = (what: () => void) => { const had = ps.pennies; what(); answerAll(g); tradeSystem.step(g, 0); return ps.pennies - had; };
     const wear = (i: number) => { const it = ps.bag[i]!, old = ps.equipped[it.slot] ?? null; ps.equipped[it.slot] = it; if (old) ps.bag[i] = old; else ps.bag.splice(i, 1); ps.itemsVersion++; };
     const atHome = () => {
       Health.hp[g.player] = Health.max[g.player]!; ps.chrism = Math.max(ps.chrism, ps.chrismMax);
