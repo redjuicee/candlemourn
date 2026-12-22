@@ -117,6 +117,8 @@ export const CROWD = {
   tokens: 4, tokensWithOsmer: 2,
   /** Least time between two of them starting, so that blows come as a rattle and not as one clap. */
   gap: 0.14,
+  /** When this many hunt her within `closeBy` metres and none has begun a blow for `lull` seconds, the next one does not wait for its rest to be over. Else those she knocked back together all catch their breath together. */
+  many: 3, closeBy: 3.5, lull: 1.2,
   /** Rings of standing places round the player: distance and how many. */
   ringRadius: [1.32, 2.2, 3.15, 4.15], ringCount: [8, 14, 19, 25],
   /** Seconds between two rounds of handing out places. */
