@@ -32,3 +32,6 @@ def bricks():
 
 
 LAYERS = ['slab', 'brick', 'trim', 'rough', 'wax', 'iron', 'wood', 'cloth_bone']
+
+# What only the Weir has, in a second set of files (weir_*.ktx2) that the game puts behind the first: numbers 8 to 11.
+WEIR_LAYERS = ['wet', 'tar', 'moss', 'mud']

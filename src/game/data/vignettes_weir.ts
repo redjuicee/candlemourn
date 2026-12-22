@@ -84,8 +84,8 @@ export const WEIR_VIGNETTES: readonly Vignette[] = [
     // Left burning for the ninth boat.
     id: 'nets_lamp', place: 'nets', w: 6, d: 5, against: 'wall', required: true, keepClear: true, inscription: 'nets_lamp',
     pieces: [
-      { piece: 'vigil_lamp', x: 0, z: 0, rot: 0, lit: false }, { piece: 'sluice', x: -2, z: -1.6, rot: 20 }, { piece: 'net_floats', x: 2, z: -1.7, rot: 0 },
-      { piece: 'oars', x: 0.4, z: -2.35, rot: 0 }, { piece: 'reeds_a', x: 2.7, z: -2.1, rot: 0, scale: 0.6 },
+      { piece: 'vigil_lamp', x: 0, z: 0, rot: 0, lit: false }, { piece: 'sluice', x: -2.2, z: -2.1, rot: 6 }, { piece: 'net_floats', x: 2.4, z: -1.95, rot: 0 },
+      { piece: 'oars', x: 0.4, z: -2.35, rot: 0 }, { piece: 'reeds_a', x: -3.4, z: -2.1, rot: 0, scale: 0.6 },
     ],
     lights: [{ x: 0, y: 3, z: -1.2, kind: 'night', radius: 6, strength: 0.6 }],
   },

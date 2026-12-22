@@ -14,7 +14,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 OUT = os.path.join(HERE, 'out')
-from layout import LAYERS  # noqa: E402
+from layout import LAYERS as COMMON, WEIR_LAYERS  # noqa: E402
+LAYERS = COMMON + WEIR_LAYERS
 
 
 def arg(name, default=None):
@@ -29,7 +30,7 @@ def arg(name, default=None):
 SIZE = [int(a) for a in arg('--size', '960x540').split('x')]
 SAMPLES = int(arg('--samples', '10'))
 NEAR, AO, DOWN = arg('--near'), arg('--ao'), float(arg('--down', '50'))
-kit = {m['name']: m for m in pickle.load(open(f'{OUT}/kit.pkl', 'rb'))}
+kit = {m['name']: m for f in ('kit.pkl', 'kit_weir.pkl') if os.path.exists(f'{OUT}/{f}') for m in pickle.load(open(f'{OUT}/{f}', 'rb'))}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 
