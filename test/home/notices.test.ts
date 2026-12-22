@@ -70,7 +70,8 @@ test('in the house: a click on the board and she walks up to it, picks, and turn
   g.commands.pickNotice(1); r.run(0.1); assert.equal(g.home.picked, -1, 'not from across the room');
   r.go(h.stand[3]!.x, h.stand[3]!.z); click(b.x, b.z, g.world.ref(e)); r.run(5); assert.ok(g.home.reading && g.home.talking === 0 && !g.home.coats); assert.ok(g.home.inside && g.home.passing === 0);
   g.commands.pickNotice(2); r.run(0.1); assert.equal(g.home.picked, 2); g.commands.pickNotice(7); r.run(0.1); assert.equal(g.home.picked, 2); g.commands.pickNotice(-1); r.run(0.1); assert.equal(g.home.picked, -1);
-  g.commands.leave(); r.run(0.1); assert.equal(g.home.reading, false); click(b.x, b.z, g.world.ref(e)); r.run(1); assert.ok(g.home.reading);
+  // The page holds the night still while the board is up, so nothing runs between the answer and turning away.
+  g.commands.pickNotice(1); g.commands.leave(); r.run(0.1); assert.equal(g.home.reading, false); assert.equal(g.home.picked, 1); click(b.x, b.z, g.world.ref(e)); r.run(1); assert.ok(g.home.reading);
   click(h.stand[1]!.x, h.stand[1]!.z); r.run(4); assert.equal(g.home.reading, false);
 });
 

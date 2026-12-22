@@ -112,7 +112,7 @@ export function candleOut(g: Game) {
 // ------------------------------------------------------------------------------------ the night
 
 const KINDNESS_COUNTS: readonly string[] = KINDNESS_IDS.map((id) => `kindness.${id}`);
-let news: EventReader | null = null, wanted = -9;
+let news: EventReader | null = null;
 
 /** What a notice lays down beside a lamp as it catches: good things on top of the rest, or, where nobody leaves kindnesses, something cherished. */
 function atLamp(g: Game, x: number, z: number) {
@@ -127,8 +127,9 @@ function atLamp(g: Game, x: number, z: number) {
 export const noticeSystem: System = {
   name: 'notices',
   init(g) {
-    news = g.events.reader(); wanted = -9;
-    g.commands.pickNotice = (i) => { wanted = i; };
+    news = g.events.reader();
+    // At once: the night stands still while the board is read, and by its next step she has turned away.
+    g.commands.pickNotice = (i) => { const { home } = g; if (home.reading && Number.isInteger(i) && i >= -1 && i < home.board.length) { home.picked = i; home.saveVersion++; } };
     if (g.home.board.length === 0) { g.home.board = writeBoard(g); g.home.picked = -1; g.home.saveVersion++; }
   },
   step(g) {
@@ -144,9 +145,5 @@ export const noticeSystem: System = {
     }
     // A sitting is taken up again where it was left, with what she has learned since; and one can still begin on the last page.
     run.level = ps.level; run.xp = ps.xp;
-    if (wanted !== -9) {
-      if (home.reading && Number.isInteger(wanted) && wanted >= -1 && wanted < home.board.length) { home.picked = wanted; home.saveVersion++; }
-      wanted = -9;
-    }
   },
 };
