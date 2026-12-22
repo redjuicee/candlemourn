@@ -1,7 +1,7 @@
 // One whole visit in the real page, with a real mouse and keyboard: the title, a walk, a kill, a lamp, the
 // door home, buying, selling, strengthening, the cupboard, out again, a death, fetching what fell, a reload
 // that finds everything kept, Osmer, the next night by the fire, and beginning again from nothing.
-//   npx vite build && node bench/journey.mjs [--webgpu] [--seed 3] [--w 960 --h 540] [--dist dist] [--shots DIR]
+//   npx vite build && node bench/journey.mjs [--webgpu] [--seed 3] [--w 960 --h 540] [--dist dist] [--shots DIR] [--from Osmer]
 // Only to save time, and said here: she is set down near places far apart, the dead near her are nearly
 // finished beforehand and those far off taken away, Osmer is brought low, and she is given pennies. Every press, click and step is a player's.
 // Without a graphics card a picture takes a good part of a second, so only a few a second are drawn; the game,
@@ -12,6 +12,7 @@ const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`)
 const W = +opt('w', 960), H = +opt('h', 540), shots = opt('shots', 'bench/out/journey'), began = Date.now();
 fs.mkdirSync(shots, { recursive: true });
 const site = await serve(opt('dist', 'dist')), browser = await launch(!gpu), page = await browser.newPage({ viewport: { width: W, height: H } }), log = [], done = [];
+page.setDefaultTimeout(120000);
 page.on('pageerror', (e) => log.push(`exception: ${e.stack ?? e}`)); page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) log.push(m.text().slice(0, 500)); });
 const url = `${site.url}?tier=low&scale=0.3&seed=${opt('seed', 3)}${gpu ? '' : '&webgl'}`;
 
@@ -52,7 +53,7 @@ const walk = async (x, z, near, seconds, stop = () => false) => {
       const s = await look(); if (stop(s)) return s;
       if (Math.hypot(s.x - x, s.z - z) < near) return s;
       if (over(s)) throw new Error(`could not get to ${x.toFixed(1)}, ${z.toFixed(1)} in ${seconds} s, stands at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} in ${s.place}`);
-      const { foe, way } = await page.evaluate(([x, z, easy]) => { if (easy) window.J.weaken(7); return { foe: window.J.foes(3.4)[0], way: window.J.way(x, z) }; }, [x, z, done.includes('a kill')]);
+      const { foe, way } = await page.evaluate(([x, z, easy]) => { if (easy) window.J.weaken(7); return { foe: window.J.foes(3.4)[0], way: window.J.way(x, z) }; }, [x, z, done.includes('a kill') || !!from]);
       if (foe) await point(foe.x, 0.8, foe.z); else { const d = Math.hypot(way[0] - s.x, way[1] - s.z) || 1, k = Math.min(1, 5 / d); await point(s.x + (way[0] - s.x) * k, 0, s.z + (way[1] - s.z) * k); }
       if (!down) { await page.mouse.down(); down = true; } else await wait(40);
     }
@@ -72,13 +73,13 @@ const clear = async (r, seconds = 40) => {
 };
 /** A press on something of the interface, where it really is. Fails when something else lies on top. */
 const press = async (css, n = 0, button = 'left') => {
-  const el = page.locator(css).nth(n); await el.waitFor({ state: 'visible', timeout: 15000 });
+  const el = page.locator(css).nth(n); await el.waitFor({ state: 'visible', timeout: 60000 });
   await el.scrollIntoViewIfNeeded(); await wait(250);
   const at = await el.evaluate((e) => { const b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2, top = document.elementFromPoint(x, y); return { x, y, ok: !!top && (e.contains(top) || top.contains(e)), top: top && `${top.tagName}.${top.className}` }; });
   need(at.ok, `${css} is covered by ${at.top}`);
   await page.mouse.move(at.x, at.y); await wait(60); await page.mouse.down({ button }); await wait(60); await page.mouse.up({ button });
 };
-const talk = async (n, page_) => { const p = await page.evaluate((n) => window.candlemourn.g.dungeon.home.people[n], n); await click(p.x, 1, p.z); await until(`standing with person ${n}`, (s) => s.talking === n, 25); await page.locator(`.${page_}.on`).waitFor({ state: 'visible', timeout: 5000 }); await wait(350); };
+const talk = async (n, page_) => { const p = await page.evaluate((n) => window.candlemourn.g.dungeon.home.people[n], n); await click(p.x, 1, p.z); await until(`standing with person ${n}`, (s) => s.talking === n, 25); await page.locator(`.${page_}.on`).waitFor({ state: 'visible', timeout: 60000 }); await wait(350); };
 const leave = async () => { await page.keyboard.press('Escape'); await until('talking to nobody', (s) => s.talking === 0); await wait(200); };
 const loaded = async () => {
   await page.waitForFunction(() => window.candlemourn || window.__cmError, null, { timeout: 150000, polling: 100 }); const bad = await page.evaluate(() => window.__cmError); need(!bad, `did not start: ${bad}`);
@@ -86,7 +87,8 @@ const loaded = async () => {
 };
 const goIn = async () => { await loaded(); await page.locator('button.start').waitFor({ state: 'visible', timeout: 90000 }); await wait(500); await press('button.start'); return until('the game going on', (s) => s.t > 0.4, 30); };
 const same = (p, q, keys) => { for (const k of keys) need(JSON.stringify(p[k]) === JSON.stringify(q[k]), `${k} was ${JSON.stringify(p[k])} and is ${JSON.stringify(q[k])}`); };
-const part = async (name, f) => { const t = Date.now(); if (log.length) throw new Error(`before "${name}": ${log[0]}`); const r = await f(); done.push(name); console.log(`pass  ${name.padEnd(34)} ${((Date.now() - t) / 1000).toFixed(1).padStart(5)} s${typeof r === 'string' ? `  ${r}` : ''}`); };
+const from = opt('from'); let skipping = !!from;
+const part = async (name, f) => { if (name.startsWith(from ?? ' ')) skipping = false; if (skipping && name !== 'the title, and in') return; const t = Date.now(); if (log.length) throw new Error(`before "${name}": ${log[0]}`); const r = await f(); done.push(name); console.log(`pass  ${name.padEnd(34)} ${((Date.now() - t) / 1000).toFixed(1).padStart(5)} s${typeof r === 'string' ? `  ${r}` : ''}`); };
 
 let failed = '', kept = null, spot = null;
 try {
@@ -138,16 +140,16 @@ try {
     }
     await until('his question', (s) => s.state === 'naming', 20);
   });
-  await part('the name, and the candle', async () => { await page.locator('.naming.offered').waitFor({ state: 'attached', timeout: 40000 }); await wait(700); await shot('13-name'); await press('.naming .word'); await page.locator('.naming.ready').waitFor({ state: 'attached', timeout: 60000 }); await wait(300); await press('.naming .putout'); await until('the end', (s) => s.state === 'ended', 20); });
+  await part('the name, and the candle', async () => { await page.locator('.naming.offered').waitFor({ state: 'attached', timeout: 240000 }); await wait(700); await shot('13-name'); await press('.naming .word'); await page.locator('.naming.ready').waitFor({ state: 'attached', timeout: 240000 }); await wait(300); await press('.naming .putout'); await until('the end', (s) => s.state === 'ended', 20); });
   await part('the last page, and another night', async () => {
     for (let i = 0; i < 400 && !(await page.locator('.ending .ways button').count()); i++) { await page.mouse.move(W / 2, H / 2); await page.mouse.down(); await page.mouse.up(); await wait(200); }
-    await wait(500); await shot('14-ledger'); const s = await look(); need(s.done === 1, 'the night does not count'); await Promise.all([page.waitForEvent('load', { timeout: 60000 }), press('.ending .ways button.main')]);
+    await wait(500); await shot('14-ledger'); const s = await look(); need(s.done === 1, 'the night does not count'); await Promise.all([page.waitForEvent('load', { timeout: 120000 }), press('.ending .ways button.main')]);
     await loaded(); const e = await until('the second night', (e) => e.t > 0.5, 60); need(e.night === 2 && e.inside && !(await page.locator('button.start').count()), `night ${e.night}, inside ${e.inside}`); same(s, e, ['pennies', 'worn', 'bag', 'stash']); await wait(800); await shot('15-second-night');
   });
   await part('from the fire to the first stair', async () => { const d = await page.evaluate(() => window.candlemourn.g.dungeon.home.door); await click(d.x, 1, d.z); const s = await until('the stair', (s) => !s.inside, 25), at = await page.evaluate(() => window.candlemourn.g.dungeon.start); need(Math.hypot(s.x - at.x, s.z - at.z) < 3, 'not at the first stair'); });
   await part('begin again from nothing', async () => {
     await page.keyboard.press('Escape'); await page.locator('.menu.on').waitFor({ state: 'visible' }); await press('.menu .front button.item', 1); const b = '.menu .settings section button.item';
-    await press(b); await press(b); await Promise.all([page.waitForEvent('load', { timeout: 60000 }), press(b)]);
+    await press(b); await press(b); await Promise.all([page.waitForEvent('load', { timeout: 120000 }), press(b)]);
     const s = await goIn(); need(s.night === 1 && s.pennies === 0 && !s.bag.length && !s.stash.length && !s.worn.some(Boolean) && !s.inside, `something was kept: ${JSON.stringify(s)}`);
   });
   if (log.length) throw new Error(log[0]);
