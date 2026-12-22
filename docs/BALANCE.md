@@ -163,3 +163,12 @@ They only write `g.input` and call `g.commands`. They act on what a person could
 First night, seeds 1 to 4, average and good player, one kindness at random at each lamp against none (`--gifts none`): the night is 1 to 13% shorter (6% on average over the five classes), Osmer 8 to 28% shorter (18% on average). Four seeds are few: differences of a few percent between classes mean nothing.
 
 Each was also tried alone against twenty Tallowed and against one big body that stands still, in the empty room. What came out far ahead was cut: Chestnuts 16 to 12, Small Lights 14 to 10 a second, Somebody at the Window 24 to 18, the dog 11 to 9, Full Circles comes back with three quarters. Soup went from 8 health to 15. That test says nothing about kindnesses for skills its simple player does not use.
+
+## Gifts, notices, the well-remembered and sittings, one by one
+
+Main 2ee98c0, before the Weir and the trade. `tries.ts` plays the same fifth night with one thing changed, against the same seeds unchanged; `economy.ts --sit 16` plays three nights and then on down. Four seeds a sitting, 8 to 16 a night: differences under 5% mean nothing.
+
+- **A sitting.** Choosing the best kindnesses or the worst doesn't change how many candles she lasts, only how long each takes: a good Mourner 78 or 188 minutes for 11 candles, Osmer up to 22 minutes. Health that grows faster than damage makes the end long, not hard. With `SITTING.each` 1.37 health, 1.42 damage, 1.4 boss: average players last 5 to 8.5 candles and 38 to 61 minutes, good ones 10 to 13 and 61 to 102, by class; a boss takes under 4 minutes but for the very last ones.
+- **Kindnesses.** Taken once, Small Lights, Two of You and Somebody at the Window shorten a night by 11 to 16% and Osmer by 13 to 19%; the other good ones by 5 to 8%. No pair does more than its two parts. Two Cups gives nothing: a pick now for one more at the next lamp. For a careless player the coat, bread, flask, First One Free and soup cut the times she goes out by half or more.
+- **Notices.** Thin Skin makes the night a fifth shorter for anybody who dodges. Back by Midnight has no upper end: started early, three careless nights of twelve never finished. Short of Oil, Unwell Lamps and Big Family cost the average player nothing; Keep Your Voice Down and the dogs cost more than their one candle.
+- **The well-remembered.** No blow over 10% of health without half a second's warning. The one who left the stove on costs two to four times the health of any other, and is still rarely the end of anybody.
