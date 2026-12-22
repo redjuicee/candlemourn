@@ -1,0 +1,63 @@
+"""Builds the dungeon kit and packs it: python3 tools/art/kit.py [piece ...]
+
+All pieces by default; with names, only those are rebuilt into tools/art/out for looking at.
+Set-up: pip install bpy==5.3.1 numpy scipy Pillow. The same input always gives the same file."""
+import os
+import pickle
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import mesh  # noqa: E402
+from kit_stone import STONE  # noqa: E402
+try:
+    from kit_props import PROPS  # noqa: E402
+except ImportError:
+    PROPS = []
+
+OUT = os.path.join(HERE, 'out')
+DST = os.path.join(HERE, '..', '..', 'public', 'assets', 'kit.glb')
+LIMIT = dict(floor_a=120, floor_b=120, floor_c=120, floor_grate=200, wall_a=700, wall_b=700, wall_c=700, wall_low=400, wall_arch=900, wall_niches=1200,
+             corner=400, corner_low=400, pillar=1200, pillar_broken=900, arch=1200, gate=600, stairs=400, brazier=500, vigil_lamp=1500, candles_a=300,
+             candles_b=300, candles_c=300, candelabrum=600, wall_torch=300, sarcophagus=900, sarcophagus_open=900, mould_rack=900, vat=700, bell_fallen=900,
+             bench=300, lectern=300, table=300, rubble_a=400, rubble_b=400, chain=300, drip_a=300, drip_b=300, chest=600, chest_open=600, shoes=200,
+             great_candle=5000, banner=200, bones=300, crate=300, barrel=300)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    want = sys.argv[1:]
+    cache = f'{OUT}/kit.pkl'
+    have = {m['name']: m for m in pickle.load(open(cache, 'rb'))} if want and os.path.exists(cache) else {}
+    built = {}
+    for make in STONE + PROPS:
+        t = time.time()
+        p = make() if not want else None
+        if p is None:
+            p = make()
+            if not any(p.name == w or w.endswith('*') and p.name.startswith(w[:-1]) for w in want):
+                if p.name in have:
+                    built[p.name] = have[p.name]
+                continue
+        m = p.finish()
+        built[p.name] = m
+        lo, hi = m['pos'].min(0), m['pos'].max(0)
+        n = len(m['idx'])
+        warn = '  OVER' if n > LIMIT[p.name] else ''
+        print(f"{p.name:17s} {n:5d}/{LIMIT[p.name]:4d} tris {len(m['pos']):5d} verts  x {lo[0]:.2f}..{hi[0]:.2f}  y {lo[1]:.2f}..{hi[1]:.2f}  z {lo[2]:.2f}..{hi[2]:.2f}"
+              f"  ao {m['col'][:, 0].mean():.2f}  {len(p.flames)} flames  {time.time() - t:.1f}s{warn}", flush=True)
+    done = list(built.values())
+    pickle.dump(done, open(cache, 'wb'))
+    if not want:
+        missing = set(LIMIT) - set(built)
+        if missing:
+            print('missing:', *sorted(missing))
+        raw = f'{OUT}/kit_raw.glb'
+        mesh.write_glb(raw, done)
+        subprocess.run(['node', os.path.join(HERE, '..', 'pack.mjs'), raw, os.path.abspath(DST)], check=True)
+
+
+if __name__ == '__main__':
+    main()
