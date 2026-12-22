@@ -20,12 +20,12 @@ export const notice = (condition: ConditionId, pay: PayId = 'pennies', slot = -1
 /** A save that is on night `n` with a notice, or without one. */
 export function savedNight(n: number, taken: Notice | null = null, cls = 0): Save { const s = newSave(cls); s.night = n; s.nightsDone = n - 1; s.candles = [n - 1, 0, 0]; s.run.notice = taken; return s; }
 
-export function night(save: Save | null, seed = 5) {
+export function night(save: Save | null, seed = 5, area = 0) {
   for (const c of Object.values(C)) if (typeof c === 'object' && 'clear' in c) for (let e = 0; e < MAX_ENTITIES; e++) c.clear(e);
-  let d = laid.get(seed);
-  if (!d) { d = generate(seed); laid.set(seed, d); }
+  let d = laid.get(seed * 8 + area);
+  if (!d) { d = generate(seed, area); laid.set(seed * 8 + area, d); }
   // Gates open and shut in it.
-  const own: DungeonData = { ...d, tile: d.tile.slice(), blocked: d.blocked.slice(), opaque: d.opaque.slice() };
+  const own: DungeonData = { ...d, tile: d.tile.slice(), blocked: d.blocked.slice(), opaque: d.opaque.slice(), ...(d.veil ? { veil: d.veil.slice() } : {}) };
   const g = newGame(own, createLocalNav(own), seed, save), sim = new Simulation(g, systems);
   sim.init();
   const all = g.world.query(Fighter, H), news = g.events.reader();

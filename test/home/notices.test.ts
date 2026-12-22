@@ -10,7 +10,7 @@ import { S } from '../../src/game/enemies/mind.ts';
 import { spawnEnemy } from '../../src/game/enemies/index.ts';
 import { deadPower, isBig, lateness } from '../../src/game/foes.ts';
 import { Button } from '../../src/game/game.ts';
-import { AreaId, ModelId, Rarity, SkillId } from '../../src/game/ids.ts';
+import { AREA_KEYS, MODEL_FILES, AreaId, ModelId, Rarity, SkillId } from '../../src/game/ids.ts';
 import { fits, treasuresOf } from '../../src/game/keepsakes.ts';
 import { fireMul, refreshStats } from '../../src/game/player/state.ts';
 import { goingOn, nextNight, taken } from '../../src/game/save.ts';
@@ -81,7 +81,7 @@ const under = (c: Parameters<typeof notice>[0], n = 4) => { const r = night(save
 const plain = (n = 4) => { const r = night(savedNight(n)); r.leave(); r.run(0.1); return r; };
 /** Everybody who comes in over a night with all lamps lit, by model; those that lead not among them. */
 function census(r: ReturnType<typeof night>) {
-  const count = new Array<number>(8).fill(0), seen = new Set<number>(); r.g.ps.godMode = true;
+  const count = new Array<number>(MODEL_FILES.length).fill(0), seen = new Set<number>(); r.g.ps.godMode = true;
   const look = () => { for (const e of r.foes()) if (!seen.has(r.g.world.ref(e))) { seen.add(r.g.world.ref(e)); if (!r.g.world.has(e, Elite)) count[Model.id[e]!]!++; } };
   for (let i = 0; i < 3; i++) { r.light(i, look); r.run(2.5, look); r.calm(); r.run(0.3, look); }
   return { count, all: count.reduce((a, b) => a + b, 0) };
@@ -93,6 +93,16 @@ test('who comes: dogs, a big family, a deep sleep, the ringers', () => {
   assert.ok(dogs.count[3]! > usual.count[3]! * 2.2 && small(dogs) < small(usual) * 0.45, `${dogs.count} of ${usual.count}`); assert.ok(dogs.all < usual.all);
   assert.ok(family.all > usual.all * 1.15 && family.all < usual.all * 1.6, `${family.all} of ${usual.all}`); assert.ok(quiet.all > usual.all * 1.05 && quiet.all < family.all + 5, `${quiet.all}`);
   assert.ok(outing.count[5]! >= usual.count[5]! + 8, `${outing.count[5]} of ${usual.count[5]}`);
+});
+
+test('dogs and an outing at the Weir and in the Long Field: the same, with whoever is small and whoever is big there', () => {
+  for (const [area, small, big] of [[AreaId.Weir, ModelId.Drowned, ModelId.Lockman], [AreaId.Field, ModelId.Gleaner, ModelId.Mower]] as const) {
+    const at = (c?: Parameters<typeof notice>[0]) => { const s = savedNight(4, c ? { ...notice(c), area } : null); s.run.area = area; const r = night(s, 5, area); r.leave(); r.run(0.1); assert.equal(r.g.dungeon.area, area); return census(r); };
+    const usual = at(), dogs = at('dogs'), outing = at('outing');
+    assert.ok(dogs.count[ModelId.Wickhound]! > usual.count[ModelId.Wickhound]! * 2 && dogs.count[small]! < usual.count[small]! * 0.5, `${AREA_KEYS[area]}: ${dogs.count} of ${usual.count}`);
+    assert.ok(outing.count[big]! >= usual.count[big]! + 8, `${AREA_KEYS[area]}: ${outing.count[big]} of ${usual.count[big]}`);
+    for (const c of [usual, dogs, outing]) for (const m of [ModelId.TallowedA, ModelId.TallowedB, ModelId.Chandler, ModelId.Tollman]) assert.equal(c.count[m], 0, 'one of the abbey\'s');
+  }
 });
 
 test('everybody who was anybody: twice as many are remembered; and in the third hall there is always one', () => {
