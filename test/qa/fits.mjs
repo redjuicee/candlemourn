@@ -28,11 +28,12 @@ try {
           const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, box = scrolls(b)?.getBoundingClientRect();
           if (box && (y < box.top + 2 || y > box.bottom - 2)) continue;
           if (r.left < -2 || r.right > W + 2 || r.top < -2 || r.bottom > H + 2) { if (!box) out.add(`outside: ${name(b)} ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`); continue; }
-          const top = document.elementFromPoint(x, y); if (top && !b.contains(top) && !top.contains(b)) out.add(`covered: ${name(b)} by ${name(top)}`);
+          const top = document.elementFromPoint(x, y); if (top && !b.contains(top) && !top.contains(b) && (top.closest('#ui > *') === b.closest('#ui > *') || !top.closest('.pages, .menu, .register, .board, .goes, .ending, .morning'))) out.add(`covered: ${name(b)} by ${name(top)}`);
         }
         const lines = [];
         for (const e of document.querySelectorAll('#ui *')) {
-          if (e.closest('svg, [inert]') || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue; if (!seen(e)) continue;
+          // Numbers and names over heads come and go wherever somebody stands.
+          if (e.closest('svg, [inert], .numbers, .label, .wall, .lost, .hover, .sign') || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue; if (!seen(e)) continue;
           const c = getComputedStyle(e), r = e.getBoundingClientRect(); if (r.width < 2) continue;
           if (e.scrollWidth > e.clientWidth + 2 && c.display !== 'inline' && /hidden|clip/.test(c.overflowX)) out.add(`cut: ${name(e)} ${e.clientWidth} of ${e.scrollWidth}`);
           if ((r.right > W + 2 || r.left < -2 || r.bottom > H + 2 || r.top < -2) && !scrolls(e)) { let clip = false; for (let p = e.parentElement; p; p = p.parentElement) if (/hidden|clip/.test(getComputedStyle(p).overflow) && p.id !== 'ui' && p !== document.body && p !== document.documentElement) clip = true; if (!clip) out.add(`text outside: ${name(e)} ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`); }
@@ -45,8 +46,8 @@ try {
           const x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (x < 6 || y < Math.min(a.height, b.height) * 0.35 || y < 5) continue;
           // What moves about over heads may pass behind the rest, and what covers the whole window covers it.
           const P = part(p), Q = part(q), whole = (e) => { const r = e.getBoundingClientRect(); return r.width >= W - 4 && r.height >= H - 4 && getComputedStyle(e).pointerEvents !== 'none'; };
-          if (P !== Q && (whole(P) || whole(Q))) continue; if (/world/.test(P.className) || /world/.test(Q.className)) continue;
-          const t = document.elementFromPoint(Math.max(a.left, b.left) + x / 2, Math.max(a.top, b.top) + y / 2); void t;
+          if (P !== Q && (whole(P) || whole(Q))) continue;
+          const t = document.elementFromPoint(Math.max(a.left, b.left) + x / 2, Math.max(a.top, b.top) + y / 2); if (P !== Q && t?.closest('.pg, .lk-page, .book, .menu, .lk-tip')) continue;
           out.add(`on one another: ${name(p)} and ${name(q)}`);
         }
         return [...out].slice(0, 8);

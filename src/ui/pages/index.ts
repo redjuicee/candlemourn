@@ -9,7 +9,7 @@ import { Where } from '../../game/game.ts';
 import { NpcId, UiSound } from '../../game/ids.ts';
 import { fits } from '../../game/keepsakes.ts';
 import { keepsakePicture } from '../atlas.ts';
-import { Flag, h, Mover } from '../dom.ts';
+import { fit, Flag, h, Mover, onResize } from '../dom.ts';
 import { pointerOver, uiSound } from '../shell.ts';
 import { CupboardPage } from './cupboard.ts';
 import { KeepsakesPage } from './keepsakes.ts';
@@ -56,7 +56,7 @@ export class Pages implements Host {
     root.append(this.el);
     this.on = new Flag(this.el, 'on'); this.house = new Flag(this.el, 'house'); this.table = new Flag(root, 'attable');
     window.addEventListener('pointermove', (e) => this.drag(e)); window.addEventListener('pointerup', (e) => this.release(e)); window.addEventListener('pointercancel', () => this.letGo());
-    window.addEventListener('blur', () => this.letGo());
+    window.addEventListener('blur', () => this.letGo()); onResize(this.fits);
   }
   /** Up to which step the night has to go on for what was just asked of it to be done, while it otherwise waits for the reader (../index.ts). Counted in steps and not in seconds: after a long frame a short one may have none in it. */
   private stirTo = 0;
@@ -85,7 +85,7 @@ export class Pages implements Host {
     this.on.set(!!name); const house = !!name && name !== 'keepsakes' && (name !== 'craft' || this.g.home.talking > 0); this.house.set(house); this.table.set(house);
     if (!this.now) { pointerOver(PART, false); return; }
     this.now.open(); this.now.draw(); this.version = this.g.ps.itemsVersion; this.pennies = this.g.ps.pennies;
-    this.now.el.inert = false; this.now.el.classList.add('on');
+    this.now.el.inert = false; this.now.el.classList.add('on'); this.fits();
     // The pointer may already lie where the page came up.
     if (this.now.el.matches(':hover')) pointerOver(PART, true);
   }
@@ -95,8 +95,9 @@ export class Pages implements Host {
     if (g.home.talking !== this.talking) { this.talking = g.home.talking; this.meet(g); }
     if (!this.now || (this.version === g.ps.itemsVersion && this.pennies === g.ps.pennies)) return;
     this.version = g.ps.itemsVersion; this.pennies = g.ps.pennies;
-    this.now.draw(); this.point(this.cursor, true);
+    this.now.draw(); this.fits(); this.point(this.cursor, true);
   }
+  private readonly fits = () => { if (this.now) fit(this.now.el, this.house.value); };
   /** She has come up to somebody, or walked off. */
   private meet(g: Game) {
     const who = this.talking;
