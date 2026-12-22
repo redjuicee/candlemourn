@@ -2,9 +2,54 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`, the same day. Nothing here says anything about 60 fps: no graphics card has run this code yet.
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`, all the same day. Nothing here says anything about 60 fps: no graphics card has run this code yet.
+
+## Pass 3: round two, main at `cd427dd`
+
+"Run" = reproduced on that commit. "Read" = from the code only. "Fix tried" = I applied it to a scratch copy and ran it again.
+
+**Better than last time:** warnings have the shapes that hurt, flames burn once, shader maths is safe, resolution scaling no longer hunts, the test player plays the real game, the interface uses its pictures.
+
+### A. Bugs in play
+
+1. **The ending still gets stuck** if Osmer falls while the Mourner is out (a burn finishes him). After Get up the state is `playing`, Osmer has 1 health and can't be hurt. `src/game/systems/level.ts:252`: `if (level.state !== 'naming') level.state = 'playing';`. Run. Fix tried: the naming goes on and the ending comes.
+2. **Warnings flash too early.** The shapes are right now, the time is not. They age in frame time (`src/fx/index.ts:707`, `dt * g.hitStop`, and `hitStop` is always 1), while every hit-stop holds the blow back. Since each kill now stops the clock too, in the heavy fight the flash comes 117 ms before the blow at the median, 250 ms for the worst twentieth, over 100 ms for 54% of 621 warnings (run). The pause does the same without limit: `present` goes on while `shell.paused`, so warnings run out behind the menu and the blow then lands unannounced (read). Keep `due = g.time + b.w[i]` in `onTelegraph`, and take the age from `g.time`.
+3. **Osmer's floor blow is drawn eight times at once.** 8 `Impact` events in one step at one point (run), each a full burst with 52 particles, 14 chips, a wax wall and a light. Draw `OsmerFloor` once a frame in `onImpact`.
+4. **Enemy attacks have no effects.** No enemy sends `Ev.Cast` (0 in 270 s with Osmer, run), so every enemy arc and splash in `onCast` is dead code. Call those cases from `onTelegraph`.
+5. **A cherished keepsake for an empty slot is not announced**, or the wrong one is. `src/ui/index.ts:153` looks on the floor and in the bag, never in `g.ps.equipped`. Run.
+6. **`Ev.TelegraphEnd` is still ignored** by the effects: a blow called off keeps its warning. Rare (6 of 511 with Osmer). Read and counted.
+
+### B. Speed
+
+1. **A 30 Hz screen is taken for a slow card.** Without GPU times (Firefox, Safari), 33 ms frames from a battery saver send the scale to its minimum in 0.6 s, and after 10.6 s `tooMuch` writes the tier off for good; nothing ever clears it. The same at 50 Hz. Run, on `DynamicResolution` with the rule from `main.ts:200`. If the interval does not get shorter at the lowest scale, the scale is not the cause: go back to 1 and write nothing off. `refreshRate()` in `benchmark.ts` could tell too.
+2. **`bench/sweep.mjs` can leave out the shadows.** three.js draws a shadow map once per animation frame, and `tick` draws several times inside one. Here it said 0.37 M triangles and 50 draws for rooms that really take 1.15 M and 127. Wait for `requestAnimationFrame` before the counted draw. Run; with that, all 57 places of seeds 1 and 3 pass. `drawOnly` in `main.ts` has the same hole, so `bench/run.mjs` prints too little for "draw" and for three.js's garbage. `warm.mjs` stays right: I repeated it with the shadows drawn, and nothing is made after loading.
+3. **Garbage: 24 KB a frame here** (step 5, present 19), 22 KB fully warmed up, against the 16 KB limit. Half is boxed numbers in effects: `showBodies` 9, `showZones` 4, `present` 3, `flame` 2. Passing them through an array, which worked for the step, did **not** help there (18.8 against 19.5 KB, tried). three.js makes 150 KB a frame, so ours is a seventh. Look at the pauses in a real Chrome before spending more on it.
+4. **`bench/run.mjs` still gives a real Chrome a 128 MB young heap** (`bench/browser.mjs`), which hides the collection pauses of players. The test in the page has no such flag; trust that one. Read.
+5. **The test counts enemies alive, not enemies on screen.** `characters` is recorded and never judged (61 today, so fine now). Read.
+6. The interface missing from the test hardly matters: with it `present` costs 0.1 ms more on average, worst frame 4 ms instead of 1.3. Sound was not measured. Run.
+
+Read and found sound: the verdict's rules, late GPU answers tied to their scale, the climb without a timer.
+
+### C. The two merge choices
+
+- **The narrower allocation check hides nothing.** I counted calls in the running game: of every function that ran often in the step, the frame, the effects and the interface, all were looked at except `warm` in `enemies/attack.ts`, which shared a name with the exceptions. It allocates nothing. That hole is closed on branch `review`, and `.query()` is reported where it is called again.
+- **playbot's test player hides nothing I could find.** It uses the game's own paths, so a missing path would show as `noAnswer`: 0 in six runs, all finished. It judges warnings by the damage rule, so it can never notice a wrong *picture* of one. Its path slot 7 is also one of the enemies' (`FIRST_WAY` 5 to 7); they never met in those runs. Slots 1 to 4 are free.
+
+### D. `npm test` is red on main: 2 of 219
+
+- `test/enemies/osmer.test.ts:48` wants Osmer beaten in 70 to 125 s at 50 damage a second; with his new 4300 health it takes 167. The balance runs say about 85 s for the average player, so the test's number is old, not Osmer's.
+- The allocation check listed 25 places. 23 run only on a rare event and are now accepted by name on `review`. **Two are real:** the closure in `audio/index.ts:279` (every enemy warning) and `g.world.query(Brain)` in `wakePack`, `enemies/index.ts:64` (use `brains`). Both small.
+- Tollman's shock ring `Impact` still has no `w`, so it sounds like a second slam.
+
+### Checked and fine
+
+Type check and build. Six whole runs by the test player finished. 10 minutes of the heavy fight: nothing leaks, same seed same fight, 0.08 ms a step. All seven characters and 45 kit pieces, the Mourner, Osmer and the finished kit included, are inside their limits, and a fight and the first stair look right in still pictures.
+
+Not checked: real frame rate (no graphics card here), motion, sound, feel, WebGPU on this machine. The lost clicks, the WebGL 2 tier probe and the big-fight triangles were already known, so I left them.
 
 ## Pass 2: the merged build, main at `14e4927`
+
+What is still open from here is repeated in pass 3; the rest is settled.
 
 "Run" = I reproduced it on that main. "Read" = from the code only. 
 
