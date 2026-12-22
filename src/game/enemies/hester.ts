@@ -7,6 +7,8 @@ import { ENEMIES, Moment, OSMER_VOICE as VOICE } from '../data/enemies.ts';
 import { FLOOR, HESTER_MOVES as MV, HESTER_STATS as ST } from '../data/hester.ts';
 import { bossHealth, bossPower } from '../foes.ts';
 import type { Game, System } from '../game.ts';
+import { AGAIN } from '../data/again.ts';
+import { met } from './again.ts';
 import { ARC_DEPTH, Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { spawnEnemy, wake } from './index.ts';
 import { crossed, emit, hold, thump } from './osmer.ts';
@@ -32,6 +34,8 @@ const B = {
   aim: 0, fromX: 0, fromZ: 0, toX: 0, toZ: 0, dash: 0,
   /** The water that crosses the floor by itself: when it comes next, since when it has been coming, until when nothing else may land. */
   waterAt: 0, waterFrom: 0, waterUntil: 0, kind: 0, side: 1,
+  /** When two waves may cross, never at a first meeting. */
+  crossAt: Infinity,
   callAt: 0, calls: 0, speakAt: 0, idleAt: 0, lowAt: 0, lostSince: 0, endAt: 0, saidEnd: false,
 };
 const helpers = new Int32Array(24);
@@ -62,7 +66,7 @@ export function spawnHester(g: Game, x: number, z: number): number {
 
 function settle(g: Game) {
   const e = B.e;
-  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.callAt = Infinity; B.waterAt = Infinity; B.waterUntil = 0; B.kind = 0; B.calls = 0;
+  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.callAt = Infinity; B.waterAt = Infinity; B.waterUntil = 0; B.kind = 0; B.calls = 0; B.crossAt = Infinity;
   Health.hp[e] = Health.max[e]!; Health.armor[e] = ST.armor; Health.invuln[e] = 0;
   Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
   Model.flame[e] = 0.5; Model.glow[e] = 0;
@@ -163,7 +167,7 @@ function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: numbe
 
   if (now > B.callAt) { if (helping(g) <= MV.call.most - MV.call.count) { start(g, e, A.Call); return; } B.callAt = now + 4; }
   if (now < B.waterUntil) return;
-  if (now > B.waterAt) { if (B.phase === 1) wave(g, e); else if (B.phase === 2) paddles(g); return; }
+  if (now > B.waterAt) { if (B.phase === 1) wave(g, e); else if (now > B.crossAt) cross(g, e); else if (B.phase === 2) paddles(g); return; }
   const round = ROUND[B.phase - 1]!, off = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(dx, dz))), next = round[B.beat % round.length]!, waited = now - B.at;
   if (off > 0.45 && waited < MV.patience && next !== A.Key && next !== A.Feel) return;
   if (next === A.Mow && d > MV.mow.reach - 0.5) {
@@ -300,9 +304,9 @@ function stride(e: number, now: number, dt: number) {
 // ---------------------------------------------------------------------------------------------
 // The water. Positions are s across the floor and w along it, from the wheel to the door.
 
-/** One lane or half a row: from (s, w) towards +w, or towards `side` across. */
+/** One lane or half a row: from (s, w) along or across, towards `side` of it. */
 function lay(g: Game, e: number, skill: number, s: number, w: number, along: boolean, side: number, length: number, half: number, delay: number, amount: number, push: number) {
-  const { wx, wz } = B, ux = along ? wx : wz * side, uz = along ? wz : -wx * side;
+  const { wx, wz } = B, ux = along ? wx * side : wz * side, uz = along ? wz * side : -wx * side;
   strike(g, e, skill, TelegraphShape.Line, B.cx + wz * s + wx * w, B.cz - wx * s + wz * w, ux, uz, length, half, delay, amount, push, true);
 }
 
@@ -323,6 +327,32 @@ function wave(g: Game, e: number) {
   say(g, Moment.Phase1, false);
 }
 
+/** A way through at one side of `at` or the other, clear of the wall. */
+function way(g: Game, at: number) {
+  const m = AGAIN.hester, side = g.rng.chance(0.5) ? 1 : -1, by = g.rng.range(m.near, m.far), to = at + side * by;
+  return clamp(Math.abs(to) > m.edge ? at - side * by : to, -m.edge, m.edge);
+}
+/** For somebody she has met before: the river comes from the wheel and from one side at once. Where both leave a way it stays dry. */
+function cross(g: Game, e: number) {
+  const m = AGAIN.hester, p = g.player, dx = Transform.x[p]! - B.cx, dz = Transform.z[p]! - B.cz, atS = dx * B.wz - dz * B.wx, atW = dx * B.wx + dz * B.wz, deep = (FLOOR * 2) / m.rows, from = g.rng.chance(0.5) ? 1 : -1;
+  let s = 0, w = 0;
+  for (let i = 0; i < 8; i++) { s = way(g, atS); w = way(g, atW); const x = B.cx + B.wz * s + B.wx * w, z = B.cz - B.wx * s + B.wz * w; if (g.nav.free(x, z, 0.6) && (x - Transform.x[e]!) ** 2 + (z - Transform.z[e]!) ** 2 > 6) break; }
+  // First all of the one and then all of the other: that is how the water knows which is which (fx/places/weir.ts).
+  for (let i = 0; i < m.rows; i++) {
+    const at = -FLOOR + (i + 0.5) * deep, delay = m.warn + i * m.every;
+    lay(g, e, SkillId.HesterWave, s + m.gap, at, false, 1, FLOOR - s - m.gap, deep / 2, delay, m.damage, m.push);
+    lay(g, e, SkillId.HesterWave, s - m.gap, at, false, -1, FLOOR + s - m.gap, deep / 2, delay, m.damage, m.push);
+  }
+  for (let i = 0; i < m.rows; i++) {
+    const at = from * (-FLOOR + (i + 0.5) * deep), delay = m.warn + i * m.every;
+    lay(g, e, SkillId.HesterWave, at, w + m.gap, true, 1, FLOOR - w - m.gap, deep / 2, delay, m.damage, m.push);
+    lay(g, e, SkillId.HesterWave, at, w - m.gap, true, -1, FLOOR + w - m.gap, deep / 2, delay, m.damage, m.push);
+  }
+  B.waterFrom = g.time; B.kind = 0; B.crossAt = g.time + m.again;
+  B.waterUntil = g.time + m.warn + (m.rows - 1) * m.every; B.waterAt = B.waterUntil + m.rest;
+  say(g, Moment.LampsOut, false);
+}
+
 /** The paddles, in turn: from one side to the other, or every other lane and then those between. */
 function paddles(g: Game) {
   const m = MV.wheel;
@@ -338,7 +368,7 @@ function water(g: Game, e: number, t0: number, t1: number) {
 }
 function lane(g: Game, e: number, k: number) {
   const m = MV.wheel, wide = (FLOOR * 2) / m.lanes;
-  lay(g, e, SkillId.HesterWheel, B.side * (-FLOOR + (k + 0.5) * wide), -FLOOR, true, 0, FLOOR * 2, wide / 2, m.warn, m.damage, m.push);
+  lay(g, e, SkillId.HesterWheel, B.side * (-FLOOR + (k + 0.5) * wide), -FLOOR, true, 1, FLOOR * 2, wide / 2, m.warn, m.damage, m.push);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -354,11 +384,11 @@ function nextPhase(g: Game, e: number, phase: number, from: number) {
   if (phase === 2) {
     // The lever is at her left hand, wherever she stands: the wheel hears it.
     play(e, Clip.snuffout, 1, 0.2, false, true);
-    B.until = g.time + MV.lever.length + 0.2; B.waterAt = B.until + MV.wheel.first; B.callAt = B.until + MV.call.first;
+    B.until = g.time + MV.lever.length + 0.2; B.waterAt = B.until + MV.wheel.first; if (met(g) > 0) B.crossAt = B.until + AGAIN.hester.first; B.callAt = B.until + MV.call.first;
     say(g, Moment.Phase2, true);
   } else {
     play(e, Clip.rise, 1, 0.2, false, true);
-    B.until = g.time + MV.rise; B.waterAt = Infinity; B.callAt = Infinity;
+    B.until = g.time + MV.rise; B.waterAt = Infinity; B.callAt = Infinity; B.crossAt = Infinity;
     say(g, Moment.Phase3, true);
   }
 }

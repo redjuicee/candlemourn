@@ -223,7 +223,7 @@ function start(g: Game, e: number, move: number) {
     case A.Pour: {
       const m = AGAIN.osmer;
       play(e, Clip.attack2, m.contact / m.warn, 0.15, false, true);
-      B.pourAt = now + m.every; B.way = g.rng.chance(0.5) ? 1 : -1; B.aim = g.rng.range(0, TAU);
+      B.pourAt = now + m.again; B.way = g.rng.chance(0.5) ? 1 : -1; B.aim = g.rng.range(0, TAU);
       pour(g, e, 0);
       B.turnAt = now + m.warn; B.until = B.turnAt + (m.count - 1) * m.beat; B.rest = MV.floorRest;
       return;

@@ -1,6 +1,7 @@
 /** The Weir, heard: wet stone, boards and water underfoot, the four who are met there, and the river. */
 import { Ev } from '../../core/events.ts';
 import type { Game } from '../../game/game.ts';
+import { AGAIN } from '../../game/data/again.ts';
 import { ARC_DEPTH, Clip, MODEL_FILES, ModelId, SkillId, TelegraphShape } from '../../game/ids.ts';
 import { waterAt } from '../../game/water.ts';
 import type { SoundStage } from '../index.ts';
@@ -55,7 +56,7 @@ class Weir implements PlaceSounds {
       case SkillId.HesterThrust: warn(m, thrust, x, z, lands, 0.7); break;
       // Only the first of the rings is announced: the gaps in the others are the same ones. The gap in the recipe sees to that, and to both halves of a row.
       case SkillId.HesterKey: if (shape === TelegraphShape.Arc && lands < 1.5) warn(m, lift, x, z, lands, 1.2); break;
-      case SkillId.HesterWave: if (lands < 1.4) { m.play(waveCome, 1, 1, 0, 18000, before(now, lands, 1.35), Group.Warn); m.heed(2.6); } break;
+      case SkillId.HesterWave: if (lands < 1.4 || Math.abs(lands - AGAIN.hester.warn) < 0.01) { m.play(waveCome, 1, 1, 0, 18000, before(now, lands, 1.35), Group.Warn); m.heed(2.6); } break;
       case SkillId.HesterWheel: warn(m, paddleCome, x, z, lands, 1); break;
       case SkillId.HesterRush: warn(m, run, x, z, lands, 0.7); break;
       case SkillId.HesterHands: warn(m, reach, x, z, lands, 0.5); break;

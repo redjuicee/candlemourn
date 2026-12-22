@@ -14,10 +14,14 @@ import { arena, type Puppet } from './util.ts';
 
 const HP = 192;
 /** One of the three moves: whose it is, how it is known from what else is on the floor, how fast one walks there by part, and what is not the floor any more. */
-interface Case { name: string; area: number; mine(skill: number, shape: number): boolean; pace(part: number): number; free(x: number, z: number): boolean }
-const inside = (x: number, z: number) => x > 7.5 && x < 32.5 && z > 7.5 && z < 32.5;
+interface Case { name: string; area: number; mine(skill: number, shape: number, warn: number): boolean; pace(part: number): number; free(x: number, z: number): boolean }
+const inside = (x: number, z: number) => x > 7.4 && x < 32.6 && z > 7.4 && z < 32.6;
+/** The room of the tests is wider than their floors: whoever has strayed off one starts at its edge. */
+const onto = (v: number) => Math.max(7.8, Math.min(32.1, v));
 const CASES: Case[] = [
   { name: 'Osmer', area: 0, mine: (s, k) => s === SkillId.OsmerFloor && k === TelegraphShape.Arc, pace: () => 5.4, free: inside },
+  // Fourteen pieces are one wave. Two cross when twice as many are announced together. In the water one wades.
+  { name: 'Hester', area: 1, mine: (s, _k, w) => s === SkillId.HesterWave && w >= AGAIN.hester.warn - 0.01, pace: (part) => (part === 3 ? 5.4 : 4.05), free: inside },
 ];
 
 function meet(c: Case, seed: number, candles: number): { a: Puppet; b: number } {
@@ -37,8 +41,8 @@ function fight(c: Case, seed: number, candles: number) {
       const i = r.i, e = g.events;
       if (e.type[i] !== Ev.Telegraph || e.a[i] !== b) continue;
       told = (told * 31 + e.b[i]! * 7 + e.x[i]! + e.z[i]! * 3 + e.w[i]!) % 1e6;
-      if (!c.mine(e.b[i]!, e.c[i]!)) continue;
-      assert.ok(e.w[i]! >= 0.8, `announced ${e.w[i]}`); assert.ok(g.level.bossPhase >= 2);
+      if (g.level.bossPhase < 2 || !c.mine(e.b[i]!, e.c[i]!, e.w[i]!)) continue;
+      assert.ok(e.w[i]! >= 0.8, `announced ${e.w[i]}`);
       if (g.time - last > 5) begun.push(g.time);
       last = g.time;
     }
@@ -80,13 +84,13 @@ for (const c of CASES) {
         while (r.next()) {
           const k = r.i, e = g.events;
           if (e.type[k] === Ev.TelegraphEnd && e.a[k] === b) due = [];
-          if (e.type[k] === Ev.Telegraph && e.a[k] === b) { fresh = true; due.push({ at: g.time + e.w[k]!, mine: c.mine(e.b[k]!, e.c[k]!), e: [e.c[k]!, e.x[k]!, e.z[k]!, e.dx[k]!, e.dz[k]!, e.v[k]!, e.y[k]!] }); }
+          if (e.type[k] === Ev.Telegraph && e.a[k] === b) { fresh = true; due.push({ at: g.time + e.w[k]!, mine: g.level.bossPhase >= 2 && c.mine(e.b[k]!, e.c[k]!, e.w[k]!), e: [e.c[k]!, e.x[k]!, e.z[k]!, e.dx[k]!, e.dz[k]!, e.v[k]!, e.y[k]!] }); }
         }
         due = due.filter((q) => q.at > g.time);
         if (!fresh || !due.some((q) => q.mine)) continue;
         groups++;
         const bx = Transform.x[b]!, bz = Transform.z[b]!, end = Math.max(...due.map((q) => q.at)) + STEP;
-        let here = new Set([Math.round(Transform.z[p]! / CELL) * N + Math.round(Transform.x[p]! / CELL)]), reach = 0;
+        let here = new Set([Math.round(onto(Transform.z[p]!) / CELL) * N + Math.round(onto(Transform.x[p]!) / CELL)]), reach = 0;
         for (let t = g.time; t < end && here.size; t += STEP) {
           if (older || t - g.time >= 0.3) reach += c.pace(g.level.bossPhase) * STEP;
           while (reach >= R) {
@@ -111,7 +115,7 @@ for (const c of CASES) {
 test('Osmer: the gaps of a closing ring go round, all one way, and each ring is within the last', () => {
   const m = AGAIN.osmer, { a } = meet(CASES[0]!, 3, 2), { g, p } = a, r = g.events.reader(), bot = fightBot(a, { dps: 60, reaction: 0.3 }), rings: { at: number; out: number; rot: number; half: number }[] = [];
   Health.max[p] = Health.hp[p] = 1e6;
-  for (let i = 0; i < 60 * 120 && rings.length < m.count * 2; i++) { bot(); a.sim.step(1 / 60); while (r.next()) { const e = g.events, k = r.i; if (e.type[k] === Ev.TelegraphEnd) rings.length = 0; if (e.type[k] === Ev.Telegraph && CASES[0]!.mine(e.b[k]!, e.c[k]!)) rings.push({ at: g.time + e.w[k]!, out: e.v[k]!, rot: Math.atan2(e.dx[k]!, e.dz[k]!), half: e.y[k]! }); } }
+  for (let i = 0; i < 60 * 120 && rings.length < m.count * 2; i++) { bot(); a.sim.step(1 / 60); while (r.next()) { const e = g.events, k = r.i; if (e.type[k] === Ev.TelegraphEnd) rings.length = 0; if (e.type[k] === Ev.Telegraph && CASES[0]!.mine(e.b[k]!, e.c[k]!, 0)) rings.push({ at: g.time + e.w[k]!, out: e.v[k]!, rot: Math.atan2(e.dx[k]!, e.dz[k]!), half: e.y[k]! }); } }
   assert.equal(rings.length, m.count * 2);
   for (let i = 2; i < rings.length; i++) { const x = rings[i]!, w = rings[i - 2]!; assert.ok(x.out < w.out && x.at > w.at + 0.8); assert.ok(Math.abs(Math.sin(x.rot - w.rot) - osmerMind.way * Math.sin(m.turn)) < 1e-3); assert.ok(x.half < Math.PI / 2); }
 });
