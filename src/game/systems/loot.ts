@@ -12,7 +12,7 @@ import type { Game, Item, System } from '../game.ts';
 import { Rarity, SkillId, SLOT_COUNT, UiSound } from '../ids.ts';
 import { findsOf, fits, hasBases, rollItem, slotOf, treasuresOf } from '../keepsakes.ts';
 import { P, refreshStats } from '../player/state.ts';
-import { count } from '../register.ts';
+import { foundCherished } from '../register.ts';
 import { CHERISHED, type CherishedItem, type EffectId, type ItemBase } from '../text.ts';
 
 /** An effect is no use before its skill is learned, so those wait their turn. */
@@ -114,7 +114,7 @@ export function dropLoot(g: Game, x: number, z: number, level: number, minRarity
   let item = rarity === Rarity.Cherished ? makeCherished(g, lv, sure) : null;
   if (!item) item = rollItem(g.rng, pickBase(g, pickSlot(g)) ?? findsOf(g.ps.cls)[0]!, Math.min(rarity, Rarity.Kept), lv);
   const e = lay(g, item, x, z, true);
-  if (e >= 0) { tonight.found++; tonight.slots[item.slot] = tonight.slots[item.slot]! + 1; g.home.saveVersion++; if (item.rarity === Rarity.Cherished) count(g, 'found.cherished'); }
+  if (e >= 0) { tonight.found++; tonight.slots[item.slot] = tonight.slots[item.slot]! + 1; g.home.saveVersion++; if (item.rarity === Rarity.Cherished) foundCherished(g, item.base); }
   return e;
 }
 

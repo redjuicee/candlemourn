@@ -29,6 +29,7 @@ import { Button, type Game, type Offer, type System } from '../game.ts';
 import { Bar, ClassId, ModelId, Side, SkillId, UiSound } from '../ids.ts';
 import { guard, hers } from '../player/boons.ts';
 import { fireMul, kit, P, refreshStats } from '../player/state.ts';
+import { kindOpen } from '../register.ts';
 import { fighters } from '../spatial.ts';
 import { addZone, collectCircle, hits, strike } from './combat.ts';
 import { dogsAway, resetDogs, stepDogs } from './dog.ts';
@@ -111,7 +112,7 @@ const OWN_EARLY = 0.4;
 function pick(g: Game, own: boolean): number {
   const from = own ? SHARED_KINDNESSES + g.ps.cls * 6 : 0, to = own ? from + 6 : SHARED_KINDNESSES;
   let n = 0;
-  for (let k = from; k < to; k++) if (g.run.gifts[k]! < KINDNESS_MOST[k]! && matters(g, k) && !offeredAlready(g, k)) pool[n++] = k;
+  for (let k = from; k < to; k++) if (g.run.gifts[k]! < KINDNESS_MOST[k]! && matters(g, k) && !offeredAlready(g, k) && kindOpen(g, k)) pool[n++] = k;
   return n;
 }
 

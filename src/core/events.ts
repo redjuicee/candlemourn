@@ -86,6 +86,8 @@ export const Ev = {
   Stub: 38,
   /** Another year in the trade has begun (game/trade.ts). a: she, c: which */
   Year: 39,
+  /** Something in the register is done (game/data/deeds.ts). a: she, c: its place in DEEDS. What it gives she has already */
+  Deed: 45,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 
