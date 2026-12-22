@@ -25,7 +25,7 @@ import { UiSound } from '../game/ids.ts';
 /** How far she sees, in cells, and how much flatter the floor looks from the camera's height. */
 const SIGHT = 13, FLAT = 0.8, R2 = Math.SQRT1_2;
 /** Metres from the middle of the round map to its rim. */
-const REACH = 17;
+const REACH = 17, REACH_HOME = 10;
 
 const make = (w: number, h_: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h_)); return c; };
 
@@ -242,7 +242,7 @@ export class MapView {
   private readonly sheetPlace: Txt; private readonly sheetGoal: Txt; private readonly bigPlaces: Flag;
   private lampsLit = -1; private placeNow = ''; private nightNow = 0;
   private dead: Query | null = null; private loot: Query | null = null; private world: Game['world'] | null = null;
-  private tick = 0; private zoom = 11; private zoomTo = 11; private time = 0; private panes = 0; private built = 0;
+  private tick = 0; private zoom = 11; private zoomTo = 11; private time = 0; private panes = 0; private reach = REACH; private built = 0;
   private gates: Float32Array = new Float32Array(0);
   private gx = 0; private gz = 0; private has = false;
   open = false;
@@ -269,8 +269,8 @@ export class MapView {
     const s = settings.mapSize, cs = getComputedStyle(document.documentElement);
     this.el.hidden = !settings.minimap; this.el.style.setProperty('--m', String(s));
     // The dial is 28 of the page's own units across, and its round window follows the ring.
-    const dial = 28 * s * parseFloat(cs.fontSize), k = Math.min(2, devicePixelRatio || 1), round = (dial * ROUND * 2) / RING;
-    this.panes = round; this.small.resize(round, round, k, 0.86 * Math.min(1.5, screen.unit * (0.55 + 0.45 * s)));
+    const dial = Math.min(28 * parseFloat(cs.fontSize), 0.26 * screen.h, 0.19 * screen.w) * s, k = Math.min(2, devicePixelRatio || 1), round = (dial * ROUND * 2) / RING;
+    this.panes = round; this.small.resize(round, round, k, 0.86 * Math.min(1.5, (dial / 280) * 0.6 + 0.4));
     this.large.resize(screen.w, screen.h, Math.min(1.5, k), 1.25 * Math.min(1.6, screen.unit));
     const want = Math.round((dial / RING) * k * 20) / 20;
     if (Math.abs(want - this.built) > 0.04) { this.built = want; const c = ring(want); this.ringEl.replaceChildren(c); }
@@ -336,9 +336,9 @@ export class MapView {
     this.time += dt;
     // Thirty pictures a second are plenty for a map.
     if ((this.tick -= dt) > 0) return; this.tick = 0.03;
-    this.zoom += (this.zoomTo - this.zoom) * 0.35;
+    this.zoom += (this.zoomTo - this.zoom) * 0.35; this.reach += ((g.home.inside || lv.place === 'house' ? REACH_HOME : REACH) - this.reach) * 0.2;
     this.seek(g, x, z);
-    if (settings.minimap && !this.open) this.draw(this.small, g, x, z, this.panes / 2 / REACH, false);
+    if (settings.minimap && !this.open) this.draw(this.small, g, x, z, this.panes / 2 / this.reach, false);
     this.bigPlaces.set(this.open);
     if (this.open) this.draw(this.large, g, x, z, this.zoom * screen.unit, true);
   }
