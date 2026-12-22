@@ -131,6 +131,8 @@ export const NIGHTS_UI = {
   remembered: 'Well remembered',
   /** By AreaId: where a notice sends one, and where the next stair goes. */
   areas: ['The abbey', 'The Weir', 'The Long Field'],
+  /** By AreaId: under the map once the third lamp burns. */
+  wayOpen: ['The last stair is open', 'The way to the Wheelhouse is open', 'The way to the Top Field is open'],
   /** By how many of one kindness she has. */
   times: ['', 'You have one', 'You have two', 'You have three'],
   nth: 'Candle # of this sitting', stubLine: 'Going out burns one down. After the last it is morning.', late: 'Past midnight',

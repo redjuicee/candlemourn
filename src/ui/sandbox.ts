@@ -6,7 +6,7 @@
  * state: title, loading, start, fight, low, crowd, loot, boss, boss2, boss3, keepsakes, pause, settings,
  * trade (Bess), trade-tobit, trade-poor, trade-full, pot, pot-line, pot-done, pot-changed, cupboard, cupboard-empty, talk, talk-end,
  * dishes (dishes=5, held=0.6, takes=2, near=1), remembered (two of them, one under the pointer), sitting (stubs in the corner), board (on the last page), board-home, morning,
- * written (deed= its place in DEEDS: the line in the middle of a night),
+ * written (deed= places in DEEDS, 4,12,20: the line in the middle of a night),
  * register (leaf=abbey, others, trade, company, finds, long, dead, places; much=0.2 of a long life), trade-page and trade-page-pot (years=, spent=),
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
@@ -109,7 +109,7 @@ const give = (k: number) => { run.gifts[k]!++; run.order.push(k); run.version++;
 const mine = KINDNESS_IDS.map((_, k) => k).filter((k) => kindFor(k) < 0 || kindFor(k) === cls);
 for (let i = 0; i < n('gifts', /^(dishes|sitting|morning|bill|ledger|board|keepsakes)/.test(state) ? 7 : 0); i++) { let k = pick(mine); while (run.gifts[k]! >= KINDNESS_MOST[k]!) k = pick(mine); give(k); }
 if (q.has('notice')) run.notice = { area: 0, condition: CONDITION_IDS.indexOf(q.get('notice') as never), pay: 0, slot: -1, pennies: 260 };
-home.board = q.has('noboard') ? [] : [{ area: n('area', 0), condition: n('c0', 6), pay: 4, slot: 2, pennies: 0 }, { area: 0, condition: n('c1', 5), pay: 3, slot: -1, pennies: 0 }, { area: 0, condition: n('c2', 0), pay: 0, slot: -1, pennies: 260 }].map((b, i) => ({ ...b, pay: n(`p${i}`, b.pay) }));
+home.board = q.has('noboard') ? [] : [{ area: n('area', 0), condition: n('c0', 6), pay: 4, slot: 2, pennies: 0 }, { area: n('a1', 0), condition: n('c1', 5), pay: 3, slot: -1, pennies: 0 }, { area: n('a2', 0), condition: n('c2', 0), pay: 0, slot: -1, pennies: 260 }].map((b, i) => ({ ...b, pay: n(`p${i}`, b.pay) }));
 void PAY_IDS;
 if (q.has('picked')) Object.assign(home, { picked: n('picked', 1) });
 if (state === 'sitting' || state === 'morning' || q.has('depth')) { run.depth = n('depth', state === 'morning' ? 7 : 2); run.stubs = n('stubs', state === 'morning' ? 0 : 2); home.longest = 5; }
@@ -225,7 +225,7 @@ function act(t: number) {
     if (state === 'dishes') { if (q.has('held')) run.offers[n('near', 1)]!.held = n('held', 0.6); const o = run.offers[n('near', 1)]; if (o && q.has('near')) { g.input.aimX = o.x; g.input.aimZ = o.z; } else g.input.aimX = -99; }
     if (state === 'board-home') { home.inside = true; Object.assign(home, { reading: true }); }
     if (state.startsWith('trade-page')) { if (state === 'trade-page-pot') { home.inside = true; home.talking = 4; } setTimeout(() => { uiParts.panel.craft(g); }, 120); }
-    if (state === 'written') { uiParts.notices.clear(); events.emit(Ev.Deed, g.player, -1, n('deed', 6)); }
+    if (state === 'written') { uiParts.notices.clear(); for (const d of (q.get('deed') ?? '6').split(',')) events.emit(Ev.Deed, g.player, -1, Number(d)); }
     if (state === 'register') { home.inside = true; Object.assign(home, { booking: true }); }
     if (state === 'morning') { ps.dead = true; lv.state = 'ended'; Object.assign(run, { over: true }); }
     if (state === 'agreed') { uiParts.notices.clear(); const c = run.notice; if (c) { run.notice = null; run.notice = c; } }

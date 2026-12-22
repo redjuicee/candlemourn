@@ -12,8 +12,9 @@ import { shell, uiSound } from './shell.ts';
 import { nextArea } from '../game/areas.ts';
 import { stubPlaces } from '../game/trade.ts';
 import { NIGHTS_UI } from '../game/words/nights.ts';
-import { REGISTER_UI } from '../game/words/register.ts';
-import { WAY_BOARD, WAY_DOWN } from './nights/marks.ts';
+import { DEED_SAID, REGISTER_UI } from '../game/words/register.ts';
+import { writtenTonight } from '../game/systems/deeds.ts';
+import { AREA_MARK, WAY_BOARD, WAY_DOWN } from './nights/marks.ts';
 import { gifts, type Slip } from './nights/pictures.ts';
 import { stubMarks, stubsLeft } from './nights/tonight.ts';
 import { settings } from './settings.ts';
@@ -171,6 +172,8 @@ export class Ending {
     if (back) box.append(h('h3', '', UI.billTitle), row(run.depth > 0 ? NIGHTS_UI.sitting : UI.billCandles, String(run.depth + 1)), row(UI.billOwed, UI.billOwedValue, 'owed'));
     else box.append(h('h3', '', UI.billTitle), row(UI.billTime, `${mins}:${String(secs).padStart(2, '0')}`), row(UI.billFinished, String(lv.kills)), row(UI.billNamed, String(names.length)),
       row(UI.billOut, String(this.deaths())), row(UI.billLamps, String(lv.lampsLit)), row(run.depth > 0 ? NIGHTS_UI.sitting : UI.billCandles, String(run.depth + 1)), row(UI.billOwed, UI.billOwedValue, 'owed'));
+    // What was finished as the candle went out was said to nobody.
+    const lines = writtenTonight(this.game()); if (lines > 0) box.append(row(DEED_SAID.tonight, String(lines)));
     if (run.order.length) box.append(h('h3', '', NIGHTS_UI.given), h('div', 'given', ...gifts(run, this.slip)));
     this.lines = [...box.children] as HTMLElement[];
     this.tops = this.lines.map((l) => l.offsetTop + l.offsetHeight);
@@ -208,7 +211,7 @@ export class Ending {
       const b = h('button', `onto ${cls}`, h('span', 'view', svg(picture)), h('span', 'tells', h('b', '', name), ...lines.map((l) => (typeof l === 'string' ? h('span', '', l) : l)))); b.type = 'button';
       b.addEventListener('click', () => { uiSound(UiSound.Click); fn(); }); return b;
     };
-    const left = h('em', 'remains', ...stubMarks(g, sits ? run.stubs : stubPlaces(g)), h('span', '', `${NIGHTS_UI.nextIs}: ${NIGHTS_UI.areas[nextArea(g)]}`));
+    const left = h('em', 'remains', ...stubMarks(g, sits ? run.stubs : stubPlaces(g)), h('span', 'nextis', svg(AREA_MARK[nextArea(g)] ?? AREA_MARK[0]!, 'areamark'), `${NIGHTS_UI.nextIs}: ${NIGHTS_UI.areas[nextArea(g)]}`));
     const down = way('down', WAY_DOWN, NIGHTS_UI.goDown, () => g.commands.goDown(), sits ? NIGHTS_UI.goDeeper : NIGHTS_UI.goDownLine.replace('~', NIGHTS_UI.stubsAre[stubPlaces(g)] ?? String(stubPlaces(g))), left);
     const other = way('other', WAY_BOARD, NIGHTS_UI.another, () => { if (home.board.length) this.board(); else g.commands.nextNight(); }, home.board.length ? NIGHTS_UI.anotherLine : NIGHTS_UI.anotherPlain, h('em', '', `${NIGHT_NAME(home.night + 1)}. ${CARRIES}`));
     const same = sits ? null : button(NIGHTS_UI.same, () => { uiSound(UiSound.Click); g.commands.restart(); });

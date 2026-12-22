@@ -11,7 +11,7 @@ export const HINT = {
   chrism: { key: '1', text: 'heals you.' },
   wickstep: { key: 'Space', text: 'gets you out of the way, straight through them.' },
   lowFlame: { key: '', text: '', own: 'low' },
-  arenaLamps: { key: '', text: 'Stand by the lamps to light them. He is weaker in the light.' },
+  arenaLamps: { key: '', text: 'Stand by the lamps to light them. Nobody is as strong in the light.' },
   walk: { key: '', text: HINTS.walk },
   reap: { key: '', text: '', own: 'main' },
   bundle: { key: '', text: HINTS.bundle },
@@ -36,6 +36,9 @@ export const HINT = {
   secondNight: { key: '', text: HINTS.secondNight },
   coats: { key: '', text: HINTS.coats },
   trade: { key: 'K', text: 'opens your trade. There is a point to spend.' },
+  board: { key: '', text: HINTS.board },
+  remembered: { key: '', text: HINTS.remembered },
+  register: { key: 'B', text: 'opens the register. Somebody writes it all down.' },
 } as const satisfies Record<string, { key: string; text: string; own?: keyof ClassSays['hints'] }>;
 export type HintId = keyof typeof HINT;
 export const HINT_IDS = Object.keys(HINT) as HintId[];
@@ -78,6 +81,8 @@ export function keysOf(cls: number): readonly (readonly [keys: string, what: str
   ];
 }
 
+export const DEED_LINES = 'Lines from the register';
+export const DEED_LINES_NOTE = 'Said once it is quiet. B opens it.';
 export const LOOT_NAMES = 'Names on the floor';
 export const LOOT_NAMES_NOTE = 'G turns them on and off.';
 export const QUALITY_NOTE = 'Takes hold the next time you go in.';
