@@ -1,0 +1,71 @@
+# More nights
+
+What makes somebody want another night, and what is new in each. Numbers live in `src/game/data/nights.ts` and `src/game/data/places.ts`, words in `src/game/words/nights.ts` and `src/game/words/places.ts`. The voice is that of [LORE.md](LORE.md): plain, dry, tender.
+
+**The rule for all of it:** the first night stays what it is, short and simple. Everything below opens from the second night on (kindnesses are there from the first lamp of the first night). Nothing stops the action, and no box in the abbey asks to be closed.
+
+## 1. Kindnesses
+
+*When a lamp catches, somebody remembers you, and leaves you something for tonight.*
+
+- When a vigil lamp catches, three small dishes with a candle end on them stand round it. Each is one **kindness**. Over each stands its name, one line of what it does, and its picture, for as long as the hero is within 7 m. Take one by clicking it, or by standing by it for 0.7 s; the other two go out. They wait as long as you like. Hidden while enemies are awake within 4 m? No: they are always there, but standing takes only when nobody is awake within 5 m; a click always takes.
+- From the second night on, three stand at the first stair as well. A sitting (4) gives three after every candle put out. So a night gives 3 or 4, a sitting many.
+- 36 are for everybody, 6 more belong to each class and change that class's own skills. Of the three on offer at most one is the class's own (from the second lamp on always one, while there are any left). Some may be taken more than once (`most`), and say so. Never offer what is already at its most.
+- They last for tonight, or for the sitting. They are kept in the save (`Save.run`), so a reload loses nothing.
+- They must be felt. No "+3%". Either a big plain number, or something new happens: finished dead burst, the third blow rings twice, the step leaves a copy that the dead go for.
+- In the HUD: a row of small pictures by the round map or over the bar, hover to read. In the ledger at the end: what you were given.
+
+State: `g.run.gifts` (how many of each, by index into KINDNESSES), `g.run.offers`, `gift(g, id)`. Stats among them go into `refreshStats`; the rest is done by `systems/kindness.ts` from events, and class ones where their skill is.
+
+## 2. The well-remembered
+
+*Most of them are down to one memory. Now and then somebody has two.*
+
+A few of the dead are bigger, crowned with a ring of small flames, and have a name and a **trait**: *Marta Vane, who was never on time*. They lead a pack. From the second night on (one, an easy one, in the last hall of the first night): 3, and one more every other night up to 8, never two in one pack. In the third hall always one.
+- Twelve traits (`TRAITS`), each easy to read and with an answer: armoured until something heavy lands; its blow comes twice; leaves fire where it walks; drinks Flame near it; goes for your back; shields those round it; comes apart into two; grows while it is not hit, and so on. From the fifth night one may have two traits.
+- Health about 6 times that of its kind (Tollmen 2.5), blows 1.3 times. Nothing it does breaks the fairness rules in DESIGN.md: announced on the floor, half a second ahead.
+- Leaves: a kept thing or better, always, a fistful of pennies, and is always read out.
+
+State: `Elite` component (`trait`, `trait2`), `systems/elites.ts`.
+
+## 3. The notices
+
+*There is a board by the door of the Late House. People have started writing to it.*
+
+- From the second night on the next night is chosen, on the last page of the night before ("Another night") or at the board in the house: three notices are pinned up, each with **where**, one **condition**, and **what they pay**. Taking none is a plain night in the abbey.
+- Sixteen conditions (`CONDITIONS`): one to three candles heavy. More hounds and only hounds; no moon; everybody you finish gets up once more; wax lies twice as long; you cannot rest by lamps; half your Flame, twice the light; everybody is well-remembered; a clock. Always something that changes how one plays, never only more health.
+- What they pay (`PAYS`), by weight: pennies, a cherished thing for a slot that is named, a second choice at the lamps, more years in the trade (5), something strengthened for nothing.
+- New writing every night, from `g.home.board`, made from the seed so that a reload shows the same three. The first time a new place opens it is always one of the three.
+
+State: `g.run.notice`, `g.home.board`, `systems/notices.ts`.
+
+## 4. Sitting up
+
+*You could go home. There is another stair.*
+
+After a candle is put out, besides "Another night" there is **Go on down**: the next place at once, heavier, and you keep your level, your Flame and every kindness. That is a *sitting*. You start with three stubs of candle; going out costs one, and when the last is gone the sitting is over and the ledger says how many candles you put out in one go. Each candle in a sitting pays more pennies and finds better things. The dead go on getting heavier for ever (slowly, after the eighth night). The longest sitting of each class is kept.
+
+State: `g.run.depth` (0 for an ordinary night), `g.run.stubs`; kept in the save.
+
+## 5. The trade
+
+*Eleven years. You must have got better at it.*
+
+Each class has **years in the trade**: every finished one, lamp, candle and notice adds to them, on every night, for good. Each new year up to 40 gives one point for its page of **knacks**: 8 that everybody has and 6 of the class's own, of 1 to 5 steps each, in three columns that open as points go in. Points may be taken back at Maud's pot for pennies. Years are kept by class (`OwnSave.trade`).
+
+## 6. The register
+
+*Somebody ought to write them down.* A book on Ida's shelf, kept for everybody together (`Save.register`): how many of each kind you have seen off, places, notices, sittings, and about 70 **deeds** in six chapters, each with a reward (pennies, a thing, a kindness that can be offered from now on, a knack point). Progress shows, so that there is always something nearly done.
+
+## 7. More to find
+
+- 24 more cherished things, and **belongings**: things that were one person's. Two of one person's things worn together do something, three or four do more. Six people, four things each.
+- From the fifth night on **beloved** things: rare, with two effects' worth of character, and they remember: every hundred you finish with it on makes it a little better, up to thirty times.
+
+## 8. The other places
+
+See [PLACES.md](PLACES.md). The Weir opens when the abbey's candle has been put out once, the Long Field when the Weir's has.
+
+## Balance
+
+A plain night stays 7.5 to 9 minutes for the test player. With kindnesses the hero is stronger from the first lamp on, so the dead of later halls and nights take it back: `NIGHT` in data/home.ts is tuned with the test player taking kindnesses at random. A sitting should last a good player 30 to 60 minutes.

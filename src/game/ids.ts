@@ -60,6 +60,12 @@ export const NpcId = { Nobody: 0, Ida: 1, Bess: 2, Tobit: 3, Maud: 4 } as const;
 export type NpcId = (typeof NpcId)[keyof typeof NpcId];
 export const UiSound = { Hover: 0, Click: 1, Open: 2, Close: 3, Equip: 4, Error: 5, Title: 6, Coins: 7, Strengthen: 8, Change: 9, Stash: 10 } as const;
 
+/** Where a night is spent: the abbey, the Weir, the Long Field (docs/PLACES.md). */
+export const AreaId = { Abbey: 0, Weir: 1, Field: 2 } as const;
+export type AreaId = (typeof AreaId)[keyof typeof AreaId];
+export const AREA_COUNT = 3;
+export const AREA_KEYS = ['abbey', 'weir', 'field'] as const;
+
 /** The seven places of the abbey, in the order of docs/LORE.md, and the Late House. */
 export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house'] as const;
 export type Place = (typeof PLACES)[number];

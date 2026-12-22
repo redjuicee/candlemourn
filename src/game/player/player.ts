@@ -10,7 +10,7 @@ import { Fighter, Health, Loot, Model, Motion, Status, Transform } from '../comp
 import { spawnFighter } from '../damage.ts';
 import { xpAt } from '../data/enemies.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
-import { CHRISM, FLAME, LANTERN, PLAYER } from '../data/skills.ts';
+import { CHRISM, FLAME, LANTERN, PLAYER, levelCap, xpFor } from '../data/skills.ts';
 import { Button, type Game, type System } from '../game.ts';
 import { Bar, BAR_COUNT, Clip, Side, SkillId } from '../ids.ts';
 import { burningNear, shake } from '../systems/combat.ts';
@@ -43,7 +43,7 @@ export function spawnPlayer(g: Game): number {
 export function dressPlayer(g: Game) {
   const { ps, player: e } = g;
   wearKit(ps.cls); Model.id[e] = kit.model;
-  ps.xpNext = PLAYER.xpNext[ps.level - 1] ?? 0;
+  ps.xpNext = xpFor(ps.level);
   ps.flame = FLAME.start; ps.stepCharges = ps.stepChargesMax = kit.step.charges; ps.chrism = ps.chrismMax = CHRISM.charges;
   refreshStats(g);
   Health.hp[e] = Health.max[e]!;
@@ -115,13 +115,14 @@ function readNews(g: Game) {
 
 function gainXp(g: Game, n: number) {
   const { ps } = g, e = g.player;
-  if (ps.level >= PLAYER.levelMax || n <= 0) return;
+  const cap = levelCap(g.run.depth);
+  if (ps.level >= cap || n <= 0) return;
   ps.xp += n;
-  while (ps.level < PLAYER.levelMax && ps.xp >= ps.xpNext) {
+  while (ps.level < cap && ps.xp >= ps.xpNext) {
     ps.xp -= ps.xpNext;
     ps.level++;
-    ps.xpNext = PLAYER.xpNext[ps.level - 1] ?? 0;
-    if (ps.level >= PLAYER.levelMax) ps.xp = 0;
+    ps.xpNext = xpFor(ps.level);
+    if (ps.level >= cap) ps.xp = 0;
     refreshStats(g);
     if (!ps.dead) Health.hp[e] = Math.min(Health.max[e]!, Health.hp[e]! + Health.max[e]! * PLAYER.levelHeal);
     g.events.emit(Ev.LevelUp, e, -1, 0, Transform.x[e], 0, Transform.z[e], ps.level);
