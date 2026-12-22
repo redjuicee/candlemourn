@@ -13,7 +13,7 @@ for (const s of SCENARIOS) test(`${s.id} passes on an honest game`, async () => 
 for (const [id, bug] of [
   ['LOAD-1', 'barBack'], ['LOAD-1', 'pageError'], ['CTRL-1', 'aimOff'], ['CTRL-2', 'deafHold'], ['CTRL-4', 'stuckKeys'], ['CTRL-5', 'menu'], ['CTRL-5', 'browserKeys'], ['CTRL-6', 'stiff'],
   ['SKILL-1', 'freeSkills'], ['SKILL-1', 'stillPicture'], ['SKILL-2', 'silentDenied'], ['SKILL-3', 'wasteChrism'], ['PAUSE-1', 'pauseRuns'], ['RESIZE-1', 'squash'], ['SLOW-1', 'spiral'],
-  ['ENEMY-1', 'noWarning'], ['ENEMY-4', 'noKill'], ['DEATH-1', 'lampLine'], ['DEATH-1', 'upHere'], ['BOSS-1', 'noBossDark'], ['BOSS-1', 'keeps'],
+  ['ENEMY-1', 'noWarning'], ['ENEMY-4', 'noKill'], ['DEATH-1', 'lampLine'], ['DEATH-1', 'upHere'], ['BOSS-1', 'noBossDark'], ['BOSS-1', 'keeps'], ['BOSS-1', 'unnamed'],
 ]) test(`${id} notices: ${bug}`, async () => { const r = await run(id, bug); assert.equal(r.verdict, 'FAIL', JSON.stringify(r)); });
 
 test('pictures: missing, flat and magenta are flagged, a dark room is not', () => {

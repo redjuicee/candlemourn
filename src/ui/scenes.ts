@@ -3,33 +3,38 @@ import { UiSound } from '../game/ids.ts';
 import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, LAST_NAMES, MOURNER_SAYS, OSMER, UI } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay } from './dom.ts';
 import { paper } from './paper.ts';
-import { NAME } from './say.ts';
+import { BROKEN, NAME } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 import { settings } from './settings.ts';
 
 
+/** Seconds before anybody can get up, so that a press meant for the fight does not count. */
+const UP_AFTER = 0.9;
+
 /** You went out. The room stays visible behind; one line, one button. */
 export class Death {
-  private readonly on: Flag; private readonly el: HTMLElement; private readonly line: Txt; private readonly button: HTMLButtonElement;
+  private readonly on: Flag; private readonly early: Flag; private readonly el: HTMLElement; private readonly line: Txt; private readonly button: HTMLButtonElement;
   private readonly game: () => Game; private age = 0; private n = 0; open = false; times = 0;
   constructor(root: HTMLElement, game: () => Game) {
     this.game = game;
     const line = h('p');
     this.button = h('button', 'quiet', UI.getUp); this.button.type = 'button';
-    this.button.addEventListener('click', () => { if (this.open && this.age > 0.9) { uiSound(UiSound.Click); game().commands.respawn(); } });
+    this.button.addEventListener('click', () => { if (this.open && this.age >= UP_AFTER) { uiSound(UiSound.Click); game().commands.respawn(); } });
     this.game = game;
     this.el = h('div', 'death', h('h1', '', DEATH_TITLE), line, this.button); this.el.inert = true;
-    root.append(this.el); this.on = new Flag(this.el, 'on'); this.line = new Txt(line);
+    root.append(this.el); this.on = new Flag(this.el, 'on'); this.early = new Flag(this.el, 'early'); this.line = new Txt(line);
     this.n = Math.floor(Math.random() * DEATH_LINES.length);
   }
   show() {
     if (this.open) return;
-    this.open = true; this.age = 0; this.times++;
+    this.open = true; this.age = 0; this.times++; this.wait(true);
     this.line.set(deathLine(this.n++, this.game().level.lampsLit)); this.on.set(true); this.el.inert = false;
   }
   hide() { if (!this.open) return; this.open = false; this.on.set(false); this.el.inert = true; this.button.blur(); }
   key(e: KeyboardEvent) { if (this.open && (e.code === 'Enter' || e.code === 'Space')) { this.button.click(); e.preventDefault(); return true; } return this.open; }
-  frame(dt: number) { if (this.open) { const was = this.age; this.age += dt; if (was < 1 && this.age >= 1) this.button.focus({ preventScroll: true }); } }
+  /** Dimmed while a press would still do nothing. */
+  private wait(v: boolean) { this.early.set(v); this.button.setAttribute('aria-disabled', v ? 'true' : 'false'); }
+  frame(dt: number) { if (this.open) { this.age += dt; if (this.age >= UP_AFTER && this.early.value) { this.wait(false); this.button.focus({ preventScroll: true }); } } }
 }
 
 /** He asks, and one word is offered. Seconds from the start of the scene. */
@@ -164,6 +169,16 @@ export class Ending {
   }
 }
 
+/** Whether this browser has any 3D at all. */
+async function canDraw() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (gl) { gl.getExtension('WEBGL_lose_context')?.loseContext(); return true; }
+    const gpu = (navigator as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
+    return !!(await gpu?.requestAdapter());
+  } catch { return false; }
+}
+
 /** The middle of the painted flame, as shares of the lettering's width and height (atlas.json, title.flame). */
 const FLAME_X = 39.1, FLAME_Y = 29.1;
 
@@ -212,5 +227,7 @@ export class Title {
     this.started = true; this.el.classList.add('done'); document.body.classList.remove('atdoor');
     setTimeout(() => { cancelAnimationFrame(this.raf); this.el.remove(); }, 1200);
   }
+  /** Something stopped the game from starting. Says why in words; the error itself belongs in the console. */
+  async broke() { this.fail((await canDraw()) ? BROKEN : UI.noGraphics); }
   fail(text: string = UI.noGraphics) { if (this.text) this.text.textContent = text; this.el.classList.add('failed'); }
 }

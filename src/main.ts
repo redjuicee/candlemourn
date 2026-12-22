@@ -34,7 +34,6 @@ import { audioParts, audioPresenter } from './audio/index.ts';
 import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
 import { onSetting, openTitle, settings, shell, uiPresenter } from './ui/index.ts';
 import { Ev, type EventReader } from './core/events.ts';
-import { UI } from './game/text.ts';
 
 const { Fighter, Health, Model, Transform } = components;
 
@@ -54,7 +53,7 @@ async function boot() {
   const laying = loadLevel(arena ? 'arena' : url.get('scene'), seed);
   laying.catch(() => {});
   await progress(0.05, 'Finding the matches');
-  const { renderer, info } = await createRenderer(canvas, lights, url.has('webgl')).catch((e: unknown) => { console.error(e); throw new ForPlayer(UI.noGraphics); });
+  const { renderer, info } = await createRenderer(canvas, lights, url.has('webgl'));
   // The driver was updated, the laptop switched cards, or the card ran out of memory. Nothing drawn before survives that.
   renderer.onDeviceLost = (why: unknown) => {
     console.error('graphics device lost', why);
@@ -294,8 +293,6 @@ async function boot() {
 
 boot().catch((e: unknown) => {
   console.error(e);
-  const text = e instanceof ForPlayer ? e.message : 'The candle would not light. Try again, and if it still will not, try a recent Chrome.';
-  title.fail(text);
-  if (text !== UI.noGraphics) trouble(text);
+  if (e instanceof ForPlayer) { title.fail(e.message); trouble(e.message); } else void title.broke();
   (window as unknown as { __cmError: string }).__cmError = String(e instanceof Error ? e.stack : e);
 });

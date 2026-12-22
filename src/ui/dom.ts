@@ -100,13 +100,18 @@ export function replay(a: Animation, at = 0) { a.currentTime = at; a.play(); }
 
 /** Below this the smallest text would be under 14 pixels. */
 const SMALLEST = 0.875;
-/** Viewport size, kept without reading layout every frame. `unit` is one design pixel at 1080p. */
-export const screen = { w: innerWidth, h: innerHeight, unit: 1 };
+/** The candle and the skills are this many of their own units high (`--hu` in the style sheet), and never more than a set share of the window. */
+const HUD_UNITS = 18.7, HUD_SHARE = 0.18;
+/** Viewport size, kept without reading layout every frame. `unit` is one design pixel at 1080p; `hu` is the HUD's own unit and `hud` its height, in pixels. */
+export const screen = { w: innerWidth, h: innerHeight, unit: 1, hu: 10, hud: 187 };
 const resizers: (() => void)[] = [];
 export function onResize(fn: () => void) { resizers.push(fn); }
 export function measure(textSize: number) {
   screen.w = innerWidth; screen.h = innerHeight;
   screen.unit = Math.max(SMALLEST, Math.min(2.4, Math.min(screen.w / 1920, screen.h / 1080)) * textSize);
-  document.documentElement.style.fontSize = `${10 * screen.unit}px`;
+  // The HUD follows the window all the way down, and only its lettering stops at a size that can be read.
+  screen.hu = Math.max(3.6, Math.min(24, (screen.h * HUD_SHARE) / HUD_UNITS, screen.w * 0.0103)); screen.hud = screen.hu * HUD_UNITS;
+  const { style } = document.documentElement;
+  style.fontSize = `${10 * screen.unit}px`; style.setProperty('--hu', `${screen.hu}px`); style.setProperty('--ts', String(textSize));
   for (const f of resizers) f();
 }

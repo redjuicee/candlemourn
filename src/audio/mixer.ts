@@ -2,9 +2,9 @@ import { roomImpulse } from './dsp.ts';
 import type { Bank } from './bank.ts';
 import { ROOM_SHAPES, SOUNDS, SOUND_NAMES, type SoundName, type SoundSpec } from './sounds.ts';
 
-export const Group = { Sound: 0, Room: 1, Music: 2, Voice: 3, Ui: 4 } as const;
-/** How many voices each group owns. 33 in all; music makes its own nodes. */
-const VOICES = [22, 5, 0, 2, 4] as const;
+export const Group = { Sound: 0, Room: 1, Music: 2, Voice: 3, Ui: 4, /** What is about to hurt. Kept apart, so that the crowd can step back under it. */ Warn: 5 } as const;
+/** How many voices each group owns. 37 in all; music makes its own nodes. */
+const VOICES = [22, 5, 0, 2, 4, 4] as const;
 const SPECS: SoundSpec[] = SOUND_NAMES.map((n) => SOUNDS[n]);
 export const soundId = (n: SoundName) => SOUND_NAMES.indexOf(n);
 /** Echo sizes: a stair, a hall, a tower. */
@@ -20,7 +20,7 @@ interface Voice { gain: GainNode; filter: BiquadFilterNode; pan: StereoPannerNod
 export class Mixer {
   readonly ctx: BaseAudioContext; readonly groups: GainNode[] = [];
   /** Dips under loud moments. */
-  readonly musicDuck: GainNode; readonly musicSend: GainNode;
+  readonly musicDuck: GainNode; readonly musicSend: GainNode; private readonly crowd: GainNode; private crowdUntil = 0;
   readonly sum: GainNode; private readonly glue: DynamicsCompressorNode;
   private readonly rooms: GainNode[] = []; private readonly wet: GainNode;
   private readonly voices: Voice[][] = [];
@@ -44,8 +44,11 @@ export class Mixer {
     limit.connect(gain(1.1, half));
     const glue = (this.glue = ctx.createDynamicsCompressor()); glue.threshold.value = -17; glue.knee.value = 12; glue.ratio.value = 3; glue.attack.value = 0.006; glue.release.value = 0.2;
     glue.connect(gain(0.9, limit));
-    this.sum = gain(1, glue);
-    for (let i = 0; i < 5; i++) this.groups.push(gain(1, this.sum));
+    // Blows live around 100 Hz. What lies under them only shakes the desk and makes everything else duck.
+    const shelf = ctx.createBiquadFilter(), floor = ctx.createBiquadFilter(); shelf.type = 'lowshelf'; shelf.frequency.value = 75; shelf.gain.value = -4; floor.type = 'highpass'; floor.frequency.value = 32; floor.Q.value = 0.6;
+    floor.connect(shelf); shelf.connect(glue);
+    this.sum = gain(1, floor); this.crowd = gain(1, this.sum);
+    for (let i = 0; i < VOICES.length; i++) this.groups.push(gain(1, i === Group.Sound ? this.crowd : this.sum));
     this.musicDuck = gain(1, this.groups[Group.Music]!);
     this.wet = gain(0.55, this.sum);
     for (let i = 0; i < 3; i++) {
@@ -75,6 +78,13 @@ export class Mixer {
     if (at + hold < this.duckUntil) return;
     this.duckUntil = at + hold; const g = this.musicDuck.gain;
     g.cancelScheduledValues(at); g.setTargetAtTime(to, at, 0.03); g.setTargetAtTime(1, at + hold, 0.5);
+  }
+  /** The band and the crowd both step back while somebody winds up. */
+  heed(hold: number) {
+    this.duck(0.5, hold);
+    const at = this.ctx.currentTime; if (at + hold < this.crowdUntil) return;
+    this.crowdUntil = at + hold; const g = this.crowd.gain;
+    g.cancelScheduledValues(at); g.setTargetAtTime(0.62, at, 0.04); g.setTargetAtTime(1, at + hold, 0.06);
   }
   private random() { this.n = (Math.imul(this.n, 1664525) + 1013904223) >>> 0; return this.n / 4294967296; }
 

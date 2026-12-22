@@ -6,6 +6,7 @@ import { Clip, ModelId, SkillId } from '../../src/game/ids.ts';
 import { Ev, HitFlag } from '../../src/core/events.ts';
 import { Button } from '../../src/game/game.ts';
 import { DEATH_LINES, ENDING, UI } from '../../src/game/text.ts';
+import { NAME } from '../../src/ui/say.ts';
 
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const name = (table, id) => Object.keys(table).find((k) => table[k] === id) ?? String(id);
@@ -270,6 +271,10 @@ export const SCENARIOS = [
     for (let i = 0; i < 12 && (await d.state()).state === 'playing'; i++) { const o = await hp(); if (!o) break; await d.cheat('hp', o.e, 1); await d.aim(o.x, o.z, 1); await d.down(); await d.sim(1); await d.up(); }
     const naming = await d.until((s) => s.state === 'naming', 8); if (!t.ok(naming, 'beating Osmer does not lead to the name')) return;
     await d.strip('boss-naming', 6, 1, 3);
+    const word = await d.until((s) => s.visible.includes(NAME), 12); if (!t.ok(word, `there is no way to say "${NAME}"`)) return;
+    t.ok(!word.visible.includes(ENDING.prompt), 'the candle can be put out before she has been named'); await d.shot('boss-name');
+    // The word takes a press half a second after it can be read.
+    await d.wall(1500); await d.pressText(NAME); await d.wall(800); await d.shot('boss-name-said');
     const ask = await d.until((s) => s.visible.includes(ENDING.prompt), 30); if (!t.ok(ask, `"${ENDING.prompt}" never appears`)) return;
     await d.shot('boss-put-it-out'); await d.pressText(ENDING.prompt);
     const end = await d.until((s) => s.state === 'ended', 20); t.ok(end, 'putting the candle out does not end the night');

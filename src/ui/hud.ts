@@ -92,7 +92,7 @@ export class Hud {
   readonly el: HTMLElement;
   private readonly tiles: Tile[] = [];
   private readonly byId: (Tile | undefined)[] = [];
-  private readonly candle = new Candle({ width: 56, wax: 138, flame: 92, pan: true, pins: true });
+  private readonly candle = new Candle({ width: 38, wax: 62, flame: 42, pan: true, pins: true });
   private readonly hp: Txt; private readonly flame: Txt; private readonly level: Txt; private readonly xp: Scale;
   private readonly low: Flag; private readonly edge: HTMLElement; private readonly hurtEdge: Animation;
   private readonly lamps: Flag[] = []; private readonly lampText: Txt; private readonly lampBox: Flag;
@@ -122,7 +122,7 @@ export class Hud {
     for (let i = 0; i < 3; i++) { const s = svg(ICON.lamp); box.append(s); this.lamps.push(new Flag(s, 'lit')); }
     box.append(text); root.append(box);
     this.lampText = new Txt(text); this.lampBox = new Flag(box, 'away');
-    const build = () => this.candle.build(screen.unit * devicePixelRatio);
+    const build = () => this.candle.build((screen.hu / 10) * devicePixelRatio);
     build(); onResize(build);
   }
 
