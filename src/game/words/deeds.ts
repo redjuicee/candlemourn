@@ -75,7 +75,7 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   sittings: { name: 'Go On Down', line: 'Take the next stair, and put that candle out too.' },
   deepest: { name: 'While There Is Wax', line: 'Put out this many candles in one sitting.' },
   lastStub: { name: 'By the Last Stub', line: 'Put out a candle with one stub left.' },
-  out: { name: 'It Happens', line: 'Go out.' },
+  out: { name: 'It Happens', line: 'Go out, and get up again.' },
   whole: { name: 'Never So Much as Flickered', line: 'Put out a candle without going out that night.' },
   dry: { name: 'Not a Drop', line: 'Put out a candle and drink no chrism that night.' },
   quick: { name: 'Home While It Is Hot', line: 'Put out a candle within ten minutes.' },
