@@ -1,10 +1,16 @@
-/** The Mourner's private state, and the numbers that follow from her level and keepsakes. */
+/** The player's private state, and the numbers that follow from her level and keepsakes. */
 import { clamp } from '../../core/math.ts';
 import { Fighter, Health } from '../components.ts';
 import { AFFIX_IDS, EffectBit, STAT_CAP } from '../data/items.ts';
-import { CENSER, DAWNFALL, FLAME, LANCE, PLAYER, SNUFF, UNLOCK, VIGIL, WICKSTEP, CHRISM } from '../data/skills.ts';
+import { FLAME, OPENS_AT, PLAYER } from '../data/skills.ts';
 import type { Game } from '../game.ts';
-import { SkillId } from '../ids.ts';
+import { Bar, BAR_COUNT } from '../ids.ts';
+import type { Kit } from './kit.ts';
+import { kitFor } from './kits/index.ts';
+
+/** What the class of tonight's player can do. Set by `refreshStats` and at the start of a night; read it when it is needed, never keep it. */
+export let kit: Kit;
+export function wearKit(cls: number) { kit = kitFor(cls); }
 
 /** One player, one object, never replaced: `act` and friends are plain numbers so nothing is allocated. */
 export const P = {
@@ -12,8 +18,8 @@ export const P = {
   act: 0, t: 0, fired: false,
   /** Direction of the action, and her speed when it began. */
   dirX: 0, dirZ: 1, glideX: 0, glideZ: 0,
-  /** Reap: the swing being made, until when the chain is remembered, and when the next swing may begin. */
-  swing: 0, chainUntil: 0, reapReady: 0, lanceReady: 0,
+  /** The left button: the blow being made, until when the chain is remembered, and when the next may begin; the same for the right button. */
+  swing: 0, chainUntil: 0, mainReady: 0, secondReady: 0,
   /** Shift-click wants a swing until this time. */
   standUntil: 0,
   /** One buffered skill, its button and the seconds it still waits. */
@@ -32,12 +38,12 @@ export const P = {
   fighting: false,
   /** Since when the held pointer has been well away from the enemy being fought, or 0. */
   strayed: 0,
+  /** For those who fight from a distance: where the hand was, seen from her, when she took on the present one, and since when a walking hand has rested on somebody. */
+  handX: 0, handZ: 0, rested: 0,
   /** Skill leftovers. */
-  dashLeft: 0, fire: 0, fireX: 0, fireZ: 0, lastX: 0, lastZ: 0,
-  nextTick: 0, gutterUntil: 0,
-  /** Since when she has stood still and done nothing. The blow being made lands twice (Late Guest), and when the second one is due. */
-  stillSince: 0, twice: false, againAt: 0,
-  chainLeft: 0, chainAt: 0, chainX: 0, chainZ: 0,
+  dashLeft: 0, lastX: 0, lastZ: 0, gutterUntil: 0,
+  /** Since when she has stood still and done nothing. The blow being made lands twice (Late Guest). */
+  stillSince: 0, twice: false,
   /** Room left in the neck of the lantern, and when it was last looked at. */
   neck: FLAME.gulp as number, neckAt: 0,
   /** How fast the waiting for skills goes (Borrowed Time). */
@@ -47,7 +53,7 @@ export const P = {
 const clean = { ...P };
 
 /** Forgets everything. For a new game and for getting up again. */
-export function resetPlayerState() { Object.assign(P, clean); } // alloc-ok: only on a new game and on getting up again
+export function resetPlayerState(g: Game | null = null) { Object.assign(P, clean); if (kit) kit.reset?.(g); } // alloc-ok: only on a new game and on getting up again
 
 const FIRE = AFFIX_IDS.indexOf('fire'), FLAME_GAIN = AFFIX_IDS.indexOf('flameGain'), SPEED = AFFIX_IDS.indexOf('speed');
 export const fireMul = (g: Game) => 1 + g.ps.stats[FIRE]! / 100;
@@ -72,6 +78,7 @@ export function gainFlame(g: Game, n: number, fed = true) {
 /** Recomputes everything that depends on level and keepsakes. Called when either changes, not every step. */
 export function refreshStats(g: Game) {
   const { ps } = g, s = ps.stats, e = g.player;
+  wearKit(ps.cls);
   s.fill(0);
   ps.effects = 0;
   for (const it of ps.equipped) { // alloc-ok: only when keepsakes or the level change
@@ -85,15 +92,15 @@ export function refreshStats(g: Game) {
   ps.flameMax = FLAME.max + Math.round(of('flameMax'));
   ps.flame = Math.min(ps.flame, ps.flameMax);
   const sooner = 1 - of('cooldown') / 100, c = ps.cooldownMax;
-  c[SkillId.Lance] = LANCE.total; c[SkillId.Censer] = CENSER.cooldown * sooner; c[SkillId.Vigil] = VIGIL.cooldown * sooner;
-  c[SkillId.Snuff] = SNUFF.cooldown * sooner; c[SkillId.Dawnfall] = DAWNFALL.cooldown * sooner;
-  c[SkillId.Wickstep] = WICKSTEP.recharge * sooner; c[SkillId.Chrism] = CHRISM.cooldown;
-  ps.cost[SkillId.Lance] = LANCE.cost; ps.cost[SkillId.Censer] = CENSER.cost; ps.cost[SkillId.Vigil] = VIGIL.cost;
-  ps.cost[SkillId.Snuff] = SNUFF.cost; ps.cost[SkillId.Dawnfall] = DAWNFALL.least;
-  for (const id in UNLOCK) ps.unlocked[+id] = ps.level >= UNLOCK[id]! ? 1 : 0; // alloc-ok: only when keepsakes or the level change
+  for (let at = 0; at < BAR_COUNT; at++) {
+    const id = kit.bar[at]!, n = kit.numbers[at]!;
+    // The right button and the Chrism are as quick as their clips; nothing worn changes that.
+    c[id] = at === Bar.Step ? kit.step.recharge * sooner : at === Bar.Second || at === Bar.Drink ? n.cooldown : n.cooldown * sooner;
+    ps.cost[id] = n.cost; ps.unlocked[id] = ps.level >= OPENS_AT[at]! ? 1 : 0;
+  }
 
   if (e < 0) return;
-  const max = PLAYER.hp + PLAYER.hpPerLevel * (ps.level - 1) + Math.round(of('health')), was = Health.max[e]!;
+  const max = kit.hp + kit.hpPerLevel * (ps.level - 1) + Math.round(of('health')), was = Health.max[e]!;
   Health.max[e] = max;
   // More health arrives filled. Taking a shroud off and putting it on again is no way to heal.
   Health.hp[e] = clamp(max > was ? Health.hp[e]! * (max / Math.max(1, was)) : Health.hp[e]!, Math.min(1, Health.hp[e]!), max);

@@ -1,6 +1,6 @@
 import type { Game } from '../game/game.ts';
 import { UiSound } from '../game/ids.ts';
-import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, LAST_NAMES, MOURNER_SAYS, OSMER, UI } from '../game/text.ts';
+import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, LAST_NAMES, PLAYER_SAYS, OSMER, UI, darkFor } from '../game/text.ts';
 import { Candle } from './candle.ts';
 import { Flag, Txt, h, onResize, ready, replay, screen } from './dom.ts';
 import { forgeLook } from './look/smithy.ts';
@@ -74,7 +74,7 @@ export class Naming {
   }
   private speak() {
     this.said = true; this.t = 0; this.offered.set(false); this.word.blur(); this.his.set('');
-    this.mine.set(MOURNER_SAYS); replay(this.inMine); uiSound(UiSound.Title);
+    this.mine.set(PLAYER_SAYS); replay(this.inMine); uiSound(UiSound.Title);
   }
   /** Jump ahead, for the test page. */
   /** The button is about to be offered: time to show what it is about. */
@@ -149,7 +149,7 @@ export class Ending {
     this.t += dt; this.next -= dt;
     if (this.t >= DARK_AT) this.on.set(true);
     if (this.part === 0 && this.next <= 0) {
-      if (this.i < ENDING.dark.length) { this.dark.set(ENDING.dark[this.i++]!); replay(this.darkIn); this.next = 4.6; }
+      if (this.i < ENDING.dark.length) { this.dark.set(darkFor(this.game().ps.cls)[this.i++]!); replay(this.darkIn); this.next = 4.6; }
       else { this.part = 1; this.i = 0; this.bookOn.set(true); this.next = 1.4; }
     } else if (this.part === 1) {
       while (this.next <= 0 && this.i < this.lines.length) {
@@ -221,12 +221,14 @@ export class Title {
   /** p: 0 to 1. */
   progress(p: number, text?: string) { this.p = Math.max(this.p, Math.min(1, p)); if (text !== undefined && this.text) this.text.textContent = text; }
   /** Offers the button and answers when it is pressed. That press may also start the sound. */
-  ready(): Promise<void> {
+  /** `other`: a second way in, for those who come back. Answers whether that one was taken. */
+  ready(other = ''): Promise<boolean> {
     this.p = 1;
     if (this.text) this.text.textContent = UI.ready;
     const b = h('button', 'start lk-btn main', UI.start); b.type = 'button';
-    this.el.append(b); this.el.classList.add('ready'); b.focus({ preventScroll: true });
-    return new Promise((ok) => b.addEventListener('click', () => { uiSound(UiSound.Title); this.close(); ok(); }, { once: true }));
+    const o = other ? h('button', 'other lk-btn', other) : null; if (o) o.type = 'button';
+    this.el.append(b, ...(o ? [o] : [])); this.el.classList.add('ready'); b.focus({ preventScroll: true });
+    return new Promise((ok) => { for (const way of [b, o]) way?.addEventListener('click', () => { if (this.started) return; uiSound(UiSound.Title); this.close(); ok(way === o); }); });
   }
   close() {
     if (this.started) return;

@@ -66,9 +66,9 @@ export class Benchmark {
     i.aimX = cx + Math.sin(t * 0.55) * 3; i.aimZ = cz + Math.sin(t * 1.1) * 2;
     const beat = Math.floor(t * 60) % 240;
     i.held = beat % 80 < 34 ? Button.Move : beat % 80 < 60 ? Button.Move | Button.Stand : 0;
-    i.pressed = beat === 20 || beat === 50 || beat === 110 || beat === 170 ? Button.Lance : beat === 180 ? Button.Censer : beat === 70 ? Button.Vigil : beat === 100 ? Button.Wickstep : beat === 140 ? Button.Snuff : beat === 210 ? Button.Dawnfall : 0;
+    i.pressed = beat === 20 || beat === 50 || beat === 110 || beat === 170 ? Button.Second : beat === 180 ? Button.Q : beat === 70 ? Button.E : beat === 100 ? Button.Step : beat === 140 ? Button.W : beat === 210 ? Button.R : 0;
     // The Censer is pressed once and then held: it swings for as long as the button is down.
-    if (beat >= 180 && beat < 206) i.held = Button.Censer;
+    if (beat >= 180 && beat < 206) i.held = Button.Q;
     if (p >= 0 && Math.abs(Transform.x[p]! - cx) + Math.abs(Transform.z[p]! - cz) > 14) { i.aimX = cx; i.aimZ = cz; }
     g.ps.flame = g.ps.flameMax; g.ps.godMode = true; g.ps.unlocked.fill(1);
   }

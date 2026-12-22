@@ -19,6 +19,8 @@ export const shell = {
   sound: null as ((ui: number) => void) | null,
   /** Set by whoever keeps the save: throws it away and starts at the first night. While null, the settings do not offer it. */
   forget: null as (() => void) | null,
+  /** Set by whoever keeps the save: somebody else goes in (ClassId). False when it could not be done, and then nothing has changed. */
+  becomes: null as ((cls: number) => boolean) | null,
   /** Set by the audio: Osmer says a line in a scene of ours. The music makes way. */
   murmur: null as (() => void) | null,
 };

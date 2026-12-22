@@ -17,11 +17,11 @@ That is where the door goes. **The Late House** is an inn over the hill, where t
 | Id | Name | Trade | In a sentence |
 | --- | --- | --- | --- |
 | `ida` | **Ida**, who sits up | the cupboard (stash) | An old woman in the chair by the hearth, with a second cup poured. She knows you. You don't know her, and she does not make a thing of it. |
-| `bess` | **Bess Harrow** | clothes: shrouds, hoods, gloves, boots, snuffers | Sews burying clothes. "They fit anybody who stands still." |
+| `bess` | **Bess Harrow** | clothes: shrouds, hoods, gloves, boots, and the weapon of whoever is out | Sews burying clothes. "They fit anybody who stands still." |
 | `tobit` | **Tobit Fenn** | small things: rings, brooches, lanterns; buys anything | A pawnbroker who never forgets a thing and never remembers a face. |
 | `maud` | **Sister Maud** | strengthening and changing (the dipping pot) | Poured candles at the Long Vigil and left the week before it went wrong. She has not decided what that makes her. |
 
-**What Ida is told, night by night** (six short beats, one each night, said once when you first come home that night; the last on night 6): she sat up for you as a child too; you went out for one night, eleven years ago; she never let the lantern's flame out in the house; *what was my name?* she asks once, lightly; and then you know it. Nobody says "mother" out loud. The Mourner did to Ida what the valley did to its dead, and mends it. That is the long story, told entirely by one person pouring tea.
+**What Ida is told, night by night** (six short beats, one each night, said once when you first come home that night; the last on night 6): she sat up for you as a child too; you went out for one night, eleven years ago; she never let the lantern's flame out in the house; *what was my name?* she asks once, lightly; and then you know it. Nobody says "mother" out loud. You did to Ida what the valley did to its dead, and you mend it. There is one evening for each night that anybody begins, whichever of the five it is (`nightsBegun`). That is the long story, told entirely by one person pouring tea.
 
 ## The house
 
@@ -31,9 +31,17 @@ That is where the door goes. **The Late House** is an inn over the hill, where t
 - **A new night** after the first starts on the mat of the Late House, by the fire.
 - Coming home mends her fully and fills the flask. The dead lose interest and go back to what they were doing. The clock on the bill stops.
 
+## Five coats
+
+On the wall by Ida's chair, this side of her cupboard, hang five coats, one for each of the five (docs/CLASSES.md). They are clicked like a door and walked up to like a person: `HomeSpec.pegs` is where they hang, `HomeSpec.coats` where she stops, `Doorway.index` 4, and `g.home.coats` is true while she stands there. The page *Who goes in tonight?* (`src/ui/who.ts`) opens by itself and closes with `commands.leave()`. It is the same page as before the first night (`asksWho` in `engine/keep.ts`) and behind "Somebody else tonight" on the title page.
+
+`shell.becomes(cls)` does it. Before the first step of a night (`g.tick` 0), when the other one has no abbey under way and is on the same night, the coat is changed on the spot (`changeHere` in `game/coats.ts`). Otherwise the save is written with the other one in it, in one go, and the page is loaded again past the title. The rooms that were left start over the next time; what lay on their floor goes into the bag of whoever left them, and what the bag can't hold into their bundle. If the save can't be written nothing changes, and the page says why. `?class=ringer` in the address goes in as that one without asking.
+
 ## Things to wear
 
 Eight places. `Slot`: Snuffer 0, Shroud 1, Lantern 2, Ring 3, **Hood 4, Gloves 5, Boots 6, Brooch 7**. The first four keep their numbers so nothing old breaks.
+
+A weapon and some cherished things belong to one class. They can lie in anybody's bag or in the cupboard, be sold, strengthened and changed; only their own class can wear them. The pages show them cold and dark, say whose they are, and compare nothing. The first place is called after what whoever is out carries (`slotName`).
 
 | Slot | Always gives | May add |
 | --- | --- | --- |
@@ -76,7 +84,7 @@ Pennies are picked up by themselves (they fly to her), and are never lost.
 
 ## Saving
 
-`src/game/save.ts`, no browser code in it: `toSave(g)`, `readSave(text)`, `nextNight(save)`, and `newGame(dungeon, nav, seed, save)` to begin with one. One JSON text with `v: 1`; `readSave` lifts older versions step by step, drops what it doesn't know, holds every number to what the game could have made, never throws. An item is kept as its base, level and first numbers, so new words and prices reach old things. Where she is in the night is not saved: it begins again from its first stair.
+`src/game/save.ts`, no browser code in it: `toSave(g)`, `readSave(text)`, `nextNight(save)`, and `newGame(dungeon, nav, seed, save)` to begin with one. One JSON text with `v: 2`; `readSave` lifts older versions step by step, drops what it doesn't know, holds every number to what the game could have made, never throws. An item is kept as its base, level and first numbers, so new words and prices reach old things. Where she is in the night is not saved: it begins again from its first stair.
 
 - **The same abbey until it is finished.** The seed of the night is in the save. A new night has another.
 - **Starting over pays nothing twice.** `home.tonight` counts what the dead have paid, how many things were found and for which slots, and which lamps brought new shelves; chests that were opened stand open. Osmer's fall ends the night, so he can't be met again.

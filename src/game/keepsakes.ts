@@ -7,7 +7,7 @@ import type { Rng } from '../core/math.ts';
 import { CHANGE, STRENGTHEN, TRADE } from './data/home.ts';
 import { AFFIX_VALUE, EFFECT_SCORE, ROLL, SECOND_AFFIX, SLOT_AFFIXES, SLOT_IDS, SLOT_SHARE, SLOT_STAT } from './data/items.ts';
 import type { Affix, Item } from './game.ts';
-import { Rarity } from './ids.ts';
+import { CLASS_KEYS, Rarity } from './ids.ts';
 import { AFFIXES, CHERISHED, ITEMS, findItem, keptName, type AffixId, type CherishedItem, type ItemBase } from './text.ts';
 
 /** Whole numbers from 20 up, one place after the point below: so that a step of 8% can always be seen. */
@@ -35,6 +35,17 @@ const scoreOf = (affixes: readonly Affix[], effect: string | null) =>
 const isCherished = (b: ItemBase): b is CherishedItem => 'effect' in b;
 export const slotOf = (b: ItemBase) => SLOT_IDS.indexOf(b.slot);
 
+/** ClassId of the only one who can use it, or -1 for everybody. */
+export const classOf = (b: ItemBase) => (b.for === undefined ? -1 : CLASS_KEYS.indexOf(b.for));
+/** Whether somebody of this class can wear it. */
+export const fits = (it: { readonly cls: number }, cls: number) => it.cls < 0 || it.cls === cls;
+const suits = (b: ItemBase, cls: number) => b.for === undefined || b.for === CLASS_KEYS[cls];
+/** Everything plain or kept, and everything cherished, that a class can find. The same list each time it is asked for. */
+const FINDS: (readonly ItemBase[])[] = CLASS_KEYS.map((_, c) => ITEMS.filter((b) => suits(b, c)));
+const TREASURES: (readonly CherishedItem[])[] = CLASS_KEYS.map((_, c) => CHERISHED.filter((b) => suits(b, c)));
+export const findsOf = (cls: number) => FINDS[cls] ?? FINDS[0]!;
+export const treasuresOf = (cls: number) => TREASURES[cls] ?? TREASURES[0]!;
+
 /** The number of the last thing made. */
 let made = 0;
 /** Puts an item together from what makes it that one: also how a save is read. Name, texts and score follow from it. */
@@ -43,7 +54,7 @@ export function buildItem(base: ItemBase, level: number, stats: readonly AffixId
   const rarity = special ? Rarity.Cherished : stats.length > 1 ? Rarity.Kept : Rarity.Plain;
   return {
     name: rarity === Rarity.Kept ? keptName(base.name, stats[1]!, stats[2]) : base.name, slot: slotOf(base), rarity, level, line: base.flavour,
-    affixes, effect: special ? special.effect : null, effectText: special ? special.effectText : '', score: scoreOf(affixes, special ? special.effect : null), base: base.id, uid: ++made, steps, changed, first,
+    affixes, effect: special ? special.effect : null, effectText: special ? special.effectText : '', score: scoreOf(affixes, special ? special.effect : null), base: base.id, cls: classOf(base), uid: ++made, steps, changed, first,
   };
 }
 

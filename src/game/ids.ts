@@ -1,10 +1,28 @@
 /** Numeric ids shared by the simulation and the presentation. Plain constants, so Node can run the simulation in tests. */
-export const ModelId = { Mourner: 0, TallowedA: 1, TallowedB: 2, Wickhound: 3, Chandler: 4, Tollman: 5, Osmer: 6, Ida: 7, Bess: 8, Tobit: 9, Maud: 10 } as const;
+export const ModelId = { Mourner: 0, TallowedA: 1, TallowedB: 2, Wickhound: 3, Chandler: 4, Tollman: 5, Osmer: 6, Ida: 7, Bess: 8, Tobit: 9, Maud: 10,
+  Ringer: 11, Sexton: 12, Teller: 13, Bidder: 14,
+  /** Who comes when the Bidder asks, and what the classes put down: a stone, a hive, a bell in its frame, an open grave. */
+  Guest: 15, Horse: 16, Headstone: 17, Skep: 18, BellFrame: 19, Grave: 20 } as const;
 export type ModelId = (typeof ModelId)[keyof typeof ModelId];
 /** File names under public/assets/char, by ModelId. */
-export const MODEL_FILES = ['mourner', 'tallowed_a', 'tallowed_b', 'wickhound', 'chandler', 'tollman', 'osmer', 'ida', 'bess', 'tobit', 'maud'] as const;
+export const MODEL_FILES = ['mourner', 'tallowed_a', 'tallowed_b', 'wickhound', 'chandler', 'tollman', 'osmer', 'ida', 'bess', 'tobit', 'maud',
+  'ringer', 'sexton', 'teller', 'bidder', 'guest', 'horse', 'headstone', 'skep', 'bell_frame', 'grave'] as const;
 
-/** Clip ids. The renderer maps them to the clip names in docs/ART.md; a model without one falls back to idle. */
+/** Who goes in tonight. See docs/CLASSES.md. */
+export const ClassId = { Mourner: 0, Ringer: 1, Sexton: 2, Teller: 3, Bidder: 4 } as const;
+export type ClassId = (typeof ClassId)[keyof typeof ClassId];
+export const CLASS_COUNT = 5;
+/** Their keys in words, pictures and files, by ClassId. */
+export const CLASS_KEYS = ['mourner', 'ringer', 'sexton', 'teller', 'bidder'] as const;
+export type ClassKey = (typeof CLASS_KEYS)[number];
+/** The places on the bar, the same for every class: left button, right button, Q, W, E, R, Space, 1. */
+export const Bar = { Main: 0, Second: 1, Q: 2, W: 3, E: 4, R: 5, Step: 6, Drink: 7 } as const;
+export const BAR_COUNT = 8;
+
+/**
+ * Clip ids. The heroes share these names by place on the bar: reap1..3 are the three blows of the left button, lance the right
+ * button, censer Q, snuff W, vigil E, dawnfall R, dash Space, drink 1. For the Mourner they are also what the names say.
+ * The renderer maps them to the clip names in docs/ART.md; a model without one falls back to idle. */
 export const CLIPS = [
   'idle', 'walk', 'run', 'hit', 'death', 'alert',
   'reap1', 'reap2', 'reap3', 'lance', 'censer', 'snuff', 'vigil', 'dawnfall', 'dash', 'drink',
@@ -20,8 +38,17 @@ export const SkillId = {
   // The dead.
   TallowSwipe: 16, TallowLunge: 17, HoundLeap: 18, WaxLob: 19, WaxPuddle: 20, LadleSwipe: 21, TollSlam: 22, TollSweep: 23,
   OsmerSweep: 32, OsmerFloor: 33, OsmerReach: 34, OsmerSnuffout: 35, OsmerSummon: 36, OsmerFrenzy: 37,
+  // The other classes, eight numbers each in the order of the bar; Chrism (8) is everybody's. The last of each eight is for what their skills leave behind.
+  Toll: 40, Peal: 41, PassingBell: 42, Muffle: 43, Sally: 44, NineTailors: 45, Backstroke: 46, Hum: 47,
+  Dig: 48, Spadeful: 49, OpenGrave: 50, Headstone: 51, LychWay: 52, FillIn: 53, GoUnder: 54, Earth: 55,
+  Tell: 56, Smoke: 57, Skep: 58, Honey: 59, Crape: 60, Queen: 61, Drift: 62, Sting: 63,
+  Knock: 64, Ask: 65, Lift: 66, CloseRanks: 67, BlackHorse: 68, WholeVillage: 69, ExcuseMe: 70, Guest: 71,
 } as const;
 export type SkillId = (typeof SkillId)[keyof typeof SkillId];
+/** One more than the highest SkillId, for tables. */
+export const SKILL_COUNT = 72;
+/** ClassId of a player's skill, or -1. Chrism counts as the Mourner's. */
+export const classOfSkill = (skill: number) => (skill >= 1 && skill <= 8 ? 0 : skill >= 40 && skill < 72 ? 1 + ((skill - 40) >> 3) : -1);
 
 export const Side = { Mourner: 0, Dead: 1 } as const;
 export const TelegraphShape = { Circle: 0, Cone: 1, Line: 2, Ring: 3 } as const;

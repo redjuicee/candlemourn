@@ -3,7 +3,7 @@ import { CHANDLER, CROWD, ENEMIES, VIEW } from '../data/enemies.ts';
 import type { Game } from '../game.ts';
 import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
-import { ctx, enter, inView, Mind, S, takeToken } from './mind.ts';
+import { ctx, enter, her, inView, Mind, S, takeToken } from './mind.ts';
 import { face, facePlayer, faceTravel, gait, halt, heading, steer, towards, wayOut, wish } from './move.ts';
 import { setPuddle, strike, unbind, type FireProjectile } from './strikes.ts';
 
@@ -32,7 +32,7 @@ export function chandler(g: Game, e: number, fire: FireProjectile) {
   // Keeps you at arm's length of a throw, and shuffles sideways between throws.
   const rx = (Transform.x[e]! - ctx.px) / Math.max(d, 0.01), rz = (Transform.z[e]! - ctx.pz) / Math.max(d, 0.01);
   // It does not back out of the picture either.
-  const back = (Transform.x[e]! - ctx.px + Transform.z[e]! - ctx.pz) * Math.SQRT1_2 < VIEW.near - 0.7;
+  const back = (Transform.x[e]! - her.x + Transform.z[e]! - her.z) * Math.SQRT1_2 < VIEW.near - 0.7;
   const inOut = d < CHANDLER.near && back ? 1 : d > CHANDLER.far ? -1 : 0;
   if (Motion.blocked[e] && ctx.time > Mind.turnAt[e]!) { Mind.side[e] = -Mind.side[e]!; Mind.turnAt[e] = ctx.time + 1; }
   const drift = Math.sin(ctx.time * 0.7 + Model.seed[e]! * 30) > 0.1 ? Mind.side[e]! * 0.7 : 0;

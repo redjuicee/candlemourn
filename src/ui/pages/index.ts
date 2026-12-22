@@ -7,6 +7,7 @@
 import type { Game } from '../../game/game.ts';
 import { Where } from '../../game/game.ts';
 import { NpcId, UiSound } from '../../game/ids.ts';
+import { fits } from '../../game/keepsakes.ts';
 import { keepsakePicture } from '../atlas.ts';
 import { Flag, h, Mover } from '../dom.ts';
 import { pointerOver, uiSound } from '../shell.ts';
@@ -112,7 +113,7 @@ export class Pages implements Host {
     this.now?.at(c);
     const look = c && it && this.now ? this.now.look(c, it) : null;
     if (!look || !c || !it) { this.tip.hide(); return; }
-    const main = sheet(it, look), worn = look.compare ? look.against : null;
+    const other = !fits(it, this.g.ps.cls), main = sheet(it, other ? { ...look, compare: false, against: null, other } : look), worn = look.compare && !other ? look.against : null;
     this.tip.show(c.el, main, ...(worn ? [sheet(worn, { worn: true })] : []));
   }
 

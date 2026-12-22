@@ -604,7 +604,7 @@ class Generator {
     for (let i = 0; i < b.pillars.length; i += 3) { b.pillars[i]! += dx; b.pillars[i + 1]! += dz; }
     const gates: GateSpec[] = this.gates.map((g) => ({ x: g.x + dx, z: g.z + dz, rot: g.rot, lamps: g.lamps, cells: Int32Array.from(g.cells, ([x, z]) => Math.floor(z + dz) * w + Math.floor(x + dx)) }));
     const lights: LightSpec[] = move(b.lights).map(({ rank, ...l }) => { void rank; return l; });
-    move([this.start, this.boss, this.chrism, home.mat, home.door, home.hearth]);
+    move([this.start, this.boss, this.chrism, home.mat, home.door, home.hearth, home.pegs, home.coats]);
     move(home.people); move(home.stand); move(home.doors);
     return {
       seed: this.seed, w, h, tile, blocked, opaque, roomOf, rooms: b.rooms, pieceNames: [...PIECES],

@@ -1,5 +1,11 @@
+import type { ClassKey } from './ids.ts';
+import { BIDDER, BIDDER_SAYS } from './words/bidder.ts';
+import { RINGER, RINGER_SAYS } from './words/ringer.ts';
+import { SEXTON, SEXTON_SAYS } from './words/sexton.ts';
+import { TELLER, TELLER_SAYS } from './words/teller.ts';
+
 /**
- * Every word the game shows. Plain data and a few pure helpers, no imports.
+ * Every word the game shows. Plain data and a few pure helpers. What belongs to one of the four other classes alone is in words/.
  *
  * House rules (docs/LORE.md, "Voice"): plain, dry, tender, tradespeople. If a line could be in any
  * fantasy game, it does not belong here. Anything shown during play is at most 70 characters a line.
@@ -222,7 +228,7 @@ export function dealFinished(random: () => number): Record<FinishedKind, number[
 /**
  * How it got there, for styling.
  * carved: by the abbey, on purpose. chalk and scratched: by hand. noticed: nobody wrote it, it is
- * what the Mourner sees, so set it in the caption style and not as writing.
+ * what the player sees, so set it in the caption style and not as writing.
  */
 export type InscriptionHand = 'carved' | 'chalk' | 'scratched' | 'noticed';
 
@@ -236,9 +242,9 @@ export interface Inscription {
 export const INSCRIPTIONS: Readonly<Record<PlaceId, readonly Inscription[]>> = {
   stair: [
     { id: 'stair_feet', hand: 'carved', on: 'wall', lines: ['Wipe your feet.', 'The dead can wait. They are good at it.'] },
-    { id: 'stair_paid', hand: 'carved', on: 'wall', lines: ['Mourners are paid at the door,', 'and fed.'] },
+    { id: 'stair_paid', hand: 'carved', on: 'wall', lines: ['Mourners and ringers: paid at the door,', 'and fed. Diggers, wipe the spade.'] },
     { id: 'stair_carry', hand: 'carved', on: 'wall', lines: ['Bearers: mind the turn.', 'We have dropped a mayor here.'] },
-    { id: 'stair_wanted', hand: 'chalk', on: 'wall', lines: ['Mourner wanted, one night, to sit with', '(the rest has been rubbed out)'] },
+    { id: 'stair_wanted', hand: 'chalk', on: 'wall', lines: ['Wanted, for one night, a whole funeral for', '(the rest has been rubbed out)'] },
     { id: 'stair_wait', hand: 'scratched', on: 'wall', lines: ['Told to wait here.', 'Did not ask how long.'] },
   ],
   well: [
@@ -408,8 +414,8 @@ export const OSMER_IN_ORDER: readonly OsmerMoment[] = ['named', 'end'];
 /** Under his name, one for each phase. */
 export const BOSS_PHASES: readonly string[] = ['the Keeper', 'the Pourer', 'the Father'];
 
-/** The only word the Mourner says in the abbey. It goes before OSMER.named. The other one is in IDA_EVENINGS. */
-export const MOURNER_SAYS = 'Linnet.';
+/** The only word anybody who goes in says in the abbey, whichever of the five it is. It goes before OSMER.named. The other one is in IDA_EVENINGS. */
+export const PLAYER_SAYS = 'Linnet.';
 
 // ---------------------------------------------------------------------------------------------
 // Keepsakes
@@ -420,16 +426,18 @@ export interface ItemBase {
   readonly slot: SlotId;
   readonly name: string;
   readonly flavour: string;
+  /** Only one class can use it: its weapons, and what changes its own skills. Everybody's when it is not there. */
+  readonly for?: ClassKey;
 }
 
 export const ITEMS: readonly ItemBase[] = [
-  { id: 'kitchen_snuffer', slot: 'snuffer', name: 'Kitchen Snuffer', flavour: 'Has taken the tops off candles, eggs and one thumb.' },
-  { id: 'daisy_hook', slot: 'snuffer', name: "Apprentice's Hook", flavour: 'Worn down by somebody who practised on daisies.' },
-  { id: 'left_snuffer', slot: 'snuffer', name: 'Left-Handed Snuffer', flavour: 'Made for Ida Croom, who was told there was no such thing.' },
-  { id: 'verger_pole', slot: 'snuffer', name: "Verger's Pole", flavour: 'For high candles, cobwebs and, one evening, a bat.' },
-  { id: 'borrowed_snuffer', slot: 'snuffer', name: 'Borrowed Snuffer', flavour: '"Return to M. Tarn," it says. Nobody liked to ask who.' },
-  { id: 'ash_snuffer', slot: 'snuffer', name: 'Ash-Handled Snuffer', flavour: 'The handle has outlasted two wives and a roof.' },
-  { id: 'quiet_snuffer', slot: 'snuffer', name: 'Felted Snuffer', flavour: 'Padded, so as not to wake whoever had dozed off.' },
+  { id: 'kitchen_snuffer', slot: 'snuffer', name: 'Kitchen Snuffer', flavour: 'Has taken the tops off candles, eggs and one thumb.', for: 'mourner' },
+  { id: 'daisy_hook', slot: 'snuffer', name: "Apprentice's Hook", flavour: 'Worn down by somebody who practised on daisies.', for: 'mourner' },
+  { id: 'left_snuffer', slot: 'snuffer', name: 'Left-Handed Snuffer', flavour: 'Made for Ida Croom, who was told there was no such thing.', for: 'mourner' },
+  { id: 'verger_pole', slot: 'snuffer', name: "Verger's Pole", flavour: 'For high candles, cobwebs and, one evening, a bat.', for: 'mourner' },
+  { id: 'borrowed_snuffer', slot: 'snuffer', name: 'Borrowed Snuffer', flavour: '"Return to M. Tarn," it says. Nobody liked to ask who.', for: 'mourner' },
+  { id: 'ash_snuffer', slot: 'snuffer', name: 'Ash-Handled Snuffer', flavour: 'The handle has outlasted two wives and a roof.', for: 'mourner' },
+  { id: 'quiet_snuffer', slot: 'snuffer', name: 'Felted Snuffer', flavour: 'Padded, so as not to wake whoever had dozed off.', for: 'mourner' },
 
   { id: 'sitting_shawl', slot: 'shroud', name: 'Sitting-Up Shawl', flavour: 'Worn thin at one shoulder, where a baby went.' },
   { id: 'funeral_best', slot: 'shroud', name: 'Funeral Best', flavour: 'Let out three times. He enjoyed the ham.' },
@@ -482,12 +490,15 @@ export const ITEMS: readonly ItemBase[] = [
   { id: 'glass_curl', slot: 'brooch', name: 'Curl Under Glass', flavour: 'Everyone knew whose it was, so nobody wrote it down.' },
   { id: 'plough_medal', slot: 'brooch', name: 'Ploughing Medal', flavour: 'First prize. There was the one plough.' },
   { id: 'jam_pin', slot: 'brooch', name: 'Bent Shawl Pin', flavour: 'Bent opening a jar. She said the jam was worth it.' },
+  ...RINGER.weapons, ...SEXTON.weapons, ...TELLER.weapons, ...BIDDER.weapons,
 ];
 
 export type EffectId =
   | 'lanceFork' | 'danceFire' | 'reapWave' | 'vigilTwin' | 'snuffChain' | 'censerPull'
   | 'dawnEcho' | 'flameOnHurt' | 'lampwalk' | 'houndsAfraid' | 'slowWax' | 'lastBreath'
-  | 'softTread' | 'openHood' | 'warmHands' | 'coinTrail' | 'sureFoot' | 'lateGuest' | 'secondCup' | 'borrowedTime';
+  | 'softTread' | 'openHood' | 'warmHands' | 'coinTrail' | 'sureFoot' | 'lateGuest' | 'secondCup' | 'borrowedTime'
+  | 'longHum' | 'walkingBell' | 'lastToll' | 'deepGrave' | 'secondStone' | 'sharedPlot'
+  | 'moreBees' | 'newHive' | 'winterHoney' | 'oneMore' | 'warmWelcome' | 'longFarewell';
 
 export interface CherishedItem extends ItemBase {
   readonly effect: EffectId;
@@ -497,26 +508,27 @@ export interface CherishedItem extends ItemBase {
 
 /** Most of these belonged to somebody in FINISHED. That is the joke, or the other thing. */
 export const CHERISHED: readonly CherishedItem[] = [
-  { id: 'hobley_fork', slot: 'snuffer', name: "The Hobleys' Toasting Fork", flavour: 'Two prongs, after the arguments.', effect: 'lanceFork', effectText: 'Cinder Lance splits in two at the first enemy it finishes.' },
-  { id: 'slate_hook', slot: 'snuffer', name: "Una Slate's Bean Hook", flavour: 'She was out with it again on the Tuesday.', effect: 'reapWave', effectText: "Reap's third swing throws a wave of fire." },
-  { id: 'last_orders', slot: 'snuffer', name: 'Last Orders', flavour: 'It cleared the taproom. One look, then the next man.', effect: 'snuffChain', effectText: 'When Snuff finishes one, it falls on the next weak one nearby.' },
-  { id: 'arrowby_shawl', slot: 'shroud', name: "Cass Arrowby's Dancing Shawl", flavour: 'One dance left in it.', effect: 'danceFire', effectText: "Wickstep's line of fire burns twice as long." },
+  { id: 'hobley_fork', slot: 'snuffer', name: "The Hobleys' Toasting Fork", flavour: 'Two prongs, after the arguments.', effect: 'lanceFork', effectText: 'Cinder Lance splits in two at the first enemy it finishes.', for: 'mourner' },
+  { id: 'slate_hook', slot: 'snuffer', name: "Una Slate's Bean Hook", flavour: 'She was out with it again on the Tuesday.', effect: 'reapWave', effectText: "Reap's third swing throws a wave of fire.", for: 'mourner' },
+  { id: 'last_orders', slot: 'snuffer', name: 'Last Orders', flavour: 'It cleared the taproom. One look, then the next man.', effect: 'snuffChain', effectText: 'When Snuff finishes one, it falls on the next weak one nearby.', for: 'mourner' },
+  { id: 'arrowby_shawl', slot: 'shroud', name: "Cass Arrowby's Dancing Shawl", flavour: 'One dance left in it.', effect: 'danceFire', effectText: "Wickstep's line of fire burns twice as long.", for: 'mourner' },
   { id: 'shale_coat', slot: 'shroud', name: "Godwin Shale's Spare Coat", flavour: 'Kept by the door for whoever needed it. That is you.', effect: 'lampwalk', effectText: 'You walk faster while your Flame is over half.' },
   { id: 'goose_cloak', slot: 'shroud', name: 'The Goose Cloak', flavour: 'Captain never found out it was only feathers.', effect: 'houndsAfraid', effectText: 'Wickhounds hang back longer, and will not leap from in front.' },
-  { id: 'oake_lamp', slot: 'lantern', name: "The Oakes' Bedside Lamp", flavour: 'Two wicks. Whoever was up last put out the second.', effect: 'vigilTwin', effectText: 'Vigil plants two candles.' },
-  { id: 'quince_censer', slot: 'lantern', name: "Brother Quince's Censer", flavour: 'Smelled of oranges. The back row moved up.', effect: 'censerPull', effectText: 'Censer drags the dead in towards you.' },
+  { id: 'oake_lamp', slot: 'lantern', name: "The Oakes' Bedside Lamp", flavour: 'Two wicks. Whoever was up last put out the second.', effect: 'vigilTwin', effectText: 'Vigil plants two candles.', for: 'mourner' },
+  { id: 'quince_censer', slot: 'lantern', name: "Brother Quince's Censer", flavour: 'Smelled of oranges. The back row moved up.', effect: 'censerPull', effectText: 'Censer drags the dead in towards you.', for: 'mourner' },
   { id: 'marsh_lamp', slot: 'lantern', name: "Ede Marsh's Kitchen Lamp", flavour: 'You sat down for a minute, and it was dark out.', effect: 'slowWax', effectText: 'The dead walk slower inside your light.' },
-  { id: 'orr_ring', slot: 'ring', name: "Milicent Orr's Sea Ring", flavour: 'She went once. You heard about it twice.', effect: 'dawnEcho', effectText: 'Dawnfall breaks a second time, smaller.' },
+  { id: 'orr_ring', slot: 'ring', name: "Milicent Orr's Sea Ring", flavour: 'She went once. You heard about it twice.', effect: 'dawnEcho', effectText: 'Dawnfall breaks a second time, smaller.', for: 'mourner' },
   { id: 'osric_ring', slot: 'ring', name: "Brother Osric's Thumb Ring", flavour: 'He said the burn kept his mind on the work.', effect: 'flameOnHurt', effectText: 'Being hurt gives you Flame.' },
   { id: 'berrit_ring', slot: 'ring', name: "Berrit Oake's Ring", flavour: 'In a minute, she said. She was finishing a row.', effect: 'lastBreath', effectText: 'Once for each lamp you light, a killing blow leaves you standing.' },
   { id: 'rudge_hood', slot: 'hood', name: "Thea Rudge's Night Hood", flavour: 'She knew which boards. The baby never woke.', effect: 'softTread', effectText: 'The dead take longer to notice you.' },
   { id: 'tunny_hood', slot: 'hood', name: "Rafe Tunny's Well Hood", flavour: 'It was dark down there, so he hit it. It was the bucket.', effect: 'openHood', effectText: 'The lower your lantern burns, the harder you hit.' },
-  { id: 'hollis_gloves', slot: 'gloves', name: "Brother Hollis's Gloves", flavour: 'Mostly he carried them. People wanted the hands.', effect: 'warmHands', effectText: "Reap's third swing mends you a little for each one it hits." },
+  { id: 'hollis_gloves', slot: 'gloves', name: "Brother Hollis's Gloves", flavour: 'Mostly he carried them. People wanted the hands.', effect: 'warmHands', effectText: "Your third blow in a row mends you a little for each one it hits." },
   { id: 'bram_gloves', slot: 'gloves', name: "Lettice Bram's Counter Gloves", flavour: 'Thumbs worn through. Nobody went home a penny short.', effect: 'coinTrail', effectText: 'Each time you pick up pennies you get a little Flame.' },
-  { id: 'carter_boots', slot: 'boots', name: "Elm Carter's Muddy Boots", flavour: 'The clean side was yours. It was never mentioned.', effect: 'sureFoot', effectText: 'After Wickstep, nothing can hurt you for a moment longer.' },
+  { id: 'carter_boots', slot: 'boots', name: "Elm Carter's Muddy Boots", flavour: 'The clean side was yours. It was never mentioned.', effect: 'sureFoot', effectText: 'After your step, nothing can hurt you for a moment longer.' },
   { id: 'crewe_boots', slot: 'boots', name: "Barnaby Crewe's Boots", flavour: 'He had stopped to do them up. He had always stopped.', effect: 'lateGuest', effectText: 'Stand still for a second, and your next blow lands twice.' },
   { id: 'ward_spoon', slot: 'brooch', name: "Clemence Ward's Spoon Brooch", flavour: 'Made out of the other spoon, when she was ready to.', effect: 'secondCup', effectText: 'Chrism fills some of your Flame as well.' },
   { id: 'pottinger_pin', slot: 'brooch', name: "Lew Pottinger's Watch Pin", flavour: 'There is no watch on it. He liked to come in and ask.', effect: 'borrowedTime', effectText: 'Skills are ready sooner while one of the dead burns near you.' },
+  ...RINGER.cherished, ...SEXTON.cherished, ...TELLER.cherished, ...BIDDER.cherished,
 ];
 
 /**
@@ -711,7 +723,7 @@ export const NPC_LINES: Readonly<Record<NpcKey, Readonly<Record<NpcMoment, reado
     ],
     again: [
       'Yes? Sorry. First time in?',
-      "You've just missed somebody with that very snuffer.",
+      "You've just missed somebody with that very walk.",
       'Are you being seen to?',
       "Don't tell me. No, do tell me.",
     ],
@@ -813,7 +825,7 @@ export const NPC_LINES: Readonly<Record<NpcKey, Readonly<Record<NpcMoment, reado
 };
 
 export interface EveningLine {
-  /** noticed: nobody says it, set it like a noticed inscription. you: the Mourner, set like MOURNER_SAYS. */
+  /** noticed: nobody says it, set it like a noticed inscription. you: the player, set like PLAYER_SAYS. */
   readonly by: 'ida' | 'noticed' | 'you';
   readonly line: string;
 }
@@ -831,9 +843,10 @@ export const IDA_EVENINGS: readonly (readonly EveningLine[])[] = [
     { by: 'ida', line: 'So I sat up. You get into the way of it.' },
   ],
   [
+    // Said of whoever is listening: idaEvening() puts ClassSays.trade in its place.
     { by: 'ida', line: 'That small one got a trade. Sitting up with people.' },
-    { by: 'ida', line: "I can't think where she got that." },
-    { by: 'ida', line: 'She went out to a job over the hill. One night, she said.' },
+    { by: 'ida', line: "I can't think where that came from." },
+    { by: 'ida', line: 'Off to a job over the hill. One night. Back for breakfast.' },
     { by: 'ida', line: 'That was eleven years ago. Drink it while it is hot.' },
   ],
   [
@@ -869,7 +882,7 @@ export const IDA_EVENINGS: readonly (readonly EveningLine[])[] = [
 
 /** Labels in the house, and on every page to do with money, gear and nights. A # is a number. */
 export const HOUSE_UI = {
-  // Places on the body, by Slot. The same as UI.slot*, all eight together.
+  // Places on the body, by Slot. The first is named after what whoever is out carries there: slotName().
   slots: ['Snuffer', 'Shroud', 'Lantern', 'Ring', 'Hood', 'Gloves', 'Boots', 'Brooch'],
   worn: 'Wearing',
   bag: 'In the bag',
@@ -898,6 +911,7 @@ export const HOUSE_UI = {
   sellPlain: 'Sell everything plain',
   sellPlainNone: 'Nothing plain in the bag',
   sellPlainSure: 'Sell # plain things? Press once more.',
+  sellPlainOthers: 'Sell #? Some are for somebody else. Press again.',
   sureCherished: 'That one is cherished. Press once more to sell it.',
   shelfEmpty: 'Sold out until the next lamp',
   shelfNew: 'New on the shelf',
@@ -995,6 +1009,57 @@ export const SKILLS: Readonly<Record<SkillId, SkillText>> = {
   chrism: { name: 'Chrism', line: 'Oil for the hands. Heals you.' },
 };
 
+/** What each class is called, what it says of itself on the page where one is picked, and what is its own. */
+export interface ClassWords {
+  readonly name: string; readonly under: string;
+  /** What it carries in the first place, over that place on the keepsakes page. */
+  readonly weapon: string;
+  /** How it plays, then what it has to do with Sallow. */
+  readonly about: readonly [string, string];
+  readonly skills: readonly SkillText[];
+  readonly weapons: readonly ItemBase[]; readonly cherished: readonly CherishedItem[];
+}
+const OPENING_SENT = 'You were sent for, for one night, to sit with one candle.';
+/** What the house, Osmer and the hints say to one class and to no other. */
+export interface ClassSays {
+  /** The first line of the first night. */
+  readonly sent: string;
+  /** Ida's second evening, first line: what the small one grew up to do. She says it of somebody, never of whom. */
+  readonly trade: string;
+  /** The first greeting on this one's first night, by each of the four. Null: the first of NPC_LINES[who].greet, which was written for the Mourner. */
+  readonly greet: Readonly<Record<NpcKey, string>> | null;
+  /** Osmer, when the wax has gone from his face, once, before OSMER.phase3. At most 56 characters. */
+  readonly osmer: string;
+  /** The first line over the dark, in place of ENDING.dark[0]. */
+  readonly end: string;
+  /** main: the left button. second: the right. q: after a key cap with a Q on it. low: when the lantern is nearly empty. */
+  readonly hints: { readonly main: string; readonly second: string; readonly q: string; readonly low: string };
+}
+const MOURNER_SAYS: ClassSays = {
+  sent: OPENING_SENT, trade: 'That small one got a trade. Sitting up with people.', greet: null,
+  osmer: 'You came to sit with her. Sit, then. Do not touch it.',
+  end: 'That is the job. You sit a minute longer than you have to.',
+  hints: { main: 'Click one of them to Reap.', second: 'Right click for Cinder Lance. It burns Flame.', q: 'held down, swings the lantern round.', low: 'You are burning low. Get in close and Reap.' },
+};
+const MOURNER: ClassWords = {
+  name: 'The Mourner', under: 'who sits with them', weapon: 'Snuffer',
+  about: [
+    'Quick with the snuffer, and burns what the finished leave. Every blow feeds the lantern, and the lantern feeds everything else.',
+    'You came to sit with one candle for one night. You have been going back in ever since.',
+  ],
+  skills: [SKILLS.reap, SKILLS.lance, SKILLS.censer, SKILLS.snuff, SKILLS.vigil, SKILLS.dawnfall, SKILLS.wickstep],
+  weapons: ITEMS.filter((i) => i.for === 'mourner'), cherished: CHERISHED.filter((i) => i.for === 'mourner'),
+};
+/** By ClassId (game/ids.ts). */
+export const CLASSES: readonly ClassWords[] = [MOURNER, RINGER, SEXTON, TELLER, BIDDER];
+/** By ClassId. */
+export const CLASS_SAYS: readonly ClassSays[] = [MOURNER_SAYS, RINGER_SAYS, SEXTON_SAYS, TELLER_SAYS, BIDDER_SAYS];
+/** Name of a skill's picture in the atlas, by class and place on the bar. */
+export const SKILL_PICTURES: readonly (readonly string[])[] = [
+  ['reap', 'lance', 'censer', 'snuff', 'vigil', 'dawnfall', 'wickstep', 'chrism'],
+  ...['ringer', 'sexton', 'teller', 'bidder'].map((c) => [0, 1, 2, 3, 4, 5, 6].map((n) => `${c}_${n}`).concat('chrism')),
+];
+
 // ---------------------------------------------------------------------------------------------
 // Places, opening, deaths, ending
 // ---------------------------------------------------------------------------------------------
@@ -1017,7 +1082,8 @@ export const PLACES: Readonly<Record<PlaceId, PlaceText>> = {
 
 /** Fades through over the first seconds, one line at a time. The player can already walk. */
 export const OPENING: readonly string[] = [
-  'You were hired for one night, to sit with one candle.',
+  // The first line is each one's own: openingFor().
+  'You were sent for, for one night, to sit with one candle.',
   'Nobody in the valley can think who sent for you.',
   'The door was open, so you went in.',
 ];
@@ -1101,14 +1167,6 @@ export const UI = {
   getUp: 'Get up',
 
   keepsakes: 'Keepsakes',
-  slotSnuffer: 'Snuffer',
-  slotShroud: 'Shroud',
-  slotLantern: 'Lantern',
-  slotRing: 'Ring',
-  slotHood: 'Hood',
-  slotGloves: 'Gloves',
-  slotBoots: 'Boots',
-  slotBrooch: 'Brooch',
   slotEmpty: 'Nothing yet',
   rarityPlain: 'plain',
   rarityKept: 'kept',
@@ -1149,14 +1207,6 @@ export const UI = {
   off: 'Off',
 
   controls: 'Controls',
-  keyWalk: 'Left click: walk, or Reap an enemy',
-  keyStand: 'Shift: stand still and swing',
-  keySkills: 'Right click, Q, W, E, R: skills',
-  keyDodge: 'Space: Wickstep',
-  keyHeal: '1: Chrism',
-  keyLoot: 'G: names of what is on the floor',
-  keyKeepsakes: 'Tab or C: keepsakes',
-  keyPause: 'Esc: pause',
 
   /** The end screen is made out like a bill. */
   billTitle: "The night's work",
@@ -1187,15 +1237,30 @@ export const UI = {
   more: 'more',
 } as const;
 
+/** The page where one of the five is picked (ui/who.ts). */
+export const WHO = {
+  title: 'Who goes in tonight?',
+  /** On the title page, for those who come back. */
+  other: 'Somebody else tonight',
+  /** Over the coats by the fire, and what they are for. */
+  coats: 'Five coats, five pegs', coatsWhat: 'somebody else could go in',
+  goIn: 'Go in', take: 'Take this coat', stay: 'Stay as you are',
+  /** Under the picture: tonight's night, or that nobody has worn this coat yet. */
+  night: 'Night #', never: 'Not been in yet', now: 'Out now', best: 'Best thing worn', bare: 'Nothing on worth a name',
+  /** What it costs to change in the middle of a night, and what it does not. */
+  leaves: 'The rooms you leave start over. What lay about goes in your bag.',
+  keeps: 'Nights and things are each their own. Cupboard and pennies are shared.',
+  first: 'You can change your mind by the fire, any night. The others will wait.',
+  keys: 'Arrows choose. Enter goes in.',
+} as const;
+/** Beside something that belongs to another class: "For the Ringer". */
+export const FOR_CLASS: readonly string[] = CLASSES.map((c) => `For ${c.name.replace('The', 'the')}`);
+
 /** Shown once each, small, at the moment it is useful. Never blocks play. */
 export const HINTS = {
   walk: 'Click the floor to walk. Hold to keep walking.',
-  reap: 'Click one of them to Reap.',
-  lance: 'Right click for Cinder Lance. It burns Flame.',
+  // What names a skill is in ClassSays.hints, one for each class.
   flame: 'Your Flame is your light. Finishing them gives it back.',
-  wickstep: 'Space steps through them.',
-  chrism: '1 heals you.',
-  lowFlame: 'You are burning low. Get in close and Reap.',
   hounds: 'They keep outside the light. Listen for claws.',
   lamp: 'Stand by the lamp until it takes.',
   arenaLamps: 'Stand by the lamps to light them. He is weaker lit.',
@@ -1210,6 +1275,7 @@ export const HINTS = {
   bundle: 'What was in your bag is lying down there. The map shows where.',
   bundleOnce: 'It only waits once. Go out again and it is gone.',
   secondNight: 'They are heavier tonight. The things they leave are better.',
+  coats: 'Five coats by the fire. Another of them could go in.',
 } as const;
 
 // ---------------------------------------------------------------------------------------------
@@ -1247,12 +1313,25 @@ export function npcLine(npc: number, moment: NpcMoment, n: number): string {
 }
 
 /** The greeting: the night's own line the first time, any of the others after that and on later nights. */
-export function npcGreeting(npc: number, night: number, first: boolean, n: number): string {
+export function npcGreeting(npc: number, night: number, first: boolean, n: number, cls = 0): string {
   const key = NPC_KEYS[npc - 1];
   if (key === undefined) return '';
-  const lines = NPC_LINES[key];
+  const lines = NPC_LINES[key], own = CLASS_SAYS[cls]?.greet;
+  if (first && night === 1 && own) return own[key];
   return first && night >= 1 && night <= lines.greet.length ? lines.greet[night - 1]! : pickLine(lines.again, n);
 }
+
+/** What Ida tells on one of her evenings, to whoever is out. Null when there is nothing more to tell. */
+export function idaEvening(told: number, cls: number): readonly EveningLine[] | null {
+  const lines = IDA_EVENINGS[told];
+  return !lines ? null : told === 1 ? [{ by: 'ida', line: CLASS_SAYS[cls]!.trade }, ...lines.slice(1)] : lines; // alloc-ok: once a night, by the fire
+}
+/** The first lines of a first night. */
+export const openingFor = (cls: number): readonly string[] => [CLASS_SAYS[cls]!.sent, ...OPENING.slice(1)]; // alloc-ok: once
+/** Over the dark, one at a time. */
+export const darkFor = (cls: number): readonly string[] => [CLASS_SAYS[cls]!.end, ...ENDING.dark.slice(1)]; // alloc-ok: once
+/** What a place on the body is called: the first is named after the weapon of a class (-1: nobody's in particular). */
+export const slotName = (slot: number, cls: number): string => (slot === 0 && cls >= 0 ? CLASSES[cls]!.weapon : HOUSE_UI.slots[slot] ?? '');
 
 /** Puts a number into a label: withNumber(HOUSE_UI.night, 3). Builds a string, so not every frame. */
 export function withNumber(label: string, n: number): string { return label.replace('#', String(n)); }

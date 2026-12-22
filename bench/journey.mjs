@@ -85,7 +85,7 @@ const loaded = async () => {
   await page.waitForFunction(() => window.candlemourn || window.__cmError, null, { timeout: 150000, polling: 100 }); const bad = await page.evaluate(() => window.__cmError); need(!bad, `did not start: ${bad}`);
   if (!a.includes('--draw')) await page.evaluate(() => { const p = window.candlemourn.view.pipeline, f = p.render; let at = 0; p.render = function (...x) { const now = performance.now(); if (now - at < 450) return; at = now; f.apply(this, x); }; });
 };
-const goIn = async () => { await loaded(); await page.locator('button.start').waitFor({ state: 'visible', timeout: 90000 }); await wait(500); await press('button.start'); return until('the game going on', (s) => s.t > 0.4, 30); };
+const goIn = async () => { await loaded(); await page.locator('button.start').waitFor({ state: 'visible', timeout: 90000 }); await wait(500); await press('button.start'); await wait(900); if (await page.locator('.goes.on').count()) { await shot('00-who'); await press('.goes .main'); } return until('the game going on', (s) => s.t > 0.4, 30); };
 const same = (p, q, keys) => { for (const k of keys) need(JSON.stringify(p[k]) === JSON.stringify(q[k]), `${k} was ${JSON.stringify(p[k])} and is ${JSON.stringify(q[k])}`); };
 const from = opt('from'); let skipping = !!from;
 const part = async (name, f) => { if (name.startsWith(from ?? ' ')) skipping = false; if (skipping && name !== 'the title, and in') return; const t = Date.now(); if (log.length) throw new Error(`before "${name}": ${log[0]}`); const r = await f(); done.push(name); console.log(`pass  ${name.padEnd(34)} ${((Date.now() - t) / 1000).toFixed(1).padStart(5)} s${typeof r === 'string' ? `  ${r}` : ''}`); };

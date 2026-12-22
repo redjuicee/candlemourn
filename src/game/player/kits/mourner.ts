@@ -1,0 +1,250 @@
+/** The Mourner: a hired one, with a snuffer and a lantern. Reap feeds the Flame, the others burn it, Dawnfall burns all of it. */
+import { Ev, HitFlag } from '../../../core/events.ts';
+import { clamp } from '../../../core/math.ts';
+import { play, playFor } from '../../anim.ts';
+import { Corpse, Fighter, Health, Model, Motion, Transform, Zone } from '../../components.ts';
+import { damage } from '../../damage.ts';
+import { EFFECT, EffectBit, hasEffect } from '../../data/items.ts';
+import { CENSER, CHRISM, DAWNFALL, HITSTOP, LANCE, LANTERN, MOURNER_BAR, PLAYER, REAP, SNUFF, VIGIL, WICKSTEP, isBoss } from '../../data/skills.ts';
+import type { Game } from '../../game.ts';
+import { ClassId, Clip, ModelId, Side, SkillId } from '../../ids.ts';
+import { fighters } from '../../spatial.ts';
+import { addWave, addZone, collectArc, collectCircle, hitStop, hits, shake, strike } from '../../systems/combat.ts';
+import type { Kit } from '../kit.ts';
+import { aimAt, cool, isFoe as foe, lateGuest, launch, nearestFirst, pointed, reachTo, spend, warmHands } from '../skills.ts';
+import { P, fireMul, gainFlame } from '../state.ts';
+
+const REAPS = [Clip.reap1, Clip.reap2, Clip.reap3] as const;
+
+export const mourner: Kit = {
+  cls: ClassId.Mourner, model: ModelId.Mourner, bar: MOURNER_BAR,
+  hp: PLAYER.hp, hpPerLevel: PLAYER.hpPerLevel, speed: PLAYER.speed, step: WICKSTEP, start: REAP.start, memory: REAP.memory, chain: 3,
+  numbers: [
+    { cost: 0, cooldown: 0 }, { cost: LANCE.cost, cooldown: LANCE.total }, { cost: CENSER.cost, cooldown: CENSER.cooldown }, { cost: SNUFF.cost, cooldown: SNUFF.cooldown },
+    { cost: VIGIL.cost, cooldown: VIGIL.cooldown }, { cost: DAWNFALL.least, cooldown: DAWNFALL.cooldown }, { cost: 0, cooldown: WICKSTEP.recharge }, { cost: 0, cooldown: CHRISM.cooldown },
+  ],
+  contact(skill) {
+    switch (skill) { case SkillId.Reap: return REAP.contact[P.swing]!; case SkillId.Lance: return LANCE.contact; case SkillId.Snuff: return SNUFF.contact; case SkillId.Vigil: return VIGIL.contact; case SkillId.Censer: return CENSER.first; default: return DAWNFALL.contact; }
+  },
+  total(skill) {
+    switch (skill) { case SkillId.Reap: return REAP.total[P.swing]!; case SkillId.Lance: return LANCE.total; case SkillId.Snuff: return SNUFF.total; case SkillId.Vigil: return VIGIL.total; default: return DAWNFALL.total; }
+  },
+  begin(g, skill) {
+    const e = g.player;
+    P.twice = lateGuest(g);
+    switch (skill) {
+      case SkillId.Reap: playFor(e, ModelId.Mourner, REAPS[P.swing]!, REAP.total[P.swing]!, 0.05); return REAP.range[P.swing]!;
+      case SkillId.Censer: M.nextTick = CENSER.first; spend(g, CENSER.cost); play(e, Clip.censer, 1, 0.08, true, true); return CENSER.radius;
+      case SkillId.Lance: playFor(e, ModelId.Mourner, Clip.lance, LANCE.total, 0.06); return LANCE.speed * LANCE.life;
+      case SkillId.Snuff: playFor(e, ModelId.Mourner, Clip.snuff, SNUFF.total, 0.06); return SNUFF.radius;
+      case SkillId.Vigil: playFor(e, ModelId.Mourner, Clip.vigil, VIGIL.total, 0.06); return VIGIL.radius;
+      default: playFor(e, ModelId.Mourner, Clip.dawnfall, DAWNFALL.total, 0.06); return DAWNFALL.radius;
+    }
+  },
+  stepped(g, x, z) {
+    const line = addZone(g, SkillId.Wickstep, Side.Mourner, g.player, x, z, WICKSTEP.fireWidth, WICKSTEP.fireLife * (hasEffect(g.ps, EffectBit.danceFire) ? EFFECT.danceFire.life : 1), WICKSTEP.fireDps * Fighter.power[g.player]! * fireMul(g), P.dirX, P.dirZ, 0.01);
+    M.fire = g.world.ref(line); M.fireX = x; M.fireZ = z;
+  },
+  into(g, skill) { return skill === SkillId.Reap ? REAP.step[P.swing]! : skill === SkillId.Snuff ? lungeSpeed(g) : 0; },
+  /** Snuff steps in to whoever the pointer is near, so that a slightly early press still lands. */
+  aim(g, skill) {
+    if (skill !== SkillId.Snuff) return false;
+    const t = pointed(g, 1.2);
+    M.lungeTo = g.world.ref(t >= 0 && reachTo(g, t) < SNUFF.lunge ? t : -1);
+    aimAt(g, t >= 0 ? Transform.x[t]! : g.input.aimX, t >= 0 ? Transform.z[t]! : g.input.aimZ);
+    return true;
+  },
+  follows: (skill) => skill === SkillId.Lance,
+  runs: (skill) => skill === SkillId.Censer,
+  shortest: () => CENSER.shortest,
+  /** The lantern comes in: let go, too long, or nothing left to burn. She walks while she swings; the clip does the turning. */
+  run(g, _skill, held, dt) {
+    if ((P.t >= CENSER.shortest && !held) || P.t >= CENSER.longest || (g.ps.flame <= 0 && !g.ps.godMode)) return false;
+    P.t += dt;
+    stepCenser(g, dt);
+    return true;
+  },
+  walks: (skill) => (skill === SkillId.Censer ? CENSER.move : 0),
+  ended(g, skill) { if (skill === SkillId.Censer) cool(g, SkillId.Censer); },
+  before(g) { trailFire(g); stepSecondBlow(g); },
+  after(g) { stepSnuffChain(g); },
+  reset() { Object.assign(M, clean); }, // alloc-ok: only on a new game and on getting up again
+  land,
+};
+
+/** What only she has to remember. */
+const M = {
+  /** The line of fire of her last Wickstep, and where it began. */
+  fire: 0, fireX: 0, fireZ: 0,
+  nextTick: 0, lungeTo: 0,
+  /** The blow being made lands twice (Late Guest); when the second one is due. */
+  againAt: 0,
+  chainLeft: 0, chainAt: 0, chainX: 0, chainZ: 0,
+};
+const clean = { ...M };
+
+/** Stretches the fire line behind her. Also runs one step after the dash, when the last move has been made. */
+function trailFire(g: Game) {
+  const line = g.world.deref(M.fire);
+  if (line < 0) return;
+  const dx = Transform.x[g.player]! - M.fireX, dz = Transform.z[g.player]! - M.fireZ;
+  Zone.len[line] = clamp(dx * Zone.dx[line]! + dz * Zone.dz[line]!, 0.01, WICKSTEP.length);
+  if (P.act !== SkillId.Wickstep) M.fire = 0;
+}
+
+function lungeSpeed(g: Game): number {
+  const t = g.world.deref(M.lungeTo);
+  if (t < 0) return 0;
+  const dx = Transform.x[t]! - Transform.x[g.player]!, dz = Transform.z[t]! - Transform.z[g.player]!;
+  const gap = Math.sqrt(dx * dx + dz * dz) - Motion.radius[t]! - PLAYER.radius;
+  return gap > 0.5 ? clamp((gap - 0.4) / Math.max(0.06, SNUFF.contact - P.t), 0, 8) : 0;
+}
+
+/** The blow of the present action. */
+function land(g: Game, act: number) {
+  const e = g.player, { ps, events } = g, x = Transform.x[e]!, z = Transform.z[e]!, power = Fighter.power[e]!;
+  let ex = x, ez = z, size = 0;
+  switch (act) {
+    case SkillId.Reap: {
+      const s = P.swing;
+      size = REAP.range[s]!;
+      const n = collectArc(g, Side.Mourner, x, z, Math.atan2(P.dirX, P.dirZ), REAP.range[s]!, REAP.arc[s]!);
+      let struck = 0;
+      nearestFirst(n, x, z, REAP.full[s]!);
+      for (let i = 0; i < n; i++) {
+        const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
+        if (strike(g, e, t, REAP.damage[s]! * power * (i < REAP.full[s]! ? 1 : REAP.rest[s]!), s === 2 ? HitFlag.Heavy : 0, dx / d, dz / d, REAP.push[s]!) > 0) struck++;
+      }
+      if (struck > 0) {
+        gainFlame(g, REAP.flame + (struck - 1) * REAP.flameRest);
+        hitStop(g, s === 2 ? HITSTOP.heavy : HITSTOP.light);
+        if (s === 2) shake(g, 0.12, 0.12);
+        if (s === 2) warmHands(g, struck);
+      }
+      if (s === 2 && hasEffect(ps, EffectBit.reapWave)) {
+        const W = EFFECT.reapWave;
+        launch(g, SkillId.Reap, 0.4, 0.6, W.speed, W.radius, W.life, W.damage);
+      }
+      break;
+    }
+    case SkillId.Lance: {
+      spend(g, ps.cost[SkillId.Lance]!);
+      launch(g, SkillId.Lance, 0.7, LANCE.height, LANCE.speed, LANCE.radius, LANCE.life, LANCE.damage);
+      if (P.twice) launch(g, SkillId.Lance, 0.3, LANCE.height, LANCE.speed * EFFECT.lateGuest.lance, LANCE.radius, LANCE.life / EFFECT.lateGuest.lance, LANCE.damage);
+      return; // The bolt speaks for itself: it is a Projectile, and ends with ProjectileEnd.
+    }
+    case SkillId.Vigil: {
+      spend(g, ps.cost[SkillId.Vigil]!); cool(g, SkillId.Vigil);
+      size = VIGIL.radius;
+      ex = x + P.dirX * VIGIL.ahead; ez = z + P.dirZ * VIGIL.ahead;
+      if (!g.nav.free(ex, ez, 0.2)) { ex = x; ez = z; }
+      if (hasEffect(ps, EffectBit.vigilTwin)) {
+        const o = EFFECT.vigilTwin.apart / 2;
+        plant(g, ex, ez, P.dirZ * o, -P.dirX * o); plant(g, ex, ez, -P.dirZ * o, P.dirX * o);
+      } else plant(g, ex, ez, 0, 0);
+      break;
+    }
+    case SkillId.Snuff: {
+      spend(g, ps.cost[SkillId.Snuff]!); cool(g, SkillId.Snuff);
+      size = SNUFF.radius;
+      ex = x + P.dirX * SNUFF.ahead; ez = z + P.dirZ * SNUFF.ahead;
+      const n = collectCircle(g, Side.Mourner, ex, ez, SNUFF.radius);
+      let struck = 0, finished = 0;
+      nearestFirst(n, ex, ez, 1);
+      for (let i = 0; i < n; i++) {
+        const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
+        const got = snuffOne(g, t, SNUFF.damage * power * (i === 0 ? 1 : SNUFF.beside), dx / d, dz / d);
+        if (got > 0) struck++;
+        if (got === 2) { finished++; M.chainX = Transform.x[t]!; M.chainZ = Transform.z[t]!; }
+      }
+      if (struck > 0) { hitStop(g, HITSTOP.heavy); shake(g, 0.28, 0.2); }
+      for (let i = 0; i < finished; i++) refund(g);
+      if (finished > 0 && hasEffect(ps, EffectBit.snuffChain)) { M.chainLeft = EFFECT.snuffChain.most; M.chainAt = g.time + EFFECT.snuffChain.every; }
+      break;
+    }
+    case SkillId.Dawnfall: {
+      const flame = Math.max(ps.flame, DAWNFALL.least), amount = flame * DAWNFALL.damagePerFlame * fireMul(g) * power;
+      spend(g, ps.flame); cool(g, SkillId.Dawnfall);
+      P.gutterUntil = g.time + LANTERN.gutter;
+      Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + 0.4);
+      addWave(g, SkillId.Dawnfall, e, x, z, DAWNFALL.radius, DAWNFALL.waveSpeed, amount, DAWNFALL.push, DAWNFALL.stun, HitFlag.Heavy);
+      if (hasEffect(ps, EffectBit.dawnEcho)) addWave(g, SkillId.Dawnfall, e, x, z, EFFECT.dawnEcho.radius, DAWNFALL.waveSpeed, amount * EFFECT.dawnEcho.damage, DAWNFALL.push * 0.6, 0, HitFlag.Heavy, EFFECT.dawnEcho.after);
+      hitStop(g, HITSTOP.heavy); shake(g, 0.6, 0.45);
+      return; // The wave announces itself.
+    }
+  }
+  const i = events.emit(Ev.Impact, e, act === SkillId.Reap ? P.swing : -1, act, ex, 0, ez, size);
+  events.dx[i] = P.dirX; events.dz[i] = P.dirZ;
+  if (P.twice && (act === SkillId.Reap || act === SkillId.Snuff)) { M.againAt = g.time + EFFECT.lateGuest.after; again.act = act; again.swing = P.swing; again.x = ex; again.z = ez; again.dx = P.dirX; again.dz = P.dirZ; }
+}
+
+/** The blow that is to land a second time: which, where from and which way. */
+const again = { act: 0, swing: 0, x: 0, z: 0, dx: 0, dz: 0 };
+/** The late guest knocks once more: the same blow in the same place. It costs nothing, gives nothing, and only hurts. */
+function stepSecondBlow(g: Game) {
+  if (M.againAt === 0 || g.time < M.againAt) return;
+  M.againAt = 0;
+  const e = g.player, reap = again.act === SkillId.Reap, s = again.swing, size = reap ? REAP.range[s]! : SNUFF.radius, power = Fighter.power[e]!;
+  const n = reap ? collectArc(g, Side.Mourner, again.x, again.z, Math.atan2(again.dx, again.dz), size, REAP.arc[s]!) : collectCircle(g, Side.Mourner, again.x, again.z, size);
+  const full = reap ? REAP.full[s]! : 1, rest = reap ? REAP.rest[s]! : SNUFF.beside, amount = (reap ? REAP.damage[s]! : SNUFF.damage) * power;
+  nearestFirst(n, again.x, again.z, full);
+  for (let i = 0; i < n; i++) strike(g, e, hits[i]!, amount * (i < full ? 1 : rest), HitFlag.Heavy, again.dx, again.dz, reap ? REAP.push[s]! : SNUFF.push);
+  const i = g.events.emit(Ev.Impact, e, reap ? s : -1, again.act, again.x, 0, again.z, size);
+  g.events.dx[i] = again.dx; g.events.dz[i] = again.dz;
+}
+
+function plant(g: Game, x: number, z: number, ox: number, oz: number) {
+  const ok = g.nav.free(x + ox, z + oz, 0.2);
+  addZone(g, SkillId.Vigil, Side.Mourner, g.player, ok ? x + ox : x, ok ? z + oz : z, VIGIL.radius, VIGIL.life, VIGIL.dps * Fighter.power[g.player]! * fireMul(g), 0, 0, 0);
+}
+
+/** Snuff's blow on one body: 0 nothing, 1 hurt, 2 finished. Whatever would be left with too little is finished in the same blow. */
+function snuffOne(g: Game, t: number, amount: number, dx: number, dz: number): number {
+  const keep = 1 - Health.armor[t]!;
+  if (isBoss(Model.id[t]!) || Health.hp[t]! - amount * keep >= SNUFF.finish * Health.max[t]!) {
+    if (strike(g, g.player, t, amount, HitFlag.Heavy, dx, dz, SNUFF.push) <= 0) return 0;
+    return g.world.has(t, Corpse) ? 2 : 1;
+  }
+  return damage(g, t, g.player, Health.hp[t]! / Math.max(0.05, keep) + 1, HitFlag.Heavy | HitFlag.Crit, dx, dz, SNUFF.push) > 0 ? 2 : 0;
+}
+function refund(g: Game) {
+  gainFlame(g, g.ps.cost[SkillId.Snuff]!, false);
+  g.ps.cooldown[SkillId.Snuff] = Math.max(0, g.ps.cooldown[SkillId.Snuff]! - g.ps.cooldownMax[SkillId.Snuff]! * 0.5);
+}
+
+/** Last Orders: one look, then the next man. */
+function stepSnuffChain(g: Game) {
+  if (M.chainLeft <= 0 || g.time < M.chainAt) return;
+  const E = EFFECT.snuffChain, n = fighters.near(M.chainX, M.chainZ, E.reach);
+  let best = -1, bestD = Infinity;
+  for (let i = 0; i < n; i++) {
+    const t = fighters.found[i]!;
+    if (!foe(g, t) || isBoss(Model.id[t]!) || Health.hp[t]! >= Health.max[t]! * E.weak) continue;
+    const d = (Transform.x[t]! - M.chainX) ** 2 + (Transform.z[t]! - M.chainZ) ** 2;
+    if (d < bestD) { bestD = d; best = t; }
+  }
+  if (best < 0) { M.chainLeft = 0; return; }
+  const x = Transform.x[best]!, z = Transform.z[best]!, d = Math.sqrt(bestD) || 1;
+  damage(g, best, g.player, Health.hp[best]! / Math.max(0.05, 1 - Health.armor[best]!) + 1, HitFlag.Heavy | HitFlag.Crit, (x - M.chainX) / d, (z - M.chainZ) / d, SNUFF.push);
+  g.events.emit(Ev.Impact, g.player, -1, SkillId.Snuff, x, 0, z, SNUFF.radius * 0.7);
+  gainFlame(g, E.refund, false);
+  M.chainX = x; M.chainZ = z; M.chainLeft--; M.chainAt = g.time + E.every;
+}
+
+function stepCenser(g: Game, dt: number) {
+  const e = g.player, { ps } = g;
+  if (!ps.godMode) ps.flame = Math.max(0, ps.flame - CENSER.perSecond * dt);
+  if (P.t >= M.nextTick) {
+    M.nextTick += CENSER.every;
+    P.fired = true;
+    const x = Transform.x[e]!, z = Transform.z[e]!, amount = CENSER.damage * Fighter.power[e]! * fireMul(g), pull = hasEffect(ps, EffectBit.censerPull);
+    const n = collectCircle(g, Side.Mourner, x, z, CENSER.radius);
+    nearestFirst(n, x, z, CENSER.full);
+    for (let i = 0; i < n; i++) {
+      const t = hits[i]!, bite = i < CENSER.full ? amount : amount * CENSER.rest, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
+      if (pull && !isBoss(Model.id[t]!)) strike(g, e, t, bite, 0, -dx / d, -dz / d, d - Motion.radius[t]! > EFFECT.censerPull.stop ? EFFECT.censerPull.speed : 0);
+      else strike(g, e, t, bite, 0, dx / d, dz / d, CENSER.push);
+    }
+    g.events.emit(Ev.Impact, e, -1, SkillId.Censer, x, 0, z, CENSER.radius);
+  }
+}

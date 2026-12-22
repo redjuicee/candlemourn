@@ -3,12 +3,13 @@ import type { DungeonData, Nav } from '../world/types.ts';
 import { World } from '../core/ecs.ts';
 import { EventBus } from '../core/events.ts';
 import { Rng } from '../core/math.ts';
-import { SkillId, SLOT_COUNT } from './ids.ts';
+import { CLASS_COUNT, ClassId, SKILL_COUNT, SkillId, SLOT_COUNT } from './ids.ts';
 import { applySave, type Save } from './save.ts';
 
 export function newPlayerState(): PlayerState {
-  const n = 64;
+  const n = SKILL_COUNT;
   const s: PlayerState = {
+    cls: ClassId.Mourner,
     level: 1, xp: 0, xpNext: 60, flame: 60, flameMax: 100, chrism: 3, chrismMax: 3,
     cooldown: new Float32Array(n), cooldownMax: new Float32Array(n), cost: new Float32Array(n), unlocked: new Uint8Array(n),
     stepCharges: 2, stepChargesMax: 2, equipped: new Array<null>(SLOT_COUNT).fill(null), bag: [], bagMax: 20, stash: [], stashMax: 32, pennies: 0, itemsVersion: 0,
@@ -30,8 +31,8 @@ export function newLevelState(d: DungeonData): LevelState {
 
 export const newTonight = (): Tonight => ({ pennies: 0, lamps: 0, fromDead: 0, found: 0, slots: new Array<number>(SLOT_COUNT).fill(0) });
 export const newHomeState = (): HomeState => ({
-  night: 1, inside: false, passing: 0, cameBy: -1, talking: 0, shelf: [[], [], [], [], []], soldBack: [], soldFor: [], bundle: null, told: 0, nightsDone: 0, best: 0,
-  tonight: newTonight(), saveVersion: 0, saveAtOnce: 0, saveFailed: 0,
+  night: 1, inside: false, passing: 0, cameBy: -1, talking: 0, coats: false, shelf: [[], [], [], [], []], soldBack: [], soldFor: [], bundle: null, told: 0, nightsDone: 0, best: 0, repeat: false,
+  tonight: newTonight(), others: new Array<null>(CLASS_COUNT).fill(null), saveVersion: 0, saveAtOnce: 0, saveFailed: 0,
 });
 
 const nothing = () => {};
