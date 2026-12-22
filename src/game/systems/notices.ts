@@ -84,16 +84,14 @@ function settleUp(g: Game, n: Notice) {
 
 /** Called by systems/trade.ts when a candle goes out, before the night is marked as finished. */
 export function candleOut(g: Game) {
-  const { home, run, ps } = g, was = home.candles.slice();
+  const { home, run } = g, was = home.candles.slice(), first = home.nightsDone < home.night;
   home.candles[run.area] = (home.candles[run.area] ?? 0) + 1;
   count(g, CANDLE_IDS[run.area]!); earn(g, YEARS.candle + YEARS.deeper * run.depth);
   // Sitting the same night twice is no way to be paid twice.
-  if (run.notice && home.nightsDone < home.night) settleUp(g, run.notice);
+  if (run.notice && first) settleUp(g, run.notice);
   if (run.depth > 0) {
-    if (run.depth === 1) count(g, 'sittings');
+    if (run.depth === 1 && first) count(g, 'sittings');
     home.longest = Math.max(home.longest, run.depth + 1);
-    // Closing the page now goes on from here (engine/keep.ts), so what she has learned is kept, too.
-    run.level = ps.level; run.xp = ps.xp;
   }
   // The way to another place is open: somebody has written about it already.
   for (let a = 1; a < AREA_COUNT; a++) if (isNew(home.candles, a) && !areaOpen(was, a) && home.board.length && !home.board.some((n) => n.area === a)) {
@@ -128,7 +126,7 @@ export const noticeSystem: System = {
     if (g.home.board.length === 0) { g.home.board = writeBoard(g); g.home.picked = -1; g.home.saveVersion++; }
   },
   step(g) {
-    const { home, events: ev } = g, r = news!;
+    const { home, events: ev, run, ps } = g, r = news!;
     // Somebody else has put the coat on: other hands, other notices.
     if (home.board.length === 0) { home.board = writeBoard(g); home.picked = -1; home.saveVersion++; } // alloc-ok: when somebody else goes in before the first step
     while (r.next()) {
@@ -136,7 +134,10 @@ export const noticeSystem: System = {
       if (type === Ev.BrazierLit && ev.c[i]! < 3 && ev.c[i]! >= 0) atLamp(g, ev.x[i]!, ev.z[i]!); // alloc-ok: three times a night
       else if (type === Ev.Kindness) count(g, KINDNESS_COUNTS[ev.c[i]!]!);
       else if (type === Ev.PlayerDead) count(g, 'deaths');
+      else if (type === Ev.LevelUp && run.depth > 0) home.saveVersion++;
     }
+    // A sitting is taken up again where it was left: with what she has learned since.
+    if (run.depth > 0) { run.level = ps.level; run.xp = ps.xp; }
     if (wanted !== -9) {
       if (home.reading && Number.isInteger(wanted) && wanted >= -1 && wanted < home.board.length) { home.picked = wanted; home.saveVersion++; }
       wanted = -9;

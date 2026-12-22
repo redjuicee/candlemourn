@@ -92,8 +92,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
       if (p < 0) return;
       if (wantRespawn) { wantRespawn = false; if (ps.dead && !g.run.over) respawn(g); }
       // He fell while she was out. It is over, and she is needed: she gets up where she lies.
-      if (ps.dead && fallen(g)) { if (g.run.over) forgive(g); rise(g, Transform.x[p]!, Transform.z[p]!); }
-      if (g.run.over && level.state === 'dead' && g.time >= morningAt) level.state = 'ended';
+      if (ps.dead && !(g.run.over && level.state === 'ended') && fallen(g)) { if (g.run.over) forgive(g); rise(g, Transform.x[p]!, Transform.z[p]!); }
+      if (g.run.over && level.state === 'dead' && g.time >= morningAt) morning(g);
       if (level.state === 'playing' || level.state === 'dead') level.state = ps.dead ? 'dead' : 'playing';
       // Time stands still for the abbey while she sits by the fire. Whatever was about to come waits until she is back.
       if (g.home.inside) { placeFor = 0; return; }
@@ -124,7 +124,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       if (!kind) continue;
       level.kills++; unnamed++;
       // Somebody who is remembered twice over has a name of their own, and it is always said, once both halves are gone.
-      if (known >= 0) { if (lastOf(g, a[i]!)) { level.finished.push(known); namedAt = g.time; unnamed = 0; } continue; }
+      if (known >= 0) { if (lastOf(g, a[i]!) && !level.finished.includes(known)) { level.finished.push(known); namedAt = g.time; unnamed = 0; } continue; }
       // The first one always, so that the player learns what the lines are; a Tollman always, because he is somebody.
       if (level.finished.length > 0 && kind !== 'tollman' && (g.time - namedAt < LEVEL.namePause || unnamed < nextName)) continue;
       const pile = decks[kind], at = deck[kind];
@@ -205,9 +205,10 @@ export function createLevelSystem(hooks: LevelHooks): System {
   }
   /** Second Helpings: this one will get up again where it fell. Not one that has done so already, nor what Osmer called. */
   function later(g: Game, e: number) {
-    if (up.n >= AGAIN || !g.world.has(e, Brain) || Mind.again[e] || Brain.pack[e]! < 0 || Fighter.side[e] !== Side.Dead) return;
+    // Her blows land before the dead have their turn, which takes the Brain out of a body: only Mind still knows.
+    if (up.n >= AGAIN || !g.world.has(e, Fighter) || Fighter.side[e] !== Side.Dead || Mind.again[e] || Mind.from[e]! < 0) return;
     const i = up.n++;
-    up.x[i] = Transform.x[e]!; up.z[i] = Transform.z[e]!; up.rot[i] = Transform.rot[e]!; up.model[i] = Model.id[e]!; up.level[i] = Math.max(1, Fighter.level[e]!); up.pack[i] = Brain.pack[e]!;
+    up.x[i] = Transform.x[e]!; up.z[i] = Transform.z[e]!; up.rot[i] = Transform.rot[e]!; up.model[i] = Model.id[e]!; up.level[i] = Math.max(1, Fighter.level[e]!); up.pack[i] = Mind.from[e]!;
     up.at[i] = g.time + CONDITIONS_DO.again.after; up.body[i] = g.world.ref(e);
   }
   function standUp(g: Game) {
@@ -368,6 +369,12 @@ export function createLevelSystem(hooks: LevelHooks): System {
     } else if (!under(g, 'onceOnly')) return;
     // Written down at once: closing the page now does not make it night again.
     run.over = true; morningAt = g.time + LEVEL.morning; home.saveVersion++; home.saveAtOnce++;
+  }
+  /** It is over. What still burns round him must not put his candle out behind her back. */
+  function morning(g: Game) {
+    g.level.state = 'ended';
+    const b = g.world.deref(g.level.boss);
+    if (b >= 0) Health.invuln[b] = 1e9;
   }
   /** He came to his end in the same breath. Then it is not over: somebody has to put the candle out. */
   function forgive(g: Game) {

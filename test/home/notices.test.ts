@@ -4,8 +4,7 @@ import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
 import { BUILT } from '../../src/game/areas.ts';
 import { Brain, Corpse, Doorway, Elite, Fighter, Health, Model, Transform, Zone } from '../../src/game/components.ts';
-import { damage } from '../../src/game/damage.ts';
-import { CONDITIONS_DO as C, REMEMBERED } from '../../src/game/data/enemies.ts';
+import { CONDITIONS_DO as C } from '../../src/game/data/enemies.ts';
 import { CONDITION_IDS, CONDITION_WEIGHT, NOTICES, PAY_FROM, PAY_IDS } from '../../src/game/data/nights.ts';
 import { S } from '../../src/game/enemies/mind.ts';
 import { spawnEnemy } from '../../src/game/enemies/index.ts';
@@ -13,6 +12,7 @@ import { deadPower, isBig, lateness } from '../../src/game/foes.ts';
 import { Button } from '../../src/game/game.ts';
 import { AreaId, ModelId, Rarity, SkillId } from '../../src/game/ids.ts';
 import { fits, treasuresOf } from '../../src/game/keepsakes.ts';
+import { fireMul, refreshStats } from '../../src/game/player/state.ts';
 import { goingOn, nextNight, taken } from '../../src/game/save.ts';
 import { addZone } from '../../src/game/systems/combat.ts';
 import { BOARD, boardAt, boardStand } from '../../src/game/systems/home.ts';
@@ -54,8 +54,7 @@ test('a new place is written about as soon as the way is open, and nobody is sen
   const built = BUILT as AreaId[]; built.push(AreaId.Weir);
   try {
     const { g } = home(4); g.home.night = 4; g.home.board = writeBoard(g); assert.ok(g.home.board.every((n) => n.area === 0));
-    g.home.picked = 2; const said = g.home.board[2]!; g.events.emit(Ev.BossDead, -1); for (let i = 0; i < 2; i++) g.input.pressed = 0;
-    const h = home(4); h.g.home.night = 4; h.g.home.board = writeBoard(h.g); h.g.home.picked = 2; h.g.events.emit(Ev.BossDead, -1); h.step(); assert.equal(h.g.home.candles[0], 1);
+    const said = g.home.board[2]!, h = home(4); h.g.home.night = 4; h.g.home.board = writeBoard(h.g); h.g.home.picked = 2; h.g.events.emit(Ev.BossDead, -1); h.step(); assert.equal(h.g.home.candles[0], 1);
     assert.equal(h.g.home.board.filter((n) => n.area === AreaId.Weir).length, 1); assert.deepEqual(h.g.home.board[2], said, 'a promise is a promise');
     for (let seed = 1; seed < 30; seed++) { const k = home(seed).g; k.home.night = 5; k.home.candles = [3, 0, 0]; const b = writeBoard(k); assert.equal(b.filter((n) => n.area === AreaId.Weir).length >= 1, true); assert.ok(b.every((n) => n.area === 0 || !['dogs', 'outing'].includes(CONDITION_IDS[n.condition]!))); }
     const s = savedNight(3); s.candles = [0, 0, 0]; assert.equal(nextNight(s, { ...notice('coffee'), area: AreaId.Weir }).run.area, 0);
@@ -80,10 +79,9 @@ const under = (c: Parameters<typeof notice>[0], n = 4) => { const r = night(save
 const plain = (n = 4) => { const r = night(savedNight(n)); r.leave(); r.run(0.1); return r; };
 /** Everybody who comes in over a night with all lamps lit, by model; those that lead not among them. */
 function census(r: ReturnType<typeof night>) {
-  const count = new Array<number>(8).fill(0), seen = new Set<number>(); let packs = 0; r.g.ps.godMode = true;
+  const count = new Array<number>(8).fill(0), seen = new Set<number>(); r.g.ps.godMode = true;
   const look = () => { for (const e of r.foes()) if (!seen.has(r.g.world.ref(e))) { seen.add(r.g.world.ref(e)); if (!r.g.world.has(e, Elite)) count[Model.id[e]!]!++; } };
   for (let i = 0; i < 3; i++) { r.light(i, look); r.run(2.5, look); r.calm(); r.run(0.3, look); }
-  packs = r.d.packs!.length; void packs;
   return { count, all: count.reduce((a, b) => a + b, 0) };
 }
 
@@ -96,8 +94,8 @@ test('who comes: dogs, a big family, a deep sleep, the ringers', () => {
 });
 
 test('everybody who was anybody: twice as many are remembered; and in the third hall there is always one', () => {
-  for (const [r, many] of [[plain(), 4], [under('anybody'), 8]] as const) {
-    const names = new Set<number>(); r.g.ps.godMode = true; let last = 0;
+  for (const [begin, many] of [[plain, 4], [() => under('anybody'), 8]] as const) {
+    const r = begin(), names = new Set<number>(); r.g.ps.godMode = true; let last = 0;
     const look = () => { for (const e of r.foes()) if (r.g.world.has(e, Elite)) { names.add(Elite.name[e]!); if (r.g.level.lampsLit === 3 && r.g.dungeon.packs![Brain.pack[e]!]!.wave >= 0) last = 1; assert.ok(Health.max[e]! > 60); } };
     for (let i = 0; i < 3; i++) { r.light(i, look); r.run(2, look); }
     for (const k of r.d.packs!) { r.go(k.x, k.z); r.run(0.4, look); }
@@ -110,10 +108,10 @@ test('everybody who was anybody: twice as many are remembered; and in the third 
 });
 
 test('no moon, fog, short of oil, thin skin, coffee: what she has, and what they have', () => {
-  const a = plain(), lantern = a.g.ps.lanternRadius, flame = a.g.ps.flameMax, hand = Fighter.power[a.p]!, dead = deadPower(a.g); a.run(3); const reach = a.g.ps.lanternRadius; void lantern;
+  const a = plain(), flame = a.g.ps.flameMax, hand = Fighter.power[a.p]!, dead = deadPower(a.g); a.run(3); const reach = a.g.ps.lanternRadius;
   const light = (c: 'noMoon' | 'fog') => { const r = under(c); r.run(3); return r.g.ps.lanternRadius; };
   assert.ok(Math.abs(light('noMoon') / reach - 0.5) < 0.02); assert.ok(Math.abs(light('fog') / reach - 0.7) < 0.02);
-  assert.equal(under('shortOfOil').g.ps.flameMax, flame / 2);
+  const skills = fireMul(plain().g), short = under('shortOfOil').g; assert.equal(short.ps.flameMax, flame / 2); assert.ok(Math.abs(fireMul(short) / skills - 1.5) < 1e-9);
   const t = under('thinSkin'); assert.ok(Math.abs(Fighter.power[t.p]! / hand - 2) < 1e-5); assert.ok(Math.abs(deadPower(t.g) / dead - 2) < 1e-9);
   // How far one of them sees her.
   const noticed = (c: 'fog' | 'quiet' | null) => { const r = c ? under(c) : plain(); r.calm(); r.run(0.1); let far = 0; const { start } = r.d; for (let d = 1; d < 9; d += 0.5) { const s = Math.sin(start.rot), k = Math.cos(start.rot); if (!r.g.nav.sight(start.x, start.z, start.x + s * d, start.z + k * d)) break; const e = spawnEnemy(r.g, ModelId.Tollman, start.x + s * d, start.z + k * d, start.rot + Math.PI, -1, 'idle', 1); r.go(start.x, start.z); r.run(0.3); if (Brain.state[e]! >= S.Alert) far = d; r.g.world.kill(e); r.run(0.1); } return far; };
@@ -121,16 +119,16 @@ test('no moon, fog, short of oil, thin skin, coffee: what she has, and what they
 });
 
 test('strong coffee: they walk a quarter faster and are warned of just as long', () => {
-  const speed = (r: ReturnType<typeof night>) => { r.calm(); r.run(0.1); const { start } = r.d, e = spawnEnemy(r.g, ModelId.TallowedA, start.x, start.z + 0.1, 0, -1, 'idle', 1); r.g.ps.godMode = true; Brain.state[e] = S.Hunt; let far = 0, n = 0; const x = Transform.x[e]!, z = Transform.z[e]!; void x; void z;
+  const speed = (r: ReturnType<typeof night>) => { r.calm(); r.run(0.1); const { start } = r.d, e = spawnEnemy(r.g, ModelId.TallowedA, start.x, start.z + 0.1, 0, -1, 'idle', 1); r.g.ps.godMode = true; Brain.state[e] = S.Hunt; let far = 0, n = 0;
     r.run(4, () => { if (Brain.state[e] === S.Hunt && Math.hypot(Transform.x[e]! - Transform.x[r.p]!, Transform.z[e]! - Transform.z[r.p]!) > 3) { far += Math.hypot(Transform.x[e]! - Transform.px[e]!, Transform.z[e]! - Transform.pz[e]!); n++; } if (r.g.tick % 90 === 0) { const l = r.d.lamps[0]!; r.go(l.x + 2 * Math.sin(l.rot), l.z + 2 * Math.cos(l.rot)); Transform.x[e] = l.x + Math.sin(l.rot) * 9; Transform.z[e] = l.z + Math.cos(l.rot) * 9; } });
     return n ? far / n * 60 : 0; };
   const usual = speed(plain()), quick = speed(under('coffee')); assert.ok(usual > 1 && quick / usual > 1.08 && quick / usual < 1.45, `${usual} ${quick}`);
 });
 
 test('second helpings: everybody gets up once more, weaker, where they fell, and is paid for once', () => {
-  const r = under('again'), { g } = r; g.ps.godMode = true; const e = r.foes()[0]!, x = Transform.x[e]!, z = Transform.z[e]!, hp = Health.max[e]!, n = r.foes().length, had = g.ps.pennies;
+  const r = under('again'), { g } = r; g.ps.godMode = true; const l = r.d.lamps[0]!; r.go(l.x, l.z + 4); r.run(1); const e = r.foes().find((q) => !g.world.has(q, Elite) && !isBig(Model.id[q]!))!, x = Transform.x[e]!, z = Transform.z[e]!, hp = Health.max[e]!, n = r.foes().length, had = g.ps.pennies;
   r.finish(e); r.run(0.1); const paid = g.ps.pennies - had; assert.ok(paid > 0); assert.equal(r.foes().length, n - 1); r.run(C.again.after + 0.2);
-  const up = r.foes().find((q) => Math.hypot(Transform.x[q]! - x, Transform.z[q]! - z) < 1.2 && Math.abs(Health.max[q]! - hp * C.again.hp) < 0.01)!; assert.ok(up !== undefined); assert.ok(g.world.query(Corpse).count === 0, 'the body has got up');
+  const up = r.foes().find((q) => Math.hypot(Transform.x[q]! - x, Transform.z[q]! - z) < 1.2 && Math.abs(Health.max[q]! - hp * C.again.hp) < 0.01)!; assert.ok(up !== undefined); assert.ok(g.world.query(Corpse).count === 0, 'the body has got up'); assert.equal(g.home.register.counts['kill.tallowed_a'] ?? g.home.register.counts['kill.tallowed_b'] ?? g.home.register.counts['kill.wickhound'], 1);
   r.run(2); assert.ok(Brain.state[up]! >= S.Alert); const now = g.ps.pennies; r.finish(up); r.run(3); assert.equal(g.ps.pennies, now); assert.equal(r.foes().length, n - 1, 'and that is that');
 });
 
@@ -141,7 +139,8 @@ test('a warm night: what burns goes on burning, hers and theirs; a candle is onl
 
 test('the lamps are unwell: they catch, and mend nobody, and neither does the house', () => {
   for (const c of ['lampsUnwell', 'coffee'] as const) {
-    const r = under(c), { g, p, d } = r; g.ps.godMode = true; Health.hp[p] = 20; r.light(1); r.run(6, r.calm); assert.ok(g.level.lamps[1]!.lit); assert.equal(Health.hp[p]! > 21, c === 'coffee');
+    const r = under(c), { g, p, d } = r; g.ps.godMode = true; g.ps.level = 6; refreshStats(g); Health.hp[p] = 20; // as far as one gets: what she learns mends her a little, too
+    r.light(1); r.run(6, r.calm); assert.ok(g.level.lamps[1]!.lit); assert.equal(Health.hp[p]! > 21, c === 'coffee');
     Health.hp[p] = 20; g.ps.chrism = 0; const q = d.home!.doors[1]!; r.go(q.x + Math.sin(q.rot) * 0.7, q.z + Math.cos(q.rot) * 0.7);
     const doors = g.world.query(Doorway); let e = -1; for (let i = 0; i < doors.count; i++) if (Doorway.index[doors.ids[i]!] === 1) e = doors.ids[i]!;
     g.input.hover = g.world.ref(e); g.input.aimX = q.x; g.input.aimZ = q.z; g.input.pressed = Button.Move; r.run(1.5); assert.ok(g.home.inside); assert.equal(Health.hp[p]! > 21, c === 'coffee'); assert.equal(g.ps.chrism > 0, c === 'coffee');
@@ -175,7 +174,7 @@ test('paid when the candle is out, once: pennies, something cherished, something
   };
   assert.equal(settle('pennies').pennies, 150 + 520); assert.equal(settle('pennies', -1, undefined, 2).pennies, 300 + 520, 'the same night again pays nothing more');
   for (let slot = 0; slot < 8; slot++) { const { g } = settle('cherished', slot), it = g.ps.bag[g.ps.bag.length - 1]!; assert.deepEqual([it.slot, it.rarity], [slot, Rarity.Cherished]); assert.ok(fits(it, 0)); assert.ok(it.level >= 11); }
-  const full = settle('cherished', 2, ({ g }) => { while (g.ps.bag.length < g.ps.bagMax) g.ps.bag.push(thing(g, 1)); while (g.ps.stash.length < g.ps.stashMax) g.ps.stash.push(thing(g, 1)); }).g; assert.equal(full.home.bundle!.items[0]!.slot, 2);
+  const full = settle('cherished', 2, ({ g }) => { while (g.ps.bag.length < g.ps.bagMax) g.ps.bag.push(thing(g, 1)); fillWorn(g); while (g.ps.stash.length < g.ps.stashMax) g.ps.stash.push(thing(g, 1)); }).g; assert.equal(full.home.bundle!.items[0]!.slot, 2);
   const strong = settle('strengthened', 1, ({ g }) => fillWorn(g)).g; assert.equal(strong.ps.equipped[1]!.steps, 2); assert.equal(strong.ps.equipped[0]!.steps, 0);
   const other = settle('strengthened', 1, ({ g }) => { g.ps.equipped[1] = thing(g, 1); g.ps.equipped[1]!.steps = 5; g.ps.equipped[3] = thing(g, 3); }).g; assert.equal(other.ps.equipped[3]!.steps, 2, 'another, when that one can take no more');
   assert.ok(settle('strengthened', 1).pennies > 150, 'or pennies, when she wears nothing');
@@ -185,5 +184,5 @@ test('paid when the candle is out, once: pennies, something cherished, something
 test('four more good things to find: one at each lamp and two at the last', () => {
   const r = night(savedNight(4, notice('coffee', 'finds'))), { g } = r; g.ps.godMode = true; r.leave(); r.calm(); let last = g.home.tonight.found; const got: number[] = [];
   for (let i = 0; i < 3; i++) { r.light(i, () => {}); r.run(0.1, () => {}); got.push(g.home.tonight.extra); assert.ok(g.home.tonight.found > last); last = g.home.tonight.found; }
-  assert.deepEqual(got, [1, 2, 3]); assert.equal(NOTICES.finds, 4); void REMEMBERED; void damage; void isBig;
+  assert.deepEqual(got, [1, 2, 3]); assert.equal(NOTICES.finds, 4);
 });
