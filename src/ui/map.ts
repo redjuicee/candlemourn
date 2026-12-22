@@ -31,6 +31,8 @@ const SIGHT = 13, FLAT = 0.8, R2 = Math.SQRT1_2;
 /** Metres from the middle of the round map to its rim. */
 const REACH = 17, REACH_HOME = 10;
 
+/** Stones the river has left, ten shades of them. */
+const DRY = Array.from({ length: 10 }, (_, n) => `rgb(${66 + n * 1.5},${66 + n * 1.4},${54 + n * 1.2})`);
 const make = (w: number, h_: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h_)); return c; };
 
 /** The level as a picture, and how much of it has been seen. Shared by both maps. */
@@ -135,7 +137,7 @@ class Chart {
       g.globalAlpha = last ? 0.88 : this.ebb[k] === 2 ? 0.5 : 0.34;
       for (let z = 0; z < d.h; z++) for (let x = 0; x < d.w; x++) {
         if (wet[z * d.w + x] !== k) continue;
-        const n = noise(x * 0.31, z * 0.31) * 5 + noise(x * 1.7, z * 1.7) * 4; g.fillStyle = `rgb(${66 + n * 1.5},${66 + n * 1.4},${54 + n * 1.2})`; g.fillRect(x * s, z * s, s, s);
+        const n = noise(x * 0.31, z * 0.31) * 5 + noise(x * 1.7, z * 1.7) * 4; g.fillStyle = DRY[Math.max(0, Math.min(9, n | 0))]!; g.fillRect(x * s, z * s, s, s);
         if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
       }
       g.globalAlpha = 1;

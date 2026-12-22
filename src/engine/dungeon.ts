@@ -191,7 +191,7 @@ export class Dungeon implements Presenter {
   private poured(rough: N, s: N): N {
     const p: N = positionWorld.xz, q: N = this.sky.page, on: N = p.x.greaterThan(q.x).and(p.y.greaterThan(q.y)).and(p.x.lessThan(q.z)).and(p.y.lessThan(q.w));
     // Names in a running hand, a line to each: up and down strokes that never settle, a gap after every word.
-    const u: N = mix(p.x, p.y, this.sky.across), v: N = mix(p.y, p.x, this.sky.across).div(LINE), line: N = v.floor(), f: N = v.sub(line);
+    const u: N = mix(p.x, p.y, this.sky.across), v: N = mix(p.y, p.x, this.sky.across).mul(1 / LINE), line: N = v.floor(), f: N = v.sub(line);
     const hand: N = sin(u.mul(24).add(line.mul(7.3)).add(sin(u.mul(8.3).add(line.mul(3.7))).mul(1.9))).mul(sin(u.mul(9.7).add(line.mul(5.1))).mul(0.075).add(0.125));
     const stroke: N = smoothstep(0.045, 0.10, f.sub(0.5).add(hand).abs()).oneMinus(), word: N = smoothstep(-0.70, -0.58, sin(u.mul(3.1).add(line.mul(11.7)).add(sin(u.mul(1.7).add(line.mul(2.3))).mul(1.4))));
     const worn: N = smoothstep(0.35, 0.60, rough.r.add(sin(p.x.mul(0.9).add(p.y.mul(1.3))).mul(0.12)));

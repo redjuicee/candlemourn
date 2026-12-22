@@ -134,6 +134,6 @@ export class Sky {
     })();
   }
   /** What the ground at a point has been through: trodden, green, pale, each 0..1. */
-  ground(pos: N): N { return (texture(this.tex, pos.xz.div(this.size)) as N).level(0).gba; }
+  ground(pos: N): N { return (texture(this.tex, pos.xz.div(this.size)) as N).level(0).gba; } // shader-ok: the size is set once and never zero
   irradianceAt(pos: N): N { return this.color.mul(this.opening(pos)); }
 }
