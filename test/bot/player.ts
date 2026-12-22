@@ -57,6 +57,7 @@ export class Bot {
   private turnRound = 0;
   /** Until when she stands her ground, after giving some of it. */
   private stayUntil = 0;
+  private cameOut = false;
   /** The skill that is being held down, and since when. */
   private holding: Use | null = null; private holdSince = 0;
   /** Holding back Flame for the great one. Decided once each time it comes back. */
@@ -91,7 +92,9 @@ export class Bot {
     this.deadAt = -1;
     if (me < 0) return;
     // Through a door the button that was down leads nowhere: she lets go and clicks anew.
-    if (g.home.passing > 0) { this.held = 0; this.mode = 'none'; }
+    if (g.home.passing > 0) { this.held = 0; this.mode = 'none'; this.cameOut = g.home.inside; }
+    // Out of the house, a few steps straight on first: whoever turns along the wall at once walks in again.
+    else if (this.cameOut && !g.home.inside) { this.cameOut = false; const r = Transform.rot[me]!; this.moveTo(Transform.x[me]! + Math.sin(r) * 2, Transform.z[me]! + Math.cos(r) * 2); this.evadeUntil = g.time + 0.4; }
     if (g.time >= this.nextLook) { this.nextLook = g.time + this.p.think * this.rng.range(0.7, 1.3); this.think(); }
     // The hand follows a moving target between looks.
     const t = g.world.deref(this.target);
