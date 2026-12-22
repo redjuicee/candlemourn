@@ -1,0 +1,301 @@
+import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, Vector3, type DataTexture } from 'three/webgpu';
+import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, fract, max, min, mix, saturate, select, sin, smoothstep, sqrt, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import type { LightGrid } from '../engine/lights.ts';
+import { Instances } from './buffer.ts';
+import { sceneDistance } from './depth.ts';
+import type { Rgb } from './palette.ts';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type N = any;
+
+/** What a particle looks like. The shader branches on it, so every kind shares one draw call. */
+export const P = {
+  /** Round soft light. */ Glow: 0,
+  /** Billow of fire that burns away from its edges. `cover` is how much soot it hides behind itself. */ Fire: 1,
+  /** Lit smoke or dust. `cover` is its opacity. */ Smoke: 2,
+  /** Hot streak along its own motion. */ Spark: 3,
+  /** A standing flame: base at the position, leaning along the velocity vector. */ Flame: 4,
+  /** A soft column of light: base at the position, along the velocity vector. */ Beam: 5,
+  /** A wet drop, lit, with a highlight. */ Drop: 6,
+  /** Four-pointed flash. */ Flare: 7,
+} as const;
+export type P = (typeof P)[keyof typeof P];
+
+export const Homing = { None: 0, Player: 1, Boss: 2 } as const;
+
+/** One recipe for a particle. Kept as constants, so spawning allocates nothing. */
+export interface Spec {
+  kind: P; color: Rgb; life: number; size: number; end: number;
+  cover?: number; gravity?: number; drag?: number; stretch?: number; spin?: number; wobble?: number;
+  homing?: number;
+  /** Metres over which it fades into the surface behind it. */
+  soft?: number;
+  /** Share of life and size that varies, 0..1. */
+  vary?: number;
+}
+
+const SMOKE_CAP = 768, FRAME_CAP = 640, HOT_CAP = 2816;
+const HOT0 = SMOKE_CAP + FRAME_CAP, TOTAL = HOT0 + HOT_CAP;
+const NAMES = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5'] as const, F = NAMES.length * 4;
+
+/** Presentation-only noise. Never used by the simulation. */
+let seed = 0x1234567;
+export function rnd() { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; }
+export const spread = (r: number) => (rnd() * 2 - 1) * r;
+
+/**
+ * Every billboard in the game in one draw call. A particle is written once, when it is born; the
+ * vertex shader works out where it is from its age. Order inside the buffer is draw order:
+ * smoke first, then the flames that are rewritten every frame, then sparks and fire.
+ */
+export class Particles {
+  readonly mesh: Mesh;
+  readonly player: { value: Vector3 } = uniform(new Vector3()) as N;
+  readonly boss: { value: Vector3 } = uniform(new Vector3()) as N;
+  readonly now: { value: number } = uniform(0) as N;
+  /** Share of filler particles to spawn, from the quality tier. */
+  share = 1;
+  private readonly inst: Instances;
+  private smokeHead = 0; private smokeNew = 0; private smokeEnd = 0;
+  private hotHead = 0; private hotNew = 0; private hotEnd = 0;
+  private frameCount = 0; private frameBefore = 0;
+
+  constructor(lights: LightGrid, noise: DataTexture, puffs: DataTexture) {
+    const quad = new BufferGeometry();
+    quad.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+    quad.setIndex([0, 1, 2, 0, 2, 3]);
+    this.inst = new Instances(quad, TOTAL, NAMES);
+    this.mesh = new Mesh(this.inst.geometry, this.material(lights, noise, puffs));
+    this.mesh.name = 'fx particles'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.matrixAutoUpdate = false;
+  }
+
+  private write(i: number, s: Spec, x: number, y: number, z: number, vx: number, vy: number, vz: number, scale: number, birth: number, life: number) {
+    const d = this.inst.data, o = i * F, c = s.color;
+    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = birth;
+    d[o + 4] = vx; d[o + 5] = vy; d[o + 6] = vz; d[o + 7] = life;
+    d[o + 8] = s.size * scale; d[o + 9] = s.end * scale; d[o + 10] = rnd() * 6.283; d[o + 11] = spread(s.spin ?? 0);
+    d[o + 12] = c[0]; d[o + 13] = c[1]; d[o + 14] = c[2]; d[o + 15] = s.cover ?? 0;
+    d[o + 16] = s.kind; d[o + 17] = s.gravity ?? 0; d[o + 18] = s.drag ?? 0; d[o + 19] = s.homing ?? 0;
+    d[o + 20] = s.stretch ?? 0; d[o + 21] = rnd(); d[o + 22] = s.wobble ?? 0; d[o + 23] = s.soft ?? 0.35;
+  }
+
+  /** Lets one particle go. `delay` seconds from now. */
+  spawn(s: Spec, x: number, y: number, z: number, vx = 0, vy = 0, vz = 0, scale = 1, delay = 0) {
+    const v = s.vary ?? 0.3, life = s.life * (1 + spread(v)), size = scale * (1 + spread(v)), birth = this.now.value + delay, end = birth + life;
+    if (s.kind === P.Smoke) {
+      this.write(this.smokeHead, s, x, y, z, vx, vy, vz, size, birth, life);
+      this.smokeHead = (this.smokeHead + 1) % SMOKE_CAP;
+      if (this.smokeNew < SMOKE_CAP) this.smokeNew++;
+      if (end > this.smokeEnd) this.smokeEnd = end;
+    } else {
+      this.write(HOT0 + this.hotHead, s, x, y, z, vx, vy, vz, size, birth, life);
+      this.hotHead = (this.hotHead + 1) % HOT_CAP;
+      if (this.hotNew < HOT_CAP) this.hotNew++;
+      if (end > this.hotEnd) this.hotEnd = end;
+    }
+  }
+
+  /** A loose ball of particles: `speed` in every direction plus a shared push. */
+  burst(s: Spec, n: number, x: number, y: number, z: number, radius: number, speed: number, up = 0, px = 0, pz = 0, scale = 1, delay = 0) {
+    const count = Math.ceil(n * this.share);
+    for (let i = 0; i < count; i++) {
+      const a = rnd() * 6.2832, h = spread(1), r = Math.sqrt(Math.max(0, 1 - h * h)), k = 0.35 + 0.65 * rnd(), sx = Math.cos(a) * r, sz = Math.sin(a) * r;
+      this.spawn(s, x + sx * radius, y + h * radius, z + sz * radius, sx * speed * k + px * k, h * speed * k + up * (0.4 + 0.6 * rnd()), sz * speed * k + pz * k, scale, delay);
+    }
+  }
+
+  /** A flat ring moving outwards (negative speed: inwards) along the floor. */
+  ring(s: Spec, n: number, x: number, y: number, z: number, radius: number, speed: number, up = 0, scale = 1, delay = 0) {
+    const count = Math.ceil(n * this.share), a0 = rnd() * 6.2832;
+    for (let i = 0; i < count; i++) {
+      const a = a0 + (i / count) * 6.2832 + spread(0.15), k = 0.75 + 0.5 * rnd(), c = Math.cos(a), q = Math.sin(a);
+      this.spawn(s, x + c * radius, y, z + q * radius, c * speed * k, up * rnd(), q * speed * k, scale, delay);
+    }
+  }
+
+  /** One sprite that lives for this frame only. Flames and beams stand along (ax, ay, az). */
+  show(kind: P, color: Rgb, gain: number, x: number, y: number, z: number, ax: number, ay: number, az: number, w: number, h: number, id: number, soft = 0.2, cover = 0) {
+    if (this.frameCount >= FRAME_CAP || gain <= 0.004 || w <= 0) return;
+    const d = this.inst.data, o = (SMOKE_CAP + this.frameCount++) * F;
+    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = 0;
+    d[o + 4] = ax; d[o + 5] = ay; d[o + 6] = az; d[o + 7] = 0;
+    d[o + 8] = w; d[o + 9] = h; d[o + 10] = 0; d[o + 11] = 0;
+    d[o + 12] = color[0] * gain; d[o + 13] = color[1] * gain; d[o + 14] = color[2] * gain; d[o + 15] = cover;
+    d[o + 16] = kind; d[o + 17] = 0; d[o + 18] = 0; d[o + 19] = 0;
+    d[o + 20] = 0; d[o + 21] = id; d[o + 22] = 0; d[o + 23] = soft;
+  }
+
+  begin(dt: number) { this.now.value += dt; this.frameBefore = this.frameCount; this.frameCount = 0; }
+
+  end(warm: boolean) {
+    const { inst } = this, t = this.now.value;
+    for (let i = this.frameCount; i < this.frameBefore; i++) inst.data[(SMOKE_CAP + i) * F + 8] = 0;
+    inst.upload(SMOKE_CAP, SMOKE_CAP + Math.max(this.frameCount, this.frameBefore));
+    this.ringUpload(0, SMOKE_CAP, this.smokeHead, this.smokeNew);
+    this.ringUpload(HOT0, HOT_CAP, this.hotHead, this.hotNew);
+    this.smokeNew = this.hotNew = 0;
+    inst.flush();
+    const n = t < this.hotEnd ? TOTAL : this.frameCount > 0 ? SMOKE_CAP + this.frameCount : t < this.smokeEnd ? SMOKE_CAP : 0;
+    inst.geometry.instanceCount = Math.max(1, n);
+    this.mesh.visible = warm || n > 0;
+  }
+
+  private ringUpload(base: number, cap: number, head: number, fresh: number) {
+    if (fresh === 0) return;
+    const from = head - fresh;
+    if (fresh >= cap) this.inst.upload(base, base + cap);
+    else if (from >= 0) this.inst.upload(base + from, base + head);
+    else { this.inst.upload(base + cap + from, base + cap); this.inst.upload(base, base + head); }
+  }
+
+  clear() {
+    this.inst.data.fill(0); this.smokeHead = this.hotHead = 0; this.smokeEnd = this.hotEnd = 0; this.frameCount = this.frameBefore = 0;
+    this.smokeNew = SMOKE_CAP; this.hotNew = HOT_CAP; this.inst.upload(SMOKE_CAP, HOT0);
+  }
+
+  /** Live counts, for the overlay and tests. */
+  get flames() { return this.frameCount; }
+
+  private material(lights: LightGrid, noiseTex: DataTexture, puffTex: DataTexture) {
+    const m = new MeshBasicNodeMaterial();
+    m.name = 'fx particles';
+    premultiplied(m);
+    const vUv: N = varyingProperty('vec4', 'fxUv'), vCol: N = varyingProperty('vec4', 'fxCol'), vInfo: N = varyingProperty('vec4', 'fxInfo'), vDepth: N = varyingProperty('vec2', 'fxDepth');
+    const now: N = this.now, player: N = this.player, boss: N = this.boss;
+
+    m.vertexNode = Fn(() => {
+      const a0: N = attribute('p0', 'vec4'), a1: N = attribute('p1', 'vec4'), a2: N = attribute('p2', 'vec4'), a3: N = attribute('p3', 'vec4'), a4: N = attribute('p4', 'vec4'), a5: N = attribute('p5', 'vec4');
+      const corner: N = attribute('position', 'vec3');
+      const clip: N = vec4(0, 0, 2, 1).toVar();
+      const standing: N = a1.w.lessThanEqual(0).toVar();
+      const age: N = select(standing, now, now.sub(a0.w)).toVar();
+      const life: N = max(a1.w, 1e-3);
+      vUv.assign(vec4(0)); vCol.assign(vec4(0)); vInfo.assign(vec4(0)); vDepth.assign(vec2(1, 1));
+      If(a2.x.greaterThan(0).and(standing.or(age.greaterThanEqual(0).and(age.lessThan(a1.w)))), () => {
+        const kind: N = a4.x.toVar(), sd: N = a5.y.toVar();
+        const t: N = select(standing, float(0.3), saturate(age.div(life))).toVar();
+        const pos: N = a0.xyz.toVar(), vel: N = a1.xyz.toVar();
+        If(standing.not(), () => {
+          const k: N = max(a4.z, 1e-3), fall: N = exp(k.mul(age).negate()).toVar();
+          pos.addAssign(a1.xyz.mul(fall.oneMinus().div(k)));
+          pos.y.subAssign(a4.y.mul(age).mul(age).mul(0.5));
+          vel.mulAssign(fall); vel.y.subAssign(a4.y.mul(age));
+          const w: N = a5.z.mul(t), ph: N = sd.mul(40);
+          pos.addAssign(vec3(sin(age.mul(3.1).add(ph)), sin(age.mul(2.3).add(ph.mul(1.7))).mul(0.5), sin(age.mul(2.7).add(ph.mul(2.3)))).mul(w));
+          If(a4.w.greaterThan(0.5), () => {
+            const target: N = select(a4.w.lessThan(1.5), player, boss), h: N = t.mul(t).mul(t).toVar();
+            vel.assign(mix(vel, target.sub(pos).mul(3), h));
+            pos.assign(mix(pos, target, h));
+          });
+          // Nothing sinks into the floor: what lands, lies.
+          pos.y.assign(max(pos.y, 0.03));
+        });
+        const view: N = cameraViewMatrix.mul(vec4(pos, 1)).xyz.toVar();
+        const eased: N = t.oneMinus().mul(t.oneMinus()).oneMinus();
+        const size: N = mix(a2.x, a2.y, eased).toVar();
+        const upright: N = kind.greaterThan(P.Flame - 0.5).and(kind.lessThan(P.Beam + 0.5)).toVar();
+        If(upright.or(kind.equal(P.Spark)), () => {
+          const axis: N = cameraViewMatrix.mul(vec4(vel, 0)).xyz.toVar();
+          const speed: N = sqrt(max(dot(axis, axis), 1e-6)).toVar();
+          axis.divAssign(speed);
+          const flat: N = max(sqrt(max(dot(axis.xy, axis.xy), 1e-8)), 1e-3).toVar();
+          const side: N = vec3(axis.y.negate().div(flat), axis.x.div(flat), 0);
+          If(upright, () => {
+            const along: N = corner.y.mul(0.56).add(0.44);
+            view.addAssign(axis.mul(along.mul(a2.y)).add(side.mul(corner.x.mul(a2.x))));
+          }).Else(() => {
+            const len: N = size.add(min(speed.mul(a5.x), 1.4));
+            view.addAssign(axis.mul(corner.y.mul(len)).add(side.mul(corner.x.mul(size))));
+          });
+        }).Else(() => {
+          const r: N = a2.z.add(a2.w.mul(age)), c: N = sin(r.add(1.5708)), s: N = sin(r);
+          view.xy.addAssign(vec2(corner.x.mul(c).sub(corner.y.mul(s)), corner.x.mul(s).add(corner.y.mul(c))).mul(size));
+        });
+        clip.assign(cameraProjectionMatrix.mul(vec4(view, 1)));
+
+        const col: N = a3.xyz.toVar();
+        If(kind.equal(P.Smoke).or(kind.equal(P.Drop)), () => { col.mulAssign(lights.irradianceAt(pos, 4).add(vec3(0.03, 0.034, 0.045))); });
+        const fadeIn: N = select(kind.equal(P.Smoke), smoothstep(0, 0.18, t), smoothstep(0, 0.04, t));
+        const fade: N = select(standing, float(1), fadeIn.mul(smoothstep(0.55, 1, t).oneMinus()));
+        // Where to read the tiling noise: up a flame or a beam, or drifting through a billow.
+        const rise: N = vec2(corner.x.mul(0.16).add(sd.mul(7.3)), corner.y.mul(0.14).sub(now.mul(select(kind.equal(P.Beam), 0.12, 0.62))).add(sd.mul(3.1)));
+        const drift: N = corner.xy.mul(0.22).add(vec2(sd.mul(5.7), sd.mul(9.1).add(age.mul(0.12))));
+        vUv.assign(vec4(corner.xy, select(upright, rise, drift)));
+        vCol.assign(vec4(col, a3.w));
+        vInfo.assign(vec4(kind, t, fade, sd));
+        vDepth.assign(vec2(view.z.negate(), max(a5.w, 0.02)));
+      });
+      return clip;
+    })();
+
+    m.fragmentNode = Fn(() => {
+      const q: N = vUv.xy, kind: N = vInfo.x, t: N = vInfo.y, sd: N = vInfo.w;
+      const n: N = (texture(noiseTex, vUv.zw) as N).toVar();
+      const puff4: N = (texture(puffTex, q.mul(0.5).add(0.5).add(n.xy.sub(0.5).mul(t.mul(0.12)))) as N).toVar();
+      const pick: N = fract(sd.mul(17.31)).mul(4);
+      const puff: N = select(pick.lessThan(1), puff4.r, select(pick.lessThan(2), puff4.g, select(pick.lessThan(3), puff4.b, puff4.a))).toVar();
+      const r2: N = dot(q, q).toVar();
+      const rgb: N = vec3(0).toVar(), a: N = float(0).toVar();
+      const base: N = vCol.xyz;
+
+      If(kind.lessThan(0.5), () => { // Glow
+        const g: N = saturate(r2.oneMinus());
+        rgb.assign(base.mul(g.mul(g).mul(g)));
+      }).ElseIf(kind.lessThan(1.5), () => { // Fire
+        const cut: N = mix(0.06, 0.62, t);
+        const e: N = smoothstep(cut, cut.add(0.26), puff.add(n.y.sub(0.5).mul(0.22))).toVar();
+        const heat: N = saturate(e.mul(t.oneMinus()).mul(1.25)).toVar();
+        rgb.assign(mix(base.mul(vec3(0.3, 0.13, 0.08)), base, heat).add(vec3(1, 0.62, 0.3).mul(base.r.mul(0.9)).mul(smoothstep(0.62, 1, heat))).mul(e));
+        a.assign(e.mul(vCol.w));
+      }).ElseIf(kind.lessThan(2.5), () => { // Smoke
+        const cut: N = mix(0.02, 0.42, t);
+        const e: N = smoothstep(cut, cut.add(0.5), puff.add(n.x.sub(0.5).mul(0.3))).toVar();
+        a.assign(e.mul(vCol.w));
+        rgb.assign(base.mul(puff.mul(0.7).add(0.55)).mul(a));
+      }).ElseIf(kind.lessThan(3.5), () => { // Spark
+        const w: N = saturate(abs(q.x).oneMinus()), l: N = saturate(q.y.mul(q.y).oneMinus());
+        const line: N = w.mul(w).mul(l).toVar();
+        rgb.assign(mix(base, vec3(1, 0.75, 0.45).mul(base.r), line.mul(line)).mul(line).mul(mix(1.3, 0.5, t)));
+      }).ElseIf(kind.lessThan(4.5), () => { // Flame
+        const y: N = q.y.mul(0.56).add(0.44).toVar(); // 0 at the wick, 1 at the tip
+        const up: N = saturate(y);
+        const x: N = q.x.add(n.x.sub(0.5).mul(up).mul(1.5)).add(n.y.sub(0.5).mul(up).mul(0.35)).toVar();
+        const width: N = smoothstep(-0.12, 0.2, y).mul(saturate(up.oneMinus())).mul(sqrt(max(up.oneMinus(), 1e-4))).mul(0.72).add(0.012).toVar();
+        const d: N = saturate(abs(x).div(width).oneMinus()).toVar();
+        const body: N = smoothstep(0, 0.45, d).mul(smoothstep(-0.12, 0, y)).toVar();
+        const core: N = smoothstep(0.35, 0.95, d).mul(smoothstep(0.75, 0.1, y)).toVar();
+        const blue: N = body.mul(smoothstep(0.16, 0, y)).mul(0.25);
+        rgb.assign(mix(base.mul(vec3(0.75, 0.42, 0.25)), base, core).mul(body).add(vec3(1, 0.72, 0.36).mul(base.r).mul(core).mul(0.9)).mul(blue.oneMinus()).add(vec3(0.12, 0.2, 0.55).mul(base.r).mul(blue)));
+        const halo: N = saturate(q.x.mul(q.x).add(y.sub(0.32).mul(y.sub(0.32)).mul(2.6)).oneMinus());
+        rgb.addAssign(base.mul(halo.mul(halo).mul(halo).mul(0.055)));
+        a.assign(body.mul(vCol.w));
+      }).ElseIf(kind.lessThan(5.5), () => { // Beam
+        const y: N = saturate(q.y.mul(0.56).add(0.44)), w: N = saturate(abs(q.x).oneMinus());
+        const streak: N = mix(0.55, 1.35, n.x).mul(mix(0.7, 1.2, n.w));
+        rgb.assign(base.mul(w.mul(w).mul(w)).mul(y.oneMinus().mul(y.oneMinus())).mul(smoothstep(0, 0.06, y)).mul(streak));
+      }).ElseIf(kind.lessThan(6.5), () => { // Drop
+        const e: N = smoothstep(1, 0.78, r2).toVar();
+        const hi: N = smoothstep(0.16, 0.02, dot(q.sub(vec2(-0.32, 0.36)), q.sub(vec2(-0.32, 0.36))));
+        a.assign(e);
+        rgb.assign(base.mul(q.y.mul(0.3).add(0.75)).add(base.mul(hi.mul(1.6))).mul(e));
+      }).Else(() => { // Flare
+        const c: N = saturate(abs(q.x).oneMinus()).mul(saturate(abs(q.y).mul(9).oneMinus())).add(saturate(abs(q.y).oneMinus()).mul(saturate(abs(q.x).mul(9).oneMinus())));
+        const g: N = saturate(r2.mul(3).oneMinus());
+        rgb.assign(base.mul(c.mul(c).mul(0.8).add(g.mul(g).mul(1.6))));
+      });
+
+      const soft: N = saturate(sceneDistance().sub(vDepth.x).div(vDepth.y).add(0.12));
+      const k: N = vInfo.z.mul(soft);
+      return vec4(max(rgb, vec3(0)).mul(k), saturate(a.mul(k)));
+    })();
+    return m;
+  }
+}
+
+/** Additive and covering at once: rgb is added, alpha hides what is behind. */
+export function premultiplied(m: MeshBasicNodeMaterial) {
+  m.transparent = true; m.depthWrite = false; m.depthTest = false; m.side = DoubleSide; m.fog = false; m.lights = false; m.toneMapped = false;
+  m.blending = CustomBlending; m.blendEquation = AddEquation;
+  m.blendSrc = OneFactor; m.blendDst = OneMinusSrcAlphaFactor; m.blendSrcAlpha = OneFactor; m.blendDstAlpha = OneMinusSrcAlphaFactor;
+}
+

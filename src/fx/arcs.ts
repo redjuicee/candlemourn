@@ -1,0 +1,176 @@
+import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, type DataTexture } from 'three/webgpu';
+import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, cos, float, max, mix, saturate, select, sin, smoothstep, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import type { World } from '../core/ecs.ts';
+import { lerp } from '../core/math.ts';
+import { Transform } from '../game/components.ts';
+import type { LightGrid } from '../engine/lights.ts';
+import { Instances } from './buffer.ts';
+import { sceneDistance } from './depth.ts';
+import type { Rgb } from './palette.ts';
+import { premultiplied, rnd } from './particles.ts';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type N = any;
+
+export const A = {
+  /** A blade's path: thin bright outer edge, torn trail. */ Blade: 0,
+  /** The same in fire. */ Fire: 1,
+  /** Hot wax thrown or pushed: covers, lit by the room. */ Wax: 2,
+  /** A standing wall of flame, v = height. */ Wall: 3,
+} as const;
+export type A = (typeof A)[keyof typeof A];
+
+/** The shape of a swing. Angles in radians from the facing, positive to the character's left. */
+export interface Swing {
+  kind: A; color: Rgb; gain: number; cover?: number;
+  from: number; to: number;
+  /** Radius and height at the inner and at the outer edge. */
+  r0: number; h0: number; r1: number; h1: number;
+  /** Extra height per metre forwards and sideways. */
+  pitch?: number; roll?: number;
+  /** Seconds for the front to pass, and for the trail to die after it. */
+  sweep: number; linger: number;
+  /** Share of the arc that glows behind the front. */
+  tail: number;
+  /** How much the radius grows over its life. */
+  grow?: number;
+}
+
+const SEG = 48, CAP = 40, NAMES = ['c0', 'c1', 'c2', 'c3', 'c4'] as const, F = NAMES.length * 4;
+const LIVE = 32;
+
+/** Weapon trails, wax waves and walls of fire: bent ribbons in one draw call. */
+export class Arcs {
+  readonly mesh: Mesh;
+  private readonly inst: Instances;
+  private readonly now: { value: number } = uniform(0) as N;
+  private n = 0;
+  // Swings under way.
+  private readonly swing: (Swing | null)[] = new Array<Swing | null>(LIVE).fill(null);
+  private readonly start = new Float32Array(LIVE);
+  private readonly x = new Float32Array(LIVE); private readonly y = new Float32Array(LIVE); private readonly z = new Float32Array(LIVE);
+  private readonly yaw = new Float32Array(LIVE); private readonly scale = new Float32Array(LIVE); private readonly sd = new Float32Array(LIVE);
+  private readonly owner = new Int32Array(LIVE);
+  private next = 0;
+  get count() { return this.n; }
+
+  constructor(lights: LightGrid, noise: DataTexture) {
+    const strip = new BufferGeometry(), pos = new Float32Array((SEG + 1) * 2 * 3), idx = new Uint16Array(SEG * 6);
+    for (let i = 0; i <= SEG; i++) for (let j = 0; j < 2; j++) { pos[(i * 2 + j) * 3] = i / SEG; pos[(i * 2 + j) * 3 + 1] = j; }
+    for (let i = 0; i < SEG; i++) idx.set([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2], i * 6);
+    strip.setAttribute('position', new BufferAttribute(pos, 3)); strip.setIndex(new BufferAttribute(idx, 1));
+    this.inst = new Instances(strip, CAP, NAMES);
+    this.mesh = new Mesh(this.inst.geometry, this.material(lights, noise));
+    this.mesh.name = 'fx arcs'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 15; this.mesh.matrixAutoUpdate = false;
+  }
+
+  /** Starts a swing. `owner`: handle of the entity it follows, or 0 to stay where it began. `delay` may be negative to join late. */
+  play(s: Swing, x: number, y: number, z: number, yaw: number, scale = 1, delay = 0, owner = 0) {
+    const i = this.next; this.next = (this.next + 1) % LIVE;
+    this.swing[i] = s; this.start[i] = this.now.value + delay; this.x[i] = x; this.y[i] = y; this.z[i] = z; this.yaw[i] = yaw; this.scale[i] = scale; this.sd[i] = rnd(); this.owner[i] = owner;
+  }
+
+  /** Keeps swings on the characters that made them. Owners are entity handles, so a reused id never drags an old swing. */
+  follow(world: World, alpha: number) {
+    for (let i = 0; i < LIVE; i++) {
+      if (this.swing[i] === null || this.owner[i]! <= 0) continue;
+      const e = world.deref(this.owner[i]!);
+      if (e < 0) { this.owner[i] = 0; continue; }
+      this.x[i] = lerp(Transform.px[e]!, Transform.x[e]!, alpha); this.y[i] = lerp(Transform.py[e]!, Transform.y[e]!, alpha); this.z[i] = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
+    }
+  }
+
+  begin(time: number) { this.now.value = time; this.n = 0; }
+
+  /** A ribbon for this frame only. head: where the front is, 0..1 along the arc. */
+  show(kind: A, color: Rgb, gain: number, cover: number, x: number, y: number, z: number, yaw: number, from: number, span: number, r0: number, h0: number, r1: number, h1: number, pitch: number, roll: number, head: number, tail: number, fade: number, seed: number) {
+    if (this.n >= CAP || fade <= 0.004) return;
+    const d = this.inst.data, o = this.n++ * F;
+    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = yaw;
+    d[o + 4] = r0; d[o + 5] = h0; d[o + 6] = r1; d[o + 7] = h1;
+    d[o + 8] = from; d[o + 9] = span; d[o + 10] = pitch; d[o + 11] = roll;
+    d[o + 12] = color[0] * gain; d[o + 13] = color[1] * gain; d[o + 14] = color[2] * gain; d[o + 15] = cover;
+    d[o + 16] = head; d[o + 17] = tail; d[o + 18] = fade; d[o + 19] = kind + Math.min(0.999, Math.max(0, seed)) * 0.5;
+  }
+
+  end(warm: boolean) {
+    const now = this.now.value;
+    for (let i = 0; i < LIVE; i++) {
+      const s = this.swing[i];
+      if (!s) continue;
+      const age = now - this.start[i]!;
+      if (age < 0) continue;
+      const all = s.sweep + s.linger;
+      if (age >= all) { this.swing[i] = null; continue; }
+      const head = Math.min(1, age / s.sweep), ease = head * head * (3 - 2 * head), after = Math.max(0, (age - s.sweep) / s.linger), k = this.scale[i]! * (1 + (s.grow ?? 0) * (age / all));
+      this.show(s.kind, s.color, s.gain, s.cover ?? 0, this.x[i]!, this.y[i]!, this.z[i]!, this.yaw[i]!, s.from, s.to - s.from, s.r0 * k, s.h0, s.r1 * k, s.h1, s.pitch ?? 0, s.roll ?? 0, ease * 1.02 + after * 0.25, s.tail, (1 - after) * (1 - after), this.sd[i]!);
+    }
+    this.inst.upload(0, Math.max(1, this.n));
+    if (this.n === 0) this.inst.data[18] = 0;
+    this.inst.flush();
+    this.inst.geometry.instanceCount = Math.max(1, this.n);
+    this.mesh.visible = warm || this.n > 0;
+  }
+
+  clear() { this.swing.fill(null); this.owner.fill(0); }
+
+  private material(lights: LightGrid, noiseTex: DataTexture) {
+    const m = new MeshBasicNodeMaterial();
+    m.name = 'fx arcs';
+    premultiplied(m);
+    const vUv: N = varyingProperty('vec4', 'faUv'), vCol: N = varyingProperty('vec4', 'faCol'), vInfo: N = varyingProperty('vec4', 'faInfo'), vLit: N = varyingProperty('vec3', 'faLit');
+    const now: N = this.now;
+
+    m.vertexNode = Fn(() => {
+      const c0: N = attribute('c0', 'vec4'), c1: N = attribute('c1', 'vec4'), c2: N = attribute('c2', 'vec4'), c3: N = attribute('c3', 'vec4'), c4: N = attribute('c4', 'vec4'), uv: N = attribute('position', 'vec3');
+      const rel: N = c2.x.add(c2.y.mul(uv.x)).toVar(), ang: N = c0.w.add(rel).toVar();
+      const r: N = mix(c1.x, c1.z, uv.y), h: N = mix(c1.y, c1.w, uv.y);
+      const tilt: N = r.mul(cos(rel).mul(c2.z).add(sin(rel).mul(c2.w)));
+      // roll 99: the arc stands upright, leaning a little so it is never seen edge-on.
+      const upright: N = c2.w.greaterThan(50), reach: N = cos(rel).mul(r), lean: N = sin(rel).mul(r).mul(0.34).add(uv.y.sub(0.5).mul(0.3)), fs: N = sin(c0.w), fc: N = cos(c0.w);
+      const standing: N = vec3(fs.mul(reach).add(fc.mul(lean)), max(h.add(sin(rel).mul(r).mul(0.9)), 0.04), fc.mul(reach).sub(fs.mul(lean)));
+      const flat: N = vec3(sin(ang).mul(r) as N, max(h.add(tilt), 0.04) as N, cos(ang).mul(r) as N);
+      const p: N = (c0.xyz as N).add(select(upright, standing, flat)).toVar();
+      const view: N = cameraViewMatrix.mul(vec4(p, 1)).toVar();
+      const len: N = abs(c2.y).mul(max(c1.z, c1.x));
+      vUv.assign(vec4(uv.x, uv.y, len, view.z.negate()));
+      vCol.assign(c3); vInfo.assign(c4); vLit.assign(vec3(0));
+      If(c4.w.greaterThanEqual(A.Wax).and(c4.w.lessThan(A.Wall)), () => { vLit.assign(lights.irradianceAt(p, 3).add(vec3(0.02, 0.024, 0.03))); });
+      return select(c4.z.greaterThan(0), cameraProjectionMatrix.mul(view), vec4(0, 0, 2, 1));
+    })();
+
+    m.fragmentNode = Fn(() => {
+      const u: N = vUv.x, v: N = vUv.y, kind: N = vInfo.w, head: N = vInfo.x, tail: N = max(vInfo.y, 0.02), seed: N = kind.mul(3.31);
+      const n: N = (texture(noiseTex, vec2(u.mul(vUv.z).mul(0.07).add(seed), v.mul(0.42).add(seed.mul(1.7)))) as N).toVar();
+      const w: N = (texture(noiseTex, vec2(u.mul(vUv.z).mul(0.16).add(seed), v.mul(0.3).sub(now.mul(0.75)))) as N).toVar();
+      const back: N = head.sub(u).toVar(); // how far behind the front
+      const trail: N = smoothstep(-0.004, 0.012, back).mul(saturate(back.div(tail).oneMinus())).toVar();
+      const rgb: N = vec3(0).toVar(), a: N = float(0).toVar(), base: N = vCol.xyz;
+      If(kind.lessThan(1), () => { // Blade
+        const edge: N = smoothstep(0.62, 0.96, v).mul(smoothstep(1, 0.985, v)), torn: N = smoothstep(trail.oneMinus().mul(0.9), 1, v.mul(0.55).add(n.w.mul(0.75)));
+        rgb.assign(base.mul(edge.mul(trail).mul(1.7).add(torn.mul(trail).mul(v).mul(0.5))));
+        a.assign(torn.mul(trail).mul(vCol.w));
+      }).ElseIf(kind.lessThan(2), () => { // Fire
+        const body: N = smoothstep(0, 0.7, v).mul(smoothstep(1, 0.86, v)).toVar();
+        const heat: N = saturate(body.mul(trail).mul(w.x.mul(1.1).add(0.35)).sub(trail.oneMinus().mul(n.y).mul(0.55))).toVar();
+        rgb.assign(mix(base.mul(vec3(0.45, 0.2, 0.1)), base, heat).mul(heat).add(vec3(1, 0.68, 0.34).mul(base.r).mul(smoothstep(0.7, 1, heat))));
+        a.assign(heat.mul(vCol.w));
+      }).ElseIf(kind.lessThan(3), () => { // Wax
+        const lip: N = smoothstep(1, 0.72, v.add(n.y.sub(0.5).mul(0.5))), foot: N = smoothstep(0, 0.12, v.add(n.x.sub(0.5).mul(0.2)));
+        const e: N = lip.mul(foot).mul(smoothstep(0, 0.35, trail.add(n.x.sub(0.45).mul(0.5)))).toVar();
+        const fold: N = n.w.mul(0.75).add(0.35);
+        rgb.assign(vec3(0.64, 0.53, 0.36).mul(vLit).mul(fold).mul(e).add(base.mul(e).mul(smoothstep(0.55, 1, n.z).mul(0.7).add(smoothstep(0.6, 0.1, v).mul(0.35))).mul(trail)));
+        a.assign(e.mul(vCol.w));
+      }).Else(() => { // Wall
+        const up: N = v.add(w.x.sub(0.5).mul(0.75)).add(w.y.sub(0.5).mul(0.25)).toVar();
+        const heat: N = smoothstep(0.95, 0.05, up).mul(smoothstep(0, 0.06, v)).mul(smoothstep(0, 0.03, trail)).toVar();
+        rgb.assign(mix(base.mul(vec3(0.4, 0.17, 0.09)), base, heat).mul(heat).add(vec3(1, 0.7, 0.36).mul(base.r).mul(smoothstep(0.72, 1, heat)).mul(0.6)));
+        a.assign(heat.mul(vCol.w));
+      });
+      const soft: N = saturate(sceneDistance().sub(vUv.w).div(0.3).add(0.2));
+      const k: N = saturate(vInfo.z).mul(soft);
+      return vec4(max(rgb, vec3(0)).mul(k), saturate(a.mul(k)));
+    })();
+    return m;
+  }
+}

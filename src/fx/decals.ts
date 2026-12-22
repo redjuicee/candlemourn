@@ -1,0 +1,196 @@
+import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, type DataTexture } from 'three/webgpu';
+import { Discard, Fn, If, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, max, min, mix, saturate, select, sin, smoothstep, sqrt, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import type { LightGrid } from '../engine/lights.ts';
+import { Instances } from './buffer.ts';
+import { sceneDistance } from './depth.ts';
+import type { Rgb } from './palette.ts';
+import { premultiplied } from './particles.ts';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type N = any;
+
+export const D = {
+  /** Soft round light on the floor. */ Glow: 0,
+  /** Warning shapes. t: 0 just announced, 1 lands. */ WarnCircle: 1, WarnCone: 2, WarnLine: 3, WarnRing: 4,
+  /** Burnt floor with embers in the cracks. t: age 0..1. */ Scorch: 5,
+  /** A line of fire along dir. t: age 0..1. */ FireLine: 6,
+  /** Hot wax. t: 0 molten .. 1 set. */ Puddle: 7,
+  /** The ground a planted candle holds. */ Vigil: 8,
+  /** A ring running outwards; t is how far, 0..1. */ Shock: 9,
+  /** Stone cracked by a blow. t: age 0..1. */ Cracks: 10,
+  /** How far a lamp is lit. t: 0..1. */ Progress: 11,
+  /** Light gone out of the floor for a moment. */ Dark: 12,
+} as const;
+export type D = (typeof D)[keyof typeof D];
+
+const CAP = 224, NAMES = ['d0', 'd1', 'd2', 'd3'] as const, F = NAMES.length * 4;
+
+/**
+ * Everything flat on the floor, in one draw call, rewritten each frame. Each pixel works out which
+ * point of the world it is really looking at from the scene's depth, so shapes run over steps and
+ * rubble, stop at walls and stay under feet.
+ */
+export class Decals {
+  readonly mesh: Mesh;
+  private readonly inst: Instances;
+  private readonly now: { value: number } = uniform(0) as N;
+  private n = 0;
+  get count() { return this.n; }
+
+  constructor(lights: LightGrid, noise: DataTexture) {
+    const quad = new BufferGeometry();
+    quad.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3));
+    quad.setIndex([0, 1, 2, 0, 2, 3]);
+    this.inst = new Instances(quad, CAP, NAMES);
+    this.mesh = new Mesh(this.inst.geometry, this.material(lights, noise));
+    this.mesh.name = 'fx floor'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 10; this.mesh.matrixAutoUpdate = false;
+  }
+
+  begin(time: number) { this.now.value = time; this.n = 0; }
+
+  /**
+   * r: radius (half width for lines). len: half length for lines, inner radius share for rings, half
+   * angle in radians for cones. (dx, dz) must be a unit vector.
+   */
+  push(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, t: number, seed = 0) {
+    if (this.n >= CAP || (gain <= 0.003 && cover <= 0.003) || r <= 0) return;
+    const d = this.inst.data, o = this.n++ * F;
+    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = r;
+    d[o + 4] = dx; d[o + 5] = dz; d[o + 6] = len; d[o + 7] = kind;
+    d[o + 8] = color[0] * gain; d[o + 9] = color[1] * gain; d[o + 10] = color[2] * gain; d[o + 11] = cover;
+    d[o + 12] = t; d[o + 13] = seed; d[o + 14] = 0; d[o + 15] = 0;
+  }
+
+  end(warm: boolean) {
+    this.inst.upload(0, Math.max(1, this.n));
+    if (this.n === 0) this.inst.data[3] = 0;
+    this.inst.flush();
+    this.inst.geometry.instanceCount = Math.max(1, this.n);
+    this.mesh.visible = warm || this.n > 0;
+  }
+
+  private material(lights: LightGrid, noiseTex: DataTexture) {
+    const m = new MeshBasicNodeMaterial();
+    m.name = 'fx floor';
+    premultiplied(m);
+    const vWorld: N = varyingProperty('vec4', 'fdWorld'), v0: N = varyingProperty('vec4', 'fd0'), v1: N = varyingProperty('vec4', 'fd1'), v2: N = varyingProperty('vec4', 'fd2'), v3: N = varyingProperty('vec4', 'fd3'), vLit: N = varyingProperty('vec3', 'fdLit');
+    const now: N = this.now;
+
+    m.vertexNode = Fn(() => {
+      const d0: N = attribute('d0', 'vec4'), d1: N = attribute('d1', 'vec4'), d2: N = attribute('d2', 'vec4'), d3: N = attribute('d3', 'vec4'), corner: N = attribute('position', 'vec3');
+      const isLine: N = d1.w.equal(D.WarnLine).or(d1.w.equal(D.FireLine));
+      const grow: N = d0.w.mul(1.08).add(0.06), along: N = select(isLine, d1.z.add(d0.w).add(0.06), grow);
+      const p: N = d0.xyz.add(vec3(d1.x, 0, d1.y).mul(corner.z.mul(along))).add(vec3(d1.y, 0, d1.x.negate()).mul(corner.x.mul(grow))).toVar();
+      p.y.addAssign(0.02);
+      const view: N = cameraViewMatrix.mul(vec4(p, 1)).toVar();
+      vWorld.assign(vec4(p, view.z.negate()));
+      v0.assign(d0); v1.assign(d1); v2.assign(d2); v3.assign(d3);
+      vLit.assign(vec3(0));
+      If(d1.w.equal(D.Puddle), () => { vLit.assign(lights.irradianceAt(p.add(vec3(0, 0.25, 0)), 4).add(vec3(0.012, 0.014, 0.02))); });
+      return select(d0.w.greaterThan(0), cameraProjectionMatrix.mul(view), vec4(0, 0, 2, 1));
+    })();
+
+    m.fragmentNode = Fn(() => {
+      // Slide along the view ray from the quad to the surface that was really drawn.
+      const scene: N = sceneDistance().toVar(), ray: N = vWorld.xyz.sub(cameraPosition);
+      const reach: N = scene.div(max(vWorld.w, 0.1)).toVar();
+      const known: N = scene.lessThan(5e3);
+      const hit: N = select(known, cameraPosition.add(ray.mul(reach)), vWorld.xyz).toVar();
+      const rise: N = hit.y.sub(v0.y).toVar();
+      const ground: N = smoothstep(0.42, 0.2, rise).mul(smoothstep(-0.9, -0.5, rise)).toVar();
+      Discard(ground.lessThan(0.01));
+      const rel: N = hit.xz.sub(v0.xz), R: N = max(v0.w, 1e-3), dir: N = v1.xy, kind: N = v1.w, t: N = v3.x, seed: N = v3.y, len: N = v1.z;
+      const lx: N = rel.x.mul(dir.y).sub(rel.y.mul(dir.x)).toVar(), lz: N = rel.x.mul(dir.x).add(rel.y.mul(dir.y)).toVar();
+      const dist: N = sqrt(max(dot(rel, rel), 1e-8)).toVar(), rn: N = dist.div(R).toVar();
+      const base: N = v2.xyz, cover: N = v2.w;
+      const rgb: N = vec3(0).toVar(), a: N = float(0).toVar();
+      const off: N = vec2(seed.mul(3.7), seed.mul(8.3));
+      const n: N = (texture(noiseTex, hit.xz.mul(0.23).add(off)) as N).level(0).toVar();
+      const px: N = float(0.045); // thickness of a drawn edge, metres
+
+      If(kind.lessThan(0.5), () => { // Glow
+        const g: N = saturate(rn.mul(rn).oneMinus());
+        rgb.assign(base.mul(g.mul(g).mul(g)).mul(n.x.mul(0.3).add(0.85)));
+        a.assign(g.mul(g).mul(cover));
+      }).ElseIf(kind.lessThan(4.5), () => { // Warnings: inside distance, then the same drawing for all four
+        const sdf: N = R.sub(dist).toVar(), fill: N = rn.toVar();
+        If(kind.equal(D.WarnCone), () => {
+          const half: N = max(len, 0.05), edgeX: N = sin(half), edgeZ: N = sin(half.add(1.5708));
+          const side: N = abs(lx).mul(edgeZ).sub(lz.mul(edgeX)).negate();
+          sdf.assign(min(sdf, select(lz.lessThan(0).and(half.lessThan(1.57)), dist.negate(), side)));
+        }).ElseIf(kind.equal(D.WarnLine), () => {
+          sdf.assign(min(R.sub(abs(lx)), len.sub(abs(lz))));
+          fill.assign(lz.add(len).div(max(len.mul(2), 0.05)));
+        }).ElseIf(kind.equal(D.WarnRing), () => {
+          const inner: N = R.mul(len);
+          sdf.assign(min(R.sub(dist), dist.sub(inner)));
+          fill.assign(dist.sub(inner).div(max(R.sub(inner), 0.05)));
+        });
+        const inside: N = smoothstep(0, 0.03, sdf).toVar();
+        const rim: N = inside.mul(smoothstep(px.mul(2.2), px, sdf)).toVar();
+        const inward: N = smoothstep(0.55, 0, sdf).mul(inside);
+        // Heat runs outwards and reaches the rim exactly when the blow lands.
+        const front: N = smoothstep(t.add(0.02), t.sub(0.04), fill).mul(inside).toVar();
+        const lip: N = front.mul(smoothstep(t.sub(0.16), t, fill)).toVar();
+        const grain: N = n.z.mul(0.55).add(n.x.mul(0.6)).toVar();
+        const urgent: N = t.mul(t).toVar();
+        rgb.assign(base.mul(rim.mul(mix(0.75, 1.5, urgent)).add(inward.mul(0.16)).add(front.mul(grain).mul(mix(0.12, 0.3, urgent))).add(lip.mul(0.55))));
+        a.assign(inside.mul(cover).mul(mix(0.45, 0.7, front)));
+      }).ElseIf(kind.lessThan(5.5), () => { // Scorch
+        const e: N = smoothstep(1, 0.35, rn.add(n.x.sub(0.5).mul(0.75))).toVar();
+        const live: N = saturate(t.mul(2.6).oneMinus()).toVar();
+        a.assign(e.mul(cover).mul(smoothstep(1, 0.6, t)));
+        rgb.assign(base.mul(smoothstep(0.55, 0.95, n.z)).mul(e).mul(live.mul(live)).mul(n.y.add(0.4)));
+      }).ElseIf(kind.lessThan(6.5), () => { // FireLine
+        const z: N = max(abs(lz).sub(len), 0), d: N = sqrt(max(lx.mul(lx).add(z.mul(z)), 1e-8)).div(R).toVar();
+        const lick: N = (texture(noiseTex, vec2(lx.mul(0.4).add(seed), lz.mul(0.3).sub(now.mul(0.35)))) as N).level(0).toVar();
+        const e: N = smoothstep(1, 0.15, d.add(n.x.sub(0.5).mul(0.8))).toVar(), fade: N = smoothstep(1, 0.55, t).toVar();
+        rgb.assign(base.mul(e.mul(e).mul(lick.x.mul(1.3).add(0.1)).add(smoothstep(0.5, 0.95, n.z).mul(e).mul(0.8))).mul(fade));
+        a.assign(e.mul(cover).mul(fade.mul(0.5).add(0.5)).mul(smoothstep(1, 0.8, t)));
+      }).ElseIf(kind.lessThan(7.5), () => { // Puddle
+        const e: N = smoothstep(1, 0.86, rn.add(n.x.sub(0.5).mul(0.5)).add(n.y.sub(0.5).mul(0.1))).toVar();
+        const crust: N = (texture(noiseTex, hit.xz.mul(0.31).add(off).add(vec2(now.mul(0.012), now.mul(-0.009)))) as N).level(0).toVar();
+        const hot: N = t.oneMinus().toVar();
+        const skin: N = smoothstep(0.75, 1, rn.add(n.x.sub(0.5).mul(0.5))); // raised, paler lip
+        const seam: N = smoothstep(mix(0.92, 0.38, hot), 1, crust.z.add(crust.y.mul(0.25)));
+        rgb.assign(vec3(0.6, 0.5, 0.34).mul(vLit).mul(crust.x.mul(0.5).add(0.55).add(skin.mul(0.5))).mul(e).mul(cover));
+        rgb.addAssign(base.mul(seam.mul(hot).mul(1.1).add(hot.mul(hot).mul(smoothstep(1, 0.2, rn)).mul(0.4))).mul(e));
+        a.assign(e.mul(cover));
+      }).ElseIf(kind.lessThan(8.5), () => { // Vigil
+        const g: N = saturate(rn.oneMinus()), edge: N = smoothstep(0.09, 0, abs(dist.sub(R.mul(0.965)))).toVar();
+        const crawl: N = (texture(noiseTex, vec2(rn.mul(0.6).add(now.mul(0.11)), lx.mul(0.05).add(lz.mul(0.07))).add(off)) as N).level(0).toVar();
+        const inside: N = smoothstep(1, 0.94, rn);
+        rgb.assign(base.mul(edge.mul(crawl.w.mul(0.7).add(0.35)).add(inside.mul(g.mul(0.35).add(0.07)).mul(crawl.x.add(0.25))).add(inside.mul(smoothstep(0.72, 1, n.z)).mul(rn).mul(0.35))).mul(t));
+        a.assign(inside.mul(cover).mul(t));
+      }).ElseIf(kind.lessThan(9.5), () => { // Shock
+        const at: N = t.oneMinus().mul(t.oneMinus()).oneMinus().toVar(), w: N = max(len, 0.05);
+        const x: N = rn.sub(at.mul(0.95)).toVar();
+        const lead: N = smoothstep(0.05, 0, x).mul(smoothstep(w.negate(), 0, x)).toVar();
+        const fade: N = t.oneMinus();
+        rgb.assign(base.mul(lead.mul(lead)).mul(n.w.mul(0.9).add(0.35)).mul(fade));
+        a.assign(lead.mul(cover).mul(fade));
+      }).ElseIf(kind.lessThan(10.5), () => { // Cracks
+        const web: N = (texture(noiseTex, hit.xz.mul(0.13).add(off)) as N).level(0).toVar();
+        const reach2: N = saturate(rn.oneMinus()).toVar();
+        const line: N = smoothstep(mix(0.97, 0.72, reach2), 1, web.z.add(n.y.sub(0.5).mul(0.12))).mul(smoothstep(1, 0.7, rn.add(n.x.sub(0.5).mul(0.6)))).toVar();
+        const live: N = saturate(t.mul(3).oneMinus());
+        a.assign(max(line.mul(cover), smoothstep(0.55, 0, rn).mul(cover).mul(0.45)).mul(smoothstep(1, 0.7, t)));
+        rgb.assign(base.mul(line).mul(live.mul(live)));
+      }).ElseIf(kind.lessThan(11.5), () => { // Progress
+        const band: N = smoothstep(0.05, 0.015, abs(dist.sub(R.mul(0.93)))).toVar();
+        // Angle without atan: a full turn as a smooth 0..1 ramp from the diamond angle.
+        const s: N = max(abs(lx).add(abs(lz)), 1e-4), k: N = lz.div(s);
+        const turn: N = select(lx.greaterThanEqual(0), k.oneMinus().mul(0.25), k.mul(0.25).add(0.75));
+        const lit: N = smoothstep(t.add(0.004), t.sub(0.004), turn).toVar();
+        const haze: N = smoothstep(1, 0.2, rn).mul(0.1).mul(t);
+        rgb.assign(base.mul(band.mul(mix(0.1, 1, lit)).add(haze)));
+        a.assign(band.mul(cover));
+      }).Else(() => { // Dark
+        const g: N = saturate(rn.oneMinus());
+        a.assign(smoothstep(0, 0.6, g).mul(cover));
+      });
+      return vec4(max(rgb, vec3(0)), saturate(a)).mul(ground);
+    })();
+    return m;
+  }
+}

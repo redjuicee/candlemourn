@@ -1,0 +1,737 @@
+import { MAX_ENTITIES, type Query } from '../core/ecs.ts';
+import { Ev, HitFlag, type EventReader } from '../core/events.ts';
+import { damp, lerp, lerpAngle, saturate, smooth, TAU } from '../core/math.ts';
+import { LightFlag } from '../engine/lights.ts';
+import type { Presenter, View } from '../engine/view.ts';
+import { Anim, Corpse, Loot, Model, Projectile, Status, Transform, Zone } from '../game/components.ts';
+import type { Game } from '../game/game.ts';
+import { Clip, ModelId, Rarity, SkillId, TelegraphShape } from '../game/ids.ts';
+import { clipLength } from '../game/anim.ts';
+import { anchor, at, Bone } from './anchors.ts';
+import { A, Arcs, type Swing } from './arcs.ts';
+import { D, Decals } from './decals.ts';
+import { FxLights } from './lights.ts';
+import { Numbers } from './numbers.ts';
+import { BLADE, DANGER, DAWN, DUST, EMBER, FLAME, FLAME_HOT, HEAL, MOLTEN, RARITY, SOUL, WAX, type Rgb } from './palette.ts';
+import { P, Particles, rnd, spread } from './particles.ts';
+import * as R from './recipes.ts';
+import { S, Solids } from './solids.ts';
+import { makeNoise, makePuffs } from './textures.ts';
+
+export { setSceneDistance } from './depth.ts';
+export { setBoneSource, Bone, type BoneSource } from './anchors.ts';
+
+/** Switches for whoever wires the game together. Set them before the first frame. */
+export const fxOptions = {
+  /** Damage figures over whoever is hit. Turn off if the UI draws its own. */
+  numbers: true,
+  /** Small unshadowed lights on the burning heads nearest the camera. 0 to leave them to the engine. */
+  headLights: 8,
+  /** Drifting specks that catch the light. */
+  air: true,
+};
+
+/**
+ * Wicks that burn all the time: x, y, z, flame width, flame height, five numbers each. The dungeon
+ * renderer can pass the real `flame` nodes of its pieces; otherwise one flame per light is used.
+ */
+let wicks: Float32Array | null = null, wickCount = 0;
+export function setWicks(data: Float32Array, count: number) { wicks = data; wickCount = count; }
+
+const STAMPS = 72, WARNINGS = 48, KEEP = 24, LAMP_FLAME_Y = 2.22;
+/** Seconds from the start of a clip to the frame that hits, from docs/ART.md. */
+const CONTACT: Partial<Record<number, number>> = {
+  [Clip.reap1]: 0.18, [Clip.reap2]: 0.18, [Clip.reap3]: 0.3, [Clip.snuff]: 0.42, [Clip.dawnfall]: 0.6, [Clip.attack]: 0.5, [Clip.attack2]: 0.5, [Clip.reach]: 0.6,
+};
+const CONTACT_BY_MODEL: Partial<Record<number, readonly [number, number]>> = {
+  [ModelId.TallowedA]: [0.5, 0.55], [ModelId.TallowedB]: [0.5, 0.55], [ModelId.Wickhound]: [0.45, 0.45], [ModelId.Chandler]: [0.6, 0.4], [ModelId.Tollman]: [0.95, 0.7], [ModelId.Osmer]: [0.8, 1.1],
+};
+/** Swing height above the floor differs by model size; swings are drawn for a 1.8 m body. */
+const NUMBER: Rgb = [0.95, 0.88, 0.72], NUMBER_CRIT: Rgb = [1.5, 0.95, 0.3], NUMBER_HURT: Rgb = [1.3, 0.12, 0.07], NUMBER_BURN: Rgb = [1.25, 0.5, 0.14], NUMBER_HEAL: Rgb = [0.95, 1.05, 0.55];
+const STONE: Rgb = [0.13, 0.125, 0.12], BLACK: Rgb = [0, 0, 0];
+
+class Fx implements Presenter {
+  readonly name = 'effects';
+  parts!: Particles; decals!: Decals; arcs!: Arcs; solids!: Solids; numbers!: Numbers;
+  readonly lights = new FxLights();
+  private reader!: EventReader;
+  private bodies!: Query; private shots!: Query; private zones!: Query; private loot!: Query;
+  private frames = 0;
+  private time = 0;
+
+  // Marks on the floor that fade by themselves.
+  private readonly sKind = new Uint8Array(STAMPS); private readonly sX = new Float32Array(STAMPS); private readonly sY = new Float32Array(STAMPS); private readonly sZ = new Float32Array(STAMPS);
+  private readonly sR = new Float32Array(STAMPS); private readonly sDx = new Float32Array(STAMPS); private readonly sDz = new Float32Array(STAMPS); private readonly sLen = new Float32Array(STAMPS);
+  private readonly sGain = new Float32Array(STAMPS); private readonly sCover = new Float32Array(STAMPS); private readonly sAge = new Float32Array(STAMPS); private readonly sLife = new Float32Array(STAMPS); private readonly sSeed = new Float32Array(STAMPS);
+  private readonly sColor: Rgb[] = new Array<Rgb>(STAMPS).fill(BLACK);
+  private sNext = 0;
+
+  // Warnings under way.
+  private readonly wBy = new Int32Array(WARNINGS); private readonly wShape = new Uint8Array(WARNINGS); private readonly wX = new Float32Array(WARNINGS); private readonly wY = new Float32Array(WARNINGS); private readonly wZ = new Float32Array(WARNINGS);
+  private readonly wDx = new Float32Array(WARNINGS); private readonly wDz = new Float32Array(WARNINGS); private readonly wR = new Float32Array(WARNINGS); private readonly wLen = new Float32Array(WARNINGS);
+  private readonly wAge = new Float32Array(WARNINGS); private readonly wFor = new Float32Array(WARNINGS); private readonly wGone = new Float32Array(WARNINGS); private readonly wOn = new Uint8Array(WARNINGS);
+  private wNext = 0;
+
+  // Per entity.
+  private readonly owed = new Float32Array(MAX_ENTITIES);
+  private readonly burnShown = new Float32Array(MAX_ENTITIES); private readonly burnSum = new Float32Array(MAX_ENTITIES);
+  private readonly lastX = new Float32Array(MAX_ENTITIES); private readonly lastY = new Float32Array(MAX_ENTITIES); private readonly lastZ = new Float32Array(MAX_ENTITIES);
+  private readonly lastVx = new Float32Array(MAX_ENTITIES); private readonly lastVz = new Float32Array(MAX_ENTITIES);
+
+  // Planted candles, so that one can go out with a wisp of smoke after its zone is gone.
+  private readonly kBy = new Int32Array(KEEP); private readonly kX = new Float32Array(KEEP); private readonly kZ = new Float32Array(KEEP); private readonly kY = new Float32Array(KEEP); private readonly kSeen = new Uint8Array(KEEP);
+
+  private readonly lampLevel = new Float32Array(16);
+  private readonly airOwed = new Float32Array(1);
+  private censerReach = 2.6;
+  private gutter = 0;
+  private lowFlame = 0;
+  private great = -1; private greatX = 0; private greatY = 0; private greatZ = 0; private greatLevel = 1;
+  private px = 0; private py = 0; private pz = 0;
+
+  init(v: View, g: Game) {
+    const noise = makeNoise(), puffs = makePuffs();
+    this.parts = new Particles(v.lights, noise, puffs);
+    this.decals = new Decals(v.lights, noise);
+    this.arcs = new Arcs(v.lights, noise);
+    this.solids = new Solids(noise);
+    this.numbers = new Numbers();
+    this.parts.share = this.solids.share = v.quality.particles;
+    v.fxScene.add(this.decals.mesh, this.arcs.mesh, this.parts.mesh, this.numbers.mesh);
+    v.scene.add(this.solids.mesh);
+    this.bind(g);
+  }
+
+  reset(_v: View, g: Game) {
+    this.parts.clear(); this.arcs.clear(); this.solids.clear(); this.numbers.clear(); this.lights.clear();
+    this.sLife.fill(0); this.wOn.fill(0); this.kBy.fill(0); this.owed.fill(0); this.burnSum.fill(0); this.lampLevel.fill(0);
+    this.gutter = 0; this.greatLevel = 1; this.lowFlame = 0;
+    this.bind(g);
+  }
+
+  private bind(g: Game) {
+    this.reader = g.events.reader();
+    this.bodies = g.world.query(Model, Transform, Status);
+    this.shots = g.world.query(Projectile, Transform);
+    this.zones = g.world.query(Zone, Transform);
+    this.loot = g.world.query(Loot, Transform);
+    const d = g.dungeon, name = d.pieceNames.indexOf('great_candle');
+    this.great = -1;
+    if (name >= 0) for (let i = 0; i < d.pieces.count; i++) if (d.pieces.piece[i] === name) {
+      this.great = i; this.greatX = d.pieces.x[i]!; this.greatY = d.pieces.y[i]! + 7.05 * (d.pieces.scale[i] || 1); this.greatZ = d.pieces.z[i]!;
+    }
+  }
+
+  // Building blocks ---------------------------------------------------------------------------------
+
+  /** Leaves a mark that ages from 0 to 1 over `life` seconds. */
+  private stamp(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, life: number) {
+    const i = this.sNext; this.sNext = (this.sNext + 1) % STAMPS;
+    this.sKind[i] = kind; this.sX[i] = x; this.sY[i] = y; this.sZ[i] = z; this.sR[i] = r; this.sDx[i] = dx; this.sDz[i] = dz; this.sLen[i] = len;
+    this.sColor[i] = color; this.sGain[i] = gain; this.sCover[i] = cover; this.sAge[i] = 0; this.sLife[i] = life; this.sSeed[i] = rnd();
+  }
+
+  /** Seconds until this body's blow lands, from the clip it is playing; 0 when it cannot be known. */
+  private untilContact(e: number): number {
+    if (e < 0) return 0;
+    const clip = Anim.clip[e]!, own = CONTACT_BY_MODEL[Model.id[e]!];
+    const c = own !== undefined && clip === Clip.attack ? own[0] : own !== undefined && clip === Clip.attack2 ? own[1] : CONTACT[clip];
+    if (c === undefined) return 0;
+    return Math.max(0, (c - Anim.time[e]!) / Math.max(0.1, Anim.rate[e]!));
+  }
+
+  private swing(g: Game, s: Swing, e: number, x: number, y: number, z: number, yaw: number, reach: number) {
+    // The middle of the sweep is the moment of contact.
+    this.arcs.play(s, x, y, z, yaw, reach, this.untilContact(e) - s.sweep * 0.5, e >= 0 ? g.world.ref(e) : 0);
+  }
+
+  /** A light that lifts off the finished and goes to whoever takes it. */
+  private leave(s: typeof R.soul, x: number, y: number, z: number) {
+    const vx = spread(1.6), vz = spread(1.6);
+    for (let i = 0; i < 6; i++) this.parts.spawn(s, x, y, z, vx, 1.6, vz, 1 - i * 0.13, i * 0.022);
+  }
+
+  private fireburst(x: number, y: number, z: number, size: number) {
+    const p = this.parts;
+    p.spawn(R.flash, x, y, z, 0, 0, 0, size * 1.4);
+    p.burst(R.fire, 7 * size, x, y, z, 0.15 * size, 1.9 * size, 0.7, 0, 0, size);
+    p.burst(R.spark, 12 * size, x, y, z, 0.1, 5.5, 2.5);
+    p.burst(R.ember, 6 * size, x, y, z, 0.2, 1.6, 1);
+    p.burst(R.soot, 3 * size, x, y + 0.2, z, 0.2 * size, 0.6, 0.6, 0, 0, size);
+  }
+
+  // Events --------------------------------------------------------------------------------------------
+
+  private onHit(g: Game, i: number) {
+    const b = g.events, p = this.parts, e = b.a[i]!, f = b.c[i]!, x = b.x[i]!, y = b.y[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!, n = b.v[i]!;
+    const model = e >= 0 ? Model.id[e]! : 0, onPlayer = (f & HitFlag.OnPlayer) !== 0;
+    if (f & HitFlag.Burn) {
+      if (e < 0) return;
+      this.burnSum[e] = this.burnSum[e]! + n;
+      if (fxOptions.numbers && this.time - this.burnShown[e]! > 0.5) {
+        this.numbers.add(this.burnSum[e]!, x, y + 0.75, z, onPlayer ? NUMBER_HURT : NUMBER_BURN, 0.24, 0);
+        this.burnShown[e] = this.time; this.burnSum[e] = 0;
+      }
+      return;
+    }
+    const heavy = (f & HitFlag.Heavy) !== 0, crit = (f & HitFlag.Crit) !== 0, k = heavy ? 1.7 : 1;
+    const hx = x - dx * 0.25, hz = z - dz * 0.25;
+    if (onPlayer) {
+      p.burst(R.blood, 7 * k, hx, y, hz, 0.05, 1.6, 1.4, dx * 2.4, dz * 2.4);
+      p.burst(R.drop, 4 * k, hx, y, hz, 0.08, 1.5, 1.2, dx, dz);
+      p.spawn(R.paleFlare, hx, y, hz, 0, 0, 0, 0.8 * k);
+    } else if (f & HitFlag.Blocked || model === ModelId.Tollman) {
+      p.spawn(R.flare, hx, y, hz, 0, 0, 0, 0.75 * k);
+      p.burst(R.ironSpark, 11 * k, hx, y, hz, 0.05, 5, 2, dx * 1.5, dz * 1.5);
+      if (heavy) this.solids.chips(WAX, 0.1, 3, hx, y, hz, Transform.y[e]!, dx * 2, dz * 2, 2, 2.5, 0.07);
+    } else {
+      // Set wax breaks: a pale crack of light, chips along the blow, and what is still soft inside.
+      p.spawn(R.flare, hx, y, hz, 0, 0, 0, (crit ? 1.35 : 0.8) * k);
+      p.burst(R.spark, 7 * k, hx, y, hz, 0.06, 3.4, 1.6, dx * 3.2, dz * 3.2);
+      p.burst(R.moltenDrop, 4 * k, hx, y, hz, 0.06, 1.7, 1.8, dx * 2.4, dz * 2.4);
+      p.spawn(R.dust, hx, y, hz, dx * 0.8, 0.3, dz * 0.8, 0.6 * k);
+      this.solids.chips(WAX, 0.25, heavy || crit ? 5 : 2, hx, y, hz, Transform.y[e]!, dx * 3, dz * 3, 1.7, 2.6, 0.075);
+    }
+    if (crit || heavy) this.lights.flash(hx, y + 0.3, hz, FLAME_HOT, 1.6 * k, 4, 0.16);
+    if (fxOptions.numbers) this.numbers.add(n, x, y + 0.7, z, onPlayer ? NUMBER_HURT : crit ? NUMBER_CRIT : NUMBER, crit ? 0.5 : heavy ? 0.42 : 0.34, crit ? 0.9 : 0.35);
+  }
+
+  private onDeath(g: Game, i: number) {
+    const b = g.events, p = this.parts, e = b.a[i]!, model = b.c[i]!, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!;
+    if (model === ModelId.Mourner || model === ModelId.Osmer) return;
+    const y = e >= 0 ? Transform.y[e]! : 0, big = model === ModelId.Tollman, low = model === ModelId.Wickhound, k = big ? 2 : low ? 0.75 : 1, mid = y + (big ? 1.5 : low ? 0.5 : 1);
+    this.solids.chips(WAX, 0.7, 7 * k, x, mid, z, y, dx * 3.5, dz * 3.5, 2.2, 3.4, big ? 0.17 : 0.11, 2.8);
+    p.burst(R.moltenDrop, 8 * k, x, mid, z, 0.2, 2.2, 2.6, dx * 2, dz * 2);
+    p.burst(R.dust, 3 * k, x, y + 0.35, z, 0.25, 0.9, 0.3, dx, dz, k);
+    p.burst(R.paleMote, 5 * k, x, mid, z, 0.3, 0.7, 0.8);
+    anchor(e >= 0 ? e : 0, Bone.Flame, x, y, z, e >= 0 ? Transform.rot[e]! : 0);
+    const ax = at[0]!, ay = at[1]!, az = at[2]!;
+    p.spawn(R.paleFlare, ax, ay, az, 0, 0, 0, 1.1 * k);
+    for (let s = 0; s < 5; s++) p.spawn(R.wisp, ax, ay, az, spread(0.06), 0.4, spread(0.06), 1, 0.08 + s * 0.09);
+    this.leave(R.soul, ax, ay, az);
+    this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.4, 0.85, 5);
+    if (big) { this.stamp(D.Shock, x, y, z, 2.6, 0, 1, 0.3, DUST, 0.6, 0.35, 0.6); p.ring(R.dust, 14, x, y + 0.2, z, 0.5, 2.6, 0.4); }
+  }
+
+  private onCast(g: Game, i: number) {
+    const b = g.events, p = this.parts, e = b.a[i]!, x = b.x[i]!, z = b.z[i]!, floor = e >= 0 ? Transform.y[e]! : 0, reach = b.v[i]!;
+    let dx = b.dx[i]!, dz = b.dz[i]!;
+    if (dx === 0 && dz === 0) { const r = e >= 0 ? Transform.rot[e]! : 0; dx = Math.sin(r); dz = Math.cos(r); }
+    const yaw = Math.atan2(dx, dz), wait = this.untilContact(e);
+    switch (b.c[i]) {
+      case SkillId.Reap: {
+        const clip = e >= 0 ? Anim.clip[e]! : Clip.reap1, r = reach > 0 ? reach : 2.6;
+        if (clip === Clip.reap3) {
+          this.swing(g, R.reap3Fire, e, x, floor, z, yaw, r); this.swing(g, R.reap3, e, x, floor, z, yaw, r);
+          for (let s = 0; s < 12 * p.share; s++) { const a = yaw + spread(1.2), c = Math.cos(a), q = Math.sin(a); p.spawn(R.ember, x + q * r * 0.85, floor + 0.9, z + c * r * 0.85, q * 1.5 - c * 2, 0.6, c * 1.5 + q * 2, 1, wait + rnd() * 0.08); }
+        } else this.swing(g, clip === Clip.reap2 ? R.reap2 : R.reap1, e, x, floor, z, yaw, r);
+        break;
+      }
+      case SkillId.Lance: {
+        const hx = x + dx * 0.7, hz = z + dz * 0.7, y = floor + 1.15;
+        p.spawn(R.flash, hx, y, hz, 0, 0, 0, 0.9); p.spawn(R.flare, hx, y, hz, 0, 0, 0, 1.3);
+        p.burst(R.fireSmall, 7, hx, y, hz, 0.08, 0.9, 0.2, dx * 4, dz * 4);
+        p.burst(R.spark, 10, hx, y, hz, 0.05, 2, 0.6, dx * 6, dz * 6);
+        this.lights.flash(hx, y + 0.2, hz, FLAME_HOT, 3, 6, 0.18);
+        break;
+      }
+      case SkillId.Censer: if (reach > 0) this.censerReach = reach; break;
+      case SkillId.Vigil: p.burst(R.ember, 6, x + dx * 0.6, floor + 0.8, z + dz * 0.6, 0.15, 0.6, 0.5); break;
+      case SkillId.Snuff:
+        this.swing(g, R.snuffDown, e, x, floor, z, yaw, reach > 0 ? reach : 2.2);
+        break;
+      case SkillId.Dawnfall:
+        // Everything in the lantern is drawn in first.
+        for (let s = 0; s < 46 * p.share; s++) { const a = rnd() * TAU, r = 1.6 + rnd() * 2.6; p.spawn(R.gather, x + Math.cos(a) * r, floor + 0.2 + rnd() * 1.8, z + Math.sin(a) * r, -Math.sin(a) * 2.4, 0.4, Math.cos(a) * 2.4, 1, rnd() * Math.max(0, wait - 0.35)); }
+        this.stamp(D.Dark, x, floor, z, 4.2, 0, 1, 0, BLACK, 0, 0.55, Math.max(0.2, wait));
+        break;
+      case SkillId.Wickstep:
+        p.burst(R.dust, 4, x, floor + 0.2, z, 0.2, 0.8, 0.2, -dx * 1.5, -dz * 1.5);
+        p.burst(R.fire, 8, x, floor + 0.7, z, 0.35, 0.8, 0.5, dx * 5, dz * 5);
+        for (let s = 0; s < 16 * p.share; s++) p.spawn(R.hotSpark, x + spread(0.35), floor + 0.2 + rnd() * 1.4, z + spread(0.35), dx * (7 + rnd() * 6), 0.2, dz * (7 + rnd() * 6), 1, rnd() * 0.12);
+        this.lights.flash(x, floor + 1, z, FLAME, 2.4, 5, 0.3);
+        break;
+      case SkillId.Chrism: this.stamp(D.Vigil, x, floor, z, 1.1, 0, 1, 0, HEAL, 0.35, 0, 0.9); break;
+
+      case SkillId.TallowSwipe: case SkillId.TallowLunge: this.swing(g, R.tallow, e, x, floor, z, yaw, reach > 0 ? reach : 1.6); break;
+      case SkillId.HoundLeap:
+        p.burst(R.dust, 3, x, floor + 0.15, z, 0.2, 0.8, 0.3, -dx * 1.5, -dz * 1.5, 0.8, wait * 0.4);
+        this.swing(g, R.claw, e, x, floor, z, yaw, reach > 0 && reach < 3 ? reach : 1.5);
+        break;
+      case SkillId.WaxLob: p.burst(R.moltenDrop, 8, x + dx * 0.6, floor + 1.4, z + dz * 0.6, 0.1, 1.2, 1.5, dx * 1.5, dz * 1.5); break;
+      case SkillId.LadleSwipe:
+        this.swing(g, R.ladle, e, x, floor, z, yaw, reach > 0 ? reach : 1.9);
+        for (let s = 0; s < 10 * p.share; s++) { const a = yaw + spread(1.1), q = Math.sin(a), c = Math.cos(a); p.spawn(R.moltenDrop, x + q * 1.4, floor + 0.9, z + c * 1.4, q * 2.5, 1.2, c * 2.5, 1, wait + spread(0.05)); }
+        break;
+      case SkillId.TollSlam: this.swing(g, R.tollSlam, e, x, floor, z, yaw, 3); break;
+      case SkillId.TollSweep: this.swing(g, R.tollSweep, e, x, floor, z, yaw, reach > 0 ? reach : 3.4); break;
+
+      case SkillId.OsmerSweep:
+        this.swing(g, R.osmerSweep, e, x, floor, z, yaw, reach > 0 ? reach : 6);
+        for (let s = 0; s < 26 * p.share; s++) { const a = yaw + spread(1.45), q = Math.sin(a), c = Math.cos(a), r = (reach > 0 ? reach : 6) * 0.9; p.spawn(R.moltenDrop, x + q * r, floor + rnd() * 1.3, z + c * r, q * 3.5, 1.5 + rnd() * 2, c * 3.5, 1.3, wait + spread(0.16)); }
+        break;
+      case SkillId.OsmerReach:
+        for (let s = 0; s < 22 * p.share; s++) { const r = rnd() * (reach > 0 ? reach : 9); p.spawn(R.moltenDrop, x + dx * r + spread(0.3), floor + 0.15, z + dz * r + spread(0.3), spread(0.8), 2 + rnd() * 2, spread(0.8), 1.2, wait + r * 0.012); }
+        break;
+      case SkillId.OsmerSnuffout:
+        this.stamp(D.Dark, x, floor, z, 9, 0, 1, 0, BLACK, 0, 0.6, 2);
+        p.ring(R.soot, 16, x, floor + 0.4, z, 5, -3, 0.6, 1.8, 0.6);
+        break;
+      case SkillId.OsmerSummon:
+        this.stamp(D.Vigil, x, floor, z, 4, 0, 1, 0, DANGER, 0.5, 0.25, 1.6);
+        p.ring(R.moltenDrop, 22, x, floor + 0.1, z, 3.4, 0.6, 3.5, 1.2, 0.3);
+        break;
+      case SkillId.OsmerFrenzy: {
+        const r = reach > 0 ? reach : 3.4, first = Math.max(0, 0.3 - (e >= 0 ? Anim.time[e]! % 0.9 : 0)), who = e >= 0 ? g.world.ref(e) : 0;
+        this.arcs.play(R.osmerFrenzy, x, floor, z, yaw, r, first - 0.06, who); this.arcs.play(R.osmerFrenzyBack, x, floor, z, yaw, r, first + 0.34, who);
+        break;
+      }
+    }
+  }
+
+  private onImpact(g: Game, i: number) {
+    const b = g.events, p = this.parts, x = b.x[i]!, y = b.y[i]!, z = b.z[i]!, r = b.v[i]!;
+    switch (b.c[i]) {
+      case SkillId.Lance: this.fireburst(x, Math.max(0.6, y), z, 1); this.lights.flash(x, 1.3, z, FLAME_HOT, 4, 6, 0.25); break;
+      case SkillId.Vigil:
+        this.stamp(D.Shock, x, y, z, r > 0 ? r : 3.5, 0, 1, 0.22, FLAME, 0.7, 0.1, 0.55);
+        p.ring(R.dust, 9, x, y + 0.12, z, 0.25, 1.6, 0.3, 0.8); p.burst(R.spark, 14, x, y + 0.9, z, 0.05, 2.4, 2);
+        this.lights.flash(x, y + 1.3, z, FLAME_HOT, 4, 7, 0.4);
+        break;
+      case SkillId.Snuff: {
+        const k = r > 0 ? r : 1.6;
+        // A light being put out: dark first, then the floor answers.
+        this.stamp(D.Dark, x, y, z, k * 1.7, 0, 1, 0, BLACK, 0, 0.8, 0.35);
+        this.stamp(D.Cracks, x, y, z, k * 1.15, 0, 1, 0, EMBER, 1.5, 0.75, 4.5);
+        this.stamp(D.Shock, x, y, z, k * 1.6, 0, 1, 0.25, BLADE, 1.2, 0.3, 0.38);
+        p.ring(R.dust, 14, x, y + 0.15, z, 0.4, 3.6, 0.5); p.ring(R.soot, 10, x, y + 0.4, z, k * 1.1, -2.6, 0.6, 0.9);
+        p.burst(R.hotSpark, 16, x, y + 0.2, z, 0.1, 4.2, 3.4); p.spawn(R.paleFlare, x, y + 0.5, z, 0, 0, 0, 2);
+        this.solids.chips(STONE, 0.12, 9, x, y + 0.1, z, y, 0, 0, 2.8, 4, 0.1);
+        this.lights.flash(x, y + 1, z, FLAME_HOT, 3, 5, 0.2);
+        break;
+      }
+      case SkillId.Dawnfall: this.dawnfall(x, y, z, r > 0 ? r : 9); break;
+      case SkillId.Wickstep: p.burst(R.ember, 8, x, y + 0.6, z, 0.3, 1.2, 0.8); p.burst(R.dust, 4, x, y + 0.15, z, 0.2, 1, 0.2); break;
+      case SkillId.Reap: this.stamp(D.Shock, x, y, z, r > 0 ? r : 2.4, 0, 1, 0.3, DUST, 0.6, 0.25, 0.4); p.ring(R.dust, 8, x, y + 0.15, z, 0.6, 2.2, 0.3); break;
+      case SkillId.HoundLeap: p.ring(R.dust, 7, x, y + 0.12, z, 0.25, 1.8, 0.2, 0.8); p.burst(R.spark, 5, x, y + 0.3, z, 0.2, 2, 1); break;
+      case SkillId.WaxLob: case SkillId.WaxPuddle:
+        this.splash(x, y, z, r > 0 ? r : 1.3);
+        break;
+      case SkillId.TollSlam: {
+        const k = r > 0 ? r : 3;
+        this.stamp(D.Cracks, x, y, z, k * 0.95, 0, 1, 0, DANGER, 1.1, 0.85, 7);
+        this.stamp(D.Shock, x, y, z, k * 1.25, 0, 1, 0.22, DUST, 1.6, 0.5, 0.5);
+        p.ring(R.dust, 26, x, y + 0.2, z, 0.7, k * 1.7, 0.7, 1.3); p.burst(R.dust, 6, x, y + 0.4, z, 0.5, 1, 1.4, 0, 0, 1.3);
+        p.burst(R.ironSpark, 22, x, y + 0.15, z, 0.15, 6, 3.5); p.spawn(R.flash, x, y + 0.4, z, 0, 0, 0, 1.7);
+        this.solids.chips(STONE, 0, 16, x, y + 0.1, z, y, 0, 0, 4, 5, 0.16, 3);
+        this.lights.flash(x, y + 0.9, z, FLAME, 3, 6, 0.22);
+        break;
+      }
+      case SkillId.OsmerFloor: {
+        const k = r > 0 ? r : 5;
+        this.stamp(D.Cracks, x, y, z, k * 0.7, 0, 1, 0, DANGER, 1.4, 0.8, 6);
+        this.stamp(D.Shock, x, y, z, k * 1.1, 0, 1, 0.3, MOLTEN, 0.9, 0.4, 0.8);
+        this.arcs.play(R.waxWall, x, y, z, 0, k);
+        p.ring(R.moltenDrop, 34, x, y + 0.2, z, 0.8, k * 1.1, 5, 1.5); p.ring(R.dust, 18, x, y + 0.2, z, 0.8, k * 0.9, 0.6, 1.5);
+        this.solids.chips(WAX, 0.8, 14, x, y + 0.2, z, y, 0, 0, 5, 5, 0.17, 3);
+        this.lights.flash(x, y + 1.3, z, MOLTEN, 6, 9, 0.45);
+        break;
+      }
+      case SkillId.OsmerSweep: case SkillId.OsmerReach: case SkillId.OsmerFrenzy: this.splash(x, y, z, r > 0 ? Math.min(r, 2) : 1.2); break;
+      case SkillId.OsmerSummon: p.burst(R.moltenDrop, 12, x, y + 0.2, z, 0.3, 1.4, 3.5); this.stamp(D.Puddle, x, y, z, 0.9, 0, 1, 0, MOLTEN, 0.8, 0.9, 4); break;
+    }
+  }
+
+  private splash(x: number, y: number, z: number, r: number) {
+    const p = this.parts;
+    this.stamp(D.Shock, x, y, z, r * 1.5, 0, 1, 0.3, MOLTEN, 0.7, 0.2, 0.35);
+    p.ring(R.moltenDrop, 16, x, y + 0.12, z, 0.15, r * 2.2, 3.6, 1.2); p.burst(R.drop, 9, x, y + 0.2, z, 0.15, 2.2, 3.2);
+    p.burst(R.fireSmall, 6, x, y + 0.25, z, r * 0.4, 0.8, 0.6); p.burst(R.smoke, 3, x, y + 0.3, z, r * 0.35, 0.4, 0.7);
+    this.solids.chips(WAX, 1, 5, x, y + 0.15, z, y, 0, 0, 2.2, 3, 0.09);
+    this.lights.flash(x, y + 0.9, z, MOLTEN, 3, 5, 0.3);
+  }
+
+  private dawnfall(x: number, y: number, z: number, r: number) {
+    const p = this.parts;
+    this.arcs.play(R.dawnWall, x, y, z, rnd() * TAU, r * 0.98);
+    this.stamp(D.Shock, x, y, z, r * 1.08, 0, 1, 0.42, DAWN, 1.3, 0.1, 0.7);
+    this.stamp(D.Glow, x, y, z, r * 1.15, 0, 1, 0, DAWN, 0.75, 0, 0.9);
+    this.stamp(D.Scorch, x, y, z, r * 0.62, 0, 1, 0, EMBER, 1.7, 0.72, 7);
+    p.spawn(R.flash, x, y + 1.2, z, 0, 0, 0, 5.5); p.spawn(R.flare, x, y + 1.3, z, 0, 0, 0, 5);
+    p.spawn(R.column, x, y, z, 0, 7.5, 0, 2.3); p.spawn(R.column, x, y, z, 0, 5.5, 0, 0.9);
+    p.ring(R.fireBig, 26, x, y + 0.5, z, 0.7, r * 1.5, 1.4, 0.9);
+    p.ring(R.hotSpark, 60, x, y + 0.9, z, 0.5, r * 2.1, 5); p.burst(R.ember, 60, x, y + 0.7, z, r * 0.45, 2, 1.6, 0, 0, 1.2, 0.12);
+    p.ring(R.smoke, 14, x, y + 0.5, z, r * 0.25, r * 0.55, 0.9, 1.7, 0.18);
+    this.lights.flash(x, y + 2.4, z, DAWN, 26, r * 1.7, 1.0, true);
+    this.gutter = 2.6;
+  }
+
+  private lampFlare(x: number, z: number) {
+    const p = this.parts, y = LAMP_FLAME_Y;
+    this.fireburst(x, y, z, 1.5);
+    p.spawn(R.column, x, 0, z, 0, 8.5, 0, 1.4); p.spawn(R.flare, x, y, z, 0, 0, 0, 3.2);
+    this.stamp(D.Shock, x, 0, z, 9, 0, 1, 0.3, DAWN, 0.8, 0, 1.3); this.stamp(D.Glow, x, 0, z, 7, 0, 1, 0, FLAME, 0.4, 0, 1.6);
+    p.ring(R.ember, 34, x, 0.3, z, 0.7, 3.2, 1.6, 1.2); p.burst(R.paleMote, 16, x, y, z, 0.5, 1.4, 1);
+    this.lights.flash(x, y + 0.5, z, DAWN, 16, 14, 1.3, true);
+  }
+
+  private onTelegraph(g: Game, i: number) {
+    const b = g.events, k = this.wNext, e = b.a[i]!, model = e >= 0 ? Model.id[e]! : 0, shape = b.c[i]!, r = b.v[i]!; this.wNext = (k + 1) % WARNINGS;
+    this.wOn[k] = 1; this.wBy[k] = e >= 0 ? g.world.ref(e) : 0; this.wShape[k] = shape; this.wX[k] = b.x[i]!; this.wY[k] = e >= 0 ? Transform.y[e]! : 0; this.wZ[k] = b.z[i]!;
+    let dx = b.dx[i]!, dz = b.dz[i]!;
+    const l = Math.sqrt(dx * dx + dz * dz);
+    if (l > 1e-4) { dx /= l; dz /= l; } else { dx = 0; dz = 1; }
+    // Lines start at the attacker and reach v metres; the event has no width, so it goes by who strikes.
+    let len = 0, rad = r;
+    if (shape === TelegraphShape.Line) { rad = model === ModelId.Osmer ? 0.9 : model === ModelId.Tollman ? 0.8 : 0.45; len = r * 0.5; this.wX[k] = b.x[i]! + dx * len; this.wZ[k] = b.z[i]! + dz * len; }
+    else if (shape === TelegraphShape.Cone) len = model === ModelId.Osmer ? 1.35 : model === ModelId.Tollman ? 1.3 : 0.9;
+    else if (shape === TelegraphShape.Ring) len = 0.55;
+    this.wDx[k] = dx; this.wDz[k] = dz; this.wR[k] = rad; this.wLen[k] = len; this.wAge[k] = 0; this.wFor[k] = Math.max(0.1, b.w[i]!); this.wGone[k] = 0;
+  }
+
+  private events(v: View, g: Game) {
+    const r = this.reader, b = g.events, p = this.parts;
+    while (r.next()) {
+      const i = r.i, x = b.x[i]!, z = b.z[i]!;
+      switch (b.type[i]) {
+        case Ev.Hit: this.onHit(g, i); break;
+        case Ev.Death: this.onDeath(g, i); break;
+        case Ev.Cast: this.onCast(g, i); break;
+        case Ev.Impact: this.onImpact(g, i); break;
+        case Ev.Telegraph: this.onTelegraph(g, i); break;
+        case Ev.ProjectileEnd: {
+          const e = b.a[i]!;
+          if (e < 0) break;
+          const px = x !== 0 || z !== 0 ? x : this.lastX[e]!, pz = x !== 0 || z !== 0 ? z : this.lastZ[e]!, py = this.lastY[e]!;
+          if (b.c[i] === SkillId.Lance && (px !== 0 || pz !== 0)) { this.fireburst(px, py, pz, 0.9); p.burst(R.hotSpark, 10, px, py, pz, 0.05, 3.5, 1.5, -this.lastVx[e]! * 0.12, -this.lastVz[e]! * 0.12); this.lights.flash(px, py, pz, FLAME_HOT, 3.5, 6, 0.25); }
+          break;
+        }
+        case Ev.Step: {
+          if (b.v[i]! < 1.5) break;
+          const e = b.a[i]!; if (e < 0) break;
+          p.ring(R.dust, 4 * b.v[i]!, Transform.x[e]!, Transform.y[e]! + 0.1, Transform.z[e]!, 0.3, 0.9, 0.1, 0.6);
+          break;
+        }
+        case Ev.LootDrop: p.burst(b.c[i] === Rarity.Plain ? R.dust : R.mote, b.c[i] === Rarity.Cherished ? 16 : 5, x, 0.4, z, 0.15, 0.9, 1.2); if (b.c[i] === Rarity.Cherished) { this.lights.flash(x, 1.2, z, RARITY[2]!, 3, 5, 0.7); p.spawn(R.paleFlare, x, 0.6, z, 0, 0, 0, 2.6); } break;
+        case Ev.LootPickup: for (let s = 0; s < 7; s++) p.spawn(R.gather, this.px + spread(0.5), this.py + 0.2, this.pz + spread(0.5), spread(1), 1.5, spread(1)); break;
+        case Ev.Heal:
+          p.ring(R.mote, 26, this.px, this.py + 0.1, this.pz, 0.55, 0.25, 2.6, 1.3); this.stamp(D.Shock, this.px, this.py, this.pz, 1.8, 0, 1, 0.4, HEAL, 0.6, 0, 0.7);
+          this.lights.flash(this.px, this.py + 1.4, this.pz, HEAL, 2.4, 5, 0.7);
+          if (fxOptions.numbers && b.v[i]! >= 1) this.numbers.add(b.v[i]!, this.px, this.py + 2, this.pz, NUMBER_HEAL, 0.38, 0.3);
+          break;
+        case Ev.LevelUp:
+          p.spawn(R.column, this.px, this.py, this.pz, 0, 6, 0, 1.3); p.ring(R.mote, 40, this.px, this.py + 0.1, this.pz, 0.7, 0.6, 4, 1.5);
+          this.stamp(D.Shock, this.px, this.py, this.pz, 4, 0, 1, 0.35, HEAL, 1, 0, 0.9); this.lights.flash(this.px, this.py + 2, this.pz, HEAL, 7, 9, 1.1);
+          break;
+        case Ev.BrazierLit: this.lampFlare(x, z); break;
+        case Ev.BrazierOut:
+          for (let s = 0; s < 9; s++) p.spawn(R.smoke, x, LAMP_FLAME_Y, z, spread(0.15), 0.7, spread(0.15), 0.9, s * 0.1);
+          for (let s = 0; s < 4; s++) this.leave(R.stolen, x, LAMP_FLAME_Y, z);
+          p.burst(R.emberFall, 12, x, LAMP_FLAME_Y, z, 0.2, 1.4, 1);
+          break;
+        case Ev.GateOpen: for (let s = 0; s < 22 * p.share; s++) p.spawn(R.dust, x + spread(1.9), 3.6 - rnd() * 0.6, z + spread(1.9), spread(0.2), -1.2, spread(0.2), 0.7, rnd() * 0.6); this.solids.chips(STONE, 0, 8, x, 3.2, z, 0, 0, 0, 0.8, 0.5, 0.06); break;
+        case Ev.ChestOpen: p.spawn(R.column, x, 0.4, z, 0, 2.6, 0, 0.7); p.burst(R.mote, 18, x, 0.7, z, 0.25, 0.8, 1.6); this.lights.flash(x, 1, z, HEAL, 3, 5, 0.9); break;
+        case Ev.BossSpawn: if (g.level.arenaLamps.length > 0) for (let s = 0; s < g.level.arenaLamps.length; s++) p.burst(R.ember, 10, g.level.arenaLamps[s]!.x, LAMP_FLAME_Y, g.level.arenaLamps[s]!.z, 0.2, 1.2, 1); break;
+        case Ev.BossPhase: this.bossPhase(g, b.c[i]!); break;
+        case Ev.BossDead: { const e = g.world.deref(g.level.boss); if (e >= 0) for (let s = 0; s < 40 * p.share; s++) p.spawn(R.paleMote, Transform.x[e]! + spread(1), Transform.y[e]! + rnd() * 2.6, Transform.z[e]! + spread(1), 0, 0.3, 0, 1.4, rnd() * 1.5); break; }
+        case Ev.PlayerDead: for (let s = 0; s < 8; s++) p.spawn(R.wisp, this.px, this.py + 1, this.pz, spread(0.1), 0.4, spread(0.1), 2, s * 0.12); this.gutter = 4; break;
+        case Ev.PlayerRespawn: p.spawn(R.column, this.px, this.py, this.pz, 0, 5, 0, 1); p.burst(R.mote, 24, this.px, this.py + 0.8, this.pz, 0.5, 0.9, 1.2); this.gutter = 0; break;
+        case Ev.Alert: { const e = b.a[i]!; if (e >= 0 && g.world.isAlive(e)) { anchor(e, Bone.Flame, Transform.x[e]!, Transform.y[e]!, Transform.z[e]!, Transform.rot[e]!); p.spawn(R.flare, at[0]!, at[1]! + 0.1, at[2]!, 0, 0, 0, 0.8); p.burst(R.ember, 3, at[0]!, at[1]!, at[2]!, 0.05, 0.8, 1); } break; }
+      }
+    }
+    void v;
+  }
+
+  private bossPhase(g: Game, phase: number) {
+    const e = g.world.deref(g.level.boss), p = this.parts;
+    if (e < 0 || phase < 2) return;
+    const x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!;
+    this.stamp(D.Shock, x, y, z, 11, 0, 1, 0.25, phase === 2 ? DANGER : DAWN, 1.1, 0.25, 1.1);
+    this.arcs.play(R.waxWall, x, y, z, 0, phase === 2 ? 6 : 4);
+    this.solids.chips(WAX, 0.9, 40, x, y + 1.8, z, y, 0, 0, 4.5, 4.5, 0.2, 4); // the pour breaks off him
+    p.burst(R.moltenDrop, 50, x, y + 1.8, z, 0.6, 4.5, 4, 0, 0, 1.4); p.burst(phase === 2 ? R.soot : R.smoke, 16, x, y + 1.2, z, 0.9, 2.2, 1, 0, 0, 2.2);
+    p.spawn(R.flare, x, y + 2, z, 0, 0, 0, 4); this.lights.flash(x, y + 2.2, z, phase === 2 ? DANGER : DAWN, 14, 13, 0.9, true);
+    this.stamp(D.Puddle, x, y, z, 3, 0, 1, 0, MOLTEN, 0.8, 0.9, 9);
+  }
+
+  // Things that last ----------------------------------------------------------------------------------
+
+  private flame(x: number, y: number, z: number, w: number, h: number, gain: number, id: number, leanX = 0, leanZ = 0, color: Rgb = FLAME) {
+    const f = 1 + 0.07 * Math.sin(this.time * 11.3 + id * 40) + 0.05 * Math.sin(this.time * 19.7 + id * 71);
+    this.parts.show(P.Flame, color, gain * f, x, y, z, leanX, 1, leanZ, w, h * f, id, Math.min(0.3, w), 0.25);
+  }
+
+  private showWicks(v: View, g: Game) {
+    const fx = v.focusX, fz = v.focusZ, ending = g.level.state === 'ended';
+    this.greatLevel = damp(this.greatLevel, ending ? 0 : 1, ending ? 1.6 : 4, this.dt);
+    const dim = ending ? 0.25 + 0.75 * this.greatLevel : 1;
+    if (wicks !== null) {
+      for (let i = 0; i < wickCount; i++) {
+        const o = i * 5, x = wicks[o]!, z = wicks[o + 2]!;
+        if (Math.abs(x - fx) > 17 || Math.abs(z - fz) > 17) continue;
+        this.flame(x, wicks[o + 1]!, z, wicks[o + 3]!, wicks[o + 4]!, 0.95 * dim, (i * 0.377) % 1);
+      }
+    } else {
+      const list = g.dungeon.lights;
+      for (let i = 0; i < list.length; i++) {
+        const l = list[i]!;
+        if (Math.abs(l.x - fx) > 17 || Math.abs(l.z - fz) > 17) continue;
+        const id = (i * 0.377) % 1;
+        if (l.kind === 'torch') this.flame(l.x, l.y - 0.1, l.z, 0.17, 0.52, dim, id);
+        else if (l.kind === 'candle') this.flame(l.x, l.y - 0.05, l.z, 0.07, 0.2, 0.9 * dim, id);
+        else if (l.kind === 'brazier') { this.flame(l.x, l.y - 0.25, l.z, 0.34, 1.0, dim, id); this.flame(l.x + 0.13, l.y - 0.25, l.z - 0.1, 0.22, 0.62, 0.9 * dim, (id + 0.3) % 1, 0.12); this.flame(l.x - 0.14, l.y - 0.25, l.z + 0.08, 0.2, 0.55, 0.9 * dim, (id + 0.6) % 1, -0.12); }
+        if ((l.kind === 'torch' || l.kind === 'brazier') && rnd() < this.dt * (l.kind === 'brazier' ? 5 : 1.6) * this.parts.share) this.parts.spawn(R.ember, l.x + spread(0.08), l.y + 0.2, l.z + spread(0.08), spread(0.2), 0.6, spread(0.2), 0.7);
+        if (l.kind === 'vat' && rnd() < this.dt * 3 * this.parts.share) { this.parts.spawn(R.smoke, l.x + spread(0.5), l.y, l.z + spread(0.5), 0, 0.4, 0, 0.8); this.parts.spawn(R.moltenDrop, l.x + spread(0.5), l.y - 0.1, l.z + spread(0.5), spread(0.3), 1.4, spread(0.3), 0.8); }
+      }
+    }
+    if (this.great >= 0 && Math.abs(this.greatX - fx) < 24 && Math.abs(this.greatZ - fz) < 24) {
+      const k = this.greatLevel;
+      if (k > 0.03) { this.flame(this.greatX, this.greatY, this.greatZ, 0.62 * k, 2.4 * k, 1.15, 0.13); this.flame(this.greatX, this.greatY + 0.1, this.greatZ, 0.4 * k, 1.5 * k, 1, 0.57); this.parts.show(P.Glow, FLAME, 0.16 * k, this.greatX, this.greatY + 0.9, this.greatZ, 0, 1, 0, 2.6, 2.6, 0.5, 1); }
+      if (ending && k > 0.05 && rnd() < this.dt * 24) this.parts.spawn(R.smoke, this.greatX, this.greatY + 0.2, this.greatZ, spread(0.2), 0.8, spread(0.2), 1.4);
+    }
+    this.lamps(g.level.lamps, 0); this.lamps(g.level.arenaLamps, 8);
+  }
+
+  private lamps(list: Game['level']['lamps'], base: number) {
+    for (let i = 0; i < list.length && base + i < 16; i++) {
+      const l = list[i]!, k = (this.lampLevel[base + i] = damp(this.lampLevel[base + i]!, l.lit ? 1 : 0, l.lit ? 5 : 9, this.dt)), id = (0.21 + i * 0.3) % 1;
+      if (k > 0.02) {
+        this.flame(l.x, LAMP_FLAME_Y, l.z, 0.3 * k, 0.95 * k, 1.1, id); this.flame(l.x, LAMP_FLAME_Y, l.z, 0.17 * k, 0.6 * k, 0.9, (id + 0.5) % 1);
+        this.parts.show(P.Glow, FLAME, 0.12 * k, l.x, LAMP_FLAME_Y + 0.35, l.z, 0, 1, 0, 1.3, 1.3, id, 0.8);
+        if (rnd() < this.dt * 4 * this.parts.share) this.parts.spawn(R.ember, l.x + spread(0.12), LAMP_FLAME_Y + 0.3, l.z + spread(0.12), spread(0.2), 0.7, spread(0.2), 0.8);
+      }
+      if (!l.lit && l.progress > 0.005) {
+        const t = saturate(l.progress);
+        this.decals.push(D.Progress, l.x, 0, l.z, 2, 0, 1, 0, FLAME, 1, 0.4, t, i);
+        this.flame(l.x, LAMP_FLAME_Y, l.z, 0.04 + 0.14 * t, 0.1 + 0.45 * t, 0.7, id);
+        if (rnd() < this.dt * (12 + 26 * t) * this.parts.share) { const a = rnd() * TAU; this.parts.spawn(R.ember, l.x + Math.cos(a) * 1.9, 0.1, l.z + Math.sin(a) * 1.9, -Math.cos(a) * 1.7, 1.2, -Math.sin(a) * 1.7, 0.9); }
+      }
+    }
+  }
+
+  private showBodies(v: View, g: Game, alpha: number) {
+    const q = this.bodies, p = this.parts, now = g.time, dt = this.dt;
+    let lit = 0;
+    for (let i = 0; i < q.count; i++) {
+      const e = q.ids[i]!, x = lerp(Transform.px[e]!, Transform.x[e]!, alpha), y = lerp(Transform.py[e]!, Transform.y[e]!, alpha), z = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
+      if (Math.abs(x - v.focusX) > 18 || Math.abs(z - v.focusZ) > 18) continue;
+      const rot = lerpAngle(Transform.prot[e]!, Transform.rot[e]!, alpha), model = Model.id[e]!, k = Model.scale[e]!, seed = Model.seed[e]!, dead = g.world.has(e, Corpse);
+      if (e === g.player) { this.px = x; this.py = y; this.pz = z; this.mourner(g, e, x, y, z, rot); }
+      else if (!Model.hidden[e]) {
+        const burning = Model.flame[e]! * (1 - Model.dissolve[e]!) * (dead ? saturate(1 - Corpse.t[e]! * 6) : 1);
+        if (burning > 0.02) {
+          anchor(e, Bone.Flame, x, y, z, rot);
+          const ax = at[0]!, ay = at[1]!, az = at[2]!, lx = (Transform.px[e]! - Transform.x[e]!) * 6, lz = (Transform.pz[e]! - Transform.z[e]!) * 6;
+          if (model === ModelId.Osmer) this.osmer(g, e, ax, ay, az, k, burning);
+          else if (model === ModelId.Wickhound) {
+            const s = Math.sin(rot), c = Math.cos(rot);
+            for (let w = 0; w < 3; w++) { const o = 0.12 - w * 0.24; this.flame(ax + s * o, ay - w * 0.03, az + c * o, 0.055 * k, (0.2 - w * 0.03) * k * burning, 0.9, (seed + w * 0.31) % 1, lx, lz); }
+          } else if (model === ModelId.Chandler) { this.flame(ax, ay, az, 0.1 * k, 0.24 * k * burning, 0.85, seed, lx, lz); p.show(P.Glow, MOLTEN, 0.16, ax, ay, az, 0, 1, 0, 0.42, 0.42, seed, 0.3); }
+          else this.flame(ax, ay, az, (model === ModelId.Tollman ? 0.13 : 0.075) * k, (model === ModelId.Tollman ? 0.42 : 0.26) * k * burning, 1, seed, lx, lz);
+          if (lit < fxOptions.headLights && model !== ModelId.Osmer) { lit++; this.lights.hold(e + 1, ax, ay + 0.15, az, FLAME, 0.34 * burning, 3.2, LightFlag.NoShadow | LightFlag.Flicker); }
+        }
+      }
+      if (dead) continue;
+      if (Status.burnUntil[e]! > now) {
+        const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound ? 0.55 : model === ModelId.Tollman ? 1.9 : model === ModelId.Osmer ? 2.2 : 1.15) * k, wide = (model === ModelId.Tollman || model === ModelId.Osmer ? 0.5 : 0.24) * k;
+        for (let s = 0; s < 3; s++) { const a = seed * 9 + s * 2.1; this.flame(x + Math.cos(a) * wide, y + tall * (0.22 + 0.25 * s), z + Math.sin(a) * wide, 0.17 * k * left, 0.62 * k * left, 0.75, (seed + s * 0.37) % 1); }
+        this.owed[e] = this.owed[e]! + dt * 9 * p.share;
+        while (this.owed[e]! >= 1) { this.owed[e] = this.owed[e]! - 1; p.spawn(rnd() < 0.5 ? R.fireSmall : R.ember, x + spread(wide), y + rnd() * tall, z + spread(wide), spread(0.3), 0.5, spread(0.3)); }
+      }
+      if (Status.stunUntil[e]! > now && e !== g.player) {
+        const top = y + (model === ModelId.Tollman ? 2.7 : 1.75) * k;
+        for (let s = 0; s < 3; s++) { const a = this.time * 3.4 + s * 2.094; p.show(P.Glow, SOUL, 0.8, x + Math.cos(a) * 0.42 * k, top + Math.sin(a * 1.7) * 0.06, z + Math.sin(a) * 0.42 * k, 0, 1, 0, 0.07, 0.07, s * 0.3, 0.1); }
+      }
+    }
+  }
+
+  private mourner(g: Game, e: number, x: number, y: number, z: number, rot: number) {
+    const p = this.parts, ps = g.ps, share = saturate(ps.flame / Math.max(1, ps.flameMax)), dt = this.dt;
+    this.gutter = Math.max(0, this.gutter - dt);
+    if (Anim.clip[e] === Clip.censer && !ps.dead) { this.censer(e, x, y, z, rot); return; }
+    anchor(e, Bone.Lantern, x, y, z, rot);
+    const lx = at[0]!, ly = at[1]!, lz = at[2]!;
+    p.player.value.set(lx, ly, lz);
+    if (ps.dead) return;
+    const cut = this.gutter > 0 ? 0.35 + 0.65 * Math.abs(Math.sin(this.time * 23) * Math.sin(this.time * 7.7)) : 1, k = (0.45 + 0.55 * share) * cut;
+    this.flame(lx, ly - 0.06, lz, 0.055 * (0.7 + 0.3 * k), 0.17 * k, 0.9, 0.42);
+    p.show(P.Glow, FLAME, 0.2 * k, lx, ly, lz, 0, 1, 0, 0.42, 0.42, 0.42, 0.4);
+    // A lantern with nothing left in it smokes.
+    this.lowFlame = damp(this.lowFlame, share < 0.08 || this.gutter > 0.3 ? 1 : 0, 6, dt);
+    if (this.lowFlame > 0.3 && rnd() < dt * 9) p.spawn(R.wisp, lx, ly + 0.08, lz, spread(0.05), 0.35, spread(0.05), 0.9);
+  }
+
+  private censer(e: number, x: number, y: number, z: number, rot: number) {
+    const p = this.parts, len = Math.max(0.1, clipLength[ModelId.Mourner]![Clip.censer]!), turn = Anim.time[e]! / len, r = this.censerReach * 0.86, a = rot + turn * TAU, s = Math.sin(a), c = Math.cos(a), h = y + 0.95 + 0.16 * Math.sin(a * 2);
+    const lx = x + s * r, lz = z + c * r;
+    p.player.value.set(lx, h, lz);
+    // The chain's turning light: a comet, its trail round the circle, and what is flung off it.
+    p.show(P.Glow, FLAME_HOT, 0.75, lx, h, lz, 0, 1, 0, 0.62, 0.62, 0.3, 0.5);
+    p.show(P.Flame, FLAME_HOT, 0.9, lx, h, lz, -c * 0.95, 0.25, s * 0.95, 0.3, 1.1, 0.71, 0.3, 0.2);
+    this.arcs.show(A.Fire, FLAME, 1.15, 0.18, x, y, z, a - TAU, 0, TAU, r * 0.72, 0.98, r * 1.14, 0.86, 0, 0.05, 1, 0.8, 1, 0.37);
+    this.owed[e] = this.owed[e]! + this.dt * 95 * p.share;
+    while (this.owed[e]! >= 1) {
+      this.owed[e] = this.owed[e]! - 1;
+      const back = a - rnd() * 0.5, bs = Math.sin(back), bc = Math.cos(back), kind = rnd();
+      p.spawn(kind < 0.4 ? R.fireSmall : kind < 0.75 ? R.spark : R.emberFall, x + bs * r, h + spread(0.12), z + bc * r, bc * 3.4 + bs * 1.8, 0.5, -bs * 3.4 + bc * 1.8);
+    }
+    this.lights.hold(2001, lx, h + 0.35, lz, FLAME_HOT, 2.6, 7, LightFlag.Dynamic);
+    this.decals.push(D.Glow, x, y, z, this.censerReach * 1.1, 0, 1, 0, FLAME, 0.09, 0, 0);
+  }
+
+  private osmer(g: Game, e: number, x: number, y: number, z: number, k: number, burning: number) {
+    const p = this.parts, phase = g.level.bossPhase, rot = Transform.rot[e]!, fierce = phase >= 3 ? 1.55 : phase === 2 ? 1.2 : 1;
+    p.boss.value.set(x, y, z);
+    for (let i = 0; i < 7; i++) { const a = rot + (i / 7) * TAU; this.flame(x + Math.sin(a) * 0.19 * k, y + (i % 2) * 0.05, z + Math.cos(a) * 0.19 * k, 0.05 * k * fierce, (0.2 + (i % 3) * 0.04) * k * fierce * burning, 0.95, (i * 0.29) % 1); }
+    this.lights.hold(2002, x, y + 0.5, z, phase === 2 ? DANGER : FLAME, 1.5 * fierce, 8, LightFlag.Flicker);
+    if (rnd() < this.dt * (phase === 2 ? 14 : 4) * p.share) p.spawn(phase === 2 ? R.soot : R.wisp, x + spread(0.5), y - rnd() * 1.6, z + spread(0.5), spread(0.3), 0.3, spread(0.3), phase === 2 ? 1.2 : 1.6);
+    if (rnd() < this.dt * (phase >= 3 ? 34 : 9) * p.share) p.spawn(phase >= 3 ? R.ember : R.moltenDrop, x + spread(0.6), y - 0.3 - rnd() * 1.7, z + spread(0.6), spread(0.6), 0.3, spread(0.6), 1.1);
+  }
+
+  private showShots(alpha: number) {
+    const q = this.shots, p = this.parts;
+    for (let i = 0; i < q.count; i++) {
+      const e = q.ids[i]!, x = lerp(Transform.px[e]!, Transform.x[e]!, alpha), z = lerp(Transform.pz[e]!, Transform.z[e]!, alpha), ty = lerp(Transform.py[e]!, Transform.y[e]!, alpha);
+      const vx = Projectile.vx[e]!, vz = Projectile.vz[e]!, speed = Math.max(0.01, Math.sqrt(vx * vx + vz * vz)), dx = vx / speed, dz = vz / speed;
+      const wax = Projectile.skill[e] === SkillId.WaxLob || Projectile.skill[e] === SkillId.LadleSwipe, y = wax ? ty : Math.max(ty, 1.05), key = e + 1025;
+      this.lastX[e] = x; this.lastY[e] = y; this.lastZ[e] = z; this.lastVx[e] = vx; this.lastVz[e] = vz;
+      if (wax) {
+        const spin = this.time * 7 + e;
+        this.solids.show(S.Glob, WAX, 1, 0.75, x, y, z, 0.17, 0.15, 0.2, 0.71, 0, 0.71, spin, (e * 0.137) % 1);
+        p.show(P.Glow, MOLTEN, 0.4, x, y, z, 0, 1, 0, 0.55, 0.55, 0.2, 0.4);
+        if (rnd() < this.dt * 34 * p.share) p.spawn(rnd() < 0.3 ? R.smoke : R.moltenDrop, x + spread(0.08), y, z + spread(0.08), vx * 0.25, 0, vz * 0.25, 0.7);
+        this.lights.hold(key, x, y + 0.2, z, MOLTEN, 0.9, 4.5, LightFlag.NoShadow);
+        continue;
+      }
+      // A spear of fire: white point, two tongues streaming back, embers dropping out of it.
+      p.show(P.Flame, FLAME, 0.95, x + dx * 0.25, y, z + dz * 0.25, -dx, 0.02, -dz, 0.27, 1.75, 0.33, 0.35, 0.25);
+      p.show(P.Flame, FLAME_HOT, 1.0, x + dx * 0.3, y, z + dz * 0.3, -dx, 0, -dz, 0.13, 1.15, 0.71, 0.2, 0);
+      p.show(P.Glow, FLAME_HOT, 0.85, x + dx * 0.2, y, z + dz * 0.2, 0, 1, 0, 0.42, 0.42, 0.3, 0.5);
+      this.owed[e] = this.owed[e]! + this.dt * 120 * p.share;
+      while (this.owed[e]! >= 1) {
+        this.owed[e] = this.owed[e]! - 1;
+        const back = rnd() * speed * this.dt, kind = rnd();
+        p.spawn(kind < 0.35 ? R.fireSmall : kind < 0.6 ? R.spark : kind < 0.92 ? R.emberFall : R.soot, x - dx * back + spread(0.07), y + spread(0.07), z - dz * back + spread(0.07), dx * 2 + spread(0.8), spread(0.6), dz * 2 + spread(0.8), 0.9);
+      }
+      this.lights.hold(key, x, y + 0.25, z, FLAME_HOT, 3.4, 8, LightFlag.Dynamic);
+      this.decals.push(D.Glow, x, 0, z, 1.5, 0, 1, 0, FLAME, 0.12, 0, 0);
+    }
+  }
+
+  private showZones(g: Game) {
+    const q = this.zones, p = this.parts;
+    for (let i = 0; i < KEEP; i++) this.kSeen[i] = 0;
+    for (let i = 0; i < q.count; i++) {
+      const e = q.ids[i]!, x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!, r = Zone.radius[e]!, max = Math.max(0.01, Zone.max[e]!), left = Zone.life[e]!, t = saturate(1 - left / max), age = max - left, id = (e * 0.137) % 1;
+      if (Zone.skill[e] === SkillId.Vigil) {
+        const up = smooth(0, 0.18, age), k = up * smooth(0, 0.35, left), h = 0.5 * (1 - 0.45 * t);
+        this.solids.show(S.Candle, WAX, 1.15, 0.12, x, y + h * up, z, 0.13, h * up, 0.13, 0, 1, 0, id * 6, id);
+        this.flame(x, y + h * 2 * up, z, 0.17 * k, 0.66 * k, 1.1, id); p.show(P.Glow, FLAME, 0.22 * k, x, y + h * 2 + 0.2, z, 0, 1, 0, 0.9, 0.9, id, 0.5);
+        this.decals.push(D.Vigil, x, y, z, r * up, 0, 1, 0, FLAME, 0.75, 0.1, k, id);
+        this.lights.hold(e + 3001, x, y + h * 2 + 0.45, z, FLAME, 4.2 * k, r * 2.3, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker);
+        if (rnd() < this.dt * 20 * p.share) { const a = rnd() * TAU, c = Math.cos(a), s = Math.sin(a); p.spawn(R.ember, x + c * r * 0.95, y + 0.1, z + s * r * 0.95, -c * r * 1.1, 0.5, -s * r * 1.1, 0.8); }
+        let slot = -1;
+        for (let w = 0; w < KEEP; w++) if (this.kBy[w] === e + 1) { slot = w; break; } else if (slot < 0 && this.kBy[w] === 0) slot = w;
+        if (slot >= 0) { this.kBy[slot] = e + 1; this.kX[slot] = x; this.kY[slot] = y + h * 2; this.kZ[slot] = z; this.kSeen[slot] = 1; }
+      } else if (Zone.len[e]! > 0) {
+        const len = Zone.len[e]!, dx = Zone.dx[e]!, dz = Zone.dz[e]!, k = smooth(0, 0.12, age) * smooth(0, 0.5, left), half = len * 0.5;
+        this.decals.push(D.FireLine, x + dx * half, y, z + dz * half, r, dx, dz, half, FLAME, 1.1 * k, 0.6, t, id);
+        const n = Math.min(16, Math.ceil(len / 0.34));
+        for (let s = 0; s < n; s++) {
+          const h0 = (s * 0.618 + id) % 1, h1 = (s * 0.381 + id * 3) % 1, along = ((s + 0.5) / n) * len, side = (h0 - 0.5) * r * 1.1, tall = (0.4 + 0.5 * h1) * k;
+          this.flame(x + dx * along + dz * side, y, z + dz * along - dx * side, 0.13 + 0.08 * h0, tall, 0.85 * k, h1, 0.15 * dx, 0.15 * dz);
+        }
+        if (rnd() < this.dt * len * 5 * p.share) { const s = rnd() * len; p.spawn(rnd() < 0.7 ? R.ember : R.smoke, x + dx * s, y + 0.3, z + dz * s, spread(0.2), 0.7, spread(0.2), 0.8); }
+        this.lights.hold(e + 3001, x + dx * half, y + 0.6, z + dz * half, FLAME, 1.7 * k, 5.5, LightFlag.Flicker);
+      } else {
+        // Wax on the floor: spreads, burns, skins over.
+        const spreadOut = smooth(0, 0.3, age), k = smooth(0, 0.8, left);
+        this.decals.push(D.Puddle, x, y, z, r * (0.35 + 0.65 * spreadOut), 0, 1, 0, MOLTEN, 0.95 * k, 0.94 * k, t * 0.75, id);
+        for (let s = 0; s < 5; s++) { const a = id * 6 + s * 1.257 + s * s * 0.3, d = r * (0.25 + 0.5 * ((s * 0.618 + id) % 1)); this.flame(x + Math.cos(a) * d, y, z + Math.sin(a) * d, 0.1 * k, (0.24 + 0.16 * ((s * 0.37 + id) % 1)) * k * spreadOut, 0.8, (id + s * 0.23) % 1); }
+        if (rnd() < this.dt * 5 * p.share) p.spawn(rnd() < 0.5 ? R.ember : R.smoke, x + spread(r * 0.6), y + 0.1, z + spread(r * 0.6), 0, 0.6, 0, 0.7);
+        this.lights.hold(e + 3001, x, y + 0.5, z, MOLTEN, 0.85 * k, 4, LightFlag.NoShadow | LightFlag.Flicker);
+      }
+    }
+    for (let i = 0; i < KEEP; i++) if (this.kBy[i] !== 0 && !this.kSeen[i]) {
+      this.kBy[i] = 0;
+      for (let s = 0; s < 7; s++) p.spawn(R.wisp, this.kX[i]!, this.kY[i]!, this.kZ[i]!, spread(0.06), 0.45, spread(0.06), 1.4, s * 0.07);
+      this.stamp(D.Scorch, this.kX[i]!, 0, this.kZ[i]!, 0.7, 0, 1, 0, EMBER, 0.8, 0.5, 4);
+    }
+    void g;
+  }
+
+  private showLoot(v: View, alpha: number) {
+    const q = this.loot, p = this.parts;
+    for (let i = 0; i < q.count; i++) {
+      const e = q.ids[i]!, x = lerp(Transform.px[e]!, Transform.x[e]!, alpha), y = Transform.y[e]!, z = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
+      if (Math.abs(x - v.focusX) > 17 || Math.abs(z - v.focusZ) > 17) continue;
+      const rare = Loot.rarity[e]!, c = RARITY[rare] ?? RARITY[0]!, age = Loot.age[e]!, hop = age < 0.45 ? 3.2 * age * (1 - age / 0.45) * 2 : 0, id = (e * 0.271) % 1, slot = Loot.slot[e]!, on = smooth(0.3, 0.9, age);
+      const w = slot === 0 ? 0.09 : slot === 3 ? 0.08 : 0.15, d = slot === 0 ? 0.3 : slot === 3 ? 0.08 : 0.13, tall = slot === 2 ? 0.16 : slot === 1 ? 0.075 : 0.07;
+      this.solids.show(S.Parcel, WAX, rare === Rarity.Plain ? 0.6 : 0.95, rare === Rarity.Cherished ? 0.12 : 0, x, y + tall + hop, z, w, tall, d, 0, 1, 0, id * 6 + (age < 0.45 ? age * 9 : 4), id);
+      const breath = 0.85 + 0.15 * Math.sin(this.time * 2.4 + id * 6);
+      this.decals.push(D.Glow, x, y, z, 0.45 + rare * 0.2, 0, 1, 0, c, (0.16 + 0.12 * rare) * on * breath, 0, 0, id);
+      if (rare === Rarity.Plain) continue;
+      const beam = rare === Rarity.Cherished ? 3.4 : 1.7;
+      p.show(P.Beam, c, (rare === Rarity.Cherished ? 0.5 : 0.26) * on * breath, x, y + 0.05, z, 0, 1, 0, rare === Rarity.Cherished ? 0.3 : 0.18, beam, id, 0.4);
+      if (rare === Rarity.Cherished) { if (rnd() < this.dt * 7) p.spawn(R.paleMote, x + spread(0.25), y + 0.2, z + spread(0.25), 0, 0.4, 0, 0.9); this.lights.hold(e + 5001, x, y + 0.7, z, c, 0.55 * on, 3.5, LightFlag.NoShadow); }
+    }
+  }
+
+  private showMarks(g: Game) {
+    const dt = this.dt, d = this.decals;
+    // Dark and burnt things first: the list is drawn in order, and light belongs on top.
+    for (let i = 0; i < STAMPS; i++) {
+      if (this.sLife[i]! <= 0) continue;
+      const a = (this.sAge[i] = this.sAge[i]! + dt), t = a / this.sLife[i]!;
+      if (t >= 1) { this.sLife[i] = 0; continue; }
+      const kind = this.sKind[i]!; let gain = this.sGain[i]!, cover = this.sCover[i]!, k = t;
+      if (kind === D.Glow) { gain *= (1 - t) * (1 - t); } else if (kind === D.Dark) cover *= Math.sin(Math.min(1, t * 1.15) * Math.PI);
+      else if (kind === D.Puddle) { const f = smooth(1, 0.65, t); cover *= f; gain *= f; k = Math.min(1, t * 1.8); }
+      else if (kind === D.Vigil) k = Math.sin(t * Math.PI);
+      d.push(kind as D, this.sX[i]!, this.sY[i]!, this.sZ[i]!, this.sR[i]! * (kind === D.Puddle ? smooth(-0.02, 0.06, t) : 1), this.sDx[i]!, this.sDz[i]!, this.sLen[i]!, this.sColor[i]!, gain, cover, k, this.sSeed[i]!);
+    }
+    for (let i = 0; i < WARNINGS; i++) {
+      if (!this.wOn[i]) continue;
+      const by = this.wBy[i]!, e = by > 0 ? g.world.deref(by) : -1, off = by > 0 && (e < 0 || g.world.has(e, Corpse) || Status.stunUntil[e]! > g.time);
+      const a = (this.wAge[i] = this.wAge[i]! + dt * g.hitStop), t = a / this.wFor[i]!;
+      // Lands with a short flash; if whoever threatened it is finished, it just goes.
+      if (t >= 1 || off || this.wGone[i]! > 0) { this.wGone[i] = this.wGone[i]! + dt; if (this.wGone[i]! > 0.16) { this.wOn[i] = 0; continue; } }
+      const gone = this.wGone[i]! / 0.16, landed = t >= 1, show = (landed ? 1.9 : 1) * (1 - gone) * smooth(0, 0.07, a);
+      d.push((D.WarnCircle + this.wShape[i]!) as D, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, DANGER, 1.15 * show, 0.6 * (1 - gone) * smooth(0, 0.07, a), Math.min(1, t), i * 0.13);
+    }
+  }
+
+  private air(v: View) {
+    if (!fxOptions.air) return;
+    this.airOwed[0] = Math.min(8, this.airOwed[0]! + this.dt * 9 * this.parts.share);
+    while (this.airOwed[0]! >= 1) { this.airOwed[0] = this.airOwed[0]! - 1; this.parts.spawn(R.airDust, v.focusX + spread(9), 0.3 + rnd() * 2.6, v.focusZ + spread(9), spread(0.12), spread(0.05), spread(0.12)); }
+  }
+
+  private dt = 0;
+  frame(v: View, g: Game, alpha: number, dt: number) {
+    this.dt = Math.min(dt, 0.1);
+    this.time += this.dt;
+    this.frames++;
+    const warm = this.frames <= 4, t = this.time, { parts, decals, arcs, solids, numbers, lights } = this;
+    parts.begin(this.dt); decals.begin(t); arcs.begin(t); solids.begin(t); numbers.begin(t); lights.step(this.dt);
+    this.events(v, g);
+    arcs.follow(g.world, alpha);
+    this.showMarks(g);
+    this.showZones(g);
+    this.showBodies(v, g, alpha);
+    this.showShots(alpha);
+    this.showLoot(v, alpha);
+    this.showWicks(v, g);
+    this.air(v);
+    parts.end(warm); decals.end(warm); arcs.end(warm); solids.end(warm); numbers.end(warm);
+    lights.sync(v.lights);
+  }
+}
+
+const fx = new Fx();
+/** The effects presenter. Add it to the engine's list after the characters. */
+export const fxPresenter: Presenter = fx;
+/** Lights the effects ask for, as data; `frame` has already put them into `View.lights`. */
+export const fxLights = fx.lights;
+/** Numbers for the overlay. */
+export const fxStats = { get flames() { return fx.parts?.flames ?? 0; }, get floor() { return fx.decals?.count ?? 0; }, get arcs() { return fx.arcs?.count ?? 0; } };
