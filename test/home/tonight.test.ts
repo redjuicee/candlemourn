@@ -7,7 +7,7 @@ import { Health, Transform } from '../../src/game/components.ts';
 import { DROPS } from '../../src/game/data/items.ts';
 import { SaveTrouble, type Game } from '../../src/game/game.ts';
 import { ModelId, Rarity } from '../../src/game/ids.ts';
-import { applySave, SAVE_KEY, SPARE_KEY, nextNight, readSave, toSave, type Save } from '../../src/game/save.ts';
+import { applySave, SAVE_KEY, SPARE_KEY, nextNight, readSave, toSave, type Save, SAVE_VERSION } from '../../src/game/save.ts';
 import { dropLoot } from '../../src/game/systems/loot.ts';
 import { loadRig } from '../bot/rig.ts';
 import { everything, home, thing } from './util.ts';
@@ -81,7 +81,7 @@ test('kept at once when she goes out, a little later for anything else', () => {
 
 test('a save that can not be written is told, one of a newer version is left alone, and the spare is there when the first is spoilt', () => {
   store.clear(); room.full = true; const a = home(1).g; goIn(a); assert.equal(a.home.saveFailed, SaveTrouble.Full); room.full = false;
-  const newer = JSON.stringify({ ...toSave(a), v: 3, pennies: 77, more: 1 }); store.set(SAVE_KEY, newer); const kept = load(false)!; assert.equal(kept.pennies, 77);
+  const newer = JSON.stringify({ ...toSave(a), v: SAVE_VERSION + 1, pennies: 77, more: 1 }); store.set(SAVE_KEY, newer); const kept = load(false)!; assert.equal(kept.pennies, 77);
   const b = home(1, kept).g, k = goIn(b); b.ps.pennies = 5; k.now(); assert.equal(store.get(SAVE_KEY), newer); assert.equal(b.home.saveFailed, SaveTrouble.Newer);
   store.clear(); b.ps.pennies = 61; store.set(SAVE_KEY, JSON.stringify(toSave(b))); load(false); store.set(SAVE_KEY, '{"v":1,"pen'); assert.equal(load(false)!.pennies, 61); assert.equal(readSave(store.get(SPARE_KEY))!.pennies, 61);
   assert.equal(load(true), null);

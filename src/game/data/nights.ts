@@ -1,0 +1,60 @@
+/**
+ * More nights (docs/NIGHTS.md): the ids and numbers of kindnesses, of what the well-remembered do, of the conditions on the notices and
+ * of what those pay. Words are in game/words/nights.ts, under the same ids. The order of each list is kept in saves: add at the end.
+ */
+
+/** Given at the lamps. The first 36 are for everybody, then six for each class in the order of ClassId. */
+export const KINDNESS_IDS = [
+  'bread', 'coat', 'socks', 'oil', 'wick', 'whetstone', 'second', 'steady', 'evening', 'headstart', 'flask', 'eye',
+  'chestnuts', 'thread', 'cobbles', 'milk', 'elbows', 'saidTwice', 'chair', 'smallLights', 'window', 'dog', 'nettles', 'firstFree', 'soup',
+  'nothingToLose', 'fullStomach', 'roomful', 'twoOfYou', 'armsLength', 'bigOnes', 'kindWord', 'change', 'stairs', 'twoCups', 'oneMoreLog',
+  'bothSides', 'boxOfThree', 'longerChain', 'rowOfCandles', 'gently', 'morning',
+  'bothEnds', 'fullCircles', 'heavierBell', 'itCarries', 'oneForLuck', 'throughTheWall',
+  'widerSpade', 'roomForTwo', 'familyStone', 'bothWays', 'goodSoil', 'digAgain',
+  'strongYear', 'wetLeaves', 'threeSkeps', 'comb', 'wholeRow', 'longLiveHer',
+  'sundayBest', 'andYourSister', 'pairOfHorses', 'shoulders', 'andAgain', 'theyStayed',
+] as const;
+export type KindnessId = (typeof KINDNESS_IDS)[number];
+export const KINDNESS_COUNT = KINDNESS_IDS.length;
+export const SHARED_KINDNESSES = 36, CLASS_KINDNESSES = 6;
+/** Index of each, for `g.run.gifts[Kind.bread]`. */
+export const Kind = Object.fromEntries(KINDNESS_IDS.map((id, i) => [id, i])) as Readonly<Record<KindnessId, number>>;
+/** ClassId of the only one it is for, or -1. */
+export const kindFor = (k: number) => (k < SHARED_KINDNESSES ? -1 : Math.floor((k - SHARED_KINDNESSES) / CLASS_KINDNESSES));
+/** How often each may be taken in one go. Those not named: once. */
+const MOST: Partial<Record<KindnessId, number>> = { bread: 3, coat: 2, socks: 2, oil: 2, wick: 2, whetstone: 3, second: 3, steady: 2, evening: 2, headstart: 2, flask: 2, eye: 2, chestnuts: 3, thread: 2, cobbles: 2, smallLights: 2, window: 3, dog: 2, firstFree: 2, soup: 3, bigOnes: 2 };
+export const KINDNESS_MOST: readonly number[] = KINDNESS_IDS.map((id) => MOST[id] ?? 1);
+
+/** Every number a kindness's line speaks of. Per one taken, unless it says otherwise. */
+export const KINDNESS = {
+  /** Dishes: how many, how far from the lamp, seen from, taken by standing within `take` for `hold` seconds with nobody awake within `peace`. */
+  dishes: { many: 3, ring: 2.1, seen: 7, take: 0.75, hold: 0.7, peace: 5 },
+  bread: { health: 40 }, coat: { less: 0.2 }, socks: { speed: 0.14 }, oil: { flame: 40, light: 0.25 }, wick: { more: 0.5 },
+  whetstone: { more: 0.33 }, second: { more: 0.4 }, steady: { more: 0.33 }, evening: { sooner: 0.33 }, headstart: { charges: 1 }, flask: { more: 2, heals: 0.25 }, eye: { critical: 15 },
+  chestnuts: { damage: 16, radius: 2.4 }, thread: { every: 5, others: 3, reach: 5, share: 0.7 }, cobbles: { dps: 9, life: 3, radius: 0.7, every: 0.35 }, milk: { slow: 0.66, seconds: 1.2 },
+  elbows: { stun: 0.9, push: 7, reach: 1.4 }, saidTwice: { every: 4, after: 0.4, share: 0.8 }, chair: { seconds: 2.2, reach: 9 },
+  smallLights: { lights: 3, radius: 1.9, dps: 14, turn: 2.4 }, window: { every: 2, damage: 24, reach: 9 }, dog: { damage: 11, hp: 90, back: 12 },
+  nettles: { damage: 18 }, firstFree: { every: 8 }, soup: { every: 10, health: 8 },
+  nothingToLose: { under: 0.33, more: 0.5 }, fullStomach: { over: 0.95, more: 0.33 }, roomful: { each: 0.03, most: 0.45, reach: 5 }, twoOfYou: { more: 0.5, reach: 6 },
+  armsLength: { over: 6, more: 0.33 }, bigOnes: { more: 0.33 }, kindWord: { under: 0.15 }, change: { times: 2 }, stairs: { finds: 3, cherished: 1 }, twoCups: { more: 1 }, oneMoreLog: { health: 0.5, peace: 2 },
+} as const;
+
+/** What the well-remembered do (docs/NIGHTS.md, 2). 0 is nothing. */
+export const TRAIT_IDS = ['none', 'plates', 'twice', 'stove', 'cold', 'backDoor', 'lookedAfter', 'twins', 'toldNot', 'late', 'knewAll', 'letGo', 'temper'] as const;
+export type TraitId = (typeof TRAIT_IDS)[number];
+export const Trait = Object.fromEntries(TRAIT_IDS.map((id, i) => [id, i])) as Readonly<Record<TraitId, number>>;
+
+/** Conditions on a notice, and how many candles heavy each is. */
+export const CONDITION_IDS = ['dogs', 'noMoon', 'again', 'warm', 'lampsUnwell', 'shortOfOil', 'anybody', 'midnight', 'bigFamily', 'outing', 'coffee', 'thinSkin', 'nobody', 'onceOnly', 'fog', 'quiet'] as const;
+export type ConditionId = (typeof CONDITION_IDS)[number];
+export const Condition = Object.fromEntries(CONDITION_IDS.map((id, i) => [id, i])) as Readonly<Record<ConditionId, number>>;
+export const CONDITION_WEIGHT: readonly number[] = [1, 2, 2, 1, 2, 2, 3, 2, 2, 2, 2, 3, 2, 3, 1, 1];
+
+/** What a notice pays, and the least weight it is offered for. */
+export const PAY_IDS = ['pennies', 'finds', 'years', 'twoAtLamps', 'cherished', 'strengthened'] as const;
+export type PayId = (typeof PAY_IDS)[number];
+export const PAY_FROM: readonly number[] = [1, 1, 1, 1, 2, 2];
+export const NOTICES = { many: 3, pennies: 260, finds: 4, years: 1.5 } as const;
+
+/** Sitting up: stubs of candle one starts with, what each candle put out adds to pennies and to the levels of what is found, and how the dead grow after NIGHT.last, a night. */
+export const SITTING = { stubs: 3, pennies: 0.25, items: 1, beyond: { hp: 0.12, damage: 0.08 } } as const;

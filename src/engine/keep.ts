@@ -1,6 +1,7 @@
+import { nextArea } from '../game/areas.ts';
 import { SaveTrouble, type Game } from '../game/game.ts';
 import { canChangeHere, changedSave, changeHere } from '../game/coats.ts';
-import { nextNight, nobodyYet, readSave, SAVE_KEY, SAVE_VERSION, SPARE_KEY, toSave, versionOf, type Save } from '../game/save.ts';
+import { deeper, nextNight, nobodyYet, readSave, SAVE_KEY, SAVE_VERSION, SPARE_KEY, toSave, versionOf, type Save } from '../game/save.ts';
 
 /**
  * Where a night is kept between visits: one text in this browser's own storage, and beside it the last one that could be
@@ -78,7 +79,8 @@ export class Keeper {
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.now(); });
     // "The same night again": kept with the night itself, so that it stays this night however often the page is opened.
     g.commands.restart = () => { if (g.home.nightsDone >= g.home.night) g.home.repeat = true; this.now(); again(false); };
-    g.commands.nextNight = () => { if (leaving) return; this.write(nextNight(toSave(g))); again(true); };
+    g.commands.nextNight = (i) => { if (leaving) return; this.write(nextNight(toSave(g), i === undefined ? null : g.home.board[i] ?? null)); again(true); };
+    g.commands.goDown = () => { if (leaving) return; this.write(deeper(toSave(g), nextArea(g), g.ps.level, g.ps.xp)); again(true); };
   }
   private inside = false;
   /** She goes in: from now on this tab is the one that keeps the night. If another went further since this page was opened, begin from there: false, the page is on its way. */

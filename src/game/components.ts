@@ -37,6 +37,9 @@ export const Zone = component('Zone', { skill: 'u8', side: 'u8', owner: 'i32', r
 /** An item lying on the floor. item: index into PlayerState.world items (see game/loot). age in seconds. */
 export const Loot = component('Loot', { item: 'i32', rarity: 'u8', slot: 'u8', age: 'f32' });
 
+/** One of the well-remembered (docs/NIGHTS.md, 2). trait, trait2: Trait in data/nights.ts, 0 for none. name: index into FINISHED. at, n: private to systems/elites.ts. */
+export const Elite = component('Elite', { trait: 'u8', trait2: 'u8', name: 'i32', at: 'f32', n: 'f32' });
+
 /** One of the people of the Late House: their NpcId. They have a Transform, a Model and an Anim, and nothing that can be hurt. */
 export const Folk = component('Folk', { npc: 'u8' });
 

@@ -76,6 +76,27 @@ export interface LevelState {
   state: 'playing' | 'dead' | 'naming' | 'ended';
 }
 
+/** One dish by a lamp, with a kindness on it: `kind` is an index into KINDNESS_IDS. `by`: the vigil lamp, -1 the first stair. held: 0..1 while she stands by it. */
+export interface Offer { x: number; z: number; kind: number; by: number; held: number }
+/** A piece of paper on the board: AreaId, Condition, index into PAY_IDS, the slot it means (or -1), and the pennies it pays (or 0). */
+export interface Notice { area: number; condition: number; pay: number; slot: number; pennies: number }
+/** What belongs to tonight, or to the whole sitting (docs/NIGHTS.md). Kept in the save, so a reload loses nothing. */
+export interface RunState {
+  area: number;
+  /** What was taken from the board, or null for a plain night. */
+  notice: Notice | null;
+  /** How many of each kindness she has, by index into KINDNESS_IDS, and in which order they came. Change them through `give` in systems/kindness.ts. */
+  gifts: Uint8Array; order: number[];
+  /** The dishes standing there now, how many of them may still be taken, and which lamps (bit 0..2, bit 3 for the first stair) have set out theirs. */
+  offers: Offer[]; takes: number; offered: number;
+  /** Bumped whenever gifts or offers change. */
+  version: number;
+  /** Candles put out in this sitting before this one; 0 for an ordinary night. Stubs left. */
+  depth: number; stubs: number;
+  /** Sitting: the level she came down with, and its progress. */
+  level: number; xp: number;
+}
+
 /** The Late House and everything that outlives a night. See docs/HOME.md. */
 export interface HomeState {
   /** 1 for the first night. */
@@ -100,6 +121,16 @@ export interface HomeState {
   repeat: boolean;
   /** What this night has given so far, also before the page was opened again: starting the night over is no way to be paid twice. */
   tonight: Tonight;
+  /** Three pieces of paper for the night after this one; made by systems/notices.ts, empty on the first night. */
+  board: Notice[];
+  /** How often each place's candle has been put out, by AreaId, by all of them together. */
+  candles: number[];
+  /** Longest sitting of the one who is out. */
+  longest: number;
+  /** Years in the trade of the one who is out (docs/NIGHTS.md, 5): what has been earned, and the points spent on each knack. */
+  trade: { earned: number; knacks: Uint8Array };
+  /** The register, for everybody together: numbers and finished deeds by id. */
+  register: { counts: Record<string, number>; deeds: string[] };
   /** Everybody who is not out tonight, by ClassId, as the save keeps them (OwnSave in save.ts). Nothing in the game looks inside. */
   others: (OwnSave | null)[];
   /** Bumped when something worth saving changed; `saveAtOnce` when it must not wait for the next round. */
@@ -128,8 +159,12 @@ export interface Tonight {
 export interface Commands { equip(bagIndex: number, uid?: number): void; drop(bagIndex: number, uid?: number): void; respawn(): void; finishCandle(): void;
   /** The same night from the first stair. */
   restart(): void;
-  /** After the candle is out: the next, heavier night. */
-  nextNight(): void;
+  /** After the candle is out: the next, heavier night, with notice `index` of the board, or a plain one. */
+  nextNight(index?: number): void;
+  /** After the candle is out: on down the next stair, with everything kept. */
+  goDown(): void;
+  /** Takes the kindness on dish `index`. */
+  takeKindness(index: number): void;
   /** Takes off what is worn in a slot, into the bag. */
   takeOff(slot: number, uid?: number): void;
   buy(npc: number, index: number, uid?: number, price?: number): void; buyBack(index: number, uid?: number, price?: number): void;
@@ -151,7 +186,7 @@ export interface Game {
   input: InputState;
   /** The Mourner's entity id. */
   player: number;
-  ps: PlayerState; level: LevelState; home: HomeState; commands: Commands;
+  ps: PlayerState; level: LevelState; home: HomeState; run: RunState; commands: Commands;
   /** Scales the simulation step for hit-stop; 1 is normal. Recovers by itself. */
   hitStop: number;
   /** Seconds of hit-stop left. Combat sets it through `hitStop()` in systems/combat.ts and Simulation.step runs it down, so it is the same headless and in the browser. */

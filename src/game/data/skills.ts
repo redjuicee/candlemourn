@@ -28,6 +28,8 @@ export const PLAYER = {
    * begins, Snuff in the middle of it, Vigil early in the second, Dawnfall at the door of the third, level 6 in its big fight.
    */
   xpNext: [60, 170, 290, 380, 700],
+  /** In a sitting (docs/NIGHTS.md, 4) she goes on past levelMax: this many levels for each candle put out, and each step longer by this. */
+  deeper: { levels: 3, xp: 900, more: 220 },
   /** Health given back by a level-up, as a share of the maximum. */
   levelHeal: 0.35,
   critChance: 0.05, critDamage: 2.2,
@@ -36,6 +38,11 @@ export const PLAYER = {
   /** A hit that takes at least this share of health shakes the screen. */
   hurtShake: 0.08,
 } as const;
+
+/** Experience from this level to the next. */
+export const xpFor = (level: number) => PLAYER.xpNext[level - 1] ?? PLAYER.deeper.xp + PLAYER.deeper.more * (level - PLAYER.levelMax);
+/** The level nobody gets past, by candles put out in this sitting. */
+export const levelCap = (depth: number) => PLAYER.levelMax + PLAYER.deeper.levels * depth;
 
 /** The level at which each place on the bar opens (Bar in ids.ts), the same for every class. */
 export const OPENS_AT = [1, 1, 2, 3, 4, 5, 1, 1] as const;

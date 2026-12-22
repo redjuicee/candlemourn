@@ -6,7 +6,7 @@ import { PENNIES, TOP_ITEM_LEVEL } from '../../src/game/data/home.ts';
 import { Where, type Item } from '../../src/game/game.ts';
 import { NpcId, Rarity } from '../../src/game/ids.ts';
 import { mostOf } from '../../src/game/keepsakes.ts';
-import { nextNight, readSave, toSave, type Save } from '../../src/game/save.ts';
+import { deeper, newSave, nextNight, readSave, toSave, type Save } from '../../src/game/save.ts';
 import { everything, fillWorn, home, thing } from './util.ts';
 
 /** A game with a bit of everything in it. */
@@ -69,4 +69,15 @@ test('no text at all, and any rubbish, gives null or a save that plays; it never
     if (n % 20 === 1) { const { g, step } = home(n, s); step(3); played++; for (const it of everything(g)) assert.ok(it.score > 0 && it.score < 400 && it.affixes.every((a) => a.value > 0 && Number.isFinite(a.value) && !a.text.includes('#')) && it.rarity <= Rarity.Cherished, JSON.stringify(it)); assert.ok(g.ps.pennies >= 0 && g.ps.pennies <= PENNIES.most && Number.isInteger(g.ps.pennies)); }
   }
   assert.ok(read > 2000 && played > 100, `${read} ${played}`);
+});
+
+test('version 2 reads whole, and whoever finished nights has put out the abbey\'s candle that often', () => {
+  const s2 = { ...newSave(2), v: 2, night: 4, nightsDone: 3, pennies: 12 } as Record<string, unknown>; for (const k of ['run', 'board', 'longest', 'trade', 'candles', 'register']) delete s2[k];
+  const s = readSave(JSON.stringify(s2))!; assert.deepEqual(s.candles, [3, 0, 0]); assert.equal(s.pennies, 12); assert.equal(s.run.stubs, 3); assert.deepEqual(s.run.gifts, []);
+});
+test('a sitting is kept: kindnesses, stubs, level; and what could not have been taken is not', () => {
+  const run = { area: 0, notice: { area: 0, condition: 3, pay: 0, slot: -1, pennies: 260 }, gifts: ['bread', 'bread', 'bread', 'bread', 'dog', 'bothSides', 'nonsense'], offered: 5, depth: 2, stubs: 1, level: 9, xp: 40 };
+  const s = readSave(JSON.stringify({ ...newSave(1), run }))!; assert.deepEqual(s.run.gifts, ['bread', 'bread', 'bread', 'dog'], 'three of a kind at most, and nothing of the Mourner\'s for the Ringer');
+  const n = deeper(s, 0, 10, 5.5); assert.deepEqual([n.run.depth, n.run.level, n.run.xp, n.run.offered, n.run.gifts.length, n.night], [3, 10, 5, 0, 4, 2]);
+  assert.deepEqual(nextNight(s).run.gifts, []);
 });

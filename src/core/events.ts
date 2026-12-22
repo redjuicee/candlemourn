@@ -72,6 +72,18 @@ export const Ev = {
   Talk: 31,
   /** Her loose things fell (c 0), were fetched (c 1) or are gone for good (c 2); v: how many, x/z */
   Bundle: 32,
+  /** Dishes were set out (docs/NIGHTS.md). c: how many, b: vigil lamp or -1, x/z: the middle */
+  Offered: 33,
+  /** She took a kindness. c: its index in KINDNESS_IDS, b: how many of it she has now, x/z: the dish */
+  Kindness: 34,
+  /** Something a kindness does by itself, for what is seen and heard. c: its index, a: who it is done to or -1, x/y/z, dx/dz, v: radius or reach */
+  Kind: 35,
+  /** One of the well-remembered is there. a: who, c: Trait, b: second Trait or 0 */
+  Remembered: 36,
+  /** What a trait does, for what is seen and heard. a: who, c: Trait, x/z, dx/dz, v: radius, w: seconds until it lands */
+  TraitDone: 37,
+  /** A stub of candle burned down (docs/NIGHTS.md, 4). c: how many are left */
+  Stub: 38,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

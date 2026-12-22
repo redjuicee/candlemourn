@@ -140,3 +140,12 @@ test('scenes use real pieces, real inscriptions and stay in their footprint', ()
     }
   }
 });
+
+test('more nights: every kindness, trait, condition and pay has its words, and they fit', async () => {
+  const d = await import('../src/game/data/nights.ts'), w = await import('../src/game/words/nights.ts');
+  assert.deepEqual(Object.keys(w.KINDNESSES), [...d.KINDNESS_IDS]); assert.deepEqual(Object.keys(w.TRAITS), [...d.TRAIT_IDS]); assert.deepEqual(Object.keys(w.CONDITIONS), [...d.CONDITION_IDS]); assert.deepEqual(Object.keys(w.PAYS), [...d.PAY_IDS]);
+  assert.equal(d.KINDNESS_COUNT, d.SHARED_KINDNESSES + 5 * d.CLASS_KINDNESSES); assert.equal(d.CONDITION_WEIGHT.length, d.CONDITION_IDS.length);
+  for (const k of Object.values(w.KINDNESSES)) { assert.ok(k.name.length <= 28, k.name); assert.ok(k.line.length <= 60, k.line); assert.ok(k.from.length <= 60, k.from); }
+  for (const c of Object.values(w.CONDITIONS)) assert.ok(c.line.length <= 60, c.line);
+  assert.ok(!/[\u2013\u2014]/.test(JSON.stringify(w)), 'a dash');
+});
