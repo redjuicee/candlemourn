@@ -172,3 +172,12 @@ Main 2ee98c0, before the Weir and the trade. `tries.ts` plays the same fifth nig
 - **Kindnesses.** Taken once, Small Lights, Two of You and Somebody at the Window shorten a night by 11 to 16% and Osmer by 13 to 19%; the other good ones by 5 to 8%. No pair does more than its two parts. Two Cups gives nothing: a pick now for one more at the next lamp. For a careless player the coat, bread, flask, First One Free and soup cut the times she goes out by half or more.
 - **Notices.** Thin Skin makes the night a fifth shorter for anybody who dodges. Back by Midnight has no upper end: started early, three careless nights of twelve never finished. Short of Oil, Unwell Lamps and Big Family cost the average player nothing; Keep Your Voice Down and the dogs cost more than their one candle.
 - **The well-remembered.** No blow over 10% of health without half a second's warning. The one who left the stove on costs two to four times the health of any other, and is still rarely the end of anybody.
+
+## The Weir, the trade and the register
+
+Main f1d9eb8, points spent at random, six nights, 8 seeds, all five classes; then sittings after a third night, 4 seeds. `--set PLAY.weir=1` sends her to the Weir from the second night on, `PLAY.board=1` has her take a notice, `PLAY.deeds=0.5` halves what deeds pay.
+
+- **Later nights had gone soft**: at the Weir a careless player went out 0.03 times a night, and Hester lasted 43 to 81 seconds. With `NIGHT` .38 health, .46 damage, .28 and .28 for the bosses, and 7600 health for Hester, both bosses take 60 to 108 seconds, careless players go out up to 0.75 times a night (the Bidder 1.5 on the sixth), others hardly ever, and all 720 nights finish.
+- **Fair**: no blow over 10% of health without half a second's warning in about 1,900 nights at the Weir.
+- **Sittings** through both places: an average player lasts 6 to 7.5 candles, 45 to 54 minutes; a good one 7 to 13, 44 to 103.
+- **Pennies**: deeds bring 59% of what is found on the first night and 25% on the sixth, and everything is strengthened to the end by then. At half pay 41 and 16%, and it takes a night or two longer. A first step at 130 pennies with half pay gives back the pace from before there were deeds.
