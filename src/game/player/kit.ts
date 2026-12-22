@@ -57,6 +57,8 @@ export interface Kit {
   /** Every step of the game while she is up, before orders are read and after she has acted: for what lasts longer than an action. */
   before?(g: Game, dt: number): void;
   after?(g: Game, dt: number): void;
+  /** She has fallen: every step until she gets up, when `reset` comes. Whatever would go on by itself has to be told to stop. */
+  down?(g: Game, dt: number): void;
   /** One of her shots has hit `target` (it may be finished), one of her waves (addWave) has. */
   shotHit?(g: Game, shot: number, target: number): void;
   waveHit?(g: Game, skill: number, target: number): void;

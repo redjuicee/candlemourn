@@ -4,8 +4,8 @@ import { Fighter, Health } from '../../src/game/components.ts';
 import { ALL, Bot } from './bot.ts';
 import { arena, post, press, spawnTallowed, tap } from './arena.ts';
 
-export function fight(level: number, count: number, seed: number, care = 0.7, use: ReadonlySet<number> = ALL, enemyLevel = level) {
-  const { s, g, p } = arena(level, seed), bot = new Bot(g, { care, use });
+export function fight(level: number, count: number, seed: number, care = 0.7, use: ReadonlySet<number> = ALL, enemyLevel = level, cls = 0) {
+  const { s, g, p } = arena(level, seed, undefined, cls), bot = new Bot(g, { care, use });
   g.ps.xp = -1e9;
   for (let i = 0; i < count; i++) { const a = (i / count) * Math.PI * 2, d = 7 + (i % 4) * 1.6; spawnTallowed(g, 20 + Math.sin(a) * d, 20 + Math.cos(a) * d, enemyLevel); }
   let low = 1;

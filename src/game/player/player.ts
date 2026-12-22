@@ -60,7 +60,7 @@ export const playerSystem: System = {
     if (e < 0) return;
     readNews(g);
     const { ps } = g;
-    if (ps.dead) { P.wasDead = true; Motion.vx[e] = 0; Motion.vz[e] = 0; return; }
+    if (ps.dead) { P.wasDead = true; Motion.vx[e] = 0; Motion.vz[e] = 0; kit.down?.(g, dt); return; }
     if (P.wasDead) { resetPlayerState(g); Motion.ghost[e] = 0; play(e, Clip.idle, 1, 0.1, true, true); }
     resources(g, dt);
     kit.before?.(g, dt);
