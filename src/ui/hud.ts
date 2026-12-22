@@ -200,7 +200,7 @@ export class Hud {
     this.edge = h('div', 'edge');
     const hurt = h('div', 'edge hurt');
     const crowd = h('p', 'crowd'); this.crowd = new Txt(crowd);
-    root.append(this.edge, hurt, this.el); this.el.append(crowd);
+    root.append(this.edge, hurt, this.el, crowd);
     this.said = ready(crowd, [{ opacity: 0 }, { opacity: 1, offset: 0.12, easing: 'linear' }, { opacity: 1, offset: 0.72 }, { opacity: 0 }], { duration: 3400 });
     this.ails = new Ails(this.el);
     this.level = new Txt(level); this.xp = new Scale(xp, 'x'); this.pennies = new Txt(pennies);
