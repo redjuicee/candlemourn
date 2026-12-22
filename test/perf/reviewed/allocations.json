@@ -14,5 +14,21 @@
   {"file": "src/ui/words.ts", "fn": "opening", "why": "the first words, once a run"},
   {"file": "src/world/client.ts", "fn": "setGate", "why": "two gates, a few times a run"},
   {"file": "src/engine/gridnav.ts", "fn": "setGate", "why": "two gates, a few times a run"},
-  {"file": "src/game/player/state.ts", "fn": "resetPlayerState", "why": "once a run"}
+  {"file": "src/game/player/state.ts", "fn": "resetPlayerState", "why": "once a run"},
+  {"file": "src/engine/quality.ts", "fn": "tooMuch", "why": "at most once, after ten seconds of being too slow"},
+  {"file": "src/ui/atlas.ts", "fn": "put", "why": "when a label gets an item of another slot, or a page opens"},
+  {"file": "src/ui/dom.ts", "fn": "num", "why": "each number once, then kept"},
+  {"file": "src/ui/dom.ts", "fn": "to", "why": "only in browsers without typed styles"},
+  {"file": "src/ui/panel.ts", "fn": "frame", "why": "only when the keepsakes change"},
+  {"file": "src/ui/panel.ts", "fn": "fill", "why": "only when the keepsakes change"},
+  {"file": "src/ui/panel.ts", "fn": "slot", "why": "only when the keepsakes change"},
+  {"file": "src/ui/scenes.ts", "fn": "frame", "why": "the death, naming and last pages: a moment each, with no fight going on"},
+  {"file": "src/ui/scenes.ts", "fn": "tick", "why": "the title page, before the game starts"},
+  {"file": "src/ui/settings.ts", "fn": "store", "why": "once for each hint in a lifetime"},
+  {"file": "src/ui/words.ts", "fn": "say", "why": "a notice, a few times a room"},
+  {"file": "src/ui/words.ts", "fn": "frame", "why": "a newly learned skill, seven times a run"},
+  {"file": "src/ui/world.ts", "fn": "widthOf", "why": "each name once, then kept"},
+  {"file": "src/ui/world.ts", "code": "g.world.query(Loot, Transform)", "why": "only when a new game brings a new world"},
+  {"file": "src/engine/input.ts", "code": "g.world.query(Fighter, Model)", "why": "once, on the first frame"},
+  {"file": "src/engine/input.ts", "code": "g.world.query(Loot, Transform)", "why": "once, on the first frame"}
 ]
