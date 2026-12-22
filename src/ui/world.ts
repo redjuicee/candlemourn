@@ -199,7 +199,7 @@ class LootLabels {
 
   /** One label of each kind stands there while the loading screen is up: letters, slot mark and frame are ready before the first thing falls. */
   rehearse(on: boolean) {
-    for (let r = 0; r < 3; r++) { const l = this.labels[r]!; if (!on) { l.hide(); continue; } l.show(0, { slot: r } as Item, UI.keepsakes, r, r === 1, widthOf(UI.keepsakes, r === 2)); l.spot.to(200 + r * 240, 200); }
+    for (let r = 0; r < 4; r++) { const l = this.labels[r]!; if (!on) { l.hide(); continue; } l.show(0, { slot: r } as Item, UI.keepsakes, r, r === 1, widthOf(UI.keepsakes, r >= 2)); l.spot.to(200 + r * 240, 200); }
     if (!on) for (const l of this.labels) l.item = null;
   }
 

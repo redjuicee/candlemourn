@@ -1,4 +1,4 @@
-import { NIGHT } from '../../src/game/data/home.ts';
+import { longRoad, NIGHT } from '../../src/game/data/home.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
@@ -46,9 +46,9 @@ test('in the Keeping it lies outside the last door', () => {
 
 test('later nights: more health, harder blows, better things', () => {
   for (const night of [1, 5, 8, 30]) {
-    const { g } = home(), k = Math.min(night, 8) - 1; g.home.night = night;
-    const e = spawnEnemy(g, ModelId.Tollman, 10, 10, 0, -1, 'idle', 1); assert.ok(Math.abs(Health.max[e]! - hpAt(ModelId.Tollman, 1) * (1 + NIGHT.hp * k)) < 0.01); assert.equal(Health.hp[e], Health.max[e]); assert.ok(Math.abs(Fighter.power[e]! - (1 + NIGHT.damage * k)) < 1e-5);
-    const o = spawnOsmer(g, 20, 10); assert.ok(Math.abs(Health.max[o]! - OSMER_STATS.hp * (1 + NIGHT.osmerHp * k)) < 0.01); assert.ok(Math.abs(Fighter.power[o]! - (1 + NIGHT.osmerDamage * k)) < 1e-5); 
+    const { g } = home(), k = Math.min(night, 8) - 1, on = longRoad(night), L = NIGHT.long; g.home.night = night;
+    const e = spawnEnemy(g, ModelId.Tollman, 10, 10, 0, -1, 'idle', 1); assert.ok(Math.abs(Health.max[e]! - hpAt(ModelId.Tollman, 1) * (1 + NIGHT.hp * k) * (1 + L.hp * on)) < 0.01); assert.equal(Health.hp[e], Health.max[e]); assert.ok(Math.abs(Fighter.power[e]! - (1 + NIGHT.damage * k) * (1 + L.damage * on)) < 1e-5);
+    const o = spawnOsmer(g, 20, 10); assert.ok(Math.abs(Health.max[o]! - OSMER_STATS.hp * (1 + NIGHT.osmerHp * k) * (1 + L.boss * on)) < 0.01); assert.ok(Math.abs(Fighter.power[o]! - (1 + NIGHT.osmerDamage * k) * (1 + L.damage * on)) < 1e-5); 
     dropLoot(g, 20, 20, 8, Rarity.Kept); assert.equal(g.ps.floorItems.find((i) => i)!.level, 8 + k);
   }
   assert.ok(Transform.x.length > 0);

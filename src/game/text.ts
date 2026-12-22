@@ -1236,6 +1236,7 @@ export const UI = {
   rarityPlain: 'plain',
   rarityKept: 'kept',
   rarityCherished: 'cherished',
+  rarityBeloved: 'beloved',
   wearing: 'Wearing',
   wear: 'Wear it',
   leave: 'Leave it',

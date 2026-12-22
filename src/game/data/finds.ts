@@ -5,6 +5,7 @@
  * What is worn is kept as how much it is worth, by Find: 0 not worn, 1 cherished, more when it is beloved or when all four of
  * somebody's things are worn. `worth(ps, Find.x)` is as cheap as `hasEffect`, and every number below is multiplied by it.
  */
+import { Kind, type KindnessId } from './nights.ts';
 import type { PlayerState } from '../game.ts';
 import type { AffixId } from '../text.ts';
 
@@ -71,3 +72,10 @@ export const FIND = {
   ofTasker: { every: 10, most: 30 },
   ofPellow: { share: 0.6, reach: 5 },
 } as const;
+
+/** Which kindness each looks and sounds like (Ev.Find), for fx and audio; those that are not here make no show of themselves. */
+export const LIKE: Partial<Record<FindId, KindnessId>> = {
+  washday: 'chestnuts', crowdIn: 'elbows', ofVoss: 'soup', ofThorpe: 'chestnuts', atTheDoor: 'window', ofSlate: 'nettles', grip: 'elbows', fallsOn: 'thread', ofPellow: 'thread', goodMiss: 'firstFree', ofTasker: 'saidTwice', dryFeet: 'milk',
+};
+/** The same by Find, as an index into KINDNESS_IDS, or -1. */
+export const LIKE_KIND = Int16Array.from(FIND_IDS, (id) => { const k = LIKE[id]; return k ? Kind[k] : -1; });

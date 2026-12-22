@@ -2,7 +2,7 @@
  * The painted pictures: keepsakes, skills, slot marks (docs/ICONS.md). One sheet, loaded and decoded
  * behind the loading bar; after that every picture is an element with a background position.
  */
-import { CHERISHED, findItem, ITEMS } from '../game/text.ts';
+import { BELONGINGS, CHERISHED, findItem, ITEMS } from '../game/text.ts';
 import type { Item } from '../game/game.ts';
 import { h } from './dom.ts';
 import { forgeLook } from './look/smithy.ts';
@@ -42,10 +42,12 @@ function put(el: HTMLElement, cell: Cell | undefined) {
 
 /** An item carries its base's own line, and no two bases share one. */
 const byLine = new Map<string, string>();
-for (const i of [...ITEMS, ...CHERISHED]) byLine.set(i.flavour, i.id);
+for (const i of [...ITEMS, ...CHERISHED, ...BELONGINGS]) byLine.set(i.flavour, i.id);
+/** Its own picture, or that of the thing it shares one with. */
+const pictured = (id: string) => atlas?.keepsakes[id] ?? atlas?.keepsakes[findItem(id)?.pic ?? ''];
 
 export const skillPicture = (id: string) => put(h('i', 'pic'), atlas?.skills[id]);
-export const keepsakePicture = (it: Item) => put(h('i', 'pic'), atlas?.keepsakes[it.base || (byLine.get(it.line) ?? '')] ?? atlas?.keepsakes[findItem(it.base)?.pic ?? '']);
+export const keepsakePicture = (it: Item) => put(h('i', 'pic'), pictured(it.base || (byLine.get(it.line) ?? '')));
 const SLOTS = ['snuffer', 'shroud', 'lantern', 'ring', 'hood', 'gloves', 'boots', 'brooch'] as const;
 /** One flat shape in the colour of the text, for empty places and small sizes. */
 export const slotMark = () => h('i', 'mark');

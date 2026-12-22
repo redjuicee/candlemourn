@@ -8,6 +8,7 @@
  *
  * `uiPresenter` is an ordinary Presenter. See shell.ts for what the main loop has to respect.
  */
+import { FINDS_UI } from '../game/words/finds.ts';
 import type { Presenter, View } from '../engine/view.ts';
 import type { Game, Item } from '../game/game.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
@@ -230,10 +231,11 @@ class Interface implements Presenter {
       }
       case Ev.Remembered: this.names.rich(g, a); break;
       case Ev.Deed: {
-        const d = DEEDS[c]; if (!d) break; const { pay } = d;
+        const d = DEEDS[c]; if (!d) break; const { pay } = d; // alloc-ok: when a deed is done
         this.notices.say(DEEDS_TEXT[d.row.id]!.name, typeof pay === 'number' ? DEED_SAID.pennies.replace('#', String(pay)) : pay === 'point' ? DEED_SAID.point : pay === 'thing' ? DEED_SAID.thing : DEED_SAID.opens.replace('~', KINDNESSES[pay.opens].name), 'deed'); break;
       }
-      case Ev.Year: this.notices.say('', c === 2 ? TRADE_UI.yearOne : TRADE_UI.yearMore.replace('#', String(c - 1)), 'aside'); this.hints.want('trade'); break;
+      case Ev.Year: this.notices.say('', c === 2 ? TRADE_UI.yearOne : TRADE_UI.yearMore.replace('#', String(c - 1)), 'aside'); this.hints.want('trade'); break; // alloc-ok: when a year begins
+      case Ev.Fond: { const it = g.ps.equipped[e.b[i]!]; if (it) this.notices.say(it.name, FINDS_UI.remembers.replace('#', String(it.count)), 'kindly'); break; } // alloc-ok: once in a hundred of the dead
       case Ev.Stub: if (c > 0) this.notices.say('', NIGHTS_UI.stub[Math.min(2, c - 1)]!, 'aside'); break;
       default: if (type === SPEAK) this.speech.say(c, -1);
     }

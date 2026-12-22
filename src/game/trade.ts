@@ -45,7 +45,7 @@ const allOf = (g: Game) => pointsFor(g.home.trade.earned, g.home.register.counts
 export interface Points { all: number; spent: number; free: number }
 export function points(g: Game): Points {
   const all = allOf(g), spent = spentOn(g.home.trade.knacks);
-  return { all, spent, free: Math.max(0, all - spent) };
+  return { all, spent, free: Math.max(0, all - spent) }; // alloc-ok: a page, or when a point comes or goes
 }
 
 export { knack };
