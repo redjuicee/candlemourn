@@ -192,3 +192,7 @@ Main 40304e5, nights 1 to 8 going abbey, Weir, Field, 8 seeds, all five classes;
 - **Pennies**: the third night found 2,750, 800 of it for having a candle in each place. At 300 for that and 130 for the first step of strengthening, it finds 2,190 and there is still something to strengthen after the eighth night.
 - **The Bidder**, played carelessly, goes out 0.90 times a night; with 135 health and 26 a level, 0.63 (32 seeds).
 - **Sittings**: an average player lasts 52 to 62 minutes with these numbers (37 to 56 without), a good one 65 to 78.
+
+## Happenings, and a notice from the board in the house
+
+Main a1be052, nights 1 to 9 round the three places, five classes, 4 seeds, 2,160 nights: walking past the happenings, doing them (`--set PLAY.happens=1`), beginning them and walking off (`PLAY.happens=2`), and doing them with a notice taken in the house every night (`PLAY.board=2`). Every night could be finished, no door home stayed shut, and no blow came unannounced. Doing them brings about 170 pennies more a night and takes 15 seconds.
