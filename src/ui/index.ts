@@ -101,6 +101,7 @@ class Interface implements Presenter {
     const named = lv.state === 'naming', ended = lv.state === 'ended';
     if (named !== this.naming.open) { this.naming.show(named); this.speech.quiet = named; }
     if (ended !== this.ending.open) this.ending.show(ended);
+    v.rig.candle = ended || this.naming.atCandle;
     const out = g.ps.dead || lv.state === 'dead';
     if (out !== this.death.open) { if (out) this.death.show(); else this.death.hide(); this.root.classList.toggle('out', out); }
     const scene = named || ended;

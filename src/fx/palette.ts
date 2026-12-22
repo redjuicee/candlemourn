@@ -16,7 +16,7 @@ export const MOLTEN: Rgb = [2.2, 0.56, 0.075];
 export const SOUL: Rgb = [1.2, 1.3, 1.15];
 export const BLADE: Rgb = [0.95, 0.84, 0.66];
 export const DAWN: Rgb = [2.9, 1.6, 0.62];
-export const HEAL: Rgb = [1.9, 1.25, 0.36];
+export const HEAL: Rgb = [1.9, 1.08, 0.34];
 /** Reflectances, multiplied by the light that falls on them. */
 export const WAX: Rgb = [0.62, 0.52, 0.36];
 export const SMOKE: Rgb = [0.2, 0.19, 0.18];

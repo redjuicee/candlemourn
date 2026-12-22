@@ -220,7 +220,7 @@ class Fx implements Presenter {
     p.spawn(R.paleFlare, ax, ay, az, 0, 0, 0, 0.7 + 0.2 * k);
     for (let s = 0; s < 5; s++) p.spawn(R.wisp, ax, ay, az, spread(0.06), 0.4, spread(0.06), 1, 0.08 + s * 0.09);
     this.leave(R.soul, ax, ay, az);
-    this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.35, 0.8, 5);
+    this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.2, 0.8, 5);
     if (big) { this.stamp(D.Shock, x, y, z, 2.6, 0, 1, 0.3, DUST, 0.35, 0.35, 0.6); p.ring(R.dust, 14, x, y + 0.2, z, 0.5, 2.6, 0.4); }
   }
 

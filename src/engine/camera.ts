@@ -13,6 +13,9 @@ export class CameraRig {
   private x = 0; private z = 0; private lead = 0; private leadZ = 0;
   private wide = 0;
   private shakeAmp = 0; private shakeLeft = 0; private shakeFull = 1;
+  /** The last scene: draws back and lifts its head until the great candle and its flame are in the picture. */
+  candle = false;
+  private candleX = NaN; private candleZ = 0; private of: Game['dungeon'] | null = null; private last = 0;
   /** Set by scenes that want to frame something else than the Mourner; weight 0..1. */
   pullX = 0; pullZ = 0; pull = 0;
 
@@ -31,17 +34,29 @@ export class CameraRig {
     // In the Keeping the view opens a little and leans towards the great candle, so he and it stay in the picture.
     this.wide = damp(this.wide, g.level.bossPhase > 0 && g.level.state !== 'dead' ? 1 : 0, 1.2, dt);
     this.distance = damp(this.distance, this.wanted * (1 + 0.22 * this.wide), 8, dt);
-    v.focusX = this.x; v.focusZ = this.z;
+    if (this.of !== g.dungeon) this.findCandle(g);
+    // Slow to begin and slow to stop. It never comes back: after this there is only the dark.
+    this.last = this.candle && this.candleX === this.candleX ? Math.min(1, this.last + dt / 3.4) : 0;
+    const k = this.last * this.last * (3 - 2 * this.last), fx = lerp(this.x, this.candleX === this.candleX ? this.candleX + 2.6 : this.x, k), fz = lerp(this.z, this.candleX === this.candleX ? this.candleZ + 4.4 : this.z, k);
+    const pitch = PITCH - 0.3 * k, distance = this.distance * (1 + 0.24 * k), high = 0.9 + 1.7 * k;
+    v.focusX = fx; v.focusZ = fz;
     let ox = 0, oy = 0;
     if (this.shakeLeft > 0) {
       const k = this.shakeAmp * (this.shakeLeft / this.shakeFull) ** 2 * 0.35;
       ox = Math.sin(time * 71) * k + Math.sin(time * 113) * k * 0.5; oy = Math.sin(time * 83 + 1) * k;
       this.shakeLeft = Math.max(0, this.shakeLeft - dt);
     }
-    const c = this.camera, flat = Math.cos(PITCH) * this.distance * Math.SQRT1_2;
-    c.position.set(this.x + flat + ox * Math.SQRT1_2, Math.sin(PITCH) * this.distance + 0.9 + oy, this.z + flat - ox * Math.SQRT1_2);
-    c.lookAt(this.x + ox * Math.SQRT1_2, 0.9 + oy, this.z - ox * Math.SQRT1_2);
+    const c = this.camera, flat = Math.cos(pitch) * distance * Math.SQRT1_2;
+    c.position.set(fx + flat + ox * Math.SQRT1_2, Math.sin(pitch) * distance + high + oy, fz + flat - ox * Math.SQRT1_2);
+    c.lookAt(fx + ox * Math.SQRT1_2, high + oy, fz - ox * Math.SQRT1_2);
     c.updateMatrixWorld();
   }
-  get reach() { return this.distance / DEFAULT; }
+  /** How much more of the floor is in the picture than usual. A lower camera also sees further. */
+  get reach() { return (this.distance / DEFAULT) * (1 + 0.8 * this.last); }
+
+  private findCandle(g: Game) {
+    const { pieces: p, pieceNames } = (this.of = g.dungeon), id = pieceNames.indexOf('great_candle');
+    this.candleX = NaN;
+    if (id >= 0) for (let i = 0; i < p.count; i++) if (p.piece[i] === id) { this.candleX = p.x[i]!; this.candleZ = p.z[i]!; }
+  }
 }

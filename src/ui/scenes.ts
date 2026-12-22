@@ -67,6 +67,8 @@ export class Naming {
     this.mine.set(MOURNER_SAYS); replay(this.inMine); uiSound(UiSound.Title);
   }
   /** Jump ahead, for the test page. */
+  /** The button is about to be offered: time to show what it is about. */
+  get atCandle() { return this.open && this.said && this.t > PROMPT_AT - 2.6; }
   skip(t: number, said: boolean) { if (said && !this.said) this.speak(); this.t = t; }
   key(e: KeyboardEvent) {
     // A key still held from the fight must not say it.
@@ -87,6 +89,9 @@ export class Naming {
   }
 }
 
+/** Seconds between the word and the dark: the candle goes out in sight, and then the hall is left alone for a moment. */
+const DARK_AT = 5;
+
 /** The end: a few lines over the dark, then the ledger, written out one name at a time, then the bill. */
 export class Ending {
   private readonly on: Flag; private readonly el: HTMLElement; private readonly dark: Txt; private readonly darkIn: Animation; private readonly page: HTMLElement; private readonly book: HTMLElement; private readonly foot: HTMLElement;
@@ -106,11 +111,11 @@ export class Ending {
   }
   show(open: boolean) {
     if (open === this.open) return;
-    this.open = open; this.on.set(open); this.el.inert = !open; this.t = 0; this.part = 0; this.i = 0; this.next = 2.2; this.quick = false; this.bookOn.set(false);
+    this.open = open; if (!open) this.on.set(false); this.el.inert = !open; this.t = 0; this.part = 0; this.i = 0; this.next = DARK_AT + 2.2; this.quick = false; this.bookOn.set(false);
     this.dark.set(''); this.foot.replaceChildren(); this.foot.classList.remove('on');
     if (open) this.write();
   }
-  skip(part: number) { if (part >= 1) { this.part = 1; this.i = 0; this.next = 0; this.dark.set(''); this.bookOn.set(true); } if (part >= 2) this.quick = true; }
+  skip(part: number) { this.t = DARK_AT; if (part >= 1) { this.part = 1; this.i = 0; this.next = 0; this.dark.set(''); this.bookOn.set(true); } if (part >= 2) this.quick = true; }
 
   /** Lays the whole ledger out at once, unseen, and measures it once; after that only opacity and one transform change. */
   private write() {
@@ -132,6 +137,7 @@ export class Ending {
   frame(dt: number) {
     if (!this.open) return;
     this.t += dt; this.next -= dt;
+    if (this.t >= DARK_AT) this.on.set(true);
     if (this.part === 0 && this.next <= 0) {
       if (this.i < ENDING.dark.length) { this.dark.set(ENDING.dark[this.i++]!); replay(this.darkIn); this.next = 4.6; }
       else { this.part = 1; this.i = 0; this.bookOn.set(true); this.next = 1.4; }

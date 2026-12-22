@@ -160,7 +160,9 @@ export class Characters implements Presenter {
     const n1: N = sin(bind.x.mul(23.1).add(seed.mul(40))).mul(sin(bind.y.mul(19.7).add(seed.mul(17)))).mul(sin(bind.z.mul(21.3).add(2.1)));
     const n2: N = sin(bind.x.mul(61).add(bind.y.mul(37))).mul(sin(bind.z.mul(53).sub(bind.y.mul(47))));
     const noise: N = saturate(n1.mul(0.35).add(n2.mul(0.15)).add(0.5)).toVar();
-    m.maskNode = noise.greaterThan(dissolve.mul(1.02).sub(0.01));
+    // Whoever is finished melts in patches a hand wide, not in dust.
+    const patch: N = saturate(n1.mul(0.46).add(n2.mul(0.05)).add(0.5)).toVar();
+    m.maskNode = patch.greaterThan(dissolve.mul(1.02).sub(0.01));
     const shade: N = mix(float(0.78), float(1.18), fract(seed.mul(7.31))).mul(noise.mul(0.35).add(0.82));
     const warm: N = mix(vec3(0.94, 1.0, 1.06), vec3(1.08, 1.0, 0.9), fract(seed.mul(3.77)));
     const wax: N = saturate(surface.w), hero: N = state2.y, back: N = state2.z.mul(0.55).oneMinus().toVar();
@@ -174,7 +176,7 @@ export class Characters implements Presenter {
     const nw: N = nWorld.div(max(nWorld.length(), 1e-5)).toVar();
     const toEye: N = cameraPosition.sub(positionWorld), eye: N = toEye.div(max(toEye.length(), 0.001));
     const rim: N = saturate(float(1).sub(saturate(dot(cameraViewMatrix.mul(vec4(eye, 0)).xyz, normalView)))).toVar();
-    const edge: N = smoothstep(0, 0.12, noise.sub(dissolve)).oneMinus().mul(smoothstep(0, 0.02, dissolve));
+    const edge: N = smoothstep(0, 0.09, patch.sub(dissolve)).oneMinus().mul(smoothstep(0, 0.12, dissolve));
     // Wax is lit from inside by its own wick: strongest near the top of the body.
     const inner: N = surface.w.mul(heat).mul(smoothstep(height.mul(0.5), height, bind.y)).mul(0.07);
     // Two lights only characters see, so they read against any floor: one from beside the camera that
@@ -186,8 +188,8 @@ export class Characters implements Presenter {
     m.emissiveNode = this.glowColor.mul(surface.z.mul(heat.mul(0.85).add(0.15)).add(inner))
       .add(key.mul(skinColor)).add(edgeLight.mul(back))
       // A blow lights the edge of the body for a moment, as if the wax were struck like a match. Never the whole of it.
-      .add(vec3(1, 0.46, 0.13).mul(flash).mul(rim.mul(rim).mul(2.6).add(skinColor.g.mul(0.5))).mul(mix(float(1), 0.4, hero)))
-      .add(vec3(1, 0.32, 0.06).mul(edge).mul(6));
+      .add(vec3(1, 0.46, 0.13).mul(flash).mul(rim.mul(rim).mul(1.9).add(skinColor.g.mul(0.5))).mul(mix(float(1), 0.4, hero)))
+      .add(vec3(1, 0.30, 0.05).mul(edge.mul(edge)).mul(1.5));
     // Marks the Mourner's own pixels, so that what hides them can be told from themselves.
     m.outputNode = vec4(output.rgb, hero.oneMinus());
     return m;
@@ -273,6 +275,8 @@ export class Characters implements Presenter {
       veil = clamp01((big * 0.95 - nearer) * 2) * clamp01(nearer * 2.5) * clamp01((0.35 + big * 0.4 - side) * 2.5);
     }
     data[o + 18] = veil;
+    // The wax goes flat as it melts.
+    if (data[o + 13]! > 0 && g.world.has(e, Corpse)) { const flat = 1 - 0.75 * data[o + 13]!; data[o + 5] = s * flat; }
     const back = (1 - alpha) * STEP, w = Anim.blend[e]!;
     this.sample(rig.clips[Anim.clip[e]!]!, Anim.time[e]! - back * Anim.rate[e]!, Anim.loop[e]!, rig.bones, o + HEAD * 4, 1);
     if (w < 1) this.sample(rig.clips[Anim.prevClip[e]!]!, Anim.prevTime[e]!, 0, rig.bones, o + HEAD * 4, 1 - w * w * (3 - 2 * w));

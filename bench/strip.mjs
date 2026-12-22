@@ -8,7 +8,8 @@ const site = await serve(opt('dist', 'dist')), browser = await launch(has('webgl
 try {
   const { page, log } = await open(browser, `${site.url}?still&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}&${opt('q', 'scene=arena')}`, +opt('w', 960), +opt('h', 540));
   await page.evaluate((s) => window.__cm.advance(s), +opt('t', 1));
-  const run = (code) => page.evaluate(async (c) => { const cm = window.__cm, g = cm.g, C = window.candlemourn.components, T = C.Transform; return await (0, eval)(`(async (cm, g, C, T) => { ${c} })`)(cm, g, C, T); }, code);
+  // `await play(s)` in the code runs s seconds without drawing.
+  const run = (code) => page.evaluate(async (c) => { const cm = window.__cm, g = cm.g, C = window.candlemourn.components, T = C.Transform; const play = async (s) => { for (let i = 0; i < s * 60; i++) await cm.tick(false, false); }; return await (0, eval)(`(async (cm, g, C, T, play) => { ${c} })`)(cm, g, C, T, play); }, code);
   if (opt('js')) console.log(JSON.stringify(await run(opt('js')))); // the code sees cm, g, C (components) and T (Transform)
   const [x, y, w, h] = opt('clip', '').split(',').map(Number), clip = w ? { x, y, width: w, height: h } : undefined;
   for (let i = 0; i < +opt('n', 8); i++) {
