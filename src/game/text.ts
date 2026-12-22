@@ -1154,7 +1154,7 @@ export const UI = {
   keySkills: 'Right click, Q, W, E, R: skills',
   keyDodge: 'Space: Wickstep',
   keyHeal: '1: Chrism',
-  keyLoot: 'Alt: show what is on the floor',
+  keyLoot: 'G: names of what is on the floor',
   keyKeepsakes: 'Tab or C: keepsakes',
   keyPause: 'Esc: pause',
 
@@ -1206,7 +1206,8 @@ export const HINTS = {
   fullBag: 'The bag is full. Somebody at home would buy some of that.',
   strengthen: 'Maud can dip it again. Each coat makes all of it better.',
   cupboard: 'What goes in the cupboard is safe, whatever happens to you.',
-  bundle: 'What was in your bag is where you fell. Fetch it.',
+  loose: 'What is in the bag falls if you go out. What you wear stays on.',
+  bundle: 'What was in your bag is lying down there. The map shows where.',
   bundleOnce: 'It only waits once. Go out again and it is gone.',
   secondNight: 'They are heavier tonight. The things they leave are better.',
 } as const;

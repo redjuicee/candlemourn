@@ -102,7 +102,7 @@ i, em { font-style: normal; }
 .skill:hover .frame { filter: brightness(1.35); }
 .skill.poor .picture { background: radial-gradient(85% 60% at 50% 72%, #25303c, #10151b 50%, #0a0c0f 82%); }
 .skill.poor .pic { filter: grayscale(1) brightness(.5) sepia(.6) hue-rotate(175deg); }
-.skill.poor .cost { color: var(--moon); text-decoration: line-through; text-decoration-thickness: .08em; }
+.skill.poor .cost { color: var(--moon); opacity: .75; }
 .skill.locked .picture { background: #0b0a09; }
 .skill.locked .pic { filter: grayscale(1) brightness(.4); }
 .skill.locked .frame { opacity: .62; }

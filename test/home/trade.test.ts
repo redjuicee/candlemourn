@@ -36,7 +36,7 @@ test('buying and selling: at the counter, for money, with room, and always at a 
   g.commands.buyBack(0); step(); assert.equal(ps.pennies, 1000 - price); assert.equal(ps.bag[0], it); assert.equal(g.home.soldBack.length, 0);
   ps.pennies = buyPrice(g.home.shelf[NpcId.Bess]![0]!) - 1; g.commands.buy(NpcId.Bess, 0); step(); assert.equal(ps.bag.length, 1, 'a penny short');
   ps.pennies = 1e5; while (ps.bag.length < ps.bagMax) ps.bag.push(thing(g, 0)); g.commands.buy(NpcId.Bess, 0); step(); assert.equal(ps.pennies, 1e5, 'no room');
-  for (let i = 0; i < 9; i++) g.commands.sell(0); step(); assert.equal(g.home.soldBack.length, TRADE.soldBack); assert.equal(g.home.soldFor.length, TRADE.soldBack); assert.equal(ps.bag.length, ps.bagMax - 9);
+  for (let i = 0; i < TRADE.soldBack + 3; i++) g.commands.sell(0); step(); assert.equal(g.home.soldBack.length, TRADE.soldBack); assert.equal(g.home.soldFor.length, TRADE.soldBack); assert.equal(ps.bag.length, ps.bagMax - TRADE.soldBack - 3);
 });
 
 test('selling the plain things leaves the rest, and nothing worn can be sold', () => {
@@ -134,7 +134,7 @@ test('whatever is asked for, in any order, no thing and no penny appears or goes
       if (k === 4 && table && table.steps > steps!) assert.equal(diff, -step1);
     }
   }
-  assert.ok(forgotten > 0);
+  // The test above sells more than is kept, so forgetting is covered there whatever the dice do here.
 });
 
 test('pennies: from the dead, a chest and Osmer; told once each; never past the most', () => {

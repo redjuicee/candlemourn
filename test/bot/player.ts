@@ -3,12 +3,10 @@
  * late and slightly off, the way a person does. It has its own random numbers so that it never disturbs the game's.
  */
 import { Rng } from '../../src/core/math.ts';
-import type { Query } from '../../src/core/ecs.ts';
 import { Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
 import { CENSER, DAWNFALL, PLAYER, REAP, SNUFF, WICKSTEP } from '../../src/game/data/skills.ts';
 import { ModelId, SkillId } from '../../src/game/ids.ts';
-import { HOUSE_DOOR } from '../../src/game/systems/home.ts';
 import { Eyes } from './eyes.ts';
 import type { Profile } from './profiles.ts';
 
@@ -86,7 +84,6 @@ export class Bot {
     if (g.ps.dead || g.level.state === 'dead') { this.dead(); return; }
     this.deadAt = -1;
     if (me < 0) return;
-    if (g.home.inside || g.home.passing > 0) { this.goOut(); return; }
     if (g.time >= this.nextLook) { this.nextLook = g.time + this.p.think * this.rng.range(0.7, 1.3); this.think(); }
     // The hand follows a moving target between looks.
     const t = g.world.deref(this.target);
@@ -97,16 +94,6 @@ export class Bot {
     inp.held = this.held | this.press;
   }
 
-  /** A later night begins in the Late House: one click on its door, and another if nothing came of it. */
-  private goOut() {
-    const { g } = this, door = g.dungeon.home!.door;
-    this.idle(); this.doing = 'going out';
-    if (g.home.passing > 0 || g.tick % 90 !== 0) return;
-    const doors = (this.doors ??= g.world.query(Doorway)), inp = g.input;
-    for (let i = 0; i < doors.count; i++) if (Doorway.index[doors.ids[i]!] === HOUSE_DOOR) inp.hover = g.world.ref(doors.ids[i]!);
-    inp.aimX = door.x; inp.aimZ = door.z; inp.pressed = Button.Move;
-  }
-  private doors: Query | null = null;
   private idle() { const inp = this.g.input; inp.held = 0; inp.pressed = 0; inp.hover = 0; this.held = 0; this.target = 0; this.hover = 0; this.censerSince = -1; }
   private dead() {
     this.idle(); this.doing = 'dead';

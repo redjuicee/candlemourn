@@ -17,7 +17,7 @@ interface Row { el: HTMLButtonElement; cell: Cell; name: HTMLElement; kind: HTML
 export class TradePage extends Page {
   private readonly title = h('h2', 'lk-title'); private readonly over = h('h3', 'lk-head'); private readonly said = h('p', 'aside said'); private readonly cameo = h('div', 'face');
   private readonly rows: Row[] = []; private readonly bare = h('p', 'nothing', HOUSE_UI.shelfEmpty);
-  private readonly bag = grid(Where.Bag, 20, 'bag'); private readonly back = grid(Where.SoldBack, 6, 'back'); private readonly noBack = h('p', 'nothing', HOUSE_UI.soldBackEmpty);
+  private readonly bag = grid(Where.Bag, 20, 'bag'); private readonly back = grid(Where.SoldBack, 12, 'back'); private readonly noBack = h('p', 'nothing', HOUSE_UI.soldBackEmpty);
   private readonly count = h('span', 'count'); private readonly plain: HTMLButtonElement; private readonly plainText = h('span'); private readonly plainPrice = h('span');
   private who = 0; private asked: NpcMoment | null = null; private version = -1;
   /** A cherished thing asks to be pressed twice, and so does the button that sells everything plain. */

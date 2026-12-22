@@ -13,7 +13,7 @@ import type { Game } from '../game/game.ts';
 import { Clip, ModelId, Rarity, Side, SkillId, TelegraphShape, UiSound, type Place } from '../game/ids.ts';
 import { OSMER } from '../game/text.ts';
 import type { Query } from '../core/ecs.ts';
-import { onSetting, settings } from '../ui/settings.ts';
+import { onSetting, settings, silentPage } from '../ui/settings.ts';
 import { shell } from '../ui/shell.ts';
 import { Bank, RATE } from './bank.ts';
 import { Group, Mixer, Space, soundId as id, type Voice } from './mixer.ts';
@@ -136,7 +136,7 @@ export class Sound implements Presenter {
       for (const e of ['pointerdown', 'keydown', 'touchend'] as const) w.addEventListener(e, wake, { capture: true, passive: true });
       document.addEventListener('visibilitychange', () => { if (this.ctx && this.touched) void (document.hidden ? this.ctx.suspend() : this.ctx.resume()); });
       shell.sound = (c) => this.ui(c); shell.murmur = () => { const m = this.stage?.mixer; if (m) this.murmur(m, 1); };
-      onSetting((k) => { if (k.startsWith('vol')) this.volumes(); });
+      onSetting((k) => { if (k.startsWith('vol') || k === 'muted') this.volumes(); });
     }
     return this.baked;
   }
@@ -157,7 +157,7 @@ export class Sound implements Presenter {
   private wake() { this.touched = true; if (this.ctx?.state === 'suspended' && !document.hidden) void this.ctx.resume(); }
   private touched = false; private lastTime = 0;
   private volumes() {
-    const m = this.stage?.mixer; if (!m) return; const s = settings, a = s.volMaster, low = this.pausedFor ? 0.6 : 1;
+    const m = this.stage?.mixer; if (!m) return; const s = settings, a = s.muted || silentPage ? 0 : s.volMaster, low = this.pausedFor ? 0.6 : 1;
     m.volume(Group.Sound, a * s.volSound); m.volume(Group.Room, a * s.volRoom * low); m.volume(Group.Music, a * s.volMusic * low); m.volume(Group.Voice, a * s.volVoice); m.volume(Group.Ui, a * s.volSound); m.volume(Group.Warn, a * s.volSound);
   }
   private ui(c: number) { this.stage?.mixer.play(UI[c] ?? N.denied, c === UiSound.Error ? 0.8 : 1, 1, 0, 18000, 0, Group.Ui); }

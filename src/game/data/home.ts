@@ -4,9 +4,9 @@ import { ITEM_LEVEL } from './items.ts';
 /** What each night after the first adds, as a share of the first. The shares add up, they don't multiply. */
 export const NIGHT = {
   /** The dead: health and damage. */
-  hp: 0.2, damage: 0.1,
+  hp: 0.2, damage: 0.3,
   /** Osmer: health and damage. His health on the first night is OSMER.hp in data/enemies.ts. */
-  osmerHp: 0.13, osmerDamage: 0.1,
+  osmerHp: 0.13, osmerDamage: 0.2,
   /** Levels added to what is found and sold. */
   items: 1,
   /** The last night that still gets harder. */
@@ -29,7 +29,7 @@ export const TRADE = {
   /** Pennies for each point of an item's score: what she gets, and what she pays. */
   sell: 0.5, buy: 5,
   /** How many sold things wait to be bought back, at the price she was paid. */
-  soldBack: 6,
+  soldBack: 12,
   /** What stands on the shelves, by NpcId: one thing for each of these slots. Never cherished. */
   shelf: [[], [], [0, 1, 4, 5, 6], [3, 7, 2], []] as readonly (readonly number[])[],
 } as const;

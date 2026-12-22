@@ -27,6 +27,8 @@ export const HINT = {
   bundle: { key: '', text: HINTS.bundle },
   bundleOnce: { key: '', text: HINTS.bundleOnce },
   stand: { key: 'F', text: 'held down, keeps you standing while you swing.' },
+  loose: { key: '', text: HINTS.loose },
+  secondNight: { key: '', text: HINTS.secondNight },
 } as const satisfies Record<string, { key: string; text: string }>;
 export type HintId = keyof typeof HINT;
 
@@ -40,6 +42,7 @@ export const KEYS: readonly (readonly [keys: string, what: string])[] = [
   ['I, Tab or C', 'keepsakes'],
   ['G', 'names on the floor, on or off'],
   ['M', 'map'],
+  ['N', 'sound, on or off'],
   ['Wheel', 'closer, or further off'],
   ['Esc', 'pause'],
 ];
@@ -75,3 +78,6 @@ export const MAP_SIZES = ['Small', 'Middling', 'Large'] as const;
 export const DROPPED = 'What was in the bag lies where you fell. It can be fetched once.';
 export const NIGHT_NAME = (n: number) => `${NIGHT} ${n}`; // alloc-ok: once when a night ends
 export const COMFORT = 'Easier on the eyes';
+
+export const MUTED = 'No sound', MUTED_NOTE = 'N turns it off and on at any time.', SOUND_OFF = 'Sound off. N brings it back.', SOUND_ON = 'Sound on.';
+export const KEPT_NOTE = 'If you stop here, the night starts over. What you wear, carry and have put away is kept.';

@@ -4,11 +4,11 @@ import { UI } from '../game/text.ts';
 import { Flag, h } from './dom.ts';
 import { heading, keyCap } from './look/look.ts';
 import { changeSetting, onSetting, settings, type Settings } from './settings.ts';
-import { COMFORT, FORGET, FORGET_SURE, KEYS, LOOT_NAMES, LOOT_NAMES_NOTE, MAP_SIZE, MAP_SIZES, MINIMAP, MINIMAP_NOTE, QUALITY_NOTE, READING } from './say.ts';
+import { COMFORT, FORGET, FORGET_SURE, KEPT_NOTE, KEYS, LOOT_NAMES, LOOT_NAMES_NOTE, MAP_SIZE, MAP_SIZES, MINIMAP, MINIMAP_NOTE, MUTED, MUTED_NOTE, QUALITY_NOTE, READING } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 
 type NumberKey = 'volMaster' | 'volSound' | 'volMusic' | 'volRoom' | 'volVoice' | 'shake';
-type SwitchKey = 'minimap' | 'dynamicRes' | 'damageNumbers' | 'lootNames' | 'reducedFlashes' | 'frameGraph';
+type SwitchKey = 'muted' | 'minimap' | 'dynamicRes' | 'damageNumbers' | 'lootNames' | 'reducedFlashes' | 'frameGraph';
 
 /** Pause (with the keys beside it) and settings: one sheet of paper each. */
 /** "Q  W  E  R" as four caps, "Hold F" as a word and a cap; a click stays words. */
@@ -25,13 +25,13 @@ export class Menu {
   constructor(root: HTMLElement) {
     const word = h('img', 'lettering'); word.src = `${import.meta.env.BASE_URL}assets/icons/title.webp`; word.alt = 'Candlemourn'; word.width = 1800; word.height = 483;
     const front = h('div', 'page front lk-page wax',
-      h('section', '', word, h('p', 'under', UI.paused), this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.sure(UI.restart, [UI.sureRestart], () => this.g?.commands.restart())),
+      h('section', '', word, h('p', 'under', UI.paused), h('p', 'under small', KEPT_NOTE), this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.sure(UI.restart, [UI.sureRestart], () => this.g?.commands.restart())),
       h('section', 'keys', heading(UI.controls), h('ul', 'keylist', ...KEYS.map(([key, what]) => h('li', '', h('span', 'k', ...caps(key)), h('span', '', what))))));
     this.forget = this.sure(FORGET, FORGET_SURE, () => shell.forget?.());
     const set = h('div', 'page settings lk-page wax', h('h2', 'lk-title', UI.settings),
       h('div', 'halves',
         h('section', '',
-          heading(UI.sound), this.slider(UI.volume, 'volMaster'), this.slider(UI.effects, 'volSound'), this.slider(UI.music, 'volMusic'), this.slider(UI.room, 'volRoom'), this.slider(UI.voices, 'volVoice'),
+          heading(UI.sound), this.toggleRow(MUTED, 'muted', MUTED_NOTE), this.slider(UI.volume, 'volMaster'), this.slider(UI.effects, 'volSound'), this.slider(UI.music, 'volMusic'), this.slider(UI.room, 'volRoom'), this.slider(UI.voices, 'volVoice'),
           heading(UI.quality), this.choice(UI.quality, 'quality', [['auto', UI.qualityAuto], ['low', UI.qualityLow], ['medium', UI.qualityMedium], ['high', UI.qualityHigh]], QUALITY_NOTE), this.toggleRow(UI.scaling, 'dynamicRes', UI.scalingNote), this.toggleRow(UI.frameGraph, 'frameGraph')),
         h('section', '',
           heading(READING), this.choice(UI.textSize, 'textSize', [[0.85, 'A'], [1, 'A'], [1.15, 'A'], [1.3, 'A']]), this.toggleRow(UI.damageNumbers, 'damageNumbers'), this.toggleRow(LOOT_NAMES, 'lootNames', LOOT_NAMES_NOTE), this.toggleRow(MINIMAP, 'minimap', MINIMAP_NOTE), this.choice(MAP_SIZE, 'mapSize', [[0.85, MAP_SIZES[0]], [1, MAP_SIZES[1]], [1.25, MAP_SIZES[2]]]),

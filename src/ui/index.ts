@@ -23,7 +23,7 @@ import { Pages } from './pages/index.ts';
 import { Death, Ending, Naming, Title } from './scenes.ts';
 import { changeSetting, onSetting, settings } from './settings.ts';
 import { shell } from './shell.ts';
-import { NOT_KEPT } from './say.ts';
+import { NOT_KEPT, SOUND_OFF, SOUND_ON } from './say.ts';
 import { Hints, Learning, NameFeed, Notices, Rank, Speech, memoryNotice, opening, placeNotice } from './words.ts';
 import { WorldLayer } from './world.ts';
 
@@ -77,13 +77,14 @@ class Interface implements Presenter {
     if (this.menu.key(e)) return;
     if ((e.code === 'KeyI' || e.code === 'Tab' || e.code === 'KeyC') && !e.repeat) { e.preventDefault(); this.panel.toggle(this.g); if (this.panel.open) this.hints.done('panel'); return; }
     if (this.map.key(e)) return;
+    if (e.code === 'KeyN' && !e.repeat) { changeSetting('muted', !settings.muted); this.notices.say('', settings.muted ? SOUND_OFF : SOUND_ON, 'aside'); return; }
     if (e.code === 'KeyG' && !e.repeat) { changeSetting('lootNames', !settings.lootNames); return; }
     if (e.code === 'Tab') { e.preventDefault(); return; }
     this.panel.key(e);
   }
 
   /** The player has gone in: show where they are and say the first lines. Called by itself on the first frame that runs. */
-  private begin(g: Game) { this.began = true; this.place = g.level.place; placeNotice(this.notices, g.level.place); if (g.level.boss === 0 && g.level.lampsLit === 0) opening(this.notices); }
+  private begin(g: Game) { this.began = true; this.place = g.level.place; placeNotice(this.notices, g.level.place); if (g.level.boss === 0 && g.level.lampsLit === 0) opening(this.notices, g.home.night); if (g.home.night === 2) this.hints.want('secondNight'); }
 
   private clear() {
     this.notices.clear(); this.names.clear(); this.speech.clear(); this.world.clear(); this.learning.reset(); this.death.hide(); this.death.times = 0;
@@ -157,7 +158,7 @@ class Interface implements Presenter {
       case Ev.Death: if (a !== g.player) this.hints.want('flame'); break;
       case Ev.Alert: this.busy = 2.5; this.notices.endOpening(); this.hints.want('reap'); if (a >= 0 && Model.id[a] === ModelId.Wickhound) this.hints.want('hounds'); break;
       case Ev.LootDrop: this.hints.want('keepsake'); break;
-      case Ev.LootPickup: this.hints.done('keepsake'); this.hints.want('panel'); if (c === Rarity.Cherished) this.cherished(g); break;
+      case Ev.LootPickup: this.hints.done('keepsake'); this.hints.want('panel'); if (g.ps.bag.length > 0) this.hints.want('loose'); if (c === Rarity.Cherished) this.cherished(g); break;
       case Ev.BrazierLit: {
         // 0 to 2 are the vigil lamps; the arena's come after them.
         const l = g.level.bossPhase > 0 ? undefined : g.level.lamps[c];

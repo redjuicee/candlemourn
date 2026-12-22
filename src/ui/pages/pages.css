@@ -135,7 +135,7 @@
 .pages .ware.poor .lk-cell .pic { filter: saturate(.35) brightness(.7); }
 .pages .ware.poor .what b { opacity: .75; }
 .pages .backs { min-height: min(7.8rem, 7.4vh); display: flex; align-items: center; }
-.pages .back { --c: min(7.8rem, 7.4vh); --n: 6; gap: 1.2rem; }
+.pages .back { --c: min(5.2rem, 6.4vh); --n: 12; gap: .55rem; }
 /* The price lies on the lower edge of the square, on a dark ribbon. */
 .pages .ticket { position: absolute; left: .4rem; right: .4rem; bottom: .4rem; display: flex; justify-content: center; padding: .7rem 0 .15rem; background: linear-gradient(transparent, rgba(6, 4, 3, .92) 55%); z-index: 1; font-size: var(--t-xs); line-height: 1; }
 .pages .ticket .lk-price { gap: .35rem; text-shadow: 0 0 .2rem #000; }

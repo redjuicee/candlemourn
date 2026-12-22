@@ -3,7 +3,7 @@ import { Health, Transform } from '../game/components.ts';
 import { Button } from '../game/game.ts';
 import { HINT, type HintId } from './say.ts';
 import { SkillId, type Place } from '../game/ids.ts';
-import { FINISHED_SHOWN, LAMP_MEMORIES, OPENING, OSMER, OSMER_IN_ORDER, PLACES, SKILLS, UI, pickLine, type OsmerMoment } from '../game/text.ts';
+import { FINISHED_SHOWN, LAMP_MEMORIES, NIGHT_OPENINGS, OPENING, OSMER, OSMER_IN_ORDER, PLACES, SKILLS, UI, pickLine, type OsmerMoment } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay, svg } from './dom.ts';
 import { ICON } from './icons.ts';
 import { readStored, store } from './settings.ts';
@@ -142,7 +142,7 @@ export class Speech {
 }
 
 /** The first seconds: three lines, one after the other, while the player can already walk. */
-export function opening(n: Notices) { for (const l of OPENING) n.say('', l, 'opening'); }
+export function opening(n: Notices, night: number) { for (const l of night > 1 ? NIGHT_OPENINGS[Math.min(night, 8) - 2]! : OPENING) n.say('', l, 'opening'); }
 
 // ------------------------------------------------------------------------------------------- Hints
 
@@ -153,7 +153,7 @@ const URGENT: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep', 'lowF
 /** These only explain something: they are learned by being read. */
 const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'lowFlame', 'hounds', 'arenaLamps', 'name', 'door', 'doorUse', 'house', 'pennies', 'fullBag', 'strengthen', 'cupboard', 'bundle', 'bundleOnce']);
 /** Seconds after the last time something called for it that a hint is still about now. Anything later would be wrong. */
-const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 5, flame: 8, keepsake: 8, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25 };
+const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 5, flame: 8, keepsake: 8, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25, loose: 30, secondNight: 20 };
 /** All that is worth saying while Osmer is up. */
 const WITH_HIM: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep', 'lowFlame', 'arenaLamps']);
 

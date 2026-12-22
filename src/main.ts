@@ -202,7 +202,7 @@ async function boot() {
       if (Model.flame[e]! > 0.02 && e !== g.player && crowd.socket(e, 'flame', glow.at)) glow.put(e);
     }
     flames.end(); glow.end(dt);
-    mood.after(pipeline, sky, rig);
+    mood.after(pipeline, sky, rig, settings.reducedFlashes);
     lights.update(view.focusX, view.focusZ, seconds);
     pipeline.setScale(drs.scale);
   };

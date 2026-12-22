@@ -41,11 +41,11 @@ export class Mood {
     else this.wash = Math.max(0, this.wash - dt / CLEAR);
   }
   /** After everybody else has set what they set. */
-  after(pipeline: Pipeline, sky: Sky, rig: CameraRig) {
+  after(pipeline: Pipeline, sky: Sky, rig: CameraRig, calm = false) {
     const l = this.home ? HOUSE : ABBEY, w = this.wash;
     pipeline.fogTint.value.copy(l.fog); pipeline.fogDensity.value = l.density; pipeline.fogLightStrength.value = l.haze;
     pipeline.saturation.value = l.saturation; pipeline.vignette.value = l.vignette; pipeline.exposure.value = l.exposure;
-    pipeline.wash.value = w * w * (3 - 2 * w);
+    pipeline.wash.value = w * w * (3 - 2 * w) * (calm ? 0.25 : 0.8);
     sky.tint.value.copy(l.tint); sky.night.value *= l.night; rig.closer = l.near;
   }
 }

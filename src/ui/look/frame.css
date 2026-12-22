@@ -67,7 +67,7 @@ button.lk-cell { cursor: pointer; }
 /* ---- what a thing costs: a penny and a number. .poor when she has not got it (and it is struck through) */
 .lk-price { display: inline-flex; align-items: center; gap: .55rem; color: var(--gold); font-variant-numeric: lining-nums tabular-nums; font-weight: 700; }
 .lk-penny { flex: none; display: inline-block; width: 1.1em; height: 1.1em; border-radius: 50%; background: radial-gradient(circle at 50% 50%, transparent 0 34%, rgba(60, 28, 6, .65) 38% 44%, transparent 48%), radial-gradient(circle at 34% 28%, #ffdf9c, #c98a3a 42%, #6d3f14 88%); box-shadow: 0 .1rem .2rem #000, inset 0 0 0 .1rem rgba(70, 34, 8, .8); }
-.lk-price.poor { color: var(--moon); text-decoration: line-through; text-decoration-thickness: .1rem; }
+.lk-price.poor { color: var(--moon); }
 .lk-price.poor .lk-penny { filter: grayscale(1) brightness(.75); }
 
 /* ---- a slip that explains something: lies over everything, takes no clicks */

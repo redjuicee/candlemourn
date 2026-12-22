@@ -13,7 +13,10 @@ const EVERY = 1500;
 /** The page is on its way out with a save already written: nothing may write over it. */
 let leaving = false;
 
-const parse = (s: Save | null) => (s && s.nightsDone >= s.night ? nextNight(s) : s);
+/** After the ending, "the same night again": the next visit does not go on to the night after. */
+const SAME = 'candlemourn.same';
+const same = () => { try { const yes = sessionStorage.getItem(SAME) === '1'; sessionStorage.removeItem(SAME); return yes; } catch { return false; } };
+const parse = (s: Save | null) => (s && s.nightsDone >= s.night && !same() ? nextNight(s) : s);
 /** What there is, or null. A night that was finished and not followed by another is followed now. */
 export function load(fresh: boolean): Save | null {
   if (fresh) return null;
@@ -57,7 +60,7 @@ export class Keeper {
     window.addEventListener('storage', (e) => { if (e.key === TAB && e.newValue !== null && e.newValue !== this.me) this.fail(SaveTrouble.Elsewhere); });
     addEventListener('pagehide', () => this.now());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.now(); });
-    g.commands.restart = () => { this.now(); again(false); };
+    g.commands.restart = () => { this.now(); try { if (g.level.state === 'ended') sessionStorage.setItem(SAME, '1'); } catch { /* then it is the next one */ } again(false); };
     g.commands.nextNight = () => { if (leaving) return; this.write(nextNight(toSave(g))); again(true); };
     // The first thing kept is which abbey tonight's is.
     this.now();

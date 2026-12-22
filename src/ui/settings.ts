@@ -5,6 +5,8 @@
 export interface Settings {
   /** Volumes, 0 to 1. */
   volMaster: number; volSound: number; volMusic: number; volRoom: number; volVoice: number;
+  /** No sound at all, the title included. */
+  muted: boolean;
   quality: 'auto' | 'low' | 'medium' | 'high';
   /** Let the game lower the render size to hold 60 fps. */
   dynamicRes: boolean;
@@ -23,7 +25,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Readonly<Settings> = {
-  volMaster: 0.8, volSound: 0.8, volMusic: 0.7, volRoom: 0.7, volVoice: 0.8,
+  volMaster: 0.8, volSound: 0.8, volMusic: 0.7, volRoom: 0.7, volVoice: 0.8, muted: false,
   quality: 'auto', dynamicRes: true, damageNumbers: true, lootNames: true, shake: 1, reducedFlashes: false, textSize: 1, frameGraph: false, minimap: true, mapSize: 1,
 };
 
@@ -60,6 +62,9 @@ export const settings: Settings = tidy(readStored(KEY, { ...DEFAULTS }));
 try {
   if (localStorage.getItem(KEY) === null && matchMedia('(prefers-reduced-motion: reduce)').matches) { settings.reducedFlashes = true; settings.shake = 0.3; }
 } catch { /* fine */ }
+
+/** `?mute` in the address: silent from the first moment, whatever is saved, and nothing is saved about it. */
+export const silentPage = typeof location !== 'undefined' && new URLSearchParams(location.search).has('mute');
 
 type Listener = (key: keyof Settings, s: Settings) => void;
 const listeners: Listener[] = [];
