@@ -73,7 +73,7 @@ export function meanHer() { ctx.px = her.x; ctx.pz = her.z; ctx.pr = her.r; ctx.
 export const blow = new Float64Array(8);
 /** A blow of the dead lands: everybody of her side who stands in the shape. She is looked after by strikes.ts itself. */
 export function strikeAllies(g: Game, by: number, shape: number, inShape: (kind: number, sx: number, sz: number, ux: number, uz: number, size: number, second: number, px: number, pz: number) => boolean) {
-  const sx = blow[0]!, sz = blow[1]!, amount = blow[6]!, round = shape === TelegraphShape.Circle || shape === TelegraphShape.Ring;
+  const sx = blow[0]!, sz = blow[1]!, amount = blow[6]!, round = shape === TelegraphShape.Circle || shape === TelegraphShape.Ring || shape === TelegraphShape.Arc;
   for (let i = 0; i < allies.count; i++) {
     const a = allies.ids[i]!, x = Transform.x[a]!, z = Transform.z[a]!;
     if (!isAlly(g, a) || !inShape(shape, sx, sz, blow[2]!, blow[3]!, blow[4]!, blow[5]!, x, z)) continue;

@@ -1,6 +1,7 @@
 import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Game } from '../game/game.ts';
+import { AreaId } from '../game/ids.ts';
 import type { DungeonData, LightSpec } from '../world/types.ts';
 import { damp, lerp } from '../core/math.ts';
 import { Transform } from '../game/components.ts';
@@ -289,8 +290,8 @@ export class Dungeon implements Presenter {
     }
 
     this.great = damp(this.great, level.state === 'ended' ? 0 : 1, level.state === 'ended' ? 2.4 : 4, dt);
-    // First the great flame, then the hall after it.
-    v.lights.hush = level.state === 'ended' ? damp(v.lights.hush, this.great < 0.25 ? 0.1 : 1, 1.1, dt) : 1;
+    // First the great flame, then the hall after it. At the Weir nothing goes dark: the river goes by, and every lamp burns up.
+    v.lights.hush = level.state === 'ended' ? damp(v.lights.hush, g.run.area === AreaId.Weir ? 1.3 : this.great < 0.25 ? 0.1 : 1, 1.1, dt) : 1;
     this.sky.night.value = NIGHT * (1.3 - 0.3 * v.lights.hush);
     for (let i = 0; i < this.wicks.length; i++) {
       const w = this.wicks[i]!, k = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.after > level.lampsLit ? 0 : w.great ? this.great : v.lights.hush < 1 ? v.lights.hush : 1, o = w.slot * 2, B = w.batch.burns;

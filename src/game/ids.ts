@@ -50,15 +50,19 @@ export const SkillId = {
   Dig: 48, Spadeful: 49, OpenGrave: 50, Headstone: 51, LychWay: 52, FillIn: 53, GoUnder: 54, Earth: 55,
   Tell: 56, Smoke: 57, Skep: 58, Honey: 59, Crape: 60, Queen: 61, Drift: 62, Sting: 63,
   Knock: 64, Ask: 65, Lift: 66, CloseRanks: 67, BlackHorse: 68, WholeVillage: 69, ExcuseMe: 70, Guest: 71,
+  // Hester Quill (enemies/hester.ts).
+  HesterMow: 72, HesterThrust: 73, HesterKey: 74, HesterWave: 75, HesterWheel: 76, HesterRush: 77, HesterHands: 78,
 } as const;
 export type SkillId = (typeof SkillId)[keyof typeof SkillId];
 /** One more than the highest SkillId, for tables. */
-export const SKILL_COUNT = 72;
+export const SKILL_COUNT = 79;
 /** ClassId of a player's skill, or -1. Chrism counts as the Mourner's. */
 export const classOfSkill = (skill: number) => (skill >= 1 && skill <= 8 ? 0 : skill >= 40 && skill < 72 ? 1 + ((skill - 40) >> 3) : -1);
 
 export const Side = { Mourner: 0, Dead: 1 } as const;
-export const TelegraphShape = { Circle: 0, Cone: 1, Line: 2, Ring: 3 } as const;
+export const TelegraphShape = { Circle: 0, Cone: 1, Line: 2, Ring: 3,
+  /** A piece of a ring, ARC_DEPTH deep: v is its outer radius, y its half angle. */ Arc: 4 } as const;
+export const ARC_DEPTH = 3;
 export const Rarity = { Plain: 0, Kept: 1, Cherished: 2 } as const;
 export const Slot = { Snuffer: 0, Shroud: 1, Lantern: 2, Ring: 3, Hood: 4, Gloves: 5, Boots: 6, Brooch: 7 } as const;
 export const SLOT_COUNT = 8;
@@ -74,15 +78,14 @@ export const AREA_COUNT = 3;
 export const AREA_KEYS = ['abbey', 'weir', 'field'] as const;
 /** Who is met in one place only, by AreaId. Whoever is on none of these lists (heroes, company, the Late House, the dogs) may turn up anywhere. */
 const ONLY_IN: readonly (readonly ModelId[])[] = [
-  // Osmer stands in for Hester until somebody has written how she fights: then he belongs in this row again.
-  [ModelId.TallowedA, ModelId.TallowedB, ModelId.Chandler, ModelId.Tollman],
+  [ModelId.TallowedA, ModelId.TallowedB, ModelId.Chandler, ModelId.Tollman, ModelId.Osmer],
   [ModelId.Drowned, ModelId.Eelwife, ModelId.Lockman, ModelId.Hester],
   [],
 ];
 /** Whether the Weir has its own dead (enemies/drowned.ts, eelwife.ts, lockman.ts). `cast` in world/weir.ts says who stands there for whom of the abbey's. This changes what is spawned and what is loaded together. */
 export const WEIR_DEAD: boolean = true;
 /** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). */
-export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => ONLY_IN.every((who, a) => a === (area === AreaId.Weir && !WEIR_DEAD ? AreaId.Abbey : area) || !who.includes(id)));
+export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => ONLY_IN.every((who, a) => a === (area === AreaId.Weir && !WEIR_DEAD ? AreaId.Abbey : area) || !who.includes(id)) || (area === AreaId.Weir && id === ModelId.Hester));
 
 /** The seven places of the abbey, in the order of docs/LORE.md, the Late House, and then the seven of the Weir in the same order. */
 export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house', 'landing', 'towpath', 'nets', 'lane', 'eels', 'race', 'wheelhouse'] as const;

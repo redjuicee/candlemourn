@@ -1,5 +1,6 @@
 import type { ClassKey } from './ids.ts';
 import { BIDDER, BIDDER_SAYS } from './words/bidder.ts';
+import { HESTER } from './words/hester.ts';
 import { RINGER, RINGER_SAYS } from './words/ringer.ts';
 import { SEXTON, SEXTON_SAYS } from './words/sexton.ts';
 import { TELLER, TELLER_SAYS } from './words/teller.ts';
@@ -1391,8 +1392,47 @@ export function idaEvening(told: number, cls: number): readonly EveningLine[] | 
 }
 /** The first lines of a first night. */
 export const openingFor = (cls: number): readonly string[] => [CLASS_SAYS[cls]!.sent, ...OPENING.slice(1)]; // alloc-ok: once
+
+// ---------------------------------------------------------------------------------------------
+// Whoever keeps a candle
+// ---------------------------------------------------------------------------------------------
+
+/** All the words of the one who is met at the end of a place. The moments are the same for each of them (OsmerMoment); what makes them is in game/enemies. */
+export interface KeeperWords {
+  readonly name: string; readonly under: string;
+  /** Under the name, one for each part of the fight. */
+  readonly phases: readonly string[];
+  /** In the fight at most 56 characters. `named` and `end` are said from first to last, of the others any one. */
+  readonly says: Readonly<Record<OsmerMoment, readonly string[]>>;
+  /** Said once, as the third part begins, by ClassId of whoever has come. At most 56 characters. */
+  readonly first: readonly string[];
+  /** What the lamps give back, in the order they are lit. */
+  readonly memories: readonly string[];
+  /** What is told at the end, one after the other: `word` is offered, `says` is how it stands on the screen when it is not the same, `answer` comes before the next is offered. */
+  readonly tells: readonly { readonly word: string; readonly says?: string; readonly answer?: string }[];
+  /** The button that puts the candle out. */
+  readonly prompt: string;
+  /** Over the dark, after the line of each class's own (ClassSays.end). */
+  readonly dark: readonly string[];
+  /** The last names of the night: whoever kept the candle, and whoever it was for. */
+  readonly last: readonly string[];
+  readonly after: readonly string[];
+  /** For the ledger, once the candle has been put out. */
+  readonly ledger: string;
+}
+/** By AreaId. */
+export const KEEPERS: readonly KeeperWords[] = [
+  {
+    name: UI.bossName, under: UI.bossUnder, phases: BOSS_PHASES, says: OSMER, first: CLASS_SAYS.map((c) => c.osmer), memories: LAMP_MEMORIES,
+    tells: [{ word: PLAYER_SAYS.slice(0, -1), says: PLAYER_SAYS }], prompt: ENDING.prompt, dark: ENDING.dark.slice(1), last: LAST_NAMES, after: ENDING.after,
+    ledger: 'He sent for you himself, and had forgotten it.',
+  },
+  HESTER,
+];
+/** A place without a keeper of its own borrows the abbey's. */
+export const keeperOf = (area: number): KeeperWords => KEEPERS[area] ?? KEEPERS[0]!;
 /** Over the dark, one at a time. */
-export const darkFor = (cls: number): readonly string[] => [CLASS_SAYS[cls]!.end, ...ENDING.dark.slice(1)]; // alloc-ok: once
+export const darkFor = (cls: number, area = 0): readonly string[] => [CLASS_SAYS[cls]!.end, ...keeperOf(area).dark]; // alloc-ok: once
 /** What a place on the body is called: the first is named after the weapon of a class (-1: nobody's in particular). */
 export const slotName = (slot: number, cls: number): string => (slot === 0 && cls >= 0 ? CLASSES[cls]!.weapon : HOUSE_UI.slots[slot] ?? '');
 

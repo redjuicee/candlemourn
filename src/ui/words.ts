@@ -4,7 +4,7 @@ import { Button } from '../game/game.ts';
 import { ENOUGH, HINT, HINT_IDS, hintText, nextHint, URGENT, type HintId } from './say.ts';
 import { placeOnBar } from '../game/data/skills.ts';
 import { SKILL_COUNT, type Place } from '../game/ids.ts';
-import { FINISHED, FINISHED_SHOWN, LAMP_MEMORIES, NIGHT_OPENINGS, OSMER, OSMER_IN_ORDER, CLASSES, CLASS_SAYS, PLACES, UI, openingFor, pickLine, type OsmerMoment } from '../game/text.ts';
+import { FINISHED, FINISHED_SHOWN, NIGHT_OPENINGS, OSMER, OSMER_IN_ORDER, CLASSES, keeperOf, PLACES, UI, openingFor, pickLine, type OsmerMoment } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay, svg } from './dom.ts';
 import { ICON } from './icons.ts';
 import { FLAME_MARK } from './nights/marks.ts';
@@ -79,7 +79,7 @@ export class Notices {
 
 export function placeNotice(n: Notices, p: Place) { n.say(PLACES[p].title, PLACES[p].under, 'place'); }
 /** nth: which lamp of the night this is, from 1. */
-export function memoryNotice(n: Notices, nth: number) { const m = LAMP_MEMORIES[nth - 1]; if (m) n.say('', m, 'memory'); }
+export function memoryNotice(n: Notices, nth: number, area: number) { const m = keeperOf(area).memories[nth - 1]; if (m) n.say('', m, 'memory'); }
 
 /** The names of the finished, down the right-hand edge, like entries going into a book. */
 export class NameFeed {
@@ -117,13 +117,15 @@ export class NameFeed {
 const ORDER = ['0', '1', '2', '3'];
 
 const MOMENTS = Object.keys(OSMER) as OsmerMoment[];
-/** What Osmer says while he fights: under his name, never waiting. */
+/** What whoever keeps the candle says in the fight: under his name, never waiting. */
 export class Speech {
   private readonly text: Txt; private readonly anim: Animation; private readonly turn = new Uint8Array(MOMENTS.length);
   /** Set while the naming scene has the words. */
   quiet = false;
   /** ClassId of whoever he is talking to. */
   cls = 0;
+  /** AreaId: who is talking. */
+  area = 0;
   private left = 0;
   /** A line of his is up. */
   get up() { return this.left > 0; }
@@ -139,7 +141,8 @@ export class Speech {
     if (OSMER_IN_ORDER.includes(m)) return;
     // The first thing he says without the wax is said to this one alone.
     const n = this.turn[moment]!, hers = m === 'phase3' ? 1 : 0;
-    this.text.set(hers && n === 0 && line < 0 ? CLASS_SAYS[this.cls]!.osmer : pickLine(OSMER[m], line >= 0 ? line : n - hers));
+    const who = keeperOf(this.area);
+    this.text.set(hers && n === 0 && line < 0 ? who.first[this.cls]! : pickLine(who.says[m], line >= 0 ? line : n - hers));
     this.turn[moment] = n + 1;
     this.left = 4.2; replay(this.anim);
   }

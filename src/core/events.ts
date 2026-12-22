@@ -22,6 +22,7 @@ export const Ev = {
    * a: enemy, b: SkillId, c: TelegraphShape, x/z: centre (tip of a cone, near end of a line), dx/dz: direction,
    * v: radius or length, w: seconds until it lands.
    * y holds the second size, not a height: Cone half angle (radians), Line half width, Ring inner radius.
+   * Arc: a piece of a ring, ARC_DEPTH deep; v is its outer radius, y its half angle.
    */
   Telegraph: 5,
   /** a: entity, c: 0 left foot, 1 right foot, v: weight */

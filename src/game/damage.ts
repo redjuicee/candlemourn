@@ -4,6 +4,7 @@ import { EFFECT, EffectBit } from './data/items.ts';
 import { FROM_CLASS } from './data/enemies.ts';
 import { LOCKMAN } from './data/weir.ts';
 import { KINDNESS, Kind } from './data/nights.ts';
+import { isBoss } from './data/skills.ts';
 import { borne, dealt as boon, ends, hers } from './player/boons.ts';
 import type { Game } from './game.ts';
 import { Clip, ModelId, Side } from './ids.ts';
@@ -25,7 +26,7 @@ export function damage(g: Game, target: number, source: number, amount: number, 
   if (onPlayer) { amount = borne(g, amount, flags); if (amount < 0) return 0; }
   else if (g.run.order.length > 0 && Fighter.side[target] === Side.Dead && hers(g, source)) amount = ends(g, target, flags) ? Health.hp[target]! / Math.max(0.05, 1 - Health.armor[target]!) + 1 : boon(g, target, amount);
   // Fire comes in small ticks, so only real blows have a floor of 1.
-  if (Model.id[target] === ModelId.Osmer) amount *= FROM_CLASS[g.ps.cls]!;
+  if (isBoss(Model.id[target]!)) amount *= FROM_CLASS[g.ps.cls]!;
   if (Model.id[target] === ModelId.Lockman && dx * Math.sin(Transform.rot[target]!) + dz * Math.cos(Transform.rot[target]!) > LOCKMAN.behind) amount *= LOCKMAN.back;
   const cut = amount * (1 - Health.armor[target]!), dealt = flags & HitFlag.Burn ? cut : Math.max(1, cut);
   Health.hp[target] = Health.hp[target]! - dealt;
@@ -69,8 +70,8 @@ export function die(g: Game, e: number, by: number, dx: number, dz: number) {
   const i = events.emit(Ev.Death, e, by, Model.id[e], Transform.x[e], 0, Transform.z[e]);
   events.dx[i] = dx; events.dz[i] = dz;
   if (e === g.player) { if (!g.ps.dead) { g.ps.dead = true; events.emit(Ev.PlayerDead, e); play(e, Clip.death, 1, 0.08); } return; }
-  // Osmer does not die: his last phase ends in the naming scene.
-  if (Model.id[e] === ModelId.Osmer) { Health.hp[e] = 1; Health.invuln[e] = Infinity; return; }
+  // Whoever keeps a candle does not die: the last phase ends in the naming scene.
+  if (isBoss(Model.id[e]!)) { Health.hp[e] = 1; Health.invuln[e] = Infinity; return; }
   world.add(e, Corpse);
   Corpse.hold[e] = 2.2;
   Motion.vx[e] = 0; Motion.vz[e] = 0; Motion.ghost[e] = 2;

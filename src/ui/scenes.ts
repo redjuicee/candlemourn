@@ -1,13 +1,13 @@
 import type { Game } from '../game/game.ts';
 import { UiSound } from '../game/ids.ts';
-import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, LAST_NAMES, PLAYER_SAYS, OSMER, UI, darkFor } from '../game/text.ts';
+import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, keeperOf, KEEPERS, UI, darkFor, type KeeperWords } from '../game/text.ts';
 import { Candle } from './candle.ts';
 import { Flag, Txt, h, onResize, ready, replay, screen, svg } from './dom.ts';
 import { forgeLook } from './look/smithy.ts';
 import { button } from './look/look.ts';
 import { paper } from './paper.ts';
 import { Transform } from '../game/components.ts';
-import { BROKEN, CARRIES, DROPPED, DROPPED_OUTSIDE, NAME, NIGHT_NAME } from './say.ts';
+import { BROKEN, CARRIES, DROPPED, DROPPED_OUTSIDE, NIGHT_NAME } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 import { nextArea } from '../game/areas.ts';
 import { NIGHTS_UI } from '../game/words/nights.ts';
@@ -53,24 +53,30 @@ export class Death {
 
 /** He asks, and one word is offered. Seconds from the start of the scene. */
 const ASK_AT = 1.1, WORD_AT = 3.4;
-/** His lines after the word has been said, in seconds from then. */
-const NAMING: { at: number; text: string }[] = [];
-{ let t = 3.2; for (const l of [...OSMER.named, ...OSMER.end]) { NAMING.push({ at: t, text: l }); t += 2.6 + l.length * 0.035; } }
-const PROMPT_AT = NAMING[NAMING.length - 1]!.at + 2.2;
+/** Where there is more to tell than one word: when the answer to one comes, and how long after it the next is offered. */
+const ANSWER_AT = 2.6, NEXT_AFTER = 2.4;
+/** Every line of whoever keeps the candle after the last word has been said, in seconds from then. */
+const NAMING = KEEPERS.map((k) => { let t = 3.2; return [...k.says.named, ...k.says.end].map((text) => { const at = t; t += 2.6 + text.length * 0.035; return { at, text }; }); });
+const linesOf = (area: number) => NAMING[area] ?? NAMING[0]!;
 
-/** He asks once more. The player says it. He repeats it, hands over the snuffer, and the player puts the candle out. */
+/** Whoever keeps the candle asks once more. The player says it, and at the Weir there are three things to say. Then the last lines, and the player puts the candle out. */
 export class Naming {
   private readonly on: Flag; private readonly el: HTMLElement; private readonly mine: Txt; private readonly his: Txt; private readonly button: HTMLButtonElement; private readonly word: HTMLButtonElement;
   private readonly offered: Flag; private readonly ready_: Flag;
   private readonly inMine: Animation; private readonly inHis: Animation;
   /** Seconds since the scene began, or since the word was said. */
   private t = 0; private i = 0; private asked = false; private said = false; open = false;
+  /** Whose candle it is, what has been told so far, and when the next word may be offered. */
+  private who: KeeperWords = KEEPERS[0]!; private lines = linesOf(0); private told = 0; private answered = true; private wordAt = WORD_AT;
+  private readonly game: () => Game; private readonly label: Txt;
+  private get promptAt() { return this.lines[this.lines.length - 1]!.at + 2.2; }
   constructor(root: HTMLElement, game: () => Game) {
+    this.game = game;
     const mine = h('p', 'mine'), his = h('p', 'his');
-    this.word = h('button', 'word', NAME); this.word.type = 'button'; this.word.setAttribute('aria-label', `Say it: ${NAME}`);
-    this.word.addEventListener('click', () => { if (this.offered.value && this.t >= WORD_AT + 0.5) this.speak(); });
-    this.button = h('button', 'putout', ENDING.prompt); this.button.type = 'button';
-    this.button.addEventListener('click', () => { if (this.said && this.t >= PROMPT_AT) { this.button.blur(); game().commands.finishCandle(); } });
+    this.word = h('button', 'word'); this.word.type = 'button'; this.label = new Txt(this.word);
+    this.word.addEventListener('click', () => { if (this.offered.value && this.t >= this.wordAt + 0.5) this.speak(); });
+    this.button = h('button', 'putout'); this.button.type = 'button';
+    this.button.addEventListener('click', () => { if (this.said && this.t >= this.promptAt) { this.button.blur(); game().commands.finishCandle(); } });
     this.el = h('div', 'naming', mine, this.word, his, this.button); this.el.inert = true; root.append(this.el);
     this.on = new Flag(this.el, 'on'); this.offered = new Flag(this.el, 'offered'); this.ready_ = new Flag(this.el, 'ready'); this.mine = new Txt(mine); this.his = new Txt(his);
     this.inMine = ready(mine, [{ opacity: 1, transform: 'scale(.86)' }, { opacity: 1, transform: 'none', offset: 0.18, easing: 'linear' }, { opacity: 1, transform: 'none', offset: 0.7 }, { opacity: 0, transform: 'none' }], { duration: 3000, easing: 'ease-out' });
@@ -79,16 +85,21 @@ export class Naming {
   show(open: boolean) {
     if (open === this.open) return;
     this.open = open; this.t = 0; this.i = 0; this.asked = this.said = false; this.on.set(open); this.offered.set(false); this.ready_.set(false); this.el.inert = !open;
+    if (open) { const area = this.game().run.area; this.who = keeperOf(area); this.lines = linesOf(area); this.button.textContent = this.who.prompt; this.el.classList.toggle('long', this.who.tells.length > 1); this.told = 0; this.answered = true; this.wordAt = WORD_AT; this.offer(); }
     this.his.set('');
   }
+  private offer() { const { word } = this.who.tells[this.told]!; this.label.set(word); this.word.setAttribute('aria-label', `Say it: ${word}`); } // alloc-ok: three times in a night
   private speak() {
-    this.said = true; this.t = 0; this.offered.set(false); this.word.blur(); this.his.set('');
-    this.mine.set(PLAYER_SAYS); replay(this.inMine); uiSound(UiSound.Title);
+    const now = this.who.tells[this.told++]!;
+    this.t = 0; this.offered.set(false); this.word.blur(); this.his.set('');
+    if (this.told >= this.who.tells.length) this.said = true;
+    else { this.answered = false; this.wordAt = ANSWER_AT + NEXT_AFTER; }
+    this.mine.set(now.says ?? now.word); replay(this.inMine); uiSound(UiSound.Title);
   }
   /** Jump ahead, for the test page. */
   /** The button is about to be offered: time to show what it is about. */
-  get atCandle() { return this.open && this.said && this.t > PROMPT_AT - 2.6; }
-  skip(t: number, said: boolean) { if (said && !this.said) this.speak(); this.t = t; }
+  get atCandle() { return this.open && this.said && this.t > this.promptAt - 2.6; }
+  skip(t: number, said: boolean) { while (said && !this.said) this.speak(); this.t = t; }
   key(e: KeyboardEvent) {
     // A key still held from the fight must not say it.
     if (this.open && (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) (this.said ? this.button : this.word).click(); }
@@ -99,12 +110,13 @@ export class Naming {
     if (!this.open) return;
     this.t += dt;
     if (!this.said) {
-      if (!this.asked && this.t >= ASK_AT) { this.asked = true; this.line(OSMER.ask[0]!); }
-      if (this.t >= WORD_AT && !this.offered.value) { this.offered.set(true); this.word.focus({ preventScroll: true }); }
+      if (!this.asked && this.t >= ASK_AT) { this.asked = true; this.line(this.who.says.ask[0]!); }
+      if (!this.answered && this.t >= ANSWER_AT) { this.answered = true; this.line(this.who.tells[this.told - 1]!.answer ?? ''); this.offer(); }
+      if (this.t >= this.wordAt && !this.offered.value) { this.offered.set(true); this.word.focus({ preventScroll: true }); }
       return;
     }
-    while (this.i < NAMING.length && this.t >= NAMING[this.i]!.at) this.line(NAMING[this.i++]!.text);
-    if (this.t >= PROMPT_AT && !this.ready_.value) { this.ready_.set(true); this.button.focus({ preventScroll: true }); }
+    while (this.i < this.lines.length && this.t >= this.lines[this.i]!.at) this.line(this.lines[this.i++]!.text);
+    if (this.t >= this.promptAt && !this.ready_.value) { this.ready_.set(true); this.button.focus({ preventScroll: true }); }
   }
 }
 
@@ -146,7 +158,7 @@ export class Ending {
     box.append(h('h2', '', ENDING.listTitle, h('span', 'nth', NIGHT_NAME(this.game().home.night))));
     const entry = (s: string, cls = '') => { const c = s.indexOf(','); return h('p', `entry ${cls}`, h('b', '', c > 0 ? s.slice(0, c) : s), c > 0 ? s.slice(c) : ''); };
     for (const n of names) box.append(entry(n));
-    LAST_NAMES.forEach((n, i) => box.append(entry(n, i ? 'last girl' : 'last')));
+    keeperOf(run.area).last.forEach((n, i) => box.append(entry(n, i ? 'last girl' : 'last')));
     const mins = Math.floor(lv.seconds / 60), secs = Math.floor(lv.seconds % 60), row = (a: string, b: string, cls = '') => h('p', `sum ${cls}`, h('span', '', a), h('i'), h('b', '', b));
     box.append(h('h3', '', UI.billTitle), row(UI.billTime, `${mins}:${String(secs).padStart(2, '0')}`), row(UI.billFinished, String(lv.kills)), row(UI.billNamed, String(names.length)),
       row(UI.billOut, String(this.deaths())), row(UI.billLamps, String(lv.lampsLit)), row(run.depth > 0 ? NIGHTS_UI.sitting : UI.billCandles, String(run.depth + 1)), row(UI.billOwed, UI.billOwedValue, 'owed'));
@@ -161,7 +173,8 @@ export class Ending {
     this.t += dt; this.next -= dt;
     if (this.t >= DARK_AT) this.on.set(true);
     if (this.part === 0 && this.next <= 0) {
-      if (this.i < ENDING.dark.length) { this.dark.set(darkFor(this.game().ps.cls)[this.i++]!); replay(this.darkIn); this.next = 4.6; }
+      const g = this.game(), dark = darkFor(g.ps.cls, g.run.area); // alloc-ok: once every few seconds, over the dark
+      if (this.i < dark.length) { this.dark.set(dark[this.i++]!); replay(this.darkIn); this.next = 4.6; }
       else { this.part = 1; this.i = 0; this.bookOn.set(true); this.next = 1.4; }
     } else if (this.part === 1) {
       while (this.next <= 0 && this.i < this.lines.length) {
@@ -190,7 +203,7 @@ export class Ending {
     const down = way('down', WAY_DOWN, NIGHTS_UI.goDown, () => g.commands.goDown(), sits ? NIGHTS_UI.goDeeper : NIGHTS_UI.goDownLine, left);
     const other = way('other', WAY_BOARD, NIGHTS_UI.another, () => { if (home.board.length) this.board(); else g.commands.nextNight(); }, home.board.length ? NIGHTS_UI.anotherLine : NIGHTS_UI.anotherPlain, h('em', '', `${NIGHT_NAME(home.night + 1)}. ${CARRIES}`));
     const same = sits ? null : button(NIGHTS_UI.same, () => { uiSound(UiSound.Click); g.commands.restart(); });
-    this.ways.replaceChildren(h('div', 'said', ...ENDING.after.map((l) => h('p', '', l))), down, other, ...(same ? [same] : [])); this.ways.inert = false; this.el.classList.add('done'); this.at(0);
+    this.ways.replaceChildren(h('div', 'said', ...keeperOf(run.area).after.map((l) => h('p', '', l))), down, other, ...(same ? [same] : [])); this.ways.inert = false; this.el.classList.add('done'); this.at(0);
   }
   private at(i: number) { const all = [...this.ways.querySelectorAll('button')]; all[(i + all.length) % all.length]?.focus({ preventScroll: true }); }
   /** The board was put away again. */

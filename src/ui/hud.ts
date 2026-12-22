@@ -3,7 +3,7 @@ import { Fighter, Health, Status } from '../game/components.ts';
 import { CHRISM, OPENS_AT } from '../game/data/skills.ts';
 import { Bar, SkillId } from '../game/ids.ts';
 import { kitFor } from '../game/player/kits/index.ts';
-import { BOSS_PHASES, CLASSES, SKILL_PICTURES, SKILLS, UI, type SkillText } from '../game/text.ts';
+import { CLASSES, keeperOf, SKILL_PICTURES, SKILLS, UI, type SkillText } from '../game/text.ts';
 import { Candle } from './candle.ts';
 import { Flag, Scale, TURN, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
 import { BOSS_PINS } from './look/sizes.ts';
@@ -232,20 +232,20 @@ export class Hud {
 
 const TIP = Array.from({ length: 401 }, (_, i) => `translateX(${i / 4}%)`), TIP_BACK = Array.from({ length: 401 }, (_, i) => `translateX(${-i / 4}%)`);
 
-/** Osmer's health: one long taper lying on its side, burning down from the right, with a pin at each phase. */
+/** The health of whoever keeps the candle: one long taper lying on its side, burning down from the right, with a pin at each phase. */
 export class BossBar {
   private readonly el: HTMLElement;
   private readonly shown: Flag; private readonly bar: Scale; private readonly soft: Scale; private readonly tip: HTMLElement;
-  private readonly phase: Txt; private readonly pins: Flag[] = []; private readonly change: Animation;
+  private readonly phase: Txt; private readonly name: Txt; private readonly pins: Flag[] = []; private readonly change: Animation;
   /** Settles when its iron is there. */
   painted: Promise<void> = Promise.resolve();
   private lag = 1; private lastTip = -1; private handle = 0; private lastPhase = 0;
   constructor(root: HTMLElement) {
-    const bar = h('i', 'wax'), soft = h('i', 'soft'), phase = h('span', 'phase');
+    const bar = h('i', 'wax'), soft = h('i', 'soft'), phase = h('span', 'phase'), name = h('b'); this.name = new Txt(name);
     this.tip = h('i', 'wick');
     const trough = h('div', 'trough'), taper = h('div', 'taper', h('i', 'bed'), soft, bar);
     for (const at of BOSS_PINS) { const pin = h('i', 'pin'); pin.style.left = `${at * 100}%`; taper.append(pin); this.pins.push(new Flag(pin, 'out')); }
-    this.el = h('div', 'boss', h('div', 'who', h('b', '', UI.bossName), h('i', 'lk-rule'), phase), h('div', 'bench', taper, trough, h('div', 'taper over', h('div', 'run', this.tip))));
+    this.el = h('div', 'boss', h('div', 'who', name, h('i', 'lk-rule'), phase), h('div', 'bench', taper, trough, h('div', 'taper over', h('div', 'run', this.tip))));
     root.append(this.el);
     let built = 0; const build = () => { const k = Math.min(2, screen.unit * devicePixelRatio); if (Math.abs(k - built) > 0.05) { built = k; this.painted = hang(trough, 'trough', k); } }; build(); onResize(build);
     this.phase = new Txt(phase); this.shown = new Flag(this.el, 'on'); this.bar = new Scale(bar, 'x'); this.soft = new Scale(soft, 'x');
@@ -255,8 +255,8 @@ export class BossBar {
     const lv = g.level, e = lv.boss ? g.world.deref(lv.boss) : -1, on = e >= 0 && lv.state === 'playing' && lv.bossPhase > 0;
     this.shown.set(on);
     if (!on) { this.lag = 1; return; }
-    if (this.handle !== lv.boss) { this.handle = lv.boss; this.lag = 1; this.lastPhase = 0; }
-    if (this.lastPhase !== lv.bossPhase) { this.lastPhase = lv.bossPhase; this.phase.set(BOSS_PHASES[Math.min(2, lv.bossPhase - 1)]!); replay(this.change); }
+    if (this.handle !== lv.boss) { this.handle = lv.boss; this.lag = 1; this.lastPhase = 0; this.name.set(keeperOf(g.run.area).name); }
+    if (this.lastPhase !== lv.bossPhase) { this.lastPhase = lv.bossPhase; this.phase.set(keeperOf(g.run.area).phases[Math.min(2, lv.bossPhase - 1)]!); replay(this.change); }
     const p = Math.max(0, Health.hp[e]! / Math.max(1, Health.max[e]!));
     this.lag = this.lag > p ? Math.max(p, this.lag - dt * (0.05 + (this.lag - p) * 1.6)) : p;
     this.bar.set(p); this.soft.set(this.lag);

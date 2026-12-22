@@ -5,6 +5,7 @@ import { LightFlag } from '../engine/lights.ts';
 import type { Presenter, View } from '../engine/view.ts';
 import { Anim, Corpse, Fighter, Health, Loot, Model, Projectile, Status, Transform, Zone } from '../game/components.ts';
 import type { Game } from '../game/game.ts';
+import { isBoss } from '../game/data/skills.ts';
 import { classOfSkill, Clip, ModelId, Rarity, Side, SkillId, TelegraphShape } from '../game/ids.ts';
 import { isBig } from '../game/foes.ts';
 import { clipLength } from '../game/anim.ts';
@@ -12,6 +13,7 @@ import { anchor, anchorTo, at, Bone } from './anchors.ts';
 import { A, Arcs, type Swing } from './arcs.ts';
 import { D, Decals } from './decals.ts';
 import { setNotHero } from './depth.ts';
+import { hesterBlow, hesterFlame, hesterPhase } from './hester.ts';
 import { House } from './house.ts';
 import { Nights } from './nights/index.ts';
 import { herDog } from './nights/kind.ts';
@@ -58,7 +60,7 @@ const CONTACT: Partial<Record<number, number>> = {
   [Clip.reap1]: 0.18, [Clip.reap2]: 0.18, [Clip.reap3]: 0.3, [Clip.snuff]: 0.42, [Clip.dawnfall]: 0.6, [Clip.attack]: 0.5, [Clip.attack2]: 0.5, [Clip.reach]: 0.6,
 };
 const CONTACT_BY_MODEL: Partial<Record<number, readonly [number, number]>> = {
-  [ModelId.TallowedA]: [0.5, 0.55], [ModelId.TallowedB]: [0.5, 0.55], [ModelId.Wickhound]: [0.45, 0.45], [ModelId.Chandler]: [0.6, 0.4], [ModelId.Tollman]: [0.95, 0.7], [ModelId.Osmer]: [0.8, 1.1],
+  [ModelId.TallowedA]: [0.5, 0.55], [ModelId.TallowedB]: [0.5, 0.55], [ModelId.Wickhound]: [0.45, 0.45], [ModelId.Chandler]: [0.6, 0.4], [ModelId.Tollman]: [0.95, 0.7], [ModelId.Osmer]: [0.8, 1.1], [ModelId.Hester]: [0.8, 1.1],
   [ModelId.Drowned]: [0.5, 0.55], [ModelId.Eelwife]: [0.6, 0.42], [ModelId.Lockman]: [0.8, 0.8],
 };
 /** Swing height above the floor differs by model size; swings are drawn for a 1.8 m body. */
@@ -235,7 +237,7 @@ export class Fx implements Presenter {
 
   private onDeath(g: Game, i: number) {
     const b = g.events, p = this.parts, e = b.a[i]!, model = b.c[i]!, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!;
-    if (model === ModelId.Osmer) return;
+    if (isBoss(model)) return;
     if (e >= 0 && Fighter.side[e] === Side.Mourner) { if (e !== g.player) KITS[g.ps.cls]?.fell?.(this, g, i); return; }
     const y = e >= 0 ? Transform.y[e]! : 0, big = isBig(model), low = model === ModelId.Wickhound, k = big ? 2 : low ? 0.75 : 1, mid = y + (big ? 1.5 : low ? 0.5 : 1);
     this.solids.chips(WAX, 0.7, 7 * k, x, mid, z, y, dx * 3.5, dz * 3.5, 2.2, 3.4, big ? 0.17 : 0.11, 2.8);
@@ -397,7 +399,7 @@ export class Fx implements Presenter {
     const second = b.y[i]!;
     let len = 0, rad = r;
     if (shape === TelegraphShape.Line) { rad = second; len = r * 0.5; this.wX[k] = b.x[i]! + dx * len; this.wZ[k] = b.z[i]! + dz * len; }
-    else if (shape === TelegraphShape.Cone) len = second;
+    else if (shape === TelegraphShape.Cone || shape === TelegraphShape.Arc) len = second;
     else if (shape === TelegraphShape.Ring) len = second / Math.max(0.1, r);
     this.wDx[k] = dx; this.wDz[k] = dz; this.wR[k] = rad; this.wLen[k] = len; this.wFrom[k] = g.time; this.wFor[k] = Math.max(0.1, b.w[i]!); this.wGone[k] = 0; this.wSkill[k] = b.b[i]!;
   }
@@ -451,6 +453,7 @@ export class Fx implements Presenter {
         if (this.wShape[k] === TelegraphShape.Line) for (let s = 0; s < 4; s++) { const d = 1.8 + s * 2.6; if (d > r) break; this.seam(x, floor, z, dx, dz, d, 0.62); p.burst(R.moltenDrop, 2, x + dx * d, floor + 0.15, z + dz * d, 0.3, 1.2, 3.4, 0, 0, 1.3, d * 0.012); }
         break;
       case SkillId.OsmerFrenzy: this.smear((this.frenzy = !this.frenzy) ? R.osmerFrenzy : R.osmerFrenzyBack, x, floor, z, yaw, r, who); break;
+      default: if (b.c[i]! >= SkillId.HesterMow && b.c[i]! <= SkillId.HesterHands) hesterBlow(this, g, b.c[i]!, this.wShape[k]!, e, x, floor, z, dx, dz, r, this.wShape[k] === TelegraphShape.Line ? this.wR[k]! : this.wLen[k]!);
     }
   }
   private frenzy = false;
@@ -522,6 +525,7 @@ export class Fx implements Presenter {
   private bossPhase(g: Game, phase: number) {
     const e = g.world.deref(g.level.boss), p = this.parts;
     if (e < 0 || phase < 2) return;
+    if (Model.id[e] === ModelId.Hester) { hesterPhase(this, e, phase); return; }
     const x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!;
     this.stamp(D.Shock, x, y, z, 11, 0, 1, 0.25, phase === 2 ? DANGER : DAWN, 1.1, 0.25, 1.1);
     this.arcs.play(R.waxWall, x, y, z, 0, phase === 2 ? 6 : 4);
@@ -611,6 +615,7 @@ export class Fx implements Presenter {
           anchorTo(e, Bone.Flame, at_, alpha);
           f[0] = at[0]!; f[1] = at[1]!; f[2] = at[2]!; f[5] = 1; f[6] = seed; f[7] = (Transform.px[e]! - Transform.x[e]!) * 6; f[8] = (Transform.pz[e]! - Transform.z[e]!) * 6;
           if (model === ModelId.Osmer) this.osmer(v, g, e, at[0]!, at[1]!, at[2]!, k, burning);
+          else if (model === ModelId.Hester) hesterFlame(this, g, e, at[0]!, at[1]!, at[2]!, k, burning, dt);
           else if (model === ModelId.Wickhound) {
             const rot = Transform.rot[e]!, s = Math.sin(rot), c = Math.cos(rot), ax = at[0]!, ay = at[1]!, az = at[2]!;
             f[3] = 0.055 * k; f[5] = 0.9;
@@ -622,7 +627,7 @@ export class Fx implements Presenter {
       }
       if (dead) continue;
       if (Status.burnUntil[e]! > now) {
-        const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound ? 0.55 : isBig(model) ? 1.9 : model === ModelId.Osmer ? 2.2 : 1.15) * k, wide = (isBig(model) || model === ModelId.Osmer ? 0.5 : 0.24) * k;
+        const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound ? 0.55 : isBig(model) ? 1.9 : isBoss(model) ? 2.2 : 1.15) * k, wide = (isBig(model) || isBoss(model) ? 0.5 : 0.24) * k;
         f[3] = 0.25 * k * left; f[4] = 0.85 * k * left; f[5] = 0.6 * (e === g.player ? 1 : this.atFeet(x, z)); f[7] = f[8] = 0;
         for (let s = 0; s < 3; s++) { const side = (s - 1) * wide * 0.8 + spreadOf(seed, s) * 0.1; /* on the side the camera sees */ f[0] = x + 0.32 * k + side; f[1] = y + tall * (0.12 + 0.2 * ((s + 1) % 3)); f[2] = z + 0.32 * k - side; f[6] = (seed + s * 0.37) % 1; this.burn(P.Flame, FLAME, 0, 0.25); }
         this.owed[e] = this.owed[e]! + dt * 15 * p.share;
@@ -811,7 +816,7 @@ export class Fx implements Presenter {
       // Lands with a short flash; if whoever threatened it is finished, it just goes.
       const landed = this.wOn[i] === 2;
       if (this.wOn[i]! > 1) { this.wGone[i] = this.wGone[i]! + dt; if (this.wGone[i]! > 0.18) { this.wOn[i] = 0; continue; } }
-      const left = 1 - this.wGone[i]! / 0.18, on = smooth(0, 0.07, age) * left, show = landed ? 1.55 * left : on, kind = (D.WarnCircle + this.wShape[i]!) as D;
+      const left = 1 - this.wGone[i]! / 0.18, on = smooth(0, 0.07, age) * left, show = landed ? 1.55 * left : on, kind = (this.wShape[i] === TelegraphShape.Arc ? D.WarnArc : D.WarnCircle + this.wShape[i]!) as D;
       // The dark of it lies on the floor, over wax and scorch; its lines are drawn over whatever burns there.
       d.push(kind, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, BLACK, 0, 0.7 * on, t, i * 0.13);
       this.over.push(kind, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, WARN, show, 0, landed ? 1 : t, i * 0.13, this.alone(i));
@@ -840,6 +845,8 @@ export class Fx implements Presenter {
   private readonly lifeColor: [number, number, number] = [0, 0, 0];
   /** Several warnings on one spot share their glow, or the middle would be one bright blot. */
   private alone(i: number): number {
+    // Half the floor at once is a lot of heat: of the river only the edges glow.
+    if (this.wSkill[i] === SkillId.HesterWave || this.wSkill[i] === SkillId.HesterWheel) return 0.25;
     let n = 0;
     for (let k = 0; k < WARNINGS; k++) { if (!this.wOn[k]) continue; const dx = this.wX[k]! - this.wX[i]!, dz = this.wZ[k]! - this.wZ[i]!; if (dx * dx + dz * dz < 9) n++; }
     return n > 1 ? 1.3 / n : 1;

@@ -41,7 +41,9 @@ Unlocks: Reap, Cinder Lance and Wickstep from the start; Censer at level 2, Snuf
 
 Rules: every attack over 10% of the player's health is telegraphed at least 0.5 s ahead with a shape on the floor. At most 4 melee attackers strike at the same moment; others jostle and wait. Nothing begins an attack from outside the picture. Hits flash, stagger and push, a light one still makes a body flinch, and the last one throws the body about half as far again, with its own short stop. Packs notice you together.
 
-**Osmer** has three phases (see LORE.md): sweeping wax waves and a grab-line; then he puts out the four arena lamps, which you relight by standing by them while adds come; then fast, desperate, exposed. Lit lamps weaken him. About 90 seconds at the expected level.
+**Osmer** has three phases (see LORE.md): sweeping wax waves and a grab-line; then he puts out the four arena lamps, which you relight by standing by them while adds come; then fast, desperate, exposed.
+
+**Hester Quill** (the Weir, PLACES.md): rings of water from under her key with gaps that shift, and a wave across the whole floor with one dry way through; then the paddles of the wheel, lane by lane, while the drowned come up; then only her two hands. Lit lamps weaken him. About 90 seconds at the expected level.
 
 ## 4. Keepsakes (loot)
 

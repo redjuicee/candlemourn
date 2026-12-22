@@ -160,8 +160,8 @@ export const CHRISM = {
   move: 0.55,
 } as const;
 
-/** Osmer cannot be finished by Snuff, dragged or drawn. */
-export const isBoss = (model: number) => model === ModelId.Osmer;
+/** Whoever keeps a candle cannot be finished by Snuff, dragged or drawn. */
+export const isBoss = (model: number) => model === ModelId.Osmer || model === ModelId.Hester;
 
 export const POISE = {
   /** Heavy and critical hits count this many times against poise. */
