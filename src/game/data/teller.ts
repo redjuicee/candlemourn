@@ -18,9 +18,9 @@ export const BEE = {
 
 /** Tell, by knock. */
 export const TELL = {
-  damage: [8.5, 8.5, 7.5] as readonly number[], bees: [1, 1, 3] as readonly number[],
+  damage: [7, 7, 5.5] as readonly number[], bees: [1, 1, 3] as readonly number[],
   /** Flame for each bee that arrives. */
-  flame: [3.6, 3.6, 1.8] as readonly number[],
+  flame: [2.5, 2.5, 1] as readonly number[],
   push: [1.2, 1.2, 1.6] as readonly number[],
   contact: [0.15, 0.15, 0.24] as readonly number[], total: [0.42, 0.42, 0.62] as readonly number[],
   /** How far they fly, and from where she begins by herself. */
@@ -37,8 +37,8 @@ export const SMOKE = {
 } as const;
 
 export const SKEP = {
-  cost: 22, cooldown: 6, life: 9, most: 2, ahead: 0.75,
-  damage: 5.5, every: 0.5, reach: 5, speed: 12, first: 0.35,
+  cost: 24, cooldown: 7, life: 9, most: 2, ahead: 0.75,
+  damage: 3.8, every: 0.5, reach: 5, speed: 12, first: 0.35,
   /** Hives that are left behind by a Black Ribbon (Old Marrable's Bee Bonnet): how long, how big, and how many may stand at once. */
   smallLife: 4, smallSize: 0.62, small: 4,
   contact: 0.3, total: 0.55,
@@ -55,7 +55,9 @@ export const HONEY = {
 } as const;
 
 export const CRAPE = {
-  cost: 20, cooldown: 11, reach: 10.5, life: 5, dps: 17, every: 0.25,
+  cost: 22, cooldown: 11, reach: 10.5, life: 5, dps: 12, every: 0.25,
+  /** Those who stand this near to him get this share of it. */
+  near: 1.3, share: 0.5,
   /** When he is finished: seconds added, how often it moves on, how far, and how fast it flies there. */
   more: 2, moves: 6, hop: 7, speed: 13,
   /** Swarms that may be out at once. */
@@ -66,7 +68,7 @@ export const CRAPE = {
 export const QUEEN = {
   least: 40, cooldown: 28, reach: 9, radius: 5.5, life: 3, every: 0.25,
   /** All of it, on one body, for each Flame that is burnt. The last sting is about ten times the first. */
-  damagePerFlame: 1.15,
+  damagePerFlame: 1.05,
   /** Speed towards the middle with every sting, and how near they are left alone. */
   pull: 4.2, stop: 1, hives: 14,
   contact: 0.55, total: 1.1, gutter: 2.5,

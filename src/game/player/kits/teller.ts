@@ -387,7 +387,8 @@ function stepRibbon(g: Game, i: number) {
   ribbons.there[i] = 1; ribbons.x[i] = tx; ribbons.z[i] = tz;
   if (g.time < ribbons.next[i]!) return;
   ribbons.next[i] = g.time + CRAPE.every;
-  damage(g, t, g.player, CRAPE.dps * CRAPE.every * Fighter.power[g.player]! * fireMul(g) * luck(g) * keener(g, t), HitFlag.Burn, 0, 0, 0);
+  const amount = CRAPE.dps * CRAPE.every * Fighter.power[g.player]! * fireMul(g) * luck(g), n = collectCircle(g, Side.Mourner, tx, tz, Motion.radius[t]! + CRAPE.near);
+  for (let k = 0; k < n; k++) { const o = hits[k]!; damage(g, o, g.player, amount * keener(g, o) * (o === t ? 1 : CRAPE.share), HitFlag.Burn, 0, 0, 0); }
 }
 
 function stepQueen(g: Game) {
