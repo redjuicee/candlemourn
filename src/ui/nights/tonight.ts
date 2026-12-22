@@ -1,8 +1,9 @@
 /** Under the round map: what was agreed for tonight, the stubs of a sitting, and what she has been given. Hovering says the rest. */
 import { CONDITION_IDS, PAY_IDS } from '../../game/data/nights.ts';
 import type { Game, Notice } from '../../game/game.ts';
+import { Slot } from '../../game/ids.ts';
 import { slotName } from '../../game/text.ts';
-import { CONDITIONS, NIGHTS_UI, PAYS } from '../../game/words/nights.ts';
+import { CHERISHED_PAIR, CONDITIONS, NIGHTS_UI, PAYS } from '../../game/words/nights.ts';
 import { Flag, h, ready, replay, svg, Txt } from '../dom.ts';
 import { pointerOver } from '../shell.ts';
 import { CONDITION_MARK, STUB_MARK } from './marks.ts';
@@ -18,7 +19,8 @@ const MIDNIGHT = 480, CLOCK = Array.from({ length: MIDNIGHT + 1 }, (_, s) => `${
 /** What a notice pays, in words. */
 export function payOf(n: Notice, cls: number): string {
   const slot = n.slot >= 0 ? slotName(n.slot, cls).toLowerCase() : '';
-  return PAYS[PAY_IDS[n.pay] ?? 'pennies'].replace('#', String(n.pennies)).replace('~', slot);
+  const id = PAY_IDS[n.pay] ?? 'pennies', pair = id === 'cherished' && (n.slot === Slot.Gloves || n.slot === Slot.Boots);
+  return (pair ? CHERISHED_PAIR : PAYS[id]).replace('#', String(n.pennies)).replace('~', slot);
 }
 /** The mark of every stub of the sitting, those that still burn lit. */
 export const stubMarks = (g: Game, burning: number) => Array.from({ length: stubPlaces(g) }, (_, i) => svg(STUB_MARK, i < burning ? 'stubmark burns' : 'stubmark')); // alloc-ok: when one burns down, or a page opens

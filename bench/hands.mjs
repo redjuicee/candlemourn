@@ -1,7 +1,7 @@
 /**
  * A player's hands and eyes in the real page, for journey.mjs, evening.mjs and window.mjs: a real mouse and a real keyboard, and a look
  * at where things are on the screen. What is only there to save time (put, weaken, thin, lower) is named in the scripts that use it.
- * Without a graphics card a picture takes a good part of a second, so only a few a second are drawn; the game, its presenters and
+ * Without a graphics card a picture takes a good part of a second, so only one now and then is drawn; the game, its presenters and
  * the interface run every frame all the same. `draw` draws every one.
  */
 import fs from 'node:fs';
@@ -21,6 +21,7 @@ const url = (more = 'seed=3') => `${site.url}?tier=low&scale=0.3&${more}${gpu ? 
 // Eyes: what a player could see, and where on the screen it is.
 await page.addInitScript((KEEP) => {
   window.J = {
+    show: false,
     get c() { return window.candlemourn; },
     state() {
       const { g, components: C } = this.c, p = g.player, L = g.level, ps = g.ps, h = g.home, id = (it) => (it ? `${it.base}+${it.steps}` : null), T = C.Transform;
@@ -43,14 +44,16 @@ await page.addInitScript((KEEP) => {
     way(x, z) { const { g } = this.c, s = this.state(), P = this.path; if (P.x !== x || P.z !== z || g.time - P.at > 1) { P.x = x; P.z = z; P.at = g.time; g.nav.requestPath(7, s.x, s.z, x, z, 0.45); } const q = g.nav.path(7); for (let k = 0; k < q.count; k++) { const X = q.points[2 * k], Z = q.points[2 * k + 1]; if (Math.hypot(X - s.x, Z - s.z) > 1.2) return [X, Z]; } return [x, z]; },
   };
 }, KEEPERS);
-const look = () => page.evaluate(() => window.J.state()), wait = (ms) => page.waitForTimeout(ms), shot = (n) => page.screenshot({ path: `${shots}/${n}.png`, timeout: 60000 });
+const look = () => page.evaluate(() => window.J.state()), wait = (ms) => page.waitForTimeout(ms), shot = async (n) => { await page.evaluate(() => new Promise((r) => { if (window.J) window.J.show = true; requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 3000); })); await page.screenshot({ path: `${shots}/${n}.png`, timeout: 60000 }); };
 /** Waits until something holds; says what it was waiting for when it never does. */
 /** Patience runs in seconds of the game, because a busy computer can be far slower than the clock on the wall. That has its say only after six times as long. */
 const patience = (seconds) => { const wall = Date.now() + (seconds * 6 + 20) * 1000; let from = -1; return (s) => { if (from < 0 || s.t < from) from = s.t; return s.t - from > seconds || Date.now() > wall; }; };
 const until = async (what, test, seconds = 20) => { const over = patience(seconds); for (;;) { const s = await look(); if (await test(s)) return s; if (over(s)) { const { saved, ...rest } = s; throw new Error(`waited ${seconds} s for: ${what}. ${JSON.stringify(rest)}`); } await wait(60); } };
 const need = (ok, what) => { if (!ok) throw new Error(what); };
 const point = async (x, y, z) => { const [X, Y] = await page.evaluate((p) => window.J.screen(...p), [x, y, z]); await page.mouse.move(Math.max(4, Math.min(W - 4, X)), Math.max(4, Math.min(H - 4, Y))); return [X, Y]; };
-const click = async (x, y, z) => { await point(x, y, z); await wait(50); await page.mouse.down(); await wait(90); await page.mouse.up(); };
+/** A computer as busy as this one can take a second over a frame. Nobody clicks before they have seen the page go away. */
+const awake = () => page.evaluate(() => new Promise((r) => { const { g } = window.candlemourn, from = g.tick, until = performance.now() + 6000, see = () => (g.tick > from + 2 || performance.now() > until ? r() : setTimeout(see, 30)); see(); }));
+const click = async (x, y, z) => { await awake(); await point(x, y, z); await wait(50); await page.mouse.down(); await wait(90); await page.mouse.up(); };
 /** Walks somewhere with the button held, fighting whoever comes near, as one does. */
 const walk = async (x, z, near, seconds, stop = () => false) => {
   const over = patience(seconds); let down = false;
@@ -89,7 +92,7 @@ const talk = async (n, page_) => { const p = await page.evaluate((n) => window.c
 const leave = async () => { await page.keyboard.press('Escape'); await until('talking to nobody', (s) => s.talking === 0); await wait(200); };
 const loaded = async () => {
   await page.waitForFunction(() => window.candlemourn || window.__cmError, null, { timeout: 150000, polling: 100 }); const bad = await page.evaluate(() => window.__cmError); need(!bad, `did not start: ${bad}`);
-  if (!draw) await page.evaluate(() => { const p = window.candlemourn.view.pipeline, f = p.render; let at = 0; p.render = function (...x) { const now = performance.now(); if (now - at < 450) return; at = now; f.apply(this, x); }; });
+  if (!draw) await page.evaluate(() => { const p = window.candlemourn.view.pipeline, f = p.render; let at = 0; p.render = function (...x) { const now = performance.now(); if (now - at < 1600 && !window.J.show) return; at = now; window.J.show = false; f.apply(this, x); }; });
 };
 const goIn = async (cls = 'mourner') => { await loaded(); await page.locator('button.start').waitFor({ state: 'visible', timeout: 90000 }); await wait(500); await press('button.start'); await wait(900); if (await page.locator('.goes.on').count()) { await shot('00-who'); if (cls !== 'mourner') await press(`.goes .one.${cls}`); await press('.goes .main'); } return until('the game going on', (s) => s.t > 0.4, 30); };
 /** The last blow is hers, the rest is haste. */
