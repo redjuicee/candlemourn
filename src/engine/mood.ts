@@ -19,7 +19,7 @@ const NEARER = 1.1;
 /** Seconds the glow takes to clear once she is through. */
 const CLEAR = 0.7;
 /** How warm the middle of the picture glows on the sill, and how much of the light goes out of everything meanwhile: the cut happens in the dark of the doorway, not in a white flash. */
-const GLOW = 0.17, DARK = 0.82;
+const GLOW = 0.075, DARK = 0.82;
 
 /** Going through a door: the wash, the cut of the camera, and the change of weather. Nothing here compiles or uploads anything. */
 export class Mood {

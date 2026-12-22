@@ -811,7 +811,7 @@ export class Fx implements Presenter {
     v[1] = now > v[1]! ? now : this.time - v[3]! > 0.35 ? Math.max(now, v[1]! - dt * 0.9) : v[1]!;
     if (now < v[0]! - 0.002) v[3] = this.time;
     v[0] = now;
-    const low = smooth(0.42, 0.22, now), want = on ? Math.max(now < 0.995 ? 0.75 : 0.12, this.press, low) : 0;
+    const low = smooth(0.42, 0.22, now), want = on ? Math.max(now < 0.995 ? 0.75 : 0.07, this.press, low) : 0;
     v[2] = damp(v[2]!, want, 5, dt);
     if (v[2]! < 0.02 || e < 0) return;
     const c = this.lifeColor, beat = 1 + low * 0.3 * Math.sin(this.time * 7.5), hurt = Math.max(0, 1 - (this.time - v[3]!) * 4) * 0.6;
