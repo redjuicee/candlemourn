@@ -141,7 +141,7 @@ export const WICKSTEP = {
 
 /** Filled up again by every vigil lamp. */
 export const CHRISM = {
-  charges: 3, heal: 0.45, cooldown: 1.2, contact: 0.3, total: 0.6,
+  charges: 3, heal: 0.38, cooldown: 1.2, contact: 0.3, total: 0.6,
   /** Walking speed while drinking. */
   move: 0.55,
 } as const;

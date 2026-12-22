@@ -10,7 +10,7 @@ A 10-minute vertical slice. Depth over breadth: five systems, each finished befo
 
 - Left click or hold: walk to the pointer. On an enemy: approach and use the basic attack until it is finished. Shift: attack in place.
 - Right click, Q, W, E, R: skills, aimed at the pointer. Space: dodge step (Wickstep). 1: Chrism (heal). Alt: show loot names. Tab or C: keepsakes. Esc: pause.
-- With the button held, the enemy she is fighting is let go when the pointer is dragged more than 2.6 m away from it: then she walks.
+- With the button held, the enemy she is fighting is let go when the pointer is dragged more than 2.6 m away from it: then she walks. Whatever the hold began as, she swings when the pointer is on one of the dead within her reach, so the button never does nothing.
 - Movement answers on the same step the click arrives, with a straight-line check on the main thread, and the worker's path replaces it when it comes back.
 - Attacks can be cancelled by the dodge at any time and by movement after the hit frame. Inputs are buffered for 0.2 s.
 
@@ -37,7 +37,7 @@ Unlocks: Reap, Cinder Lance and Wickstep from the start; Censer at level 2, Snuf
 | Chandler | ranged | Keeps its distance, lobs molten wax that leaves a burning puddle. Runs when you close in. |
 | Tollman | brute | Slow, armoured, telegraphed slam with a shockwave. Its third slam leaves it stuck for 1.5 s. |
 
-Rules: every attack over 10% of the player's health is telegraphed at least 0.5 s ahead with a shape on the floor. At most 4 melee attackers strike at the same moment; others jostle and wait. Hits flash, stagger and push, and the last one throws the body about half as far again, with its own short stop. Packs notice you together.
+Rules: every attack over 10% of the player's health is telegraphed at least 0.5 s ahead with a shape on the floor. At most 4 melee attackers strike at the same moment; others jostle and wait. Nothing begins an attack from outside the picture. Hits flash, stagger and push, a light one still makes a body flinch, and the last one throws the body about half as far again, with its own short stop. Packs notice you together.
 
 **Osmer** has three phases (see LORE.md): sweeping wax waves and a grab-line; then he puts out the four arena lamps, which you relight by standing by them while adds come; then fast, desperate, exposed. Lit lamps weaken him. About 90 seconds at the expected level.
 
@@ -58,7 +58,7 @@ One dungeon, generated from a seed with a fixed sequence so the pacing always ho
 | 7.5-8 | Ninth Stair | Quiet. One pair of small shoes. A free Chrism. |
 | 8-10 | The Keeping | Osmer. |
 
-The three lamp halls hang off a hub (the Cloister Well) and may be done in any order; later ones scale up. Lamps are checkpoints: dying returns you to the last one lit, with the dead you finished still finished. The memories come in the order the lamps are lit, whichever halls those are.
+The three lamp halls hang off a hub (the Cloister Well) and may be done in any order; later ones scale up. When its lamp is lit, 85 get up in the Row of Names if it is the last of the three, 47 if it is the first; about sixty of the 85 are in the picture at once. Lighting a lamp makes her whole and fills her Flame and her flask, and standing beside a burning one with nobody awake near mends her, 9% a second. Lamps are checkpoints: dying returns you to the last one lit, with the dead you finished still finished. If Osmer comes to his end while she is out, she gets up where she lies. The memories come in the order the lamps are lit, whichever halls those are.
 
 ## Milestones
 
