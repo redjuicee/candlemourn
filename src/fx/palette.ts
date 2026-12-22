@@ -1,0 +1,21 @@
+/**
+ * Linear, HDR colours. Warm flame is the player's and the living rooms'. Danger from the dead is a
+ * deeper, redder heat with a dark centre, so a warning never reads as one of your own fires.
+ */
+export type Rgb = readonly [number, number, number];
+export const FLAME: Rgb = [2.5, 0.74, 0.12];
+export const FLAME_HOT: Rgb = [3.6, 1.45, 0.36];
+export const EMBER: Rgb = [3.0, 0.62, 0.07];
+export const DANGER: Rgb = [2.5, 0.24, 0.035];
+export const MOLTEN: Rgb = [2.2, 0.56, 0.075];
+/** The small cold-white light of somebody finished. */
+export const SOUL: Rgb = [1.2, 1.3, 1.15];
+export const BLADE: Rgb = [0.95, 0.84, 0.66];
+export const DAWN: Rgb = [2.9, 1.6, 0.62];
+export const HEAL: Rgb = [1.9, 1.25, 0.36];
+/** Reflectances, multiplied by the light that falls on them. */
+export const WAX: Rgb = [0.62, 0.52, 0.36];
+export const SMOKE: Rgb = [0.2, 0.19, 0.18];
+export const SOOT: Rgb = [0.05, 0.045, 0.045];
+export const DUST: Rgb = [0.3, 0.27, 0.23];
+export const RARITY: readonly Rgb[] = [[0.55, 0.52, 0.45], [1.7, 0.72, 0.16], [1.7, 1.55, 1.2]];
