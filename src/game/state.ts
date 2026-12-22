@@ -38,7 +38,7 @@ export const newHomeState = (): HomeState => ({
 
 /** Places on a class's page of knacks. */
 export const KNACKS = 16;
-export const newRun = (): RunState => ({ area: 0, notice: null, gifts: new Uint8Array(KINDNESS_COUNT), order: [], offers: [], takes: 0, offered: 0, version: 0, depth: 0, stubs: SITTING.stubs, level: 1, xp: 0 });
+export const newRun = (): RunState => ({ area: 0, notice: null, gifts: new Uint8Array(KINDNESS_COUNT), order: [], offers: [], takes: 0, offered: 0, finds: 0, treasures: 0, version: 0, depth: 0, stubs: SITTING.stubs, level: 1, xp: 0 });
 
 const nothing = () => {};
 const COMMANDS = ['equip', 'drop', 'respawn', 'finishCandle', 'restart', 'nextNight', 'goDown', 'takeKindness', 'takeOff', 'buy', 'buyBack', 'sell', 'sellPlain', 'strengthen', 'change', 'stashPut', 'stashTake', 'sort', 'heard', 'leave'] as const satisfies readonly (keyof Commands)[];

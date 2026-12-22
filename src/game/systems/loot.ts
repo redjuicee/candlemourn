@@ -4,6 +4,7 @@ import { Ev, type EventReader } from '../../core/events.ts';
 import { Loot, Transform } from '../components.ts';
 import { growth, NIGHT } from '../data/home.ts';
 import { DROPS, ITEM_LEVEL, PICKUP, SLOT_IDS, SLOT_SHARE } from '../data/items.ts';
+import { Kind } from '../data/nights.ts';
 import { UNLOCK } from '../data/skills.ts';
 import { answerAll, answers, Ask, ask, forgetAsked, missing, placeOf, REFUSED, SILENT } from '../asked.ts';
 import type { Game, Item, System } from '../game.ts';
@@ -103,6 +104,10 @@ export function dropLoot(g: Game, x: number, z: number, level: number, minRarity
   const sure = DROPS.cherishedAt.includes(tonight.found + 1);
   if (sure) rarity = Rarity.Cherished;
   rarity = Math.max(rarity, minRarity);
+  // Under the Stairs, and what a notice may promise: the next ones are good ones.
+  const { run } = g;
+  if (run.finds > 0) { rarity = Math.max(rarity, Rarity.Kept); run.finds--; }
+  if (run.treasures > 0) { rarity = Rarity.Cherished; run.treasures--; if (run.gifts[Kind.stairs]) g.events.emit(Ev.Kind, -1, -1, Kind.stairs, x, 0, z); }
   const lv = Math.max(1, Math.round(level)) + NIGHT.items * growth(g.home.night);
   let item = rarity === Rarity.Cherished ? makeCherished(g, lv, sure) : null;
   if (!item) item = rollItem(g.rng, pickBase(g, pickSlot(g)) ?? findsOf(g.ps.cls)[0]!, Math.min(rarity, Rarity.Kept), lv);

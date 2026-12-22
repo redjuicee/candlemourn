@@ -89,6 +89,8 @@ export interface RunState {
   gifts: Uint8Array; order: number[];
   /** The dishes standing there now, how many of them may still be taken, and which lamps (bit 0..2, bit 3 for the first stair) have set out theirs. */
   offers: Offer[]; takes: number; offered: number;
+  /** How many of the next things found are sure to be good ones (Under the Stairs, a notice). The loot system counts them down. `treasures`: how many of the next are cherished, whatever `finds` says. */
+  finds: number; treasures: number;
   /** Bumped whenever gifts or offers change. */
   version: number;
   /** Candles put out in this sitting before this one; 0 for an ordinary night. Stubs left. */
