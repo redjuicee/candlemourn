@@ -286,7 +286,11 @@ export const INSCRIPTIONS: Readonly<Record<PlaceId, readonly Inscription[]>> = {
     { id: 'keeping_fed', hand: 'scratched', on: 'wall', lines: ['Fed her two from the east row.', 'Fed her the east row.'] },
     { id: 'keeping_blanket', hand: 'noticed', on: 'wall', lines: ['There is a blanket round the candle.', 'It has caught fire twice, and been darned.'] },
   ],
-  house: [],
+  house: [
+    { id: 'house_slate', hand: 'chalk', on: 'wall', lines: ['Owed: one loaf, one loaf, one loaf.', 'Never collected.'] },
+    { id: 'house_marks', hand: 'noticed', on: 'wall', lines: ['Pencil marks up the door frame, a year by each.', 'The top one comes to your chin.'] },
+    { id: 'house_bearers', hand: 'carved', on: 'wall', lines: ['Bearers may put it down here', 'and have something hot.'] },
+  ],
 };
 
 /**
@@ -404,7 +408,7 @@ export const OSMER_IN_ORDER: readonly OsmerMoment[] = ['named', 'end'];
 /** Under his name, one for each phase. */
 export const BOSS_PHASES: readonly string[] = ['the Keeper', 'the Pourer', 'the Father'];
 
-/** The only word the Mourner says in the whole game. It goes before OSMER.named. */
+/** The only word the Mourner says in the abbey. It goes before OSMER.named. The other one is in IDA_EVENINGS. */
 export const MOURNER_SAYS = 'Linnet.';
 
 // ---------------------------------------------------------------------------------------------
@@ -450,11 +454,40 @@ export const ITEMS: readonly ItemBase[] = [
   { id: 'bell_ring', slot: 'ring', name: 'Bell-Metal Ring', flavour: 'Hold it in your teeth and it still hums.' },
   { id: 'string_ring', slot: 'ring', name: 'Bit of String', flavour: 'Tied on to remember something. It is a very good knot.' },
   { id: 'thread_ring', slot: 'ring', name: 'Threaded Ring', flavour: 'Wound with wool on the inside. He had got thin by then.' },
+
+  { id: 'haymaking_hood', slot: 'hood', name: 'Haymaking Hood', flavour: 'One hood between three sisters. They freckled in turns.' },
+  { id: 'bee_veil', slot: 'hood', name: "Beekeeper's Veil", flavour: 'The bees got in once. He stood still and finished his pipe.' },
+  { id: 'choir_hood', slot: 'hood', name: 'Choir Hood', flavour: 'Deep enough to sleep in. The abbot only looked at the front row.' },
+  { id: 'rain_hood', slot: 'hood', name: 'Rain Hood', flavour: 'It has kept the wet off four people and a cake.' },
+  { id: 'knitted_cap', slot: 'hood', name: 'Knitted Cap', flavour: 'Her first. The ears are for some other kind of head.' },
+  { id: 'widow_hood', slot: 'hood', name: "Widow's Hood", flavour: 'Black for a year. Then she put the red ribbon back.' },
+
+  { id: 'odd_gloves', slot: 'gloves', name: 'Odd Gloves', flavour: 'Two people lost one each, and it was cold.' },
+  { id: 'hedger_gloves', slot: 'gloves', name: "Hedger's Gloves", flavour: 'He always told the hedge what he was about to do to it.' },
+  { id: 'church_gloves', slot: 'gloves', name: 'Church Gloves', flavour: 'She took one off to shake his hand. He told people.' },
+  { id: 'market_mitts', slot: 'gloves', name: 'Market Mitts', flavour: 'No fingers, for counting change. No change, most weeks.' },
+  { id: 'farrier_gloves', slot: 'gloves', name: "Farrier's Gloves", flavour: 'The horse stood on this one. He had just taken his hand out.' },
+  { id: 'string_mittens', slot: 'gloves', name: 'Mittens on a String', flavour: 'Threaded through both sleeves, so he lost the coat instead.' },
+
+  { id: 'second_boots', slot: 'boots', name: 'Second-Best Boots', flavour: 'He went in the best pair. These stayed on the mat.' },
+  { id: 'dancing_shoes', slot: 'boots', name: 'Dancing Shoes', flavour: 'Worn through at the wedding. Resoled for the christening.' },
+  { id: 'carrier_boots', slot: 'boots', name: "Letter Carrier's Boots", flavour: 'They know every gate in the valley, and which dog.' },
+  { id: 'yard_clogs', slot: 'boots', name: 'Yard Clogs', flavour: 'You could hear her coming. She meant it as a courtesy.' },
+  { id: 'leaking_boots', slot: 'boots', name: 'Wading Boots', flavour: 'The left one leaks. He always put the right one in first.' },
+  { id: 'handed_boots', slot: 'boots', name: 'Handed-Down Boots', flavour: 'Five brothers were careful with them. Then came Alice.' },
+
+  { id: 'coat_button', slot: 'brooch', name: 'Coat Button on a Pin', flavour: 'She cut it off while he slept, the night before he sailed.' },
+  { id: 'pewter_hen', slot: 'brooch', name: 'Pewter Hen', flavour: 'From somebody who had been told she liked hens.' },
+  { id: 'thistle_pin', slot: 'brooch', name: 'Thistle Pin', flavour: 'The third time he gave it to her, she did not give it back.' },
+  { id: 'glass_curl', slot: 'brooch', name: 'Curl Under Glass', flavour: 'Everyone knew whose it was, so nobody wrote it down.' },
+  { id: 'plough_medal', slot: 'brooch', name: 'Ploughing Medal', flavour: 'First prize. There was the one plough.' },
+  { id: 'jam_pin', slot: 'brooch', name: 'Bent Shawl Pin', flavour: 'Bent opening a jar. She said the jam was worth it.' },
 ];
 
 export type EffectId =
   | 'lanceFork' | 'danceFire' | 'reapWave' | 'vigilTwin' | 'snuffChain' | 'censerPull'
-  | 'dawnEcho' | 'flameOnHurt' | 'lampwalk' | 'houndsAfraid' | 'slowWax' | 'lastBreath';
+  | 'dawnEcho' | 'flameOnHurt' | 'lampwalk' | 'houndsAfraid' | 'slowWax' | 'lastBreath'
+  | 'softTread' | 'openHood' | 'warmHands' | 'coinTrail' | 'sureFoot' | 'lateGuest' | 'secondCup' | 'borrowedTime';
 
 export interface CherishedItem extends ItemBase {
   readonly effect: EffectId;
@@ -476,6 +509,14 @@ export const CHERISHED: readonly CherishedItem[] = [
   { id: 'orr_ring', slot: 'ring', name: "Milicent Orr's Sea Ring", flavour: 'She went once. You heard about it twice.', effect: 'dawnEcho', effectText: 'Dawnfall breaks a second time, smaller.' },
   { id: 'osric_ring', slot: 'ring', name: "Brother Osric's Thumb Ring", flavour: 'He said the burn kept his mind on the work.', effect: 'flameOnHurt', effectText: 'Being hurt gives you Flame.' },
   { id: 'berrit_ring', slot: 'ring', name: "Berrit Oake's Ring", flavour: 'In a minute, she said. She was finishing a row.', effect: 'lastBreath', effectText: 'Once for each lamp you light, a killing blow leaves you standing.' },
+  { id: 'rudge_hood', slot: 'hood', name: "Thea Rudge's Night Hood", flavour: 'She knew which boards. The baby never woke.', effect: 'softTread', effectText: 'The dead take longer to notice you.' },
+  { id: 'tunny_hood', slot: 'hood', name: "Rafe Tunny's Well Hood", flavour: 'It was dark down there, so he hit it. It was the bucket.', effect: 'openHood', effectText: 'The lower your lantern burns, the harder you hit.' },
+  { id: 'hollis_gloves', slot: 'gloves', name: "Brother Hollis's Gloves", flavour: 'Mostly he carried them. People wanted the hands.', effect: 'warmHands', effectText: "Reap's third swing mends you a little for each one it hits." },
+  { id: 'bram_gloves', slot: 'gloves', name: "Lettice Bram's Counter Gloves", flavour: 'Thumbs worn through. Nobody went home a penny short.', effect: 'coinTrail', effectText: 'Each time you pick up pennies you get a little Flame.' },
+  { id: 'carter_boots', slot: 'boots', name: "Elm Carter's Muddy Boots", flavour: 'The clean side was yours. It was never mentioned.', effect: 'sureFoot', effectText: 'After Wickstep, nothing can hurt you for a moment longer.' },
+  { id: 'crewe_boots', slot: 'boots', name: "Barnaby Crewe's Boots", flavour: 'He had stopped to do them up. He had always stopped.', effect: 'lateGuest', effectText: 'Stand still for a second, and your next blow lands twice.' },
+  { id: 'ward_spoon', slot: 'brooch', name: "Clemence Ward's Spoon Brooch", flavour: 'Made out of the other spoon, when she was ready to.', effect: 'secondCup', effectText: 'Chrism fills some of your Flame as well.' },
+  { id: 'pottinger_pin', slot: 'brooch', name: "Lew Pottinger's Watch Pin", flavour: 'There is no watch on it. He liked to come in and ask.', effect: 'borrowedTime', effectText: 'Skills are ready sooner while one of the dead burns near you.' },
 ];
 
 /**
@@ -511,6 +552,426 @@ export function keptName(base: string, first: AffixId, second?: AffixId): string
   const name = `${AFFIXES[first].before} ${base}`; // alloc-ok: about 15 keepsakes in a run
   return second === undefined ? name : `${name}, ${AFFIXES[second].after}`; // alloc-ok: about 15 keepsakes in a run
 }
+
+// ---------------------------------------------------------------------------------------------
+// The Late House
+// ---------------------------------------------------------------------------------------------
+
+export type NpcKey = 'ida' | 'bess' | 'tobit' | 'maud';
+/** By NpcId - 1 (game/ids.ts). */
+export const NPC_KEYS: readonly NpcKey[] = ['ida', 'bess', 'tobit', 'maud'];
+
+export interface NpcText {
+  readonly name: string;
+  readonly under: string;
+  /** What stands over their page. */
+  readonly page: string;
+}
+export const NPCS: Readonly<Record<NpcKey, NpcText>> = {
+  ida: { name: 'Ida', under: 'who sits up', page: 'The cupboard' },
+  bess: { name: 'Bess Harrow', under: 'burying clothes, and others', page: 'What Bess has cut' },
+  tobit: { name: 'Tobit Fenn', under: 'small things, bought and sold', page: "What's in the case" },
+  maud: { name: 'Sister Maud', under: 'the dipping pot', page: 'The dipping pot' },
+};
+/** You do not know her until the last of IDA_EVENINGS has been told. Use npcName(), never NPCS.ida.name. */
+export const IDA_BEFORE = 'Somebody, sitting up';
+
+export type NpcMoment =
+  /** One for each night, in order: the first thing said that night. */
+  | 'greet'
+  /** Coming back to them the same night, and nights past the end of `greet`. */
+  | 'again'
+  | 'idle' | 'bought' | 'sold' | 'strengthened' | 'changed' | 'stashed' | 'taken'
+  | 'tooPoor' | 'bagFull' | 'full' | 'bye';
+
+/** In every moment but `greet`, pick any one. An empty list means that it never comes up with them. */
+export const NPC_LINES: Readonly<Record<NpcKey, Readonly<Record<NpcMoment, readonly string[]>>>> = {
+  // She knows you. She never says so. Her first words each night are IDA_EVENINGS until those run out.
+  ida: {
+    greet: [
+      "Come in, you're letting the weather in.",
+      'Sit down before you fall down.',
+      'I heard you on the path. I know the step.',
+      'You look done in. Good done in, or the other?',
+      "It's hot. Give it a minute.",
+      'Late again. Good. So am I.',
+      'Home, then. Good.',
+      'I had just that minute put the kettle on.',
+    ],
+    again: [
+      'Forget something?',
+      "Your cup's where you left it.",
+      'In or out. There is a draught.',
+      'Sit down a minute. They will keep.',
+    ],
+    idle: [
+      "It's only rain. It says the same thing every time.",
+      'I was never any good at sleeping.',
+      "There's bread. There's always bread.",
+      'That chair is too low for anybody else.',
+      "I don't mind waiting. It's sitting down.",
+      'Your sleeve is singed. Leave it out, I will see to it.',
+    ],
+    bought: [], sold: [], strengthened: [], changed: [],
+    stashed: [
+      "It'll be there. I don't dust in there, mind.",
+      'Behind the good plates. Nobody looks there.',
+      "Somebody's, was it? Then it goes at the back.",
+      'That will keep. Most things do, in there.',
+    ],
+    taken: [
+      "I wondered when you'd want that.",
+      "Take it. That's what it was being kept for.",
+      'I gave it a wipe.',
+    ],
+    tooPoor: [],
+    bagFull: [
+      "You've no hands left, look.",
+      'Put something down before you pick that up.',
+    ],
+    full: [
+      "That's the cupboard done. I'm not starting on the stairs.",
+      'It will not shut as it is.',
+    ],
+    bye: [
+      'Take the lantern.',
+      "Don't hurry. I'll be up.",
+      'Mind the road.',
+      'I will leave the light in the window.',
+    ],
+  },
+
+  // She measures you by eye, whether you like it or not.
+  bess: {
+    greet: [
+      'Stand still. No, I have you. Narrow, and tired across the back.',
+      'You have lost an inch since last night. Eat something.',
+      'One shoulder lower than the other. That will be the lantern.',
+      'Long in the arm. I never write it down. I just know.',
+      'I could cut you one in the dark. I have, for others.',
+      'You are standing straighter. Did somebody say something?',
+      'Same as last night. That is the best size there is.',
+      'Nothing to take in, nothing to let out. Good.',
+    ],
+    again: [
+      'Back already? Nothing has grown.',
+      'Mind the pins. They are not all in the cushion.',
+      "Go on, feel it. It won't feel you.",
+      'I do hems while you wait.',
+    ],
+    idle: [
+      'They fit anybody who stands still.',
+      'People say black. I say, which black?',
+      'Pockets are extra. Nobody has ever come back for one.',
+      'A good seam is one that nobody mentions.',
+      'I do a line for the living. It has legs in it.',
+      'They ask for linen. Then they feel the wool.',
+    ],
+    bought: [
+      'That will see you out. It is only a saying.',
+      'Wear it hard. I can always make another.',
+      'The last one had no complaints.',
+      'I took it in while you were talking.',
+    ],
+    sold: [
+      "I can get two children's and a cuff out of that.",
+      'Somebody loved this. They did not love washing it.',
+      'I will unpick it. The thread is worth having.',
+      'I have buried people in worse.',
+    ],
+    strengthened: [], changed: [], stashed: [], taken: [],
+    tooPoor: [
+      'You are short. So are the sleeves, if that helps.',
+      'It will still be here. My customers are patient.',
+      'I let one go on trust once. He was buried in it.',
+    ],
+    bagFull: [
+      'And carry it in what?',
+      'No room. I can see that from here.',
+    ],
+    full: [],
+    bye: [
+      'Shoulders back.',
+      'I would know you by the back.',
+      'Mind how you sit in that.',
+    ],
+  },
+
+  // He has never seen you before. He never will have. He knows the boots.
+  tobit: {
+    greet: [
+      'Evening. New here? I never forget a customer.',
+      "Evening. New here? That's a lantern I'd know anywhere.",
+      "First time in? Somebody's told you about the rings.",
+      "Have we met? No. I've met the boots.",
+      "You're late. Or you're somebody else. Come in.",
+      "Good evening, stranger. The lantern's looking well.",
+      'A new face! We do get them. What have you brought?',
+      'You want to meet our regular. Same coat. Never says a word.',
+    ],
+    again: [
+      'Yes? Sorry. First time in?',
+      "You've just missed somebody with that very snuffer.",
+      'Are you being seen to?',
+      "Don't tell me. No, do tell me.",
+    ],
+    idle: [
+      'That clock stopped at ten past. So did he.',
+      'I could tell you the day that came in. Not who with.',
+      'My wife wears the same hat every day. She does it for me.',
+      "A drawer of wedding rings. You'd be surprised who comes back.",
+      'Three balls over the door. One fell on a mayor.',
+      "Every scratch on that is somebody's Tuesday.",
+    ],
+    bought: [
+      'Sold, to whoever you are.',
+      'It has had good homes. Four of them.',
+      'Look after that. It was looked after.',
+      'I had that off a man in a wet March. Take it.',
+    ],
+    sold: [
+      'Ah. This. I sold this in the snow.',
+      'Dented here, kissed there. Fair.',
+      "That has been under a bed. Nineteen years, I'd say.",
+      "I'll put it in the window. It likes a window.",
+    ],
+    strengthened: [], changed: [], stashed: [], taken: [],
+    tooPoor: [
+      "Not quite. I don't know you, or I'd be embarrassed.",
+      'The ticket says what the ticket says.',
+      "Come back when you've more. I won't remember this.",
+    ],
+    bagFull: [
+      'No room. Sell me something. That. What is that?',
+      'You want a bigger bag, or a smaller life.',
+    ],
+    full: [],
+    bye: [
+      'Nice to have met you.',
+      'Do come again, whoever you are.',
+      'Mind how you go, stranger.',
+    ],
+  },
+
+  // She answers something that nobody asked. It is always nearly the same thing.
+  maud: {
+    greet: [
+      'No, I was not there. I had left by then. The week before.',
+      "My wrists. That's why I left. That is what I say.",
+      'Yes, I still count them. Every pour.',
+      'Aldous had the voice. No, I never wrote to him.',
+      'He asked what I thought. I said I only did the wax.',
+      'There was a gap on the shelf. One candle. I did see it.',
+      'If I had stayed? One more pair of hands, holding the ladle.',
+      "Somebody who left. That's what it makes me. It'll do.",
+    ],
+    again: [
+      "Yes, it's hot. It is meant to be hot.",
+      'No, it does not come off.',
+      'Twice. Once for the wax and once for luck.',
+      'Very well, thank you. Nobody asks the pot.',
+    ],
+    idle: [
+      "The bees, mostly. That's what the smell is.",
+      'Thirty-one years. You stop feeling the splashes.',
+      "No, I don't sing. I keep time, though.",
+      'Tallow spits. Beeswax waits.',
+      'It was never the wax that went wrong.',
+      'Nine dips for a good one. Eight, if somebody is waiting.',
+    ],
+    bought: [], sold: [],
+    strengthened: [
+      "There. Another skin on it. That's all strength is.",
+      "Don't touch it. Now touch it.",
+      "It took. They don't always look as if they will.",
+      'One more coat. I know how that sounds.',
+    ],
+    changed: [
+      'It was one thing. Now it is another. It happens.',
+      "I took out what you didn't want. I don't ask.",
+      "Slow in, slow out. It won't miss it.",
+    ],
+    stashed: [], taken: [],
+    tooPoor: [
+      "Not with that. I'll be here. I have done my leaving.",
+      "Wax costs. The bees don't know that.",
+      'No, I cannot do it for less. I have tried.',
+    ],
+    bagFull: [
+      'Put something down first. Not in the pot.',
+    ],
+    full: [
+      'That is all it will hold. The same goes for people.',
+      'Any more and it would be a candle.',
+    ],
+    bye: [
+      'Keep it from the fire. As far as you can.',
+      'No, I never went back.',
+      'Off you go. I have a pot to mind.',
+    ],
+  },
+};
+
+export interface EveningLine {
+  /** noticed: nobody says it, set it like a noticed inscription. you: the Mourner, set like MOURNER_SAYS. */
+  readonly by: 'ida' | 'noticed' | 'you';
+  readonly line: string;
+}
+/**
+ * One a night, the first time you come home that night: IDA_EVENINGS[home.told]. Said once, one line at a
+ * time, over whatever else is going on in the room. The last one is why the house is there. Until it has
+ * been told she has no name on screen (IDA_BEFORE), and nobody says what she is to you, then or after.
+ */
+export const IDA_EVENINGS: readonly (readonly EveningLine[])[] = [
+  [
+    { by: 'ida', line: 'There you are. The door sticks. Lift it a bit.' },
+    { by: 'ida', line: 'I poured two. I generally do.' },
+    { by: 'noticed', line: 'She did not ask how you take it. It is how you take it.' },
+    { by: 'ida', line: 'I had a small one who only slept if somebody sat up.' },
+    { by: 'ida', line: 'So I sat up. You get into the way of it.' },
+  ],
+  [
+    { by: 'ida', line: 'That small one got a trade. Sitting up with people.' },
+    { by: 'ida', line: "I can't think where she got that." },
+    { by: 'ida', line: 'She went out to a job over the hill. One night, she said.' },
+    { by: 'ida', line: 'That was eleven years ago. Drink it while it is hot.' },
+  ],
+  [
+    { by: 'noticed', line: 'You hang the lantern up without looking for the hook.' },
+    { by: 'ida', line: 'I lit that off this hearth, the night you went.' },
+    { by: 'ida', line: 'It has not been out since. I have let bread burn. Not that.' },
+    { by: 'ida', line: 'It is all the one fire, so I could see how you were doing.' },
+    { by: 'ida', line: 'There were some low nights. I put a log on.' },
+  ],
+  [
+    { by: 'ida', line: 'They come by from Sallow, now and then. Nice people.' },
+    { by: 'ida', line: 'One had two shawls with her, and could not think why.' },
+    { by: 'ida', line: 'I said, leave one here, love. It will come to you.' },
+    { by: 'ida', line: 'It was not unkindness. It was taken out of her.' },
+    { by: 'ida', line: 'I would not want anybody to feel bad about that.' },
+  ],
+  [
+    { by: 'noticed', line: 'She has her back to you. She is cutting bread.' },
+    { by: 'ida', line: 'Go on, then. What was my name?' },
+    { by: 'noticed', line: 'You have heard that asked before. Not so lightly.' },
+    { by: 'ida', line: "No, don't fret. It is late. It was only to see." },
+    { by: 'ida', line: 'Here. I cut you the crust.' },
+  ],
+  [
+    { by: 'noticed', line: 'She has gone to sleep in the chair. Both cups are full.' },
+    { by: 'noticed', line: 'You put a log on. You put the shawl round her. You sit up.' },
+    { by: 'you', line: 'Ida.' },
+    { by: 'ida', line: 'There. I was only resting my eyes.' },
+    { by: 'ida', line: 'I said it would come to you.' },
+    { by: 'ida', line: 'Go on up. The bed is aired. I did it Mondays, in case.' },
+  ],
+];
+
+/** Labels in the house, and on every page to do with money, gear and nights. A # is a number. */
+export const HOUSE_UI = {
+  // Places on the body, by Slot. The same as UI.slot*, all eight together.
+  slots: ['Snuffer', 'Shroud', 'Lantern', 'Ring', 'Hood', 'Gloves', 'Boots', 'Brooch'],
+  worn: 'Wearing',
+  bag: 'In the bag',
+  bagCount: '# of 20',
+  bagFull: 'The bag is full',
+  wear: 'Wear it',
+  takeOff: 'Take it off',
+  leave: 'Leave it here',
+  steps: 'Dipped # times',
+  stepOne: 'Dipped once',
+  changedOnce: 'One line changed',
+  compare: 'Against what you wear',
+
+  penny: 'penny',
+  pennies: 'pennies',
+  price: 'Price',
+  tooPoor: 'Not enough pennies',
+  shortBy: '# short',
+
+  trade: 'Trade',
+  buy: 'Buy',
+  sell: 'Sell',
+  buyBack: 'Buy back',
+  soldBack: 'Sold tonight',
+  soldBackEmpty: 'Nothing sold yet',
+  sellPlain: 'Sell everything plain',
+  sellPlainNone: 'Nothing plain in the bag',
+  sellPlainSure: 'Sell # plain things? Press once more.',
+  sureCherished: 'That one is cherished. Press once more to sell it.',
+  shelfEmpty: 'Sold out until the next lamp',
+  shelfNew: 'New on the shelf',
+
+  dip: 'Dip',
+  strengthen: 'Strengthen',
+  strengthenWhat: 'Everything it started with, a little more.',
+  strengthenFull: 'It will not take another coat',
+  change: 'Change a line',
+  changeWhat: 'Choose a line. You get another. She does not say which.',
+  changeNone: 'This has no line to change',
+  choose: 'Choose something to dip',
+  now: 'Now',
+  after: 'After',
+
+  cupboard: 'The cupboard',
+  cupboardCount: '# of 32',
+  cupboardWhat: 'What is in here is never lost.',
+  cupboardEmpty: 'Clean paper on the shelves, and nothing on it yet',
+  cupboardFull: 'The cupboard is full',
+  put: 'Put away',
+  take: 'Take out',
+  sort: 'Tidy',
+
+  map: 'Map',
+  mapHint: 'M: the whole map',
+  mapHere: 'You',
+  mapLampLit: 'Lit lamp',
+  mapLampOut: 'Lamp',
+  mapDoor: 'Door home',
+  mapStair: 'The last stair',
+  mapBundle: 'Your bundle',
+  minimap: 'Map in the corner',
+
+  doorHome: 'The Late House',
+  doorBack: 'Back to the abbey',
+  doorUse: 'Go through',
+  doorAwake: 'Not with one of them awake behind you',
+  doorShut: 'Shut until the lamp is lit',
+  talk: 'Talk',
+  stopTalking: 'That is all, thanks',
+
+  bundle: 'Your bundle',
+  bundleCount: '# things in it',
+  bundleGot: 'All there',
+  bundleLost: 'The first bundle is gone. You had left it a while.',
+
+  night: 'Night #',
+  another: 'Another night',
+  nightsDone: 'Nights sat',
+  best: 'Shortest night',
+  carries: 'Yours to keep',
+  carriesList: 'What you wear, the bag, the cupboard, your pennies.',
+  starts: 'Starts over',
+  startsList: 'Your level, your Flame, and all of them.',
+  billPennies: 'Pennies left out for you',
+
+  forget: 'Begin again from nothing',
+  forgetSure: 'Every night, every keepsake, every penny. Press again.',
+  forgetDone: 'Gone. She will still know you.',
+  saved: 'Kept',
+  saveFailed: 'This browser will not keep anything for next time.',
+} as const;
+
+/** Over the first seconds of a night after the first: NIGHT_OPENINGS[min(night, 8) - 2]. */
+export const NIGHT_OPENINGS: readonly (readonly [string, string])[] = [
+  ['It comes back. It does, the first few times.', 'Somebody in Sallow woke up and could not think of a name.'],
+  ['He is sitting up again. He does not remember you.', 'They get heavier. You get used to it, or you get stronger.'],
+  ['It was a good week. People said the names at breakfast.', 'Then one of them said, whose?'],
+  ['You know the stairs by now. Eight, and mind the gap.', 'So do they.'],
+  ['It is shorter each time. So are the days between.', 'You have a loaf in your pocket. It is still warm.'],
+  ['There are more lights in the valley than there were.', 'He has seen them too.'],
+  ['Same job, same night, same candle.', 'It is a trade. You go in again.'],
+];
 
 // ---------------------------------------------------------------------------------------------
 // Skills
@@ -585,6 +1046,8 @@ export interface EndingText {
   /** After LAST_NAMES. */
   readonly after: readonly string[];
   readonly again: string;
+  /** Beside the button, on what the next night is. The last two are HOUSE_UI.carriesList and startsList in short. */
+  readonly next: readonly string[];
 }
 
 export const ENDING: EndingText = {
@@ -601,6 +1064,11 @@ export const ENDING: EndingText = {
     'Go home and eat.',
   ],
   again: 'Take another night',
+  next: [
+    'It comes back. It does, the first few times.',
+    'You keep your things and your pennies.',
+    'They will be heavier, and so will he.',
+  ],
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -637,6 +1105,10 @@ export const UI = {
   slotShroud: 'Shroud',
   slotLantern: 'Lantern',
   slotRing: 'Ring',
+  slotHood: 'Hood',
+  slotGloves: 'Gloves',
+  slotBoots: 'Boots',
+  slotBrooch: 'Brooch',
   slotEmpty: 'Nothing yet',
   rarityPlain: 'plain',
   rarityKept: 'kept',
@@ -728,6 +1200,15 @@ export const HINTS = {
   lamp: 'Stand by the lamp until it takes.',
   arenaLamps: 'Stand by the lamps to light them. He is weaker lit.',
   keepsake: 'Walk over it to pick it up.',
+  door: 'A door came open by the lamp. Something smells of bread.',
+  house: 'Click them to talk. The door on the mat takes you back.',
+  pennies: 'They leave their pennies. You are meant to have them.',
+  fullBag: 'The bag is full. Somebody at home would buy some of that.',
+  strengthen: 'Maud can dip it again. Each coat makes all of it better.',
+  cupboard: 'What goes in the cupboard is safe, whatever happens to you.',
+  bundle: 'What was in your bag is where you fell. Fetch it.',
+  bundleOnce: 'It only waits once. Go out again and it is gone.',
+  secondNight: 'They are heavier tonight. The things they leave are better.',
 } as const;
 
 // ---------------------------------------------------------------------------------------------
@@ -750,3 +1231,27 @@ export function deathLine(n: number, lampsLit: number): string {
 export function findItem(id: string): ItemBase | undefined {
   return ITEMS.find((i) => i.id === id) ?? CHERISHED.find((i) => i.id === id);
 }
+
+/** One of the people of the house, by NpcId. `told` is home.told: Ida has no name until her last evening. */
+export function npcName(npc: number, told: number): string {
+  const key = NPC_KEYS[npc - 1];
+  if (key === undefined) return '';
+  return key === 'ida' && told < IDA_EVENINGS.length ? IDA_BEFORE : NPCS[key].name;
+}
+
+/** What one of them says. `n` is any number that changes, home.night or a count: it picks the line. */
+export function npcLine(npc: number, moment: NpcMoment, n: number): string {
+  const key = NPC_KEYS[npc - 1];
+  return key === undefined ? '' : pickLine(NPC_LINES[key][moment], n);
+}
+
+/** The greeting: the night's own line the first time, any of the others after that and on later nights. */
+export function npcGreeting(npc: number, night: number, first: boolean, n: number): string {
+  const key = NPC_KEYS[npc - 1];
+  if (key === undefined) return '';
+  const lines = NPC_LINES[key];
+  return first && night >= 1 && night <= lines.greet.length ? lines.greet[night - 1]! : pickLine(lines.again, n);
+}
+
+/** Puts a number into a label: withNumber(HOUSE_UI.night, 3). Builds a string, so not every frame. */
+export function withNumber(label: string, n: number): string { return label.replace('#', String(n)); }
