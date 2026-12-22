@@ -6,7 +6,9 @@ import { spawnFighter } from '../damage.ts';
 import { Moment, OSMER_LAMPS as LAMPS, OSMER_MOVES as MV, OSMER_STATS as ST, OSMER_VOICE as VOICE } from '../data/enemies.ts';
 import { bossHealth, bossPower, smallOne } from '../foes.ts';
 import type { Game, System } from '../game.ts';
-import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
+import { AGAIN } from '../data/again.ts';
+import { ARC_DEPTH, Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
+import { met } from './again.ts';
 import { spawnEnemy, wake } from './index.ts';
 import { cancelStrikes, landed, resetStrikes, stepStrikes, strike, type EnemyHooks } from './strikes.ts';
 
@@ -16,7 +18,7 @@ const helper = (g: Game, i: number) => { const who = smallOne(g); return who ===
 /** What he is about. */
 const M = { Wait: 0, Enter: 1, Breath: 2, Act: 3, Rest: 4, Flinch: 5, Knees: 6, Turn: 7, Naming: 8, Over: 9, Alone: 10 } as const;
 /** Moves. */
-const A = { None: 0, Sweep: 1, Spokes: 2, Rings: 3, Reach: 4, Frenzy: 5, Snuffout: 6, Summon: 7, Falter: 8 } as const;
+const A = { None: 0, Sweep: 1, Spokes: 2, Rings: 3, Reach: 4, Frenzy: 5, Snuffout: 6, Summon: 7, Falter: 8, /** Only for somebody he has met before. */ Pour: 9 } as const;
 
 /**
  * The order never changes within a phase, so it can be learned. Every phase ends its round on a move that
@@ -39,6 +41,8 @@ const B = {
   rest: 0, pullUntil: 0, dash: 0,
   summonAt: 0, darkAt: 0, darkFirst: 0, darkCount: 0, lit: 0,
   speakAt: 0, idleAt: 0, lowAt: 0, lostSince: 0, endAt: 0, saidEnd: false,
+  /** When he may pour next, never at a first meeting, and which way the gaps go round. */
+  pourAt: Infinity, way: 1,
 };
 const helpers = new Int32Array(24);
 const wasLit = new Uint8Array(8);
@@ -66,7 +70,7 @@ export function spawnOsmer(g: Game, x: number, z: number): number {
 
 function settle(g: Game) {
   const e = B.e;
-  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.pullUntil = 0; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.summonAt = Infinity; B.darkAt = 0; B.lit = 4;
+  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.pullUntil = 0; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.summonAt = Infinity; B.darkAt = 0; B.lit = 4; B.pourAt = Infinity;
   Health.hp[e] = Health.max[e]!; Health.armor[e] = ST.armor; Health.invuln[e] = 0;
   Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
   Model.flame[e] = 0; Model.glow[e] = 0;
@@ -167,6 +171,7 @@ function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: numbe
     if (B.darkAt > 0 && now > B.darkAt) { start(g, e, A.Snuffout); return; }
     if (now > B.summonAt) { if (helping(g) <= MV.summon.most - MV.summon.count) { start(g, e, A.Summon); return; } B.summonAt = now + 4; }
   }
+  if (now > B.pourAt) { start(g, e, A.Pour); return; }
   const round = ROUND[B.phase - 1]!, off = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(dx, dz)));
   let next = round[B.beat % round.length]!;
   const waited = now - B.at;
@@ -215,6 +220,14 @@ function start(g: Game, e: number, move: number) {
       B.turnAt = now + m.windup; B.until = B.turnAt + m.every; B.rest = MV.floorRest;
       return;
     }
+    case A.Pour: {
+      const m = AGAIN.osmer;
+      play(e, Clip.attack2, m.contact / m.warn, 0.15, false, true);
+      B.pourAt = now + m.every; B.way = g.rng.chance(0.5) ? 1 : -1; B.aim = g.rng.range(0, TAU);
+      pour(g, e, 0);
+      B.turnAt = now + m.warn; B.until = B.turnAt + (m.count - 1) * m.beat; B.rest = MV.floorRest;
+      return;
+    }
     case A.Reach: {
       const m = MV.reach;
       play(e, Clip.reach, m.contact / m.windup, 0.12, false, true);
@@ -258,6 +271,11 @@ function act(g: Game, e: number, dt: number) {
     for (let i = 1; i < MV.rings.count; i++) if (crossed(t0, t1, i * MV.rings.every)) ring(g, e, i);
     if (crossed(t0, t1, MV.rings.windup)) thump(g, e, 0.45);
   }
+  if (B.act === A.Pour) {
+    const m = AGAIN.osmer;
+    for (let i = 1; i < m.count; i++) if (crossed(t0, t1, i * m.beat)) pour(g, e, i);
+    if (crossed(t0, t1, m.warn)) thump(g, e, 0.35);
+  }
   if (B.act === A.Sweep && crossed(t0, t1, MV.sweep.windup)) thump(g, e, 0.2);
   if (B.act === A.Reach && landed.owner === e && landed.skill === SkillId.OsmerReach && landed.time === now) {
     B.pullUntil = now + MV.reach.pullFor;
@@ -299,6 +317,12 @@ function spokes(g: Game, e: number, rot: number, delay: number) {
 function ring(g: Game, e: number, i: number) {
   const m = MV.rings;
   strike(g, e, SkillId.OsmerFloor, i === 0 ? TelegraphShape.Circle : TelegraphShape.Ring, B.fromX, B.fromZ, 0, 1, m.width * (i + 1), m.width * i, m.windup, m.damage, m.push, true);
+}
+
+/** One of the rings that close in on him, the outermost first: two pieces, and the gaps between them a little further round than in the last. */
+function pour(g: Game, e: number, i: number) {
+  const m = AGAIN.osmer, out = ARC_DEPTH * (m.count - i), gap = Math.min(m.wide, m.gap / (out - ARC_DEPTH / 2)), rot = B.aim + B.way * m.turn * i + Math.PI / 2;
+  for (let k = 0; k < 2; k++) strike(g, e, SkillId.OsmerFloor, TelegraphShape.Arc, B.fromX, B.fromZ, Math.sin(rot + k * Math.PI), Math.cos(rot + k * Math.PI), out, Math.PI / 2 - gap, m.warn, m.damage, m.push, true);
 }
 
 /** One stride and two blows, crossing: the middle is hit twice, and behind him nothing is. */
@@ -345,6 +369,7 @@ function nextPhase(g: Game, e: number, phase: number, from: number) {
     B.darkFirst = nearestLamp(g); B.darkCount = g.level.arenaLamps.length;
     B.until = g.time + MV.snuffout.at + MV.snuffout.every * B.darkCount + 0.3;
     B.summonAt = B.until + MV.summon.first;
+    if (met(g) > 0) B.pourAt = B.until + AGAIN.osmer.first;
     say(g, Moment.Phase2, true);
   } else {
     play(e, Clip.speak, 1, 0.3, true);

@@ -41,6 +41,7 @@ import { DeedLines } from './register/lines.ts';
 import { TRADE_UI } from '../game/words/register.ts';
 import { Register } from './register/register.ts';
 import { points } from '../game/trade.ts';
+import { met } from '../game/enemies/again.ts';
 
 export { settings, onSetting, changeSetting } from './settings.ts';
 export { shell } from './shell.ts';
@@ -118,7 +119,7 @@ class Interface implements Presenter {
   }
 
   /** The player has gone in: show where they are and say the first lines. Called by itself on the first frame that runs. */
-  private begin(g: Game) { this.began = true; this.speech.cls = g.ps.cls; this.speech.area = g.run.area; this.place = g.level.place; if (g.level.state === 'ended') return; placeNotice(this.notices, g.level.place); this.agreed(g); if (g.level.boss === 0 && g.level.lampsLit === 0 && g.run.depth === 0) opening(this.notices, g.home.night, g.ps.cls); if (g.home.night > 1 && points(g).free > 0) this.hints.want('trade'); }
+  private begin(g: Game) { this.began = true; this.speech.cls = g.ps.cls; this.speech.area = g.run.area; this.speech.met = met(g); this.place = g.level.place; if (g.level.state === 'ended') return; placeNotice(this.notices, g.level.place); this.agreed(g); if (g.level.boss === 0 && g.level.lampsLit === 0 && g.run.depth === 0) opening(this.notices, g.home.night, g.ps.cls); if (g.home.night > 1 && points(g).free > 0) this.hints.want('trade'); }
 
   /** What was said yes to at the board, or how deep the sitting has got: said once, after the name of the place. */
   private agreed(g: Game) {

@@ -60,3 +60,11 @@ export const osmerSweep: Swing = { kind: A.Wax, color: MOLTEN, gain: 1.4, cover:
 export const osmerFrenzy: Swing = { kind: A.Fire, color: EMBER, gain: 0.9, cover: 0.3, from: 1.4, to: -1.4, r0: 0.45, h0: 1.7, r1: 1, h1: 1.1, sweep: 0.12, linger: 0.22, tail: 0.9 };
 export const osmerFrenzyBack: Swing = { ...osmerFrenzy, from: -1.4, to: 1.4 };
 export const waxWall: Swing = { kind: A.Wax, color: MOLTEN, gain: 1.2, cover: 0.9, from: 0, to: 6.2832, r0: 0.17, h0: 0, r1: 0.215, h1: 0.95, sweep: 0.01, linger: 0.75, tail: 50, grow: 4 };
+/** A piece of such a wall, by half its angle: made once for each angle there is. */
+const pieces: Swing[] = [];
+export function waxPiece(half: number): Swing {
+  for (let i = 0; i < pieces.length; i++) if (Math.abs(pieces[i]!.from - half) < 0.02) return pieces[i]!;
+  const s: Swing = { ...waxWall, from: half, to: -half, r0: 0.95, r1: 1.05, linger: 0.6, grow: 0.1 }; // alloc-ok: once for each angle
+  pieces.push(s); // alloc-ok: once for each angle
+  return s;
+}
