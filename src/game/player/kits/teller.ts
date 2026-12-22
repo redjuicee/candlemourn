@@ -9,6 +9,7 @@ import { angleDelta, clamp } from '../../../core/math.ts';
 import { play, playFor } from '../../anim.ts';
 import { Anim, Fighter, Health, Model, Motion, Projectile, Status, Transform, Zone } from '../../components.ts';
 import { damage, slow } from '../../damage.ts';
+import { FIND, Find, worth as wearing } from '../../data/finds.ts';
 import { EFFECT, EffectBit, hasEffect } from '../../data/items.ts';
 import { KNACK, Knack, knack, lasts } from '../../data/trade.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
@@ -62,7 +63,7 @@ function luck(g: Game): number {
   return hood * (1 + (PLAYER.critChance + g.ps.stats[8]! / 100) * (PLAYER.critDamage - 1));
 }
 export const smoked = (g: Game, e: number) => smokedUntil[e]! > g.time;
-const keener = (g: Game, e: number) => (smokedUntil[e]! > g.time ? SMOKE.harder + (mul[Bar.Second]! - 1) * 0.5 : 1);
+const keener = (g: Game, e: number) => (smokedUntil[e]! > g.time ? SMOKE.harder + 0.1 * wearing(g.ps, Find.smokedHoney) + (mul[Bar.Second]! - 1) * 0.5 : 1);
 const sees = (g: Game, x: number, z: number, e: number) => g.nav.sight(x, z, Transform.x[e]!, Transform.z[e]!);
 
 /** Whom the bees at (x, z) go for within `r`: the smoked first, then the nearest; never `not`. -1 for nobody. */
@@ -178,6 +179,14 @@ function knock(g: Game, swing: number, meant: number, flags: number) {
     // hits[0] is the one that is meant: nobody is nearer to him than he is.
     const t = i === 0 || near < 2 ? meant : hits[i % near]!, side = n === 1 ? (swing === 0 ? 0.12 : -0.12) : (i - (n - 1) / 2) * TELL.fan;
     send(g, SkillId.Tell, x + P.dirX * ahead, z + P.dirZ * ahead, yaw + side, BEE.speed, TELL.reach + 0.8, t, TELL.damage[swing]! * mul[Bar.Main]!, flags | (swing === 2 ? Bee.Third : 0));
+  }
+  // Brother Thrupp's Hive Key: the third is heard in every hive.
+  const k = wearing(g.ps, Find.callHome);
+  if (k <= 0 || swing !== 2 || meant < 0 || flags & Bee.Free) return;
+  for (let i = 0; i < HIVES; i++) {
+    if (hives.ref[i] === 0 || !sees(g, hives.x[i]!, hives.z[i]!, meant)) continue;
+    const hx = hives.x[i]!, hz = hives.z[i]!, a = Math.atan2(Transform.x[meant]! - hx, Transform.z[meant]! - hz);
+    for (let s = -1; s <= 1; s += 2) send(g, SkillId.Sting, hx, hz, a + s * 0.6, SKEP.speed, QUEEN.hives + 2, meant, SKEP.damage * FIND.callHome.times * k * mul[Bar.Q]! * fireMul(g), Bee.Free);
   }
 }
 
@@ -342,6 +351,8 @@ function onTheFloor(g: Game) {
     const q = zones.ids[i]!, skill = Zone.skill[q]!, x = Transform.x[q]!, z = Transform.z[q]!;
     if (skill === SkillId.Smoke) smell(g, x, z, Zone.radius[q]!);
     else if (skill === SkillId.Honey) {
+      // Brother Edric's Sticky Hood: whoever wades in it is smoked as well, and so stuck.
+      if (wearing(g.ps, Find.smokedHoney) > 0) smell(g, x, z, HONEY.radius);
       const n = collectCircle(g, Side.Mourner, x, z, HONEY.radius);
       for (let k = 0; k < n; k++) { const t = hits[k]!; slow(g, t, isBoss(Model.id[t]!) ? HONEY.boss : smokedUntil[t]! > g.time || Status.burnUntil[t]! > g.time ? HONEY.stuck : HONEY.slow, 0.2); }
       // Comb and All: every half second it stings whoever wades in it, once, however many puddles.

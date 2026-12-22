@@ -16,22 +16,23 @@ import { CONDITION_IDS, kindFor, KINDNESS_COUNT, KINDNESS_IDS, KINDNESS_MOST, NO
 import { KNACK, Knack } from './data/trade.ts';
 import { areaAfter, areaOpen } from './areas.ts';
 import type { Game, Item, Notice } from './game.ts';
-import { AREA_COUNT, CLASS_COUNT, ClassId, SLOT_COUNT } from './ids.ts';
-import { buildItem, classOf, fits, leastOf, mostOf, sellPrice, slotOf } from './keepsakes.ts';
+import { BELOVED } from './data/finds.ts';
+import { AREA_COUNT, CLASS_COUNT, ClassId, Rarity, SLOT_COUNT } from './ids.ts';
+import { buildItem, canBeLoved, classOf, fits, leastOf, mostOf, sellPrice, slotOf } from './keepsakes.ts';
 import { refreshStats } from './player/state.ts';
 import { setSold } from './sold.ts';
 import { findItem, type AffixId } from './text.ts';
 import { honestKnacks } from './trade.ts';
 
-/** 2: five classes. 3: kindnesses, notices, sittings, years in the trade, the register. Raise it whenever a thing is added that an older game would not know (an item, a line, a class): it drops what it doesn't know, and would write that down. */
-export const SAVE_VERSION = 3;
+/** 2: five classes. 3: kindnesses, notices, sittings, years in the trade, the register. 4: two dozen more finds, belongings, beloved things. Raise it whenever a thing is added that an older game would not know (an item, a line, a class): it drops what it doesn't know, and would write that down. */
+export const SAVE_VERSION = 4;
 /** Where the page keeps it. */
 export const SAVE_KEY = 'candlemourn.save.1';
 /** The last text that could be read, in case the one above ever can't be. */
 export const SPARE_KEY = 'candlemourn.save.1.spare';
 
 /** b: base, l: level, a: its lines as [stat, first value], s: steps, c: times changed. */
-export interface SavedItem { b: string; l: number; a: [string, number][]; s: number; c: number }
+export interface SavedItem { b: string; l: number; a: [string, number][]; s: number; c: number; /** Only for a beloved thing: how many were finished with it on. */ n?: number }
 /** What belongs to a night or a sitting (RunState). gifts: ids in the order they were taken, one for each time. */
 export interface RunSave { area: number; notice: Notice | null; gifts: string[]; offered: number; /** Good things still to be found (RunState.finds, treasures). */ finds: number; treasures: number; depth: number; stubs: number; level: number; xp: number; over: boolean }
 /** What is each one's own: a night, what is worn and carried, and what the night has given. */
@@ -65,7 +66,7 @@ export interface Save extends OwnSave {
 /** A bundle can hold more than the bag: what lay on the floor when she changed coats goes in on top (game/coats.ts). */
 const BAG = 20, STASH = 32, NIGHTS = 9999, SHELF = 12, BUNDLE = 96;
 
-export const pack = (it: Item): SavedItem => ({ b: it.base, l: it.level, a: it.affixes.map((a, i) => [a.stat, it.first[i] ?? a.value]), s: it.steps, c: it.changed });
+export const pack = (it: Item): SavedItem => ({ b: it.base, l: it.level, a: it.affixes.map((a, i) => [a.stat, it.first[i] ?? a.value]), s: it.steps, c: it.changed, ...(it.rarity === Rarity.Beloved ? { n: it.count } : {}) });
 
 export function toSave(g: Game): Save {
   const { ps, home, level, run } = g, chests: number[] = [];
@@ -144,19 +145,19 @@ function readItem(v: unknown): SavedItem | null {
   if (!loose(v) || typeof v.b !== 'string') return null;
   const base = findItem(v.b);
   if (!base) return null;
-  const slot = slotOf(base), l = whole(v.l, 1, TOP_ITEM_LEVEL), given = rows(v.a, 8), lines: [AffixId, number][] = [], special = 'effect' in base;
+  const slot = slotOf(base), l = whole(v.l, 1, TOP_ITEM_LEVEL), given = rows(v.a, 8), lines: [AffixId, number][] = [], special = 'effect' in base, beloved = typeof v.n === 'number' && canBeLoved(base);
   const value = (stat: AffixId, n: unknown) => { const lo = leastOf(stat, slot, l), hi = mostOf(stat, slot, l); return typeof n === 'number' && !Number.isNaN(n) ? Math.min(hi, Math.max(lo, Math.round(n * 10) / 10)) : lo; };
   const own = SLOT_STAT[slot]!, first = given[0];
   lines.push([own, value(own, Array.isArray(first) && first[0] === own ? first[1] : undefined)]);
   for (const q of given) {
     if (!Array.isArray(q)) continue;
     const stat = SLOT_AFFIXES[slot]!.find((s) => s === q[0]);
-    if (stat && lines.length < (special ? 2 : 3) && !lines.some((x) => x[0] === stat)) lines.push([stat, value(stat, q[1])]);
+    if (stat && lines.length < (special && !beloved ? 2 : 3) && !lines.some((x) => x[0] === stat)) lines.push([stat, value(stat, q[1])]);
   }
-  return { b: base.id, l, a: lines, s: whole(v.s, 0, STRENGTHEN.steps), c: lines.length > 1 ? whole(v.c, 0, 999) : 0 };
+  return { b: base.id, l, a: lines, s: whole(v.s, 0, STRENGTHEN.steps), c: lines.length > 1 ? whole(v.c, 0, 999) : 0, ...(beloved ? { n: whole(v.n, 0, BELOVED.each * BELOVED.most) } : {}) };
 }
 
-const unpack = (s: SavedItem): Item => buildItem(findItem(s.b)!, s.l, s.a.map((q) => q[0] as AffixId), s.a.map((q) => q[1]), s.s, s.c);
+const unpack = (s: SavedItem): Item => buildItem(findItem(s.b)!, s.l, s.a.map((q) => q[0] as AffixId), s.a.map((q) => q[1]), s.s, s.c, s.n ?? -1);
 
 /** From an older version to the next, step by step: LIFT[n] takes version n to n + 1. */
 const LIFT: Readonly<Record<number, (s: Loose) => Loose>> = {

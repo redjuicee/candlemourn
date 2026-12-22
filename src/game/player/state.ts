@@ -2,13 +2,15 @@
 import { clamp } from '../../core/math.ts';
 import { Fighter, Health } from '../components.ts';
 import { AFFIX_IDS, EffectBit, STAT_CAP } from '../data/items.ts';
+import { Find, FIND_COUNT, SET_FOUR, SET_IDS, SETS, type FindId } from '../data/finds.ts';
 import { KINDNESS, Kind } from '../data/nights.ts';
 import { KNACK, Knack } from '../data/trade.ts';
 import { CHRISM, FLAME, OPENS_AT, PLAYER } from '../data/skills.ts';
 import { herFlame, herHand, herSkills } from '../foes.ts';
 import type { Game } from '../game.ts';
-import { haggle } from '../keepsakes.ts';
+import { haggle, pairOf, wornOf, worthOf } from '../keepsakes.ts';
 import { Bar, BAR_COUNT } from '../ids.ts';
+import { foundSpeed } from '../systems/finds.ts';
 import { mul } from './boons.ts';
 import type { Kit } from './kit.ts';
 import { kitFor } from './kits/index.ts';
@@ -66,7 +68,7 @@ export function resetPlayerState(g: Game | null = null) { Object.assign(P, clean
 
 const FIRE = AFFIX_IDS.indexOf('fire'), FLAME_GAIN = AFFIX_IDS.indexOf('flameGain'), SPEED = AFFIX_IDS.indexOf('speed'), ARMOUR = AFFIX_IDS.indexOf('armour'), LIGHT = AFFIX_IDS.indexOf('light'), CRITICAL = AFFIX_IDS.indexOf('critical'), DRAUGHT = AFFIX_IDS.indexOf('chrism');
 export const fireMul = (g: Game) => (1 + g.ps.stats[FIRE]! / 100) * herSkills(g);
-export const speedMul = (g: Game) => 1 + g.ps.stats[SPEED]! / 100;
+export const speedMul = (g: Game) => (1 + g.ps.stats[SPEED]! / 100) * (g.ps.found > 0 ? foundSpeed(g) : 1);
 
 /**
  * Fills the lantern. What blows and the finished give (`fed`) goes in through a narrow neck: past FLAME.gulp at
@@ -91,12 +93,23 @@ export function refreshStats(g: Game) {
   const { ps } = g, s = ps.stats, e = g.player;
   wearKit(ps.cls);
   s.fill(0);
-  ps.effects = 0;
+  ps.effects = 0; ps.finds.fill(0);
   for (const it of ps.equipped) { // alloc-ok: only when keepsakes or the level change
     if (!it) continue;
     for (const a of it.affixes) { const k = AFFIX_IDS.indexOf(a.stat as (typeof AFFIX_IDS)[number]); if (k >= 0) s[k] = s[k]! + a.value; } // alloc-ok: only when keepsakes or the level change
-    if (it.effect) ps.effects |= EffectBit[it.effect as keyof typeof EffectBit] ?? 0;
+    if (!it.effect) continue;
+    ps.effects |= EffectBit[it.effect as keyof typeof EffectBit] ?? 0;
+    const f = Find[it.effect as FindId];
+    if (f !== undefined) ps.finds[f] = Math.max(ps.finds[f]!, worthOf(it));
   }
+  // Two of somebody's things add to her stats, three do something, four do it harder.
+  for (const id of SET_IDS) { // alloc-ok: only when keepsakes or the level change
+    const n = wornOf(g, id);
+    if (n >= 2) for (const [stat, by] of pairOf(id)) { const k = AFFIX_IDS.indexOf(stat); s[k] = s[k]! + by; } // alloc-ok: only when keepsakes or the level change
+    if (n >= 3) ps.finds[SETS[id].three] = n >= 4 ? SET_FOUR : 1;
+  }
+  ps.found = 0;
+  for (let i = 0; i < FIND_COUNT; i++) if (ps.finds[i]! > 0) ps.found++;
   AFFIX_IDS.forEach((id, k) => { const cap = STAT_CAP[id]; if (cap !== undefined) s[k] = Math.min(cap, s[k]!); }); // alloc-ok: only when keepsakes or the level change
   const of = (id: (typeof AFFIX_IDS)[number]) => s[AFFIX_IDS.indexOf(id)]!; // alloc-ok: only when keepsakes or the level change
 

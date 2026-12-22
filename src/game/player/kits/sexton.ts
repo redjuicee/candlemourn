@@ -5,6 +5,7 @@ import { clamp, smooth } from '../../../core/math.ts';
 import { play, playFor } from '../../anim.ts';
 import { Anim, Corpse, Fighter, Health, Model, Motion, Transform, Zone } from '../../components.ts';
 import { burn, slow, spawnFighter, stun } from '../../damage.ts';
+import { FIND, Find, worth } from '../../data/finds.ts';
 import { EFFECT, EffectBit, hasEffect } from '../../data/items.ts';
 import { KNACK, Knack, knack, lasts } from '../../data/trade.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
@@ -76,6 +77,18 @@ export const sexton: Kit = {
   againAfter: (_g, skill) => (skill === SkillId.FillIn ? FILL.open + FILL.beat * PLOTS + GRAVE.closing + 0.15 : KINDNESS.saidTwice.after),
   before(g, dt) { M.game = g; stepSecondDig(g); stepStones(g); stepGraves(g); stepRoads(g, dt); stepFill(g); },
   after(g, dt) { stepHeights(g, dt); },
+  /** Marten Fipps's Letter Gloves: whoever goes out in one of his graves mends him. */
+  death(g, t) {
+    const k = worth(g.ps, Find.restful), p = g.player;
+    if (k <= 0 || g.ps.dead || Fighter.side[t] !== Side.Dead) return;
+    for (let i = 0; i < PLOTS; i++) {
+      const e = g.world.deref(plots[i]!);
+      if (e < 0 || !inside(t, e)) continue;
+      const got = Math.min(Health.max[p]! - Health.hp[p]!, Health.max[p]! * FIND.restful.mends * k);
+      if (got > 0) { Health.hp[p] = Health.hp[p]! + got; g.events.emit(Ev.Heal, p, -1, SkillId.OpenGrave, Transform.x[p], 1.1, Transform.z[p], got); }
+      return;
+    }
+  },
   died: reset,
   reset,
   land,
@@ -129,7 +142,7 @@ function reset(g: Game | null) {
 // ------------------------------------------------------------------------------------------- blows
 
 function land(g: Game, act: number) {
-  const e = g.player, { ps, events } = g, x = Transform.x[e]!, z = Transform.z[e]!, y = groundAt(g, x, z), power = Fighter.power[e]!;
+  const e = g.player, { ps } = g, x = Transform.x[e]!, z = Transform.z[e]!, power = Fighter.power[e]!;
   switch (act) {
     case SkillId.Dig: {
       dig(g, P.swing, x, z, P.dirX, P.dirZ, false);
@@ -138,18 +151,10 @@ function land(g: Game, act: number) {
     }
     case SkillId.Spadeful: {
       spend(g, ps.cost[SkillId.Spadeful]!);
-      const n = collectArc(g, Side.Mourner, x, z, Math.atan2(P.dirX, P.dirZ), SPADEFUL.reach, SPADEFUL.arc), fire = power * fireMul(g) * mul[Bar.Second]!, soil = has(g, Kind.goodSoil), G = KINDNESS.goodSoil;
-      for (let i = 0; i < n; i++) {
-        const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
-        if (strike(g, e, t, SPADEFUL.damage * fire, 0, dx / d, dz / d, SPADEFUL.push) <= 0 || g.world.has(t, Corpse)) continue;
-        burn(g, t, e, SPADEFUL.burnDps * fire, SPADEFUL.burnFor);
-        // Good Soil: held where they stand. The slowness would outlast it, so it is one or the other.
-        if (soil) { slow(g, t, isBoss(Model.id[t]!) ? G.boss : 0.02, G.hold); g.events.emit(Ev.Kind, t, -1, Kind.goodSoil, Transform.x[t], 0, Transform.z[t], Motion.radius[t]); }
-        else slow(g, t, SPADEFUL.slow, SPADEFUL.slowFor);
-      }
-      if (n > 0) hitStop(g, HITSTOP.light);
-      const i = events.emit(Ev.Impact, e, -1, SkillId.Spadeful, x, y, z, SPADEFUL.reach);
-      events.dx[i] = P.dirX; events.dz[i] = P.dirZ;
+      spadeful(g, x, z, P.dirX, P.dirZ, 1);
+      // Cole Barrow's Wide Spade.
+      const k = worth(ps, Find.overShoulder);
+      if (k > 0) spadeful(g, x, z, -P.dirX, -P.dirZ, FIND.overShoulder.share * k);
       return;
     }
     case SkillId.OpenGrave:
@@ -189,6 +194,22 @@ function land(g: Game, act: number) {
       shake(g, 0.35, 0.3);
     }
   }
+}
+
+/** One load of ash, (dx, dz) from him. */
+function spadeful(g: Game, x: number, z: number, ax: number, az: number, share: number) {
+  const e = g.player, n = collectArc(g, Side.Mourner, x, z, Math.atan2(ax, az), SPADEFUL.reach, SPADEFUL.arc), fire = Fighter.power[e]! * fireMul(g) * mul[Bar.Second]! * share, soil = has(g, Kind.goodSoil), G = KINDNESS.goodSoil;
+  for (let i = 0; i < n; i++) {
+    const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
+    if (strike(g, e, t, SPADEFUL.damage * fire, 0, dx / d, dz / d, SPADEFUL.push) <= 0 || g.world.has(t, Corpse)) continue;
+    burn(g, t, e, SPADEFUL.burnDps * fire, SPADEFUL.burnFor);
+    // Good Soil: held where they stand. The slowness would outlast it, so it is one or the other.
+    if (soil) { slow(g, t, isBoss(Model.id[t]!) ? G.boss : 0.02, G.hold); g.events.emit(Ev.Kind, t, -1, Kind.goodSoil, Transform.x[t], 0, Transform.z[t], Motion.radius[t]); }
+    else slow(g, t, SPADEFUL.slow, SPADEFUL.slowFor);
+  }
+  if (n > 0) hitStop(g, HITSTOP.light);
+  const i = g.events.emit(Ev.Impact, e, -1, SkillId.Spadeful, x, groundAt(g, x, z), z, SPADEFUL.reach);
+  g.events.dx[i] = ax; g.events.dz[i] = az;
 }
 
 function dig(g: Game, s: number, x: number, z: number, dx: number, dz: number, echo: boolean) {

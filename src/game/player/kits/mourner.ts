@@ -4,6 +4,7 @@ import { clamp } from '../../../core/math.ts';
 import { play, playFor } from '../../anim.ts';
 import { Corpse, Fighter, Health, Model, Motion, Transform, Zone } from '../../components.ts';
 import { damage } from '../../damage.ts';
+import { FIND, Find, worth } from '../../data/finds.ts';
 import { EFFECT, EffectBit, hasEffect } from '../../data/items.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
 import { KNACK, Knack, knack, lasts } from '../../data/trade.ts';
@@ -21,6 +22,8 @@ const REAPS = [Clip.reap1, Clip.reap2, Clip.reap3] as const;
 const has = (g: Game, k: number) => g.run.gifts[k]! > 0;
 /** Both Sides of the Blade: all the way round her, and whole into twice as many. */
 const reapArc = (g: Game, s: number) => (has(g, Kind.bothSides) ? Math.PI : REAP.arc[s]!), reapFull = (g: Game, s: number) => REAP.full[s]! * (has(g, Kind.bothSides) ? KINDNESS.bothSides.full : 1);
+/** Walter Plum's Ham Hook. */
+const reapRange = (g: Game, s: number) => REAP.range[s]! * (1 + FIND.longReach.further * worth(g.ps, Find.longReach));
 /** A Longer Chain. */
 const chain = (g: Game) => CENSER.radius * (has(g, Kind.longerChain) ? KINDNESS.longerChain.wide : 1);
 
@@ -41,7 +44,7 @@ export const mourner: Kit = {
     const e = g.player;
     P.twice = lateGuest(g);
     switch (skill) {
-      case SkillId.Reap: playFor(e, ModelId.Mourner, REAPS[P.swing]!, REAP.total[P.swing]!, 0.05); return REAP.range[P.swing]!;
+      case SkillId.Reap: playFor(e, ModelId.Mourner, REAPS[P.swing]!, REAP.total[P.swing]!, 0.05); return reapRange(g, P.swing);
       case SkillId.Censer: M.nextTick = CENSER.first; spend(g, CENSER.cost); play(e, Clip.censer, 1, 0.08, true, true); return chain(g);
       case SkillId.Lance: playFor(e, ModelId.Mourner, Clip.lance, LANCE.total, 0.06); return LANCE.speed * LANCE.life;
       case SkillId.Snuff: playFor(e, ModelId.Mourner, Clip.snuff, SNUFF.total, 0.06); return SNUFF.radius;
@@ -76,7 +79,7 @@ export const mourner: Kit = {
   ended(g, skill) { if (skill === SkillId.Censer) cool(g, SkillId.Censer); },
   /** The Censer comes round twice more by itself; a second candle stands behind her. */
   again(g, skill) { if (skill === SkillId.Censer) { M.turns = 2; M.turnAt = g.time; M.turnShare = P.free; } else land(g, skill); },
-  before(g) { trailFire(g); stepSecondBlow(g); if (M.turns > 0 && g.time >= M.turnAt) { M.turns--; M.turnAt = g.time + CENSER.every; swing(g, M.turnShare); } },
+  before(g, dt) { trailFire(g); if (worth(g.ps, Find.carried) > 0) carry(g, dt); stepSecondBlow(g); if (M.turns > 0 && g.time >= M.turnAt) { M.turns--; M.turnAt = g.time + CENSER.every; swing(g, M.turnShare); } },
   after(g) { stepSnuffChain(g); },
   /** Mind the Rug: whoever the Lance finishes leaves a fire. Never collect in here. */
   shotHit(g, _shot, t) {
@@ -128,8 +131,8 @@ function land(g: Game, act: number) {
   switch (act) {
     case SkillId.Reap: {
       const s = P.swing;
-      size = REAP.range[s]!;
-      const n = collectArc(g, Side.Mourner, x, z, Math.atan2(P.dirX, P.dirZ), REAP.range[s]!, reapArc(g, s)), full = reapFull(g, s);
+      size = reapRange(g, s);
+      const n = collectArc(g, Side.Mourner, x, z, Math.atan2(P.dirX, P.dirZ), size, reapArc(g, s)), full = reapFull(g, s);
       let struck = 0;
       nearestFirst(n, x, z, full);
       for (let i = 0; i < n; i++) {
@@ -211,7 +214,7 @@ const again = { act: 0, swing: 0, x: 0, z: 0, dx: 0, dz: 0 };
 function stepSecondBlow(g: Game) {
   if (M.againAt === 0 || g.time < M.againAt) return;
   M.againAt = 0;
-  const e = g.player, reap = again.act === SkillId.Reap, s = again.swing, size = reap ? REAP.range[s]! : SNUFF.radius, power = Fighter.power[e]!;
+  const e = g.player, reap = again.act === SkillId.Reap, s = again.swing, size = reap ? reapRange(g, s) : SNUFF.radius, power = Fighter.power[e]!;
   const n = reap ? collectArc(g, Side.Mourner, again.x, again.z, Math.atan2(again.dx, again.dz), size, reapArc(g, s)) : collectCircle(g, Side.Mourner, again.x, again.z, size);
   const full = reap ? reapFull(g, s) : 1, rest = reap ? REAP.rest[s]! : SNUFF.beside, amount = (reap ? REAP.damage[s]! * mul[Bar.Main]! : SNUFF.damage * mul[Bar.W]!) * power;
   nearestFirst(n, again.x, again.z, full);
@@ -222,8 +225,20 @@ function stepSecondBlow(g: Game) {
 
 function plant(g: Game, x: number, z: number, ox: number, oz: number) {
   const ok = g.nav.free(x + ox, z + oz, 0.2);
-  candles[candleAt] = g.world.ref(addZone(g, SkillId.Vigil, Side.Mourner, g.player, ok ? x + ox : x, ok ? z + oz : z, VIGIL.radius, VIGIL.life + lasts(g), VIGIL.dps * Fighter.power[g.player]! * fireMul(g), 0, 0, 0));
+  candles[candleAt] = g.world.ref(addZone(g, SkillId.Vigil, Side.Mourner, g.player, ok ? x + ox : x, ok ? z + oz : z, VIGIL.radius, VIGIL.life + lasts(g), VIGIL.dps * (1 + FIND.carried.harder * worth(g.ps, Find.carried)) * Fighter.power[g.player]! * fireMul(g), 0, 0, 0));
   candleAt = (candleAt + 1) % candles.length;
+}
+/** Fern Attley's Reading Lamp: her Vigils come along, a step and a half away, each on its own side. */
+function carry(g: Game, dt: number) {
+  const C = FIND.carried;
+  for (let i = 0; i < candles.length; i++) {
+    const e = candles[i] === 0 ? -1 : g.world.deref(candles[i]!);
+    if (e < 0) continue;
+    const dx = Transform.x[g.player]! - Transform.x[e]!, dz = Transform.z[g.player]! - Transform.z[e]!, d = Math.sqrt(dx * dx + dz * dz);
+    if (d <= C.apart) continue;
+    const go = Math.min(d - C.apart, C.speed * dt), x = Transform.x[e]! + dx / d * go, z = Transform.z[e]! + dz / d * go;
+    if (g.nav.free(x, z, 0.2)) { Transform.x[e] = x; Transform.z[e] = z; }
+  }
 }
 /** Between Two Fingers: a Vigil that the snuffer comes down on goes out all at once. */
 function pinch(g: Game, x: number, z: number) {

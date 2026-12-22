@@ -85,7 +85,11 @@ export const Ev = {
   /** A stub of candle burned down (docs/NIGHTS.md, 4). c: how many are left */
   Stub: 38,
   /** Another year in the trade has begun (game/trade.ts). a: she, c: which */
-  Year: 39,
+  Year: 48,
+  /** A find does what it does (systems/finds.ts), for what is seen and heard. c: Find in game/data/finds.ts, a: who it is done to or she, x/z, v: how far it reaches, 0 for one body */
+  Find: 49,
+  /** Something beloved has got better by one more hundred. a: she, b: its slot, c: how many times now (1 to 30) */
+  Fond: 50,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 
