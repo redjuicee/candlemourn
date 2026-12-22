@@ -11,6 +11,7 @@ import { DEATH, growth, NIGHT, PENNIES, STRENGTHEN, TOP_ITEM_LEVEL, TRADE, YEARS
 import { KINDNESS, Kind } from '../data/nights.ts';
 import { KNACK, Knack, knack } from '../data/trade.ts';
 import { EFFECT, EffectBit, hasEffect, ITEM_LEVEL, SLOT_IDS } from '../data/items.ts';
+import { draughtPennies } from '../draught.ts';
 import { answers, Ask, ask, missing, placeOf, REFUSED, SILENT, STALE } from '../asked.ts';
 import { Mind } from '../enemies/mind.ts';
 import { isBig, pennyShare } from '../foes.ts';
@@ -244,7 +245,7 @@ export const tradeSystem: System = {
         // Those she finished before the page was opened again have paid already: only what goes past that is new.
         laidOut += worth;
         const due = laidOut - tonight.pennies;
-        if (worth > 0 && due > 0) { tonight.pennies = laidOut; pay(g, due, ev.x[i]!, ev.z[i]!); count(g, KILL_IDS[ev.c[i]!]!); count(g, BY_CLASS[ps.cls]!.finished); earn(g, isBig(ev.c[i]!) ? YEARS.big : YEARS.finished); }
+        if (worth > 0 && due > 0) { tonight.pennies = laidOut; pay(g, due * draughtPennies(), ev.x[i]!, ev.z[i]!); count(g, KILL_IDS[ev.c[i]!]!); count(g, BY_CLASS[ps.cls]!.finished); earn(g, isBig(ev.c[i]!) ? YEARS.big : YEARS.finished); }
       }
       else if (type === Ev.ChestOpen) pay(g, PENNIES.chest, ev.x[i]!, ev.z[i]!);
       else if (type === Ev.BossDead) {

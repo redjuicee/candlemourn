@@ -16,6 +16,7 @@ import * as R from '../recipes.ts';
 import { D } from '../decals.ts';
 import { Dishes } from './dishes.ts';
 import { Finds } from './finds.ts';
+import { Happenings } from './happenings.ts';
 import { Kindnesses } from './kind.ts';
 import { P, spread } from '../particles.ts';
 import { small } from './small.ts';
@@ -30,16 +31,16 @@ const SHOWN = 3.2, GOES = 0.9;
 export class Nights {
   readonly dishes: Props; readonly chairs: Props;
   private readonly fx: Fx;
-  private readonly offers: Dishes; private readonly kinds: Kindnesses; private readonly finds: Finds; private readonly crowned: Remembered;
+  private readonly offers: Dishes; private readonly kinds: Kindnesses; private readonly finds: Finds; private readonly crowned: Remembered; private readonly aside: Happenings;
   /** Stubs over her: how long they have been there (-1 when they are not), how many, and whether one of them goes out (1) or is lit after all (-1); then how many she is known to have. */
   private readonly s = new Float32Array([-1, 0, 0, 0]);
 
   constructor(fx: Fx, v: View) {
     this.fx = fx;
     const noise = makeNoise();
-    this.dishes = new Props('fx dishes', dishGeometry(), 12, noise, false); this.chairs = new Props('fx chairs', chairGeometry(), 4, noise, false);
+    this.dishes = new Props('fx dishes', dishGeometry(), 16, noise, false); this.chairs = new Props('fx chairs', chairGeometry(), 4, noise, false);
     this.dishes.add(v.scene); this.chairs.add(v.scene);
-    this.offers = new Dishes(fx, this.dishes); this.kinds = new Kindnesses(fx, this.chairs); this.finds = new Finds(fx); this.crowned = new Remembered(fx);
+    this.offers = new Dishes(fx, this.dishes); this.kinds = new Kindnesses(fx, this.chairs); this.finds = new Finds(fx); this.crowned = new Remembered(fx); this.aside = new Happenings(fx, this.dishes);
   }
 
   attach(g: Game) {
@@ -62,6 +63,7 @@ export class Nights {
       case Ev.Deed: this.finds.deed(); return true;
       case Ev.Remembered: this.crowned.comes(g, b.a[i]!); return true;
       case Ev.TraitDone: this.crowned.does(g, i); return true;
+      case Ev.Happen: this.aside.event(g, i); return true;
       case Ev.Stub: { const n = b.c[i]!, less = n < this.s[3]!; this.s[0] = 0; this.s[1] = less ? n + 1 : n; this.s[2] = less ? 1 : -1; this.s[3] = n; return true; }
       case Ev.TelegraphEnd: this.crowned.ends(g, b.a[i]!); return false;
       case Ev.Death: this.crowned.goes(g, i); return false;
@@ -71,7 +73,7 @@ export class Nights {
 
   frame(g: Game, alpha: number, warm: boolean) {
     this.dishes.begin(); this.chairs.begin();
-    this.offers.frame(g); this.kinds.frame(g, alpha); this.finds.frame(g); this.crowned.frame(g, alpha); this.stubs();
+    this.offers.frame(g); this.aside.frame(g); this.kinds.frame(g, alpha); this.finds.frame(g); this.crowned.frame(g, alpha); this.stubs();
     this.dishes.end(warm); this.chairs.end(warm);
   }
   /** A stretch of hot cobbles, for the presenter that draws what lies on the floor. */

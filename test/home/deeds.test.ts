@@ -4,6 +4,7 @@ import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
 import { Health } from '../../src/game/components.ts';
 import { BY_CLASS, C, CHAPTER_IDS, CONDITION_COUNTS, DEED_AT, DEED_NIGHT, DEED_ROWS, DEEDS, FOUND_COUNTS, KIND_NEEDS, TRAIT_COUNTS } from '../../src/game/data/deeds.ts';
+import { HAPPEN_COUNTS } from '../../src/game/data/happenings.ts';
 import { Kind, KINDNESS_IDS, kindFor } from '../../src/game/data/nights.ts';
 import type { Game } from '../../src/game/game.ts';
 import { CLASS_COUNT, NpcId, Rarity } from '../../src/game/ids.ts';
@@ -35,7 +36,7 @@ test('about sixty deeds in six chapters: words for each, short and plain, and st
 
 test('nothing is asked for that nobody counts', () => {
   const later = ['kill.gleaner', 'kill.crowman', 'kill.mower'];
-  const known = new Set<string>([...Object.values(C), ...KILL_IDS, ...CANDLE_IDS, ...TRAIT_COUNTS, ...CONDITION_COUNTS, ...Object.values(FOUND_COUNTS), ...KINDNESS_IDS.map((k) => `kindness.${k}`), ...BY_CLASS.flatMap((c) => Object.values(c)), 'lamps', 'remembered', 'pennies', 'notices', 'sittings', 'deaths', 'found.cherished', ...later]);
+  const known = new Set<string>([...Object.values(C), ...KILL_IDS, ...CANDLE_IDS, ...TRAIT_COUNTS, ...CONDITION_COUNTS, ...Object.values(FOUND_COUNTS), ...KINDNESS_IDS.map((k) => `kindness.${k}`), ...BY_CLASS.flatMap((c) => Object.values(c)), 'lamps', 'remembered', 'pennies', 'notices', 'sittings', 'deaths', 'found.cherished', ...HAPPEN_COUNTS, ...later]);
   for (const r of DEED_ROWS) for (const id of r.of) assert.ok(known.has(id), `${r.id}: ${id}`);
 });
 

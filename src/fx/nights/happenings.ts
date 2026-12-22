@@ -1,0 +1,137 @@
+/**
+ * Happenings (docs/NIGHTS.md, 9) as they are seen: what stands there that is nobody's body, the soft light that says there is something, and the
+ * moment one begins and is done. Reads `things` (systems/happenings.ts), `draught` and Ev.Happen.
+ */
+import { TAU } from '../../core/math.ts';
+import { LightFlag } from '../../engine/lights.ts';
+import type { Query } from '../../core/ecs.ts';
+import { Anim, Brain, Model, Transform } from '../../game/components.ts';
+import { Happen, Is, Now } from '../../game/data/happenings.ts';
+import { draught } from '../../game/draught.ts';
+import type { Game } from '../../game/game.ts';
+import { things as T } from '../../game/systems/happenings.ts';
+import { D } from '../decals.ts';
+import type { Fx } from '../index.ts';
+import type { Rgb } from '../palette.ts';
+import { P, rnd, spread, type Spec } from '../particles.ts';
+import * as R from '../recipes.ts';
+import { S } from '../solids.ts';
+import { WICK, type Props } from './props.ts';
+import { small } from './small.ts';
+
+/** Paler than a dish and greener than the moon: nothing else in the night has it. */
+const ASIDE: Rgb = [1.15, 1.45, 1.05];
+const PAPER: Rgb = [0.78, 0.72, 0.58], WOOD: Rgb = [0.2, 0.125, 0.07], PEWTER: Rgb = [0.34, 0.35, 0.37], SACK: Rgb = [0.3, 0.24, 0.15], BLACK: Rgb = [0, 0, 0];
+/** What lies two rooms on, by AreaId: boot leather, a cup, a collar. */
+const LOST: readonly Rgb[] = [[0.16, 0.09, 0.05], [0.7, 0.68, 0.62], [0.32, 0.08, 0.06]];
+const mote: Spec = { ...R.mote, color: [1.5, 1.8, 1.4], life: 2.1, size: 0.034, gravity: -0.3 };
+const done: Spec = { ...R.goldMote };
+/** Nothing is drawn further off than this. */
+const FAR = 26;
+
+export class Happenings {
+  private readonly fx: Fx; private readonly dishes: Props;
+  private dead: Query | null = null; private world: Game['world'] | null = null;
+  constructor(fx: Fx, dishes: Props) { this.fx = fx; this.dishes = dishes; }
+
+  event(g: Game, i: number) {
+    const b = g.events, { fx } = this, p = fx.parts, what = b.b[i]!, of = b.c[i]!, x = b.x[i]!, z = b.z[i]!;
+    if (what === Now.Done) {
+      p.ring(done, 22, x, 0.2, z, 0.4, 1.6, 1.3); p.spawn(R.column, x, 0, z, 0, 2.6, 0, 0.6);
+      fx.stamp(D.Shock, x, 0, z, 2.6, 0, 1, 0.3, R.flash.color, 0.35, 0, 0.8); fx.lights.flash(x, 1, z, R.flash.color, 1.6, 5, 0.6);
+    } else if (what === Now.Over) { for (let s = 0; s < 8; s++) p.spawn(R.wisp, x + spread(0.2), 0.4, z + spread(0.2), spread(0.05), 0.45, spread(0.05), 1.4, s * 0.08); }
+    else if (what === Now.Begins) {
+      if (of === Happen.gong) for (let s = 0; s < 3; s++) fx.stamp(D.Shock, x, 0, z, 4 + s * 4, 0, 1, 0.2, ASIDE, 0.7 - s * 0.18, 0, 0.9, s * 0.22);
+      else if (of === Happen.draught) { fx.stamp(D.Dark, fx.px, fx.py, fx.pz, 5, 0, 1, 0, BLACK, 0, 0.8, 1.4); for (let s = 0; s < 14; s++) { const a = (s / 14) * TAU; p.spawn(R.wisp, fx.px + Math.cos(a) * 1.6, fx.py + 0.8, fx.pz + Math.sin(a) * 1.6, -Math.sin(a) * 1.8, 0.2, Math.cos(a) * 1.8, 1.8, s * 0.02); } }
+      else p.ring(mote, 12, x, 0.2, z, 0.4, 1.1, 1);
+    } else if (of === Happen.breath && b.v[i] === 0) for (let s = 0; s < 6; s++) p.spawn(R.wisp, x, WICK * 1.4, z, spread(0.03), 0.42, spread(0.03), 1.2, s * 0.08);
+  }
+
+  frame(g: Game) {
+    const { fx } = this;
+    for (let i = 0; i < T.count; i++) {
+      const is = T.is[i]!;
+      if (is === Is.Away) continue;
+      const dx = T.x[i]! - fx.px, dz = T.z[i]! - fx.pz;
+      if (dx * dx + dz * dz > FAR * FAR) continue;
+      this.stands(g, i);
+      if (is === Is.Waits) this.invites(i);
+      if (is !== Is.Done && T.held[i]! > 0.01 && T.of[i] !== Happen.breath && T.of[i] !== Happen.change) fx.over.push(D.Progress, T.x[i]!, T.y[i]!, T.z[i]!, T.of[i] === Happen.dinner ? 2.2 : 0.95, 0, 1, 0, ASIDE, 0.9, 0.4, T.held[i]!, i * 0.13);
+    }
+    if (draught.k > 0.02) this.showing(g);
+    // While the draught has her light it goes round and round her.
+    if (draught.k > 0.05 && rnd() < fx.dt * 9 * draught.k * fx.parts.share) { const a = rnd() * TAU, r = 1.2 + rnd() * 1.8; fx.parts.spawn(R.wisp, fx.px + Math.cos(a) * r, fx.py + 0.3 + rnd(), fx.pz + Math.sin(a) * r, -Math.sin(a) * 1.7, 0.1, Math.cos(a) * 1.7, 1.5); }
+  }
+
+  /** Everybody has a light of their own while hers is out: warm through the wax, and a pool of it round their feet. */
+  private showing(g: Game) {
+    if (this.world !== g.world) { this.world = g.world; this.dead = g.world.query(Brain, Transform); } // alloc-ok: once in a night
+    const { fx } = this, all = this.dead!, q = fx.parts.q, d = fx.decals.q;
+    for (let i = 0, n = 0; i < all.count && n < 40; i++) {
+      const e = all.ids[i]!, x = Transform.x[e]!, z = Transform.z[e]!;
+      if (Model.hidden[e] || (x - fx.px) ** 2 + (z - fx.pz) ** 2 > 260) continue;
+      const y = Transform.y[e]!, k = draught.k * (0.85 + 0.15 * Math.sin(fx.time * 2.3 + Model.seed[e]! * 9)); n++;
+      q[0] = x; q[1] = y + 0.95 * Model.scale[e]!; q[2] = z; q[3] = q[5] = 0; q[4] = 1; q[6] = 1.5; q[7] = 1.9; q[8] = 0.07 * k; q[9] = Model.seed[e]!; q[10] = 0.5; q[11] = 0; fx.parts.put(P.Glow, R.flash.color);
+      d[0] = x; d[1] = y; d[2] = z; d[3] = 1.1; d[4] = 0; d[5] = 1; d[6] = 0; d[7] = 0.05 * k; d[8] = d[9] = 0; d[10] = Model.seed[e]!; d[11] = 1; fx.decals.lay(D.Glow, R.flash.color);
+    }
+  }
+
+  /** There is something here. A pool of pale light, a mote now and then, and over what she was sent for a line of light to find it by. */
+  private invites(i: number) {
+    const { fx } = this, x = T.x[i]!, y = T.y[i]!, z = T.z[i]!, id = (i * 0.37 + 0.2) % 1, breath = 0.8 + 0.2 * Math.sin(fx.time * 1.7 + id * 9), of = T.of[i]!, sent = T.part[i] === 1 && (of === Happen.boot || of === Happen.dog);
+    fx.decals.push(D.Glow, x, y, z, of === Happen.dinner ? 2.4 : 1.3, 0, 1, 0, ASIDE, (sent ? 0.16 : 0.1) * breath, 0, 0, id);
+    if (sent) fx.parts.show(P.Beam, ASIDE, 0.4 * breath, x, y + 0.1, z, 0, 1, 0, 0.22, 2.6, id, 0.4);
+    if (rnd() < fx.dt * 1.5 * fx.parts.share) { const a = rnd() * TAU; fx.parts.spawn(mote, x + Math.cos(a) * 0.7, y + 0.1, z + Math.sin(a) * 0.7, 0, 0.35, 0); }
+  }
+
+  private stands(g: Game, i: number) {
+    const { fx } = this, of = T.of[i]!, x = T.x[i]!, y = T.y[i]!, z = T.z[i]!, is = T.is[i]!;
+    switch (of) {
+      case Happen.boot: if (T.part[i] === 1 && is === Is.Waits) this.lost(g.run.area, x, y, z); break;
+      case Happen.dinner: this.table(i, x, y, z); break;
+      case Happen.breath: this.candle(x, y, z, 1.4, is === Is.Done ? 1 : T.held[i]!, i, is === Is.Done); break;
+      case Happen.letter: if (is === Is.Waits) fx.solids.show(S.Plank, PAPER, 1.5, 0, x, y + 0.03, z, 0.17, 0.008, 0.115, 0, 1, 0, 0.7, 0.4); break;
+      case Happen.change: this.sack(g, i, is); break;
+      case Happen.draught:
+        if (is !== Is.Waits) break;
+        fx.decals.push(D.Dark, x, y, z, 1.7, 0, 1, 0, BLACK, 0, 0.75, 0, 0.3);
+        if (rnd() < fx.dt * 7 * fx.parts.share) { const a = rnd() * TAU, r = 0.4 + rnd() * 0.9; fx.parts.spawn(R.wisp, x + Math.cos(a) * r, y + 0.1 + rnd() * 0.5, z + Math.sin(a) * r, -Math.sin(a) * 1.1, 0.25, Math.cos(a) * 1.1, 1.3); }
+        break;
+    }
+  }
+  private lost(area: number, x: number, y: number, z: number) {
+    const { solids: s } = this.fx, c = LOST[area]!;
+    if (area === 1) { s.show(S.Plate, PEWTER, 1, 0, x, y + 0.03, z, 0.17, 0.17, 0.02, 1, 0, 0, -Math.PI / 2, 0.2); s.show(S.Candle, c, 1, 0, x, y + 0.11, z, 0.085, 0.075, 0.085, 0, 1, 0, 0, 0.5); }
+    else if (area === 2) for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; s.show(S.Plank, k === 0 ? PEWTER : c, 1, 0, x + Math.sin(a) * 0.13, y + 0.05, z + Math.cos(a) * 0.13, 0.055, 0.03, 0.014, 0, 1, 0, a, 0.3); }
+    else { s.show(S.Parcel, c, 1, 0, x, y + 0.08, z, 0.085, 0.07, 0.19, 0, 1, 0, 0.6, 0.2); s.show(S.Parcel, c, 1, 0, x - 0.06, y + 0.24, z - 0.09, 0.085, 0.17, 0.09, 0, 1, 0, 0.6, 0.6); }
+  }
+  /** An end of candle on its dish. `k`: how much of its breath is left. */
+  private candle(x: number, y: number, z: number, size: number, k: number, i: number, whole: boolean) {
+    const { fx, dishes } = this, q = dishes.q, on = whole ? 0.8 : k > 0 ? 0.45 + 0.55 * k : 0;
+    q[0] = x; q[1] = y + 0.005; q[2] = z; q[3] = size; q[4] = i * 1.7; q[5] = on; dishes.put(R.flash.color);
+    if (on <= 0) return;
+    small(fx, x, y + WICK * size, z, 0.15 * on * size * 0.7, 0.46 * on * size * 0.7, 1.5, (i * 0.31 + 0.1) % 1, 0, 0, R.flash.color);
+    fx.parts.show(P.Glow, R.flash.color, 0.24 * on, x, y + WICK * size + 0.1, z, 0, 1, 0, 0.6, 0.6, 0.4, 0.4);
+    fx.lights.hold(7301 + i, x, y + 1, z, R.flash.color, 1.5 * on, 5, LightFlag.NoShadow);
+  }
+  /** Boards on trestles, a bench down each side, eleven plates, and three ends of candle down the middle. */
+  private table(i: number, x: number, y: number, z: number) {
+    const { solids: s } = this.fx, r = T.rot[i]!, ax = Math.sin(r), az = Math.cos(r), sx = az, sz = -ax, turned = r;
+    s.show(S.Plank, WOOD, 1, 0, x, y + 0.76, z, 0.46, 0.035, 1.75, 0, 1, 0, turned, 0.2);
+    for (let k = -1; k <= 1; k += 2) {
+      s.show(S.Plank, WOOD, 0.8, 0, x + ax * 1.3 * k, y + 0.37, z + az * 1.3 * k, 0.36, 0.37, 0.05, 0, 1, 0, turned, 0.4);
+      s.show(S.Plank, WOOD, 0.9, 0, x + sx * 0.85 * k, y + 0.42, z + sz * 0.85 * k, 0.15, 0.03, 1.6, 0, 1, 0, turned, 0.6);
+    }
+    for (let k = 0; k < 11; k++) { const side = k === 10 ? 0 : k & 1 ? 1 : -1, along = k === 10 ? 1.55 : ((k >> 1) - 2) * 0.62; s.show(S.Plate, PEWTER, 1.2, 0, x + ax * along + sx * 0.29 * side, y + 0.815, z + az * along + sz * 0.29 * side, 0.13, 0.13, 0.014, 1, 0, 0, -Math.PI / 2, k * 0.09); }
+    for (let k = -1; k <= 1; k++) this.candle(x + ax * k * 0.95, y + 0.8, z + az * k * 0.95, 0.7, 1, i + 2 + k, true);
+  }
+  /** Over her shoulder, and heavier than it looks. */
+  private sack(g: Game, i: number, is: number) {
+    const { fx } = this, e = is === Is.Done ? -1 : g.world.deref(T.ref[i]!);
+    if (e < 0) return;
+    const r = Transform.rot[e]!, bob = 0.04 * Math.sin(Anim.time[e]! * 12), x = Transform.x[e]! - Math.sin(r) * 0.3 + Math.cos(r) * 0.12, z = Transform.z[e]! - Math.cos(r) * 0.3 - Math.sin(r) * 0.12, y = Transform.y[e]! + 1.42 + bob;
+    fx.solids.show(S.Parcel, SACK, 1, 0, x, y, z, 0.25, 0.3, 0.2, 0, 1, 0, r, 0.4);
+    fx.decals.push(D.Mark, Transform.x[e]!, Transform.y[e]!, Transform.z[e]!, 0.95, 0, 1, 3, ASIDE, 0.55, 0, (fx.time * 0.1) % 1, 0, 0.5);
+    if (is === Is.Busy && rnd() < fx.dt * 5) fx.parts.spawn(R.glint, x + spread(0.15), y - 0.2, z + spread(0.15), 0, -0.4, 0, 0.7);
+  }
+}

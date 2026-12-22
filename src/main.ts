@@ -39,6 +39,8 @@ import { nextArea } from './game/areas.ts';
 import { arenaSystems, systems } from './game/systems.ts';
 import { crown } from './game/systems/elites.ts';
 import { deadAt, fightIn, heavyFight, oddNight } from './game/systems/heavy.ts';
+import { draught } from './game/draught.ts';
+import { things } from './game/systems/happenings.ts';
 import { give, offer } from './game/systems/kindness.ts';
 import { dropLoot } from './game/systems/loot.ts';
 import { audioParts, audioPresenter } from './audio/index.ts';
@@ -221,7 +223,7 @@ async function boot() {
       if (!crowd.socket(g.player, 'lantern', hand)) { hand[0] = view.focusX; hand[1] = 1.1; hand[2] = view.focusZ; }
       // The light sits above the lantern and a little towards the camera: it falls on the Mourner's face and far across the floor.
       lights.move(lantern, hand[0]! + 0.3, Math.max(1.9, hand[1]! + 1), hand[2]! + 0.3);
-      lights.radius[lantern] = 2.5 + g.ps.lanternRadius * 1.35; lights.level[lantern] = (0.35 + 0.65 * (g.ps.flame / g.ps.flameMax)) * (g.home.inside ? LANTERN_AT_HOME : 1);
+      lights.radius[lantern] = 2.5 + g.ps.lanternRadius * 1.35; lights.level[lantern] = (0.35 + 0.65 * (g.ps.flame / g.ps.flameMax)) * (g.home.inside ? LANTERN_AT_HOME : 1 - 0.8 * draught.k);
     }
     for (let i = 0; i < everyone.count; i++) {
       const e = everyone.ids[i]!;
@@ -297,7 +299,7 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ sound: sounding(), tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer,
+    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things,
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);

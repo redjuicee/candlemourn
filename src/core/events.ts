@@ -107,6 +107,8 @@ export const Ev = {
   Fond: 50,
   /** Something in the register is done (game/data/deeds.ts). a: she, c: its place in DEEDS. What it gives she has already */
   Deed: 45,
+  /** A happening (systems/happenings.ts). c: Happen, b: Now in game/data/happenings.ts, a: whose body, or -1, x/z, v: which step, or how many */
+  Happen: 51,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

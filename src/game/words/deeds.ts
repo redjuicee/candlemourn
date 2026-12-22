@@ -21,6 +21,7 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   chests: { name: 'What They Packed', line: 'Open chests.' },
   remembered: { name: 'I Knew Them Well', line: 'Finish the well-remembered.' },
   traits: { name: 'Everybody\'s Little Ways', line: 'Finish different kinds of the well-remembered.' },
+  aside: { name: 'Since You Are Passing', line: 'Do the small things you come across aside from the way.' },
   atOnce: { name: 'One at a Time, Please', line: 'Finish five in the same moment.' },
 
   weir: { name: 'Let It Go By', line: 'Put out the Weir\'s candle.' },
@@ -69,6 +70,7 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   together: { name: 'Everything They Had', line: 'Wear things that were one person\'s, together.' },
   beloved: { name: 'It Was Somebody\'s Favourite', line: 'Find a beloved thing.' },
   fondest: { name: 'Worn Smooth', line: 'Keep a beloved thing on until it has got better.' },
+  letters: { name: 'Never Sent', line: 'Find the letters that lie about.' },
   kindnesses: { name: 'Whoever You Are, Thank You', line: 'Take what is left out by the lamps.' },
   kinds: { name: 'One From Every House', line: 'Take different kindnesses meant for anybody.' },
   thrice: { name: 'Go On, One More', line: 'Be given the same thing three times in one night.' },
