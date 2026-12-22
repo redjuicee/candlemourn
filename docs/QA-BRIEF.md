@@ -1,97 +1,67 @@
 # QA against the brief
 
-Every line of the brief as a test with a clear pass or fail. Findings come first, then the checklist, then the story and originality review.
+Every line of the brief as a test with a clear pass or fail. Findings come first, then the checklist, then what the owner added later, then the story and originality review.
 
-**Pass 3.** Checked `main` at `cd427dd`, the second round, on 2026-12-22. The type check, the build, all 24 test files, 24 runs by the test player and 200 levels were run for this pass. **The game itself wasn't opened**: pictures are the builders' own (`shots/milestone`, `shots/build2`), and numbers from a real graphics card are the play test's, taken on the build before this one (`14e4927`) on a card faster than the target. Each line says so where it matters. Pass 2 was `14e4927`, pass 1 `3e6d625`.
+**Pass 4.** Checked `main` at `f692d68`, round three, on 2026-12-22. The type check, the build, all 27 test files, 24 runs by the test player, 200 levels and the script of the speed test were run for this pass. **The game itself wasn't opened.** Pictures of this build are the builders' own (`shots/r3-engine`, `shots/r3-audioui`); pictures and numbers from a real graphics card are the play test's on the build before it (`cd427dd`), on a card faster than the target. Earlier passes: `cd427dd`, `14e4927`, `3e6d625`.
 
-| Result | Meaning | Now | Pass 2 |
-| --- | --- | --- | --- |
-| PASS | The test ran, or the file was read, and the proof is beside it | 41 | 36 |
-| FAIL | Checked, and wrong today | 3 | 5 |
-| RISK | Partly there, and may fail the line as it stands | 5 | 5 |
-| NOT YET | Not tested yet. The test is written down for the next pass | 7 | 10 |
-| HARDWARE | Can only be decided on the right graphics card. Never marked PASS from anything else | 3 | 3 |
-| None | The licence of the code, which is the owner's choice | 1 | 1 |
+| Result | Meaning | Now | Pass 3 | Pass 2 |
+| --- | --- | --- | --- | --- |
+| PASS | The test ran, or the file was read, and the proof is beside it | 45 | 41 | 36 |
+| FAIL | Checked, and wrong today | 1 | 3 | 5 |
+| RISK | Partly there, and may fail the line as it stands | 3 | 5 | 5 |
+| NOT YET | Not tested yet. The test is written down for the next pass | 7 | 7 | 10 |
+| HARDWARE | Can only be decided on the right graphics card. Never marked PASS from anything else | 3 | 3 | 3 |
+| None | The licence of the code, which is the owner's choice | 1 | 1 | 1 |
+
+These are the 60 lines of the first brief. The owner's 14 new lines (minimap, HUD, home, merchants, stash) are counted by themselves, and none is built yet.
 
 ## Open findings, worst first
 
-### 1. The ending can lock up for good
-**Where:** `respawn()` in `src/game/systems/level.ts`. Finding C1 in `docs/REVIEW.md`, not fixed.
-**Proof:** reproduced on `cd427dd`, seed 1. The Mourner dies in the last phase and a burn or a fire line finishes Osmer a moment later. The naming starts under the death screen, and "Get up" sets the state back to `playing`. Osmer then has 1 health and can't be hurt, after 20 seconds beside him and a million damage. The only way out is to reload and lose the run.
-**Fix:** leave `level.state` alone in `respawn()` when it is `naming`, and add a test for it.
+### 1. The Mourner still gets lost in a crowd
+**Where:** `shots/r3-engine/heavy-fight.png`. There is now a pool of light at their feet and a warm edge where others hide them, and it helps. But hood and coat are the same pale wax as everybody round them, and in a full fight it takes a search to find them.
+**Fix:** colour, not light. A dark coat, or one strong colour nobody else in the abbey wears. The new HUD and the minimap won't help with this one.
 
-### 2. The big fight draws too many triangles
-**Where:** the heavy fight on high. The play test read 2.06 million on a real card, on the build before this one. The brief says 1.5. The builders' own count is 1.09 million with a software renderer, and nobody has explained the difference. Nothing in this round set out to lower it.
-**Also:** `MAX_VISIBLE` in `src/engine/characters.ts` is still 128, bodies included, and that fight reaches it. Past that, someone alive may not be drawn.
-**Fix:** read the count again on a real card, find what the other million is (the far shadow cascade and fallen bodies come first), and draw the living before the dead.
+### 2. A 30 Hz screen is punished for good
+**Where:** `src/engine/drs.ts` and the last lines of `frame()` in `src/main.ts`. Finding B1 in `docs/REVIEW.md`, not fixed.
+**Proof:** given steady 33.3 ms frames with 5 ms of work and no GPU timing, the picture drops to its smallest size within a second and stays there. After ten seconds the setting is written off for that card, and nothing ever takes that back. A battery saver is enough to cause it, in browsers without GPU timing.
+**Fix:** if the smallest size doesn't make the interval shorter, size isn't the cause. Go back to full size and write nothing off.
 
-### 3. Too much garbage every frame
-**Where:** `docs/BENCHMARKS.md` says 28 to 33 KB of our own a frame against the project's limit of 16. The brief says none in the game loop.
-**Better:** a step of the simulation went from 12 KB to 2.7 KB, and ten minutes hold on to nothing. What is left is drawing: `showBodies` and `flame` in `src/fx`, and `present` in `src/main.ts`.
-**Fix:** hand numbers over in arrays there too, as was done for the step.
+### 3. Our own garbage is still over the limit
+17 to 18 KB a frame on medium and high against the project's 16, from 28 to 33. Low passes with 15. The brief says none at all. The step is down to 2.5 KB. What is left is mostly in the effects: `burn`, `showZones`, `spawn`, `burst`. three.js makes about three times as much, so look at the pauses on a real card before spending long on it.
 
-### 4. On WebGL 2 a weak laptop is given the high setting
-**Where:** `gpuIdle()` in `src/engine/renderer.ts`, unchanged. Found in the play test. It asks a half-float target for bytes, which WebGL refuses, so the startup test never waits for the card and always reads fast. The computers that fall back to WebGL 2 are the ones that need the low setting most.
-**Fix:** read with `gl.FLOAT`.
+### 4. No numbers from a real card for this build
+Triangles, draw calls and enemies in the picture were counted without a graphics card. The way they were counted is sound: the same count gave 2.08 million for the last build, where the real card had said 2.09. Speed was not measured at all. The heavy fight is heavier than before, with 76 alive, so the old times don't carry over.
 
-### 5. Warnings on the floor: still a pentagram, still under the smoke
-**Where:** `src/fx/index.ts`, `src/fx/decals.ts`. The shapes are now the ones that hurt, which was the worst part, and it is fixed.
-- **Pentagram:** in the builders' own `milestone/fight.png`, five outlines cross inside a circle round the Mourner and make a star in glowing red. In a story where the dead aren't evil, that is the wrong picture, and one blow can't be told from the next. Draw only the outer edge of overlapping shapes, or fill them without outlines, in wax colours.
-- **Hidden:** floor shapes are drawn before fire and smoke (order 10 against 20), so a Chandler's fire covers a Tollman's slam. Known.
-- **Left behind:** nothing in `src/fx` listens for `TelegraphEnd`, so a blow that was called off still shows as landing. With Osmer that is every flinch and every new phase.
+### 5. One hiccup blurs the picture for seconds
+Found in the play test (19), and `drs.ts` hasn't changed. A single late answer from the card drops the size at once, and it creeps back for up to 16 seconds. Ask for two in a row.
 
-### 6. The speed test still isn't "every skill firing" with 60 on screen
-**Where:** `drive()` in `src/engine/benchmark.ts`, `src/game/systems/heavy.ts`.
-**Proof:** 35 seconds of the script cast Reap 33 times, Lance 32, Vigil, Wickstep and Snuff 8, Dawnfall 7 and the Censer **0**. It is held and never pressed. The verdict asks for six kinds, so it doesn't notice. 60 are alive, but the picture holds 42 in the middle case and 21 at the fewest.
-**Fix:** press the Censer at beat 180, ask for seven kinds, and judge the number inside the picture.
+### 6. One test file still fails on main
+`perf/allocations` lists one place: a `splice` in `src/ui/words.ts` when a line is taken back. It runs a few times in a night. Say so in the code, as the message asks, so that main is green before the home is built on it.
 
-### 7. The Mourner gets lost in a crowd
-**Where:** `milestone/fight.png`. The black cut-out is gone and alone the Mourner reads well. But they are now the same pale cream as the wax people round them, and in a full fight the eye can't find them.
-**Fix:** a darker coat, or one colour nobody else has, and a lantern that is clearly the warmest thing near them.
+### 7. Careless players die more
+3.6 deaths a run from 2.3, and 1.8 tries at Osmer. Average and good stay at 0.1 and 0. Only eight runs each, so look again with more. It matters now, because dying is about to cost things.
 
-### 8. Dying is better than living
-A lamp gives back Flame and Chrism, but no health, and nothing else heals. Dying gives everything back. `light()` in `src/game/systems/level.ts`. Known.
+### 8. Smaller
+- **"+5% chance of a telling blow"** is still on the keepsakes page. A player won't know it means a harder hit.
+- **`HINTS.arenaLamps`** in `text.ts` still says "He is weaker lit." Nothing shows it. Delete it.
+- **A Tollman can stand still for good** between two biers in the Row of Names (level seed 1100, from the balance notes). He can still be reached, so nothing is blocked.
+- **The test computer's graphics card** is out of the files, but the public history and older branches still name it. Taking it out means rewriting history, which is the owner's call. It is not a secret.
 
-### 9. Texts cover each other
-Known. An inscription still shows whatever else is up: `Wall` in `src/ui/world.ts` looks at nothing but the distance. In a window about 540 pixels high the hint also lies right across the Mourner (`build2/osmer.png`).
+## Closed since pass 3
 
-### 10. The Great Candle goes out where nobody can see it
-Known. The view in the Keeping now opens and leans towards it, which helps the fight, but its flame is still above the picture.
-
-### 11. Two test files fail on main
-- `perf/allocations`: 25 places left, from 486. `src/ui/world.ts` makes a new query while playing, and some interface texts are built every time.
-- `enemies/osmer`: its simple fighter now takes 166 seconds, and the test allows 125. Osmer's health went from 2,400 to 4,300 and the test wasn't changed with it. The full test player beats him in 1:30, exactly as promised, so correct the test and not Osmer.
-
-### 12. The run is still short, and the big hall still under 60
-| | Promised | Careless | Average | Good |
-| --- | --- | --- | --- | --- |
-| Whole run | 10:00 | 7:59 | 7:40 | 8:01 |
-| Osmer | 1:30 | 1:31 | 1:30 | 1:41 |
-| Deaths in a run | | 2.3 | 0.3 | 0 |
-| Most on screen in the Row of Names, when it comes last | 60 | 45 | 48 | 45 |
-
-Eight runs each, all finished. The test player knows the way, and the builders aim for 8 minutes here to give a person 10. That allowance is a guess until a person has played it.
-
-### 13. Smaller
-- **No 3D in the browser:** the title still shows the raw error. `UI.noGraphics` is written and never used (`src/main.ts`, last line).
-- **Words:** "Nobody here could have said a few words. Better not." and "a telling blow" are still in. More under the story.
-- **Documents:** `docs/DESIGN.md` still says Alt shows names. It is G now.
-- **`docs/QA-PLAY.md` names the graphics card, window size and system of the owner's own computer**, in a public repo. Nothing secret, but "a fast desktop card" says enough.
-- **BENCHMARKS.md** says every skill is fired. See finding 6.
-
-## Closed since pass 2
-
-| Finding in pass 2 | Closed by |
+| Finding in pass 3 | Closed by |
 | --- | --- |
-| 1. Speed test passes at 30 fps | `src/engine/verdict.ts`. Fed the same frames again: 30 fps fails with and without GPU timing, 12 enemies is "not a valid measurement", 2.06 million triangles fails |
-| 3. Too dark, black Mourner, dark Great Candle | In the pictures, 3 to 31% of the play area is nearly black, from 58 to 73%. The Row of Names, the Belfry and the Well haven't been seen since |
-| 4. Tests failing | Three of five fixed, finding 11 is what is left |
-| 5. Balance test played a pretend game | It plays the real one. All 24 runs finish |
-| 7. Flames on a stick | They sit in their bowls in every picture |
-| 9. Dynamic resolution | At most 5 late frames on a sudden load with a GPU timer, in simulation, and it stops where it should |
-| 10. No benchmark table | There is one for all three settings, without frame rates |
-| 12. Five holes in the story | All five, and well: Osmer sent for you, the player says the name, the memories come in order, the last monk's turn, and Kit Marrow on the wall |
-| 13. Smaller | None of the dead starts inside something solid (200 levels), relatives are never named in a row, the hit flash is softer |
+| 1. The ending can lock up | Played again with the same steps: Osmer burns out while the Mourner is down, she gets up, and the ending comes. `test/enemies/ending.test.ts` keeps it so |
+| 2. Too many triangles | 0.80 to 0.85 million on high, from 2.08. The living are always drawn first, at most 44 of the fallen |
+| 4. WebGL 2 always picks high | It waits for the card now, and both kinds pick the same setting |
+| 5. Warnings: pentagram, smoke, left behind | Only the far edge is drawn whole, so crossing blows read as arcs. They lie over fire and smoke, follow the game's clock and go when a blow is called off |
+| 6. The speed test's fight | All seven skills are cast, the Censer 8 times in 35 seconds. The picture holds 60 on average by this review's count, 64 by the builders'. Fewer than 60 fails, and a pass at a smaller picture says so |
+| 8. Dying pays better than living | A lamp gives back all health |
+| 9. Texts cover each other | One queue: Osmer, then a lamp's memory, titles, hints, and walls last. Not seen on screen yet |
+| 10. The Great Candle goes out unseen | The view moves to it, the flame goes out in the picture and the room sits down. The best moment of the game now |
+| 11. Osmer's old test | Its limit follows his new health |
+| 12. Length and crowd | 8:06 for the average player, Osmer 1:31, 53 on screen in the Row of Names |
+| 13. Smaller | Plain words without 3D, the death line, `DESIGN.md`, the card's name in the files |
 
 ## Checklist
 
@@ -103,10 +73,10 @@ Eight runs each, all finished. The test player knows the way, and the builders a
 | G2 | Isometric | Fixed 45-degree yaw, looking down | PASS. 45 and 52 degrees, long lens |
 | G3 | Click-to-move | Click: the Mourner moves on the same step and arrives | PASS. `test/combat/control.test.ts` |
 | G4 | One dungeon level | One level with the seven places | PASS. 200 levels checked, no fault in any |
-| G5 | About 10 minutes | 8 to 12 minutes, by test player and by a person | RISK. 7:40 to 8:01 by test player (finding 12). No person has played it through |
+| G5 | About 10 minutes | 8 to 12 minutes, by test player and by a person | RISK. 7:32 to 8:50 by test player, 8:06 for the average one. No person has played it through |
 | G6 | One playable class | No class choice anywhere | PASS |
-| G7 | A boss | Osmer reached, fought through 3 phases, finished | RISK. All 24 runs finish and the play test has seen the end screen, but the ending can lock up (finding 1) |
-| G8 | Each system finished before the next | Milestone exits in `DESIGN.md` met in order | RISK. Everything arrived in two merges. Nobody has yet judged the first fight alone |
+| G7 | A boss | Osmer reached, fought through 3 phases, finished | PASS. All 24 runs finish, and the stuck ending is fixed |
+| G8 | Each system finished before the next | Milestone exits in `DESIGN.md` met in order | RISK. Everything arrived in three merges. Nobody has yet judged the first fight alone |
 | G9 | Named, public repo | GitHub says public | PASS |
 | G10 | Good lore | Story review below | PASS. All five holes closed. What is left is polish |
 
@@ -135,10 +105,10 @@ Eight runs each, all finished. The test player knows the way, and the builders a
 | --- | --- | --- | --- |
 | P1 | 95% of frames under 16.7 ms at 1080p | Heavy fight on an RTX 3060-class laptop in Chrome | HARDWARE |
 | P2 | No frame over 33 ms | Same run | HARDWARE |
-| P3 | 60 enemies on screen, skills firing | At least 60 inside the picture, every skill cast | FAIL (finding 6) |
+| P3 | 60 enemies on screen, skills firing | At least 60 inside the picture, every skill cast | PASS. 60 in the picture on average by this review's count, all seven skills cast. The speed test fails below 60 |
 | P4 | Fixed 60 Hz simulation apart from rendering | One step is always 1/60 s, whatever the frame rate | PASS. `main.ts` banks time and steps; the same seed gives the same run |
 | P5 | Three tiers | `quality.ts`, wired up | PASS |
-| P6 | Tier chosen by a short GPU test at startup | Fresh load measures and picks | RISK. Right on WebGPU, always "fast" on WebGL 2 (finding 4). The limits are worked out and not measured |
+| P6 | Tier chosen by a short GPU test at startup | Fresh load measures and picks | RISK. It measures the card on WebGPU and WebGL 2, but a 30 Hz screen writes a good setting off for good (finding 2). The limits are worked out and not measured |
 | P7 | Resolution drops before the frame rate does | Finding 9, then a real run | NOT YET. Works in simulation (`test/perf/drs.test.ts`). Needs a real run |
 | P8 | Low tier 60 fps on integrated graphics | Benchmark on low, on integrated graphics | HARDWARE |
 | P9 | No allocations in the game loop | `test/perf/longrun` | FAIL (finding 3) |
@@ -146,27 +116,27 @@ Eight runs each, all finished. The test player knows the way, and the builders a
 | P11 | Instance or batch everything repeated | Draw calls don't follow the number of enemies | PASS. One draw per kind of body |
 | P12 | Shaders and textures ready behind the loading screen | Nothing new is compiled after "Go in", over a full run | PASS on the builders' run, not repeated here: a scripted whole run makes 0 pipelines, shaders, textures or targets after loading, on WebGPU and WebGL 2 |
 | P13 | Paths and level generation in a Web Worker | Neither runs on the main thread | PASS. `engine/level.ts` goes through `world/client.ts` |
-| P14 | High: under 300 draw calls | Overlay in the heavy fight, final art | PASS. 105 in the heavy fight on a real card (`14e4927`), 127 in the fullest room by the builders' count |
-| P15 | High: under 1.5 million triangles | Same | FAIL. 2.06 million on a real card (`14e4927`), and not shown to be fixed (finding 2) |
+| P14 | High: under 300 draw calls | Overlay in the heavy fight, final art | PASS. 91 in the heavy fight, by the builders' count |
+| P15 | High: under 1.5 million triangles | Same | PASS. 0.80 to 0.85 million on high, by a count that matched the real card on the last build |
 | P16 | High: under 1 GB of GPU memory | three.js's own count | PASS. 155 MB by three.js's own count, 213 MB in the largest window tried |
 | P17 | Debug overlay | Frame graph, draw calls, triangles, render scale | PASS, all four on screen with `?debug` or F3 |
-| P18 | Playwright benchmark that fails when missed | Judges each limit | PASS. Fed bad runs, it fails or refuses each one. What it plays is finding 6 |
+| P18 | Playwright benchmark that fails when missed | Judges each limit | PASS. Fed bad runs, it fails or refuses each one. It now plays the right fight too |
 | P19 | Numbers at the end of every milestone | A table for this build | PASS. A table for all three settings, with frame rates honestly left out |
-| P20 | Cut visuals that break the contract | Each cut noted | NOT YET. Triangles come first (finding 2) |
+| P20 | Cut visuals that break the contract | Each cut noted | NOT YET. Shadows and the fallen were cut down for triangles and noted. The rest waits for P1 |
 
 ### Look
 
-From the builders' seven pictures of this round: the first stair, a full fight, a lamp and the Keeping. Not from a real graphics card.
+From the play test's pictures of `cd427dd` on a real card, every room, and the builders' pictures of this round: the heavy fight, a hit, Osmer's rings and the ending.
 
 | # | The brief | Test | Result |
 | --- | --- | --- | --- |
-| V1 | Dark gothic, strong contrast, light tells the story | Someone new can say where to go next | RISK. A great step: stone, arch and lamp now read at once. Four places seen of seven, and the Mourner is lost in a crowd (finding 7) |
+| V1 | Dark gothic, strong contrast, light tells the story | Someone new can say where to go next | PASS. Every room can be read now, in real-card pictures of `cd427dd`, and warm light marks the way. The Mourner in a crowd is finding 1 |
 | V2 | Physically based materials | Stone, iron and wax differ under one light | PASS. Wet stone against wax is clear |
 | V3 | HDR, filmic tone mapping, grading | Half-float targets, ACES, a grade | PASS. Big flames now keep their colour |
 | V4 | Cascaded shadows, one key light | Two cascades on high, no seam while walking | NOT YET. The new pictures show two kinds of shadow and no seam; not watched in motion |
 | V5 | Many small lights, clustered or tiled | No popping at tile edges | NOT YET. The light grid was rebuilt without seams; not watched in motion |
 | V6 | Ambient occlusion | On and off compared | NOT YET. In the code |
-| V7 | Bloom | Only flames and spells glow | PASS |
+| V7 | Bloom | Only flames and spells glow | PASS. A hit now lights the edge of a body and leaves its shape |
 | V8 | Volumetric fog with light shafts | A shaft in the Cloister Well | PASS. Shafts at the first stair and in the fight room as well |
 | V9 | Depth-based soft particles | No hard line where smoke meets the floor | NOT YET. In the code |
 | V10 | Subtle vignette | Not noticed until switched off | NOT YET. The edges can be judged now, but on and off have not been compared |
@@ -176,17 +146,48 @@ From the builders' seven pictures of this round: the first stair, a full fight, 
 | # | The brief | Test | Result |
 | --- | --- | --- | --- |
 | O1 | Original names | Web search, below | PASS on what was searched |
-| O2 | Original art | Compare with known games | PASS on what was seen. The dead read as people run to wax. Finding 5 is the one borrowed-looking mark |
+| O2 | Original art | Compare with known games | PASS on what was seen. The dead read as people run to wax, and the red star on the floor is gone |
 | O3 | Original interface | No two liquid globes round a skill bar | PASS, and well done. One candle is both bars: its height is health, its flame is Flame |
 | O4 | Original story beats | Review below | PASS, with two likenesses to keep an eye on |
-| O5 | No personal details or secrets | Every file and commit searched | PASS at `cd427dd`, 91 commits: no name, address, key or password. See finding 13 for the computer it names |
+| O5 | No personal details or secrets | Every file and commit searched | PASS at `f692d68`, 131 commits: no name, address, key or password. The history still names a graphics card (finding 8) |
 | O6 | Licence of the code | `LICENSE` file | None. The public can read the code but has no right to reuse it. The owner's choice, not a fault |
+
+## Asked for on 2026-12-22, after round two
+
+The owner's words: a minimap; a HUD that looks more premium; a "home" reached by a portal after a certain checkpoint; "a bunch of merchants" to buy and sell armour, accessories and enchantments; and "stashing rare items so it won't drop on death".
+
+**None of it is on `main` at `f692d68`**, so every line reads NOT BUILT. What the tests add to those words is this review's reading, and the owner can change any of it.
+
+| # | Asked for | It passes when | Result |
+| --- | --- | --- | --- |
+| A1 | A minimap | It is on screen while playing, without a key. Over 40 levels, walls and doors on it match the floor she can walk on, and her mark is within half a metre and points the right way | NOT BUILT |
+| A2 | A minimap that helps | Someone new finds the next lamp from it. It shows lit and unlit lamps, the way to the last stair, the portal, and where her dropped things lie. Rooms not yet seen stay blank | NOT BUILT |
+| A3 | A premium HUD | **Only the owner can pass this one**, with the old and the new side by side at 1920x1080. Before it is shown: one style throughout, nothing left as plain text on black, key letters and figures readable at 1280x720 and 2560x1440, nothing covers the Mourner or another part | NOT BUILT |
+| A4 | Still our own HUD | It keeps the candle whose height is health and whose flame is Flame. No two globes, no borrowed frames (line O3) | NOT BUILT |
+| A5 | A home | One safe place: no enemy, no damage and no lost Flame in ten minutes there | NOT BUILT |
+| A6 | A portal after a checkpoint | None before the first lit lamp, one at every lit lamp after it. There and back lands her at the same lamp, with the same dead, doors, health and things. It can't be used as a way out of a fight, and Osmer's room can't be skipped or left half done | NOT BUILT |
+| A7 | A bunch of merchants | At least three people to walk up to, each with a name, a voice and wares of their own | NOT BUILT |
+| A8 | Buying and selling | Both work with mouse and with keys. The price and what it does to her numbers show before the click. A mistaken sale can be bought back at the same price while she is there | NOT BUILT |
+| A9 | Armour and accessories | Every slot she can wear is on sale and can be sold: snuffer, shroud, lantern, ring | NOT BUILT |
+| A10 | Enchantments | A thing can be made better, or one of its lines changed. The cost is shown first, and it never makes the thing worse without saying so | NOT BUILT |
+| A11 | Money that can't break | 10,000 random trades: never below zero, never a thing twice or gone, and buying and selling back never earns a penny | NOT BUILT |
+| A12 | A stash for rare things | What is put in is there after a death, after a new night and after closing the browser. **Nothing but the settings is saved today**, so this needs a save, a version number in it, and plain words when the browser refuses to store | NOT BUILT |
+| A13 | Rare things drop on death unless stashed | Things in the bag fall where she died and can be fetched, and the minimap shows where. Stashed things never fall. She is told this before the first time it can happen. What she wears and her money stay with her, unless the owner wants it harsher | NOT BUILT |
+| A14 | None of it breaks the first brief | Going through the portal stalls no frame over 33 ms and compiles nothing. The home keeps the budgets, the 60 fps lines hold with the minimap on, the run is still about 10 minutes without shopping, and the first brief's lines are run again | NOT BUILT |
+
+**Watch for**
+
+- **The story.** A Mourner hired for one night, in a valley that forgot everyone, needs a reason for a shop. The best one is already in the game: the bill at the end, "Owed to you: one loaf". People who come up to the abbey gate at night because a lamp is lit again fit, and each could miss somebody without knowing whom. A town square with cheerful traders doesn't fit.
+- **"Take another night".** The things, the stash and the money outlive the night, so the second one must be worth playing. `handover/economy.md` has measured numbers for that.
+- **Names.** Home, portal and merchants are the common furniture of this kind of game, which is fine. Their names, looks and layout have to be ours. Search the names before they go in, as for the others.
+
+**The HUD today**, for whoever redraws it, from the play test's pictures. The candle and the painted skill pictures are good and should stay. What looks cheap: level and key labels are tiny and grey; locked skills are empty arches with a word in them; the experience bar is a hairline; the lamps at the top right are a line of small text on a black patch; enemy names have a plain black bar; and nothing ties these parts to each other.
 
 ## The two departures
 
 **Art made from scratch by script instead of CC0 packs.** On licences this is safer than the brief, and it helps originality. The risk is the look. The brief wants the picture of a big-budget game, and `docs/ART.md` gives characters no textures at all, only colours per vertex, for models about 130 pixels tall. The owner was asked on 2026-12-22 and chose to keep it handmade, so this is settled and no longer counts against the brief. The look still has to pass: judge the milestone 2 picture against V1 to V3 honestly. If it looks like plain plastic, improve the materials before more is built on it.
 
-**Benchmark on a software renderer.** It can prove the budgets, the counts and that the script fails when it should. It can't say anything about P1, P2 or P8. The test page now lets anyone with the right card run it, and findings 2 and 6 say what to fix in it first.
+**Benchmark on a software renderer.** It can prove the budgets, the counts and that the script fails when it should. It can't say anything about P1, P2 or P8. The test page now lets anyone with the right card run it, and it now judges the right fight by the right rules.
 
 ## The story, as a demanding reader
 
@@ -205,12 +206,11 @@ From the builders' seven pictures of this round: the first stair, a full fight, 
 
 **Lines that don't work**
 
-The first is only left in `HINTS` in `text.ts`, where nothing shows it; the interface has the better wording. The other two are still in the game.
+The first is only left in `HINTS`, where nothing shows it. The second is still in the game.
 
 | Line | Problem | Try |
 | --- | --- | --- |
 | "He is weaker lit." (hint) | Reads as a typing error | "He is weaker in the light." |
-| "Nobody here could have said a few words. Better not." (death) | Can't be understood | "Nobody here could have said a few words for you." |
 | "#% chance of a telling blow" (item) | A player won't know it means a critical hit | "#% chance to hit twice as hard" (match the number) |
 
 No spelling mistakes found in `LORE.md`, `ROOMS.md` or `text.ts`, read in full. The story tests pass, and all 31 scenes match `ROOMS.md`, with one pair of shoes and no `sit` clip before the ending.
