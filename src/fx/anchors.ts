@@ -1,4 +1,4 @@
-import { Anim, Model } from '../game/components.ts';
+import { Anim, Model, Transform } from '../game/components.ts';
 import { Clip } from '../game/ids.ts';
 
 /**
@@ -29,3 +29,8 @@ export function anchor(e: number, bone: Bone, x: number, y: number, z: number, r
   at[0] = x + (s * fwd + c * side) * k; at[1] = y + up * k; at[2] = z + (c * fwd - s * side) * k;
 }
 
+/** The same for a body at `place`, whose facing is read here: nothing but whole numbers and arrays is handed over, so nothing is boxed. */
+export function anchorTo(e: number, bone: Bone, place: Float32Array, alpha: number): void {
+  if (source !== null && source(e, bone, at)) return;
+  anchor(e, bone, place[0]!, place[1]!, place[2]!, Transform.prot[e]! + (Transform.rot[e]! - Transform.prot[e]!) * alpha);
+}

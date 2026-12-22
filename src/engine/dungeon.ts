@@ -35,6 +35,8 @@ export class Dungeon implements Presenter {
   readonly name = 'dungeon';
   private batches: Batch[] = [];
   private wicks: Wick[] = [];
+  /** Per wick what `Flames.put` reads: x, y, z, size, seed, brightness. */
+  private wickData = new Float32Array(0);
   private readonly gateLift: number[] = [];
   private gateSlots: { batch: Batch; slot: number; gate: number; y: number }[] = [];
   private chestSlots: { batch: Batch; slot: number; chest: number; open: boolean }[] = [];
@@ -172,6 +174,8 @@ export class Dungeon implements Presenter {
       const id = v.lights.add(w.x, w.y + 0.45, w.z, 3.4, 1.75, 0.62, 3.6, LightFlag.Flicker);
       if (id >= 0) { v.lights.soft[id] = 0.5; this.ownLights.push(id); }
     }
+    this.wickData = new Float32Array(this.wicks.length * 6);
+    this.wicks.forEach((w, i) => this.wickData.set([w.x, w.y, w.z, w.size, w.seed, 1], i * 6));
     // The great candle hangs its own light over the whole Keeping.
     this.greatLight = -1; this.greatAt.value.set(-99, -99, 0);
     for (const w of this.wicks) if (w.great && this.greatLight < 0) {
@@ -219,11 +223,12 @@ export class Dungeon implements Presenter {
     this.great = damp(this.great, level.state === 'ended' ? 0 : 1, level.state === 'ended' ? 1.6 : 4, dt);
     this.greatAt.value.z = this.great;
     if (this.greatLight >= 0) v.lights.level[this.greatLight] = this.great;
-    for (let i = 0; i < this.wicks.length; i++) {
+    const W = this.wickData;
+    for (let i = 0, o = 0; i < this.wicks.length; i++, o += 6) {
       const w = this.wicks[i]!;
-      if (!this.inView(v, w.x, w.z, 1)) continue;
-      const k = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.after > level.lampsLit ? 0 : w.great ? this.great : 1;
-      this.flames.put(w.x, w.y, w.z, w.size * (0.4 + 0.6 * k), w.seed, k);
+      if (!this.inView(v, W[o]!, W[o + 2]!, 1)) continue;
+      W[o + 5] = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.after > level.lampsLit ? 0 : w.great ? this.great : 1;
+      this.flames.put(W, o);
     }
   }
 

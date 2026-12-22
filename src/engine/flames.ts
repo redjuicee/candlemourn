@@ -51,10 +51,11 @@ export class Flames {
     scene.add(this.mesh);
   }
   begin() { this.count = 0; }
-  put(x: number, y: number, z: number, size: number, seed: number, bright: number, leanX = 0, leanZ = 0) {
-    if (this.count >= MAX_FLAMES || bright <= 0.01) return;
-    const o = this.count++ * 4, a = this.a.array, b = this.b.array;
-    a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = size; b[o] = seed; b[o + 1] = bright; b[o + 2] = leanX; b[o + 3] = leanZ;
+  /** Takes x, y, z, size, seed and brightness from `from`, starting at `o`. */
+  put(from: Float32Array, o: number) {
+    if (this.count >= MAX_FLAMES || from[o + 5]! <= 0.01) return;
+    const i = this.count++ * 4, a = this.a.array, b = this.b.array, k = from[o + 5]!;
+    a[i] = from[o]!; a[i + 1] = from[o + 1]!; a[i + 2] = from[o + 2]!; a[i + 3] = from[o + 3]! * (0.4 + 0.6 * k); b[i] = from[o + 4]!; b[i + 1] = k; b[i + 2] = b[i + 3] = 0;
   }
   end() { this.mesh.count = Math.max(1, this.count); this.mesh.visible = this.count > 0; this.a.needsUpdate = true; this.b.needsUpdate = true; }
 }

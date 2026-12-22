@@ -1,4 +1,5 @@
 import { damp } from '../core/math.ts';
+import { Model } from '../game/components.ts';
 import { LightFlag, type LightGrid } from './lights.ts';
 
 /**
@@ -18,9 +19,14 @@ export class CrowdLight {
     this.lights = lights;
     for (let i = 0; i < N * N; i++) { const id = (this.ids[i] = lights.add(0, 2.1, 0, 1.0, 0.43, 0.12, 5.6, LightFlag.Flicker)); lights.level[id] = 0; }
   }
-  begin() { this.want.fill(0); }
-  put(x: number, z: number, bright: number, focusX: number, focusZ: number) {
-    if (Math.abs(x - focusX) > (N / 2 - 1) * STEP_M || Math.abs(z - focusZ) > (N / 2 - 1) * STEP_M) return;
+  /** Where the next flame burns: x, y, z. Filled in place, so that handing it over costs nothing. */
+  readonly at = new Float32Array(3);
+  private fx = 0; private fz = 0;
+  begin(focusX: number, focusZ: number) { this.want.fill(0); this.fx = focusX; this.fz = focusZ; }
+  /** Adds the head flame of `e`, burning at `at`. */
+  put(e: number) {
+    const x = this.at[0]!, z = this.at[2]!, bright = Model.flame[e]!;
+    if (Math.abs(x - this.fx) > (N / 2 - 1) * STEP_M || Math.abs(z - this.fz) > (N / 2 - 1) * STEP_M) return;
     const fx = x / STEP_M, fz = z / STEP_M, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
     this.splat(x0, z0, bright * (1 - tx) * (1 - tz)); this.splat(x0 + 1, z0, bright * tx * (1 - tz)); this.splat(x0, z0 + 1, bright * (1 - tx) * tz); this.splat(x0 + 1, z0 + 1, bright * tx * tz);
   }

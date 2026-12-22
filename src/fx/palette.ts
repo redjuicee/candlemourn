@@ -7,6 +7,10 @@ export const FLAME: Rgb = [2.5, 0.74, 0.12];
 export const FLAME_HOT: Rgb = [3.6, 1.45, 0.36];
 export const EMBER: Rgb = [3.0, 0.62, 0.07];
 export const DANGER: Rgb = [2.5, 0.24, 0.035];
+/** The lines of a warning: between ember and wax, brighter than any puddle. */
+export const WARN: Rgb = [2.9, 0.5, 0.075];
+/** The floor under the Mourner: paler than any fire. */
+export const HEARTH: Rgb = [1.5, 1.12, 0.62];
 export const MOLTEN: Rgb = [2.2, 0.56, 0.075];
 /** The small cold-white light of somebody finished. */
 export const SOUL: Rgb = [1.2, 1.3, 1.15];

@@ -122,7 +122,7 @@ async function boot() {
     else if (k === 'frameGraph') overlay.toggle(settings.frameGraph);
   });
   const news: EventReader = g.events.reader();
-  const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 60, 28, 9, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3), wick = new Float32Array(3);
+  const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 60, 28, 9, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3);
   lights.soft[lantern] = 4; lights.carried = lantern;
   const everyone = g.world.query(Fighter, Model);
   const stats: FrameStats = { ms: 16.7, cpu: 0, sim: 0, gpu: -1, calls: 0, triangles: 0, memory: 0, characters: 0, pieces: 0, lights: 0, entities: 0 };
@@ -142,7 +142,7 @@ async function boot() {
     while (news.next()) if (g.events.type[news.i] === Ev.Shake) rig.shake(g.events.v[news.i]! * settings.shake, g.events.w[news.i]! || 0.25);
     rig.frame(view, g, alpha, dt, seconds);
     halls.reach = rig.reach;
-    flames.begin(); glow.begin();
+    flames.begin(); glow.begin(view.focusX, view.focusZ);
     for (let i = 0; i < presenters.length; i++) presenters[i]!.frame(view, g, alpha, dt);
     // The Mourner's lantern, and the wicks of the dead.
     if (g.player >= 0) {
@@ -153,7 +153,7 @@ async function boot() {
     }
     for (let i = 0; i < everyone.count; i++) {
       const e = everyone.ids[i]!;
-      if (Model.flame[e]! > 0.02 && crowd.socket(e, 'flame', wick) && e !== g.player) { glow.put(wick[0]!, wick[2]!, Model.flame[e]!, view.focusX, view.focusZ); }
+      if (Model.flame[e]! > 0.02 && e !== g.player && crowd.socket(e, 'flame', glow.at)) glow.put(e);
     }
     flames.end(); glow.end(dt);
     lights.update(view.focusX, view.focusZ, seconds);
