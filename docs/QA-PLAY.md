@@ -2,7 +2,7 @@
 
 Plays each build as a player would and writes down what breaks, looks wrong or feels bad. Balance belongs to `test/bot`, code reading to `docs/REVIEW.md`, the owner's brief to `docs/QA-BRIEF.md`.
 
-**Status, 22 December 2026:** six passes. Pass 6 on `72f83fb` (round six, five classes), in Chrome on a desktop faster than the target laptop, silent from the first moment: each new class from the page that asks who goes in, up to at least its second lamp, every skill of all four in a crowd, the Ringer to the ledger, and going back and forth between classes with things in the bag. No crash, no error, and nothing of anybody's was lost or mixed up. What is new and worth fixing first: the Teller's own honey looks like the wax that hurts her (45). The speed on the screen could **not** be measured this time; the work in each frame was, and no class costs clearly more than the Mourner.
+**Status, 22 December 2026:** six passes. Pass 6 on `72f83fb` (round six, five classes), in Chrome on a desktop faster than the target laptop, silent from the first moment: each new class from the page that asks who goes in, up to at least its second lamp, every skill of all four in a crowd, the Ringer to the ledger, and going back and forth between classes with things in the bag. No crash, no error, and nothing of anybody's was lost or mixed up. What is new and worth fixing first: the Teller's own honey looks like the wax that hurts her (45). The speed test, with the window in front: 60 frames a second held for all five on this computer, the Bidder with 13 guests included, but in every run with a new class at least one frame was long (49). It says nothing about the target laptop.
 
 **How it was played.** The player was a script (`test/qa/live.js`) using real mouse and key events. It is a clumsy player: its deaths say little about balance, which is `test/bot`'s. It brought Osmer down to a tenth of his health without help and then fell, so for the ending his health was lowered. In pass 5 the first night was also made easy after the first lamp (she was kept whole and the dead made weak), so it says nothing about difficulty; night four up to the second lamp was played as it is. In pass 6 the first nights were played as they are, but for the end of the Ringer's last fight, where he was kept whole and Osmer weakened after the script had fallen to him once; the close looks at skills were staged at a lamp with every skill open. Sound was off while it played, but in pass 4 the title screen and the speed test were heard: `test/qa/own.js` now takes the sound away before the game loads. So these passes judge pictures, rules and the order of events, not sound or how the controls feel in the hand.
 
@@ -171,6 +171,7 @@ Pictures are in the project folder under `candlemourn/shots/qa/`, one folder for
 | No. | Bad | What is wrong | How to see it, and a likely fix | Picture |
 | --- | --- | --- | --- | --- |
 | 45 | C | The Teller's Honey, which holds the dead and is good to stand behind, and the Chandlers' burning wax, which hurts her, are both patches of brown and amber on the floor. Side by side in a crowd they can't be told apart quickly. `docs/CLASSES.md` keeps the orange of the warnings away from a hero's own marks | Pouring Hall, let a Chandler throw, then W. Make honey clear yellow with a pale edge, as her other rings have | 18, 20 |
+| 49 | C | One pause that can be felt in every speed run with a new class: 82, 72 and 73 ms with the Bidder, 85 and 67 with the Ringer, 61 with the Teller, 49 and two more with the Sexton. None in the Mourner's one run. The two that were timed came 5.6 and 6.4 seconds in, early in the fight, with the line about a newly learned skill on the screen; the game's own work in that frame was 3 ms, so it was something the browser did for the first time. What it was is not known | `?mute&bench=heavy&class=ringer`, window in front. Look at what a new class shows first and the Mourner does not: effects, models of what is put down, the learned line | none |
 | 46 | C | The Teller and the Bidder were the hardest nights for the script: two deaths before the third lamp, and one with the third lamp still dark after five minutes. The Ringer had none, the Sexton one. One night each, clumsy player: a hint for whoever balances them, no more | See the table below | none |
 | 47 | D | Fill Them In opens a hole wider than the hall's furniture: the lamp and the reading desk hang over black for a moment | Sexton, R beside a lamp. Leave a rim of floor under props, or draw the hole weaker there | 16 |
 | 48 | D | `?scene=arena&class=sexton` brings the Mourner. The speed test does listen to `class`. Only testers meet it | Open the arena | none |
@@ -278,9 +279,26 @@ Rechecked on `72f83fb`: 38 is settled. 41 still so for the Mourner; the Bidder's
 9. **Pages over a running fight.** The keepsakes page covers half a small window and nothing stops (20). At home that is harmless; in the abbey it is not.
 10. **Keep what works:** it fits 700 and 1280 wide windows, no writing is smaller than 12 px, and a full bag says so.
 
+### Speed on `72f83fb`, tab in front
+
+`?bench=heavy` on high, no sound at all, about 76 alive and 65 to 71 of them in the picture. Milliseconds. This computer was in use. **They say nothing about the target laptop.**
+
+| Run | Result | Between frames, average | 95% under | Worst | Over 33 ms | Main thread, 95% | Card, 95% |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Bidder, 13 guests at most, 11 on average | failed | 10.9 | 14.0 | 81.8 | 1 of 2,751 | 5.0 | 10.7 |
+| Bidder again | failed | 11.9 | 16.3 | 72.4 | 1 of 2,516 | 5.3 | 10.6 |
+| Bidder, third | failed | 7.7 | 12.2 | 72.8 | 1 of 3,873 | 6.3 | 6.7 |
+| Sexton | failed | 7.0 | 12.2 | 48.6 | 3 of 4,298 | 3.7 | 5.6 |
+| Teller | failed | 6.2 | 6.2 | 60.7 | 1 of 4,827 | 3.5 | 5.9 |
+| Ringer | failed | 8.0 | 12.2 | 84.8 | 1 of 3,748 | 6.3 | 7.0 |
+| Ringer again | failed | 7.9 | 12.2 | 66.8 | 1 of 3,812 | 6.1 | 6.9 |
+| Mourner | passed | 8.3 | 12.2 | 18.3 | 0 | 6.0 | 7.0 |
+
+Every "failed" is only for the frames over 33 ms: at least 95% of frames came in time for 60 a second in all eight runs. 92 to 98 draw calls, 0.74 to 0.92 M triangles, 141 MB. In the second Bidder run the picture went down to 70% of its size and was whole again before the end; in the others it never left full size.
+
 ### Work in a frame on `72f83fb`, tab not in front
 
-The browser gave the tab one frame a second (another window was probably over it), so `?bench` can't judge: three runs with the Bidder said "not a valid measurement", as they should. Instead the same fight was stepped by hand, and each frame timed from its start until the card had finished it. That adds the main thread and the card, which in play work side by side. Milliseconds: middle, 95% under, worst. **This says how much work there is, never whether 60 fps holds, and nothing about the target laptop.**
+Taken before the runs above, when the browser gave the tab one frame a second (another window was probably over it) and `?bench` could not judge: three runs with the Bidder said "not a valid measurement", as they should. Instead the same fight was stepped by hand, and each frame timed from its start until the card had finished it. That adds the main thread and the card, which in play work side by side. Milliseconds: middle, 95% under, worst. **This says how much work there is, never whether 60 fps holds, and nothing about the target laptop.**
 
 | | high | medium | low | Draw calls | Triangles, high |
 | --- | --- | --- | --- | --- | --- |
@@ -345,6 +363,6 @@ Loading: 13.8 s the first time this build was opened, 3.9 s after that. About 8.
 
 ### Not judged yet
 
-The four new classes past their second or third lamp, but for the Ringer. The speed of any new class on the screen itself. The sounds of round six.
+The four new classes past their second or third lamp, but for the Ringer. The three speed levels on the screen with a new class (only high). The sounds of round six.
 
 Night three, night four after the second lamp, and later ones. Sound. How it feels in a person's hand. Zoom. Alt with other keys. The cherished effects one by one. Losing the graphics device. Integrated graphics and the target laptop.
