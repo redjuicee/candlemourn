@@ -93,7 +93,7 @@ export class Decals {
       vWorld.assign(vec4(p, view.z.negate()));
       v0.assign(d0); v1.assign(d1); v2.assign(d2); v3.assign(d3);
       vLit.assign(vec3(0));
-      If(d1.w.equal(D.Puddle), () => { const lit: N = lights.irradianceAt(p.add(vec3(0, 0.25, 0)), 4).toVar(); vLit.assign(lit.div(max(lit.x, max(lit.y, lit.z)).mul(0.3).add(1)).add(vec3(0.012, 0.014, 0.02))); });
+      If(d1.w.equal(D.Puddle), () => { const lit: N = lights.irradianceAt(p.add(vec3(0, 0.25, 0)), 4).toVar(); vLit.assign(lit.div(max(lit.x, max(lit.y, lit.z)).mul(0.3).add(1)).add(vec3(0.012, 0.014, 0.02))); }); // shader-ok: at least 1
       return select(d0.w.greaterThan(0), cameraProjectionMatrix.mul(view), vec4(0, 0, 2, 1));
     })();
 

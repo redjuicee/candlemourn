@@ -137,7 +137,7 @@ export class Arcs {
       const len: N = abs(c2.y).mul(max(c1.z, c1.x));
       vUv.assign(vec4(uv.x, uv.y, len, view.z.negate()));
       vCol.assign(c3); vInfo.assign(c4); vLit.assign(vec3(0));
-      If(c4.w.greaterThanEqual(A.Wax).and(c4.w.lessThan(A.Wall)), () => { const lit: N = lights.irradianceAt(p, 3).toVar(); vLit.assign(lit.div(max(lit.x, max(lit.y, lit.z)).mul(0.45).add(1)).add(vec3(0.02, 0.024, 0.03))); });
+      If(c4.w.greaterThanEqual(A.Wax).and(c4.w.lessThan(A.Wall)), () => { const lit: N = lights.irradianceAt(p, 3).toVar(); vLit.assign(lit.div(max(lit.x, max(lit.y, lit.z)).mul(0.45).add(1)).add(vec3(0.02, 0.024, 0.03))); }); // shader-ok: at least 1
       return select(c4.z.greaterThan(0), cameraProjectionMatrix.mul(view), vec4(0, 0, 2, 1));
     })();
 
