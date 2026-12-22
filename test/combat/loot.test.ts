@@ -19,15 +19,15 @@ function wear(g: Game, effect: EffectId) {
 }
 const loot = (g: Game) => g.world.query(Transform, Loot);
 
-test('a run of about 190 dead drops about 14 with the chests: at least two cherished, four slots early, never the same twice', () => {
+test('a run through the 270 dead of the abbey drops about 14 with the chests: at least two cherished, four slots early, never the same twice', () => {
   for (let seed = 1; seed <= 25; seed++) {
     const { s, g, p } = arena(1, seed, []);
     const names: string[] = [], rar: number[] = [], slots: number[] = []; const r = g.events.reader();
     // As many of each as the level has, chests at a quarter, a half and three quarters.
-    for (let k = 0; k < 190; k++) {
-      const model = k > 40 && k % 40 === 0 ? ModelId.Tollman : k > 20 && k % 11 === 0 ? ModelId.Chandler : k > 40 && k % 6 === 0 ? ModelId.Wickhound : ModelId.TallowedA;
+    for (let k = 0; k < 270; k++) {
+      const model = k > 70 && k % 34 === 0 ? ModelId.Tollman : k > 20 && k % 11 === 0 ? ModelId.Chandler : k > 70 && k % 5 === 0 ? ModelId.Wickhound : ModelId.TallowedA;
       const e = post(g, 30, 30, 1, model); die(g, e, p, 1, 0); g.world.remove(e, Corpse); s.step(STEP); g.world.kill(e);
-      if (k === 50 || k === 95 || k === 140) dropLoot(g, 32, 32, g.ps.level, Rarity.Kept);
+      if (k === 60 || k === 130 || k === 220) dropLoot(g, 32, 32, g.ps.level, Rarity.Kept);
       while (r.next()) if (g.events.type[r.i] === Ev.LootDrop) { const it = g.ps.floorItems[Loot.item[g.events.a[r.i]!]!]!; names.push(it.name); rar.push(it.rarity); slots.push(it.slot); if (names.length === 1) assert.ok(k < 5, `first after ${k + 1}`); }
     }
     assert.ok(names.length >= 12 && names.length <= 16, `${names.length} items`);
@@ -153,3 +153,11 @@ test('god mode: no hurt, no cost, no waiting', () => {
   let n = 0; for (let i = from; i < g.events.head; i++) if (g.events.type[i % 1024] === Ev.Cast) n++; assert.equal(n, 2);
 });
 
+
+test('while he is told the name she walks but does not strike', () => {
+  const { g, p, run } = arena(6, 7, []), osmer = post(g, 22.5, 20, 500, ModelId.Osmer, 1), from = g.events.head;
+  g.level.state = 'naming'; g.ps.flame = 100;
+  tap(g, Button.Move, 22.5, 20, osmer); run(0.5); tap(g, Button.Lance, 22.5, 20, osmer); run(0.5);
+  for (let i = from; i < g.events.head; i++) assert.notEqual(g.events.type[i % 1024], Ev.Cast);
+  assert.equal(Health.hp[osmer], 500); tap(g, Button.Move, 16, 20); run(1); assert.ok(Transform.x[p]! < 16.2);
+});

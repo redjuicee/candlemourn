@@ -22,10 +22,11 @@ export const mover: System & { q: Query | null } = {
   name: 'mover', q: null,
   init(g) { this.q = g.world.query(Transform, Motion); },
   step(g, dt) {
-    const q = this.q!, fade = Math.exp(-8 * dt);
+    const q = this.q!, fade = Math.exp(-9 * dt);
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!;
-      const x = Transform.x[e]! + (Motion.vx[e]! + Motion.kx[e]!) * dt, z = Transform.z[e]! + (Motion.vz[e]! + Motion.kz[e]!) * dt, r = Motion.radius[e]!;
+      const own = !g.world.has(e, Status) ? 1 : Status.stunUntil[e]! > g.time ? 0 : Status.slowUntil[e]! > g.time && Status.slow[e]! > 0 ? Status.slow[e]! : 1;
+      const x = Transform.x[e]! + (Motion.vx[e]! * own + Motion.kx[e]!) * dt, z = Transform.z[e]! + (Motion.vz[e]! * own + Motion.kz[e]!) * dt, r = Motion.radius[e]!;
       Motion.kx[e] = Motion.kx[e]! * fade; Motion.kz[e] = Motion.kz[e]! * fade;
       if (g.nav.free(x, Transform.z[e]!, r)) Transform.x[e] = x;
       if (g.nav.free(Transform.x[e]!, z, r)) Transform.z[e] = z;

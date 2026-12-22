@@ -90,6 +90,9 @@ function readNews(g: Game) {
       const model = ev.c[i]!;
       gainXp(g, Math.round((XP[model] ?? 0) * (1 + XP_PER_LEVEL * Math.max(0, Fighter.level[ev.a[i]!]! - 1))));
       if (ev.b[i]! === g.player) gainFlame(g, FLAME.finish[model] ?? 0);
+    } else if (type === Ev.BrazierLit && ev.c[i]! < 3) {
+      // A vigil lamp: the oil is topped up. Arena lamps (3 and up) are not that kind.
+      ps.chrism = ps.chrismMax;
     } else if (type === Ev.Hit && ev.a[i]! === g.player && !ps.dead) {
       const share = ev.v[i]! / Health.max[g.player]!;
       if (hasEffect(ps, EffectBit.flameOnHurt)) gainFlame(g, share * EFFECT.flameOnHurt.full, false);
@@ -141,7 +144,10 @@ function pointed(g: Game, slack: number): number {
 }
 
 function readOrders(g: Game, dt: number) {
-  const { input, world } = g, pressed = input.pressed, held = input.held | pressed;
+  const { input, world } = g, calm = g.level.state === 'naming' || g.level.state === 'ended';
+  // While he is told the name, and after, there is only walking.
+  const pressed = calm ? input.pressed & Button.Move : input.pressed, held = calm ? (input.held | input.pressed) & Button.Move : input.held | pressed;
+  if (calm) { P.buf = 0; P.target = 0; P.fighting = false; P.standUntil = 0; }
   // Skills: the newest press replaces the one that is waiting.
   if (P.buf !== 0) { if (!(input.held & P.bufButton) || P.buf === SkillId.Wickstep) P.bufLeft -= dt; if (P.bufLeft <= 0) P.buf = 0; }
   for (let i = 0; i < ASK_BUTTON.length; i++) if (pressed & ASK_BUTTON[i]!) ask(g, ASK_SKILL[i]!, ASK_BUTTON[i]!);
@@ -153,7 +159,7 @@ function readOrders(g: Game, dt: number) {
     return;
   }
   if (pressed & Button.Move) {
-    const t = pointed(g, 0.5), h = world.deref(input.hover);
+    const t = calm ? -1 : pointed(g, 0.5), h = world.deref(input.hover);
     P.loot = 0; P.target = 0; P.fighting = false;
     if (h >= 0 && world.has(h, Loot)) { P.loot = input.hover; setGoal(g, Transform.x[h]!, Transform.z[h]!); }
     else if (t >= 0) { P.target = world.ref(t); P.fighting = true; P.going = false; }

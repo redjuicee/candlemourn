@@ -1,13 +1,12 @@
 /**
  * What lasts after a blow: fire, slowness, stun, poise.
- * Runs after everyone has said where they want to go and before movement, so this is the one place where
- * slow and stun act on speed. Other systems need not apply them, but must not start or continue an attack
- * while `Status.stunUntil > g.time`.
+ * Slow and stun act on speed in the movement system, not here and not in anybody's mind. A mind must not
+ * start or go on with an attack while `Status.stunUntil > g.time`.
  */
 import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
 import { HitFlag } from '../../core/events.ts';
 import { playFor } from '../anim.ts';
-import { Brain, Corpse, Fighter, Health, Model, Motion, Status } from '../components.ts';
+import { Brain, Corpse, Fighter, Health, Model, Status } from '../components.ts';
 import { damage, stun } from '../damage.ts';
 import { BURN_EVERY, POISE, isBoss } from '../data/skills.ts';
 import type { System } from '../game.ts';
@@ -19,7 +18,7 @@ const firmUntil = new Float32Array(MAX_ENTITIES);
 
 export const statusSystem: System = {
   name: 'status',
-  init(g) { all = g.world.query(Status, Health, Fighter, Motion); nextBurn.fill(0); firmUntil.fill(0); },
+  init(g) { all = g.world.query(Status, Health, Fighter); nextBurn.fill(0); firmUntil.fill(0); },
   step(g, dt) {
     const now = g.time;
     for (let i = all.count - 1; i >= 0; i--) {
@@ -48,9 +47,6 @@ export const statusSystem: System = {
           }
         } else if (Fighter.poiseLeft[e]! < full) Fighter.poiseLeft[e] = Math.min(full, Fighter.poiseLeft[e]! + full * POISE.recover * dt);
       }
-
-      if (Status.stunUntil[e]! > now) { Motion.vx[e] = 0; Motion.vz[e] = 0; }
-      else if (Status.slowUntil[e]! > now && Status.slow[e]! > 0) { Motion.vx[e] = Motion.vx[e]! * Status.slow[e]!; Motion.vz[e] = Motion.vz[e]! * Status.slow[e]!; }
     }
   },
 };

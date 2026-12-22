@@ -17,8 +17,11 @@ export const PLAYER = {
   /** A press waits this long for the moment it becomes possible. A held button waits as long as it is held. */
   buffer: 0.2,
   levelMax: 6,
-  /** Experience to go from level n+1 to n+2. */
-  xpNext: [60, 150, 230, 300, 380],
+  /**
+   * Experience to go from level n+1 to n+2. Meant for the abbey as built (about 270 dead): Censer as the first hall
+   * begins, Snuff in the middle of it, Vigil early in the second, Dawnfall at the door of the third, level 6 in its big fight.
+   */
+  xpNext: [60, 170, 290, 380, 700],
   /** Health given back by a level-up, as a share of the maximum. */
   levelHeal: 0.35,
   critChance: 0.05, critDamage: 2.2,
@@ -93,7 +96,7 @@ export const CENSER = {
   cost: 9, perSecond: 14, cooldown: 1.5,
   /** Longest hold, and the shortest: a tap still swings once round. */
   longest: 1.6, shortest: 0.36,
-  radius: 2.8, damage: 6.5, every: 0.3, first: 0.16, push: 2.2,
+  radius: 2.8, damage: 8, every: 0.3, first: 0.16, push: 2.2,
   /** Walking speed while swinging. */
   move: 0.7,
 } as const;
@@ -130,6 +133,7 @@ export const WICKSTEP = {
   fireLife: 2.2, fireWidth: 0.7, fireDps: 9,
 } as const;
 
+/** Filled up again by every vigil lamp. */
 export const CHRISM = {
   charges: 3, heal: 0.45, cooldown: 1.2, contact: 0.3, total: 0.6,
   /** Walking speed while drinking. */

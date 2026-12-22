@@ -40,6 +40,7 @@ test('a minute among sixty: under 1 ms a step for these systems, and the heap do
   minute(3600); const wild = process.memoryUsage().heapUsed; gc(); const after = process.memoryUsage().heapUsed;
   const c = cost.subarray(0, at).slice().sort();
   console.log(`60 enemies, 60 s: p50 ${c[Math.floor(c.length * 0.5)]!.toFixed(3)} ms, p95 ${c[Math.floor(c.length * 0.95)]!.toFixed(3)} ms, heap ${((after - before) / 1024).toFixed(0)} KB after collection, ${((wild - before) / 1024).toFixed(0)} KB before it, ${bot.stats.kills} finished`);
+  assert.equal(g.ps.dead, false);
   assert.ok(c[Math.floor(c.length * 0.95)]! < 1); assert.ok(after - before < 256 * 1024, `${after - before}`);
   assert.ok(fighters.near(20, 20, 40) > 0 && Fighter.level[p] === 6);
 });
