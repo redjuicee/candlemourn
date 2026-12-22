@@ -93,7 +93,7 @@ def horse():
     for i in range(rows):
         t = Tt[i]
         for j in range(cols): a = At[j]; r = .352 + .03 * abs(a) ** 2 * .35 + .012 * cos(j * pi); z_ = lerp(-.98, .10, t); Q[i, j] = V(sin(a) * r * (1 - .12 * (t < .05)), 1.335 + cos(a) * r * (1 if abs(a) < 1.571 else 1.9) - .05 * (t < .05), z_)
-    cl = rg.sheet(Q, .012, deg=70, flip=True); cj, ci = np.round(cl.uv[:, 0] * (cols - 1)), np.round(cl.uv[:, 1] * (rows - 1)); rgc = ((cj == 0) | (cj == cols - 1) | (ci == 0) | (ci == rows - 1)) * 1.; kit.cloth(cl, BLACK * 1.5, 5, inner=.4); cl.mix(WHITE * .8, rgc * .9); P.append(cl.skin2('hips', 'spine', smooth(-.55, .05, cl.v[:, 2])))
+    cl = rg.sheet(Q, .012, deg=70, flip=True); cj, ci = np.round(cl.uv[:, 0] * (cols - 1)), np.round(cl.uv[:, 1] * (rows - 1)); rgc = ((cj == 0) | (cj == cols - 1) | (ci == 0) | (ci == rows - 1)) * 1.; kit.cloth(cl, BLACK * 1.5, 5, inner=.4); cl.mix(WHITE, np.maximum(rgc, (cj == cols // 2) | ((ci == 3) & (np.abs(cj - cols // 2) <= 2))) * .92); P.append(cl.skin2('hips', 'spine', smooth(-.55, .05, cl.v[:, 2])))
     n_ = norm(V(0, .60, .40)); yk = rg.lathe([(.255, -.05), (.300, -.035), (.300, .035), (.255, .05)], 12, (0, 1.40, .62), n_, deg=50); yk.paint(M.STEEL * .8, .35, .7).edges(1, .4); P.append(yk.skin('chest'))
     # bridle, blinkers, plume
     hd = norm(V(0, -.24, .30))
