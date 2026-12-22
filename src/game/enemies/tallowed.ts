@@ -8,7 +8,7 @@ import { fighters } from '../spatial.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
 import { placeRadius } from './crowd.ts';
 import { ctx, enter, Mind, S, takeToken } from './mind.ts';
-import { dash, face, facePlayer, faceTravel, gait, halt, heading, lurch, move, towards } from './move.ts';
+import { dash, face, facePlayer, faceTravel, gait, halt, heading, lurch, move, steer, towards, wish } from './move.ts';
 import { strike } from './strikes.ts';
 
 /** Tallowed. cd0: next swipe, cd1: next lunge, cd2: next threat. */
@@ -17,7 +17,9 @@ export function tallowed(g: Game, e: number) {
   const s = ENEMIES[Brain.kind[e]!]!;
   if (Brain.state[e] === S.Attack) return attacking(g, e);
 
-  const x = Transform.x[e]!, z = Transform.z[e]!, seed = Model.seed[e]!, speed = (Mind.speed[e] = s.run * (0.84 + seed * 0.32) * lurch(e));
+  const x = Transform.x[e]!, z = Transform.z[e]!, seed = Model.seed[e]!;
+  lurch(e);
+  const speed = (Mind.speed[e] = s.run * (0.84 + seed * 0.32) * Mind.gait[e]!);
 
   // A planted candle draws them, unless you are right there.
   if (ctx.lure && d > LURE.holdAttack) {
@@ -39,8 +41,9 @@ export function tallowed(g: Game, e: number) {
 
   if (Mind.ring[e]! < 0) {
     // Still on the way in: straight at where you are heading, or round the corner.
-    const togo = towards(g, e, ctx.px + ctx.pvx * 0.4, ctx.pz + ctx.pvz * 0.4);
-    move(g, e, heading.x, heading.z, togo > 1 ? speed : 0, 8);
+    towards(g, e, 0.4);
+    wish[0] = heading.x; wish[1] = heading.z; wish[2] = heading.left > 1 ? speed : 0; wish[3] = 8; wish[4] = CROWD.air;
+    steer(g, e);
     faceTravel(e); gait(e);
     return;
   }
@@ -92,7 +95,8 @@ function inRing(g: Game, e: number) {
     }
   }
   const l = Math.sqrt(mx * mx + mz * mz);
-  move(g, e, l > 1e-4 ? mx / l : 0, l > 1e-4 ? mz / l : 0, Math.min(Mind.speed[e]! * hurry, 0.35 + togo * 2.6), 9, waiting ? CROWD.air : 0.12);
+  wish[0] = l > 1e-4 ? mx / l : 0; wish[1] = l > 1e-4 ? mz / l : 0; wish[2] = Math.min(Mind.speed[e]! * hurry, 0.35 + togo * 2.6); wish[3] = 9; wish[4] = waiting ? CROWD.air : 0.12;
+  steer(g, e);
   if (togo > 1.1) faceTravel(e); else facePlayer(e);
   gait(e);
 }

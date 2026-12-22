@@ -3,9 +3,11 @@ import { Ev } from '../../core/events.ts';
 import { Rng } from '../../core/math.ts';
 import type { PackSpec, PointSpec, SpawnSpec } from '../../world/types.ts';
 import { play } from '../anim.ts';
-import { Corpse, Health, Model, Motion, Status, Transform } from '../components.ts';
+import { Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
+import { S } from '../enemies/mind.ts';
 import type { Game, System } from '../game.ts';
-import { Clip, Rarity, type Place } from '../ids.ts';
+import { Clip, Rarity, Side, SkillId, type Place } from '../ids.ts';
+import { fighters } from '../spatial.ts';
 import { onLevelFloor } from './movement.ts';
 import { dealFinished, related, type FinishedKind } from '../text.ts';
 
@@ -35,6 +37,8 @@ export const LEVEL = {
   /** Seconds a rising pack takes to come up out of the wax. */
   form: 0.7,
   respawnShield: 2.5,
+  /** Stand a while: within `near` of a lamp that burns, with nobody awake within `peace`, she mends this share of her health a second, from `after` seconds since the last blow. */
+  rest: { near: 3.2, peace: 9, share: 0.09, after: 2 },
 } as const;
 const KIND: readonly (FinishedKind | null)[] = [null, 'tallowed', 'tallowed', 'hound', 'chandler', 'tollman', null];
 
@@ -46,7 +50,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
   const wakeAt = new Float64Array(3);
   const deck: Record<FinishedKind, number> = { tallowed: 0, hound: 0, chandler: 0, tollman: 0 };
   const forming = new Int32Array(96); let formed = 0;
-  let placeIn: Place = 'stair', placeFor = 0, namedAt = 0, unnamed = 0, nextName = 0, wantRespawn = false, chrismTaken = false, sealed = false, lastLamp = -1;
+  let placeIn: Place = 'stair', placeFor = 0, namedAt = 0, unnamed = 0, nextName = 0, wantRespawn = false, chrismTaken = false, sealed = false, lastLamp = -1, mended = 0;
+  let peaceful = false;
   const out = new Float32Array(2);
 
   return {
@@ -59,7 +64,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       const rng = new Rng(d.seed ^ 0x5a110);
       decks = dealFinished(() => rng.next());
       deck.tallowed = deck.hound = deck.chandler = deck.tollman = 0;
-      wakeAt.fill(0); formed = 0; placeIn = d.start.place; placeFor = 0; namedAt = -10; unnamed = 0; nextName = 0; wantRespawn = false; chrismTaken = false; sealed = false; lastLamp = -1;
+      wakeAt.fill(0); formed = 0; placeIn = d.start.place; placeFor = 0; namedAt = -10; unnamed = 0; nextName = 0; wantRespawn = false; chrismTaken = false; sealed = false; lastLamp = -1; mended = 0;
       g.commands.respawn = () => { wantRespawn = true; };
       for (let i = 0; i < d.gates.length; i++) if (d.gates[i]!.lamps <= 0) { g.level.gatesOpen[i] = 1; g.nav.setGate(i, true); }
     },
@@ -69,6 +74,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
       form(g, dt);
       if (p < 0) return;
       if (wantRespawn) { wantRespawn = false; if (ps.dead) respawn(g); }
+      // He fell while she was out. It is over, and she is needed: she gets up where she lies.
+      if (ps.dead && fallen(g)) rise(g, Transform.x[p]!, Transform.z[p]!);
       if (level.state === 'playing' || level.state === 'dead') level.state = ps.dead ? 'dead' : 'playing';
       if (level.state === 'playing') level.seconds += dt;
       const x = Transform.x[p]!, z = Transform.z[p]!;
@@ -78,6 +85,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       bring(g);
       if (ps.dead || level.state !== 'playing') { if (sealed && level.state === 'ended') unseal(g); return; }
       lamps(g, x, z, dt);
+      rest(g, x, z, dt);
       chests(g, x, z);
       last(g, x, z);
     },
@@ -171,14 +179,42 @@ export function createLevelSystem(hooks: LevelHooks): System {
     const { level, ps, dungeon: d } = g, l = level.lamps[i]!;
     l.progress = 1; l.lit = true; lastLamp = i; level.lampsLit++;
     g.events.emit(Ev.BrazierLit, g.player, -1, i, l.x, 0, l.z);
-    // It likes company: whoever lit it goes on with a full lantern and a full flask.
+    // It likes company: whoever lit it goes on whole, with a full lantern and a full flask.
     ps.flame = ps.flameMax; ps.chrism = Math.max(ps.chrism, ps.chrismMax);
+    mend(g, Health.max[g.player]!);
     const b = d.gateBraziers?.[level.lampsLit - 1];
     if (b) g.events.emit(Ev.BrazierLit, g.player, -1, 7 + level.lampsLit, b.x, 0, b.z);
     for (let k = 0; k < d.gates.length; k++) if (d.gates[k]!.lamps > 0 && level.lampsLit >= d.gates[k]!.lamps && !level.gatesOpen[k]) setGate(g, k, true);
     // The later the lamp, the more of them: about half, three quarters, all.
     for (let k = 0; k < packs.length; k++) if (packs[k]!.wave === i && cursor[k]! < 0) { cursor[k] = 0; quota[k] = Math.ceil(packs[k]!.count * Math.min(1, 0.32 + 0.23 * level.lampsLit)); }
     wakeAt[i] = g.time + LEVEL.hush;
+  }
+  /** Gives back up to `n` health and says how much it was. */
+  function mend(g: Game, n: number) {
+    const e = g.player, got = Math.min(n, Health.max[e]! - Health.hp[e]!);
+    if (got <= 0) return;
+    Health.hp[e] = Health.hp[e]! + got;
+    if (got >= 1) g.events.emit(Ev.Heal, e, -1, 0, Transform.x[e], 1.1, Transform.z[e], got);
+  }
+  /** Beside a burning lamp in a quiet room wounds close by themselves. It is announced once, when she is whole. */
+  function rest(g: Game, x: number, z: number, dt: number) {
+    const e = g.player, max = Health.max[e]!, hp = Health.hp[e]!, R = LEVEL.rest;
+    if (hp >= max || g.time - Health.hurtAt[e]! < R.after || !beside(g, x, z)) { mended = 0; return; }
+    if (g.tick % 6 === 0) peaceful = !awake(g, x, z);
+    if (!peaceful) return;
+    const got = Math.min(max - hp, max * R.share * dt);
+    Health.hp[e] = hp + got; mended += got;
+    if (hp + got >= max - 0.01) { Health.hp[e] = max; if (mended >= 1) g.events.emit(Ev.Heal, e, -1, 0, x, 1.1, z, mended); mended = 0; }
+  }
+  function beside(g: Game, x: number, z: number): boolean {
+    const l = g.level.lamps, r = LEVEL.rest.near;
+    for (let i = 0; i < l.length; i++) if (l[i]!.lit && (l[i]!.x - x) ** 2 + (l[i]!.z - z) ** 2 < r * r) return true;
+    return false;
+  }
+  function awake(g: Game, x: number, z: number): boolean {
+    const n = fighters.near(x, z, LEVEL.rest.peace);
+    for (let i = 0; i < n; i++) { const e = fighters.found[i]!; if (Fighter.side[e] === Side.Dead && g.world.has(e, Brain) && Brain.state[e]! >= S.Alert && Brain.state[e] !== S.Return) return true; }
+    return false;
   }
   /** The hush is over: the whole hall, and those who got up, turn to the lamp. */
   function turnRound(g: Game, lamp: number, x: number, z: number) {
@@ -206,7 +242,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
         ps.chrism = Math.max(ps.chrismMax, ps.chrism + 1);
         const e = g.player, heal = Health.max[e]! - Health.hp[e]!;
         Health.hp[e] = Health.max[e]!;
-        g.events.emit(Ev.Heal, e, -1, 0, x, 1, z, heal);
+        g.events.emit(Ev.Heal, e, -1, SkillId.Chrism, x, 1, z, heal);
       }
     }
   }
@@ -234,25 +270,39 @@ export function createLevelSystem(hooks: LevelHooks): System {
     g.events.emit(open ? Ev.GateOpen : Ev.GateClose, -1, -1, i, q.x, 0, q.z);
   }
 
+  /** Osmer has come to his end, even if his own system has not said so yet. */
+  function fallen(g: Game): boolean {
+    if (g.level.state === 'naming' || g.level.state === 'ended') return true;
+    const b = g.world.deref(g.level.boss);
+    return b >= 0 && g.level.bossPhase >= 3 && Health.invuln[b] === Infinity;
+  }
   /** Back at the last lamp that was lit, or at the door. What was finished stays finished. */
   function respawn(g: Game) {
-    const { level, ps, player: e } = g;
+    const { level, player: e } = g;
+    if (fallen(g)) { rise(g, Transform.x[e]!, Transform.z[e]!); return; }
     let x = g.dungeon.start.x, z = g.dungeon.start.z;
     if (lastLamp >= 0) {
       const l = level.lamps[lastLamp]!, rot = g.dungeon.lamps[lastLamp]!.rot;
       x = l.x + Math.sin(rot) * 1.7; z = l.z + Math.cos(rot) * 1.7;
     }
+    level.state = 'playing';
+    level.place = placeIn = lastLamp >= 0 ? level.lamps[lastLamp]!.place : g.dungeon.start.place; placeFor = 0;
+    if (sealed) unseal(g);
+    rise(g, x, z);
+  }
+  /** On her feet again near (x, z), whole. */
+  function rise(g: Game, x: number, z: number) {
+    const { ps, player: e } = g, over = fallen(g);
     if (g.nav.nearestFree(x, z, Motion.radius[e]! + 0.05, out)) { x = out[0]!; z = out[1]!; }
     Transform.x[e] = Transform.px[e] = x; Transform.z[e] = Transform.pz[e] = z; Transform.y[e] = Transform.py[e] = 0;
     onLevelFloor(e);
     Motion.vx[e] = Motion.vz[e] = Motion.kx[e] = Motion.kz[e] = 0; Motion.ghost[e] = 0;
     Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
-    Health.hp[e] = Health.max[e]!; Health.invuln[e] = g.time + LEVEL.respawnShield;
+    // Once he has come to his end nothing hurts any more.
+    Health.hp[e] = Health.max[e]!; Health.invuln[e] = over ? Infinity : g.time + LEVEL.respawnShield;
     ps.dead = false; ps.flame = ps.flameMax * 0.6; ps.chrism = Math.max(ps.chrism, ps.chrismMax);
-    level.state = 'playing';
-    level.place = placeIn = lastLamp >= 0 ? level.lamps[lastLamp]!.place : g.dungeon.start.place; placeFor = 0;
-    if (sealed) unseal(g);
-    play(e, Clip.idle, 1, 0, true, true);
+    if (over && g.level.state === 'dead') g.level.state = 'playing';
+    play(e, Clip.idle, 1, over ? 0.4 : 0, true, true);
     g.events.emit(Ev.PlayerRespawn, e, -1, lastLamp, x, 0, z);
   }
 }

@@ -112,13 +112,13 @@ test('nobody stands in a wall, a prop or a scene that wants to be alone', () => 
   });
 });
 
-test('packs: whole, growing, and sixty for the last lamp', () => {
+test('packs: whole, growing, and enough for sixty in the picture at the last lamp', () => {
   each((d) => {
     let n = 0;
     for (const p of d.packs!) { assert.equal(p.first, n); n += p.count; for (let i = p.first; i < n; i++) assert.equal(d.spawns[i]!.pack, p.id); }
     assert.equal(n, d.spawns.length);
     const wave = d.packs!.filter((p) => p.wave === 2);
-    assert.equal(wave.length, 1); assert.ok(wave[0]!.count >= 60, `${wave[0]!.count} for the big fight`);
+    assert.equal(wave.length, 1); assert.ok(wave[0]!.count >= 80, `${wave[0]!.count} for the big fight`);
     for (const w of [0, 1]) assert.equal(d.packs!.filter((p) => p.wave === w).length, 1);
     const size = (place: string) => Math.max(...d.packs!.filter((p) => d.rooms[p.room]!.place === place && p.wave < 0).map((p) => p.count));
     assert.ok(size('stair') < size('well') + 1 && size('well') < size('pouring'));

@@ -12,6 +12,8 @@ Measured on main at `14e4927`, with every real system and level: 40 seeds for ea
 - **The halls don't build up.** The first takes longest (1:31), then 1:18 and 1:22: the Mourner grows faster than the dead do.
 - Flame, skills, warnings and cherished things do what the design promises.
 
+**Round three, 22 December 2026.** Lamps now heal, 85 instead of 61 get up in the Row of Names, damage grows by 18% a level instead of 10%, and a Chrism gives back 38% instead of 45%. Middle run of 12 seeds, careless, average, good: whole run 8:14, 7:55, 7:21; Osmer 1:23, 1:25, 1:23; deaths 2.7, 0.2, 0.0; most on screen 59, 55, 58 whatever the order of the halls (53 to 64 with the Row of Names last). Over 40 other seeds, with a Chrism at 36%, the average player died 0.28 times a run. Items 5 and 6 below are done.
+
 ## Change these, in this order
 
 Each line was tried by itself on 20 to 24 seeds, average player. "Together" is all of 1 to 4.

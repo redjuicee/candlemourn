@@ -11,6 +11,18 @@ export const SCREEN_X = 13, SCREEN_Y = 9.5;
 export function onScreen(dx: number, dz: number) {
   return Math.abs((dx - dz) * Math.SQRT1_2) < SCREEN_X && Math.abs((dx + dz) * Math.SQRT1_2) < SCREEN_Y;
 }
+/**
+ * The same as the camera has it today (52 degrees down, 20 m away, 16:9), worked out exactly: the floor towards the camera ends
+ * much sooner than the floor away from it.
+ */
+export function onView(dx: number, dz: number) {
+  const PITCH = (52 * Math.PI) / 180, FAR = 20, HALF = (16 * Math.PI) / 180, UP = 0.9;
+  const across = (dx - dz) * Math.SQRT1_2, near = (dx + dz) * Math.SQRT1_2;
+  // From the camera: forward and up parts of the way to the spot on the floor.
+  const back = Math.cos(PITCH) * FAR - near, down = Math.sin(PITCH) * FAR + UP;
+  const depth = back * Math.cos(PITCH) + down * Math.sin(PITCH), rise = back * Math.sin(PITCH) - down * Math.cos(PITCH);
+  return Math.abs(rise) < depth * Math.tan(HALF) && Math.abs(across) < depth * Math.tan(HALF) * (16 / 9);
+}
 
 /** One shape on the floor. `second` is the cone's half angle, the line's half width or the ring's safe inside. */
 export interface Threat { on: boolean; shape: number; x: number; z: number; dx: number; dz: number; r: number; second: number; due: number; by: number }

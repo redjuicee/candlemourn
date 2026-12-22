@@ -168,10 +168,17 @@ function readOrders(g: Game, dt: number) {
   } else if (input.held & Button.Move && P.target !== 0 && strayed(g)) {
     // Dragged away from the one she was fighting: that is an order to go.
     P.target = 0; P.fighting = false; steer(g);
-  } else if (input.held & Button.Move && P.loot === 0 && P.target === 0) {
+  } else if (input.held & Button.Move && P.target !== 0) {
+    // The pointer has come to rest on another one within reach: that one next. Farther ones wait until this one is finished.
+    const t = pointed(g, 0.2);
+    if (t >= 0 && reachTo(g, t) <= REAP.start) P.target = world.ref(t);
+  } else if (input.held & Button.Move && P.loot === 0) {
     // The one she was fighting is finished and the button is still down: the next one near the pointer, or walk on.
-    const t = P.fighting ? pointed(g, 1.3) : -1;
-    if (t >= 0) { P.target = world.ref(t); P.going = false; } else steer(g);
+    // A hold that is walking, because it began on the floor or was dragged away, turns into a fight only with the pointer right on
+    // somebody within her reach: so she never stands in front of one of them with the button down and does nothing.
+    let t = calm ? -1 : pointed(g, P.fighting ? 1.3 : 0.2);
+    if (t >= 0 && !P.fighting && reachTo(g, t) > REAP.start) t = -1;
+    if (t >= 0) { P.target = world.ref(t); P.fighting = true; P.going = false; P.strayed = 0; } else steer(g);
   }
   // Taking it is the loot system's business; it clears this when it has.
   if (P.loot !== 0 && world.deref(P.loot) < 0) { P.loot = 0; P.going = false; }

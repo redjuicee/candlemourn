@@ -94,7 +94,7 @@ test('sight stops at full walls and passes over props', () => {
 test('nothing here allocates once it is set up', () => {
   const d = generate(4), nav = new NavCore(d), a = d.lamps[0]!, b = d.lamps[2]!;
   const work = (n: number) => { for (let i = 0; i < n; i++) { nav.path(a.x, a.z + 1.6, b.x, b.z + 1.6, 0.45); nav.flood(a.x + i % 3, a.z + 2); nav.follow(b.x, b.z + 2, out); nav.resolve(a.x + 0.3, a.z, 0.5, out); nav.nearestFree(a.x, a.z, 0.5, out); nav.lineClear(a.x, a.z + 2, b.x, b.z, 0.4); } };
-  work(60);
+  work(300);
   const before = process.memoryUsage(); work(200);
   const after = process.memoryUsage();
   assert.ok(after.heapUsed - before.heapUsed < 1.5e6 && after.arrayBuffers - before.arrayBuffers < 1e5, `${(after.heapUsed - before.heapUsed) / 200} bytes a round`);

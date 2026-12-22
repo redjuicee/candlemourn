@@ -88,7 +88,7 @@ export const ENEMIES: readonly EnemySpec[] = [
 ];
 
 /** Per level above the first: health grows faster than damage, so later fights are longer, not unfair. */
-export const SCALING = { hp: 0.45, damage: 0.1, xp: 0.15, poise: 0.12 };
+export const SCALING = { hp: 0.45, damage: 0.18, xp: 0.15, poise: 0.12 };
 export const hpAt = (model: number, level: number) => ENEMIES[model]!.hp * (1 + SCALING.hp * (level - 1));
 export const powerAt = (level: number) => 1 + SCALING.damage * (level - 1);
 export const xpAt = (model: number, level: number) => Math.round((model === ModelId.Osmer ? OSMER_STATS.xp : ENEMIES[model]!.xp) * (1 + SCALING.xp * (level - 1)));
@@ -105,6 +105,12 @@ export const PERCEPTION = {
   /** Length of `alert` and `rise`. */
   alert: 0.6, rise: 1.2,
 };
+
+/** Metres of floor on the screen from the player: towards the camera, away from it, and to either side. */
+export const VIEW = { near: 4.9, far: 9.6, side: 8.8 };
+
+/** A blow that does not stagger still stops a light body for this long. Not in the middle of its own blow, and not a Tollman. */
+export const FLINCH = 0.16;
 
 export const CROWD = {
   /** Melee attackers that may be winding up or landing at one moment, and while Osmer is fighting. */
@@ -169,7 +175,7 @@ export const TOLLMAN = {
 
 export const CORPSE = { dissolve: 1.4, flameOut: 0.35, /** Bosses' helpers and big crowds: over this many bodies the oldest go early. */ max: 48 };
 
-/** Osmer, for a level 5 Mourner with about 190 health who does about 50 damage a second when free to hit. */
+/** Osmer, for a level 5 Mourner with about 190 health who does about 90 damage a second when free to hit. */
 export const OSMER_STATS = {
   hp: 4300, armor: 0.1, radius: 1.05, mass: 60, xp: 0, level: 5,
   /** Metres per second and radians per second, and the same for the last phase. */
