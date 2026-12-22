@@ -41,7 +41,7 @@ function waves(anisotropy: number): DataTexture {
 /**
  * All the water of a place in one draw: the river round everything, and what stands on the floors. It is dark, and says where it is
  * by what shines in it: the moon, and every flame that stands near. Bodies walking in it push a small sheet of
- * water on the main thread (16 000 cells, a few hundredths of a millisecond), which is read back as slopes.
+ * water on the main thread (16 000 cells, about a seventh of a millisecond a frame, and nothing while it lies still), which is read back as slopes.
  */
 export class Water {
   private readonly mesh: Mesh;
@@ -165,7 +165,9 @@ export class Water {
       const up = ((z - 1) & M) * POND, mid = z * POND, down = ((z + 1) & M) * POND;
       for (let x = 0; x < POND; x++) {
         const h = now[mid + x]!;
-        was[mid + x] = (h + (h - was[mid + x]!) + k * (now[up + x]! + now[down + x]! + now[mid + ((x - 1) & M)]! + now[mid + ((x + 1) & M)]! - 4 * h)) * FADE;
+        const to = (h + (h - was[mid + x]!) + k * (now[up + x]! + now[down + x]! + now[mid + ((x - 1) & M)]! + now[mid + ((x + 1) & M)]! - 4 * h)) * FADE;
+        // Numbers next to nothing take a processor ten times as long as nothing.
+        was[mid + x] = to < 1e-7 && to > -1e-7 ? 0 : to;
       }
     }
     this.now = was; this.was = now; this.state[1] = this.state[1]! - 1;
