@@ -49,7 +49,7 @@ const MODEL_OF = [0, ModelId.Ida, ModelId.Bess, ModelId.Tobit, ModelId.Maud] as 
 const TURNS = [0, 0, 0.9, 0.9, 0.4] as const;
 
 export function createHomeSystem(): System {
-  let board: PointSpec | null = null, reader: PointSpec | null = null;
+  let board: PointSpec | null = null, reader: PointSpec | null = null, hung = false;
   const people = new Int32Array(5).fill(-1), doors: PointSpec[] = [], spot = new Float32Array(2);
   let news: EventReader | null = null, open = 0;
   /** What she is on her way to: a person (NpcId), a door (index + 1), or nothing. `held` while the button that sent her is still down. */
@@ -68,9 +68,7 @@ export function createHomeSystem(): System {
       for (let n = 1; n <= 4; n++) people[n] = person(g, n, h.people[n]!);
       const c = g.world.spawn();
       if (c >= 0) { g.world.add(c, Transform); g.world.add(c, Doorway); Transform.x[c] = Transform.px[c] = h.pegs.x + 0.2; Transform.z[c] = Transform.pz[c] = h.pegs.z; Transform.rot[c] = Transform.prot[c] = h.pegs.rot; Doorway.index[c] = COATS; }
-      board = boardAt(h); reader = boardStand(h);
-      const b = g.world.spawn();
-      if (b >= 0) { g.world.add(b, Transform); g.world.add(b, Doorway); Transform.x[b] = Transform.px[b] = board.x; Transform.z[b] = Transform.pz[b] = board.z; Transform.rot[b] = Transform.prot[b] = board.rot; Doorway.index[b] = BOARD; }
+      board = boardAt(h); reader = boardStand(h); hung = false;
       doors.push(...h.doors, h.door);
       for (let i = 0; i < doors.length; i++) {
         const e = g.world.spawn(), d = doors[i]!;
@@ -252,6 +250,14 @@ export function createHomeSystem(): System {
     }
     through = -1;
   }
+  /** The board is something to point at from the first time she comes in. */
+  function hang(g: Game) {
+    const b = hung || !board ? -1 : g.world.spawn();
+    if (b < 0) return;
+    hung = true;
+    g.world.add(b, Transform); g.world.add(b, Doorway);
+    Transform.x[b] = Transform.px[b] = board!.x; Transform.z[b] = Transform.pz[b] = board!.z; Transform.rot[b] = Transform.prot[b] = board!.rot; Doorway.index[b] = BOARD;
+  }
   /** Stands her at a place, facing away from what is behind it, with nothing left of where she was. */
   function put(g: Game, at: PointSpec, place: PointSpec['place']) {
     const e = g.player, h = g.dungeon.home!, off = at === h.mat || at === g.dungeon.start ? 0 : HOME.out;
@@ -263,6 +269,7 @@ export function createHomeSystem(): System {
     Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
     play(e, Clip.idle, 1, 0, true, true);
     g.level.place = place;
+    if (place === 'house') hang(g);
     g.nav.setGoal(x, z);
   }
   function still(e: number) { Motion.vx[e] = Motion.vz[e] = Motion.kx[e] = Motion.kz[e] = 0; Motion.ghost[e] = 0; }
