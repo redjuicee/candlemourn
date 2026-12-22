@@ -2,75 +2,72 @@
 
 Every line of the brief as a test with a clear pass or fail. Findings come first, then the checklist, then what the owner added later, then the story and originality review.
 
-**Pass 5.** Checked `main` at `6ae2b04`, the first Home and HUD stage, on 2026-12-22. Run for this pass: the type check, the build, all 32 test files, 24 runs by the test player, 200 levels, and a script that played the real game rules at home (ten minutes of standing still, 11,200 random trades, a death, a reload, a next night, a door after dying to Osmer, the map against the floor of 40 levels). **The game itself wasn't opened.** Pictures are the builders' own, and some of the pages were photographed in the interface's test page and not in play. Numbers from a real graphics card are the play test's on `f692d68`, on a card faster than the target. Earlier passes: `f692d68`, `cd427dd`, `14e4927`, `3e6d625`.
+**Pass 6.** Checked `main` at `a7cdd9c`, round five, on 2026-12-22. Run for this pass: the type check, the build, all 34 test files, 24 runs by the test player, 200 levels, and scripts on the real game rules (11,200 random trades, two presses on one thing, a night begun again, the house seen from every spot of 60 levels, and which hints a player gets to read in 80 runs). **The game itself wasn't opened.** Pictures are the builders' own (`shots/round5`, `shots/c-look`). Nothing has been measured on a real graphics card for this build; the newest such numbers are the play test's on `6ae2b04`. Three new classes are announced and left out here. Earlier passes: `6ae2b04`, `f692d68`, `cd427dd`, `14e4927`, `3e6d625`.
 
 **The first brief, 60 lines**
 
-| Result | Meaning | Now | Pass 4 | Pass 3 |
+| Result | Meaning | Now | Pass 5 | Pass 4 |
 | --- | --- | --- | --- | --- |
-| PASS | The test ran, or the file was read, and the proof is beside it | 45 | 45 | 41 |
-| FAIL | Checked, and wrong today | 1 | 1 | 3 |
-| RISK | Partly there, and may fail the line as it stands | 3 | 3 | 5 |
+| PASS | The test ran, or the file was read, and the proof is beside it | 46 | 45 | 45 |
+| FAIL | Checked, and wrong today | 1 | 1 | 1 |
+| RISK | Partly there, and may fail the line as it stands | 2 | 3 | 3 |
 | NOT YET | Not tested yet. The test is written down for the next pass | 7 | 7 | 7 |
 | HARDWARE | Can only be decided on the right graphics card. Never marked PASS from anything else | 3 | 3 | 3 |
 | None | The licence of the code, which is the owner's choice | 1 | 1 | 1 |
 
-**The owner's 14 new lines:** 8 PASS, 2 FAIL (A12, A13), 1 RISK (A8), 2 NOT YET (A2, A14), and A3 is the owner's to judge.
+**The owner's 14 new lines:** 10 PASS (8 in pass 5), 0 FAIL (2), 1 RISK (A13), 2 NOT YET (A2, A14), and A3 is ready for the owner to judge.
 
 ## Open findings, worst first
 
-### 1. Nobody tells the player about the home, or that dying costs things (A13)
-**Where:** `HINT` in `src/ui/say.ts`. The words are written in `HINTS` in `src/game/text.ts` (`door`, `house`, `pennies`, `fullBag`, `strengthen`, `cupboard`, `bundle`, `bundleOnce`, `secondNight`), but the interface never shows any of these nine, and it does nothing when a door opens apart from the map mark. The only thing said is a sound.
-**What it does:** the first word about dropping things is on the death screen, after it has happened. That the bundle waits only once is said there too, but not that the cupboard is safe. In a fight the open door is small and pale beside the lamp (`shots/stage-home/lampdoor.png`), so a first player can miss the whole home.
-**Fix:** add the nine to `HINT` and ask for them: `door` when a door first opens, `cupboard` with the first thing worth keeping, `bundle` after getting up. Before the first death, one line that the bag falls and the cupboard doesn't.
+### 1. 60 fps is not shown, and the newest numbers got worse (P1, P2, A14)
+On `6ae2b04` the play test ran the speed test nine times, on a computer faster than the target: **five passed and four failed**, by 1 to 7 late frames in 3,000 to 5,000, the worst 54 ms, and once with only 94.0% on time. The build before it had none over 33 ms. Other work on that computer explains at least a part. Round five has not been measured at all.
+**Next:** the same runs on a quiet computer, `f692d68` against this build, and one with a walk through the door. A pass there still doesn't prove the target laptop.
 
-### 2. A browser that refuses to save says nothing (A12)
-**Where:** `write` in `src/engine/keep.ts` swallows the error. `HOUSE_UI.saveFailed`, "This browser will not keep anything for next time.", is written and never shown.
-**What it does:** with storage full or forbidden, the player fills a cupboard that is gone the next day.
-**Fix:** say it once on the title and once at the cupboard.
-**Also here, smaller:** a save from a later version (`v: 2`) is read as version 1 and then written over. Two tabs write over each other. The night isn't saved, so a reload after a bad fight starts it again with the pennies kept.
+### 2. One hint blocks the others, so some players are still not told (A13)
+**Where:** `panel`, "I opens your keepsakes. Put something on." in `src/ui/words.ts`. It is only done once the page is opened. Until then it is wanted again for 40 seconds after every thing picked up, and it stands ahead of `door`, `doorUse`, `cupboard` and `loose` in the queue.
+**Proof:** the game's own hint queue was run beside the test player. A hint counts as read after 2.5 seconds.
 
-### 3. A double click buys the next thing too (A8)
-**Where:** `commands.buy(who, place)`, and the same for selling and buying back. They carry a place in the list and not the thing. The list closes up after the first one.
-**Proof:** two presses on the first row 0.15 s apart bought two different things for 460 pennies. A bought thing sells for about a tenth, so that money is gone. A wrong sale can be bought back.
-**Fix:** send the thing's own id with the place and ignore the press when they don't match.
+| | Never opens the keepsakes (48 runs) | Opens them when told (32 runs) |
+| --- | --- | --- |
+| Never told about the door home | 11 runs | 0 |
+| Fell with things in the bag before being told that they fall | 6 of 10 | 1 of 8 |
 
-### 4. The Mourner still gets lost in a crowd
-**Where:** `shots/stage-home/game-fight.png`. Known to the lead. Hood and coat are the same pale wax as the dead. Colour will fix it, more light won't.
+**Fix:** show `panel` twice at most, or let `door` and `loose` go first.
+**The words too:** "What is in the bag falls if you go out" can be read as leaving by the door. Before the first death nobody knows that "go out" means dying. "If you fall, what is in the bag falls with you" can't be misread.
 
-### 5. No numbers from a real card for this build (A14, P1, P2)
-For `f692d68` the play test measured 92 draw calls, 0.90 million triangles, 137 MB, 95% of frames under 6.2 ms, and none over 33 ms, on high. **That card is faster than the target, so 60 fps on the target laptop is still not shown.** The new build adds a house, a map and a new HUD, and going through a door has never been timed.
+### 3. One test fails on main
+`test/world/nav.test.ts`, every time: in level 37 the way to one spot stops 0.85 m short of it, and the limit is 0.6. The levels changed when the house was moved, so an old weakness came to light. In 8,000 random ways over 200 levels one stopped far short: level 6, to a spot in the belfry 73 m away. A click on the screen never goes that far, so players will hardly notice. Main should be green before the new classes go in.
 
-### 6. Two test files fail on main
-- `test/combat/firstfight.test.ts`, seed 1: three of the dead stand round her and nobody strikes for 2.2 s. Look at the game first, then at the test.
-- `test/perf/allocations`: 10 places, all in the interface (`ui/look/look.ts`, `ui/map.ts`, `ui/say.ts`). They look rare. Accept each by name or take it out of the loop.
+### 4. Our own garbage (P9)
+The limit was just missed on `6ae2b04` (17.9 KB a frame by the code review against 16). The builders say round five makes 14 KB less. That needs a browser to count, so it is not confirmed here. The brief says none at all, so the line stays FAIL until somebody decides that a small amount is fine.
 
-### 7. The HUD's small print
-Key letters and Flame costs on the beam are tiny, and wax drips lie over some of them: the 12 beside the right click, and W and E. The health figure is small too, which is known. The locked skills read "Level 2, 4, 3, 5" from left to right.
+### 5. Not judged by anybody yet
+Sound by ear. The game in a person's hand from start to end. Integrated graphics. Movement of shadows and smoke. The new HUD at 1280x720 and 2560x1440, since both pictures are 1600x900.
 
-### 8. A 30 Hz screen is punished for good
-**Where:** `src/engine/drs.ts` and `tooMuch` in `src/main.ts`, unchanged since pass 4. Steady 33.3 ms frames with little work and no GPU timing drop the picture to its smallest size, and after ten seconds the setting is written off for that card for good. A battery saver is enough. If the smallest size doesn't make the interval shorter, go back to full size and write nothing off.
+### 6. Smaller
+- **Two of each name.** Ida and Ida Croom, Tobit Fenn and Brother Tobit, Sister Maud and Maud Skerry. Rename the three older ones unless a link is meant.
+- **"+5% chance of a telling blow"** still doesn't say that it means a harder hit.
+- **The locked skills** read "Level 2, 4, 3, 5" from left to right.
+- **Two wax seals with a number:** the one on the map is the night and the one on the HUD is the level. On the first night both say 1.
+- **`HINTS.arenaLamps`** in `text.ts` is still not used.
+- **The run is at the short end:** 7:35 to 8:11 without shopping, and the brief says about 10 minutes.
+- **The test computer's graphics card** is still named in the public history, not in the files. The owner's call. It is not a secret.
 
-### 9. One hiccup blurs the picture for seconds
-`onGpuTime` in `drs.ts`, unchanged. A single late answer from the card drops the size at once. Ask for two in a row.
+## Closed since pass 5
 
-### 10. Smaller
-- **Two of each name.** Ida and Ida Croom (Left-Handed Snuffer), Tobit Fenn and Brother Tobit, Sister Maud and Maud Skerry. In a game about names, a player will look for a link. Rename the three older ones, unless a link is meant.
-- **"+5% chance of a telling blow"** is still on most things. A player won't know it means a harder hit.
-- **`HINTS.arenaLamps`** still says "He is weaker lit." Nothing shows it.
-- **The house can show at the edge of the picture** from the abbey, in 5 of 40 levels with the view fully drawn back and in 2 at the usual distance, from fewer than one spot in a thousand. It lies in the dark there.
-- **A Tollman can stand still for good** between two biers in the Row of Names (level seed 1100).
-- **The test computer's graphics card** is still named in the public history and older branches, not in the files. Taking it out means rewriting history, which is the owner's call. It is not a secret.
-
-## Closed since pass 4
-
-| Finding in pass 4 | Closed by |
+| Finding in pass 5 | Closed by |
 | --- | --- |
-| 3. Our own garbage | 14.9 KB a frame on high at `f692d68` by the code review's count, under the project's 16. Not counted yet with the new HUD. The brief says none at all, so P9 stays FAIL |
-| 6. `perf/allocations`, the old place | Accepted by name. Ten new places took its room (finding 6) |
-| 7. Careless players die more | 2.8 deaths a run from 3.6, and 1.6 tries at Osmer. Average 0.4, good 0 |
-| Review's worry: cherished things found twice | The game picks one she doesn't own yet, as long as there is one |
-| Review's worry: money and things breaking at the shops | 11,200 random trades: nothing doubled, nothing lost, never below zero |
+| 1. Nobody tells the player about the home | All nine hints are shown now, and the lines for a door that refuses and for a bundle fetched or lost. What is left is finding 2 |
+| 2. A browser that refuses to save says nothing | It is said once. A newer save is left alone, the tab opened last is the only one that writes, and a spare copy is kept (`test/home/tonight.test.ts`) |
+| 3. A double click buys the next thing too | Every request names its thing and its price. Two presses on one thing bought it once, for 195 pennies |
+| 4. The Mourner is lost in a crowd | A red coat, the only red cloth in the abbey, and a ring of health at the feet. Found at once in the middle of 60 (`shots/c-look/after-arena.png`) |
+| 6. The two red tests | Both green. When three stand round her and none strikes for 1.2 s, the next one doesn't wait |
+| 7. The HUD's small print | Health and Flame are long bars with large figures, and no wax lies over the keys (`shots/round5`) |
+| 8. A 30 Hz screen is punished for good | Tested from 30 to 165 Hz: such a screen is not taken for a slow card, and a setting that failed is tried again after a day |
+| 9. One hiccup blurs the picture | Two late answers in a row are needed |
+| 10. The house at the edge of the picture | 29 m or more away. Seen from none of 247,948 spots in 60 levels, at any zoom |
+| 10. A Tollman stands still for good | He keeps walking when something is in the way (builders' change, not run on level 1100 here) |
+| Reloading pays twice | The same night has the same abbey, and what it has paid is remembered. 101 pennies stayed 101 |
 
 ## Checklist
 
@@ -82,7 +79,7 @@ Key letters and Flame costs on the beam are tiny, and wax drips lie over some of
 | G2 | Isometric | Fixed 45-degree yaw, looking down | PASS. 45 and 52 degrees, long lens |
 | G3 | Click-to-move | Click: the Mourner moves on the same step and arrives | PASS. `test/combat/control.test.ts` |
 | G4 | One dungeon level | One level with the seven places | PASS. 200 levels checked, no fault in any |
-| G5 | About 10 minutes | 8 to 12 minutes, by test player and by a person | RISK. 7:37 to 8:12 by test player without shopping, 7:55 for the average one, at the short end. No person has played it through |
+| G5 | About 10 minutes | 8 to 12 minutes, by test player and by a person | RISK. 7:35 to 8:11 by test player without shopping, 8:11 for the average one, at the short end. No person has played it through |
 | G6 | One playable class | No class choice anywhere | PASS |
 | G7 | A boss | Osmer reached, fought through 3 phases, finished | PASS. All 24 runs finish, and the stuck ending is fixed |
 | G8 | Each system finished before the next | Milestone exits in `DESIGN.md` met in order | RISK. Everything arrived in three merges. Nobody has yet judged the first fight alone |
@@ -112,15 +109,15 @@ Key letters and Flame costs on the beam are tiny, and wax drips lie over some of
 
 | # | The brief | Test | Result |
 | --- | --- | --- | --- |
-| P1 | 95% of frames under 16.7 ms at 1080p | Heavy fight on an RTX 3060-class laptop in Chrome | HARDWARE. 95% under 6.2 ms on `f692d68`, on a card faster than the target, which proves nothing for the target |
-| P2 | No frame over 33 ms | Same run | HARDWARE. None over 33 ms on `f692d68` on that faster card |
+| P1 | 95% of frames under 16.7 ms at 1080p | Heavy fight on an RTX 3060-class laptop in Chrome | HARDWARE. On `6ae2b04`, on a card faster than the target, seven of nine runs had 95% of frames in time and two did not (finding 1) |
+| P2 | No frame over 33 ms | Same run | HARDWARE. On `6ae2b04`, on that faster card, four of nine runs had late frames, up to 54 ms (finding 1) |
 | P3 | 60 enemies on screen, skills firing | At least 60 inside the picture, every skill cast | PASS. 60 in the picture on average by this review's count, all seven skills cast. The speed test fails below 60 |
 | P4 | Fixed 60 Hz simulation apart from rendering | One step is always 1/60 s, whatever the frame rate | PASS. `main.ts` banks time and steps; the same seed gives the same run |
 | P5 | Three tiers | `quality.ts`, wired up | PASS |
-| P6 | Tier chosen by a short GPU test at startup | Fresh load measures and picks | RISK. It measures the card on WebGPU and WebGL 2, but a 30 Hz screen writes a good setting off for good (finding 8). The limits are worked out and not measured |
+| P6 | Tier chosen by a short GPU test at startup | Fresh load measures and picks | PASS. It measures the card on WebGPU and WebGL 2, a slow screen is no longer taken for a slow card, and a setting that failed is tried again. Whether its limits fit the target is P1 and P8 |
 | P7 | Resolution drops before the frame rate does | Finding 9, then a real run | NOT YET. Works in simulation (`test/perf/drs.test.ts`). Needs a real run |
 | P8 | Low tier 60 fps on integrated graphics | Benchmark on low, on integrated graphics | HARDWARE |
-| P9 | No allocations in the game loop | `test/perf/longrun` | FAIL. Under the project's own limit on `f692d68`, but not none, and ten new places are listed (finding 6) |
+| P9 | No allocations in the game loop | `test/perf/longrun` | FAIL. Not none. Said to be 14 KB a frame less than the 17.9 of `6ae2b04`, not counted here (finding 4) |
 | P10 | Pools for projectiles, particles, damage numbers, enemies | Counts steady over a long fight | PASS. Ten minutes of heavy fight: 2,835 spawned, at most 113 at once, no memory held (`test/perf/longrun`) |
 | P11 | Instance or batch everything repeated | Draw calls don't follow the number of enemies | PASS. One draw per kind of body |
 | P12 | Shaders and textures ready behind the loading screen | Nothing new is compiled after "Go in", over a full run | PASS on the builders' run, not repeated here: a scripted whole run makes 0 pipelines, shaders, textures or targets after loading, on WebGPU and WebGL 2 |
@@ -139,7 +136,7 @@ From the play test's pictures of `cd427dd` on a real card, every room, and the b
 
 | # | The brief | Test | Result |
 | --- | --- | --- | --- |
-| V1 | Dark gothic, strong contrast, light tells the story | Someone new can say where to go next | PASS. Every room can be read now, in real-card pictures of `cd427dd`, and warm light marks the way. The Mourner in a crowd is finding 4 |
+| V1 | Dark gothic, strong contrast, light tells the story | Someone new can say where to go next | PASS. Every room can be read, in real-card pictures of `cd427dd`, warm light marks the way, and the Mourner in red is found at once in a crowd of 60 |
 | V2 | Physically based materials | Stone, iron and wax differ under one light | PASS. Wet stone against wax is clear |
 | V3 | HDR, filmic tone mapping, grading | Half-float targets, ACES, a grade | PASS. Big flames now keep their colour |
 | V4 | Cascaded shadows, one key light | Two cascades on high, no seam while walking | NOT YET. The new pictures show two kinds of shadow and no seam; not watched in motion |
@@ -158,31 +155,31 @@ From the play test's pictures of `cd427dd` on a real card, every room, and the b
 | O2 | Original art | Compare with known games | PASS on what was seen. The dead read as people run to wax, and the red star on the floor is gone |
 | O3 | Original interface | No two liquid globes round a skill bar | PASS, and well done. One candle is both bars: its height is health, its flame is Flame |
 | O4 | Original story beats | Review below | PASS, with two likenesses to keep an eye on |
-| O5 | No personal details or secrets | Every file and commit searched | PASS at `6ae2b04`, 224 commits, all by the same bot author: no name, address, key or password. The history still names a graphics card (finding 10) |
+| O5 | No personal details or secrets | Every file and commit searched | PASS at `a7cdd9c`, 259 commits, all by the same bot author: no name, address, key or password. The history still names a graphics card (finding 6) |
 | O6 | Licence of the code | `LICENSE` file | None. The public can read the code but has no right to reuse it. The owner's choice, not a fault |
 
 ## Asked for on 2026-12-22, after round two
 
 The owner's words: a minimap; a HUD that looks more premium; a "home" reached by a portal after a certain checkpoint; "a bunch of merchants" to buy and sell armour, accessories and enchantments; and "stashing rare items so it won't drop on death".
 
-**The first stage is on `main` at `6ae2b04`.** What the tests add to those words is this review's reading, and the owner can change any of it.
+**The first stage came to `main` at `6ae2b04`, its fixes at `a7cdd9c`.** What the tests add to those words is this review's reading, and the owner can change any of it.
 
 | # | Asked for | It passes when | Result |
 | --- | --- | --- | --- |
 | A1 | A minimap | It is on screen while playing, without a key. Over 40 levels, walls and doors on it match the floor she can walk on, and her mark is within half a metre and points the right way | PASS. In the corner by itself. In 40 levels all 165,462 cells she can walk on are on the map |
 | A2 | A minimap that helps | Someone new finds the next lamp from it. It shows lit and unlit lamps, the way to the last stair, the portal, and where her dropped things lie. Rooms not yet seen stay blank | NOT YET. Lit and unlit lamps, doors, the last stair and her dropped bundle are marked, an arrow points to the next lamp, and unseen rooms are blank. Nobody new has tried to find the way with it |
-| A3 | A premium HUD | **Only the owner can pass this one**, with the old and the new side by side at 1920x1080. Before it is shown: one style throughout, nothing left as plain text on black, key letters and figures readable at 1280x720 and 2560x1440, nothing covers the Mourner or another part | **OWNER.** One style throughout and a big step from the old one. Before it is shown: finding 7. Old and new side by side: `hud-before-after.jpg` with the lead's pictures |
+| A3 | A premium HUD | **Only the owner can pass this one**, with the old and the new side by side at 1920x1080. Before it is shown: one style throughout, nothing left as plain text on black, key letters and figures readable at 1280x720 and 2560x1440, nothing covers the Mourner or another part | **OWNER.** Ready to be judged. One style, long bars, large figures, nothing over the keys. Not seen at 1280x720 and 2560x1440 |
 | A4 | Still our own HUD | It keeps the candle whose height is health and whose flame is Flame. No two globes, no borrowed frames (line O3) | PASS. The candle is health, its flame is Flame, on one forged beam of our own |
 | A5 | A home | One safe place: no enemy, no damage and no lost Flame in ten minutes there | PASS. Ten minutes there: no health lost, no Flame lost, the night's clock stands still |
 | A6 | A portal after a checkpoint | None before the first lit lamp, one at every lit lamp after it. There and back lands her at the same lamp, with the same dead, doors, health and things. It can't be used as a way out of a fight, and Osmer's room can't be skipped or left half done | PASS. None before a lit lamp. Back at the same door. Refused while one of the dead is awake near it (builders' test). None in Osmer's room, and after dying to him he starts again with full health |
 | A7 | A bunch of merchants | At least three people to walk up to, each with a name, a voice and wares of their own | PASS. Four: Ida, Bess Harrow, Tobit Fenn, Sister Maud, each with a voice of their own. Bess and Tobit sell, Maud works on things, Ida keeps the cupboard |
-| A8 | Buying and selling | Both work with mouse and with keys. The price and what it does to her numbers show before the click. A mistaken sale can be bought back at the same price while she is there | RISK. Mouse and keys, price and difference shown first, the last six sales can be bought back at the same price. A double click buys the next thing too (finding 3) |
+| A8 | Buying and selling | Both work with mouse and with keys. The price and what it does to her numbers show before the click. A mistaken sale can be bought back at the same price while she is there | PASS. Mouse and keys, price and difference shown first, the last 12 sales can be bought back at the same price, and a double click does one thing only |
 | A9 | Armour and accessories | Every slot she can wear is on sale and can be sold: snuffer, shroud, lantern, ring | PASS. All eight slots on the shelves on each of 30 first nights, and all can be sold |
 | A10 | Enchantments | A thing can be made better, or one of its lines changed. The cost is shown first, and it never makes the thing worse without saying so | PASS. Dip a thing again to make all of it better, or change one line. The cost and what the line could become show first |
 | A11 | Money that can't break | 10,000 random trades: never below zero, never a thing twice or gone, and buying and selling back never earns a penny | PASS. 11,200 random trades: never below zero, nothing twice or gone. 20,000 things: none sells for what it costs |
-| A12 | A stash for rare things | What is put in is there after a death, after a new night and after closing the browser. **Nothing but the settings is saved today**, so this needs a save, a version number in it, and plain words when the browser refuses to store | FAIL. The cupboard survives a death, a reload and a new night, and the save has a version number. But a browser that refuses to store says nothing (finding 2) |
-| A13 | Rare things drop on death unless stashed | Things in the bag fall where she died and can be fetched, and the minimap shows where. Stashed things never fall. She is told this before the first time it can happen. What she wears and her money stay with her, unless the owner wants it harsher | FAIL. The bag falls, can be fetched and is on the map; worn things, pennies and the cupboard are safe. But she isn't told before the first time (finding 1) |
-| A14 | None of it breaks the first brief | Going through the portal stalls no frame over 33 ms and compiles nothing. The home keeps the budgets, the 60 fps lines hold with the minimap on, the run is still about 10 minutes without shopping, and the first brief's lines are run again | NOT YET. The run is still about 8 minutes without shopping and the first lines were run again with no loss. No real-card numbers for this build, and no timing of the door (finding 5) |
+| A12 | A stash for rare things | What is put in is there after a death, after a new night and after closing the browser. **Nothing but the settings is saved today**, so this needs a save, a version number in it, and plain words when the browser refuses to store | PASS. The cupboard survives a death, a reload, a new night and a second tab. The save has a version number and a spare copy, and a browser that refuses to store says so |
+| A13 | Rare things drop on death unless stashed | Things in the bag fall where she died and can be fetched, and the minimap shows where. Stashed things never fall. She is told this before the first time it can happen. What she wears and her money stay with her, unless the owner wants it harsher | RISK. The bag falls, can be fetched and is on the map; worn things, pennies and the cupboard are safe. She is told before the first time, but not always (finding 2) |
+| A14 | None of it breaks the first brief | Going through the portal stalls no frame over 33 ms and compiles nothing. The home keeps the budgets, the 60 fps lines hold with the minimap on, the run is still about 10 minutes without shopping, and the first brief's lines are run again | NOT YET. The first lines were run again with no loss. No real-card numbers for this build, mixed ones for the last, and no timing of the door (finding 1) |
 
 **The story of the home** holds. The people of the Late House came up because a lamp was lit again, each misses somebody without knowing whom, and Ida's six evenings are among the best writing in the game. It is a warm room and not a town of cheerful traders. The bill still says "Owed to you: one loaf".
 
