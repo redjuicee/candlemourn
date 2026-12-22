@@ -1,0 +1,31 @@
+{
+  "name": "candlemourn",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An original isometric action RPG for the browser, built with three.js WebGPU.",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test test/",
+    "bench": "node bench/run.mjs",
+    "shot": "node bench/shot.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "@sparticuz/chromium": "158.0.1",
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "meshoptimizer": "1.3.0",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
+}

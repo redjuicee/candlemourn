@@ -1,0 +1,292 @@
+import { DataTexture, FloatType, LightsNode, Lighting, NearestFilter, RedFormat, RGBAFormat, RGFormat, UnsignedByteType, Vector2, type Light, type Scene } from 'three/webgpu';
+import { Break, Fn, If, Loop, atan, cameraViewMatrix, float, floor, int, ivec2, max, mix, positionWorld, saturate, textureLoad, uniform, vec3, vec4 } from 'three/tsl';
+import { TAU } from '../core/math.ts';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type N = any;
+
+/**
+ * Many small lights with shadows, at a fixed cost per pixel.
+ *
+ * The camera of this game always looks down at a flat dungeon, so instead of clustering the view
+ * frustum the lights are binned on the CPU into a grid of world-space tiles around the camera.
+ * A fragment looks up its tile and loops over at most `lightsPerCell` lights. The same lookup works
+ * at any world position, so the volumetric fog and lit particles share it, and it needs no compute
+ * pass, so WebGL 2 gets the same picture.
+ *
+ * Every light also owns one row of a polar shadow map: the distance to the first wall for 256
+ * directions, traced on the CPU through the dungeon grid. The red channel holds walls and pillars,
+ * the green channel also holds characters. One row costs a fragment two texel loads.
+ */
+export const MAX_LIGHTS = 256;
+const ANGLES = 256;
+const GRID = 28;
+const CELL = 2;
+const MAX_PER_CELL = 8;
+const NONE = 255;
+
+export const enum LightFlag {
+  /** Shadows are traced again every frame while the light is among the nearest few. */
+  Dynamic = 1,
+  /** Characters cast shadows from this light. */
+  CharacterShadows = 2,
+  /** Torch-like unsteady brightness. */
+  Flicker = 4,
+  /** Goes through walls. For very short flashes that need no shadow. */
+  NoShadow = 8,
+}
+
+const COS = new Float32Array(ANGLES), SIN = new Float32Array(ANGLES);
+for (let i = 0; i < ANGLES; i++) { const a = ((i + 0.5) / ANGLES - 0.5) * TAU; COS[i] = Math.cos(a); SIN[i] = Math.sin(a); }
+
+export class LightGrid {
+  // CPU side, one slot per light.
+  readonly used = new Uint8Array(MAX_LIGHTS);
+  readonly flags = new Uint8Array(MAX_LIGHTS);
+  readonly x = new Float32Array(MAX_LIGHTS);
+  readonly y = new Float32Array(MAX_LIGHTS);
+  readonly z = new Float32Array(MAX_LIGHTS);
+  readonly r = new Float32Array(MAX_LIGHTS);
+  readonly g = new Float32Array(MAX_LIGHTS);
+  readonly b = new Float32Array(MAX_LIGHTS);
+  readonly radius = new Float32Array(MAX_LIGHTS);
+  /** Brightness multiplier. Set 0 to switch a light off without freeing it. */
+  readonly level = new Float32Array(MAX_LIGHTS);
+  private readonly phase = new Float32Array(MAX_LIGHTS);
+  private readonly dirty = new Uint8Array(MAX_LIGHTS);
+  private readonly score = new Float32Array(GRID * GRID * MAX_PER_CELL);
+  private top = 0;
+  /** Lights placed in at least one tile last frame. */
+  visible = 0;
+
+  private readonly data = new Float32Array(MAX_LIGHTS * 4 * 2);
+  private readonly cells = new Uint8Array(GRID * MAX_PER_CELL * GRID);
+  private readonly polar = new Uint8Array(ANGLES * MAX_LIGHTS * 2);
+  private readonly dataTex = new DataTexture(this.data, MAX_LIGHTS, 2, RGBAFormat, FloatType);
+  private readonly cellTex = new DataTexture(this.cells, GRID * MAX_PER_CELL, GRID, RedFormat, UnsignedByteType);
+  private readonly polarTex = new DataTexture(this.polar, ANGLES, MAX_LIGHTS, RGFormat, UnsignedByteType);
+  private readonly origin = uniform(new Vector2());
+  private readonly perCell = uniform(MAX_PER_CELL, 'int');
+
+  // Occluders.
+  private solid: Uint8Array = new Uint8Array(1);
+  private solidW = 1;
+  private solidH = 1;
+  private pillars = new Float32Array(0);
+  private pillarCount = 0;
+  /** Character occluders for this frame: x, z, radius. Filled by the character renderer. */
+  readonly bodies = new Float32Array(128 * 3);
+  bodyCount = 0;
+  dynamicBudget = 6;
+  private readonly row = new Float32Array(ANGLES);
+  private readonly rowBodies = new Float32Array(ANGLES);
+
+  constructor() {
+    for (const t of [this.dataTex, this.cellTex, this.polarTex]) { t.minFilter = t.magFilter = NearestFilter; t.generateMipmaps = false; t.unpackAlignment = 1; t.needsUpdate = true; }
+    this.cells.fill(NONE);
+  }
+
+  setPerCell(n: number) { this.perCell.value = Math.min(MAX_PER_CELL, n); }
+
+  /** `solid` is row-major, one byte per 1 m cell, non-zero where a wall blocks light. */
+  setOccluders(solid: Uint8Array, w: number, h: number, pillars: Float32Array) {
+    this.solid = solid; this.solidW = w; this.solidH = h;
+    this.pillars = pillars; this.pillarCount = pillars.length / 3;
+    this.dirty.fill(1);
+  }
+  /** Call after a gate opens or closes. */
+  invalidateShadows() { this.dirty.fill(1); }
+
+  /** Returns a light slot, or -1 when all are taken. Colours are linear and may exceed 1. */
+  add(x: number, y: number, z: number, r: number, g: number, b: number, radius: number, flags = 0): number {
+    for (let i = 0; i < MAX_LIGHTS; i++) {
+      if (this.used[i]) continue;
+      this.used[i] = 1; this.flags[i] = flags;
+      this.x[i] = x; this.y[i] = y; this.z[i] = z;
+      this.r[i] = r; this.g[i] = g; this.b[i] = b;
+      this.radius[i] = radius; this.level[i] = 1; this.phase[i] = (x * 12.9898 + z * 78.233) % TAU; this.dirty[i] = 1;
+      if (i >= this.top) this.top = i + 1;
+      return i;
+    }
+    return -1;
+  }
+  free(i: number) { if (i >= 0) { this.used[i] = 0; while (this.top > 0 && !this.used[this.top - 1]) this.top--; } }
+  move(i: number, x: number, y: number, z: number) {
+    if (i < 0) return;
+    if (Math.abs(this.x[i]! - x) + Math.abs(this.z[i]! - z) > 0.02) this.dirty[i] = 1;
+    this.x[i] = x; this.y[i] = y; this.z[i] = z;
+  }
+  clear() { this.used.fill(0); this.top = 0; }
+
+  /** Rebins the lights around the camera's focus and refreshes shadow rows. Call once per frame. */
+  update(focusX: number, focusZ: number, time: number) {
+    const half = (GRID * CELL) / 2;
+    const ox = Math.floor((focusX - half) / CELL) * CELL, oz = Math.floor((focusZ - half) / CELL) * CELL;
+    this.origin.value.set(ox, oz);
+    this.cells.fill(NONE);
+    this.score.fill(0);
+    const { data, cells, score } = this;
+    const per = this.perCell.value as number;
+    let traced = 0;
+    this.visible = 0;
+    for (let i = 0; i < this.top; i++) {
+      if (!this.used[i]) continue;
+      const lx = this.x[i]!, lz = this.z[i]!, rad = this.radius[i]!;
+      let lum = this.level[i]!;
+      const fl = this.flags[i]!;
+      if (fl & LightFlag.Flicker) {
+        const p = this.phase[i]!;
+        lum *= 0.86 + 0.09 * Math.sin(time * 9.1 + p) + 0.07 * Math.sin(time * 17.3 + p * 2.7) + 0.05 * Math.sin(time * 31.7 + p * 5.1);
+      }
+      if (lum <= 0.001 || lx + rad < ox || lz + rad < oz || lx - rad > ox + GRID * CELL || lz - rad > oz + GRID * CELL) continue;
+      this.visible++;
+      const o = i * 4, o2 = (MAX_LIGHTS + i) * 4;
+      data[o] = lx; data[o + 1] = this.y[i]!; data[o + 2] = lz; data[o + 3] = rad;
+      data[o2] = this.r[i]! * lum; data[o2 + 1] = this.g[i]! * lum; data[o2 + 2] = this.b[i]! * lum; data[o2 + 3] = fl & LightFlag.NoShadow ? 0 : 1;
+      if (!(fl & LightFlag.NoShadow)) {
+        const dyn = (fl & (LightFlag.Dynamic | LightFlag.CharacterShadows)) !== 0;
+        if (this.dirty[i] || (dyn && traced < this.dynamicBudget)) { this.trace(i, dyn && traced < this.dynamicBudget); if (dyn) traced++; this.dirty[i] = 0; }
+      }
+      const bright = (this.r[i]! + this.g[i]! + this.b[i]!) * lum;
+      const x0 = Math.max(0, Math.floor((lx - rad - ox) / CELL)), x1 = Math.min(GRID - 1, Math.floor((lx + rad - ox) / CELL));
+      const z0 = Math.max(0, Math.floor((lz - rad - oz) / CELL)), z1 = Math.min(GRID - 1, Math.floor((lz + rad - oz) / CELL));
+      for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
+        const nx = Math.max(ox + cx * CELL, Math.min(lx, ox + (cx + 1) * CELL)) - lx;
+        const nz = Math.max(oz + cz * CELL, Math.min(lz, oz + (cz + 1) * CELL)) - lz;
+        const d2 = nx * nx + nz * nz;
+        if (d2 >= rad * rad) continue;
+        const f = 1 - d2 / (rad * rad), s = (bright * f * f) / (d2 + 1);
+        // Insertion into the tile's list, brightest first; the dimmest falls off the end.
+        const base = (cz * GRID + cx) * MAX_PER_CELL;
+        let k = per - 1;
+        if (s <= score[base + k]!) continue;
+        while (k > 0 && score[base + k - 1]! < s) { score[base + k] = score[base + k - 1]!; cells[base + k] = cells[base + k - 1]!; k--; }
+        score[base + k] = s; cells[base + k] = i;
+      }
+    }
+    this.dataTex.needsUpdate = true;
+    this.cellTex.needsUpdate = true;
+    this.polarTex.needsUpdate = true;
+  }
+
+  private circle(x: number, z: number, rad: number, lx: number, lz: number, range: number, out: Float32Array) {
+    const dx = x - lx, dz = z - lz, d2 = dx * dx + dz * dz;
+    if (d2 > (range + rad) * (range + rad) || d2 < rad * rad * 1.2) return;
+    const d = Math.sqrt(d2), half = Math.asin(Math.min(1, rad / d));
+    const mid = (Math.atan2(dz, dx) / TAU + 0.5) * ANGLES, span = (half / TAU) * ANGLES;
+    for (let a = Math.floor(mid - span); a <= Math.ceil(mid + span); a++) {
+      const i = ((a % ANGLES) + ANGLES) % ANGLES;
+      const along = COS[i]! * dx + SIN[i]! * dz, off2 = d2 - along * along;
+      if (along <= 0 || off2 >= rad * rad) continue;
+      const hit = along - Math.sqrt(rad * rad - off2) * 0.3;
+      if (hit < out[i]!) out[i] = hit;
+    }
+  }
+
+  /** Traces one light's 256 rays through the wall grid, then narrows them by pillars and characters. */
+  private trace(i: number, bodies: boolean) {
+    const lx = this.x[i]!, lz = this.z[i]!, range = this.radius[i]!, { solid, solidW: W, solidH: H, row, rowBodies } = this;
+    const cx0 = Math.floor(lx), cz0 = Math.floor(lz);
+    for (let a = 0; a < ANGLES; a++) {
+      const dx = COS[a]!, dz = SIN[a]!;
+      let cx = cx0, cz = cz0, t = 0;
+      const sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
+      const ix = Math.abs(dx) < 1e-6 ? 1e9 : Math.abs(1 / dx), iz = Math.abs(dz) < 1e-6 ? 1e9 : Math.abs(1 / dz);
+      let tx = (dx > 0 ? cx + 1 - lx : lx - cx) * ix, tz = (dz > 0 ? cz + 1 - lz : lz - cz) * iz;
+      let hit = range;
+      while (t < range) {
+        if (tx < tz) { t = tx; tx += ix; cx += sx; } else { t = tz; tz += iz; cz += sz; }
+        if (cx < 0 || cz < 0 || cx >= W || cz >= H) break;
+        if (solid[cz * W + cx]) { hit = Math.min(range, t); break; }
+      }
+      row[a] = hit;
+    }
+    for (let p = 0; p < this.pillarCount; p++) this.circle(this.pillars[p * 3]!, this.pillars[p * 3 + 1]!, this.pillars[p * 3 + 2]!, lx, lz, range, row);
+    rowBodies.set(row);
+    if (bodies && this.flags[i]! & LightFlag.CharacterShadows) for (let p = 0; p < this.bodyCount; p++) this.circle(this.bodies[p * 3]!, this.bodies[p * 3 + 1]!, this.bodies[p * 3 + 2]!, lx, lz, range, rowBodies);
+    const o = i * ANGLES * 2, k = 255 / range;
+    for (let a = 0; a < ANGLES; a++) { this.polar[o + a * 2] = Math.min(255, row[a]! * k); this.polar[o + a * 2 + 1] = Math.min(255, rowBodies[a]! * k); }
+  }
+
+  /**
+   * Shader side: visits each light that reaches `pos`. `visit` receives the vector to the light and
+   * its colour, already attenuated and shadowed.
+   */
+  forEach(pos: N, options: { characters?: boolean; limit?: number; minDistance?: number }, visit: (toLight: N, radiance: N) => void) {
+    const cell: N = floor((pos as N).xz.sub(this.origin).div(CELL)).toVar();
+    const inside: N = cell.x.greaterThanEqual(0).and(cell.y.greaterThanEqual(0)).and(cell.x.lessThan(GRID)).and(cell.y.lessThan(GRID));
+    const limit: N = options.limit === undefined ? this.perCell : int(options.limit);
+    If(inside, () => {
+      Loop({ start: int(0), end: limit, type: 'int', condition: '<' }, ({ i }: N) => {
+        const id: N = (textureLoad(this.cellTex, ivec2(int(cell.x).mul(MAX_PER_CELL).add(i), int(cell.y))) as N).r.mul(255).add(0.5).toInt().toVar();
+        If(id.equal(NONE), () => { Break(); });
+        const A: N = (textureLoad(this.dataTex, ivec2(id, 0)) as N).toVar();
+        const toLight: N = A.xyz.sub(pos).toVar();
+        const d2: N = toLight.dot(toLight).toVar();
+        const r2: N = A.w.mul(A.w);
+        If(d2.lessThan(r2), () => {
+          const B: N = (textureLoad(this.dataTex, ivec2(id, 1)) as N).toVar();
+          const f: N = d2.div(r2).toVar();
+          const fall: N = saturate(f.mul(f).oneMinus());
+          const soft = options.minDistance ?? 0.35;
+          const radiance: N = B.xyz.mul(fall.mul(fall).div(d2.add(soft))).mul(this.shadow(id, toLight, A.w, B.w, options.characters === true));
+          visit(toLight, radiance);
+        });
+      });
+    });
+  }
+
+  private shadow(id: N, toLight: N, radius: N, enabled: N, characters: boolean): N {
+    return Fn(() => {
+      const v: N = toLight.xz.negate().toVar();
+      const dist: N = max(v.length(), 0.02).toVar();
+      const safeX: N = v.x.abs().lessThan(1e-4).select(float(1e-4), v.x);
+      const turnPos: N = (atan(v.y, safeX) as N).div(TAU).add(0.5).mul(ANGLES).sub(0.5).toVar();
+      const base: N = floor(turnPos).toVar();
+      const a0: N = int(base).add(ANGLES).mod(ANGLES), a1: N = int(base).add(ANGLES + 1).mod(ANGLES);
+      const ch = characters ? 'g' : 'r';
+      const s0: N = (textureLoad(this.polarTex, ivec2(a0, id)) as N)[ch].mul(radius);
+      const s1: N = (textureLoad(this.polarTex, ivec2(a1, id)) as N)[ch].mul(radius);
+      const penumbra: N = dist.mul(0.09).add(0.12);
+      const bias = 0.3;
+      const l0: N = saturate(s0.add(bias).sub(dist).div(penumbra).add(0.5));
+      const l1: N = saturate(s1.add(bias).sub(dist).div(penumbra).add(0.5));
+      const lit: N = mix(l0, l1, turnPos.sub(base));
+      return enabled.greaterThan(0.5).select(lit, float(1));
+    })();
+  }
+
+  /** Diffuse light arriving at a point, for fog and particles. */
+  irradianceAt(pos: N, limit: number): N {
+    return Fn(() => {
+      const sum: N = vec3(0).toVar();
+      this.forEach(pos, { limit, minDistance: 1.2 }, (_l, radiance) => { sum.addAssign(radiance); });
+      return sum;
+    })();
+  }
+}
+
+/** The renderer's lighting system: built-in lights (the key light and fill) plus the light grid. */
+class GridLightsNode extends LightsNode {
+  static override get type() { return 'GridLightsNode'; }
+  constructor(private readonly grid: LightGrid) { super(); }
+  override setupLights(builder: N, lightNodes: N) {
+    builder.context.reflectedLight.directDiffuse.toStack();
+    builder.context.reflectedLight.directSpecular.toStack();
+    super.setupLights(builder, lightNodes);
+    const characters = builder.material.userData.character !== true;
+    const pos = positionWorld;
+    (Fn(() => {
+      this.grid.forEach(pos, { characters }, (toLight, radiance) => {
+        const lightDirection: N = cameraViewMatrix.mul(vec4(toLight, 0) as N).xyz.normalize();
+        (this as N).setupDirectLight(builder, this, { lightDirection, lightColor: radiance });
+      });
+    }, 'void') as N)();
+  }
+}
+
+export class GridLighting extends Lighting {
+  constructor(private readonly grid: LightGrid) { super(); }
+  override createNode(lights: Light[] = []) { return new GridLightsNode(this.grid).setLights(lights) as unknown as ReturnType<Lighting['createNode']>; }
+  override getNode(scene: Scene) { return super.getNode(scene); }
+}

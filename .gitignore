@@ -1,0 +1,7 @@
+node_modules
+dist
+bench/out
+*.log
+.DS_Store
+tools/art/out
+__pycache__

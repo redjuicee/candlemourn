@@ -1,0 +1,13 @@
+:root { color-scheme: dark; --bone: #d9cfb8; --ember: #ff9a3c; --ink: #0a0807; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--bone); font-family: Georgia, "Times New Roman", serif; user-select: none; }
+#view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; outline: none; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+#loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 1rem; text-align: center; background: #000; transition: opacity .8s; z-index: 10; }
+#loading.done { opacity: 0; pointer-events: none; }
+#loading h1 { font-weight: 400; letter-spacing: .3em; text-transform: uppercase; margin: 0; padding-left: .3em; }
+#loading p { margin: 0; opacity: .7; font-style: italic; }
+#loading-bar { height: 2px; background: #2a221a; width: min(24rem, 70vw); justify-self: center; }
+#loading-bar i { display: block; height: 100%; width: 0; background: var(--ember); box-shadow: 0 0 12px var(--ember); }
+#overlay { position: fixed; left: 8px; top: 8px; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #cfe; background: rgba(0,0,0,.72); padding: 6px 8px; white-space: pre; z-index: 9; }
+#overlay canvas { display: block; margin-bottom: 4px; }
