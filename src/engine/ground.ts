@@ -7,6 +7,8 @@ import { clamp, smooth } from '../core/math.ts';
  * Made once while loading and laid into the free channels of the sky's texture, so that the floor pays one read for it and no binding.
  */
 export const SOIL = 3;
+/** Metres from one written line to the next. */
+export const LINE = 0.75;
 /** How far a way reaches to either side: whole, and gone. */
 const WAY = 0.7, EDGE = 2.3;
 
@@ -72,6 +74,9 @@ export function soil(d: DungeonData): Uint8Array {
     if (!d.corn) continue;
     out[o + 2] = clamp(tone * 0.85 + ((u + seed) % wide === 0 ? -0.2 : 0.1), 0, 1) * 255;
   }
+  // Nothing grows on the threshing floor, and it is one colour.
+  const { pieces: P, pieceNames } = d;
+  if (d.corn) for (let i = 0; i < P.count; i++) if (pieceNames[P.piece[i]!]!.startsWith('thresh')) for (let b = -1; b < 1; b++) for (let a = -1; a < 1; a++) { const o = (Math.round(P.z[i]! + b) * w + Math.round(P.x[i]! + a)) * SOIL; if (o >= 0 && o < out.length) { out[o] = out[o]! * 0.35; out[o + 1] = 0; out[o + 2] = 118; } }
   return out;
 }
 
@@ -79,9 +84,11 @@ const wave = (x: number, z: number) => Math.sin(x * 1.31 + Math.sin(z * 0.83) * 
 /**
  * What each of the abbey's halls has on its floor to be known by, all of it wax. In the Pouring Hall it ran out of the vats and down the
  * room. In the Belfry somebody drew the face of a clock with a candle, for want of a bell, and one hand on it. In the Row of Names the wall
- * was full, so they went on in the nave, line after line, dripped by whoever still knew how to write. Into channel 3 of `data`, `per` texels to a metre, `n` on a side.
+ * was full, so they went on in the nave, line after line, by whoever still knew how to write. Into channel 3 of `data`, `per` texels to a metre,
+ * `n` on a side; `page` is where the writing is (x0, z0, x1, z1) and whether its lines follow one another along x.
  */
-export function wax(d: DungeonData, data: Uint8Array, n: number, per: number) {
+export function wax(d: DungeonData, data: Uint8Array, n: number, per: number, page: Float32Array) {
+  page.fill(0);
   if (d.area) return;
   const lay = (x0: number, z0: number, x1: number, z1: number, how: (x: number, z: number) => number) => {
     for (let tz = Math.max(0, Math.floor(z0 * per)); tz < Math.min(n, z1 * per); tz++) for (let tx = Math.max(0, Math.floor(x0 * per)); tx < Math.min(n, x1 * per); tx++) {
@@ -102,21 +109,19 @@ export function wax(d: DungeonData, data: Uint8Array, n: number, per: number) {
     } else if (lamp.place === 'belfry') {
       const hand = -Math.PI / 2;
       lay(lamp.x - 10, lamp.z - 10, lamp.x + 10, lamp.z + 10, (X, Z) => {
-        const x = X - lamp.x, z = Z - lamp.z, q = Math.hypot(x, z), a = Math.atan2(x, -z), hour = Math.round((a / Math.PI) * 6), off = Math.abs(a - (hour * Math.PI) / 6) * q, long = hour % 3 === 0, worn = wave(X * 0.8, Z * 0.8) * 0.13;
-        const ring = Math.max(1.1 - Math.abs(q - 8.6) / 0.42, 0.98 - Math.abs(q - 5.1) / 0.3), tick = q > (long ? 6.0 : 7.0) && q < 8.1 ? 1.12 - off / (long ? 0.46 : 0.30) : 0;
+        const x = X - lamp.x, z = Z - lamp.z, q = Math.hypot(x, z), a = Math.atan2(x, -z), hour = Math.round((a / Math.PI) * 6), off = Math.abs(a - (hour * Math.PI) / 6) * q, long = hour % 3 === 0, worn = smooth(-0.1, 0.75, wave(X * 0.42 + 3, Z * 0.42)) * 0.72 + wave(X * 1.4, Z * 1.4) * 0.1;
+        const ring = 1.0 - Math.abs(q - 8.6) / 0.34, tick = q > (long ? 6.0 : 7.0) && q < 8.1 ? 1.12 - off / (long ? 0.46 : 0.30) : 0;
         const turn = Math.abs(Math.atan2(Math.sin(a - hand), Math.cos(a - hand))) * q, point = q > 1 && q < 6.4 ? 1.1 - turn / (q > 5 ? (6.4 - q) * 0.62 : 0.3) : 0;
-        return Math.max(ring, tick, point) - worn;
+        return Math.max(ring - worn, tick - worn * 0.5, point - worn * 0.3);
       });
     } else {
       const mid = alongX ? r.z + r.d / 2 : r.x + r.w / 2, end = alongX ? lamp.x : lamp.z, from = alongX ? r.x : r.z, to = from + (alongX ? r.w : r.d);
+      // Only where the lines may stand: the letters are drawn by the floor itself (Dungeon.earth), finer than this sheet can hold.
+      page[0] = r.x; page[1] = r.z; page[2] = r.x + r.w; page[3] = r.z + r.d; page[4] = alongX ? 1 : 0;
       lay(r.x, r.z, r.x + r.w, r.z + r.d, (X, Z) => {
-        const u = (alongX ? Z : X) - mid, v = alongX ? X : Z, side = Math.abs(u), line = Math.floor(v / 1.5), f = v / 1.5 - line;
-        // A gutter down the middle for whoever has to walk, and nothing under the lamp or in the doorway.
-        if (side < 1.9 || side > 5.9 || Math.abs(v - end) < 8 || v < from + 1.5 || v > to - 1.5) return 0;
-        const bit = (k: number) => { const s = Math.sin(k * 12.9898 + line * 78.233) * 43758.5453; return s - Math.floor(s); }, s = u > 0 ? 40 : 0, ends = 5.9 - bit(s) * 1.7;
-        const word = Math.floor((side + bit(s + 1)) / 1.3), gap = (side + bit(s + 1)) / 1.3 - word; // words of one length look like a hand that is tired
-        if (side > ends || gap > 0.55 + 0.3 * bit(s + word + 2)) return 0;
-        return 1.02 - Math.abs(f - 0.5 - Math.sin(u * 9 + line) * 0.10) / (0.27 + 0.07 * Math.sin(u * 17 + line * 3));
+        const u = (alongX ? Z : X) - mid, v = alongX ? X : Z, side = Math.abs(u), line = Math.floor(v / LINE), k = Math.sin(line * 78.233 + (u > 0 ? 40 : 0)) * 43758.5453;
+        // A gutter down the middle for whoever has to walk, nothing under the lamp or in the doorway, and no two lines equally long.
+        return side < 1.7 || side > 6 - (k - Math.floor(k)) * 1.5 || Math.abs(v - end) < 7.5 || v < from + 1.5 || v > to - 1.5 ? 0 : 1;
       });
     }
   }

@@ -14,7 +14,7 @@ const ABBEY: Look = { fog: new Color(0.05, 0.085, 0.145), density: 0.02, haze: 0
 /** Out of doors under a moon: greener, and the mist lies low on the water. */
 const WEIR: Look = { fog: new Color(0.040, 0.092, 0.084), density: 0.020, haze: 0.24, tint: new Color(0.86, 1.02, 0.80), night: 1.08, saturation: 0.98, vignette: 0.34, exposure: 1.06, near: 1, moon: new Color(0.62, 0.92, 0.80).multiplyScalar(4.7), shafts: 0.7 };
 /** An August evening: the sun is red gold and nearly down, whatever it does not reach is blue, and there is dust in between. */
-const FIELD: Look = { fog: new Color(0.15, 0.092, 0.066), density: 0.012, haze: 0.16, tint: new Color(1.05, 1.02, 1.22), night: 1.6, saturation: 1.0, vignette: 0.34, exposure: 1.1, near: 1, moon: new Color(1, 0.53, 0.225).multiplyScalar(7.2), shafts: 0.22 };
+const FIELD: Look = { fog: new Color(0.15, 0.092, 0.066), density: 0.012, haze: 0.16, tint: new Color(1.05, 1.02, 1.22), night: 1.6, saturation: 1.0, vignette: 0.34, exposure: 1.1, near: 1, moon: new Color(1, 0.525, 0.21).multiplyScalar(7.9), shafts: 0.22 };
 /** The same evening, once Harvey has looked at the sun: it is redder, lower and longer. Then it has set, and what is left is the blue behind the hill. */
 const LATE: Look = { fog: new Color(0.17, 0.074, 0.050), density: 0.014, haze: 0.19, tint: new Color(1.02, 0.92, 1.26), night: 1.34, saturation: 1.05, vignette: 0.40, exposure: 1.06, near: 1, moon: new Color(1, 0.30, 0.085).multiplyScalar(7.0), shafts: 0.3 };
 const DUSK: Look = { fog: new Color(0.055, 0.066, 0.105), density: 0.016, haze: 0.14, tint: new Color(0.86, 0.98, 1.34), night: 1.25, saturation: 0.9, vignette: 0.40, exposure: 1.02, near: 1, moon: new Color(0.55, 0.36, 0.46).multiplyScalar(0.7), shafts: 0.05 };

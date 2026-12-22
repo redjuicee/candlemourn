@@ -1,4 +1,4 @@
-import { Color, DataTexture, LinearFilter, RGBAFormat, UnsignedByteType, Vector2, Vector3 } from 'three/webgpu';
+import { Color, DataTexture, LinearFilter, RGBAFormat, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three/webgpu';
 import { Fn, dot, float, length, max, mix, normalWorld, positionWorld, saturate, smoothstep, texture, uniform, vec3 } from './tsl.ts';
 import type { DungeonData, SkyHole } from '../world/types.ts';
 import { smooth } from '../core/math.ts';
@@ -27,6 +27,9 @@ export class Sky {
   private readonly size = uniform(new Vector2(1, 1)) as N;
   private readonly tex: DataTexture;
   private readonly side: number;
+  /** The Row of Names: where its floor is written on, and whether line follows line along x. */
+  readonly page = uniform(new Vector4()) as N; readonly across = uniform(0) as N;
+  private readonly sheet = new Float32Array(5);
   /** One byte per metre of floor: whether a body standing there can throw a shadow into a pool of moonlight. */
   private readonly near: Uint8Array;
 
@@ -87,7 +90,7 @@ export class Sky {
       const x = Math.max(0, Math.min(w - 1.001, (tx + 0.5) / TEXELS - 0.5)), z = Math.max(0, Math.min(h - 1.001, (tz + 0.5) / TEXELS - 0.5)), X = x | 0, Z = z | 0, a = x - X, b = z - Z, o = (Z * w + X) * SOIL, to = (tz * n + tx) * 4;
       for (let k = 0; k < SOIL; k++) data[to + 1 + k] = (s[o + k]! * (1 - a) + s[o + SOIL + k]! * a) * (1 - b) + (s[o + w * SOIL + k]! * (1 - a) + s[o + w * SOIL + SOIL + k]! * a) * b;
     }
-    wax(d, data, n, TEXELS);
+    wax(d, data, n, TEXELS, this.sheet); (this.page.value as Vector4).fromArray(this.sheet); this.across.value = this.sheet[4]!;
   }
   /** Thin cloud before a low sun: it lies on the field in long pools, with something less between them. */
   private clouds(data: Uint8Array, n: number) {

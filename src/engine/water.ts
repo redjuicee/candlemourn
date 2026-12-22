@@ -194,7 +194,7 @@ export class Water {
 function unit(v: readonly [number, number, number]): [number, number, number] { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; }
 
 /** How many of them there are round the camera, on a square of how many metres, and how fast the river goes. It goes nowhere quickly: every sluice is shut. */
-const THINGS = 64, ROUND = 46, GOES = 0.22;
+const THINGS = 104, ROUND = 44, GOES = 0.22;
 /** Where each of them is comes from two numbers of its own and the clock; past the edge of the square it comes in again on the other side. */
 function adrift(v: View, focus: N): MeshStandardNodeMaterial {
   const m = solid(v.quality), t: N = v.time, at: N = attribute('position', 'vec3'), up: N = attribute('normal', 'vec3'), own: N = attribute('own', 'vec4'), kind: N = attribute('kind', 'float');
@@ -204,7 +204,7 @@ function adrift(v: View, focus: N): MeshStandardNodeMaterial {
   m.positionNode = Fn(() => {
     const go: N = own.xy.mul(ROUND).add(vec2(0.55, 0.84).mul(t.mul(own.w.mul(0.5).add(0.75)).mul(GOES))).add(vec2(sin(t.mul(0.13).add(own.z.mul(9))), sin(t.mul(0.11).add(own.w.mul(17)))).mul(0.5)).sub(focus).toVar();
     const p: N = go.sub(go.div(ROUND).floor().mul(ROUND)).sub(ROUND / 2).toVar();
-    const mine: N = kind.sub(own.w.mul(4.35).floor()).abs().lessThan(0.5).select(float(1), float(0)), size: N = own.z.mul(0.5).add(0.8).mul(mine);
+    const mine: N = kind.sub(own.w.mul(4.35).floor()).abs().lessThan(0.5).select(float(1), float(0)), size: N = own.z.mul(0.6).add(1.15).mul(mine);
     const q: N = round(at.mul(size));
     return vec3(p.x.add(focus.x).add(q.x), q.y.add(RIVER).add(sin(t.mul(1.3).add(own.z.mul(30))).mul(0.018)).sub(mine.oneMinus()), p.y.add(focus.y).add(q.z));
   })();
@@ -228,7 +228,7 @@ function flotsam(): InstancedBufferGeometry {
     rings.forEach(([r, y], i) => { const below = rings[Math.max(0, i - 1)]!, above = rings[Math.min(rings.length - 1, i + 1)]!, slope = below[0] - above[0], rise = above[1] - below[1]; for (let j = 0; j < N; j++) { const a = (j / N) * Math.PI * 2; corner(Math.sin(a) * r, y, Math.cos(a) * r, Math.sin(a) * rise, Math.max(slope, 0.001), Math.cos(a) * rise, rings[i]![2], k); } });
     for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < N; j++) { const a = first + i * N + j, b = first + i * N + ((j + 1) % N); idx.push(a, b, b + N, a, b + N, a + N); }
   };
-  const REED = [0.30, 0.25, 0.10], DARK = [0.13, 0.13, 0.05], GLASS = [0.05, 0.30, 0.17], ROPE = [0.24, 0.19, 0.11], LEAF = [0.17, 0.25, 0.07], BARK = [0.10, 0.075, 0.05], FELT = [0.27, 0.13, 0.075], BAND = [0.40, 0.33, 0.20];
+  const REED = [0.62, 0.52, 0.24], DARK = [0.27, 0.26, 0.10], GLASS = [0.07, 0.42, 0.24], ROPE = [0.48, 0.38, 0.22], LEAF = [0.34, 0.46, 0.15], BARK = [0.22, 0.165, 0.11], FELT = [0.50, 0.22, 0.12], BAND = [0.40, 0.33, 0.20];
   for (let i = 0; i < 6; i++) { const a = rng.range(-0.3, 0.3), x = rng.range(-0.12, 0.12), z = rng.range(-0.3, 0.1); stick(x, z, x + Math.sin(a) * 0.9, z + Math.cos(a) * 0.9, 0.018, 0.02, i % 3 ? REED : DARK, 0); }
   dome([[0.17, -0.06, GLASS], [0.17, 0.05, GLASS], [0.12, 0.13, GLASS], [0.05, 0.17, ROPE], [0.0, 0.18, ROPE]], 1); stick(0.1, 0.1, 0.55, 0.4, 0.016, 0.015, ROPE, 1);
   for (let i = 0; i < 9; i++) { const a = rng.range(0, 6.28), x = rng.range(-0.45, 0.45), z = rng.range(-0.45, 0.45); stick(x, z, x + Math.sin(a) * 0.2, z + Math.cos(a) * 0.2, 0.034, 0.012, i % 4 ? LEAF : REED, 2); }

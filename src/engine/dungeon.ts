@@ -14,6 +14,7 @@ import type { Quality } from './quality.ts';
 import type { Sky } from './sky.ts';
 import type { Flames } from './flames.ts';
 import { Crop } from './crop.ts';
+import { LINE } from './ground.ts';
 import { Water } from './water.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -172,9 +173,9 @@ export class Dungeon implements Presenter {
       const way: N = smoothstep(0.18, 0.75, s.x.add(grain)).toVar(), wild: N = smoothstep(0.30, 0.80, s.y.sub(way.mul(0.5)).add(grain)).toVar();
       if (this.area === AreaId.Field) {
         // Under a red sun only what is very green looks green, and only what is nearly white looks pale.
-        c.assign(mix(c, vec3(light), 0.22).mul(mix(vec3(0.74, 0.86, 0.96), vec3(1.50, 1.64, 1.42), smoothstep(0.36, 0.60, s.z.add(grain)))));
-        c.assign(mix(c, vec3(0.42, 1.30, 0.15).mul(light.mul(0.9).add(0.012)), wild.mul(0.84)));
-        return mix(c, vec3(0.62, 0.66, 0.68).mul(light), way.mul(0.82));
+        c.assign(mix(c, vec3(light), 0.10).mul(mix(vec3(0.92, 0.92, 0.88), vec3(1.72, 1.62, 1.22), smoothstep(0.36, 0.60, s.z.add(grain)))));
+        c.assign(mix(c, vec3(0.66, 1.12, 0.20).mul(light.mul(0.92).add(0.012)), wild.mul(0.74)));
+        return mix(c, vec3(0.88, 0.72, 0.56).mul(light), way.mul(0.78));
       }
       // Stone and timber: dry and pale where feet went, something damp and green along the foot of the walls.
       c.assign(mix(c, vec3(0.52, 0.80, 0.46).mul(light), wild.mul(this.area === AreaId.Weir ? 0.55 : 0.34)));
@@ -182,10 +183,18 @@ export class Dungeon implements Presenter {
       if (this.area !== AreaId.Abbey) return c;
       // Wax that ran out over the flags and set there (ground.ts): thick in the middle, a rim where it stopped, and dulled where they walk through it.
       const wax: N = this.poured(rough, s).toVar(), rim: N = smoothstep(0.50, 0.62, s.z).oneMinus().mul(wax);
-      return mix(c, mix(vec3(0.46, 0.33, 0.185), vec3(0.62, 0.50, 0.32), rim).mul(rough.r.mul(0.35).add(0.65)).mul(way.mul(0.45).oneMinus()), wax.mul(0.9));
+      return mix(c, mix(vec3(0.36, 0.255, 0.14), vec3(0.50, 0.39, 0.24), rim).mul(rough.r.mul(0.5).add(0.5)).mul(light.mul(2.2).add(0.72)).mul(way.mul(0.45).oneMinus()), wax.mul(0.9));
     })().toVar();
   }
-  private poured(rough: N, s: N): N { return smoothstep(0.34, 0.50, s.z.add(rough.r.sub(0.5).mul(0.15))); }
+  private poured(rough: N, s: N): N {
+    const p: N = positionWorld.xz, q: N = this.sky.page, on: N = p.x.greaterThan(q.x).and(p.y.greaterThan(q.y)).and(p.x.lessThan(q.z)).and(p.y.lessThan(q.w));
+    // Names in a running hand, a line to each: up and down strokes that never settle, a gap after every word.
+    const u: N = mix(p.x, p.y, this.sky.across), v: N = mix(p.y, p.x, this.sky.across).div(LINE), line: N = v.floor(), f: N = v.sub(line);
+    const hand: N = sin(u.mul(17).add(line.mul(7.3)).add(sin(u.mul(6.1).add(line.mul(3.7))).mul(2.6))).mul(sin(u.mul(3.3).add(line.mul(5.1))).mul(0.10).add(0.20));
+    const stroke: N = smoothstep(0.055, 0.115, f.sub(0.5).add(hand).abs()).oneMinus(), word: N = smoothstep(-0.62, -0.50, sin(u.mul(3.9).add(line.mul(11.7)).add(sin(u.mul(1.7).add(line.mul(2.3))).mul(1.4))));
+    const worn: N = smoothstep(0.35, 0.60, rough.r.add(sin(p.x.mul(0.9).add(p.y.mul(1.3))).mul(0.12)));
+    return select(on, stroke.mul(word).mul(worn).mul(smoothstep(0.4, 0.6, s.z)), smoothstep(0.34, 0.50, s.z.add(rough.r.sub(0.5).mul(0.15))));
+  }
 
   init(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
   reset(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
