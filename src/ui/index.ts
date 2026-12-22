@@ -85,7 +85,7 @@ class Interface implements Presenter {
   }
 
   /** The player has gone in: show where they are and say the first lines. Called by itself on the first frame that runs. */
-  private begin(g: Game) { this.began = true; this.place = g.level.place; placeNotice(this.notices, g.level.place); if (g.level.boss === 0 && g.level.lampsLit === 0) opening(this.notices, g.home.night); if (g.home.night === 2) this.hints.want('secondNight'); }
+  private begin(g: Game) { this.began = true; this.speech.cls = g.ps.cls; this.place = g.level.place; placeNotice(this.notices, g.level.place); if (g.level.boss === 0 && g.level.lampsLit === 0) opening(this.notices, g.home.night, g.ps.cls); if (g.home.night === 2) this.hints.want('secondNight'); }
 
   private clear() {
     this.notices.clear(); this.names.clear(); this.speech.clear(); this.world.clear(); this.learning.reset(); this.death.hide(); this.death.times = 0;
@@ -197,7 +197,7 @@ class Interface implements Presenter {
   private atHome(g: Game) {
     const h = g.dungeon.home; if (!h) return;
     if (g.home.inside) {
-      this.hints.want('house');
+      this.hints.want('house'); if (g.home.nightsDone > 0) this.hints.want('coats');
       if (g.ps.pennies >= 90) this.hints.want('strengthen');
       if (g.ps.bag.length > 0) this.hints.want('cupboard');
       return;

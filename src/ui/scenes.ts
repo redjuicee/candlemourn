@@ -1,6 +1,6 @@
 import type { Game } from '../game/game.ts';
 import { UiSound } from '../game/ids.ts';
-import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, LAST_NAMES, MOURNER_SAYS, OSMER, UI } from '../game/text.ts';
+import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, LAST_NAMES, PLAYER_SAYS, OSMER, UI, darkFor } from '../game/text.ts';
 import { Candle } from './candle.ts';
 import { Flag, Txt, h, onResize, ready, replay, screen } from './dom.ts';
 import { forgeLook } from './look/smithy.ts';
@@ -74,7 +74,7 @@ export class Naming {
   }
   private speak() {
     this.said = true; this.t = 0; this.offered.set(false); this.word.blur(); this.his.set('');
-    this.mine.set(MOURNER_SAYS); replay(this.inMine); uiSound(UiSound.Title);
+    this.mine.set(PLAYER_SAYS); replay(this.inMine); uiSound(UiSound.Title);
   }
   /** Jump ahead, for the test page. */
   /** The button is about to be offered: time to show what it is about. */
@@ -149,7 +149,7 @@ export class Ending {
     this.t += dt; this.next -= dt;
     if (this.t >= DARK_AT) this.on.set(true);
     if (this.part === 0 && this.next <= 0) {
-      if (this.i < ENDING.dark.length) { this.dark.set(ENDING.dark[this.i++]!); replay(this.darkIn); this.next = 4.6; }
+      if (this.i < ENDING.dark.length) { this.dark.set(darkFor(this.game().ps.cls)[this.i++]!); replay(this.darkIn); this.next = 4.6; }
       else { this.part = 1; this.i = 0; this.bookOn.set(true); this.next = 1.4; }
     } else if (this.part === 1) {
       while (this.next <= 0 && this.i < this.lines.length) {

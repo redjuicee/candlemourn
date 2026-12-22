@@ -1,51 +1,79 @@
 /** Words only the interface needs: hints and the list of keys. Everything else is in game/text.ts, and the same voice applies. */
-import { HINTS, HOUSE_UI } from '../game/text.ts';
+import { Bar } from '../game/ids.ts';
+import { CLASSES, CLASS_SAYS, HINTS, HOUSE_UI, type ClassSays } from '../game/text.ts';
 
-/** In order of urgency. Shown once each, at the moment it first matters. `key` is drawn as a key in front. */
+/**
+ * In order of urgency: what hurts now, then what costs her something if nobody says it, then how things are done, then what is only
+ * good to know. Shown at the moment it matters, until the thing has been done; one that has been shown twice lets all the others go first.
+ * `key` is drawn as a key in front. `own`: the words are the class's (ClassSays.hints).
+ */
 export const HINT = {
   chrism: { key: '1', text: 'heals you.' },
-  wickstep: { key: 'Space', text: 'steps through them, out of the way.' },
-  lowFlame: { key: '', text: HINTS.lowFlame },
-  walk: { key: '', text: HINTS.walk },
-  reap: { key: '', text: HINTS.reap },
-  lance: { key: '', text: HINTS.lance },
-  lamp: { key: '', text: 'Stay by the lamp until it takes.' },
+  wickstep: { key: 'Space', text: 'gets you out of the way, straight through them.' },
+  lowFlame: { key: '', text: '', own: 'low' },
   arenaLamps: { key: '', text: 'Stand by the lamps to light them. He is weaker in the light.' },
-  hounds: { key: '', text: HINTS.hounds },
-  flame: { key: '', text: HINTS.flame },
-  keepsake: { key: '', text: HINTS.keepsake },
-  panel: { key: 'I', text: 'opens your keepsakes. Put something on.' },
-  censer: { key: 'Q', text: 'held down, swings the lantern round.' },
-  name: { key: '', text: 'Put one out and it tells you who it was.' },
-  door: { key: '', text: HINTS.door },
-  doorUse: { key: '', text: 'Click the door to go home. The way back stays open.' },
-  house: { key: '', text: HINTS.house },
-  pennies: { key: '', text: HINTS.pennies },
-  fullBag: { key: '', text: HINTS.fullBag },
-  strengthen: { key: '', text: HINTS.strengthen },
-  cupboard: { key: '', text: HINTS.cupboard },
+  walk: { key: '', text: HINTS.walk },
+  reap: { key: '', text: '', own: 'main' },
   bundle: { key: '', text: HINTS.bundle },
   bundleOnce: { key: '', text: HINTS.bundleOnce },
-  stand: { key: 'F', text: 'held down, keeps you standing while you swing.' },
   loose: { key: '', text: HINTS.loose },
+  doorUse: { key: '', text: 'Click the door to go home. The way back stays open.' },
+  door: { key: '', text: HINTS.door },
+  lamp: { key: '', text: 'Stay by the lamp until it takes.' },
+  lance: { key: '', text: '', own: 'second' },
+  fullBag: { key: '', text: HINTS.fullBag },
+  keepsake: { key: '', text: HINTS.keepsake },
+  censer: { key: 'Q', text: '', own: 'q' },
+  hounds: { key: '', text: HINTS.hounds },
+  panel: { key: 'I', text: 'opens your keepsakes. Put something on.' },
+  house: { key: '', text: HINTS.house },
+  strengthen: { key: '', text: HINTS.strengthen },
+  cupboard: { key: '', text: HINTS.cupboard },
+  flame: { key: '', text: HINTS.flame },
+  name: { key: '', text: 'Put one out and it tells you who it was.' },
+  pennies: { key: '', text: HINTS.pennies },
+  stand: { key: 'F', text: 'held down, keeps you standing while you swing.' },
   secondNight: { key: '', text: HINTS.secondNight },
-} as const satisfies Record<string, { key: string; text: string }>;
+  coats: { key: '', text: HINTS.coats },
+} as const satisfies Record<string, { key: string; text: string; own?: keyof ClassSays['hints'] }>;
 export type HintId = keyof typeof HINT;
+export const HINT_IDS = Object.keys(HINT) as HintId[];
+/** The words of a hint for whoever is out. */
+export function hintText(id: HintId, cls: number): string { const h: { text: string; own?: keyof ClassSays['hints'] } = HINT[id]; return h.own ? CLASS_SAYS[cls]!.hints[h.own] : h.text; }
+/** These push a calmer one aside, and never step back. */
+export const URGENT: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep', 'lowFlame', 'arenaLamps']);
+/** Shown this often, a hint has had its say: it waits behind all that have not. */
+export const ENOUGH = 2;
+/** Which of those that are wanted now is shown next. `times`: how often each has been. */
+export function nextHint(wanted: Readonly<Record<HintId, boolean>>, known: Readonly<Record<HintId, boolean>>, times: Readonly<Record<HintId, number>>): HintId | '' {
+  let late: HintId | '' = '';
+  for (let i = 0; i < HINT_IDS.length; i++) {
+    const id = HINT_IDS[i]!;
+    if (!wanted[id] || known[id]) continue;
+    if (times[id] < ENOUGH || URGENT.has(id)) return id;
+    if (late === '' || times[id] < times[late]) late = id;
+  }
+  return late;
+}
 
-export const KEYS: readonly (readonly [keys: string, what: string])[] = [
-  ['Left click', 'walk, or Reap whoever is there'],
-  ['Right click', 'Cinder Lance'],
-  ['Q  W  E  R', 'Censer, Snuff, Vigil, Dawnfall'],
-  ['Space', 'Wickstep'],
-  ['1', 'Chrism'],
-  ['Hold F', 'stand still and swing (or Shift)'],
-  ['I, Tab or C', 'keepsakes'],
-  ['G', 'names on the floor, on or off'],
-  ['M', 'map'],
-  ['N', 'sound, on or off'],
-  ['Wheel', 'closer, or further off'],
-  ['Esc', 'pause'],
-];
+/** What the keys do, for the page behind Esc. The skills are those of whoever is out. */
+export function keysOf(cls: number): readonly (readonly [keys: string, what: string])[] {
+  const s = CLASSES[cls]!.skills, name = (at: number) => s[at]!.name;
+  return [
+    ['Left click', `walk, or ${name(Bar.Main)} whoever is there`],
+    ['Right click', name(Bar.Second)],
+    ['Q', name(Bar.Q)], ['W', name(Bar.W)], ['E', name(Bar.E)], ['R', name(Bar.R)],
+    ['Space', name(Bar.Step)],
+    ['1', 'Chrism'],
+    ['Hold F', 'stand still and swing (or Shift)'],
+    ['I, Tab or C', 'keepsakes'],
+    ['G', 'names on the floor, on or off'],
+    ['M', 'map'],
+    ['N', 'sound, on or off'],
+    ['Wheel', 'closer, or further off'],
+    ['Esc', 'pause'],
+  ];
+}
 
 export const LOOT_NAMES = 'Names on the floor';
 export const LOOT_NAMES_NOTE = 'G turns them on and off.';

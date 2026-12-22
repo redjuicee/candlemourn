@@ -1,5 +1,5 @@
 /** Every word that belongs to the Sexton alone. House rules are in docs/LORE.md; no imports but types. */
-import type { ClassWords } from '../text.ts';
+import type { ClassSays, ClassWords } from '../text.ts';
 
 export const SEXTON: ClassWords = {
   name: 'The Sexton', under: 'who digs them, and fills them in', weapon: 'Spade',
@@ -28,4 +28,24 @@ export const SEXTON: ClassWords = {
     { id: 'mason_chisel', slot: 'brooch', name: "The Mason's Chisel Pin", flavour: 'He spelled it wrong and charged for the extra letter.', for: 'sexton', effect: 'secondStone', effectText: 'Headstone stands up once more after it breaks.' },
     { id: 'quiet_boots', slot: 'boots', name: "Pell Dunnock's Quiet Boots", flavour: 'He liked it down there. Nobody asked him things.', for: 'sexton', effect: 'sharedPlot', effectText: 'Each one you fill in mends you a little.' },
   ],
+};
+
+/** What is said to this one, and of its skills. Checked by test/story.test.mjs; what each line is for stands at ClassSays in text.ts. */
+export const SEXTON_SAYS: ClassSays = {
+  sent: 'You were sent for, for one night, to dig for one person.',
+  trade: 'That small one got a trade. Digging. Always out in the garden.',
+  greet: {
+    ida: 'Boots off. I know where they have been.',
+    bess: 'Stand up straight. No? Then I will cut it with the bend in.',
+    tobit: 'Have we met? I would know that hat anywhere. Not what is under it.',
+    maud: 'No, you need not measure it. It is a pot.',
+  },
+  osmer: 'Is that a spade? Not in here. Nobody has died in here.',
+  end: 'That is the job. There is a plot dug. You know whose it is now.',
+  hints: {
+    main: 'Click one of them to Dig. The third one is a stamp.',
+    second: 'Right click for a Spadeful of hot ash. It slows them.',
+    q: 'opens a grave where you point. Let them walk in.',
+    low: 'You are burning low. Get in close and Dig.',
+  },
 };
