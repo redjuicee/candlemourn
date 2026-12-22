@@ -66,6 +66,8 @@ export interface Kit {
   waveHit?(g: Game, skill: number, target: number): void;
   /** Somebody died: `by` may be anybody. */
   death?(g: Game, e: number, by: number): void;
+  /** She has fallen: takes back at once what must not wait until she gets up. Nothing else of a kit runs until then. */
+  died?(g: Game): void;
   /** A new game, getting up again, or going through a door into the Late House. Takes back whatever stands about. */
   reset?(g: Game | null): void;
 }

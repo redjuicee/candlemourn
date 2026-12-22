@@ -110,7 +110,7 @@ export class SoundStage {
     return again ? share : 1;
   }
   /** Ways that more than one thing sounds. */
-  impact(skill: number, x: number, z: number) {
+  impact(skill: number, x: number, z: number, kind = -1) {
     const m = this.mixer, t = m.ctx.currentTime;
     switch (skill) {
       case SkillId.Lance: m.playAt(N.lanceBurst, x, z); break;
@@ -123,7 +123,7 @@ export class SoundStage {
       // Eight spokes land together and are one sound (its gap sees to that); rings follow each other and only the first is whole.
       case SkillId.OsmerFloor: { if (t - this.floorAt < 0.05) break; const k = t - this.floorAt < 1.1 ? 0.45 : 1; this.floorAt = t; m.playAt(N.osmerFloor, x, z, k); if (k === 1) m.duck(0.5, 0.6); break; }
       case SkillId.OsmerFrenzy: m.playAt(N.osmerStrike, x, z); break;
-      default: KITS[classOfSkill(skill)]?.impact(m, skill, x, z);
+      default: KITS[classOfSkill(skill)]?.impact(m, skill, x, z, kind);
     }
   }
 }
@@ -264,7 +264,7 @@ export class Sound implements Presenter {
         break;
       }
       case Ev.Cast: this.cast(m, c, b, x, z, ev.w[i]!); break;
-      case Ev.Impact: s.impact(c, x, z); break;
+      case Ev.Impact: s.impact(c, x, z, b); break;
       case Ev.ProjectileEnd: if (c === SkillId.Lance) m.playAt(N.lanceBurst, x, z, 0.7); break;
       case Ev.Telegraph: this.warned(m, b, c, x, z, ev.w[i]!); break;
       case Ev.Step: {
