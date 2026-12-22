@@ -20,16 +20,16 @@ import { S } from '../solids.ts';
 import type { KitFx } from './kit.ts';
 
 /** Yellower than any fire, so that nothing of hers reads as a flame or as a warning. */
-const GOLD: Rgb = [2.1, 1.32, 0.24], PALE: Rgb = [1.9, 1.65, 1.0], HONEY: Rgb = [1.9, 1.05, 0.1], AMBER: Rgb = [0.75, 0.4, 0.05], BODY: Rgb = [0.075, 0.05, 0.028], BLACK: Rgb = [0.012, 0.011, 0.013], STRAW: Rgb = [0.72, 0.52, 0.22], NONE: Rgb = [0, 0, 0], GREY: Rgb = [0.4, 0.38, 0.32];
+const GOLD: Rgb = [2.1, 1.32, 0.24], PALE: Rgb = [1.9, 1.65, 1.0], HONEY: Rgb = [1.9, 0.98, 0.1], AMBER: Rgb = [0.75, 0.4, 0.05], BODY: Rgb = [0.075, 0.05, 0.028], CRAPE_BLACK: Rgb = [0.075, 0.065, 0.085], STRAW: Rgb = [0.72, 0.52, 0.22], NONE: Rgb = [0, 0, 0], GREY: Rgb = [0.4, 0.38, 0.32];
 
 const mote: Spec = { kind: P.Glow, color: [1.5, 0.95, 0.2], life: 0.34, size: 0.034, end: 0.008, drag: 2, wobble: 0.12, vary: 0.4 };
 const fleck: Spec = { ...mote, life: 0.8, size: 0.04, gravity: -0.5, wobble: 0.4 };
 const dart: Spec = { kind: P.Spark, color: [2.4, 1.6, 0.42], life: 0.26, size: 0.02, end: 0.006, gravity: 3, drag: 3.5, stretch: 0.035, vary: 0.4 };
 /** Bees that are knocked off or fly away: black, falling upwards. */
 const stray: Spec = { kind: P.Drop, color: BODY, life: 0.7, size: 0.05, end: 0.03, gravity: -1.6, drag: 1.4, wobble: 0.7, vary: 0.4, soft: 0.08 };
-const inward: Spec = { ...stray, life: 0.55, gravity: 0, drag: 0.1, wobble: 0.3 };
+const inward: Spec = { ...stray, life: 0.6, size: 0.056, end: 0.04, gravity: 0, drag: 0.1, wobble: 0.35 };
 const inGold: Spec = { ...dart, life: 0.5, size: 0.026, gravity: 0, drag: 0.1, stretch: 0.05 };
-const cloud: Spec = { kind: P.Smoke, color: [0.46, 0.45, 0.42], life: 1.7, size: 0.45, end: 1.25, gravity: -0.12, drag: 1.5, spin: 0.5, cover: 0.3, wobble: 0.35, soft: 0.6 };
+const cloud: Spec = { kind: P.Smoke, color: [0.62, 0.68, 0.78], life: 1.8, size: 0.5, end: 1.3, gravity: -0.1, drag: 1.5, spin: 0.5, cover: 0.4, wobble: 0.35, soft: 0.6 };
 const whiff: Spec = { ...cloud, life: 0.8, size: 0.16, end: 0.62, cover: 0.42 };
 const cling: Spec = { ...cloud, life: 1.1, size: 0.1, end: 0.34, gravity: -0.7, cover: 0.3, soft: 0.2 };
 const drip: Spec = { kind: P.Drop, color: [0.95, 0.52, 0.06], life: 0.75, size: 0.055, end: 0.035, gravity: 11, drag: 0.6, vary: 0.5, soft: 0.08 };
@@ -40,7 +40,7 @@ const MOST = 430;
 /** The next swarm: middle x, y, z; radius, half its height; how many; a number of its own; how fast it goes round; the way it flies (x, z), how long a line it is. */
 const w = new Float32Array(12);
 
-/** Draws the swarm that is described in `w`. Two sprites a bee: the body, and the gold on it, which blinks as the wings do. */
+/** Draws the swarm that is described in `w`. Two or three sprites a bee. */
 function swarm(fx: Fx) {
   const p = fx.parts, q = p.q, t = fx.time, n = w[5]!, seed = w[6]! * 40, rate = w[7]!, r = w[3]!, h = w[4]!;
   for (let i = 0; i < n; i++) {
@@ -50,9 +50,14 @@ function swarm(fx: Fx) {
     const turn = at * (i % 3 === 0 ? -1 : 1) + a, zig = Math.sin(t * 13 * own + a * 3) * 0.1, k = r * far * (0.8 + 0.2 * Math.sin(at * 1.7 + a)) + zig, back = w[10]! * ((i + 0.5) / n);
     const s = Math.sin(turn), c = Math.cos(turn), x = w[0]! + s * k - w[8]! * back, y = w[1]! + h * Math.sin(at * 1.31 + a * 1.9) + zig * 0.6, z = w[2]! + c * k - w[9]! * back;
     const go = i % 3 === 0 ? -1 : 1, vx = c * go + w[8]! * w[10]! * 2, vz = -s * go + w[9]! * w[10]! * 2, wing = 0.55 + 0.45 * Math.sin(t * 61 + i * 2.1);
-    q[0] = x; q[1] = y; q[2] = z; q[3] = 0; q[4] = 1; q[5] = 0; q[6] = q[7] = 0.052 + 0.014 * ((i * 0.77) % 1); q[8] = 1; q[9] = (i * 0.37) % 1; q[10] = 0.05; q[11] = 1;
-    p.put(P.Drop, BODY);
-    q[1] = y + 0.028; q[3] = vx; q[4] = 0.15; q[5] = vz; q[6] = 0.046; q[7] = 0.05; q[8] = 0.75 + 0.9 * wing;
+    // A dark head, an amber belly behind it, and over them the wings, which are only there half of the time.
+    const big = 0.9 + 0.35 * ((i * 0.77) % 1), l = 0.05 * big / Math.sqrt(vx * vx + vz * vz + 0.01);
+    q[0] = x; q[1] = y; q[2] = z; q[3] = 0; q[4] = 1; q[5] = 0; q[6] = q[7] = 0.04 * big; q[8] = 1; q[9] = (i * 0.37) % 1; q[10] = 0.05; q[11] = 1;
+    p.put(P.Drop, i % 5 === 2 ? AMBER : BODY);
+    q[0] = x - vx * l; q[2] = z - vz * l; q[6] = q[7] = 0.032 * big;
+    p.put(P.Drop, i % 5 === 2 ? BODY : AMBER);
+    if (wing < 0.5) continue;
+    q[0] = x; q[1] = y + 0.035; q[2] = z; q[3] = -vz; q[4] = 0.5; q[5] = vx; q[6] = 0.05 * big; q[7] = 0.075 * big; q[8] = 1.1 * wing;
     p.put(P.Spark, i % 4 === 1 ? PALE : GOLD);
   }
 }
@@ -105,7 +110,7 @@ export const teller: KitFx = {
         fx.stamp(D.Shock, x, y, z, 2.2, 0, 1, 0.3, GOLD, 0.4, 0.1, 0.45); fx.lights.flash(x, y + 1.1, z, GOLD, 1.6, 4.5, 0.35);
         break;
       case SkillId.Honey:
-        fx.stamp(D.Shock, x, y, z, r * 1.35, 0, 1, 0.35, HONEY, 0.8, 0.2, 0.4);
+        fx.stamp(D.Shock, x, y, z, r * 1.35, 0, 1, 0.16, HONEY, 0.45, 0.1, 0.35);
         p.ring(drip, 24, x, y + 0.15, z, 0.2, r * 1.9, 4.2, 1.35); p.burst(drip, 12, x, y + 0.25, z, 0.2, 2, 4); p.burst(dart, 10, x, y + 0.3, z, 0.1, 3, 2); p.burst(stray, 6, x, y + 0.4, z, 0.3, 1.8, 0.8);
         fx.solids.chips(AMBER, 0.12, 9, x, y + 0.15, z, y, 0, 0, 2.6, 3.4, 0.11, 3);
         fx.lights.flash(x, y + 0.9, z, HONEY, 2, 5, 0.3);
@@ -146,7 +151,7 @@ export const teller: KitFx = {
       return;
     }
     const few = skill === SkillId.Sting;
-    w[0] = x + dx * 0.12; w[1] = Math.max(y, 0.95); w[2] = z + dz * 0.12; w[3] = few ? 0.1 : 0.13; w[4] = few ? 0.07 : 0.1; w[5] = few ? 3 : 6; w[6] = (e * 0.137) % 1; w[7] = 15; w[8] = dx; w[9] = dz; w[10] = few ? 0.4 : 0.85;
+    w[0] = x + dx * 0.12; w[1] = Math.max(y, 0.95); w[2] = z + dz * 0.12; w[3] = few ? 0.1 : 0.13; w[4] = few ? 0.07 : 0.1; w[5] = few ? 4 : 8; w[6] = (e * 0.137) % 1; w[7] = 15; w[8] = dx; w[9] = dz; w[10] = few ? 0.4 : 0.85;
     swarm(fx);
     p.show(P.Glow, GOLD, few ? 0.1 : 0.2, x, w[1]!, z, 0, 1, 0, 0.3, 0.3, 0.3, 0.3);
     if (rnd() < fx.dt * (few ? 26 : 60) * p.share) p.spawn(mote, x - dx * rnd() * 0.5 + spread(0.08), w[1]! + spread(0.08), z - dz * rnd() * 0.5 + spread(0.08), dx * 1.5, 0, dz * 1.5);
@@ -162,12 +167,12 @@ export const teller: KitFx = {
     }
     // Honey: runs out thick, lies there and shines; it never burns.
     const out = smooth(0, 0.35, age), k = smooth(0, 0.7, left);
-    fx.decals.push(D.Puddle, x, y, z, r * (0.4 + 0.6 * out), 0, 1, 0, HONEY, 1.1 * k, 0.94 * k, 0.25, id);
-    fx.decals.push(D.Glow, x, y, z, r * 0.95 * out, 0, 1, 0, HONEY, 0.16 * k, 0, 0, id);
+    fx.decals.push(D.Puddle, x, y, z, r * (0.4 + 0.6 * out), 0, 1, 0, HONEY, 0.75 * k, 0.94 * k, 0.32, id);
+    fx.decals.push(D.Glow, x, y, z, r * 0.95 * out, 0, 1, 0, HONEY, 0.08 * k, 0, 0, id);
     if (rnd() < fx.dt * 5 * p.share) p.spawn(fleck, x + spread(r * 0.65), y + 0.08, z + spread(r * 0.65), 0, 0.25, 0);
     w[0] = x; w[1] = y + 0.35; w[2] = z; w[3] = r * 0.7; w[4] = 0.12; w[5] = 6; w[6] = id; w[7] = 1.4; w[8] = w[9] = w[10] = 0;
     swarm(fx);
-    fx.lights.hold(e + 3001, x, y + 0.7, z, HONEY, 0.55 * k, r * 1.7, LightFlag.NoShadow);
+    fx.lights.hold(e + 3001, x, y + 0.7, z, HONEY, 0.4 * k, r * 1.6, LightFlag.NoShadow);
   },
 
   frame(fx, g, alpha) {
@@ -177,7 +182,7 @@ export const teller: KitFx = {
     // Two or three always about her, and all of them while she drifts.
     if (me >= 0 && !g.ps.dead) {
       const go = Anim.clip[me] === Clip.dash && !Anim.done[me];
-      w[0] = fx.px; w[1] = fx.py + (go ? 0.95 : 1.55); w[2] = fx.pz; w[3] = go ? 0.5 : 0.55; w[4] = go ? 0.6 : 0.25; w[5] = go ? 38 : 4; w[6] = 0.31; w[7] = go ? 9 : 2.6; w[8] = Math.sin(Transform.rot[me]!); w[9] = Math.cos(Transform.rot[me]!); w[10] = go ? DRIFT.length * 0.22 : 0;
+      w[0] = fx.px; w[1] = fx.py + (go ? 0.95 : 1.55); w[2] = fx.pz; w[3] = go ? 0.5 : 0.55; w[4] = go ? 0.6 : 0.25; w[5] = go ? 42 : 5; w[6] = 0.31; w[7] = go ? 9 : 2.6; w[8] = Math.sin(Transform.rot[me]!); w[9] = Math.cos(Transform.rot[me]!); w[10] = go ? DRIFT.length * 0.22 : 0;
       swarm(fx);
       if (go) { shed(fx, 160); if (rnd() < fx.dt * 90 * p.share) p.spawn(stray, fx.px + spread(0.4), fx.py + rnd() * 1.6, fx.pz + spread(0.4), spread(0.6), 0, spread(0.6)); }
     }
@@ -202,15 +207,15 @@ export const teller: KitFx = {
       if (k <= 0.02) continue;
       const t = g.world.deref(ribbons.ref[i]!), there = ribbons.there[i]! === 1 && t >= 0, body = there ? Motion.radius[t]! : 0.4, tall = there ? tallOf(t) : 0.7;
       const x = there ? lerp(Transform.px[t]!, Transform.x[t]!, alpha) : ribbons.x[i]!, z = there ? lerp(Transform.pz[t]!, Transform.z[t]!, alpha) : ribbons.z[i]!, y = there ? Transform.y[t]! : 0;
-      w[0] = x; w[1] = y + (there ? tall * 0.55 : 1); w[2] = z; w[3] = there ? body + 0.24 : 0.36; w[4] = there ? tall * 0.42 : 0.24; w[5] = Math.round(26 * k); w[6] = 0.17 + i * 0.29; w[7] = 6.5; w[8] = w[9] = w[10] = 0;
+      w[0] = x; w[1] = y + (there ? tall * 0.55 : 1); w[2] = z; w[3] = there ? body + 0.18 : 0.36; w[4] = there ? tall * 0.42 : 0.24; w[5] = Math.round(34 * k); w[6] = 0.17 + i * 0.29; w[7] = 6.5; w[8] = w[9] = w[10] = 0;
       if (!there && t >= 0) { const dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1; w[8] = dx / d; w[9] = dz / d; w[10] = 1; }
       swarm(fx); shed(fx, there ? 34 : 80);
       p.show(P.Glow, GOLD, 0.12 * k, x, w[1]!, z, 0, 1, 0, 0.8, 0.8, 0.6, 0.4);
       if (there) {
         // The ribbon itself, wound twice about him, its ends lifting.
         const a = fx.time * 1.6 + i;
-        fx.arcs.show(A.Wax, BLACK, 0.5, 0.96, x, y, z, a, 0, TAU, body + 0.12, tall * 0.62, body + 0.15, tall * 0.7, 0.12, 0.1, 1.2, 60, k, 0.2);
-        fx.arcs.show(A.Wax, BLACK, 0.5, 0.96, x, y, z, a + 2.4, 0, TAU * 0.8, body + 0.14, tall * 0.4, body + 0.2, tall * 0.47, -0.16, 0.1, 1.2, 60, k, 0.6);
+        fx.arcs.show(A.Blade, CRAPE_BLACK, 1, 1, x, y, z, a, 0, TAU * 1.1, body + 0.16, tall * 0.52, body + 0.18, tall * 0.7, 0.16, 0.12, 1.02, 60, k, 0.2);
+        fx.arcs.show(A.Blade, CRAPE_BLACK, 1, 1, x, y, z, a + 2.4, 0, TAU * 0.95, body + 0.2, tall * 0.3, body + 0.26, tall * 0.46, -0.2, 0.14, 1.02, 60, k, 0.6);
       }
       if (i === 0 || there) fx.lights.hold(3900 + i, x, y + tall + 0.4, z, GOLD, 0.6 * k, 3.2, LightFlag.NoShadow);
     }
@@ -237,19 +242,19 @@ function theQueen(fx: Fx, g: Game) {
   const y = lerp(3.4, 1.7, up) + 0.12 * Math.sin(fx.time * 5);
   fx.solids.show(S.Glob, BODY, 1.2, 0.1, x, y, z, 0.15, 0.13, 0.34, 0, 1, 0, fx.time * 1.7, 0.4);
   fx.solids.show(S.Glob, AMBER, 1.6, 0.5, x + Math.sin(fx.time * 1.7) * 0.1, y + 0.02, z + Math.cos(fx.time * 1.7) * 0.1, 0.16, 0.14, 0.11, 0, 1, 0, fx.time * 1.7, 0.7);
-  p.show(P.Glow, GOLD, 0.5 + 0.5 * t, x, y, z, 0, 1, 0, 0.9, 0.9, 0.3, 0.5); p.show(P.Flare, PALE, 0.5 + 0.3 * Math.sin(fx.time * 9), x, y + 0.1, z, 0, 1, 0, 0.6, 0.6, 0.3, 0.3);
+  p.show(P.Glow, GOLD, 0.3 + 0.35 * t, x, y, z, 0, 1, 0, 0.75, 0.75, 0.3, 0.5); p.show(P.Flare, PALE, 0.5 + 0.3 * Math.sin(fx.time * 9), x, y + 0.1, z, 0, 1, 0, 0.6, 0.6, 0.3, 0.3);
   w[8] = w[9] = w[10] = 0;
   // Three storeys of the funnel, wide below.
   for (let i = 0; i < 3; i++) { w[0] = x; w[1] = 0.5 + i * 0.65; w[2] = z; w[3] = r * (1 - i * 0.24); w[4] = 0.3; w[5] = Math.round((30 - i * 6) * up); w[6] = 0.13 + i * 0.3; w[7] = (2.4 + i * 1.1) * (1 + t * 1.4); swarm(fx); }
-  owed[1] = owed[1]! + fx.dt * p.share * (60 + 90 * t);
+  owed[1] = owed[1]! + fx.dt * p.share * (190 + 230 * t);
   while (owed[1]! >= 1) {
     owed[1] = owed[1]! - 1;
     const a = rnd() * TAU, d = QUEEN.radius * (0.55 + 0.45 * rnd()), c = Math.cos(a), s = Math.sin(a), k = 1.7 + rnd();
-    p.spawn(rnd() < 0.45 ? inward : inGold, x + c * d, 0.25 + rnd() * 1.1, z + s * d, -c * d * k - s * 3.4, 0.4, -s * d * k + c * 3.4);
+    p.spawn(rnd() < 0.72 ? inward : inGold, x + c * d, 0.25 + rnd() * 1.1, z + s * d, -c * d * k - s * 3.4, 0.4, -s * d * k + c * 3.4);
   }
-  fx.decals.push(D.Glow, x, 0, z, QUEEN.radius, 0, 1, 0, GOLD, 0.05 + 0.1 * t, 0, 0, 0.4);
+  fx.decals.push(D.Glow, x, 0, z, QUEEN.radius, 0, 1, 0, GOLD, 0.03 + 0.05 * t, 0, 0, 0.4);
   // The edge of it on the floor: a gold ring that beats inwards.
   const beat = (g.time - queen.from) * 1.6 % 1;
   fx.decals.push(D.Vigil, x, 0, z, QUEEN.radius * (1 - 0.25 * beat), 0, 1, 0, GOLD, 0.55, 0.05, up * (1 - beat * 0.7), 0.2);
-  fx.lights.hold(3950, x, y + 0.6, z, GOLD, 1.8 + 2.2 * t, QUEEN.radius * 1.5, LightFlag.NoShadow);
+  fx.lights.hold(3950, x, y + 0.6, z, GOLD, 0.8 + 1.1 * t, QUEEN.radius * 1.3, LightFlag.NoShadow);
 }

@@ -398,6 +398,7 @@ function stepQueen(g: Game) {
   for (let i = 0; i < n; i++) {
     const t = hits[i]!, dx = Transform.x[t]! - queen.x, dz = Transform.z[t]! - queen.z, d = Math.sqrt(dx * dx + dz * dz);
     if (!isBoss(Model.id[t]!) && d - Motion.radius[t]! > QUEEN.stop) { const k = QUEEN.pull / Math.max(0.8, Motion.mass[t]!) / d; Motion.kx[t] = Motion.kx[t]! - dx * k; Motion.kz[t] = Motion.kz[t]! - dz * k; }
+    if (!isBoss(Model.id[t]!)) slow(g, t, QUEEN.slow, QUEEN.every + 0.1);
     damage(g, t, g.player, amount * keener(g, t), last ? HitFlag.Heavy : HitFlag.Burn, 0, 0, 0);
   }
   if (!last) return;

@@ -37,7 +37,7 @@ export const SMOKE = {
 } as const;
 
 export const SKEP = {
-  cost: 24, cooldown: 7, life: 9, most: 2, ahead: 0.75,
+  cost: 24, cooldown: 7, life: 9, most: 2, ahead: 0.95,
   damage: 3.8, every: 0.5, reach: 5, speed: 12, first: 0.35,
   /** Hives that are left behind by a Black Ribbon (Old Marrable's Bee Bonnet): how long, how big, and how many may stand at once. */
   smallLife: 4, smallSize: 0.62, small: 4,
@@ -69,8 +69,8 @@ export const QUEEN = {
   least: 40, cooldown: 28, reach: 9, radius: 5.5, life: 3, every: 0.25,
   /** All of it, on one body, for each Flame that is burnt. The last sting is about ten times the first. */
   damagePerFlame: 1.05,
-  /** Speed towards the middle with every sting, and how near they are left alone. */
-  pull: 4.2, stop: 1, hives: 14,
+  /** Speed towards the middle with every sting, how near they are left alone, and what is left of their own walking. */
+  pull: 5.5, stop: 1, slow: 0.4, hives: 14,
   contact: 0.55, total: 1.1, gutter: 2.5,
 } as const;
 

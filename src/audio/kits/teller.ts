@@ -9,7 +9,7 @@ const N = { knock: id('tellerKnock'), last: id('tellerKnockLast'), prick: id('te
 
 /** The hum about her: two loops, and what each of them plays in, to notice when something louder has taken its place. */
 const loops: (Voice | null)[] = [null, null], sources: (AudioBufferSourceNode | null)[] = [null, null];
-let wait = 0, ears: Mixer | null = null;
+let wait = 0, tied = -9, ears: Mixer | null = null;
 
 /** Holds a loop at `level`, starting and ending it as needed. */
 function hold(m: Mixer, i: number, sound: number, level: number, rate: number) {
@@ -28,6 +28,7 @@ export const teller: KitSounds = {
       case SkillId.Tell: m.playAt(swing === 2 ? N.last : N.knock, x, z, 1, swing === 1 ? 1.07 : 1, t + lands); break;
       case SkillId.Smoke: m.playAt(N.puff, x, z, 1, 1, t + Math.max(0, lands - 0.09)); break;
       case SkillId.Honey: m.playAt(N.toss, x, z, 1, 1, t + Math.max(0, lands - 0.1)); break;
+      case SkillId.Crape: tied = t + lands; break;
       case SkillId.Drift: m.playAt(N.drift, x, z); break;
       case SkillId.Queen: m.playAt(N.ask, x, z); m.duck(0.4, 0.6); break;
       default:
@@ -38,7 +39,8 @@ export const teller: KitSounds = {
       case SkillId.Skep: m.playAt(N.skep, x, z); break;
       case SkillId.Sting: m.playAt(N.gone, x, z); break;
       case SkillId.Honey: m.playAt(N.honey, x, z); break;
-      case SkillId.Crape: m.playAt(N.ribbon, x, z); break;
+      // Tied on, or moving house.
+      case SkillId.Crape: m.playAt(Math.abs(m.ctx.currentTime - tied) < 0.12 ? N.ribbon : N.ribbonOn, x, z); break;
       case SkillId.Queen: if (queen.on) { m.playAt(N.queen, x, z); m.duck(0.35, 3.2); } break;
       default:
     }
