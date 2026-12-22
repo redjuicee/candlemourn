@@ -1,0 +1,4 @@
+[
+  { "file": "src/engine/lights.ts", "code": "d2.div(r2)", "why": "inside If(d2 < r2) and d2 is a squared length, so r2 is above zero" },
+  { "file": "src/engine/lights.ts", "code": "fall.mul(fall).div(d2.add(soft))", "why": "soft is 0.35 or the 1.2 that irradianceAt passes, and d2 is a squared length" }
+]
