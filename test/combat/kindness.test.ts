@@ -87,9 +87,9 @@ test('Whetstone, Second Thoughts, Steady Hands: the left button, the right, Q an
   const asked = (id: KindnessId | null) => { const r = room(id, B), e = post(r.g, 21.8, 20, 1e5); r.run(6); return lost(e); };
   near(asked('second') / asked(null), 1.2, 0.06);
 });
-test('A Long Evening: E and R are ready a third sooner, and nothing else', () => {
+test('A Long Evening: E and R are ready in half the time, and nothing else', () => {
   const a = room(null).g.ps.cooldownMax.slice(), b = room('evening').g.ps.cooldownMax;
-  near(b[SkillId.Vigil]!, a[SkillId.Vigil]! * 0.67); near(b[SkillId.Dawnfall]!, a[SkillId.Dawnfall]! * 0.67); assert.equal(b[SkillId.Snuff], a[SkillId.Snuff]);
+  near(b[SkillId.Vigil]!, a[SkillId.Vigil]! * 0.5); near(b[SkillId.Dawnfall]!, a[SkillId.Dawnfall]! * 0.5); assert.equal(b[SkillId.Snuff], a[SkillId.Snuff]);
 });
 test('A Head Start: one more step, there at once', () => { const { g } = room('headstart', M, 2); assert.equal(g.ps.stepChargesMax, 4); assert.equal(g.ps.stepCharges, 4); });
 test('A Bigger Flask: two more swallows, and each heals more', () => {
@@ -192,12 +192,12 @@ test('what depends on how she is and who is about', () => {
   near(blow('nothingToLose', none), 100); near(blow('nothingToLose', (r) => { Health.hp[r.p] = Health.max[r.p]! * 0.3; }), 150);
   near(blow('fullStomach', none), 133); near(blow('fullStomach', (r) => { Health.hp[r.p] = Health.max[r.p]! * 0.9; }), 100);
   near(blow('roomful', (r) => { for (let i = 0; i < 5; i++) post(r.g, 20, 22); }), 118); near(blow('roomful', (r) => { for (let i = 0; i < 40; i++) post(r.g, 20, 22); }), 145);
-  near(blow('twoOfYou', none), 150); near(blow('twoOfYou', (r) => { post(r.g, 20, 22); }), 100);
+  near(blow('twoOfYou', none), 135); near(blow('twoOfYou', (r) => { post(r.g, 20, 22); }), 100);
   near(blow('armsLength', none), 100); near(blow('armsLength', (_r, e) => { Transform.x[e] = 27; }), 133);
-  near(blow('bigOnes', none), 100); near(blow('bigOnes', none, ModelId.Tollman), 133); near(blow('bigOnes', none, ModelId.Osmer) / blow(null, none, ModelId.Osmer), 1.33);
+  near(blow('bigOnes', none), 100); near(blow('bigOnes', none, ModelId.Tollman), 125); near(blow('bigOnes', none, ModelId.Osmer) / blow(null, none, ModelId.Osmer), 1.25);
 });
 test('A Kind Word: whoever is nearly finished is, at the next blow, but Osmer is not', () => {
-  const r = room('kindWord'), e = post(r.g, 25, 20); damage(r.g, e, r.p, 840, 0, 0, 0, 0); damage(r.g, e, r.p, 5, 0, 0, 0, 0); assert.ok(!r.g.world.has(e, Corpse)); damage(r.g, e, r.p, 10, 0, 0, 0, 0);
+  const r = room('kindWord'), e = post(r.g, 25, 20); damage(r.g, e, r.p, 740, 0, 0, 0, 0); damage(r.g, e, r.p, 5, 0, 0, 0, 0); assert.ok(!r.g.world.has(e, Corpse)); damage(r.g, e, r.p, 10, 0, 0, 0, 0);
   damage(r.g, e, r.p, 1, HitFlag.Burn, 0, 0, 0); assert.ok(!r.g.world.has(e, Corpse), 'a blow, not a flicker of fire'); damage(r.g, e, r.p, 1, 0, 0, 0, 0); assert.ok(r.g.world.has(e, Corpse)); assert.equal(heard(r, Kind.kindWord), 1);
 });
 test('Loose Change: twice the pennies', () => {
@@ -255,7 +255,7 @@ test('A Wider Spade: Dig reaches everybody in front, whole', () => {
   const hit = (id: KindnessId | null) => { const r = room(id, S), all = [-1.7, -0.6, 0.6, 1.7].map((z) => post(r.g, 21.1, 20 + z, 1e5)); use(r, Bar.Main, 24, 20, 0.5); return all.map((e) => Math.round(lost(e))); }, a = hit(null), b = hit('widerSpade');
   assert.ok(new Set(b).size === 1 && b[0]! > 10, `${b}`); assert.ok(a.reduce((x, y) => x + y) < b.reduce((x, y) => x + y) * 0.7);
 });
-test('Room for Two: the grave is half as wide again', () => { const r = room('roomForTwo', S); use(r, Bar.Q, 25, 20, 0.6); near(Zone.radius[zonesOf(r.g, SkillId.OpenGrave)[0]!]!, GRAVE.radius * 1.5); });
+test('Room for Two: the grave is much wider', () => { const r = room('roomForTwo', S); use(r, Bar.Q, 25, 20, 0.6); near(Zone.radius[zonesOf(r.g, SkillId.OpenGrave)[0]!]!, GRAVE.radius * K.roomForTwo.wide); });
 test('A Family Stone: hits back at whoever hits it', () => {
   const back = (id: KindnessId | null) => { const r = room(id, S); use(r, Bar.W, 24, 20, 0.6); const q = r.g.world.query(Model); let stone = -1; for (let i = 0; i < q.count; i++) if (Model.id[q.ids[i]!] === ModelId.Headstone) stone = q.ids[i]!; const e = post(r.g, 25, 20); damage(r.g, stone, e, 5, 0, 1, 0, 0); r.run(0.1); return lost(e); };
   assert.equal(back(null), 0); near(back('familyStone'), K.familyStone.damage * 1.4); void STONE;
@@ -276,7 +276,7 @@ test('Wet Leaves: wider, and hangs longer', () => {
 test('Three Skeps: one more hive may stand', () => { const n = (id: KindnessId | null) => { const r = room(id, T); for (let i = 0; i < 4; i++) use(r, Bar.Q, 20 + i, 24, 0.7); let k = 0; for (let i = 0; i < hives.ref.length; i++) if (hives.ref[i] !== 0) k++; assert.equal(count(r.g, ModelId.Skep), k); return k; }; assert.equal(n(null), SKEP.most); assert.equal(n('threeSkeps'), SKEP.most + 1); });
 test('Comb and All: honey stings whoever stands in it', () => { const hurt = (id: KindnessId | null) => { const r = room(id, T), e = post(r.g, 25, 20, 1e5); use(r, Bar.W, 25, 20, 1.5); const was = lost(e); r.run(4); return lost(e) - was; }; assert.equal(hurt(null), 0); near(hurt('comb'), K.comb.dps * 4 * 1.4, 0.25); });
 test('The Whole Row: three ribbons at once', () => { const tied = (id: KindnessId | null) => { const r = room(id, T), all = [post(r.g, 25, 20, 1e5), post(r.g, 25, 23, 1e5), post(r.g, 25, 26, 1e5), post(r.g, 28, 26, 1e5)]; use(r, Bar.E, 25, 20, 2); void all; return ribbons.on.reduce((a, b) => a + b, 0); }; assert.equal(tied(null), 1); assert.equal(tied('wholeRow'), 3); void CRAPE; });
-test('Long Live Her: the Queen stays half as long again', () => { const hit = (id: KindnessId | null) => { const r = room(id, T), e = post(r.g, 25, 20, 1e5); r.g.ps.flame = 100; tap(r.g, Button.R, 25, 20); r.run(0.6 + QUEEN.life * 1.25); const mid = lost(e); r.run(2); return [lost(e), lost(e) - mid] as const; }, a = hit(null), b = hit('longLiveHer'); assert.equal(a[1], 0); assert.ok(b[1] > 0); near(b[0] / a[0], 1.5, 0.06); });
+test('Long Live Her: the Queen stays twice as long', () => { const hit = (id: KindnessId | null) => { const r = room(id, T), e = post(r.g, 25, 20, 1e5); r.g.ps.flame = 100; tap(r.g, Button.R, 25, 20); r.run(0.6 + QUEEN.life * 1.25); const mid = lost(e); r.run(2); return [lost(e), lost(e) - mid] as const; }, a = hit(null), b = hit('longLiveHer'); assert.equal(a[1], 0); assert.ok(b[1] > 0); near(b[0] / a[0], 2, 0.06); });
 
 // ---------------------------------------------------------------------------------------- the Bidder's
 

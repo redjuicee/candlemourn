@@ -3,11 +3,14 @@
  * `loud` is the loudest 50 ms in dBFS after baking, so the balance of the whole game reads down one column.
  */
 import { BIDDER_SOUNDS } from './kits/bidder.sounds.ts';
+import { FIELD_SOUNDS } from './kits/field.sounds.ts';
 import { NIGHTS_SOUNDS } from './kits/nights.sounds.ts';
 import { RINGER_SOUNDS } from './kits/ringer.sounds.ts';
 import { SEXTON_SOUNDS } from './kits/sexton.sounds.ts';
+import { SMALL_SOUNDS } from './kits/small.sounds.ts';
 import { TELLER_SOUNDS } from './kits/teller.sounds.ts';
-import { Bench, bowed, finish, hum, midi, plucked, roomImpulse } from './dsp.ts';
+import { WEIR_SOUNDS } from './kits/weir.sounds.ts';
+import { Bench, blown, bowed, finish, hum, midi, plucked, roomImpulse } from './dsp.ts';
 
 export interface SoundSpec {
   /** Seconds. */
@@ -130,8 +133,6 @@ export const SOUNDS = S({
   osmerSummon: { len: 3, takes: 1, loud: -18, prio: 8, room: 0.6, make(b) { [38, 45, 50, 51].forEach((n, i) => b.throat({ t: i * 0.12, a: 0.7, hold: 0.7, d: 1.3, f0: midi(n) * (1 + (i - 1.5) * 0.004), vowel: V.oo, vowel2: V.ah, buzz: 0.7, air: 0.25, gain: 0.5 })); b.crumbs(0.8, 1.6, 34, 0.25); } },
   osmerStrike: { len: 0.7, takes: 3, loud: -18, prio: 6, room: 0.25, make(b) { whoosh(b, 0.3, 300, 0.9); thud(b, 0.16, 56, 0.24, 1); b.noise({ t: 0.16, a: 0.002, d: 0.12, type: 'lp', f0: 1100, f1: 260, gain: 0.9 }).drive(1.5); } },
   phase: { len: 5, takes: 1, loud: -15, prio: 9, room: 0.7, make(b) { for (const n of [26, 33, 38, 39]) add(b, bowed(b.sr, midi(n), 4.6, n * 7, { players: 2, attack: 0.05, release: 2.6, bite: 1.5 }), 0.3); b.tone({ a: 0.002, d: 1.6, f0: 90, f1: 32, glide: 0.3, gain: 1.1 }); puff(b, 0, 0.7); } },
-  /** The river coming over the floor: a weight, then the hiss of it running away. */
-  water: { len: 1.7, takes: 3, gap: 0.05, loud: -15, prio: 7, room: 0.45, make(b) { thud(b, 0, 74, 0.2, 0.9); b.noise({ a: 0.02, d: 0.5, type: 'lp', f0: 900, f1: 260, gain: 1.3 }).noise({ t: 0.04, a: 0.09, d: 1.3, type: 'hp', f0: 2300, f1: 3600, gain: 0.3, flutter: 0.5, rate: 13 }); bubbles(b, 0.1, 1.2, 22, 0.35); } },
   /** He speaks in murmurs; the words are on the screen. */
   murmur: { len: 2.1, takes: 5, loud: -23, prio: 8, room: 0.4, make(b, k) {
     const beat = [[0, 0.21, 0.4, 0.75, 0.92], [0, 0.18, 0.5, 0.7], [0, 0.26, 0.42, 0.63, 0.98, 1.15], [0, 0.33, 0.55], [0, 0.16, 0.31, 0.62, 0.8, 1.05, 1.24]][k]!, mouth = [V.oh, V.ah, V.eh, V.oo, V.mm];
@@ -208,9 +209,22 @@ export const SOUNDS = S({
   bessMurmur: { len: 1.1, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 222, [[0, 0.13, V.eh, V.eh, 1], [0.17, 0.12, V.ah, V.eh, 1.08], [0.33, 0.13, V.oh, V.ah, 0.98], [0.5, 0.26, V.ah, V.mm, 0.86]], k, 0.24, 0.42); } },
   tobitMurmur: { len: 1.2, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 124, [[0, 0.16, V.oh, V.eh, 0.94], [0.21, 0.13, V.eh, V.ah, 1.06], [0.4, 0.4, V.oo, V.eh, 1.2]], k, 0.2, 0.62); } },
   maudMurmur: { len: 1.5, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 192, [[0, 0.2, V.oh, V.oo, 1], [0.27, 0.16, V.ah, V.oh, 0.99], [0.5, 0.2, V.eh, V.oh, 0.98], [0.8, 0.34, V.oo, V.mm, 0.96]], k, 0.34, 0.34); } },
+  ...SMALL_SOUNDS, ...WEIR_SOUNDS, ...FIELD_SOUNDS,
 });
 export type SoundName = keyof typeof SOUNDS;
 export const SOUND_NAMES = Object.keys(SOUNDS) as SoundName[];
+
+/** What only the abbey's own dead and rooms need. A night elsewhere does without. */
+const ABBEYS: readonly SoundName[] = ['fallMonk', 'noticeMonk', 'slamRise', 'slam', 'lob', 'splat', 'hitOsmer', 'osmerSweep', 'osmerRise', 'osmerGasp', 'osmerFloor', 'osmerReach', 'osmerSnuffout', 'osmerSummon', 'osmerStrike', 'footWax'];
+/** Which night needs a sound, by AreaId; -1 all of them. */
+const NEEDED = Int8Array.from(SOUND_NAMES, (n) => (n in WEIR_SOUNDS ? 1 : n in FIELD_SOUNDS ? 2 : -1));
+/** Which night this is. abbeys: whether the abbey's dead walk there. cls: who goes in. */
+export interface Night { area: number; abbeys: boolean; cls: number }
+/** Whether a sound (by its place in SOUND_NAMES) is made for that night. */
+export const needs = (i: number, q: Night) => (NEEDED[i]! < 0 ? q.abbeys || !ABBEYS.includes(SOUND_NAMES[i]!) : NEEDED[i] === q.area);
+const KIT = [{}, RINGER_SOUNDS, SEXTON_SOUNDS, TELLER_SOUNDS, BIDDER_SOUNDS] as const;
+/** What only somebody who is not going in tonight would make. It is baked last, and nobody waits for it: before the first step they can still change places. */
+export const canWait = (name: string, cls: number) => KIT.some((k, i) => i !== cls && name in k);
 
 /** A few syllables: when, how long, from one vowel to another, how high. Every take leans a little differently. */
 function say(b: Bench, f: number, words: readonly (readonly [number, number, readonly number[], readonly number[], number])[], take: number, air: number, buzz: number) {
@@ -232,24 +246,57 @@ export const NOTES = {
   /** Long, alone. */ solo: [36, 41, 46, 51, 57, 63], /** Long, three together, low. */ low: [26, 33, 38, 45],
   /** Short strokes. */ short: [26, 33, 38, 45, 51], /** Her. */ hum: [62, 67, 73],
   /** The one in the Late House, on its nail by the hearth. */ pluck: [38, 45, 52, 58, 64, 70, 76],
+  /** The Weir's: a wet finger round the rim of a glass. */ glass: [52, 58, 64, 70, 76],
+  /** The Long Field's: a reed somebody cut himself, */ reed: [50, 55, 60, 65, 70, 74], /** and what goes on under it. */ drone: [31, 38, 45],
 } as const;
 export type Instrument = keyof typeof NOTES;
-const BAND: Record<Instrument, { len: number; loud: number }> = { solo: { len: 5.6, loud: -20 }, low: { len: 7, loud: -20 }, short: { len: 0.85, loud: -20 }, hum: { len: 2.8, loud: -20 }, pluck: { len: 3.2, loud: -20 } };
+const BAND: Record<Instrument, { len: number; loud: number }> = { solo: { len: 5.6, loud: -20 }, low: { len: 7, loud: -20 }, short: { len: 0.85, loud: -20 }, hum: { len: 2.8, loud: -20 }, pluck: { len: 3.2, loud: -20 }, glass: { len: 4.2, loud: -20 }, reed: { len: 3.4, loud: -20 }, drone: { len: 7, loud: -20 } };
+/** Which night an instrument is packed for, by AreaId. Those that are not here always come. */
+const PACKED: Partial<Record<Instrument, number>> = { glass: 1, reed: 2, drone: 2 };
 
 export interface Baked { name: string; take: number; data: Float32Array<ArrayBuffer>; extra?: Float32Array<ArrayBuffer> }
 type Job = () => Baked;
 const own = (x: Float32Array) => (x.byteOffset === 0 && x.byteLength === x.buffer.byteLength ? x : x.slice()) as Float32Array<ArrayBuffer>;
 
-/** Seconds, size in metres, brightness, seed: a stair, a hall, a tower. */
-export const ROOM_SHAPES = [[1.1, 4, 0.5, 11], [2.3, 13, 0.36, 12], [4, 26, 0.26, 13]] as const;
+/**
+ * Seconds, size in metres, brightness, seed, by AreaId and then Space. The abbey: a stair, a hall, a tower. The Weir: the same small room (the house is
+ * everywhere the same), wet walls with sky over them, and the wheelhouse. The Field: a barn full of straw, a yard between ricks, and open country, which
+ * hardly answers and does it late.
+ */
+const ROOMS_OF = [
+  [[1.1, 4, 0.5, 11], [2.3, 13, 0.36, 12], [4, 26, 0.26, 13]],
+  [[1.1, 4, 0.5, 11], [1.5, 17, 0.42, 21], [3.1, 21, 0.3, 22]],
+  [[0.7, 9, 0.3, 31], [0.8, 15, 0.24, 32], [1.7, 44, 0.16, 33]],
+] as const;
+export const roomShapes = (area: number) => ROOMS_OF[area] ?? ROOMS_OF[0]!;
 
-/** How many of the jobs come first because the mix cannot be built without them: the rooms, the air, the flames, the rain. */
-export const FIRST_JOBS = 6;
-/** Everything there is to bake, as a list of small jobs, so that progress can be shown. */
-export function jobs(sr: number): Job[] {
-  const list: Job[] = [];
-  // Three stone rooms for the echo.
-  ROOM_SHAPES.forEach(([s, size, dull, seed], take) => list.push(() => { const [l, r] = roomImpulse(sr, s, size, dull, seed); return { name: '@room', take, data: own(l), extra: own(r) }; }));
+/** How many of the jobs come first because the mix cannot be built without them: the rooms, the air, the flames, the rain, and the two strips of a place outdoors. */
+export const firstJobs = (area: number) => (area > 0 ? 8 : 6);
+const strip = (sr: number, seconds: number, seed: number, over: number, loud: number, make: (b: Bench) => void) => { const b = new Bench(sr, seconds, seed); make(b); return own(finish(b.loop(over), sr, loud, 0.9, true)); };
+/** The near one and the far one of each place, by AreaId. */
+const BEDS: readonly (readonly ((sr: number, seed: number) => Float32Array<ArrayBuffer>)[])[] = [[], [
+  // The river along a wall: it never does the same thing twice, and never anything else.
+  (sr, seed) => strip(sr, 11, seed, 2, -27, (b) => {
+    b.noise({ a: 0.001, hold: 10.9, d: 0.1, type: 'bp', f0: 520, f1: 760, f2: 540, q: 0.8, gain: 0.55, flutter: 0.75, rate: 5 }).noise({ a: 0.001, hold: 10.9, d: 0.1, type: 'bp', f0: 1500, f1: 1250, f2: 1500, q: 0.7, gain: 0.16, flutter: 0.8, rate: 9 });
+    b.scatter(0, 10.8, 170, (t) => { const f = 240 + b.rng.next() * b.rng.next() * 900; b.tone({ t, a: 0.006, d: 0.03 + b.rng.next() * 0.07, f0: f, f1: f * (1.2 + b.rng.next() * 0.7), glide: 1, gain: 0.3 * b.rng.next() * b.rng.next() }); }, 1);
+  }),
+  // The weir itself, round a bend: only the weight of it gets here.
+  (sr, seed) => strip(sr, 9, seed, 2, -27, (b) => { b.noise({ a: 0.001, hold: 8.9, d: 0.1, type: 'lp', f0: 460, q: 0.5, gain: 1, flutter: 0.25, rate: 2 }).noise({ a: 0.001, hold: 8.9, d: 0.1, type: 'bp', f0: 900, f1: 1050, f2: 900, q: 0.6, gain: 0.16, flutter: 0.4, rate: 3 }); }),
+], [
+  // Wind in dry corn: it arrives, goes over, and is a while coming again.
+  (sr, seed) => strip(sr, 13, seed, 3, -28, (b) => { b.noise({ a: 0.001, hold: 12.9, d: 0.1, type: 'bp', f0: 1500, f1: 2300, f2: 1600, q: 0.6, gain: 0.5, flutter: 0.9, rate: 0.7 }).noise({ a: 0.001, hold: 12.9, d: 0.1, type: 'bp', f0: 2300, f1: 1900, q: 0.8, gain: 0.28, flutter: 0.95, rate: 23 }).noise({ a: 0.001, hold: 12.9, d: 0.1, type: 'bp', f0: 480, f1: 620, f2: 460, q: 0.8, gain: 0.35, flutter: 0.8, rate: 0.6 }); }),
+  // Crickets, all along the hedge, none of them near: five or six, each with its own idea of the time.
+  (sr, seed) => strip(sr, 9, seed, 1.5, -33, (b) => {
+    for (let i = 0; i < 6; i++) { const f = 1950 + b.rng.next() * 600, every = 0.55 + b.rng.next() * 0.55, g = 0.15 + b.rng.next() * 0.35; for (let t = b.rng.next() * every; t < 8.8; t += every * (0.96 + b.rng.next() * 0.08)) for (let k = 0; k < 3; k++) b.tone({ t: t + k * 0.042, a: 0.008, d: 0.034, f0: f, f1: f * 0.985, gain: g }); }
+    b.filter('lp', 2700).noise({ a: 0.001, hold: 8.9, d: 0.1, type: 'lp', f0: 700, gain: 0.06, flutter: 0.3, rate: 1 });
+  }),
+]];
+
+/** Everything there is to bake for a night in one place, as a list of small jobs, so that progress can be shown. `only`: names, for tests. */
+export function jobs(sr: number, night: Night, only?: ReadonlySet<string>): Job[] {
+  const list: Job[] = [], late: Job[] = [], { area, cls } = night;
+  roomShapes(area).forEach(([s, size, dull, seed], take) => list.push(() => { const [l, r] = roomImpulse(sr, s, size, dull, seed); return { name: '@room', take, data: own(l), extra: own(r) }; }));
+  (BEDS[area] ?? []).forEach((make, take) => list.push(() => ({ name: '@bed', take, data: make(sr, 61 + take * 2 + area * 10), extra: make(sr, 62 + take * 2 + area * 10) })));
   // Air moving through the building: one long strip each side, filtered live for each room.
   list.push(() => {
     const side = (seed: number) => { const b = new Bench(sr, 15, seed); b.noise({ a: 0.001, hold: 14.9, d: 0.1, type: 'lp', f0: 1500, gain: 0.6, flutter: 0.35, rate: 0.6 }).noise({ a: 0.001, hold: 14.9, d: 0.1, type: 'bp', f0: 210, f1: 330, f2: 220, q: 1.4, gain: 1.2, flutter: 0.7, rate: 0.5 }).noise({ a: 0.001, hold: 14.9, d: 0.1, type: 'bp', f0: 610, f1: 470, f2: 600, q: 7, gain: 0.35, flutter: 0.9, rate: 0.8 }); return own(finish(b.loop(3), sr, -24, 0.9, true)); };
@@ -264,16 +311,17 @@ export function jobs(sr: number): Job[] {
     return { name: '@rain', take: 0, data: own(finish(b.loop(1.2), sr, -26, 0.9, true)) };
   });
   SOUND_NAMES.forEach((name, i) => {
-    const s: SoundSpec = SOUNDS[name];
-    for (let take = 0; take < s.takes; take++) list.push(() => {
+    if (!needs(i, night) || (only && !only.has(name))) return;
+    const s: SoundSpec = SOUNDS[name], to = canWait(name, cls) ? late : list;
+    for (let take = 0; take < s.takes; take++) to.push(() => {
       const b = new Bench(sr, s.len, 7919 * (i + 1) + take * 131); s.make(b, take);
       const x = s.loop ? b.loop(s.loop) : b.out;
       return { name, take, data: own(finish(x, sr, s.loud, 0.95, s.loop !== undefined)) };
     });
   });
-  (Object.keys(NOTES) as Instrument[]).forEach((ins) => NOTES[ins].forEach((n, take) => list.push(() => {
+  (Object.keys(NOTES) as Instrument[]).filter((ins) => (PACKED[ins] ?? area) === area && (!only || only.has(`@${ins}`))).forEach((ins) => NOTES[ins].forEach((n, take) => list.push(() => {
     const { len, loud } = BAND[ins], f = midi(n);
-    const x = ins === 'hum' ? hum(sr, f, len, n) : ins === 'pluck' ? plucked(sr, f, len, n * 17 + 3) : bowed(sr, f, len, n * 31 + 5, ins === 'solo' ? { attack: 0.55, release: 1.6, players: 1 } : ins === 'low' ? { attack: 1.4, release: 2.4, players: 3, bright: 0.7, vib: 0.002 } : { short: true, players: 2, bite: 1.3, attack: 0.02, release: 0.2 });
+    const x = ins === 'hum' ? hum(sr, f, len, n) : ins === 'pluck' ? plucked(sr, f, len, n * 17 + 3) : ins === 'glass' || ins === 'reed' || ins === 'drone' ? blown(sr, f, len, n * 13 + 7, ins) : bowed(sr, f, len, n * 31 + 5, ins === 'solo' ? { attack: 0.55, release: 1.6, players: 1 } : ins === 'low' ? { attack: 1.4, release: 2.4, players: 3, bright: 0.7, vib: 0.002 } : { short: true, players: 2, bite: 1.3, attack: 0.02, release: 0.2 });
     return { name: `@${ins}`, take, data: own(finish(x, sr, loud, 0.95)) };
   })));
   // Skin drums, struck soft and hard.
@@ -281,5 +329,5 @@ export function jobs(sr: number): Job[] {
     const b = new Bench(sr, 1.4, 900 + take); b.tone({ a: 0.002, d: 0.9, f0: take ? 104 : 82, f1: take ? 52 : 47, glide: 0.12, gain: 1 }).modes({ f: [88, 141, 197], g: [1, 0.5, 0.3], d: 0.35, gain: 0.35 }).noise({ a: 0.001, d: 0.05, type: 'lp', f0: take ? 1500 : 620, gain: take ? 0.7 : 0.4 });
     return { name: '@drum', take, data: own(finish(b.out, sr, -18)) };
   }));
-  return list;
+  return list.concat(late);
 }

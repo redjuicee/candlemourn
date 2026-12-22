@@ -20,6 +20,8 @@ export const P = {
   /** A wet drop, lit, with a highlight. */ Drop: 6,
   /** Four-pointed flash. */ Flare: 7,
   /** A thread of light from the position to the end of the velocity vector, slack and alive, with beads running along it. Only for `show`: h is its length, cover its slack. */ Thread: 8,
+  /** A stalk, a feather, a splinter: a thin thing that tumbles. `cover` is how solid it is. */ Straw: 9,
+  /** A dark bird, wings going. */ Bird: 10,
 } as const;
 export type P = (typeof P)[keyof typeof P];
 
@@ -204,7 +206,7 @@ export class Particles {
         const t: N = select(standing, float(0.3), saturate(age.div(life))).toVar();
         const pos: N = a0.xyz.toVar(), vel: N = a1.xyz.toVar();
         // Flames and beams use their vector as a direction and stay where they are.
-        const upright: N = kind.greaterThan(P.Flame - 0.5).and(kind.lessThan(P.Beam + 0.5)).or(kind.greaterThan(P.Thread - 0.5)).toVar();
+        const upright: N = kind.greaterThan(P.Flame - 0.5).and(kind.lessThan(P.Beam + 0.5)).or(kind.greaterThan(P.Thread - 0.5).and(kind.lessThan(P.Thread + 0.5))).toVar();
         If(standing.or(upright).not(), () => {
           const k: N = max(a4.z, 1e-3), fall: N = exp(k.mul(age).negate()).toVar();
           pos.addAssign(a1.xyz.mul(fall.oneMinus().div(k)));
@@ -312,6 +314,16 @@ export class Particles {
         const hi: N = ramp(0.16, 0.02, dot(q.sub(vec2(-0.32, 0.36)), q.sub(vec2(-0.32, 0.36))));
         a.assign(e);
         rgb.assign(base.mul(q.y.mul(0.3).add(0.75)).add(base.mul(hi.mul(1.6))).mul(e));
+      }).ElseIf(kind.greaterThan(9.5), () => { // Bird: two wings that meet in a body, seen from wherever
+        const span: N = abs(q.x).toVar(), beat: N = sin(now.mul(17).add(sd.mul(63))).toVar();
+        const wing: N = span.mul(beat.mul(0.55).add(0.12)).sub(span.mul(span).mul(0.42)).toVar(), thick: N = span.oneMinus().mul(0.2).add(0.035);
+        const body: N = saturate(q.x.mul(q.x).mul(70).add(q.y.mul(q.y).mul(9)).oneMinus());
+        a.assign(max(ramp(0.05, -0.02, abs(q.y.sub(wing)).sub(thick)).mul(ramp(1, 0.94, span)), ramp(0, 0.3, body)).mul(vCol.w));
+        rgb.assign(base.mul(a));
+      }).ElseIf(kind.greaterThan(8.5), () => { // Straw
+        const wide: N = abs(sin(t.mul(23).add(sd.mul(40)))).mul(0.03).add(0.03);
+        a.assign(ramp(wide.add(0.04), wide, abs(q.x.add(q.y.mul(q.y).mul(0.05)))).mul(ramp(1, 0.9, abs(q.y))).mul(vCol.w));
+        rgb.assign(base.mul(q.y.mul(0.2).add(0.85)).mul(a));
       }).ElseIf(kind.greaterThan(7.5), () => { // Thread
         const y: N = saturate(q.y.mul(0.56).add(0.44)).toVar(), ends: N = ramp(0, 0.05, y).mul(ramp(1, 0.95, y)).toVar();
         const belly: N = y.mul(y.oneMinus()).mul(4), x: N = q.x.add(n.x.sub(0.5).mul(2.2).add(n.y.sub(0.5).mul(0.7)).mul(belly).mul(vCol.w)).toVar();

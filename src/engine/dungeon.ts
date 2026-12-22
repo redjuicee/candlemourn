@@ -36,7 +36,7 @@ const DYES: readonly (readonly [number, number, number])[] = [[0.95, 0.17, 0.14]
 /** Sky.night while the candle burns. */
 const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
-const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|bundle|hanging_lamp|deck|cobble|shingle|bed|kerb|boy_cap|oars|hatch|reeds|wall_lantern|quay_rope|net_floats|stubble|track|thresh|poppies|grass_tuft|wall_lamp|plates|cider|straw_hat|straw_heap|grain_heap)/;
+const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|notice_board|bundle|hanging_lamp|deck|cobble|shingle|bed|kerb|boy_cap|oars|hatch|reeds|wall_lantern|quay_rope|net_floats|stubble|track|thresh|poppies|grass_tuft|wall_lamp|plates|cider|straw_hat|straw_heap|grain_heap)/;
 /** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
 const FLOOR = /^(floor|house_floor|rug|deck|cobble|shingle|bed|stubble|track|thresh)/;
 const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17, ferry_lantern: 0.2, wall_lantern: 0.18, gateway: 0.2, stake_lantern: 0.2, wall_lamp: 0.19, gateposts: 0.2 };
@@ -162,7 +162,11 @@ export class Dungeon implements Presenter {
 
   init(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
   reset(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
-  private flood(v: View, g: Game) { this.water?.dispose(v); this.water = g.dungeon.water ? new Water(v, g, this.sky, g.dungeon) : null; this.crop?.dispose(v); this.crop = g.dungeon.corn ? new Crop(v, g, this.sky, this.kit, this.ground) : null; }
+  private flood(v: View, g: Game) {
+    this.water?.dispose(v); this.water = g.dungeon.water ? new Water(v, g, this.sky, g.dungeon) : null; this.crop?.dispose(v); this.crop = g.dungeon.corn ? new Crop(v, g, this.sky, this.kit, this.ground) : null;
+    // The corn hides most of the ground it stands on, so the floor goes to the end again, behind it.
+    if (this.crop) { for (const b of this.batches) if (FLOOR.test(b.name)) v.scene.add(b.mesh); this.crop.last(v); }
+  }
 
   private build(v: View, d: DungeonData) {
     for (const b of this.batches) { v.scene.remove(b.mesh); b.mesh.dispose(); }

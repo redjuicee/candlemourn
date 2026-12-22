@@ -78,6 +78,8 @@ export interface LevelState {
   water: Float32Array;
   /** The corn of the Long Field (game/corn.ts): how high each zone stands, 0..1; per cell what has gone down (Mown), empty elsewhere; how many cells ever did; where the ring is growing to; whether the last row goes down. */
   corn: Float32Array; mown: Uint8Array; felled: number; cornTo: number; rowDown: boolean;
+  /** Which light the Long Field has, for the mood: 0 the evening as it always is, 1 redder and lower (Harvey's second part and all after it), 2 the sun has set. */
+  evening: number;
   place: Place; lampsLit: number;
   /** Entity handle of Osmer, or 0. */
   boss: number; bossPhase: number;
@@ -108,7 +110,7 @@ export interface RunState {
   version: number;
   /** Candles put out in this sitting before this one; 0 for an ordinary night. Stubs left. */
   depth: number; stubs: number;
-  /** Sitting: the level she came down with, and its progress. */
+  /** Her level and its progress, for a sitting and for the last page. An ordinary night that is opened again begins at the first. */
   level: number; xp: number;
   /** It is morning: the last stub has burned down, or she went out on a notice that allows it once. `level.state` is 'ended' and the candle is not out. The next visit is an ordinary night. */
   over: boolean;

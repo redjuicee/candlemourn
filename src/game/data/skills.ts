@@ -22,6 +22,8 @@ export const PLAYER = {
   buffer: 0.2,
   /** With the button held, an enemy is let go when the pointer has been this far from it for this long. Then she goes where the pointer is. */
   strayFrom: 2.6, strayFor: 0.15,
+  /** Dragged this far from where it went down, a button that was pressed on a keepsake, a dish, a door or a person steers again. */
+  dragged: 1.5,
   levelMax: 6,
   /**
    * Experience to go from level n+1 to n+2. Meant for the abbey as built (about 270 dead): Censer as the first hall
@@ -56,7 +58,7 @@ export const UNLOCK: Readonly<Record<number, number>> = Object.fromEntries(Array
 export const FLAME = {
   start: 60, max: 100,
   /** Given back by finishing one of the dead, by ModelId. */
-  finish: [0, 2, 2, 3, 5, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 5, 18] as readonly number[],
+  finish: [0, 2, 2, 3, 5, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 5, 18, 0, 2, 5, 18] as readonly number[],
   /** How much of what the dead give goes in at once, how fast room for more comes back per second, and the share of the rest that is not spilled. */
   gulp: 18, neck: 7, spill: 0.2,
   /** The lantern never quite dies: below `emberTo` it creeps back at `ember` per second. */
@@ -161,7 +163,7 @@ export const CHRISM = {
 } as const;
 
 /** Whoever keeps a candle cannot be finished by Snuff, dragged or drawn. */
-export const isBoss = (model: number) => model === ModelId.Osmer || model === ModelId.Hester;
+export const isBoss = (model: number) => model === ModelId.Osmer || model === ModelId.Hester || model === ModelId.Harvey;
 
 export const POISE = {
   /** Heavy and critical hits count this many times against poise. */
@@ -201,6 +203,8 @@ export const SHOTS: readonly Shot[] = Array.from({ length: SKILL_COUNT }, (_, id
     case SkillId.Reap: return { ...shot, push: 4, burnDps: 5, burnFor: 2 };
     // Gravity as CHANDLER.gravity in data/enemies.ts. The rest only counts for a lob fired with damage of its own.
     case SkillId.WaxLob: return { ...shot, push: 1, gravity: 14, splash: 1.45, leaves: SkillId.WaxPuddle, leavesRadius: 1.35, leavesLife: 4.5, leavesDps: 9 };
+    // Gravity as GLEANER.gravity in data/fielddead.ts.
+    case SkillId.GleanerClod: return { ...shot, push: 1, gravity: 14 };
     default: return shot;
   }
 });

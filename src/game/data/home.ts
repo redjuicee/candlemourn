@@ -4,9 +4,9 @@ import { ITEM_LEVEL } from './items.ts';
 /** What each night after the first adds, as a share of the first. The shares add up, they don't multiply. */
 export const NIGHT = {
   /** The dead: health and damage. */
-  hp: 0.27, damage: 0.34,
+  hp: 0.38, damage: 0.46,
   /** Osmer: health and damage. His health on the first night is OSMER.hp in data/enemies.ts. */
-  osmerHp: 0.17, osmerDamage: 0.2,
+  osmerHp: 0.28, osmerDamage: 0.28,
   /** Levels added to what is found and sold. */
   items: 1,
   /** The last night that still gets harder. */
@@ -31,7 +31,7 @@ export const YEARS = { finished: 1, big: 6, remembered: 10, lamp: 25, candle: 10
 
 export const PENNIES = {
   /** Left by the finished, by ModelId. */
-  dead: [0, 2, 2, 3, 4, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 20] as readonly number[],
+  dead: [0, 2, 2, 3, 4, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 20, 0, 2, 4, 20] as readonly number[],
   chest: 25, osmer: 150,
   /** Nobody can carry more. */
   most: 999_999,

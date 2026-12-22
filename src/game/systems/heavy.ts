@@ -3,18 +3,34 @@ import { Brain, Corpse, Elite, Fighter, Health, Model, Transform } from '../comp
 import { Kind, KINDNESS_MOST, TRAIT_IDS } from '../data/nights.ts';
 import { spawnEnemy, wake } from '../enemies/index.ts';
 import type { System } from '../game.ts';
-import { ModelId } from '../ids.ts';
+import { ModelId, modelsFor, type Place } from '../ids.ts';
+import type { DungeonData } from '../../world/types.ts';
 import { crown, suits } from './elites.ts';
 import { give, offer } from './kindness.ts';
 
+/** Who fights in an area, the common ones first: two on foot, the dog, the one who throws, the big one. A place whose own dead are not there yet has the abbey's. */
+export const deadAt = (area: number): readonly number[] => {
+  const here = modelsFor(area);
+  if (here.includes(ModelId.Drowned)) return [ModelId.Drowned, ModelId.Drowned, ModelId.Wickhound, ModelId.Eelwife, ModelId.Lockman];
+  if (here.includes(ModelId.Gleaner)) return [ModelId.Gleaner, ModelId.Gleaner, ModelId.Wickhound, ModelId.Crowman, ModelId.Mower];
+  return [ModelId.TallowedA, ModelId.TallowedB, ModelId.Wickhound, ModelId.Chandler, ModelId.Tollman];
+};
+/** For the speed test in a real place: moves the start into the middle of the hall that costs most there, the flooded one and the one full of corn. */
+export function fightIn(d: DungeonData, at: string | null) {
+  const want: Place = (at as Place | null) ?? (d.corn ? 'corn' : d.water ? 'eels' : 'belfry');
+  let best = d.rooms[0]!;
+  for (const r of d.rooms) if (r.place === want && (best.place !== want || r.w * r.d > best.w * best.d)) best = r;
+  d.start = { ...d.start, x: best.x + best.w / 2, z: best.z + best.d / 2, place: best.place };
+}
+
 /** The heaviest fight of the contract, on demand: keeps `size` of the dead alive, awake and around the Mourner. */
 export function heavyFight(size: number, level = 5, from = 9.5): System {
-  let all: Query, n = 0;
+  let all: Query, n = 0, who = deadAt(0);
   const spot = new Float32Array(2);
-  const kind = (i: number) => (i % 20 === 7 ? ModelId.Tollman : i % 8 === 3 ? ModelId.Chandler : i % 6 === 1 ? ModelId.Wickhound : i % 2 ? ModelId.TallowedA : ModelId.TallowedB);
+  const kind = (i: number) => who[i % 20 === 7 ? 4 : i % 8 === 3 ? 3 : i % 6 === 1 ? 2 : i % 2 ? 0 : 1]!;
   return {
     name: 'heavy fight',
-    init(g) { all = g.world.query(Fighter, Health); n = 0; g.ps.level = level; },
+    init(g) { all = g.world.query(Fighter, Health); n = 0; g.ps.level = level; who = deadAt(g.run.area); },
     step(g) {
       let alive = 0;
       for (let i = 0; i < all.count; i++) { const e = all.ids[i]!; if (e !== g.player && !g.world.has(e, Corpse)) alive++; }

@@ -10,7 +10,8 @@
  *
  * What they do is asked where it happens: player/state.ts for numbers of hers, the kits for their skills, keepsakes.ts for prices.
  */
-import { CLASS_KNACK_IDS, COLUMN_FROM, FORGET, knack, KNACK_COLUMN, KNACK_COUNT, KNACK_MOST, SHARED_KNACK_IDS, SHARED_KNACKS, TRADE_YEARS as Y, type KnackId } from './data/trade.ts';
+import { SITTING } from './data/nights.ts';
+import { CLASS_KNACK_IDS, COLUMN_FROM, FORGET, KNACK, Knack, knack, KNACK_COLUMN, KNACK_COUNT, KNACK_MOST, SHARED_KNACK_IDS, SHARED_KNACKS, TRADE_YEARS as Y, type KnackId } from './data/trade.ts';
 import type { Game } from './game.ts';
 import { CLASS_KEYS, NpcId } from './ids.ts';
 import { refreshStats } from './player/state.ts';
@@ -90,3 +91,8 @@ export function honestKnacks(said: readonly number[], earned: number, given: num
   const fair = spent <= pointsFor(earned, given) && [1, 2].every((c) => !n.some((v, i) => v > 0 && KNACK_COLUMN[i] === c) || before(c) >= COLUMN_FROM[c]!);
   return fair ? n : n.map(() => 0);
 }
+
+/** How many stubs of candle a sitting begins with for whoever has these knacks: One in the Pocket gives another. */
+export const stubsWith = (knacks: ArrayLike<number>) => SITTING.stubs + KNACK.pocket.stubs * (knacks[Knack.pocket] ?? 0);
+/** How many places for stubs the interface draws: all there were, and never fewer than still burn. */
+export const stubPlaces = (g: Game) => Math.max(stubsWith(g.home.trade.knacks), g.run.stubs);

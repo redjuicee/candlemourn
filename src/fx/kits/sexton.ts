@@ -5,6 +5,7 @@ import { Fighter, Health, Model, Transform, Zone } from '../../game/components.t
 import { FILL, GRAVE, LYCH, SPADEFUL, STONE, UNDER } from '../../game/data/sexton.ts';
 import type { Game } from '../../game/game.ts';
 import { ModelId, SkillId } from '../../game/ids.ts';
+import { clearOf } from '../../world/build.ts';
 import { A, type Swing } from '../arcs.ts';
 import { D } from '../decals.ts';
 import type { Fx } from '../index.ts';
@@ -80,6 +81,9 @@ function dugUp(fx: Fx, x: number, y: number, z: number, r: number, chips: number
   p.ring(soil, 10 + r * 5, x, y + 0.18, z, r * 0.8, 1.7 + r * 0.4, 0.5, 1 + r * 0.12); p.ring(crumb, 12 + r * 5, x, y + 0.15, z, r * 0.7, 1.6, up);
   fx.solids.chips(EARTH, 0, chips, x, y + 0.15, z, y, 0, 0, 1.2 + r, up, 0.17, 2.4);
 }
+
+/** The one all round him, as wide as it can open without a lamp, a desk or a bench left standing on nothing: worked out once for each. */
+const wide = { x: NaN, z: NaN, r: 0 };
 
 /** A hole: black to its edge, earth and turf round it. `k` 0 to 1 as it opens and shuts. */
 function pit(fx: Fx, x: number, y: number, z: number, r: number, k: number, seed: number) {
@@ -172,12 +176,17 @@ export const sexton: KitFx = {
   },
 
   patch(fx, g, e, x, y, z, age, left) {
-    void g;
     const p = fx.parts, r = Zone.radius[e]!, id = (e * 0.137) % 1;
     if (Zone.skill[e] === SkillId.GoUnder) { pit(fx, x, y, z, r * 0.62, smooth(0, 0.08, age) * smooth(0, 0.4, left), id); return; }
     const big = Zone.skill[e] === SkillId.FillIn, k = smooth(0, big ? 0.12 : GRAVE.opening, age) * smooth(0, GRAVE.closing, left);
+    if (big) {
+      if (wide.x !== x || wide.z !== z) { wide.x = x; wide.z = z; wide.r = Math.max(UNDER.hole, clearOf(g.dungeon.solids, x, z, r)); }
+      // Where it can't open the floor is broken all the same, as far as it reaches.
+      if (wide.r < r) { fx.decals.push(D.Dark, x, y, z, r * 1.3 * k, 0, 1, 0, BLACK, 0, 0.62 * k, 0); fx.decals.push(D.Scorch, x, y, z, r * 1.08 * k, 0, 1, 0, BLACK, 0.01, 0.8 * k, 0.2, id); }
+      pit(fx, x, y, z, wide.r, k, id);
+      return;
+    }
     pit(fx, x, y, z, r, k, id);
-    if (big) return;
     // Clods and turf on the rim.
     for (let i = 0; i < CLODS; i++) {
       const u = (i * 0.618 + id) % 1, a = (i / CLODS) * TAU + id * 6 + u * 0.35, c = Math.cos(a), s = Math.sin(a), d = r * (1.02 + 0.09 * u) * k, w = (0.15 + 0.13 * u) * k;

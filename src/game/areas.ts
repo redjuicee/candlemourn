@@ -3,7 +3,7 @@ import type { ConditionId } from './data/nights.ts';
 import { AREA_COUNT, AreaId } from './ids.ts';
 
 /** Places that are built. The board and the stair speak of no other. */
-export const BUILT: readonly AreaId[] = [AreaId.Abbey, AreaId.Weir];
+export const BUILT: readonly AreaId[] = [AreaId.Abbey, AreaId.Weir, AreaId.Field];
 /** Whether one may go there: the abbey always, each other once the candle before it has been put out. */
 export const areaOpen = (candles: readonly number[], area: number) => BUILT.includes(area as AreaId) && (area === 0 || candles[area - 1]! > 0);
 /** Open, and nobody has put its candle out yet: the board always has something to say about it. The abbey is where it began. */
@@ -14,6 +14,6 @@ export function areaAfter(area: number, candles: readonly number[]): number {
   return AreaId.Abbey;
 }
 export const nextArea = (g: { readonly run: { readonly area: number }; readonly home: { readonly candles: readonly number[] } }) => areaAfter(g.run.area, g.home.candles);
-/** Conditions that need somebody who only lives in one place: dogs and bell ringers are the abbey's. Every other works everywhere. */
-const ONLY_IN: Partial<Record<ConditionId, AreaId>> = { dogs: AreaId.Abbey, outing: AreaId.Abbey };
+/** Conditions that need somebody who only lives in one place. None does: the dogs went everywhere, and every place has a big one of its own to go on an outing (`bigOne` in foes.ts). */
+const ONLY_IN: Partial<Record<ConditionId, AreaId>> = {};
 export const happensIn = (id: ConditionId, area: number) => ONLY_IN[id] === undefined || ONLY_IN[id] === area;

@@ -1,11 +1,11 @@
 /**
  * A page for the ear and for the ruler.
  *
- * Open /src/audio/listen.html and press things: every sound, every state of the music, a crowded fight.
+ * Open /src/audio/listen.html and press things: every sound, every state of the music, a crowded fight. ?area=1 is the Weir, ?area=2 the Long Field.
  * `window.measure(spec)` renders the same through the whole mix faster than real time and returns a WAV
  * (base64) with its figures.
  */
-import { PLACES, SkillId, type Place } from '../game/ids.ts';
+import { AREA_PLACES, ModelId, modelsFor, SkillId, type Place } from '../game/ids.ts';
 import { DEFAULTS } from '../ui/settings.ts';
 import { Rng } from '../core/math.ts';
 import { Bank, RATE } from './bank.ts';
@@ -14,8 +14,10 @@ import { flatDungeon, flatNav } from '../../test/harness.ts';
 import { Ev } from '../core/events.ts';
 import { Benchmark } from '../engine/benchmark.ts';
 import type { View } from '../engine/view.ts';
-import { Fighter, Transform } from '../game/components.ts';
-import { spawnOsmer } from '../game/enemies/osmer.ts';
+import { Corpse, Fighter, Health, Transform } from '../game/components.ts';
+import { spawnEnemy, wake } from '../game/enemies/index.ts';
+import { spawnBoss } from '../game/enemies/keepers.ts';
+import type { System } from '../game/game.ts';
 import { Simulation } from '../game/run.ts';
 import { newGame } from '../game/state.ts';
 import { arenaSystems } from '../game/systems.ts';
@@ -24,10 +26,13 @@ import { Group, soundId } from './mixer.ts';
 import type { MusicState } from './music.ts';
 import { SOUND_NAMES, SOUNDS, type SoundName, type SoundSpec } from './sounds.ts';
 
-const bank = new Bank(), say = document.getElementById('say')!;
+/** One page is one place, like a night: only its own sounds are baked. */
+const area = Number(new URLSearchParams(location.search).get('area')) || 0, there = modelsFor(area), HALL: Place = AREA_PLACES[area]![4]!, KEEP: Place = AREA_PLACES[area]![6]!;
+const bank = new Bank({ area, abbeys: there.includes(ModelId.TallowedA) || there.includes(ModelId.Osmer), cls: 0 }), say = document.getElementById('say')!;
+const [FIRST, , , SECOND, , WAY] = AREA_PLACES[area]!;
 const STATES: [string, MusicState, Place, number][] = [
-  ['Walking, the stair', 'walk', 'stair', 0], ['Walking, the belfry', 'walk', 'belfry', 0], ['A small fight', 'fight', 'pouring', 0.45], ['Sixty of them', 'fight', 'names', 1], ['The ninth stair', 'stair', 'ninth', 0],
-  ['Osmer, one', 'boss1', 'keeping', 0], ['Osmer, two', 'boss2', 'keeping', 0], ['Osmer, three', 'boss3', 'keeping', 0], ['The song', 'song', 'keeping', 0], ['The Late House', 'home', 'house', 0]];
+  ['Walking, where one comes in', 'walk', FIRST!, 0], ['Walking, the second hall', 'walk', SECOND!, 0], ['A small fight', 'fight', HALL, 0.45], ['Sixty of them', 'fight', HALL, 1], ['The last way', 'stair', WAY!, 0],
+  ['The keeper, one', 'boss1', KEEP, 0], ['The keeper, two', 'boss2', KEEP, 0], ['The keeper, three', 'boss3', KEEP, 0], ['The song', 'song', KEEP, 0], ['The Late House', 'home', 'house', 0]];
 
 /** Sixty of the dead and every skill at once, or near enough. Called sixty times a second. */
 function crowd(s: SoundStage, rng: Rng, dt: number) {
@@ -41,7 +46,7 @@ interface Spec { kind: 'music' | 'fight' | 'sound' | 'room'; state?: MusicState;
 async function measure(q: Spec) {
   const rate = 44100, ctx = new OfflineAudioContext(2, Math.ceil(q.seconds * rate), rate), s = new SoundStage(ctx, bank), rng = new Rng(4), vol = (q.volume ?? 1) * DEFAULTS.volMaster;
   s.mixer.volume(Group.Sound, DEFAULTS.volSound * vol, 0.001); s.mixer.volume(Group.Music, DEFAULTS.volMusic * vol, 0.001); s.mixer.volume(Group.Room, DEFAULTS.volRoom * vol, 0.001); s.mixer.volume(Group.Voice, DEFAULTS.volVoice * vol, 0.001); s.mixer.volume(Group.Warn, DEFAULTS.volSound * vol, 0.001);
-  s.enter(q.place ?? 'names'); if (q.kind === 'music' || q.kind === 'fight') { s.music.set(q.state ?? 'fight'); s.music.heat = q.heat ?? 1; }
+  s.enter(q.place ?? HALL); if (q.kind === 'music' || q.kind === 'fight') { s.music.set(q.state ?? 'fight'); s.music.heat = q.heat ?? 1; }
   if (q.kind === 'sound') s.mixer.play(soundId(q.name!), 1, 1, 0, 18000, 0.05);
   let peakVoices = 0; const every = 128 * 6 / rate, frame = () => { s.music.tick(ctx.currentTime); if (q.kind !== 'sound') s.ambience(every); if (q.kind === 'fight') for (let i = 0; i < 1; i++) crowd(s, rng, every); peakVoices = Math.max(peakVoices, s.mixer.busy()); };
   frame();
@@ -61,26 +66,39 @@ async function render(ctx: OfflineAudioContext) {
 }
 
 interface FightSpec { seconds: number; crowd?: number; boss?: boolean; /** With all of docs/NIGHTS.md in it. */ odd?: boolean; phase?: number; /** Only these are heard; every other one is still played, so that nothing else changes. */ only?: SoundName[]; /** Everything but these. */ but?: SoundName[]; dry?: boolean }
+/** The dead of a place outside the abbey, as many as asked for, in the shares of the abbey's fight. */
+function theirs(size: number): System {
+  const [a, thrower, big] = area === 1 ? [ModelId.Drowned, ModelId.Eelwife, ModelId.Lockman] : [ModelId.Gleaner, ModelId.Crowman, ModelId.Mower]; let n = 0;
+  return { name: 'their fight', init(g) { n = 0; g.ps.level = 5; }, step(g) {
+    const q = g.world.query(Fighter, Health); let alive = 0; for (let i = 0; i < q.count; i++) if (q.ids[i] !== g.player && !g.world.has(q.ids[i]!, Corpse)) alive++;
+    for (let k = 0; k < (g.tick < 3 ? size : 3) && alive < size; k++, alive++, n++) { const t = n * 2.399, d = g.tick < 3 ? 2.5 + Math.sqrt(n) * 1.05 : 9.5, e = spawnEnemy(g, n % 14 === 7 ? big! : n % 7 === 3 ? thrower! : a!, g.dungeon.start.x + Math.cos(t) * d, g.dungeon.start.z + Math.sin(t) * d, t + Math.PI, -1, 'idle', 5); if (e >= 0) wake(g, e, 0); }
+  } };
+}
 /**
  * A real fight, not a guess at one: the whole simulation with the player of the speed test, heard through
  * the same presenter the game uses. The same spec always gives the same fight, so two renders can be compared.
  */
 async function fight(q: FightSpec) {
-  const rate = 44100, ctx = new OfflineAudioContext(2, Math.ceil(q.seconds * rate), rate), d = flatDungeon(), g = newGame(d, flatNav(d), 5), sim = new Simulation(g, arenaSystems(q.boss ? [] : q.odd ? [heavyFight(q.crowd ?? 20), oddNight()] : [heavyFight(q.crowd ?? 20)])), drive = new Benchmark(), ears = new Sound();
+  const rate = 44100, ctx = new OfflineAudioContext(2, Math.ceil(q.seconds * rate), rate), d = flatDungeon(), g = newGame(d, flatNav(d), 5);
+  g.run.area = area;
+  // Half of the floor is under water at the Weir, so that both kinds of step are in it.
+  if (area === 1) d.water = new Uint8Array(d.w * d.h).map((_, i) => (i % d.w < d.w / 2 ? 2 : 0));
+  const sim = new Simulation(g, arenaSystems(q.boss ? [] : area > 0 && !there.includes(ModelId.TallowedA) ? [theirs(q.crowd ?? 20)] : q.odd ? [heavyFight(q.crowd ?? 20), oddNight()] : [heavyFight(q.crowd ?? 20)])), drive = new Benchmark(), ears = new Sound();
   sim.init();
   if (g.player >= 0) { Transform.x[g.player] = d.start.x; Transform.z[g.player] = d.start.z; }
-  g.level.place = q.boss ? 'keeping' : 'names';
-  if (q.boss) g.level.boss = g.world.ref(spawnOsmer(g, 20, 14));
+  g.level.place = q.boss ? KEEP : HALL;
+  if (q.boss) g.level.boss = g.world.ref(spawnBoss(g, 20, 14));
   const stage = ears.offline(ctx, bank, g), m = stage.mixer, play = m.play.bind(m), only = q.only && new Set(q.only.map(soundId)), but = q.but && new Set(q.but.map(soundId));
   if (only || but) {
     m.play = (id, ...rest) => { const v = play(id, ...rest); if (v && (only ? !only.has(id) : but!.has(id))) { v.gain.gain.cancelScheduledValues(0); v.gain.gain.setValueAtTime(0, ctx.currentTime); } return v; };
     if (only) { m.volume(Group.Music, 0, 0.0001); m.volume(Group.Room, 0, 0.0001); }
   }
   const view = { focusX: 0, focusZ: 0 } as unknown as View, news = g.events.reader(), log: { t: number; type: string; what: number; kind: number; w: number; x: number; z: number }[] = [], names = Object.entries(Ev), at = new Map(names.map(([k, v]) => [v as number, k]));
-  let steps = 0, peak = 0;
+  let steps = 0, peak = 0; const share = [1, 1, 0.6, 0.3][q.phase ?? 1]!;
   const frame = () => {
     // Osmer is a long fight, so the player of the speed test may not finish him: he is kept whole.
     if (q.boss) { drive.drive(g); if (g.input.pressed || g.input.held) { g.input.aimX = Transform.x[g.world.deref(g.level.boss)] ?? 20; g.input.aimZ = Transform.z[g.world.deref(g.level.boss)] ?? 14; } } else drive.drive(g);
+    if (q.boss && q.phase && steps > 170) { const e = g.world.deref(g.level.boss), top = Health.max[e]! * share; Health.hp[e] = g.level.bossPhase < q.phase ? Math.min(Health.hp[e]!, top) : Math.max(Health.hp[e]!, top); }
     sim.step(1 / 60); view.focusX = Transform.x[g.player]!; view.focusZ = Transform.z[g.player]!;
     while (news.next()) { const e = g.events, i = news.i; if (e.type[i] === Ev.Telegraph || e.type[i] === Ev.Impact || e.type[i] === Ev.Hit || e.type[i] === Ev.Cast) log.push({ t: ctx.currentTime, type: at.get(e.type[i]!) ?? '', what: e.type[i] === Ev.Telegraph ? e.b[i]! : e.c[i]!, kind: e.type[i] === Ev.Telegraph ? e.c[i]! : e.a[i]!, w: e.w[i]!, x: e.x[i]! - view.focusX, z: e.z[i]! - view.focusZ }); }
     ears.frame(view, g, 1, 1 / 60); peak = Math.max(peak, m.busy()); steps++;
@@ -107,11 +125,11 @@ async function visit(q: { music?: boolean }) {
 const t0 = performance.now();
 void bank.fill((p) => { say.textContent = `Baking, ${Math.round(p * 100)}%`; }).then(() => {
   say.textContent = `${SOUND_NAMES.length} sounds, ${(bank.bytes / 1e6).toFixed(0)} MB, baked in ${((performance.now() - t0) / 1000).toFixed(1)} s. Nobody has listened to these yet: press one.`;
-  Object.assign(window, { measure, fight, visit, baked: performance.now() - t0, failed: bank.failed });
+  Object.assign(window, { measure, fight, visit, area, places: AREA_PLACES[area], names: SOUND_NAMES.filter((_, i) => bank.sounds[i]!.length), baked: performance.now() - t0, failed: bank.failed });
   let live: SoundStage | null = null, crowdOn = false; const rng = new Rng(3);
   const stage = () => {
     if (live) return live;
-    const ctx = new AudioContext({ sampleRate: RATE }), t = performance.now(); live = new SoundStage(ctx, bank); console.log('stage ms', performance.now() - t); live.enter('names'); let last = performance.now();
+    const ctx = new AudioContext({ sampleRate: RATE }), t = performance.now(); live = new SoundStage(ctx, bank); console.log('stage ms', performance.now() - t); live.enter(HALL); let last = performance.now();
     const loop = (now: number) => { const dt = Math.min(0.1, (now - last) / 1000); last = now; live!.music.tick(ctx.currentTime); live!.ambience(dt); if (crowdOn) crowd(live!, rng, dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
     return live;
   };
@@ -119,6 +137,6 @@ void bank.fill((p) => { say.textContent = `Baking, ${Math.round(p * 100)}%`; }).
   const music = document.getElementById('music')!, all = document.getElementById('list')!;
   for (const [text, state, place, heat] of STATES) button(music, text, () => { const s = stage(); s.enter(place); s.music.set('none'); s.music.heat = heat; s.music.set(state); });
   button(music, 'Quiet', () => stage().music.set('none')); button(music, 'Crowded fight, on and off', () => { stage(); crowdOn = !crowdOn; });
-  for (const p of PLACES) button(music, `Air: ${p}`, () => stage().enter(p));
-  for (const n of SOUND_NAMES) button(all, n, () => { const s: SoundSpec = SOUNDS[n], v = stage().mixer.play(soundId(n)); if (s.loop && v) setTimeout(() => live!.mixer.release(v), 3000); });
+  for (const p of [...AREA_PLACES[area]!, 'house'] as Place[]) button(music, `Air: ${p}`, () => stage().enter(p));
+  for (const n of SOUND_NAMES) if (bank.sounds[SOUND_NAMES.indexOf(n)]!.length) button(all, n, () => { const s: SoundSpec = SOUNDS[n], v = stage().mixer.play(soundId(n)); if (s.loop && v) setTimeout(() => live!.mixer.release(v), 3000); });
 });

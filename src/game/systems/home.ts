@@ -11,7 +11,8 @@ import { Anim, Brain, Doorway, Fighter, Folk, Health, Model, Motion, Status, Tra
 import { S } from '../enemies/mind.ts';
 import { Button, type Game, type System } from '../game.ts';
 import { Clip, ModelId, NpcId, Side, UiSound } from '../ids.ts';
-import { P, resetPlayerState } from '../player/state.ts';
+import { PLAYER } from '../data/skills.ts';
+import { dragged, P, resetPlayerState } from '../player/state.ts';
 import { lampsMend } from '../foes.ts';
 import { fighters } from '../spatial.ts';
 import { onLevelFloor } from './movement.ts';
@@ -81,8 +82,8 @@ export function createHomeSystem(): System {
         g.world.add(e, Transform); g.world.add(e, Doorway);
         Transform.x[e] = Transform.px[e] = d.x; Transform.z[e] = Transform.pz[e] = d.z; Transform.rot[e] = Transform.prot[e] = d.rot; Doorway.index[e] = i;
       }
-      // A later night begins by the fire. In a sitting there is only the next stair.
-      if (g.home.night > 1 && g.run.depth === 0 && g.player >= 0) { g.home.cameBy = -1; g.home.inside = true; put(g, h.mat, 'house'); }
+      // A later night begins by the fire. In a sitting there is only the next stair. The last page, opened again, has the fire behind it, where nobody can come up.
+      if (((g.home.night > 1 && g.run.depth === 0) || g.level.state === 'ended') && g.player >= 0) { g.home.cameBy = -1; g.home.inside = true; put(g, h.mat, 'house'); }
     },
     step(g, dt) {
       const h = g.dungeon.home, { home, level, ps } = g, e = g.player;
@@ -149,6 +150,8 @@ export function createHomeSystem(): System {
   function orders(g: Game) {
     const { input, world } = g;
     if (!(input.held & Button.Move)) held = false;
+    // On the way there, a hand that is dragged off somewhere else, or an end of the way, gives the button back.
+    if (held && !(input.pressed & Button.Move) && (toPerson > 0 || toDoor > 0) && (P.balked || dragged(g, PLAYER.dragged))) { held = false; toPerson = toDoor = 0; }
     const at = input.hover ? world.deref(input.hover) : -1;
     if (!(input.pressed & Button.Move)) {
       // Walking with the button down, and the pointer comes to rest on an open door: that is where she is going.
@@ -156,7 +159,7 @@ export function createHomeSystem(): System {
       else if (input.held & Button.Move && !held) toDoor = 0;
       return;
     }
-    toPerson = toDoor = 0;
+    toPerson = toDoor = 0; held = false;
     if (at < 0) return;
     if (world.has(at, Folk)) { toPerson = Folk.npc[at]!; held = true; }
     else if (world.has(at, Doorway) && Doorway.index[at] === COATS) { if (g.home.inside) { toPerson = AT_COATS; held = true; } }

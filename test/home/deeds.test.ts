@@ -55,13 +55,20 @@ test('a night, from the first stair to the candle: a few are done by it, more ar
 
 test('what each kind of pay is: pennies, a point, something cherished for the cupboard, a kindness from now on', () => {
   const n = night(savedNight(3), 5), { g } = n; n.run(6); const { register } = g.home, purse = g.ps.pennies;
-  count(g, 'kill.tallowed_a', 60); count(g, 'kill.tallowed_b', 45); n.run(6); assert.ok(done(g, 'tallowed') && !done(g, 'tallowed.2')); assert.equal(g.ps.pennies, purse + 80);
+  count(g, 'kill.tallowed_a', 60); count(g, 'kill.tallowed_b', 45); n.run(6); assert.ok(done(g, 'tallowed') && !done(g, 'tallowed.2')); assert.equal(g.ps.pennies, purse + 40);
   const pts = points(g).all; count(g, 'pennies', 10_000); n.run(6); assert.ok(done(g, 'pennies') && done(g, 'pennies.2')); assert.equal(points(g).all, pts + 1);
   assert.equal(g.ps.stash.length, 0); count(g, 'kill.tollman', 50); n.run(6); assert.equal(g.ps.stash.length, 1); const it = g.ps.stash[0]!; assert.equal(it.rarity, Rarity.Cherished); assert.equal(register.counts[FOUND_COUNTS[it.base]!], 1);
   // No room anywhere: it lies in the bundle, and nothing else is lost.
   while (g.ps.stash.length < g.ps.stashMax) g.ps.stash.push(thing(g, 0)); while (g.ps.bag.length < g.ps.bagMax) g.ps.bag.push(thing(g, 1));
   g.home.longest = 5; n.run(6); assert.ok(done(g, 'deepest.2')); assert.equal(g.home.bundle?.items.length, 1);
   assert.equal(kindOpen(g, Kind.dog), false); count(g, 'kill.wickhound', 40); n.run(6); assert.equal(kindOpen(g, Kind.dog), true);
+});
+
+test('the first steps are pocket money: what the first two nights can bring by deeds is less than what one of them earns; the late ones pay', () => {
+  const early = DEEDS.filter((d) => d.step === 0 && typeof d.pay === 'number'), late = DEEDS.filter((d) => d.step > 0 && typeof d.pay === 'number'), mean = (l: typeof early) => l.reduce((n, d) => n + (d.pay as number), 0) / l.length;
+  assert.ok(mean(early) < 160, `${mean(early)}`); assert.ok(mean(late) > 400, `${mean(late)}`);
+  const n = night(null, 5), { g } = n; n.run(0.5); for (let i = 0; i < 3; i++) n.light(i); n.candle(); n.run(1);
+  const got = DEEDS.reduce((a, d) => a + (typeof d.pay === 'number' && done(g, d.id) ? d.pay : 0), 0); assert.ok(got > 100 && got < 600, `${got} pennies from deeds in a first night`);
 });
 
 test('a kindness that waits for a deed is on no dish until then, and the rest are plenty', () => {

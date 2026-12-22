@@ -1,7 +1,7 @@
 import { nextArea } from '../game/areas.ts';
 import { SaveTrouble, type Game } from '../game/game.ts';
 import { canChangeHere, changedSave, changeHere } from '../game/coats.ts';
-import { deeper, goingOn, nextNight, nobodyYet, readSave, SAVE_KEY, SAVE_VERSION, SPARE_KEY, taken, toSave, versionOf, type Save } from '../game/save.ts';
+import { deeper, goingOn, nextNight, nobodyYet, opened, readSave, SAVE_KEY, SAVE_VERSION, SPARE_KEY, taken, toSave, versionOf, type Save } from '../game/save.ts';
 
 /**
  * Where a night is kept between visits: one text in this browser's own storage, and beside it the last one that could be
@@ -25,8 +25,8 @@ export function asksWho(kept: Save | null): boolean {
   try { return localStorage.getItem(ASKED) !== '1'; } catch { return true; }
 }
 
-const parse = (s: Save | null) => s && goingOn(s);
-/** What there is, or null. A night that was finished and not followed by another is followed now. */
+const parse = (s: Save | null) => s && opened(s);
+/** What there is, or null. A night that was finished and not followed by another comes back on its last page. */
 export function load(fresh: boolean): Save | null {
   try {
     const text = loaded = localStorage.getItem(SAVE_KEY);

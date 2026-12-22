@@ -23,12 +23,12 @@ import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform 
 import { damage, slow, spawnFighter, stun } from '../damage.ts';
 import { DROPS } from '../data/items.ts';
 import { Condition, KINDNESS as K, KINDNESS_COUNT, KINDNESS_MOST, Kind, kindFor, PAY_IDS, SHARED_KINDNESSES } from '../data/nights.ts';
-import { isBoss } from '../data/skills.ts';
+import { isBoss, PLAYER } from '../data/skills.ts';
 import { Mind, S } from '../enemies/mind.ts';
 import { Button, type Game, type Offer, type System } from '../game.ts';
 import { Bar, ClassId, ModelId, Side, SkillId, UiSound } from '../ids.ts';
 import { guard, hers } from '../player/boons.ts';
-import { fireMul, kit, P, refreshStats } from '../player/state.ts';
+import { dragged, fireMul, kit, P, refreshStats } from '../player/state.ts';
 import { kindOpen } from '../register.ts';
 import { fighters } from '../spatial.ts';
 import { addZone, collectCircle, hits, strike } from './combat.ts';
@@ -185,6 +185,8 @@ function dishes(g: Game, dt: number) {
 
   if (wanted >= 0) { const w = wanted; wanted = -1; if (w < o.length) { take(g, w); return; } }
   if (input.pressed & Button.Move) {
+    // Let go and pressed again within one step: the hand is hers again all the same.
+    if (held) P.led = false;
     toKind = -1; held = false;
     // Not in a fight: a blow aimed at somebody who stands beside a dish is not a choice.
     if (P.target === 0 && P.loot === 0 && g.world.deref(input.hover) < 0 && quiet(g, x, z, D.peace + 1)) {
@@ -193,7 +195,7 @@ function dishes(g: Game, dt: number) {
       if (best >= 0) { toKind = o[best]!.kind; toBy = o[best]!.by; held = true; }
     }
   }
-  if (held && !(input.held & Button.Move)) { held = false; P.led = false; }
+  if (held && (!(input.held & Button.Move) || (toKind >= 0 && !(input.pressed & Button.Move) && (P.balked || dragged(g, PLAYER.dragged))))) { if (input.held & Button.Move) toKind = -1; held = false; P.led = false; }
   if (toKind >= 0) {
     let i = 0;
     while (i < o.length && (o[i]!.kind !== toKind || o[i]!.by !== toBy)) i++;

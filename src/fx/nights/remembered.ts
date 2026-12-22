@@ -139,7 +139,7 @@ export class Remembered {
   }
   /** Six small flames over the head on a thin band. One after the other comes alight when it is noticed. */
   private crown(e: number, alpha: number) {
-    const fx = this.fx, h = this.h, t = fx.time, k = h[3]!, model = Model.id[e]!, seed = Model.seed[e]!, big = model === ModelId.Tollman ? 1.5 : model === ModelId.Wickhound ? 0.9 : 1, a = Elite.trait[e]!, b = Elite.trait2[e]!, q = fx.parts.q, w = fx.arcs.q;
+    const fx = this.fx, h = this.h, t = fx.time, k = h[3]!, model = Model.id[e]!, seed = Model.seed[e]!, big = model === ModelId.Tollman || model === ModelId.Lockman ? 1.5 : model === ModelId.Wickhound ? 0.9 : 1, a = Elite.trait[e]!, b = Elite.trait2[e]!, q = fx.parts.q, w = fx.arcs.q;
     anchorTo(e, Bone.Flame, h, alpha);
     const cx = (h[8] = at[0]!), cz = (h[10] = at[2]!), top = (h[9] = at[1]! + 0.2 * k * big), wide = 0.3 * k * big, spin = t * 0.9 + seed * 6;
     for (let s = 0; s < POINTS; s++) {
@@ -160,7 +160,7 @@ export class Remembered {
 
   /** What each trait shows all the time. */
   private sign(g: Game, e: number, trait: number) {
-    const fx = this.fx, p = fx.parts, share = p.share, h = this.h, x = h[0]!, y = h[1]!, z = h[2]!, k = h[3]!, r = h[4]!, flash = h[5]!, t = fx.time, dt = fx.dt, c = CROWNS[trait]!, seed = Model.seed[e]!, tall = (Model.id[e] === ModelId.Tollman ? 2.3 : Model.id[e] === ModelId.Wickhound ? 0.8 : 1.55) * k;
+    const fx = this.fx, p = fx.parts, share = p.share, h = this.h, x = h[0]!, y = h[1]!, z = h[2]!, k = h[3]!, r = h[4]!, flash = h[5]!, t = fx.time, dt = fx.dt, c = CROWNS[trait]!, seed = Model.seed[e]!, tall = (Model.id[e] === ModelId.Tollman || Model.id[e] === ModelId.Lockman ? 2.3 : Model.id[e] === ModelId.Wickhound ? 0.8 : 1.55) * k;
     switch (trait) {
       case Trait.plates: {
         // Standing round it, edge to edge, dark and glazed, until something heavy lands. Since when they are in pieces, or, below nothing, whole again.

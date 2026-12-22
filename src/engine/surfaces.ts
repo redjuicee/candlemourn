@@ -1,13 +1,11 @@
 import { CompressedArrayTexture, DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, SRGBColorSpace, NoColorSpace, UnsignedByteType, type Texture, type WebGPURenderer } from 'three/webgpu';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { ForPlayer, arrive } from './arrive.ts';
+import { ownTextures } from './files.ts';
 import { Rng, clamp, smooth } from '../core/math.ts';
 
 /** The dungeon's texture arrays: layer order as in docs/ART.md. */
 export interface Surfaces { albedo: Texture; normal: Texture; orm: Texture; generated: boolean }
-
-/** What a place has in layers of its own, behind the eight that all of them share, by AreaId. */
-const OWN: readonly (string | null)[] = [null, 'weir_', 'field_'];
 
 export async function loadSurfaces(renderer: WebGPURenderer, anisotropy: number, area: number): Promise<Surfaces> {
   const ktx = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer as never);
@@ -17,7 +15,7 @@ export async function loadSurfaces(renderer: WebGPURenderer, anisotropy: number,
     return new Promise<Texture>((ok, bad) => (ktx as unknown as { parse(b: ArrayBuffer, ok: (t: Texture) => void, bad: (e: unknown) => void): void }).parse(buf, ok, bad));
   };
   try {
-    const own = OWN[area] ?? null;
+    const own = ownTextures(area); // layers of the place's own, behind the eight that all of them share
     const [albedo, normal, orm] = await Promise.all(['albedo', 'normal', 'orm'].map(async (n) => {
       if (!own) return read(n);
       const [all, more] = await Promise.all([read(n), read(own + n)]);

@@ -91,10 +91,14 @@ export const Ev = {
    * 3 it is pulled in once (dx/dz: which way she goes, v: metres), 4 a blow has gone into it (v: how many more it needs), 5 she is out of it.
    */
   Net: 39,
-  /** Water, or a floor, that somebody comes up through. a: who, c: 0 out of water, 1 out of dry boards, x/y/z, v: size, w: seconds until it is on its feet */
+  /** Water, or a floor, that somebody comes up through. a: who, c: 0 out of water, 1 out of dry boards, 2 out of the standing corn, x/y/z, v: size, w: seconds until it is on its feet */
   Splash: 40,
   /** One of the Drowned. a: who, b: her, c: 1 it takes hold (w: seconds at the most), 0 it has let go; v: how many hold her now; x/z: her */
   Held: 41,
+  /** The birds of a Crowman (game/birds.ts). a: who, c: 0 they go up (x/y/z: from where, v: how far round), 1 they are between her and her light (b: her, x/z: her, v: share of it that is left, w: seconds) */
+  Birds: 42,
+  /** A Gleaner. a: who (-1 when she is gone already), b: the keepsake's Loot entity or -1 for pennies' worth, c: 0 she has got something and runs, 1 it is knocked out of her apron, 2 she puts it down, x/z: where */
+  Gleaned: 43,
   /** Another year in the trade has begun (game/trade.ts). a: she, c: which */
   Year: 48,
   /** A find does what it does (systems/finds.ts), for what is seen and heard. c: Find in game/data/finds.ts, a: who it is done to or she, x/z, v: how far it reaches, 0 for one body */

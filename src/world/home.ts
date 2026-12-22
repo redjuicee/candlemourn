@@ -1,7 +1,7 @@
 import type { Builder } from './build.ts';
 import { MID, SHEET, solidDistance } from './build.ts';
 import { FLOORS, PIECE_ID, SOLID, type Piece } from './kit.ts';
-import { DOOR, LECTERN } from './homespots.ts';
+import { DOOR, LECTERN, NOTICE_BOARD } from './homespots.ts';
 import { Tile, type HomeSpec, type PointSpec } from './types.ts';
 
 /**
@@ -28,6 +28,8 @@ const THINGS: readonly Thing[] = [
   { p: 'rug', x: 4.5, z: 3.0 },
   // The register, where the light of the window and of the fire both fall.
   { p: 'lectern', ...LECTERN },
+  // What people have written to it, where nobody can go out without seeing it.
+  { p: 'notice_board', ...NOTICE_BOARD, scale: 1.1 },
   // Bess, between the window and the door.
   { p: 'shelf_clothes', x: 8.7, z: 0.27 }, { p: 'counter', x: 8.3, z: 2.3 }, { p: 'dress_form', x: 9.75, z: 1.25, rot: 25 }, { p: 'candles_b', x: 9.0, z: 2.25, y: 0.94, scale: 0.6 },
   // Tobit, with his back to the other wall.

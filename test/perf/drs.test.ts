@@ -182,3 +182,11 @@ test('a tier that failed is tried again after a day, then after a week, then aft
   for (const bad of ['', 'null', '7', '{', '{"card":"a","tier":"x","times":1,"until":1e99}']) { kept.set('candlemourn.toomuch.2', bad); assert.equal(remembered('a', 'high', 0), 'high'); }
   delete (globalThis as { localStorage?: unknown }).localStorage;
 });
+test('one late frame in two or three hundred that is not the card\'s doing: not small for minutes', () => {
+  for (const hz of [60, 75]) for (const stray of [0.0033, 0.005, 0.0075]) {
+    const r = play({ hz, timer: false, load: () => 8, seconds: 600, noise: 0.1, stray });
+    assert.ok(blurred(r, 0, 0.9) < 120, `${hz} Hz, ${stray}: under nine tenths for ${blurred(r, 0, 0.9).toFixed(0)} of 600 s`); assert.ok(jumps(r) <= 6);
+  }
+  // Under a real load it is nobody's fault but the card's: tried, and given up after two or three frames.
+  const r = play({ hz: 60, timer: false, load: () => 80, seconds: 300, noise: 0.05, stray: 0.004 }); assert.ok(r.out.filter((f) => f.t > 5 && f.scale > 0.9).length < 60);
+});
