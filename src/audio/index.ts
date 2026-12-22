@@ -283,7 +283,7 @@ export class Sound implements Presenter {
       case Ev.Telegraph: this.warned(m, b, c, x, z, ev.w[i]!); break;
       case Ev.Step: {
         const k = a >= 0 ? Model.id[a]! : 0;
-        if (mine) m.play(this.place === 'house' ? N.footWood : this.place === 'pouring' || this.place === 'keeping' ? N.footWax : N.footStone, 1, 1, c ? 0.05 : -0.05);
+        if (mine) m.play(this.place === 'house' || this.place === 'nets' || this.place === 'race' || this.place === 'landing' ? N.footWood : this.place === 'pouring' || this.place === 'keeping' ? N.footWax : N.footStone, 1, 1, c ? 0.05 : -0.05);
         else if (k === ModelId.Tollman) m.playAt(N.footHeavy, x, z); else if (k === ModelId.Osmer) m.playAt(N.footHeavy, x, z, 0.7, 0.85); else m.playAt(k === ModelId.Wickhound ? N.claws : N.footSoft, x, z, 0.8);
         break;
       }

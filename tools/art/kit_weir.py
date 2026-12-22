@@ -529,7 +529,7 @@ def sluice_gate():
 
 # what grows ------------------------------------------------------------------------------------------------------
 
-def leafstrip(pts, w0, w1, r, dye=GREEN, soot=0.3, two=True, tint=None, half=0):
+def leafstrip(pts, w0, w1, r, dye=GREEN, soot=0.3, two=True, tint=None, half=0, wear=0.0):
     """A ribbon along a path, turned any way; wide in the middle, pointed at the end."""
     pts = A(pts, float)
     n = len(pts)
@@ -542,7 +542,7 @@ def leafstrip(pts, w0, w1, r, dye=GREEN, soot=0.3, two=True, tint=None, half=0):
         v += [q - side * w / 2, q + side * w / 2]
     f = [t for i in range(n - 1) for t in ((2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2))]
     uv = A([(0.1 + 0.05 * (k % 2) + r.random() * 0.01, 0.05 + 0.5 * half + 0.4 * (k // 2) / n) for k in range(2 * n)])
-    kw = dict(uv=uv[A(f)], dye=dye, soot=soot, tint=r.random() if tint is None else tint, wear=0, angle=80)
+    kw = dict(uv=uv[A(f)], dye=dye, soot=soot, tint=r.random() if tint is None else tint, wear=wear, angle=80)
     # Lit as if it stood for a tuft and not a strip: its normals look up and out.
     up = pts[-1] - pts[0]
     out = A([up[0], 0.0, up[2]])
@@ -589,15 +589,19 @@ def willow():
         path = [head + d * 0.25, head + d * R * 0.5 + (0, H * 0.6, 0), head + d * R + (0, H, 0)]
         p.add(tube(path, [0.075, 0.045, 0.02], 4, 'wet', caps=False, soot=0.2))
         tips += [(path[1], d), (path[2], d), ((path[1] + path[2]) / 2, d)]
-    for i in range(84):
+    for i in range(168):                                        # withies: out over the top, then straight down, in tufts with gaps between
         q, d = tips[i % len(tips)]
-        a = math.atan2(d[0], d[2]) + r.uniform(-0.8, 0.8)
+        tuft = i % 7
+        a = math.atan2(d[0], d[2]) + (tuft - 3) * 0.24 + r.uniform(-0.09, 0.09)
         e = A([math.sin(a), 0, math.cos(a)])
-        R, L = r.uniform(0.35, 0.95), r.uniform(1.3, 2.7)
+        R, L = r.uniform(0.35, 1.5), r.uniform(1.5, 3.2)
         s = q + r.uniform(-0.12, 0.12, 3)
-        end = max(0.45, s[1] - L)
-        mid = s + e * R * 0.62 + (0, 0.16, 0)
-        p.add(leafstrip([s, mid, mid + e * R * 0.38 + (0, (end - mid[1]) * 0.5, 0), A([mid[0], 0, mid[2]]) + e * R * 0.42 + (0, end, 0)], 0.05, 0.15, r, dye=GREEN, soot=r.uniform(0.0, 0.35)))
+        end = max(r.uniform(0.15, 0.7), s[1] - L)
+        top = s + e * R * 0.6 + (0, r.uniform(0.15, 0.45), 0)
+        drop = top[1] - end
+        sway = r.uniform(-0.08, 0.08, 3) * A([1, 0, 1])
+        path = [s, top, A([top[0], end + drop * 0.62, top[2]]) + e * R * 0.36 + sway, A([top[0], end + drop * 0.28, top[2]]) + e * R * 0.42 + sway * 1.6, A([top[0], end, top[2]]) + e * R * 0.36 + sway]
+        p.add(leafstrip(path, 0.04, r.uniform(0.09, 0.15), r, dye=MUSTARD if i % 5 == 0 else GREEN, soot=(lambda k: lambda v: np.clip(k + 0.30 - 0.16 * v[:, 1], 0, 0.5))(r.uniform(-0.1, 0.12)), wear=1.0 if i % 5 else 0.15))
     return p
 
 
@@ -610,7 +614,7 @@ def reeds(name, seed, n, heads):
         h, b = r.uniform(0.9, 1.75), r.uniform(0.1, 0.5)
         c = r.uniform(0, 2 * PI)
         d = A([math.sin(c), 0, math.cos(c)])
-        p.add(leafstrip([A([x, -0.25, z]), A([x, h * 0.55, z]) + d * b * 0.25, A([x, h, z]) + d * b], 0.035, 0.065, r, dye=(GREEN if i % 3 else MUSTARD), soot=lambda v: np.clip(0.75 - v[:, 1] * 0.55, 0.1, 0.8)))
+        p.add(leafstrip([A([x, -0.25, z]), A([x, h * 0.55, z]) + d * b * 0.25, A([x, h, z]) + d * b], 0.035, 0.065, r, dye=(GREEN if i % 3 else MUSTARD), soot=lambda v: np.clip(0.75 - v[:, 1] * 0.55, 0.1, 0.8), wear=0.5))
     for i in range(heads):
         a = i * 2.4 + 0.4
         x, z, h = math.sin(a) * 0.2, math.cos(a) * 0.2, r.uniform(1.45, 1.9)
@@ -1056,6 +1060,6 @@ WEIR = [deck_a, deck_b, cobble_a, cobble_b, shingle_a, shingle_b, bed, kerb_ston
         quay_stone, quay_rope, post_tall, post_low, gateway, sluice_gate, willow, reeds_a, reeds_b, punt, hull, net_curtain, net_rack, net_floats, eel_tank, eel_traps, windlass, hatch, ferry_lantern, wall_lantern,
         great_wheel, mill_gear, millstone, sacks, boot_rack, oars, ferry_bell, boy_cap, sluice, washing]
 WEIR_LIMIT = dict(deck_a=120, deck_b=130, cobble_a=140, cobble_b=180, shingle_a=120, shingle_b=180, bed=140, kerb_stone=160, kerb_timber=120, river_wall_a=700, river_wall_b=700, paling_a=500, paling_b=700, log_wall=700,
-                  mill_wall_a=500, mill_wall_b=700, cottage_a=600, cottage_b=900, cottage_c=1200, quay_stone=500, quay_rope=500, post_tall=400, post_low=300, gateway=900, sluice_gate=600, willow=1700, reeds_a=300, reeds_b=360,
+                  mill_wall_a=500, mill_wall_b=700, cottage_a=600, cottage_b=900, cottage_c=1200, quay_stone=500, quay_rope=500, post_tall=400, post_low=300, gateway=900, sluice_gate=600, willow=3400, reeds_a=300, reeds_b=360,
                   punt=700, hull=900, net_curtain=1500, net_rack=900, net_floats=900, eel_tank=900, eel_traps=900, windlass=900, hatch=300, ferry_lantern=400, wall_lantern=300, great_wheel=3000, mill_gear=900, millstone=300,
                   sacks=700, boot_rack=900, oars=250, ferry_bell=500, boy_cap=200, sluice=600, washing=400)

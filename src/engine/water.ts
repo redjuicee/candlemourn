@@ -88,22 +88,22 @@ export class Water {
       const x: N = p.xz.toVar(), bank: N = texture(this.shore, x.div(vec2(d.w, d.h))).toVar();
       // How near the edge is: close by, and within a stride.
       const near: N = mix(bank.x, bank.z, river).toVar(), wide: N = mix(bank.y, bank.w, river).toVar();
-      const s1: N = texture(small, x.mul(0.105).add(vec2(t.mul(0.011), t.mul(0.017)))).xy.sub(0.502);
-      const s2: N = texture(small, vec2(x.y, x.x.negate()).mul(0.24).add(vec2(t.mul(-0.021), t.mul(0.013)))).xy.sub(0.502);
+      const s1: N = texture(small, x.mul(0.19).add(vec2(t.mul(0.011), t.mul(0.017)))).xy.sub(0.502);
+      const s2: N = texture(small, vec2(x.y, x.x.negate()).mul(0.57).add(vec2(t.mul(-0.026), t.mul(0.013)))).xy.sub(0.502);
       const ring: N = texture(this.pond, x.div(POND * STEP)).xy.sub(0.502).mul(smoothstep(11.5, 14.6, max(x.x.sub(this.focus.x).abs(), x.y.sub(this.focus.y).abs())).oneMinus()).toVar();
-      const slope: N = s1.mul(0.34).add(s2.mul(0.22)).mul(mix(float(0.72), float(1.15), river)).add(ring.mul(STEEP * 2)).toVar();
+      const slope: N = s1.mul(0.25).add(s2.mul(0.18)).mul(mix(float(0.62), float(1), river)).add(ring.mul(STEEP * 2)).toVar();
       const n: N = vec3(slope.x.negate(), 1, slope.y.negate()).toVar(); n.divAssign(length(n));
       const V: N = cameraPosition.sub(p).toVar(); V.divAssign(max(length(V), 0.01));
       const nv: N = saturate(dot(n, V)).toVar(), gloss: N = nv.oneMinus().pow2().toVar(); gloss.assign(gloss.mul(gloss).mul(0.75).add(0.05));
       // The sky in it: nearly black overhead, bottle green low down, and the moon behind thin cloud.
       const R: N = reflect(V.negate(), n).toVar(), to: N = saturate(dot(R, vec3(...unit(MOON)))).toVar(), to8: N = to.pow(20).toVar();
       const cloud: N = sin(R.x.mul(9).add(R.z.mul(5))).mul(sin(R.z.mul(11).sub(R.x.mul(4)))).mul(0.25).add(0.75);
-      const heaven: N = mix(vec3(0.20, 0.40, 0.36), vec3(0.055, 0.10, 0.13), saturate(R.y)).mul(cloud).add(vec3(0.55, 0.85, 0.80).mul(to8.mul(1.6))).add(vec3(0.85, 1.0, 0.92).mul(to.pow(420)).mul(60)).toVar();
+      const heaven: N = mix(vec3(0.16, 0.40, 0.33), vec3(0.035, 0.085, 0.085), saturate(R.y)).mul(cloud).add(vec3(0.42, 0.80, 0.68).mul(to8.mul(1.3))).add(vec3(0.86, 1.0, 0.86).mul(to.pow(700)).mul(17)).toVar();
       const inMoon: N = sky.opening(p).toVar(), fade: N = smoothstep(6, 22, length(x.sub(sky.focus))).oneMinus().mul(0.55).add(0.45);
       // Walls and banks stand in it upside down: a dark hem along every edge.
       const hem: N = smoothstep(0.1, 0.62, wide).mul(mix(float(0.45), float(0.8), river)).oneMinus().toVar();
-      const shine: N = heaven.mul(gloss).mul(hem).mul(inMoon.mul(1.5).add(0.75)).mul(fade).toVar();
-      const inside: N = vec3(0.10, 0.17, 0.17).mul(fade).mul(sky.night).mul(0.42).add(vec3(0.62, 0.86, 1.0).mul(inMoon).mul(1.5)).toVar();
+      const shine: N = heaven.mul(gloss).mul(hem).mul(inMoon.mul(1.1).add(0.8)).mul(fade).toVar();
+      const inside: N = vec3(0.10, 0.17, 0.17).mul(fade).mul(sky.night).mul(0.42).add(vec3(0.62, 0.95, 0.85).mul(inMoon).mul(0.55)).toVar();
       v.lights.forEach(p, { characters: true }, (l: N, light: N) => {
         const L: N = l.div(max(length(l), 0.02)).toVar(), H: N = L.add(V).toVar(); H.divAssign(max(length(H), 0.01));
         const nh: N = saturate(dot(n, H)).toVar(), k: N = nh.pow(90).toVar();
