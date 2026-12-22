@@ -126,14 +126,14 @@ def sexton():
     shoulder = dict(C=H((-.21, -.16, .30), (-.36, .44, -.82), (-.9, -.2, .3), -.36), gR=-.36, aL=(.31, -.38, .10))
     C.append(bent(m['walk'], stoop, shoulder, W)); C.append(bent(m['run'], dict(hips=(0, .01, 0), spine=(5, 0, 0), chest=(7, 0, 0), head=(-8, 0, 0)), dict(C=H((-.30, -.30, .10), (-.30, .20, -.93), (-.85, -.3, .2), -.15), gR=-.15), W * .5))
     C.append(chop(m['reap1'], .52, W, -.04, -.12, -.66, -.06, -.06)); C.append(chop(m['reap2'], .52, W, -.04, -.12, -.66, -.06, -.06))
-    dig = stance(gR=-.20, gL=-.44, ebR=(-.85, -.3, -.3), ebL=(.85, -.3, -.3)); D = lambda y, z, lean=.06, x=-.13: H((x, y - .16, z), (.0, -1, lean), (-1, 0, 0), -.20)
+    dig = stance(gR=-.20, gL=-.44, ebR=(-.85, -.3, -.3), ebL=(.85, -.3, -.3)); D = lambda y, z, lean=.06, x=-.13, side=.10: H((x, y - .16, z), norm(V(side, -1, lean)), (-1, -side, 0), -.20)   # `side`: the handle leans out past the brim of the hat
     def driven(name, T, tail, c=None):
         c = T * .4; return Clip(name, T, [
-            (0, {**dig, **B((-.02, -.08, .02), (10, -8, 0), (12, -4, 0), (14, -4, 0), (-2, 4, 0), (-8, 6, 0)), 'fL': (.16, 0, .24, 0, 12), 'fR': (-.19, 0, -.16, 0, -24), 'W': D(1.36, .46, .06, -.20)}),
-            (c * .55, dict(**B((-.02, .03, .0), (-4, -6, 0), (-4, -3, 0), (-6, -3, 0), (2, 4, 0), (4, 5, 0)), fL=(.10, .34, .34, 6, 4), W=D(1.60, .47, .10, -.17))),
-            (c, dict(**B((0, -.17, .16), (24, 0, 0), (17, 0, 0), (17, 0, 0), (-4, 0, 0), (-14, 0, 0)), fL=(.02, .13, .52, 0, 2), fR=(-.18, 0, -.18, 34, -18), W=D(1.17, .52, .04)))] + tail(T, c), contact=c)
-    ready = lambda T: (T, {**B((-.02, -.09, .03), (11, -8, 0), (12, -4, 0), (14, -4, 0), (-2, 4, 0), (-10, 6, 0)), 'fL': (.17, 0, .26, 0, 12), 'fR': (-.19, 0, -.16, 6, -24), 'W': D(1.34, .46, .06, -.20)})
-    C.append(driven('reap3', .72, lambda T, c: [(c + .05, dict(hips=(0, -.20, .17), W=D(1.15, .52, .04))), (c + .18, dict(hips=(0, -.18, .16))), ready(T)]))
+            (0, {**dig, **B((-.02, -.08, .0), (4, -8, 0), (7, -4, 0), (8, -4, 0), (-4, 4, 0), (-14, 6, 0)), 'fL': (.16, 0, .24, 0, 12), 'fR': (-.19, 0, -.16, 0, -24), 'W': D(1.36, .52, -.16, -.17, .16)}),
+            (c * .55, dict(**B((-.02, .03, .0), (-4, -6, 0), (-4, -3, 0), (-6, -3, 0), (2, 4, 0), (4, 5, 0)), fL=(.10, .34, .34, 6, 4), W=D(1.60, .50, -.10, -.16, .16))),
+            (c, dict(**B((0, -.21, .10), (17, 0, 0), (13, 0, 0), (13, 0, 0), (-8, 0, 0), (-24, 0, 0)), fL=(.02, .13, .52, 0, 2), fR=(-.18, 0, -.18, 34, -18), W=D(1.17, .60, -.10)))] + tail(T, c), contact=c)
+    ready = lambda T: (T, {**B((-.02, -.09, .0), (4, -8, 0), (7, -4, 0), (8, -4, 0), (-4, 4, 0), (-14, 6, 0)), 'fL': (.17, 0, .26, 0, 12), 'fR': (-.19, 0, -.16, 6, -24), 'W': D(1.34, .52, -.16, -.17, .16)})
+    C.append(driven('reap3', .72, lambda T, c: [(c + .05, dict(hips=(0, -.20, .17), W=D(1.15, .60, -.10))), (c + .18, dict(hips=(0, -.18, .16))), ready(T)]))
     # Spadeful: under it, and away
     sc = stance(gR=.02, gL=-.42, ebR=(-.8, -.45, -.1), ebL=(.8, .1, -.4)); X = (-1, 0, 0)
     C.append(Clip('lance', .60, [
@@ -144,7 +144,7 @@ def sexton():
         (.32, dict(**B((.04, -.05, .19), (3, 20, 0), (-2, 12, 0), (-5, 14, 0), (0, -12, 0), (2, -14, 0)), W=H((.03, 1.38, .50), (.20, .62, .76), X, .02))),
         (.60, dict(**B((-.01, -.09, .06), (11, -6, 0), (10, -3, 0), (12, -4, 0), (-2, 6, 0), (-8, 8, 0)), fL=(.17, 0, .30, 0, 10), fR=(-.19, 0, -.18, 6, -28), W=H((-.18, .98, .32), (-.04, -.05, 1), X, .02)))], contact=.24))
     # Open Grave: in to the shoulder, and the floor comes up on the blade
-    C.append(driven('censer', .85, lambda T, c: [(c + .06, dict(hips=(0, -.21, .17), W=D(1.12, .52, .04))), (c + .22, dict(**B((-.01, -.24, -.02), (26, -6, 0), (15, -4, 0), (12, -5, 0), (-6, 4, 0), (-10, 6, 0)), fL=(.17, 0, .40, 0, 10), fR=(-.19, 0, -.18, 0, -24), W=H((-.14, .74, .34), (0, -.42, .91), X, -.30), gR=-.30)), (c + .34, dict(**B((-.02, -.13, .0), (12, -10, 0), (8, -6, 0), (6, -8, 0)), W=H((-.18, 1.00, .36), (-.10, -.05, 1), X, -.30))), ready(T)]))
+    C.append(driven('censer', .85, lambda T, c: [(c + .06, dict(hips=(0, -.21, .17), W=D(1.12, .60, -.10))), (c + .22, dict(**B((-.01, -.24, -.02), (26, -6, 0), (15, -4, 0), (12, -5, 0), (-6, 4, 0), (-10, 6, 0)), fL=(.17, 0, .40, 0, 10), fR=(-.19, 0, -.18, 0, -24), W=H((-.14, .74, .34), (0, -.42, .91), X, -.30), gR=-.30)), (c + .34, dict(**B((-.02, -.13, .0), (12, -10, 0), (8, -6, 0), (6, -8, 0)), W=H((-.18, 1.00, .36), (-.10, -.05, 1), X, -.30))), ready(T)]))
     # Headstone: hauled up out of the ground with one hand
     side = dict(W=H((-.40, 1.10, .22), (.0, -1, .02), (-.9, 0, .4), -.36), gR=-.36, lw=0)
     C.append(Clip('snuff', .75, [
@@ -176,7 +176,7 @@ def sexton():
 def teller():
     m = hers(); C = []; W = -.02; easy = dict(hips=(0, -.01, 0), chest=(-2, 0, 0)); one = dict(lw=0, gR=0., ebR=(-.75, -.6, -.1), ebL=(.75, -.4, -.5), eL=(0, 0, 0)); cane = dict(W=H((-.42, 1.06, .24), (-.22, .96, .10), (-.8, 0, .6), 0.), gR=0.)
     C.append(bent(m['idle'], easy, {**cane, 'aL': (.27, -.34, .20)}, W)); idle = dict(C[0].keys[0][1])
-    C.append(bent(m['walk'], easy, dict(C=H((-.36, -.34, .16), (-.12, .90, .36), (-.7, 0, .7), 0.), gR=0., aL=(.29, -.35, .05)), W)); C.append(bent(m['run'], dict(hips=(0, .03, 0), hipsR=(-3, 0, 0), spine=(-2, 0, 0), chest=(-2, 0, 0)), dict(C=H((-.36, -.32, .02), (-.30, .16, -.94), (-.8, -.3, .3), 0.), gR=0.), W))
+    C.append(bent(m['walk'], {**easy, 'hips': (0, -.03, 0)}, dict(C=H((-.36, -.34, .16), (-.12, .90, .36), (-.7, 0, .7), 0.), gR=0., aL=(.29, -.35, .05)), W)); C.append(bent(m['run'], dict(hips=(0, -.015, 0), hipsR=(-3, 0, 0), spine=(-2, 0, 0), chest=(-2, 0, 0)), dict(C=H((-.36, -.32, .02), (-.30, .16, -.94), (-.8, -.3, .3), 0.), gR=0.), W))
     legs = dict(fL=(.13, 0, .20, 0, 12), fR=(-.15, 0, -.16, 0, -28)); rest = (.27, 1.02, .22)
     C.append(Clip('reap1', .50, [
         (0, {**one, **legs, **B((-.03, -.04, -.02), (2, -22, -2), (3, -10, 2), (0, -14, 2), (0, 14, 0), (2, 20, 0)), 'W': arc(-60, 50, (-.42, 1.12, .06), 1, 0), 'LW': rest}),
@@ -232,7 +232,7 @@ def bidder():
     m = hers(); C = []; W = -.045; prim = dict(hips=(.02, .015, .01), spine=(-3, 0, 0), chest=(-5, 0, 0), neck=(-1, 0, 0), head=(-1, 0, 0)); F = (-.85, 0, .5); st = lambda y=1.18, x=-.44, z=.20, g=.10, d=(-.05, 1, .02): H((x, y, z), d, F, g)
     C.append(bent(m['idle'], prim, dict(W=st(), gR=.10, LW=(.09, 1.02, -.21), ebL=(.95, -.2, -.5), fL=(.13, 0, .05, 0, 18), fR=(-.13, 0, -.03, 0, -18), eL=(0, 0, 60)), 0., scale=dict(hipsR=V(.5, .4, .2), spine=V(.5, .3, .2), chest=V(.5, .3, .2), head=V(1, .4, .3), hips=V(.3, .6, 1)))); C[-1].keys[0][1].pop('aL', None); idle = dict(C[0].keys[0][1])
     up = dict(C=H((-.36, -.20, .24), (-.06, 1, -.02), F, .10), gR=.10)
-    C.append(bent(m['walk'], prim, {**up, 'aL': (.28, -.38, .02)}, W * .5)); C.append(bent(m['run'], dict(hips=(0, .045, 0), hipsR=(-7, 0, 0), spine=(-6, 0, 0), chest=(-7, 0, 0), neck=(4, 0, 0), head=(9, 0, 0)), dict(C=H((-.34, -.24, .22), (-.10, .96, -.26), F, .10), gR=.10), 0.))
+    C.append(bent(m['walk'], {**prim, 'hips': (.02, -.03, .01)}, {**up, 'aL': (.28, -.38, .02)}, W * .5)); C.append(bent(m['run'], dict(hips=(0, -.01, 0), hipsR=(-7, 0, 0), spine=(-6, 0, 0), chest=(-7, 0, 0), neck=(4, 0, 0), head=(9, 0, 0)), dict(C=H((-.34, -.24, .22), (-.10, .96, -.26), F, .10), gR=.10), 0.))
     one = dict(lw=0, gR=.10, ebR=(-.75, -.6, -.1), ebL=(.8, -.4, -.5), eL=(0, 0, 0)); legs = dict(fL=(.12, 0, .16, 0, 12), fR=(-.14, 0, -.14, 0, -24)); hip = (.28, .98, -.08)
     def rap(name, sx, T=.50):
         c = T * .4; return Clip(name, T, [
@@ -243,8 +243,8 @@ def bidder():
     C.append(rap('reap1', 1)); C.append(rap('reap2', -1))
     bar = lambda y, z, tip=.12: H((-.27, y, z), (1, tip, 0), (0, 0, 1), -.28); two = {**one, 'lw': 1, 'gR': -.28, 'gL': .26, 'ebL': (.8, -.5, -.3), 'ebR': (-.8, -.5, -.3)}
     C.append(Clip('reap3', .65, [
-        (0, {**two, **legs, **B((-.01, -.02, 0), (1, -6, 0), (0, -3, 0), (-2, -4, 0), (0, 4, 0), (1, 5, 0)), 'W': bar(1.16, .32, .5)}), (.13, dict(**B((0, -.05, -.10), (-3, -4, 0), (-3, -2, 0), (-6, -3, 0), (2, 3, 0), (4, 4, 0)), fL=(.12, .06, .22, 10, 10), W=bar(1.24, .24, .16))),
-        (.26, dict(**B((0, -.10, .18), (13, 0, 0), (7, 0, 0), (5, 0, 0), (-6, 0, 0), (-10, 0, 0)), fL=(.12, 0, .48, 0, 8), fR=(-.14, 0, -.14, 40, -18), W=bar(1.22, .72, .10))), (.36, dict(hips=(0, -.10, .18), W=bar(1.21, .71, .10))), (.65, dict(**B((-.01, -.02, .04), (3, -5, 0), (1, -3, 0), (-1, -4, 0), (0, 4, 0), (0, 5, 0)), **legs, W=bar(1.14, .36, .5)))], contact=.26))
+        (0, {**two, **legs, **B((-.01, -.02, 0), (1, -6, 0), (0, -3, 0), (-2, -4, 0), (0, 4, 0), (1, 5, 0)), 'W': bar(1.16, .32, .5)}), (.13, dict(**B((0, -.09, -.17), (-7, -10, 0), (-6, -6, 0), (-10, -8, 0), (4, 8, 0), (8, 12, 0)), fL=(.12, .10, .20, 14, 10), fR=(-.14, 0, -.20, 0, -26), W=bar(1.30, .17, .20))),
+        (.26, dict(**B((0, -.15, .24), (19, 2, 0), (9, 1, 0), (6, 2, 0), (-9, 0, 0), (-14, 0, 0)), fL=(.12, 0, .56, 0, 8), fR=(-.14, 0, -.16, 48, -18), W=bar(1.20, .82, .06))), (.33, dict(hips=(0, -.16, .25), W=bar(1.18, .83, .05))), (.44, dict(hips=(0, -.13, .20), W=bar(1.18, .74, .10))), (.65, dict(**B((-.01, -.02, .04), (3, -5, 0), (1, -3, 0), (-1, -4, 0), (0, 4, 0), (0, 5, 0)), **legs, W=bar(1.14, .36, .5)))], contact=.26))
     # Ask: the bow, and the open hand
     C.append(Clip('lance', .75, [
         (0, idle), (.12, dict(**B((0, .02, -.02), (-3, 0, 0), (-4, 0, 0), (-6, 0, 0), (0, 0, 0), (2, 0, 0)), LW=(.20, 1.36, .34), ebL=(.95, .0, -.1), eL=(0, 0, 0))),
@@ -278,10 +278,10 @@ TIMES = dict(ringer=dict(reap1=(.60, .24), reap2=(.60, .24), reap3=(.85, .34), l
              teller=dict(reap1=(.42, .15), reap2=(.42, .15), reap3=(.62, .24), lance=(.45, .20), censer=(.55, .30), snuff=(.55, .26), vigil=(.55, .28), dawnfall=(1.1, .55)),
              bidder=dict(reap1=(.46, .18), reap2=(.46, .18), reap3=(.68, .30), lance=(.55, .30), censer=(.50, .20), snuff=(.45, .20), vigil=(.65, .30), dawnfall=(1.1, .60)))
 # As fast as the feet push at rate 1, and as fast as the game takes them (player.ts: walking at 1.6 m/s, running at the hero's own speed).
-STRIDE = dict(walk=1.39, run=5.); PACE = dict(ringer=5.05, sexton=5.2, teller=5.4, bidder=5.4)
+STRIDE = dict(walk=1.39, run=5.); PACE = dict(ringer=5.05, sexton=5.2, teller=5.4, bidder=5.4); SIZE = dict(teller=.97, bidder=1.08)   # and how much larger the whole body is made afterwards (heroes.py)
 def timed(who, c):
     if c.name in STRIDE:   # quicker steps and not longer ones, so that a foot on the floor stays where it is
-        k = (1.6 if c.name == 'walk' else PACE[who]) / STRIDE[c.name]; f0 = c.func; c.func = lambda t, P: f0(t * k, P) or P; c.keys = [(t / k, p) for t, p in c.keys]; c.length /= k; return c
+        k = (1.6 if c.name == 'walk' else PACE[who]) / STRIDE[c.name] / SIZE.get(who, 1.); f0 = c.func; c.func = lambda t, P: f0(t * k, P) or P; c.keys = [(t / k, p) for t, p in c.keys]; c.length /= k; return c
     if c.name not in TIMES[who]: return c
     L, k = TIMES[who][c.name]; f = lambda t: t / c.contact * k if t <= c.contact else k + (t - c.contact) / (c.length - c.contact) * (L - k)
     c.keys = [(f(t), p) for t, p in c.keys]; c.length, c.contact = L, k

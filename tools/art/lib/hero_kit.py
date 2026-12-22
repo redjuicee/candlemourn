@@ -95,7 +95,7 @@ def fist(b):
 
 def both(parts): return [q for p in parts for q in (p, p.mirrored())]
 
-def cape(b, col, sx=1., sz=1., length=1., top=0., trim=None, rows=8, cols=36, seed=31, fold=1., ragged=.10, inner=.25, th_=.014, dag=0, lining=None, z0=0., painted=.48):
+def cape(b, col, sx=1., sz=1., length=1., top=0., trim=None, rows=8, cols=36, seed=31, fold=1., ragged=.10, inner=.25, th_=.014, dag=0, lining=None, z0=0., painted=.48, band=.86):
     """A short cape round the shoulders. dag > 0 cuts the hem into that many points."""
     P = np.zeros((rows, cols, 3)); th = np.arange(cols) / cols * 2 * pi; tat = noise(np.stack([np.cos(th) * 3.1, np.sin(th) * 3.1, 0 * th + seed], 1), 1.6, 9); s_, c_ = np.sin(th), np.cos(th)
     for i in range(rows):
@@ -106,7 +106,7 @@ def cape(b, col, sx=1., sz=1., length=1., top=0., trim=None, rows=8, cols=36, se
         k = 1 + fold * (.075 * np.sin(th * 9 + 1.0) + .03 * np.sin(th * 15)) * smooth(.3, 1, t); P[i] = np.stack([np.sign(s_) * np.abs(s_) ** .88 * X * k, y, np.sign(c_) * np.abs(c_) ** .92 * Z * k - .012 + z0], 1)
     p = rg.sheet(P[::-1], th_, closed=True, deg=75); cloth(p, col, seed, inner=inner); e = 1 - p.uv[:, 1]; p.shade(lerp(1.10, .62, smooth(.35, 1, e))); th_v = p.uv[:, 0] * 2 * pi; p.shade(1 + painted * np.sin(th_v * 9 + 1.0) * smooth(.25, .8, e) + .18 * np.sin(th_v * 15) * smooth(.4, 1, e))
     if lining is not None: p.mix(lining * .5, p.uv[:, 2] > .5)
-    if trim is not None: p.mix(trim, smooth(.86, .92, e) * .85 * (p.uv[:, 2] < .5))
+    if trim is not None: p.mix(trim, smooth(band, band + .06, e) * .85 * (p.uv[:, 2] < .5))
     x = p.v[:, 0]; a = smooth(.15 + b.dx * .6, .32 + b.dx, np.abs(x)) * .86; return p.skin_top2(['chest', 'armL', 'armR'], np.stack([1 - a, a * (x > 0), a * (x <= 0)], 1))
 
 def roll(y, r, h, col, sq=.82, sag=.035, seed=60, n=22, rr=6, z=-.005, bias=.3, sway=.018):

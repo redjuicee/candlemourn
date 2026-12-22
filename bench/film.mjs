@@ -19,7 +19,7 @@ try {
       async ready() { g.input.aimX = T.x[e]; g.input.aimZ = T.z[e]; g.input.held = 0; g.input.pressed = 1; for (let i = 0; i < 20; i++) await cm.tick(false, false); C.Health.hp[e] = C.Health.max[e]; g.input.held = g.input.pressed = 0; g.ps.flame = g.ps.flameMax; g.ps.unlocked.fill(1); g.ps.cooldown.fill(0); g.ps.chrism = 3; g.ps.dead = false; g.ps.dark = 0;
         T.x[e] = T.px[e] = home[0]; T.z[e] = T.pz[e] = home[1]; T.rot[e] = T.prot[e] = face; this.aim(2.4); cm.rig.snap(home[0], home[1]); for (let k = 0; k < 2; k++) { T.x[e] = T.px[e] = home[0]; T.z[e] = T.pz[e] = home[1]; T.rot[e] = T.prot[e] = face; this.aim(2.4); for (let i = 0; i < 70; i++) await cm.tick(false, false); } g.ps.flame = g.ps.flameMax; T.rot[e] = T.prot[e] = face; },
       aim(d) { g.input.aimX = T.x[e] + Math.sin(face) * d; g.input.aimZ = T.z[e] + Math.cos(face) * d; },
-      async go(s) { for (let i = 0; i < Math.round(s * 60); i++) await cm.tick(false, false); await cm.advance(0); return [cm.T.x[e], window.candlemourn.components.Anim.clip[e], window.candlemourn.components.Anim.time[e]]; },
+      async go(s) { const n = Math.max(1, Math.round(s * 60)); for (let i = 0; i < n; i++) await cm.tick(false, i === n - 1); return [cm.T.x[e], window.candlemourn.components.Anim.clip[e], window.candlemourn.components.Anim.time[e]]; },
       press(b) { g.input.pressed = b; g.input.held = b; }, let(b) { g.input.held &= ~b; }, g, C, T, e, cm,
     };
   }, [+opt('fov', 13), face]);
