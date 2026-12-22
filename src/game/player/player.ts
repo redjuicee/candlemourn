@@ -8,8 +8,9 @@ import { clamp, damp, turn } from '../../core/math.ts';
 import { play } from '../anim.ts';
 import { Fighter, Health, Loot, Model, Motion, Status, Transform } from '../components.ts';
 import { spawnFighter } from '../damage.ts';
+import { xpAt } from '../data/enemies.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
-import { CENSER, CHRISM, FLAME, LANTERN, PLAYER, REAP, SNUFF, WICKSTEP, XP, XP_PER_LEVEL } from '../data/skills.ts';
+import { CENSER, CHRISM, FLAME, LANTERN, PLAYER, REAP, SNUFF, WICKSTEP } from '../data/skills.ts';
 import { Button, type Game, type System } from '../game.ts';
 import { Clip, ModelId, Side, SkillId } from '../ids.ts';
 import { shake } from '../systems/combat.ts';
@@ -88,7 +89,7 @@ function readNews(g: Game) {
     const i = r.i, type = ev.type[i]!;
     if (type === Ev.Death && ev.a[i]! !== g.player) {
       const model = ev.c[i]!;
-      gainXp(g, Math.round((XP[model] ?? 0) * (1 + XP_PER_LEVEL * Math.max(0, Fighter.level[ev.a[i]!]! - 1))));
+      gainXp(g, xpAt(model, Math.max(1, Fighter.level[ev.a[i]!]!)));
       if (ev.b[i]! === g.player) gainFlame(g, FLAME.finish[model] ?? 0);
     } else if (type === Ev.BrazierLit && ev.c[i]! < 3) {
       // A vigil lamp: the oil is topped up. Arena lamps (3 and up) are not that kind.

@@ -380,16 +380,17 @@ class Fx implements Presenter {
   }
 
   private onTelegraph(g: Game, i: number) {
-    const b = g.events, k = this.wNext, e = b.a[i]!, model = e >= 0 ? Model.id[e]! : 0, shape = b.c[i]!, r = b.v[i]!; this.wNext = (k + 1) % WARNINGS;
+    const b = g.events, k = this.wNext, e = b.a[i]!, shape = b.c[i]!, r = b.v[i]!; this.wNext = (k + 1) % WARNINGS;
     this.wOn[k] = 1; this.wBy[k] = e >= 0 ? g.world.ref(e) : 0; this.wShape[k] = shape; this.wX[k] = b.x[i]!; this.wY[k] = e >= 0 ? Transform.y[e]! : 0; this.wZ[k] = b.z[i]!;
     let dx = b.dx[i]!, dz = b.dz[i]!;
     const l = Math.sqrt(dx * dx + dz * dz);
     if (l > 1e-4) { dx /= l; dz /= l; } else { dx = 0; dz = 1; }
-    // Lines start at the attacker and reach v metres; the event has no width, so it goes by who strikes.
+    // y holds the second size of the shape the damage is measured with: half width, half angle or inner radius.
+    const second = b.y[i]!;
     let len = 0, rad = r;
-    if (shape === TelegraphShape.Line) { rad = model === ModelId.Osmer ? 0.9 : model === ModelId.Tollman ? 0.8 : 0.45; len = r * 0.5; this.wX[k] = b.x[i]! + dx * len; this.wZ[k] = b.z[i]! + dz * len; }
-    else if (shape === TelegraphShape.Cone) len = model === ModelId.Osmer ? 1.35 : model === ModelId.Tollman ? 1.3 : 0.9;
-    else if (shape === TelegraphShape.Ring) len = 0.55;
+    if (shape === TelegraphShape.Line) { rad = second; len = r * 0.5; this.wX[k] = b.x[i]! + dx * len; this.wZ[k] = b.z[i]! + dz * len; }
+    else if (shape === TelegraphShape.Cone) len = second;
+    else if (shape === TelegraphShape.Ring) len = second / Math.max(0.1, r);
     this.wDx[k] = dx; this.wDz[k] = dz; this.wR[k] = rad; this.wLen[k] = len; this.wAge[k] = 0; this.wFor[k] = Math.max(0.1, b.w[i]!); this.wGone[k] = 0;
   }
 
@@ -406,8 +407,8 @@ class Fx implements Presenter {
         case Ev.ProjectileEnd: {
           const e = b.a[i]!;
           if (e < 0) break;
-          const px = x !== 0 || z !== 0 ? x : this.lastX[e]!, pz = x !== 0 || z !== 0 ? z : this.lastZ[e]!, py = this.lastY[e]!;
-          if (b.c[i] === SkillId.Lance && (px !== 0 || pz !== 0)) { this.fireburst(px, py, pz, 0.9); p.burst(R.hotSpark, 10, px, py, pz, 0.05, 3.5, 1.5, -this.lastVx[e]! * 0.12, -this.lastVz[e]! * 0.12); this.lights.flash(px, py, pz, FLAME_HOT, 3.5, 6, 0.25); }
+          const px = x, pz = z, py = b.y[i]!;
+          if (b.c[i] === SkillId.Lance) { this.fireburst(px, py, pz, 0.9); p.burst(R.hotSpark, 10, px, py, pz, 0.05, 3.5, 1.5, -this.lastVx[e]! * 0.12, -this.lastVz[e]! * 0.12); this.lights.flash(px, py, pz, FLAME_HOT, 3.5, 6, 0.25); }
           break;
         }
         case Ev.Step: {

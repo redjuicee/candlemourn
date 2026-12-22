@@ -13,6 +13,8 @@ import type { Profile } from './profiles.ts';
 /** What a player knows about their own skills after a minute with them. Metres. Keep in step with data/skills.ts. */
 export const KNOWS = { reap: 2.3, lance: 11, censer: 3, vigil: 3.2, vigilCast: 7, snuff: 2.4, dawnfall: 7, step: 4.5, censerHold: 1.6 };
 const BODY = 0.45;
+/** Path slot of the test player: 0 is the Mourner's, 5 to 7 belong to the dead. */
+const WAY = 3;
 
 interface Goal { key: string; x: number; z: number; near: number; stay: number }
 
@@ -192,9 +194,10 @@ export class Bot {
     if (stand) { this.held = Button.Move | Button.Stand; return; }
     // Round a corner: walk there rather than into the wall.
     if (d > reach && !clearLine(this.floor, g.dungeon.w, g.dungeon.h, x, z, Transform.x[e]!, Transform.z[e]!, BODY * 0.8)) {
-      this.goal = { key: 'enemy' + ref, x: Transform.x[e]!, z: Transform.z[e]!, near: 1.5, stay: 0 };
-      this.fields.delete(this.goal.key);
-      this.target = 0; this.walk(x, z); this.fields.delete(this.goal.key); this.target = 0; this.targetHp = Health.hp[e]!;
+      const key = 'enemy' + ref;
+      this.goal = { key, x: Transform.x[e]!, z: Transform.z[e]!, near: 1.5, stay: 0 };
+      this.fields.delete(key);
+      this.walk(x, z); this.fields.delete(key); this.target = 0; this.targetHp = Health.hp[e]!;
       return;
     }
     this.held = Button.Move | (this.hover === 0 && d < reach ? Button.Stand : 0);
@@ -298,7 +301,7 @@ export class Bot {
   }
 
   private walk(x: number, z: number) {
-    const { g } = this, q = this.goal, { w, h } = g.dungeon;
+    const { g } = this, q = this.goal;
     this.target = 0; this.hover = 0;
     if (!q) { this.stop(); return; }
     const straight = Math.hypot(q.x - x, q.z - z);
@@ -327,16 +330,15 @@ export class Bot {
       if (/^(loot|chest|words)/.test(q.key) && this.stuckCount % 2 === 0) { this.done.add(q.key); this.goal = null; }
       return;
     }
-    let c = f.cell(x, z);
-    if (f.d[c]! < 0) c = f.nearestOpen(this.floor, x, z);
+    // The way a person sees at a glance, from the game's own map, a corner at a time.
     let tx = q.x, tz = q.z;
-    if (straight > 9 || !clearLine(this.floor, w, h, x, z, q.x, q.z, BODY)) {
-      tx = (c % w) + 0.5; tz = ((c / w) | 0) + 0.5;
-      for (let i = 0; i < 10; i++) {
-        const t = f.next(this.floor, c); if (t < 0) break;
-        const nx = (t % w) + 0.5, nz = ((t / w) | 0) + 0.5;
-        if (i > 0 && !clearLine(this.floor, w, h, x, z, nx, nz, BODY)) break;
-        tx = nx; tz = nz; c = t;
+    if (straight > 9 || !g.nav.lineClear(x, z, q.x, q.z, BODY)) {
+      g.nav.requestPath(WAY, x, z, q.x, q.z, BODY);
+      const way = g.nav.path(WAY), c = way.points;
+      if (way.count > 0) {
+        let k = 0;
+        while (k < way.count - 1 && (Math.hypot(c[k * 2]! - x, c[k * 2 + 1]! - z) < 0.5 || g.nav.lineClear(x, z, c[k * 2 + 2]!, c[k * 2 + 3]!, BODY))) k++;
+        tx = c[k * 2]!; tz = c[k * 2 + 1]!;
       }
     }
     this.moveTo(tx, tz);

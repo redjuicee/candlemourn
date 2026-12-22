@@ -22,7 +22,7 @@ export const Ev = {
   Step: 6,
   /** a: loot entity, c: rarity, x/z */
   LootDrop: 7,
-  /** a: loot entity, c: rarity */
+  /** a: loot entity (gone by the time anybody reads this), b: who took it, c: rarity, x/y/z: where it lay */
   LootPickup: 8,
   /** v: amount, x/y/z */
   Heal: 9,

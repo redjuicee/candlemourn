@@ -1,52 +1,42 @@
-/** Builds a simulation to play in: the real game where its parts exist, the stand-in where they do not yet. */
-import { existsSync, readdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import type { DungeonData, Nav } from '../../src/world/types.ts';
+/** Builds a simulation to play in: the real game, or with `pretend` a small stand-in that only tests the test player. */
+import { readFileSync } from 'node:fs';
 import { clipLength } from '../../src/game/anim.ts';
-import type { Game, System } from '../../src/game/game.ts';
+import type { Game } from '../../src/game/game.ts';
+import { CLIPS, MODEL_FILES } from '../../src/game/ids.ts';
 import { Simulation } from '../../src/game/run.ts';
 import { newGame } from '../../src/game/state.ts';
+import { systems } from '../../src/game/systems.ts';
+import { generate } from '../../src/world/gen.ts';
+import { createLocalNav } from '../../src/world/localnav.ts';
+import type { DungeonData } from '../../src/world/types.ts';
 import { gridNav } from './field.ts';
 import { standinDungeon, standinSystems } from './standin.ts';
 
-/** Step order, from docs/ARCHITECTURE.md, with the name each owner exports. */
-const ORDER = [['player', 'playerSystem'], ['enemies', 'enemySystem'], ['boss', 'bossSystem'], ['combat', 'combatSystem'], ['status', 'statusSystem'], ['movement', 'movementSystem'], ['loot', 'lootSystem'], ['level', 'levelSystem'], ['corpses', 'corpseSystem']] as const;
-const SRC = fileURLToPath(new URL('../../src/', import.meta.url));
+const PARTS = ['player', 'enemies', 'boss', 'combat', 'status', 'movement', 'loot', 'level', 'corpses', 'dungeon', 'paths'];
 
 export interface Rig { /** Parts that are the real game's, and parts that are pretend. */ real: string[]; standin: string[]; dungeon(seed: number): DungeonData; make(seed: number, level?: DungeonData): Simulation }
 
-async function modules(...dirs: string[]) {
-  const out: Record<string, unknown>[] = [];
-  for (const dir of dirs) {
-    if (!existsSync(SRC + dir)) continue;
-    const files = dir.endsWith('.ts') ? [''] : readdirSync(SRC + dir, { recursive: true }).map((f) => '/' + String(f)).filter((f) => f.endsWith('.ts') && !/worker|client/.test(f));
-    for (const f of files) out.push(await import(new URL('../../src/' + dir + f, import.meta.url).href));
-  }
-  return out;
+/** Clip lengths as the browser reads them from the models, because the way the dead walk depends on them. */
+function readClips() {
+  interface Gltf { animations?: { name: string; samplers: { input: number }[] }[]; accessors: { max?: number[] }[] }
+  MODEL_FILES.forEach((file, m) => {
+    const b = readFileSync(new URL(`../../public/assets/char/${file}.glb`, import.meta.url)), json = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))) as Gltf;
+    const len = (name: string) => { const a = json.animations?.find((q) => q.name === name); return a ? Math.max(...a.samplers.map((q) => json.accessors[q.input]!.max?.[0] ?? 0)) : 0; };
+    CLIPS.forEach((name, c) => { clipLength[m]![c] = len(name) || len('idle') || 1; });
+  });
 }
 
 export async function loadRig(pretend = false): Promise<Rig> {
-  const real: string[] = [], standin: string[] = [];
-  const mods = pretend ? [] : await modules('game/player', 'game/systems', 'game/enemies', 'game/data');
-  const found: Record<string, System> = {};
-  for (const [name, exp] of ORDER) { const m = mods.find((q) => exp in q); if (m) { found[name] = m[exp] as System; real.push(name); } else standin.push(name); }
-  const world = pretend ? [] : await modules('world/gen.ts', 'world/navcore.ts');
-  const generate = world.map((m) => m['generate'] ?? m['generateDungeon']).find((f) => typeof f === 'function') as ((seed: number) => DungeonData) | undefined;
-  (generate ? real : standin).push('dungeon');
-  const syncNav = world.map((m) => m['createNav'] ?? m['syncNav']).find((f) => typeof f === 'function') as ((d: DungeonData) => Nav) | undefined;
-  (syncNav ? real : standin).push('paths');
-  const clips = mods.map((m) => m['CLIP_LENGTHS']).find(Boolean) as ArrayLike<ArrayLike<number>> | undefined;
-  if (clips) for (let m = 0; m < clips.length; m++) for (let c = 0; c < clips[m]!.length; c++) if (clips[m]![c]! > 0) clipLength[m]![c] = clips[m]![c]!;
-  const dungeon = (seed: number) => (generate ?? standinDungeon)(seed);
+  if (!pretend) readClips();
   let last: Game | null = null;
   return {
-    real, standin, dungeon,
+    real: pretend ? [] : PARTS, standin: pretend ? PARTS : [], dungeon: pretend ? standinDungeon : generate,
     make(seed, level) {
       // Component arrays are shared by every game in the process, so the last one has to be cleared away first.
       last?.world.reset();
-      const d = level ?? dungeon(seed), g = newGame(d, (syncNav ?? gridNav)(d), seed), pretendParts = standinSystems() as Record<string, System>;
+      const d = level ?? (pretend ? standinDungeon : generate)(seed), g = newGame(d, (pretend ? gridNav : createLocalNav)(d), seed);
       last = g;
-      const sim = new Simulation(g, ORDER.map(([name]) => found[name] ?? pretendParts[name]!));
+      const sim = new Simulation(g, pretend ? Object.values(standinSystems()) : systems);
       sim.init();
       return sim;
     },

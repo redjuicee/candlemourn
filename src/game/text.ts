@@ -13,7 +13,6 @@
 // ---------------------------------------------------------------------------------------------
 
 export type PlaceId = 'stair' | 'well' | 'pouring' | 'belfry' | 'names' | 'ninth' | 'keeping';
-export type LampPlaceId = 'pouring' | 'belfry' | 'names';
 export type FinishedKind = 'tallowed' | 'hound' | 'chandler' | 'tollman';
 export type SlotId = 'snuffer' | 'shroud' | 'lantern' | 'ring';
 export type RarityId = 'plain' | 'kept' | 'cherished';
@@ -107,7 +106,6 @@ export const FINISHED: readonly Finished[] = [
   { name: 'Ivy Pellow', line: 'whose good plates were never used', kind: 'tallowed' },
   { name: 'Tace Brindle', line: 'a quiet man, except with the pig', kind: 'tallowed' },
   { name: 'Abel Stroud', line: 'giver of wrong directions, kindly meant', kind: 'tallowed' },
-  { name: 'Kit Marrow', line: 'aged six and three quarters', kind: 'tallowed' },
   { name: 'Hew Dapper', line: 'remembered chiefly for the hat', kind: 'tallowed' },
   { name: 'Rue Candless', line: 'who held her note until the kettle found it', kind: 'tallowed' },
   { name: 'Godwin Shale', line: 'who kept a spare coat by the door', kind: 'tallowed' },
@@ -176,6 +174,14 @@ export const FINISHED: readonly Finished[] = [
 
 /** What is shown at the edge of the screen. FINISHED_SHOWN[i] belongs to FINISHED[i]. */
 export const FINISHED_SHOWN: readonly string[] = FINISHED.map((f) => `${f.name}, ${f.line}. Finished.`);
+
+/** Who belongs together, by index into FINISHED: the same family or the same tie. Two of these are never read out one after the other. */
+export function related(a: number, b: number): boolean {
+  const p = FINISHED[a], q = FINISHED[b];
+  return p !== undefined && q !== undefined && ((p.tie !== undefined && p.tie === q.tie) || FAMILY[a] === FAMILY[b]);
+}
+/** The last word of a name, or nothing in common for dogs and brothers, who have no surname. */
+const FAMILY: readonly string[] = FINISHED.map((f) => (f.kind === 'hound' || f.kind === 'chandler' ? f.name : f.name.slice(f.name.lastIndexOf(' ') + 1)));
 
 /** The end screen reads them back without the last word. It has been said once already. */
 export const FINISHED_READ_BACK: readonly string[] = FINISHED.map((f) => `${f.name}, ${f.line}.`);
@@ -265,12 +271,14 @@ export const INSCRIPTIONS: Readonly<Record<PlaceId, readonly Inscription[]>> = {
     { id: 'names_dog', hand: 'scratched', on: 'wall', lines: ['Good dog.', 'Put here at night, against the rules.'] },
     { id: 'names_room', hand: 'chalk', on: 'wall', lines: ['Leave me the one beside him.', 'I am in no rush, tell him.'] },
     { id: 'names_wrong', hand: 'noticed', on: 'wall', lines: ['One niche gets a fresh candle every night.', 'It was cut for a man of six foot.'] },
+    { id: 'names_kit', hand: 'chalk', on: 'wall', lines: ['Kit Marrow, six and three quarters.', 'The three quarters is to go on.'] },
   ],
   ninth: [
     { id: 'ninth_count', hand: 'chalk', on: 'wall', lines: ['1 2 3 4 5 6 7 8', '1 2 3 4'] },
     { id: 'ninth_step', hand: 'chalk', on: 'wall', lines: ['Mason: take the ninth step out,', 'so that she is right.'] },
     { id: 'ninth_tomorrow', hand: 'scratched', on: 'wall', lines: ['I will put it out tomorrow.', 'I will put it out tomorrow.'] },
     { id: 'ninth_shoes', hand: 'noticed', on: 'wall', lines: ['One pair of shoes, small.', 'Somebody still polishes them.'] },
+    { id: 'ninth_turn', hand: 'scratched', on: 'wall', lines: ['We took turns sitting up with him.', 'I am the last turn.'] },
   ],
   keeping: [
     { id: 'keeping_rule', hand: 'carved', on: 'wall', lines: ['A candle is for sitting beside.', 'When it is low, be kind, and be quick.'] },
@@ -280,12 +288,15 @@ export const INSCRIPTIONS: Readonly<Record<PlaceId, readonly Inscription[]>> = {
   ],
 };
 
-/** What each vigil lamp gives back when it is lit. Word for word from docs/LORE.md. */
-export const LAMP_MEMORIES: Readonly<Record<LampPlaceId, string>> = {
-  pouring: 'She was afraid of the bells, so he had them stopped.',
-  belfry: 'She counted the stairs aloud, and always lost her place at nine.',
-  names: 'She would not stop singing, so they called her Linnet.',
-};
+/**
+ * What the vigil lamps give back, in the order they are lit, whichever hall comes first: the name has to be
+ * the last thing learned. LAMP_MEMORIES[level.lampsLit - 1]. Word for word from docs/LORE.md.
+ */
+export const LAMP_MEMORIES: readonly string[] = [
+  'She was afraid of the bells, so he had them stopped.',
+  'She counted the stairs aloud, and always lost her place at nine.',
+  'She would not stop singing, so they called her Linnet.',
+];
 
 /** What hovering over one of the dead says, by kind. */
 export const DEAD_NAMES: Readonly<Record<FinishedKind, string>> = {
@@ -380,6 +391,8 @@ export const OSMER: Readonly<Record<OsmerMoment, readonly string[]>> = {
   ],
   end: [
     'It is very late. She should have been in bed years ago.',
+    'I sent for you. I remember now.',
+    'It was only to be one night.',
     'Here. You do it. I never could.',
     'Thank you for coming out.',
   ],
@@ -549,6 +562,7 @@ export const OPENING: readonly string[] = [
 export const DEATH_TITLE = 'You went out';
 
 /** One of these under the title. "Get up" is the button. */
+const LAMP_LINE = 'The lamp you lit is still lit. Start from there.';
 export const DEATH_LINES: readonly string[] = [
   'Your lantern did not. Somebody lit it to last.',
   'There is no candle for you here. Up you get.',
@@ -556,7 +570,7 @@ export const DEATH_LINES: readonly string[] = [
   'You are paid until morning.',
   'They stood round you a while, and could not think why.',
   'One of the dogs lay down next to you.',
-  'The lamp you lit is still lit. Start from there.',
+  LAMP_LINE,
   'Nobody here could have said a few words. Better not.',
 ];
 
@@ -722,6 +736,12 @@ export const HINTS = {
 export function pickLine(lines: readonly string[], n: number): string {
   const count = lines.length;
   return count === 0 ? '' : lines[((n % count) + count) % count]!;
+}
+
+/** The line of the nth death. One of them speaks of a lamp, so it waits until one has been lit. */
+export function deathLine(n: number, lampsLit: number): string {
+  const line = pickLine(DEATH_LINES, n);
+  return line === LAMP_LINE && lampsLit <= 0 ? pickLine(DEATH_LINES, n + 1) : line;
 }
 
 /** A keepsake, cherished or not, by id. */

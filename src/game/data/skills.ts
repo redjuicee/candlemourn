@@ -31,10 +31,6 @@ export const PLAYER = {
   hurtShake: 0.08,
 } as const;
 
-/** Experience by ModelId, and how much more each level of the finished one adds. */
-export const XP: readonly number[] = [0, 5, 5, 7, 11, 40, 0];
-export const XP_PER_LEVEL = 0.15;
-
 /** The level at which a skill is learned. */
 export const UNLOCK: Readonly<Record<number, number>> = {
   [SkillId.Reap]: 1, [SkillId.Lance]: 1, [SkillId.Wickstep]: 1, [SkillId.Chrism]: 1,
