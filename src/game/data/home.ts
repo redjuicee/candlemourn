@@ -1,0 +1,60 @@
+/** Every number of the Late House: pennies, trade, the dipping pot, dying and the later nights. docs/HOME.md says why, docs/ECONOMY.md what they do over five nights. */
+import { ITEM_LEVEL } from './items.ts';
+
+/** What each night after the first adds, as a share of the first. The shares add up, they don't multiply. */
+export const NIGHT = {
+  /** The dead: health and damage. */
+  hp: 0.12, damage: 0.1,
+  /** Osmer: health and damage. His health on the first night is OSMER.hp in data/enemies.ts. */
+  osmerHp: 0.1, osmerDamage: 0.1,
+  /** Levels added to what is found and sold. */
+  items: 1,
+  /** The last night that still gets harder. */
+  last: 8,
+} as const;
+/** How many nights' worth of growth this night has: 0 on the first. */
+export const growth = (night: number) => Math.max(0, Math.min(NIGHT.last, night) - 1);
+/** The highest level anything can have. */
+export const TOP_ITEM_LEVEL = ITEM_LEVEL + NIGHT.items * (NIGHT.last - 1);
+
+export const PENNIES = {
+  /** Left by the finished, by ModelId. */
+  dead: [0, 2, 2, 3, 4, 20, 0] as readonly number[],
+  chest: 25, osmer: 150,
+  /** Nobody can carry more. */
+  most: 999_999,
+} as const;
+
+export const TRADE = {
+  /** Pennies for each point of an item's score: what she gets, and what she pays. */
+  sell: 0.5, buy: 5,
+  /** How many sold things wait to be bought back, at the price she was paid. */
+  soldBack: 6,
+  /** What stands on the shelves, by NpcId: one thing for each of these slots. Never cherished. */
+  shelf: [[], [], [0, 1, 4, 5, 6], [3, 7, 2], []] as readonly (readonly number[])[],
+} as const;
+
+/** Sister Maud's pot: making a thing stronger. */
+export const STRENGTHEN = {
+  /** Each step adds this share of its first numbers. */
+  share: 0.08, steps: 5,
+  /** Pennies for step n: first * more ^ (n - 1). Hoods, gloves, boots and brooches cost SLOT_SHARE of it, as they give. */
+  first: 90, more: 1.6,
+} as const;
+
+/** Sister Maud's pot: getting another line in place of one. */
+export const CHANGE = {
+  /** Pennies, and how much more for each time the same thing was changed before. SLOT_SHARE of it for small things. */
+  cost: 120, more: 60,
+} as const;
+
+/**
+ * What going out costs. The one place to change it.
+ * loose: things in the bag. 'drop': they fall in one bundle, to be fetched once; 'lose': gone; 'keep': nothing happens.
+ * worn: the same for what she wears. pennies: share of them that is lost.
+ */
+export const DEATH: { readonly loose: 'keep' | 'drop' | 'lose'; readonly worn: 'keep' | 'drop' | 'lose'; readonly pennies: number; readonly near: number } = {
+  loose: 'drop', worn: 'keep', pennies: 0,
+  /** How near she must come to have her bundle back. */
+  near: 1.6,
+};
