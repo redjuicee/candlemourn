@@ -2,9 +2,9 @@
 
 Plays each build as a player would and writes down what breaks, looks wrong or feels bad. Balance belongs to `test/bot`, code reading to `docs/REVIEW.md`, the owner's brief to `docs/QA-BRIEF.md`.
 
-**Status, 22 December 2026:** five passes. Pass 5 on `a7cdd9c` (round five), in Chrome on a desktop faster than the target laptop, silent from the first moment: every shop with real double clicks, a first night from nothing to the ledger, night two, part of night four with bought things, a second tab, a small window. No crash, no error. Nine of the open findings are settled, both B ones that hurt most (25, 26) among them. What hurts most now: in the biggest crowds the hero and the health ring still drown in fire of their own colour (23). `?bench=heavy` passed four times out of five and `?bench=all` on all three levels.
+**Status, 22 December 2026:** six passes. Pass 6 on `72f83fb` (round six, five classes), in Chrome on a desktop faster than the target laptop, silent from the first moment: each new class from the page that asks who goes in, up to at least its second lamp, every skill of all four in a crowd, the Ringer to the ledger, and going back and forth between classes with things in the bag. No crash, no error, and nothing of anybody's was lost or mixed up. What is new and worth fixing first: the Teller's own honey looks like the wax that hurts her (45). The speed on the screen could **not** be measured this time; the work in each frame was, and no class costs clearly more than the Mourner.
 
-**How it was played.** The player was a script (`test/qa/live.js`) using real mouse and key events. It is a clumsy player: its deaths say little about balance, which is `test/bot`'s. It brought Osmer down to a tenth of his health without help and then fell, so for the ending his health was lowered. In pass 5 the first night was also made easy after the first lamp (she was kept whole and the dead made weak), so it says nothing about difficulty; night four up to the second lamp was played as it is. Sound was off while it played, but in pass 4 the title screen and the speed test were heard: `test/qa/own.js` now takes the sound away before the game loads. So these passes judge pictures, rules and the order of events, not sound or how the controls feel in the hand.
+**How it was played.** The player was a script (`test/qa/live.js`) using real mouse and key events. It is a clumsy player: its deaths say little about balance, which is `test/bot`'s. It brought Osmer down to a tenth of his health without help and then fell, so for the ending his health was lowered. In pass 5 the first night was also made easy after the first lamp (she was kept whole and the dead made weak), so it says nothing about difficulty; night four up to the second lamp was played as it is. In pass 6 the first nights were played as they are, but for the end of the Ringer's last fight, where he was kept whole and Osmer weakened after the script had fallen to him once; the close looks at skills were staged at a lamp with every skill open. Sound was off while it played, but in pass 4 the title screen and the speed test were heard: `test/qa/own.js` now takes the sound away before the game loads. So these passes judge pictures, rules and the order of events, not sound or how the controls feel in the hand.
 
 ## How a test is done
 
@@ -164,14 +164,44 @@ E4 plays the public test page, which `.github/workflows/test-page.yml` rebuilds 
 
 ## Log
 
-Pictures are in the project folder under `candlemourn/shots/qa/`, one folder for each build: `build-14e4927`, `build-cd427dd`, `build-f692d68`, `build-6ae2b04`, `build-a7cdd9c`. The pictures named under Open are from the last, those under Settled from the build of their pass. A crash or a stop would be **A**; there were none.
+Pictures are in the project folder under `candlemourn/shots/qa/`, one folder for each build: `build-14e4927`, `build-cd427dd`, `build-f692d68`, `build-6ae2b04`, `build-a7cdd9c`, `build-72f83fb`. The pictures named under Open are from the last, those under Settled from the build of their pass. A crash or a stop would be **A**; there were none.
+
+### New on `72f83fb`, worst first
+
+| No. | Bad | What is wrong | How to see it, and a likely fix | Picture |
+| --- | --- | --- | --- | --- |
+| 45 | C | The Teller's Honey, which holds the dead and is good to stand behind, and the Chandlers' burning wax, which hurts her, are both patches of brown and amber on the floor. Side by side in a crowd they can't be told apart quickly. `docs/CLASSES.md` keeps the orange of the warnings away from a hero's own marks | Pouring Hall, let a Chandler throw, then W. Make honey clear yellow with a pale edge, as her other rings have | 18, 20 |
+| 46 | C | The Teller and the Bidder were the hardest nights for the script: two deaths before the third lamp, and one with the third lamp still dark after five minutes. The Ringer had none, the Sexton one. One night each, clumsy player: a hint for whoever balances them, no more | See the table below | none |
+| 47 | D | Fill Them In opens a hole wider than the hall's furniture: the lamp and the reading desk hang over black for a moment | Sexton, R beside a lamp. Leave a rim of floor under props, or draw the hole weaker there | 16 |
+| 48 | D | `?scene=arena&class=sexton` brings the Mourner. The speed test does listen to `class`. Only testers meet it | Open the arena | none |
+
+Known, and seen again here: 23 (now also with the Ringer, whose bursting hums turn white over ten bodies, 04), 33, 39.
+
+| First night, same abbey, script playing | Lamps lit after, in seconds | Went out |
+| --- | --- | --- |
+| Ringer | 60, 170, 257 | once, to Osmer |
+| Sexton | 58, 151 (stopped at 251) | 240 s |
+| Teller | 71, 215 (stopped at 296) | 143 s, 235 s |
+| Bidder | 77, 208 (stopped at 317) | 158 s |
+
+**Keeping things apart.** Checked by comparing the save before and after each change, letter for letter.
+
+| What was tried | What happened |
+| --- | --- |
+| Ringer on night two, Sexton by the coats, back from the title page, Bidder, Sexton again | Everybody else's night, bag, worn things, shelves, sold things and bundle unchanged each time |
+| Pennies and cupboard | Shared. A bell put away by the Ringer came out for the Bidder |
+| A bell in the Bidder's bag | She can carry it and not hold it |
+| Two things on the floor when the coat is changed | They go into the bag of the one who leaves |
+| A save from before the classes, Mourner on night two, then the Teller | It is the Mourner's, whole, and still so after the change |
+| Two windows | The second one begins from the newest state of the first; from then on only the second is kept |
 
 ### Open on `a7cdd9c`, worst first
+
+Rechecked on `72f83fb`: 38 is settled. 41 still so for the Mourner; the Bidder's figure is right. The others were not looked at again.
 
 | No. | Bad | What is wrong | How to see it, and a likely fix | Picture |
 | --- | --- | --- | --- | --- |
 | 23 | B | Much better: in red she is found at once in every quiet picture and in small fights. In a crowd of thirty she is lost again, just when it matters: her own Reap, Censer and sparks are orange over red, and a label with a name stands over her. The ring at her feet turns orange-red as health falls, the colour of every warning on the floor, so at 62 of 276 it was one of five orange circles | Night four, second lamp, let them close in. Give the low ring a colour nothing else has (white or pale blue, pulsing), draw it over the fire, and thin her own sparks within a metre of her | 12, 13, 14 |
-| 38 | C | New, what is left of 36. "Start the night again" after the ledger now stays on the same night. But when that repeated night is left, or started again from the pause page, it opens the **next** night, though the page says "If you stop here, the night starts over". `keep.ts`: the word that keeps the night (`SAME`) is used up by the first visit and only written when the night has ended | Finish night one, "Start the night again", go in, Esc, "Start the night again" twice: night two. Reloading does the same. Keep the word in the save instead, until the night is finished again or "Another night" is pressed | 08, 09, 10 |
 | 33 | C | The shop and the name under the map now fit in a window 800 wide and 540 high, but the pause page is worse than before: "Settings" is cut in half and "Start the night again" lies below the edge. The list of keys has one narrow column and grows too tall | Make the window small and press Esc. Hide the list of keys or let the page scroll when it is low | 15, 16 |
 | 39 | C | Hints run on behind the death screen. After her first death with things in the bag, "What was in your bag is lying down there" and "It only waits once" were shown there, unseen, and counted as read | Die with something in the bag and wait 20 seconds before getting up. `Hints.frame` should be hushed while she is out | 05 |
 | 32 | C | `?bench=heavy` failed once in five: 7 of 4,498 frames late, the worst 123 ms, the card and the main thread both had room. All three levels passed in `?bench=all`. This computer was in use, so other work may explain it | See Speed. Again on a quiet computer | none |
@@ -184,8 +214,6 @@ Pictures are in the project folder under `candlemourn/shots/qa/`, one folder for
 | 35 | D | Reloading brings the bundle to her feet at the first stair. Seen again; it may be meant that way | | none |
 | 44 | D | With `?mute`, N says "Sound on." and there is none. Only testers meet it | | none |
 | 21 | D | The speed test may save hints as learned. Not checked again | | none |
-
-Skills opening out of order in the row (2, 4, 3, 5) is known and left out.
 
 **The ten points for the new screen:** settled: 3 (the count sits on the flask), 6 (clicks go through everywhere that was tried, the open map included), 7. Better: 1 (see 22), 2 (the seconds lie over the dimmed picture). Still so: 4 (levels 2, 4, 3, 5 in a row), and see 33 for small windows. Settled in round five: 9 (the night waits while the keepsakes page is open). Not looked at: 5 and 8.
 
@@ -209,6 +237,9 @@ Skills opening out of order in the row (2, 4, 3, 5) is known and left out.
 
 | No. | What was wrong | How it was checked |
 | --- | --- | --- |
+| 38 | A night begun again turned into the next one | From the ledger, from the pause page and after a reload it stays night one, until it is finished or "Another night" is pressed |
+| none | Skills opened out of order in the row | 2, 3, 4, 5 from left to right |
+| none | "I opens your keepsakes" came back again and again | Pressed once, it never came back in the 70 seconds after |
 | 25 | A double click bought two things, paid for two coats, sold the bag | Real double clicks (01, 02, 03): one thing bought, one bought back, one sold, one coat of 90 pennies, and the question before "Sell everything plain" stays until a separate press |
 | 26 | Hints and lines that never showed | Each seen in play: the door, going home, the four people, Maud, the cupboard, pennies, loose things, the bundle, and a door that refuses. Signs over people and doors help as much (04, 06). Not met: a full bag, night two's. See 39 |
 | 27 | "Never lost" stood under the bag | Now "What is in the bag falls where you do." Read in the code |
@@ -246,6 +277,22 @@ Skills opening out of order in the row (2, 4, 3, 5) is known and left out.
 8. **Everything talks in the middle:** place titles, memories, a cherished find, Osmer's bar and his lines all use the top centre. A shop or stash message must join the same queue.
 9. **Pages over a running fight.** The keepsakes page covers half a small window and nothing stops (20). At home that is harmless; in the abbey it is not.
 10. **Keep what works:** it fits 700 and 1280 wide windows, no writing is smaller than 12 px, and a full bag says so.
+
+### Work in a frame on `72f83fb`, tab not in front
+
+The browser gave the tab one frame a second (another window was probably over it), so `?bench` can't judge: three runs with the Bidder said "not a valid measurement", as they should. Instead the same fight was stepped by hand, and each frame timed from its start until the card had finished it. That adds the main thread and the card, which in play work side by side. Milliseconds: middle, 95% under, worst. **This says how much work there is, never whether 60 fps holds, and nothing about the target laptop.**
+
+| | high | medium | low | Draw calls | Triangles, high |
+| --- | --- | --- | --- | --- | --- |
+| Mourner | 12.4, 18.5, 21 | 10.5, 17.2, 25 | 7.9, 9.5, 14 | 91 | 0.91 M |
+| Ringer | 12.6, 18.8, 25 | | | 95 | 0.81 M |
+| Sexton | 12.7, 18.1, 22 | 11.1, 17.7, 26 | 8.5, 10.5, 28 | 98 | 0.91 M |
+| Teller | 9.1, 11.4, 22 | | | 95 | 0.89 M |
+| Bidder, 13 guests at most, 12 on average | 10.6, 13.6, 29 | 10.9, 16.4, 25 | 8.5, 10.3, 17 | 96 | 0.74 M |
+
+The Bidder's line on high was run three times and gave middles of 9.0, 10.6 and 13.1 for exactly the same fight, so differences of that size between classes mean nothing. The main thread alone stayed under 5.3 for 95% of frames with everybody.
+
+**Does the picture stay at half sharpness after a few late frames?** Not for good. With the scale's own code run alone, without card times (as in browsers that give none), three frames of 70 ms bring it down to one half. It is whole again after 7 seconds on a 144 to 164 Hz screen and 24 seconds on a 60 Hz one. In this Chrome, which does give card times, fifteen such frames never moved it.
 
 ### Speed on `a7cdd9c`, tab in front
 
@@ -297,5 +344,7 @@ Low now costs the card three fifths of what high does, against three quarters in
 Loading: 13.8 s the first time this build was opened, 3.9 s after that. About 8.1 MB of files came in after the page itself.
 
 ### Not judged yet
+
+The four new classes past their second or third lamp, but for the Ringer. The speed of any new class on the screen itself. The sounds of round six.
 
 Night three, night four after the second lamp, and later ones. Sound. How it feels in a person's hand. Zoom. Alt with other keys. The cherished effects one by one. Losing the graphics device. Integrated graphics and the target laptop.
