@@ -17,8 +17,8 @@ import { P, rnd, spread, type Spec } from '../particles.ts';
 import { dust, ember, fireSmall, hotSpark, ironSpark, smoke, snuffDown } from '../recipes.ts';
 import { S } from '../solids.ts';
 
-const SILVER: Rgb = [0.95, 1.1, 1.3], EARTH: Rgb = [0.15, 0.095, 0.055], EARTH_DUST: Rgb = [0.42, 0.29, 0.17], CHAFF: Rgb = [0.95, 0.62, 0.26], STRAW: Rgb = [0.62, 0.35, 0.11], PALE_STRAW: Rgb = [0.78, 0.5, 0.2], COAT: Rgb = [0.02, 0.018, 0.02], DARK: Rgb = [0, 0, 0];
-const stalk: Spec = { kind: P.Straw, color: STRAW, life: 1.25, size: 0.27, end: 0.24, gravity: 5.5, drag: 1.7, spin: 9, cover: 1, vary: 0.45, soft: 0.05 };
+const SILVER: Rgb = [0.95, 1.1, 1.3], EARTH: Rgb = [0.15, 0.095, 0.055], EARTH_DUST: Rgb = [0.42, 0.29, 0.17], CHAFF: Rgb = [0.95, 0.62, 0.26], STRAW: Rgb = [0.5, 0.26, 0.07], PALE_STRAW: Rgb = [0.72, 0.43, 0.15], COAT: Rgb = [0.02, 0.018, 0.02], DARK: Rgb = [0, 0, 0];
+const stalk: Spec = { kind: P.Straw, color: STRAW, life: 1.25, size: 0.21, end: 0.19, gravity: 5.5, drag: 1.7, spin: 9, cover: 1, vary: 0.45, soft: 0.05 };
 const bit: Spec = { ...stalk, color: PALE_STRAW, life: 1.5, size: 0.13, end: 0.1, gravity: 2.2, drag: 2.4, wobble: 0.35 };
 const fieldDust: Spec = { ...dust, color: EARTH_DUST, life: 1.35, size: 0.34, end: 1.2, cover: 0.26 };
 /** What hangs in the light there: it glows because the sun is behind it. */
@@ -30,7 +30,7 @@ const bird: Spec = { kind: P.Bird, color: COAT, life: 2.6, size: 0.36, end: 0.3,
 const closeBird: Spec = { ...bird, life: 0.75, size: 0.3, gravity: -0.4, drag: 0.1, wobble: 0.3 };
 
 /** One clean arc for each stroke: so the eye can count them. Right to left, back again, and all the way round. */
-const cut: Swing = { kind: A.Blade, color: SILVER, gain: 1.35, cover: 0.3, from: -1.35, to: 1.35, r0: 0.34, h0: 0.62, r1: 1, h1: 0.4, sweep: 0.16, linger: 0.26, tail: 0.95 };
+const cut: Swing = { kind: A.Blade, color: SILVER, gain: 1.15, cover: 0.3, from: -1.35, to: 1.35, r0: 0.34, h0: 0.62, r1: 1, h1: 0.4, sweep: 0.16, linger: 0.26, tail: 0.95 };
 const back: Swing = { ...cut, from: 1.35, to: -1.35 };
 const round: Swing = { ...cut, gain: 1.7, from: -1.5, to: TAU - 1.5, r0: 0.5, h0: 0.75, h1: 0.5, sweep: 0.34, linger: 0.34, tail: 0.8 };
 const slow: Swing = { ...cut, gain: 1.1, sweep: 0.3, linger: 0.4 };
