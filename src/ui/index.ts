@@ -8,6 +8,7 @@
  *
  * `uiPresenter` is an ordinary Presenter. See shell.ts for what the main loop has to respect.
  */
+import { FINDS_UI } from '../game/words/finds.ts';
 import type { Presenter, View } from '../engine/view.ts';
 import type { Game, Item } from '../game/game.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
@@ -194,7 +195,7 @@ class Interface implements Presenter {
       case Ev.Death: if (a !== g.player && Fighter.side[a] === Side.Dead) this.hints.want('flame'); break;
       case Ev.Alert: this.busy = 2.5; this.notices.endOpening(); this.hints.want('reap'); if (a >= 0 && Model.id[a] === ModelId.Wickhound) this.hints.want('hounds'); break;
       case Ev.LootDrop: this.hints.want('keepsake'); break;
-      case Ev.LootPickup: this.hints.done('keepsake'); this.hints.want('panel'); if (g.ps.bag.length > 0) this.hints.want('loose'); if (c === Rarity.Cherished) this.cherished(g); break;
+      case Ev.LootPickup: this.hints.done('keepsake'); this.hints.want('panel'); if (g.ps.bag.length > 0) this.hints.want('loose'); if (c >= Rarity.Cherished) this.cherished(g); break;
       case Ev.BrazierLit: {
         // 0 to 2 are the vigil lamps; the arena's come after them.
         const l = g.level.bossPhase > 0 ? undefined : g.level.lamps[c];
@@ -219,6 +220,7 @@ class Interface implements Presenter {
         const k = KINDNESSES[KINDNESS_IDS[c]!]; if (!k) break; this.world.took(c); this.notices.say(k.name, k.from, 'kindly'); break;
       }
       case Ev.Remembered: this.names.rich(g, a); break;
+      case Ev.Fond: { const it = g.ps.equipped[e.b[i]!]; if (it) this.notices.say(it.name, FINDS_UI.remembers.replace('#', String(it.count)), 'kindly'); break; } // alloc-ok: once in a hundred of the dead
       case Ev.Stub: if (c > 0) this.notices.say('', NIGHTS_UI.stub[Math.min(2, c - 1)]!, 'aside'); break;
       default: if (type === SPEAK) this.speech.say(c, -1);
     }
@@ -247,7 +249,7 @@ class Interface implements Presenter {
     for (let i = 0; i < h.doors.length; i++) { const d = h.doors[i]!; if (g.level.lamps[i]?.lit && Math.hypot(d.x - x, d.z - z) < 6) { this.hints.want('doorUse'); return; } }
   }
   private announce(it: Item | null | undefined) {
-    if (!it || it.rarity !== Rarity.Cherished || this.told.has(it)) return;
+    if (!it || it.rarity < Rarity.Cherished || this.told.has(it)) return;
     this.told.add(it); this.notices.say(it.name, it.effectText, 'treasure');
   }
   /** An unlit lamp close by calls for its hint. */
