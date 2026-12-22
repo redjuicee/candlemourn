@@ -118,7 +118,7 @@ const SPEAK = (Ev as Record<string, number>)['Speak'];
 // ---- the loop
 const loud = q.has('sound'); if (loud) void audioPresenter.init(fake, g);
 const title = openTitle();
-const start = performance.now(); let last = start, hits = 0, step = 0, frames = 0;
+let start = -1, last = 0, hits = 0, step = 0, frames = 0;
 const hit = (e: number, v: number, f = 0) => events.emit(Ev.Hit, e, g.player, f, Transform.x[e], 1.1, Transform.z[e], v);
 /** Set by the picture script: the page is as it will be. */
 const flags = window as unknown as { ready?: boolean; sandbox?: unknown };
@@ -159,6 +159,7 @@ function act(t: number) {
   }
 }
 function frame(now: number) {
+  if (start < 0) start = last = now;
   const dt = Math.min(0.1, (now - last) / 1000), t = (now - start) / 1000; last = now;
   if (!shell.paused) { g.time += dt; for (let i = 0; i < 64; i++) if (ps.cooldown[i]! > 0) ps.cooldown[i] = Math.max(0, ps.cooldown[i]! - dt); }
   act(t);

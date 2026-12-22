@@ -99,7 +99,7 @@ export class Menu {
     const box = h('span', `choice ${key}`), all = options.map(([value, text]) => {
       const b = h('button', '', text); b.type = 'button';
       b.addEventListener('click', () => { changeSetting(key, value); uiSound(UiSound.Click); });
-      if (key === 'textSize') { b.style.fontSize = `${1.5 + (Number(value) - 0.9) * 2.4}rem`; b.setAttribute('aria-label', `${label} ${Math.round(Number(value) * 100)}`); }
+      if (key === 'textSize') { b.style.fontSize = `${1.65 + (Number(value) - 0.9) * 2.2}rem`; b.setAttribute('aria-label', `${label} ${Math.round(Number(value) * 100)}`); }
       box.append(b); return b;
     });
     const sync = () => all.forEach((b, i) => b.setAttribute('aria-pressed', String(settings[key] === options[i]![0])));
