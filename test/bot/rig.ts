@@ -2,6 +2,7 @@
 import type { DungeonData, Nav } from '../../src/world/types.ts';
 import type { Game, System } from '../../src/game/game.ts';
 import { Simulation } from '../../src/game/run.ts';
+import { newSave } from '../../src/game/save.ts';
 import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
 import { generate } from '../../src/world/gen.ts';
@@ -9,7 +10,7 @@ import { createLocalNav } from '../../src/world/localnav.ts';
 import { gridNav } from './field.ts';
 import { standinDungeon, standinSystems } from './standin.ts';
 
-export interface Rig { pretend: boolean; dungeon(seed: number): DungeonData; nav(d: DungeonData): Nav; make(seed: number, level?: DungeonData): Simulation }
+export interface Rig { pretend: boolean; dungeon(seed: number): DungeonData; nav(d: DungeonData): Nav; make(seed: number, level?: DungeonData, cls?: number): Simulation }
 
 /**
  * Tries other numbers without touching anybody's files: `skills.PLAYER.hp=140`, `enemies.ENEMIES.1.hp=30`. The first word is a file
@@ -30,10 +31,10 @@ export function loadRig(pretend = false): Rig {
   let last: Game | null = null;
   return {
     pretend, dungeon, nav,
-    make(seed, level) {
+    make(seed, level, cls = 0) {
       // Component arrays are shared by every game in the process, so the last one has to be cleared away first.
       last?.world.reset();
-      const d = level ?? dungeon(seed), g = newGame(d, nav(d), seed), list: System[] = pretend ? Object.values(standinSystems()) : systems;
+      const d = level ?? dungeon(seed), g = newGame(d, nav(d), seed, cls > 0 ? newSave(cls) : null), list: System[] = pretend ? Object.values(standinSystems()) : systems;
       last = g;
       const sim = new Simulation(g, list);
       sim.init();

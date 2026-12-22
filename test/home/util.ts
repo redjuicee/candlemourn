@@ -27,7 +27,7 @@ export function home(seed = 7, save: Save | null = null, lampsLit = 0) {
 }
 /** One item of a slot and rarity, from the game's own dice. */
 export function thing(g: Game, slot: number, rarity: number = Rarity.Kept, level = 3): Item {
-  const all = rarity === Rarity.Cherished ? CHERISHED : ITEMS, of = all.filter((b) => slotOf(b) === slot);
+  const all = rarity === Rarity.Cherished ? CHERISHED : ITEMS, of = all.filter((b) => slotOf(b) === slot && (b.for ?? 'mourner') === 'mourner');
   return rollItem(g.rng, of[g.rng.int(0, of.length)]!, rarity, level);
 }
 export const fillWorn = (g: Game) => { for (let s = 0; s < SLOT_COUNT; s++) g.ps.equipped[s] = thing(g, s); };

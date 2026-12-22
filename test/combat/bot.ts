@@ -18,7 +18,7 @@ export interface BotOptions {
 }
 export const ALL = new Set<number>([SkillId.Reap, SkillId.Lance, SkillId.Censer, SkillId.Vigil, SkillId.Snuff, SkillId.Dawnfall, SkillId.Wickstep, SkillId.Chrism]);
 
-const SKILL_BUTTONS = Button.Lance | Button.Censer | Button.Vigil | Button.Snuff | Button.Dawnfall;
+const SKILL_BUTTONS = Button.Second | Button.Q | Button.E | Button.W | Button.R;
 
 interface Warning { x: number; z: number; dx: number; dz: number; size: number; second: number; shape: number; lands: number; seen: number; on: boolean; by: number }
 
@@ -75,7 +75,7 @@ export class Bot {
     if (near < 0) { input.held = 0; return; }
     const hp = Health.hp[p]! / Health.max[p]!, cl = Math.hypot(cx, cz) || 1;
 
-    if (hp < 0.45 && ps.chrism > 0 && this.o.use.has(SkillId.Chrism)) this.press(Button.Chrism, x, z);
+    if (hp < 0.45 && ps.chrism > 0 && this.o.use.has(SkillId.Chrism)) this.press(Button.Drink, x, z);
     // Blows about to land here.
     let threat = 0, ax = 0, az = 0;
     for (const w of this.warnings) {
@@ -87,7 +87,7 @@ export class Bot {
     }
     if (threat > 0) {
       const l = Math.hypot(ax, az) || 1;
-      if ((threat >= 2 || hp < 0.5) && this.o.use.has(SkillId.Wickstep) && ps.stepCharges > 0) { this.press(Button.Wickstep, x + (ax / l) * 6, z + (az / l) * 6); this.awayUntil = g.time + 0.25; return; }
+      if ((threat >= 2 || hp < 0.5) && this.o.use.has(SkillId.Wickstep) && ps.stepCharges > 0) { this.press(Button.Step, x + (ax / l) * 6, z + (az / l) * 6); this.awayUntil = g.time + 0.25; return; }
       if (hp < 0.75 || threat >= 2) { this.press(Button.Move, x + (ax / l) * 4, z + (az / l) * 4); this.awayUntil = g.time + 0.35; return; }
     }
     if (g.time < this.awayUntil) return;
@@ -95,12 +95,12 @@ export class Bot {
     if (close >= 3 && g.rng.chance(0.07)) { const a = g.rng.range(-0.9, 0.9) + Math.atan2(-cx, -cz); this.press(Button.Move, x + Math.sin(a) * 3.5, z + Math.cos(a) * 3.5); this.awayUntil = g.time + g.rng.range(0.35, 0.7); return; }
     if (g.time < this.nextSkill) { this.press(Button.Move, Transform.x[near]!, Transform.z[near]!); return; }
     // Skills, the big ones first, each when it is plainly good.
-    if (mid >= 9 && this.can(SkillId.Dawnfall) && ps.flame > 55) { this.press(Button.Dawnfall, x, z); return; }
-    if (mid >= 4 && this.can(SkillId.Vigil) && ps.flame > 40) { this.press(Button.Vigil, x + cx / cl, z + cz / cl); return; }
-    if (weak >= 0 && this.can(SkillId.Snuff)) { this.press(Button.Snuff, Transform.x[weak]!, Transform.z[weak]!); return; }
-    if (close >= 4 && this.can(SkillId.Censer) && ps.flame > 38) { this.press(Button.Censer, x + cx / cl, z + cz / cl, true); this.hold = g.time + 0.3 + g.rng.next() * 0.9; return; }
-    if (nearGap > 3 && nearGap < 10 && this.can(SkillId.Lance)) { this.press(Button.Lance, Transform.x[near]!, Transform.z[near]!); return; }
-    if (mid >= 4 && this.can(SkillId.Lance) && ps.flame > 62) { this.press(Button.Lance, x + (cx / cl) * 6, z + (cz / cl) * 6); return; }
+    if (mid >= 9 && this.can(SkillId.Dawnfall) && ps.flame > 55) { this.press(Button.R, x, z); return; }
+    if (mid >= 4 && this.can(SkillId.Vigil) && ps.flame > 40) { this.press(Button.E, x + cx / cl, z + cz / cl); return; }
+    if (weak >= 0 && this.can(SkillId.Snuff)) { this.press(Button.W, Transform.x[weak]!, Transform.z[weak]!); return; }
+    if (close >= 4 && this.can(SkillId.Censer) && ps.flame > 38) { this.press(Button.Q, x + cx / cl, z + cz / cl, true); this.hold = g.time + 0.3 + g.rng.next() * 0.9; return; }
+    if (nearGap > 3 && nearGap < 10 && this.can(SkillId.Lance)) { this.press(Button.Second, Transform.x[near]!, Transform.z[near]!); return; }
+    if (mid >= 4 && this.can(SkillId.Lance) && ps.flame > 62) { this.press(Button.Second, x + (cx / cl) * 6, z + (cz / cl) * 6); return; }
     this.press(Button.Move, Transform.x[near]!, Transform.z[near]!);
   }
 }

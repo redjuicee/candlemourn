@@ -4,8 +4,9 @@ import type { PlayerState } from '../game.ts';
 
 export const AFFIX_IDS = ['damage', 'fire', 'health', 'armour', 'speed', 'flameMax', 'flameGain', 'light', 'critical', 'cooldown', 'chrism'] as const satisfies readonly AffixId[];
 export const EFFECT_IDS = ['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho', 'flameOnHurt', 'lampwalk', 'houndsAfraid', 'slowWax', 'lastBreath',
-  'coinTrail', 'sureFoot', 'warmHands', 'lateGuest', 'softTread', 'secondCup', 'openHood', 'borrowedTime'] as const satisfies readonly EffectId[];
-/** The bit of each cherished effect in PlayerState.effects. */
+  'coinTrail', 'sureFoot', 'warmHands', 'lateGuest', 'softTread', 'secondCup', 'openHood', 'borrowedTime',
+  'longHum', 'walkingBell', 'lastToll', 'deepGrave', 'secondStone', 'sharedPlot', 'moreBees', 'newHive', 'winterHoney', 'oneMore', 'warmWelcome', 'longFarewell'] as const satisfies readonly EffectId[];
+/** The bit of each cherished effect in PlayerState.effects. All 32 are taken. */
 export const EffectBit = Object.fromEntries(EFFECT_IDS.map((id, i) => [id, 1 << i])) as Readonly<Record<EffectId, number>>;
 /** Whether the Mourner is wearing something with this effect. */
 export const hasEffect = (ps: PlayerState, bit: number) => (ps.effects & bit) !== 0;

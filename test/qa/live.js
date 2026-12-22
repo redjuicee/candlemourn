@@ -67,8 +67,8 @@ window.Q = { ev: [], err: [], paced: false, gaps: [] };
         if (ps.flame >= 30 && f.d > 3 && i - lance > 40) { Q.down(2); Q.up(2); lance = i; }
         if (ps.unlocked[3] && crowd >= 3 && ps.flame > 35 && spin < 0) { Q.key('KeyQ'); spin = i; }
         if (spin >= 0 && i - spin > 90) { Q.key('KeyQ', true); spin = -1; }
-        if (ps.unlocked[5] && f.d < 2.2 && ps.flame > 25 && i % 50 === 0) Q.tap('KeyE');
-        if (ps.unlocked[4] && crowd >= 4 && ps.flame > 50 && i % 200 === 0) Q.tap('KeyW');
+        if (ps.unlocked[5] && f.d < 2.2 && ps.flame > 25 && i % 50 === 0) Q.tap('KeyW');
+        if (ps.unlocked[4] && crowd >= 4 && ps.flame > 50 && i % 200 === 0) Q.tap('KeyE');
         if (ps.unlocked[6] && crowd >= 6 && ps.flame > 80 && i % 100 === 0) Q.tap('KeyR');
         if (!held) { Q.down(); held = 1; } path = null; return;
       }

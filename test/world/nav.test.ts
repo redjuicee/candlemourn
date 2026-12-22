@@ -18,6 +18,19 @@ const spots = (d: ReturnType<typeof generate>, nav: NavCore, n: number, r: numbe
   return a;
 };
 
+/** A gap between two crates that this body fits in but could never have got into: a click there rightly leads to its edge. */
+const sealed = (nav: NavCore, x: number, z: number, r: number) => {
+  const seen = new Set(['0,0']), next: [number, number][] = [[0, 0]], CELL = 0.05;
+  for (let at = next.pop(); at; at = next.pop()) {
+    if (Math.hypot(at[0], at[1]) * CELL > 1.5) return false;
+    for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const a = at[0] + i, b = at[1] + k, key = `${a},${b}`;
+      if (!seen.has(key) && nav.dist(x + a * CELL, z + b * CELL) >= r - 0.03) { seen.add(key); next.push([a, b]); }
+    }
+  }
+  return true;
+};
+
 test('distances are true to the plan', () => {
   const d = flatDungeon(), nav = new NavCore(d);
   assert.ok(Math.abs(nav.dist(1.6, 20) - 0.6) < 0.01 && nav.dist(20, 20) === 2 && nav.dist(0.5, 20) < 0);
@@ -42,7 +55,7 @@ test('paths: every leg can be walked by that body, they arrive, and they are qui
         assert.ok(c > 0, `seed ${s}: no path`);
         let x = p[i]!, z = p[i + 1]!;
         for (let k = 0; k < c; k++) { const X = nav.points[k * 2]!, Z = nav.points[k * 2 + 1]!; assert.ok(nav.lineClear(x, z, X, Z, r - 0.1), `seed ${s}: leg ${k} of ${c} at r ${r} from ${x},${z} to ${X},${Z}`); x = X; z = Z; }
-        if (r < 1) assert.ok(Math.hypot(x - p[i + 2]!, z - p[i + 3]!) < 0.6, `seed ${s}: stops short by ${Math.hypot(x - p[i + 2]!, z - p[i + 3]!)}`);
+        if (r < 1 && !sealed(nav, p[i + 2]!, p[i + 3]!, r)) assert.ok(Math.hypot(x - p[i + 2]!, z - p[i + 3]!) < 0.6, `seed ${s}: stops short by ${Math.hypot(x - p[i + 2]!, z - p[i + 3]!)}`);
       }
     }
   }

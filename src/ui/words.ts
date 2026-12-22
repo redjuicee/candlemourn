@@ -2,8 +2,9 @@ import type { Game } from '../game/game.ts';
 import { Health, Transform } from '../game/components.ts';
 import { Button } from '../game/game.ts';
 import { HINT, type HintId } from './say.ts';
-import { SkillId, type Place } from '../game/ids.ts';
-import { FINISHED_SHOWN, LAMP_MEMORIES, NIGHT_OPENINGS, OPENING, OSMER, OSMER_IN_ORDER, PLACES, SKILLS, UI, pickLine, type OsmerMoment } from '../game/text.ts';
+import { placeOnBar } from '../game/data/skills.ts';
+import { SKILL_COUNT, type Place } from '../game/ids.ts';
+import { FINISHED_SHOWN, LAMP_MEMORIES, NIGHT_OPENINGS, OPENING, OSMER, OSMER_IN_ORDER, CLASSES, PLACES, UI, pickLine, type OsmerMoment } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay, svg } from './dom.ts';
 import { ICON } from './icons.ts';
 import { readStored, store } from './settings.ts';
@@ -225,18 +226,17 @@ export class Hints {
     }
   }
 }
-const LEARNED: Record<number, keyof typeof SKILLS> = { [SkillId.Censer]: 'censer', [SkillId.Snuff]: 'snuff', [SkillId.Vigil]: 'vigil', [SkillId.Dawnfall]: 'dawnfall' };
-const ON_KEY: Partial<Record<keyof typeof SKILLS, string>> = { censer: 'Q', snuff: 'E', vigil: 'W', dawnfall: 'R' };
+const ON_KEY = ['', '', 'Q', 'W', 'E', 'R', '', ''] as const;
 /** Says so when a skill opens. */
 export class Learning {
-  private readonly had = new Uint8Array(64); private started = false;
+  private readonly had = new Uint8Array(SKILL_COUNT); private started = false;
   frame(g: Game, n: Notices) {
     const u = g.ps.unlocked;
     if (!this.started) { this.started = true; this.had.set(u); return; }
     for (let i = 0; i < u.length; i++) if (u[i] !== this.had[i]) {
       this.had[i] = u[i]!;
-      const id = LEARNED[i];
-      if (u[i] && id) n.say(SKILLS[id].learned ?? SKILLS[id].name, `${SKILLS[id].name}, on ${ON_KEY[id]}. ${SKILLS[id].line}`, 'learned');
+      const at = placeOnBar(i), t = ON_KEY[at] ? CLASSES[g.ps.cls]!.skills[at] : undefined;
+      if (u[i] && t) n.say(t.learned ?? t.name, `${t.name}, on ${ON_KEY[at]}. ${t.line}`, 'learned');
     }
   }
   reset() { this.started = false; }

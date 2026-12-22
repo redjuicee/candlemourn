@@ -85,15 +85,15 @@ export function standinSystems(): Record<'player' | 'enemies' | 'boss' | 'combat
         if (!ps.unlocked[s] || ps.cooldown[s]! > 0 || ps.flame < ps.cost[s]!) { g.events.emit(Ev.Denied, -1, -1, s); return false; }
         ps.flame -= ps.cost[s]!; ps.cooldown[s] = CD[s]!; const i = g.events.emit(Ev.Cast, e, -1, s, x, 1, z); g.events.dx[i] = ax / al; g.events.dz[i] = az / al; attackAt = Math.max(attackAt, g.time + 0.35); return true;
       };
-      if ((input.pressed & Button.Wickstep) && ps.stepCharges > 0) { ps.stepCharges--; stepUntil = g.time + 0.22; stepX = (ax / al) * 20; stepZ = (az / al) * 20; Health.invuln[e] = g.time + 0.25; g.events.emit(Ev.Cast, e, -1, SkillId.Wickstep, x, 1, z); }
+      if ((input.pressed & Button.Step) && ps.stepCharges > 0) { ps.stepCharges--; stepUntil = g.time + 0.22; stepX = (ax / al) * 20; stepZ = (az / al) * 20; Health.invuln[e] = g.time + 0.25; g.events.emit(Ev.Cast, e, -1, SkillId.Wickstep, x, 1, z); }
       if (g.time < stepUntil) { Motion.vx[e] = stepX; Motion.vz[e] = stepZ; return; }
-      if ((input.pressed & Button.Chrism) && ps.chrism > 0 && ps.cooldown[SkillId.Chrism]! <= 0) { ps.chrism--; ps.cooldown[SkillId.Chrism] = 1; Health.hp[e] = Math.min(Health.max[e]!, Health.hp[e]! + 60); g.events.emit(Ev.Cast, e, -1, SkillId.Chrism, x, 1, z); g.events.emit(Ev.Heal, -1, -1, 0, x, 1, z, 60); }
-      if (cast(Button.Lance, SkillId.Lance)) for (let i = 0; i < 12; i++) if (area(g, x + (ax / al) * i, z + (az / al) * i, 0.3, 16 * power)) i += 1;
-      if (cast(Button.Snuff, SkillId.Snuff)) area(g, x + (ax / al) * 1.6, z + (az / al) * 1.6, 1.4, 60 * power, 3);
-      if (cast(Button.Vigil, SkillId.Vigil)) area(g, input.aimX, input.aimZ, 3, 40 * power);
-      if ((input.pressed & Button.Dawnfall) && ps.flame >= 40 && ps.unlocked[SkillId.Dawnfall] && ps.cooldown[SkillId.Dawnfall]! <= 0) { const f = ps.flame; cast(Button.Dawnfall, SkillId.Dawnfall); ps.flame = 0; area(g, x, z, 7, f * 1.6 * power, 6); }
-      if (cast(Button.Censer, SkillId.Censer)) censerUntil = g.time + 1.6;
-      if (g.time < censerUntil && input.held & Button.Censer && ps.flame > 0) { ps.flame = Math.max(0, ps.flame - 14 * dt); if (g.tick % 12 === 0) area(g, x, z, 2.6, 9 * power); }
+      if ((input.pressed & Button.Drink) && ps.chrism > 0 && ps.cooldown[SkillId.Chrism]! <= 0) { ps.chrism--; ps.cooldown[SkillId.Chrism] = 1; Health.hp[e] = Math.min(Health.max[e]!, Health.hp[e]! + 60); g.events.emit(Ev.Cast, e, -1, SkillId.Chrism, x, 1, z); g.events.emit(Ev.Heal, -1, -1, 0, x, 1, z, 60); }
+      if (cast(Button.Second, SkillId.Lance)) for (let i = 0; i < 12; i++) if (area(g, x + (ax / al) * i, z + (az / al) * i, 0.3, 16 * power)) i += 1;
+      if (cast(Button.W, SkillId.Snuff)) area(g, x + (ax / al) * 1.6, z + (az / al) * 1.6, 1.4, 60 * power, 3);
+      if (cast(Button.E, SkillId.Vigil)) area(g, input.aimX, input.aimZ, 3, 40 * power);
+      if ((input.pressed & Button.R) && ps.flame >= 40 && ps.unlocked[SkillId.Dawnfall] && ps.cooldown[SkillId.Dawnfall]! <= 0) { const f = ps.flame; cast(Button.R, SkillId.Dawnfall); ps.flame = 0; area(g, x, z, 7, f * 1.6 * power, 6); }
+      if (cast(Button.Q, SkillId.Censer)) censerUntil = g.time + 1.6;
+      if (g.time < censerUntil && input.held & Button.Q && ps.flame > 0) { ps.flame = Math.max(0, ps.flame - 14 * dt); if (g.tick % 12 === 0) area(g, x, z, 2.6, 9 * power); }
       if (!(input.held & Button.Move)) return;
       const t = g.world.deref(input.hover), foe = t >= 0 && alive(g, t) && t !== e;
       if ((foe && Math.hypot(Transform.x[t]! - x, Transform.z[t]! - z) < 2.2 + Motion.radius[t]!) || input.held & Button.Stand) {
@@ -176,7 +176,7 @@ export function standinSystems(): Record<'player' | 'enemies' | 'boss' | 'combat
     if (!g.rng.chance(0.15)) return;
     const e = g.world.spawn(); if (e < 0) return;
     const rarity = g.rng.chance(0.15) ? 2 : g.rng.chance(0.4) ? 1 : 0, slot = g.rng.int(0, 4);
-    items.push({ name: `Item ${items.length}`, slot, rarity, level: g.ps.level, line: '', affixes: [], effect: null, effectText: '', score: 5 + rarity * 5 + g.rng.int(0, 6), base: '', steps: 0, changed: 0, first: [], uid: 0 });
+    items.push({ name: `Item ${items.length}`, slot, rarity, level: g.ps.level, line: '', affixes: [], effect: null, effectText: '', score: 5 + rarity * 5 + g.rng.int(0, 6), base: '', steps: 0, changed: 0, first: [], uid: 0, cls: -1 });
     g.world.add(e, Transform); g.world.add(e, Loot); Transform.x[e] = x; Transform.z[e] = z; Loot.item[e] = items.length - 1; Loot.rarity[e] = rarity; Loot.slot[e] = slot;
     g.events.emit(Ev.LootDrop, e, -1, rarity, x, 0, z);
   };

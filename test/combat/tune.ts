@@ -17,8 +17,8 @@ export function fight(level: number, count: number, seed: number, care = 0.7, us
 function skills() {
   const rows: [string, number, number, number][] = [
     // name, button, seconds held, seconds it keeps her busy until she can swing or walk again
-    ['Reap (chain of 3)', Button.Move | Button.Stand, 1.25, 1.55], ['Cinder Lance', Button.Lance, 0, 0.45], ['Censer (full)', Button.Censer, 1.6, 1.6],
-    ['Vigil', Button.Vigil, 0, 0.35], ['Snuff', Button.Snuff, 0, 0.42], ['Dawnfall (100)', Button.Dawnfall, 0, 0.6], ['Wickstep', Button.Wickstep, 0, 0.25],
+    ['Reap (chain of 3)', Button.Move | Button.Stand, 1.25, 1.55], ['Cinder Lance', Button.Second, 0, 0.45], ['Censer (full)', Button.Q, 1.6, 1.6],
+    ['Vigil', Button.E, 0, 0.35], ['Snuff', Button.W, 0, 0.42], ['Dawnfall (100)', Button.R, 0, 0.6], ['Wickstep', Button.Step, 0, 0.25],
   ];
   for (const [name, button, held, busy] of rows) {
     const out: number[] = []; let spent = 0;
@@ -28,7 +28,7 @@ function skills() {
       const them = Array.from({ length: group }, (_, i) => post(g, 21.6 + (i % 3) * 0.75, 20 + (i > 2 ? 0.45 : 0) - 0.22 * +(group > 1), 1e5));
       g.ps.flameMax = 100;
       if (held) press(g, button, 30, 20); else tap(g, button, 30, 20);
-      run(held || STEP); g.input.held = 0; run(button === Button.Dawnfall ? 0.62 : 0.45); spent = 100 - g.ps.flame; run(7);
+      run(held || STEP); g.input.held = 0; run(button === Button.R ? 0.62 : 0.45); spent = 100 - g.ps.flame; run(7);
       out.push(them.reduce((s, e) => s + 1e5 - Health.hp[e]!, 0));
     }
     const f = Math.max(0, spent);

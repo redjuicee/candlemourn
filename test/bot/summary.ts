@@ -1,6 +1,6 @@
 /** Turns many runs into the few numbers docs/DESIGN.md makes promises about. */
 import { PLACES } from '../../src/game/ids.ts';
-import { SKILLS, type RunResult } from './recorder.ts';
+import type { RunResult } from './recorder.ts';
 
 export const pct = (a: number[], q: number) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y), i = (s.length - 1) * q, f = Math.floor(i); return s[f]! + ((s[f + 1] ?? s[f]!) - s[f]!) * (i - f); };
 const mean = (a: number[]) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN);
@@ -59,7 +59,7 @@ export function summarise(all: RunResult[]): string {
   row('Died after Osmer had lost', (r) => share(r.filter((q) => q.diedAfterWinning).length / r.length), '0%');
   row('Times stuck on something', (r) => n1(mean(r.map((q) => q.stuck))), '0');
   out.push('', `| Skill: casts a minute, share of runs that never use it, opened at | ${names.join(' | ')} |`, `| --- | ${names.map(() => '---').join(' | ')} |`);
-  for (const s of SKILLS) out.push(`| ${s} | ${names.map((n) => { const r = by.get(n)!, o = r.map((q) => q.unlockedAt[s]!).filter((v) => v >= 0); return `${n1(mean(r.map((q) => (q.casts[s]! / q.seconds) * 60)))}, ${share(r.filter((q) => !q.casts[s]).length / r.length)}, ${o.length ? min(pct(o, 0.5)) : 'never'}`; }).join(' | ')} |`);
+  for (const s of Object.keys(all[0]?.casts ?? {})) out.push(`| ${s} | ${names.map((n) => { const r = by.get(n)!, o = r.map((q) => q.unlockedAt[s]!).filter((v) => v >= 0); return `${n1(mean(r.map((q) => (q.casts[s]! / q.seconds) * 60)))}, ${share(r.filter((q) => !q.casts[s]).length / r.length)}, ${o.length ? min(pct(o, 0.5)) : 'never'}`; }).join(' | ')} |`);
   const bad = all.filter((r) => r.ending !== 'finished');
   out.push('', bad.length ? `Runs that did not finish: ${bad.length} of ${all.length}.` : 'Every run finished.');
   for (const r of bad.slice(0, 12)) out.push(`- seed ${r.seed}, ${r.profile}: ${r.ending}. ${r.why}`);

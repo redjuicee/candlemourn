@@ -8,15 +8,17 @@ import { UNLOCK } from '../data/skills.ts';
 import { answerAll, answers, Ask, ask, forgetAsked, missing, placeOf, REFUSED, SILENT } from '../asked.ts';
 import type { Game, Item, System } from '../game.ts';
 import { Rarity, SkillId, SLOT_COUNT, UiSound } from '../ids.ts';
-import { hasBases, rollItem, slotOf } from '../keepsakes.ts';
+import { findsOf, fits, hasBases, rollItem, slotOf, treasuresOf } from '../keepsakes.ts';
 import { P, refreshStats } from '../player/state.ts';
-import { CHERISHED, ITEMS, type CherishedItem, type EffectId, type ItemBase } from '../text.ts';
+import { CHERISHED, type CherishedItem, type EffectId, type ItemBase } from '../text.ts';
 
 /** An effect is no use before its skill is learned, so those wait their turn. */
-const NEEDS: Partial<Record<EffectId, number>> = { vigilTwin: SkillId.Vigil, snuffChain: SkillId.Snuff, censerPull: SkillId.Censer, dawnEcho: SkillId.Dawnfall };
+const NEEDS: Partial<Record<EffectId, number>> = { vigilTwin: SkillId.Vigil, snuffChain: SkillId.Snuff, censerPull: SkillId.Censer, dawnEcho: SkillId.Dawnfall,
+  walkingBell: SkillId.PassingBell, deepGrave: SkillId.OpenGrave, secondStone: SkillId.Headstone, newHive: SkillId.Crape, winterHoney: SkillId.Honey };
 
 /** The effects that change one of her own skills. */
-export const CHANGES_SKILL: ReadonlySet<EffectId> = new Set<EffectId>(['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho', 'sureFoot', 'warmHands', 'lateGuest', 'secondCup']);
+export const CHANGES_SKILL: ReadonlySet<EffectId> = new Set<EffectId>(['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho', 'sureFoot', 'warmHands', 'lateGuest', 'secondCup',
+  'longHum', 'walkingBell', 'lastToll', 'deepGrave', 'secondStone', 'sharedPlot', 'moreBees', 'newHive', 'winterHoney', 'oneMore', 'warmWelcome', 'longFarewell']);
 
 let lying: Query, news: EventReader | null = null;
 /** Dropping so far: worth gathered, worth needed. How many have dropped, and for which slots, is in g.home.tonight. */
@@ -35,6 +37,7 @@ const spot = new Float32Array(2);
 
 /** Something plain or kept for a slot, not dealt yet if there is one left. Null while nobody has thought of any for that slot. */
 function pickBase(g: Game, slot: number): ItemBase | null {
+  const ITEMS = findsOf(g.ps.cls);
   let n = 0;
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < ITEMS.length; i++) if (ITEMS[i]!.slot === SLOT_IDS[slot] && !dealt.has(ITEMS[i]!.id)) n++;
@@ -49,6 +52,7 @@ function pickBase(g: Game, slot: number): ItemBase | null {
 /** A cherished keepsake not yet found tonight, one the player can use now if there is one, for a slot that does not already hold one if possible, and not one she still has from another night. */
 function makeCherished(g: Game, level: number, sure: boolean): Item | null {
   let best: CherishedItem | null = null, bestScore = -1e9;
+  const CHERISHED = treasuresOf(g.ps.cls);
   const slotDrops = g.home.tonight.slots;
   for (let i = 0; i < CHERISHED.length; i++) {
     const c = CHERISHED[i]!, needs = NEEDS[c.effect], slot = slotOf(c);
@@ -101,7 +105,7 @@ export function dropLoot(g: Game, x: number, z: number, level: number, minRarity
   rarity = Math.max(rarity, minRarity);
   const lv = Math.max(1, Math.round(level)) + NIGHT.items * growth(g.home.night);
   let item = rarity === Rarity.Cherished ? makeCherished(g, lv, sure) : null;
-  if (!item) item = rollItem(g.rng, pickBase(g, pickSlot(g)) ?? ITEMS[0]!, Math.min(rarity, Rarity.Kept), lv);
+  if (!item) item = rollItem(g.rng, pickBase(g, pickSlot(g)) ?? findsOf(g.ps.cls)[0]!, Math.min(rarity, Rarity.Kept), lv);
   const e = lay(g, item, x, z, true);
   if (e >= 0) { tonight.found++; tonight.slots[item.slot] = tonight.slots[item.slot]! + 1; g.home.saveVersion++; }
   return e;
@@ -129,7 +133,7 @@ function lay(g: Game, item: Item, x: number, z: number, scatter: boolean): numbe
 function pickUp(g: Game, e: number): boolean {
   const { ps } = g, place = Loot.item[e]!, item = ps.floorItems[place];
   if (!item) { g.world.kill(e); return true; }
-  if (ps.equipped[item.slot] === null) { ps.equipped[item.slot] = item; refreshStats(g); }
+  if (ps.equipped[item.slot] === null && fits(item, ps.cls)) { ps.equipped[item.slot] = item; refreshStats(g); }
   else if (ps.bag.length < ps.bagMax) ps.bag.push(item);
   else return false;
   ps.floorItems[place] = null; left[place] = 0;
@@ -145,6 +149,7 @@ function answer(g: Game, what: number, a: number, _b: number, _c: number, uid: n
   if (i < 0) return missing(uid);
   const item = ps.bag[i]!;
   if (what === Ask.Equip) {
+    if (!fits(item, ps.cls)) return REFUSED;
     const worn = ps.equipped[item.slot]!;
     ps.equipped[item.slot] = item;
     if (worn) ps.bag[i] = worn; else ps.bag.splice(i, 1); // alloc-ok: only when something is put on

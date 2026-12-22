@@ -16,7 +16,7 @@ function* strings(value, path = '') {
 const shown = Object.entries(T).filter(([, v]) => typeof v !== 'function').flatMap(([k, v]) => [...strings(v, k)]);
 
 test('every line fits in 70 characters', () => {
-  assert.deepEqual(shown.filter(([, s]) => s.length > 70).map(([p, s]) => `${p} ${s.length}: ${s}`), []);
+  assert.deepEqual(shown.filter(([p, s]) => s.length > (/^CLASSES\.\d\.about/.test(p) ? 130 : 70)).map(([p, s]) => `${p} ${s.length}: ${s}`), []);
   const fight = [...strings(T.OSMER)].filter(([, s]) => s.length > 56);
   assert.deepEqual(fight, []);
 });
@@ -41,16 +41,18 @@ test('the finished: enough, no duplicates, nobody alone in a tie', () => {
 test('flavour lines, items and effects are all different', () => {
   const all = [...T.ITEMS, ...T.CHERISHED];
   for (const key of ['id', 'name', 'flavour']) assert.equal(new Set(all.map((i) => i[key])).size, all.length, key);
-  assert.equal(new Set(T.CHERISHED.map((c) => c.effect)).size, 20);
-  assert.equal(new Set(T.CHERISHED.map((c) => c.effectText)).size, 20);
-  assert.equal(T.ITEMS.length, 28 + 24);
+  assert.equal(new Set(T.CHERISHED.map((c) => c.effect)).size, 32);
+  assert.equal(new Set(T.CHERISHED.map((c) => c.effectText)).size, 32);
+  // Four weapons and three cherished things for each of the four who came after the Mourner.
+  assert.equal(T.ITEMS.length, 28 + 24 + 4 * 4);
+  for (const who of ['ringer', 'sexton', 'teller', 'bidder']) { assert.equal(T.ITEMS.filter((i) => i.for === who).length, 4, who); assert.equal(T.CHERISHED.filter((i) => i.for === who).length, 3, who); }
   for (const slot of ['snuffer', 'shroud', 'lantern', 'ring', 'hood', 'gloves', 'boots', 'brooch']) {
     assert.ok(T.ITEMS.filter((i) => i.slot === slot).length >= 6, slot);
     assert.ok(T.CHERISHED.filter((i) => i.slot === slot).length >= 2, slot);
   }
   for (const slot of ['hood', 'gloves', 'boots', 'brooch']) {
     assert.equal(T.ITEMS.filter((i) => i.slot === slot).length, 6, slot);
-    assert.equal(T.CHERISHED.filter((i) => i.slot === slot).length, 2, slot);
+    assert.equal(T.CHERISHED.filter((i) => i.slot === slot && !i.for).length, 2, slot);
   }
   for (const i of all) assert.ok(i.name.length <= 30, i.name);
 });

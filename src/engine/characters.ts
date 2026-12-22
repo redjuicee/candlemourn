@@ -6,6 +6,7 @@ import { MAX_ENTITIES, type Query } from '../core/ecs.ts';
 import { damp, lerp, lerpAngle, saturate as clamp01 } from '../core/math.ts';
 import { Anim, Corpse, Fighter, Folk, Model, Motion, Transform } from '../game/components.ts';
 import { clipLength } from '../game/anim.ts';
+import { kitFor } from '../game/player/kits/index.ts';
 import { MODEL_FILES, ModelId } from '../game/ids.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
@@ -58,6 +59,9 @@ class Crowd extends Mesh { base = 0; tall = 1; casters = 0; whole = 0; private a
   override onBeforeShadow = () => { this.all = this.count; this.count = this.casters; this.geometry.setDrawRange(this.whole, Infinity); };
   override onAfterShadow = () => { this.count = this.all; this.geometry.setDrawRange(0, this.whole); };
 }
+
+/** Whoever can be played has no outline of her own. */
+const HEROES: ReadonlySet<number> = new Set([ModelId.Mourner, ModelId.Ringer, ModelId.Sexton, ModelId.Teller, ModelId.Bidder]);
 
 export class Characters implements Presenter {
   readonly name = 'characters';
@@ -124,12 +128,12 @@ export class Characters implements Presenter {
       const low = (this.lying[id] = new Crowd(flat, wax));
       low.name = `fallen ${MODEL_FILES[id]}`; low.castShadow = false;
       for (const m of [mesh, low]) { m.tall = rig.height; m.frustumCulled = false; m.receiveShadow = true; m.count = m.casters = 1; m.matrixAutoUpdate = false; v.scene.add(m); }
-      if (id !== ModelId.Mourner) {
+      if (!HEROES.has(id)) {
         const o = (this.outlines[id] = new Mesh(g, line));
         o.name = `outline ${MODEL_FILES[id]}`; o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 28; v.fxScene.add(o);
       }
     });
-    this.ghost = new Mesh(this.rigs[ModelId.Mourner]!.geometry, hidden);
+    this.ghost = new Mesh(this.rigs[kitFor(g.ps.cls).model]!.geometry, hidden);
     this.ghost.name = 'the Mourner behind others'; this.ghost.frustumCulled = false; this.ghost.matrixAutoUpdate = false; this.ghost.renderOrder = 27; v.fxScene.add(this.ghost);
   }
 
