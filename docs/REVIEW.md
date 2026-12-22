@@ -8,7 +8,7 @@ Findings first, worst first, then how to run the checks. Every finding was repro
 
 "Run" = reproduced. "Read" = from the code only. Compared with `f1d9eb8`.
 
-**In short:** nothing found that loses a save, stops a night or breaks a place. Older saves load whole into version 5, and everything from pass 9 is fixed. One thing is over its limit: in the hardest fights at the Weir our own garbage is 17 to 18 KB a frame, where 16 is the limit. A fix is tried in `handover/review-stage3-fix.patch` (made on `40304e5`; types and all 710 tests pass with it).
+**In short:** nothing found that loses a save, stops a night or breaks a place. Older saves load whole into version 5, and everything from pass 9 is fixed. One thing is over its limit: in the hardest fights at the Weir our own garbage is 16.5 to 20 KB a frame, where 16 is the limit. A fix is tried in `handover/review-stage3-fix.patch` (made on `40304e5`; types and all 710 tests pass with it).
 
 ### A. To fix, worst first
 
