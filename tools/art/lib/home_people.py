@@ -17,7 +17,12 @@ BRASS, IRON = V(.42, .26, .08), V(.085, .085, .09)
 
 def alive(pal, seed=2, gain=1.0):
     """pal: (colour, roughness) per material; hollows go dark, height does not."""
-    return wax_paint([(np.asarray(c) * 1.12 * gain, r, 0, 0, 0) for c, r in pal], height=.02, seed=seed)
+    base = wax_paint([(np.asarray(c) * 1.12 * gain, r, 0, 0, 0) for c, r in pal], height=.02, seed=seed)
+
+    def f(P, N, MW, field):
+        # wax_paint lays one material over the last; these shares make that an even blend with no wax left under it
+        return base(P, N, MW / np.maximum(np.cumsum(MW, 1), 1e-9), field)
+    return f
 
 
 def painted(paint, *zones):
@@ -140,7 +145,7 @@ def ida():
     band = lambda a, c: (lambda P, N: smooth(P[:, 1] - edge(P), a - .008, a + .002) * (1 - smooth(P[:, 1] - edge(P), c - .002, c + .008)) * (P[:, 1] < .95))
     ms = [mesh_field(h, 1500, b, alive([(SKIN_OLD, .55), (INK, .25), (V(.30, .10, .08), .6), (hair, .7)], 3), .0068, .012, (0, 1, 2, 3), .004, .7),
           mesh_field(d, 1700, b, painted(alive([(BOTTLE * 1.1, .85), (INK * 1.6, .5)], 4), (apron, WOOL * .95)), .011, .025, (0, 1), .006),
-          mesh_field(s_, 2300, b, painted(alive([(MADDER * 1.15, .92), (WOOL, .92), (BRASS, .35)], 5), (band(.0, .022), WOOL * .85), (band(.050, .070), MUSTARD * .9), (band(.095, .108), WOOL * .7)), .010, .03, (0, 1, 2), .005),
+          mesh_field(s_, 2300, b, painted(alive([(MADDER * 1.15, .92), (WOOL, .92), (BRASS, .35)], 5), (band(-.2, .038), WOOL * .85), (band(.075, .105), MUSTARD * .9)), .010, .03, (0, 1, 2), .005),
           mesh_field(hs, 640, b, alive([(SKIN_OLD, .6)], 6), .0062, .012, (0,))]
     ms[1].P[:, 1] = np.maximum(ms[1].P[:, 1], .004)              # the hem lies on the floor
     # the cup, its saucer, the tea in it, and the spoon
@@ -198,15 +203,15 @@ def bess():
     u = Field(.002, 20, 5)                                        # bodice, blouse, sleeves pushed up past the elbow
     u.ell((0, 1.36, -.025), (.155, .16, .115), 'chest', None, .05).ell((0, 1.355, .045), (.125, .075, .072), 'chest', None, .04)
     u.cone((0, 1.24, -.03), (0, 1.08, -.025), .118, .128, ('spine', 'hips'), .05)
-    u.cone((-.10, 1.462, -.02), (.10, 1.462, -.02), .060, .060, 'chest', .04, 1).cone((0, 1.45, -.01), (0, 1.515, -.01), .072, .058, 'chest', .02, 1)
+    u.cone((-.10, 1.462, -.02), (.10, 1.462, -.02), .060, .060, 'chest', .02, 1).cone((0, 1.45, -.01), (0, 1.515, -.01), .072, .058, 'chest', .02, 1)
     sl = Field(.002, 20, 6)                                       # sleeves by themselves, so that a raised arm does not drag the bodice with it
     for s, n in ((1, 'L'), (-1, 'R')):
         a, f = jp['arm' + n], jp['fore' + n]
         u.ell(a - (s * .01, .005, 0), (.062, .062, .062), 'chest', None, .03, 1)
         sl.cone(a + (s * .01, 0, 0), a * .35 + f * .65, .076, .072, 'arm' + n, .03)
         sl.cone(a * .30 + f * .70, a * .10 + f * .90, .080, .074, 'arm' + n, .012)                            # the roll
-        u.cone((s * .095, 1.49, -.02), (s * .11, 1.18, .085), .030, .024, 'chest', .012, 2)                  # apron straps
-    u.box((0, 1.245, .095), (.105, .105, .014), 'chest', rot(-7), .012, .012, 2)                              # its bib
+        u.cone((s * .095, 1.49, -.02), (s * .075, 1.20, .098), .022, .018, 'chest', .008, 2)                  # apron straps
+    u.box((0, 1.235, .098), (.080, .100, .014), 'chest', rot(-7), .012, .012, 2)                              # its bib
 
     k = Field(.001, 40, 8)
     for s, n in ((1, 'L'), (-1, 'R')):
@@ -227,7 +232,7 @@ def bess():
 
     red = V(.105, .030, .014)
     ms = [mesh_field(h, 1600, b, alive([(SKIN, .5), (INK, .25), (V(.34, .09, .07), .5), (red, .6)], 3), .0068, .012, (0, 1, 2, 3), .004, .7),
-          mesh_field(u, 1250, b, alive([(MUSTARD, .85), (WOOL, .85), (LINEN * 1.1, .85)], 4), .0095, .02, (0, 1, 2), .005), mesh_field(sl, 560, b, alive([(WOOL, .85)], 5), .0095, .02),
+          mesh_field(u, 1250, b, alive([(MUSTARD, .85), (WOOL, .85), (LINEN * 1.1, .85)], 4), .0095, .02, (0, 1, 2), .003), mesh_field(sl, 560, b, alive([(WOOL, .85)], 5), .0095, .02),
           mesh_field(k, 900, b, alive([(SKIN, .55)], 6), .0066, .012, (0,)),
           mesh_field(feet, 130, b, alive([(BROWN * .7, .6)], 6), .014),
           skirt.mesh(8, 30, b, sw, MUSTARD * .95, ragged=.02, seed=6, trans=0, inner=MUSTARD * .1), apron]
@@ -242,7 +247,7 @@ def bess():
             o = i * 3
             for x, y in ((0, 2), (2, 1), (1, 0)):
                 Tt += [(o + x, o + y, o + 3 + y), (o + x, o + 3 + y, o + 3 + x)]
-        P = np.array(P); col = np.tile(V(.62, .50, .16), (len(P), 1))
+        P = np.array(P); col = np.tile(V(.46, .37, .14), (len(P), 1))
         ms.append(hard(P, np.array(Tt), lambda P: {'chest': smooth(P[:, 1], 1.30, 1.38), 'tape': 1 - smooth(P[:, 1], 1.30, 1.38)}, b, col, .6, var=.1))
     # pincushion on the left wrist, bristling
     w = jp['foreL'] * .22 + jp['handL'] * .78 + V(.012, .040, .0)
