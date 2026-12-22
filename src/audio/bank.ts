@@ -1,4 +1,4 @@
-import { SOUND_NAMES, jobs, type Baked, type Instrument, type SoundName } from './sounds.ts';
+import { FIRST_JOBS, SOUND_NAMES, jobs, type Baked, type Instrument, type SoundName } from './sounds.ts';
 
 export const RATE = 44100;
 
@@ -10,11 +10,15 @@ export class Bank {
   readonly drum: AudioBuffer[] = []; readonly rooms: AudioBuffer[] = [];
   air: AudioBuffer | null = null; flame: AudioBuffer | null = null; rain: AudioBuffer | null = null;
   bytes = 0; failed = 0;
+  /** Settles when everything the mix is built around is here. Single sounds may still be on their way: until then they are silent. */
+  readonly rooted: Promise<void>; private root!: () => void; private roots = 0;
+  constructor() { this.rooted = new Promise((ok) => { this.root = ok; }); }
 
   put(b: Baked) {
     const x = new AudioBuffer({ length: b.data.length, sampleRate: RATE, numberOfChannels: b.extra ? 2 : 1 });
     x.copyToChannel(b.data, 0); if (b.extra) x.copyToChannel(b.extra, 1);
     this.bytes += b.data.length * 4 * (b.extra ? 2 : 1);
+    if ((b.name === '@air' || b.name === '@flame' || b.name === '@rain' || b.name === '@room') && ++this.roots === FIRST_JOBS) this.root();
     if (b.name === '@air') this.air = x; else if (b.name === '@flame') this.flame = x; else if (b.name === '@rain') this.rain = x; else if (b.name === '@drum') this.drum[b.take] = x; else if (b.name === '@room') this.rooms[b.take] = x;
     else if (b.name[0] === '@') this.band[b.name.slice(1) as Instrument][b.take] = x;
     else this.sounds[SOUND_NAMES.indexOf(b.name as SoundName)]![b.take] = x;
@@ -28,6 +32,6 @@ export class Bank {
       w.onmessage = (e: MessageEvent<Baked | null>) => { if (e.data) { this.put(e.data); onProgress?.(++done / total); } else { w.terminate(); ok(); } };
       w.onerror = () => { this.failed++; w.terminate(); ok(); };
       w.postMessage({ sr: RATE, part, parts });
-    }))).then(() => {});
+    }))).then(() => { this.root(); });
   }
 }

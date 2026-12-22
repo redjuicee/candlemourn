@@ -52,7 +52,7 @@ class Interface implements Presenter {
   /** What a fight shows for the first time is painted once behind the loading screen. A little opacity, or the browser would skip it; and a limit, because a hidden tab is not painted at all. */
   private async rehearse() {
     this.world.rehearse(true); this.root.style.opacity = '0.01';
-    await Promise.race([new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => r())))), new Promise<void>((r) => setTimeout(r, 300))]);
+    await Promise.race([new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => r())))), new Promise<void>((r) => setTimeout(r, 300))]); // alloc-ok: once, while loading
     this.world.rehearse(false); this.root.style.opacity = '';
   }
   private build(g: Game) {

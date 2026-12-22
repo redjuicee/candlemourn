@@ -231,6 +231,8 @@ async function boot() {
   for (let i = 0; i < 2; i++) { present(0); showAll(); pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
   // A slow computer goes in without sound, which then starts when it is ready.
   await progress(0.95, 'Tuning the bells');
+  // The mix itself has to stand first: building it costs too much for the middle of a night.
+  if (!bare) await Promise.race([audioParts.built, new Promise<void>((r) => setTimeout(r, 15000))]);
   await Promise.race([sound, new Promise<void>((r) => setTimeout(r, 4000))]);
   await progress(1, 'Opening the door');
 

@@ -134,12 +134,17 @@ export class Sound implements Presenter {
   private ctx: AudioContext | null = null; private g!: Game; private events!: EventReader; private baked: Promise<void> | null = null; private foes!: Query;
   private place = ''; private heat = 0; private hp = 1; private state: Game['level']['state'] = 'playing'; private censer: Voice | null = null; private lowIn = 0; private breath = 0; private beasts = 0; private near = 0; private check = 0; private endAt = 0; private bellIn = -1; private pausedFor = false;
   onBaking: ((share: number) => void) | null = null;
+  /** Settles when the mix stands, asleep. */
+  built: Promise<void> = Promise.resolve();
 
   init(_v: View, g: Game): Promise<void> {
     this.g = g; this.events = g.events.reader(); this.foes = g.world.query(Fighter, Model, Transform);
     this.clear();
     if (!this.baked) {
-      this.baked = this.bank.fill((s) => this.onBaking?.(s)).then(() => this.build());
+      // The mix is built as soon as its rooms are baked, not after the last sound: an echo costs the main thread 20 ms and more, and on a
+      // computer slow enough to go in before all the sounds are there that came as one long frame in the middle of play.
+      const built = (this.built = this.bank.rooted.then(() => this.build()));
+      this.baked = Promise.all([this.bank.fill((s) => this.onBaking?.(s)), built]).then(() => {});
       const wake = () => this.wake(), w = window;
       for (const e of ['pointerdown', 'keydown', 'touchend'] as const) w.addEventListener(e, wake, { capture: true, passive: true });
       document.addEventListener('visibilitychange', () => { if (this.ctx && this.touched) void (document.hidden ? this.ctx.suspend() : this.ctx.resume()); });
