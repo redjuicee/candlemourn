@@ -571,7 +571,7 @@ export const DEATH_LINES: readonly string[] = [
   'They stood round you a while, and could not think why.',
   'One of the dogs lay down next to you.',
   LAMP_LINE,
-  'Nobody here could have said a few words. Better not.',
+  'Nobody here would have known what to say over you. Up.',
 ];
 
 export interface EndingText {

@@ -9,7 +9,7 @@ A 10-minute vertical slice. Depth over breadth: five systems, each finished befo
 ## 1. Movement and control
 
 - Left click or hold: walk to the pointer. On an enemy: approach and use the basic attack until it is finished. Shift: attack in place.
-- Right click, Q, W, E, R: skills, aimed at the pointer. Space: dodge step (Wickstep). 1: Chrism (heal). Alt: show loot names. Tab or C: keepsakes. Esc: pause.
+- Right click, Q, W, E, R: skills, aimed at the pointer. Space: dodge step (Wickstep). 1: Chrism (heal). F: stand still and swing, the same as Shift. G: names of things on the floor, on or off (on at the start). I, Tab or C: keepsakes. Esc: pause.
 - With the button held, the enemy she is fighting is let go when the pointer is dragged more than 2.6 m away from it: then she walks.
 - Movement answers on the same step the click arrives, with a straight-line check on the main thread, and the worker's path replaces it when it comes back.
 - Attacks can be cancelled by the dodge at any time and by movement after the hit frame. Inputs are buffered for 0.2 s.

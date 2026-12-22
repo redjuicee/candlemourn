@@ -65,7 +65,7 @@ export class Menu {
 
   private item(text: string, fn: () => void) {
     const b = h('button', 'item', text); b.type = 'button';
-    b.addEventListener('click', fn); b.addEventListener('pointerenter', () => uiSound(UiSound.Hover));
+    b.addEventListener('click', fn); b.addEventListener('pointerenter', () => { if (document.activeElement !== b) { b.focus({ preventScroll: true }); uiSound(UiSound.Hover); } });
     return b;
   }
   private again() {

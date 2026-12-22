@@ -104,7 +104,7 @@ export class SoundStage {
   }
 }
 
-class Sound implements Presenter {
+export class Sound implements Presenter {
   readonly name = 'sound';
   readonly bank = new Bank(); stage: SoundStage | null = null;
   private ctx: AudioContext | null = null; private g!: Game; private events!: EventReader; private baked: Promise<void> | null = null; private foes!: Query;
@@ -130,6 +130,13 @@ class Sound implements Presenter {
     if (!this.touched) void this.ctx.suspend();
     this.stage = new SoundStage(this.ctx, this.bank); this.volumes(); this.place = '';
   }
+  /** For the test page: the same presenter, played into a context that runs faster than real time. */
+  offline(ctx: BaseAudioContext, bank: Bank, g: Game) {
+    this.g = g; this.events = g.events.reader(); this.foes = g.world.query(Fighter, Model, Transform); this.baked = Promise.resolve();
+    this.ctx = ctx as AudioContext; this.stage = new SoundStage(ctx, bank); this.awake = true; this.volumes();
+    return this.stage;
+  }
+  private awake = false;
   /** The first press of anything wakes it; later ones only bring a sleeping context back. */
   private wake() { this.touched = true; if (this.ctx?.state === 'suspended' && !document.hidden) void this.ctx.resume(); }
   private touched = false; private lastTime = 0;
@@ -146,7 +153,7 @@ class Sound implements Presenter {
     this.lastTime = g.time;
     const r = this.events, s = this.stage;
     // Before the first press time stands still in there, and anything played would pile up on the first instant.
-    if (!s || this.ctx!.state !== 'running') { while (r.next()) { /* nobody is listening yet */ } return; }
+    if (!s || (this.ctx!.state !== 'running' && !this.awake)) { while (r.next()) { /* nobody is listening yet */ } return; }
     const m = s.mixer, ev = g.events, p = g.player, lv = g.level;
     m.x = v.focusX; m.z = v.focusZ;
     if (shell.paused !== this.pausedFor) { this.pausedFor = shell.paused; this.volumes(); }

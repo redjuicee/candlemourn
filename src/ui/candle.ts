@@ -67,7 +67,7 @@ export class Candle {
     this.w = Math.max(look.width * (look.pan ? 2.8 : 1.9), look.flame * 1.7 * 1.22);
     this.base = look.pan ? 24 : 4;
     this.h = look.wax + look.flame * 1.3 + this.base + 6;
-    this.el.style.width = `${this.w / 10}rem`; this.el.style.height = `${this.h / 10}rem`;
+    this.el.style.width = `calc(var(--hu) * ${this.w / 10})`; this.el.style.height = `calc(var(--hu) * ${this.h / 10})`;
     this.el.setAttribute('aria-hidden', 'true');
   }
 
