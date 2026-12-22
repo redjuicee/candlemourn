@@ -114,8 +114,8 @@ def teller():
     rows, cols = 10, 9; Q = np.zeros((rows, cols, 3))
     for i in range(rows):
         t = i / (rows - 1)
-        for j in range(cols): a = lerp(-1, 1, j / (cols - 1)); y = lerp(.985, .245 + .035 * a * a, t); r = np.interp(y, [.05, .3, .6, .86, .96, 1.0], [.580, .500, .382, .258, .200, .178]) + (.010 + .02 * t) * cos(a * pi * 3); Q[i, j] = kit.ring(a * lerp(30, 40, t), r, y)
-    q = rg.sheet(Q[::-1], .011, deg=75); kit.cloth(q, V(.36, .265, .125), 77, hem=(-.35, .75)); q.mix(HONEY * .8, smooth(.90, .95, 1 - q.uv[:, 1]) * (q.uv[:, 2] < .5)); h, x = q.v[:, 1], q.v[:, 0]; lo = smooth(.62, .40, h); up = smooth(.70, .93, h); L = smooth(-.10, .10, x)
+        for j in range(cols): a = lerp(-1, 1, j / (cols - 1)); y = lerp(.985, .245 + .035 * a * a, t); r = np.interp(y, [.05, .3, .6, .86, .96, 1.0], [.580, .500, .382, .258, .200, .178]) + (.010 + .02 * t) * cos(a * pi * 3); Q[i, j] = kit.ring(a * lerp(26, 29, t), r, y)
+    q = rg.sheet(Q[::-1], .011, deg=75); kit.cloth(q, V(.29, .225, .120), 77, hem=(-.35, .75)); q.mix(HONEY * .8, smooth(.90, .95, 1 - q.uv[:, 1]) * (q.uv[:, 2] < .5)); h, x = q.v[:, 1], q.v[:, 0]; lo = smooth(.62, .40, h); up = smooth(.70, .93, h); L = smooth(-.10, .10, x)
     P.append(q.skin_top2(['hips', 'hemFL1', 'hemFR1', 'hemFL2', 'hemFR2'], np.stack([up, (1 - up) * (1 - lo) * L, (1 - up) * (1 - lo) * (1 - L), lo * L, lo * (1 - L)], 1)))
     P.append(kit.cape(b, INKB * 1.9, .84, .92, .62, .006, trim=HONEY, rows=7, cols=32, seed=17, ragged=.03, fold=.8, lining=STRAW * .5))
     P.append(kit.face(kit.SKIN * 1.05, r=(.078, .108, .086)))
