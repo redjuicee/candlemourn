@@ -103,7 +103,7 @@ export class Pipeline {
     this.fog = buf(quality.fogScale); this.fogBlurA = buf(quality.fogScale); this.fogBlurB = buf(quality.fogScale);
     this.fxBuf = buf(quality.fxScale);
     this.hdr = buf(1);
-    for (let i = 0; i < quality.bloomLevels; i++) { this.down.push(buf(0.5 ** (i + 1))); if (i < quality.bloomLevels - 1) this.up.push(buf(0.5 ** (i + 1))); }
+    for (let i = 0; i < quality.bloomLevels; i++) { const share = quality.bloomFrom * 0.5 ** i; this.down.push(buf(share)); if (i < quality.bloomLevels - 1) this.up.push(buf(share)); }
     this.ldr = buf(1, { type: UnsignedByteType });
 
     if (quality.ao) {
@@ -342,7 +342,7 @@ export class Pipeline {
       const sw: N = this.ldr.at(p.add(px.mul(vec2(-0.5, 0.5)))).a, se: N = this.ldr.at(p.add(px.mul(vec2(0.5, 0.5)))).a;
       const lo: N = min(mid.a, min(min(nw, ne), min(sw, se))).toVar(), hi: N = max(mid.a, max(max(nw, ne), max(sw, se))).toVar();
       const out: N = mid.rgb.toVar();
-      If(hi.sub(lo).greaterThan(max(hi.mul(0.125), 0.025)), () => {
+      const edge: N = If(hi.sub(lo).greaterThan(max(hi.mul(0.125), 0.025)), () => {
         const d: N = vec2(sw.add(se).sub(nw.add(ne)), nw.add(sw).sub(ne.add(se))).toVar();
         const reduce: N = max(nw.add(ne).add(sw).add(se).mul(0.03125), 0.0078125);
         const k: N = float(1).div(min(abs(d.x), abs(d.y)).add(reduce));
@@ -350,7 +350,8 @@ export class Pipeline {
         const a: N = this.ldr.at(p.add(d.mul(-1 / 6))).add(this.ldr.at(p.add(d.mul(1 / 6)))).mul(0.5).toVar();
         const b: N = a.mul(0.5).add(this.ldr.at(p.add(d.mul(-0.5))).add(this.ldr.at(p.add(d.mul(0.5)))).mul(0.25)).toVar();
         out.assign(select(b.a.lessThan(lo).or(b.a.greaterThan(hi)), a.rgb, b.rgb));
-      }).Else(() => {
+      });
+      if (this.quality.sharpen) edge.Else(() => {
         const around: N = this.ldr.at(p.add(px.mul(vec2(0, -1)))).rgb.add(this.ldr.at(p.add(px.mul(vec2(0, 1)))).rgb).add(this.ldr.at(p.add(px.mul(vec2(-1, 0)))).rgb).add(this.ldr.at(p.add(px.mul(vec2(1, 0)))).rgb).mul(0.25);
         out.assign(saturate(mid.rgb.add(mid.rgb.sub(around).mul(0.28))));
       });

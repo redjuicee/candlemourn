@@ -1,4 +1,5 @@
 import { AmbientLight, ColorManagement, DirectionalLight, GPUTimer, HalfFloatType, NoToneMapping, NodeMaterial, PCFShadowMap, QuadMesh, RenderTarget, RGBAFormat, WebGPURenderer, type PerspectiveCamera, type Scene } from 'three/webgpu';
+import * as TSL from 'three/tsl';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { Fn, Loop, cos, float, positionWorld, sin, uv, vec3, vec4 } from './tsl.ts';
 import { GridLighting, type LightGrid } from './lights.ts';
@@ -37,6 +38,7 @@ export function keyLight(scene: Scene, sky: Sky, q: Quality): DirectionalLight {
   key.shadow.mapSize.set(q.shadowSize, q.shadowSize);
   key.shadow.camera.near = 1; key.shadow.camera.far = 90;
   key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 1.6;
+  if (!q.softShadows) (key.shadow as N).filterNode = (TSL as N).BasicShadowFilter;
   // The lens is long and the far plane close, so the cascades split what is actually on screen.
   key.shadow.shadowNode = new CSMShadowNode(key, { cascades: q.cascades, maxFar: 34, mode: 'custom', lightMargin: 24, customSplitsCallback: (n: number, _near: number, _far: number, out: number[]) => { if (n === 1) out.push(1); else out.push(0.64, 1); } } as N) as N;
   (key as N).colorNode = sky.irradianceAt(positionWorld);

@@ -20,17 +20,27 @@ export interface Quality {
   fogLights: number;
   fxScale: number;
   bloomLevels: number;
+  /** Size of the first bloom level as a fraction of the internal size. */
+  bloomFrom: number;
   /** Share of the particle budget that is spawned. */
   particles: number;
   anisotropy: number;
   /** Detail normal maps on characters and the second normal octave on stone. */
   detail: boolean;
+  /** The full light model (GGX). Without it: Lambert and one Blinn-Phong highlight per light. */
+  fullLighting: boolean;
+  /** Soft edges on the moon's shadows: five samples instead of one. */
+  softShadows: boolean;
+  /** Sharpens after the upscale, four samples on every pixel of the window. FXAA is always on. */
+  sharpen: boolean;
+  /** Draws the lighter triangles everywhere, not only into shadows. */
+  lightModels: boolean;
 }
 
 export const QUALITY: Record<Tier, Quality> = {
-  low: { tier: 'low', maxPixels: 1280 * 720, minScale: 0.6, lightsPerCell: 4, dynamicShadowLights: 1, cascades: 1, shadowSize: 1024, ao: false, fogScale: 0.25, fogSteps: 6, fogLights: 0, fxScale: 0.75, bloomLevels: 4, particles: 0.5, anisotropy: 2, detail: false },
-  medium: { tier: 'medium', maxPixels: 1920 * 1080, minScale: 0.55, lightsPerCell: 6, dynamicShadowLights: 3, cascades: 1, shadowSize: 2048, ao: true, fogScale: 0.25, fogSteps: 10, fogLights: 3, fxScale: 0.75, bloomLevels: 5, particles: 0.8, anisotropy: 4, detail: true },
-  high: { tier: 'high', maxPixels: 2560 * 1440, minScale: 0.5, lightsPerCell: 8, dynamicShadowLights: 6, cascades: 2, shadowSize: 2048, ao: true, fogScale: 0.5, fogSteps: 12, fogLights: 4, fxScale: 1, bloomLevels: 6, particles: 1, anisotropy: 8, detail: true },
+  low: { tier: 'low', maxPixels: 1152 * 648, minScale: 0.55, lightsPerCell: 3, dynamicShadowLights: 1, cascades: 1, shadowSize: 1024, ao: false, fogScale: 0.25, fogSteps: 5, fogLights: 0, fxScale: 0.5, bloomLevels: 3, bloomFrom: 0.25, particles: 0.5, anisotropy: 2, detail: false, fullLighting: false, softShadows: false, sharpen: false, lightModels: true },
+  medium: { tier: 'medium', maxPixels: 1920 * 1080, minScale: 0.55, lightsPerCell: 6, dynamicShadowLights: 3, cascades: 1, shadowSize: 2048, ao: true, fogScale: 0.25, fogSteps: 10, fogLights: 3, fxScale: 0.75, bloomLevels: 5, bloomFrom: 0.5, particles: 0.8, anisotropy: 4, detail: true, fullLighting: true, softShadows: true, sharpen: true, lightModels: false },
+  high: { tier: 'high', maxPixels: 2560 * 1440, minScale: 0.5, lightsPerCell: 8, dynamicShadowLights: 6, cascades: 2, shadowSize: 2048, ao: true, fogScale: 0.5, fogSteps: 12, fogLights: 4, fxScale: 1, bloomLevels: 6, bloomFrom: 0.5, particles: 1, anisotropy: 8, detail: true, fullLighting: true, softShadows: true, sharpen: true, lightModels: false },
 };
 
 /** Frame budget in milliseconds and the GPU time the dynamic resolution steers towards. */
@@ -54,7 +64,8 @@ export const GPU_TARGET_MS = 12.5;
  *
  * High asks roughly twice the work of medium for a pixel (8 lights with shadows against 6, two shadow
  * cascades against one, fog at four times the pixels, effects at full size) and may draw 1.8 times as
- * many. Low has 0.44 times the pixels of medium and no ambient occlusion. So a line at half the
+ * many. Low has 0.36 times the pixels of medium, a shorter light model, half the lights and a third of the
+ * triangles. So a line at half the
  * contract's card and one at about a fifth. The probe says nothing about memory speed.
  *
  * A wrong guess is not fatal: dynamic resolution covers a factor of four in pixels, and a tier that

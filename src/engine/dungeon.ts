@@ -1,13 +1,15 @@
-import { InstancedMesh, Matrix4, MeshStandardNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
+import { InstancedMesh, Matrix4, Quaternion, Vector3, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, vec2, vec3, vec4 } from './tsl.ts';
 import type { Game } from '../game/game.ts';
 import type { DungeonData, LightSpec } from '../world/types.ts';
 import { damp, lerp } from '../core/math.ts';
 import { Transform } from '../game/components.ts';
 import { LightFlag } from './lights.ts';
+import { shadeLightly, solid } from './cheap.ts';
 import { loadKit, type KitPiece } from './kit.ts';
 import { loadSurfaces, type Surfaces } from './surfaces.ts';
 import type { Presenter, View } from './view.ts';
+import type { Quality } from './quality.ts';
 import type { Sky } from './sky.ts';
 import type { Flames } from './flames.ts';
 
@@ -55,18 +57,18 @@ export class Dungeon implements Presenter {
   readonly usesStandIns: boolean;
 
   static async load(v: View, sky: Sky, flames: Flames) {
-    const [surfaces, kit] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy), loadKit()]);
+    const [surfaces, kit] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy), loadKit(v.quality.lightModels)]);
     return new Dungeon(v, sky, flames, surfaces, kit);
   }
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece) {
     this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit;
     this.usesStandIns = surfaces.generated;
-    this.material = this.makeMaterial(v.quality.detail);
+    this.material = this.makeMaterial(v.quality);
   }
   get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm]; }
 
-  private makeMaterial(detail: boolean): MeshStandardNodeMaterial {
-    const m = new MeshStandardNodeMaterial();
+  private makeMaterial(quality: Quality): MeshStandardNodeMaterial {
+    const m = solid(quality), { detail } = quality;
     const { albedo, normal, orm } = this.surfaces;
     const st: N = uv(), extra: N = attribute('uv1', 'vec2'), paint: N = attribute('color', 'vec4');
     const layer: N = extra.x.add(0.5).floor().toInt();
@@ -122,7 +124,7 @@ export class Dungeon implements Presenter {
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {
       const n = Math.max(1, per[id]!), piece = this.kit(name), mesh = new InstancedMesh(piece.geometry, this.material, n);
-      mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !/^(floor|candles|drip|shoes|bones)/.test(name); mesh.count = 0; mesh.visible = false;
+      mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !/^(floor|candles|drip|shoes|bones)/.test(name); mesh.count = 0; mesh.visible = false; shadeLightly(mesh, v.quality.lightModels);
       return { name, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1) };
     });
     const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), pos = new Vector3(), s = new Vector3();

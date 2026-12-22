@@ -1,0 +1,64 @@
+import { LightingModel, MeshStandardNodeMaterial, type BufferAttribute, type BufferGeometry, type Mesh } from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import type { Quality } from './quality.ts';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type N = any;
+const { diffuseContribution, roughness, specularColorBlended, positionViewDirection, normalView } = TSL as N;
+
+/**
+ * What makes the low tier cheap: a shorter sum for every light, and models with fewer triangles.
+ * Both hang on switches in quality.ts; the materials themselves are written once.
+ */
+
+/** Lambert and one Blinn-Phong highlight. A third of the arithmetic of the full model, and wet stone still shines. */
+class PlainLight extends (LightingModel as N) {
+  direct({ lightDirection, lightColor, reflectedLight }: N) {
+    const n: N = normalView, light: N = n.dot(lightDirection).clamp().mul(lightColor).toVar();
+    reflectedLight.directDiffuse.addAssign(light.mul(diffuseContribution).mul(1 / Math.PI));
+    const h: N = lightDirection.add(positionViewDirection).toVar();
+    // Two unit vectors on the same side of a surface never cancel out, but a pixel seen from behind may.
+    const nh: N = n.dot(h).max(0).div(h.dot(h).max(1e-4).sqrt()).min(1);
+    // The power that gives a highlight of the same width as the full model's.
+    const r2: N = roughness.mul(roughness), p: N = r2.mul(r2).max(0.002).reciprocal().mul(2).toVar();
+    reflectedLight.directSpecular.addAssign(light.mul(specularColorBlended).mul(p.mul(0.04).add(0.08)).mul(nh.max(1e-4).pow(p)));
+  }
+  indirect({ context }: N) {
+    context.reflectedLight.indirectDiffuse.addAssign(context.irradiance.mul(context.ambientOcclusion).mul(diffuseContribution).mul(1 / Math.PI));
+  }
+}
+class PlainMaterial extends MeshStandardNodeMaterial {
+  override setupLightingModel() { return new (PlainLight as N)(); }
+}
+/** The material of everything solid, with the lighting this tier can pay for. Takes the same nodes either way. */
+export function solid(q: Quality): MeshStandardNodeMaterial { return q.fullLighting ? new MeshStandardNodeMaterial() : new PlainMaterial(); }
+
+/**
+ * Gives a model a second, lighter list of triangles over the same vertices, behind the first in the
+ * same index. Shadows always use it, since nobody sees the difference in a shadow; the low tier uses
+ * it for the picture too. Made while loading, so the art needs no second set of files.
+ */
+export async function lighten(g: BufferGeometry, everywhere: boolean, keep = 0.4) {
+  const index = g.index, position = g.getAttribute('position'), n = index?.count ?? 0;
+  if (!index || n < 450 || position.count > 65535) return;
+  const { MeshoptSimplifier: S } = await import('meshoptimizer/simplifier');
+  await S.ready;
+  const normal = g.getAttribute('normal'), color = g.getAttribute('color'), extra = (g.getAttribute('surface') ?? g.getAttribute('uv1')) as BufferAttribute | undefined, V = position.count, A = 8;
+  const at = new Float32Array(V * 3), more = new Float32Array(V * A);
+  for (let i = 0; i < V; i++) {
+    for (let k = 0; k < 3; k++) { at[i * 3 + k] = position.getComponent(i, k); more[i * A + k] = normal.getComponent(i, k); more[i * A + 3 + k] = color?.getComponent(i, k) ?? 1; }
+    if (extra) { more[i * A + 6] = extra.getComponent(i, 0); more[i * A + 7] = extra.getComponent(i, extra.itemSize > 2 ? 2 : 1); }
+  }
+  const full = new Uint32Array(index.array);
+  const [less] = S.simplifyWithAttributes(full, at, 3, more, A, [0.25, 0.25, 0.25, 0.5, 0.5, 0.5, 0.5, 0.5], null, Math.floor((n * keep) / 3) * 3, 0.03, []);
+  if (less.length > n * 0.85) return;
+  const both = new Uint16Array(n + less.length);
+  both.set(index.array); both.set(less, n);
+  const list = index.clone(); list.array = both; (list as { count: number }).count = both.length;
+  g.setIndex(list); g.userData['full'] = n;
+  if (everywhere) g.setDrawRange(n, less.length); else g.setDrawRange(0, n);
+}
+const light = function (this: Mesh, ...a: unknown[]) { void a; const g = this.geometry, n = g.userData['full'] as number; g.drawRange.start = n; g.drawRange.count = g.index!.count - n; };
+const whole = function (this: Mesh, ...a: unknown[]) { void a; const g = this.geometry; g.drawRange.start = 0; g.drawRange.count = g.userData['full'] as number; };
+/** Lets a mesh throw the shadow of its lighter triangles. */
+export function shadeLightly(m: Mesh, everywhere: boolean) { if (!everywhere && m.geometry.userData['full']) { m.onBeforeShadow = light; m.onAfterShadow = whole; } }

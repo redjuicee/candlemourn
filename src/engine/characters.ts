@@ -1,4 +1,4 @@
-import { Color, DataTexture, FloatType, Mesh, MeshStandardNodeMaterial, NearestFilter, RGBAFormat } from 'three/webgpu';
+import { Color, DataTexture, FloatType, Mesh, NearestFilter, RGBAFormat, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Fn, attribute, cameraPosition, cameraViewMatrix, dot, float, fract, instanceIndex, int, ivec2, max, mix, normalView, positionGeometry, positionWorld, saturate, sin, smoothstep, textureLoad, uniform, varying, vec3, vec4 } from './tsl.ts';
@@ -8,6 +8,7 @@ import { Anim, Corpse, Model, Motion, Transform } from '../game/components.ts';
 import { clipLength } from '../game/anim.ts';
 import { MODEL_FILES } from '../game/ids.ts';
 import { STEP, type Game } from '../game/game.ts';
+import { lighten, shadeLightly, solid } from './cheap.ts';
 import type { Presenter, View } from './view.ts';
 import { rigFromGltf, type BakedClip, type Rig } from './rig.ts';
 import { placeholderRig } from './placeholder.ts';
@@ -60,18 +61,18 @@ export class Characters implements Presenter {
       } catch (e) { console.warn(`character ${file} could not be read, using a stand-in`, e); }
       if (rig && rig.bones > BONES) { console.warn(`${file} has ${rig.bones} bones, more than ${BONES}`); rig = null; }
       this.rigs[id] = rig ?? placeholderRig(id);
+      await lighten(this.rigs[id]!.geometry, v.quality.lightModels);
     }));
     this.rigs.forEach((rig, id) => {
       for (let c = 0; c < rig.clips.length; c++) clipLength[id]![c] = rig.clips[c]!.seconds;
-      const base = uniform(0, 'int') as N, mesh = new Mesh(rig.geometry, this.material(base, rig.height));
-      mesh.name = `crowd ${MODEL_FILES[id]}`; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.count = 1; mesh.matrixAutoUpdate = false;
+      const base = uniform(0, 'int') as N, mesh = new Mesh(rig.geometry, this.material(base, rig.height, solid(v.quality)));
+      mesh.name = `crowd ${MODEL_FILES[id]}`; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.count = 1; mesh.matrixAutoUpdate = false; shadeLightly(mesh, v.quality.lightModels);
       this.base[id] = base; this.meshes[id] = mesh;
       v.scene.add(mesh);
     });
   }
 
-  private material(base: N, height: number): MeshStandardNodeMaterial {
-    const m = new MeshStandardNodeMaterial();
+  private material(base: N, height: number, m: MeshStandardNodeMaterial): MeshStandardNodeMaterial {
     m.userData['character'] = true;
     const row: N = int(instanceIndex).add(base);
     const at = (x: N): N => textureLoad(this.tex, ivec2(x, row));
