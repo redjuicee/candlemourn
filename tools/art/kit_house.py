@@ -281,7 +281,7 @@ def house_door():
     p.add(stone((0.09, 0.20, 0.02), r, bevel=0.006, chips=0, drop=('-z',), layer='iron', tint=0.7), m=xf((0.36, 1.08, -0.012)))
     p.add(shell())
     # the mat: rushes, a dark border
-    for sx, sz, y, so, half in ((0.98, 0.62, 0.012, 0.55, 0), (0.80, 0.44, 0.017, 0.05, 1)):
+    for sx, sz, y, so, half in ((0.98, 0.62, 0.012, 0.75, 0), (0.80, 0.44, 0.017, 0.45, 1)):
         p.add(cloth((sx, y, sz), r, bevel=0.006, soot=so, pale=half, jitter=0.0, drop=('-y',), tint=0.3), m=xf((0, y / 2, 0.48)))
     return p
 
