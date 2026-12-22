@@ -601,7 +601,7 @@ def willow():
         drop = top[1] - end
         sway = r.uniform(-0.08, 0.08, 3) * A([1, 0, 1])
         path = [s, top, A([top[0], end + drop * 0.62, top[2]]) + e * R * 0.36 + sway, A([top[0], end + drop * 0.28, top[2]]) + e * R * 0.42 + sway * 1.6, A([top[0], end, top[2]]) + e * R * 0.36 + sway]
-        p.add(leafstrip(path, 0.04, r.uniform(0.09, 0.15), r, dye=MUSTARD if i % 5 == 0 else GREEN, soot=(lambda k: lambda v: np.clip(k + 0.30 - 0.16 * v[:, 1], 0, 0.5))(r.uniform(-0.1, 0.12)), wear=1.0 if i % 5 else 0.15))
+        p.add(leafstrip(path, 0.03, r.uniform(0.055, 0.095), r, dye=MUSTARD if i % 5 == 0 else GREEN, soot=(lambda k: lambda v: np.clip(k + 0.30 - 0.16 * v[:, 1], 0, 0.5))(r.uniform(-0.1, 0.12)), wear=1.0 if i % 5 else 0.15))
     return p
 
 
