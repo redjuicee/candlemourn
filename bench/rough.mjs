@@ -1,0 +1,57 @@
+// Treats the game badly and checks that it copes: a missing file, a line that goes dead, a window dragged
+// about, odd shapes and scalings, a hidden tab, a lost graphics card. Pictures of the odd shapes go to bench/out.
+//   npx vite build && node bench/rough.mjs [--webgl] [--only shapes,lost]
+import fs from 'node:fs';
+import { launch, open, serve } from './browser.mjs';
+const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, gl = a.includes('--webgl'), only = opt('only')?.split(',');
+const site = await serve(opt('dist', 'dist')), browser = await launch(gl), q = `seed=1&tier=low${gl ? '&webgl' : ''}`; let bad = 0;
+const say = (name, ok, more = '') => { if (!ok) bad++; console.log(`${ok ? 'pass' : 'FAIL'}  ${name.padEnd(34)} ${more}`); };
+const part = async (name, f) => { if (only && !only.includes(name)) return; try { await f(); } catch (e) { say(name, false, String(e).split('\n')[0]); } };
+const words = async (page, ms) => { await page.waitForSelector('#trouble p', { timeout: ms }); return page.evaluate(() => ({ text: document.querySelector('#trouble p').textContent, button: document.querySelector('#trouble button')?.textContent })); };
+fs.mkdirSync('bench/out', { recursive: true });
+
+await part('missing', async () => {
+  for (const [name, glob, how] of [['a file that is not there', '**/kit.glb', (r) => r.fulfill({ status: 404, body: '' })], ['a file that fails', '**/char/mourner.glb', (r) => r.abort()], ['a line that goes dead', '**/tex/normal.ktx2', () => {}]]) {
+    const page = await browser.newPage({ viewport: { width: 480, height: 270 } }); await page.route(glob, how);
+    await page.goto(`${site.url}?${q}`); const w = await words(page, 120000); say(name, /did not arrive/.test(w.text) && !!w.button, w.text); await page.close();
+  }
+});
+await part('late', async () => {
+  // The code itself comes slowly: the title has to say so, and then go on.
+  const page = await browser.newPage({ viewport: { width: 480, height: 270 } }); await page.route('**/main-*.js', async (r) => { await new Promise((ok) => setTimeout(ok, 14000)); await r.continue(); });
+  await page.goto(`${site.url}?${q}`, { waitUntil: 'commit' }); await page.waitForFunction(() => /slow/.test(document.getElementById('loading-text')?.textContent ?? ''), null, { timeout: 20000 });
+  say('the code comes late', true, await page.evaluate(() => document.getElementById('loading-text').textContent)); await page.close();
+});
+await part('window', async () => {
+  const { page, log } = await open(browser, `${site.url}?bench&${q}`, 640, 360);
+  for (let i = 0; i < 24; i++) await page.setViewportSize({ width: 320 + ((i * 97) % 500), height: 240 + ((i * 61) % 300) });
+  await page.setViewportSize({ width: 700, height: 300 }); await page.waitForTimeout(4000);
+  const r = await page.evaluate(() => { const c = document.getElementById('view'), cm = window.__cm, k = cm.view.camera; return { w: c.width, h: c.height, aspect: k.aspect, iw: innerWidth, ih: innerHeight, tick: cm.g.tick }; });
+  await page.waitForTimeout(2500); const later = await page.evaluate(() => window.__cm.g.tick);
+  say('window dragged about', r.w === r.iw && r.h === r.ih && Math.abs(r.aspect - r.w / r.h) < 0.01 && later > r.tick && !log.some((l) => /exception|^error/.test(l)), JSON.stringify(r)); if (log.length) console.log(log.slice(0, 3).join('\n'));
+  await page.close();
+});
+await part('shapes', async () => {
+  for (const [name, width, height, deviceScaleFactor] of [['very wide', 1680, 480, 1], ['very tall', 420, 800, 1], ['zoom 50%', 1920, 1080, 0.5], ['zoom 200%', 480, 270, 2]]) {
+    const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor }), page = await ctx.newPage();
+    await page.goto(`${site.url}?still&ui&${q}`); await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, { timeout: 240000, polling: 300 });
+    await page.evaluate(() => window.__cm.advance(2)); const file = `bench/out/rough-${name.replace(/\W+/g, '-')}.png`; await page.screenshot({ path: file, timeout: 120000 });
+    const r = await page.evaluate(() => { const c = document.getElementById('view'), out = [...document.querySelectorAll('#ui .hud .skill')].filter((e) => { const b = e.getBoundingClientRect(); return b.left < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1; }).length; return { w: c.width, h: c.height, out }; });
+    say(name, r.w === Math.round(width * deviceScaleFactor) && r.h === Math.round(height * deviceScaleFactor) && r.out === 0, `${JSON.stringify(r)} ${file}`); await ctx.close();
+  }
+});
+await part('hidden', async () => {
+  const { page } = await open(browser, `${site.url}?bench&${q}`, 320, 180);
+  const state = () => page.evaluate(() => ({ t: window.__cm.g.time, scale: window.__cm.drs.scale, bench: window.__cm.bench.interrupted }));
+  await page.waitForTimeout(1500); const before = await state();
+  // The page stands still for four seconds, as a hidden or throttled tab does.
+  await page.evaluate(() => { const end = performance.now() + 4000; while (performance.now() < end); }); await page.waitForTimeout(600);
+  const after = await state(); say('stood still for four seconds', after.t - before.t < 1.5 && after.scale >= before.scale - 0.05, `the game went on by ${(after.t - before.t).toFixed(2)} s, scale ${before.scale.toFixed(2)} to ${after.scale.toFixed(2)}`); await page.close();
+});
+await part('lost', async () => {
+  const { page } = await open(browser, `${site.url}?bench&${q}`, 320, 180);
+  await page.evaluate((webgl) => { const r = window.__cm.view.renderer; if (webgl) r.backend.gl.getExtension('WEBGL_lose_context').loseContext(); else r.onDeviceLost({ api: 'WebGPU', message: 'test', reason: null }); }, gl);
+  const w = await words(page, 10000); say('graphics card lost', /graphics card/.test(w.text) && !!w.button, w.text);
+  await page.screenshot({ path: 'bench/out/rough-lost.png' }); await page.click('#trouble button'); await page.waitForFunction(() => !document.getElementById('trouble'), null, { timeout: 15000 }); say('trying again reloads', true); await page.close();
+});
+await browser.close(); site.close(); console.log(bad ? `FAILED: ${bad}` : 'PASSED'); process.exit(bad ? 1 : 0);

@@ -99,7 +99,8 @@ export class Pipeline {
     this.depth.minFilter = this.depth.magFilter = NearestFilter;
     const buf = (share: number, o = {}) => { const b = new Buf(share, o); this.all.push(b); return b; };
     this.sceneBuf = buf(1, { depthBuffer: true, depthTexture: this.depth });
-    this.ao = buf(0.5, { format: RGFormat }); this.aoBlur = buf(0.5, { format: RGFormat });
+    const half = quality.ao ? 0.5 : 0; // a tier without it keeps two pixels
+    this.ao = buf(half, { format: RGFormat }); this.aoBlur = buf(half, { format: RGFormat });
     this.fog = buf(quality.fogScale); this.fogBlurA = buf(quality.fogScale); this.fogBlurB = buf(quality.fogScale);
     this.fxBuf = buf(quality.fxScale);
     this.hdr = buf(1);
