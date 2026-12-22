@@ -33,7 +33,7 @@ input ─► Simulation (fixed 60 Hz, no rendering, runs headless in Node) ─�
 
 ## The Late House
 
-- One room of the level's own grid (`world/home.ts`), never turned, 14 m clear of the abbey, so nobody walks there and no light or sound reaches across. `layDoor` puts a frame beside each lamp: its back to a far wall when there is one near, otherwise on floor with 1.35 m free all round. `DungeonData.home` has everything's place.
+- One room of the level's own grid (`world/home.ts`), never turned, 30 m clear of the abbey, so nobody walks there and no light or sound reaches across. `layDoor` puts a frame beside each lamp: its back to a far wall when there is one near, otherwise on floor with 1.35 m free all round. `DungeonData.home` has everything's place.
 - `systems/home.ts` owns `home.inside`, `passing`, `cameBy`, `talking`, `nightsDone` and `best`. While `inside`: the player only walks (`P.led` means the held button leads to a person or a door), the dead take her for gone and go home, no pack comes in and the clock stands (`systems/level.ts`), nothing hurts.
 - People are entities with `Folk` (their NpcId) and no `Health`; doors have `Doorway` (0..2 beside that lamp, 3 the house's own). `input.hover` may be either; a shut door is never hovered.
 - `engine/mood.ts` changes fog, night colour, exposure and camera with the house, and runs the white-gold wash (`Pipeline.wash`). All of it is uniforms. Pieces of `kit.glb` may carry `burn.x` below zero: a pane of glass with night behind it.

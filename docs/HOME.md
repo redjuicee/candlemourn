@@ -25,7 +25,7 @@ That is where the door goes. **The Late House** is an inn over the hill, where t
 
 ## The house
 
-- One room, 12 x 10 m, always the same, always the same way round to the camera (tall walls only on the two far sides). It is part of the level's own grid, 14 m or more clear of the abbey, so nothing loads and nobody can walk there. `DungeonData.home` says where things are.
+- One room, 12 x 10 m, always the same, always the same way round to the camera (tall walls only on the two far sides). It is part of the level's own grid, 30 m clear of the abbey (22 at least, in one plan of a hundred) so that neither shows at the edge of the other's picture, so nothing loads and nobody can walk there. `DungeonData.home` says where things are.
 - **Warm, small, safe.** The opposite of the abbey: low beams, a big hearth, wool, bread, a wet coat by the door, blue night and rain in the windows. Nothing here attacks; skills do nothing but walking, talking and looking.
 - **The door** (portal): beside each vigil lamp stands a plain door frame. When the lamp takes, it opens: warm light, a slice of kitchen. Click it or walk into it: a breath of white-gold, half a second, and you are standing on the mat. From any lit lamp's door you go home; the house door takes you back **to the door you came from** (or to the first stair on a new night). Not while one of the dead is awake within 12 m, and not in the Keeping.
 - **A new night** after the first starts on the mat of the Late House, by the fire.
@@ -76,11 +76,18 @@ Pennies are picked up by themselves (they fly to her), and are never lost.
 
 ## Saving
 
-`src/game/save.ts`, no browser code in it: `toSave(g)`, `readSave(text)`, `nextNight(save)`, and `newGame(dungeon, nav, seed, save)` to begin with one. One JSON text with `v: 1`; `readSave` lifts older versions step by step, drops what it doesn't know, holds every number to what the game could have made, never throws. An item is kept as its base, level and first numbers, so new words and prices reach old things. The night itself is not saved: it begins again from its first stair. `src/main.ts` puts it in `localStorage` as `candlemourn.save.1` whenever `g.home.saveVersion` changes, and once more when the page is hidden. Settings have "Begin again from nothing", which asks twice.
+`src/game/save.ts`, no browser code in it: `toSave(g)`, `readSave(text)`, `nextNight(save)`, and `newGame(dungeon, nav, seed, save)` to begin with one. One JSON text with `v: 1`; `readSave` lifts older versions step by step, drops what it doesn't know, holds every number to what the game could have made, never throws. An item is kept as its base, level and first numbers, so new words and prices reach old things. Where she is in the night is not saved: it begins again from its first stair.
+
+- **The same abbey until it is finished.** The seed of the night is in the save. A new night has another.
+- **Starting over pays nothing twice.** `home.tonight` counts what the dead have paid, how many things were found and for which slots, and which lamps brought new shelves; chests that were opened stand open. Osmer's fall ends the night, so he can't be met again.
+- **Written down** at most every second and a half, at once when she goes out, and when the page is hidden. The text before it is kept under a second name in case this one can't be read.
+- **`g.home.saveFailed`** (`SaveTrouble`) says once why a night is not kept: the browser will not write (`Full`), a newer version of the game has saved here and is left alone (`Newer`), or the game was opened in another tab, which goes on in place of this one (`Elsewhere`).
+
+`src/main.ts` puts it in `localStorage` as `candlemourn.save.1` whenever `g.home.saveVersion` changes, and once more when the page is hidden. Settings have "Begin again from nothing", which asks twice.
 
 ## Commands and state
 
-The interface only reads state and calls `g.commands`. Every command is checked again in the simulation (enough pennies, room in the bag, standing at the right person). Each success bumps `ps.itemsVersion`; a refusal emits `Ev.Ui` with `UiSound.Error`.
+The interface only reads state and calls `g.commands`. Commands wait in one queue (`src/game/asked.ts`) and are done in the order pressed. Every item has a `uid` of its own; a command given it means that thing wherever it is in the list by now, and does nothing, without a sound, when it is gone. The same goes for `price`, the one that was shown, when buying, strengthening and changing a line. Pages pass both, so that a double press is one press. Every command is checked again in the simulation (enough pennies, room in the bag, standing at the right person). Each success bumps `ps.itemsVersion`; a refusal emits `Ev.Ui` with `UiSound.Error`.
 
 `g.home.talking` is the person she stands with (`NpcId`, 0 for nobody). It is set when she clicks one of them and arrives, and cleared when she walks 2.6 m away. The matching page opens by itself, and closing it calls `commands.leave()`. Ida's evenings come before her cupboard: one a night, and `commands.heard()` counts it as told when its last line has been read.
 
