@@ -88,10 +88,10 @@ test('the one with the change: goes from lamp to lamp, waits for whoever falls b
     const h = on(Happen.change, area), { g } = h, i = at(Happen.change), e = g.world.deref(H.ref[i]!); h.run(3); assert.equal(H.is[i], Is.Waits);
     // Somebody who keeps ten metres behind her all the way.
     let steps = 0, s = 0; h.to(); const r = g.events.reader();
-    for (; s < 140 && (H.is[i] as number) !== Is.Done; s += 0.5) { h.run(0.5, h.calmButHer(e)); if (!g.world.isAlive(e)) break; h.go(T.x[e]!, T.z[e]!); while (r.next()) if (g.events.type[r.i] === Ev.Happen && g.events.b[r.i] === Now.Step) steps++; }
+    for (; s < 140 && (H.is[i] as number) !== Is.Done; s += 0.5) { h.run(0.5, h.calm); if (!g.world.isAlive(e)) break; h.go(T.x[e]!, T.z[e]!); while (r.next()) if (g.events.type[r.i] === Ev.Happen && g.events.b[r.i] === Now.Step) steps++; }
     assert.equal(steps, 3, `${area}: ${steps} lamps in ${s} s`); assert.ok(s < 100, `${s} s`); assert.equal(h.counted(), 0);
     // Nobody behind her: she stands by the lamp and waits.
-    const b = on(Happen.change, area), j = at(Happen.change), f = b.g.world.deref(H.ref[j]!); b.to(); b.run(0.6, b.calmButHer(f)); b.go(b.d.start.x, b.d.start.z); b.run(60); assert.equal(H.is[j], Is.Busy); assert.ok(b.g.world.isAlive(f));
+    const b = on(Happen.change, area), j = at(Happen.change), f = b.g.world.deref(H.ref[j]!); b.to(); b.run(0.6, b.calm); b.go(b.d.start.x, b.d.start.z); b.run(60); assert.equal(H.is[j], Is.Busy); assert.ok(b.g.world.isAlive(f));
     const had = b.g.ps.pennies; b.go(T.x[f]!, T.z[f]!); for (let k = 0; k < 12 && !b.g.world.has(f, Corpse); k++) { damage(b.g, f, b.p, Health.max[f]! * 0.15, 0, 0, 0, 0); b.run(0.1); }
     b.run(0.2); assert.equal(b.counted(), 1); assert.ok(b.g.ps.pennies >= had + N.change.pennies);
   }

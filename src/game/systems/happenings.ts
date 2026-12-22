@@ -94,7 +94,8 @@ function somebody(g: Game, model: number, x: number, z: number, rot: number, cli
   return g.world.ref(e);
 }
 
-function setOut(g: Game) {
+/** Begins a night. An `init` of its own, because it waits for the first step: until then somebody else may still put the coat on. */
+const evening = { init(g: Game) {
   D.laid = true; D.who = g.ps.cls;
   if (g.level.state !== 'playing') return;
   const list = tonights(D.who, g.home.night, g.home.register.counts['letters'] ?? 0), { lays, asked } = layOut(g, list);
@@ -113,7 +114,7 @@ function setOut(g: Game) {
     // Nobody has been sent for it yet.
     if (part === 1 && (of === Happen.boot || of === Happen.dog)) T.is[i] = Is.Away;
   }
-}
+} };
 
 // ------------------------------------------------------------------------------------------ one by one
 
@@ -353,7 +354,7 @@ export const happeningSystem: System = {
   step(g, dt) {
     const p = g.player;
     if (p < 0) return;
-    if (!D.laid) setOut(g); // alloc-ok: before the first step of a night
+    if (!D.laid) evening.init(g);
     listen(g);
     draught.k = clamp(draught.k + (draught.left > 0 && !g.home.inside ? dt * 2.5 : -dt * 1.2), 0, 1);
     // Whoever goes home for a while finds everything as it was.

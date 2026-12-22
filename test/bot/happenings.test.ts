@@ -30,5 +30,5 @@ test('each can be done by somebody on foot, in a minute or so and the way there'
   for (let of = 0; of < HAPPEN_IDS.length; of++) { const t = walked(of, true); assert.ok(t > 0, `${HAPPEN_IDS[of]} is not done after 150 s`); }
 });
 test('she does not begin one that she was not told to begin', () => {
-  for (const of of [Happen.gong!, Happen.dinner!, Happen.draught!, Happen.stones!]) assert.equal(walked(of, false), -1, HAPPEN_IDS[of]);
+  for (const k of [Happen.gong, Happen.dinner, Happen.draught, Happen.stones]) assert.equal(walked(k, false), -1, HAPPEN_IDS[k]);
 });

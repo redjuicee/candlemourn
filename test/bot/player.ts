@@ -321,7 +321,7 @@ export class Bot {
 
   /** How often she has set out for something she could do without. After the fourth time she gives it up, so two wishes can't pull her to and fro all night. */
   private readonly tries = new Map<string, number>();
-  private setGoal(q: Goal) { if (this.goal?.key !== q.key) { if (/^(loot|words|chest|gift|aside)/.test(q.key)) { const n = (this.tries.get(q.key) ?? 0) + 1; this.tries.set(q.key, n); if (n > 4) this.done.add(q.key); } this.goal = q; this.toGoal = Infinity; this.walkAt = this.g.time; } else { this.goal.x = q.x; this.goal.z = q.z; } }
+  private setGoal(q: Goal) { if (this.goal?.key !== q.key) { if (/^(loot|words|chest|gift|aside)/.test(q.key)) { const n = (this.tries.get(q.key) ?? 0) + 1; this.tries.set(q.key, n); if (n > (q.key.startsWith('aside') ? 16 : 4)) this.done.add(q.key); } this.goal = q; this.toGoal = Infinity; this.walkAt = this.g.time; } else { this.goal.x = q.x; this.goal.z = q.z; } }
 
   /** Where to go when nobody is about. A thing on the floor first, then what is in this room, then the next lamp, then the stair. */
   private chooseGoal(x: number, z: number) {
