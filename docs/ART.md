@@ -94,6 +94,10 @@ Flames are not modelled; the game draws them. For each piece with a flame, add a
 
 The Weir (`tools/art/kit_weir.py`, a file of its own, `kit_weir.glb`, built with `python3 tools/art/kit.py --weir`; its names and footprints are `WEIR_PIECES` and `SOLID` in `src/world/kit.ts`, its triangle ceilings `WEIR_LIMIT` in the script): 49 pieces. Underfoot `deck`, `cobble`, `shingle`, `bed` (2x2 m), `kerb_stone`, `kerb_timber` where water begins; walls `river_wall`, `paling`, `log_wall`, `mill_wall`, `cottage` (2 m long, face towards +Z like the abbey's); towards the river `quay_stone`, `quay_rope`, `post_low`, `post_tall`; `gateway` and `sluice_gate`, which goes down when it opens; and what stands about. `great_wheel` has its origin in its axle, which lies along z, and the game turns it. A night at the Weir loads `kit.glb` as well, for what every place has: lamps, chests, benches, the Late House. The abbey never loads the Weir's.
 
+The Long Field (`tools/art/kit_field.py`, `kit_field.glb`, built with `python3 tools/art/kit.py --field`; names and footprints `FIELD_PIECES` and `SOLID` in `src/world/kit.ts`, triangle ceilings `FIELD_LIMIT` in the script): 50 pieces. Underfoot `stubble_a/b/c` (never turned, so that the rows run on), `track_a/b`, `thresh_a/b`; walls `hedge_a/b`, `barn_wall_a/b/c` under thatch and `barn_wall_d` where the roof came in, `rick_wall_a/b`; near sides `hurdle_a/b`, `bank_low`, `brick_low`; `post_corn`, `post_stub`, `gateposts`, each with a corn dolly; `field_gate`, which swings on its left post when it opens (`SWINGS` in `engine/dungeon.ts`); and what stands about. The corn itself is no piece: `engine/crop.ts` makes it, 76 stalks and 319 triangles to a square metre, and lays stubble over everything beyond the hedges. The evening comes from `Sky.evening()` (a low sun from the left that reaches everywhere) and `FIELD` in `engine/mood.ts`.
+
+Look at the pieces with `python3 tools/art/look.py sheet out.png --field PIECE ...` (dyes do not show there).
+
 Leaves (`willow`, `reeds`) are bright by edge wear, not by a brighter dye: strips that thin catch little light.
 
 The walls, `house_door`, `hearth` and `coat_pegs` have their origin at the foot of the wall's face and stand out towards +Z, like the abbey's walls; the house's walls are 3.72 m tall. Everything else in the house has its origin in the middle of its foot and its front towards +Z. A piece keeps its colour through its layer: wool is `cloth_bone`, warmed to madder by a trace of emission (0.05) and taken dark by soot.
@@ -104,7 +108,7 @@ Three KTX2 **array** textures, painted at 1024x1024 and shipped at 512x512 (256 
 
 0 `slab` worn floor flagstones, 1 `brick` large dressed wall stone, 2 `trim` carved smooth stone, 3 `rough` broken rock and rubble, 4 `wax` old layered wax, 5 `iron` pitted black iron, 6 `wood` old oak, 7 `cloth_bone` for bone, cloth and paper.
 
-The Weir has four more in files of its own, `weir_albedo.ktx2` and so on, which `engine/surfaces.ts` puts behind the eight on a night there: 8 `wet` old timber, 9 `tar` tarred boards, 10 `moss` mossy river stone, 11 `mud`. Same size, same encoding, or they will not join.
+The Weir has four more in files of its own, `weir_albedo.ktx2` and so on, which `engine/surfaces.ts` puts behind the eight on a night there: 8 `wet` old timber, 9 `tar` tarred boards, 10 `moss` mossy river stone, 11 `mud`. Same size, same encoding, or they will not join. The Long Field has its own four in the same place, `field_albedo.ktx2` and so on: 8 `straw` laid one way, 9 `earth` baked and cracked, 10 `redbrick`, 11 `board` silver oak.
 
 Keep albedo dark and narrow (stone 0.04 to 0.18 linear), roughness varied: wet, polished walking lines on the slabs are what catches torchlight.
 

@@ -85,7 +85,7 @@ export class Crop {
     m.name = 'corn'; m.side = FrontSide; m.shadowSide = DoubleSide;
     // cell: where its corner is, how high it stands, how far it has fallen (more than 1: it burned). look: two numbers of its own.
     const at: N = attribute('position', 'vec3'), root: N = attribute('root', 'vec4'), cell: N = attribute('cell', 'vec4'), look: N = attribute('look', 'vec2');
-    const kind: N = root.w, own: N = root.z, high: N = saturate(at.y.div(CORN.high));
+    const kind: N = root.w, own: N = root.z, high: N = saturate(at.y.mul(1 / CORN.high));
     const card: N = kind.greaterThan(CARD - 0.5), poppy: N = kind.sub(POPPY).abs().lessThan(0.5);
     const foot: N = cell.xy.add(select(card, root.xy, fract(root.xy.add(look))));
     const down: N = saturate(cell.w), black: N = saturate(cell.w.sub(1));

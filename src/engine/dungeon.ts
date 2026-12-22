@@ -320,7 +320,7 @@ export class Dungeon implements Presenter {
 
   /** Turns a gate by `a` round its hinge, in the matrix at `o`. */
   private swing(M: Float32Array, o: number, x: number, z: number, rot: number, a: number) {
-    const [hx, hz] = HINGE, c = Math.cos(a), s = Math.sin(a), dx = hx - (hx * c + hz * s), dz = hz - (hz * c - hx * s), C = Math.cos(rot), S = Math.sin(rot), ct = Math.cos(rot + a), st = Math.sin(rot + a);
+    const hx = HINGE[0], hz = HINGE[1], c = Math.cos(a), s = Math.sin(a), dx = hx - (hx * c + hz * s), dz = hz - (hz * c - hx * s), C = Math.cos(rot), S = Math.sin(rot), ct = Math.cos(rot + a), st = Math.sin(rot + a);
     M[o] = ct; M[o + 2] = -st; M[o + 8] = st; M[o + 10] = ct; M[o + 12] = x + dx * C + dz * S; M[o + 14] = z + dz * C - dx * S;
   }
   /** Turns the wheels round their axles (their own z), in what is drawn: where they stand in `matrices` stays as it was laid. */

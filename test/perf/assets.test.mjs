@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { glb, ktx2, meshInfo, readGlb, readKtx2 } from './lib/assets.mjs';
 import { ROOT } from './lib/source.mjs';
-import { WEIR_PIECES } from '../../src/world/kit.ts';
+import { FIELD_PIECES, WEIR_PIECES } from '../../src/world/kit.ts';
 
 const MB = 1024 * 1024, ASSETS = path.join(ROOT, 'public/assets');
 const files = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true, recursive: true }).filter((f) => f.isFile()).map((f) => path.join(f.parentPath, f.name)) : []);
@@ -134,10 +134,10 @@ test('dungeon kit: every piece is there and under its ceiling', (t) => {
   assert.equal(bad.length, 0, `\n  ${bad.join('\n  ')}`);
 });
 
-test('the Weir\'s kit: the pieces the plan knows, each under the ceiling its script gives it, as for the abbey', () => {
-  const ceilings = new Map([...fs.readFileSync(path.join(ROOT, 'tools/art/kit_weir.py'), 'utf8').split('WEIR_LIMIT = dict(')[1].split(')')[0].matchAll(/(\w+)=(\d+)/g)].map((m) => [m[1], Number(m[2])]));
-  const j = glb(path.join(ASSETS, 'kit_weir.glb')), pieces = piecesOf(j), bad = [];
-  assert.deepEqual([...pieces.keys()].sort(), [...WEIR_PIECES].sort());
+for (const [whose, file, LIMIT, PIECES] of [['Weir', 'kit_weir', 'WEIR_LIMIT', WEIR_PIECES], ['Long Field', 'kit_field', 'FIELD_LIMIT', FIELD_PIECES]]) test(`the ${whose}'s kit: the pieces the plan knows, each under the ceiling its script gives it, as for the abbey`, () => {
+  const ceilings = new Map([...fs.readFileSync(path.join(ROOT, `tools/art/${file}.py`), 'utf8').split(`${LIMIT} = dict(`)[1].split(')')[0].matchAll(/(\w+)=(\d+)/g)].map((m) => [m[1], Number(m[2])]));
+  const j = glb(path.join(ASSETS, `${file}.glb`)), pieces = piecesOf(j), bad = [];
+  assert.deepEqual([...pieces.keys()].sort(), [...PIECES].sort());
   for (const [name, meshes] of pieces) {
     const n = meshInfo(j, j.meshes[meshes[0]]).triangles;
     if (meshes.length > 1) bad.push(`${name} has ${meshes.length} meshes`);
