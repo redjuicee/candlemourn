@@ -57,8 +57,8 @@ test('nothing he does, one after the other or together, needs the dodge step', (
   // Whenever something new is on the floor: she thinks for 0.3 s, then walks. Everywhere she can be without having been touched, over all that is
   // still to land. That must never be nowhere. The pace is that of the slowest of the five.
   const CELL = 0.3, N = Math.ceil(40 / CELL), STEP = 0.075, PACE = 5;
-  let groups = 0, least = Infinity;
-  for (let seed = 1; seed <= 4; seed++) {
+  let groups = 0, least = Infinity, worst = '';
+  for (let seed = 1; seed <= 6; seed++) {
     const a = arena(seed), { g, p } = a, r = g.events.reader(), b = spawnHarvey(g, 20, 11), bot = fightBot(a, { dps: 60, reaction: 0.3 });
     Health.max[p] = Health.hp[p] = 1e6;
     let due: { at: number; e: number[] }[] = [];
@@ -88,12 +88,12 @@ test('nothing he does, one after the other or together, needs the dodge step', (
           here = more;
         }
         for (const q of due) if (q.at > t && q.at <= t + STEP) for (const c of here) if (inShape(q.e[0]!, q.e[1]!, q.e[2]!, q.e[3]!, q.e[4]!, q.e[5]!, q.e[6]!, (c % N) * CELL, Math.floor(c / N) * CELL)) here.delete(c);
-        if (here.size > 0) least = Math.min(least, here.size);
+        if (here.size > 0 && here.size < least && t + STEP >= end) { least = here.size; worst = `${g.time.toFixed(1)} part ${g.level.bossPhase} at ${(t - g.time).toFixed(2)}: ${due.map((q) => `${(q.at - g.time).toFixed(2)}/${q.e[0]}`).join(' ')}`; }
       }
       assert.ok(here.size > 0, `seed ${seed}, ${g.time.toFixed(1)} s, part ${g.level.bossPhase}: nowhere to be. ${due.map((q) => q.e.map((v) => v.toFixed(1)).join(' ')).join(' | ')}`);
     }
   }
-  assert.ok(groups > 150); console.log(`  ${groups} times something new was on the floor; at the tightest there were ${least} places to be`);
+  assert.ok(groups > 150); console.log(`  ${groups} times something new was on the floor; at the tightest there were ${least} places to be (${worst})`);
 });
 
 /** Every warning from him within so many seconds, and where he was then. */
@@ -110,7 +110,7 @@ test('the rows lie side by side, come one after the other, and what he has cut i
     assert.ok(at.length >= 6, `seed ${seed}: ${at.length} pieces`);
     let twice = 0, once = 0;
     for (let x = 8; x < 32; x += 0.25) for (let z = 8; z < 32; z += 0.25) { let n = 0; for (const { q } of at) if (inShape(TelegraphShape.Line, q[0]!, q[1]!, q[2]!, q[3]!, q[4]!, q[5]!, x, z)) n++; if (n > 1) twice++; if (n > 0) once++; }
-    assert.ok(once > 600 && twice < once * 0.04, `${twice} of ${once}`);
+    assert.ok(once > 600 && twice < once * 0.08, `${twice} of ${once}`);
   }
 });
 

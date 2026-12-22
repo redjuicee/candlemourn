@@ -163,11 +163,17 @@ function breathe(g: Game) {
   B.until = g.time + MV.breath[Math.max(0, B.phase - 1)]!;
 }
 /** Out of breath, or the point in the ground: that is when to hit him. */
-function rest(g: Game, seconds: number, armor: number) { B.mode = M.Rest; B.until = g.time + seconds; B.open = armor; }
+function rest(g: Game, seconds: number, armor: number) { B.mode = M.Rest; B.until = g.time + seconds; B.open = Health.armor[B.e] = armor; }
 
 /** Between moves: walks after you, and when it is time takes the next move of the round. */
 function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: number) {
   const now = g.time, speed = B.phase === 3 ? ST.calm : ST.walk, near = 2.7, ux = dx / Math.max(d, 0.01), uz = dz / Math.max(d, 0.01);
+  if (outside(Transform.x[e]!, Transform.z[e]!)) {
+    // From the edge he comes in first: nobody is to be pinned against the hedge.
+    const ox = B.cx - Transform.x[e]!, oz = B.cz - Transform.z[e]!, o = Math.sqrt(ox * ox + oz * oz);
+    turnTo(e, B.cx, B.cz, dt, 1); walk(e, ox / o, oz / o, 2.4, dt); stand(e);
+    return;
+  }
   turnTo(e, Transform.x[e]! + dx, Transform.z[e]! + dz, dt, 1);
   if (d > near) walk(e, ux, uz, Math.min(speed, (d - near) * 2 + 0.2), dt); else hold(e, dt);
   stand(e);
@@ -329,11 +335,13 @@ function rows(g: Game, e: number) {
   // How far to one side of the middle the lanes lie. They go inwards if there is no room.
   const at = (px - B.cx) * uz - (pz - B.cz) * ux;
   let side = g.rng.chance(0.5) ? 1 : -1;
-  if (Math.abs(at - side * m.wide * (m.count - 1 - first)) > TOP.open - 1.5) side = Math.sign(at) || 1;
+  const room = TOP.open - 1, one = first * m.wide, other = (first + 1 - m.count) * m.wide;
+  if (Math.abs(at + side * other) > room) side = Math.sign(at) || 1;
+  const a0 = at + side * one, a1 = at + side * other, shift = clamp(0, Math.max(-room - a0, -room - a1), Math.min(room - a0, room - a1));
   let when = m.warn;
   B.lanes = m.count;
   for (let k = 0; k < m.count; k++) {
-    const o = k * WIDTH, off = clamp(at + side * m.wide * (first - k), 1 - TOP.open, TOP.open - 1), way = k % 2 ? -1 : 1, lx = px + uz * (off - at), lz = pz - ux * (off - at);
+    const o = k * WIDTH, off = at + side * m.wide * (first - k) + shift, way = k % 2 ? -1 : 1, lx = px + uz * (off - at), lz = pz - ux * (off - at);
     // Metres along, from beside you, the way he looks now.
     across(lx, lz, ux, uz, TOP.open);
     let lo = Math.max(chord[0]!, -m.before), hi = Math.min(chord[1]!, m.past);
@@ -418,7 +426,8 @@ function out(g: Game, e: number) {
   if (d < 1) { dx = B.cx - x; dz = B.cz - z; d = Math.sqrt(dx * dx + dz * dz); }
   let ux = dx / d, uz = dz / d;
   // Somebody who hugs the hedge is not worth a cut along the hedge: always some way through the field.
-  if (!across(x, z, ux, uz, TOP.corn) || chord[1]! < 9) { const a = Math.atan2(dx, dz), c = Math.atan2(B.cx - x, B.cz - z), q = turn(a, c, 0.3); ux = Math.sin(q); uz = Math.cos(q); across(x, z, ux, uz, TOP.corn); }
+  for (let q = Math.atan2(dx, dz), i = 0; i < 12 && (!across(x, z, ux, uz, TOP.corn) || chord[1]! < 16); i++) { q = turn(q, Math.atan2(B.cx - x, B.cz - z), 0.1); ux = Math.sin(q); uz = Math.cos(q); }
+  across(x, z, ux, uz, TOP.corn);
   const far = Math.max(1, chord[1]!), t = roundOf(x + ux * far, z + uz * far), through = --B.passes > 0 && far > 9 && Math.abs(t) <= most() && g.nav.free(x + ux * far, z + uz * far, 0.6);
   across(x, z, ux, uz, TOP.open);
   const stop = through ? far : clamp(d + m.past, Math.min(5, chord[1]!), Math.max(1, chord[1]!));
