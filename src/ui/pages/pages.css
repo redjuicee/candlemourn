@@ -6,6 +6,9 @@
 .pages { inset: 0; z-index: 3; }
 .pages::before { content: ""; position: absolute; inset: 0; background: radial-gradient(75% 75% at 50% 48%, rgba(5, 4, 3, .62), rgba(5, 4, 3, .38)); opacity: 0; transition: opacity var(--calm); }
 .pages.house::before { opacity: 1; }
+.pages:not(.on)::before { display: none; }
+/* Whole drips only, whatever the width. */
+.pages .lk-page.wax::after { background-repeat: round no-repeat; }
 .pages .pg { --c: min(8rem, 7.4vh); --gap: min(.9rem, .9vh); --pad: min(4.4rem, 4.6vh); position: absolute; padding: calc(var(--pad) + .6rem) 4.6rem var(--pad); opacity: 0; transform: translateY(1.6rem); transition: opacity .16s, transform .22s var(--ease), visibility 0s .22s; font-size: var(--t-m); font-variant-numeric: lining-nums; pointer-events: none; }
 .pages .pg.on { opacity: 1; transform: none; pointer-events: auto; transition: opacity .16s, transform .22s var(--ease); }
 .pages .pg h3 { margin-bottom: min(1rem, 1vh); }
@@ -28,7 +31,7 @@
 .pages .face svg { display: block; width: 100%; filter: drop-shadow(0 .5rem .8rem #000); }
 .pages .coins { display: flex; align-items: center; gap: .8rem; padding: .5rem 1.6rem .6rem; border-radius: 3rem; background: rgba(0, 0, 0, .45); box-shadow: inset 0 .1rem .6rem #000, 0 .1rem 0 rgba(220, 192, 138, .16); }
 .pages .coins .lk-price { font-size: 2.3rem; }
-.pages .coins em { color: var(--dim); font-size: var(--t-s); }
+.pages .coins em { position: relative; top: .1em; color: var(--dim); font-size: var(--t-s); }
 .pages .shut { flex: none; width: 3.8rem; height: 3.8rem; padding: .7rem; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .35); color: var(--dim); cursor: pointer; transition: color var(--quick), background var(--quick); }
 .pages .shut:hover, .pages .shut.at { color: var(--bone); background: rgba(160, 70, 20, .5); }
 .pages .shut svg { display: block; width: 100%; }
@@ -96,7 +99,7 @@
 .pages .her { display: grid; grid-template-columns: var(--c) min(22rem, 24vh) var(--c); }
 .pages .side { display: grid; gap: var(--gap); }
 .pages .place { display: grid; justify-items: center; }
-.pages .place em { font-size: var(--t-xs); line-height: 1.3; color: var(--dim); }
+.pages .place em { margin-top: .35rem; font-size: var(--t-xs); line-height: 1.3; color: var(--dim); }
 .pages .stand { position: relative; }
 .pages .stand svg { overflow: visible; position: absolute; inset: -1% 0 0; width: 100%; height: 100%; }
 .pages .mourner [data-part] { transition: opacity var(--calm), filter var(--quick); }
@@ -130,8 +133,8 @@
 .pages .ware .ask em { color: var(--moon); font-size: var(--t-xs); }
 .pages .ware.poor .lk-cell .pic { filter: saturate(.35) brightness(.7); }
 .pages .ware.poor .what b { opacity: .75; }
-.pages .backs { min-height: calc(min(6.6rem, 6.6vh) + .4rem); display: flex; align-items: center; }
-.pages .back { --c: min(6.6rem, 6.6vh); --n: 6; gap: 1.2rem; }
+.pages .backs { min-height: min(7.8rem, 7.4vh); display: flex; align-items: center; }
+.pages .back { --c: min(7.8rem, 7.4vh); --n: 6; gap: 1.2rem; }
 /* The price lies on the lower edge of the square, on a dark ribbon. */
 .pages .ticket { position: absolute; left: .4rem; right: .4rem; bottom: .4rem; display: flex; justify-content: center; padding: .7rem 0 .15rem; background: linear-gradient(transparent, rgba(6, 4, 3, .92) 55%); z-index: 1; font-size: var(--t-xs); line-height: 1; }
 .pages .ticket .lk-price { gap: .35rem; text-shadow: 0 0 .2rem #000; }
@@ -226,4 +229,4 @@
 /* Old-style faces sit their figures high; level them with the words beside them. */
 .pages .pg .lk-btn .lk-price, .pages .coins .lk-price, .pages .ware .lk-price { position: relative; top: .12em; }
 /* A low window has no room for the footnote. */
-@media (max-height: 660px) { .pages .story { display: none; } .pages .pg .keys { display: none; } .pages .pg-keepsakes .whose { display: flex; align-items: baseline; gap: 1.6rem; } }
+@media (max-height: 660px) { .pages .pg-pot { --c: 6.5vh; } .pages .story { display: none; } .pages .pg .keys { display: none; } .pages .pg-keepsakes .whose { display: flex; align-items: baseline; gap: 1.6rem; } }

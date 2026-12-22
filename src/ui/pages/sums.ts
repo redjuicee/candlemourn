@@ -32,5 +32,5 @@ export function said(g: Game, id: AffixId, v: number): string {
     default: return n ? `+${n}%` : '0%';
   }
 }
-/** A line of a keepsake without its number, for the pot. */
-export const shown = (n: number) => (Number.isInteger(n) || Math.abs(n) >= 10 ? String(Math.round(n)) : n.toFixed(1));
+/** A difference, to one place after the point where it has one. */
+export const shown = (n: number) => String(Math.round(n * 10) / 10);
