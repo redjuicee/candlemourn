@@ -30,7 +30,7 @@ await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, {
 await page.waitForTimeout(1500);
 const played = await page.evaluate(async (every) => {
   const cm = window.__cm, { g } = cm, C = window.candlemourn.components, T = C.Transform, H = C.Health, seen = [], loading = window.__made.length;
-  let n = 0;
+  let n = 0, visited = false;
   const run = async (name, seconds, scripted, each) => { window.__scene = name; seen.push(name); console.log(`scene ${name}`); for (let i = 0; i < seconds * 60; i++) { each?.(i); await cm.tick(scripted, i < 2 || n++ % every === 0); } };
   const go = (p, off = 0) => { T.x[g.player] = T.px[g.player] = p.x + off; T.z[g.player] = T.pz[g.player] = p.z + off; };
   const start = { x: g.dungeon.start.x, z: g.dungeon.start.z }, near = () => ({ x: T.x[g.player], z: T.z[g.player] });
@@ -44,6 +44,14 @@ const played = await page.evaluate(async (every) => {
   await run('a new level', 2, false, (i) => { if (i === 2) g.ps.xp = g.ps.xpNext - 1; if (i === 3) { const p = near(), e = cm.spawnEnemy(g, 1, p.x + 1, p.z, 0, -1, 'idle', 1); if (e >= 0) H.hp[e] = 1; } if (i > 3) { g.input.held = 1 | 256; const p = near(); g.input.aimX = p.x + 1; g.input.aimZ = p.z; } });
   for (const r of g.dungeon.chests) { go(r, 0.8); await run('chest', 1, false); }
   for (const l of g.dungeon.lamps) { go(l, 1.1); await run('lamp', 4, false); await run('its room', 4, true); }
+  // Through a door, a visit to everybody in the Late House, and out again.
+  const house = g.dungeon.home;
+  if (house) {
+    g.home.passing = 0.01; await run('going home', 2, false);
+    for (let n = 1; n <= 4; n++) { go(house.stand[n]); g.home.talking = n; await run(`the house, person ${n}`, 1.2, false); }
+    visited = g.home.inside; go(house.mat); g.home.passing = 0.01; await run('going back', 2, false);
+    visited = visited && !g.home.inside;
+  }
   await run('low health', 2, false, () => { H.hp[g.player] = Math.max(1, H.max[g.player] * 0.15); });
   g.ps.godMode = false; H.invuln[g.player] = 0;
   { const p = near(); for (let k = 0; k < 8; k++) { const e = cm.spawnEnemy(g, 5, p.x + 1.5, p.z + k * 0.6 - 2, 0, -1, 'idle', 30); if (e >= 0) cm.wake(g, e, 0); } }
@@ -63,7 +71,7 @@ const played = await page.evaluate(async (every) => {
   for (const share of [0.6, 0.3]) { const e = boss(); if (e >= 0) H.hp[e] = H.max[e] * share; await run(`Osmer below ${share}`, 12, true); }
   { const e = boss(); if (e >= 0) H.hp[e] = 1; }
   await run('his end', 12, true); g.commands.finishCandle(); await run('the ending', 10, false);
-  return { loading, seen, draws: Math.round(n / every), facts: { died, met, state: g.level.state, lamps: g.level.lampsLit, level: g.ps.level, steps: g.tick } };
+  return { loading, seen, draws: Math.round(n / every), facts: { died, met, visited, state: g.level.state, lamps: g.level.lampsLit, level: g.ps.level, steps: g.tick } };
 }, +opt('every', 12)).catch((e) => ({ error: String(e) }));
 const made = await page.evaluate(() => window.__made);
 await browser.close(); site.close();
@@ -74,6 +82,6 @@ console.log(`while loading: ${count(made.slice(0, played.loading), 'pipeline')} 
 console.log(`afterwards, over ${played.facts.steps} steps and about ${played.draws} drawn frames: ${count(late, 'pipeline')} pipelines, ${count(late, 'shader')} shaders, ${count(late, 'texture')} textures, ${count(late, 'target')} targets, ${count(late, 'buffer')} buffers`, JSON.stringify(played.facts));
 for (const [k, n] of by(late).slice(0, 40)) console.log(`  ${String(n).padStart(4)}  ${k}`);
 for (const e of [...new Set(errors)].slice(0, 5)) console.log('error:', e);
-const bad = late.some((x) => x.kind !== 'buffer') || errors.length > 0 || !played.facts.died || !played.facts.met;
+const bad = late.some((x) => x.kind !== 'buffer') || errors.length > 0 || !played.facts.died || !played.facts.met || !played.facts.visited;
 console.log(bad ? 'FAILED' : 'PASSED: nothing is compiled or created after loading');
 process.exit(bad ? 1 : 0);

@@ -69,7 +69,7 @@ export class Input {
     }
     if (best < 0) for (let n = 0; n < this.loot.count; n++) { const e = this.loot.ids[n]!, dx = i.aimX - Transform.x[e]!, dz = i.aimZ - Transform.z[e]!, d = (dx * dx + dz * dz) / 0.49; if (d < bestD) { bestD = d; best = e; } }
     // People and open doors, only where there are any: at chest height, a door as wide as it is.
-    this.folk ??= g.world.query(Folk, Transform); this.doors ??= g.world.query(Doorway, Transform);
+    this.folk ??= g.world.query(Folk, Transform); this.doors ??= g.world.query(Doorway, Transform); // alloc-ok: once
     if (best < 0 && this.folk.count > 0) {
       const kk = (camera.position.y - 1) / down, hx = camera.position.x + r.x * kk, hz = camera.position.z + r.z * kk;
       if (g.home.inside) for (let n = 0; n < this.folk.count; n++) { const e = this.folk.ids[n]!, dx = hx - Transform.x[e]!, dz = hz - Transform.z[e]!, d = (dx * dx + dz * dz) / 0.64; if (d < bestD) { bestD = d; best = e; } }
