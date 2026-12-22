@@ -7,8 +7,10 @@ import { damage, stun } from '../../src/game/damage.ts';
 import { CHANDLER, CORPSE, CROWD, ENEMIES, LURE, TOLLMAN } from '../../src/game/data/enemies.ts';
 import { EffectBit } from '../../src/game/data/items.ts';
 import { Clip, ModelId, Side, SkillId } from '../../src/game/ids.ts';
-import { spawnEnemy, wakePack } from '../../src/game/enemies/index.ts';
+import { spawnEnemy, wake, wakePack } from '../../src/game/enemies/index.ts';
 import { S } from '../../src/game/enemies/mind.ts';
+import { STEP } from '../../src/game/game.ts';
+import { loadRig } from '../bot/rig.ts';
 import { addZone, arena, dist, fired, horde, run } from './util.ts';
 
 const put = (e: number, x: number, z: number) => { Transform.x[e] = x; Transform.z[e] = z; };
@@ -178,4 +180,16 @@ test('burning ones burn, slowed ones are slow, and nobody minds an empty room', 
   Status.slow[all[0]!] = 0.4; Status.slowUntil[all[0]!] = g.time + 1; const z1 = Transform.z[all[0]!]!; run(a, 1);
   assert.ok(Transform.z[all[0]!]! - z1 < quick * 0.6);
   const empty = arena(); run(empty, 1);
+});
+
+test('a Tollman with a bier between him and her walks round it, however near she is', () => {
+  const rig = loadRig();
+  // Where he used to stop: near enough to strike, and no straight way to her.
+  for (const [seed, x, z, px, pz] of [[23, 58.1, 100.7, 55.1, 86.5], [24, 88.2, 63.9, 81.8, 63.2]] as const) {
+    const d = { ...rig.dungeon(seed), packs: [] }, s = rig.make(seed, d), { g } = s, p = g.player;
+    s.step(STEP); Transform.x[p] = px; Transform.z[p] = pz; Health.invuln[p] = Infinity;
+    const e = spawnEnemy(g, ModelId.Tollman, x, z, 0, -1, 'idle', 1); s.step(STEP); wake(g, e);
+    let steps = 0; while (Brain.state[e] !== S.Attack && steps < 60 * 30) { s.step(STEP); steps++; }
+    assert.ok(steps < 60 * 25, `seed ${seed}: he stands at ${Transform.x[e]!.toFixed(1)}, ${Transform.z[e]!.toFixed(1)} and does nothing`);
+  }
 });

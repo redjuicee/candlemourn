@@ -24,8 +24,9 @@ export function tollman(g: Game, e: number) {
   if (Brain.state[e] === S.Attack) return striking(g, e);
 
   towards(g, e, 0);
-  const togo = heading.left, near = Mind.direct[e] === 1 && d < TOLLMAN.standOff;
-  move(g, e, heading.x, heading.z, near ? 0 : Math.min(spec.run, 0.3 + (togo - TOLLMAN.standOff) * 2), 5, 0.35);
+  // He stops short of her only when nothing stands between them. Else, with a bier in the way, he would stop where he can't reach her and wait for ever.
+  const open = Mind.direct[e] === 1, near = open && d < TOLLMAN.standOff, slow = open ? 0.3 + (heading.left - TOLLMAN.standOff) * 2 : spec.run;
+  move(g, e, heading.x, heading.z, near ? 0 : Math.min(spec.run, slow), 5, 0.35);
   if (d < 6 && Mind.direct[e]) facePlayer(e); else faceTravel(e);
   gait(e);
 
