@@ -6,11 +6,12 @@
 import type { Query } from '../../core/ecs.ts';
 import { Ev, type EventReader } from '../../core/events.ts';
 import { resetBirds } from '../birds.ts';
-import { Brain, Corpse, Fighter, Health, Loot, Transform } from '../components.ts';
+import { play } from '../anim.ts';
+import { Anim, Brain, Corpse, Fighter, Health, Loot, Model, Transform } from '../components.ts';
 import { cornAt } from '../corn.ts';
 import { CROWMAN, GLEANER } from '../data/fielddead.ts';
 import type { Game } from '../game.ts';
-import { ModelId, Rarity, Side } from '../ids.ts';
+import { Clip, ModelId, Rarity, Side } from '../ids.ts';
 import { pay } from '../systems/trade.ts';
 import { ctx, enter, her, Mind, S } from './mind.ts';
 
@@ -33,6 +34,18 @@ export function resetField(g: Game) {
   news = g.events.reader(); lying = g.world.query(Transform, Loot);
   gleaners = given = nextThief = clods.next = 0; heapTill.fill(0); thieves.doing.fill(0); thieves.who.fill(0); thieves.thing.fill(0);
   resetBirds();
+  for (const at of g.dungeon.scarecrows ?? []) {
+    const { world } = g, e = world.spawn();
+    if (e < 0) return;
+    // Like the people of the Late House: something to look at, and nothing that can be hurt.
+    world.add(e, Transform); world.add(e, Model); world.add(e, Anim);
+    Transform.x[e] = Transform.px[e] = at.x; Transform.z[e] = Transform.pz[e] = at.z; Transform.rot[e] = Transform.prot[e] = at.rot;
+    const seed = (at.x * 0.37 + at.z * 0.71) % 1;
+    Model.id[e] = ModelId.Crowman; Model.scale[e] = 0.94 + seed * 0.12; Model.seed[e] = seed;
+    Anim.rate[e] = 1; Anim.blend[e] = 1;
+    // Most hold their arms out. One in five has let one hang.
+    play(e, seed > 0.8 ? Clip.speak : Clip.idle, 1, 0, true);
+  }
 }
 
 /** Whether the corn stands high enough where this one lies to hide it. */

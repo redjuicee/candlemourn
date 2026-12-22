@@ -28,6 +28,7 @@ import { arenaSystems } from '../../src/game/systems.ts';
 import { crown, suits } from '../../src/game/systems/elites.ts';
 import { dropLoot } from '../../src/game/systems/loot.ts';
 import { DEAD_NAMES, dealFinished, FINISHED } from '../../src/game/text.ts';
+import { generate } from '../../src/world/gen.ts';
 import { flatSim } from '../harness.ts';
 import { arena, dist, run } from './util.ts';
 
@@ -209,4 +210,15 @@ test('sixty of them, with everything they do, allocate nothing', () => {
   const move = () => { g.input.held = g.tick % 400 < 120 ? Button.Move : 0; g.input.aimX = 20 + Math.sin(g.time) * 6; g.input.aimZ = 20 + Math.cos(g.time) * 6; g.input.pressed = g.tick % 200 === 0 ? Button.Step : 0; };
   f.step(45, move); gc(); gc(); const before = process.memoryUsage().heapUsed; f.step(30, move); gc(); gc();
   const grown = process.memoryUsage().heapUsed - before; assert.ok(grown < 200 * 1024, `${(grown / 1024).toFixed(0)} KB in 30 s`);
+});
+
+test('the scarecrows that are only scarecrows stand where one can walk round them, and nothing of the game can touch them', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const d = generate(seed, AreaId.Field); assert.ok(d.scarecrows!.length >= 5, `${d.scarecrows!.length}`);
+    for (const s of d.scarecrows!) { const i = Math.floor(s.z) * d.w + Math.floor(s.x); assert.ok(d.roomOf[i]! > 0); assert.ok(d.spawns.every((q) => Math.hypot(q.x - s.x, q.z - s.z) > 0.7)); }
+  }
+  for (const c of Object.values(components)) if (typeof c === 'object' && 'clear' in c) for (let e = 0; e < MAX_ENTITIES; e++) c.clear(e);
+  const sim = flatSim(arenaSystems([]), 3); sim.g.dungeon.scarecrows = [{ x: 14, z: 14, rot: 0, place: 'corn' }]; sim.init();
+  const all = sim.g.world.query(Model); let e = -1; for (let i = 0; i < all.count; i++) if (Model.id[all.ids[i]!] === Crowman) e = all.ids[i]!;
+  assert.ok(e >= 0 && !sim.g.world.has(e, Fighter)); for (let i = 0; i < 60; i++) sim.step(1 / 60); assert.equal(Transform.x[e], 14); assert.equal(Model.flame[e], 0);
 });

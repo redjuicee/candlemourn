@@ -59,6 +59,7 @@ export class Field extends Generator {
     const own = <T extends { place: Place }>(p: T) => { p.place = OWN[p.place] ?? p.place; };
     for (const list of [d.rooms, d.lamps, d.arenaLamps, d.chests, d.gateBraziers!, d.home!.doors, d.inscriptions, [d.start, d.boss, d.chrism]]) for (const p of list) own(p);
     d.row = { ...this.row, x: this.row.x + d.boss.x - this.bossAt.x, z: this.row.z + d.boss.z - this.bossAt.z };
+    d.scarecrows = this.crows.map((c) => ({ ...c, x: c.x + d.boss.x - this.bossAt.x, z: c.z + d.boss.z - this.bossAt.z, place: OWN[c.place] ?? c.place }));
     return d;
   }
   private bossAt = { x: 0, z: 0 };
@@ -100,14 +101,15 @@ export class Field extends Generator {
     this.b.add(f, 'stake_lantern', x, z, this.rng.range(-0.4, 0.4));
     this.b.light(f, x + (f.t ? 0 : 0.3), 1.65, z + (f.t ? 0.3 : 0), 'flame', 'torch', radius + 1.5, strength * 1.4, 1);
   }
-  /** Two sticks and half a coat, up to `most` of them where there is room: harmless, and from a little way off the same as a Crowman. */
+  /** Two sticks and a coat, up to `most` of them where there is room: harmless, and nobody can tell them from a Crowman by looking. */
+  private crows: PointSpec[] = [];
   private posts(f: Frame, at: readonly (readonly [number, number])[], most: number) {
     const { b, rng } = this;
     let n = 0;
     for (const [x, z] of at) {
       if (n >= most || !b.open(f, x - 0.8, z - 0.8, x + 0.8, z + 0.8)) continue;
-      b.add(f, 'crow_post', x, z, rng.range(0, 6.28), { scale: rng.range(0.95, 1.08) });
-      b.claim(f, x - 0.8, z - 0.8, x + 0.8, z + 0.8); n++;
+      this.crows.push(this.point(f, x, z, rng.range(0, 6.28), 'names'));
+      b.solid(wx(f, x, z), wz(f, x, z), 0.3, 0, 0); b.claim(f, x - 0.8, z - 0.8, x + 0.8, z + 0.8); n++;
     }
   }
   override drips() {}
