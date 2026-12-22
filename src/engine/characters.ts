@@ -38,7 +38,11 @@ export class Characters implements Presenter {
   private time: N;
   visible = 0;
   /** Warm light of head flames and glowing wax. */
-  readonly glowColor = uniform(new Color(1.0, 0.45, 0.13).multiplyScalar(5)) as N;
+  readonly glowColor = uniform(new Color(1.0, 0.45, 0.13).multiplyScalar(3.4)) as N;
+  readonly heroKey = uniform(new Color(1.15, 1.0, 0.9)) as N;
+  readonly crowdKey = uniform(new Color(0.34, 0.40, 0.52)) as N;
+  readonly heroRim = uniform(new Color(0.20, 0.28, 0.44)) as N;
+  readonly crowdRim = uniform(new Color(0.10, 0.15, 0.25)) as N;
 
   constructor() { this.tex.minFilter = this.tex.magFilter = NearestFilter; this.tex.needsUpdate = true; }
 
@@ -91,18 +95,28 @@ export class Characters implements Presenter {
     m.maskNode = noise.greaterThan(dissolve.mul(1.02).sub(0.01));
     const shade: N = mix(float(0.78), float(1.18), fract(seed.mul(7.31))).mul(noise.mul(0.35).add(0.82));
     const warm: N = mix(vec3(0.94, 1.0, 1.06), vec3(1.08, 1.0, 0.9), fract(seed.mul(3.77)));
-    m.colorNode = color.rgb.mul(shade).mul(warm);
+    const wax: N = saturate(surface.w), hero: N = state2.y;
+    // Living wax is paler and colder than the stone and the flames around it.
+    const skinColor: N = color.rgb.mul(shade).mul(warm).mul(mix(vec3(1), vec3(0.98, 1.12, 1.34), wax)).toVar();
+    m.colorNode = skinColor;
     m.aoNode = color.a;
     m.roughnessNode = saturate(surface.x.add(noise.sub(0.5).mul(0.25))).clamp(0.12, 1);
     m.metalnessNode = surface.y;
     const heat: N = max(flame, glow);
+    const nw: N = nWorld.div(max(nWorld.length(), 1e-5)).toVar();
     const toEye: N = cameraPosition.sub(positionWorld), eye: N = toEye.div(max(toEye.length(), 0.001));
     const rim: N = saturate(float(1).sub(saturate(dot(cameraViewMatrix.mul(vec4(eye, 0)).xyz, normalView)))).toVar();
     const edge: N = smoothstep(0, 0.12, noise.sub(dissolve)).oneMinus().mul(smoothstep(0, 0.02, dissolve));
     // Wax is lit from inside by its own wick: strongest near the top of the body.
-    const inner: N = surface.w.mul(heat).mul(smoothstep(height * 0.35, height, bind.y)).mul(0.05);
+    const inner: N = surface.w.mul(heat).mul(smoothstep(height * 0.5, height, bind.y)).mul(0.07);
+    // Two lights only characters see, so they read against any floor: one from beside the camera that
+    // shows their own colours, one from behind that draws their outline. No shadow, no texture read.
+    const front: N = saturate(dot(nw, vec3(0.74, 0.60, 0.30)).mul(0.75).add(0.25));
+    const key: N = mix(this.crowdKey, this.heroKey, hero).mul(front.mul(front)).mul(color.a);
+    const behind: N = saturate(dot(nw, vec3(-0.62, 0.50, -0.60)).mul(0.6).add(0.4));
+    const edgeLight: N = mix(this.crowdRim, this.heroRim, hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4));
     m.emissiveNode = this.glowColor.mul(surface.z.mul(heat.mul(0.85).add(0.15)).add(inner))
-      .add(vec3(0.05, 0.075, 0.12).mul(rim.mul(rim).mul(rim)).mul(0.55))
+      .add(key.mul(skinColor)).add(edgeLight)
       .add(vec3(1, 0.8, 0.55).mul(flash.mul(flash)).mul(1.6))
       .add(vec3(1, 0.32, 0.06).mul(edge).mul(6));
     void this.time;
@@ -113,6 +127,7 @@ export class Characters implements Presenter {
     const q = this.query, { counts, lists, data, rigs } = this;
     counts.fill(0); this.rowOf.fill(-1);
     let total = 0, bodies = 0;
+    v.lights.carrier = -1;
     for (let i = 0; i < q.count && total < MAX_VISIBLE; i++) {
       const e = q.ids[i]!;
       if (Model.hidden[e]) continue;
@@ -121,6 +136,7 @@ export class Characters implements Presenter {
       const id = Model.id[e]!;
       lists[id]![counts[id]!++] = e; total++;
       if (!g.world.has(e, Corpse) && bodies < 128 && Transform.y[e]! < 1) {
+        if (e === g.player) v.lights.carrier = bodies;
         const o = bodies++ * 3;
         v.lights.bodies[o] = Transform.x[e]!; v.lights.bodies[o + 1] = Transform.z[e]!; v.lights.bodies[o + 2] = g.world.has(e, Motion) ? Motion.radius[e]! * 0.75 : 0.3;
       }
@@ -139,7 +155,7 @@ export class Characters implements Presenter {
         data[o + 4] = 0; data[o + 5] = s; data[o + 6] = 0; data[o + 7] = lerp(Transform.py[e]!, Transform.y[e]!, alpha);
         data[o + 8] = -sn; data[o + 9] = 0; data[o + 10] = cs; data[o + 11] = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
         data[o + 12] = Model.flash[e]!; data[o + 13] = Model.dissolve[e]!; data[o + 14] = Model.flame[e]!; data[o + 15] = Model.seed[e]!;
-        data[o + 16] = Model.glow[e]!;
+        data[o + 16] = Model.glow[e]!; data[o + 17] = e === g.player ? 1 : 0;
         const back = (1 - alpha) * STEP, w = Anim.blend[e]!;
         this.sample(rig.clips[Anim.clip[e]!]!, Anim.time[e]! - back * Anim.rate[e]!, Anim.loop[e]!, rig.bones, o + HEAD * 4, 1);
         if (w < 1) this.sample(rig.clips[Anim.prevClip[e]!]!, Anim.prevTime[e]!, 0, rig.bones, o + HEAD * 4, 1 - w * w * (3 - 2 * w));

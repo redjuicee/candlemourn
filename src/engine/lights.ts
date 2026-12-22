@@ -53,6 +53,11 @@ export class LightGrid {
   readonly radius = new Float32Array(MAX_LIGHTS);
   /** Brightness multiplier. Set 0 to switch a light off without freeing it. */
   readonly level = new Float32Array(MAX_LIGHTS);
+  /** Square metres added to the squared distance: the larger, the wider and flatter the light close to its source. */
+  readonly soft = new Float32Array(MAX_LIGHTS);
+  /** The light somebody carries, and that somebody's place in `bodies`: nobody stands in their own light. */
+  carried = -1;
+  carrier = -1;
   private readonly phase = new Float32Array(MAX_LIGHTS);
   private readonly dirty = new Uint8Array(MAX_LIGHTS);
   private readonly score = new Float32Array(GRID * GRID * MAX_PER_CELL);
@@ -130,7 +135,7 @@ export class LightGrid {
       this.used[i] = 1; this.flags[i] = flags;
       this.x[i] = x; this.y[i] = y; this.z[i] = z;
       this.r[i] = r; this.g[i] = g; this.b[i] = b;
-      this.radius[i] = radius; this.level[i] = 1; this.phase[i] = (x * 12.9898 + z * 78.233) % TAU; this.dirty[i] = 1;
+      this.radius[i] = radius; this.level[i] = 1; this.soft[i] = 0.35; this.phase[i] = (x * 12.9898 + z * 78.233) % TAU; this.dirty[i] = 1;
       if (i >= this.top) this.top = i + 1;
       return i;
     }
@@ -168,7 +173,7 @@ export class LightGrid {
       this.visible++;
       const o = i * 4, o2 = (MAX_LIGHTS + i) * 4;
       data[o] = lx; data[o + 1] = this.y[i]!; data[o + 2] = lz; data[o + 3] = rad;
-      data[o2] = this.r[i]! * lum; data[o2 + 1] = this.g[i]! * lum; data[o2 + 2] = this.b[i]! * lum; data[o2 + 3] = fl & LightFlag.NoShadow ? 0 : 1;
+      data[o2] = this.r[i]! * lum; data[o2 + 1] = this.g[i]! * lum; data[o2 + 2] = this.b[i]! * lum; data[o2 + 3] = fl & LightFlag.NoShadow ? -this.soft[i]! : this.soft[i]!; // the sign says whether it casts shadows
       if (!(fl & LightFlag.NoShadow)) {
         const live = this.chosen[i] === 1;
         if (live || this.dirty[i]) { this.trace(i, live); this.dirty[i] = 0; }
@@ -229,7 +234,7 @@ export class LightGrid {
     }
     for (let p = 0; p < this.pillarCount; p++) this.circle(this.pillars[p * 3]!, this.pillars[p * 3 + 1]!, this.pillars[p * 3 + 2]!, lx, lz, range, row);
     rowBodies.set(row);
-    if (bodies && this.flags[i]! & LightFlag.CharacterShadows) for (let p = 0; p < this.bodyCount; p++) this.circle(this.bodies[p * 3]!, this.bodies[p * 3 + 1]!, this.bodies[p * 3 + 2]!, lx, lz, range, rowBodies);
+    if (bodies && this.flags[i]! & LightFlag.CharacterShadows) for (let p = 0; p < this.bodyCount; p++) if (i !== this.carried || p !== this.carrier) this.circle(this.bodies[p * 3]!, this.bodies[p * 3 + 1]!, this.bodies[p * 3 + 2]!, lx, lz, range, rowBodies);
     const o = i * ANGLES * 2, k = 255 / range;
     for (let a = 0; a < ANGLES; a++) { this.polar[o + a * 2] = Math.min(255, row[a]! * k); this.polar[o + a * 2 + 1] = Math.min(255, rowBodies[a]! * k); }
   }
@@ -254,7 +259,7 @@ export class LightGrid {
           const B: N = (textureLoad(this.dataTex, ivec2(id, 1)) as N).toVar();
           const f: N = d2.div(r2).toVar();
           const fall: N = saturate(f.mul(f).oneMinus());
-          const soft = options.minDistance ?? 0.35;
+          const soft: N = options.minDistance === undefined ? B.w.abs() : max(B.w.abs(), options.minDistance);
           const radiance: N = B.xyz.mul(fall.mul(fall).div(d2.add(soft))).mul(this.shadow(id, toLight, A.w, B.w, options.characters === true));
           visit(toLight, radiance);
         });
@@ -270,15 +275,17 @@ export class LightGrid {
       const turnPos: N = (atan(v.y, safeX) as N).div(TAU).add(0.5).mul(ANGLES).sub(0.5).toVar();
       const base: N = floor(turnPos).toVar();
       const a0: N = int(base).add(ANGLES).mod(ANGLES), a1: N = int(base).add(ANGLES + 1).mod(ANGLES);
-      const ch = characters ? 'g' : 'r';
-      const s0: N = (textureLoad(this.polarTex, ivec2(a0, id)) as N)[ch].mul(radius);
-      const s1: N = (textureLoad(this.polarTex, ivec2(a1, id)) as N)[ch].mul(radius);
+      const s0: N = (textureLoad(this.polarTex, ivec2(a0, id)) as N).mul(radius).toVar(), s1: N = (textureLoad(this.polarTex, ivec2(a1, id)) as N).mul(radius).toVar();
       const penumbra: N = dist.mul(0.09).add(0.12);
       const bias = 0.3;
-      const l0: N = saturate(s0.add(bias).sub(dist).div(penumbra).add(0.5));
-      const l1: N = saturate(s1.add(bias).sub(dist).div(penumbra).add(0.5));
-      const lit: N = mix(l0, l1, turnPos.sub(base));
-      return enabled.greaterThan(0.5).select(lit, float(1));
+      const past = (s: N): N => saturate(s.add(bias).sub(dist).div(penumbra).add(0.5));
+      const lit: N = mix(past(s0.r), past(s1.r), turnPos.sub(base)).toVar();
+      if (characters) {
+        // The light hangs above heads, so a body's shadow is short: it lets go of the floor behind it.
+        const body = (s: N): N => max(past(s), saturate(dist.sub(s).mul(0.34)).mul(0.9).add(0.1));
+        lit.mulAssign(mix(body(s0.g), body(s1.g), turnPos.sub(base)));
+      }
+      return enabled.greaterThan(0).select(lit, float(1));
     })();
   }
 

@@ -109,7 +109,8 @@ async function boot() {
     else if (k === 'quality' && settings.quality !== 'auto' && settings.quality !== tier) location.reload();
   });
   const news: EventReader = g.events.reader();
-  const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 24, 12, 4.4, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3), wick = new Float32Array(3);
+  const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 40, 21.5, 9, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3), wick = new Float32Array(3);
+  lights.soft[lantern] = 4; lights.carried = lantern;
   const everyone = g.world.query(Fighter, Model);
   const stats: FrameStats = { ms: 16.7, cpu: 0, sim: 0, gpu: -1, calls: 0, triangles: 0, memory: 0, characters: 0, pieces: 0, lights: 0, entities: 0 };
   let last = 0, bank = 0, seconds = 0;
@@ -133,8 +134,9 @@ async function boot() {
     // The Mourner's lantern, and the wicks of the dead.
     if (g.player >= 0) {
       if (!crowd.socket(g.player, 'lantern', hand)) { hand[0] = view.focusX; hand[1] = 1.1; hand[2] = view.focusZ; }
-      lights.move(lantern, hand[0]!, Math.max(1.15, hand[1]! + 0.25), hand[2]!);
-      lights.radius[lantern] = g.ps.lanternRadius; lights.level[lantern] = 0.35 + 0.65 * (g.ps.flame / g.ps.flameMax);
+      // The light sits above the lantern and a little towards the camera: it falls on the Mourner's face and far across the floor.
+      lights.move(lantern, hand[0]! + 0.3, Math.max(1.9, hand[1]! + 1), hand[2]! + 0.3);
+      lights.radius[lantern] = 2.5 + g.ps.lanternRadius * 1.35; lights.level[lantern] = 0.35 + 0.65 * (g.ps.flame / g.ps.flameMax);
     }
     for (let i = 0; i < everyone.count; i++) {
       const e = everyone.ids[i]!;
@@ -193,7 +195,7 @@ async function boot() {
   };
 
   const api = {
-    info, tier, probe, stats, drs, g, view, pipeline, rig, lights, bench, crowd, T: Transform,
+    info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform,
     ready: true,
     /** Main-thread cost and garbage of the parts of a frame, without letting the GPU get in the way. */
     simulateOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) { bench.drive(g); sim.step(STEP); } return (performance.now() - t) / n; },

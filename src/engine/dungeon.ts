@@ -1,5 +1,5 @@
 import { InstancedMesh, Matrix4, MeshStandardNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
-import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, vec3, vec4 } from './tsl.ts';
+import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, vec2, vec3, vec4 } from './tsl.ts';
 import type { Game } from '../game/game.ts';
 import type { DungeonData, LightSpec } from '../world/types.ts';
 import { damp } from '../core/math.ts';
@@ -15,8 +15,14 @@ type N = any;
 
 /** All placed copies of one kit piece. Only the ones near the camera are copied into the draw. */
 interface Batch { name: string; piece: KitPiece; mesh: InstancedMesh; count: number; matrices: Float32Array; x: Float32Array; z: Float32Array; y: Float32Array; shown: Float32Array }
-interface Wick { x: number; y: number; z: number; size: number; seed: number; lamp: number; batch: Batch; slot: number; /** burns once this many lamps are lit */ after: number }
+interface Wick { x: number; y: number; z: number; size: number; seed: number; lamp: number; batch: Batch; slot: number; /** burns once this many lamps are lit */ after: number; /** the one that goes out at the end */ great: boolean }
 
+/**
+ * The generator says how bright its lights are next to each other; this is how bright that is, and how
+ * wide the light starts (LightGrid.soft).
+ */
+const LIGHT_LOOK: Record<LightSpec['kind'], readonly [gain: number, soft: number]> = { torch: [13, 0.8], candle: [7, 0.5], brazier: [14, 2], lamp: [15, 3], vat: [9, 0.8], cold: [2.6, 3] };
+const CANDLES = /^candle/;
 const FLAME_SIZE: Record<string, number> = { brazier: 0.95, vigil_lamp: 0.8, wall_torch: 0.62, great_candle: 1.9, candelabrum: 0.24, vat: 0.3 };
 
 export class Dungeon implements Presenter {
@@ -30,6 +36,7 @@ export class Dungeon implements Presenter {
   private lampLevel: number[] = [];
   private readonly ownLights: number[] = [];
   private readonly doorLights: { id: number; after: number }[] = [];
+  private great = 1;
   private lastX = 1e9; private lastZ = 1e9;
   private dirty = true;
   private readonly material: MeshStandardNodeMaterial;
@@ -83,9 +90,11 @@ export class Dungeon implements Presenter {
     // Whatever stands between the camera and the Mourner dissolves around them.
     m.maskNode = Fn(() => {
       const f: N = cameraViewMatrix.mul(vec4(this.eye, 1)).xyz;
-      const nearer: N = smoothstep(0.9, 1.8, positionView.z.sub(f.z)).mul(smoothstep(0.7, 1.2, p.y));
-      const around: N = smoothstep(3.0, 1.7, length(positionView.xy.sub(f.xy)));
-      return interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(nearer.mul(around).mul(0.93));
+      const nearer: N = smoothstep(0.8, 2.4, positionView.z.sub(f.z)).mul(smoothstep(0.6, 1.5, p.y));
+      // A wide feather with an uneven rim, so it never reads as a circle; the foot of a wall always stays.
+      const rim: N = sin(p.x.mul(2.3).add(p.y.mul(1.9))).mul(sin(p.z.mul(2.1).sub(p.y.mul(1.3)))).mul(0.45);
+      const around: N = smoothstep(1.3, 4.3, length(positionView.xy.sub(f.xy).mul(vec2(1, 0.85))).add(rim)).oneMinus();
+      return interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(nearer.mul(around).mul(0.96));
     })();
     m.maskShadowNode = bool(true);
     return m;
@@ -117,7 +126,7 @@ export class Dungeon implements Presenter {
         const door = d.gateBraziers ? nearest(d.gateBraziers, x, z, 1.2) : -1;
         // Nobody has lit these, and only the three braziers by the last door ever will be.
         if (P.lit && P.lit[i] === 0 && lamp < 0 && door < 0) continue;
-        this.wicks.push({ x: pos.x, y: pos.y, z: pos.z, size: (FLAME_SIZE[b.name] ?? 0.2) * sc, seed: (x * 12.9898 + z * 78.233 + f) % 1, lamp, batch: b, slot: k, after: door + 1 });
+        this.wicks.push({ x: pos.x, y: pos.y, z: pos.z, size: (FLAME_SIZE[b.name] ?? 0.2) * sc, seed: (x * 12.9898 + z * 78.233 + f) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle' });
       }
       if (b.name === 'gate') { const gate = nearest(d.gates, x, z, 3); if (gate >= 0) this.gateSlots.push({ batch: b, slot: k, gate, y }); }
       if (b.name === 'chest' || b.name === 'chest_open') { const chest = nearest(d.chests, x, z, 1.5); if (chest >= 0) this.chestSlots.push({ batch: b, slot: k, chest, open: b.name === 'chest_open' }); }
@@ -133,8 +142,17 @@ export class Dungeon implements Presenter {
     for (const l of d.lights) {
       const id = v.lights.add(l.x, l.y, l.z, l.r, l.g, l.b, l.radius, this.flagsFor(l));
       if (id >= 0) this.ownLights.push(id); else console.warn('too many lights in the level');
+      // The built-in hall (seed 0) already speaks in final brightness.
+      if (id >= 0 && d.seed !== 0) { const [gain, soft] = LIGHT_LOOK[l.kind]; v.lights.r[id] = l.r * gain; v.lights.g[id] = l.g * gain; v.lights.b[id] = l.b * gain; v.lights.soft[id] = soft; }
       const lamp = l.kind === 'lamp' || l.kind === 'brazier' ? nearest(lamps, l.x, l.z, 1.6) : -1;
       if (id >= 0 && lamp >= 0) this.lampLights.push({ id, lamp });
+    }
+    // A candle that burns lights what it stands on, whether or not the plan gave it a light.
+    for (const b of this.batches) if (CANDLES.test(b.name)) for (let k = 0; k < b.count; k++) {
+      const w = this.wicks.find((q) => q.batch === b && q.slot === k);
+      if (!w || nearest(d.lights, w.x, w.z, 1.5) >= 0) continue;
+      const id = v.lights.add(w.x, w.y + 0.45, w.z, 3.4, 1.75, 0.62, 3.6, LightFlag.Flicker);
+      if (id >= 0) { v.lights.soft[id] = 0.5; this.ownLights.push(id); }
     }
     this.doorLights.length = 0;
     for (const [n, p] of (d.gateBraziers ?? []).entries()) { const id = v.lights.add(p.x, 1.7, p.z, 15, 6.6, 1.9, 8, LightFlag.Flicker | LightFlag.CharacterShadows); if (id >= 0) { v.lights.level[id] = 0; this.ownLights.push(id); this.doorLights.push({ id, after: n + 1 }); } }
@@ -144,7 +162,7 @@ export class Dungeon implements Presenter {
 
   frame(v: View, g: Game, _alpha: number, dt: number) {
     const { level } = g, lampCount = level.lamps.length;
-    this.eye.value.set(v.focusX, 1, v.focusZ);
+    this.eye.value.set(v.focusX, 1, v.focusZ); this.sky.focus.value.set(v.focusX, v.focusZ);
     for (let i = 0; i < this.lampLevel.length; i++) {
       const s = i < lampCount ? level.lamps[i]! : level.arenaLamps[i - lampCount]!;
       this.lampLevel[i] = damp(this.lampLevel[i]!, s.lit ? 1 : s.progress * 0.3, s.lit ? 4 : 7, dt);
@@ -164,10 +182,11 @@ export class Dungeon implements Presenter {
 
     if (this.dirty || Math.abs(v.focusX - this.lastX) + Math.abs(v.focusZ - this.lastZ) > 1) { this.gather(v); this.lastX = v.focusX; this.lastZ = v.focusZ; this.dirty = false; }
 
+    this.great = damp(this.great, level.state === 'ended' ? 0 : 1, level.state === 'ended' ? 1.6 : 4, dt);
     for (let i = 0; i < this.wicks.length; i++) {
       const w = this.wicks[i]!;
       if (!this.inView(v, w.x, w.z, 1)) continue;
-      const k = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.after > level.lampsLit ? 0 : 1;
+      const k = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.after > level.lampsLit ? 0 : w.great ? this.great : 1;
       this.flames.put(w.x, w.y, w.z, w.size * (0.4 + 0.6 * k), w.seed, k);
     }
   }

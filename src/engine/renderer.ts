@@ -1,4 +1,4 @@
-import { ColorManagement, DirectionalLight, GPUTimer, HalfFloatType, HemisphereLight, NoToneMapping, NodeMaterial, PCFShadowMap, QuadMesh, RenderTarget, RGBAFormat, WebGPURenderer, type PerspectiveCamera, type Scene } from 'three/webgpu';
+import { AmbientLight, ColorManagement, DirectionalLight, GPUTimer, HalfFloatType, NoToneMapping, NodeMaterial, PCFShadowMap, QuadMesh, RenderTarget, RGBAFormat, WebGPURenderer, type PerspectiveCamera, type Scene } from 'three/webgpu';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { Fn, Loop, cos, float, positionWorld, sin, uv, vec3, vec4 } from './tsl.ts';
 import { GridLighting, type LightGrid } from './lights.ts';
@@ -41,7 +41,8 @@ export function keyLight(scene: Scene, sky: Sky, q: Quality): DirectionalLight {
   key.shadow.shadowNode = new CSMShadowNode(key, { cascades: q.cascades, maxFar: 34, mode: 'custom', lightMargin: 24, customSplitsCallback: (n: number, _near: number, _far: number, out: number[]) => { if (n === 1) out.push(1); else out.push(0.64, 1); } } as N) as N;
   (key as N).colorNode = sky.irradianceAt(positionWorld);
   scene.add(key, key.target);
-  const fill = new HemisphereLight(0x5b7196, 0x1a120c, 0.16);
+  const fill = new AmbientLight(0xffffff, 1);
+  (fill as N).colorNode = sky.fill();
   scene.add(fill);
   return key;
 }
