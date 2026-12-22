@@ -114,6 +114,8 @@ export interface RunState {
   level: number; xp: number;
   /** It is morning: the last stub has burned down, or she went out on a notice that allows it once. `level.state` is 'ended' and the candle is not out. The next visit is an ordinary night. */
   over: boolean;
+  /** Pennyweights on the scale tonight, 0 to HEAVY.most (data/nights.ts). A sitting keeps them on every stair. */
+  heavy: number;
 }
 
 /** The Late House and everything that outlives a night. See docs/HOME.md. */
@@ -146,6 +148,8 @@ export interface HomeState {
   tonight: Tonight;
   /** Three pieces of paper for the night after this one; made by systems/notices.ts at the start of every night. `picked`: the one she said she would take, or -1. */
   board: Notice[]; picked: number;
+  /** Pennyweights she has put on the scale by the board, for the next night and those after it, until she takes them off again. */
+  heavy: number;
   /** How often each place's candle has been put out, by AreaId, by all of them together. */
   candles: number[];
   /** Longest sitting of the one who is out. */
@@ -190,6 +194,8 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   goDown(): void;
   /** At the board: notice `index` for the next night, or -1 for none. */
   pickNotice(index: number): void;
+  /** At the board and on the last page: so many pennyweights on the scale from the next night on. */
+  weigh(n: number): void;
   /** Takes the kindness on dish `index`. */
   takeKindness(index: number): void;
   /** Takes off what is worn in a slot, into the bag. */

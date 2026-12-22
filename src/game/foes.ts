@@ -4,7 +4,7 @@
  */
 import { BIG, CONDITIONS_DO as C } from './data/enemies.ts';
 import { DEEPEST_FINDS, growth, longRoad, NIGHT } from './data/home.ts';
-import { CONDITION_IDS, PAY_IDS, SITTING, type ConditionId, type PayId } from './data/nights.ts';
+import { CONDITION_IDS, HEAVY, HEAVY_IDS, PAY_IDS, SITTING, type ConditionId, type PayId } from './data/nights.ts';
 import type { Game } from './game.ts';
 import { AreaId, FIELD_DEAD, ModelId, WEIR_DEAD } from './ids.ts';
 
@@ -16,6 +16,22 @@ export const smallOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && 
 export const bigOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Lockman : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Mower : ModelId.Tollman);
 export const isBig = (model: number) => BIG.includes(model);
 
+/** Pennyweights: how many may be put on the scale. One when a candle has been put out at all, and one more than any that was put out with some on it. */
+export function openWeights(counts: Readonly<Record<string, number>>, candles: readonly number[]): number {
+  if (!candles.some((n) => n > 0)) return 0; // alloc-ok: when the board or a save is read
+  let n = 1;
+  while (n < HEAVY.most && counts[HEAVY_IDS[n]!]) n++;
+  return n;
+}
+const step = (g: Game, at: readonly number[]) => { let n = 0; for (let i = 0; i < at.length; i++) if (g.run.heavy >= at[i]!) n++; return n; };
+/** How many more of the well-remembered the scale brings. */
+export const moreRemembered = (g: Game) => step(g, HEAVY.remembered);
+/** What the scale has added to a blow never takes it past HEAVY.blow of her full health, so that it is not the end of her all by itself. `armor`: the share she is spared. */
+export function heavyBlow(g: Game, amount: number, full: number, armor: number): number {
+  if (g.run.heavy === 0) return amount;
+  return Math.min(amount, Math.max(amount / (1 + HEAVY.damage * g.run.heavy), (full * HEAVY.blow) / Math.max(0.05, 1 - armor)));
+}
+
 /** What the stairs of a sitting have made of the dead: `each` for every candle put out before this one. */
 const deep = (g: Game, each: number) => (g.run.depth > 0 ? SITTING.first * each ** g.run.depth : 1);
 
@@ -23,15 +39,15 @@ const deep = (g: Game, each: number) => (g.run.depth > 0 ? SITTING.first * each 
 const long = (g: Game, most: number) => 1 + most * longRoad(g.home.night);
 const thin = (g: Game) => (under(g, 'thinSkin') ? C.thinSkin.both : 1);
 /** The dead: times the health and the damage they have on the first night. */
-export const deadHealth = (g: Game, model: number) => (1 + NIGHT.hp * growth(g.home.night)) * deep(g, SITTING.each.hp) * long(g, NIGHT.long.hp) * (under(g, 'bigFamily') ? C.bigFamily.hp : under(g, 'outing') && isBig(model) ? C.outing.hp : 1);
-export const deadPower = (g: Game) => (1 + NIGHT.damage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * thin(g) * (under(g, 'bigFamily') ? C.bigFamily.damage : 1);
+export const deadHealth = (g: Game, model: number) => (1 + NIGHT.hp * growth(g.home.night)) * deep(g, SITTING.each.hp) * long(g, NIGHT.long.hp) * (1 + HEAVY.hp * g.run.heavy) * (under(g, 'bigFamily') ? C.bigFamily.hp : under(g, 'outing') && isBig(model) ? C.outing.hp : 1);
+export const deadPower = (g: Game) => (1 + NIGHT.damage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * thin(g) * (1 + HEAVY.damage * g.run.heavy) * (under(g, 'bigFamily') ? C.bigFamily.damage : 1);
 /** Whoever keeps the candle. */
-export const bossHealth = (g: Game) => (1 + NIGHT.osmerHp * growth(g.home.night)) * deep(g, SITTING.each.boss) * long(g, NIGHT.long.boss);
-export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * thin(g);
+export const bossHealth = (g: Game) => (1 + NIGHT.osmerHp * growth(g.home.night)) * deep(g, SITTING.each.boss) * long(g, NIGHT.long.boss) * (1 + HEAVY.boss * g.run.heavy);
+export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * (1 + HEAVY.damage * g.run.heavy) * thin(g);
 /** Asked at every blow: after midnight they hit harder by the minute. */
 export const lateness = (g: Game) => (under(g, 'midnight') ? 1 + Math.min(C.midnight.most, C.midnight.more * Math.max(0, (g.level.seconds - C.midnight.from) / 60)) : 1);
 /** How fast they walk and how soon they are rested. Never how long a blow is announced. */
-export const deadSpeed = (g: Game) => (under(g, 'coffee') ? C.coffee.speed : 1);
+export const deadSpeed = (g: Game) => (under(g, 'coffee') ? C.coffee.speed : 1) * (1 + HEAVY.speed * step(g, HEAVY.quicker));
 /** Share of the usual distance from which they notice her, and how far off they still know where she is. */
 export const deadSight = (g: Game) => (under(g, 'fog') ? C.fog.sight : under(g, 'quiet') ? C.quiet.sight : 1);
 export const deadFar = (g: Game, usual: number) => (under(g, 'fog') ? Math.min(usual, C.fog.far) : usual);
@@ -53,6 +69,9 @@ export const lampsMend = (g: Game) => !under(g, 'lampsUnwell');
 /** Times as long that something burns on the floor. */
 export const burnsFor = (g: Game) => (under(g, 'warm') ? C.warm.longer : 1);
 
-/** Pennies tonight, and the levels a sitting adds to what is found. */
-export const pennyShare = (g: Game) => 1 + SITTING.pennies * g.run.depth;
-export const deeperFinds = (g: Game) => SITTING.items * Math.min(DEEPEST_FINDS, g.run.depth);
+/** Pennies tonight, the levels a sitting and the scale add to what is found, how much likelier the good ones are, and how much more a night teaches. */
+export const pennyShare = (g: Game) => (1 + SITTING.pennies * g.run.depth) * (1 + HEAVY.pennies * g.run.heavy);
+export const deeperFinds = (g: Game) => SITTING.items * Math.min(DEEPEST_FINDS, g.run.depth) + HEAVY.items * g.run.heavy;
+export const luckKept = (g: Game) => 1 + HEAVY.kept * g.run.heavy;
+export const luckCherished = (g: Game) => 1 + HEAVY.cherished * g.run.heavy;
+export const lessons = (g: Game) => 1 + HEAVY.years * g.run.heavy;

@@ -64,3 +64,15 @@ export const NOTICES = { many: 3, pennies: 260, finds: 4, years: 1.5 } as const;
 
 /** Sitting up: stubs of candle one starts with, what each candle put out adds to pennies and to the levels of what is found, and what every stair does to the dead: times `each`, and once times `first`, so that the first one is felt. */
 export const SITTING = { stubs: 3, pennies: 0.25, items: 1, first: 1.15, each: { hp: 1.37, damage: 1.42, boss: 1.4 } } as const;
+
+/**
+ * Heavier by choice (docs/NIGHTS.md, 10): pennyweights on the scale by the board, 0 to `most`. Per pennyweight, as shares that add up: the health and
+ * damage of the dead, the health of whoever keeps the candle; and what it pays. One more of the well-remembered at each of `remembered`, and
+ * everybody `speed` quicker at each of `quicker`. Its share of a blow never takes one past `blow` of her full health.
+ */
+export const HEAVY = {
+  most: 5, hp: 0.18, damage: 0.16, boss: 0.14, remembered: [2, 4] as readonly number[], quicker: [3, 5] as readonly number[], speed: 0.06, blow: 0.85,
+  pennies: 0.2, items: 1, kept: 0.1, cherished: 0.2, years: 0.15,
+} as const;
+/** Numbers of the register: a candle has been put out with this many on the scale. By pennyweights; the first is never written. */
+export const HEAVY_IDS: readonly string[] = Array.from({ length: HEAVY.most + 1 }, (_, n) => `heavy.${n}`);
