@@ -67,6 +67,16 @@ test('one click on an enemy: she walks up, finishes it in three or four swings a
   }
 });
 
+test('dragging the held pointer away from an enemy that is still standing lets go of it', () => {
+  const { g, p, run } = arena(1, 7, []), e = post(g, 22, 20, 1e6);
+  press(g, Button.Move, 22, 20, e); run(1);
+  assert.notEqual(P.target, 0);
+  g.input.hover = 0; g.input.aimX = 23.2; run(0.5);
+  assert.notEqual(P.target, 0, 'a hand that wobbles keeps it');
+  g.input.aimX = 12; run(0.7);
+  assert.equal(P.target, 0); assert.ok(Transform.x[p]! < 18.5, `still at ${Transform.x[p]}`);
+});
+
 test('she keeps to her target when another one comes nearer, and goes on to the next while the button is held', () => {
   const { s, g } = arena(1, 7, []), a = post(g, 21.8, 20, 30), b = post(g, 21.2, 21.6, 30);
   press(g, Button.Move, 21.8, 20, a); s.step(STEP);

@@ -47,7 +47,7 @@ for (let i = 0; i < 60 * 60 * 12 && g.level.state !== 'naming'; i++) {
     const e = dead.ids[j];
     if (g.world.has(e, Corpse)) continue;
     if (Math.hypot(Transform.x[e] - x, Transform.z[e] - z) < 20) near++;
-    if (!g.nav.free(Transform.x[e], Transform.z[e], Motion.radius[e] - 0.08)) walls++;
+    if (!g.nav.free(Transform.x[e], Transform.z[e], Math.min(0.5, Motion.radius[e]) - 0.08)) walls++;
   }
   peak = Math.max(peak, near);
 }

@@ -343,10 +343,11 @@ function stepCenser(g: Game, dt: number) {
     P.fired = true;
     const x = Transform.x[e]!, z = Transform.z[e]!, amount = CENSER.damage * Fighter.power[e]! * fireMul(g), pull = hasEffect(ps, EffectBit.censerPull);
     const n = collectCircle(g, Side.Mourner, x, z, CENSER.radius);
+    nearestFirst(n, x, z, CENSER.full);
     for (let i = 0; i < n; i++) {
-      const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
-      if (pull && !isBoss(Model.id[t]!)) strike(g, e, t, amount, 0, -dx / d, -dz / d, d - Motion.radius[t]! > EFFECT.censerPull.stop ? EFFECT.censerPull.speed : 0);
-      else strike(g, e, t, amount, 0, dx / d, dz / d, CENSER.push);
+      const t = hits[i]!, bite = i < CENSER.full ? amount : amount * CENSER.rest, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
+      if (pull && !isBoss(Model.id[t]!)) strike(g, e, t, bite, 0, -dx / d, -dz / d, d - Motion.radius[t]! > EFFECT.censerPull.stop ? EFFECT.censerPull.speed : 0);
+      else strike(g, e, t, bite, 0, dx / d, dz / d, CENSER.push);
     }
     g.events.emit(Ev.Impact, e, -1, SkillId.Censer, x, 0, z, CENSER.radius);
   }

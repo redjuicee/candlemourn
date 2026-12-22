@@ -13,6 +13,9 @@ const SLOTS: readonly SlotId[] = ['snuffer', 'shroud', 'lantern', 'ring'];
 /** An effect is no use before its skill is learned, so those wait their turn. */
 const NEEDS: Partial<Record<EffectId, number>> = { vigilTwin: SkillId.Vigil, snuffChain: SkillId.Snuff, censerPull: SkillId.Censer, dawnEcho: SkillId.Dawnfall };
 
+/** The effects that change one of her own skills. */
+export const CHANGES_SKILL: ReadonlySet<EffectId> = new Set<EffectId>(['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho']);
+
 let lying: Query, news: EventReader | null = null;
 /** Dropping so far: worth gathered, worth needed, how many the dead have dropped, how many in all. */
 let gathered = 0, needed = 0, fromDead = 0, everything = 0;
@@ -67,13 +70,16 @@ function makeItem(g: Game, slot: number, rarity: number, level: number): Item {
 }
 
 /** A cherished keepsake not yet found, one the player can use now if there is one, for a slot that does not already hold one if possible. */
-function makeCherished(g: Game, level: number): Item | null {
+function makeCherished(g: Game, level: number, sure: boolean): Item | null {
   let best = -1, bestScore = -1;
   for (let i = 0; i < CHERISHED.length; i++) {
     if (dealtCherished[i]) continue;
     const c = CHERISHED[i]!, needs = NEEDS[c.effect], slot = SLOTS.indexOf(c.slot);
     let s = g.rng.next();
-    if (needs === undefined || g.ps.level >= UNLOCK[needs]!) s += 4;
+    const usable = needs === undefined || g.ps.level >= UNLOCK[needs]!;
+    if (usable) s += 4;
+    // The ones every run gets must change how she fights.
+    if (sure && usable && CHANGES_SKILL.has(c.effect)) s += 16;
     if (!slotDrops[slot]) s += 8;
     if (g.ps.equipped[slot]?.effect == null) s += 2;
     if (c.effect === 'lastBreath' && g.level.lampsLit >= g.level.lamps.length) s -= 4;
@@ -108,10 +114,11 @@ function pickSlot(g: Game): number {
 export function dropLoot(g: Game, x: number, z: number, level: number, minRarity: number): number {
   let rarity: number = g.rng.chance(DROPS.cherished) ? Rarity.Cherished : g.rng.chance(DROPS.kept) ? Rarity.Kept : Rarity.Plain;
   if (everything < DROPS.neverPlain) rarity = Math.max(rarity, Rarity.Kept);
-  if (DROPS.cherishedAt.includes(everything + 1)) rarity = Rarity.Cherished;
+  const sure = DROPS.cherishedAt.includes(everything + 1);
+  if (sure) rarity = Rarity.Cherished;
   rarity = Math.max(rarity, minRarity);
   const lv = Math.max(1, Math.round(level));
-  let item = rarity === Rarity.Cherished ? makeCherished(g, lv) : null;
+  let item = rarity === Rarity.Cherished ? makeCherished(g, lv, sure) : null;
   if (!item) item = makeItem(g, pickSlot(g), Math.min(rarity, Rarity.Kept), lv);
   const e = lay(g, item, x, z, true);
   if (e >= 0) { everything++; slotDrops[item.slot] = slotDrops[item.slot]! + 1; }

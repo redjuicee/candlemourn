@@ -161,10 +161,13 @@ function readOrders(g: Game, dt: number) {
   }
   if (pressed & Button.Move) {
     const t = calm ? -1 : pointed(g, 0.5), h = world.deref(input.hover);
-    P.loot = 0; P.target = 0; P.fighting = false;
+    P.loot = 0; P.target = 0; P.fighting = false; P.strayed = 0;
     if (h >= 0 && world.has(h, Loot)) { P.loot = input.hover; setGoal(g, Transform.x[h]!, Transform.z[h]!); }
     else if (t >= 0) { P.target = world.ref(t); P.fighting = true; P.going = false; }
     else steer(g);
+  } else if (input.held & Button.Move && P.target !== 0 && strayed(g)) {
+    // Dragged away from the one she was fighting: that is an order to go.
+    P.target = 0; P.fighting = false; steer(g);
   } else if (input.held & Button.Move && P.loot === 0 && P.target === 0) {
     // The one she was fighting is finished and the button is still down: the next one near the pointer, or walk on.
     const t = P.fighting ? pointed(g, 1.3) : -1;
@@ -172,6 +175,16 @@ function readOrders(g: Game, dt: number) {
   }
   // Taking it is the loot system's business; it clears this when it has.
   if (P.loot !== 0 && world.deref(P.loot) < 0) { P.loot = 0; P.going = false; }
+}
+
+/** Whether the held pointer has left the enemy it was pressed on, for long enough to mean it. */
+function strayed(g: Game): boolean {
+  const { input } = g, t = g.world.deref(P.target);
+  if (t < 0 || input.hover === P.target) { P.strayed = 0; return false; }
+  const dx = input.aimX - Transform.x[t]!, dz = input.aimZ - Transform.z[t]!, r = PLAYER.strayFrom + Motion.radius[t]!;
+  if (dx * dx + dz * dz < r * r) { P.strayed = 0; return false; }
+  if (P.strayed === 0) P.strayed = g.time;
+  return g.time - P.strayed >= PLAYER.strayFor;
 }
 
 function steer(g: Game) {

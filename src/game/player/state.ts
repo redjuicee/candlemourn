@@ -28,10 +28,14 @@ export const P = {
   target: 0, loot: 0,
   /** The held button began on an enemy: look for the next one when this one is finished. */
   fighting: false,
+  /** Since when the held pointer has been well away from the enemy being fought, or 0. */
+  strayed: 0,
   /** Skill leftovers. */
   dashLeft: 0, fire: 0, fireX: 0, fireZ: 0, lastX: 0, lastZ: 0,
   nextTick: 0, gutterUntil: 0,
   chainLeft: 0, chainAt: 0, chainX: 0, chainZ: 0,
+  /** Room left in the neck of the lantern, and when it was last looked at. */
+  neck: FLAME.gulp as number, neckAt: 0,
   wasDead: false,
 };
 const clean = { ...P };
@@ -43,8 +47,20 @@ const FIRE = AFFIX_IDS.indexOf('fire'), FLAME_GAIN = AFFIX_IDS.indexOf('flameGai
 export const fireMul = (g: Game) => 1 + g.ps.stats[FIRE]! / 100;
 export const speedMul = (g: Game) => 1 + g.ps.stats[SPEED]! / 100;
 
-export function gainFlame(g: Game, n: number, thrifty = true) {
-  g.ps.flame = Math.min(g.ps.flameMax, g.ps.flame + n * (thrifty ? 1 + g.ps.stats[FLAME_GAIN]! / 100 : 1));
+/**
+ * Fills the lantern. What blows and the finished give (`fed`) goes in through a narrow neck: past FLAME.gulp at
+ * once and FLAME.neck a second, most of it is spilled, so a crowd is no faster than a few and the light stays scarce.
+ */
+export function gainFlame(g: Game, n: number, fed = true) {
+  const { ps } = g;
+  if (fed) {
+    n *= 1 + ps.stats[FLAME_GAIN]! / 100;
+    P.neck = Math.min(FLAME.gulp, P.neck + (g.time - P.neckAt) * FLAME.neck); P.neckAt = g.time;
+    const whole = Math.min(n, P.neck);
+    P.neck -= whole;
+    n = whole + (n - whole) * FLAME.spill;
+  }
+  ps.flame = Math.min(ps.flameMax, ps.flame + n);
 }
 
 /** Recomputes everything that depends on level and keepsakes. Called when either changes, not every step. */

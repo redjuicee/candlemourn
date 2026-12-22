@@ -1,6 +1,6 @@
 /** Watches a run from outside and writes down what docs/DESIGN.md makes promises about. */
 import { Ev, HitFlag, type EventReader } from '../../src/core/events.ts';
-import { Corpse, Fighter, Health, Model, Transform } from '../../src/game/components.ts';
+import { Corpse, Fighter, Health, Loot, Model, Transform } from '../../src/game/components.ts';
 import type { Game } from '../../src/game/game.ts';
 import { MODEL_FILES, PLACES, Side, SkillId, type Place } from '../../src/game/ids.ts';
 import type { Bot } from './player.ts';
@@ -61,6 +61,8 @@ export class Recorder {
   private readonly recent: { at: number; v: number }[] = [];
   private readonly shapes: { by: number; from: number; due: number }[] = [];
   private lastBy = 'unknown';
+  /** Everything that has ever lain on the floor: putting something down again is not a drop. */
+  private readonly things = new WeakSet<object>();
 
   constructor(g: Game, bot: Bot, seed: number) {
     this.g = g; this.bot = bot; this.ev = g.events.reader(); this.place = g.level.place; this.chrism = g.ps.chrism;
@@ -173,7 +175,7 @@ export class Recorder {
       case Ev.Cast: if (a === me && c >= SkillId.Reap && c <= SkillId.Chrism) r.casts[SKILLS[c - 1]!]!++; break;
       case Ev.Denied: if (c >= SkillId.Reap && c <= SkillId.Chrism) r.denied[SKILLS[c - 1]!]!++; break;
       case Ev.LevelUp: r.levelUps.push(r.seconds); break;
-      case Ev.LootDrop: if (c < 3) r.drops[c]!++; break;
+      case Ev.LootDrop: { const it = g.ps.floorItems[Loot.item[a]!]; if (it && !this.things.has(it)) { this.things.add(it); r.drops[c as 0 | 1 | 2]!++; } break; }
       case Ev.LootPickup: if (c < 3) r.picked[c]!++; this.progress(); break;
       case Ev.BrazierLit: case Ev.GateOpen: case Ev.ChestOpen: this.progress(); this.best = Infinity; break;
       case Ev.BossSpawn:

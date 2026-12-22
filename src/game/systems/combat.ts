@@ -16,7 +16,7 @@ import { angleDelta, clamp } from '../../core/math.ts';
 import { Corpse, Fighter, Model, Motion, Projectile, Transform, Zone } from '../components.ts';
 import { burn, damage, slow, stun } from '../damage.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
-import { HITSTOP, PATCHES, PLAYER, POISE, SHOTS, isBoss } from '../data/skills.ts';
+import { HITSTOP, LANCE, PATCHES, PLAYER, POISE, SHOTS, isBoss } from '../data/skills.ts';
 import type { Game, System } from '../game.ts';
 import { Side, SkillId } from '../ids.ts';
 import { fighters } from '../spatial.ts';
@@ -50,6 +50,7 @@ export function strike(g: Game, src: number, target: number, amount: number, fla
   if (dealt > 0) {
     if (flags & (HitFlag.Heavy | HitFlag.Crit)) Fighter.poiseLeft[target] = Fighter.poiseLeft[target]! - dealt * (POISE.heavy - 1);
     if (flags & HitFlag.Crit) { hitStop(g, HITSTOP.heavy); shake(g, 0.14, 0.12); }
+    else if (src === g.player && g.world.has(target, Corpse)) hitStop(g, HITSTOP.finish);
   }
   return dealt;
 }
@@ -197,6 +198,7 @@ function stepProjectile(g: Game, e: number, dt: number) {
         return;
       }
       Projectile.pierce[e] = Projectile.pierce[e]! - 1;
+      if (skill === SkillId.Lance) { Projectile.damage[e] = Projectile.damage[e]! * LANCE.through; Projectile.data[e] = Projectile.data[e]! * LANCE.through; }
     }
   }
   if (stop || Projectile.life[e]! <= 0) land(g, e, owner);

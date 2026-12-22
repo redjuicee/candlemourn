@@ -1,6 +1,6 @@
 /**
  * Plays many seeds with every kind of player and prints the balance table.
- *   node test/bot/run.ts [--seeds 60] [--from 1] [--who careless,average,good] [--levels 500] [--out results.json] [--standin]
+ *   node test/bot/run.ts [--seeds 60] [--from 1] [--who careless,average,good] [--levels 500] [--out results.json] [--jobs 2] [--standin]
  */
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -30,7 +30,7 @@ async function main() {
   for (let i = 0; i < seeds; i++) for (const who of arg('who', 'careless,average,good').split(',')) jobs.push({ seed: from + i, who });
   const runs: RunResult[] = [], maps: LevelReport[] = [];
   let next = 0;
-  await Promise.all(Array.from({ length: Math.min(availableParallelism(), jobs.length) }, () => new Promise<void>((done, fail) => {
+  await Promise.all(Array.from({ length: Math.min(Number(arg('jobs', String(availableParallelism()))), jobs.length) }, () => new Promise<void>((done, fail) => {
     const w = new Worker(new URL(import.meta.url), { workerData: { standin } });
     w.on('error', fail);
     w.on('message', (m: 'ready' | RunResult | LevelReport) => {

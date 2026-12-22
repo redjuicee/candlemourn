@@ -16,6 +16,8 @@ export const PLAYER = {
   turnRun: 20, turnAttack: 34,
   /** A press waits this long for the moment it becomes possible. A held button waits as long as it is held. */
   buffer: 0.2,
+  /** With the button held, an enemy is let go when the pointer has been this far from it for this long. Then she goes where the pointer is. */
+  strayFrom: 2.6, strayFor: 0.15,
   levelMax: 6,
   /**
    * Experience to go from level n+1 to n+2. Meant for the abbey as built (about 270 dead): Censer as the first hall
@@ -41,8 +43,10 @@ export const FLAME = {
   start: 60, max: 100,
   /** Given back by finishing one of the dead, by ModelId. */
   finish: [0, 2, 2, 3, 5, 18, 0] as readonly number[],
+  /** How much of what the dead give goes in at once, how fast room for more comes back per second, and the share of the rest that is not spilled. */
+  gulp: 18, neck: 7, spill: 0.2,
   /** The lantern never quite dies: below `emberTo` it creeps back at `ember` per second. */
-  ember: 2.5, emberTo: 24,
+  ember: 2.5, emberTo: 30,
 } as const;
 
 /** Reach of the lantern in metres: near + (far - near) * (flame share ^ curve). */
@@ -57,6 +61,8 @@ export const LANTERN = {
 /** How often and how long the world stops on a hit. Real seconds. */
 export const HITSTOP = {
   light: 0.04, heavy: 0.09,
+  /** For the blow that finishes somebody. */
+  finish: 0.06,
   /** A bucket that stops spend from and that fills with time. In a crowd it runs dry, so the fight never stutters. */
   bucket: 0.13, refill: 0.11,
   /** Stops shorter than this are not worth having. */
@@ -84,6 +90,8 @@ export const REAP = {
 
 export const LANCE = {
   cost: 12, damage: 11, burnDps: 3, burnFor: 3, push: 2.5,
+  /** Goes through everybody, and keeps this share of its damage and fire after each. */
+  through: 0.82,
   speed: 24, radius: 0.4, life: 0.8, height: 1.15,
   contact: 0.2, total: 0.45,
 } as const;
@@ -93,6 +101,8 @@ export const CENSER = {
   /** Longest hold, and the shortest: a tap still swings once round. */
   longest: 1.6, shortest: 0.36,
   radius: 2.8, damage: 8, every: 0.3, first: 0.16, push: 2.2,
+  /** Each turn bites whole into this many bodies, nearest first, and does `rest` of its damage to the others. */
+  full: 4, rest: 0.5,
   /** Walking speed while swinging. */
   move: 0.7,
 } as const;
