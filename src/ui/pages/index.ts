@@ -25,8 +25,8 @@ import type { Slip } from '../nights/pictures.ts';
 
 /** Its bit among the parts of the interface that take the pointer. */
 const PART = 1;
-/** A step or two of the simulation. */
-const STIR = 0.035;
+/** Steps of the simulation. */
+const STIR = 2;
 
 export class Pages implements Host {
   readonly el = h('div', 'pages'); g!: Game;
@@ -48,7 +48,7 @@ export class Pages implements Host {
       p.el.addEventListener('click', (e) => { const c = this.cellAt(e.target as Element); if (c && performance.now() - this.dropped > 80) { this.point(c.el); this.press(p, c); } });
       // A press never leaves the keyboard on a button, where a held Enter would press it again and again.
       p.el.addEventListener('mousedown', (e) => e.preventDefault());
-      p.el.addEventListener('click', () => { this.stirred = STIR; });
+      p.el.addEventListener('click', () => { this.stir(); });
       p.el.addEventListener('contextmenu', (e) => { e.preventDefault(); const c = this.cellAt(e.target as Element); if (c) { this.point(c.el); this.press(p, c, true); } });
       p.el.addEventListener('pointerdown', (e) => { const c = this.cellAt(e.target as Element); if (e.button === 0 && c?.item && c.where !== Where.Shelf) { this.held = c; this.downX = e.clientX; this.downY = e.clientY; } });
     }
@@ -58,9 +58,11 @@ export class Pages implements Host {
     window.addEventListener('pointermove', (e) => this.drag(e)); window.addEventListener('pointerup', (e) => this.release(e)); window.addEventListener('pointercancel', () => this.letGo());
     window.addEventListener('blur', () => this.letGo());
   }
-  /** Seconds the night has to go on for what was just asked of it to be done, while it otherwise waits for the reader (../index.ts). */
-  stirred = 0;
-  private press(p: Page, c: Cell, other = false) { if (c.settling) return; this.stirred = STIR; if (other) p.alt(c); else p.act(c); }
+  /** Up to which step the night has to go on for what was just asked of it to be done, while it otherwise waits for the reader (../index.ts). Counted in steps and not in seconds: after a long frame a short one may have none in it. */
+  private stirTo = 0;
+  get stirred() { return this.g.tick < this.stirTo; }
+  private stir() { this.stirTo = this.g.tick + STIR; }
+  private press(p: Page, c: Cell, other = false) { if (c.settling) return; this.stir(); if (other) p.alt(c); else p.act(c); }
   get open() { return this.now !== null; }
   /** Which page is up, or null. */
   get showing() { return this.name; }
@@ -78,7 +80,7 @@ export class Pages implements Host {
     if (name === this.name) return;
     this.letGo(); this.point(null);
     if (this.now) { this.now.el.classList.remove('on'); this.now.el.inert = true; this.now.shut(); }
-    this.name = name; this.now = name ? this.pages[name] : null;
+    if (!name) this.stirTo = 0; this.name = name; this.now = name ? this.pages[name] : null;
     if (!quiet) uiSound(name ? UiSound.Open : UiSound.Close);
     this.on.set(!!name); const house = !!name && name !== 'keepsakes' && (name !== 'craft' || this.g.home.talking > 0); this.house.set(house); this.table.set(house);
     if (!this.now) { pointerOver(PART, false); return; }
@@ -136,7 +138,7 @@ export class Pages implements Host {
         if (this.cursor && ((this.cursor as HTMLElement).hidden || !this.cursor.isConnected)) this.point(p.first());
         break;
       case 'KeyX': case 'Delete': case 'Backspace': if (c && !e.repeat) this.press(p, c, true); break;
-      case 'KeyS': if (!e.repeat) { p.sort(); this.stirred = STIR; } break;
+      case 'KeyS': if (!e.repeat) { p.sort(); this.stir(); } break;
       default: return false;
     }
     e.preventDefault();
@@ -181,7 +183,7 @@ export class Pages implements Host {
     this.letGo();
     if (!was || !this.now || !from.item) return;
     this.dropped = performance.now();
-    this.stirred = STIR; this.now.drop(from, this.cellAt(el), !el?.closest('.pg'));
+    this.stir(); this.now.drop(from, this.cellAt(el), !el?.closest('.pg'));
     this.now.at(null);
   }
   private letGo() {
