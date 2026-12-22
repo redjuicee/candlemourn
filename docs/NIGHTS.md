@@ -72,6 +72,29 @@ Built: numbers in `data/finds.ts`, words in `words/finds.ts`, what they do in `s
 
 See [PLACES.md](PLACES.md). The Weir opens when the abbey's candle has been put out once, the Long Field when the Weir's has.
 
+## 9. Happenings
+
+*There is always something going on in here that has nothing to do with you.*
+
+From the second night on one or two small things lie aside from the way (at least 5 m from any straight walk between the first stair, the lamps and the last gate). None is needed, none shuts a door, each takes 20 to 60 seconds, all leave something. Standing by one for a moment begins it, with nobody awake near; walking past costs nothing. A pale green light and a mark on the map once she has seen it.
+
+| Id | What | What it leaves |
+| --- | --- | --- |
+| `boot` | somebody who does not fight sits there and wants a small thing that lies in another hall; hitting her simply ends it | a kindness for tonight |
+| `dinner` | a table for eleven: they come by fours, and she stays within 11 m for 25 s | pennies, two kept things or better |
+| `gong` | a bell that gets the whole hall up at once | 3 pennies for each who is finished, and a quarter of their number squared |
+| `change` | one of them runs from lamp to lamp with a sack and counts; she waits for whoever falls behind, and is home after the third | pennies with every blow, a kept thing |
+| `breath` | two candles across a room, four seconds each: both must burn at once | all her Flame, pennies, a kept thing |
+| `dog` | a hound told to stay: walk it to a stone in another hall | it is *A Dog That Likes You* from then on |
+| `stones` | three stones and a question; the answer is on a wall of the same hall (`RIDDLES`) | something cherished; a wrong one a few pennies |
+| `draught` | 30 s without her lantern, and everybody glows | five times the pennies for whoever is finished meanwhile |
+| `letter` | lies there | one more in the register (`counts.letters`, up to 12) |
+
+- **Which.** `tonights(cls, night, letters)` in `game/happenspots.ts`: two a night, never the same on two nights running, all eight within eight nights; every other night a letter instead of the second. **Where** is worked out from the abbey's own number before the first step (`layOut`).
+- **State.** `things` in `systems/happenings.ts` (what, where, what it is up to, how far along), `Ev.Happen` (c: which, b: `Now`). What is done tonight is the number `happened.<class>` in the register (night * 4 and a bit for each), so nothing in the save had to change and nothing pays twice. Counted under `happen.<id>`.
+- **Another one:** add its id at the end of `HAPPEN_IDS`, words, a place in `layOut`, a function in `systems/happenings.ts`; `TURNS` and the order in `round()` say how they take turns.
+- **The test player** walks past them. `node test/bot/run.ts --night 4 --happens` does them.
+
 ## Balance
 
 A plain night stays 7.5 to 9 minutes for the test player. With kindnesses the hero is stronger from the first lamp on, so the dead of later halls and nights take it back: `NIGHT` in data/home.ts is tuned with the test player taking kindnesses at random. A sitting should last a good player 30 to 60 minutes.

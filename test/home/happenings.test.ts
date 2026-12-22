@@ -117,7 +117,7 @@ test('the good dog: comes along at her heel, sits down by the stone, and is hers
 
 test('three stones: the right one gives something cherished, a wrong one a few pennies, and nobody is asked twice', () => {
   for (const area of [0, 1, 2]) for (const right of [true, false]) {
-    const h = on(Happen.stones, area), { g } = h, part = right ? H.asked!.right : (H.asked!.right + 1) % 3, best = () => everything(g).filter((q) => q.rarity >= Rarity.Cherished).length, had = best(), pence = g.ps.pennies; h.to(part); h.run(1.6, h.calm);
+    const h = on(Happen.stones, area), { g } = h, part = right ? H.asked!.right : (H.asked!.right + 1) % 3, best = () => everything(g).filter((q) => q.rarity >= Rarity.Cherished).length; h.to(part); h.run(0.6, h.calm); const had = best(), pence = g.ps.pennies; h.run(0.8);
     assert.equal(h.counted(), right ? 1 : 0); assert.equal(best() > had, right); if (!right) assert.ok(g.ps.pennies > pence); for (let p = 0; p < 3; p++) assert.equal(H.is[at(Happen.stones, p)], Is.Done);
   }
 });

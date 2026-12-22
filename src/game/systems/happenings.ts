@@ -35,7 +35,7 @@ const MOST = 8;
 /** Everything that belongs to tonight's, for whoever shows it. of: Happen, part: which of its things, is: Is, held: 0..1 while she stands by it, or how much of its time is gone. seen: she has been near. ref: its body, if it has one. */
 export const things = {
   count: 0, of: new Uint8Array(MOST), slot: new Uint8Array(MOST), part: new Uint8Array(MOST), is: new Uint8Array(MOST), seen: new Uint8Array(MOST),
-  x: new Float32Array(MOST), z: new Float32Array(MOST), rot: new Float32Array(MOST), held: new Float32Array(MOST), ref: new Int32Array(MOST),
+  x: new Float32Array(MOST), /** Height of the floor there. */ y: new Float32Array(MOST), z: new Float32Array(MOST), rot: new Float32Array(MOST), held: new Float32Array(MOST), ref: new Int32Array(MOST),
   /** What the three stones ask. */ asked: null as Asked | null,
 };
 const T = things;
@@ -73,12 +73,13 @@ const more = (g: Game, n: number, each: number) => n + each * growth(g.home.nigh
 
 // ------------------------------------------------------------------------------------- setting it out
 
+const floor = (g: Game, x: number, z: number) => g.dungeon.ground?.[Math.floor(z) * g.dungeon.w + Math.floor(x)] ?? 0;
 /** Something that only stands there: a stone, a bell in its frame. */
 function stands(g: Game, model: number, x: number, z: number, rot: number): number {
   const { world } = g, e = world.spawn();
   if (e < 0) return 0;
   world.add(e, Transform); world.add(e, Model); world.add(e, Anim);
-  Transform.x[e] = Transform.px[e] = x; Transform.z[e] = Transform.pz[e] = z; Transform.rot[e] = Transform.prot[e] = rot;
+  Transform.x[e] = Transform.px[e] = x; Transform.z[e] = Transform.pz[e] = z; Transform.y[e] = Transform.py[e] = floor(g, x, z); Transform.rot[e] = Transform.prot[e] = rot;
   Model.id[e] = model; Model.scale[e] = 1; Model.seed[e] = 0.5;
   play(e, Clip.idle, 1, 0, true, true);
   Anim.rate[e] = 1;
@@ -101,7 +102,7 @@ function setOut(g: Game) {
   for (const l of lays) {
     if (isDone(g, l.slot) || T.count >= MOST) continue;
     const i = T.count++;
-    T.of[i] = l.of; T.slot[i] = l.slot; T.part[i] = l.part; T.x[i] = l.x; T.z[i] = l.z; T.rot[i] = l.rot; T.is[i] = Is.Waits; T.seen[i] = 0; T.held[i] = 0; T.ref[i] = 0;
+    T.of[i] = l.of; T.slot[i] = l.slot; T.part[i] = l.part; T.x[i] = l.x; T.y[i] = floor(g, l.x, l.z); T.z[i] = l.z; T.rot[i] = l.rot; T.is[i] = Is.Waits; T.seen[i] = 0; T.held[i] = 0; T.ref[i] = 0;
     const { x, z, rot, of, part } = l;
     if (of === Happen.boot && part === 0) T.ref[i] = somebody(g, smallOne(g), x, z, rot, Clip.sit);
     else if (of === Happen.gong) T.ref[i] = stands(g, ModelId.BellFrame, x, z, rot);

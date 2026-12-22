@@ -7,6 +7,8 @@ import { Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/
 import { Button, type Game } from '../../src/game/game.ts';
 import { isBoss, PLAYER } from '../../src/game/data/skills.ts';
 import { Bar, ModelId, roleOf } from '../../src/game/ids.ts';
+import { Happen, HAPPEN_IDS, Is } from '../../src/game/data/happenings.ts';
+import { things } from '../../src/game/systems/happenings.ts';
 import { Eyes } from './eyes.ts';
 import { BUTTON_AT, HABITS, said, type Habits, type Moment, type Use } from './kits.ts';
 import type { Profile } from './profiles.ts';
@@ -42,6 +44,8 @@ export class Bot {
   errand = false;
   /** Whether she takes one of the kindnesses at each lamp. */
   gifts = true;
+  /** Whether she goes and does the happenings she comes across (docs/NIGHTS.md, 9), or walks past them. */
+  happens = false;
   toGoal = Infinity;
 
   private nextLook = 0;
@@ -317,7 +321,7 @@ export class Bot {
 
   /** How often she has set out for something she could do without. After the fourth time she gives it up, so two wishes can't pull her to and fro all night. */
   private readonly tries = new Map<string, number>();
-  private setGoal(q: Goal) { if (this.goal?.key !== q.key) { if (/^(loot|words|chest|gift)/.test(q.key)) { const n = (this.tries.get(q.key) ?? 0) + 1; this.tries.set(q.key, n); if (n > 4) this.done.add(q.key); } this.goal = q; this.toGoal = Infinity; this.walkAt = this.g.time; } else { this.goal.x = q.x; this.goal.z = q.z; } }
+  private setGoal(q: Goal) { if (this.goal?.key !== q.key) { if (/^(loot|words|chest|gift|aside)/.test(q.key)) { const n = (this.tries.get(q.key) ?? 0) + 1; this.tries.set(q.key, n); if (n > 4) this.done.add(q.key); } this.goal = q; this.toGoal = Infinity; this.walkAt = this.g.time; } else { this.goal.x = q.x; this.goal.z = q.z; } }
 
   /** Where to go when nobody is about. A thing on the floor first, then what is in this room, then the next lamp, then the stair. */
   private chooseGoal(x: number, z: number) {
@@ -361,10 +365,32 @@ export class Bot {
       if (this.done.has(key) || c.place !== lv.place || Math.hypot(c.x - x, c.z - z) > 9 || !this.once(key, p.read)) continue;
       this.doing = 'read'; this.setGoal({ key, x: c.x, z: c.z, near: 2, stay: 2 }); return;
     }
+    if (this.happens && this.aside(x, z)) return;
     for (const i of this.order) if (!lv.lamps[i]!.lit) { const l = lv.lamps[i]!; this.doing = 'to lamp ' + l.place; this.setGoal({ key: 'lamp' + i, x: l.x, z: l.z, near: 1.3, stay: 0 }); return; }
     if (!this.done.has('chrism')) { this.doing = 'to the last stair'; this.setGoal({ key: 'chrism', x: d.chrism.x, z: d.chrism.z, near: 1.6, stay: 0.8 }); return; }
     if (lv.boss) { const b = g.world.deref(lv.boss); if (b >= 0) { this.doing = 'find Osmer'; this.goal = { key: 'osmer', x: Transform.x[b]!, z: Transform.z[b]!, near: 1.5, stay: 0 }; return; } }
     this.doing = 'to the Keeping'; this.setGoal({ key: 'boss', x: d.boss.x, z: d.boss.z, near: 2, stay: 0 });
+  }
+
+  /** The nearest happening she has seen and not given up. What is asked of her by one that has begun comes first, however far off it is. */
+  private aside(x: number, z: number): boolean {
+    let best = -1, least = 30, key = '';
+    for (let i = 0; i < things.count; i++) {
+      const of = things.of[i]!, is = things.is[i]!, part = things.part[i]!;
+      if (!things.seen[i] || is === Is.Away || is === Is.Done) continue;
+      const begun = is === Is.Busy || (part === 1 && (of === Happen.boot || of === Happen.dog)), k = `aside${of}.${part}.${is}`;
+      if (this.done.has(k)) continue;
+      // Carried, burning, or a matter of staying about.
+      if (is === Is.Busy && ((of === Happen.boot && (part === 1 || things.is[i + 1] !== Is.Busy)) || of === Happen.breath || of === Happen.dog || of === Happen.gong || of === Happen.draught)) continue;
+      if (of === Happen.stones && things.asked && part !== things.asked.right) continue;
+      const d = begun ? 0 : Math.hypot(things.x[i]! - x, things.z[i]! - z);
+      if (d < least) { least = d; best = i; key = k; }
+    }
+    if (best < 0) return false;
+    const of = things.of[best]!;
+    this.doing = `aside: ${HAPPEN_IDS[of]}`;
+    this.setGoal({ key, x: things.x[best]!, z: things.z[best]!, near: of === Happen.dinner ? 1.6 : of === Happen.breath || of === Happen.letter || of === Happen.stones ? 0.6 : 1, stay: of === Happen.dinner ? 28 : 4 });
+    return true;
   }
 
   /** The dishes that stand near: chooses one as soon as she sees them, walks to it and stands there. By default at random, as docs/NIGHTS.md wants the numbers made; `likes` says otherwise. */
@@ -419,7 +445,7 @@ export class Bot {
     if (left === 0) for (let i = 0, ax = x, az = z; i < n; i++) { left += Math.hypot(pts[i * 2]! - ax, pts[i * 2 + 1]! - az); ax = pts[i * 2]!; az = pts[i * 2 + 1]!; }
     if (left < 0) {
       this.noRoute = `${q.key} from ${g.level.place} (${x.toFixed(1)}, ${z.toFixed(1)})`;
-      if (/^(loot|chest|words|gift)/.test(q.key)) this.done.add(q.key);
+      if (/^(loot|chest|words|gift|aside)/.test(q.key)) this.done.add(q.key);
       this.goal = null;
       // The map gives no answer from here. Anybody would click somewhere else and try again.
       if (g.time < this.freeUntil) return;
@@ -435,7 +461,7 @@ export class Bot {
       this.stuckCount++; this.walkAt = g.time; this.freeUntil = g.time + 0.6; this.mode = 'none';
       const a = this.rng.range(0, Math.PI * 2); this.moveTo(x + Math.sin(a) * 3, z + Math.cos(a) * 3);
       if (this.stuckCount % 3 === 0 && g.ps.stepCharges > 0) this.press |= Button.Step;
-      if (/^(loot|chest|words|gift)/.test(q.key) && this.stuckCount % 2 === 0) { this.done.add(q.key); this.goal = null; }
+      if (/^(loot|chest|words|gift|aside)/.test(q.key) && this.stuckCount % 2 === 0) { this.done.add(q.key); this.goal = null; }
       return;
     }
     // A corner she is already standing on is no place to click: take the next one.
