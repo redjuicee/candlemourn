@@ -147,7 +147,7 @@ test('a Crowman stands stock still while she faces it, comes when she does not, 
   f.step(1, () => { turn(0); while (f.events.next()) if (g.events.type[f.events.i] === Ev.Telegraph && g.events.a[f.events.i] === e) { struck++; soon = g.events.w[f.events.i]!; } });
   assert.ok(struck > 0 && soon >= 0.5); assert.equal(Model.flame[e], 1);
   // Corn between them is as good as her back.
-  const h = fight(9, { corn: true }), c = foe(h.g, Crowman, 8); (h.g.nav as { spies: () => boolean }).spies = () => false; h.step(1.6, () => { Transform.rot[h.p] = 0; }); assert.ok(dist(h.p, c) < 6);
+  const h = fight(9, { corn: true }), c = foe(h.g, Crowman, 8); (h.g.nav as unknown as { spies: () => boolean }).spies = () => false; h.step(1.6, () => { Transform.rot[h.p] = 0; }); assert.ok(dist(h.p, c) < 6);
 });
 
 test('of many Crowmen three are about at most, the nearest; and it is easy to finish while it is bent over', () => {

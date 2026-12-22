@@ -3,24 +3,24 @@ import type { AttackSpec, EnemySpec } from './enemies.ts';
 
 /** Bent double, and quick on her feet. attack is a snatch, attack2 a clod: windup is when it leaves her hand, reach how wide it breaks. */
 export const GLEANER_SPEC: EnemySpec = {
-  name: 'Gleaner', hp: 42, armor: 0, radius: 0.38, mass: 1, xp: 5, poise: 14, stagger: 0.42,
+  name: 'Gleaner', hp: 46, armor: 0, radius: 0.38, mass: 1, xp: 5, poise: 14, stagger: 0.42,
   walk: 1.15, run: 2.9, walkClip: 1.2, runClip: 3.4, turn: 6, notice: -1.5, behind: 0.55,
-  attack: { damage: 11, windup: 0.55, contact: 0.45, recover: 0.4, reach: 1.9, spread: 0.75, push: 1, rest0: 1.1, rest1: 2.2 },
-  attack2: { damage: 8, windup: 0.55, contact: 0.5, recover: 0.5, reach: 0.95, spread: 0, push: 1, rest0: 6, rest1: 11 },
+  attack: { damage: 13, windup: 0.55, contact: 0.45, recover: 0.4, reach: 1.9, spread: 0.75, push: 1, rest0: 1.1, rest1: 2.2 },
+  attack2: { damage: 9, windup: 0.55, contact: 0.5, recover: 0.5, reach: 0.95, spread: 0, push: 1, rest0: 6, rest1: 11 },
 };
 /** walk is not used: it stands, or it is on its way. attack brings both arms down, attack2 throws the coat open, and the birds go up round it. */
 export const CROWMAN_SPEC: EnemySpec = {
   name: 'Crowman', hp: 46, armor: 0, radius: 0.42, mass: 1.1, xp: 11, poise: 16, stagger: 0.6,
   walk: 1.55, run: 5, walkClip: 1.55, runClip: 3.4, turn: 9, notice: 1, behind: 1,
-  attack: { damage: 18, windup: 0.62, contact: 0.6, recover: 1, reach: 2.7, spread: 0.65, push: 4, rest0: 1.4, rest1: 2.4 },
+  attack: { damage: 21, windup: 0.62, contact: 0.6, recover: 1, reach: 2.7, spread: 0.65, push: 4, rest0: 1.4, rest1: 2.4 },
   attack2: { damage: 6, windup: 0.95, contact: 0.7, recover: 0.8, reach: 3.3, spread: 0, push: 2, rest0: 9, rest1: 14 },
 };
 /** attack is one, attack2 is two, and MOWER.three the wide one. rest0 and rest1 of the first are the rest after all three. */
 export const MOWER_SPEC: EnemySpec = {
-  name: 'Mower', hp: 280, armor: 0.4, radius: 0.85, mass: 9, xp: 40, poise: 115, stagger: 0.7,
+  name: 'Mower', hp: 300, armor: 0.4, radius: 0.85, mass: 9, xp: 40, poise: 115, stagger: 0.7,
   walk: 1.1, run: 1.9, walkClip: 1.3, runClip: 2.5, turn: 2.2, notice: 0, behind: 0.5,
-  attack: { damage: 22, windup: 0.85, contact: 0.6, recover: 0.3, reach: 3.2, spread: 1.2, push: 6, rest0: 1.2, rest1: 2 },
-  attack2: { damage: 22, windup: 0.75, contact: 0.6, recover: 0.3, reach: 3.2, spread: 1.2, push: 6, rest0: 1.2, rest1: 2 },
+  attack: { damage: 25, windup: 0.85, contact: 0.6, recover: 0.3, reach: 3.2, spread: 1.2, push: 6, rest0: 1.2, rest1: 2 },
+  attack2: { damage: 25, windup: 0.75, contact: 0.6, recover: 0.3, reach: 3.2, spread: 1.2, push: 6, rest0: 1.2, rest1: 2 },
 };
 
 export const GLEANER = {
@@ -58,7 +58,7 @@ export const MOWER = {
   /** He steps into the second and the third: metres, in the last seconds before they land. */
   step: 0.8, stepFor: 0.35,
   /** Right round him, the scythe let out through his hands. */
-  three: { damage: 32, windup: 1.15, contact: 1, recover: 0.72, reach: 3.7, spread: 0, push: 9, rest0: 1.2, rest1: 2 } as AttackSpec,
+  three: { damage: 35, windup: 1.15, contact: 1, recover: 0.72, reach: 3.7, spread: 0, push: 9, rest0: 1.2, rest1: 2 } as AttackSpec,
   /** Then the point is in the ground, for so long, and his apron does not help him. */
   stuck: 1.4, stuckArmor: 0,
   /** A blow that comes from behind him does this many times as much. `behind`: how far round it has to come from, as a cosine. */
