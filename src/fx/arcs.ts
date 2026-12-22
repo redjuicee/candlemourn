@@ -90,9 +90,10 @@ export class Arcs {
     q[12] = gain; q[13] = cover; q[14] = head; q[15] = tail; q[16] = fade; q[17] = seed;
     this.lay(kind, color);
   }
-  private readonly w = new Float32Array(18);
+  /** x, y, z, yaw, r0, h0, r1, h1, from, span, pitch, roll, gain, cover, head, tail, fade, seed. */
+  readonly w = new Float32Array(18);
   /** `show` with its numbers in `w`, so that none becomes a heap object on the way here (see `Particles.spawn`). */
-  private lay(kind: A, color: Rgb) {
+  lay(kind: A, color: Rgb) {
     const q = this.w, gain = q[12]!;
     if (this.n >= CAP || q[16]! <= 0.004) return;
     const d = this.inst.data, o = this.n++ * F;

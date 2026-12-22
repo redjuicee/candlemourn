@@ -601,7 +601,7 @@ export class Fx implements Presenter {
       const model = Model.id[e]!, k = Model.scale[e]!, seed = Model.seed[e]!, dead = g.world.has(e, Corpse);
       at_[0] = x; at_[1] = y; at_[2] = z;
       if (e === g.player) { this.px = x; this.py = y; this.pz = z; this.mourner(g, e, x, y, z, lerpAngle(Transform.prot[e]!, Transform.rot[e]!, alpha)); }
-      else if (model === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) { if (!dead) herDog(this, e, x, y, z, k); }
+      else if (model === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) { if (!dead) herDog(this, e, at_, alpha); }
       else if (!Model.hidden[e]) {
         if (!dead && Fighter.side[e] === Side.Dead && (x - hx) * (x - hx) + (z - hz) * (z - hz) < 30) close += model === ModelId.Tollman ? 2 : 1;
         const burning = Model.flame[e]! * v.lights.hush * (1 - Model.dissolve[e]!) * (dead ? saturate(1 - Corpse.t[e]! * 6) : 1);
@@ -733,7 +733,7 @@ export class Fx implements Presenter {
         let slot = -1;
         for (let w = 0; w < KEEP; w++) if (this.kBy[w] === e + 1) { slot = w; break; } else if (slot < 0 && this.kBy[w] === 0) slot = w;
         if (slot >= 0) { this.kBy[slot] = e + 1; this.kX[slot] = x; this.kY[slot] = y + h * 2; this.kZ[slot] = z; this.kSeen[slot] = 1; }
-      } else if (Zone.len[e]! > 0 && r > COBBLES) this.nights.cobble(e, x, y, z, Zone.dx[e]!, Zone.dz[e]!, Zone.len[e]!, r, age, left);
+      } else if (Zone.len[e]! > 0 && r > COBBLES) this.nights.cobble(e, x, y, z, age, left);
       else if (Zone.len[e]! > 0) {
         const len = Zone.len[e]!, dx = Zone.dx[e]!, dz = Zone.dz[e]!, k = smooth(0, 0.12, age) * smooth(0, 0.5, left), half = len * 0.5;
         this.decals.push(D.FireLine, x + dx * half, y, z + dz * half, r, dx, dz, half, FLAME, 1.1 * k, 0.6, t, id);

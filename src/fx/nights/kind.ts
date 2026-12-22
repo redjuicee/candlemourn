@@ -6,7 +6,7 @@ import { Corpse, Fighter, Health, Model, Motion, Status, Transform } from '../..
 import { Kind, KINDNESS, kindFor } from '../../game/data/nights.ts';
 import type { Game } from '../../game/game.ts';
 import { ModelId, Side } from '../../game/ids.ts';
-import { anchor, at, Bone } from '../anchors.ts';
+import { anchorTo, at, Bone } from '../anchors.ts';
 import { A, type Swing } from '../arcs.ts';
 import { D } from '../decals.ts';
 import type { Fx } from '../index.ts';
@@ -15,7 +15,7 @@ import { P, rnd, spread, type Spec } from '../particles.ts';
 import * as R from '../recipes.ts';
 import { COATS, DOG, HERS, MILK, NETTLE, OWN_LIGHT, PALE_GOLD, WINDOW } from './colors.ts';
 import type { Props } from './props.ts';
-import { small } from './small.ts';
+import { burn } from './small.ts';
 
 const SHELL_BROWN: Rgb = [0.2, 0.085, 0.035], BLACK: Rgb = [0, 0, 0], EARTH: Rgb = [0.13, 0.09, 0.055];
 const gold: Spec = { ...R.mote, color: [2.4, 1.6, 0.75], life: 0.9, size: 0.05 };
@@ -152,13 +152,7 @@ export class Kindnesses {
     // Small lights: three to begin with, going round at arm's length, with a tail each.
     const lights = me >= 0 && !g.ps.dead && !g.home.inside ? gifts[Kind.smallLights]! : 0, L = KINDNESS.smallLights;
     this.m[2] = Math.max(0, Math.min(1, this.m[2]! + dt * (lights > 0 ? 2 : -3)));
-    if (lights > 0) for (let s = 0, n = L.lights * lights; s < n; s++) {
-      const a = g.time * L.turn + (s / n) * TAU, k = this.m[2]!, r = L.radius * k, x = fx.px + Math.sin(a) * r, z = fx.pz + Math.cos(a) * r, y = fx.py + 0.85 + 0.12 * Math.sin(t * 2.3 + s * 2), cs = Math.cos(a), sn = Math.sin(a), id = (s * 0.29) % 1;
-      small(fx, x, y, z, 0.17 * k, 0.55 * k, 1.35, id, -cs * 0.5, sn * 0.5, HERS); p.show(P.Glow, HERS, 0.3 * k, x, y + 0.08, z, 0, 1, 0, 0.45, 0.45, id, 0.3);
-      fx.arcs.show(A.Fire, HERS, 0.62 * k, 0.06, fx.px, y - 0.02, fx.pz, a - 1.05, 0, 1.05, r * 0.94, 0.02, r * 1.06, 0.12, 0, 0, 1, 0.95, 1, id);
-      fx.decals.push(D.Glow, x, 0, z, 0.55, 0, 1, 0, HERS, 0.1 * k, 0, 0, id); fx.lights.hold(7301 + s, x, y + 0.2, z, HERS, 0.6 * k / lights, 2.6, LightFlag.NoShadow);
-      if (rnd() < dt * 5 * p.share) p.spawn(R.ember, x, y, z, -cs * 0.6, 0.2, sn * 0.6, 0.6);
-    }
+    if (lights > 0) for (let s = 0, n = L.lights * lights; s < n; s++) this.light(g, s, n);
 
     // The first one is free: five rings close over her like the lines of a glass bell, and are gone.
     const f = this.m[0]!;
@@ -185,16 +179,29 @@ export class Kindnesses {
    * One stretch of hot cobbles: the stones themselves glow, seams first, with a low flame here and there. Paler than anything of the dead, lower than
    * her own fires. (x, z) is where it begins, (dx, dz) the way it runs for `len` metres.
    */
-  cobble(e: number, x: number, y: number, z: number, dx: number, dz: number, len: number, r: number, age: number, left: number) {
-    const { fx } = this, p = fx.parts, id = (e * 0.137) % 1, k = smooth(0, 0.9, left) * smooth(0, 0.15, age), n = Math.max(1, Math.min(8, Math.round(len / 0.75))), low = fx.warned(x + dx * len * 0.5, z + dz * len * 0.5) ? 0.45 : 1;
-    for (let s = 0; s < n; s++) {
-      const d = ((s + 0.5) / n) * len, cx = x + dx * d, cz = z + dz * d, own = (id + s * 0.381) % 1;
-      fx.decals.push(D.Scorch, cx, y, cz, r * 1.12, 0, 1, 0, HOME, 1.9 * k, 0.5 * k, saturate(age * 0.1), own); fx.decals.push(D.Glow, cx, y, cz, r * 1.25, 0, 1, 0, HOME, 0.12 * k * low, 0, 0, own);
-      const side = (own - 0.5) * r * 1.2, on = ((s * 0.618 + id * 3) % 1) - 0.5;
-      fx.flame(cx + dz * side + dx * on * 0.5, y, cz - dx * side + dz * on * 0.5, 0.12 * k, (0.26 + 0.2 * own) * k * (0.5 + 0.5 * low), 0.7 * low, own, 0, 0, HERS);
-    }
-    if (rnd() < fx.dt * 1.6 * p.share) { const d = rnd() * len; p.spawn(rnd() < 0.7 ? R.ember : R.wisp, x + dx * d + spread(r * 0.6), y + 0.06, z + dz * d + spread(r * 0.6), 0, 0.4, 0, 0.8); }
-    if ((e & 3) === 0) fx.lights.hold(e + 3001, x + dx * len * 0.5, y + 0.6, z + dz * len * 0.5, HOME, 0.7 * k, 3.6, LightFlag.NoShadow | LightFlag.Flicker);
+  cobble(e: number) {
+    const { fx } = this, p = fx.parts, h = this.w, len = h[5]!, r = h[6]!, dx = h[3]!, dz = h[4]!, id = (e * 0.137) % 1, k = Math.min(1, h[8]! / 0.9) * Math.min(1, h[7]! * 6.7), n = Math.max(1, Math.min(8, Math.round(len / 0.75))), low = fx.warned(h[0]! + dx * len * 0.5, h[2]! + dz * len * 0.5) ? 0.45 : 1;
+    for (let s = 0; s < n; s++) this.stone(((s + 0.5) / n) * len, (id + s * 0.381) % 1, ((s * 0.618 + id * 3) % 1) - 0.5, k, low);
+    if (rnd() < fx.dt * 1.6 * p.share) { const d = rnd() * len; p.spawn(rnd() < 0.7 ? R.ember : R.wisp, h[0]! + dx * d + spread(r * 0.6), h[1]! + 0.06, h[2]! + dz * d + spread(r * 0.6), 0, 0.4, 0, 0.8); }
+    if ((e & 3) === 0) { const l = fx.lights.q; l[0] = h[0]! + dx * len * 0.5; l[1] = h[1]! + 0.6; l[2] = h[2]! + dz * len * 0.5; l[3] = 0.7 * k; l[4] = 3.6; fx.lights.keep(e + 3001, HOME, LightFlag.NoShadow | LightFlag.Flicker); }
+  }
+  /** What `cobble` draws: where it begins, the way it runs, length, half width, age, seconds left. */
+  readonly w = new Float32Array(9);
+  private stone(d: number, own: number, on: number, k: number, low: number) {
+    const { fx } = this, h = this.w, dx = h[3]!, dz = h[4]!, r = h[6]!, cx = h[0]! + dx * d, cz = h[2]! + dz * d, side = (own - 0.5) * r * 1.2, q = fx.decals.q, f = fx.parts.q;
+    q[0] = cx; q[1] = h[1]!; q[2] = cz; q[3] = r * 1.12; q[4] = 0; q[5] = 1; q[6] = 0; q[7] = 1.9 * k; q[8] = 0.5 * k; q[9] = saturate(h[7]! * 0.1); q[10] = own; q[11] = 1; fx.decals.lay(D.Scorch, HOME);
+    q[3] = r * 1.25; q[7] = 0.12 * k * low; q[8] = q[9] = 0; fx.decals.lay(D.Glow, HOME);
+    f[0] = cx + dz * side + dx * on * 0.5; f[1] = h[1]!; f[2] = cz - dx * side + dz * on * 0.5; f[3] = f[5] = 0; f[6] = 0.12 * k; f[7] = (0.26 + 0.2 * own) * k * (0.5 + 0.5 * low); f[8] = 0.8 * low; f[9] = own; burn(fx, HERS);
+  }
+
+  private light(g: Game, s: number, n: number) {
+    const { fx } = this, p = fx.parts, L = KINDNESS.smallLights, a = g.time * L.turn + (s / n) * TAU, k = this.m[2]!, r = L.radius * k, cs = Math.cos(a), sn = Math.sin(a), x = fx.px + sn * r, z = fx.pz + cs * r, y = fx.py + 0.85 + 0.12 * Math.sin(fx.time * 2.3 + s * 2), id = (s * 0.29) % 1, q = p.q, d = fx.decals.q, l = fx.lights.q;
+    q[0] = x; q[1] = y; q[2] = z; q[3] = -cs * 0.5; q[5] = sn * 0.5; q[6] = 0.17 * k; q[7] = 0.55 * k; q[8] = 1.35; q[9] = id; burn(fx, HERS);
+    q[1] = y + 0.08; q[3] = q[5] = 0; q[4] = 1; q[6] = q[7] = 0.45; q[8] = 0.3 * k; q[10] = 0.3; q[11] = 0; p.put(P.Glow, HERS);
+    const w = fx.arcs.w; w[0] = fx.px; w[1] = y - 0.02; w[2] = fx.pz; w[3] = a - 1.05; w[4] = r * 0.94; w[5] = 0.02; w[6] = r * 1.06; w[7] = 0.12; w[8] = 0; w[9] = 1.05; w[10] = w[11] = 0; w[12] = 0.62 * k; w[13] = 0.06; w[14] = 1; w[15] = 0.95; w[16] = 1; w[17] = id; fx.arcs.lay(A.Fire, HERS);
+    d[0] = x; d[1] = 0; d[2] = z; d[3] = 0.55; d[4] = 0; d[5] = 1; d[6] = 0; d[7] = 0.1 * k; d[8] = d[9] = 0; d[10] = id; d[11] = 1; fx.decals.lay(D.Glow, HERS);
+    l[0] = x; l[1] = y + 0.2; l[2] = z; l[3] = 1.8 * k / n; l[4] = 2.6; fx.lights.keep(7301 + s, HERS, LightFlag.NoShadow);
+    if (rnd() < fx.dt * 5 * p.share) p.spawn(R.ember, x, y, z, -cs * 0.6, 0.2, sn * 0.6, 0.6);
   }
 
   private threads(g: Game, alpha: number) {
@@ -208,7 +215,8 @@ export class Kindnesses {
       if (len < 0.1) continue;
       // It is thrown in a tenth of a second and hangs there for the rest of its time.
       const out = Math.min(1, (1 - left) * 3.4 + 0.25), k = left * left;
-      p.show(P.Thread, c, 1.6 * k, x, y, z, dx, dy, dz, 0.22, len * out, (i * 0.37) % 1, 0.15, 1); p.show(P.Thread, c, 0.7 * k, x, y, z, dx, dy, dz, 0.16, len * out, (i * 0.37 + 0.5) % 1, 0.15, 1.6);
+      const q = p.q; q[0] = x; q[1] = y; q[2] = z; q[3] = dx; q[4] = dy; q[5] = dz; q[6] = 0.22; q[7] = len * out; q[8] = 1.6 * k; q[9] = (i * 0.37) % 1; q[10] = 0.15; q[11] = 1; p.put(P.Thread, c);
+      q[6] = 0.16; q[8] = 0.7 * k; q[9] = (i * 0.37 + 0.5) % 1; q[11] = 1.6; p.put(P.Thread, c);
     }
   }
 
@@ -251,7 +259,7 @@ export class Kindnesses {
       const x = lerp(Transform.px[e]!, Transform.x[e]!, alpha), z = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
       if (Math.abs(x - fx.px) > 15 || Math.abs(z - fx.pz) > 15) continue;
       const k = saturate((Status.slowUntil[e]! - g.time) * 3), y = Transform.y[e]!, r = Motion.radius[e]!;
-      fx.decals.push(D.Mark, x, y, z, (r + 0.3) * 1.25, 0, 1, 0, MILK, 0.42 * k, 0.12, 0, 0, 1);
+      const d = fx.decals.q; d[0] = x; d[1] = y; d[2] = z; d[3] = (r + 0.3) * 1.25; d[4] = 0; d[5] = 1; d[6] = 0; d[7] = 0.42 * k; d[8] = 0.12; d[9] = d[10] = 0; d[11] = 1; fx.decals.lay(D.Mark, MILK);
       if (rnd() < fx.dt * 7 * p.share) p.spawn(rnd() < 0.7 ? milkDrop : milkMist, x + spread(r * 0.7), y + 0.5 + rnd() * 0.7, z + spread(r * 0.7), 0, 0, 0, 0.8);
     }
   }
@@ -261,16 +269,16 @@ export class Kindnesses {
  * A hound that is not one of the dead (systems/dog.ts): its head is dark, so that no warm wick is ever hers. Three cold blue ones burn low along its
  * back, it has a collar with a small light on it, and under it a thin ring runs out with its health. While it lies down there is only the collar.
  */
-export function herDog(fx: Fx, e: number, x: number, y: number, z: number, k: number) {
-  const rot = Transform.rot[e]!, s = Math.sin(rot), c = Math.cos(rot), q = fx.arcs.q, up = Fighter.side[e] === Side.Mourner ? 1 : 0.25, there = 1 - Model.dissolve[e]!, share = saturate(Health.hp[e]! / Math.max(1, Health.max[e]!)), p = fx.parts;
+export function herDog(fx: Fx, e: number, place: Float32Array, alpha: number) {
+  const x = place[0]!, y = place[1]!, z = place[2]!, k = Model.scale[e]!, rot = Transform.rot[e]!, s = Math.sin(rot), c = Math.cos(rot), q = fx.arcs.q, up = Fighter.side[e] === Side.Mourner ? 1 : 0.25, there = 1 - Model.dissolve[e]!, share = saturate(Health.hp[e]! / Math.max(1, Health.max[e]!)), p = fx.parts, f = p.q, d = fx.decals.q, l = fx.lights.q;
   if (there < 0.05) return;
-  anchor(e, Bone.Flame, x, y, z, rot);
+  anchorTo(e, Bone.Flame, place, alpha);
   const ax = at[0]!, ay = at[1]!, az = at[2]!, lx = (Transform.px[e]! - Transform.x[e]!) * 6, lz = (Transform.pz[e]! - Transform.z[e]!) * 6;
-  for (let w = 0; w < 3; w++) { const o = 0.05 - w * 0.27; small(fx, ax + s * o, ay + 0.04 - w * 0.03, az + c * o, 0.16 * k * (0.5 + 0.5 * up), (0.5 - w * 0.08) * k * there * up, 1.9, (w * 0.31 + 0.1) % 1, lx, lz, DOG); }
-  p.show(P.Glow, DOG, 0.24 * there * up, ax - s * 0.2, ay, az - c * 0.2, 0, 1, 0, 0.6, 0.6, 0.3, 0.3);
+  for (let w = 0; w < 3; w++) { const o = 0.05 - w * 0.27; f[0] = ax + s * o; f[1] = ay + 0.04 - w * 0.03; f[2] = az + c * o; f[3] = lx; f[5] = lz; f[6] = 0.16 * k * (0.5 + 0.5 * up); f[7] = (0.5 - w * 0.08) * k * there * up; f[8] = 1.9; f[9] = (w * 0.31 + 0.1) % 1; burn(fx, DOG); }
+  f[0] = ax - s * 0.2; f[1] = ay; f[2] = az - c * 0.2; f[3] = f[5] = 0; f[4] = 1; f[6] = f[7] = 0.6; f[8] = 0.24 * there * up; f[9] = 0.3; f[10] = 0.3; f[11] = 0; p.put(P.Glow, DOG);
   const nx = ax + s * 0.02, nz = az + c * 0.02, ny = ay - 0.2 * k;
   q[0] = nx; q[1] = ny; q[2] = nz; q[3] = 0.16 * k; q[4] = 0.24 * k; q[5] = 0; q[6] = -0.55; q[7] = 0; q[8] = rot; q[9] = 1.6 * there; q[10] = 0.5; fx.arcs.ring(PALE_GOLD);
-  p.show(P.Glow, PALE_GOLD, 1.1 * there, nx + s * 0.2 * k, ny - 0.12 * k, nz + c * 0.2 * k, 0, 1, 0, 0.055, 0.055, 0.4, 0.1);
-  fx.decals.push(D.Life, x, y, z, 0.72 * k, Math.SQRT1_2, Math.SQRT1_2, 0, DOG, 1.5 * there * up, 0.5 * there * up, share, 0, share);
-  if (up === 1) fx.lights.hold(7331 + (e & 1), x, y + 1, z, DOG, 0.6 * there, 2.8, LightFlag.NoShadow);
+  f[0] = nx + s * 0.2 * k; f[1] = ny - 0.12 * k; f[2] = nz + c * 0.2 * k; f[6] = f[7] = 0.055; f[8] = 1.1 * there; f[9] = 0.4; f[10] = 0.1; p.put(P.Glow, PALE_GOLD);
+  d[0] = x; d[1] = y; d[2] = z; d[3] = 0.72 * k; d[4] = d[5] = Math.SQRT1_2; d[6] = 0; d[7] = 1.5 * there * up; d[8] = 0.5 * there * up; d[9] = share; d[10] = 0; d[11] = share; fx.decals.lay(D.Life, DOG);
+  if (up === 1) { l[0] = x; l[1] = y + 1; l[2] = z; l[3] = 0.6 * there; l[4] = 2.8; fx.lights.keep(7331 + (e & 1), DOG, LightFlag.NoShadow); }
 }

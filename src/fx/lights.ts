@@ -35,7 +35,7 @@ export class FxLights {
     return free >= 0 ? free : weakest;
   }
   /** What a light is given: place, gain, radius, seconds. See `Particles.spawn` for why it goes through here. */
-  private readonly q = new Float32Array(6);
+  readonly q = new Float32Array(6);
   private set(i: number, c: Rgb) {
     const q = this.q, h = this.hero, dx = q[0]! - h[0]!, dz = q[2]! - h[1]!, d2 = dx * dx + dz * dz;
     const gain = q[3]! * (d2 < 4 ? 1 - 0.55 * h[2]! * (1 - d2 * 0.25) : 1);
@@ -60,7 +60,8 @@ export class FxLights {
     q[0] = x; q[1] = y; q[2] = z; q[3] = gain; q[4] = radius;
     this.keep(key, c, flags);
   }
-  private keep(key: number, c: Rgb, flags: number) {
+  /** `hold` with its numbers in `q`: x, y, z, gain, radius. */
+  keep(key: number, c: Rgb, flags: number) {
     const i = this.pick(key);
     if (i < 0) return;
     if (this.key[i] !== key) { this.drop(i); this.key[i] = key; this.flags[i] = flags; }

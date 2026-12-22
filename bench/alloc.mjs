@@ -1,6 +1,6 @@
-// Lists the functions that allocate most, once the compiler has settled (WARM=400 rounds first, in a tiny window). node bench/alloc.mjs [simulateOnly|presentOnly|drawOnly] [n]. Build with --minify false for readable names.
+// Lists the functions that allocate most, once the compiler has settled (WARM=400 rounds first, in a tiny window). node bench/alloc.mjs [simulateOnly|presentOnly|drawOnly] [n]. Q=odd adds to the address. Build with --minify false for readable names.
 import { launch, open, serve } from './browser.mjs';
-const what = process.argv[2] ?? 'drawOnly', n = +(process.argv[3] ?? 20), site = await serve(process.env.DIST ?? 'dist'), b = await launch(false), { page } = await open(b, `${site.url}?still&bench&tier=high${process.env.CLASS ? `&class=${process.env.CLASS}` : ''}`, 64, 36);
+const what = process.argv[2] ?? 'drawOnly', n = +(process.argv[3] ?? 20), site = await serve(process.env.DIST ?? 'dist'), b = await launch(false), { page } = await open(b, `${site.url}?still&bench&tier=high${process.env.CLASS ? `&class=${process.env.CLASS}` : ''}&${process.env.Q ?? ''}`, 64, 36);
 // The drawing itself is left out: only what the main thread does counts here, and the software renderer would take minutes.
 await page.evaluate(() => { for (const P of [window.GPURenderPassEncoder, window.GPURenderBundleEncoder]) if (P) for (const k of ['draw', 'drawIndexed']) P.prototype[k] = () => {}; });
 await page.evaluate(([k, m]) => window.__cm[k](m), [what, +(process.env.WARM ?? 400)]);

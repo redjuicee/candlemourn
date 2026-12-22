@@ -45,14 +45,15 @@ export class Solids {
   begin(time: number) { this.now.value = time; this.before = this.n; this.n = 0; }
 
   /** What `put` writes: place, size, axis, gain, glow, turn, seed. See `Particles.spawn` for why. */
-  private readonly q = new Float32Array(13);
+  readonly q = new Float32Array(13);
   /** One solid for this frame. (ax, ay, az) is a unit axis it is turned about by `rot`. */
   show(kind: S, color: Rgb, gain: number, glow: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, ax: number, ay: number, az: number, rot: number, seed: number) {
     const q = this.q;
     q[0] = x; q[1] = y; q[2] = z; q[3] = sx; q[4] = sy; q[5] = sz; q[6] = ax; q[7] = ay; q[8] = az; q[9] = gain; q[10] = glow; q[11] = rot; q[12] = seed;
     this.put(kind, color);
   }
-  private put(kind: S, color: Rgb) {
+  /** `show` with its numbers in `q`: place, size, axis, gain, glow, turn, seed. */
+  put(kind: S, color: Rgb) {
     if (this.n >= FRAME) return;
     const q = this.q, d = this.inst.data, o = this.n++ * F, gain = q[9]!;
     d[o] = q[0]!; d[o + 1] = q[1]!; d[o + 2] = q[2]!; d[o + 3] = 0;

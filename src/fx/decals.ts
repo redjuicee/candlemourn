@@ -67,9 +67,10 @@ export class Decals {
     q[0] = x; q[1] = y; q[2] = z; q[3] = r; q[4] = dx; q[5] = dz; q[6] = len; q[7] = gain; q[8] = cover; q[9] = t; q[10] = seed; q[11] = fill;
     this.lay(kind, color);
   }
-  private readonly q = new Float32Array(12);
+  /** What `lay` draws: x, y, z, r, dx, dz, len, gain, cover, t, seed, fill. */
+  readonly q = new Float32Array(12);
   /** `push` with its numbers in `q`, so that none becomes a heap object on the way here (see `Particles.spawn`). */
-  private lay(kind: D, color: Rgb) {
+  lay(kind: D, color: Rgb) {
     const q = this.q, gain = q[7]!, cover = q[8]!;
     if (this.n >= this.cap || (gain <= 0.003 && cover <= 0.003) || q[3]! <= 0) return;
     const d = this.inst.data, o = this.n++ * F;

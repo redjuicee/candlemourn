@@ -6,6 +6,7 @@
 import { Ev } from '../../core/events.ts';
 import { smooth } from '../../core/math.ts';
 import type { View } from '../../engine/view.ts';
+import { Zone } from '../../game/components.ts';
 import type { Game } from '../../game/game.ts';
 import type { Fx } from '../index.ts';
 import type { Rgb } from '../palette.ts';
@@ -67,7 +68,7 @@ export class Nights {
     this.dishes.end(warm); this.chairs.end(warm);
   }
   /** A stretch of hot cobbles, for the presenter that draws what lies on the floor. */
-  cobble(e: number, x: number, y: number, z: number, dx: number, dz: number, len: number, r: number, age: number, left: number) { this.kinds.cobble(e, x, y, z, dx, dz, len, r, age, left); }
+  cobble(e: number, x: number, y: number, z: number, age: number, left: number) { const w = this.kinds.w; w[0] = x; w[1] = y; w[2] = z; w[3] = Zone.dx[e]!; w[4] = Zone.dz[e]!; w[5] = Zone.len[e]!; w[6] = Zone.radius[e]!; w[7] = age; w[8] = left; this.kinds.cobble(e); }
   /** A thread from a place to somebody: the cold hands drink through it. */
   pull(g: Game, x: number, y: number, z: number, to: number, ex: number, ez: number, c: Rgb) { this.kinds.thread(g, x, y, z, to, ex, ez, c); }
 
