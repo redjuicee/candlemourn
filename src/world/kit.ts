@@ -12,6 +12,8 @@ export const PIECES = [
   'hearth', 'armchair', 'counter', 'shelf_clothes', 'shelf_things', 'dipping_pot', 'cupboard', 'table_laid', 'stool', 'rug', 'beam', 'hanging_lamp', 'firewood', 'coat_pegs', 'kettle', 'dress_form',
   // What she drops when she goes out. One waits in every level; the game puts it where it is wanted.
   'bundle',
+  // On the wall beside the door of the house.
+  'notice_board',
 ] as const;
 /** The Weir's own (docs/ART.md, kit_weir.glb), numbered on after the abbey's. */
 export const WEIR_PIECES = [
