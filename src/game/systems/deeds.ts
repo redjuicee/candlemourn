@@ -106,7 +106,8 @@ function finish(g: Game, i: number) {
 
 export const deedSystem: System = {
   name: 'deeds',
-  init(g) { news = g.events.reader(); at = 0; hurry = 0; together = 0; togetherAt = lastUntil = -9; list = null; lookBack(g); },
+  // On a last page that is opened again nothing else is going on, and it wants to say how many lines there are.
+  init(g) { news = g.events.reader(); at = 0; hurry = g.level.state === 'ended' ? DEEDS.length : 0; together = 0; togetherAt = lastUntil = -9; list = null; lookBack(g); if (hurry > 0) look(g); },
   step(g) {
     const { events: ev, ps, run } = g, r = news!, { counts } = g.home.register;
     while (r.next()) {
@@ -129,7 +130,7 @@ export const deedSystem: System = {
     if (g.tick % 60 === 0 || run.over) look(g);
     if (hurry === 0 && (g.tick & 1) === 1) return;
     reread(g);
-    for (let k = hurry > 0 ? 12 : 1; k > 0; k--) {
+    for (let k = hurry > 0 ? 32 : 1; k > 0; k--) {
       at = (at + 1) % DEEDS.length; if (hurry > 0) hurry--;
       const d = DEEDS[at]!;
       // Alloc: a line in the register is a rare thing.

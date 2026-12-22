@@ -25,3 +25,10 @@ for (const v of [2, 3, 4]) test(`a save of version ${v}`, () => {
   const m = night(n.kept(), s.seed || 5); m.run(8); assert.deepEqual(m.g.home.register.deeds, done);
   const fresh = v < 4 ? AreaId.Weir : AreaId.Field; assert.ok(m.g.home.board.some((b) => b.area === fresh)); assert.ok(nextNight(n.kept(), m.g.home.board.find((b) => b.area === fresh)!).run.area === fresh);
 });
+
+test('opened on its last page, all of it is in the register before the page has been read', () => {
+  for (const v of [2, 3, 4]) {
+    const s = readSave(fs.readFileSync(new URL(`./old/v${v}.json`, import.meta.url), 'utf8'))!; s.nightsDone = s.night;
+    const n = night(opened(s), s.seed || 5), { g } = n; assert.equal(g.level.state, 'ended'); n.run(0.2); const at = g.home.register.deeds.length; assert.ok(at > 7, String(at)); n.run(8); assert.equal(g.home.register.deeds.length, at);
+  }
+});
