@@ -48,7 +48,11 @@ export class Tonight {
   }
   private given(g: Game) { this.version = g.run.version; this.slip.hide(); this.row.replaceChildren(...gifts(g.run, this.slip)); }
   /** On the very first evening there is enough to look at: it waits for the first lamp, or for the second night, or for somebody else to have been out before. */
-  private told({ home, level }: Game) { return home.night > 1 || level.lampsLit > 0 || home.tonight.lamps > 0 || home.others.some((o) => o !== null); }
+  private told({ home, level }: Game) {
+    if (home.night > 1 || level.lampsLit > 0 || home.tonight.lamps > 0) return true;
+    for (let i = 0; i < home.others.length; i++) if (home.others[i] !== null) return true;
+    return false;
+  }
   private free(g: Game) {
     const n = this.told(g) ? points(g).free : 0; if (n === this.points) return; this.points = n; this.spend.hidden = n === 0;
     if (n > 0) this.spend.replaceChildren(keyCap('K'), h('span', '', n > 1 ? TRADE_UI.free[2].replace('#', String(n)) : TRADE_UI.free[1]));
