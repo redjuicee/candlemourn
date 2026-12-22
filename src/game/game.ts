@@ -69,6 +69,8 @@ export interface LevelState {
   gatesOpen: Uint8Array; chestsOpen: Uint8Array;
   /** How much is left of each water of the Weir, by the zones of DungeonData.water: 1 a hand deep, 0 run out (game/water.ts). */
   water: Float32Array;
+  /** The corn of the Long Field (game/corn.ts): how high each zone stands, 0..1; per cell what has gone down (Mown), empty elsewhere; how many cells ever did; where the ring is growing to; whether the last row goes down. */
+  corn: Float32Array; mown: Uint8Array; felled: number; cornTo: number; rowDown: boolean;
   place: Place; lampsLit: number;
   /** Entity handle of Osmer, or 0. */
   boss: number; bossPhase: number;

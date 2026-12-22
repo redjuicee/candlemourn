@@ -1,3 +1,4 @@
+import { cornSystem } from './corn.ts';
 import { createBossSystem, spawnOsmer } from './enemies/osmer.ts';
 import { createEnemySystem, spawnEnemy, wakePack } from './enemies/index.ts';
 import type { System } from './game.ts';
@@ -19,7 +20,7 @@ const mourner: System = { name: 'spawn player', init(g) { spawnPlayer(g); }, ste
 
 /** The simulation, in step order. See docs/ARCHITECTURE.md. */
 export const systems: System[] = [
-  mourner, playerSystem, createHomeSystem(), kindnessSystem, createEnemySystem(hooks), createBossSystem(hooks), combatSystem, statusSystem, movementSystem, lootSystem, tradeSystem, noticeSystem, eliteSystem,
+  mourner, playerSystem, createHomeSystem(), kindnessSystem, createEnemySystem(hooks), createBossSystem(hooks), combatSystem, statusSystem, movementSystem, lootSystem, tradeSystem, noticeSystem, eliteSystem, cornSystem,
   createLevelSystem({ spawnEnemy, spawnOsmer, dropLoot, wakePack }), corpseSystem,
 ];
 

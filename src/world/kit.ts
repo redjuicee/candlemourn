@@ -24,16 +24,27 @@ export const WEIR_PIECES = [
   'boot_rack', 'oars', 'ferry_bell', 'boy_cap', 'sluice', 'washing',
 ] as const;
 export type WeirPiece = (typeof WEIR_PIECES)[number];
-export type Piece = (typeof PIECES)[number] | WeirPiece;
-export const ALL_PIECES: readonly Piece[] = [...PIECES, ...WEIR_PIECES];
+/** The Long Field's own (docs/ART.md, kit_field.glb), numbered on after the Weir's. */
+export const FIELD_PIECES = [
+  'stubble_a', 'stubble_b', 'stubble_c', 'track_a', 'track_b', 'thresh_a', 'thresh_b', 'hedge_a', 'hedge_b', 'barn_wall_a', 'barn_wall_b',
+  'barn_wall_c', 'rick_wall_a', 'rick_wall_b', 'hurdle_a', 'hurdle_b', 'bank_low', 'brick_low', 'post_corn', 'post_stub', 'gateposts', 'field_gate',
+  'hawthorn', 'thorn_bush', 'poppies', 'grass_tuft', 'rick', 'rick_half', 'rick_long', 'stook', 'sheaf', 'straw_heap', 'cart',
+  'cart_wheel', 'tools_rack', 'scythe', 'grindstone', 'winnower', 'corn_sacks', 'grain_heap', 'ladder', 'trough', 'plates', 'cider',
+  'nan_chair', 'straw_hat', 'crow_post', 'stake_lantern', 'wall_lamp',
+] as const;
+export type FieldPiece = (typeof FIELD_PIECES)[number];
+export type Piece = (typeof PIECES)[number] | WeirPiece | FieldPiece;
+/** What the Weir may be built of, and what the Long Field may: a piece has one number everywhere. */
+export const ALL_PIECES: readonly Piece[] = [...PIECES, ...WEIR_PIECES], FIELD_ALL: readonly Piece[] = [...ALL_PIECES, ...FIELD_PIECES];
 /** How much lower the floor is under water. The surface stands a little under the dry floor. */
 export const SUNK = 0.2;
 /** Height of the river round everything. */
 export const RIVER = -0.75;
-export const PIECE_ID = Object.fromEntries(ALL_PIECES.map((p, i) => [p, i])) as { readonly [K in Piece]: number };
+export const PIECE_ID = Object.fromEntries(FIELD_ALL.map((p, i) => [p, i])) as { readonly [K in Piece]: number };
 
 /** What one walks on, by PIECE_ID. */
-export const FLOORS: ReadonlySet<number> = new Set((['floor_a', 'floor_b', 'floor_c', 'floor_grate', 'deck_a', 'deck_b', 'cobble_a', 'cobble_b', 'shingle_a', 'shingle_b', 'bed'] as const).map((p) => PIECE_ID[p]));
+export const FLOORS: ReadonlySet<number> = new Set((['floor_a', 'floor_b', 'floor_c', 'floor_grate', 'deck_a', 'deck_b', 'cobble_a', 'cobble_b', 'shingle_a', 'shingle_b', 'bed',
+  'stubble_a', 'stubble_b', 'stubble_c', 'track_a', 'track_b', 'thresh_a', 'thresh_b'] as const).map((p) => PIECE_ID[p]));
 
 /** Half width and half depth of a solid box, or a radius when the second number is 0. Missing: walk through it. */
 export const SOLID: Partial<Record<Piece, readonly [number, number]>> = {
@@ -45,6 +56,8 @@ export const SOLID: Partial<Record<Piece, readonly [number, number]>> = {
   cupboard: [0.8, 0.34], table_laid: [0.82, 0.45], stool: [0.2, 0], firewood: [0.45, 0.25], dress_form: [0.25, 0],
   hull: [2.1, 0.75], net_rack: [1, 0.3], net_floats: [0.55, 0], eel_tank: [1.2, 0.65], eel_traps: [0.7, 0.45], windlass: [0.75, 0.4], ferry_lantern: [0.18, 0], mill_gear: [0.9, 0.7],
   millstone: [0.65, 0], sacks: [0.65, 0.4], boot_rack: [0.8, 0.25], ferry_bell: [0.25, 0], sluice: [0.9, 0.3],
+  thorn_bush: [0.75, 0], rick: [1.35, 0], rick_half: [1.25, 0], rick_long: [2.05, 1], stook: [0.6, 0.45], cart: [1.35, 0.8], tools_rack: [1.2, 0.2], grindstone: [0.55, 0.3], winnower: [0.95, 0.42],
+  corn_sacks: [0.65, 0.4], grain_heap: [0.75, 0], trough: [0.85, 0.32], cider: [0.25, 0], nan_chair: [0.28, 0], crow_post: [0.14, 0], stake_lantern: [0.12, 0],
 };
 /** Pieces with a wick; everything else ignores the lit flag. */
-export const WICKS: ReadonlySet<Piece> = new Set<Piece>(['brazier', 'vigil_lamp', 'candles_a', 'candles_b', 'candles_c', 'candelabrum', 'wall_torch', 'vat', 'bell_fallen', 'great_candle', 'hearth', 'dipping_pot', 'hanging_lamp', 'ferry_lantern', 'wall_lantern', 'gateway']);
+export const WICKS: ReadonlySet<Piece> = new Set<Piece>(['brazier', 'vigil_lamp', 'candles_a', 'candles_b', 'candles_c', 'candelabrum', 'wall_torch', 'vat', 'bell_fallen', 'great_candle', 'hearth', 'dipping_pot', 'hanging_lamp', 'ferry_lantern', 'wall_lantern', 'gateway', 'stake_lantern', 'wall_lamp', 'gateposts']);

@@ -22,7 +22,7 @@ import { hasTrait, landed, setPuddle, strike } from '../enemies/strikes.ts';
 import { enter, her, isTallowed, Mind, S } from '../enemies/mind.ts';
 import { isBig, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
-import { Clip, ModelId, Rarity, Side, SkillId, TelegraphShape } from '../ids.ts';
+import { Clip, ModelId, Rarity, Side, SkillId, TelegraphShape, roleOf } from '../ids.ts';
 import { count, earn } from '../register.ts';
 import { fighters } from '../spatial.ts';
 import { dropLoot, levelOf } from './loot.ts';

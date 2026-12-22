@@ -1,15 +1,16 @@
 import { AreaId } from '../game/ids.ts';
 import { Generator } from './plan.ts';
 import type { DungeonData } from './types.ts';
+import { Field } from './field.ts';
 import { Weir } from './weir.ts';
 
 /** Builds the level for a seed. Pure: the same seed gives the same bytes. The area is one of AreaId; an area nobody has built is the abbey. */
-export function generate(seed: number, area = 0): DungeonData { return (area === AreaId.Weir ? new Weir(seed) : new Generator(seed)).build(); }
+export function generate(seed: number, area = 0): DungeonData { return (area === AreaId.Weir ? new Weir(seed) : area === AreaId.Field ? new Field(seed) : new Generator(seed)).build(); }
 
 /** Every buffer in a level, for handing it from the worker without copying. */
 export function buffersOf(d: DungeonData): ArrayBufferLike[] {
   const p = d.pieces, out: ArrayBufferLike[] = [];
-  for (const a of [d.tile, d.blocked, d.opaque, d.roomOf, d.pillars, d.solids, d.ground, d.water, d.veil, p.piece, p.x, p.y, p.z, p.rot, p.scale, p.lit]) if (a) out.push(a.buffer);
+  for (const a of [d.tile, d.blocked, d.opaque, d.roomOf, d.pillars, d.solids, d.ground, d.water, d.veil, d.corn, p.piece, p.x, p.y, p.z, p.rot, p.scale, p.lit]) if (a) out.push(a.buffer);
   for (const g of d.gates) out.push(g.cells.buffer);
   return out;
 }

@@ -151,31 +151,42 @@ def thresh_b():
 
 # far walls -------------------------------------------------------------------------------------------------------
 
-def leaves(r, n, at, s=(0.10, 0.20), dye=GREEN, wear=0.55, soot=lambda y: 0.15, bright=1.0):
-    """Sprays of leaves: folded rhombs scattered over a surface. at(r) -> point, outward direction."""
-    out = []
+def leaves(r, n, at, s=(0.10, 0.20), dye=GREEN, soot=lambda y: 0.15, bright=1.0):
+    """Leaves in twos, one triangle each, scattered over a surface. at(r) -> point, outward direction. Seen from in front and above only."""
+    v, f, uv, nn, so, ti, dy = [], [], [], [], [], [], []
     for i in range(n):
         c, o = at(r)
         o = A(o, float)
         o /= max(np.linalg.norm(o), 1e-6)
-        d = o * 0.6 + r.normal(0, 0.6, 3) + (0, 0.15, 0)
-        d /= np.linalg.norm(d)
-        n1 = o * 0.9 + (0.15, 0.75, 0.25) + r.normal(0, 0.25, 3)
-        n1 /= np.linalg.norm(n1)
-        side = np.cross(d, n1)
-        side /= max(np.linalg.norm(side), 1e-6)
-        L = r.uniform(*s)
-        w = L * r.uniform(0.34, 0.5)
-        v = [c - d * L * 0.5, c + side * w, c + d * L * 0.5, c - side * w]
-        uv = A([(0.1, 0.1), (0.16, 0.16), (0.1, 0.22), (0.04, 0.16)]) + r.random(2) * (0.7, 0.18)
-        f = A([(0, 1, 2), (0, 2, 3)])
-        k = MUSTARD if r.random() < 0.10 else dye
-        nn = np.tile(n1, (4, 1))
-        kw = dict(dye=k, tint=r.uniform(0.2, 1) * bright, soot=float(np.clip(soot(c[1]) + r.uniform(-0.12, 0.12), 0, 0.8)), wear=0, angle=80)
-        q = Part(v, f, 'cloth_bone', uv=uv[f], n=nn, **kw)
-        # Seen from above and in front only.
-        q = orient(q, (0.4, 0.8, 0.5) if np.dot(np.cross(v[1] - v[0], v[2] - v[0]), (0.4, 0.8, 0.5)) != 0 else (0, 1, 0))
-        out.append(q)
+        k, dark = (MUSTARD if r.random() < 0.10 else dye), r.uniform(-0.14, 0.14)
+        for _ in range(2):
+            d = o * 0.5 + r.normal(0, 0.7, 3)
+            d /= np.linalg.norm(d)
+            n1 = o * 0.8 + (0.15, 0.7, 0.2) + r.normal(0, 0.28, 3)
+            n1 /= np.linalg.norm(n1)
+            side = np.cross(d, n1)
+            side /= max(np.linalg.norm(side), 1e-6)
+            L = r.uniform(*s) * 0.95
+            w, q = L * r.uniform(0.30, 0.44), c + r.uniform(-0.07, 0.07, 3)
+            t = [q - d * L * 0.4 - side * w, q - d * L * 0.4 + side * w, q + d * L * 0.6]
+            if np.cross(t[1] - t[0], t[2] - t[0]) @ A([0.5, 0.75, 0.5]) < 0:
+                t = [t[1], t[0], t[2]]
+            f.append((len(v), len(v) + 1, len(v) + 2))
+            v += t
+            u = r.random(2) * (0.8, 0.3) + (0.02, 0.04)
+            uv += [u, u + (0.05, 0), u + (0.025, 0.09)]
+            nn += [n1] * 3
+            z = float(np.clip(soot(q[1]) + dark, 0, 0.8))
+            so += [min(0.85, z + 0.22)] * 2 + [z]
+            ti += [r.uniform(0.2, 1) * bright] * 3
+            dy.append(k)
+    v, f, uv, nn, so, ti, dy = A(v), A(f), A(uv), A(nn), A(so), A(ti), A(dy)
+    out = []
+    for k in np.unique(dy):
+        g = f[dy == k]
+        u, x = np.unique(g, return_inverse=True)
+        x = x.reshape(-1, 3)
+        out.append(Part(v[u], x, 'cloth_bone', uv=uv[u][x], n=nn[u], dye=int(k), soot=(lambda s: lambda _v: s)(so[u]), tint=(lambda s: lambda _v: s)(ti[u]) if False else float(ti[u].mean()), wear=0, angle=80))
     return out
 
 
@@ -231,12 +242,12 @@ def haws(r, n, at):
     return out
 
 
-def hedge(name, seed, H, gap=None, n=250, berries=5):
+def hedge(name, seed, H, gap=None, n=330, berries=5):
     r = rng_of(seed)
     p = Piece(name, ground=False, ao_reach=0.5, ao_power=0.8)
     p.add(bank(r), hedge_core(r, H - 0.1))
     at = hedge_at(H, gap=gap)
-    p.add(leaves(r, n, at, (0.13, 0.27), soot=lambda y: 0.42 - 0.30 * y / H))
+    p.add(leaves(r, n, at, (0.12, 0.23), soot=lambda y: 0.40 - 0.32 * y / H))
     p.add(haws(r, berries, at))
     for x in (-0.75, -0.1, 0.5):
         p.add(grass(r, x + r.uniform(-0.15, 0.15), 0.30, 7, 0.32, 0.12))
@@ -253,7 +264,7 @@ def hedge_a():
 
 def hedge_b():
     """A place where sheep, or a boy, got through, and the hurdle that stopped it."""
-    p, r = hedge('hedge_b', 2069, 2.0, gap=(-0.45, 0.42, 1.0), n=220, berries=7)
+    p, r = hedge('hedge_b', 2069, 2.0, gap=(-0.45, 0.42, 1.0), n=300, berries=7)
     for i in range(5):
         x = -0.4 + 0.2 * i
         p.add(pole(1.05 + r.uniform(-0.08, 0.08), 0.026, 0.02, 0, 5, 'wood', tint=r.random()).moved(xf((x, 0.1, 0.36), rx=-4, rz=r.uniform(-3, 3))))
@@ -477,7 +488,7 @@ def bank_low():
     f = [t for i in range(6) for j in range(m - 1) for t in ((i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1), (i * m + j, (i + 1) * m + j + 1, i * m + j + 1))]
     p.add(orient(Part(v, f, 'earth', tint=0.35, soot=0.12, angle=75, wear=0), (0, 1, 0)))
     at = lambda r: (A([r.uniform(-1, 1), r.uniform(0.30, 0.72), r.uniform(-0.45, 0.05)]), (r.uniform(-0.5, 0.5), 1, r.uniform(-1, 1)))
-    p.add(leaves(r, 70, at, (0.12, 0.24), soot=lambda y: 0.40 - 0.4 * y))
+    p.add(leaves(r, 110, at, (0.11, 0.2), soot=lambda y: 0.40 - 0.4 * y))
     p.add(tube([(-1, 0.44, -0.2), (-0.3, 0.60, -0.16), (0.4, 0.54, -0.22), (1, 0.44, -0.2)], [0.03, 0.034, 0.03, 0.03], 4, 'wood', caps=False))
     for i in range(7):
         x = -0.85 + 0.28 * i + r.uniform(-0.08, 0.08)
@@ -606,7 +617,7 @@ def hawthorn():
         d[1] = abs(d[1]) * 0.9 - 0.25
         d /= np.linalg.norm(d)
         return c + d * A([1, 0.72, 1]) * q * r.uniform(0.75, 1.05), d
-    p.add(leaves(r, 860, at, (0.15, 0.30), soot=lambda y: np.clip(0.55 - 0.16 * (y - 0.8), 0.05, 0.5)))
+    p.add(leaves(r, 1150, at, (0.14, 0.26), soot=lambda y: np.clip(0.55 - 0.16 * (y - 0.8), 0.05, 0.5)))
     return p.add(haws(r, 16, at), grass(r, 0.3, 0.3, 14, 0.4, 0.3), grass(r, -0.3, 0.2, 12, 0.36, 0.3))
 
 
@@ -623,7 +634,7 @@ def thorn_bush():
         d[1] = abs(d[1]) - 0.2
         d /= np.linalg.norm(d)
         return c + d * A([1, 0.8, 1]) * q * r.uniform(0.78, 1.05), d
-    p.add(leaves(r, 260, at, (0.14, 0.27), soot=lambda y: np.clip(0.5 - 0.3 * y, 0.05, 0.5)))
+    p.add(leaves(r, 340, at, (0.13, 0.24), soot=lambda y: np.clip(0.5 - 0.3 * y, 0.05, 0.5)))
     return p.add(haws(r, 6, at), grass(r, 0.3, 0.5, 9, 0.34, 0.3))
 
 
@@ -1030,7 +1041,7 @@ def wall_lamp():
 FIELD = [stubble_a, stubble_b, stubble_c, track_a, track_b, thresh_a, thresh_b, hedge_a, hedge_b, barn_wall_a, barn_wall_b, barn_wall_c, rick_wall_a, rick_wall_b,
          hurdle_a, hurdle_b, bank_low, brick_low, post_corn, post_stub, gateposts, field_gate, hawthorn, thorn_bush, poppies, grass_tuft, rick, rick_half, rick_long, stook, sheaf, straw_heap,
          cart, cart_wheel, tools_rack, scythe, grindstone, winnower, corn_sacks, grain_heap, ladder, trough, plates, cider, nan_chair, straw_hat, crow_post, stake_lantern, wall_lamp]
-FIELD_LIMIT = dict(stubble_a=330, stubble_b=330, stubble_c=280, track_a=160, track_b=200, thresh_a=150, thresh_b=190, hedge_a=900, hedge_b=1100, barn_wall_a=500, barn_wall_b=500, barn_wall_c=600, rick_wall_a=600, rick_wall_b=600,
-                   hurdle_a=900, hurdle_b=800, bank_low=560, brick_low=400, post_corn=300, post_stub=250, gateposts=800, field_gate=500, hawthorn=3400, thorn_bush=900, poppies=360, grass_tuft=200, rick=900, rick_half=800, rick_long=900,
-                   stook=900, sheaf=300, straw_heap=300, cart=1800, cart_wheel=420, tools_rack=700, scythe=150, grindstone=400, winnower=600, corn_sacks=600, grain_heap=200, ladder=260, trough=300, plates=300, cider=300, nan_chair=500,
-                   straw_hat=150, crow_post=400, stake_lantern=400, wall_lamp=250)
+FIELD_LIMIT = dict(stubble_a=330, stubble_b=330, stubble_c=280, track_a=160, track_b=240, thresh_a=150, thresh_b=190, hedge_a=1100, hedge_b=1400, barn_wall_a=500, barn_wall_b=500, barn_wall_c=600, rick_wall_a=600, rick_wall_b=600,
+                   hurdle_a=1000, hurdle_b=800, bank_low=700, brick_low=600, post_corn=420, post_stub=340, gateposts=1250, field_gate=500, hawthorn=4200, thorn_bush=1100, poppies=420, grass_tuft=200, rick=1150, rick_half=1000, rick_long=1150,
+                   stook=1250, sheaf=440, straw_heap=300, cart=2000, cart_wheel=420, tools_rack=880, scythe=150, grindstone=440, winnower=600, corn_sacks=680, grain_heap=200, ladder=260, trough=360, plates=380, cider=360, nan_chair=500,
+                   straw_hat=200, crow_post=400, stake_lantern=400, wall_lamp=250)

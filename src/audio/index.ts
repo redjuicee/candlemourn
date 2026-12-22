@@ -64,6 +64,14 @@ const ROOMS: Record<Place, Air> = {
   eels: { space: Space.Small, cutoff: 480, wind: 0.45, flame: 0.14, drip: 1.1, wood: 8, chain: 9, sigh: 0, spit: 6, bubble: 1.6 },
   race: { space: Space.Hall, cutoff: 1300, wind: 1, flame: 0.06, drip: 0.8, wood: 4, chain: 8, sigh: 0, spit: 12, bubble: 3 },
   wheelhouse: { space: Space.Vast, cutoff: 1100, wind: 0.9, flame: 0.2, drip: 0.9, wood: 3.5, chain: 9, sigh: 0, spit: 5, bubble: 2.5 },
+  // The Long Field: wind in dry corn, and nothing that drips.
+  gap: { space: Space.Hall, cutoff: 1500, wind: 0.85, flame: 0.05, drip: 0, wood: 16, chain: 0, sigh: 0, spit: 9, bubble: 0 },
+  headland: { space: Space.Vast, cutoff: 1700, wind: 0.95, flame: 0.06, drip: 0, wood: 14, chain: 22, sigh: 0, spit: 9, bubble: 0 },
+  barn: { space: Space.Hall, cutoff: 560, wind: 0.5, flame: 0.1, drip: 0, wood: 5, chain: 16, sigh: 0, spit: 6, bubble: 0 },
+  corn: { space: Space.Vast, cutoff: 2300, wind: 1, flame: 0.04, drip: 0, wood: 0, chain: 0, sigh: 12, spit: 12, bubble: 0 },
+  stackyard: { space: Space.Small, cutoff: 700, wind: 0.6, flame: 0.08, drip: 0, wood: 9, chain: 0, sigh: 0, spit: 7, bubble: 0 },
+  lastrow: { space: Space.Hall, cutoff: 1900, wind: 0.9, flame: 0.05, drip: 0, wood: 0, chain: 0, sigh: 18, spit: 11, bubble: 0 },
+  topfield: { space: Space.Vast, cutoff: 1500, wind: 0.85, flame: 0.14, drip: 0, wood: 20, chain: 0, sigh: 26, spit: 5, bubble: 0 },
 };
 const SMALL = ['drip', 'wood', 'chain', 'sigh', 'spit', 'bubble'] as const, SMALL_ID = SMALL.map((n) => id(n));
 
@@ -289,7 +297,7 @@ export class Sound implements Presenter {
       case Ev.Telegraph: this.warned(m, b, c, x, z, ev.w[i]!); break;
       case Ev.Step: {
         const k = a >= 0 ? Model.id[a]! : 0;
-        if (mine) m.play(this.place === 'house' || this.place === 'nets' || this.place === 'race' || this.place === 'landing' ? N.footWood : this.place === 'pouring' || this.place === 'keeping' ? N.footWax : N.footStone, 1, 1, c ? 0.05 : -0.05);
+        if (mine) m.play(this.place === 'house' || this.place === 'nets' || this.place === 'race' || this.place === 'landing' || this.place === 'barn' ? N.footWood : this.place === 'pouring' || this.place === 'keeping' ? N.footWax : N.footStone, 1, 1, c ? 0.05 : -0.05);
         else if (k === ModelId.Tollman) m.playAt(N.footHeavy, x, z); else if (k === ModelId.Osmer) m.playAt(N.footHeavy, x, z, 0.7, 0.85); else m.playAt(k === ModelId.Wickhound ? N.claws : N.footSoft, x, z, 0.8);
         break;
       }

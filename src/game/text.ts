@@ -3,6 +3,7 @@ import { BIDDER, BIDDER_SAYS } from './words/bidder.ts';
 import { RINGER, RINGER_SAYS } from './words/ringer.ts';
 import { SEXTON, SEXTON_SAYS } from './words/sexton.ts';
 import { TELLER, TELLER_SAYS } from './words/teller.ts';
+import { FIELD_INSCRIPTIONS, FIELD_PLACES, type FieldPlace } from './words/field.ts';
 
 /**
  * Every word the game shows. Plain data and a few pure helpers. What belongs to one of the four other classes alone is in words/.
@@ -19,7 +20,7 @@ import { TELLER, TELLER_SAYS } from './words/teller.ts';
 // ---------------------------------------------------------------------------------------------
 
 export type PlaceId = 'stair' | 'well' | 'pouring' | 'belfry' | 'names' | 'ninth' | 'keeping' | 'house'
-  | 'landing' | 'towpath' | 'nets' | 'lane' | 'eels' | 'race' | 'wheelhouse';
+  | 'landing' | 'towpath' | 'nets' | 'lane' | 'eels' | 'race' | 'wheelhouse' | FieldPlace;
 export type FinishedKind = 'tallowed' | 'hound' | 'chandler' | 'tollman';
 export type SlotId = 'snuffer' | 'shroud' | 'lantern' | 'ring' | 'hood' | 'gloves' | 'boots' | 'brooch';
 export type RarityId = 'plain' | 'kept' | 'cherished';
@@ -347,6 +348,7 @@ export const INSCRIPTIONS: Readonly<Record<PlaceId, readonly Inscription[]>> = {
     { id: 'wheel_face', hand: 'scratched', on: 'wall', lines: ['Brown eyes. Grey eyes.', 'They were eyes like his.'] },
     { id: 'wheel_height', hand: 'noticed', on: 'wall', lines: ['Notches on the door post, up to nine years old.', 'A tenth, cut every year since, by guess.'] },
   ],
+  ...FIELD_INSCRIPTIONS,
 };
 
 /**
@@ -1136,6 +1138,7 @@ export const PLACES: Readonly<Record<PlaceId, PlaceText>> = {
   eels: { title: 'The Eel House', under: 'they still want feeding' },
   race: { title: 'The Race', under: 'after a hat' },
   wheelhouse: { title: 'The Wheelhouse', under: 'nothing goes past her' },
+  ...FIELD_PLACES,
 };
 
 /** Fades through over the first seconds, one line at a time. The player can already walk. */
