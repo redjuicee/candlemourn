@@ -1,15 +1,16 @@
-import { Color, DataTexture, FloatType, Mesh, MeshStandardNodeMaterial, NearestFilter, RGBAFormat } from 'three/webgpu';
+import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, FloatType, Mesh, MeshStandardNodeMaterial, NearestFilter, NodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat } from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { Fn, attribute, cameraPosition, cameraViewMatrix, dot, float, fract, instanceIndex, int, ivec2, max, mix, normalView, positionGeometry, positionWorld, saturate, sin, smoothstep, textureLoad, uniform, varying, vec3, vec4 } from './tsl.ts';
+import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, fract, instanceIndex, int, ivec2, max, mix, normalView, positionGeometry, positionWorld, saturate, sin, smoothstep, textureLoad, uniform, varying, varyingProperty, vec3, vec4 } from './tsl.ts';
 import { MAX_ENTITIES, type Query } from '../core/ecs.ts';
-import { lerp, lerpAngle } from '../core/math.ts';
-import { Anim, Corpse, Model, Motion, Transform } from '../game/components.ts';
+import { damp, lerp, lerpAngle, saturate as clamp01 } from '../core/math.ts';
+import { Anim, Corpse, Fighter, Model, Motion, Transform } from '../game/components.ts';
 import { clipLength } from '../game/anim.ts';
-import { MODEL_FILES } from '../game/ids.ts';
+import { MODEL_FILES, ModelId } from '../game/ids.ts';
 import { STEP, type Game } from '../game/game.ts';
 import type { Presenter, View } from './view.ts';
-import { rigFromGltf, type BakedClip, type Rig } from './rig.ts';
+import type { Sky } from './sky.ts';
+import { coarser, rigFromGltf, type BakedClip, type Rig } from './rig.ts';
 import { placeholderRig } from './placeholder.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -20,23 +21,48 @@ type N = any;
  * character's bone matrices from the baked clips and writes them, with its transform and state,
  * into one row of a shared float texture. The vertex shader reads that row, so sixty animated
  * enemies cost a handful of draw calls and one 300 KB upload.
+ *
+ * The living come first: whatever the crowd, nobody who can still hurt you is left out. The fallen
+ * take what room is left, the freshest first, with fewer triangles and no shadow.
  */
 const MAX_VISIBLE = 128, BONES = 42, HEAD = 5, WIDTH = HEAD + BONES * 3;
 const CULL = 27;
+/** Most bodies on the floor in one picture, and how many places before that they begin to fade. */
+const MAX_FALLEN = 44, FADING = 8;
+/** Seconds after the last blow during which somebody still falls: whole, and with a shadow. */
+const FALLING = 0.55;
+/** Corners closer than this become one, in the shadows and on the floor. */
+const SHADOW_CELL = 0.1, FALLEN_CELL = 0.045;
+
+/** What one draw of the crowd needs to know: its first row in the texture, and how tall the model is. */
+class Crowd extends Mesh { base = 0; tall = 1; casters = 0; whole = 0; private all = 0;
+  override onBeforeShadow = () => { this.all = this.count; this.count = this.casters; this.geometry.setDrawRange(this.whole, Infinity); };
+  override onAfterShadow = () => { this.count = this.all; this.geometry.setDrawRange(0, this.whole); };
+}
 
 export class Characters implements Presenter {
   readonly name = 'characters';
   readonly rigs: Rig[] = [];
   private readonly data = new Float32Array(WIDTH * MAX_VISIBLE * 4);
   private readonly tex = new DataTexture(this.data, WIDTH, MAX_VISIBLE, RGBAFormat, FloatType);
-  private readonly meshes: Mesh[] = [];
-  private readonly base: N[] = [];
+  private readonly meshes: Crowd[] = [];
+  private readonly lying: Crowd[] = [];
   private readonly rowOf = new Int16Array(MAX_ENTITIES).fill(-1);
   private readonly lists = MODEL_FILES.map(() => new Int32Array(MAX_VISIBLE));
   private readonly counts = new Int32Array(MODEL_FILES.length);
+  private readonly casters = new Int32Array(MODEL_FILES.length);
+  /** The fallen in the picture, the freshest first. */
+  private readonly fallen = new Int32Array(MAX_ENTITIES);
+  /** How far somebody on the floor has gone to make room, 0..1. */
+  private readonly gone = new Float32Array(MAX_ENTITIES);
   private query!: Query;
-  private time: N;
+  private readonly sky: Sky;
   visible = 0;
+  /** Everyone alive near the camera, drawn or not: for tests. */
+  living = 0;
+  private ghost!: Mesh; private readonly ghostRow = uniform(0, 'int') as N;
+  private readonly outlines: Mesh[] = []; private readonly outlineRow = uniform(0, 'int') as N; private readonly outlineOn = uniform(0) as N;
+  private pointedAt = 0;
   /** Warm light of head flames and glowing wax. */
   readonly glowColor = uniform(new Color(1.0, 0.27, 0.035).multiplyScalar(1.5)) as N;
   readonly heroKey = uniform(new Color(0.5, 0.44, 0.42)) as N;
@@ -44,11 +70,10 @@ export class Characters implements Presenter {
   readonly heroRim = uniform(new Color(1.15, 0.62, 0.24)) as N;
   readonly crowdRim = uniform(new Color(0.10, 0.15, 0.25)) as N;
 
-  constructor() { this.tex.minFilter = this.tex.magFilter = NearestFilter; this.tex.needsUpdate = true; }
+  constructor(sky: Sky) { this.sky = sky; this.tex.minFilter = this.tex.magFilter = NearestFilter; this.tex.needsUpdate = true; }
 
   async init(v: View, g: Game) {
     this.query = g.world.query(Transform, Model, Anim);
-    this.time = v.time;
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     await Promise.all(MODEL_FILES.map(async (file, id) => {
       let rig: Rig | null = null;
@@ -61,26 +86,69 @@ export class Characters implements Presenter {
       if (rig && rig.bones > BONES) { console.warn(`${file} has ${rig.bones} bones, more than ${BONES}`); rig = null; }
       this.rigs[id] = rig ?? placeholderRig(id);
     }));
+    const wax = this.material(), line = this.outline(v), hidden = this.silhouette(v);
     this.rigs.forEach((rig, id) => {
       for (let c = 0; c < rig.clips.length; c++) clipLength[id]![c] = rig.clips[c]!.seconds;
-      const base = uniform(0, 'int') as N, mesh = new Mesh(rig.geometry, this.material(base, rig.height));
-      mesh.name = `crowd ${MODEL_FILES[id]}`; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.count = 1; mesh.matrixAutoUpdate = false;
-      this.base[id] = base; this.meshes[id] = mesh;
-      v.scene.add(mesh);
+      const g = rig.geometry, whole = g.index!, few = coarser(g, SHADOW_CELL, false);
+      // The coarse triangles for the shadow lie behind the real ones in the same index.
+      const both = whole.array instanceof Uint32Array ? new Uint32Array(whole.count + few.length) : new Uint16Array(whole.count + few.length);
+      both.set(whole.array); both.set(few, whole.count);
+      g.setIndex(new BufferAttribute(both, 1)); g.setDrawRange(0, whole.count);
+      const mesh = (this.meshes[id] = new Crowd(g, wax));
+      mesh.name = `crowd ${MODEL_FILES[id]}`; mesh.whole = whole.count; mesh.castShadow = true;
+      const flat = new BufferGeometry();
+      for (const k of Object.keys(g.attributes)) flat.setAttribute(k, g.attributes[k]!);
+      flat.setIndex(new BufferAttribute(coarser(flat.setIndex(whole), FALLEN_CELL, true), 1));
+      const low = (this.lying[id] = new Crowd(flat, wax));
+      low.name = `fallen ${MODEL_FILES[id]}`; low.castShadow = false;
+      for (const m of [mesh, low]) { m.tall = rig.height; m.frustumCulled = false; m.receiveShadow = true; m.count = m.casters = 1; m.matrixAutoUpdate = false; v.scene.add(m); }
+      if (id !== ModelId.Mourner) {
+        const o = (this.outlines[id] = new Mesh(g, line));
+        o.name = `outline ${MODEL_FILES[id]}`; o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 28; v.fxScene.add(o);
+      }
     });
+    this.ghost = new Mesh(this.rigs[ModelId.Mourner]!.geometry, hidden);
+    this.ghost.name = 'the Mourner behind others'; this.ghost.frustumCulled = false; this.ghost.matrixAutoUpdate = false; this.ghost.renderOrder = 27; v.fxScene.add(this.ghost);
   }
 
-  private material(base: N, height: number): MeshStandardNodeMaterial {
-    const m = new MeshStandardNodeMaterial();
-    m.userData['character'] = true;
-    const row: N = int(instanceIndex).add(base);
+  /** Reads one row of the texture: where a point of the model is now, and which way a direction points. */
+  private posing(row: N) {
     const at = (x: N): N => textureLoad(this.tex, ivec2(x, row));
     const skin: N = attribute('skin', 'vec4');
     const bone = (index: N, p: N): N => { const o: N = int(index).mul(3).add(HEAD); return vec3(dot(at(o), p), dot(at(o.add(1)), p), dot(at(o.add(2)), p)); };
     const place = (p: N): N => vec3(dot(at(int(0)), p), dot(at(int(1)), p), dot(at(int(2)), p));
     const pose = (p: N, w: number): N => { const q: N = vec4(p, w); return bone(skin.x, q).mul(skin.z).add(bone(skin.y, q).mul(skin.w)); };
-    m.positionNode = Fn(() => place(vec4(pose(positionGeometry, 1), 1)))();
-    const nWorld: N = varying(Fn(() => place(vec4(pose(attribute('normal', 'vec3'), 0), 0)))(), 'vCrowdNormal');
+    return { at, position: Fn(() => place(vec4(pose(positionGeometry, 1), 1)))(), normal: Fn(() => place(vec4(pose(attribute('normal', 'vec3'), 0), 0)))() };
+  }
+
+  /** Light laid over the finished picture: added, never covering. */
+  private overlay(name: string, grow: number, row: N, light: (behind: N, facing: N) => N, v: View): NodeMaterial {
+    const m = new NodeMaterial();
+    m.name = name; m.transparent = true; m.depthTest = false; m.depthWrite = false; m.blending = CustomBlending; m.blendEquation = AddEquation; m.blendSrc = OneFactor; m.blendDst = OneMinusSrcAlphaFactor;
+    const { position, normal } = this.posing(row), vInfo: N = varyingProperty('vec4', `v${name.replace(/\W/g, '')}`);
+    m.vertexNode = Fn(() => {
+      const n: N = normal.toVar(), unit: N = n.div(max(n.length(), 1e-5)).toVar(), p: N = position.add(unit.mul(grow)).toVar(), view: N = cameraViewMatrix.mul(vec4(p, 1)).toVar();
+      vInfo.assign(vec4(cameraViewMatrix.mul(vec4(unit, 0)).xyz, view.z.negate()));
+      return cameraProjectionMatrix.mul(view);
+    })();
+    // How far behind this body the drawn world lies (negative: in front of it), and how much the surface looks at the camera.
+    m.fragmentNode = Fn(() => vec4(max(light(v.pipeline.sceneDistance().sub(vInfo.w), saturate(vInfo.z.div(max(vInfo.xyz.length(), 1e-5)))), vec3(0)), 0))();
+    return m;
+  }
+  /** A pale line round whoever the pointer is on. */
+  private outline(v: View) { return this.overlay('outline', 0.03, this.outlineRow, (behind) => vec3(1.5, 1.05, 0.62).mul(smoothstep(0.07, 0.2, behind)).mul(this.outlineOn), v); }
+  /** What others hide of the Mourner shows through them as a faint warm edge. */
+  private silhouette(v: View) {
+    return this.overlay('hidden', 0, this.ghostRow, (behind, facing) => { const rim: N = saturate(facing.oneMinus()); return vec3(1.0, 0.42, 0.12).mul(rim.mul(rim).mul(0.95).add(0.1)).mul(smoothstep(0.2, 0.5, behind.negate())); }, v);
+  }
+
+  private material(): MeshStandardNodeMaterial {
+    const m = new MeshStandardNodeMaterial();
+    m.userData['character'] = true;
+    const base: N = (uniform(0, 'int') as N).onObjectUpdate((f: { object: Crowd }) => f.object.base), height: N = (uniform(1) as N).onObjectUpdate((f: { object: Crowd }) => f.object.tall);
+    const { at, position, normal } = this.posing(int(instanceIndex).add(base));
+    m.positionNode = position;
+    const nWorld: N = varying(normal, 'vCrowdNormal');
     const nv: N = cameraViewMatrix.mul(vec4(nWorld, 0)).xyz;
     m.normalNode = nv.div(max(nv.length(), 1e-5));
 
@@ -95,9 +163,9 @@ export class Characters implements Presenter {
     m.maskNode = noise.greaterThan(dissolve.mul(1.02).sub(0.01));
     const shade: N = mix(float(0.78), float(1.18), fract(seed.mul(7.31))).mul(noise.mul(0.35).add(0.82));
     const warm: N = mix(vec3(0.94, 1.0, 1.06), vec3(1.08, 1.0, 0.9), fract(seed.mul(3.77)));
-    const wax: N = saturate(surface.w), hero: N = state2.y;
+    const wax: N = saturate(surface.w), hero: N = state2.y, back: N = state2.z.mul(0.55).oneMinus().toVar();
     // Living wax is paler and colder than the stone and the flames around it.
-    const skinColor: N = color.rgb.mul(shade).mul(warm).mul(mix(vec3(1), vec3(0.98, 1.12, 1.34), wax)).toVar();
+    const skinColor: N = color.rgb.mul(shade).mul(warm).mul(mix(vec3(1), vec3(0.98, 1.12, 1.34), wax)).mul(back).toVar();
     m.colorNode = skinColor;
     m.aoNode = color.a;
     m.roughnessNode = saturate(surface.x.add(noise.sub(0.5).mul(0.25))).clamp(0.12, 1);
@@ -108,7 +176,7 @@ export class Characters implements Presenter {
     const rim: N = saturate(float(1).sub(saturate(dot(cameraViewMatrix.mul(vec4(eye, 0)).xyz, normalView)))).toVar();
     const edge: N = smoothstep(0, 0.12, noise.sub(dissolve)).oneMinus().mul(smoothstep(0, 0.02, dissolve));
     // Wax is lit from inside by its own wick: strongest near the top of the body.
-    const inner: N = surface.w.mul(heat).mul(smoothstep(height * 0.5, height, bind.y)).mul(0.07);
+    const inner: N = surface.w.mul(heat).mul(smoothstep(height.mul(0.5), height, bind.y)).mul(0.07);
     // Two lights only characters see, so they read against any floor: one from beside the camera that
     // shows their own colours, one from behind that draws their outline. No shadow, no texture read.
     const front: N = saturate(dot(nw, vec3(0.74, 0.60, 0.30)).mul(0.75).add(0.25));
@@ -116,52 +184,89 @@ export class Characters implements Presenter {
     const behind: N = saturate(dot(nw, vec3(-0.62, 0.50, -0.60)).mul(0.6).add(0.4));
     const edgeLight: N = mix(this.crowdRim, this.heroRim, hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4));
     m.emissiveNode = this.glowColor.mul(surface.z.mul(heat.mul(0.85).add(0.15)).add(inner))
-      .add(key.mul(skinColor)).add(edgeLight)
+      .add(key.mul(skinColor)).add(edgeLight.mul(back))
       .add(vec3(1, 0.8, 0.55).mul(flash.mul(flash)).mul(mix(float(0.7), 0.1, hero)))
       .add(vec3(1, 0.32, 0.06).mul(edge).mul(6));
-    void this.time;
     return m;
   }
 
-  frame(v: View, g: Game, alpha: number) {
-    const q = this.query, { counts, lists, data, rigs } = this;
-    counts.fill(0); this.rowOf.fill(-1);
-    let total = 0, bodies = 0;
+  frame(v: View, g: Game, alpha: number, dt: number) {
+    const q = this.query, { counts, casters, lists, fallen, gone, rigs } = this;
+    counts.fill(0); casters.fill(0); this.rowOf.fill(-1);
+    let total = 0, bodies = 0, down = 0, living = 0;
     v.lights.carrier = -1;
-    for (let i = 0; i < q.count && total < MAX_VISIBLE; i++) {
+    // First everyone who is alive, those who can throw a shadow into the moonlight at the head of each list.
+    for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!;
       if (Model.hidden[e]) continue;
       const dx = Transform.x[e]! - v.focusX, dz = Transform.z[e]! - v.focusZ;
       if (dx * dx + dz * dz > CULL * CULL) continue;
-      const id = Model.id[e]!;
-      lists[id]![counts[id]!++] = e; total++;
-      if (!g.world.has(e, Corpse) && bodies < 128 && Transform.y[e]! < 1) {
+      const lying = g.world.has(e, Corpse);
+      if (lying && Corpse.t[e]! > FALLING) { fallen[down++] = e; continue; }
+      living++;
+      if (total >= MAX_VISIBLE) continue;
+      const id = Model.id[e]!, list = lists[id]!;
+      gone[e] = 0; total++;
+      if (this.sky.shades(Transform.x[e]!, Transform.z[e]!)) { const c = casters[id]!++; list[counts[id]!++] = list[c]!; list[c] = e; } else list[counts[id]!++] = e;
+      if (!lying && bodies < 128 && Transform.y[e]! < 1) {
         if (e === g.player) v.lights.carrier = bodies;
         const o = bodies++ * 3;
         v.lights.bodies[o] = Transform.x[e]!; v.lights.bodies[o + 1] = Transform.z[e]!; v.lights.bodies[o + 2] = g.world.has(e, Motion) ? Motion.radius[e]! * 0.75 : 0.3;
       }
     }
-    v.lights.bodyCount = bodies;
-    this.visible = total;
+    v.lights.bodyCount = bodies; this.living = living;
     let row = 0;
     for (let id = 0; id < rigs.length; id++) {
-      const n = counts[id]!, mesh = this.meshes[id]!, rig = rigs[id]!;
-      this.base[id].value = row; mesh.count = Math.max(1, n); mesh.visible = n > 0;
-      for (let k = 0; k < n; k++, row++) {
-        const e = lists[id]![k]!, o = row * WIDTH * 4;
-        this.rowOf[e] = row;
-        const s = Model.scale[e]!, rot = lerpAngle(Transform.prot[e]!, Transform.rot[e]!, alpha), sn = Math.sin(rot) * s, cs = Math.cos(rot) * s;
-        data[o] = cs; data[o + 1] = 0; data[o + 2] = sn; data[o + 3] = lerp(Transform.px[e]!, Transform.x[e]!, alpha);
-        data[o + 4] = 0; data[o + 5] = s; data[o + 6] = 0; data[o + 7] = lerp(Transform.py[e]!, Transform.y[e]!, alpha);
-        data[o + 8] = -sn; data[o + 9] = 0; data[o + 10] = cs; data[o + 11] = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
-        data[o + 12] = Model.flash[e]!; data[o + 13] = Model.dissolve[e]!; data[o + 14] = Model.flame[e]!; data[o + 15] = Model.seed[e]!;
-        data[o + 16] = Model.glow[e]!; data[o + 17] = e === g.player ? 1 : 0;
-        const back = (1 - alpha) * STEP, w = Anim.blend[e]!;
-        this.sample(rig.clips[Anim.clip[e]!]!, Anim.time[e]! - back * Anim.rate[e]!, Anim.loop[e]!, rig.bones, o + HEAD * 4, 1);
-        if (w < 1) this.sample(rig.clips[Anim.prevClip[e]!]!, Anim.prevTime[e]!, 0, rig.bones, o + HEAD * 4, 1 - w * w * (3 - 2 * w));
-      }
+      const n = counts[id]!, mesh = this.meshes[id]!;
+      mesh.base = row; mesh.count = Math.max(1, n); mesh.visible = n > 0; mesh.casters = casters[id]!; mesh.castShadow = casters[id]! > 0;
+      for (let k = 0; k < n; k++, row++) this.write(g, lists[id]![k]!, row, alpha);
     }
+    // Then those on the floor. The longest dead make room, and fade before their place is gone.
+    for (let i = 1; i < down; i++) { const e = fallen[i]!, t = Corpse.t[e]!; let k = i - 1; while (k >= 0 && Corpse.t[fallen[k]!]! > t) { fallen[k + 1] = fallen[k]!; k--; } fallen[k + 1] = e; }
+    const room = Math.min(MAX_FALLEN, MAX_VISIBLE - total);
+    for (let i = room - FADING < 0 ? 0 : room - FADING; i < down; i++) gone[fallen[i]!] = Math.min(1, gone[fallen[i]!]! + dt * 2.5);
+    if (down > room) down = room;
+    for (let id = 0; id < rigs.length; id++) {
+      const mesh = this.lying[id]!, from = row;
+      for (let i = 0; i < down; i++) { const e = fallen[i]!; if (Model.id[e] === id && gone[e]! < 1 && Model.dissolve[e]! < 1) this.write(g, e, row++, alpha); }
+      mesh.base = from; mesh.count = Math.max(1, row - from); mesh.visible = row > from; mesh.casters = 0;
+    }
+    this.visible = row;
+    this.marks(g, dt);
     this.tex.needsUpdate = true;
+  }
+
+  /** The two overlays: whoever the pointer is on, and the Mourner behind others. */
+  private marks(g: Game, dt: number) {
+    const at = g.input.hover ? g.world.deref(g.input.hover) : -1, live = at >= 0 && at !== g.player && g.world.has(at, Fighter) && !g.world.has(at, Corpse) && this.rowOf[at]! >= 0;
+    if (live) { if (this.pointedAt !== g.input.hover) this.outlineOn.value *= 0.4; this.pointedAt = g.input.hover; }
+    const e = this.pointedAt ? g.world.deref(this.pointedAt) : -1, row = e >= 0 ? this.rowOf[e]! : -1;
+    this.outlineOn.value = row < 0 ? 0 : damp(this.outlineOn.value, live ? 1 : 0, live ? 22 : 14, dt);
+    if (row >= 0) this.outlineRow.value = row;
+    for (let id = 0; id < this.outlines.length; id++) { const o = this.outlines[id]; if (o) o.visible = row >= 0 && Model.id[e] === id && this.outlineOn.value > 0.02; }
+    const hero = g.player >= 0 ? this.rowOf[g.player]! : -1;
+    this.ghost.visible = hero >= 0; if (hero >= 0) this.ghostRow.value = hero;
+  }
+
+  private write(g: Game, e: number, row: number, alpha: number) {
+    const { data } = this, rig = this.rigs[Model.id[e]!]!, o = row * WIDTH * 4, p = g.player;
+    this.rowOf[e] = row;
+    const s = Model.scale[e]!, rot = lerpAngle(Transform.prot[e]!, Transform.rot[e]!, alpha), sn = Math.sin(rot) * s, cs = Math.cos(rot) * s;
+    data[o] = cs; data[o + 1] = 0; data[o + 2] = sn; data[o + 3] = lerp(Transform.px[e]!, Transform.x[e]!, alpha);
+    data[o + 4] = 0; data[o + 5] = s; data[o + 6] = 0; data[o + 7] = lerp(Transform.py[e]!, Transform.y[e]!, alpha);
+    data[o + 8] = -sn; data[o + 9] = 0; data[o + 10] = cs; data[o + 11] = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
+    data[o + 12] = Model.flash[e]!; data[o + 13] = Math.max(Model.dissolve[e]!, this.gone[e]!); data[o + 14] = Model.flame[e]!; data[o + 15] = Model.seed[e]!;
+    data[o + 16] = Model.glow[e]!; data[o + 17] = e === p ? 1 : 0;
+    // Whoever stands between the camera and the Mourner steps back into the dark a little.
+    let veil = 0;
+    if (e !== p && p >= 0) {
+      const dx = data[o + 3]! - Transform.x[p]!, dz = data[o + 11]! - Transform.z[p]!, nearer = (dx + dz) * Math.SQRT1_2, side = Math.abs(dx - dz) * Math.SQRT1_2, big = rig.height * s;
+      veil = clamp01((big * 0.95 - nearer) * 2) * clamp01(nearer * 2.5) * clamp01((0.35 + big * 0.4 - side) * 2.5);
+    }
+    data[o + 18] = veil;
+    const back = (1 - alpha) * STEP, w = Anim.blend[e]!;
+    this.sample(rig.clips[Anim.clip[e]!]!, Anim.time[e]! - back * Anim.rate[e]!, Anim.loop[e]!, rig.bones, o + HEAD * 4, 1);
+    if (w < 1) this.sample(rig.clips[Anim.prevClip[e]!]!, Anim.prevTime[e]!, 0, rig.bones, o + HEAD * 4, 1 - w * w * (3 - 2 * w));
   }
 
   /** Writes a clip's pose into a row. `k` < 1 mixes it over what is there. */

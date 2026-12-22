@@ -15,7 +15,7 @@ import type { Flames } from './flames.ts';
 type N = any;
 
 /** All placed copies of one kit piece. Only the ones near the camera are copied into the draw. */
-interface Batch { name: string; piece: KitPiece; mesh: InstancedMesh; count: number; matrices: Float32Array; x: Float32Array; z: Float32Array; y: Float32Array; shown: Float32Array }
+interface Batch { name: string; piece: KitPiece; mesh: InstancedMesh; count: number; matrices: Float32Array; x: Float32Array; z: Float32Array; y: Float32Array; shown: Float32Array; /** 1 where the piece can stand in the way of the moon */ casts: Uint8Array; casters: number }
 interface Wick { x: number; y: number; z: number; size: number; seed: number; lamp: number; batch: Batch; slot: number; /** burns once this many lamps are lit */ after: number; /** the one that goes out at the end */ great: boolean }
 
 /**
@@ -24,6 +24,8 @@ interface Wick { x: number; y: number; z: number; size: number; seed: number; la
  */
 const LIGHT_LOOK: Record<LightSpec['kind'], readonly [gain: number, soft: number]> = { torch: [13, 0.8], candle: [7, 0.5], brazier: [14, 2], lamp: [15, 3], vat: [9, 0.8], cold: [2.6, 3] };
 const CANDLES = /^candle/;
+/** Too flat or too small to throw a shadow anybody would miss. */
+const STILL = /^(floor|candles|drip|shoes|bones)/;
 const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3 };
 /** The tongues of a fire that is more than one wick: offset across and towards the camera, drop and size as shares of the flame's size. */
 const ONE = [0, 0, 0, 1] as const, FIRE = [0, 0, 0.02, 1, 0.13, 0.08, 0.05, 0.58, -0.12, 0.09, 0.04, 0.74, 0.04, 0.2, 0.1, 0.42] as const, PAIR = [0, 0, 0, 1, 0.07, 0.05, 0.02, 0.62, -0.08, 0.04, 0.02, 0.55] as const;
@@ -122,8 +124,8 @@ export class Dungeon implements Presenter {
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {
       const n = Math.max(1, per[id]!), piece = this.kit(name), mesh = new InstancedMesh(piece.geometry, this.material, n);
-      mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !/^(floor|candles|drip|shoes|bones)/.test(name); mesh.count = 0; mesh.visible = false;
-      return { name, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1) };
+      mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !STILL.test(name); mesh.count = 0; mesh.visible = false;
+      return { name, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1), casts: new Uint8Array(n), casters: 0 };
     });
     const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), pos = new Vector3(), s = new Vector3();
     const nearest = (list: { x: number; z: number }[], x: number, z: number, r: number) => { let best = -1, bd = r * r; list.forEach((p, i) => { const k = (p.x - x) ** 2 + (p.z - z) ** 2; if (k < bd) { bd = k; best = i; } }); return best; };
@@ -180,6 +182,13 @@ export class Dungeon implements Presenter {
     this.doorLights.length = 0;
     for (const [n, p] of (d.gateBraziers ?? []).entries()) { const id = v.lights.add(p.x, 1.7, p.z, 15, 6.6, 1.9, 8, LightFlag.Flicker | LightFlag.CharacterShadows); if (id >= 0) { v.lights.level[id] = 0; this.ownLights.push(id); this.doorLights.push({ id, after: n + 1 }); } }
     this.sky.paint(d.skyHoles);
+    // The moon only reaches the floor through a few holes, so only what stands around those pools has a shadow to throw.
+    for (const b of this.batches) {
+      for (let k = 0; k < b.count; k++) b.casts[k] = b.mesh.castShadow && this.sky.reaches(b.x[k]!, b.z[k]!, 1.4, 5) ? 1 : 0;
+      let all = 0;
+      b.mesh.onBeforeShadow = () => { all = b.mesh.count; b.mesh.count = b.casters; };
+      b.mesh.onAfterShadow = () => { b.mesh.count = all; };
+    }
   }
   private flagsFor(l: LightSpec) { return l.kind === 'cold' ? 0 : l.kind === 'torch' || l.kind === 'brazier' || l.kind === 'lamp' ? LightFlag.Flicker | LightFlag.CharacterShadows : LightFlag.Flicker; }
 
@@ -231,15 +240,20 @@ export class Dungeon implements Presenter {
     for (let i = 0; i < this.batches.length; i++) {
       const b = this.batches[i]!, out = b.mesh.instanceMatrix.array as Float32Array, src = b.matrices;
       let n = 0;
-      for (let k = 0; k < b.count; k++) {
-        if (!b.shown[k] || !this.inView(v, b.x[k]!, b.z[k]!, 5)) continue;
-        const o = n++ * 16, s = k * 16;
-        for (let j = 0; j < 16; j++) out[o + j] = src[s + j]!;
+      // Those with a shadow come first, so that the shadow pass can stop after them.
+      for (let casts = 1; casts >= 0; casts--) {
+        for (let k = 0; k < b.count; k++) {
+          if (!b.shown[k] || b.casts[k] !== casts || !this.inView(v, b.x[k]!, b.z[k]!, 5)) continue;
+          const o = n++ * 16, s = k * 16;
+          for (let j = 0; j < 16; j++) out[o + j] = src[s + j]!;
+        }
+        if (casts) b.casters = n;
       }
+      if (!STILL.test(b.name)) b.mesh.castShadow = b.casters > 0;
       b.mesh.count = n; b.mesh.visible = n > 0; this.visible += n;
       if (n > 0) { b.mesh.instanceMatrix.clearUpdateRanges(); b.mesh.instanceMatrix.addUpdateRange(0, n * 16); b.mesh.instanceMatrix.needsUpdate = true; }
     }
   }
   /** Shows at least one of everything, so the loading screen can compile and upload it all. */
-  showAll() { for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = 1; b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.dirty = true; }
+  showAll() { for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.dirty = true; }
 }
