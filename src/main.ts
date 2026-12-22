@@ -282,7 +282,7 @@ async function boot() {
   const sounding = () => audioParts.stage?.mixer.ctx.state === 'running';
   const about = (adapter: string, hz: number) => ({ sound: sounding(), tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
-    about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform,
+    about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
     ready: !still, inPicture, spawnEnemy, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer,
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {

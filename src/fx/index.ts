@@ -843,6 +843,8 @@ export class Fx implements Presenter {
   private readonly lifeColor: [number, number, number] = [0, 0, 0];
   /** Several warnings on one spot share their glow, or the middle would be one bright blot. */
   private alone(i: number): number {
+    // Half the floor at once is a lot of heat: of the river only the edges glow.
+    if (this.wSkill[i] === SkillId.HesterWave || this.wSkill[i] === SkillId.HesterWheel) return 0.25;
     let n = 0;
     for (let k = 0; k < WARNINGS; k++) { if (!this.wOn[k]) continue; const dx = this.wX[k]! - this.wX[i]!, dz = this.wZ[k]! - this.wZ[i]!; if (dx * dx + dz * dz < 9) n++; }
     return n > 1 ? 1.3 / n : 1;

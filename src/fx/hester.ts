@@ -10,9 +10,9 @@ import { P, rnd, spread, type Spec } from './particles.ts';
 import { drop, dust } from './recipes.ts';
 
 /** River water at night: what little light there is, and a green in it. */
-const FOAM: Rgb = [0.34, 0.45, 0.4], SPRAY: Rgb = [0.2, 0.27, 0.245];
-const splash: Spec = { ...drop, color: FOAM, life: 0.75, size: 0.06, end: 0.035, gravity: 10, vary: 0.5 };
-const spray: Spec = { ...dust, color: SPRAY, life: 0.75, size: 0.34, end: 1.05, gravity: 1.2, drag: 2.6, cover: 0.34 };
+const FOAM: Rgb = [0.34, 0.45, 0.4], SPRAY: Rgb = [0.2, 0.42, 0.42];
+const splash: Spec = { ...drop, color: FOAM, life: 0.8, size: 0.095, end: 0.05, gravity: 10, vary: 0.5 };
+const spray: Spec = { ...dust, color: SPRAY, life: 0.85, size: 0.42, end: 1.35, gravity: 0.8, drag: 2.4, cover: 0.5 };
 const iron: Swing = { kind: A.Wax, color: FOAM, gain: 0.55, cover: 0.55, from: 1.45, to: -1.45, r0: 0.5, h0: 0.25, r1: 1, h1: 0.75, sweep: 0.26, linger: 0.4, tail: 0.75 };
 const palm: Swing = { kind: A.Wax, color: FOAM, gain: 0.6, cover: 0.4, from: 1.2, to: -1.2, r0: 0.45, h0: 1.5, r1: 1, h1: 0.8, sweep: 0.12, linger: 0.24, tail: 0.85 }, palmBack: Swing = { ...palm, from: -1.2, to: 1.2 };
 const wall: Swing = { kind: A.Wax, color: FOAM, gain: 0.7, cover: 0.7, from: 0, to: 6.2832, r0: 0.17, h0: 0, r1: 0.215, h1: 0.95, sweep: 0.01, linger: 0.75, tail: 50, grow: 4 };
@@ -20,11 +20,11 @@ let left = false;
 
 /** A run of water along the floor: from (x, z) towards (dx, dz), `long` metres, thrown up as it goes. `late` seconds a metre. */
 function run(fx: Fx, x: number, y: number, z: number, dx: number, dz: number, long: number, half: number, late: number, up: number) {
-  const p = fx.parts, n = Math.ceil(long * 2.4 * p.share);
+  const p = fx.parts, n = Math.ceil(long * 4 * p.share);
   for (let s = 0; s < n; s++) {
     const d = rnd() * long, off = spread(half), px = x + dx * d + dz * off, pz = z + dz * d - dx * off;
     p.spawn(splash, px, y + 0.06, pz, dx * 1.6 + spread(0.7), up * (0.5 + rnd() * 0.7), dz * 1.6 + spread(0.7), 1.2, d * late);
-    if (s % 4 === 0) p.spawn(spray, px, y + 0.12, pz, dx * 0.9, 0.7, dz * 0.9, 0.8, d * late);
+    if (s % 3 === 0) p.spawn(spray, px, y + 0.15, pz, dx * 0.9, up * 0.4, dz * 0.9, 1, d * late);
   }
 }
 
@@ -44,7 +44,10 @@ export function hesterBlow(fx: Fx, g: Game, skill: number, shape: number, e: num
       if (r <= ARC_DEPTH) fx.stamp(D.Cracks, x, y, z, 2.2, 0, 1, 0, DUST, 0.5, 0.7, 5);
       break;
     }
-    case SkillId.HesterWave: run(fx, x, y, z, dx, dz, r, wide * 0.8, 0, 2.4); break;
+    case SkillId.HesterWave:
+      run(fx, x, y, z, dx, dz, r, wide * 0.8, 0, 2.8);
+      for (let d = 1.8; d < r; d += 3.4) fx.stamp(D.Shock, x + dx * d, y, z + dz * d, 2.6, 0, 1, 0.35, FOAM, 0.45, 0.3, 0.7);
+      break;
     case SkillId.HesterWheel: run(fx, x, y, z, dx, dz, r, wide * 0.8, 0.006, 4.2); fx.stamp(D.Shock, x + dx * r * 0.5, y, z + dz * r * 0.5, 3, 0, 1, 0.3, FOAM, 0.5, 0.3, 0.6); break;
     case SkillId.HesterRush: run(fx, x, y, z, dx, dz, r, 0.7, 0.01, 1.8); break;
     case SkillId.HesterHands: fx.smear((left = !left) ? palm : palmBack, x, y, z, yaw, r, who); p.burst(splash, 6, x + dx * r * 0.6, y + 0.15, z + dz * r * 0.6, 0.6, 1.4, 1.6, dx, dz); break;
