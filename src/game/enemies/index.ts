@@ -21,14 +21,15 @@ import { tollman } from './tollman.ts';
 export type { AddZone, EnemyHooks, FireProjectile } from './strikes.ts';
 export { inShape } from './strikes.ts';
 
-/** What one is doing before it notices you. `work` keeps repeating its own attack clip as a chore: pouring, scraping. */
-export type EnemyPose = SpawnSpec['pose'] | 'work';
+/** What one is doing before it notices you. */
+export type EnemyPose = SpawnSpec['pose'];
 
 /**
  * Puts one of the dead on the floor. pack: those with the same number (0 or more) wake together; -1 is alone.
+ * clip: a clip it repeats as its chore ('attack': pouring, scraping), pace: metres a wanderer goes before it turns round.
  * Returns the entity, or -1 when the world is full.
  */
-export function spawnEnemy(g: Game, model: number, x: number, z: number, rot: number, pack: number, pose: EnemyPose, level: number): number {
+export function spawnEnemy(g: Game, model: number, x: number, z: number, rot: number, pack: number, pose: EnemyPose, level: number, clip = '', stroll = PACE.length): number {
   const s = ENEMIES[model]!, e = spawnFighter(g, model, Side.Dead, x, z, rot, hpAt(model, level), s.radius, s.mass);
   if (e < 0) return -1;
   g.world.add(e, Brain);
@@ -40,10 +41,10 @@ export function spawnEnemy(g: Game, model: number, x: number, z: number, rot: nu
   Model.scale[e] = 0.94 + seed * 0.12;
   Brain.kind[e] = model; Brain.pack[e] = pack; Brain.seed[e] = seed; Brain.homeX[e] = x; Brain.homeZ[e] = z;
   Brain.cd1[e] = g.time + g.rng.range(0.5, 3); Brain.cd2[e] = g.time + g.rng.range(1, 6);
-  Mind.homeRot[e] = rot; Mind.side[e] = g.rng.chance(0.5) ? 1 : -1; Mind.turnAt[e] = g.time + g.rng.range(PACE.pause0, PACE.pause1);
+  Mind.homeRot[e] = rot; Mind.stroll[e] = stroll; Mind.side[e] = g.rng.chance(0.5) ? 1 : -1; Mind.turnAt[e] = g.time + g.rng.range(PACE.pause0, PACE.pause1);
   Mind.t0[e] = g.time + g.rng.range(2, 9);
   if (model === ModelId.Wickhound) Model.flame[e] = HOUND.dim;
-  const st = pose === 'lying' ? S.Lie : pose === 'wander' ? S.Wander : pose === 'work' ? S.Work : S.Idle;
+  const st = pose === 'lying' ? S.Lie : pose === 'wander' || clip === 'circle' ? S.Wander : clip === 'attack' ? S.Work : S.Idle;
   Mind.pose[e] = st;
   settle(g, e, st);
   return e;
@@ -224,7 +225,7 @@ function chore(g: Game, e: number) {
 /** There and back again: sweeping, carrying nothing to a crate. */
 function walkUpAndDown(g: Game, e: number, speed: number) {
   if (g.time < Mind.turnAt[e]!) { halt(e, 6); turnTo(e, Mind.homeRot[e]! + (Mind.count[e] ? Math.PI : 0), 0.45); gait(e); return; }
-  const back = Mind.count[e] === 1, reach = back ? 0 : PACE.length, tx = Brain.homeX[e]! + Math.sin(Mind.homeRot[e]!) * reach, tz = Brain.homeZ[e]! + Math.cos(Mind.homeRot[e]!) * reach;
+  const back = Mind.count[e] === 1, reach = back ? 0 : Mind.stroll[e]!, tx = Brain.homeX[e]! + Math.sin(Mind.homeRot[e]!) * reach, tz = Brain.homeZ[e]! + Math.cos(Mind.homeRot[e]!) * reach;
   const dx = tx - Transform.x[e]!, dz = tz - Transform.z[e]!, h = Math.sqrt(dx * dx + dz * dz);
   if (h < 0.2 || Motion.blocked[e]) { Mind.count[e] = back ? 0 : 1; Mind.turnAt[e] = g.time + g.rng.range(PACE.pause0, PACE.pause1); return; }
   move(g, e, dx / h, dz / h, speed * lurch(e) * (0.85 + Model.seed[e]! * 0.3), 4);
@@ -260,7 +261,7 @@ function rouse(g: Game, e: number) {
 function stir(g: Game, e: number) {
   const lying = Brain.state[e] === S.Lie, x = Transform.x[e]!, z = Transform.z[e]!;
   Mind.wakeAt[e] = 0; Mind.sensed[e] = g.time; Mind.standing[e] = 0; Mind.count[e] = 0;
-  g.events.emit(Ev.Alert, e, -1, 0, x, 1.4, z);
+  g.events.emit(Ev.Alert, e, -1, Brain.kind[e], x, 1.4, z);
   if (Brain.kind[e] !== ModelId.Wickhound) Model.flame[e] = 1;
   if (lying && isTallowed(Brain.kind[e]!)) { play(e, Clip.rise, 1, 0, false, true); enter(e, S.Rise, PERCEPTION.rise); }
   else { play(e, Clip.alert, 1, lying ? 0.35 : 0.12, false, true); enter(e, S.Alert, PERCEPTION.alert); }

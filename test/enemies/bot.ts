@@ -59,6 +59,9 @@ export function fightBot(a: Puppet, o: BotOptions) {
         const t = (i / 24) * Math.PI * 2, cx = x + Math.sin(t) * r, cz = z + Math.cos(t) * r;
         if (!g.nav.free(cx, cz, 0.4)) continue;
         const arrive = g.time + r / SPEED, bad = danger(cx, cz, arrive - 0.05, g.time + 1.4), way = danger(x + Math.sin(t) * r * 0.5, z + Math.cos(t) * r * 0.5, g.time, arrive - r / SPEED / 2);
+        // Not through him: he is as wide as a door.
+        const along = boss >= 0 ? Math.max(0, Math.min(r, (Transform.x[boss]! - x) * Math.sin(t) + (Transform.z[boss]! - z) * Math.cos(t))) : 0;
+        if (boss >= 0 && Math.hypot(x + Math.sin(t) * along - Transform.x[boss]!, z + Math.cos(t) * along - Transform.z[boss]!) < 1.4 && along > 0.05) continue;
         const s = -bad * 10 - way * 6 - r - (target >= 0 ? Math.hypot(Transform.x[target]! - cx, Transform.z[target]! - cz) * 0.3 : 0);
         if (s > score) { score = s; wx = Math.sin(t); wz = Math.cos(t); }
       }

@@ -51,7 +51,7 @@ const SCENES: Record<string, () => (t: number) => void> = {
   osmer() { spawnOsmer(g, 20, 12); return fightBot(a as Puppet, { dps: 45, reaction: 0.25 }); },
   /** Osmer's last phase, from its first flurry on. */
   osmer3() { const b = spawnOsmer(g, 20, 12), f = fightBot(a as Puppet, { dps: 45, reaction: 0.25 }); while (g.level.bossPhase < 3) { f(); a.sim.step(1 / 60); Health.hp[b] = Math.min(Health.hp[b]!, 700); } for (let i = 0; i < 150; i++) { f(); a.sim.step(1 / 60); } while (a.events.next()); return f; },
-  sleep() { const k: ('idle' | 'wander' | 'lying' | 'work')[] = ['idle', 'wander', 'lying', 'work']; Transform.x[p] = 35; Transform.z[p] = 35; for (let i = 0; i < 12; i++) spawnEnemy(g, 1 + (i % 5), 26 + (i % 4) * 3, 26 + Math.floor(i / 4) * 3, i, i % 3, k[i % 4]!, 1); return (t) => { if (t > 5) { Motion.vx[p] = -2; Motion.vz[p] = -2; } if (t > 7) Motion.vx[p] = Motion.vz[p] = 0; }; },
+  sleep() { const k = ['idle', 'wander', 'lying', 'idle'] as const; Transform.x[p] = 35; Transform.z[p] = 35; for (let i = 0; i < 12; i++) spawnEnemy(g, 1 + (i % 5), 26 + (i % 4) * 3, 26 + Math.floor(i / 4) * 3, i, i % 3, k[i % 4]!, 1, i % 4 === 3 ? 'attack' : ''); return (t) => { if (t > 5) { Motion.vx[p] = -2; Motion.vz[p] = -2; } if (t > 7) Motion.vx[p] = Motion.vz[p] = 0; }; },
 };
 const drive = SCENES[scene]!();
 if (scene !== 'sleep') wakePack(g, 1, 20, 14);

@@ -50,12 +50,12 @@ export const Ev = {
   ProjectileEnd: 22,
   /** c: SkillId, the player tried a skill that is not ready or has no Flame */
   Denied: 23,
-  /** a: enemy, it noticed the player */
+  /** a: enemy, c: ModelId, it noticed the player */
   Alert: 24,
   /** a: who, c: index into OSMER_MOMENTS (game/data/enemies.ts), x/z: the UI picks a line for that moment */
-  Speak: 25,
+  Speak: 27,
   /** a: enemy, its telegraphed attacks were interrupted and will not land: take their shapes off the floor */
-  TelegraphEnd: 26,
+  TelegraphEnd: 28,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

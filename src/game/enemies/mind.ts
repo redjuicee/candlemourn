@@ -18,7 +18,7 @@ export const Mind = {
   /** Smoothed wanted velocity. */
   vx: f(), vz: f(),
   /** Pose it sleeps in, and which way it faced. */
-  pose: new Uint8Array(MAX_ENTITIES), homeRot: f(),
+  pose: new Uint8Array(MAX_ENTITIES), homeRot: f(), stroll: f(),
   /** When to wake (0 is never), when it last knew where the player was, last damage it reacted to. */
   wakeAt: f(), sensed: f(), hurt: f(),
   sees: new Uint8Array(MAX_ENTITIES), direct: new Uint8Array(MAX_ENTITIES),

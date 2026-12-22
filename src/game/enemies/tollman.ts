@@ -1,7 +1,7 @@
 import { angleDelta } from '../../core/math.ts';
 import { Ev } from '../../core/events.ts';
-import { clipLength, play } from '../anim.ts';
-import { Anim, Brain, Health, Transform } from '../components.ts';
+import { play } from '../anim.ts';
+import { Brain, Health, Transform } from '../components.ts';
 import { ENEMIES, TOLLMAN } from '../data/enemies.ts';
 import type { Game } from '../game.ts';
 import { Clip, ModelId, SkillId, TelegraphShape } from '../ids.ts';
@@ -26,7 +26,6 @@ export function tollman(g: Game, e: number, d: number) {
   move(g, e, heading.x, heading.z, near ? 0 : Math.min(spec.run, 0.3 + (togo - TOLLMAN.standOff) * 2), 5, 0.35);
   if (d < 6 && Mind.direct[e]) face(e, ctx.px, ctx.pz); else faceTravel(e);
   gait(e);
-  footfall(g, e);
 
   if (!Mind.direct[e] || ctx.playerDead || ctx.time < Brain.cd0[e]!) return;
   const off = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(ctx.px - Transform.x[e]!, ctx.pz - Transform.z[e]!)));
@@ -64,13 +63,4 @@ function striking(g: Game, e: number) {
     }
   }
   if (phase === 3) enter(e, S.Hunt);
-}
-
-/** Two heavy steps a stride. */
-function footfall(g: Game, e: number) {
-  if (Anim.clip[e] !== Clip.walk) return;
-  const half = Anim.time[e]! < clipLength[ModelId.Tollman]![Clip.walk]! * 0.5 ? 0 : 1;
-  if (half === Mind.count[e]) return;
-  Mind.count[e] = half;
-  g.events.emit(Ev.Step, e, -1, half, Transform.x[e], 0, Transform.z[e], 1);
 }

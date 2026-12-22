@@ -4,7 +4,7 @@ import { Ev } from '../../src/core/events.ts';
 import { Anim, Brain, Health, Transform } from '../../src/game/components.ts';
 import { damage } from '../../src/game/damage.ts';
 import { Moment, OSMER_LAMPS, OSMER_MOMENTS, OSMER_STATS } from '../../src/game/data/enemies.ts';
-import { spawnEnemy } from '../../src/game/enemies/index.ts';
+import { inShape, spawnEnemy } from '../../src/game/enemies/index.ts';
 import { spawnOsmer } from '../../src/game/enemies/osmer.ts';
 import { Clip, ModelId } from '../../src/game/ids.ts';
 import { OSMER } from '../../src/game/text.ts';
@@ -49,7 +49,32 @@ test('somebody who dodges beats him in about a minute and a half', () => {
 });
 
 test('nothing he does needs the dodge step', () => {
-  for (let seed = 1; seed <= 4; seed++) { const { log } = fight(seed, { dps: 50, reaction: 0.3, dash: false }); assert.ok(log.lost < HP * 0.8, `seed ${seed} lost ${log.lost}`); }
+  // From wherever she stands when a shape appears, safe floor is within a walk: 5.4 m/s, after 0.3 s of thinking.
+  let shapes = 0, worst = 0;
+  for (let seed = 1; seed <= 4; seed++) {
+    const a = arena(seed), { g, p } = a, r = g.events.reader(); Health.hp[p] = 1e6;
+    const b = spawnOsmer(g, 20, 11), bot = fightBot(a, { dps: 50, reaction: 0.3 });
+    for (let i = 0; i < 60 * 200 && g.level.state === 'playing'; i++) {
+      bot(); a.sim.step(1 / 60);
+      const now: number[] = []; while (r.next()) if (g.events.type[r.i] === Ev.Telegraph && g.events.a[r.i] === b) now.push(r.i);
+      for (const k of now) {
+        const e = g.events, w = e.w[k]!, together = now.filter((j) => Math.abs(e.w[j]! - w) < 0.3);
+        const safe = (x: number, z: number) => together.every((j) => !inShape(e.c[j]!, e.x[j]!, e.z[j]!, e.dx[j]!, e.dz[j]!, e.v[j]!, e.y[j]!, x, z));
+        const x = Transform.x[p]!, z = Transform.z[p]!;
+        let need = safe(x, z) ? 0 : 99;
+        for (let d = 0.1; d < 8 && need === 99; d += 0.1) for (let t = 0; t < 32; t++) {
+          const ux = Math.sin((t / 32) * Math.PI * 2), uz = Math.cos((t / 32) * Math.PI * 2);
+          if (!safe(x + ux * d, z + uz * d)) continue;
+          const along = Math.max(0, Math.min(d, (Transform.x[b]! - x) * ux + (Transform.z[b]! - z) * uz));
+          if (along > 0.05 && Math.hypot(x + ux * along - Transform.x[b]!, z + uz * along - Transform.z[b]!) < 1.4) continue;
+          need = d; break;
+        }
+        shapes++; worst = Math.max(worst, need / ((w - 0.3) * 5.4));
+      }
+    }
+  }
+  assert.ok(shapes > 300); assert.ok(worst <= 1, `worst case takes ${(worst * 100).toFixed(0)}% of the time there is`);
+  console.log(`  ${shapes} shapes, tightest leaves ${((1 - worst) * 100).toFixed(0)}% to spare without the dodge`);
 });
 
 test('standing still loses, and he starts again when she comes back', () => {

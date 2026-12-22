@@ -22,7 +22,7 @@ input ─► Simulation (fixed 60 Hz, no rendering, runs headless in Node) ─�
 | Engine | `src/engine/**`, `src/main.ts`, `index.html`, `bench/**` | `View`, `Presenter`, render pipeline, character and dungeon renderers, overlay, benchmark |
 | World | `src/world/**`, `src/game/systems/movement.ts`, `src/game/systems/level.ts` | `createWorldClient(): Promise<{ generate(seed): Promise<DungeonData>, nav(d): Nav }>` in `world/client.ts`; pure functions in `world/gen.ts` and `world/navcore.ts`; `movementSystem`, `levelSystem` |
 | Combat | `src/game/player/**`, `src/game/systems/{combat,status,loot}.ts`, `src/game/data/{skills,items}.ts` | `spawnPlayer(g)`, `playerSystem`, `combatSystem`, `statusSystem`, `lootSystem`, `fireProjectile(...)`, `addZone(...)` (both also used by enemies) |
-| Enemies | `src/game/enemies/**`, `src/game/systems/corpses.ts`, `src/game/data/enemies.ts` | `spawnEnemy(g, model, x, z, rot, pack, pose, level): number`, `enemySystem`, `bossSystem`, `spawnOsmer(g, x, z)`, `corpseSystem` |
+| Enemies | `src/game/enemies/**`, `src/game/systems/corpses.ts`, `src/game/data/enemies.ts` | `spawnEnemy(g, model, x, z, rot, pack, pose, level, clip?, pace?): number`, `wake`, `wakePack`, `createEnemySystem(hooks)`, `createBossSystem(hooks)` with `hooks = { fireProjectile, addZone }`, `spawnOsmer(g, x, z)`, `corpseSystem`. The boss system owns the four arena lamps, relighting included. Every blow of the dead goes through `enemies/strikes.ts`, which paints it before it lands. `node test/enemies/trace.ts <scene>` draws how they move |
 | Sound and UI | `src/audio/**`, `src/ui/**` | `audioPresenter`, `uiPresenter` |
 | Effects | `src/fx/**` | `fxPresenter` |
 | Words | `src/game/text.ts`, `src/game/data/vignettes.ts`, `docs/LORE.md`, `docs/ROOMS.md` | |

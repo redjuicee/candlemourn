@@ -127,7 +127,7 @@ export const LURE = { radius: 7.5, stand: 1.5, holdAttack: 1.7 };
 /** What is left of their speed inside your light with Ede Marsh's Kitchen Lamp. */
 export const SLOW_WAX = 0.72;
 
-export const PACE = { /** Metres the walkers go before they turn round, and how long they stand there. */ length: 3, pause0: 0.8, pause1: 2.4 };
+export const PACE = { /** Metres the walkers go before they turn round unless their spawn says otherwise, and how long they stand there. */ length: 3, pause0: 0.8, pause1: 2.4 };
 
 export const HOUND = {
   /** Circles this far outside the light, never nearer or farther than min and max. */
@@ -200,7 +200,7 @@ export const OSMER_MOVES = {
   /** The line that pulls you in: speed of the pull, how near, and the longest it lasts. */
   reach: { damage: 14, windup: 0.85, contact: 0.6, length: 11, half: 0.7, pull: 15, stop: 2.4, pullFor: 0.8, recover: 0.9 },
   /** Pairs of blows, each pair aimed afresh with a stride before it. `lead` is the warning before the first. */
-  frenzy: { damage: 24, lead: 0.58, first: 0.3, second: 0.7, reach: 3.7, half: 0.8, apart: 0.4, step: 2.4, stride: 0.34, pairs: 3, period: 1.45, push: 4 },
+  frenzy: { damage: 24, lead: 0.78, first: 0.3, second: 0.7, reach: 3.7, half: 0.8, apart: 0.4, step: 2.4, stride: 0.34, pairs: 3, period: 1.6, push: 4 },
   /** Raises his arms; the first lamp goes at `at`, the others one after another. */
   snuffout: { length: 2.0, at: 1.2, every: 0.4 },
   summon: { length: 1.6, at: 0.8, count: 5, most: 8, first: 2, every: 22, level: 4, radius: 10.5 },
@@ -221,8 +221,8 @@ export const OSMER_LAMPS = {
   flinch: 1.2, allLit: 4,
   /** Puts two of them out again this long after that. */
   again: 16,
-  /** Ev.BrazierLit and Ev.BrazierOut use c = this + lamp for the lamps of the fight, so they are not taken for the braziers at the last door. */
-  event: 16,
+  /** Ev.BrazierLit and Ev.BrazierOut carry c = this + lamp: 0 to 2 are the vigil lamps. */
+  event: 3,
 };
 
 /** What he says, how often: least time between two lines, and between two that nothing in particular has caused. */
