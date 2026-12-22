@@ -2,7 +2,7 @@
  * Plays many seeds with every kind of player and prints the balance table.
  *   node test/bot/run.ts [--seeds 60] [--from 1] [--who careless,average,good] [--levels 500] [--out results.json] [--standin] [--brief]
  *                         [--set skills.PLAYER.hp=140,enemies.OSMER_STATS.hp=2000]   try other numbers without editing the game
- *                         [--lamp 0.5] [--arena-lamp 0.1]                            try lamps that give back this share of health
+ *                         [--lamp 0.5] [--arena-lamp 0.1] [--rest 0.8]               lamps that give back this share of health instead; rest by a lamp below this share
  */
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -28,8 +28,10 @@ async function work() {
 async function main() {
   const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
   const standin = process.argv.includes('--standin'), from = Number(arg('from', '1')), seeds = Number(arg('seeds', '60')), levels = Number(arg('levels', '500'));
-  const extra = { lamp: Number(arg('lamp', '0')), arenaLamp: Number(arg('arena-lamp', '0')) };
-  if (extra.lamp || extra.arenaLamp) console.log(`Trying: a vigil lamp gives back ${extra.lamp * 100}% health, an arena lamp ${extra.arenaLamp * 100}%`);
+  const extra = { lamp: Number(arg('lamp', '-1')), arenaLamp: Number(arg('arena-lamp', '-1')), rest: Number(arg('rest', '0')) };
+  if (extra.lamp >= 0) console.log(`Trying: a vigil lamp gives back ${extra.lamp * 100}% health`);
+  if (extra.arenaLamp >= 0) console.log(`Trying: a lamp in the Keeping gives back ${extra.arenaLamp * 100}% health`);
+  if (extra.rest > 0) console.log(`Trying: she goes back to a lit lamp when she has less than ${extra.rest * 100}% health`);
   const settings = arg('set', '').split(',').filter(Boolean);
   if (standin) console.log('PRETEND LEVEL. These numbers say nothing about the real game.\n');
   if (settings.length) console.log(`Trying: ${settings.join(', ')}\n`);

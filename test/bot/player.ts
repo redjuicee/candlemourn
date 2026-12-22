@@ -35,6 +35,8 @@ export class Bot {
   goal: Goal | null = null;
   /** What she dropped when she died, if she wants it back. Set from outside: the game has no such thing yet. */
   fetch: { x: number; z: number } | null = null;
+  /** Below this share of her health, with nobody about, she goes back to a lit lamp until she is whole. */
+  rests = 0;
   toGoal = Infinity;
 
   private nextLook = 0;
@@ -270,6 +272,15 @@ export class Bot {
   private chooseGoal(x: number, z: number) {
     const { g, p, eyes } = this, d = g.dungeon, lv = g.level;
     if (this.fetch) { this.doing = 'fetch her things'; this.setGoal({ key: 'pile' + this.fetch.x.toFixed(1), x: this.fetch.x, z: this.fetch.z, near: 1, stay: 0 }); return; }
+    if (this.rests > 0 && lv.place !== 'keeping') {
+      const share = Health.hp[g.player]! / Health.max[g.player]!, going = this.goal?.key.startsWith('rest') === true;
+      if (share < (going ? 0.99 : this.rests)) {
+        // Nobody walks back across the whole house for it, but everybody would before the last stair.
+        let l = -1, ld = lv.lampsLit === lv.lamps.length ? Infinity : going ? 50 : 30;
+        for (let i = 0; i < lv.lamps.length; i++) { const r = Math.hypot(lv.lamps[i]!.x - x, lv.lamps[i]!.z - z); if (lv.lamps[i]!.lit && r < ld) { ld = r; l = i; } }
+        if (l >= 0) { this.doing = 'rest'; this.setGoal({ key: 'rest' + l, x: lv.lamps[l]!.x, z: lv.lamps[l]!.z, near: 2.2, stay: 0 }); return; }
+      }
+    }
     let best = 10, loot = -1;
     for (let i = 0; i < eyes.loot.count; i++) {
       // Having set out for something, she doesn't turn back halfway because another thing is now as near.
