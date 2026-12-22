@@ -32,10 +32,10 @@ window.Q = { ev: [], err: [] };
   Q.foes = (r = 1e9) => { const q = g.world.query(c.Fighter, c.Health, T), o = [], p = g.player; for (let i = 0; i < q.count; i++) { const e = q.ids[i]; if (e === p || g.world.has(e, c.Corpse) || c.Health.hp[e] <= 0) continue; const d = Math.hypot(T.x[e] - T.x[p], T.z[e] - T.z[p]); if (d < r) o.push({ e, m: c.Model.id[e], d: +d.toFixed(1), x: T.x[e], z: T.z[e], hp: Math.round(c.Health.hp[e]) }); } return o.sort((a, b) => a.d - b.d); };
   Q.s = () => { const p = g.player, L = g.level, ps = g.ps; return { t: +g.time.toFixed(1), place: L.place, state: L.state, x: +T.x[p].toFixed(1), z: +T.z[p].toFixed(1), hp: `${Math.round(c.Health.hp[p])}/${c.Health.max[p]}`, flame: Math.round(ps.flame), level: ps.level, chrism: ps.chrism, lamps: L.lampsLit, kills: L.kills, bag: ps.bag.length, worn: ps.equipped.map((i) => i && i.name), boss: L.bossPhase, near: Q.foes(12).length, scale: drs.scale, errors: Q.err.length }; };
   Q.screen = (x, z, y = 0) => { const a = view.camera.matrixWorldInverse.elements, k = view.camera.projectionMatrix.elements, m = (k, v) => [0, 1, 2, 3].map((r) => k[r] * v[0] + k[r + 4] * v[1] + k[r + 8] * v[2] + k[r + 12] * v[3]), q = m(k, m(a, [x, y, z, 1])); return [(q[0] / q[3] + 1) / 2 * innerWidth, (1 - q[1] / q[3]) / 2 * innerHeight]; };
-  let px = 0, py = 0;
-  const send = (to, type, b = 0) => to.dispatchEvent(new PointerEvent(type, { clientX: px, clientY: py, button: b, bubbles: true, cancelable: true, pointerId: 1 }));
-  Q.at = (x, z, y = 0) => { const s = Q.screen(x, z, y); px = Math.max(3, Math.min(innerWidth - 3, s[0])); py = Math.max(3, Math.min(innerHeight - 3, s[1])); send(window, 'pointermove'); };
-  Q.down = (b = 0) => send(cv, 'pointerdown', b); Q.up = (b = 0) => send(window, 'pointerup', b);
+  let px = 0, py = 0, buttons = 0;
+  const send = (to, type, b = 0) => { for (const [K, n] of [[PointerEvent, `pointer${type}`], [MouseEvent, `mouse${type}`]]) to.dispatchEvent(new K(n, { clientX: px, clientY: py, button: b, buttons, bubbles: true, cancelable: true })); };
+  Q.at = (x, z, y = 0) => { const s = Q.screen(x, z, y); px = Math.max(3, Math.min(innerWidth - 3, s[0])); py = Math.max(3, Math.min(innerHeight - 3, s[1])); send(window, 'move'); };
+  Q.down = (b = 0) => { buttons |= b === 2 ? 2 : 1; send(cv, 'down', b); }; Q.up = (b = 0) => { buttons &= ~(b === 2 ? 2 : 1); send(window, 'up', b); };
   Q.key = (code, up) => window.dispatchEvent(new KeyboardEvent(up ? 'keyup' : 'keydown', { code, key: code, bubbles: true, cancelable: true })); Q.tap = (k) => { Q.key(k); Q.key(k, true); };
   Q.play = async (o) => {
     let held = 0, version = -1, path = null, w = 0, dash = -99, lance = -99, spin = -1, why = 'time', ce = Q.ev.length;
