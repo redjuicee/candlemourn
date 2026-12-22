@@ -194,6 +194,8 @@ function land(g: Game, act: number) {
     case SkillId.Smoke:
       spend(g, ps.cost[SkillId.Smoke]!);
       place(g, SMOKE.reach); ex = M.x; ez = M.z; size = smokeRadius(g);
+      // Said Twice: a second cloud beside the first, not in it.
+      if (P.free > 0) { const o = size * 1.6, sx = ex + P.dirZ * o, sz = ez - P.dirX * o; if (g.nav.free(sx, sz, 0.3) && g.nav.sight(x, z, sx, sz)) { ex = sx; ez = sz; } }
       addSmoke(g, ex, ez);
       break;
     case SkillId.Skep:
