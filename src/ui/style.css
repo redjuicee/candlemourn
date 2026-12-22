@@ -254,7 +254,7 @@ i, em { font-style: normal; }
 .notice p { font-size: 2.2rem; font-style: italic; color: var(--tallow); text-shadow: 0 0 .8rem #000, 0 .1rem .2rem #000; }
 .notice.memory { top: 15%; width: min(150rem, 100vw); padding: 6rem 2rem 6.5rem; background: radial-gradient(50% 50% at 50% 50%, rgba(5,4,3,.9), rgba(5,4,3,.66) 50%, transparent); }
 .notice.memory::before { content: ""; display: block; width: 1.8rem; height: 3.4rem; margin: 0 auto 1.6rem; border-radius: 50% 50% 46% 46% / 76% 76% 24% 24%; background: radial-gradient(60% 46% at 50% 74%, #fff6cf, #ffc04f 45%, rgba(255,110,20,.85) 78%, rgba(255,90,10,0)); box-shadow: 0 0 3rem 1rem rgba(255,130,40,.35); }
-.notice.memory p { font-size: 3.6rem; color: #ffd79a; text-shadow: 0 0 1.6rem rgba(255,130,40,.55), 0 0 .6rem #000; }
+.notice.memory p { text-wrap: balance; font-size: 3.6rem; color: #ffd79a; text-shadow: 0 0 1.6rem rgba(255,130,40,.55), 0 0 .6rem #000; }
 .notice.opening, .notice.aside { top: 24%; }
 .notice.opening p, .notice.aside p { font-size: 2.7rem; font-style: normal; color: var(--bone); }
 .notice.learned h2, .notice.treasure h2 { font-size: 3.6rem; letter-spacing: .04em; }
