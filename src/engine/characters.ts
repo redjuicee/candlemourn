@@ -38,10 +38,10 @@ export class Characters implements Presenter {
   private time: N;
   visible = 0;
   /** Warm light of head flames and glowing wax. */
-  readonly glowColor = uniform(new Color(1.0, 0.45, 0.13).multiplyScalar(3.4)) as N;
+  readonly glowColor = uniform(new Color(1.0, 0.27, 0.035).multiplyScalar(1.5)) as N;
   readonly heroKey = uniform(new Color(0.5, 0.44, 0.42)) as N;
   readonly crowdKey = uniform(new Color(0.16, 0.20, 0.27)) as N;
-  readonly heroRim = uniform(new Color(0.20, 0.28, 0.44)) as N;
+  readonly heroRim = uniform(new Color(1.15, 0.62, 0.24)) as N;
   readonly crowdRim = uniform(new Color(0.10, 0.15, 0.25)) as N;
 
   constructor() { this.tex.minFilter = this.tex.magFilter = NearestFilter; this.tex.needsUpdate = true; }

@@ -534,7 +534,7 @@ class Fx implements Presenter {
           else if (model === ModelId.Wickhound) {
             const s = Math.sin(rot), c = Math.cos(rot);
             for (let w = 0; w < 3; w++) { const o = 0.12 - w * 0.24; this.flame(ax + s * o, ay - w * 0.03, az + c * o, 0.055 * k, (0.2 - w * 0.03) * k * burning, 0.9, (seed + w * 0.31) % 1, lx, lz); }
-          } else if (model === ModelId.Chandler) { this.flame(ax, ay, az, 0.1 * k, 0.24 * k * burning, 0.85, seed, lx, lz); p.show(P.Glow, MOLTEN, 0.16, ax, ay, az, 0, 1, 0, 0.42, 0.42, seed, 0.3); }
+          } else if (model === ModelId.Chandler) { this.flame(ax, ay, az, 0.1 * k, 0.24 * k * burning, 0.85, seed, lx, lz); p.show(P.Glow, MOLTEN, 0.08, ax, ay, az, 0, 1, 0, 0.42, 0.42, seed, 0.3); }
           else this.flame(ax, ay, az, (model === ModelId.Tollman ? 0.13 : 0.075) * k, (model === ModelId.Tollman ? 0.42 : 0.26) * k * burning, 1, seed, lx, lz);
           if (lit < fxOptions.headLights && model !== ModelId.Osmer) { lit++; this.lights.hold(e + 1, ax, ay + 0.15, az, FLAME, 0.34 * burning, 3.2, LightFlag.NoShadow | LightFlag.Flicker); }
         }

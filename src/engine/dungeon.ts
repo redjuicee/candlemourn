@@ -26,7 +26,7 @@ const LIGHT_LOOK: Record<LightSpec['kind'], readonly [gain: number, soft: number
 const CANDLES = /^candle/;
 const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3 };
 /** The tongues of a fire that is more than one wick: offset across and towards the camera, drop and size as shares of the flame's size. */
-const ONE = [0, 0, 0, 1] as const, FIRE = [0, 0, 0.02, 1, 0.2, 0.1, 0.06, 0.66, -0.19, 0.12, 0.05, 0.72, 0.02, 0.24, 0.09, 0.5] as const, PAIR = [0, 0, 0, 1, 0.07, 0.05, 0.02, 0.62, -0.08, 0.04, 0.02, 0.55] as const;
+const ONE = [0, 0, 0, 1] as const, FIRE = [0, 0, 0.02, 1, 0.13, 0.08, 0.05, 0.58, -0.12, 0.09, 0.04, 0.74, 0.04, 0.2, 0.1, 0.42] as const, PAIR = [0, 0, 0, 1, 0.07, 0.05, 0.02, 0.62, -0.08, 0.04, 0.02, 0.55] as const;
 const TONGUES: Record<string, readonly number[]> = { brazier: FIRE, great_candle: PAIR, vigil_lamp: PAIR };
 
 export class Dungeon implements Presenter {
@@ -95,7 +95,7 @@ export class Dungeon implements Presenter {
     m.aoNode = min(rough.r, paint.r);
     m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1)
       // The great candle's own flame shines down through it.
-      .add(vec3(0.95, 0.27, 0.05).mul(wax).mul(smoothstep(0.2, 6.6, p.y).mul(smoothstep(0.4, 4.5, p.y))).mul(base.g.mul(1.6).add(0.35)).mul(saturate(float(2.6).sub(length(p.xz.sub(this.greatAt.xy))))).mul(this.greatAt.z));
+      .add(vec3(0.85, 0.30, 0.03).mul(wax).mul(smoothstep(0.2, 6.6, p.y).mul(smoothstep(0.4, 4.5, p.y))).mul(base.g.mul(1.6).add(0.35)).mul(saturate(float(2.6).sub(length(p.xz.sub(this.greatAt.xy))))).mul(this.greatAt.z));
     m.normalNode = Fn(() => {
       const t: N = from(normal).xyz.mul(2).sub(1).toVar();
       if (detail) { const d: N = from(normal, st.mul(3.7)).xyz.mul(2).sub(1); t.xy.addAssign(d.xy.mul(0.35)); }

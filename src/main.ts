@@ -109,7 +109,7 @@ async function boot() {
     else if (k === 'quality' && settings.quality !== 'auto' && settings.quality !== tier) location.reload();
   });
   const news: EventReader = g.events.reader();
-  const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 44, 20.5, 6.6, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3), wick = new Float32Array(3);
+  const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 60, 28, 9, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3), wick = new Float32Array(3);
   lights.soft[lantern] = 4; lights.carried = lantern;
   const everyone = g.world.query(Fighter, Model);
   const stats: FrameStats = { ms: 16.7, cpu: 0, sim: 0, gpu: -1, calls: 0, triangles: 0, memory: 0, characters: 0, pieces: 0, lights: 0, entities: 0 };
