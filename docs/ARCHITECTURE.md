@@ -31,12 +31,20 @@ input ─► Simulation (fixed 60 Hz, no rendering, runs headless in Node) ─�
 
 **Bodies.** Set `Motion.vx/vz` every step. A knockback of v m/s carries a body v / 9 metres. Bodies queue behind each other instead of pushing on, unless one has more than 2.5 times the other's mass; the player always shoves. After placing a body by hand call `onLevelFloor(e)`.
 
+## The Late House
+
+- One room of the level's own grid (`world/home.ts`), never turned, 14 m clear of the abbey, so nobody walks there and no light or sound reaches across. `layDoor` puts a frame beside each lamp: its back to a far wall when there is one near, otherwise on floor with 1.35 m free all round. `DungeonData.home` has everything's place.
+- `systems/home.ts` owns `home.inside`, `passing`, `cameBy`, `talking`, `nightsDone` and `best`. While `inside`: the player only walks (`P.led` means the held button leads to a person or a door), the dead take her for gone and go home, no pack comes in and the clock stands (`systems/level.ts`), nothing hurts.
+- People are entities with `Folk` (their NpcId) and no `Health`; doors have `Doorway` (0..2 beside that lamp, 3 the house's own). `input.hover` may be either; a shut door is never hovered.
+- `engine/mood.ts` changes fog, night colour, exposure and camera with the house, and runs the white-gold wash (`Pipeline.wash`). All of it is uniforms. Pieces of `kit.glb` may carry `burn.x` below zero: a pane of glass with night behind it.
+- `engine/keep.ts` is the only place that touches the stored night: `load`, `Keeper`, `forgetEverything`. Not with `?still`, `?bench` or `scene=arena`; `?fresh` begins from nothing. `nextNight` writes the save one night on and loads the page again past the title.
+
 ## Who owns what
 
 | Area | Files | Exports others rely on |
 | --- | --- | --- |
 | Engine | `src/engine/**`, `src/main.ts`, `index.html`, `bench/**` | `View`, `Presenter`, render pipeline, character and dungeon renderers, overlay, benchmark |
-| World | `src/world/**`, `src/game/systems/movement.ts`, `src/game/systems/level.ts` | `createWorldClient(): Promise<{ generate(seed): Promise<DungeonData>, nav(d): Nav }>` in `world/client.ts`; pure functions in `world/gen.ts` and `world/navcore.ts`; `movementSystem`, `createLevelSystem({ spawnEnemy, spawnOsmer, dropLoot, wakePack })`; `createLocalNav(d)` in `world/localnav.ts` for tests |
+| World | `src/world/**`, `src/game/systems/home.ts`, `src/game/systems/movement.ts`, `src/game/systems/level.ts` | `createWorldClient(): Promise<{ generate(seed): Promise<DungeonData>, nav(d): Nav }>` in `world/client.ts`; pure functions in `world/gen.ts` and `world/navcore.ts`; `movementSystem`, `createLevelSystem({ spawnEnemy, spawnOsmer, dropLoot, wakePack })`; `createLocalNav(d)` in `world/localnav.ts` for tests |
 | Combat | `src/game/player/**`, `src/game/systems/{combat,status,loot}.ts`, `src/game/data/{skills,items}.ts` | `spawnPlayer(g)`, `playerSystem`, `combatSystem`, `statusSystem`, `lootSystem`, `fireProjectile(...)`, `addZone(...)` (both also used by enemies) |
 | Enemies | `src/game/enemies/**`, `src/game/systems/corpses.ts`, `src/game/data/enemies.ts` | `spawnEnemy(g, model, x, z, rot, pack, pose, level, clip?, pace?): number`, `wake`, `wakePack`, `createEnemySystem(hooks)`, `createBossSystem(hooks)` with `hooks = { fireProjectile, addZone }`, `spawnOsmer(g, x, z)`, `corpseSystem`. The boss system owns the four arena lamps, relighting included. Every blow of the dead goes through `enemies/strikes.ts`, which paints it before it lands. `node test/enemies/trace.ts <scene>` draws how they move |
 | Sound and UI | `src/audio/**`, `src/ui/**` | `audioPresenter`, `uiPresenter` |
