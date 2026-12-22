@@ -12,6 +12,7 @@ Everything you see and hear in Candlemourn was made for this project. The art co
 | `public/assets/char/osmer.glb` | `tools/art/osmer.py` |
 | `public/assets/char/tallowed_a.glb`, `tallowed_b.glb`, `wickhound.glb`, `chandler.glb`, `tollman.glb` | `tools/art/enemies.py` |
 | `public/assets/char/drowned.glb`, `eelwife.glb`, `lockman.glb`, `hester.glb` | `tools/art/weirfolk.py` |
+| `public/assets/char/gleaner.glb`, `crowman.glb`, `mower.glb`, `harvey.glb` | `tools/art/fieldfolk.py` |
 | `public/assets/char/ringer.glb`, `sexton.glb`, `teller.glb`, `bidder.glb` | `tools/art/heroes.py` |
 | `public/assets/char/guest.glb`, `horse.glb`, `headstone.glb`, `skep.glb`, `bell_frame.glb`, `grave.glb` | `tools/art/company.py` |
 | `public/assets/char/ida.glb`, `bess.glb`, `tobit.glb`, `maud.glb` | `tools/art/people.py` |
