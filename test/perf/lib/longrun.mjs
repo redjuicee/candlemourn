@@ -1,14 +1,17 @@
 // Steps the simulation for a long time and measures what it allocates, keeps and computes. Prints JSON.
 // Run by longrun.test.mjs in a process of its own: node --expose-gc --max-semi-space-size=64 longrun.mjs [minutes] [seed]
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Session } from 'node:inspector/promises';
-import { ROOT } from './source.mjs';
+import { list, ROOT } from './source.mjs';
 
 const minutes = Number(process.argv[2] ?? 10), seed = Number(process.argv[3] ?? 7);
 const has = (f) => existsSync(path.join(ROOT, f));
 const load = (f) => import(pathToFileURL(path.join(ROOT, f)).href);
+
+/** The file that defines a function docs/ARCHITECTURE.md promises, wherever its owner put it. */
+const exporting = (name) => { const f = list('src/game').find((p) => new RegExp(`export (function|const) ${name}\\b`).test(readFileSync(path.join(ROOT, p), 'utf8'))); if (!f) throw new Error(`nothing under src/game exports ${name}`); return f; };
 
 const { Simulation } = await load('src/game/run.ts');
 const { newGame } = await load('src/game/state.ts');
@@ -50,8 +53,8 @@ if (real) {
 }
 const sim = new Simulation(g, systems);
 if (real) {
-  const { spawnPlayer } = await load(['src/game/player/player.ts', 'src/game/player/index.ts', 'src/game/player/spawn.ts'].find(has));
-  ({ spawnEnemy } = await load(['src/game/enemies/spawn.ts', 'src/game/enemies/index.ts', 'src/game/enemies/enemies.ts'].find(has)));
+  const { spawnPlayer } = await load(exporting('spawnPlayer'));
+  ({ spawnEnemy } = await load(exporting('spawnEnemy')));
   sim.init();
   if (g.player < 0) { const e = spawnPlayer(g); if (g.player < 0) g.player = e; }
   const { Button } = await load('src/game/game.ts');
