@@ -262,7 +262,7 @@ export class Dungeon implements Presenter {
       if (q.open === want) continue;
       q.open += Math.min(1, dt / 0.9) * (want - q.open > 0 ? 1 : -1); q.open = Math.max(0, Math.min(1, q.open));
       const k = q.open * q.open * (3 - 2 * q.open);
-      q.batch.shown[q.slot] = q.open > 0 ? 1 : 0; q.batch.burns[q.slot * 2] = k;
+      q.batch.shown[q.slot] = q.open > 0 ? 1 : 0; q.batch.burns[q.slot * 2] = k * 0.6;
       if (q.light >= 0) v.lights.level[q.light] = k;
       this.dirty = true;
     }
