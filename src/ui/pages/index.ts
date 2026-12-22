@@ -13,6 +13,7 @@ import { Flag, h, Mover } from '../dom.ts';
 import { pointerOver, uiSound } from '../shell.ts';
 import { CupboardPage } from './cupboard.ts';
 import { KeepsakesPage } from './keepsakes.ts';
+import { CraftPage } from './craft.ts';
 import type { Host, Page, PageName } from './page.ts';
 import { of, type Cell } from './parts.ts';
 import { evening } from './people.ts';
@@ -38,7 +39,7 @@ export class Pages implements Host {
   private readonly ghost = h('div', 'ghost'); private readonly ghostAt = new Mover(this.ghost); private under: Element | null = null;
 
   constructor(root: HTMLElement, slip: Slip) {
-    this.pages = { keepsakes: new KeepsakesPage(this, slip), trade: new TradePage(this), pot: new PotPage(this), cupboard: new CupboardPage(this), talk: new TalkPage(this) };
+    this.pages = { keepsakes: new KeepsakesPage(this, slip), trade: new TradePage(this), pot: new PotPage(this), cupboard: new CupboardPage(this), talk: new TalkPage(this), craft: new CraftPage(this) };
     for (const p of Object.values(this.pages)) {
       this.el.append(p.el);
       p.el.addEventListener('pointerenter', () => { pointerOver(PART, true); });
@@ -66,8 +67,10 @@ export class Pages implements Host {
 
   /** Opens her keepsakes, or shuts whatever is open. */
   toggle(g: Game, want = !this.open) { this.g = g; if (!want) this.close(); else if (!this.open) this.show('keepsakes'); }
+  /** K: her years in the trade, or shut again. From her keepsakes it is the next page. */
+  craft(g: Game) { this.g = g; if (this.name === 'craft') this.close(); else if (!this.name || this.name === 'keepsakes' || this.name === 'pot') this.show('craft', this.open); }
   /** Shut by the player: whoever she was talking to is told. */
-  close() { if (!this.now) return; if (this.name !== 'keepsakes') this.g.commands.leave(); this.show(null); }
+  close() { if (!this.now) return; if (this.name !== 'keepsakes' && this.g.home.talking > 0) this.g.commands.leave(); this.show(null); }
   redraw() { this.version = -1; this.frame(this.g); }
   to(page: PageName) { this.show(page, true); }
 
@@ -77,7 +80,7 @@ export class Pages implements Host {
     if (this.now) { this.now.el.classList.remove('on'); this.now.el.inert = true; this.now.shut(); }
     this.name = name; this.now = name ? this.pages[name] : null;
     if (!quiet) uiSound(name ? UiSound.Open : UiSound.Close);
-    this.on.set(!!name); const house = !!name && name !== 'keepsakes'; this.house.set(house); this.table.set(house);
+    this.on.set(!!name); const house = !!name && name !== 'keepsakes' && (name !== 'craft' || this.g.home.talking > 0); this.house.set(house); this.table.set(house);
     if (!this.now) { pointerOver(PART, false); return; }
     this.now.open(); this.now.draw(); this.version = this.g.ps.itemsVersion; this.pennies = this.g.ps.pennies;
     this.now.el.inert = false; this.now.el.classList.add('on');
@@ -95,7 +98,7 @@ export class Pages implements Host {
   /** She has come up to somebody, or walked off. */
   private meet(g: Game) {
     const who = this.talking;
-    if (!who) { if (this.name !== 'keepsakes') this.show(null); return; }
+    if (!who) { if (this.name !== 'keepsakes' && (this.name !== 'craft' || this.house.value)) this.show(null); return; }
     if (this.now) this.show(null, true);
     this.show(who === NpcId.Maud ? 'pot' : who === NpcId.Ida ? (evening(g) ? 'talk' : 'cupboard') : 'trade');
   }

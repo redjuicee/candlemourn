@@ -33,7 +33,7 @@ export function sheet(it: Item, o: SheetLook): HTMLElement {
   if (it.effectText) el.append(h('p', 'effect', it.effectText));
   if (it.rarity === Rarity.Beloved) {
     const times = Math.min(BELOVED.most, Math.floor(it.count / BELOVED.each)), full = times >= BELOVED.most, bar = h('i'); bar.style.transform = `scaleX(${full ? 1 : (it.count % BELOVED.each) / BELOVED.each})`;
-    el.append(h('div', 'loved', h('span', '', FINDS_UI.remembers.replace('#', it.count.toLocaleString('en'))), h('span', 'long', bar), h('em', '', `${times} / ${BELOVED.most}`)));
+    el.append(h('div', 'loved', h('span', '', FINDS_UI.remembers.replace('#', it.count.toLocaleString('en'))), h('em', '', `${times} / ${BELOVED.most}`), h('span', 'long', bar)));
   }
   const set = setOf(it);
   if (set) {

@@ -74,9 +74,9 @@ class Interface implements Presenter {
     root.classList.toggle('calm', settings.reducedFlashes);
     this.world = new WorldLayer(root, g); this.map = new MapView(root); this.hud = new Hud(root, g.ps.cls); this.boss = new BossBar(root); this.speech = new Speech(root);
     this.names = new NameFeed(root); this.notices = new Notices(root); this.hints = new Hints(root); this.slip = new Slip(root); this.panel = new Pages(root, this.slip);
-    this.tonight = new Tonight(this.slip); this.map.el.append(this.tonight.el); watchCorner(this.map.el);
+    this.tonight = new Tonight(this.slip, () => { if (!this.panel.open || this.panel.showing === 'keepsakes') this.panel.craft(this.g); }); this.map.el.append(this.tonight.el); watchCorner(this.map.el);
     this.death = new Death(root, get); this.naming = new Naming(root, get); const another = () => this.board.show(this.g, true);
-    this.ending = new Ending(root, get, () => this.death.times, this.slip, another); this.morning = new SittingOver(root, get, this.slip, () => { if (this.g.home.board.length) another(); else this.g.commands.nextNight(); }); this.board = new Board(root);
+    this.ending = new Ending(root, get, () => this.death.times, this.slip, another, () => this.register.show(this.g)); this.morning = new SittingOver(root, get, this.slip, () => { if (this.g.home.board.length) another(); else this.g.commands.nextNight(); }); this.board = new Board(root);
     this.register = new Register(root, this.slip); this.register.onLeave = () => { this.ending.again(); };
     this.board.onLeave = () => { this.ending.again(); this.morning.again(); };
     root.append(this.slip.el);
@@ -102,7 +102,9 @@ class Interface implements Presenter {
     if (this.naming.key(e) || (this.death.open && !this.menu.open && e.code !== 'Escape' && this.death.key(e))) return;
     if (e.code === 'Escape') { e.preventDefault(); if (e.repeat) return; if (this.menu.open) this.menu.back(); else if (this.panel.open) this.panel.toggle(this.g, false); else if (this.map.open) this.map.toggle(false); else this.menu.toggle(true, this.g); return; }
     if (this.menu.key(e)) return;
-    if ((e.code === 'KeyI' || e.code === 'Tab' || e.code === 'KeyC') && !e.repeat) { e.preventDefault(); this.panel.toggle(this.g); if (this.panel.open) this.hints.done('panel'); return; }
+    if ((e.code === 'KeyI' || e.code === 'Tab' || e.code === 'KeyC') && !e.repeat) { e.preventDefault(); if (this.panel.showing === 'craft' && !this.g.home.talking) this.panel.to('keepsakes'); else this.panel.toggle(this.g); if (this.panel.open) this.hints.done('panel'); return; }
+    if (e.code === 'KeyK' && !e.repeat) { e.preventDefault(); this.panel.craft(this.g); this.hints.done('trade'); return; }
+    if (e.code === 'KeyF' && !e.repeat && !this.panel.open && this.world.takeDish(this.g)) return;
     if (e.code === 'KeyB' && !e.repeat) { e.preventDefault(); if (this.panel.open) this.panel.toggle(this.g, false); this.map.toggle(false); this.register.show(this.g); return; }
     if (this.map.key(e)) return;
     if (e.code === 'KeyN' && !e.repeat) { changeSetting('muted', !settings.muted); this.notices.say('', silentPage ? SOUND_NONE : settings.muted ? SOUND_OFF : SOUND_ON, 'aside'); return; }
@@ -231,7 +233,7 @@ class Interface implements Presenter {
         const d = DEEDS[c]; if (!d) break; const { pay } = d;
         this.notices.say(DEEDS_TEXT[d.row.id]!.name, typeof pay === 'number' ? DEED_SAID.pennies.replace('#', String(pay)) : pay === 'point' ? DEED_SAID.point : pay === 'thing' ? DEED_SAID.thing : DEED_SAID.opens.replace('~', KINDNESSES[pay.opens].name), 'deed'); break;
       }
-      case Ev.Year: this.notices.say('', c === 2 ? TRADE_UI.yearOne : TRADE_UI.yearMore.replace('#', String(c - 1)), 'aside'); break;
+      case Ev.Year: this.notices.say('', c === 2 ? TRADE_UI.yearOne : TRADE_UI.yearMore.replace('#', String(c - 1)), 'aside'); this.hints.want('trade'); break;
       case Ev.Stub: if (c > 0) this.notices.say('', NIGHTS_UI.stub[Math.min(2, c - 1)]!, 'aside'); break;
       default: if (type === SPEAK) this.speech.say(c, -1);
     }

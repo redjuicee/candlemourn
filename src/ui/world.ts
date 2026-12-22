@@ -14,6 +14,8 @@ import { setMark, slotMark } from './atlas.ts';
 import { shell } from './shell.ts';
 import { Dishes } from './nights/dishes.ts';
 import { NIGHTS_UI } from '../game/words/nights.ts';
+import { REGISTER_UI } from '../game/words/register.ts';
+import { DOOR, LECTERN } from '../world/homespots.ts';
 import { boardReading } from './nights/board.ts';
 import { seeCorner } from './nights/corner.ts';
 import { Remembered } from './nights/remembered.ts';
@@ -327,26 +329,28 @@ class Lost {
 }
 
 /** Four people, five coats, the board and a door: who they are and what they are for, over their heads as she comes near. */
-const TALL = [0, 1.75, 2.15, 2.1, 2.15, 2.35, 2.5], NEAR_THEM = 4.6;
+const TALL = [0, 1.75, 2.15, 2.1, 2.15, 2.35, 2.5, 1.75], NEAR_THEM = 4.6;
 /** Doorway.index of the coats and of the board (systems/home.ts), and where the board hangs, seen from the door. */
-const AT_COATS = 4, AT_BOARD = 5, BOARD_X = -1.15, BOARD_Z = 0.12;
+const AT_COATS = 4, AT_BOARD = 5, AT_BOOK = 6, BOARD_X = -1.15, BOARD_Z = 0.12, BOOK_X = LECTERN.x - DOOR.x, BOOK_Z = LECTERN.z - DOOR.z;
 class Signs {
   private readonly on: Flag[] = []; private readonly lit: Flag[] = []; private readonly spot: Mover[] = []; private readonly name: Txt[] = []; private readonly what: Txt[] = [];
   constructor(root: HTMLElement) {
-    // 0 is the door, 5 the coats, 6 the board.
-    for (let i = 0; i <= 6; i++) { const n = h('b'), w = h('span'), el = h('div', 'sign', h('div', '', n, w)); root.append(el); this.on.push(new Flag(el, 'on')); this.lit.push(new Flag(el, 'lit')); this.spot.push(new Mover(el)); this.name.push(new Txt(n)); this.what.push(new Txt(w)); }
+    // 0 is the door, 5 the coats, 6 the board, 7 the register.
+    for (let i = 0; i <= 7; i++) { const n = h('b'), w = h('span'), el = h('div', 'sign', h('div', '', n, w)); root.append(el); this.on.push(new Flag(el, 'on')); this.lit.push(new Flag(el, 'lit')); this.spot.push(new Mover(el)); this.name.push(new Txt(n)); this.what.push(new Txt(w)); }
   }
   frame(g: Game, p: Projector, title: boolean) {
     const home = g.dungeon.home; if (!home) return;
-    const { inside, talking, told, passing } = g.home, x = Transform.x[g.player] ?? 0, z = Transform.z[g.player] ?? 0, over = g.input.hover ? g.world.deref(g.input.hover) : -1, quiet = title || talking > 0 || passing > 0 || g.home.coats || boardReading(g), hung = g.home.board.length > 0;
-    const spot = over >= 0 && g.world.has(over, Doorway), who = over >= 0 && g.world.has(over, Folk) ? Folk.npc[over]! : spot && Doorway.index[over] === AT_COATS ? 5 : spot && Doorway.index[over] === AT_BOARD ? 6 : 0;
+    const { inside, talking, told, passing } = g.home, x = Transform.x[g.player] ?? 0, z = Transform.z[g.player] ?? 0, over = g.input.hover ? g.world.deref(g.input.hover) : -1, quiet = title || talking > 0 || passing > 0 || g.home.coats || g.home.booking || boardReading(g), hung = g.home.board.length > 0;
+    const spot = over >= 0 && g.world.has(over, Doorway), who = over >= 0 && g.world.has(over, Folk) ? Folk.npc[over]! : spot && Doorway.index[over] === AT_COATS ? 5 : spot && Doorway.index[over] === AT_BOARD ? 6 : spot && Doorway.index[over] === AT_BOOK ? 7 : 0;
     // Never two on top of each other: the nearest one speaks for itself first.
     let near = 0, best = NEAR_THEM;
     if (inside && !quiet) for (let i = 1; i <= 5; i++) { const at = i === 5 ? home.pegs : home.people[i]!, d = Math.hypot(at.x - x, at.z - z); if (d < best) { best = d; near = i; } }
     if (inside && !quiet && hung && Math.hypot(home.door.x + BOARD_X - x, home.door.z + BOARD_Z - z) < Math.min(best, 2.6)) near = 6;
-    for (let i = 1; i <= 6; i++) {
+    if (inside && !quiet && Math.hypot(home.door.x + BOOK_X - x, home.door.z + BOOK_Z - z) < Math.min(best, 2.2)) near = 7;
+    for (let i = 1; i <= 7; i++) {
       const show = inside && !quiet && (i === near || i === who); this.on[i]!.set(show); if (!show) continue;
       if (i === 6) { this.name[6]!.set(NIGHTS_UI.board); this.what[6]!.set(NIGHTS_UI.boardUnder); this.lit[6]!.set(who === 6); p.at(home.door.x + BOARD_X, TALL[6]!, home.door.z + BOARD_Z); this.spot[6]!.to(p.x, p.y); continue; }
+      if (i === 7) { this.name[7]!.set(REGISTER_UI.title); this.what[7]!.set(REGISTER_UI.under); this.lit[7]!.set(who === 7); p.at(home.door.x + BOOK_X, TALL[7]!, home.door.z + BOOK_Z); this.spot[7]!.to(p.x, p.y); continue; }
       const at = i === 5 ? home.pegs : home.people[i]!; this.name[i]!.set(i === 5 ? WHO.coats : npcName(i, told)); this.what[i]!.set(i === 5 ? WHO.coatsWhat : TRADES[i]!); this.lit[i]!.set(i === who);
       p.at(at.x, TALL[i]!, at.z); this.spot[i]!.to(p.x, p.y);
     }
@@ -371,6 +375,8 @@ export class WorldLayer {
   }
   /** A kindness was taken: index into KINDNESS_IDS. */
   took(kind: number) { this.dishes.took(kind); }
+  /** F: takes the dish that is meant, or the nearest. False when there is none. */
+  takeDish(g: Game) { return this.dishes.take(g); }
   hit(target: number, x: number, y: number, z: number, amount: number, flags: number) {
     if (!settings.damageNumbers) return;
     const mine = (flags & HitFlag.OnPlayer) !== 0;
