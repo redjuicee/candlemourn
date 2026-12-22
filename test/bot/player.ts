@@ -90,6 +90,8 @@ export class Bot {
     if (g.ps.dead || g.level.state === 'dead') { this.dead(); return; }
     this.deadAt = -1;
     if (me < 0) return;
+    // Through a door the button that was down leads nowhere: she lets go and clicks anew.
+    if (g.home.passing > 0) { this.held = 0; this.mode = 'none'; }
     if (g.time >= this.nextLook) { this.nextLook = g.time + this.p.think * this.rng.range(0.7, 1.3); this.think(); }
     // The hand follows a moving target between looks.
     const t = g.world.deref(this.target);
