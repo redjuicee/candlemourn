@@ -23,6 +23,8 @@ export const D = {
   /** Light gone out of the floor for a moment. */ Dark: 12,
   /** Where the Mourner stands: a soft pool with a thin broken rim. */ Hearth: 13,
   /** Her health, as an arc round her feet that burns down from the far side towards the camera (dir). t: health 0..1, fill: what it was a moment ago, len: how low it is, which makes it thicker. */ Life: 14,
+  /** The light of a window with four panes, lying on the floor along dir: r half its width, len half its length. t: how sharp, 0..1. */ Window: 15,
+  /** The well-remembered: a thin ring with `len` small points on it like the flames of a crown. t: how far it has turned, 0..1. fill: how much of the ring glows. */ Mark: 16,
 } as const;
 export type D = (typeof D)[keyof typeof D];
 
@@ -94,7 +96,7 @@ export class Decals {
 
     m.vertexNode = Fn(() => {
       const d0: N = attribute('d0', 'vec4'), d1: N = attribute('d1', 'vec4'), d2: N = attribute('d2', 'vec4'), d3: N = attribute('d3', 'vec4'), corner: N = attribute('position', 'vec3');
-      const isLine: N = d1.w.equal(D.WarnLine).or(d1.w.equal(D.FireLine));
+      const isLine: N = d1.w.equal(D.WarnLine).or(d1.w.equal(D.FireLine)).or(d1.w.equal(D.Window));
       const grow: N = d0.w.mul(select(d1.w.equal(D.Puddle), float(1.24), float(1.08))).add(0.06), along: N = select(isLine, d1.z.add(d0.w).add(0.06), grow);
       const p: N = d0.xyz.add(vec3(d1.x, 0, d1.y).mul(corner.z.mul(along))).add(vec3(d1.y, 0, d1.x.negate()).mul(corner.x.mul(grow))).toVar();
       p.y.addAssign(0.02);
@@ -232,6 +234,23 @@ export class Decals {
       }).ElseIf(kind.lessThan(12.5), () => { // Dark
         const g: N = saturate(rn.oneMinus());
         a.assign(ramp(0, 0.6, g).mul(cover));
+      }).ElseIf(kind.greaterThan(15.5), () => { // Mark
+        const s: N = max(abs(lx).add(abs(lz)), 1e-4), k: N = lz.div(s);
+        const turn: N = select(lx.greaterThanEqual(0), k.oneMinus().mul(0.25), k.mul(0.25).add(0.75)).toVar();
+        // A diamond's corner is not a circle's: bend it back, so that the points stand evenly.
+        const q4: N = fract(turn.mul(4)).sub(0.5).toVar(), even: N = turn.add(q4.mul(q4.mul(q4).sub(0.25)).mul(-0.241)).toVar();
+        const cell: N = fract(even.add(t).mul(len)).sub(0.5).toVar(), out: N = dist.sub(R.mul(0.78)).toVar(), tall: N = R.mul(0.2).toVar();
+        const up: N = saturate(out.div(max(tall, 1e-3))).toVar(), side: N = abs(cell).mul(R.mul(4.9)).div(max(len, 1)).toVar();
+        const point: N = ramp(0.012, -0.012, side.sub(up.oneMinus().mul(tall).mul(0.3))).mul(ramp(-0.01, 0.01, out)).mul(ramp(1, 0.92, up)).toVar();
+        const line: N = ramp(0.03, 0.01, abs(out)).toVar(), haze: N = ramp(R.mul(0.3), 0, abs(out)).mul(0.1);
+        rgb.assign(base.mul(line.mul(0.55).add(point.mul(0.9)).add(haze).add(ramp(1, 0.2, rn).mul(0.05).mul(v3.z))));
+        a.assign(max(max(line, point).mul(0.75), ramp(0.16, 0.05, abs(out)).mul(0.5)).mul(cover));
+      }).ElseIf(kind.greaterThan(14.5), () => { // Window
+        const u: N = lx.div(R).toVar(), w: N = lz.div(max(len, 1e-3)).toVar(), blur: N = mix(0.4, 0.09, t).toVar();
+        const frame: N = ramp(1, blur.oneMinus(), abs(u)).mul(ramp(1, blur.oneMinus(), abs(w))).toVar();
+        const bars: N = ramp(0.03, blur.mul(0.6).add(0.05), abs(u)).mul(ramp(0.03, blur.mul(0.6).add(0.05), abs(w))).mul(0.8).add(0.2);
+        rgb.assign(base.mul(frame.mul(bars)).mul(n.x.mul(0.4).add(0.8)));
+        a.assign(frame.mul(cover));
       }).ElseIf(kind.greaterThan(13.5), () => { // Life
         const share: N = lz.div(max(abs(lx).add(abs(lz)), 1e-4)).oneMinus().mul(0.5).toVar(), away: N = abs(dist.sub(R.mul(0.92))).toVar();
         const lit: N = ramp(t.add(0.004), t.sub(0.004), share).toVar(), was: N = ramp(v3.z.add(0.004), v3.z.sub(0.004), share).mul(lit.oneMinus()).toVar();

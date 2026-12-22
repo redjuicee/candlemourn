@@ -1,5 +1,7 @@
 import { Color } from 'three/webgpu';
-import { lerp } from '../core/math.ts';
+import { Ev, type EventReader } from '../core/events.ts';
+import { damp, lerp, smooth } from '../core/math.ts';
+import { Condition } from '../game/data/nights.ts';
 import type { Game } from '../game/game.ts';
 import { Transform } from '../game/components.ts';
 import type { Pipeline } from './pipeline.ts';
@@ -21,13 +23,34 @@ const CLEAR = 0.7;
 /** How warm the middle of the picture glows on the sill, and how much of the light goes out of everything meanwhile: the cut happens in the dark of the doorway, not in a white flash. */
 const GLOW = 0.075, DARK = 0.82;
 
+/**
+ * Two of the notices change the air itself (docs/NIGHTS.md, 3). No moon: the holes in the vault stay dark and the night gives half of what it did, so that
+ * only what burns is seen. Fog: grey, thick and a little lighter, open round the hero and shut from `from` metres on.
+ */
+interface Weather { moon: number; night: number; density: number; haze: number; wall: number; from: number; fog: Color; saturation: number; vignette: number; exposure: number }
+const CLEAR_NIGHT: Weather = { moon: 1, night: 1, density: 1, haze: 1, wall: 0, from: 7, fog: new Color(1, 1, 1), saturation: 1, vignette: 0, exposure: 1 };
+const NO_MOON: Weather = { moon: 0, night: 0.4, density: 0.8, haze: 0.85, wall: 0, from: 7, fog: new Color(0.5, 0.42, 0.42), saturation: 1, vignette: 0.12, exposure: 1.04 };
+const FOG: Weather = { moon: 0.4, night: 0.8, density: 1.25, haze: 1.15, wall: 11, from: 4.2, fog: new Color(1.9, 1.5, 1.12), saturation: 0.8, vignette: 0, exposure: 1 };
+/** How long the light sinks when a stub of candle has burned down, and how long it takes to come up on the next stair of a sitting. */
+const DIP = 2.6, COMES_UP = 3;
+
 /** Going through a door: the wash, the cut of the camera, and the change of weather. Nothing here compiles or uploads anything. */
 export class Mood {
   private home: boolean | null = null;
   private wash = 0;
+  private weather = CLEAR_NIGHT; private news: EventReader | null = null; private world: Game['world'] | null = null;
+  /** The light of the moon as it was made; seconds since a stub burned down and since she stepped on to a further stair, far beyond their time when neither is so. */
+  private readonly moon = new Color(); private known = false; private readonly since = new Float32Array([99, 99, 1]);
 
   /** Before the camera moves. */
   before(g: Game, rig: CameraRig, dt: number) {
+    if (g.world !== this.world || !this.news) { this.world = g.world; this.news = g.events.reader(); this.since[0] = 99; this.since[1] = g.run.depth > 0 && g.level.seconds < 1 ? 0 : 99; } // alloc-ok: once a night
+    const c = g.run.notice ? g.run.notice.condition : -1, t = this.since, r0 = this.news;
+    this.weather = g.home.inside ? CLEAR_NIGHT : c === Condition.noMoon ? NO_MOON : c === Condition.fog ? FOG : CLEAR_NIGHT;
+    while (r0.next()) if (g.events.type[r0.i] === Ev.Stub) t[0] = 0;
+    t[0] = t[0]! + dt; t[1] = t[1]! + dt;
+    // Down quickly, and slowly up again.
+    t[2] = damp(t[2]!, t[0]! < 0.9 ? 0.42 : 1, t[0]! < 0.9 ? 6 : 2.2, dt);
     const { inside, passing } = g.home, came = inside && this.home !== true;
     if (inside !== this.home) {
       const first = this.home === null;
@@ -44,11 +67,13 @@ export class Mood {
   }
   /** After everybody else has set what they set. */
   after(pipeline: Pipeline, sky: Sky, rig: CameraRig, calm = false) {
-    const l = this.home ? HOUSE : ABBEY, w = this.wash;
-    pipeline.fogTint.value.copy(l.fog); pipeline.fogDensity.value = l.density; pipeline.fogLightStrength.value = l.haze;
-    pipeline.saturation.value = l.saturation; pipeline.vignette.value = l.vignette;
-    const over = w * w * (3 - 2 * w);
-    pipeline.exposure.value = l.exposure * (1 - DARK * over); pipeline.wash.value = calm ? 0 : over * GLOW;
-    sky.tint.value.copy(l.tint); sky.night.value *= l.night; rig.closer = l.near;
+    const l = this.home ? HOUSE : ABBEY, w = this.wash, a = this.weather, moon = sky.color.value as Color;
+    if (!this.known) { this.known = true; this.moon.copy(moon); }
+    moon.copy(this.moon).multiplyScalar(a.moon);
+    (pipeline.fogTint.value as Color).copy(l.fog).multiply(a.fog); pipeline.fogDensity.value = l.density * a.density; pipeline.fogLightStrength.value = l.haze * a.haze; pipeline.fogWall.value = a.wall; pipeline.fogFrom.value = a.from;
+    pipeline.saturation.value = l.saturation * a.saturation; pipeline.vignette.value = l.vignette + a.vignette;
+    const over = w * w * (3 - 2 * w), up = 0.18 + 0.82 * smooth(0, COMES_UP, this.since[1]!);
+    pipeline.exposure.value = l.exposure * a.exposure * (1 - DARK * over) * up * (this.since[0]! < DIP * 2 ? this.since[2]! : 1); pipeline.wash.value = calm ? 0 : over * GLOW;
+    sky.tint.value.copy(l.tint); sky.night.value *= l.night * a.night; rig.closer = l.near;
   }
 }

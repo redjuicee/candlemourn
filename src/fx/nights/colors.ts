@@ -1,0 +1,29 @@
+import type { Rgb } from '../palette.ts';
+
+/** What burns on the dishes. Everybody's: what fills her up, what happens by itself, what waits for the right moment. */
+export const GENTLE: readonly Rgb[] = [[2.3, 1.2, 0.36], [2.1, 0.85, 0.72], [1.35, 1.15, 1.75]];
+/** And each class's own, by ClassId: madder, verdigris, moss, honey, white. */
+export const OWN_LIGHT: readonly Rgb[] = [[2.7, 0.42, 0.26], [0.5, 1.95, 1.25], [1.05, 1.85, 0.4], [2.1, 1.55, 0.26], [1.1, 1.4, 1.95]];
+/** Her coat on the chair, by ClassId. */
+export const COATS: readonly Rgb[] = [[0.34, 0.05, 0.045], [0.07, 0.24, 0.2], [0.14, 0.19, 0.07], [0.42, 0.29, 0.1], [0.5, 0.5, 0.48]];
+export const STUB: Rgb = [0.72, 0.62, 0.44];
+
+/** Kindnesses: hearth and lamp light, paler than a warning. Only the milk is cold. */
+export const HERS: Rgb = [2.1, 1.35, 0.58], PALE_GOLD: Rgb = [1.9, 1.6, 0.95], MILK: Rgb = [0.75, 0.92, 1.1], NETTLE: Rgb = [0.85, 1.6, 0.35], DOG: Rgb = [0.5, 0.95, 1.5], WINDOW: Rgb = [1.9, 1.3, 0.62];
+
+/** The crown of each trait, in the order of TRAIT_IDS. None is the orange of a warning. */
+export const CROWNS: readonly Rgb[] = [
+  [1.4, 1.35, 1.1], // none
+  [1.25, 1.35, 1.5], // plates: pewter white
+  [1.3, 0.75, 2.1], // twice: lilac
+  [2.3, 0.16, 0.05], // stove: the red of a hob
+  [0.3, 0.95, 2.4], // cold: blue
+  [0.55, 1.35, 0.42], // backDoor: green, from the garden
+  [2.0, 1.65, 0.75], // lookedAfter: pale gold
+  [0.4, 1.8, 1.5], // twins: two of the same sea green
+  [2.1, 0.32, 1.15], // toldNot: beetroot
+  [1.75, 1.85, 0.55], // late: straw
+  [0.85, 0.85, 2.3], // knewAll: evening blue
+  [0.18, 1.05, 0.75], // letGo: deep water
+  [2.6, 0.75, 0.55], // temper: coral
+];

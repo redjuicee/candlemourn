@@ -14,10 +14,11 @@ export const S = {
   /** A blob of molten wax. */ Glob: 1,
   /** A thick candle: scale x is its radius, y half its height. */ Candle: 2,
   /** A keepsake tied up in cloth and sealed: loot on the floor. */ Parcel: 3,
+  /** A plate off somebody's good service, with a rim: scale z is how thick it is. */ Plate: 4,
 } as const;
 export type S = (typeof S)[keyof typeof S];
 
-const FRAME = 48, RING = 176, TOTAL = FRAME + RING, G = 13;
+const FRAME = 72, RING = 176, TOTAL = FRAME + RING, G = 13;
 const NAMES = ['s0', 's1', 's2', 's3', 's4', 's5'] as const, F = NAMES.length * 4;
 
 /**
@@ -128,11 +129,15 @@ export class Solids {
         const wide: N = down.mul(0.16).add(1).add(run.mul(0.13).mul(cap.oneMinus())).add(ramp(0.86, 1, down).mul(0.75));
         local.assign(vec3(c.x.mul(s2.x).mul(wide), c.y.mul(s2.y).add(run.mul(0.02)).sub(step(0.5, c.y).mul(cap).mul(rr.oneMinus()).mul(0.05)), c.z.mul(s2.x).mul(wide)));
         nrm.assign(mix(vec3(p.x.div(rr), 0.12, p.z.div(rr)), vec3(0, sign(p.y), 0), cap));
-      }).Else(() => { // Parcel: a soft box, pinched where it is tied
+      }).ElseIf(kind.lessThan(4), () => { // Parcel: a soft box, pinched where it is tied
         const top: N = max(max(abs(p.x), abs(p.y)), max(abs(p.z), 0.05));
         const box: N = mix(p, p.div(top), 0.8).toVar();
         box.y.mulAssign(float(1).sub(ramp(0.35, 0, abs(p.x)).mul(0.16)).sub(ramp(0.35, 0, abs(p.z)).mul(0.12)));
         local.assign(box.mul(s2.xyz));
+      }).Else(() => { // Plate: flat, with a well in the middle and a turned-up edge
+        const far: N = sqrt(max(p.x.mul(p.x).add(p.y.mul(p.y)), 1e-6)).toVar(), lip: N = ramp(0.6, 0.8, far).toVar();
+        local.assign(vec3(p.x.mul(s2.x), p.y.mul(s2.y), p.z.mul(0.5).add(lip).mul(s2.z)));
+        nrm.assign(vec3(p.x.mul(lip).mul(-0.9), p.y.mul(lip).mul(-0.9), sign(p.z.add(0.01))));
       });
       // Turn about the axis (Rodrigues), until it has come to rest.
       const air: N = min(age, s5.y.mul(1.45)), rot: N = s5.x.add(s3.w.mul(air)).toVar();
@@ -155,7 +160,7 @@ export class Solids {
     })();
 
     const grain: N = texture(noiseTex, positionWorld.xz.add(positionWorld.yy.mul(0.7)).mul(0.9));
-    const smoothKind: N = vInfo.y.greaterThanEqual(1).and(vInfo.y.lessThan(3));
+    const smoothKind: N = vInfo.y.greaterThanEqual(1).and(vInfo.y.lessThan(3)).or(vInfo.y.greaterThanEqual(4));
     const len: N = max(sqrt(max(dot(vNormal, vNormal), 1e-6)), 1e-3);
     m.normalNode = select(smoothKind, transformNormalToView(vNormal.div(len)), normalFlat);
     m.colorNode = vCol.xyz.mul(grain.x.mul(0.5).add(0.72));

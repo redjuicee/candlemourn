@@ -19,6 +19,7 @@ export const P = {
   /** A soft column of light: base at the position, along the velocity vector. */ Beam: 5,
   /** A wet drop, lit, with a highlight. */ Drop: 6,
   /** Four-pointed flash. */ Flare: 7,
+  /** A thread of light from the position to the end of the velocity vector, slack and alive, with beads running along it. Only for `show`: h is its length, cover its slack. */ Thread: 8,
 } as const;
 export type P = (typeof P)[keyof typeof P];
 
@@ -203,7 +204,7 @@ export class Particles {
         const t: N = select(standing, float(0.3), saturate(age.div(life))).toVar();
         const pos: N = a0.xyz.toVar(), vel: N = a1.xyz.toVar();
         // Flames and beams use their vector as a direction and stay where they are.
-        const upright: N = kind.greaterThan(P.Flame - 0.5).and(kind.lessThan(P.Beam + 0.5)).toVar();
+        const upright: N = kind.greaterThan(P.Flame - 0.5).and(kind.lessThan(P.Beam + 0.5)).or(kind.greaterThan(P.Thread - 0.5)).toVar();
         If(standing.or(upright).not(), () => {
           const k: N = max(a4.z, 1e-3), fall: N = exp(k.mul(age).negate()).toVar();
           pos.addAssign(a1.xyz.mul(fall.oneMinus().div(k)));
@@ -311,6 +312,11 @@ export class Particles {
         const hi: N = ramp(0.16, 0.02, dot(q.sub(vec2(-0.32, 0.36)), q.sub(vec2(-0.32, 0.36))));
         a.assign(e);
         rgb.assign(base.mul(q.y.mul(0.3).add(0.75)).add(base.mul(hi.mul(1.6))).mul(e));
+      }).ElseIf(kind.greaterThan(7.5), () => { // Thread
+        const y: N = saturate(q.y.mul(0.56).add(0.44)).toVar(), ends: N = ramp(0, 0.05, y).mul(ramp(1, 0.95, y)).toVar();
+        const belly: N = y.mul(y.oneMinus()).mul(4), x: N = q.x.add(n.x.sub(0.5).mul(2.2).add(n.y.sub(0.5).mul(0.7)).mul(belly).mul(vCol.w)).toVar();
+        const line: N = saturate(abs(x).mul(7).oneMinus()).toVar(), glow: N = saturate(abs(x).oneMinus()).toVar(), bead: N = ramp(0.62, 0.95, n.w);
+        rgb.assign(base.mul(line.mul(line).mul(bead.mul(1.6).add(0.75)).add(glow.mul(glow).mul(glow).mul(0.16))).mul(ends));
       }).Else(() => { // Flare
         const c: N = saturate(abs(q.x).oneMinus()).mul(saturate(abs(q.y).mul(9).oneMinus())).add(saturate(abs(q.y).oneMinus()).mul(saturate(abs(q.x).mul(9).oneMinus())));
         const g: N = saturate(r2.mul(3).oneMinus());

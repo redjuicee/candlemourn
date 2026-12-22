@@ -7,7 +7,7 @@ import { damp, lerp, lerpAngle, saturate as clamp01 } from '../core/math.ts';
 import { Anim, Corpse, Fighter, Folk, Model, Motion, Transform } from '../game/components.ts';
 import { clipLength } from '../game/anim.ts';
 import { kitFor } from '../game/player/kits/index.ts';
-import { MODEL_FILES, ModelId } from '../game/ids.ts';
+import { MODEL_FILES, ModelId, Side } from '../game/ids.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
@@ -309,7 +309,7 @@ export class Characters implements Presenter {
       data[o + 1] = ax * k * s; data[o + 9] = az * k * s;
     }
     data[o + 12] = hit; data[o + 13] = Math.max(Model.dissolve[e]!, this.gone[e]!); data[o + 14] = Model.flame[e]! * this.hush; data[o + 15] = Model.seed[e]!;
-    data[o + 16] = COLD.has(Model.id[e]!) ? -1 : Model.glow[e]!; data[o + 17] = e === p ? 1 : 0;
+    data[o + 16] = COLD.has(Model.id[e]!) || (Model.id[e] === ModelId.Wickhound && Fighter.side[e] === Side.Mourner) ? -1 : Model.glow[e]!; data[o + 17] = e === p ? 1 : 0;
     // Whoever stands between the camera and the Mourner steps back into the dark a little.
     let veil = 0;
     if (e !== p && p >= 0) {

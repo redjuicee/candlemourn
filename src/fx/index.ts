@@ -12,6 +12,8 @@ import { A, Arcs, type Swing } from './arcs.ts';
 import { D, Decals } from './decals.ts';
 import { setNotHero } from './depth.ts';
 import { House } from './house.ts';
+import { Nights } from './nights/index.ts';
+import { herDog } from './nights/kind.ts';
 import { bidder } from './kits/bidder.ts';
 import type { KitFx } from './kits/kit.ts';
 import { ringer } from './kits/ringer.ts';
@@ -69,6 +71,7 @@ export class Fx implements Presenter {
   parts!: Particles; decals!: Decals; /** Over fire and smoke: warnings, and where the Mourner stands. */ over!: Decals; arcs!: Arcs; solids!: Solids; numbers!: Numbers;
   readonly lights = new FxLights();
   /** Doors, pennies, the bundle and the Late House. */ house!: House;
+  /** Dishes, kindnesses, the well-remembered, stubs of candle. */ nights!: Nights;
   private reader!: EventReader;
   private bodies!: Query; private shots!: Query; private zones!: Query; private loot!: Query;
   private frames = 0;
@@ -123,6 +126,7 @@ export class Fx implements Presenter {
     v.fxScene.add(this.decals.mesh, this.over.mesh, this.arcs.mesh, this.parts.mesh, this.numbers.mesh);
     v.scene.add(this.solids.mesh);
     this.house = new House(this);
+    this.nights = new Nights(this, v);
     this.attach(g);
   }
 
@@ -140,6 +144,7 @@ export class Fx implements Presenter {
     this.zones = g.world.query(Zone, Transform);
     this.loot = g.world.query(Loot, Transform);
     this.house.attach(g);
+    this.nights.attach(g);
     const d = g.dungeon, name = d.pieceNames.indexOf('great_candle');
     this.great = -1;
     if (name >= 0) for (let i = 0; i < d.pieces.count; i++) if (d.pieces.piece[i] === name) {
@@ -456,7 +461,7 @@ export class Fx implements Presenter {
     const r = this.reader, b = g.events, p = this.parts;
     while (r.next()) {
       const i = r.i, x = b.x[i]!, z = b.z[i]!;
-      if (this.house.event(g, i, this.px, this.py, this.pz)) continue;
+      if (this.house.event(g, i, this.px, this.py, this.pz) || this.nights.event(g, i)) continue;
       switch (b.type[i]) {
         case Ev.Hit: this.onHit(g, i); break;
         case Ev.Death: this.onDeath(g, i); break;
@@ -601,6 +606,7 @@ export class Fx implements Presenter {
           anchorTo(e, Bone.Flame, at_, alpha);
           f[0] = at[0]!; f[1] = at[1]!; f[2] = at[2]!; f[5] = 1; f[6] = seed; f[7] = (Transform.px[e]! - Transform.x[e]!) * 6; f[8] = (Transform.pz[e]! - Transform.z[e]!) * 6;
           if (model === ModelId.Osmer) this.osmer(v, g, e, at[0]!, at[1]!, at[2]!, k, burning);
+          else if (model === ModelId.Wickhound && Fighter.side[e] === Side.Mourner) herDog(this, e, x, y, z, k);
           else if (model === ModelId.Wickhound) {
             const rot = Transform.rot[e]!, s = Math.sin(rot), c = Math.cos(rot), ax = at[0]!, ay = at[1]!, az = at[2]!;
             f[3] = 0.055 * k; f[5] = 0.9;
@@ -868,6 +874,7 @@ export class Fx implements Presenter {
     this.showLoot(v, g, alpha);
     this.showWicks(v, g);
     this.house.frame(v, g, this.dt);
+    this.nights.frame(g, alpha, warm);
     this.air(v);
     parts.end(warm); decals.end(warm); this.over.end(warm); arcs.end(warm); solids.end(warm); numbers.end(warm);
     lights.sync(v.lights);
