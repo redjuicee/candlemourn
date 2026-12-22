@@ -37,6 +37,8 @@ export class NavCore {
   private readonly bucket = new Int32Array(64);
   private readonly entryNode: Int32Array; private readonly entryNext: Int32Array;
   private readonly tmp = new Float32Array(2);
+  /** Numbers on their way into a big function: handed over like this they are not boxed on the heap. */
+  private readonly ask = new Float64Array(5);
   /** Step cost to each of the eight neighbours of a node and whether it may be stood on at all, for bodies of 0.5 m. */
   private readonly walk: Uint8Array;
 
@@ -134,7 +136,13 @@ export class NavCore {
   free(x: number, z: number, radius: number) { return this.dist(x, z) >= radius - 0.03; }
 
   resolve(x: number, z: number, radius: number, out: Float32Array): boolean {
-    let moved = false;
+    const q = this.ask;
+    q[0] = x; q[1] = z; q[2] = radius;
+    return this.pushOut(out);
+  }
+  private pushOut(out: Float32Array): boolean {
+    let x = this.ask[0]!, z = this.ask[1]!, moved = false;
+    const radius = this.ask[2]!;
     for (let i = 0; i < 6; i++) {
       const d = this.dist(x, z);
       if (d >= radius - 0.002) break;
@@ -163,6 +171,12 @@ export class NavCore {
   }
   /** Walks along the line, each step as long as the free space allows. */
   lineClear(x0: number, z0: number, x1: number, z1: number, radius: number): boolean {
+    const q = this.ask;
+    q[0] = x0; q[1] = z0; q[2] = x1; q[3] = z1; q[4] = radius;
+    return this.clear();
+  }
+  private clear(): boolean {
+    const q = this.ask, x0 = q[0]!, z0 = q[1]!, x1 = q[2]!, z1 = q[3]!, radius = q[4]!;
     const dx = x1 - x0, dz = z1 - z0, len = Math.sqrt(dx * dx + dz * dz);
     if (len < 1e-5) return this.free(x0, z0, radius);
     const ux = dx / len, uz = dz / len;

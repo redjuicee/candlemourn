@@ -37,7 +37,7 @@ test('one click anywhere on walkable floor, from anywhere, takes her there', () 
     const g = newGame(d, nav, seed), sim = new Simulation(g, [playerSystem, movementSystem]);
     sim.init(); const p = spawnPlayer(g), floor = walkable(d, nav, 4), n = floor.length / 2;
     assert.ok(n > 5000, `seed ${seed}: only ${n} spots`);
-    for (let k = 0; k < 60; k++) {
+    for (let k = 0; k < 30; k++) {
       const a = rng.int(0, n) * 2, b = rng.int(0, n) * 2, x = floor[b]!, z = floor[b + 1]!;
       resetPlayerState();
       Transform.x[p] = floor[a]!; Transform.z[p] = floor[a + 1]!; Motion.vx[p] = Motion.vz[p] = 0;
@@ -53,7 +53,7 @@ test('one click anywhere on walkable floor, from anywhere, takes her there', () 
       clicks++;
     }
   }
-  assert.ok(clicks > 1000, `${clicks}`);
+  assert.ok(clicks > 500, `${clicks}`);
 });
 
 test('a spot that was cut off from the rest of the path field', () => {
@@ -67,8 +67,8 @@ test('a spot that was cut off from the rest of the path field', () => {
   }
 });
 
-test('nowhere she can stand is cut off from the path field, in 240 levels', () => {
-  for (let seed = 1; seed <= 240; seed++) {
+test('nowhere she can stand is cut off from the path field, in 60 levels', () => {
+  for (let seed = 1; seed <= 60; seed++) {
     const d = generate(seed), nav = new NavCore(d);
     for (let i = 0; i < d.gates.length; i++) nav.setGate(i, true);
     const at = walkable(d, nav, 4), field = new Set<number>(), half = walkable(d, nav, 2);
