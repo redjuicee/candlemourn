@@ -27,9 +27,12 @@ const N = {
   swipeWax: id('swipeWax'), lunge: id('lunge'), leap: id('leap'), lob: id('lob'), splat: id('splat'), slamRise: id('slamRise'), slam: id('slam'), sweepIron: id('sweepIron'),
   osmerSweep: id('osmerSweep'), osmerFloor: id('osmerFloor'), osmerRise: id('osmerRise'), osmerGasp: id('osmerGasp'), osmerReach: id('osmerReach'), osmerSnuffout: id('osmerSnuffout'), osmerSummon: id('osmerSummon'), osmerStrike: id('osmerStrike'), phase: id('phase'), murmur: id('murmur'),
   lampLit: id('lampLit'), lampOut: id('lampOut'), gate: id('gate'), chest: id('chest'), pickup: id('pickup'), levelUp: id('levelUp'), denied: id('denied'), wentOut: id('wentOut'), relit: id('relit'), greatOut: id('greatOut'), bell: id('bell'), houndBreath: id('houndBreath'),
+  penny: id('penny'), purse: id('purse'), doorOpen: id('doorOpen'), doorPass: id('doorPass'), bundleFall: id('bundleFall'), bundleGot: id('bundleGot'), footWood: id('footWood'),
 };
 const LOOT = [id('lootPlain'), id('lootKept'), id('lootCherished')];
-const UI = [id('uiHover'), id('uiClick'), id('uiOpen'), id('uiClose'), id('uiEquip'), id('denied'), id('title')];
+const UI = [id('uiHover'), id('uiClick'), id('uiOpen'), id('uiClose'), id('uiEquip'), id('denied'), id('title'), id('coins'), id('dip'), id('dipChange'), id('cupboard')];
+/** By NpcId. */
+const GREET = [-1, id('idaMurmur'), id('bessMurmur'), id('tobitMurmur'), id('maudMurmur')];
 /** By ModelId: what a blow sounds like on it, how it falls, how it notices. */
 const list = (a: Partial<Record<number, SoundName>>, other: SoundName) => Array.from({ length: 7 }, (_, i) => id(a[i] ?? other));
 const HIT = list({ [ModelId.Wickhound]: 'hitHound', [ModelId.Chandler]: 'hitCloth', [ModelId.Tollman]: 'hitIron', [ModelId.Osmer]: 'hitOsmer' }, 'hitWax');
@@ -46,7 +49,7 @@ const ROOMS: Record<Place, Air> = {
   names: { space: Space.Hall, cutoff: 600, wind: 0.55, flame: 0.14, drip: 8, wood: 22, chain: 0, sigh: 9, spit: 5, bubble: 0 },
   ninth: { space: Space.Small, cutoff: 260, wind: 0.45, flame: 0.08, drip: 14, wood: 0, chain: 0, sigh: 24, spit: 9, bubble: 0 },
   keeping: { space: Space.Vast, cutoff: 420, wind: 0.5, flame: 0.5, drip: 10, wood: 26, chain: 0, sigh: 0, spit: 1.6, bubble: 6 },
-  house: { space: Space.Small, cutoff: 300, wind: 0.25, flame: 0.5, drip: 0, wood: 9, chain: 0, sigh: 0, spit: 2.5, bubble: 0 },
+  house: { space: Space.Small, cutoff: 240, wind: 0.2, flame: 0.62, drip: 0, wood: 11, chain: 0, sigh: 0, spit: 1.8, bubble: 7 },
 };
 const SMALL = ['drip', 'wood', 'chain', 'sigh', 'spit', 'bubble'] as const, SMALL_ID = SMALL.map((n) => id(n));
 
@@ -56,23 +59,25 @@ const ENDING_MOMENTS = Object.keys(OSMER).indexOf('named');
 /** Any context can be used, so the test page can run the whole mix faster than real time. */
 export class SoundStage {
   readonly mixer: Mixer; readonly music: Music;
-  private readonly wind: GainNode; private readonly windCut: BiquadFilterNode; private readonly flame: GainNode;
+  private readonly wind: GainNode; private readonly windCut: BiquadFilterNode; private readonly flame: GainNode; private readonly rain: GainNode;
   private readonly wait = new Float32Array(SMALL.length); private place: Place | '' = ''; private n = 7;
   constructor(ctx: BaseAudioContext, bank: Bank) {
     this.mixer = new Mixer(ctx, bank); this.music = new Music(this.mixer, bank);
     const room = this.mixer.groups[Group.Room]!;
     this.wind = ctx.createGain(); this.wind.gain.value = 0; this.windCut = ctx.createBiquadFilter(); this.windCut.type = 'lowpass'; this.windCut.frequency.value = 500; this.windCut.Q.value = 0.4;
     this.flame = ctx.createGain(); this.flame.gain.value = 0;
-    this.windCut.connect(this.wind); this.wind.connect(room); this.flame.connect(room);
+    this.rain = ctx.createGain(); this.rain.gain.value = 0;
+    this.windCut.connect(this.wind); this.wind.connect(room); this.flame.connect(room); this.rain.connect(room);
     if (bank.air) { const s = ctx.createBufferSource(); s.buffer = bank.air; s.loop = true; s.connect(this.windCut); s.start(); }
     if (bank.flame) { const s = ctx.createBufferSource(); s.buffer = bank.flame; s.loop = true; s.connect(this.flame); s.start(); }
+    if (bank.rain) { const s = ctx.createBufferSource(); s.buffer = bank.rain; s.loop = true; s.connect(this.rain); s.start(); }
   }
   private random() { this.n = (Math.imul(this.n, 1664525) + 1013904223) >>> 0; return this.n / 4294967296; }
   enter(place: Place) {
     if (place === this.place) return;
     const a = ROOMS[place], now = this.mixer.ctx.currentTime, first = this.place === ''; this.place = place; this.music.place = place;
     this.mixer.space(a.space, first ? 0.1 : 1.2);
-    this.wind.gain.setTargetAtTime(a.wind * 0.8, now, first ? 1 : 0.8); this.windCut.frequency.setTargetAtTime(a.cutoff, now, 0.8); this.flame.gain.setTargetAtTime(a.flame * 0.9, now, 0.8);
+    this.wind.gain.setTargetAtTime(a.wind * 0.8, now, first ? 1 : 0.8); this.windCut.frequency.setTargetAtTime(a.cutoff, now, 0.8); this.flame.gain.setTargetAtTime(a.flame * 0.9, now, 0.8); this.rain.gain.setTargetAtTime(place === 'house' ? 0.55 : 0, now, place === 'house' ? 0.8 : 0.25);
     for (let i = 0; i < SMALL.length; i++) this.wait[i] = a[SMALL[i]!] * this.random();
   }
   /** hush 0..1 takes the air out of the room, for the end. */
@@ -219,6 +224,7 @@ export class Sound implements Presenter {
   private mood(g: Game): MusicState {
     const lv = g.level;
     if (lv.state === 'dead' || g.ps.dead) return 'dead';
+    if (g.home.inside) return 'home';
     if (lv.state === 'naming') return 'naming';
     if (lv.state === 'ended') return this.stage!.music.state === 'song' || this.stage!.music.state === 'after' ? this.stage!.music.state : 'naming';
     if (lv.boss > 0 && lv.bossPhase > 0) return lv.bossPhase === 1 ? 'boss1' : lv.bossPhase === 2 ? 'boss2' : 'boss3';
@@ -254,7 +260,7 @@ export class Sound implements Presenter {
       case Ev.Telegraph: this.warned(m, b, c, x, z, ev.w[i]!); break;
       case Ev.Step: {
         const k = a >= 0 ? Model.id[a]! : 0;
-        if (mine) m.play(this.place === 'pouring' || this.place === 'keeping' ? N.footWax : N.footStone, 1, 1, c ? 0.05 : -0.05);
+        if (mine) m.play(this.place === 'house' ? N.footWood : this.place === 'pouring' || this.place === 'keeping' ? N.footWax : N.footStone, 1, 1, c ? 0.05 : -0.05);
         else if (k === ModelId.Tollman) m.playAt(N.footHeavy, x, z); else if (k === ModelId.Osmer) m.playAt(N.footHeavy, x, z, 0.7, 0.85); else m.playAt(k === ModelId.Wickhound ? N.claws : N.footSoft, x, z, 0.8);
         break;
       }
@@ -270,6 +276,11 @@ export class Sound implements Presenter {
       case Ev.BossPhase: if (c > 0) { m.play(N.phase, 1); m.duck(0.3, 1.2); } break;
       case Ev.PlayerDead: m.play(N.wentOut, 1); m.duck(0.1, 1.5); this.heat = 0; break;
       case Ev.PlayerRespawn: m.play(N.relit, 1); break;
+      case Ev.Pennies: this.pennies(m, v); break;
+      // They open a moment after the lamp has had its say.
+      case Ev.Door: if (c === 0) m.playAt(N.doorOpen, x, z, 1, 1, m.ctx.currentTime + 0.7); else if (c === 1) { m.play(N.doorPass, 1); this.heat = 0; } else if (c === 3) m.playAt(N.gutter, x, z, 0.8); break;
+      case Ev.Bundle: if (c === 0) m.playAt(N.bundleFall, x, z); else if (c === 1) { m.play(N.bundleGot, 1); m.duck(0.5, 0.8); } else m.play(N.gutter, 1, 0.8); break;
+      case Ev.Talk: if (v > 0 && GREET[c]! >= 0) { m.playAt(GREET[c]!, x, z, 1, 1, m.ctx.currentTime + 0.12, Group.Voice); m.duck(0.6, 1.2); } break;
       case Ev.Ui: this.ui(c); break;
       case Ev.Denied: m.play(N.denied, 0.9, 1, 0, 18000, 0, Group.Ui); break;
       case Ev.Alert: m.playAt(NOTICE[a >= 0 ? Model.id[a]! : 0]!, x, z); this.heat = Math.min(1, this.heat + 0.06); break;
@@ -278,6 +289,16 @@ export class Sound implements Presenter {
         else if (type === GATE_CLOSE) m.playAt(N.gate, x, z, 1, 1.25);
     }
   }
+  /** They arrive in her pocket about when the coins on the screen do. Three are heard however many come; a purse has a sound of its own. */
+  private pennies(m: Mixer, n: number) {
+    const now = m.ctx.currentTime + 0.72;
+    if (n >= 12) { m.play(N.purse, Math.min(1, 0.6 + n / 250), 1, 0, 18000, now); return; }
+    // The more there have been just now, the quieter the next: a crowd going down is not a till.
+    this.chink = Math.min(6, Math.max(0, this.chink - (now - this.chinkAt) * 3)); this.chinkAt = now;
+    const k = 1 / (1 + this.chink * 0.35), many = Math.min(3, Math.ceil(n / 2)); this.chink += 1;
+    for (let i = 0; i < many; i++) m.play(N.penny, k * (1 - i * 0.2), 0.94 + 0.09 * ((this.chinks = (this.chinks + 1) % 5) - 1), 0, 18000, now + i * 0.075);
+  }
+  private chink = 0; private chinkAt = 0; private chinks = 0;
   /** Osmer's voice under a line of his. The band steps back while it is being read. */
   private murmur(m: Mixer, rate: number) { m.play(N.murmur, 1, rate, 0, 6000, 0, Group.Voice); m.duck(0.45, 2.6); }
   /** `lands`: seconds until the blow. */
