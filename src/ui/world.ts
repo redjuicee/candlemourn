@@ -195,7 +195,9 @@ class LootLabels {
       if (e < 0 || !g.world.isAlive(e)) { l.hide(); continue; }
       p.at(Transform.x[e]!, 0.35, Transform.z[e]!);
       let y = p.y - 26 * screen.unit;
-      if (y > screen.h - 268 * screen.unit && Math.abs(p.x - screen.w / 2) < 520 * screen.unit) y = screen.h - 268 * screen.unit;
+      // Clear of the skills, and well clear of the candle in the middle.
+      const off = Math.abs(p.x - screen.w / 2), floor = screen.h - (off < l.width * screen.unit * 0.5 + 60 * screen.unit ? 335 : 225) * screen.unit;
+      if (y > floor && off < 520 * screen.unit) y = floor;
       const x = p.x, w = l.width * screen.unit * 0.5;
       // Stack upwards out of the way of every label already placed.
       for (let guard = 0, j = 0; j < i && guard < 60; j++, guard++) {

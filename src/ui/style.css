@@ -31,7 +31,7 @@ i, em { font-style: normal; }
 
 /* ------------------------------------------------------------------ the candle and the skills */
 .hud { left: 50%; bottom: 1.6rem; width: 94rem; margin-left: -47rem; display: grid; grid-template-columns: 1fr 14.6rem 1fr; align-items: end; padding-bottom: 1.7rem; transition: opacity .6s; }
-.hud .soot { position: absolute; inset: -2rem -14rem -6rem; background: radial-gradient(50% 78% at 50% 100%, rgba(5,4,3,.86), rgba(5,4,3,.55) 45%, transparent); }
+.hud .soot { position: absolute; inset: -2rem -14rem -6rem; background: radial-gradient(50% 88% at 50% 100%, rgba(5,4,3,.94), rgba(5,4,3,.8) 52%, transparent); }
 .hud .middle { position: relative; display: grid; justify-items: center; align-self: end; }
 .hud .middle { justify-items: center; }
 .hud .middle canvas { display: block; margin: 0 -10rem -.2rem; }
@@ -51,7 +51,7 @@ i, em { font-style: normal; }
 .pour { position: absolute; inset: 0; transform: scaleY(0); transform-origin: bottom; background: linear-gradient(#f3e3b8 0, #c9b283 .35rem, #9d875d 1rem, #6e5c3e); opacity: .82; }
 .glint { position: absolute; inset: 0; opacity: 0; background: linear-gradient(transparent, #ffe9b8, transparent); }
 .left { position: absolute; inset: 1.2rem 0 0; display: grid; place-content: center; font-size: 2.7rem; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; color: #fff6df; text-shadow: 0 0 .3rem #000, 0 0 .6rem #000, 0 .1rem .1rem #000; }
-.tag { display: flex; justify-content: center; align-items: center; gap: .6rem; height: 2.4rem; margin-top: .3rem; font-size: 1.7rem; line-height: 1; font-variant-numeric: lining-nums; text-shadow: 0 0 .4rem #000, 0 0 .2rem #000; }
+.tag { display: flex; justify-content: center; align-items: center; gap: .6rem; height: 2.4rem; margin-top: .3rem; font-size: 1.7rem; line-height: 1; font-variant-numeric: lining-nums; text-shadow: 0 0 .6rem #000, 0 0 .4rem #000, 0 0 .2rem #000, 0 .1rem .1rem #000; }
 .key { color: var(--tallow); }
 .key svg { display: block; width: 1.9rem; height: 2.3rem; }
 .cost { color: #ffb45e; font-variant-numeric: lining-nums tabular-nums; }
@@ -82,7 +82,7 @@ i, em { font-style: normal; }
 .pips i.on { background: #ffb04f; box-shadow: 0 0 .5rem #ff8a2a, 0 0 0 1px #7a4514; }
 .hud .xp { position: absolute; left: 6.2rem; right: 6.2rem; bottom: 0; height: .5rem; border-radius: .3rem; background: rgba(120,105,80,.34); overflow: hidden; }
 .hud .xp i { display: block; height: 100%; background: linear-gradient(90deg, #8d7a55, #e6d4a4); transform: scaleX(0); transform-origin: left; }
-.hud .level { position: absolute; right: calc(100% - 5.2rem); bottom: -.9rem; white-space: nowrap; font-size: 1.7rem; color: var(--tallow); text-shadow: 0 0 .4rem #000, 0 0 .2rem #000; transform-origin: right; }
+.hud .level { position: absolute; right: calc(100% - 5.2rem); bottom: -.9rem; white-space: nowrap; padding: .1rem .8rem; font-size: 1.7rem; color: var(--tallow); background: radial-gradient(closest-side, rgba(5,4,3,.85), transparent); text-shadow: 0 0 .5rem #000, 0 0 .4rem #000, 0 0 .2rem #000, 0 .1rem .1rem #000; transform-origin: right; }
 
 .lamps { top: 2.2rem; right: 2.6rem; display: flex; align-items: center; gap: .2rem; padding: .6rem 1.2rem .6rem 6rem; background: linear-gradient(90deg, transparent, rgba(5,4,3,.62) 30%); font-size: 1.7rem; color: var(--bone); transition: opacity .8s; }
 .lamps svg { width: 2.8rem; height: 2.8rem; color: #82786a; }
