@@ -5,7 +5,7 @@ import type { Game } from '../../src/game/game.ts';
 import { MODEL_FILES, PLACES, Side, type Place } from '../../src/game/ids.ts';
 import { MOURNER_BAR, placeOnBar } from '../../src/game/data/skills.ts';
 import type { Bot } from './player.ts';
-import { kit } from '../../src/game/player/state.ts';
+import { kitFor } from '../../src/game/player/kits/index.ts';
 import { onScreen, viewOf } from './eyes.ts';
 
 export const SKILLS = ['Reap', 'Lance', 'Censer', 'Vigil', 'Snuff', 'Dawnfall', 'Wickstep', 'Chrism'] as const;
@@ -114,7 +114,7 @@ export class Recorder {
     }
     if (ps.chrism < this.chrism) r.chrismUsed += this.chrism - ps.chrism;
     this.chrism = ps.chrism;
-    for (let i = 0; i < SKILLS.length; i++) if (ps.unlocked[kit.bar[MOURNER_BAR.indexOf((i + 1) as 1)]!] && r.unlockedAt[SKILLS[i]!] === -1) r.unlockedAt[SKILLS[i]!] = r.seconds;
+    for (let i = 0; i < SKILLS.length; i++) if (ps.unlocked[kitFor(ps.cls).bar[MOURNER_BAR.indexOf((i + 1) as 1)]!] && r.unlockedAt[SKILLS[i]!] === -1) r.unlockedAt[SKILLS[i]!] = r.seconds;
     if (this.bossAt >= 0) {
       const b = g.world.deref(g.level.boss);
       if (b >= 0) { const hp = Health.hp[b]! / Health.max[b]!; if (hp < this.bossHp) { this.bossHp = hp; this.progress(); } r.boss.lowestHp = Math.min(r.boss.lowestHp, hp); }
