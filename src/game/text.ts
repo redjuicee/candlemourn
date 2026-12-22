@@ -911,6 +911,7 @@ export const HOUSE_UI = {
   sellPlain: 'Sell everything plain',
   sellPlainNone: 'Nothing plain in the bag',
   sellPlainSure: 'Sell # plain things? Press once more.',
+  sellPlainMany: 'Sell #? Only 12 can be bought back. Press again.',
   sellPlainOthers: 'Sell #? Some are for somebody else. Press again.',
   sureCherished: 'That one is cherished. Press once more to sell it.',
   shelfEmpty: 'Sold out until the next lamp',

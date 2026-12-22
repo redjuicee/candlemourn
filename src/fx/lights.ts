@@ -22,6 +22,9 @@ export class FxLights {
   private readonly slot = new Int32Array(CAP).fill(-1);
   private readonly sx = new Float32Array(CAP); private readonly sz = new Float32Array(CAP); private readonly sr = new Float32Array(CAP);
 
+  /** Where the hero stands, and how much lights close by hold back (0..1), so that a fight does not turn everybody in it the same orange. */
+  readonly hero = new Float32Array(3);
+
   private pick(key: number) {
     let free = -1, weakest = -1, low = Infinity;
     for (let i = 0; i < CAP; i++) {
@@ -32,6 +35,8 @@ export class FxLights {
     return free >= 0 ? free : weakest;
   }
   private set(i: number, x: number, y: number, z: number, c: Rgb, gain: number, radius: number) {
+    const h = this.hero, dx = x - h[0]!, dz = z - h[1]!, d2 = dx * dx + dz * dz;
+    if (d2 < 4) gain *= 1 - 0.55 * h[2]! * (1 - d2 * 0.25);
     this.x[i] = x; this.y[i] = y; this.z[i] = z; this.r[i] = c[0] * gain; this.g[i] = c[1] * gain; this.b[i] = c[2] * gain; this.radius[i] = radius;
   }
 

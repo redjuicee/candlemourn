@@ -45,4 +45,17 @@ export const keepsakePicture = (it: Item) => put(h('i', 'pic'), atlas?.keepsakes
 const SLOTS = ['snuffer', 'shroud', 'lantern', 'ring', 'hood', 'gloves', 'boots', 'brooch'] as const;
 /** One flat shape in the colour of the text, for empty places and small sizes. */
 export const slotMark = () => h('i', 'mark');
-export function setMark(el: HTMLElement, slot: number) { el.hidden = false; put(el, atlas?.slots[SLOTS[slot] ?? '']); }
+/** cls: whose, because each of the five holds something else. */
+export function setMark(el: HTMLElement, slot: number, cls = 0) {
+  const own = slot === 0 ? HELD[cls] : undefined; el.hidden = false;
+  el.style.maskImage = own ?? ''; el.style.maskSize = own ? '100% 100%' : '';
+  if (own) el.style.maskPosition = '0 0'; else put(el, atlas?.slots[SLOTS[slot] ?? '']);
+}
+/** By ClassId: the bell, the spade, the key and the ribboned staff, cut as plainly as the painted marks. The Mourner's snuffer is on the sheet. */
+const held = (inner: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="rotate(24 50 50)" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`)}")`, solid = 'fill="#000" stroke="none"';
+const HELD: readonly (string | undefined)[] = [undefined,
+  held(`<path d="M50 5v14" stroke-width="7"/><path ${solid} d="M50 14c17 0 24 12 26 28 1 15 5 23 13 30H11c8-7 12-15 13-30 2-16 9-28 26-28z"/><path d="M12 80h76" stroke-width="7"/><circle ${solid} cx="50" cy="91" r="7"/>`),
+  held(`<path d="M36 7h28M50 8v44"/><path ${solid} d="M27 47h46v23c0 13-11 20-23 27-12-7-23-14-23-27z"/>`),
+  held(`<circle cx="50" cy="21" r="14"/><path d="M50 36v57M53 74h17M53 89h20"/><path d="M42 44h16" stroke-width="6"/>`),
+  held(`<path d="M46 15v81"/><circle ${solid} cx="46" cy="10" r="8"/><path d="M50 25c17-3 13 13 28 11M50 27c13 4 6 19 22 27M50 29c7 9-1 20 8 34" stroke-width="6"/>`),
+];

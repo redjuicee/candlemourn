@@ -19,7 +19,7 @@ import { sexton } from './kits/sexton.ts';
 import { teller } from './kits/teller.ts';
 import { FxLights } from './lights.ts';
 import { Numbers } from './numbers.ts';
-import { BLADE, DANGER, DAWN, DUST, EMBER, WARN, HEARTH, LOW, FLAME, FLAME_HOT, HEAL, MOLTEN, WICK_B, WICK_CHANDLER, WICK_HOUND, WICK_TOLLMAN, RARITY, SOUL, WAX, type Rgb } from './palette.ts';
+import { BLADE, DANGER, DAWN, DUST, EMBER, WARN, HEARTH, LIFE, LIFE_LOW, FLAME, FLAME_HOT, HEAL, MOLTEN, WICK_B, WICK_CHANDLER, WICK_HOUND, WICK_TOLLMAN, RARITY, SOUL, WAX, type Rgb } from './palette.ts';
 import { P, Particles, rnd, spread } from './particles.ts';
 import * as R from './recipes.ts';
 import { S, Solids } from './solids.ts';
@@ -114,8 +114,8 @@ export class Fx implements Presenter {
     const noise = makeNoise(), puffs = makePuffs();
     if (v.pipeline) setNotHero(() => v.pipeline.notHero()); // the test room has no pipeline
     this.parts = new Particles(v.lights, noise, puffs);
-    this.decals = new Decals(v.lights, noise);
-    this.over = new Decals(v.lights, noise, 64, this.decals);
+    this.decals = new Decals(v.lights, noise, this.parts.hero);
+    this.over = new Decals(v.lights, noise, this.parts.hero, 64, this.decals);
     this.arcs = new Arcs(v.lights, noise);
     this.solids = new Solids(noise);
     this.numbers = new Numbers();
@@ -611,7 +611,7 @@ export class Fx implements Presenter {
       if (dead) continue;
       if (Status.burnUntil[e]! > now) {
         const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound ? 0.55 : model === ModelId.Tollman ? 1.9 : model === ModelId.Osmer ? 2.2 : 1.15) * k, wide = (model === ModelId.Tollman || model === ModelId.Osmer ? 0.5 : 0.24) * k;
-        f[3] = 0.25 * k * left; f[4] = 0.85 * k * left; f[5] = 0.6; f[7] = f[8] = 0;
+        f[3] = 0.25 * k * left; f[4] = 0.85 * k * left; f[5] = 0.6 * (e === g.player ? 1 : this.atFeet(x, z)); f[7] = f[8] = 0;
         for (let s = 0; s < 3; s++) { const side = (s - 1) * wide * 0.8 + spreadOf(seed, s) * 0.1; /* on the side the camera sees */ f[0] = x + 0.32 * k + side; f[1] = y + tall * (0.12 + 0.2 * ((s + 1) % 3)); f[2] = z + 0.32 * k - side; f[6] = (seed + s * 0.37) % 1; this.burn(P.Flame, FLAME, 0, 0.25); }
         this.owed[e] = this.owed[e]! + dt * 15 * p.share;
         while (this.owed[e]! >= 1) { this.owed[e] = this.owed[e]! - 1; p.spawn(rnd() < 0.7 ? R.fireSmall : R.ember, x + 0.2 + spread(wide), y + rnd() * tall, z + 0.2 + spread(wide), spread(0.3), 0.5, spread(0.3)); }
@@ -730,7 +730,7 @@ export class Fx implements Presenter {
         for (let s = 0; s < n; s++) {
           const h0 = (s * 0.618 + id) % 1, h1 = (s * 0.381 + id * 3) % 1, along = ((s + 0.5) / n) * len, side = (h0 - 0.5) * r * 1.1;
           f[0] = x + dx * along + dz * side; f[1] = y; f[2] = z + dz * along - dx * side;
-          const low = this.warned(f[0]!, f[2]!) ? 0.4 : 1; f[3] = 0.13 + 0.08 * h0; f[4] = (0.4 + 0.5 * h1) * k * (0.4 + 0.6 * low); f[5] = 0.85 * k * low; f[6] = h1; f[7] = 0.15 * dx; f[8] = 0.15 * dz; this.burn(P.Flame, FLAME, 0, 0.25);
+          const low = (this.warned(f[0]!, f[2]!) ? 0.4 : 1) * this.atFeet(f[0]!, f[2]!); f[3] = 0.13 + 0.08 * h0; f[4] = (0.4 + 0.5 * h1) * k * (0.4 + 0.6 * low); f[5] = 0.85 * k * low; f[6] = h1; f[7] = 0.15 * dx; f[8] = 0.15 * dz; this.burn(P.Flame, FLAME, 0, 0.25);
         }
         if (rnd() < this.dt * len * 5 * p.share) { const s = rnd() * len; if (!this.warned(x + dx * s, z + dz * s)) p.spawn(rnd() < 0.7 ? R.ember : R.smoke, x + dx * s, y + 0.3, z + dz * s, spread(0.2), 0.7, spread(0.2), 0.8); }
         this.lights.hold(e + 3001, x + dx * half, y + 0.6, z + dz * half, FLAME, 1.7 * k, 5.5, LightFlag.Flicker);
@@ -738,7 +738,7 @@ export class Fx implements Presenter {
         // Wax on the floor: spreads, burns, skins over.
         const spreadOut = smooth(0, 0.3, age), k = smooth(0, 0.8, left);
         this.decals.push(D.Puddle, x, y, z, r * (0.35 + 0.65 * spreadOut), 0, 1, 0, MOLTEN, 0.95 * k * (0.45 + 0.55 * each), 0.94 * k, t * 0.75, id);
-        for (let s = 0; s < 5; s++) { const a = id * 6 + s * 1.257 + s * s * 0.3, d = r * (0.25 + 0.5 * ((s * 0.618 + id) % 1)); f[0] = x + Math.cos(a) * d; f[1] = y; f[2] = z + Math.sin(a) * d; const low = this.warned(f[0]!, f[2]!) ? 0.4 : 1; f[3] = 0.15 * k; f[4] = (0.34 + 0.22 * ((s * 0.37 + id) % 1)) * k * spreadOut * (0.4 + 0.6 * low); f[5] = 0.8 * low; f[6] = (id + s * 0.23) % 1; f[7] = f[8] = 0; this.burn(P.Flame, FLAME, 0, 0.25); }
+        for (let s = 0; s < 5; s++) { const a = id * 6 + s * 1.257 + s * s * 0.3, d = r * (0.25 + 0.5 * ((s * 0.618 + id) % 1)); f[0] = x + Math.cos(a) * d; f[1] = y; f[2] = z + Math.sin(a) * d; const low = (this.warned(f[0]!, f[2]!) ? 0.4 : 1) * this.atFeet(f[0]!, f[2]!); f[3] = 0.15 * k; f[4] = (0.34 + 0.22 * ((s * 0.37 + id) % 1)) * k * spreadOut * (0.4 + 0.6 * low); f[5] = 0.8 * low; f[6] = (id + s * 0.23) % 1; f[7] = f[8] = 0; this.burn(P.Flame, FLAME, 0, 0.25); }
         if (rnd() < this.dt * 5 * p.share && !this.warned(x, z)) p.spawn(rnd() < 0.5 ? R.ember : R.smoke, x + spread(r * 0.6), y + 0.1, z + spread(r * 0.6), 0, 0.6, 0, 0.7);
         this.lights.hold(e + 3001, x, y + 0.5, z, MOLTEN, 0.85 * k * each, 4, LightFlag.NoShadow | LightFlag.Flicker);
       }
@@ -799,12 +799,12 @@ export class Fx implements Presenter {
       d.push(kind, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, BLACK, 0, 0.7 * on, t, i * 0.13);
       this.over.push(kind, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, WARN, show, 0, landed ? 1 : t, i * 0.13, this.alone(i));
     }
-    // In a crowd the floor under the Mourner's feet says where they are.
+    // In a crowd the floor under the hero goes dark and quiet, and everything that burns there keeps low.
     this.press = damp(this.press, g.ps.dead || g.level.state !== 'playing' ? 0 : 0.1 + 0.9 * saturate((this.close - 2) / 8), 3, dt);
-    if (this.press > 0.02) this.over.push(D.Glow, this.px, this.py, this.pz, 0.95, 0, 1, 0, HEARTH, 0.3 * this.press, 0.2 * this.press, 0, 0.37);
+    if (this.press > 0.12) this.decals.push(D.Dark, this.px, this.py, this.pz, 1.35, 0, 1, 0, BLACK, 0, 0.6 * this.press, 0);
     this.life(g);
   }
-  /** Health as an arc at her feet: gold, then ember red, and beating when there is hardly any left. */
+  /** Health as an arc at the hero's feet: cold and pale among all that fire, thick, white and beating when there is hardly any left. */
   private life(g: Game) {
     const dt = this.dt, e = g.player, on = e >= 0 && !g.ps.dead && g.level.state === 'playing' && !g.home.inside, now = e >= 0 ? saturate(Health.hp[e]! / Math.max(1, Health.max[e]!)) : 1, v = this.lifeOf;
     // The part just lost stays for a moment, then runs down to what is left.
@@ -814,9 +814,9 @@ export class Fx implements Presenter {
     const low = smooth(0.42, 0.22, now), want = on ? Math.max(now < 0.995 ? 0.75 : 0.12, this.press, low) : 0;
     v[2] = damp(v[2]!, want, 5, dt);
     if (v[2]! < 0.02 || e < 0) return;
-    const c = this.lifeColor, beat = 1 + low * 0.45 * Math.sin(this.time * 7.5), hurt = Math.max(0, 1 - (this.time - v[3]!) * 4) * 0.6;
-    for (let i = 0; i < 3; i++) c[i] = (HEARTH[i]! + (LOW[i]! - HEARTH[i]!) * low) * (beat + hurt);
-    this.over.push(D.Life, this.px, this.py, this.pz, 0.86, Math.SQRT1_2, Math.SQRT1_2, 0, c, v[2]!, v[2]!, now, 0, v[1]!);
+    const c = this.lifeColor, beat = 1 + low * 0.3 * Math.sin(this.time * 7.5), hurt = Math.max(0, 1 - (this.time - v[3]!) * 4) * 0.6;
+    for (let i = 0; i < 3; i++) c[i] = (LIFE[i]! + (LIFE_LOW[i]! - LIFE[i]!) * low) * (beat + hurt);
+    this.over.push(D.Life, this.px, this.py, this.pz, 0.86, Math.SQRT1_2, Math.SQRT1_2, low, c, v[2]!, v[2]!, now, 0, v[1]!);
   }
   /** Health now, what the arc still shows of what was lost, how clearly it is drawn, and when it last fell. */
   private readonly lifeOf = new Float64Array([1, 1, 0, -9]);
@@ -827,7 +827,18 @@ export class Fx implements Presenter {
     for (let k = 0; k < WARNINGS; k++) { if (!this.wOn[k]) continue; const dx = this.wX[k]! - this.wX[i]!, dz = this.wZ[k]! - this.wZ[i]!; if (dx * dx + dz * dz < 9) n++; }
     return n > 1 ? 1.3 / n : 1;
   }
-  /** How hard the Mourner is pressed, 0..1, from how many stand close by. */
+  /** Tells fire, sparks and lights where the hero stands and how clear of them to keep: a little always, much in a crowd. */
+  private room(g: Game) {
+    const k = g.ps.dead || g.level.state !== 'playing' || g.home.inside ? 0 : 0.3 + 0.7 * smooth(0.1, 0.8, this.press), l = this.lights.hero;
+    this.parts.hero.value.set(this.px, this.py + 0.9, this.pz, k);
+    l[0] = this.px; l[1] = this.pz; l[2] = k;
+  }
+  /** How much of a flame on the floor is left when it burns at the hero's feet. */
+  private atFeet(x: number, z: number): number {
+    const l = this.lights.hero, dx = x - l[0]!, dz = z - l[1]!, d2 = dx * dx + dz * dz;
+    return d2 > 2 ? 1 : 1 - 0.75 * l[2]! * (1 - smooth(0.25, 2, d2));
+  }
+  /** How hard the hero is pressed, 0..1, from how many stand close by. */
   private press = 0; private close = 0;
 
   private air(v: View) {
@@ -843,6 +854,7 @@ export class Fx implements Presenter {
     this.frames++;
     const warm = this.frames <= 4, t = this.time, { parts, decals, arcs, solids, numbers, lights } = this;
     parts.begin(this.dt); decals.begin(t); this.over.begin(t); arcs.begin(t); solids.begin(t); numbers.begin(t); lights.step(this.dt);
+    this.room(g);
     this.events(v, g);
     arcs.follow(g.world, alpha);
     this.showMarks(g);

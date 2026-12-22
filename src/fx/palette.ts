@@ -9,10 +9,11 @@ export const EMBER: Rgb = [3.0, 0.62, 0.07];
 export const DANGER: Rgb = [2.5, 0.24, 0.035];
 /** The lines of a warning: between ember and wax, brighter than any puddle. */
 export const WARN: Rgb = [2.9, 0.5, 0.075];
-/** The floor under the Mourner: paler than any fire. */
+/** Round a thing that is pointed at: paler than any fire. */
 export const HEARTH: Rgb = [1.5, 0.86, 0.36];
-/** Her health in the ring at her feet once there is little left. */
-export const LOW: Rgb = [2.6, 0.2, 0.05];
+/** Health in the ring at the hero's feet: cold and pale, the one colour no fire, wax or warning has. White once there is little left. */
+export const LIFE: Rgb = [0.5, 1.0, 1.3];
+export const LIFE_LOW: Rgb = [1.35, 1.75, 1.95];
 /** The wicks of the dead: tallow smokes and burns low, a hound's are pale and thin, the Chandler's is the red of the vat, the Tollman's a clear tall one. */
 export const WICK_B: Rgb = [2.3, 0.5, 0.05];
 export const WICK_HOUND: Rgb = [1.5, 1.5, 1.25];
