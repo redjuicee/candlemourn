@@ -129,7 +129,7 @@ The scale that would hit the 12.5 ms target is 0.71. After a sudden load it ends
 | S9 | Entity-component design | Simulation built on it | PASS: `src/core/ecs.ts`, 12 components |
 | S10 | glTF with meshopt or Draco | Every `.glb` lists `EXT_meshopt_compression` | NOT YET. `tools/pack.mjs` does it; no models on main |
 | S11 | KTX2 textures | Every texture is `.ktx2`; no png or jpg shipped for the world | NOT YET |
-| S12 | CC0 sources only | `ASSETS.md` against `public/` | Departure, see below |
+| S12 | CC0 sources only | `ASSETS.md` against `public/` | Changed by the owner on 2026-12-22: art is handmade. Test is now that nothing third-party is in `public/` without a line in `ASSETS.md` |
 | S13 | Every asset and licence in `ASSETS.md` | Each file under `public/` has a line | FAIL (finding 3) |
 | S14 | Ask before accounts or payment | Nothing in the repo needs either | PASS |
 
@@ -188,7 +188,7 @@ All by screenshot from a fixed set of five places, on the high tier.
 
 ## The two departures
 
-**Art made from scratch by script instead of CC0 packs.** On licences this is safer than the brief, and it helps originality. The risk is the look. The brief wants the picture of a big-budget game, and `docs/ART.md` gives characters no textures at all, only colours per vertex, for models about 130 pixels tall. Acceptable to go on with, on two conditions: the owner is told, since the brief names its sources, and the milestone 2 picture is judged against V1 to V3 honestly. If it looks like plain plastic, bring in the CC0 texture sets before more is built on it.
+**Art made from scratch by script instead of CC0 packs.** On licences this is safer than the brief, and it helps originality. The risk is the look. The brief wants the picture of a big-budget game, and `docs/ART.md` gives characters no textures at all, only colours per vertex, for models about 130 pixels tall. The owner was asked on 2026-12-22 and chose to keep it handmade, so this is settled and no longer counts against the brief. The look still has to pass: judge the milestone 2 picture against V1 to V3 honestly. If it looks like plain plastic, improve the materials before more is built on it.
 
 **Benchmark on a software renderer.** It can prove P3, P10 to P12, P14 to P18 and that the script fails when it should. It can't say anything about P1, P2 or P8, and its timings shouldn't be printed next to the target.
 
