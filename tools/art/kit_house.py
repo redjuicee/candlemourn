@@ -853,4 +853,4 @@ def pennies():
 HOUSE = [door_frame, door_light, house_floor, house_wall, house_wall_window, house_wall_low, house_corner, house_door, beam, hearth, armchair, counter, shelf_clothes, shelf_things, dipping_pot,
          cupboard, table_laid, stool, rug, hanging_lamp, firewood, coat_pegs, kettle, dress_form, bundle, pennies]
 HOUSE_LIMIT = dict(door_frame=700, door_light=400, house_floor=200, house_wall=300, house_wall_window=600, house_wall_low=250, house_corner=250, house_door=500, beam=350, hearth=1200, armchair=700, counter=900,
-                   shelf_clothes=1350, shelf_things=1300, dipping_pot=1200, cupboard=1000, table_laid=1050, stool=200, rug=400, hanging_lamp=350, firewood=700, coat_pegs=600, kettle=200, dress_form=500, bundle=520, pennies=250)
+                   shelf_clothes=1350, shelf_things=1350, dipping_pot=1200, cupboard=1000, table_laid=1050, stool=200, rug=400, hanging_lamp=350, firewood=700, coat_pegs=600, kettle=200, dress_form=500, bundle=520, pennies=250)
