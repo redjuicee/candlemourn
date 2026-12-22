@@ -36,6 +36,8 @@ const CANDLE = 0.15;
 const DYES: readonly (readonly [number, number, number])[] = [[0.95, 0.17, 0.14], [0.27, 0.50, 0.32], [0.24, 0.36, 0.74], [1.25, 0.76, 0.24], [0.60, 0.26, 0.46], [1.35, 1.32, 1.25], [0.26, 0.25, 0.28]];
 /** How much taller and brighter every small flame of a hall burns once its lamp has caught. */
 const STANDS_UP = 0.55;
+/** What a vigil lamp is worth on top of the sun. */
+const BY_DAY = 0.62;
 /** Sky.night while the candle burns. */
 const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
@@ -306,7 +308,7 @@ export class Dungeon implements Presenter {
       const s = i < lampCount ? level.lamps[i]! : level.arenaLamps[i - lampCount]!;
       this.lampLevel[i] = damp(this.lampLevel[i]!, s.lit ? 1 : s.progress * 0.3, s.lit ? 4 : 7, dt);
     }
-    for (let i = 0; i < this.lampLights.length; i++) { const l = this.lampLights[i]!; v.lights.level[l.id] = this.lampLevel[l.lamp]!; }
+    for (let i = 0; i < this.lampLights.length; i++) { const l = this.lampLights[i]!; v.lights.level[l.id] = this.lampLevel[l.lamp]! * (this.area === AreaId.Field ? BY_DAY : 1); }
     for (let i = 0; i < this.hallLights.length; i++) { const l = this.hallLights[i]!; if (level.lamps[l.lamp]!.lit) v.lights.level[l.id] = 1 + this.lampLevel[l.lamp]! * STANDS_UP; }
     for (let i = 0; i < this.doorLights.length; i++) { const l = this.doorLights[i]!; v.lights.level[l.id] = damp(v.lights.level[l.id]!, level.lampsLit >= l.after ? 1 : 0, 3, dt); }
     for (let i = 0; i < this.gateSlots.length; i++) {
