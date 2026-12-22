@@ -84,6 +84,8 @@ export const Ev = {
   TraitDone: 37,
   /** A stub of candle burned down (docs/NIGHTS.md, 4). c: how many are left */
   Stub: 38,
+  /** Another year in the trade has begun (game/trade.ts). a: she, c: which */
+  Year: 39,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

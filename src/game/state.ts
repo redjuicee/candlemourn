@@ -41,7 +41,7 @@ export const KNACKS = 16;
 export const newRun = (): RunState => ({ area: 0, notice: null, gifts: new Uint8Array(KINDNESS_COUNT), order: [], offers: [], takes: 0, offered: 0, finds: 0, treasures: 0, version: 0, depth: 0, stubs: SITTING.stubs, level: 1, xp: 0, over: false });
 
 const nothing = () => {};
-const COMMANDS = ['equip', 'drop', 'respawn', 'finishCandle', 'restart', 'nextNight', 'goDown', 'pickNotice', 'takeKindness', 'takeOff', 'buy', 'buyBack', 'sell', 'sellPlain', 'strengthen', 'change', 'stashPut', 'stashTake', 'sort', 'heard', 'leave'] as const satisfies readonly (keyof Commands)[];
+const COMMANDS = ['equip', 'drop', 'respawn', 'finishCandle', 'restart', 'nextNight', 'goDown', 'pickNotice', 'takeKindness', 'takeOff', 'buy', 'buyBack', 'sell', 'sellPlain', 'strengthen', 'change', 'stashPut', 'stashTake', 'sort', 'learn', 'forgetAll', 'heard', 'leave'] as const satisfies readonly (keyof Commands)[];
 /** A game about to begin. With a save, the night, her things and her pennies are what they were. */
 export function newGame(dungeon: DungeonData, nav: Nav, seed: number, save: Save | null = null): Game {
   const g: Game = {

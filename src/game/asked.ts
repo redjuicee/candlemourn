@@ -9,14 +9,14 @@ import { Ev } from '../core/events.ts';
 import type { Game, Item } from './game.ts';
 import { UiSound } from './ids.ts';
 
-export const Ask = { TakeOff: 1, Buy: 2, BuyBack: 3, Sell: 4, SellPlain: 5, Strengthen: 6, Change: 7, StashPut: 8, StashTake: 9, Sort: 10, Heard: 11, Equip: 12, Drop: 13 } as const;
+export const Ask = { TakeOff: 1, Buy: 2, BuyBack: 3, Sell: 4, SellPlain: 5, Strengthen: 6, Change: 7, StashPut: 8, StashTake: 9, Sort: 10, Heard: 11, Equip: 12, Drop: 13, Learn: 14, Forget: 15 } as const;
 /** An answer is the sound it makes, or one of these: it can't be done; the thing or the price is not what was meant, so nothing was asked; done without a sound. */
 export const REFUSED = -1, STALE = -2, SILENT = -3;
 /** a, b, c: numbers whose meaning belongs to the request. uid: the thing meant, 0 when nobody said. price: the one that was seen, -1 when nobody said. */
 export type Answer = (g: Game, what: number, a: number, b: number, c: number, uid: number, price: number) => number;
 
 /** More than this in one step are not heard. */
-const WAITING = 32, EACH = 6, queue = new Float64Array(WAITING * EACH), by: (Answer | null)[] = new Array<Answer | null>(16).fill(null);
+const WAITING = 32, EACH = 6, queue = new Float64Array(WAITING * EACH), by: (Answer | null)[] = new Array<Answer | null>(24).fill(null);
 let waiting = 0;
 
 export function ask(what: number, a = 0, b = 0, c = 0, uid = 0, price = -1) {

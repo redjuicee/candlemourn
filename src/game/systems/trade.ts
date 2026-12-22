@@ -21,6 +21,7 @@ import { count, earn, KILL_IDS } from '../register.ts';
 import { nightsBegun } from '../save.ts';
 import { putSold, takeSold } from '../sold.ts';
 import type { ItemBase } from '../text.ts';
+import { forgetAll, learn } from '../trade.ts';
 import { levelOf } from './loot.ts';
 import { candleOut } from './notices.ts';
 
@@ -194,6 +195,8 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
     case Ask.Sort:
       if (a === Where.Bag) ps.bag.sort(order); else if (a === Where.Stash && who === NpcId.Ida) ps.stash.sort(order); else return REFUSED;
       return UiSound.Click;
+    case Ask.Learn: return learn(g, a) ? UiSound.Strengthen : REFUSED;
+    case Ask.Forget: return forgetAll(g) ? UiSound.Change : REFUSED;
     case Ask.Heard:
       if (who !== NpcId.Ida || home.told >= nightsBegun(home)) return REFUSED;
       home.told++; home.saveVersion++;
@@ -208,7 +211,7 @@ export const tradeSystem: System = {
     news = g.events.reader(); laidOut = 0; seenItems = g.ps.itemsVersion;
     // Her own dice, so that shopping never changes a fight.
     dice = new Rng((g.dungeon.seed ^ (g.home.night * 0x9e3779b1) ^ (g.home.tonight.lamps * 0x6a09e667)) >>> 0);
-    answers(answer, Ask.TakeOff, Ask.Buy, Ask.BuyBack, Ask.Sell, Ask.SellPlain, Ask.Strengthen, Ask.Change, Ask.StashPut, Ask.StashTake, Ask.Sort, Ask.Heard);
+    answers(answer, Ask.TakeOff, Ask.Buy, Ask.BuyBack, Ask.Sell, Ask.SellPlain, Ask.Strengthen, Ask.Change, Ask.StashPut, Ask.StashTake, Ask.Sort, Ask.Heard, Ask.Learn, Ask.Forget);
     const c = g.commands;
     c.takeOff = (slot, uid) => ask(Ask.TakeOff, slot, 0, 0, uid);
     c.buy = (npc, i, uid, price) => ask(Ask.Buy, npc, i, 0, uid, price);
@@ -220,6 +223,8 @@ export const tradeSystem: System = {
     c.stashPut = (i, uid) => ask(Ask.StashPut, i, 0, 0, uid);
     c.stashTake = (i, uid) => ask(Ask.StashTake, i, 0, 0, uid);
     c.sort = (where) => ask(Ask.Sort, where);
+    c.learn = (i) => ask(Ask.Learn, i);
+    c.forgetAll = () => ask(Ask.Forget);
     c.heard = () => ask(Ask.Heard);
     // A saved shelf stays as it was, so that starting again is no way to look at another one.
     if (g.home.shelf.every((s) => s.length === 0)) restock(g);

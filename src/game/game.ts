@@ -185,6 +185,8 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   stashPut(bagIndex: number, uid?: number): void; stashTake(index: number, uid?: number): void;
   /** Sorts bag or stash by slot, then by score. */
   sort(where: Where): void;
+  /** One more step of a knack (game/trade.ts), by its place in knacksOf(cls); and all points back, from Maud, for forgetPrice(g) pennies. */
+  learn(i: number): void; forgetAll(): void;
   /** Ida has said all of tonight's lines. */
   heard(): void;
   /** Stop talking. */
