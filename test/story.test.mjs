@@ -41,10 +41,57 @@ test('the finished: enough, no duplicates, nobody alone in a tie', () => {
 test('flavour lines, items and effects are all different', () => {
   const all = [...T.ITEMS, ...T.CHERISHED];
   for (const key of ['id', 'name', 'flavour']) assert.equal(new Set(all.map((i) => i[key])).size, all.length, key);
-  assert.equal(new Set(T.CHERISHED.map((c) => c.effect)).size, 12);
-  for (const slot of ['snuffer', 'shroud', 'lantern', 'ring']) {
+  assert.equal(new Set(T.CHERISHED.map((c) => c.effect)).size, 20);
+  assert.equal(new Set(T.CHERISHED.map((c) => c.effectText)).size, 20);
+  assert.equal(T.ITEMS.length, 28 + 24);
+  for (const slot of ['snuffer', 'shroud', 'lantern', 'ring', 'hood', 'gloves', 'boots', 'brooch']) {
     assert.ok(T.ITEMS.filter((i) => i.slot === slot).length >= 6, slot);
+    assert.ok(T.CHERISHED.filter((i) => i.slot === slot).length >= 2, slot);
   }
+  for (const slot of ['hood', 'gloves', 'boots', 'brooch']) {
+    assert.equal(T.ITEMS.filter((i) => i.slot === slot).length, 6, slot);
+    assert.equal(T.CHERISHED.filter((i) => i.slot === slot).length, 2, slot);
+  }
+  for (const i of all) assert.ok(i.name.length <= 30, i.name);
+});
+
+test('the people of the Late House: enough to say, nobody repeats anybody', () => {
+  const said = [...strings(T.NPC_LINES)].map(([, s]) => s).concat(T.IDA_EVENINGS.flat().map((l) => l.line));
+  assert.deepEqual(said.filter((s, i) => said.indexOf(s) !== i), []);
+  assert.deepEqual(T.NPC_KEYS, Object.keys(T.NPC_LINES));
+  const needs = { ida: ['stashed', 'taken', 'full', 'bagFull'], bess: ['bought', 'sold', 'tooPoor', 'bagFull'], tobit: ['bought', 'sold', 'tooPoor', 'bagFull'], maud: ['strengthened', 'changed', 'tooPoor', 'full'] };
+  for (const [who, moments] of Object.entries(needs)) {
+    const l = T.NPC_LINES[who];
+    assert.equal(l.greet.length, 8, who);
+    for (const m of ['again', 'idle', 'bye']) assert.ok(l[m].length >= 3, `${who} ${m}`);
+    for (const m of moments) assert.ok(l[m].length >= 2, `${who} ${m}`);
+  }
+  assert.equal(T.npcGreeting(3, 2, true, 0), T.NPC_LINES.tobit.greet[1]);
+  assert.ok(T.NPC_LINES.tobit.again.includes(T.npcGreeting(3, 40, true, 7)));
+  assert.equal(T.npcLine(0, 'idle', 3), '');
+});
+
+test('six evenings by the fire, and her name is the last thing in them', () => {
+  assert.equal(T.IDA_EVENINGS.length, 6);
+  for (const e of T.IDA_EVENINGS) assert.ok(e.length >= 3 && e.length <= 6);
+  // The player is not told who she is, and does not see her name before the Mourner says it.
+  const relation = /\b(mothers?|mum|mam|ma|daughters?|parents?)\b/i;
+  for (const v of [T.NPC_LINES, T.IDA_EVENINGS, T.NPCS, T.IDA_BEFORE, T.HOUSE_UI, T.NIGHT_OPENINGS, T.HINTS]) assert.deepEqual([...strings(v)].filter(([, s]) => relation.test(s)), []);
+  const lines = T.IDA_EVENINGS.flat(), at = lines.findIndex((l) => l.line.includes('Ida'));
+  assert.equal(lines[at].by, 'you');
+  assert.ok(at >= T.IDA_EVENINGS.slice(0, 5).flat().length);
+  assert.deepEqual(lines.filter((l) => l.by === 'you').length, 1);
+  for (const who of T.NPC_KEYS) assert.deepEqual([...strings(T.NPC_LINES[who])].filter(([, s]) => /\bIda\b/.test(s)), [], who);
+  assert.equal(T.npcName(1, 5), T.IDA_BEFORE);
+  assert.equal(T.npcName(1, 6), 'Ida');
+  assert.equal(T.npcName(4, 0), 'Sister Maud');
+});
+
+test('house labels: eight places, numbers where they belong, one opening for each heavier night', () => {
+  assert.equal(T.HOUSE_UI.slots.length, 8);
+  assert.equal(T.withNumber(T.HOUSE_UI.night, 3), 'Night 3');
+  assert.equal(T.NIGHT_OPENINGS.length, 7);
+  for (const [k, v] of Object.entries(T.HOUSE_UI)) if (typeof v === 'string') assert.ok(v.length > 0 && v.split('#').length <= 2, k);
 });
 
 test('the lamp memories are word for word from the story', () => {
