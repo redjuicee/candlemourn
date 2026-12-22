@@ -88,6 +88,8 @@ export function summarise(r: Raw): Summary {
 }
 
 const f = (x: number, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : 'n/a');
+/** What was not measured comes back from the tab's store as null. */
+const pc = (x: number | null) => (x === null || !Number.isFinite(x) ? 'n/a' : `${(x * 100).toFixed(0)}%`);
 const TITLE = { pass: 'PASSED', fail: 'FAILED', invalid: 'NOT A VALID MEASUREMENT' } as const;
 
 /** The result of one tier as plain text, to be copied. */
@@ -100,7 +102,7 @@ export function report(s: Summary): string {
     ...s.notes,
     '',
     `${'card'.padEnd(16)}${s.adapter} (${s.backend})`,
-    `${'picture'.padEnd(16)}window ${s.size}, inside ${s.internal} at ${f(s.scale.min * 100, 0)} to ${f(s.scale.max * 100, 0)}% scale (average ${f(s.scale.mean * 100, 0)}%)`,
+    `${'picture'.padEnd(16)}window ${s.size}, inside ${s.internal} at ${pc(s.scale.min)} to ${pc(s.scale.max)} scale (average ${pc(s.scale.mean)})`,
     `${'screen'.padEnd(16)}${s.hz ? `${f(s.hz, 0)} Hz` : 'refresh rate unknown'}`,
     line('frame interval', s.interval), line('CPU', s.cpu), line('GPU', s.gpu),
     `${'work'.padEnd(16)}${f(s.workShare * 100)}% of frames under 16.7 ms (longer of CPU and GPU)`,
@@ -114,7 +116,7 @@ export function report(s: Summary): string {
 export function table(all: Summary[]): string {
   const rows: [string, (s: Summary) => string][] = [
     ['verdict', (s) => ({ pass: 'passed', fail: 'FAILED', invalid: 'not valid' })[s.verdict]],
-    ['inside', (s) => s.internal], ['scale', (s) => `${f(s.scale.min * 100, 0)} to ${f(s.scale.max * 100, 0)}%`],
+    ['inside', (s) => s.internal], ['scale', (s) => `${pc(s.scale.min)} to ${pc(s.scale.max)}`],
     ['interval avg', (s) => f(s.interval.avg)], ['interval p95', (s) => f(s.interval.p95)], ['interval p99', (s) => f(s.interval.p99)], ['interval worst', (s) => f(s.interval.max)],
     ['CPU p95 ms', (s) => f(s.cpu.p95)], ['GPU p95 ms', (s) => (s.gpu ? f(s.gpu.p95) : 'n/a')], ['under 16.7 ms', (s) => `${f(s.workShare * 100)}%`], ['over 33 ms', (s) => String(s.over33)],
     ['draw calls', (s) => String(s.calls)], ['triangles', (s) => `${(s.triangles / 1e6).toFixed(2)} M`], ['GPU memory', (s) => `${f(s.memoryMB, 0)} MB`], ['enemies', (s) => f(s.enemies, 0)],
