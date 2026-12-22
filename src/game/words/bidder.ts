@@ -29,3 +29,6 @@ export const BIDDER: ClassWords = {
     { id: 'wake_ring', slot: 'ring', name: "Nan Orchard's Wake Ring", flavour: 'Nobody left hers hungry, or before four.', for: 'bidder', effect: 'longFarewell', effectText: 'A guest who falls takes the nearest ones along.' },
   ],
 };
+
+/** For the note over a skill. */
+export const BIDDER_FACTS = { here: 'here now', most: 'at most', guest: 'for each guest', from: 'from each of them', all: 'whole again when all are here', taken: 'of what is meant for you', goes: 'away', come: 'come', stay: 'stay', places: 'or trade places', steps: 'steps', harder: 'harder from your guests' } as const;
