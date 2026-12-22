@@ -357,7 +357,7 @@ export class Dungeon implements Presenter {
     const W = this.wickData, hush = v.lights.hush;
     for (let i = 0, o = 0; i < this.wicks.length; i++, o += 6) {
       const w = this.wicks[i]!;
-      if (!this.inView(v, W[o]!, W[o + 2]!, 1)) continue;
+      if (!this.wickInView(v, o)) continue;
       W[o + 5] = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.after > level.lampsLit ? 0 : w.great ? this.great : w.hall >= 0 && level.lamps[w.hall]!.lit ? 1 + this.lampLevel[w.hall]! * STANDS_UP : 1;
       if (!w.great) W[o + 5] = W[o + 5]! * hush;
       this.flames.put(W, o);
@@ -388,6 +388,11 @@ export class Dungeon implements Presenter {
   private inView(v: View, x: number, z: number, margin: number) {
     const dx = x - v.focusX, dz = z - v.focusZ, right = (dx - dz) * Math.SQRT1_2, ahead = -(dx + dz) * Math.SQRT1_2, k = this.reach;
     return right > -15 * k - margin && right < 15 * k + margin && ahead > -8.5 * k - margin && ahead < 13 * k + margin;
+  }
+  /** The same for a wick, every one of them in every frame: by its place in `wickData`, so that no fraction is handed over. */
+  private wickInView(v: View, o: number) {
+    const dx = this.wickData[o]! - v.focusX, dz = this.wickData[o + 2]! - v.focusZ, right = (dx - dz) * Math.SQRT1_2, ahead = -(dx + dz) * Math.SQRT1_2, k = this.reach;
+    return right > -15 * k - 1 && right < 15 * k + 1 && ahead > -8.5 * k - 1 && ahead < 13 * k + 1;
   }
   /** Camera distance over the default one, set by the camera when zooming. */
   reach = 1;
