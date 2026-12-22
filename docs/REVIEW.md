@@ -2,7 +2,48 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. All the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that.
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. All the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that.
+
+## Pass 7: the save fixes, and the five classes on main at `72f83fb`
+
+"Run" = reproduced. "Read" = from the code only. The class code was read on `classes` at `f8079ef`; the runs marked "main" were done again on `72f83fb`, which only adds save, test and check changes to it.
+
+**In short:** no fault that loses anything or stops a night. The four new classes are over the garbage limit, and there is one small fault with test addresses. The code is tidy, and the traps from pass 6 are avoided.
+
+### A. To fix, worst first
+
+1. **Garbage is over 16 KB a frame for all four new classes** (run, main; `high`, scripted heavy fight, fully warmed up): Teller 17.7, Bidder 17.0, Ringer 16.9, Sexton 16.8. The Mourner is at 15.7 (14.9 last time). It isn't one leak: it is numbers handed on through `spawn`, `burst`, `burn` and `put` in the effects, some 4 to 6 KB, a little more for each class (the Teller's swarm most). **The cheapest cut is the round map:** 3.4 KB a frame (18.5 with it, 15.1 without, Teller, run). `ui/map.ts` draws it 30 times a second (`this.tick = 0.03`). At 15 (`0.066`), tried: Ringer 15.0, Mourner 15.1, Bidder 15.3, Sexton 16.3, Teller 17.2. So that settles three of the five. For the other two, `burn` in `fx/index.ts` is next: about 2 KB a frame for everybody.
+2. **`?class=` in the address undoes a change of coat** (run). Open `?class=ringer`, pick the Teller at the coats: the page loads again and it is the Ringer, and the save says so too. `main.ts` applies the address on every load, and `again()` in `keep.ts` only takes `fresh` out of it. Nothing is lost, and only test links do it, but such a link in the owner's hands looks like a broken coat. Fix, not tried: take `class` out in `again()` as well.
+3. **From pass 6, still open: without GPU times, one dropped frame in a hundred holds the picture at half size.** `engine/drs.ts` hasn't changed. F3 on the owner's machine shows whether it matters there (`gpu n/a`).
+4. **The test player can stand still for ever as the Bidder** (run: seed 1, average; 1 night of 40). With little health and no drink left it backs off from sleeping enemies while her guests stand beside them (`test/bot/player.ts`, "back off"). The game is fine, but a balance run would count it as a night not finished. Fix: only back off from somebody who is awake.
+5. **Two things that only look odd.** The Sexton is 0.8 to 1 m below the floor for a moment when his step under the ground is cut short (run). The Teller's hives and Queen wait, frozen, until she is up again, because her kit has no `down` (read).
+6. **Every first visit loads all five heroes:** character files 4.4 MB, against 2.7 before the classes. Picking on the spot needs them. Leave it unless loading feels slow.
+
+### B. What the lead said was fixed
+
+| Point | |
+|---|---|
+| "The same night again" | Fixed (run, main): the choice is in the save, and a reload stays on the same night |
+| `?night=` together with `?class=` | Fixed (read): the late night is made with the class in it |
+| 32 effects | Fixed: a test now fails at 33 (`classes.test.ts`). All 32 are taken |
+| Shared `hits` | Fixed: said beside `shotHit` and `waveHit` in `kit.ts`, and all five kits keep to it (read) |
+| When to raise `SAVE_VERSION` | Fixed: said where the number is |
+| Seed 37 in `nav.test.ts` | Fixed. All 445 tests pass on main |
+
+Two tests that were red here on `classes` (one had no `location`, one waited for a tab that never went in) were already put right on main when I got there.
+
+### C. Checked and holds
+
+- **Saves (run, main):** two tabs, a tab opened and closed on its title, nearly full storage, a save that can't be read, a save from a newer version. A tab that writes all the time no longer keeps the second one at the door: in after one reload.
+- **Changing who goes in (run):** on the spot, at the coats and from the title page; with the page closed in the middle; with a second tab. Nothing lost, nothing doubled. An old save reads whole, and is the same after a round through all five.
+- **40 nights by the test player** (all five, seeds 1 to 4, average and good): 39 finished, in 7 to 9 minutes, with 0 or 1 deaths. No broken numbers, health never over its most, armour back where it belongs, at most 123 bodies at once and nothing left over.
+- **Random requests:** 48,000 steps at the shops, the pot and the cupboard: nothing doubled, no broken money.
+- **Hitches (run, main):** nothing is compiled or created after loading, for any of the four new ones.
+- **Drawing (run, main):** 86 to 92 draws, 0.58 to 0.83 M triangles, 56 MB. Our own work on the processor is about 1 ms a frame in this fight, the slowest step 2 ms. The graphics card isn't measured here.
+
+### Not checked
+
+How it feels and looks on a real graphics card, by hand: that is for the play tests, now that the classes are on main.
 
 ## Pass 6: round five, main at `a7cdd9c`, and the class branch at `ef4f11a`
 
