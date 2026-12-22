@@ -95,7 +95,7 @@
 .pages .sheet .set { margin-top: 1rem; padding-top: .8rem; border-top: .1rem solid rgba(237, 195, 103, .3); }
 .pages .sheet .set .whose { color: var(--r1); font-weight: 700; }
 .pages .sheet .set .under, .pages .sheet .set .worn { color: var(--dim); font-style: italic; }
-.pages .sheet .set li { color: var(--dim); display: flex; gap: .8rem; }
+.pages .sheet .set li { color: var(--dim); display: flex; justify-content: flex-start; gap: .8rem; }
 .pages .sheet .set li i { flex: none; width: 1.4rem; font-style: normal; color: inherit; }
 .pages .sheet .set li.has { color: var(--bone); } .pages .sheet .set li.has i { color: var(--r1); }
 .pages .sheet .effect { margin-top: 1rem !important; color: var(--r2); font-weight: 700; }
