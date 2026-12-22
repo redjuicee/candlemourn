@@ -122,3 +122,14 @@ test('asked on a first visit until it is answered, and never of somebody who has
 });
 
 test('withClass is quiet about nonsense', () => { const s = newSave(0); assert.equal(withClass(s, 9), s); assert.equal(withClass(s, 0), s); assert.equal(s.others.length, CLASS_COUNT); assert.equal(s.worn.length, SLOT_COUNT); });
+
+test('the same night again stays the same night, however often it is opened, until its candle is out once more', async () => {
+  wipe(); const a = await visit(), { g } = start(null), k = keep(a, g); g.home.nightsDone = g.home.night = 3; void k; g.commands.restart(); assert.equal(reloads, 1);
+  const b = await visit(), h = start(b.load(false)).g; assert.equal(h.home.night, 3); keep(b, h); assert.equal((await visit()).load(false)!.night, 3, 'left, and come back to');
+  h.home.repeat = false; store.set(SAVE_KEY, JSON.stringify(toSave(h))); assert.equal((await visit()).load(false)!.night, 4);
+});
+test('two tabs that both go on writing: the second waits for one reload, not for the first to finish', async () => {
+  wipe(); const a = await visit(), one = start(null).g, first = keep(a, one), b = await visit(), late = new b.Keeper(start(b.load(false)).g);
+  one.ps.pennies = 20; first.now(); assert.equal(late.enter(), false, 'the page is opened again'); assert.equal(reloads, 1);
+  one.ps.pennies = 30; first.now(); assert.equal((await visit()).load(false)!.pennies, 20, 'and by then the first one has stopped');
+});

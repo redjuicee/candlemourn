@@ -81,8 +81,9 @@ export class Keeper {
   /** She goes in: from now on this tab is the one that keeps the night. If another went further since this page was opened, begin from there: false, the page is on its way. */
   enter(): boolean {
     try {
-      if (localStorage.getItem(SAVE_KEY) !== loaded) { again(true); return false; }
+      // The word first: whoever else is writing stops at it, so that what is read after this is the last of theirs.
       localStorage.setItem(TAB, this.me);
+      if (localStorage.getItem(SAVE_KEY) !== loaded) { again(true); return false; }
     } catch { this.fail(SaveTrouble.Full); }
     this.inside = true;
     this.now();
