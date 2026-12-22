@@ -143,6 +143,8 @@ class Generator {
   }
   chest(f: Frame, x: number, z: number, rot: number, place: Place) {
     this.b.add(f, 'chest', x, z, rot);
+    // The open one waits in the same place; the renderer shows whichever is true.
+    this.b.add(f, 'chest_open', x, z, rot, { solid: false });
     this.b.claim(f, x - 0.8, z - 0.8, x + 0.8, z + 0.8);
     this.chests.push(this.point(f, x, z, rot, place));
   }

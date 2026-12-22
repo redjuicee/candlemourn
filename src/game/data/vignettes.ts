@@ -8,7 +8,7 @@
  * `rot` is in degrees about y, counter-clockwise seen from above, the same as three.js rotation.y:
  * a piece at rot 0 faces +z, at rot 90 it faces +x, at rot -90 it faces -x.
  */
-import type { FinishedKind, PlaceId } from '../text';
+import type { FinishedKind, PlaceId } from '../text.ts';
 
 export type KitPiece =
   | 'floor_a' | 'floor_b' | 'floor_c' | 'floor_grate'

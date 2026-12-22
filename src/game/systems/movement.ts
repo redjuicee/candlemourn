@@ -22,6 +22,9 @@ const walked = new Float32Array(MAX_ENTITIES), foot = new Uint8Array(MAX_ENTITIE
 const out = new Float32Array(2);
 let bodies: Query;
 
+/** For whoever puts a body somewhere else by hand: it stands on level floor there, at y = 0. */
+export function onLevelFloor(e: number) { height[e] = 0; madeX[e] = 0; madeZ[e] = 0; }
+
 /** Moves everything with a Motion: walls stop and turn it, others push it aside, slowed and stunned bodies obey. */
 export const movementSystem: System = {
   name: 'movement',
