@@ -6,18 +6,16 @@ export const HEAVY_UI = {
   title: 'On the scale',
   /** By how many. */
   names: NUMBERS as readonly string[],
-  under: 'More wax, a longer night. They last longer, they hit harder, and you are paid by weight.',
   none: 'A night as it comes. Put something on, and it is heavier and pays better.',
   more: 'One more on the scale', less: 'One off the scale',
   /** By how many are to be had: what it takes to be given the next. */
   shut: ['', 'Put out a candle with one on, and there is a second.', 'Put out a candle with two on, and there is a third.', 'Put out a candle with three on, and there is a fourth.', 'Put out a candle with four on, and there is a fifth.'] as readonly string[],
 } as const;
-const share = (each: number, n: number) => `${Math.round(each * n * 100)}%`;
-const reached = (at: readonly number[], n: number) => at.filter((a) => n >= a).length;
+const share = (n: number) => `${Math.round(n * 100)}%`;
 /** What so many do to the dead, in one line. */
 export function weighs(n: number): string {
-  const more = reached(HEAVY.remembered, n), quick = reached(HEAVY.quicker, n);
-  return `The dead have ${share(HEAVY.hp, n)} more health and hit ${share(HEAVY.damage, n)} harder${more ? `, ${more === 1 ? 'one more is' : 'two more are'} well remembered` : ''}${quick ? ', and they are quicker' : ''}.`;
+  const more = HEAVY.remembered.filter((a) => n >= a).length;
+  return `The dead: ${share(HEAVY.hp[n]!)} more health, ${share(HEAVY.damage[n]!)} harder${HEAVY.quicker[n] ? ', quicker' : ''}${more ? `, ${more === 1 ? 'one' : 'two'} more well remembered` : ''}.`;
 }
 /** And what they pay. */
-export const weighsPay = (n: number) => `${share(HEAVY.pennies, n)} more pennies, ${share(HEAVY.years, n)} more years in the trade, better finds.`;
+export const weighsPay = (n: number) => `For you: ${share(HEAVY.pennies * n)} more pennies, ${share(HEAVY.years * n)} more years, better finds.`;

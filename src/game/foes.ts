@@ -23,13 +23,12 @@ export function openWeights(counts: Readonly<Record<string, number>>, candles: r
   while (n < HEAVY.most && counts[HEAVY_IDS[n]!]) n++;
   return n;
 }
-const step = (g: Game, at: readonly number[]) => { let n = 0; for (let i = 0; i < at.length; i++) if (g.run.heavy >= at[i]!) n++; return n; };
 /** How many more of the well-remembered the scale brings. */
-export const moreRemembered = (g: Game) => step(g, HEAVY.remembered);
+export const moreRemembered = (g: Game) => { const at = HEAVY.remembered; let n = 0; for (let i = 0; i < at.length; i++) if (g.run.heavy >= at[i]!) n++; return n; };
 /** What the scale has added to a blow never takes it past HEAVY.blow of her full health, so that it is not the end of her all by itself. `armor`: the share she is spared. */
 export function heavyBlow(g: Game, amount: number, full: number, armor: number): number {
   if (g.run.heavy === 0) return amount;
-  return Math.min(amount, Math.max(amount / (1 + HEAVY.damage * g.run.heavy), (full * HEAVY.blow) / Math.max(0.05, 1 - armor)));
+  return Math.min(amount, Math.max(amount / (1 + HEAVY.damage[g.run.heavy]!), (full * HEAVY.blow) / Math.max(0.05, 1 - armor)));
 }
 
 /** What the stairs of a sitting have made of the dead: `each` for every candle put out before this one. */
@@ -39,15 +38,15 @@ const deep = (g: Game, each: number) => (g.run.depth > 0 ? SITTING.first * each 
 const long = (g: Game, most: number) => 1 + most * longRoad(g.home.night);
 const thin = (g: Game) => (under(g, 'thinSkin') ? C.thinSkin.both : 1);
 /** The dead: times the health and the damage they have on the first night. */
-export const deadHealth = (g: Game, model: number) => (1 + NIGHT.hp * growth(g.home.night)) * deep(g, SITTING.each.hp) * long(g, NIGHT.long.hp) * (1 + HEAVY.hp * g.run.heavy) * (under(g, 'bigFamily') ? C.bigFamily.hp : under(g, 'outing') && isBig(model) ? C.outing.hp : 1);
-export const deadPower = (g: Game) => (1 + NIGHT.damage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * thin(g) * (1 + HEAVY.damage * g.run.heavy) * (under(g, 'bigFamily') ? C.bigFamily.damage : 1);
+export const deadHealth = (g: Game, model: number) => (1 + NIGHT.hp * growth(g.home.night)) * deep(g, SITTING.each.hp) * long(g, NIGHT.long.hp) * (1 + HEAVY.hp[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.hp : under(g, 'outing') && isBig(model) ? C.outing.hp : 1);
+export const deadPower = (g: Game) => (1 + NIGHT.damage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * thin(g) * (1 + HEAVY.damage[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.damage : 1);
 /** Whoever keeps the candle. */
-export const bossHealth = (g: Game) => (1 + NIGHT.osmerHp * growth(g.home.night)) * deep(g, SITTING.each.boss) * long(g, NIGHT.long.boss) * (1 + HEAVY.boss * g.run.heavy);
-export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * (1 + HEAVY.damage * g.run.heavy) * thin(g);
+export const bossHealth = (g: Game) => (1 + NIGHT.osmerHp * growth(g.home.night)) * deep(g, SITTING.each.boss) * long(g, NIGHT.long.boss) * (1 + HEAVY.boss[g.run.heavy]!);
+export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * (1 + HEAVY.damage[g.run.heavy]!) * thin(g);
 /** Asked at every blow: after midnight they hit harder by the minute. */
 export const lateness = (g: Game) => (under(g, 'midnight') ? 1 + Math.min(C.midnight.most, C.midnight.more * Math.max(0, (g.level.seconds - C.midnight.from) / 60)) : 1);
 /** How fast they walk and how soon they are rested. Never how long a blow is announced. */
-export const deadSpeed = (g: Game) => (under(g, 'coffee') ? C.coffee.speed : 1) * (1 + HEAVY.speed * step(g, HEAVY.quicker));
+export const deadSpeed = (g: Game) => (under(g, 'coffee') ? C.coffee.speed : 1) * (1 + HEAVY.quicker[g.run.heavy]!);
 /** Share of the usual distance from which they notice her, and how far off they still know where she is. */
 export const deadSight = (g: Game) => (under(g, 'fog') ? C.fog.sight : under(g, 'quiet') ? C.quiet.sight : 1);
 export const deadFar = (g: Game, usual: number) => (under(g, 'fog') ? Math.min(usual, C.fog.far) : usual);
