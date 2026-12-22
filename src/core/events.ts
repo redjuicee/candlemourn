@@ -64,6 +64,14 @@ export const Ev = {
   Speak: 27,
   /** a: enemy, its telegraphed attacks were interrupted and will not land: take their shapes off the floor */
   TelegraphEnd: 28,
+  /** Pennies fall and fly to her. v: how many, x/z: from where. They count at once. */
+  Pennies: 29,
+  /** c: 0 a door opens beside lamp a, 1 she steps in, 2 she steps out; x/z: the door */
+  Door: 30,
+  /** a: the person's entity, c: NpcId. She has begun to talk (v 1) or stopped (v 0) */
+  Talk: 31,
+  /** Her loose things fell (c 0), were fetched (c 1) or are gone for good (c 2); v: how many, x/z */
+  Bundle: 32,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

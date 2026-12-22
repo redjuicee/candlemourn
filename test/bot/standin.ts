@@ -176,7 +176,7 @@ export function standinSystems(): Record<'player' | 'enemies' | 'boss' | 'combat
     if (!g.rng.chance(0.15)) return;
     const e = g.world.spawn(); if (e < 0) return;
     const rarity = g.rng.chance(0.15) ? 2 : g.rng.chance(0.4) ? 1 : 0, slot = g.rng.int(0, 4);
-    items.push({ name: `Item ${items.length}`, slot, rarity, level: g.ps.level, line: '', affixes: [], effect: null, effectText: '', score: 5 + rarity * 5 + g.rng.int(0, 6) });
+    items.push({ name: `Item ${items.length}`, slot, rarity, level: g.ps.level, line: '', affixes: [], effect: null, effectText: '', score: 5 + rarity * 5 + g.rng.int(0, 6), base: '', steps: 0, changed: 0, first: [] });
     g.world.add(e, Transform); g.world.add(e, Loot); Transform.x[e] = x; Transform.z[e] = z; Loot.item[e] = items.length - 1; Loot.rarity[e] = rarity; Loot.slot[e] = slot;
     g.events.emit(Ev.LootDrop, e, -1, rarity, x, 0, z);
   };

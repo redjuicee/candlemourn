@@ -25,7 +25,7 @@ export const SONG: readonly (readonly number[])[] = [
 /** Bass under it, three bars to a line; the last bar of all turns to the major. */
 const UNDER = [[38, 33, 38], [38, 34, 36], [41, 31, 33], [34, 33, 38]] as const;
 const WALK: Record<Place, readonly number[]> = {
-  stair: [38, 38, 34, 33], well: [38, 36, 34, 36], pouring: [33, 36, 38, 31], belfry: [31, 31, 33, 34], names: [38, 41, 34, 33], ninth: [38, 38, 38, 38], keeping: [38, 34, 38, 39],
+  stair: [38, 38, 34, 33], well: [38, 36, 34, 36], pouring: [33, 36, 38, 31], belfry: [31, 31, 33, 34], names: [38, 41, 34, 33], ninth: [38, 38, 38, 38], keeping: [38, 34, 38, 39], house: [41, 36, 38, 36],
 };
 const TONES = [50, 52, 53, 55, 57, 60, 62, 64, 65] as const;
 /** Which eighths the short strokes fall on, from hardly any to all of them. */

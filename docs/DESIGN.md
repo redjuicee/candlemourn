@@ -6,6 +6,8 @@ A 10-minute vertical slice. Depth over breadth: five systems, each finished befo
 
 **Your health is flesh, your Flame is light.** The Flame resource is the fuel of your lantern. Skills burn it, and your light really shrinks as it falls: low Flame means a small dim circle, hidden enemies and less warning. Finishing the dead gives it back, but the neck of the lantern is narrow: about 7 a second goes in, and most of what a crowd offers beyond that is spilled, so light stays scarce however many there are. So the most aggressive play is also the brightest, and spending everything leaves you blind for a moment.
 
+The Late House, money, gear, the stash, dying and later nights have a page of their own: [HOME.md](HOME.md).
+
 ## 1. Movement and control
 
 - Left click or hold: walk to the pointer. On an enemy: approach and use the basic attack until it is finished. Shift: attack in place.

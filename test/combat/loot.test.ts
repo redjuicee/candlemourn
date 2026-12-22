@@ -68,8 +68,8 @@ test('clicking on it fetches it; wearing swaps; dropping leaves it until you hav
 test('a full bag leaves things where they are', () => {
   const { g, run } = arena(1, 7, []);
   for (const c of ['lanceFork', 'danceFire', 'vigilTwin', 'dawnEcho'] as const) wear(g, c);
-  for (let i = 0; i < 12; i++) g.ps.bag.push(cherishedWith(g, 'reapWave'));
-  dropLoot(g, 20, 20, 1, Rarity.Plain); run(1); assert.equal(loot(g).count, 1); assert.equal(g.ps.bag.length, 12);
+  for (let i = 0; i < g.ps.bagMax; i++) g.ps.bag.push(cherishedWith(g, 'reapWave'));
+  dropLoot(g, 20, 20, 1, Rarity.Plain); run(1); assert.equal(loot(g).count, 1); assert.equal(g.ps.bag.length, g.ps.bagMax);
 });
 
 test('worn affixes count: damage, health, armour, speed, Flame, light, cooldown', () => {

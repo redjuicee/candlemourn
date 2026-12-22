@@ -12,9 +12,9 @@
 // Shared ids
 // ---------------------------------------------------------------------------------------------
 
-export type PlaceId = 'stair' | 'well' | 'pouring' | 'belfry' | 'names' | 'ninth' | 'keeping';
+export type PlaceId = 'stair' | 'well' | 'pouring' | 'belfry' | 'names' | 'ninth' | 'keeping' | 'house';
 export type FinishedKind = 'tallowed' | 'hound' | 'chandler' | 'tollman';
-export type SlotId = 'snuffer' | 'shroud' | 'lantern' | 'ring';
+export type SlotId = 'snuffer' | 'shroud' | 'lantern' | 'ring' | 'hood' | 'gloves' | 'boots' | 'brooch';
 export type RarityId = 'plain' | 'kept' | 'cherished';
 export type SkillId = 'reap' | 'lance' | 'censer' | 'vigil' | 'snuff' | 'dawnfall' | 'wickstep' | 'chrism';
 
@@ -286,6 +286,7 @@ export const INSCRIPTIONS: Readonly<Record<PlaceId, readonly Inscription[]>> = {
     { id: 'keeping_fed', hand: 'scratched', on: 'wall', lines: ['Fed her two from the east row.', 'Fed her the east row.'] },
     { id: 'keeping_blanket', hand: 'noticed', on: 'wall', lines: ['There is a blanket round the candle.', 'It has caught fire twice, and been darned.'] },
   ],
+  house: [],
 };
 
 /**
@@ -550,6 +551,7 @@ export const PLACES: Readonly<Record<PlaceId, PlaceText>> = {
   names: { title: 'The Row of Names', under: 'every one of them, scraped off' },
   ninth: { title: 'The Ninth Stair', under: 'eight steps' },
   keeping: { title: 'The Keeping', under: 'somebody is sitting up' },
+  house: { title: 'The Late House', under: 'open late, for the late' },
 };
 
 /** Fades through over the first seconds, one line at a time. The player can already walk. */

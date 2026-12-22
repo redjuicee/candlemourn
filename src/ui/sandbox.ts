@@ -43,22 +43,22 @@ for (const [id, m] of [[SkillId.Censer, 4], [SkillId.Vigil, 12], [SkillId.Snuff,
 lv.place = place; lv.lampsLit = n('lamps', 1); lv.seconds = 641; lv.kills = 187;
 
 const statOf: [AffixId, number][] = [['damage', 12], ['fire', 9], ['health', 25], ['armour', 6], ['speed', 5], ['flameMax', 15], ['flameGain', 10], ['light', 8], ['critical', 4], ['cooldown', 7], ['chrism', 20]];
-const SLOT = { snuffer: 0, shroud: 1, lantern: 2, ring: 3 };
+const SLOT = { snuffer: 0, shroud: 1, lantern: 2, ring: 3, hood: 4, gloves: 5, boots: 6, brooch: 7 };
 const affix = (): Affix => { const [stat, v] = pick(statOf), value = Math.max(1, Math.round(v * (0.5 + rng.next()))); return { stat, value, text: AFFIXES[stat].stat.replace('#', String(value)) }; };
 function item(rarity: number): Item {
-  if (rarity === 2) { const c = pick(CHERISHED); return { name: c.name, slot: SLOT[c.slot], rarity, level: 4, line: c.flavour, affixes: [affix()], effect: c.effect, effectText: c.effectText, score: 40 + rng.next() * 20 }; }
+  if (rarity === 2) { const c = pick(CHERISHED); return { name: c.name, slot: SLOT[c.slot], rarity, level: 4, line: c.flavour, affixes: [affix()], effect: c.effect, effectText: c.effectText, score: 40 + rng.next() * 20, base: c.id, steps: 0, changed: 0, first: [] }; }
   const b = pick(ITEMS), a = rarity ? [affix(), affix()].filter((x, i, l) => l.findIndex((y) => y.stat === x.stat) === i) : [];
-  return { name: rarity ? keptName(b.name, a[0]!.stat as AffixId, a[1]?.stat as AffixId | undefined) : b.name, slot: SLOT[b.slot], rarity, level: 3, line: b.flavour, affixes: a, effect: null, effectText: '', score: rarity ? 22 + rng.next() * 20 : 8 + rng.next() * 8 };
+  return { name: rarity ? keptName(b.name, a[0]!.stat as AffixId, a[1]?.stat as AffixId | undefined) : b.name, slot: SLOT[b.slot], rarity, level: 3, line: b.flavour, affixes: a, effect: null, effectText: '', score: rarity ? 22 + rng.next() * 20 : 8 + rng.next() * 8, base: b.id, steps: 0, changed: 0, first: [] };
 }
 const floor: Item[] = [];
 shell.lootItem = (i) => floor[i];
 for (let i = 0; i < 9; i++) ps.bag.push(item(i % 4 === 0 ? 0 : i === 3 || i === 6 ? 2 : 1));
 for (let s = 0; s < 3; s++) { let it = item(1); while (it.slot !== s) it = item(1); ps.equipped[s] = it; }
-g.commands = {
-  equip(i) { const it = ps.bag[i]; if (!it) return; const was = ps.equipped[it.slot] ?? null; ps.equipped[it.slot] = it; if (was) ps.bag[i] = was; else ps.bag.splice(i, 1); ps.itemsVersion++; },
-  drop(i) { ps.bag.splice(i, 1); ps.itemsVersion++; },
+Object.assign(g.commands, {
+  equip(i: number) { const it = ps.bag[i]; if (!it) return; const was = ps.equipped[it.slot] ?? null; ps.equipped[it.slot] = it; if (was) ps.bag[i] = was; else ps.bag.splice(i, 1); ps.itemsVersion++; },
+  drop(i: number) { ps.bag.splice(i, 1); ps.itemsVersion++; },
   respawn() { ps.dead = false; lv.state = 'playing'; }, finishCandle() { lv.state = 'ended'; }, restart() { location.reload(); },
-};
+} satisfies Partial<typeof g.commands>);
 
 // ---- a picture that is dark in the way the game is dark
 const cam = new PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 200), view = document.getElementById('view') as HTMLCanvasElement;

@@ -26,7 +26,7 @@ Osmer has poured so many griefs into one candle that he can no longer tell which
 
 You are a Mourner, hired from over the hill, where the forgetting did not reach. You came to sit with one candle for one night, and found nobody in the valley who knew why they had sent for you.
 
-You are not here to bring back the light. Your trade is putting candles out. You carry a snuffer with a blade on it, because some of them struggle, and a lantern that burns what you take from the finished. You cannot remember who lit the lantern. (Nobody says it, but somebody, somewhere, is sitting up for you.)
+You are not here to bring back the light. Your trade is putting candles out. You carry a snuffer with a blade on it, because some of them struggle, and a lantern that burns what you take from the finished. You cannot remember who lit the lantern. (Nobody says it, but somebody, somewhere, is sitting up for you. Who it is: [HOME.md](HOME.md).)
 
 ## The level
 

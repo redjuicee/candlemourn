@@ -1,16 +1,16 @@
-import type { Game, LevelState, PlayerState } from './game.ts';
+import type { Commands, Game, HomeState, LevelState, PlayerState } from './game.ts';
 import type { DungeonData, Nav } from '../world/types.ts';
 import { World } from '../core/ecs.ts';
 import { EventBus } from '../core/events.ts';
 import { Rng } from '../core/math.ts';
-import { SkillId } from './ids.ts';
+import { SkillId, SLOT_COUNT } from './ids.ts';
 
 export function newPlayerState(): PlayerState {
   const n = 64;
   const s: PlayerState = {
     level: 1, xp: 0, xpNext: 60, flame: 60, flameMax: 100, chrism: 3, chrismMax: 3,
     cooldown: new Float32Array(n), cooldownMax: new Float32Array(n), cost: new Float32Array(n), unlocked: new Uint8Array(n),
-    stepCharges: 2, stepChargesMax: 2, equipped: [null, null, null, null], bag: [], bagMax: 12, itemsVersion: 0,
+    stepCharges: 2, stepChargesMax: 2, equipped: new Array<null>(SLOT_COUNT).fill(null), bag: [], bagMax: 20, stash: [], stashMax: 32, pennies: 0, itemsVersion: 0,
     lanternRadius: 9, dead: false, godMode: false,
     stats: new Float32Array(16), effects: 0, floorItems: new Array<null>(64).fill(null), breathsUsed: 0,
   };
@@ -27,12 +27,17 @@ export function newLevelState(d: DungeonData): LevelState {
   };
 }
 
+export const newHomeState = (): HomeState => ({
+  night: 1, inside: false, passing: 0, cameBy: -1, talking: 0, shelf: [[], [], [], [], []], soldBack: [], soldFor: [], bundle: null, told: 0, nightsDone: 0, best: 0, saveVersion: 0,
+});
+
 const nothing = () => {};
+const COMMANDS = ['equip', 'drop', 'respawn', 'finishCandle', 'restart', 'nextNight', 'takeOff', 'buy', 'buyBack', 'sell', 'sellPlain', 'strengthen', 'change', 'stashPut', 'stashTake', 'sort', 'leave'] as const satisfies readonly (keyof Commands)[];
 export function newGame(dungeon: DungeonData, nav: Nav, seed: number): Game {
   return {
     world: new World(), events: new EventBus(), rng: new Rng(seed), time: 0, tick: 0, dungeon, nav,
     input: { aimX: 0, aimZ: 0, hover: 0, held: 0, pressed: 0 }, player: -1,
-    ps: newPlayerState(), level: newLevelState(dungeon),
-    commands: { equip: nothing, drop: nothing, respawn: nothing, finishCandle: nothing, restart: nothing }, hitStop: 1, hitStopFor: 0,
+    ps: newPlayerState(), level: newLevelState(dungeon), home: newHomeState(),
+    commands: Object.fromEntries(COMMANDS.map((c) => [c, nothing])) as unknown as Commands, hitStop: 1, hitStopFor: 0,
   };
 }

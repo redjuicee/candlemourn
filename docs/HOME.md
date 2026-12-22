@@ -1,0 +1,94 @@
+# The Late House, money, gear and coming back
+
+One plan for everyone who builds this. Numbers start from balance's economy table (`docs/ECONOMY.md` on the `playbot` branch). Types are in `src/game/game.ts` and `src/game/ids.ts`; if code and this page disagree, the code is right and this page needs a fix.
+
+## Why there is a home
+
+*"You cannot remember who lit the lantern. Somebody, somewhere, is sitting up for you."* (LORE.md)
+
+That is where the door goes. **The Late House** is an inn over the hill, where the forgetting did not reach. It keeps mourner's hours, and it has always served the late in both senses. Its hearth is what your lantern was lit from. A lamp you light with that lantern burns with the same flame, and a flame is one thing however many wicks it stands on. So when a vigil lamp takes, a door stands open beside it, with the kitchen on the other side.
+
+**Pennies.** The dead of Sallow were laid out with pennies on their eyes. When they are finished they leave them. It is not robbing: it is what the pennies are for, to pay whoever sits up.
+
+**Nights.** Putting the candle out does not finish it for good. *It comes back. It does, the first few times.* Each night after the first is heavier. She keeps what she wears, what she carries, what is in the cupboard, and her pennies. Her level and her Flame start again, as they do every evening.
+
+### Who is there
+
+| Id | Name | Trade | In a sentence |
+| --- | --- | --- | --- |
+| `ida` | **Ida**, who sits up | the cupboard (stash) | An old woman in the chair by the hearth, with a second cup poured. She knows you. You don't know her, and she does not make a thing of it. |
+| `bess` | **Bess Harrow** | clothes: shrouds, hoods, gloves, boots, snuffers | Sews burying clothes. "They fit anybody who stands still." |
+| `tobit` | **Tobit Fenn** | small things: rings, brooches, lanterns; buys anything | A pawnbroker who never forgets a thing and never remembers a face. |
+| `maud` | **Sister Maud** | strengthening and changing (the dipping pot) | Poured candles at the Long Vigil and left the week before it went wrong. She has not decided what that makes her. |
+
+**What Ida is told, night by night** (six short beats, one each night, said once when you first come home that night; the last on night 6): she sat up for you as a child too; you went out for one night, eleven years ago; she never let the lantern's flame out in the house; *what was my name?* she asks once, lightly; and then you know it. Nobody says "mother" out loud. The Mourner did to Ida what the valley did to its dead, and mends it. That is the long story, told entirely by one person pouring tea.
+
+## The house
+
+- One room, 20 x 16 m or so, always the same, always the same way round to the camera (tall walls only on the two far sides). It is part of the level's own grid, 14 m or more clear of the abbey, so nothing loads and nobody can walk there. `DungeonData.home` says where things are.
+- **Warm, small, safe.** The opposite of the abbey: low beams, a big hearth, wool, bread, a wet coat by the door, blue night and rain in the windows. Nothing here attacks; skills do nothing but walking, talking and looking.
+- **The door** (portal): beside each vigil lamp stands a plain door frame. When the lamp takes, it opens: warm light, a slice of kitchen. Click it or walk into it: a breath of white-gold, half a second, and you are standing on the mat. From any lit lamp's door you go home; the house door takes you back **to the door you came from** (or to the first stair on a new night). Not while one of the dead is awake within 12 m, and not in the Keeping.
+- **A new night** after the first starts on the mat of the Late House, by the fire.
+- Coming home mends her fully and fills the flask. The dead lose interest and go back to what they were doing. The clock on the bill stops.
+
+## Things to wear
+
+Eight places. `Slot`: Snuffer 0, Shroud 1, Lantern 2, Ring 3, **Hood 4, Gloves 5, Boots 6, Brooch 7**. The first four keep their numbers so nothing old breaks.
+
+| Slot | Always gives | May add |
+| --- | --- | --- |
+| Hood | health (half a shroud's) | armour, light, cooldown, critical |
+| Gloves | critical (half a ring's) | damage, fire, flameGain, armour |
+| Boots | speed (small) | armour, health, cooldown, flameMax |
+| Brooch | flameGain (half) | fire, chrism, light, flameMax |
+
+- 6 new bases for each new slot (24), 8 new cherished ones, 2 for each new slot, with named effects that change play. Words in `text.ts`, pictures in the atlas.
+- An item carries `base` (its id in `text.ts`), `steps` (times strengthened, 0 to 5) and `changed` (lines changed).
+- The bag holds 20.
+
+## Money and trade (starting numbers)
+
+| What | Number |
+| --- | --- |
+| Pennies from the dead | Tallowed 2, Wickhound 3, Chandler 4, Tollman 20; chest 25; Osmer 150 |
+| She sells for | score x 0.5 |
+| She buys for | score x 5 (a kept thing about 175) |
+| Shelves | Bess 5 (snuffer, shroud, hood, gloves, boots), Tobit 3 (ring, brooch, lantern), at today's item level; new after each lamp and each night. No cherished things |
+| Bought back | the last 6 things sold, at the price paid |
+| Strengthen (Maud) | +8% of its first numbers a step, 5 steps; 90, 144, 230, 369, 590 |
+| Change one line (Maud) | choose the line, get another of the same slot; 120, and 60 more each time on the same thing |
+| Cupboard (Ida) | 32 places, free |
+| Night n | the dead +12% health and +10% damage a night, Osmer +10% / +10% and 5160 to start, item level +1 a night; stops growing at night 8 |
+
+Pennies are picked up by themselves (they fly to her), and are never lost.
+
+## Dying
+
+`DEATH` in `src/game/data/home.ts` is the one place to change it: `{ loose: 'drop', worn: 'keep', pennies: 0 }`.
+
+- Things **in the bag** fall where she dies, in one bundle. Worn things, the cupboard and the pennies are safe.
+- The bundle can be fetched once. Dying again before that loses it for good. Maps and the edge of the screen point to it.
+- Dying in the Keeping puts it at the top of the last stair, outside the door.
+
+## Saving
+
+`src/game/save.ts`, no browser code in it: `toSave(g)`, `readSave(text)`, `applySave(g, save)`. One JSON text with `v: 1`; `readSave` lifts older versions step by step, drops what it doesn't know, never throws. `src/main.ts` puts it in `localStorage` as `candlemourn.save.1` whenever `g.home.saveVersion` changes, and once more when the page is hidden. Settings have "Begin again from nothing", which asks twice.
+
+## Commands and state
+
+The interface only reads state and calls `g.commands`. Every command is checked again in the simulation (enough pennies, room in the bag, standing at the right person). Each success bumps `ps.itemsVersion`; a refusal emits `Ev.Ui` with `UiSound.Error`.
+
+`g.home.talking` is the person she stands with (`NpcId`, 0 for nobody). It is set when she clicks one of them and arrives, and cleared when she walks 2.6 m away. The matching page opens by itself, and closing it calls `commands.leave()`.
+
+## Who builds what
+
+| Branch | Owns |
+| --- | --- |
+| `b-systems` | `src/game/save.ts`, `src/game/data/{items,home}.ts`, `src/game/systems/{loot,trade}.ts`, item words' use, death bundle, nights' numbers, `test/home/**`, `docs/ECONOMY.md` |
+| `b-house` | `src/world/home.ts` and its call in `gen.ts`, `src/game/systems/home.ts` (doors, going and coming, people), `src/engine/{level,dungeon,camera,sky,lights}.ts` where the house needs it, `src/main.ts` wiring of saves and nights |
+| `b-art` | `tools/art/**`, `public/assets/{kit.glb,char/**,tex/**}`: the four people, the doors, the furniture |
+| `b-hud` | the look of the whole interface: `src/ui/look/**` (tokens, frames, buttons, tooltips), `src/ui/{hud,world,map,scenes,menu,words}.ts`, `src/ui/style.css`, the minimap |
+| `b-panels` | `src/ui/pages/**`: keepsakes, trade, dipping pot, cupboard, item sheets and comparing; `src/ui/pages/pages.css` |
+| `b-words` | `src/game/text.ts`, `docs/LORE.md`, `tools/art/icons/**`, `public/assets/icons/**`, `src/audio/**`, `src/fx/**` for doors, pennies and dipping |
+
+`src/ui/index.ts` is shared by `b-hud` and `b-panels`: small edits, and `b-hud` settles clashes.

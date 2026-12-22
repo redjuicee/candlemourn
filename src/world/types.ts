@@ -62,8 +62,13 @@ export interface DungeonData {
   inscriptions: InscriptionSpec[];
   start: PointSpec;
   boss: PointSpec;
+  /** The Late House (docs/HOME.md): in the same grid, out of reach on foot. */
+  home?: HomeSpec;
   chrism: PointSpec;
 }
+
+/** `people` by NpcId (0 unused), each facing where they look; `stand` is where she stops to talk to them. `doors` are the abbey's, one beside each vigil lamp, in the order of `lamps`. */
+export interface HomeSpec { room: number; mat: PointSpec; door: PointSpec; hearth: PointSpec; people: PointSpec[]; stand: PointSpec[]; doors: PointSpec[] }
 
 /** Main-thread view of the navigation worker (world/nav.ts). Nothing here allocates per call. */
 export interface Nav {

@@ -66,7 +66,7 @@ function makeItem(g: Game, slot: number, rarity: number, level: number): Item {
       name = keptName(base.name, first, other);
     } else name = keptName(base.name, first);
   }
-  return { name, slot, rarity, level, line: base.flavour, affixes, effect: null, effectText: '', score: scoreOf(affixes, null) }; // alloc-ok: about 15 keepsakes in a run
+  return { name, slot, rarity, level, line: base.flavour, affixes, effect: null, effectText: '', score: scoreOf(affixes, null), base: base.id, steps: 0, changed: 0, first: affixes.map((a) => a.value) }; // alloc-ok: about 15 keepsakes in a run
 }
 
 /** A cherished keepsake not yet found, one the player can use now if there is one, for a slot that does not already hold one if possible. */
@@ -92,7 +92,7 @@ function makeCherished(g: Game, level: number, sure: boolean): Item | null {
 function cherishedItem(g: Game, index: number, level: number): Item {
   const c = CHERISHED[index]!, slot = SLOTS.indexOf(c.slot), pool = SLOT_AFFIXES[slot]!;
   const affixes = [rollAffix(g, SLOT_STAT[slot]!, level), rollAffix(g, pool[g.rng.int(0, pool.length)]!, level)]; // alloc-ok: about 15 keepsakes in a run
-  return { name: c.name, slot, rarity: Rarity.Cherished, level, line: c.flavour, affixes, effect: c.effect, effectText: c.effectText, score: scoreOf(affixes, c.effect) }; // alloc-ok: about 15 keepsakes in a run
+  return { name: c.name, slot, rarity: Rarity.Cherished, level, line: c.flavour, affixes, effect: c.effect, effectText: c.effectText, score: scoreOf(affixes, c.effect), base: c.id, steps: 0, changed: 0, first: affixes.map((a) => a.value) }; // alloc-ok: about 15 keepsakes in a run
 }
 /** Makes the cherished keepsake with a given effect. For tests and for a debug key. */
 export function cherishedWith(g: Game, effect: EffectId, level = 1): Item { return cherishedItem(g, CHERISHED.findIndex((c) => c.effect === effect), level); }
