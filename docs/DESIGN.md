@@ -4,12 +4,13 @@ A 10-minute vertical slice. Depth over breadth: five systems, each finished befo
 
 ## The one idea the systems share
 
-**Your health is flesh, your Flame is light.** The Flame resource is the fuel of your lantern. Skills burn it, and your light really shrinks as it falls: low Flame means a small dim circle, hidden enemies and less warning. Finishing the dead gives it back. So the most aggressive play is also the brightest, and spending everything leaves you blind for a moment.
+**Your health is flesh, your Flame is light.** The Flame resource is the fuel of your lantern. Skills burn it, and your light really shrinks as it falls: low Flame means a small dim circle, hidden enemies and less warning. Finishing the dead gives it back, but the neck of the lantern is narrow: about 7 a second goes in, and most of what a crowd offers beyond that is spilled, so light stays scarce however many there are. So the most aggressive play is also the brightest, and spending everything leaves you blind for a moment.
 
 ## 1. Movement and control
 
 - Left click or hold: walk to the pointer. On an enemy: approach and use the basic attack until it is finished. Shift: attack in place.
 - Right click, Q, W, E, R: skills, aimed at the pointer. Space: dodge step (Wickstep). 1: Chrism (heal). Alt: show loot names. Tab or C: keepsakes. Esc: pause.
+- With the button held, the enemy she is fighting is let go when the pointer is dragged more than 2.6 m away from it: then she walks.
 - Movement answers on the same step the click arrives, with a straight-line check on the main thread, and the worker's path replaces it when it comes back.
 - Attacks can be cancelled by the dodge at any time and by movement after the hit frame. Inputs are buffered for 0.2 s.
 
@@ -17,9 +18,9 @@ A 10-minute vertical slice. Depth over breadth: five systems, each finished befo
 
 | Input | Skill | What it does | Flame |
 | --- | --- | --- | --- |
-| Left | **Reap** | Three-swing chain with the bladed snuffer: wide, wide, heavy. The third knocks back. Gives +4 Flame per enemy hit. | gives |
-| Right | **Cinder Lance** | A piercing bolt of fire; ignites. Lights the corridor as it flies. | 12 |
-| Q | **Censer** | Swing the lantern on its chain in a full circle around you, for as long as you hold it (up to 1.6 s). Pulls the light with it. | 9 + 14/s |
+| Left | **Reap** | Three-swing chain with the bladed snuffer: wide, wide, heavy. The third knocks back. Bites whole into the nearest (the third into two), 30 to 45% into the rest. Gives +4 Flame for the first one hit and +0.5 for each other. | gives |
+| Right | **Cinder Lance** | A piercing bolt of fire; ignites, and keeps 82% of its strength after each body. Lights the corridor as it flies. | 12 |
+| Q | **Censer** | Swing the lantern on its chain in a full circle around you, for as long as you hold it (up to 1.6 s). Pulls the light with it. Whole into the four nearest, half into the rest. | 9 + 14/s |
 | W | **Vigil** | Plant a candle. For 6 s it burns what stands near it, slows them and draws the weaker dead to it. | 25 |
 | E | **Snuff** | A crushing overhead blow. Finishes any non-boss enemy under 25% health outright; each finish refunds its cost and half its cooldown. | 18 |
 | R | **Dawnfall** | All remaining Flame (at least 40) goes up at once: a huge wave of light, damage by Flame spent. Your lantern then gutters. | all |
@@ -36,13 +37,13 @@ Unlocks: Reap, Cinder Lance and Wickstep from the start; Censer at level 2, Snuf
 | Chandler | ranged | Keeps its distance, lobs molten wax that leaves a burning puddle. Runs when you close in. |
 | Tollman | brute | Slow, armoured, telegraphed slam with a shockwave. Its third slam leaves it stuck for 1.5 s. |
 
-Rules: every attack over 10% of the player's health is telegraphed at least 0.5 s ahead with a shape on the floor. At most 4 melee attackers strike at the same moment; others jostle and wait. Hits flash, stagger and push. Packs notice you together.
+Rules: every attack over 10% of the player's health is telegraphed at least 0.5 s ahead with a shape on the floor. At most 4 melee attackers strike at the same moment; others jostle and wait. Hits flash, stagger and push, and the last one throws the body about half as far again, with its own short stop. Packs notice you together.
 
 **Osmer** has three phases (see LORE.md): sweeping wax waves and a grab-line; then he puts out the four arena lamps, which you relight by standing by them while adds come; then fast, desperate, exposed. Lit lamps weaken him. About 90 seconds at the expected level.
 
 ## 4. Keepsakes (loot)
 
-Four slots: Snuffer, Shroud, Lantern, Ring. Three rarities: *plain*, *kept*, *cherished*. Kept items have 1-2 affixes, cherished ones have a named effect that changes a skill (for example: Lance forks on the first enemy it kills; Wickstep's fire line lasts twice as long; Reap's third swing throws a wave). A run drops about 14 items, at least 2 cherished. Picking up by clicking or walking over; an upgrade arrow says at once whether it is better. No stash, no shop, no crafting.
+Four slots: Snuffer, Shroud, Lantern, Ring. Three rarities: *plain*, *kept*, *cherished*. Kept items have 1-2 affixes, cherished ones have a named effect that changes a skill (for example: Lance forks on the first enemy it kills; Wickstep's fire line lasts twice as long; Reap's third swing throws a wave). A run drops about 15 items, at least 2 cherished, and those two always change one of her own skills. Picking up by clicking or walking over; an upgrade arrow says at once whether it is better. No stash, no shop, no crafting.
 
 ## 5. The level
 
@@ -57,7 +58,7 @@ One dungeon, generated from a seed with a fixed sequence so the pacing always ho
 | 7.5-8 | Ninth Stair | Quiet. One pair of small shoes. A free Chrism. |
 | 8-10 | The Keeping | Osmer. |
 
-The three lamp halls hang off a hub (the Cloister Well) and may be done in any order; later ones scale up. Lamps are checkpoints: dying returns you to the last one lit, with the dead you finished still finished.
+The three lamp halls hang off a hub (the Cloister Well) and may be done in any order; later ones scale up. Lamps are checkpoints: dying returns you to the last one lit, with the dead you finished still finished. The memories come in the order the lamps are lit, whichever halls those are.
 
 ## Milestones
 

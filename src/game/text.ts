@@ -507,8 +507,8 @@ export const AFFIXES: Readonly<Record<AffixId, AffixWords>> = {
 
 /** Builds a kept item's name. Call it when the item drops, not every frame. */
 export function keptName(base: string, first: AffixId, second?: AffixId): string {
-  const name = `${AFFIXES[first].before} ${base}`;
-  return second === undefined ? name : `${name}, ${AFFIXES[second].after}`;
+  const name = `${AFFIXES[first].before} ${base}`; // alloc-ok: about 15 keepsakes in a run
+  return second === undefined ? name : `${name}, ${AFFIXES[second].after}`; // alloc-ok: about 15 keepsakes in a run
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -41,7 +41,7 @@ export const P = {
 const clean = { ...P };
 
 /** Forgets everything. For a new game and for getting up again. */
-export function resetPlayerState() { Object.assign(P, clean); }
+export function resetPlayerState() { Object.assign(P, clean); } // alloc-ok: only on a new game and on getting up again
 
 const FIRE = AFFIX_IDS.indexOf('fire'), FLAME_GAIN = AFFIX_IDS.indexOf('flameGain'), SPEED = AFFIX_IDS.indexOf('speed');
 export const fireMul = (g: Game) => 1 + g.ps.stats[FIRE]! / 100;
@@ -68,13 +68,13 @@ export function refreshStats(g: Game) {
   const { ps } = g, s = ps.stats, e = g.player;
   s.fill(0);
   ps.effects = 0;
-  for (const it of ps.equipped) {
+  for (const it of ps.equipped) { // alloc-ok: only when keepsakes or the level change
     if (!it) continue;
-    for (const a of it.affixes) { const k = AFFIX_IDS.indexOf(a.stat as (typeof AFFIX_IDS)[number]); if (k >= 0) s[k] = s[k]! + a.value; }
+    for (const a of it.affixes) { const k = AFFIX_IDS.indexOf(a.stat as (typeof AFFIX_IDS)[number]); if (k >= 0) s[k] = s[k]! + a.value; } // alloc-ok: only when keepsakes or the level change
     if (it.effect) ps.effects |= EffectBit[it.effect as keyof typeof EffectBit] ?? 0;
   }
-  AFFIX_IDS.forEach((id, k) => { const cap = STAT_CAP[id]; if (cap !== undefined) s[k] = Math.min(cap, s[k]!); });
-  const of = (id: (typeof AFFIX_IDS)[number]) => s[AFFIX_IDS.indexOf(id)]!;
+  AFFIX_IDS.forEach((id, k) => { const cap = STAT_CAP[id]; if (cap !== undefined) s[k] = Math.min(cap, s[k]!); }); // alloc-ok: only when keepsakes or the level change
+  const of = (id: (typeof AFFIX_IDS)[number]) => s[AFFIX_IDS.indexOf(id)]!; // alloc-ok: only when keepsakes or the level change
 
   ps.flameMax = FLAME.max + Math.round(of('flameMax'));
   ps.flame = Math.min(ps.flame, ps.flameMax);
@@ -84,7 +84,7 @@ export function refreshStats(g: Game) {
   c[SkillId.Wickstep] = WICKSTEP.recharge * sooner; c[SkillId.Chrism] = CHRISM.cooldown;
   ps.cost[SkillId.Lance] = LANCE.cost; ps.cost[SkillId.Censer] = CENSER.cost; ps.cost[SkillId.Vigil] = VIGIL.cost;
   ps.cost[SkillId.Snuff] = SNUFF.cost; ps.cost[SkillId.Dawnfall] = DAWNFALL.least;
-  for (const id in UNLOCK) ps.unlocked[+id] = ps.level >= UNLOCK[id]! ? 1 : 0;
+  for (const id in UNLOCK) ps.unlocked[+id] = ps.level >= UNLOCK[id]! ? 1 : 0; // alloc-ok: only when keepsakes or the level change
 
   if (e < 0) return;
   const max = PLAYER.hp + PLAYER.hpPerLevel * (ps.level - 1) + Math.round(of('health')), was = Health.max[e]!;
