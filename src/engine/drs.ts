@@ -3,6 +3,12 @@ import { clamp } from '../core/math.ts';
 
 /** Part of a frame's GPU time that does not shrink with the picture: shadows, vertices, uploads. */
 const FIXED_MS = 2;
+/**
+ * Full size is sharper than any size just under it, because nothing is stretched, so it may cost more of the frame than the rest: it is
+ * given up only above this, or a millisecond short of the refresh it has to make, and taken again once a frame at full size would stay this far under
+ * that. Each time it is lost the next try asks for more room, and forgets that over two minutes.
+ */
+const FULL_MS = 14.4, BACK = 0.8, SHY = 0.6;
 /** An answer from a frame drawn at a scale further away than this says nothing about the present one. */
 const SAME = 0.025;
 /** A frame this long was late, on any screen from 60 Hz up. */
@@ -59,6 +65,7 @@ export class DynamicResolution {
   failedAt = 2; hold = 0;
   private wait = 0;
   private sinceFail = 1e9;
+  private shy = 0;
   private sinceAnswer = 1e9;
   private over = 0;
   /** Whether the last answer was over a frame, and over it at the lowest scale. */
@@ -106,21 +113,26 @@ export class DynamicResolution {
     if (odd && this.gpuMs >= 0) return;
     this.gpuMs = this.gpuMs < 0 ? ms : ms > this.gpuMs ? this.gpuMs * 0.4 + ms * 0.6 : this.gpuMs * 0.8 + ms * 0.2;
     if (!this.enabled) return;
-    if (ms > GPU_TARGET_MS) {
+    if (ms > (this.scale >= 0.999 || this.fit(this.gpuMs, this.enough()) >= 1 ? this.full() : GPU_TARGET_MS)) {
       // Real overload is dealt with at once. A little over the target may be one odd frame, so ask twice.
       if (ms < FRAME_MS * 0.9 && ++this.over < 3) return;
       this.over = 0;
       // Loads that keep coming back (a skill on a short cooldown) hold the scale down for longer each time.
       if (this.hold <= 0) this.wait = this.sinceFail < 10 + this.wait * 2 ? Math.min(this.wait * 2, 16) : 1;
       this.hold = this.wait; this.sinceFail = 0;
+      if (this.scale > 0.93) this.shy = Math.min(1.8, this.shy + SHY);
       this.scale = clamp(this.fit(ms, GPU_TARGET_MS * 0.97), this.min, 1);
       this.gpuMs = Math.min(this.gpuMs, GPU_TARGET_MS);
       return;
     }
     this.over = 0;
-    const want = Math.min(1, this.fit(this.gpuMs, GPU_TARGET_MS * 0.95));
+    const want = this.fit(this.gpuMs, this.enough()) >= 1 ? 1 : Math.min(1, this.fit(this.gpuMs, GPU_TARGET_MS * 0.95));
     if (this.hold <= 0 && this.scale < 1 && (want > this.scale + 0.01 || want === 1)) this.scale = Math.min(1, this.scale + clamp((want - this.scale) * 0.1, 0.001, 0.006));
   }
+
+  /** The most a frame at full size may take: on a fast screen a picture that misses the second refresh waits for the third. */
+  private full() { return clamp(Math.floor(17 / this.refresh) * this.refresh - 1, GPU_TARGET_MS, FULL_MS); }
+  private enough() { return Math.max(GPU_TARGET_MS * 0.95, this.full() - BACK - this.shy); }
 
   /** The scale at which a frame that took `ms` at the present scale would take `target`. */
   private fit(ms: number, target: number) {
@@ -140,6 +152,7 @@ export class DynamicResolution {
     const cpu = this.prevCpu; this.prevCpu = cpuMs;
     this.sinceAnswer++; this.sinceFail += frameMs / 1000;
     if (frameMs > GONE_MS) { this.late = this.recent = 0; this.settle = SETTLE; this.probing = 0; return; }
+    if (this.shy > 0) this.shy -= frameMs / 120000 * SHY;
     if (this.hold > 0) this.hold -= frameMs / 1000;
     // Once it has lived with the failed scale for a while, that failure is history.
     else if (this.failedAt < 2 && this.scale >= this.failedAt - 0.01 && this.sinceFail > this.wait * 3) this.failedAt = 2;

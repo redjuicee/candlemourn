@@ -18,7 +18,6 @@ import { NIGHTS_UI } from '../game/words/nights.ts';
 import { REGISTER_UI } from '../game/words/register.ts';
 import { DOOR, LECTERN } from '../world/homespots.ts';
 import { boardReading } from './nights/board.ts';
-import { seeCorner } from './nights/corner.ts';
 import { Remembered } from './nights/remembered.ts';
 
 /** Items on the floor live in `ps.floorItems` once the combat side is in; before that, whoever set `shell.lootItem`. */
@@ -388,7 +387,7 @@ export class WorldLayer {
   heal(x: number, y: number, z: number, amount: number) { if (settings.damageNumbers) this.numbers.add(this.projector, -2, x, y + 1.6, z, amount, 4); }
   frame(v: View, g: Game, dt: number) {
     const p = this.projector;
-    p.read(v); seeCorner(g);
+    p.read(v);
     this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title); this.aside.frame(g, p, this.title || this.covered); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
   }
   clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); }

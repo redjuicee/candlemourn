@@ -57,7 +57,8 @@ const title = openTitle();
 const progress = (share: number, text: string) => { title.progress(share, text); return new Promise<void>((r) => setTimeout(r, 0)); };
 
 async function boot() {
-  const still = url.has('still'), benching = url.has('bench'), quick = still || benching, bare = still && !benching;
+  // First, because a row of speed tests writes into `url` whose turn it is.
+  const plan = benchPlan(url), still = url.has('still'), benching = url.has('bench'), quick = still || benching, bare = still && !benching;
   /** The arena has no level to play: a room and a crowd of 60 that never runs out. */
   const arena = url.get('scene') === 'arena' || (benching && !url.has('scene'));
   // A night is kept only when somebody plays it: not for pictures, not for the speed test, not in the arena.
@@ -71,7 +72,6 @@ async function boot() {
   // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall.
   const hall = benching && area > 0 && !url.has('scene');
   const lights = new LightGrid();
-  const plan = benchPlan(url);
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
   const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), seed, area);
   laying.catch(() => {});
@@ -87,6 +87,8 @@ async function boot() {
   let probe = -1;
   const asked = (plan?.tier ?? url.get('tier') ?? settings.quality) as string;
   const chosen = asked in QUALITY, tier: Tier = chosen ? (asked as Tier) : info.software ? 'low' : remembered(info.name, tierFromProbe((probe = await gpuProbe(renderer))));
+  // The speed test tells what the card was measured at when a tier is picked for it, so that the lines can be set by real cards.
+  if (plan && probe < 0 && !info.software) probe = await gpuProbe(renderer);
   const quality = QUALITY[tier];
   lights.setPerCell(quality.lightsPerCell); lights.dynamicBudget = quality.dynamicShadowLights;
 
@@ -296,16 +298,18 @@ async function boot() {
 
   /** Whether the sound really runs. A browser may keep it asleep until somebody presses something. */
   const sounding = () => audioParts.stage?.mixer.ctx.state === 'running';
-  const about = (adapter: string, hz: number) => ({ sound: sounding(), tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
+  const about = (adapter: string, hz: number) => ({ place: AREA_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things,
+    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things,
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);
       sim.step(STEP); clockwork[T_BANK] = 0; present(STEP);
       if (drawn) { pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
     },
+    /** One step alone, for bench/spikes.mjs. */
+    stepOnly() { sim.step(STEP); clockwork[T_BANK] = 0; },
     /** Main-thread cost and garbage of the parts of a frame, without letting the GPU get in the way. */
     simulateOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) { bench.drive(g); sim.step(STEP); } return (performance.now() - t) / n; },
     /** A whole frame but for the drawing: one step of the fight, then everything that shows, writes and sounds it. */

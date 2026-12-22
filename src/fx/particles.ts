@@ -82,7 +82,7 @@ export class Particles {
   }
 
   /** What `go` lets fly: place, speed, scale, delay. */
-  private readonly o = new Float32Array(8); private readonly r = new Float32Array(5);
+  readonly o = new Float32Array(8); private readonly r = new Float32Array(5);
   /** Until when there is smoke, and until when there are sparks. */
   private readonly ends = new Float64Array(2);
 
@@ -96,7 +96,8 @@ export class Particles {
     o[0] = x; o[1] = y; o[2] = z; o[3] = vx; o[4] = vy; o[5] = vz; o[6] = scale; o[7] = delay;
     this.go(s);
   }
-  private go(s: Spec) {
+  /** `spawn` with its numbers already in `o`, for the crowd. */
+  go(s: Spec) {
     const q = this.o, ends = this.ends, p = s.flat ?? flatten(s), r = this.r, smoke = s.kind === P.Smoke, which = smoke ? 0 : 1;
     // Five throws of `rnd`, written out for the same reason.
     let n = seed[0]!;

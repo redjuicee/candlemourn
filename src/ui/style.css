@@ -79,7 +79,8 @@ i, em { font-style: normal; }
 .skill { position: relative; width: calc(var(--hu) * 7.8); }
 .niche, .tag .lk-key { pointer-events: auto; }
 .niche * { pointer-events: none; }
-.scene .niche, .out .niche, .scene .hud *, .out .hud * { pointer-events: none; }
+/* By name and not by a star: a star under a class of the whole interface makes the browser style all two thousand parts of it anew. */
+.out .niche, .out .hud .lk-key, .out .seal, .out .purse { pointer-events: none; }
 .niche { position: relative; height: calc(var(--hu) * 9.6); }
 .frame { position: absolute; inset: 0; background: var(--hud-niche) center / 100% 100%; pointer-events: none; transition: opacity .2s; }
 .picture { position: absolute; inset: calc(var(--hu) * .35); clip-path: var(--lancet); background: radial-gradient(85% 60% at 50% 72%, #4b3420, #1c1510 48%, #0b0908 82%); }

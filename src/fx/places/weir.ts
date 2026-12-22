@@ -186,8 +186,9 @@ export class WeirFx {
   }
 
   /** What runs off somebody who stands at (x, z). Called for whoever is in the picture. */
-  body(g: Game, e: number, x: number, y: number, z: number, k: number) {
-    const fx = this.fx, model = Model.id[e]!, drowned = model === ModelId.Drowned || model === ModelId.Lockman, w = this.wet;
+  /** `at` is where it stands. Numbers handed over one by one would each become an object, for each of the dead in each frame. */
+  body(g: Game, e: number, at: Float32Array) {
+    const fx = this.fx, x = at[0]!, y = at[1]!, z = at[2]!, k = Model.scale[e]!, model = Model.id[e]!, drowned = model === ModelId.Drowned || model === ModelId.Lockman, w = this.wet;
     if (Model.hidden[e] || Fighter.side[e] === undefined) return;
     if (waterAt(g, x, z) > 0.3) w[e] = Math.max(w[e]!, 0.9); else w[e] = Math.max(drowned ? 0.45 : 0, w[e]! - fx.dt / 5);
     if (w[e]! > 0.2 && rnd() < fx.dt * (Fighter.side[e] === Side.Dead ? 9 : 5) * w[e]! * fx.parts.share) fx.parts.spawn(drip, x + spread(0.3 * k), y + (0.35 + rnd() * 0.7) * k, z + spread(0.3 * k), 0, 0, 0, 1);

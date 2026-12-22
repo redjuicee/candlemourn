@@ -645,17 +645,17 @@ export class Fx implements Presenter {
         }
       }
       if (dead) continue;
-      if (this.weir !== null) this.weir.body(g, e, x, y, z, k);
+      if (this.weir !== null) this.weir.body(g, e, at_);
       if (Status.burnUntil[e]! > now) {
         const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound ? 0.55 : isBig(model) ? 1.9 : isBoss(model) ? 2.2 : 1.15) * k, wide = (isBig(model) || isBoss(model) ? 0.5 : 0.24) * k;
         f[3] = 0.25 * k * left; f[4] = 0.85 * k * left; f[5] = 0.6 * (e === g.player ? 1 : this.atFeet(x, z)); f[7] = f[8] = 0;
         for (let s = 0; s < 3; s++) { const side = (s - 1) * wide * 0.8 + spreadOf(seed, s) * 0.1; /* on the side the camera sees */ f[0] = x + 0.32 * k + side; f[1] = y + tall * (0.12 + 0.2 * ((s + 1) % 3)); f[2] = z + 0.32 * k - side; f[6] = (seed + s * 0.37) % 1; this.burn(P.Flame, FLAME, 0, 0.25); }
         this.owed[e] = this.owed[e]! + dt * 15 * p.share;
-        while (this.owed[e]! >= 1) { this.owed[e] = this.owed[e]! - 1; p.spawn(rnd() < 0.7 ? R.fireSmall : R.ember, x + 0.2 + spread(wide), y + rnd() * tall, z + 0.2 + spread(wide), spread(0.3), 0.5, spread(0.3)); }
+        while (this.owed[e]! >= 1) { this.owed[e] = this.owed[e]! - 1; const o = p.o; o[0] = x + 0.2 + spread(wide); o[1] = y + rnd() * tall; o[2] = z + 0.2 + spread(wide); o[3] = spread(0.3); o[4] = 0.5; o[5] = spread(0.3); o[6] = 1; o[7] = 0; p.go(rnd() < 0.7 ? R.fireSmall : R.ember); }
       }
       if (Status.stunUntil[e]! > now && e !== g.player) {
-        const top = y + (isBig(model) ? 2.7 : 1.75) * k;
-        for (let s = 0; s < 3; s++) { const a = this.time * 3.4 + s * 2.094; p.show(P.Glow, SOUL, 0.8, x + Math.cos(a) * 0.42 * k, top + Math.sin(a * 1.7) * 0.06, z + Math.sin(a) * 0.42 * k, 0, 1, 0, 0.07, 0.07, s * 0.3, 0.1); }
+        const top = y + (isBig(model) ? 2.7 : 1.75) * k, q2 = p.q;
+        for (let s = 0; s < 3; s++) { const a = this.time * 3.4 + s * 2.094; q2[0] = x + Math.cos(a) * 0.42 * k; q2[1] = top + Math.sin(a * 1.7) * 0.06; q2[2] = z + Math.sin(a) * 0.42 * k; q2[3] = q2[5] = q2[11] = 0; q2[4] = 1; q2[6] = q2[7] = 0.07; q2[8] = 0.8; q2[9] = s * 0.3; q2[10] = 0.1; p.put(P.Glow, SOUL); }
       }
     }
     this.close = close;
@@ -734,7 +734,8 @@ export class Fx implements Presenter {
       while (this.owed[e]! >= 1) {
         this.owed[e] = this.owed[e]! - 1;
         const back = rnd() * speed * this.dt, kind = rnd();
-        p.spawn(kind < 0.55 ? R.fireSmall : kind < 0.72 ? R.spark : kind < 0.92 ? R.emberFall : R.soot, x - dx * back + spread(0.07), y + spread(0.07), z - dz * back + spread(0.07), dx * 2 + spread(0.8), spread(0.6), dz * 2 + spread(0.8), 0.9);
+        const o = p.o; o[0] = x - dx * back + spread(0.07); o[1] = y + spread(0.07); o[2] = z - dz * back + spread(0.07); o[3] = dx * 2 + spread(0.8); o[4] = spread(0.6); o[5] = dz * 2 + spread(0.8); o[6] = 0.9; o[7] = 0;
+        p.go(kind < 0.55 ? R.fireSmall : kind < 0.72 ? R.spark : kind < 0.92 ? R.emberFall : R.soot);
       }
       this.lights.hold(key, x, y + 0.25, z, FLAME_HOT, 3.4, 8, LightFlag.Dynamic);
       this.decals.push(D.Glow, x, 0, z, 1.5, 0, 1, 0, FLAME, 0.12, 0, 0);
@@ -845,8 +846,11 @@ export class Fx implements Presenter {
       if (this.wOn[i]! > 1) { this.wGone[i] = this.wGone[i]! + dt; if (this.wGone[i]! > 0.18) { this.wOn[i] = 0; continue; } }
       const left = 1 - this.wGone[i]! / 0.18, on = smooth(0, 0.07, age) * left, show = landed ? 1.55 * left : on, kind = (this.wShape[i] === TelegraphShape.Arc ? D.WarnArc : D.WarnCircle + this.wShape[i]!) as D;
       // The dark of it lies on the floor, over wax and scorch; its lines are drawn over whatever burns there.
-      d.push(kind, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, BLACK, 0, (this.field !== null ? 0.84 : 0.7) * on, t, i * 0.13);
-      this.over.push(kind, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, this.warn, show, 0, landed ? 1 : t, i * 0.13, this.alone(i));
+      // Numbers go through `q`: thirty handed over one by one for each of twenty warnings would be a third of all the garbage here.
+      const a = d.q, b = this.over.q;
+      a[0] = b[0] = this.wX[i]!; a[1] = b[1] = this.wY[i]!; a[2] = b[2] = this.wZ[i]!; a[3] = b[3] = this.wR[i]!; a[4] = b[4] = this.wDx[i]!; a[5] = b[5] = this.wDz[i]!; a[6] = b[6] = this.wLen[i]!; a[10] = b[10] = i * 0.13;
+      a[7] = 0; a[8] = (this.field !== null ? 0.84 : 0.7) * on; a[9] = t; a[11] = 1; d.lay(kind, BLACK);
+      b[7] = show; b[8] = 0; b[9] = landed ? 1 : t; b[11] = this.alone(i); this.over.lay(kind, this.warn);
     }
     // In a crowd the floor under the hero goes dark and quiet, and everything that burns there keeps low.
     this.press = damp(this.press, g.ps.dead || g.level.state !== 'playing' ? 0 : 0.1 + 0.9 * saturate((this.close - 2) / 8), 3, dt);
