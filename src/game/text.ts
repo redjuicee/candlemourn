@@ -287,6 +287,11 @@ export const LAMP_MEMORIES: Readonly<Record<LampPlaceId, string>> = {
   names: 'She would not stop singing, so they called her Linnet.',
 };
 
+/** What hovering over one of the dead says, by kind. */
+export const DEAD_NAMES: Readonly<Record<FinishedKind, string>> = {
+  tallowed: 'Tallowed', hound: 'Wickhound', chandler: 'Chandler', tollman: 'Tollman',
+};
+
 // ---------------------------------------------------------------------------------------------
 // Osmer
 // ---------------------------------------------------------------------------------------------
@@ -381,6 +386,9 @@ export const OSMER: Readonly<Record<OsmerMoment, readonly string[]>> = {
 };
 
 export const OSMER_IN_ORDER: readonly OsmerMoment[] = ['named', 'end'];
+
+/** Under his name, one for each phase. */
+export const BOSS_PHASES: readonly string[] = ['the Keeper', 'the Pourer', 'the Father'];
 
 /** The only word the Mourner says in the whole game. It goes before OSMER.named. */
 export const MOURNER_SAYS = 'Linnet.';
@@ -673,6 +681,22 @@ export const UI = {
   billOwed: 'Owed to you',
   billOwedValue: 'one loaf',
   newKeepsake: 'Cherished',
+
+  volume: 'Everything',
+  effects: 'Blows and steps',
+  room: 'The rooms',
+  scaling: 'Draw smaller when busy',
+  scalingNote: 'Keeps it smooth, a little softer.',
+  qualityNote: 'Takes hold next time you start.',
+  lessFlash: 'Fewer flashes',
+  bag: 'In the bag',
+  bagEmpty: 'The dead leave things behind. Walk over them.',
+  bagFull: 'The bag is full',
+  nothingWorn: 'Nothing worn here yet',
+  panelKeys: 'Arrows choose. Enter wears. X leaves it. Tab shuts.',
+  sureRestart: 'Start again? Press once more.',
+  hurry: 'Click to hurry them along',
+  more: 'more',
 } as const;
 
 /** Shown once each, small, at the moment it is useful. Never blocks play. */

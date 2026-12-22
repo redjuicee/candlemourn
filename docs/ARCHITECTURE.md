@@ -46,6 +46,14 @@ input ─► Simulation (fixed 60 Hz, no rendering, runs headless in Node) ─�
 
 Change a file outside your area only when you must, keep it small, and say so in your report. Shared contracts are `game/components.ts`, `game/game.ts`, `game/ids.ts`, `core/events.ts`, `world/types.ts`, `engine/view.ts`: adding a field or an event is fine, changing the meaning of one is not.
 
+## Interface and sound
+
+- `src/ui/index.ts`: `uiPresenter`, `openTitle()`, `settings`, `onSetting`, `shell`. `src/audio/index.ts`: `audioPresenter`.
+- The main loop: call `openTitle()` first; `await title.ready()` after warm-up (it resolves on "Go in"); do not step the simulation while `shell.paused`; give the game no input while `shell.blocked`, and no pointer while `shell.overPanel`; scale camera shake by `settings.shake`; pass `settings.dynamicRes`, `quality` and `frameGraph` to whoever they concern.
+- A run starts again when `commands.restart()` is called; both presenters notice a new `Game` or a clock that went back by themselves.
+- Sound is arithmetic, no files: `audio/sounds.ts` holds one recipe per effect with its loudness, `audio/bake.worker.ts` renders them behind the loading screen, `audio/mixer.ts` owns 33 voices and the limiter, `audio/music.ts` is the band. Linnet's song has nine notes to a line and stops after eight until the ending.
+- `/src/ui/sandbox.html?state=fight` shows any state of the interface without the game (list at the top of `sandbox.ts`). `/src/audio/listen.html` plays every sound and measures the mix.
+
 ## Testing
 
 - `npm test` runs the headless tests with Node's own type stripping, so simulation code must use erasable TypeScript only (no enums, no parameter properties) and `.ts` import endings.

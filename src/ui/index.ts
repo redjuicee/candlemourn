@@ -1,0 +1,163 @@
+/**
+ * The interface. Reads the simulation, draws ledger paper and one candle over it.
+ *
+ *   import { uiPresenter, openTitle } from './ui/index.ts';
+ *   const title = openTitle();            // as early as possible
+ *   title.progress(0.4, UI.loading);      // while loading
+ *   await title.ready();                  // resolves on "Go in", inside the click, so sound may start
+ *
+ * `uiPresenter` is an ordinary Presenter. See shell.ts for what the main loop has to respect.
+ */
+import type { Presenter, View } from '../engine/view.ts';
+import type { Game } from '../game/game.ts';
+import { Ev, HitFlag, type EventReader } from '../core/events.ts';
+import { Health, Loot, Model, Transform } from '../game/components.ts';
+import { ModelId, Rarity, SkillId, UiSound } from '../game/ids.ts';
+import { UI } from '../game/text.ts';
+import { measure } from './dom.ts';
+import { BossBar, Hud } from './hud.ts';
+import { Menu } from './menu.ts';
+import { Keepsakes } from './panel.ts';
+import { Death, Ending, Naming, Title } from './scenes.ts';
+import { onSetting, settings } from './settings.ts';
+import { shell } from './shell.ts';
+import { Hints, Learning, NameFeed, Notices, Speech, memoryNotice, opening, placeNotice } from './words.ts';
+import { WorldLayer, itemOnFloor } from './world.ts';
+
+export { settings, onSetting, changeSetting } from './settings.ts';
+export { shell } from './shell.ts';
+
+/** Ev.Speak arrives with the enemies; until then there is no such event. */
+const SPEAK = (Ev as Record<string, number>)['Speak'] ?? -1;
+
+class Interface implements Presenter {
+  readonly name = 'ui';
+  private g!: Game; private events!: EventReader;
+  hud!: Hud; boss!: BossBar; world!: WorldLayer; notices!: Notices; names!: NameFeed; speech!: Speech; hints!: Hints; panel!: Keepsakes; menu!: Menu;
+  death!: Death; naming!: Naming; ending!: Ending;
+  private readonly learning = new Learning();
+  private place = ''; private began = false; private made = false; private chrism = -1; private root!: HTMLElement;
+
+  init(v: View, g: Game) {
+    this.g = g; this.events = g.events.reader();
+    if (this.made) { this.clear(); return; }
+    this.made = true;
+    const root = (this.root = document.getElementById('ui')!), get = () => this.g;
+    measure(settings.textSize);
+    root.classList.toggle('calm', settings.reducedFlashes);
+    this.world = new WorldLayer(root, g); this.hud = new Hud(root); this.boss = new BossBar(root); this.speech = new Speech(root);
+    this.names = new NameFeed(root); this.notices = new Notices(root); this.hints = new Hints(root); this.panel = new Keepsakes(root);
+    this.death = new Death(root, get); this.naming = new Naming(root, get); this.ending = new Ending(root, get, () => this.death.times);
+    this.menu = new Menu(root);
+    let wait = 0;
+    window.addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => measure(settings.textSize), 120) as unknown as number; });
+    onSetting((k) => { if (k === 'textSize') measure(settings.textSize); if (k === 'reducedFlashes') root.classList.toggle('calm', settings.reducedFlashes); });
+    window.addEventListener('keydown', (e) => this.key(e));
+    window.addEventListener('keyup', (e) => { if (e.key === 'Alt') { shell.showLoot = false; e.preventDefault(); } });
+    window.addEventListener('blur', () => { shell.showLoot = false; if (this.began && this.g.level.state === 'playing' && !this.g.ps.dead) this.menu.toggle(true, this.g); });
+    void v;
+  }
+
+  private key(e: KeyboardEvent) {
+    if (e.key === 'Alt') { shell.showLoot = true; e.preventDefault(); return; }
+    if (!this.began || e.ctrlKey || e.metaKey) return;
+    if (this.ending.open) return;
+    if (this.naming.key(e) || (this.death.open && !this.menu.open && e.code !== 'Escape' && this.death.key(e))) return;
+    if (e.code === 'Escape') { e.preventDefault(); if (e.repeat) return; if (this.menu.open) this.menu.back(); else if (this.panel.open) this.panel.toggle(this.g, false); else this.menu.toggle(true, this.g); return; }
+    if (this.menu.key(e)) return;
+    if ((e.code === 'Tab' || e.code === 'KeyC') && !e.repeat) { e.preventDefault(); this.panel.toggle(this.g); return; }
+    if (e.code === 'Tab') { e.preventDefault(); return; }
+    this.panel.key(e);
+  }
+
+  /** The player has gone in: show where they are and say the first lines. Called by itself on the first frame that runs. */
+  private begin() { this.began = true; opening(this.notices); }
+
+  private clear() {
+    this.notices.clear(); this.names.clear(); this.speech.clear(); this.world.clear(); this.learning.reset(); this.death.hide(); this.death.times = 0;
+    this.naming.show(false); this.ending.show(false); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.began = false; this.chrism = -1;
+    shell.blocked = false; this.root.classList.remove('scene', 'out');
+  }
+  reset(v: View, g: Game) { this.init(v, g); }
+
+  frame(v: View, g: Game, _alpha: number, dt: number) {
+    // A new game, or the same one started again.
+    if (this.g !== g || g.time < this.lastTime - 0.5) this.init(v, g);
+    this.lastTime = g.time;
+    if (!this.began && g.time > 0) this.begin();
+    const ev = g.events, r = this.events, lv = g.level;
+    this.world.projector.read(v);
+    while (r.next()) this.event(g, ev.type[r.i]!, r.i);
+
+    if (lv.place !== this.place && this.began) { this.place = lv.place; placeNotice(this.notices, lv.place); }
+    const named = lv.state === 'naming', ended = lv.state === 'ended';
+    if (named !== this.naming.open) { this.naming.show(named); this.speech.quiet = named; }
+    if (ended !== this.ending.open) this.ending.show(ended);
+    const out = g.ps.dead || lv.state === 'dead';
+    if (out !== this.death.open) { if (out) this.death.show(); else this.death.hide(); this.root.classList.toggle('out', out); }
+    const scene = named || ended;
+    if (scene !== this.scene) { this.scene = scene; this.root.classList.toggle('scene', scene); if (scene) this.panel.toggle(g, false); }
+    shell.blocked = scene || this.death.open || this.menu.open;
+
+    if (!scene) {
+      this.world.frame(v, g, dt); this.hud.frame(g, dt);
+      if (!this.menu.open) { this.hints.frame(g, dt); this.notices.frame(dt); }
+      if ((this.lampClock -= dt) <= 0) { this.lampClock = 0.5; this.nearLamp(g); }
+      this.names.frame(g, dt); this.learning.frame(g, this.notices); this.panel.frame(g);
+    }
+    this.boss.frame(g, dt); this.death.frame(dt); this.naming.frame(dt); this.ending.frame(dt);
+    if (this.chrism >= 0 && g.ps.chrism > this.chrism && lv.place === 'ninth') this.notices.say('', UI.chrismFound, 'opening');
+    this.chrism = g.ps.chrism;
+  }
+  private scene = false; private lampClock = 1; private fullAt = 0; private lastTime = 0;
+
+  private event(g: Game, type: number, i: number) {
+    const e = g.events, c = e.c[i]!, a = e.a[i]!;
+    switch (type) {
+      case Ev.Hit:
+        this.world.hit(a, e.x[i]!, e.y[i]!, e.z[i]!, e.v[i]!, c);
+        if (c & HitFlag.OnPlayer) { this.hud.hit(e.v[i]! / Math.max(1, Health.max[a]!), settings.reducedFlashes); this.hints.want('wickstep'); }
+        break;
+      case Ev.Heal: this.world.heal(e.x[i]!, e.y[i]!, e.z[i]!, e.v[i]!); break;
+      case Ev.Denied: this.hud.denied(c); break;
+      case Ev.LevelUp: this.hud.levelled(); break;
+      case Ev.Cast:
+        if (a !== g.player) break;
+        if (c === SkillId.Reap) { this.hints.done('reap'); this.hints.want('lance'); }
+        else if (c === SkillId.Lance) this.hints.done('lance'); else if (c === SkillId.Wickstep) this.hints.done('wickstep'); else if (c === SkillId.Chrism) this.hints.done('chrism');
+        break;
+      case Ev.Death: if (a !== g.player) this.hints.want('flame'); break;
+      case Ev.Alert: this.hints.want('reap'); if (a >= 0 && Model.id[a] === ModelId.Wickhound) this.hints.want('hounds'); break;
+      case Ev.LootDrop: this.hints.want('keepsake'); break;
+      case Ev.LootPickup: this.hints.done('keepsake'); if (c === Rarity.Cherished) this.cherished(g, a); break;
+      case Ev.BrazierLit: {
+        // 0 to 2 are the vigil lamps; the arena's come after them.
+        const l = g.level.boss > 0 && g.level.bossPhase > 0 ? undefined : g.level.lamps[c];
+        if (c > 2) this.hints.done('arenaLamps');
+        else if (l) { this.hints.done('lamp'); memoryNotice(this.notices, l.place); }
+        break;
+      }
+      case Ev.BrazierOut: this.hints.want('arenaLamps'); break;
+      case Ev.Ui: if (c === UiSound.Error && g.ps.bag.length >= g.ps.bagMax && g.time > this.fullAt) { this.fullAt = g.time + 20; this.notices.say('', UI.bagFull, 'opening'); } break;
+      default: if (type === SPEAK) this.speech.say(c, -1);
+    }
+  }
+  private cherished(g: Game, entity: number) {
+    const bag = g.ps.bag, found = (entity >= 0 ? itemOnFloor(g, Loot.item[entity]!) : null) ?? bag[bag.length - 1];
+    if (found && found.rarity === Rarity.Cherished) this.notices.say(found.name, found.effectText, 'treasure');
+  }
+  /** An unlit lamp close by calls for its hint. */
+  private nearLamp(g: Game) {
+    const x = Transform.x[g.player]!, z = Transform.z[g.player]!;
+    for (let i = 0; i < g.level.lamps.length; i++) { const l = g.level.lamps[i]!; if (!l.lit && Math.hypot(l.x - x, l.z - z) < 9) { this.hints.want('lamp'); return; } }
+  }
+}
+
+const face = new Interface();
+export const uiPresenter: Presenter = face;
+/** For the test page. */
+export const uiParts = face;
+
+let title: Title | null = null;
+/** Dresses the loading screen. Call it once, as early as possible. */
+export function openTitle(): Title { measure(settings.textSize); return (title ??= new Title()); }

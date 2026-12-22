@@ -1,0 +1,294 @@
+import type { Query } from '../core/ecs.ts';
+import type { Game, Item } from '../game/game.ts';
+import type { View } from '../engine/view.ts';
+import { HitFlag } from '../core/events.ts';
+import { Corpse, Health, Loot, Model, Transform } from '../game/components.ts';
+import { ModelId } from '../game/ids.ts';
+import { DEAD_NAMES, INSCRIPTIONS, UI, type Inscription } from '../game/text.ts';
+import { Flag, Mover, Scale, Txt, h, num, ready, replay, screen, svg } from './dom.ts';
+import { ICON } from './icons.ts';
+import { settings } from './settings.ts';
+import { shell } from './shell.ts';
+
+/** Items on the floor live in `ps.floorItems` once the combat side is in; before that, whoever set `shell.lootItem`. */
+export function itemOnFloor(g: Game, index: number): Item | null {
+  const list = (g.ps as { floorItems?: (Item | null)[] }).floorItems;
+  return shell.lootItem?.(index) ?? list?.[index] ?? null;
+}
+
+/** World to screen, without making vectors. `read` once a frame, then `at` as often as needed. */
+export class Projector {
+  x = 0; y = 0; visible = false;
+  private readonly m = new Float32Array(16);
+  read(v: View) {
+    const p = v.camera.projectionMatrix.elements, w = v.camera.matrixWorldInverse.elements, m = this.m;
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) m[c * 4 + r] = p[r]! * w[c * 4]! + p[4 + r]! * w[c * 4 + 1]! + p[8 + r]! * w[c * 4 + 2]! + p[12 + r]! * w[c * 4 + 3]!;
+  }
+  at(x: number, y: number, z: number) {
+    const m = this.m, w = m[3]! * x + m[7]! * y + m[11]! * z + m[15]!, k = w > 1e-3 ? 1 / w : 0;
+    this.x = ((m[0]! * x + m[4]! * y + m[8]! * z + m[12]!) * k * 0.5 + 0.5) * screen.w;
+    this.y = (0.5 - (m[1]! * x + m[5]! * y + m[9]! * z + m[13]!) * k * 0.5) * screen.h;
+    this.visible = k > 0 && this.x > -60 && this.y > -60 && this.x < screen.w + 60 && this.y < screen.h + 60;
+  }
+}
+
+// ------------------------------------------------------------------------------------- Damage numbers
+
+const KIND = ['n', 'n crit', 'n burn', 'n mine', 'n heal'] as const;
+const POOL = 40, CROWD = 14, LIFE = 0.95;
+
+/**
+ * Numbers are placed once, inside a layer that follows the floor as the camera moves, and rise by a
+ * ready-made animation. So sixty of them cost one style write a frame.
+ */
+class Numbers {
+  private readonly layer: Mover;
+  private readonly text: Txt[] = []; private readonly spot: Mover[] = []; private readonly rise: Animation[] = []; private readonly pop: Animation[] = [];
+  private readonly els: HTMLElement[] = [];
+  private readonly age = new Float32Array(POOL).fill(9); private readonly value = new Float32Array(POOL); private readonly target = new Int32Array(POOL).fill(-1);
+  private readonly kind = new Uint8Array(POOL).fill(255); private readonly px = new Float32Array(POOL); private readonly py = new Float32Array(POOL);
+  private active = 0; private lane = 0;
+  private refX = 0; private refZ = 0; private refSX = 0; private refSY = 0; private ox = 0; private oy = 0;
+
+  constructor(root: HTMLElement) {
+    const box = h('div', 'numbers'); root.append(box);
+    this.layer = new Mover(box);
+    for (let i = 0; i < POOL; i++) {
+      const inner = h('b'), el = h('span', 'n', inner); box.append(el);
+      this.els.push(el); this.text.push(new Txt(inner)); this.spot.push(new Mover(el));
+      this.rise.push(ready(inner, [
+        { transform: 'translate(-50%,0) scale(1.35)', opacity: 1, visibility: 'visible', easing: 'cubic-bezier(.1,.9,.3,1)' },
+        { transform: 'translate(-50%,-2.6rem) scale(1)', opacity: 1, visibility: 'visible', offset: 0.35, easing: 'linear' },
+        { transform: 'translate(-50%,-3.6rem) scale(1)', opacity: 1, visibility: 'visible', offset: 0.68, easing: 'ease-in' },
+        { transform: 'translate(-50%,-4.8rem) scale(.96)', opacity: 0, visibility: 'visible', offset: 0.99 },
+        { transform: 'translate(-50%,-4.8rem) scale(.96)', opacity: 0, visibility: 'hidden' }], { duration: LIFE * 1000 }));
+      this.rise[i]!.finish();
+      this.pop.push(ready(el, [{ scale: 1.28 }, { scale: 1 }], { duration: 140, easing: 'ease-out' }));
+    }
+  }
+
+  frame(p: Projector, v: View, dt: number) {
+    if (this.active > 0) {
+      let n = 0;
+      for (let i = 0; i < POOL; i++) if (this.age[i]! < LIFE) { this.age[i] = this.age[i]! + dt; if (this.age[i]! < LIFE) n++; else this.target[i] = -1; }
+      this.active = n;
+    }
+    if (this.active === 0) { this.refX = v.focusX; this.refZ = v.focusZ; p.at(this.refX, 1, this.refZ); this.refSX = p.x; this.refSY = p.y; this.ox = this.oy = 0; }
+    else { p.at(this.refX, 1, this.refZ); this.ox = p.x - this.refSX; this.oy = p.y - this.refSY; }
+    this.layer.to(this.ox, this.oy);
+  }
+
+  add(p: Projector, target: number, x: number, y: number, z: number, amount: number, kind: number) {
+    // The same body hit again at once: one number that grows.
+    const window = kind === 2 ? 0.5 : 0.22;
+    for (let i = 0; i < POOL; i++) if (this.target[i] === target && this.kind[i] === kind && this.age[i]! < window) return this.grow(i, amount, kind === 2);
+    p.at(x, y, z);
+    if (!p.visible) return;
+    const sx = p.x - this.ox, sy = p.y - this.oy;
+    if (this.active > CROWD) {
+      const near = 46 * screen.unit;
+      for (let i = 0; i < POOL; i++) if (this.kind[i] === kind && this.age[i]! < 0.3 && Math.abs(this.px[i]! - sx) < near && Math.abs(this.py[i]! - sy) < near * 0.6) return this.grow(i, amount, kind === 2);
+    }
+    let slot = -1, old = 0;
+    for (let i = 0; i < POOL; i++) if (this.age[i]! > old) { old = this.age[i]!; slot = i; if (old >= LIFE) break; }
+    if (slot < 0 || (old < LIFE && (kind === 0 || kind === 2))) return;
+    if (this.age[slot]! >= LIFE) this.active++;
+    if (this.kind[slot] !== kind) { this.kind[slot] = kind; this.els[slot]!.className = KIND[kind]!; }
+    // Neighbours step sideways, so three hits in a row do not print over each other.
+    this.lane = (this.lane + 1) % 5;
+    const side = LANES[this.lane]! * screen.unit;
+    this.age[slot] = 0; this.value[slot] = amount; this.target[slot] = target; this.px[slot] = sx; this.py[slot] = sy;
+    this.text[slot]!.set(num(amount));
+    this.spot[slot]!.to(sx + side, sy);
+    replay(this.rise[slot]!);
+  }
+  private grow(i: number, amount: number, quiet: boolean) {
+    this.value[i] = this.value[i]! + amount;
+    this.text[i]!.set(num(this.value[i]!));
+    if (quiet) return;
+    this.age[i] = 0.05; replay(this.rise[i]!, 50); replay(this.pop[i]!);
+  }
+  clear() { for (let i = 0; i < POOL; i++) { this.age[i] = 9; this.target[i] = -1; this.rise[i]!.finish(); } this.active = 0; }
+}
+const LANES = [0, 22, -18, 10, -26];
+
+// ------------------------------------------------------------------------------------- What is on the floor
+
+const LABELS = 12;
+const RARITY = ['plain', 'kept', 'cherished'] as const;
+class Label {
+  readonly el: HTMLElement; readonly spot: Mover; private readonly name: Txt; private readonly better: Flag; private readonly on: Flag; readonly lit: Flag;
+  entity = -1; item: Item | null = null; width = 0; lift = 0; shown = 0; private rarity = -1;
+  constructor(root: HTMLElement) {
+    const name = h('span');
+    this.el = h('div', 'label', name, svg(ICON.up)); root.append(this.el);
+    this.spot = new Mover(this.el); this.name = new Txt(name); this.better = new Flag(this.el, 'better'); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'lit');
+  }
+  show(entity: number, item: Item | null, text: string, rarity: number, better: boolean, width: number) {
+    this.entity = entity; this.item = item; this.width = width;
+    this.name.set(text); this.better.set(better); this.on.set(true);
+    if (this.rarity !== rarity) { if (this.rarity >= 0) this.el.classList.remove(RARITY[this.rarity]!); this.rarity = rarity; this.el.classList.add(RARITY[rarity]!); }
+  }
+  hide() { if (this.entity >= 0) { this.entity = -1; this.on.set(false); } }
+}
+
+/** Width of a label's text, measured once per name on a canvas (no layout read). */
+const widths = new Map<string, number>();
+let ruler: CanvasRenderingContext2D | null = null;
+function widthOf(s: string, bold: boolean) {
+  let w = widths.get(s);
+  if (w === undefined) {
+    ruler ??= document.createElement('canvas').getContext('2d')!;
+    ruler.font = `${bold ? '700 ' : ''}17px ${getComputedStyle(document.documentElement).getPropertyValue('--serif')}`;
+    widths.set(s, (w = ruler.measureText(s).width + 44));
+  }
+  return w;
+}
+
+class LootLabels {
+  private readonly labels: Label[] = [];
+  private readonly more: HTMLElement; private readonly moreText: Txt; private readonly moreSpot: Mover; private readonly moreOn: Flag;
+  private query: Query; private world: Game['world']; private readonly ids = new Int32Array(LABELS); private readonly dist = new Float32Array(LABELS);
+  private count = 0; private extra = 0; private timer = 0;
+  constructor(root: HTMLElement, g: Game) {
+    for (let i = 0; i < LABELS; i++) this.labels.push(new Label(root));
+    this.more = h('div', 'label more'); root.append(this.more);
+    this.moreText = new Txt(this.more); this.moreSpot = new Mover(this.more); this.moreOn = new Flag(this.more, 'on');
+    this.world = g.world; this.query = g.world.query(Loot, Transform);
+  }
+
+  private choose(g: Game) {
+    if (this.world !== g.world) { this.world = g.world; this.query = g.world.query(Loot, Transform); }
+    const q = this.query, px = Transform.x[g.player] ?? 0, pz = Transform.z[g.player] ?? 0;
+    this.count = 0; this.extra = 0;
+    for (let i = 0; i < q.count; i++) {
+      const e = q.ids[i]!, d = Math.hypot(Transform.x[e]! - px, Transform.z[e]! - pz), r = Loot.rarity[e]!;
+      if (!(shell.showLoot ? d < 18 : r > 0 ? d < 13 : d < 5.5)) continue;
+      // Keep the best twelve: rarer first, then nearer.
+      const score = d - r * 6;
+      if (this.count === LABELS && score >= this.dist[LABELS - 1]!) { this.extra++; continue; }
+      if (this.count === LABELS) { this.count--; this.extra++; }
+      let j = this.count++;
+      while (j > 0 && this.dist[j - 1]! > score) { this.dist[j] = this.dist[j - 1]!; this.ids[j] = this.ids[j - 1]!; j--; }
+      this.dist[j] = score; this.ids[j] = e;
+    }
+    for (let i = 0; i < LABELS; i++) {
+      const l = this.labels[i]!;
+      if (i >= this.count) { l.hide(); continue; }
+      const e = this.ids[i]!;
+      if (l.entity === e && l.item) continue;
+      const item = itemOnFloor(g, Loot.item[e]!), worn = item ? g.ps.equipped[item.slot] : null, text = item ? item.name : UI.keepsakes;
+      l.show(e, item, text, Loot.rarity[e]!, item !== null && (!worn || item.score > worn.score * 1.02), widthOf(text, Loot.rarity[e] === 2));
+    }
+    this.moreOn.set(this.extra > 0);
+    if (this.extra > 0) this.moreText.set(moreText(this.extra));
+  }
+
+  frame(g: Game, p: Projector, dt: number) {
+    if ((this.timer -= dt) <= 0) { this.timer = 0.12; this.choose(g); }
+    const hover = g.input.hover ? g.world.deref(g.input.hover) : -1, step = 29 * screen.unit;
+    let lowX = 0, lowY = -1;
+    for (let i = 0; i < this.count; i++) {
+      const l = this.labels[i]!, e = l.entity;
+      if (e < 0 || !g.world.isAlive(e)) { l.hide(); continue; }
+      p.at(Transform.x[e]!, 0.35, Transform.z[e]!);
+      let y = p.y - 26 * screen.unit;
+      if (y > screen.h - 225 * screen.unit && Math.abs(p.x - screen.w / 2) < 520 * screen.unit) y = screen.h - 225 * screen.unit;
+      const x = p.x, w = l.width * screen.unit * 0.5;
+      // Stack upwards out of the way of every label already placed.
+      for (let guard = 0, j = 0; j < i && guard < 60; j++, guard++) {
+        const o = this.labels[j]!;
+        if (o.entity >= 0 && Math.abs(o.spot.x - x) < w + o.width * screen.unit * 0.5 && Math.abs(o.spot.y - y) < step - 1) { y = o.spot.y - step; j = -1; }
+      }
+      l.spot.to(x, y); l.lit.set(e === hover);
+      if (y > lowY) { lowY = y; lowX = x; }
+    }
+    if (this.extra > 0) this.moreSpot.to(lowX, lowY + step);
+  }
+}
+const MORE = Array.from({ length: 100 }, (_, i) => `${i} ${UI.more}`);
+const moreText = (n: number) => MORE[Math.min(99, n)]!;
+
+// ------------------------------------------------------------------------------------- Who is under the pointer
+
+const NAMES: string[] = [];
+NAMES[ModelId.TallowedA] = NAMES[ModelId.TallowedB] = DEAD_NAMES.tallowed;
+NAMES[ModelId.Wickhound] = DEAD_NAMES.hound; NAMES[ModelId.Chandler] = DEAD_NAMES.chandler; NAMES[ModelId.Tollman] = DEAD_NAMES.tollman;
+const HEIGHT = [2, 2.05, 2.05, 1.35, 2.3, 3.3, 3.6];
+
+class Hover {
+  private readonly on: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly bar: Scale;
+  private hold = 0; private e = -1; private handle = 0;
+  constructor(root: HTMLElement) {
+    const name = h('span'), bar = h('i'), el = h('div', 'hover', name, h('div', 'stub', bar));
+    root.append(el);
+    this.on = new Flag(el, 'on'); this.spot = new Mover(el); this.name = new Txt(name); this.bar = new Scale(bar, 'x');
+  }
+  frame(g: Game, p: Projector, dt: number) {
+    const e = g.input.hover ? g.world.deref(g.input.hover) : -1;
+    if (e >= 0 && g.world.has(e, Health) && NAMES[Model.id[e]!] !== undefined && !g.world.has(e, Corpse)) { this.e = e; this.handle = g.input.hover; this.hold = 0.5; }
+    else this.hold -= dt;
+    if (this.hold <= 0 || this.e < 0 || g.world.deref(this.handle) !== this.e) { this.on.set(false); this.e = -1; return; }
+    const i = this.e;
+    this.name.set(NAMES[Model.id[i]!]!); this.bar.set(Math.max(0, Health.hp[i]! / Math.max(1, Health.max[i]!)));
+    p.at(Transform.x[i]!, HEIGHT[Model.id[i]!]! * Math.max(0.5, Model.scale[i]!), Transform.z[i]!);
+    this.spot.to(p.x, p.y - 8 * screen.unit);
+    this.on.set(true);
+  }
+}
+
+// ------------------------------------------------------------------------------------- Writing on the walls
+
+const NEAR = 3.4, LEAVE = 4.8;
+class Wall {
+  private readonly el: HTMLElement; private readonly a: Txt; private readonly b: Txt; private readonly on: Flag; private readonly spot: Mover;
+  private at = -1; private timer = 0; private hand = '';
+  constructor(root: HTMLElement) {
+    const a = h('p'), b = h('p');
+    this.el = h('div', 'wall', h('div', '', a, b)); root.append(this.el);
+    this.a = new Txt(a); this.b = new Txt(b); this.on = new Flag(this.el, 'on'); this.spot = new Mover(this.el);
+  }
+  frame(g: Game, p: Projector, dt: number) {
+    const list = g.dungeon.inscriptions, px = Transform.x[g.player] ?? 0, pz = Transform.z[g.player] ?? 0;
+    if ((this.timer -= dt) <= 0) {
+      this.timer = 0.15;
+      let best = -1, d = NEAR;
+      for (let i = 0; i < list.length; i++) { const s = list[i]!, r = Math.hypot(s.x - px, s.z - pz) - (i === this.at ? LEAVE - NEAR : 0); if (r < d) { d = r; best = i; } }
+      if (best !== this.at && this.on.value) { this.on.set(false); this.timer = 0.35; if (best < 0) this.at = -1; return; }
+      if (best >= 0 && !this.on.value) {
+        const s = list[best]!, words: Inscription | undefined = INSCRIPTIONS[s.place][s.index];
+        this.at = best;
+        if (words) {
+          if (this.hand !== words.hand) { if (this.hand) this.el.classList.remove(this.hand); this.hand = words.hand; this.el.classList.add(this.hand); }
+          this.a.set(words.lines[0]); this.b.set(words.lines[1] ?? ''); this.on.set(true);
+        }
+      }
+    }
+    if (this.at >= 0) {
+      const s = list[this.at]!;
+      p.at(s.x, 2.7, s.z);
+      const half = 270 * screen.unit;
+      this.spot.to(Math.min(screen.w - half, Math.max(half, p.x)), Math.min(screen.h * 0.62, Math.max(130 * screen.unit, p.y)));
+    }
+  }
+}
+
+export class WorldLayer {
+  readonly projector = new Projector();
+  private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall;
+  constructor(root: HTMLElement, g: Game) {
+    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root);
+  }
+  hit(target: number, x: number, y: number, z: number, amount: number, flags: number) {
+    if (!settings.damageNumbers) return;
+    const mine = (flags & HitFlag.OnPlayer) !== 0;
+    this.numbers.add(this.projector, target, x, mine ? y + 0.8 : y + 0.5, z, amount, mine ? 3 : flags & HitFlag.Burn ? 2 : flags & HitFlag.Crit ? 1 : 0);
+  }
+  heal(x: number, y: number, z: number, amount: number) { if (settings.damageNumbers) this.numbers.add(this.projector, -2, x, y + 1.6, z, amount, 4); }
+  frame(v: View, g: Game, dt: number) {
+    const p = this.projector;
+    p.read(v);
+    this.numbers.frame(p, v, dt); this.loot.frame(g, p, dt); this.hover.frame(g, p, dt); this.wall.frame(g, p, dt);
+  }
+  clear() { this.numbers.clear(); }
+}

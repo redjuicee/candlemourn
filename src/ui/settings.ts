@@ -1,0 +1,73 @@
+/**
+ * What the player chose, kept in localStorage. Anyone may read `settings` every frame; only the
+ * settings page writes it, through `changeSetting`, which saves and tells the listeners.
+ */
+export interface Settings {
+  /** Volumes, 0 to 1. */
+  volMaster: number; volSound: number; volMusic: number; volRoom: number; volVoice: number;
+  quality: 'auto' | 'low' | 'medium' | 'high';
+  /** Let the game lower the render size to hold 60 fps. */
+  dynamicRes: boolean;
+  damageNumbers: boolean;
+  /** 0 to 1, multiplies camera shake. */
+  shake: number;
+  /** No white flashes, no pulsing edges, softer lightning-fast changes. */
+  reducedFlashes: boolean;
+  /** 0.85 to 1.3, multiplies every size in the interface. */
+  textSize: number;
+  frameGraph: boolean;
+}
+
+export const DEFAULTS: Readonly<Settings> = {
+  volMaster: 0.8, volSound: 0.8, volMusic: 0.7, volRoom: 0.7, volVoice: 0.8,
+  quality: 'auto', dynamicRes: true, damageNumbers: true, shake: 1, reducedFlashes: false, textSize: 1, frameGraph: false,
+};
+
+const KEY = 'candlemourn.settings.1';
+
+/** Reads a stored object, keeping only fields that exist in `base` and have the same type. */
+export function readStored<T extends object>(key: string, base: T): T {
+  const out = { ...base };
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+    if (raw && typeof raw === 'object') {
+      for (const k of Object.keys(base) as (keyof T & string)[]) {
+        const v = (raw as Record<string, unknown>)[k];
+        if (typeof v === typeof base[k] && (typeof v !== 'number' || Number.isFinite(v))) out[k] = v as T[typeof k];
+      }
+    }
+  } catch { /* private window, blocked storage or old rubbish: the defaults will do */ }
+  return out;
+}
+export function store(key: string, value: object) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* nothing is lost but the choice */ }
+}
+
+const unit = (x: number) => Math.min(1, Math.max(0, x));
+function tidy(s: Settings): Settings {
+  s.volMaster = unit(s.volMaster); s.volSound = unit(s.volSound); s.volMusic = unit(s.volMusic); s.volRoom = unit(s.volRoom); s.volVoice = unit(s.volVoice);
+  s.shake = unit(s.shake); s.textSize = Math.min(1.3, Math.max(0.85, s.textSize));
+  if (!['auto', 'low', 'medium', 'high'].includes(s.quality)) s.quality = 'auto';
+  return s;
+}
+
+export const settings: Settings = tidy(readStored(KEY, { ...DEFAULTS }));
+// A system-wide wish for less motion is a good first guess, until the player says otherwise.
+try {
+  if (localStorage.getItem(KEY) === null && matchMedia('(prefers-reduced-motion: reduce)').matches) { settings.reducedFlashes = true; settings.shake = 0.3; }
+} catch { /* fine */ }
+
+type Listener = (key: keyof Settings, s: Settings) => void;
+const listeners: Listener[] = [];
+/** Calls back after every change. Returns a function that stops it. */
+export function onSetting(fn: Listener): () => void {
+  listeners.push(fn);
+  return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); };
+}
+export function changeSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
+  if (settings[key] === value) return;
+  settings[key] = value;
+  tidy(settings);
+  store(KEY, settings);
+  for (const fn of listeners) fn(key, settings);
+}

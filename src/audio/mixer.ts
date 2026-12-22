@@ -1,0 +1,125 @@
+import { roomImpulse } from './dsp.ts';
+import type { Bank } from './bank.ts';
+import { ROOM_SHAPES, SOUNDS, SOUND_NAMES, type SoundName, type SoundSpec } from './sounds.ts';
+
+export const Group = { Sound: 0, Room: 1, Music: 2, Voice: 3, Ui: 4 } as const;
+/** How many voices each group owns. 33 in all; music makes its own nodes. */
+const VOICES = [22, 5, 0, 2, 4] as const;
+const SPECS: SoundSpec[] = SOUND_NAMES.map((n) => SOUNDS[n]);
+export const soundId = (n: SoundName) => SOUND_NAMES.indexOf(n);
+/** Echo sizes: a stair, a hall, a tower. */
+export const Space = { Small: 0, Hall: 1, Vast: 2 } as const;
+
+interface Voice { gain: GainNode; filter: BiquadFilterNode; pan: StereoPannerNode; send: GainNode; src: AudioBufferSourceNode | null; ends: number; prio: number; level: number }
+
+/**
+ * voices ─► group volume ─► sum ─► glue ─► ceiling ─► out
+ *    └─► send ─► one of three stone rooms ─┘
+ * A fixed set of voices is made once. Playing a sound makes one source node and nothing else.
+ */
+export class Mixer {
+  readonly ctx: BaseAudioContext; readonly groups: GainNode[] = [];
+  /** Dips under loud moments. */
+  readonly musicDuck: GainNode; readonly musicSend: GainNode;
+  readonly sum: GainNode; private readonly glue: DynamicsCompressorNode;
+  private readonly rooms: GainNode[] = []; private readonly wet: GainNode;
+  private readonly voices: Voice[][] = [];
+  private readonly bank: Bank;
+  /** When each sound last started, three deep. */
+  private readonly recent = new Float64Array(SPECS.length * 3).fill(-9); private readonly at = new Uint8Array(SPECS.length); private readonly take = new Uint8Array(SPECS.length);
+  private duckUntil = 0; private n = 1;
+  played = 0; dropped = 0;
+  /** Where the ears are. */
+  x = 0; z = 0;
+
+  constructor(ctx: BaseAudioContext, bank: Bank, out: AudioNode = ctx.destination) {
+    this.ctx = ctx; this.bank = bank;
+    const gain = (v: number, to?: AudioNode) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
+    // The ceiling: a fast limiter, and after it a curve that cannot pass 0.98 whatever arrives.
+    const curve = new Float32Array(new ArrayBuffer(4 * 4097)); for (let i = 0; i < 4097; i++) { const v = (i / 2048 - 1) * 2, a = Math.abs(v); curve[i] = Math.sign(v) * (a < 0.72 ? a : 0.72 + 0.26 * Math.tanh((a - 0.72) / 0.26)); }
+    const shaper = ctx.createWaveShaper(); shaper.curve = curve; shaper.connect(out);
+    const half = gain(0.5, shaper);
+    // The browser's compressor turns itself up afterwards; the gains here take that back out (measured in audio/offline).
+    const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -5; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.001; limit.release.value = 0.09;
+    limit.connect(gain(1.1, half));
+    const glue = (this.glue = ctx.createDynamicsCompressor()); glue.threshold.value = -17; glue.knee.value = 12; glue.ratio.value = 3; glue.attack.value = 0.006; glue.release.value = 0.2;
+    glue.connect(gain(0.9, limit));
+    this.sum = gain(1, glue);
+    for (let i = 0; i < 5; i++) this.groups.push(gain(1, this.sum));
+    this.musicDuck = gain(1, this.groups[Group.Music]!);
+    this.wet = gain(0.55, this.sum);
+    for (let i = 0; i < 3; i++) {
+      const c = ctx.createConvolver(); let ir = bank.rooms[i];
+      if (!ir || ir.sampleRate !== ctx.sampleRate) { const [s, size, dull, seed] = ROOM_SHAPES[i]!, [l, r] = roomImpulse(ctx.sampleRate, s, size, dull, seed); ir = ctx.createBuffer(2, l.length, ctx.sampleRate); ir.copyToChannel(l as Float32Array<ArrayBuffer>, 0); ir.copyToChannel(r as Float32Array<ArrayBuffer>, 1); }
+      c.normalize = false; c.buffer = ir;
+      const low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 130; low.connect(c); c.connect(gain(0.32, this.wet));
+      this.rooms.push(gain(0, low));
+    }
+    this.musicSend = gain(1); for (const r of this.rooms) this.musicSend.connect(r);
+    VOICES.forEach((count, group) => {
+      const list: Voice[] = [];
+      for (let i = 0; i < count; i++) {
+        const send = gain(0), pan = ctx.createStereoPanner(), filter = ctx.createBiquadFilter(), g = gain(0, pan);
+        filter.type = 'lowpass'; filter.frequency.value = 18000; filter.Q.value = 0.3; filter.connect(g);
+        pan.connect(this.groups[group]!); pan.connect(send); for (const r of this.rooms) send.connect(r);
+        list.push({ gain: g, filter, pan, send, src: null, ends: 0, prio: 0, level: 0 });
+      }
+      this.voices.push(list);
+    });
+  }
+
+  volume(group: number, v: number, seconds = 0.05) { this.groups[group]!.gain.setTargetAtTime(Math.pow(v, 1.5), this.ctx.currentTime, seconds); }
+  space(which: number, seconds = 0.8) { for (let i = 0; i < 3; i++) this.rooms[i]!.gain.setTargetAtTime(i === which ? 1 : 0, this.ctx.currentTime, seconds / 3); }
+  /** The band makes way for `hold` seconds. Never raises it. */
+  duck(to: number, hold: number, at = this.ctx.currentTime) {
+    if (at + hold < this.duckUntil) return;
+    this.duckUntil = at + hold; const g = this.musicDuck.gain;
+    g.cancelScheduledValues(at); g.setTargetAtTime(to, at, 0.03); g.setTargetAtTime(1, at + hold, 0.5);
+  }
+  private random() { this.n = (Math.imul(this.n, 1664525) + 1013904223) >>> 0; return this.n / 4294967296; }
+
+  /** Somewhere in the world. Falls off with distance, duller too; screen left and right are the camera's. */
+  playAt(id: number, x: number, z: number, gain = 1, rate = 1, when = 0, group: number = Group.Sound) {
+    const dx = x - this.x, dz = z - this.z, d = Math.sqrt(dx * dx + dz * dz);
+    if (d > 26) return;
+    const side = (dx - dz) * Math.SQRT1_2, near = 1 / (1 + Math.max(0, d - 2.5) * 0.17), edge = Math.min(1, (26 - d) / 6);
+    this.play(id, gain * near * edge, rate, Math.max(-0.75, Math.min(0.75, side / 11)), 18000 / (1 + Math.max(0, d - 4) * 0.16), when, group, 1 + d * 0.06);
+  }
+
+  play(id: number, gain = 1, rate = 1, pan = 0, cutoff = 18000, when = 0, group: number = Group.Sound, far = 1): Voice | null {
+    const s = SPECS[id], takes = this.bank.sounds[id];
+    if (!s || !takes || takes.length === 0 || gain < 0.003) return null;
+    const now = this.ctx.currentTime, t = when > now ? when : now, r = id * 3, newest = this.recent[r + (this.at[id]! + 2) % 3]!;
+    // No more than three of a kind in 60 ms: the fourth only adds noise.
+    if (t - this.recent[r + this.at[id]!]! < 0.06 || (s.gap !== undefined && t - newest < s.gap && t >= newest)) { this.dropped++; return null; }
+    const v = this.pick(group, s.prio, gain, now);
+    if (!v) { this.dropped++; return null; }
+    this.recent[r + this.at[id]!] = t; this.at[id] = (this.at[id]! + 1) % 3;
+    // Never the same take twice running.
+    const k = takes.length, take = k === 1 ? 0 : (this.take[id]! + 1 + Math.floor(this.random() * (k - 1))) % k; this.take[id] = take;
+    const buf = takes[take]; if (!buf) return null;
+    const start = v.src && v.ends > now ? t + 0.012 : t, src = this.ctx.createBufferSource(), speed = rate * (s.loop ? 1 : 0.955 + this.random() * 0.09);
+    if (v.src && v.ends > now) { v.gain.gain.cancelScheduledValues(now); v.gain.gain.setTargetAtTime(0, now, 0.003); v.src.stop(start); }
+    src.buffer = buf; src.playbackRate.value = speed; src.loop = s.loop !== undefined; src.connect(v.filter);
+    v.gain.gain.setValueAtTime(gain, start); v.pan.pan.setValueAtTime(pan, start); v.filter.frequency.setValueAtTime(cutoff, start);
+    v.send.gain.setValueAtTime((s.room ?? 0) * 0.8 * far, start);
+    src.start(start); v.src = src; v.ends = src.loop ? Infinity : start + buf.duration / speed; v.prio = s.prio; v.level = gain;
+    this.played++;
+    return v;
+  }
+  private pick(group: number, prio: number, gain: number, now: number): Voice | null {
+    const list = this.voices[group]!; let worst: Voice | null = null, score = Infinity;
+    for (let i = 0; i < list.length; i++) {
+      const v = list[i]!; if (v.ends <= now) return v;
+      // Weak, unimportant and nearly over goes first.
+      const s = v.prio + Math.min(1, v.level) + Math.min(1, (v.ends - now) * 0.4);
+      if (s < score) { score = s; worst = v; }
+    }
+    return worst && score < prio + gain + 0.6 ? worst : null;
+  }
+  /** Ends a looping voice softly. */
+  release(v: Voice, seconds = 0.12) { const now = this.ctx.currentTime; v.gain.gain.cancelScheduledValues(now); v.gain.gain.setTargetAtTime(0, now, seconds / 3); v.src?.stop(now + seconds * 1.6); v.ends = now + seconds * 1.6; }
+  busy() { let n = 0; const now = this.ctx.currentTime; for (const l of this.voices) for (const v of l) if (v.ends > now) n++; return n; }
+  get squeeze() { return this.glue.reduction; }
+}
+export type { Voice };
