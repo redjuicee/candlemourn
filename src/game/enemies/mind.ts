@@ -70,7 +70,8 @@ export function resetCtx() {
 export function readWorld(g: Game, dt: number, zones: Query, brains: Query) {
   const p = g.player, c = ctx;
   c.time = g.time; c.dt = dt;
-  c.playerDead = g.ps.dead || p < 0;
+  // In the Late House she is as gone as if she had died: they give up and go back to what they were doing.
+  c.playerDead = g.ps.dead || p < 0 || g.home.inside;
   if (p >= 0) {
     const x = Transform.x[p]!, z = Transform.z[p]!;
     if (!c.started) { c.lastX = x; c.lastZ = z; c.started = true; }

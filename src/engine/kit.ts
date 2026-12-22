@@ -66,10 +66,46 @@ function join(parts: BufferGeometry[]): BufferGeometry {
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, layer: number, glow = 0, wax = 0) => finish(new BoxGeometry(w, h, d, Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), 1).translate(x, y, z), layer, glow, wax);
 const cyl = (r0: number, r1: number, h: number, y: number, layer: number, sides = 12, glow = 0) => finish(new CylinderGeometry(r1, r0, h, sides, Math.max(1, Math.round(h))).translate(0, y + h / 2, 0), layer, glow);
 
+/** Stand-ins for the Late House. Things that lean on a wall have their back at z = 0. */
+function house(name: string): { parts: BufferGeometry[]; flames: number[] } | null {
+  const legs = (w: number, d: number, h: number, z = 0) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => box(0.07, h, 0.07, a! * w, h / 2, z + b! * d, WOOD));
+  const only = (...parts: BufferGeometry[]) => ({ parts, flames: [] as number[] });
+  const wall = (h: number) => [box(2, h, 0.3, 0, h / 2, -0.15, BONE), box(2, 0.9, 0.06, 0, 0.45, 0.02, WOOD), box(0.16, h, 0.12, -1, h / 2, 0.03, WOOD), box(0.16, h, 0.12, 1, h / 2, 0.03, WOOD)];
+  switch (name) {
+    case 'door_frame': return only(box(0.16, 2.4, 0.22, -0.57, 1.2, 0, WOOD), box(0.16, 2.4, 0.22, 0.57, 1.2, 0, WOOD), box(1.42, 0.18, 0.26, 0, 2.36, 0, WOOD), box(1.3, 0.06, 0.3, 0, 0.03, 0, WOOD));
+    case 'door_light': return only(finish(new BoxGeometry(0.98, 2.2, 0.03, 1, 1, 1).translate(0, 1.16, -0.02), BONE, 1.6));
+    case 'house_floor': return only(...[-0.75, -0.25, 0.25, 0.75].map((x) => box(0.485, 0.1, 2, x, -0.05, 0, WOOD)));
+    case 'house_wall': return only(...wall(3.2));
+    case 'house_wall_window': return only(...wall(3.2), box(1.0, 1.2, 0.04, 0, 1.75, 0.02, IRON), box(1.16, 0.1, 0.16, 0, 1.12, 0.06, WOOD), box(1.16, 0.1, 0.12, 0, 2.38, 0.05, WOOD), box(0.06, 1.2, 0.08, 0, 1.75, 0.05, WOOD));
+    case 'house_corner': return only(box(0.34, 3.4, 0.34, 0, 1.7, 0, WOOD));
+    case 'house_wall_low': return only(box(2, 0.8, 0.24, 0, 0.4, -0.12, BONE), box(2, 0.08, 0.32, 0, 0.84, -0.12, WOOD));
+    case 'house_door': return only(box(2, 3.2, 0.3, 0, 1.6, -0.25, BONE), box(1.1, 2.15, 0.1, 0, 1.08, -0.04, WOOD), box(0.16, 2.35, 0.2, -0.63, 1.17, 0, WOOD), box(0.16, 2.35, 0.2, 0.63, 1.17, 0, WOOD), box(1.46, 0.18, 0.22, 0, 2.3, 0, WOOD));
+    case 'hearth': return { parts: [box(0.5, 1.5, 0.8, -1.05, 0.75, 0.4, ROUGH), box(0.5, 1.5, 0.8, 1.05, 0.75, 0.4, ROUGH), box(2.7, 0.22, 0.95, 0, 1.6, 0.45, WOOD), box(1.8, 1.7, 0.6, 0, 2.5, 0.3, ROUGH), box(2.6, 0.1, 1.2, 0, 0.05, 0.6, SLAB), box(1.6, 1.5, 0.1, 0, 0.75, 0.06, IRON), box(0.9, 0.16, 0.2, 0, 0.18, 0.45, WOOD, 0.7), box(0.7, 0.14, 0.18, 0.05, 0.3, 0.4, WOOD, 0.9)], flames: [0, 0.36, 0.45, -0.3, 0.3, 0.42, 0.32, 0.32, 0.4] };
+    case 'armchair': return only(box(0.8, 0.42, 0.7, 0, 0.21, 0, BONE), box(0.8, 0.8, 0.16, 0, 0.8, -0.33, BONE), box(0.14, 0.3, 0.66, -0.38, 0.55, 0, BONE), box(0.14, 0.3, 0.66, 0.38, 0.55, 0, BONE));
+    case 'counter': return only(box(1.9, 0.84, 0.5, 0, 0.42, 0, WOOD), box(2.05, 0.08, 0.66, 0, 0.9, 0, WOOD));
+    case 'shelf_clothes': return only(...[0.3, 1, 1.7, 2.2].map((y) => box(2, 0.05, 0.42, 0, y, 0.22, WOOD)), box(0.06, 2.3, 0.44, -1, 1.15, 0.22, WOOD), box(0.06, 2.3, 0.44, 1, 1.15, 0.22, WOOD), ...[-0.6, 0, 0.6].map((x) => box(0.45, 0.22, 0.34, x, 1.14, 0.22, BONE)), ...[-0.4, 0.4].map((x) => box(0.5, 0.26, 0.34, x, 0.46, 0.22, BONE)));
+    case 'shelf_things': return only(...[0.5, 1.1, 1.7, 2.2].map((y) => box(2, 0.05, 0.36, 0, y, 0.2, WOOD)), box(0.06, 2.3, 0.4, -1, 1.15, 0.2, WOOD), box(0.06, 2.3, 0.4, 1, 1.15, 0.2, WOOD), ...[-0.7, -0.3, 0.1, 0.5].map((x) => box(0.16, 0.2, 0.16, x, 1.22, 0.2, IRON)), ...[-0.5, 0.3].map((x) => box(0.3, 0.16, 0.2, x, 0.62, 0.2, WOOD)));
+    case 'dipping_pot': return { parts: [cyl(0.42, 0.55, 0.62, 0.18, IRON, 14), cyl(0.5, 0.5, 0.04, 0.76, WAX, 14, 0.7), cyl(0.5, 0.42, 0.16, 0, ROUGH, 10, 0.3)], flames: [0.5, 0.14, 0.2] };
+    case 'cupboard': return only(box(1.4, 2.1, 0.55, 0, 1.05, 0.29, WOOD), box(1.5, 0.1, 0.62, 0, 2.15, 0.31, WOOD), box(0.04, 1.7, 0.58, 0, 1.1, 0.3, IRON));
+    case 'table_laid': return only(box(1.9, 0.07, 0.9, 0, 0.77, 0, WOOD), ...legs(0.8, 0.35, 0.75), ...[-0.55, 0, 0.55].flatMap((x) => [box(0.24, 0.03, 0.24, x, 0.82, 0.22, BONE), box(0.24, 0.03, 0.24, x, 0.82, -0.22, BONE)]));
+    case 'stool': return only(cyl(0.2, 0.2, 0.06, 0.42, WOOD, 10), ...legs(0.1, 0.1, 0.42));
+    case 'rug': return only(box(3, 0.02, 2, 0, 0.012, 0, BONE));
+    case 'beam': return only(box(6, 0.24, 0.22, 0, 3.4, 0, WOOD));
+    case 'hanging_lamp': return { parts: [box(0.02, 1, 0.02, 0, 2.9, 0, IRON), box(0.2, 0.03, 0.2, 0, 2.2, 0, IRON), box(0.22, 0.05, 0.22, 0, 2.46, 0, IRON), cyl(0.04, 0.035, 0.1, 2.2, WAX, 6)], flames: [0, 2.32, 0] };
+    case 'firewood': return only(...[0, 1, 2, 3].map((i) => box(0.8, 0.13, 0.13, 0, 0.07, -0.21 + i * 0.14, WOOD)), ...[0, 1, 2].map((i) => box(0.8, 0.13, 0.13, 0, 0.2, -0.14 + i * 0.14, WOOD)), box(0.8, 0.13, 0.13, 0, 0.33, 0, WOOD));
+    case 'coat_pegs': return only(box(1.1, 0.1, 0.05, 0, 1.75, 0.04, WOOD), box(0.42, 1.0, 0.14, -0.25, 1.2, 0.12, BONE), box(0.3, 0.7, 0.12, 0.3, 1.35, 0.1, IRON));
+    case 'kettle': return only(cyl(0.16, 0.12, 0.18, 0, IRON, 10), box(0.2, 0.03, 0.03, 0, 0.27, 0, IRON));
+    case 'dress_form': return only(cyl(0.2, 0.04, 0.1, 0, WOOD, 8), cyl(0.03, 0.03, 0.8, 0.1, WOOD, 6), cyl(0.2, 0.15, 0.7, 0.85, BONE, 10));
+    default: return null;
+  }
+}
+
 function fallback(name: string): KitPiece {
   let parts: BufferGeometry[], flames: number[] = [];
   const is = (s: string) => name.startsWith(s);
-  if (is('floor')) parts = [box(1.98, 0.2, 1.98, 0, -0.1, 0, name === 'floor_grate' ? IRON : SLAB)];
+  const set = house(name);
+  if (set) { parts = set.parts; flames = set.flames; }
+  else if (is('floor')) parts = [box(1.98, 0.2, 1.98, 0, -0.1, 0, name === 'floor_grate' ? IRON : SLAB)];
   else if (is('wall_torch')) { parts = [box(0.08, 0.5, 0.08, 0, 1.85, 0.12, IRON), box(0.2, 0.08, 0.2, 0, 2.06, 0.2, IRON)]; flames = [0, 2.14, 0.2]; }
   else if (name === 'wall_low') parts = [box(2, 0.85, 0.5, 0, 0.42, -0.25, BRICK), box(2, 0.08, 0.56, 0, 0.88, -0.25, TRIM)];
   else if (is('wall')) parts = [box(2, 3.7, 0.5, 0, 1.85, -0.25, BRICK), box(2, 0.35, 0.62, 0, 0.17, -0.25, TRIM), box(2, 0.3, 0.66, 0, 3.8, -0.25, TRIM), box(0.3, 3.5, 0.2, -0.85, 1.9, 0.05, TRIM)];

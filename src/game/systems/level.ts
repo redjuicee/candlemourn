@@ -77,6 +77,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
       // He fell while she was out. It is over, and she is needed: she gets up where she lies.
       if (ps.dead && fallen(g)) rise(g, Transform.x[p]!, Transform.z[p]!);
       if (level.state === 'playing' || level.state === 'dead') level.state = ps.dead ? 'dead' : 'playing';
+      // Time stands still for the abbey while she sits by the fire. Whatever was about to come waits until she is back.
+      if (g.home.inside) { placeFor = 0; return; }
       if (level.state === 'playing') level.seconds += dt;
       const x = Transform.x[p]!, z = Transform.z[p]!;
       where(g, x, z, dt);

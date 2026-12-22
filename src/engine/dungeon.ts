@@ -26,14 +26,20 @@ interface Wick { x: number; y: number; z: number; size: number; seed: number; la
  */
 const LIGHT_LOOK: Record<LightSpec['kind'], readonly [gain: number, soft: number]> = { torch: [13, 0.8], candle: [7, 0.5], brazier: [14, 2], lamp: [15, 3], vat: [9, 0.8], cold: [2.6, 3] };
 const CANDLES = /^candle/;
+/** A wick on the shelf of the hearth. */
+const CANDLE = 0.15;
 /** Sky.night while the candle burns. */
 const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
-const STILL = /^(floor|candles|drip|shoes|bones)/;
-const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3 };
+const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|bundle|hanging_lamp)/;
+/** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
+const FLOOR = /^(floor|house_floor|rug)/;
+const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17 };
 /** The tongues of a fire that is more than one wick: offset across and towards the camera, drop and size as shares of the flame's size. */
 const ONE = [0, 0, 0, 1] as const, FIRE = [0, 0, 0.02, 1, 0.13, 0.08, 0.05, 0.58, -0.12, 0.09, 0.04, 0.74, 0.04, 0.2, 0.1, 0.42] as const, PAIR = [0, 0, 0, 1, 0.07, 0.05, 0.02, 0.62, -0.08, 0.04, 0.02, 0.55] as const;
-const TONGUES: Record<string, readonly number[]> = { brazier: FIRE, great_candle: PAIR, vigil_lamp: PAIR };
+const TONGUES: Record<string, readonly number[]> = { brazier: FIRE, great_candle: PAIR, vigil_lamp: PAIR, hearth: FIRE };
+/** The warm light that falls out of an open door, and how fast the door opens. */
+const DOOR_LIGHT = [15, 7.4, 2.7] as const;
 
 export class Dungeon implements Presenter {
   readonly name = 'dungeon';
@@ -48,6 +54,10 @@ export class Dungeon implements Presenter {
   private lampLevel: number[] = [];
   private readonly ownLights: number[] = [];
   private readonly doorLights: { id: number; after: number }[] = [];
+  /** The doors to the Late House: the pane that glows, its light, and how far each is open. */
+  private readonly homeDoors: { batch: Batch; slot: number; lamp: number; light: number; open: number }[] = [];
+  /** What she dropped, where she dropped it. */
+  private bundle: Batch | null = null; private bundleX = NaN; private bundleZ = NaN;
   private great = 1; private greatLight = -1;
   /** Where the great candle stands (x, z), and how brightly it burns. */
   private readonly greatAt = uniform(new Vector3(-99, -99, 1)) as N;
@@ -71,11 +81,11 @@ export class Dungeon implements Presenter {
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece) {
     this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit;
     this.usesStandIns = surfaces.generated;
-    this.material = this.makeMaterial(v.quality, false); this.ground = this.makeMaterial(v.quality, true);
+    this.material = this.makeMaterial(v.quality, false, v.time); this.ground = this.makeMaterial(v.quality, true, v.time);
   }
   get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm]; }
 
-  private makeMaterial(quality: Quality, floor: boolean): MeshStandardNodeMaterial {
+  private makeMaterial(quality: Quality, floor: boolean, time: N): MeshStandardNodeMaterial {
     const m = solid(quality), { detail } = quality;
     const { albedo, normal, orm } = this.surfaces;
     const st: N = uv(), extra: N = attribute('uv1', 'vec2'), paint: N = attribute('color', 'vec4');
@@ -98,7 +108,7 @@ export class Dungeon implements Presenter {
       const rim: N = sin(p.x.mul(2.3).add(p.y.mul(1.9))).mul(sin(p.z.mul(2.1).sub(p.y.mul(1.3)))).mul(0.3);
       return nearer.mul(smoothstep(0.9, 2.9, length(positionView.xy.sub(f.xy).mul(vec2(1, 0.85))).add(rim)).oneMinus());
     })().toVar();
-    const dim: N = gone.mul(0.8).oneMinus(), burn: N = attribute('burn', 'vec2'), iron: N = saturate(extra.x.sub(5).abs().mul(4).oneMinus());
+    const dim: N = gone.mul(0.8).oneMinus(), fire: N = attribute('burn', 'vec2'), burn: N = vec2(max(fire.x, 0), fire.y), iron: N = saturate(extra.x.sub(5).abs().mul(4).oneMinus());
     m.colorNode = base.mul(iron.mul(0.9).add(1)).mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim);
     m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)).add(soot.mul(0.25)), rough.g.mul(0.5).add(0.16), wax).clamp(0.1, 1);
     m.metalnessNode = rough.b.mul(soot.mul(0.5).oneMinus()).mul(iron.mul(0.55).oneMinus());
@@ -106,6 +116,8 @@ export class Dungeon implements Presenter {
     m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(burn.x).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1)
       // Iron that carries a flame is lit by it from close by, closer than any light of the grid.
       .add(vec3(1, 0.44, 0.13).mul(iron).mul(base.mul(1.4).add(0.02)).mul(burn.x).mul(float(0.55).div(burn.y.sub(p.y).mul(1.7).pow2().add(1))).mul(dim))
+      // The panes of the Late House: night, with rain running down it. Below zero says window.
+      .add(vec3(0.075, 0.16, 0.38).mul(iron).mul(max(fire.x.negate(), 0)).mul(sin(p.y.mul(21).add(time.mul(5)).add(sin(p.x.add(p.z).mul(29)).mul(3))).mul(0.22).add(paint.a.mul(0.6)).add(0.5)))
       // The great candle's own flame shines down through it.
       .add(vec3(0.85, 0.30, 0.03).mul(wax).mul(smoothstep(0.2, 6.6, p.y).mul(smoothstep(0.4, 4.5, p.y))).mul(base.g.mul(1.6).add(0.35)).mul(saturate(float(2.6).sub(length(p.xz.sub(this.greatAt.xy))))).mul(this.greatAt.z));
     m.normalNode = Fn(() => {
@@ -129,15 +141,15 @@ export class Dungeon implements Presenter {
 
   private build(v: View, d: DungeonData) {
     for (const b of this.batches) { v.scene.remove(b.mesh); b.mesh.dispose(); }
-    this.batches = []; this.wicks = []; this.gateSlots = []; this.chestSlots = []; this.lampLights = []; this.dirty = true;
+    this.batches = []; this.wicks = []; this.gateSlots = []; this.chestSlots = []; this.homeDoors.length = 0; this.lampLights = []; this.dirty = true;
     const { pieces: P, pieceNames } = d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {
       const n = Math.max(1, per[id]!), piece = this.kit(name), burns = new Float32Array(n * 2), burn = new InstancedBufferAttribute(new Float32Array(n * 2), 2);
       // Hot wax and the like glow by themselves; whatever holds a flame glows only while that burns.
-      if (!piece.flames.length) for (let k = 0; k < n; k++) burns[k * 2] = 1;
+      if (!piece.flames.length) for (let k = 0; k < n; k++) burns[k * 2] = name === 'house_wall_window' ? -1 : 1;
       piece.geometry.setAttribute('burn', burn);
-      const mesh = new InstancedMesh(piece.geometry, name.startsWith('floor') ? this.ground : this.material, n);
+      const mesh = new InstancedMesh(piece.geometry, FLOOR.test(name) ? this.ground : this.material, n);
       mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !STILL.test(name); mesh.count = 0; mesh.visible = false;
       return { name, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1), casts: new Uint8Array(n), casters: 0, burns, burn };
     });
@@ -154,18 +166,21 @@ export class Dungeon implements Presenter {
         const door = d.gateBraziers ? nearest(d.gateBraziers, x, z, 1.2) : -1;
         // Nobody has lit these, and only the three braziers by the last door ever will be.
         if (P.lit && P.lit[i] === 0 && lamp < 0 && door < 0) continue;
-        const size = (FLAME_SIZE[b.name] ?? 0.2) * sc, tongues = TONGUES[b.name] ?? ONE;
+        const size = (b.name === 'hearth' && b.piece.flames[f + 1]! > 1 ? CANDLE : FLAME_SIZE[b.name] ?? 0.2) * sc, tongues = size < 0.3 ? ONE : TONGUES[b.name] ?? ONE;
         for (let t = 0; t < tongues.length; t += 4) {
           const side = tongues[t]! * size * Math.SQRT1_2, near = tongues[t + 1]! * size * Math.SQRT1_2;
           this.wicks.push({ x: pos.x + side + near, y: pos.y - tongues[t + 2]! * size, z: pos.z - side + near, size: size * tongues[t + 3]!, seed: (x * 12.9898 + z * 78.233 + f + t * 0.37) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle' });
         }
       }
       if (b.name === 'gate') { const gate = nearest(d.gates, x, z, 3); if (gate >= 0) this.gateSlots.push({ batch: b, slot: k, gate, y }); }
+      if (b.name === 'door_light' && d.home) { const lamp = nearest(d.home.doors, x, z, 0.5); if (lamp >= 0) { b.shown[k] = 0; b.burns[k * 2] = 0; this.homeDoors.push({ batch: b, slot: k, lamp, light: -1, open: 0 }); } }
       if (b.name === 'chest' || b.name === 'chest_open') { const chest = nearest(d.chests, x, z, 1.5); if (chest >= 0) this.chestSlots.push({ batch: b, slot: k, chest, open: b.name === 'chest_open' }); }
     }
     // Drawn in this order (see Pipeline.render): the floor last, because walls and bodies hide so much of it.
-    this.batches = [...batchOf.filter((b) => b.count > 0 && !b.name.startsWith('floor')), ...batchOf.filter((b) => b.count > 0 && b.name.startsWith('floor'))];
+    this.batches = [...batchOf.filter((b) => b.count > 0 && !FLOOR.test(b.name)), ...batchOf.filter((b) => b.count > 0 && FLOOR.test(b.name))];
     for (const b of this.batches) v.scene.add(b.mesh);
+    this.bundle = batchOf.find((b) => b.name === 'bundle' && b.count > 0) ?? null; this.bundleX = NaN;
+    if (this.bundle) this.bundle.shown[0] = 0;
     this.gateLift.length = 0; d.gates.forEach(() => this.gateLift.push(0));
     this.lampLevel = lamps.map(() => 0);
 
@@ -199,6 +214,10 @@ export class Dungeon implements Presenter {
     }
     this.doorLights.length = 0;
     for (const [n, p] of (d.gateBraziers ?? []).entries()) { const id = v.lights.add(p.x, 1.7, p.z, 15, 6.6, 1.9, 8, LightFlag.Flicker | LightFlag.CharacterShadows); if (id >= 0) { v.lights.level[id] = 0; this.ownLights.push(id); this.doorLights.push({ id, after: n + 1 }); } }
+    for (const q of this.homeDoors) {
+      const p = d.home!.doors[q.lamp]!, id = (q.light = v.lights.add(p.x + Math.sin(p.rot) * 0.55, 1.25, p.z + Math.cos(p.rot) * 0.55, ...DOOR_LIGHT, 6.5, LightFlag.CharacterShadows));
+      if (id >= 0) { v.lights.level[id] = 0; v.lights.soft[id] = 1; this.ownLights.push(id); }
+    }
     this.sky.paint(d.skyHoles);
     // The moon only reaches the floor through a few holes, so only what stands around those pools has a shadow to throw.
     for (const b of this.batches) {
@@ -231,6 +250,22 @@ export class Dungeon implements Presenter {
       this.dirty = true;
     }
     for (let i = 0; i < this.chestSlots.length; i++) { const s = this.chestSlots[i]!, show = (level.chestsOpen[s.chest] === 1) === s.open ? 1 : 0; if (s.batch.shown[s.slot] !== show) { s.batch.shown[s.slot] = show; this.dirty = true; } }
+
+    const lost = g.home.bundle, sack = this.bundle;
+    if (sack && (lost ? lost.x !== this.bundleX || lost.z !== this.bundleZ : sack.shown[0] === 1)) {
+      sack.shown[0] = lost ? 1 : 0; this.dirty = true;
+      this.bundleX = lost ? lost.x : NaN; this.bundleZ = lost ? lost.z : NaN;
+      if (lost) { sack.x[0] = sack.matrices[12] = lost.x; sack.z[0] = sack.matrices[14] = lost.z; }
+    }
+    for (let i = 0; i < this.homeDoors.length; i++) {
+      const q = this.homeDoors[i]!, want = level.lamps[q.lamp]!.lit ? 1 : 0;
+      if (q.open === want) continue;
+      q.open += Math.min(1, dt / 0.9) * (want - q.open > 0 ? 1 : -1); q.open = Math.max(0, Math.min(1, q.open));
+      const k = q.open * q.open * (3 - 2 * q.open);
+      q.batch.shown[q.slot] = q.open > 0 ? 1 : 0; q.batch.burns[q.slot * 2] = k;
+      if (q.light >= 0) v.lights.level[q.light] = k;
+      this.dirty = true;
+    }
 
     this.great = damp(this.great, level.state === 'ended' ? 0 : 1, level.state === 'ended' ? 2.4 : 4, dt);
     // First the great flame, then the hall after it.

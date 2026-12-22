@@ -5,6 +5,7 @@ import { angleDelta } from '../../src/core/math.ts';
 import { Anim, Brain, Corpse, Health, Model, Motion, Status, Transform, Zone } from '../../src/game/components.ts';
 import { damage, stun } from '../../src/game/damage.ts';
 import { CHANDLER, CORPSE, CROWD, ENEMIES, LURE, TOLLMAN } from '../../src/game/data/enemies.ts';
+import { EffectBit } from '../../src/game/data/items.ts';
 import { Clip, ModelId, Side, SkillId } from '../../src/game/ids.ts';
 import { spawnEnemy, wakePack } from '../../src/game/enemies/index.ts';
 import { S } from '../../src/game/enemies/mind.ts';
@@ -27,14 +28,15 @@ test('the dead mind their own business until your light comes near', () => {
 });
 
 test('a dim lantern and a turned back let you closer', () => {
-  const near = (lantern: number, rot: number) => {
-    const a = arena(); a.g.ps.lanternRadius = lantern;
+  const near = (lantern: number, rot: number, effects = 0) => {
+    const a = arena(); a.g.ps.lanternRadius = lantern; a.g.ps.effects = effects;
     const e = spawnEnemy(a.g, ModelId.TallowedA, 20, 2, rot, -1, 'idle', 1);
     for (let z = 18; z > 2; z -= 0.02) { put(a.p, 20, z); a.sim.step(1 / 60); if (awake(e)) return z - 2; }
     return 0;
   };
   const bright = near(11, 0), dim = near(4, 0), behind = near(11, Math.PI);
   assert.ok(bright > dim + 4, `${bright} against ${dim}`); assert.ok(bright > behind + 3, `${bright} against ${behind}`);
+  const soft = near(11, 0, EffectBit.softTread); assert.ok(soft > 1 && soft < bright * 0.75, `Night Hood: ${soft} against ${bright}`);
 });
 
 test('a pack hears together, nearest first, within about half a second', () => {

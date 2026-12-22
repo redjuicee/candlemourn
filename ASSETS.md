@@ -6,7 +6,7 @@ Everything you see and hear in Candlemourn was made for this project. The art co
 
 | File | Made by |
 | --- | --- |
-| `public/assets/kit.glb` | `tools/art/kit.py` (Blender as a Python module) |
+| `public/assets/kit.glb` | `tools/art/kit.py` with `kit_stone.py`, `kit_props.py` and `kit_house.py` (Blender as a Python module) |
 | `public/assets/tex/albedo.ktx2`, `normal.ktx2`, `orm.ktx2` | `tools/art/textures.py` (numpy), encoded with Basis Universal |
 | `public/assets/char/mourner.glb` | `tools/art/mourner.py` |
 | `public/assets/char/osmer.glb` | `tools/art/osmer.py` |
