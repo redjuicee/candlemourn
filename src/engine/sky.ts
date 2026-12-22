@@ -1,5 +1,5 @@
 import { Color, DataTexture, LinearFilter, RedFormat, UnsignedByteType, Vector2, Vector3 } from 'three/webgpu';
-import { Fn, max, texture, uniform } from './tsl.ts';
+import { Fn, dot, float, length, max, mix, normalWorld, positionWorld, saturate, smoothstep, texture, uniform, vec3 } from './tsl.ts';
 import type { SkyHole } from '../world/types.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -16,6 +16,10 @@ export class Sky {
   /** Unit vector towards the light. It comes from behind the scene, so shafts and edges face the camera. */
   readonly direction = uniform(new Vector3(-0.52, 1, -0.3).normalize()) as N;
   readonly color = uniform(new Color(0.55, 0.72, 1.0).multiplyScalar(5.5)) as N;
+  /** Where the camera looks. The night light is a little stronger there. */
+  readonly focus = uniform(new Vector2()) as N;
+  /** How much light the night itself gives, where neither moon nor flame reaches. */
+  readonly night = uniform(1.8) as N;
   private readonly size = uniform(new Vector2(1, 1)) as N;
   private readonly tex: DataTexture;
   private readonly side: number;
@@ -62,6 +66,19 @@ export class Sky {
     return Fn(() => {
       const L: N = this.direction, onFloor: N = pos.xz.sub(L.xz.div(max(L.y, 0.1)).mul(pos.y));
       return (texture(this.tex, onFloor.div(this.size)) as N).level(0).r.mul(1.28);
+    })();
+  }
+  /**
+   * The light between the lights: cold, from above and a little from the camera's right, so floors,
+   * the two visible faces of a wall and their carving all keep their own tone in the dark. No shadow, no texture read.
+   */
+  nightLight(): N {
+    return Fn(() => {
+      const n: N = normalWorld, p: N = positionWorld;
+      const up: N = n.y.mul(0.5).add(0.5), side: N = saturate(dot(n, vec3(0.86, 0.36, 0.36)));
+      const e: N = mix(vec3(0.07, 0.08, 0.11), vec3(0.15, 0.27, 0.44), up.mul(up)).add(vec3(0.24, 0.40, 0.64).mul(side)).toVar();
+      const far: N = smoothstep(5, 19, length(p.xz.sub(this.focus)));
+      return e.mul(mix(float(1), 0.42, far)).mul(this.night);
     })();
   }
   irradianceAt(pos: N): N { return this.color.mul(this.opening(pos)); }

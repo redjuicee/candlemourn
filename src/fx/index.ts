@@ -38,7 +38,9 @@ export const fxOptions = {
 let wicks: Float32Array | null = null, wickCount = 0;
 export function setWicks(data: Float32Array, count: number) { wicks = data; wickCount = count; }
 
-const STAMPS = 72, WARNINGS = 48, KEEP = 24, LAMP_FLAME_Y = 2.22;
+const STAMPS = 72, WARNINGS = 48, KEEP = 24;
+/** Height of the wick above the floor: the kit's vigil lamp, and its brazier at the size the arena uses. */
+const LAMP_WICK = 1.57, ARENA_WICK = 1.54;
 /** Seconds from the start of a clip to the frame that hits, from docs/ART.md. */
 const CONTACT: Partial<Record<number, number>> = {
   [Clip.reap1]: 0.18, [Clip.reap2]: 0.18, [Clip.reap3]: 0.3, [Clip.snuff]: 0.42, [Clip.dawnfall]: 0.6, [Clip.attack]: 0.5, [Clip.attack2]: 0.5, [Clip.reach]: 0.6,
@@ -48,6 +50,7 @@ const CONTACT_BY_MODEL: Partial<Record<number, readonly [number, number]>> = {
 };
 /** Swing height above the floor differs by model size; swings are drawn for a 1.8 m body. */
 const NUMBER: Rgb = [0.95, 0.88, 0.72], NUMBER_CRIT: Rgb = [1.5, 0.95, 0.3], NUMBER_HURT: Rgb = [1.3, 0.12, 0.07], NUMBER_BURN: Rgb = [1.25, 0.5, 0.14], NUMBER_HEAL: Rgb = [0.95, 1.05, 0.55];
+const CROWN = ['flame', 'flame1', 'flame2', 'flame3', 'flame4'] as const;
 const spreadOf = (seed: number, i: number) => ((seed * 7.7 + i * 0.618) % 1) * 2 - 1;
 const STONE: Rgb = [0.13, 0.125, 0.12], BLACK: Rgb = [0, 0, 0];
 
@@ -120,7 +123,7 @@ class Fx implements Presenter {
     const d = g.dungeon, name = d.pieceNames.indexOf('great_candle');
     this.great = -1;
     if (name >= 0) for (let i = 0; i < d.pieces.count; i++) if (d.pieces.piece[i] === name) {
-      this.great = i; this.greatX = d.pieces.x[i]!; this.greatY = d.pieces.y[i]! + 7.05 * (d.pieces.scale[i] || 1); this.greatZ = d.pieces.z[i]!;
+      this.great = i; this.greatX = d.pieces.x[i]!; this.greatY = d.pieces.y[i]! + 6.72 * (d.pieces.scale[i] || 1); this.greatZ = d.pieces.z[i]!;
     }
   }
 
@@ -370,8 +373,8 @@ class Fx implements Presenter {
     this.gutter = 2.6;
   }
 
-  private lampFlare(x: number, z: number) {
-    const p = this.parts, y = LAMP_FLAME_Y;
+  private lampFlare(x: number, z: number, wick: number) {
+    const p = this.parts, y = wick;
     this.fireburst(x, y, z, 1.5);
     p.spawn(R.column, x, 0, z, 0, 8.5, 0, 1.4); p.spawn(R.flare, x, y, z, 0, 0, 0, 3.2);
     this.stamp(D.Shock, x, 0, z, 9, 0, 1, 0.3, DAWN, 0.8, 0, 1.3); this.stamp(D.Glow, x, 0, z, 6, 0, 1, 0, FLAME, 0.1, 0, 1.4);
@@ -427,15 +430,17 @@ class Fx implements Presenter {
           p.spawn(R.column, this.px, this.py, this.pz, 0, 6, 0, 1.3); p.ring(R.mote, 40, this.px, this.py + 0.1, this.pz, 0.7, 0.6, 4, 1.5);
           this.stamp(D.Shock, this.px, this.py, this.pz, 4, 0, 1, 0.35, HEAL, 1, 0, 0.9); this.lights.flash(this.px, this.py + 2, this.pz, HEAL, 7, 9, 1.1);
           break;
-        case Ev.BrazierLit: this.lampFlare(x, z); break;
-        case Ev.BrazierOut:
-          for (let s = 0; s < 9; s++) p.spawn(R.smoke, x, LAMP_FLAME_Y, z, spread(0.15), 0.7, spread(0.15), 0.9, s * 0.1);
-          for (let s = 0; s < 4; s++) this.leave(R.stolen, x, LAMP_FLAME_Y, z);
-          p.burst(R.emberFall, 12, x, LAMP_FLAME_Y, z, 0.2, 1.4, 1);
+        case Ev.BrazierLit: this.lampFlare(x, z, b.c[i]! < 3 ? LAMP_WICK : ARENA_WICK); break;
+        case Ev.BrazierOut: {
+          const wick = b.c[i]! < 3 ? LAMP_WICK : ARENA_WICK;
+          for (let s = 0; s < 9; s++) p.spawn(R.smoke, x, wick, z, spread(0.15), 0.7, spread(0.15), 0.9, s * 0.1);
+          for (let s = 0; s < 4; s++) this.leave(R.stolen, x, wick, z);
+          p.burst(R.emberFall, 12, x, wick, z, 0.2, 1.4, 1);
           break;
+        }
         case Ev.GateOpen: for (let s = 0; s < 22 * p.share; s++) p.spawn(R.dust, x + spread(1.9), 3.6 - rnd() * 0.6, z + spread(1.9), spread(0.2), -1.2, spread(0.2), 0.7, rnd() * 0.6); this.solids.chips(STONE, 0, 8, x, 3.2, z, 0, 0, 0, 0.8, 0.5, 0.06); break;
         case Ev.ChestOpen: p.spawn(R.column, x, 0.4, z, 0, 2.6, 0, 0.7); p.burst(R.mote, 18, x, 0.7, z, 0.25, 0.8, 1.6); this.lights.flash(x, 1, z, HEAL, 3, 5, 0.9); break;
-        case Ev.BossSpawn: if (g.level.arenaLamps.length > 0) for (let s = 0; s < g.level.arenaLamps.length; s++) p.burst(R.ember, 10, g.level.arenaLamps[s]!.x, LAMP_FLAME_Y, g.level.arenaLamps[s]!.z, 0.2, 1.2, 1); break;
+        case Ev.BossSpawn: if (g.level.arenaLamps.length > 0) for (let s = 0; s < g.level.arenaLamps.length; s++) p.burst(R.ember, 10, g.level.arenaLamps[s]!.x, ARENA_WICK, g.level.arenaLamps[s]!.z, 0.2, 1.2, 1); break;
         case Ev.BossPhase: this.bossPhase(g, b.c[i]!); break;
         case Ev.BossDead: { const e = g.world.deref(g.level.boss); if (e >= 0) for (let s = 0; s < 40 * p.share; s++) p.spawn(R.paleMote, Transform.x[e]! + spread(1), Transform.y[e]! + rnd() * 2.6, Transform.z[e]! + spread(1), 0, 0.3, 0, 1.4, rnd() * 1.5); break; }
         case Ev.PlayerDead: for (let s = 0; s < 8; s++) p.spawn(R.wisp, this.px, this.py + 1, this.pz, spread(0.1), 0.4, spread(0.1), 2, s * 0.12); this.gutter = 4; break;
@@ -490,25 +495,24 @@ class Fx implements Presenter {
     }
     if (this.great >= 0 && Math.abs(this.greatX - fx) < 24 && Math.abs(this.greatZ - fz) < 24) {
       const k = this.greatLevel;
-      if (k > 0.03) { this.flame(this.greatX, this.greatY, this.greatZ, 0.62 * k, 2.4 * k, 1.15, 0.13); this.flame(this.greatX, this.greatY + 0.1, this.greatZ, 0.4 * k, 1.5 * k, 1, 0.57); this.parts.show(P.Glow, FLAME, 0.16 * k, this.greatX, this.greatY + 0.9, this.greatZ, 0, 1, 0, 2.6, 2.6, 0.5, 1); }
+      // The flame itself burns with all the others (engine/flames.ts); here is only its breath.
+      if (k > 0.03) this.parts.show(P.Glow, FLAME, 0.035 * k, this.greatX, this.greatY + 0.9, this.greatZ, 0, 1, 0, 3.4, 3.4, 0.5, 1);
       if (ending && k > 0.05 && rnd() < this.dt * 24) this.parts.spawn(R.smoke, this.greatX, this.greatY + 0.2, this.greatZ, spread(0.2), 0.8, spread(0.2), 1.4);
     }
-    this.lamps(g.level.lamps, 0); this.lamps(g.level.arenaLamps, 8);
+    this.lamps(g.level.lamps, 0, LAMP_WICK); this.lamps(g.level.arenaLamps, 8, ARENA_WICK);
   }
 
-  private lamps(list: Game['level']['lamps'], base: number) {
+  private lamps(list: Game['level']['lamps'], base: number, wick: number) {
     for (let i = 0; i < list.length && base + i < 16; i++) {
-      const l = list[i]!, k = (this.lampLevel[base + i] = damp(this.lampLevel[base + i]!, l.lit ? 1 : 0, l.lit ? 5 : 9, this.dt)), id = (0.21 + i * 0.3) % 1;
+      const l = list[i]!, k = (this.lampLevel[base + i] = damp(this.lampLevel[base + i]!, l.lit ? 1 : 0, l.lit ? 5 : 9, this.dt));
       if (k > 0.02) {
-        this.flame(l.x, LAMP_FLAME_Y, l.z, 0.3 * k, 0.95 * k, 1.1, id); this.flame(l.x, LAMP_FLAME_Y, l.z, 0.17 * k, 0.6 * k, 0.9, (id + 0.5) % 1);
-        this.parts.show(P.Glow, FLAME, 0.12 * k, l.x, LAMP_FLAME_Y + 0.35, l.z, 0, 1, 0, 1.3, 1.3, id, 0.8);
-        if (rnd() < this.dt * 4 * this.parts.share) this.parts.spawn(R.ember, l.x + spread(0.12), LAMP_FLAME_Y + 0.3, l.z + spread(0.12), spread(0.2), 0.7, spread(0.2), 0.8);
+        this.parts.show(P.Glow, FLAME, 0.05 * k, l.x, wick + 0.35, l.z, 0, 1, 0, 1.1, 1.1, 0.3 + i * 0.2, 0.8);
+        if (rnd() < this.dt * 4 * this.parts.share) this.parts.spawn(R.ember, l.x + spread(0.12), wick + 0.3, l.z + spread(0.12), spread(0.2), 0.7, spread(0.2), 0.8);
       }
       if (!l.lit && l.progress > 0.005) {
         const t = saturate(l.progress);
         this.decals.push(D.Progress, l.x, 0, l.z, 2, 0, 1, 0, FLAME, 1, 0.4, t, i);
-        this.flame(l.x, LAMP_FLAME_Y, l.z, 0.04 + 0.14 * t, 0.1 + 0.45 * t, 0.7, id);
-        if (rnd() < this.dt * (12 + 26 * t) * this.parts.share) { const a = rnd() * TAU; this.parts.spawn(R.ember, l.x + Math.cos(a) * 1.9, 0.1, l.z + Math.sin(a) * 1.9, -Math.cos(a) * 1.7, 1.2, -Math.sin(a) * 1.7, 0.9); }
+                if (rnd() < this.dt * (12 + 26 * t) * this.parts.share) { const a = rnd() * TAU; this.parts.spawn(R.ember, l.x + Math.cos(a) * 1.9, 0.1, l.z + Math.sin(a) * 1.9, -Math.cos(a) * 1.7, 1.2, -Math.sin(a) * 1.7, 0.9); }
       }
     }
   }
@@ -526,11 +530,11 @@ class Fx implements Presenter {
         if (burning > 0.02) {
           anchor(e, Bone.Flame, x, y, z, rot);
           const ax = at[0]!, ay = at[1]!, az = at[2]!, lx = (Transform.px[e]! - Transform.x[e]!) * 6, lz = (Transform.pz[e]! - Transform.z[e]!) * 6;
-          if (model === ModelId.Osmer) this.osmer(g, e, ax, ay, az, k, burning);
+          if (model === ModelId.Osmer) this.osmer(v, g, e, ax, ay, az, k, burning);
           else if (model === ModelId.Wickhound) {
             const s = Math.sin(rot), c = Math.cos(rot);
             for (let w = 0; w < 3; w++) { const o = 0.12 - w * 0.24; this.flame(ax + s * o, ay - w * 0.03, az + c * o, 0.055 * k, (0.2 - w * 0.03) * k * burning, 0.9, (seed + w * 0.31) % 1, lx, lz); }
-          } else if (model === ModelId.Chandler) { this.flame(ax, ay, az, 0.1 * k, 0.24 * k * burning, 0.85, seed, lx, lz); p.show(P.Glow, MOLTEN, 0.16, ax, ay, az, 0, 1, 0, 0.42, 0.42, seed, 0.3); }
+          } else if (model === ModelId.Chandler) { this.flame(ax, ay, az, 0.1 * k, 0.24 * k * burning, 0.85, seed, lx, lz); p.show(P.Glow, MOLTEN, 0.08, ax, ay, az, 0, 1, 0, 0.42, 0.42, seed, 0.3); }
           else this.flame(ax, ay, az, (model === ModelId.Tollman ? 0.13 : 0.075) * k, (model === ModelId.Tollman ? 0.42 : 0.26) * k * burning, 1, seed, lx, lz);
           if (lit < fxOptions.headLights && model !== ModelId.Osmer) { lit++; this.lights.hold(e + 1, ax, ay + 0.15, az, FLAME, 0.34 * burning, 3.2, LightFlag.NoShadow | LightFlag.Flicker); }
         }
@@ -583,10 +587,11 @@ class Fx implements Presenter {
     this.decals.push(D.Glow, x, y, z, this.censerReach * 1.1, 0, 1, 0, FLAME, 0.09, 0, 0);
   }
 
-  private osmer(g: Game, e: number, x: number, y: number, z: number, k: number, burning: number) {
-    const p = this.parts, phase = g.level.bossPhase, rot = Transform.rot[e]!, fierce = phase >= 3 ? 1.55 : phase === 2 ? 1.2 : 1;
+  private osmer(v: View, g: Game, e: number, x: number, y: number, z: number, k: number, burning: number) {
+    const p = this.parts, phase = g.level.bossPhase, fierce = phase >= 3 ? 1.55 : phase === 2 ? 1.2 : 1;
     p.boss.value.set(x, y, z);
-    for (let i = 0; i < 7; i++) { const a = rot + (i / 7) * TAU; this.flame(x + Math.sin(a) * 0.19 * k, y + (i % 2) * 0.05, z + Math.cos(a) * 0.19 * k, 0.05 * k * fierce, (0.2 + (i % 3) * 0.04) * k * fierce * burning, 0.95, (i * 0.29) % 1); }
+    // One flame on each stub of the crown that still burns.
+    for (let i = 0; i < CROWN.length; i++) if (v.crowd.socket(e, CROWN[i]!, at)) this.flame(at[0]!, at[1]!, at[2]!, 0.075 * k * fierce, (0.26 + (i % 3) * 0.05) * k * fierce * burning, 0.95, (i * 0.29) % 1);
     this.lights.hold(2002, x, y + 0.5, z, phase === 2 ? DANGER : FLAME, 1.5 * fierce, 8, LightFlag.Flicker);
     if (rnd() < this.dt * (phase === 2 ? 14 : 4) * p.share) p.spawn(phase === 2 ? R.soot : R.wisp, x + spread(0.5), y - rnd() * 1.6, z + spread(0.5), spread(0.3), 0.3, spread(0.3), phase === 2 ? 1.2 : 1.6);
     if (rnd() < this.dt * (phase >= 3 ? 34 : 9) * p.share) p.spawn(phase >= 3 ? R.ember : R.moltenDrop, x + spread(0.6), y - 0.3 - rnd() * 1.7, z + spread(0.6), spread(0.6), 0.3, spread(0.6), 1.1);
