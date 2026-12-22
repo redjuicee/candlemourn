@@ -294,15 +294,19 @@ function blow(g: Game, i: number, e: number, dt: number) {
       if (d - Motion.radius[f]! - GUEST.radius < GUEST.lands) {
         // Her luck is theirs, spread evenly over all their blows.
         const luck = 1 + (PLAYER.critChance + g.ps.stats[CRIT]! / 100) * (PLAYER.critDamage - 1);
-        const dealt = strike(g, e, f, GUEST.damage * share[i]! * luck * Fighter.power[e]! * (f === namedOne(g) ? KNOCK.harder : 1), 0, dx / d, dz / d, GUEST.push);
-        if (dealt > 0) {
-          if (!g.world.has(f, Corpse)) Fighter.poiseLeft[f] = Math.min(Fighter.poise[f]!, Fighter.poiseLeft[f]! + dealt * (1 - GUEST.jolt));
-          if (hasEffect(g.ps, EffectBit.warmWelcome)) gainFlame(g, BIDDER_EFFECT.warmWelcome);
-        }
+        const amount = GUEST.damage * share[i]! * luck * Fighter.power[e]!, n = collectCircle(g, Side.Mourner, Transform.x[f]!, Transform.z[f]!, GUEST.wide);
+        if (hit(g, e, f, amount * (f === namedOne(g) ? KNOCK.harder : 1), dx / d, dz / d) && hasEffect(g.ps, EffectBit.warmWelcome)) gainFlame(g, BIDDER_EFFECT.warmWelcome);
+        for (let k = 0; k < n; k++) if (hits[k] !== f) hit(g, e, hits[k]!, amount * GUEST.beside, dx / d, dz / d);
       }
     }
   } else if (!struck[i] && isFoe(g, f)) face(e, Transform.x[f]! - Transform.x[e]!, Transform.z[f]! - Transform.z[e]!, dt);
   if (t[i]! >= GUEST.total) { doing[i] = Do.Keep; restUntil[i] = g.time + GUEST.rest0 + (GUEST.rest1 - GUEST.rest0) * ((Model.seed[e]! * 7.3 + g.time * 1.7) % 1); }
+}
+
+function hit(g: Game, e: number, f: number, amount: number, dx: number, dz: number): boolean {
+  const dealt = strike(g, e, f, amount, 0, dx, dz, GUEST.push);
+  if (dealt > 0 && !g.world.has(f, Corpse)) Fighter.poiseLeft[f] = Math.min(Fighter.poise[f]!, Fighter.poiseLeft[f]! + dealt * (1 - GUEST.jolt));
+  return dealt > 0;
 }
 
 /** After somebody: straight there, a little to the side of the others who are after the same one. */

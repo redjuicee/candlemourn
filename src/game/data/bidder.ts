@@ -8,7 +8,7 @@ export const BIDDER = { hp: 112, hpPerLevel: 17, speed: 5.4 } as const;
 
 /** The left button, by blow: a rap, a rap, and a push with both hands. */
 export const KNOCK = {
-  damage: [7, 7, 11] as readonly number[],
+  damage: [5.5, 5.5, 9] as readonly number[],
   range: [2.6, 2.6, 2.8] as readonly number[],
   arc: [0.7, 0.7, 1.15] as readonly number[],
   push: [2.4, 2.4, 10] as readonly number[],
@@ -16,7 +16,7 @@ export const KNOCK = {
   total: [0.46, 0.46, 0.68] as readonly number[],
   step: [1.2, 1.2, 2.2] as readonly number[],
   full: [1, 1, 2] as readonly number[], rest: [0.35, 0.35, 0.5] as readonly number[],
-  flame: 4.5, flameRest: 0.5,
+  flame: 3.5, flameRest: 0.5,
   start: 1.9, memory: 0.7,
   /** Whoever is knocked is named for this long: they all go for that one, from this far, and hit it this much harder. */
   named: 6, nameReach: 15, harder: 1.3,
@@ -24,11 +24,13 @@ export const KNOCK = {
 
 /** A guest. Health is a share of hers, so a coat of hers keeps them warm too; what they do grows with her power. */
 export const GUEST = {
-  hp: 0.55, armor: 0.1, radius: 0.36, mass: 1.6, poise: 0.5,
+  hp: 1, armor: 0.1, radius: 0.36, mass: 1.6, poise: 0.5,
   /** Metres a second: beside her, after somebody, and left behind. The clips are drawn at these speeds. */
   walk: 1.6, run: 5.9, hurry: 7.4, walkClip: 1.5, runClip: 5,
   /** One blow: seconds until it lands and until it is over, then the rest, least and most. `room`: the gap between two skins at which it begins and may still land. */
-  damage: 7.5, contact: 0.36, total: 0.8, rest0: 0.35, rest1: 0.7, room: 0.6, lands: 1.15, push: 1.4,
+  damage: 4, contact: 0.36, total: 0.8, rest0: 0.35, rest1: 0.7, room: 0.6, lands: 1.15, push: 1.4,
+  /** Whoever stands within `wide` of the one he hits gets this share of it: they swing their arms. */
+  beside: 0.8, wide: 1.4,
   /** What is left of their blows against somebody's balance: a crowd of small knocks must not hold anybody fast. */
   jolt: 0.4,
   /** They look this far round themselves for one who is awake, and never go farther from her than `leash`. */
@@ -44,9 +46,9 @@ export const GUEST = {
 export const ASK = { cost: 20, contact: 0.3, total: 0.55, beside: 1.25 } as const;
 
 export const LIFT = {
-  cost: 16, cooldown: 7, contact: 0.2, total: 0.5,
+  cost: 16, cooldown: 6, contact: 0.2, total: 0.5,
   /** They are there this long after she nods. */
-  rush: 0.28, reach: 9, radius: 2.6, damage: 12, each: 7, push: 3, stun: 1, high: 1.15, air: 0.55,
+  rush: 0.28, reach: 9, radius: 2.6, damage: 11, each: 4, push: 3, stun: 1, high: 1.15, air: 0.55,
   /** Her own small blow, with nobody there. */
   alone: 16, aloneRadius: 1.8,
 } as const;
@@ -60,7 +62,7 @@ export const RANKS = {
 export const HORSE = {
   cost: 26, cooldown: 12, contact: 0.3, total: 0.65,
   /** Comes out this far behind her and runs this far past her. */
-  behind: 3, length: 14, speed: 17, width: 1.25, damage: 44, push: 9, stun: 0.45, fade: 0.35, clip: 11,
+  behind: 3, length: 14, speed: 17, width: 1.25, damage: 38, push: 9, stun: 0.45, fade: 0.35, clip: 11,
 } as const;
 
 export const VILLAGE = {
