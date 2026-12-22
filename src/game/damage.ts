@@ -1,0 +1,76 @@
+import { Ev, HitFlag } from '../core/events.ts';
+import { Anim, Corpse, Fighter, Health, Model, Motion, Status, Transform } from './components.ts';
+import type { Game } from './game.ts';
+import { Clip, ModelId, Side } from './ids.ts';
+import { play } from './anim.ts';
+
+/**
+ * The only way anything loses health. Returns the damage dealt.
+ * dx, dz: unit push direction; push: knockback speed in m/s before mass.
+ */
+export function damage(g: Game, target: number, source: number, amount: number, flags: number, dx: number, dz: number, push: number): number {
+  const { world, events } = g;
+  if (!world.isAlive(target) || !world.has(target, Health) || world.has(target, Corpse)) return 0;
+  const onPlayer = target === g.player;
+  if (Health.invuln[target]! > g.time || (onPlayer && g.ps.godMode)) return 0;
+  const dealt = Math.max(1, amount * (1 - Health.armor[target]!));
+  Health.hp[target] = Health.hp[target]! - dealt;
+  Health.hurtAt[target] = g.time;
+  if (!(flags & HitFlag.Burn)) {
+    Model.flash[target] = 1;
+    const k = push / Math.max(0.2, Motion.mass[target]!);
+    Motion.kx[target] = Motion.kx[target]! + dx * k;
+    Motion.kz[target] = Motion.kz[target]! + dz * k;
+    Fighter.poiseLeft[target] = Fighter.poiseLeft[target]! - dealt;
+  }
+  const i = events.emit(Ev.Hit, target, source, flags | (onPlayer ? HitFlag.OnPlayer : 0), Transform.x[target], 1.1 * Model.scale[target]!, Transform.z[target], dealt);
+  events.dx[i] = dx; events.dz[i] = dz;
+  if (Health.hp[target]! <= 0) die(g, target, source, dx, dz);
+  return dealt;
+}
+
+/** Turns a living fighter into a corpse and announces it. Player and boss deaths are handled by whoever listens. */
+export function die(g: Game, e: number, by: number, dx: number, dz: number) {
+  const { world, events } = g;
+  Health.hp[e] = 0;
+  const i = events.emit(Ev.Death, e, by, Model.id[e], Transform.x[e], 0, Transform.z[e]);
+  events.dx[i] = dx; events.dz[i] = dz;
+  if (e === g.player) { if (!g.ps.dead) { g.ps.dead = true; events.emit(Ev.PlayerDead, e); play(e, Clip.death, 1, 0.08); } return; }
+  // Osmer does not die: his last phase ends in the naming scene.
+  if (Model.id[e] === ModelId.Osmer) { Health.hp[e] = 1; Health.invuln[e] = Infinity; return; }
+  world.add(e, Corpse);
+  Corpse.hold[e] = 2.2;
+  Motion.vx[e] = 0; Motion.vz[e] = 0; Motion.ghost[e] = 2;
+  Status.burnUntil[e] = 0;
+  play(e, Clip.death, 1 + (Model.seed[e]! - 0.5) * 0.3, 0.06);
+}
+
+export function burn(g: Game, target: number, by: number, dps: number, seconds: number) {
+  if (!g.world.has(target, Status)) return;
+  Status.burn[target] = Math.max(Status.burnUntil[target]! > g.time ? Status.burn[target]! : 0, dps);
+  Status.burnUntil[target] = Math.max(Status.burnUntil[target]!, g.time + seconds);
+  Status.burnBy[target] = g.world.ref(by);
+}
+export function slow(g: Game, target: number, multiplier: number, seconds: number) {
+  if (!g.world.has(target, Status)) return;
+  Status.slow[target] = Status.slowUntil[target]! > g.time ? Math.min(Status.slow[target]!, multiplier) : multiplier;
+  Status.slowUntil[target] = Math.max(Status.slowUntil[target]!, g.time + seconds);
+}
+export function stun(g: Game, target: number, seconds: number) {
+  if (g.world.has(target, Status)) Status.stunUntil[target] = Math.max(Status.stunUntil[target]!, g.time + seconds);
+}
+
+/** Creates a fighter with every component it needs. Returns -1 when the world is full. */
+export function spawnFighter(g: Game, model: number, side: number, x: number, z: number, rot: number, hp: number, radius: number, mass: number): number {
+  const e = g.world.spawn();
+  if (e < 0) return -1;
+  const { world } = g;
+  world.add(e, Transform); world.add(e, Motion); world.add(e, Health); world.add(e, Fighter); world.add(e, Model); world.add(e, Anim); world.add(e, Status);
+  Transform.x[e] = Transform.px[e] = x; Transform.z[e] = Transform.pz[e] = z; Transform.rot[e] = Transform.prot[e] = rot;
+  Motion.radius[e] = radius; Motion.mass[e] = mass;
+  Health.hp[e] = Health.max[e] = hp; Health.hurtAt[e] = -100;
+  Fighter.side[e] = side; Fighter.power[e] = 1; Fighter.level[e] = 1; Fighter.poise[e] = Fighter.poiseLeft[e] = hp * 0.35;
+  Model.id[e] = model; Model.scale[e] = 1; Model.seed[e] = g.rng.next(); Model.flame[e] = side === Side.Dead ? 1 : 0;
+  Anim.rate[e] = 1; Anim.loop[e] = 1; Anim.blend[e] = 1;
+  return e;
+}

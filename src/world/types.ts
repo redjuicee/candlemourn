@@ -1,0 +1,66 @@
+import type { Place } from '../game/ids.ts';
+
+/** Everything the generator hands over. Produced in the worker, transferred once, then read-only except `tile` under gates. */
+export const Tile = { Void: 0, Floor: 1, Wall: 2, Gate: 3, Pit: 4 } as const;
+
+export interface RoomInfo { id: number; place: Place; x: number; z: number; w: number; d: number }
+/** One placed kit piece. `piece` indexes `DungeonData.pieceNames`. y is up, rot in radians. */
+export interface PieceList { count: number; piece: Uint8Array; x: Float32Array; y: Float32Array; z: Float32Array; rot: Float32Array; scale: Float32Array }
+export interface LightSpec { x: number; y: number; z: number; r: number; g: number; b: number; radius: number; kind: 'torch' | 'candle' | 'brazier' | 'vat' | 'cold' | 'lamp' }
+/** An opening above through which the key light falls. Drawn into the light cookie; w, d in metres; shape 0 rectangle, 1 lancet window, 2 round, 3 grate. */
+export interface SkyHole { x: number; z: number; w: number; d: number; rot: number; shape: 0 | 1 | 2 | 3; strength: number }
+export interface SpawnSpec { model: number; x: number; z: number; rot: number; pack: number; room: number; /** what it is doing before it notices the player */ pose: 'idle' | 'wander' | 'lying' }
+export interface GateSpec { x: number; z: number; rot: number; /** opens after this many lamps are lit, or -1 when a script opens it */ lamps: number; cells: Int32Array }
+export interface PointSpec { x: number; z: number; rot: number; place: Place }
+export interface InscriptionSpec { x: number; z: number; place: Place; index: number }
+
+export interface DungeonData {
+  seed: number;
+  /** Size in 1 m cells. Cell (cx, cz) covers x in [cx, cx+1), z in [cz, cz+1). */
+  w: number; h: number;
+  /** Tile per cell, row-major. */
+  tile: Uint8Array;
+  /** 1 where movement is blocked: walls, pits, closed gates and the footprints of solid props. */
+  blocked: Uint8Array;
+  /** 1 where light is blocked: full-height walls and closed gates' solid parts only. */
+  opaque: Uint8Array;
+  /** Room id + 1 per cell, 0 outside. */
+  roomOf: Uint8Array;
+  rooms: RoomInfo[];
+  pieceNames: string[];
+  pieces: PieceList;
+  /** x, z, radius for each round light blocker (pillars, statues). */
+  pillars: Float32Array;
+  lights: LightSpec[];
+  skyHoles: SkyHole[];
+  spawns: SpawnSpec[];
+  gates: GateSpec[];
+  lamps: PointSpec[];
+  arenaLamps: PointSpec[];
+  chests: PointSpec[];
+  inscriptions: InscriptionSpec[];
+  start: PointSpec;
+  boss: PointSpec;
+  chrism: PointSpec;
+}
+
+/** Main-thread view of the navigation worker (world/nav.ts). Nothing here allocates per call. */
+export interface Nav {
+  /** Whether a circle fits. */
+  free(x: number, z: number, radius: number): boolean;
+  /** Straight walk without touching a wall. */
+  lineClear(x0: number, z0: number, x1: number, z1: number, radius: number): boolean;
+  /** Straight sight: only full walls block. */
+  sight(x0: number, z0: number, x1: number, z1: number): boolean;
+  /** Asks the worker for a path into `slot` (0..7). The answer replaces `path(slot)` a frame or so later and bumps its version. */
+  requestPath(slot: number, x0: number, z0: number, x1: number, z1: number, radius: number): void;
+  path(slot: number): { version: number; count: number; points: Float32Array };
+  /** Sets where the flow field leads (the player). Recomputed in the worker at most every 100 ms. */
+  setGoal(x: number, z: number): void;
+  /** Writes the unit direction towards the goal into out[0], out[1]. Returns walking distance in metres, or -1 when unreachable. */
+  flow(x: number, z: number, out: Float32Array): number;
+  /** Nearest free spot, written to out[0], out[1]. */
+  nearestFree(x: number, z: number, radius: number, out: Float32Array): boolean;
+  /** Opens or closes a gate for movement and light. */
+  setGate(index: number, open: boolean): void;
+}

@@ -13,7 +13,8 @@ export class DynamicResolution {
   gpuMs = -1;
   private slowFrames = 0;
   private calm = 0;
-  constructor(public min: number) {}
+  min: number;
+  constructor(min: number) { this.min = min; }
 
   onGpuTime(ms: number) {
     this.gpuMs = this.gpuMs < 0 ? ms : ms > this.gpuMs ? this.gpuMs * 0.4 + ms * 0.6 : this.gpuMs * 0.85 + ms * 0.15;

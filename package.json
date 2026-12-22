@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --test test/",
+    "test": "node --test \"test/**/*.test.*\"",
     "bench": "node bench/run.mjs",
     "shot": "node bench/shot.mjs"
   },

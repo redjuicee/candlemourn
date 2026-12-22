@@ -25,16 +25,16 @@ const CELL = 2;
 const MAX_PER_CELL = 8;
 const NONE = 255;
 
-export const enum LightFlag {
+export const LightFlag = {
   /** Shadows are traced again every frame while the light is among the nearest few. */
-  Dynamic = 1,
+  Dynamic: 1,
   /** Characters cast shadows from this light. */
-  CharacterShadows = 2,
+  CharacterShadows: 2,
   /** Torch-like unsteady brightness. */
-  Flicker = 4,
+  Flicker: 4,
   /** Goes through walls. For very short flashes that need no shadow. */
-  NoShadow = 8,
-}
+  NoShadow: 8,
+} as const;
 
 const COS = new Float32Array(ANGLES), SIN = new Float32Array(ANGLES);
 for (let i = 0; i < ANGLES; i++) { const a = ((i + 0.5) / ANGLES - 0.5) * TAU; COS[i] = Math.cos(a); SIN[i] = Math.sin(a); }
@@ -72,7 +72,7 @@ export class LightGrid {
   private solid: Uint8Array = new Uint8Array(1);
   private solidW = 1;
   private solidH = 1;
-  private pillars = new Float32Array(0);
+  private pillars: Float32Array = new Float32Array(0);
   private pillarCount = 0;
   /** Character occluders for this frame: x, z, radius. Filled by the character renderer. */
   readonly bodies = new Float32Array(128 * 3);
@@ -268,17 +268,18 @@ export class LightGrid {
 
 /** The renderer's lighting system: built-in lights (the key light and fill) plus the light grid. */
 class GridLightsNode extends LightsNode {
-  static override get type() { return 'GridLightsNode'; }
-  constructor(private readonly grid: LightGrid) { super(); }
+  static get type() { return 'GridLightsNode'; }
+  private readonly grid: LightGrid;
+  constructor(grid: LightGrid) { super(); this.grid = grid; }
   override setupLights(builder: N, lightNodes: N) {
     builder.context.reflectedLight.directDiffuse.toStack();
     builder.context.reflectedLight.directSpecular.toStack();
-    super.setupLights(builder, lightNodes);
+    (LightsNode.prototype as N).setupLights.call(this, builder, lightNodes);
     const characters = builder.material.userData.character !== true;
     const pos = positionWorld;
     (Fn(() => {
       this.grid.forEach(pos, { characters }, (toLight, radiance) => {
-        const lightDirection: N = cameraViewMatrix.mul(vec4(toLight, 0) as N).xyz.normalize();
+        const lightDirection: N = (cameraViewMatrix as N).mul(vec4(toLight, 0)).xyz.normalize();
         (this as N).setupDirectLight(builder, this, { lightDirection, lightColor: radiance });
       });
     }, 'void') as N)();
@@ -286,7 +287,8 @@ class GridLightsNode extends LightsNode {
 }
 
 export class GridLighting extends Lighting {
-  constructor(private readonly grid: LightGrid) { super(); }
+  private readonly grid: LightGrid;
+  constructor(grid: LightGrid) { super(); this.grid = grid; }
   override createNode(lights: Light[] = []) { return new GridLightsNode(this.grid).setLights(lights) as unknown as ReturnType<Lighting['createNode']>; }
   override getNode(scene: Scene) { return super.getNode(scene); }
 }

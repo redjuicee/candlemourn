@@ -33,7 +33,8 @@ export class Query {
   readonly ids = new Int32Array(MAX_ENTITIES);
   count = 0;
   private readonly slot = new Int32Array(MAX_ENTITIES).fill(-1);
-  constructor(readonly mask: number) {}
+  readonly mask: number;
+  constructor(mask: number) { this.mask = mask; }
   has(e: number) { return this.slot[e]! >= 0; }
   _add(e: number) { if (this.slot[e]! < 0) { this.slot[e] = this.count; this.ids[this.count++] = e; } }
   _remove(e: number) {

@@ -2,55 +2,57 @@
  * One ring buffer carries every gameplay event from the simulation to effects, sound and UI.
  * The simulation only writes; presentation only reads. Each reader has its own cursor.
  */
-export const enum Ev {
-  None = 0,
+export const Ev = {
+  None: 0,
   /** a: target, b: source, v: damage, c: HitFlag bits, dx/dz: push direction */
-  Hit,
+  Hit: 1,
   /** a: entity, b: killer, c: ModelId, dx/dz: push direction */
-  Death,
+  Death: 2,
   /** a: caster, c: SkillId, x/y/z: origin, dx/dz: aim direction, v: radius or length */
-  Cast,
+  Cast: 3,
   /** c: SkillId, x/y/z: where it landed, v: radius */
-  Impact,
+  Impact: 4,
   /** a: enemy, c: TelegraphShape, x/z: centre, dx/dz: direction, v: radius, w: seconds until it lands */
-  Telegraph,
+  Telegraph: 5,
   /** a: entity, c: 0 left foot, 1 right foot, v: weight */
-  Step,
+  Step: 6,
   /** a: loot entity, c: rarity, x/z */
-  LootDrop,
+  LootDrop: 7,
   /** a: loot entity, c: rarity */
-  LootPickup,
+  LootPickup: 8,
   /** v: amount, x/y/z */
-  Heal,
+  Heal: 9,
   /** v: new level */
-  LevelUp,
+  LevelUp: 10,
   /** c: brazier index, x/z */
-  BrazierLit,
+  BrazierLit: 11,
   /** c: brazier index, x/z */
-  BrazierOut,
+  BrazierOut: 12,
   /** c: gate index, x/z */
-  GateOpen,
+  GateOpen: 13,
   /** c: chest index, x/z */
-  ChestOpen,
+  ChestOpen: 14,
   /** c: boss phase (1..3) */
-  BossPhase,
-  BossSpawn,
-  BossDead,
-  PlayerDead,
-  PlayerRespawn,
+  BossPhase: 15,
+  BossSpawn: 16,
+  BossDead: 17,
+  PlayerDead: 18,
+  PlayerRespawn: 19,
   /** c: UiSound */
-  Ui,
+  Ui: 20,
   /** v: strength 0..1, w: seconds */
-  Shake,
+  Shake: 21,
   /** a: projectile entity, c: SkillId */
-  ProjectileEnd,
+  ProjectileEnd: 22,
   /** c: SkillId, the player tried a skill that is not ready or has no Flame */
-  Denied,
+  Denied: 23,
   /** a: enemy, it noticed the player */
-  Alert,
-}
+  Alert: 24,
+} as const;
+export type Ev = (typeof Ev)[keyof typeof Ev];
 
-export const enum HitFlag { Crit = 1, Burn = 2, Heavy = 4, OnPlayer = 8, Blocked = 16 }
+export const HitFlag = { Crit: 1, Burn: 2, Heavy: 4, OnPlayer: 8, Blocked: 16 } as const;
+export type HitFlag = (typeof HitFlag)[keyof typeof HitFlag];
 
 const CAP = 1024;
 
@@ -58,7 +60,8 @@ export class EventReader {
   /** Index of the current event in the bus arrays. */
   i = 0;
   private cursor: number;
-  constructor(private readonly bus: EventBus) { this.cursor = bus.head; }
+  private readonly bus: EventBus;
+  constructor(bus: EventBus) { this.bus = bus; this.cursor = bus.head; }
   /** Moves to the next event. Loop with `while (reader.next())`. */
   next(): boolean {
     if (this.cursor < this.bus.head - CAP) this.cursor = this.bus.head - CAP;
