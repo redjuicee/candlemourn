@@ -13,6 +13,8 @@ import { settings } from './settings.ts';
 import { setMark, slotMark } from './atlas.ts';
 import { shell } from './shell.ts';
 import { Dishes } from './nights/dishes.ts';
+import { NIGHTS_UI } from '../game/words/nights.ts';
+import { boardReading } from './nights/board.ts';
 import { seeCorner } from './nights/corner.ts';
 import { Remembered } from './nights/remembered.ts';
 
@@ -324,30 +326,36 @@ class Lost {
   }
 }
 
-/** Four people, five coats and a door: who they are and what they are for, over their heads as she comes near. */
-const TALL = [0, 1.75, 2.15, 2.1, 2.15, 2.35], NEAR_THEM = 4.6;
+/** Four people, five coats, the board and a door: who they are and what they are for, over their heads as she comes near. */
+const TALL = [0, 1.75, 2.15, 2.1, 2.15, 2.35, 2.5], NEAR_THEM = 4.6;
+/** Doorway.index of the coats and of the board (systems/home.ts), and where the board hangs, seen from the door. */
+const AT_COATS = 4, AT_BOARD = 5, BOARD_X = -1.15, BOARD_Z = 0.12;
 class Signs {
   private readonly on: Flag[] = []; private readonly lit: Flag[] = []; private readonly spot: Mover[] = []; private readonly name: Txt[] = []; private readonly what: Txt[] = [];
   constructor(root: HTMLElement) {
-    // 0 is the door, 5 the coats.
-    for (let i = 0; i <= 5; i++) { const n = h('b'), w = h('span'), el = h('div', 'sign', h('div', '', n, w)); root.append(el); this.on.push(new Flag(el, 'on')); this.lit.push(new Flag(el, 'lit')); this.spot.push(new Mover(el)); this.name.push(new Txt(n)); this.what.push(new Txt(w)); }
+    // 0 is the door, 5 the coats, 6 the board.
+    for (let i = 0; i <= 6; i++) { const n = h('b'), w = h('span'), el = h('div', 'sign', h('div', '', n, w)); root.append(el); this.on.push(new Flag(el, 'on')); this.lit.push(new Flag(el, 'lit')); this.spot.push(new Mover(el)); this.name.push(new Txt(n)); this.what.push(new Txt(w)); }
   }
   frame(g: Game, p: Projector, title: boolean) {
     const home = g.dungeon.home; if (!home) return;
-    const { inside, talking, told, passing } = g.home, x = Transform.x[g.player] ?? 0, z = Transform.z[g.player] ?? 0, over = g.input.hover ? g.world.deref(g.input.hover) : -1, quiet = title || talking > 0 || passing > 0 || g.home.coats;
-    const spot = over >= 0 && g.world.has(over, Doorway), who = over >= 0 && g.world.has(over, Folk) ? Folk.npc[over]! : spot && Doorway.index[over] === 4 ? 5 : 0;
+    const { inside, talking, told, passing } = g.home, x = Transform.x[g.player] ?? 0, z = Transform.z[g.player] ?? 0, over = g.input.hover ? g.world.deref(g.input.hover) : -1, quiet = title || talking > 0 || passing > 0 || g.home.coats || boardReading(g), hung = g.home.board.length > 0;
+    const spot = over >= 0 && g.world.has(over, Doorway), who = over >= 0 && g.world.has(over, Folk) ? Folk.npc[over]! : spot && Doorway.index[over] === AT_COATS ? 5 : spot && Doorway.index[over] === AT_BOARD ? 6 : 0;
     // Never two on top of each other: the nearest one speaks for itself first.
     let near = 0, best = NEAR_THEM;
     if (inside && !quiet) for (let i = 1; i <= 5; i++) { const at = i === 5 ? home.pegs : home.people[i]!, d = Math.hypot(at.x - x, at.z - z); if (d < best) { best = d; near = i; } }
-    for (let i = 1; i <= 5; i++) {
+    if (inside && !quiet && hung && Math.hypot(home.door.x + BOARD_X - x, home.door.z + BOARD_Z - z) < Math.min(best, 2.6)) near = 6;
+    for (let i = 1; i <= 6; i++) {
       const show = inside && !quiet && (i === near || i === who); this.on[i]!.set(show); if (!show) continue;
+      if (i === 6) { this.name[6]!.set(NIGHTS_UI.board); this.what[6]!.set(NIGHTS_UI.boardUnder); this.lit[6]!.set(who === 6); p.at(home.door.x + BOARD_X, TALL[6]!, home.door.z + BOARD_Z); this.spot[6]!.to(p.x, p.y); continue; }
       const at = i === 5 ? home.pegs : home.people[i]!; this.name[i]!.set(i === 5 ? WHO.coats : npcName(i, told)); this.what[i]!.set(i === 5 ? WHO.coatsWhat : TRADES[i]!); this.lit[i]!.set(i === who);
       p.at(at.x, TALL[i]!, at.z); this.spot[i]!.to(p.x, p.y);
     }
     let at = null as { x: number; z: number } | null;
     if (!quiet) { if (inside) { if (Math.hypot(home.door.x - x, home.door.z - z) < 3.4) at = home.door; } else for (let i = 0; i < home.doors.length; i++) { const d = home.doors[i]!; if (g.level.lamps[i]?.lit && Math.hypot(d.x - x, d.z - z) < 6) at = d; } }
+    // The board hangs beside the door: one of the two speaks at a time.
+    if (inside && !quiet && (who === 6 || (near === 6 && !spot))) at = null;
     this.on[0]!.set(at !== null && !g.ps.dead); if (!at) return;
-    this.name[0]!.set(inside ? HOUSE_UI.doorBack : HOUSE_UI.doorHome); this.lit[0]!.set(spot && who !== 5);
+    this.name[0]!.set(inside ? HOUSE_UI.doorBack : HOUSE_UI.doorHome); this.lit[0]!.set(spot && who < 5);
     p.at(at.x, 2.75, at.z); this.spot[0]!.to(p.x, p.y);
   }
 }
