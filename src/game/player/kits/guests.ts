@@ -11,6 +11,7 @@ import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform 
 import { damage, spawnFighter, stun } from '../../damage.ts';
 import { BIDDER_EFFECT, GUEST, KNOCK, LIFT, RANKS, VILLAGE } from '../../data/bidder.ts';
 import { AFFIX_IDS, EffectBit, hasEffect } from '../../data/items.ts';
+import { KNACK, Knack, knack } from '../../data/trade.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
 import { FLAME, isBoss, PLAYER } from '../../data/skills.ts';
 import { S } from '../../enemies/mind.ts';
@@ -44,7 +45,7 @@ export const company = {
   /** Come out as soon as she is out in the abbey. */
   owed: 0,
 };
-let world: World | null = null, heading = 0, heaveAt = 0, heaveX = 0, heaveZ = 0, heaves = 0, heaveShare = 1, turnTaken = 0;
+let world: World | null = null, alongAt = 0, heading = 0, heaveAt = 0, heaveX = 0, heaveZ = 0, heaves = 0, heaveShare = 1, turnTaken = 0;
 const out = new Float32Array(2), spot = new Float32Array(2);
 
 /** The body in one place of the company, or -1. */
@@ -66,7 +67,7 @@ export function resetGuests(g: Game | null) {
   placeOf.fill(0); tossed = 0;
   company.owed = Math.max(GUEST.first, same ? company.owed : 0, n);
   company.staying = company.all = 0; company.named = 0; company.namedUntil = company.ranksUntil = company.quickUntil = 0; heaveAt = 0;
-  world = g ? g.world : null;
+  world = g ? g.world : null; alongAt = 0;
   heading = g && g.player >= 0 ? Transform.rot[g.player]! : 0;
 }
 
@@ -177,6 +178,11 @@ export function takeFor(g: Game, by: number, amount: number) {
 /** One of them has fallen (`fell`), or has finished somebody. */
 export function guestDeath(g: Game, e: number, by: number) {
   if (isGuest(by) && Fighter.side[e] === Side.Dead) gainFlame(g, FLAME.finish[Model.id[e]!] ?? 0);
+  // Come Along, Then: the one she had named gets up again on her side.
+  if (knack(g, Knack.way) && Fighter.side[e] === Side.Dead && g.time < company.namedUntil && g.time >= alongAt && g.world.ref(e) === company.named && !isBoss(Model.id[e]!)) {
+    alongAt = g.time + KNACK.comeAlong.rest;
+    invite(g, Transform.x[e]!, Transform.z[e]!, KNACK.comeAlong.seconds, 1);
+  }
   if (!isGuest(e)) return;
   const i = placeOf[e]! - 1;
   placeOf[e] = 0; id[i] = 0; foe[i] = 0;
@@ -308,7 +314,7 @@ function blow(g: Game, i: number, e: number, dt: number) {
       if (d - Motion.radius[f]! - GUEST.radius < GUEST.lands) {
         // Her luck is theirs, spread evenly over all their blows.
         const luck = 1 + (PLAYER.critChance + g.ps.stats[CRIT]! / 100) * (PLAYER.critDamage - 1);
-        const amount = GUEST.damage * share[i]! * (g.run.gifts[Kind.sundayBest] ? 1 + KINDNESS.sundayBest.more : 1) * (1 + (mul[Bar.Second]! - 1) * 0.5) * luck * Fighter.power[e]!, n = collectCircle(g, Side.Mourner, Transform.x[f]!, Transform.z[f]!, GUEST.wide);
+        const amount = GUEST.damage * share[i]! * (g.run.gifts[Kind.sundayBest] ? 1 + KINDNESS.sundayBest.more : 1) * (1 + (mul[Bar.Second]! - 1) * 0.5) * (1 + KNACK.own.harder * knack(g, Knack.first)) * luck * Fighter.power[e]!, n = collectCircle(g, Side.Mourner, Transform.x[f]!, Transform.z[f]!, GUEST.wide);
         if (hit(g, e, f, amount * (f === namedOne(g) ? KNOCK.harder : 1), dx / d, dz / d) && hasEffect(g.ps, EffectBit.warmWelcome)) gainFlame(g, BIDDER_EFFECT.warmWelcome);
         for (let k = 0; k < n; k++) if (hits[k] !== f) hit(g, e, hits[k]!, amount * GUEST.beside, dx / d, dz / d);
       }

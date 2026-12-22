@@ -10,7 +10,7 @@
  *
  * What they do is asked where it happens: player/state.ts for numbers of hers, the kits for their skills, keepsakes.ts for prices.
  */
-import { CLASS_KNACK_IDS, COLUMN_FROM, FORGET, KNACK_COLUMN, KNACK_COUNT, KNACK_MOST, SHARED_KNACK_IDS, SHARED_KNACKS, TRADE_YEARS as Y, type KnackId } from './data/trade.ts';
+import { CLASS_KNACK_IDS, COLUMN_FROM, FORGET, knack, KNACK_COLUMN, KNACK_COUNT, KNACK_MOST, SHARED_KNACK_IDS, SHARED_KNACKS, TRADE_YEARS as Y, type KnackId } from './data/trade.ts';
 import type { Game } from './game.ts';
 import { CLASS_KEYS, NpcId } from './ids.ts';
 import { refreshStats } from './player/state.ts';
@@ -48,7 +48,7 @@ export function points(g: Game): Points {
   return { all, spent, free: Math.max(0, all - spent) };
 }
 
-export const knack = (g: Game, i: number) => g.home.trade.knacks[i]!;
+export { knack };
 /** Points still to be spent before a column opens; 0 when it is open. */
 export const opens = (g: Game, column: number) => Math.max(0, COLUMN_FROM[column]! - spentOn(g.home.trade.knacks));
 

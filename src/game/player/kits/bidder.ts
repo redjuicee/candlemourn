@@ -6,6 +6,7 @@ import { Anim, Fighter, Health, Model, Transform } from '../../components.ts';
 import { stun } from '../../damage.ts';
 import { ASK, BIDDER, EXCUSE, GUEST, HORSE, KNOCK, LIFT, RANKS, VILLAGE } from '../../data/bidder.ts';
 import { AFFIX_IDS, EFFECT } from '../../data/items.ts';
+import { KNACK, Knack, knack, lasts } from '../../data/trade.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
 import { CHRISM, HITSTOP, LANTERN, isBoss } from '../../data/skills.ts';
 import type { Game } from '../../game.ts';
@@ -136,10 +137,12 @@ function land(g: Game, act: number) {
     }
     case SkillId.CloseRanks:
       spend(g, ps.cost[act]!); cool(g, act);
-      company.ranksUntil = g.time + RANKS.life; size = RANKS.radius;
+      company.ranksUntil = g.time + RANKS.life + lasts(g); size = RANKS.radius;
       break;
     case SkillId.BlackHorse: spend(g, ps.cost[act]!); cool(g, act);
       if (has(g, Kind.pairOfHorses)) { letOut(g, x, z, 0.5); letOut(g, x, z, -0.5); } else letOut(g, x, z, 0);
+      // Room on the Cart: one gets down beside her, to stay if there is room.
+      if (knack(g, Knack.other)) { const s = besideHer(g, 1.5, ASK.beside); invite(g, s[0]!, s[1]!, company.staying < mayKeep(g) ? 0 : KNACK.comeAlong.seconds, 1); }
       shake(g, 0.2, 0.3);
       return;
     default: {

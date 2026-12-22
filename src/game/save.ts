@@ -13,6 +13,7 @@ import { DROPS, SLOT_AFFIXES, SLOT_STAT } from './data/items.ts';
 import { xpFor } from './data/skills.ts';
 import { PENNIES, TOP_ITEM_LEVEL, STRENGTHEN, TRADE } from './data/home.ts';
 import { CONDITION_IDS, kindFor, KINDNESS_COUNT, KINDNESS_IDS, KINDNESS_MOST, NOTICES, PAY_IDS, SITTING, type KindnessId } from './data/nights.ts';
+import { KNACK, Knack } from './data/trade.ts';
 import { areaAfter, areaOpen } from './areas.ts';
 import type { Game, Item, Notice } from './game.ts';
 import { AREA_COUNT, CLASS_COUNT, ClassId, SLOT_COUNT } from './ids.ts';
@@ -20,6 +21,7 @@ import { buildItem, classOf, fits, leastOf, mostOf, sellPrice, slotOf } from './
 import { refreshStats } from './player/state.ts';
 import { setSold } from './sold.ts';
 import { findItem, type AffixId } from './text.ts';
+import { honestKnacks } from './trade.ts';
 
 /** 2: five classes. 3: kindnesses, notices, sittings, years in the trade, the register. Raise it whenever a thing is added that an older game would not know (an item, a line, a class): it drops what it doesn't know, and would write that down. */
 export const SAVE_VERSION = 3;
@@ -126,7 +128,7 @@ export const isDone = (s: Save) => s.run.over || (s.nightsDone >= s.night && !s.
 /** What a visit begins with: the night that was left, or whatever follows one that is done. A sitting goes on down; else it is the notice she took, or a plain night. */
 export const goingOn = (s: Save): Save => (!isDone(s) ? s : s.run.depth > 0 && !s.run.over ? deeper(s, areaAfter(s.run.area, s.candles), s.run.level, s.run.xp) : nextNight(s, taken(s)));
 /** On down the next stair (docs/NIGHTS.md, 4): the next night at once, in `area`, with her level and every kindness. */
-export const deeper = (s: Save, area: number, level: number, xp: number): Save => { const n = nextNight(s); return { ...n, run: { ...s.run, area, notice: null, offered: 0, depth: s.run.depth + 1, stubs: s.run.depth > 0 ? s.run.stubs : SITTING.stubs, level, xp: Math.floor(xp), over: false } }; };
+export const deeper = (s: Save, area: number, level: number, xp: number): Save => { const n = nextNight(s); return { ...n, run: { ...s.run, area, notice: null, offered: 0, depth: s.run.depth + 1, stubs: s.run.depth > 0 ? s.run.stubs : SITTING.stubs + KNACK.pocket.stubs * (s.trade.knacks[Knack.pocket] ?? 0), level, xp: Math.floor(xp), over: false } }; };
 
 // ----------------------------------------------------------------------------------------- reading
 
@@ -181,10 +183,10 @@ export function readSave(text: string | null | undefined): Save | null {
 }
 
 function clean(raw: Loose): Save {
-  const cls = whole(raw.cls, 0, CLASS_COUNT - 1), others = rows(raw.others, CLASS_COUNT);
+  const cls = whole(raw.cls, 0, CLASS_COUNT - 1), others = rows(raw.others, CLASS_COUNT), book = register(raw.register), given = book.counts['points'] ?? 0;
   return {
-    v: SAVE_VERSION, cls, told: whole(raw.told, 0, 99), pennies: whole(raw.pennies, 0, PENNIES.most), candles: Array.from({ length: AREA_COUNT }, (_, a) => whole(rows(raw.candles, AREA_COUNT)[a], 0, NIGHTS)), register: register(raw.register), stash: items(raw.stash, STASH),
-    others: Array.from({ length: CLASS_COUNT }, (_, c) => { const o = others[c]; return c !== cls && loose(o) ? own(o, c) : null; }), ...own(raw, cls),
+    v: SAVE_VERSION, cls, told: whole(raw.told, 0, 99), pennies: whole(raw.pennies, 0, PENNIES.most), candles: Array.from({ length: AREA_COUNT }, (_, a) => whole(rows(raw.candles, AREA_COUNT)[a], 0, NIGHTS)), register: book, stash: items(raw.stash, STASH),
+    others: Array.from({ length: CLASS_COUNT }, (_, c) => { const o = others[c]; return c !== cls && loose(o) ? own(o, c, given) : null; }), ...own(raw, cls, given),
   };
 }
 /** Numbers and ids only, and not too many of them. What the ids mean is the register's business. */
@@ -204,9 +206,11 @@ function runOf(v: unknown, cls: number): RunSave {
     if (k < 0 || had[k]! >= KINDNESS_MOST[k]! || (kindFor(k) >= 0 && kindFor(k) !== cls)) continue;
     had[k]!++; gifts.push(KINDNESS_IDS[k]!);
   }
-  return { area: whole(r.area, 0, AREA_COUNT - 1), notice: notice(r.notice), gifts, offered: whole(r.offered, 0, 15), finds: whole(r.finds, 0, 9), treasures: whole(r.treasures, 0, 9), depth: whole(r.depth, 0, NIGHTS), stubs: whole(r.stubs, 0, SITTING.stubs, SITTING.stubs), level: whole(r.level, 1, 99), xp: whole(r.xp, 0, 1e9), over: r.over === true };
+  return { area: whole(r.area, 0, AREA_COUNT - 1), notice: notice(r.notice), gifts, offered: whole(r.offered, 0, 15), finds: whole(r.finds, 0, 9), treasures: whole(r.treasures, 0, 9), depth: whole(r.depth, 0, NIGHTS), stubs: whole(r.stubs, 0, SITTING.stubs + KNACK.pocket.stubs, SITTING.stubs), level: whole(r.level, 1, 99), xp: whole(r.xp, 0, 1e9), over: r.over === true };
 }
-function own(raw: Loose, cls: number): OwnSave {
+/** `points`: how many the register has given, to everybody. */
+function own(raw: Loose, cls: number, points: number): OwnSave {
+  const earned = whole(loose(raw.trade) ? raw.trade.earned : 0, 0, 1e9);
   const night = whole(raw.night, 1, NIGHTS), worn: (SavedItem | null)[] = [], soldBack: SavedItem[] = [], soldFor: number[] = [], given = rows(raw.worn, SLOT_COUNT);
   for (let s = 0; s < SLOT_COUNT; s++) { const it = readItem(given[s]); const b = it && findItem(it.b)!; worn.push(b && slotOf(b) === s && fits({ cls: classOf(b) }, cls) ? it : null); }
   const prices = rows(raw.soldFor, 200), t = loose(raw.tonight) ? raw.tonight : {}, slots = rows(t.slots, SLOT_COUNT), fromDead = whole(t.fromDead, 0, DROPS.most);
@@ -221,7 +225,7 @@ function own(raw: Loose, cls: number): OwnSave {
     shelf: rows(raw.shelf, TRADE.shelf.length).map((s, npc) => items(s, SHELF).filter((it) => { const b = findItem(it.b)!; return !('effect' in b) && TRADE.shelf[npc]!.includes(slotOf(b)); })),
     soldBack, soldFor, bundle: items(raw.bundle, BUNDLE),
     run: runOf(raw.run, cls), board: rows(raw.board, NOTICES.many).map(notice).filter((n) => n !== null), picked: whole(raw.picked, -1, NOTICES.many - 1), longest: whole(raw.longest, 0, NIGHTS),
-    trade: { earned: whole(loose(raw.trade) ? raw.trade.earned : 0, 0, 1e9), knacks: rows(loose(raw.trade) ? raw.trade.knacks : [], 16).map((n) => whole(n, 0, 9)) },
+    trade: { earned, knacks: honestKnacks(rows(loose(raw.trade) ? raw.trade.knacks : [], 16).map((n) => whole(n, 0, 9)), earned, points) },
     tonight: {
       pennies: whole(t.pennies, 0, PENNIES.most), lamps: whole(t.lamps, 0, 3), fromDead, found: whole(t.found, fromDead, 999), slots: Array.from({ length: SLOT_COUNT }, (_, s) => whole(slots[s], 0, 99)), led: whole(t.led, 0, 0x7fffffff), extra: whole(t.extra, 0, 9),
       chests: [...new Set(rows(t.chests, 32).map((c) => whole(c, 0, 31, -1)).filter((c) => c >= 0))],

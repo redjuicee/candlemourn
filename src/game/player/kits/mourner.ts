@@ -6,6 +6,7 @@ import { Corpse, Fighter, Health, Model, Motion, Transform, Zone } from '../../c
 import { damage } from '../../damage.ts';
 import { EFFECT, EffectBit, hasEffect } from '../../data/items.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
+import { KNACK, Knack, knack, lasts } from '../../data/trade.ts';
 import { CENSER, CHRISM, DAWNFALL, HITSTOP, LANCE, LANTERN, MOURNER_BAR, PLAYER, REAP, SNUFF, VIGIL, WICKSTEP, isBoss } from '../../data/skills.ts';
 import type { Game } from '../../game.ts';
 import { Bar, ClassId, Clip, ModelId, Side, SkillId } from '../../ids.ts';
@@ -77,10 +78,19 @@ export const mourner: Kit = {
   again(g, skill) { if (skill === SkillId.Censer) { M.turns = 2; M.turnAt = g.time; M.turnShare = P.free; } else land(g, skill); },
   before(g) { trailFire(g); stepSecondBlow(g); if (M.turns > 0 && g.time >= M.turnAt) { M.turns--; M.turnAt = g.time + CENSER.every; swing(g, M.turnShare); } },
   after(g) { stepSnuffChain(g); },
-  reset() { Object.assign(M, clean); }, // alloc-ok: only on a new game and on getting up again
+  /** Mind the Rug: whoever the Lance finishes leaves a fire. Never collect in here. */
+  shotHit(g, _shot, t) {
+    if (!knack(g, Knack.way) || !g.world.has(t, Corpse)) return;
+    const C = KNACK.cinders, x = Transform.x[t]!, z = Transform.z[t]!;
+    addZone(g, SkillId.Wickstep, Side.Mourner, g.player, x - P.dirX * 0.3, z - P.dirZ * 0.3, C.radius, C.life, C.dps * Fighter.power[g.player]! * fireMul(g), P.dirX, P.dirZ, 0.6);
+  },
+  reset() { Object.assign(M, clean); candles.fill(0); candleAt = 0; }, // alloc-ok: only on a new game and on getting up again
   land,
 };
 
+/** Her last few Vigils, for Snuff (Between Two Fingers). */
+const candles = new Int32Array(8);
+let candleAt = 0;
 /** What only she has to remember. */
 const M = {
   /** The line of fire of her last Wickstep, and where it began. */
@@ -174,6 +184,7 @@ function land(g: Game, act: number) {
         if (got === 2) { finished++; M.chainX = Transform.x[t]!; M.chainZ = Transform.z[t]!; }
       }
       if (struck > 0) { hitStop(g, HITSTOP.heavy); shake(g, 0.28, 0.2); }
+      if (knack(g, Knack.other)) pinch(g, ex, ez);
       for (let i = 0; i < finished; i++) refund(g);
       if (finished > 0 && hasEffect(ps, EffectBit.snuffChain)) { M.chainLeft = EFFECT.snuffChain.most; M.chainAt = g.time + EFFECT.snuffChain.every; }
       break;
@@ -211,7 +222,19 @@ function stepSecondBlow(g: Game) {
 
 function plant(g: Game, x: number, z: number, ox: number, oz: number) {
   const ok = g.nav.free(x + ox, z + oz, 0.2);
-  addZone(g, SkillId.Vigil, Side.Mourner, g.player, ok ? x + ox : x, ok ? z + oz : z, VIGIL.radius, VIGIL.life, VIGIL.dps * Fighter.power[g.player]! * fireMul(g), 0, 0, 0);
+  candles[candleAt] = g.world.ref(addZone(g, SkillId.Vigil, Side.Mourner, g.player, ok ? x + ox : x, ok ? z + oz : z, VIGIL.radius, VIGIL.life + lasts(g), VIGIL.dps * Fighter.power[g.player]! * fireMul(g), 0, 0, 0));
+  candleAt = (candleAt + 1) % candles.length;
+}
+/** Between Two Fingers: a Vigil that the snuffer comes down on goes out all at once. */
+function pinch(g: Game, x: number, z: number) {
+  const E = KNACK.pinched;
+  for (let i = 0; i < candles.length; i++) {
+    const e = candles[i] === 0 ? -1 : g.world.deref(candles[i]!);
+    if (e < 0 || (Transform.x[e]! - x) ** 2 + (Transform.z[e]! - z) ** 2 > (SNUFF.radius + 0.4) ** 2) continue;
+    candles[i] = 0;
+    addWave(g, SkillId.Dawnfall, g.player, Transform.x[e]!, Transform.z[e]!, E.radius, DAWNFALL.waveSpeed, E.damage * mul[Bar.W]! * Fighter.power[g.player]! * fireMul(g), E.push, E.stun, HitFlag.Heavy);
+    g.world.kill(e);
+  }
 }
 
 /** Snuff's blow on one body: 0 nothing, 1 hurt, 2 finished. Whatever would be left with too little is finished in the same blow. */

@@ -10,6 +10,7 @@ import { play, playFor } from '../../anim.ts';
 import { Anim, Fighter, Health, Model, Motion, Projectile, Status, Transform, Zone } from '../../components.ts';
 import { damage, slow } from '../../damage.ts';
 import { EFFECT, EffectBit, hasEffect } from '../../data/items.ts';
+import { KNACK, Knack, knack, lasts } from '../../data/trade.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
 import { CHRISM, HITSTOP, PLAYER, isBoss } from '../../data/skills.ts';
 import { BEE, CRAPE, DRIFT, HONEY, QUEEN, SKEP, SMOKE, TELL, TELLER } from '../../data/teller.ts';
@@ -136,6 +137,8 @@ export const teller: Kit = {
   after(g) { if (P.act === SkillId.Drift) passThrough(g); },
   death(g, e) {
     if (e < 0) return;
+    // They Get Out.
+    if (smokedUntil[e]! > g.time && knack(g, Knack.way) && Fighter.side[e] === Side.Dead) swarmOut(g, SkillId.Drift, Transform.x[e]!, Transform.z[e]!, KNACK.getOut.bees, DRIFT.stayDamage);
     smokedUntil[e] = 0; stungUntil[e] = 0;
     for (let i = 0; i < CRAPE.most; i++) if (ribbons.on[i] && g.world.deref(ribbons.ref[i]!) === e) moveOn(g, i);
   },
@@ -298,6 +301,13 @@ function stings(g: Game) {
   }
 }
 
+/** Several at once, out of one place, each for somebody near. */
+function swarmOut(g: Game, skill: number, x: number, z: number, many: number, worth: number) {
+  const n = collectCircle(g, Side.Mourner, x, z, DRIFT.look), from = g.time * 5;
+  nearestFirst(n, x, z, many);
+  for (let i = 0; i < many; i++) send(g, skill, x, z, from + i * (6.2832 / many), BEE.speed * 0.7, DRIFT.look + 3, n > 0 ? hits[i % n]! : -1, worth, Bee.Free);
+}
+
 /** Those a step in a cloud goes through are stung, once each. */
 function passThrough(g: Game) {
   const x = Transform.x[g.player]!, z = Transform.z[g.player]!, n = collectCircle(g, Side.Mourner, x, z, DRIFT.wide);
@@ -360,7 +370,7 @@ function setHive(g: Game, x: number, z: number, small: boolean) {
   Model.id[e] = ModelId.Skep; Model.scale[e] = 0.05; Model.seed[e] = g.rng.next();
   Anim.rate[e] = 1; Anim.loop[e] = 1; Anim.blend[e] = 1;
   play(e, Clip.idle, 1, 0, true);
-  hives.ref[at] = w.ref(e); hives.x[at] = x; hives.z[at] = z; hives.from[at] = g.time; hives.until[at] = g.time + (small ? SKEP.smallLife : SKEP.life); hives.next[at] = g.time + SKEP.first;
+  hives.ref[at] = w.ref(e); hives.x[at] = x; hives.z[at] = z; hives.from[at] = g.time; hives.until[at] = g.time + (small ? SKEP.smallLife : SKEP.life + lasts(g)); hives.next[at] = g.time + SKEP.first;
 }
 function shutHive(g: Game, i: number) {
   const e = g.world.deref(hives.ref[i]!);
@@ -371,7 +381,11 @@ function shutHive(g: Game, i: number) {
 }
 function stepHive(g: Game, i: number) {
   const e = g.world.deref(hives.ref[i]!), left = hives.until[i]! - g.time;
-  if (e < 0 || left <= 0) { shutHive(g, i); return; }
+  if (e < 0 || left <= 0) {
+    // Turned Out.
+    if (e >= 0 && isHers(i) && knack(g, Knack.other)) swarmOut(g, SkillId.Sting, hives.x[i]!, hives.z[i]!, KNACK.turnedOut.bees, SKEP.damage * mul[Bar.Q]! * fireMul(g));
+    shutHive(g, i); return;
+  }
   // It is set down with a little bounce and sinks into itself at the end.
   const up = Math.min(1, (g.time - hives.from[i]!) / 0.26), size = isHers(i) ? 1 : SKEP.smallSize;
   Model.scale[e] = size * (up < 1 ? up * (1 + 0.6 * Math.sin(up * 3.1416)) : Math.min(1, 0.3 + left * 3.5));

@@ -83,14 +83,16 @@ function rewrite(it: Item) {
 
 // ------------------------------------------------------------------------------------------ prices
 
+/** What a Straight Face takes off every price: a share, set by refreshStats (player/state.ts) for whoever is out. */
+export const haggle = { off: 0 };
 /** Pennies she gets for it. */
 export const sellPrice = (it: Item) => Math.max(1, Math.floor(it.score * TRADE.sell));
 /** Pennies it costs on the shelf. */
-export const buyPrice = (it: Item) => Math.max(1, Math.ceil(it.score * TRADE.buy));
+export const buyPrice = (it: Item) => Math.max(1, Math.ceil(it.score * TRADE.buy * (1 - haggle.off)));
 /** Pennies for the next step, or 0 when it can take no more. */
-export const strengthenPrice = (it: Item) => (it.steps >= STRENGTHEN.steps ? 0 : Math.round(STRENGTHEN.first * share(it.slot) * STRENGTHEN.more ** it.steps));
+export const strengthenPrice = (it: Item) => (it.steps >= STRENGTHEN.steps ? 0 : Math.round(STRENGTHEN.first * share(it.slot) * STRENGTHEN.more ** it.steps * (1 - haggle.off)));
 /** Pennies for another line in place of one, or 0 when it has none that can go. */
-export const changePrice = (it: Item) => (it.affixes.length < 2 ? 0 : Math.round((CHANGE.cost + CHANGE.more * it.changed) * share(it.slot)));
+export const changePrice = (it: Item) => (it.affixes.length < 2 ? 0 : Math.round((CHANGE.cost + CHANGE.more * it.changed) * share(it.slot) * (1 - haggle.off)));
 /** The first line is what the slot always gives, so it stays. */
 export const canChange = (it: Item, line: number) => line >= 1 && line < it.affixes.length && lineChoices(it).length > 0;
 /** What Maud may put there instead: whatever else the slot can have and this thing has not. */

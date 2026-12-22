@@ -9,6 +9,7 @@ import { Rng } from '../../core/math.ts';
 import { Model, Transform } from '../components.ts';
 import { DEATH, growth, NIGHT, PENNIES, TOP_ITEM_LEVEL, TRADE, YEARS } from '../data/home.ts';
 import { KINDNESS, Kind } from '../data/nights.ts';
+import { KNACK, Knack, knack } from '../data/trade.ts';
 import { EFFECT, EffectBit, hasEffect, ITEM_LEVEL, SLOT_IDS } from '../data/items.ts';
 import { answers, Ask, ask, missing, placeOf, REFUSED, STALE } from '../asked.ts';
 import { Mind } from '../enemies/mind.ts';
@@ -56,7 +57,7 @@ export function restock(g: Game) {
 export function pay(g: Game, n: number, x: number, z: number) {
   // Loose Change.
   if (g.run.gifts[Kind.change]) n *= KINDNESS.change.times;
-  const { ps } = g, got = Math.min(Math.round(n * pennyShare(g)), PENNIES.most - ps.pennies);
+  const { ps } = g, got = Math.min(Math.round(n * pennyShare(g) * (1 + KNACK.face.pennies * knack(g, Knack.face))), PENNIES.most - ps.pennies);
   if (got <= 0) return;
   ps.pennies += got; count(g, 'pennies', got);
   g.events.emit(Ev.Pennies, g.player, -1, 0, x, 0, z, got);

@@ -13,6 +13,7 @@ import { Anim, Corpse, Fighter, Health, Model, Motion, Transform } from '../../c
 import { stun } from '../../damage.ts';
 import { EFFECT, EffectBit, hasEffect } from '../../data/items.ts';
 import { BACKSTROKE, HUM, MUFFLE, NINE_TAILORS, PASSING_BELL, PEAL, RINGER, RINGER_EFFECT, SALLY, TOLL } from '../../data/ringer.ts';
+import { KNACK, Knack, knack, lasts } from '../../data/trade.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
 import { CHRISM, HITSTOP, LANTERN, isBoss } from '../../data/skills.ts';
 import type { Game } from '../../game.ts';
@@ -300,7 +301,7 @@ function hangBell(g: Game, i: number) {
     Anim.time[b] = PASSING_BELL.every - PASSING_BELL.first;
     bells[i] = world.ref(b);
   }
-  bellFrom[i] = g.time; bellUntil[i] = g.time + PASSING_BELL.life; bellNext[i] = g.time + PASSING_BELL.first; bellStrokes[i] = 0;
+  bellFrom[i] = g.time; bellUntil[i] = g.time + PASSING_BELL.life + lasts(g); bellNext[i] = g.time + PASSING_BELL.first; bellStrokes[i] = 0;
   g.events.emit(Ev.Impact, b, 0, SkillId.PassingBell, x, 0, z, bellRadius(g));
 }
 
@@ -340,7 +341,11 @@ function stepMuffle(g: Game) {
   if (M.muffledUntil <= 0) { Motion.mass[e] = RINGER.mass; return; }
   if (news) while (news.next()) {
     const i = news.i, { events } = g;
-    if (events.type[i] === Ev.Hit && events.a[i] === e) M.held += events.v[i]! * (1 / MUFFLE.lets - 1);
+    if (events.type[i] !== Ev.Hit || events.a[i] !== e) continue;
+    M.held += events.v[i]! * (1 / MUFFLE.lets - 1);
+    // Wool in the Clapper: whoever it was hums.
+    const by = events.b[i]!;
+    if (knack(g, Knack.way) && isFoe(g, by) && !(events.c[i]! & HitFlag.Burn) && (Transform.x[by]! - Transform.x[e]!) ** 2 + (Transform.z[by]! - Transform.z[e]!) ** 2 < KNACK.wool.within ** 2) addHum(g, by, KNACK.wool.hums);
   }
   if (g.time < M.muffledUntil) {
     if (Health.armor[e] !== M.thick) {
@@ -410,14 +415,17 @@ function slam(g: Game) {
 }
 /** The bell comes down at (x, z). */
 function comeDown(g: Game, x: number, z: number, damage: number) {
-  const e = g.player, k = M.against ? SALLY.wall : 1, amount = damage * Fighter.power[e]! * fireMul(g), n = collectCircle(g, Side.Mourner, x, z, SALLY.radius);
+  const e = g.player, k = M.against ? SALLY.wall : 1, amount = damage * Fighter.power[e]! * fireMul(g), n = collectCircle(g, Side.Mourner, x, z, SALLY.radius), down = knack(g, Knack.other) > 0;
   let struck = 0;
+  if (down) M.bursts = 0;
   for (let i = 0; i < n; i++) {
     const t = hits[i]!, ox = Transform.x[t]! - Transform.x[e]!, oz = Transform.z[t]! - Transform.z[e]!, d = Math.sqrt(ox * ox + oz * oz) || 1;
     if (touched[t] === M.run) { Motion.kx[t] = 0; Motion.kz[t] = 0; }
     if (strike(g, e, t, amount, HitFlag.Heavy, ox / d, oz / d, SALLY.push) <= 0) continue;
     struck++;
     addHum(g, t, 1);
+    // Rung Down.
+    if (down) burst(g, t, 1);
     if (!isBoss(Model.id[t]!) && !g.world.has(t, Corpse)) stun(g, t, SALLY.stun);
   }
   if (struck > 0) hitStop(g, HITSTOP.heavy);
