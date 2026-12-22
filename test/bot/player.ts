@@ -40,6 +40,8 @@ export class Bot {
   rests = 0;
   /** She wants to go home by the door of the nearest lit lamp. Set from outside, which also does what she does there; she leaves the house by herself. */
   errand = false;
+  /** Whether she takes one of the kindnesses at each lamp. */
+  gifts = true;
   toGoal = Infinity;
 
   private nextLook = 0;
@@ -315,7 +317,7 @@ export class Bot {
 
   /** How often she has set out for something she could do without. After the fourth time she gives it up, so two wishes can't pull her to and fro all night. */
   private readonly tries = new Map<string, number>();
-  private setGoal(q: Goal) { if (this.goal?.key !== q.key) { if (/^(loot|words|chest)/.test(q.key)) { const n = (this.tries.get(q.key) ?? 0) + 1; this.tries.set(q.key, n); if (n > 4) this.done.add(q.key); } this.goal = q; this.toGoal = Infinity; this.walkAt = this.g.time; } else { this.goal.x = q.x; this.goal.z = q.z; } }
+  private setGoal(q: Goal) { if (this.goal?.key !== q.key) { if (/^(loot|words|chest|gift)/.test(q.key)) { const n = (this.tries.get(q.key) ?? 0) + 1; this.tries.set(q.key, n); if (n > 4) this.done.add(q.key); } this.goal = q; this.toGoal = Infinity; this.walkAt = this.g.time; } else { this.goal.x = q.x; this.goal.z = q.z; } }
 
   /** Where to go when nobody is about. A thing on the floor first, then what is in this room, then the next lamp, then the stair. */
   private chooseGoal(x: number, z: number) {
@@ -369,7 +371,7 @@ export class Bot {
   likes: ((kind: number) => number) | null = null; private pick = -1; private pickAt = -1;
   private kindness(x: number, z: number): boolean {
     const { offers, takes, version } = this.g.run;
-    if (takes <= 0 || offers.length === 0) return false;
+    if (!this.gifts || takes <= 0 || offers.length === 0 || this.done.has(`gift${version}`)) return false;
     let near = Infinity;
     for (const o of offers) near = Math.min(near, Math.hypot(o.x - x, o.z - z));
     if (near > 14) return false;
@@ -378,7 +380,7 @@ export class Bot {
       offers.forEach((o, i) => { const v = this.likes ? this.likes(o.kind) + this.rng.next() * 0.01 : this.rng.next(); if (v > most) { most = v; this.pick = i; } });
     }
     const o = offers[this.pick]!;
-    this.doing = 'take a kindness'; this.setGoal({ key: `gift${version}.${this.pick}`, x: o.x, z: o.z, near: 0.4, stay: 0 });
+    this.doing = 'take a kindness'; this.setGoal({ key: `gift${version}`, x: o.x, z: o.z, near: 0.4, stay: 4 });
     return true;
   }
 
@@ -417,7 +419,7 @@ export class Bot {
     if (left === 0) for (let i = 0, ax = x, az = z; i < n; i++) { left += Math.hypot(pts[i * 2]! - ax, pts[i * 2 + 1]! - az); ax = pts[i * 2]!; az = pts[i * 2 + 1]!; }
     if (left < 0) {
       this.noRoute = `${q.key} from ${g.level.place} (${x.toFixed(1)}, ${z.toFixed(1)})`;
-      if (/^(loot|chest|words)/.test(q.key)) this.done.add(q.key);
+      if (/^(loot|chest|words|gift)/.test(q.key)) this.done.add(q.key);
       this.goal = null;
       // The map gives no answer from here. Anybody would click somewhere else and try again.
       if (g.time < this.freeUntil) return;
@@ -433,7 +435,7 @@ export class Bot {
       this.stuckCount++; this.walkAt = g.time; this.freeUntil = g.time + 0.6; this.mode = 'none';
       const a = this.rng.range(0, Math.PI * 2); this.moveTo(x + Math.sin(a) * 3, z + Math.cos(a) * 3);
       if (this.stuckCount % 3 === 0 && g.ps.stepCharges > 0) this.press |= Button.Step;
-      if (/^(loot|chest|words)/.test(q.key) && this.stuckCount % 2 === 0) { this.done.add(q.key); this.goal = null; }
+      if (/^(loot|chest|words|gift)/.test(q.key) && this.stuckCount % 2 === 0) { this.done.add(q.key); this.goal = null; }
       return;
     }
     // A corner she is already standing on is no place to click: take the next one.
