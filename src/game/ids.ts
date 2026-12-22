@@ -56,7 +56,7 @@ export const SkillId = {
   Knock: 64, Ask: 65, Lift: 66, CloseRanks: 67, BlackHorse: 68, WholeVillage: 69, ExcuseMe: 70, Guest: 71,
   // Hester Quill (enemies/hester.ts).
   HesterMow: 72, HesterThrust: 73, HesterKey: 74, HesterWave: 75, HesterWheel: 76, HesterRush: 77, HesterHands: 78,
-  // Harvey Tull (enemies/harvey.ts). 79 to 89 are kept for the dead of the Long Field.
+  // Harvey Tull (enemies/harvey.ts). 79 to 89 are free.
   HarveyRow: 90, HarveyCut: 91, HarveyBack: 92, HarveyCorn: 93, HarveyThree: 94, HarveyOver: 95, HarveySwathe: 96,
 } as const;
 export type SkillId = (typeof SkillId)[keyof typeof SkillId];
@@ -94,10 +94,8 @@ export const WEIR_DEAD: boolean = true;
 export const FIELD_DEAD: boolean = true;
 /** Whose dead walk in an area: its own, or the abbey's until they are there. */
 const deadOf = (area: number) => ((area === AreaId.Weir && !WEIR_DEAD) || (area === AreaId.Field && !FIELD_DEAD) ? AreaId.Abbey : area);
-/** Whoever keeps the candle in a place that has no keeper of its own yet (enemies/keepers.ts): he is loaded there as well. */
-const STANDS_IN: Partial<Record<number, ModelId>> = { [AreaId.Field]: ModelId.Osmer };
 /** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). */
-export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => STANDS_IN[area] === id || ONLY_IN.every((who, a) => a === deadOf(area) || !who.includes(id)));
+export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => ONLY_IN.every((who, a) => a === deadOf(area) || !who.includes(id)));
 
 /** The seven places of the abbey, in the order of docs/LORE.md, the Late House, then the seven of the Weir and the seven of the Long Field in the same order. */
 export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house', 'landing', 'towpath', 'nets', 'lane', 'eels', 'race', 'wheelhouse',
