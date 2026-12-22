@@ -166,7 +166,7 @@ export const IDA_LATER: readonly (readonly EveningLine[])[] = [
     { by: 'ida', line: "I never used to have a fire. There was only me. I'd eat cold." },
     { by: 'ida', line: 'Then one night there was a bread basket on the step, and no bread.' },
     { by: 'ida', line: 'Well, you can\'t have that in the cold. So I lit it.' },
-    { by: 'ida', line: "That's all that is, in there. It's the same one." },
+    { by: 'ida', line: "That's all that is, in your lantern. It's the same fire." },
     { by: 'noticed', line: 'She breathes on the glass, and rubs it, and gives it back to you.' },
   ],
 ];

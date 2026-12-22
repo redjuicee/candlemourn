@@ -114,6 +114,7 @@
   { "file": "src/ui/register/register.ts", "fn": "pays", "why": "the register opens, or a page of it is turned" },
   { "file": "src/ui/register/register.ts", "fn": "dead", "why": "the register opens, or a page of it is turned" },
   { "file": "src/ui/register/register.ts", "fn": "places", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/register/register.ts", "fn": "letters", "why": "the register opens, or a page of it is turned" },
   { "file": "src/ui/register/register.ts", "fn": "name", "why": "the register opens, or a page of it is turned" },
   { "file": "src/ui/register/dead.ts", "fn": "likeness", "why": "the register opens, or a page of it is turned" },
   { "file": "src/ui/nights/pictures.ts", "fn": "say", "why": "something was given, or the pointer comes to rest on it" },

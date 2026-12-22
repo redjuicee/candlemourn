@@ -23,5 +23,5 @@ export const LETTERS: readonly Letter[] = [
   { id: 'shawls', hand: 'cissy', to: 'Dear Joan,', from: 'Cissy', text: 'All well here. Very well. I cannot think when we last had a funeral. There are two shawls on my peg and I have only the one neck. Is it yours? It is a good one. It smells of somebody. Do write.' },
   { id: 'door', hand: 'ida', to: 'To whoever minds the door.', from: 'The Late House', text: 'You have somebody of ours, who went to you for the one night. I expect it has run on. There is no hurry. Would you say that the fire is in, and that our door sticks, and to lift it a bit.' },
 ];
-/** The leaf in the register. `#`: how many so far. */
-export const LETTERS_UI = { name: 'Letters', under: 'Never sent, or never came.', some: '# of 12 found', none: 'You find them lying about, where somebody put them down.' } as const;
+/** The leaf in the register. */
+export const LETTERS_UI = { name: 'Letters', under: 'Never sent, or never came.', none: 'You find them lying about, where somebody put them down.' } as const;
