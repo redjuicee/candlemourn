@@ -1,7 +1,7 @@
 import { AreaId, ModelId, type Place } from '../game/ids.ts';
 import { INSCRIPTIONS } from '../game/text.ts';
 import { inside, MID, SHEET, wr, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
-import { ALL_PIECES, type Piece } from './kit.ts';
+import { ALL_PIECES, RIVER, type Piece } from './kit.ts';
 import { GAP, Generator, HALF, type Cast, type Lamp, type Size } from './plan.ts';
 import { Tile, type DungeonData, type PointSpec } from './types.ts';
 
@@ -16,8 +16,6 @@ const OWN: Partial<Record<Place, Place>> = { stair: 'landing', well: 'towpath', 
 export const OWN_DEAD: boolean = false;
 /** Drowned 21, Eelwife 22, Lockman 23. The dogs went everywhere. */
 export const WEIR_CAST: Cast = { [ModelId.TallowedA]: 21, [ModelId.TallowedB]: 21, [ModelId.Chandler]: 22, [ModelId.Tollman]: 23 };
-/** Height of the river round everything. */
-export const RIVER = -0.75;
 
 const MASONRY: Masonry = {
   floor(style, _i, _j, _nx, _nz, _lx, _x0, _x1, rng) {

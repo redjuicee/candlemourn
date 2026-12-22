@@ -105,7 +105,7 @@ async function boot() {
     const all = expected() / 1e6, here = arrived() / 1e6;
     if (all > 1 && performance.now() - waited > 1500) title.progress(0.25 + 0.1 * (here / all), here < all ? `Carrying it all down the stairs, ${here.toFixed(0)} of ${all.toFixed(0)} MB` : 'Waking the wax');
   }, 400);
-  const [halls] = await Promise.all([Dungeon.load(view, sky, flames), crowd.init(view, g)]).finally(() => clearInterval(count));
+  const [halls] = await Promise.all([Dungeon.load(view, sky, flames, area), crowd.init(view, g)]).finally(() => clearInterval(count));
   sim.init();
   halls.init(view, g);
   // Effects hide behind the world through the pipeline's depth, and sit on the real bones.

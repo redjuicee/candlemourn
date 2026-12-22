@@ -9,6 +9,10 @@ import type { CameraRig } from './camera.ts';
 /** What the picture is made of besides lights: the abbey is cold between its flames, the Late House is warm all through. */
 interface Look { fog: Color; density: number; haze: number; tint: Color; night: number; saturation: number; vignette: number; exposure: number; near: number }
 const ABBEY: Look = { fog: new Color(0.05, 0.085, 0.145), density: 0.02, haze: 0.22, tint: new Color(1, 1, 1), night: 1, saturation: 0.94, vignette: 0.32, exposure: 1, near: 1 };
+/** Out of doors under a moon: greener, and the mist lies low on the water. */
+const WEIR: Look = { fog: new Color(0.050, 0.098, 0.105), density: 0.024, haze: 0.24, tint: new Color(0.80, 1.06, 0.94), night: 1.08, saturation: 0.98, vignette: 0.34, exposure: 1.04, near: 1 };
+/** By AreaId. */
+const OUTSIDE: readonly Look[] = [ABBEY, WEIR];
 const HOUSE: Look = { fog: new Color(0.075, 0.05, 0.034), density: 0.013, haze: 0.2, tint: new Color(2.5, 1.12, 0.5), night: 0.72, saturation: 1.1, vignette: 0.36, exposure: 1.15, near: 0.92 };
 /** How the lantern burns at home: the hearth is the light there. */
 export const LANTERN_AT_HOME = 0.3;
@@ -25,9 +29,11 @@ const GLOW = 0.075, DARK = 0.82;
 export class Mood {
   private home: boolean | null = null;
   private wash = 0;
+  private outside = ABBEY;
 
   /** Before the camera moves. */
   before(g: Game, rig: CameraRig, dt: number) {
+    this.outside = OUTSIDE[g.run.area] ?? ABBEY;
     const { inside, passing } = g.home, came = inside && this.home !== true;
     if (inside !== this.home) {
       const first = this.home === null;
@@ -44,7 +50,7 @@ export class Mood {
   }
   /** After everybody else has set what they set. */
   after(pipeline: Pipeline, sky: Sky, rig: CameraRig, calm = false) {
-    const l = this.home ? HOUSE : ABBEY, w = this.wash;
+    const l = this.home ? HOUSE : this.outside, w = this.wash;
     pipeline.fogTint.value.copy(l.fog); pipeline.fogDensity.value = l.density; pipeline.fogLightStrength.value = l.haze;
     pipeline.saturation.value = l.saturation; pipeline.vignette.value = l.vignette;
     const over = w * w * (3 - 2 * w);

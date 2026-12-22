@@ -28,6 +28,8 @@ export type Piece = (typeof PIECES)[number] | WeirPiece;
 export const ALL_PIECES: readonly Piece[] = [...PIECES, ...WEIR_PIECES];
 /** How much lower the floor is under water. The surface stands a little under the dry floor. */
 export const SUNK = 0.2;
+/** Height of the river round everything. */
+export const RIVER = -0.75;
 export const PIECE_ID = Object.fromEntries(ALL_PIECES.map((p, i) => [p, i])) as { readonly [K in Piece]: number };
 
 /** What one walks on, by PIECE_ID. */

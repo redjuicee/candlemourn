@@ -1,4 +1,4 @@
-import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, SRGBColorSpace, NoColorSpace, UnsignedByteType, type Texture, type WebGPURenderer } from 'three/webgpu';
+import { CompressedArrayTexture, DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, SRGBColorSpace, NoColorSpace, UnsignedByteType, type Texture, type WebGPURenderer } from 'three/webgpu';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { ForPlayer, arrive } from './arrive.ts';
 import { Rng, clamp, smooth } from '../core/math.ts';
@@ -6,13 +6,22 @@ import { Rng, clamp, smooth } from '../core/math.ts';
 /** The dungeon's texture arrays: layer order as in docs/ART.md. */
 export interface Surfaces { albedo: Texture; normal: Texture; orm: Texture; generated: boolean }
 
-export async function loadSurfaces(renderer: WebGPURenderer, anisotropy: number): Promise<Surfaces> {
+/** What a place has in layers of its own, behind the eight that all of them share, by AreaId. */
+const OWN: readonly (string | null)[] = [null, 'weir_'];
+
+export async function loadSurfaces(renderer: WebGPURenderer, anisotropy: number, area: number): Promise<Surfaces> {
   const ktx = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer as never);
+  const read = async (n: string) => {
+    const buf = await arrive(`./assets/tex/${n}.ktx2`);
+    if (!buf || new Uint8Array(buf, 0, 4)[1] !== 0x4b) throw new Error('missing');
+    return new Promise<Texture>((ok, bad) => (ktx as unknown as { parse(b: ArrayBuffer, ok: (t: Texture) => void, bad: (e: unknown) => void): void }).parse(buf, ok, bad));
+  };
   try {
+    const own = OWN[area] ?? null;
     const [albedo, normal, orm] = await Promise.all(['albedo', 'normal', 'orm'].map(async (n) => {
-      const buf = await arrive(`./assets/tex/${n}.ktx2`);
-      if (!buf || new Uint8Array(buf, 0, 4)[1] !== 0x4b) throw new Error('missing');
-      return new Promise<Texture>((ok, bad) => (ktx as unknown as { parse(b: ArrayBuffer, ok: (t: Texture) => void, bad: (e: unknown) => void): void }).parse(buf, ok, bad));
+      if (!own) return read(n);
+      const [all, more] = await Promise.all([read(n), read(own + n)]);
+      return behind(all!, more!);
     }));
     for (const t of [albedo!, normal!, orm!]) { t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = anisotropy; t.needsUpdate = true; }
     albedo!.colorSpace = SRGBColorSpace; normal!.colorSpace = orm!.colorSpace = NoColorSpace;
@@ -21,6 +30,22 @@ export async function loadSurfaces(renderer: WebGPURenderer, anisotropy: number)
     if (e instanceof ForPlayer) throw e;
     return { ...generate(anisotropy), generated: true };
   } finally { ktx.dispose(); }
+}
+
+/** One array out of two of the same size and format: the layers of the second come after those of the first. */
+function behind(a: Texture, b: Texture): Texture {
+  const A = a as CompressedArrayTexture, B = b as CompressedArrayTexture, levels = Math.min(A.mipmaps!.length, B.mipmaps!.length);
+  if (A.format !== B.format || A.image.width !== B.image.width) throw new Error('textures of two kinds');
+  const mips = [];
+  for (let i = 0; i < levels; i++) {
+    const p = A.mipmaps![i]!, q = B.mipmaps![i]!, data = new Uint8Array(p.data.byteLength + q.data.byteLength), bytes = (m: { data: ArrayBufferView }) => new Uint8Array(m.data.buffer, m.data.byteOffset, m.data.byteLength);
+    data.set(bytes(p)); data.set(bytes(q), p.data.byteLength);
+    mips.push({ data, width: p.width, height: p.height });
+  }
+  const t = new CompressedArrayTexture(mips as never, A.image.width, A.image.height, (A.image as { depth: number }).depth + (B.image as { depth: number }).depth, A.format as never, A.type);
+  t.minFilter = A.minFilter; t.magFilter = A.magFilter; t.generateMipmaps = false;
+  a.dispose(); b.dispose();
+  return t;
 }
 
 /** Tileable value noise. */
@@ -41,9 +66,10 @@ function noiseField(n: number, cells: number, seed: number, octaves: number, str
 
 /** Stand-in stone, iron, wood and wax, generated at load when the KTX2 files are missing. */
 function generate(anisotropy: number): Omit<Surfaces, 'generated'> {
-  const n = 256, L = 8, A = new Uint8Array(n * n * 4 * L), NM = new Uint8Array(n * n * 4 * L), O = new Uint8Array(n * n * 4 * L);
+  const n = 256, L = 12, A = new Uint8Array(n * n * 4 * L), NM = new Uint8Array(n * n * 4 * L), O = new Uint8Array(n * n * 4 * L);
   const base: [number, number, number, number, number, number][] = [ // r g b (sRGB), roughness, metal, bump
-    [92, 88, 86, 0.62, 0, 3], [84, 80, 80, 0.86, 0, 4], [104, 99, 94, 0.7, 0, 1.4], [72, 68, 66, 0.95, 0, 6], [176, 156, 122, 0.42, 0, 2], [58, 58, 62, 0.5, 1, 1.4], [74, 54, 38, 0.8, 0, 2.4], [150, 138, 116, 0.85, 0, 1.4]];
+    [92, 88, 86, 0.62, 0, 3], [84, 80, 80, 0.86, 0, 4], [104, 99, 94, 0.7, 0, 1.4], [72, 68, 66, 0.95, 0, 6], [176, 156, 122, 0.42, 0, 2], [58, 58, 62, 0.5, 1, 1.4], [74, 54, 38, 0.8, 0, 2.4], [150, 138, 116, 0.85, 0, 1.4],
+    [62, 56, 46, 0.5, 0, 2.4], [30, 28, 28, 0.35, 0, 1.6], [66, 78, 56, 0.8, 0, 5], [52, 48, 38, 0.4, 0, 4]];
   for (let l = 0; l < L; l++) {
     const big = noiseField(n, 4, 11 + l * 7, 5, l === 4 ? 0.35 : l === 6 ? 0.12 : 1), fine = noiseField(n, 32, 500 + l, 3), [r, g, b, rough, metal, bump] = base[l]!, h = new Float32Array(n * n), id = new Float32Array(n * n).fill(0.5), gap = new Float32Array(n * n);
     const rng = new Rng(77 + l), stones = new Float32Array(64).map(() => rng.next());
