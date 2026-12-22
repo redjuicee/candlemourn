@@ -10,8 +10,9 @@ const [, , src, dst] = process.argv;
 await MeshoptEncoder.ready; await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(src);
+// Vertex colours are linear, and most of this world sits below 0.05: 8 bits would show steps there, so they keep 12.
 // The kit's UVs run past 0..1 and its layer index is an integer, so texture coordinates keep 16 bits or stay float.
-await doc.transform(dedup(), weld(), resample(), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeColor: 8, quantizeTexcoord: 16, quantizeWeight: 8, quantizationVolume: 'mesh' }));
+await doc.transform(dedup(), weld(), resample(), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeColor: 12, quantizeTexcoord: 16, quantizeWeight: 8, quantizationVolume: 'mesh' }));
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
 await io.write(dst, doc);
 let tris = 0;

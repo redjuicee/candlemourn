@@ -407,12 +407,12 @@ class Biped:
     """
     PALM = 0.085
     def __init__(s, rig, extra=None, weapon=True, foot_ball=0.13, foot_heel=-0.06, el=(0.55, -0.55, -0.65)):
-        s.rig, s.extra, s.weapon = rig, extra, weapon; p = rig.pos; s.p = p; s.ball, s.heel = foot_ball, foot_heel; s.ankle = p('footL')[1]; s.over = 0.0
+        s.rig, s.extra, s.weapon = rig, extra, weapon; p = rig.pos; s.p = p; s.ball, s.heel = foot_ball, foot_heel; s.ankle = p('footL')[1]; s.over = 0.0; s.overs = {}; s.now = 0.0
         s.chestp = p('chest'); d = s.default = {}
         d['hips'] = V(0, 0, 0); d['hipsR'] = d['spine'] = d['chest'] = d['neck'] = d['head'] = d['clavL'] = d['clavR'] = d['eL'] = d['eR'] = V(0, 0, 0)
         for S in 'LR':
-            f = p('foot' + S); d['f' + S] = V(f[0], 0, f[2], 0, 6 if S == 'L' else -6); d['kn' + S] = V(0.0); d['a' + S] = p('hand' + S) - s.chestp; d['g' + S] = V(0.0)
-        d['ebL'] = V(*el); d['ebR'] = V(-el[0], el[1], el[2]); d['lw'] = V(0.0); d['rw'] = V(1.0 if weapon else 0.0)
+            f = p('foot' + S); d['f' + S] = V(f[0], 0, f[2], 0, 6 if S == 'L' else -6); d['kn' + S] = np.array(0.0); d['a' + S] = p('hand' + S) - s.chestp; d['g' + S] = np.array(0.0)
+        d['ebL'] = V(*el); d['ebR'] = V(-el[0], el[1], el[2]); d['lw'] = np.array(0.0); d['rw'] = np.array(1.0 if weapon else 0.0)
         if weapon:
             fr = weapon_bind(rig); d['wp'] = p('weapon') - s.chestp; d['wq'] = mat_quat(fr)
             s.wbind = fr
@@ -426,7 +426,7 @@ class Biped:
     def ik(s, a, up_bone, lo_bone, end_bone, target, hint, hint0):
         """Two bones from joint a to target; hint is the world direction the middle joint should bend towards."""
         p0, p1, p2 = s.p(up_bone), s.p(lo_bone), s.p(end_bone); L1, L2 = np.linalg.norm(p1 - p0), np.linalg.norm(p2 - p1); d = target - a; D = np.linalg.norm(d); m = (L1 + L2) * 0.9985
-        if D > m: s.over = max(s.over, D - m); target = a + d / D * m; D = m
+        if D > m: s.over = max(s.over, D - m); s.overs[up_bone] = max(s.overs.get(up_bone, (0,))[0], D - m), s.now; target = a + d / D * m; D = m
         D = max(D, abs(L1 - L2) + 1e-3); u = norm(target - a); h = hint - u * (hint @ u); h = norm(h) if np.linalg.norm(h) > 1e-5 else norm(np.cross(u, V(1, 0, 0)))
         ca = np.clip((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1); mid = a + u * ca * L1 + h * math.sqrt(max(0, 1 - ca * ca)) * L1
         fr = lambda d1, hh: frame(d1, hh)
@@ -542,7 +542,8 @@ def gait(ph, stance, z0, z1, lift, strike=-18, toeoff=48, fold=55, x=0.0, yaw=0.
 
 class Chains:
     """Damped pendulums hanging from the animated skeleton. Each chain: bones [b0, b1..], tip = rest position of the last bone's end,
-    freq (Hz, how strongly it keeps its shape), damp (ratio), grav, drag (how much wind it catches), rad (keeps this far from the legs)."""
+    freq (Hz, how strongly it keeps its shape), damp (ratio), grav, drag (how much wind it catches), rad (keeps this far from the legs), hang (0 = stiff with the body, 1 = always hangs down),
+    out + keep (direction in the parent's frame this chain may not cross back over, and the least distance from the parent along it)."""
     SUB = 8
     def __init__(s, rig, chains, legs=0.0, floor=0.03):
         s.rig, s.ch, s.floor, s.legs = rig, chains, floor, legs; s.C = len(chains); g = rig.index
@@ -551,9 +552,14 @@ class Chains:
             pts = [rig.pos(b) for b in c['bones']] + [np.asarray(c['tip'], float)]
             for k, b in enumerate(c['bones']): s.b[i, k] = g[b]; s.v[i, k] = pts[k + 1] - pts[k]; s.on[i, k] = True
         s.L = np.linalg.norm(s.v, axis=2); get = lambda k, d: np.array([c.get(k, d) for c in chains], float)
-        s.k = (2 * math.pi * get('freq', 2.5)) ** 2; s.d = 2 * get('damp', 0.35) * 2 * math.pi * get('freq', 2.5); s.g = get('grav', 9.8); s.w = get('drag', 1.0); s.rad = get('rad', 0.0); s.root = rig.parent[s.b[:, 0]]
+        s.k = (2 * math.pi * get('freq', 2.5)) ** 2; s.d = 2 * get('damp', 0.35) * 2 * math.pi * get('freq', 2.5); s.g = get('grav', 9.8); s.w = get('drag', 1.0); s.inh = get('inherit', 0.5); s.hang = get('hang', 0.5); s.lim = np.radians(get('limit', 65)); s.rad = get('rad', 0.0); s.root = rig.parent[s.b[:, 0]]
+        o = np.array([c.get('out', (0, 0, 0)) for c in chains], float); s.out = norm(o); s.keep = np.where(np.linalg.norm(o, axis=1) > 0, get('keep', 0.1), -9.0)   # cloth may not slip behind the leg it hangs in front of
         s.gain = np.array([[c.get('soft', 0.6) ** k for k in range(D)] for c in chains])
         s.legb = [(g['leg' + a], g['shin' + a], g['foot' + a]) for a in 'LR'] if 'legL' in g else []
+
+    @staticmethod
+    def outw(R, o):
+        d = R @ o; d = d * np.array([1, 0, 1.0]); n = np.linalg.norm(d); return d / n if n > 1e-6 else d
 
     def run(s, frames, dt, wind=(0, 0, 0), loop=False, warm=1.0, wind_fn=None):
         """frames: list of (R, X) per sample (spacing dt array). Fills in the chain bones. Returns the frames."""
@@ -563,7 +569,7 @@ class Chains:
         R0, X0 = frames[0]; p = np.zeros((s.C, s.depth, 3)); 
         a, Rp = X0[s.root] + np.einsum('cij,cj->ci', R0[s.root], s.rig.rest[s.b[:, 0]] - s.rig.rest[s.root]), R0[s.root]
         for k in range(s.depth): a = a + np.einsum('cij,cj->ci', Rp, s.v[:, k]); p[:, k] = a
-        vel = np.zeros_like(p); out = {}; mark = len(seq) - (n - 1); clock = 0.0
+        vel = np.zeros_like(p); out = {}; mark = len(seq) - (n - 1); clock = 0.0; last = None
         if mark <= 0 or not loop: out[0] = None
         for si, (i, j, h) in enumerate(seq):
             if si == mark: out[0] = p.copy()
@@ -571,18 +577,24 @@ class Chains:
             for q in range(sub):
                 u = (q + 1) / sub; base = np.array([lerp(Xa[r], Xb[r], u) + quat_mat(_nlerp(mat_quat(Ra[r]), mat_quat(Rb[r]), u)) @ (s.rig.rest[s.b[c, 0]] - s.rig.rest[r]) for c, r in enumerate(s.root)]) if i != j else np.array([Xb[r] + Rb[r] @ (s.rig.rest[s.b[c, 0]] - s.rig.rest[r]) for c, r in enumerate(s.root)])
                 Rp = np.array([quat_mat(_nlerp(mat_quat(Ra[r]), mat_quat(Rb[r]), u)) if i != j else Rb[r] for r in s.root]); a = base
+                if last is not None:   # part of the body's own motion is carried straight into the cloth
+                    lb, lR = last; D = np.einsum('cij,ckj->cik', Rp, lR); mv = np.einsum('cij,ckj->cki', D, p - lb[:, None]) + base[:, None] - p; p = p + mv * s.inh[:, None, None]
+                last = (base, Rp); lean = Rp; Rp = np.array([swing(Rp[c][:, 1], norm(lerp(norm(Rp[c][:, 1]), V(0, 1, 0), s.hang[c]) + V(0, 1e-3, 1e-3))) @ Rp[c] for c in range(s.C)])   # when the body tips over, the shape to return to tips less
                 wv = wind if wind_fn is None else wind + wind_fn(clock); clock += dd
                 for k in range(s.depth):
                     on = s.on[:, k]; rest = np.einsum('cij,cj->ci', Rp, s.v[:, k]); t = a + rest; kk = (s.k * s.gain[:, k])[:, None]; dm = (s.d * s.gain[:, k] ** 0.5)[:, None]
                     acc = kk * (t - p[:, k]) - dm * vel[:, k] + s.w[:, None] * 2.2 * (wv - vel[:, k]); acc[:, 1] -= s.g; vel[:, k] += acc * dd; old = p[:, k].copy(); x = old + vel[:, k] * dd
+                    free = x.copy(); od = np.array([s.outw(Rb[r], s.out[c]) for c, r in enumerate(s.root)]); ctr = np.array([lerp(Xa[r], Xb[r], u) for r in s.root]); gap = s.keep - np.einsum('cj,cj->c', x - ctr, od); x = x + od * np.maximum(gap, 0)[:, None]
                     if s.legs > 0:
                         for (l0, l1, l2) in s.legb:
                             A = [lerp(Xa[m], Xb[m], u) for m in (l0, l1, l2)]
                             for e0, e1 in ((A[0], A[1]), (A[1], A[2])):
-                                ab = e1 - e0; tt = np.clip(((x - e0) @ ab) / (ab @ ab), 0, 1); c = e0 + tt[:, None] * ab; dv = x - c; dl = np.linalg.norm(dv, axis=1); r = s.rad; hit = (dl < r) & (s.rad > 0)
-                                if hit.any(): x[hit] = c[hit] + dv[hit] / np.maximum(dl[hit], 1e-5)[:, None] * r[hit][:, None]
-                    x[:, 1] = np.maximum(x[:, 1], s.floor); dv = x - a; x = a + dv / np.maximum(np.linalg.norm(dv, axis=1), 1e-6)[:, None] * s.L[:, k][:, None]; x[:, 1] = np.maximum(x[:, 1], s.floor * 0.5)
-                    vel[:, k] = np.clip((x - old) / dd, -25, 25); p[:, k] = np.where(on[:, None], x, p[:, k])
+                                ab = e1 - e0; tt = np.clip(((x - e0) @ ab) / (ab @ ab), 0, 1); c = e0 + tt[:, None] * ab; dv = x - c; dl = np.linalg.norm(dv, axis=1); r = s.rad * (1.3 if k == 0 else 1.0); hit = (dl < r) & (s.rad > 0)
+                                if hit.any(): x[hit] = c[hit] + norm(dv[hit] / np.maximum(dl[hit], 1e-5)[:, None] + od[hit] * 1.2) * r[hit][:, None]
+                    ref = norm(norm(rest) + V(0, -1.0, 0)); q0 = norm(x - a); ang = np.arccos(np.clip(np.einsum('cj,cj->c', q0, ref), -1, 1)); far = ang > s.lim
+                    for c in np.where(far)[0]: x[c] = a[c] + axis_angle(np.cross(ref[c], q0[c]) + 1e-9, s.lim[c]) @ ref[c] * s.L[c, k]
+                    push = (x - free) / dd * 0.85; ps = np.linalg.norm(push, axis=1, keepdims=True); push = push * np.minimum(1, 9.0 / np.maximum(ps, 1e-6)); x[:, 1] = np.maximum(x[:, 1], s.floor); dv = x - a; x = a + dv / np.maximum(np.linalg.norm(dv, axis=1), 1e-6)[:, None] * s.L[:, k][:, None]; x[:, 1] = np.maximum(x[:, 1], s.floor * 0.5)
+                    vv = (x - old) / dd; sp = np.linalg.norm(vv, axis=1, keepdims=True); vel[:, k] = vv * np.minimum(1, 9.0 / np.maximum(sp, 1e-6)) - push; p[:, k] = np.where(on[:, None], x, p[:, k])
                     Rp = np.array([swing(rest[c], x[c] - a[c]) @ Rp[c] if on[c] else Rp[c] for c in range(s.C)]); a = np.where(on[:, None], x, a)
             if si >= mark: out[si - mark + 1] = p.copy()
         if out.get(0) is None: out[0] = p.copy() if n == 1 else None
@@ -609,9 +621,15 @@ class Chains:
         for i, q in enumerate(s.rig.parent):
             if q in done and i not in done: R[i] = R[q]; X[i] = X[q] + R[q] @ (s.rig.rest[i] - s.rig.rest[q]); done.add(i)
 
+def solve_all(clip, biped, ts):
+    """Solves every sample; clip.overs holds, per limb, how far a target was out of reach (metres) and when."""
+    biped.over = 0.0; biped.overs = {}; fr = []
+    for t in ts: biped.now = float(t); fr.append(biped.solve(clip.pose(t, biped)))
+    clip.over = biped.over; clip.overs = {k: (round(d * 100, 1), round(t, 2)) for k, (d, t) in biped.overs.items() if d > .015}; return fr
+
 def bake(clip, biped, chains=None):
     """Samples a clip: returns times and a list of world (R, X)."""
-    clip.compile(biped); ts = clip.times(); biped.over = 0.0; fr = [biped.solve(clip.pose(t, biped)) for t in ts]; clip.over = biped.over
+    clip.compile(biped); ts = clip.times(); fr = solve_all(clip, biped, ts)
     for c in (chains or []): c.run(fr, np.diff(ts), clip.wind if clip.wind is not None else (0, 0, 0), clip.loop)
     if clip.post: clip.post(ts, fr, biped)
     return ts, fr
@@ -663,3 +681,9 @@ def finish(name, model, rig, clips, repo):
     import os, subprocess, tempfile
     raw = os.path.join(tempfile.gettempdir(), f'{name}.raw.glb'); out = os.path.join(repo, 'public/assets/char', f'{name}.glb'); os.makedirs(os.path.dirname(out), exist_ok=True); write_glb(raw, model, rig, clips, name)
     print(subprocess.run(['node', os.path.join(repo, 'tools/pack.mjs'), raw, out], capture_output=True, text=True, cwd=repo)); print(name, model.tris, 'triangles', len(model.v), 'vertices', len(rig.names), 'bones'); return out
+
+def outward_ring(p, path):
+    """Orients a closed ring of cloth so it faces away from its own core path."""
+    c = p.v[p.f].mean(1); d = np.linalg.norm(c[:, None] - np.asarray(path)[None], axis=2).argmin(1); a, b, e = p.v[p.f[:, 0]], p.v[p.f[:, 1]], p.v[p.f[:, 2]]
+    if np.einsum('ij,ij->i', c - np.asarray(path)[d], np.cross(b - a, e - a)).sum() < 0: p.f = p.f[:, ::-1].copy()
+    return p
