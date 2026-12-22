@@ -17,6 +17,8 @@ function wear(g: Game, effect: EffectId) {
   it.affixes = []; g.ps.equipped[it.slot] = it; refreshStats(g); g.ps.itemsVersion++;
   return it;
 }
+/** Something in each of the eight places. */
+const wearAll = (g: Game) => { for (const c of ['lanceFork', 'danceFire', 'vigilTwin', 'dawnEcho', 'openHood', 'warmHands', 'sureFoot', 'secondCup'] as const) wear(g, c); };
 const loot = (g: Game) => g.world.query(Transform, Loot);
 
 test('a run through the 270 dead of the abbey drops about 14 with the chests: at least two cherished, four slots early, never the same twice', () => {
@@ -51,7 +53,7 @@ test('walking over it puts it on when the slot is empty, and in the bag when it 
 
 test('clicking on it fetches it; wearing swaps; dropping leaves it until you have walked away', () => {
   const { s, g, p, run } = arena(1, 7, []);
-  wear(g, 'lanceFork'); wear(g, 'danceFire'); wear(g, 'vigilTwin'); wear(g, 'dawnEcho');
+  wearAll(g);
   dropLoot(g, 25, 20, 2, Rarity.Kept); const l = loot(g).ids[0]!;
   press(g, Button.Move, 25, 20, l); g.input.held = 0; run(1.5);
   assert.equal(g.ps.bag.length, 1); const it = g.ps.bag[0]!, worn = g.ps.equipped[it.slot]!;
@@ -67,7 +69,7 @@ test('clicking on it fetches it; wearing swaps; dropping leaves it until you hav
 
 test('a full bag leaves things where they are', () => {
   const { g, run } = arena(1, 7, []);
-  for (const c of ['lanceFork', 'danceFire', 'vigilTwin', 'dawnEcho'] as const) wear(g, c);
+  wearAll(g);
   for (let i = 0; i < g.ps.bagMax; i++) g.ps.bag.push(cherishedWith(g, 'reapWave'));
   dropLoot(g, 20, 20, 1, Rarity.Plain); run(1); assert.equal(loot(g).count, 1); assert.equal(g.ps.bag.length, g.ps.bagMax);
 });

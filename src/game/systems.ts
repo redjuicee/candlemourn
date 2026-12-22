@@ -8,13 +8,14 @@ import { createLevelSystem } from './systems/level.ts';
 import { dropLoot, lootSystem } from './systems/loot.ts';
 import { movementSystem } from './systems/movement.ts';
 import { statusSystem } from './systems/status.ts';
+import { tradeSystem } from './systems/trade.ts';
 
 const hooks = { fireProjectile, addZone };
 const mourner: System = { name: 'spawn player', init(g) { spawnPlayer(g); }, step() {} };
 
 /** The simulation, in step order. See docs/ARCHITECTURE.md. */
 export const systems: System[] = [
-  mourner, playerSystem, createEnemySystem(hooks), createBossSystem(hooks), combatSystem, statusSystem, movementSystem, lootSystem,
+  mourner, playerSystem, createEnemySystem(hooks), createBossSystem(hooks), combatSystem, statusSystem, movementSystem, lootSystem, tradeSystem,
   createLevelSystem({ spawnEnemy, spawnOsmer, dropLoot, wakePack }), corpseSystem,
 ];
 
