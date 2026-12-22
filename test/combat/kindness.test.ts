@@ -236,7 +236,7 @@ const third = (r: Room, x: number) => { press(r.g, BUTTON[0]!, x, 20); r.run(0.6
 test('Both Ends of the Rope: the third blow rings twice', () => { const hit = (id: KindnessId | null) => { const r = room(id, R), e = post(r.g, 21.6, 20, 1e5); third(r, 21.6); return lost(e); }; near(hit('bothEnds') - hit(null), 21 * 1.4, 0.05); });
 test('Full Circles: Peal comes back in, hurts once more and leaves a hum', () => {
   const hit = (id: KindnessId | null) => { const r = room(id, R), e = post(r.g, 23, 20, 1e5); use(r, Bar.Second, 23, 20, 1); return [lost(e), humsOn(r.g, e)] as const; }, a = hit(null), b = hit('fullCircles');
-  near(b[0] - a[0], (PEAL.damage + PEAL.perHum) * 1.4); assert.deepEqual([a[1], b[1]], [0, 1]);
+  near(b[0] - a[0], (PEAL.damage + PEAL.perHum) * K.fullCircles.share * 1.4); assert.deepEqual([a[1], b[1]], [0, 1]);
 });
 test('A Heavier Bell: wider and harder', () => { const hit = (id: KindnessId | null, d: number) => { const r = room(id, R), e = post(r.g, 20.95 + d, 20, 1e5); use(r, Bar.Q, 24, 20, 3); return lost(e); }; assert.equal(hit(null, PASSING_BELL.radius + 1), 0); assert.ok(hit('heavierBell', PASSING_BELL.radius + 1) > 0); near(hit('heavierBell', 1) / hit(null, 1), K.heavierBell.harder); });
 test('It Carries: whoever is finished humming leaves it to the next', () => {
