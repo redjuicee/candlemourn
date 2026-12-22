@@ -7,6 +7,9 @@ export const PIECES = [
   'sarcophagus', 'sarcophagus_open', 'mould_rack', 'vat', 'bell_fallen',
   'bench', 'lectern', 'table', 'rubble_a', 'rubble_b', 'chain', 'drip_a', 'drip_b',
   'chest', 'chest_open', 'shoes', 'great_candle', 'banner', 'bones', 'crate', 'barrel',
+  // The Late House, and the doors to it.
+  'door_frame', 'door_light', 'house_floor', 'house_wall', 'house_wall_window', 'house_corner', 'house_wall_low', 'house_door',
+  'hearth', 'armchair', 'counter', 'shelf_clothes', 'shelf_things', 'dipping_pot', 'cupboard', 'table_laid', 'stool', 'rug', 'beam', 'hanging_lamp', 'firewood', 'coat_pegs', 'kettle', 'dress_form',
 ] as const;
 export type Piece = (typeof PIECES)[number];
 export const PIECE_ID = Object.fromEntries(PIECES.map((p, i) => [p, i])) as { readonly [K in Piece]: number };
@@ -17,6 +20,8 @@ export const SOLID: Partial<Record<Piece, readonly [number, number]>> = {
   sarcophagus: [0.55, 1.1], sarcophagus_open: [0.55, 1.1], mould_rack: [0.8, 0.35], vat: [0.9, 0], bell_fallen: [0.8, 0],
   bench: [0.8, 0.2], lectern: [0.32, 0], table: [0.9, 0.45], chest: [0.5, 0.32], chest_open: [0.5, 0.32],
   great_candle: [1.55, 0], crate: [0.4, 0.4], barrel: [0.36, 0], rubble_a: [0.6, 0], rubble_b: [0.6, 0],
+  door_frame: [0.66, 0.14], hearth: [1.3, 0.42], armchair: [0.45, 0.42], counter: [1, 0.32], shelf_clothes: [1, 0.25], shelf_things: [1, 0.25], dipping_pot: [0.6, 0],
+  cupboard: [0.7, 0.3], table_laid: [0.95, 0.45], stool: [0.2, 0], firewood: [0.45, 0.25], dress_form: [0.25, 0],
 };
 /** Pieces with a wick; everything else ignores the lit flag. */
-export const WICKS: ReadonlySet<Piece> = new Set<Piece>(['brazier', 'vigil_lamp', 'candles_a', 'candles_b', 'candles_c', 'candelabrum', 'wall_torch', 'vat', 'bell_fallen', 'great_candle']);
+export const WICKS: ReadonlySet<Piece> = new Set<Piece>(['brazier', 'vigil_lamp', 'candles_a', 'candles_b', 'candles_c', 'candelabrum', 'wall_torch', 'vat', 'bell_fallen', 'great_candle', 'hearth', 'dipping_pot', 'hanging_lamp']);

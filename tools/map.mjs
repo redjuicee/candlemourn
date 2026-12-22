@@ -12,7 +12,7 @@ for (const s of seeds.length ? seeds : ['1']) {
   const mix = (x, y, c, a) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 3; for (let k = 0; k < 3; k++) px[i + k] = px[i + k] * (1 - a) + c[k] * a; };
   const box = (cx, cz, hx, hz, r, c, a = 1) => { const R = Math.hypot(hx, hz) * S + 1, co = Math.cos(r), si = Math.sin(r); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const u = (x * co - y * si) / S, v = (x * si + y * co) / S; if (Math.abs(u) <= hx && Math.abs(v) <= hz) mix(cx * S + x, cz * S + y, c, a); } };
   const disc = (cx, cz, r, c, a = 1) => { const R = r * S; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R) mix(cx * S + x, cz * S + y, c, a); };
-  const place = { stair: [70, 66, 62], well: [58, 66, 78], pouring: [84, 62, 44], belfry: [48, 50, 58], names: [70, 72, 74], ninth: [56, 50, 62], keeping: [84, 58, 54] };
+  const place = { stair: [70, 66, 62], well: [58, 66, 78], pouring: [84, 62, 44], belfry: [48, 50, 58], names: [70, 72, 74], ninth: [56, 50, 62], keeping: [84, 58, 54], house: [120, 90, 56] };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const c = Math.floor(y / S) * d.w + Math.floor(x / S), t = d.tile[c];
     mix(x, y, t === 1 ? place[d.rooms[d.roomOf[c] - 1].place] : t === 3 ? [120, 50, 40] : t === 2 ? (d.opaque[c] ? [22, 22, 24] : [32, 32, 36]) : [8, 8, 10], 1);

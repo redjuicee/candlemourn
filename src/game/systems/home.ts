@@ -1,0 +1,247 @@
+/**
+ * The Late House (docs/HOME.md): the doors beside the lamps, going and coming, and the four people.
+ * Runs straight after the player, so that a click on a person or a door can still be turned into a way to go.
+ */
+import { Ev, type EventReader } from '../../core/events.ts';
+import { angleDelta, clamp, turn } from '../../core/math.ts';
+import type { PointSpec } from '../../world/types.ts';
+import { play } from '../anim.ts';
+import { Anim, Brain, Doorway, Fighter, Folk, Health, Model, Motion, Status, Transform } from '../components.ts';
+import { S } from '../enemies/mind.ts';
+import { Button, type Game, type System } from '../game.ts';
+import { Clip, ModelId, NpcId, Side, UiSound } from '../ids.ts';
+import { P, resetPlayerState } from '../player/state.ts';
+import { fighters } from '../spatial.ts';
+import { onLevelFloor } from './movement.ts';
+
+export const HOME = {
+  /** Seconds from the first step into a door to standing on the other side. */
+  pass: 0.5,
+  /** Nobody goes through while one of the dead is awake this near. */
+  alone: 12,
+  /** Where she goes to when a door is clicked, and how near and how far to the side she must be to step in: metres before the frame. */
+  front: 0.72, near: 0.98, side: 0.62,
+  /** Where she stands when she comes out of one. */
+  out: 1.7,
+  /** She is at somebody's side this near to where one stands, and has left when she is this far from them. */
+  there: 0.45, left: 2.6,
+  /** From how far people look at her, and how fast they turn, radians a second. */
+  notice: 5.5, turn: 2.6,
+  /** Seconds in which nothing hurts, once she is back in the abbey. */
+  shield: 1.5,
+  /** Seconds between two refusals of a door she keeps pushing at. */
+  again: 1.4,
+} as const;
+/** Index of the house's own door among the doors, after the three of the abbey. */
+export const HOUSE_DOOR = 3;
+const MODEL_OF = [0, ModelId.Ida, ModelId.Bess, ModelId.Tobit, ModelId.Maud] as const;
+/** How far each of them turns from where they usually look. Ida stays in her chair. */
+const TURNS = [0, 0.3, 1.1, 1.1, 1.3] as const;
+
+export function createHomeSystem(): System {
+  const people = new Int32Array(5).fill(-1), doors: PointSpec[] = [], spot = new Float32Array(2);
+  let news: EventReader | null = null, open = 0;
+  /** What she is on her way to: a person (NpcId), a door (index + 1), or nothing. `held` while the button that sent her is still down. */
+  let toPerson = 0, toDoor = 0, held = false;
+  /** The door she is going through, and when the last refusal was. */
+  let through = -1, refused = -9, wantLeave = false;
+
+  return {
+    name: 'home',
+    init(g) {
+      const h = g.dungeon.home;
+      people.fill(-1); doors.length = 0; open = 0; toPerson = toDoor = 0; held = wantLeave = false; through = -1; refused = -9;
+      news = g.events.reader();
+      g.commands.leave = () => { wantLeave = true; };
+      if (!h) return;
+      for (let n = 1; n <= 4; n++) people[n] = person(g, n, h.people[n]!);
+      doors.push(...h.doors, h.door);
+      for (let i = 0; i < doors.length; i++) {
+        const e = g.world.spawn(), d = doors[i]!;
+        if (e < 0) continue;
+        g.world.add(e, Transform); g.world.add(e, Doorway);
+        Transform.x[e] = Transform.px[e] = d.x; Transform.z[e] = Transform.pz[e] = d.z; Transform.rot[e] = Transform.prot[e] = d.rot; Doorway.index[e] = i;
+      }
+      // A later night begins by the fire.
+      if (g.home.night > 1 && g.player >= 0) { g.home.cameBy = -1; g.home.inside = true; put(g, h.mat, 'house'); }
+    },
+    step(g, dt) {
+      const h = g.dungeon.home, { home, level, ps } = g, e = g.player;
+      if (!h || e < 0) return;
+      listen(g);
+      if (ps.dead) { home.passing = 0; through = -1; toPerson = toDoor = 0; quiet(g); return; }
+      if (home.inside || home.passing > 0) Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + 0.25);
+      folk(g, dt);
+      if (home.passing > 0) {
+        Motion.vx[e] = Motion.vz[e] = 0; P.going = false;
+        home.passing = Math.min(1, home.passing + dt / HOME.pass);
+        if (home.passing >= 1) arrive(g);
+        return;
+      }
+      if (level.state !== 'playing') return;
+      if (wantLeave) { wantLeave = false; quiet(g); }
+      orders(g);
+      P.led = held || (toDoor > 0 && (g.input.held & Button.Move) !== 0);
+      onTheWay(g, dt);
+      doorstep(g);
+    },
+  };
+
+  function person(g: Game, n: number, at: PointSpec): number {
+    const e = g.world.spawn(), { world } = g;
+    if (e < 0) return -1;
+    world.add(e, Transform); world.add(e, Model); world.add(e, Anim); world.add(e, Folk);
+    Transform.x[e] = Transform.px[e] = at.x; Transform.z[e] = Transform.pz[e] = at.z; Transform.rot[e] = Transform.prot[e] = at.rot;
+    Model.id[e] = MODEL_OF[n]!; Model.scale[e] = 1; Model.seed[e] = 0.5; Folk.npc[e] = n;
+    Anim.rate[e] = 1; Anim.loop[e] = 1; Anim.blend[e] = 1; Anim.time[e] = n * 0.7;
+    play(e, Clip.idle, 0.92 + n * 0.03, 0, true);
+    return e;
+  }
+
+  /** A lamp has caught, and with it the door beside it. */
+  function listen(g: Game) {
+    const ev = g.events, r = news!;
+    while (r.next()) if (ev.type[r.i] === Ev.BrazierLit && ev.c[r.i]! < 3) opens(g, ev.c[r.i]!);
+    // Lamps that were lit without a word: tests, and a level that is taken up again.
+    for (let i = 0; i < g.level.lamps.length; i++) if (g.level.lamps[i]!.lit) opens(g, i);
+  }
+  function opens(g: Game, lamp: number) {
+    const d = doors[lamp];
+    if (!d || lamp >= HOUSE_DOOR || open & (1 << lamp)) return;
+    open |= 1 << lamp;
+    g.events.emit(Ev.Door, lamp, -1, 0, d.x, 0, d.z);
+  }
+  function isOpen(g: Game, door: number) { return door === HOUSE_DOOR ? g.home.inside : (open & (1 << door)) !== 0; }
+
+  /** Clicks on people and doors. Any other press forgets them. */
+  function orders(g: Game) {
+    const { input, world } = g;
+    if (!(input.held & Button.Move)) held = false;
+    const at = input.hover ? world.deref(input.hover) : -1;
+    if (!(input.pressed & Button.Move)) {
+      // Walking with the button down, and the pointer comes to rest on an open door: that is where she is going.
+      if (input.held & Button.Move && !held && P.going && !P.fighting && P.loot === 0 && at >= 0 && world.has(at, Doorway) && isOpen(g, Doorway.index[at]!)) toDoor = Doorway.index[at]! + 1;
+      else if (input.held & Button.Move && !held) toDoor = 0;
+      return;
+    }
+    toPerson = toDoor = 0;
+    if (at < 0) return;
+    if (world.has(at, Folk)) { toPerson = Folk.npc[at]!; held = true; }
+    else if (world.has(at, Doorway) && isOpen(g, Doorway.index[at]!)) { toDoor = Doorway.index[at]! + 1; held = true; }
+  }
+
+  function onTheWay(g: Game, dt: number) {
+    const h = g.dungeon.home!, { home } = g, e = g.player, x = Transform.x[e]!, z = Transform.z[e]!;
+    if (toPerson > 0) {
+      const s = h.stand[toPerson]!, p = h.people[toPerson]!, d = Math.hypot(s.x - x, s.z - z);
+      if (d < HOME.there || (home.talking === toPerson && Math.hypot(p.x - x, p.z - z) < HOME.left)) {
+        P.going = false;
+        if (home.talking !== toPerson) { quiet(g); home.talking = toPerson; g.events.emit(Ev.Talk, people[toPerson]!, -1, toPerson, p.x, 1.4, p.z, 1); }
+        toPerson = 0;
+      } else if (held || P.going) lead(g, s.x, s.z);
+      else toPerson = 0;
+    } else if (toDoor > 0) {
+      const d = doors[toDoor - 1]!;
+      if (held || P.going) lead(g, d.x + Math.sin(d.rot) * HOME.front, d.z + Math.cos(d.rot) * HOME.front); else if (!before(g, toDoor - 1)) toDoor = 0;
+    }
+    // While the button that sent her is still down it does not steer her elsewhere, not even once she is there.
+    if (home.talking === 0) return;
+    const p = h.people[home.talking]!, dx = p.x - x, dz = p.z - z;
+    if (dx * dx + dz * dz > HOME.left * HOME.left) { quiet(g); return; }
+    if (!P.going) Transform.rot[e] = turn(Transform.rot[e]!, Math.atan2(dx, dz), 9 * dt);
+  }
+  function lead(g: Game, x: number, z: number) {
+    P.goalX = x; P.goalZ = z; P.target = 0; P.loot = 0; P.fighting = false;
+    if (!P.going) { P.going = true; P.checkAt = g.time + 0.4; P.checkX = Transform.x[g.player]!; P.checkZ = Transform.z[g.player]!; }
+  }
+  /** Nobody is being talked to any more. */
+  function quiet(g: Game) {
+    const { home } = g, n = home.talking;
+    if (n === 0) return;
+    home.talking = 0;
+    const p = g.dungeon.home!.people[n]!;
+    g.events.emit(Ev.Talk, people[n]!, -1, n, p.x, 1.4, p.z, 0);
+  }
+
+  /** Whether she stands right before a door. */
+  function before(g: Game, i: number): boolean {
+    const d = doors[i]!, s = Math.sin(d.rot), c = Math.cos(d.rot), dx = Transform.x[g.player]! - d.x, dz = Transform.z[g.player]! - d.z, out = dx * s + dz * c;
+    return out > -0.2 && out < HOME.near && Math.abs(dx * c - dz * s) < HOME.side;
+  }
+  /** Steps through the door she was sent to, or the one she walks into. */
+  function doorstep(g: Game) {
+    const { home } = g, e = g.player;
+    for (let i = 0; i < doors.length; i++) {
+      if (!isOpen(g, i) || (i === HOUSE_DOOR) !== home.inside || !before(g, i)) continue;
+      const d = doors[i]!, into = -(Motion.vx[e]! * Math.sin(d.rot) + Motion.vz[e]! * Math.cos(d.rot));
+      if (toDoor !== i + 1 && into < 1) continue;
+      if (!home.inside && awake(g)) {
+        toDoor = 0;
+        if (g.time - refused > HOME.again) { refused = g.time; P.going = false; g.events.emit(Ev.Door, i, -1, 3, d.x, 0, d.z); g.events.emit(Ev.Ui, -1, -1, UiSound.Error); }
+        return;
+      }
+      through = i; toDoor = 0; held = false; quiet(g);
+      resetPlayerState();
+      still(e);
+      play(e, Clip.walk, 0.8, 0.1, true);
+      Transform.rot[e] = d.rot + Math.PI;
+      home.passing = 1e-3;
+      g.events.emit(Ev.Door, i, -1, 1, d.x, 0, d.z);
+      return;
+    }
+  }
+  function awake(g: Game): boolean {
+    const n = fighters.near(Transform.x[g.player]!, Transform.z[g.player]!, HOME.alone);
+    for (let i = 0; i < n; i++) { const e = fighters.found[i]!; if (Fighter.side[e] === Side.Dead && g.world.has(e, Brain) && Brain.state[e]! >= S.Alert && Brain.state[e] !== S.Return && Brain.state[e] !== S.Calm) return true; }
+    return false;
+  }
+
+  /** The other side of the door. */
+  function arrive(g: Game) {
+    const { home, ps } = g, h = g.dungeon.home!, e = g.player;
+    home.passing = 0; home.saveVersion++;
+    if (!home.inside) {
+      home.inside = true; home.cameBy = through;
+      put(g, h.mat, 'house');
+      const got = Health.max[e]! - Health.hp[e]!;
+      Health.hp[e] = Health.max[e]!; ps.chrism = Math.max(ps.chrism, ps.chrismMax);
+      if (got >= 1) g.events.emit(Ev.Heal, e, -1, 0, Transform.x[e], 1.1, Transform.z[e], got);
+      g.events.emit(Ev.Door, HOUSE_DOOR, -1, 2, h.door.x, 0, h.door.z);
+    } else {
+      home.inside = false;
+      const d = home.cameBy >= 0 ? doors[home.cameBy]! : g.dungeon.start;
+      put(g, d, d.place);
+      Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + HOME.shield);
+      g.events.emit(Ev.Door, home.cameBy, -1, 2, d.x, 0, d.z);
+    }
+    through = -1;
+  }
+  /** Stands her at a place, facing away from what is behind it, with nothing left of where she was. */
+  function put(g: Game, at: PointSpec, place: PointSpec['place']) {
+    const e = g.player, h = g.dungeon.home!, off = at === h.mat || at === g.dungeon.start ? 0 : HOME.out;
+    let x = at.x + Math.sin(at.rot) * off, z = at.z + Math.cos(at.rot) * off;
+    if (g.nav.nearestFree(x, z, Motion.radius[e]! + 0.05, spot)) { x = spot[0]!; z = spot[1]!; }
+    Transform.x[e] = Transform.px[e] = x; Transform.z[e] = Transform.pz[e] = z; Transform.y[e] = Transform.py[e] = 0; Transform.rot[e] = Transform.prot[e] = at.rot;
+    g.input.aimX = x + Math.sin(at.rot); g.input.aimZ = z + Math.cos(at.rot);
+    onLevelFloor(e); resetPlayerState(); still(e);
+    Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
+    play(e, Clip.idle, 1, 0, true, true);
+    g.level.place = place;
+    g.nav.setGoal(x, z);
+  }
+  function still(e: number) { Motion.vx[e] = Motion.vz[e] = Motion.kx[e] = Motion.kz[e] = 0; Motion.ghost[e] = 0; }
+
+  /** They look up when she comes near, and go back to what they were doing. */
+  function folk(g: Game, dt: number) {
+    if (!g.home.inside) return;
+    const h = g.dungeon.home!, x = Transform.x[g.player]!, z = Transform.z[g.player]!;
+    for (let n: number = NpcId.Ida; n <= NpcId.Maud; n++) {
+      const e = people[n]!, at = h.people[n]!;
+      if (e < 0) continue;
+      const dx = x - at.x, dz = z - at.z, near = dx * dx + dz * dz < HOME.notice * HOME.notice, talks = g.home.talking === n;
+      const want = near ? at.rot + clamp(angleDelta(at.rot, Math.atan2(dx, dz)), -TURNS[n]!, TURNS[n]!) : at.rot;
+      Transform.rot[e] = turn(Transform.rot[e]!, want, (talks ? HOME.turn : HOME.turn * 0.55) * dt);
+      play(e, talks ? Clip.speak : Clip.idle, talks ? 1 : 0.92 + n * 0.03, 0.35, true);
+    }
+  }
+}

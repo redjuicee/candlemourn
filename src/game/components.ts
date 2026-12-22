@@ -37,5 +37,11 @@ export const Zone = component('Zone', { skill: 'u8', side: 'u8', owner: 'i32', r
 /** An item lying on the floor. item: index into PlayerState.world items (see game/loot). age in seconds. */
 export const Loot = component('Loot', { item: 'i32', rarity: 'u8', slot: 'u8', age: 'f32' });
 
+/** One of the people of the Late House: their NpcId. They have a Transform, a Model and an Anim, and nothing that can be hurt. */
+export const Folk = component('Folk', { npc: 'u8' });
+
+/** A door between the abbey and the Late House, for the pointer: 0..2 beside that lamp, 3 the house's own. */
+export const Doorway = component('Doorway', { index: 'u8' });
+
 /** A finished body. t counts up; the corpse system dissolves and removes it. */
 export const Corpse = component('Corpse', { t: 'f32', hold: 'f32' });

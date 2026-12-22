@@ -89,7 +89,8 @@ test('no floor is cut off, and the big ones can get about', () => {
     nav.setGate(0, true); nav.setGate(1, true);
     const small = reach(d, nav, d.start.x, d.start.z, 0.5), big = reach(d, nav, d.start.x, d.start.z, 1.2);
     let lost = 0;
-    for (let z = 0.5; z < d.h; z++) for (let x = 0.5; x < d.w; x++) if (d.tile[Math.floor(z) * d.w + Math.floor(x)] === Tile.Floor && nav.free(x, z, 0.5) && !small(x, z, 1.1)) lost++;
+    // The Late House is an island on purpose: test/home/house.layout.test.ts looks after it.
+    for (let z = 0.5; z < d.h; z++) for (let x = 0.5; x < d.w; x++) if (d.tile[Math.floor(z) * d.w + Math.floor(x)] === Tile.Floor && d.roomOf[Math.floor(z) * d.w + Math.floor(x)] !== d.home!.room + 1 && nav.free(x, z, 0.5) && !small(x, z, 1.1)) lost++;
     // A corner behind a bench may be out of reach. A room may not.
     assert.ok(lost <= 2, `${lost} m2 cut off`);
     // Tollmen live before the last door, Osmer behind it.

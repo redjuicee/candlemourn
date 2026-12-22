@@ -145,8 +145,8 @@ function pointed(g: Game, slack: number): number {
 }
 
 function readOrders(g: Game, dt: number) {
-  const { input, world } = g, calm = g.level.state === 'naming' || g.level.state === 'ended';
-  // While he is told the name, and after, there is only walking.
+  const { input, world } = g, calm = g.level.state === 'naming' || g.level.state === 'ended' || g.home.inside || g.home.passing > 0;
+  // While he is told the name, and after, and in the Late House, there is only walking.
   const pressed = calm ? input.pressed & Button.Move : input.pressed, held = calm ? (input.held | input.pressed) & Button.Move : input.held | pressed;
   if (calm) { P.buf = 0; P.target = 0; P.fighting = false; P.standUntil = 0; }
   // Skills: the newest press replaces the one that is waiting.
@@ -172,7 +172,7 @@ function readOrders(g: Game, dt: number) {
     // The pointer has come to rest on another one within reach: that one next. Farther ones wait until this one is finished.
     const t = pointed(g, 0.2);
     if (t >= 0 && reachTo(g, t) <= REAP.start) P.target = world.ref(t);
-  } else if (input.held & Button.Move && P.loot === 0) {
+  } else if (input.held & Button.Move && P.loot === 0 && !P.led) {
     // The one she was fighting is finished and the button is still down: the next one near the pointer, or walk on.
     // A hold that is walking, because it began on the floor or was dragged away, turns into a fight only with the pointer right on
     // somebody within her reach: so she never stands in front of one of them with the button down and does nothing.

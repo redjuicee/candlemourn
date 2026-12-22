@@ -3,8 +3,9 @@ import { VIGNETTES, type Vignette, type VignetteFigure } from '../game/data/vign
 import { ModelId, type Place } from '../game/ids.ts';
 import { INSCRIPTIONS } from '../game/text.ts';
 import { Builder, frame, inside, MID, SHEET, wr, wx, wz, type Frame } from './build.ts';
+import { layDoor, layHouse, windows } from './home.ts';
 import { PIECES } from './kit.ts';
-import { Tile, type DungeonData, type GateSpec, type InscriptionSpec, type LightSpec, type PackSpec, type PointSpec, type SkyHole, type SpawnSpec } from './types.ts';
+import { Tile, type DungeonData, type GateSpec, type HomeSpec, type InscriptionSpec, type LightSpec, type PackSpec, type PointSpec, type SkyHole, type SpawnSpec } from './types.ts';
 
 /**
  * Seed to level. The order of places never changes, the plan does.
@@ -567,8 +568,12 @@ class Generator {
     for (const g of this.gates) for (const [x, z] of g.cells) b.tile[b.at(x, z)] = Tile.Gate;
     // Flights are for looking at: from here on they are stone to walk into.
     for (let c = 0; c < b.tile.length; c++) if (b.seeThrough[c]) b.tile[c] = Tile.Wall;
+    // The doors stand before anybody does, so that nobody stands in one. Bodies follow; the house comes last and touches nothing of the abbey.
+    const doors = this.lamps.map((l) => layDoor(b, l));
     for (const f of this.later) f();
     this.thinLights();
+    const home: HomeSpec = { ...layHouse(b), doors };
+    this.sky.push(...windows(home));
 
     let x0 = SHEET, z0 = SHEET, x1 = 0, z1 = 0;
     for (let z = 0; z < SHEET; z++) for (let x = 0; x < SHEET; x++) if (b.tile[z * SHEET + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); z0 = Math.min(z0, z); z1 = Math.max(z1, z + 1); }
@@ -599,7 +604,8 @@ class Generator {
     for (let i = 0; i < b.pillars.length; i += 3) { b.pillars[i]! += dx; b.pillars[i + 1]! += dz; }
     const gates: GateSpec[] = this.gates.map((g) => ({ x: g.x + dx, z: g.z + dz, rot: g.rot, lamps: g.lamps, cells: Int32Array.from(g.cells, ([x, z]) => Math.floor(z + dz) * w + Math.floor(x + dx)) }));
     const lights: LightSpec[] = move(b.lights).map(({ rank, ...l }) => { void rank; return l; });
-    move([this.start, this.boss, this.chrism]);
+    move([this.start, this.boss, this.chrism, home.mat, home.door, home.hearth]);
+    move(home.people); move(home.stand); move(home.doors);
     return {
       seed: this.seed, w, h, tile, blocked, opaque, roomOf, rooms: b.rooms, pieceNames: [...PIECES],
       pieces: {
@@ -608,7 +614,7 @@ class Generator {
       },
       solids: Float32Array.from(s), ground, pillars: Float32Array.from(b.pillars), lights, skyHoles: move(this.sky), spawns: move(this.spawns), packs: move(this.packs), gates,
       lamps: move(this.lamps), arenaLamps: move(this.arenaLamps), gateBraziers: move(this.braziers), chests: move(this.chests), inscriptions: move(this.inscriptions),
-      start: this.start, boss: this.boss, chrism: this.chrism,
+      start: this.start, boss: this.boss, chrism: this.chrism, home,
     };
   }
   private each(f: Frame, x0: number, z0: number, x1: number, z1: number, fn: (c: number) => void) {

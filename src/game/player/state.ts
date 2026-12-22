@@ -20,6 +20,8 @@ export const P = {
   buf: 0, bufButton: 0, bufLeft: 0,
   /** Where she is going. */
   going: false, goalX: 0, goalZ: 0,
+  /** The Late House has the reins (systems/home.ts): the held button leads to a person or a door, not to the pointer. */
+  led: false,
   /** The worker's path: whether one was asked for, for where, when, the version seen, the next corner. */
   asked: false, askX: 0, askZ: 0, askAt: -1, version: 0, usable: false, corner: 0,
   /** Checks that walking gets somewhere. */
