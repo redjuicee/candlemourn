@@ -25,5 +25,5 @@ export const systems: System[] = [
 
 /** The same without a level to run: for the arena and the benchmark, which bring their own crowd. */
 export const arenaSystems = (extra: System[]): System[] => [
-  mourner, ...extra, playerSystem, kindnessSystem, createEnemySystem(hooks), createBossSystem(hooks), combatSystem, statusSystem, movementSystem, lootSystem, corpseSystem,
+  mourner, ...extra, playerSystem, kindnessSystem, createEnemySystem(hooks), createBossSystem(hooks), combatSystem, statusSystem, movementSystem, lootSystem, eliteSystem, corpseSystem,
 ];

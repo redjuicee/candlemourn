@@ -19,7 +19,7 @@ import { spawnOsmer } from '../game/enemies/osmer.ts';
 import { Simulation } from '../game/run.ts';
 import { newGame } from '../game/state.ts';
 import { arenaSystems } from '../game/systems.ts';
-import { heavyFight } from '../game/systems/heavy.ts';
+import { heavyFight, oddNight } from '../game/systems/heavy.ts';
 import { Group, soundId } from './mixer.ts';
 import type { MusicState } from './music.ts';
 import { SOUND_NAMES, SOUNDS, type SoundName, type SoundSpec } from './sounds.ts';
@@ -60,13 +60,13 @@ async function render(ctx: OfflineAudioContext) {
   return { peak: 20 * Math.log10(peak + 1e-9), rms: 10 * Math.log10(sum / l.length + 1e-12), dc: dc / l.length, over: hot / l.length, ms, wav: btoa(b) };
 }
 
-interface FightSpec { seconds: number; crowd?: number; boss?: boolean; phase?: number; /** Only these are heard; every other one is still played, so that nothing else changes. */ only?: SoundName[]; /** Everything but these. */ but?: SoundName[]; dry?: boolean }
+interface FightSpec { seconds: number; crowd?: number; boss?: boolean; /** With all of docs/NIGHTS.md in it. */ odd?: boolean; phase?: number; /** Only these are heard; every other one is still played, so that nothing else changes. */ only?: SoundName[]; /** Everything but these. */ but?: SoundName[]; dry?: boolean }
 /**
  * A real fight, not a guess at one: the whole simulation with the player of the speed test, heard through
  * the same presenter the game uses. The same spec always gives the same fight, so two renders can be compared.
  */
 async function fight(q: FightSpec) {
-  const rate = 44100, ctx = new OfflineAudioContext(2, Math.ceil(q.seconds * rate), rate), d = flatDungeon(), g = newGame(d, flatNav(d), 5), sim = new Simulation(g, arenaSystems(q.boss ? [] : [heavyFight(q.crowd ?? 20)])), drive = new Benchmark(), ears = new Sound();
+  const rate = 44100, ctx = new OfflineAudioContext(2, Math.ceil(q.seconds * rate), rate), d = flatDungeon(), g = newGame(d, flatNav(d), 5), sim = new Simulation(g, arenaSystems(q.boss ? [] : q.odd ? [heavyFight(q.crowd ?? 20), oddNight()] : [heavyFight(q.crowd ?? 20)])), drive = new Benchmark(), ears = new Sound();
   sim.init();
   if (g.player >= 0) { Transform.x[g.player] = d.start.x; Transform.z[g.player] = d.start.z; }
   g.level.place = q.boss ? 'keeping' : 'names';

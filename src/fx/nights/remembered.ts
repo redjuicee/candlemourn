@@ -4,6 +4,7 @@ import { MAX_ENTITIES } from '../../core/ecs.ts';
 import { lerp, saturate, smooth, TAU } from '../../core/math.ts';
 import { LightFlag } from '../../engine/lights.ts';
 import { Corpse, Elite, Fighter, Model, Motion, Transform } from '../../game/components.ts';
+import { TRAITS_DO } from '../../game/data/enemies.ts';
 import { Trait } from '../../game/data/nights.ts';
 import type { Game } from '../../game/game.ts';
 import { ModelId, Side } from '../../game/ids.ts';
@@ -17,7 +18,9 @@ import { S } from '../solids.ts';
 import { CROWNS } from './colors.ts';
 
 const SERVICE: Rgb = [0.075, 0.085, 0.11], GLAZE: Rgb = [1.3, 1.45, 1.7], BLACK: Rgb = [0, 0, 0], WHITE: Rgb = [0.5, 0.52, 0.55];
-const POINTS = 6, PLATES = 8;
+const POINTS = 6, PLATES = 8, SHELTER = TRAITS_DO.lookedAfter.radius;
+/** Before anybody has noticed anybody the crown burns low. */
+const LOW = 0.55;
 /** Which traits show a second crown, and how many points a second trait takes of the first. */
 const motes: readonly Spec[] = CROWNS.map((c): Spec => ({ ...R.mote, color: [c[0] * 1.2, c[1] * 1.2, c[2] * 1.2], life: 1, size: 0.045, gravity: -0.8 }));
 /** The same going inwards along the floor. */
@@ -50,9 +53,11 @@ export class Remembered {
   /** What a trait does. */
   does(g: Game, i: number) {
     const b = g.events, fx = this.fx, p = fx.parts, e = b.a[i]!, k = b.c[i]!, live = e >= 0 && g.world.isAlive(e), some = b.x[i] !== 0 || b.z[i] !== 0, x = some || !live ? b.x[i]! : Transform.x[e]!, z = some || !live ? b.z[i]! : Transform.z[e]!, y = live ? Transform.y[e]! : 0, dx = b.dx[i]!, dz = b.dz[i]!, r = b.v[i]!, wait = b.w[i]!, c = CROWNS[k] ?? CROWNS[0]!, mote = motes[k] ?? motes[0]!;
-    if (live) this.lit[e] = fx.time;
+    if (live && k !== Trait.cold && k !== Trait.lookedAfter) this.lit[e] = fx.time;
     switch (k) {
       case Trait.plates:
+        // Without a radius they have just been put back: one after the other, with a glint each.
+        if (r <= 0) { if (live) this.broken[e] = -fx.time; p.ring(crumbs, 10, x, y + 1.1, z, 0.5, 0.6, 0.8); fx.stamp(D.Shock, x, y, z, 1.4, 0, 1, 0.14, GLAZE, 0.5, 0, 0.4); break; }
         // The whole service at once.
         if (live) this.broken[e] = fx.time;
         fx.solids.chips(SERVICE, 0, 22, x, y + 1.1, z, y, dx * 2, dz * 2, 3.8, 3.6, 0.17, 3.2); fx.solids.chips(WHITE, 0, 8, x, y + 1.2, z, y, dx, dz, 3, 4, 0.09, 3);
@@ -62,15 +67,17 @@ export class Remembered {
       case Trait.stove: p.burst(R.fireSmall, 4, x, y + 0.2, z, 0.3, 0.6, 0.8); break;
       case Trait.cold: {
         // Drawn over from her lantern, a thread for each mouthful.
-        const l = p.player.value;
+        const l = p.player.value, ox = l.x - x, oz = l.z - z;
+        if (ox * ox + oz * oz > r * r) break;
         if (live) { anchor(e, Bone.Flame, x, y, z, Transform.rot[e]!); fx.nights.pull(g, l.x, l.y, l.z, e, x, z, c); }
         for (let s = 0; s < 3; s++) p.spawn(breath, x + spread(0.3), y + 1.2, z + spread(0.3), (l.x - x) * 0.25, 0, (l.z - z) * 0.25);
         break;
       }
       case Trait.backDoor: {
-        // Gone here, there again behind her.
-        const d = r > 0 ? r : 0, tx = x + dx * d, tz = z + dz * d;
-        for (let s = 0; s < (d > 0 ? 2 : 1); s++) { const ax = s ? tx : x, az = s ? tz : z; fx.stamp(D.Dark, ax, y, az, 1.7, 0, 1, 0, BLACK, 0, 0.8, 0.7); p.burst(gone, 9, ax, y + 0.9, az, 0.35, 0.9, 0.2); p.burst(mote, 9, ax, y + 0.9, az, 0.35, 0.9, 0.5); fx.stamp(D.Shock, ax, y, az, 1.5, 0, 1, 0.15, c, 0.8, 0, 0.45); }
+        // First where it will be: the dark gathers there, and a line of green stands in it like the gap of a door. Then it is gone here and there at once.
+        if (wait > 0) { this.wait(g, k, live ? e : -1, x, z, r, wait); break; }
+        const tx = live ? Transform.x[e]! : x, tz = live ? Transform.z[e]! : z;
+        for (let s = 0; s < 2; s++) { const ax = s ? tx : x, az = s ? tz : z; fx.stamp(D.Dark, ax, y, az, 1.7, 0, 1, 0, BLACK, 0, 0.8, 0.7); p.burst(gone, 9, ax, y + 0.9, az, 0.35, 0.9, 0.2); p.burst(mote, 9, ax, y + 0.9, az, 0.35, 0.9, 0.5); fx.stamp(D.Shock, ax, y, az, 1.5, 0, 1, 0.15, c, 0.8, 0, 0.45); }
         break;
       }
       case Trait.lookedAfter: p.burst(mote, 6, x, y + 1.2, z, 0.3, 0.8, 0.5); break;
@@ -82,14 +89,19 @@ export class Remembered {
       case Trait.late: p.ring(R.dust, 8, x, y + 0.15, z, 0.3, 1.4, 0.2, 0.8); p.burst(streak, 12, x, y + 0.8, z, 0.3, 1, 0.2, -dx * 5, -dz * 5); break;
       case Trait.knewAll: for (let s = 0; s < 3; s++) fx.stamp(D.Shock, x, y, z, (r > 0 ? r : 7) * (0.5 + s * 0.25), 0, 1, 0.1, c, 1.1 - s * 0.25, 0, 0.8, s * 0.17); p.burst(mote, 18, x, y + 1.8, z, 0.3, 1.8, 1.4); fx.lights.flash(x, y + 2, z, c, 2.4, 7, 0.7); break;
       case Trait.letGo: case Trait.temper: {
-        const n = this.next; this.next = (n + 1) % 8;
         if (wait <= 0 && k === Trait.temper) { this.bang(x, y, z, r > 0 ? r : 3); break; }
-        this.nOn[n] = k; this.nx[n] = x; this.nz[n] = z; this.nr[n] = r > 0 ? r : k === Trait.temper ? 3 : 6; this.nFor[n] = wait > 0 ? wait : 0.7; this.nAge[n] = 0; this.nBy[n] = live ? g.world.ref(e) : 0;
+        this.wait(g, k, live ? e : -1, x, z, r > 0 ? r : k === Trait.temper ? 3 : 6, wait > 0 ? wait : 0.7);
         break;
       }
       default: p.burst(mote, 8, x, y + 1, z, 0.3, 0.8, 0.6);
     }
   }
+  private wait(g: Game, k: number, e: number, x: number, z: number, r: number, seconds: number) {
+    const n = this.next; this.next = (n + 1) % 8;
+    this.nOn[n] = k; this.nx[n] = x; this.nz[n] = z; this.nr[n] = r; this.nFor[n] = seconds; this.nAge[n] = 0; this.nBy[n] = e >= 0 ? g.world.ref(e) : 0;
+  }
+  /** It was knocked out of what it had begun. What is left on the floor by one that is finished goes off all the same. */
+  ends(g: Game, e: number) { for (let i = 0; i < 8; i++) if (this.nOn[i]! !== 0 && this.nOn[i] !== Trait.temper && g.world.deref(this.nBy[i]!) === e) this.nOn[i] = 0; }
   private bang(x: number, y: number, z: number, r: number) {
     const fx = this.fx, p = fx.parts;
     fx.fireburst(x, y + 0.7, z, 1.9); p.ring(R.fire, 20, x, y + 0.3, z, 0.4, r * 2.2, 0.9, 1.2); p.ring(R.hotSpark, 26, x, y + 0.6, z, 0.3, r * 2.4, 3); fx.stamp(D.Shock, x, y, z, r * 1.05, 0, 1, 0.28, FLAME, 0.8, 0.1, 0.45); fx.stamp(D.Scorch, x, y, z, r * 0.7, 0, 1, 0, R.spark.color, 1, 0.7, 5); fx.lights.flash(x, y + 1.4, z, FLAME, 5, r * 2, 0.4);
@@ -114,19 +126,19 @@ export class Remembered {
       if (g.world.has(e, Corpse) || Model.hidden[e]) continue;
       const x = lerp(Transform.px[e]!, Transform.x[e]!, alpha), y = lerp(Transform.py[e]!, Transform.y[e]!, alpha), z = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
       if (Math.abs(x - fx.px) > 18 || Math.abs(z - fx.pz) > 18) continue;
-      const a = Elite.trait[e]!, b = Elite.trait2[e]!, k = Model.scale[e]!, r = Motion.radius[e]!, model = Model.id[e]!, seed = Model.seed[e]!, since = t - this.came[e]!, flash = saturate(1 - (t - this.lit[e]!) * 2.5), here = 1 - Model.dissolve[e]!;
+      const a = Elite.trait[e]!, b = Elite.trait2[e]!, k = Model.scale[e]!, r = Motion.radius[e]!, model = Model.id[e]!, seed = Model.seed[e]!, told = this.came[e]! > 0, since = t - this.came[e]!, flash = saturate(1 - (t - this.lit[e]!) * 2.5), here = 1 - Model.dissolve[e]!;
       anchor(e, Bone.Flame, x, y, z, Transform.rot[e]!);
       const cx = at[0]!, cz = at[2]!, big = model === ModelId.Tollman ? 1.5 : model === ModelId.Wickhound ? 0.9 : 1, wide = 0.3 * k * big, top = at[1]! + 0.2 * k * big, spin = t * 0.9 + seed * 6;
       // The crown. One flame after the other comes alight when it comes in.
       for (let s = 0; s < POINTS; s++) {
-        const on = smooth(0, 0.25, since - s * 0.13) * here, w = spin + (s / POINTS) * TAU, own = CROWNS[b > 0 && s % 2 ? b : a] ?? CROWNS[0]!;
+        const on = (told ? LOW + (1 - LOW) * smooth(0, 0.25, since - s * 0.13) : LOW) * here, w = spin + (s / POINTS) * TAU, own = CROWNS[b > 0 && s % 2 ? b : a] ?? CROWNS[0]!;
         if (on <= 0.02) continue;
         fx.flame(cx + Math.sin(w) * wide, top + 0.03 * Math.sin(t * 2 + s), cz + Math.cos(w) * wide, 0.082 * k * big * on, (0.24 + 0.08 * flash) * k * big * on, 1.15 + flash * 0.6, (seed + s * 0.17) % 1, 0, 0, own);
       }
       const c = CROWNS[a] ?? CROWNS[0]!, w = fx.arcs.q;
       // The band they stand on, and the ring under it.
       w[0] = cx; w[1] = top; w[2] = cz; w[3] = wide * 0.9; w[4] = wide * 1.08; w[5] = 0; w[6] = w[7] = 0; w[8] = spin; w[9] = 0.5 * here; w[10] = 0.25; fx.arcs.ring(c);
-      const calm = fx.warned(x, z) ? 0.6 : 1, come = smooth(0, 0.8, since) * here;
+      const calm = fx.warned(x, z) ? 0.6 : 1, come = (told ? smooth(0, 0.8, since) : 0.35) * here;
       fx.decals.push(D.Mark, x, y, z, (r + 0.5) * 1.28, 0, 1, POINTS * 2, c, (0.62 + flash * 0.5) * calm * come, 0.75 * come, (t * 0.03 + seed) % 1, seed, 1);
       fx.lights.hold(7401 + (e % 900), cx, top + 0.3, cz, c, (0.55 + flash) * come, 3.6, LightFlag.NoShadow | LightFlag.Flicker);
       this.sign(g, e, a, x, y, z, k, r, t, dt, flash); if (b > 0) this.sign(g, e, b, x, y, z, k, r, t, dt, flash);
@@ -140,10 +152,11 @@ export class Remembered {
     const fx = this.fx, p = fx.parts, share = p.share, c = CROWNS[trait]!, seed = Model.seed[e]!, tall = (Model.id[e] === ModelId.Tollman ? 2.3 : Model.id[e] === ModelId.Wickhound ? 0.8 : 1.55) * k;
     switch (trait) {
       case Trait.plates: {
-        // Standing round it, edge to edge, dark and glazed, until something heavy lands. They are back a little after they are back in truth.
-        const whole = t - this.broken[e]! > 0.2 && Elite.n[e] !== -1 && !(this.broken[e]! > 0 && this.shellOpen(e)) ? 1 : 0;
-        if (!whole) break;
-        for (let s = 0; s < PLATES; s++) { const a = t * 0.35 + seed * 6 + (s / PLATES) * TAU, up = s % 2 ? 0.72 : 0.4, d = r + 0.16 * k; fx.solids.show(S.Plate, SERVICE, 1, 0, x + Math.sin(a) * d, y + tall * up, z + Math.cos(a) * d, 0.25 * k, 0.25 * k, 0.045 * k, 0, 1, 0, a, seed); if (s % 2) p.show(P.Glow, GLAZE, 0.35 + 0.3 * Math.sin(a * 3), x + Math.sin(a) * (d + 0.08), y + tall * up + 0.12 * k, z + Math.cos(a) * (d + 0.08), 0, 1, 0, 0.045, 0.045, 0.3, 0.05); }
+        // Standing round it, edge to edge, dark and glazed, until something heavy lands. Since when they are in pieces, or, below nothing, whole again.
+        const b = this.broken[e]!;
+        if (b > 0) break;
+        const n = b < -98 ? PLATES : Math.min(PLATES, Math.floor((t + b) * 14));
+        for (let s = 0; s < n; s++) { const a = t * 0.35 + seed * 6 + (s / PLATES) * TAU, up = s % 2 ? 0.72 : 0.4, d = r + 0.16 * k; fx.solids.show(S.Plate, SERVICE, 1, 0, x + Math.sin(a) * d, y + tall * up, z + Math.cos(a) * d, 0.25 * k, 0.25 * k, 0.045 * k, 0, 1, 0, a, seed); if (s % 2) p.show(P.Glow, GLAZE, 0.35 + 0.3 * Math.sin(a * 3), x + Math.sin(a) * (d + 0.08), y + tall * up + 0.12 * k, z + Math.cos(a) * (d + 0.08), 0, 1, 0, 0.045, 0.045, 0.3, 0.05); }
         break;
       }
       case Trait.stove: if (rnd() < dt * 16 * share) p.spawn(rnd() < 0.6 ? R.fireSmall : R.ember, x + spread(r), y + 0.1, z + spread(r), 0, 0.5, 0, 0.8); fx.decals.push(D.Glow, x, y, z, r + 0.75, 0, 1, 0, c, 0.2, 0, 0, seed); break;
@@ -176,8 +189,6 @@ export class Remembered {
       default:
     }
   }
-  /** Until the plates are known to stand again. */
-  private shellOpen(e: number) { return this.fx.time - this.broken[e]! < 99; }
 
   /** A thread to everybody it looks after. */
   private shelter(g: Game, e: number, x: number, y: number, z: number, c: Rgb) {
@@ -202,12 +213,17 @@ export class Remembered {
       const e = g.world.deref(this.nBy[i]!), age = (this.nAge[i] = this.nAge[i]! + dt), all = this.nFor[i]!, t = Math.min(1, age / all), r = this.nr[i]!;
       if (e >= 0 && k === Trait.letGo) { this.nx[i] = Transform.x[e]!; this.nz[i] = Transform.z[e]!; }
       const x = this.nx[i]!, z = this.nz[i]!, c = CROWNS[k]!;
-      if (age >= all) { this.nOn[i] = 0; if (k === Trait.temper) this.bang(x, 0, z, r); else { fx.stamp(D.Shock, x, 0, z, 1.6, 0, 1, 0.2, c, 0.9, 0, 0.4); } continue; }
+      if (age >= all) { this.nOn[i] = 0; if (k === Trait.temper) this.bang(x, 0, z, r); else if (k === Trait.letGo) { fx.stamp(D.Shock, x, 0, z, 1.6, 0, 1, 0.2, c, 0.9, 0, 0.4); } continue; }
       if (k === Trait.letGo) {
         // Twelve lines from the rim, and the rim itself, closing.
         for (let s = 0; s < 12; s++) { const a = (s / 12) * TAU + 0.2, far = r * (1 - t * 0.75), q = Math.sin(a), o = Math.cos(a); p.show(P.Thread, c, 1.1 * smooth(0, 0.15, t), x + q * far, 0.12, z + o * far, -q, 0.05, -o, 0.14, far * 0.8, (s * 0.31) % 1, 0.1, 0.35); }
         fx.decals.push(D.Mark, x, 0, z, r * (1 - t * 0.8) * 1.28 + 0.3, 0, 1, 0, c, 1.1 * smooth(0, 0.1, t), 0.4, 0, 0, 1); fx.decals.push(D.Dark, x, 0, z, r, 0, 1, 0, BLACK, 0, 0.3, 0);
         if (rnd() < dt * 90 * p.share) { const a = rnd() * TAU; p.spawn(inward[k]!, x + Math.sin(a) * r, 0.15 + rnd() * 0.5, z + Math.cos(a) * r, -Math.sin(a) * r * 1.8, 0, -Math.cos(a) * r * 1.8); }
+      } else if (k === Trait.backDoor) {
+        fx.decals.push(D.Dark, x, 0, z, r * (0.5 + 0.5 * t), 0, 1, 0, BLACK, 0, 0.75 * smooth(0, 0.3, t), 0);
+        const wide = 0.05 + 0.5 * t * t; for (let s = -1; s < 2; s += 2) p.show(P.Beam, c, 0.9 * smooth(0, 0.2, t), x + s * wide * Math.SQRT1_2, 0.02, z - s * wide * Math.SQRT1_2, 0, 1, 0, 0.09, 2.2, 0.3 + s * 0.2, 0.2);
+        p.show(P.Glow, c, 0.3 * t, x, 1, z, 0, 1, 0, 0.3 + wide, 1.1, 0.3, 0.5); fx.lights.hold(7421 + i, x, 1.1, z, c, 1.1 * t, 3.4, LightFlag.NoShadow);
+        if (rnd() < dt * 40 * p.share) p.spawn(gone, x + spread(0.4), 0.2 + rnd(), z + spread(0.4), 0, 0.3, 0, 0.7);
       } else {
         // What was left on the floor swells, brighter and quicker.
         const beat = 0.5 + 0.5 * Math.sin(age * age * 26 + age * 9), g0 = 0.25 + 0.75 * t;
@@ -217,5 +233,4 @@ export class Remembered {
     }
   }
 }
-/** How far one of them looks after the others. */
-const SHELTER = 5;
+

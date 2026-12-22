@@ -27,8 +27,8 @@ export class Nights {
   readonly dishes: Props; readonly chairs: Props;
   private readonly fx: Fx;
   private readonly offers: Dishes; private readonly kinds: Kindnesses; private readonly crowned: Remembered;
-  /** Stubs over her: how long they have been there (-1 when they are not), how many, and whether one of them goes out. */
-  private readonly s = new Float32Array([-1, 0, 0]);
+  /** Stubs over her: how long they have been there (-1 when they are not), how many, and whether one of them goes out (1) or is lit after all (-1); then how many she is known to have. */
+  private readonly s = new Float32Array([-1, 0, 0, 0]);
 
   constructor(fx: Fx, v: View) {
     this.fx = fx;
@@ -39,7 +39,7 @@ export class Nights {
   }
 
   attach(g: Game) {
-    this.offers.clear(); this.kinds.clear(); this.crowned.attach(g); this.s[0] = -1;
+    this.offers.clear(); this.kinds.clear(); this.crowned.attach(g); this.s[0] = -1; this.s[3] = g.run.stubs;
     // Further down in the same sitting: she stands there with what is left to her.
     if (g.run.depth > 0 && g.level.seconds < 1) { this.s[0] = -0.9; this.s[1] = g.run.stubs; this.s[2] = 0; }
   }
@@ -53,7 +53,8 @@ export class Nights {
       case Ev.Kind: this.kinds.event(g, i); return true;
       case Ev.Remembered: this.crowned.comes(g, b.a[i]!); return true;
       case Ev.TraitDone: this.crowned.does(g, i); return true;
-      case Ev.Stub: this.s[0] = 0; this.s[1] = b.c[i]! + 1; this.s[2] = 1; return true;
+      case Ev.Stub: { const n = b.c[i]!, less = n < this.s[3]!; this.s[0] = 0; this.s[1] = less ? n + 1 : n; this.s[2] = less ? 1 : -1; this.s[3] = n; return true; }
+      case Ev.TelegraphEnd: this.crowned.ends(g, b.a[i]!); return false;
       case Ev.Death: this.crowned.goes(g, i); return false;
       default: return false;
     }
@@ -79,7 +80,7 @@ export class Nights {
     const n = s[1]!, on = smooth(0, 0.35, now) * smooth(SHOWN, SHOWN - 0.6, now), rise = 2.35 + 0.12 * smooth(0, 0.6, now);
     for (let i = 0; i < n; i++) {
       const out = s[2]! > 0 && i === n - 1, side = (i - (n - 1) / 2) * 0.42, x = fx.px + side * Math.SQRT1_2, z = fx.pz - side * Math.SQRT1_2, y = fx.py + rise;
-      const k = on * (out ? smooth(GOES, GOES - 0.35, now) * (0.75 + 0.25 * Math.sin(now * 31)) : 1);
+      const k = on * (out ? smooth(GOES, GOES - 0.35, now) * (0.75 + 0.25 * Math.sin(now * 31)) : s[2]! < 0 && i === n - 1 ? smooth(0.4, 0.8, now) : 1);
       fx.solids.show(S.Candle, STUB, 1.1, 0.2 * k, x, y - 0.08, z, 0.055 * on, 0.08 * on, 0.055 * on, 0, 1, 0, i, 0.3 + i * 0.2);
       if (k > 0.02) { fx.flame(x, y, z, 0.075 * k, 0.24 * k, 1, 0.2 + i * 0.27); p.show(P.Glow, R.flash.color, 0.1 * k, x, y + 0.08, z, 0, 1, 0, 0.36, 0.36, 0.4, 0.3); }
       if (out && was < GOES && now >= GOES) { for (let q = 0; q < 8; q++) p.spawn(R.wisp, x, y + 0.03, z, spread(0.04), 0.4, spread(0.04), 1.4, q * 0.1); p.burst(R.emberFall, 5, x, y, z, 0.03, 0.4, 0.3); }

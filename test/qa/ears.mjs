@@ -1,10 +1,10 @@
 // How loud it is: a real fight and a visit home, through the whole mix, measured in LUFS (ITU-R BS.1770) with the loudest sample.
-//   node test/qa/ears.mjs [folder for the WAVs]
+//   node test/qa/ears.mjs [folder for the WAVs] [--nights: only the fights and what docs/NIGHTS.md adds]
 import { chromium } from 'playwright-core';
 import spx from '@sparticuz/chromium';
 import { createServer } from 'vite';
 import fs from 'node:fs';
-const out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
+const out = process.argv[2]?.startsWith('--') ? undefined : process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
 const server = await createServer({ server: { port: 5800 + (process.pid % 90), host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error' }); await server.listen();
 const browser = await chromium.launch({ executablePath: await spx.executablePath(), headless: true, args: [...spx.args.filter((x) => !/single-process|in-process-gpu|use-gl|use-angle|webgl|vulkan|mute/i.test(x)), '--disable-gpu', '--no-sandbox'] });
 // The two filters of the standard, for 44.1 kHz.
@@ -22,7 +22,10 @@ try {
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/src/audio/listen.html`); await page.waitForFunction(() => window.fight, null, { timeout: 240000, polling: 500 });
   const get = async (name, code) => { const r = await page.evaluate(`(async () => (await ${code}).wav)()`); if (out) fs.writeFileSync(`${out}/${name}.wav`, Buffer.from(r, 'base64')); return read(r); };
   const f = await get('fight', 'fight({ seconds: 30, crowd: 24, dry: true })'); row('a fight, 30 s', f, 0, 30); row('  its first 5 s', f, 0, 5);
+  const odd = await get('odd', 'fight({ seconds: 30, crowd: 24, odd: true, dry: true })'); row('the same on an odd night', odd, 0, 30);
+  for (const n of await page.evaluate("import('/src/audio/kits/nights.sounds.ts').then((m) => Object.keys(m.NIGHTS_SOUNDS))")) { const w = await get(n, `measure({ kind: 'sound', name: '${n}', seconds: 5 })`); row(`  ${n}`, w, 0, 5); }
+  if (process.argv.includes('--nights')) throw 0;
   const b = await get('osmer', 'fight({ seconds: 24, boss: true, dry: true })'); row('Osmer, 24 s', b, 0, 24);
   const v = await get('visit', 'visit({})'), q = await get('visit-no-music', 'visit({ music: false })');
   for (const [n, a, c] of [['the stair, walking', 0.5, 4.8], ['ten pennies at once', 5.5, 7.5], ['the door comes open', 9.5, 11], ['through the door', 11, 12.6], ['the house, walking', 12.6, 17.5], ['the house, standing', 18.8, 26.3], ['Bess says a word', 18, 19.2], ['coins', 20, 20.8], ['a dip', 22, 23.4], ['the cupboard', 24, 25.2], ['out again', 26.5, 28.5], ['the stair again', 28.5, 33.5]]) { row(n, v, a, c); console.log(`${''.padEnd(34)} ${lufs(q, a, c).toFixed(1).padStart(6)} without music`); }
-} finally { await browser.close(); await server.close(); }
+} catch (e) { if (e !== 0) throw e; } finally { await browser.close(); await server.close(); }

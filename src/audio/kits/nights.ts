@@ -1,0 +1,80 @@
+/** What docs/NIGHTS.md sounds like: dishes, kindnesses, the well-remembered, stubs of candle, and the first breath of an odd night. */
+import { Ev } from '../../core/events.ts';
+import { Elite, Transform } from '../../game/components.ts';
+import { Condition, Kind, KINDNESS_COUNT, Trait } from '../../game/data/nights.ts';
+import type { Game } from '../../game/game.ts';
+import { Group, soundId as id, type Mixer } from '../mixer.ts';
+import type { SoundName } from '../sounds.ts';
+
+const set = id('kindSet'), taken = id('kindTaken'), some = id('kindSome'), log = id('kindLog'), come = id('kindDogCome'), bite = id('kindDogBite'), down = id('kindDogDown'), up = id('kindDogUp'), back = id('kindBack');
+const there = id('traitThere'), gone = id('traitGone'), plates = id('traitPlates'), platesUp = id('traitPlatesUp'), twice = id('traitTwice'), stove = id('traitStove'), cold = id('traitCold'), door = id('traitDoor'), through = id('traitThrough'), care = id('traitCare');
+const twins = id('traitTwins'), grown = id('traitGrown'), call = id('traitCall'), draw = id('traitDraw'), fuse = id('traitFuse'), bang = id('traitBang');
+const stubOut = id('stubOut'), stubLit = id('stubLit'), deeper = id('nightDeeper'), noMoon = id('nightNoMoon'), fog = id('nightFog');
+/** What a kindness does by itself, by its index. */
+const OWN: Partial<Record<number, SoundName>> = {
+  [Kind.chestnuts]: 'kindChestnut', [Kind.thread]: 'kindThread', [Kind.milk]: 'kindMilk', [Kind.elbows]: 'kindElbow', [Kind.saidTwice]: 'kindTwice', [Kind.chair]: 'kindChair', [Kind.smallLights]: 'kindLight', [Kind.window]: 'kindWindow',
+  [Kind.nettles]: 'kindNettle', [Kind.firstFree]: 'kindGlass', [Kind.soup]: 'kindSoup', [Kind.kindWord]: 'kindWord', [Kind.oneMoreLog]: 'kindLog', [Kind.oneForLuck]: 'kindBell', [Kind.familyStone]: 'kindThread', [Kind.goodSoil]: 'kindEarth', [Kind.digAgain]: 'kindEarth',
+};
+const DOES = Int16Array.from({ length: KINDNESS_COUNT }, (_, k) => (OWN[k] ? id(OWN[k]) : some));
+/** Seconds into a sound at which the blow falls. */
+const DOOR = 0.8, DRAW = 0.9, FUSE = 1.1, KNOCK = 0.6, BACK = 0.72;
+const before = (now: number, lands: number, lead: number) => now + Math.max(0, lands - lead);
+
+export class NightSounds {
+  /** Stubs of candle as they were last known, and whether this night still has to be told how it begins. */
+  private stubs = 0; private fresh = false;
+  begin(g: Game) { this.stubs = g.run.stubs; this.fresh = g.level.seconds < 1; }
+  frame(m: Mixer, g: Game) {
+    if (!this.fresh) return;
+    this.fresh = false;
+    if (g.level.seconds > 4) return;
+    const c = g.run.notice ? g.run.notice.condition : -1, late = g.run.depth > 0 ? 1.6 : 0.3, now = m.ctx.currentTime;
+    if (g.run.depth > 0) { m.play(deeper, 1); m.duck(0.35, 3.2); }
+    if (c === Condition.noMoon) m.play(noMoon, 1, 1, 0, 18000, now + late, Group.Room); else if (c === Condition.fog) m.play(fog, 1, 1, -0.3, 18000, now + late, Group.Room);
+  }
+
+  /** True when the event was one of its own. */
+  event(m: Mixer, g: Game, i: number): boolean {
+    const ev = g.events, a = ev.a[i]!, b = ev.b[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, now = m.ctx.currentTime;
+    switch (ev.type[i]) {
+      case Ev.Offered: m.playAt(set, x, z); return true;
+      case Ev.Kindness: m.playAt(taken, x, z); m.duck(0.4, 1.6); return true;
+      case Ev.Kind:
+        if (c === Kind.dog) { m.playAt(b === 1 ? bite : b === 2 ? down : b === 3 ? up : come, x, z); return true; }
+        if (c === Kind.oneMoreLog) { m.play(log, 1); m.duck(0.12, 2.8); return true; }
+        if (c === Kind.fullCircles) { m.playAt(back, x, z, 1, 1, before(now, ev.w[i]!, BACK)); return true; }
+        m.playAt(DOES[c] ?? some, x, z);
+        return true;
+      case Ev.Remembered: m.playAt(there, x, z); m.duck(0.4, 1.8); return true;
+      case Ev.TraitDone: this.trait(m, a, c, x, z, ev.v[i]!, ev.w[i]!, now, g); return true;
+      case Ev.Stub: { const less = c < this.stubs; this.stubs = c; m.play(less ? stubOut : stubLit, 1, 1, 0, 18000, less ? now + 0.7 : 0); m.duck(0.15, 3); return true; }
+      case Ev.Death: if (a >= 0 && g.world.isAlive(a) && g.world.has(a, Elite)) { m.playAt(gone, x, z, 1, 1, now + 0.1); m.duck(0.35, 2.2); } return false;
+      default: return false;
+    }
+  }
+  private trait(m: Mixer, e: number, k: number, x: number, z: number, r: number, wait: number, now: number, g: Game) {
+    switch (k) {
+      // With a radius they break; without one they stand again.
+      case Trait.plates: m.playAt(r > 0 ? plates : platesUp, x, z); break;
+      case Trait.twice: m.playAt(twice, x, z, 1, 1, before(now, wait, KNOCK), Group.Warn); break;
+      case Trait.stove: m.playAt(stove, x, z); break;
+      case Trait.cold: { const p = g.player, dx = Transform.x[p]! - x, dz = Transform.z[p]! - z; if (dx * dx + dz * dz < r * r) m.playAt(cold, x, z); break; }
+      case Trait.backDoor: if (wait > 0) this.big(m, door, x, z, now, wait, DOOR); else { const live = e >= 0 && g.world.isAlive(e); m.playAt(through, live ? Transform.x[e]! : x, live ? Transform.z[e]! : z); } break;
+      case Trait.lookedAfter: m.playAt(care, x, z); break;
+      case Trait.twins: m.playAt(twins, x, z); m.duck(0.5, 0.8); break;
+      case Trait.toldNot: m.playAt(grown, x, z); break;
+      case Trait.knewAll: m.playAt(call, x, z, 1, 1, 0, Group.Warn); m.duck(0.5, 1.2); break;
+      case Trait.letGo: this.big(m, draw, x, z, now, wait, DRAW); break;
+      case Trait.temper: this.big(m, fuse, x, z, now, wait, FUSE); m.playAt(bang, x, z, 1, 1, now + wait); break;
+      default:
+    }
+  }
+  private big(m: Mixer, sound: number, x: number, z: number, now: number, wait: number, lead: number) {
+    m.playAt(sound, x, z, 1, 1, before(now, wait, lead), Group.Warn);
+    const dx = x - m.x, dz = z - m.z; if (dx * dx + dz * dz < 196) m.heed(wait);
+  }
+}
+/** The air of tonight: wind, how much of it is let through, and the flames, as shares of the usual. */
+export interface Tonight { wind: number; cutoff: number; flame: number }
+const USUAL: Tonight = { wind: 1, cutoff: 1, flame: 1 }, STILL: Tonight = { wind: 0.5, cutoff: 0.7, flame: 1.9 }, THICK: Tonight = { wind: 1.15, cutoff: 0.5, flame: 0.7 };
+export const tonightsAir = (g: Game): Tonight => { const c = g.home.inside || !g.run.notice ? -1 : g.run.notice.condition; return c === Condition.noMoon ? STILL : c === Condition.fog ? THICK : USUAL; };

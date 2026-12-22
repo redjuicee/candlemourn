@@ -20,6 +20,7 @@ import { Group, Mixer, Space, soundId as id, type Voice } from './mixer.ts';
 import { Music, type MusicState } from './music.ts';
 import { bidder } from './kits/bidder.ts';
 import type { KitSounds } from './kits/kit.ts';
+import { NightSounds, tonightsAir, type Tonight } from './kits/nights.ts';
 import { ringer } from './kits/ringer.ts';
 import { sexton } from './kits/sexton.ts';
 import { teller } from './kits/teller.ts';
@@ -69,6 +70,7 @@ export class SoundStage {
   readonly mixer: Mixer; readonly music: Music;
   private readonly wind: GainNode; private readonly windCut: BiquadFilterNode; private readonly flame: GainNode; private readonly rain: GainNode;
   private readonly wait = new Float32Array(SMALL.length); private place: Place | '' = ''; private n = 7;
+  /** What tonight does to the air of every room. */ private tonight: Tonight = { wind: 1, cutoff: 1, flame: 1 };
   constructor(ctx: BaseAudioContext, bank: Bank) {
     this.mixer = new Mixer(ctx, bank); this.music = new Music(this.mixer, bank);
     const room = this.mixer.groups[Group.Room]!;
@@ -81,15 +83,16 @@ export class SoundStage {
     if (bank.rain) { const s = ctx.createBufferSource(); s.buffer = bank.rain; s.loop = true; s.connect(this.rain); s.start(); }
   }
   private random() { this.n = (Math.imul(this.n, 1664525) + 1013904223) >>> 0; return this.n / 4294967296; }
-  enter(place: Place) {
-    if (place === this.place) return;
-    const a = ROOMS[place], now = this.mixer.ctx.currentTime, first = this.place === ''; this.place = place; this.music.place = place;
+  enter(place: Place, tonight = this.tonight) {
+    if (place === this.place && tonight === this.tonight) return;
+    this.tonight = tonight;
+    const a = ROOMS[place], q = tonight, now = this.mixer.ctx.currentTime, first = this.place === ''; this.place = place; this.music.place = place;
     this.mixer.space(a.space, first ? 0.1 : 1.2);
-    this.wind.gain.setTargetAtTime(a.wind * 0.8, now, first ? 1 : 0.8); this.windCut.frequency.setTargetAtTime(a.cutoff, now, 0.8); this.flame.gain.setTargetAtTime(a.flame * 0.9, now, 0.8); this.rain.gain.setTargetAtTime(place === 'house' ? 0.42 : 0, now, place === 'house' ? 0.8 : 0.25);
+    this.wind.gain.setTargetAtTime(a.wind * q.wind * 0.8, now, first ? 1 : 0.8); this.windCut.frequency.setTargetAtTime(a.cutoff * q.cutoff, now, 0.8); this.flame.gain.setTargetAtTime(a.flame * q.flame * 0.9, now, 0.8); this.rain.gain.setTargetAtTime(place === 'house' ? 0.42 : 0, now, place === 'house' ? 0.8 : 0.25);
     for (let i = 0; i < SMALL.length; i++) this.wait[i] = a[SMALL[i]!] * this.random();
   }
   /** hush 0..1 takes the air out of the room, for the end. */
-  hush(v: number, seconds: number) { const now = this.mixer.ctx.currentTime, a = this.place ? ROOMS[this.place] : ROOMS.stair; this.wind.gain.setTargetAtTime(a.wind * 0.8 * (1 - v * 0.8), now, seconds); this.flame.gain.setTargetAtTime(a.flame * 0.9 * (1 - v), now, seconds); }
+  hush(v: number, seconds: number) { const now = this.mixer.ctx.currentTime, a = this.place ? ROOMS[this.place] : ROOMS.stair; this.wind.gain.setTargetAtTime(a.wind * this.tonight.wind * 0.8 * (1 - v * 0.8), now, seconds); this.flame.gain.setTargetAtTime(a.flame * this.tonight.flame * 0.9 * (1 - v), now, seconds); }
   ambience(dt: number) {
     if (!this.place) return;
     const a = ROOMS[this.place];
@@ -132,6 +135,7 @@ export class Sound implements Presenter {
   readonly name = 'sound';
   readonly bank = new Bank(); stage: SoundStage | null = null;
   private ctx: AudioContext | null = null; private g!: Game; private events!: EventReader; private baked: Promise<void> | null = null; private foes!: Query;
+  private readonly nights = new NightSounds(); private air: Tonight | null = null;
   private place = ''; private heat = 0; private hp = 1; private state: Game['level']['state'] = 'playing'; private censer: Voice | null = null; private lowIn = 0; private breath = 0; private beasts = 0; private near = 0; private check = 0; private endAt = 0; private bellIn = -1; private pausedFor = false;
   onBaking: ((share: number) => void) | null = null;
   /** Settles when the mix stands, asleep. */
@@ -139,7 +143,7 @@ export class Sound implements Presenter {
 
   init(_v: View, g: Game): Promise<void> {
     this.g = g; this.events = g.events.reader(); this.foes = g.world.query(Fighter, Model, Transform);
-    this.clear();
+    this.clear(); this.nights.begin(g);
     if (!this.baked) {
       // The mix is built as soon as its rooms are baked, not after the last sound: an echo costs the main thread 20 ms and more, and on a
       // computer slow enough to go in before all the sounds are there that came as one long frame in the middle of play.
@@ -161,7 +165,7 @@ export class Sound implements Presenter {
   }
   /** For the test page: the same presenter, played into a context that runs faster than real time. */
   offline(ctx: BaseAudioContext, bank: Bank, g: Game) {
-    this.g = g; this.events = g.events.reader(); this.foes = g.world.query(Fighter, Model, Transform); this.baked = Promise.resolve();
+    this.g = g; this.events = g.events.reader(); this.foes = g.world.query(Fighter, Model, Transform); this.baked = Promise.resolve(); this.nights.begin(g);
     this.ctx = ctx as AudioContext; this.stage = new SoundStage(ctx, bank); this.awake = true; this.volumes();
     return this.stage;
   }
@@ -186,10 +190,11 @@ export class Sound implements Presenter {
     const m = s.mixer, ev = g.events, p = g.player, lv = g.level;
     m.x = v.focusX; m.z = v.focusZ;
     const held = shell.paused || shell.reading; if (held !== this.pausedFor) { this.pausedFor = held; this.volumes(); }
-    if (lv.place !== this.place) { this.place = lv.place; s.enter(lv.place); }
+    const air = tonightsAir(g); if (lv.place !== this.place || air !== this.air) { this.place = lv.place; this.air = air; s.enter(lv.place, air); }
     while (r.next()) this.event(g, s, ev.type[r.i]!, r.i);
     s.music.tick(m.ctx.currentTime);
     if (shell.paused) return;
+    this.nights.frame(m, g);
 
     s.ambience(dt);
     this.heat = Math.max(0, this.heat - dt * 0.09);
@@ -253,6 +258,7 @@ export class Sound implements Presenter {
 
   private event(g: Game, s: SoundStage, type: number, i: number) {
     const ev = g.events, m = s.mixer, a = ev.a[i]!, b = ev.b[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, v = ev.v[i]!, mine = a === g.player;
+    if (this.nights.event(m, g, i)) return;
     switch (type) {
       case Ev.Hit: {
         if (c & HitFlag.OnPlayer) { if (c & HitFlag.Burn) { m.play(N.burnTick, 1); break; } m.play(N.hurt, 0.7 + Math.min(0.5, v / 40)); m.duck(0.6, 0.2); this.heat = Math.min(1, this.heat + 0.15); break; }
