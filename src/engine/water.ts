@@ -229,9 +229,9 @@ function flotsam(): InstancedBufferGeometry {
     for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < N; j++) { const a = first + i * N + j, b = first + i * N + ((j + 1) % N); idx.push(a, b, b + N, a, b + N, a + N); }
   };
   const REED = [0.62, 0.52, 0.24], DARK = [0.27, 0.26, 0.10], GLASS = [0.07, 0.42, 0.24], ROPE = [0.48, 0.38, 0.22], LEAF = [0.34, 0.46, 0.15], BARK = [0.22, 0.165, 0.11], FELT = [0.50, 0.22, 0.12], BAND = [0.40, 0.33, 0.20];
-  for (let i = 0; i < 6; i++) { const a = rng.range(-0.3, 0.3), x = rng.range(-0.12, 0.12), z = rng.range(-0.3, 0.1); stick(x, z, x + Math.sin(a) * 0.9, z + Math.cos(a) * 0.9, 0.018, 0.02, i % 3 ? REED : DARK, 0); }
+  for (let i = 0; i < 5; i++) { const a = rng.range(-0.3, 0.3), x = rng.range(-0.12, 0.12), z = rng.range(-0.3, 0.1); stick(x, z, x + Math.sin(a) * 0.9, z + Math.cos(a) * 0.9, 0.034, 0.03, i % 3 ? REED : DARK, 0); }
   dome([[0.17, -0.06, GLASS], [0.17, 0.05, GLASS], [0.12, 0.13, GLASS], [0.05, 0.17, ROPE], [0.0, 0.18, ROPE]], 1); stick(0.1, 0.1, 0.55, 0.4, 0.016, 0.015, ROPE, 1);
-  for (let i = 0; i < 9; i++) { const a = rng.range(0, 6.28), x = rng.range(-0.45, 0.45), z = rng.range(-0.45, 0.45); stick(x, z, x + Math.sin(a) * 0.2, z + Math.cos(a) * 0.2, 0.034, 0.012, i % 4 ? LEAF : REED, 2); }
+  for (let i = 0; i < 9; i++) { const a = rng.range(0, 6.28), x = rng.range(-0.45, 0.45), z = rng.range(-0.45, 0.45); stick(x, z, x + Math.sin(a) * 0.2, z + Math.cos(a) * 0.2, 0.05, 0.016, i % 4 ? LEAF : REED, 2); }
   stick(-0.7, 0, 0.75, 0.1, 0.055, 0.07, BARK, 3); stick(0.05, 0.04, 0.42, 0.42, 0.026, 0.04, BARK, 3); stick(-0.25, 0.02, -0.05, -0.36, 0.022, 0.03, BARK, 3);
   dome([[0.30, 0.0, FELT], [0.29, 0.03, FELT], [0.17, 0.035, FELT], [0.165, 0.06, BAND], [0.15, 0.12, FELT], [0.09, 0.155, FELT], [0.0, 0.14, FELT]], 4);
   const g = new InstancedBufferGeometry(), own = new Float32Array(THINGS * 4);

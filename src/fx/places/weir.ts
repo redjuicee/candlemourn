@@ -29,6 +29,8 @@ const SPRAY: Rgb = [0.24, 0.36, 0.38], HANDS: Rgb = [0.34, 0.44, 0.38], ROPE: Rg
 export const splash: Spec = { ...drop, color: [0.26, 0.46, 0.5], life: 0.8, size: 0.06, end: 0.035, gravity: 10, vary: 0.55 };
 const drip: Spec = { ...splash, life: 0.42, size: 0.036, end: 0.026, gravity: 8 };
 export const spray: Spec = { ...dust, color: SPRAY, life: 0.85, size: 0.42, end: 1.35, gravity: 0.8, drag: 2.4, cover: 0.3 };
+/** What a mill wheel throws up: white where it goes in, and a mist that hangs over the race and comes across the wall. */
+const white: Spec = { ...splash, color: [0.62, 0.86, 0.80], life: 1.05, size: 0.10, end: 0.05, gravity: 9 }, mist: Spec = { ...spray, color: [0.42, 0.58, 0.54], life: 1.7, size: 0.55, end: 2.3, gravity: -0.12, drag: 1.1, cover: 0.34 };
 const fibre: Spec = { kind: P.Straw, color: [0.36, 0.28, 0.15], life: 0.75, size: 0.17, end: 0.13, gravity: 8, drag: 1.3, spin: 14, cover: 1, vary: 0.4 };
 /** Water thrown up in a ring, as somebody comes through it. */
 export const crown: Swing = { kind: A.Water, color: FOAM, gain: 0.75, cover: 0.7, from: 0, to: TAU, r0: 0.45, h0: 0, r1: 0.85, h1: 0.8, sweep: 0.01, linger: 0.42, tail: 50, grow: 0.9 };
@@ -323,13 +325,13 @@ export class WeirFx {
     for (let i = 0; i < w.length; i += 6) {
       const x = w[i]!, z = w[i + 1]!, dx = w[i + 2]!, dz = w[i + 3]!, k = w[i + 4]!, axle = w[i + 5]!, ox = fx.px - x, oz = fx.pz - z;
       if (ox * ox + oz * oz > 19 * 19) continue;
-      const R = WHEEL * k, dip = Math.min(R * 0.98, Math.max(0.2, axle - RIVER)), at = Math.sqrt(R * R - dip * dip), n = fx.dt * 130 * p.share * much;
+      const R = WHEEL * k, dip = Math.min(R * 0.98, Math.max(0.2, axle - RIVER)), at = Math.sqrt(R * R - dip * dip), n = fx.dt * 210 * p.share * much;
       for (let j = 0; j < n || (j < n + 1 && rnd() < n - j); j++) {
         const side = rnd() < 0.62 ? 1 : -1, u = side * (at + spread(0.5)), o = spread(0.75 * k), X = x + dx * u + dz * o, Z = z + dz * u - dx * o, out = side * (0.8 + rnd() * 1.9);
-        if (j % 5 === 0) p.spawn(spray, X, RIVER + 0.3, Z, dx * out * 0.5, 0.8 + rnd() * 0.8, dz * out * 0.5, 1.2);
-        else p.spawn(splash, X, RIVER + 0.1, Z, dx * out + spread(0.4), 2.1 + rnd() * 2.2, dz * out + spread(0.4), 1.1);
+        if (j % 6 === 0) p.spawn(mist, X, RIVER + 0.4, Z, dx * out * 0.4 + 0.5, 1.1 + rnd() * 1.1, dz * out * 0.4 + 0.5, 1);
+        else p.spawn(white, X, RIVER + 0.1, Z, dx * out + spread(0.6), 2.6 + rnd() * 3.2, dz * out + spread(0.6), 1.1);
       }
-      if (rnd() < fx.dt * 34 * p.share) { const a = 0.4 + rnd() * 2.2, o = spread(0.75 * k); p.spawn(drip, x + dx * Math.cos(a) * R + dz * o, axle + Math.sin(a) * R, z + dz * Math.cos(a) * R - dx * o, 0, 0, 0, 1.5); }
+      if (rnd() < fx.dt * 55 * p.share) { const a = 0.4 + rnd() * 2.2, o = spread(0.75 * k); p.spawn(white, x + dx * Math.cos(a) * R + dz * o, axle + Math.sin(a) * R, z + dz * Math.cos(a) * R - dx * o, 0, 0, 0, 1.5); }
     }
   }
 
