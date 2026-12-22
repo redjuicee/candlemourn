@@ -23,10 +23,13 @@ export class Sky {
   private readonly size = uniform(new Vector2(1, 1)) as N;
   private readonly tex: DataTexture;
   private readonly side: number;
+  /** One byte per metre of floor: whether a body standing there can throw a shadow into a pool of moonlight. */
+  private readonly near: Uint8Array;
 
   /** `side`: the largest level edge in metres. The texture is allocated once for that. */
   constructor(side = 128) {
     this.side = side;
+    this.near = new Uint8Array(side * side);
     const n = side * TEXELS;
     this.tex = new DataTexture(new Uint8Array(n * n), n, n, RedFormat, UnsignedByteType);
     this.tex.minFilter = this.tex.magFilter = LinearFilter;
@@ -59,7 +62,20 @@ export class Sky {
       }
     }
     this.tex.needsUpdate = true;
+    for (let z = 0; z < this.side; z++) for (let x = 0; x < this.side; x++) this.near[z * this.side + x] = this.reaches(x + 0.5, z + 0.5, 1.1, 3.2) ? 1 : 0;
   }
+
+  /** Whether something `r` wide and `h` tall at this spot can stand between a pool of moonlight and its hole. Slow: for loading only. */
+  reaches(x: number, z: number, r: number, h: number): boolean {
+    const L = this.direction.value as Vector3, n = this.side * TEXELS, data = this.tex.image.data as Uint8Array, k = 1 / Math.max(0.1, L.y);
+    for (let up = 0; up <= h; up += 0.5) for (let a = -1; a <= 1; a += 0.5) for (let b = -1; b <= 1; b += 0.5) {
+      const tx = Math.floor((x - L.x * k * up + a * r) * TEXELS), tz = Math.floor((z - L.z * k * up + b * r) * TEXELS);
+      if (tx >= 0 && tz >= 0 && tx < n && tz < n && data[tz * n + tx]! > 6) return true;
+    }
+    return false;
+  }
+  /** The same for somebody on their feet, looked up. */
+  shades(x: number, z: number): boolean { const cx = x | 0, cz = z | 0; return cx >= 0 && cz >= 0 && cx < this.side && cz < this.side && this.near[cz * this.side + cx] === 1; }
 
   /** Share of the key light that reaches a point, before character shadows. */
   opening(pos: N): N {

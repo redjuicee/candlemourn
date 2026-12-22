@@ -1,4 +1,4 @@
-import { LightingModel, MeshStandardNodeMaterial, type BufferAttribute, type BufferGeometry, type Mesh } from 'three/webgpu';
+import { BufferAttribute, LightingModel, MeshStandardNodeMaterial, type BufferGeometry } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import type { Quality } from './quality.ts';
 
@@ -34,13 +34,12 @@ class PlainMaterial extends MeshStandardNodeMaterial {
 export function solid(q: Quality): MeshStandardNodeMaterial { return q.fullLighting ? new MeshStandardNodeMaterial() : new PlainMaterial(); }
 
 /**
- * Gives a model a second, lighter list of triangles over the same vertices, behind the first in the
- * same index. Shadows always use it, since nobody sees the difference in a shadow; the low tier uses
- * it for the picture too. Made while loading, so the art needs no second set of files.
+ * Fewer triangles over the same vertices, at about `keep` of the number, with colours and edges held in
+ * place. Null when a model is small already. Made while loading, so the art needs no second set of files.
  */
-export async function lighten(g: BufferGeometry, everywhere: boolean, keep = 0.4) {
+export async function fewer(g: BufferGeometry, keep = 0.4): Promise<Uint16Array | null> {
   const index = g.index, position = g.getAttribute('position'), n = index?.count ?? 0;
-  if (!index || n < 450 || position.count > 65535) return;
+  if (!index || n < 450 || position.count > 65535) return null;
   const { MeshoptSimplifier: S } = await import('meshoptimizer/simplifier');
   await S.ready;
   const normal = g.getAttribute('normal'), color = g.getAttribute('color'), extra = (g.getAttribute('surface') ?? g.getAttribute('uv1')) as BufferAttribute | undefined, V = position.count, A = 8;
@@ -49,16 +48,18 @@ export async function lighten(g: BufferGeometry, everywhere: boolean, keep = 0.4
     for (let k = 0; k < 3; k++) { at[i * 3 + k] = position.getComponent(i, k); more[i * A + k] = normal.getComponent(i, k); more[i * A + 3 + k] = color?.getComponent(i, k) ?? 1; }
     if (extra) { more[i * A + 6] = extra.getComponent(i, 0); more[i * A + 7] = extra.getComponent(i, extra.itemSize > 2 ? 2 : 1); }
   }
-  const full = new Uint32Array(index.array);
-  const [less] = S.simplifyWithAttributes(full, at, 3, more, A, [0.25, 0.25, 0.25, 0.5, 0.5, 0.5, 0.5, 0.5], null, Math.floor((n * keep) / 3) * 3, 0.03, []);
-  if (less.length > n * 0.85) return;
+  const [less] = S.simplifyWithAttributes(new Uint32Array(index.array), at, 3, more, A, [0.25, 0.25, 0.25, 0.5, 0.5, 0.5, 0.5, 0.5], null, Math.floor((n * keep) / 3) * 3, 0.03, []);
+  return less.length > n * 0.85 ? null : new Uint16Array(less);
+}
+/** Puts the lighter triangles behind the real ones in one index: shadows draw those, and with `everywhere` the picture does too. */
+export async function lighten(g: BufferGeometry, everywhere: boolean) {
+  const less = await fewer(g), n = g.index?.count ?? 0;
+  if (!less) return;
   const both = new Uint16Array(n + less.length);
-  both.set(index.array); both.set(less, n);
-  const list = index.clone(); list.array = both; (list as { count: number }).count = both.length;
-  g.setIndex(list); g.userData['full'] = n;
+  both.set(g.index!.array); both.set(less, n);
+  g.setIndex(new BufferAttribute(both, 1)); g.userData['full'] = n;
   if (everywhere) g.setDrawRange(n, less.length); else g.setDrawRange(0, n);
 }
-const light = function (this: Mesh, ...a: unknown[]) { void a; const g = this.geometry, n = g.userData['full'] as number; g.drawRange.start = n; g.drawRange.count = g.index!.count - n; };
-const whole = function (this: Mesh, ...a: unknown[]) { void a; const g = this.geometry; g.drawRange.start = 0; g.drawRange.count = g.userData['full'] as number; };
-/** Lets a mesh throw the shadow of its lighter triangles. */
-export function shadeLightly(m: Mesh, everywhere: boolean) { if (!everywhere && m.geometry.userData['full']) { m.onBeforeShadow = light; m.onAfterShadow = whole; } }
+/** Before a shadow is drawn: the lighter triangles. After it: the real ones again. */
+export function lightTriangles(g: BufferGeometry) { const n = g.userData['full'] as number | undefined; if (n) { g.drawRange.start = n; g.drawRange.count = g.index!.count - n; } }
+export function allTriangles(g: BufferGeometry, everywhere: boolean) { const n = g.userData['full'] as number | undefined; if (n && !everywhere) { g.drawRange.start = 0; g.drawRange.count = n; } }

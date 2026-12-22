@@ -72,7 +72,7 @@ async function boot() {
   scene.matrixWorldAutoUpdate = true;
   keyLight(scene, sky, quality);
   const pipeline = new Pipeline(renderer, quality, lights, sky, time);
-  const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters();
+  const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters(sky);
   const view: View = { renderer, quality, camera, scene, fxScene, lights, time, shake: (s, t) => rig.shake(s, t), focusX: 0, focusZ: 0, pipeline, crowd, rig, flames };
 
   await progress(0.15, 'Digging out the stairs');
@@ -146,7 +146,7 @@ async function boot() {
     else if (k === 'frameGraph') overlay.toggle(settings.frameGraph);
   });
   const news: EventReader = g.events.reader();
-  const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 60, 28, 9, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3), focus = new Float32Array(2);
+  const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 60, 28, 9, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3);
   lights.soft[lantern] = 4; lights.carried = lantern;
   const everyone = g.world.query(Fighter, Model);
   const stats: FrameStats = { ms: 16.7, cpu: 0, sim: 0, gpu: -1, calls: 0, triangles: 0, memory: 0, characters: 0, pieces: 0, lights: 0, entities: 0 };
@@ -178,7 +178,7 @@ async function boot() {
     while (news.next()) if (g.events.type[news.i] === Ev.Shake) rig.shake(g.events.v[news.i]! * settings.shake, g.events.w[news.i]! || 0.25);
     rig.frame(view, g, alpha, dt, seconds);
     halls.reach = rig.reach * spread;
-    flames.begin();
+    flames.begin(); glow.begin(view.focusX, view.focusZ);
     for (let i = 0; i < presenters.length; i++) presenters[i]!.frame(view, g, alpha, dt);
     // The Mourner's lantern, and the wicks of the dead.
     if (g.player >= 0) {
@@ -187,7 +187,10 @@ async function boot() {
       lights.move(lantern, hand[0]! + 0.3, Math.max(1.9, hand[1]! + 1), hand[2]! + 0.3);
       lights.radius[lantern] = 2.5 + g.ps.lanternRadius * 1.35; lights.level[lantern] = 0.35 + 0.65 * (g.ps.flame / g.ps.flameMax);
     }
-    focus[0] = view.focusX; focus[1] = view.focusZ; glow.gather(everyone, crowd, g.player, focus);
+    for (let i = 0; i < everyone.count; i++) {
+      const e = everyone.ids[i]!;
+      if (Model.flame[e]! > 0.02 && e !== g.player && crowd.socket(e, 'flame', glow.at)) glow.put(e);
+    }
     flames.end(); glow.end(dt);
     lights.update(view.focusX, view.focusZ, seconds);
     pipeline.setScale(drs.scale);
