@@ -55,7 +55,7 @@ export function makeNoise(): DataTexture {
   for (let i = 0; i < cells * cells; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; px[i] = s / 4294967296; s = (Math.imul(s, 1664525) + 1013904223) >>> 0; py[i] = s / 4294967296; }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const u = x / N, v = y / N, o = (y * N + x) * 4;
-    const warp = soft.at(u, v, 0) - 0.5, cu = u * cells + warp * 0.9, cv = v * cells + (fine.at(u, v, 0) - 0.5) * 0.7;
+    const warp = soft.at(u, v, 0) - 0.5, cu = u * cells + warp * 2.6, cv = v * cells + (fine.at(u, v, 0) - 0.5) * 1.3;
     let d1 = 9, d2 = 9;
     const ci = Math.floor(cu), cj = Math.floor(cv);
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
@@ -65,7 +65,9 @@ export function makeNoise(): DataTexture {
     }
     data[o] = byte((soft.at(u, v, 0) - 0.5) * 1.7 + 0.5);
     data[o + 1] = byte((fine.at(u, v, 0) - 0.5) * 1.7 + 0.5);
-    data[o + 2] = byte(1 - Math.min(1, (d2 - d1) * 3.2));
+    // Cracks that stop and start: whole cells joined up would look like a drawn net.
+    const open = Math.max(0, Math.min(1, (soft.at((u + 0.43) % 1, (v + 0.71) % 1, 0) - 0.43) * 7));
+    data[o + 2] = byte((1 - Math.min(1, (d2 - d1) * 4.2)) * (0.25 + 0.75 * open));
     data[o + 3] = byte(ridge.at(u, v, 2));
   }
   const t = new DataTexture(data, N, N, RGBAFormat, UnsignedByteType);

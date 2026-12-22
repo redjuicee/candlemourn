@@ -46,7 +46,7 @@ export class Solids {
     const d = this.inst.data, o = i * F;
     d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = birth;
     d[o + 4] = vx; d[o + 5] = vy; d[o + 6] = vz; d[o + 7] = life;
-    d[o + 8] = sx; d[o + 9] = sy; d[o + 10] = sz; d[o + 11] = kind + seed * 0.5;
+    d[o + 8] = sx; d[o + 9] = sy; d[o + 10] = sz; d[o + 11] = kind + 0.1 + seed * 0.4;
     d[o + 12] = ax; d[o + 13] = ay; d[o + 14] = az; d[o + 15] = spin;
     d[o + 16] = color[0] * gain; d[o + 17] = color[1] * gain; d[o + 18] = color[2] * gain; d[o + 19] = glow;
     d[o + 20] = rot; d[o + 21] = land; d[o + 22] = rest; d[o + 23] = 0;
@@ -99,7 +99,7 @@ export class Solids {
 
     m.positionNode = Fn(() => {
       const s0: N = attribute('s0', 'vec4'), s1: N = attribute('s1', 'vec4'), s2: N = attribute('s2', 'vec4'), s3: N = attribute('s3', 'vec4'), s4: N = attribute('s4', 'vec4'), s5: N = attribute('s5', 'vec4');
-      const p: N = attribute('position', 'vec3').toVar(), kind: N = s2.w, seed: N = kind.fract().mul(2).toVar();
+      const p: N = attribute('position', 'vec3').toVar(), kind: N = s2.w, seed: N = kind.fract().sub(0.1).mul(2.5).toVar();
       const standing: N = s1.w.lessThanEqual(0), age: N = select(standing, float(0), now.sub(s0.w)).toVar();
       const alive: N = s2.x.greaterThan(0).and(standing.or(age.greaterThanEqual(0).and(age.lessThan(s1.w))));
       const local: N = p.toVar(), nrm: N = p.toVar();

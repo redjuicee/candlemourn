@@ -48,6 +48,7 @@ const CONTACT_BY_MODEL: Partial<Record<number, readonly [number, number]>> = {
 };
 /** Swing height above the floor differs by model size; swings are drawn for a 1.8 m body. */
 const NUMBER: Rgb = [0.95, 0.88, 0.72], NUMBER_CRIT: Rgb = [1.5, 0.95, 0.3], NUMBER_HURT: Rgb = [1.3, 0.12, 0.07], NUMBER_BURN: Rgb = [1.25, 0.5, 0.14], NUMBER_HEAL: Rgb = [0.95, 1.05, 0.55];
+const spreadOf = (seed: number, i: number) => ((seed * 7.7 + i * 0.618) % 1) * 2 - 1;
 const STONE: Rgb = [0.13, 0.125, 0.12], BLACK: Rgb = [0, 0, 0];
 
 class Fx implements Presenter {
@@ -84,6 +85,7 @@ class Fx implements Presenter {
   private readonly lampLevel = new Float32Array(16);
   private readonly airOwed = new Float32Array(1);
   private censerReach = 2.6;
+  private hitLit = 0;
   private gutter = 0;
   private lowFlame = 0;
   private great = -1; private greatX = 0; private greatY = 0; private greatZ = 0; private greatLevel = 1;
@@ -125,10 +127,10 @@ class Fx implements Presenter {
   // Building blocks ---------------------------------------------------------------------------------
 
   /** Leaves a mark that ages from 0 to 1 over `life` seconds. */
-  private stamp(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, life: number) {
+  private stamp(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, life: number, delay = 0) {
     const i = this.sNext; this.sNext = (this.sNext + 1) % STAMPS;
     this.sKind[i] = kind; this.sX[i] = x; this.sY[i] = y; this.sZ[i] = z; this.sR[i] = r; this.sDx[i] = dx; this.sDz[i] = dz; this.sLen[i] = len;
-    this.sColor[i] = color; this.sGain[i] = gain; this.sCover[i] = cover; this.sAge[i] = 0; this.sLife[i] = life; this.sSeed[i] = rnd();
+    this.sColor[i] = color; this.sGain[i] = gain; this.sCover[i] = cover; this.sAge[i] = -delay; this.sLife[i] = life; this.sSeed[i] = rnd();
   }
 
   /** Seconds until this body's blow lands, from the clip it is playing; 0 when it cannot be known. */
@@ -192,7 +194,8 @@ class Fx implements Presenter {
       p.spawn(R.dust, hx, y, hz, dx * 0.8, 0.3, dz * 0.8, 0.6 * k);
       this.solids.chips(WAX, 0.25, heavy || crit ? 5 : 2, hx, y, hz, Transform.y[e]!, dx * 3, dz * 3, 1.7, 2.6, 0.075);
     }
-    if (crit || heavy) this.lights.flash(hx, y + 0.3, hz, FLAME_HOT, 1.6 * k, 4, 0.16);
+    // One light for a blow that catches many.
+    if ((crit || heavy) && this.time - this.hitLit > 0.05) { this.hitLit = this.time; this.lights.flash(hx, y + 0.3, hz, FLAME_HOT, 1.6 * k, 4, 0.16); }
     if (fxOptions.numbers) this.numbers.add(n, x, y + 0.7, z, onPlayer ? NUMBER_HURT : crit ? NUMBER_CRIT : NUMBER, crit ? 0.5 : heavy ? 0.42 : 0.34, crit ? 0.9 : 0.35);
   }
 
@@ -206,11 +209,11 @@ class Fx implements Presenter {
     p.burst(R.paleMote, 5 * k, x, mid, z, 0.3, 0.7, 0.8);
     anchor(e >= 0 ? e : 0, Bone.Flame, x, y, z, e >= 0 ? Transform.rot[e]! : 0);
     const ax = at[0]!, ay = at[1]!, az = at[2]!;
-    p.spawn(R.paleFlare, ax, ay, az, 0, 0, 0, 1.1 * k);
+    p.spawn(R.paleFlare, ax, ay, az, 0, 0, 0, 0.7 + 0.2 * k);
     for (let s = 0; s < 5; s++) p.spawn(R.wisp, ax, ay, az, spread(0.06), 0.4, spread(0.06), 1, 0.08 + s * 0.09);
     this.leave(R.soul, ax, ay, az);
-    this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.4, 0.85, 5);
-    if (big) { this.stamp(D.Shock, x, y, z, 2.6, 0, 1, 0.3, DUST, 0.6, 0.35, 0.6); p.ring(R.dust, 14, x, y + 0.2, z, 0.5, 2.6, 0.4); }
+    this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.35, 0.8, 5);
+    if (big) { this.stamp(D.Shock, x, y, z, 2.6, 0, 1, 0.3, DUST, 0.35, 0.35, 0.6); p.ring(R.dust, 14, x, y + 0.2, z, 0.5, 2.6, 0.4); }
   }
 
   private onCast(g: Game, i: number) {
@@ -272,6 +275,7 @@ class Fx implements Presenter {
         break;
       case SkillId.OsmerReach:
         for (let s = 0; s < 22 * p.share; s++) { const r = rnd() * (reach > 0 ? reach : 9); p.spawn(R.moltenDrop, x + dx * r + spread(0.3), floor + 0.15, z + dz * r + spread(0.3), spread(0.8), 2 + rnd() * 2, spread(0.8), 1.2, wait + r * 0.012); }
+        for (let s = 0; s < 7; s++) { const r = ((s + 0.5) / 7) * (reach > 0 ? reach : 9); this.stamp(D.Puddle, x + dx * r + spread(0.2), floor, z + dz * r + spread(0.2), 0.42 + rnd() * 0.25, 0, 1, 0, MOLTEN, 0.9, 0.9, 2.6, wait + r * 0.012); this.stamp(D.Cracks, x + dx * r, floor, z + dz * r, 0.7, 0, 1, 0, DANGER, 1, 0.6, 3, wait + r * 0.012); }
         break;
       case SkillId.OsmerSnuffout:
         this.stamp(D.Dark, x, floor, z, 9, 0, 1, 0, BLACK, 0, 0.6, 2);
@@ -312,7 +316,7 @@ class Fx implements Presenter {
       }
       case SkillId.Dawnfall: this.dawnfall(x, y, z, r > 0 ? r : 9); break;
       case SkillId.Wickstep: p.burst(R.ember, 8, x, y + 0.6, z, 0.3, 1.2, 0.8); p.burst(R.dust, 4, x, y + 0.15, z, 0.2, 1, 0.2); break;
-      case SkillId.Reap: this.stamp(D.Shock, x, y, z, r > 0 ? r : 2.4, 0, 1, 0.3, DUST, 0.6, 0.25, 0.4); p.ring(R.dust, 8, x, y + 0.15, z, 0.6, 2.2, 0.3); break;
+      case SkillId.Reap: this.stamp(D.Shock, x, y, z, r > 0 ? r : 2.4, 0, 1, 0.3, DUST, 0.35, 0.2, 0.4); p.ring(R.dust, 8, x, y + 0.15, z, 0.6, 2.2, 0.3); break;
       case SkillId.HoundLeap: p.ring(R.dust, 7, x, y + 0.12, z, 0.25, 1.8, 0.2, 0.8); p.burst(R.spark, 5, x, y + 0.3, z, 0.2, 2, 1); break;
       case SkillId.WaxLob: case SkillId.WaxPuddle:
         this.splash(x, y, z, r > 0 ? r : 1.3);
@@ -320,7 +324,7 @@ class Fx implements Presenter {
       case SkillId.TollSlam: {
         const k = r > 0 ? r : 3;
         this.stamp(D.Cracks, x, y, z, k * 0.95, 0, 1, 0, DANGER, 1.1, 0.85, 7);
-        this.stamp(D.Shock, x, y, z, k * 1.25, 0, 1, 0.22, DUST, 1.6, 0.5, 0.5);
+        this.stamp(D.Shock, x, y, z, k * 1.25, 0, 1, 0.2, DUST, 0.45, 0.5, 0.5);
         p.ring(R.dust, 26, x, y + 0.2, z, 0.7, k * 1.7, 0.7, 1.3); p.burst(R.dust, 6, x, y + 0.4, z, 0.5, 1, 1.4, 0, 0, 1.3);
         p.burst(R.ironSpark, 22, x, y + 0.15, z, 0.15, 6, 3.5); p.spawn(R.flash, x, y + 0.4, z, 0, 0, 0, 1.7);
         this.solids.chips(STONE, 0, 16, x, y + 0.1, z, y, 0, 0, 4, 5, 0.16, 3);
@@ -354,15 +358,15 @@ class Fx implements Presenter {
   private dawnfall(x: number, y: number, z: number, r: number) {
     const p = this.parts;
     this.arcs.play(R.dawnWall, x, y, z, rnd() * TAU, r * 0.98);
-    this.stamp(D.Shock, x, y, z, r * 1.08, 0, 1, 0.42, DAWN, 1.3, 0.1, 0.7);
-    this.stamp(D.Glow, x, y, z, r * 1.15, 0, 1, 0, DAWN, 0.75, 0, 0.9);
-    this.stamp(D.Scorch, x, y, z, r * 0.62, 0, 1, 0, EMBER, 1.7, 0.72, 7);
-    p.spawn(R.flash, x, y + 1.2, z, 0, 0, 0, 5.5); p.spawn(R.flare, x, y + 1.3, z, 0, 0, 0, 5);
+    this.stamp(D.Shock, x, y, z, r * 1.08, 0, 1, 0.3, DAWN, 0.8, 0.1, 0.6);
+    this.stamp(D.Glow, x, y, z, r * 1.15, 0, 1, 0, DAWN, 0.22, 0, 0.6);
+    this.stamp(D.Scorch, x, y, z, r * 0.7, 0, 1, 0, EMBER, 1.5, 0.75, 7);
+    p.spawn(R.flash, x, y + 1.2, z, 0, 0, 0, 2.4); p.spawn(R.flare, x, y + 1.3, z, 0, 0, 0, 4.2);
     p.spawn(R.column, x, y, z, 0, 7.5, 0, 2.3); p.spawn(R.column, x, y, z, 0, 5.5, 0, 0.9);
-    p.ring(R.fireBig, 26, x, y + 0.5, z, 0.7, r * 1.5, 1.4, 0.9);
+    p.ring(R.fireBig, 34, x, y + 0.4, z, 0.7, r * 2.3, 1.2, 0.8); p.ring(R.fire, 40, x, y + 0.3, z, r * 0.3, r * 1.9, 1.6, 1.5, 0.05);
     p.ring(R.hotSpark, 60, x, y + 0.9, z, 0.5, r * 2.1, 5); p.burst(R.ember, 60, x, y + 0.7, z, r * 0.45, 2, 1.6, 0, 0, 1.2, 0.12);
     p.ring(R.smoke, 14, x, y + 0.5, z, r * 0.25, r * 0.55, 0.9, 1.7, 0.18);
-    this.lights.flash(x, y + 2.4, z, DAWN, 26, r * 1.7, 1.0, true);
+    this.lights.flash(x, y + 2.4, z, DAWN, 5, r * 1.7, 0.7, true);
     this.gutter = 2.6;
   }
 
@@ -370,9 +374,9 @@ class Fx implements Presenter {
     const p = this.parts, y = LAMP_FLAME_Y;
     this.fireburst(x, y, z, 1.5);
     p.spawn(R.column, x, 0, z, 0, 8.5, 0, 1.4); p.spawn(R.flare, x, y, z, 0, 0, 0, 3.2);
-    this.stamp(D.Shock, x, 0, z, 9, 0, 1, 0.3, DAWN, 0.8, 0, 1.3); this.stamp(D.Glow, x, 0, z, 7, 0, 1, 0, FLAME, 0.4, 0, 1.6);
+    this.stamp(D.Shock, x, 0, z, 9, 0, 1, 0.3, DAWN, 0.8, 0, 1.3); this.stamp(D.Glow, x, 0, z, 6, 0, 1, 0, FLAME, 0.1, 0, 1.4);
     p.ring(R.ember, 34, x, 0.3, z, 0.7, 3.2, 1.6, 1.2); p.burst(R.paleMote, 16, x, y, z, 0.5, 1.4, 1);
-    this.lights.flash(x, y + 0.5, z, DAWN, 16, 14, 1.3, true);
+    this.lights.flash(x, y + 0.5, z, DAWN, 9, 14, 1.3, true);
   }
 
   private onTelegraph(g: Game, i: number) {
@@ -451,7 +455,7 @@ class Fx implements Presenter {
     this.solids.chips(WAX, 0.9, 40, x, y + 1.8, z, y, 0, 0, 4.5, 4.5, 0.2, 4); // the pour breaks off him
     p.burst(R.moltenDrop, 50, x, y + 1.8, z, 0.6, 4.5, 4, 0, 0, 1.4); p.burst(phase === 2 ? R.soot : R.smoke, 16, x, y + 1.2, z, 0.9, 2.2, 1, 0, 0, 2.2);
     p.spawn(R.flare, x, y + 2, z, 0, 0, 0, 4); this.lights.flash(x, y + 2.2, z, phase === 2 ? DANGER : DAWN, 14, 13, 0.9, true);
-    this.stamp(D.Puddle, x, y, z, 3, 0, 1, 0, MOLTEN, 0.8, 0.9, 9);
+    this.stamp(D.Puddle, x, y, z, 1.7, 0, 1, 0, MOLTEN, 0.7, 0.85, 5);
   }
 
   // Things that last ----------------------------------------------------------------------------------
@@ -534,9 +538,9 @@ class Fx implements Presenter {
       if (dead) continue;
       if (Status.burnUntil[e]! > now) {
         const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound ? 0.55 : model === ModelId.Tollman ? 1.9 : model === ModelId.Osmer ? 2.2 : 1.15) * k, wide = (model === ModelId.Tollman || model === ModelId.Osmer ? 0.5 : 0.24) * k;
-        for (let s = 0; s < 3; s++) { const a = seed * 9 + s * 2.1; this.flame(x + Math.cos(a) * wide, y + tall * (0.22 + 0.25 * s), z + Math.sin(a) * wide, 0.17 * k * left, 0.62 * k * left, 0.75, (seed + s * 0.37) % 1); }
-        this.owed[e] = this.owed[e]! + dt * 9 * p.share;
-        while (this.owed[e]! >= 1) { this.owed[e] = this.owed[e]! - 1; p.spawn(rnd() < 0.5 ? R.fireSmall : R.ember, x + spread(wide), y + rnd() * tall, z + spread(wide), spread(0.3), 0.5, spread(0.3)); }
+        for (let s = 0; s < 3; s++) { const side = (s - 1) * wide * 0.8 + spreadOf(seed, s) * 0.1; /* on the side the camera sees */ this.flame(x + 0.32 * k + side, y + tall * (0.12 + 0.2 * ((s + 1) % 3)), z + 0.32 * k - side, 0.25 * k * left, 0.85 * k * left, 0.6, (seed + s * 0.37) % 1); }
+        this.owed[e] = this.owed[e]! + dt * 15 * p.share;
+        while (this.owed[e]! >= 1) { this.owed[e] = this.owed[e]! - 1; p.spawn(rnd() < 0.7 ? R.fireSmall : R.ember, x + 0.2 + spread(wide), y + rnd() * tall, z + 0.2 + spread(wide), spread(0.3), 0.5, spread(0.3)); }
       }
       if (Status.stunUntil[e]! > now && e !== g.player) {
         const top = y + (model === ModelId.Tollman ? 2.7 : 1.75) * k;
@@ -606,12 +610,12 @@ class Fx implements Presenter {
       // A spear of fire: white point, two tongues streaming back, embers dropping out of it.
       p.show(P.Flame, FLAME, 0.95, x + dx * 0.25, y, z + dz * 0.25, -dx, 0.02, -dz, 0.27, 1.75, 0.33, 0.35, 0.25);
       p.show(P.Flame, FLAME_HOT, 1.0, x + dx * 0.3, y, z + dz * 0.3, -dx, 0, -dz, 0.13, 1.15, 0.71, 0.2, 0);
-      p.show(P.Glow, FLAME_HOT, 0.85, x + dx * 0.2, y, z + dz * 0.2, 0, 1, 0, 0.42, 0.42, 0.3, 0.5);
-      this.owed[e] = this.owed[e]! + this.dt * 120 * p.share;
+      p.show(P.Glow, FLAME, 0.55, x + dx * 0.05, y, z + dz * 0.05, 0, 1, 0, 0.5, 0.5, 0.3, 0.5);
+      this.owed[e] = this.owed[e]! + this.dt * 210 * p.share;
       while (this.owed[e]! >= 1) {
         this.owed[e] = this.owed[e]! - 1;
         const back = rnd() * speed * this.dt, kind = rnd();
-        p.spawn(kind < 0.35 ? R.fireSmall : kind < 0.6 ? R.spark : kind < 0.92 ? R.emberFall : R.soot, x - dx * back + spread(0.07), y + spread(0.07), z - dz * back + spread(0.07), dx * 2 + spread(0.8), spread(0.6), dz * 2 + spread(0.8), 0.9);
+        p.spawn(kind < 0.55 ? R.fireSmall : kind < 0.72 ? R.spark : kind < 0.92 ? R.emberFall : R.soot, x - dx * back + spread(0.07), y + spread(0.07), z - dz * back + spread(0.07), dx * 2 + spread(0.8), spread(0.6), dz * 2 + spread(0.8), 0.9);
       }
       this.lights.hold(key, x, y + 0.25, z, FLAME_HOT, 3.4, 8, LightFlag.Dynamic);
       this.decals.push(D.Glow, x, 0, z, 1.5, 0, 1, 0, FLAME, 0.12, 0, 0);
@@ -624,8 +628,8 @@ class Fx implements Presenter {
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!, r = Zone.radius[e]!, max = Math.max(0.01, Zone.max[e]!), left = Zone.life[e]!, t = saturate(1 - left / max), age = max - left, id = (e * 0.137) % 1;
       if (Zone.skill[e] === SkillId.Vigil) {
-        const up = smooth(0, 0.18, age), k = up * smooth(0, 0.35, left), h = 0.5 * (1 - 0.45 * t);
-        this.solids.show(S.Candle, WAX, 1.15, 0.12, x, y + h * up, z, 0.13, h * up, 0.13, 0, 1, 0, id * 6, id);
+        const up = smooth(0, 0.18, age), k = up * smooth(0, 0.35, left), h = 0.6 * (1 - 0.4 * t);
+        this.solids.show(S.Candle, WAX, 1.15, 0.12, x, y + h * up, z, 0.17, h * up, 0.17, 0, 1, 0, id * 6, id);
         this.flame(x, y + h * 2 * up, z, 0.17 * k, 0.66 * k, 1.1, id); p.show(P.Glow, FLAME, 0.22 * k, x, y + h * 2 + 0.2, z, 0, 1, 0, 0.9, 0.9, id, 0.5);
         this.decals.push(D.Vigil, x, y, z, r * up, 0, 1, 0, FLAME, 0.75, 0.1, k, id);
         this.lights.hold(e + 3001, x, y + h * 2 + 0.45, z, FLAME, 4.2 * k, r * 2.3, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker);
@@ -647,7 +651,7 @@ class Fx implements Presenter {
         // Wax on the floor: spreads, burns, skins over.
         const spreadOut = smooth(0, 0.3, age), k = smooth(0, 0.8, left);
         this.decals.push(D.Puddle, x, y, z, r * (0.35 + 0.65 * spreadOut), 0, 1, 0, MOLTEN, 0.95 * k, 0.94 * k, t * 0.75, id);
-        for (let s = 0; s < 5; s++) { const a = id * 6 + s * 1.257 + s * s * 0.3, d = r * (0.25 + 0.5 * ((s * 0.618 + id) % 1)); this.flame(x + Math.cos(a) * d, y, z + Math.sin(a) * d, 0.1 * k, (0.24 + 0.16 * ((s * 0.37 + id) % 1)) * k * spreadOut, 0.8, (id + s * 0.23) % 1); }
+        for (let s = 0; s < 5; s++) { const a = id * 6 + s * 1.257 + s * s * 0.3, d = r * (0.25 + 0.5 * ((s * 0.618 + id) % 1)); this.flame(x + Math.cos(a) * d, y, z + Math.sin(a) * d, 0.15 * k, (0.34 + 0.22 * ((s * 0.37 + id) % 1)) * k * spreadOut, 0.8, (id + s * 0.23) % 1); }
         if (rnd() < this.dt * 5 * p.share) p.spawn(rnd() < 0.5 ? R.ember : R.smoke, x + spread(r * 0.6), y + 0.1, z + spread(r * 0.6), 0, 0.6, 0, 0.7);
         this.lights.hold(e + 3001, x, y + 0.5, z, MOLTEN, 0.85 * k, 4, LightFlag.NoShadow | LightFlag.Flicker);
       }
@@ -666,10 +670,10 @@ class Fx implements Presenter {
       const e = q.ids[i]!, x = lerp(Transform.px[e]!, Transform.x[e]!, alpha), y = Transform.y[e]!, z = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
       if (Math.abs(x - v.focusX) > 17 || Math.abs(z - v.focusZ) > 17) continue;
       const rare = Loot.rarity[e]!, c = RARITY[rare] ?? RARITY[0]!, age = Loot.age[e]!, hop = age < 0.45 ? 3.2 * age * (1 - age / 0.45) * 2 : 0, id = (e * 0.271) % 1, slot = Loot.slot[e]!, on = smooth(0.3, 0.9, age);
-      const w = slot === 0 ? 0.09 : slot === 3 ? 0.08 : 0.15, d = slot === 0 ? 0.3 : slot === 3 ? 0.08 : 0.13, tall = slot === 2 ? 0.16 : slot === 1 ? 0.075 : 0.07;
+      const w = slot === 0 ? 0.12 : slot === 3 ? 0.13 : 0.23, d = slot === 0 ? 0.46 : slot === 3 ? 0.13 : 0.19, tall = slot === 2 ? 0.24 : slot === 1 ? 0.1 : 0.11;
       this.solids.show(S.Parcel, WAX, rare === Rarity.Plain ? 0.6 : 0.95, rare === Rarity.Cherished ? 0.12 : 0, x, y + tall + hop, z, w, tall, d, 0, 1, 0, id * 6 + (age < 0.45 ? age * 9 : 4), id);
       const breath = 0.85 + 0.15 * Math.sin(this.time * 2.4 + id * 6);
-      this.decals.push(D.Glow, x, y, z, 0.45 + rare * 0.2, 0, 1, 0, c, (0.16 + 0.12 * rare) * on * breath, 0, 0, id);
+      this.decals.push(D.Glow, x, y, z, 0.5 + rare * 0.3, 0, 1, 0, c, (0.05 + 0.06 * rare) * on * breath, 0, 0, id);
       if (rare === Rarity.Plain) continue;
       const beam = rare === Rarity.Cherished ? 3.4 : 1.7;
       p.show(P.Beam, c, (rare === Rarity.Cherished ? 0.5 : 0.26) * on * breath, x, y + 0.05, z, 0, 1, 0, rare === Rarity.Cherished ? 0.3 : 0.18, beam, id, 0.4);
@@ -684,6 +688,7 @@ class Fx implements Presenter {
       if (this.sLife[i]! <= 0) continue;
       const a = (this.sAge[i] = this.sAge[i]! + dt), t = a / this.sLife[i]!;
       if (t >= 1) { this.sLife[i] = 0; continue; }
+      if (t < 0) continue;
       const kind = this.sKind[i]!; let gain = this.sGain[i]!, cover = this.sCover[i]!, k = t;
       if (kind === D.Glow) { gain *= (1 - t) * (1 - t); } else if (kind === D.Dark) cover *= Math.sin(Math.min(1, t * 1.15) * Math.PI);
       else if (kind === D.Puddle) { const f = smooth(1, 0.65, t); cover *= f; gain *= f; k = Math.min(1, t * 1.8); }
@@ -697,7 +702,7 @@ class Fx implements Presenter {
       // Lands with a short flash; if whoever threatened it is finished, it just goes.
       if (t >= 1 || off || this.wGone[i]! > 0) { this.wGone[i] = this.wGone[i]! + dt; if (this.wGone[i]! > 0.16) { this.wOn[i] = 0; continue; } }
       const gone = this.wGone[i]! / 0.16, landed = t >= 1, show = (landed ? 1.9 : 1) * (1 - gone) * smooth(0, 0.07, a);
-      d.push((D.WarnCircle + this.wShape[i]!) as D, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, DANGER, 1.15 * show, 0.6 * (1 - gone) * smooth(0, 0.07, a), Math.min(1, t), i * 0.13);
+      d.push((D.WarnCircle + this.wShape[i]!) as D, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, DANGER, 1.1 * show, 0.62 * (1 - gone) * smooth(0, 0.07, a), Math.min(1, t), i * 0.13);
     }
   }
 

@@ -3,7 +3,7 @@
  * the rest of the game. Open /src/fx/dev/?play=lance with the dev server, add &gl for WebGL 2.
  * test pictures: node src/fx/dev/shots.mjs
  */
-import { BoxGeometry, CapsuleGeometry, Color, CylinderGeometry, DepthTexture, DirectionalLight, FloatType, HalfFloatType, HemisphereLight, Mesh, MeshStandardNodeMaterial, NoToneMapping, AgXToneMapping, PerspectiveCamera, PlaneGeometry, QuadMesh, NodeMaterial, RenderTarget, Scene, WebGPURenderer } from 'three/webgpu';
+import { ACESFilmicToneMapping, BoxGeometry, CapsuleGeometry, Color, CylinderGeometry, DepthTexture, DirectionalLight, FloatType, HalfFloatType, HemisphereLight, Mesh, MeshStandardNodeMaterial, NoToneMapping, AgXToneMapping, PerspectiveCamera, PlaneGeometry, QuadMesh, NodeMaterial, RenderTarget, Scene, WebGPURenderer } from 'three/webgpu';
 import { bumpMap, cameraFar, cameraNear, float, mix, perspectiveDepthToViewZ, positionWorld, renderOutput, screenUV, texture, uniform, vec2, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { GridLighting, LightFlag, LightGrid } from '../../engine/lights.ts';
@@ -57,8 +57,10 @@ const joinMat = new NodeMaterial(), f: N = texture(effects.texture, screenUV), s
 joinMat.fragmentNode = vec4(s.rgb.mul(f.a.oneMinus()).add(f.rgb), 1);
 const join = new QuadMesh(joinMat), outMat = new NodeMaterial(), hdr: N = texture(both.texture, screenUV);
 const vig: N = screenUV.sub(vec2(0.5)).length().smoothstep(0.35, 0.85).mul(0.45).oneMinus();
-outMat.fragmentNode = renderOutput(vec4(hdr.rgb.add((bloom as N)(hdr, 0.32, 0.55, 0.9).rgb).mul(vig), 1), AgXToneMapping, renderer.outputColorSpace);
+outMat.fragmentNode = renderOutput(vec4(hdr.rgb.add((bloom as N)(hdr, 0.32, 0.55, 0.9).rgb).mul(vig), 1), q.get('tm') === 'aces' ? ACESFilmicToneMapping : AgXToneMapping, renderer.outputColorSpace);
 const out = new QuadMesh(outMat);
+// Headless browsers here have WebGPU but no way to put it on a canvas, so pictures are read back from a target.
+const offscreen = q.has('offscreen') ? new RenderTarget(W, H, { depthBuffer: false }) : null;
 
 const dungeon = flatDungeon();
 dungeon.lights.push({ x: 17, y: 2.15, z: 14, r: 3.4, g: 1.35, b: 0.4, radius: 9, kind: 'torch' }, { x: 23, y: 2.15, z: 14, r: 3.4, g: 1.35, b: 0.4, radius: 9, kind: 'torch' }, { x: 15.1, y: 1.3, z: 20, r: 4.5, g: 1.7, b: 0.5, radius: 9, kind: 'brazier' });
@@ -98,12 +100,13 @@ async function draw(dt: number, alpha = 1) {
   renderer.setRenderTarget(effects); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(fxScene, camera);
   const calls = renderer.info.render.drawCalls - before, tris = renderer.info.render.triangles - tri;
   renderer.setRenderTarget(both); join.render(renderer);
-  renderer.setRenderTarget(null); out.render(renderer);
+  renderer.setRenderTarget(offscreen); out.render(renderer);
   shown++;
   return { calls, tris };
 }
 
 await fxPresenter.init(view, g);
+if (q.has('only')) { const keep = q.get('only')!.split(','); for (const r of [scene, fxScene]) for (const m of [...r.children]) if (m.name.startsWith('fx ') && !keep.includes(m.name.slice(3))) r.remove(m); }
 let info = await draw(1 / 60);
 const step = 1 / 60;
 const api = {
@@ -115,6 +118,30 @@ const api = {
     const n = Math.max(1, Math.round(seconds * 60));
     for (let i = 0; i < n - 1; i++) { sim.step(step); fxPresenter.frame(view, g, 1, step); view.time.value += step; }
     sim.step(step); info = await draw(step);
+  },
+  /** The last frame as RGBA bytes in base64. */
+  async picture() {
+    const px = new Uint8Array((await renderer.readRenderTargetPixelsAsync(offscreen!, 0, 0, W, H)).buffer), c = new OffscreenCanvas(W, H), cx = c.getContext('2d')!, img = cx.createImageData(W, H), flip = api.backend() === 'webgl2';
+    for (let y = 0; y < H; y++) img.data.set(px.subarray((flip ? H - 1 - y : y) * W * 4, ((flip ? H - 1 - y : y) + 1) * W * 4), y * W * 4);
+    for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
+    cx.putImageData(img, 0, 0);
+    const b = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer()); let t = '';
+    for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192));
+    return btoa(t);
+  },
+  /** Counts broken (NaN or infinite) numbers in the effects image. One is enough to blank a real screen once bloom spreads it. */
+  async broken() {
+    const px = await renderer.readRenderTargetPixelsAsync(effects, 0, 0, W, H) as unknown as Uint16Array; let bad = 0, peak = 0;
+    for (let i = 0; i < px.length; i++) { const e = (px[i]! >> 10) & 31; if (e === 31 || (px[i]! & 0x8000 && px[i]! !== 0x8000)) bad++; else if (e > peak) peak = e; }
+    return { bad, peak: 2 ** (peak - 14), texels: px.length / 4 };
+  },
+  /** Bytes the presenter leaves for the collector per frame, once warm. Needs --js-flags=--expose-gc. */
+  garbage(n: number) {
+    const gc = (globalThis as N).gc as () => void, mem = () => (performance as N).memory.usedJSHeapSize as number;
+    const reader = g.events; void reader;
+    for (let i = 0; i < 120; i++) fxPresenter.frame(view, g, 1, step);
+    gc(); const a = mem(); for (let i = 0; i < n; i++) fxPresenter.frame(view, g, 1, step);
+    return (mem() - a) / n;
   },
   /** CPU milliseconds of one fxPresenter.frame, averaged. */
   cpu(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) { sim.step(step); fxPresenter.frame(view, g, 1, step); } return (performance.now() - t) / n; },

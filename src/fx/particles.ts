@@ -194,7 +194,7 @@ export class Particles {
         const eased: N = t.oneMinus().mul(t.oneMinus()).oneMinus();
         const size: N = mix(a2.x, a2.y, eased).toVar();
         const upright: N = kind.greaterThan(P.Flame - 0.5).and(kind.lessThan(P.Beam + 0.5)).toVar();
-        If(upright.or(kind.equal(P.Spark)), () => {
+        If(upright.or(kind.greaterThan(P.Spark - 0.5).and(kind.lessThan(P.Spark + 0.5))), () => {
           const axis: N = cameraViewMatrix.mul(vec4(vel, 0)).xyz.toVar();
           const speed: N = sqrt(max(dot(axis, axis), 1e-6)).toVar();
           axis.divAssign(speed);
@@ -245,13 +245,14 @@ export class Particles {
         const cut: N = mix(0.06, 0.62, t);
         const e: N = smoothstep(cut, cut.add(0.26), puff.add(n.y.sub(0.5).mul(0.22))).toVar();
         const heat: N = saturate(e.mul(t.oneMinus()).mul(1.25)).toVar();
-        rgb.assign(mix(base.mul(vec3(0.3, 0.13, 0.08)), base, heat).add(vec3(1, 0.62, 0.3).mul(base.r.mul(0.9)).mul(smoothstep(0.62, 1, heat))).mul(e));
+        rgb.assign(mix(base.mul(vec3(0.3, 0.13, 0.08)), base, heat).add(vec3(1, 0.56, 0.2).mul(base.r.mul(0.7)).mul(smoothstep(0.62, 1, heat))).mul(e));
         a.assign(e.mul(vCol.w));
       }).ElseIf(kind.lessThan(2.5), () => { // Smoke
         const cut: N = mix(0.02, 0.42, t);
-        const e: N = smoothstep(cut, cut.add(0.5), puff.add(n.x.sub(0.5).mul(0.3))).toVar();
+        const ball: N = saturate(r2.oneMinus()).toVar();
+        const e: N = smoothstep(cut, cut.add(0.75), puff.mul(0.55).add(ball.mul(0.5)).add(n.x.sub(0.5).mul(0.3))).mul(smoothstep(0, 0.35, ball)).toVar();
         a.assign(e.mul(vCol.w));
-        rgb.assign(base.mul(puff.mul(0.7).add(0.55)).mul(a));
+        rgb.assign(base.mul(puff.mul(0.6).add(0.6)).mul(a));
       }).ElseIf(kind.lessThan(3.5), () => { // Spark
         const w: N = saturate(abs(q.x).oneMinus()), l: N = saturate(q.y.mul(q.y).oneMinus());
         const line: N = w.mul(w).mul(l).toVar();
@@ -265,7 +266,7 @@ export class Particles {
         const body: N = smoothstep(0, 0.45, d).mul(smoothstep(-0.12, 0, y)).toVar();
         const core: N = smoothstep(0.35, 0.95, d).mul(smoothstep(0.75, 0.1, y)).toVar();
         const blue: N = body.mul(smoothstep(0.16, 0, y)).mul(0.25);
-        rgb.assign(mix(base.mul(vec3(0.75, 0.42, 0.25)), base, core).mul(body).add(vec3(1, 0.72, 0.36).mul(base.r).mul(core).mul(0.9)).mul(blue.oneMinus()).add(vec3(0.12, 0.2, 0.55).mul(base.r).mul(blue)));
+        rgb.assign(mix(base.mul(vec3(0.75, 0.42, 0.25)), base, core).mul(body).add(vec3(1, 0.64, 0.26).mul(base.r).mul(core).mul(0.8)).mul(blue.oneMinus()).add(vec3(0.12, 0.2, 0.55).mul(base.r).mul(blue)));
         const halo: N = saturate(q.x.mul(q.x).add(y.sub(0.32).mul(y.sub(0.32)).mul(2.6)).oneMinus());
         rgb.addAssign(base.mul(halo.mul(halo).mul(halo).mul(0.055)));
         a.assign(body.mul(vCol.w));
@@ -294,7 +295,7 @@ export class Particles {
 
 /** Additive and covering at once: rgb is added, alpha hides what is behind. */
 export function premultiplied(m: MeshBasicNodeMaterial) {
-  m.transparent = true; m.depthWrite = false; m.depthTest = false; m.side = DoubleSide; m.fog = false; m.lights = false; m.toneMapped = false;
+  m.transparent = true; m.depthWrite = false; m.depthTest = false; m.side = DoubleSide; m.forceSinglePass = true; m.fog = false; m.lights = false; m.toneMapped = false;
   m.blending = CustomBlending; m.blendEquation = AddEquation;
   m.blendSrc = OneFactor; m.blendDst = OneMinusSrcAlphaFactor; m.blendSrcAlpha = OneFactor; m.blendDstAlpha = OneMinusSrcAlphaFactor;
 }
