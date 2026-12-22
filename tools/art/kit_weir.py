@@ -762,7 +762,7 @@ def net_curtain():
     r = rng_of(1201)
     p = Piece('net_curtain', ground=False, tile='wall', ao_reach=0.4)
     at = lambda s, t: (-1 + 2 * s, 2.62 - 2.34 * t + 0.10 * math.sin(PI * s) * t, 0.11 * math.sin(2 * PI * 2 * s + 1.2 * t) * (0.35 + 0.65 * t) + 0.03 * math.sin(9 * t))
-    p.add(netting(at, 13, 15, 0.026, r, soot=0.12, dye=LINEN))
+    p.add(netting(at, 11, 12, 0.028, r, soot=0.12, dye=LINEN))
     # folds hang double and look like cloth
     for s0, w, l in ((0.06, 0.10, 0.96), (0.33, 0.08, 0.7), (0.56, 0.12, 0.9), (0.84, 0.09, 0.8)):
         fn = lambda s, t, s0=s0, w=w, l=l: A(at(s0 + w * (s - 0.5) * (1 - 0.35 * t), t * l)) + (0, 0, 0.02 * math.sin(PI * s))
@@ -834,8 +834,8 @@ def eel_traps():
     body = [(0.05, -0.55), (0.10, -0.40), (0.17, -0.12), (0.175, 0.12), (0.14, 0.36), (0.18, 0.50), (0.13, 0.46), (0.03, 0.2)]
     for x, y, z, a, t in ((-0.4, 0.17, 0.12, 78, 0.4), (0.02, 0.17, 0.05, 95, 0.7), (0.42, 0.17, 0.1, 86, 0.2), (-0.2, 0.46, 0.05, 90, 0.9), (0.24, 0.46, 0.02, 82, 0.5)):
         m = xf((x, y, z), ry=a - 90, rx=90)
-        p.add(lathe(body, 8, 'cloth_bone', dye=MUSTARD, tint=t, soot=lambda v: 0.42 + 0.25 * np.sin(v[:, 1] * 60), angle=45, wear=0), m=m)
-        for h, q in ((-0.38, 0.115), (-0.1, 0.185), (0.36, 0.155)):
+        p.add(lathe(body, 7, 'cloth_bone', dye=MUSTARD, tint=t, soot=lambda v: 0.42 + 0.25 * np.sin(v[:, 1] * 60), angle=45, wear=0), m=m)
+        for h, q in ((-0.38, 0.115), (0.02, 0.186)):
             p.add(tube([(math.sin(b) * q, h, math.cos(b) * q) for b in np.linspace(0, 2 * PI, 8)[:-1]], 0.014, 3, 'wood', closed=True, up=A([0, 1.0, 0]), soot=0.3), m=m)
     return p
 
@@ -1060,6 +1060,6 @@ WEIR = [deck_a, deck_b, cobble_a, cobble_b, shingle_a, shingle_b, bed, kerb_ston
         quay_stone, quay_rope, post_tall, post_low, gateway, sluice_gate, willow, reeds_a, reeds_b, punt, hull, net_curtain, net_rack, net_floats, eel_tank, eel_traps, windlass, hatch, ferry_lantern, wall_lantern,
         great_wheel, mill_gear, millstone, sacks, boot_rack, oars, ferry_bell, boy_cap, sluice, washing]
 WEIR_LIMIT = dict(deck_a=120, deck_b=130, cobble_a=140, cobble_b=180, shingle_a=120, shingle_b=180, bed=140, kerb_stone=160, kerb_timber=120, river_wall_a=700, river_wall_b=700, paling_a=500, paling_b=700, log_wall=700,
-                  mill_wall_a=500, mill_wall_b=700, cottage_a=600, cottage_b=900, cottage_c=1200, quay_stone=500, quay_rope=500, post_tall=400, post_low=300, gateway=900, sluice_gate=600, willow=3400, reeds_a=300, reeds_b=360,
-                  punt=700, hull=900, net_curtain=1500, net_rack=900, net_floats=900, eel_tank=900, eel_traps=900, windlass=900, hatch=300, ferry_lantern=400, wall_lantern=300, great_wheel=3000, mill_gear=900, millstone=300,
-                  sacks=700, boot_rack=900, oars=250, ferry_bell=500, boy_cap=200, sluice=600, washing=400)
+                  mill_wall_a=500, mill_wall_b=700, cottage_a=600, cottage_b=900, cottage_c=1200, quay_stone=500, quay_rope=500, post_tall=400, post_low=300, gateway=900, sluice_gate=640, willow=3400, reeds_a=300, reeds_b=360,
+                  punt=700, hull=900, net_curtain=1500, net_rack=900, net_floats=900, eel_tank=900, eel_traps=900, windlass=900, hatch=400, ferry_lantern=400, wall_lantern=300, great_wheel=3000, mill_gear=900, millstone=300,
+                  sacks=700, boot_rack=900, oars=250, ferry_bell=500, boy_cap=200, sluice=600, washing=440)
