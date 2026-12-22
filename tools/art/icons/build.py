@@ -22,7 +22,10 @@ import keepsakes
 import lib
 import marks
 import skills
+import teller
 import wearables  # adds the hoods, gloves, boots and brooches to keepsakes.ICONS
+
+keepsakes.ICONS.update(teller.ICONS); skills.SKILLS.update(teller.SKILLS)
 
 NAMES = [*keepsakes.ICONS, *skills.SKILLS, *wearables.THINGS]
 PUBLIC = os.path.join(HERE, '..', '..', '..', 'public', 'assets', 'icons')
