@@ -66,6 +66,23 @@ for (const id of [...Object.keys(TRIS), ...Object.keys(PEOPLE)]) test(`character
   assert.equal(bad.length, 0, `\n  ${bad.join('\n  ')}`);
 });
 
+/** The four beside the Mourner, and what they bring: [triangles, most kB, bones it needs, clips it needs]. */
+const SKILLS = CLIPS.mourner, SPINE = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'handL', 'handR', 'weapon', 'lantern', 'flame'], ALIKE = ['idle', 'walk', 'run', 'hit', 'death'];
+const COMPANY = {
+  ringer: [14000, 420, [...SPINE, 'bell'], [...ALIKE, ...SKILLS]], sexton: [14000, 420, SPINE, [...ALIKE, ...SKILLS]], teller: [14000, 420, [...SPINE, 'skep'], [...ALIKE, ...SKILLS]], bidder: [14000, 420, SPINE, [...ALIKE, ...SKILLS]],
+  guest: [1500, 100, ['root', 'head', 'handL', 'handR'], [...ALIKE, 'attack', 'attack2', 'alert']], horse: [2500, 100, ['root', 'head'], ['idle', 'run']],
+  headstone: [600, 40, ['root'], ['idle']], skep: [600, 40, ['root'], ['idle']], bell_frame: [600, 40, ['root', 'bell'], ['idle']], grave: [600, 40, ['root'], ['idle']],
+};
+for (const [id, [most, kB, bones, wanted]] of Object.entries(COMPANY)) test(`character ${id}: triangles, size, bones and clips`, (t) => {
+  const f = path.join(ASSETS, 'char', `${id}.glb`), j = glb(f), infos = j.meshes.map((m) => meshInfo(j, m)), tris = infos.reduce((s, m) => s + m.triangles, 0), size = fs.statSync(f).size / 1024;
+  const names = j.skins[0].joints.map((n) => j.nodes[n].name), clips = j.animations.map((a) => a.name);
+  t.diagnostic(`${tris} triangles, ${names.length} bones, ${clips.length} clips, ${size.toFixed(0)} KB`);
+  assert.ok(tris <= most, `${tris} triangles, the ceiling is ${most}`); assert.ok(size <= kB, `${size.toFixed(0)} KB, the ceiling is ${kB}`); assert.ok(names.length <= 39, `${names.length} bones`);
+  assert.equal(infos.length, 1); assert.equal(infos[0].primitives, 1);
+  assert.deepEqual(bones.filter((b) => !names.includes(b)), []); assert.deepEqual(wanted.filter((c) => !clips.includes(c)), []);
+  if (id === 'guest') assert.ok(!names.includes('flame'), 'the guests carry no flame, ever');
+});
+
 test('the heaviest fight leaves room for the dungeon under 1.5 million triangles', (t) => {
   const has = Object.keys(TRIS).every((id) => id === 'osmer' || fs.existsSync(path.join(ASSETS, 'char', `${id}.glb`)));
   if (!has) return t.skip('not every character is in this checkout yet');

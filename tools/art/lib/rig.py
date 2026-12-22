@@ -674,7 +674,7 @@ def write_glb(path, model, rig, clips, name):
             Q[k], T[k] = rig.local(R, X)
             if k: flip = np.einsum('ij,ij->i', Q[k], Q[k - 1]) < 0; Q[k][flip] *= -1
         for i in range(J):
-            sam.append({'input': ti, 'output': add(f32(Q[:, i]), 5126, 'VEC4'), 'interpolation': 'LINEAR'}); chn.append({'sampler': len(sam) - 1, 'target': {'node': i, 'path': 'rotation'}}); r = rig.rest[i] - (rig.rest[rig.parent[i]] if rig.parent[i] >= 0 else 0)
+            sam.append({'input': ti, 'output': add(np.round(Q[:, i] * 32767).astype(np.int16), 5122, 'VEC4', normalized=True), 'interpolation': 'LINEAR'}); chn.append({'sampler': len(sam) - 1, 'target': {'node': i, 'path': 'rotation'}}); r = rig.rest[i] - (rig.rest[rig.parent[i]] if rig.parent[i] >= 0 else 0)
             if np.abs(T[:, i] - r).max() > 5e-4: sam.append({'input': ti, 'output': add(f32(T[:, i]), 5126, 'VEC3'), 'interpolation': 'LINEAR'}); chn.append({'sampler': len(sam) - 1, 'target': {'node': i, 'path': 'translation'}})
         anims.append({'name': cname, 'samplers': sam, 'channels': chn})
     doc = {'asset': {'version': '2.0', 'generator': 'candlemourn tools/art'}, 'scene': 0, 'scenes': [{'nodes': [0, J]}], 'nodes': nodes, 'meshes': [{'name': name, 'primitives': [{'attributes': at, 'indices': ind, 'material': 0}]}],
