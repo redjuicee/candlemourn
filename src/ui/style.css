@@ -23,8 +23,8 @@ i, em { font-style: normal; }
 #ui > * { position: absolute; }
 .atdoor #ui { opacity: 0; }
 /* One painted picture, or one flat mark, out of the sheet (ui/atlas.ts). */
-.pic { display: block; background-image: var(--atlas); background-size: 800% 700%; }
-.mark { display: block; background: currentColor; mask-image: var(--atlas); mask-size: 800% 700%; }
+.pic { display: block; background-image: var(--atlas); background-size: var(--atlas-size, 800% 700%); }
+.mark { display: block; background: currentColor; mask-image: var(--atlas); mask-size: var(--atlas-size, 800% 700%); }
 [hidden] { display: none !important; }
 #ui [inert] { visibility: hidden; }
 #overlay { position: fixed; left: 8px; top: 8px; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #cfe; background: rgba(0,0,0,.72); padding: 6px 8px; white-space: pre; z-index: 9; pointer-events: none; }
@@ -196,65 +196,7 @@ kbd { display: inline-block; padding: 0 .8rem; border: .15rem solid currentColor
 .paper button { cursor: pointer; background: none; border: 0; }
 .paper :focus-visible { outline: .25rem solid #7a2c0c; outline-offset: .2rem; }
 
-.panel { right: 3rem; top: 7.6rem; bottom: 1.5rem; width: 82rem; opacity: 0; transform: translateX(3rem); transition: opacity .18s, transform .22s ease-out, visibility 0s .22s; filter: drop-shadow(0 1.5rem 3rem rgba(0,0,0,.8)); pointer-events: none; display: flex; align-items: flex-start; }
-.panel.on { opacity: 1; transform: none; transition: opacity .18s, transform .22s ease-out; pointer-events: auto; }
-.panel .page { width: 100%; max-height: 100%; padding: 3rem 4rem 2.2rem; }
-.columns { display: grid; grid-template-columns: 31rem 1fr; gap: 3rem; margin-top: 1.2rem; }
-.worn { display: grid; gap: .9rem; }
-.bag { display: grid; grid-template-columns: repeat(4, 1fr); gap: .9rem; }
-.cell { position: relative; display: block; padding: 0; color: var(--ink); text-align: left; }
-.slot { position: relative; display: block; aspect-ratio: 1; padding: .4rem; border: .25rem solid var(--plain); background: radial-gradient(#2a231e, #0e0c0b 72%); color: #d9cfb8; }
-.slot .pic, .slot .mark { width: 100%; height: 100%; }
-.slot .mark { opacity: .25; }
-.slot.empty { border-color: rgba(60,42,24,.55); background: rgba(24,16,10,.62); }
-.slot.kept { border-color: var(--kept); background: radial-gradient(#3a2b16, #120d08 74%); }
-.slot.cherished { border-color: var(--cherished); background: radial-gradient(#4a2812, #160c06 76%); box-shadow: 0 0 1.2rem rgba(255,130,40,.6), inset 0 0 0 .1rem #ffd08a; }
-/* The same again for anyone who does not see the colours: one drop, or two. */
-.slot.kept::after, .slot.cherished::after { content: ""; position: absolute; left: .5rem; bottom: .5rem; width: .9rem; height: 1.3rem; background: #f0c25a; border-radius: 50% 50% 50% 50% / 80% 80% 30% 30%; box-shadow: 0 0 .3rem #000; }
-.slot.cherished::after { background: #ffa347; box-shadow: 1.1rem 0 0 #ffa347; }
-.slot .arrow { position: absolute; right: .3rem; top: .3rem; width: 2.2rem; height: 2.2rem; color: #c3e07c; filter: drop-shadow(0 0 .2rem #000) drop-shadow(0 0 .2rem #000); }
-.cell.at .slot { outline: .3rem solid #7a2c0c; outline-offset: .1rem; }
-.cell.line { display: grid; grid-template-columns: 7.4rem 1fr; align-items: center; gap: 1.2rem; }
-.what { display: grid; line-height: 1.15; }
-.what em { font-size: 1.6rem; font-style: italic; color: #3a2b1b; }
-.what b { font-size: 1.75rem; line-height: 1.15; font-weight: 700; }
-.what:only-child b, .slot.empty + .what b { font-weight: 400; }
-.detail { display: grid; grid-template-columns: 1fr 28rem; gap: 3.6rem; min-height: 25rem; margin-top: 1.6rem; padding-top: 1.4rem; border-top: .2rem solid var(--ink-2); }
-.sheet .title { display: flex; gap: 1.4rem; }
-.slot.big { flex: none; width: 10.4rem; height: 10.4rem; align-self: start; }
-.sheet h4 { font-size: 2.3rem; line-height: 1.15; font-weight: 700; }
-.sheet .kind { font-size: 1.7rem; font-style: italic; color: #3a2b1b; }
-.sheet.kept .kind { color: #513003; }
-.sheet.cherished .kind, .sheet.cherished h4 { color: #6a1c05; }
-.verdict { display: flex; align-items: center; gap: .5rem; margin-top: .5rem; font-weight: 700; }
-.verdict svg { width: 2rem; height: 2rem; }
-.v1 { color: #234008; } .v-1 { color: #651606; } .v0 { font-weight: 400; color: #3a2b1b; }
-.sheet ul { margin-top: .6rem; }
-.sheet li { display: flex; justify-content: space-between; gap: 1.2rem; max-width: 34rem; font-variant-numeric: lining-nums; }
-.sheet li.gone s { opacity: .8; }
-.plus { color: #234008; font-weight: 700; } .minus { color: #651606; font-weight: 700; }
-.sheet .effect { margin-top: .6rem; font-weight: 700; color: #6a1c05; }
-.sheet .line { margin-top: .8rem; font-style: italic; color: #3a2b1b; }
-.acts { display: flex; gap: 1.2rem; margin-top: 1.2rem; }
-.act { display: flex; align-items: center; gap: .8rem; padding: .5rem 1.4rem .6rem .8rem; box-shadow: inset 0 0 0 .15rem var(--ink-2); }
-.act:hover { background: rgba(60,30,8,.16); }
-.against { padding-left: 2.2rem; border-left: .1rem solid rgba(60,42,24,.6); }
-.against > h4 { font-size: 1.7rem; font-style: italic; color: #3a2b1b; }
-.against .sheet { opacity: .92; }
-.against .sheet h4 { font-size: 1.9rem; }
-.nothing { font-style: italic; color: #3a2b1b; }
-.panel .keys { margin-top: 1rem; font-size: 1.6rem; color: #3a2b1b; }
-
-@media (max-width: 1500px) {
-  .panel { right: .8rem; top: 5.4rem; bottom: .6rem; width: 69rem; }
-  .panel .page { padding: 1.8rem 2.6rem 1.4rem; }
-  .columns { grid-template-columns: 27rem 1fr; gap: 2.4rem; margin-top: .6rem; }
-  .cell.line { grid-template-columns: 6.6rem 1fr; gap: 1rem; }
-  .worn, .bag { gap: .7rem; }
-  .detail { grid-template-columns: 1fr 23rem; gap: 2rem; min-height: 23rem; margin-top: 1.2rem; padding-top: 1rem; }
-  .slot.big { width: 8.4rem; height: 8.4rem; }
-}
-.panel .page { overflow-y: auto; scrollbar-width: thin; }
+/* The pages (keepsakes, trade, the pot, the cupboard) are in pages/pages.css. */
 .menu { inset: 0; display: grid; place-items: center; background: rgba(4,3,2,.66); opacity: 0; transition: opacity .2s, visibility 0s .2s; pointer-events: none; }
 .menu.on { opacity: 1; pointer-events: auto; transition: opacity .2s; }
 .menu .page { width: 98rem; max-width: 100vw; max-height: 100vh; overflow-y: auto; scrollbar-width: thin; padding: 4.5rem 6rem 4.5rem; }

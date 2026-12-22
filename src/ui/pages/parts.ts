@@ -1,10 +1,10 @@
 /** The small things every page is made of: places for keepsakes, prices, buttons, wax beads, emblems. */
 import type { Item } from '../../game/game.ts';
 import { Where } from '../../game/game.ts';
-import { UI } from '../../game/text.ts';
+import { HOUSE_UI, UI, withNumber } from '../../game/text.ts';
 import { keepsakePicture, setMark, slotMark } from '../atlas.ts';
 import { h, num, svg } from '../dom.ts';
-import { MAX_STEPS } from './money.ts';
+import { STRENGTHEN } from './money.ts';
 import { COIN, DOWN, UP } from './drawings.ts';
 import { RARITY, SLOT_NAMES } from './words.ts';
 
@@ -15,12 +15,16 @@ export function change(by: number, text: string) {
   return h('span', `by ${by > 0 ? 'plus' : 'minus'}`, svg(by > 0 ? UP : DOWN), `${by > 0 ? '+' : '\u2212'}${text}`);
 }
 
+export const dipped = (steps: number) => (steps === 1 ? HOUSE_UI.stepOne : withNumber(HOUSE_UI.steps, steps));
 /** Five wax beads, one for each coat. */
 export function beads(steps: number, cls = '') {
-  const b = h('span', `beads ${cls}`); b.setAttribute('aria-label', `${steps} of ${MAX_STEPS} coats`);
-  for (let i = 0; i < MAX_STEPS; i++) b.append(h('i', i < steps ? 'on' : ''));
+  const b = h('span', `beads ${cls}`); b.setAttribute('aria-label', dipped(steps));
+  for (let i = 0; i < STRENGTHEN.steps; i++) b.append(h('i', i < steps ? 'on' : ''));
   return b;
 }
+
+/** "12 of 20", for the head of a grid. */
+export const outOf = (n: number, most: number) => `${n} / ${most}`;
 
 export function button(text: string, cls: string, fn: () => void) {
   const b = h('button', `act nav ${cls}`, text); b.type = 'button'; b.tabIndex = -1; b.addEventListener('click', fn); return b;

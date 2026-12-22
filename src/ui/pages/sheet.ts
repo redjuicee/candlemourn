@@ -1,6 +1,6 @@
 /** What a keepsake is, written out: beside the pointer, and next to what is worn in its place. */
 import type { Affix, Item } from '../../game/game.ts';
-import { AFFIXES, type AffixId } from '../../game/text.ts';
+import { AFFIXES, HOUSE_UI, type AffixId } from '../../game/text.ts';
 import { keepsakePicture } from '../atlas.ts';
 import { h, screen } from '../dom.ts';
 import { beads, change, price } from './parts.ts';
@@ -15,7 +15,7 @@ const unit = (stat: string) => (AFFIXES[stat as AffixId]?.stat.includes('%') ? '
 /** With `compare`, each figure says how it differs from the thing it would replace. */
 export function sheet(it: Item, o: SheetLook): HTMLElement {
   const r = RARITY[it.rarity]!, el = h('article', `sheet ${r.cls}`);
-  if (o.worn) el.append(h('p', 'ribbon', PW.wearing));
+  if (o.worn) el.append(h('p', 'ribbon', HOUSE_UI.worn));
   el.append(h('header', '', h('span', `slot ${r.cls}`, keepsakePicture(it)), h('div', '', h('h4', '', it.name), h('p', 'kind', `${r.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}`), ...(it.steps ? [beads(it.steps)] : []))));
   const list = h('ul', 'lines'), against = o.against ?? null;
   const row = (a: Affix, by: number, gone: boolean) => {

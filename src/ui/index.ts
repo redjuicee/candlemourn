@@ -18,7 +18,7 @@ import { loadPictures } from './atlas.ts';
 import { measure } from './dom.ts';
 import { BossBar, Hud } from './hud.ts';
 import { Menu } from './menu.ts';
-import { Keepsakes } from './panel.ts';
+import { Pages } from './pages/index.ts';
 import { Death, Ending, Naming, Title } from './scenes.ts';
 import { changeSetting, onSetting, settings } from './settings.ts';
 import { shell } from './shell.ts';
@@ -34,7 +34,7 @@ const SPEAK = (Ev as Record<string, number>)['Speak'] ?? -1;
 class Interface implements Presenter {
   readonly name = 'ui';
   private g!: Game; private events!: EventReader;
-  hud!: Hud; boss!: BossBar; world!: WorldLayer; notices!: Notices; names!: NameFeed; speech!: Speech; hints!: Hints; panel!: Keepsakes; menu!: Menu;
+  hud!: Hud; boss!: BossBar; world!: WorldLayer; notices!: Notices; names!: NameFeed; speech!: Speech; hints!: Hints; panel!: Pages; menu!: Menu;
   death!: Death; naming!: Naming; ending!: Ending;
   private readonly learning = new Learning();
   private place = ''; private began = false; private made = false; private chrism = -1; private root!: HTMLElement;
@@ -51,7 +51,7 @@ class Interface implements Presenter {
     measure(settings.textSize);
     root.classList.toggle('calm', settings.reducedFlashes);
     this.world = new WorldLayer(root, g); this.hud = new Hud(root); this.boss = new BossBar(root); this.speech = new Speech(root);
-    this.names = new NameFeed(root); this.notices = new Notices(root); this.hints = new Hints(root); this.panel = new Keepsakes(root);
+    this.names = new NameFeed(root); this.notices = new Notices(root); this.hints = new Hints(root); this.panel = new Pages(root);
     this.death = new Death(root, get); this.naming = new Naming(root, get); this.ending = new Ending(root, get, () => this.death.times);
     this.menu = new Menu(root);
     let wait = 0;

@@ -1,12 +1,12 @@
 /** What she wears and carries. The fight stays visible on the left. */
 import { Where, type Item } from '../../game/game.ts';
 import { SLOT_COUNT, UiSound } from '../../game/ids.ts';
-import { UI, type AffixId } from '../../game/text.ts';
+import { HOUSE_UI, UI, type AffixId } from '../../game/text.ts';
 import { h, svg } from '../dom.ts';
 import { uiSound } from '../shell.ts';
 import { MOURNER } from './drawings.ts';
 import { Page, type Host } from './page.ts';
-import { button, Cell, change, grid, verdict } from './parts.ts';
+import { button, Cell, change, grid, outOf, verdict } from './parts.ts';
 import { said, shown, SHOWN, sums } from './sums.ts';
 import { PW, SLOT_NAMES, SUMS } from './words.ts';
 
@@ -17,7 +17,7 @@ export class KeepsakesPage extends Page {
   private readonly worn: Cell[] = []; private readonly bag = grid(Where.Bag, 20, 'bag');
   private readonly count = h('span', 'count'); private readonly level = h('p', 'under');
   private readonly rows = new Map<AffixId, { n: HTMLElement; by: HTMLElement; row: HTMLElement }>();
-  private readonly parts: Element[] = []; private lit = -1; private was = '';
+  private readonly parts: Element[] = []; private lit = -1;
 
   constructor(host: Host) {
     super(host, 'pg-keepsakes', UI.keepsakes);
@@ -31,17 +31,16 @@ export class KeepsakesPage extends Page {
       h('div', 'body',
         h('div', 'her', side(LEFT, 'l'), h('div', 'stand', figure), side(RIGHT, 'r')),
         h('div', 'ledger', h('h3', '', PW.sums), list),
-        h('div', 'carried', h('h3', '', UI.bag, this.count, button(PW.sort, 'small', () => this.sort())), this.bag.el)),
+        h('div', 'carried', h('h3', '', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el)),
       h('p', 'keys', PW.keepsakeKeys));
   }
-  override open() { super.open(); this.was = ''; }
   draw() {
     const { ps } = this.g;
     this.money();
     for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s] ?? null; this.worn[s]!.set(it); this.parts[s]!.classList.toggle('bare', !it); }
     this.bag.cells.forEach((c, i) => { const it = ps.bag[i] ?? null; c.set(it, it ? { verdict: verdict(it, ps.equipped) } : {}); });
-    this.count.textContent = `${ps.bag.length} / ${ps.bagMax}`;
-    this.level.textContent = `${PW.level} ${ps.level}`;
+    this.count.textContent = outOf(ps.bag.length, ps.bagMax);
+    this.level.textContent = `${UI.level} ${ps.level}`;
     this.sums(-1, undefined);
   }
   private sums(slot: number, instead: Item | null | undefined) {
@@ -71,8 +70,8 @@ export class KeepsakesPage extends Page {
     else if (to?.where === Where.Bag) this.act(from); else this.no();
   }
   override look(c: Cell, it: Item) {
-    if (c.where === Where.Worn) return { worth: true, keys: [['Click', PW.takeOff]] as const };
-    return { compare: true, against: this.g.ps.equipped[it.slot] ?? null, worth: true, keys: [['Click', PW.wear], ['X', PW.leave]] as const };
+    if (c.where === Where.Worn) return { worth: true, keys: [[PW.click, HOUSE_UI.takeOff]] as const };
+    return { compare: true, against: this.g.ps.equipped[it.slot] ?? null, worth: true, keys: [[PW.click, HOUSE_UI.wear], [PW.right, HOUSE_UI.leave]] as const };
   }
   override first() { return this.g.ps.bag.length ? this.bag.cells[0]!.el : this.worn[0]!.el; }
 }

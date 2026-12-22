@@ -4,7 +4,6 @@
  * They are drawn when they open and when `itemsVersion`, the pennies or the person change, never by the frame.
  * The choice is the same one for mouse and keys: pointing moves it, arrows move it, and the sheet follows it.
  */
-import '../../ui/pages/pages.css';
 import type { Game } from '../../game/game.ts';
 import { Where } from '../../game/game.ts';
 import { NpcId, UiSound } from '../../game/ids.ts';
