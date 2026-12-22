@@ -45,7 +45,7 @@ Rules: every attack over 10% of the player's health is telegraphed at least 0.5 
 
 ## 4. Keepsakes (loot)
 
-Four slots: Snuffer, Shroud, Lantern, Ring. Three rarities: *plain*, *kept*, *cherished*. Kept items have 1-2 affixes, cherished ones have a named effect that changes a skill (for example: Lance forks on the first enemy it kills; Wickstep's fire line lasts twice as long; Reap's third swing throws a wave). A run drops about 15 items, at least 2 cherished, and those two always change one of her own skills. Picking up by clicking or walking over; an upgrade arrow says at once whether it is better. No stash, no shop, no crafting.
+Eight places: Snuffer, Shroud, Lantern, Ring, and the four small ones worth half as much, Hood, Gloves, Boots, Brooch. Three rarities: *plain*, *kept*, *cherished*. Kept items have 1-2 affixes, cherished ones have a named effect that changes a skill (for example: Lance forks on the first enemy it kills; Wickstep's fire line lasts twice as long; Reap's third swing throws a wave). A run drops about 14 items, at least 2 cherished, and those two always change one of her own skills. Picking up by clicking or walking over; an upgrade arrow says at once whether it is better. The first things found fill the empty places. Pennies, merchants, the dipping pot and the cupboard are in the Late House ([HOME.md](HOME.md)).
 
 ## 5. The level
 
