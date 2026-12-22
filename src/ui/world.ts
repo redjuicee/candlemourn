@@ -121,7 +121,7 @@ const LABELS = 12;
 const RARITY = ['plain', 'kept', 'cherished'] as const;
 class Label {
   readonly el: HTMLElement; readonly spot: Mover; private readonly name: Txt; private readonly better: Flag; private readonly on: Flag; readonly lit: Flag;
-  entity = -1; item: Item | null = null; width = 0; lift = 0; shown = 0; private rarity = -1; private slot = -1; private readonly mark = slotMark();
+  entity = -1; item: Item | null = null; width = 0; lift = 0; shown = 0; private rarity = -1; private slot = -1; private whose = 0; private readonly mark = slotMark();
   constructor(root: HTMLElement) {
     const name = h('span');
     this.el = h('div', 'label', h('div', 'tab', this.mark, name, svg(ICON.up))); root.append(this.el);
@@ -129,7 +129,7 @@ class Label {
   }
   show(entity: number, item: Item | null, text: string, rarity: number, better: boolean, width: number) {
     this.entity = entity; this.item = item; this.width = width;
-    this.name.set(text); if (item && item.slot !== this.slot) { this.slot = item.slot; setMark(this.mark, item.slot); }
+    this.name.set(text); if (item && (item.slot !== this.slot || item.cls !== this.whose)) { this.slot = item.slot; this.whose = item.cls; setMark(this.mark, item.slot, item.cls); }
     this.better.set(better); this.on.set(true);
     if (this.rarity !== rarity) { if (this.rarity >= 0) this.el.classList.remove(RARITY[this.rarity]!); this.rarity = rarity; this.el.classList.add(RARITY[rarity]!); }
   }
@@ -138,12 +138,14 @@ class Label {
 
 /** Width of a label's text, measured once per name on a canvas (no layout read). */
 const widths = new Map<string, number>();
-let ruler: CanvasRenderingContext2D | null = null;
+let ruler: CanvasRenderingContext2D | null = null, serif = '';
 function widthOf(s: string, bold: boolean) {
   let w = widths.get(s);
   if (w === undefined) {
     ruler ??= document.createElement('canvas').getContext('2d')!;
-    ruler.font = `${bold ? '700 ' : ''}17px ${getComputedStyle(document.documentElement).getPropertyValue('--serif')}`;
+    // Asked once: the browser brings the style of the whole page up to date to answer.
+    serif ||= getComputedStyle(document.documentElement).getPropertyValue('--serif');
+    ruler.font = `${bold ? '700 ' : ''}17px ${serif}`;
     widths.set(s, (w = ruler.measureText(s).width + 82));
   }
   return w;
@@ -166,7 +168,7 @@ class LootLabels {
     const q = this.query, px = Transform.x[g.player] ?? 0, pz = Transform.z[g.player] ?? 0, hover = g.input.hover ? g.world.deref(g.input.hover) : -1;
     this.count = 0; this.extra = 0;
     for (let i = 0; i < q.count; i++) {
-      const e = q.ids[i]!, d = Math.hypot(Transform.x[e]! - px, Transform.z[e]! - pz), r = Loot.rarity[e]!;
+      const e = q.ids[i]!, dx = Transform.x[e]! - px, dz = Transform.z[e]! - pz, d = Math.sqrt(dx * dx + dz * dz), r = Loot.rarity[e]!;
       if (!(settings.lootNames ? d < 16 : r === 2 ? d < 13 : e === hover)) continue;
       // Keep the best twelve: rarer first, then nearer.
       const score = d - r * 6;
@@ -186,6 +188,12 @@ class LootLabels {
     }
     this.moreOn.set(this.extra > 0);
     if (this.extra > 0) this.moreText.set(moreText(this.extra));
+  }
+
+  /** One label of each kind stands there while the loading screen is up: letters, slot mark and frame are ready before the first thing falls. */
+  rehearse(on: boolean) {
+    for (let r = 0; r < 3; r++) { const l = this.labels[r]!; if (!on) { l.hide(); continue; } l.show(0, { slot: r } as Item, UI.keepsakes, r, r === 1, widthOf(UI.keepsakes, r === 2)); l.spot.to(200 + r * 240, 200); }
+    if (!on) for (const l of this.labels) l.item = null;
   }
 
   /** Keeps clear of the skills, the hint (when there is one), the name of whoever is under the pointer, and the other labels. */
@@ -245,8 +253,13 @@ class Hover {
     const share = Math.max(0, Health.hp[i]! / Math.max(1, Health.max[i]!)); if (was !== this.handle || this.lag < share) this.lag = share; else this.lag = Math.max(share, this.lag - dt * (0.1 + (this.lag - share) * 2.4));
     this.name.set(name); this.bar.set(share); this.soft.set(this.lag);
     p.at(Transform.x[i]!, HEIGHT[Model.id[i]!]! * Math.max(0.5, Model.scale[i]!), Transform.z[i]!);
-    this.spot.to(p.x, p.y - 8 * screen.unit);
-    this.shown = true; this.x = p.x; this.bottom = p.y - 4 * screen.unit; this.top = p.y - 46 * screen.unit; this.half = Math.max(50, (widthOf(name, false) - 82) * 0.56 + 6) * screen.unit;
+    this.half = Math.max(50, (widthOf(name, false) - 82) * 0.56 + 6) * screen.unit;
+    const x = p.x; let y = p.y;
+    // Never across whoever is played: with somebody that close in front, the name goes over the hero's head.
+    p.at(Transform.x[g.player]!, 0, Transform.z[g.player]!); const foot = p.y; p.at(Transform.x[g.player]!, 2, Transform.z[g.player]!);
+    if (Math.abs(p.x - x) < this.half + 26 * screen.unit && y - 46 * screen.unit < foot && y > p.y) y = p.y;
+    this.spot.to(x, y - 8 * screen.unit);
+    this.shown = true; this.x = x; this.bottom = y - 4 * screen.unit; this.top = y - 46 * screen.unit;
     this.on.set(true);
   }
 }
@@ -356,4 +369,5 @@ export class WorldLayer {
     this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title);
   }
   clear() { this.numbers.clear(); }
+  rehearse(on: boolean) { this.loot.rehearse(on); }
 }

@@ -85,7 +85,7 @@ export class Pipeline {
   readonly despair = uniform(0) as N;
   /** Adds warm light over everything for a moment: Dawnfall. */
   readonly flare = uniform(0) as N;
-  /** 0..1: the picture goes over into white-gold, for the breath it takes to pass through a door. */
+  /** Warm light in the middle of the picture, for the breath it takes to pass through a door. */
   readonly wash = uniform(0) as N;
   readonly time: N;
 
@@ -333,8 +333,9 @@ export class Pipeline {
       const y: N = dot(t, vec3(0.2126, 0.7152, 0.0722)).toVar();
       t.assign(t.mul(mix(vec3(0.90, 0.99, 1.13), vec3(1.05, 1.0, 0.93), smoothstep(0.02, 0.45, y))));
       t.assign(max(mix(vec3(y), t, this.saturation.mul(float(1).sub(this.despair.mul(0.75)))), 0));
-      // From the middle outwards, as if the door itself came nearer.
-      t.assign(mix(t, vec3(1.0, 0.86, 0.62), saturate(this.wash.mul(1.9).sub(r2.mul(this.wash.oneMinus()).mul(2.4))).mul(smoothstep(0, 0.02, this.wash))));
+      // Lamplight on the sill of a door, soft all the way out.
+      const sill: N = saturate(r2.mul(2.4).oneMinus());
+      t.addAssign(vec3(1.0, 0.5, 0.18).mul(sill.mul(sill)).mul(this.wash));
       // sRGB encoding by hand: the canvas is written as is.
       const lo: N = t.mul(12.92), hi: N = pow(max(t, 0.0031308), 1 / 2.4).mul(1.055).sub(0.055);
       const s: N = saturate(select(t.lessThanEqual(0.0031308), lo, hi)).toVar();

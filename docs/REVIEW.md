@@ -2,7 +2,90 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`, all the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that.
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. All the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that.
+
+## Pass 7: the save fixes, and the five classes on main at `72f83fb`
+
+"Run" = reproduced. "Read" = from the code only. The class code was read on `classes` at `f8079ef`; the runs marked "main" were done again on `72f83fb`, which only adds save, test and check changes to it.
+
+**In short:** no fault that loses anything or stops a night. The four new classes are over the garbage limit, and there is one small fault with test addresses. The code is tidy, and the traps from pass 6 are avoided.
+
+### A. To fix, worst first
+
+1. **Garbage is over 16 KB a frame for all four new classes** (run, main; `high`, scripted heavy fight, fully warmed up): Teller 17.7, Bidder 17.0, Ringer 16.9, Sexton 16.8. The Mourner is at 15.7 (14.9 last time). It isn't one leak: it is numbers handed on through `spawn`, `burst`, `burn` and `put` in the effects, some 4 to 6 KB, a little more for each class (the Teller's swarm most). **The cheapest cut is the round map:** 3.4 KB a frame (18.5 with it, 15.1 without, Teller, run). `ui/map.ts` draws it 30 times a second (`this.tick = 0.03`). At 15 (`0.066`), tried: Ringer 15.0, Mourner 15.1, Bidder 15.3, Sexton 16.3, Teller 17.2. So that settles three of the five. For the other two, `burn` in `fx/index.ts` is next: about 2 KB a frame for everybody.
+2. **`?class=` in the address undoes a change of coat** (run). Open `?class=ringer`, pick the Teller at the coats: the page loads again and it is the Ringer, and the save says so too. `main.ts` applies the address on every load, and `again()` in `keep.ts` only takes `fresh` out of it. Nothing is lost, and only test links do it, but such a link in the owner's hands looks like a broken coat. Fix, not tried: take `class` out in `again()` as well.
+3. **From pass 6, still open: without GPU times, one dropped frame in a hundred holds the picture at half size.** `engine/drs.ts` hasn't changed. F3 on the owner's machine shows whether it matters there (`gpu n/a`).
+4. **The test player can stand still for ever as the Bidder** (run: seed 1, average; 1 night of 40). With little health and no drink left it backs off from sleeping enemies while her guests stand beside them (`test/bot/player.ts`, "back off"). The game is fine, but a balance run would count it as a night not finished. Fix: only back off from somebody who is awake.
+5. **Two things that only look odd.** The Sexton is 0.8 to 1 m below the floor for a moment when his step under the ground is cut short (run). The Teller's hives and Queen wait, frozen, until she is up again, because her kit has no `down` (read).
+6. **Every first visit loads all five heroes:** character files 4.4 MB, against 2.7 before the classes. Picking on the spot needs them. Leave it unless loading feels slow.
+
+### B. What the lead said was fixed
+
+| Point | |
+|---|---|
+| "The same night again" | Fixed (run, main): the choice is in the save, and a reload stays on the same night |
+| `?night=` together with `?class=` | Fixed (read): the late night is made with the class in it |
+| 32 effects | Fixed: a test now fails at 33 (`classes.test.ts`). All 32 are taken |
+| Shared `hits` | Fixed: said beside `shotHit` and `waveHit` in `kit.ts`, and all five kits keep to it (read) |
+| When to raise `SAVE_VERSION` | Fixed: said where the number is |
+| Seed 37 in `nav.test.ts` | Fixed. All 445 tests pass on main |
+
+Two tests that were red here on `classes` (one had no `location`, one waited for a tab that never went in) were already put right on main when I got there.
+
+### C. Checked and holds
+
+- **Saves (run, main):** two tabs, a tab opened and closed on its title, nearly full storage, a save that can't be read, a save from a newer version. A tab that writes all the time no longer keeps the second one at the door: in after one reload.
+- **Changing who goes in (run):** on the spot, at the coats and from the title page; with the page closed in the middle; with a second tab. Nothing lost, nothing doubled. An old save reads whole, and is the same after a round through all five.
+- **40 nights by the test player** (all five, seeds 1 to 4, average and good): 39 finished, in 7 to 9 minutes, with 0 or 1 deaths. No broken numbers, health never over its most, armour back where it belongs, at most 123 bodies at once and nothing left over.
+- **Random requests:** 48,000 steps at the shops, the pot and the cupboard: nothing doubled, no broken money.
+- **Hitches (run, main):** nothing is compiled or created after loading, for any of the four new ones.
+- **Drawing (run, main):** 86 to 92 draws, 0.58 to 0.83 M triangles, 56 MB. Our own work on the processor is about 1 ms a frame in this fight, the slowest step 2 ms. The graphics card isn't measured here.
+
+### Not checked
+
+How it feels and looks on a real graphics card, by hand: that is for the play tests, now that the classes are on main.
+
+## Pass 6: round five, main at `a7cdd9c`, and the class branch at `ef4f11a`
+
+"Run" = reproduced. "Read" = from the code only. `docs/CLASSES.md` speaks of four new classes, so this looks at what is on `classes` for them.
+
+**In short:** of the eight points of pass 5, five are fixed (two tabs overwriting each other, quick presses, the house in view, the 30 and 50 Hz rule, the living placed first). Two save faults are left, both rarer than before but each can cost a whole save, and soon that is five characters' worth. The class code is well laid out for more classes.
+
+### A. To fix, worst first
+
+1. **A second tab that is only opened stops the first one from saving, for good.** `engine/keep.ts`: the `Keeper` claims the save when the page has loaded, still on the title. Run: play in A, open B, close B on its title, play on in A to 9,000 pennies. The save still has 100, and so has the next visit. A says so once, in a line that goes by. If A then finishes the night, "Another night" writes nothing either (read). Fix, tried: claim only when she goes in, and if the save has changed since that page was opened, load it again first.
+2. **With the browser's storage nearly full, opening the game wipes the save.** `load()` in `keep.ts`: the copy to the spare fails, the whole function lands in its `catch` and returns nothing, and the new game that starts is small enough to fit over the old one. Run: night 6, 7,777 pennies and 40 things in the cupboard became night 1 with nothing, and no warning. Rare, but it takes everything. Fix, tried: the copy gets a `try` of its own.
+3. **A save that can't be read, with no readable spare, is still replaced within seconds** (run). A mistake in the step from version 1 to 2 would do that to every player at once, because both texts go through the same step. Fix, tried: keep the text under a third key before anything is written.
+   All three are in `handover/review-save-fix.patch` (made on `classes`; `k-who` changes the same lines, so there by hand). All 344 tests pass with it, two of them new, and the browser runs above come out right.
+4. **"The same night again" opens the next night after one more reload** (`SAME` in `keep.ts`). QA found it (38), and it shows here too: night 1 again, reload, night 2. Fix, not tried: write that choice into the save instead of a note that is used up by the first load.
+5. **Without GPU times, one dropped frame in a hundred holds the picture at half size.** `engine/drs.ts`, run against the scaler alone: a light load (8 ms) at 30, 50 or 60 Hz, 1 to 5% of frames dropped for a reason that isn't the card, and the scale sits at its lowest for nearly all of three minutes. Even frames are fine, 120 Hz is fine, and with GPU times all are fine. So it depends on the browser: check it on the owner's (F3 shows `gpu n/a` when there are none). Fix, not tried: when late frames go on at the lowest scale, look at full size for about 300 frames and compare the share of late ones, not the average. The same share means that the scale isn't to blame.
+6. **Garbage is where it was:** 18.2 to 18.7 KB a frame in `bench/run.mjs` against 16, which fails; 14.9 KB fully warmed up (14.8 last time). The round map is still 2.7 KB of it.
+7. **One red test on main:** `nav.test.ts`, seed 37. The goal lies in a gap between crates that she fits in but could never get into. Not a path fault. `classes` already has the right fix for the test.
+
+### B. More classes: what is ready, and what to watch
+
+The base on `classes` answers most of what I meant to warn about: a kit for each class, buttons by place, skill numbers above 40 with tables to match, `cls` on things, and a real step from version 1 to 2.
+
+**Run, and it holds:** a full save made by today's main reads into the new version with nothing changed. Sent round all five and back, the Mourner's part is the same. The test that presses every button of all five passes (they are stand-ins there). Nothing is compiled after loading. The heavy fight costs the same as the Ringer (87 draws, 0.61 M triangles, 58 MB). 200 fallen guests give no pennies, finds, experience or kills.
+
+**To watch, worst first:**
+
+1. **`?still&night=3&class=ringer` plays night 1** (run; `main.ts`). The late night is given to the Mourner and then somebody else goes in. Every picture, test and speed run of a new class on a later night looks at the wrong night. Make the save with `cls` in it: `readSave('{"v":2,"cls":1,"night":3,"nightsDone":2}')`.
+2. **All 32 cherished effects are taken** (`data/items.ts`). Number 33 would silently be the same bit as `lanceFork`. The comment says so, nothing stops it. Add one test: `EFFECT_IDS.length <= 32`. A sixth class needs a second number.
+3. **Raise `SAVE_VERSION` whenever new things are added, not only when the shape changes.** `readItem` drops a thing whose name it doesn't know, so a browser with last week's page open would throw the new ones away. With a higher number it leaves the save alone (run).
+4. **`hits` in `combat.ts` is one shared list.** `waveHit` and `shotHit` are called while it is being read, so a kit must not collect inside them, or inside its own loop over `hits`. The Ringer does it right: a list of its own, and the splash a step later. My runs lost nobody even when it was broken, so a test won't notice. Say it in `player/kit.ts` beside those two functions.
+5. **Every visit loads every class:** character files are 5.8 MB instead of 2.7 (run, with stand-ins). Changing coats on the spot needs them, but they could come after the door opens. Compare again when the real bodies are in.
+
+### C. Checked and holds
+
+- **Two tabs that both play:** the older one stops, the newer save stays when the old tab closes (run). A save from a newer version is left alone.
+- **Quick presses,** with a real mouse: two presses 0 to 300 ms apart on a shelf take one thing. At Maud's pot two presses up to 450 ms apart take one step.
+- **Random requests:** the 48,000 steps of pass 5 again: nothing doubled, no broken money. Saves with a half-spent night, open chests and strengthened things come back the same.
+- **30 and 50 Hz** (also 24, 40 and 48): sharp after 1.5 s, and nothing is held against the card. A card that is really too slow is still found out.
+- **The house** can't be seen from the abbey, nor the abbey from the house, on the two seeds that failed (562 places, both zooms).
+- **Speed limits:** worst view of the sweep 86 draws, 0.48 M triangles. No hitches (`warm.mjs`). Ninety standing while eighty fall at once: none missing.
+- **Tests:** main 334 of 335 (see A7), `classes` 342 of 342, speed checks 36 of 36.
+- `bench/run.mjs` keeps 58 to 59 enemies in the picture on average here, just under the 60 it wants, but at two frames a second that says little. Look at it in the next run on a real card.
 
 ## Pass 5: the Late House, main at `6ae2b04`
 

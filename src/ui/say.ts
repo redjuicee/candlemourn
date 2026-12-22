@@ -95,6 +95,8 @@ export const CARRIES = 'Your things, the cupboard and your pennies come with you
 export const TRADES = ['', 'keeps things safe', 'clothes, bought and sold', 'small things, bought and sold', 'makes things stronger'] as const;
 /** By SaveTrouble. */
 export const NOT_KEPT = ['', HOUSE_UI.saveFailed, 'A newer night is already kept in this browser. This one will not be.', 'You have gone in again in another window. That night is kept, not this one.'] as const;
+/** Stays in the corner for as long as it is true. */
+export const NOT_KEPT_MARK = 'This night is not being kept';
 /** What the slips over the skills say. */
 export const HUD_WORDS = {
   leftClick: 'Left click', rightClick: 'Right click', pennies: 'Pennies', opens: 'Opens at level',
@@ -103,11 +105,11 @@ export const HUD_WORDS = {
 } as const;
 export const READING = 'Reading';
 export const MAP_SIZES = ['Small', 'Middling', 'Large'] as const;
-export const DROPPED = 'What was in the bag lies where you fell. It can be fetched once.';
+export const DROPPED = 'What was in the bag lies where you fell. It can be fetched once.', DROPPED_OUTSIDE = 'What was in the bag lies at the top of the last stair. It can be fetched once.';
 export const NIGHT_NAME = (n: number) => `${NIGHT} ${n}`; // alloc-ok: once when a night ends
 export const COMFORT = 'Easier on the eyes';
 
-export const MUTED = 'No sound', MUTED_NOTE = 'N turns it off and on at any time.', SOUND_OFF = 'Sound off. N brings it back.', SOUND_ON = 'Sound on.';
+export const MUTED = 'No sound', MUTED_NOTE = 'N turns it off and on at any time.', SOUND_OFF = 'Sound off. N brings it back.', SOUND_ON = 'Sound on.', SOUND_NONE = 'No sound here. The address of this page asks for none.';
 export const KEPT_NOTE = 'If you stop here, the night starts over. What you wear, carry and have put away is kept.';
 /** The page where one of the five is picked. */
 export const WHO_WORDS = { does: 'What they do', mouse: ['Left click', 'Right click'], opens: 'Opens at level', cannot: 'The coat will not come off its peg. Nothing has changed.' } as const;

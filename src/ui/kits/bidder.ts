@@ -8,7 +8,7 @@ const f = HUD_WORDS.facts;
 /** The Bidder's figures by place on the bar. */
 export const bidder: readonly Fact[] = [
   (_g, hit) => [`${hit(KNOCK.damage[0]!)}, ${hit(KNOCK.damage[1]!)}, ${hit(KNOCK.damage[2]!)} ${f.damage}`, `+${KNOCK.flame} ${f.flame}`, `${Math.round((KNOCK.harder - 1) * 100)}% ${w.harder}`],
-  (g, hit) => [`${company.staying} ${w.here}, ${mayKeep(g)} ${w.most}`, `${hit(GUEST.damage)} ${w.from}`],
+  (g, hit) => [`${company.staying} ${w.here}, ${mayKeep(g)} ${w.most}`, `${hit(GUEST.damage)} ${f.damage} ${w.from}`],
   (_g, hit) => [`${hit(LIFT.damage)} ${f.damage}`, `+${hit(LIFT.each)} ${w.guest}`],
   () => [`${RANKS.share * 100}% ${w.taken}`, `${RANKS.life} s`],
   (_g, hit) => [`${hit(HORSE.damage, true)} ${f.damage}`, `${HORSE.length} m`],

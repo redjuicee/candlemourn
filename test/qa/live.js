@@ -10,6 +10,7 @@
  */
 // Hints seen and settings changed by the script are not kept: they belong to whoever uses this browser.
 { const keep = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this !== localStorage) keep.call(this, k, v); }; }
+window.CAST = 3; // Ev.Cast
 window.Q = { ev: [], err: [], paced: false, gaps: [] };
 (() => {
   addEventListener('error', (e) => Q.err.push(e.message)); addEventListener('unhandledrejection', (e) => Q.err.push(String(e.reason)));
@@ -28,12 +29,12 @@ window.Q = { ev: [], err: [], paced: false, gaps: [] };
   };
   /** With `Q.paced = true` and the tab in front, frames come when the screen asks for them, and `n` still means sixtieths of a second. */
   const paced = async (n, each) => {
-    let last = 0; const from = await new Promise((ok) => real(ok)); now = Math.max(now, from);
+    let last = 0; const from = await new Promise((ok) => real(ok)), ahead = Math.max(0, now - from); // stepping runs ahead of the clock on the wall; a frame must never lie before the last one
     for (;;) {
       const t = await new Promise((ok) => real(ok)), i = Math.floor((t - from) * 0.06);
       if (last) Q.gaps.push(t - last); last = t;
       if (i >= n || (each && each(i) === false)) return;
-      frame(t);
+      frame(t + ahead);
     }
   };
   Q.step = async (n, each) => { if (Q.paced) return paced(n, each); for (let i = 0; i < n; i++) { if (each && each(i) === false) break; frame(); if (i % 3 === 2) await settle(); } await settle(); };
@@ -43,8 +44,12 @@ window.Q = { ev: [], err: [], paced: false, gaps: [] };
     const at = (k, p) => +o.map((r) => r[k]).sort((a, b) => a - b)[Math.min(n - 1, Math.floor(n * p))].toFixed(2);
     return { size: `${innerWidth}x${innerHeight}`, tier: view.quality.tier, all: [0.5, 0.95, 0.99, 1].map((p) => at(0, p)), cpu: [0.5, 0.95, 1].map((p) => at(1, p)), sim95: at(2, 0.95), gpu: [at(3, 0.5), at(3, 0.95)], calls: at(4, 1), triangles: at(5, 1), characters: at(6, 1), scale: at(7, 0) };
   };
-  Q.foes = (r = 1e9) => { const q = g.world.query(c.Fighter, c.Health, T), o = [], p = g.player; for (let i = 0; i < q.count; i++) { const e = q.ids[i]; if (e === p || g.world.has(e, c.Corpse) || c.Health.hp[e] <= 0) continue; const d = Math.hypot(T.x[e] - T.x[p], T.z[e] - T.z[p]); if (d < r) o.push({ e, m: c.Model.id[e], d: +d.toFixed(1), x: T.x[e], z: T.z[e], hp: Math.round(c.Health.hp[e]) }); } return o.sort((a, b) => a.d - b.d); };
-  Q.s = () => { const p = g.player, L = g.level, ps = g.ps; return { t: +g.time.toFixed(1), place: L.place, state: L.state, x: +T.x[p].toFixed(1), z: +T.z[p].toFixed(1), hp: `${Math.round(c.Health.hp[p])}/${c.Health.max[p]}`, flame: Math.round(ps.flame), level: ps.level, chrism: ps.chrism, lamps: L.lampsLit, kills: L.kills, bag: ps.bag.length, worn: ps.equipped.map((i) => i && i.name), boss: L.bossPhase, near: Q.foes(12).length, scale: drs.scale, errors: Q.err.length }; };
+  Q.foes = (r = 1e9) => { const q = g.world.query(c.Fighter, c.Health, T), o = [], p = g.player; for (let i = 0; i < q.count; i++) { const e = q.ids[i]; if (e === p || g.world.has(e, c.Corpse) || c.Health.hp[e] <= 0 || c.Fighter.side[e] !== 1) continue; const d = Math.hypot(T.x[e] - T.x[p], T.z[e] - T.z[p]); if (d < r) o.push({ e, m: c.Model.id[e], d: +d.toFixed(1), x: T.x[e], z: T.z[e], hp: Math.round(c.Health.hp[e]) }); } return o.sort((a, b) => a.d - b.d); };
+  /** SkillIds by place on the bar; whoever fights on her side; how often each skill has been used since `from`. */
+  Q.bar = () => (g.ps.cls ? [0, 1, 2, 3, 4, 5, 6].map((n) => 32 + 8 * g.ps.cls + n) : [1, 2, 3, 5, 4, 6, 7]);
+  Q.guests = () => { const q = g.world.query(c.Fighter, c.Health, T), o = []; for (let i = 0; i < q.count; i++) { const e = q.ids[i]; if (e !== g.player && !g.world.has(e, c.Corpse) && c.Health.hp[e] > 0 && c.Fighter.side[e] === 0) o.push({ e, m: c.Model.id[e], hp: Math.round(c.Health.hp[e]), max: c.Health.max[e] }); } return o; };
+  Q.casts = (from = 0) => { const b = Q.bar(), o = b.map(() => 0); for (const v of Q.ev) if (v[1] === CAST && v[2] === g.player && v[0] >= from) { const k = b.indexOf(v[4]); if (k >= 0) o[k]++; } return o; };
+  Q.s = () => { const p = g.player, L = g.level, ps = g.ps; return { cls: ps.cls, t: +g.time.toFixed(1), place: L.place, state: L.state, x: +T.x[p].toFixed(1), z: +T.z[p].toFixed(1), hp: `${Math.round(c.Health.hp[p])}/${c.Health.max[p]}`, flame: Math.round(ps.flame), level: ps.level, chrism: ps.chrism, lamps: L.lampsLit, kills: L.kills, bag: ps.bag.length, worn: ps.equipped.map((i) => i && i.name), boss: L.bossPhase, near: Q.foes(12).length, scale: drs.scale, errors: Q.err.length }; };
   Q.screen = (x, z, y = 0) => { const a = view.camera.matrixWorldInverse.elements, k = view.camera.projectionMatrix.elements, m = (k, v) => [0, 1, 2, 3].map((r) => k[r] * v[0] + k[r + 4] * v[1] + k[r + 8] * v[2] + k[r + 12] * v[3]), q = m(k, m(a, [x, y, z, 1])); return [(q[0] / q[3] + 1) / 2 * innerWidth, (1 - q[1] / q[3]) / 2 * innerHeight]; };
   let px = 0, py = 0, buttons = 0;
   const send = (to, type, b = 0) => { for (const [K, n] of [[PointerEvent, `pointer${type}`], [MouseEvent, `mouse${type}`]]) to.dispatchEvent(new K(n, { clientX: px, clientY: py, button: b, buttons, bubbles: true, cancelable: true })); };
@@ -53,6 +58,18 @@ window.Q = { ev: [], err: [], paced: false, gaps: [] };
   Q.key = (code, up) => window.dispatchEvent(new KeyboardEvent(up ? 'keyup' : 'keydown', { code, key: code, bubbles: true, cancelable: true })); Q.tap = (k) => { Q.key(k); Q.key(k, true); };
   Q.play = async (o) => {
     let held = 0, version = -1, path = null, w = 0, dash = -99, lance = -99, spin = -1, why = 'time', ce = Q.ev.length;
+    // The bar of whoever is out (Bar in game/ids.ts), so that all five can be played. One thing at a time, never twice in 24 frames.
+    const bar = Q.bar(); let last = -99;
+    const use = (i, f, near, crowd) => {
+      if (i - last < 24 || spin >= 0) return;
+      const ps = g.ps, can = (n) => ps.unlocked[bar[n]] && ps.cooldown[bar[n]] <= 0 && ps.flame >= ps.cost[bar[n]] && !(o.only && !o.only.includes(n)), tap = (k) => { Q.tap(k); last = i; };
+      const second = [f.d > 3 && ps.flame >= 30 && i - lance > 40, crowd >= 2 && i - lance > 100, f.d < 4.5 && i - lance > 90, i - lance > 150, Q.guests().length < 4 && i - lance > 50][ps.cls];
+      if (can(5) && near.filter((q) => q.d < 6).length >= 6 && ps.flame > 70) tap('KeyR');
+      else if (can(2) && (crowd >= 3 || (ps.cls && near.length >= 3))) { if (ps.cls) tap('KeyQ'); else { Q.key('KeyQ'); spin = i; } }
+      else if (can(4) && (ps.cls ? near.length >= 2 : crowd >= 4 && ps.flame > 50)) tap('KeyE');
+      else if (can(3) && (ps.cls ? crowd >= 3 || (ps.cls === 3 && near.length >= 3) : f.d < 2.2)) tap('KeyW');
+      else if (can(1) && second) { Q.down(2); Q.up(2); lance = last = i; }
+    };
     const let_go = () => { if (held) { Q.up(); held = 0; } };
     await Q.step((o.sec || 20) * 60, (i) => {
       const p = g.player, x = T.x[p], z = T.z[p], ps = g.ps;
@@ -64,12 +81,8 @@ window.Q = { ev: [], err: [], paced: false, gaps: [] };
       if (i - dash < 16) return;
       if (near.length) {
         const f = near[0], crowd = near.filter((q) => q.d < 3.2).length; Q.at(f.x, f.z, 0.8);
-        if (ps.flame >= 30 && f.d > 3 && i - lance > 40) { Q.down(2); Q.up(2); lance = i; }
-        if (ps.unlocked[3] && crowd >= 3 && ps.flame > 35 && spin < 0) { Q.key('KeyQ'); spin = i; }
+        use(i, f, near, crowd);
         if (spin >= 0 && i - spin > 90) { Q.key('KeyQ', true); spin = -1; }
-        if (ps.unlocked[5] && f.d < 2.2 && ps.flame > 25 && i % 50 === 0) Q.tap('KeyW');
-        if (ps.unlocked[4] && crowd >= 4 && ps.flame > 50 && i % 200 === 0) Q.tap('KeyE');
-        if (ps.unlocked[6] && crowd >= 6 && ps.flame > 80 && i % 100 === 0) Q.tap('KeyR');
         if (!held) { Q.down(); held = 1; } path = null; return;
       }
       if (spin >= 0) { Q.key('KeyQ', true); spin = -1; }

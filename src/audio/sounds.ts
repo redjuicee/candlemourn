@@ -240,9 +240,26 @@ const own = (x: Float32Array) => (x.byteOffset === 0 && x.byteLength === x.buffe
 /** Seconds, size in metres, brightness, seed: a stair, a hall, a tower. */
 export const ROOM_SHAPES = [[1.1, 4, 0.5, 11], [2.3, 13, 0.36, 12], [4, 26, 0.26, 13]] as const;
 
+/** How many of the jobs come first because the mix cannot be built without them: the rooms, the air, the flames, the rain. */
+export const FIRST_JOBS = 6;
 /** Everything there is to bake, as a list of small jobs, so that progress can be shown. */
 export function jobs(sr: number): Job[] {
   const list: Job[] = [];
+  // Three stone rooms for the echo.
+  ROOM_SHAPES.forEach(([s, size, dull, seed], take) => list.push(() => { const [l, r] = roomImpulse(sr, s, size, dull, seed); return { name: '@room', take, data: own(l), extra: own(r) }; }));
+  // Air moving through the building: one long strip each side, filtered live for each room.
+  list.push(() => {
+    const side = (seed: number) => { const b = new Bench(sr, 15, seed); b.noise({ a: 0.001, hold: 14.9, d: 0.1, type: 'lp', f0: 1500, gain: 0.6, flutter: 0.35, rate: 0.6 }).noise({ a: 0.001, hold: 14.9, d: 0.1, type: 'bp', f0: 210, f1: 330, f2: 220, q: 1.4, gain: 1.2, flutter: 0.7, rate: 0.5 }).noise({ a: 0.001, hold: 14.9, d: 0.1, type: 'bp', f0: 610, f1: 470, f2: 600, q: 7, gain: 0.35, flutter: 0.9, rate: 0.8 }); return own(finish(b.loop(3), sr, -24, 0.9, true)); };
+    return { name: '@air', take: 0, data: side(41), extra: side(42) };
+  });
+  // Many flames, seen as sound: a low flutter.
+  list.push(() => { const b = new Bench(sr, 9, 77); b.noise({ a: 0.001, hold: 8.9, d: 0.1, type: 'lp', f0: 330, q: 0.6, gain: 1, flutter: 0.92, rate: 11 }).crackle(0, 8.9, 26, 0.1, 1); return { name: '@flame', take: 0, data: own(finish(b.loop(1.5), sr, -24, 0.9, true)) }; });
+  // Rain on a roof, and nearer, on glass. The Late House only.
+  list.push(() => {
+    const b = new Bench(sr, 8, 91); b.noise({ a: 0.001, hold: 7.9, d: 0.1, type: 'lp', f0: 1300, q: 0.5, gain: 0.5, flutter: 0.35, rate: 3 }).noise({ a: 0.001, hold: 7.9, d: 0.1, type: 'hp', f0: 3800, gain: 0.05, flutter: 0.5, rate: 5 });
+    b.scatter(0, 7.9, 150, (t) => { const f = b.vary(1500, 0.5); b.tone({ t, a: 0.001, d: 0.02 + b.rng.next() * 0.02, f0: f, f1: f * 1.4, gain: 0.14 * b.rng.next() * b.rng.next() }); });
+    return { name: '@rain', take: 0, data: own(finish(b.loop(1.2), sr, -26, 0.9, true)) };
+  });
   SOUND_NAMES.forEach((name, i) => {
     const s: SoundSpec = SOUNDS[name];
     for (let take = 0; take < s.takes; take++) list.push(() => {
@@ -261,20 +278,5 @@ export function jobs(sr: number): Job[] {
     const b = new Bench(sr, 1.4, 900 + take); b.tone({ a: 0.002, d: 0.9, f0: take ? 104 : 82, f1: take ? 52 : 47, glide: 0.12, gain: 1 }).modes({ f: [88, 141, 197], g: [1, 0.5, 0.3], d: 0.35, gain: 0.35 }).noise({ a: 0.001, d: 0.05, type: 'lp', f0: take ? 1500 : 620, gain: take ? 0.7 : 0.4 });
     return { name: '@drum', take, data: own(finish(b.out, sr, -18)) };
   }));
-  // Three stone rooms for the echo.
-  ROOM_SHAPES.forEach(([s, size, dull, seed], take) => list.push(() => { const [l, r] = roomImpulse(sr, s, size, dull, seed); return { name: '@room', take, data: own(l), extra: own(r) }; }));
-  // Air moving through the building: one long strip each side, filtered live for each room.
-  list.push(() => {
-    const side = (seed: number) => { const b = new Bench(sr, 15, seed); b.noise({ a: 0.001, hold: 14.9, d: 0.1, type: 'lp', f0: 1500, gain: 0.6, flutter: 0.35, rate: 0.6 }).noise({ a: 0.001, hold: 14.9, d: 0.1, type: 'bp', f0: 210, f1: 330, f2: 220, q: 1.4, gain: 1.2, flutter: 0.7, rate: 0.5 }).noise({ a: 0.001, hold: 14.9, d: 0.1, type: 'bp', f0: 610, f1: 470, f2: 600, q: 7, gain: 0.35, flutter: 0.9, rate: 0.8 }); return own(finish(b.loop(3), sr, -24, 0.9, true)); };
-    return { name: '@air', take: 0, data: side(41), extra: side(42) };
-  });
-  // Many flames, seen as sound: a low flutter.
-  list.push(() => { const b = new Bench(sr, 9, 77); b.noise({ a: 0.001, hold: 8.9, d: 0.1, type: 'lp', f0: 330, q: 0.6, gain: 1, flutter: 0.92, rate: 11 }).crackle(0, 8.9, 26, 0.1, 1); return { name: '@flame', take: 0, data: own(finish(b.loop(1.5), sr, -24, 0.9, true)) }; });
-  // Rain on a roof, and nearer, on glass. The Late House only.
-  list.push(() => {
-    const b = new Bench(sr, 8, 91); b.noise({ a: 0.001, hold: 7.9, d: 0.1, type: 'lp', f0: 1300, q: 0.5, gain: 0.5, flutter: 0.35, rate: 3 }).noise({ a: 0.001, hold: 7.9, d: 0.1, type: 'hp', f0: 3800, gain: 0.05, flutter: 0.5, rate: 5 });
-    b.scatter(0, 7.9, 150, (t) => { const f = b.vary(1500, 0.5); b.tone({ t, a: 0.001, d: 0.02 + b.rng.next() * 0.02, f0: f, f1: f * 1.4, gain: 0.14 * b.rng.next() * b.rng.next() }); });
-    return { name: '@rain', take: 0, data: own(finish(b.loop(1.2), sr, -26, 0.9, true)) };
-  });
   return list;
 }

@@ -185,7 +185,7 @@ class Face {
   }
   begin(c: Chart, x: number, z: number, perMetre: number) {
     const g = this.g, W = this.el.width, H = this.el.height, m = perMetre * this.k; this.halfW = W / 2; this.halfH = H / 2; this.cx = x; this.cz = z; this.a = m * R2;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = this.shade = 1; g.clearRect(0, 0, W, H);
     const a = this.a, q = a * FLAT, s = c.s;
     g.setTransform(a / s, q / s, -a / s, q / s, this.halfW - (x - z) * a, this.halfH - (x + z) * q); g.imageSmoothingQuality = 'medium';
     g.drawImage(c.seen, 0, 0);
@@ -193,24 +193,31 @@ class Face {
   }
   sx(x: number, z: number) { return (x - this.cx - (z - this.cz)) * this.a; }
   sy(x: number, z: number) { return (x - this.cx + (z - this.cz)) * this.a * FLAT; }
-  put(m: Mark, x: number, z: number, alpha = 1, grow = 1) {
-    const p = this.marks[m], w = p.width * grow, g = this.g; g.globalAlpha = alpha; g.drawImage(p, this.halfW + this.sx(x, z) - w / 2, this.halfH + this.sy(x, z) - w / 2, w, w);
+  /** Where the next mark goes, how clear and how large. Numbers go through here because a fraction handed to a function becomes an object, and sixty of the dead have one mark each. */
+  private readonly q = new Float32Array(4);
+  put(m: Mark, x: number, z: number, alpha = 1, grow = 1) { const q = this.q; q[0] = x; q[1] = z; q[2] = alpha; q[3] = grow; this.press(this.marks[m]); }
+  private press(p: HTMLCanvasElement) {
+    const q = this.q, g = this.g, x = q[0]! - this.cx, z = q[1]! - this.cz, w = p.width * q[3]!;
+    if (q[2]! !== this.shade) { this.shade = q[2]!; g.globalAlpha = this.shade; }
+    g.drawImage(p, this.halfW + (x - z) * this.a - w / 2, this.halfH + (x + z) * this.a * FLAT - w / 2, w, w);
   }
+  /** What the canvas was last told about seeing through marks; -1 when somebody else told it. */
+  private shade = -1;
   /** At a place on the canvas, turned to point along (dx, dy). */
   turned(m: Mark, X: number, Y: number, dx: number, dy: number, alpha = 1) {
     const n = Math.sqrt(dx * dx + dy * dy); if (n < 1e-5) return; const s = dx / n, c = -dy / n, p = this.marks[m], g = this.g;
-    g.globalAlpha = alpha; g.setTransform(c, s, -s, c, this.halfW + X, this.halfH + Y); g.drawImage(p, -p.width / 2, -p.height / 2); g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = alpha; this.shade = -1; g.setTransform(c, s, -s, c, this.halfW + X, this.halfH + Y); g.drawImage(p, -p.width / 2, -p.height / 2); g.setTransform(1, 0, 0, 1, 0, 0);
   }
   /** A gate: its bars across the way, or two stubs when it stands open. */
   gate(x0: number, z0: number, x1: number, z1: number, open: boolean) {
     const g = this.g, X0 = this.halfW + this.sx(x0, z0), Y0 = this.halfH + this.sy(x0, z0), X1 = this.halfW + this.sx(x1, z1), Y1 = this.halfH + this.sy(x1, z1), e = open ? 0.22 : 0.5;
-    g.globalAlpha = 1; g.lineCap = 'round';
+    g.globalAlpha = this.shade = 1; g.lineCap = 'round';
     for (let pass = 0; pass < 2; pass++) {
       g.strokeStyle = pass ? (open ? '#a39a84' : '#ff9a62') : '#0a0807'; g.lineWidth = (pass ? 2.4 : 5) * this.k * Math.min(1.6, screen.unit); g.beginPath();
       g.moveTo(X0, Y0); g.lineTo(X0 + (X1 - X0) * e, Y0 + (Y1 - Y0) * e); g.moveTo(X1, Y1); g.lineTo(X1 + (X0 - X1) * e, Y1 + (Y0 - Y1) * e); g.stroke();
     }
   }
-  picture(p: HTMLCanvasElement, x: number, z: number, dy: number) { const g = this.g; g.globalAlpha = 1; g.drawImage(p, Math.round(this.halfW + this.sx(x, z) - p.width / 2), Math.round(this.halfH + this.sy(x, z) + dy * this.k - p.height / 2)); }
+  picture(p: HTMLCanvasElement, x: number, z: number, dy: number) { const g = this.g; g.globalAlpha = this.shade = 1; g.drawImage(p, Math.round(this.halfW + this.sx(x, z) - p.width / 2), Math.round(this.halfH + this.sy(x, z) + dy * this.k - p.height / 2)); }
   get width() { return this.el.width; }
   get height() { return this.el.height; }
 }
@@ -295,7 +302,7 @@ export class MapView {
     if (home.inside) return;
     if (home.bundle) { this.gx = home.bundle.x; this.gz = home.bundle.z; this.has = true; return; }
     let best = 1e9;
-    for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!, r = Math.hypot(l.x - x, l.z - z); if (!l.lit && r < best) { best = r; this.gx = l.x; this.gz = l.z; this.has = true; } }
+    for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!, dx = l.x - x, dz = l.z - z, r = Math.sqrt(dx * dx + dz * dz); if (!l.lit && r < best) { best = r; this.gx = l.x; this.gz = l.z; this.has = true; } }
     if (this.has) return;
     if (lv.place === 'ninth' || lv.place === 'keeping') { this.gx = d.boss.x; this.gz = d.boss.z; this.has = lv.state === 'playing'; if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) { this.gx = Transform.x[e]!; this.gz = Transform.z[e]!; } } return; }
     for (let i = 0; i < d.rooms.length; i++) if (d.rooms[i]!.place === 'ninth') { for (let j = 0; j < this.chart.names.length; j++) { const n = this.chart.names[j]!; if (n.place === 'ninth') { this.gx = n.x; this.gz = n.z; this.has = true; } } return; }
@@ -318,16 +325,15 @@ export class MapView {
     if (g.home.night !== this.nightNow) { this.nightNow = g.home.night; this.night.set(num(this.nightNow)); }
     this.chart.look(x, z);
     this.time += dt;
-    // Thirty pictures a second are plenty for a map.
-    if ((this.tick -= dt) > 0) return; this.tick = 0.03;
-    this.zoom += (this.zoomTo - this.zoom) * 0.35; this.reach += ((g.home.inside || lv.place === 'house' ? REACH_HOME : REACH) - this.reach) * 0.2;
+    // Thirty pictures a second are plenty for a map, and twenty for the small one, on which she walks less than two pixels in that time.
+    if ((this.tick -= dt) > 0) return; this.tick = this.open ? 0.03 : 0.046;
+    this.zoom += (this.zoomTo - this.zoom) * (this.open ? 0.35 : 0.48); this.reach += ((g.home.inside || lv.place === 'house' ? REACH_HOME : REACH) - this.reach) * 0.28;
     this.seek(g, x, z);
     if (settings.minimap && !this.open) this.draw(this.small, g, x, z, this.panes / 2 / this.reach, false);
     this.bigPlaces.set(this.open);
     if (this.open) this.draw(this.large, g, x, z, this.zoom * screen.unit, true);
   }
 
-  private known(x: number, z: number) { const d = this.chart.d!; return this.chart.known[Math.floor(z) * d.w + Math.floor(x)] === 1; }
   private draw(f: Face, g: Game, x: number, z: number, perMetre: number, big: boolean) {
     const lv = g.level, d = g.dungeon, home = d.home, beat = settings.reducedFlashes ? 0.5 : 0.5 + 0.5 * Math.sin(this.time * 4);
     // The house stands still and she walks about in it; everywhere else she is the middle.
@@ -346,8 +352,8 @@ export class MapView {
     for (let i = 0; i < loot.count; i++) { const e = loot.ids[i]!, r = Loot.rarity[e]!; if (r > 0) f.put(r === 2 ? 'cherished' : 'kept', Transform.x[e]!, Transform.z[e]!, 1, r === 2 ? 0.9 + 0.2 * beat : 1); }
     for (let i = 0; i < dead.count; i++) {
       const e = dead.ids[i]!, id = Model.id[e]!, ex = Transform.x[e]!, ez = Transform.z[e]!; if (id === ModelId.Osmer || Model.hidden[e] || g.world.has(e, Corpse)) continue;
-      const far = Math.hypot(ex - x, ez - z); if (far > 15 || Brain.state[e]! < S.Alert || Brain.state[e] === S.Return || !this.near(ex, ez)) continue;
-      f.put('dead', ex, ez, 0.9 * smooth(15, 9, far));
+      const dx = ex - x, dz = ez - z, far = dx * dx + dz * dz; if (far > 225 || Brain.state[e]! < S.Alert || Brain.state[e] === S.Return || !this.near(ex, ez)) continue;
+      f.put('dead', ex, ez, 0.9 * smooth(15, 9, Math.sqrt(far)));
     }
     if (home && (g.home.inside || lv.place === 'house')) for (let i = 1; i < home.people.length; i++) { const p = home.people[i]; if (p) f.put(FOLK[i]!, p.x, p.z); }
     if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) f.put('osmer', Transform.x[e]!, Transform.z[e]!); }
@@ -359,11 +365,12 @@ export class MapView {
       const X = f.sx(this.gx, this.gz), Y = f.sy(this.gx, this.gz);
       if (big) { const hx = f.width / 2 - 60, hy = f.height / 2 - 60, t = Math.max(Math.abs(X) / hx, Math.abs(Y) / hy); if (t > 1) f.turned('arrow', X / t, Y / t, X, Y); else f.put('goal', this.gx, this.gz, 1 - beat * 0.5, 0.9 + 0.3 * beat); }
       // A little way in from the rim, clear of the wax that hangs over it.
-      else { const rim = f.width / 2 * 0.84, far = Math.hypot(X, Y); if (far > rim) f.turned('arrow', (X / far) * rim * 0.86, (Y / far) * rim * 0.86, X, Y, 0.85 + 0.15 * beat); else f.put('goal', this.gx, this.gz, 1 - beat * 0.5, 0.85 + 0.3 * beat); }
+      else { const rim = f.width / 2 * 0.84, far = Math.sqrt(X * X + Y * Y); if (far > rim) f.turned('arrow', (X / far) * rim * 0.86, (Y / far) * rim * 0.86, X, Y, 0.85 + 0.15 * beat); else f.put('goal', this.gx, this.gz, 1 - beat * 0.5, 0.85 + 0.3 * beat); }
     }
   }
   /** Whether a mark's place, or the floor beside it, has been seen. Lamps and doors stand against walls. */
-  private near(x: number, z: number) { return this.known(x, z) || this.known(x + 1, z) || this.known(x - 1, z) || this.known(x, z + 1) || this.known(x, z - 1); }
+  private near(x: number, z: number) { const w = this.chart.d!.w; return this.cell(Math.floor(z) * w + Math.floor(x), w); }
+  private cell(at: number, w: number) { const k = this.chart.known; return k[at] === 1 || k[at + 1] === 1 || k[at - 1] === 1 || k[at + w] === 1 || k[at - w] === 1; }
   private words(f: Face) {
     for (let i = 0; i < this.chart.names.length; i++) {
       const n = this.chart.names[i]!; if (!this.room(n.place)) continue;

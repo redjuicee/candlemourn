@@ -63,6 +63,8 @@ export const HORSE = {
   cost: 26, cooldown: 12, contact: 0.3, total: 0.65,
   /** Comes out this far behind her and runs this far past her. */
   behind: 3, length: 14, speed: 17, width: 1.25, damage: 46, push: 9, stun: 0.45, fade: 0.35, clip: 11,
+  /** How far to one side of him it comes out, and how far ahead it is on the line he points along. */
+  beside: 1.3, meets: 5,
 } as const;
 
 export const VILLAGE = {

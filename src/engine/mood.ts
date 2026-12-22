@@ -16,8 +16,10 @@ export const LANTERN_AT_HOME = 0.3;
 const LEAN = 0.55;
 /** And a little towards the near corner, because the lower edge of the picture belongs to the candle and the skills. */
 const NEARER = 1.1;
-/** Seconds the white-gold takes to clear once she is through. */
-const CLEAR = 0.55;
+/** Seconds the glow takes to clear once she is through. */
+const CLEAR = 0.7;
+/** How warm the middle of the picture glows on the sill, and how much of the light goes out of everything meanwhile: the cut happens in the dark of the doorway, not in a white flash. */
+const GLOW = 0.075, DARK = 0.82;
 
 /** Going through a door: the wash, the cut of the camera, and the change of weather. Nothing here compiles or uploads anything. */
 export class Mood {
@@ -44,8 +46,9 @@ export class Mood {
   after(pipeline: Pipeline, sky: Sky, rig: CameraRig, calm = false) {
     const l = this.home ? HOUSE : ABBEY, w = this.wash;
     pipeline.fogTint.value.copy(l.fog); pipeline.fogDensity.value = l.density; pipeline.fogLightStrength.value = l.haze;
-    pipeline.saturation.value = l.saturation; pipeline.vignette.value = l.vignette; pipeline.exposure.value = l.exposure;
-    pipeline.wash.value = w * w * (3 - 2 * w) * (calm ? 0.25 : 0.8);
+    pipeline.saturation.value = l.saturation; pipeline.vignette.value = l.vignette;
+    const over = w * w * (3 - 2 * w);
+    pipeline.exposure.value = l.exposure * (1 - DARK * over); pipeline.wash.value = calm ? 0 : over * GLOW;
     sky.tint.value.copy(l.tint); sky.night.value *= l.night; rig.closer = l.near;
   }
 }

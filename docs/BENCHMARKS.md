@@ -35,16 +35,48 @@ node bench/passes.mjs --tier low     # what each pass of a picture costs, agains
 node bench/rough.mjs                 # missing files, a dead line, odd windows and scalings, a lost graphics card
 node bench/smoke.mjs                 # real mouse input and a resize
 DIST=/tmp/dbg node bench/alloc.mjs playOnly 600   # who allocates (or drawOnly 200); build with --minify false --outDir /tmp/dbg; FROM=name shows its callers
-node bench/tris.mjs                  # what 40 s of the heavy fight draws in a wide window, the fallen included
+node bench/tris.mjs --class all      # what 40 s of the heavy fight draws in a wide window for each hero, the fallen included, and the memory
+node bench/garbage.mjs --draw        # garbage a frame for each hero, ours alone and with three.js
+node bench/long.mjs --class ringer   # single long frames of the main thread: a fight and the rare things (lamps, chests, doors, pages), the shortest of three runs
 node bench/strip.mjs /tmp/x/hit --n 12 --every 0.03   # a strip of pictures from one run, for looking at motion
 DIST=/tmp/dbg node bench/alloc.mjs presentOnly 600   # who allocates; build with --minify false --outDir /tmp/dbg
 ```
 
-With `CHROME` the timed run has the young heap every player has, so pauses for collecting garbage count; garbage is then counted in a second browser with a large one. Without `CHROME` the browser draws on the processor and frame times are neither valid nor judged. `run.mjs` also fails above 16 KB of garbage a frame from our own code. In the game: F3 or `?debug`. URL options: `tier`, `seed`, `scene=arena`, `webgl`, `scale=0.6` (fixed render scale), `bench`, `still`.
+With `CHROME` the timed run has the young heap every player has, so pauses for collecting garbage count; garbage is then counted in a second browser with a large one. Without `CHROME` the browser draws on the processor and frame times are neither valid nor judged. `run.mjs` also fails above 16 KB of garbage a frame from our own code. three.js adds about 39 KB, 64 before `src/engine/lean.ts`. In the game: F3 or `?debug`. URL options: `tier`, `seed`, `scene=arena`, `webgl`, `scale=0.6` (fixed render scale), `bench`, `still`.
+
+## The five heroes
+
+High level, 40 s of the heavy fight, every two seconds counted, the fallen included. Software renderer, so counts only.
+
+| | Most draw calls (300) | Most triangles (1.5 M) | On average | Our garbage a frame (16 KB) |
+| --- | --- | --- | --- | --- |
+| Mourner | 91 | 0.90 M | 0.74 M | 7.6 KB |
+| Ringer | 95 | 0.79 M | 0.72 M | 7.7 KB |
+| Sexton | 98 | 0.86 M | 0.72 M | 9.0 KB |
+| Teller | 95 | 0.86 M | 0.74 M | 9.5 KB |
+| Bidder | 96 | 0.71 M | 0.65 M | 9.3 KB |
+
+GPU memory by three.js's own count, at 1920x1080 on high with all five bodies loaded: 140 MB, of which 130 are textures and targets and 10 are shapes (limit 1 GB). The browser's own picture buffers are not in it.
+
+Every visit loads all five. The four others are 1.4 of 11.4 MB, and turning them into bodies is a few hundredths of a second, so they are not worth loading later: that would make buffers and bindings in the middle of play.
+
+## Single long frames
+
+What was found that could make one, and is gone. Times on a busy four-core machine, so two to four times a laptop's.
+
+| What | When | Cost |
+| --- | --- | --- |
+| The mix, with three stone rooms for the echo (24 + 53 + 100 ms, all in one task) | in the middle of play, whenever the sounds were not baked within 4 s of the end of loading | 177 ms |
+| Reading a style for the width of a loot label, which styles the whole page | each time a keepsake with a new name fell | 11 to 20 ms |
+| Unpacking and styling the first loot label (three stand behind the loading screen now) | the first find | not measured alone |
+
+The rooms are baked first now and the mix always stands before the door opens. What is left is the browser's own: collecting old garbage from loading (13 MB of live objects), and other programs.
 
 ## Dynamic resolution
 
 Steers to 12.5 ms of GPU time. An answer from the GPU comes frames late, so each carries the scale it was measured at and one from before the last change is thrown away. Without GPU times it can only try: one step up, watched for half a second, taken back at the first late frame, and the wait before the next try doubles from 6 s to 2 minutes. In the simulated card of `test/perf/drs.test.ts`, a load that jumps from 9 to 22 ms costs at most 5 late frames with a timer and 12 without, at 60, 120 and 144 Hz, and does not fall more than 0.04 below the scale that was needed.
+
+Without GPU times a frame that is late for some other reason looks the same as one the card was too slow for. When a few in 300 (3 to 90) go on being late at the lowest scale, 300 frames at full size are counted against them. If full size is no worse it stays, and from then on only clearly more late frames than usual lower the picture. If it is worse, it is dropped after about ten frames and tried again after 30 s, a minute, two, four, at most eight. Simulated, 8 ms of work with 1 to 5 late frames in a hundred: small for 7 to 119 s of the first three minutes and never again, where it was nearly all of the time.
 
 Not known: laptops lower the graphics card's clock when it has little to do, which makes GPU times look long. Dynamic resolution may then draw smaller than it has to. Look at the scale in the first real result.
 

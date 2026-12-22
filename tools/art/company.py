@@ -10,7 +10,7 @@ from lib import rig as rg, hero_kit as kit
 from lib.rig import V, Clip, smooth, fbm, noise, norm, lerp, gait
 
 pi, sin, cos = math.pi, math.sin, math.cos
-BLACK, WHITE, STONE, EARTH, TURF, OAK, STRAW = V(.030, .032, .042), V(.68, .64, .56), V(.180, .195, .190), V(.066, .046, .032), V(.050, .085, .026), V(.105, .072, .046), V(.52, .34, .11)
+BLACK, WHITE, STONE, EARTH, TURF, OAK, STRAW = V(.022, .025, .038), V(.56, .64, .77), V(.180, .195, .190), V(.066, .046, .032), V(.050, .085, .026), V(.105, .072, .046), V(.52, .34, .11)
 
 def box(a, b, w, d, up=(0, 0, 1), taper=1., deg=30):
     """A squared timber from a to b."""
@@ -28,11 +28,11 @@ def guest():
     P.append(p.skin_top2(['hips', 'spine', 'chest', 'legL', 'legR'], np.stack([(1 - s) * (1 - up(1.02, 1.12)), up(1.02, 1.12) * (1 - up(1.18, 1.30)), up(1.18, 1.30), s * l, s * (1 - l)], 1)))
     # what is white on him: the shirt, the collar, the band on the arm, the gloves
     q = rg.grid(np.array([[(k * w, y_, z_ - abs(k) * .02) for k in (-1, 0, 1)] for y_, w, z_ in ((1.08, .012, .155), (1.30, .062, .182), (1.45, .072, .150), (1.53, .050, .085))]), deg=70); P.append(q.paint(WHITE, .8).skin2('spine', 'chest', smooth(1.1, 1.25, q.v[:, 1])))
-    P.append(rg.lathe([(.088, 1.525), (.102, 1.545), (.082, 1.590)], 9, (0, 0, -.004), deg=70).paint(WHITE, .85).skin2('chest', 'neck', .5))
+    P.append(rg.lathe([(.150, 1.508), (.128, 1.545), (.082, 1.592)], 9, (0, 0, -.004), deg=70).paint(WHITE, .85).skin2('chest', 'neck', .5))
     P.append(rg.ellipsoid((0, 1.672, .030), (.082, .118, .094), 8, 6).paint(kit.SKIN * 1.3, .7).skin('head')); hd = P[-1]; hd.shade(1 - .55 * np.exp(-((np.abs(hd.v[:, 0]) - .04) / .025) ** 2 - ((hd.v[:, 1] - 1.68) / .03) ** 2) * (hd.v[:, 2] > .08))
     hr = rg.grid(np.array([np.stack([np.sin(th[:10] * 12 / 10) * a, np.full(10, y_) + .035 * np.cos(th[:10] * 12 / 10), np.cos(th[:10] * 12 / 10) * a * 1.08 + .015], 1) for y_, a in ((1.665, .094), (1.725, .101), (1.775, .080), (1.803, .035), (1.808, .002))]), closed=True, deg=80); rg.outward(hr); P.append(hr.paint(V(.020, .018, .019), .7).edges(.5, .4).skin('head'))
     for A in kit.both([arm_(b)][0]): P.append(A)
-    band = rg.lathe([(.074, -.045), (.086, -.035), (.086, .035), (.074, .045)], 8, lerp(b.sh, b.elbow, .55), norm(b.elbow - b.sh), deg=60).paint(WHITE, .9).skin('armL'); P.append(band)
+    band = rg.lathe([(.074, -.045), (.086, -.035), (.086, .035), (.074, .045)], 8, lerp(b.sh, b.elbow, .55), norm(b.elbow - b.sh), deg=60).paint(WHITE, .9).skin('armL'); P += kit.both([band])   # on both arms, so that one shows from wherever they are seen
     P += kit.both(leg_(b)); return b, P, guest_clips, []
 
 def arm_(b):
@@ -93,7 +93,7 @@ def horse():
     for i in range(rows):
         t = Tt[i]
         for j in range(cols): a = At[j]; r = .352 + .03 * abs(a) ** 2 * .35 + .012 * cos(j * pi); z_ = lerp(-.98, .10, t); Q[i, j] = V(sin(a) * r * (1 - .12 * (t < .05)), 1.335 + cos(a) * r * (1 if abs(a) < 1.571 else 1.9) - .05 * (t < .05), z_)
-    cl = rg.sheet(Q, .012, deg=70, flip=True); cj, ci = np.round(cl.uv[:, 0] * (cols - 1)), np.round(cl.uv[:, 1] * (rows - 1)); rgc = ((cj == 0) | (cj == cols - 1) | (ci == 0) | (ci == rows - 1)) * 1.; kit.cloth(cl, BLACK * 1.5, 5, inner=.4); cl.mix(WHITE * .8, rgc * .9); P.append(cl.skin2('hips', 'spine', smooth(-.55, .05, cl.v[:, 2])))
+    cl = rg.sheet(Q, .012, deg=70, flip=True); cj, ci = np.round(cl.uv[:, 0] * (cols - 1)), np.round(cl.uv[:, 1] * (rows - 1)); rgc = ((cj == 0) | (cj == cols - 1) | (ci == 0) | (ci == rows - 1)) * 1.; kit.cloth(cl, BLACK * 1.5, 5, inner=.4); cl.mix(WHITE, np.maximum(rgc, (cj == cols // 2) | ((ci == 3) & (np.abs(cj - cols // 2) <= 2))) * .92); P.append(cl.skin2('hips', 'spine', smooth(-.55, .05, cl.v[:, 2])))
     n_ = norm(V(0, .60, .40)); yk = rg.lathe([(.255, -.05), (.300, -.035), (.300, .035), (.255, .05)], 12, (0, 1.40, .62), n_, deg=50); yk.paint(M.STEEL * .8, .35, .7).edges(1, .4); P.append(yk.skin('chest'))
     # bridle, blinkers, plume
     hd = norm(V(0, -.24, .30))

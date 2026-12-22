@@ -1,10 +1,12 @@
 // Counts what the heavy fight draws, the fallen included, in a wide window: a sample every two seconds of play.
-//   npx vite build && node bench/tris.mjs [--seconds 40] [--tier high] [--w 640 --h 320] [--dist dist]
+//   npx vite build && node bench/tris.mjs [--seconds 40] [--tier high] [--w 640 --h 320] [--class ringer|all] [--dist dist]
+// `all` plays the five heroes in turn and prints one line for each.
 import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
-const site = await serve(opt('dist', 'dist')), browser = await launch(a.includes('--webgl'));
+const site = await serve(opt('dist', 'dist')), browser = await launch(a.includes('--webgl')), who = opt('class', 'mourner'), sum = {};
 try {
-  const { page, log } = await open(browser, `${site.url}?still&bench&scene=arena&seed=1&tier=${opt('tier', 'high')}${a.includes('--webgl') ? '&webgl' : ''}`, +opt('w', 640), +opt('h', 320));
+  for (const cls of who === 'all' ? ['mourner', 'ringer', 'sexton', 'teller', 'bidder'] : who.split(',')) {
+  const { page, log } = await open(browser, `${site.url}?still&bench&scene=arena&seed=1&class=${cls}&tier=${opt('tier', 'high')}${a.includes('--webgl') ? '&webgl' : ''}`, +opt('w', 640), +opt('h', 320));
   const rows = await page.evaluate(async (seconds) => {
     const cm = window.__cm, r = cm.view.renderer, out = [];
     for (let s = 0; s < seconds; s += 2) {
@@ -18,6 +20,12 @@ try {
     }
     return out;
   }, +opt('seconds', 40));
-  console.table(rows); console.log('most', Math.max(...rows.map((r) => r.tris)), 'thousand triangles,', Math.max(...rows.map((r) => r.calls)), 'draw calls');
+  const m = await page.evaluate(() => ({ ...window.__cm.view.renderer.info.memory })), mb = (x) => +((x ?? 0) / 1048576).toFixed(0);
+  sum[cls] = { 'draw calls, most': Math.max(...rows.map((r) => r.calls)), 'thousand triangles, most': Math.max(...rows.map((r) => r.tris)), 'on average': Math.round(rows.reduce((q, r) => q + r.tris, 0) / rows.length), 'MB in all': mb(m.total), textures: mb(m.texturesSize), geometry: mb((m.attributesSize ?? 0) + (m.indexAttributesSize ?? 0)) };
+  if (process.env.SAY) console.log(m);
+  await page.close();
+  if (who === 'mourner') console.table(rows); console.log(cls, 'most', Math.max(...rows.map((r) => r.tris)), 'thousand triangles,', Math.max(...rows.map((r) => r.calls)), 'draw calls');
   if (log.length) console.log([...new Set(log)].slice(0, 8).join('\n'));
+  }
+  console.table(sum);
 } finally { await browser.close(); site.close(); }
