@@ -24,12 +24,12 @@ class Part:
     """Triangles that share a material layer. Texture coordinates are per corner so seams cost nothing here."""
 
     def __init__(self, v, f, layer='trim', uv=None, n=None, angle=50, axis=None, uvrot=0, uvoff=(0, 0), half=None,
-                 emit=0.0, soot=0.0, tint=None, wear=1.0, uvscale=1.0):
+                 emit=0.0, soot=0.0, tint=None, wear=1.0, uvscale=1.0, dye=0):
         self.v = np.asarray(v, np.float64).reshape(-1, 3)
         self.f = np.asarray(f, np.int64).reshape(-1, 3)
         self.layer, self.uv, self.n = layer, uv, n
         self.angle, self.axis, self.uvrot, self.uvoff, self.half = angle, axis, uvrot, uvoff, half
-        self.emit, self.soot, self.tint, self.wear, self.uvscale = emit, soot, tint, wear, uvscale
+        self.emit, self.soot, self.tint, self.wear, self.uvscale, self.dye = emit, soot, tint, wear, uvscale, dye
 
     def fixed(self):
         """Pins the texture coordinates now, so the grain turns with the piece from here on."""
@@ -106,7 +106,7 @@ class Piece:
             wear = np.clip(edge_wear(p.v, f, fn, fa) * p.wear, 0, 1)
             P.append(p.v[f]), NN.append(cn), UV.append(uv), W.append(wear)
             k = len(f)
-            L.append(np.full((k, 3), layer_index(p.layer), np.float32))
+            L.append(np.full((k, 3), layer_index(p.layer) + p.dye / 16, np.float32))   # see DYES in src/engine/dungeon.ts
             E.append(per_corner(p.emit, p.v, f)), S.append(per_corner(p.soot, p.v, f))
             T.append(np.full((k, 3), rnd.random() if p.tint is None else p.tint))
         P, NN, UV = np.concatenate(P), np.concatenate(NN), np.concatenate(UV)

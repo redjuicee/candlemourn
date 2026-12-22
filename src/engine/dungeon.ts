@@ -1,5 +1,5 @@
 import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, vec2, vec3, vec4 } from './tsl.ts';
+import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Game } from '../game/game.ts';
 import type { DungeonData, LightSpec } from '../world/types.ts';
 import { damp, lerp } from '../core/math.ts';
@@ -28,6 +28,8 @@ const LIGHT_LOOK: Record<LightSpec['kind'], readonly [gain: number, soft: number
 const CANDLES = /^candle/;
 /** A wick on the shelf of the hearth. */
 const CANDLE = 0.15;
+/** What cloth was dipped in: madder, bottle green, indigo, mustard, plum, bleached linen, charcoal. Kit pieces name one in the fraction of their layer number (layer + n / 16). */
+const DYES: readonly (readonly [number, number, number])[] = [[0.95, 0.17, 0.14], [0.27, 0.50, 0.32], [0.24, 0.36, 0.74], [1.25, 0.76, 0.24], [0.60, 0.26, 0.46], [1.35, 1.32, 1.25], [0.26, 0.25, 0.28]];
 /** Sky.night while the candle burns. */
 const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
@@ -68,6 +70,8 @@ export class Dungeon implements Presenter {
   /** The same for the floor, which never dissolves: without holes the card can skip what bodies and walls already hide. */
   private readonly ground: MeshStandardNodeMaterial;
   private readonly eye = uniform(new Vector3()) as N;
+  /** 1 in the Late House, where nothing tall stands between the camera and her: a lamp half gone would leave its flame in the air. */
+  private readonly home = uniform(0) as N;
   private readonly surfaces: Surfaces;
   private readonly kit: (name: string) => KitPiece;
   private readonly sky: Sky;
@@ -92,7 +96,13 @@ export class Dungeon implements Presenter {
     const st: N = uv(), extra: N = attribute('uv1', 'vec2'), paint: N = attribute('color', 'vec4');
     const layer: N = extra.x.add(0.5).floor().toInt();
     const from = (t: unknown, p: N = st): N => texture(t, p).depth(layer);
-    const rough: N = from(orm).toVar(), base: N = from(albedo).rgb;
+    // Which dye is settled per corner, so the pixels only multiply.
+    const dyed: N = varying(Fn(() => {
+      const n: N = extra.x.sub(extra.x.add(0.5).floor()).mul(16).add(0.5).floor().toVar(), c: N = vec3(1).toVar();
+      DYES.forEach((d, i) => { c.assign(select(n.equal(i + 1), vec3(...d), c)); });
+      return c;
+    })(), 'vDye');
+    const rough: N = from(orm).toVar(), base: N = from(albedo).rgb.mul(dyed);
     // Broad stains break up the repeat of the tiles, and drag damp and soot across several of them.
     const p: N = positionWorld;
     const stain: N = saturate(sin(p.x.mul(0.61).add(sin(p.z.mul(0.43)).mul(1.7))).mul(sin(p.z.mul(0.53).add(sin(p.x.mul(0.37).add(p.y)).mul(1.9)))).mul(0.5).add(0.5)).toVar();
@@ -107,7 +117,7 @@ export class Dungeon implements Presenter {
       const nearer: N = smoothstep(0.2, 1.5, p.x.sub(this.eye.x).add(p.z.sub(this.eye.z)).mul(Math.SQRT1_2)).mul(smoothstep(0.6, 1.5, p.y));
       // A wide feather with an uneven rim, so it never reads as a circle; the foot of a wall always stays.
       const rim: N = sin(p.x.mul(2.3).add(p.y.mul(1.9))).mul(sin(p.z.mul(2.1).sub(p.y.mul(1.3)))).mul(0.3);
-      return nearer.mul(smoothstep(0.9, 2.9, length(positionView.xy.sub(f.xy).mul(vec2(1, 0.85))).add(rim)).oneMinus());
+      return nearer.mul(smoothstep(0.9, 2.9, length(positionView.xy.sub(f.xy).mul(vec2(1, 0.85))).add(rim)).oneMinus()).mul(this.home.oneMinus());
     })().toVar();
     const dim: N = gone.mul(0.8).oneMinus(), fire: N = attribute('burn', 'vec2'), burn: N = vec2(max(fire.x, 0), fire.y), iron: N = saturate(extra.x.sub(5).abs().mul(4).oneMinus());
     m.colorNode = base.mul(iron.mul(0.9).add(1)).mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim);
@@ -234,7 +244,7 @@ export class Dungeon implements Presenter {
     const { level } = g, lampCount = level.lamps.length;
     const who = g.player;
     if (who >= 0) this.eye.value.set(lerp(Transform.px[who]!, Transform.x[who]!, alpha), 1, lerp(Transform.pz[who]!, Transform.z[who]!, alpha)); else this.eye.value.set(v.focusX, 1, v.focusZ);
-    this.sky.focus.value.set(v.focusX, v.focusZ);
+    this.sky.focus.value.set(v.focusX, v.focusZ); this.home.value = g.home.inside ? 1 : 0;
     for (let i = 0; i < this.lampLevel.length; i++) {
       const s = i < lampCount ? level.lamps[i]! : level.arenaLamps[i - lampCount]!;
       this.lampLevel[i] = damp(this.lampLevel[i]!, s.lit ? 1 : s.progress * 0.3, s.lit ? 4 : 7, dt);

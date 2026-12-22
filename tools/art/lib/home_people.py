@@ -92,7 +92,7 @@ def ida():
     b = rig.names
     jp = {n: rig.rest[i] for i, n in enumerate(b)}
 
-    # the head: small, tilted forward, a face like a kept apple; a bun as large as a fist and a half
+    # the head: small, tilted forward, a face like a kept apple; hair combed flat from a parting into a coil low at the back
     h = Field(.0012, 40, 3)
     c, R = V(0, 1.115, .045), rot(8)
     at = face(h, c, R, .112, old=1, nose=1.15, jaw=.92)
@@ -101,7 +101,7 @@ def ida():
         h.cone(at(s * .80, .20, .10), at(s * .40, -.05, -.75), .19 * .112, .26 * .112, 'head', .03, 3)
         h.cone(at(s * .06, -.60, .86), at(s * .20, -.62, .80), .035 * .112, .03 * .112, 'head', .004, 1, True)
     h.ell(at(0, .34, -.25), V(.80, .69, .76) * .112, 'head', R, .02, 3)
-    h.ell(at(0, .74, -.96), V(.50, .47, .46) * .112, 'head', R, .010, 3).cone(at(-.35, .62, -.62), at(.35, .62, -.62), .10 * .112, .10 * .112, 'head', .01, 3)
+    h.ell(at(0, .30, -1.02), V(.42, .40, .30) * .112, 'head', R, .006, 3)
     h.cone((0, .96, -.03), (0, 1.05, .015), .050, .048, ('neck', 'head'), .03, 0)
 
     d = Field(.003, 16, 5)                                       # the dress: a lap, a hem, two shoes under it
@@ -138,12 +138,19 @@ def ida():
     for n in 'LR':
         hs.cone(jp['fore' + n] * .35 + jp['hand' + n] * .65, jp['hand' + n], .028, .023, 'fore' + n, .01)
 
-    hair = V(.50, .47, .42)
+    hair = V(.33, .315, .30)
+    local = lambda P: (P - c) @ R / .112                         # x across, y up, z out of the face
+    def strands(P, N):                                           # the comb's lines, and the coil's
+        q = local(P); coil = q[:, 2] < -.86; on = (q[:, 2] < .30) & (q[:, 1] > -.2) | (q[:, 1] > .62)
+        turn = np.arctan2(q[:, 1] - .30, q[:, 0]); far = np.hypot(q[:, 0], q[:, 1] - .30)
+        return on * np.where(coil, .5 + .5 * np.sin(far * 34 + turn), .5 + .5 * np.sin(q[:, 0] * 30 + 1.2 * np.sin(q[:, 2] * 3))) * .75
+    def parting(P, N):
+        q = local(P); return smooth(np.abs(q[:, 0]), .055, .02) * (q[:, 1] > .5) * (q[:, 2] > -.55)
     lap = lambda P: np.where(P[:, 2] < .40, .115, .125)
     apron = lambda P, N: smooth(lap(P) - np.abs(P[:, 0]), -.012, .012) * ((N[:, 1] > .35) & (P[:, 2] > .0) | (N[:, 2] > .2) & (P[:, 2] > .30) & (P[:, 1] > .14)) * (P[:, 1] > .14)
     edge = lambda P: .625 + .06 * np.abs(P[:, 0]) / .2 - .045 * smooth(-P[:, 2], .02, .20)       # the shawl's hem, lower at the back
     band = lambda a, c: (lambda P, N: smooth(P[:, 1] - edge(P), a - .008, a + .002) * (1 - smooth(P[:, 1] - edge(P), c - .002, c + .008)) * (P[:, 1] < .95))
-    ms = [mesh_field(h, 1500, b, alive([(SKIN_OLD, .55), (INK, .25), (V(.30, .10, .08), .6), (hair, .7)], 3), .0068, .012, (0, 1, 2, 3), .004, .7),
+    ms = [mesh_field(h, 1700, b, painted(alive([(SKIN_OLD, .55), (INK, .25), (V(.30, .10, .08), .6), (hair, .7)], 3), (strands, hair * .42), (parting, SKIN_OLD * .7)), .0068, .012, (0, 1, 2, 3), .004, .7),
           mesh_field(d, 1700, b, painted(alive([(BOTTLE * 1.1, .85), (INK * 1.6, .5)], 4), (apron, WOOL * .95)), .011, .025, (0, 1), .006),
           mesh_field(s_, 2300, b, painted(alive([(MADDER * 1.15, .92), (WOOL, .92), (BRASS, .35)], 5), (band(-.2, .038), WOOL * .85), (band(.075, .105), MUSTARD * .9)), .010, .03, (0, 1, 2), .005),
           mesh_field(hs, 640, b, alive([(SKIN_OLD, .6)], 6), .0062, .012, (0,))]
