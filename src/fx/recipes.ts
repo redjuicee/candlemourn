@@ -9,6 +9,8 @@ export const spark: Spec = { kind: P.Spark, color: EMBER, life: 0.42, size: 0.02
 export const hotSpark: Spec = { ...spark, color: FLAME_HOT, life: 0.55, size: 0.03, end: 0.01, stretch: 0.045 };
 export const ironSpark: Spec = { ...spark, color: [3.2, 2.5, 1.7], life: 0.3, drag: 3.5, stretch: 0.03 };
 export const ember: Spec = { kind: P.Glow, color: gain(EMBER, 1.5), life: 1.5, size: 0.05, end: 0.02, gravity: -0.9, drag: 1.6, wobble: 0.5, vary: 0.5 };
+/** Goes straight up, slowly, and takes its time. */
+export const goodnight: Spec = { ...ember, life: 2.1, size: 0.06, gravity: -1.7, drag: 1.1, wobble: 0.22 };
 export const emberFall: Spec = { ...ember, life: 1.1, gravity: 3.2, wobble: 0.25 };
 export const fire: Spec = { kind: P.Fire, color: FLAME, life: 0.5, size: 0.22, end: 0.42, gravity: -3.2, drag: 3, spin: 2, cover: 0.35, vary: 0.35 };
 export const fireSmall: Spec = { ...fire, life: 0.38, size: 0.15, end: 0.27, cover: 0.25 };

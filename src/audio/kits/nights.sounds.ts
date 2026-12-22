@@ -17,6 +17,10 @@ const china = (b: Bench, t: number, gain: number) => { const f = 1100 + b.rng.ne
 
 /** More nights (docs/NIGHTS.md): dishes, kindnesses, the well-remembered, stubs of candle. */
 export const NIGHTS_SOUNDS = {
+  /** Many at once: a big bell touched, not rung, by somebody who does not want to wake anyone. Played slower the more there were. */
+  manyBell: { len: 3.4, takes: 1, loud: -24, prio: 7, room: 0.7, make(b) { b.modes({ f: [98, 196, 233, 294, 392, 523], g: [1, 0.8, 0.45, 0.3, 0.25, 0.08], d: [3.2, 2.2, 1.7, 1.2, 0.8, 0.4], gain: 0.5, a: 0.008, spread: 0.002 }); } },
+  /** The great skill can be used again: a wick takes, and two notes come with it. */
+  greatReady: { len: 1.1, takes: 1, loud: -29, prio: 5, room: 0.3, make(b) { wick(b, 0, 0.5); glow(b, 0.03, [69, 76], 0.05, 0.85, 0.2, 0.09); } },
   // ---------------------------------------------------------------- dishes
   /** Three dishes put down one after the other, and their ends of candle catch. */
   kindSet: { len: 1.5, takes: 2, loud: -23, prio: 6, room: 0.4, make(b) { for (let i = 0; i < 3; i++) { const t = 0.02 + i * 0.17; pewter(b, t, 0.9); wick(b, t + 0.12, 0.55); } glow(b, 0.25, [74, 78, 81], 0.12, 0.9, 0.05, 0.17); } },

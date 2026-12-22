@@ -1,10 +1,12 @@
-import type { Game } from '../game/game.ts';
+import { Button, type Game } from '../game/game.ts';
+import { NEARLY } from '../engine/moments.ts';
 import { mul } from '../game/player/boons.ts';
 import { Fighter, Health, Status } from '../game/components.ts';
 import { CHRISM, OPENS_AT } from '../game/data/skills.ts';
 import { Bar, SkillId } from '../game/ids.ts';
 import { kitFor } from '../game/player/kits/index.ts';
 import { CLASSES, keeperOf, SKILL_PICTURES, SKILLS, UI, type SkillText } from '../game/text.ts';
+import { wordFor } from '../game/words/moments.ts';
 import { Candle } from './candle.ts';
 import { Flag, Scale, TURN, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
 import { BOSS_PINS } from './look/sizes.ts';
@@ -12,6 +14,7 @@ import { hang, setPiece } from './look/smithy.ts';
 import { HUD_WORDS as WORDS } from './say.ts';
 import { skillPicture } from './atlas.ts';
 import { FACTS } from './kits/index.ts';
+import { settings } from './settings.ts';
 import { pointerOver } from './shell.ts';
 
 /** One place on the bar: the skill that lies on it, its key, and its picture and words. */
@@ -45,7 +48,7 @@ class Tile {
   private readonly spec: TileSpec;
   private readonly sweep = new Sweep(); private readonly left: Txt; private readonly cost: Txt; private readonly oil: Scale | null = null;
   private readonly cooling: Flag; private readonly poor: Flag; private readonly locked: Flag;
-  private readonly shake: Animation; private readonly glint: Animation; private readonly open: Animation;
+  private readonly shake: Animation; private readonly glint: Animation; private readonly swell: Animation; private readonly open: Animation;
   private readonly pips: Flag[] = []; private readonly pipEls: HTMLElement[] = [];
   private wasCooling = false; private wasLocked = -1;
 
@@ -71,7 +74,9 @@ class Tile {
     this.left = new Txt(left); this.cost = new Txt(cost);
     this.cooling = new Flag(this.el, 'cooling'); this.poor = new Flag(this.el, 'poor'); this.locked = new Flag(this.el, 'locked');
     this.shake = ready(niche, [{ transform: 'none' }, { transform: 'translateX(-.5rem)' }, { transform: 'translateX(.45rem)' }, { transform: 'translateX(-.3rem)' }, { transform: 'translateX(.15rem)' }, { transform: 'none' }], { duration: 260 });
-    this.glint = ready(glint, [{ opacity: 0.95, transform: 'translateY(70%)' }, { opacity: 0, transform: 'translateY(-70%)' }], { duration: 460, easing: 'ease-out' });
+    this.glint = ready(glint, [{ opacity: 0, transform: 'translateY(45%)' }, { opacity: 0.85, transform: 'none', offset: 0.3 }, { opacity: 0, transform: 'translateY(-45%)' }], { duration: 560, easing: 'ease-out' });
+    // The great one swells a little as well.
+    this.swell = ready(niche, [{ transform: 'none' }, { transform: 'scale(1.09)', offset: 0.3 }, { transform: 'none' }], { duration: 620, easing: 'ease-in-out' });
     this.open = ready(this.el, [{ opacity: 0.2, transform: 'translateY(-2.4rem) scale(1.3)' }, { opacity: 1, transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
 
@@ -87,7 +92,7 @@ class Tile {
     if (steps) for (let i = 0; i < this.pips.length; i++) { this.pips[i]!.set(i < ps.stepCharges); this.pipEls[i]!.hidden = i >= ps.stepChargesMax; }
     // A skill with charges is only shut while there are none.
     const cooling = cd > 0.02 && (!steps || ps.stepCharges === 0);
-    if (this.wasCooling && !cooling) replay(this.glint);
+    if (this.wasCooling && !cooling) { replay(this.glint); if (this.spec.at === Bar.R && !settings.reducedFlashes) replay(this.swell); }
     this.wasCooling = cooling;
     this.cooling.set(cooling);
     this.sweep.set(max > 0 ? 1 - cd / max : 0, cooling);
@@ -157,8 +162,10 @@ class Vital {
   }
 }
 const HEART = '<svg viewBox="0 0 20 22"><path fill="currentColor" d="M5 7.500c0-1.800 10-1.800 10 0V20c0 2-10 2-10 0z"/><path fill="currentColor" d="M10 0c2.600 2.600 2.600 5 0 5.400C7.400 5 7.400 2.600 10 0z"/></svg>';
-/** Health below this share is danger, and below the second a cry. */
-const LOW = 0.35, LAST = 0.18;
+/** Below this share the bar itself is alarmed. The edges of the picture only close in below NEARLY, with her heart. */
+const LOW = 0.35;
+/** Seconds a held button must have had no Flame for its skill before that is shown. */
+const DRY = 0.3;
 
 export class Hud {
   readonly el: HTMLElement;
@@ -167,9 +174,9 @@ export class Hud {
   private readonly candle = new Candle({ width: 44, wax: 82, flame: 50, pan: true, pins: true });
   private readonly health = new Vital('health', true, HEART); private readonly fire = new Vital('fire', false, FLAME);
   private readonly level: Txt; private readonly xp: Scale; private readonly tip: HTMLElement;
-  private readonly low: Flag; private readonly last: Flag; private readonly lowHud: Flag; private readonly dim: Flag; private readonly edge: HTMLElement; private readonly hurtEdge: Animation;
+  private readonly low: Flag; private readonly crowd: Txt; private readonly said: Animation; private readonly lowHud: Flag; private readonly dim: Flag; private readonly edge: HTMLElement; private readonly hurtEdge: Animation;
   private readonly levelUp: Animation; private readonly pennies: Txt; private readonly pay: Animation; private readonly ails: Ails;
-  private hurt = 0; private g: Game | null = null; private purse = -1; private owed = 0; private tipAt = -1;
+  private hurt = 0; private g: Game | null = null; private purse = -1; private owed = 0; private dry = 0; private tipAt = -1;
   /** Settles when the ironwork is there. */
   painted: Promise<unknown> = Promise.resolve();
 
@@ -192,10 +199,12 @@ export class Hud {
     this.el.addEventListener('pointerover', () => pointerOver(2, true)); this.el.addEventListener('pointerleave', () => pointerOver(2, false));
     this.edge = h('div', 'edge');
     const hurt = h('div', 'edge hurt');
-    root.append(this.edge, hurt, this.el);
+    const crowd = h('p', 'crowd'); this.crowd = new Txt(crowd);
+    root.append(this.edge, hurt, this.el); this.el.append(crowd);
+    this.said = ready(crowd, [{ opacity: 0 }, { opacity: 1, offset: 0.12, easing: 'linear' }, { opacity: 1, offset: 0.72 }, { opacity: 0 }], { duration: 3400 });
     this.ails = new Ails(this.el);
     this.level = new Txt(level); this.xp = new Scale(xp, 'x'); this.pennies = new Txt(pennies);
-    this.low = new Flag(this.edge, 'low'); this.last = new Flag(this.edge, 'last'); this.lowHud = new Flag(this.el, 'low'); this.dim = new Flag(this.el, 'dim');
+    this.low = new Flag(this.edge, 'low'); this.lowHud = new Flag(this.el, 'low'); this.dim = new Flag(this.el, 'dim');
     this.hurtEdge = ready(hurt, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
     this.levelUp = ready(seal, [{ opacity: 1, transform: 'scale(1.9)' }, { opacity: 1, transform: 'none' }], { duration: 1400, easing: 'cubic-bezier(.2,.8,.2,1)' });
     this.pay = ready(purse, [{ transform: 'translateY(-.5rem) scale(1.12)' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
@@ -210,6 +219,8 @@ export class Hud {
 
   denied(skill: number) { this.byId[skill]?.deny(); const g = this.g; if (g && skill !== SkillId.Chrism && g.ps.unlocked[skill] && g.ps.flame + 0.01 < g.ps.cost[skill]!) this.fire.refuse(); }
   hit(share: number, gentle: boolean) { this.hurt = Math.min(1, 0.4 + share * 3); if (!gentle) replay(this.hurtEdge, Math.max(0, 200 - share * 1000)); }
+  /** Many went at once. Fewer than eight need no word. */
+  many(n: number, turn: number) { const s = wordFor(n, turn); if (s === '') return; this.crowd.set(s); replay(this.said); }
   levelled() { replay(this.levelUp); }
 
   frame(g: Game, dt: number) {
@@ -219,7 +230,7 @@ export class Hud {
     this.candle.draw(dt, hp / max, ps.dead ? 0 : burn, this.hurt);
     this.hurt = 0;
     this.health.frame(Math.ceil(hp), max, dt); this.fire.frame(Math.floor(ps.flame), Math.max(1, ps.flameMax), dt);
-    const low = hp / max < LOW && !ps.dead; this.low.set(low); this.last.set(hp / max < LAST && !ps.dead); this.lowHud.set(low); this.dim.set(burn < 0.16);
+    const low = hp / max < LOW && !ps.dead; this.low.set(hp / max < NEARLY && !ps.dead && p >= 0); this.lowHud.set(low); this.dim.set(burn < 0.16);
     this.level.set(num(ps.level));
     const x = ps.xpNext > 0 ? Math.min(1, ps.xp / ps.xpNext) : 1, at = Math.round(x * 400); this.xp.set(x);
     if (at !== this.tipAt) { this.tipAt = at; this.tip.style.transform = TIP[at]!; }
@@ -227,6 +238,9 @@ export class Hud {
     if (this.purse < 0 || ps.pennies < this.purse) { this.purse = ps.pennies; this.pennies.set(num(ps.pennies)); }
     else if (this.purse < ps.pennies && (this.owed += dt) > 0.05) { if (this.owed > 0.2) replay(this.pay); this.owed = 0; this.purse += Math.max(1, Math.ceil((ps.pennies - this.purse) / 6)); this.pennies.set(num(this.purse)); }
     this.ails.frame(g);
+    // A held right button that has run dry: the Flame trembles once, for the simulation only answers a press.
+    const right = kitFor(ps.cls).bar[Bar.Second]!, short = (g.input.held & Button.Second) !== 0 && !ps.dead && !g.home.inside && ps.unlocked[right] === 1 && ps.flame < ps.cost[right]!;
+    if (!short) this.dry = 0; else if (this.dry < DRY && (this.dry += dt) >= DRY) this.fire.refuse();
     for (let i = 0; i < this.tiles.length; i++) this.tiles[i]!.frame(g);
   }
 }

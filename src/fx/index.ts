@@ -2,6 +2,7 @@ import { MAX_ENTITIES, type Query } from '../core/ecs.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
 import { damp, lerp, lerpAngle, saturate, smooth, TAU } from '../core/math.ts';
 import { LightFlag } from '../engine/lights.ts';
+import { moments } from '../engine/moments.ts';
 import type { Presenter, View } from '../engine/view.ts';
 import { Anim, Corpse, Fighter, Health, Loot, Model, Projectile, Status, Transform, Zone } from '../game/components.ts';
 import type { Game } from '../game/game.ts';
@@ -902,6 +903,9 @@ export class Fx implements Presenter {
     while (this.airOwed[0]! >= 1) { this.airOwed[0] = this.airOwed[0]! - 1; this.parts.spawn(R.airDust, v.focusX + spread(9), 0.3 + rnd() * 2.6, v.focusZ + spread(9), spread(0.12), spread(0.05), spread(0.12)); }
   }
 
+  /** Many at once: from each of them a small ring of embers goes up. */
+  private goodnight(x: number, y: number, z: number) { this.parts.ring(R.goodnight, 12, x, y + 0.25, z, 0.55, 0.35, 1.5, 1, 0.1 + rnd() * 0.15); }
+
   dt = 0;
   frame(v: View, g: Game, alpha: number, dt: number) {
     this.dt = Math.min(dt, 0.1);
@@ -911,6 +915,7 @@ export class Fx implements Presenter {
     parts.begin(this.dt); decals.begin(t); this.over.begin(t); arcs.begin(t); solids.begin(t); numbers.begin(t); lights.step(this.dt);
     this.room(g);
     this.events(v, g);
+    for (let i = 0; i < moments.fell; i++) this.goodnight(moments.x[i]!, moments.y[i]!, moments.z[i]!);
     arcs.follow(g.world, alpha);
     this.showMarks(g);
     this.showZones(g);

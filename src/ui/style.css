@@ -182,10 +182,11 @@ i, em { font-style: normal; }
 .legend span { display: flex; align-items: center; gap: .8rem; }
 
 /* Soot creeping in from the edges when the wax is low. */
-.edge { inset: 0; opacity: 0; transition: opacity .5s; background: radial-gradient(76% 78% at 50% 48%, transparent 58%, rgba(150,24,8,.34) 78%, rgba(120,14,4,.72) 100%); }
-.edge.low { opacity: 1; animation: ebb 1.5s ease-in-out infinite; }
-.edge.last { animation-duration: .85s; }
+.edge { inset: 0; opacity: 0; background: radial-gradient(74% 76% at 50% 48%, transparent 50%, rgba(4,4,7,.5) 74%, rgba(2,2,4,.9) 100%); }
+/* Two knocks and a rest, as long as BEAT in engine/moments.ts, which the sound keeps to as well. Over the moment she is mended. */
+.edge.low { opacity: .8; animation: heart 1.25s linear infinite; }
 .edge.hurt { transition: none; background: radial-gradient(75% 75% at 50% 48%, transparent 62%, rgba(150,40,12,.5)); }
+@keyframes heart { 0% { opacity: .78; } 7% { opacity: 1; } 15% { opacity: .84; } 23% { opacity: .96; } 60%, 100% { opacity: .72; } }
 @keyframes ebb { 50% { opacity: .4; } }
 .calm .edge.low { animation: none; opacity: .7; }
 
@@ -275,6 +276,7 @@ i, em { font-style: normal; }
 .speech p { display: inline-block; padding: 1rem 7rem 1.2rem; font-size: 2.6rem; font-style: italic; color: #fbeed0; background: radial-gradient(50% 50% at 50% 50%, rgba(5,4,3,.78), rgba(5,4,3,.45) 60%, transparent); text-shadow: 0 0 .6rem #000, 0 .1rem .2rem #000; }
 
 /* Centred by margins: the build folds `translate` into `transform`, and this one moves. */
+.crowd { left: auto; right: calc(50% + var(--hu) * 8.75); bottom: calc(var(--hu) * 19.6 + .6rem); margin: 0; width: max-content; max-width: 46vw; font-size: 2.1rem; font-style: italic; color: var(--tallow); text-shadow: 0 0 .8rem #000, 0 0 .3rem #000, 0 .1rem .2rem #000; pointer-events: none; }
 .hint { left: 0; right: 0; width: max-content; margin: 0 auto; bottom: calc(var(--hu) * 19.6 + 1.4rem); display: flex; align-items: center; gap: 1rem; max-width: min(80rem, 96vw); padding: .6rem 1.8rem .7rem; font-size: 1.9rem; color: var(--bone); text-shadow: var(--over); background: linear-gradient(90deg, transparent, rgba(8,6,5,.9) 14% 86%, transparent), linear-gradient(90deg, transparent, var(--tallow) 30% 70%, transparent) top / 100% .1rem no-repeat, linear-gradient(90deg, transparent, var(--tallow) 30% 70%, transparent) bottom / 100% .1rem no-repeat; padding: .8rem 5rem .9rem; opacity: 0; visibility: hidden; transform: translateY(.8rem); transition: opacity .3s, transform .3s, visibility 0s .3s; }
 .hint.on { opacity: 1; visibility: visible; transform: none; transition: opacity .3s, transform .3s; }
 .hint kbd { display: none; }
