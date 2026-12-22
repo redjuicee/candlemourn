@@ -22,7 +22,8 @@ import { hasTrait, landed, setPuddle, strike } from '../enemies/strikes.ts';
 import { enter, her, isTallowed, Mind, S } from '../enemies/mind.ts';
 import { isBig, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
-import { Clip, ModelId, Rarity, Side, SkillId, TelegraphShape } from '../ids.ts';
+import { AreaId, Clip, ModelId, Rarity, Side, SkillId, TelegraphShape, WEIR_DEAD, roleOf } from '../ids.ts';
+import { TRAIT_COUNTS } from '../data/deeds.ts';
 import { count, earn } from '../register.ts';
 import { fighters } from '../spatial.ts';
 import { dropLoot, levelOf } from './loot.ts';
@@ -33,10 +34,12 @@ import { pay } from './trade.ts';
 /** pack: index into DungeonData.packs, or -1 for the one that gets up when the third lamp catches. at: which of its spawns. bit: its place in Tonight.led. */
 export interface Leader { pack: number; at: number; trait: number; trait2: number; bit: number }
 
-/** What does not suit a kind: a dog never stands near you, a Chandler never comes close. */
+/** What does not suit a kind: a dog never stands near you, a Chandler never comes close, nor does an Eelwife, and a Lockman has a hook of his own to fetch her with. */
 const NOT_FOR: Partial<Record<number, readonly number[]>> = {
   [ModelId.Wickhound]: [Trait.cold, Trait.backDoor, Trait.letGo, Trait.lookedAfter, Trait.knewAll],
   [ModelId.Chandler]: [Trait.backDoor, Trait.letGo],
+  [ModelId.Eelwife]: [Trait.backDoor, Trait.letGo],
+  [ModelId.Lockman]: [Trait.letGo],
 };
 export const suits = (model: number, trait: number) => !(NOT_FOR[model] ?? []).includes(trait);
 /** For the first one anybody meets. */
@@ -64,7 +67,7 @@ export function leadersFor(g: Game): Leader[] {
   if (howMany(g) === 1) return packs.some((k) => k.wave >= 0) ? [{ pack: -1, at: 0, trait: EASY[rng.int(0, EASY.length)]!, trait2: 0, bit: 0 }] : [];
   if (packs.some((k) => k.wave >= 0)) add(-1, 0, ModelId.TallowedA);
   // The rest are spread over the halls and the yard between them, never on the first stair or the last.
-  const quiet = ['stair', 'ninth', 'keeping', 'house'], able = shuffle(rng, packs.filter((k) => k.wave < 0 && k.count >= 3 && !quiet.includes(rooms[k.room]!.place)));
+  const able = shuffle(rng, packs.filter((k) => k.wave < 0 && k.count >= 3 && ['start', 'way', 'keep', 'house'].includes(roleOf(rooms[k.room]!.place)) === false));
   able.sort((a, b) => a.minLamps - b.minLamps);
   let last = '';
   while (out.length < howMany(g) && able.length) {
@@ -261,7 +264,7 @@ function apart(g: Game, e: number, k: number) {
 
 /** Everybody within hearing turns round, and a few who had stopped listening get up out of the wax beside it. */
 function come(g: Game, e: number) {
-  const C = T.knewAll, x = Transform.x[e]!, z = Transform.z[e]!, kind = isTallowed(Brain.kind[e]!) ? Brain.kind[e]! : ModelId.TallowedA;
+  const C = T.knewAll, x = Transform.x[e]!, z = Transform.z[e]!, kind = isTallowed(Brain.kind[e]!) ? Brain.kind[e]! : g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Drowned : ModelId.TallowedA;
   for (let i = 0; i < brains.count; i++) {
     const o = brains.ids[i]!, dx = Transform.x[o]! - x, dz = Transform.z[o]! - z;
     if (Brain.state[o]! < S.Alert && dx * dx + dz * dz < C.hears * C.hears) wake(g, o, 0.1 + Math.sqrt(dx * dx + dz * dz) * 0.05);
@@ -299,7 +302,7 @@ function finished(g: Game, e: number) {
   if (!lastOf(g, e) || bit < 0 || tonight.led & (1 << bit)) return;
   // Once a night, however often the page is opened again.
   tonight.led |= 1 << bit; g.home.saveVersion++;
-  count(g, 'remembered'); earn(g, YEARS.remembered);
+  count(g, 'remembered'); count(g, TRAIT_COUNTS[Elite.trait[e]!]!); if (Elite.trait2[e]) count(g, TRAIT_COUNTS[Elite.trait2[e]!]!); earn(g, YEARS.remembered);
   pay(g, REMEMBERED.pennies + REMEMBERED.penniesMore * growth(g.home.night), x, z);
   dropLoot(g, x, z, levelOf(g), g.rng.chance(REMEMBERED.cherished) ? Rarity.Cherished : Rarity.Kept);
 }

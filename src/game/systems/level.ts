@@ -5,11 +5,12 @@ import type { PackSpec, PointSpec, SpawnSpec } from '../../world/types.ts';
 import { play } from '../anim.ts';
 import { Brain, Corpse, Elite, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { CONDITIONS_DO, ENEMIES } from '../data/enemies.ts';
-import { Mind, S } from '../enemies/mind.ts';
+import { isTallowed, Mind, S } from '../enemies/mind.ts';
 import { isBig, lampsMend, packSize, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
-import { Clip, ModelId, Rarity, Side, SkillId, type Place } from '../ids.ts';
+import { AreaId, Clip, MODEL_FILES, ModelId, Rarity, Side, SkillId, WEIR_DEAD, roleOf, type Place } from '../ids.ts';
 import { fighters } from '../spatial.ts';
+import { drain } from '../water.ts';
 import { crown, lastOf, leadersFor, packOf, type Leader } from './elites.ts';
 import { onLevelFloor } from './movement.ts';
 import { dealFinished, related, type FinishedKind } from '../text.ts';
@@ -17,7 +18,8 @@ import { dealFinished, related, type FinishedKind } from '../text.ts';
 /** What the level needs from the people who own the dead and the loot. */
 export interface LevelHooks {
   spawnEnemy(g: Game, model: number, x: number, z: number, rot: number, pack: number, pose: SpawnSpec['pose'], level: number, clip?: string, pace?: number): number;
-  spawnOsmer(g: Game, x: number, z: number): number;
+  /** Whoever keeps the candle of tonight's place. */
+  spawnBoss(g: Game, x: number, z: number): number;
   dropLoot(g: Game, x: number, z: number, level: number, minRarity: number): number;
   /** Tells a pack that the player is there, `delay` seconds from now. Without it a room only wakes by itself. */
   wakePack?(g: Game, pack: number, x: number, z: number, delay: number): void;
@@ -47,7 +49,7 @@ export const LEVEL = {
 } as const;
 /** Bodies that may be waiting to get up once more. */
 const AGAIN = 160;
-const KIND: readonly (FinishedKind | null)[] = [null, 'tallowed', 'tallowed', 'hound', 'chandler', 'tollman', null];
+const KIND: readonly (FinishedKind | null)[] = MODEL_FILES.map((_, id) => { switch (id) { case ModelId.TallowedA: case ModelId.TallowedB: return 'tallowed'; case ModelId.Wickhound: return 'hound'; case ModelId.Chandler: return 'chandler'; case ModelId.Tollman: return 'tollman'; case ModelId.Drowned: return 'drowned'; case ModelId.Eelwife: return 'eelwife'; case ModelId.Lockman: return 'lockman'; default: return null; } });
 
 export function createLevelSystem(hooks: LevelHooks): System {
   let events: EventReader, packs: PackSpec[] = [], decks: Record<FinishedKind, number[]>;
@@ -55,7 +57,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   let cursor = new Int16Array(0), quota = new Int16Array(0);
   /** Lamp whose hush is running out per lamp, as the time to wake its room; 0 when there is none. */
   const wakeAt = new Float64Array(3);
-  const deck: Record<FinishedKind, number> = { tallowed: 0, hound: 0, chandler: 0, tollman: 0 };
+  const deck: Record<FinishedKind, number> = { tallowed: 0, hound: 0, chandler: 0, tollman: 0, drowned: 0, eelwife: 0, lockman: 0 };
   const forming = new Int32Array(96); let formed = 0;
   let placeIn: Place = 'stair', placeFor = 0, namedAt = 0, unnamed = 0, nextName = 0, wantRespawn = false, chrismTaken = false, sealed = false, lastLamp = -1, mended = 0;
   let peaceful = false;
@@ -80,7 +82,9 @@ export function createLevelSystem(hooks: LevelHooks): System {
       if (g.run.depth > 0) g.ps.flame = g.ps.flameMax;
       const rng = new Rng(d.seed ^ 0x5a110);
       decks = dealFinished(() => rng.next());
-      deck.tallowed = deck.hound = deck.chandler = deck.tollman = 0;
+      // The river took people from the village like everybody else: when its own are all named, theirs are.
+      if (d.area === AreaId.Weir) decks.drowned.push(...decks.tallowed);
+      for (const k in deck) deck[k as FinishedKind] = 0;
       wakeAt.fill(0); formed = 0; placeIn = d.start.place; placeFor = 0; namedAt = -10; unnamed = 0; nextName = 0; wantRespawn = false; chrismTaken = false; sealed = false; lastLamp = -1; mended = 0;
       g.commands.respawn = () => { wantRespawn = true; };
       for (let i = 0; i < d.gates.length; i++) if (d.gates[i]!.lamps <= 0) { g.level.gatesOpen[i] = 1; g.nav.setGate(i, true); }
@@ -88,7 +92,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
     step(g, dt) {
       const { level, ps } = g, p = g.player;
       listen(g);
-      form(g, dt); standUp(g);
+      form(g, dt); standUp(g); drain(g, dt);
       if (p < 0) return;
       if (wantRespawn) { wantRespawn = false; if (ps.dead && !g.run.over) respawn(g); }
       // He fell while she was out. It is over, and she is needed: she gets up where she lies.
@@ -125,8 +129,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
       level.kills++; unnamed++;
       // Somebody who is remembered twice over has a name of their own, and it is always said, once both halves are gone.
       if (known >= 0) { if (lastOf(g, a[i]!) && !level.finished.includes(known)) { level.finished.push(known); namedAt = g.time; unnamed = 0; } continue; }
-      // The first one always, so that the player learns what the lines are; a Tollman always, because he is somebody.
-      if (level.finished.length > 0 && kind !== 'tollman' && (g.time - namedAt < LEVEL.namePause || unnamed < nextName)) continue;
+      // The first one always, so that the player learns what the lines are; a big one always, because he is somebody.
+      if (level.finished.length > 0 && !isBig(c[i]!) && (g.time - namedAt < LEVEL.namePause || unnamed < nextName)) continue;
       const pile = decks[kind], at = deck[kind];
       if (at >= pile.length) continue;
       // Family and friends turn up in the same night, but not one straight after the other.
@@ -192,10 +196,10 @@ export function createLevelSystem(hooks: LevelHooks): System {
   }
   /** Who comes tonight in the place of `model`: the notice may turn one into another, or into nobody (-1). */
   function tonight(g: Game, model: number, pack: number, at: number): number {
-    const D = CONDITIONS_DO.dogs, small = model === ModelId.TallowedA || model === ModelId.TallowedB, n = packs[pack]!.count;
+    const D = CONDITIONS_DO.dogs, small = isTallowed(model), n = packs[pack]!.count;
     if (small && n > 1 && under(g, 'dogs')) { const r = g.rng.next(); return r < D.turned ? ModelId.Wickhound : r < D.turned + D.gone ? -1 : model; }
     // The one in front of the pack, or the next when somebody else leads it.
-    if (n >= CONDITIONS_DO.outing.from && hasBig[pack] === 0 && at === (leads[pack]! >= 0 && leaders[leads[pack]!]!.at === 0 ? 1 : 0) && under(g, 'outing')) return ModelId.Tollman;
+    if (n >= CONDITIONS_DO.outing.from && hasBig[pack] === 0 && at === (leads[pack]! >= 0 && leaders[leads[pack]!]!.at === 0 ? 1 : 0) && under(g, 'outing')) return g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Lockman : ModelId.Tollman;
     return model;
   }
   /** Gives one of a pack its trait and its name. The names come from the far end of the night's pile, so nobody is read out twice. */
@@ -266,7 +270,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   function thirdHall(pack: number) {
     const i = leaders.findIndex((l) => l.pack < 0), k = packs[pack]!; // alloc-ok: once a night
     if (i < 0) return;
-    for (let n = 0; n < k.count; n++) { const m = models[k.first + n]!; if (m === ModelId.TallowedA || m === ModelId.TallowedB) { leaders[i]!.at = n; leads[pack] = i; return; } }
+    for (let n = 0; n < k.count; n++) { const m = models[k.first + n]!; if (isTallowed(m)) { leaders[i]!.at = n; leads[pack] = i; return; } }
     leaders[i]!.at = 0; leads[pack] = i;
   }
   /** Gives back up to `n` health and says how much it was. */
@@ -329,11 +333,11 @@ export function createLevelSystem(hooks: LevelHooks): System {
   }
   function loot(g: Game, c: PointSpec, dx: number, dz: number, lv: number, min: number) { g.nav.nearestFree(c.x + dx, c.z + dz, 0.3, out); hooks.dropLoot(g, out[0]!, out[1]!, lv, min); }
 
-  /** Osmer is there from the moment the last stair is in sight, and the door shuts once the player is well inside. */
+  /** Whoever keeps the candle is there from the moment the last stair is in sight, and the door shuts once the player is well inside. */
   function last(g: Game, x: number, z: number) {
     const { level, dungeon: d } = g;
-    if (level.boss === 0 && (level.place === 'ninth' || level.place === 'keeping')) { const e = hooks.spawnOsmer(g, d.boss.x, d.boss.z); if (e >= 0) level.boss = g.world.ref(e); }
-    if (sealed || level.place !== 'keeping' || g.world.deref(level.boss) < 0) return;
+    if (level.boss === 0 && (roleOf(level.place) === 'way' || roleOf(level.place) === 'keep')) { const e = hooks.spawnBoss(g, d.boss.x, d.boss.z); if (e >= 0) level.boss = g.world.ref(e); }
+    if (sealed || roleOf(level.place) !== 'keep' || g.world.deref(level.boss) < 0) return;
     for (let i = 0; i < d.gates.length; i++) {
       const q = d.gates[i]!;
       if (q.lamps !== -1 || (q.x - x) ** 2 + (q.z - z) ** 2 < LEVEL.seal * LEVEL.seal) continue;

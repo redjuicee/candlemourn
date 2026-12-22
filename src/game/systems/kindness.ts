@@ -29,6 +29,7 @@ import { Button, type Game, type Offer, type System } from '../game.ts';
 import { Bar, ClassId, ModelId, Side, SkillId, UiSound } from '../ids.ts';
 import { guard, hers } from '../player/boons.ts';
 import { fireMul, kit, P, refreshStats } from '../player/state.ts';
+import { kindOpen } from '../register.ts';
 import { fighters } from '../spatial.ts';
 import { addZone, collectCircle, hits, strike } from './combat.ts';
 import { dogsAway, resetDogs, stepDogs } from './dog.ts';
@@ -111,7 +112,7 @@ const OWN_EARLY = 0.4;
 function pick(g: Game, own: boolean): number {
   const from = own ? SHARED_KINDNESSES + g.ps.cls * 6 : 0, to = own ? from + 6 : SHARED_KINDNESSES;
   let n = 0;
-  for (let k = from; k < to; k++) if (g.run.gifts[k]! < KINDNESS_MOST[k]! && matters(g, k) && !offeredAlready(g, k)) pool[n++] = k;
+  for (let k = from; k < to; k++) if (g.run.gifts[k]! < KINDNESS_MOST[k]! && matters(g, k) && !offeredAlready(g, k) && kindOpen(g, k)) pool[n++] = k;
   return n;
 }
 
@@ -128,6 +129,7 @@ export function offer(g: Game, x: number, z: number, by: number, many: number, t
     run.offers.push({ x: spot[0]!, z: spot[1]!, kind: drawn[i]!, by, held: 0 }); // alloc-ok: three dishes, four times a night
   }
   takesOf[by + 1] = takes; run.takes = takes; run.version++;
+  if (by < 3) { run.owed[by + 1] = takes; g.home.saveVersion++; }
   g.events.emit(Ev.Offered, -1, by, n, x, 0, z);
 }
 const RINGS = [1, 1.2, 0.85, 1.45, 1.75] as const;
@@ -165,8 +167,8 @@ function take(g: Game, i: number) {
   // Where it is seen and heard: at the dish.
   const ev = g.events, at = (ev.head - 1) % ev.type.length;
   if (ev.type[at] === Ev.Kindness) { ev.x[at] = x; ev.z[at] = z; }
-  if (by < 3) run.offered |= by < 0 ? 8 : 1 << by;
   takesOf[by + 1] = takesOf[by + 1]! - 1;
+  if (by < 3) { run.owed[by + 1] = takesOf[by + 1]!; if (takesOf[by + 1]! <= 0) run.offered |= by < 0 ? 8 : 1 << by; }
   if (takesOf[by + 1]! <= 0) away(g, by); else remove(g, i);
   run.takes = Math.max(0, takesOf[by + 1]!);
 }
@@ -184,7 +186,8 @@ function dishes(g: Game, dt: number) {
   if (wanted >= 0) { const w = wanted; wanted = -1; if (w < o.length) { take(g, w); return; } }
   if (input.pressed & Button.Move) {
     toKind = -1; held = false;
-    if (P.target === 0 && P.loot === 0 && g.world.deref(input.hover) < 0) {
+    // Not in a fight: a blow aimed at somebody who stands beside a dish is not a choice.
+    if (P.target === 0 && P.loot === 0 && g.world.deref(input.hover) < 0 && quiet(g, x, z, D.peace + 1)) {
       let best = -1, d2 = CLICK * CLICK;
       for (let i = 0; i < o.length; i++) { const d = (o[i]!.x - input.aimX) ** 2 + (o[i]!.z - input.aimZ) ** 2; if (d < d2) { d2 = d; best = i; } }
       if (best >= 0) { toKind = o[best]!.kind; toBy = o[best]!.by; held = true; }
@@ -254,6 +257,9 @@ function listen(g: Game) {
     else if (type === Ev.BrazierLit) {
       const lamp = ev.c[i]!;
       if (lamp < 3 && !(g.run.offered & (1 << lamp))) {
+        // Set out before the page was opened again: only what was still to be taken.
+        const owed = g.run.owed[lamp + 1]!;
+        if (owed > 0) { offer(g, ev.x[i]!, ev.z[i]!, lamp, K.dishes.many, owed); continue; }
         const cups = has(g, Kind.twoCups);
         if (cups > 0) spend(g, Kind.twoCups);
         offer(g, ev.x[i]!, ev.z[i]!, lamp, K.dishes.many, 1 + K.twoCups.more * cups + (g.run.notice?.pay === TWO_AT_LAMPS ? 1 : 0));
@@ -454,7 +460,7 @@ export const kindnessSystem: System = {
     const e = g.player, { ps, home, level, run } = g;
     if (e < 0) return;
     // From the second night on, somebody has been at the first stair before her. Not again when the page is opened anew and she has had hers.
-    if (!F.stairAsked) { F.stairAsked = true; const s = g.dungeon.start; if (home.night > 1 && !(run.offered & 8) && g.dungeon.home) offer(g, s.x, s.z, -1, K.dishes.many, 1 + (run.notice?.pay === TWO_AT_LAMPS ? 1 : 0)); }
+    if (!F.stairAsked) { F.stairAsked = true; const s = g.dungeon.start; if (home.night > 1 && !(run.offered & 8) && g.dungeon.home) offer(g, s.x, s.z, -1, K.dishes.many, run.owed[0] || 1 + (run.notice?.pay === TWO_AT_LAMPS ? 1 : 0)); }
     listen(g);
     const inside = home.inside || home.passing > 0, calm = level.state === 'naming' || level.state === 'ended';
     if (inside !== F.inside) { F.inside = inside; F.laid = false; if (inside) { dogsAway(g); nuts = 0; } else disarm(g); }

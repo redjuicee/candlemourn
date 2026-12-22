@@ -2,11 +2,12 @@
 //   node tools/art/icons/check.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { ITEMS, CHERISHED, SKILL_PICTURES } from '../../../src/game/text.ts';
+import { BELONGINGS, ITEMS, CHERISHED, SKILL_PICTURES } from '../../../src/game/text.ts';
 
 const dir = new URL('../../../public/assets/icons/', import.meta.url);
 const a = JSON.parse(fs.readFileSync(new URL('atlas.json', dir), 'utf8'));
-const items = [...ITEMS, ...CHERISHED];
+// Those with a `pic` share the picture of another until they have one of their own.
+const items = [...ITEMS, ...CHERISHED, ...BELONGINGS].filter((i) => !i.pic);
 const same = (have, want, what) => assert.deepEqual([...have].sort(), [...want].sort(), what);
 same(Object.keys(a.keepsakes), items.map((i) => i.id), 'keepsakes');
 same(Object.keys(a.skills), new Set(SKILL_PICTURES.flat()), 'skills');

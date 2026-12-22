@@ -1,6 +1,7 @@
 import type { Builder } from './build.ts';
 import { MID, SHEET, solidDistance } from './build.ts';
-import { PIECE_ID, SOLID, type Piece } from './kit.ts';
+import { FLOORS, PIECE_ID, SOLID, type Piece } from './kit.ts';
+import { DOOR, LECTERN } from './homespots.ts';
 import { Tile, type HomeSpec, type PointSpec } from './types.ts';
 
 /**
@@ -17,7 +18,7 @@ const DEG = Math.PI / 180;
 
 /** Local metres from the far corner; rot in degrees, 0 faces +z, 90 faces +x. */
 interface Thing { p: Piece; x: number; z: number; rot?: number; y?: number; scale?: number }
-const DOOR = { x: 11, z: 0 }, HEARTH = { x: 4, z: 0 };
+const HEARTH = { x: 4, z: 0 };
 /** The five coats, by the fire: this side of the cupboard, which would hide them from the camera. */
 const PEGS = { x: 0, z: 2.95 };
 const THINGS: readonly Thing[] = [
@@ -25,6 +26,8 @@ const THINGS: readonly Thing[] = [
   { p: 'hearth', ...HEARTH }, { p: 'firewood', x: 6.05, z: 0.3 }, { p: 'kettle', x: 5.0, z: 1.45, rot: 200 },
   { p: 'armchair', x: 2.2, z: 1.9, rot: 55 }, { p: 'stool', x: 2.75, z: 2.95, rot: 20 }, { p: 'cupboard', x: 0.36, z: 0.98, rot: 90 },
   { p: 'rug', x: 4.5, z: 3.0 },
+  // The register, where the light of the window and of the fire both fall.
+  { p: 'lectern', ...LECTERN },
   // Bess, between the window and the door.
   { p: 'shelf_clothes', x: 8.7, z: 0.27 }, { p: 'counter', x: 8.3, z: 2.3 }, { p: 'dress_form', x: 9.75, z: 1.25, rot: 25 }, { p: 'candles_b', x: 9.0, z: 2.25, y: 0.94, scale: 0.6 },
   // Tobit, with his back to the other wall.
@@ -141,7 +144,7 @@ export function layDoor(b: Builder, lamp: PointSpec): PointSpec {
   for (let i = 0; i < b.solids.length; i += 5) if (Math.hypot(b.solids[i]! - lamp.x, b.solids[i + 1]! - lamp.z) < R + 3.5) for (let k = 0; k < 5; k++) solids.push(b.solids[i + k]!);
   for (let i = 0; i < b.piece.length; i++) {
     const x = b.px[i]! - lamp.x, z = b.pz[i]! - lamp.z;
-    if (b.piece[i]! > PIECE_ID.floor_grate && x * x + z * z < (R + 2) ** 2 && !BEHIND.has(b.piece[i]!)) small.push(b.px[i]!, b.pz[i]!);
+    if (!FLOORS.has(b.piece[i]!) && x * x + z * z < (R + 2) ** 2 && !BEHIND.has(b.piece[i]!)) small.push(b.px[i]!, b.pz[i]!);
   }
   const lampR = SOLID.vigil_lamp![0], fx = lamp.x + Math.sin(lamp.rot) * 1.7, fz = lamp.z + Math.cos(lamp.rot) * 1.7;
   /** Distance from a point to stone, and to the nearest prop but the lamp. */
@@ -185,4 +188,4 @@ export function layDoor(b: Builder, lamp: PointSpec): PointSpec {
 }
 const floorAt = (b: Builder, x: number, z: number) => b.tile[b.at(x, z)] === Tile.Floor;
 /** Pieces of the walls themselves, which a door may stand against. */
-const BEHIND: ReadonlySet<number> = new Set(['wall_a', 'wall_b', 'wall_c', 'wall_low', 'wall_arch', 'wall_niches'].map((p) => PIECE_ID[p as Piece]));
+const BEHIND: ReadonlySet<number> = new Set(['wall_a', 'wall_b', 'wall_c', 'wall_low', 'wall_arch', 'wall_niches', 'river_wall_a', 'river_wall_b', 'paling_a', 'paling_b', 'log_wall', 'mill_wall_a', 'mill_wall_b', 'cottage_a', 'cottage_b', 'cottage_c', 'quay_stone', 'quay_rope'].map((p) => PIECE_ID[p as Piece]));

@@ -1,4 +1,5 @@
 /** What docs/NIGHTS.md sounds like: dishes, kindnesses, the well-remembered, stubs of candle, and the first breath of an odd night. */
+import { LIKE_KIND } from '../../game/data/finds.ts';
 import { Ev } from '../../core/events.ts';
 import { Elite, Transform } from '../../game/components.ts';
 import { Condition, Kind, KINDNESS_COUNT, Trait } from '../../game/data/nights.ts';
@@ -45,6 +46,8 @@ export class NightSounds {
         if (c === Kind.fullCircles) { m.playAt(back, x, z, 1, 1, before(now, ev.w[i]!, BACK)); return true; }
         m.playAt(DOES[c] ?? some, x, z);
         return true;
+      case Ev.Find: { const k = LIKE_KIND[c] ?? -1; if (k >= 0) m.playAt(DOES[k] ?? some, x, z); return true; }
+      case Ev.Year: case Ev.Fond: m.playAt(taken, x, z); m.duck(0.5, 1.4); return true;
       case Ev.Remembered: m.playAt(there, x, z); m.duck(0.4, 1.8); return true;
       case Ev.TraitDone: this.trait(m, a, c, x, z, ev.v[i]!, ev.w[i]!, now, g); return true;
       case Ev.Stub: { const less = c < this.stubs; this.stubs = c; m.play(less ? stubOut : stubLit, 1, 1, 0, 18000, less ? now + 0.7 : 0); m.duck(0.15, 3); return true; }

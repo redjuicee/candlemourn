@@ -1,6 +1,6 @@
 /**
  * The same night, over and over, with one thing changed: a kindness, two of them, or what a notice asks. Not a test.
- *   node test/bot/tries.ts --what gifts|notices|pairs [--class mourner] [--who average] [--seeds 8] [--night 5] [--times 1] [--of bread,coat] [--set CONDITIONS_DO.thinSkin.both=1.6] [--out file.json]
+ *   node test/bot/tries.ts --what gifts|notices|pairs [--class mourner] [--who average] [--seeds 8] [--night 5] [--times 1] [--area weir] [--of bread,coat] [--set CONDITIONS_DO.thinSkin.both=1.6] [--out file.json]
  * She has played the nights before it as anybody would. gifts: she has the kindness from the first step, as often as it may be taken
  * (or --times), and is offered no other. notices: kindnesses as usual. Every number is against the same seeds with nothing changed.
  */
@@ -8,12 +8,13 @@ import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { CONDITION_IDS, CONDITION_WEIGHT, KINDNESS_IDS, KINDNESS_MOST, kindFor, type KindnessId } from '../../src/game/data/nights.ts';
+import { AREA_KEYS } from '../../src/game/ids.ts';
 import { newSave, nextNight, readSave, toSave, type Save } from '../../src/game/save.ts';
 import { playNight, trySet, type Night } from './economy.ts';
 import { classNamed } from './kits.ts';
 import { pct } from './summary.ts';
 
-interface Job { cls: number; who: string; seed: number; night: number; change: string; times: number }
+interface Job { cls: number; who: string; seed: number; night: number; change: string; times: number; area: number }
 const starts = new Map<string, Save>();
 /** The evening before: the same for every change. */
 function before(j: Job): Save {
@@ -31,7 +32,8 @@ function one(j: Job): Night {
   if (what === 'gift' || what === 'bare') {
     s.run.offered = 15;
     s.run.gifts = which.split('+').filter(Boolean).flatMap((id) => new Array<string>(Math.min(j.times, KINDNESS_MOST[KINDNESS_IDS.indexOf(id as KindnessId)]!)).fill(id));
-  } else if (what === 'notice') s.run.notice = { area: 0, condition: CONDITION_IDS.indexOf(which as never), pay: 2, slot: -1, pennies: 0 };
+  } else if (what === 'notice') s.run.notice = { area: j.area, condition: CONDITION_IDS.indexOf(which as never), pay: 2, slot: -1, pennies: 0 };
+  s.run.area = j.area;
   return playNight(j.who, j.seed, j.night - 1, s).r;
 }
 
@@ -41,14 +43,14 @@ if (!isMainThread && workerData?.tries) {
   parentPort!.postMessage(null);
 } else if (process.argv[1]?.endsWith('tries.ts')) {
   const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
-  const what = arg('what', 'gifts'), cls = classNamed(arg('class', 'mourner')), whos = arg('who', 'average').split(','), seeds = Number(arg('seeds', '8')), night = Number(arg('night', '5')), times = Number(arg('times', '9')), settings = arg('set', '').split(',').filter(Boolean), of = arg('of', '').split(',').filter(Boolean);
+  const what = arg('what', 'gifts'), cls = classNamed(arg('class', 'mourner')), whos = arg('who', 'average').split(','), seeds = Number(arg('seeds', '8')), night = Number(arg('night', '5')), times = Number(arg('times', '9')), area = Math.max(0, (AREA_KEYS as readonly string[]).indexOf(arg('area', 'abbey'))), settings = arg('set', '').split(',').filter(Boolean), of = arg('of', '').split(',').filter(Boolean);
   const mine = KINDNESS_IDS.filter((id, k) => (kindFor(k) < 0 || kindFor(k) === cls) && (!of.length || of.includes(id)));
   const base = what === 'notices' ? 'plain' : 'bare';
   const changes = what === 'notices' ? CONDITION_IDS.filter((id) => !of.length || of.includes(id)).map((id) => `notice:${id}`)
     : what === 'pairs' ? mine.flatMap((a, i) => mine.slice(i + 1).map((b) => `gift:${a}+${b}`)) : mine.map((id) => `gift:${id}`);
   // Seed by seed, so that each worker mostly finds the evening before already played.
   const jobs: Job[] = [];
-  for (let seed = 1; seed <= seeds; seed++) for (const who of whos) for (const change of [base, ...changes]) jobs.push({ cls, who, seed, night, change, times });
+  for (let seed = 1; seed <= seeds; seed++) for (const who of whos) for (const change of [base, ...changes]) jobs.push({ cls, who, seed, night, change, times, area });
   const lanes = Math.min(availableParallelism(), seeds), done: { j: Job; r: Night }[] = [];
   process.on('SIGTERM', () => { report(); process.exit(0); });
   await Promise.all(Array.from({ length: lanes }, (_, lane) => new Promise<void>((ok, fail) => {

@@ -3,13 +3,16 @@
  *   node test/bot/run.ts [--seeds 60] [--from 1] [--who careless,average,good] [--levels 500] [--out results.json] [--standin] [--brief]
  *                         [--set skills.PLAYER.hp=140,enemies.OSMER_STATS.hp=2000]   try other numbers without editing the game
  *                         [--lamp 0.5] [--arena-lamp 0.1] [--rest 0.8]               lamps that give back this share of health instead; rest by a lamp below this share
+ *                         [--area weir]                                              where: abbey, weir, field
  *                         [--class ringer]                                           who is played: mourner, ringer, sexton, teller, bidder
+ *                         [--knacks 40]                                              so many points of her years in the trade spent at random
  *                         [--gifts none]                                             she takes no kindness at any lamp
  */
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { auditLevel, type LevelReport } from './audit.ts';
+import { AREA_KEYS } from '../../src/game/ids.ts';
 import { classNamed } from './kits.ts';
 import { playRun, TRY } from './play.ts';
 import type { RunResult } from './recorder.ts';
@@ -22,7 +25,7 @@ if (isMainThread) await main(); else await work();
 async function work() {
   await trySettings(workerData.settings as string[]);
   Object.assign(TRY, workerData.extra);
-  const rig = loadRig(workerData.standin as boolean);
+  const rig = loadRig(workerData.standin as boolean, workerData.area as number);
   const check = (seed: number) => { const d = rig.dungeon(seed); return auditLevel(d, rig.nav(d)); };
   parentPort!.on('message', (j: Job) => parentPort!.postMessage(j.who === 'level' ? check(j.seed) : playRun(rig, j.seed, j.who)));
   parentPort!.postMessage('ready');
@@ -31,7 +34,7 @@ async function work() {
 async function main() {
   const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
   const standin = process.argv.includes('--standin'), from = Number(arg('from', '1')), seeds = Number(arg('seeds', '60')), levels = Number(arg('levels', '500'));
-  const extra = { lamp: Number(arg('lamp', '-1')), arenaLamp: Number(arg('arena-lamp', '-1')), rest: Number(arg('rest', '0')), cls: classNamed(arg('class', 'mourner')), gifts: arg('gifts', 'any') !== 'none' };
+  const extra = { lamp: Number(arg('lamp', '-1')), arenaLamp: Number(arg('arena-lamp', '-1')), rest: Number(arg('rest', '0')), cls: classNamed(arg('class', 'mourner')), gifts: arg('gifts', 'any') !== 'none', knacks: Number(arg('knacks', '0')) };
   if (extra.lamp >= 0) console.log(`Trying: a vigil lamp gives back ${extra.lamp * 100}% health`);
   if (extra.arenaLamp >= 0) console.log(`Trying: a lamp in the Keeping gives back ${extra.arenaLamp * 100}% health`);
   if (extra.rest > 0) console.log(`Trying: she goes back to a lit lamp when she has less than ${extra.rest * 100}% health`);
@@ -44,7 +47,7 @@ async function main() {
   const runs: RunResult[] = [], maps: LevelReport[] = [];
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), jobs.length) }, () => new Promise<void>((done, fail) => {
-    const w = new Worker(new URL(import.meta.url), { workerData: { standin, settings, extra } });
+    const w = new Worker(new URL(import.meta.url), { workerData: { standin, settings, extra, area: Math.max(0, (AREA_KEYS as readonly string[]).indexOf(arg('area', 'abbey'))) } });
     w.on('error', fail);
     w.on('message', (m: 'ready' | RunResult | LevelReport) => {
       if (m !== 'ready') { if ('ending' in m) runs.push(m); else maps.push(m); }

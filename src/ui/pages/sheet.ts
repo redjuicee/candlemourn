@@ -5,11 +5,14 @@ import { keepsakePicture } from '../atlas.ts';
 import { h, screen } from '../dom.ts';
 import { keyCap, RARITY_CLASS } from '../look/look.ts';
 import { beads, change, kindOf, price } from './parts.ts';
-import { sellPrice } from '../../game/keepsakes.ts';
+import { BELOVED } from '../../game/data/finds.ts';
+import { sellPrice, setOf } from '../../game/keepsakes.ts';
+import { FINDS_UI } from '../../game/words/finds.ts';
+import { Rarity } from '../../game/ids.ts';
 import { shown } from './sums.ts';
 import { PW, RARITY } from './words.ts';
 
-export interface SheetLook { against?: Item | null; compare?: boolean; worn?: boolean; keys?: readonly (readonly [string, string])[]; cost?: { price: number; poor: boolean; word: string }; worth?: boolean; /** It belongs to another class: says to whom, and compares nothing. */ other?: boolean }
+export interface SheetLook { against?: Item | null; compare?: boolean; worn?: boolean; keys?: readonly (readonly [string, string])[]; cost?: { price: number; poor: boolean; word: string }; worth?: boolean; /** It belongs to another class: says to whom, and compares nothing. */ other?: boolean; /** What she wears: for how many of somebody's things are on. */ on?: readonly (Item | null)[] }
 
 const unit = (stat: string) => (AFFIXES[stat as AffixId]?.stat.includes('%') ? '%' : '');
 
@@ -28,6 +31,15 @@ export function sheet(it: Item, o: SheetLook): HTMLElement {
   if (o.compare && against) for (const w of against.affixes) if (!it.affixes.some((a) => a.stat === w.stat)) row(w, -w.value, true);
   if (list.childElementCount) el.append(list);
   if (it.effectText) el.append(h('p', 'effect', it.effectText));
+  if (it.rarity === Rarity.Beloved) {
+    const times = Math.min(BELOVED.most, Math.floor(it.count / BELOVED.each)), full = times >= BELOVED.most, bar = h('i'); bar.style.transform = `scaleX(${full ? 1 : (it.count % BELOVED.each) / BELOVED.each})`;
+    el.append(h('div', 'loved', h('span', '', FINDS_UI.remembers.replace('#', it.count.toLocaleString('en'))), h('em', '', `${times} / ${BELOVED.most}`), h('span', 'long', bar)));
+  }
+  const set = setOf(it);
+  if (set) {
+    const n = o.on ? o.on.reduce((k, w) => k + (w?.of === set.id ? 1 : 0), 0) : 0;
+    el.append(h('div', 'theirs', h('p', '', h('b', '', set.name), h('em', '', FINDS_UI.worn.replace('#', String(n)))), h('p', 'line', `${set.under}.`), h('ul', '', ...set.lines.map((l) => h('li', n >= l.n ? 'on' : '', h('b', '', String(l.n)), l.text)))));
+  }
   el.append(h('p', 'line', it.line));
   const foot = h('footer');
   if (o.cost) foot.append(h('span', `comes${o.cost.poor ? ' poor' : ''}`, o.cost.word, price(o.cost.price, !o.cost.poor)));

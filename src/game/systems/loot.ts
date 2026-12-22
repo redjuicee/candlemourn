@@ -3,6 +3,7 @@ import type { Query } from '../../core/ecs.ts';
 import { Ev, type EventReader } from '../../core/events.ts';
 import { Loot, Transform } from '../components.ts';
 import { growth, NIGHT } from '../data/home.ts';
+import { BELONGING, BELOVED, SET_IDS, type FindId } from '../data/finds.ts';
 import { DROPS, ITEM_LEVEL, PICKUP, SLOT_IDS, SLOT_SHARE } from '../data/items.ts';
 import { Kind } from '../data/nights.ts';
 import { UNLOCK } from '../data/skills.ts';
@@ -10,18 +11,19 @@ import { answerAll, answers, Ask, ask, forgetAsked, missing, placeOf, REFUSED, S
 import { deeperFinds } from '../foes.ts';
 import type { Game, Item, System } from '../game.ts';
 import { Rarity, SkillId, SLOT_COUNT, UiSound } from '../ids.ts';
-import { findsOf, fits, hasBases, rollItem, slotOf, treasuresOf } from '../keepsakes.ts';
+import { BELONGINGS, canBeLoved, findsOf, fits, hasBases, rollItem, slotOf, treasuresOf } from '../keepsakes.ts';
 import { P, refreshStats } from '../player/state.ts';
-import { count } from '../register.ts';
+import { foundCherished } from '../register.ts';
 import { CHERISHED, type CherishedItem, type EffectId, type ItemBase } from '../text.ts';
 
 /** An effect is no use before its skill is learned, so those wait their turn. */
-const NEEDS: Partial<Record<EffectId, number>> = { vigilTwin: SkillId.Vigil, snuffChain: SkillId.Snuff, censerPull: SkillId.Censer, dawnEcho: SkillId.Dawnfall,
+const NEEDS: Partial<Record<EffectId | FindId, number>> = { carried: SkillId.Vigil, restful: SkillId.OpenGrave, smokedHoney: SkillId.Honey, vigilTwin: SkillId.Vigil, snuffChain: SkillId.Snuff, censerPull: SkillId.Censer, dawnEcho: SkillId.Dawnfall,
   walkingBell: SkillId.PassingBell, deepGrave: SkillId.OpenGrave, secondStone: SkillId.Headstone, newHive: SkillId.Crape, winterHoney: SkillId.Honey };
 
 /** The effects that change one of her own skills. */
-export const CHANGES_SKILL: ReadonlySet<EffectId> = new Set<EffectId>(['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho', 'sureFoot', 'warmHands', 'lateGuest', 'secondCup',
-  'longHum', 'walkingBell', 'lastToll', 'deepGrave', 'secondStone', 'sharedPlot', 'moreBees', 'newHive', 'winterHoney', 'oneMore', 'warmWelcome', 'longFarewell']);
+export const CHANGES_SKILL: ReadonlySet<EffectId | FindId> = new Set<EffectId | FindId>(['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho', 'sureFoot', 'warmHands', 'lateGuest', 'secondCup',
+  'longHum', 'walkingBell', 'lastToll', 'deepGrave', 'secondStone', 'sharedPlot', 'moreBees', 'newHive', 'winterHoney', 'oneMore', 'warmWelcome', 'longFarewell',
+  'turnAbout', 'insist', 'goodRun', 'grip', 'longReach', 'carried', 'twoHums', 'ringHome', 'overShoulder', 'restful', 'callHome', 'smokedHoney', 'firstName', 'crowdIn']);
 
 let lying: Query, news: EventReader | null = null;
 /** Dropping so far: worth gathered, worth needed. How many have dropped, and for which slots, is in g.home.tonight. */
@@ -74,14 +76,29 @@ function makeCherished(g: Game, level: number, sure: boolean): Item | null {
   }
   if (!best) return null;
   dealt.add(best.id);
-  return rollItem(g.rng, best, Rarity.Cherished, level);
+  return rollItem(g.rng, best, lovedToday(g) && canBeLoved(best) && g.rng.chance(BELOVED.chance) ? Rarity.Beloved : Rarity.Cherished, level);
+}
+/** Whether a beloved thing may turn up at all: from the fifth night, or a sitting's third candle. */
+const lovedToday = (g: Game) => g.home.night >= BELOVED.night || g.run.depth >= BELOVED.depth;
+
+/** One of somebody's belongings that she has not got: of somebody of whom she has something already, if there is one, more often than not. Null when there is none left. */
+function pickBelonging(g: Game): ItemBase | null {
+  const { rng } = g;
+  let whose = -1, n = 0;
+  if (rng.chance(BELONGING.same)) for (let s = 0; s < SET_IDS.length; s++) if (BELONGINGS.some((b) => b.of === SET_IDS[s] && owns(g, b.id)) && rng.int(0, ++n) === 0) whose = s; // alloc-ok: a few times in a run
+  if (whose < 0) whose = rng.int(0, SET_IDS.length);
+  const left = BELONGINGS.filter((b) => b.of === SET_IDS[whose] && !dealt.has(b.id) && !owns(g, b.id)); // alloc-ok: a few times in a run
+  if (left.length === 0) return null;
+  const b = left[rng.int(0, left.length)]!;
+  dealt.add(b.id);
+  return b;
 }
 function owns(g: Game, id: string): boolean {
   const { equipped, bag, stash, floorItems } = g.ps, { soldBack, bundle } = g.home, same = (it: Item | null) => it !== null && it.base === id; // alloc-ok: a few times in a run
   return equipped.some(same) || bag.some(same) || stash.some(same) || floorItems.some(same) || soldBack.some(same) || (bundle !== null && bundle.items.some(same)); // alloc-ok: a few times in a run
 }
 /** Makes the cherished keepsake with a given effect. For tests and for a debug key. */
-export function cherishedWith(g: Game, effect: EffectId, level = 1): Item { return rollItem(g.rng, CHERISHED.find((c) => c.effect === effect)!, Rarity.Cherished, level); }
+export function cherishedWith(g: Game, effect: EffectId | FindId, level = 1, rarity: number = Rarity.Cherished): Item { return rollItem(g.rng, CHERISHED.find((c) => c.effect === effect)!, rarity, level); }
 
 /** The slot that needs something most: an empty one that has had nothing, then the weakest worn for its kind, with some luck in it. */
 function pickSlot(g: Game): number {
@@ -112,9 +129,10 @@ export function dropLoot(g: Game, x: number, z: number, level: number, minRarity
   if (run.treasures > 0) { rarity = Rarity.Cherished; run.treasures--; if (run.gifts[Kind.stairs]) g.events.emit(Ev.Kind, -1, -1, Kind.stairs, x, 0, z); }
   const lv = Math.max(1, Math.round(level)) + NIGHT.items * growth(g.home.night) + deeperFinds(g);
   let item = rarity === Rarity.Cherished ? makeCherished(g, lv, sure) : null;
+  if (!item && rarity >= Rarity.Kept && (g.home.night > 1 || g.level.lampsLit > 0) && g.rng.chance(BELONGING.chance)) { const b = pickBelonging(g); if (b) item = rollItem(g.rng, b, Rarity.Kept, lv); }
   if (!item) item = rollItem(g.rng, pickBase(g, pickSlot(g)) ?? findsOf(g.ps.cls)[0]!, Math.min(rarity, Rarity.Kept), lv);
   const e = lay(g, item, x, z, true);
-  if (e >= 0) { tonight.found++; tonight.slots[item.slot] = tonight.slots[item.slot]! + 1; g.home.saveVersion++; if (item.rarity === Rarity.Cherished) count(g, 'found.cherished'); }
+  if (e >= 0) { tonight.found++; tonight.slots[item.slot] = tonight.slots[item.slot]! + 1; g.home.saveVersion++; if (item.rarity >= Rarity.Cherished) foundCherished(g, item.base, item.rarity === Rarity.Beloved); }
   return e;
 }
 

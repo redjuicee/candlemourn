@@ -1,5 +1,5 @@
 import { Brain, Fighter, Model, Motion, Transform } from '../components.ts';
-import { CHANDLER, CROWD, ENEMIES, VIEW } from '../data/enemies.ts';
+import { CHANDLER, CROWD, ENEMIES, VIEW, type EnemySpec } from '../data/enemies.ts';
 import type { Game } from '../game.ts';
 import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
@@ -15,12 +15,7 @@ export function chandler(g: Game, e: number, fire: FireProjectile) {
   if (Brain.state[e] === S.Attack) return pouring(g, e, fire);
   if (Brain.state[e] === S.Flee) return flee(g, e);
   const seen = inView(e);
-  if (!Mind.direct[e] && !Mind.sees[e] || d > CHANDLER.max || (!seen && d > CHANDLER.fleeAt)) {
-    towards(g, e, 0);
-    wish[0] = heading.x; wish[1] = heading.z; wish[2] = spec.run * 0.6; wish[3] = 10; wish[4] = CROWD.air; steer(g, e);
-    faceTravel(e); gait(e);
-    return;
-  }
+  if (!Mind.direct[e] && !Mind.sees[e] || d > CHANDLER.max || (!seen && d > CHANDLER.fleeAt)) return comeCloser(g, e, spec);
   if (d < spec.attack2.reach - 0.25 && ctx.time > Brain.cd1[e]! && takeToken(e)) return ladle(g, e);
   if (d < CHANDLER.fleeAt && ctx.time > Brain.cd2[e]!) {
     enter(e, S.Flee, CHANDLER.fleeFor);
@@ -29,11 +24,20 @@ export function chandler(g: Game, e: number, fire: FireProjectile) {
   }
   if (ctx.time > Brain.cd0[e]! && ctx.time > ctx.nextLob && Mind.sees[e] && seen && !ctx.playerDead) return lob(g, e);
 
-  // Keeps you at arm's length of a throw, and shuffles sideways between throws.
-  const rx = (Transform.x[e]! - ctx.px) / Math.max(d, 0.01), rz = (Transform.z[e]! - ctx.pz) / Math.max(d, 0.01);
+  keepOff(g, e, spec, CHANDLER.near, CHANDLER.far);
+}
+/** She is out of its sight, or too far off for a throw. */
+export function comeCloser(g: Game, e: number, spec: EnemySpec) {
+  towards(g, e, 0);
+  wish[0] = heading.x; wish[1] = heading.z; wish[2] = spec.run * 0.6; wish[3] = 10; wish[4] = CROWD.air; steer(g, e);
+  faceTravel(e); gait(e);
+}
+/** Keeps her at arm's length of a throw, and shuffles sideways between throws. */
+export function keepOff(g: Game, e: number, spec: EnemySpec, near: number, far: number) {
+  const d = Mind.dist[e]!, rx = (Transform.x[e]! - ctx.px) / Math.max(d, 0.01), rz = (Transform.z[e]! - ctx.pz) / Math.max(d, 0.01);
   // It does not back out of the picture either.
   const back = (Transform.x[e]! - her.x + Transform.z[e]! - her.z) * Math.SQRT1_2 < VIEW.near - 0.7;
-  const inOut = d < CHANDLER.near && back ? 1 : d > CHANDLER.far ? -1 : 0;
+  const inOut = d < near && back ? 1 : d > far ? -1 : 0;
   if (Motion.blocked[e] && ctx.time > Mind.turnAt[e]!) { Mind.side[e] = -Mind.side[e]!; Mind.turnAt[e] = ctx.time + 1; }
   const drift = Math.sin(ctx.time * 0.7 + Model.seed[e]! * 30) > 0.1 ? Mind.side[e]! * 0.7 : 0;
   const mx = rx * inOut + rz * drift, mz = rz * inOut - rx * drift, l = Math.sqrt(mx * mx + mz * mz);
@@ -77,15 +81,20 @@ function pouring(g: Game, e: number, fire: FireProjectile) {
 }
 
 function flee(g: Game, e: number) {
+  backOff(g, e, spec, CHANDLER.far, CHANDLER.fleeRest);
+  if (Brain.state[e] !== S.Flee) Brain.cd0[e] = Math.min(Brain.cd0[e]!, ctx.time + 0.4);
+}
+/** Runs from her for a moment, by the way that is open: until Brain.timer is over or she is `far` off. Not again for `rest` seconds (cd2). */
+export function backOff(g: Game, e: number, spec: EnemySpec, far: number, rest: number) {
   const d = Mind.dist[e]!;
   Brain.timer[e] = Brain.timer[e]! - ctx.dt;
-  const over = Brain.timer[e]! <= 0 || d > CHANDLER.far;
+  const over = Brain.timer[e]! <= 0 || d > far;
   if (!over && ctx.time > Mind.turnAt[e]!) {
     Mind.turnAt[e] = ctx.time + 0.3;
     if (wayOut(g, e, 2.2, 0)) Mind.heading[e] = Math.atan2(heading.x, heading.z);
     else Brain.timer[e] = 0;
   }
-  if (over || Brain.timer[e]! <= 0) { Brain.cd2[e] = ctx.time + CHANDLER.fleeRest; Brain.cd0[e] = Math.min(Brain.cd0[e]!, ctx.time + 0.4); enter(e, S.Hunt); return; }
+  if (over || Brain.timer[e]! <= 0) { Brain.cd2[e] = ctx.time + rest; enter(e, S.Hunt); return; }
   wish[0] = Math.sin(Mind.heading[e]!); wish[1] = Math.cos(Mind.heading[e]!); wish[2] = spec.run; wish[3] = 16; wish[4] = 0.4; steer(g, e);
   faceTravel(e, 1.4); gait(e);
 }

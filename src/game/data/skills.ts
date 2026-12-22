@@ -56,7 +56,7 @@ export const UNLOCK: Readonly<Record<number, number>> = Object.fromEntries(Array
 export const FLAME = {
   start: 60, max: 100,
   /** Given back by finishing one of the dead, by ModelId. */
-  finish: [0, 2, 2, 3, 5, 18, 0] as readonly number[],
+  finish: [0, 2, 2, 3, 5, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 5, 18] as readonly number[],
   /** How much of what the dead give goes in at once, how fast room for more comes back per second, and the share of the rest that is not spilled. */
   gulp: 18, neck: 7, spill: 0.2,
   /** The lantern never quite dies: below `emberTo` it creeps back at `ember` per second. */
@@ -160,8 +160,8 @@ export const CHRISM = {
   move: 0.55,
 } as const;
 
-/** Osmer cannot be finished by Snuff, dragged or drawn. */
-export const isBoss = (model: number) => model === ModelId.Osmer;
+/** Whoever keeps a candle cannot be finished by Snuff, dragged or drawn. */
+export const isBoss = (model: number) => model === ModelId.Osmer || model === ModelId.Hester;
 
 export const POISE = {
   /** Heavy and critical hits count this many times against poise. */

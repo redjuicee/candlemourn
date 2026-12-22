@@ -46,6 +46,8 @@ export interface RunResult {
   worstSecond: number;
   /** Hits of at least a tenth of full health that no shape on the floor announced half a second ahead. */
   unannounced: number; bigHits: number;
+  /** Whose they were: `place model skill`. */
+  sudden: string[];
   /** Times the player walked against something for 1.6 s, and where. */
   stuck: number; stuckAt: string[];
   /** Clicks on a reachable place that found no way there. */
@@ -86,7 +88,7 @@ export class Recorder {
       casts: zeros(this.names), denied: zeros(this.names), unlockedAt: Object.fromEntries(this.names.map((s) => [s, -1])), levelUps: [], endLevel: 1,
       flame: { mean: 0, fightMean: 0, under25: 0, under10: 0, full: 0, bins: new Array(10).fill(0) }, lanternMean: 0,
       taken: {}, takenBy: zeros(dead), dealt: 0, chrismUsed: 0, chrismLeft: 0, drops: [0, 0, 0], picked: [0, 0, 0], equipped: 0, upgrades: 0, thrown: 0,
-      kills: 0, killsBy: zeros(dead), crowd: 0, crowdPlace: 'stair', halls: [], lamps: [], bossHp: 0, bossLow: 1, flameLeast: 1, worstSecond: 0, unannounced: 0, bigHits: 0, stuck: 0, stuckAt: [], noAnswer: 0, metres: 0, diedAfterWinning: false,
+      kills: 0, killsBy: zeros(dead), crowd: 0, crowdPlace: 'stair', halls: [], lamps: [], bossHp: 0, bossLow: 1, flameLeast: 1, worstSecond: 0, unannounced: 0, bigHits: 0, sudden: [], stuck: 0, stuckAt: [], noAnswer: 0, metres: 0, diedAfterWinning: false,
     };
   }
 
@@ -180,7 +182,7 @@ export class Recorder {
         r.worstSecond = Math.max(r.worstSecond, this.recent.reduce((s, h) => s + h.v, 0) / max);
         if (!(c & HitFlag.Burn) && v >= max * 0.1) {
           r.bigHits++;
-          if (!this.shapes.some((s) => (s.by === b || b < 0) && g.time - s.from >= 0.45 && Math.abs(g.time - s.due) < 0.6)) r.unannounced++;
+          if (!this.shapes.some((s) => (s.by === b || b < 0) && g.time - s.from >= 0.45 && Math.abs(g.time - s.due) < 0.6)) { r.unannounced++; r.sudden.push(`${g.level.place} ${by}`); }
         }
         break;
       }

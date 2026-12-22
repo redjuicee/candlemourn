@@ -5,6 +5,7 @@ import { fits } from '../../game/keepsakes.ts';
 import { HOUSE_UI, slotName, UI, type AffixId } from '../../game/text.ts';
 import { h, svg } from '../dom.ts';
 import { uiSound } from '../shell.ts';
+import { rail } from './craft.ts';
 import { figureFor } from './figures.ts';
 import { Page, type Host } from './page.ts';
 import { button, Cell, change, grid, outOf, verdict } from './parts.ts';
@@ -30,7 +31,7 @@ export class KeepsakesPage extends Page {
     const side = (slots: number[], cls: string) => h('div', `side ${cls}`, ...slots.map((s) => h('div', 'place', this.worn[s]!.el, s === 0 ? this.first_ : h('em', '', SLOT_NAMES[s]!))));
     const list = h('dl', 'sums');
     for (const id of SHOWN) { const n = h('dd'), by = h('span', 'move'), row = h('div', '', h('dt', '', SUMS[id]), by, n); this.rows.set(id, { n, by, row }); list.append(row); }
-    this.el.append(this.head(h('h2', 'lk-title', UI.keepsakes), this.level),
+    this.el.append(rail(host, 0), this.head(h('h2', 'lk-title', UI.keepsakes), this.level),
       h('div', 'body',
         h('div', 'her', side(LEFT, 'l'), this.stand, side(RIGHT, 'r')),
         h('div', 'ledger', h('h3', 'lk-head', PW.sums), list),

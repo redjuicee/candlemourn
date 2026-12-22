@@ -4,6 +4,7 @@
  */
 import { Ev, type EventReader } from '../../core/events.ts';
 import { angleDelta, clamp, turn } from '../../core/math.ts';
+import { DOOR, LECTERN } from '../../world/homespots.ts';
 import type { HomeSpec, PointSpec } from '../../world/types.ts';
 import { play } from '../anim.ts';
 import { Anim, Brain, Doorway, Fighter, Folk, Health, Model, Motion, Status, Transform } from '../components.ts';
@@ -38,18 +39,22 @@ export const HOUSE_DOOR = 3;
 /** Doorway.index of the five coats: they are clicked like a door and walked up to like a person. */
 export const COATS = 4;
 /** Their number among the people she can be on her way to. */
-const AT_COATS = 5, AT_BOARD = 6;
+const AT_COATS = 5, AT_BOARD = 6, AT_BOOK = 7;
 /** Doorway.index of the board with the notices, on the wall this side of the door. Clicked like a door, walked up to like a person. */
 export const BOARD = 5;
 /** Where it hangs, and where she stops to read. */
 export const boardAt = (h: HomeSpec): PointSpec => ({ x: h.door.x - 1.15, z: h.door.z + 0.12, rot: h.door.rot, place: 'house' });
 export const boardStand = (h: HomeSpec): PointSpec => ({ x: h.door.x - 0.45, z: h.door.z + 1.75, rot: Math.atan2(-0.7, -1.63), place: 'house' });
+/** Doorway.index of the register, which lies open on a lectern under the window, a step from Ida's fire (world/home.ts). */
+export const BOOK = 6;
+export const bookAt = (h: HomeSpec): PointSpec => ({ x: h.door.x + LECTERN.x - DOOR.x, z: h.door.z + LECTERN.z - DOOR.z, rot: h.door.rot, place: 'house' });
+export const bookStand = (h: HomeSpec): PointSpec => ({ x: h.door.x + LECTERN.x - DOOR.x, z: h.door.z + LECTERN.z - DOOR.z + 0.95, rot: Math.PI, place: 'house' });
 const MODEL_OF = [0, ModelId.Ida, ModelId.Bess, ModelId.Tobit, ModelId.Maud] as const;
 /** How far each of them turns from where they usually look. Ida stays in her chair, and Maud's skimmer in the pot. */
 const TURNS = [0, 0, 0.9, 0.9, 0.4] as const;
 
 export function createHomeSystem(): System {
-  let board: PointSpec | null = null, reader: PointSpec | null = null, hung = false;
+  let board: PointSpec | null = null, reader: PointSpec | null = null, book: PointSpec | null = null, desk: PointSpec | null = null, hung = false;
   const people = new Int32Array(5).fill(-1), doors: PointSpec[] = [], spot = new Float32Array(2);
   let news: EventReader | null = null, open = 0;
   /** What she is on her way to: a person (NpcId), a door (index + 1), or nothing. `held` while the button that sent her is still down. */
@@ -68,7 +73,7 @@ export function createHomeSystem(): System {
       for (let n = 1; n <= 4; n++) people[n] = person(g, n, h.people[n]!);
       const c = g.world.spawn();
       if (c >= 0) { g.world.add(c, Transform); g.world.add(c, Doorway); Transform.x[c] = Transform.px[c] = h.pegs.x + 0.2; Transform.z[c] = Transform.pz[c] = h.pegs.z; Transform.rot[c] = Transform.prot[c] = h.pegs.rot; Doorway.index[c] = COATS; }
-      board = boardAt(h); reader = boardStand(h); hung = false;
+      board = boardAt(h); reader = boardStand(h); book = bookAt(h); desk = bookStand(h); hung = false;
       doors.push(...h.doors, h.door);
       for (let i = 0; i < doors.length; i++) {
         const e = g.world.spawn(), d = doors[i]!;
@@ -156,17 +161,19 @@ export function createHomeSystem(): System {
     if (world.has(at, Folk)) { toPerson = Folk.npc[at]!; held = true; }
     else if (world.has(at, Doorway) && Doorway.index[at] === COATS) { if (g.home.inside) { toPerson = AT_COATS; held = true; } }
     else if (world.has(at, Doorway) && Doorway.index[at] === BOARD) { if (g.home.inside) { toPerson = AT_BOARD; held = true; } }
+    else if (world.has(at, Doorway) && Doorway.index[at] === BOOK) { if (g.home.inside) { toPerson = AT_BOOK; held = true; } }
     else if (world.has(at, Doorway) && isOpen(g, Doorway.index[at]!)) { toDoor = Doorway.index[at]! + 1; held = true; }
   }
 
   function onTheWay(g: Game, dt: number) {
     const h = g.dungeon.home!, { home } = g, e = g.player, x = Transform.x[e]!, z = Transform.z[e]!;
     if (toPerson > 0) {
-      const coats = toPerson === AT_COATS, notices = toPerson === AT_BOARD, s = coats ? h.coats : notices ? reader! : h.stand[toPerson]!, p = coats ? h.pegs : notices ? board! : h.people[toPerson]!, d = Math.hypot(s.x - x, s.z - z);
-      if (d < HOME.there || ((coats ? home.coats : notices ? home.reading : home.talking === toPerson) && Math.hypot(p.x - x, p.z - z) < HOME.left)) {
+      const coats = toPerson === AT_COATS, notices = toPerson === AT_BOARD, reads = toPerson === AT_BOOK, s = coats ? h.coats : notices ? reader! : reads ? desk! : h.stand[toPerson]!, p = coats ? h.pegs : notices ? board! : reads ? book! : h.people[toPerson]!, d = Math.hypot(s.x - x, s.z - z);
+      if (d < HOME.there || ((coats ? home.coats : notices ? home.reading : reads ? home.booking : home.talking === toPerson) && Math.hypot(p.x - x, p.z - z) < HOME.left)) {
         P.going = false;
         if (coats) { if (!home.coats) { quiet(g); home.coats = true; } }
         else if (notices) { if (!home.reading) { quiet(g); home.reading = true; } }
+        else if (reads) { if (!home.booking) { quiet(g); home.booking = true; } }
         else if (home.talking !== toPerson) { quiet(g); home.talking = toPerson; g.events.emit(Ev.Talk, people[toPerson]!, -1, toPerson, p.x, 1.4, p.z, 1); }
         toPerson = 0;
       } else if (held || P.going) lead(g, s.x, s.z);
@@ -176,8 +183,8 @@ export function createHomeSystem(): System {
       if (held || P.going) lead(g, d.x + Math.sin(d.rot) * HOME.front, d.z + Math.cos(d.rot) * HOME.front); else if (!before(g, toDoor - 1)) toDoor = 0;
     }
     // While the button that sent her is still down it does not steer her elsewhere, not even once she is there.
-    if (home.talking === 0 && !home.coats && !home.reading) return;
-    const p = home.coats ? h.pegs : home.reading ? board! : h.people[home.talking]!, dx = p.x - x, dz = p.z - z;
+    if (home.talking === 0 && !home.coats && !home.reading && !home.booking) return;
+    const p = home.coats ? h.pegs : home.reading ? board! : home.booking ? book! : h.people[home.talking]!, dx = p.x - x, dz = p.z - z;
     if (dx * dx + dz * dz > HOME.left * HOME.left) { quiet(g); return; }
     if (!P.going) Transform.rot[e] = turn(Transform.rot[e]!, Math.atan2(dx, dz), 9 * dt);
   }
@@ -188,7 +195,7 @@ export function createHomeSystem(): System {
   /** Nobody is being talked to any more. */
   function quiet(g: Game) {
     const { home } = g, n = home.talking;
-    home.coats = home.reading = false;
+    home.coats = home.reading = home.booking = false;
     if (n === 0) return;
     home.talking = 0;
     const p = g.dungeon.home!.people[n]!;
@@ -250,13 +257,16 @@ export function createHomeSystem(): System {
     }
     through = -1;
   }
-  /** The board is something to point at from the first time she comes in. */
+  /** The board and the register are something to point at from the first time she comes in. */
   function hang(g: Game) {
-    const b = hung || !board ? -1 : g.world.spawn();
+    if (hung || !board || !book) return;
+    hung = true; spotAt(g, board, BOARD); spotAt(g, book, BOOK);
+  }
+  function spotAt(g: Game, at: PointSpec, index: number) {
+    const b = g.world.spawn();
     if (b < 0) return;
-    hung = true;
     g.world.add(b, Transform); g.world.add(b, Doorway);
-    Transform.x[b] = Transform.px[b] = board!.x; Transform.z[b] = Transform.pz[b] = board!.z; Transform.rot[b] = Transform.prot[b] = board!.rot; Doorway.index[b] = BOARD;
+    Transform.x[b] = Transform.px[b] = at.x; Transform.z[b] = Transform.pz[b] = at.z; Transform.rot[b] = Transform.prot[b] = at.rot; Doorway.index[b] = index;
   }
   /** Stands her at a place, facing away from what is behind it, with nothing left of where she was. */
   function put(g: Game, at: PointSpec, place: PointSpec['place']) {

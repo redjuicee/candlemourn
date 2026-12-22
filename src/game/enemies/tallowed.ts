@@ -19,18 +19,8 @@ export function tallowed(g: Game, e: number) {
 
   const x = Transform.x[e]!, z = Transform.z[e]!, seed = Model.seed[e]!;
   lurch(e);
-  const speed = (Mind.speed[e] = s.run * (0.84 + seed * 0.32) * Mind.gait[e]!);
-
-  // A planted candle draws them, unless you are right there.
-  if (ctx.lure && d > LURE.holdAttack) {
-    const lx = ctx.lureX - x, lz = ctx.lureZ - z, ld = Math.sqrt(lx * lx + lz * lz);
-    if (ld < LURE.radius) {
-      if (ld > LURE.stand + seed * 1.6 && ld > 0.01) { move(g, e, lx / ld, lz / ld, speed, 9); faceTravel(e); }
-      else { move(g, e, 0, 0, 0, 9); face(e, ctx.lureX, ctx.lureZ, 0.6); }
-      gait(e);
-      return;
-    }
-  }
+  Mind.speed[e] = s.run * (0.84 + seed * 0.32) * Mind.gait[e]!;
+  if (lured(g, e)) return;
 
   // How far the body reaches past the player's skin decides, not the exact place it was given.
   if (Mind.direct[e] && !ctx.playerDead) {
@@ -38,7 +28,27 @@ export function tallowed(g: Game, e: number) {
     if (d < s.attack.reach - 0.3 && (ctx.lull || ctx.time > Brain.cd0[e]!) && facingIt < 0.35 && takeToken(e)) return swipe(g, e);
     if (d > 2.3 && d < s.attack2.reach - 0.25 && ctx.time > Brain.cd1[e]! && facingIt < 0.25 && roomToFall(g, e, x, z) && takeToken(e)) return lunge(g, e);
   }
+  press(g, e);
+}
 
+/** A planted candle draws the weak, unless she is right there. True while it does. Mind.speed says how fast. */
+export function lured(g: Game, e: number): boolean {
+  const x = Transform.x[e]!, z = Transform.z[e]!, seed = Model.seed[e]!, speed = Mind.speed[e]!;
+  if (ctx.lure && Mind.dist[e]! > LURE.holdAttack) {
+    const lx = ctx.lureX - x, lz = ctx.lureZ - z, ld = Math.sqrt(lx * lx + lz * lz);
+    if (ld < LURE.radius) {
+      if (ld > LURE.stand + seed * 1.6 && ld > 0.01) { move(g, e, lx / ld, lz / ld, speed, 9); faceTravel(e); }
+      else { move(g, e, 0, 0, 0, 9); face(e, ctx.lureX, ctx.lureZ, 0.6); }
+      gait(e);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** One of a crowd: comes in, and keeps to the place round her that crowd.ts gave it. Mind.speed says how fast. */
+export function press(g: Game, e: number) {
+  const s = ENEMIES[Brain.kind[e]!]!, speed = Mind.speed[e]!;
   if (Mind.ring[e]! < 0) {
     // Still on the way in: straight at where you are heading, or round the corner.
     towards(g, e, 0.4);

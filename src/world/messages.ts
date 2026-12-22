@@ -2,7 +2,7 @@ import type { DungeonData } from './types.ts';
 
 /** What the page asks of the worker. `points` and `flow` travel back and forth and are never copied. `run` tells one level's answers from the next one's. */
 export type ToWorker =
-  | { t: 'generate'; id: number; seed: number }
+  | { t: 'generate'; id: number; seed: number; area: number }
   | { t: 'load'; d: DungeonData }
   | { t: 'path'; run: number; slot: number; x0: number; z0: number; x1: number; z1: number; radius: number; points: Float32Array }
   | { t: 'goal'; run: number; x: number; z: number; flow: Uint16Array }

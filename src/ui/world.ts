@@ -14,6 +14,8 @@ import { setMark, slotMark } from './atlas.ts';
 import { shell } from './shell.ts';
 import { Dishes } from './nights/dishes.ts';
 import { NIGHTS_UI } from '../game/words/nights.ts';
+import { REGISTER_UI } from '../game/words/register.ts';
+import { DOOR, LECTERN } from '../world/homespots.ts';
 import { boardReading } from './nights/board.ts';
 import { seeCorner } from './nights/corner.ts';
 import { Remembered } from './nights/remembered.ts';
@@ -123,7 +125,7 @@ const LANES = [0, 17, -14, 8, -20];
 // ------------------------------------------------------------------------------------- What is on the floor
 
 const LABELS = 12;
-const RARITY = ['plain', 'kept', 'cherished'] as const;
+const RARITY = ['plain', 'kept', 'cherished', 'beloved'] as const;
 class Label {
   readonly el: HTMLElement; readonly spot: Mover; private readonly name: Txt; private readonly better: Flag; private readonly on: Flag; readonly lit: Flag;
   entity = -1; item: Item | null = null; width = 0; lift = 0; shown = 0; private rarity = -1; private slot = -1; private whose = 0; private readonly mark = slotMark();
@@ -174,7 +176,7 @@ class LootLabels {
     this.count = 0; this.extra = 0;
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, dx = Transform.x[e]! - px, dz = Transform.z[e]! - pz, d = Math.sqrt(dx * dx + dz * dz), r = Loot.rarity[e]!;
-      if (!(settings.lootNames ? d < 16 : r === 2 ? d < 13 : e === hover)) continue;
+      if (!(settings.lootNames ? d < 16 : r >= 2 ? d < 13 : e === hover)) continue;
       // Keep the best twelve: rarer first, then nearer.
       const score = d - r * 6;
       if (this.count === LABELS && score >= this.dist[LABELS - 1]!) { this.extra++; continue; }
@@ -189,7 +191,7 @@ class LootLabels {
       const e = this.ids[i]!;
       if (l.entity === e && l.item) continue;
       const item = itemOnFloor(g, Loot.item[e]!), worn = item ? g.ps.equipped[item.slot] : null, text = item ? item.name : UI.keepsakes;
-      l.show(e, item, text, Loot.rarity[e]!, item !== null && fits(item, g.ps.cls) && (!worn || item.score > worn.score * 1.02), widthOf(text, Loot.rarity[e] === 2));
+      l.show(e, item, text, Loot.rarity[e]!, item !== null && fits(item, g.ps.cls) && (!worn || item.score > worn.score * 1.02), widthOf(text, Loot.rarity[e]! >= 2));
     }
     this.moreOn.set(this.extra > 0);
     if (this.extra > 0) this.moreText.set(moreText(this.extra));
@@ -197,7 +199,7 @@ class LootLabels {
 
   /** One label of each kind stands there while the loading screen is up: letters, slot mark and frame are ready before the first thing falls. */
   rehearse(on: boolean) {
-    for (let r = 0; r < 3; r++) { const l = this.labels[r]!; if (!on) { l.hide(); continue; } l.show(0, { slot: r } as Item, UI.keepsakes, r, r === 1, widthOf(UI.keepsakes, r === 2)); l.spot.to(200 + r * 240, 200); }
+    for (let r = 0; r < 4; r++) { const l = this.labels[r]!; if (!on) { l.hide(); continue; } l.show(0, { slot: r } as Item, UI.keepsakes, r, r === 1, widthOf(UI.keepsakes, r >= 2)); l.spot.to(200 + r * 240, 200); }
     if (!on) for (const l of this.labels) l.item = null;
   }
 
@@ -236,7 +238,8 @@ const moreText = (n: number) => MORE[Math.min(99, n)]!;
 const NAMES: string[] = [];
 NAMES[ModelId.TallowedA] = NAMES[ModelId.TallowedB] = DEAD_NAMES.tallowed;
 NAMES[ModelId.Wickhound] = DEAD_NAMES.hound; NAMES[ModelId.Chandler] = DEAD_NAMES.chandler; NAMES[ModelId.Tollman] = DEAD_NAMES.tollman;
-const HEIGHT = [2, 2.05, 2.05, 1.35, 2.3, 3.3, 3.6];
+NAMES[ModelId.Drowned] = DEAD_NAMES.drowned; NAMES[ModelId.Eelwife] = DEAD_NAMES.eelwife; NAMES[ModelId.Lockman] = DEAD_NAMES.lockman;
+const HEIGHT = [2, 2.05, 2.05, 1.35, 2.3, 3.3, 3.6]; HEIGHT[ModelId.Drowned] = 1.85; HEIGHT[ModelId.Eelwife] = 2.15; HEIGHT[ModelId.Lockman] = 3.1;
 
 class Hover {
   private readonly on: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly bar: Scale; private readonly soft: Scale; private lag = 1;
@@ -327,26 +330,28 @@ class Lost {
 }
 
 /** Four people, five coats, the board and a door: who they are and what they are for, over their heads as she comes near. */
-const TALL = [0, 1.75, 2.15, 2.1, 2.15, 2.35, 2.5], NEAR_THEM = 4.6;
+const TALL = [0, 1.75, 2.15, 2.1, 2.15, 2.35, 2.5, 1.75], NEAR_THEM = 4.6;
 /** Doorway.index of the coats and of the board (systems/home.ts), and where the board hangs, seen from the door. */
-const AT_COATS = 4, AT_BOARD = 5, BOARD_X = -1.15, BOARD_Z = 0.12;
+const AT_COATS = 4, AT_BOARD = 5, AT_BOOK = 6, BOARD_X = -1.15, BOARD_Z = 0.12, BOOK_X = LECTERN.x - DOOR.x, BOOK_Z = LECTERN.z - DOOR.z;
 class Signs {
   private readonly on: Flag[] = []; private readonly lit: Flag[] = []; private readonly spot: Mover[] = []; private readonly name: Txt[] = []; private readonly what: Txt[] = [];
   constructor(root: HTMLElement) {
-    // 0 is the door, 5 the coats, 6 the board.
-    for (let i = 0; i <= 6; i++) { const n = h('b'), w = h('span'), el = h('div', 'sign', h('div', '', n, w)); root.append(el); this.on.push(new Flag(el, 'on')); this.lit.push(new Flag(el, 'lit')); this.spot.push(new Mover(el)); this.name.push(new Txt(n)); this.what.push(new Txt(w)); }
+    // 0 is the door, 5 the coats, 6 the board, 7 the register.
+    for (let i = 0; i <= 7; i++) { const n = h('b'), w = h('span'), el = h('div', 'sign', h('div', '', n, w)); root.append(el); this.on.push(new Flag(el, 'on')); this.lit.push(new Flag(el, 'lit')); this.spot.push(new Mover(el)); this.name.push(new Txt(n)); this.what.push(new Txt(w)); }
   }
   frame(g: Game, p: Projector, title: boolean) {
     const home = g.dungeon.home; if (!home) return;
-    const { inside, talking, told, passing } = g.home, x = Transform.x[g.player] ?? 0, z = Transform.z[g.player] ?? 0, over = g.input.hover ? g.world.deref(g.input.hover) : -1, quiet = title || talking > 0 || passing > 0 || g.home.coats || boardReading(g), hung = g.home.board.length > 0;
-    const spot = over >= 0 && g.world.has(over, Doorway), who = over >= 0 && g.world.has(over, Folk) ? Folk.npc[over]! : spot && Doorway.index[over] === AT_COATS ? 5 : spot && Doorway.index[over] === AT_BOARD ? 6 : 0;
+    const { inside, talking, told, passing } = g.home, x = Transform.x[g.player] ?? 0, z = Transform.z[g.player] ?? 0, over = g.input.hover ? g.world.deref(g.input.hover) : -1, quiet = title || talking > 0 || passing > 0 || g.home.coats || g.home.booking || boardReading(g), hung = g.home.board.length > 0;
+    const spot = over >= 0 && g.world.has(over, Doorway), who = over >= 0 && g.world.has(over, Folk) ? Folk.npc[over]! : spot && Doorway.index[over] === AT_COATS ? 5 : spot && Doorway.index[over] === AT_BOARD ? 6 : spot && Doorway.index[over] === AT_BOOK ? 7 : 0;
     // Never two on top of each other: the nearest one speaks for itself first.
     let near = 0, best = NEAR_THEM;
     if (inside && !quiet) for (let i = 1; i <= 5; i++) { const at = i === 5 ? home.pegs : home.people[i]!, d = Math.hypot(at.x - x, at.z - z); if (d < best) { best = d; near = i; } }
     if (inside && !quiet && hung && Math.hypot(home.door.x + BOARD_X - x, home.door.z + BOARD_Z - z) < Math.min(best, 2.6)) near = 6;
-    for (let i = 1; i <= 6; i++) {
+    if (inside && !quiet && Math.hypot(home.door.x + BOOK_X - x, home.door.z + BOOK_Z - z) < Math.min(best, 2.2)) near = 7;
+    for (let i = 1; i <= 7; i++) {
       const show = inside && !quiet && (i === near || i === who); this.on[i]!.set(show); if (!show) continue;
       if (i === 6) { this.name[6]!.set(NIGHTS_UI.board); this.what[6]!.set(NIGHTS_UI.boardUnder); this.lit[6]!.set(who === 6); p.at(home.door.x + BOARD_X, TALL[6]!, home.door.z + BOARD_Z); this.spot[6]!.to(p.x, p.y); continue; }
+      if (i === 7) { this.name[7]!.set(REGISTER_UI.title); this.what[7]!.set(REGISTER_UI.under); this.lit[7]!.set(who === 7); p.at(home.door.x + BOOK_X, TALL[7]!, home.door.z + BOOK_Z); this.spot[7]!.to(p.x, p.y); continue; }
       const at = i === 5 ? home.pegs : home.people[i]!; this.name[i]!.set(i === 5 ? WHO.coats : npcName(i, told)); this.what[i]!.set(i === 5 ? WHO.coatsWhat : TRADES[i]!); this.lit[i]!.set(i === who);
       p.at(at.x, TALL[i]!, at.z); this.spot[i]!.to(p.x, p.y);
     }
@@ -371,6 +376,8 @@ export class WorldLayer {
   }
   /** A kindness was taken: index into KINDNESS_IDS. */
   took(kind: number) { this.dishes.took(kind); }
+  /** F: takes the dish that is meant, or the nearest. False when there is none. */
+  takeDish(g: Game) { return this.dishes.take(g); }
   hit(target: number, x: number, y: number, z: number, amount: number, flags: number) {
     if (!settings.damageNumbers) return;
     const mine = (flags & HitFlag.OnPlayer) !== 0;

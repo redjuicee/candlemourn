@@ -4,7 +4,7 @@ import { Button } from '../game/game.ts';
 import { ENOUGH, HINT, HINT_IDS, hintText, nextHint, URGENT, type HintId } from './say.ts';
 import { placeOnBar } from '../game/data/skills.ts';
 import { SKILL_COUNT, type Place } from '../game/ids.ts';
-import { FINISHED, FINISHED_SHOWN, LAMP_MEMORIES, NIGHT_OPENINGS, OSMER, OSMER_IN_ORDER, CLASSES, CLASS_SAYS, PLACES, UI, openingFor, pickLine, type OsmerMoment } from '../game/text.ts';
+import { FINISHED, FINISHED_SHOWN, NIGHT_OPENINGS, OSMER, OSMER_IN_ORDER, CLASSES, keeperOf, PLACES, UI, openingFor, pickLine, type OsmerMoment } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay, svg } from './dom.ts';
 import { ICON } from './icons.ts';
 import { FLAME_MARK } from './nights/marks.ts';
@@ -18,7 +18,7 @@ import { readStored, store } from './settings.ts';
 export const Rank = { None: 0, Opening: 1, Title: 2, Memory: 3 } as const;
 const RANK: Record<string, number> = { memory: Rank.Memory, opening: Rank.Opening };
 /** Seconds a line may wait for its turn. A room's title is old news soon after the door. */
-const WAITS: Record<string, number> = { place: 6, aside: 8, kindly: 12 };
+const WAITS: Record<string, number> = { place: 6, aside: 8, kindly: 12, inbook: 25 };
 interface Line { head: string; under: string; cls: string; rank: number; wait: number }
 
 /** Two lines in the upper middle: where you are, and what a lamp gave back. One at a time, never stacked. */
@@ -79,7 +79,7 @@ export class Notices {
 
 export function placeNotice(n: Notices, p: Place) { n.say(PLACES[p].title, PLACES[p].under, 'place'); }
 /** nth: which lamp of the night this is, from 1. */
-export function memoryNotice(n: Notices, nth: number) { const m = LAMP_MEMORIES[nth - 1]; if (m) n.say('', m, 'memory'); }
+export function memoryNotice(n: Notices, nth: number, area: number) { const m = keeperOf(area).memories[nth - 1]; if (m) n.say('', m, 'memory'); }
 
 /** The names of the finished, down the right-hand edge, like entries going into a book. */
 export class NameFeed {
@@ -117,13 +117,15 @@ export class NameFeed {
 const ORDER = ['0', '1', '2', '3'];
 
 const MOMENTS = Object.keys(OSMER) as OsmerMoment[];
-/** What Osmer says while he fights: under his name, never waiting. */
+/** What whoever keeps the candle says in the fight: under his name, never waiting. */
 export class Speech {
   private readonly text: Txt; private readonly anim: Animation; private readonly turn = new Uint8Array(MOMENTS.length);
   /** Set while the naming scene has the words. */
   quiet = false;
   /** ClassId of whoever he is talking to. */
   cls = 0;
+  /** AreaId: who is talking. */
+  area = 0;
   private left = 0;
   /** A line of his is up. */
   get up() { return this.left > 0; }
@@ -139,7 +141,8 @@ export class Speech {
     if (OSMER_IN_ORDER.includes(m)) return;
     // The first thing he says without the wax is said to this one alone.
     const n = this.turn[moment]!, hers = m === 'phase3' ? 1 : 0;
-    this.text.set(hers && n === 0 && line < 0 ? CLASS_SAYS[this.cls]!.osmer : pickLine(OSMER[m], line >= 0 ? line : n - hers));
+    const who = keeperOf(this.area);
+    this.text.set(hers && n === 0 && line < 0 ? who.first[this.cls]! : pickLine(who.says[m], line >= 0 ? line : n - hers));
     this.turn[moment] = n + 1;
     this.left = 4.2; replay(this.anim);
   }
@@ -159,9 +162,9 @@ const HINT_KEY = 'candlemourn.hints.2', TIMES_KEY = 'candlemourn.hints.times';
 /** Nobody reads anything in the speed test or in a picture, so nothing is learned there. */
 const PLAYED = !/[?&](bench|still)\b/.test(location.search);
 /** These only explain something: they are learned by being read. */
-const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'lowFlame', 'hounds', 'arenaLamps', 'name', 'door', 'doorUse', 'house', 'pennies', 'fullBag', 'strengthen', 'cupboard', 'bundle', 'bundleOnce', 'loose', 'coats']);
+const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'lowFlame', 'hounds', 'arenaLamps', 'name', 'door', 'doorUse', 'house', 'pennies', 'fullBag', 'strengthen', 'cupboard', 'bundle', 'bundleOnce', 'loose', 'coats', 'trade']);
 /** Seconds after the last time something called for it that a hint is still about now. Anything later would be wrong. */
-const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 5, flame: 8, keepsake: 8, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25, loose: 30, secondNight: 20, coats: 1 };
+const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 5, flame: 8, keepsake: 8, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25, loose: 30, secondNight: 20, coats: 1, trade: 40 };
 /** All that is worth saying while Osmer is up. */
 const WITH_HIM: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep', 'lowFlame', 'arenaLamps']);
 

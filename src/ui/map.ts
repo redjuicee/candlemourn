@@ -7,11 +7,12 @@
  * of the level and one for each mark.
  */
 import type { Query } from '../core/ecs.ts';
+import { DOOR, LECTERN } from '../world/homespots.ts';
 import { clamp, smooth } from '../core/math.ts';
 import { Brain, Corpse, Elite, Loot, Model, Transform } from '../game/components.ts';
 import { S } from '../game/enemies/mind.ts';
 import type { Game } from '../game/game.ts';
-import { ModelId, type Place } from '../game/ids.ts';
+import { ModelId, roleOf, type Place } from '../game/ids.ts';
 import { PLACES, UI } from '../game/text.ts';
 import { Tile, type DungeonData } from '../world/types.ts';
 import { Flag, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
@@ -60,11 +61,13 @@ class Chart {
   floor(x: number, z: number) { const d = this.d!; if (x < 0 || z < 0 || x >= d.w || z >= d.h) return false; const t = d.tile[z * d.w + x]!; return t === Tile.Floor || t === Tile.Gate; }
 
   private paint(d: DungeonData, g: CanvasRenderingContext2D, s: number) {
-    const { w, h: hh, tile } = d;
+    const { w, h: hh, tile } = d, field = d.corn !== undefined, house = d.home ? d.home.room + 1 : -1;
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
       const t = tile[z * w + x]!; if (t !== Tile.Floor && t !== Tile.Gate && t !== Tile.Pit) continue;
       const n = noise(x * 0.31, z * 0.31) * 5 + noise(x * 1.7, z * 1.7) * 4 + (((x >> 1) + (z >> 1)) & 1) * 2.5, up = (d.ground?.[z * w + x] ?? 0) * 3;
-      g.fillStyle = t === Tile.Pit ? '#07090c' : `rgb(${62 + n * 1.3 + up},${70 + n * 1.3 + up},${80 + n * 1.3 + up})`;
+      // The Long Field is stubble, and paler where it still stands.
+      if (field && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const c = d.corn![z * w + x]!, k = c === 1 || c === 2 ? 1 : 0; g.fillStyle = `rgb(${92 + k * 62 + n * 1.5},${76 + k * 46 + n * 1.3},${50 + k * 8 + n})`; }
+      else g.fillStyle = t === Tile.Pit ? '#07090c' : `rgb(${62 + n * 1.3 + up},${70 + n * 1.3 + up},${80 + n * 1.3 + up})`;
       g.fillRect(x * s, z * s, s + 0.5, s + 0.5);
     }
     // Flagstones, only just.
@@ -89,8 +92,8 @@ class Chart {
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
       if (!this.floor(x, z)) continue;
       const X = x * s, Z = z * s, north = !this.floor(x, z - 1), west = !this.floor(x - 1, z);
-      if (north) { g.fillStyle = '#83909c'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X + s + 0.4, Z); g.lineTo(X + s + 0.4 - tall, Z - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
-      if (west) { g.fillStyle = '#3f4a56'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X, Z + s + 0.4); g.lineTo(X - tall, Z + s + 0.4 - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
+      if (north) { g.fillStyle = field ? '#6f7850' : '#83909c'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X + s + 0.4, Z); g.lineTo(X + s + 0.4 - tall, Z - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
+      if (west) { g.fillStyle = field ? '#3a4229' : '#3f4a56'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X, Z + s + 0.4); g.lineTo(X - tall, Z + s + 0.4 - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
     }
     g.lineCap = 'round'; g.lineWidth = Math.max(1, s * 0.2);
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
@@ -142,7 +145,7 @@ class Chart {
   }
 }
 
-type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'remembered' | 'ida' | 'bess' | 'tobit' | 'maud' | 'arrow' | 'glow' | 'goal';
+type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'remembered' | 'ida' | 'bess' | 'tobit' | 'maud' | 'board' | 'book' | 'arrow' | 'glow' | 'goal';
 /** Marks tell themselves apart by shape as well as by colour. In units of a 24 square, middle at 0. */
 const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => void]> = {
   // Her: a snuffer's cone seen from above, point first.
@@ -164,6 +167,9 @@ const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => 
   bess: [22, (g) => ink(g, 'M-4 -9 L-11 -4 L-8 1.5 L-5.5 0 V10 H5.5 V0 L8 1.5 L11 -4 L4 -9 C2 -6 -2 -6 -4 -9 Z', '#f3cf86', 2.6)],
   tobit: [22, (g) => { g.lineWidth = 6; g.strokeStyle = '#0a0807'; g.beginPath(); g.arc(0, 3.5, 6, 0, 7); g.stroke(); g.lineWidth = 3; g.strokeStyle = '#f3cf86'; g.stroke(); ink(g, 'M0 -11 L4.5 -6.5 L0 -1.5 L-4.5 -6.5 Z', '#ffe9b8', 2.2); }],
   maud: [22, (g) => { ink(g, 'M-10 -1 H10 C10 7 6 10 0 10 C-6 10 -10 7 -10 -1 Z', '#f3cf86', 2.6); ink(g, 'M0 -12 C4 -7 4 -4 0 -4 C-4 -4 -4 -7 0 -12 Z', '#ffa840', 1.8); }],
+  // What hangs and lies there to be read: papers on a board, an open book.
+  board: [20, (g) => { ink(g, 'M-10 -8 H10 V8 H-10 Z', '#8a6233', 2.6); g.fillStyle = '#f3e2b8'; g.fillRect(-7.5, -5, 4.4, 7); g.fillRect(-1.8, -6, 4, 7.5); g.fillRect(3.8, -4.5, 4, 7); }],
+  book: [21, (g) => { ink(g, 'M0 -6 C-3 -8.5 -8 -8.5 -11 -7 V7 C-8 5.5 -3 5.5 0 8 C3 5.5 8 5.5 11 7 V-7 C8 -8.5 3 -8.5 0 -6 Z', '#f3e2b8', 2.6); g.strokeStyle = '#2a1a08'; g.lineWidth = 1.6; g.stroke(new Path2D('M0 -5 V7 M-8 -3 H-3.5 M-8 0.5 H-3.5 M3.5 -3 H8 M3.5 0.5 H8')); }],
   arrow: [22, (g) => { halo(g, 12, '255,150,50', 0.55); ink(g, 'M0 -11 L9 3 L0 -1 L-9 3 Z', '#ffb04f', 2.8); }],
   glow: [128, (g) => halo(g, 12, '255,176,92', 0.34)],
   goal: [34, (g) => { g.strokeStyle = '#0a0705'; g.lineWidth = 2.6; g.beginPath(); g.arc(0, 0, 10, 0, 7); g.stroke(); g.strokeStyle = '#ffb04f'; g.lineWidth = 1.3; g.stroke(); }],
@@ -306,8 +312,8 @@ export class MapView {
     let best = 1e9;
     for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!, dx = l.x - x, dz = l.z - z, r = Math.sqrt(dx * dx + dz * dz); if (!l.lit && r < best) { best = r; this.gx = l.x; this.gz = l.z; this.has = true; } }
     if (this.has) return;
-    if (lv.place === 'ninth' || lv.place === 'keeping') { this.gx = d.boss.x; this.gz = d.boss.z; this.has = lv.state === 'playing'; if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) { this.gx = Transform.x[e]!; this.gz = Transform.z[e]!; } } return; }
-    for (let i = 0; i < d.rooms.length; i++) if (d.rooms[i]!.place === 'ninth') { for (let j = 0; j < this.chart.names.length; j++) { const n = this.chart.names[j]!; if (n.place === 'ninth') { this.gx = n.x; this.gz = n.z; this.has = true; } } return; }
+    if (roleOf(lv.place) === 'way' || roleOf(lv.place) === 'keep') { this.gx = d.boss.x; this.gz = d.boss.z; this.has = lv.state === 'playing'; if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) { this.gx = Transform.x[e]!; this.gz = Transform.z[e]!; } } return; }
+    for (let i = 0; i < d.rooms.length; i++) if (roleOf(d.rooms[i]!.place) === 'way') { for (let j = 0; j < this.chart.names.length; j++) { const n = this.chart.names[j]!; if (roleOf(n.place) === 'way') { this.gx = n.x; this.gz = n.z; this.has = true; } } return; }
   }
 
   frame(g: Game, dt: number) {
@@ -321,7 +327,7 @@ export class MapView {
     }
     if (lv.place !== this.placeNow) {
       this.placeNow = lv.place; this.place.set(PLACES[lv.place].title); this.sheetPlace.set(PLACES[lv.place].title); replay(this.found);
-      const text = lv.place === 'house' ? PLACES.house.under : lv.place === 'keeping' ? PLACES.keeping.under : lv.lampsLit <= 0 ? UI.lampsLeft3 : lv.lampsLit === 1 ? UI.lampsLeft2 : lv.lampsLit === 2 ? UI.lampsLeft1 : UI.lampsLeft0;
+      const text = lv.place === 'house' ? PLACES.house.under : roleOf(lv.place) === 'keep' ? PLACES[lv.place].under : lv.lampsLit <= 0 ? UI.lampsLeft3 : lv.lampsLit === 1 ? UI.lampsLeft2 : lv.lampsLit === 2 ? UI.lampsLeft1 : UI.lampsLeft0;
       this.goal.set(text); this.sheetGoal.set(text);
     }
     if (g.home.night !== this.nightNow) { this.nightNow = g.home.night; this.night.set(num(this.nightNow)); }
@@ -351,7 +357,7 @@ export class MapView {
     for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!; if (l.lit || this.near(l.x, l.z)) f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
     if (lv.bossPhase > 0) for (let i = 0; i < lv.arenaLamps.length; i++) { const l = lv.arenaLamps[i]!; f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
     const loot = this.loot!, dead = this.dead!;
-    for (let i = 0; i < loot.count; i++) { const e = loot.ids[i]!, r = Loot.rarity[e]!; if (r > 0) f.put(r === 2 ? 'cherished' : 'kept', Transform.x[e]!, Transform.z[e]!, 1, r === 2 ? 0.9 + 0.2 * beat : 1); }
+    for (let i = 0; i < loot.count; i++) { const e = loot.ids[i]!, r = Loot.rarity[e]!; if (r > 0) f.put(r >= 2 ? 'cherished' : 'kept', Transform.x[e]!, Transform.z[e]!, 1, r >= 2 ? 0.9 + 0.2 * beat : 1); }
     for (let i = 0; i < dead.count; i++) {
       const e = dead.ids[i]!, id = Model.id[e]!, ex = Transform.x[e]!, ez = Transform.z[e]!; if (id === ModelId.Osmer || Model.hidden[e] || g.world.has(e, Corpse)) continue;
       if (g.world.has(e, Elite)) { if (this.near(ex, ez)) f.put('remembered', ex, ez, 1, 0.94 + 0.12 * beat); continue; }
@@ -359,6 +365,7 @@ export class MapView {
       f.put('dead', ex, ez, 0.9 * smooth(15, 9, Math.sqrt(far)));
     }
     if (home && (g.home.inside || lv.place === 'house')) for (let i = 1; i < home.people.length; i++) { const p = home.people[i]; if (p) f.put(FOLK[i]!, p.x, p.z); }
+    if (home && (g.home.inside || lv.place === 'house')) { if (g.home.board.length > 0) f.put('board', home.door.x - 1.15, home.door.z + 0.12); f.put('book', home.door.x + LECTERN.x - DOOR.x, home.door.z + LECTERN.z - DOOR.z); }
     if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) f.put('osmer', Transform.x[e]!, Transform.z[e]!); }
     const b = g.home.bundle; if (b) f.put('bundle', b.x, b.z, 1, 0.95 + 0.15 * beat);
     if (big) this.words(f);

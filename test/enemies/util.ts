@@ -7,7 +7,7 @@ import type { Game, System } from '../../src/game/game.ts';
 import { Clip, ModelId, Side } from '../../src/game/ids.ts';
 import { clipLength } from '../../src/game/anim.ts';
 import { createEnemySystem, spawnEnemy, type AddZone, type FireProjectile } from '../../src/game/enemies/index.ts';
-import { createBossSystem } from '../../src/game/enemies/osmer.ts';
+import { bossSystems } from '../../src/game/enemies/keepers.ts';
 import { createCorpseSystem } from '../../src/game/systems/corpses.ts';
 import { fighters } from '../../src/game/spatial.ts';
 import type { Simulation } from '../../src/game/run.ts';
@@ -98,7 +98,7 @@ export interface Puppet { sim: Simulation; g: Game; p: number; events: EventRead
 export function arena(seed = 7, before: System[] = [], after: System[] = []): Puppet {
   // Component arrays are shared by every world in the process: start from clean ones, as a restart does.
   for (const c of Object.values(components)) if (typeof c === 'object' && 'clear' in c) for (let e = 0; e < MAX_ENTITIES; e++) c.clear(e);
-  const sim = flatSim([...before, createEnemySystem(hooks), createBossSystem(hooks), zoneSystem, bodies, ...after, createCorpseSystem()], seed), g = sim.g;
+  const sim = flatSim([...before, createEnemySystem(hooks), ...bossSystems(hooks), zoneSystem, bodies, ...after, createCorpseSystem()], seed), g = sim.g;
   const p = g.player = spawnFighter(g, ModelId.Mourner, Side.Mourner, 20, 20, 0, 1e6, 0.4, 1.2);
   Fighter.poise[p] = 1e9;
   sim.init();

@@ -69,8 +69,8 @@ export class TradePage extends Page {
     const it = c.item; if (!it) { this.no(); return; }
     if (c.where === Where.Shelf) this.buying(buyPrice(it), () => this.g.commands.buy(this.who, c.index, it.uid, buyPrice(it)), 'bought');
     else if (c.where === Where.SoldBack) this.buying(this.g.home.soldFor[c.index] ?? 0, () => this.g.commands.buyBack(c.index, it.uid, this.g.home.soldFor[c.index]), 'bought');
-    else if (it.rarity === 2 && this.sure !== it) { this.sure = it; this.askedAt = performance.now(); uiSound(UiSound.Click); this.say(this.said, HOUSE_UI.sureCherished); }
-    else if (it.rarity === 2 && this.early) return;
+    else if (it.rarity >= 2 && this.sure !== it) { this.sure = it; this.askedAt = performance.now(); uiSound(UiSound.Click); this.say(this.said, HOUSE_UI.sureCherished); }
+    else if (it.rarity >= 2 && this.early) return;
     else { this.asked = 'sold'; this.g.commands.sell(c.index, it.uid); }
   }
   override alt(c: Cell) { this.act(c); }

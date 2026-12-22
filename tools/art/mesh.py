@@ -133,8 +133,10 @@ def hash_str(s):
 
 
 def layer_index(name):
-    from layout import LAYERS
-    return LAYERS.index(name)
+    from layout import FIELD_LAYERS, LAYERS, WEIR_LAYERS
+    if name in FIELD_LAYERS:
+        return len(LAYERS) + FIELD_LAYERS.index(name)
+    return (LAYERS + WEIR_LAYERS).index(name)
 
 
 def per_corner(a, v, f):

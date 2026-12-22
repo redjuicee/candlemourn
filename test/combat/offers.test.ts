@@ -5,6 +5,7 @@ import { Ev } from '../../src/core/events.ts';
 import { Health, Transform } from '../../src/game/components.ts';
 import { changedSave } from '../../src/game/coats.ts';
 import { Condition, KINDNESS as K, KINDNESS_COUNT, KINDNESS_MOST, Kind, kindFor, PAY_IDS } from '../../src/game/data/nights.ts';
+import { KIND_NEEDS } from '../../src/game/data/deeds.ts';
 import { spawnEnemy, wake } from '../../src/game/enemies/index.ts';
 import { damage } from '../../src/game/damage.ts';
 import { Button, STEP, type Game, type Notice } from '../../src/game/game.ts';
@@ -66,7 +67,7 @@ test('they stand on free floor, apart from each other, near the lamp; and in the
 test('nothing is offered that could not matter any more', () => {
   const { g } = arena(5, 7, [], 0); g.level.lampsLit = 3; g.level.lamps.length = 3;
   for (let i = 0; i < 200; i++) { offer(g, 20, 20, 1, 3, 1); assert.ok(!kinds(g).includes(Kind.twoCups)); }
-  g.level.lampsLit = 1; let seen = 0; for (let i = 0; i < 200; i++) { offer(g, 20, 20, 1, 3, 1); if (kinds(g).includes(Kind.twoCups)) seen++; } assert.ok(seen > 3);
+  g.home.register.deeds.push(...KIND_NEEDS.filter((d) => d)); g.level.lampsLit = 1; let seen = 0; for (let i = 0; i < 200; i++) { offer(g, 20, 20, 1, 3, 1); if (kinds(g).includes(Kind.twoCups)) seen++; } assert.ok(seen > 3);
   // When nearly everything is taken there are fewer, and at last none.
   for (let k = 0; k < KINDNESS_COUNT; k++) if (k !== Kind.bread) while (give(g, k));
   offer(g, 20, 20, 1, 3, 1); assert.deepEqual(kinds(g), [Kind.bread]); while (give(g, Kind.bread)); offer(g, 20, 20, 1, 3, 1); assert.deepEqual(kinds(g), []);
