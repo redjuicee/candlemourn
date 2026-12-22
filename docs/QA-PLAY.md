@@ -2,9 +2,9 @@
 
 Plays each build as a player would and writes down what breaks, looks wrong or feels bad. Balance belongs to `test/bot`, code reading to `docs/REVIEW.md`, the owner's brief to `docs/QA-BRIEF.md`.
 
-**Status, 22 December 2026:** pass 1 on `14e4927`, in Chrome on Windows with a Radeon RX 9070 XT. Played from the title to the end screen: no crash, no error, and the story holds together. Findings below, worst first.
+**Status, 22 December 2026:** two passes. Pass 2 on `cd427dd`, in Chrome on a desktop faster than the target laptop: one whole night at seed 1207 on high, most of another at seed 77 on low, a look at two small windows, and the speed tests. No crash and no error. The rooms and the Mourner can now be read, and that was the biggest fault of pass 1. What hurts players most is now number 5: nothing but Chrism heals.
 
-**How it was played.** The tab was in the background, where Chrome gives a page one frame a second, so `test/qa/live.js` fed the game its frames and stopped it between steps. The player was a script using real pointer and key events, at one seed (1207). Osmer beat it twice; the third time his health was lowered and damage turned off, to see the ending. Sound was off. So this pass judges pictures, rules and the order of events. It does not judge sound, how the controls feel in the hand, or whether 60 fps holds.
+**How it was played.** The tab was in the background, where Chrome gives a page one frame a second, so `test/qa/live.js` fed the game its frames and stopped it between steps. The player was a script using real mouse and key events. It is a clumsy player: its deaths say little about balance, which is `test/bot`'s. Osmer beat it, so for the ending his health was lowered and damage turned off. Sound was off. So these passes judge pictures, rules and the order of events, not sound, how the controls feel in the hand, or whether 60 fps holds.
 
 ## How a test is done
 
@@ -164,44 +164,56 @@ E4 plays the public test page, which `.github/workflows/test-page.yml` rebuilds 
 
 ## Log
 
-Pictures are in the project folder under `candlemourn/shots/qa/build-14e4927/`. A crash or a stop would be **A**; there were none.
+Pictures are in the project folder under `candlemourn/shots/qa/`, in `build-14e4927` for numbers 1 to 15 and `build-cd427dd` for the rest. A crash or a stop would be **A**; there were none.
 
-| No. | Bad | Commit | What is wrong | How to see it, and a likely fix | Picture | State |
-| --- | --- | --- | --- | --- | --- | --- |
-| 3 | B | `14e4927` | The Mourner is a black cut-out in most rooms, and their own shadow blacks out a wide wedge of their light | Any dark room. The lantern casts the shadow of the body that carries it: `characters.ts` puts the player in `lights.bodies`, and the lantern has `CharacterShadows`. Leave the player out for that one light, and add a faint warm fill on the player only | 02, 04, 18, 24 | open |
-| 4 | B | `14e4927` | An enemy that is hit turns into a flat white paper shape. It hides the model just when it reacts, and a crowd flickers | Hit anything. `characters.ts`: `flash * flash * 1.6` is added over the whole body. Try about a quarter of that, or put it on the edge only | 04, 05, 12 | open |
-| 5 | B | `14e4927` | Dying is better than living. A lamp gives back Flame and Chrism but no health, and nothing else heals. The player ended the fight at the second lamp with 4 of 224 health and no Chrism; a death gives full health and three Chrism | Fight at the belfry lamp until Chrism is gone. `level.ts` line 172: heal too, or let standing at a lit lamp heal while nobody is near ("stand a while") | 16, 17 | open |
-| 6 | B | `14e4927` | On WebGL 2 the startup test always says the card is fast, so a weak laptop gets the high setting | `?webgl`: the probe says 0.2 ms, where WebGPU says 1.7 on the same card. `gpuIdle` reads bytes from a half-float target, which WebGL refuses, so it never waits. Read with `gl.FLOAT`, or from the canvas | none | open |
-| 7 | B | `14e4927` | The heavy fight draws 2.06 million triangles on high. The contract says 1.5 | `?bench&crowd=60`. Low and medium draw 1.40. Fewer triangles in the far shadow cascade or in fallen bodies | 36 | open |
-| 8 | B | `14e4927` | Only 128 characters are ever drawn, the fallen included, and the heavy fight reaches that. After that somebody alive may be missing from the picture | `characters.ts`, `MAX_VISIBLE`. Draw the living first, or raise it. The played level reached 62, so it has only been seen in the benchmark | none | open |
-| 9 | B | `14e4927` | Fire on the floor and its smoke cover the warning shapes, in the fights where they matter most | A Chandler or a Wickstep line under a Tollman's slam. Draw warnings over fire, or thin the smoke inside them | 15, 23 | open |
-| 10 | C | `14e4927` | Words land on each other. Osmer's first line, a wall inscription and the room's title, all at once; a lamp's carving over the memory it gives back; the opening line across the first fight; an item's name over an enemy's | Walk up to Osmer; light any lamp. Hide inscriptions while a title, a memory or a boss line is up, and end the opening lines at the first Alert | 04, 11, 12, 26 | open |
-| 11 | C | `14e4927` | "Put it out" shows no candle. The Great Candle's flame is above the top of the screen, and pressing cuts to black. Nobody is seen sitting down either, only told | The ending. Move the camera back and up to the candle for the prompt, let it go out in view, then hold a room of them sitting for two seconds before the black | 33 | open |
-| 12 | C | `14e4927` | Every big flame has a square stem hanging below its bowl | Any brazier, clearest in the arena. `flames.ts`: `body` fades out below the wick, `core` does not. Multiply `core` by `smoothstep(0, 0.05, y)` | 24, 25, 26 | open |
-| 13 | C | `14e4927` | "Get up" looks ready at once but ignores the first 0.9 s | Die and press straight away. Dim it until then | 23 | open |
-| 14 | D | `14e4927` | Candelabra and torches are so dark that their candles seem to float | The Row of Names, the arena | 19, 28 | open |
-| 15 | D | `14e4927` | The Controls page leaves out F, which also stands still. The pause menu marks two rows when the pointer and the keys disagree | Esc, Controls | 40 | open |
-| 1 | C | `3e6d625` | The death screen may say "The lamp you lit is still lit. Start from there." to a player who has lit none | `scenes.ts` picks from all of `DEATH_LINES`, whatever `lampsLit` is. Not seen in play yet, read in the code | none | open |
-| 2 | D | `3e6d625` | Nothing said where the player gets up with no lamp lit | At the start, says `level.ts` | none | settled |
+### Open on `cd427dd`, worst first
 
-Risks above: number 2 is answered by F, once the Controls page names it. Number 4 is fine: from the last lamp back to Osmer took 18 seconds. Number 1 stands.
+| No. | Bad | What is wrong | How to see it, and a likely fix | Picture |
+| --- | --- | --- | --- | --- |
+| 5 | B | Nothing heals but Chrism, so a fight won badly is lost in the next room, and dying is the best medicine: it gives full health and three Chrism. The script lit the second lamp at 92 of 230 and went out 20 seconds later in the wave the lamp calls | Light any lamp while hurt; stand still for three minutes, health does not move. `level.ts`, `light()`: heal as well, or let a lit lamp heal while nobody is near ("stand a while") | 09, 10 |
+| 16 | B | The first click does nothing. "Go in" leaves the pointer on the candle's invisible box, and that box takes the click while the hint says "Click the floor to walk". Later the same box takes clicks on the floor just below the Mourner | Press Go in, then click without moving. The box is about 225 by 339 px in a 1274 px high window, much wider than the candle. `style.css` line 75: `pointer-events: none` for `.hud .middle`, or only on the figures | 02 |
+| 9 | B | Fire on the floor and its smoke cover the warning shapes | Lance along a line, then stand in it. Draw warnings over fire | 06, 16 |
+| 7 | B | The heavy fight draws 2.09 million triangles on high. The contract says 1.5. Medium draws 1.42 and low 1.40, close under it | `?bench=heavy` | 20 |
+| 6 | B | On WebGL 2 the startup test cannot measure the card. Read in the code this time: `gpuIdle` still reads bytes from a half-float target | Pass 1 showed 0.2 ms against 1.7 on WebGPU. Read with `gl.HALF_FLOAT` or `gl.FLOAT` | none |
+| 8 | B | Only 128 characters are drawn, the fallen included; after that somebody alive may be missing | `characters.ts`, `MAX_VISIBLE`. Draw the living first | none |
+| 17 | C | If the player goes out while Osmer is burning low, the fire finishes him and the last scene starts over the death screen. "You went out" and "Linnet" stand on top of each other, and **"Get up" is dead**. Pressing Linnet, waiting, and pressing "Put it out" does reach the ending, so it is not a full stop, but it looks like one, and it ruins the last scene | Third phase, Osmer on fire with a few points left, be hit. `osmer.ts`, `think()`: the check for his end comes before the one for a dead player. When `g.ps.dead`, put out his fire and leave him at 1, or raise the player for the scene | 17, 18 |
+| 18 | C | The hint paper sits where the fight is. It covered the item it spoke of, and two enemies. "I opens your keepsakes" was there again and again for about a minute of fighting | Pick something up and do not press I. Put hints lower or to one side, and give each a few seconds | 03, 07, 09 |
+| 19 | C | One hiccup blurs the picture for seconds. When something else on the computer held the card up for 30 to 120 ms, the picture dropped to its lowest size and came back slowly: 65% to 77% of full size on average over the test, while a frame's work stayed near 5 ms | `drs.ts`, `onGpuTime`: a single answer over the frame is acted on at once, then `hold` doubles up to 16 s. Ask for two in a row, or leave out an answer many times the usual | none |
+| 10 | C | Words land on each other: a lamp's carving and its memory, the opening line and the first writing on the wall | Light any lamp | 05, 09, 26 |
+| 11 | C | The Great Candle's flame is still cut off by the top of the screen at "Put it out", and pressing cuts to black | The ending | 16, 18 |
+| 13 | C | "Get up" looks ready at once but ignores the first 0.9 s | Die and press straight away | none |
+| 20 | D | Small windows. At 1280x640 the keepsakes page covers the Mourner while the fight goes on, and a stray scroll bar stands beside the paper. At 700 wide the first and last skill are cut off | Make the window small, press I | 27, 28 |
+| 14 | D | Candelabra still read as flames in the air. Wall torches are fine now | The Row of Names, the Keeping | 25 |
+
+### Settled
+
+| No. | What was wrong | How it was checked on `cd427dd` |
+| --- | --- | --- |
+| 3 | The Mourner was a black cut-out | Pale hood and stole can be found at a glance in every room, on high and on low (02, 04, 08, 21) |
+| 4 | A hit enemy turned into white paper | It lights up and keeps its shape (05) |
+| 12 | Square stems under big flames | Gone from braziers and torches (14) |
+| 15 | F was missing from the Controls page | Listed, first (28) |
+| 1 | "The lamp you lit is still lit" with no lamp lit | The line is now picked by lamps lit; a death before the first lamp said something else |
+| 2 | Where the player gets up with no lamp lit | At the start |
 
 ### What works
 
-Loading and the title. Click to walk, fighting, skills, Wickstep, Chrism. Lamps, checkpoints, the last gate. Osmer in three phases, his lamps going out, and his fight starting over whole after a death. The name, the end screen, another night. Pause, settings, keepsakes, and pausing when the window loses focus. WebGL 2 looks the same as WebGPU.
+Loading and the title. All of the above from the first stair to the bill, in two levels. Four fights at lamps, checkpoints, the last gate, Osmer in three phases, and his fight starting over whole after a death. Lamps lit in two different orders: the three memories still come in the right order. Pictures for keepsakes, better or worse at a glance, a full bag says so and leaves the rest on the floor, many names on the floor stay apart. Walls fade in front of the Mourner. Names in the bill are never twice the same.
 
 ### Work per frame
 
-Radeon RX 9070 XT, 2552x1274 window, full render scale, the benchmark's fight with 60 alive. Milliseconds from the start of a frame until the card has finished it. **Not paced by a screen and not on the target laptop: this says nothing yet about 60 fps.** That card is much faster than an RTX 3060 laptop.
+A desktop faster than the target laptop, `?bench=heavy` at the test's own fixed picture size, 60 alive. The tab was in the background, so frames followed each other without a screen setting the pace. **These are this computer's numbers only. They do not say that 60 fps holds anywhere.** The verdict was FAILED on high for triangles, and on medium for two late frames.
 
-| Level | Middle | 95% under | Worst | Main thread, 95% | Card, 95% | Draw calls | Triangles |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| high | 8.3 | 10.0 | 13.9 | 4.1 | 6.1 | 105 | 2.06 M |
-| medium | 8.2 | 10.1 | 20.5 | measure again | 5.4 | 78 | 1.40 M |
-| low | 7.5 | 9.0 | 15.8 | measure again | 4.0 | 74 | 1.40 M |
+| Level | Average | 95% under | Worst | Main thread, 95% | Card, 95% | Draw calls | Triangles | Memory |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| high | 8.3 | 10.0 | 17.0 | 3.8 | 5.8 | 105 | 2.09 M | 161 MB |
+| medium | 7.9 | 9.5 | 43.5 | 3.3 | 5.2 | 78 | 1.42 M | 129 MB |
+| low | 7.5 | 8.9 | 31.1 | 3.0 | 4.5 | 74 | 1.40 M | 74 MB |
 
-Low still costs the card about two thirds of what high does. Integrated graphics are many times slower than this card, so low probably misses its target there. Triangles look like the place to save. WebGL 2 could not be timed: the browser does not wait for the card.
+`?bench=all` ran through and showed its table, but failed all three with stalls of up to 2.2 s. Those stalls are not counted above: the fight is the same every time, yet they came at different moments, and quiet runs had one or none, so something else was most likely using the card. It needs a run with the window in front and nothing else open.
+
+Low costs the card about three quarters of what high does. Integrated graphics are many times slower than this card, so low probably misses its target there.
 
 ### Not judged yet
 
-Sound. Smoothness on a screen. Window sizes and zoom. Alt with other keys. A full bag, the cherished effects, chests. Other seeds. Losing the graphics device. Integrated graphics and the target laptop.
+Sound. Smoothness on a screen. Zoom. Alt with other keys. The cherished effects, and whether the first cherished find is announced. Losing the graphics device. Integrated graphics and the target laptop.
