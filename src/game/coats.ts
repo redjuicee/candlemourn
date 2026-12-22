@@ -44,7 +44,7 @@ export function changeHere(g: Game, cls: number) {
  * The game itself is not touched: if the save can't be written, nothing has happened.
  */
 export function changedSave(g: Game, cls: number): Save {
-  const s = toSave(g), about = g.ps.floorItems.filter((it) => it !== null).sort((a, b) => b.rarity - a.rarity || b.score - a.score);
+  const s = toSave(g, false), about = g.ps.floorItems.filter((it) => it !== null).sort((a, b) => b.rarity - a.rarity || b.score - a.score);
   for (const it of about) (s.bag.length < g.ps.bagMax ? s.bag : s.bundle).push(pack(it));
   return withClass(s, cls);
 }
