@@ -11,6 +11,13 @@ export const DANGER: Rgb = [2.5, 0.24, 0.035];
 export const WARN: Rgb = [2.9, 0.5, 0.075];
 /** The floor under the Mourner: paler than any fire. */
 export const HEARTH: Rgb = [1.5, 0.86, 0.36];
+/** Her health in the ring at her feet once there is little left. */
+export const LOW: Rgb = [2.6, 0.2, 0.05];
+/** The wicks of the dead: tallow smokes and burns low, a hound's are pale and thin, the Chandler's is the red of the vat, the Tollman's a clear tall one. */
+export const WICK_B: Rgb = [2.3, 0.5, 0.05];
+export const WICK_HOUND: Rgb = [1.5, 1.5, 1.25];
+export const WICK_CHANDLER: Rgb = [2.6, 0.26, 0.05];
+export const WICK_TOLLMAN: Rgb = [2.8, 1.35, 0.42];
 export const MOLTEN: Rgb = [2.2, 0.56, 0.075];
 /** The small cold-white light of somebody finished. */
 export const SOUL: Rgb = [1.2, 1.3, 1.15];

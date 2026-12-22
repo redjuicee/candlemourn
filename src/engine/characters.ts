@@ -36,6 +36,23 @@ const FALLING = 0.55;
 /** Corners closer than this become one, in the shadows and on the floor. */
 const SHADOW_CELL = 0.1, FALLEN_CELL = 0.045;
 
+/**
+ * What each kind is made of, so that they are told apart by colour before shape: bone, tallow, soot, and iron gone green.
+ * Multiplied into the wax and into the rest (cloth, wood, iron) once, at load. Nobody but the Mourner is red.
+ */
+const TINT: Partial<Record<number, readonly [wax: readonly [number, number, number], rest: readonly [number, number, number]]>> = {
+  [ModelId.TallowedA]: [[0.84, 0.90, 0.95], [0.8, 0.95, 1.2]],
+  [ModelId.TallowedB]: [[0.84, 0.65, 0.40], [1.1, 0.85, 0.6]],
+  [ModelId.Wickhound]: [[0.44, 0.39, 0.38], [0.5, 0.5, 0.55]],
+  [ModelId.Chandler]: [[1.0, 0.92, 0.72], [0.8, 0.8, 0.9]],
+  [ModelId.Tollman]: [[0.60, 0.66, 0.55], [0.8, 1.12, 1.0]],
+};
+function dye(g: BufferGeometry, id: number) {
+  const t = TINT[id], c = g.getAttribute('color'), s = g.getAttribute('surface');
+  if (!t || !s) return;
+  for (let i = 0; i < c.count; i++) { const w = Math.min(1, s.getW(i) * 2.5); c.setXYZ(i, c.getX(i) * lerp(t[1][0], t[0][0], w), c.getY(i) * lerp(t[1][1], t[0][1], w), c.getZ(i) * lerp(t[1][2], t[0][2], w)); }
+}
+
 /** What one draw of the crowd needs to know: its first row in the texture, and how tall the model is. */
 class Crowd extends Mesh { base = 0; tall = 1; casters = 0; whole = 0; private all = 0;
   override onBeforeShadow = () => { this.all = this.count; this.count = this.casters; this.geometry.setDrawRange(this.whole, Infinity); };
@@ -88,6 +105,7 @@ export class Characters implements Presenter {
       } catch (e) { if (e instanceof ForPlayer) throw e; console.warn(`character ${file} could not be read, using a stand-in`, e); }
       if (rig && rig.bones > BONES) { console.warn(`${file} has ${rig.bones} bones, more than ${BONES}`); rig = null; }
       this.rigs[id] = rig ?? placeholderRig(id);
+      dye(this.rigs[id]!.geometry, id);
       if (v.quality.lightModels) { const g = this.rigs[id]!.geometry, less = await fewer(g); if (less) g.setIndex(new BufferAttribute(less, 1)); }
     }));
     const wax = this.material(solid(v.quality)), line = this.outline(v), hidden = this.silhouette(v);
@@ -125,7 +143,7 @@ export class Characters implements Presenter {
     return { at, position: Fn(() => place(vec4(pose(positionGeometry, 1), 1)))(), normal: Fn(() => place(vec4(pose(attribute('normal', 'vec3'), 0), 0)))() };
   }
 
-  /** Light laid over the finished picture: added, never covering. */
+  /** Laid over the finished picture. `light` gives colour, already multiplied, and how much of what is there it covers. */
   private overlay(name: string, grow: number, row: N, light: (behind: N, facing: N) => N, v: View): NodeMaterial {
     const m = new NodeMaterial();
     m.name = name; m.transparent = true; m.depthTest = false; m.depthWrite = false; m.blending = CustomBlending; m.blendEquation = AddEquation; m.blendSrc = OneFactor; m.blendDst = OneMinusSrcAlphaFactor;
@@ -136,14 +154,17 @@ export class Characters implements Presenter {
       return cameraProjectionMatrix.mul(view);
     })();
     // How far behind this body the drawn world lies (negative: in front of it), and how much the surface looks at the camera.
-    m.fragmentNode = Fn(() => vec4(max(light(v.pipeline.sceneDistance().sub(vInfo.w), saturate(vInfo.z.div(max(vInfo.xyz.length(), 1e-5)))), vec3(0)), 0))();
+    m.fragmentNode = Fn(() => max(light(v.pipeline.sceneDistance().sub(vInfo.w), saturate(vInfo.z.div(max(vInfo.xyz.length(), 1e-5)))), vec4(0)))();
     return m;
   }
   /** A pale line round whoever the pointer is on. */
-  private outline(v: View) { return this.overlay('outline', 0.03, this.outlineRow, (behind) => vec3(1.5, 1.05, 0.62).mul(smoothstep(0.07, 0.2, behind)).mul(this.outlineOn), v); }
-  /** What others hide of the Mourner shows through them as a faint warm edge. */
+  private outline(v: View) { return this.overlay('outline', 0.03, this.outlineRow, (behind) => vec4(vec3(1.5, 1.05, 0.62).mul(smoothstep(0.07, 0.2, behind)).mul(this.outlineOn), 0), v); }
+  /** What others hide of the Mourner shows through them in her own red, with a thin warm edge. */
   private silhouette(v: View) {
-    return this.overlay('hidden', 0, this.ghostRow, (behind, facing) => { const rim: N = saturate(facing.oneMinus()); return vec3(1.0, 0.42, 0.12).mul(rim.mul(rim).mul(0.95).add(0.1)).mul(smoothstep(0.1, 0.35, behind.negate())).mul(smoothstep(0.5, 0.9, v.pipeline.notHero())); }, v);
+    return this.overlay('hidden', 0, this.ghostRow, (behind, facing) => {
+      const rim: N = saturate(facing.oneMinus()).toVar(), on: N = smoothstep(0.1, 0.35, behind.negate()).mul(smoothstep(0.5, 0.9, v.pipeline.notHero()));
+      return vec4(vec3(0.10, 0.004, 0.004).add(vec3(0.95, 0.22, 0.07).mul(rim.mul(rim).mul(rim))), 0.34).mul(on);
+    }, v);
   }
 
   private material(m: MeshStandardNodeMaterial): MeshStandardNodeMaterial {

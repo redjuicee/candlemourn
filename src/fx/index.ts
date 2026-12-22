@@ -3,17 +3,18 @@ import { Ev, HitFlag, type EventReader } from '../core/events.ts';
 import { damp, lerp, lerpAngle, saturate, smooth, TAU } from '../core/math.ts';
 import { LightFlag } from '../engine/lights.ts';
 import type { Presenter, View } from '../engine/view.ts';
-import { Anim, Corpse, Loot, Model, Projectile, Status, Transform, Zone } from '../game/components.ts';
+import { Anim, Corpse, Health, Loot, Model, Projectile, Status, Transform, Zone } from '../game/components.ts';
 import type { Game } from '../game/game.ts';
 import { Clip, ModelId, Rarity, SkillId, TelegraphShape } from '../game/ids.ts';
 import { clipLength } from '../game/anim.ts';
 import { anchor, anchorTo, at, Bone } from './anchors.ts';
 import { A, Arcs, type Swing } from './arcs.ts';
 import { D, Decals } from './decals.ts';
+import { setNotHero } from './depth.ts';
 import { House } from './house.ts';
 import { FxLights } from './lights.ts';
 import { Numbers } from './numbers.ts';
-import { BLADE, DANGER, DAWN, DUST, EMBER, WARN, HEARTH, FLAME, FLAME_HOT, HEAL, MOLTEN, RARITY, SOUL, WAX, type Rgb } from './palette.ts';
+import { BLADE, DANGER, DAWN, DUST, EMBER, WARN, HEARTH, LOW, FLAME, FLAME_HOT, HEAL, MOLTEN, WICK_B, WICK_CHANDLER, WICK_HOUND, WICK_TOLLMAN, RARITY, SOUL, WAX, type Rgb } from './palette.ts';
 import { P, Particles, rnd, spread } from './particles.ts';
 import * as R from './recipes.ts';
 import { S, Solids } from './solids.ts';
@@ -102,6 +103,7 @@ class Fx implements Presenter {
 
   init(v: View, g: Game) {
     const noise = makeNoise(), puffs = makePuffs();
+    if (v.pipeline) setNotHero(() => v.pipeline.notHero()); // the test room has no pipeline
     this.parts = new Particles(v.lights, noise, puffs);
     this.decals = new Decals(v.lights, noise);
     this.over = new Decals(v.lights, noise, 64, this.decals);
@@ -118,7 +120,7 @@ class Fx implements Presenter {
   reset(_v: View, g: Game) {
     this.parts.clear(); this.arcs.clear(); this.solids.clear(); this.numbers.clear(); this.lights.clear();
     this.sLife.fill(0); this.wOn.fill(0); this.burstAt = -1; this.kBy.fill(0); this.owed.fill(0); this.burnSum.fill(0); this.lampLevel.fill(0);
-    this.gutter = 0; this.greatLevel = 1; this.lowFlame = 0;
+    this.gutter = 0; this.greatLevel = 1; this.lowFlame = 0; this.lifeOf.fill(0); this.lifeOf[0] = this.lifeOf[1] = 1; this.lifeOf[3] = -9;
     this.attach(g);
   }
 
@@ -585,9 +587,9 @@ class Fx implements Presenter {
           else if (model === ModelId.Wickhound) {
             const rot = Transform.rot[e]!, s = Math.sin(rot), c = Math.cos(rot), ax = at[0]!, ay = at[1]!, az = at[2]!;
             f[3] = 0.055 * k; f[5] = 0.9;
-            for (let w = 0; w < 3; w++) { const o = 0.12 - w * 0.24; f[0] = ax + s * o; f[1] = ay - w * 0.03; f[2] = az + c * o; f[4] = (0.2 - w * 0.03) * k * burning; f[6] = (seed + w * 0.31) % 1; this.burn(P.Flame, FLAME, 0, 0.25); }
-          } else if (model === ModelId.Chandler) { f[3] = 0.1 * k; f[4] = 0.24 * k * burning; f[5] = 0.85; this.burn(P.Flame, FLAME, 0, 0.25); f[3] = f[4] = 0.42; f[5] = 0.08; this.burn(P.Glow, MOLTEN, 0.3, 0); }
-          else { const big = model === ModelId.Tollman; f[3] = (big ? 0.13 : 0.075) * k; f[4] = (big ? 0.42 : 0.26) * k * burning; this.burn(P.Flame, FLAME, 0, 0.25); }
+            for (let w = 0; w < 3; w++) { const o = 0.12 - w * 0.24; f[0] = ax + s * o; f[1] = ay - w * 0.03; f[2] = az + c * o; f[4] = (0.2 - w * 0.03) * k * burning; f[6] = (seed + w * 0.31) % 1; this.burn(P.Flame, WICK_HOUND, 0, 0.25); }
+          } else if (model === ModelId.Chandler) { f[3] = 0.1 * k; f[4] = 0.24 * k * burning; f[5] = 0.85; this.burn(P.Flame, WICK_CHANDLER, 0, 0.25); f[3] = f[4] = 0.42; f[5] = 0.08; this.burn(P.Glow, MOLTEN, 0.3, 0); }
+          else { const big = model === ModelId.Tollman; f[3] = (big ? 0.13 : 0.075) * k; f[4] = (big ? 0.46 : 0.26) * k * burning; this.burn(P.Flame, big ? WICK_TOLLMAN : model === ModelId.TallowedB ? WICK_B : FLAME, 0, 0.25); }
           if (lit < fxOptions.headLights && model !== ModelId.Osmer) { lit++; this.lights.hold(e + 1, at[0]!, at[1]! + 0.15, at[2]!, FLAME, 0.34 * burning, 3.2, LightFlag.NoShadow | LightFlag.Flicker); }
         }
       }
@@ -686,6 +688,10 @@ class Fx implements Presenter {
   private showZones(g: Game) {
     const q = this.zones, p = this.parts, f = this.f;
     for (let i = 0; i < KEEP; i++) this.kSeen[i] = 0;
+    // Many puddles side by side share their light, or the middle of a fight is one blaze with no shapes in it.
+    let wet = 0;
+    for (let i = 0; i < q.count; i++) if (Zone.len[q.ids[i]!]! <= 0 && Zone.skill[q.ids[i]!] !== SkillId.Vigil) wet++;
+    const each = wet > 1 ? 1 / Math.sqrt(wet) : 1;
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!, r = Zone.radius[e]!, max = Math.max(0.01, Zone.max[e]!), left = Zone.life[e]!, t = saturate(1 - left / max), age = max - left, id = (e * 0.137) % 1;
       if (Zone.skill[e] === SkillId.Vigil) {
@@ -712,10 +718,10 @@ class Fx implements Presenter {
       } else {
         // Wax on the floor: spreads, burns, skins over.
         const spreadOut = smooth(0, 0.3, age), k = smooth(0, 0.8, left);
-        this.decals.push(D.Puddle, x, y, z, r * (0.35 + 0.65 * spreadOut), 0, 1, 0, MOLTEN, 0.95 * k, 0.94 * k, t * 0.75, id);
+        this.decals.push(D.Puddle, x, y, z, r * (0.35 + 0.65 * spreadOut), 0, 1, 0, MOLTEN, 0.95 * k * (0.45 + 0.55 * each), 0.94 * k, t * 0.75, id);
         for (let s = 0; s < 5; s++) { const a = id * 6 + s * 1.257 + s * s * 0.3, d = r * (0.25 + 0.5 * ((s * 0.618 + id) % 1)); f[0] = x + Math.cos(a) * d; f[1] = y; f[2] = z + Math.sin(a) * d; const low = this.warned(f[0]!, f[2]!) ? 0.4 : 1; f[3] = 0.15 * k; f[4] = (0.34 + 0.22 * ((s * 0.37 + id) % 1)) * k * spreadOut * (0.4 + 0.6 * low); f[5] = 0.8 * low; f[6] = (id + s * 0.23) % 1; f[7] = f[8] = 0; this.burn(P.Flame, FLAME, 0, 0.25); }
         if (rnd() < this.dt * 5 * p.share && !this.warned(x, z)) p.spawn(rnd() < 0.5 ? R.ember : R.smoke, x + spread(r * 0.6), y + 0.1, z + spread(r * 0.6), 0, 0.6, 0, 0.7);
-        this.lights.hold(e + 3001, x, y + 0.5, z, MOLTEN, 0.85 * k, 4, LightFlag.NoShadow | LightFlag.Flicker);
+        this.lights.hold(e + 3001, x, y + 0.5, z, MOLTEN, 0.85 * k * each, 4, LightFlag.NoShadow | LightFlag.Flicker);
       }
     }
     for (let i = 0; i < KEEP; i++) if (this.kBy[i] !== 0 && !this.kSeen[i]) {
@@ -776,8 +782,26 @@ class Fx implements Presenter {
     }
     // In a crowd the floor under the Mourner's feet says where they are.
     this.press = damp(this.press, g.ps.dead || g.level.state !== 'playing' ? 0 : 0.1 + 0.9 * saturate((this.close - 2) / 8), 3, dt);
-    if (this.press > 0.02) this.over.push(D.Hearth, this.px, this.py, this.pz, 0.95, 0, 1, 0, HEARTH, this.press, 0.2 * this.press, 0, 0.37);
+    if (this.press > 0.02) this.over.push(D.Glow, this.px, this.py, this.pz, 0.95, 0, 1, 0, HEARTH, 0.3 * this.press, 0.2 * this.press, 0, 0.37);
+    this.life(g);
   }
+  /** Health as an arc at her feet: gold, then ember red, and beating when there is hardly any left. */
+  private life(g: Game) {
+    const dt = this.dt, e = g.player, on = e >= 0 && !g.ps.dead && g.level.state === 'playing' && !g.home.inside, now = e >= 0 ? saturate(Health.hp[e]! / Math.max(1, Health.max[e]!)) : 1, v = this.lifeOf;
+    // The part just lost stays for a moment, then runs down to what is left.
+    v[1] = now > v[1]! ? now : this.time - v[3]! > 0.35 ? Math.max(now, v[1]! - dt * 0.9) : v[1]!;
+    if (now < v[0]! - 0.002) v[3] = this.time;
+    v[0] = now;
+    const low = smooth(0.42, 0.22, now), want = on ? Math.max(now < 0.995 ? 0.75 : 0.12, this.press, low) : 0;
+    v[2] = damp(v[2]!, want, 5, dt);
+    if (v[2]! < 0.02 || e < 0) return;
+    const c = this.lifeColor, beat = 1 + low * 0.45 * Math.sin(this.time * 7.5), hurt = Math.max(0, 1 - (this.time - v[3]!) * 4) * 0.6;
+    for (let i = 0; i < 3; i++) c[i] = (HEARTH[i]! + (LOW[i]! - HEARTH[i]!) * low) * (beat + hurt);
+    this.over.push(D.Life, this.px, this.py, this.pz, 0.86, Math.SQRT1_2, Math.SQRT1_2, 0, c, v[2]!, v[2]!, now, 0, v[1]!);
+  }
+  /** Health now, what the arc still shows of what was lost, how clearly it is drawn, and when it last fell. */
+  private readonly lifeOf = new Float64Array([1, 1, 0, -9]);
+  private readonly lifeColor: [number, number, number] = [0, 0, 0];
   /** Several warnings on one spot share their glow, or the middle would be one bright blot. */
   private alone(i: number): number {
     let n = 0;
