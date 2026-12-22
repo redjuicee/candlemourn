@@ -104,6 +104,8 @@ export interface Commands { equip(bagIndex: number): void; drop(bagIndex: number
   stashPut(bagIndex: number): void; stashTake(index: number): void;
   /** Sorts bag or stash by slot, then by score. */
   sort(where: Where): void;
+  /** Ida has said all of tonight's lines. */
+  heard(): void;
   /** Stop talking. */
   leave(): void }
 

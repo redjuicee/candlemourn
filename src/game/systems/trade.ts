@@ -16,7 +16,7 @@ import { gainFlame, refreshStats } from '../player/state.ts';
 import { ITEMS, type ItemBase } from '../text.ts';
 import { levelOf } from './loot.ts';
 
-const Ask = { TakeOff: 1, Buy: 2, BuyBack: 3, Sell: 4, SellPlain: 5, Strengthen: 6, Change: 7, StashPut: 8, StashTake: 9, Sort: 10 } as const;
+const Ask = { TakeOff: 1, Buy: 2, BuyBack: 3, Sell: 4, SellPlain: 5, Strengthen: 6, Change: 7, StashPut: 8, StashTake: 9, Sort: 10, Heard: 11 } as const;
 /** Requests waiting for the next step: what, and up to three numbers. More than this in one step are not heard. */
 const WAITING = 16, queue = new Float64Array(WAITING * 4);
 let waiting = 0, news: EventReader | null = null, seenItems = 0;
@@ -181,6 +181,10 @@ function answer(g: Game, what: number, a: number, b: number, c: number): number 
     case Ask.Sort:
       if (a === Where.Bag) ps.bag.sort(order); else if (a === Where.Stash && who === NpcId.Ida) ps.stash.sort(order); else return -1;
       return UiSound.Click;
+    case Ask.Heard:
+      if (who !== NpcId.Ida || home.told >= home.night) return -1;
+      home.told++; home.saveVersion++;
+      return UiSound.Hover;
   }
   return -1;
 }
@@ -213,6 +217,7 @@ export const tradeSystem: System = {
     c.stashPut = (i) => ask(Ask.StashPut, i);
     c.stashTake = (i) => ask(Ask.StashTake, i);
     c.sort = (where) => ask(Ask.Sort, where);
+    c.heard = () => ask(Ask.Heard);
     // A saved shelf stays as it was, so that starting again is no way to look at another one.
     if (g.home.shelf.every((s) => s.length === 0)) restock(g);
   },

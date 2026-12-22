@@ -26,7 +26,7 @@ export class CupboardPage extends Page {
     }
     this.el.append(this.head(this.name, this.said, h('div', 'face', svg(CAMEO[NpcId.Ida]!))),
       h('div', 'body',
-        h('div', 'theirs', h('h3', 'lk-head', HOUSE_UI.cupboard, this.inIt, button(HOUSE_UI.sort, 'small', () => { this.g.commands.sort(Where.Stash); uiSound(UiSound.Stash); })), h('div', 'doors', this.stash.el, this.empty), filter),
+        h('div', 'theirs', h('h3', 'lk-head', HOUSE_UI.cupboard, this.inIt, button(HOUSE_UI.sort, 'small', () => { this.g.commands.sort(Where.Stash); })), h('div', 'doors', this.stash.el, this.empty), filter),
         h('div', 'hers', h('h3', 'lk-head', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el, h('p', 'note', HOUSE_UI.cupboardWhat))));
   }
   override open() { super.open(); this.only = -1; this.name.textContent = npcName(NpcId.Ida, this.g.home.told); this.said.textContent = greeting(this.g, NpcId.Ida); this.asked = null; }
@@ -44,10 +44,9 @@ export class CupboardPage extends Page {
     const { ps } = this.g; if (!c.item) { this.no(); return; }
     if (c.where === Where.Bag) { if (ps.stash.length >= ps.stashMax) { this.no(); this.say(this.said, says(NpcId.Ida, 'full')); return; } this.asked = 'stashed'; this.g.commands.stashPut(c.index); }
     else { if (ps.bag.length >= ps.bagMax) { this.no(); this.say(this.said, says(NpcId.Ida, 'bagFull')); return; } this.asked = 'taken'; this.g.commands.stashTake(c.index); }
-    uiSound(UiSound.Stash);
   }
   override alt(c: Cell) { this.act(c); }
-  override sort() { this.g.commands.sort(Where.Bag); uiSound(UiSound.Stash); }
+  override sort() { this.g.commands.sort(Where.Bag); }
   override drop(from: Cell, to: Cell | null) { if (to && to.where !== from.where) this.act(from); }
   override look(c: Cell, it: Item) { return { compare: true, against: this.g.ps.equipped[it.slot] ?? null, worth: true, keys: [[PW.click, c.where === Where.Bag ? HOUSE_UI.put : HOUSE_UI.take]] as const }; }
   override first() { return (this.g.ps.bag.length ? this.bag : this.stash).cells[0]!.el; }

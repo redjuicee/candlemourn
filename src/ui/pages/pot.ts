@@ -34,7 +34,7 @@ export class PotPage extends Page {
     super(host, 'pg-pot', NPCS.maud.page);
     for (let s = 0; s < SLOT_COUNT; s++) this.worn.push(new Cell(Where.Worn, s));
     this.dip = button(HOUSE_UI.dip, 'main', () => this.strengthen()); this.dip.append(this.dipPrice);
-    this.melt = button(HOUSE_UI.change, 'main', () => this.changeLine()); this.melt.append(this.meltPrice);
+    this.melt = button(HOUSE_UI.change, 'melt', () => this.changeLine()); this.melt.append(this.meltPrice);
     this.held.append(this.hot, this.pic, h('div', 'pourbox', this.pour));
     this.work = h('div', 'work',
       h('div', 'job', h('h3', 'lk-head', HOUSE_UI.strengthen, h('span', 'count', HOUSE_UI.strengthenWhat)), this.coatRows, h('div', 'go', this.dipNote, this.dip)),
@@ -74,7 +74,7 @@ export class PotPage extends Page {
     this.name.textContent = it?.name ?? ''; this.kind.textContent = it ? `${RARITY[it.rarity]!.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}` : ''; this.name.className = it ? `lk-r${it.rarity}` : '';
     this.coats.replaceChildren(...(it ? [beads(it.steps, done === 'strengthened' ? 'big new' : 'big')] : []));
     if (it) { this.drawCoat(it); this.drawLines(it, done === 'changed'); }
-    if (done) { this.answer(done); this.moment(done); }
+    if (done) { this.answer(done); this.moment(); }
     this.was = it ? it.affixes.map((a) => a.text) : [];
   }
   private drawCoat(it: Item) {
@@ -99,8 +99,7 @@ export class PotPage extends Page {
     this.could.classList.toggle('bad', poor);
     this.could.replaceChildren(...(!any ? [HOUSE_UI.changeNone] : poor ? [HOUSE_UI.tooPoor] : chosen ? [`${PW.could} `, h('b', '', lineChoices(it).map(kindOf).join(', '))] : [HOUSE_UI.changeWhat]));
   }
-  private moment(what: 'strengthened' | 'changed') {
-    uiSound(what === 'strengthened' ? UiSound.Strengthen : UiSound.Change);
+  private moment() {
     if (settings.reducedFlashes) { replay(this.wax[0]!); return; }
     for (const a of this.wax) replay(a);
   }
