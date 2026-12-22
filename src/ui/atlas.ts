@@ -14,13 +14,16 @@ const FOLDER = new URL(`${import.meta.env.BASE_URL}assets/icons/`, document.base
 let atlas: Atlas | null = null;
 let loading: Promise<void> | null = null;
 
+let parcel: Promise<[Atlas, Blob]> | null = null;
+/** Sends for the sheet and its list, once. The page does so on its first line, long before anything needs them. */
+export const fetchPictures = () => (parcel ??= Promise.all([fetch(`${FOLDER}atlas.json`).then((r) => r.json() as Promise<Atlas>), fetch(`${FOLDER}atlas.webp`).then((r) => r.blob())]));
 /** Never rejects: without its pictures the interface still works, only plainer. */
 export function loadPictures(): Promise<void> {
   return (loading ??= (async () => {
     try {
-      const a = (await (await fetch(`${FOLDER}atlas.json`)).json()) as Atlas, sheet = new Image();
-      // Fetched once and used from memory under one address: the browser may otherwise load and unpack it a second time for the styles.
-      sheet.src = URL.createObjectURL(await (await fetch(FOLDER + a.image)).blob());
+      const [a, blob] = await fetchPictures(), sheet = new Image();
+      // Used from memory under one address: the browser may otherwise load and unpack it a second time for the styles.
+      sheet.src = URL.createObjectURL(blob);
       await Promise.all([sheet.decode(), forgeLook()]);
       const { style } = document.documentElement;
       style.setProperty('--atlas', `url("${sheet.src}")`); style.setProperty('--atlas-size', `${a.cols * 100}% ${a.rows * 100}%`);

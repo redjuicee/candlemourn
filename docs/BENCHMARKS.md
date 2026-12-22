@@ -68,7 +68,7 @@ What was found that could make one, and is gone. Times on a busy four-core machi
 | --- | --- | --- |
 | The mix, with three stone rooms for the echo (24 + 53 + 100 ms, all in one task) | in the middle of play, whenever the sounds were not baked within 4 s of the end of loading | 177 ms |
 | Reading a style for the width of a loot label, which styles the whole page | each time a keepsake with a new name fell | 11 to 20 ms |
-| Unpacking and styling the first loot label | the first find | not measured alone |
+| Unpacking and styling the first loot label (three stand behind the loading screen now) | the first find | not measured alone |
 
 The rooms are baked first now and the mix always stands before the door opens. What is left is the browser's own: collecting old garbage from loading (13 MB of live objects), and other programs.
 
