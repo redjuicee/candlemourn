@@ -13,7 +13,7 @@ import { OSMER_STATS } from '../../src/game/data/enemies.ts';
 import { CHANGE, DEATH, NIGHT, PENNIES, STRENGTHEN, TRADE } from '../../src/game/data/home.ts';
 import { DROPS } from '../../src/game/data/items.ts';
 import { STEP, Where, type Game, type Item } from '../../src/game/game.ts';
-import { NpcId, SLOT_COUNT } from '../../src/game/ids.ts';
+import { CLASS_KEYS, NpcId, SLOT_COUNT } from '../../src/game/ids.ts';
 import { buyPrice, sellPrice, strengthenPrice } from '../../src/game/keepsakes.ts';
 import { Simulation } from '../../src/game/run.ts';
 import { newSave, nextNight, readSave, toSave, type Save } from '../../src/game/save.ts';
@@ -22,6 +22,11 @@ import { systems } from '../../src/game/systems.ts';
 import { answerAll } from '../../src/game/asked.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
+import * as bidderData from '../../src/game/data/bidder.ts';
+import * as ringerData from '../../src/game/data/ringer.ts';
+import * as sextonData from '../../src/game/data/sexton.ts';
+import * as tellerData from '../../src/game/data/teller.ts';
+import { kitFor } from '../../src/game/player/kits/index.ts';
 import { Bot } from './player.ts';
 import { classNamed } from './kits.ts';
 import { PROFILES } from './profiles.ts';
@@ -34,7 +39,9 @@ import { pct } from './summary.ts';
  * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things.
  */
 const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1 };
-const SETTINGS = { PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
+/** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
+const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
+const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
 
 export interface Night {
   night: number; ending: Ending; seconds: number; boss: number; tries: number; deaths: number;

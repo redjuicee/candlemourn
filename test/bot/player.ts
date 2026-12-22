@@ -55,6 +55,8 @@ export class Bot {
   private evadeUntil = 0;
   /** Until when she backs off, once she has begun. */
   private turnRound = 0;
+  /** Until when she stands her ground, after giving some of it. */
+  private stayUntil = 0;
   /** The skill that is being held down, and since when. */
   private holding: Use | null = null; private holdSince = 0;
   /** Holding back Flame for the great one. Decided once each time it comes back. */
@@ -224,10 +226,18 @@ export class Bot {
       if (u.hold) { this.holding = u; this.holdSince = g.time; this.held = BUTTON_AT[u.at]!; }
       return;
     }
-    // Somebody who fights from afar gives ground before the nearest gets to her.
-    if (this.own.start > 4 && !stand && !boss && d < this.own.start * 0.5) {
+    // Somebody who fights from afar gives ground before the nearest gets to her: a few steps, a blow or two, and again. Out of a throng she leaps.
+    if (this.own.start > 4 && !stand && !boss && d < this.own.start * 0.36 && g.time > this.stayUntil) {
+      this.stayUntil = g.time + 1.1;
       const l = d || 1, s = this.spot(x, z, x + ((x - Transform.x[e]!) / l) * 3, z + ((z - Transform.z[e]!) / l) * 3);
-      if (s) { this.doing = 'keep away'; this.moveTo(s.x, s.z); this.evadeUntil = g.time + 0.3; return; }
+      if (s) {
+        this.doing = 'keep away';
+        if (near3 >= 3 && ps.stepCharges > 1 && this.rng.chance(p.skills)) {
+          const far = Math.hypot(s.x - x, s.z - z) || 1;
+          this.held = 0; this.target = 0; this.hover = 0; this.aimX = x + ((s.x - x) / far) * this.own.step; this.aimZ = z + ((s.z - z) / far) * this.own.step; this.press |= Button.Step;
+        } else this.moveTo(s.x, s.z);
+        this.evadeUntil = g.time + 0.3; return;
+      }
     }
     const reach = this.own.start + 0.3 + Motion.radius[e]!;
     if (stand) { this.held = Button.Move | Button.Stand; this.mode = 'none'; return; }
