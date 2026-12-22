@@ -23,6 +23,10 @@
 | `ProjectileEnd` | x, y, z if it has them, otherwise the last place the shot was drawn |
 | `Zone` | `life` counts down from `max`. A line starts at the transform and runs `len` along dx, dz |
 | `Projectile` | y from the transform; a Cinder Lance is lifted to at least 1.05 m |
+| `Pennies` | v = how many, x, z = where from. Up to 28 coins are drawn in a frame, whatever v is |
+| `Door` | c 0: opens 0.7 s after the event (the lamp goes first). c 1, 2: she goes in, comes out. c 3: not now. An open door is one whose lamp is lit |
+| `Bundle` | c 0 falls, 1 fetched, 2 gone. While `g.home.bundle` is set it glows there |
+| `Ui` | `Strengthen` and `Change` while she talks to Maud light up the piece called `dipping_pot` |
 
 ## Files
 
@@ -33,6 +37,7 @@
 | `arcs.ts` | 1 | weapon trails, waves of wax, walls of fire |
 | `solids.ts` | 1 | lit chips, wax in flight, the planted candle, keepsakes |
 | `numbers.ts` | 1 | damage numbers |
+| `house.ts` | none of its own | pennies, doors, the bundle, the hearth, the dipping pot. All of it goes through the meshes above, so there is nothing new to warm up |
 | `recipes.ts`, `palette.ts` | | how each effect looks: tune here |
 | `ramp.ts` | | use instead of `smoothstep`, whose falling form is undefined on some graphics cards |
 
