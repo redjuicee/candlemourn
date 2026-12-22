@@ -62,10 +62,10 @@ const TINTS: Readonly<Record<string, Rgb>> = {
   skerry_lamp: WINDOW, turley_lamp: OIL, attley_lamp: CREAM, duchess_boots: RAIN, last_boots: PALE_GOLD, sparrow_boots: [1.5, 0.75, 0.3], dray_gloves: [1.9, 0.95, 0.9], thornley_mitts: WOOL, fipps_gloves: MOSS,
 };
 const WORN_LANTERN = 2, WORN_GLOVES = 5, WORN_BOOTS = 6;
-const step: Spec = { ...R.mote, life: 0.8, size: 0.034, end: 0.01, gravity: -0.35, wobble: 0.2, vary: 0.3 }, touch: Spec = { ...R.spark, life: 0.3, size: 0.018 };
+const step: Spec = { ...R.mote, life: 0.9, size: 0.046, end: 0.012, gravity: -0.35, wobble: 0.2, vary: 0.3 }, touch: Spec = { ...R.spark, life: 0.3, size: 0.018 };
 /** One recipe for each colour that is worn, made once: a recipe is read as it stands. */
 const STEPS = new Map<Rgb, Spec>(), TOUCHES = new Map<Rgb, Spec>();
-for (const c of [HERS, ...Object.values(TINTS)]) { STEPS.set(c, { ...step, color: c }); TOUCHES.set(c, { ...touch, color: [c[0] * 1.5, c[1] * 1.5, c[2] * 1.5] }); }
+for (const c of [HERS, ...Object.values(TINTS)]) { STEPS.set(c, { ...step, color: [c[0] * 1.5, c[1] * 1.5, c[2] * 1.5] }); TOUCHES.set(c, { ...touch, color: [c[0] * 1.5, c[1] * 1.5, c[2] * 1.5] }); }
 
 /** Seconds a seal is seen, when the stamp comes down on it, and how long the lantern stands open. */
 const SEALED = 2.7, PRESSED = 0.42, FLARED = 1.8;
