@@ -71,8 +71,8 @@ export class Happenings {
       const e = all.ids[i]!, x = Transform.x[e]!, z = Transform.z[e]!;
       if (Model.hidden[e] || (x - fx.px) ** 2 + (z - fx.pz) ** 2 > 260) continue;
       const y = Transform.y[e]!, k = draught.k * (0.85 + 0.15 * Math.sin(fx.time * 2.3 + Model.seed[e]! * 9)); n++;
-      q[0] = x; q[1] = y + 0.95 * Model.scale[e]!; q[2] = z; q[3] = q[5] = 0; q[4] = 1; q[6] = 1.5; q[7] = 1.9; q[8] = 0.3 * k; q[9] = Model.seed[e]!; q[10] = 0.5; q[11] = 0; fx.parts.put(P.Glow, R.flash.color);
-      d[0] = x; d[1] = y; d[2] = z; d[3] = 1.5; d[4] = 0; d[5] = 1; d[6] = 0; d[7] = 0.2 * k; d[8] = d[9] = 0; d[10] = Model.seed[e]!; d[11] = 1; fx.decals.lay(D.Glow, R.flash.color);
+      q[0] = x; q[1] = y + 0.95 * Model.scale[e]!; q[2] = z; q[3] = q[5] = 0; q[4] = 1; q[6] = 1.5; q[7] = 1.9; q[8] = 0.07 * k; q[9] = Model.seed[e]!; q[10] = 0.5; q[11] = 0; fx.parts.put(P.Glow, R.flash.color);
+      d[0] = x; d[1] = y; d[2] = z; d[3] = 1.1; d[4] = 0; d[5] = 1; d[6] = 0; d[7] = 0.05 * k; d[8] = d[9] = 0; d[10] = Model.seed[e]!; d[11] = 1; fx.decals.lay(D.Glow, R.flash.color);
     }
   }
 
