@@ -770,7 +770,7 @@ class Fx implements Presenter {
       this.over.push(kind, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, WARN, show, 0, landed ? 1 : t, i * 0.13, this.alone(i));
     }
     // In a crowd the floor under the Mourner's feet says where they are.
-    this.press = damp(this.press, g.ps.dead || g.level.state !== 'playing' ? 0 : 0.18 + 0.82 * saturate((this.close - 2) / 8), 3, dt);
+    this.press = damp(this.press, g.ps.dead || g.level.state !== 'playing' ? 0 : 0.1 + 0.9 * saturate((this.close - 2) / 8), 3, dt);
     if (this.press > 0.02) this.over.push(D.Hearth, this.px, this.py, this.pz, 0.95, 0, 1, 0, HEARTH, this.press, 0.2 * this.press, 0, 0.37);
   }
   /** Several warnings on one spot share their glow, or the middle would be one bright blot. */

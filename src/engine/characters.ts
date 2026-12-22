@@ -213,7 +213,8 @@ export class Characters implements Presenter {
       const lying = g.world.has(e, Corpse);
       if (lying && Corpse.t[e]! > FALLING) { fallen[down++] = e; continue; }
       living++;
-      if (total >= MAX_VISIBLE) continue;
+      // One place is always kept for the Mourner.
+      if (total >= MAX_VISIBLE - 1 && e !== g.player) continue;
       const id = Model.id[e]!, list = lists[id]!;
       gone[e] = 0; total++;
       if (this.sky.shades(Transform.x[e]!, Transform.z[e]!)) { const c = casters[id]!++; list[counts[id]!++] = list[c]!; list[c] = e; } else list[counts[id]!++] = e;

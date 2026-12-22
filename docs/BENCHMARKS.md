@@ -35,6 +35,9 @@ node bench/passes.mjs --tier low     # what each pass of a picture costs, agains
 node bench/rough.mjs                 # missing files, a dead line, odd windows and scalings, a lost graphics card
 node bench/smoke.mjs                 # real mouse input and a resize
 DIST=/tmp/dbg node bench/alloc.mjs playOnly 600   # who allocates (or drawOnly 200); build with --minify false --outDir /tmp/dbg; FROM=name shows its callers
+node bench/tris.mjs                  # what 40 s of the heavy fight draws in a wide window, the fallen included
+node bench/strip.mjs /tmp/x/hit --n 12 --every 0.03   # a strip of pictures from one run, for looking at motion
+DIST=/tmp/dbg node bench/alloc.mjs presentOnly 600   # who allocates; build with --minify false --outDir /tmp/dbg
 ```
 
 With `CHROME` the timed run has the young heap every player has, so pauses for collecting garbage count; garbage is then counted in a second browser with a large one. Without `CHROME` the browser draws on the processor and frame times are neither valid nor judged. `run.mjs` also fails above 16 KB of garbage a frame from our own code. In the game: F3 or `?debug`. URL options: `tier`, `seed`, `scene=arena`, `webgl`, `scale=0.6` (fixed render scale), `bench`, `still`.
@@ -105,6 +108,9 @@ The first start times a fixed shader (`gpuProbe`). The lines, 1.5 ms for high an
 - The heaviest room of seed 1 with 60 enemies: 89 draw calls, 0.45 M triangles on high.
 - Download: 8.7 MB in 22 files, was 17.7. The stone textures are shipped at 512 pixels for 2 m; the closest camera sees about 280 pixels to the metre, so the finest level was never read. Playable after 6.1 s at 50 Mbit/s and 10.6 s at 10 on this machine.
 - `bench/rough.mjs` passes, windows of 1680x480, 420x800, 1920x1080 at 50% and 480x270 at 200% among them (the last two narrow ones on WebGPU only).
+### 22 Dec 2026, shadows only where the moon falls
+
+Counted, not timed: `bench/tris.mjs`, high tier, 2:1 window, 40 seconds of the heavy fight with 60 alive and the fallen. Before: 2.08 M triangles, 105 draw calls (what QA measured on a real card). Now: 0.85 M and 90; medium 0.71 M and 73. Shadows are drawn only for what can stand between a hole in the vault and its pool of light, with a quarter of the triangles; the fallen have none, use a coarser mesh, and at most 44 are drawn. The living always come first. Our own garbage while presenting went from 18 to 6 KB a frame.
 
 ### 22 Dec 2026, everything joined
 
