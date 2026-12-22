@@ -58,11 +58,11 @@ try {
     await toCoats(p); await p.locator('.goes .one.bidder').click(); await p.locator('.goes .main').click({ noWaitAfter: true }); await p.close({ runBeforeUnload: false });
     const q = await open(c), s = await look(q); need([0, 4].includes(s.save.cls) && things(s.save) === had, `after closing: class ${s.save.cls}`); console.log(`    came back as class ${s.save.cls}`); await c.close();
   });
-  await part('two tabs: the older one says no and loses nothing', async () => {
+  await part('two tabs, both gone into: the older one says no and loses nothing', async () => {
     const c = await visitor(old), p = await open(c); await start(p); const had = things((await going(p, 0)).save); await toCoats(p);
     // The first tab stops drawing, so that a busy computer can load the second.
     await p.evaluate(() => { window.candlemourn.view.pipeline.render = () => {}; });
-    const q = await open(c); await q.evaluate(() => { window.candlemourn.view.pipeline.render = () => {}; }); await p.bringToFront(); await p.locator('.goes .one.sexton').click(); await p.locator('.goes .main').click(); await p.locator('.goes .note.bad').waitFor(); await p.screenshot({ path: `${shots}/6-two-tabs.png` });
+    const q = await open(c); await start(q); await going(q, 0); await q.evaluate(() => { window.candlemourn.view.pipeline.render = () => {}; }); await p.bringToFront(); await p.locator('.goes .one.sexton').click(); await p.locator('.goes .main').click(); await p.locator('.goes .note.bad').waitFor(); await p.screenshot({ path: `${shots}/6-two-tabs.png` });
     const s = await look(p); need(s.cls === 0 && s.save.cls === 0 && things(s.save) === had, 'the older tab wrote something'); void q; await c.close();
   });
 } catch (e) { failed = `${e.stack ?? e}`; }

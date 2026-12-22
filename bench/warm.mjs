@@ -2,7 +2,7 @@
 // a scripted run through the whole abbey with every skill, every kind of enemy, loot, lamps, a new
 // level, a death, the house and everybody in it, every page of the interface, the boss and the ending,
 // then the start of a later night in a page of its own, and lists every pipeline, texture, target and buffer made on the way.
-//   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later]
+//   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later|ringer|sexton|teller|bidder]
 import { launch, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, has = (k) => a.includes(`--${k}`);
 const SPY = () => {
@@ -25,12 +25,12 @@ const SPY = () => {
 };
 const site = await serve(opt('dist', 'dist')), browser = await launch(has('webgl')), t0 = Date.now();
 let bad = false;
-for (const part of ['first', 'later']) {
+for (const part of ['first', 'later', 'ringer', 'sexton', 'teller', 'bidder']) {
 if (opt('part') && opt('part') !== part) continue;
 const page = await browser.newPage({ viewport: { width: 128, height: 72 } }), errors = [];
 page.on('pageerror', (e) => errors.push(String(e.stack ?? e))); page.on('console', (m) => { if (process.env.SAY && m.text().startsWith('scene')) console.log(((Date.now() - t0) / 1000).toFixed(0), m.text()); if (m.type() === 'error') errors.push(m.text().slice(0, 400)); });
 await page.addInitScript(SPY);
-await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3' : ''}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
+await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3' : part === 'first' ? '' : `&class=${part}`}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
 await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, { timeout: 240000, polling: 200 });
 await page.waitForTimeout(1500);
 const played = await page.evaluate(async ([every, part]) => {
@@ -57,6 +57,18 @@ const played = await page.evaluate(async ([every, part]) => {
     go(house.mat); g.home.passing = 0.01; await run('going out', 2, false);
     visited = visited && !g.home.inside;
   };
+  // The other four: only what is theirs. Two rounds of every skill among all kinds of the dead, a fall in the middle of it, and up again.
+  if (part !== 'first' && part !== 'later') {
+    await run('the stair', 1, false);
+    const more = () => { const p = near(); for (let id = 1; id <= 5; id++) for (let k = 0; k < 3; k++) { const e = cm.spawnEnemy(g, id, p.x + 1.5 + k, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } };
+    g.ps.godMode = true; more(); await run('every skill', 9, true); more();
+    await run('drink', 1, false, (i) => { if (i === 5) { H.hp[g.player] = 10; g.ps.chrism = 3; g.input.pressed = 128; } });
+    await run('every skill again', 9, true, (i) => { if (i % 240 === 0) more(); });
+    g.ps.godMode = false; H.invuln[g.player] = 0; more(); g.input.held = g.input.pressed = 0;
+    await run('death', 8, false, () => { if (!g.ps.dead) H.hp[g.player] = Math.min(H.hp[g.player], 1); });
+    const died = g.ps.dead; g.commands.respawn(); await run('standing up again', 2, false); await pages();
+    return { loading, seen, draws: Math.round(n / every), facts: { died, visited: true, cls: g.ps.cls, steps: g.tick } };
+  }
   if (part === 'later') {
     await run('the mat', 2, false); const inside = g.home.inside; await visit(false);
     const p = near(); for (let id = 1; id <= 5; id++) { const e = cm.spawnEnemy(g, id, p.x + 1.5 + id * 0.5, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); }
@@ -104,11 +116,11 @@ await page.close();
 if (played.error) { console.error(played.error, errors.slice(0, 5)); bad = true; continue; }
 const late = made.slice(played.loading), by = (list) => { const m = new Map(); for (const x of list) { const k = `${x.at} | ${x.kind} | ${x.what}`; m.set(k, (m.get(k) ?? 0) + 1); } return [...m]; };
 const count = (l, k) => l.filter((x) => x.kind === k).length;
-console.log(`${part === 'later' ? 'A later night. While' : 'The first night. While'} loading: ${count(made.slice(0, played.loading), 'pipeline')} pipelines, ${count(made.slice(0, played.loading), 'texture')} textures, ${count(made.slice(0, played.loading), 'buffer')} buffers`);
+console.log(`${part === 'later' ? 'A later night' : part === 'first' ? 'The first night' : part}. While loading: ${count(made.slice(0, played.loading), 'pipeline')} pipelines, ${count(made.slice(0, played.loading), 'texture')} textures, ${count(made.slice(0, played.loading), 'buffer')} buffers`);
 console.log(`afterwards, over ${played.facts.steps} steps and about ${played.draws} drawn frames: ${count(late, 'pipeline')} pipelines, ${count(late, 'shader')} shaders, ${count(late, 'texture')} textures, ${count(late, 'target')} targets, ${count(late, 'buffer')} buffers`, JSON.stringify(played.facts));
 for (const [k, n] of by(late).slice(0, 40)) console.log(`  ${String(n).padStart(4)}  ${k}`);
 for (const e of [...new Set(errors)].slice(0, 5)) console.log('error:', e);
-const facts = played.facts, wrong = late.some((x) => x.kind !== 'buffer') || errors.length > 0 || !facts.visited || (part === 'later' ? !facts.inside : !facts.died || !facts.met || facts.state !== 'ended');
+const facts = played.facts, wrong = late.some((x) => x.kind !== 'buffer') || errors.length > 0 || !facts.visited || (part === 'later' ? !facts.inside : !facts.died || (part === 'first' && (!facts.met || facts.state !== 'ended')));
 bad ||= wrong; console.log(wrong ? 'FAILED' : 'nothing is compiled or created after loading');
 }
 await browser.close(); site.close();
