@@ -194,7 +194,8 @@ export class Arcs {
         a.assign(e.mul(vCol.w));
       }).ElseIf(kind.greaterThanEqual(4), () => { // Water
         const along: N = trail.mul(select(vUv.z.greaterThan(20), float(1), lead)).toVar();
-        const torn: N = v.add(n.x.sub(0.5).mul(0.55)).add(w.y.sub(0.5).mul(0.35)).toVar(), body: N = ramp(1, 0.8, torn).mul(ramp(0, 0.12, along.add(n.y.sub(0.5).mul(0.2)))).toVar();
+        const teeth: N = (texture(noiseTex, vec2(u.mul(vUv.z).mul(0.95).add(seed), now.mul(0.2))) as N).x.sub(0.45).mul(1.5);
+        const torn: N = v.add(n.x.sub(0.5).mul(0.6)).add(w.y.sub(0.5).mul(0.3)).add(teeth.mul(v)).toVar(), body: N = ramp(1, 0.8, torn).mul(ramp(0, 0.12, along.add(n.y.sub(0.5).mul(0.2)))).toVar();
         const streak: N = (texture(noiseTex, vec2(u.mul(vUv.z).mul(0.5).add(seed), v.mul(0.12).sub(now.mul(0.35)))) as N).toVar();
         const foam: N = ramp(0.45, 0.95, torn.add(streak.x.sub(0.5).mul(0.7))).add(ramp(0.62, 0.9, streak.z).mul(0.45)).mul(body).toVar();
         rgb.assign(vec3(0.016, 0.05, 0.04).mul(vLit.add(0.4)).mul(body).add(base.mul(vLit.mul(0.85).add(0.22)).mul(foam)));

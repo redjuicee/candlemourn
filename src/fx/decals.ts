@@ -251,16 +251,20 @@ export class Decals {
       }).ElseIf(kind.greaterThan(18.5), () => { // Grip
         const s: N = max(abs(lx).add(abs(lz)), 1e-4), k: N = lz.div(s);
         const turn: N = select(lx.greaterThanEqual(0), k.oneMinus().mul(0.25), k.mul(0.25).add(0.75)).toVar();
-        const q4: N = fract(turn.mul(4)).sub(0.5).toVar(), even: N = turn.add(q4.mul(q4.mul(q4).sub(0.25)).mul(-0.241)).add(seed).toVar();
-        // Twelve places to each pair of hands, every sixth of them empty: four fingers and a thumb.
-        const slots: N = max(len, 1).mul(12).toVar(), slot: N = even.mul(slots).toVar(), which: N = floor(slot.mod(6)).toVar(), cell: N = abs(fract(slot).sub(0.5)).toVar();
-        const there: N = step(which, 4.5), inner: N = mix(float(0.78), float(0.40), t).add(select(which.lessThan(0.5), float(0.17), abs(which.sub(2.5)).mul(0.045))).toVar();
-        const across: N = cell.mul(dist).mul(6.283).div(slots).toVar(), wide: N = R.mul(0.062).mul(ramp(inner.sub(0.02), inner.add(0.08), rn)).toVar(); // shader-ok: at least 12
-        const finger: N = ramp(wide, wide.mul(0.55), across).mul(step(0.004, wide)).mul(ramp(1.0, 0.86, rn)).mul(there).toVar();
+        const q4: N = fract(turn.mul(4)).sub(0.5).toVar(), even: N = turn.add(q4.mul(q4.mul(q4).sub(0.25)).mul(-0.241)).add(seed).add(1).toVar();
+        // Hands from all sides, one more than there are arms, so that some are always in front of her. Each is a palm at the rim and what it closes: four fingers and a thumb.
+        const hands: N = max(len, 1).mul(2).add(1).toVar(), one: N = fract(even.mul(hands)).sub(0.5).mul(6.2832).div(hands).toVar(); // shader-ok: at least 3
+        const hx: N = sin(one).mul(rn).toVar(), hy: N = sin(one.add(1.5708)).mul(rn).oneMinus().sub(t.mul(0.30)).add(0.20).add(sin(now.mul(7).add(floor(even.mul(hands)).mul(2.1))).mul(0.012)).toVar();
+        const bone = (x0: number, y0: number, x1: number, y1: number, thick: number): N => {
+          const ex: number = x1 - x0, ey: number = y1 - y0, k: N = saturate(hx.sub(x0).mul(ex).add(hy.sub(y0).mul(ey)).mul(1 / (ex * ex + ey * ey))).toVar(), u: N = hx.sub(k.mul(ex)).sub(x0), w: N = hy.sub(k.mul(ey)).sub(y0);
+          return sqrt(max(u.mul(u).add(w.mul(w)), 1e-8)).sub(k.mul(-0.014).add(thick));
+        };
+        const near: N = min(min(min(bone(-0.09, 0.12, -0.19, 0.36, 0.043), bone(-0.03, 0.15, -0.065, 0.45, 0.045)), min(bone(0.035, 0.15, 0.06, 0.44, 0.045), bone(0.095, 0.12, 0.17, 0.35, 0.041))), min(bone(-0.05, 0.05, 0.05, 0.05, 0.105), bone(0.10, 0.02, 0.25, 0.16, 0.042))).toVar();
+        const wrist: N = bone(0, -0.3, 0, 0.02, 0.075), finger: N = ramp(0.012, -0.008, min(near, wrist)).mul(ramp(1.06, 0.98, rn)).toVar(), ridge: N = ramp(0.002, -0.05, min(near, wrist)).mul(0.65).add(0.35);
         const pool: N = ramp(1, 0.86, rn.add(n.x.sub(0.5).mul(0.22))).toVar(), lip: N = pool.mul(ramp(0.78, 0.95, rn.add(n.x.sub(0.5).mul(0.22)))).toVar();
-        const skin: N = vLit.mul(0.8).add(vec3(0.42, 0.52, 0.47)).mul(ramp(wide, 0, across).mul(0.6).add(0.4));
+        const skin: N = vLit.mul(vec3(0.42, 0.5, 0.46)).add(vec3(0.30, 0.42, 0.37)).mul(ridge);
         rgb.assign(base.mul(skin).mul(finger).add(base.mul(vLit.mul(0.25).add(0.12)).mul(lip)).mul(cover));
-        a.assign(max(finger, pool.mul(0.82)).mul(cover));
+        a.assign(max(finger, pool.mul(0.72)).mul(cover));
       }).ElseIf(kind.greaterThan(17.5), () => { // Ripple
         const at: N = t.oneMinus().mul(t.oneMinus()).oneMinus().toVar(), x: N = rn.add(n.x.sub(0.5).mul(0.05)).toVar(), fine: N = max(float(0.05).div(R), 0.02).toVar();
         const one: N = ramp(fine, 0, abs(x.sub(at.mul(0.94)))).toVar(), two: N = ramp(fine, 0, abs(x.sub(at.mul(0.68)))), three: N = ramp(fine, 0, abs(x.sub(at.mul(0.42))));

@@ -24,13 +24,13 @@ import { Wave } from './wave.ts';
 
 /** River water at night: what little light there is, and a green in it. */
 export const FOAM: Rgb = [0.42, 0.55, 0.49];
-const SPRAY: Rgb = [0.24, 0.36, 0.38], HANDS: Rgb = [0.40, 0.56, 0.48], ROPE: Rgb = [0.26, 0.21, 0.125], WET_WOOD: Rgb = [0.075, 0.066, 0.045], MOSS: Rgb = [0.045, 0.075, 0.04], BOARD: Rgb = [0.10, 0.078, 0.05], BLACK: Rgb = [0, 0, 0];
+const SPRAY: Rgb = [0.24, 0.36, 0.38], HANDS: Rgb = [0.34, 0.44, 0.38], ROPE: Rgb = [0.26, 0.21, 0.125], WET_WOOD: Rgb = [0.075, 0.066, 0.045], MOSS: Rgb = [0.045, 0.075, 0.04], BOARD: Rgb = [0.10, 0.078, 0.05], BLACK: Rgb = [0, 0, 0];
 export const splash: Spec = { ...drop, color: [0.26, 0.46, 0.5], life: 0.8, size: 0.06, end: 0.035, gravity: 10, vary: 0.55 };
 const drip: Spec = { ...splash, life: 0.42, size: 0.036, end: 0.026, gravity: 8 };
 export const spray: Spec = { ...dust, color: SPRAY, life: 0.85, size: 0.42, end: 1.35, gravity: 0.8, drag: 2.4, cover: 0.3 };
 const fibre: Spec = { kind: P.Straw, color: [0.36, 0.28, 0.15], life: 0.75, size: 0.17, end: 0.13, gravity: 8, drag: 1.3, spin: 14, cover: 1, vary: 0.4 };
 /** Water thrown up in a ring, as somebody comes through it. */
-export const crown: Swing = { kind: A.Water, color: FOAM, gain: 1, cover: 0.85, from: 0, to: TAU, r0: 0.42, h0: 0, r1: 0.78, h1: 0.95, sweep: 0.01, linger: 0.5, tail: 50, grow: 0.9 };
+export const crown: Swing = { kind: A.Water, color: FOAM, gain: 0.75, cover: 0.7, from: 0, to: TAU, r0: 0.45, h0: 0, r1: 0.85, h1: 0.8, sweep: 0.01, linger: 0.42, tail: 50, grow: 0.9 };
 /** Their arms, and what comes off them. */
 const slap: Swing = { kind: A.Water, color: FOAM, gain: 0.9, cover: 0.55, from: 0.9, to: -0.9, r0: 0.55, h0: 1.2, r1: 1, h1: 0.8, sweep: 0.13, linger: 0.24, tail: 0.85 };
 const boatHook: Swing = { ...tollSweep, color: [0.85, 0.95, 0.9], gain: 1.3 };
@@ -243,7 +243,7 @@ export class WeirFx {
     if (this.grip <= 0.01) return;
     if (n > 0) this.hands = n;
     const pull = Math.sin(fx.time * 9) * 0.05, on = Math.min(1, this.grip * 1.6);
-    fx.over.push(D.Grip, fx.px, fx.py, fx.pz, 1.22, 0, 1, this.hands, HANDS, 1, on, saturate(this.grip * 0.95 + pull), 0.03, 1);
+    fx.over.push(D.Grip, fx.px, fx.py, fx.pz, 1.3, 0, 1, this.hands, HANDS, 1, on, saturate(this.grip * 0.95 + pull), 0.13, 1);
     if (n > 0 && rnd() < fx.dt * 16 * fx.parts.share) { const a = rnd() * TAU; fx.parts.spawn(drip, fx.px + Math.cos(a) * 0.8, 0.1, fx.pz + Math.sin(a) * 0.8, -Math.cos(a), 1.5, -Math.sin(a), 1.2); }
     void g;
   }

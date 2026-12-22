@@ -10,7 +10,7 @@ type N = any;
 
 const ROUND = 40, OUT = 14;
 /** Metres of net from its middle to its hem. */
-const LONG = 2.45;
+const LONG = 2.6;
 
 /**
  * The net: a round sheet whose holes are cut in the shader. Three shapes run into each other: open in the air, turning and hanging back
@@ -43,10 +43,10 @@ export class Net {
       const wide: N = s.mul(open.mul(0.52).add(0.1)).toVar(), hem: N = r.mul(r).mul(sin(a.mul(5).add(way.y.mul(3))).mul(0.1).add(open.mul(0.5).add(0.15)));
       const flying: N = side.mul(c.mul(wide)).add(up.mul(q.mul(wide))).sub(ahead.mul(hem)).add(vec3(0, hem.mul(0.25), 0)).toVar();
       // Over somebody: a cap on the head, down the body in folds, and the rest lies round the feet.
-      const down: N = max(s.sub(0.22), 0).toVar(), on: N = min(down, 1.85).toVar(), rest: N = max(down.sub(1.85), 0).toVar();
+      const down: N = max(s.sub(0.24), 0).toVar(), on: N = min(down, 2.0).toVar(), rest: N = max(down.sub(2.0), 0).toVar();
       const fold: N = sin(a.mul(7).add(sin(a.mul(2)).mul(1.9)).add(1.3)).mul(0.05).add(sin(a.mul(3).add(s.mul(2))).mul(0.085)).add(sin(a.mul(2).add(4)).mul(0.07)).mul(saturate(down.mul(1.3))).toVar();
-      const out: N = min(s, 0.22).add(sqrt(on.add(0.0001)).mul(0.12)).add(on.mul(0.2)).add(rest).add(fold).add(jerk).toVar(); // shader-ok: on is never negative
-      const over: N = vec3(ca.mul(out), max(float(1.93).sub(min(s.mul(s).mul(0.35), 0.02)).sub(on), sin(a.mul(9)).mul(0.02).add(0.05)) as N, sa.mul(out)).toVar();
+      const out: N = min(s, 0.24).mul(1.4).add(sqrt(on.add(0.0001)).mul(0.17)).add(on.mul(0.2)).add(rest).add(fold).add(jerk).toVar(); // shader-ok: on is never negative
+      const over: N = vec3(ca.mul(out), max(float(2.12).sub(min(s.mul(s).mul(0.35), 0.02)).sub(on), sin(a.mul(9)).mul(0.02).add(0.05)) as N, sa.mul(out)).toVar();
       // On the floor: bunched as it fell.
       const flat: N = vec3(ca.mul(s.mul(0.55).add(fold.mul(1.6))), sin(a.mul(4).add(s.mul(6))).mul(0.035).add(0.09) as N, sa.mul(s.mul(0.55).add(fold.mul(1.6))));
       const p: N = mix(mix(flying, over, how.x), flat, how.y).toVar();
