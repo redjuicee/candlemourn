@@ -30,6 +30,10 @@ At most **40 bones**. Bone names in use by the game (same spelling): `root, hips
 | `wickhound` | 4k | 0.9 shoulder | long wax-dripped dog, wicks along the spine |
 | `chandler` | 5.5k | 1.9 | monk, tall pointed hood, ladle and a pouring pot of glowing wax |
 | `tollman` | 8k | 2.9 | huge, bell-shaped iron mantle, drags a bell clapper as a club |
+| `ida` | 8k | 1.25 seated | Ida, who sits up: a small heap of madder shawl with a white bun, modelled sitting (seat at 0.45 m, back of the chair at z = -0.25), so she only works in the `armchair` at the same spot, facing the same way |
+| `bess` | 8k | 1.85 | Bess Harrow: tall, mustard dress, sleeves rolled, tape round the neck, pincushion on the left wrist, a hem in her left hand |
+| `tobit` | 8k | 1.50 | Tobit Fenn: a barrel in a bottle-green waistcoat, two bunches of keys, an eyeglass pushed up on his brow |
+| `maud` | 8k | 1.68 | Sister Maud: square, undyed habit and leather apron, cropped grey hair, wax to the elbows; her skimmer reaches 0.74 m in front of her, so the `dipping_pot` belongs there |
 | `osmer` | 20k | 3.2 | abbot in a robe that is one solid pour of wax to the floor, crown of candle stubs, long hands, cradles nothing in the left arm |
 
 Clips, sampled at 30 fps, in place (no root motion), exact names. Loops must loop cleanly.
@@ -40,6 +44,7 @@ Clips, sampled at 30 fps, in place (no root motion), exact names. Loops must loo
 - `wickhound`: `attack` (leap, 0.8 s, contact 0.45 s), `circle` (loop, low prowl).
 - `chandler`: `attack` (lob, 1.1 s, release 0.6 s), `attack2` (ladle swipe, 0.8 s, contact 0.4 s).
 - `tollman`: `attack` (overhead slam, 1.5 s, contact 0.95 s), `attack2` (wide sweep, 1.3 s, contact 0.7 s), `stuck` (loop, weapon stuck in the floor).
+- `ida`, `bess`, `tobit`, `maud` (made by `tools/art/people.py`; alive, so no `flame` bone, no translucency, and nobody walks): `idle` (loop, 8 to 12 s, with a small business of their own), `speak` (loop, 3 to 4 s), `alert` (1.2 to 1.4 s, looks up and greets, ends in the first pose of `speak`).
 - `osmer`: `attack` (sweep, 1.4 s, contact 0.8 s), `attack2` (both hands to the floor, 1.8 s, contact 1.1 s), `reach` (grab line, 1.2 s, contact 0.6 s), `snuffout` (raises arms, 2.0 s, lights go out at 1.2 s), `summon` (1.6 s), `frenzy` (loop 0.9 s, two hits at 0.3 and 0.7 s), `kneel` (1.5 s, stays), `speak` (loop).
 
 ## Dungeon kit: `public/assets/kit.glb`
