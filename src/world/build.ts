@@ -115,7 +115,7 @@ export class Builder {
     const X = wx(f, x, z), Z = wz(f, x, z), R = wr(f, rot), s = o.scale ?? 1, y = o.y ?? 0;
     const i = this.put(p, X, y, Z, R, s, o.lit ?? true);
     const solid = SOLID[p];
-    if (solid && o.solid !== false && y < 0.3 && !((p === 'rubble_a' || p === 'rubble_b') && s < 0.85)) this.solid(X, Z, solid[0] * s, solid[1] * s, R);
+    if (solid && o.solid !== false && y < 0.3 && !((p === 'rubble_a' || p === 'rubble_b') && s < 1.05)) this.solid(X, Z, solid[0] * s, solid[1] * s, R);
     if (p === 'pillar' || p === 'pillar_broken') this.pillars.push(X, Z, 0.5 * s);
     return i;
   }

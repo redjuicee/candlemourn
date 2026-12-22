@@ -47,7 +47,7 @@ class Generator {
     const v = V[id]!, map = this.b.scene(f, v, x, z, rot, o);
     if (v.inscription) {
       // Read from where one would stand to look at it.
-      const [ix, iz] = map(0, v.against === 'wall' ? 0.4 : v.d / 2, 0);
+      const [ix, iz] = map(0, v.against === 'wall' ? Math.min(v.d / 2, 3.6 - v.d / 2) : v.d / 2, 0);
       this.write(f, v.place, v.inscription, ix, iz);
     }
     if (v.figures?.length) this.later.push(() => {
@@ -95,7 +95,8 @@ class Generator {
             lx = x + Math.sin(a) * d + rng.range(-0.2, 0.2); lz = z + Math.cos(a) * d + rng.range(-0.2, 0.2);
           }
           const X = wx(f, lx, lz), Z = wz(f, lx, lz);
-          let ok = this.b.fitsWorld(X, Z, r + 0.05);
+          // A Tollman gets up in the middle aisle, or he would never find his way out from between the benches.
+          let ok = this.b.fitsWorld(X, Z, r + 0.05) && !(spots && model === TOLL && Math.abs(lx - x) > 1.4);
           for (let i = 0; ok && i < placed.length; i += 3) ok = Math.hypot(X - placed[i]!, Z - placed[i + 1]!) > r + placed[i + 2]! + 0.15;
           if (!ok) continue;
           placed.push(X, Z, r);
@@ -185,7 +186,7 @@ class Generator {
     // Some abbeys have a slype: a narrow way round the corner of the court, from one corridor to the other.
     const slype = rng.chance(0.55), out = -(H + GAP) - 6;
     if (straightW) {
-      const C = this.pick([8, 10]), x = -(H + GAP), f = inside(root, x - C - GAP, 0, 1);
+      const C = west === 'names' ? 8 : this.pick([8, 10]), x = -(H + GAP), f = inside(root, x - C - GAP, 0, 1);
       this.lead(west, inside(root, x, 0, 1), C, [0], 'end', slype ? 4 : 0);
       this.passage(f, west, GAP);
       this.b.arch(root, x - C, 0, 90);
@@ -200,8 +201,8 @@ class Generator {
     }
     // East: the belfry may be entered from the side, the others are round the corner and north.
     const e = size[east], x1 = H + GAP;
-    if (east === 'belfry' && rng.chance(0.5)) {
-      const C = this.pick([8, 10]), edge = x1 + C + GAP;
+    if (east === 'belfry' && !(west === 'names' && w.L > 36) && rng.chance(0.6)) {
+      const C = 8, edge = x1 + C + GAP;
       this.lead(east, inside(root, x1 + C, 0, 1), C, [], 'end');
       const room = this.rooms(east);
       b.paint(root, room, edge - GAP, -2, edge, 2, 'plain');
@@ -216,12 +217,12 @@ class Generator {
     }
     b.arch(root, x1, 0, 90);
     // South: down beside the stair, then west.
-    if (slype) southEdge = Math.max(southEdge, H + 10);
+    if (slype) southEdge = Math.max(southEdge, H + 9);
     const s = size[south], hz = Math.max(H + GAP, southEdge + GAP) + s.far + s.W / 2, bottom = Math.ceil((hz + 3 - H - GAP) / 2) * 2 + H + GAP;
-    this.lead(south, inside(root, -door, bottom, 0), bottom - H - GAP, slype ? [hz, H + 8] : [hz], 'side');
+    this.lead(south, inside(root, -door, bottom, 0), bottom - H - GAP, slype ? [hz, H + 7] : [hz], 'side');
     const sf = inside(root, -door - 3 - TURN, hz, 1);
     this.passage(sf, south, TURN);
-    if (slype) this.slype(this.rooms(south), out, 3, H + 6, -door - 3);
+    if (slype) this.slype(this.rooms(south), out, 3, H + 5, -door - 3);
     b.arch(root, -door - 3, hz, 90);
     this.hall(south, sf, size[south]);
 
@@ -338,7 +339,7 @@ class Generator {
     if (root.t) this.braziers.reverse();
     // Supper beside the door or on the other wall, the washing where it is not.
     const flip = rng.chance(0.5), wide = H - 4;
-    if (flip) { this.scene(root, room, 'well_supper', 4 + wide / 2, -H + 2); this.scene(root, room, 'well_washing', -H + 1.5, H - 4.6, 90); }
+    if (flip) { this.scene(root, room, 'well_supper', 6.6, -H + 2); this.scene(root, room, 'well_washing', -H + 1.5, H - 4.6, 90); }
     else { this.scene(root, room, 'well_supper', -H + 2, H - 4.4, 90); this.scene(root, room, 'well_washing', 4 + wide / 2, -H + 1.5); }
     // The cloister: a ring of pillars, whole on the far sides, broken on the near ones.
     const mid = 2.75 + (H - 10) * 0.25;
@@ -416,9 +417,9 @@ class Generator {
     this.lampAt(f, 0, -12, 'belfry', lamp);
     for (const [x, z] of [[-4.5, -16.5], [4.5, -16.5], [-4.5, -7.5], [4.5, -7.5]] as const) this.pillar(f, x, z, z > -10 && x > 0 ? 1 : 0.12);
     // Noon came down on the near side, through the hole it made.
-    const north = rng.chance(0.5), nz = north ? -18.6 : -5.2;
-    this.scene(f, room, 'belfry_noon', 8, nz);
-    this.hole(f, 8, nz, 3.4, 3.4, 2, 0.9);
+    const north = rng.chance(0.5), nz = north ? -18.4 : -5.4;
+    this.scene(f, room, 'belfry_noon', 7.8, nz);
+    this.hole(f, 7.8, nz, 3.4, 3.4, 2, 0.9);
     // Practice on one half of the left wall, the dogs on the other. With a door in the middle there is no room for a sixth rope.
     const low = rng.chance(0.5), zp = low ? -5.4 : -18.4, zd = low ? -18.2 : -5.6;
     this.scene(f, room, 'belfry_practice', -h + 2.5, zp, 90);
@@ -497,7 +498,7 @@ class Generator {
   // ---------------------------------------------------------------- 6 and 7. The Ninth Stair, the Keeping
 
   private ninth(H: number) {
-    const { b, root } = this, z0 = -H - GAP, D = this.pick([12, 14]), z1 = z0 - D, room = b.room(root, 'ninth', -6, z1 - 10, 6, -H, 'plain');
+    const { b, root } = this, z0 = -H - GAP, D = H === 10 ? this.pick([12, 14]) : 12, z1 = z0 - D, room = b.room(root, 'ninth', -6, z1 - 10, 6, -H, 'plain');
     b.paint(root, room, -2, z0, 2, -H, 'plain');
     this.gates.push({ ...this.gate(0, -H, 0), lamps: 3 });
     b.paint(root, room, -6, z1, 6, z0, 'plain');
