@@ -4,9 +4,11 @@
 //       the page closed in the middle, what there is to say, the last page closed and opened, and on down
 //   node bench/evening.mjs --sitting --cls teller     one sitting through all three places, the page after the third candle, one stub
 //       after another until it is morning, and everything begun again
+//   node bench/evening.mjs --old save.json     somebody comes back with an older save (test/home/old): what the first minute says
 //   [--shots DIR] [--dist dist] [--from "name of a part"] [--w 960 --h 540] [--draw]
 // The shortcuts are those of journey.mjs: she is set down near places far apart, the dead near her are nearly finished and those far off
 // taken away, and whoever keeps the candle is brought low in steps. A night begins from a save, as after the night before.
+import fs from 'node:fs';
 import { hands, KEY } from './hands.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
 const cls = opt('cls', 'mourner'), CLS = ['mourner', 'ringer', 'sexton', 'teller', 'bidder'].indexOf(cls), area = ['abbey', 'weir', 'field'].indexOf(opt('area', 'weir')), sitting = a.includes('--sitting');
@@ -43,7 +45,8 @@ const getsUp = async () => { await wait(1500); const b = page.locator('.death bu
 const outside = async () => { const d = await page.evaluate(() => window.candlemourn.g.dungeon.home.door); await click(d.x, 1, d.z); return until('standing outside', (s) => !s.inside, 25); };
 const keeper = async (picture, stopIn) => { await page.evaluate(() => window.J.toKeeper()); await until('the keeper being there', () => page.evaluate(() => window.candlemourn.g.level.boss > 0), 20); await wait(900); if (picture) await shot(picture); return finishKeeper(stopIn); };
 const button = async (css) => { const el = page.locator(css).first(); await el.waitFor({ state: 'visible', timeout: 60000 }); };
-const thing = (b, l) => ({ b, l, a: [], s: 0, c: 0 });
+/** The ways on, on a last page that is opened again. Closed on the page after the third candle, that one comes again as well. */
+const ways = async () => { await button('.ending .onward button, .ending .leaf.on button'); await wait(400); if (await page.locator('.ending .leaf.on').count()) await press('.ending .leaf button'); await button('.ending .onward button'); };
 
 const save = (over) => ({ v: 5, cls: CLS, told: 1, pennies: 700, stash: [], candles: [1, 0, 0], register: { counts: {}, deeds: [] }, others: [], seed: 11, night: 1, nightsDone: 1, best: 500, repeat: false, worn: [], bag: [], shelf: [], soldBack: [], soldFor: [], bundle: [], tonight: {}, run: { area: 0, level: 9, xp: 0, gifts: [], stubs: 3 }, board: [], picked: -1, longest: 0, trade: { earned: 900, knacks: [] }, ...over });
 
@@ -87,7 +90,7 @@ const oneNight = async () => {
   await part('what there is to say, and the candle', async () => { const n = await name('13-name'); return `${n} said`; });
   await part('the last page', async () => { await wait(4500); await shot('14-dark'); await throughLedger(); await wait(800); await shot('15-ledger'); if (await page.locator('.ending .leaf.on').count()) { await press('.ending .leaf button'); await wait(500); } r = await run(); need(r.done === r.night && r.candles[area] > 0, JSON.stringify(r)); });
   await part('the register, from there', async () => { await press('.ending .small2 button', (await page.locator('.ending .small2 button').count()) - 1); await button('.register.on'); await wait(600); await shot('16-register'); await page.keyboard.press('Escape'); await wait(400); need(!(await page.locator('.register.on').count()), 'the book stays open'); });
-  await part('the last page closed and opened', async () => { was = await run(); const s = await look(); await page.reload({ timeout: 60000 }); await enter(); await until('the last page', (s) => s.state === 'ended', 20); await button('.ending .onward button'); r = await run(); same(s, await look(), ['pennies', 'worn', 'bag', 'stash']); deeperKept(was, r); need(r.area === was.area && r.candles.join() === was.candles.join(), JSON.stringify(r)); await wait(600); await shot('17-lastpage'); });
+  await part('the last page closed and opened', async () => { was = await run(); const s = await look(); await page.reload({ timeout: 60000 }); await enter(); await until('the last page', (s) => s.state === 'ended', 20); await ways(); r = await run(); same(s, await look(), ['pennies', 'worn', 'bag', 'stash']); deeperKept(was, r); need(r.area === was.area && r.candles.join() === was.candles.join(), JSON.stringify(r)); await wait(600); await shot('17-lastpage'); });
   await part('on down', async () => { was = await run(); await reloads(() => press('.ending .onward .onto.down')); await until('the next stair', (e) => e.t > 0.5, 60); r = await run(); need(r.depth === 1 && r.night === was.night + 1 && r.area !== was.area && !r.inside && r.stubs >= 3, JSON.stringify(r)); deeperKept(was, r); await wait(1200); await shot('18-down'); });
 };
 
@@ -103,7 +106,7 @@ const oneSitting = async () => {
       await throughLedger(); const leaf = await page.locator('.ending .leaf.on').count(); need(!!leaf === (d === 2), leaf ? 'the page after the third candle came early' : 'the page after the third candle did not come');
       if (leaf) { await wait(900); await shot('s-three'); await press('.ending .leaf button'); await button('.ending .onward button'); }
       await wait(700); await shot(`s-ledger-${d}`); was = await run();
-      if (d === 2) { await page.reload({ timeout: 60000 }); await enter(); await until('the last page', (s) => s.state === 'ended', 20); await button('.ending .onward button'); await wait(600); await shot('s-ledger-again'); r = await run(); deeperKept(was, r); need(r.depth === 2 && r.stubs === was.stubs, JSON.stringify(r)); }
+      if (d === 2) { await page.reload({ timeout: 60000 }); await enter(); await until('the last page', (s) => s.state === 'ended', 20); await ways(); await wait(600); await shot('s-ledger-again'); r = await run(); deeperKept(was, r); need(r.depth === 2 && r.stubs === was.stubs, JSON.stringify(r)); }
     });
     await part(`on down from place ${d}`, async () => { was = await run(); await reloads(() => press('.ending .onward .onto.down')); await until('the next stair', (e) => e.t > 0.5, 60); r = await run(); need(r.depth === d + 1 && r.area === (d + 1) % 3 && !r.inside, JSON.stringify(r)); deeperKept(was, r); await wait(900); await shot(`s-stair-${d + 1}`); });
   }
@@ -119,4 +122,14 @@ const oneSitting = async () => {
     const s = await goIn(); r = await run(); need(s.night === 1 && s.pennies === 0 && r.deeds === 0 && r.candles.every((n) => n === 0) && r.area === 0, JSON.stringify(r));
   });
 };
-await me.run(sitting ? oneSitting : oneNight);
+/** Somebody comes back with a save from before all this: what the first minute says to them, in the order it is said. */
+const comeBack = async (file) => {
+  const old = JSON.parse(fs.readFileSync(file, 'utf8')); let said = [];
+  const hear = async (seconds) => { const over = Date.now() + seconds * 1000; while (Date.now() < over) { const now = await page.evaluate(() => [...document.querySelectorAll('#ui .notice, #ui .hint')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && Number(getComputedStyle(e).opacity) > 0.5; }).map((e) => `${[...e.childNodes].map((n) => n.textContent.trim()).filter(Boolean).join(' | ')}`)); for (const t of now) if (t && !said.includes(t)) { said.push(t); if (process.env.SHOTS) await shot(`old-${said.length}`); } await wait(300); } };
+  await part('the title, and in', async () => { await lay(old); await page.goto(url('_=1'), { timeout: 60000 }); await loaded(); await page.locator('button.start').waitFor({ state: 'visible', timeout: 90000 }); await wait(500); await shot('old-title'); await press('button.start'); await wait(900); await until('the night', (s) => s.t > 0.3, 30); });
+  await part('the first minute', async () => {
+    const s = await look(), r = await run(); if (s.state === 'ended') { await button('.ending .onward button'); await wait(500); await shot('old-lastpage'); await press('.ending .onward .onto.other'); await button('.board.on'); await wait(500); await shot('old-board'); const n = r.board.findIndex((n) => n.area > 0 && !r.candles[n.area]); need(n >= 0, 'the board says nothing of the new place'); await press(`.board .slipp.n${n}`); await reloads(() => press('.board footer button.main')); await until('the next night', (e) => e.t > 0.4, 60); }
+    await hear(+opt('hear', 60)); const e = await run(); for (const t of said) console.log(`      "${t}"`); need(said.filter((t) => /register/.test(t) && /\d+ lines/.test(t)).length <= 1, 'the deeds are told more than once'); await shot('old-minute'); return `night ${e.night}, area ${e.area}, ${e.deeds} deeds, ${said.length} things said`;
+  });
+};
+await me.run(opt('old') ? () => comeBack(opt('old')) : sitting ? oneSitting : oneNight);

@@ -182,7 +182,7 @@ if (state === 'loot' || state === 'crowd' || q.has('loot')) for (let i = 0; i < 
 if (state === 'remembered') for (let i = 0; i < n('many', 2); i++) { const e = foes[i]!; g.world.add(e, Elite); g.world.add(e, Brain); Brain.state[e] = S.Hunt; Elite.trait[e] = n('trait', 1) + i * 5; Elite.trait2[e] = i === 1 ? 3 : 0; Elite.name[e] = 40 + i * 7; Transform.x[e] = px - 3 + i * 5; Transform.z[e] = pz - 2 - i; events.emit(Ev.Remembered, e, 0, Elite.trait[e]); }
 const decks = dealFinished(() => rng.next());
 const names = [...decks.tallowed.slice(0, 24), ...decks.hound.slice(0, 5), ...decks.chandler.slice(0, 5), ...decks.tollman.slice(0, 3)];
-if (['ending', 'ledger', 'bill', 'board', 'morning'].includes(state)) { lv.finished.push(...names); lv.lampsLit = 3; }
+if (['ending', 'ledger', 'bill', 'board', 'morning', 'three'].includes(state)) { lv.finished.push(...names); lv.lampsLit = 3; }
 const SPEAK = (Ev as Record<string, number>)['Speak'];
 
 // ---- the loop
@@ -231,7 +231,8 @@ function act(t: number) {
     if (state === 'agreed') { uiParts.notices.clear(); const c = run.notice; if (c) { run.notice = null; run.notice = c; } }
     if (state === 'death') { ps.dead = true; Health.hp[g.player] = 0; }
     if (state.startsWith('naming')) { lv.state = 'naming'; }
-    if (['ending', 'ledger', 'bill', 'board'].includes(state)) lv.state = 'ended';
+    if (['ending', 'ledger', 'bill', 'board', 'three'].includes(state)) lv.state = 'ended';
+    if (state === 'three') { home.candles = [1, 1, 1]; home.register.counts['three'] = 3; }
     if (state === 'denied') events.emit(Ev.Denied, g.player, -1, SkillId.Dawnfall);
     if (state === 'memory') { uiParts.notices.clear(); events.emit(Ev.BrazierLit, -1, -1, 0); }
     if (state === 'learned') { uiParts.notices.clear(); ps.unlocked[SkillId.Dawnfall] = 1; events.emit(Ev.LevelUp, g.player); }
@@ -244,7 +245,7 @@ function act(t: number) {
     if (state === 'naming-end') uiParts.naming.skip(60, true);
     if (q.has('hint')) uiParts.hints.want(q.get('hint') as HintId);
     if (state === 'ledger') uiParts.ending.skip(1);
-    if (state === 'bill' || state === 'board') uiParts.ending.skip(2);
+    if (state === 'bill' || state === 'board' || state === 'three') uiParts.ending.skip(2);
     if (state === 'board') uiParts.board.show(g, true);
     if (state === 'dishes' && q.has('take')) g.commands.takeKindness(n('take', 0));
     if (state === 'talk-end') (uiParts.panel.pages.talk as TalkPage).skip();

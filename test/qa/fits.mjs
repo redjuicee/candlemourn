@@ -6,7 +6,7 @@ import spx from '@sparticuz/chromium';
 import fs from 'node:fs';
 import { createServer } from 'vite';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
-const STATES = opt('only', 'fight,loot,boss2,keepsakes,trade-page,trade,trade-page-pot,pot,cupboard,talk,register,register&leaf=dead,register&leaf=places,board,board-home,who,who-first,pause,settings,chart,death,naming,naming-end,bill,sitting,morning,dishes,remembered,written,agreed,home').split(',');
+const STATES = opt('only', 'fight,loot,boss2,keepsakes,trade-page,trade,trade-page-pot,pot,cupboard,talk,register,register&leaf=dead,register&leaf=places,board,board-home,who,who-first,pause,settings,chart,death,naming,naming-end,bill,three,sitting,memory,morning,dishes,remembered,written,agreed,home').split(',');
 // A window at 125 per cent is a smaller one with more pixels, at 80 per cent a larger one: 1024x576 is 1280x720 at 125, 1536x864 is 1920x1080.
 const SIZES = opt('sizes', '1024x576,1280x720,1536x864,1920x1080,2400x1350,2560x1440,720x1280,2560x800').split(',').map((s) => s.split('x').map(Number)), shots = opt('shots');
 if (shots) fs.mkdirSync(shots, { recursive: true });
@@ -18,7 +18,7 @@ try {
     const page = await browser.newPage({ viewport: { width: SIZES[0][0], height: SIZES[0][1] } });
     for (const [w, h] of SIZES) {
       await page.setViewportSize({ width: w, height: h }); await page.goto(`${base}?state=${s}`); await page.waitForFunction(() => window.ready, null, { timeout: 60000, polling: 100 });
-      if (s === 'chart') await page.waitForTimeout(300);
+      if (s === 'chart') await page.waitForTimeout(300); if (s === 'three') await page.locator('.leaf.on').waitFor({ timeout: 20000 });
       const wrong = await page.evaluate(() => {
         const out = new Set(), W = innerWidth, H = innerHeight, name = (e) => `${e.tagName.toLowerCase()}.${String(e.getAttribute('class') ?? '').trim().replace(/\s+/g, '.')} "${(e.textContent ?? '').trim().slice(0, 30)}"`;
         const seen = (e) => { let o = 1; for (let p = e; p instanceof Element; p = p.parentElement) { const c = getComputedStyle(p); o *= Number(c.opacity); if (c.visibility === 'hidden' || c.display === 'none') return false; } return o > 0.15; };
