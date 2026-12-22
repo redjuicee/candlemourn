@@ -266,7 +266,11 @@ function rush(g: Game, e: number) {
   let far = clamp(d + m.past, m.least, m.most);
   while (far > 0.2 && (!g.nav.free(x + ux * far, z + uz * far, ST.radius) || !g.nav.lineClear(x, z, x + ux * far, z + uz * far, ST.radius * 0.8))) far -= 0.4;
   far = Math.max(0, far);
-  Transform.rot[e] = B.aim = rot; B.toX = x + ux * far; B.toZ = z + uz * far;
+  // She does not follow you into the wall: there has to be a way round her.
+  let stop = far;
+  while (stop > 0 && (x + ux * stop - B.cx) ** 2 + (z + uz * stop - B.cz) ** 2 > m.edge * m.edge) stop -= 0.3;
+  stop = Math.max(0, stop);
+  Transform.rot[e] = B.aim = rot; B.toX = x + ux * stop; B.toZ = z + uz * stop;
   strike(g, e, SkillId.HesterRush, TelegraphShape.Line, x, z, ux, uz, far + 0.8, m.half, m.windup, m.damage, m.push, true);
   play(e, Clip.circle, 1.6, 0.15, true);
   B.turnAt = g.time + m.windup; B.until = B.turnAt + m.recover;

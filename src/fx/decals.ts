@@ -145,7 +145,7 @@ export class Decals {
           const half: N = max(len, 0.05), edgeX: N = sin(half), edgeZ: N = sin(half.add(1.5708));
           const side: N = abs(lx).mul(edgeZ).sub(lz.mul(edgeX)).negate();
           flank.assign(select(lz.lessThan(0).and(half.lessThan(1.57)), dist.negate(), side));
-          If(kind.equal(D.WarnArc), () => { const deep: N = dist.sub(R.sub(ARC_DEPTH)).toVar(); edge.assign(min(edge, deep)); fill.assign(deep.div(ARC_DEPTH)); });
+          If(kind.equal(D.WarnArc), () => { const deep: N = dist.sub(R.sub(ARC_DEPTH)).toVar(); edge.assign(min(edge, deep)); fill.assign(deep.div(ARC_DEPTH)); }); // shader-ok: a constant, 3
         }).ElseIf(kind.equal(D.WarnLine), () => {
           edge.assign(len.sub(lz)); flank.assign(min(R.sub(abs(lx)), len.add(lz)));
           fill.assign(lz.add(len).div(max(len.mul(2), 0.05)));

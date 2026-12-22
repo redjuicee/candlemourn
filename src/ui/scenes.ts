@@ -88,7 +88,7 @@ export class Naming {
     if (open) { const area = this.game().run.area; this.who = keeperOf(area); this.lines = linesOf(area); this.button.textContent = this.who.prompt; this.el.classList.toggle('long', this.who.tells.length > 1); this.told = 0; this.answered = true; this.wordAt = WORD_AT; this.offer(); }
     this.his.set('');
   }
-  private offer() { const { word } = this.who.tells[this.told]!; this.label.set(word); this.word.setAttribute('aria-label', `Say it: ${word}`); }
+  private offer() { const { word } = this.who.tells[this.told]!; this.label.set(word); this.word.setAttribute('aria-label', `Say it: ${word}`); } // alloc-ok: three times in a night
   private speak() {
     const now = this.who.tells[this.told++]!;
     this.t = 0; this.offered.set(false); this.word.blur(); this.his.set('');

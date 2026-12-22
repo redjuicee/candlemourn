@@ -31,7 +31,7 @@ export const HESTER_MOVES = {
   /** Two steps nearer, and both hands, right and left. `lead` is the warning before the first. */
   hands: { damage: 23, lead: 0.75, first: 0.3, second: 0.7, reach: 3.1, half: 0.75, apart: 0.35, step: 2.2, stride: 0.32, pairs: 2, period: 1.3, push: 3 },
   /** Comes across the floor to where you stand. She runs in the last `run` seconds of the warning. */
-  rush: { damage: 28, windup: 0.8, run: 0.38, least: 3.4, most: 7, past: 1, half: 0.95, push: 8, recover: 0.45 },
+  rush: { damage: 28, windup: 0.8, run: 0.38, least: 3.4, most: 7, past: 1, edge: 8.5, half: 0.95, push: 8, recover: 0.45 },
   /** Stops, and feels along the floor for him. Nothing guards her then. */
   feel: 2.7,
   lever: { length: 2, at: 1.2 }, rise: 2.2,

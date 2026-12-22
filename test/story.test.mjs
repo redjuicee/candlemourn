@@ -16,8 +16,8 @@ function* strings(value, path = '') {
 const shown = Object.entries(T).filter(([, v]) => typeof v !== 'function').flatMap(([k, v]) => [...strings(v, k)]);
 
 test('every line fits in 70 characters', () => {
-  assert.deepEqual(shown.filter(([p, s]) => s.length > (/^CLASSES\.\d\.about/.test(p) ? 130 : 70)).map(([p, s]) => `${p} ${s.length}: ${s}`), []);
-  const fight = [...strings(T.OSMER)].filter(([, s]) => s.length > 56);
+  assert.deepEqual(shown.filter(([p, s]) => s.length > (/^CLASSES\.\d\.about/.test(p) ? 130 : /^(KEEPERS\.\d|HESTER)\.memories/.test(p) ? 90 : 70)).map(([p, s]) => `${p} ${s.length}: ${s}`), []);
+  const fight = T.KEEPERS.flatMap((k) => [...strings(k.says), ...strings(k.first)]).filter(([, s]) => s.length > 56);
   assert.deepEqual(fight, []);
 });
 
@@ -112,6 +112,16 @@ test('house labels: eight places, numbers where they belong, one opening for eac
   assert.equal(T.withNumber(T.HOUSE_UI.night, 3), 'Night 3');
   assert.equal(T.NIGHT_OPENINGS.length, 7);
   for (const [k, v] of Object.entries(T.HOUSE_UI)) if (typeof v === 'string') assert.ok(v.length > 0 && v.split('#').length <= 2, k);
+});
+
+test('whoever keeps a candle has something for every moment, a first line for each of the five, three memories and something to be told', () => {
+  for (const k of T.KEEPERS) {
+    assert.deepEqual(Object.keys(k.says), Object.keys(T.OSMER)); assert.equal(k.phases.length, 3); assert.equal(k.first.length, T.CLASSES.length); assert.equal(k.memories.length, 3); assert.equal(k.last.length, 2);
+    for (const line of k.first) assert.ok(line.length > 10, line);
+    assert.ok(k.tells.length >= 1); k.tells.forEach((t, i) => assert.ok(i === k.tells.length - 1 || t.answer, `${k.name} says nothing to "${t.word}"`));
+  }
+  const places = readFileSync(new URL('../docs/PLACES.md', import.meta.url), 'utf8');
+  for (const line of T.KEEPERS[1].memories) assert.ok(places.includes(`*${line}*`), line);
 });
 
 test('the lamp memories are word for word from the story', () => {
