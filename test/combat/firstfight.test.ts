@@ -54,7 +54,7 @@ function firstFight(seed: number, size: number) {
     const now = log.swings[log.swings.length - 1];
     if (stopped && now) now.stopped++;
     let striking = 0;
-    for (const e of a) if (Brain.state[e] === S.Attack && g.time < Mind.hitAt[e]!) striking++;
+    for (const e of a) if (Brain.state[e] === S.Attack && g.time < Mind.hitAt[e]! && Mind.skill[e] !== SkillId.WaxLob) striking++; // those who throw from afar don't take a turn
     log.striking = Math.max(log.striking, striking);
     while (r.next()) {
       const n = r.i, ev = g.events, type = ev.type[n], e = ev.a[n]!;
@@ -108,7 +108,9 @@ test('a click on somebody within reach is a swing in under 50 ms', () => {
 });
 
 test('holding the button through the first packs: rhythm, weight, and nobody left standing', () => {
-  const lines: string[] = [];
+  // What a rule forbids is forbidden in every fight. How a fight is on the whole is measured over all of them together: one of them has a dozen heavy blows, and chance decides who stands behind whom.
+  const lines: string[] = [], shoved = { light: [] as number[], heavy: [] as number[] }, quiet: number[] = [];
+  const mid = (a: number[]) => a.sort((x, y) => x - y)[a.length >> 1] ?? 9;
   for (const [seed, size] of [[1, 6], [2, 6], [3, 6], [4, 7], [5, 7], [6, 8], [7, 6], [8, 8], [10, 6], [11, 6], [17, 6], [19, 6]] as const) {
     const o = firstFight(seed, size), at = `seed ${seed}`;
     assert.ok(o.swings.length > 6 && o.kills >= size - 2, `${at}: ${o.swings.length} swings, ${o.kills} finished`);
@@ -117,9 +119,9 @@ test('holding the button through the first packs: rhythm, weight, and nobody lef
     assert.ok(o.idleMost <= 6, `${at}: ${o.idleMost} steps with somebody in reach and no swing`); assert.ok(o.idleHandMost <= 12, `${at}: ${o.idleHandMost} steps until the hand was there`);
     // A stop is short, and they do not add up.
     assert.ok(o.stopRunMost <= 6, `${at}: ${o.stopRunMost} steps of hit-stop in a row`); assert.ok(o.stopWindow <= 0.17, `${at}: ${(o.stopWindow * 100).toFixed(0)}% of two seconds standing still`);
-    // Every blow moves somebody, a heavy one plainly.
-    const moved = (heavy: boolean) => { const a = o.moved.filter((m) => m.far >= 0 && m.heavy === heavy).map((m) => m.far).sort((x, y) => x - y); return a[a.length >> 1] ?? 9; };
-    assert.ok(moved(false) > 0.1, `${at}: light ${moved(false)}`); assert.ok(moved(true) > 0.45, `${at}: heavy ${moved(true)}`); assert.ok(o.staggers > 40, `${at}: ${o.staggers} steps of stagger`);
+    for (const m of o.moved) if (m.far >= 0) shoved[m.heavy ? 'heavy' : 'light'].push(m.far);
+    quiet.push(o.quietMost * STEP);
+    assert.ok(o.staggers > 40, `${at}: ${o.staggers} steps of stagger`);
     // They take turns, from inside the picture, and close in instead of standing in each other (hounds leap over the others).
     assert.ok(o.striking >= 1 && o.striking <= 4, `${at}: ${o.striking} at once`); assert.deepEqual(o.hidden, [], at);
     assert.ok(o.overlap < 0.25, `${at}: bodies ${o.overlap.toFixed(2)} m into each other`);
@@ -127,7 +129,11 @@ test('holding the button through the first packs: rhythm, weight, and nobody lef
     assert.ok(o.walkedOn >= 0 && o.walkedOn <= 30, `${at}: walks on after ${o.walkedOn} steps`);
     lines.push(`${(o.steps * STEP).toFixed(1)} s ${o.kills} finished, ${((o.spread * 180) / Math.PI).toFixed(0)} deg round her, ${o.striking} at once, quiet ${(o.quietMost * STEP).toFixed(1)} s`);
   }
-  console.log(`first fights: ${lines.join('; ')}`);
+  // Every blow moves somebody, a heavy one plainly.
+  assert.ok(shoved.light.length > 100 && shoved.heavy.length > 60, `${shoved.light.length} ${shoved.heavy.length}`);
+  assert.ok(mid(shoved.light) > 0.1, `light ${mid(shoved.light)}`); assert.ok(mid(shoved.heavy) > 0.45, `heavy ${mid(shoved.heavy)}`);
+  assert.ok(mid(quiet) < 1.6, `the longest pause of a fight is mostly ${mid(quiet)} s`);
+  console.log(`shoved ${mid(shoved.light).toFixed(2)} and ${mid(shoved.heavy).toFixed(2)} m (${shoved.light.length}, ${shoved.heavy.length} blows), quiet ${mid(quiet).toFixed(1)} s; first fights: ${lines.join('; ')}`);
 });
 
 test('nobody begins an attack from outside the picture, anywhere in a run', () => {
