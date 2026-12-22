@@ -60,7 +60,7 @@ const CONTACT: Partial<Record<number, number>> = {
   [Clip.reap1]: 0.18, [Clip.reap2]: 0.18, [Clip.reap3]: 0.3, [Clip.snuff]: 0.42, [Clip.dawnfall]: 0.6, [Clip.attack]: 0.5, [Clip.attack2]: 0.5, [Clip.reach]: 0.6,
 };
 const CONTACT_BY_MODEL: Partial<Record<number, readonly [number, number]>> = {
-  [ModelId.TallowedA]: [0.5, 0.55], [ModelId.TallowedB]: [0.5, 0.55], [ModelId.Wickhound]: [0.45, 0.45], [ModelId.Chandler]: [0.6, 0.4], [ModelId.Tollman]: [0.95, 0.7], [ModelId.Osmer]: [0.8, 1.1], [ModelId.Hester]: [0.8, 1.1],
+  [ModelId.TallowedA]: [0.5, 0.55], [ModelId.TallowedB]: [0.5, 0.55], [ModelId.Wickhound]: [0.45, 0.45], [ModelId.Chandler]: [0.6, 0.4], [ModelId.Tollman]: [0.95, 0.7], [ModelId.Osmer]: [0.8, 1.1], [ModelId.Hester]: [0.8, 1.1], [ModelId.Harvey]: [0.8, 1.1],
   [ModelId.Drowned]: [0.5, 0.55], [ModelId.Eelwife]: [0.6, 0.42], [ModelId.Lockman]: [0.8, 0.8],
 };
 /** Swing height above the floor differs by model size; swings are drawn for a 1.8 m body. */
@@ -526,6 +526,7 @@ export class Fx implements Presenter {
     const e = g.world.deref(g.level.boss), p = this.parts;
     if (e < 0 || phase < 2) return;
     if (Model.id[e] === ModelId.Hester) { hesterPhase(this, e, phase); return; }
+    if (Model.id[e] === ModelId.Harvey) { p.ring(R.dust, 26, Transform.x[e]!, Transform.y[e]! + 0.2, Transform.z[e]!, 0.9, 3.4, 0.5, 1.5); return; }
     const x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!;
     this.stamp(D.Shock, x, y, z, 11, 0, 1, 0.25, phase === 2 ? DANGER : DAWN, 1.1, 0.25, 1.1);
     this.arcs.play(R.waxWall, x, y, z, 0, phase === 2 ? 6 : 4);

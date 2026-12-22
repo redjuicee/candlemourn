@@ -138,6 +138,9 @@
 .entries .given { --g: 5.4rem; gap: 1rem; padding: .6rem .3rem 1rem; }
 .entries .gift { box-shadow: 0 0 0 .15rem var(--own, #8a6c42), 0 0 0 .25rem #2a1a0e, 0 .4rem .8rem rgba(40,20,5,.5); }
 .death .stubs { margin-top: .6rem; font-size: var(--t-m); color: var(--moon); } .death .stubmark { width: 2.6rem; height: 3.7rem; }
+/* One page more, once, over the ledger: the first time all three candles are out. */
+.ending .leaf { display: grid; align-content: center; justify-items: center; gap: min(2.4rem, 2.6vh); text-align: center; }
+.leaf h2 { margin-bottom: min(1.6rem, 2vh); } .leaf p { max-width: 52rem; font-size: 2.6rem; line-height: 1.35; } .leaf .lk-btn { margin-top: min(2.4rem, 3vh); }
 /* One column on a tall window. */
 @media (max-aspect-ratio: 11/10) { .spread { --b: min(82rem, 94vw); --w: min(82rem, 94vw); --gap2: 0rem; } .ending.done .book { transform: none; bottom: 52%; } .onward { left: calc(50% - var(--w) / 2); top: 50%; } }
 
