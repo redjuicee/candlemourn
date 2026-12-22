@@ -32,7 +32,7 @@ await part('window', async () => {
   await page.close();
 });
 await part('shapes', async () => {
-  for (const [name, width, height, deviceScaleFactor] of [['very wide', 1680, 480, 1], ['very tall', 840, 1300, 1], ['zoom 50%', 1920, 1080, 0.5], ['zoom 200%', 960, 540, 2]]) {
+  for (const [name, width, height, deviceScaleFactor] of [['very wide', 1680, 480, 1], ['very tall', 420, 800, 1], ['zoom 50%', 1920, 1080, 0.5], ['zoom 200%', 480, 270, 2]]) {
     const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor }), page = await ctx.newPage();
     await page.goto(`${site.url}?still&ui&${q}`); await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, { timeout: 240000, polling: 300 });
     await page.evaluate(() => window.__cm.advance(2)); const file = `bench/out/rough-${name.replace(/\W+/g, '-')}.png`; await page.screenshot({ path: file, timeout: 120000 });
