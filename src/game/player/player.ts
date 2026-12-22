@@ -11,6 +11,7 @@ import { spawnFighter } from '../damage.ts';
 import { xpAt } from '../data/enemies.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
 import { FLAME, LANTERN, PLAYER, levelCap, xpFor } from '../data/skills.ts';
+import { herLight } from '../foes.ts';
 import { Button, type Game, type System } from '../game.ts';
 import { Bar, BAR_COUNT, Clip, Side, SkillId } from '../ids.ts';
 import { burningNear, shake } from '../systems/combat.ts';
@@ -53,7 +54,7 @@ export function dressPlayer(g: Game) {
   play(e, Clip.idle, 1, 0, true);
 }
 
-const lanternFor = (g: Game) => (LANTERN.near + (LANTERN.far - LANTERN.near) * Math.pow(clamp(g.ps.flame / g.ps.flameMax, 0, 1), LANTERN.curve)) * (1 + g.ps.stats[7]! / 100);
+const lanternFor = (g: Game) => (LANTERN.near + (LANTERN.far - LANTERN.near) * Math.pow(clamp(g.ps.flame / g.ps.flameMax, 0, 1), LANTERN.curve)) * (1 + g.ps.stats[7]! / 100) * herLight(g);
 
 export const playerSystem: System = {
   name: 'player',

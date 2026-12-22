@@ -4,6 +4,7 @@ import { Fighter, Health } from '../components.ts';
 import { AFFIX_IDS, EffectBit, STAT_CAP } from '../data/items.ts';
 import { KINDNESS, Kind } from '../data/nights.ts';
 import { CHRISM, FLAME, OPENS_AT, PLAYER } from '../data/skills.ts';
+import { herFlame, herHand, herSkills } from '../foes.ts';
 import type { Game } from '../game.ts';
 import { Bar, BAR_COUNT } from '../ids.ts';
 import { mul } from './boons.ts';
@@ -62,7 +63,7 @@ const clean = { ...P };
 export function resetPlayerState(g: Game | null = null) { Object.assign(P, clean); if (kit) kit.reset?.(g); } // alloc-ok: only on a new game and on getting up again
 
 const FIRE = AFFIX_IDS.indexOf('fire'), FLAME_GAIN = AFFIX_IDS.indexOf('flameGain'), SPEED = AFFIX_IDS.indexOf('speed'), LIGHT = AFFIX_IDS.indexOf('light'), CRITICAL = AFFIX_IDS.indexOf('critical'), DRAUGHT = AFFIX_IDS.indexOf('chrism');
-export const fireMul = (g: Game) => 1 + g.ps.stats[FIRE]! / 100;
+export const fireMul = (g: Game) => (1 + g.ps.stats[FIRE]! / 100) * herSkills(g);
 export const speedMul = (g: Game) => 1 + g.ps.stats[SPEED]! / 100;
 
 /**
@@ -105,7 +106,7 @@ export function refreshStats(g: Game) {
   ps.stepChargesMax = kit.step.charges + K.headstart.charges * has[Kind.headstart]!; ps.stepCharges = Math.min(ps.stepCharges, ps.stepChargesMax);
   ps.chrismMax = CHRISM.charges + K.flask.more * has[Kind.flask]!;
 
-  ps.flameMax = FLAME.max + Math.round(of('flameMax')) + K.oil.flame * has[Kind.oil]!;
+  ps.flameMax = Math.round((FLAME.max + of('flameMax') + K.oil.flame * has[Kind.oil]!) * herFlame(g));
   ps.flame = Math.min(ps.flame, ps.flameMax);
   const sooner = 1 - of('cooldown') / 100, late = Math.pow(1 - K.evening.sooner, has[Kind.evening]!), c = ps.cooldownMax;
   for (let at = 0; at < BAR_COUNT; at++) {
@@ -122,5 +123,5 @@ export function refreshStats(g: Game) {
   Health.hp[e] = clamp(max > was ? Health.hp[e]! * (max / Math.max(1, was)) : Health.hp[e]!, Math.min(1, Health.hp[e]!), max);
   Health.armor[e] = of('armour') / 100;
   Fighter.level[e] = ps.level;
-  Fighter.power[e] = (1 + PLAYER.powerPerLevel * (ps.level - 1)) * (1 + of('damage') / 100);
+  Fighter.power[e] = (1 + PLAYER.powerPerLevel * (ps.level - 1)) * (1 + of('damage') / 100) * herHand(g);
 }

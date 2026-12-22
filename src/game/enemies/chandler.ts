@@ -52,7 +52,7 @@ function lob(g: Game, e: number) {
   if (!g.nav.free(x, z, 0.3)) { x = ctx.px; z = ctx.pz; }
   Brain.aimX[e] = x; Brain.aimZ[e] = z; Mind.t0[e] = t;
   setPuddle(strike(g, e, SkillId.WaxLob, TelegraphShape.Circle, x, z, 0, 0, a.reach, 0, a.windup + t, a.damage, a.push, true), CHANDLER.puddleLife, CHANDLER.puddleDps * Fighter.power[e]!, CHANDLER.puddleRadius);
-  Brain.cd0[e] = rested(g, a) + a.windup; ctx.nextLob = ctx.time + CHANDLER.gap;
+  Brain.cd0[e] = rested(g, e, a) + a.windup; ctx.nextLob = ctx.time + CHANDLER.gap;
 }
 
 function ladle(g: Game, e: number) {
@@ -60,7 +60,7 @@ function ladle(g: Game, e: number) {
   facePlayer(e, 6);
   beginAttack(e, Clip.attack2, a, SkillId.LadleSwipe);
   strike(g, e, SkillId.LadleSwipe, TelegraphShape.Cone, Transform.x[e]!, Transform.z[e]!, Brain.aimX[e]!, Brain.aimZ[e]!, a.reach, a.spread, a.windup, a.damage, a.push, true);
-  Brain.cd1[e] = rested(g, a);
+  Brain.cd1[e] = rested(g, e, a);
 }
 
 function pouring(g: Game, e: number, fire: FireProjectile) {

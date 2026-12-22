@@ -26,14 +26,14 @@ export function attackPhase(e: number): 0 | 1 | 2 | 3 {
 
 /** Drops whatever it was doing to somebody. */
 export function interrupt(g: Game, e: number) {
-  if (Brain.state[e] === S.Attack && ctx.time < Mind.hitAt[e]!) cancelStrikes(g, e);
+  if ((Brain.state[e] === S.Attack && ctx.time < Mind.hitAt[e]!) || Brain.state[e] === S.Call) cancelStrikes(g, e);
   dropToken(e);
 }
 
 /** The body warms up as a blow comes. */
 export function warm(e: number) {
-  const t = Brain.state[e] === S.Attack && ctx.time < Mind.hitAt[e]! ? 1 : 0;
-  Model.glow[e] = Model.glow[e]! + (t - Model.glow[e]!) * Math.min(1, ctx.dt * (t ? 5 : 8));
+  const t = (Brain.state[e] === S.Attack && ctx.time < Mind.hitAt[e]!) || Brain.state[e] === S.Call ? 1 : Mind.ember[e]!;
+  Model.glow[e] = Model.glow[e]! + (t - Model.glow[e]!) * Math.min(1, ctx.dt * (t === 1 ? 5 : 8));
 }
 
-export const rested = (g: Game, a: AttackSpec) => g.time + g.rng.range(a.rest0, a.rest1);
+export const rested = (g: Game, e: number, a: AttackSpec) => g.time + g.rng.range(a.rest0, a.rest1) * Mind.rest[e]! / ctx.speed;

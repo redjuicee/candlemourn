@@ -7,10 +7,12 @@ import { DROPS, ITEM_LEVEL, PICKUP, SLOT_IDS, SLOT_SHARE } from '../data/items.t
 import { Kind } from '../data/nights.ts';
 import { UNLOCK } from '../data/skills.ts';
 import { answerAll, answers, Ask, ask, forgetAsked, missing, placeOf, REFUSED, SILENT } from '../asked.ts';
+import { deeperFinds } from '../foes.ts';
 import type { Game, Item, System } from '../game.ts';
 import { Rarity, SkillId, SLOT_COUNT, UiSound } from '../ids.ts';
 import { findsOf, fits, hasBases, rollItem, slotOf, treasuresOf } from '../keepsakes.ts';
 import { P, refreshStats } from '../player/state.ts';
+import { count } from '../register.ts';
 import { CHERISHED, type CherishedItem, type EffectId, type ItemBase } from '../text.ts';
 
 /** An effect is no use before its skill is learned, so those wait their turn. */
@@ -108,11 +110,11 @@ export function dropLoot(g: Game, x: number, z: number, level: number, minRarity
   const { run } = g;
   if (run.finds > 0) { rarity = Math.max(rarity, Rarity.Kept); run.finds--; }
   if (run.treasures > 0) { rarity = Rarity.Cherished; run.treasures--; if (run.gifts[Kind.stairs]) g.events.emit(Ev.Kind, -1, -1, Kind.stairs, x, 0, z); }
-  const lv = Math.max(1, Math.round(level)) + NIGHT.items * growth(g.home.night);
+  const lv = Math.max(1, Math.round(level)) + NIGHT.items * growth(g.home.night) + deeperFinds(g);
   let item = rarity === Rarity.Cherished ? makeCherished(g, lv, sure) : null;
   if (!item) item = rollItem(g.rng, pickBase(g, pickSlot(g)) ?? findsOf(g.ps.cls)[0]!, Math.min(rarity, Rarity.Kept), lv);
   const e = lay(g, item, x, z, true);
-  if (e >= 0) { tonight.found++; tonight.slots[item.slot] = tonight.slots[item.slot]! + 1; g.home.saveVersion++; }
+  if (e >= 0) { tonight.found++; tonight.slots[item.slot] = tonight.slots[item.slot]! + 1; g.home.saveVersion++; if (item.rarity === Rarity.Cherished) count(g, 'found.cherished'); }
   return e;
 }
 

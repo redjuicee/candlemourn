@@ -1,0 +1,145 @@
+/**
+ * The board by the door (docs/NIGHTS.md, 3), what a notice pays, and what is written down when a candle is out.
+ * What a condition does is asked of game/foes.ts by whoever it concerns; kindnesses are systems/kindness.ts.
+ */
+import { Ev, type EventReader } from '../../core/events.ts';
+import { Rng } from '../../core/math.ts';
+import { areaOpen, happensIn, isNew } from '../areas.ts';
+import { Transform } from '../components.ts';
+import { growth, NIGHT, STRENGTHEN, YEARS } from '../data/home.ts';
+import { ITEM_LEVEL } from '../data/items.ts';
+import { CONDITION_IDS, CONDITION_WEIGHT, KINDNESS_IDS, NOTICES, PAY_FROM, PAY_IDS } from '../data/nights.ts';
+import { deeperFinds, pays, under } from '../foes.ts';
+import type { Game, Item, Notice, System } from '../game.ts';
+import { AREA_COUNT, Rarity, SLOT_COUNT } from '../ids.ts';
+import { rollItem, slotOf, strengthenItem, treasuresOf } from '../keepsakes.ts';
+import { refreshStats } from '../player/state.ts';
+import { CANDLE_IDS, count, earn } from '../register.ts';
+import { dropLoot, levelOf } from './loot.ts';
+import { pay } from './trade.ts';
+
+// ------------------------------------------------------------------------------------- the board
+
+const pick = <V>(rng: Rng, a: readonly V[]): V => a[rng.int(0, a.length)]!;
+/** How heavy the three are: nothing worse than two candles until she has been out a few times. */
+const heavy = (next: number): readonly number[] => (next < 4 ? [1, 2, 2] : [1, 2, 3]);
+
+/** Three notices for the night after this one. The same three for the same abbey, night and class; what she wears and which places are open decide what can be promised. */
+export function writeBoard(g: Game): Notice[] {
+  const { home, ps } = g, next = home.night + 1, rng = new Rng((g.dungeon.seed ^ Math.imul(home.night, 0x9e3779b1) ^ Math.imul(ps.cls + 1, 0x85ebca6b)) >>> 0), out: Notice[] = [];
+  const areas = Array.from({ length: AREA_COUNT }, (_, a) => a).filter((a) => areaOpen(home.candles, a)), fresh = areas.find((a) => isNew(home.candles, a));
+  const newOne = fresh === undefined ? -1 : rng.int(0, NOTICES.many), usedPay = new Set<number>(), usedCondition = new Set<number>([g.run.notice?.condition ?? -1]);
+  const weights = heavy(next).slice();
+  for (let i = weights.length - 1; i > 0; i--) { const j = rng.int(0, i + 1), q = weights[i]!; weights[i] = weights[j]!; weights[j] = q; }
+  for (let i = 0; i < NOTICES.many; i++) {
+    const w = weights[i]!, area = i === newOne ? fresh! : pick(rng, areas);
+    const condition = pick(rng, CONDITION_IDS.map((_, c) => c).filter((c) => CONDITION_WEIGHT[c] === w && !usedCondition.has(c) && happensIn(CONDITION_IDS[c]!, area)));
+    usedCondition.add(condition);
+    const slots = PAY_IDS.map((id) => (id === 'cherished' ? cherishedSlots(g) : id === 'strengthened' ? strongSlots(g) : NONE));
+    const able = PAY_IDS.map((_, p) => p).filter((p) => PAY_FROM[p]! <= w && !usedPay.has(p) && slots[p]!.length > 0 && !(PAY_IDS[p] === 'twoAtLamps' && CONDITION_IDS[condition] === 'nobody'));
+    // What is only offered for the heavier ones is what they are for.
+    const best = able.filter((p) => PAY_FROM[p]! > 1), payment = best.length && rng.chance(w === 3 ? 0.75 : 0.5) ? pick(rng, best) : pick(rng, able);
+    usedPay.add(payment);
+    out.push({ area, condition, pay: payment, slot: pick(rng, slots[payment]!), pennies: PAY_IDS[payment] === 'pennies' ? Math.round(NOTICES.pennies * w * (1 + 0.15 * growth(next)) / 10) * 10 : 0 });
+  }
+  return out;
+}
+const NONE: readonly number[] = [-1];
+/** Slots for which this class can find something cherished: those that hold none yet, if there are any. */
+function cherishedSlots(g: Game): number[] {
+  const able = Array.from({ length: SLOT_COUNT }, (_, s) => s).filter((s) => treasuresOf(g.ps.cls).some((c) => slotOf(c) === s)), bare = able.filter((s) => g.ps.equipped[s]?.rarity !== Rarity.Cherished);
+  return bare.length ? bare : able;
+}
+/** Slots with something in them that has room for two more steps. */
+const strongSlots = (g: Game) => Array.from({ length: SLOT_COUNT }, (_, s) => s).filter((s) => (g.ps.equipped[s]?.steps ?? 99) <= STRENGTHEN.steps - NOTICES_STEPS);
+const NOTICES_STEPS = 2;
+
+// ------------------------------------------------------------------------------------- the pay
+
+const everywhere = (g: Game): Item[] => [...g.ps.equipped, ...g.ps.bag, ...g.ps.stash, ...g.home.soldBack, ...(g.home.bundle?.items ?? [])].filter((it) => it !== null);
+/** Hers, wherever there is room: the bag, the cupboard, or the bundle at the first stair. */
+function hand(g: Game, it: Item) {
+  const { ps, home } = g, { start } = g.dungeon;
+  if (ps.bag.length < ps.bagMax) ps.bag.push(it); else if (ps.stash.length < ps.stashMax) ps.stash.push(it); else (home.bundle ??= { x: start.x, z: start.z, items: [] }).items.push(it);
+  ps.itemsVersion++;
+}
+/** The candle is out, and somebody keeps their word. */
+function settleUp(g: Game, n: Notice) {
+  const { ps, home, player: p } = g, x = p >= 0 ? Transform.x[p]! : 0, z = p >= 0 ? Transform.z[p]! : 0;
+  count(g, 'notices'); earn(g, YEARS.notice * CONDITION_WEIGHT[n.condition]!);
+  const id = PAY_IDS[n.pay];
+  if (id === 'pennies') pay(g, n.pennies, x, z);
+  else if (id === 'cherished') {
+    const all = treasuresOf(ps.cls), of = all.filter((c) => slotOf(c) === n.slot), had = new Set(everywhere(g).map((it) => it.base)), other = of.filter((c) => !had.has(c.id));
+    const base = pick(g.rng, other.length ? other : of.length ? of : all);
+    hand(g, rollItem(g.rng, base, Rarity.Cherished, ITEM_LEVEL + NIGHT.items * growth(home.night) + deeperFinds(g))); count(g, 'found.cherished');
+  } else if (id === 'strengthened') {
+    // What was meant may have been changed for something else, or been to Maud since: then the least worked on of what she wears.
+    const room = (it: Item | null | undefined) => (it ? STRENGTHEN.steps - it.steps : 0);
+    let it = ps.equipped[n.slot] ?? null;
+    if (room(it) === 0) for (const q of ps.equipped) if (room(q) > room(it)) it = q;
+    if (it && room(it) > 0) { for (let i = 0; i < NOTICES_STEPS && room(it) > 0; i++) strengthenItem(it); ps.itemsVersion++; refreshStats(g); } else pay(g, NOTICES.pennies * CONDITION_WEIGHT[n.condition]!, x, z);
+  }
+}
+
+/** Called by systems/trade.ts when a candle goes out, before the night is marked as finished. */
+export function candleOut(g: Game) {
+  const { home, run, ps } = g, was = home.candles.slice();
+  home.candles[run.area] = (home.candles[run.area] ?? 0) + 1;
+  count(g, CANDLE_IDS[run.area]!); earn(g, YEARS.candle + YEARS.deeper * run.depth);
+  // Sitting the same night twice is no way to be paid twice.
+  if (run.notice && home.nightsDone < home.night) settleUp(g, run.notice);
+  if (run.depth > 0) {
+    if (run.depth === 1) count(g, 'sittings');
+    home.longest = Math.max(home.longest, run.depth + 1);
+    // Closing the page now goes on from here (engine/keep.ts), so what she has learned is kept, too.
+    run.level = ps.level; run.xp = ps.xp;
+  }
+  // The way to another place is open: somebody has written about it already.
+  for (let a = 1; a < AREA_COUNT; a++) if (isNew(home.candles, a) && !areaOpen(was, a) && home.board.length && !home.board.some((n) => n.area === a)) {
+    let i = home.board.findIndex((n, k) => k !== home.picked && happensIn(CONDITION_IDS[n.condition]!, a));
+    if (i < 0) i = home.picked === 0 ? 1 : 0;
+    const n = home.board[i]!;
+    home.board[i] = { ...n, area: a, condition: happensIn(CONDITION_IDS[n.condition]!, a) ? n.condition : CONDITION_IDS.indexOf('coffee') };
+  }
+  home.saveVersion++; home.saveAtOnce++;
+}
+
+// ------------------------------------------------------------------------------------ the night
+
+const KINDNESS_COUNTS: readonly string[] = KINDNESS_IDS.map((id) => `kindness.${id}`);
+let news: EventReader | null = null, wanted = -9;
+
+/** What a notice lays down beside a lamp as it catches: good things on top of the rest, or, where nobody leaves kindnesses, something cherished. */
+function atLamp(g: Game, x: number, z: number) {
+  const { tonight } = g.home, n = g.level.lampsLit;
+  // Once a night, however often the page is opened again.
+  if (n <= tonight.extra) return;
+  tonight.extra = n; g.home.saveVersion++;
+  if (under(g, 'nobody')) dropLoot(g, x, z, levelOf(g), Rarity.Cherished);
+  if (pays(g, 'finds')) { const last = n >= g.level.lamps.length ? NOTICES.finds - (g.level.lamps.length - 1) : 1; for (let i = 0; i < last; i++) dropLoot(g, x, z, levelOf(g), Rarity.Kept); }
+}
+
+export const noticeSystem: System = {
+  name: 'notices',
+  init(g) {
+    news = g.events.reader(); wanted = -9;
+    g.commands.pickNotice = (i) => { wanted = i; };
+    if (g.home.board.length === 0) { g.home.board = writeBoard(g); g.home.picked = -1; g.home.saveVersion++; }
+  },
+  step(g) {
+    const { home, events: ev } = g, r = news!;
+    // Somebody else has put the coat on: other hands, other notices.
+    if (home.board.length === 0) { home.board = writeBoard(g); home.picked = -1; home.saveVersion++; } // alloc-ok: when somebody else goes in before the first step
+    while (r.next()) {
+      const i = r.i, type = ev.type[i];
+      if (type === Ev.BrazierLit && ev.c[i]! < 3 && ev.c[i]! >= 0) atLamp(g, ev.x[i]!, ev.z[i]!); // alloc-ok: three times a night
+      else if (type === Ev.Kindness) count(g, KINDNESS_COUNTS[ev.c[i]!]!);
+      else if (type === Ev.PlayerDead) count(g, 'deaths');
+    }
+    if (wanted !== -9) {
+      if (home.reading && Number.isInteger(wanted) && wanted >= -1 && wanted < home.board.length) { home.picked = wanted; home.saveVersion++; }
+      wanted = -9;
+    }
+  },
+};

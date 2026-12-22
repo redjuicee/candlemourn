@@ -21,7 +21,7 @@ function seen(e: number) {
 export function hound(g: Game, e: number) {
   const d = Mind.dist[e]!;
   const inLight = d < ctx.lantern;
-  const wantFlame = Brain.state[e] === S.Attack || inLight ? 1 : HOUND.dim;
+  const wantFlame = Brain.state[e] === S.Attack || inLight || Mind.ember[e]! > 0 ? 1 : HOUND.dim;
   Model.flame[e] = Model.flame[e]! + (wantFlame - Model.flame[e]!) * Math.min(1, ctx.dt * 6);
 
   switch (Brain.state[e]) {
@@ -67,7 +67,7 @@ function circle(g: Game, e: number) {
 
   // Behind your back the wait runs out faster.
   if (!seen(e)) Brain.cd0[e] = Brain.cd0[e]! - ctx.dt * 0.6;
-  if (ctx.time < Brain.cd0[e]! || ctx.playerDead || ctx.rushers >= HOUND.rushers) return;
+  if (ctx.time < Brain.cd0[e]! || ctx.playerDead || ctx.rushers >= ctx.dogs) return;
   if (ctx.houndsAfraid && seen(e)) return;
   ctx.rushers++;
   enter(e, S.Rush);
@@ -119,7 +119,7 @@ function leap(g: Game, e: number) {
   Brain.aimX[e] = lx / l; Brain.aimZ[e] = lz / l;
   Mind.heading[e] = Math.atan2(lx, lz);
   strike(g, e, SkillId.HoundLeap, TelegraphShape.Line, Transform.x[e]!, Transform.z[e]!, Brain.aimX[e]!, Brain.aimZ[e]!, a.reach, a.spread, a.windup, a.damage, a.push, true);
-  Brain.cd0[e] = rested(g, a) + a.windup + (ctx.houndsAfraid ? HOUND.afraid : 0);
+  Brain.cd0[e] = rested(g, e, a) + a.windup + (ctx.houndsAfraid ? HOUND.afraid : 0);
 }
 
 function leaping(g: Game, e: number) {

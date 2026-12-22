@@ -6,19 +6,23 @@
  */
 import { Ev, type EventReader } from '../../core/events.ts';
 import { Rng } from '../../core/math.ts';
-import { Transform } from '../components.ts';
-import { DEATH, growth, NIGHT, PENNIES, TOP_ITEM_LEVEL, TRADE } from '../data/home.ts';
+import { Model, Transform } from '../components.ts';
+import { DEATH, growth, NIGHT, PENNIES, TOP_ITEM_LEVEL, TRADE, YEARS } from '../data/home.ts';
 import { KINDNESS, Kind } from '../data/nights.ts';
 import { EFFECT, EffectBit, hasEffect, ITEM_LEVEL, SLOT_IDS } from '../data/items.ts';
 import { answers, Ask, ask, missing, placeOf, REFUSED, STALE } from '../asked.ts';
+import { Mind } from '../enemies/mind.ts';
+import { isBig, pennyShare } from '../foes.ts';
 import { Where, type Game, type Item, type System } from '../game.ts';
 import { NpcId, Rarity, SLOT_COUNT, UiSound } from '../ids.ts';
 import { buyPrice, canChange, changeLine, changePrice, findsOf, fits, hasBases, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../keepsakes.ts';
 import { gainFlame, refreshStats } from '../player/state.ts';
+import { count, earn, KILL_IDS } from '../register.ts';
 import { nightsBegun } from '../save.ts';
 import { putSold, takeSold } from '../sold.ts';
 import type { ItemBase } from '../text.ts';
 import { levelOf } from './loot.ts';
+import { candleOut } from './notices.ts';
 
 let news: EventReader | null = null, seenItems = 0;
 /** Pennies' worth of the dead finished since the page was opened. */
@@ -47,12 +51,13 @@ export function restock(g: Game) {
 
 // ----------------------------------------------------------------------------------------- pennies
 
-function pay(g: Game, n: number, x: number, z: number) {
+/** Pennies that fall at (x, z): more of them the deeper a sitting has gone. */
+export function pay(g: Game, n: number, x: number, z: number) {
   // Loose Change.
   if (g.run.gifts[Kind.change]) n *= KINDNESS.change.times;
-  const { ps } = g, got = Math.min(n, PENNIES.most - ps.pennies);
+  const { ps } = g, got = Math.min(Math.round(n * pennyShare(g)), PENNIES.most - ps.pennies);
   if (got <= 0) return;
-  ps.pennies += got;
+  ps.pennies += got; count(g, 'pennies', got);
   g.events.emit(Ev.Pennies, g.player, -1, 0, x, 0, z, got);
   if (hasEffect(ps, EffectBit.coinTrail) && !ps.dead) gainFlame(g, Math.min(EFFECT.coinTrail.most, got * EFFECT.coinTrail.each), false);
 }
@@ -224,19 +229,23 @@ export const tradeSystem: System = {
     while (r.next()) {
       const i = r.i, type = ev.type[i];
       if (type === Ev.Death && ev.a[i] !== g.player) {
+        // Whoever gets up a second time, or was only called over, has nothing left to give; and one of her own company never had.
+        const worth = Mind.again[ev.a[i]!] ? 0 : PENNIES.dead[ev.c[i]!] ?? 0;
         // Those she finished before the page was opened again have paid already: only what goes past that is new.
-        laidOut += PENNIES.dead[ev.c[i]!] ?? 0;
+        laidOut += worth;
         const due = laidOut - tonight.pennies;
-        if (due > 0) { tonight.pennies = laidOut; pay(g, due, ev.x[i]!, ev.z[i]!); }
+        if (worth > 0 && due > 0) { tonight.pennies = laidOut; pay(g, due, ev.x[i]!, ev.z[i]!); count(g, KILL_IDS[ev.c[i]!]!); earn(g, isBig(ev.c[i]!) ? YEARS.big : YEARS.finished); }
       }
       else if (type === Ev.ChestOpen) pay(g, PENNIES.chest, ev.x[i]!, ev.z[i]!);
       else if (type === Ev.BossDead) {
         pay(g, PENNIES.osmer, ev.x[i]!, ev.z[i]!);
+        if (ev.a[i]! >= 0) count(g, KILL_IDS[Model.id[ev.a[i]!]!]!);
+        candleOut(g); // alloc-ok: once a night
         home.repeat = false;
         home.nightsDone = Math.max(home.nightsDone, home.night);
         home.best = home.best > 0 ? Math.min(home.best, g.level.seconds) : g.level.seconds;
         home.saveVersion++;
-      } else if (type === Ev.BrazierLit && ev.c[i]! < 3 && g.level.lampsLit > tonight.lamps) { tonight.lamps = g.level.lampsLit; restock(g); home.saveVersion++; } // alloc-ok: three times a run
+      } else if (type === Ev.BrazierLit && ev.c[i]! < 3 && g.level.lampsLit > tonight.lamps) { tonight.lamps = g.level.lampsLit; count(g, 'lamps'); earn(g, YEARS.lamp); restock(g); home.saveVersion++; } // alloc-ok: three times a run
       else if (type === Ev.PlayerDead) fall(g); // alloc-ok: only when she goes out
     }
     const b = home.bundle;

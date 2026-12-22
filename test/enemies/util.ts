@@ -95,10 +95,10 @@ export const bodies: System = {
 
 export interface Puppet { sim: Simulation; g: Game; p: number; events: EventReader }
 /** The flat room with the dead, the test bodies and a Mourner who does what the test tells her. */
-export function arena(seed = 7, before: System[] = []): Puppet {
+export function arena(seed = 7, before: System[] = [], after: System[] = []): Puppet {
   // Component arrays are shared by every world in the process: start from clean ones, as a restart does.
   for (const c of Object.values(components)) if (typeof c === 'object' && 'clear' in c) for (let e = 0; e < MAX_ENTITIES; e++) c.clear(e);
-  const sim = flatSim([...before, createEnemySystem(hooks), createBossSystem(hooks), zoneSystem, bodies, createCorpseSystem()], seed), g = sim.g;
+  const sim = flatSim([...before, createEnemySystem(hooks), createBossSystem(hooks), zoneSystem, bodies, ...after, createCorpseSystem()], seed), g = sim.g;
   const p = g.player = spawnFighter(g, ModelId.Mourner, Side.Mourner, 20, 20, 0, 1e6, 0.4, 1.2);
   Fighter.poise[p] = 1e9;
   sim.init();

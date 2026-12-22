@@ -1,7 +1,10 @@
 import { Ev, HitFlag } from '../../core/events.ts';
-import { Corpse, Fighter, Health, Transform } from '../components.ts';
+import { Corpse, Elite, Fighter, Health, Transform } from '../components.ts';
 import { damage } from '../damage.ts';
 import { allies, blow, findAllies, resetAllies, strikeAllies } from './allies.ts';
+import { TRAITS_DO } from '../data/enemies.ts';
+import { Trait } from '../data/nights.ts';
+import { lateness } from '../foes.ts';
 import type { Game } from '../game.ts';
 import { Side, SkillId, TelegraphShape } from '../ids.ts';
 
@@ -11,7 +14,7 @@ import { Side, SkillId, TelegraphShape } from '../ids.ts';
  * hit without a warning, and the warning is never a lie.
  */
 const MAX = 96;
-const live = new Uint8Array(MAX), bound = new Uint8Array(MAX), shape = new Uint8Array(MAX), skill = new Uint8Array(MAX);
+const live = new Uint8Array(MAX), echo = new Uint8Array(MAX), bound = new Uint8Array(MAX), shape = new Uint8Array(MAX), skill = new Uint8Array(MAX);
 const at = new Float64Array(MAX), owner = new Int32Array(MAX);
 const x = new Float32Array(MAX), z = new Float32Array(MAX), dx = new Float32Array(MAX), dz = new Float32Array(MAX);
 const r = new Float32Array(MAX), extra = new Float32Array(MAX), dmg = new Float32Array(MAX), push = new Float32Array(MAX);
@@ -49,8 +52,8 @@ export function strike(g: Game, by: number, skillId: number, kind: number, sx: n
   let i = 0;
   while (i < MAX && live[i]) i++;
   if (i === MAX) return -1;
-  live[i] = 1; bound[i] = isBound ? 1 : 0; shape[i] = kind; skill[i] = skillId; owner[i] = g.world.ref(by); at[i] = g.time + delay - 1e-6;
-  x[i] = sx; z[i] = sz; dx[i] = ux; dz[i] = uz; r[i] = size; extra[i] = second; dmg[i] = amount * (by >= 0 ? Fighter.power[by]! : 1); push[i] = shove; life[i] = 0;
+  live[i] = 1; echo[i] = 0; bound[i] = isBound ? 1 : 0; shape[i] = kind; skill[i] = skillId; owner[i] = g.world.ref(by); at[i] = g.time + delay - 1e-6;
+  x[i] = sx; z[i] = sz; dx[i] = ux; dz[i] = uz; r[i] = size; extra[i] = second; dmg[i] = amount * (by >= 0 ? Fighter.power[by]! * lateness(g) : 1); push[i] = shove; life[i] = 0;
   const k = g.events.emit(Ev.Telegraph, by, skillId, kind, sx, second, sz, size);
   g.events.dx[k] = ux; g.events.dz[k] = uz; g.events.w[k] = delay;
   return i;
@@ -59,7 +62,7 @@ export function strike(g: Game, by: number, skillId: number, kind: number, sx: n
 /** The strike leaves a burning patch where it lands. */
 export function setPuddle(i: number, seconds: number, perSecond: number, radius: number) {
   if (i < 0) return;
-  life[i] = seconds; dps[i] = perSecond; puddle[i] = radius;
+  life[i] = seconds; dps[i] = perSecond * lateness(game!); puddle[i] = radius;
 }
 
 /** Lets a strike go its own way: thrown wax lands even if the hand that threw it is finished. */
@@ -95,6 +98,7 @@ export function stepStrikes(g: Game, addZone: AddZone) {
     live[i] = 0;
     const k = g.events.emit(Ev.Impact, by, shape[i], skill[i], x[i], 0, z[i], r[i]);
     g.events.dx[k] = dx[i]!; g.events.dz[k] = dz[i]!;
+    if (echo[i] === 0) again(g, i, by);
     if (life[i]! > 0) addZone(g, SkillId.WaxPuddle, Side.Dead, by, x[i]!, z[i]!, puddle[i]!, life[i]!, dps[i]!, 0, 0, 0);
     if (allies.count > 0) {
       blow[0] = x[i]!; blow[1] = z[i]!; blow[2] = dx[i]!; blow[3] = dz[i]!; blow[4] = r[i]!; blow[5] = extra[i]!; blow[6] = dmg[i]!; blow[7] = push[i]!;
@@ -111,3 +115,14 @@ export function stepStrikes(g: Game, addZone: AddZone) {
     if (damage(g, p, by, dmg[i]!, dmg[i]! > Health.max[p]! * 0.1 ? HitFlag.Heavy : 0, ux, uz, push[i]!) > 0) { landed.skill = skill[i]!; landed.owner = by; landed.time = g.time; }
   }
 }
+
+/** Who said everything twice: the same blow once more in the same place, shown again from the moment the first one lands. */
+function again(g: Game, i: number, by: number) {
+  if (by < 0 || shape[i] === TelegraphShape.Ring || skill[i] === SkillId.Remembered || skill[i] === SkillId.WaxPuddle || g.world.has(by, Corpse) || !hasTrait(g, by, Trait.twice)) return;
+  const T = TRAITS_DO.twice, k = strike(g, by, skill[i]!, shape[i]!, x[i]!, z[i]!, dx[i]!, dz[i]!, r[i]!, extra[i]!, T.after, 0, push[i]!, true);
+  if (k < 0) return;
+  echo[k] = 1; dmg[k] = dmg[i]! * T.share;
+  const n = g.events.emit(Ev.TraitDone, by, -1, Trait.twice, x[i], 0, z[i], r[i]);
+  g.events.dx[n] = dx[i]!; g.events.dz[n] = dz[i]!; g.events.w[n] = T.after;
+}
+export const hasTrait = (g: Game, e: number, trait: number) => g.world.has(e, Elite) && (Elite.trait[e] === trait || Elite.trait2[e] === trait);

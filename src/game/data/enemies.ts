@@ -252,3 +252,66 @@ export const Moment = { Enter: 0, Phase1: 1, Sweep: 2, Phase2: 3, LampsOut: 4, L
 
 /** What the big ones feel of each class's blows, by ClassId. Whoever can stand off and let others do it (bees, guests) hits a single body longer than the rest do. */
 export const FROM_CLASS: readonly number[] = [1, 1, 1, 0.86, 0.8];
+
+/** Those of the dead that are big, whatever the place: they are somebody, and count for more. */
+export const BIG: readonly number[] = [ModelId.Tollman];
+
+/** The well-remembered (docs/NIGHTS.md, 2): how much more of everything they are, and how many come. */
+export const REMEMBERED = {
+  scale: 1.3, scaleBig: 1.15, hp: 6, hpBig: 2.5, damage: 1.3, poise: 3, mass: 2, wide: 1.15, glow: 0.4,
+  /** The single one of the first night. */
+  firstHp: 4,
+  /** From night 2 on this many, one more every other night, and never more than `most`. */
+  many: 3, most: 8,
+  /** From this night on, the chance of a second trait. */
+  twoFrom: 5, two: 0.35, twoMore: 0.05, twoMost: 0.6,
+  /** She is told of one when it wakes, or when she is this near and can see it. */
+  told: 13,
+  /** What it leaves: pennies, more for each night, and the chance that the thing is cherished. */
+  pennies: 40, penniesMore: 6, cherished: 0.25,
+} as const;
+
+/** What each trait does. Everything that hurts is on the floor for at least half a second first. */
+export const TRAITS_DO = {
+  /** Armour while the plates are whole, seconds they stay broken, and how many light blows do what one heavy one does. */
+  plates: { armor: 0.75, broken: 5, light: 14 },
+  /** The second blow: seconds after the first, and its share of the damage. */
+  twice: { after: 0.6, share: 0.8 },
+  stove: { every: 0.45, step: 0.55, radius: 0.75, warn: 0.6, damage: 2, dps: 9, life: 3 },
+  /** Metres, and Flame a second. */
+  cold: { radius: 3.8, flame: 9, tell: 1 },
+  backDoor: { every: 6.5, first: 2.5, behind: 1.9, warn: 0.8, radius: 1.5, damage: 11, push: 5, near: 11, then: 0.5 },
+  /** Those within `radius` take this share of a blow. */
+  lookedAfter: { radius: 5, share: 0.5, tell: 1 },
+  /** Comes apart at this share of its health, and what each half keeps of size and health. */
+  twins: { at: 0.5, scale: 0.88, hp: 0.8, apart: 1.1 },
+  /** Left alone for `after` seconds it grows, from 0 to 1 in 1 / rate seconds; at 1 it has this much more size and damage. */
+  toldNot: { after: 2, rate: 0.14, shrink: 0.6, scale: 0.35, damage: 0.7 },
+  /** How much faster, up to `top` metres a second, and how much shorter it rests. */
+  late: { speed: 1.9, top: 4.9, least: 1.15, rest: 0.75 },
+  knewAll: { every: 9, first: 2, call: 1.2, hears: 18, come: 3, times: 3, ring: 2.8, hp: 0.6 },
+  letGo: { every: 7, first: 1, warn: 0.9, radius: 6, near: 5.5, damage: 6, pull: 15, stop: 1.7, pullFor: 0.45 },
+  temper: { warn: 1.1, radius: 3.4, damage: 18, push: 8 },
+} as const;
+
+/** What the conditions of a notice do to the dead and to her (docs/NIGHTS.md, 3). */
+export const CONDITIONS_DO = {
+  dogs: { turned: 0.45, gone: 0.3, rushers: 3 },
+  noMoon: { light: 0.5 },
+  /** Seconds until they get up again, and what they get up with. */
+  again: { after: 1.5, hp: 0.45, damage: 0.8 },
+  warm: { longer: 3 },
+  shortOfOil: { flame: 0.5, skills: 1.5 },
+  anybody: { times: 2 },
+  /** From this second on, this much more each minute. */
+  midnight: { from: 480, more: 0.15 },
+  bigFamily: { packs: 1.5, hp: 0.75, damage: 0.9 },
+  /** Packs of at least `from` get a big one, a little less stubborn than usual. */
+  outing: { from: 3, hp: 0.7 },
+  coffee: { speed: 1.25 },
+  thinSkin: { both: 2 },
+  fog: { light: 0.7, sight: 0.5, far: 12 },
+  quiet: { packs: 1.35, sight: 0.4, hears: 3.5 },
+  /** No pack grows past this many by a condition: the picture has to be drawn, too. */
+  mostInPack: 40,
+} as const;

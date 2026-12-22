@@ -97,6 +97,8 @@ export interface RunState {
   depth: number; stubs: number;
   /** Sitting: the level she came down with, and its progress. */
   level: number; xp: number;
+  /** It is morning: the last stub has burned down, or she went out on a notice that allows it once. `level.state` is 'ended' and the candle is not out. The next visit is an ordinary night. */
+  over: boolean;
 }
 
 /** The Late House and everything that outlives a night. See docs/HOME.md. */
@@ -111,6 +113,8 @@ export interface HomeState {
   talking: number;
   /** She stands at the five coats: somebody else may go in. */
   coats: boolean;
+  /** She stands at the board by the door (boardAt in systems/home.ts): the notices for the next night. */
+  reading: boolean;
   /** What each of them has out, by NpcId. Sold things wait in soldBack, newest first, each with what she was paid for it at the same place in soldFor (changed only in game/sold.ts). */
   shelf: Item[][]; soldBack: Item[]; soldFor: number[];
   /** What she dropped when she last went out, or null. */
@@ -123,8 +127,8 @@ export interface HomeState {
   repeat: boolean;
   /** What this night has given so far, also before the page was opened again: starting the night over is no way to be paid twice. */
   tonight: Tonight;
-  /** Three pieces of paper for the night after this one; made by systems/notices.ts, empty on the first night. */
-  board: Notice[];
+  /** Three pieces of paper for the night after this one; made by systems/notices.ts at the start of every night. `picked`: the one she said she would take, or -1. */
+  board: Notice[]; picked: number;
   /** How often each place's candle has been put out, by AreaId, by all of them together. */
   candles: number[];
   /** Longest sitting of the one who is out. */
@@ -151,6 +155,8 @@ export interface Tonight {
   pennies: number; lamps: number;
   /** Things found: left by the dead, in all, and by Slot. */
   fromDead: number; found: number; slots: number[];
+  /** Which of the well-remembered have paid (a bit for each, in the order they were chosen), and at how many lamps the notice has left something. */
+  led: number; extra: number;
 }
 
 /**
@@ -161,10 +167,12 @@ export interface Tonight {
 export interface Commands { equip(bagIndex: number, uid?: number): void; drop(bagIndex: number, uid?: number): void; respawn(): void; finishCandle(): void;
   /** The same night from the first stair. */
   restart(): void;
-  /** After the candle is out: the next, heavier night, with notice `index` of the board, or a plain one. */
+  /** After the candle is out: the next, heavier night, with notice `index` of the board; -1 is a plain one, and nothing at all whatever she picked at the board. */
   nextNight(index?: number): void;
   /** After the candle is out: on down the next stair, with everything kept. */
   goDown(): void;
+  /** At the board: notice `index` for the next night, or -1 for none. */
+  pickNotice(index: number): void;
   /** Takes the kindness on dish `index`. */
   takeKindness(index: number): void;
   /** Takes off what is worn in a slot, into the bag. */

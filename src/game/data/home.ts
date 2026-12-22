@@ -14,8 +14,13 @@ export const NIGHT = {
 } as const;
 /** How many nights' worth of growth this night has: 0 on the first. */
 export const growth = (night: number) => Math.max(0, Math.min(NIGHT.last, night) - 1);
-/** The highest level anything can have. */
-export const TOP_ITEM_LEVEL = ITEM_LEVEL + NIGHT.items * (NIGHT.last - 1);
+/** A sitting makes what is found better for this many candles, and no further. */
+export const DEEPEST_FINDS = 5;
+/** The highest level anything can have. The shelves stop DEEPEST_FINDS below it. */
+export const TOP_ITEM_LEVEL = ITEM_LEVEL + NIGHT.items * (NIGHT.last - 1) + DEEPEST_FINDS;
+
+/** Years in the trade (docs/NIGHTS.md, 5): what each thing is worth. */
+export const YEARS = { finished: 1, big: 6, remembered: 10, lamp: 25, candle: 100, deeper: 20, /** Times the candles a notice is heavy. */ notice: 40 } as const;
 
 export const PENNIES = {
   /** Left by the finished, by ModelId. */

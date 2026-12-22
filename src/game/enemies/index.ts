@@ -5,7 +5,7 @@ import { play } from '../anim.ts';
 import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform, Zone } from '../components.ts';
 import { spawnFighter } from '../damage.ts';
 import { CROWD, ENEMIES, FLINCH, hpAt, HOUND, PACE, PERCEPTION, powerAt, SCALING } from '../data/enemies.ts';
-import { growth, NIGHT } from '../data/home.ts';
+import { deadHealth, deadHear, deadPower } from '../foes.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
 import type { Game, System } from '../game.ts';
 import { Clip, ModelId, Side } from '../ids.ts';
@@ -33,13 +33,13 @@ export type EnemyPose = SpawnSpec['pose'];
  * Returns the entity, or -1 when the world is full.
  */
 export function spawnEnemy(g: Game, model: number, x: number, z: number, rot: number, pack: number, pose: EnemyPose, level: number, clip = '', stroll = PACE.length): number {
-  const s = ENEMIES[model]!, e = spawnFighter(g, model, Side.Dead, x, z, rot, hpAt(model, level) * (1 + NIGHT.hp * growth(g.home.night)), s.radius, s.mass);
+  const s = ENEMIES[model]!, e = spawnFighter(g, model, Side.Dead, x, z, rot, hpAt(model, level) * deadHealth(g, model), s.radius, s.mass);
   if (e < 0) return -1;
   g.world.add(e, Brain);
   Brain.clear(e); clearMind(e);
   const seed = Model.seed[e]!;
   Health.armor[e] = s.armor;
-  Fighter.level[e] = level; Fighter.power[e] = powerAt(level) * (1 + NIGHT.damage * growth(g.home.night));
+  Fighter.level[e] = level; Fighter.power[e] = powerAt(level) * deadPower(g);
   Fighter.poise[e] = Fighter.poiseLeft[e] = s.poise * (1 + SCALING.poise * (level - 1));
   Model.scale[e] = 0.94 + seed * 0.12;
   Brain.kind[e] = model; Brain.pack[e] = pack; Brain.seed[e] = seed; Brain.homeX[e] = x; Brain.homeZ[e] = z;
@@ -61,15 +61,15 @@ export function wake(g: Game, e: number, delay = 0) {
 }
 let brains: Query;
 
-/** Tells a pack: those nearest to (x, z) hear it first. */
-export function wakePack(g: Game, pack: number, x: number, z: number, delay = 0) {
+/** Tells a pack: those nearest to (x, z) hear it first, and nobody farther off than `reach`. */
+export function wakePack(g: Game, pack: number, x: number, z: number, delay = 0, reach = Infinity) {
   if (pack < 0) return;
   const q = brains;
   for (let i = 0; i < q.count; i++) {
     const e = q.ids[i]!;
     if (Brain.pack[e] !== pack) continue;
-    const dx = Transform.x[e]! - x, dz = Transform.z[e]! - z;
-    wake(g, e, delay + Math.min(PERCEPTION.rippleMax, PERCEPTION.rippleBase + Math.sqrt(dx * dx + dz * dz) * PERCEPTION.ripplePerMetre));
+    const dx = Transform.x[e]! - x, dz = Transform.z[e]! - z, d = Math.sqrt(dx * dx + dz * dz);
+    if (d <= reach) wake(g, e, delay + Math.min(PERCEPTION.rippleMax, PERCEPTION.rippleBase + d * PERCEPTION.ripplePerMetre));
   }
 }
 
@@ -165,12 +165,18 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
     if (Brain.timer[e]! <= 0) { Mind.sensed[e] = g.time; look(g, e); enter(e, S.Hunt); Brain.cd0[e] = Math.max(Brain.cd0[e]!, g.time + g.rng.range(0, 0.7)); }
     return;
   }
+  if (st === S.Call) {
+    halt(e, 10); facePlayer(e);
+    Brain.timer[e] = Brain.timer[e]! - ctx.dt;
+    if (Brain.timer[e]! <= 0) enter(e, S.Hunt);
+    return;
+  }
   if ((g.tick + e) % 8 === 0) look(g, e);
   if (st === S.Return) { goHome(g, e, wounded); return; }
 
   // Lost you, or you are finished yourself: back to the chore.
   if (st !== S.Attack && st !== S.Stuck) {
-    if (ctx.playerDead ? g.time - Mind.sensed[e]! > 1.5 + Model.seed[e]! * 2 : g.time - Mind.sensed[e]! > PERCEPTION.forget || d > PERCEPTION.tooFar) {
+    if (ctx.playerDead ? g.time - Mind.sensed[e]! > 1.5 + Model.seed[e]! * 2 : g.time - Mind.sensed[e]! > PERCEPTION.forget || d > ctx.far) {
       ground(e);
       enter(e, S.Return); Mind.wayCount[e] = 0; Mind.wayAt[e] = 0;
       return;
@@ -195,7 +201,7 @@ function ground(e: number) {
 /** What it knows about you: sight, a clear straight way, how long the walk is. A few times a second. */
 function look(g: Game, e: number) {
   const d = Mind.dist[e]!, x = Transform.x[e]!, z = Transform.z[e]!;
-  Mind.sees[e] = d < PERCEPTION.tooFar && g.nav.sight(x, z, ctx.px, ctx.pz) ? 1 : 0;
+  Mind.sees[e] = d < ctx.far && g.nav.sight(x, z, ctx.px, ctx.pz) ? 1 : 0;
   Mind.direct[e] = Mind.sees[e] && d < 16 && g.nav.lineClear(x, z, ctx.px, ctx.pz, Math.min(0.5, Motion.radius[e]!) * 0.85) ? 1 : 0;
   Mind.walk[e] = Mind.direct[e] ? d : g.nav.flow(x, z, scratch);
   if (ctx.playerDead) return;
@@ -271,16 +277,16 @@ function notices(g: Game, e: number): boolean {
   const d = Mind.dist[e]!;
   if (d > 22) return false;
   const x = Transform.x[e]!, z = Transform.z[e]!;
-  if (Brain.state[e] === S.Lie) return d < PERCEPTION.lying && g.nav.sight(x, z, ctx.px, ctx.pz);
+  if (Brain.state[e] === S.Lie) return d < PERCEPTION.lying * ctx.sight && g.nav.sight(x, z, ctx.px, ctx.pz);
   const s = ENEMIES[Brain.kind[e]!]!, off = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(ctx.px - x, ctx.pz - z)));
-  const range = Math.max(2.5, ctx.lantern + s.notice) * lerp(1, s.behind, clamp((off - 1) / 1.4, 0, 1)) * (hasEffect(g.ps, EffectBit.softTread) ? EFFECT.softTread.notice : 1);
+  const range = Math.max(2.5, ctx.lantern + s.notice) * lerp(1, s.behind, clamp((off - 1) / 1.4, 0, 1)) * (hasEffect(g.ps, EffectBit.softTread) ? EFFECT.softTread.notice : 1) * ctx.sight;
   return d < range && g.nav.sight(x, z, ctx.px, ctx.pz);
 }
 
 /** This one has noticed; the rest of the pack hears of it. */
 function rouse(g: Game, e: number) {
   wake(g, e);
-  wakePack(g, Brain.pack[e]!, Transform.x[e]!, Transform.z[e]!);
+  wakePack(g, Brain.pack[e]!, Transform.x[e]!, Transform.z[e]!, 0, deadHear(g));
 }
 
 function stir(g: Game, e: number) {
