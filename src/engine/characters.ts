@@ -52,11 +52,11 @@ const TINT: Partial<Record<number, readonly [wax: readonly [number, number, numb
   [ModelId.Eelwife]: [[0.90, 0.92, 0.74], [1.15, 1.3, 0.8]],
   [ModelId.Lockman]: [[0.82, 0.86, 0.66], [1.2, 1.5, 0.8]],
   [ModelId.Hester]: [[0.96, 0.94, 0.80], [1.1, 1.25, 0.85]],
-  // The Field's: the sun has bleached the wax and nothing else. Their blue is pushed so that it stays blue in gold light.
-  [ModelId.Gleaner]: [[0.94, 0.86, 0.70], [1.0, 1.05, 1.15]],
-  [ModelId.Crowman]: [[1.0, 0.94, 0.82], [0.95, 0.95, 1.0]],
-  [ModelId.Mower]: [[0.92, 0.80, 0.62], [1.0, 1.05, 1.15]],
-  [ModelId.Harvey]: [[0.96, 0.86, 0.68], [1.05, 1.05, 1.1]],
+  // The Field's: the sun has bleached the wax and nothing else. Their blue is a dusty one: under the moon it would turn to ink.
+  [ModelId.Gleaner]: [[0.94, 0.86, 0.70], [1.25, 1.12, 0.85]],
+  [ModelId.Crowman]: [[1.0, 0.94, 0.82], [1.1, 1.0, 0.85]],
+  [ModelId.Mower]: [[0.92, 0.80, 0.62], [1.2, 1.1, 0.85]],
+  [ModelId.Harvey]: [[0.96, 0.86, 0.68], [1.15, 1.02, 0.85]],
 };
 function dye(g: BufferGeometry, id: number) {
   const t = TINT[id], c = g.getAttribute('color'), s = g.getAttribute('surface');

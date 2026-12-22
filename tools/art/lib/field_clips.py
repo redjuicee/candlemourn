@@ -213,14 +213,14 @@ def mower(rig):
         (.60, {**MIDR, 'footR%': (0, 0, .30, 0, -8), 'footL%': (0, .01, -.04, 16, 0)}), (.67, {**sweep(-64, 24, (-.44, 1.12, .66), -1), 'hips': (11, -18, -2), 'spine': (9, -14, -2), 'chest': (9, -20, -2)}), (.76, RBR), (.86, {**RBR, 'hips@': (-.08, -.12, -.05), 'footR%': (0, 0, .30, 0, -8), 'footL%': (0, 0, 0, 0, 0)}),
         (.93, {**hold((-.60, 1.42, .34), (-.93, .22, -.30), (-.1, .9, -.4), .5)}), (1.04, {**hold((-.54, 1.52, .44), (-.45, .45, -.60), (.8, .5, -.2), .2), 'handL>': (.40, 1.24, .42), 'hips': (4, -8, 0), 'spine': (3, -4, 0), 'chest': (4, -6, 0), 'neck': (0, 0, 0), 'head': (0, 6, 0), 'footR%': (0, .06, .12, 6, -3)}), (1.15, rest)], base=rest, contact=.60))
     # three: he lets it run out through his hands and goes right round with it
-    FAR = dict(slide=-.17, slip=.40); B_ = rig.balls; keys = []
+    FAR = dict(slide=.18, slip=.56); B_ = rig.balls; keys = []
     wound = {**sweep(-134, 10, (-.57, 1.25, .34), **FAR), 'hips@': (-.10, -.20, -.12), 'hips': (8, -38, -3), 'spine': (5, -24, -2), 'chest': (4, -32, -4), 'neck': (0, 26, 0), 'head': (-6, 44, 0)}
-    whirl = {**sweep(4, 14, (-.02, 1.16, 1.02), **FAR), 'hips@': (0, -.18, .22), 'hips': (12, 6, 0), 'spine': (12, 6, 0), 'chest': (12, 8, 0), 'neck': (-8, -4, 0), 'head': (-12, -6, 0), 'footL%': (-.18, 0, .10, 0, 0), 'footR%': (-.16, .02, -.16, 26, -14), **KNEES}
+    whirl = {**sweep(4, 11, (-.06, 1.12, 1.10), **FAR), 'hips@': (0, -.24, .28), 'hips': (14, -4, 0), 'spine': (14, -5, 0), 'chest': (15, -6, 0), 'neck': (-12, 4, 0), 'head': (-12, -6, 0), 'footL%': (-.18, 0, .10, 0, 0), 'footR%': (-.16, .02, -.16, 26, -14), **KNEES}
     for t, y in ((1.0, 0), (1.07, 52), (1.15, 110), (1.24, 172), (1.285, 201), (1.33, 230), (1.43, 284), (1.56, 330), (1.70, 354)):
         p = turned(y, whirl, B_); s = (1.0, 0)[y in (0,)]; p['footR%'] = (*V(*p['footR%'][:3]) + V(0, .05 * s * sin(rad(y / 2)), 0), *p['footR%'][3:]); keys.append((t, p))
     full = {k: v for k, v in rest.items()}; full['hips'] = (0, 360, 0); full['footL%'] = (0, 0, 0, 0, 360); full['footR%'] = (0, 0, 0, 0, 360)
     C.append(Clip('reach', 2.1, [(0, rest), (.22, ready), (.55, {**wound, 'slip': 0.0, 'slide': -.50}), (.80, wound), (.86, {**wound, 'hips@': (-.11, -.20, -.13), 'footL%': (0, .02, .06, 0, 0), 'footR%': (0, 0, 0, 0, 0)}),
-        (.93, {**sweep(-74, 14, (-.52, 1.18, .66), **FAR), 'hips': (10, -14, 0), 'spine': (9, -8, 0), 'chest': (8, -10, 0), 'footL%': (-.09, .06, .12, 0, 0)}), *keys,
+        (.93, {**sweep(-74, 11, (-.52, 1.14, .68), **FAR), 'hips': (10, -14, 0), 'spine': (9, -8, 0), 'chest': (8, -10, 0), 'footL%': (-.09, .06, .12, 0, 0)}), *keys,
         (1.86, {**{k: v for k, v in turned(360, {**hold((-.50, 1.46, .50), (.10, .30, .90), (.7, 0, -.1), .4, slip=.0), 'hips': (4, 0, 0), 'hips@': (0, -.08, .04), 'footL%': (-.09, .05, .05, 6, 0), 'footR%': (0, 0, 0, 0, 0)}, B_).items()}, 'handL>': (.50, 1.24, .40), 'spine': (3, 0, 0), 'chest': (4, 0, 0), 'neck': (0, 0, 0), 'head': (0, 0, 0), **KNEES}), (1.98, {'gripR': (-.42, 1.54, .54), 'shaft': unit(V(-.25, .94, .22)), 'bite': (.95, .1, .1), 'holdL': .1, 'slip': -.12}), (2.1, full)], base=rest, contact=1.0))
     C.append(Clip('stuck', 1.0, *tug(rig, 1.62, V(-.08, .02, 2.20), {**rest, 'handL^': PL}, 1.0, .75)))
     LIE = V(-.92, .10, .50); LAID = {'free': 1, 'lie': LIE, 'shaft': unit(V(.10, .0, 1)), 'bite': (-1, .0, .1)}
@@ -250,8 +250,8 @@ def tug(rig, out, E, rest, T, k=1.0):
 def harvey(rig):
     PR, PL = (-1, -.5, -.6), (1, -.5, -.6)
     OUT, BACK = 1.95, .70
-    HL0 = V(.62, 1.28, .10)
-    G0, DS, BS = V(-.62, 1.40, .42), unit(V(-.40, .90, .10)), V(.10, -.15, 1)
+    HL0 = V(.45, 1.36, .13)       # a thumb in his belt
+    G0, DS, BS = V(-.62, 1.40, .42), unit(V(-.40, .90, .10)), V(-1, -.35, .25)
     # leans on it, the foot of it between his own
     staff = hold(G0, DS, BS, 0, slip=-((G0[1] - .03) / DS[1] - BACK), **{'handL>': HL0})
     on = {'free': 0, 'lie': G0, 'capoff': 0, 'capat': tuple(rig.rest[rig.i('cap')]), 'cap': (0, 0, 0)}
@@ -276,7 +276,7 @@ def harvey(rig):
     MIDR = {**MID, **sweep(0, 25, (-.10, 1.14, .96), -1), 'hips': (14, -4, -2), 'spine': (12, -2, -1), 'chest': (12, -2, 0), 'neck': (-6, 0, 0), 'head': (-12, 4, 0)}
     mR, mL = {**sweep(-64, 23, (-.52, 1.20, .66)), 'hips': (11, -10, 0), 'chest': (9, -8, 0)}, {**sweep(60, 23, (.24, 1.20, .86)), 'hips': (12, 26, 3), 'spine': (10, 18, 2), 'chest': (9, 28, 2)}
     lift = {**hold((-.56, 1.48, .54), (-.10, .80, .55), (-1, 0, -.1), .2, slip=-.40), 'handL>': (.50, 1.34, .40), 'hips': (3, 4, 0), 'spine': (3, 0, 0), 'chest': (3, 0, 0), 'neck': (0, 0, 0), 'head': (0, 0, 0), 'hips@': (0, -.06, .02)}
-    liftR = {**lift, 'bite': (.95, -.1, .1)}
+    liftR = {**lift, 'bite': (-.4, -.2, -.9)}
     # a step, and what stood there does not
     C.append(Clip('attack', 1.4, [(0, rest), (.24, ready), (.46, RB), (.55, {**RB, 'hips@': (-.09, -.12, -.10), 'footL%': (0, .03, .10, 0, 0)}), (.62, {**mR, 'footL%': (0, .08, .34, 0, 4)}), (.70, {**MID, 'footL%': (0, 0, .50, 0, 8), 'footR%': (0, .02, -.10, 26, 0), 'jaw': (6, 0, 0)}), (.78, {**mL}), (.89, {**LB}), (1.0, {**LB, 'hips@': (.08, -.14, .13), 'footL%': (0, 0, .50, 0, 8), 'footR%': (0, .02, -.10, 26, 0)}),
         (1.18, {**lift, 'footL%': (0, .06, .20, 6, 4), 'footR%': (0, 0, 0, 0, 0), 'jaw': (0, 0, 0)}), (1.4, rest)], base=rest, contact=.70))
@@ -329,7 +329,7 @@ def harvey(rig):
         ks = []
         for i in range(9):
             s = i / 8; e = s * s * (3 - 2 * s); d = unit(DS * cos(e * pi / 2) + V(.08, 0, 1) * sin(e * pi / 2)); g = V(*G0) * (1 - e) + LIE * e
-            ks.append((t0 + (t1 - t0) * s, {'free': 1, 'lie': g, 'shaft': d, 'bite': unit(BS * (1 - e) + V(-1, 0, .08) * e + V(-.3, -.6, 0) * 4 * e * (1 - e)), 'slip': 0.0}))
+            ks.append((t0 + (t1 - t0) * s, {'free': 1, 'lie': g, 'shaft': d, 'bite': unit(BS * (1 - e) + V(-1, 0, .08) * e), 'slip': 0.0}))
         return ks
     AR, AL = V(-.56, 1.30, .22), V(.56, 1.30, .20)
     slump = {'hips@': (0, -.86, -.12), 'hips': (14, 0, 2), 'spine': (18, 0, 2), 'chest': (18, 3, 3), 'neck': (8, 0, 0), 'head': (18, 6, 6), 'jaw': (3, 0, 0), 'gripR': (-.42, .40, .62), 'handL>': (.42, .42, .54), 'handR^': (-1, .4, -.3), 'handL^': (1, .4, -.3), 'footL%': (.02, .06, -.46, 76, 4), 'footR%': (-.02, .06, -.50, 76, -4)}
