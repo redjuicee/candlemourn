@@ -1,0 +1,45 @@
+# Puts the newest main on the public test page. Free on a public repository with GitHub's standard machines.
+# Needs one setting: Settings > Pages > Source: GitHub Actions.
+name: Test page
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: test-page
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      playable: ${{ steps.look.outputs.playable }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: look
+        name: Is there a game yet?
+        run: if [ -f src/main.ts ]; then echo "playable=yes" >> "$GITHUB_OUTPUT"; else echo "No src/main.ts yet, so there is nothing to put up."; fi
+      - if: steps.look.outputs.playable == 'yes'
+        # Not `npm run build`: a type error is worth knowing about, but should not keep a playable build from its testers.
+        run: |
+          npm ci
+          npx vite build
+          echo "${GITHUB_SHA}" > dist/version.txt
+      - if: steps.look.outputs.playable == 'yes'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    needs: build
+    if: needs.build.outputs.playable == 'yes'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.up.outputs.page_url }}
+    steps:
+      - id: up
+        uses: actions/deploy-pages@v4
