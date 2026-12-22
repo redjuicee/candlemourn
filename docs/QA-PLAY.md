@@ -2,9 +2,9 @@
 
 Plays each build as a player would and writes down what breaks, looks wrong or feels bad. Balance belongs to `test/bot`, code reading to `docs/REVIEW.md`, the owner's brief to `docs/QA-BRIEF.md`.
 
-**Status, 22 December 2026:** two passes. Pass 2 on `cd427dd`, in Chrome on a desktop faster than the target laptop: one whole night at seed 1207 on high, most of another at seed 77 on low, a look at two small windows, and the speed tests. No crash and no error. The rooms and the Mourner can now be read, and that was the biggest fault of pass 1. What hurts players most is now number 5: nothing but Chrism heals.
+**Status, 22 December 2026:** three passes. Pass 3 on `f692d68`, in Chrome on a desktop faster than the target laptop, this time with the tab in front: one whole night at seed 1207 on high from the title to the ledger, a short one at seed 5 on low and on WebGL 2, three small windows, and both speed tests at the screen's own pace. No crash and no error. Twelve of the fourteen open findings are settled. What hurts players most now is on the screen itself: in a fight it is hard to see how much health is left (22).
 
-**How it was played.** The tab was in the background, where Chrome gives a page one frame a second, so `test/qa/live.js` fed the game its frames and stopped it between steps. The player was a script using real mouse and key events. It is a clumsy player: its deaths say little about balance, which is `test/bot`'s. Osmer beat it, so for the ending his health was lowered and damage turned off. Sound was off. So these passes judge pictures, rules and the order of events, not sound, how the controls feel in the hand, or whether 60 fps holds.
+**How it was played.** The player was a script (`test/qa/live.js`) using real mouse and key events. It is a clumsy player: its deaths say little about balance, which is `test/bot`'s. It brought Osmer down to a tenth of his health without help and then fell, so for the ending his health was lowered. Sound was off. So these passes judge pictures, rules and the order of events, not sound or how the controls feel in the hand.
 
 ## How a test is done
 
@@ -164,56 +164,66 @@ E4 plays the public test page, which `.github/workflows/test-page.yml` rebuilds 
 
 ## Log
 
-Pictures are in the project folder under `candlemourn/shots/qa/`, in `build-14e4927` for numbers 1 to 15 and `build-cd427dd` for the rest. A crash or a stop would be **A**; there were none.
+Pictures are in the project folder under `candlemourn/shots/qa/`, one folder for each build: `build-14e4927`, `build-cd427dd`, `build-f692d68`. A crash or a stop would be **A**; there were none.
 
-### Open on `cd427dd`, worst first
+### Open on `f692d68`, worst first
 
 | No. | Bad | What is wrong | How to see it, and a likely fix | Picture |
 | --- | --- | --- | --- | --- |
-| 5 | B | Nothing heals but Chrism, so a fight won badly is lost in the next room, and dying is the best medicine: it gives full health and three Chrism. The script lit the second lamp at 92 of 230 and went out 20 seconds later in the wave the lamp calls | Light any lamp while hurt; stand still for three minutes, health does not move. `level.ts`, `light()`: heal as well, or let a lit lamp heal while nobody is near ("stand a while") | 09, 10 |
-| 16 | B | The first click does nothing. "Go in" leaves the pointer on the candle's invisible box, and that box takes the click while the hint says "Click the floor to walk". Later the same box takes clicks on the floor just below the Mourner | Press Go in, then click without moving. The box is about 225 by 339 px in a 1274 px high window, much wider than the candle. `style.css` line 75: `pointer-events: none` for `.hud .middle`, or only on the figures | 02 |
-| 9 | B | Fire on the floor and its smoke cover the warning shapes | Lance along a line, then stand in it. Draw warnings over fire | 06, 16 |
-| 7 | B | The heavy fight draws 2.09 million triangles on high. The contract says 1.5. Medium draws 1.42 and low 1.40, close under it | `?bench=heavy` | 20 |
-| 6 | B | On WebGL 2 the startup test cannot measure the card. Read in the code this time: `gpuIdle` still reads bytes from a half-float target | Pass 1 showed 0.2 ms against 1.7 on WebGPU. Read with `gl.HALF_FLOAT` or `gl.FLOAT` | none |
-| 8 | B | Only 128 characters are drawn, the fallen included; after that somebody alive may be missing | `characters.ts`, `MAX_VISIBLE`. Draw the living first | none |
-| 17 | C | If the player goes out while Osmer is burning low, the fire finishes him and the last scene starts over the death screen. "You went out" and "Linnet" stand on top of each other, and **"Get up" is dead**. Pressing Linnet, waiting, and pressing "Put it out" does reach the ending, so it is not a full stop, but it looks like one, and it ruins the last scene | Third phase, Osmer on fire with a few points left, be hit. `osmer.ts`, `think()`: the check for his end comes before the one for a dead player. When `g.ps.dead`, put out his fire and leave him at 1, or raise the player for the scene | 17, 18 |
-| 18 | C | The hint paper sits where the fight is. It covered the item it spoke of, and two enemies. "I opens your keepsakes" was there again and again for about a minute of fighting | Pick something up and do not press I. Put hints lower or to one side, and give each a few seconds | 03, 07, 09 |
-| 19 | C | One hiccup blurs the picture for seconds. When something else on the computer held the card up for 30 to 120 ms, the picture dropped to its lowest size and came back slowly: 65% to 77% of full size on average over the test, while a frame's work stayed near 5 ms | `drs.ts`, `onGpuTime`: a single answer over the frame is acted on at once, then `hold` doubles up to 16 s. Ask for two in a row, or leave out an answer many times the usual | none |
-| 10 | C | Words land on each other: a lamp's carving and its memory, the opening line and the first writing on the wall | Light any lamp | 05, 09, 26 |
-| 11 | C | The Great Candle's flame is still cut off by the top of the screen at "Put it out", and pressing cuts to black | The ending | 16, 18 |
-| 13 | C | "Get up" looks ready at once but ignores the first 0.9 s | Die and press straight away | none |
-| 20 | D | Small windows. At 1280x640 the keepsakes page covers the Mourner while the fight goes on, and a stray scroll bar stands beside the paper. At 700 wide the first and last skill are cut off | Make the window small, press I | 27, 28 |
-| 14 | D | Candelabra still read as flames in the air. Wall torches are fine now | The Row of Names, the Keeping | 25 |
+| 22 | B | In a fight it is hard to see how much health is left. It is one small number beside another, with no maximum, and the candle that shows the same is now only as big as a skill. The script stood at 15 of 138 and at 66 of 236, and little on the screen said so | Any hard fight. Give health a shape that can be read out of the corner of the eye, and let it change its look when low | 03, 09 |
+| 23 | C | In the biggest wave the Mourner is lost. With 61 of the dead in the room and fire going off, nothing says where the player stands | Light the second or third lamp and stay in the middle. A steady mark at the feet that stays above fire | 08 |
+| 19 | C | One hiccup can blur the picture for seconds. `drs.ts` has not changed since pass 2. With the tab in front it was mild: the scale fell to 84% once on high and 86% once on medium, though no frame was late | `onGpuTime`: ask for two answers in a row over the frame, or leave out one many times the usual | none |
+| 20 | D | The keepsakes page in a small window. At 1280x640 a scroll bar stands beside the paper, the names of the finished are printed across the page, and its edge comes right up to the Mourner while the fight goes on | Press I in a small window | 19 |
+| 24 | D | Osmer's last spoken line stays up while he asks "What was she called?", so two questions stand on the screen, one of them across his own body | The end of the fight, when both fall together | 13 |
+| 21 | D | The speed test saves hints as learned, so whoever runs it first may not be told how to play later. Read in the code | `words.ts`, `Hints`: do not store when `bench` is in the address | none |
 
 ### Settled
 
-| No. | What was wrong | How it was checked on `cd427dd` |
+| No. | What was wrong | How it was checked |
 | --- | --- | --- |
-| 3 | The Mourner was a black cut-out | Pale hood and stole can be found at a glance in every room, on high and on low (02, 04, 08, 21) |
-| 4 | A hit enemy turned into white paper | It lights up and keeps its shape (05) |
-| 12 | Square stems under big flames | Gone from braziers and torches (14) |
-| 15 | F was missing from the Controls page | Listed, first (28) |
-| 1 | "The lamp you lit is still lit" with no lamp lit | The line is now picked by lamps lit; a death before the first lamp said something else |
-| 2 | Where the player gets up with no lamp lit | At the start |
+| 5 | Nothing healed but Chrism | A lamp gave back 121 on lighting (10). Beside a lit one, 118 rose to 190 of 190 in about eight seconds, and not while somebody was near |
+| 16 | The first click did nothing | Go in, then a click without moving: the Mourner walks (01) |
+| 9 | Fire hid the warnings | Rings, fans and circles lie over fire and smoke (03, 11, 12) |
+| 7 | Too many triangles | 0.90 million at most and 0.75 as a rule on high, counted from the draw commands themselves and equal to the game's own count, with 128 bodies in the picture |
+| 6 | WebGL 2 could not measure the card | 0.8 ms there and 0.6 on WebGPU, on the same computer |
+| 8 | The living could be left out of the picture | The living are now placed first, and the player always. Read in the code; 75 alive at once in the test |
+| 17 | The ending broke if both fell together | Done again the same way: she gets up, he asks, the night ends as it should (13 to 17) |
+| 18 | Hints sat on the fight and stayed | Lower down, and gone after a few seconds |
+| 10 | Words landed on each other | A lamp's carving waits for the memory (05). See 24 for the one left |
+| 11 | The Great Candle went out unseen | The camera draws back, the flame dies in smoke, and they sit down one after another (14, 15, 16). The best moment in the game |
+| 13 | "Get up" looked ready too soon | Dim until it works |
+| 14 | Candles in the air | The iron can be seen (07) |
+| 1, 2, 3, 4, 12, 15 | Settled in pass 2 | |
 
-### What works
+### For the new screen: do not carry these over
 
-Loading and the title. All of the above from the first stair to the bill, in two levels. Four fights at lamps, checkpoints, the last gate, Osmer in three phases, and his fight starting over whole after a death. Lamps lit in two different orders: the three memories still come in the right order. Pictures for keepsakes, better or worse at a glance, a full bag says so and leaves the rest on the floor, many names on the floor stay apart. Walls fade in front of the Mourner. Names in the bill are never twice the same.
+1. **Health as a small number.** See 22. The same goes for Flame: two bare numbers side by side, told apart only by colour.
+2. **A skill on cooldown hides its own picture.** The wax rises over it until three skills are three blank tiles (08). Keep the picture and dim it.
+3. **"1 x3".** The key for Chrism and the number left stand side by side and read as a sum (21). Put the count in a corner of the picture.
+4. **Skills open out of order.** The row says level 2, 4, 3, 5 (21).
+5. **"Not enough Flame", "cooling" and "not learned yet" look alike:** all grey (12).
+6. **Boxes that nobody can see.** The candle's used to swallow clicks on the floor (16). Only what is drawn may take a click, and the map most of all.
+7. **The top right corner is taken** by the lamps line, and the names of the finished run down the right side. The map has to take in the first and leave room for the second.
+8. **Everything talks in the middle:** place titles, memories, a cherished find, Osmer's bar and his lines all use the top centre. A shop or stash message must join the same queue.
+9. **Pages over a running fight.** The keepsakes page covers half a small window and nothing stops (20). At home that is harmless; in the abbey it is not.
+10. **Keep what works:** it fits 700 and 1280 wide windows, no writing is smaller than 12 px, and a full bag says so.
 
-### Work per frame
+### Speed, tab in front
 
-A desktop faster than the target laptop, `?bench=heavy` at the test's own fixed picture size, 60 alive. The tab was in the background, so frames followed each other without a screen setting the pace. **These are this computer's numbers only. They do not say that 60 fps holds anywhere.** The verdict was FAILED on high for triangles, and on medium for two late frames.
+A desktop faster than the target laptop, on a screen that asks for 164 frames a second, the tests' own fixed picture size, 75 alive and 66 of them in the picture. Milliseconds. **These are this computer's numbers only. They do not show that the target laptop or integrated graphics hold 60 fps.** The sound was asleep in all of them, so its share of the main thread is missing.
 
-| Level | Average | 95% under | Worst | Main thread, 95% | Card, 95% | Draw calls | Triangles | Memory |
+| `?bench=all` | Between frames, average | 95% under | Worst | Main thread, 95% | Card, 95% | Draw calls | Triangles | Memory |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| high | 8.3 | 10.0 | 17.0 | 3.8 | 5.8 | 105 | 2.09 M | 161 MB |
-| medium | 7.9 | 9.5 | 43.5 | 3.3 | 5.2 | 78 | 1.42 M | 129 MB |
-| low | 7.5 | 8.9 | 31.1 | 3.0 | 4.5 | 74 | 1.40 M | 74 MB |
+| high | 6.1 | 6.2 | 18.3 | 3.4 | 5.1 | 92 | 0.90 M | 137 MB |
+| medium | 6.1 | 6.2 | 18.1 | 3.2 | 4.1 | 75 | 0.83 M | 105 MB |
+| low | 6.1 | 6.2 | 12.2 | 2.8 | 3.0 | 69 | 0.43 M | 41 MB |
 
-`?bench=all` ran through and showed its table, but failed all three with stalls of up to 2.2 s. Those stalls are not counted above: the fight is the same every time, yet they came at different moments, and quiet runs had one or none, so something else was most likely using the card. It needs a run with the window in front and nothing else open.
+`?bench=heavy` on its own, high: 6.1, 6.2 and 18.2, passed "only at a reduced render scale" (99% on average, 84% once); a second run passed at full size. No interval in any run was over 33 ms. In 30 seconds of real play the middle was 6.1, 99% were under 6.3, and the worst was 24.2.
 
-Low costs the card about three quarters of what high does. Integrated graphics are many times slower than this card, so low probably misses its target there.
+Low now costs the card three fifths of what high does, against three quarters in pass 2.
+
+Loading: 13.8 s the first time this build was opened, 3.9 s after that. About 8.1 MB of files came in after the page itself.
 
 ### Not judged yet
 
-Sound. Smoothness on a screen. Zoom. Alt with other keys. The cherished effects, and whether the first cherished find is announced. Losing the graphics device. Integrated graphics and the target laptop.
+Sound. How it feels in a person's hand. Zoom. Alt with other keys. The cherished effects one by one. Losing the graphics device. Integrated graphics and the target laptop.

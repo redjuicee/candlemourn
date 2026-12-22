@@ -3,11 +3,14 @@
  * (after loading, before "Go in"), then use from the console:
  *   await Q.step(60)                                 one second of frames, as fast as the graphics card allows; the game stands still in between
  *   await Q.play({ goal: { x, z }, sec: 30, until: () => Q.foes(5).length > 3 })   walks there and fights on the way, with real pointer and key events
+ *   Q.paced = true                                   frames as the screen asks for them, when the tab is in front; Q.gaps holds the intervals
  *   Q.s(), Q.foes(12), Q.ev, await Q.perf(1800)      state, enemies, events, milliseconds per frame (main thread plus waiting for the card)
  * It also stops the sound, so it does not play on somebody's speakers. Numbers from Q.perf are not paced by a screen: they show how
  * much work a frame is, never whether 60 fps holds.
  */
-window.Q = { ev: [], err: [] };
+// Hints seen and settings changed by the script are not kept: they belong to whoever uses this browser.
+{ const keep = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this !== localStorage) keep.call(this, k, v); }; }
+window.Q = { ev: [], err: [], paced: false, gaps: [] };
 (() => {
   addEventListener('error', (e) => Q.err.push(e.message)); addEventListener('unhandledrejection', (e) => Q.err.push(String(e.reason)));
   for (const k of ['createGain', 'createBufferSource', 'createBiquadFilter', 'createStereoPanner']) {
@@ -16,13 +19,24 @@ window.Q = { ev: [], err: [] };
   }
   const { g, components: c, view, stats, drs } = candlemourn, T = c.Transform, cv = document.getElementById('view'), bus = g.events, { device, gl } = view.renderer.backend;
   const waiting = []; let id = 0, now = performance.now() + 50, cur = bus.head;
+  const real = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (f) => { waiting.push(f); return ++id; };
   const settle = async () => { if (device) await device.queue.onSubmittedWorkDone(); else { gl.finish(); await new Promise((r) => { const m = new MessageChannel(); m.port1.onmessage = r; m.port2.postMessage(0); }); } };
-  const frame = () => {
-    now += 1000 / 60; for (const f of waiting.splice(0)) f(now);
+  const frame = (at) => {
+    now = at ?? now + 1000 / 60; for (const f of waiting.splice(0)) f(now);
     for (; cur < bus.head; cur++) { const i = cur % 1024; if (bus.type[i] !== 6) Q.ev.push([+g.time.toFixed(2), bus.type[i], bus.a[i], bus.b[i], bus.c[i], +bus.v[i].toFixed(2), +bus.w[i].toFixed(2)]); }
   };
-  Q.step = async (n, each) => { for (let i = 0; i < n; i++) { if (each && each(i) === false) break; frame(); if (i % 3 === 2) await settle(); } await settle(); };
+  /** With `Q.paced = true` and the tab in front, frames come when the screen asks for them, and `n` still means sixtieths of a second. */
+  const paced = async (n, each) => {
+    let last = 0; const from = await new Promise((ok) => real(ok)); now = Math.max(now, from);
+    for (;;) {
+      const t = await new Promise((ok) => real(ok)), i = Math.floor((t - from) * 0.06);
+      if (last) Q.gaps.push(t - last); last = t;
+      if (i >= n || (each && each(i) === false)) return;
+      frame(t);
+    }
+  };
+  Q.step = async (n, each) => { if (Q.paced) return paced(n, each); for (let i = 0; i < n; i++) { if (each && each(i) === false) break; frame(); if (i % 3 === 2) await settle(); } await settle(); };
   Q.perf = async (n) => {
     const o = [];
     for (let i = 0; i < n; i++) { const t = performance.now(); frame(); const m = performance.now(); await settle(); o.push([performance.now() - t, m - t, stats.sim, drs.gpuMs, stats.calls, stats.triangles, stats.characters, drs.scale]); }
@@ -69,4 +83,20 @@ window.Q = { ev: [], err: [] };
     });
     let_go(); if (spin >= 0) Q.key('KeyQ', true); await Q.step(2); return { why, ...Q.s() };
   };
+  // Things on the floor, wearing whatever is better, walking somewhere by way of them, lighting a lamp, getting up.
+  Q.items = () => { const q = g.world.query(c.Loot, T), o = [], p = g.player; for (let i = 0; i < q.count; i++) { const e = q.ids[i]; o.push({ x: T.x[e], z: T.z[e], d: Math.hypot(T.x[e] - T.x[p], T.z[e] - T.z[p]) }); } return o.sort((a, b) => a.d - b.d); };
+  Q.wear = () => { const ps = g.ps; for (let i = ps.bag.length - 1; i >= 0; i--) { const it = ps.bag[i], w = ps.equipped[it.slot]; if (!w || it.score > w.score) g.commands.equip(i); } };
+  Q.go = async (goal, sec, until) => {
+    let r; const from = g.time;
+    while (g.time - from < sec) {
+      const it = g.ps.bag.length < 12 && Q.items().find((i) => i.d < 9);
+      r = await Q.play({ goal: it || goal, near: it ? 0.5 : 1.2, sec: it ? 5 : Math.max(1, sec - (g.time - from)), until: (i) => until?.() || (!it && g.ps.bag.length < 12 && i % 30 === 0 && !Q.foes(9).length && Q.items().some((k) => k.d < 8 && k.d > 1)) });
+      Q.wear();
+      if ((it && r.why === 'time') || r.why.startsWith('state') || (!it && r.why === 'there') || until?.()) break;
+    }
+    return r;
+  };
+  Q.lamp = async (i, sec = 25) => { const l = g.level.lamps[i], n = g.level.lampsLit; const r = l.lit ? null : await Q.go(l, sec, () => l.lit); if (r?.why === 'there') await Q.play({ sec: 2, until: () => l.lit }); return { lit: l.lit, before: n, ...(r ?? Q.s()) }; };
+  Q.up2 = async () => { await Q.step(75); document.querySelector('.death button').click(); await Q.step(20); };
+  Q.start = async () => { document.querySelector('button.start').click(); await new Promise((r) => setTimeout(r, 300)); await Q.step(60); return Q.s(); };
 })();
