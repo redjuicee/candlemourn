@@ -62,6 +62,7 @@ const CONTACT: Partial<Record<number, number>> = {
 const CONTACT_BY_MODEL: Partial<Record<number, readonly [number, number]>> = {
   [ModelId.TallowedA]: [0.5, 0.55], [ModelId.TallowedB]: [0.5, 0.55], [ModelId.Wickhound]: [0.45, 0.45], [ModelId.Chandler]: [0.6, 0.4], [ModelId.Tollman]: [0.95, 0.7], [ModelId.Osmer]: [0.8, 1.1], [ModelId.Hester]: [0.8, 1.1], [ModelId.Harvey]: [0.8, 1.1],
   [ModelId.Drowned]: [0.5, 0.55], [ModelId.Eelwife]: [0.6, 0.42], [ModelId.Lockman]: [0.8, 0.8],
+  [ModelId.Gleaner]: [0.45, 0.5], [ModelId.Crowman]: [0.6, 0.7], [ModelId.Mower]: [0.6, 0.6],
 };
 /** Swing height above the floor differs by model size; swings are drawn for a 1.8 m body. */
 const NUMBER: Rgb = [0.95, 0.88, 0.72], NUMBER_CRIT: Rgb = [1.5, 0.95, 0.3], NUMBER_HURT: Rgb = [1.3, 0.12, 0.07], NUMBER_BURN: Rgb = [1.25, 0.5, 0.14], NUMBER_HEAL: Rgb = [0.95, 1.05, 0.55];

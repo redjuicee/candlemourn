@@ -13,7 +13,7 @@ import { Tile, type DungeonData, type HomeSpec, type PointSpec } from './types.t
  */
 const OWN: Partial<Record<Place, Place>> = { stair: 'gap', well: 'headland', pouring: 'barn', belfry: 'stackyard', names: 'corn', ninth: 'lastrow', keeping: 'topfield' };
 /** Who stands in the Field where the abbey's plan speaks of its own dead, once ids.ts says they are there (FIELD_DEAD): Gleaner, Crowman, Mower, Harvey. The dogs went everywhere. */
-export const FIELD_CAST: Cast = { [ModelId.TallowedA]: 25, [ModelId.TallowedB]: 25, [ModelId.Chandler]: 26, [ModelId.Tollman]: 27, [ModelId.Osmer]: 28 };
+export const FIELD_CAST: Cast = { [ModelId.TallowedA]: ModelId.Gleaner, [ModelId.TallowedB]: ModelId.Gleaner, [ModelId.Chandler]: ModelId.Crowman, [ModelId.Tollman]: ModelId.Mower, [ModelId.Osmer]: ModelId.Harvey };
 /** Corn, as in game/corn.ts, which this side does not load. */
 const STANDING = 1, ROW = 2, RING = 3, BEYOND = 4;
 
@@ -54,12 +54,33 @@ export class Field extends Generator {
   constructor(seed: number) { super(seed, MASONRY); }
 
   override build(): DungeonData {
-    const d = super.build(), own = <T extends { place: Place }>(p: T) => { p.place = OWN[p.place] ?? p.place; };
+    const d = super.build();
+    if (FIELD_DEAD) this.crouch(d);
+    const own = <T extends { place: Place }>(p: T) => { p.place = OWN[p.place] ?? p.place; };
     for (const list of [d.rooms, d.lamps, d.arenaLamps, d.chests, d.gateBraziers!, d.home!.doors, d.inscriptions, [d.start, d.boss, d.chrism]]) for (const p of list) own(p);
     d.row = { ...this.row, x: this.row.x + d.boss.x - this.bossAt.x, z: this.row.z + d.boss.z - this.bossAt.z };
     return d;
   }
   private bossAt = { x: 0, z: 0 };
+  /** Most of the Gleaners who would stand about in the standing corn crouch in it instead, where nobody sees them, and of those who would stand near it one in two has gone in. Those who are part of a scene stay as they are. */
+  private crouch(d: DungeonData) {
+    const { corn, spawns, w, h, roomOf, blocked } = d, FAR = 5;
+    if (!corn) return;
+    for (const p of d.packs ?? []) for (let i = p.first; i < p.first + p.count; i++) {
+      const s = spawns[i]!, c = Math.floor(s.z) * w + Math.floor(s.x);
+      if (s.model !== ModelId.Gleaner || s.pose === 'lying' || s.clip !== undefined || p.count < 2 || (p.fixed && p.minLamps === 0)) continue;
+      if (corn[c] === STANDING) { if (this.rng.chance(0.8)) s.pose = 'lying'; continue; }
+      if (!this.rng.chance(0.5)) continue;
+      const near: number[] = [];
+      for (let z = Math.max(0, Math.floor(s.z) - FAR); z <= Math.min(h - 1, Math.floor(s.z) + FAR); z++) for (let x = Math.max(0, Math.floor(s.x) - FAR); x <= Math.min(w - 1, Math.floor(s.x) + FAR); x++) {
+        const k = z * w + x;
+        if (corn[k] === STANDING && blocked[k] === 0 && roomOf[k] === roomOf[c] && Math.hypot(x + 0.5 - s.x, z + 0.5 - s.z) < FAR && !spawns.some((o) => o !== s && Math.hypot(o.x - x - 0.5, o.z - z - 0.5) < 1.1)) near.push(k);
+      }
+      if (near.length === 0) continue;
+      const k = near[this.rng.int(0, near.length)]!;
+      s.x = k % w + 0.5; s.z = Math.floor(k / w) + 0.5; s.pose = 'lying';
+    }
+  }
   override write(f: Frame, place: Place, id: string, x: number, z: number) {
     const own = OWN[place] ?? place, index = INSCRIPTIONS[own].findIndex((i) => i.id === id);
     if (index >= 0) this.inscriptions.push({ x: wx(f, x, z), z: wz(f, x, z), place: own, index });

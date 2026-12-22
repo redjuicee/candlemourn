@@ -6,9 +6,9 @@ import { play } from '../anim.ts';
 import { Brain, Corpse, Elite, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { CONDITIONS_DO, ENEMIES } from '../data/enemies.ts';
 import { isTallowed, Mind, S } from '../enemies/mind.ts';
-import { isBig, lampsMend, packSize, under } from '../foes.ts';
+import { bigOne, isBig, lampsMend, packSize, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
-import { AreaId, Clip, MODEL_FILES, ModelId, Rarity, Side, SkillId, WEIR_DEAD, roleOf, type Place } from '../ids.ts';
+import { AreaId, Clip, MODEL_FILES, ModelId, Rarity, Side, SkillId, roleOf, type Place } from '../ids.ts';
 import { fighters } from '../spatial.ts';
 import { drain } from '../water.ts';
 import { crown, lastOf, leadersFor, packOf, type Leader } from './elites.ts';
@@ -49,7 +49,7 @@ export const LEVEL = {
 } as const;
 /** Bodies that may be waiting to get up once more. */
 const AGAIN = 160;
-const KIND: readonly (FinishedKind | null)[] = MODEL_FILES.map((_, id) => { switch (id) { case ModelId.TallowedA: case ModelId.TallowedB: return 'tallowed'; case ModelId.Wickhound: return 'hound'; case ModelId.Chandler: return 'chandler'; case ModelId.Tollman: return 'tollman'; case ModelId.Drowned: return 'drowned'; case ModelId.Eelwife: return 'eelwife'; case ModelId.Lockman: return 'lockman'; default: return null; } });
+const KIND: readonly (FinishedKind | null)[] = MODEL_FILES.map((_, id) => { switch (id) { case ModelId.TallowedA: case ModelId.TallowedB: return 'tallowed'; case ModelId.Wickhound: return 'hound'; case ModelId.Chandler: return 'chandler'; case ModelId.Tollman: return 'tollman'; case ModelId.Drowned: return 'drowned'; case ModelId.Eelwife: return 'eelwife'; case ModelId.Lockman: return 'lockman'; case ModelId.Gleaner: return 'gleaner'; case ModelId.Crowman: return 'crowman'; case ModelId.Mower: return 'mower'; default: return null; } });
 
 export function createLevelSystem(hooks: LevelHooks): System {
   let events: EventReader, packs: PackSpec[] = [], decks: Record<FinishedKind, number[]>;
@@ -57,7 +57,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   let cursor = new Int16Array(0), quota = new Int16Array(0);
   /** Lamp whose hush is running out per lamp, as the time to wake its room; 0 when there is none. */
   const wakeAt = new Float64Array(3);
-  const deck: Record<FinishedKind, number> = { tallowed: 0, hound: 0, chandler: 0, tollman: 0, drowned: 0, eelwife: 0, lockman: 0 };
+  const deck: Record<FinishedKind, number> = { tallowed: 0, hound: 0, chandler: 0, tollman: 0, drowned: 0, eelwife: 0, lockman: 0, gleaner: 0, crowman: 0, mower: 0 };
   const forming = new Int32Array(96); let formed = 0;
   let placeIn: Place = 'stair', placeFor = 0, namedAt = 0, unnamed = 0, nextName = 0, wantRespawn = false, chrismTaken = false, sealed = false, lastLamp = -1, mended = 0;
   let peaceful = false;
@@ -84,6 +84,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
       decks = dealFinished(() => rng.next());
       // The river took people from the village like everybody else: when its own are all named, theirs are.
       if (d.area === AreaId.Weir) decks.drowned.push(...decks.tallowed);
+      // And everybody in it has been out for the harvest.
+      if (d.area === AreaId.Field) decks.gleaner.push(...decks.tallowed);
       for (const k in deck) deck[k as FinishedKind] = 0;
       wakeAt.fill(0); formed = 0; placeIn = d.start.place; placeFor = 0; namedAt = -10; unnamed = 0; nextName = 0; wantRespawn = false; chrismTaken = false; sealed = false; lastLamp = -1; mended = 0;
       g.commands.respawn = () => { wantRespawn = true; };
@@ -199,7 +201,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
     const D = CONDITIONS_DO.dogs, small = isTallowed(model), n = packs[pack]!.count;
     if (small && n > 1 && under(g, 'dogs')) { const r = g.rng.next(); return r < D.turned ? ModelId.Wickhound : r < D.turned + D.gone ? -1 : model; }
     // The one in front of the pack, or the next when somebody else leads it.
-    if (n >= CONDITIONS_DO.outing.from && hasBig[pack] === 0 && at === (leads[pack]! >= 0 && leaders[leads[pack]!]!.at === 0 ? 1 : 0) && under(g, 'outing')) return g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Lockman : ModelId.Tollman;
+    if (n >= CONDITIONS_DO.outing.from && hasBig[pack] === 0 && at === (leads[pack]! >= 0 && leaders[leads[pack]!]!.at === 0 ? 1 : 0) && under(g, 'outing')) return bigOne(g);
     return model;
   }
   /** Gives one of a pack its trait and its name. The names come from the far end of the night's pile, so nobody is read out twice. */

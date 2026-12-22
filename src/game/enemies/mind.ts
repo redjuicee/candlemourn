@@ -16,6 +16,8 @@ export const S = {
   Call: 26,
   /** One of the Drowned, with both arms round her (enemies/weir.ts). */
   Hold: 27,
+  /** A Gleaner who has seen something lie there, and one who runs with it (enemies/field.ts). */
+  Fetch: 28, MakeOff: 29,
 } as const;
 
 /** What only the enemies need to know about an enemy, beside Brain. Same layout as a component. */
@@ -136,8 +138,8 @@ export function readWorld(g: Game, dt: number, zones: Query, brains: Query) {
   }
 }
 
-/** The small ones that come in crowds: the Tallowed, and at the Weir the Drowned. They stand in rings round her, follow a planted candle and get up off the floor. */
-export const isTallowed = (kind: number) => kind === ModelId.TallowedA || kind === ModelId.TallowedB || kind === ModelId.Drowned;
+/** The small ones that come in crowds: the Tallowed, at the Weir the Drowned, in the Long Field the Gleaners. They stand in rings round her, follow a planted candle and get up off the floor. */
+export const isTallowed = (kind: number) => kind === ModelId.TallowedA || kind === ModelId.TallowedB || kind === ModelId.Drowned || kind === ModelId.Gleaner;
 
 /**
  * Whether the player can see it: what a 16:9 screen shows of the floor round her at the usual distance (engine/camera.ts: 52 degrees
