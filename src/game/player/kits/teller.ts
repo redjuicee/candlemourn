@@ -131,6 +131,8 @@ export const teller: Kit = {
     smokedUntil[e] = 0; stungUntil[e] = 0;
     for (let i = 0; i < CRAPE.most; i++) if (ribbons.on[i] && g.world.deref(ribbons.ref[i]!) === e) moveOn(g, i);
   },
+  /** Her bees go home when she goes out. */
+  died(g) { for (let i = 0; i < HIVES; i++) if (hives.ref[i] !== 0) shutHive(g, i); ribbons.on.fill(0); queen.on = false; },
   reset(g) {
     if (g && g.world === world) {
       for (let i = 0; i < HIVES; i++) { const e = g.world.deref(hives.ref[i]!); if (e >= 0 && Model.id[e] === ModelId.Skep) g.world.kill(e); }

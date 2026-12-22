@@ -20,7 +20,7 @@ import { S } from '../solids.ts';
 import type { KitFx } from './kit.ts';
 
 /** Yellower than any fire, so that nothing of hers reads as a flame or as a warning. */
-const GOLD: Rgb = [2.1, 1.32, 0.24], PALE: Rgb = [1.9, 1.65, 1.0], HONEY: Rgb = [1.9, 0.98, 0.1], AMBER: Rgb = [0.75, 0.4, 0.05], BODY: Rgb = [0.075, 0.05, 0.028], CRAPE_BLACK: Rgb = [0.075, 0.065, 0.085], STRAW: Rgb = [0.72, 0.52, 0.22], NONE: Rgb = [0, 0, 0], GREY: Rgb = [0.4, 0.38, 0.32];
+const GOLD: Rgb = [2.1, 1.32, 0.24], PALE: Rgb = [1.9, 1.65, 1.0], HONEY: Rgb = [1.9, 0.98, 0.1], COMB: Rgb = [1.35, 1.25, 0.36], AMBER: Rgb = [0.75, 0.4, 0.05], BODY: Rgb = [0.075, 0.05, 0.028], CRAPE_BLACK: Rgb = [0.075, 0.065, 0.085], STRAW: Rgb = [0.72, 0.52, 0.22], NONE: Rgb = [0, 0, 0], GREY: Rgb = [0.4, 0.38, 0.32];
 
 const mote: Spec = { kind: P.Glow, color: [1.5, 0.95, 0.2], life: 0.34, size: 0.034, end: 0.008, drag: 2, wobble: 0.12, vary: 0.4 };
 const fleck: Spec = { ...mote, life: 0.8, size: 0.04, gravity: -0.5, wobble: 0.4 };
@@ -167,12 +167,12 @@ export const teller: KitFx = {
     }
     // Honey: runs out thick, lies there and shines; it never burns.
     const out = smooth(0, 0.35, age), k = smooth(0, 0.7, left);
-    fx.decals.push(D.Puddle, x, y, z, r * (0.4 + 0.6 * out), 0, 1, 0, HONEY, 0.75 * k, 0.94 * k, 0.32, id, 2);
-    fx.decals.push(D.Glow, x, y, z, r * 0.95 * out, 0, 1, 0, HONEY, 0.08 * k, 0, 0, id);
+    fx.decals.push(D.Puddle, x, y, z, r * (0.4 + 0.6 * out), 0, 1, 0, COMB, 0.75 * k, 0.94 * k, 0.32, id, 2);
+    fx.decals.push(D.Glow, x, y, z, r * 0.95 * out, 0, 1, 0, COMB, 0.07 * k, 0, 0, id);
     if (rnd() < fx.dt * 5 * p.share) p.spawn(fleck, x + spread(r * 0.65), y + 0.08, z + spread(r * 0.65), 0, 0.25, 0);
     w[0] = x; w[1] = y + 0.35; w[2] = z; w[3] = r * 0.7; w[4] = 0.12; w[5] = 6; w[6] = id; w[7] = 1.4; w[8] = w[9] = w[10] = 0;
     swarm(fx);
-    fx.lights.hold(e + 3001, x, y + 0.7, z, HONEY, 0.4 * k, r * 1.6, LightFlag.NoShadow);
+    fx.lights.hold(e + 3001, x, y + 0.7, z, COMB, 0.4 * k, r * 1.6, LightFlag.NoShadow);
   },
 
   frame(fx, g, alpha) {
