@@ -123,7 +123,6 @@ function walk(g: Game, dt: number) {
       if (nav.resolve(x, z, r - narrow[e]!, out)) { x = out[0]!; z = out[1]!; }
     }
     Transform.x[e] = x; Transform.z[e] = z;
-    if (narrow[e]! > 0 && nav.free(x, z, r)) narrow[e] = 0;
     const mx = x - x0, mz = z - z0;
     // Smoothed, or two neighbours would answer each other's last twitch for ever.
     madeX[e] = madeX[e]! * 0.8 + mx / dt * 0.2; madeZ[e] = madeZ[e]! * 0.8 + mz / dt * 0.2;
@@ -134,6 +133,8 @@ function walk(g: Game, dt: number) {
         Motion.blocked[e] = 1;
         if (r > FIT && !world.has(e, Corpse)) narrow[e] = Math.min(r - FIT, narrow[e]! + SQUEEZE * dt);
       }
+      // Straight again only once there is a little more room than `free` forgives, or it would never get narrow at all.
+      else if (narrow[e]! > 0 && nav.free(x, z, r + 0.04)) narrow[e] = 0;
       const went = Math.sqrt(mx * mx + mz * mz), stride = 0.55 + r * 0.6;
       walked[e] = walked[e]! + Math.min(went, own);
       if (walked[e]! >= stride && Motion.ghost[e] !== 2) {
