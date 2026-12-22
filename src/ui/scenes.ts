@@ -200,7 +200,7 @@ export class Ending {
       this.page.style.transform = `translateY(${-this.shift.toFixed(1)}px)`;
     }
   }
-  private showLeaf() { this.part = 3; this.leafed = true; this.leaf.inert = false; this.leafOn.set(true); this.turn.focus({ preventScroll: true }); }
+  private showLeaf() { this.part = 3; this.leafed = true; this.leaf.inert = false; this.leafOn.set(true); this.turn.focus({ preventScroll: true }); } // alloc-ok: once in all the nights
   /** The ledger moves aside, and what one can do now stands beside it. */
   private finish() {
     this.part = 2;

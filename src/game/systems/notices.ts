@@ -83,7 +83,7 @@ function settleUp(g: Game, n: Notice) {
   }
 }
 
-const burnedDown = (g: Game) => { let n = 0; for (const c of g.home.candles) n += c; return n; };
+const burnedDown = (g: Game) => { const c = g.home.candles; let n = 0; for (let i = 0; i < c.length; i++) n += c[i]!; return n; };
 /** Whether the candle that has just gone out was the last of the three, for the first time. True until the next one goes out. */
 export const threeNow = (g: Game) => g.home.register.counts['three'] === burnedDown(g);
 /** Called by systems/trade.ts when a candle goes out, before the night is marked as finished. */

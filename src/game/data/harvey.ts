@@ -1,6 +1,6 @@
 /** Every number of Harvey Tull, who has not brought it in (docs/PLACES.md). Damage is absolute, for the level he is met at, like Osmer's. */
 export const HARVEY_STATS = {
-  hp: 4200, radius: 0.95, mass: 60, level: 5, scale: 1.1,
+  hp: 5000, radius: 0.95, mass: 60, level: 5, scale: 1.1,
   /** With the scythe up; out of breath, or while the point sticks in the ground; and once he has stopped hurrying. */
   armor: 0.15, openArmor: -0.15, stuckArmor: -0.35, slowArmor: 0,
   /** Metres per second and radians per second, and the same in the third part. The clips' own speeds beside them. */
@@ -19,18 +19,18 @@ export const HARVEY_MOVES = {
    * The rows: `count` lanes side by side, `wide` metres each, cut one after the other in turn and turn about. Every one is shown `warn` seconds before
    * the scythe comes to it. Either the first is beside you, and then you step into it, or it is yours, and then you step out of it and back.
    */
-  rows: { damage: 27, count: 3, wide: 2.7, half: 1.3, warn: 1.2, speed: 14, turn: 0.55, least: 8, before: 5.5, past: 4.5, piece: 3.4, push: 7, gasp: 1.9 },
+  rows: { damage: 30, count: 3, wide: 2.7, half: 1.3, warn: 1.1, speed: 14, turn: 0.55, least: 8, before: 5.5, past: 4.5, piece: 3.4, push: 7, gasp: 1.9 },
   /** The step and the cut from right to left, and the return for whoever is still close. */
-  cut: { damage: 28, windup: 1, contact: 0.7, reach: 4, half: 1.1, step: 0.9, push: 8, recover: 0.45 },
-  back: { damage: 25, windup: 0.85, contact: 0.6, reach: 4, half: 1.1, near: 4.6, push: 8, recover: 0.7 },
+  cut: { damage: 30, windup: 1, contact: 0.7, reach: 4, half: 1.1, step: 0.9, push: 8, recover: 0.45 },
+  back: { damage: 28, windup: 0.85, contact: 0.6, reach: 4, half: 1.1, near: 4.6, push: 8, recover: 0.7 },
   /** Into the corn, along in it, and out with one cut through the whole field. `passes`: how often, in turn. Then he has to get his breath. */
-  corn: { damage: 31, run: 7.5, along: 8, least: 1.1, warn: 1.35, speed: 16, half: 1.7, past: 2.6, piece: 3.6, push: 10, clear: 6, row: 0.95, gasp: 2.3, passes: [2, 1, 2, 3] },
+  corn: { damage: 34, run: 7.5, along: 8, least: 1.1, warn: 1.25, speed: 16, half: 1.7, past: 2.6, piece: 3.6, push: 10, clear: 6, row: 0.95, gasp: 2.3, passes: [2, 1, 2, 3] },
   /** Three wide ones, evenly: right to left, left to right, and the long one. He turns after you between them, but not far. */
-  three: { damage: [27, 27, 33], reach: [4.3, 4.3, 5.3], contact: [0.5, 1.1, 1.8], half: 1.4, first: 1, every: 1.05, step: 1.1, turn: 1.1, push: 9, recover: 0.8 },
+  three: { damage: [29, 29, 35], reach: [4.3, 4.3, 5.3], contact: [0.5, 1.1, 1.8], half: 1.4, first: 1, every: 1.05, step: 1.1, turn: 1.1, push: 9, recover: 0.8 },
   /** Straight down, and the point stays in the ground for `stuck` seconds. */
-  over: { damage: 36, windup: 1.15, contact: 1, length: 7, half: 0.85, push: 6, stuck: 2.7 },
+  over: { damage: 38, windup: 1.15, contact: 1, length: 7, half: 0.85, push: 6, stuck: 2.7 },
   /** Along the row, as if nobody were there: after you at a walk, a cut every `period`. */
-  swathe: { damage: 23, beats: 3, period: 1.35, lead: 0.95, contact: 0.62, clip: 2, reach: 3.5, half: 1.05, step: 1.5, turn: 1, push: 5 },
+  swathe: { damage: 26, beats: 3, period: 1.35, lead: 0.95, contact: 0.62, clip: 2, reach: 3.5, half: 1.05, step: 1.5, turn: 1, push: 5 },
   sun: { length: 2.4, at: 1.2 }, rise: 2.8,
   /** Two fingers in his mouth. */
   call: { length: 1.6, at: 0.8, count: 3, most: 6, first: 1.5, every: 16, level: 4, radius: 10.8 },
