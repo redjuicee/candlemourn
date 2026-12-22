@@ -374,7 +374,8 @@ export class MapView {
     if (this.has) {
       const X = f.sx(this.gx, this.gz), Y = f.sy(this.gx, this.gz);
       if (big) { const hx = f.width / 2 - 60, hy = f.height / 2 - 60, t = Math.max(Math.abs(X) / hx, Math.abs(Y) / hy); if (t > 1) f.turned('arrow', X / t, Y / t, X, Y); else f.put('goal', this.gx, this.gz, 1 - beat * 0.5, 0.9 + 0.3 * beat); }
-      else { const rim = f.width / 2 * 0.84, far = Math.hypot(X, Y); if (far > rim) f.turned('arrow', (X / far) * rim, (Y / far) * rim, X, Y, 0.85 + 0.15 * beat); else f.put('goal', this.gx, this.gz, 1 - beat * 0.5, 0.85 + 0.3 * beat); }
+      // A little way in from the rim, clear of the wax that hangs over it.
+      else { const rim = f.width / 2 * 0.84, far = Math.hypot(X, Y); if (far > rim) f.turned('arrow', (X / far) * rim * 0.86, (Y / far) * rim * 0.86, X, Y, 0.85 + 0.15 * beat); else f.put('goal', this.gx, this.gz, 1 - beat * 0.5, 0.85 + 0.3 * beat); }
     }
   }
   /** Whether a mark's place, or the floor beside it, has been seen. Lamps and doors stand against walls. */
