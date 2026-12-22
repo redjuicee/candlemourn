@@ -16,8 +16,8 @@ export function pace(e: number): number {
   return x * x + z * z < ctx.lantern * ctx.lantern ? SLOW_WAX : 1;
 }
 
-/** What `move` was asked for: direction, speed, acceleration, air. In an array because loose numbers between functions end up on the heap. */
-const wish = new Float64Array(5);
+/** What `move` was asked for: direction, speed, acceleration, air. In an array because loose numbers between functions end up on the heap; whoever moves on every step fills it in and calls `steer` directly. */
+export const wish = new Float64Array(5);
 /** Unit direction away from the bodies that are too close, with its strength 0..2. */
 const push = new Float64Array(2);
 function crowding(g: Game, e: number) {
@@ -47,7 +47,7 @@ export function move(g: Game, e: number, dirX: number, dirZ: number, speed: numb
   wish[0] = dirX; wish[1] = dirZ; wish[2] = speed; wish[3] = accel; wish[4] = air;
   steer(g, e);
 }
-function steer(g: Game, e: number) {
+export function steer(g: Game, e: number) {
   const dirX = wish[0]!, dirZ = wish[1]!, speed = wish[2]!, accel = wish[3]!, k = pace(e);
   crowding(g, e);
   let pushX = push[0]!, pushZ = push[1]!;
@@ -87,7 +87,7 @@ export function face(e: number, x: number, z: number, rate = 1) {
   if (dx * dx + dz * dz < 1e-4) return;
   turnTo(e, facing(dx, dz), rate);
 }
-export function facePlayer(e: number, rate = 1) { turnTo(e, facing(ctx.px - Transform.x[e]!, ctx.pz - Transform.z[e]!), rate); }
+export function facePlayer(e: number, rate = 1) { aim[0] = Math.atan2(ctx.px - Transform.x[e]!, ctx.pz - Transform.z[e]!); aim[1] = rate; turnBody(e); }
 export function turnTo(e: number, rot: number, rate = 1) { aim[0] = rot; aim[1] = rate; turnBody(e); }
 const aim = new Float64Array(2);
 function turnBody(e: number) {
@@ -97,38 +97,39 @@ function turnBody(e: number) {
 }
 export function faceTravel(e: number, rate = 1) {
   const vx = Mind.vx[e]!, vz = Mind.vz[e]!;
-  if (vx * vx + vz * vz > 0.04) turnTo(e, facing(vx, vz), rate);
+  if (vx * vx + vz * vz > 0.04) { aim[0] = Math.atan2(vx, vz); aim[1] = rate; turnBody(e); }
 }
 
 /** Walk, run or stand, with the clip's rate matched to the ground speed so feet do not slide. */
 export function gait(e: number, still: number = Clip.idle) {
   const s = ENEMIES[Brain.kind[e]!]!, v = Math.sqrt(Motion.vx[e]! * Motion.vx[e]! + Motion.vz[e]! * Motion.vz[e]!);
   const moving = Anim.clip[e] === Clip.walk || Anim.clip[e] === Clip.run || Anim.clip[e] === Clip.circle;
-  if (v < (moving ? 0.18 : 0.34)) { play(e, still, 0.85 + Model.seed[e]! * 0.3, 0.22, true); return; }
+  if (v < (moving ? 0.18 : 0.34)) { play(e, still, 1, 0.22, true); Anim.rate[e] = 0.85 + Model.seed[e]! * 0.3; return; }
   const running = s.runClip > s.walkClip * 1.5 && v > (Anim.clip[e] === Clip.run ? s.walkClip * 1.5 : s.walkClip * 2);
-  play(e, running ? Clip.run : Clip.walk, clamp(v / (running ? s.runClip : s.walkClip), 0.4, 2.1), 0.18, true);
+  // The rate is set afterwards: a worked-out number handed to `play` would be boxed for everybody on every step.
+  play(e, running ? Clip.run : Clip.walk, 1, 0.18, true);
+  Anim.rate[e] = clamp(v / (running ? s.runClip : s.walkClip), 0.4, 2.1);
 }
 
-/** The Tallowed do not walk evenly: they fall forward and catch themselves, twice a stride. */
-export function lurch(e: number): number {
-  if (!isTallowed(Brain.kind[e]!)) return 1;
+/** The Tallowed do not walk evenly: they fall forward and catch themselves, twice a stride. Leaves the share of their speed in Mind.gait. */
+export function lurch(e: number) {
+  if (!isTallowed(Brain.kind[e]!)) { Mind.gait[e] = 1; return; }
   const len = clipLength[Model.id[e]!]![Clip.walk]!;
-  return 0.7 + 0.6 * Math.abs(Math.sin((Math.PI * 2 * Anim.time[e]!) / Math.max(0.2, len)));
+  Mind.gait[e] = 0.7 + 0.6 * Math.abs(Math.sin((Math.PI * 2 * Anim.time[e]!) / Math.max(0.2, len)));
 }
 
 /**
- * Heads for a point near the player: straight when the way is clear, along the flow field otherwise.
- * Leaves the unit direction in `heading` and returns the distance still to go.
+ * Heads for the player, or for where she will be `lead` seconds from now: straight when the way is clear, along the flow
+ * field otherwise. Leaves the unit direction in `heading`, and in `heading.left` the distance still to go.
  */
-export const heading = { x: 0, z: 0 };
-export function towards(g: Game, e: number, tx: number, tz: number): number {
-  const x = Transform.x[e]!, z = Transform.z[e]!, dx = tx - x, dz = tz - z, d = Math.sqrt(dx * dx + dz * dz);
+export const heading = { x: 0.5, z: 0.5, left: 0.5 };
+export function towards(g: Game, e: number, lead: number) {
+  const x = Transform.x[e]!, z = Transform.z[e]!, dx = ctx.px + ctx.pvx * lead - x, dz = ctx.pz + ctx.pvz * lead - z, d = Math.sqrt(dx * dx + dz * dz);
   if (!Mind.direct[e]) {
     const w = g.nav.flow(x, z, out);
-    if (w >= 0) { heading.x = out[0]!; heading.z = out[1]!; return Math.max(d, w); }
+    if (w >= 0) { heading.x = out[0]!; heading.z = out[1]!; heading.left = Math.max(d, w); return; }
   }
-  heading.x = d > 1e-4 ? dx / d : 0; heading.z = d > 1e-4 ? dz / d : 0;
-  return d;
+  heading.x = d > 1e-4 ? dx / d : 0; heading.z = d > 1e-4 ? dz / d : 0; heading.left = d;
 }
 
 /** Picks the best way to get away from the player: open floor, not back past them, not too sharp a turn. Result in `heading`. */

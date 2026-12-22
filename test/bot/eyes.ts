@@ -13,6 +13,15 @@ export function onScreen(dx: number, dz: number, wide = 1) {
   const right = (dx - dz) * Math.SQRT1_2, up = -(dx + dz) * Math.SQRT1_2, depth = AWAY * wide + up * Math.cos(DOWN);
   return depth > 7 && Math.abs(up * Math.sin(DOWN)) < depth * TALL && Math.abs(right) < (depth * TALL * 16) / 9;
 }
+/** The same for a body on the floor, with the camera looking 0.9 m above it: a little more of the near floor shows. */
+export function onView(dx: number, dz: number) {
+  const PITCH = (52 * Math.PI) / 180, FAR = 20, HALF = (16 * Math.PI) / 180, UP = 0.9;
+  const across = (dx - dz) * Math.SQRT1_2, near = (dx + dz) * Math.SQRT1_2;
+  // From the camera: forward and up parts of the way to the spot on the floor.
+  const back = Math.cos(PITCH) * FAR - near, down = Math.sin(PITCH) * FAR + UP;
+  const depth = back * Math.cos(PITCH) + down * Math.sin(PITCH), rise = back * Math.sin(PITCH) - down * Math.cos(PITCH);
+  return Math.abs(rise) < depth * Math.tan(HALF) && Math.abs(across) < depth * Math.tan(HALF) * (16 / 9);
+}
 export const viewOf = (g: Game) => (g.level.bossPhase > 0 && g.level.state !== 'dead' ? 1.22 : 1);
 
 /** One shape on the floor. `second` is the cone's half angle, the line's half width or the ring's safe inside. */

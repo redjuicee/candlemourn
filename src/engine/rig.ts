@@ -35,6 +35,22 @@ export function borrow(clips: (BakedClip | undefined)[]): { clips: BakedClip[]; 
   return { clips: out, own };
 }
 
+/**
+ * An index with fewer triangles over the same vertices: corners in the same small box of the bind pose,
+ * on the same bone and facing about the same way, become one. Rough, but nobody sees it from closer
+ * than fifteen metres: it is for shadows and for those who lie on the floor.
+ */
+export function coarser(g: BufferGeometry, cell: number, facing: boolean): Uint16Array | Uint32Array {
+  const p = g.getAttribute('position'), nr = g.getAttribute('normal'), s = g.getAttribute('skin'), index = g.index!, seen = new Map<number, number>(), to = new Uint32Array(p.count), out: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const q = (v: number) => (Math.round(v / cell) + 256) & 511, face = facing ? (nr.getX(i) > 0 ? 1 : 0) + (nr.getY(i) > 0 ? 2 : 0) + (nr.getZ(i) > 0 ? 4 : 0) : 0;
+    const key = ((q(p.getX(i)) * 512 + q(p.getY(i))) * 512 + q(p.getZ(i))) * 512 + s.getX(i) * 8 + face, had = seen.get(key);
+    if (had === undefined) { seen.set(key, i); to[i] = i; } else to[i] = had;
+  }
+  for (let i = 0; i < index.count; i += 3) { const a = to[index.getX(i)]!, b = to[index.getX(i + 1)]!, c = to[index.getX(i + 2)]!; if (a !== b && b !== c && c !== a) out.push(a, b, c); }
+  return p.count > 65535 ? new Uint32Array(out) : new Uint16Array(out);
+}
+
 /** Rows of an affine matrix, 12 floats, as the shader reads them. */
 export function putRows(m: Matrix4, out: Float32Array, o: number) {
   const e = m.elements;

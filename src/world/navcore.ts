@@ -26,7 +26,7 @@ export class NavCore {
   private readonly gateOpen: Uint8Array;
   // Path nodes, 50 cm apart.
   readonly gw: number; readonly gh: number;
-  private readonly cost: Float32Array; private readonly from: Int32Array; private readonly mark: Uint32Array; private run = 0;
+  private readonly cost: Float32Array; private readonly from: Int32Array; private readonly mark: Uint32Array; private readonly aims: Uint32Array; private run = 0;
   private readonly heap: Int32Array; private readonly heapF: Float32Array; private heapN = 0;
   private readonly trail: Int32Array;
   /** Result of `path`: x, z pairs. */
@@ -37,6 +37,8 @@ export class NavCore {
   private readonly bucket = new Int32Array(64);
   private readonly entryNode: Int32Array; private readonly entryNext: Int32Array;
   private readonly tmp = new Float32Array(2);
+  /** Numbers on their way into a big function: handed over like this they are not boxed on the heap. */
+  private readonly ask = new Float64Array(5);
   /** Step cost to each of the eight neighbours of a node and whether it may be stood on at all, for bodies of 0.5 m. */
   private readonly walk: Uint8Array;
 
@@ -47,7 +49,7 @@ export class NavCore {
     const n = this.sw * this.sh, g = this.gw * this.gh;
     this.open = new Float32Array(n); this.field = new Float32Array(n);
     this.opaque = d.opaque.slice();
-    this.cost = new Float32Array(g); this.from = new Int32Array(g); this.mark = new Uint32Array(g);
+    this.cost = new Float32Array(g); this.from = new Int32Array(g); this.mark = new Uint32Array(g); this.aims = new Uint32Array(g);
     this.heap = new Int32Array(g * 4); this.heapF = new Float32Array(g * 4); this.trail = new Int32Array(g);
     this.flow = new Uint16Array(g).fill(UNREACHED); this.entryNode = new Int32Array(g * 8); this.entryNext = new Int32Array(g * 8);
     this.walk = new Uint8Array(g);
@@ -134,7 +136,13 @@ export class NavCore {
   free(x: number, z: number, radius: number) { return this.dist(x, z) >= radius - 0.03; }
 
   resolve(x: number, z: number, radius: number, out: Float32Array): boolean {
-    let moved = false;
+    const q = this.ask;
+    q[0] = x; q[1] = z; q[2] = radius;
+    return this.pushOut(out);
+  }
+  private pushOut(out: Float32Array): boolean {
+    let x = this.ask[0]!, z = this.ask[1]!, moved = false;
+    const radius = this.ask[2]!;
     for (let i = 0; i < 6; i++) {
       const d = this.dist(x, z);
       if (d >= radius - 0.002) break;
@@ -163,6 +171,12 @@ export class NavCore {
   }
   /** Walks along the line, each step as long as the free space allows. */
   lineClear(x0: number, z0: number, x1: number, z1: number, radius: number): boolean {
+    const q = this.ask;
+    q[0] = x0; q[1] = z0; q[2] = x1; q[3] = z1; q[4] = radius;
+    return this.clear();
+  }
+  private clear(): boolean {
+    const q = this.ask, x0 = q[0]!, z0 = q[1]!, x1 = q[2]!, z1 = q[3]!, radius = q[4]!;
     const dx = x1 - x0, dz = z1 - z0, len = Math.sqrt(dx * dx + dz * dz);
     if (len < 1e-5) return this.free(x0, z0, radius);
     const ux = dx / len, uz = dz / len;
@@ -190,7 +204,7 @@ export class NavCore {
   // ---------------------------------------------------------------- paths
 
   private nodeDist(n: number) { const x = n % this.gw, z = (n / this.gw) | 0; return this.field[z * NODE * this.sw + x * NODE]!; }
-  /** The node closest to a point on which the body fits and which it can reach from there; -1 if there is none within 2 m. */
+  /** The node closest to a point on which the body fits; -1 if there is none within 2 m. Whether one can walk there from the point is not asked. */
   private nodeNear(x: number, z: number, radius: number): number {
     const step = NODE / FS, cx = Math.round(x / step), cz = Math.round(z / step);
     let best = -1, far = Infinity;
@@ -207,27 +221,51 @@ export class NavCore {
     return -1;
   }
   /**
+   * Every node near a point that the body can walk straight to from there. The nearest one alone is not enough:
+   * between two props it may be a pocket with no way on. As starts they all go into the heap; as goals any of them
+   * will do. Returns the nearest of them, or by the old rule somewhere close when there is no straight way to any.
+   */
+  private doors(x: number, z: number, radius: number, starts: boolean): number {
+    const step = NODE / FS, cx = Math.round(x / step), cz = Math.round(z / step), { gw, gh, run, cost, from, mark, aims } = this;
+    let best = -1, far = Infinity;
+    // Two rings of nodes; two more only when those had nothing.
+    for (let r = 0; r <= 4 && (r <= 2 || best < 0); r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+      const nx = cx + i, nz = cz + j;
+      if (nx < 0 || nz < 0 || nx >= gw || nz >= gh) continue;
+      const n = nz * gw + nx;
+      if (this.nodeDist(n) < radius - 0.04 || !this.lineClear(x, z, nx * step, nz * step, radius)) continue;
+      const d = Math.sqrt((nx * step - x) ** 2 + (nz * step - z) ** 2);
+      if (d < far) { far = d; best = n; }
+      if (starts) { cost[n] = d / step; from[n] = -1; mark[n] = run; this.push(n, 0); } else aims[n] = run;
+    }
+    if (best >= 0) return best;
+    best = this.nodeNear(x, z, radius);
+    if (best < 0) return best;
+    if (starts) { cost[best] = 0; from[best] = -1; mark[best] = run; this.push(best, 0); } else aims[best] = run;
+    return best;
+  }
+  /**
    * A* and then a tight string: fills `points` and `count`. If the goal cannot be reached, leads to the
    * closest place to it that can.
    */
   path(x0: number, z0: number, x1: number, z1: number, radius: number): number {
     this.count = 0;
-    const { gw, gh, cost, from, mark, tmp } = this, step = NODE / FS;
+    const { gw, gh, cost, from, mark, aims, tmp } = this, step = NODE / FS;
     if (!this.nearestFree(x1, z1, radius, tmp)) return 0;
     x1 = tmp[0]!; z1 = tmp[1]!;
     if (this.lineClear(x0, z0, x1, z1, radius)) return this.point(x1, z1);
-    const start = this.nodeNear(x0, z0, radius), goal = this.nodeNear(x1, z1, radius);
-    if (start < 0 || goal < 0) return 0;
-    const run = (this.run += 2), gx = goal % gw, gz = (goal / gw) | 0, open = run, closed = run + 1, need = radius - 0.04;
+    const run = (this.run += 2);
     this.heapN = 0;
-    cost[start] = 0; from[start] = -1; mark[start] = open;
-    let near = start, nearH = Infinity, found = false;
-    this.push(start, 0);
+    const start = this.doors(x0, z0, radius, true), goal = this.doors(x1, z1, radius, false);
+    if (start < 0 || goal < 0) return 0;
+    const gx = goal % gw, gz = (goal / gw) | 0, open = run, closed = run + 1, need = radius - 0.04;
+    let near = start, nearH = Infinity, last = -1;
     while (this.heapN > 0) {
       const n = this.pop();
       if (mark[n] === closed) continue;
       mark[n] = closed;
-      if (n === goal) { found = true; break; }
+      if (aims[n] === run) { last = n; break; }
       const nx = n % gw, nz = (n / gw) | 0, c = cost[n]!;
       for (let k = 0; k < 8; k++) {
         const x = nx + DX[k]!, z = nz + DZ[k]!;
@@ -247,8 +285,8 @@ export class NavCore {
     }
     // Back along the trail, then pull it tight from the start.
     let len = 0;
-    for (let n = found ? goal : near; n >= 0 && len < this.trail.length; n = from[n]!) this.trail[len++] = n;
-    let px = x0, pz = z0, i = len - 1;
+    for (let n = last >= 0 ? last : near; n >= 0 && len < this.trail.length; n = from[n]!) this.trail[len++] = n;
+    let px = x0, pz = z0, i = len;
     while (i > 0 && this.count < MAX_POINTS - 2) {
       let j = i;
       // The furthest node in a straight walk. Look ahead in growing strides, then close in.
@@ -260,7 +298,7 @@ export class NavCore {
       px = (this.trail[i]! % gw) * step; pz = ((this.trail[i]! / gw) | 0) * step;
       this.point(px, pz);
     }
-    if (found) {
+    if (last >= 0) {
       // The last corner may see the goal itself; then the node before it is a detour.
       if (this.count > 1 && this.lineClear(this.points[this.count * 2 - 4]!, this.points[this.count * 2 - 3]!, x1, z1, radius)) this.count--;
       this.point(x1, z1);
@@ -289,10 +327,22 @@ export class NavCore {
   flood(x: number, z: number): void {
     const { gw, gh, flow, walk, bucket, entryNode, entryNext } = this;
     flow.fill(UNREACHED); bucket.fill(-1);
-    const goal = this.nodeNear(x, z, 0.45);
-    if (goal < 0) return;
-    let used = 0, waiting = 1;
-    flow[goal] = 0; entryNode[0] = goal; entryNext[0] = -1; bucket[0] = 0; used = 1;
+    // Starts from every node beside the goal that can be walked to from it, so that a pocket between two props does not cut it off.
+    const step = NODE / FS, cx = Math.round(x / step), cz = Math.round(z / step);
+    let used = 0, waiting = 0;
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+      const nx = cx + i, nz = cz + j;
+      if (nx < 0 || nz < 0 || nx >= gw || nz >= gh) continue;
+      const n = nz * gw + nx;
+      if (!walk[n] || !this.lineClear(x, z, nx * step, nz * step, 0.42)) continue;
+      const v = Math.round(Math.sqrt((nx * step - x) ** 2 + (nz * step - z) ** 2) * UNITS);
+      flow[n] = v; entryNode[used] = n; entryNext[used] = bucket[v]!; bucket[v] = used++; waiting++;
+    }
+    if (used === 0) {
+      const goal = this.nodeNear(x, z, 0.45);
+      if (goal < 0) return;
+      flow[goal] = 0; entryNode[0] = goal; entryNext[0] = -1; bucket[0] = 0; used = waiting = 1;
+    }
     const cap = entryNode.length;
     for (let d = 0; waiting > 0 && d < UNREACHED - 64; d++) {
       const b = d & 63;
@@ -311,7 +361,6 @@ export class NavCore {
         }
       }
     }
-    void gh;
   }
   /** Reads `flow` at a point: writes the unit direction, returns the distance in metres or -1. */
   follow(x: number, z: number, out: Float32Array): number {

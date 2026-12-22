@@ -1,7 +1,7 @@
 // Finds code that allocates memory in anything the simulation step or the frame can reach.
 import { bare, code, excused, importsOf, list, parse, resolveImport, walk } from './source.mjs';
 
-const METHODS = new Set(['map', 'filter', 'flatMap', 'flat', 'slice', 'concat', 'splice', 'split', 'join', 'toFixed', 'toString', 'toLocaleString', 'padStart', 'padEnd', 'repeat', 'replace', 'replaceAll', 'substring', 'toUpperCase', 'toLowerCase', 'subarray', 'entries', 'keys', 'values', 'clone', 'toArray', 'reduce', 'forEach', 'some', 'every', 'find', 'findIndex', 'sort', 'bind', 'match', 'getBoundingClientRect', 'getEntriesByType', 'querySelector', 'querySelectorAll', 'createElement', 'trim']);
+const METHODS = new Set(['query', 'map', 'filter', 'flatMap', 'flat', 'slice', 'concat', 'splice', 'split', 'join', 'toFixed', 'toString', 'toLocaleString', 'padStart', 'padEnd', 'repeat', 'replace', 'replaceAll', 'substring', 'toUpperCase', 'toLowerCase', 'subarray', 'entries', 'keys', 'values', 'clone', 'toArray', 'reduce', 'forEach', 'some', 'every', 'find', 'findIndex', 'sort', 'bind', 'match', 'getBoundingClientRect', 'getEntriesByType', 'querySelector', 'querySelectorAll', 'createElement', 'trim']);
 /** Array helpers that only cost anything through the function handed to them, which is reported by itself. */
 const ONLY_CALLBACK = new Set(['forEach', 'some', 'every', 'find', 'findIndex', 'reduce', 'sort']);
 const STATIC = new Set(['Object.keys', 'Object.values', 'Object.entries', 'Object.assign', 'Object.fromEntries', 'Array.from', 'Array.of', 'JSON.stringify', 'JSON.parse', 'String.fromCharCode']);
@@ -12,8 +12,8 @@ const LOOPS = new Set(['requestAnimationFrame', 'setAnimationLoop']);
 const isFn = (n) => n && FN.has(n.type);
 const keyName = (k) => (k.type === 'Identifier' || k.type === 'PrivateIdentifier' ? k.name : k.type === 'Literal' ? String(k.value) : null);
 
-/** Code that runs while loading or when a run starts again. It may allocate, whoever calls it. */
-const SETUP = new Set(['constructor', 'init', 'reset', 'load', 'warm']);
+/** Code that runs while loading or when a run starts again. It may allocate, whoever calls it. `query` is here because each call of it is reported where it is made. */
+const SETUP = new Set(['constructor', 'init', 'reset', 'load', 'query']);
 /** Methods of arrays, maps, elements and so on. On an object of unknown type these are taken for the built-in ones. */
 const BUILTIN = new Set([...METHODS, 'get', 'set', 'has', 'add', 'delete', 'clear', 'push', 'pop', 'shift', 'fill', 'copy', 'indexOf', 'includes', 'at', 'next', 'append', 'remove', 'prepend', 'after', 'close', 'open', 'start', 'stop', 'play', 'pause', 'connect', 'disconnect', 'then', 'catch', 'toggle', 'contains', 'focus', 'click', 'call', 'apply', 'log', 'warn', 'error', 'save', 'restore', 'scale', 'rotate', 'translate', 'stroke', 'draw', 'render', 'test', 'exec', 'addEventListener', 'dispatchEvent', 'scroll', 'animate', 'cancel', 'min', 'max', 'sub', 'mul', 'div', 'dot', 'length', 'setAttribute', 'update', 'random']);
 

@@ -118,7 +118,7 @@ test('textures: array textures of 8 layers with a full mip chain', (t) => {
     const k = ktx2(f), name = path.basename(f, '.ktx2'); gpu += k.gpuBytes;
     t.diagnostic(`${name}: ${k.width}x${k.height}, ${k.layers} layers, ${k.levels} mips, about ${(k.gpuBytes / MB).toFixed(1)} MB on the graphics card`);
     if (k.levels < Math.log2(Math.max(k.width, k.height)) + 1) bad.push(`${name} has ${k.levels} mip levels, so it will shimmer and read slowly`);
-    if (['albedo', 'normal', 'orm'].includes(name) && (k.layers !== 8 || k.width !== 1024 || k.height !== 1024)) bad.push(`${name} is ${k.width}x${k.height} with ${k.layers} layers, not 1024x1024 with 8`);
+    if (['albedo', 'normal', 'orm'].includes(name) && (k.layers !== 8 || k.width !== 512 || k.height !== 512)) bad.push(`${name} is ${k.width}x${k.height} with ${k.layers} layers, not 512x512 with 8`);
     if (k.width % 4 || k.height % 4) bad.push(`${name} is not a multiple of 4 wide and high, which block compression needs`);
   }
   // The other 750 MB of the 1 GB budget belong to render targets, shadow maps and geometry.

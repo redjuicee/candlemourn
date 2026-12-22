@@ -38,7 +38,8 @@ test('his moments are named in the order the words are written', () => { assert.
 test('somebody who dodges beats him in about a minute and a half', () => {
   let sum = 0; const out: string[] = [];
   for (let seed = 1; seed <= 6; seed++) {
-    const { a, log } = fight(seed, { dps: 50, reaction: 0.3 });
+    // What the test players of test/bot do to him with the whole game behind them when nothing keeps them off.
+    const { a, log } = fight(seed, { dps: 90, reaction: 0.3 });
     assert.equal(a.g.level.state, 'naming', `seed ${seed} after ${log.time.toFixed(0)} s, phase ${a.g.level.bossPhase}`);
     assert.deepEqual(log.phases, [1, 2, 3]); assert.ok(log.out >= 4 && log.relit >= 4);
     for (const m of [Moment.Enter, Moment.Phase2, Moment.LampRelit, Moment.Summon, Moment.Phase3, Moment.Ask, Moment.Named]) assert.ok(log.says.has(m), `said ${OSMER_MOMENTS[m]}`);

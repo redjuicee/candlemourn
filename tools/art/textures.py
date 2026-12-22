@@ -567,6 +567,28 @@ def save(name):
     print(f'{i} {name}: albedo {c.mean():.3f} ({np.percentile(c, 2):.3f}..{np.percentile(c, 98):.3f})  rough {np.percentile(r, 5):.2f}..{np.percentile(r, 95):.2f}  height {(h.max() - h.min()) * 1000:.0f} mm', flush=True)
 
 
+# What the game ships. Painted at 1024 for 2 m, but the camera never comes nearer than about 280 pixels to
+# the metre (closest zoom, largest internal picture), so the finest level was downloaded and never read.
+SHIP = 512
+
+
+def shipped(kind, i):
+    """One layer at the size the game uses: averaged as light, as directions or as plain numbers."""
+    a = np.asarray(Image.open(f'{OUT}/{kind}_{i}.png').convert('RGB'), np.float32) / 255
+    if kind == 'albedo':
+        a = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
+    k = N // SHIP
+    a = a.reshape(SHIP, k, SHIP, k, 3).mean((1, 3))
+    if kind == 'albedo':
+        a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.maximum(a, 1e-6) ** (1 / 2.4) - 0.055)
+    elif kind == 'normal':
+        d = a * 2 - 1
+        a = d / np.maximum(np.linalg.norm(d, axis=-1, keepdims=True), 1e-6) * 0.5 + 0.5
+    dst = f'{OUT}/ship_{kind}_{i}.png'
+    Image.fromarray(np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8)).save(dst)
+    return dst
+
+
 def encode():
     os.makedirs(TEX, exist_ok=True)
     common = ['-ktx2', '-tex_type', '2darray', '-mipmap', '-mip_filter', 'kaiser']
@@ -576,7 +598,7 @@ def encode():
         'orm': ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '1.5', '-uastc_rdo_m', '-linear', '-mip_linear'],
     }
     for k, opt in jobs.items():
-        files = [f'{OUT}/{k}_{i}.png' for i in range(len(LAYERS))]
+        files = [shipped(k, i) for i in range(len(LAYERS))]
         dst = os.path.abspath(f'{TEX}/{k}.ktx2')
         p = subprocess.run([BASISU, *common, *opt, '-output_file', dst, *files], capture_output=True, text=True)
         if p.returncode or not os.path.exists(dst):

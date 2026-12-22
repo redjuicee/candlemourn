@@ -492,12 +492,13 @@ class Generator {
     this.pack(f, room, 0, bay(wrong), { t: 8, h: 3, b: 1 });
     this.pack(f, room, h - 2.4, -4, { h: 3 }, { minLamps: 1 });
     this.pack(f, room, -h + 2.4, bay(wrong) - 6, { t: 5, c: 1 }, { minLamps: 1 });
-    // When the lamp is lit they all turn round, and get up out of the floor the length of the nave. Sixty of them.
+    // When the lamp is lit they all turn round, and get up out of the floor the length of the nave. Eighty-five if it is
+    // the last lamp, forty-seven if it is the first: she finishes some before the rest arrive, so that is about sixty in the picture at once.
     const spots: [number, number][] = [];
     for (let z = -L + 7; z < Math.min(-3, -L + 27); z += 1.8) for (const x of [-9.4, -7.8, -4.8, -3, -1.1, 1.1, 3, 4.8, 7.9, 9.5]) spots.push([x, z]);
     const cx = 0, cz = -L + 12;
     spots.sort((p, q) => Math.hypot(p[0] - cx, p[1] - cz) - Math.hypot(q[0] - cx, q[1] - cz) || p[0] - q[0]);
-    this.pack(f, room, cx, cz, { t: 44, h: 8, c: 6, b: 3 }, { wave: lamp, pose: 'lying' }, spots);
+    this.pack(f, room, cx, cz, { t: 68, h: 8, c: 6, b: 3 }, { wave: lamp, pose: 'lying' }, spots);
   }
 
   // ---------------------------------------------------------------- 6 and 7. The Ninth Stair, the Keeping

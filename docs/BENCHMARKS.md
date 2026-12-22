@@ -6,7 +6,7 @@
 
 Open the public page with `?bench=heavy` (high tier) or `?bench=all` (low, medium, high in turn, about two minutes). Make the window full screen (F11), plug the laptop in, close other tabs, leave it alone, press **Copy result**.
 
-It plays the same fight every time: 60 of the dead around the Mourner, a new one for each that falls, every skill fired from a script. Five seconds to settle, thirty measured. The inside of the picture is always drawn at the pixels of 1920x1080 (1280x720 on low), whatever the window; dynamic resolution then lowers that as in play, and the result says how far.
+It plays the same fight every time: 76 of the dead around the Mourner, a new one for each that falls, all seven skills fired from a script, the Censer held down as a player holds it. Of those 76, about 62 stand inside the picture: the contract speaks of 60 on the screen. Interface and sound run as they do for a player. Five seconds to settle, thirty measured. The inside of the picture is always drawn at the pixels of 1920x1080 (1152x648 on low), whatever the window; dynamic resolution then lowers that as in play, and the result says how far.
 
 | Judged | Limit | How |
 | --- | --- | --- |
@@ -14,8 +14,12 @@ It plays the same fight every time: 60 of the dead around the Mourner, a new one
 | Frames shown on time | 95% | intervals under 17.7 ms: 16.7 and the wobble of a page's clock |
 | Worst | none over 33 ms | every interval. On a 60 Hz screen one missed refresh is 33.3 ms and breaks it |
 | Draw calls, triangles, GPU memory | under 300, 1.5 M, 1 GB | highest frame; memory is three.js's own count |
+| Living enemies | 60 | on average over the test |
+| Enemies in the picture | 60 | on average; the fewest is shown beside it |
 
-"Not a valid measurement" is neither a pass nor a fail: software rendering, a hidden tab, a screen under 60 Hz, not about 60 enemies, or fewer than six kinds of skill. **A pass on a faster card proves nothing about the target**, an RTX 3060 laptop, and the result says so. Rules: `src/engine/verdict.ts`, tested in `test/perf/verdict.test.ts`.
+A pass that needed fewer pixels says so in its first line: PASSED, BUT ONLY AT A REDUCED RENDER SCALE.
+
+"Not a valid measurement" is neither a pass nor a fail: software rendering, a hidden tab, a screen under 60 Hz, or fewer than all seven skills. **A pass on a faster card proves nothing about the target**, an RTX 3060 laptop, and the result says so. Rules: `src/engine/verdict.ts`, tested in `test/perf/verdict.test.ts`.
 
 ## On a development machine
 
@@ -27,11 +31,16 @@ node bench/warm.mjs                  # a whole run; fails if a pipeline, texture
 node bench/sweep.mjs --seeds 1,2     # 60 enemies in every room; fails if one breaks a budget
 node bench/load.mjs --mbps 50        # download size, first paint, time until the game can start
 node bench/strict.mjs                # undefined shader maths, must be 0
+node bench/passes.mjs --tier low     # what each pass of a picture costs, against the others
+node bench/rough.mjs                 # missing files, a dead line, odd windows and scalings, a lost graphics card
 node bench/smoke.mjs                 # real mouse input and a resize
+DIST=/tmp/dbg node bench/alloc.mjs playOnly 600   # who allocates (or drawOnly 200); build with --minify false --outDir /tmp/dbg; FROM=name shows its callers
+node bench/tris.mjs                  # what 40 s of the heavy fight draws in a wide window, the fallen included
+node bench/strip.mjs /tmp/x/hit --n 12 --every 0.03   # a strip of pictures from one run, for looking at motion
 DIST=/tmp/dbg node bench/alloc.mjs presentOnly 600   # who allocates; build with --minify false --outDir /tmp/dbg
 ```
 
-Without `CHROME` the browser draws on the processor and frame times are neither valid nor judged. `run.mjs` also fails above 16 KB of garbage a frame from our own code. In the game: F3 or `?debug`. URL options: `tier`, `seed`, `scene=arena`, `webgl`, `scale=0.6` (fixed render scale), `bench`, `still`.
+With `CHROME` the timed run has the young heap every player has, so pauses for collecting garbage count; garbage is then counted in a second browser with a large one. Without `CHROME` the browser draws on the processor and frame times are neither valid nor judged. `run.mjs` also fails above 16 KB of garbage a frame from our own code. In the game: F3 or `?debug`. URL options: `tier`, `seed`, `scene=arena`, `webgl`, `scale=0.6` (fixed render scale), `bench`, `still`.
 
 ## Dynamic resolution
 
@@ -39,11 +48,69 @@ Steers to 12.5 ms of GPU time. An answer from the GPU comes frames late, so each
 
 Not known: laptops lower the graphics card's clock when it has little to do, which makes GPU times look long. Dynamic resolution may then draw smaller than it has to. Look at the scale in the first real result.
 
+## What each tier draws
+
+All switches are in `src/engine/quality.ts`; nothing else decides what a tier costs.
+
+| | low | medium | high |
+| --- | --- | --- | --- |
+| Largest inside, lowest scale | 1152x648, 55% | 1920x1080, 55% | 2560x1440, 50% |
+| Light on stone and bodies | Lambert and one Blinn-Phong highlight | full model (GGX) | full model |
+| Flames and torches for each pixel | 3 | 6 | 8 |
+| Lights whose shadows follow bodies | 1 | 3 | 6 |
+| Moon shadow | 1 map of 1024, 1 sample | 1 of 2048, 5 samples | 2 of 2048, 5 samples |
+| Triangles of models | 40% in the picture and in shadows | all, 40% in shadows | all, 40% in shadows |
+| Second normal map on stone | no | yes | yes |
+| Ambient occlusion | none | half size, 9 samples | half size, 9 samples |
+| Haze | quarter size, 5 steps, moon only | quarter size, 10 steps, 3 flames | half size, 12 steps, 4 flames |
+| Effects | three quarters of the size, half the particles | three quarters, 80% | full, all |
+| Bloom | 3 levels from a quarter of the size | 5 from half | 6 from half |
+| Last pass | FXAA | FXAA and sharpening | FXAA and sharpening |
+
+`bench/passes.mjs` on the software renderer, processor milliseconds a pass in the 60-enemy arena. They are no graphics card's times, only shares: vertex work and texture reads weigh far more here than on a card.
+
+| | low before | low | medium | high |
+| --- | --- | --- | --- | --- |
+| Scene and its shadows | 4144 | 2088 | 8750 | 10388 |
+| Effects | 170 | 233 | 345 | 415 |
+| Ambient occlusion | 0 | 0 | 558 | 500 |
+| Haze | 60 | 55 | 610 | 3395 |
+| Combine, bloom, grade | 576 | 323 | 1420 | 1330 |
+| Upscale | 394 | 330 | 463 | 448 |
+| All | 5344 | 3028 | 12145 | 16475 |
+
+Low was 32% of high and is 18% now. "Before" had 725,000 triangles in this picture and has 230,000. Whether that is enough for integrated graphics is **not measured**. If high has to give something up, haze at half size is the first candidate: a fifth of its picture.
+
 ## Tier selection
 
 The first start times a fixed shader (`gpuProbe`). The lines, 1.5 ms for high and 2.7 ms for medium, are **worked out from the shader's instruction count and not calibrated on real cards yet**; the sum is in `src/engine/quality.ts`. A tier that is late for ten seconds at its lowest render scale is remembered as too much for that card, and the next start takes the one below. To calibrate: put the probe's time (`__cm.probe` in the console, without `tier` in the address) beside a `?bench=all` result.
 
 ## Log
+
+### 22 Dec 2026, third round
+
+**Software renderer, no graphics card: the frame rate is still not measured.** The same machine, shared with other work. The heavy fight is heavier than before: 76 alive, about 62 in the picture, all seven skills, with interface and sound.
+
+| | low | medium | high | high, WebGL 2 |
+| --- | --- | --- | --- | --- |
+| Draw calls | 68 | 74 | 91 | 91 |
+| Triangles, all passes | 0.43 M | 0.73 M | 0.80 M | 0.74 M |
+| Enemies in the picture, average and fewest | 60.5, 41 | 64.1, 47 | 63.9, 47 | 63.8, 50 |
+| Main thread: step / step and present / handing over the draw | 0.15 / 0.74 / 2.9 ms | 0.18 / 0.76 / 3.5 ms | 0.17 / 1.31 / 3.6 ms | 0.20 / 1.28 / 2.2 ms |
+| Garbage a frame, ours (limit 16 KB) | 15.0 KB | **17.3 KB** | **18.0 KB** | **17.5 KB** |
+| Garbage a frame, three.js | 46 KB | 52 KB | 54 KB | 42 KB |
+| Verdict | budgets passed | **fails on garbage** | **fails on garbage** | **fails on garbage** |
+
+- Garbage of our own was 24 to 25 KB without interface and sound. What is left is fractions passed between functions, mostly in the effects: `burn` 2.1 KB, `showZones` 1.6, `spawn` 1.3, `burst` 1.2, `showLoot` and `chips` 1.0 each, and 5.5 KB in a step.
+- Garbage of three.js: the 107 to 246 KB of earlier tables were counted before the compiler had settled. Counted the same way during this round, 71 KB became 42 (high, WebGL 2) and 62 became 46 (low, WebGPU): our lights are now hashed once and not in each of 27 render calls, and the scene is no longer sorted. The rest is a few hundred bytes of descriptors and keys for each render call, and only fewer passes would lower it.
+- WebGL 2 never waited for the card at startup, so every card was called fast: 0.4 ms where the same renderer needs 141. It waits now, and both backends pick the same tier (141 and 161 ms, low).
+- Warm-up: still 0 pipelines, 0 shaders, 0 textures and 0 targets after loading, over 7717 steps, on WebGPU (high) and WebGL 2 (low). `bench/strict.mjs`: 0 bad pixels on low and high.
+- The heaviest room of seed 1 with 60 enemies: 89 draw calls, 0.45 M triangles on high.
+- Download: 8.7 MB in 22 files, was 17.7. The stone textures are shipped at 512 pixels for 2 m; the closest camera sees about 280 pixels to the metre, so the finest level was never read. Playable after 6.1 s at 50 Mbit/s and 10.6 s at 10 on this machine.
+- `bench/rough.mjs` passes, windows of 1680x480, 420x800, 1920x1080 at 50% and 480x270 at 200% among them (the last two narrow ones on WebGPU only).
+### 22 Dec 2026, shadows only where the moon falls
+
+Counted, not timed: `bench/tris.mjs`, high tier, 2:1 window, 40 seconds of the heavy fight with 60 alive and the fallen. Before: 2.08 M triangles, 105 draw calls (what QA measured on a real card). Now: 0.85 M and 90; medium 0.71 M and 73. Shadows are drawn only for what can stand between a hole in the vault and its pool of light, with a quarter of the triangles; the fallen have none, use a coarser mesh, and at most 44 are drawn. The living always come first. Our own garbage while presenting went from 18 to 6 KB a frame.
 
 ### 22 Dec 2026, everything joined
 

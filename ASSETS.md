@@ -20,4 +20,4 @@ Everything you see and hear in Candlemourn was made for this project. The art co
 | --- | --- | --- |
 | `public/basis/basis_transcoder.js`, `basis_transcoder.wasm` | Basis Universal transcoder by Binomial LLC, unchanged, from the three.js 0.188.0 package | Apache 2.0, text in `public/basis/LICENSE-Apache-2.0.txt` |
 
-Code dependency in the build: three.js 0.188.0, MIT licence, copyright three.js authors.
+Code dependencies in the build: three.js 0.188.0, MIT licence, copyright three.js authors; the simplifier of meshoptimizer 1.3.0, MIT licence, copyright Arseny Kapoulkine.

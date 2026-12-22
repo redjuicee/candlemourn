@@ -99,11 +99,12 @@ export class Pipeline {
     this.depth.minFilter = this.depth.magFilter = NearestFilter;
     const buf = (share: number, o = {}) => { const b = new Buf(share, o); this.all.push(b); return b; };
     this.sceneBuf = buf(1, { depthBuffer: true, depthTexture: this.depth });
-    this.ao = buf(0.5, { format: RGFormat }); this.aoBlur = buf(0.5, { format: RGFormat });
+    const half = quality.ao ? 0.5 : 0; // a tier without it keeps two pixels
+    this.ao = buf(half, { format: RGFormat }); this.aoBlur = buf(half, { format: RGFormat });
     this.fog = buf(quality.fogScale); this.fogBlurA = buf(quality.fogScale); this.fogBlurB = buf(quality.fogScale);
     this.fxBuf = buf(quality.fxScale);
     this.hdr = buf(1);
-    for (let i = 0; i < quality.bloomLevels; i++) { this.down.push(buf(0.5 ** (i + 1))); if (i < quality.bloomLevels - 1) this.up.push(buf(0.5 ** (i + 1))); }
+    for (let i = 0; i < quality.bloomLevels; i++) { const share = quality.bloomFrom * 0.5 ** i; this.down.push(buf(share)); if (i < quality.bloomLevels - 1) this.up.push(buf(share)); }
     this.ldr = buf(1, { type: UnsignedByteType });
 
     if (quality.ao) {
@@ -135,7 +136,11 @@ export class Pipeline {
     this.camPos.value.setFromMatrixPosition(camera.matrixWorld);
     this.projScale.value = camera.projectionMatrix.elements[5]! * 0.5;
     r.setRenderTarget(this.sceneBuf.rt);
+    // Everything here is one draw for many copies all over the picture, so there is no order by distance to find.
+    // They stand in the scene as they should be drawn: bodies, walls, and last the floor, most of which is hidden by then.
+    r.sortObjects = false;
     r.render(scene, camera);
+    r.sortObjects = true;
     r.setRenderTarget(this.fxBuf.rt);
     r.render(fxScene, camera);
     for (let i = 0; i < this.passes.length; i++) {
@@ -161,6 +166,8 @@ export class Pipeline {
    */
   /** For effects: metres along the camera's axis to the opaque surface behind the current fragment. */
   sceneDistance(): N { return Fn(() => this.viewPos((screenCoordinate as N).xy.div(this.fxBuf.px)).z.negate())(); }
+  /** For effects: 0 where the picture shows the Mourner, 1 everywhere else. Characters write it into the scene's unused alpha. */
+  notHero(): N { return Fn(() => this.sceneBuf.at((screenCoordinate as N).xy.div(this.fxBuf.px)).a)(); }
   softDepth(distance: number | N, viewZ: N = positionView.z): N {
     return Fn(() => {
       const p: N = (screenCoordinate as N).xy.div(this.fxBuf.px);
@@ -342,7 +349,7 @@ export class Pipeline {
       const sw: N = this.ldr.at(p.add(px.mul(vec2(-0.5, 0.5)))).a, se: N = this.ldr.at(p.add(px.mul(vec2(0.5, 0.5)))).a;
       const lo: N = min(mid.a, min(min(nw, ne), min(sw, se))).toVar(), hi: N = max(mid.a, max(max(nw, ne), max(sw, se))).toVar();
       const out: N = mid.rgb.toVar();
-      If(hi.sub(lo).greaterThan(max(hi.mul(0.125), 0.025)), () => {
+      const edge: N = If(hi.sub(lo).greaterThan(max(hi.mul(0.125), 0.025)), () => {
         const d: N = vec2(sw.add(se).sub(nw.add(ne)), nw.add(sw).sub(ne.add(se))).toVar();
         const reduce: N = max(nw.add(ne).add(sw).add(se).mul(0.03125), 0.0078125);
         const k: N = float(1).div(min(abs(d.x), abs(d.y)).add(reduce));
@@ -350,7 +357,8 @@ export class Pipeline {
         const a: N = this.ldr.at(p.add(d.mul(-1 / 6))).add(this.ldr.at(p.add(d.mul(1 / 6)))).mul(0.5).toVar();
         const b: N = a.mul(0.5).add(this.ldr.at(p.add(d.mul(-0.5))).add(this.ldr.at(p.add(d.mul(0.5)))).mul(0.25)).toVar();
         out.assign(select(b.a.lessThan(lo).or(b.a.greaterThan(hi)), a.rgb, b.rgb));
-      }).Else(() => {
+      });
+      if (this.quality.sharpen) edge.Else(() => {
         const around: N = this.ldr.at(p.add(px.mul(vec2(0, -1)))).rgb.add(this.ldr.at(p.add(px.mul(vec2(0, 1)))).rgb).add(this.ldr.at(p.add(px.mul(vec2(-1, 0)))).rgb).add(this.ldr.at(p.add(px.mul(vec2(1, 0)))).rgb).mul(0.25);
         out.assign(saturate(mid.rgb.add(mid.rgb.sub(around).mul(0.28))));
       });

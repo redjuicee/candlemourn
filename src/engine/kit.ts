@@ -1,15 +1,17 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Matrix4, Mesh, Vector3, type Object3D } from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { ForPlayer, arrive } from './arrive.ts';
+import { lighten } from './cheap.ts';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export interface KitPiece { geometry: BufferGeometry; /** wick positions, x y z each */ flames: number[]; triangles: number }
 const [SLAB, BRICK, TRIM, ROUGH, WAX, IRON, WOOD, BONE] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
 /** Reads kit.glb. Pieces it lacks (or all of them, when the file is missing) become plain boxes of about the right size. */
-export async function loadKit(): Promise<(name: string) => KitPiece> {
+export async function loadKit(light: boolean): Promise<(name: string) => KitPiece> {
   const pieces = new Map<string, KitPiece>();
   try {
-    const res = await fetch('./assets/kit.glb'), buf = res.ok ? await res.arrayBuffer() : null;
+    const buf = await arrive('./assets/kit.glb');
     if (buf && buf.byteLength > 20 && new DataView(buf).getUint32(0, true) === 0x46546c67) {
       const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf, '');
       scene.updateMatrixWorld(true);
@@ -34,8 +36,9 @@ export async function loadKit(): Promise<(name: string) => KitPiece> {
         holder.traverse((c) => { if (/^flame/i.test(c.name)) { c.getWorldPosition(v); if (owner !== m) v.sub(root); flames.push(v.x, v.y, v.z); } });
         pieces.set(owner.name, { geometry: g, flames, triangles: (g.index?.count ?? n) / 3 });
       });
+      await Promise.all([...pieces.values()].map((p) => lighten(p.geometry, light)));
     }
-  } catch (e) { console.warn('kit.glb could not be read, using boxes', e); }
+  } catch (e) { if (e instanceof ForPlayer) throw e; console.warn('kit.glb could not be read, using boxes', e); }
   return (name) => { let p = pieces.get(name); if (!p) { p = fallback(name); pieces.set(name, p); } return p; };
 }
 

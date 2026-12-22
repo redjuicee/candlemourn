@@ -1,7 +1,7 @@
 import { Ev } from '../../core/events.ts';
 import { angleDelta, clamp, TAU, turn } from '../../core/math.ts';
 import { play } from '../anim.ts';
-import { Anim, Brain, Fighter, Health, Model, Motion, Transform } from '../components.ts';
+import { Anim, Brain, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { spawnFighter } from '../damage.ts';
 import { Moment, OSMER_LAMPS as LAMPS, OSMER_MOVES as MV, OSMER_STATS as ST, OSMER_VOICE as VOICE } from '../data/enemies.ts';
 import type { Game, System } from '../game.ts';
@@ -38,6 +38,8 @@ const B = {
 };
 const helpers = new Int32Array(24);
 const wasLit = new Uint8Array(8);
+/** Those who come to hear the name. They have nobody to fight any more, and at the end they sit down. */
+const company = new Int32Array(14);
 const spot = new Float32Array(2);
 let finishAsked = false;
 
@@ -53,7 +55,7 @@ export function spawnOsmer(g: Game, x: number, z: number): number {
   B.e = e; B.cx = cx; B.cz = cz; B.homeX = x; B.homeZ = z; B.homeRot = rot;
   Fighter.level[e] = ST.level; Fighter.poise[e] = Fighter.poiseLeft[e] = 1e6;
   g.level.boss = g.world.ref(e);
-  helpers.fill(0);
+  helpers.fill(0); company.fill(0);
   settle(g);
   return e;
 }
@@ -62,6 +64,7 @@ function settle(g: Game) {
   const e = B.e;
   B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.pullUntil = 0; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.summonAt = Infinity; B.darkAt = 0; B.lit = 4;
   Health.hp[e] = Health.max[e]!; Health.armor[e] = ST.armor; Health.invuln[e] = 0;
+  Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
   Model.flame[e] = 0; Model.glow[e] = 0;
   g.level.bossPhase = 0;
   play(e, Clip.idle, 0.8, 0.4, true);
@@ -90,7 +93,9 @@ function think(g: Game, e: number, dt: number) {
   if (B.mode === M.Naming || B.mode === M.Over) { naming(g, e, dt); return; }
   // Damage never finishes him; it only brings him to the end (see die() in game/damage.ts).
   if (Health.hp[e]! <= 1 && Health.invuln[e] === Infinity) {
-    if (B.phase >= 3) { startNaming(g, e); return; }
+    // Unless she has just got up at her lamp, in the step before he starts again: nobody would be here to say the name.
+    const gone = B.mode === M.Alone && !g.ps.dead && p >= 0 && (Transform.x[p]! - Transform.x[e]!) ** 2 + (Transform.z[p]! - Transform.z[e]!) ** 2 > (ST.wake + 2) ** 2;
+    if (B.phase >= 3 && !gone) { startNaming(g, e); return; }
     Health.invuln[e] = 0;
   }
   if (p < 0) return;
@@ -98,7 +103,10 @@ function think(g: Game, e: number, dt: number) {
 
   if (B.mode === M.Wait) {
     hold(e, dt);
-    if (!g.ps.dead && ((d < ST.wake && g.nav.sight(x, z, px, pz)) || Health.hp[e]! < Health.max[e]!)) begin(g, e);
+    // A candle she left beside him last time must not start the fight while she is at the other end of the abbey.
+    const hurt = Health.hp[e]! < Health.max[e]!;
+    if (!g.ps.dead && (d < ST.wake || (hurt && d < ST.lost)) && g.nav.sight(x, z, px, pz)) begin(g, e);
+    else if (hurt) Health.hp[e] = Health.max[e]!;
     return;
   }
   if (g.ps.dead || B.mode === M.Alone) { alone(g, e, dt, d); return; }
@@ -455,10 +463,24 @@ function startNaming(g: Game, e: number) {
   play(e, Clip.kneel, 1, 0.25, false, true);
   emit(g, Ev.BossDead, e, 0);
   say(g, Moment.Named, true);
+  gather(g);
   finishAsked = false;
 }
 
+/** The rows come up out of the wax round the edge of the hall and look at him. */
+function gather(g: Game) {
+  for (let i = 0; i < company.length; i++) {
+    company[i] = 0;
+    const a = (i / company.length) * TAU + 0.3, r = 5.6 + (i % 3) * 1.7;
+    if (!g.nav.nearestFree(B.cx + Math.sin(a) * r, B.cz + Math.cos(a) * r, 0.5, spot)) continue;
+    const e = spawnEnemy(g, i % 3 === 2 ? ModelId.TallowedB : ModelId.TallowedA, spot[0]!, spot[1]!, a + Math.PI, -1, 'idle', 1);
+    if (e < 0) return;
+    Model.dissolve[e] = 1; company[i] = g.world.ref(e);
+  }
+}
+
 function naming(g: Game, e: number, dt: number) {
+  for (let i = 0; i < company.length; i++) { const c = g.world.deref(company[i]!); if (c >= 0 && g.time > B.endAt - ST.thanks + 1.5 + i * 0.4) Model.dissolve[c] = Math.max(0, Model.dissolve[c]! - dt / 1.6); }
   hold(e, dt);
   Model.glow[e] = Model.glow[e]! * Math.max(0, 1 - dt * 2);
   if (B.mode === M.Over) { Model.flame[e] = Math.max(0, Model.flame[e]! - dt * 1.2); return; }

@@ -3,33 +3,38 @@ import { UiSound } from '../game/ids.ts';
 import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, LAST_NAMES, MOURNER_SAYS, OSMER, UI } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay } from './dom.ts';
 import { paper } from './paper.ts';
-import { NAME } from './say.ts';
+import { BROKEN, NAME } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 import { settings } from './settings.ts';
 
 
+/** Seconds before anybody can get up, so that a press meant for the fight does not count. */
+const UP_AFTER = 0.9;
+
 /** You went out. The room stays visible behind; one line, one button. */
 export class Death {
-  private readonly on: Flag; private readonly el: HTMLElement; private readonly line: Txt; private readonly button: HTMLButtonElement;
+  private readonly on: Flag; private readonly early: Flag; private readonly el: HTMLElement; private readonly line: Txt; private readonly button: HTMLButtonElement;
   private readonly game: () => Game; private age = 0; private n = 0; open = false; times = 0;
   constructor(root: HTMLElement, game: () => Game) {
     this.game = game;
     const line = h('p');
     this.button = h('button', 'quiet', UI.getUp); this.button.type = 'button';
-    this.button.addEventListener('click', () => { if (this.open && this.age > 0.9) { uiSound(UiSound.Click); game().commands.respawn(); } });
+    this.button.addEventListener('click', () => { if (this.open && this.age >= UP_AFTER) { uiSound(UiSound.Click); game().commands.respawn(); } });
     this.game = game;
     this.el = h('div', 'death', h('h1', '', DEATH_TITLE), line, this.button); this.el.inert = true;
-    root.append(this.el); this.on = new Flag(this.el, 'on'); this.line = new Txt(line);
+    root.append(this.el); this.on = new Flag(this.el, 'on'); this.early = new Flag(this.el, 'early'); this.line = new Txt(line);
     this.n = Math.floor(Math.random() * DEATH_LINES.length);
   }
   show() {
     if (this.open) return;
-    this.open = true; this.age = 0; this.times++;
+    this.open = true; this.age = 0; this.times++; this.wait(true);
     this.line.set(deathLine(this.n++, this.game().level.lampsLit)); this.on.set(true); this.el.inert = false;
   }
   hide() { if (!this.open) return; this.open = false; this.on.set(false); this.el.inert = true; this.button.blur(); }
   key(e: KeyboardEvent) { if (this.open && (e.code === 'Enter' || e.code === 'Space')) { this.button.click(); e.preventDefault(); return true; } return this.open; }
-  frame(dt: number) { if (this.open) { const was = this.age; this.age += dt; if (was < 1 && this.age >= 1) this.button.focus({ preventScroll: true }); } }
+  /** Dimmed while a press would still do nothing. */
+  private wait(v: boolean) { this.early.set(v); this.button.setAttribute('aria-disabled', v ? 'true' : 'false'); }
+  frame(dt: number) { if (this.open) { this.age += dt; if (this.age >= UP_AFTER && this.early.value) { this.wait(false); this.button.focus({ preventScroll: true }); } } }
 }
 
 /** He asks, and one word is offered. Seconds from the start of the scene. */
@@ -67,6 +72,8 @@ export class Naming {
     this.mine.set(MOURNER_SAYS); replay(this.inMine); uiSound(UiSound.Title);
   }
   /** Jump ahead, for the test page. */
+  /** The button is about to be offered: time to show what it is about. */
+  get atCandle() { return this.open && this.said && this.t > PROMPT_AT - 2.6; }
   skip(t: number, said: boolean) { if (said && !this.said) this.speak(); this.t = t; }
   key(e: KeyboardEvent) {
     // A key still held from the fight must not say it.
@@ -87,6 +94,9 @@ export class Naming {
   }
 }
 
+/** Seconds between the word and the dark: the candle goes out in sight, and then the hall is left alone for a moment. */
+const DARK_AT = 5;
+
 /** The end: a few lines over the dark, then the ledger, written out one name at a time, then the bill. */
 export class Ending {
   private readonly on: Flag; private readonly el: HTMLElement; private readonly dark: Txt; private readonly darkIn: Animation; private readonly page: HTMLElement; private readonly book: HTMLElement; private readonly foot: HTMLElement;
@@ -106,11 +116,11 @@ export class Ending {
   }
   show(open: boolean) {
     if (open === this.open) return;
-    this.open = open; this.on.set(open); this.el.inert = !open; this.t = 0; this.part = 0; this.i = 0; this.next = 2.2; this.quick = false; this.bookOn.set(false);
+    this.open = open; if (!open) this.on.set(false); this.el.inert = !open; this.t = 0; this.part = 0; this.i = 0; this.next = DARK_AT + 2.2; this.quick = false; this.bookOn.set(false);
     this.dark.set(''); this.foot.replaceChildren(); this.foot.classList.remove('on');
     if (open) this.write();
   }
-  skip(part: number) { if (part >= 1) { this.part = 1; this.i = 0; this.next = 0; this.dark.set(''); this.bookOn.set(true); } if (part >= 2) this.quick = true; }
+  skip(part: number) { this.t = DARK_AT; if (part >= 1) { this.part = 1; this.i = 0; this.next = 0; this.dark.set(''); this.bookOn.set(true); } if (part >= 2) this.quick = true; }
 
   /** Lays the whole ledger out at once, unseen, and measures it once; after that only opacity and one transform change. */
   private write() {
@@ -132,6 +142,7 @@ export class Ending {
   frame(dt: number) {
     if (!this.open) return;
     this.t += dt; this.next -= dt;
+    if (this.t >= DARK_AT) this.on.set(true);
     if (this.part === 0 && this.next <= 0) {
       if (this.i < ENDING.dark.length) { this.dark.set(ENDING.dark[this.i++]!); replay(this.darkIn); this.next = 4.6; }
       else { this.part = 1; this.i = 0; this.bookOn.set(true); this.next = 1.4; }
@@ -156,6 +167,16 @@ export class Ending {
     b.addEventListener('click', () => { uiSound(UiSound.Click); this.game().commands.restart(); });
     this.foot.replaceChildren(...ENDING.after.map((l) => h('p', '', l)), b); this.foot.classList.add('on');
   }
+}
+
+/** Whether this browser has any 3D at all. */
+async function canDraw() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (gl) { gl.getExtension('WEBGL_lose_context')?.loseContext(); return true; }
+    const gpu = (navigator as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
+    return !!(await gpu?.requestAdapter());
+  } catch { return false; }
 }
 
 /** The middle of the painted flame, as shares of the lettering's width and height (atlas.json, title.flame). */
@@ -206,5 +227,7 @@ export class Title {
     this.started = true; this.el.classList.add('done'); document.body.classList.remove('atdoor');
     setTimeout(() => { cancelAnimationFrame(this.raf); this.el.remove(); }, 1200);
   }
+  /** Something stopped the game from starting. Says why in words; the error itself belongs in the console. */
+  async broke() { this.fail((await canDraw()) ? BROKEN : UI.noGraphics); }
   fail(text: string = UI.noGraphics) { if (this.text) this.text.textContent = text; this.el.classList.add('failed'); }
 }

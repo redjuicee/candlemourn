@@ -1,9 +1,9 @@
 import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
-import { damp } from '../../core/math.ts';
+import { clamp, damp } from '../../core/math.ts';
 import { Brain, Motion, Transform, Zone } from '../components.ts';
 import type { Game } from '../game.ts';
 import { ModelId, Side, SkillId } from '../ids.ts';
-import { CROWD } from '../data/enemies.ts';
+import { CROWD, HOUND, VIEW } from '../data/enemies.ts';
 
 /** Private states of a Brain. Sleeping ones come first: anything below `Alert` has not noticed the player. */
 export const S = {
@@ -17,6 +17,8 @@ const f = () => new Float32Array(MAX_ENTITIES);
 export const Mind = {
   /** Smoothed wanted velocity. */
   vx: f(), vz: f(),
+  /** Until when a blow that was too light to stagger it still stops it in its tracks. */
+  flinch: f(),
   /** Pose it sleeps in, and which way it faced. */
   pose: new Uint8Array(MAX_ENTITIES), homeRot: f(), stroll: f(),
   /** When to wake (0 is never), when it last knew where the player was, last damage it reacted to. */
@@ -42,7 +44,7 @@ export const Mind = {
 
 export function clearMind(e: number) {
   const m = Mind;
-  m.vx[e] = m.vz[e] = m.wakeAt[e] = m.hurt[e] = m.t0[e] = m.t1[e] = m.heading[e] = m.turnAt[e] = m.gait[e] = m.yieldUntil[e] = m.hitAt[e] = m.endAt[e] = m.angle[e] = m.homeRot[e] = 0;
+  m.vx[e] = m.vz[e] = m.flinch[e] = m.wakeAt[e] = m.hurt[e] = m.t0[e] = m.t1[e] = m.heading[e] = m.turnAt[e] = m.gait[e] = m.yieldUntil[e] = m.hitAt[e] = m.endAt[e] = m.angle[e] = m.homeRot[e] = 0;
   m.sees[e] = m.direct[e] = m.standing[e] = m.skill[e] = m.landed[e] = m.count[e] = m.wayCount[e] = m.wayAt[e] = m.pose[e] = 0;
   m.sensed[e] = -100; m.hurt[e] = -50; m.walk[e] = -1; m.ring[e] = -1; m.side[e] = 1; m.pathSlot[e] = -1;
 }
@@ -51,7 +53,8 @@ export function clearMind(e: number) {
 export const ctx = {
   time: 0, dt: 1 / 60,
   px: 0, pz: 0, pr: 0.4, pvx: 0, pvz: 0, fx: 0, fz: 1,
-  lantern: 9, playerDead: false,
+  /** Reach of her light, and how far from her the hounds go round. */
+  lantern: 9, orbit: 9, playerDead: false,
   tokens: 0, maxTokens: CROWD.tokens as number, nextStart: 0, nextLob: 0, rushers: 0,
   /** The planted candle that draws the weak, if one burns. */
   lure: false, lureX: 0, lureZ: 0,
@@ -77,7 +80,7 @@ export function readWorld(g: Game, dt: number, zones: Query, brains: Query) {
     c.lastX = c.px = x; c.lastZ = c.pz = z; c.pr = Motion.radius[p]!;
     c.fx = Math.sin(Transform.rot[p]!); c.fz = Math.cos(Transform.rot[p]!);
   }
-  c.lantern = g.ps.lanternRadius;
+  c.lantern = g.ps.lanternRadius; c.orbit = clamp(c.lantern + HOUND.outside, HOUND.min, HOUND.max);
   c.maxTokens = g.level.bossPhase > 0 ? CROWD.tokensWithOsmer : CROWD.tokens;
   if (c.itemsSeen !== g.ps.itemsVersion) {
     c.itemsSeen = g.ps.itemsVersion; c.houndsAfraid = c.slowWax = false;
@@ -101,6 +104,15 @@ export function readWorld(g: Game, dt: number, zones: Query, brains: Query) {
 }
 
 export const isTallowed = (kind: number) => kind === ModelId.TallowedA || kind === ModelId.TallowedB;
+
+/**
+ * Whether the player can see it: what a 16:9 screen shows of the floor round her at the usual distance (engine/camera.ts: 52 degrees
+ * down, from +x +z), less a metre. Much less of it lies towards the camera than away from it. Nothing begins an attack from outside.
+ */
+export function inView(e: number): boolean {
+  const dx = Transform.x[e]! - ctx.px, dz = Transform.z[e]! - ctx.pz, across = (dx - dz) * Math.SQRT1_2, towards = (dx + dz) * Math.SQRT1_2;
+  return towards < VIEW.near && towards > -VIEW.far && Math.abs(across) < VIEW.side;
+}
 
 /** Asks for the right to strike now. Everybody else has to jostle and wait. */
 export function takeToken(e: number) {

@@ -126,6 +126,21 @@ export class Particles {
     d[o + 20] = 0; d[o + 21] = id; d[o + 22] = 0; d[o + 23] = soft;
   }
 
+  /** What `put` draws: position, axis, width, height, gain, id, soft, cover. */
+  readonly q = new Float32Array(12);
+  /** `show` for the many: takes its numbers from `q`. */
+  put(kind: P, color: Rgb) {
+    const q = this.q, gain = q[8]!;
+    if (this.frameCount >= FRAME_CAP || gain <= 0.004 || q[6]! <= 0) return;
+    const d = this.inst.data, o = (SMOKE_CAP + this.frameCount++) * F;
+    d[o] = q[0]!; d[o + 1] = q[1]!; d[o + 2] = q[2]!; d[o + 3] = 0;
+    d[o + 4] = q[3]!; d[o + 5] = q[4]!; d[o + 6] = q[5]!; d[o + 7] = 0;
+    d[o + 8] = q[6]!; d[o + 9] = q[7]!; d[o + 10] = 0; d[o + 11] = 0;
+    d[o + 12] = color[0] * gain; d[o + 13] = color[1] * gain; d[o + 14] = color[2] * gain; d[o + 15] = q[11]!;
+    d[o + 16] = kind; d[o + 17] = 0; d[o + 18] = 0; d[o + 19] = 0;
+    d[o + 20] = 0; d[o + 21] = q[9]!; d[o + 22] = 0; d[o + 23] = q[10]!;
+  }
+
   begin(dt: number) { this.now.value += dt; this.frameBefore = this.frameCount; this.frameCount = 0; }
 
   end(warm: boolean) {

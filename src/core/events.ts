@@ -8,9 +8,15 @@ export const Ev = {
   Hit: 1,
   /** a: entity, b: killer, c: ModelId, dx/dz: push direction */
   Death: 2,
-  /** The start of a skill. a: caster, b: swing of the chain (Reap: 0..2), c: SkillId, x/y/z: origin, dx/dz: aim direction, v: radius or length, w: seconds until it lands */
+  /** The start of a skill of the Mourner. What the dead begin is a Telegraph, and only that. a: caster, b: swing of the chain (Reap: 0..2), c: SkillId, x/y/z: origin, dx/dz: aim direction, v: radius or length, w: seconds until it lands */
   Cast: 3,
-  /** The moment a skill lands, whether or not it hit. a: caster, b: swing of the chain (Reap), c: SkillId, x/y/z: where, dx/dz: direction, v: radius, w: seconds a travelling wave takes to reach it, else 0 */
+  /**
+   * The moment a skill lands, whether or not it hit. a: caster, b: swing of the chain (Reap) or, for a blow of the dead, the
+   * TelegraphShape it was announced with, c: SkillId, x/y/z: where, dx/dz: direction, v: radius or length,
+   * w: seconds a travelling wave takes to reach it, else 0.
+   * A Tollman's slam lands twice: TollSlam with b = Circle, then b = Ring for the wave that runs out from it.
+   * Several of Osmer's OsmerFloor blows land in the same step: eight Lines, or one Ring after another.
+   */
   Impact: 4,
   /**
    * a: enemy, b: SkillId, c: TelegraphShape, x/z: centre (tip of a cone, near end of a line), dx/dz: direction,
@@ -24,7 +30,7 @@ export const Ev = {
   LootDrop: 7,
   /** a: loot entity (gone by the time anybody reads this), b: who took it, c: rarity, x/y/z: where it lay */
   LootPickup: 8,
-  /** v: amount, x/y/z */
+  /** v: amount, c: SkillId.Chrism when it was drunk, 0 when a lamp mended her, x/y/z */
   Heal: 9,
   /** v: new level */
   LevelUp: 10,

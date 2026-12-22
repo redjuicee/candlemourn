@@ -21,45 +21,51 @@ export const D = {
   /** Stone cracked by a blow. t: age 0..1. */ Cracks: 10,
   /** How far a lamp is lit. t: 0..1. */ Progress: 11,
   /** Light gone out of the floor for a moment. */ Dark: 12,
+  /** Where the Mourner stands: a soft pool with a thin broken rim. */ Hearth: 13,
 } as const;
 export type D = (typeof D)[keyof typeof D];
 
-const CAP = 224, NAMES = ['d0', 'd1', 'd2', 'd3'] as const, F = NAMES.length * 4;
+const NAMES = ['d0', 'd1', 'd2', 'd3'] as const, F = NAMES.length * 4;
 
 /**
  * Everything flat on the floor, in one draw call, rewritten each frame. Each pixel works out which
  * point of the world it is really looking at from the scene's depth, so shapes run over steps and
  * rubble, stop at walls and stay under feet.
+ *
+ * There are two of these: one under the fire and the smoke, and one over them for what has to be
+ * read whatever burns there (`like` shares the material).
  */
 export class Decals {
   readonly mesh: Mesh;
   private readonly inst: Instances;
-  private readonly now: { value: number } = uniform(0) as N;
+  private readonly now: { value: number };
+  private readonly cap: number;
   private n = 0;
   get count() { return this.n; }
 
-  constructor(lights: LightGrid, noise: DataTexture) {
+  constructor(lights: LightGrid, noise: DataTexture, cap = 224, like: Decals | null = null) {
+    this.cap = cap; this.now = like ? like.now : uniform(0) as N;
     const quad = new BufferGeometry();
     quad.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3));
     quad.setIndex([0, 1, 2, 0, 2, 3]);
-    this.inst = new Instances(quad, CAP, NAMES);
-    this.mesh = new Mesh(this.inst.geometry, this.material(lights, noise));
-    this.mesh.name = 'fx floor'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 10; this.mesh.matrixAutoUpdate = false;
+    this.inst = new Instances(quad, cap, NAMES);
+    this.mesh = new Mesh(this.inst.geometry, like ? like.mesh.material : this.material(lights, noise));
+    this.mesh.name = like ? 'fx warnings' : 'fx floor'; this.mesh.frustumCulled = false; this.mesh.renderOrder = like ? 24 : 10; this.mesh.matrixAutoUpdate = false;
   }
 
   begin(time: number) { this.now.value = time; this.n = 0; }
 
   /**
    * r: radius (half width for lines). len: half length for lines, inner radius share for rings, half
-   * angle in radians for cones. (dx, dz) must be a unit vector.
+   * angle in radians for cones. (dx, dz) must be a unit vector. fill: how strongly the inside of a warning glows.
    */
-  push(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, t: number, seed = 0) {
-    if (this.n >= CAP || (gain <= 0.003 && cover <= 0.003) || r <= 0) return;
+  push(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, t: number, seed = 0, fill = 1) {
+    if (this.n >= this.cap || (gain <= 0.003 && cover <= 0.003) || r <= 0) return;
     const d = this.inst.data, o = this.n++ * F;
     d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = r;
     d[o + 4] = dx; d[o + 5] = dz; d[o + 6] = len; d[o + 7] = kind;
     d[o + 8] = color[0] * gain; d[o + 9] = color[1] * gain; d[o + 10] = color[2] * gain; d[o + 11] = cover;
-    d[o + 12] = t; d[o + 13] = seed; d[o + 14] = 0; d[o + 15] = 0;
+    d[o + 12] = t; d[o + 13] = seed; d[o + 14] = fill; d[o + 15] = 0;
   }
 
   end(warm: boolean) {
@@ -87,7 +93,7 @@ export class Decals {
       vWorld.assign(vec4(p, view.z.negate()));
       v0.assign(d0); v1.assign(d1); v2.assign(d2); v3.assign(d3);
       vLit.assign(vec3(0));
-      If(d1.w.equal(D.Puddle), () => { vLit.assign(lights.irradianceAt(p.add(vec3(0, 0.25, 0)), 4).add(vec3(0.012, 0.014, 0.02))); });
+      If(d1.w.equal(D.Puddle), () => { const lit: N = lights.irradianceAt(p.add(vec3(0, 0.25, 0)), 4).toVar(); vLit.assign(lit.div(max(lit.x, max(lit.y, lit.z)).mul(0.3).add(1)).add(vec3(0.012, 0.014, 0.02))); }); // shader-ok: at least 1
       return select(d0.w.greaterThan(0), cameraProjectionMatrix.mul(view), vec4(0, 0, 2, 1));
     })();
 
@@ -109,35 +115,36 @@ export class Decals {
       const rgb: N = vec3(0).toVar(), a: N = float(0).toVar();
       const off: N = vec2(seed.mul(3.7), seed.mul(8.3));
       const n: N = (texture(noiseTex, hit.xz.mul(0.23).add(off)) as N).level(0).toVar();
-      const px: N = float(0.045); // thickness of a drawn edge, metres
 
       If(kind.lessThan(0.5), () => { // Glow
         const g: N = saturate(rn.mul(rn).oneMinus());
         rgb.assign(base.mul(g.mul(g).mul(g)).mul(n.x.mul(0.3).add(0.85)));
         a.assign(g.mul(g).mul(cover));
-      }).ElseIf(kind.lessThan(4.5), () => { // Warnings: inside distance, then the same drawing for all four
-        const sdf: N = R.sub(dist).toVar(), fill: N = rn.toVar();
+      }).ElseIf(kind.lessThan(4.5), () => { // Warnings: distance to the far edge and to the flanks, then the same drawing for all four
+        const edge: N = R.sub(dist).toVar(), flank: N = float(9).toVar(), fill: N = rn.toVar();
         If(kind.equal(D.WarnCone), () => {
           const half: N = max(len, 0.05), edgeX: N = sin(half), edgeZ: N = sin(half.add(1.5708));
           const side: N = abs(lx).mul(edgeZ).sub(lz.mul(edgeX)).negate();
-          sdf.assign(min(sdf, select(lz.lessThan(0).and(half.lessThan(1.57)), dist.negate(), side)));
+          flank.assign(select(lz.lessThan(0).and(half.lessThan(1.57)), dist.negate(), side));
         }).ElseIf(kind.equal(D.WarnLine), () => {
-          sdf.assign(min(R.sub(abs(lx)), len.sub(abs(lz))));
+          edge.assign(len.sub(lz)); flank.assign(min(R.sub(abs(lx)), len.add(lz)));
           fill.assign(lz.add(len).div(max(len.mul(2), 0.05)));
         }).ElseIf(kind.equal(D.WarnRing), () => {
           const inner: N = R.mul(len);
-          sdf.assign(min(R.sub(dist), dist.sub(inner)));
+          edge.assign(min(edge, dist.sub(inner)));
           fill.assign(dist.sub(inner).div(max(R.sub(inner), 0.05)));
         });
-        const inside: N = ramp(0, 0.03, sdf).toVar();
-        const rim: N = inside.mul(ramp(px.mul(2.2), px, sdf)).toVar();
-        const inward: N = ramp(0.55, 0, sdf).mul(inside);
+        const sdf: N = min(edge, flank).toVar(), inside: N = ramp(0, 0.03, sdf).toVar(), urgent: N = t.mul(t).toVar();
+        // The far edge says how far it reaches and is drawn whole. The flanks fade towards whoever strikes,
+        // so that four blows at once are four arcs and not a tangle of crossing lines.
+        const wide: N = mix(0.04, 0.075, urgent), far: N = ramp(wide.mul(2), wide, edge), beside: N = ramp(wide.mul(1.6), wide.mul(0.7), flank).mul(ramp(0.35, 1, fill)).mul(0.6);
+        const rim: N = inside.mul(max(far, beside)).toVar();
+        const inward: N = ramp(0.6, 0, edge).mul(inside);
         // Heat runs outwards and reaches the rim exactly when the blow lands.
         const front: N = ramp(t.add(0.02), t.sub(0.04), fill).mul(inside).toVar();
         const lip: N = front.mul(ramp(t.sub(0.16), t, fill)).toVar();
         const grain: N = n.z.mul(0.55).add(n.x.mul(0.6)).toVar();
-        const urgent: N = t.mul(t).toVar();
-        rgb.assign(base.mul(rim.mul(mix(0.5, 1, urgent)).add(inward.mul(0.07)).add(front.mul(grain).mul(mix(0.05, 0.16, urgent))).add(lip.mul(0.3))));
+        rgb.assign(base.mul(rim.mul(mix(0.45, 1.15, urgent)).add(inward.mul(mix(0.05, 0.11, urgent)).add(front.mul(grain).mul(mix(0.03, 0.1, urgent))).add(lip.mul(mix(0.12, 0.32, urgent))).mul(v3.z))));
         a.assign(inside.mul(cover).mul(mix(0.6, 0.85, front)));
       }).ElseIf(kind.lessThan(5.5), () => { // Scorch
         const e: N = ramp(1, 0.35, rn.add(n.x.sub(0.5).mul(0.75))).toVar();
@@ -163,7 +170,7 @@ export class Decals {
         const lit: N = saturate(slope.add(0.5)).mul(0.9).add(0.2).mul(mix(1, 0.62, lip));
         rgb.assign(vec3(0.42, 0.33, 0.2).mul(vLit).mul(lit).add(vLit.mul(shine).mul(0.16)).mul(e).mul(cover));
         const molten: N = ramp(0.62, 0.3, crust.x.add(rn.mul(0.35)).sub(hot.mul(0.28))).mul(body), seam: N = ramp(0.5, 1, crust.z).mul(body);
-        rgb.addAssign(base.mul(molten.mul(0.42).add(seam.mul(0.5))).mul(hot).mul(e));
+        rgb.addAssign(base.mul(molten.mul(0.26).add(seam.mul(0.42))).mul(hot).mul(e));
         a.assign(e.mul(cover));
       }).ElseIf(kind.lessThan(8.5), () => { // Vigil
         const g: N = saturate(rn.oneMinus()), edge: N = ramp(0.09, 0, abs(dist.sub(R.mul(0.965)))).toVar();
@@ -203,9 +210,14 @@ export class Decals {
         const haze: N = ramp(1, 0.2, rn).mul(0.1).mul(t);
         rgb.assign(base.mul(band.mul(mix(0.1, 1, lit)).add(haze)));
         a.assign(band.mul(cover));
-      }).Else(() => { // Dark
+      }).ElseIf(kind.lessThan(12.5), () => { // Dark
         const g: N = saturate(rn.oneMinus());
         a.assign(ramp(0, 0.6, g).mul(cover));
+      }).Else(() => { // Hearth
+        const off_: N = dist.sub(R.mul(0.74)).add(n.x.sub(0.5).mul(0.12)).toVar(), line: N = ramp(0.05, 0.008, abs(off_)).mul(ramp(0.3, 0.75, n.y).mul(0.75).add(0.25)).mul(0.62);
+        const pool: N = saturate(rn.mul(1.2).oneMinus());
+        rgb.assign(base.mul(line.add(pool.mul(0.2)).add(ramp(0.4, 0, abs(off_)).mul(0.1))));
+        a.assign(ramp(1, 0.7, rn).mul(cover));
       });
       return vec4(max(rgb, vec3(0)), saturate(a)).mul(ground);
     })();

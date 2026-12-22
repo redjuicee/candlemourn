@@ -58,6 +58,8 @@ export class LightGrid {
   /** The light somebody carries, and that somebody's place in `bodies`: nobody stands in their own light. */
   carried = -1;
   carrier = -1;
+  /** Dims every light but the carried one: the last scene, once the great candle is out. */
+  hush = 1;
   private readonly phase = new Float32Array(MAX_LIGHTS);
   private readonly dirty = new Uint8Array(MAX_LIGHTS);
   private readonly score = new Float32Array(GRID * GRID * MAX_PER_CELL);
@@ -165,7 +167,7 @@ export class LightGrid {
     for (let i = 0; i < this.top; i++) {
       if (!this.used[i]) continue;
       const lx = this.x[i]!, lz = this.z[i]!, rad = this.radius[i]!;
-      let lum = this.level[i]!;
+      let lum = this.level[i]! * (i === this.carried ? 0.4 + 0.6 * this.hush : this.hush);
       const fl = this.flags[i]!;
       if (fl & LightFlag.Flicker) {
         const p = this.phase[i]!;
@@ -317,7 +319,17 @@ export class LightGrid {
 class GridLightsNode extends LightsNode {
   static get type() { return 'GridLightsNode'; }
   private readonly grid: LightGrid;
+  private key = 0; private keyed = -1;
   constructor(grid: LightGrid) { super(); this.grid = grid; }
+  /**
+   * three.js asks for this in every render call and works it out anew each time, a hash over the whole
+   * tree of the key light's nodes: 30 KB of garbage a frame. Our lights never change after loading.
+   */
+  override getCacheKey(force?: boolean, ignores?: never): number {
+    const n = (this as N)._lights.length as number;
+    if (n !== this.keyed) { this.keyed = n; this.key = (LightsNode.prototype as N).getCacheKey.call(this, force, ignores); }
+    return this.key;
+  }
   override setupLights(builder: N, lightNodes: N) {
     builder.context.reflectedLight.directDiffuse.toStack();
     builder.context.reflectedLight.directSpecular.toStack();
@@ -336,7 +348,9 @@ class GridLightsNode extends LightsNode {
 
 export class GridLighting extends Lighting {
   private readonly grid: LightGrid;
-  constructor(grid: LightGrid) { super(); this.grid = grid; }
+  /** For the full-screen passes, which have no lights. three.js keeps one of its own for them and hashes it anew for each. */
+  private readonly none: LightsNode;
+  constructor(grid: LightGrid) { super(); this.grid = grid; this.none = new GridLightsNode(grid); }
   override createNode(lights: Light[] = []) { return new GridLightsNode(this.grid).setLights(lights) as unknown as ReturnType<Lighting['createNode']>; }
-  override getNode(scene: Scene) { return super.getNode(scene); }
+  override getNode(scene: Scene) { return scene.isScene || (scene as N).isGroup ? super.getNode(scene) : (this.none as ReturnType<Lighting['getNode']>); }
 }

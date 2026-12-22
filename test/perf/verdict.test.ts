@@ -4,7 +4,7 @@ import test from 'node:test';
 import { report, summarise, table, type Raw } from '../../src/engine/verdict.ts';
 
 const fill = (n: number, v: number | ((i: number) => number)) => Array.from({ length: n }, (_, i) => (typeof v === 'number' ? v : v(i)));
-const raw = (o: Partial<Raw> = {}, n = 1800): Raw => ({ ms: fill(n, (i) => 16.67 + (i % 2 ? 0.4 : -0.4)), cpu: fill(n, 4), gpu: fill(n, (i) => (i % 2 ? 11 : -1)), scale: fill(n, 0.9), enemies: fill(n, 59.5), frames: n, tier: 'high', adapter: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU Direct3D11)', backend: 'WebGPU', software: false, width: 1920, height: 1080, inW: 1920, inH: 1080, hz: 60, calls: 200, triangles: 9e5, memory: 4e8, characters: 61, skills: 50, skillKinds: 7, interrupted: false, ...o });
+const raw = (o: Partial<Raw> = {}, n = 1800): Raw => ({ ms: fill(n, (i) => 16.67 + (i % 2 ? 0.4 : -0.4)), cpu: fill(n, 4), gpu: fill(n, (i) => (i % 2 ? 11 : -1)), scale: fill(n, 0.9), enemies: fill(n, 60.4), seen: fill(n, 60.2), frames: n, tier: 'high', adapter: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU Direct3D11)', backend: 'WebGPU', software: false, width: 1920, height: 1080, inW: 1920, inH: 1080, hz: 60, calls: 200, triangles: 9e5, memory: 4e8, characters: 61, skills: 50, skillKinds: 7, interrupted: false, ...o });
 const missed = (o: Partial<Raw>) => summarise(raw(o)).checks.filter((c) => !c.ok).map((c) => c.name);
 
 test('a steady 60 fps on the target card passes with nothing to add', () => {
@@ -16,11 +16,13 @@ test('each broken promise is named', () => {
   assert.deepEqual(missed({ ms: fill(1800, (i) => (i === 900 ? 33.4 : 16.7)) }), ['frames over 33 ms']);
   assert.deepEqual(missed({ ms: fill(1800, (i) => (i % 10 === 0 ? 25 : 16.7)) }), ['frames shown on time']);
   assert.deepEqual(missed({ cpu: fill(1800, 18) }), ['work of a frame (CPU or GPU)']);
+  assert.deepEqual(missed({ enemies: fill(1800, 59) }), ['living enemies']); assert.equal(summarise(raw({ enemies: fill(1800, 30) })).verdict, 'fail');
+  assert.deepEqual(missed({ seen: fill(1800, 44) }), ['enemies in the picture']);
   assert.deepEqual(missed({ calls: 300, triangles: 1.6e6, memory: 1.2e9 }), ['draw calls', 'triangles', 'GPU memory (estimate)']);
   assert.match(report(summarise(raw({ calls: 340 }))), /FAILED[\s\S]*Missed: draw calls, 340 \(limit under 300\)/);
 });
 test('a run that was not the test is neither a pass nor a fail', () => {
-  for (const o of [{ software: true, adapter: 'SwiftShader' }, { enemies: fill(1800, 30) }, { skillKinds: 2 }, { interrupted: true }, { hz: 30 }]) { const s = summarise(raw(o)); assert.equal(s.verdict, 'invalid', JSON.stringify(Object.keys(o))); assert.ok(s.notes.length > 0); }
+  for (const o of [{ software: true, adapter: 'SwiftShader' }, { skillKinds: 2 }, { skillKinds: 6 }, { interrupted: true }, { hz: 30 }]) { const s = summarise(raw(o)); assert.equal(s.verdict, 'invalid', JSON.stringify(Object.keys(o))); assert.ok(s.notes.length > 0); }
   assert.ok(!summarise(raw({ software: true })).checks.some((c) => /frame/.test(c.name)), 'times from a software renderer must not be judged');
 });
 test('says what a pass does not prove', () => {
@@ -29,6 +31,8 @@ test('says what a pass does not prove', () => {
   assert.match(notes({ width: 1280, height: 720 }), /smaller than 1920x1080/);
   assert.match(notes({ gpu: fill(1800, -1) }), /no GPU times/);
   assert.match(notes({ scale: fill(1800, 0.55) }), /55%/);
+  assert.match(report(summarise(raw({ scale: fill(1800, 0.8) }))), /ONLY AT A REDUCED RENDER SCALE \(80%/);
+  assert.match(report(summarise(raw({ scale: fill(1800, 1) }))), /: PASSED\n/);
 });
 test('the table lines the tiers up', () => {
   const t = table([summarise(raw({ tier: 'low' })), summarise(raw({ tier: 'medium' })), summarise(raw({ tier: 'high', calls: 400 }))]);
