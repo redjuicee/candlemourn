@@ -92,7 +92,7 @@ function backdrop() {
   }
   p.at(px, 0, pz); c.fillStyle = '#15110f'; c.beginPath(); c.ellipse(p.x, p.y - 40, 22, 52, 0, 0, 7); c.fill();
 }
-const fake = { camera: cam, focusX: px, focusZ: pz, shake() {}, time: null } as unknown as View;
+const fake = { camera: cam, focusX: px, focusZ: pz, shake() {}, time: null, rig: {} } as unknown as View;
 
 const foes: number[] = [];
 const count = state === 'crowd' ? 60 : state.startsWith('boss') || state === 'title' ? 0 : 16;
