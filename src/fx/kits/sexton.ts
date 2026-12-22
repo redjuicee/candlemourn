@@ -18,7 +18,7 @@ import type { KitFx } from './kit.ts';
 const EARTH: Rgb = [0.115, 0.075, 0.046], CLAY: Rgb = [0.17, 0.125, 0.08], STONE_: Rgb = [0.25, 0.26, 0.235], TURF: Rgb = [0.085, 0.115, 0.045], BLACK: Rgb = [0, 0, 0];
 const MOSS: Rgb = [0.5, 0.78, 0.3], PALE: Rgb = [0.82, 1.0, 0.66], SPADE: Rgb = [0.72, 0.84, 0.62], RIM: Rgb = [0.2, 0.27, 0.12], ASHLIGHT: Rgb = [1.3, 1.25, 0.55];
 
-const soil: Spec = { ...R.dust, color: [0.2, 0.155, 0.11], life: 0.95, size: 0.26, end: 0.8, cover: 0.42 };
+const soil: Spec = { ...R.dust, color: [0.165, 0.155, 0.125], life: 0.95, size: 0.26, end: 0.8, cover: 0.42 };
 const ashCloud: Spec = { ...R.smoke, color: [0.33, 0.36, 0.29], life: 0.75, size: 0.24, end: 0.95, gravity: -0.25, drag: 3.4, cover: 0.5, spin: 1.2 };
 const ashFleck: Spec = { kind: P.Spark, color: [0.95, 1.15, 0.6], life: 0.5, size: 0.02, end: 0.008, gravity: 5, drag: 2.6, stretch: 0.03, vary: 0.45 };
 const crumb: Spec = { ...R.drop, color: [0.16, 0.11, 0.07], life: 0.7, size: 0.05, end: 0.04, gravity: 11, drag: 0.5 };
@@ -26,6 +26,8 @@ const spore: Spec = { ...R.mote, color: [0.75, 1.1, 0.42], life: 1.7, size: 0.03
 const breath: Spec = { ...R.smoke, color: [0.2, 0.235, 0.18], life: 1.7, size: 0.3, end: 0.85, gravity: -0.22, drag: 1.4, cover: 0.2 };
 const glint: Spec = { ...R.flare, color: [1.1, 1.3, 0.85], life: 0.14, size: 0.5, end: 0.7 };
 const thump: Spec = { ...R.flash, color: [0.55, 0.75, 0.36], life: 0.16, size: 0.9, end: 1.5 };
+/** What shows for a moment through the broken road. */
+const gleam: Spec = { ...thump, color: [0.14, 0.2, 0.085], life: 0.2, size: 0.5, end: 0.7 };
 
 const cut1: Swing = { ...R.reap1, color: SPADE, gain: 1.15, cover: 0.2, from: 1.15, to: -1.15, h0: 1.05, h1: 0.7, roll: 0.14 };
 const cut2: Swing = { ...cut1, from: -1.15, to: 1.15, roll: -0.14 };
@@ -66,7 +68,7 @@ function heave(fx: Fx, s: number) {
   if (side > 0) fx.stamp(D.Cracks, x + ox * 0.12, y, z + oz * 0.12, LYCH.half * 1.15, road.dx, road.dz, 0, MOSS, 0.55, 0.9, 3.6);
   fx.solids.chips(rnd() < 0.6 ? STONE_ : CLAY, 0, 4, x, y + 0.1, z, y, ox * 1.4 + road.dx, oz * 1.4 + road.dz, 1.2, 5.4, 0.27, 2.4);
   fx.stamp(D.Scorch, x, y, z, LYCH.half * 1.05, 0, 1, 0, BLACK, 0.01, 0.7, 3.4);
-  p.spawn(thump, x, y + 0.35, z, 0, 0, 0, 0.7);
+  if (side > 0) p.spawn(gleam, x, y + 0.2, z);
   p.burst(soil, 3, x, y + 0.25, z, 0.35, 0.8, 1.9, road.dx * 1.4, road.dz * 1.4, 1.1);
   p.burst(crumb, 5, x, y + 0.15, z, 0.3, 1.6, 4.6);
   if (rnd() < 0.6) p.burst(spore, 2, x, y + 0.3, z, 0.4, 0.5, 1);
