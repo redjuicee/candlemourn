@@ -2,7 +2,40 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. All the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. All the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+
+## Pass 10: the Long Field, the places' effects and sound, save version 5, main at `40304e5`
+
+"Run" = reproduced. "Read" = from the code only. Compared with `f1d9eb8`.
+
+**In short:** nothing found that loses a save, stops a night or breaks a place. Older saves load whole into version 5, and everything from pass 9 is fixed. One thing is over its limit: in the hardest fights at the Weir our own garbage is 17 to 18 KB a frame, where 16 is the limit. A fix is tried in `handover/review-stage3-fix.patch` (made on `40304e5`; types and all 710 tests pass with it).
+
+### A. To fix, worst first
+
+1. **Garbage over 16 KB a frame in the hardest fights at the Weir** (run: `node test/perf/places.mjs weir mourner,teller crown`, sixty awake and one in ten of them remembered). Rooms 1 to 4: Mourner 17.7, 17.4, 16.8, 18.6 KB; Teller 20.2, 16.5, 17.0, 17.3. It was 12 to 14 for the Teller at `f1d9eb8`. Cause: `showBodies` in `fx/index.ts` hands x, y, z and k to `WeirFx.body` for everybody in every frame, and the browser makes each of those fractions anew. The same happens for every wick in `Dungeon.frame` (`inView`) and every body in `walk` (`stand`). In the patch: `WeirFx.body(g, e)` reads the place itself, wicks are asked for by their number, and `stand` is only called when the floor's height has changed. With it, the Mourner is at 15.8, 14.9, 14.5, 16.2 and the Teller at 15.4, 15.3, 17.1, 15.3: about 2 KB less, still at the edge. Nothing looks or plays differently; what drips off a body is placed at most one step ahead of the picture.
+2. **The Long Field sits just under the same limit** (run, same fight): Mourner 14.5 to 16.7 KB, Teller 12.9 to 15.5. The patch changes little here (13.7 to 16.8 and 13.1 to 15.2; two runs of the same build differ by about 2). The largest that are left are the small map (`Maps.draw`, about 1.3 KB), `NavCore.dist` (about 1.2) and the signs of the remembered (`remembered.ts` `sign`, about 1.1). Not tried, the cheapest first: draw the small map in every second frame.
+
+These are worst cases. A plain fight of sixty stays well under the limit, as the lead's own table says.
+
+### B. The points of pass 9
+
+All fixed (run): the sitting test, the speed test's dead at the Weir and in the Field, the heights of the Lockman and Hester, many deeds at once now told in one line, "Go on down" kept when the last page is opened again, the Sexton under the floor (0.00 m), and `SAVE_VERSION` 5. The picture scaling is better, not perfect: with one late frame in 200 the picture was less than sharp for about 190 s of ten minutes in the middle case (it was 5 to 7 minutes), 407 s in the worst of 30.
+
+### C. Checked and holds
+
+- **Older saves** (run): 161 full saves written by the older versions' own code (1 of version 1, 40 of version 2, 60 of version 3, 60 of version 4). Every one reads whole; 121 were also played for a while, kept, and sent round all five classes.
+- **Closing the page** (run, 15,394 visits at random over all three places, 4,427 of them on the last page): nothing lost, nothing paid twice. Also when it is closed while the boss is speaking. In a real browser the last page comes back with everything on it, and "Go on down" names the next place.
+- **Nine places in one sitting in the browser** (run, abbey, Weir, Field, three times round, from an older save): every lamp, chest and boss, every ending, every save written and read again. Memory after each is 19 to 21 MB, and the save grew to 13 KB. No page errors.
+- **Two tabs, a full store, a save that can't be read, one from version 6** (run): as before.
+- **Drawing with sixty awake in every room** (run, one in ten remembered): the Field at most 145 draws, 1.04 M triangles, 63 MB; the Weir 130, 0.68 M, 62 MB; the abbey 93, 0.73 M, 59 MB. Limits 300, 1.5 M, 1 GB.
+- **Memory in a long fight in the Field** (run, 16 minutes with everything shown): 19.1 MB after four minutes, 19.5 after sixteen.
+- **Hitches** (run, `bench/warm.mjs`, WebGL 2, the Weir and the Field): nothing is compiled after loading.
+- **The new sounds** (run, every one of them made and looked through): none silent, none too loud, no broken numbers. Unpacked they take 117 MB at the abbey, 153 at the Weir and 139 in the Field, in ordinary memory and not on the card.
+- **320 nights by the test player** (run, all five classes, 160 in the Field and 160 at the Weir, under all 16 notices), and 32 at the abbey: all finished, no broken numbers, nobody undrawn, at most 143 bodies and effects at once.
+
+### Not checked
+
+The frame rate on a real card, how the new sounds sound, and how long a night feels to a person. Everything ran on this computer only, which has no graphics card.
 
 ## Pass 9: the Weir, the trade, the register and save version 4, main at `f1d9eb8`
 
