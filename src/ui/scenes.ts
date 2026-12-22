@@ -2,13 +2,17 @@ import type { Game } from '../game/game.ts';
 import { UiSound } from '../game/ids.ts';
 import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, LAST_NAMES, PLAYER_SAYS, OSMER, UI, darkFor } from '../game/text.ts';
 import { Candle } from './candle.ts';
-import { Flag, Txt, h, onResize, ready, replay, screen } from './dom.ts';
+import { Flag, Txt, h, onResize, ready, replay, screen, svg } from './dom.ts';
 import { forgeLook } from './look/smithy.ts';
 import { button } from './look/look.ts';
 import { paper } from './paper.ts';
 import { Transform } from '../game/components.ts';
-import { ANOTHER_NIGHT, BROKEN, CARRIES, DROPPED, DROPPED_OUTSIDE, NAME, NIGHT_NAME } from './say.ts';
+import { BROKEN, CARRIES, DROPPED, DROPPED_OUTSIDE, NAME, NIGHT_NAME } from './say.ts';
 import { shell, uiSound } from './shell.ts';
+import { nextArea } from '../game/areas.ts';
+import { NIGHTS_UI } from '../game/words/nights.ts';
+import { STUB_MARK, WAY_BOARD, WAY_DOWN } from './nights/marks.ts';
+import { gifts, type Slip } from './nights/pictures.ts';
 import { settings } from './settings.ts';
 
 
@@ -18,29 +22,33 @@ const UP_AFTER = 0.9;
 /** You went out. The room stays visible behind; one line, one button. */
 export class Death {
   private readonly on: Flag; private readonly early: Flag; private readonly el: HTMLElement; private readonly line: Txt; private readonly where: Txt; private readonly button: HTMLButtonElement;
-  private readonly stub = new Candle({ width: 40, wax: 34, flame: 30, pan: true, pins: false }); private readonly lost: Flag;
+  private readonly stub = new Candle({ width: 40, wax: 34, flame: 30, pan: true, pins: false }); private readonly lost: Flag; private readonly stubs: HTMLElement; private readonly left: Txt;
   private readonly game: () => Game; private age = 0; private n = 0; open = false; times = 0;
   constructor(root: HTMLElement, game: () => Game) {
     this.game = game;
-    const line = h('p'), dropped = h('p', 'dropped');
+    const line = h('p'), dropped = h('p', 'dropped'), left = h('span'); this.stubs = h('div', 'stubs', h('span', 'three', ...Array.from({ length: 3 }, () => svg(STUB_MARK, 'stubmark'))), left); this.left = new Txt(left);
     const build = () => this.stub.build(screen.unit * devicePixelRatio); build(); onResize(build);
     this.button = h('button', 'lk-btn main', UI.getUp); this.button.type = 'button';
     this.button.addEventListener('click', () => { if (this.open && this.age >= UP_AFTER) { uiSound(UiSound.Click); game().commands.respawn(); } });
     this.game = game;
-    this.el = h('div', 'death', h('div', 'snuffed', this.stub.el, h('i', 'smoke'), h('i', 'smoke two')), h('h1', '', DEATH_TITLE), h('div', 'lk-rule'), line, dropped, this.button); this.el.inert = true;
+    this.el = h('div', 'death', h('div', 'snuffed', this.stub.el, h('i', 'smoke'), h('i', 'smoke two')), h('h1', '', DEATH_TITLE), h('div', 'lk-rule'), line, this.stubs, dropped, this.button); this.el.inert = true;
     root.append(this.el); this.on = new Flag(this.el, 'on'); this.early = new Flag(this.el, 'early'); this.line = new Txt(line); this.lost = new Flag(dropped, 'on'); this.where = new Txt(dropped);
     this.n = Math.floor(Math.random() * DEATH_LINES.length);
   }
   show() {
     if (this.open) return;
     this.open = true; this.age = 0; this.times++; this.wait(true);
-    this.line.set(deathLine(this.n++, this.game().level.lampsLit)); this.on.set(true); this.el.inert = false;
+    this.line.set(deathLine(this.n++, this.game().level.lampsLit)); this.count();
+    this.on.set(true); this.el.inert = false;
   }
+  /** In a sitting: how many stubs of candle that leaves. The game counts the one that has just gone when she goes out, or when she gets up. */
+  private count() { const { run } = this.game(), sits = run.depth > 0; this.stubs.classList.toggle('on', sits); if (!sits) return; [...this.stubs.querySelectorAll('.stubmark')].forEach((s, i) => s.classList.toggle('burns', i < run.stubs)); this.left.set(NIGHTS_UI.stub[Math.max(0, Math.min(2, run.stubs - 1))]!); this.shownStubs = run.stubs; }
+  private shownStubs = -1;
   hide() { if (!this.open) return; this.open = false; this.on.set(false); this.el.inert = true; this.button.blur(); }
   key(e: KeyboardEvent) { if (this.open && (e.code === 'Enter' || e.code === 'Space')) { this.button.click(); e.preventDefault(); return true; } return this.open; }
   /** Dimmed while a press would still do nothing. */
   private wait(v: boolean) { this.early.set(v); this.button.setAttribute('aria-disabled', v ? 'true' : 'false'); }
-  frame(dt: number) { if (this.open) { this.age += dt; this.stub.draw(dt, 1, 0); const g = this.game(), b = g.home.bundle; this.lost.set(b !== null); if (b) this.where.set(Math.abs(b.x - Transform.x[g.player]!) + Math.abs(b.z - Transform.z[g.player]!) > 6 ? DROPPED_OUTSIDE : DROPPED); if (this.age >= UP_AFTER && this.early.value) { this.wait(false); this.button.focus({ preventScroll: true }); } } }
+  frame(dt: number) { if (this.open) { this.age += dt; this.stub.draw(dt, 1, 0); const g = this.game(), b = g.home.bundle; if (g.run.stubs !== this.shownStubs && g.run.depth > 0) this.count(); this.lost.set(b !== null); if (b) this.where.set(Math.abs(b.x - Transform.x[g.player]!) + Math.abs(b.z - Transform.z[g.player]!) > 6 ? DROPPED_OUTSIDE : DROPPED); if (this.age >= UP_AFTER && this.early.value) { this.wait(false); this.button.focus({ preventScroll: true }); } } }
 }
 
 /** He asks, and one word is offered. Seconds from the start of the scene. */
@@ -105,17 +113,19 @@ const DARK_AT = 5;
 
 /** The end: a few lines over the dark, then the ledger, written out one name at a time, then the bill. */
 export class Ending {
-  private readonly on: Flag; private readonly el: HTMLElement; private readonly dark: Txt; private readonly darkIn: Animation; private readonly page: HTMLElement; private readonly book: HTMLElement; private readonly foot: HTMLElement;
+  private readonly on: Flag; private readonly el: HTMLElement; private readonly dark: Txt; private readonly darkIn: Animation; private readonly page: HTMLElement; private readonly book: HTMLElement;
   private readonly bookOn: Flag;
   private t = 0; private part = 0; private i = 0; private next = 0; private lines: HTMLElement[] = []; private tops: number[] = []; private shift = 0; private want = 0; private view = 0;
   private quick = false; open = false;
   private readonly game: () => Game; private readonly deaths: () => number;
-  constructor(root: HTMLElement, game: () => Game, deaths: () => number) {
-    this.game = game; this.deaths = deaths;
+  private readonly slip: Slip; private readonly board: () => void; private readonly ways = h('div', 'onward');
+  /** `board`: brings up the notices for another night. */
+  constructor(root: HTMLElement, game: () => Game, deaths: () => number, slip: Slip, board: () => void) {
+    this.game = game; this.deaths = deaths; this.slip = slip; this.board = board;
     const dark = h('p', 'dark'); this.dark = new Txt(dark);
-    this.page = h('div', 'entries'); this.foot = h('div', 'foot');
+    this.page = h('div', 'entries');
     this.book = h('div', 'book', h('div', 'window', this.page)); paper(this.book);
-    this.el = h('div', 'ending', dark, this.book, this.foot); this.el.inert = true; root.append(this.el);
+    this.el = h('div', 'ending', dark, h('div', 'spread', this.book, this.ways)); this.el.inert = true; root.append(this.el);
     this.on = new Flag(this.el, 'on'); this.bookOn = new Flag(this.book, 'on');
     this.darkIn = ready(dark, [{ opacity: 0 }, { opacity: 1, offset: 0.22 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 4300 });
     this.el.addEventListener('click', () => { if (this.part === 1) this.quick = true; });
@@ -123,14 +133,14 @@ export class Ending {
   show(open: boolean) {
     if (open === this.open) return;
     this.open = open; if (!open) this.on.set(false); this.el.inert = !open; this.t = 0; this.part = 0; this.i = 0; this.next = DARK_AT + 2.2; this.quick = false; this.bookOn.set(false);
-    this.dark.set(''); this.foot.replaceChildren(); this.foot.classList.remove('on');
+    this.dark.set(''); this.ways.replaceChildren(); this.ways.inert = true; this.el.classList.remove('done');
     if (open) this.write();
   }
   skip(part: number) { this.t = DARK_AT; if (part >= 1) { this.part = 1; this.i = 0; this.next = 0; this.dark.set(''); this.bookOn.set(true); } if (part >= 2) this.quick = true; }
 
   /** Lays the whole ledger out at once, unseen, and measures it once; after that only opacity and one transform change. */
   private write() {
-    const { level: lv } = this.game(), box = this.page; box.replaceChildren();
+    const { level: lv, run } = this.game(), box = this.page; box.replaceChildren();
     const seen = new Set<number>(), names: string[] = [];
     for (const i of lv.finished) if (!seen.has(i)) { seen.add(i); const l = FINISHED_READ_BACK[i]; if (l) names.push(l); }
     box.append(h('h2', '', ENDING.listTitle, h('span', 'nth', NIGHT_NAME(this.game().home.night))));
@@ -139,7 +149,8 @@ export class Ending {
     LAST_NAMES.forEach((n, i) => box.append(entry(n, i ? 'last girl' : 'last')));
     const mins = Math.floor(lv.seconds / 60), secs = Math.floor(lv.seconds % 60), row = (a: string, b: string, cls = '') => h('p', `sum ${cls}`, h('span', '', a), h('i'), h('b', '', b));
     box.append(h('h3', '', UI.billTitle), row(UI.billTime, `${mins}:${String(secs).padStart(2, '0')}`), row(UI.billFinished, String(lv.kills)), row(UI.billNamed, String(names.length)),
-      row(UI.billOut, String(this.deaths())), row(UI.billLamps, String(lv.lampsLit)), row(UI.billCandles, '1'), row(UI.billOwed, UI.billOwedValue, 'owed'));
+      row(UI.billOut, String(this.deaths())), row(UI.billLamps, String(lv.lampsLit)), row(run.depth > 0 ? NIGHTS_UI.sitting : UI.billCandles, String(run.depth + 1)), row(UI.billOwed, UI.billOwedValue, 'owed'));
+    if (run.order.length) box.append(h('h3', '', NIGHTS_UI.given), h('div', 'given', ...gifts(run, this.slip)));
     this.lines = [...box.children] as HTMLElement[];
     this.tops = this.lines.map((l) => l.offsetTop + l.offsetHeight);
     this.view = box.parentElement!.clientHeight; this.shift = this.want = 0; box.style.transform = 'none';
@@ -167,11 +178,28 @@ export class Ending {
       this.page.style.transform = `translateY(${-this.shift.toFixed(1)}px)`;
     }
   }
+  /** The ledger moves aside, and what one can do now stands beside it. */
   private finish() {
     this.part = 2;
-    const g = this.game(), night = g.home.night, on = button(ANOTHER_NIGHT, () => { uiSound(UiSound.Click); g.commands.nextNight(); }, { main: true });
-    const same = button(UI.restart, () => { uiSound(UiSound.Click); g.commands.restart(); });
-    this.foot.replaceChildren(h('div', 'said', ...ENDING.after.map((l) => h('p', '', l))), h('p', 'carries', h('b', '', NIGHT_NAME(night + 1)), CARRIES), h('div', 'ways', on, same)); this.foot.classList.add('on'); on.focus({ preventScroll: true });
+    const g = this.game(), { run, home } = g, sits = run.depth > 0;
+    const way = (cls: string, picture: string, name: string, fn: () => void, ...lines: (HTMLElement | string)[]) => {
+      const b = h('button', `onto ${cls}`, h('span', 'view', svg(picture)), h('span', 'tells', h('b', '', name), ...lines.map((l) => (typeof l === 'string' ? h('span', '', l) : l)))); b.type = 'button';
+      b.addEventListener('click', () => { uiSound(UiSound.Click); fn(); }); return b;
+    };
+    const left = h('em', 'remains', ...Array.from({ length: 3 }, (_, i) => svg(STUB_MARK, i < run.stubs ? 'stubmark burns' : 'stubmark')), h('span', '', `${NIGHTS_UI.nextIs}: ${NIGHTS_UI.areas[nextArea(g)]}`));
+    const down = way('down', WAY_DOWN, NIGHTS_UI.goDown, () => g.commands.goDown(), sits ? NIGHTS_UI.goDeeper : NIGHTS_UI.goDownLine, left);
+    const other = way('other', WAY_BOARD, NIGHTS_UI.another, () => { if (home.board.length) this.board(); else g.commands.nextNight(); }, home.board.length ? NIGHTS_UI.anotherLine : NIGHTS_UI.anotherPlain, h('em', '', `${NIGHT_NAME(home.night + 1)}. ${CARRIES}`));
+    const same = sits ? null : button(NIGHTS_UI.same, () => { uiSound(UiSound.Click); g.commands.restart(); });
+    this.ways.replaceChildren(h('div', 'said', ...ENDING.after.map((l) => h('p', '', l))), down, other, ...(same ? [same] : [])); this.ways.inert = false; this.el.classList.add('done'); this.at(0);
+  }
+  private at(i: number) { const all = [...this.ways.querySelectorAll('button')]; all[(i + all.length) % all.length]?.focus({ preventScroll: true }); }
+  /** The board was put away again. */
+  again() { if (this.part === 2) this.at(1); }
+  key(e: KeyboardEvent) {
+    if (!this.open || this.part < 1) return; const by = e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? -1 : 0;
+    if (this.part === 1) { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); this.quick = true; } return; }
+    const page = e.code === 'PageDown' ? 0.8 : e.code === 'PageUp' ? -0.8 : 0; if (page) { e.preventDefault(); this.page.parentElement!.scrollBy({ top: page * this.view }); }
+    if (by) { e.preventDefault(); this.at([...this.ways.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement) + by); }
   }
 }
 

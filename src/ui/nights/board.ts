@@ -1,0 +1,87 @@
+/**
+ * The board by the door of the Late House, and the same three papers on the last page: where to go next, on what terms, and for what.
+ * One of them is taken, or none. In the house it is for saying which one it will be; the last page then has that one on top.
+ */
+import { CONDITION_IDS, CONDITION_WEIGHT, PAY_IDS } from '../../game/data/nights.ts';
+import type { Game, Notice } from '../../game/game.ts';
+import { UiSound } from '../../game/ids.ts';
+import { CONDITIONS, NIGHTS_UI } from '../../game/words/nights.ts';
+import { Flag, h, svg } from '../dom.ts';
+import { button } from '../look/look.ts';
+import { CROSS } from '../pages/drawings.ts';
+import { paper } from '../paper.ts';
+import { pointerOver, uiSound } from '../shell.ts';
+import { CANDLE_MARK, CONDITION_MARK, PAY_MARK } from './marks.ts';
+import { payOf } from './tonight.ts';
+import { wood } from './wood.ts';
+
+const PART = 64;
+/** The paper she said yes to at the board, or -1. */
+const said = (g: Game) => (g.home as { picked?: number }).picked ?? -1;
+
+export class Board {
+  private readonly el: HTMLElement; private readonly on: Flag; private readonly after: Flag; private readonly row = h('div', 'pinned'); private readonly plain: HTMLButtonElement; private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement; private readonly note = h('p', 'note');
+  private papers: HTMLButtonElement[] = []; private g: Game | null = null; private at = 0; private home = false; private busy = false; open = false;
+  constructor(root: HTMLElement) {
+    this.go = button('', () => this.take(), { main: true }); this.back = button(NIGHTS_UI.back, () => this.leave());
+    this.plain = h('button', 'slipp plainone', h('b', '', NIGHTS_UI.plain), h('em', '', NIGHTS_UI.plainLine)); this.plain.type = 'button'; paper(this.plain); this.wire(this.plain, () => this.papers.length);
+    const shut = h('button', 'shut', svg(CROSS)); shut.type = 'button'; shut.tabIndex = -1; shut.setAttribute('aria-label', NIGHTS_UI.back); shut.addEventListener('click', () => this.leave());
+    const planks = h('div', 'planks', this.row, h('div', 'scrap', this.plain, this.note));
+    this.el = h('div', 'board', h('section', 'lk-page', shut, h('header', '', h('h2', 'lk-title', NIGHTS_UI.board), h('p', '', NIGHTS_UI.boardUnder)), planks, h('footer', '', this.back, this.go)));
+    this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', NIGHTS_UI.board); this.el.inert = true; wood(planks);
+    root.append(this.el); this.on = new Flag(this.el, 'on'); this.after = new Flag(this.el, 'after');
+  }
+  private wire(b: HTMLButtonElement, which: () => number) {
+    b.setAttribute('role', 'radio');
+    b.addEventListener('click', () => this.pick(which())); b.addEventListener('dblclick', () => this.take());
+  }
+  private paperFor(n: Notice, i: number, cls: number) {
+    const c = CONDITION_IDS[n.condition] ?? 'dogs', t = CONDITIONS[c], weight = CONDITION_WEIGHT[n.condition] ?? 1, pay = PAY_IDS[n.pay] ?? 'pennies';
+    const b = h('button', `slipp n${i}`, h('i', 'pin'), h('span', 'where', NIGHTS_UI.areas[n.area] ?? ''), h('span', 'print', svg(CONDITION_MARK[c])), h('b', '', t.name), h('span', 'terms', t.line), h('span', 'hand', t.hand),
+      h('span', 'weight', ...Array.from({ length: weight }, () => svg(CANDLE_MARK)), h('em', '', NIGHTS_UI.candles[weight] ?? '')), h('span', 'pays', svg(PAY_MARK[pay]), h('span', '', payOf(n, cls))), h('span', 'stamp', NIGHTS_UI.taken));
+    b.type = 'button'; b.setAttribute('aria-label', `${NIGHTS_UI.areas[n.area] ?? ''}. ${t.name}. ${t.line} ${NIGHTS_UI.candles[weight]}. ${NIGHTS_UI.pays}: ${payOf(n, cls)}`);
+    // The cut edge is the paper's; the pin and the shadow lie outside it.
+    const sheet = h('span', 'sheet'); paper(sheet); b.prepend(sheet); this.wire(b, () => i); return b;
+  }
+  /** `after`: on the last page, where taking one is the next night. Otherwise in the house, where it is a promise. */
+  show(g: Game, after: boolean) {
+    this.g = g; this.home = !after; this.busy = false; this.open = true;
+    this.papers = g.home.board.map((n, i) => this.paperFor(n, i, g.ps.cls)); this.row.replaceChildren(...this.papers); this.after.set(after);
+    this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Open);
+    const yes = said(g); this.mark(yes); this.pick(yes >= 0 && yes < this.papers.length ? yes : 0, true);
+  }
+  private mark(i: number) { this.papers.forEach((p, j) => p.classList.toggle('promised', i === j)); }
+  private pick(i: number, quiet = false) {
+    if (this.busy) return; if (i !== this.at && !quiet) uiSound(UiSound.Hover);
+    this.at = i; const all = [...this.papers, this.plain]; all.forEach((p, j) => { p.classList.toggle('at', i === j); p.setAttribute('aria-checked', String(i === j)); p.tabIndex = -1; });
+    const none = i >= this.papers.length; this.go.firstElementChild!.textContent = none ? NIGHTS_UI.takePlain : NIGHTS_UI.take;
+    this.note.textContent = this.home ? NIGHTS_UI.tomorrow : NIGHTS_UI.carries; this.go.focus({ preventScroll: true });
+  }
+  private take() {
+    const g = this.g; if (!this.open || this.busy || !g) return;
+    const i = this.at < this.papers.length ? this.at : -1;
+    if (this.home) {
+      uiSound(UiSound.Title); (g.commands as { pickNotice?(i: number): void }).pickNotice?.(i);
+      this.mark(i); if (i < 0) this.leave(); return;
+    }
+    this.busy = true; uiSound(UiSound.Title); this.el.classList.add('leaving'); g.commands.nextNight(i);
+  }
+  leave() { if (!this.open || this.busy) return; uiSound(UiSound.Close); this.close(); }
+  /** What to do when it has been put away without an answer. */
+  onLeave: () => void = () => {};
+  close() {
+    if (!this.open) return;
+    this.open = false; this.busy = false; this.on.set(false); this.el.classList.remove('leaving'); this.el.inert = true; pointerOver(PART, false); (document.activeElement as HTMLElement | null)?.blur();
+    if (this.home) this.g?.commands.leave(); else this.onLeave();
+  }
+  key(e: KeyboardEvent): boolean {
+    if (!this.open) return false;
+    const n = this.papers.length + 1, by = e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'ArrowDown' ? 1 : e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowUp' ? -1 : 0;
+    if (by) { this.pick((this.at + by + n) % n); e.preventDefault(); }
+    else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (document.activeElement === this.back) this.leave(); else this.take(); } }
+    else if (e.code === 'Escape' || e.code === 'Backspace') { e.preventDefault(); if (!e.repeat) this.leave(); }
+    else if (e.code === 'Tab') { e.preventDefault(); (document.activeElement === this.go ? this.back : this.go).focus(); }
+    return true;
+  }
+}
+export const boardReading = (g: Game) => (g.home as { reading?: boolean }).reading === true;

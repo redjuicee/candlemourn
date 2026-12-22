@@ -20,6 +20,7 @@ import { PotPage } from './pot.ts';
 import { sheet, Tip } from './sheet.ts';
 import { TalkPage } from './talk.ts';
 import { TradePage } from './trade.ts';
+import type { Slip } from '../nights/pictures.ts';
 
 /** Its bit among the parts of the interface that take the pointer. */
 const PART = 1;
@@ -36,8 +37,8 @@ export class Pages implements Host {
   private held: Cell | null = null; private dragging = false; private downX = 0; private downY = 0; private dropped = -1e9;
   private readonly ghost = h('div', 'ghost'); private readonly ghostAt = new Mover(this.ghost); private under: Element | null = null;
 
-  constructor(root: HTMLElement) {
-    this.pages = { keepsakes: new KeepsakesPage(this), trade: new TradePage(this), pot: new PotPage(this), cupboard: new CupboardPage(this), talk: new TalkPage(this) };
+  constructor(root: HTMLElement, slip: Slip) {
+    this.pages = { keepsakes: new KeepsakesPage(this, slip), trade: new TradePage(this), pot: new PotPage(this), cupboard: new CupboardPage(this), talk: new TalkPage(this) };
     for (const p of Object.values(this.pages)) {
       this.el.append(p.el);
       p.el.addEventListener('pointerenter', () => { pointerOver(PART, true); });

@@ -5,6 +5,7 @@
  *
  * state: title, loading, start, fight, low, crowd, loot, boss, boss2, boss3, keepsakes, pause, settings,
  * trade (Bess), trade-tobit, trade-poor, trade-full, pot, pot-line, pot-done, pot-changed, cupboard, cupboard-empty, talk, talk-end,
+ * dishes (dishes=5, held=0.6, takes=2, near=1), remembered (two of them, one under the pointer), sitting (stubs in the corner), board (on the last page), board-home, morning,
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
  */
@@ -13,7 +14,9 @@ import { flatDungeon, flatNav } from '../../test/harness.ts';
 import { Ev, HitFlag } from '../core/events.ts';
 import { Rng } from '../core/math.ts';
 import type { View } from '../engine/view.ts';
-import { Health, Loot, Transform } from '../game/components.ts';
+import { Brain, Elite, Health, Loot, Transform } from '../game/components.ts';
+import { CONDITION_IDS, KINDNESS_IDS, kindFor, KINDNESS_MOST, PAY_IDS } from '../game/data/nights.ts';
+import { S } from '../game/enemies/mind.ts';
 import { spawnFighter } from '../game/damage.ts';
 import type { Item } from '../game/game.ts';
 import { CLASS_KEYS, ModelId, SkillId, type Place } from '../game/ids.ts';
@@ -85,9 +88,27 @@ Object.assign(g.commands, {
   change(w: number, i: number, line: number) { const it = at(w, i); if (!it || ps.pennies < changePrice(it)) return; ps.pennies -= changePrice(it); changeLine(rng, it, line); moved(); },
   stashPut(i: number) { if (put(ps.bag[i], ps.stash, 32)) { ps.bag.splice(i, 1); moved(); } }, stashTake(i: number) { if (put(ps.stash[i], ps.bag, 20)) { ps.stash.splice(i, 1); moved(); } },
   sort(w: number) { (w === 2 ? ps.stash : ps.bag).sort((a, b) => a.slot - b.slot || b.score - a.score); moved(); },
+  takeKindness(i: number) { const o = run.offers[i]; if (!o) return; give(o.kind); run.takes--; if (run.takes <= 0) run.offers = []; else run.offers.splice(i, 1); run.version++; events.emit(Ev.Kindness, g.player, run.gifts[o.kind]!, o.kind, o.x, 0, o.z); },
+  nextNight() { location.reload(); }, ...{ pickNotice(i: number) { Object.assign(home, { picked: i }); } }, goDown() { location.reload(); },
   heard() { home.told++; }, leave() { home.talking = 0; },
   respawn() { ps.dead = false; lv.state = 'playing'; }, finishCandle() { lv.state = 'ended'; }, restart() { location.reload(); },
 } satisfies Partial<typeof g.commands>);
+
+// ---- more nights: kind=bread,comb puts those on the dishes, gifts=7 gives that many, notice=fog agrees to it
+const { run } = g;
+const give = (k: number) => { run.gifts[k]!++; run.order.push(k); run.version++; };
+const mine = KINDNESS_IDS.map((_, k) => k).filter((k) => kindFor(k) < 0 || kindFor(k) === cls);
+for (let i = 0; i < n('gifts', /^(dishes|sitting|morning|bill|ledger|board|keepsakes)/.test(state) ? 7 : 0); i++) { let k = pick(mine); while (run.gifts[k]! >= KINDNESS_MOST[k]!) k = pick(mine); give(k); }
+if (q.has('notice')) run.notice = { area: 0, condition: CONDITION_IDS.indexOf(q.get('notice') as never), pay: 0, slot: -1, pennies: 260 };
+home.board = q.has('noboard') ? [] : [{ area: n('area', 0), condition: n('c0', 6), pay: 4, slot: 2, pennies: 0 }, { area: 0, condition: n('c1', 5), pay: 3, slot: -1, pennies: 0 }, { area: 0, condition: n('c2', 0), pay: 0, slot: -1, pennies: 260 }].map((b, i) => ({ ...b, pay: n(`p${i}`, b.pay) }));
+void PAY_IDS;
+if (q.has('picked')) Object.assign(home, { picked: n('picked', 1) });
+if (state === 'sitting' || state === 'morning' || q.has('depth')) { run.depth = n('depth', state === 'morning' ? 7 : 2); run.stubs = n('stubs', state === 'morning' ? 0 : 2); home.longest = 5; }
+if (state === 'dishes') {
+  const names = q.get('kind')?.split(',') ?? ['bread', 'chestnuts', KINDNESS_IDS[36 + cls * 6 + 1]!], many = names.length;
+  names.forEach((id, i) => { const a = n('turn', 0.6) + (i / many) * 6.283; run.offers.push({ x: px + 2.4 + Math.cos(a) * 2.1, z: pz - 1 + Math.sin(a) * 2.1, kind: KINDNESS_IDS.indexOf(id as never), by: 0, held: 0 }); });
+  run.takes = n('takes', 1); run.version++;
+}
 
 // ---- a picture that is dark in the way the game is dark
 const cam = new PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 200), view = document.getElementById('view') as HTMLCanvasElement;
@@ -139,9 +160,10 @@ if (state === 'loot' || state === 'crowd' || q.has('loot')) for (let i = 0; i < 
   const e = g.world.spawn(); g.world.add(e, Transform); g.world.add(e, Loot);
   const a = rng.next() * 6.283, r = 1 + rng.next() * 6; floor.push(item(i % 7 === 0 ? 2 : i % 2)); Transform.x[e] = px + Math.cos(a) * r; Transform.z[e] = pz + Math.sin(a) * r; Loot.item[e] = i; Loot.rarity[e] = floor[i]!.rarity;
 }
+if (state === 'remembered') for (let i = 0; i < n('many', 2); i++) { const e = foes[i]!; g.world.add(e, Elite); g.world.add(e, Brain); Brain.state[e] = S.Hunt; Elite.trait[e] = n('trait', 1) + i * 5; Elite.trait2[e] = i === 1 ? 3 : 0; Elite.name[e] = 40 + i * 7; Transform.x[e] = px - 3 + i * 5; Transform.z[e] = pz - 2 - i; events.emit(Ev.Remembered, e, 0, Elite.trait[e]); }
 const decks = dealFinished(() => rng.next());
 const names = [...decks.tallowed.slice(0, 24), ...decks.hound.slice(0, 5), ...decks.chandler.slice(0, 5), ...decks.tollman.slice(0, 3)];
-if (state === 'ending' || state === 'ledger' || state === 'bill') { lv.finished.push(...names); lv.lampsLit = 3; }
+if (['ending', 'ledger', 'bill', 'board', 'morning'].includes(state)) { lv.finished.push(...names); lv.lampsLit = 3; }
 const SPEAK = (Ev as Record<string, number>)['Speak'];
 
 // ---- the loop
@@ -180,9 +202,14 @@ function act(t: number) {
     if (state === 'who') { const own = { ...toSave(g), cls: undefined }; home.others = home.others.map((_, c) => (c !== cls && (c === 0 || c === 3) ? { ...own, night: 3 - (c >> 1), worn: own.worn.map((w, i) => (i === 0 ? null : w)) } : null)); home.coats = true; }
     if (state === 'who-first') { ps.equipped.fill(null); ps.bag.length = 0; ps.pennies = 0; home.soldBack.length = 0; void askWho(g); }
     if (state.startsWith('who') && q.has('pick')) setTimeout(() => document.querySelector<HTMLElement>(`.goes .one.${CLASS_KEYS[n('pick', 0)]}`)?.click(), 60);
+    if (state === 'remembered') { g.input.hover = g.world.ref(foes[n('over', 0)]!); lv.finished.push(3, Elite.name[foes[0]!]!); }
+    if (state === 'dishes') { if (q.has('held')) run.offers[n('near', 1)]!.held = n('held', 0.6); const o = run.offers[n('near', 1)]; if (o && q.has('near')) { g.input.aimX = o.x; g.input.aimZ = o.z; } else g.input.aimX = -99; }
+    if (state === 'board-home') { home.inside = true; Object.assign(home, { reading: true }); }
+    if (state === 'morning') { ps.dead = true; lv.state = 'ended'; Object.assign(run, { over: true }); }
+    if (state === 'agreed') { uiParts.notices.clear(); const c = run.notice; if (c) { run.notice = null; run.notice = c; } }
     if (state === 'death') { ps.dead = true; Health.hp[g.player] = 0; }
     if (state.startsWith('naming')) { lv.state = 'naming'; }
-    if (state === 'ending' || state === 'ledger' || state === 'bill') lv.state = 'ended';
+    if (['ending', 'ledger', 'bill', 'board'].includes(state)) lv.state = 'ended';
     if (state === 'denied') events.emit(Ev.Denied, g.player, -1, SkillId.Dawnfall);
     if (state === 'memory') { uiParts.notices.clear(); events.emit(Ev.BrazierLit, -1, -1, 0); }
     if (state === 'learned') { uiParts.notices.clear(); ps.unlocked[SkillId.Dawnfall] = 1; events.emit(Ev.LevelUp, g.player); }
@@ -194,7 +221,9 @@ function act(t: number) {
     if (state === 'naming-end') uiParts.naming.skip(60, true);
     if (q.has('hint')) uiParts.hints.want(q.get('hint') as HintId);
     if (state === 'ledger') uiParts.ending.skip(1);
-    if (state === 'bill') uiParts.ending.skip(2);
+    if (state === 'bill' || state === 'board') uiParts.ending.skip(2);
+    if (state === 'board') uiParts.board.show(g, true);
+    if (state === 'dishes' && q.has('take')) g.commands.takeKindness(n('take', 0));
     if (state === 'talk-end') (uiParts.panel.pages.talk as TalkPage).skip();
     const pot = uiParts.panel.pages.pot as PotPage, press = (sel: string) => { const b = [...document.querySelectorAll<HTMLButtonElement>(sel)].find((x) => x.offsetWidth && !x.disabled); b?.click(); };
     if (state.startsWith('pot-')) { pot.hold(1, 0); press('.linerows .pick:not(:disabled)'); if (state === 'pot-done') press('.job:first-child .main'); if (state === 'pot-changed') press('.job:last-child .main'); }

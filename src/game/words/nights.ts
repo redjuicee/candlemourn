@@ -126,6 +126,15 @@ export const NIGHTS_UI = {
   candles: ['', 'One candle heavy', 'Two candles heavy', 'Three candles heavy'], pays: 'Pays', where: 'Where',
   offered: 'Take one. The others go out.', offeredTwo: 'Take two. The rest go out.', takeOne: 'Stand by one of them, or click it.', given: 'What you were given',
   goDown: 'Go on down', goDownLine: 'The next stair, heavier. You keep everything. Three stubs of candle.', goHome: 'That will do for tonight',
-  stub: ['The last stub.', 'One stub after this.', 'Two stubs after this.'], sitting: 'Candles in one sitting', longest: 'Your longest sitting', sittingOver: 'Morning', sittingOverLine: 'You sat up as long as there was a candle to sit by.',
+  stub: ['The last stub.', 'One stub after this.', 'Two stubs after this.'], sitting: 'Candles in one sitting', longest: 'Your longest sitting', sittingOver: 'Morning', sittingOverLine: 'You sat up as long as there was a candle to sit by.', onceOverLine: 'It did say once only. The candle is still burning down there.',
   remembered: 'Well remembered',
+  /** By AreaId: where a notice sends one, and where the next stair goes. */
+  areas: ['The abbey', 'The Weir', 'The Long Field'],
+  /** By how many of one kindness she has. */
+  times: ['', 'You have one', 'You have two', 'You have three'],
+  nth: 'Candle # of this sitting', stubLine: 'Going out burns one down. After the last it is morning.', late: 'Past midnight',
+  another: 'Another night', anotherLine: 'Up to the house. See what people have written.', anotherPlain: 'Up to the house, and back tomorrow.', same: 'The same night again', nextIs: 'Next',
+  goDeeper: 'The next stair, heavier again. You keep everything.',
+  back: 'Not yet', takePlain: 'A plain night', tomorrow: 'For tomorrow night. Tonight has its own candle.', carries: 'Your things, the cupboard and your pennies come with you.',
+  sittingOne: 'candle in one sitting', lastNames: 'They have gone home',
 } as const;

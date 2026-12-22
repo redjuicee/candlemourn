@@ -1,12 +1,13 @@
 import type { Game } from '../game/game.ts';
-import { Health, Transform } from '../game/components.ts';
+import { Elite, Health, Transform } from '../game/components.ts';
 import { Button } from '../game/game.ts';
 import { ENOUGH, HINT, HINT_IDS, hintText, nextHint, URGENT, type HintId } from './say.ts';
 import { placeOnBar } from '../game/data/skills.ts';
 import { SKILL_COUNT, type Place } from '../game/ids.ts';
-import { FINISHED_SHOWN, LAMP_MEMORIES, NIGHT_OPENINGS, OSMER, OSMER_IN_ORDER, CLASSES, CLASS_SAYS, PLACES, UI, openingFor, pickLine, type OsmerMoment } from '../game/text.ts';
+import { FINISHED, FINISHED_SHOWN, LAMP_MEMORIES, NIGHT_OPENINGS, OSMER, OSMER_IN_ORDER, CLASSES, CLASS_SAYS, PLACES, UI, openingFor, pickLine, type OsmerMoment } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay, svg } from './dom.ts';
 import { ICON } from './icons.ts';
+import { FLAME_MARK } from './nights/marks.ts';
 import { readStored, store } from './settings.ts';
 
 /**
@@ -17,7 +18,7 @@ import { readStored, store } from './settings.ts';
 export const Rank = { None: 0, Opening: 1, Title: 2, Memory: 3 } as const;
 const RANK: Record<string, number> = { memory: Rank.Memory, opening: Rank.Opening };
 /** Seconds a line may wait for its turn. A room's title is old news soon after the door. */
-const WAITS: Record<string, number> = { place: 6, aside: 8 };
+const WAITS: Record<string, number> = { place: 6, aside: 8, kindly: 12 };
 interface Line { head: string; under: string; cls: string; rank: number; wait: number }
 
 /** Two lines in the upper middle: where you are, and what a lamp gave back. One at a time, never stacked. */
@@ -84,12 +85,15 @@ export function memoryNotice(n: Notices, nth: number) { const m = LAMP_MEMORIES[
 export class NameFeed {
   private readonly rows: Txt[] = []; private readonly anims: Animation[] = []; private readonly age = new Float32Array(4).fill(99);
   private readonly queue = new Int16Array(64); private head = 0; private tail = 0; private wait = 0; private seen = 0; private next = 0;
-  private readonly els: HTMLElement[] = [];
+  private readonly els: HTMLElement[] = []; private readonly richly: Flag[] = [];
+  /** By index into FINISHED: those who had two memories, and are written down larger. */
+  private readonly two = new Uint8Array(FINISHED.length);
+  rich(g: Game, e: number) { if (e >= 0 && g.world.has(e, Elite)) this.two[Elite.name[e]!] = 1; }
   constructor(root: HTMLElement) {
     const box = h('div', 'names'); root.append(box);
     for (let i = 0; i < 4; i++) {
-      const t = h('span'), el = h('p', '', t, svg(ICON.tick)); box.append(el);
-      this.els.push(el); this.rows.push(new Txt(t));
+      const t = h('span'), el = h('p', '', svg(FLAME_MARK, 'burning'), t, svg(ICON.tick)); box.append(el);
+      this.els.push(el); this.rows.push(new Txt(t)); this.richly.push(new Flag(el, 'rich'));
       const a = ready(el, [{ opacity: 0, transform: 'translateX(1.6rem)' }, { opacity: 1, transform: 'none', offset: 0.07, easing: 'linear' }, { opacity: 1, transform: 'none', offset: 0.84 }, { opacity: 0, transform: 'none' }], { duration: 6500 });
       a.finish(); this.anims.push(a);
     }
@@ -103,12 +107,12 @@ export class NameFeed {
     if (this.head === this.tail || this.wait > 0) return;
     const slot = this.next; if (this.age[slot]! < 3) return;
     this.next = (this.next + 1) % 4; this.age[slot] = 0; this.wait = 0.9;
-    this.rows[slot]!.set(FINISHED_SHOWN[this.queue[this.head++ % 64]!] ?? '');
+    const who = this.queue[this.head++ % 64]!; this.rows[slot]!.set(FINISHED_SHOWN[who] ?? ''); this.richly[slot]!.set(this.two[who] === 1);
     // Newest at the bottom: only the order changes, so nothing is measured here.
     for (let i = 0; i < 4; i++) this.els[(slot + 1 + i) % 4]!.style.order = ORDER[i]!;
     replay(this.anims[slot]!);
   }
-  clear() { this.head = this.tail; this.seen = 0; for (const a of this.anims) a.finish(); this.age.fill(99); }
+  clear() { this.head = this.tail; this.seen = 0; for (const a of this.anims) a.finish(); this.age.fill(99); this.two.fill(0); }
 }
 const ORDER = ['0', '1', '2', '3'];
 
