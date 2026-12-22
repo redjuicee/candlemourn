@@ -16,11 +16,11 @@ import type { KitFx } from './kit.ts';
 
 // Reflectances first, then light.
 const EARTH: Rgb = [0.115, 0.075, 0.046], CLAY: Rgb = [0.17, 0.125, 0.08], STONE_: Rgb = [0.25, 0.26, 0.235], TURF: Rgb = [0.085, 0.115, 0.045], BLACK: Rgb = [0, 0, 0];
-const MOSS: Rgb = [0.5, 0.78, 0.3], PALE: Rgb = [0.82, 1.0, 0.66], SPADE: Rgb = [0.72, 0.84, 0.62], RIM: Rgb = [0.2, 0.27, 0.12], ASHLIGHT: Rgb = [1.3, 1.25, 0.55];
+const MOSS: Rgb = [0.5, 0.78, 0.3], PALE: Rgb = [0.82, 1.0, 0.66], SPADE: Rgb = [0.72, 0.84, 0.62], RIM: Rgb = [0.2, 0.27, 0.12], ASHLIGHT: Rgb = [1.0, 1.15, 0.7];
 
 const soil: Spec = { ...R.dust, color: [0.165, 0.155, 0.125], life: 0.95, size: 0.26, end: 0.8, cover: 0.42 };
-const ashCloud: Spec = { ...R.smoke, color: [0.33, 0.36, 0.29], life: 0.75, size: 0.24, end: 0.95, gravity: -0.25, drag: 3.4, cover: 0.5, spin: 1.2 };
-const ashFleck: Spec = { kind: P.Spark, color: [0.95, 1.15, 0.6], life: 0.5, size: 0.02, end: 0.008, gravity: 5, drag: 2.6, stretch: 0.03, vary: 0.45 };
+const ashCloud: Spec = { ...R.smoke, color: [0.62, 0.66, 0.54], life: 0.95, size: 0.32, end: 1.15, gravity: -0.25, drag: 3.2, cover: 0.62, spin: 1.2 };
+const ashFleck: Spec = { kind: P.Spark, color: [1.5, 1.8, 0.95], life: 0.55, size: 0.028, end: 0.01, gravity: 5, drag: 2.6, stretch: 0.03, vary: 0.45 };
 const crumb: Spec = { ...R.drop, color: [0.16, 0.11, 0.07], life: 0.7, size: 0.05, end: 0.04, gravity: 11, drag: 0.5 };
 const spore: Spec = { ...R.mote, color: [0.75, 1.1, 0.42], life: 1.7, size: 0.032, end: 0.012, gravity: -0.45 };
 const breath: Spec = { ...R.smoke, color: [0.2, 0.235, 0.18], life: 1.7, size: 0.3, end: 0.85, gravity: -0.22, drag: 1.4, cover: 0.2 };
@@ -126,7 +126,7 @@ export const sexton: KitFx = {
         break;
       case SkillId.Spadeful: {
         const yaw = Math.atan2(dx, dz);
-        for (let s = 0; s < 20 * p.share; s++) { const a = yaw + spread(SPADEFUL.arc), q = Math.sin(a), c = Math.cos(a), v = 6 + rnd() * 9; p.spawn(ashCloud, x + q * 0.7, y + 0.95 + spread(0.2), z + c * 0.7, q * v, 0.3 + rnd() * 0.5, c * v, 0.75 + rnd() * 0.5, rnd() * 0.05); }
+        for (let s = 0; s < 30 * p.share; s++) { const a = yaw + spread(SPADEFUL.arc), q = Math.sin(a), c = Math.cos(a), v = 6 + rnd() * 9; p.spawn(ashCloud, x + q * 0.7, y + 0.95 + spread(0.2), z + c * 0.7, q * v, 0.3 + rnd() * 0.5, c * v, 0.75 + rnd() * 0.5, rnd() * 0.05); }
         for (let s = 0; s < 30 * p.share; s++) { const a = yaw + spread(SPADEFUL.arc), q = Math.sin(a), c = Math.cos(a), v = 6 + rnd() * 10; p.spawn(s % 3 === 0 ? R.spark : ashFleck, x + q * 0.7, y + 1, z + c * 0.7, q * v, 0.6 + rnd() * 1.6, c * v, 1, rnd() * 0.06); }
         fx.solids.chips(EARTH, 0.1, 5, x + dx * 0.9, y + 0.8, z + dz * 0.9, y, dx * 9, dz * 9, 1, 1.6, 0.08, 1.4);
         for (let s = 0; s < 3; s++) { const d = 1.5 + s * 1.3; fx.stamp(D.Scorch, x + dx * d, y, z + dz * d, 0.55 + d * 0.24, 0, 1, 0, MOSS, 0.22, 0.42, 2.2, d * 0.025); }
