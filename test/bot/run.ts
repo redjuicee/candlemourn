@@ -3,7 +3,7 @@
  *   node test/bot/run.ts [--seeds 60] [--from 1] [--who careless,average,good] [--levels 500] [--out results.json] [--standin] [--brief]
  *                         [--set skills.PLAYER.hp=140,enemies.OSMER_STATS.hp=2000]   try other numbers without editing the game
  *                         [--lamp 0.5] [--arena-lamp 0.1] [--rest 0.8]               lamps that give back this share of health instead; rest by a lamp below this share
- *                         [--area weir]                                              where: abbey, weir
+ *                         [--area weir]                                              where: abbey, weir, field
  *                         [--class ringer]                                           who is played: mourner, ringer, sexton, teller, bidder
  *                         [--knacks 40]                                              so many points of her years in the trade spent at random
  *                         [--gifts none]                                             she takes no kindness at any lamp

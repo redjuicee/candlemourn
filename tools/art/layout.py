@@ -35,3 +35,6 @@ LAYERS = ['slab', 'brick', 'trim', 'rough', 'wax', 'iron', 'wood', 'cloth_bone']
 
 # What only the Weir has, in a second set of files (weir_*.ktx2) that the game puts behind the first: numbers 8 to 11.
 WEIR_LAYERS = ['wet', 'tar', 'moss', 'mud']
+
+# What only the Long Field has (field_*.ktx2). The game puts them where the Weir's would be, so in a mesh they are 8 to 11 as well.
+FIELD_LAYERS = ['straw', 'earth', 'redbrick', 'board']

@@ -1,5 +1,6 @@
 import { Rng } from '../core/math.ts';
 import { VIGNETTES, type Vignette, type VignetteFigure } from '../game/data/vignettes.ts';
+import { FIELD_VIGNETTES } from '../game/data/vignettes_field.ts';
 import { WEIR_VIGNETTES } from '../game/data/vignettes_weir.ts';
 import { ModelId, type Place } from '../game/ids.ts';
 import { INSCRIPTIONS } from '../game/text.ts';
@@ -23,7 +24,7 @@ const T_A = ModelId.TallowedA, T_B = ModelId.TallowedB, HOUND = ModelId.Wickhoun
 const BODY: Record<number, number> = { [T_A]: 0.5, [T_B]: 0.5, [HOUND]: 0.55, [CHANDLER]: 0.5, [TOLL]: 1.2 };
 /** Who stands where one of the abbey's dead would. The plan is made with the abbey's; the last thing before handing over is to look them up here. */
 export type Cast = Readonly<Record<number, number>>;
-const V = Object.fromEntries([...VIGNETTES, ...WEIR_VIGNETTES].map((v) => [v.id, v])) as Record<string, Vignette>;
+const V = Object.fromEntries([...VIGNETTES, ...WEIR_VIGNETTES, ...FIELD_VIGNETTES].map((v) => [v.id, v])) as Record<string, Vignette>;
 export type Lamp = 'pouring' | 'belfry' | 'names';
 export interface Mix { t?: number; h?: number; c?: number; b?: number }
 export interface PackOpt { minLamps?: number; wave?: number; fixed?: boolean; pose?: SpawnSpec['pose']; face?: number }
@@ -49,6 +50,8 @@ export class Generator {
   protected readonly gatePiece: Piece = 'gate';
   /** When every wall stands and nobody does yet. */
   protected dress(_doors: readonly PointSpec[]) {}
+  /** When the Late House has its place as well: whatever may only stand where neither of the two is seen from the other. */
+  protected housed(_home: HomeSpec) {}
   pick<T>(a: readonly T[]): T { return a[this.rng.int(0, a.length)]!; }
   point(f: Frame, x: number, z: number, rot: number, place: Place): PointSpec { return { x: wx(f, x, z), z: wz(f, x, z), rot: wr(f, rot), place }; }
 
@@ -593,12 +596,13 @@ export class Generator {
     if (this.cast) for (const p of this.spawns) p.model = this.cast[p.model] ?? p.model;
     const home: HomeSpec = { ...layHouse(b), doors };
     this.sky.push(...windows(home));
+    this.housed(home);
 
     let x0 = SHEET, z0 = SHEET, x1 = 0, z1 = 0;
     for (let z = 0; z < SHEET; z++) for (let x = 0; x < SHEET; x++) if (b.tile[z * SHEET + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); z0 = Math.min(z0, z); z1 = Math.max(z1, z + 1); }
     x0 -= 2; z0 -= 2; x1 += 2; z1 += 2;
     const w = x1 - x0, h = z1 - z0, dx = MID - x0, dz = MID - z0;
-    const tile = new Uint8Array(w * h), blocked = new Uint8Array(w * h).fill(1), opaque = new Uint8Array(w * h).fill(1), roomOf = new Uint8Array(w * h), ground = new Float32Array(w * h), wet = b.anyWater ? new Uint8Array(w * h) : null, veil = b.anyVeil ? new Uint8Array(w * h) : null;
+    const tile = new Uint8Array(w * h), blocked = new Uint8Array(w * h).fill(1), opaque = new Uint8Array(w * h).fill(1), roomOf = new Uint8Array(w * h), ground = new Float32Array(w * h), wet = b.anyWater ? new Uint8Array(w * h) : null, veil = b.anyVeil || b.anyCorn ? new Uint8Array(w * h) : null, corn = b.anyCorn ? new Uint8Array(w * h) : null;
     if (wet) b.sink(SUNK);
     const floor = (c: number) => b.tile[c] === Tile.Floor || b.tile[c] === Tile.Gate;
     for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
@@ -606,6 +610,7 @@ export class Generator {
       roomOf[i] = b.roomOf[c]!; ground[i] = b.ground[c]!;
       if (wet && b.wet[c]) { wet[i] = b.wet[c]!; ground[i] = -SUNK; }
       if (veil) veil[i] = b.veil[c]!;
+      if (corn) { corn[i] = b.corn[c]!; if (floor(c) && (corn[i] === 1 || corn[i] === 2)) veil![i] = 1; }
       if (floor(c)) { tile[i] = b.tile[c]!; opaque[i] = 0; blocked[i] = b.tile[c] === Tile.Gate ? 1 : 0; continue; }
       if (b.low[c] || b.seeThrough[c]) opaque[i] = 0;
       if (b.tile[c] === Tile.Wall) { tile[i] = Tile.Wall; continue; }
@@ -636,7 +641,7 @@ export class Generator {
       },
       solids: Float32Array.from(s), ground, pillars: Float32Array.from(b.pillars), lights, skyHoles: move(this.sky), spawns: move(this.spawns), packs: move(this.packs), gates,
       lamps: move(this.lamps), arenaLamps: move(this.arenaLamps), gateBraziers: move(this.braziers), chests: move(this.chests), inscriptions: move(this.inscriptions),
-      start: this.start, boss: this.boss, chrism: this.chrism, home, ...(wet ? { water: wet } : {}), ...(veil ? { veil } : {}),
+      start: this.start, boss: this.boss, chrism: this.chrism, home, ...(wet ? { water: wet } : {}), ...(veil ? { veil } : {}), ...(corn ? { corn } : {}),
     };
   }
   protected each(f: Frame, x0: number, z0: number, x1: number, z1: number, fn: (c: number) => void) {

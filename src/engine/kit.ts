@@ -8,7 +8,7 @@ export interface KitPiece { geometry: BufferGeometry; /** wick positions, x y z 
 const [SLAB, BRICK, TRIM, ROUGH, WAX, IRON, WOOD, BONE] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
 /** Which files each place is built from, by AreaId. The first holds what every place has: lamps, chests, benches, the Late House. */
-const FILES: readonly (readonly string[])[] = [['kit'], ['kit', 'kit_weir']];
+const FILES: readonly (readonly string[])[] = [['kit'], ['kit', 'kit_weir'], ['kit', 'kit_field']];
 
 /** Reads tonight's kit. Pieces it lacks (or all of them, when the file is missing) become plain boxes of about the right size. */
 export async function loadKit(light: boolean, area: number): Promise<(name: string) => KitPiece> {

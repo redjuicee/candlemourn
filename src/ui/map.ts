@@ -61,11 +61,13 @@ class Chart {
   floor(x: number, z: number) { const d = this.d!; if (x < 0 || z < 0 || x >= d.w || z >= d.h) return false; const t = d.tile[z * d.w + x]!; return t === Tile.Floor || t === Tile.Gate; }
 
   private paint(d: DungeonData, g: CanvasRenderingContext2D, s: number) {
-    const { w, h: hh, tile } = d;
+    const { w, h: hh, tile } = d, field = d.corn !== undefined, house = d.home ? d.home.room + 1 : -1;
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
       const t = tile[z * w + x]!; if (t !== Tile.Floor && t !== Tile.Gate && t !== Tile.Pit) continue;
       const n = noise(x * 0.31, z * 0.31) * 5 + noise(x * 1.7, z * 1.7) * 4 + (((x >> 1) + (z >> 1)) & 1) * 2.5, up = (d.ground?.[z * w + x] ?? 0) * 3;
-      g.fillStyle = t === Tile.Pit ? '#07090c' : `rgb(${62 + n * 1.3 + up},${70 + n * 1.3 + up},${80 + n * 1.3 + up})`;
+      // The Long Field is stubble, and paler where it still stands.
+      if (field && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const c = d.corn![z * w + x]!, k = c === 1 || c === 2 ? 1 : 0; g.fillStyle = `rgb(${92 + k * 62 + n * 1.5},${76 + k * 46 + n * 1.3},${50 + k * 8 + n})`; }
+      else g.fillStyle = t === Tile.Pit ? '#07090c' : `rgb(${62 + n * 1.3 + up},${70 + n * 1.3 + up},${80 + n * 1.3 + up})`;
       g.fillRect(x * s, z * s, s + 0.5, s + 0.5);
     }
     // Flagstones, only just.
@@ -90,8 +92,8 @@ class Chart {
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
       if (!this.floor(x, z)) continue;
       const X = x * s, Z = z * s, north = !this.floor(x, z - 1), west = !this.floor(x - 1, z);
-      if (north) { g.fillStyle = '#83909c'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X + s + 0.4, Z); g.lineTo(X + s + 0.4 - tall, Z - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
-      if (west) { g.fillStyle = '#3f4a56'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X, Z + s + 0.4); g.lineTo(X - tall, Z + s + 0.4 - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
+      if (north) { g.fillStyle = field ? '#6f7850' : '#83909c'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X + s + 0.4, Z); g.lineTo(X + s + 0.4 - tall, Z - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
+      if (west) { g.fillStyle = field ? '#3a4229' : '#3f4a56'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X, Z + s + 0.4); g.lineTo(X - tall, Z + s + 0.4 - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
     }
     g.lineCap = 'round'; g.lineWidth = Math.max(1, s * 0.2);
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {

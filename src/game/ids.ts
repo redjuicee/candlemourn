@@ -93,15 +93,18 @@ const deadOf = (area: number) => ((area === AreaId.Weir && !WEIR_DEAD) || (area 
 /** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). */
 export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => ONLY_IN.every((who, a) => a === deadOf(area) || !who.includes(id)));
 
-/** The seven places of the abbey, in the order of docs/LORE.md, the Late House, and then the seven of the Weir in the same order. */
-export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house', 'landing', 'towpath', 'nets', 'lane', 'eels', 'race', 'wheelhouse'] as const;
+/** The seven places of the abbey, in the order of docs/LORE.md, the Late House, then the seven of the Weir and the seven of the Long Field in the same order. */
+export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house', 'landing', 'towpath', 'nets', 'lane', 'eels', 'race', 'wheelhouse',
+  'gap', 'headland', 'barn', 'corn', 'stackyard', 'lastrow', 'topfield'] as const;
 export type Place = (typeof PLACES)[number];
 /** What a place is for, whichever area it belongs to: where one comes in, where the ways part, the three with a lamp, the last way, the round floor at the end of it. */
 export type Role = 'start' | 'hub' | 'hall' | 'way' | 'keep' | 'house';
 const ROLES: Readonly<Record<Place, Role>> = {
   stair: 'start', well: 'hub', pouring: 'hall', belfry: 'hall', names: 'hall', ninth: 'way', keeping: 'keep', house: 'house',
   landing: 'start', towpath: 'hub', nets: 'hall', lane: 'hall', eels: 'hall', race: 'way', wheelhouse: 'keep',
+  gap: 'start', headland: 'hub', barn: 'hall', corn: 'hall', stackyard: 'hall', lastrow: 'way', topfield: 'keep',
 };
 export const roleOf = (p: Place): Role => ROLES[p];
-/** The places of each area by AreaId: start, hub, the three halls, way, keep. The Long Field has none yet. */
-export const AREA_PLACES: readonly (readonly Place[])[] = [['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping'], ['landing', 'towpath', 'nets', 'eels', 'lane', 'race', 'wheelhouse'], []];
+/** The places of each area by AreaId: start, hub, the three halls, way, keep. */
+export const AREA_PLACES: readonly (readonly Place[])[] = [['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping'], ['landing', 'towpath', 'nets', 'eels', 'lane', 'race', 'wheelhouse'],
+  ['gap', 'headland', 'barn', 'stackyard', 'corn', 'lastrow', 'topfield']];

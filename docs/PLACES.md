@@ -34,6 +34,8 @@ What the lamps give back: 1. *She told him the weather every morning, and was al
 - **The dead.** *The Gleaner* (swarm: bent double, quick, picks up what the others leave and runs with it; a hit makes it drop it), *the Crowman* (a scarecrow that only moves when you are not looking at it; looks harmless), *the Mower* (big, a scythe on a shoulder, reaps in time: one, two, and the third is wide; announced).
 - **Harvey.** Big, stooped, sleeveless, straw hat, the scythe. *One*: reaps in rows across the field, you stand in what he has cut. *Two*: the sun goes a little; the corn grows up round the field and he comes out of it from somewhere else. *Three*: he stops hurrying, and is much more dangerous.
 
+- **Corn** (`game/corn.ts`). One walks through it at full speed and blows go through it, but nobody notices anybody through it. Heavy blows lay it flat, fire burns it, and a big one leaves a lane. `cornAt(g, x, z)` says how high it stands, `fell(g, x, z, r, how)` lays it down. For Harvey: `dungeon.row` is where the last row stands (middle, size), `raiseCorn(g, 0..1)` brings the corn up round the Top Field and out to the horizon in 1.6 s (it hides from 0.6 on), `endRow(g)` lets the last row fall by itself.
+
 ## How they are built
 
 - `AreaId` in ids.ts: Abbey 0, Weir 1, Field 2. `DungeonData.area`. `generate(seed, area)`. The skeleton of the abbey (start, hub, three halls with a lamp each, a last way, a round floor) and all its rules (lamps, packs, waves, gates, chests, seal) hold in all three, so level.ts, the map, the doors to the Late House and the test player need nothing new.

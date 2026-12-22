@@ -54,8 +54,15 @@ export interface DungeonData {
    * lamp, 5 stays until the end. How much of it is left: `level.water` (game/water.ts). The floor there is SUNK lower (world/kit.ts).
    */
   water?: Uint8Array;
-  /** 1 where a net hangs: nobody notices anybody through it (`Nav.spies`). Light, bodies and blows go through. */
+  /** 1 where a net hangs or corn stands: nobody notices anybody through it (`Nav.spies`). Light, bodies and blows go through. */
   veil?: Uint8Array;
+  /**
+   * The Long Field: which corn stands on a cell, 0 none, as CORN in game/corn.ts names them. How high each zone stands is
+   * `level.corn`, what has gone down `level.mown`. `veil` follows both: it is the one thing in here that changes.
+   */
+  corn?: Uint8Array;
+  /** The Long Field: the last row, its middle and its size along x and z. */
+  row?: { x: number; z: number; w: number; d: number };
   /** x, z, radius for each round light blocker (pillars, statues). */
   pillars: Float32Array;
   lights: LightSpec[];

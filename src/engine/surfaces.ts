@@ -7,7 +7,7 @@ import { Rng, clamp, smooth } from '../core/math.ts';
 export interface Surfaces { albedo: Texture; normal: Texture; orm: Texture; generated: boolean }
 
 /** What a place has in layers of its own, behind the eight that all of them share, by AreaId. */
-const OWN: readonly (string | null)[] = [null, 'weir_'];
+const OWN: readonly (string | null)[] = [null, 'weir_', 'field_'];
 
 export async function loadSurfaces(renderer: WebGPURenderer, anisotropy: number, area: number): Promise<Surfaces> {
   const ktx = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer as never);

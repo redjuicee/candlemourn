@@ -29,7 +29,7 @@ import { spawnOsmer } from './game/enemies/osmer.ts';
 import { spawnHester } from './game/enemies/hester.ts';
 import { STEP } from './game/game.ts';
 import { Simulation } from './game/run.ts';
-import { AREA_KEYS, CLASS_KEYS } from './game/ids.ts';
+import { AREA_KEYS, AreaId, CLASS_KEYS } from './game/ids.ts';
 import { WHO } from './game/text.ts';
 import { newSave, readSave, withClass } from './game/save.ts';
 import { newGame } from './game/state.ts';
@@ -61,7 +61,7 @@ async function boot() {
   // Any of the five can be asked for by number or name: ?class=ringer.
   const wanted = url.get('class') ?? '', named = (CLASS_KEYS as readonly string[]).indexOf(wanted), asClass = named >= 0 ? named : Number(wanted) || 0;
   const kept = keeps && url.has('class') ? withClass(had ?? newSave(0), asClass) : had, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : kept?.seed || Math.floor(Math.random() * 1e6) + 1);
-  // Tonight's place is in the save. ?area=weir asks for one, to look at or to play.
+  // Tonight's place is in the save. ?area=weir or ?area=field asks for one, to look at or to play.
   const place = (AREA_KEYS as readonly string[]).indexOf(url.get('area') ?? ''), area = place >= 0 ? place : kept?.run.area ?? 0;
   const lights = new LightGrid();
   const plan = benchPlan(url);
@@ -85,6 +85,7 @@ async function boot() {
 
   const scene = new Scene(), fxScene = new Scene(), time = uniform(0), sky = new Sky(), rig = new CameraRig(), camera = rig.camera;
   scene.matrixWorldAutoUpdate = true;
+  if (area === AreaId.Field) sky.evening();
   keyLight(scene, sky, quality);
   const pipeline = new Pipeline(renderer, quality, lights, sky, time);
   const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters(sky);

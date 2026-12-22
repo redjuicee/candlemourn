@@ -19,8 +19,8 @@ export const wx = (f: Frame, x: number, z: number) => f.ox + (f.t ? z : x);
 export const wz = (f: Frame, x: number, z: number) => f.oz + (f.t ? x : z);
 export const wr = (f: Frame, r: number) => (f.t ? Math.PI / 2 - r : r);
 
-export type FloorStyle = 'plain' | 'nave' | 'court' | 'worn' | 'deck' | 'cobble' | 'shingle';
-export type WallStyle = 'plain' | 'arcade' | 'niches' | 'rough' | 'quay' | 'bank' | 'river' | 'paling' | 'logs' | 'mill' | 'wheel' | 'lane';
+export type FloorStyle = 'plain' | 'nave' | 'court' | 'worn' | 'deck' | 'cobble' | 'shingle' | 'stubble' | 'track' | 'thresh';
+export type WallStyle = 'plain' | 'arcade' | 'niches' | 'rough' | 'quay' | 'bank' | 'river' | 'paling' | 'logs' | 'mill' | 'wheel' | 'lane' | 'hedge' | 'open' | 'far' | 'barn' | 'rick';
 /** Which pieces an area builds with. `k` counts along a run of `n` lengths from its nearer end; `lx` runs across a floor from x0 to x1. */
 export interface Masonry {
   floor(style: FloorStyle, i: number, j: number, nx: number, nz: number, lx: number, x0: number, x1: number, rng: Rng): Piece;
@@ -29,6 +29,8 @@ export interface Masonry {
   /** Whether a far side of this room has a full wall at all; without one there is a low one, and the river behind it. */
   tall(style: WallStyle, alongX: boolean): boolean;
   pier: Piece; stub: Piece; arch: Piece;
+  /** Floors that are laid all one way, because their rows run on from piece to piece. */
+  rows?: RegExp;
 }
 export const ABBEY: Masonry = {
   floor(style, i, j, nx, nz, lx, x0, x1, rng) {
@@ -90,6 +92,9 @@ export class Builder {
   /** Water and nets, per cell, as in DungeonData. */
   readonly wet = new Uint8Array(N * N); readonly veil = new Uint8Array(N * N);
   anyWater = false; anyVeil = false;
+  /** Corn, per cell, as in DungeonData. */
+  readonly corn = new Uint8Array(N * N);
+  anyCorn = false;
 
   constructor(rng: Rng, masonry: Masonry = ABBEY) { this.rng = rng; this.masonry = masonry; }
 
@@ -114,7 +119,7 @@ export class Builder {
       const X = wx(f, lx, lz), Z = wz(f, lx, lz);
       if (this.isPaved(X, Z) === 4) continue;
       const p = this.masonry.floor(style, i, j, nx, nz, lx, x0, x1, rng);
-      this.put(p, X, this.isPaved(X, Z) ? -0.012 : 0, Z, rng.int(0, 4) * Math.PI / 2, 1);
+      this.put(p, X, this.isPaved(X, Z) ? -0.012 : 0, Z, rng.int(0, 4) * (this.masonry.rows?.test(p) ? 0 : Math.PI / 2), 1);
       this.pave(X, Z, 1);
     }
   }
@@ -198,7 +203,7 @@ export class Builder {
       if (p.scale !== undefined) opt.scale = p.scale;
       this.add(f, p.piece, x, z, r, opt);
       if (back && (p.piece === 'wall_arch' || p.piece === 'wall_niches' || p.piece === 'cottage_a' || p.piece === 'cottage_b' || p.piece === 'cottage_c')) this.takeWall(f, x, z, rot, 1);
-      if (p.piece === 'arch' || p.piece === 'gateway') this.jamb(f, x, z, rot);
+      if (p.piece === 'arch' || p.piece === 'gateway' || p.piece === 'gateposts') this.jamb(f, x, z, rot);
       if (p.piece === 'floor_grate') this.pave(Math.round(wx(f, x, z)), Math.round(wz(f, x, z)), 1);
     }
     const fire = v.pieces.some((p) => p.piece === 'brazier' && p.lit !== false);
@@ -215,6 +220,12 @@ export class Builder {
   }
   /** Hangs something on a line of cells that nobody sees through. */
   curtain(f: Frame, x0: number, z0: number, x1: number, z1: number) { const r = rect(f, x0, z0, x1, z1); for (let z = r.z0; z < r.z1; z++) for (let x = r.x0; x < r.x1; x++) this.veil[this.at(x, z)] = 1; this.anyVeil = true; }
+  /** Sows a stretch of floor. Zone 0 takes it away again. */
+  sow(f: Frame, x0: number, z0: number, x1: number, z1: number, zone: number) {
+    const r = rect(f, x0, z0, x1, z1);
+    for (let z = Math.floor(r.z0); z < r.z1; z++) for (let x = Math.floor(r.x0); x < r.x1; x++) { const c = this.at(x, z); if (zone === 0 || this.tile[c] === Tile.Floor) this.corn[c] = zone; }
+    this.anyCorn = true;
+  }
   /** Lowers whatever stands on a wet cell, walls beside one included, by the depth of the water. */
   sink(depth: number) {
     for (let i = 0; i < this.piece.length; i++) {

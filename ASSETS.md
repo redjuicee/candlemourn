@@ -8,6 +8,9 @@ Everything you see and hear in Candlemourn was made for this project. The art co
 | --- | --- |
 | `public/assets/kit.glb` | `tools/art/kit.py` with `kit_stone.py`, `kit_props.py` and `kit_house.py` (Blender as a Python module) |
 | `public/assets/tex/albedo.ktx2`, `normal.ktx2`, `orm.ktx2` | `tools/art/textures.py` (numpy), encoded with Basis Universal |
+| `public/assets/kit_weir.glb` | `tools/art/kit.py --weir` with `kit_weir.py` |
+| `public/assets/kit_field.glb` | `tools/art/kit.py --field` with `kit_field.py` |
+| `public/assets/tex/weir_albedo.ktx2`, `weir_normal.ktx2`, `weir_orm.ktx2`, `field_albedo.ktx2`, `field_normal.ktx2`, `field_orm.ktx2` | `tools/art/textures.py --weir` and `--field` |
 | `public/assets/char/mourner.glb` | `tools/art/mourner.py` |
 | `public/assets/char/osmer.glb` | `tools/art/osmer.py` |
 | `public/assets/char/tallowed_a.glb`, `tallowed_b.glb`, `wickhound.glb`, `chandler.glb`, `tollman.glb` | `tools/art/enemies.py` |
