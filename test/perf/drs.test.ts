@@ -190,3 +190,11 @@ test('one late frame in two or three hundred that is not the card\'s doing: not 
   // Under a real load it is nobody's fault but the card's: tried, and given up after two or three frames.
   const r = play({ hz: 60, timer: false, load: () => 80, seconds: 300, noise: 0.05, stray: 0.004 }); assert.ok(r.out.filter((f) => f.t > 5 && f.scale > 0.9).length < 60);
 });
+test('with a timer: a card just fast enough draws at full size, and one just too slow stands still where it holds', () => {
+  for (const ms of [12, 13, 13.6]) { const r = play({ hz: 60, timer: true, load: () => ms, seconds: 60, noise: 0.03 }); assert.equal(r.late(5), 0, `${ms} ms: late`); assert.ok(r.out.every((f) => f.t < 5 || f.scale === 1), `${ms} ms: not at full size`); }
+  // On a fast screen a frame that misses the second refresh waits for the third, so there full size may take less.
+  for (const ms of [13, 14, 15, 17.5, 22]) for (const hz of [60, 144]) {
+    const r = play({ hz, timer: true, load: () => ms, seconds: 120, noise: 0.08 }), o = r.out.filter((f) => f.t > 15).map((f) => f.scale), low = Math.min(...o), high = Math.max(...o);
+    assert.ok(r.late(15) <= 4, `${ms} ms at ${hz} Hz: ${r.late(15)} late`); assert.ok(high - low <= 0.13, `${ms} ms at ${hz} Hz: between ${low} and ${high}`);
+  }
+});
