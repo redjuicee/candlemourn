@@ -1,0 +1,106 @@
+import { Ev, HitFlag } from '../../core/events.ts';
+import { Corpse, Fighter, Health, Transform } from '../components.ts';
+import { damage } from '../damage.ts';
+import type { Game } from '../game.ts';
+import { Side, SkillId, TelegraphShape } from '../ids.ts';
+
+/**
+ * Every blow the dead land goes through here. `strike` paints the shape on the floor (Ev.Telegraph) and
+ * remembers it; when its time comes the player is hurt only if they are standing in it. So nothing can
+ * hit without a warning, and the warning is never a lie.
+ */
+const MAX = 96;
+const live = new Uint8Array(MAX), bound = new Uint8Array(MAX), shape = new Uint8Array(MAX), skill = new Uint8Array(MAX);
+const at = new Float64Array(MAX), owner = new Int32Array(MAX);
+const x = new Float32Array(MAX), z = new Float32Array(MAX), dx = new Float32Array(MAX), dz = new Float32Array(MAX);
+const r = new Float32Array(MAX), extra = new Float32Array(MAX), dmg = new Float32Array(MAX), push = new Float32Array(MAX);
+const life = new Float32Array(MAX), dps = new Float32Array(MAX), puddle = new Float32Array(MAX);
+let game: Game | null = null, lastTick = -1;
+
+/** (g, skill, side, owner, x, z, radius, life, dps, dx, dz, len) => zone entity. Lives in systems/combat.ts. */
+export type AddZone = (g: Game, skill: number, side: number, owner: number, x: number, z: number, radius: number, life: number, dps: number, dx: number, dz: number, len: number) => number;
+/** (g, skill, side, owner, x, y, z, vx, vy, vz, radius, life, damage, pierce) => projectile entity. Lives in systems/combat.ts. */
+export type FireProjectile = (g: Game, skill: number, side: number, owner: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, radius: number, life: number, damage: number, pierce: number) => number;
+export interface EnemyHooks { fireProjectile: FireProjectile; addZone: AddZone }
+
+/** Result of the last landing for the boss: the owner (entity) whose strike last touched the player, by skill. */
+export const landed = { skill: 0, owner: -1, time: -1 };
+
+export function resetStrikes(g: Game) { live.fill(0); game = g; lastTick = -1; landed.skill = 0; landed.owner = -1; landed.time = -1; }
+
+/** Whether a point is in a telegraphed shape. Exported so that tests, bots and effects agree with the game. */
+export function inShape(kind: number, sx: number, sz: number, ux: number, uz: number, size: number, second: number, px: number, pz: number): boolean {
+  const ox = px - sx, oz = pz - sz, d = Math.sqrt(ox * ox + oz * oz);
+  if (kind === TelegraphShape.Circle) return d <= size;
+  if (kind === TelegraphShape.Ring) return d <= size && d >= second;
+  const along = ox * ux + oz * uz;
+  if (kind === TelegraphShape.Cone) return d <= size && along >= Math.cos(second) * d;
+  return along >= 0 && along <= size && Math.abs(ox * uz - oz * ux) <= second;
+}
+
+/**
+ * Announces a blow that lands `delay` seconds from now. `second` is the cone's half angle, the line's half
+ * width or the ring's inner radius. A bound strike dies with its owner or when its owner is staggered.
+ * Returns the slot, for `setPuddle`, or -1.
+ */
+export function strike(g: Game, by: number, skillId: number, kind: number, sx: number, sz: number, ux: number, uz: number, size: number, second: number, delay: number, amount: number, shove: number, isBound: boolean): number {
+  if (game !== g) resetStrikes(g);
+  let i = 0;
+  while (i < MAX && live[i]) i++;
+  if (i === MAX) return -1;
+  live[i] = 1; bound[i] = isBound ? 1 : 0; shape[i] = kind; skill[i] = skillId; owner[i] = g.world.ref(by); at[i] = g.time + delay - 1e-6;
+  x[i] = sx; z[i] = sz; dx[i] = ux; dz[i] = uz; r[i] = size; extra[i] = second; dmg[i] = amount * (by >= 0 ? Fighter.power[by]! : 1); push[i] = shove; life[i] = 0;
+  const k = g.events.emit(Ev.Telegraph, by, skillId, kind, sx, second, sz, size);
+  g.events.dx[k] = ux; g.events.dz[k] = uz; g.events.w[k] = delay;
+  return i;
+}
+
+/** The strike leaves a burning patch where it lands. */
+export function setPuddle(i: number, seconds: number, perSecond: number, radius: number) {
+  if (i < 0) return;
+  life[i] = seconds; dps[i] = perSecond; puddle[i] = radius;
+}
+
+/** Lets a strike go its own way: thrown wax lands even if the hand that threw it is finished. */
+export function unbind(g: Game, by: number) {
+  const h = g.world.ref(by);
+  for (let i = 0; i < MAX; i++) if (live[i] && owner[i] === h) bound[i] = 0;
+}
+
+/** Takes back every bound strike of one owner. */
+export function cancelStrikes(g: Game, by: number) {
+  const h = g.world.ref(by);
+  let any = false;
+  for (let i = 0; i < MAX; i++) if (live[i] && bound[i] && owner[i] === h) { live[i] = 0; any = true; }
+  if (any) g.events.emit(Ev.TelegraphEnd, by, -1, 0, Transform.x[by], 0, Transform.z[by]);
+}
+
+/** Lands what is due. Called by both the enemy and the boss system; runs once a step. */
+export function stepStrikes(g: Game, addZone: AddZone) {
+  if (game !== g || g.tick < lastTick) resetStrikes(g);
+  if (g.tick === lastTick) return;
+  lastTick = g.tick;
+  const p = g.player;
+  for (let i = 0; i < MAX; i++) {
+    if (!live[i]) continue;
+    const by = g.world.deref(owner[i]!);
+    if (bound[i] && (by < 0 || g.world.has(by, Corpse))) {
+      live[i] = 0;
+      g.events.emit(Ev.TelegraphEnd, by, -1, 0, x[i], 0, z[i]);
+      continue;
+    }
+    if (g.time < at[i]!) continue;
+    live[i] = 0;
+    g.events.emit(Ev.Impact, by, -1, skill[i], x[i], 0, z[i], r[i]);
+    if (life[i]! > 0) addZone(g, SkillId.WaxPuddle, Side.Dead, by, x[i]!, z[i]!, puddle[i]!, life[i]!, dps[i]!, 0, 0, 0);
+    if (p < 0 || g.ps.dead) continue;
+    const px = Transform.x[p]!, pz = Transform.z[p]!;
+    if (!inShape(shape[i]!, x[i]!, z[i]!, dx[i]!, dz[i]!, r[i]!, extra[i]!, px, pz)) continue;
+    let ux = dx[i]!, uz = dz[i]!;
+    if (shape[i] === TelegraphShape.Circle || shape[i] === TelegraphShape.Ring) {
+      const ox = px - x[i]!, oz = pz - z[i]!, d = Math.sqrt(ox * ox + oz * oz);
+      if (d > 0.05) { ux = ox / d; uz = oz / d; }
+    }
+    if (damage(g, p, by, dmg[i]!, dmg[i]! > Health.max[p]! * 0.1 ? HitFlag.Heavy : 0, ux, uz, push[i]!) > 0) { landed.skill = skill[i]!; landed.owner = by; landed.time = g.time; }
+  }
+}

@@ -12,7 +12,11 @@ export const Ev = {
   Cast: 3,
   /** c: SkillId, x/y/z: where it landed, v: radius */
   Impact: 4,
-  /** a: enemy, c: TelegraphShape, x/z: centre, dx/dz: direction, v: radius, w: seconds until it lands */
+  /**
+   * a: enemy, b: SkillId, c: TelegraphShape, x/z: centre (tip of a cone, near end of a line), dx/dz: direction,
+   * v: radius or length, w: seconds until it lands.
+   * y holds the second size, not a height: Cone half angle (radians), Line half width, Ring inner radius.
+   */
   Telegraph: 5,
   /** a: entity, c: 0 left foot, 1 right foot, v: weight */
   Step: 6,
@@ -48,6 +52,10 @@ export const Ev = {
   Denied: 23,
   /** a: enemy, it noticed the player */
   Alert: 24,
+  /** a: who, c: index into OSMER_MOMENTS (game/data/enemies.ts), x/z: the UI picks a line for that moment */
+  Speak: 25,
+  /** a: enemy, its telegraphed attacks were interrupted and will not land: take their shapes off the floor */
+  TelegraphEnd: 26,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

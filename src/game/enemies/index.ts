@@ -1,0 +1,340 @@
+import type { Query } from '../../core/ecs.ts';
+import { Ev } from '../../core/events.ts';
+import { angleDelta, clamp, lerp } from '../../core/math.ts';
+import { play } from '../anim.ts';
+import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform, Zone } from '../components.ts';
+import { spawnFighter } from '../damage.ts';
+import { CROWD, ENEMIES, hpAt, HOUND, PACE, PERCEPTION, powerAt, SCALING } from '../data/enemies.ts';
+import type { Game, System } from '../game.ts';
+import { Clip, ModelId, Side } from '../ids.ts';
+import type { SpawnSpec } from '../../world/types.ts';
+import { interrupt, warm } from './attack.ts';
+import { chandler } from './chandler.ts';
+import { assignPlaces, resetCrowd } from './crowd.ts';
+import { hound } from './hound.ts';
+import { clearMind, ctx, enter, isTallowed, Mind, readWorld, resetCtx, S } from './mind.ts';
+import { face, faceTravel, gait, halt, heading, lurch, move, turnTo } from './move.ts';
+import { cancelStrikes, resetStrikes, stepStrikes, type EnemyHooks } from './strikes.ts';
+import { tallowed } from './tallowed.ts';
+import { tollman } from './tollman.ts';
+
+export type { AddZone, EnemyHooks, FireProjectile } from './strikes.ts';
+export { inShape } from './strikes.ts';
+
+/** What one is doing before it notices you. `work` keeps repeating its own attack clip as a chore: pouring, scraping. */
+export type EnemyPose = SpawnSpec['pose'] | 'work';
+
+/**
+ * Puts one of the dead on the floor. pack: those with the same number (0 or more) wake together; -1 is alone.
+ * Returns the entity, or -1 when the world is full.
+ */
+export function spawnEnemy(g: Game, model: number, x: number, z: number, rot: number, pack: number, pose: EnemyPose, level: number): number {
+  const s = ENEMIES[model]!, e = spawnFighter(g, model, Side.Dead, x, z, rot, hpAt(model, level), s.radius, s.mass);
+  if (e < 0) return -1;
+  g.world.add(e, Brain);
+  Brain.clear(e); clearMind(e);
+  const seed = Model.seed[e]!;
+  Health.armor[e] = s.armor;
+  Fighter.level[e] = level; Fighter.power[e] = powerAt(level);
+  Fighter.poise[e] = Fighter.poiseLeft[e] = s.poise * (1 + SCALING.poise * (level - 1));
+  Model.scale[e] = 0.94 + seed * 0.12;
+  Brain.kind[e] = model; Brain.pack[e] = pack; Brain.seed[e] = seed; Brain.homeX[e] = x; Brain.homeZ[e] = z;
+  Brain.cd1[e] = g.time + g.rng.range(0.5, 3); Brain.cd2[e] = g.time + g.rng.range(1, 6);
+  Mind.homeRot[e] = rot; Mind.side[e] = g.rng.chance(0.5) ? 1 : -1; Mind.turnAt[e] = g.time + g.rng.range(PACE.pause0, PACE.pause1);
+  Mind.t0[e] = g.time + g.rng.range(2, 9);
+  if (model === ModelId.Wickhound) Model.flame[e] = HOUND.dim;
+  const st = pose === 'lying' ? S.Lie : pose === 'wander' ? S.Wander : pose === 'work' ? S.Work : S.Idle;
+  Mind.pose[e] = st;
+  settle(g, e, st);
+  return e;
+}
+
+/** Wakes one, `delay` seconds from now. For scripts: a lamp that turns a whole room round, Osmer's helpers. */
+export function wake(g: Game, e: number, delay = 0) {
+  if (!g.world.has(e, Brain) || Brain.state[e]! >= S.Alert) return;
+  const at = Math.max(1e-3, g.time + delay);
+  if (Mind.wakeAt[e] === 0 || Mind.wakeAt[e]! > at) Mind.wakeAt[e] = at;
+}
+let brains: Query;
+
+/** Tells a pack: those nearest to (x, z) hear it first. */
+export function wakePack(g: Game, pack: number, x: number, z: number, delay = 0) {
+  if (pack < 0) return;
+  const q = g.world.query(Brain);
+  for (let i = 0; i < q.count; i++) {
+    const e = q.ids[i]!;
+    if (Brain.pack[e] !== pack) continue;
+    const dx = Transform.x[e]! - x, dz = Transform.z[e]! - z;
+    wake(g, e, delay + Math.min(PERCEPTION.rippleMax, PERCEPTION.rippleBase + Math.sqrt(dx * dx + dz * dz) * PERCEPTION.ripplePerMetre));
+  }
+}
+
+export function createEnemySystem(hooks: EnemyHooks): System {
+  let zones: Query;
+  return {
+    name: 'enemies',
+    init(g) {
+      brains = g.world.query(Brain); zones = g.world.query(Zone);
+      resetCtx(); resetCrowd(); resetStrikes(g); resetWays();
+    },
+    step(g, dt) {
+      if (g.time < ctx.time) { resetCtx(); resetCrowd(); resetWays(); }
+      readWorld(g, dt, zones, brains);
+      if (g.tick % 6 === 0 && g.player >= 0) g.nav.setGoal(ctx.px, ctx.pz);
+      stepStrikes(g, hooks.addZone);
+      assignPlaces(g, brains);
+      const calm = g.level.state === 'naming' || g.level.state === 'ended';
+      for (let i = brains.count - 1; i >= 0; i--) {
+        const e = brains.ids[i]!;
+        if (g.world.has(e, Corpse)) { retire(g, e); continue; }
+        if (calm) quiet(g, e); else think(g, e, hooks);
+        warm(e);
+      }
+    },
+  };
+}
+
+/** A finished one gives back everything it held. */
+function retire(g: Game, e: number) {
+  cancelStrikes(g, e);
+  releaseWay(e);
+  Model.glow[e] = 0;
+  g.world.remove(e, Brain);
+}
+
+function think(g: Game, e: number, hooks: EnemyHooks) {
+  const s = ENEMIES[Brain.kind[e]!]!, st = Brain.state[e]!;
+  Fighter.poiseLeft[e] = Math.min(Fighter.poise[e]!, Fighter.poiseLeft[e]! + Fighter.poise[e]! * ctx.dt);
+
+  if (Status.stunUntil[e]! > g.time) {
+    if (st !== S.Stun) { interrupt(g, e); ground(e); if (st < S.Alert) rouse(g, e); enter(e, S.Stun); if (Anim.clip[e] !== Clip.hit || Anim.done[e]) play(e, Clip.hit, 0.6, 0.06, false, true); }
+    halt(e, 10);
+    return;
+  }
+  if (st === S.Stun) { enter(e, S.Hunt); return; }
+
+  if (Fighter.poiseLeft[e]! <= 0) {
+    Fighter.poiseLeft[e] = Fighter.poise[e]!;
+    if (st < S.Alert) rouse(g, e);
+    if (st !== S.Stuck) {
+      interrupt(g, e); ground(e);
+      enter(e, S.Stagger, s.stagger);
+      play(e, Clip.hit, 0.3 / s.stagger, 0.05, false, true);
+      halt(e, 60);
+      return;
+    }
+  }
+  const wounded = Health.hurtAt[e]! > Mind.hurt[e]!;
+  if (wounded) { Mind.hurt[e] = Health.hurtAt[e]!; Mind.sensed[e] = g.time; }
+
+  const dx = ctx.px - Transform.x[e]!, dz = ctx.pz - Transform.z[e]!, d = Math.sqrt(dx * dx + dz * dz);
+
+  if (st < S.Alert) { asleep(g, e, d, wounded); return; }
+  if (st === S.Stagger) {
+    halt(e, 10);
+    Brain.timer[e] = Brain.timer[e]! - ctx.dt;
+    if (Brain.timer[e]! <= 0) enter(e, S.Hunt);
+    return;
+  }
+  if (st === S.Alert || st === S.Rise) {
+    halt(e, 8);
+    Brain.timer[e] = Brain.timer[e]! - ctx.dt;
+    if (st === S.Alert || Brain.timer[e]! < 0.4) face(e, ctx.px, ctx.pz);
+    if (Brain.timer[e]! <= 0) { Mind.sensed[e] = g.time; look(g, e, d); enter(e, S.Hunt); Brain.cd0[e] = Math.max(Brain.cd0[e]!, g.time + g.rng.range(0, 0.7)); }
+    return;
+  }
+  if ((g.tick + e) % 8 === 0) look(g, e, d);
+  if (st === S.Return) { goHome(g, e, d, wounded); return; }
+
+  // Lost you, or you are finished yourself: back to the chore.
+  if (st !== S.Attack && st !== S.Stuck) {
+    if (ctx.playerDead ? g.time - Mind.sensed[e]! > 1.5 + Model.seed[e]! * 2 : g.time - Mind.sensed[e]! > PERCEPTION.forget || d > PERCEPTION.tooFar) {
+      ground(e);
+      enter(e, S.Return); Mind.wayCount[e] = 0; Mind.wayAt[e] = 0;
+      return;
+    }
+  }
+  const k = Brain.kind[e]!;
+  if (isTallowed(k)) tallowed(g, e, d);
+  else if (k === ModelId.Wickhound) hound(g, e, d);
+  else if (k === ModelId.Chandler) chandler(g, e, d, hooks.fireProjectile);
+  else if (k === ModelId.Tollman) tollman(g, e, d);
+}
+
+/** Undoes what a move may have left on the body. */
+function ground(e: number) {
+  Motion.ghost[e] = 0;
+  if (Brain.state[e] === S.Stuck) Health.armor[e] = ENEMIES[Brain.kind[e]!]!.armor;
+}
+
+/** What it knows about you: sight, a clear straight way, how long the walk is. A few times a second. */
+function look(g: Game, e: number, d: number) {
+  const x = Transform.x[e]!, z = Transform.z[e]!;
+  Mind.sees[e] = d < PERCEPTION.tooFar && g.nav.sight(x, z, ctx.px, ctx.pz) ? 1 : 0;
+  Mind.direct[e] = Mind.sees[e] && d < 16 && g.nav.lineClear(x, z, ctx.px, ctx.pz, Math.min(0.5, Motion.radius[e]!) * 0.85) ? 1 : 0;
+  Mind.walk[e] = Mind.direct[e] ? d : g.nav.flow(x, z, scratch);
+  if (ctx.playerDead) return;
+  if (Mind.sees[e] || (Mind.walk[e]! >= 0 && Mind.walk[e]! < 9)) Mind.sensed[e] = g.time;
+}
+const scratch = new Float32Array(2);
+
+// ---------------------------------------------------------------------------------------------
+// Before they notice
+
+function settle(g: Game, e: number, state: number) {
+  enter(e, state);
+  if (state === S.Lie) {
+    // The first frame of `rise` is the body on the floor. Those without that clip lie as they would when finished.
+    if (isTallowed(Brain.kind[e]!)) play(e, Clip.rise, 0, 0, false, true);
+    else { play(e, Clip.death, 0, 0, false, true); Anim.time[e] = 5; }
+    Model.flame[e] = 0;
+  } else if (state === S.Work) play(e, Clip.attack, 0.55, 0.2, true);
+  else { play(e, Clip.idle, 0.85 + Model.seed[e]! * 0.3, 0.2, true); Anim.time[e] = g.rng.next() * 2; }
+}
+
+function asleep(g: Game, e: number, d: number, wounded: boolean) {
+  if (wounded) rouse(g, e);
+  else if (!ctx.playerDead && (g.tick + e) % 6 === 0 && Mind.wakeAt[e] === 0 && notices(g, e, d)) rouse(g, e);
+  if (Mind.wakeAt[e]! > 0 && g.time >= Mind.wakeAt[e]!) { stir(g, e); return; }
+
+  const st = Brain.state[e]!, s = ENEMIES[Brain.kind[e]!]!;
+  if (st === S.Lie || st === S.Work) { halt(e); return; }
+  if (st === S.Wander) { if (Brain.kind[e] === ModelId.Wickhound) prowl(g, e); else walkUpAndDown(g, e, s.walk); return; }
+  // Standing at it. Somebody may have been pushed: step back to the place.
+  const hx = Brain.homeX[e]! - Transform.x[e]!, hz = Brain.homeZ[e]! - Transform.z[e]!, h = Math.sqrt(hx * hx + hz * hz);
+  if (h > (Mind.standing[e] ? 0.6 : 0.15)) { Mind.standing[e] = 0; move(g, e, hx / h, hz / h, Math.min(s.walk, h * 2 + 0.3), 5); faceTravel(e, 0.5); gait(e); return; }
+  Mind.standing[e] = 1;
+  move(g, e, 0, 0, 0, 8);
+  turnTo(e, Mind.homeRot[e]!, 0.4);
+  chore(g, e);
+}
+
+/** Now and then the hands remember: the Chandler pours, the Tollman breathes in as if to pull. */
+function chore(g: Game, e: number) {
+  const k = Brain.kind[e]!;
+  if ((k === ModelId.Chandler || k === ModelId.Tollman) && g.time > Mind.t0[e]!) {
+    Mind.t0[e] = g.time + g.rng.range(6, 12);
+    play(e, k === ModelId.Chandler ? Clip.attack : Clip.alert, 0.45, 0.35, false, true);
+    return;
+  }
+  if ((Anim.clip[e] === Clip.attack || Anim.clip[e] === Clip.alert) && !Anim.done[e]) return;
+  gait(e);
+}
+
+/** There and back again: sweeping, carrying nothing to a crate. */
+function walkUpAndDown(g: Game, e: number, speed: number) {
+  if (g.time < Mind.turnAt[e]!) { halt(e, 6); turnTo(e, Mind.homeRot[e]! + (Mind.count[e] ? Math.PI : 0), 0.45); gait(e); return; }
+  const back = Mind.count[e] === 1, reach = back ? 0 : PACE.length, tx = Brain.homeX[e]! + Math.sin(Mind.homeRot[e]!) * reach, tz = Brain.homeZ[e]! + Math.cos(Mind.homeRot[e]!) * reach;
+  const dx = tx - Transform.x[e]!, dz = tz - Transform.z[e]!, h = Math.sqrt(dx * dx + dz * dz);
+  if (h < 0.2 || Motion.blocked[e]) { Mind.count[e] = back ? 0 : 1; Mind.turnAt[e] = g.time + g.rng.range(PACE.pause0, PACE.pause1); return; }
+  move(g, e, dx / h, dz / h, speed * lurch(e) * (0.85 + Model.seed[e]! * 0.3), 4);
+  faceTravel(e, 0.5); gait(e);
+}
+
+/** Dogs go round and round the place where they used to sleep. */
+function prowl(g: Game, e: number) {
+  const dx = Transform.x[e]! - Brain.homeX[e]!, dz = Transform.z[e]! - Brain.homeZ[e]!, h = Math.max(0.01, Math.sqrt(dx * dx + dz * dz)), side = Mind.side[e]!;
+  if (Motion.blocked[e] && g.time > Mind.turnAt[e]!) { Mind.side[e] = -side; Mind.turnAt[e] = g.time + 1; }
+  const inOut = clamp((2 - h) * 0.8, -1, 1), mx = (dz / h) * side + (dx / h) * inOut, mz = (-dx / h) * side + (dz / h) * inOut, l = Math.max(0.01, Math.sqrt(mx * mx + mz * mz));
+  move(g, e, mx / l, mz / l, 1.5, 6, 0.8);
+  faceTravel(e, 0.5);
+  play(e, Clip.circle, 1.5 / HOUND.clipSpeed, 0.25, true);
+}
+
+/** Sees your light before it sees you: a bright lantern is noticed from farther off, and from behind it takes longer. */
+function notices(g: Game, e: number, d: number): boolean {
+  if (d > 22) return false;
+  const x = Transform.x[e]!, z = Transform.z[e]!;
+  if (Brain.state[e] === S.Lie) return d < PERCEPTION.lying && g.nav.sight(x, z, ctx.px, ctx.pz);
+  const s = ENEMIES[Brain.kind[e]!]!, off = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(ctx.px - x, ctx.pz - z)));
+  const range = Math.max(2.5, ctx.lantern + s.notice) * lerp(1, s.behind, clamp((off - 1) / 1.4, 0, 1));
+  return d < range && g.nav.sight(x, z, ctx.px, ctx.pz);
+}
+
+/** This one has noticed; the rest of the pack hears of it. */
+function rouse(g: Game, e: number) {
+  wake(g, e);
+  wakePack(g, Brain.pack[e]!, Transform.x[e]!, Transform.z[e]!);
+}
+
+function stir(g: Game, e: number) {
+  const lying = Brain.state[e] === S.Lie, x = Transform.x[e]!, z = Transform.z[e]!;
+  Mind.wakeAt[e] = 0; Mind.sensed[e] = g.time; Mind.standing[e] = 0; Mind.count[e] = 0;
+  g.events.emit(Ev.Alert, e, -1, 0, x, 1.4, z);
+  if (Brain.kind[e] !== ModelId.Wickhound) Model.flame[e] = 1;
+  if (lying && isTallowed(Brain.kind[e]!)) { play(e, Clip.rise, 1, 0, false, true); enter(e, S.Rise, PERCEPTION.rise); }
+  else { play(e, Clip.alert, 1, lying ? 0.35 : 0.12, false, true); enter(e, S.Alert, PERCEPTION.alert); }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The way back
+
+/** Worker path slots that only the enemies use; the player has the low ones. */
+const WAY_SLOTS = 3, FIRST_WAY = 5, WAY_POINTS = 12;
+const wayOwner = new Int32Array(WAY_SLOTS).fill(-1), wayVersion = new Int32Array(WAY_SLOTS), waySince = new Float32Array(WAY_SLOTS);
+function resetWays() { wayOwner.fill(-1); }
+function releaseWay(e: number) { const s = Mind.pathSlot[e]!; if (s >= 0) { if (wayOwner[s] === e) wayOwner[s] = -1; Mind.pathSlot[e] = -1; } }
+
+function goHome(g: Game, e: number, d: number, wounded: boolean) {
+  if (!ctx.playerDead && (wounded || ((g.tick + e) % 6 === 0 && d < ctx.lantern + 3 && Mind.sees[e]))) { releaseWay(e); Mind.sensed[e] = g.time; enter(e, S.Hunt); return; }
+  const s = ENEMIES[Brain.kind[e]!]!, x = Transform.x[e]!, z = Transform.z[e]!, hx = Brain.homeX[e]!, hz = Brain.homeZ[e]!;
+  Brain.timer[e] = Brain.timer[e]! + ctx.dt;
+  const dx = hx - x, dz = hz - z, h = Math.sqrt(dx * dx + dz * dz);
+  if (h < 0.5) { releaseWay(e); Fighter.poiseLeft[e] = Fighter.poise[e]!; Mind.turnAt[e] = 0; settle(g, e, Mind.pose[e] === S.Lie ? S.Idle : Mind.pose[e]!); return; }
+  // Too long about it: this is home now.
+  if (Brain.timer[e]! > 45) { releaseWay(e); Brain.homeX[e] = x; Brain.homeZ[e] = z; return; }
+  let tx = hx, tz = hz, go = true;
+  if (Mind.wayAt[e]! < Mind.wayCount[e]!) {
+    const o = e * WAY_POINTS * 2 + Mind.wayAt[e]! * 2;
+    tx = Mind.way[o]!; tz = Mind.way[o + 1]!;
+    if ((tx - x) * (tx - x) + (tz - z) * (tz - z) < 0.5) Mind.wayAt[e] = Mind.wayAt[e]! + 1;
+  } else if ((g.tick + e) % 10 === 0 || Mind.pathSlot[e]! >= 0) {
+    if (g.nav.lineClear(x, z, hx, hz, Motion.radius[e]!)) { releaseWay(e); Mind.t1[e] = 1; } else { Mind.t1[e] = 0; go = askWay(g, e, x, z, hx, hz); }
+  } else go = Mind.t1[e] === 1;
+  const wx = tx - x, wz = tz - z, w = Math.max(0.01, Math.sqrt(wx * wx + wz * wz));
+  heading.x = wx / w; heading.z = wz / w;
+  move(g, e, heading.x, heading.z, go ? Math.min(s.walk * 1.25 * lurch(e), 0.3 + h * 2) : 0, 6);
+  faceTravel(e, 0.6); gait(e);
+}
+
+/** Queues for one of the worker's path slots and copies the answer. Returns whether there is something to walk along. */
+function askWay(g: Game, e: number, x: number, z: number, hx: number, hz: number): boolean {
+  let s = Mind.pathSlot[e]!;
+  if (s < 0) {
+    for (let i = 0; i < WAY_SLOTS; i++) if (wayOwner[i]! < 0 || g.time - waySince[i]! > 2) {
+      if (wayOwner[i]! >= 0) Mind.pathSlot[wayOwner[i]!] = -1;
+      s = i; wayOwner[i] = e; waySince[i] = g.time; Mind.pathSlot[e] = i; wayVersion[i] = g.nav.path(FIRST_WAY + i).version;
+      g.nav.requestPath(FIRST_WAY + i, x, z, hx, hz, Motion.radius[e]!);
+      break;
+    }
+    if (s < 0) return false;
+  }
+  const p = g.nav.path(FIRST_WAY + s);
+  if (p.version === wayVersion[s]) return false;
+  const n = Math.min(WAY_POINTS, p.count);
+  for (let i = 0; i < n * 2; i++) Mind.way[e * WAY_POINTS * 2 + i] = p.points[i]!;
+  Mind.wayCount[e] = n; Mind.wayAt[e] = 0;
+  releaseWay(e);
+  return n > 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The ending
+
+/** While he is told the name they stop where they are and listen. When the candle goes out, they sit down. */
+function quiet(g: Game, e: number) {
+  interrupt(g, e); ground(e);
+  halt(e, 6);
+  if (g.level.state === 'naming') {
+    if (Brain.state[e] === S.Lie) return;
+    enter(e, S.Calm, Model.seed[e]! * 1.4);
+    if (Anim.clip[e] !== Clip.idle) play(e, Clip.idle, 0.8, 0.5, true);
+    return;
+  }
+  if (Brain.state[e] !== S.Calm) enter(e, S.Calm, Model.seed[e]! * 1.4);
+  if (Brain.timer[e]! <= 0) { if (Brain.combo[e] !== 255) { Brain.combo[e] = 255; play(e, Clip.sit, 0.85 + Model.seed[e]! * 0.3, 0.4, false, true); } return; }
+  Brain.timer[e] = Brain.timer[e]! - ctx.dt;
+  if (Brain.timer[e]! <= 0) { Brain.combo[e] = 255; play(e, Clip.sit, 0.85 + Model.seed[e]! * 0.3, 0.4, false, true); }
+}
+
+export const maxTokens = CROWD.tokens;

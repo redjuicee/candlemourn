@@ -1,0 +1,110 @@
+import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
+import { damp } from '../../core/math.ts';
+import { Brain, Motion, Transform, Zone } from '../components.ts';
+import type { Game } from '../game.ts';
+import { ModelId, Side, SkillId } from '../ids.ts';
+import { CROWD } from '../data/enemies.ts';
+
+/** Private states of a Brain. Sleeping ones come first: anything below `Alert` has not noticed the player. */
+export const S = {
+  Idle: 0, Wander: 1, Lie: 2, Work: 3,
+  Alert: 8, Rise: 9, Hunt: 10, Attack: 11, Recover: 12, Stagger: 13, Stun: 14, Return: 15, Calm: 16,
+  Circle: 20, Rush: 21, Baulk: 22, Retreat: 23, Flee: 24, Stuck: 25,
+} as const;
+
+/** What only the enemies need to know about an enemy, beside Brain. Same layout as a component. */
+const f = () => new Float32Array(MAX_ENTITIES);
+export const Mind = {
+  /** Smoothed wanted velocity. */
+  vx: f(), vz: f(),
+  /** Pose it sleeps in, and which way it faced. */
+  pose: new Uint8Array(MAX_ENTITIES), homeRot: f(),
+  /** When to wake (0 is never), when it last knew where the player was, last damage it reacted to. */
+  wakeAt: f(), sensed: f(), hurt: f(),
+  sees: new Uint8Array(MAX_ENTITIES), direct: new Uint8Array(MAX_ENTITIES),
+  /** Walking distance to the player from the flow field, or -1. */
+  walk: f(),
+  /** Its place round the player: ring and angle, or ring -1. */
+  ring: new Int8Array(MAX_ENTITIES), angle: f(), side: new Int8Array(MAX_ENTITIES), standing: new Uint8Array(MAX_ENTITIES),
+  yieldUntil: f(),
+  /** Attack timing: when it lands and when it is over; what it is. */
+  hitAt: f(), endAt: f(), skill: new Uint8Array(MAX_ENTITIES), landed: new Uint8Array(MAX_ENTITIES),
+  /** General timers whose meaning belongs to one kind. */
+  t0: f(), t1: f(), heading: f(), turnAt: f(), count: new Uint8Array(MAX_ENTITIES),
+  /** Way home. */
+  way: new Float32Array(MAX_ENTITIES * 24), wayCount: new Uint8Array(MAX_ENTITIES), wayAt: new Uint8Array(MAX_ENTITIES), pathSlot: new Int8Array(MAX_ENTITIES),
+  gait: f(),
+};
+
+export function clearMind(e: number) {
+  const m = Mind;
+  m.vx[e] = m.vz[e] = m.wakeAt[e] = m.hurt[e] = m.t0[e] = m.t1[e] = m.heading[e] = m.turnAt[e] = m.gait[e] = m.yieldUntil[e] = m.hitAt[e] = m.endAt[e] = m.angle[e] = m.homeRot[e] = 0;
+  m.sees[e] = m.direct[e] = m.standing[e] = m.skill[e] = m.landed[e] = m.count[e] = m.wayCount[e] = m.wayAt[e] = m.pose[e] = 0;
+  m.sensed[e] = -100; m.hurt[e] = -50; m.walk[e] = -1; m.ring[e] = -1; m.side[e] = 1; m.pathSlot[e] = -1;
+}
+
+/** Everything about this step that every enemy asks for, worked out once. */
+export const ctx = {
+  time: 0, dt: 1 / 60,
+  px: 0, pz: 0, pr: 0.4, pvx: 0, pvz: 0, fx: 0, fz: 1,
+  lantern: 9, playerDead: false,
+  tokens: 0, maxTokens: CROWD.tokens as number, nextStart: 0, nextLob: 0, rushers: 0,
+  /** The planted candle that draws the weak, if one burns. */
+  lure: false, lureX: 0, lureZ: 0,
+  houndsAfraid: false, slowWax: false, itemsSeen: -1,
+  lastX: 0, lastZ: 0, started: false,
+};
+
+export function resetCtx() {
+  ctx.nextStart = ctx.nextLob = ctx.pvx = ctx.pvz = ctx.tokens = ctx.rushers = 0;
+  ctx.itemsSeen = -1; ctx.started = false; ctx.lure = false; ctx.time = 0;
+}
+
+export function readWorld(g: Game, dt: number, zones: Query, brains: Query) {
+  const p = g.player, c = ctx;
+  c.time = g.time; c.dt = dt;
+  c.playerDead = g.ps.dead || p < 0;
+  if (p >= 0) {
+    const x = Transform.x[p]!, z = Transform.z[p]!;
+    if (!c.started) { c.lastX = x; c.lastZ = z; c.started = true; }
+    // A jump (respawn, dash) is not a walking speed to aim ahead of.
+    const vx = (x - c.lastX) / dt, vz = (z - c.lastZ) / dt, sane = vx * vx + vz * vz < 64;
+    c.pvx = damp(c.pvx, sane ? vx : 0, 9, dt); c.pvz = damp(c.pvz, sane ? vz : 0, 9, dt);
+    c.lastX = c.px = x; c.lastZ = c.pz = z; c.pr = Motion.radius[p]!;
+    c.fx = Math.sin(Transform.rot[p]!); c.fz = Math.cos(Transform.rot[p]!);
+  }
+  c.lantern = g.ps.lanternRadius;
+  c.maxTokens = g.level.bossPhase > 0 ? CROWD.tokensWithOsmer : CROWD.tokens;
+  if (c.itemsSeen !== g.ps.itemsVersion) {
+    c.itemsSeen = g.ps.itemsVersion; c.houndsAfraid = c.slowWax = false;
+    for (let i = 0; i < g.ps.equipped.length; i++) {
+      const it = g.ps.equipped[i];
+      if (it && it.effect === 'houndsAfraid') c.houndsAfraid = true;
+      if (it && it.effect === 'slowWax') c.slowWax = true;
+    }
+  }
+  c.tokens = 0; c.rushers = 0;
+  for (let i = 0; i < brains.count; i++) {
+    const e = brains.ids[i]!;
+    if (Brain.token[e]) c.tokens++;
+    if (Brain.state[e] === S.Rush || Brain.state[e] === S.Baulk) c.rushers++;
+  }
+  c.lure = false;
+  for (let i = 0; i < zones.count; i++) {
+    const z = zones.ids[i]!;
+    if (Zone.skill[z] === SkillId.Vigil && Zone.side[z] === Side.Mourner) { c.lure = true; c.lureX = Transform.x[z]!; c.lureZ = Transform.z[z]!; }
+  }
+}
+
+export const isTallowed = (kind: number) => kind === ModelId.TallowedA || kind === ModelId.TallowedB;
+
+/** Asks for the right to strike now. Everybody else has to jostle and wait. */
+export function takeToken(e: number) {
+  if (ctx.tokens >= ctx.maxTokens || ctx.time < ctx.nextStart || ctx.playerDead) return false;
+  ctx.tokens++; ctx.nextStart = ctx.time + CROWD.gap;
+  Brain.token[e] = 1;
+  return true;
+}
+export function dropToken(e: number) { if (Brain.token[e]) { Brain.token[e] = 0; ctx.tokens--; } }
+
+export function enter(e: number, state: number, timer = 0) { Brain.state[e] = state; Brain.timer[e] = timer; }
