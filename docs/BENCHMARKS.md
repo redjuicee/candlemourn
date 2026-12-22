@@ -28,6 +28,8 @@ node bench/sweep.mjs --seeds 1,2     # 60 enemies in every room; fails if one br
 node bench/load.mjs --mbps 50        # download size, first paint, time until the game can start
 node bench/strict.mjs                # undefined shader maths, must be 0
 node bench/smoke.mjs                 # real mouse input and a resize
+node bench/tris.mjs                  # what 40 s of the heavy fight draws in a wide window, the fallen included
+node bench/strip.mjs /tmp/x/hit --n 12 --every 0.03   # a strip of pictures from one run, for looking at motion
 DIST=/tmp/dbg node bench/alloc.mjs presentOnly 600   # who allocates; build with --minify false --outDir /tmp/dbg
 ```
 
@@ -44,6 +46,10 @@ Not known: laptops lower the graphics card's clock when it has little to do, whi
 The first start times a fixed shader (`gpuProbe`). The lines, 1.5 ms for high and 2.7 ms for medium, are **worked out from the shader's instruction count and not calibrated on real cards yet**; the sum is in `src/engine/quality.ts`. A tier that is late for ten seconds at its lowest render scale is remembered as too much for that card, and the next start takes the one below. To calibrate: put the probe's time (`__cm.probe` in the console, without `tier` in the address) beside a `?bench=all` result.
 
 ## Log
+
+### 22 Dec 2026, shadows only where the moon falls
+
+Counted, not timed: `bench/tris.mjs`, high tier, 2:1 window, 40 seconds of the heavy fight with 60 alive and the fallen. Before: 2.08 M triangles, 105 draw calls (what QA measured on a real card). Now: 0.85 M and 90; medium 0.71 M and 73. Shadows are drawn only for what can stand between a hole in the vault and its pool of light, with a quarter of the triangles; the fallen have none, use a coarser mesh, and at most 44 are drawn. The living always come first. Our own garbage while presenting went from 18 to 6 KB a frame.
 
 ### 22 Dec 2026, everything joined
 
