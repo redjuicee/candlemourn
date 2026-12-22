@@ -17,7 +17,7 @@ import * as R from '../recipes.ts';
 import { S } from '../solids.ts';
 import { HERS, PALE_GOLD, WINDOW } from './colors.ts';
 
-const LINEN: Rgb = [0.75, 0.85, 0.95], WOOL: Rgb = [1.5, 0.5, 0.42], BEAN: Rgb = [0.24, 0.32, 0.09], CHINA: Rgb = [0.8, 0.84, 0.9], CHINA_BLUE: Rgb = [0.12, 0.2, 0.5], SEAL: Rgb = [0.42, 0.022, 0.018], SEAL_LIP: Rgb = [0.55, 0.035, 0.025], BRASS: Rgb = [0.6, 0.38, 0.12], BLACK: Rgb = [0, 0, 0], RAIN: Rgb = [0.55, 0.72, 0.85];
+const LINEN: Rgb = [0.75, 0.85, 0.95], WOOL: Rgb = [1.5, 0.5, 0.42], BEAN: Rgb = [0.24, 0.32, 0.09], CHINA: Rgb = [0.8, 0.84, 0.9], CHINA_BLUE: Rgb = [0.12, 0.2, 0.5], SEAL: Rgb = [0.62, 0.035, 0.028], SEAL_LIP: Rgb = [0.72, 0.045, 0.034], BRASS: Rgb = [0.85, 0.40, 0.10], BLACK: Rgb = [0, 0, 0], RAIN: Rgb = [0.55, 0.72, 0.85];
 const suds: Spec = { ...R.drop, color: LINEN, life: 0.75, size: 0.055, end: 0.045, gravity: 1.4, drag: 2.6, wobble: 0.3 };
 const feather: Spec = { kind: P.Straw, color: [0.85, 0.82, 0.74], life: 1.5, size: 0.15, end: 0.13, gravity: 1.2, drag: 2.8, spin: 7, wobble: 0.45, cover: 0.95, vary: 0.4 };
 const petal: Spec = { ...feather, color: [0.95, 0.78, 0.74], size: 0.085, end: 0.07, life: 0.9 };
@@ -50,7 +50,7 @@ export class Finds {
     const some = b.x[i] !== 0 || b.z[i] !== 0, x = some ? b.x[i]! : who >= 0 ? Transform.x[who]! : fx.px, z = some ? b.z[i]! : who >= 0 ? Transform.z[who]! : fx.pz, y = who >= 0 ? Transform.y[who]! : fx.py;
     this.s[2] = Math.min(12, this.s[2]! + 1);
     switch (b.c[i]) {
-      case Find.washday: fx.arcs.play(sheet, x, y, z, rnd() * TAU, r * 0.85); p.ring(suds, 24, x, y + 0.9, z, 0.4, r * 1.9, 1.2, 1.1); fx.stamp(D.Shock, x, y, z, r, 0, 1, 0.16, LINEN, 0.6, 0.08, 0.32); break;
+      case Find.washday: fx.arcs.play(sheet, x, y, z, rnd() * TAU, r * 0.85); p.ring(suds, 24, x, y + 0.9, z, 0.4, r * 1.9, 1.2, 1.1); fx.stamp(D.Shock, x, y, z, r, 0, 1, 0.16, LINEN, 0.4, 0.08, 0.32); break;
       // Nine hens, all at once.
       case Find.crowdIn: p.burst(feather, 20 * few + 5, x, y + 0.6, z, 0.3, 2.6, 1.8); p.ring(feather, 9, x, y + 0.3, z, 0.4, r * 1.3, 1.4); p.ring(R.dust, 6, x, y + 0.15, z, 0.4, r, 0.2, 0.8); fx.stamp(D.Shock, x, y, z, r, 0, 1, 0.2, LINEN, 0.4 * few, 0.1, 0.28); break;
       // A clean cloth held out: everything stops at its edge.
@@ -116,10 +116,10 @@ export class Finds {
     if (t < 0.14) { so.show(S.Glob, SEAL_LIP, 1, 0.5, x, y + 1.1 * (1 - t / 0.14), z, 0.12, 0.17, 0.12, 0, 1, 0, 0, 0.3); return; }
     // The plate's front is its z: tipped back by so much it looks at whoever plays, who sees from the south-east and above.
     so.show(S.Plate, SEAL, 1, hot, x, y, z, wide, wide * 0.97, 0.07 + 0.05 * hit, FACE[0]!, FACE[1]!, FACE[2]!, FACE[3]!, 0.4);
-    if (hit > 0.5) { for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU + 0.4, o = wide * (1.03 + 0.07 * Math.sin(k * 2.3)); so.show(S.Glob, SEAL_LIP, 1, hot * 0.6, x + (EX[0]! * Math.cos(a) + EY[0]! * Math.sin(a)) * o, y + (EX[1]! * Math.cos(a) + EY[1]! * Math.sin(a)) * o, z + (EX[2]! * Math.cos(a) + EY[2]! * Math.sin(a)) * o, wide * 0.2, wide * 0.2, wide * 0.16, 0, 1, 0, 0, (k * 0.13) % 1); }
+    if (hit > 0.5) { for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU + 0.4 + 0.2 * Math.sin(k * 5), o = wide * (0.86 + 0.09 * Math.sin(k * 2.3)), w = wide * (0.3 + 0.08 * Math.sin(k * 3.7)); so.show(S.Glob, SEAL_LIP, 1, hot * 0.6, x + (EX[0]! * Math.cos(a) + EY[0]! * Math.sin(a)) * o, y + (EX[1]! * Math.cos(a) + EY[1]! * Math.sin(a)) * o, z + (EX[2]! * Math.cos(a) + EY[2]! * Math.sin(a)) * o, w, w, w * 0.6, FACE[0]!, FACE[1]!, FACE[2]!, FACE[3]!, (k * 0.13) % 1); }
       // What is on it: a candle, and its flame.
-      so.show(S.Candle, SEAL_LIP, 1.5, hot * 0.4, x + EZ[0]! * 0.05 - EY[0]! * wide * 0.22, y + EZ[1]! * 0.05 - EY[1]! * wide * 0.22, z + EZ[2]! * 0.05 - EY[2]! * wide * 0.22, wide * 0.13, wide * 0.3, wide * 0.13, 0, 1, 0, 0, 0.2);
-      p.show(P.Flame, FLAME, 0.9 * gone, x + EZ[0]! * 0.12, y + EZ[1]! * 0.12 + wide * 0.12, z + EZ[2]! * 0.12, 0, 1, 0, wide * 0.24, wide * 0.7, 0.4, 0.02, 0.3);
+      so.show(S.Candle, SEAL_LIP, 1.5, hot * 0.4, x + EZ[0]! * 0.05 - EY[0]! * wide * 0.22, y + EZ[1]! * 0.05 - EY[1]! * wide * 0.22, z + EZ[2]! * 0.05 - EY[2]! * wide * 0.22, wide * 0.17, wide * 0.32, wide * 0.17, 0, 1, 0, 0, 0.2);
+      p.show(P.Flame, FLAME, 0.9 * gone, x + EZ[0]! * 0.12, y + EZ[1]! * 0.12 + wide * 0.12, z + EZ[2]! * 0.12, 0, 1, 0, wide * 0.34, wide * 0.95, 0.4, 0.02, 0.3);
     }
     // The stamp comes down along the way it looks, and goes away again.
     const off = t < PRESSED ? 1.3 * (1 - smooth(0.2, PRESSED, t)) : 1.6 * smooth(PRESSED + 0.12, PRESSED + 0.42, t);
