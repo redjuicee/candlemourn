@@ -1,7 +1,7 @@
 import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, FloatType, Mesh, MeshStandardNodeMaterial, NearestFilter, NodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat } from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, fract, instanceIndex, int, ivec2, max, mix, normalView, positionGeometry, positionWorld, saturate, sin, smoothstep, textureLoad, uniform, varying, varyingProperty, vec3, vec4 } from './tsl.ts';
+import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, fract, instanceIndex, int, ivec2, max, mix, normalView, output, positionGeometry, positionWorld, saturate, sin, smoothstep, textureLoad, uniform, varying, varyingProperty, vec3, vec4 } from './tsl.ts';
 import { MAX_ENTITIES, type Query } from '../core/ecs.ts';
 import { damp, lerp, lerpAngle, saturate as clamp01 } from '../core/math.ts';
 import { Anim, Corpse, Fighter, Model, Motion, Transform } from '../game/components.ts';
@@ -139,7 +139,7 @@ export class Characters implements Presenter {
   private outline(v: View) { return this.overlay('outline', 0.03, this.outlineRow, (behind) => vec3(1.5, 1.05, 0.62).mul(smoothstep(0.07, 0.2, behind)).mul(this.outlineOn), v); }
   /** What others hide of the Mourner shows through them as a faint warm edge. */
   private silhouette(v: View) {
-    return this.overlay('hidden', 0, this.ghostRow, (behind, facing) => { const rim: N = saturate(facing.oneMinus()); return vec3(1.0, 0.42, 0.12).mul(rim.mul(rim).mul(0.95).add(0.1)).mul(smoothstep(0.2, 0.5, behind.negate())); }, v);
+    return this.overlay('hidden', 0, this.ghostRow, (behind, facing) => { const rim: N = saturate(facing.oneMinus()); return vec3(1.0, 0.42, 0.12).mul(rim.mul(rim).mul(0.95).add(0.1)).mul(smoothstep(0.1, 0.35, behind.negate())).mul(smoothstep(0.5, 0.9, v.pipeline.notHero())); }, v);
   }
 
   private material(): MeshStandardNodeMaterial {
@@ -185,8 +185,11 @@ export class Characters implements Presenter {
     const edgeLight: N = mix(this.crowdRim, this.heroRim, hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4));
     m.emissiveNode = this.glowColor.mul(surface.z.mul(heat.mul(0.85).add(0.15)).add(inner))
       .add(key.mul(skinColor)).add(edgeLight.mul(back))
-      .add(vec3(1, 0.8, 0.55).mul(flash.mul(flash)).mul(mix(float(0.7), 0.1, hero)))
+      // A blow lights the edge of the body for a moment, as if the wax were struck like a match. Never the whole of it.
+      .add(vec3(1, 0.46, 0.13).mul(flash).mul(rim.mul(rim).mul(2.6).add(skinColor.g.mul(0.5))).mul(mix(float(1), 0.4, hero)))
       .add(vec3(1, 0.32, 0.06).mul(edge).mul(6));
+    // Marks the Mourner's own pixels, so that what hides them can be told from themselves.
+    m.outputNode = vec4(output.rgb, hero.oneMinus());
     return m;
   }
 
@@ -255,7 +258,13 @@ export class Characters implements Presenter {
     data[o] = cs; data[o + 1] = 0; data[o + 2] = sn; data[o + 3] = lerp(Transform.px[e]!, Transform.x[e]!, alpha);
     data[o + 4] = 0; data[o + 5] = s; data[o + 6] = 0; data[o + 7] = lerp(Transform.py[e]!, Transform.y[e]!, alpha);
     data[o + 8] = -sn; data[o + 9] = 0; data[o + 10] = cs; data[o + 11] = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
-    data[o + 12] = Model.flash[e]!; data[o + 13] = Math.max(Model.dissolve[e]!, this.gone[e]!); data[o + 14] = Model.flame[e]!; data[o + 15] = Model.seed[e]!;
+    // A blow bends the body away from the Mourner and lets it swing back, whatever clip is playing.
+    const hit = Model.flash[e]!;
+    if (hit > 0.01 && e !== p && p >= 0) {
+      const ax = Transform.x[e]! - Transform.x[p]!, az = Transform.z[e]! - Transform.z[p]!, d = Math.sqrt(ax * ax + az * az), k = (d > 0.05 ? 0.26 / d : 0) * hit * hit / Math.max(1, Motion.mass[e]!);
+      data[o + 1] = ax * k * s; data[o + 9] = az * k * s;
+    }
+    data[o + 12] = hit; data[o + 13] = Math.max(Model.dissolve[e]!, this.gone[e]!); data[o + 14] = Model.flame[e]!; data[o + 15] = Model.seed[e]!;
     data[o + 16] = Model.glow[e]!; data[o + 17] = e === p ? 1 : 0;
     // Whoever stands between the camera and the Mourner steps back into the dark a little.
     let veil = 0;

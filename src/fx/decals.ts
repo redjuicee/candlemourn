@@ -57,15 +57,15 @@ export class Decals {
 
   /**
    * r: radius (half width for lines). len: half length for lines, inner radius share for rings, half
-   * angle in radians for cones. (dx, dz) must be a unit vector.
+   * angle in radians for cones. (dx, dz) must be a unit vector. fill: how strongly the inside of a warning glows.
    */
-  push(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, t: number, seed = 0) {
+  push(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, t: number, seed = 0, fill = 1) {
     if (this.n >= this.cap || (gain <= 0.003 && cover <= 0.003) || r <= 0) return;
     const d = this.inst.data, o = this.n++ * F;
     d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = r;
     d[o + 4] = dx; d[o + 5] = dz; d[o + 6] = len; d[o + 7] = kind;
     d[o + 8] = color[0] * gain; d[o + 9] = color[1] * gain; d[o + 10] = color[2] * gain; d[o + 11] = cover;
-    d[o + 12] = t; d[o + 13] = seed; d[o + 14] = 0; d[o + 15] = 0;
+    d[o + 12] = t; d[o + 13] = seed; d[o + 14] = fill; d[o + 15] = 0;
   }
 
   end(warm: boolean) {
@@ -144,7 +144,7 @@ export class Decals {
         const front: N = ramp(t.add(0.02), t.sub(0.04), fill).mul(inside).toVar();
         const lip: N = front.mul(ramp(t.sub(0.16), t, fill)).toVar();
         const grain: N = n.z.mul(0.55).add(n.x.mul(0.6)).toVar();
-        rgb.assign(base.mul(rim.mul(mix(0.45, 1.15, urgent)).add(inward.mul(mix(0.05, 0.14, urgent))).add(front.mul(grain).mul(mix(0.04, 0.17, urgent))).add(lip.mul(mix(0.12, 0.4, urgent)))));
+        rgb.assign(base.mul(rim.mul(mix(0.45, 1.15, urgent)).add(inward.mul(mix(0.05, 0.11, urgent)).add(front.mul(grain).mul(mix(0.03, 0.1, urgent))).add(lip.mul(mix(0.12, 0.32, urgent))).mul(v3.z))));
         a.assign(inside.mul(cover).mul(mix(0.6, 0.85, front)));
       }).ElseIf(kind.lessThan(5.5), () => { // Scorch
         const e: N = ramp(1, 0.35, rn.add(n.x.sub(0.5).mul(0.75))).toVar();
@@ -214,9 +214,9 @@ export class Decals {
         const g: N = saturate(rn.oneMinus());
         a.assign(ramp(0, 0.6, g).mul(cover));
       }).Else(() => { // Hearth
-        const off_: N = dist.sub(R.mul(0.74)).add(n.x.sub(0.5).mul(0.12)).toVar(), line: N = ramp(0.055, 0.012, abs(off_)).mul(ramp(0.2, 0.7, n.y).mul(0.65).add(0.35));
+        const off_: N = dist.sub(R.mul(0.74)).add(n.x.sub(0.5).mul(0.12)).toVar(), line: N = ramp(0.05, 0.008, abs(off_)).mul(ramp(0.3, 0.75, n.y).mul(0.75).add(0.25)).mul(0.62);
         const pool: N = saturate(rn.mul(1.2).oneMinus());
-        rgb.assign(base.mul(line.add(pool.mul(0.22)).add(ramp(0.3, 0, abs(off_)).mul(0.07))));
+        rgb.assign(base.mul(line.add(pool.mul(0.2)).add(ramp(0.4, 0, abs(off_)).mul(0.1))));
         a.assign(ramp(1, 0.7, rn).mul(cover));
       });
       return vec4(max(rgb, vec3(0)), saturate(a)).mul(ground);
