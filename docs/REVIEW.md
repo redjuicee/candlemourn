@@ -2,7 +2,62 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`, all the same day. Nothing here says anything about 60 fps: no graphics card has run this code yet.
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`, all the same day. Nothing here says anything about 60 fps: no graphics card has run this code yet.
+
+## Pass 4: round three, main at `f692d68`
+
+"Run" = reproduced on that commit. "Read" = from the code only.
+
+**Settled since pass 3, each checked again:** the stuck ending, early warnings (hit-stop and pause), warnings of blows called off, Osmer's eightfold burst, effects of enemy blows, the notice for a cherished thing, both allocations, the big heap in a real Chrome, interface and sound in the speed test, living enemies in the picture now judged. Our garbage is 14.9 KB a frame on high here, under the limit.
+
+### A. Is the drop in triangles real? Yes
+
+Same fight, same moments, 76 alive, high (run):
+
+| | cd427dd | f692d68 |
+| --- | --- | --- |
+| Triangles, most | 2.11 M | 0.88 M |
+| Triangles, average | 1.72 M | 0.72 M |
+| Draw calls | about 104 | about 88 |
+
+- **It hides no living enemy in play.** Six whole runs: at most 87 bodies near her, and there is room for 127. In 15 of 16 samples of the heavy fight all 77 living were drawn; the old build left out up to 31 of them.
+- **No shadow you can see is gone.** 7 moonlit places with 41 to 62 characters, the normal picture against one where everybody casts: 0 pixels differ. The test can see a difference: with nobody casting, 2,967 pixels change in one of 3.
+- It comes from coarse shapes in shadow maps (0.5 M), shadows only near moonlight (0.2 M), and fewer, simpler fallen bodies.
+
+### B. To fix, worst first
+
+1. **A 30 Hz or 50 Hz screen is still taken for a slow card** (`main.ts`, the `T_DROWN` rule). Without GPU times it goes to the lowest scale in 0.6 s, and after 10.6 s `tooMuch` writes the tier off for good. Run. If frames don't get shorter at the lowest scale, the scale is not the cause: go back to 1 and write nothing off.
+2. **`bench/warm.mjs` fails, but the game is fine.** In its death scene she still follows an old walking order and outwalks the eight Tollmen, so she dies later, nobody calls `respawn`, and Osmer and the ending play with her dead. Fix, tried, passes with 0 pipelines, shaders, textures and targets made: `const stay = near();` before the scene and `go(stay);` in its callback.
+3. **`bench/sweep.mjs` still leaves out shadows.** Wait two `requestAnimationFrame`s before each counted draw. With that it passes: worst 89 draws and 0.45 M triangles, seeds 1 and 3. Run.
+4. **Living enemies can vanish when about 50 or more fall in one blow.** `characters.ts` `frame()` gives its 127 places to the living and to bodies still falling in the order of their ids. Only seen in the speed test (one sample drew 36 of 54 living; 2.2% of all checks in a minute). Later nights with bigger crowds could reach it. Take the living first, in a pass of their own, then the falling, then the fallen.
+5. `bench/run.mjs` fails "enemies in the picture" on the software renderer only because it draws a handful of frames. Over a minute of the fight the average is 64 of 76, so the rule is honest. A quarter of the frames have fewer than 60, the fewest 21. Run.
+
+`npm test`: the one red place, `forget` in `ui/words.ts`, runs when she enters a room. Accepted by name on this branch.
+
+### C. For whoever builds the home, shops, stash, map and saves
+
+Checked against `docs/HOME.md` and the types on `stage-home`.
+
+1. **Pressing twice hits the next item.** Commands take a place in a list, and the list closes up. Run today: "leave" pressed twice on X leaves X and Y. For `sell`, `stashPut`, `strengthen` that is a lost thing or money spent. Give each item a number that never changes and pass it with the command (`sell(index, uid)`); do nothing if they no longer match. For `buy` pass the price seen too, since shelves change after each lamp.
+2. **Only one command of a kind is remembered, and they run in a fixed order.** Run today: wear 0 and leave 1 (B) in one step leaves C, not B; two "leave" in one step do one. With 14 commands use one short queue, carried out in the order pressed, each checked again when its turn comes.
+3. **A held Enter repeats about 30 times a second.** `panel.ts` `key()` doesn't look at `e.repeat`, so on a shop page it buys until the money is gone. Ignore repeats for everything that moves an item or money. Read.
+4. **Move money and item in one step, checks first.** Check everything (pennies, room, right person), then change both lists, then bump the version once. `soldBack` and `soldFor` are two lists that must be cut together: one list of `{item, price}` can't go wrong. Test it with random commands: the number of every item appears exactly once over bag, worn, stash, shelf, sold, bundle and floor.
+5. **Saves.**
+   - **The seed must be in the save.** `main.ts` rolls a new one on every load, so a saved `bundle` at x, z can lie inside a wall of another abbey, and `cameBy` means another lamp. Keep the seed for the night, and put the bundle on `nearestFree` anyway.
+   - **Save when the bag falls, not later**, or closing the tab at death brings everything back. In the same way a reload starts the night again with its pennies kept, chests and Osmer included. If that is not wanted, save which of them have paid.
+   - `readStored` in `ui/settings.ts` is no help here: it looks one level deep and takes `null` or a list for an object. `readSave` has to check every field: numbers finite and in range, known slot, base, effect and stat, lists no longer than their limits. Drop a bad item, not the save.
+   - Build name, texts, picture and effect from `base` when loading; store ids and numbers only. Otherwise old words live on in old saves. Pictures are still found by the flavour text (`atlas.ts` `byLine`): use `base`.
+   - `store()` hides failures. A save that can't be written (private window, full storage) must be said once. Keep the last good text under a second key before overwriting it, and never overwrite a save with a newer `v`.
+   - Two tabs overwrite each other. Listen to `storage` and stop saving in the older one.
+   - Pennies change with every kill. Write at most every few seconds and on `pagehide`. One write of 60 items costs 0.1 ms here and makes over 25 KB of garbage: fine now and then, not at each kill.
+   - `ui/index.ts` remembers announced cherished things by object, so after loading every one is announced again. Mark what is in the save as told.
+6. **The next night deals the same cherished things again.** `loot.ts` clears `dealtCherished` in `init`. In 30 of 30 pairs of nights something already found came back (run). After loading, mark what is worn, in the bag, in the stash, sold or in the bundle. `everything` and `slotDrops` start over too, so the good first drops of a night come again after every reload.
+7. **Four slots and twelve places are written as plain numbers** and the type check won't find them: `loot.ts` (`slotDrops`, `pickSlot`, `SLOTS`), `ui/panel.ts` (4, 12, 16), `ui/atlas.ts` `SLOTS`. A hood today gets slot -1 in `cherishedItem`.
+8. **14 m between the house and the abbey is too little.** Zoomed out, the far corners of the picture are 20.7 m from her on an ordinary screen, and more on a wide one (run). Leave 30 m, or don't draw the one she isn't in. Add the house to `bench/sweep.mjs` and `bench/warm.mjs`.
+
+**Memory.** Building the house into the level is the safe choice, and a page reload for a new night leaves nothing. If someone changes levels without reloading (run, 20 times): textures, geometries, lights and scene objects stay the same, only 22 small buffers a time stay behind (14 KB, the replaced `burn` attribute in `dungeon.ts` `build`). Two things don't survive a second call: `Characters.init` (2.8 MB and 14 more meshes each time, all drawn) and `fx` `init` (read). Use `reset`. Two halls at once would share kit geometry and overwrite each other's `burn`. 113 of 255 light places are free on seed 1.
+
+**Map and HUD.** Draw the walls once into a canvas and move that; redraw the uncovered part only when she enters a new cell. Use the writers in `ui/dom.ts`, make no strings, lists or layout reads in `frame`. The allocation check covers it by itself.
 
 ## Pass 3: round two, main at `cd427dd`
 
