@@ -58,7 +58,7 @@ Flames are not modelled; the game draws them. For each piece with a flame, add a
 
 ## Textures: `public/assets/tex/`
 
-Three KTX2 **array** textures, 1024x1024, full mip chain, same layer order: `albedo.ktx2` (ETC1S or UASTC, sRGB), `normal.ktx2` (UASTC, linear, +Y up), `orm.ktx2` (r = AO, g = roughness, b = metalness, linear). Each tiles over 2 m. Layers:
+Three KTX2 **array** textures, painted at 1024x1024 and shipped at 512x512 (256 pixels to the metre; the camera never sees more), full mip chain, same layer order: `albedo.ktx2` (ETC1S or UASTC, sRGB), `normal.ktx2` (UASTC, linear, +Y up), `orm.ktx2` (r = AO, g = roughness, b = metalness, linear). Each tiles over 2 m. Layers:
 
 0 `slab` worn floor flagstones, 1 `brick` large dressed wall stone, 2 `trim` carved smooth stone, 3 `rough` broken rock and rubble, 4 `wax` old layered wax, 5 `iron` pitted black iron, 6 `wood` old oak, 7 `cloth_bone` for bone, cloth and paper.
 

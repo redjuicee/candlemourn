@@ -84,4 +84,7 @@ export function remembered(card: string, tier: Tier): Tier {
   return tier;
 }
 /** Notes that this card could not hold a tier even at its lowest render scale. Counts from the next start. */
-export function tooMuch(card: string, tier: Tier) { try { localStorage.setItem(KEY, `${card}|${tier}`); } catch { /* blocked storage */ } }
+export function tooMuch(card: string, tier: Tier) {
+  // alloc-ok: once at most, when a tier has failed for ten seconds
+  try { localStorage.setItem(KEY, `${card}|${tier}`); } catch { /* blocked storage */ }
+}
