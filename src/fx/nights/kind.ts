@@ -15,6 +15,7 @@ import { P, rnd, spread, type Spec } from '../particles.ts';
 import * as R from '../recipes.ts';
 import { COATS, DOG, HERS, MILK, NETTLE, OWN_LIGHT, PALE_GOLD, WINDOW } from './colors.ts';
 import type { Props } from './props.ts';
+import { small } from './small.ts';
 
 const SHELL_BROWN: Rgb = [0.2, 0.085, 0.035], BLACK: Rgb = [0, 0, 0], EARTH: Rgb = [0.13, 0.09, 0.055];
 const gold: Spec = { ...R.mote, color: [2.4, 1.6, 0.75], life: 0.9, size: 0.05 };
@@ -95,7 +96,7 @@ export class Kindnesses {
         break;
       }
       case Kind.smallLights: p.spawn(goldFlare, x, y + 0.9, z, 0, 0, 0, 0.8); p.burst(R.fireSmall, 3, x, y + 0.9, z, 0.08, 0.9, 0.6); p.burst(goldSpark, 4, x, y + 0.9, z, 0.05, 2, 1); break;
-      case Kind.window: { const n = this.sNext; this.sNext = (n + 1) % SHAFTS; this.sOn[n] = 0.001; this.sx[n] = x; this.sz[n] = z; this.sTo[n] = who >= 0 ? g.world.ref(who) : 0; p.burst(dustOfLight, 12, x, y + 1.5, z, 0.45, 0.35, 0.2); p.spawn(goldFlare, x, y + 1.1, z, 0, 0, 0, 1.5); fx.lights.flash(x, y + 1.8, z, WINDOW, 2.4, 4.2, 0.8); break; }
+      case Kind.window: { const n = this.sNext; this.sNext = (n + 1) % SHAFTS; this.sOn[n] = 0.001; this.sx[n] = x; this.sz[n] = z; this.sTo[n] = who >= 0 ? g.world.ref(who) : 0; p.burst(dustOfLight, 12, x, y + 1.5, z, 0.45, 0.35, 0.2); p.spawn(goldFlare, x, y + 1.1, z, 0, 0, 0, 1.1); fx.lights.flash(x, y + 1.8, z, WINDOW, 1.4, 4.2, 0.8); break; }
       case Kind.dog: {
         // b: 0 it comes, 1 it bites, 2 it lies down, 3 it gets up. A breath of cold light each time, larger when it comes.
         const what = b.b[i]!, much = what === 1 ? 0.5 : what === 2 ? 0.7 : 1.4;
@@ -149,7 +150,7 @@ export class Kindnesses {
     this.m[2] = Math.max(0, Math.min(1, this.m[2]! + dt * (lights > 0 ? 2 : -3)));
     if (lights > 0) for (let s = 0, n = L.lights * lights; s < n; s++) {
       const a = g.time * L.turn + (s / n) * TAU, k = this.m[2]!, r = L.radius * k, x = fx.px + Math.sin(a) * r, z = fx.pz + Math.cos(a) * r, y = fx.py + 0.85 + 0.12 * Math.sin(t * 2.3 + s * 2), cs = Math.cos(a), sn = Math.sin(a), id = (s * 0.29) % 1;
-      fx.flame(x, y, z, 0.16 * k, 0.5 * k, 1.1, id, -cs * 0.5, sn * 0.5, HERS); p.show(P.Glow, HERS, 0.3 * k, x, y + 0.08, z, 0, 1, 0, 0.45, 0.45, id, 0.3);
+      small(fx, x, y, z, 0.17 * k, 0.55 * k, 1.35, id, -cs * 0.5, sn * 0.5, HERS); p.show(P.Glow, HERS, 0.3 * k, x, y + 0.08, z, 0, 1, 0, 0.45, 0.45, id, 0.3);
       fx.arcs.show(A.Fire, HERS, 0.62 * k, 0.06, fx.px, y - 0.02, fx.pz, a - 1.05, 0, 1.05, r * 0.94, 0.02, r * 1.06, 0.12, 0, 0, 1, 0.95, 1, id);
       fx.decals.push(D.Glow, x, 0, z, 0.55, 0, 1, 0, HERS, 0.1 * k, 0, 0, id); fx.lights.hold(7301 + s, x, y + 0.2, z, HERS, 0.6 * k / lights, 2.6, LightFlag.NoShadow);
       if (rnd() < dt * 5 * p.share) p.spawn(R.ember, x, y, z, -cs * 0.6, 0.2, sn * 0.6, 0.6);
@@ -216,9 +217,9 @@ export class Kindnesses {
       if (t >= 1) { this.sOn[i] = 0; continue; }
       if (e >= 0) { this.sx[i] = lerp(Transform.px[e]!, Transform.x[e]!, alpha); this.sz[i] = lerp(Transform.pz[e]!, Transform.z[e]!, alpha); }
       const x = this.sx[i]!, z = this.sz[i]!, k = smooth(0, 0.08, t) * smooth(1, 0.35, t);
-      fx.decals.push(D.Window, x - 0.12, 0, z - 0.07, 0.62, 0.866, 0.5, 0.95, WINDOW, 0.42 * k, 0.05, smooth(0, 0.15, t));
-      for (let s = -1; s < 2; s += 2) p.show(P.Beam, WINDOW, 0.5 * k, x + s * 0.2, 0.05, z - s * 0.2, -0.5, 1, -0.29, 0.42, 6.5, (0.3 + s * 0.2 + i * 0.1) % 1, 0.5);
-      p.show(P.Glow, WINDOW, 0.22 * k, x, 1.1, z, 0, 1, 0, 0.9, 0.9, 0.3, 0.5);
+      fx.decals.push(D.Window, x - 0.12, 0, z - 0.07, 0.62, 0.866, 0.5, 0.95, WINDOW, 0.27 * k, 0.05, smooth(0, 0.15, t));
+      for (let s = -1; s < 2; s += 2) p.show(P.Beam, WINDOW, 0.4 * k, x + s * 0.2, 0.05, z - s * 0.2, -0.5, 1, -0.29, 0.42, 6.5, (0.3 + s * 0.2 + i * 0.1) % 1, 0.5);
+      p.show(P.Glow, WINDOW, 0.12 * k, x, 1.1, z, 0, 1, 0, 0.9, 0.9, 0.3, 0.5);
     }
   }
 
@@ -261,7 +262,7 @@ export function herDog(fx: Fx, e: number, x: number, y: number, z: number, k: nu
   if (there < 0.05) return;
   anchor(e, Bone.Flame, x, y, z, rot);
   const ax = at[0]!, ay = at[1]!, az = at[2]!, lx = (Transform.px[e]! - Transform.x[e]!) * 6, lz = (Transform.pz[e]! - Transform.z[e]!) * 6;
-  for (let w = 0; w < 3; w++) { const o = 0.05 - w * 0.27; fx.flame(ax + s * o, ay - w * 0.05, az + c * o, 0.1 * k * (0.5 + 0.5 * up), (0.36 - w * 0.05) * k * there * up, 1.2, (w * 0.31 + 0.1) % 1, lx, lz, DOG); }
+  for (let w = 0; w < 3; w++) { const o = 0.05 - w * 0.27; small(fx, ax + s * o, ay + 0.04 - w * 0.03, az + c * o, 0.16 * k * (0.5 + 0.5 * up), (0.5 - w * 0.08) * k * there * up, 1.9, (w * 0.31 + 0.1) % 1, lx, lz, DOG); }
   p.show(P.Glow, DOG, 0.24 * there * up, ax - s * 0.2, ay, az - c * 0.2, 0, 1, 0, 0.6, 0.6, 0.3, 0.3);
   const nx = ax + s * 0.02, nz = az + c * 0.02, ny = ay - 0.2 * k;
   q[0] = nx; q[1] = ny; q[2] = nz; q[3] = 0.16 * k; q[4] = 0.24 * k; q[5] = 0; q[6] = -0.55; q[7] = 0; q[8] = rot; q[9] = 1.6 * there; q[10] = 0.5; fx.arcs.ring(PALE_GOLD);

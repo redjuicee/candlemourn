@@ -15,6 +15,7 @@ import { D } from '../decals.ts';
 import { Dishes } from './dishes.ts';
 import { Kindnesses } from './kind.ts';
 import { P, spread } from '../particles.ts';
+import { small } from './small.ts';
 import { chairGeometry, dishGeometry, Props } from './props.ts';
 import { Remembered } from './remembered.ts';
 import { STUB } from './colors.ts';
@@ -77,12 +78,12 @@ export class Nights {
     const was = s[0]!, now = (s[0] = was + fx.dt);
     if (now < 0) return;
     if (now > SHOWN) { s[0] = -1; return; }
-    const n = s[1]!, on = smooth(0, 0.35, now) * smooth(SHOWN, SHOWN - 0.6, now), rise = 2.35 + 0.12 * smooth(0, 0.6, now);
+    const n = s[1]!, on = smooth(0, 0.35, now) * smooth(SHOWN, SHOWN - 0.6, now), rise = 2.6 + 0.15 * smooth(0, 0.6, now);
     for (let i = 0; i < n; i++) {
-      const out = s[2]! > 0 && i === n - 1, side = (i - (n - 1) / 2) * 0.42, x = fx.px + side * Math.SQRT1_2, z = fx.pz - side * Math.SQRT1_2, y = fx.py + rise;
+      const out = s[2]! > 0 && i === n - 1, side = (i - (n - 1) / 2) * 0.62, x = fx.px + side * Math.SQRT1_2, z = fx.pz - side * Math.SQRT1_2, y = fx.py + rise;
       const k = on * (out ? smooth(GOES, GOES - 0.35, now) * (0.75 + 0.25 * Math.sin(now * 31)) : s[2]! < 0 && i === n - 1 ? smooth(0.4, 0.8, now) : 1);
-      fx.solids.show(S.Candle, STUB, 1.1, 0.2 * k, x, y - 0.08, z, 0.055 * on, 0.08 * on, 0.055 * on, 0, 1, 0, i, 0.3 + i * 0.2);
-      if (k > 0.02) { fx.flame(x, y, z, 0.075 * k, 0.24 * k, 1, 0.2 + i * 0.27); p.show(P.Glow, R.flash.color, 0.1 * k, x, y + 0.08, z, 0, 1, 0, 0.36, 0.36, 0.4, 0.3); }
+      fx.solids.show(S.Candle, STUB, 1.1, 0.2 * k, x, y - 0.16, z, 0.1 * on, 0.16 * on, 0.1 * on, 0, 1, 0, i, 0.3 + i * 0.2);
+      if (k > 0.02) { small(fx, x, y, z, 0.17 * k, 0.52 * k, 1.35, 0.2 + i * 0.27, 0, 0, R.flash.color); p.show(P.Glow, R.flash.color, 0.13 * k, x, y + 0.16, z, 0, 1, 0, 0.62, 0.62, 0.4, 0.3); }
       if (out && was < GOES && now >= GOES) { for (let q = 0; q < 8; q++) p.spawn(R.wisp, x, y + 0.03, z, spread(0.04), 0.4, spread(0.04), 1.4, q * 0.1); p.burst(R.emberFall, 5, x, y, z, 0.03, 0.4, 0.3); }
     }
     if (n > 0) fx.decals.push(D.Glow, fx.px, fx.py, fx.pz, 2.2, 0, 1, 0, R.flash.color, 0.05 * on, 0, 0);

@@ -10,6 +10,7 @@ import { Homing, P, rnd, spread, type Spec } from '../particles.ts';
 import * as R from '../recipes.ts';
 import { GENTLE, OWN_LIGHT } from './colors.ts';
 import { WICK, type Props } from './props.ts';
+import { small } from './small.ts';
 
 const SLOTS = 12, There = 1, Taken = 2, Out = 3;
 /** Seconds between one dish and the next when they are set out; the light's way to her; what stays of a dish afterwards. */
@@ -95,7 +96,7 @@ export class Dishes {
     }
     if (lit <= 0.02) return;
     const near = 0.75 + 0.6 * held, own = l > 2 ? 1.2 : 1;
-    fx.flame(x, y, z, 0.11 * lit * own * near, 0.36 * lit * own * near, 1.15, id, 0, 0, c);
+    small(fx, x, y, z, 0.15 * lit * own * near, 0.46 * lit * own * near, 1.5, id, 0, 0, c);
     p.show(P.Glow, c, 0.26 * lit * breath * near, x, y + 0.1, z, 0, 1, 0, 0.5, 0.5, id, 0.4);
     // The invitation: a soft thread of light that is seen over a crowd, a pool on the floor, a mote now and then.
     p.show(P.Beam, c, 0.42 * lit * breath * own, x, 0.2, z, 0, 1, 0, 0.2, 2.3, id, 0.4);

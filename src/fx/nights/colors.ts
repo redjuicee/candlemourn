@@ -20,10 +20,10 @@ export const CROWNS: readonly Rgb[] = [
   [0.3, 0.95, 2.4], // cold: blue
   [0.55, 1.35, 0.42], // backDoor: green, from the garden
   [2.0, 1.65, 0.75], // lookedAfter: pale gold
-  [0.4, 1.8, 1.5], // twins: two of the same sea green
+  [1.0, 1.95, 1.65], // twins: two of the same pale mint
   [2.1, 0.32, 1.15], // toldNot: beetroot
   [1.75, 1.85, 0.55], // late: straw
   [0.85, 0.85, 2.3], // knewAll: evening blue
   [0.18, 1.05, 0.75], // letGo: deep water
-  [2.6, 0.75, 0.55], // temper: coral
+  [2.2, 0.8, 0.85], // temper: raw pink, not the orange of a warning
 ];

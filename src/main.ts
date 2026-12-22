@@ -33,7 +33,9 @@ import { WHO } from './game/text.ts';
 import { newSave, readSave, withClass } from './game/save.ts';
 import { newGame } from './game/state.ts';
 import { arenaSystems, systems } from './game/systems.ts';
+import { crown } from './game/systems/elites.ts';
 import { heavyFight, oddNight } from './game/systems/heavy.ts';
+import { give, offer } from './game/systems/kindness.ts';
 import { dropLoot } from './game/systems/loot.ts';
 import { audioParts, audioPresenter } from './audio/index.ts';
 import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
@@ -276,7 +278,7 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ sound: sounding(), tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform,
-    ready: !still, inPicture, spawnEnemy, spawnOsmer, dropLoot, wake,
+    ready: !still, inPicture, spawnEnemy, spawnOsmer, dropLoot, wake, crown, give, offer,
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);

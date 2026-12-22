@@ -15,9 +15,10 @@ import { DAWN, FLAME, SOUL, type Rgb } from '../palette.ts';
 import { P, rnd, spread, type Spec } from '../particles.ts';
 import * as R from '../recipes.ts';
 import { S } from '../solids.ts';
+import { small } from './small.ts';
 import { CROWNS } from './colors.ts';
 
-const SERVICE: Rgb = [0.075, 0.085, 0.11], GLAZE: Rgb = [1.3, 1.45, 1.7], BLACK: Rgb = [0, 0, 0], WHITE: Rgb = [0.5, 0.52, 0.55];
+const SERVICE: Rgb = [0.21, 0.23, 0.29], GLAZE: Rgb = [1.3, 1.45, 1.7], BLACK: Rgb = [0, 0, 0], WHITE: Rgb = [0.5, 0.52, 0.55];
 const POINTS = 6, PLATES = 8, SHELTER = TRAITS_DO.lookedAfter.radius;
 /** Before anybody has noticed anybody the crown burns low. */
 const LOW = 0.55;
@@ -133,13 +134,13 @@ export class Remembered {
       for (let s = 0; s < POINTS; s++) {
         const on = (told ? LOW + (1 - LOW) * smooth(0, 0.25, since - s * 0.13) : LOW) * here, w = spin + (s / POINTS) * TAU, own = CROWNS[b > 0 && s % 2 ? b : a] ?? CROWNS[0]!;
         if (on <= 0.02) continue;
-        fx.flame(cx + Math.sin(w) * wide, top + 0.03 * Math.sin(t * 2 + s), cz + Math.cos(w) * wide, 0.082 * k * big * on, (0.24 + 0.08 * flash) * k * big * on, 1.15 + flash * 0.6, (seed + s * 0.17) % 1, 0, 0, own);
+        small(fx, cx + Math.sin(w) * wide, top + 0.03 * Math.sin(t * 2 + s), cz + Math.cos(w) * wide, 0.11 * k * big * on, (0.31 + 0.1 * flash) * k * big * on, 1.35 + flash * 0.6, (seed + s * 0.17) % 1, 0, 0, own);
       }
       const c = CROWNS[a] ?? CROWNS[0]!, w = fx.arcs.q;
       // The band they stand on, and the ring under it.
       w[0] = cx; w[1] = top; w[2] = cz; w[3] = wide * 0.9; w[4] = wide * 1.08; w[5] = 0; w[6] = w[7] = 0; w[8] = spin; w[9] = 0.5 * here; w[10] = 0.25; fx.arcs.ring(c);
       const calm = fx.warned(x, z) ? 0.6 : 1, come = (told ? smooth(0, 0.8, since) : 0.35) * here;
-      fx.decals.push(D.Mark, x, y, z, (r + 0.5) * 1.28, 0, 1, POINTS * 2, c, (0.62 + flash * 0.5) * calm * come, 0.75 * come, (t * 0.03 + seed) % 1, seed, 1);
+      fx.decals.push(D.Mark, x, y, z, (r + 0.5) * 1.28, 0, 1, POINTS * 2, c, (0.4 + flash * 0.5) * calm * come, 0.6 * come, (t * 0.03 + seed) % 1, seed, 1);
       fx.lights.hold(7401 + (e % 900), cx, top + 0.3, cz, c, (0.55 + flash) * come, 3.6, LightFlag.NoShadow | LightFlag.Flicker);
       this.sign(g, e, a, x, y, z, k, r, t, dt, flash); if (b > 0) this.sign(g, e, b, x, y, z, k, r, t, dt, flash);
       this.size[e] = k;

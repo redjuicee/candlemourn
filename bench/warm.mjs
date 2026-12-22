@@ -57,6 +57,18 @@ const played = await page.evaluate(async ([every, part]) => {
     go(house.mat); g.home.passing = 0.01; await run('going out', 2, false);
     visited = visited && !g.home.inside;
   };
+  /** Everything of docs/NIGHTS.md that shows: dishes, every kindness, every trait, a stub burning down, a night without a moon and one in fog. */
+  const oddities = async () => {
+    const p = near(), E = g.events, led = [];
+    cm.offer(g, p.x, p.z, 0, 3, 1); await run('dishes', 1.5, false); g.commands.takeKindness(0); await run('a dish is taken', 2, false);
+    for (let k = 0; k < g.run.gifts.length; k++) cm.give(g, k);
+    for (let t = 1; t <= 12; t++) { const e = cm.spawnEnemy(g, 1 + (t % 2), p.x + Math.sin(t) * 3, p.z + Math.cos(t) * 3, 0, -1, 'idle', 3); if (e < 0) continue; cm.crown(g, e, t); cm.wake(g, e, 0); led.push(e); }
+    await run('the well-remembered and every kindness', 6, true);
+    await run('all they do', 4, true, (i) => { const q = near(); if (i % 4 === 0) E.emit(35, g.player, (i / 4) % 4, (i / 4) % g.run.gifts.length, q.x + 1, 0, q.z, 1.5); if (i % 16 === 0) { const t = 1 + (i / 16) % 12, e = led.find((x) => g.world.isAlive(x)) ?? -1, k = E.emit(37, e, -1, t, q.x + 1, 0, q.z + 1, 1.5); E.w[k] = 0.7; } if (i % 100 === 50) E.emit(38, g.player, -1, i > 120 ? 2 : 1); });
+    for (const e of led) if (g.world.isAlive(e)) H.hp[e] = Math.min(H.hp[e], 1);
+    await run('they are finished', 3, true);
+    for (const c of [1, 14]) { g.run.notice = { area: 0, condition: c, pay: 0, slot: 0, pennies: 0 }; await run(`condition ${c}`, 1.5, false); } g.run.notice = null;
+  };
   // The other four: only what is theirs. Two rounds of every skill among all kinds of the dead, a fall in the middle of it, and up again.
   if (part !== 'first' && part !== 'later') {
     await run('the stair', 1, false);
@@ -64,7 +76,10 @@ const played = await page.evaluate(async ([every, part]) => {
     g.ps.godMode = true; more(); await run('every skill', 9, true); more();
     await run('drink', 1, false, (i) => { if (i === 5) { H.hp[g.player] = 10; g.ps.chrism = 3; g.input.pressed = 128; } });
     await run('every skill again', 9, true, (i) => { if (i % 240 === 0) more(); });
+    await oddities();
     g.ps.godMode = false; H.invuln[g.player] = 0; more(); g.input.held = g.input.pressed = 0;
+    // One more log keeps her in once.
+    g.run.gifts.fill(0); g.run.order.length = 0;
     await run('death', 8, false, () => { if (!g.ps.dead) H.hp[g.player] = Math.min(H.hp[g.player], 1); });
     const died = g.ps.dead; g.commands.respawn(); await run('standing up again', 2, false); await pages();
     return { loading, seen, draws: Math.round(n / every), facts: { died, visited: true, cls: g.ps.cls, steps: g.tick } };
