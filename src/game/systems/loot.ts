@@ -57,7 +57,8 @@ function makeCherished(g: Game, level: number, sure: boolean): Item | null {
     if (usable) s += 4;
     // The ones every run gets must change how she fights.
     if (sure && usable && CHANGES_SKILL.has(c.effect)) s += 16;
-    if (!slotDrops[slot]) s += 8;
+    // The four old places are filled first; which of the small ones comes when is left to luck.
+    if (!slotDrops[slot] && !g.ps.equipped[slot]) s += slot < 4 ? 8 : 0.5;
     if (g.ps.equipped[slot]?.effect == null) s += 2;
     if (c.effect === 'lastBreath' && g.level.lampsLit >= g.level.lamps.length) s -= 4;
     if (owns(g, c.id)) s -= 40;
