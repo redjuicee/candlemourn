@@ -8,9 +8,9 @@ export const Ev = {
   Hit: 1,
   /** a: entity, b: killer, c: ModelId, dx/dz: push direction */
   Death: 2,
-  /** a: caster, c: SkillId, x/y/z: origin, dx/dz: aim direction, v: radius or length */
+  /** The start of a skill. a: caster, b: swing of the chain (Reap: 0..2), c: SkillId, x/y/z: origin, dx/dz: aim direction, v: radius or length, w: seconds until it lands */
   Cast: 3,
-  /** c: SkillId, x/y/z: where it landed, v: radius */
+  /** The moment a skill lands, whether or not it hit. a: caster, b: swing of the chain (Reap), c: SkillId, x/y/z: where, dx/dz: direction, v: radius, w: seconds a travelling wave takes to reach it, else 0 */
   Impact: 4,
   /** a: enemy, c: TelegraphShape, x/z: centre, dx/dz: direction, v: radius, w: seconds until it lands */
   Telegraph: 5,
@@ -42,7 +42,7 @@ export const Ev = {
   Ui: 20,
   /** v: strength 0..1, w: seconds */
   Shake: 21,
-  /** a: projectile entity, c: SkillId */
+  /** a: projectile entity, c: SkillId, x/y/z: where it stopped */
   ProjectileEnd: 22,
   /** c: SkillId, the player tried a skill that is not ready or has no Flame */
   Denied: 23,

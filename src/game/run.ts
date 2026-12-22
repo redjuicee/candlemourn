@@ -4,6 +4,9 @@ import { Anim, Corpse, Fighter, Health, Model, Transform } from './components.ts
 import type { Game, System } from './game.ts';
 import { fighters } from './spatial.ts';
 
+/** Speed of the world during hit-stop. Not zero, so that nothing looks broken and nobody divides by it. */
+const STOPPED = 0.04;
+
 /** Runs the systems for one 60 Hz step. Shared by the browser loop and the headless tests. */
 export class Simulation {
   readonly g: Game;
@@ -26,6 +29,8 @@ export class Simulation {
 
   step(dt: number) {
     const { g } = this, q = this.moving;
+    // Hit-stop: the world all but stands still for a few steps. Input is still read, so nothing pressed is lost.
+    if (g.hitStopFor > 0) { g.hitStopFor -= dt; dt *= STOPPED; }
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!;
       Transform.px[e] = Transform.x[e]!; Transform.py[e] = Transform.y[e]!; Transform.pz[e] = Transform.z[e]!; Transform.prot[e] = Transform.rot[e]!;

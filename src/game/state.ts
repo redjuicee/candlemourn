@@ -12,6 +12,7 @@ export function newPlayerState(): PlayerState {
     cooldown: new Float32Array(n), cooldownMax: new Float32Array(n), cost: new Float32Array(n), unlocked: new Uint8Array(n),
     stepCharges: 2, stepChargesMax: 2, equipped: [null, null, null, null], bag: [], bagMax: 12, itemsVersion: 0,
     lanternRadius: 9, dead: false, godMode: false,
+    stats: new Float32Array(16), effects: 0, floorItems: new Array<null>(64).fill(null), breathsUsed: 0,
   };
   s.unlocked[SkillId.Reap] = s.unlocked[SkillId.Lance] = s.unlocked[SkillId.Wickstep] = s.unlocked[SkillId.Chrism] = 1;
   return s;
@@ -32,6 +33,6 @@ export function newGame(dungeon: DungeonData, nav: Nav, seed: number): Game {
     world: new World(), events: new EventBus(), rng: new Rng(seed), time: 0, tick: 0, dungeon, nav,
     input: { aimX: 0, aimZ: 0, hover: 0, held: 0, pressed: 0 }, player: -1,
     ps: newPlayerState(), level: newLevelState(dungeon),
-    commands: { equip: nothing, drop: nothing, respawn: nothing, finishCandle: nothing, restart: nothing }, hitStop: 1,
+    commands: { equip: nothing, drop: nothing, respawn: nothing, finishCandle: nothing, restart: nothing }, hitStop: 1, hitStopFor: 0,
   };
 }

@@ -35,6 +35,14 @@ export interface PlayerState {
   /** Lantern reach in metres, from Flame. The lantern light and enemy sight use it. */
   lanternRadius: number;
   dead: boolean; godMode: boolean;
+  /** Sum of the worn affixes in the order of AFFIX_IDS (data/items.ts), after caps. Per cent, or points for health and flameMax. */
+  stats: Float32Array;
+  /** Bits of the worn cherished effects: `hasEffect(ps, EffectBit.houndsAfraid)`. */
+  effects: number;
+  /** Items lying on the floor; Loot.item is an index into this. Null where the place is free. */
+  floorItems: (Item | null)[];
+  /** How many of the lit lamps' "last breaths" have been spent (Berrit Oake's Ring). */
+  breathsUsed: number;
 }
 
 export interface LampState { x: number; z: number; place: Place; lit: boolean; progress: number }
@@ -64,6 +72,8 @@ export interface Game {
   ps: PlayerState; level: LevelState; commands: Commands;
   /** Scales the simulation step for hit-stop; 1 is normal. Recovers by itself. */
   hitStop: number;
+  /** Seconds of hit-stop left. Combat sets it through `hitStop()` in systems/combat.ts and Simulation.step runs it down, so it is the same headless and in the browser. */
+  hitStopFor: number;
 }
 
 /** One part of the simulation. Runs at a fixed 60 Hz in the order listed in game/systems.ts. */
