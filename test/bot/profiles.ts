@@ -31,6 +31,8 @@ export interface Profile {
 }
 
 export const PROFILES: Record<string, Profile> = {
+  /** Not a person but a yardstick: never gets out of the way of anything. A fight this one wins asks nothing of anybody. */
+  stubborn: { name: 'stubborn', react: 0.55, reactSd: 0.18, think: 0.4, notice: 0, aim: 0.7, healAt: 0.4, retreat: 0, skills: 0.35, reserve: 0, walksOut: false, picks: false, loot: 0.6, chest: 0.5, read: 0, equip: 0.4, look: 0.5 },
   careless: { name: 'careless', react: 0.55, reactSd: 0.18, think: 0.4, notice: 0.45, aim: 0.7, healAt: 0.25, retreat: 0, skills: 0.35, reserve: 0, walksOut: false, picks: false, loot: 0.6, chest: 0.5, read: 0.1, equip: 0.4, look: 0.5 },
   average: { name: 'average', react: 0.36, reactSd: 0.1, think: 0.22, notice: 0.78, aim: 0.4, healAt: 0.4, retreat: 0.2, skills: 0.65, reserve: 12, walksOut: true, picks: false, loot: 0.85, chest: 0.8, read: 0.35, equip: 0.8, look: 2 },
   good: { name: 'good', react: 0.24, reactSd: 0.05, think: 0.12, notice: 0.97, aim: 0.18, healAt: 0.5, retreat: 0.3, skills: 0.95, reserve: 22, walksOut: true, picks: true, loot: 0.95, chest: 0.95, read: 0.15, equip: 1, look: 0.8 },

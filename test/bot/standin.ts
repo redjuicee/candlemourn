@@ -11,6 +11,7 @@ import { burn, damage, spawnFighter } from '../../src/game/damage.ts';
 import { Button, type Game, type Item, type System } from '../../src/game/game.ts';
 import { ModelId, Side, SkillId, TelegraphShape, type Place } from '../../src/game/ids.ts';
 import { fighters } from '../../src/game/spatial.ts';
+import { clearSpot } from './field.ts';
 
 export function standinDungeon(seed: number): DungeonData {
   const w = 92, h = 86, n = w * h, rng = new Rng(seed ^ 0x5eed), tile = new Uint8Array(n), blocked = new Uint8Array(n).fill(1), roomOf = new Uint8Array(n);
@@ -37,7 +38,7 @@ export function standinDungeon(seed: number): DungeonData {
     const R = rooms[room]!, cx = rng.range(R.x + 3, R.x + R.w - 3), cz = rng.range(R.z + 3, R.z + R.d - 3); pack++;
     for (let i = 0; i < count; i++) {
       const x = Math.max(R.x + 0.6, Math.min(R.x + R.w - 0.6, cx + rng.range(-3, 3))), z = Math.max(R.z + 0.6, Math.min(R.z + R.d - 0.6, cz + rng.range(-3, 3)));
-      if (!blocked[Math.floor(z) * w + Math.floor(x)]) spawns.push({ model: models[rng.int(0, models.length)]!, x, z, rot: rng.range(0, 6), pack, room, pose: 'idle' });
+      if (clearSpot(blocked, w, h, x, z, 0.5)) spawns.push({ model: models[rng.int(0, models.length)]!, x, z, rot: rng.range(0, 6), pack, room, pose: 'idle' });
     }
   };
   const T = [ModelId.TallowedA, ModelId.TallowedB];
