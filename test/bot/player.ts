@@ -3,7 +3,7 @@
  * late and slightly off, the way a person does. It has its own random numbers so that it never disturbs the game's.
  */
 import { Rng } from '../../src/core/math.ts';
-import { Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
+import { Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
 import { CENSER, DAWNFALL, PLAYER, REAP, SNUFF, WICKSTEP } from '../../src/game/data/skills.ts';
 import { ModelId, SkillId } from '../../src/game/ids.ts';
@@ -35,6 +35,10 @@ export class Bot {
   goal: Goal | null = null;
   /** What she dropped when she died, if she wants it back. Set from outside: the game has no such thing yet. */
   fetch: { x: number; z: number } | null = null;
+  /** Below this share of her health, with nobody about, she goes back to a lit lamp until she is whole. */
+  rests = 0;
+  /** She wants to go home by the door of the nearest lit lamp. Set from outside, which also does what she does there; she leaves the house by herself. */
+  errand = false;
   toGoal = Infinity;
 
   private nextLook = 0;
@@ -108,6 +112,8 @@ export class Bot {
     this.errX = (this.rng.next() + this.rng.next() - 1) * 1.6 * p.aim; this.errZ = (this.rng.next() + this.rng.next() - 1) * 1.6 * p.aim;
     if (g.level.place !== this.place) { this.place = g.level.place; if (!this.done.has('look' + this.place)) { this.done.add('look' + this.place); this.lookUntil = g.time + p.look; } }
 
+    if (g.home.inside) { this.doing = 'leave the house'; this.door(3, x, z); return; }
+
     // 1. Something is about to land here.
     if (g.time >= this.reactAt && (eyes.threatened(x, z, 0.25) > 0 || (p.walksOut && eyes.burning(x, z))) && this.evade(x, z)) return;
     if (g.time < this.evadeUntil) return;
@@ -155,8 +161,9 @@ export class Bot {
     // 6. Nobody about.
     if (g.time < this.lookUntil) { this.doing = 'look about'; this.stop(); return; }
     this.sortBag();
+    this.homeward = -1;
     this.chooseGoal(x, z);
-    this.walk(x, z);
+    if (this.homeward >= 0) this.door(this.homeward, x, z); else this.walk(x, z);
   }
 
   private ready(s: number) { const { ps } = this.g; return !!ps.unlocked[s] && ps.cooldown[s]! <= 0 && ps.flame >= ps.cost[s]!; }
@@ -270,6 +277,20 @@ export class Bot {
   private chooseGoal(x: number, z: number) {
     const { g, p, eyes } = this, d = g.dungeon, lv = g.level;
     if (this.fetch) { this.doing = 'fetch her things'; this.setGoal({ key: 'pile' + this.fetch.x.toFixed(1), x: this.fetch.x, z: this.fetch.z, near: 1, stay: 0 }); return; }
+    if (this.errand && lv.place !== 'keeping') {
+      let l = -1, ld = Infinity;
+      for (let i = 0; i < lv.lamps.length; i++) { const r = Math.hypot(lv.lamps[i]!.x - x, lv.lamps[i]!.z - z); if (lv.lamps[i]!.lit && r < ld) { ld = r; l = i; } }
+      if (l >= 0) { this.doing = 'go home'; this.homeward = l; return; }
+    }
+    if (this.rests > 0 && lv.place !== 'keeping') {
+      const share = Health.hp[g.player]! / Health.max[g.player]!, going = this.goal?.key.startsWith('rest') === true;
+      if (share < (going ? 0.99 : this.rests)) {
+        // Nobody walks back across the whole house for it, but everybody would before the last stair.
+        let l = -1, ld = lv.lampsLit === lv.lamps.length ? Infinity : going ? 50 : 30;
+        for (let i = 0; i < lv.lamps.length; i++) { const r = Math.hypot(lv.lamps[i]!.x - x, lv.lamps[i]!.z - z); if (lv.lamps[i]!.lit && r < ld) { ld = r; l = i; } }
+        if (l >= 0) { this.doing = 'rest'; this.setGoal({ key: 'rest' + l, x: lv.lamps[l]!.x, z: lv.lamps[l]!.z, near: 2.2, stay: 0 }); return; }
+      }
+    }
     let best = 10, loot = -1;
     for (let i = 0; i < eyes.loot.count; i++) {
       // Having set out for something, she doesn't turn back halfway because another thing is now as near.
@@ -297,6 +318,21 @@ export class Bot {
     if (!this.done.has('chrism')) { this.doing = 'to the last stair'; this.setGoal({ key: 'chrism', x: d.chrism.x, z: d.chrism.z, near: 1.6, stay: 0.8 }); return; }
     if (lv.boss) { const b = g.world.deref(lv.boss); if (b >= 0) { this.doing = 'find Osmer'; this.goal = { key: 'osmer', x: Transform.x[b]!, z: Transform.z[b]!, near: 1.5, stay: 0 }; return; } }
     this.doing = 'to the Keeping'; this.setGoal({ key: 'boss', x: d.boss.x, z: d.boss.z, near: 2, stay: 0 });
+  }
+
+  /** Goes to a door and clicks it: 0 to 2 beside the lamps, 3 the one of the house. */
+  private homeward = -1; private doors: number[] = [];
+  private door(i: number, x: number, z: number) {
+    const { g } = this;
+    if (this.doors.length === 0) for (let e = 0; e < Transform.x.length; e++) if (g.world.has(e, Doorway)) this.doors[Doorway.index[e]!] = e;
+    const e = this.doors[i];
+    if (e === undefined || g.home.passing > 0) { this.stop(); return; }
+    const dx = Transform.x[e]!, dz = Transform.z[e]!, rot = Transform.rot[e]!, fx = dx + Math.sin(rot) * 2, fz = dz + Math.cos(rot) * 2;
+    this.setGoal({ key: 'door' + i, x: fx, z: fz, near: 1.2, stay: 0 });
+    if (Math.hypot(fx - x, fz - z) > 3.2 && !g.home.inside) { this.walk(x, z); return; }
+    this.target = 0; this.hover = g.world.ref(e); this.aimX = dx; this.aimZ = dz; this.held = Button.Move;
+    if (this.mode !== 'walk' || g.time - this.clickAt > 0.8) { this.press |= Button.Move; this.clickAt = g.time; }
+    this.mode = 'walk';
   }
 
   private walk(x: number, z: number) {
