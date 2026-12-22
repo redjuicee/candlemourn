@@ -267,7 +267,7 @@ export class MapView {
   }
   private resize() {
     const s = settings.mapSize, cs = getComputedStyle(document.documentElement);
-    this.el.hidden = !settings.minimap; this.el.style.setProperty('--m', String(s));
+    this.el.classList.toggle('bare', !settings.minimap); this.el.style.setProperty('--m', String(s));
     // The dial is 28 of the page's own units across, and its round window follows the ring.
     const dial = Math.min(28 * parseFloat(cs.fontSize), 0.26 * screen.h, 0.19 * screen.w) * s, k = Math.min(2, devicePixelRatio || 1), round = (dial * ROUND * 2) / RING;
     this.panes = round; this.small.resize(round, round, k, 0.86 * Math.min(1.5, (dial / 280) * 0.6 + 0.4));
@@ -278,7 +278,7 @@ export class MapView {
     this.tick = 0;
   }
   scale(by: number) { this.zoomTo = clamp(this.zoomTo * by, 4, 34); }
-  toggle(want = !this.open) { if (want === this.open) return; this.open = want; this.on.set(want); this.tick = 0; uiSound(want ? UiSound.Open : UiSound.Close); }
+  toggle(want = !this.open) { if (want === this.open) return; this.open = want; this.on.set(want); this.tick = 0; pointerOver(4, false); uiSound(want ? UiSound.Open : UiSound.Close); }
   /** Returns true when the key was ours. */
   key(e: KeyboardEvent) {
     if (e.code === 'KeyM') { if (!e.repeat) this.toggle(); return true; }

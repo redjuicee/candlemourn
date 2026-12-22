@@ -140,6 +140,10 @@ i, em { font-style: normal; }
 .where b { font-weight: 400; font-size: 2rem; font-variant-caps: small-caps; letter-spacing: .05em; color: var(--bone); white-space: nowrap; }
 .where span { font-size: var(--t-xs); font-style: italic; color: var(--tallow); white-space: nowrap; }
 .mini.under { opacity: 0; }
+.mini.under .round { pointer-events: none; }
+/* Without the dial: only where she is and what is still to do. */
+.mini.bare { width: auto; }
+.mini.bare .dial { display: none; }
 .mini { transition: opacity .2s; }
 .chart { inset: 0; opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; background: radial-gradient(70% 70% at 50% 50%, rgba(4,5,7,.52), rgba(4,5,7,.7)); }
 .chart.on { opacity: 1; visibility: visible; transition: opacity .2s; }
