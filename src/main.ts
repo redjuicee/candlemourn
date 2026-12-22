@@ -120,7 +120,6 @@ async function boot() {
   onSetting((k) => {
     if (k === 'dynamicRes') { drs.enabled = settings.dynamicRes; if (!drs.enabled) drs.scale = 1; }
     else if (k === 'frameGraph') overlay.toggle(settings.frameGraph);
-    else if (k === 'quality' && settings.quality !== 'auto' && settings.quality !== tier) location.reload();
   });
   const news: EventReader = g.events.reader();
   const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 60, 28, 9, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3), wick = new Float32Array(3);
@@ -241,7 +240,8 @@ async function boot() {
   };
   (window as unknown as { __cm: typeof api }).__cm = api;
   (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
-  if (quick) title.close(); else await title.ready();
+  // The door stands open behind the title: one ordinary frame of the first stair.
+  if (quick) title.close(); else { present(0); draw(); await title.ready(); }
   if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {
     const adapter = cardName(info), hz = await refreshRate();

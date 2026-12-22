@@ -11,11 +11,15 @@ export const shell = {
   paused: false,
   blocked: false,
   overPanel: false,
-  /** Alt is down: show every loot name. */
-  showLoot: false,
   /** Turns the item index of a Loot entity into the item. Set by whoever wires the game together. */
   lootItem: null as ((index: number) => Item | null | undefined) | null,
   /** Set by the audio: plays an interface sound that is not caused by the simulation. c: UiSound. */
   sound: null as ((ui: number) => void) | null,
+  /** Set by the audio: Osmer says a line in a scene of ours. The music makes way. */
+  murmur: null as (() => void) | null,
 };
 export const uiSound = (c: number) => { shell.sound?.(c); };
+
+let over = 0;
+/** One bit for each part of the interface that takes the pointer. */
+export function pointerOver(part: number, on: boolean) { over = on ? over | part : over & ~part; shell.overPanel = over !== 0; }

@@ -1,19 +1,24 @@
 import type { Game } from '../game/game.ts';
 import { UiSound } from '../game/ids.ts';
 import { DEATH_LINES, DEATH_TITLE, ENDING, FINISHED_READ_BACK, LAST_NAMES, MOURNER_SAYS, OSMER, UI, pickLine } from '../game/text.ts';
-import { Candle } from './candle.ts';
-import { Flag, Txt, h, onResize, ready, replay, screen } from './dom.ts';
+import { Flag, Txt, h, ready, replay } from './dom.ts';
 import { paper } from './paper.ts';
-import { uiSound } from './shell.ts';
+import { NAME } from './say.ts';
+import { shell, uiSound } from './shell.ts';
+import { settings } from './settings.ts';
+
+/** Without the one about the lamp, for those who have not lit any. */
+const UNLIT_LINES = DEATH_LINES.filter((l) => !/lamp you lit/.test(l));
 
 /** You went out. The room stays visible behind; one line, one button. */
 export class Death {
   private readonly on: Flag; private readonly el: HTMLElement; private readonly line: Txt; private readonly button: HTMLButtonElement;
-  private age = 0; private n = 0; open = false; times = 0;
+  private age = 0; private n = 0; open = false; times = 0; private readonly game: () => Game;
   constructor(root: HTMLElement, game: () => Game) {
     const line = h('p');
     this.button = h('button', 'quiet', UI.getUp); this.button.type = 'button';
     this.button.addEventListener('click', () => { if (this.open && this.age > 0.9) { uiSound(UiSound.Click); game().commands.respawn(); } });
+    this.game = game;
     this.el = h('div', 'death', h('h1', '', DEATH_TITLE), line, this.button); this.el.inert = true;
     root.append(this.el); this.on = new Flag(this.el, 'on'); this.line = new Txt(line);
     this.n = Math.floor(Math.random() * DEATH_LINES.length);
@@ -21,51 +26,64 @@ export class Death {
   show() {
     if (this.open) return;
     this.open = true; this.age = 0; this.times++;
-    this.line.set(pickLine(DEATH_LINES, this.n++)); this.on.set(true); this.el.inert = false;
+    this.line.set(pickLine(this.game().level.lampsLit > 0 ? DEATH_LINES : UNLIT_LINES, this.n++)); this.on.set(true); this.el.inert = false;
   }
   hide() { if (!this.open) return; this.open = false; this.on.set(false); this.el.inert = true; this.button.blur(); }
   key(e: KeyboardEvent) { if (this.open && (e.code === 'Enter' || e.code === 'Space')) { this.button.click(); e.preventDefault(); return true; } return this.open; }
   frame(dt: number) { if (this.open) { const was = this.age; this.age += dt; if (was < 1 && this.age >= 1) this.button.focus({ preventScroll: true }); } }
 }
 
-/** When each line of the naming comes, in seconds. The player's one word first, then his. */
-const NAMING: { at: number; mine: boolean; text: string }[] = [];
-{
-  let t = 1.4;
-  NAMING.push({ at: t, mine: true, text: MOURNER_SAYS }); t += 3.6;
-  for (const l of [...OSMER.named, ...OSMER.end]) { NAMING.push({ at: t, mine: false, text: l }); t += 2.6 + l.length * 0.035; }
-}
+/** He asks, and one word is offered. Seconds from the start of the scene. */
+const ASK_AT = 1.1, WORD_AT = 3.4;
+/** His lines after the word has been said, in seconds from then. */
+const NAMING: { at: number; text: string }[] = [];
+{ let t = 3.2; for (const l of [...OSMER.named, ...OSMER.end]) { NAMING.push({ at: t, text: l }); t += 2.6 + l.length * 0.035; } }
 const PROMPT_AT = NAMING[NAMING.length - 1]!.at + 2.2;
 
-/** The Mourner says it, he repeats it, he hands over the snuffer, and the player puts the candle out. */
+/** He asks once more. The player says it. He repeats it, hands over the snuffer, and the player puts the candle out. */
 export class Naming {
-  private readonly on: Flag; private readonly el: HTMLElement; private readonly mine: Txt; private readonly his: Txt; private readonly button: HTMLButtonElement; private readonly ready_: Flag;
+  private readonly on: Flag; private readonly el: HTMLElement; private readonly mine: Txt; private readonly his: Txt; private readonly button: HTMLButtonElement; private readonly word: HTMLButtonElement;
+  private readonly offered: Flag; private readonly ready_: Flag;
   private readonly inMine: Animation; private readonly inHis: Animation;
-  private t = 0; private i = 0; open = false;
+  /** Seconds since the scene began, or since the word was said. */
+  private t = 0; private i = 0; private asked = false; private said = false; open = false;
   constructor(root: HTMLElement, game: () => Game) {
     const mine = h('p', 'mine'), his = h('p', 'his');
+    this.word = h('button', 'word', NAME); this.word.type = 'button'; this.word.setAttribute('aria-label', `Say it: ${NAME}`);
+    this.word.addEventListener('click', () => { if (this.offered.value && this.t >= WORD_AT + 0.5) this.speak(); });
     this.button = h('button', 'putout', ENDING.prompt); this.button.type = 'button';
-    this.button.addEventListener('click', () => { if (this.t >= PROMPT_AT) { this.button.blur(); game().commands.finishCandle(); } });
-    this.el = h('div', 'naming', mine, his, this.button); this.el.inert = true; root.append(this.el);
-    this.on = new Flag(this.el, 'on'); this.ready_ = new Flag(this.el, 'ready'); this.mine = new Txt(mine); this.his = new Txt(his);
-    this.inMine = ready(mine, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { duration: 3400 });
+    this.button.addEventListener('click', () => { if (this.said && this.t >= PROMPT_AT) { this.button.blur(); game().commands.finishCandle(); } });
+    this.el = h('div', 'naming', mine, this.word, his, this.button); this.el.inert = true; root.append(this.el);
+    this.on = new Flag(this.el, 'on'); this.offered = new Flag(this.el, 'offered'); this.ready_ = new Flag(this.el, 'ready'); this.mine = new Txt(mine); this.his = new Txt(his);
+    this.inMine = ready(mine, [{ opacity: 1, transform: 'scale(.86)' }, { opacity: 1, transform: 'none', offset: 0.18, easing: 'linear' }, { opacity: 1, transform: 'none', offset: 0.7 }, { opacity: 0, transform: 'none' }], { duration: 3000, easing: 'ease-out' });
     this.inHis = ready(his, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'ease-out' });
   }
   show(open: boolean) {
     if (open === this.open) return;
-    this.open = open; this.t = 0; this.i = 0; this.on.set(open); this.ready_.set(false); this.el.inert = !open;
+    this.open = open; this.t = 0; this.i = 0; this.asked = this.said = false; this.on.set(open); this.offered.set(false); this.ready_.set(false); this.el.inert = !open;
     this.his.set('');
   }
+  private speak() {
+    this.said = true; this.t = 0; this.offered.set(false); this.word.blur(); this.his.set('');
+    this.mine.set(MOURNER_SAYS); replay(this.inMine); uiSound(UiSound.Title);
+  }
   /** Jump ahead, for the test page. */
-  skip(t: number) { this.t = t; }
-  key(e: KeyboardEvent) { if (this.open && (e.code === 'Enter' || e.code === 'Space')) { this.button.click(); e.preventDefault(); } return this.open; }
+  skip(t: number, said: boolean) { if (said && !this.said) this.speak(); this.t = t; }
+  key(e: KeyboardEvent) {
+    // A key still held from the fight must not say it.
+    if (this.open && (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) (this.said ? this.button : this.word).click(); }
+    return this.open;
+  }
+  private line(s: string) { this.his.set(s); replay(this.inHis); shell.murmur?.(); }
   frame(dt: number) {
     if (!this.open) return;
     this.t += dt;
-    while (this.i < NAMING.length && this.t >= NAMING[this.i]!.at) {
-      const l = NAMING[this.i++]!;
-      if (l.mine) { this.mine.set(l.text); replay(this.inMine); } else { this.his.set(l.text); replay(this.inHis); }
+    if (!this.said) {
+      if (!this.asked && this.t >= ASK_AT) { this.asked = true; this.line(OSMER.ask[0]!); }
+      if (this.t >= WORD_AT && !this.offered.value) { this.offered.set(true); this.word.focus({ preventScroll: true }); }
+      return;
     }
+    while (this.i < NAMING.length && this.t >= NAMING[this.i]!.at) this.line(NAMING[this.i++]!.text);
     if (this.t >= PROMPT_AT && !this.ready_.value) { this.ready_.set(true); this.button.focus({ preventScroll: true }); }
   }
 }
@@ -141,45 +159,53 @@ export class Ending {
   }
 }
 
+/** The middle of the painted flame, as shares of the lettering's width and height (atlas.json, title.flame). */
+const FLAME_X = 39.1, FLAME_Y = 29.1;
+
 /**
- * Loading and the title page, drawn over index.html's #loading. While loading, a candle is poured:
- * its height is the progress. When everything is ready it is lit, and the button appears.
+ * Loading and the title page, drawn over index.html's #loading. The lettering starts cold. As the
+ * game loads, the light of its own candle spreads out over the word; when all of it is lit, the door
+ * can be opened. Behind it, once there is something to see, is the first stair.
  */
 export class Title {
-  private readonly el: HTMLElement; private readonly text: HTMLElement | null; private readonly candle = new Candle({ width: 74, wax: 210, flame: 128, pan: true, pins: false });
-  private p = 0; private shown = 0; private lit = 0; private raf = 0; private last = 0; private started = false;
+  private readonly el: HTMLElement; private readonly text: HTMLElement | null; private readonly lit: HTMLElement | null = null;
+  private p = 0; private shown = 0; private drawn = -1; private raf = 0; private last = 0; private started = false;
   constructor() {
     this.el = document.getElementById('loading') ?? h('div'); this.text = document.getElementById('loading-text');
-    this.el.classList.add('dressed');
-    const h1 = this.el.querySelector('h1'), bar = this.el.querySelector<HTMLElement>('#loading-bar i');
-    this.el.prepend(this.candle.el);
+    const h1 = this.el.querySelector('h1'), cold = h1?.querySelector('img'), bar = this.el.querySelector<HTMLElement>('#loading-bar i');
+    if (h1 && cold) {
+      const lit = (this.lit = h('span', 'lit')), copy = cold.cloneNode() as HTMLImageElement, flare = h('i', 'flare');
+      copy.alt = ''; lit.append(copy); flare.style.left = `${FLAME_X}%`; flare.style.top = `${FLAME_Y}%`;
+      h1.append(lit, flare);
+    }
     h1?.after(h('p', 'meaning', UI.meaning));
-    const size = () => this.candle.build(screen.unit * devicePixelRatio);
-    size(); onResize(size);
+    this.el.classList.add('dressed'); this.el.classList.toggle('calm', settings.reducedFlashes); document.body.classList.add('atdoor');
     this.last = performance.now();
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
       // The page's own bar (which works without any of this) also counts.
       if (bar && !this.started) this.p = Math.max(this.p, (parseFloat(bar.style.width) || 0) / 100);
       this.shown += (this.p - this.shown) * Math.min(1, dt * 5);
-      this.candle.draw(dt, 0.06 + this.shown * 0.94, this.lit);
-      if (!this.started || this.lit > 0) this.raf = requestAnimationFrame(tick);
+      const r = Math.round(4 + this.shown * 72);
+      if (r !== this.drawn && this.lit) { this.drawn = r; this.lit.style.setProperty('--r', `${r}%`); }
+      if (!this.started && this.shown < 0.999) this.raf = requestAnimationFrame(tick); else this.el.classList.add('full');
     };
     this.raf = requestAnimationFrame(tick);
   }
   /** p: 0 to 1. */
   progress(p: number, text?: string) { this.p = Math.max(this.p, Math.min(1, p)); if (text !== undefined && this.text) this.text.textContent = text; }
-  /** Lights the candle, offers the button, and answers when it is pressed. That press may also start the sound. */
+  /** Offers the button and answers when it is pressed. That press may also start the sound. */
   ready(): Promise<void> {
-    this.p = 1; this.lit = 1;
+    this.p = 1;
     if (this.text) this.text.textContent = UI.ready;
     const b = h('button', 'start', UI.start); b.type = 'button';
     this.el.append(b); this.el.classList.add('ready'); b.focus({ preventScroll: true });
     return new Promise((ok) => b.addEventListener('click', () => { uiSound(UiSound.Title); this.close(); ok(); }, { once: true }));
   }
   close() {
-    this.started = true; this.el.classList.add('done');
-    setTimeout(() => { this.lit = 0; cancelAnimationFrame(this.raf); this.el.remove(); }, 1200);
+    if (this.started) return;
+    this.started = true; this.el.classList.add('done'); document.body.classList.remove('atdoor');
+    setTimeout(() => { cancelAnimationFrame(this.raf); this.el.remove(); }, 1200);
   }
   fail(text: string = UI.noGraphics) { if (this.text) this.text.textContent = text; this.el.classList.add('failed'); }
 }

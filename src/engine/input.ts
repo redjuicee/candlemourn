@@ -6,6 +6,8 @@ import { Side } from '../game/ids.ts';
 
 /** Mouse and keyboard to `g.input`. The pointer is turned into a floor point again every frame, because the camera moves under it. */
 const KEYS: Record<string, number> = { KeyQ: Button.Censer, KeyW: Button.Vigil, KeyE: Button.Snuff, KeyR: Button.Dawnfall, KeyF: Button.Stand, Space: Button.Wickstep, Digit1: Button.Chrism, ShiftLeft: Button.Stand, ShiftRight: Button.Stand };
+/** By MouseEvent.button. */
+const BUTTONS: Record<number, number> = { 0: Button.Move, 2: Button.Lance };
 export class Input {
   /** Pointer in device coordinates, -1..1. */
   nx = 0; ny = 0;
@@ -21,21 +23,33 @@ export class Input {
 
   constructor(el: HTMLElement) {
     const at = (e: MouseEvent) => { this.nx = (e.clientX / innerWidth) * 2 - 1; this.ny = 1 - (e.clientY / innerHeight) * 2; };
-    window.addEventListener('pointermove', at, { passive: true });
-    el.addEventListener('pointerdown', (e) => { at(e); el.focus(); if (!this.offUi) this.down(e.button === 2 ? Button.Lance : e.button === 0 ? Button.Move : 0); });
-    window.addEventListener('pointerup', (e) => this.up(e.button === 2 ? Button.Lance : e.button === 0 ? Button.Move : 0));
-    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Mouse events, not pointer events: a second button pressed while the first is held makes no pointerdown.
+    window.addEventListener('mousemove', (e) => {
+      at(e);
+      // Let go outside the window, or swallowed by something else: nothing sticks.
+      if ((e.buttons & 1) === 0) this.held &= ~Button.Move;
+      if ((e.buttons & 2) === 0) this.held &= ~Button.Lance;
+    }, { passive: true });
+    el.addEventListener('mousedown', (e) => { at(e); e.preventDefault(); el.focus(); if (!this.offUi && !this.blocked) this.down(BUTTONS[e.button] ?? 0); });
+    window.addEventListener('mouseup', (e) => this.up(BUTTONS[e.button] ?? 0));
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('wheel', (e) => this.onWheel(Math.sign(e.deltaY)), { passive: true });
     window.addEventListener('keydown', (e) => {
-      if (e.repeat) return;
-      const b = KEYS[e.code];
-      if (b) { this.down(b); e.preventDefault(); }
+      // Alt never acts here, but a lone tap would move the focus to the browser's menu.
       if (e.code === 'Tab' || e.code === 'F3' || e.code === 'AltLeft') e.preventDefault();
-      this.onKey(e.code);
+      // Combinations belong to the browser and the system.
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const b = KEYS[e.code];
+      // In a menu, Space presses the button that has the focus.
+      if (b && !this.blocked) { e.preventDefault(); if (!e.repeat) this.down(b); }
+      if (!e.repeat) this.onKey(e.code);
     });
     window.addEventListener('keyup', (e) => { const b = KEYS[e.code]; if (b) this.up(b); });
-    window.addEventListener('blur', () => { this.held = 0; });
+    window.addEventListener('blur', () => this.release());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.release(); });
   }
+  /** Lets go of everything. */
+  release() { this.held = 0; this.pressed = 0; }
   private down(b: number) { this.held |= b; this.pressed |= b; }
   private up(b: number) { this.held &= ~b; }
 

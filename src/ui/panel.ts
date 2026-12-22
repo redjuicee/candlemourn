@@ -2,12 +2,12 @@ import type { Affix, Game, Item } from '../game/game.ts';
 import { UiSound } from '../game/ids.ts';
 import { UI } from '../game/text.ts';
 import { Flag, h, svg } from './dom.ts';
-import { ICON, type IconName } from './icons.ts';
+import { ICON } from './icons.ts';
+import { keepsakePicture, setMark, slotMark } from './atlas.ts';
 import { paper } from './paper.ts';
-import { shell, uiSound } from './shell.ts';
+import { pointerOver, uiSound } from './shell.ts';
 
-const SLOTS: { icon: IconName; name: string }[] = [
-  { icon: 'slotSnuffer', name: UI.slotSnuffer }, { icon: 'slotShroud', name: UI.slotShroud }, { icon: 'slotLantern', name: UI.slotLantern }, { icon: 'slotRing', name: UI.slotRing }];
+const SLOTS = [UI.slotSnuffer, UI.slotShroud, UI.slotLantern, UI.slotRing];
 const RARITY = [{ cls: 'plain', name: UI.rarityPlain }, { cls: 'kept', name: UI.rarityKept }, { cls: 'cherished', name: UI.rarityCherished }];
 const COLS = 4;
 
@@ -40,8 +40,8 @@ export class Keepsakes {
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', UI.keepsakes); this.el.inert = true;
     root.append(this.el);
     this.on = new Flag(this.el, 'on');
-    this.el.addEventListener('pointerenter', () => { shell.overPanel = true; });
-    this.el.addEventListener('pointerleave', () => { shell.overPanel = false; });
+    this.el.addEventListener('pointerenter', () => { pointerOver(1, true); });
+    this.el.addEventListener('pointerleave', () => { pointerOver(1, false); });
   }
 
   private cell(i: number) {
@@ -57,7 +57,7 @@ export class Keepsakes {
     this.open = want; this.g = g; this.on.set(want); this.el.inert = !want;
     uiSound(want ? UiSound.Open : UiSound.Close);
     if (want) { this.version = -1; if (this.at >= 4 && !g.ps.bag[this.at - 4]) this.at = g.ps.bag.length ? 4 : 0; this.frame(g); }
-    else shell.overPanel = false;
+    else pointerOver(1, false);
   }
 
   /** Returns true when the key was ours. */
@@ -102,12 +102,16 @@ export class Keepsakes {
   }
 
   private fill(b: HTMLButtonElement, it: Item | null, slot: number, line: boolean) {
-    b.replaceChildren(); b.className = `cell${line ? ' line' : ''}${it ? ` ${RARITY[it.rarity]!.cls}` : ' empty'}`;
-    const s = SLOTS[slot];
-    if (s) b.append(svg(ICON[s.icon]));
-    if (line) b.append(h('span', 'what', h('em', '', s!.name), h('b', '', it ? it.name : UI.slotEmpty)));
-    else if (it) { const v = this.verdict(it); if (v > 0) b.append(svg(ICON.up, 'arrow')); }
+    b.replaceChildren(this.slot(it, slot)); b.className = `cell${line ? ' line' : ''}`;
+    if (line) b.append(h('span', 'what', h('em', '', SLOTS[slot]!), h('b', '', it ? it.name : UI.slotEmpty)));
+    else if (it && this.verdict(it) > 0) b.firstElementChild!.append(svg(ICON.up, 'arrow'));
     b.setAttribute('aria-label', it ? `${it.name}, ${RARITY[it.rarity]!.name}` : UI.slotEmpty);
+  }
+  /** The dark square a keepsake lies in. Its edge says how much it was loved. */
+  private slot(it: Item | null, slot: number, cls = '') {
+    const box = h('span', `slot ${it ? RARITY[it.rarity]!.cls : 'empty'} ${cls}`);
+    if (it) box.append(keepsakePicture(it)); else if (slot >= 0) { const m = slotMark(); setMark(m, slot); box.append(m); }
+    return box;
   }
   private mark() { for (let i = 0; i < 16; i++) (i < 4 ? this.worn[i]! : this.bag[i - 4]!).classList.toggle('at', i === this.at); }
 
@@ -127,7 +131,7 @@ export class Keepsakes {
     if (inBag) {
       const w = g.ps.equipped[it.slot];
       const act = h('div', 'acts', this.button(UI.wear, 'Enter', () => this.wear()), this.button(UI.leave, 'X', () => this.leave()));
-      const side = w ? this.sheet(w, null, false) : h('p', 'nothing', UI.nothingWorn);
+      const side = w ? this.sheet(w, null, false, true) : h('p', 'nothing', UI.nothingWorn);
       d.append(h('div', 'against', h('h4', '', UI.wearing), side)); d.firstElementChild!.append(act);
     }
   }
@@ -136,10 +140,11 @@ export class Keepsakes {
   }
 
   /** One entry of the ledger. With `against`, each figure says how it differs from what is worn. */
-  private sheet(it: Item, against: Item | null, judge: boolean) {
+  private sheet(it: Item, against: Item | null, judge: boolean, side = false) {
     const r = RARITY[it.rarity]!, el = h('article', `sheet ${r.cls}`);
-    el.append(h('h4', '', it.name), h('p', 'kind', `${r.name} ${SLOTS[it.slot]!.name.toLowerCase()}`));
-    if (judge) { const v = this.verdict(it); el.append(h('p', `verdict v${v}`, ...(v ? [svg(v > 0 ? ICON.up : ICON.down)] : []), v > 0 ? UI.better : v < 0 ? UI.worse : UI.same)); }
+    const top = h('div', 'top', h('h4', '', it.name), h('p', 'kind', `${r.name} ${SLOTS[it.slot]!.toLowerCase()}`));
+    if (judge) { const v = this.verdict(it); top.append(h('p', `verdict v${v}`, ...(v ? [svg(v > 0 ? ICON.up : ICON.down)] : []), v > 0 ? UI.better : v < 0 ? UI.worse : UI.same)); }
+    el.append(h('div', 'title', ...(side ? [] : [this.slot(it, it.slot, 'big')]), top));
     const list = h('ul');
     const row = (a: Affix, was: Affix | undefined, gone: boolean) => {
       const li = h('li', gone ? 'gone' : '', gone ? h('s', '', a.text) : a.text);
