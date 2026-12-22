@@ -42,7 +42,9 @@ export const BELONGING = { chance: 0.24, same: 0.6 } as const;
  */
 export const BELOVED = { stronger: 1.5, each: 100, more: 0.02, most: 30, night: 5, depth: 2, chance: 0.14 } as const;
 /** How much better it has got. */
-export const fond = (count: number) => 1 + BELOVED.more * Math.min(BELOVED.most, Math.floor(count / BELOVED.each));
+export const fond = (count: number) => 1 + BELOVED.more * fondness(count);
+/** How many times it has got better: 0 to BELOVED.most. */
+export const fondness = (count: number) => Math.min(BELOVED.most, Math.floor(count / BELOVED.each));
 
 /** Every number is times its worth, unless it is a distance, a time or a limit. */
 export const FIND = {

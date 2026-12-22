@@ -66,7 +66,7 @@ Built: `src/game/trade.ts` (years, points, learning), numbers in `data/trade.ts`
 - 24 more cherished things, and **belongings**: things that were one person's. Two of one person's things worn together do something, three or four do more. Six people, four things each.
 - From the fifth night on **beloved** things: rare, with two effects' worth of character, and they remember: every hundred you finish with it on makes it a little better, up to thirty times.
 
-Built: numbers in `data/finds.ts`, words in `words/finds.ts`, what they do in `systems/finds.ts` and in the kits. Ask `worth(g.ps, Find.x)`: 0 when it is not worn, else how strong it is. `setOf(item)` and `wornOf(g, set)` in `keepsakes.ts` are for the pages. They share pictures (`pic`) until they have their own.
+Built: numbers in `data/finds.ts`, words in `words/finds.ts`, what they do in `systems/finds.ts` and in the kits. Ask `worth(g.ps, Find.x)`: 0 when it is not worn, else how strong it is. `setOf(item)` and `wornOf(g, set)` in `keepsakes.ts` are for the pages. Each has a picture of its own (`docs/ICONS.md`); `pic` lets a later one share somebody's until it is painted. What each looks like when it does something is in `fx/nights/finds.ts`, and so is the little that a cherished or beloved lamp, pair of boots or gloves leaves of itself. On the floor somebody's belongings stand in two blue lights, a beloved thing in a tall rose one that beats.
 
 ## 8. The other places
 

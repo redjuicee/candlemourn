@@ -187,6 +187,7 @@ function knock(g: Game, swing: number, meant: number, flags: number) {
     if (hives.ref[i] === 0 || !sees(g, hives.x[i]!, hives.z[i]!, meant)) continue;
     const hx = hives.x[i]!, hz = hives.z[i]!, a = Math.atan2(Transform.x[meant]! - hx, Transform.z[meant]! - hz);
     for (let s = -1; s <= 1; s += 2) send(g, SkillId.Sting, hx, hz, a + s * 0.6, SKEP.speed, QUEEN.hives + 2, meant, SKEP.damage * FIND.callHome.times * k * mul[Bar.Q]! * fireMul(g), Bee.Free);
+    const said = g.events.emit(Ev.Find, meant, -1, Find.callHome, hx, 0, hz); g.events.dx[said] = Transform.x[meant]! - hx; g.events.dz[said] = Transform.z[meant]! - hz;
   }
 }
 
@@ -352,7 +353,7 @@ function onTheFloor(g: Game) {
     if (skill === SkillId.Smoke) smell(g, x, z, Zone.radius[q]!);
     else if (skill === SkillId.Honey) {
       // Brother Edric's Sticky Hood: whoever wades in it is smoked as well, and so stuck.
-      if (wearing(g.ps, Find.smokedHoney) > 0) smell(g, x, z, HONEY.radius);
+      if (wearing(g.ps, Find.smokedHoney) > 0) { smell(g, x, z, HONEY.radius); if (g.tick % 48 === 0) g.events.emit(Ev.Find, -1, -1, Find.smokedHoney, x, 0, z, HONEY.radius); }
       const n = collectCircle(g, Side.Mourner, x, z, HONEY.radius);
       for (let k = 0; k < n; k++) { const t = hits[k]!; slow(g, t, isBoss(Model.id[t]!) ? HONEY.boss : smokedUntil[t]! > g.time || Status.burnUntil[t]! > g.time ? HONEY.stuck : HONEY.slow, 0.2); }
       // Comb and All: every half second it stings whoever wades in it, once, however many puddles.

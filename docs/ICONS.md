@@ -1,10 +1,10 @@
 # Interface pictures
 
-Original pictures for the interface, all made by script: the 72 keepsakes, the seven skills and Chrism, eight marks for the empty slots, three things of the house (a penny, a bundle, a door), and the title lettering. Nothing is downloaded and nothing is traced.
+Original pictures for the interface, all made by script: the keepsakes, the skills of the five and Chrism, eight marks for the empty slots, three things of the house (a penny, a bundle, a door), and the title lettering. Nothing is downloaded and nothing is traced.
 
 | File in `public/assets/icons/` | What it is |
 | --- | --- |
-| `atlas.webp` | 91 pictures on a transparent ground, 8 across and 12 down, 128 x 128 each. New ones go after the old ones, so read the size from `atlas.json` and never write it down elsewhere |
+| `atlas.webp` | 195 pictures on a transparent ground, 8 across and 25 down, 128 x 128 each. New ones go after the old ones, so read the size from `atlas.json` and never write it down elsewhere |
 | `atlas.json` | where each one is, by the ids in `src/game/text.ts` |
 | `title.webp` | the word Candlemourn, 1800 pixels wide, on a transparent ground |
 
@@ -68,9 +68,12 @@ node tools/art/icons/check.mjs                    # every id has a picture
 | --- | --- |
 | `lib.py` | materials, modelling helpers, light, camera, and turning a render into a picture |
 | `keepsakes.py`, `wearables.py`, `skills.py`, `marks.py`, `title.py` | the pictures: snuffers to rings, hoods to brooches with the things of the house, skills, slot marks, lettering |
+| `finds.py` | the second two dozen of cherished things, and the belongings. `@of('voss')` puts their owner's token in the corner: Hanne Voss the moon, Enoch Wroe the news, Una Slate a pod of beans, Addy Thorpe a hot bowl, Old Fen Tasker an early sun, Ivy Pellow a good plate |
 | `sheet.py`, `show.py` | contact sheets: raw renders for the maker, packed and named for everyone else |
 | `build.py` | renders into `tools/art/out/icons` (not in git), then writes `public/assets/icons` |
 
-**A picture that was not rendered on this machine** is copied from the atlas that is there, so adding one never needs the other ninety.
+**A picture that was not rendered on this machine** is copied from the atlas that is there, so adding one never needs the others. The size limit in `check.mjs` covers everything in the folder.
+
+**A beloved thing** has no picture of its own but a string of thirty small lights round it, drawn by `lights()` in `src/ui/atlas.ts`: one is lit for each hundred it remembers.
 
 **A new keepsake:** add a function named after its id to `keepsakes.py` or `wearables.py`, run `build.py <id>`, look at the sheet, run `check.mjs`. Fit the object in -1 to 1. The crop is automatic.

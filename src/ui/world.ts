@@ -127,17 +127,17 @@ const LANES = [0, 17, -14, 8, -20];
 const LABELS = 12;
 const RARITY = ['plain', 'kept', 'cherished', 'beloved'] as const;
 class Label {
-  readonly el: HTMLElement; readonly spot: Mover; private readonly name: Txt; private readonly better: Flag; private readonly on: Flag; readonly lit: Flag;
+  readonly el: HTMLElement; readonly spot: Mover; private readonly name: Txt; private readonly better: Flag; private readonly theirs: Flag; private readonly on: Flag; readonly lit: Flag;
   entity = -1; item: Item | null = null; width = 0; lift = 0; shown = 0; private rarity = -1; private slot = -1; private whose = 0; private readonly mark = slotMark();
   constructor(root: HTMLElement) {
     const name = h('span');
     this.el = h('div', 'label', h('div', 'tab', this.mark, name, svg(ICON.up))); root.append(this.el);
-    this.spot = new Mover(this.el); this.name = new Txt(name); this.better = new Flag(this.el, 'better'); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'lit');
+    this.spot = new Mover(this.el); this.name = new Txt(name); this.better = new Flag(this.el, 'better'); this.theirs = new Flag(this.el, 'theirs'); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'lit');
   }
   show(entity: number, item: Item | null, text: string, rarity: number, better: boolean, width: number) {
     this.entity = entity; this.item = item; this.width = width;
     this.name.set(text); if (item && (item.slot !== this.slot || item.cls !== this.whose)) { this.slot = item.slot; this.whose = item.cls; setMark(this.mark, item.slot, item.cls); }
-    this.better.set(better); this.on.set(true);
+    this.better.set(better); this.theirs.set(item?.of != null); this.on.set(true);
     if (this.rarity !== rarity) { if (this.rarity >= 0) this.el.classList.remove(RARITY[this.rarity]!); this.rarity = rarity; this.el.classList.add(RARITY[rarity]!); }
   }
   hide() { if (this.entity >= 0) { this.entity = -1; this.on.set(false); } }

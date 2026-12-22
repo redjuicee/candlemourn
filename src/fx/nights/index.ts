@@ -56,6 +56,7 @@ export class Nights {
       case Ev.Kindness: this.offers.taken(b.x[i]!, b.z[i]!); return true;
       case Ev.Kind: this.kinds.event(g, i, b.c[i]!); return true;
       case Ev.Find: { if (this.finds.event(g, i)) return true; const k = LIKE_KIND[b.c[i]!] ?? -1; if (k >= 0) this.kinds.event(g, i, k); return true; }
+      case Ev.Impact: if (b.a[i] === g.player) this.finds.worked(g); return false;
       case Ev.Fond: this.finds.fond(); return true;
       case Ev.Year: this.finds.year(g); return true;
       case Ev.Deed: this.finds.deed(); return true;
