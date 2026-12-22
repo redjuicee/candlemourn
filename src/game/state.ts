@@ -33,7 +33,7 @@ export const newHomeState = (): HomeState => ({
 });
 
 const nothing = () => {};
-const COMMANDS = ['equip', 'drop', 'respawn', 'finishCandle', 'restart', 'nextNight', 'takeOff', 'buy', 'buyBack', 'sell', 'sellPlain', 'strengthen', 'change', 'stashPut', 'stashTake', 'sort', 'leave'] as const satisfies readonly (keyof Commands)[];
+const COMMANDS = ['equip', 'drop', 'respawn', 'finishCandle', 'restart', 'nextNight', 'takeOff', 'buy', 'buyBack', 'sell', 'sellPlain', 'strengthen', 'change', 'stashPut', 'stashTake', 'sort', 'heard', 'leave'] as const satisfies readonly (keyof Commands)[];
 /** A game about to begin. With a save, the night, her things and her pennies are what they were. */
 export function newGame(dungeon: DungeonData, nav: Nav, seed: number, save: Save | null = null): Game {
   const g: Game = {

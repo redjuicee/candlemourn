@@ -10,6 +10,7 @@ import { clipLength } from '../game/anim.ts';
 import { anchor, anchorTo, at, Bone } from './anchors.ts';
 import { A, Arcs, type Swing } from './arcs.ts';
 import { D, Decals } from './decals.ts';
+import { House } from './house.ts';
 import { FxLights } from './lights.ts';
 import { Numbers } from './numbers.ts';
 import { BLADE, DANGER, DAWN, DUST, EMBER, WARN, HEARTH, FLAME, FLAME_HOT, HEAL, MOLTEN, RARITY, SOUL, WAX, type Rgb } from './palette.ts';
@@ -58,6 +59,7 @@ class Fx implements Presenter {
   readonly name = 'effects';
   parts!: Particles; decals!: Decals; /** Over fire and smoke: warnings, and where the Mourner stands. */ over!: Decals; arcs!: Arcs; solids!: Solids; numbers!: Numbers;
   readonly lights = new FxLights();
+  /** Doors, pennies, the bundle and the Late House. */ house!: House;
   private reader!: EventReader;
   private bodies!: Query; private shots!: Query; private zones!: Query; private loot!: Query;
   private frames = 0;
@@ -109,6 +111,7 @@ class Fx implements Presenter {
     this.parts.share = this.solids.share = v.quality.particles;
     v.fxScene.add(this.decals.mesh, this.over.mesh, this.arcs.mesh, this.parts.mesh, this.numbers.mesh);
     v.scene.add(this.solids.mesh);
+    this.house = new House(this);
     this.attach(g);
   }
 
@@ -125,6 +128,7 @@ class Fx implements Presenter {
     this.shots = g.world.query(Projectile, Transform);
     this.zones = g.world.query(Zone, Transform);
     this.loot = g.world.query(Loot, Transform);
+    this.house.attach(g);
     const d = g.dungeon, name = d.pieceNames.indexOf('great_candle');
     this.great = -1;
     if (name >= 0) for (let i = 0; i < d.pieces.count; i++) if (d.pieces.piece[i] === name) {
@@ -135,7 +139,7 @@ class Fx implements Presenter {
   // Building blocks ---------------------------------------------------------------------------------
 
   /** Leaves a mark that ages from 0 to 1 over `life` seconds. */
-  private stamp(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, life: number, delay = 0) {
+  stamp(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, life: number, delay = 0) {
     const i = this.sNext; this.sNext = (this.sNext + 1) % STAMPS;
     this.sKind[i] = kind; this.sX[i] = x; this.sY[i] = y; this.sZ[i] = z; this.sR[i] = r; this.sDx[i] = dx; this.sDz[i] = dz; this.sLen[i] = len;
     this.sColor[i] = color; this.sGain[i] = gain; this.sCover[i] = cover; this.sAge[i] = -delay; this.sLife[i] = life; this.sSeed[i] = rnd();
@@ -436,6 +440,7 @@ class Fx implements Presenter {
     const r = this.reader, b = g.events, p = this.parts;
     while (r.next()) {
       const i = r.i, x = b.x[i]!, z = b.z[i]!;
+      if (this.house.event(g, i, this.px, this.py, this.pz)) continue;
       switch (b.type[i]) {
         case Ev.Hit: this.onHit(g, i); break;
         case Ev.Death: this.onDeath(g, i); break;
@@ -804,6 +809,7 @@ class Fx implements Presenter {
     this.showShots(alpha);
     this.showLoot(v, g, alpha);
     this.showWicks(v, g);
+    this.house.frame(v, g, this.dt);
     this.air(v);
     parts.end(warm); decals.end(warm); this.over.end(warm); arcs.end(warm); solids.end(warm); numbers.end(warm);
     lights.sync(v.lights);

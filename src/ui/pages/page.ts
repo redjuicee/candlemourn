@@ -22,7 +22,7 @@ export abstract class Page {
   protected get g() { return this.host.g; }
   /** The top of a page: who or what, one line from them, the purse and the way out. */
   protected head(title: HTMLElement, under: HTMLElement | null, cameo?: HTMLElement) {
-    this.purse = h('div', 'purse');
+    this.purse = h('div', 'coins');
     const x = h('button', 'shut nav', svg(CROSS)); x.type = 'button'; x.tabIndex = -1; x.setAttribute('aria-label', PW.shut); x.addEventListener('click', () => this.host.close());
     return h('header', 'top', ...(cameo ? [cameo] : []), h('div', 'whose', title, ...(under ? [under] : [])), this.purse, x);
   }

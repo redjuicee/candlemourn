@@ -17,7 +17,7 @@ interface Row { el: HTMLButtonElement; cell: Cell; name: HTMLElement; kind: HTML
 export class TradePage extends Page {
   private readonly title = h('h2', 'lk-title'); private readonly over = h('h3', 'lk-head'); private readonly said = h('p', 'aside said'); private readonly cameo = h('div', 'face');
   private readonly rows: Row[] = []; private readonly bare = h('p', 'nothing', HOUSE_UI.shelfEmpty);
-  private readonly bag = grid(Where.Bag, 20, 'bag'); private readonly back = grid(Where.SoldBack, 6, 'bought'); private readonly noBack = h('p', 'nothing', HOUSE_UI.soldBackEmpty);
+  private readonly bag = grid(Where.Bag, 20, 'bag'); private readonly back = grid(Where.SoldBack, 6, 'back'); private readonly noBack = h('p', 'nothing', HOUSE_UI.soldBackEmpty);
   private readonly count = h('span', 'count'); private readonly plain: HTMLButtonElement; private readonly plainText = h('span'); private readonly plainPrice = h('span');
   private who = 0; private asked: NpcMoment | null = null; private version = -1;
   /** A cherished thing asks to be pressed twice, and so does the button that sells everything plain. */
@@ -61,18 +61,18 @@ export class TradePage extends Page {
   }
   private buying(cost: number, go: () => void, m: NpcMoment) {
     const { ps } = this.g;
-    if (cost > ps.pennies) { this.no(); this.say(this.said, says(this.who, 'tooPoor')); } else if (ps.bag.length >= ps.bagMax) { this.no(); this.say(this.said, says(this.who, 'bagFull')); } else { this.asked = m; go(); uiSound(UiSound.Coins); }
+    if (cost > ps.pennies) { this.no(); this.say(this.said, says(this.who, 'tooPoor')); } else if (ps.bag.length >= ps.bagMax) { this.no(); this.say(this.said, says(this.who, 'bagFull')); } else { this.asked = m; go(); }
   }
   override act(c: Cell) {
     const it = c.item; if (!it) { this.no(); return; }
     if (c.where === Where.Shelf) this.buying(buyPrice(it), () => this.g.commands.buy(this.who, c.index), 'bought');
     else if (c.where === Where.SoldBack) this.buying(this.g.home.soldFor[c.index] ?? 0, () => this.g.commands.buyBack(c.index), 'bought');
     else if (it.rarity === 2 && this.sure !== it) { this.sure = it; uiSound(UiSound.Click); this.say(this.said, HOUSE_UI.sureCherished); }
-    else { this.asked = 'sold'; this.g.commands.sell(c.index); uiSound(UiSound.Coins); }
+    else { this.asked = 'sold'; this.g.commands.sell(c.index); }
   }
   override alt(c: Cell) { this.act(c); }
-  override sort() { this.g.commands.sort(Where.Bag); uiSound(UiSound.Stash); }
-  private sellPlain() { if (!this.g.ps.bag.some((i) => i.rarity === 0)) { this.no(); return; } if (!this.surePlain) { this.surePlain = 1; uiSound(UiSound.Click); this.draw(); return; } this.asked = 'sold'; this.g.commands.sellPlain(); uiSound(UiSound.Coins); }
+  override sort() { this.g.commands.sort(Where.Bag); }
+  private sellPlain() { if (!this.g.ps.bag.some((i) => i.rarity === 0)) { this.no(); return; } if (!this.surePlain) { this.surePlain = 1; uiSound(UiSound.Click); this.draw(); return; } this.asked = 'sold'; this.g.commands.sellPlain(); }
   override drop(from: Cell, to: Cell | null) {
     const mine = from.where === Where.Bag, over = to?.where;
     if (mine ? over === Where.Shelf || over === Where.SoldBack : over === Where.Bag) this.act(from);

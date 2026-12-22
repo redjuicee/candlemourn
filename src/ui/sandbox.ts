@@ -80,7 +80,7 @@ Object.assign(g.commands, {
   change(w: number, i: number, line: number) { const it = at(w, i); if (!it || ps.pennies < changePrice(it)) return; ps.pennies -= changePrice(it); changeLine(rng, it, line); moved(); },
   stashPut(i: number) { if (put(ps.bag[i], ps.stash, 32)) { ps.bag.splice(i, 1); moved(); } }, stashTake(i: number) { if (put(ps.stash[i], ps.bag, 20)) { ps.stash.splice(i, 1); moved(); } },
   sort(w: number) { (w === 2 ? ps.stash : ps.bag).sort((a, b) => a.slot - b.slot || b.score - a.score); moved(); },
-  leave() { home.talking = 0; },
+  heard() { home.told++; }, leave() { home.talking = 0; },
   respawn() { ps.dead = false; lv.state = 'playing'; }, finishCandle() { lv.state = 'ended'; }, restart() { location.reload(); },
 } satisfies Partial<typeof g.commands>);
 

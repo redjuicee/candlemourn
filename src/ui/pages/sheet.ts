@@ -44,12 +44,16 @@ export class Tip {
   constructor() { this.el.setAttribute('role', 'tooltip'); }
   show(at: Element, ...sheets: HTMLElement[]) {
     this.el.replaceChildren(...sheets);
-    const r = at.getBoundingClientRect(), t = this.el, gap = 1.2 * screen.unit * 10, w = t.offsetWidth, hh = t.offsetHeight, edge = 8;
+    const r = at.getBoundingClientRect(), t = this.el, gap = 1.2 * screen.unit * 10, edge = 8;
+    t.classList.remove('stack'); let w = t.offsetWidth, hh = t.offsetHeight;
     // Beside the place, on the side with more room; never over it, never off the screen.
-    const left = r.left > screen.w - r.right;
+    const left = r.left > screen.w - r.right, side = left ? r.left : screen.w - r.right;
+    // Clear of the whole page where the window has the room, else next to the place itself.
+    const p = at.closest('.pg')?.getBoundingClientRect(), clear = p && (left ? p.left : screen.w - p.right) > w + gap + edge ? p : r;
+    if (t.classList.toggle('stack', this.el.childElementCount > 1 && side < w + gap + edge)) { w = t.offsetWidth; hh = t.offsetHeight; }
     // The sheet of the thing itself always lies next to the pointer.
     t.classList.toggle('leftward', left);
-    const x = left ? r.left - gap - w : r.right + gap, y = r.top - gap;
+    const x = left ? clear.left - gap - w : clear.right + gap, y = r.top - gap;
     t.style.transform = `translate(${Math.round(Math.max(edge, Math.min(screen.w - w - edge, x)))}px,${Math.round(Math.max(edge, Math.min(screen.h - hh - edge, y)))}px)`;
     if (!this.on) { this.on = true; t.classList.add('on'); }
   }

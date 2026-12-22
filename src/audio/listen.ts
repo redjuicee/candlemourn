@@ -27,7 +27,7 @@ import { SOUND_NAMES, SOUNDS, type SoundName, type SoundSpec } from './sounds.ts
 const bank = new Bank(), say = document.getElementById('say')!;
 const STATES: [string, MusicState, Place, number][] = [
   ['Walking, the stair', 'walk', 'stair', 0], ['Walking, the belfry', 'walk', 'belfry', 0], ['A small fight', 'fight', 'pouring', 0.45], ['Sixty of them', 'fight', 'names', 1], ['The ninth stair', 'stair', 'ninth', 0],
-  ['Osmer, one', 'boss1', 'keeping', 0], ['Osmer, two', 'boss2', 'keeping', 0], ['Osmer, three', 'boss3', 'keeping', 0], ['The song', 'song', 'keeping', 0]];
+  ['Osmer, one', 'boss1', 'keeping', 0], ['Osmer, two', 'boss2', 'keeping', 0], ['Osmer, three', 'boss3', 'keeping', 0], ['The song', 'song', 'keeping', 0], ['The Late House', 'home', 'house', 0]];
 
 /** Sixty of the dead and every skill at once, or near enough. Called sixty times a second. */
 function crowd(s: SoundStage, rng: Rng, dt: number) {
