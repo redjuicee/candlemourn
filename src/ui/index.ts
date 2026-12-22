@@ -215,7 +215,7 @@ class Interface implements Presenter {
       case Ev.Ui: if (c === UiSound.Error && g.ps.bag.length >= g.ps.bagMax && g.time > this.fullAt) { this.fullAt = g.time + 20; this.notices.say('', UI.bagFull, 'aside'); this.hints.want('fullBag'); } break;
       case Ev.Kindness: {
         // The words of whoever left it, once, while the others go out.
-        const k = KINDNESSES[KINDNESS_IDS[c]!]; if (!k) break; this.world.took(c); this.notices.say(k.name, k.from, 'gift'); break;
+        const k = KINDNESSES[KINDNESS_IDS[c]!]; if (!k) break; this.world.took(c); this.notices.say(k.name, k.from, 'kindly'); break;
       }
       case Ev.Remembered: this.names.rich(g, a); break;
       case Ev.Stub: if (c > 0) this.notices.say('', NIGHTS_UI.stub[Math.min(2, c - 1)]!, 'aside'); break;
