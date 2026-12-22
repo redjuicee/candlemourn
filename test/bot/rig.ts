@@ -26,8 +26,9 @@ export async function trySettings(settings: readonly string[]) {
   }
 }
 
-export function loadRig(pretend = false): Rig {
-  const dungeon = pretend ? standinDungeon : generate, nav = pretend ? gridNav : createLocalNav;
+/** `area`: AreaId of the place that is played. */
+export function loadRig(pretend = false, area = 0): Rig {
+  const dungeon = pretend ? standinDungeon : (seed: number) => generate(seed, area), nav = pretend ? gridNav : createLocalNav;
   let last: Game | null = null;
   return {
     pretend, dungeon, nav,
@@ -36,6 +37,7 @@ export function loadRig(pretend = false): Rig {
       last?.world.reset();
       const d = level ?? dungeon(seed), g = newGame(d, nav(d), seed, cls > 0 ? newSave(cls) : null), list: System[] = pretend ? Object.values(standinSystems()) : systems;
       last = g;
+      g.run.area = area;
       const sim = new Simulation(g, list);
       sim.init();
       return sim;
