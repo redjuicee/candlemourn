@@ -15,6 +15,9 @@ const OWN: Partial<Record<Place, Place>> = { stair: 'landing', well: 'towpath', 
 /** Who stands at the Weir where the abbey's plan speaks of its own dead, once ids.ts says they are there (WEIR_DEAD). The dogs went everywhere. */
 export const WEIR_CAST: Cast = { [ModelId.TallowedA]: ModelId.Drowned, [ModelId.TallowedB]: ModelId.Drowned, [ModelId.Chandler]: ModelId.Eelwife, [ModelId.Tollman]: ModelId.Lockman, [ModelId.Osmer]: ModelId.Hester };
 
+/** A punt rides so high that no water shows in it. */
+const AFLOAT = RIVER + 0.14;
+
 const MASONRY: Masonry = {
   floor(style, _i, _j, _nx, _nz, _lx, _x0, _x1, rng) {
     if (style === 'cobble' || style === 'nave') return rng.chance(0.22) ? 'cobble_b' : 'cobble_a';
@@ -310,7 +313,7 @@ export class Weir extends Generator {
 
   private readonly afloat: [Piece, number, number, number, number, number][] = [];
   /** Something out on the river, world coordinates. */
-  private river(p: Piece, X: number, Z: number, rot: number, scale: number, y = RIVER) { this.afloat.push([p, X, Z, rot, scale, y]); }
+  private river(p: Piece, X: number, Z: number, rot: number, scale: number, y = AFLOAT) { this.afloat.push([p, X, Z, rot, scale, y]); }
   /** A mill wheel in the river, turning (engine/dungeon.ts). Its axle lies along z at rot 0. */
   private wheel(f: Frame, x: number, z: number, rot: number, scale: number, axle: number) { this.river('great_wheel', wx(f, x, z), wz(f, x, z), wr(f, rot), scale, axle); }
 
@@ -348,7 +351,7 @@ export class Weir extends Generator {
       if (floor(x, z) || b.ground[b.at(x, z)] !== 0) continue;
       const k = tries % 4;
       if (k === 0 && trees < 16 && !near(x, z, 1.2) && near(x, z, 3.2) && clear(x, z, 5.6, 2) && alone(x, z, 4)) { b.put('willow', x, RIVER, z, rng.range(0, 6.28), rng.range(0.85, 1.15)); taken.push(x, z, 3); trees++; }
-      else if (k === 1 && boats < 7 && !near(x, z, 1.9) && near(x, z, 3) && clear(x, z, 0.6, 1.5) && alone(x, z, 2.6)) { b.put('punt', x, RIVER, z, this.pick([0, HALF]) + rng.range(-0.25, 0.25), 1); taken.push(x, z, 2.4); boats++; }
+      else if (k === 1 && boats < 7 && !near(x, z, 1.9) && near(x, z, 3) && clear(x, z, 0.6, 1.5) && alone(x, z, 2.6)) { b.put('punt', x, AFLOAT, z, this.pick([0, HALF]) + rng.range(-0.25, 0.25), 1); taken.push(x, z, 2.4); boats++; }
       else if (k > 1 && reeds < 150 && !near(x, z, 0.55) && near(x, z, 1.5) && clear(x, z, 1.2, 0.6) && alone(x, z, 0.5)) { b.put(rng.chance(0.5) ? 'reeds_a' : 'reeds_b', x, RIVER, z, rng.range(0, 6.28), rng.range(0.7, 1.15)); taken.push(x, z, 0.35); reeds++; }
     }
     this.moonlight();
