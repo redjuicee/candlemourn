@@ -46,6 +46,8 @@ export class Bot {
   gifts = true;
   /** Whether she goes and does the happenings she comes across (docs/NIGHTS.md, 9), or walks past them. */
   happens = false;
+  /** Whether she walks off as soon as one has begun. */
+  leaves = false;
   toGoal = Infinity;
 
   private nextLook = 0;
@@ -379,7 +381,7 @@ export class Bot {
       const of = things.of[i]!, is = things.is[i]!, part = things.part[i]!;
       if (!things.seen[i] || is === Is.Away || is === Is.Done) continue;
       const begun = is === Is.Busy || (part === 1 && (of === Happen.boot || of === Happen.dog)), k = `aside${of}.${part}.${is}`;
-      if (this.done.has(k)) continue;
+      if (this.done.has(k) || (begun && this.leaves)) continue;
       // Carried, burning, or a matter of staying about.
       if (is === Is.Busy && ((of === Happen.boot && (part === 1 || things.is[i + 1] !== Is.Busy)) || of === Happen.breath || of === Happen.dog || of === Happen.gong || of === Happen.draught)) continue;
       if (of === Happen.stones && things.asked && part !== things.asked.right) continue;

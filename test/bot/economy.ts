@@ -20,7 +20,8 @@ import { AreaId, CLASS_KEYS, NpcId, SLOT_COUNT, type Place } from '../../src/gam
 import { buyPrice, sellPrice, strengthenPrice } from '../../src/game/keepsakes.ts';
 import { Simulation } from '../../src/game/run.ts';
 import { Rng } from '../../src/core/math.ts';
-import { deeper, newSave, nextNight, readSave, toSave, type Save } from '../../src/game/save.ts';
+import { deeper, newSave, nextNight, readSave, taken, toSave, type Save } from '../../src/game/save.ts';
+import { HAPPEN_IDS, Now } from '../../src/game/data/happenings.ts';
 import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
 import { answerAll } from '../../src/game/asked.ts';
@@ -46,9 +47,9 @@ import { pct } from './summary.ts';
  * What --set can change: the game's own numbers, and what she does with the house.
  * home: 0 never, 1 once after each lamp, 2 also whenever she is under 85% health or out of Chrism and a lit lamp is within 30 m.
  * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things. gifts: whether she takes a kindness at each lamp. knacks: whether she spends her years in the trade.
- * weir: every which night, from the second on, is at the Weir (0: none). round: 1 goes round all three in turn, the Weir on the second night. field: from which night on (0 is the first) every one is at the Long Field. board: whether she takes one of the three notices, at random, which also says where. deeds: share of the pennies that deeds pay.
+ * weir: every which night, from the second on, is at the Weir (0: none). round: 1 goes round all three in turn, the Weir on the second night. field: from which night on (0 is the first) every one is at the Long Field. board: whether she takes one of the three notices, at random, which also says where; 2: she takes it at the board in the house, when she is there. happens: 1, she does the happenings she comes across; 2, she begins them and walks off. deeds: share of the pennies that deeds pay.
  */
-const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, board: 0, deeds: 1 };
+const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, board: 0, deeds: 1, happens: 0 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
 const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, HESTER: HESTER_STATS, HESTER_MOVES, HARVEY: HARVEY_STATS, HARVEY_MOVES, ...fieldData, DEEDS: Object.fromEntries(DEEDS.map((d) => [d.id, d])), TRAITS_DO, CONDITIONS_DO, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
@@ -56,6 +57,8 @@ const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, K
 export interface Night {
   /** AreaId of where it was, the notice she took (its condition, or ''), pennies from deeds (in `earned` too), points she has spent on knacks. */
   area: number; notice: string; deeds: number; knacks: number;
+  /** Happenings: those begun, and those done or over with what they paid at once (`dinner done 72`). */
+  aside: string[];
   /** Where and by whom she went out; hits nothing announced; seconds in each place; seconds of each part of the boss. */
   died: string[]; sudden: string[]; time: Partial<Record<Place, number>>; parts: number[];
   night: number; ending: Ending; seconds: number; boss: number; tries: number; deaths: number;
@@ -89,8 +92,8 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
   const { ps, home, commands: ask } = g;
   if (PLAY.knacks) learnAtRandom(g, seed * 100 + n);
   const bot = new Bot(g, PROFILES[who]!, seed * 100 + n), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
-  const r: Night = { area: g.run.area, notice: g.run.notice ? CONDITION_IDS[g.run.notice.condition]! : '', deeds: 0, knacks: points(g).spent, died: [], sudden: [], time: {}, parts: [], night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], stubs: SITTING.stubs, elites: [] };
-  bot.gifts = PLAY.gifts > 0; bot.likes = likes;
+  const r: Night = { area: g.run.area, notice: g.run.notice ? CONDITION_IDS[g.run.notice.condition]! : '', deeds: 0, knacks: points(g).spent, died: [], sudden: [], time: {}, parts: [], night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], aside: [], stubs: SITTING.stubs, elites: [] };
+  bot.gifts = PLAY.gifts > 0; bot.happens = PLAY.happens > 0; bot.leaves = PLAY.happens > 1; bot.likes = likes;
   const met = new Map<number, Night['elites']>(); let byElite: Night['elites'] | null = null, byAt = -9;
   let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
 
@@ -118,6 +121,7 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
       r.strengthened -= now(() => ask.strengthen(Where.Worn, best));
     }
     home.talking = NpcId.Nobody;
+    if (PLAY.board > 1 && home.board.length) { home.reading = true; ask.pickNotice(Math.floor((g.tick * 7 + seed + n) % home.board.length)); home.reading = false; }
   };
   // The first step puts everybody where they belong; every later night begins by the fire.
   sim.step(STEP);
@@ -137,6 +141,7 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
       } else if (t === Ev.PlayerDead) { if (byElite && g.time - byAt < 1.5) for (const q of byElite) q.killed++; }
       else if (t === Ev.Death && met.has(g.world.ref(e.a[i]!))) { for (const q of met.get(g.world.ref(e.a[i]!))!) if (q.seconds < 0) q.seconds += g.time; }
       if (t === Ev.Deed) { const paid = DEEDS[e.c[i]!]!.pay; if (typeof paid === 'number') r.deeds += paid; }
+      if (t === Ev.Happen && e.b[i] !== Now.Step) r.aside.push(`${HAPPEN_IDS[e.c[i]!]} ${e.b[i] === Now.Begins ? 'begun' : e.b[i] === Now.Done ? 'done' : 'over'} ${Math.round(g.time)}`);
       if (t === Ev.Pennies) r.earned += e.v[i]!;
       else if (t === Ev.BossSpawn) { r.power = Fighter.power[g.player]!; r.health = Health.max[g.player]!; r.armour = Health.armor[g.player]!; r.crit = ps.stats[8]!; r.steps = ps.equipped.reduce((s, it) => s + (it?.steps ?? 0), 0); r.worn = ps.equipped.filter(Boolean).length; const b = g.world.deref(g.level.boss); r.bossMax = b >= 0 ? Health.max[b]! : 0; }
       else if (t === Ev.LootDrop) { const it = ps.floorItems[Loot.item[e.a[i]!]!]; if (it && !seen.has(it)) { seen.add(it); r.found.push({ rarity: it.rarity, level: it.level, score: it.score, effect: it.effect }); } }
@@ -180,7 +185,7 @@ export function campaign(who: string, seed: number, nights: number, cls = 0, sit
     // Through the text and back, as the page does it.
     const kept = readSave(JSON.stringify(toSave(g)))!;
     const three = kept.board, dice = new Rng(seed * 101 + n);
-    if (n + 1 < nights) { save = nextNight(kept, PLAY.board && three.length ? three[dice.int(0, three.length)]! : null); if (PLAY.weir > 0 && (n + 1) % PLAY.weir === 0 && save.candles[0]! > 0) save.run.area = AreaId.Weir; const to = PLAY.field > 0 && n + 1 >= PLAY.field ? AreaId.Field : PLAY.round > 0 ? (n + 1) % 3 : -1; if (to === 0 || (to > 0 && save.candles[to - 1]! > 0)) save.run.area = to as AreaId; }
+    if (n + 1 < nights) { save = nextNight(kept, PLAY.board > 1 ? taken(kept) : PLAY.board && three.length ? three[dice.int(0, three.length)]! : null); if (save.run.notice) continue; if (PLAY.weir > 0 && (n + 1) % PLAY.weir === 0 && save.candles[0]! > 0) save.run.area = AreaId.Weir; const to = PLAY.field > 0 && n + 1 >= PLAY.field ? AreaId.Field : PLAY.round > 0 ? (n + 1) % 3 : -1; if (to === 0 || (to > 0 && save.candles[to - 1]! > 0)) save.run.area = to as AreaId; }
     else save = deeper(kept, nextArea(g), g.ps.level, g.ps.xp);
   }
   return out;
