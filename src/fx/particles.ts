@@ -176,7 +176,9 @@ export class Particles {
         const kind: N = a4.x.toVar(), sd: N = a5.y.toVar();
         const t: N = select(standing, float(0.3), saturate(age.div(life))).toVar();
         const pos: N = a0.xyz.toVar(), vel: N = a1.xyz.toVar();
-        If(standing.not(), () => {
+        // Flames and beams use their vector as a direction and stay where they are.
+        const upright: N = kind.greaterThan(P.Flame - 0.5).and(kind.lessThan(P.Beam + 0.5)).toVar();
+        If(standing.or(upright).not(), () => {
           const k: N = max(a4.z, 1e-3), fall: N = exp(k.mul(age).negate()).toVar();
           pos.addAssign(a1.xyz.mul(fall.oneMinus().div(k)));
           pos.y.subAssign(a4.y.mul(age).mul(age).mul(0.5));
@@ -194,7 +196,6 @@ export class Particles {
         const view: N = cameraViewMatrix.mul(vec4(pos, 1)).xyz.toVar();
         const eased: N = t.oneMinus().mul(t.oneMinus()).oneMinus();
         const size: N = mix(a2.x, a2.y, eased).toVar();
-        const upright: N = kind.greaterThan(P.Flame - 0.5).and(kind.lessThan(P.Beam + 0.5)).toVar();
         If(upright.or(kind.greaterThan(P.Spark - 0.5).and(kind.lessThan(P.Spark + 0.5))), () => {
           const axis: N = cameraViewMatrix.mul(vec4(vel, 0)).xyz.toVar();
           const speed: N = sqrt(max(dot(axis, axis), 1e-6)).toVar();

@@ -29,7 +29,8 @@ export const stolen: Spec = { ...soul, color: gain(FLAME_HOT, 1.2), life: 1.15, 
 export const mote: Spec = { kind: P.Glow, color: gain(HEAL, 1.2), life: 1.2, size: 0.045, end: 0.015, gravity: -1.5, drag: 1.2, wobble: 0.35, vary: 0.4 };
 export const paleMote: Spec = { ...mote, color: SOUL };
 export const airDust: Spec = { kind: P.Smoke, color: [0.9, 0.85, 0.75], life: 6, size: 0.022, end: 0.022, gravity: 0.02, drag: 0.05, wobble: 0.7, cover: 0.5, soft: 0.1 };
-export const column: Spec = { kind: P.Beam, color: gain(DAWN, 0.5), life: 0.8, size: 0.6, end: 1.5, vary: 0 };
+/** For a beam, `size` is its width and `end` its height. */
+export const column: Spec = { kind: P.Beam, color: gain(DAWN, 0.5), life: 0.8, size: 0.5, end: 4, vary: 0 };
 
 // Swings. Radii are shares of the skill's reach, heights in metres. -------------------------------
 export const reap1: Swing = { kind: A.Blade, color: BLADE, gain: 1.5, cover: 0.1, from: 1.25, to: -1.25, r0: 0.38, h0: 1.12, r1: 1, h1: 0.92, roll: 0.1, sweep: 0.12, linger: 0.17, tail: 0.95 };
