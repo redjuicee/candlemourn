@@ -1,5 +1,5 @@
 import { Corpse, Fighter, Health, Model, Motion, Transform } from '../../game/components.ts';
-import { KNOCK, RANKS, VILLAGE } from '../../game/data/bidder.ts';
+import { HORSE, KNOCK, RANKS, VILLAGE } from '../../game/data/bidder.ts';
 import type { Game } from '../../game/game.ts';
 import { SkillId } from '../../game/ids.ts';
 import { company, guestAt, GUESTS, isVillage, namedOne } from '../../game/player/kits/guests.ts';
@@ -23,9 +23,11 @@ const shove: Swing = { ...knock1, gain: 1.35, from: 1.2, to: -1.2, r0: 0.3, h0: 
 const ribbon: Swing = { ...R.reap1, color: CRAPE, gain: 0.4, cover: 0.55, r0: 0.72, h0: 1.35, r1: 0.95, h1: 1.05, linger: 0.34, tail: 0.7 };
 /** The air going up with them: a low cold wall that runs outwards. */
 const wall: Swing = { ...R.dawnWall, color: [0.34, 0.44, 0.6], gain: 0.9, cover: 0.12, r0: 0.3, r1: 0.36, h1: 1.05, linger: 0.42, grow: 2.1 };
+/** The circle closing round her: the same cold wall, but it stands where it is. */
+const shut: Swing = { ...wall, color: [0.5, 0.64, 0.88], gain: 1.1, h1: 0.7, linger: 0.7, grow: 0.12 };
 const frost: Spec = { ...R.paleMote, color: COLD, life: 1, size: 0.035, gravity: -0.4 };
 const chill: Spec = { ...R.wisp, color: [0.32, 0.35, 0.4], life: 1.4, size: 0.12, end: 0.5, cover: 0.32 };
-const dark: Spec = { ...R.soot, color: [0.02, 0.022, 0.028], life: 0.8, size: 0.3, end: 0.8, cover: 0.62, gravity: -0.3 };
+const dark: Spec = { ...R.soot, color: [0.006, 0.012, 0.03], life: 0.7, size: 0.3, end: 0.75, cover: 0.55, gravity: -0.3 };
 const beam: Spec = { kind: P.Beam, color: [0.34, 0.42, 0.55], life: 0.7, size: 0.42, end: 3.4, vary: 0 };
 const pale: Spec = { ...R.paleFlare, color: [1.3, 1.45, 1.7] };
 const hoof: Spec = { ...R.dust, life: 0.9, size: 0.34, end: 1.1, cover: 0.36 };
@@ -35,7 +37,7 @@ function step(fx: Fx, x: number, y: number, z: number, much: number) {
   fx.stamp(D.Dark, x, y, z, 1.3, 0, 1, 0, BLACK, 0, 0.7, 0.55);
   fx.parts.burst(dark, 7 * much, x, y + 0.9, z, 0.3, 0.5, 0.3); fx.parts.burst(chill, 4 * much, x, y + 0.3, z, 0.3, 0.4, 0.3); fx.parts.burst(frost, 5 * much, x, y + 1.1, z, 0.35, 0.4, 0.5);
 }
-const owed = new Float64Array(2);
+const STEPS = 10, owed = new Float64Array(2);
 
 export const bidder: KitFx = {
   cast(fx, g, i, yaw, wait) {
@@ -49,6 +51,9 @@ export const bidder: KitFx = {
       case SkillId.BlackHorse: {
         const bx = x - dx * 2.6, bz = z - dz * 2.6;
         fx.stamp(D.Dark, bx, y, bz, 2.4, 0, 1, 0, BLACK, 0, 0.85, 0.9); p.burst(dark, 16, bx, y + 1, bz, 0.7, 0.7, 0.3, dx * 1.5, dz * 1.5, 1.4); p.burst(chill, 6, bx, y + 1.6, bz, 0.4, 0.5, 0.3, dx * 2, dz * 2);
+        p.spawn(beam, bx, y, bz); fx.stamp(D.Shock, bx, y, bz, 2.4, 0, 1, 0.16, COLD, 1.3, 0, 0.5, wait * 0.6);
+        // It is heard before it is seen: hooves on the stone, left and right, running on ahead down the whole line.
+        for (let k = 0; k < STEPS; k++) { const d = (k + 0.5) * (HORSE.length / STEPS), s = k % 2 ? 0.42 : -0.42; fx.stamp(D.Shock, x + dx * d + dz * s, y, z + dz * d - dx * s, 0.6, 0, 1, 0.2, COLD, 1.4, 0.05, 0.55, wait * 0.25 + k * 0.07); }
         break;
       }
       case SkillId.WholeVillage:
@@ -78,7 +83,7 @@ export const bidder: KitFx = {
         fx.solids.chips(DUST, 0, 9, x, y + 0.2, z, y, 0, 0, 2.6, 4.6, 0.08); fx.lights.flash(x, y + 1.6, z, COLD, 1.7 * n, 5.5, 0.28);
         break;
       }
-      case SkillId.CloseRanks: fx.stamp(D.Shock, x, y, z, 2.1, 0, 1, 0.14, COLD, 0.9, 0, 0.4); p.ring(R.dust, 9, x, y + 0.12, z, RANKS.radius, 0.8, 0.1, 0.7); break;
+      case SkillId.CloseRanks: fx.arcs.play(shut, x, y, z, 0, RANKS.radius + 0.55); fx.stamp(D.Shock, x, y, z, 2.4, 0, 1, 0.18, COLD, 1.4, 0.05, 0.45); p.ring(R.dust, 9, x, y + 0.12, z, RANKS.radius, 0.8, 0.1, 0.7); break;
       case SkillId.BlackHorse:
         // Somebody under it.
         p.spawn(pale, x, y + 0.9, z, 0, 0, 0, 1.2); p.burst(hoof, 4, x, y + 0.4, z, 0.3, 1.6, 0.8, dx * 3, dz * 3); p.burst(frost, 7, x, y + 0.9, z, 0.2, 2.6, 1.2, dx * 4, dz * 4); fx.lights.flash(x, y + 1.2, z, COLD, 1.5, 4, 0.18);
@@ -92,7 +97,7 @@ export const bidder: KitFx = {
     }
   },
   /** The horse goes back into the dark. */
-  ended(fx, g, i) { const b = g.events, x = b.x[i]!, z = b.z[i]!; fx.parts.burst(dark, 12, x, 1.1, z, 0.6, 0.9, 0.3, 0, 0, 1.3); fx.parts.burst(chill, 6, x, 1.2, z, 0.5, 0.7, 0.5); fx.stamp(D.Dark, x, 0, z, 2, 0, 1, 0, BLACK, 0, 0.6, 0.6); },
+  ended(fx, g, i) { const b = g.events, x = b.x[i]!, z = b.z[i]!; fx.parts.burst(dark, 12, x, 1.1, z, 0.6, 0.9, 0.3, 0, 0, 1.3); fx.parts.burst(chill, 6, x, 1.2, z, 0.5, 0.7, 0.5); fx.stamp(D.Dark, x, 0, z, 2, 0, 1, 0, BLACK, 0, 0.6, 0.6); fx.stamp(D.Shock, x, 0, z, 2.2, 0, 1, 0.16, COLD, 1.2, 0, 0.55); fx.parts.spawn(beam, x, 0, z); fx.parts.burst(frost, 16, x, 1.3, z, 0.5, 1.4, 0.6); },
   frame(fx, g, alpha) { rings(fx, g, alpha); mark(fx, g, alpha); gallop(fx, g, alpha); },
   /** One of them goes down, and gives a little breath back. */
   fell(fx, g, i) { const b = g.events, x = b.x[i]!, z = b.z[i]!, e = b.a[i]!, y = e >= 0 ? Transform.y[e]! : 0; fx.parts.burst(chill, 5, x, y + 0.8, z, 0.2, 0.5, 0.7); fx.parts.burst(frost, 8, x, y + 1, z, 0.25, 0.6, 1.1); fx.parts.burst(R.dust, 4, x, y + 0.2, z, 0.3, 0.9, 0.2); fx.stamp(D.Shock, x, y, z, 1.2, 0, 1, 0.1, FAINT, 0.7, 0, 0.6); },
@@ -112,7 +117,7 @@ function rings(fx: Fx, g: Game, alpha: number) {
     if (ranks && rnd() < fx.dt * 3) fx.parts.spawn(frost, x + spread(0.3), y + 0.3 + rnd(), z + spread(0.3), 0, 0.5, 0);
   }
   const p = g.player;
-  if (ranks && p >= 0 && company.all > 0) { const left = Math.min(1, (company.ranksUntil - g.time) * 3); fx.decals.push(D.Hearth, fx.px, fx.py, fx.pz, RANKS.radius * 1.5, 0, 1, 0, COLD, 0.8 * left, 0.1, 0, 3); }
+  if (ranks && p >= 0 && company.all > 0) { const left = Math.min(1, (company.ranksUntil - g.time) * 3); fx.decals.push(D.Hearth, fx.px, fx.py, fx.pz, RANKS.radius * 1.5, 0, 1, 0, COLD, 1.25 * left, 0.14, 0, 3); }
 }
 
 /** Whoever has been named: a pale ring that runs out with the time, and three small lights over his head. */
@@ -128,7 +133,7 @@ function mark(fx: Fx, g: Game, alpha: number) {
 /** Breath, dust and the dark that comes along with it. */
 function gallop(fx: Fx, g: Game, alpha: number) {
   const e = horse(g);
-  if (e < 0) { owed[0] = 0; return; }
+  if (e < 0) { owed[0] = owed[1] = 0; return; }
   const x = lerped(Transform.x, Transform.px, e, alpha), y = lerped(Transform.y, Transform.py, e, alpha), z = lerped(Transform.z, Transform.pz, e, alpha), rot = Transform.rot[e]!, dx = Math.sin(rot), dz = Math.cos(rot), p = fx.parts;
   owed[0] = Math.min(6, owed[0]! + fx.dt * 60 * p.share);
   while (owed[0]! >= 1) {
@@ -138,5 +143,8 @@ function gallop(fx: Fx, g: Game, alpha: number) {
     p.spawn(dark, x - dx * (0.6 + back) + dz * s * 0.7, y + 0.9 + rnd() * 0.7, z - dz * (0.6 + back) - dx * s * 0.7, dx * 2, 0.1, dz * 2, 1.1);
     if (rnd() < 0.5) p.spawn(frost, x + dx * 0.9 + spread(0.4), y + 0.8 + rnd(), z + dz * 0.9 + spread(0.4), dx * 5, 0.3, dz * 5);
   }
-  fx.lights.hold(e + 1, x + dx * 0.8, y + 2, z + dz * 0.8, COLD, 0.8 * (1 - Model.dissolve[e]!), 4.5);
+  // What it leaves lit behind it for a moment, a hand's breadth of frost at every stride.
+  owed[1] = owed[1]! + fx.dt * HORSE.speed;
+  if (owed[1]! >= 1.3) { owed[1] = 0; fx.stamp(D.Glow, x - dx * 0.7, y, z - dz * 0.7, 1.15, 0, 1, 0, COLD, 0.55, 0, 0.75); fx.stamp(D.Shock, x + dx * 0.6, y, z + dz * 0.6, 1.1, 0, 1, 0.14, COLD, 0.9, 0, 0.35); }
+  fx.lights.hold(e + 1, x + dx * 0.8, y + 2, z + dz * 0.8, COLD, 1.5 * (1 - Model.dissolve[e]!), 5);
 }

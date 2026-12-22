@@ -14,8 +14,8 @@ const how = new Float64Array(2);
 function begin(e: number, clip: number, loop: boolean, restart: boolean) {
   const rate = how[0]!, fade = how[1]!;
   if (Anim.clip[e] === clip && !restart) { Anim.rate[e] = rate; Anim.loop[e] = loop ? 1 : 0; return; }
-  Anim.prevClip[e] = Anim.clip[e]!;
-  Anim.prevTime[e] = Anim.time[e]!;
+  // A clip that has hardly begun to show is not where the body is: the breath of idling between two blows would be a jump to standing still and back.
+  if (Anim.blend[e]! >= 0.5) { Anim.prevClip[e] = Anim.clip[e]!; Anim.prevTime[e] = Anim.time[e]!; }
   Anim.clip[e] = clip;
   Anim.time[e] = 0;
   Anim.rate[e] = rate;
