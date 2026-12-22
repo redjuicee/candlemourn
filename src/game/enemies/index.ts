@@ -130,12 +130,15 @@ function retire(g: Game, e: number) {
   g.world.remove(e, Brain);
 }
 
+/** Knocked about before it was up: from now on it is to be seen, whichever way it came out of the water. */
+function surface(e: number) { if (Brain.kind[e] === ModelId.Drowned) Model.hidden[e] = 0; }
+
 function think(g: Game, e: number, hooks: EnemyHooks) {
   const s = ENEMIES[Brain.kind[e]!]!, st = Brain.state[e]!;
   Fighter.poiseLeft[e] = Math.min(Fighter.poise[e]!, Fighter.poiseLeft[e]! + Fighter.poise[e]! * ctx.dt);
 
   if (Status.stunUntil[e]! > g.time) {
-    if (st !== S.Stun) { interrupt(g, e); ground(e); if (st < S.Alert) rouse(g, e); enter(e, S.Stun); if (Anim.clip[e] !== Clip.hit || Anim.done[e]) play(e, Clip.hit, 0.6, 0.06, false, true); }
+    if (st !== S.Stun) { interrupt(g, e); ground(e); surface(e); if (st < S.Alert) rouse(g, e); enter(e, S.Stun); if (Anim.clip[e] !== Clip.hit || Anim.done[e]) play(e, Clip.hit, 0.6, 0.06, false, true); }
     halt(e, 10);
     return;
   }
@@ -145,7 +148,7 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
     Fighter.poiseLeft[e] = Fighter.poise[e]!;
     if (st < S.Alert) rouse(g, e);
     if (st !== S.Stuck) {
-      interrupt(g, e); ground(e);
+      interrupt(g, e); ground(e); surface(e);
       enter(e, S.Stagger, s.stagger);
       play(e, Clip.hit, 0.3 / s.stagger, 0.05, false, true);
       halt(e, 60);
