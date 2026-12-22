@@ -1,7 +1,7 @@
 /**
  * What the test player knows about the skills of the one it plays: which button does what, from how far, and when a person would press it.
  * Everything else (walking, dodging, healing, looting, the house) is the same for everybody and lives in player.ts.
- * A new class needs one more Kit here, under the name that --class is given, and one line in `startAs`.
+ * A new class needs one more Kit here, under the name that --class is given.
  */
 import { CENSER, DAWNFALL, REAP, SNUFF, WICKSTEP } from '../../src/game/data/skills.ts';
 import { EXCUSE, HORSE, KNOCK, LIFT } from '../../src/game/data/bidder.ts';
@@ -9,6 +9,12 @@ import { Health } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
 import { SkillId } from '../../src/game/ids.ts';
 import { company, mayKeep } from '../../src/game/player/kits/guests.ts';
+import { BACKSTROKE, PEAL, SALLY, TOLL } from '../../src/game/data/ringer.ts';
+import { Button, type Game } from '../../src/game/game.ts';
+import { CLASS_KEYS, SkillId } from '../../src/game/ids.ts';
+import { humsOn } from '../../src/game/player/kits/ringer.ts';
+import { fighters } from '../../src/game/spatial.ts';
+import { Transform } from '../../src/game/components.ts';
 
 /** The fight as it looks at the moment of choosing. Metres, shares and Flame. */
 export interface Moment {
@@ -72,11 +78,30 @@ const bidder: Kit = {
 };
 
 export const KITS: Readonly<Record<string, Kit>> = { bidder, mourner };
+/** Hums on everybody that a Peal would reach. */
+function humming(g: Game): number {
+  const n = fighters.near(Transform.x[g.player]!, Transform.z[g.player]!, PEAL.radius);
+  let all = 0;
+  for (let i = 0; i < n; i++) all += humsOn(g, fighters.found[i]!);
+  return all;
+}
+const ringer: Kit = {
+  name: 'ringer', reach: TOLL.start + 0.3, keep: 0, near: 2.8, wide: PEAL.radius, step: BACKSTROKE.length, shot: 5,
+  uses: [
+    { skill: SkillId.NineTailors, button: Button.R, great: true, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && (m.wide >= 5 || (m.boss && m.d < 3 && m.flame > 55)) },
+    { skill: SkillId.Peal, button: Button.Second, always: true, when: (m) => (humsOn(m.g, m.foe) >= 3 && m.d < 4) || humming(m.g) >= 6 },
+    { skill: SkillId.Muffle, button: Button.W, when: (m) => m.spare > m.cost && (m.near >= 3 || (m.boss && m.d < 3)) },
+    { skill: SkillId.PassingBell, button: Button.Q, when: (m) => m.spare > m.cost && (m.near >= 2 || (m.boss && m.d < 3)) },
+    { skill: SkillId.Sally, button: Button.E, when: (m) => m.spare > m.cost && m.d > 2.5 && m.d < SALLY.length && (m.wide >= 2 || m.d > 4) },
+  ],
+};
+
+export const KITS: Readonly<Record<string, Kit>> = { mourner, ringer };
 export function kitOf(name: string): Kit {
   const kit = KITS[name];
   if (!kit) throw new Error(`no kit for "${name}" in test/bot/kits.ts. There is: ${Object.keys(KITS).join(', ')}`);
   return kit;
 }
 
-/** Begins the game as this class. The game has only the Mourner so far: when it can begin as another, this is the one place to say how. */
-export function startAs(_g: Game, name: string) { kitOf(name); }
+/** ClassId of a kit. */
+export const classOf = (name: string) => (CLASS_KEYS as readonly string[]).indexOf(kitOf(name).name);

@@ -49,6 +49,8 @@ export interface Kit {
   run?(g: Game, skill: number, held: boolean, dt: number): boolean;
   /** Share of her speed at which she walks on through an action, 0 to stand. */
   walks?(skill: number): number;
+  /** She carries herself in another way for a while: plays her own clip for standing and walking at `v` m/s, and says so. False: the usual ones. */
+  gait?(g: Game, v: number): boolean;
   /** Seconds after which another skill may cut a running one short. Infinity: only the step can. */
   shortest?(skill: number): number;
   /** An action ends, landed or not. */

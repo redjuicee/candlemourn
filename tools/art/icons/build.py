@@ -24,6 +24,7 @@ import lib
 import marks
 import skills
 import wearables  # adds the hoods, gloves, boots and brooches to keepsakes.ICONS
+import ringer  # adds the Ringer's to both
 
 # The other classes, each in a file of its own.
 CLASSES = [bidder]

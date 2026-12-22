@@ -284,6 +284,7 @@ function walk(g: Game, dt: number) {
   }
   walkTo(g, dt, 1);
   const vx = Motion.vx[e]!, vz = Motion.vz[e]!, v = Math.sqrt(vx * vx + vz * vz);
+  if (kit.gait?.(g, v)) return;
   if (v < 0.1) stand(e);
   else play(e, v < 2.6 ? Clip.walk : Clip.run, v < 2.6 ? v / 1.6 : v / kit.speed, 0.1, true);
 }
