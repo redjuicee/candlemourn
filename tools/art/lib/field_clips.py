@@ -336,7 +336,7 @@ def harvey(rig):
         return ks
     AR, AL = V(-.56, 1.30, .22), V(.56, 1.30, .20)
     slump = {'hips@': (0, -.86, -.12), 'hips': (14, 0, 2), 'spine': (18, 0, 2), 'chest': (18, 3, 3), 'neck': (8, 0, 0), 'head': (18, 6, 6), 'jaw': (3, 0, 0), 'gripR': (-.42, .40, .62), 'handL>': (.42, .42, .54), 'handR^': (-1, .4, -.3), 'handL^': (1, .4, -.3), 'footL%': (.02, .06, -.46, 76, 4), 'footR%': (-.02, .06, -.50, 76, -4)}
-    slack = [(0, {'slip': staff['slip'], 'free': 0, 'lie': G0}), (.29, {'slip': staff['slip'], 'free': 0, 'lie': G0})]
+    slack = [(.29, {'slip': staff['slip'], 'free': 0, 'lie': G0})]
     def down_slip(ks):    # `lie` is where his fist would be on it: let go of, it keeps where it was
         for t, k in ks: s = (t - ks[0][0]) / (ks[-1][0] - ks[0][0]); e = s * s * (3 - 2 * s); k['lie'] = k['lie'] + k['shaft'] * staff['slip'] * (1 - e)
         return ks
