@@ -7,7 +7,7 @@ import { Characters } from './engine/characters.ts';
 import { CrowdLight } from './engine/crowdlight.ts';
 import { DynamicResolution } from './engine/drs.ts';
 import { Dungeon } from './engine/dungeon.ts';
-import { fetchAhead, haveFiles } from './engine/files.ts';
+import { fetchAhead, prepareAhead } from './engine/files.ts';
 import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
 import { LANTERN_AT_HOME, Mood } from './engine/mood.ts';
@@ -127,7 +127,7 @@ async function boot() {
   shell.lootItem = (i) => g.ps.floorItems[i];
   g.commands.restart = g.commands.nextNight = () => location.reload();
   const keeper = keeps ? new Keeper(g) : null;
-  haveFiles(area);
+  prepareAhead(area);
   /** Where the next night may be: what hangs on her nail, or the next stair once this candle is out. Its files come while she reads. */
   let ahead = area;
   const lookAhead = () => {

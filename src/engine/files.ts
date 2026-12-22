@@ -13,16 +13,14 @@ export const filesFor = (area: number): string[] => [
   ...TEX.map((t) => `tex/${t}.ktx2`), ...(ownTextures(area) ? TEX.map((t) => `tex/${ownTextures(area)!}${t}.ktx2`) : []),
 ];
 
-const asked = new Set<string>(); // what this page has, or is getting
-/** Tonight's own, so that they are not asked for again. */
-export function haveFiles(area: number) { for (const f of filesFor(area)) asked.add(f); }
+/** For each place what it needs and tonight does not have, as lines for the page's head: made while loading, put there when it is known where she goes next. */
+let later: HTMLLinkElement[][] = [];
+export function prepareAhead(tonight: number) {
+  const here = new Set(filesFor(tonight));
+  later = AREA_KEYS.map((_, area) => filesFor(area).filter((f) => !here.has(f)).map((f) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'fetch'; l.crossOrigin = ''; l.href = `./assets/${f}`; return l; }));
+}
 /** Lets the browser fetch another place's files when it has nothing better to do, for the night after this one. It keeps them itself: none of it stays in the page. */
 export function fetchAhead(area: number) {
-  for (const f of filesFor(area)) {
-    if (asked.has(f)) continue;
-    asked.add(f);
-    const l = document.createElement('link');
-    l.rel = 'prefetch'; l.as = 'fetch'; l.crossOrigin = ''; l.href = `./assets/${f}`;
-    document.head.append(l);
-  }
+  const list = later[area];
+  if (list) for (let i = 0; i < list.length; i++) if (!list[i]!.isConnected) document.head.appendChild(list[i]!);
 }
