@@ -51,5 +51,13 @@
   {"file": "src/ui/world.ts", "fn": "widthOf", "why": "each name once, then kept"},
   {"file": "src/ui/world.ts", "code": "g.world.query(Loot, Transform)", "why": "only when a new game brings a new world"},
   {"file": "src/engine/input.ts", "code": "g.world.query(Fighter, Model)", "why": "once, on the first frame"},
-  {"file": "src/engine/input.ts", "code": "g.world.query(Loot, Transform)", "why": "once, on the first frame"}
+  {"file": "src/engine/input.ts", "code": "g.world.query(Loot, Transform)", "why": "once, on the first frame"},
+  {"file": "src/ui/look/look.ts", "fn": "button", "why": "a button of the last page, made once at the end of a run"},
+  {"file": "src/ui/say.ts", "fn": "NIGHT_NAME", "why": "one line of the last page, once at the end of a run"},
+  {"file": "src/ui/map.ts", "fn": "lettering", "why": "the name of a place on the large map, once each, then kept"},
+  {"file": "src/ui/map.ts", "fn": "make", "why": "canvases: when a level is loaded, the window changes size, or a name is lettered"},
+  {"file": "src/ui/map.ts", "code": "this.join(x0 - 4, z0 - 4, x1 + 5, z1 + 5)", "why": "the map's own join: draws a corner of the picture and allocates nothing"},
+  {"file": "src/ui/map.ts", "code": "this.join(0, 0, d.w, d.h)", "why": "the map's own join: draws the picture and allocates nothing"},
+  {"file": "src/ui/map.ts", "code": "g.world.query(Brain, Transform)", "why": "only when a new game brings a new world"},
+  {"file": "src/ui/map.ts", "code": "g.world.query(Loot, Transform)", "why": "only when a new game brings a new world"}
 ]

@@ -2,7 +2,41 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`, all the same day. Nothing here says anything about 60 fps: no graphics card has run this code yet.
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`, all the same day. Nothing here says anything about 60 fps: no graphics card has run this code yet.
+
+## Pass 5: the Late House, main at `6ae2b04`
+
+"Run" = reproduced on that commit. "Read" = from the code only.
+
+**In short:** the shop rules and saves are solid inside the game. What can lose a player's progress is around them: two tabs, a save that can't be read, and quick presses.
+
+### A. To fix, worst first
+
+1. **Closing an old tab writes over newer progress.** `engine/keep.ts` saves on `pagehide` and when the tab is hidden, whatever is in storage by then. Run in a browser: tab A has 100 pennies, tab B plays on to night 3 and 5,000 pennies, A is closed, and the save is night 1 with 100 pennies. Fix, tried, B's progress stays: in the `Keeper` constructor call `this.now()` once, and `addEventListener('storage', (e) => { if (e.key === SAVE_KEY) leaving = true; })`, so the tab opened last is the only one that writes. `leaving` also makes `nextNight` do nothing, so the old tab should pause and say why.
+2. **A save that can't be read is replaced within seconds, with no copy.** Text cut short gives a new game, and its first write replaces everything (run). A save from a newer version is read as version 1 and written back without its new parts (run with `v: 2`), which happens when a browser still has an older page cached. Before the first write, if there was text that `readSave` refused or whose `v` is higher, copy it to `candlemourn.save.old`. With a higher `v`, don't write at all, and say so.
+3. **A quick second press buys, strengthens or sells once more.** Run: buy pressed twice 130 ms apart took two different things for 240 pennies instead of 90, because the shelf closes up; they sell back for a tenth. Two presses at Maud's pot took two steps for 234. Sold things can be bought back, those two can't be undone. Pass the item along, `buy(npc, index, item)`, and refuse when the list holds another one there. That settles buy and sell. For the pot, let the page ignore presses for 300 ms after one that worked.
+4. **The house shows from the abbey.** The gap is 14 m on some seeds: under 20 m in 29 of 120. On seed 22 the lit room hangs in the dark beside the wall at the usual zoom, from 27 of 225 places near it; on seed 18 the abbey shows from inside (run, with a picture). The sheet has no room for 30 m on every seed, so don't draw it: in `dungeon.ts`, skip the pieces and lights of the house while `!g.home.inside && g.home.passing === 0`, and the abbey's while inside. The people in `characters.ts` too.
+5. **A 30 Hz or 50 Hz screen is still taken for a slow card** (`main.ts`, the `T_DROWN` rule; same as last time).
+6. **Garbage sits right at its limit.** `bench/run.mjs` on high: 17.9 KB a frame against 16, so it fails; fully warmed up I get 14.8. The round map is 2.7 KB of that (12.1 without it). Its `draw` and `put` in `ui/map.ts` hand fractions to functions, and each becomes an object. Write them into one `Float32Array`, as `burn` in the effects does, or draw the map 15 times a second.
+7. **A save that can't be written says nothing** (`write` in `keep.ts`; private window, full storage). Say it once. Read.
+8. Still open from last time: living enemies can lose their place when 50 or more fall at once (`characters.ts`), and `bench/sweep.mjs` counts without shadows. With shadows it passes: worst 89 draws, 0.45 M triangles. It never visits the house either: 81 draws and 0.11 M there (run).
+
+### B. The two red tests
+
+- **Allocations:** all 10 places run only when a page opens, a level loads or she steps onto a new cell. Accepted by name on this branch, and the check is green.
+- **First fight** (`firstfight.test.ts`) fails every time on seed 1, not now and then: three of them stand round her for 2.2 s without a blow, the limit is 2.2. **Fights did not change:** over 400 seeds 24 pass the limit now and 30 did in round three; the median is 1.5 s in both. Eight seeds are too few for a limit that 6 in 100 break. Judge the share over 60 seeds, or decide that 2.2 s is too long and change the enemies.
+
+### C. Checked and holds
+
+- **Nothing is doubled or lost.** 48,000 steps of random requests to all four people, with deaths, fetching and wrong numbers mixed in, 23,000 of them carried out: no item in two places, no negative or broken money, no list over its limit.
+- **Broken saves:** 20,000 cut or scrambled texts, none throws, none gives a game that breaks. 30 full bags with strengthened and changed things come back the same.
+- **Writes during a fight:** at most one in 1.5 s, and kills alone cause none. About 0.1 ms for 60 items.
+- **Bundle:** falls, is saved at once, comes back at the first stair after a reload; what doesn't fit stays lying; a second death replaces it, as planned. "This night again" after dying therefore puts the bundle at her feet, and chests pay again. Both follow from the plan; tell balance if that isn't wanted.
+- **Door:** 125 trips there and back in the browser. Graphics memory, textures, shapes, lights and page elements stay the same.
+- **No hitches:** `bench/warm.mjs` passes with the house in it. First step into the house 1.3 ms, worst step while uncovering the whole map 4.5 ms of main thread.
+- **Heavy fight:** 86 draws, 0.75 M triangles, 53 MB, 61.5 enemies in the picture.
+- **Every seed has room** for the house and three doors: 9,996 tried.
+- The same cherished thing no longer comes again while she still has it. The abbey's number is not saved, and doesn't have to be, since the bundle goes to the first stair.
 
 ## Pass 4: round three, main at `f692d68`
 
