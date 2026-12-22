@@ -55,7 +55,8 @@ const title = openTitle();
 const progress = (share: number, text: string) => { title.progress(share, text); return new Promise<void>((r) => setTimeout(r, 0)); };
 
 async function boot() {
-  const still = url.has('still'), benching = url.has('bench'), quick = still || benching, bare = still && !benching;
+  // First, because a row of speed tests writes into `url` whose turn it is.
+  const plan = benchPlan(url), still = url.has('still'), benching = url.has('bench'), quick = still || benching, bare = still && !benching;
   /** The arena has no level to play: a room and a crowd of 60 that never runs out. */
   const arena = url.get('scene') === 'arena' || (benching && !url.has('scene'));
   // A night is kept only when somebody plays it: not for pictures, not for the speed test, not in the arena.
@@ -69,7 +70,6 @@ async function boot() {
   // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall.
   const hall = benching && area > 0 && !url.has('scene');
   const lights = new LightGrid();
-  const plan = benchPlan(url);
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
   const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), seed, area);
   laying.catch(() => {});
@@ -294,10 +294,10 @@ async function boot() {
 
   /** Whether the sound really runs. A browser may keep it asleep until somebody presses something. */
   const sounding = () => audioParts.stage?.mixer.ctx.state === 'running';
-  const about = (adapter: string, hz: number) => ({ sound: sounding(), tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
+  const about = (adapter: string, hz: number) => ({ place: AREA_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer,
+    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer,
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);

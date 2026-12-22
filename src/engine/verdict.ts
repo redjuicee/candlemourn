@@ -15,6 +15,8 @@ export interface Raw {
   enemies: ArrayLike<number>; seen?: ArrayLike<number>;
   frames: number;
   tier: string; adapter: string; backend: string; software: boolean;
+  /** Where the fight was and who fought it. */
+  place?: string; who?: string;
   /** Canvas size in real pixels, and the internal size at a render scale of 100%. */
   width: number; height: number; inW: number; inH: number;
   /** Screen refresh rate measured with nothing being drawn, 0 when unknown. */
@@ -27,10 +29,12 @@ export interface Raw {
 }
 export interface Row { p50: number; p95: number; p99: number; max: number; avg: number }
 export interface Summary {
-  tier: string; adapter: string; backend: string; software: boolean; size: string; internal: string; scale: { min: number; mean: number; max: number }; hz: number;
+  place: string; who: string; tier: string; adapter: string; backend: string; software: boolean; size: string; internal: string; scale: { min: number; mean: number; max: number }; hz: number;
   frames: number; seconds: number; interval: Row; cpu: Row; gpu: Row | null;
   /** Share of frames whose work (the longer of CPU and GPU) fits in 16.7 ms, and of intervals that kept 60 fps. */
   workShare: number; onTime: number; over33: number;
+  /** Sixtieths of a second that passed without a new picture, and the longest frame: how far into the test it came and what the game's own work in it was. */
+  dropped: number; longest: { ms: number; at: number; cpu: number };
   calls: number; triangles: number; memoryMB: number; enemies: number; seen: { min: number; mean: number }; characters: number; skills: number; skillKinds: number;
   verdict: 'pass' | 'fail' | 'invalid'; checks: Check[]; notes: string[];
 }
@@ -49,11 +53,15 @@ export function summarise(r: Raw): Summary {
   let known = gpu[0] ?? 0;
   const work = cpu.map((c, i) => { if (gpuAt[i]! >= 0) known = gpuAt[i]!; return Math.max(c, known); });
   const pct = (x: number) => `${(Math.floor(x * 1000) / 10).toFixed(1)}%`, mb = r.memory / 1048576;
+  let long = 0, before = 0; for (let i = 1; i < ms.length; i++) if (ms[i]! > ms[long]!) long = i;
+  for (let i = 0; i < long; i++) before += ms[i]!;
   const s: Summary = {
-    tier: r.tier, adapter: r.adapter, backend: r.backend, software: r.software, size: `${r.width}x${r.height}`, internal: `${r.inW}x${r.inH}`, hz: r.hz,
+    place: r.place ?? 'abbey', who: r.who ?? 'mourner', tier: r.tier, adapter: r.adapter, backend: r.backend, software: r.software, size: `${r.width}x${r.height}`, internal: `${r.inW}x${r.inH}`, hz: r.hz,
     scale: { min: scale.length ? Math.min(...scale) : NaN, mean: row(scale).avg, max: scale.length ? Math.max(...scale) : NaN },
     frames: ms.length, seconds: ms.reduce((a, b) => a + b, 0) / 1000, interval: row(ms), cpu: row(cpu), gpu: gpu.length >= 30 ? row(gpu) : null,
     workShare: share(work, (x) => x < CONTRACT.frameMs), onTime: share(ms, (x) => x < ON_TIME_MS), over33: ms.filter((x) => x > CONTRACT.worstMs).length,
+    // The interval that ends with a frame was spent on the one before it.
+    dropped: ms.reduce((n, x) => n + Math.max(0, Math.round(x * 0.06) - 1), 0), longest: { ms: ms[long] ?? NaN, at: before / 1000, cpu: r.cpu[long] ?? NaN },
     calls: r.calls, triangles: r.triangles, memoryMB: mb, enemies: row(cut(r.enemies)).avg, seen: { min: r.seen && ms.length ? Math.min(...cut(r.seen)) : NaN, mean: r.seen ? row(cut(r.seen)).avg : NaN }, characters: r.characters, skills: r.skills, skillKinds: r.skillKinds,
     verdict: 'invalid', checks: [], notes: [],
   };
@@ -106,6 +114,7 @@ export function report(s: Summary): string {
   const bad = s.checks.filter((c) => !c.ok);
   return [
     `Candlemourn heavy fight, ${s.tier} tier: ${title(s)}`,
+    oneLine(s),
     ...bad.map((c) => `Missed: ${c.name}, ${c.value} (limit ${c.limit})`),
     ...s.notes,
     '',
@@ -118,6 +127,28 @@ export function report(s: Summary): string {
     `${'drawn'.padEnd(16)}${s.calls} draw calls, ${(s.triangles / 1e6).toFixed(2)} M triangles, ${f(s.memoryMB, 0)} MB GPU memory`,
     `${'fight'.padEnd(16)}${f(s.enemies, 0)} enemies alive on average, ${f(s.seen.mean, 0)} of them in the picture (${f(s.seen.min, 0)} at the fewest), ${s.skills} skills of ${s.skillKinds} kinds in ${f(s.seconds, 0)} s`,
   ].join('\n');
+}
+
+const mil = (x: number) => `${(x / 1e6).toFixed(2)} M`;
+/** A run in one line, for a chat or a notebook. */
+export const oneLine = (s: Summary) => `${s.place}, ${s.who}, ${s.tier}: average ${f(s.interval.avg)}, 95% ${f(s.interval.p95)}, 99% ${f(s.interval.p99)}, longest ${f(s.longest.ms)} ms (${f(s.longest.at)} s in, ${f(s.longest.cpu)} ms of it the game's), ${s.dropped} of ${Math.round(s.seconds * 60)} dropped, scale ${pc(s.scale.mean)} (lowest ${pc(s.scale.min)}), ${s.calls} draws, ${mil(s.triangles)} triangles${s.software ? ', NO GRAPHICS CARD: the times mean nothing' : ''}`;
+
+/** Every place and class: a line each. A star marks a run that says nothing, and why stands below. */
+export function grid(all: Summary[], of = all.length): string {
+  const cols: [string, number, (s: Summary) => string][] = [
+    ['place', -7, (s) => s.place], ['class', -9, (s) => s.who], ['average', 8, (s) => f(s.interval.avg)], ['95%', 7, (s) => f(s.interval.p95)], ['99%', 7, (s) => f(s.interval.p99)], ['longest', 9, (s) => f(s.longest.ms)], ['at s', 6, (s) => f(s.longest.at)], ['its CPU', 9, (s) => f(s.longest.cpu)],
+    ['dropped', 9, (s) => String(s.dropped)], ['CPU 95%', 9, (s) => f(s.cpu.p95)], ['GPU 95%', 9, (s) => (s.gpu ? f(s.gpu.p95) : 'n/a')], ['scale', 7, (s) => pc(s.scale.mean)], ['lowest', 8, (s) => pc(s.scale.min)], ['draws', 7, (s) => String(s.calls)], ['triangles', 11, (s) => mil(s.triangles)], ['MB', 5, (s) => f(s.memoryMB, 0)], ['seen', 6, (s) => f(s.seen.mean, 0)],
+    ['', -2, (s) => (s.verdict === 'invalid' ? ' *' : s.verdict === 'fail' ? ' !' : '')],
+  ];
+  const cell = (t: string, w: number) => (w < 0 ? t.padEnd(-w + 1) : t.padStart(w)), one = all[0]!, why = new Map<string, string[]>();
+  const note = (what: string, s: Summary) => { const l = why.get(what); if (l) l.push(`${s.place} ${s.who}`); else why.set(what, [`${s.place} ${s.who}`]); };
+  for (const s of all) { for (const c of s.checks) if (!c.ok) note(`! ${c.name}: the limit is ${c.limit}`, s); for (const n of s.notes) note(`${s.verdict === 'invalid' ? '* ' : ''}${n}`, s); }
+  return [
+    `Candlemourn heavy fight, every place and class, ${one.tier} tier${all.length < of ? `: ${all.length} of ${of}, stopped early` : ''}`,
+    `${one.adapter} (${one.backend}), ${one.hz ? `${f(one.hz, 0)} Hz` : 'unknown refresh rate'}, window ${one.size}, inside ${one.internal}. Milliseconds between frames; dropped counts sixtieths of a second without a new picture.`, '',
+    cols.map(([n, w]) => cell(n, w)).join('').trimEnd(), ...all.map((s) => cols.map(([, w, g]) => cell(g(s), w)).join('').trimEnd()), '',
+    ...[...why].map(([n, who]) => (who.length === all.length ? n : `${n} (${who.join(', ')})`)),
+  ].join('\n').trimEnd();
 }
 
 /** Several tiers side by side. */
