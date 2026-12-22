@@ -107,7 +107,7 @@ export const PERCEPTION = {
 };
 
 /** Metres of floor on the screen from the player: towards the camera, away from it, and to either side. */
-export const VIEW = { near: 4.9, far: 9.6, side: 9.4 };
+export const VIEW = { near: 4.9, far: 9.6, side: 8.8 };
 
 /** A blow that does not stagger still stops a light body for this long. Not in the middle of its own blow, and not a Tollman. */
 export const FLINCH = 0.16;

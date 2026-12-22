@@ -1,10 +1,10 @@
 import { Brain, Fighter, Model, Motion, Transform } from '../components.ts';
-import { CHANDLER, ENEMIES, VIEW } from '../data/enemies.ts';
+import { CHANDLER, CROWD, ENEMIES, VIEW } from '../data/enemies.ts';
 import type { Game } from '../game.ts';
 import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
 import { ctx, enter, inView, Mind, S, takeToken } from './mind.ts';
-import { face, facePlayer, faceTravel, gait, halt, heading, move, towards, wayOut } from './move.ts';
+import { face, facePlayer, faceTravel, gait, halt, heading, steer, towards, wayOut, wish } from './move.ts';
 import { setPuddle, strike, unbind, type FireProjectile } from './strikes.ts';
 
 const spec = ENEMIES[ModelId.Chandler]!;
@@ -16,8 +16,8 @@ export function chandler(g: Game, e: number, fire: FireProjectile) {
   if (Brain.state[e] === S.Flee) return flee(g, e);
   const seen = inView(e);
   if (!Mind.direct[e] && !Mind.sees[e] || d > CHANDLER.max || (!seen && d > CHANDLER.fleeAt)) {
-    towards(g, e, ctx.px, ctx.pz);
-    move(g, e, heading.x, heading.z, spec.run * 0.6, 10);
+    towards(g, e, 0);
+    wish[0] = heading.x; wish[1] = heading.z; wish[2] = spec.run * 0.6; wish[3] = 10; wish[4] = CROWD.air; steer(g, e);
     faceTravel(e); gait(e);
     return;
   }
@@ -37,7 +37,7 @@ export function chandler(g: Game, e: number, fire: FireProjectile) {
   if (Motion.blocked[e] && ctx.time > Mind.turnAt[e]!) { Mind.side[e] = -Mind.side[e]!; Mind.turnAt[e] = ctx.time + 1; }
   const drift = Math.sin(ctx.time * 0.7 + Model.seed[e]! * 30) > 0.1 ? Mind.side[e]! * 0.7 : 0;
   const mx = rx * inOut + rz * drift, mz = rz * inOut - rx * drift, l = Math.sqrt(mx * mx + mz * mz);
-  move(g, e, l > 0.01 ? mx / l : 0, l > 0.01 ? mz / l : 0, l > 0.01 ? spec.walk * (inOut > 0 ? 1.4 : 1) : 0, 7);
+  wish[0] = l > 0.01 ? mx / l : 0; wish[1] = l > 0.01 ? mz / l : 0; wish[2] = l > 0.01 ? spec.walk * (inOut > 0 ? 1.4 : 1) : 0; wish[3] = 7; wish[4] = CROWD.air; steer(g, e);
   facePlayer(e); gait(e);
 }
 
@@ -86,7 +86,7 @@ function flee(g: Game, e: number) {
     else Brain.timer[e] = 0;
   }
   if (over || Brain.timer[e]! <= 0) { Brain.cd2[e] = ctx.time + CHANDLER.fleeRest; Brain.cd0[e] = Math.min(Brain.cd0[e]!, ctx.time + 0.4); enter(e, S.Hunt); return; }
-  move(g, e, Math.sin(Mind.heading[e]!), Math.cos(Mind.heading[e]!), spec.run, 16, 0.4);
+  wish[0] = Math.sin(Mind.heading[e]!); wish[1] = Math.cos(Mind.heading[e]!); wish[2] = spec.run; wish[3] = 16; wish[4] = 0.4; steer(g, e);
   faceTravel(e, 1.4); gait(e);
 }
 

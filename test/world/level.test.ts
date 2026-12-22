@@ -10,7 +10,7 @@ import { Simulation } from '../../src/game/run.ts';
 import { newGame } from '../../src/game/state.ts';
 import { createLevelSystem } from '../../src/game/systems/level.ts';
 import { movementSystem } from '../../src/game/systems/movement.ts';
-import { FINISHED } from '../../src/game/text.ts';
+import { FINISHED, related } from '../../src/game/text.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import type { DungeonData } from '../../src/world/types.ts';
@@ -128,6 +128,7 @@ test('names: the first kill, then now and then, never twice, and of the right ki
   for (const e of r.bodies) { if (g.world.has(e, Corpse)) continue; damage(g, e, g.player, 1000, 0, 0, 1, 0); kills++; wait(r, 0.5); if (kills === 1) assert.equal(g.level.finished.length, 1); }
   assert.equal(g.level.kills, kills); assert.ok(kills > 60);
   assert.equal(new Set(g.level.finished).size, g.level.finished.length);
+  for (let i = 1; i < g.level.finished.length; i++) assert.ok(!related(g.level.finished[i - 1]!, g.level.finished[i]!), 'family straight after one another');
   assert.ok(g.level.finished.length > kills / 14 && g.level.finished.length < kills / 3, `${g.level.finished.length} of ${kills}`);
   assert.ok(g.level.finished.some((i) => FINISHED[i]!.kind !== 'tallowed'));
 });

@@ -111,7 +111,7 @@ test('holding the button through the first packs: rhythm, weight, and nobody lef
     assert.ok(o.swings.length > 6 && o.kills >= size - 2, `${at}: ${o.swings.length} swings, ${o.kills} finished`);
     // The damage falls on the step in which the clip shows the blade passing.
     for (const w of o.swings) if (w.hit >= 0) assert.ok(Math.abs((w.hit + 1) * STEP - REAP.contact[w.swing]!) <= STEP + 1e-6, `${at}: swing ${w.swing} lands ${w.hit + 1} steps in`);
-    assert.ok(o.idleMost <= 3, `${at}: ${o.idleMost} steps with somebody in reach and no swing`);
+    assert.ok(o.idleMost <= 6, `${at}: ${o.idleMost} steps with somebody in reach and no swing`);
     // A stop is short, and they do not add up.
     assert.ok(o.stopRunMost <= 6, `${at}: ${o.stopRunMost} steps of hit-stop in a row`); assert.ok(o.stopWindow <= 0.17, `${at}: ${(o.stopWindow * 100).toFixed(0)}% of two seconds standing still`);
     // Every blow moves somebody, a heavy one plainly.

@@ -91,7 +91,8 @@ export function stepStrikes(g: Game, addZone: AddZone) {
     }
     if (g.time < at[i]!) continue;
     live[i] = 0;
-    g.events.emit(Ev.Impact, by, -1, skill[i], x[i], 0, z[i], r[i]);
+    const k = g.events.emit(Ev.Impact, by, shape[i], skill[i], x[i], 0, z[i], r[i]);
+    g.events.dx[k] = dx[i]!; g.events.dz[k] = dz[i]!;
     if (life[i]! > 0) addZone(g, SkillId.WaxPuddle, Side.Dead, by, x[i]!, z[i]!, puddle[i]!, life[i]!, dps[i]!, 0, 0, 0);
     if (p < 0 || g.ps.dead) continue;
     const px = Transform.x[p]!, pz = Transform.z[p]!;

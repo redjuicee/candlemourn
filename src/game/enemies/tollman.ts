@@ -23,7 +23,8 @@ export function tollman(g: Game, e: number) {
   }
   if (Brain.state[e] === S.Attack) return striking(g, e);
 
-  const togo = towards(g, e, ctx.px, ctx.pz), near = Mind.direct[e] === 1 && d < TOLLMAN.standOff;
+  towards(g, e, 0);
+  const togo = heading.left, near = Mind.direct[e] === 1 && d < TOLLMAN.standOff;
   move(g, e, heading.x, heading.z, near ? 0 : Math.min(spec.run, 0.3 + (togo - TOLLMAN.standOff) * 2), 5, 0.35);
   if (d < 6 && Mind.direct[e]) facePlayer(e); else faceTravel(e);
   gait(e);
