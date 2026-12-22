@@ -4,33 +4,32 @@ import { UI } from '../game/text.ts';
 import { Flag, h } from './dom.ts';
 import { paper } from './paper.ts';
 import { changeSetting, onSetting, settings, type Settings } from './settings.ts';
+import { KEYS, LOOT_NAMES, LOOT_NAMES_NOTE, QUALITY_NOTE } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 
 type NumberKey = 'volMaster' | 'volSound' | 'volMusic' | 'volRoom' | 'volVoice' | 'shake';
-type SwitchKey = 'dynamicRes' | 'damageNumbers' | 'reducedFlashes' | 'frameGraph';
+type SwitchKey = 'dynamicRes' | 'damageNumbers' | 'lootNames' | 'reducedFlashes' | 'frameGraph';
 
-/** Pause, settings and the list of keys: one sheet of paper with a short list on it. */
+/** Pause (with the keys beside it) and settings: one sheet of paper each. */
 export class Menu {
   private readonly on: Flag; private readonly el: HTMLElement; private readonly pages: HTMLElement[] = [];
   private page = 0; private g: Game | null = null;
   open = false;
 
   constructor(root: HTMLElement) {
-    const front = h('div', 'page front', h('h2', '', 'Candlemourn'), h('p', 'under', UI.paused),
-      this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.item(UI.controls, () => this.show(2)), this.again());
+    const front = h('div', 'page front',
+      h('section', '', h('h2', '', 'Candlemourn'), h('p', 'under', UI.paused), this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.again()),
+      h('section', 'keys', h('h3', '', UI.controls), h('ul', 'keylist', ...KEYS.map(([key, what]) => h('li', '', h('b', '', key), h('span', '', what))))));
     const set = h('div', 'page settings', h('h2', '', UI.settings),
       this.slider(UI.volume, 'volMaster'), this.slider(UI.effects, 'volSound'), this.slider(UI.music, 'volMusic'), this.slider(UI.room, 'volRoom'), this.slider(UI.voices, 'volVoice'),
       h('hr'),
-      this.choice(UI.quality, 'quality', [['auto', UI.qualityAuto], ['low', UI.qualityLow], ['medium', UI.qualityMedium], ['high', UI.qualityHigh]], UI.qualityNote),
+      this.choice(UI.quality, 'quality', [['auto', UI.qualityAuto], ['low', UI.qualityLow], ['medium', UI.qualityMedium], ['high', UI.qualityHigh]], QUALITY_NOTE),
       this.toggleRow(UI.scaling, 'dynamicRes', UI.scalingNote),
       h('hr'),
-      this.toggleRow(UI.damageNumbers, 'damageNumbers'), this.slider(UI.shake, 'shake'), this.toggleRow(UI.lessFlash, 'reducedFlashes'),
+      this.toggleRow(UI.damageNumbers, 'damageNumbers'), this.toggleRow(LOOT_NAMES, 'lootNames', LOOT_NAMES_NOTE), this.slider(UI.shake, 'shake'), this.toggleRow(UI.lessFlash, 'reducedFlashes'),
       this.choice(UI.textSize, 'textSize', [[0.9, 'A'], [1, 'A'], [1.15, 'A'], [1.3, 'A']]), this.toggleRow(UI.frameGraph, 'frameGraph'),
       this.item(UI.back, () => this.show(0)));
-    const keys = h('div', 'page front', h('h2', '', UI.controls), h('ul', 'keylist', ...[UI.keyWalk, UI.keyStand, UI.keySkills, UI.keyDodge, UI.keyHeal, UI.keyLoot, UI.keyKeepsakes, UI.keyPause].map((t) => {
-      const i = t.indexOf(':'); return h('li', '', h('b', '', t.slice(0, i)), h('span', '', t.slice(i + 1).trim()));
-    })), this.item(UI.back, () => this.show(0)));
-    this.pages = [front, set, keys];
+    this.pages = [front, set];
     for (const p of this.pages) paper(p);
     this.el = h('div', 'menu', ...this.pages);
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', UI.settings); this.el.inert = true;

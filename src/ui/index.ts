@@ -14,12 +14,13 @@ import { Ev, HitFlag, type EventReader } from '../core/events.ts';
 import { Health, Loot, Model, Transform } from '../game/components.ts';
 import { ModelId, Rarity, SkillId, UiSound } from '../game/ids.ts';
 import { UI } from '../game/text.ts';
+import { loadPictures } from './atlas.ts';
 import { measure } from './dom.ts';
 import { BossBar, Hud } from './hud.ts';
 import { Menu } from './menu.ts';
 import { Keepsakes } from './panel.ts';
 import { Death, Ending, Naming, Title } from './scenes.ts';
-import { onSetting, settings } from './settings.ts';
+import { changeSetting, onSetting, settings } from './settings.ts';
 import { shell } from './shell.ts';
 import { Hints, Learning, NameFeed, Notices, Speech, memoryNotice, opening, placeNotice } from './words.ts';
 import { WorldLayer, itemOnFloor } from './world.ts';
@@ -38,9 +39,13 @@ class Interface implements Presenter {
   private readonly learning = new Learning();
   private place = ''; private began = false; private made = false; private chrism = -1; private root!: HTMLElement;
 
-  init(v: View, g: Game) {
+  /** The pictures are loaded and decoded here, so call it behind the loading bar and wait for it. */
+  init(_v: View, g: Game): void | Promise<void> {
     this.g = g; this.events = g.events.reader();
     if (this.made) { this.clear(); return; }
+    return loadPictures().then(() => { if (!this.made) this.build(this.g); });
+  }
+  private build(g: Game) {
     this.made = true;
     const root = (this.root = document.getElementById('ui')!), get = () => this.g;
     measure(settings.textSize);
@@ -53,19 +58,21 @@ class Interface implements Presenter {
     window.addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => measure(settings.textSize), 120) as unknown as number; });
     onSetting((k) => { if (k === 'textSize') measure(settings.textSize); if (k === 'reducedFlashes') root.classList.toggle('calm', settings.reducedFlashes); });
     window.addEventListener('keydown', (e) => this.key(e));
-    window.addEventListener('keyup', (e) => { if (e.key === 'Alt') { shell.showLoot = false; e.preventDefault(); } });
-    window.addEventListener('blur', () => { shell.showLoot = false; if (this.began && this.g.level.state === 'playing' && !this.g.ps.dead) this.menu.toggle(true, this.g); });
-    void v;
+    // Looking away stops the night: another window, another tab, or leaving full screen with Esc.
+    const away = () => { if (this.began && this.g.level.state === 'playing' && !this.g.ps.dead) this.menu.toggle(true, this.g); };
+    window.addEventListener('blur', away);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) away(); });
   }
 
   private key(e: KeyboardEvent) {
-    if (e.key === 'Alt') { shell.showLoot = true; e.preventDefault(); return; }
-    if (!this.began || e.ctrlKey || e.metaKey) return;
+    if (!this.began || e.ctrlKey || e.metaKey || e.altKey) return;
     if (this.ending.open) return;
     if (this.naming.key(e) || (this.death.open && !this.menu.open && e.code !== 'Escape' && this.death.key(e))) return;
     if (e.code === 'Escape') { e.preventDefault(); if (e.repeat) return; if (this.menu.open) this.menu.back(); else if (this.panel.open) this.panel.toggle(this.g, false); else this.menu.toggle(true, this.g); return; }
     if (this.menu.key(e)) return;
-    if ((e.code === 'Tab' || e.code === 'KeyC') && !e.repeat) { e.preventDefault(); this.panel.toggle(this.g); return; }
+    if ((e.code === 'KeyI' || e.code === 'Tab' || e.code === 'KeyC') && !e.repeat) { e.preventDefault(); this.panel.toggle(this.g); if (this.panel.open) this.hints.done('panel'); return; }
+    if (e.code === 'KeyG' && !e.repeat) { changeSetting('lootNames', !settings.lootNames); return; }
     if (e.code === 'Tab') { e.preventDefault(); return; }
     this.panel.key(e);
   }
@@ -81,6 +88,7 @@ class Interface implements Presenter {
   reset(v: View, g: Game) { this.init(v, g); }
 
   frame(v: View, g: Game, _alpha: number, dt: number) {
+    if (!this.made) return;
     // A new game, or the same one started again.
     if (this.g !== g || g.time < this.lastTime - 0.5) this.init(v, g);
     this.lastTime = g.time;
@@ -109,7 +117,7 @@ class Interface implements Presenter {
     if (this.chrism >= 0 && g.ps.chrism > this.chrism && lv.place === 'ninth') this.notices.say('', UI.chrismFound, 'opening');
     this.chrism = g.ps.chrism;
   }
-  private scene = false; private lampClock = 1; private fullAt = 0; private lastTime = 0;
+  private swings = 0; private scene = false; private lampClock = 1; private fullAt = 0; private lastTime = 0;
 
   private event(g: Game, type: number, i: number) {
     const e = g.events, c = e.c[i]!, a = e.a[i]!;
@@ -120,16 +128,16 @@ class Interface implements Presenter {
         break;
       case Ev.Heal: this.world.heal(e.x[i]!, e.y[i]!, e.z[i]!, e.v[i]!); break;
       case Ev.Denied: this.hud.denied(c); break;
-      case Ev.LevelUp: this.hud.levelled(); break;
+      case Ev.LevelUp: this.hud.levelled(); if (g.ps.unlocked[SkillId.Censer]) this.hints.want('censer'); break;
       case Ev.Cast:
         if (a !== g.player) break;
-        if (c === SkillId.Reap) { this.hints.done('reap'); this.hints.want('lance'); }
-        else if (c === SkillId.Lance) this.hints.done('lance'); else if (c === SkillId.Wickstep) this.hints.done('wickstep'); else if (c === SkillId.Chrism) this.hints.done('chrism');
+        if (c === SkillId.Reap) { this.hints.done('reap'); this.hints.want('lance'); if (++this.swings === 12) this.hints.want('stand'); }
+        else if (c === SkillId.Lance) this.hints.done('lance'); else if (c === SkillId.Wickstep) this.hints.done('wickstep'); else if (c === SkillId.Chrism) this.hints.done('chrism'); else if (c === SkillId.Censer) this.hints.done('censer');
         break;
       case Ev.Death: if (a !== g.player) this.hints.want('flame'); break;
       case Ev.Alert: this.hints.want('reap'); if (a >= 0 && Model.id[a] === ModelId.Wickhound) this.hints.want('hounds'); break;
       case Ev.LootDrop: this.hints.want('keepsake'); break;
-      case Ev.LootPickup: this.hints.done('keepsake'); if (c === Rarity.Cherished) this.cherished(g, a); break;
+      case Ev.LootPickup: this.hints.done('keepsake'); this.hints.want('panel'); if (c === Rarity.Cherished) this.cherished(g, a); break;
       case Ev.BrazierLit: {
         // 0 to 2 are the vigil lamps; the arena's come after them.
         const l = g.level.boss > 0 && g.level.bossPhase > 0 ? undefined : g.level.lamps[c];

@@ -4,7 +4,7 @@
  *   /src/ui/sandbox.html?state=fight&hp=0.6&flame=0.4&level=3
  *
  * state: title, loading, start, fight, low, crowd, loot, boss, boss2, boss3, keepsakes, pause, settings,
- * controls, death, naming, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
+ * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, sound=1 (plays the real sounds after a click).
  */
 import { PerspectiveCamera } from 'three';
@@ -20,6 +20,7 @@ import { newGame } from '../game/state.ts';
 import { AFFIXES, CHERISHED, FINISHED, ITEMS, INSCRIPTIONS, OSMER, UI, dealFinished, keptName, type AffixId } from '../game/text.ts';
 import { audioParts, audioPresenter } from '../audio/index.ts';
 import { openTitle, uiParts, uiPresenter } from './index.ts';
+import type { HintId } from './say.ts';
 import { shell } from './shell.ts';
 
 const q = new URLSearchParams(location.search), state = q.get('state') ?? 'fight', n = (k: string, d: number) => (q.has(k) ? Number(q.get(k)) : d);
@@ -109,7 +110,6 @@ if (state === 'loot' || state === 'crowd' || q.has('loot')) for (let i = 0; i < 
   const e = g.world.spawn(); g.world.add(e, Transform); g.world.add(e, Loot);
   const a = rng.next() * 6.283, r = 1 + rng.next() * 6; floor.push(item(i % 7 === 0 ? 2 : i % 2)); Transform.x[e] = px + Math.cos(a) * r; Transform.z[e] = pz + Math.sin(a) * r; Loot.item[e] = i; Loot.rarity[e] = floor[i]!.rarity;
 }
-if (state === 'loot') { shell.showLoot = true; }
 const decks = dealFinished(() => rng.next());
 const names = [...decks.tallowed.slice(0, 24), ...decks.hound.slice(0, 5), ...decks.chandler.slice(0, 5), ...decks.tollman.slice(0, 3)];
 if (state === 'ending' || state === 'ledger' || state === 'bill') { lv.finished.push(...names); lv.lampsLit = 3; }
@@ -140,7 +140,7 @@ function act(t: number) {
     }
     if (state.startsWith('boss')) { g.input.hover = 0; ps.cooldown[SkillId.Snuff] = 2; if (SPEAK === undefined) uiParts.speech.line(state === 'boss3' ? OSMER.ask[1]! : state === 'boss2' ? OSMER.phase2[0]! : OSMER.enter[0]!); else events.emit(SPEAK as Ev, osmer, -1, state === 'boss3' ? 8 : 0); }
     if (state === 'keepsakes') { uiParts.panel.toggle(g, true); }
-    if (state === 'pause' || state === 'settings' || state === 'controls') { uiParts.menu.toggle(true, g); uiParts.menu.show(state === 'settings' ? 1 : state === 'controls' ? 2 : 0, true); }
+    if (state === 'pause' || state === 'settings') { uiParts.menu.toggle(true, g); uiParts.menu.show(state === 'settings' ? 1 : 0, true); }
     if (state === 'death') { ps.dead = true; Health.hp[g.player] = 0; }
     if (state.startsWith('naming')) { lv.state = 'naming'; }
     if (state === 'ending' || state === 'ledger' || state === 'bill') lv.state = 'ended';
@@ -150,7 +150,10 @@ function act(t: number) {
   }
   if (step === 1 && t > 0.6 && ++frames > 7) {
     step = 2;
-    if (state === 'naming-end') uiParts.naming.skip(60);
+    if (state === 'naming') uiParts.naming.skip(1.2, false);
+    if (state === 'naming-said') uiParts.naming.skip(0, true);
+    if (state === 'naming-end') uiParts.naming.skip(60, true);
+    if (q.has('hint')) uiParts.hints.want(q.get('hint') as HintId);
     if (state === 'ledger') uiParts.ending.skip(1);
     if (state === 'bill') uiParts.ending.skip(2);
   }
@@ -166,10 +169,10 @@ function frame(now: number) {
 }
 
 if (state === 'title' || state === 'start') {
-  title.progress(1, UI.ready); void title.ready().then(() => { void uiPresenter.init(fake, g); backdrop(); requestAnimationFrame(frame); }); setTimeout(() => { flags.ready = true; }, 2500);
+  title.progress(1, UI.ready); void title.ready().then(async () => { await uiPresenter.init(fake, g); backdrop(); requestAnimationFrame(frame); }); setTimeout(() => { flags.ready = true; }, 2500);
 } else if (state === 'loading') { title.progress(0.55, UI.loading); setTimeout(() => { flags.ready = true; }, 2000); } else {
   document.getElementById('loading')!.style.transition = 'none'; title.close();
-  void uiPresenter.init(fake, g);
+  await uiPresenter.init(fake, g);
   backdrop(); window.addEventListener('resize', backdrop); requestAnimationFrame(frame);
 }
 void FINISHED;

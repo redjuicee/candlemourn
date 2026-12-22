@@ -8,6 +8,7 @@ import { DEAD_NAMES, INSCRIPTIONS, UI, type Inscription } from '../game/text.ts'
 import { Flag, Mover, Scale, Txt, h, num, ready, replay, screen, svg } from './dom.ts';
 import { ICON } from './icons.ts';
 import { settings } from './settings.ts';
+import { setMark, slotMark } from './atlas.ts';
 import { shell } from './shell.ts';
 
 /** Items on the floor live in `ps.floorItems` once the combat side is in; before that, whoever set `shell.lootItem`. */
@@ -118,15 +119,16 @@ const LABELS = 12;
 const RARITY = ['plain', 'kept', 'cherished'] as const;
 class Label {
   readonly el: HTMLElement; readonly spot: Mover; private readonly name: Txt; private readonly better: Flag; private readonly on: Flag; readonly lit: Flag;
-  entity = -1; item: Item | null = null; width = 0; lift = 0; shown = 0; private rarity = -1;
+  entity = -1; item: Item | null = null; width = 0; lift = 0; shown = 0; private rarity = -1; private slot = -1; private readonly mark = slotMark();
   constructor(root: HTMLElement) {
     const name = h('span');
-    this.el = h('div', 'label', name, svg(ICON.up)); root.append(this.el);
+    this.el = h('div', 'label', h('div', 'tab', this.mark, name, svg(ICON.up))); root.append(this.el);
     this.spot = new Mover(this.el); this.name = new Txt(name); this.better = new Flag(this.el, 'better'); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'lit');
   }
   show(entity: number, item: Item | null, text: string, rarity: number, better: boolean, width: number) {
     this.entity = entity; this.item = item; this.width = width;
-    this.name.set(text); this.better.set(better); this.on.set(true);
+    this.name.set(text); if (item && item.slot !== this.slot) { this.slot = item.slot; setMark(this.mark, item.slot); }
+    this.better.set(better); this.on.set(true);
     if (this.rarity !== rarity) { if (this.rarity >= 0) this.el.classList.remove(RARITY[this.rarity]!); this.rarity = rarity; this.el.classList.add(RARITY[rarity]!); }
   }
   hide() { if (this.entity >= 0) { this.entity = -1; this.on.set(false); } }
@@ -140,7 +142,7 @@ function widthOf(s: string, bold: boolean) {
   if (w === undefined) {
     ruler ??= document.createElement('canvas').getContext('2d')!;
     ruler.font = `${bold ? '700 ' : ''}17px ${getComputedStyle(document.documentElement).getPropertyValue('--serif')}`;
-    widths.set(s, (w = ruler.measureText(s).width + 44));
+    widths.set(s, (w = ruler.measureText(s).width + 72));
   }
   return w;
 }
@@ -159,11 +161,11 @@ class LootLabels {
 
   private choose(g: Game) {
     if (this.world !== g.world) { this.world = g.world; this.query = g.world.query(Loot, Transform); }
-    const q = this.query, px = Transform.x[g.player] ?? 0, pz = Transform.z[g.player] ?? 0;
+    const q = this.query, px = Transform.x[g.player] ?? 0, pz = Transform.z[g.player] ?? 0, hover = g.input.hover ? g.world.deref(g.input.hover) : -1;
     this.count = 0; this.extra = 0;
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, d = Math.hypot(Transform.x[e]! - px, Transform.z[e]! - pz), r = Loot.rarity[e]!;
-      if (!(shell.showLoot ? d < 18 : r > 0 ? d < 13 : d < 5.5)) continue;
+      if (!(settings.lootNames ? d < 16 : r === 2 ? d < 13 : e === hover)) continue;
       // Keep the best twelve: rarer first, then nearer.
       const score = d - r * 6;
       if (this.count === LABELS && score >= this.dist[LABELS - 1]!) { this.extra++; continue; }
@@ -193,7 +195,7 @@ class LootLabels {
       if (e < 0 || !g.world.isAlive(e)) { l.hide(); continue; }
       p.at(Transform.x[e]!, 0.35, Transform.z[e]!);
       let y = p.y - 26 * screen.unit;
-      if (y > screen.h - 225 * screen.unit && Math.abs(p.x - screen.w / 2) < 520 * screen.unit) y = screen.h - 225 * screen.unit;
+      if (y > screen.h - 268 * screen.unit && Math.abs(p.x - screen.w / 2) < 520 * screen.unit) y = screen.h - 268 * screen.unit;
       const x = p.x, w = l.width * screen.unit * 0.5;
       // Stack upwards out of the way of every label already placed.
       for (let guard = 0, j = 0; j < i && guard < 60; j++, guard++) {

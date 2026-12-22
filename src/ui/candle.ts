@@ -2,8 +2,7 @@
  * The one real candle. Wax height is health, flame height is Flame.
  *
  * Everything expensive (shaded wax, melted rim, 24 frames of fire, the iron pan) is painted once
- * into sprites; a frame is five or six drawImage calls and nothing else. The same painter is used
- * for the candle in the play view, on the title page and at the end.
+ * into sprites; a frame is five or six drawImage calls and nothing else. 
  */
 import { clamp, saturate, smooth } from '../core/math.ts';
 

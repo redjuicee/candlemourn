@@ -119,7 +119,7 @@ class Sound implements Presenter {
       const wake = () => this.wake(), w = window;
       for (const e of ['pointerdown', 'keydown', 'touchend'] as const) w.addEventListener(e, wake, { capture: true, passive: true });
       document.addEventListener('visibilitychange', () => { if (this.ctx && this.touched) void (document.hidden ? this.ctx.suspend() : this.ctx.resume()); });
-      shell.sound = (c) => this.ui(c);
+      shell.sound = (c) => this.ui(c); shell.murmur = () => { const m = this.stage?.mixer; if (m) this.murmur(m, 1); };
       onSetting((k) => { if (k.startsWith('vol')) this.volumes(); });
     }
     return this.baked;
@@ -245,7 +245,7 @@ class Sound implements Presenter {
       case Ev.Heal: m.play(N.drink, 1); break;
       case Ev.LevelUp: m.play(N.levelUp, 1); m.duck(0.35, 1.8); break;
       // The braziers before the last door answer the lamp a moment later.
-      case Ev.BrazierLit: if (c >= 7) m.playAt(N.relit, x, z, 0.8, 1, m.ctx.currentTime + 1.2); else if (c > 2) m.playAt(N.relit, x, z); else { m.playAt(N.lampLit, x, z); m.duck(0.2, 3); this.heat = 0; } break;
+      case Ev.BrazierLit: if (c >= 7) m.playAt(N.relit, x, z, 0.8, 1, m.ctx.currentTime + 1.2); else if (c > 2) m.playAt(N.relit, x, z); else { m.playAt(N.lampLit, x, z); m.duck(0.25, 6.5); this.heat = 0; } break;
       case Ev.BrazierOut: m.playAt(N.lampOut, x, z); break;
       case Ev.GateOpen: m.playAt(N.gate, x, z, 1, 1, m.ctx.currentTime + 0.5); break;
       case Ev.ChestOpen: m.playAt(N.chest, x, z); break;
@@ -256,10 +256,12 @@ class Sound implements Presenter {
       case Ev.Denied: m.play(N.denied, 0.9, 1, 0, 18000, 0, Group.Ui); break;
       case Ev.Alert: m.playAt(NOTICE[a >= 0 ? Model.id[a]! : 0]!, x, z); this.heat = Math.min(1, this.heat + 0.06); break;
       default:
-        if (type === SPEAK) { if (c < ENDING_MOMENTS) m.play(N.murmur, 1, c === 7 || c === 8 ? 0.94 : 1, 0, 6000, 0, Group.Voice); }
+        if (type === SPEAK) { if (c < ENDING_MOMENTS) this.murmur(m, c === 7 || c === 8 ? 0.94 : 1); }
         else if (type === GATE_CLOSE) m.playAt(N.gate, x, z, 1, 1.25);
     }
   }
+  /** Osmer's voice under a line of his. The band steps back while it is being read. */
+  private murmur(m: Mixer, rate: number) { m.play(N.murmur, 1, rate, 0, 6000, 0, Group.Voice); m.duck(0.45, 2.6); }
   /** `lands`: seconds until the blow. */
   private cast(m: Mixer, skill: number, swing: number, x: number, z: number, lands: number) {
     const t = m.ctx.currentTime;

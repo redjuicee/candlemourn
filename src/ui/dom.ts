@@ -98,13 +98,15 @@ export function ready(el: Element, frames: Keyframe[], opts: KeyframeAnimationOp
 }
 export function replay(a: Animation, at = 0) { a.currentTime = at; a.play(); }
 
+/** Below this the smallest text would be under 14 pixels. */
+const SMALLEST = 0.875;
 /** Viewport size, kept without reading layout every frame. `unit` is one design pixel at 1080p. */
 export const screen = { w: innerWidth, h: innerHeight, unit: 1 };
 const resizers: (() => void)[] = [];
 export function onResize(fn: () => void) { resizers.push(fn); }
 export function measure(textSize: number) {
   screen.w = innerWidth; screen.h = innerHeight;
-  screen.unit = Math.min(2.4, Math.max(0.8, Math.min(screen.w / 1920, screen.h / 1080))) * textSize;
+  screen.unit = Math.max(SMALLEST, Math.min(2.4, Math.min(screen.w / 1920, screen.h / 1080)) * textSize);
   document.documentElement.style.fontSize = `${10 * screen.unit}px`;
   for (const f of resizers) f();
 }

@@ -9,6 +9,8 @@ export interface Settings {
   /** Let the game lower the render size to hold 60 fps. */
   dynamicRes: boolean;
   damageNumbers: boolean;
+  /** Names over everything on the floor; off, only the best things and what is under the pointer. */
+  lootNames: boolean;
   /** 0 to 1, multiplies camera shake. */
   shake: number;
   /** No white flashes, no pulsing edges, softer lightning-fast changes. */
@@ -20,7 +22,7 @@ export interface Settings {
 
 export const DEFAULTS: Readonly<Settings> = {
   volMaster: 0.8, volSound: 0.8, volMusic: 0.7, volRoom: 0.7, volVoice: 0.8,
-  quality: 'auto', dynamicRes: true, damageNumbers: true, shake: 1, reducedFlashes: false, textSize: 1, frameGraph: false,
+  quality: 'auto', dynamicRes: true, damageNumbers: true, lootNames: true, shake: 1, reducedFlashes: false, textSize: 1, frameGraph: false,
 };
 
 const KEY = 'candlemourn.settings.1';

@@ -1,7 +1,9 @@
 import type { Game } from '../game/game.ts';
 import { Health, Transform } from '../game/components.ts';
+import { Button } from '../game/game.ts';
+import { HINT, type HintId } from './say.ts';
 import { SkillId, type Place } from '../game/ids.ts';
-import { FINISHED_SHOWN, HINTS, LAMP_MEMORIES, OPENING, OSMER, OSMER_IN_ORDER, PLACES, SKILLS, UI, pickLine, type LampPlaceId, type OsmerMoment } from '../game/text.ts';
+import { FINISHED_SHOWN, LAMP_MEMORIES, OPENING, OSMER, OSMER_IN_ORDER, PLACES, SKILLS, UI, pickLine, type LampPlaceId, type OsmerMoment } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay, svg } from './dom.ts';
 import { ICON } from './icons.ts';
 import { readStored, store } from './settings.ts';
@@ -104,11 +106,12 @@ export function opening(n: Notices) { for (const l of OPENING) n.say('', l, 'ope
 
 // ------------------------------------------------------------------------------------------- Hints
 
-type HintId = keyof typeof HINTS;
-const HINT_IDS = Object.keys(HINTS) as HintId[];
-const HINT_KEY = 'candlemourn.hints.1';
-/** Which key picture stands in front of a hint. */
-const HINT_KEYS: Partial<Record<HintId, string>> = { wickstep: 'Space', chrism: '1' };
+const HINT_IDS = Object.keys(HINT) as HintId[];
+const HINT_KEY = 'candlemourn.hints.2';
+/** These push a calmer one aside. */
+const URGENT: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep', 'lowFlame', 'arenaLamps']);
+/** These only explain something: they are learned by being read. */
+const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'lowFlame', 'hounds', 'arenaLamps', 'name']);
 
 /**
  * One small paper tag above the candle, shown when it is useful and gone for good once the thing has
@@ -143,14 +146,17 @@ export class Hints {
     if (this.walked > 4) this.done('walk'); else if (g.time > 1) this.want('walk');
     if (Health.hp[p]! < Health.max[p]! * 0.45 && ps.chrism > 0 && !ps.dead) this.want('chrism'); else this.wanted.chrism = false;
     if (ps.flame < 12 && this.known.lance) this.want('lowFlame');
+    if (g.level.finished.length > 0) this.want('name');
+    if ((g.input.held & (Button.Stand | Button.Move)) === (Button.Stand | Button.Move)) this.done('stand');
     if (this.dirty && (this.hide -= dt) <= 0) { this.dirty = false; this.hide = 2; store(HINT_KEY, this.known); }
     const now = this.now;
     if (now) {
       this.age += dt;
       // The ones that only explain something teach themselves by being read.
-      if (this.age > 7 && (now === 'flame' || now === 'lowFlame' || now === 'hounds' || now === 'arenaLamps')) this.done(now);
+      if (this.age > 7 && READ.has(now)) this.done(now);
       else if (this.age > 1.2 && !this.wanted[now]) this.drop();
       else if (this.age > 14) { this.wanted[now] = false; this.drop(); }
+      else if (!URGENT.has(now)) for (let i = 0; i < HINT_IDS.length; i++) { const id = HINT_IDS[i]!; if (URGENT.has(id) && this.wanted[id] && !this.known[id]) { this.drop(); this.rest = 0.3; break; } }
       return;
     }
     if ((this.rest -= dt) > 0) return;
@@ -158,18 +164,15 @@ export class Hints {
       const id = HINT_IDS[i]!;
       if (!this.wanted[id] || this.known[id]) continue;
       this.now = id; this.age = 0;
-      const k = HINT_KEYS[id];
-      this.keyOn.set(k !== undefined); this.key.set(k ?? ''); this.text.set(HINT_TEXT[id]);
+      const w = HINT[id];
+      this.keyOn.set(w.key !== ''); this.key.set(w.key); this.text.set(w.text);
       this.on.set(true);
       return;
     }
   }
 }
-/** With the key drawn in front, the words should not say it twice. */
-const HINT_TEXT: Record<HintId, string> = { ...HINTS };
-for (const id of HINT_IDS) { const k = HINT_KEYS[id]; if (k && HINT_TEXT[id].startsWith(k)) HINT_TEXT[id] = HINT_TEXT[id].slice(k.length).trim(); }
-
 const LEARNED: Record<number, keyof typeof SKILLS> = { [SkillId.Censer]: 'censer', [SkillId.Snuff]: 'snuff', [SkillId.Vigil]: 'vigil', [SkillId.Dawnfall]: 'dawnfall' };
+const ON_KEY: Partial<Record<keyof typeof SKILLS, string>> = { censer: 'Q', snuff: 'E', vigil: 'W', dawnfall: 'R' };
 /** Says so when a skill opens. */
 export class Learning {
   private readonly had = new Uint8Array(64); private started = false;
@@ -179,7 +182,7 @@ export class Learning {
     for (let i = 0; i < u.length; i++) if (u[i] !== this.had[i]) {
       this.had[i] = u[i]!;
       const id = LEARNED[i];
-      if (u[i] && id) n.say(SKILLS[id].learned ?? SKILLS[id].name, `${SKILLS[id].name}. ${SKILLS[id].line}`, 'learned');
+      if (u[i] && id) n.say(SKILLS[id].learned ?? SKILLS[id].name, `${SKILLS[id].name}, on ${ON_KEY[id]}. ${SKILLS[id].line}`, 'learned');
     }
   }
   reset() { this.started = false; }

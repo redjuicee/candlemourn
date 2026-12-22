@@ -4,23 +4,25 @@ import { SkillId } from '../game/ids.ts';
 import { BOSS_PHASES, SKILLS, UI, type SkillId as SkillText } from '../game/text.ts';
 import { Candle } from './candle.ts';
 import { Flag, Scale, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
-import { ICON, type IconName } from './icons.ts';
+import { ICON } from './icons.ts';
+import { skillPicture } from './atlas.ts';
+import { pointerOver } from './shell.ts';
 
 /** Level at which each skill opens (docs/DESIGN.md); only used to say so on a shut one. */
 const OPENS_AT: Record<number, number> = { [SkillId.Censer]: 2, [SkillId.Snuff]: 3, [SkillId.Vigil]: 4, [SkillId.Dawnfall]: 5 };
 
-interface TileSpec { id: number; key: string; text: SkillText; icon: IconName }
+interface TileSpec { id: number; key: string; text: SkillText }
 const LEFT: TileSpec[] = [
-  { id: SkillId.Chrism, key: '1', text: 'chrism', icon: 'chrism' },
-  { id: SkillId.Wickstep, key: 'Space', text: 'wickstep', icon: 'wickstep' },
-  { id: SkillId.Reap, key: 'mouse-left', text: 'reap', icon: 'reap' },
-  { id: SkillId.Lance, key: 'mouse-right', text: 'lance', icon: 'lance' },
+  { id: SkillId.Chrism, key: '1', text: 'chrism' },
+  { id: SkillId.Wickstep, key: 'Space', text: 'wickstep' },
+  { id: SkillId.Reap, key: 'mouse-left', text: 'reap' },
+  { id: SkillId.Lance, key: 'mouse-right', text: 'lance' },
 ];
 const RIGHT: TileSpec[] = [
-  { id: SkillId.Censer, key: 'Q', text: 'censer', icon: 'censer' },
-  { id: SkillId.Vigil, key: 'W', text: 'vigil', icon: 'vigil' },
-  { id: SkillId.Snuff, key: 'E', text: 'snuff', icon: 'snuff' },
-  { id: SkillId.Dawnfall, key: 'R', text: 'dawnfall', icon: 'dawnfall' },
+  { id: SkillId.Censer, key: 'Q', text: 'censer' },
+  { id: SkillId.Vigil, key: 'W', text: 'vigil' },
+  { id: SkillId.Snuff, key: 'E', text: 'snuff' },
+  { id: SkillId.Dawnfall, key: 'R', text: 'dawnfall' },
 ];
 const mouse = (right: boolean) => `<svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="1.5" width="15" height="21" rx="7.5"/><path d="M10 2v8M3 10h14"/><path fill="currentColor" stroke="none" d="${right ? 'M10 1.5a7.5 7.5 0 0 1 7.5 7.5v1H10z' : 'M10 1.5A7.5 7.5 0 0 0 2.5 9v1H10z'}"/></svg>`;
 
@@ -41,11 +43,13 @@ class Tile {
   constructor(spec: TileSpec) {
     this.spec = spec;
     const pour = h('i', 'pour'), left = h('b', 'left'), cost = h('span', 'cost'), glint = h('i', 'glint');
-    const picture = h('div', 'picture', svg(ICON[spec.icon]), pour, glint);
+    const picture = h('div', 'picture', skillPicture(spec.text), pour, glint);
     const niche = h('div', 'niche', picture, left);
     const key = h('span', 'key');
     if (spec.key.startsWith('mouse')) key.append(svg(mouse(spec.key === 'mouse-right'))); else key.textContent = spec.key;
-    this.el = h('div', 'skill', niche, h('div', 'tag', key, cost));
+    // What it does, on a slip of paper while the pointer rests on it. All of that is CSS.
+    const about = h('div', 'about', h('b', '', SKILLS[spec.text].name), h('span', '', SKILLS[spec.text].line));
+    this.el = h('div', 'skill', niche, h('div', 'tag', key, cost), about);
     left.dataset['word'] = UI.locked;
     this.el.setAttribute('aria-label', `${SKILLS[spec.text].name}. ${SKILLS[spec.text].line}`);
     if (spec.id === SkillId.Wickstep) {
@@ -105,6 +109,7 @@ export class Hud {
     const hp = h('span', 'hp'), flame = h('span', 'fl'), level = h('span', 'level'), xp = h('i');
     const middle = h('div', 'middle', this.candle.el, h('div', 'figures', hp, h('span', 'sep'), flame));
     this.el = h('div', 'hud', h('div', 'soot'), row(LEFT, 'a'), middle, row(RIGHT, 'b'), h('div', 'xp', xp), level);
+    this.el.addEventListener('pointerover', () => pointerOver(2, true)); this.el.addEventListener('pointerleave', () => pointerOver(2, false));
     this.edge = h('div', 'edge');
     const hurt = h('div', 'edge hurt');
     root.append(this.edge, hurt, this.el);
