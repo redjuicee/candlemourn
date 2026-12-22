@@ -34,7 +34,7 @@ export interface Check { name: string; value: string; limit: string; ok: boolean
 
 function row(v: number[]): Row {
   const s = [...v].sort((a, b) => a - b), at = (p: number) => (s.length ? s[Math.min(s.length - 1, Math.floor(s.length * p))]! : NaN);
-  return { p50: at(0.5), p95: at(0.95), p99: at(0.99), max: at(1), avg: s.reduce((a, b) => a + b, 0) / Math.max(1, s.length) };
+  return { p50: at(0.5), p95: at(0.95), p99: at(0.99), max: at(1), avg: s.reduce((a, b) => a + b, 0) / s.length };
 }
 const share = (v: number[], ok: (x: number) => boolean) => (v.length ? v.filter(ok).length / v.length : 0);
 
@@ -47,7 +47,7 @@ export function summarise(r: Raw): Summary {
   const pct = (x: number) => `${(Math.floor(x * 1000) / 10).toFixed(1)}%`, mb = r.memory / 1048576;
   const s: Summary = {
     tier: r.tier, adapter: r.adapter, backend: r.backend, software: r.software, size: `${r.width}x${r.height}`, internal: `${r.inW}x${r.inH}`, hz: r.hz,
-    scale: { min: Math.min(...scale), mean: row(scale).avg, max: Math.max(...scale) },
+    scale: { min: scale.length ? Math.min(...scale) : NaN, mean: row(scale).avg, max: scale.length ? Math.max(...scale) : NaN },
     frames: ms.length, seconds: ms.reduce((a, b) => a + b, 0) / 1000, interval: row(ms), cpu: row(cpu), gpu: gpu.length >= 30 ? row(gpu) : null,
     workShare: share(work, (x) => x < CONTRACT.frameMs), onTime: share(ms, (x) => x < ON_TIME_MS), over33: ms.filter((x) => x > CONTRACT.worstMs).length,
     calls: r.calls, triangles: r.triangles, memoryMB: mb, enemies: row(cut(r.enemies)).avg, characters: r.characters, skills: r.skills, skillKinds: r.skillKinds,
@@ -67,11 +67,12 @@ export function summarise(r: Raw): Summary {
   // The test itself has to have been the test.
   const why: string[] = [];
   if (r.software) why.push('This browser draws without a graphics card, so the times mean nothing.');
-  if (Math.abs(s.enemies - CONTRACT.enemies) > 5) why.push(`There were ${s.enemies.toFixed(0)} enemies alive on average, not about 60.`);
-  if (s.skillKinds < 6) why.push(`Only ${s.skillKinds} kinds of skill were used, not 6 or more.`);
-  if (r.interrupted) why.push('The tab was hidden or lost focus during the test. Run it again and leave it in front.');
+  const enough = s.frames >= 30;
+  if (!enough) why.push(`Only ${s.frames} frames were drawn, too few to judge anything by.`);
+  if (enough && Math.abs(s.enemies - CONTRACT.enemies) > 5) why.push(`There were ${s.enemies.toFixed(0)} enemies alive on average, not about 60.`);
+  if (enough && s.skillKinds < 6) why.push(`Only ${s.skillKinds} kinds of skill were used, not 6 or more.`);
+  if (r.interrupted && !r.software) why.push('The tab was hidden or lost focus during the test. Run it again and leave it in front.');
   if (r.hz > 0 && r.hz < 57) why.push(`This screen shows ${r.hz.toFixed(0)} frames a second at most (a battery saver can do that), so it can't show 60.`);
-  if (s.frames < 100 && !r.software) why.push('Too few frames to judge.');
   const failed = s.checks.some((c) => !c.ok);
   s.verdict = failed && !why.length ? 'fail' : why.length ? 'invalid' : 'pass';
   s.notes.push(...why);

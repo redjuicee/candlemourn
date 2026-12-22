@@ -1,5 +1,5 @@
 // Starts Chromium and a static server for the built game. No graphics card is assumed.
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 import { chromium } from 'playwright-core';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 export function serve(root) {
@@ -8,7 +8,10 @@ export function serve(root) {
     let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
     const f = path.join(root, p);
     if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-    r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r);
+    const head = { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' };
+    // As the public page does: text and wasm travel compressed, art as it is.
+    if (/\.(html|js|css|json|svg|wasm)$/.test(f) && /gzip/.test(q.headers['accept-encoding'] ?? '')) { r.writeHead(200, { ...head, 'content-encoding': 'gzip' }); r.end(zlib.gzipSync(fs.readFileSync(f))); return; }
+    r.writeHead(200, { ...head, 'content-length': fs.statSync(f).size }); fs.createReadStream(f).pipe(r);
   }); s.listen(0, '127.0.0.1', () => ok({ close: () => s.close(), url: `http://127.0.0.1:${s.address().port}/` })); });
 }
 /** CHROME=/path/to/chrome uses an installed browser (with its real graphics card, headed). Otherwise a bundled headless one on software rendering. */

@@ -71,6 +71,8 @@ async function boot() {
   const g = newGame(dungeon, nav, seed), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? 60))]) : systems);
 
   await progress(0.25, 'Waking the wax');
+  // Sounds are made by workers, which can go on while the rest loads. They need nothing but the game.
+  const sound = quick ? Promise.resolve() : Promise.resolve(audioPresenter.init(view, g)).catch((e: unknown) => { console.warn('no sound', e); });
   const halls = await Dungeon.load(view, sky, flames);
   await crowd.init(view, g);
   sim.init();
@@ -83,8 +85,8 @@ async function boot() {
   fxOptions.numbers = false; fxOptions.headLights = 0;
   shell.lootItem = (i) => g.ps.floorItems[i];
   g.commands.restart = () => location.reload();
-  const extras: Presenter[] = quick && !url.has('ui') ? [fxPresenter] : quick ? [fxPresenter, uiPresenter] : [fxPresenter, uiPresenter, audioPresenter];
-  const presenters: Presenter[] = [halls, crowd, ...extras];
+  const extras: Presenter[] = quick && !url.has('ui') ? [fxPresenter] : [fxPresenter, uiPresenter];
+  const presenters: Presenter[] = quick ? [halls, crowd, ...extras] : [halls, crowd, ...extras, audioPresenter];
   await progress(0.35, 'Tuning the wicks');
   for (const p of extras) await p.init(view, g);
   rig.snap(dungeon.start.x, dungeon.start.z);
@@ -174,6 +176,9 @@ async function boot() {
   renderer.setRenderTarget(null);
   await progress(0.85, 'Trimming the wicks');
   for (let i = 0; i < 2; i++) { present(0); showAll(); pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
+  // A slow computer goes in without sound, which then starts when it is ready.
+  await progress(0.95, 'Tuning the bells');
+  await Promise.race([sound, new Promise<void>((r) => setTimeout(r, 4000))]);
   await progress(1, 'Opening the door');
 
   let answers = 0, drowning = 0;
@@ -213,7 +218,7 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, rig, lights, bench, crowd, T: Transform,
-    ready: true, spawnEnemy, spawnOsmer, dropLoot, wake,
+    ready: !still, spawnEnemy, spawnOsmer, dropLoot, wake,
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);
@@ -235,7 +240,7 @@ async function boot() {
   (window as unknown as { __cm: typeof api }).__cm = api;
   (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
   if (quick) title.close(); else await title.ready();
-  if (still) { await api.advance(0.1); return; }
+  if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {
     const adapter = cardName(info), hz = await refreshRate();
     bench.page(plan, g, () => about(adapter, hz), () => { void renderer.setAnimationLoop(null); });
