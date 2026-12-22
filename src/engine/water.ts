@@ -85,7 +85,7 @@ export class Water {
     m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(world, 1));
     const p: N = varying(world, 'vWaterAt'), river: N = varying(zone.lessThan(0.5).select(float(1), float(0)), 'vRiver');
     m.fragmentNode = Fn(() => {
-      const x: N = p.xz.toVar(), bank: N = texture(this.shore, x.div(vec2(d.w, d.h))).toVar();
+      const x: N = p.xz.toVar(), bank: N = texture(this.shore, x.div(vec2(d.w, d.h))).toVar(); // shader-ok: the size of the level
       // How near the edge is: close by, and within a stride.
       const near: N = mix(bank.x, bank.z, river).toVar(), wide: N = mix(bank.y, bank.w, river).toVar();
       // Laid out as the camera sees it, across and away, and longer across: so the light lies on it in strokes and not in nets.
@@ -95,7 +95,7 @@ export class Water {
       const ring: N = texture(this.pond, x.div(POND * STEP)).xy.sub(0.502).mul(smoothstep(11.5, 14.6, max(x.x.sub(this.focus.x).abs(), x.y.sub(this.focus.y).abs())).oneMinus()).toVar();
       const own: N = s1.mul(0.25).add(s2.mul(0.18)).mul(mix(float(0.62), float(1), river)).toVar();
       const slope: N = vec2(own.x.add(own.y), own.y.sub(own.x)).mul(Math.SQRT1_2).add(ring.mul(STEEP * 2)).toVar();
-      const n: N = vec3(slope.x.negate(), 1, slope.y.negate()).toVar(); n.divAssign(length(n));
+      const n: N = vec3(slope.x.negate(), 1, slope.y.negate()).toVar(); n.divAssign(length(n)); // shader-ok: its middle number is 1
       const V: N = cameraPosition.sub(p).toVar(); V.divAssign(max(length(V), 0.01));
       const nv: N = saturate(dot(n, V)).toVar(), gloss: N = nv.oneMinus().pow2().toVar(); gloss.assign(gloss.mul(gloss).mul(0.75).add(0.05));
       // The sky in it: nearly black overhead, bottle green low down, and the moon behind thin cloud.
