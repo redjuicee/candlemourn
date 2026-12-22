@@ -40,7 +40,7 @@ def trunk(prof, col, cols=20, folds=1., seed=1, rough=.92, deg=80):
     for y, a, b, z in prof: k = 1 + folds * (.035 * np.sin(th * 7 + y * 3) * smooth(1.5, 1.2, y) + .02 * np.sin(th * 13 + 1)); P.append(np.stack([np.sin(th) * a * k, np.full(cols, y), np.cos(th) * b * k + z], 1))
     p = rg.grid(np.array(P), closed=True, deg=deg); cloth(p, col, seed, rough=rough); return p.skin_chain(['hips', 'spine', 'chest'], np.interp(p.v[:, 1], [.98, 1.10, 1.20, 1.33], [0, .9, 1.1, 2]))
 
-def panel(b, name, k, rad, hem, col, lining, trim=None, half=38, sq=.82, rows=10, cols=7, y0=.955, wave=.036, flare=.05, seed=10, ragged=.13, dirt=.55, th=.012, dark=(-.10, .75), painted=.42):
+def panel(b, name, k, rad, hem, col, lining, trim=None, half=38, sq=.82, rows=10, cols=7, y0=.955, wave=.036, flare=.05, seed=10, ragged=.13, dirt=.55, th=.012, dark=(-.10, .75), painted=.42, sides=.5):
     """One hanging piece of a skirt or tail. rad: (heights, radii) from the hem up. hem: its height."""
     deg = b.panels[name]; P = np.zeros((rows, cols, 3)); rnd = noise(np.array([[k * 3.1, j * .9, seed * .37] for j in range(cols)]), 1.0, 5); e = np.linspace(-1, 1, cols); hy = hem + ragged * (rnd - .3) + .05 * e ** 2; lay = .012 if k % 2 else 0.
     for i in range(rows):
@@ -48,7 +48,7 @@ def panel(b, name, k, rad, hem, col, lining, trim=None, half=38, sq=.82, rows=10
         for j in range(cols):
             a = e[j]; y = lerp(y0, hy[j], t); r = np.interp(y, *rad) + lay + (.012 + wave * t) * math.cos(a * pi * 2 + k) * smooth(.12, .5, t) + flare * smooth(.6, 1, t) * (1 - abs(a)); P[i, j] = ring(deg + a * half * (1 - .16 * smooth(.45, 1, t)), r, y, sq)
     p = rg.sheet(P[::-1], th, deg=75); cloth(p, col, seed + k, hem=dark); p.mix(lining, (p.uv[:, 2] > .5) * .85); h = p.v[:, 1]; p.shade(1 + painted * np.cos((p.uv[:, 0] * 2 - 1) * pi * 2 + k) * smooth(.05, .5, 1 - p.uv[:, 1]))
-    if trim is not None: p.mix(trim, np.maximum(smooth(.90, 1, np.abs(p.uv[:, 0] * 2 - 1)) * .5, smooth(.93, .97, 1 - p.uv[:, 1]) * .85) * (p.uv[:, 2] < .5))
+    if trim is not None: p.mix(trim, np.maximum(smooth(.90, 1, np.abs(p.uv[:, 0] * 2 - 1)) * sides, smooth(.93, .97, 1 - p.uv[:, 1]) * .85) * (p.uv[:, 2] < .5))
     p.mix(V(.13, .12, .11), smooth(hem + .12, hem - .08, h) * fbm(p.v, 14, 3) * dirt); y2 = b.y2
     return p.skin_chain(['hips', name + '1', name + '2'], np.interp(h, [y2 - .16, y2 + .08, (y2 + .22 + .93) / 2 if y2 > .6 else y2 + .22, .93], [2, 1.1, .95, 0]))
 

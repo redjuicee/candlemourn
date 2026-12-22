@@ -109,13 +109,13 @@ def teller():
     b = kit.Build(-.022, 0, STD, r1=.185, r2=.33, y2=.50, lamp=('hips', (.375, .965, .12), .20), extra=[('skep', 'chest', (0, 1.30, -.17))], tip=(.10, .72, 0)); P = []
     P += [kit.trunk([(.90, .180, .145, 0), (.985, .150, .125, 0), (1.06, .142, .120, .002), (1.16, .158, .130, .006), (1.27, .180, .148, .008), (1.37, .188, .145, .0), (1.46, .160, .12, -.006), (1.53, .085, .08, -.01)], INKB * 1.5), kit.under(b, STRAW * .30, .175, .150, .40)]
     rad = ([.05, .3, .6, .86, .96], [.535, .455, .340, .222, .176])
-    for k, n in enumerate(STD): P.append(kit.panel(b, n, k, rad, .10 + (.04 if 'F' in n else 0), INKB * 1.6, STRAW * .5, HONEY * .9, half=36, rows=10, cols=8, ragged=.02, wave=.045, flare=.03, dirt=.25, dark=(-.5, .6)))
+    for k, n in enumerate(STD): P.append(kit.panel(b, n, k, rad, .10 + (.04 if 'F' in n else 0), INKB * 1.3, INKB * 1.2, HONEY * .9, half=36, sides=0., rows=10, cols=8, ragged=.02, wave=.045, flare=.03, dirt=.08, dark=(-.5, .6)))
     ap = kit.panel(b, 'hemFL', 7, ([.05, .3, .6, .86, .96], [.555, .478, .362, .240, .192]), .27, STRAW * .95, STRAW * .4, None, half=0, rows=2, cols=2)   # placeholder for its skin only
     rows, cols = 10, 9; Q = np.zeros((rows, cols, 3))
     for i in range(rows):
         t = i / (rows - 1)
         for j in range(cols): a = lerp(-1, 1, j / (cols - 1)); y = lerp(.985, .245 + .035 * a * a, t); r = np.interp(y, [.05, .3, .6, .86, .96, 1.0], [.580, .500, .382, .258, .200, .178]) + (.010 + .02 * t) * cos(a * pi * 3); Q[i, j] = kit.ring(a * lerp(26, 29, t), r, y)
-    q = rg.sheet(Q[::-1], .011, deg=75); kit.cloth(q, V(.105, .075, .042), 77, hem=(-.35, .75)); q.mix(HONEY * .9, np.maximum(smooth(.86, .90, 1 - q.uv[:, 1]), smooth(.90, .96, np.abs(q.uv[:, 0] * 2 - 1)) * .8) * (q.uv[:, 2] < .5)); h, x = q.v[:, 1], q.v[:, 0]; lo = smooth(.62, .40, h); up = smooth(.70, .93, h); L = smooth(-.10, .10, x)
+    q = rg.sheet(Q[::-1], .011, deg=75); kit.cloth(q, V(.105, .075, .042), 77, hem=(-.35, .75)); q.mix(HONEY * .9, np.maximum(smooth(.86, .90, 1 - q.uv[:, 1]), smooth(.90, .96, np.abs(q.uv[:, 0] * 2 - 1)) * .45) * (q.uv[:, 2] < .5)); h, x = q.v[:, 1], q.v[:, 0]; lo = smooth(.62, .40, h); up = smooth(.70, .93, h); L = smooth(-.10, .10, x)
     P.append(q.skin_top2(['hips', 'hemFL1', 'hemFR1', 'hemFL2', 'hemFR2'], np.stack([up, (1 - up) * (1 - lo) * L, (1 - up) * (1 - lo) * (1 - L), lo * L, lo * (1 - L)], 1)))
     P.append(kit.cape(b, INKB * 1.9, .84, .92, .62, .006, trim=HONEY, rows=7, cols=32, seed=17, ragged=.03, fold=.8, lining=STRAW * .5))
     P.append(kit.face(kit.SKIN * 1.05, r=(.078, .108, .086)))
