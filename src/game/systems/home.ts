@@ -108,6 +108,7 @@ export function createHomeSystem(): System {
   /** The candle is out: this night counts, and so does how long it took. */
   function finish(g: Game) {
     const { home, level } = g;
+    home.repeat = false;
     if (home.nightsDone >= home.night) return;
     home.nightsDone = home.night;
     if (home.best === 0 || level.seconds < home.best) home.best = level.seconds;

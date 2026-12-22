@@ -229,6 +229,7 @@ export const tradeSystem: System = {
       else if (type === Ev.ChestOpen) pay(g, PENNIES.chest, ev.x[i]!, ev.z[i]!);
       else if (type === Ev.BossDead) {
         pay(g, PENNIES.osmer, ev.x[i]!, ev.z[i]!);
+        home.repeat = false;
         home.nightsDone = Math.max(home.nightsDone, home.night);
         home.best = home.best > 0 ? Math.min(home.best, g.level.seconds) : g.level.seconds;
         home.saveVersion++;

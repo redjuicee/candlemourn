@@ -90,7 +90,7 @@ async function boot() {
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
   // Pictures and tests can ask for a later night: ?still&night=3.
   const late = quick ? Number(url.get('night')) || 1 : 1;
-  const g = newGame(dungeon, nav, seed, quick ? withClass(readSave(`{"v":1,"night":${late},"nightsDone":${late - 1}}`)!, asClass) : kept), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5)]) : systems);
+  const g = newGame(dungeon, nav, seed, quick ? readSave(`{"v":2,"cls":${asClass},"night":${late},"nightsDone":${late - 1}}`) : kept), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5)]) : systems);
 
   await progress(0.25, 'Waking the wax');
   // Sounds are made by workers, which can go on while the rest loads. They need nothing but the game.

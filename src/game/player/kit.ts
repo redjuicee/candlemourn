@@ -62,6 +62,7 @@ export interface Kit {
   /** She has fallen: every step until she gets up, when `reset` comes. Whatever would go on by itself has to be told to stop. */
   down?(g: Game, dt: number): void;
   /** One of her shots has hit `target` (it may be finished), one of her waves (addWave) has. */
+  // Both are called from inside a walk through the shared list `hits` (combat.ts): never collect into it from here.
   shotHit?(g: Game, shot: number, target: number): void;
   waveHit?(g: Game, skill: number, target: number): void;
   /** Somebody died: `by` may be anybody. */

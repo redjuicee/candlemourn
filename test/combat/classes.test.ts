@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Ev } from '../../src/core/events.ts';
 import { Health, Transform } from '../../src/game/components.ts';
+import { EFFECT_IDS } from '../../src/game/data/items.ts';
 import { OPENS_AT, UNLOCK } from '../../src/game/data/skills.ts';
 import { Button, STEP } from '../../src/game/game.ts';
 import { Bar, CLASS_KEYS, classOfSkill, SkillId } from '../../src/game/ids.ts';
@@ -47,3 +48,5 @@ test('an old save is the Mourner\'s, and the house is shared', () => {
   // Somebody else's weapon does not stay in her hand, however it got there.
   assert.equal(readSave('{"v":2,"cls":1,"others":[],"worn":[{"b":"daisy_hook","l":1,"a":[],"s":0,"c":0}]}')!.worn[0], null);
 });
+
+test('what the found things do fits into the one number they are kept in', () => { assert.ok(EFFECT_IDS.length <= 32); });

@@ -70,10 +70,7 @@ def picture(name, size=CELL):
 def pack():
     """Every picture into one atlas, with an index keyed by the ids in src/game/text.ts."""
     os.makedirs(PUBLIC, exist_ok=True)
-    # New pictures go at the end, so the old ones keep their cells.
     groups = [('keepsakes', list(keepsakes.ICONS)), ('skills', list(skills.SKILLS)), ('slots', list(marks.MARKS)), ('things', list(wearables.THINGS))]
-    for c in CLASSES:
-        groups += [('skills', list(c.SKILLS)), ('keepsakes', list(c.KEEPSAKES))]
     total = sum(len(names) for _, names in groups)
     rows = -(-total // COLS)
     sheet = np.zeros((rows * CELL, COLS * CELL, 4), np.float32)
