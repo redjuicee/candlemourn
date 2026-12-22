@@ -1,4 +1,5 @@
 """What the Long Field's people need beyond weir_rig: hands that slide along a scythe, and somebody who stands on a pole and comes apart."""
+import math
 import numpy as np
 from enemy_geo import rot, unit
 from enemy_anim import Rig, axis_angle, between_mat
@@ -8,6 +9,13 @@ from weir_rig import PoleRig
 class ScytheRig(PoleRig):
     """'slip' (metres): the shaft pushed that far out through his fists; below nothing he holds it nearer the blade."""
     enough = .001
+
+    def turn_hand(self, s, d, w, L, G):
+        """Which way up a fist has the shaft is kept from one frame to the next, or it would change its mind at every pull."""
+        if s not in self.way:
+            h, _, a = self.fists[s]; at = math.degrees(math.acos(max(-1.0, min(1.0, float(G[h] @ a @ d)))))
+            was = self.__dict__.setdefault('had', {}); self.way[s] = was[s] = (1.0 if at > 98 else 0.0) if s not in was else 0.0 if at < 78 else 1.0 if at > 118 else was[s]
+        super().turn_hand(s, d, w, L, G)
 
     def solve(self, ch):
         ch = dict(ch); slip = float(np.atleast_1d(ch.pop('slip', 0.0))[0])
