@@ -267,7 +267,8 @@ export class Bot {
     const { g, p, eyes } = this, d = g.dungeon, lv = g.level;
     let best = 10, loot = -1;
     for (let i = 0; i < eyes.loot.count; i++) {
-      const e = eyes.loot.ids[i]!, r = this.dist(e, x, z), key = 'loot' + g.world.ref(e);
+      // Having set out for something, she doesn't turn back halfway because another thing is now as near.
+      const e = eyes.loot.ids[i]!, key = 'loot' + g.world.ref(e), r = this.dist(e, x, z) - (this.goal?.key === key ? 8 : 0);
       if (Loot.age[e]! < 0.5 || r > best || this.done.has(key) || !this.once(key, p.loot)) continue;
       best = r; loot = e;
     }

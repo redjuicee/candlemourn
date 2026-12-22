@@ -6,23 +6,14 @@ import type { Game } from '../../src/game/game.ts';
 import { inShape } from '../../src/game/enemies/strikes.ts';
 import { Side } from '../../src/game/ids.ts';
 
-/** Half of what a 16:9 screen shows of the floor, from the camera in docs/ARCHITECTURE.md (yaw 45 degrees, 50 down, about 25 m away). */
-export const SCREEN_X = 13, SCREEN_Y = 9.5;
-export function onScreen(dx: number, dz: number) {
-  return Math.abs((dx - dz) * Math.SQRT1_2) < SCREEN_X && Math.abs((dx + dz) * Math.SQRT1_2) < SCREEN_Y;
+/** The camera of src/engine/camera.ts: 52 degrees down, 20 m away (22% more once Osmer fights), 32 degrees tall, 16:9. */
+const DOWN = (52 * Math.PI) / 180, TALL = Math.tan((16 * Math.PI) / 180), AWAY = 20;
+/** Whether a place this far from the Mourner is in the picture: about 9 m up the screen, 6 m down it and 10 m to either side. */
+export function onScreen(dx: number, dz: number, wide = 1) {
+  const right = (dx - dz) * Math.SQRT1_2, up = -(dx + dz) * Math.SQRT1_2, depth = AWAY * wide + up * Math.cos(DOWN);
+  return depth > 7 && Math.abs(up * Math.sin(DOWN)) < depth * TALL && Math.abs(right) < (depth * TALL * 16) / 9;
 }
-/**
- * The same as the camera has it today (52 degrees down, 20 m away, 16:9), worked out exactly: the floor towards the camera ends
- * much sooner than the floor away from it.
- */
-export function onView(dx: number, dz: number) {
-  const PITCH = (52 * Math.PI) / 180, FAR = 20, HALF = (16 * Math.PI) / 180, UP = 0.9;
-  const across = (dx - dz) * Math.SQRT1_2, near = (dx + dz) * Math.SQRT1_2;
-  // From the camera: forward and up parts of the way to the spot on the floor.
-  const back = Math.cos(PITCH) * FAR - near, down = Math.sin(PITCH) * FAR + UP;
-  const depth = back * Math.cos(PITCH) + down * Math.sin(PITCH), rise = back * Math.sin(PITCH) - down * Math.cos(PITCH);
-  return Math.abs(rise) < depth * Math.tan(HALF) && Math.abs(across) < depth * Math.tan(HALF) * (16 / 9);
-}
+export const viewOf = (g: Game) => (g.level.bossPhase > 0 && g.level.state !== 'dead' ? 1.22 : 1);
 
 /** One shape on the floor. `second` is the cone's half angle, the line's half width or the ring's safe inside. */
 export interface Threat { on: boolean; shape: number; x: number; z: number; dx: number; dz: number; r: number; second: number; due: number; by: number }
@@ -79,7 +70,7 @@ export class Eyes {
   /** On the screen, in a straight line, and lit: by the lantern, by its own flame or by a light in the room. */
   visible(e: number, x: number, z: number) {
     const { g } = this, ex = Transform.x[e]!, ez = Transform.z[e]!, dx = ex - x, dz = ez - z;
-    if (!onScreen(dx, dz) || Model.hidden[e] || !g.nav.sight(x, z, ex, ez)) return false;
+    if (!onScreen(dx, dz, viewOf(g)) || Model.hidden[e] || !g.nav.sight(x, z, ex, ez)) return false;
     const d = Math.hypot(dx, dz);
     if (d < Math.max(3, g.ps.lanternRadius) || Model.flame[e]! > 0.25) return true;
     for (const l of g.dungeon.lights) if (Math.hypot(l.x - ex, l.z - ez) < l.radius * 0.6) return true;
