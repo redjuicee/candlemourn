@@ -357,7 +357,7 @@ export class Weir extends Generator {
   private moonlight() {
     const { b, rng } = this;
     // Each wheel stands in one of its own, so that its rim and its wet paddles are seen against the river.
-    for (const [p, x, z, , s, y] of this.afloat) if (p === 'great_wheel') this.sky.push({ x: x + 0.5 * (y + 2), z: z + 0.3 * (y + 2), w: 15 * s, d: 15 * s, rot: 0, shape: 4, strength: 0.95 });
+    for (const [p, x, z, , s, y] of this.afloat) if (p === 'great_wheel') this.sky.push({ x: x + 0.5 * (y + 2), z: z + 0.3 * (y + 2), w: 15 * s, d: 15 * s, rot: 0, shape: 4, strength: 0.6 });
     for (const r of b.rooms) {
       const n = Math.max(1, Math.round((r.w * r.d) / 70));
       for (let i = 0; i < n; i++) this.sky.push({ x: rng.range(r.x + 1, r.x + r.w - 1), z: rng.range(r.z + 1, r.z + r.d - 1), w: rng.range(6, 11), d: rng.range(5, 9), rot: rng.range(0, 3), shape: 4, strength: rng.range(0.5, 0.85) });

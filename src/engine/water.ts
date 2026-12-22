@@ -106,7 +106,7 @@ export class Water {
       // Walls and banks stand in it upside down: a dark hem along every edge.
       const hem: N = smoothstep(0.1, 0.62, wide).mul(mix(float(0.45), float(0.8), river)).oneMinus().toVar();
       const shine: N = heaven.mul(gloss).mul(hem).mul(inMoon.mul(1.1).add(0.8)).mul(fade).toVar();
-      const inside: N = vec3(0.10, 0.17, 0.17).mul(fade).mul(sky.night).mul(0.42).add(vec3(0.62, 0.95, 0.85).mul(inMoon).mul(0.55)).toVar();
+      const inside: N = vec3(0.10, 0.17, 0.17).mul(fade).mul(sky.night).mul(0.42).add(vec3(0.62, 0.95, 0.85).mul(inMoon).mul(mix(float(0.55), float(0.3), river))).toVar();
       v.lights.forEach(p, { characters: true }, (l: N, light: N) => {
         const L: N = l.div(max(length(l), 0.02)).toVar(), H: N = L.add(V).toVar(); H.divAssign(max(length(H), 0.01));
         const nh: N = saturate(dot(n, H)).toVar(), k: N = nh.pow(90).toVar();

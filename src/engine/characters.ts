@@ -47,6 +47,11 @@ const TINT: Partial<Record<number, readonly [wax: readonly [number, number, numb
   [ModelId.Wickhound]: [[0.44, 0.39, 0.38], [0.5, 0.5, 0.55]],
   [ModelId.Chandler]: [[1.0, 0.92, 0.72], [0.8, 0.8, 0.9]],
   [ModelId.Tollman]: [[0.60, 0.66, 0.55], [0.8, 1.12, 1.0]],
+  // The Weir's: under the moon black oilskin goes blue, so theirs is pushed towards bottle green.
+  [ModelId.Drowned]: [[0.80, 0.94, 0.80], [1.25, 1.75, 1.0]],
+  [ModelId.Eelwife]: [[0.90, 0.92, 0.74], [1.15, 1.3, 0.8]],
+  [ModelId.Lockman]: [[0.82, 0.86, 0.66], [1.2, 1.5, 0.8]],
+  [ModelId.Hester]: [[0.96, 0.94, 0.80], [1.1, 1.25, 0.85]],
 };
 function dye(g: BufferGeometry, id: number) {
   const t = TINT[id], c = g.getAttribute('color'), s = g.getAttribute('surface');
