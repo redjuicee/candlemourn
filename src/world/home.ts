@@ -80,15 +80,15 @@ export function layHouse(b: Builder): Omit<HomeSpec, 'doors'> {
   }
 
   const light = (x: number, y: number, z: number, tone: 'flame' | 'wax' | 'night', kind: 'torch' | 'candle' | 'brazier' | 'vat' | 'cold', radius: number, strength: number) => b.light(f, x, y, z, tone, kind, radius, strength, 9);
-  light(HEARTH.x, 1.15, 1.35, 'flame', 'brazier', 11, 2.3);
-  light(7.6, 2.0, 1.9, 'flame', 'torch', 5.5, 1.1);
-  light(1.7, 2.0, 7.9, 'flame', 'torch', 5.5, 1.1);
-  light(6.2, 2.0, 6.7, 'flame', 'torch', 6, 1.1);
-  light(10.1, 1.35, 6.7, 'wax', 'vat', 6, 1.5);
-  light(DOOR.x, 2.2, 1.3, 'flame', 'candle', 4.5, 1.2);
+  light(HEARTH.x, 1.15, 1.35, 'flame', 'brazier', 13, 4.2);
+  light(7.6, 2.0, 2.1, 'flame', 'torch', 5.5, 1.7);
+  light(1.9, 2.0, 7.9, 'flame', 'torch', 5.5, 1.7);
+  light(6.2, 2.0, 6.7, 'flame', 'torch', 6, 1.5);
+  light(10.1, 1.35, 6.7, 'wax', 'vat', 7, 2.2);
+  light(DOOR.x, 2.2, 1.3, 'flame', 'candle', 5, 2);
   // Night and rain, no further than the sill.
-  for (const x of WINDOWS_N) light(x, 1.9, 0.5, 'night', 'cold', 2.4, 1.6);
-  for (const z of WINDOWS_W) light(0.5, 1.9, z, 'night', 'cold', 2.4, 1.6);
+  for (const x of WINDOWS_N) light(x, 1.9, 0.55, 'night', 'cold', 2.6, 4);
+  for (const z of WINDOWS_W) light(0.55, 1.9, z, 'night', 'cold', 2.6, 4);
   put('bundle', DOOR.x, 1.35, 0);
   return { room: id, mat: at(DOOR.x, 1.35, 0), door: at(DOOR.x, DOOR.z, 0), hearth: at(HEARTH.x, 0.9, 0), people, stand };
 }
@@ -98,8 +98,8 @@ const BACKED: ReadonlySet<Piece> = new Set<Piece>(['hearth', 'coat_pegs']);
 /** Moonlight through the windows, for the light cookie: a cold pane lying on the boards under each. */
 export function windows(home: Pick<HomeSpec, 'mat'>): { x: number; z: number; w: number; d: number; rot: number; shape: 0; strength: number }[] {
   const ox = home.mat.x - DOOR.x, oz = home.mat.z - 1.35, out = [];
-  for (const x of WINDOWS_N) out.push({ x: ox + x, z: oz + 1.5, w: 0.9, d: 1.5, rot: 0, shape: 0 as const, strength: 0.28 });
-  for (const z of WINDOWS_W) out.push({ x: ox + 1.7, z: oz + z, w: 1.6, d: 0.9, rot: 0, shape: 0 as const, strength: 0.28 });
+  for (const x of WINDOWS_N) out.push({ x: ox + x, z: oz + 1.5, w: 0.9, d: 1.5, rot: 0, shape: 0 as const, strength: 0.5 });
+  for (const z of WINDOWS_W) out.push({ x: ox + 1.7, z: oz + z, w: 1.6, d: 0.9, rot: 0, shape: 0 as const, strength: 0.5 });
   return out;
 }
 

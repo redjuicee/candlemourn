@@ -9,7 +9,7 @@ import type { CameraRig } from './camera.ts';
 /** What the picture is made of besides lights: the abbey is cold between its flames, the Late House is warm all through. */
 interface Look { fog: Color; density: number; haze: number; tint: Color; night: number; saturation: number; vignette: number; exposure: number; near: number }
 const ABBEY: Look = { fog: new Color(0.05, 0.085, 0.145), density: 0.02, haze: 0.22, tint: new Color(1, 1, 1), night: 1, saturation: 0.94, vignette: 0.32, exposure: 1, near: 1 };
-const HOUSE: Look = { fog: new Color(0.075, 0.05, 0.034), density: 0.013, haze: 0.2, tint: new Color(2.5, 1.12, 0.5), night: 0.62, saturation: 1.0, vignette: 0.36, exposure: 1.06, near: 0.92 };
+const HOUSE: Look = { fog: new Color(0.075, 0.05, 0.034), density: 0.013, haze: 0.2, tint: new Color(2.5, 1.12, 0.5), night: 0.72, saturation: 1.1, vignette: 0.36, exposure: 1.15, near: 0.92 };
 /** How the lantern burns at home: the hearth is the light there. */
 export const LANTERN_AT_HOME = 0.3;
 /** How far the camera leans from her towards the middle of the house, 0..1. */

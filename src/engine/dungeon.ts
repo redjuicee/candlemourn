@@ -34,7 +34,7 @@ const NIGHT = 1.8;
 const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|bundle|hanging_lamp)/;
 /** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
 const FLOOR = /^(floor|house_floor|rug)/;
-const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.5, dipping_pot: 0.26, hanging_lamp: 0.17 };
+const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17 };
 /** The tongues of a fire that is more than one wick: offset across and towards the camera, drop and size as shares of the flame's size. */
 const ONE = [0, 0, 0, 1] as const, FIRE = [0, 0, 0.02, 1, 0.13, 0.08, 0.05, 0.58, -0.12, 0.09, 0.04, 0.74, 0.04, 0.2, 0.1, 0.42] as const, PAIR = [0, 0, 0, 1, 0.07, 0.05, 0.02, 0.62, -0.08, 0.04, 0.02, 0.55] as const;
 const TONGUES: Record<string, readonly number[]> = { brazier: FIRE, great_candle: PAIR, vigil_lamp: PAIR, hearth: FIRE };
@@ -81,11 +81,11 @@ export class Dungeon implements Presenter {
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece) {
     this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit;
     this.usesStandIns = surfaces.generated;
-    this.material = this.makeMaterial(v.quality, false); this.ground = this.makeMaterial(v.quality, true);
+    this.material = this.makeMaterial(v.quality, false, v.time); this.ground = this.makeMaterial(v.quality, true, v.time);
   }
   get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm]; }
 
-  private makeMaterial(quality: Quality, floor: boolean): MeshStandardNodeMaterial {
+  private makeMaterial(quality: Quality, floor: boolean, time: N): MeshStandardNodeMaterial {
     const m = solid(quality), { detail } = quality;
     const { albedo, normal, orm } = this.surfaces;
     const st: N = uv(), extra: N = attribute('uv1', 'vec2'), paint: N = attribute('color', 'vec4');
@@ -108,7 +108,7 @@ export class Dungeon implements Presenter {
       const rim: N = sin(p.x.mul(2.3).add(p.y.mul(1.9))).mul(sin(p.z.mul(2.1).sub(p.y.mul(1.3)))).mul(0.3);
       return nearer.mul(smoothstep(0.9, 2.9, length(positionView.xy.sub(f.xy).mul(vec2(1, 0.85))).add(rim)).oneMinus());
     })().toVar();
-    const dim: N = gone.mul(0.8).oneMinus(), burn: N = attribute('burn', 'vec2'), iron: N = saturate(extra.x.sub(5).abs().mul(4).oneMinus());
+    const dim: N = gone.mul(0.8).oneMinus(), fire: N = attribute('burn', 'vec2'), burn: N = vec2(max(fire.x, 0), fire.y), iron: N = saturate(extra.x.sub(5).abs().mul(4).oneMinus());
     m.colorNode = base.mul(iron.mul(0.9).add(1)).mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim);
     m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)).add(soot.mul(0.25)), rough.g.mul(0.5).add(0.16), wax).clamp(0.1, 1);
     m.metalnessNode = rough.b.mul(soot.mul(0.5).oneMinus()).mul(iron.mul(0.55).oneMinus());
@@ -116,6 +116,8 @@ export class Dungeon implements Presenter {
     m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(burn.x).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1)
       // Iron that carries a flame is lit by it from close by, closer than any light of the grid.
       .add(vec3(1, 0.44, 0.13).mul(iron).mul(base.mul(1.4).add(0.02)).mul(burn.x).mul(float(0.55).div(burn.y.sub(p.y).mul(1.7).pow2().add(1))).mul(dim))
+      // The panes of the Late House: night, with rain running down it. Below zero says window.
+      .add(vec3(0.075, 0.16, 0.38).mul(iron).mul(max(fire.x.negate(), 0)).mul(sin(p.y.mul(21).add(time.mul(5)).add(sin(p.x.add(p.z).mul(29)).mul(3))).mul(0.22).add(paint.a.mul(0.6)).add(0.5)))
       // The great candle's own flame shines down through it.
       .add(vec3(0.85, 0.30, 0.03).mul(wax).mul(smoothstep(0.2, 6.6, p.y).mul(smoothstep(0.4, 4.5, p.y))).mul(base.g.mul(1.6).add(0.35)).mul(saturate(float(2.6).sub(length(p.xz.sub(this.greatAt.xy))))).mul(this.greatAt.z));
     m.normalNode = Fn(() => {
@@ -145,7 +147,7 @@ export class Dungeon implements Presenter {
     const batchOf: Batch[] = pieceNames.map((name, id) => {
       const n = Math.max(1, per[id]!), piece = this.kit(name), burns = new Float32Array(n * 2), burn = new InstancedBufferAttribute(new Float32Array(n * 2), 2);
       // Hot wax and the like glow by themselves; whatever holds a flame glows only while that burns.
-      if (!piece.flames.length) for (let k = 0; k < n; k++) burns[k * 2] = 1;
+      if (!piece.flames.length) for (let k = 0; k < n; k++) burns[k * 2] = name === 'house_wall_window' ? -1 : 1;
       piece.geometry.setAttribute('burn', burn);
       const mesh = new InstancedMesh(piece.geometry, FLOOR.test(name) ? this.ground : this.material, n);
       mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !STILL.test(name); mesh.count = 0; mesh.visible = false;
@@ -260,7 +262,7 @@ export class Dungeon implements Presenter {
       if (q.open === want) continue;
       q.open += Math.min(1, dt / 0.9) * (want - q.open > 0 ? 1 : -1); q.open = Math.max(0, Math.min(1, q.open));
       const k = q.open * q.open * (3 - 2 * q.open);
-      q.batch.shown[q.slot] = q.open > 0 ? 1 : 0; q.batch.burns[q.slot * 2] = k;
+      q.batch.shown[q.slot] = q.open > 0 ? 1 : 0; q.batch.burns[q.slot * 2] = k * 0.6;
       if (q.light >= 0) v.lights.level[q.light] = k;
       this.dirty = true;
     }
