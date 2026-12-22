@@ -1,7 +1,7 @@
 /** Sister Maud's dipping pot: another coat on a thing, or one line of it melted off and changed. */
 import { Where, type Item } from '../../game/game.ts';
 import { SLOT_COUNT, UiSound } from '../../game/ids.ts';
-import { AFFIXES, HOUSE_UI, NPCS, npcName, type AffixId, type NpcMoment } from '../../game/text.ts';
+import { AFFIXES, FOR_CLASS, HOUSE_UI, NPCS, npcName, type AffixId, type NpcMoment } from '../../game/text.ts';
 import { keepsakePicture } from '../atlas.ts';
 import { h, ready, replay, svg } from '../dom.ts';
 import { RARITY_CLASS } from '../look/look.ts';
@@ -9,11 +9,11 @@ import { settings } from '../settings.ts';
 import { uiSound } from '../shell.ts';
 import { CAMEO, POT, UP } from './drawings.ts';
 import { STRENGTHEN } from '../../game/data/home.ts';
-import { afterStrengthen, canChange, changePrice, lineChoices, strengthenPrice } from '../../game/keepsakes.ts';
+import { afterStrengthen, canChange, changePrice, fits, lineChoices, strengthenPrice } from '../../game/keepsakes.ts';
 import { Page, type Host } from './page.ts';
-import { beads, button, Cell, grid, outOf, price } from './parts.ts';
+import { beads, button, Cell, grid, kindOf as whatIs, outOf, price } from './parts.ts';
 import { greeting, says } from './people.ts';
-import { PW, RARITY, SLOT_NAMES } from './words.ts';
+import { PW } from './words.ts';
 
 const MAUD = 4;
 /** A line without its number: "walking speed". */
@@ -69,12 +69,12 @@ export class PotPage extends Page {
     const { ps } = this.g, done = this.asked && this.version !== ps.itemsVersion ? this.asked : null;
     this.asked = null; this.version = ps.itemsVersion; this.money();
     this.worn.forEach((c, i) => c.set(ps.equipped[i] ?? null, { chosen: this.where === Where.Worn && i === this.index }));
-    this.bag.cells.forEach((c, i) => c.set(ps.bag[i] ?? null, { chosen: this.where === Where.Bag && i === this.index && !!ps.bag[i] }));
+    this.bag.cells.forEach((c, i) => c.set(ps.bag[i] ?? null, { chosen: this.where === Where.Bag && i === this.index && !!ps.bag[i], other: !!ps.bag[i] && !fits(ps.bag[i]!, ps.cls) }));
     this.count.textContent = outOf(ps.bag.length, ps.bagMax);
     const it = (this.item = this.find());
     this.none.hidden = !!it; this.work.hidden = !it;
     this.pic.className = `lk-cell ${it ? RARITY_CLASS[it.rarity] : 'empty'}`; this.pic.replaceChildren(...(it ? [keepsakePicture(it)] : []));
-    this.name.textContent = it?.name ?? ''; this.kind.textContent = it ? `${RARITY[it.rarity]!.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}` : ''; this.name.className = it ? `lk-r${it.rarity}` : '';
+    this.name.textContent = it?.name ?? ''; this.kind.textContent = it ? `${whatIs(it)}${fits(it, ps.cls) ? '' : `. ${FOR_CLASS[it.cls]}`}` : ''; this.name.className = it ? `lk-r${it.rarity}` : '';
     this.coats.replaceChildren(...(it ? [beads(it.steps, done === 'strengthened' ? 'big new' : 'big')] : []));
     if (it) { this.effect.textContent = it.effectText; this.line2.textContent = it.line; this.drawCoat(it); this.drawLines(it, done === 'changed'); }
     if (done) { this.doneAt = performance.now(); this.answer(done); this.moment(); }

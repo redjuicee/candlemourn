@@ -89,6 +89,24 @@ test('six evenings by the fire, and her name is the last thing in them', () => {
   assert.equal(T.npcName(4, 0), 'Sister Maud');
 });
 
+test('each of the five is spoken to: a greeting from everybody, one line of Osmer, one at the end', () => {
+  assert.equal(T.CLASS_SAYS.length, 5); assert.equal(T.FOR_CLASS[1], 'For the Ringer');
+  const relation = /\b(mothers?|mum|mam|ma|daughters?|sons?|parents?|child|children)\b/i, all = [];
+  T.CLASS_SAYS.forEach((c, cls) => {
+    for (const k of ['sent', 'trade', 'osmer', 'end']) { assert.ok(c[k].length > 10, `${cls} ${k}`); all.push(c[k]); }
+    assert.ok(c.osmer.length <= 56, c.osmer); for (const h of Object.values(c.hints)) assert.ok(h.length <= 64, h);
+    T.NPC_KEYS.forEach((who, i) => { const said = T.npcGreeting(i + 1, 1, true, 0, cls); all.push(said); assert.equal(said, c.greet ? c.greet[who] : T.NPC_LINES[who].greet[0]); assert.equal(T.npcGreeting(i + 1, 2, true, 0, cls), T.NPC_LINES[who].greet[1]); });
+    // Ida speaks of a small one, never of whom, and never of more than one.
+    const e = T.idaEvening(1, cls); assert.equal(e.length, T.IDA_EVENINGS[1].length); assert.equal(e[0].line, c.trade);
+    assert.deepEqual([c.trade, c.greet?.ida ?? ''].filter((s) => relation.test(s) || /\b(small ones|others?|all of you|both)\b/i.test(s)), []);
+    assert.equal(T.openingFor(cls).length, 3); assert.equal(T.darkFor(cls).length, T.ENDING.dark.length); assert.equal(T.slotName(0, cls), T.CLASSES[cls].weapon);
+  });
+  assert.equal(new Set(all).size, all.length);
+  // What anybody may be told is true of anybody.
+  const only = /\b(mourner|snuffer|reap|cinder lance|wickstep|dawnfall)\b/i;
+  for (const [k, v] of Object.entries({ hints: T.HINTS, opening: T.OPENING.slice(1), nights: T.NIGHT_OPENINGS, deaths: T.DEATH_LINES, ending: T.ENDING, npcs: T.NPC_LINES, evenings: T.IDA_EVENINGS, osmer: T.OSMER, ui: T.UI, who: T.WHO })) assert.deepEqual([...strings(v)].filter(([, s]) => only.test(s)), [], k);
+});
+
 test('house labels: eight places, numbers where they belong, one opening for each heavier night', () => {
   assert.equal(T.HOUSE_UI.slots.length, 8);
   assert.equal(T.withNumber(T.HOUSE_UI.night, 3), 'Night 3');

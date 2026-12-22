@@ -98,5 +98,5 @@ window.Q = { ev: [], err: [], paced: false, gaps: [] };
   };
   Q.lamp = async (i, sec = 25) => { const l = g.level.lamps[i], n = g.level.lampsLit; const r = l.lit ? null : await Q.go(l, sec, () => l.lit); if (r?.why === 'there') await Q.play({ sec: 2, until: () => l.lit }); return { lit: l.lit, before: n, ...(r ?? Q.s()) }; };
   Q.up2 = async () => { await Q.step(75); document.querySelector('.death button').click(); await Q.step(20); };
-  Q.start = async () => { document.querySelector('button.start').click(); await new Promise((r) => setTimeout(r, 300)); await Q.step(60); return Q.s(); };
+  Q.start = async () => { document.querySelector('button.start').click(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('.goes.on .main')?.click(); await Q.step(60); return Q.s(); };
 })();

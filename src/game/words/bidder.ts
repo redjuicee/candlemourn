@@ -1,5 +1,5 @@
 /** Every word that belongs to the Bidder alone. House rules are in docs/LORE.md; no imports but types. */
-import type { ClassWords } from '../text.ts';
+import type { ClassSays, ClassWords } from '../text.ts';
 
 export const BIDDER: ClassWords = {
   name: 'The Bidder', under: 'who asks people to come', weapon: 'Staff',
@@ -32,3 +32,22 @@ export const BIDDER: ClassWords = {
 
 /** For the note over a skill. */
 export const BIDDER_FACTS = { here: 'here now', most: 'at most', guest: 'for each guest', from: 'from each of them', all: 'whole again when all are here', taken: 'of what is meant for you', goes: 'away', come: 'come', stay: 'stay', places: 'or trade places', steps: 'steps', harder: 'harder from your guests' } as const;
+/** What is said to this one, and of its skills. Checked by test/story.test.mjs; what each line is for stands at ClassSays in text.ts. */
+export const BIDDER_SAYS: ClassSays = {
+  sent: 'You were sent for, for one night, to ask people to one funeral.',
+  trade: 'That small one got a trade. Asking people. Good at doors.',
+  greet: {
+    ida: "You needn't knock, you know. Not at this one.",
+    bess: 'Black suits nobody. You wear it as if somebody had to.',
+    tobit: 'You knocked. Nobody knocks at a shop. Do I know you? No.',
+    maud: 'No, nobody asked me. I would have stood at the back.',
+  },
+  osmer: 'Who are all these people? I did not ask anybody.',
+  end: 'That is the job. You knock at every door. This time they come.',
+  hints: {
+    main: 'Click one of them to Knock. Your guests go for that one.',
+    second: 'Right click to Ask. Somebody comes, and walks with you.',
+    q: 'sends your guests where you point, all together.',
+    low: 'You are burning low. Get in close and Knock.',
+  },
+};

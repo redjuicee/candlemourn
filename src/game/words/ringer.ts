@@ -1,5 +1,5 @@
 /** Every word that belongs to the Ringer alone. House rules are in docs/LORE.md; no imports but types. */
-import type { ClassWords } from '../text.ts';
+import type { ClassSays, ClassWords } from '../text.ts';
 
 export const RINGER: ClassWords = {
   name: 'The Ringer', under: 'who rang for whoever it was', weapon: 'Bell',
@@ -28,4 +28,24 @@ export const RINGER: ClassWords = {
     { id: 'pike_rope', slot: 'gloves', name: "Harl Pike's Rope Gloves", flavour: 'He took the blame, and did not let go.', for: 'ringer', effect: 'walkingBell', effectText: 'Passing Bell comes along beside you.' },
     { id: 'tarn_plugs', slot: 'hood', name: "Mossy Tarn's Ear Flaps", flavour: '"What?" he said, for thirty years, and was happy.', for: 'ringer', effect: 'lastToll', effectText: 'Anyone finished while humming passes it on.' },
   ],
+};
+
+/** What is said to this one, and of its skills. Checked by test/story.test.mjs; what each line is for stands at ClassSays in text.ts. */
+export const RINGER_SAYS: ClassSays = {
+  sent: 'You were sent for, for one night, to ring for one person.',
+  trade: 'That small one got a trade. Bells. I could tell which from here.',
+  greet: {
+    ida: 'Put that down gently. The cups jump.',
+    bess: 'Broad. I had to go round you twice, and I only looked.',
+    tobit: 'Evening. New here? That bell and I have met. It was cheaper.',
+    maud: 'No, nobody rang that morning. That is how I knew.',
+  },
+  osmer: 'No bells. I had them stopped. She was only just asleep.',
+  end: 'That is the job. Somebody ought to ring. You do, once.',
+  hints: {
+    main: 'Click one of them to Toll. Whoever you hit goes on humming.',
+    second: 'Right click for Peal. Everybody who hums bursts.',
+    q: 'hangs a bell where you stand. It tolls without you.',
+    low: 'You are burning low. Get in close and Toll.',
+  },
 };

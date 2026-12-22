@@ -86,6 +86,8 @@ export interface HomeState {
   cameBy: number;
   /** NpcId she stands with, 0 for nobody. */
   talking: number;
+  /** She stands at the five coats: somebody else may go in. */
+  coats: boolean;
   /** What each of them has out, by NpcId. Sold things wait in soldBack, newest first, each with what she was paid for it at the same place in soldFor (changed only in game/sold.ts). */
   shelf: Item[][]; soldBack: Item[]; soldFor: number[];
   /** What she dropped when she last went out, or null. */

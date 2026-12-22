@@ -36,7 +36,13 @@ export function spawnPlayer(g: Game): number {
   g.player = e;
   Fighter.poise[e] = Fighter.poiseLeft[e] = 1e9;
   Model.seed[e] = 0.5; Model.flame[e] = 1;
-  const { ps } = g;
+  dressPlayer(g);
+  return e;
+}
+/** Makes her the class of `ps.cls`, rested and at the start of an evening: also when the coat is changed before the first step. */
+export function dressPlayer(g: Game) {
+  const { ps, player: e } = g;
+  wearKit(ps.cls); Model.id[e] = kit.model;
   ps.xpNext = PLAYER.xpNext[ps.level - 1] ?? 0;
   ps.flame = FLAME.start; ps.stepCharges = ps.stepChargesMax = kit.step.charges; ps.chrism = ps.chrismMax = CHRISM.charges;
   refreshStats(g);
@@ -44,7 +50,6 @@ export function spawnPlayer(g: Game): number {
   ps.lanternRadius = lanternFor(g);
   resetPlayerState(g);
   play(e, Clip.idle, 1, 0, true);
-  return e;
 }
 
 const lanternFor = (g: Game) => (LANTERN.near + (LANTERN.far - LANTERN.near) * Math.pow(clamp(g.ps.flame / g.ps.flameMax, 0, 1), LANTERN.curve)) * (1 + g.ps.stats[7]! / 100);

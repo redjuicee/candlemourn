@@ -159,3 +159,15 @@ test('a finished night is counted once, with its time', () => {
   const v = g.home.saveVersion; g.level.state = 'ended'; r.run(1);
   assert.equal(g.home.nightsDone, 2); assert.ok(g.home.best > 1 && g.home.best < 9); assert.equal(g.home.saveVersion, v + 1);
 });
+
+test('the five coats: she walks up to them, they are there until she turns away or puts the page down', () => {
+  const r = start(3, 2), { g, d } = r, h = d.home!;
+  r.run(0.2); assert.ok(g.home.inside && !g.home.coats);
+  r.click(h.pegs.x, h.pegs.z, r.door(4)); r.run(6);
+  assert.ok(g.home.coats, `at the coats, ${r.at(h.coats)} off`); assert.ok(r.at(h.coats) < 0.6); assert.equal(g.home.talking, 0);
+  g.commands.leave(); r.run(0.1); assert.ok(!g.home.coats, 'put down');
+  r.click(h.pegs.x, h.pegs.z, r.door(4)); r.run(0.5); assert.ok(g.home.coats, 'and taken up again from where she stands');
+  r.click(h.stand[2]!.x, h.stand[2]!.z, g.world.ref(r.who(2))); r.run(6); assert.ok(!g.home.coats); assert.equal(g.home.talking, 2, 'or somebody else is spoken to');
+  r.click(h.pegs.x, h.pegs.z, r.door(4)); r.run(6); assert.ok(g.home.coats); assert.equal(g.home.talking, 0);
+  r.pass(3); assert.ok(!g.home.inside && !g.home.coats, 'and nobody takes them along');
+});

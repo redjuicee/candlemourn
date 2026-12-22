@@ -1,5 +1,6 @@
 import { SaveTrouble, type Game } from '../game/game.ts';
-import { nextNight, readSave, SAVE_KEY, SAVE_VERSION, SPARE_KEY, toSave, versionOf, type Save } from '../game/save.ts';
+import { canChangeHere, changedSave, changeHere } from '../game/coats.ts';
+import { nextNight, nobodyYet, readSave, SAVE_KEY, SAVE_VERSION, SPARE_KEY, toSave, versionOf, type Save } from '../game/save.ts';
 
 /**
  * Where a night is kept between visits: one text in this browser's own storage, and beside it the last one that could be
@@ -12,6 +13,16 @@ const TAB = 'candlemourn.tab';
 const EVERY = 1500;
 /** The page is on its way out with a save already written: nothing may write over it. */
 let leaving = false;
+
+/** Set once somebody has been picked, so that the question is not put again to one who has only just looked in. */
+const ASKED = 'candlemourn.asked';
+const wasAsked = () => { try { localStorage.setItem(ASKED, '1'); } catch { /* it will be asked again, then */ } };
+/** Whether to ask who goes in before the first step: on a first visit, until it has been answered. */
+export function asksWho(kept: Save | null): boolean {
+  if (!kept) return true;
+  if (!nobodyYet(kept)) return false;
+  try { return localStorage.getItem(ASKED) !== '1'; } catch { return true; }
+}
 
 /** After the ending, "the same night again": the next visit does not go on to the night after. */
 const SAME = 'candlemourn.same';
@@ -42,7 +53,7 @@ export function skipsTitle(): boolean {
 /** "Begin again from nothing", after it has been asked twice: the first night, with empty hands. */
 export function forgetEverything() {
   leaving = true;
-  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SPARE_KEY); } catch { /* nothing was kept, then */ }
+  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SPARE_KEY); localStorage.removeItem(ASKED); } catch { /* nothing was kept, then */ }
   again(false);
 }
 
@@ -67,14 +78,31 @@ export class Keeper {
   }
   /** Said once: the first reason stays, unless another tab has taken over, which nothing here can put right. */
   private fail(why: SaveTrouble) { const { home } = this.g; if (home.saveFailed === SaveTrouble.None || why === SaveTrouble.Elsewhere) home.saveFailed = why; }
-  private write(s: Save) {
+  /** Whether it is written down. */
+  private write(s: Save): boolean {
     const { home } = this.g;
-    if (home.saveFailed === SaveTrouble.Newer || home.saveFailed === SaveTrouble.Elsewhere) return;
+    if (home.saveFailed === SaveTrouble.Newer || home.saveFailed === SaveTrouble.Elsewhere) return false;
     try {
       const last = localStorage.getItem(TAB);
-      if (last !== null && last !== this.me) { this.fail(SaveTrouble.Elsewhere); return; }
+      if (last !== null && last !== this.me) { this.fail(SaveTrouble.Elsewhere); return false; }
       localStorage.setItem(SAVE_KEY, JSON.stringify(s));
-    } catch { this.fail(SaveTrouble.Full); /* full or forbidden: the night still plays, and the next change tries again */ }
+      return true;
+    } catch { this.fail(SaveTrouble.Full); return false; /* full or forbidden: the night still plays, and the next change tries again */ }
+  }
+  /**
+   * Somebody else goes in (game/coats.ts). Before the first step it happens on the spot; later everything is written down in one go,
+   * hers and his, and the page is loaded again past the title. False: it could not be written down, so nothing has changed
+   * (home.saveFailed says why).
+   */
+  becomes(cls: number): boolean {
+    const { g } = this;
+    if (leaving) return true;
+    wasAsked();
+    if (cls === g.ps.cls) return true;
+    if (canChangeHere(g, cls)) { changeHere(g, cls); this.now(); return true; }
+    if (!this.write(changedSave(g, cls))) return false;
+    again(true);
+    return true;
   }
   now() { if (leaving) return; this.seen = this.g.home.saveVersion; this.urgent = this.g.home.saveAtOnce; this.write(toSave(this.g)); }
   /** Every frame; costs two comparisons until there is something to do. */
