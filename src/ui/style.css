@@ -48,7 +48,7 @@ i, em { font-style: normal; }
 .vital.fire { left: calc(50% + var(--hu) * 7.1); --from: left; }
 .vital > i { position: absolute; inset: 0; transform-origin: var(--from); }
 .vital .bed { background: linear-gradient(#030202, #140d0a 70%, #1d1410); }
-.vital .soft { background: linear-gradient(#fff6de, #ffd9a0 60%, #d99a58); }
+.vital .soft { background: linear-gradient(#ffe2b4, #e0a366 45%, #a8683a); }
 /* Lumps and cooled runs, which stay where they are while the pour goes up and down. */
 .vital .grain { opacity: .5; background: radial-gradient(60% 120% at 50% 0, rgba(255,240,215,.42), transparent 60%) 0 0 / calc(var(--hu) * 7.3) 70% repeat-x, radial-gradient(50% 90% at 40% 100%, rgba(40,4,0,.75), transparent 70%) calc(var(--hu) * 2) 100% / calc(var(--hu) * 5.1) 60% repeat-x, radial-gradient(50% 50% at 50% 50%, rgba(50,6,0,.5), transparent) calc(var(--hu) * 3) 60% / calc(var(--hu) * 11.7) 90% repeat-x; }
 .vital .wax::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.12) 16%, transparent 34%, transparent 70%, rgba(0,0,0,.42)); }
