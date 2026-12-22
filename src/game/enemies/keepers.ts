@@ -1,0 +1,18 @@
+import type { Game, System } from '../game.ts';
+import { AreaId, ModelId } from '../ids.ts';
+import { createHesterSystem, spawnHester } from './hester.ts';
+import { createBossSystem, spawnOsmer } from './osmer.ts';
+import type { EnemyHooks } from './strikes.ts';
+
+/** Who keeps the candle of each place, by AreaId. Their words are KEEPERS in game/text.ts. A place without one of its own borrows the abbey's. */
+export interface Keeper { readonly model: number; spawn(g: Game, x: number, z: number): number }
+const KEEPERS: Readonly<Record<number, Keeper>> = {
+  [AreaId.Abbey]: { model: ModelId.Osmer, spawn: spawnOsmer },
+  [AreaId.Weir]: { model: ModelId.Hester, spawn: spawnHester },
+};
+
+export const boss = (g: Game): Keeper => KEEPERS[g.run.area] ?? KEEPERS[AreaId.Abbey]!;
+/** Whoever is to be met tonight, in the place where she stands. */
+export const spawnBoss = (g: Game, x: number, z: number): number => boss(g).spawn(g, x, z);
+/** A system for each of them, in step order. Only the one that is there does anything. */
+export const bossSystems = (hooks: EnemyHooks): System[] => [createBossSystem(hooks), createHesterSystem(hooks)];

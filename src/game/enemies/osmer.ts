@@ -83,7 +83,7 @@ export function createBossSystem(hooks: EnemyHooks): System {
     step(g, dt) {
       stepStrikes(g, hooks.addZone);
       const e = g.world.deref(g.level.boss);
-      if (e < 0 || e !== B.e) { finishAsked = false; return; }
+      if (e < 0 || e !== B.e || Model.id[e] !== ModelId.Osmer) { finishAsked = false; return; }
       think(g, e, dt);
     },
   };
@@ -277,7 +277,7 @@ function act(g: Game, e: number, dt: number) {
   }
   breathe(g);
 }
-const crossed = (t0: number, t1: number, t: number) => t0 < t && t1 >= t;
+export const crossed = (t0: number, t1: number, t: number) => t0 < t && t1 >= t;
 
 /** The beat of the round that the next sweep is on. */
 function nextSweep() {
@@ -495,8 +495,8 @@ function naming(g: Game, e: number, dt: number) {
 // ---------------------------------------------------------------------------------------------
 // Small things
 
-function emit(g: Game, type: Ev, e: number, c: number) { g.events.emit(type, e, -1, c, Transform.x[e], 0, Transform.z[e]); }
-function thump(g: Game, e: number, v: number) { const i = g.events.emit(Ev.Shake, e, -1, 0, Transform.x[e], 0, Transform.z[e], v); g.events.w[i] = 0.3; }
+export function emit(g: Game, type: Ev, e: number, c: number) { g.events.emit(type, e, -1, c, Transform.x[e], 0, Transform.z[e]); }
+export function thump(g: Game, e: number, v: number) { const i = g.events.emit(Ev.Shake, e, -1, 0, Transform.x[e], 0, Transform.z[e], v); g.events.w[i] = 0.3; }
 
 /** Says something for the occasion. Without `must` only if he has not just spoken. */
 function say(g: Game, moment: number, must: boolean) {
@@ -517,7 +517,7 @@ function walk(e: number, ux: number, uz: number, speed: number, dt: number) {
   const k = Math.min(1, dt * 4);
   Motion.vx[e] = Motion.vx[e]! + (ux * speed - Motion.vx[e]!) * k; Motion.vz[e] = Motion.vz[e]! + (uz * speed - Motion.vz[e]!) * k;
 }
-function hold(e: number, dt: number) { const k = Math.max(0, 1 - dt * 7); Motion.vx[e] = Motion.vx[e]! * k; Motion.vz[e] = Motion.vz[e]! * k; }
+export function hold(e: number, dt: number) { const k = Math.max(0, 1 - dt * 7); Motion.vx[e] = Motion.vx[e]! * k; Motion.vz[e] = Motion.vz[e]! * k; }
 function turnTo(e: number, x: number, z: number, dt: number, rate: number) {
   const a = Math.atan2(x - Transform.x[e]!, z - Transform.z[e]!), d = Math.abs(angleDelta(Transform.rot[e]!, a)), top = (B.phase === 3 ? ST.hasteTurn : ST.turn) * rate;
   Transform.rot[e] = turn(Transform.rot[e]!, a, Math.min(top, d * 6) * dt);

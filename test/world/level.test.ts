@@ -21,7 +21,7 @@ function start(d: DungeonData, seed = 3): Run {
   const loot: number[] = [], woken: number[] = [], spawned: Run['spawned'] = [], bodies: number[] = [];
   const system = createLevelSystem({
     spawnEnemy(g, model, x, z, rot, pack, _pose, level) { const e = spawnFighter(g, model, Side.Dead, x, z, rot, 30, model === ModelId.Tollman ? 0.85 : 0.42, 1); spawned.push({ model, pack, level }); bodies.push(e); return e; },
-    spawnOsmer(g, x, z) { return spawnFighter(g, ModelId.Osmer, Side.Dead, x, z, 0, 2400, 1.05, 60); },
+    spawnBoss(g, x, z) { return spawnFighter(g, ModelId.Osmer, Side.Dead, x, z, 0, 2400, 1.05, 60); },
     dropLoot(_g, x, z) { loot.push(x, z); return 1; },
     wakePack(_g, pack) { woken.push(pack); },
   });

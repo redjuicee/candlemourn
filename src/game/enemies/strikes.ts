@@ -6,7 +6,7 @@ import { TRAITS_DO } from '../data/enemies.ts';
 import { Trait } from '../data/nights.ts';
 import { lateness } from '../foes.ts';
 import type { Game } from '../game.ts';
-import { Side, SkillId, TelegraphShape } from '../ids.ts';
+import { ARC_DEPTH, Side, SkillId, TelegraphShape } from '../ids.ts';
 
 /**
  * Every blow the dead land goes through here. `strike` paints the shape on the floor (Ev.Telegraph) and
@@ -38,6 +38,7 @@ export function inShape(kind: number, sx: number, sz: number, ux: number, uz: nu
   if (kind === TelegraphShape.Circle) return d <= size;
   if (kind === TelegraphShape.Ring) return d <= size && d >= second;
   const along = ox * ux + oz * uz;
+  if (kind === TelegraphShape.Arc) return d <= size && d >= size - ARC_DEPTH && along >= Math.cos(second) * d;
   if (kind === TelegraphShape.Cone) return d <= size && along >= Math.cos(second) * d;
   return along >= 0 && along <= size && Math.abs(ox * uz - oz * ux) <= second;
 }
@@ -108,7 +109,7 @@ export function stepStrikes(g: Game, addZone: AddZone) {
     const px = Transform.x[p]!, pz = Transform.z[p]!;
     if (!inShape(shape[i]!, x[i]!, z[i]!, dx[i]!, dz[i]!, r[i]!, extra[i]!, px, pz)) continue;
     let ux = dx[i]!, uz = dz[i]!;
-    if (shape[i] === TelegraphShape.Circle || shape[i] === TelegraphShape.Ring) {
+    if (shape[i] === TelegraphShape.Circle || shape[i] === TelegraphShape.Ring || shape[i] === TelegraphShape.Arc) {
       const ox = px - x[i]!, oz = pz - z[i]!, d = Math.sqrt(ox * ox + oz * oz);
       if (d > 0.05) { ux = ox / d; uz = oz / d; }
     }

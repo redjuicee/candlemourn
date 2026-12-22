@@ -91,7 +91,7 @@ export const ENEMIES: readonly EnemySpec[] = [
 export const SCALING = { hp: 0.45, damage: 0.18, xp: 0.15, poise: 0.12 };
 export const hpAt = (model: number, level: number) => ENEMIES[model]!.hp * (1 + SCALING.hp * (level - 1));
 export const powerAt = (level: number) => 1 + SCALING.damage * (level - 1);
-export const xpAt = (model: number, level: number) => Math.round((model === ModelId.Osmer ? OSMER_STATS.xp : ENEMIES[model]!.xp) * (1 + SCALING.xp * (level - 1)));
+export const xpAt = (model: number, level: number) => Math.round((model === ModelId.Osmer || model === ModelId.Hester ? OSMER_STATS.xp : ENEMIES[model]!.xp) * (1 + SCALING.xp * (level - 1)));
 
 export const PERCEPTION = {
   /** How long the news takes through a pack: nearest first, everyone within about half a second. */

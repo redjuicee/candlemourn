@@ -18,7 +18,8 @@ import { dealFinished, related, type FinishedKind } from '../text.ts';
 /** What the level needs from the people who own the dead and the loot. */
 export interface LevelHooks {
   spawnEnemy(g: Game, model: number, x: number, z: number, rot: number, pack: number, pose: SpawnSpec['pose'], level: number, clip?: string, pace?: number): number;
-  spawnOsmer(g: Game, x: number, z: number): number;
+  /** Whoever keeps the candle of tonight's place. */
+  spawnBoss(g: Game, x: number, z: number): number;
   dropLoot(g: Game, x: number, z: number, level: number, minRarity: number): number;
   /** Tells a pack that the player is there, `delay` seconds from now. Without it a room only wakes by itself. */
   wakePack?(g: Game, pack: number, x: number, z: number, delay: number): void;
@@ -330,10 +331,10 @@ export function createLevelSystem(hooks: LevelHooks): System {
   }
   function loot(g: Game, c: PointSpec, dx: number, dz: number, lv: number, min: number) { g.nav.nearestFree(c.x + dx, c.z + dz, 0.3, out); hooks.dropLoot(g, out[0]!, out[1]!, lv, min); }
 
-  /** Osmer is there from the moment the last stair is in sight, and the door shuts once the player is well inside. */
+  /** Whoever keeps the candle is there from the moment the last stair is in sight, and the door shuts once the player is well inside. */
   function last(g: Game, x: number, z: number) {
     const { level, dungeon: d } = g;
-    if (level.boss === 0 && (roleOf(level.place) === 'way' || roleOf(level.place) === 'keep')) { const e = hooks.spawnOsmer(g, d.boss.x, d.boss.z); if (e >= 0) level.boss = g.world.ref(e); }
+    if (level.boss === 0 && (roleOf(level.place) === 'way' || roleOf(level.place) === 'keep')) { const e = hooks.spawnBoss(g, d.boss.x, d.boss.z); if (e >= 0) level.boss = g.world.ref(e); }
     if (sealed || roleOf(level.place) !== 'keep' || g.world.deref(level.boss) < 0) return;
     for (let i = 0; i < d.gates.length; i++) {
       const q = d.gates[i]!;
