@@ -77,14 +77,23 @@ export function tierFromProbe(ms: number): Tier {
   return 'low';
 }
 
-const KEY = 'candlemourn.toomuch.1', ORDER: readonly Tier[] = ['low', 'medium', 'high'];
-/** The tier to start with on this card: the probe's choice, or one below whatever this card has failed at before. */
-export function remembered(card: string, tier: Tier): Tier {
-  try { const [name, failed] = (localStorage.getItem(KEY) ?? '').split('|'); if (name === card) return ORDER[Math.min(ORDER.indexOf(tier), Math.max(0, ORDER.indexOf(failed as Tier) - 1))] ?? tier; } catch { /* blocked storage */ }
-  return tier;
+const KEY = 'candlemourn.toomuch.2', ORDER: readonly Tier[] = ['low', 'medium', 'high'], DAY = 864e5;
+/** Days a tier stays written off, by how often it has failed. Drivers get better and laptops get plugged in, so never for good. */
+const AWAY = [1, 7, 30];
+interface Note { card: string; tier: Tier; times: number; until: number }
+function note(card: string): Note | null {
+  try { const n = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Note | null; return n && n.card === card && ORDER.includes(n.tier) && n.times > 0 && Number.isFinite(n.until) ? n : null; } catch { return null; }
 }
-/** Notes that this card could not hold a tier even at its lowest render scale. Counts from the next start. */
-export function tooMuch(card: string, tier: Tier) {
+/** The tier to start with on this card: the probe's choice, or one below whatever this card has failed at lately. */
+export function remembered(card: string, tier: Tier, now = Date.now()): Tier {
+  const n = note(card);
+  // A date further off than any wait means that the clock was wrong when it was written.
+  if (!n || now >= n.until || n.until - now > AWAY[AWAY.length - 1]! * DAY) return tier;
+  return ORDER[Math.min(ORDER.indexOf(tier), Math.max(0, ORDER.indexOf(n.tier) - 1))]!;
+}
+/** Notes that this card could not hold a tier even at its lowest render scale. Counts from the next start, for a day at first. */
+export function tooMuch(card: string, tier: Tier, now = Date.now()) {
+  const was = note(card), times = Math.min(AWAY.length, was?.tier === tier ? was.times + 1 : 1);
   // alloc-ok: once at most, when a tier has failed for ten seconds
-  try { localStorage.setItem(KEY, `${card}|${tier}`); } catch { /* blocked storage */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ card, tier, times, until: now + AWAY[times - 1]! * DAY })); } catch { /* blocked storage */ }
 }

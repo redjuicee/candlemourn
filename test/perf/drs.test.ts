@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DynamicResolution } from '../../src/engine/drs.ts';
-import { GPU_TARGET_MS } from '../../src/engine/quality.ts';
+import { GPU_TARGET_MS, remembered, tooMuch } from '../../src/engine/quality.ts';
 
-interface Setup { hz: number; timer: boolean; /** GPU ms at full scale at a time in seconds */ load(t: number): number; seconds: number; noise?: number; cpu?(t: number): number; min?: number; fixed?: number; onFrame?(t: number, d: DynamicResolution): void }
+interface Setup { hz: number; timer: boolean; /** GPU ms at full scale at a time in seconds */ load(t: number): number; seconds: number; noise?: number; cpu?(t: number): number; min?: number; fixed?: number; onFrame?(t: number, d: DynamicResolution): void; /** The screen's refresh rate changes, as with a battery saver. */ rate?(t: number): number }
 const FIXED = 3;
 
 /**
@@ -12,12 +12,13 @@ const FIXED = 3;
  * sees is the time between two refreshes at which the picture changed. Times arrive three frames late.
  */
 function play(s: Setup) {
-  const d = new DynamicResolution(s.min ?? 0.5), tick = 1000 / s.hz, fixed = s.fixed ?? FIXED;
+  const d = new DynamicResolution(s.min ?? 0.5), fixed = s.fixed ?? FIXED;
+  d.idle = 1000 / s.hz;
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
   let now = 0, gpuFree = 0;
   const waiting: [ms: number, scale: number][] = [], out: { t: number; ms: number; scale: number; gpu: number }[] = [];
   while (now < s.seconds * 1000) {
-    const t = now / 1000, cpu = s.cpu?.(t) ?? 3, gpu = (fixed + (s.load(t) - fixed) * d.scale ** 2) * (1 + (s.noise ?? 0) * rnd());
+    const t = now / 1000, tick = 1000 / (s.rate?.(t) ?? s.hz), cpu = s.cpu?.(t) ?? 3, gpu = (fixed + (s.load(t) - fixed) * d.scale ** 2) * (1 + (s.noise ?? 0) * rnd());
     // The next frame starts on the first refresh after this one is prepared and the one before it is drawn.
     const go = Math.max(now + cpu, gpuFree);
     gpuFree = go + gpu;
@@ -96,12 +97,69 @@ test('one long pause, as from a hidden tab, changes nothing', () => {
 test('when the timer stops answering, the intervals take over', () => {
   const d = new DynamicResolution(0.5);
   for (let i = 0; i < 60; i++) { d.onGpuTime(9); d.update(16.7, 3); }
-  for (let i = 0; i < 200; i++) d.update(33.3, 3);
-  assert.ok(d.scale < 0.8);
+  // A load that a lower scale can hold. (33 ms whatever the scale is a 30 Hz screen, tested below.)
+  for (let i = 0; i < 200; i++) d.update(d.scale > 0.8 ? 33.3 : 16.7, 3);
+  assert.ok(d.scale <= 0.8);
 });
 
 test('stays between its limits and never becomes anything but a number', () => {
   const r = play({ hz: 60, timer: true, load: () => 90, seconds: 10, min: 0.55 });
   assert.ok(Math.abs(r.d.scale - 0.55) < 1e-9);
   assert.ok(r.out.every((f) => f.scale >= 0.55 && f.scale <= 1));
+});
+
+/** Seconds of play at less than `below` of the full size, and the most the card was ever thought to drown. */
+const blurred = (r: ReturnType<typeof play>, from = 0, below = 0.98) => r.out.filter((f) => f.t >= from && f.scale < below).reduce((a, f) => a + f.ms / 1000, 0);
+
+for (const hz of [30, 50, 60, 75, 120, 144, 165]) for (const timer of [true, false]) {
+  test(`a screen of ${hz} Hz ${timer ? 'with' : 'without'} GPU times is not taken for a slow card`, () => {
+    let drowned = 0;
+    const r = play({ hz, timer, load: () => 9, seconds: 120, noise: 0.1, onFrame: (_, d) => { drowned = Math.max(drowned, d.drowned); } });
+    assert.equal(r.d.scale, 1);
+    assert.ok(blurred(r) < 2.5, `blurred for ${blurred(r).toFixed(1)} s`); assert.equal(blurred(r, 4), 0, 'blurred again later');
+    assert.ok(drowned < 3, `${drowned.toFixed(1)} s towards writing the tier off`);
+  });
+  test(`a card far too slow at ${hz} Hz ${timer ? 'with' : 'without'} GPU times is found out`, () => {
+    let looks = 0, at = 0;
+    play({ hz, timer, load: () => 200, seconds: 40, noise: 0.05, onFrame: (t, d) => { if (d.drowned > 10 && !at) at = t; if (t > 3 && d.scale > 0.6) looks++; } });
+    assert.ok(at > 8 && at < 25, `written off after ${at.toFixed(1)} s`);
+    assert.ok(looks < 30, `${looks} frames at full size after the first seconds`);
+  });
+  test(`a load that a lower scale can hold at ${hz} Hz ${timer ? 'with' : 'without'} GPU times is never written off`, () => {
+    let drowned = 0;
+    const r = play({ hz, timer, load: () => (hz < 57 ? 45 : 26), fixed: 2, seconds: 60, noise: 0.05, onFrame: (_, d) => { drowned = Math.max(drowned, d.drowned); } });
+    assert.ok(drowned < 5, `${drowned.toFixed(1)} s`);
+    // Three refreshes of a 165 Hz screen are 18.2 ms, so noise alone costs a frame there now and then.
+    if (hz >= 57) assert.ok(r.late(20) <= (hz === 165 ? 40 : 8), `${r.late(20)} late frames`);
+  });
+}
+
+test('a battery saver that comes and goes: sharp in between, and 60 again when it leaves', () => {
+  const r = play({ hz: 60, timer: false, rate: (t) => (t > 10 && t < 40 ? 30 : 60), load: (t) => (t > 60 ? 24 : 9), seconds: 80 });
+  assert.ok(blurred(r, 0) - blurred(r, 60) < 2.5); assert.equal(r.at(38), 1); assert.equal(r.at(55), 1);
+  assert.ok(r.late(65) <= 6, `${r.late(65)} late frames under a real load afterwards`);
+});
+test('work that no scale can shorten leaves the picture sharp and the tier alone', () => {
+  let drowned = 0;
+  const r = play({ hz: 60, timer: false, load: () => 24, fixed: 21, seconds: 60, onFrame: (_, d) => { drowned = Math.max(drowned, d.drowned); } });
+  assert.equal(r.d.scale, 1); assert.ok(drowned < 3); assert.ok(blurred(r) < 3, `${blurred(r)}`);
+});
+test('one hiccup of the driver does not blur the picture, two late answers in a row do', () => {
+  const d = new DynamicResolution(0.5);
+  for (let i = 0; i < 60; i++) d.onGpuTime(i === 30 ? 40 : 6);
+  assert.equal(d.scale, 1);
+  d.onGpuTime(25); d.onGpuTime(25); assert.ok(d.scale < 0.8);
+});
+test('a tier that failed is tried again after a day, then after a week, then after a month', () => {
+  const kept = new Map<string, string>(), DAY = 864e5;
+  Object.assign(globalThis, { localStorage: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } } });
+  assert.equal(remembered('a', 'high', 0), 'high');
+  tooMuch('a', 'high', 0);
+  assert.equal(remembered('a', 'high', DAY / 2), 'medium'); assert.equal(remembered('a', 'low', DAY / 2), 'low'); assert.equal(remembered('b', 'high', DAY / 2), 'high', 'another card');
+  assert.equal(remembered('a', 'high', DAY), 'high');
+  tooMuch('a', 'high', DAY); assert.equal(remembered('a', 'high', 7 * DAY), 'medium'); assert.equal(remembered('a', 'high', 8 * DAY), 'high');
+  tooMuch('a', 'high', 8 * DAY); assert.equal(remembered('a', 'high', 37 * DAY), 'medium'); assert.equal(remembered('a', 'high', 38 * DAY), 'high');
+  assert.equal(remembered('a', 'high', -90 * DAY), 'high', 'a clock that was wrong');
+  for (const bad of ['', 'null', '7', '{', '{"card":"a","tier":"x","times":1,"until":1e99}']) { kept.set('candlemourn.toomuch.2', bad); assert.equal(remembered('a', 'high', 0), 'high'); }
+  delete (globalThis as { localStorage?: unknown }).localStorage;
 });

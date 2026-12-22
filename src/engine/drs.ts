@@ -6,7 +6,11 @@ const FIXED_MS = 2;
 /** An answer from a frame drawn at a scale further away than this says nothing about the present one. */
 const SAME = 0.025;
 /** A frame this long was late, on any screen from 60 Hz up. */
-const LATE_MS = FRAME_MS * 1.12;
+const LATE_MS = FRAME_MS * 1.06;
+/** A screen's own pace, once it is known, may wobble by this much before a frame counts as late. */
+const PACE_SLACK = 1.25;
+/** Frames at the lowest scale that say whether the load is still there, and frames at full size that say whether the scale matters at all. */
+const LOOK = 24, FULL = 20;
 /** Longer than this and it was no slow frame but a hidden tab, a debugger or a computer waking up. */
 const GONE_MS = 250;
 /** Frames between a change of scale and the first interval that shows it: what is queued has to drain. */
@@ -25,6 +29,11 @@ const STEP_UP = 0.03;
  * 16.7 ms is the same whether the GPU needed 5 ms or 16. The only way to learn that there is room is
  * to try: one small step up, watched closely, taken back at the first late frame. The scale that
  * failed is remembered, and each failure doubles the wait before it is tried again.
+ *
+ * Intervals also can't tell a slow card from a screen that shows only 30 or 50 frames a second (a
+ * battery saver does that). So when frames are late even at the lowest scale, one short look at full
+ * size settles it: if they take no longer there, the scale is not the cause. Then the picture stays
+ * sharp, that interval counts as the pace of the screen, and nothing is held against the card.
  */
 export class DynamicResolution {
   scale = 1;
@@ -38,15 +47,28 @@ export class DynamicResolution {
   private sinceFail = 1e9;
   private sinceAnswer = 1e9;
   private over = 0;
+  /** Whether the last answer was over a frame, and over it at the lowest scale. */
+  private above = false; private drowning = false;
   private prevCpu = 0;
   /** One bit per recent frame, newest lowest: 1 when it was late and the GPU's doing. */
   private late = 0;
-  private settle = 0;
+  /** Late frames of the last ten seconds or so. */
+  private beat = 0;
+  /** The first frames after loading are nobody's measure. */
+  private settle = 12;
   private calm = 0;
   private probing = 0;
   private from = 1;
   /** Shortest interval seen lately, which is the screen's refresh time or a little under it. */
   private refresh = FRAME_MS; private shortest = 1e9; private window = 0;
+  /** Shortest interval that can be had here, whatever is drawn. Longer than a 60th only when a look at full size said so. */
+  pace = FRAME_MS;
+  /** The screen's own interval with nothing being drawn, 0 when nobody measured it. */
+  idle = 0;
+  /** Seconds the lowest scale has not been enough, for a load that does follow the scale. */
+  drowned = 0;
+  private looking = 0; private looked = 0; private lookSum = 0; private lowest = 0; private longest = 0; private lookLate = 0; private nextLook = 0; private lookWait = 8;
+  private short = 0; private forget = 60;
 
   constructor(min: number) { this.min = min; }
 
@@ -57,6 +79,10 @@ export class DynamicResolution {
   onGpuTime(ms: number, scale = this.scale) {
     this.sinceAnswer = 0;
     if (Math.abs(scale - this.scale) > SAME) return;
+    // One answer many times the usual is a hiccup of the driver, not a load. Two in a row are believed.
+    const odd = ms > FRAME_MS * 0.9 && !this.above; this.above = ms > FRAME_MS * 0.9;
+    this.drowning = this.above && this.scale <= this.min + 0.01;
+    if (odd && this.gpuMs >= 0) return;
     this.gpuMs = this.gpuMs < 0 ? ms : ms > this.gpuMs ? this.gpuMs * 0.4 + ms * 0.6 : this.gpuMs * 0.8 + ms * 0.2;
     if (!this.enabled) return;
     if (ms > GPU_TARGET_MS) {
@@ -97,12 +123,20 @@ export class DynamicResolution {
     // Once it has lived with the failed scale for a while, that failure is history.
     else if (this.failedAt < 2 && this.scale >= this.failedAt - 0.01 && this.sinceFail > this.wait * 3) this.failedAt = 2;
     this.shortest = Math.min(this.shortest, frameMs);
-    if (++this.window >= 120) { this.refresh = clamp(this.shortest * 1.03, 3, FRAME_MS); this.shortest = 1e9; this.window = 0; }
-    if (!this.enabled || this.timed) return;
-    this.gpuMs = -1;
+    if (++this.window >= 120) { this.refresh = clamp(this.shortest * 1.03, 3, this.pace); this.shortest = 1e9; this.window = 0; }
+    if (this.timed) { this.drown(this.drowning, frameMs); this.looking = 0; return; }
+    if (!this.enabled) return;
+    this.gpuMs = -1; this.above = this.drowning = false;
 
     if (this.settle > 0) { this.settle--; this.late = 0; return; }
-    const late = frameMs > LATE_MS && cpu < FRAME_MS * 0.7 ? 1 : 0;
+    if (this.pace > FRAME_MS) {
+      // Frames that come faster again: the battery saver is off, or it was no screen after all.
+      this.short = frameMs < this.pace * 0.8 ? this.short + 1 : Math.max(0, this.short - 3);
+      if (this.short >= this.forget) { this.pace = FRAME_MS; this.short = 0; this.forget = Math.min(this.forget * 2, 7200); }
+    }
+    const late = frameMs > (this.pace > FRAME_MS ? this.pace * PACE_SLACK : LATE_MS) && cpu < FRAME_MS * 0.7 ? 1 : 0;
+    this.beat *= 1 - Math.min(0.5, frameMs / 8000);
+    if (this.look(frameMs, late)) return;
     this.late = ((this.late << 1) | late) & 0xfff;
     if (late) {
       this.calm = 0;
@@ -111,8 +145,16 @@ export class DynamicResolution {
         this.probing = 0; this.fail(this.scale); this.set(this.from);
         return;
       }
+      // Nothing left to give. `look` finds out whether that is the scale's doing.
+      if (this.scale <= this.min + 1e-6) return;
       // One late frame can be anybody's fault. Two of the last twelve, or one of 50 ms, is a load.
-      if ((this.late & (this.late - 1)) === 0 && frameMs < 45) return;
+      if ((this.late & (this.late - 1)) === 0 && frameMs < 45) {
+        // But work a hair longer than a frame misses one every few seconds, for ever. A small step ends that.
+        if (++this.beat < 2.3) return;
+        this.beat = 0; this.fail(this.scale); this.set(this.scale - STEP_UP);
+        return;
+      }
+      this.beat = 0;
       this.fail(this.scale);
       // The work took longer than the refreshes before the one it missed.
       const least = Math.max(FRAME_MS * 1.08, frameMs - this.refresh);
@@ -129,6 +171,39 @@ export class DynamicResolution {
     this.calm = 0; this.from = this.scale;
     this.set(next);
     this.settle = 0; this.probing = SETTLE + 24;
+  }
+
+  /** Notes whether the lowest scale is still not enough. Forgotten at half the speed it is learned. */
+  private drown(yes: boolean, frameMs: number) { this.drowned = Math.max(0, this.drowned + (yes ? frameMs : -frameMs / 2) / 1000); }
+
+  /** Late at the lowest scale: is the scale to blame at all? True while the look at full size goes on. */
+  private look(frameMs: number, late: number): boolean {
+    this.nextLook -= frameMs / 1000;
+    if (this.looking === 0) {
+      if (this.scale > this.min + 0.01) { this.looked = this.lookSum = this.lookLate = 0; this.drown(false, frameMs); return false; }
+      this.looked++; this.lookSum += frameMs; this.lookLate += late;
+      if (this.looked < LOOK) return false;
+      // On average, because a load just over a frame is late only every second or third time.
+      this.lowest = this.lookSum / this.looked;
+      const over = this.lookLate > LOOK / 8 && this.lowest > Math.max(LATE_MS, this.pace > FRAME_MS ? this.pace * PACE_SLACK : 0);
+      this.drown(over && this.lowest > this.idle * PACE_SLACK, this.lookSum);
+      this.looked = this.lookSum = this.lookLate = 0;
+      if (!over || this.nextLook > 0 || this.min >= 0.99) return false;
+      this.looking = 1; this.longest = this.probing = 0; this.set(1);
+      return true;
+    }
+    this.lookSum += frameMs; this.looked++; this.longest = Math.max(this.longest, frameMs);
+    const mean = this.lookSum / this.looked;
+    // A few frames are rounded to whole refreshes, so only a plain answer is taken early.
+    if (mean > this.lowest * (this.looked < 3 ? 99 : this.looked < 8 ? 1.7 : this.looked < FULL ? 1.35 : 1.15)) {
+      // It takes longer at full size, so the scale does help, and there is none left to give. Look again later, and less and less often.
+      this.nextLook = this.lookWait; this.lookWait = Math.min(this.lookWait * 2, 240);
+      this.looking = this.looked = this.lookSum = 0; this.set(this.min);
+    } else if (this.looked >= FULL) {
+      this.pace = clamp(this.longest, FRAME_MS, mean * 1.5); this.drowned = 0; this.failedAt = 2; this.hold = 0; this.wait = 0; this.short = 0;
+      this.looking = this.looked = this.lookSum = 0;
+    }
+    return true;
   }
 
   private set(scale: number) { this.scale = clamp(scale, this.min, 1); this.late = 0; this.settle = SETTLE; this.calm = 0; }

@@ -155,7 +155,7 @@ async function boot() {
   const everyone = g.world.query(Fighter, Model);
   const stats: FrameStats = { ms: 16.7, cpu: 0, sim: 0, gpu: -1, calls: 0, triangles: 0, memory: 0, characters: 0, pieces: 0, lights: 0, entities: 0 };
   // The loop's own numbers live in an array: a fraction in a variable that functions share is a new heap object at every change.
-  const T_LAST = 0, T_BANK = 1, T_SECONDS = 2, T_DROWN = 3, clockwork = new Float64Array(4);
+  const T_LAST = 0, T_BANK = 1, T_SECONDS = 2, clockwork = new Float64Array(3);
 
   const simulate = (dt: number) => {
     if (shell.paused) return;
@@ -224,7 +224,7 @@ async function boot() {
   await Promise.race([sound, new Promise<void>((r) => setTimeout(r, 4000))]);
   await progress(1, 'Opening the door');
 
-  let answers = 0;
+  let answers = 0, written = false;
   const frame = (now: number) => {
     const last = clockwork[T_LAST]!, ms = last ? now - last : 16.7, began = performance.now();
     clockwork[T_LAST] = now;
@@ -239,9 +239,8 @@ async function boot() {
     s.ms = ms; s.cpu = performance.now() - began; s.sim = simmed - began; s.gpu = clock.supported ? clock.last : -1;
     s.calls = r.render.drawCalls; s.triangles = r.render.triangles; s.memory = r.memory.total; s.characters = crowd.visible; s.pieces = halls.visible; s.lights = lights.visible; s.entities = g.world.live;
     drs.update(ms, s.cpu);
-    // Late for ten seconds at the lowest scale, and not because of the main thread: this tier is too much for this card.
-    const drowning = clockwork[T_DROWN]!;
-    if (!chosen && tier !== 'low' && drowning >= 0) { if (drs.scale > quality.minScale + 0.01 || ms < 20 || ms > 250 || s.cpu > 12) clockwork[T_DROWN] = Math.max(0, drowning - ms / 2000); else if ((clockwork[T_DROWN] = drowning + ms / 1000) > 10) { clockwork[T_DROWN] = -1; tooMuch(info.name, tier); } }
+    // Ten seconds of a load the lowest scale can't hold: this tier is too much for this card.
+    if (!chosen && !written && tier !== 'low' && drs.drowned > 10) { written = true; tooMuch(info.name, tier); }
     if (bench.running) { bench.record(s, drs.scale, clock.answers > answers ? clock.last : -1, sim.countEnemies(), inPicture(), g); answers = clock.answers; }
     overlay.frame(s, drs, quality, info, inW, inH);
   };
