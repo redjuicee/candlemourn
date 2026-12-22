@@ -1,0 +1,72 @@
+/* "Who goes in tonight?" (who.ts). Five niches of iron on one slab; whoever is chosen is the one whose lantern is lit. */
+.goes { inset: 0; z-index: 40; display: grid; place-items: center; opacity: 0; visibility: hidden; pointer-events: none; background: radial-gradient(90% 80% at 50% 40%, rgba(10, 7, 5, .72), rgba(3, 2, 2, .93)); transition: opacity .35s, visibility 0s .35s; }
+.goes.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .35s; }
+.goes.atdoor { background: radial-gradient(90% 80% at 50% 40%, rgba(10, 7, 5, .86), #030202 78%); }
+.goes.leaving { cursor: progress; }
+.goes.leaving .lk-page { opacity: .35; transition: opacity .6s; }
+.goes .lk-page { display: flex; flex-direction: column; width: min(164rem, 98vw); max-height: 98vh; padding: min(3.6rem, 3.6vh) 4.6rem min(3rem, 2.6vh); }
+.goes .lk-title { text-align: center; font-size: min(3.8rem, 5.2vh); }
+.goes .shut { position: absolute; top: 3.4rem; right: 3.6rem; z-index: 3; width: 4rem; height: 4rem; padding: 1rem; border: 0; border-radius: 50%; color: var(--dim); background: rgba(0, 0, 0, .4); cursor: pointer; }
+.goes .shut:hover { color: var(--bone); }
+.goes [hidden] { display: none !important; }
+
+.goes .five { --p: min(38rem, 40vh); display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.6rem; margin-top: min(1.6rem, 1.4vh); }
+.goes .one { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 0 .6rem; border: 0; background: none; color: var(--dim); font: inherit; cursor: pointer; text-shadow: var(--over); transition: color var(--calm); }
+.goes .one:focus { outline: none; }
+.goes .one b { max-width: 100%; margin-top: .9rem; font-size: min(2.4rem, 3.4vh); line-height: 1.15; font-weight: 700; color: var(--tallow); }
+.goes .one em { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-s); line-height: 1.3; }
+.goes .nth { font-size: var(--t-xs); font-style: normal; color: var(--gold); font-variant-numeric: lining-nums; }
+.goes .nth.never { color: var(--faint); }
+.goes .one.now .nth::before { content: ""; display: inline-block; width: .8rem; height: .8rem; margin-right: .6rem; border-radius: 50%; background: radial-gradient(#fff0c4, #ff9a3c 60%, #b4561a); box-shadow: 0 0 .8rem #ff9a3c; }
+
+/* A niche: a pointed arch of iron, a dark room behind it, and a little light on the floor. */
+.goes .niche5 { position: relative; display: block; width: 100%; height: var(--p); }
+.goes .portrait { position: absolute; inset: 1rem .9rem .9rem; overflow: hidden; clip-path: url(#gothic); background: radial-gradient(60% 26% at 50% 97%, rgba(255, 150, 60, .2), transparent), radial-gradient(80% 70% at 50% 45%, #2a231e, #0b0908 82%); filter: brightness(.64) saturate(.65); transition: filter var(--calm); }
+.goes .portrait > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.goes .portrait > .drawn { position: absolute; inset: 9% 4% 1%; width: 92%; height: 90%; overflow: visible; }
+.goes .portrait.painted > .drawn { display: none; }
+.goes .arch { position: absolute; inset: 0; filter: drop-shadow(0 .4rem .6rem #000); }
+.goes .arch::before, .goes .arch::after { content: ""; position: absolute; inset: 0; clip-path: url(#gothic); background: radial-gradient(circle at 50% 1.1%, #b9a27a, #5d4a2c .5rem, transparent .55rem), radial-gradient(circle at .55rem 60%, #a59c8d, #2b2826 .3rem, transparent .36rem), radial-gradient(circle at calc(100% - .55rem) 60%, #a59c8d, #2b2826 .3rem, transparent .36rem), linear-gradient(105deg, #7b766d, #35322f 22%, #1c1a19 48%, #3c3935 74%, #827d73); }
+/* The brass of whoever is chosen, over the iron, so that only its opacity moves. */
+.goes .arch::after { opacity: 0; background: linear-gradient(105deg, #ffe3a0, #b57a2c 24%, #6b431a 48%, #c88d3a 76%, #ffe9b4); transition: opacity var(--calm); }
+.goes .one:hover { color: var(--bone); }
+.goes .one:hover .portrait { filter: brightness(.88) saturate(.9); }
+.goes .one.at { color: var(--bone); }
+.goes .one.at b { color: var(--bone); }
+.goes .one.at .portrait { filter: none; }
+.goes .one.at .arch::after { opacity: 1; }
+.goes .one::before { content: ""; position: absolute; inset: -4% -14% 6%; z-index: -1; opacity: 0; background: radial-gradient(50% 50% at 50% 55%, rgba(255, 146, 54, .42), rgba(255, 120, 40, .12) 60%, transparent 98%); transition: opacity var(--calm); pointer-events: none; }
+.goes .one.at::before { opacity: 1; }
+.goes .portrait::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 3rem 1rem rgba(0, 0, 0, .75), inset 0 -3rem 3rem -2rem rgba(0, 0, 0, .8); }
+.goes .best { position: absolute; right: 1.6rem; bottom: 1.6rem; width: min(6.4rem, 7.4vh); padding: .7rem; }
+.goes .best .pic { display: block; width: 100%; height: 100%; }
+
+.goes .chosen { display: grid; grid-template-columns: 1fr 72rem; gap: 4rem; align-items: start; min-height: min(17rem, 18.5vh); margin-top: min(1.4rem, 1.2vh); padding-top: min(1.4rem, 1.2vh); border-top: .1rem solid rgba(220, 192, 138, .25); }
+.goes .whose { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1.6rem; }
+.goes .name { font-size: var(--t-l); line-height: 1.2; color: var(--bone); }
+.goes .tally { display: flex; gap: 1.4rem; font-size: var(--t-xs); color: var(--gold); font-variant-numeric: lining-nums; }
+.goes .words p { margin-top: .5rem; font-size: var(--t-m); line-height: 1.35; }
+.goes .words .sallow { color: var(--dim); font-style: italic; }
+.goes .skills { display: grid; grid-template-columns: repeat(7, 1fr); gap: .8rem; margin-top: .9rem; }
+.goes .deed { display: flex; flex-direction: column; align-items: center; gap: .5rem; min-width: 0; }
+.goes .deed .lk-cell { width: min(7rem, 8.4vh); display: grid; place-items: center; }
+.goes .deed .lk-cell b { font-size: 2.8rem; color: var(--tallow); }
+.goes .deed .under { font-size: var(--t-xs); line-height: 1.1; text-align: center; color: var(--dim); }
+.goes .deed:hover .under { color: var(--bone); }
+.goes .lk-tip { left: 0; top: 0; opacity: 0; transition: opacity var(--quick); }
+.goes .lk-tip.on { opacity: 1; }
+.goes .lk-tip h4 { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+
+.goes footer { display: flex; align-items: center; justify-content: space-between; gap: 2rem; margin-top: min(1.2rem, 1vh); }
+.goes .note { color: var(--dim); font-size: var(--t-s); font-style: italic; }
+.goes .note.bad { color: var(--worse); font-style: normal; }
+.goes .ways { display: flex; flex: none; gap: 3.4rem; padding-right: 1.5rem; }
+.goes .ways .main { min-width: 22rem; }
+
+/* Narrow or tall windows: the skills go under the words. */
+@media (max-aspect-ratio: 3/2) { .goes .five { --p: min(38rem, 30vh, 36vw); gap: 1rem; } .goes .chosen { grid-template-columns: 1fr; gap: 1.4rem; } .goes .one em { white-space: normal; text-align: center; } }
+/* Low ones: the pictures give way first, then the names of the skills, which the slips say as well. */
+@media (max-height: 760px) { .goes .chosen { grid-template-columns: 1fr 62rem; gap: 2.6rem; } .goes .five { --p: 34vh; } }
+@media (max-height: 640px) { .goes .five { --p: 27vh; } .goes .lk-page { padding-top: 2.6rem; padding-bottom: 1.6rem; } .goes .deed .under, .goes .does .lk-head { display: none; } .goes .skills { margin-top: .4rem; } .goes .chosen { grid-template-columns: 1fr 44rem; min-height: 0; } .goes .words p { font-size: var(--t-s); line-height: 1.25; margin-top: .3rem; } .goes .ways .lk-btn { min-height: 3.8rem; } }
+@media (max-height: 640px) and (max-width: 1100px) { .goes .one em { display: none; } }
+.calm .goes, .calm .goes * { transition-duration: .01s; }

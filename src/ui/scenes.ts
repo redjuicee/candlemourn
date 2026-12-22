@@ -221,12 +221,14 @@ export class Title {
   /** p: 0 to 1. */
   progress(p: number, text?: string) { this.p = Math.max(this.p, Math.min(1, p)); if (text !== undefined && this.text) this.text.textContent = text; }
   /** Offers the button and answers when it is pressed. That press may also start the sound. */
-  ready(): Promise<void> {
+  /** `other`: a second way in, for those who come back. Answers whether that one was taken. */
+  ready(other = ''): Promise<boolean> {
     this.p = 1;
     if (this.text) this.text.textContent = UI.ready;
     const b = h('button', 'start lk-btn main', UI.start); b.type = 'button';
-    this.el.append(b); this.el.classList.add('ready'); b.focus({ preventScroll: true });
-    return new Promise((ok) => b.addEventListener('click', () => { uiSound(UiSound.Title); this.close(); ok(); }, { once: true }));
+    const o = other ? h('button', 'other lk-btn', other) : null; if (o) o.type = 'button';
+    this.el.append(b, ...(o ? [o] : [])); this.el.classList.add('ready'); b.focus({ preventScroll: true });
+    return new Promise((ok) => { for (const way of [b, o]) way?.addEventListener('click', () => { if (this.started) return; uiSound(UiSound.Title); this.close(); ok(way === o); }); });
   }
   close() {
     if (this.started) return;

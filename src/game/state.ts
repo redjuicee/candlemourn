@@ -31,7 +31,7 @@ export function newLevelState(d: DungeonData): LevelState {
 
 export const newTonight = (): Tonight => ({ pennies: 0, lamps: 0, fromDead: 0, found: 0, slots: new Array<number>(SLOT_COUNT).fill(0) });
 export const newHomeState = (): HomeState => ({
-  night: 1, inside: false, passing: 0, cameBy: -1, talking: 0, shelf: [[], [], [], [], []], soldBack: [], soldFor: [], bundle: null, told: 0, nightsDone: 0, best: 0,
+  night: 1, inside: false, passing: 0, cameBy: -1, talking: 0, coats: false, shelf: [[], [], [], [], []], soldBack: [], soldFor: [], bundle: null, told: 0, nightsDone: 0, best: 0,
   tonight: newTonight(), others: new Array<null>(CLASS_COUNT).fill(null), saveVersion: 0, saveAtOnce: 0, saveFailed: 0,
 });
 

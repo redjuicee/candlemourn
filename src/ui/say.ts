@@ -109,3 +109,5 @@ export const COMFORT = 'Easier on the eyes';
 
 export const MUTED = 'No sound', MUTED_NOTE = 'N turns it off and on at any time.', SOUND_OFF = 'Sound off. N brings it back.', SOUND_ON = 'Sound on.';
 export const KEPT_NOTE = 'If you stop here, the night starts over. What you wear, carry and have put away is kept.';
+/** The page where one of the five is picked. */
+export const WHO_WORDS = { does: 'What they do', mouse: ['Left click', 'Right click'], opens: 'Opens at level', cannot: 'The coat will not come off its peg. Nothing has changed.' } as const;

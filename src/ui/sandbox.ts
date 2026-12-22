@@ -18,11 +18,12 @@ import { spawnFighter } from '../game/damage.ts';
 import type { Item } from '../game/game.ts';
 import { CLASS_KEYS, ModelId, SkillId, type Place } from '../game/ids.ts';
 import { kitFor } from '../game/player/kits/index.ts';
+import { toSave } from '../game/save.ts';
 import { newGame } from '../game/state.ts';
 import { CHERISHED, FINISHED, ITEMS, INSCRIPTIONS, OSMER, UI, dealFinished, type AffixId } from '../game/text.ts';
 import { audioParts, audioPresenter } from '../audio/index.ts';
 import { generate } from '../world/gen.ts';
-import { changeSetting, openTitle, uiParts, uiPresenter } from './index.ts';
+import { askWho, changeSetting, openTitle, uiParts, uiPresenter } from './index.ts';
 import type { HintId } from './say.ts';
 import { shell } from './shell.ts';
 import { AFFIX_IDS } from '../game/data/items.ts';
@@ -146,7 +147,7 @@ const SPEAK = (Ev as Record<string, number>)['Speak'];
 // ---- the loop
 const loud = q.has('sound'); if (loud) void audioPresenter.init(fake, g);
 if (q.has('text')) changeSetting('textSize', n('text', 1));
-shell.forget = () => location.reload();
+shell.forget = () => location.reload(); shell.becomes = () => !q.has('stuck');
 const title = openTitle();
 let start = -1, last = 0, hits = 0, step = 0, frames = 0, drawn = 0;
 const hit = (e: number, v: number, f = 0) => events.emit(Ev.Hit, e, g.player, f, Transform.x[e], 1.1, Transform.z[e], v);
@@ -175,6 +176,10 @@ function act(t: number) {
     if (state === 'pause' || state === 'settings') { uiParts.menu.toggle(true, g); uiParts.menu.show(state === 'settings' ? 1 : 0, true); }
     if (q.has('real')) { uiParts.map.walk(n('walked', 0.5)); for (let i = 0; i < d.lamps.length; i++) lv.lamps[i]!.lit = i < lv.lampsLit; if (d.home && q.get('spot') === 'house') { g.home.inside = true; lv.place = 'house'; } if (q.has('bundle')) g.home.bundle = { x: d.start.x + 3, z: d.start.z - 4, items: [] }; }
     if (state === 'chart') uiParts.map.toggle(true);
+    // who: at the coats in the house, two of the others have been out. who-first: before the first night. pick=2 chooses one.
+    if (state === 'who') { const own = { ...toSave(g), cls: undefined }; home.others = home.others.map((_, c) => (c !== cls && (c === 0 || c === 3) ? { ...own, night: 3 - (c >> 1), worn: own.worn.map((w, i) => (i === 0 ? null : w)) } : null)); home.coats = true; }
+    if (state === 'who-first') { ps.equipped.fill(null); ps.bag.length = 0; ps.pennies = 0; home.soldBack.length = 0; void askWho(g); }
+    if (state.startsWith('who') && q.has('pick')) setTimeout(() => document.querySelector<HTMLElement>(`.goes .one.${CLASS_KEYS[n('pick', 0)]}`)?.click(), 60);
     if (state === 'death') { ps.dead = true; Health.hp[g.player] = 0; }
     if (state.startsWith('naming')) { lv.state = 'naming'; }
     if (state === 'ending' || state === 'ledger' || state === 'bill') lv.state = 'ended';
