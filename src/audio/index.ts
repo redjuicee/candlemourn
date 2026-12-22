@@ -258,7 +258,7 @@ export class Sound implements Presenter {
         break;
       }
       case Ev.Death: {
-        if (mine || c === ModelId.Osmer) break;
+        if (mine || c === ModelId.Osmer || c >= ModelId.Ringer) break; // those on her own side sound as their kit says
         m.playAt(FALL[c] ?? FALL[0]!, x, z); m.playAt(N.finish, x, z, 0.75, 1, m.ctx.currentTime + 0.06); this.heat = Math.min(1, this.heat + 0.05);
         break;
       }
