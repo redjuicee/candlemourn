@@ -23,7 +23,10 @@
 .lk-btn.main::before { border-image-source: var(--lk-tablet); }
 .lk-btn:hover::before, .lk-btn:focus-visible::before, .lk-btn.at::before { filter: brightness(1.5) sepia(.25); }
 .lk-btn.main:hover::before, .lk-btn.main:focus-visible::before, .lk-btn.main.at::before { filter: brightness(1.16) drop-shadow(0 0 1rem rgba(255, 150, 60, .65)); }
-.lk-btn:focus-visible, .lk-btn.at { outline: .2rem solid var(--ember); outline-offset: .3rem; }
+.lk-btn:focus-visible, .lk-btn.at { outline: none; }
+/* Chosen: an ember at each end, and a line of light under it. */
+.lk-btn::after { content: ""; position: absolute; inset: 0 -1.5rem; opacity: 0; transform: scaleX(.94); transition: opacity var(--quick), transform var(--calm) var(--ease); pointer-events: none; background: radial-gradient(closest-side, #fff0c4, #ff9a3c 45%, rgba(255, 120, 40, .35) 60%, transparent) left center / 1.5rem 2.6rem no-repeat, radial-gradient(closest-side, #fff0c4, #ff9a3c 45%, rgba(255, 120, 40, .35) 60%, transparent) right center / 1.5rem 2.6rem no-repeat, linear-gradient(90deg, transparent 8%, #ffb45e 35% 65%, transparent 92%) center bottom / 100% .25rem no-repeat; }
+.lk-btn:focus-visible::after, .lk-btn.at::after { opacity: 1; transform: none; }
 .lk-btn:active { transform: translateY(.2rem); }
 .lk-btn:active::before { filter: brightness(.8); }
 .lk-btn:disabled, .lk-btn[aria-disabled=true] { color: var(--faint); cursor: default; text-shadow: none; transform: none; }

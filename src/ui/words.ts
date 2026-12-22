@@ -169,7 +169,7 @@ export class Hints {
   private readonly fresh: Record<HintId, number>;
   private now: HintId | '' = ''; private age = 0; private rest = 0; private dirty = false; private walked = 0; private lastX = NaN; private lastZ = NaN;
   constructor(root: HTMLElement) {
-    const key = h('kbd'), text = h('span'), el = h('div', 'hint', key, text); root.append(el);
+    const key = h('kbd', 'lk-key'), text = h('span'), el = h('div', 'hint', key, text); root.append(el);
     this.on = new Flag(el, 'on'); this.text = new Txt(text); this.key = new Txt(key); this.keyOn = new Flag(key, 'on');
     const none = {} as Record<HintId, boolean>; for (const id of HINT_IDS) none[id] = false;
     this.known = readStored(HINT_KEY, none); this.wanted = { ...none }; this.fresh = { ...FRESH };

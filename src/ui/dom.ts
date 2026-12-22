@@ -29,7 +29,7 @@ export class Txt {
 /** Whole numbers as strings, made once. */
 const numbers: string[] = [];
 export function num(n: number): string {
-  const i = n < 0 ? 0 : n > 9999 ? 9999 : Math.round(n);
+  const i = n < 0 ? 0 : n > 999999 ? 999999 : Math.round(n);
   return (numbers[i] ??= String(i));
 }
 
@@ -47,6 +47,9 @@ export class Scale {
     if (i !== this.last) { this.last = i; this.el.style.transform = this.table[i]!; }
   }
 }
+
+/** Whole degrees as transforms, made once. */
+export const TURN = Array.from({ length: 361 }, (_, i) => `rotate(${i}deg)`);
 
 /** A class that is on or off. */
 export class Flag {

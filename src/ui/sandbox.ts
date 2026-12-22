@@ -20,7 +20,8 @@ import { ModelId, SkillId, type Place } from '../game/ids.ts';
 import { newGame } from '../game/state.ts';
 import { CHERISHED, FINISHED, ITEMS, INSCRIPTIONS, OSMER, UI, dealFinished, type AffixId } from '../game/text.ts';
 import { audioParts, audioPresenter } from '../audio/index.ts';
-import { openTitle, uiParts, uiPresenter } from './index.ts';
+import { generate } from '../world/gen.ts';
+import { changeSetting, openTitle, uiParts, uiPresenter } from './index.ts';
 import type { HintId } from './say.ts';
 import { shell } from './shell.ts';
 import { AFFIX_IDS } from '../game/data/items.ts';
@@ -32,12 +33,14 @@ const q = new URLSearchParams(location.search), state = q.get('state') ?? 'fight
 const rng = new Rng(n('seed', 5)), pick = <T>(l: readonly T[]) => l[Math.floor(rng.next() * l.length)]!;
 
 // ---- a game that never runs
-const d = flatDungeon(60), place = (q.get('place') ?? 'pouring') as Place;
-d.lamps = (['pouring', 'belfry', 'names'] as const).map((p, i) => ({ x: 20 + i * 8, z: 16, rot: 0, place: p }));
+/** real=3: the plan of that seed, with her at spot=lamp, start, house or boss. walked=0..1: how much of it she has seen. */
+const d = q.has('real') ? generate(n('real', 3)) : flatDungeon(60), place = (q.get('place') ?? 'pouring') as Place;
+if (!q.has('real')) d.lamps = (['pouring', 'belfry', 'names'] as const).map((p, i) => ({ x: 20 + i * 8, z: 16, rot: 0, place: p }));
 d.inscriptions = INSCRIPTIONS[place].map((_, i) => ({ x: 28.2, z: 28.2 - (i === n('wall', 0) ? 0 : 60 + i), place, index: i }));
 if (!q.has('wall')) d.inscriptions = [];
 const g = newGame(d, flatNav(d), 5), { ps, level: lv, events } = g;
-const px = 30, pz = 30, max = 200;
+const spot = !q.has('real') ? { x: 30, z: 30 } : q.get('spot') === 'house' && d.home ? d.home.mat : q.get('spot') === 'boss' ? d.boss : q.get('spot') === 'start' ? d.start : { x: d.lamps[0]!.x + 2, z: d.lamps[0]!.z + 3 };
+const px = spot.x, pz = spot.z, max = 200;
 g.player = spawnFighter(g, ModelId.Mourner, 0, px, pz, 0.8, max, 0.4, 1);
 Health.hp[g.player] = max * n('hp', 0.78);
 ps.flame = n('flame', 0.62) * ps.flameMax; ps.level = n('level', 4); ps.xp = 140; ps.xpNext = 260; ps.chrism = n('chrism', 2); ps.stepCharges = n('charges', 1);
@@ -138,6 +141,8 @@ const SPEAK = (Ev as Record<string, number>)['Speak'];
 
 // ---- the loop
 const loud = q.has('sound'); if (loud) void audioPresenter.init(fake, g);
+if (q.has('text')) changeSetting('textSize', n('text', 1));
+shell.forget = () => location.reload();
 const title = openTitle();
 let start = -1, last = 0, hits = 0, step = 0, frames = 0, drawn = 0;
 const hit = (e: number, v: number, f = 0) => events.emit(Ev.Hit, e, g.player, f, Transform.x[e], 1.1, Transform.z[e], v);
@@ -164,6 +169,8 @@ function act(t: number) {
     const person = { trade: 2, pot: 4, cupboard: 1, talk: 1 }[state.split('-')[0]!];
     if (person) { home.inside = true; home.talking = state === 'trade-tobit' ? 3 : person; }
     if (state === 'pause' || state === 'settings') { uiParts.menu.toggle(true, g); uiParts.menu.show(state === 'settings' ? 1 : 0, true); }
+    if (q.has('real')) { uiParts.map.walk(n('walked', 0.5)); for (let i = 0; i < d.lamps.length; i++) lv.lamps[i]!.lit = i < lv.lampsLit; if (d.home && q.get('spot') === 'house') { g.home.inside = true; lv.place = 'house'; } if (q.has('bundle')) g.home.bundle = { x: d.start.x + 3, z: d.start.z - 4, items: [] }; }
+    if (state === 'chart') uiParts.map.toggle(true);
     if (state === 'death') { ps.dead = true; Health.hp[g.player] = 0; }
     if (state.startsWith('naming')) { lv.state = 'naming'; }
     if (state === 'ending' || state === 'ledger' || state === 'bill') lv.state = 'ended';

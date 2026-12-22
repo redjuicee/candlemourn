@@ -5,7 +5,7 @@ import { HitFlag } from '../core/events.ts';
 import { Corpse, Health, Loot, Model, Transform } from '../game/components.ts';
 import { ModelId } from '../game/ids.ts';
 import { DEAD_NAMES, INSCRIPTIONS, UI, type Inscription } from '../game/text.ts';
-import { Flag, Mover, Scale, Txt, h, num, ready, replay, screen, svg } from './dom.ts';
+import { Flag, Mover, Scale, TURN, Txt, h, num, ready, replay, screen, svg } from './dom.ts';
 import { ICON } from './icons.ts';
 import { settings } from './settings.ts';
 import { setMark, slotMark } from './atlas.ts';
@@ -290,13 +290,29 @@ class Wall {
   }
 }
 
+/** At the edge of the screen, when what she dropped is further off than she can see: which way it lies. */
+class Lost {
+  private readonly on: Flag; private readonly spot: Mover; private readonly arrow: HTMLElement; private last = -1;
+  constructor(root: HTMLElement) { this.arrow = h('i', 'way'); const el = h('div', 'lost', h('div', '', this.arrow, svg(ICON.sack))); root.append(el); this.on = new Flag(el, 'on'); this.spot = new Mover(el); }
+  frame(g: Game, p: Projector) {
+    const b = g.home.bundle; if (!b || g.home.inside || g.ps.dead) { this.on.set(false); return; }
+    p.at(b.x, 0.5, b.z); const m = 70 * screen.unit, low = screen.h - screen.hud - 20 * screen.unit;
+    if (p.visible && p.x > m && p.x < screen.w - m && p.y > m && p.y < low) { this.on.set(false); return; }
+    // By the floor, not by the lens: what lies behind the camera has no place in the picture.
+    const dx = b.x - Transform.x[g.player]!, dz = b.z - Transform.z[g.player]!, X = dx - dz, Y = (dx + dz) * 0.79, n = Math.max(1e-3, Math.sqrt(X * X + Y * Y)), ux = X / n, uy = Y / n;
+    const cx = screen.w / 2, cy = (m + low) / 2, t = Math.min((cx - m) / Math.max(1e-3, Math.abs(ux)), (low - m) / 2 / Math.max(1e-3, Math.abs(uy)));
+    this.spot.to(cx + ux * t, cy + uy * t); this.on.set(true);
+    const deg = (Math.round((Math.atan2(ux, -uy) * 180) / Math.PI / 3) * 3 + 360) % 360; if (deg !== this.last) { this.last = deg; this.arrow.style.transform = TURN[deg]!; }
+  }
+}
+
 export class WorldLayer {
   readonly projector = new Projector();
   /** Set each frame by the interface: a hint is up; the walls are to keep quiet. */
   hint = false; hush = false;
-  private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall;
+  private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall; private readonly lost: Lost;
   constructor(root: HTMLElement, g: Game) {
-    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root);
+    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root);
   }
   hit(target: number, x: number, y: number, z: number, amount: number, flags: number) {
     if (!settings.damageNumbers) return;
@@ -307,7 +323,7 @@ export class WorldLayer {
   frame(v: View, g: Game, dt: number) {
     const p = this.projector;
     p.read(v);
-    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush);
+    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p);
   }
   clear() { this.numbers.clear(); }
 }
