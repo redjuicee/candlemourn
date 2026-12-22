@@ -6,7 +6,7 @@ import type { Presenter, View } from '../engine/view.ts';
 import { Anim, Corpse, Fighter, Health, Loot, Model, Projectile, Status, Transform, Zone } from '../game/components.ts';
 import type { Game } from '../game/game.ts';
 import { isBoss } from '../game/data/skills.ts';
-import { classOfSkill, Clip, ModelId, Rarity, Side, SkillId, TelegraphShape } from '../game/ids.ts';
+import { AreaId, classOfSkill, Clip, ModelId, Rarity, Side, SkillId, TelegraphShape } from '../game/ids.ts';
 import { isBig } from '../game/foes.ts';
 import { clipLength } from '../game/anim.ts';
 import { anchor, anchorTo, at, Bone } from './anchors.ts';
@@ -16,6 +16,7 @@ import { setNotHero } from './depth.ts';
 import { hesterBlow, hesterFlame, hesterPhase } from './hester.ts';
 import { House } from './house.ts';
 import { Nights } from './nights/index.ts';
+import { WeirFx } from './places/weir.ts';
 import { herDog } from './nights/kind.ts';
 import { bidder } from './kits/bidder.ts';
 import type { KitFx } from './kits/kit.ts';
@@ -78,6 +79,7 @@ export class Fx implements Presenter {
   readonly lights = new FxLights();
   /** Doors, pennies, the bundle and the Late House. */ house!: House;
   /** Dishes, kindnesses, the well-remembered, stubs of candle. */ nights!: Nights;
+  /** Only in its own place: the water, the net and the river of the Weir. */ weir: WeirFx | null = null;
   private reader!: EventReader;
   private bodies!: Query; private shots!: Query; private zones!: Query; private loot!: Query;
   private frames = 0;
@@ -133,6 +135,7 @@ export class Fx implements Presenter {
     v.scene.add(this.solids.mesh);
     this.house = new House(this);
     this.nights = new Nights(this, v);
+    if (g.run.area === AreaId.Weir) this.weir = new WeirFx(this, v);
     this.attach(g);
   }
 
@@ -151,6 +154,7 @@ export class Fx implements Presenter {
     this.loot = g.world.query(Loot, Transform);
     this.house.attach(g);
     this.nights.attach(g);
+    this.weir?.clear();
     const d = g.dungeon, name = d.pieceNames.indexOf('great_candle');
     this.great = -1;
     if (name >= 0) for (let i = 0; i < d.pieces.count; i++) if (d.pieces.piece[i] === name) {
@@ -430,6 +434,7 @@ export class Fx implements Presenter {
   /** What a blow of the dead looks like as it lands, in the direction it was announced. */
   private blow(g: Game, i: number, k: number) {
     const b = g.events, p = this.parts, e = b.a[i]!, x = b.x[i]!, z = b.z[i]!, r = b.v[i]!, floor = this.wY[k]!, dx = this.wDx[k]!, dz = this.wDz[k]!, yaw = Math.atan2(dx, dz), who = e >= 0 ? g.world.ref(e) : 0;
+    if (this.weir !== null && this.weir.blow(g, b.c[i]!, who, x, floor, z, dx, dz, r)) return;
     switch (b.c[i]) {
       case SkillId.TallowSwipe: case SkillId.DrownedSlap: case SkillId.DrownedHold: this.smear(R.tallow, x, floor, z, yaw, r, who); break;
       case SkillId.TallowLunge: this.smear(R.tallow, x + dx * r * 0.35, floor, z + dz * r * 0.35, yaw, r * 0.7, 0); p.burst(R.dust, 2, x, floor + 0.12, z, 0.2, 0.7, 0.2, dx, dz, 0.8); break;
@@ -468,7 +473,7 @@ export class Fx implements Presenter {
     const r = this.reader, b = g.events, p = this.parts;
     while (r.next()) {
       const i = r.i, x = b.x[i]!, z = b.z[i]!;
-      if (this.house.event(g, i, this.px, this.py, this.pz) || this.nights.event(g, i)) continue;
+      if (this.house.event(g, i, this.px, this.py, this.pz) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i))) continue;
       switch (b.type[i]) {
         case Ev.Hit: this.onHit(g, i); break;
         case Ev.Death: this.onDeath(g, i); break;
@@ -626,6 +631,7 @@ export class Fx implements Presenter {
         }
       }
       if (dead) continue;
+      if (this.weir !== null) this.weir.body(g, e, x, y, z, k);
       if (Status.burnUntil[e]! > now) {
         const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound ? 0.55 : isBig(model) ? 1.9 : isBoss(model) ? 2.2 : 1.15) * k, wide = (isBig(model) || isBoss(model) ? 0.5 : 0.24) * k;
         f[3] = 0.25 * k * left; f[4] = 0.85 * k * left; f[5] = 0.6 * (e === g.player ? 1 : this.atFeet(x, z)); f[7] = f[8] = 0;
@@ -891,6 +897,7 @@ export class Fx implements Presenter {
     this.showWicks(v, g);
     this.house.frame(v, g, this.dt);
     this.nights.frame(g, alpha, warm);
+    this.weir?.frame(v, g, alpha, warm);
     this.air(v);
     parts.end(warm); decals.end(warm); this.over.end(warm); arcs.end(warm); solids.end(warm); numbers.end(warm);
     lights.sync(v.lights);
