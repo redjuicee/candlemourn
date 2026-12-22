@@ -16,6 +16,8 @@ import { ctx, her, Mind, S } from './mind.ts';
 let news: EventReader | null = null;
 export function resetWeir(g: Game) { news = g.events.reader(); resetHeld(); }
 
+/** Whether a blow of this one has touched her just now. Two steps, because the mind that asks keeps its times in single precision and may be one behind. */
+export const touchedHer = (e: number) => ctx.time - Mind.touched[e]! < 0.03;
 const alive = (g: Game, e: number) => e >= 0 && g.world.has(e, Brain) && !g.world.has(e, Corpse);
 
 /** Once a step, after the blows have landed and before anybody thinks. */
@@ -37,6 +39,8 @@ export function stepWeir(g: Game) {
 
 // ------------------------------------------------------------------------------------------- arms
 
+/** Whether a hook may fetch her: nothing else has hold of her, or is on its way. */
+export const mayHook = () => hook.by === 0 && held.count === 0 && net.state === NetIs.Nowhere;
 /** Whether one more may put its arms round her now. */
 export const mayHold = () => net.state === NetIs.Nowhere && hook.by === 0 && held.count < HOLD.most && (held.count > 0 ? ctx.time < held.since + HOLD.join : ctx.time >= held.peace);
 /** Its arms have shut round her. False when they may not. */
@@ -94,7 +98,7 @@ function nets(g: Game) {
   } else if (net.state === NetIs.Flying) {
     if (ctx.time < net.lands) return;
     // The strike has just landed (strikes.ts), and only what it touched is under the net. Whoever is in the middle of her step is not touched.
-    if (e >= 0 && ctx.time - Mind.touched[e]! < 1 / 120 && held.count === 0) {
+    if (e >= 0 && touchedHer(e) && held.count === 0) {
       net.state = NetIs.Over; net.since = ctx.time; net.until = ctx.time + EELWIFE.under; net.x = her.x; net.z = her.z;
       const k = g.events.emit(Ev.Net, e, her.e, 1, her.x, 0, her.z, 0);
       g.events.w[k] = EELWIFE.under;

@@ -6,6 +6,7 @@ import type { Presenter, View } from '../engine/view.ts';
 import { Anim, Corpse, Fighter, Health, Loot, Model, Projectile, Status, Transform, Zone } from '../game/components.ts';
 import type { Game } from '../game/game.ts';
 import { classOfSkill, Clip, ModelId, Rarity, Side, SkillId, TelegraphShape } from '../game/ids.ts';
+import { isBig } from '../game/foes.ts';
 import { clipLength } from '../game/anim.ts';
 import { anchor, anchorTo, at, Bone } from './anchors.ts';
 import { A, Arcs, type Swing } from './arcs.ts';
@@ -58,6 +59,7 @@ const CONTACT: Partial<Record<number, number>> = {
 };
 const CONTACT_BY_MODEL: Partial<Record<number, readonly [number, number]>> = {
   [ModelId.TallowedA]: [0.5, 0.55], [ModelId.TallowedB]: [0.5, 0.55], [ModelId.Wickhound]: [0.45, 0.45], [ModelId.Chandler]: [0.6, 0.4], [ModelId.Tollman]: [0.95, 0.7], [ModelId.Osmer]: [0.8, 1.1],
+  [ModelId.Drowned]: [0.5, 0.55], [ModelId.Eelwife]: [0.6, 0.42], [ModelId.Lockman]: [0.8, 0.8],
 };
 /** Swing height above the floor differs by model size; swings are drawn for a 1.8 m body. */
 const NUMBER: Rgb = [0.95, 0.88, 0.72], NUMBER_CRIT: Rgb = [1.5, 0.95, 0.3], NUMBER_HURT: Rgb = [1.3, 0.12, 0.07], NUMBER_BURN: Rgb = [1.25, 0.5, 0.14], NUMBER_HEAL: Rgb = [0.95, 1.05, 0.55];
@@ -235,7 +237,7 @@ export class Fx implements Presenter {
     const b = g.events, p = this.parts, e = b.a[i]!, model = b.c[i]!, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!;
     if (model === ModelId.Osmer) return;
     if (e >= 0 && Fighter.side[e] === Side.Mourner) { if (e !== g.player) KITS[g.ps.cls]?.fell?.(this, g, i); return; }
-    const y = e >= 0 ? Transform.y[e]! : 0, big = model === ModelId.Tollman, low = model === ModelId.Wickhound, k = big ? 2 : low ? 0.75 : 1, mid = y + (big ? 1.5 : low ? 0.5 : 1);
+    const y = e >= 0 ? Transform.y[e]! : 0, big = isBig(model), low = model === ModelId.Wickhound, k = big ? 2 : low ? 0.75 : 1, mid = y + (big ? 1.5 : low ? 0.5 : 1);
     this.solids.chips(WAX, 0.7, 7 * k, x, mid, z, y, dx * 3.5, dz * 3.5, 2.2, 3.4, big ? 0.17 : 0.11, 2.8);
     p.burst(R.moltenDrop, 8 * k, x, mid, z, 0.2, 2.2, 2.6, dx * 2, dz * 2);
     p.burst(R.dust, 3 * k, x, y + 0.35, z, 0.25, 0.9, 0.3, dx, dz, k);
@@ -427,7 +429,7 @@ export class Fx implements Presenter {
   private blow(g: Game, i: number, k: number) {
     const b = g.events, p = this.parts, e = b.a[i]!, x = b.x[i]!, z = b.z[i]!, r = b.v[i]!, floor = this.wY[k]!, dx = this.wDx[k]!, dz = this.wDz[k]!, yaw = Math.atan2(dx, dz), who = e >= 0 ? g.world.ref(e) : 0;
     switch (b.c[i]) {
-      case SkillId.TallowSwipe: this.smear(R.tallow, x, floor, z, yaw, r, who); break;
+      case SkillId.TallowSwipe: case SkillId.DrownedSlap: case SkillId.DrownedHold: this.smear(R.tallow, x, floor, z, yaw, r, who); break;
       case SkillId.TallowLunge: this.smear(R.tallow, x + dx * r * 0.35, floor, z + dz * r * 0.35, yaw, r * 0.7, 0); p.burst(R.dust, 2, x, floor + 0.12, z, 0.2, 0.7, 0.2, dx, dz, 0.8); break;
       case SkillId.HoundLeap: this.smear(R.claw, x + dx * Math.max(0, r - 1.6), floor, z + dz * Math.max(0, r - 1.6), yaw, 1.6, 0); break;
       case SkillId.LadleSwipe:
@@ -435,7 +437,7 @@ export class Fx implements Presenter {
         for (let s = 0; s < 10 * p.share; s++) { const a = yaw + spread(1), q = Math.sin(a), c = Math.cos(a); p.spawn(R.moltenDrop, x + q * 1.4, floor + 0.9, z + c * 1.4, q * 2.5, 1.2, c * 2.5, 1, rnd() * 0.06); }
         break;
       case SkillId.TollSlam: if (this.wShape[k] === TelegraphShape.Circle && e >= 0) this.smear(R.tollSlam, Transform.x[e]!, floor, Transform.z[e]!, yaw, 3, who); break;
-      case SkillId.TollSweep: this.smear(R.tollSweep, x, floor, z, yaw, r, who); p.burst(R.dust, 5, x + dx * r * 0.6, floor + 0.2, z + dz * r * 0.6, r * 0.4, 1, 0.4, dx * 1.5, dz * 1.5); break;
+      case SkillId.TollSweep: case SkillId.HookSweep: case SkillId.HookBlow: this.smear(R.tollSweep, x, floor, z, yaw, r, who); p.burst(R.dust, 5, x + dx * r * 0.6, floor + 0.2, z + dz * r * 0.6, r * 0.4, 1, 0.4, dx * 1.5, dz * 1.5); break;
       case SkillId.OsmerSweep:
         this.smear(R.osmerSweep, x, floor, z, yaw, r, who);
         for (let s = 0; s < 26 * p.share; s++) { const a = yaw + spread(1.1), q = Math.sin(a), c = Math.cos(a), out = r * 0.9; p.spawn(R.moltenDrop, x + q * out, floor + rnd() * 1.3, z + c * out, q * 3.5, 1.5 + rnd() * 2, c * 3.5, 1.3, rnd() * 0.16); }
@@ -603,7 +605,7 @@ export class Fx implements Presenter {
       if (e === g.player) { this.px = x; this.py = y; this.pz = z; this.mourner(g, e, x, y, z, lerpAngle(Transform.prot[e]!, Transform.rot[e]!, alpha)); }
       else if (model === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) { if (!dead) herDog(this, e, at_, alpha); }
       else if (!Model.hidden[e]) {
-        if (!dead && Fighter.side[e] === Side.Dead && (x - hx) * (x - hx) + (z - hz) * (z - hz) < 30) close += model === ModelId.Tollman ? 2 : 1;
+        if (!dead && Fighter.side[e] === Side.Dead && (x - hx) * (x - hx) + (z - hz) * (z - hz) < 30) close += isBig(model) ? 2 : 1;
         const burning = Model.flame[e]! * v.lights.hush * (1 - Model.dissolve[e]!) * (dead ? saturate(1 - Corpse.t[e]! * 6) : 1);
         if (burning > 0.02) {
           anchorTo(e, Bone.Flame, at_, alpha);
@@ -614,20 +616,20 @@ export class Fx implements Presenter {
             f[3] = 0.055 * k; f[5] = 0.9;
             for (let w = 0; w < 3; w++) { const o = 0.12 - w * 0.24; f[0] = ax + s * o; f[1] = ay - w * 0.03; f[2] = az + c * o; f[4] = (0.2 - w * 0.03) * k * burning; f[6] = (seed + w * 0.31) % 1; this.burn(P.Flame, WICK_HOUND, 0, 0.25); }
           } else if (model === ModelId.Chandler) { f[3] = 0.1 * k; f[4] = 0.24 * k * burning; f[5] = 0.85; this.burn(P.Flame, WICK_CHANDLER, 0, 0.25); f[3] = f[4] = 0.42; f[5] = 0.08; this.burn(P.Glow, MOLTEN, 0.3, 0); }
-          else { const big = model === ModelId.Tollman; f[3] = (big ? 0.13 : 0.075) * k; f[4] = (big ? 0.46 : 0.26) * k * burning; this.burn(P.Flame, big ? WICK_TOLLMAN : model === ModelId.TallowedB ? WICK_B : FLAME, 0, 0.25); }
+          else { const big = isBig(model); f[3] = (big ? 0.13 : 0.075) * k; f[4] = (big ? 0.46 : 0.26) * k * burning; this.burn(P.Flame, big ? WICK_TOLLMAN : model === ModelId.TallowedB ? WICK_B : FLAME, 0, 0.25); }
           if (lit < fxOptions.headLights && model !== ModelId.Osmer) { lit++; this.lights.hold(e + 1, at[0]!, at[1]! + 0.15, at[2]!, FLAME, 0.34 * burning, 3.2, LightFlag.NoShadow | LightFlag.Flicker); }
         }
       }
       if (dead) continue;
       if (Status.burnUntil[e]! > now) {
-        const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound ? 0.55 : model === ModelId.Tollman ? 1.9 : model === ModelId.Osmer ? 2.2 : 1.15) * k, wide = (model === ModelId.Tollman || model === ModelId.Osmer ? 0.5 : 0.24) * k;
+        const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound ? 0.55 : isBig(model) ? 1.9 : model === ModelId.Osmer ? 2.2 : 1.15) * k, wide = (isBig(model) || model === ModelId.Osmer ? 0.5 : 0.24) * k;
         f[3] = 0.25 * k * left; f[4] = 0.85 * k * left; f[5] = 0.6 * (e === g.player ? 1 : this.atFeet(x, z)); f[7] = f[8] = 0;
         for (let s = 0; s < 3; s++) { const side = (s - 1) * wide * 0.8 + spreadOf(seed, s) * 0.1; /* on the side the camera sees */ f[0] = x + 0.32 * k + side; f[1] = y + tall * (0.12 + 0.2 * ((s + 1) % 3)); f[2] = z + 0.32 * k - side; f[6] = (seed + s * 0.37) % 1; this.burn(P.Flame, FLAME, 0, 0.25); }
         this.owed[e] = this.owed[e]! + dt * 15 * p.share;
         while (this.owed[e]! >= 1) { this.owed[e] = this.owed[e]! - 1; p.spawn(rnd() < 0.7 ? R.fireSmall : R.ember, x + 0.2 + spread(wide), y + rnd() * tall, z + 0.2 + spread(wide), spread(0.3), 0.5, spread(0.3)); }
       }
       if (Status.stunUntil[e]! > now && e !== g.player) {
-        const top = y + (model === ModelId.Tollman ? 2.7 : 1.75) * k;
+        const top = y + (isBig(model) ? 2.7 : 1.75) * k;
         for (let s = 0; s < 3; s++) { const a = this.time * 3.4 + s * 2.094; p.show(P.Glow, SOUL, 0.8, x + Math.cos(a) * 0.42 * k, top + Math.sin(a * 1.7) * 0.06, z + Math.sin(a) * 0.42 * k, 0, 1, 0, 0.07, 0.07, s * 0.3, 0.1); }
       }
     }

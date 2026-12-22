@@ -153,11 +153,11 @@ test('a planted candle draws the Tallowed off you', () => {
 
 test('they lose you, go home and take up the chore again', () => {
   const a = arena(2), { g } = a, all = horde(g, 5, 20, 8, 6); wakePack(g, 1, 20, 14); run(a, 5);
-  const blind = g.nav.sight, clear = g.nav.lineClear, flow = g.nav.flow;
-  g.nav.sight = () => false; g.nav.lineClear = (x0, z0, x1, z1, r) => clear(x0, z0, x1, z1, r) && Math.hypot(x1 - Transform.x[a.p]!, z1 - Transform.z[a.p]!) > 0.1; g.nav.flow = (x, z, out) => { flow(x, z, out); out[0] = out[1] = 0; return 20; };
+  const blind = g.nav.sight, spied = g.nav.spies, clear = g.nav.lineClear, flow = g.nav.flow;
+  g.nav.sight = g.nav.spies = () => false; g.nav.lineClear = (x0, z0, x1, z1, r) => clear(x0, z0, x1, z1, r) && Math.hypot(x1 - Transform.x[a.p]!, z1 - Transform.z[a.p]!) > 0.1; g.nav.flow = (x, z, out) => { flow(x, z, out); out[0] = out[1] = 0; return 20; };
   run(a, 26);
   for (const e of all) { assert.ok(Brain.state[e]! < S.Alert, `state ${Brain.state[e]}`); assert.ok(Math.hypot(Transform.x[e]! - Brain.homeX[e]!, Transform.z[e]! - Brain.homeZ[e]!) < 0.8); assert.ok(Math.abs(angleDelta(Transform.rot[e]!, 0)) < 0.2); }
-  g.nav.sight = blind;
+  g.nav.sight = blind; g.nav.spies = spied;
 });
 
 test('they leave a fallen Mourner alone', () => {

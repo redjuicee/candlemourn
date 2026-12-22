@@ -41,9 +41,9 @@ const UI = [id('uiHover'), id('uiClick'), id('uiOpen'), id('uiClose'), id('uiEqu
 const GREET = [-1, id('idaMurmur'), id('bessMurmur'), id('tobitMurmur'), id('maudMurmur')];
 /** By ModelId: what a blow sounds like on it, how it falls, how it notices. */
 const list = (a: Partial<Record<number, SoundName>>, other: SoundName) => Array.from({ length: MODEL_FILES.length }, (_, i) => id(a[i] ?? other));
-const HIT = list({ [ModelId.Wickhound]: 'hitHound', [ModelId.Chandler]: 'hitCloth', [ModelId.Tollman]: 'hitIron', [ModelId.Osmer]: 'hitOsmer', [ModelId.Guest]: 'hitCloth' }, 'hitWax');
-const FALL = list({ [ModelId.Wickhound]: 'fallHound', [ModelId.Chandler]: 'fallMonk', [ModelId.Tollman]: 'fallIron' }, 'fallWax');
-const NOTICE = list({ [ModelId.Wickhound]: 'noticeHound', [ModelId.Chandler]: 'noticeMonk', [ModelId.Tollman]: 'noticeIron' }, 'noticeWax');
+const HIT = list({ [ModelId.Wickhound]: 'hitHound', [ModelId.Chandler]: 'hitCloth', [ModelId.Tollman]: 'hitIron', [ModelId.Osmer]: 'hitOsmer', [ModelId.Guest]: 'hitCloth', [ModelId.Eelwife]: 'hitCloth', [ModelId.Lockman]: 'hitCloth' }, 'hitWax');
+const FALL = list({ [ModelId.Wickhound]: 'fallHound', [ModelId.Chandler]: 'fallMonk', [ModelId.Tollman]: 'fallIron', [ModelId.Lockman]: 'fallIron' }, 'fallWax');
+const NOTICE = list({ [ModelId.Wickhound]: 'noticeHound', [ModelId.Chandler]: 'noticeMonk', [ModelId.Tollman]: 'noticeIron', [ModelId.Lockman]: 'noticeIron' }, 'noticeWax');
 
 /** What a room does when nobody is doing anything. every: mean seconds between; 0 means never. */
 interface Air { space: number; cutoff: number; wind: number; flame: number; drip: number; wood: number; chain: number; sigh: number; spit: number; bubble: number }
@@ -290,7 +290,7 @@ export class Sound implements Presenter {
       case Ev.Step: {
         const k = a >= 0 ? Model.id[a]! : 0;
         if (mine) m.play(this.place === 'house' || this.place === 'nets' || this.place === 'race' || this.place === 'landing' ? N.footWood : this.place === 'pouring' || this.place === 'keeping' ? N.footWax : N.footStone, 1, 1, c ? 0.05 : -0.05);
-        else if (k === ModelId.Tollman) m.playAt(N.footHeavy, x, z); else if (k === ModelId.Osmer) m.playAt(N.footHeavy, x, z, 0.7, 0.85); else m.playAt(k === ModelId.Wickhound ? N.claws : N.footSoft, x, z, 0.8);
+        else if (k === ModelId.Tollman || k === ModelId.Lockman) m.playAt(N.footHeavy, x, z); else if (k === ModelId.Osmer) m.playAt(N.footHeavy, x, z, 0.7, 0.85); else m.playAt(k === ModelId.Wickhound ? N.claws : N.footSoft, x, z, 0.8);
         break;
       }
       case Ev.LootDrop: m.playAt(LOOT[c] ?? LOOT[0]!, x, z); if (c === Rarity.Cherished) m.duck(0.4, 1.6); break;
@@ -346,13 +346,13 @@ export class Sound implements Presenter {
   private warned(m: Mixer, skill: number, shape: number, x: number, z: number, lands: number) {
     const now = m.ctx.currentTime;
     switch (skill) {
-      case SkillId.TallowSwipe: m.playAt(N.swipeWax, x, z, 0.9, 1, before(now, lands, 0.14)); break;
-      case SkillId.TallowLunge: m.playAt(N.lunge, x, z, 1, 1, before(now, lands, 0.4)); break;
+      case SkillId.TallowSwipe: case SkillId.DrownedSlap: m.playAt(N.swipeWax, x, z, 0.9, 1, before(now, lands, 0.14)); break;
+      case SkillId.TallowLunge: case SkillId.DrownedHold: m.playAt(N.lunge, x, z, 1, 1, before(now, lands, 0.4)); break;
       case SkillId.HoundLeap: this.big(m, N.leap, x, z, now, lands, 0.62); break;
-      case SkillId.WaxLob: m.playAt(N.lob, x, z); break;
+      case SkillId.WaxLob: case SkillId.NetThrow: m.playAt(N.lob, x, z); break;
       case SkillId.LadleSwipe: m.playAt(N.swipeWax, x, z, 1, 0.9, before(now, lands, 0.14)); break;
       case SkillId.TollSlam: if (shape !== TelegraphShape.Ring) this.big(m, N.slamRise, x, z, now, lands, 1); break;
-      case SkillId.TollSweep: this.big(m, N.sweepIron, x, z, now, lands, 0.5); break;
+      case SkillId.TollSweep: case SkillId.HookSweep: case SkillId.HookPull: case SkillId.HookBlow: this.big(m, N.sweepIron, x, z, now, lands, 0.5); break;
       case SkillId.OsmerSweep: this.big(m, N.osmerSweep, x, z, now, lands, 0.9); break;
       case SkillId.OsmerFloor: if (shape !== TelegraphShape.Ring) this.big(m, N.osmerRise, x, z, now, lands, 1.25); break;
       case SkillId.OsmerReach: this.big(m, N.osmerReach, x, z, now, lands, 0.7); break;

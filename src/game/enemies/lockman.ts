@@ -10,6 +10,7 @@ import { attackPhase, beginAttack, rested } from './attack.ts';
 import { ctx, enter, her, inView, Mind, S, takeToken } from './mind.ts';
 import { dash, facePlayer, faceTravel, gait, halt, heading, move, towards } from './move.ts';
 import { strike } from './strikes.ts';
+import { mayHook, touchedHer } from './weir.ts';
 
 const spec = ENEMIES[ModelId.Lockman]!;
 
@@ -51,7 +52,7 @@ function striking(g: Game, e: number) {
   if (phase === 1) {
     const k = g.events.emit(Ev.Shake, e, -1, 0, Transform.x[e], 0, Transform.z[e], 0.22);
     g.events.w[k] = 0.2;
-    if (skill === SkillId.HookPull && ctx.time - Mind.touched[e]! < 1 / 120 && hook.by === 0) { hook.by = g.world.ref(e); hook.until = ctx.time + LOCKMAN.fetchFor; hook.from = ctx.time; }
+    if (skill === SkillId.HookPull && touchedHer(e) && mayHook()) { hook.by = g.world.ref(e); hook.until = ctx.time + LOCKMAN.fetchFor; hook.from = ctx.time; }
   }
   if (phase > 0 && hook.by !== 0 && hook.by === g.world.ref(e)) { fetch(g, e); return; }
   if (phase === 3) enter(e, S.Hunt);

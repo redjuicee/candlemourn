@@ -11,7 +11,7 @@ import { ctx, enter, her, Mind, S, takeToken } from './mind.ts';
 import { dash, facePlayer, halt, lurch } from './move.ts';
 import { strike } from './strikes.ts';
 import { lured, press } from './tallowed.ts';
-import { hold, holding, mayHold } from './weir.ts';
+import { hold, holding, mayHold, touchedHer } from './weir.ts';
 
 /** The Drowned come in like the Tallowed, without the leap. cd0: next slap, cd1: next hold, cd2: next threat. */
 export function drowned(g: Game, e: number) {
@@ -49,9 +49,11 @@ function grab(g: Game, e: number) {
 
 function reaching(g: Game, e: number) {
   const phase = attackPhase(e);
-  halt(e, phase === 0 ? 12 : 8);
+  const dx = ctx.px - Transform.x[e]!, dz = ctx.pz - Transform.z[e]!;
+  if (phase === 0 && Mind.skill[e] === SkillId.DrownedHold && Mind.hitAt[e]! - ctx.time < HOLD.stepFor && dx * Brain.aimX[e]! + dz * Brain.aimZ[e]! > HOLD.near + 0.15) dash(e, Brain.aimX[e]!, Brain.aimZ[e]!, HOLD.step / HOLD.stepFor);
+  else halt(e, phase === 0 ? 12 : 8);
   // The arms have shut round somebody, and it was her.
-  if (phase === 1 && Mind.skill[e] === SkillId.DrownedHold && ctx.time - Mind.touched[e]! < 1 / 120 && hold(g, e)) { enter(e, S.Hold, 0); return; }
+  if (phase === 1 && Mind.skill[e] === SkillId.DrownedHold && touchedHer(e) && hold(g, e)) { enter(e, S.Hold, 0); return; }
   if (phase === 3) { enter(e, S.Hunt); Mind.standing[e] = 0; }
 }
 
