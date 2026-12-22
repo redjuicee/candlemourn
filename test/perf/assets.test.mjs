@@ -72,6 +72,17 @@ test('the heaviest fight leaves room for the dungeon under 1.5 million triangles
   assert.ok(people * 3 < 1000000, `characters alone take ${people * 3} triangles with shadows`);
 });
 
+/** Name of every top-level node with a mesh at or below it, with those meshes. */
+function piecesOf(j) {
+  const out = new Map(), below = (i) => { const n = j.nodes[i]; return [...(n.mesh !== undefined ? [n.mesh] : []), ...(n.children ?? []).flatMap(below)]; };
+  for (const i of j.scenes[j.scene ?? 0].nodes) { const meshes = below(i); if (meshes.length) out.set(j.nodes[i].name, meshes); }
+  return out;
+}
+test('the check itself: finds a piece whose mesh hangs below its name', () => {
+  const j = { scenes: [{ nodes: [0, 1, 4] }], nodes: [{ name: 'bench', mesh: 0 }, { name: 'brazier', children: [2, 3] }, { name: 'body', mesh: 1 }, { name: 'flame' }, { name: 'empty' }] };
+  assert.deepEqual([...piecesOf(j)], [['bench', [0]], ['brazier', [1]]]);
+});
+
 test('dungeon kit: every piece is there and under its ceiling', (t) => {
   const f = path.join(ASSETS, 'kit.glb');
   if (!fs.existsSync(f)) return t.skip('not in this checkout yet');
@@ -82,12 +93,14 @@ test('dungeon kit: every piece is there and under its ceiling', (t) => {
     if (m[1]) { const [first, ...more] = m[1].split('/'); open.push(first, ...more.map((x) => first.replace(/[a-z]$/, x))); } else { const n = Number(/(\d{2,})\s*$/.exec(m[2])?.[1]); for (const p of open) want.set(p, n || Infinity); open = []; }
   }
   assert.ok(want.size > 35, `read only ${want.size} pieces from docs/ART.md`);
-  const nodes = new Map(j.nodes.filter((n) => n.mesh !== undefined).map((n) => [n.name, n]));
+  // As engine/kit.ts reads it: a piece is a top node of the file. One with candles holds its mesh below it, beside its flames.
+  const pieces = piecesOf(j);
   let heaviest = 0;
   for (const [name, max] of want) {
-    const n = nodes.get(name);
-    if (!n) { bad.push(`${name} is missing`); continue; }
-    const m = meshInfo(j, j.meshes[n.mesh]);
+    const meshes = pieces.get(name);
+    if (!meshes) { bad.push(`${name} is missing`); continue; }
+    if (meshes.length > 1) { bad.push(`${name} has ${meshes.length} meshes, and the engine keeps only one`); continue; }
+    const m = meshInfo(j, j.meshes[meshes[0]]);
     heaviest = Math.max(heaviest, m.triangles);
     if (m.triangles > max * SLACK) bad.push(`${name}: ${m.triangles} triangles, the ceiling is ${max}`);
     for (const a of ['NORMAL', 'TEXCOORD_0', 'TEXCOORD_1', 'COLOR_0']) if (!m.attributes.has(a)) bad.push(`${name}: no ${a}`);

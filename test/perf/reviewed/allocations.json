@@ -1,1 +1,18 @@
-[]
+[
+  {"file": "src/engine/overlay.ts", "fn": "frame", "why": "the debug overlay, off unless F3 or ?debug, and then five times a second"},
+  {"file": "src/engine/pipeline.ts", "fn": "resize", "why": "only when the window changes size"},
+  {"file": "src/ui/scenes.ts", "fn": "write", "why": "the last page of the book, written once at the end of a run"},
+  {"file": "src/ui/scenes.ts", "fn": "finish", "why": "the last page of the book, once at the end of a run"},
+  {"file": "src/ui/scenes.ts", "fn": "entry", "why": "part of the last page"},
+  {"file": "src/ui/scenes.ts", "fn": "row", "why": "part of the last page"},
+  {"file": "src/ui/panel.ts", "fn": "describe", "why": "the keepsake sheet, built when a keepsake is pointed at"},
+  {"file": "src/ui/panel.ts", "fn": "sheet", "why": "the keepsake sheet, built when a keepsake is pointed at"},
+  {"file": "src/ui/panel.ts", "fn": "row", "why": "part of the keepsake sheet"},
+  {"file": "src/ui/panel.ts", "fn": "shown", "why": "part of the keepsake sheet"},
+  {"file": "src/ui/dom.ts", "fn": "h", "why": "makes an element, and is only called when a page opens"},
+  {"file": "src/ui/dom.ts", "fn": "svg", "why": "makes an element, and is only called when a page opens"},
+  {"file": "src/ui/words.ts", "fn": "opening", "why": "the first words, once a run"},
+  {"file": "src/world/client.ts", "fn": "setGate", "why": "two gates, a few times a run"},
+  {"file": "src/engine/gridnav.ts", "fn": "setGate", "why": "two gates, a few times a run"},
+  {"file": "src/game/player/state.ts", "fn": "resetPlayerState", "why": "once a run"}
+]

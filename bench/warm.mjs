@@ -1,0 +1,79 @@
+// Checks that nothing is compiled, created or grown on the GPU once the loading screen has gone: plays
+// a scripted run through the whole abbey with every skill, every kind of enemy, loot, lamps, a new
+// level, a death, the boss and the ending, and lists every pipeline, texture, target and buffer made on the way.
+//   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist]
+import { launch, serve } from './browser.mjs';
+const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, has = (k) => a.includes(`--${k}`);
+const SPY = () => {
+  const made = (window.__made = []), log = (kind, what) => { made.push({ kind, what, at: window.__scene ?? 'loading' }); };
+  const wrap = (proto, name, kind, say) => { if (!proto?.[name]) return; const f = proto[name]; proto[name] = function (...x) { log(kind, say(x, this)); return f.apply(this, x); }; };
+  if (window.GPUDevice) {
+    const P = GPUDevice.prototype, size = (s) => (Array.isArray(s) ? s.join('x') : `${s.width}x${s.height ?? 1}x${s.depthOrArrayLayers ?? 1}`);
+    for (const n of ['createRenderPipeline', 'createRenderPipelineAsync', 'createComputePipeline', 'createComputePipelineAsync']) wrap(P, n, 'pipeline', ([d]) => d.label || 'unnamed');
+    wrap(P, 'createShaderModule', 'shader', ([d]) => d.label || 'unnamed');
+    wrap(P, 'createTexture', 'texture', ([d]) => `${d.label || 'unnamed'} ${size(d.size)} ${d.format}`);
+    wrap(P, 'createBuffer', 'buffer', ([d]) => `${d.label || 'unnamed'} ${d.size}`);
+  }
+  if (window.WebGL2RenderingContext) {
+    const P = WebGL2RenderingContext.prototype;
+    wrap(P, 'linkProgram', 'pipeline', ([p]) => p?.name ?? 'program');
+    wrap(P, 'texStorage2D', 'texture', (x) => x.slice(3).join('x')); wrap(P, 'texStorage3D', 'texture', (x) => x.slice(3).join('x'));
+    wrap(P, 'createFramebuffer', 'target', () => 'framebuffer'); wrap(P, 'createRenderbuffer', 'target', () => 'renderbuffer'); wrap(P, 'createVertexArray', 'vertex array', () => 'vao');
+    wrap(P, 'bufferData', 'buffer', ([, d]) => String(typeof d === 'number' ? d : d?.byteLength));
+  }
+};
+const site = await serve(opt('dist', 'dist')), browser = await launch(has('webgl')), page = await browser.newPage({ viewport: { width: 320, height: 180 } }), errors = [];
+page.on('pageerror', (e) => errors.push(String(e.stack ?? e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 400)); });
+await page.addInitScript(SPY);
+await page.goto(`${site.url}?still&ui&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
+await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, { timeout: 240000, polling: 200 });
+await page.waitForTimeout(1500);
+const played = await page.evaluate(async (every) => {
+  const cm = window.__cm, { g } = cm, C = window.candlemourn.components, T = C.Transform, H = C.Health, seen = [], loading = window.__made.length;
+  let n = 0;
+  const run = async (name, seconds, scripted, each) => { window.__scene = name; seen.push(name); for (let i = 0; i < seconds * 60; i++) { each?.(i); await cm.tick(scripted, i < 2 || n++ % every === 0); } };
+  const go = (p, off = 0) => { T.x[g.player] = T.px[g.player] = p.x + off; T.z[g.player] = T.pz[g.player] = p.z + off; };
+  const start = { x: g.dungeon.start.x, z: g.dungeon.start.z }, near = () => ({ x: T.x[g.player], z: T.z[g.player] });
+  await run('the stair', 2, false);
+  for (let id = 1; id <= 5; id++) { const p = near(); for (let k = 0; k < 3; k++) { const e = cm.spawnEnemy(g, id, p.x + 1.5 + k, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } }
+  g.ps.godMode = true;
+  await run('every enemy, blows of the dead', 6, false);
+  await run('every skill', 9, true);
+  await run('drink', 1.5, false, (i) => { if (i === 5) { H.hp[g.player] = 10; g.ps.chrism = 3; g.input.pressed = 1 << 9; } });
+  await run('loot of every kind', 3, false, (i) => { if (i % 20 === 0) { const p = near(); cm.dropLoot(g, p.x + 1, p.z - 1, 5, (i / 20) % 5); } });
+  await run('a new level', 2, false, (i) => { if (i === 2) g.ps.xp = g.ps.xpNext - 1; if (i === 3) { const p = near(), e = cm.spawnEnemy(g, 1, p.x + 1, p.z, 0, -1, 'idle', 1); if (e >= 0) H.hp[e] = 1; } if (i > 3) { g.input.held = 2; g.input.pressed = 2; const p = near(); g.input.aimX = p.x + 1; g.input.aimZ = p.z; } });
+  for (const r of g.dungeon.chests) { go(r, 0.8); await run('chest', 1, false); }
+  for (const l of g.dungeon.lamps) { go(l, 1.1); await run('lamp', 4, false); await run('its room', 4, true); }
+  await run('low health', 2, false, () => { H.hp[g.player] = Math.max(1, H.max[g.player] * 0.15); });
+  g.ps.godMode = false; H.invuln[g.player] = 0;
+  { const p = near(); for (let k = 0; k < 8; k++) { const e = cm.spawnEnemy(g, 5, p.x + 1.5, p.z + k * 0.6 - 2, 0, -1, 'idle', 30); if (e >= 0) cm.wake(g, e, 0); } }
+  H.hp[g.player] = 1;
+  await run('death', 8, false, () => { if (!g.ps.dead) H.hp[g.player] = Math.min(H.hp[g.player], 1); });
+  const died = g.ps.dead; g.commands.respawn();
+  await run('standing up again', 2, false);
+  g.ps.godMode = true;
+  for (let i = 0; i < g.level.lamps.length; i++) if (!g.level.lamps[i].lit) { g.level.lamps[i].lit = true; g.level.lampsLit++; }
+  const gate = g.dungeon.gates[0]; if (gate) { go(gate, 2.5); await run('the last door', 3, false); }
+  const A = g.dungeon.arenaLamps, mid = A.length ? { x: A.reduce((s, l) => s + l.x, 0) / A.length, z: A.reduce((s, l) => s + l.z, 0) / A.length } : start;
+  go(mid, 3); await run('the Keeping', 3, false);
+  if (g.level.boss === 0 && g.level.bossPhase === 0) cm.spawnOsmer(g, mid.x, mid.z);
+  const boss = () => { const q = g.world.query(C.Fighter, C.Model); for (let i = 0; i < q.count; i++) if (C.Model.id[q.ids[i]] === 6) return q.ids[i]; return -1; };
+  await run('Osmer', 14, false);
+  const met = boss() >= 0;
+  for (const share of [0.6, 0.3]) { const e = boss(); if (e >= 0) H.hp[e] = H.max[e] * share; await run(`Osmer below ${share}`, 12, true); }
+  { const e = boss(); if (e >= 0) H.hp[e] = 1; }
+  await run('his end', 12, true); g.commands.finishCandle(); await run('the ending', 10, false);
+  return { loading, seen, draws: Math.round(n / every), facts: { died, met, state: g.level.state, lamps: g.level.lampsLit, level: g.ps.level, steps: g.tick } };
+}, +opt('every', 12)).catch((e) => ({ error: String(e) }));
+const made = await page.evaluate(() => window.__made);
+await browser.close(); site.close();
+if (played.error) { console.error(played.error, errors.slice(0, 5)); process.exit(1); }
+const late = made.slice(played.loading), by = (list) => { const m = new Map(); for (const x of list) { const k = `${x.at} | ${x.kind} | ${x.what}`; m.set(k, (m.get(k) ?? 0) + 1); } return [...m]; };
+const count = (l, k) => l.filter((x) => x.kind === k).length;
+console.log(`while loading: ${count(made.slice(0, played.loading), 'pipeline')} pipelines, ${count(made.slice(0, played.loading), 'texture')} textures, ${count(made.slice(0, played.loading), 'buffer')} buffers`);
+console.log(`afterwards, over ${played.facts.steps} steps and about ${played.draws} drawn frames: ${count(late, 'pipeline')} pipelines, ${count(late, 'shader')} shaders, ${count(late, 'texture')} textures, ${count(late, 'target')} targets, ${count(late, 'buffer')} buffers`, JSON.stringify(played.facts));
+for (const [k, n] of by(late).slice(0, 40)) console.log(`  ${String(n).padStart(4)}  ${k}`);
+for (const e of [...new Set(errors)].slice(0, 5)) console.log('error:', e);
+const bad = late.some((x) => x.kind !== 'buffer') || errors.length > 0 || !played.facts.died || !played.facts.met;
+console.log(bad ? 'FAILED' : 'PASSED: nothing is compiled or created after loading');
+process.exit(bad ? 1 : 0);

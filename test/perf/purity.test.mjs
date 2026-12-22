@@ -5,6 +5,12 @@ import { bare, importsOf, list, parse, resolveImport, walk } from './lib/source.
 
 /** The files whose whole job is to talk to the worker. They may use Worker and messages, and nothing else from this list. */
 const BRIDGE = /^src\/world\/(client|worker|nav\.worker|nav-worker)\.ts$/;
+/**
+ * How often the page asks its worker for a flow field is paced by the clock, not by the simulation:
+ * the answers arrive in real time anyway. That is this one file and `performance.now` alone. The
+ * headless tests run on world/localnav.ts, which has no clock.
+ */
+const PACED = 'src/world/client.ts';
 const PAGE = new Set(['window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage', 'indexedDB', 'fetch', 'XMLHttpRequest', 'Image', 'Audio', 'AudioContext', 'HTMLElement', 'requestAnimationFrame', 'cancelAnimationFrame', 'crypto', 'matchMedia', 'alert']);
 const CLOCK = new Set(['performance', 'Date', 'setTimeout', 'setInterval', 'queueMicrotask', 'requestIdleCallback']);
 const THREADS = new Set(['Worker', 'postMessage', 'self', 'globalThis', 'MessageChannel']);
@@ -34,6 +40,7 @@ function check(src) {
   }
   for (const u of globals(src)) {
     if (PAGE.has(u.name)) say(u.line, `uses ${u.name}, which only a web page has`);
+    else if (u.name === 'performance' && src.file === PACED && u.parent.type === 'MemberExpression' && u.parent.property.name === 'now') continue;
     else if (CLOCK.has(u.name)) say(u.line, `uses ${u.name}; the simulation has only g.time`);
     else if (THREADS.has(u.name) && !bridge) say(u.line, `uses ${u.name} outside the worker bridge`);
     else if (u.name === 'Math' && u.parent.type === 'MemberExpression' && u.parent.property.name === 'random') say(u.line, 'uses Math.random; use g.rng');
@@ -46,6 +53,8 @@ test('the check itself', () => {
   for (const t of ["import { Vector3 } from 'three';", "import type { View } from '../engine/view.ts';", 'const t = performance.now();', 'const r = Math.random();', 'document.title = "x";', 'const pick = (f = Math.random) => f();', 'postMessage(1);', "import { a } from './b';"]) assert.equal(fixture(t), 1, t);
   for (const t of ['const d = { document: 1 }; d.document;', "import type { A } from './b';", 'function f(self: number) { return self; }', 'type W = Window; let w: Document;']) assert.equal(fixture(t), 0, t);
   assert.equal(fixture("const w = new Worker(new URL('./worker.ts', import.meta.url)); w.postMessage(1);", 'src/world/client.ts'), 0);
+  assert.equal(fixture('const t = performance.now();', 'src/world/client.ts'), 0);
+  for (const [t, f] of [['const t = performance.now();', 'src/world/worker.ts'], ['const t = performance.now();', 'src/world/localnav.ts'], ['const t = Date.now();', 'src/world/client.ts'], ['setTimeout(f, 1);', 'src/world/client.ts']]) assert.equal(fixture(t, f), 1, `${f}: ${t}`);
 });
 
 test('src/core, src/game and src/world stay free of rendering, the page and the clock', () => {

@@ -82,6 +82,10 @@ export function reviewed(name) {
   const f = new URL(`../reviewed/${name}.json`, import.meta.url);
   return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : [];
 }
-/** An accepted finding names the file and the exact code, so an edit to that code brings it back for another look. */
-export const accept = (list, f) => list.some((r) => r.file === f.file && r.code === f.code && r.why);
+/**
+ * An accepted finding names the file and the exact code, so an edit to that code brings it back for
+ * another look. A function that by its nature runs once in a run (the last page, the debug text) can
+ * be accepted whole by its name.
+ */
+export const accept = (list, f) => list.some((r) => r.file === f.file && (r.fn ? r.fn === f.fn : r.code === f.code) && r.why);
 export const show = (f) => `${f.file}:${f.line}  ${f.what}: ${f.code}${f.via ? `\n      reached by ${f.via}` : ''}`;

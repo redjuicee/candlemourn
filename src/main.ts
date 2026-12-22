@@ -20,11 +20,14 @@ import { uniform } from './engine/tsl.ts';
 import { CONTRACT } from './engine/verdict.ts';
 import type { Presenter, View } from './engine/view.ts';
 import * as components from './game/components.ts';
+import { spawnEnemy, wake } from './game/enemies/index.ts';
+import { spawnOsmer } from './game/enemies/osmer.ts';
 import { STEP } from './game/game.ts';
 import { Simulation } from './game/run.ts';
 import { newGame } from './game/state.ts';
 import { arenaSystems, systems } from './game/systems.ts';
 import { heavyFight } from './game/systems/heavy.ts';
+import { dropLoot } from './game/systems/loot.ts';
 import { audioPresenter } from './audio/index.ts';
 import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
 import { onSetting, openTitle, settings, shell, uiPresenter } from './ui/index.ts';
@@ -205,7 +208,13 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, rig, lights, bench, crowd, T: Transform,
-    ready: true,
+    ready: true, spawnEnemy, spawnOsmer, dropLoot, wake,
+    /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
+    async tick(scripted: boolean, drawn: boolean) {
+      if (scripted) bench.drive(g);
+      sim.step(STEP); bank = 0; present(STEP);
+      if (drawn) { pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
+    },
     /** Main-thread cost and garbage of the parts of a frame, without letting the GPU get in the way. */
     simulateOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) { bench.drive(g); sim.step(STEP); } return (performance.now() - t) / n; },
     presentOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) present(STEP); return (performance.now() - t) / n; },

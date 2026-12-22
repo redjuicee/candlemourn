@@ -39,6 +39,7 @@ export function refreshRate(): Promise<number> {
     const at: number[] = [], tick = (t: number) => {
       at.push(t);
       if (at.length < 40) { requestAnimationFrame(tick); return; }
+      // alloc-ok: before the test, with nothing running
       const gaps = at.slice(1).map((x, i) => x - at[i]!).sort((a, b) => a - b), mid = gaps[gaps.length >> 1]!;
       ok(mid > 0 ? 1000 / mid : 0);
     };

@@ -22,10 +22,25 @@ test('the check itself: leaves clean code and setup code alone', () => {
   assert.deepEqual(scan('class A { step() {\n// alloc-ok: once per level\nconst a = [1]; } }'), []);
 });
 
+test('the check itself: follows a call to the class it is made on, not to everything of that name', () => {
+  const two = 'class Bank { put() { return [1]; } } class Flat { put() { return 1; } }';
+  assert.deepEqual(scan(`${two} class A { private f = new Flat(); step() { this.f.put(); } }`), []);
+  assert.deepEqual(scan(`${two} class A { private f!: Bank; step() { this.f.put(); } }`), ['array created']);
+  assert.deepEqual(scan(`${two} class A { list: Bank[] = []; step() { const b = this.list[0]!; b.put(); } }`), ['array created']);
+  assert.deepEqual(scan(`${two} function get(): Bank { return bank; } class A { step(f: Flat) { f.put(); get().put(); } }`), ['array created']);
+  assert.deepEqual(scan('class A { b = new Uint8Array(4); step() { this.b.fill(0); } } class B { fill() { return {}; } }'), []);
+  // Through an interface to whoever stands behind it: a class, a table of objects, and a hook set later.
+  assert.deepEqual(scan('interface P { put(): void } class X implements P { put() { new Map(); } } class Y { put() { return [1]; } } class A { step(p: P) { p.put(); } }'), ['object created with new']);
+  assert.deepEqual(scan('interface S { run(g: G): void } interface G { m: M } class M { go() { return {}; } } const all: S[] = [{ run(g) { g.m.go(); } }]; class A { step() { for (let i = 0; i < 1; i++) all[i]!.run(g); } }'), ['object created']);
+  assert.deepEqual(scan('interface H { hit(): void } const h: H = { hit: () => {} }; h.hit = () => { [1]; }; class A { step() { h.hit(); } }'), ['array created']);
+  // Starting again may allocate, whoever asks for it.
+  assert.deepEqual(scan('class A { init() { return [1]; } frame() { if (this.again) this.init(); } }'), []);
+});
+
 test('nothing reachable from step(), frame() or the animation loop allocates', (t) => {
-  const { found, functions, roots } = scanAllocations(loadAll()), ok = reviewed('allocations');
+  const { found, functions, roots, unknown } = scanAllocations(loadAll()), ok = reviewed('allocations');
   const bad = found.filter((f) => !accept(ok, f));
-  t.diagnostic(`${functions} functions reachable from ${roots.length} starting points, ${found.length - bad.length} reviewed exceptions`);
+  t.diagnostic(`${functions} functions reachable from ${roots.length} starting points, ${found.length - bad.length} reviewed exceptions, ${unknown.length} calls on something of unknown type`);
   assert.ok(roots.length > 0, 'found no step() or frame() at all, so this check is looking in the wrong place');
-  assert.equal(bad.length, 0, `${bad.length} allocations in the game loop:\n  ${bad.map(show).join('\n  ')}\nIf one runs only on a rare event, say so with "// alloc-ok: why" on that line.`);
+  assert.equal(bad.length, 0, `${bad.length} allocations in the game loop:\n  ${bad.map(show).join('\n  ')}\nIf one runs only on a rare event, say so with "// alloc-ok: why" on that line, or accept the whole function in test/perf/reviewed/allocations.json.`);
 });
