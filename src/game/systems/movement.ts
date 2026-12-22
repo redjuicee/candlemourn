@@ -22,6 +22,8 @@ const shiftX = new Float32Array(MAX_ENTITIES), shiftZ = new Float32Array(MAX_ENT
 const wantX = new Float32Array(MAX_ENTITIES), wantZ = new Float32Array(MAX_ENTITIES), madeX = new Float32Array(MAX_ENTITIES), madeZ = new Float32Array(MAX_ENTITIES);
 const walked = new Float32Array(MAX_ENTITIES), foot = new Uint8Array(MAX_ENTITIES), height = new Float32Array(MAX_ENTITIES), narrow = new Float32Array(MAX_ENTITIES);
 const out = new Float32Array(2);
+/** From one body to the other: x, z, distance squared, how near 0..1. For yieldTo. */
+const pair = new Float64Array(4);
 let bodies: Query;
 
 /** For whoever puts a body somewhere else by hand: it stands on level floor there, at y = 0. */
@@ -65,9 +67,10 @@ function crowd(g: Game) {
       if (d2 >= (gap + QUEUE) * (gap + QUEUE)) continue;
       if (d2 > 1e-6) {
         // Fades in over the last stretch: a hard edge here would make a queue twitch.
-        const near = Math.min(1, (gap + QUEUE - Math.sqrt(d2)) / QUEUE);
-        if (a !== g.player) yieldTo(a, b, dx, dz, d2, near);
-        if (b !== g.player) yieldTo(b, a, -dx, -dz, d2, near);
+        pair[0] = dx; pair[1] = dz; pair[2] = d2; pair[3] = Math.min(1, (gap + QUEUE - Math.sqrt(d2)) / QUEUE);
+        if (a !== g.player) yieldTo(a, b);
+        pair[0] = -dx; pair[1] = -dz;
+        if (b !== g.player) yieldTo(b, a);
       }
       if (d2 >= gap * gap) continue;
       let d = Math.sqrt(d2);
@@ -81,8 +84,9 @@ function crowd(g: Game) {
 }
 
 /** Takes from a's wanted velocity what would only press on b, unless a is heavy enough to shove. The player always shoves: standing in line is not a skill. */
-function yieldTo(a: number, b: number, dx: number, dz: number, d2: number, near: number) {
+function yieldTo(a: number, b: number) {
   if (Motion.mass[a]! > Motion.mass[b]! * 2.5) return;
+  const dx = pair[0]!, dz = pair[1]!, d2 = pair[2]!, near = pair[3]!;
   const into = wantX[a]! * dx + wantZ[a]! * dz;
   if (into <= 0) return;
   const over = into - Math.max(0, madeX[b]! * dx + madeZ[b]! * dz);

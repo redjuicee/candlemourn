@@ -6,6 +6,13 @@ export const clipLength: Float32Array[] = Array.from({ length: 16 }, () => new F
 
 /** Starts a clip with a cross-fade. Restarting the clip that is already playing needs `restart`. */
 export function play(e: number, clip: number, rate = 1, fade = 0.12, loop = false, restart = false) {
+  how[0] = rate; how[1] = fade;
+  begin(e, clip, loop, restart);
+}
+/** Rate and fade on their way from `play` to `begin`: passed as arguments they would be boxed for everybody on every step. */
+const how = new Float64Array(2);
+function begin(e: number, clip: number, loop: boolean, restart: boolean) {
+  const rate = how[0]!, fade = how[1]!;
   if (Anim.clip[e] === clip && !restart) { Anim.rate[e] = rate; Anim.loop[e] = loop ? 1 : 0; return; }
   Anim.prevClip[e] = Anim.clip[e]!;
   Anim.prevTime[e] = Anim.time[e]!;

@@ -8,15 +8,16 @@ import { fighters } from '../spatial.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
 import { placeRadius } from './crowd.ts';
 import { ctx, enter, Mind, S, takeToken } from './mind.ts';
-import { dash, face, faceTravel, gait, halt, heading, lurch, move, towards } from './move.ts';
+import { dash, face, facePlayer, faceTravel, gait, halt, heading, lurch, move, towards } from './move.ts';
 import { strike } from './strikes.ts';
 
 /** Tallowed. cd0: next swipe, cd1: next lunge, cd2: next threat. */
-export function tallowed(g: Game, e: number, d: number) {
+export function tallowed(g: Game, e: number) {
+  const d = Mind.dist[e]!;
   const s = ENEMIES[Brain.kind[e]!]!;
   if (Brain.state[e] === S.Attack) return attacking(g, e);
 
-  const x = Transform.x[e]!, z = Transform.z[e]!, seed = Model.seed[e]!, speed = s.run * (0.84 + seed * 0.32) * lurch(e);
+  const x = Transform.x[e]!, z = Transform.z[e]!, seed = Model.seed[e]!, speed = (Mind.speed[e] = s.run * (0.84 + seed * 0.32) * lurch(e));
 
   // A planted candle draws them, unless you are right there.
   if (ctx.lure && d > LURE.holdAttack) {
@@ -43,8 +44,12 @@ export function tallowed(g: Game, e: number, d: number) {
     faceTravel(e); gait(e);
     return;
   }
+  inRing(g, e);
+}
 
-  const waiting = Mind.ring[e]! > 0;
+/** With a place round the player: walks to it, stands in it, threatens from it. */
+function inRing(g: Game, e: number) {
+  const x = Transform.x[e]!, z = Transform.z[e]!, d = Mind.dist[e]!, seed = Model.seed[e]!, waiting = Mind.ring[e]! > 0;
   // Nobody stands like a post: the ones who wait drift along their ring and lean in and out.
   const sway = Math.sin(ctx.time * (0.55 + seed * 0.5) + seed * 40);
   const angle = Mind.angle[e]! + (waiting ? sway * 0.16 : sway * 0.05), radius = placeRadius(e) + (waiting ? Math.sin(ctx.time * (0.8 + seed) + seed * 91) * 0.22 : 0);
@@ -57,7 +62,7 @@ export function tallowed(g: Game, e: number, d: number) {
 
   if (Mind.standing[e]) {
     move(g, e, 0, 0, 0, 10);
-    face(e, ctx.px, ctx.pz);
+    facePlayer(e);
     if (Anim.clip[e] === Clip.alert && !Anim.done[e]) return;
     if (ctx.time > Brain.cd2[e]!) {
       // Threatens: rears up at you without the right to strike.
@@ -87,8 +92,8 @@ export function tallowed(g: Game, e: number, d: number) {
     }
   }
   const l = Math.sqrt(mx * mx + mz * mz);
-  move(g, e, l > 1e-4 ? mx / l : 0, l > 1e-4 ? mz / l : 0, Math.min(speed * hurry, 0.35 + togo * 2.6), 9, waiting ? CROWD.air : 0.12);
-  if (togo > 1.1) faceTravel(e); else face(e, ctx.px, ctx.pz);
+  move(g, e, l > 1e-4 ? mx / l : 0, l > 1e-4 ? mz / l : 0, Math.min(Mind.speed[e]! * hurry, 0.35 + togo * 2.6), 9, waiting ? CROWD.air : 0.12);
+  if (togo > 1.1) faceTravel(e); else facePlayer(e);
   gait(e);
 }
 

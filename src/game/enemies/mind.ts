@@ -22,6 +22,10 @@ export const Mind = {
   /** When to wake (0 is never), when it last knew where the player was, last damage it reacted to. */
   wakeAt: f(), sensed: f(), hurt: f(),
   sees: new Uint8Array(MAX_ENTITIES), direct: new Uint8Array(MAX_ENTITIES),
+  /** Distance to the player this step, set before anything else is asked. */
+  dist: f(),
+  /** How fast it would like to go this step. */
+  speed: f(),
   /** Walking distance to the player from the flow field, or -1. */
   walk: f(),
   /** Its place round the player: ring and angle, or ring -1. */
