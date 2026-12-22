@@ -74,6 +74,16 @@ test('walking into a door is enough, walking past it is not', () => {
   assert.ok(!g.home.inside && g.home.passing === 0);
 });
 
+test('a door that was clicked holds nobody once the button goes down anew, even within the same step', () => {
+  const r = start(5), { g } = r, q = r.light(0), s = Math.sin(q.rot), c = Math.cos(q.rot), x = q.x + s * 2, z = q.z + c * 2, far = g.dungeon.start;
+  r.go(x, z);
+  g.input.held = g.input.pressed = Button.Move; g.input.aimX = q.x; g.input.aimZ = q.z; g.input.hover = r.door(0); r.run(STEP);
+  // The hand means the floor now, and goes on moving while the button stays down.
+  g.input.pressed = Button.Move; g.input.hover = 0; g.input.aimX = x + s; g.input.aimZ = z + c; r.run(STEP);
+  g.input.pressed = 0; g.input.aimX = far.x; g.input.aimZ = far.z; r.run(1.5);
+  assert.ok(!g.home.inside && r.at({ x, z }) > 3, `${r.at({ x, z })} m`);
+});
+
 test('not while one of the dead is awake near by, and they give up when she is gone', () => {
   const r = start(4), { g } = r, q = r.light(1), s = Math.sin(q.rot), c = Math.cos(q.rot);
   g.ps.godMode = true;

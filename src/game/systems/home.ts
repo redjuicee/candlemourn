@@ -159,7 +159,7 @@ export function createHomeSystem(): System {
       else if (input.held & Button.Move && !held) toDoor = 0;
       return;
     }
-    toPerson = toDoor = 0;
+    toPerson = toDoor = 0; held = false;
     if (at < 0) return;
     if (world.has(at, Folk)) { toPerson = Folk.npc[at]!; held = true; }
     else if (world.has(at, Doorway) && Doorway.index[at] === COATS) { if (g.home.inside) { toPerson = AT_COATS; held = true; } }

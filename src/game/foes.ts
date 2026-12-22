@@ -29,7 +29,7 @@ export const deadPower = (g: Game) => (1 + NIGHT.damage * growth(g.home.night)) 
 export const bossHealth = (g: Game) => (1 + NIGHT.osmerHp * growth(g.home.night)) * deep(g, SITTING.each.boss) * long(g, NIGHT.long.boss);
 export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * thin(g);
 /** Asked at every blow: after midnight they hit harder by the minute. */
-export const lateness = (g: Game) => (under(g, 'midnight') ? 1 + C.midnight.more * Math.max(0, (g.level.seconds - C.midnight.from) / 60) : 1);
+export const lateness = (g: Game) => (under(g, 'midnight') ? 1 + Math.min(C.midnight.most, C.midnight.more * Math.max(0, (g.level.seconds - C.midnight.from) / 60)) : 1);
 /** How fast they walk and how soon they are rested. Never how long a blow is announced. */
 export const deadSpeed = (g: Game) => (under(g, 'coffee') ? C.coffee.speed : 1);
 /** Share of the usual distance from which they notice her, and how far off they still know where she is. */

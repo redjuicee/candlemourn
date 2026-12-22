@@ -310,8 +310,8 @@ export const CONDITIONS_DO = {
   warm: { longer: 3 },
   shortOfOil: { flame: 0.5, skills: 1.5 },
   anybody: { times: 2 },
-  /** From this second on, this much more each minute. */
-  midnight: { from: 480, more: 0.15 },
+  /** From this second on, this much more each minute, up to `most`: whoever is slow, or has gone out a few times, still gets there. */
+  midnight: { from: 480, more: 0.15, most: 0.6 },
   bigFamily: { packs: 1.5, hp: 0.75, damage: 0.9 },
   /** Packs of at least `from` get a big one, a little less stubborn than usual. */
   outing: { from: 3, hp: 0.7 },

@@ -1,6 +1,6 @@
 /** Every number of Hester Quill, who holds the river (docs/PLACES.md). Damage is absolute, for the level she is met at, like Osmer's. */
 export const HESTER_STATS = {
-  hp: 6600, radius: 0.95, mass: 60, level: 5, scale: 1.15,
+  hp: 7600, radius: 0.95, mass: 60, level: 5, scale: 1.15,
   /** Behind the key, while it is stuck in the floor, and without it. */
   armor: 0.15, stuckArmor: -0.1, bareArmor: -0.2,
   /** Metres per second and radians per second, and the same once she has let go of the key. The clips' own speeds beside them. */
