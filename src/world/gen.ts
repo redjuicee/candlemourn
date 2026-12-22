@@ -84,22 +84,25 @@ class Generator {
   /** A group standing about, biggest in the middle, 1.3 m apart. The order is a fair mix, so that a part of the pack is still a pack. */
   pack(f: Frame, room: number, x: number, z: number, mix: Mix, o: PackOpt = {}, spots?: [number, number][]) {
     this.later.push(() => {
-      const first = this.spawns.length, order = this.deal(mix), placed: number[] = [], rng = this.rng;
+      const first = this.spawns.length, order = this.deal(mix), placed: number[] = [], rng = this.rng, taken = new Set<number>();
       let k = 0;
       for (const model of order) {
         const r = BODY[model]!;
-        for (let tries = 0; tries < 160; tries++) {
-          let lx: number, lz: number;
-          if (spots) { const s = spots[k++]; if (!s) break; lx = s[0] + rng.range(-0.25, 0.25); lz = s[1] + rng.range(-0.25, 0.25); } else {
+        for (let tries = 0; tries < 240; tries++) {
+          let lx: number, lz: number, last = -1;
+          if (spots) {
+            // A Tollman gets up in the middle aisle, or he would never find his way out from between the benches.
+            const at = spots.findIndex((q, i) => i >= tries && !taken.has(i) && (model !== TOLL || Math.abs(q[0] - x) < 1.4)), s = spots[at];
+            if (!s) break;
+            tries = at; last = at; lx = s[0] + rng.range(-0.25, 0.25); lz = s[1] + rng.range(-0.25, 0.25); } else {
             const a = k * 2.39996, d = 0.95 * Math.sqrt(k); k++;
             lx = x + Math.sin(a) * d + rng.range(-0.2, 0.2); lz = z + Math.cos(a) * d + rng.range(-0.2, 0.2);
           }
           const X = wx(f, lx, lz), Z = wz(f, lx, lz);
-          // A Tollman gets up in the middle aisle, or he would never find his way out from between the benches.
-          let ok = this.b.fitsWorld(X, Z, r + 0.05) && !(spots && model === TOLL && Math.abs(lx - x) > 1.4);
+          let ok = this.b.fitsWorld(X, Z, r + 0.05);
           for (let i = 0; ok && i < placed.length; i += 3) ok = Math.hypot(X - placed[i]!, Z - placed[i + 1]!) > r + placed[i + 2]! + 0.15;
           if (!ok) continue;
-          placed.push(X, Z, r);
+          placed.push(X, Z, r); taken.add(last);
           this.spawns.push({ model, x: X, z: Z, rot: wr(f, (o.face ?? Math.PI) + rng.range(-0.7, 0.7)), pack: 0, room, pose: o.pose ?? (rng.chance(0.25) ? 'wander' : 'idle') });
           break;
         }
