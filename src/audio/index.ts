@@ -42,7 +42,7 @@ const UI = [id('uiHover'), id('uiClick'), id('uiOpen'), id('uiClose'), id('uiEqu
 const GREET = [-1, id('idaMurmur'), id('bessMurmur'), id('tobitMurmur'), id('maudMurmur')];
 /** By ModelId: what a blow sounds like on it, how it falls, how it notices. */
 const list = (a: Partial<Record<number, SoundName>>, other: SoundName) => Array.from({ length: MODEL_FILES.length }, (_, i) => id(a[i] ?? other));
-const HIT = list({ [ModelId.Wickhound]: 'hitHound', [ModelId.Chandler]: 'hitCloth', [ModelId.Tollman]: 'hitIron', [ModelId.Osmer]: 'hitOsmer', [ModelId.Hester]: 'hitCloth', [ModelId.Guest]: 'hitCloth', [ModelId.Eelwife]: 'hitCloth', [ModelId.Lockman]: 'hitCloth' }, 'hitWax');
+const HIT = list({ [ModelId.Wickhound]: 'hitHound', [ModelId.Chandler]: 'hitCloth', [ModelId.Tollman]: 'hitIron', [ModelId.Osmer]: 'hitOsmer', [ModelId.Hester]: 'hitCloth', [ModelId.Harvey]: 'hitCloth', [ModelId.Guest]: 'hitCloth', [ModelId.Eelwife]: 'hitCloth', [ModelId.Lockman]: 'hitCloth' }, 'hitWax');
 const FALL = list({ [ModelId.Wickhound]: 'fallHound', [ModelId.Chandler]: 'fallMonk', [ModelId.Tollman]: 'fallIron', [ModelId.Lockman]: 'fallIron', [ModelId.Mower]: 'fallIron' }, 'fallWax');
 const NOTICE = list({ [ModelId.Wickhound]: 'noticeHound', [ModelId.Chandler]: 'noticeMonk', [ModelId.Tollman]: 'noticeIron', [ModelId.Lockman]: 'noticeIron', [ModelId.Mower]: 'noticeIron' }, 'noticeWax');
 

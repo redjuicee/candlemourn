@@ -1,5 +1,7 @@
 import type { Game } from '../game/game.ts';
 import { UiSound } from '../game/ids.ts';
+import { threeNow } from '../game/systems/notices.ts';
+import { THREE } from '../game/words/harvey.ts';
 import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, keeperOf, KEEPERS, UI, darkFor, type KeeperWords } from '../game/text.ts';
 import { Candle } from './candle.ts';
 import { Flag, Txt, h, onResize, ready, replay, screen, svg } from './dom.ts';
@@ -132,6 +134,8 @@ export class Ending {
   private quick = false; open = false;
   private readonly game: () => Game; private readonly deaths: () => number;
   private readonly slip: Slip; private readonly board: () => void; private readonly ways = h('div', 'onward');
+  /** One page more, once: the first time all three candles are out. */
+  private readonly leaf: HTMLElement; private readonly leafOn: Flag; private readonly turn: HTMLButtonElement; private leafed = false;
   /** `board`: brings up the notices for another night. */
   /** Opens the register over it. */
   private readonly read: () => void;
@@ -140,14 +144,16 @@ export class Ending {
     const dark = h('p', 'dark'); this.dark = new Txt(dark);
     this.page = h('div', 'entries');
     this.book = h('div', 'book', h('div', 'window', this.page)); paper(this.book);
-    this.el = h('div', 'ending', dark, h('div', 'spread', this.book, this.ways)); this.el.inert = true; root.append(this.el);
-    this.on = new Flag(this.el, 'on'); this.bookOn = new Flag(this.book, 'on');
+    this.turn = button(THREE.turn, () => { if (this.part !== 3) return; uiSound(UiSound.Click); this.turn.blur(); this.leafOn.set(false); this.leaf.inert = true; this.finish(); }, { main: true });
+    this.leaf = h('div', 'book leaf', h('h2', '', THREE.title), ...THREE.lines.map((l) => h('p', '', l)), this.turn); paper(this.leaf); this.leaf.inert = true;
+    this.el = h('div', 'ending', dark, h('div', 'spread', this.book, this.leaf, this.ways)); this.el.inert = true; root.append(this.el);
+    this.on = new Flag(this.el, 'on'); this.bookOn = new Flag(this.book, 'on'); this.leafOn = new Flag(this.leaf, 'on');
     this.darkIn = ready(dark, [{ opacity: 0 }, { opacity: 1, offset: 0.22 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 4300 });
     this.el.addEventListener('click', () => { if (this.part === 1) this.quick = true; });
   }
   show(open: boolean) {
     if (open === this.open) return;
-    this.open = open; if (!open) this.on.set(false); this.el.inert = !open; this.t = 0; this.part = 0; this.i = 0; this.next = DARK_AT + 2.2; this.quick = false; this.bookOn.set(false);
+    this.open = open; if (!open) this.on.set(false); this.el.inert = !open; this.t = 0; this.part = 0; this.i = 0; this.next = DARK_AT + 2.2; this.quick = false; this.bookOn.set(false); this.leafOn.set(false); this.leaf.inert = true; this.leafed = false;
     this.dark.set(''); this.ways.replaceChildren(); this.ways.inert = true; this.el.classList.remove('done');
     if (open) this.write();
   }
@@ -187,13 +193,14 @@ export class Ending {
         const last = this.lines[this.i]?.classList.contains('last') || l.classList.contains('last');
         this.next += this.quick ? 0.06 : last ? 2.4 : l.tagName !== 'P' ? 0.9 : l.classList.contains('sum') ? 0.4 : 0.85;
       }
-      if (this.i >= this.lines.length && this.next <= 0) this.finish();
+      if (this.i >= this.lines.length && this.next <= 0) { if (!this.leafed && threeNow(this.game())) this.showLeaf(); else this.finish(); }
     }
     if (Math.abs(this.want - this.shift) > 0.3) {
       this.shift += (this.want - this.shift) * Math.min(1, dt * (this.quick ? 7 : 2.4));
       this.page.style.transform = `translateY(${-this.shift.toFixed(1)}px)`;
     }
   }
+  private showLeaf() { this.part = 3; this.leafed = true; this.leaf.inert = false; this.leafOn.set(true); this.turn.focus({ preventScroll: true }); } // alloc-ok: once in all the nights
   /** The ledger moves aside, and what one can do now stands beside it. */
   private finish() {
     this.part = 2;
@@ -214,6 +221,7 @@ export class Ending {
   again() { if (this.part === 2) this.at(1); }
   key(e: KeyboardEvent) {
     if (!this.open || this.part < 1) return; const by = e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? -1 : 0;
+    if (this.part === 3) return;
     if (this.part === 1) { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); this.quick = true; } return; }
     const page = e.code === 'PageDown' ? 0.8 : e.code === 'PageUp' ? -0.8 : 0; if (page) { e.preventDefault(); this.page.parentElement!.scrollBy({ top: page * this.view }); }
     if (by) { e.preventDefault(); this.at([...this.ways.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement) + by); }
