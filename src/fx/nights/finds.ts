@@ -17,7 +17,7 @@ import * as R from '../recipes.ts';
 import { S } from '../solids.ts';
 import { HERS, PALE_GOLD, WINDOW } from './colors.ts';
 
-const LINEN: Rgb = [0.75, 0.85, 0.95], WOOL: Rgb = [1.5, 0.5, 0.42], BEAN: Rgb = [0.24, 0.32, 0.09], CHINA: Rgb = [0.8, 0.84, 0.9], CHINA_BLUE: Rgb = [0.12, 0.2, 0.5], SEAL: Rgb = [0.62, 0.035, 0.028], SEAL_LIP: Rgb = [0.72, 0.045, 0.034], BRASS: Rgb = [0.85, 0.40, 0.10], BLACK: Rgb = [0, 0, 0], RAIN: Rgb = [0.55, 0.72, 0.85];
+const LINEN: Rgb = [0.75, 0.85, 0.95], WOOL: Rgb = [1.5, 0.5, 0.42], BEAN: Rgb = [0.24, 0.32, 0.09], CHINA: Rgb = [0.8, 0.84, 0.9], CHINA_BLUE: Rgb = [0.12, 0.2, 0.5], SEAL: Rgb = [0.62, 0.035, 0.028], SEAL_LIP: Rgb = [0.72, 0.045, 0.034], BRASS: Rgb = [0.85, 0.40, 0.10], BLACK: Rgb = [0, 0, 0], RAIN: Rgb = [0.55, 0.72, 0.85], CLOTH: Rgb = [1.4, 1.2, 0.95], GREEN: Rgb = [0.75, 1, 0.35];
 const suds: Spec = { ...R.drop, color: LINEN, life: 0.75, size: 0.055, end: 0.045, gravity: 1.4, drag: 2.6, wobble: 0.3 };
 const feather: Spec = { kind: P.Straw, color: [0.85, 0.82, 0.74], life: 1.5, size: 0.15, end: 0.13, gravity: 1.2, drag: 2.8, spin: 7, wobble: 0.45, cover: 0.95, vary: 0.4 };
 const petal: Spec = { ...feather, color: [0.95, 0.78, 0.74], size: 0.085, end: 0.07, life: 0.9 };
@@ -54,13 +54,13 @@ export class Finds {
       // Nine hens, all at once.
       case Find.crowdIn: p.burst(feather, 20 * few + 5, x, y + 0.6, z, 0.3, 2.6, 1.8); p.ring(feather, 9, x, y + 0.3, z, 0.4, r * 1.3, 1.4); p.ring(R.dust, 6, x, y + 0.15, z, 0.4, r, 0.2, 0.8); fx.stamp(D.Shock, x, y, z, r, 0, 1, 0.2, LINEN, 0.4 * few, 0.1, 0.28); break;
       // A clean cloth held out: everything stops at its edge.
-      case Find.ofVoss: fx.stamp(D.Vigil, x, y, z, r, 0, 1, 0, [1.4, 1.2, 0.95], 0.8, 0.1, 0.9); fx.stamp(D.Shock, x, y, z, r * 1.05, 0, 1, 0.3, [1.4, 1.2, 0.95], 0.8, 0.06, 0.45); p.ring(milky, 26, x, y + 0.2, z, r * 0.55, 0.4, 2.2, 1.2); fx.lights.flash(x, y + 1.5, z, HOME, 2, r * 1.6, 0.4); break;
+      case Find.ofVoss: fx.stamp(D.Vigil, x, y, z, r, 0, 1, 0, CLOTH, 0.8, 0.1, 0.9); fx.stamp(D.Shock, x, y, z, r * 1.05, 0, 1, 0.3, CLOTH, 0.8, 0.06, 0.45); p.ring(milky, 26, x, y + 0.2, z, r * 0.55, 0.4, 2.2, 1.2); fx.lights.flash(x, y + 1.5, z, HOME, 2, r * 1.6, 0.4); break;
       // The oven door: one low breath of heat, and the steam after it.
       case Find.ofThorpe: fx.arcs.play(oven, x, y, z, rnd() * TAU, r); fx.stamp(D.Glow, x, y, z, r, 0, 1, 0, EMBER, 0.3, 0, 0.6); p.ring(R.fireSmall, 16, x, y + 0.2, z, 0.5, r * 2, 0.5); for (let n = 0; n < 5; n++) p.spawn(steam, x + spread(0.8), y + 0.5, z + spread(0.8), spread(0.3), 0.6, spread(0.3), 1.3, 0.15 + n * 0.07); fx.lights.flash(x, y + 0.8, z, FLAME, 2.6, r * 1.5, 0.35); break;
       // The gate lamp in their eyes: a square of light from her to them.
       case Find.atTheDoor: { const ex = x - fx.px, ez = z - fx.pz, d = Math.max(0.5, Math.sqrt(ex * ex + ez * ez)); fx.stamp(D.Window, x, y, z, 0.62, ex / d, ez / d, 0.95, WINDOW, 0.75, 0, 0.95); p.spawn(R.paleFlare, x - ex / d * 0.3, y + 1.45, z - ez / d * 0.3, 0, 0, 0, 1); break; }
       // Beans, everywhere.
-      case Find.ofSlate: fx.solids.chips(BEAN, 0.05, 10 * few + 4, fx.px, fx.py + 0.8, fx.pz, fx.py, (x - fx.px) * 1.4, (z - fx.pz) * 1.4, 2.4, 3, 0.055, 2.6); p.burst(R.ember, 6, x, y + 0.8, z, 0.2, 1.2, 1); fx.stamp(D.Shock, fx.px, fx.py, fx.pz, 1.5, 0, 1, 0.16, [0.75, 1, 0.35], 0.5, 0, 0.28); break;
+      case Find.ofSlate: fx.solids.chips(BEAN, 0.05, 10 * few + 4, fx.px, fx.py + 0.8, fx.pz, fx.py, (x - fx.px) * 1.4, (z - fx.pz) * 1.4, 2.4, 3, 0.055, 2.6); p.burst(R.ember, 6, x, y + 0.8, z, 0.2, 1.2, 1); fx.stamp(D.Shock, fx.px, fx.py, fx.pz, 1.5, 0, 1, 0.16, GREEN, 0.5, 0, 0.28); break;
       case Find.grip: { const turn = Math.atan2(x - fx.px, z - fx.pz); fx.arcs.play(left, x, y, z, turn, 0.85); fx.arcs.play(right, x, y, z, turn, 0.85); p.spawn(R.paleFlare, x, y + 1.1, z, 0, 0, 0, 0.9); break; }
       // From one of them to the next, as at a wedding: petals, and somebody's weight.
       case Find.fallsOn: { const d = Math.max(0.01, Math.sqrt(dx * dx + dz * dz)), n = 12 * few + 3; for (let k = 0; k < n; k++) { const t = k / n; p.spawn(petal, x + dx * t + spread(0.2), 0.8 + Math.sin(t * Math.PI) * 0.7, z + dz * t + spread(0.2), (dx / d) * 1.6, 0.3, (dz / d) * 1.6, 1, t * 0.12); } p.ring(R.dust, 5, x + dx, 0.15, z + dz, 0.3, 1.5, 0.2, 0.7); break; }
