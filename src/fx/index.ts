@@ -841,8 +841,11 @@ export class Fx implements Presenter {
       if (this.wOn[i]! > 1) { this.wGone[i] = this.wGone[i]! + dt; if (this.wGone[i]! > 0.18) { this.wOn[i] = 0; continue; } }
       const left = 1 - this.wGone[i]! / 0.18, on = smooth(0, 0.07, age) * left, show = landed ? 1.55 * left : on, kind = (this.wShape[i] === TelegraphShape.Arc ? D.WarnArc : D.WarnCircle + this.wShape[i]!) as D;
       // The dark of it lies on the floor, over wax and scorch; its lines are drawn over whatever burns there.
-      d.push(kind, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, BLACK, 0, (this.field !== null ? 0.84 : 0.7) * on, t, i * 0.13);
-      this.over.push(kind, this.wX[i]!, this.wY[i]!, this.wZ[i]!, this.wR[i]!, this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, this.warn, show, 0, landed ? 1 : t, i * 0.13, this.alone(i));
+      // Numbers go through `q`: thirty handed over one by one for each of twenty warnings would be a third of all the garbage here.
+      const a = d.q, b = this.over.q;
+      a[0] = b[0] = this.wX[i]!; a[1] = b[1] = this.wY[i]!; a[2] = b[2] = this.wZ[i]!; a[3] = b[3] = this.wR[i]!; a[4] = b[4] = this.wDx[i]!; a[5] = b[5] = this.wDz[i]!; a[6] = b[6] = this.wLen[i]!; a[10] = b[10] = i * 0.13;
+      a[7] = 0; a[8] = (this.field !== null ? 0.84 : 0.7) * on; a[9] = t; a[11] = 1; d.lay(kind, BLACK);
+      b[7] = show; b[8] = 0; b[9] = landed ? 1 : t; b[11] = this.alone(i); this.over.lay(kind, this.warn);
     }
     // In a crowd the floor under the hero goes dark and quiet, and everything that burns there keeps low.
     this.press = damp(this.press, g.ps.dead || g.level.state !== 'playing' ? 0 : 0.1 + 0.9 * saturate((this.close - 2) / 8), 3, dt);

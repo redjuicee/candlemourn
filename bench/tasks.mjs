@@ -22,7 +22,7 @@ await page.evaluate(async (only) => {
   await run(120, 'home', () => { g.home.passing = 0.01; });
   for (let n = 1; n <= 4; n++) { await run(20, 'person ' + n, () => { go(H.stand[n]); g.home.talking = n; }); press('Escape'); g.home.talking = 0; await run(12, 'left'); }
   await run(100, 'out', () => { go(H.mat); g.home.passing = 0.01; });
-  for (const [k, c] of [['keepsakes', 'KeyI'], ['close', 'Escape'], ['map', 'KeyM'], ['mapoff', 'KeyM'], ['pause', 'Escape'], ['unpause', 'Escape']]) await run(15, k, () => press(c));
+  for (const [k, c] of [['keepsakes', 'KeyI'], ['close', 'Escape'], ['map', 'KeyM'], ['mapoff', 'KeyM'], ['pause', 'Escape'], ['unpause', 'Escape'], ['ledger', 'KeyB'], ['ledger shut', 'Escape'], ['her trade', 'KeyK'], ['her trade shut', 'Escape']]) await run(15, k, () => press(c));
   }
   if (!does('boss')) return;
   const A = g.dungeon.arenaLamps, mid = g.dungeon.boss ?? A[0]; for (let i = 0; i < g.level.lamps.length; i++) if (!g.level.lamps[i].lit) { g.level.lamps[i].lit = true; g.level.lampsLit++; }
