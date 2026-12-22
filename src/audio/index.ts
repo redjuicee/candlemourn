@@ -49,7 +49,7 @@ const ROOMS: Record<Place, Air> = {
   names: { space: Space.Hall, cutoff: 600, wind: 0.55, flame: 0.14, drip: 8, wood: 22, chain: 0, sigh: 9, spit: 5, bubble: 0 },
   ninth: { space: Space.Small, cutoff: 260, wind: 0.45, flame: 0.08, drip: 14, wood: 0, chain: 0, sigh: 24, spit: 9, bubble: 0 },
   keeping: { space: Space.Vast, cutoff: 420, wind: 0.5, flame: 0.5, drip: 10, wood: 26, chain: 0, sigh: 0, spit: 1.6, bubble: 6 },
-  house: { space: Space.Small, cutoff: 240, wind: 0.2, flame: 0.62, drip: 0, wood: 11, chain: 0, sigh: 0, spit: 1.8, bubble: 7 },
+  house: { space: Space.Small, cutoff: 240, wind: 0.2, flame: 0.52, drip: 0, wood: 11, chain: 0, sigh: 0, spit: 1.8, bubble: 7 },
 };
 const SMALL = ['drip', 'wood', 'chain', 'sigh', 'spit', 'bubble'] as const, SMALL_ID = SMALL.map((n) => id(n));
 
@@ -77,7 +77,7 @@ export class SoundStage {
     if (place === this.place) return;
     const a = ROOMS[place], now = this.mixer.ctx.currentTime, first = this.place === ''; this.place = place; this.music.place = place;
     this.mixer.space(a.space, first ? 0.1 : 1.2);
-    this.wind.gain.setTargetAtTime(a.wind * 0.8, now, first ? 1 : 0.8); this.windCut.frequency.setTargetAtTime(a.cutoff, now, 0.8); this.flame.gain.setTargetAtTime(a.flame * 0.9, now, 0.8); this.rain.gain.setTargetAtTime(place === 'house' ? 0.55 : 0, now, place === 'house' ? 0.8 : 0.25);
+    this.wind.gain.setTargetAtTime(a.wind * 0.8, now, first ? 1 : 0.8); this.windCut.frequency.setTargetAtTime(a.cutoff, now, 0.8); this.flame.gain.setTargetAtTime(a.flame * 0.9, now, 0.8); this.rain.gain.setTargetAtTime(place === 'house' ? 0.42 : 0, now, place === 'house' ? 0.8 : 0.25);
     for (let i = 0; i < SMALL.length; i++) this.wait[i] = a[SMALL[i]!] * this.random();
   }
   /** hush 0..1 takes the air out of the room, for the end. */
