@@ -5,3 +5,4 @@ bench/out
 .DS_Store
 tools/art/out
 __pycache__
+__pycache__/
