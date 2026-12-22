@@ -198,6 +198,7 @@ export class Ending {
   key(e: KeyboardEvent) {
     if (!this.open || this.part < 1) return; const by = e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? -1 : 0;
     if (this.part === 1) { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); this.quick = true; } return; }
+    const page = e.code === 'PageDown' ? 0.8 : e.code === 'PageUp' ? -0.8 : 0; if (page) { e.preventDefault(); this.page.parentElement!.scrollBy({ top: page * this.view }); }
     if (by) { e.preventDefault(); this.at([...this.ways.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement) + by); }
   }
 }
