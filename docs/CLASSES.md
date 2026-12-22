@@ -50,7 +50,7 @@ Hum: a mark on a body, 0 to 3, that fades 5 s after the last. Kept in the kit's 
 
 ## The Teller
 
-- **Tell** (left). From a distance: a line of bees flies to whoever is meant (they bend after him), up to 9 m; two small knocks and a third that sends three. Starts by itself when the target is inside 7.5 m with a clear line. Less damage than a blade, never out of reach. A little sting stays: 2 s.
+- **Tell** (left). From a distance: a line of bees flies to whoever is meant (they bend after him), up to 9 m; two small knocks and a third that sends three. Starts by itself when the target is inside 7.5 m with a clear line. Less damage than a blade, never out of reach. A little sting stays: 3 s.
 - **Smoke** (right, 10). A cloud where she points, 2.4 m, 4 s. Slows a little and marks for 5 s: her bees hit the marked 35% harder and go for them first.
 - **Skep** (Q). Sets a straw hive down where she stands, 9 s, two at most. Bees fly from it to the nearest within 5 m, twice a second.
 - **Honey** (W). Throws a comb: a puddle 2.6 m wide, 6 s, 65% slower. Whoever is burning or smoked in it is stuck.
