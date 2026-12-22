@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bare, importsOf, list, parse, resolveImport, walk } from './lib/source.mjs';
 
-/** The files whose whole job is to talk to the worker. They may use Worker and messages, and nothing else from this list. */
+/** The files whose whole job is to talk to the worker. They may use Worker, messages and the clock that spaces them out, and nothing else from this list. */
 const BRIDGE = /^src\/world\/(client|worker|nav\.worker|nav-worker)\.ts$/;
 const PAGE = new Set(['window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage', 'indexedDB', 'fetch', 'XMLHttpRequest', 'Image', 'Audio', 'AudioContext', 'HTMLElement', 'requestAnimationFrame', 'cancelAnimationFrame', 'crypto', 'matchMedia', 'alert']);
 const CLOCK = new Set(['performance', 'Date', 'setTimeout', 'setInterval', 'queueMicrotask', 'requestIdleCallback']);
@@ -34,7 +34,7 @@ function check(src) {
   }
   for (const u of globals(src)) {
     if (PAGE.has(u.name)) say(u.line, `uses ${u.name}, which only a web page has`);
-    else if (CLOCK.has(u.name)) say(u.line, `uses ${u.name}; the simulation has only g.time`);
+    else if (CLOCK.has(u.name) && !(bridge && u.name === 'performance')) say(u.line, `uses ${u.name}; the simulation has only g.time`);
     else if (THREADS.has(u.name) && !bridge) say(u.line, `uses ${u.name} outside the worker bridge`);
     else if (u.name === 'Math' && u.parent.type === 'MemberExpression' && u.parent.property.name === 'random') say(u.line, 'uses Math.random; use g.rng');
   }

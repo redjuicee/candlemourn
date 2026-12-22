@@ -1,4 +1,42 @@
 [
-  { "file": "src/engine/lights.ts", "code": "d2.div(r2)", "why": "inside If(d2 < r2) and d2 is a squared length, so r2 is above zero" },
-  { "file": "src/engine/lights.ts", "code": "fall.mul(fall).div(d2.add(soft))", "why": "soft is 0.35 or the 1.2 that irradianceAt passes, and d2 is a squared length" }
+  {
+    "file": "src/engine/lights.ts",
+    "code": "d2.div(r2)",
+    "why": "inside If(d2 < r2) and d2 is a squared length, so r2 is above zero"
+  },
+  {
+    "file": "src/engine/lights.ts",
+    "code": "fall.mul(fall).div(d2.add(soft))",
+    "why": "soft is 0.35 or the 1.2 that irradianceAt passes, and d2 is a squared length"
+  },
+  {
+    "file": "src/engine/flames.ts",
+    "code": "y.div(tall)",
+    "why": "tall is 0.72 plus sines that add up to at most 0.1 either way"
+  },
+  {
+    "file": "src/engine/pipeline.ts",
+    "code": "viewZ.sub(behind).div(distance)",
+    "why": "distance is a softening length in metres that the caller writes down"
+  },
+  {
+    "file": "src/engine/pipeline.ts",
+    "code": "sum.div(w)",
+    "why": "w starts at 1 and only grows"
+  },
+  {
+    "file": "src/engine/pipeline.ts",
+    "code": "max(t1.sub(t0), 0).div(fogSteps)",
+    "why": "fogSteps is 6 to 12 in quality.ts"
+  },
+  {
+    "file": "src/engine/pipeline.ts",
+    "code": "v.div(max(v.r, max(v.g, v.b)).mul(0.12).add(1))",
+    "why": "v is light, never negative, so this is 1 or more"
+  },
+  {
+    "file": "src/engine/sky.ts",
+    "code": "onFloor.div(this.size)",
+    "why": "size is set to the side of the painted sky, at least a metre"
+  }
 ]

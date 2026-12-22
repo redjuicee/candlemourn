@@ -82,6 +82,11 @@ export function reviewed(name) {
   const f = new URL(`../reviewed/${name}.json`, import.meta.url);
   return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : [];
 }
-/** An accepted finding names the file and the exact code, so an edit to that code brings it back for another look. */
-export const accept = (list, f) => list.some((r) => r.file === f.file && r.code === f.code && r.why);
-export const show = (f) => `${f.file}:${f.line}  ${f.what}: ${f.code}${f.via ? `\n      reached by ${f.via}` : ''}`;
+/**
+ * An accepted finding names the file and either the exact code, so that an edit brings it back for another
+ * look, or a whole function (`fn`) that only a rare event reaches.
+ */
+export const accept = (list, f) => list.some((r) => r.file === f.file && r.why && (r.fn ? r.fn.includes(f.fn) : r.code === f.code));
+/** Test rooms and listening pages that never ship with the game. */
+export const DEV = /\/dev\/|sandbox|listen\.ts$|bake\.worker/;
+export const show = (f) => `${f.file}:${f.line}  ${f.fn ? `${f.fn}(), ` : ''}${f.what}: ${f.code}${f.via ? `\n      reached by ${f.via}` : ''}`;

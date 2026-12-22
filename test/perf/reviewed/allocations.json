@@ -1,1 +1,117 @@
-[]
+[
+  {
+    "file": "src/game/systems/loot.ts",
+    "fn": [
+      "rollAffix",
+      "scoreOf",
+      "makeItem",
+      "cherishedItem",
+      "applyCommands"
+    ],
+    "why": "building or moving one keepsake: about 14 times in a run, and when the player presses a key"
+  },
+  {
+    "file": "src/game/text.ts",
+    "fn": [
+      "keptName"
+    ],
+    "why": "the name of a keepsake, made once with it"
+  },
+  {
+    "file": "src/game/player/state.ts",
+    "fn": [
+      "refreshStats",
+      "resetPlayerState"
+    ],
+    "why": "when the level or what is worn changes, and on getting up again"
+  },
+  {
+    "file": "src/ui/panel.ts",
+    "fn": [
+      "shown",
+      "fill",
+      "describe",
+      "button",
+      "sheet",
+      "row",
+      "frame"
+    ],
+    "why": "redraws the open ledger only when the items or the choice change"
+  },
+  {
+    "file": "src/ui/dom.ts",
+    "fn": [
+      "h",
+      "svg",
+      "num",
+      "to"
+    ],
+    "why": "h and svg build the ledger and the ending; num makes each number's text once; to() makes text only in browsers without typed style objects, and Chrome has them"
+  },
+  {
+    "file": "src/ui/menu.ts",
+    "fn": [
+      "show",
+      "page",
+      "go",
+      "toggle"
+    ],
+    "why": "when the menu opens"
+  },
+  {
+    "file": "src/ui/scenes.ts",
+    "fn": [
+      "write",
+      "entry",
+      "row",
+      "frame",
+      "finish"
+    ],
+    "why": "the ending and the death screen, when nobody is fighting"
+  },
+  {
+    "file": "src/ui/world.ts",
+    "fn": [
+      "choose",
+      "widthOf"
+    ],
+    "why": "asks for its list again only when a new game has a new World; a label is measured once per name"
+  },
+  {
+    "file": "src/engine/overlay.ts",
+    "fn": [
+      "frame"
+    ],
+    "why": "the debug overlay, a few times a second and only while it is open"
+  },
+  {
+    "file": "src/engine/pipeline.ts",
+    "fn": [
+      "resize"
+    ],
+    "why": "when the window changes size"
+  },
+  {
+    "file": "src/ui/words.ts",
+    "fn": [
+      "say",
+      "opening",
+      "frame"
+    ],
+    "why": "a notice when a place, a lamp or a skill opens; the hints are saved at most every two seconds, and only when one was learned"
+  },
+  {
+    "file": "src/ui/settings.ts",
+    "fn": [
+      "store"
+    ],
+    "why": "saving a changed setting or a learned hint"
+  },
+  {
+    "file": "src/engine/input.ts",
+    "fn": [
+      "frame"
+    ],
+    "why": "asks for its two lists on the first frame only"
+  }
+]

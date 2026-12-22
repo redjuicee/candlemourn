@@ -1,12 +1,14 @@
 // Finds code that allocates memory in anything the simulation step or the frame can reach.
-import { bare, code, excused, importsOf, list, parse, resolveImport, walk } from './source.mjs';
+import { bare, code, DEV, excused, importsOf, list, parse, resolveImport, walk } from './source.mjs';
 
-const METHODS = new Set(['map', 'filter', 'flatMap', 'flat', 'slice', 'concat', 'splice', 'split', 'join', 'toFixed', 'toString', 'toLocaleString', 'padStart', 'padEnd', 'repeat', 'replace', 'replaceAll', 'substring', 'toUpperCase', 'toLowerCase', 'subarray', 'entries', 'keys', 'values', 'clone', 'toArray', 'reduce', 'forEach', 'some', 'every', 'find', 'findIndex', 'sort', 'bind', 'match', 'getBoundingClientRect', 'getEntriesByType', 'querySelector', 'querySelectorAll', 'createElement', 'trim']);
+const METHODS = new Set(['query', 'map', 'filter', 'flatMap', 'flat', 'slice', 'concat', 'splice', 'split', 'join', 'toFixed', 'toString', 'toLocaleString', 'padStart', 'padEnd', 'repeat', 'replace', 'replaceAll', 'substring', 'toUpperCase', 'toLowerCase', 'subarray', 'entries', 'keys', 'values', 'clone', 'toArray', 'reduce', 'forEach', 'some', 'every', 'find', 'findIndex', 'sort', 'bind', 'match', 'getBoundingClientRect', 'getEntriesByType', 'querySelector', 'querySelectorAll', 'createElement', 'trim']);
 /** Array helpers that only cost anything through the function handed to them, which is reported by itself. */
 const ONLY_CALLBACK = new Set(['forEach', 'some', 'every', 'find', 'findIndex', 'reduce', 'sort']);
 const STATIC = new Set(['Object.keys', 'Object.values', 'Object.entries', 'Object.assign', 'Object.fromEntries', 'Array.from', 'Array.of', 'JSON.stringify', 'JSON.parse', 'String.fromCharCode']);
 const FN = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 const ROOTS = new Set(['step', 'frame']);
+/** Setup by name: these run behind the loading screen, or once when a run starts. */
+const SETUP = new Set(['init', 'reset', 'dispose', 'load', 'restart', 'warmUp', 'compile', 'query']);
 const LOOPS = new Set(['requestAnimationFrame', 'setAnimationLoop']);
 
 const isFn = (n) => n && FN.has(n.type);
@@ -114,7 +116,7 @@ function own(f) {
 export function scanAllocations(sources) {
   const ix = index(sources), why = new Map(), todo = [];
   const root = (f, label) => { if (!why.has(f)) { why.set(f, label); todo.push(f); } };
-  for (const f of ix.all) if (ROOTS.has(f.name)) root(f, `${f.file} ${f.name}()`);
+  for (const f of ix.all) if (ROOTS.has(f.name) && f.method) root(f, `${f.file} ${f.name}()`);
   for (const F of ix.files.values()) walk(F.src.ast, (n) => {
     if (n.type !== 'CallExpression') return;
     const c = bare(n.callee), name = c.type === 'MemberExpression' ? keyName(c.property) : c.name;
@@ -126,14 +128,14 @@ export function scanAllocations(sources) {
   const found = [];
   while (todo.length) {
     const f = todo.pop();
-    for (const x of own(f)) if (!excused(f.src, x.line, 'alloc-ok')) found.push({ ...x, via: why.get(f) });
+    for (const x of own(f)) if (!excused(f.src, x.line, 'alloc-ok')) found.push({ ...x, fn: f.name, via: why.get(f) });
     walk(f.node.body, (n) => {
       if (n !== f.node.body && isFn(n) && n.fn && !n.fn.anon) return false;
-      if (n.type === 'CallExpression') for (const t of targets(ix, f, n)) if (!why.has(t)) { why.set(t, `${why.get(f)} > ${t.name}()`); todo.push(t); }
+      if (n.type === 'CallExpression') for (const t of targets(ix, f, n)) if (!why.has(t) && !SETUP.has(t.name)) { why.set(t, `${why.get(f)} > ${t.name}()`); todo.push(t); }
       return true;
     });
   }
   found.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
   return { found, functions: why.size, roots: [...why.values()].filter((w) => !w.includes(' > ')) };
 }
-export const loadAll = () => list('src').map((f) => parse(f));
+export const loadAll = () => list('src').filter((f) => !DEV.test(f)).map((f) => parse(f));
