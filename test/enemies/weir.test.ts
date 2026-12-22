@@ -1,6 +1,8 @@
 /** The three dead of the Weir: each blow is announced and can be walked out of, what holds her lets go, and what is said of them in docs/PLACES.md is so. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { Ev, HitFlag } from '../../src/core/events.ts';
 import { MAX_ENTITIES } from '../../src/core/ecs.ts';
 import { clipLength } from '../../src/game/anim.ts';
@@ -200,4 +202,14 @@ test('what the rest of the game asks about them has an answer', () => {
     f.step(6); if (t === Trait.twins) damage(g, e, f.p, Health.hp[e]! * 0.6 / (1 - Health.armor[e]!), 0, 0, -1, 0);
     f.step(4); damage(g, e, f.p, 1e9, 0, 0, 1, 0); f.step(1.5); assert.ok(!g.world.isAlive(e) || g.world.has(e, Corpse) || Fighter.side[e] === Side.Dead);
   }
+});
+
+test('sixty of them, with everything they do, allocate nothing', () => {
+  setFlagsFromString('--expose_gc'); const gc = runInNewContext('gc') as () => void;
+  const f = fight(11, { wet: true }), { g } = f, at = (i: number, r: number) => [20 + Math.sin(i) * r, 20 + Math.cos(i) * r] as const;
+  for (let i = 0; i < 60; i++) { const [x, z] = at(i, 5 + (i % 11)); const e = spawnEnemy(g, i % 15 === 7 ? Lockman : i % 8 === 3 ? Eelwife : Drowned, x, z, 0, 1, i % 3 ? 'idle' : 'lying', 1); Health.hp[e] = Health.max[e] = 1e6; }
+  wakePack(g, 1, 20, 20);
+  const move = () => { g.input.held = g.tick % 400 < 120 ? Button.Move : 0; g.input.aimX = 20 + Math.sin(g.time) * 6; g.input.aimZ = 20 + Math.cos(g.time) * 6; g.input.pressed = g.tick % 200 === 0 ? Button.Step : 0; };
+  f.step(20, move); gc(); gc(); const before = process.memoryUsage().heapUsed; f.step(30, move); gc(); gc();
+  const grown = process.memoryUsage().heapUsed - before; assert.ok(grown < 200 * 1024, `${(grown / 1024).toFixed(0)} KB in 30 s`);
 });

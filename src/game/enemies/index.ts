@@ -306,8 +306,8 @@ function stir(g: Game, e: number) {
   Mind.wakeAt[e] = 0; Mind.sensed[e] = g.time; Mind.standing[e] = 0; Mind.count[e] = 0;
   g.events.emit(Ev.Alert, e, -1, Brain.kind[e], x, 1.4, z);
   if (Brain.kind[e] !== ModelId.Wickhound) Model.flame[e] = 1;
-  if (lying && Brain.kind[e] === ModelId.Drowned) { Model.hidden[e] = 0; splash(g, e, 1); }
-  if (lying && isTallowed(Brain.kind[e]!)) { play(e, Clip.rise, 1, 0, false, true); enter(e, S.Rise, PERCEPTION.rise); }
+  if (lying && Brain.kind[e] === ModelId.Drowned) { Model.hidden[e] = 0; splash(g, e, UNDER.rise); play(e, Clip.rise, PERCEPTION.rise / UNDER.rise, 0, false, true); enter(e, S.Rise, UNDER.rise); }
+  else if (lying && isTallowed(Brain.kind[e]!)) { play(e, Clip.rise, 1, 0, false, true); enter(e, S.Rise, PERCEPTION.rise); }
   else { play(e, Clip.alert, 1, lying ? 0.35 : 0.12, false, true); enter(e, S.Alert, PERCEPTION.alert); }
 }
 

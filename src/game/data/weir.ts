@@ -5,14 +5,14 @@ const none: AttackSpec = { damage: 0, windup: 1, contact: 1, recover: 0, reach: 
 
 /** Bent double, the coat full of river. Slower than the Tallowed and a little harder to put down. attack is a slap, attack2 the hold: both arms, and they stay shut. */
 export const DROWNED: EnemySpec = {
-  name: 'Drowned', hp: 47, armor: 0, radius: 0.4, mass: 1.2, xp: 5, poise: 16, stagger: 0.42,
+  name: 'Drowned', hp: 52, armor: 0, radius: 0.4, mass: 1.2, xp: 5, poise: 16, stagger: 0.42,
   walk: 0.85, run: 2.3, walkClip: 0.9, runClip: 2.4, turn: 4.6, notice: -1.5, behind: 0.55,
-  attack: { damage: 15, windup: 0.55, contact: 0.5, recover: 0.45, reach: 1.9, spread: 0.8, push: 1, rest0: 1.2, rest1: 2.4 },
+  attack: { damage: 15, windup: 0.55, contact: 0.5, recover: 0.45, reach: 1.9, spread: 0.8, push: 1, rest0: 1, rest1: 2 },
   attack2: { damage: 10, windup: 0.65, contact: 0.55, recover: 0.6, reach: 2.6, spread: 0.55, push: 0, rest0: 4.5, rest1: 9 },
 };
 /** attack is the throw: windup is when the net leaves her hand, and it lands a moment later (EELWIFE.flight). reach and spread are the longest line and half its width. attack2 is reeling in, and hurts nobody by itself. */
 export const EELWIFE_SPEC: EnemySpec = {
-  name: 'Eelwife', hp: 56, armor: 0, radius: 0.44, mass: 1.3, xp: 11, poise: 18, stagger: 0.5,
+  name: 'Eelwife', hp: 60, armor: 0, radius: 0.44, mass: 1.3, xp: 11, poise: 18, stagger: 0.5,
   walk: 1.15, run: 3.1, walkClip: 1.1, runClip: 2.5, turn: 5, notice: 1.5, behind: 0.6,
   attack: { damage: 14, windup: 0.65, contact: 0.6, recover: 0.75, reach: 11, spread: 1.05, push: 0, rest0: 4, rest1: 6.5 },
   attack2: { ...none, windup: 0.42, contact: 0.42, recover: 0.78 },
@@ -68,4 +68,4 @@ export const LOCKMAN = {
 } as const;
 
 /** A Drowned that lies under water, or under the boards, does not get up for the noise: only when she is this near (times how well they see tonight), when it is struck, or when a lamp calls it. */
-export const UNDER = { near: 3.6 } as const;
+export const UNDER = { near: 3.8, /** Seconds from the first hand to its feet. */ rise: 0.85 } as const;
