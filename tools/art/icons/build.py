@@ -27,6 +27,7 @@ import skills
 import teller
 import wearables  # adds the hoods, gloves, boots and brooches to keepsakes.ICONS
 import ringer  # adds the Ringer's to both
+import finds  # the second two dozen of cherished things and the belongings
 
 # The other classes, each in a file of its own.
 CLASSES = [bidder, sexton]
@@ -34,6 +35,8 @@ for c in CLASSES:
     skills.SKILLS.update(c.SKILLS)
     keepsakes.ICONS.update(c.KEEPSAKES)
 keepsakes.ICONS.update(teller.ICONS); skills.SKILLS.update(teller.SKILLS)
+for n in finds.CHERISHED_24 + finds.BELONGINGS_24:  # last on the sheet, side by side
+    keepsakes.ICONS[n] = keepsakes.ICONS.pop(n)
 NAMES = [*keepsakes.ICONS, *skills.SKILLS, *wearables.THINGS]
 PUBLIC = os.path.join(HERE, '..', '..', '..', 'public', 'assets', 'icons')
 CELL, COLS = 128, 8
