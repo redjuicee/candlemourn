@@ -10,43 +10,42 @@ import { Tile, type HomeSpec, type PointSpec } from './types.ts';
  * The camera looks towards -x, -z, so the walls at z = 0 and x = 0 are tall and everything that is worth
  * looking at stands along them. The near sides get the low wall.
  */
-export const HOUSE = { w: 14, d: 12, /** metres of nothing between the house and the abbey */ apart: 14 } as const;
+export const HOUSE = { w: 12, d: 10, /** metres of nothing between the house and the abbey */ apart: 14 } as const;
 /** Largest level edge: the light cookie is made for this. */
 const EDGE = 128;
 const DEG = Math.PI / 180;
 
 /** Local metres from the far corner; rot in degrees, 0 faces +z, 90 faces +x. */
 interface Thing { p: Piece; x: number; z: number; rot?: number; y?: number; scale?: number }
-const DOOR = { x: 12.2, z: 0 }, HEARTH = { x: 4.4, z: 0 };
+const DOOR = { x: 11, z: 0 }, HEARTH = { x: 4, z: 0 };
 const THINGS: readonly Thing[] = [
   // The hearth, and Ida's corner round it.
-  { p: 'hearth', ...HEARTH }, { p: 'firewood', x: 6.55, z: 0.45 }, { p: 'kettle', x: 5.55, z: 1.25, rot: 200 },
-  { p: 'armchair', x: 2.35, z: 1.95, rot: 55 }, { p: 'stool', x: 3.0, z: 2.95, rot: 20 }, { p: 'cupboard', x: 0, z: 3.9, rot: 90 },
-  { p: 'rug', x: 4.6, z: 3.2 },
-  // Bess, under the window.
-  { p: 'shelf_clothes', x: 9.0, z: 0 }, { p: 'counter', x: 8.8, z: 2.35 }, { p: 'dress_form', x: 10.5, z: 0.95, rot: 25 },
+  { p: 'hearth', ...HEARTH }, { p: 'firewood', x: 5.85, z: 0.42 }, { p: 'kettle', x: 5.05, z: 1.25, rot: 200 },
+  { p: 'armchair', x: 2.2, z: 1.9, rot: 55 }, { p: 'stool', x: 2.75, z: 2.95, rot: 20 }, { p: 'cupboard', x: 0, z: 3.4, rot: 90 },
+  { p: 'rug', x: 4.5, z: 3.0 },
+  // Bess, between the window and the door.
+  { p: 'shelf_clothes', x: 8.65, z: 0 }, { p: 'counter', x: 8.3, z: 2.3 }, { p: 'dress_form', x: 9.75, z: 1.25, rot: 25 }, { p: 'candles_b', x: 9.0, z: 2.25, y: 0.94, scale: 0.6 },
   // Tobit, with his back to the other wall.
-  { p: 'shelf_things', x: 0, z: 7.6, rot: 90 }, { p: 'counter', x: 2.35, z: 7.6, rot: 90 },
+  { p: 'shelf_things', x: 0, z: 7, rot: 90 }, { p: 'counter', x: 2.25, z: 7, rot: 90 }, { p: 'candles_a', x: 2.2, z: 7.7, y: 0.94, scale: 0.6 },
   // Maud, where the wax can drip.
-  { p: 'dipping_pot', x: 11.1, z: 7.4 }, { p: 'stool', x: 12.6, z: 9.9, rot: -30 },
+  { p: 'dipping_pot', x: 9.9, z: 6.6 }, { p: 'stool', x: 11.2, z: 8.6, rot: -30 }, { p: 'candles_c', x: 10.9, z: 9.3, scale: 0.9 },
   // Supper.
-  { p: 'table_laid', x: 6.9, z: 7.7 }, { p: 'bench', x: 6.9, z: 6.75 }, { p: 'bench', x: 6.9, z: 8.65, rot: 180 },
-  // By the door.
-  { p: 'coat_pegs', x: 13.4, z: 0 },
-  { p: 'barrel', x: 0.55, z: 11.2 }, { p: 'crate', x: 1.45, z: 11.3, rot: 12, scale: 0.85 },
-  // Overhead.
-  { p: 'beam', x: 7, z: 3, rot: 90 },
-  { p: 'hanging_lamp', x: 8.0, z: 1.5 }, { p: 'hanging_lamp', x: 1.5, z: 8.6 }, { p: 'hanging_lamp', x: 6.9, z: 7.7 },
+  { p: 'table_laid', x: 6.2, z: 6.7 }, { p: 'bench', x: 6.2, z: 5.75 }, { p: 'bench', x: 6.2, z: 7.65, rot: 180 },
+  // By the door, and in the last corner.
+  { p: 'coat_pegs', x: 0, z: 1.2, rot: 90 }, { p: 'barrel', x: 0.55, z: 9.35 }, { p: 'crate', x: 1.45, z: 9.4, rot: 12, scale: 0.85 },
+  // Overhead, along the tops of the walls: across the room they would only be in the picture's way.
+  { p: 'beam', x: 3, z: 0.24 }, { p: 'beam', x: 9, z: 0.24 }, { p: 'beam', x: 0.24, z: 3, rot: 90 }, { p: 'beam', x: 0.24, z: 7, rot: 90, y: -0.01 },
+  { p: 'hanging_lamp', x: 7.4, z: 1.7 }, { p: 'hanging_lamp', x: 1.5, z: 8.3 }, { p: 'hanging_lamp', x: 6.2, z: 6.7 },
 ];
 /** By NpcId: where they are and which way they look, and where she stops. */
 const PEOPLE: readonly (readonly [number, number, number, number, number])[] = [
   [0, 0, 0, 0, 0],
-  [2.45, 2.05, 55, 3.95, 3.35],
-  [8.8, 1.4, 0, 8.8, 3.45],
-  [1.4, 7.6, 90, 3.45, 7.6],
-  [10.35, 6.5, 45, 12.35, 6.85],
+  [2.3, 2.0, 55, 3.85, 3.2],
+  [8.3, 1.35, 0, 8.3, 3.4],
+  [1.3, 7, 90, 3.35, 7],
+  [9.15, 5.7, 45, 11.05, 6.0],
 ];
-const WINDOWS_N = [7, 13], WINDOWS_W = [5, 9];
+const WINDOWS_N = [7], WINDOWS_W = [5, 9];
 
 /** Finds room for the house, builds it there and says where things are. Call it when the abbey's own walls stand: it brings its own. */
 export function layHouse(b: Builder): Omit<HomeSpec, 'doors'> {
@@ -56,7 +55,7 @@ export function layHouse(b: Builder): Omit<HomeSpec, 'doors'> {
   const put = (p: Piece, x: number, z: number, rot = 0, y = 0, scale = 1) => { b.put(p, ox + x, y, oz + z, rot * DEG, scale); };
   for (let z = 1; z < d; z += 2) for (let x = 1; x < w; x += 2) put('house_floor', x, z, ((x * 3 + z) % 4 < 2 ? 0 : 180));
   // The door stands in the wall in the place of a length of it.
-  for (let x = 1; x < w; x += 2) if (Math.abs(x - DOOR.x) > 1.3) put(WINDOWS_N.includes(x) ? 'house_wall_window' : 'house_wall', x, 0);
+  for (let x = 1; x < w; x += 2) if (x !== DOOR.x) put(WINDOWS_N.includes(x) ? 'house_wall_window' : 'house_wall', x, 0);
   for (let z = 1; z < d; z += 2) put(WINDOWS_W.includes(z) ? 'house_wall_window' : 'house_wall', 0, z, 90);
   put('house_door', DOOR.x, DOOR.z);
   put('house_corner', 0, 0); put('house_corner', w, 0); put('house_corner', 0, d);
@@ -81,12 +80,15 @@ export function layHouse(b: Builder): Omit<HomeSpec, 'doors'> {
   }
 
   const light = (x: number, y: number, z: number, tone: 'flame' | 'wax' | 'night', kind: 'torch' | 'candle' | 'brazier' | 'vat' | 'cold', radius: number, strength: number) => b.light(f, x, y, z, tone, kind, radius, strength, 9);
-  light(HEARTH.x, 1.15, 1.25, 'flame', 'brazier', 11, 1.9);
-  light(8.4, 2.1, 1.75, 'flame', 'torch', 5.5, 0.75);
-  light(1.75, 2.1, 8.2, 'flame', 'torch', 5.5, 0.75);
-  light(6.9, 2.1, 7.7, 'flame', 'torch', 6.5, 0.7);
-  light(11.1, 1.35, 7.4, 'wax', 'vat', 5.5, 1.1);
-  light(DOOR.x, 2.3, 1.2, 'flame', 'candle', 4, 0.5);
+  light(HEARTH.x, 1.15, 1.35, 'flame', 'brazier', 11, 2.3);
+  light(7.6, 2.0, 1.9, 'flame', 'torch', 5.5, 1.1);
+  light(1.7, 2.0, 7.9, 'flame', 'torch', 5.5, 1.1);
+  light(6.2, 2.0, 6.7, 'flame', 'torch', 6, 1.1);
+  light(9.9, 1.35, 6.6, 'wax', 'vat', 6, 1.5);
+  light(DOOR.x, 2.2, 1.3, 'flame', 'candle', 4.5, 1.2);
+  // Night and rain, no further than the sill.
+  for (const x of WINDOWS_N) light(x, 1.9, 0.5, 'night', 'cold', 2.4, 1.6);
+  for (const z of WINDOWS_W) light(0.5, 1.9, z, 'night', 'cold', 2.4, 1.6);
   return { room: id, mat: at(DOOR.x, 1.35, 0), door: at(DOOR.x, DOOR.z, 0), hearth: at(HEARTH.x, 0.9, 0), people, stand };
 }
 /** Pieces with their origin at the foot of the wall behind them. */

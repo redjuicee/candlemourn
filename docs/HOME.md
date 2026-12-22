@@ -25,7 +25,7 @@ That is where the door goes. **The Late House** is an inn over the hill, where t
 
 ## The house
 
-- One room, 20 x 16 m or so, always the same, always the same way round to the camera (tall walls only on the two far sides). It is part of the level's own grid, 14 m or more clear of the abbey, so nothing loads and nobody can walk there. `DungeonData.home` says where things are.
+- One room, 12 x 10 m, always the same, always the same way round to the camera (tall walls only on the two far sides). It is part of the level's own grid, 14 m or more clear of the abbey, so nothing loads and nobody can walk there. `DungeonData.home` says where things are.
 - **Warm, small, safe.** The opposite of the abbey: low beams, a big hearth, wool, bread, a wet coat by the door, blue night and rain in the windows. Nothing here attacks; skills do nothing but walking, talking and looking.
 - **The door** (portal): beside each vigil lamp stands a plain door frame. When the lamp takes, it opens: warm light, a slice of kitchen. Click it or walk into it: a breath of white-gold, half a second, and you are standing on the mat. From any lit lamp's door you go home; the house door takes you back **to the door you came from** (or to the first stair on a new night). Not while one of the dead is awake within 12 m, and not in the Keeping.
 - **A new night** after the first starts on the mat of the Late House, by the fire.

@@ -9,6 +9,7 @@ import { DynamicResolution } from './engine/drs.ts';
 import { Dungeon } from './engine/dungeon.ts';
 import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
+import { LANTERN_AT_HOME, Mood } from './engine/mood.ts';
 import { loadLevel } from './engine/level.ts';
 import { LightFlag, LightGrid } from './engine/lights.ts';
 import { Overlay, type FrameStats } from './engine/overlay.ts';
@@ -144,7 +145,7 @@ async function boot() {
     if (k === 'dynamicRes') { drs.enabled = settings.dynamicRes; if (!drs.enabled) drs.scale = 1; }
     else if (k === 'frameGraph') overlay.toggle(settings.frameGraph);
   });
-  const news: EventReader = g.events.reader();
+  const news: EventReader = g.events.reader(), mood = new Mood();
   const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 60, 28, 9, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3);
   lights.soft[lantern] = 4; lights.carried = lantern;
   const everyone = g.world.query(Fighter, Model);
@@ -175,6 +176,7 @@ async function boot() {
     const alpha = clamp(clockwork[T_BANK]! / STEP, 0, 1), seconds = (clockwork[T_SECONDS] = clockwork[T_SECONDS]! + dt);
     time.value = seconds;
     while (news.next()) if (g.events.type[news.i] === Ev.Shake) rig.shake(g.events.v[news.i]! * settings.shake, g.events.w[news.i]! || 0.25);
+    mood.before(g, rig, dt);
     rig.frame(view, g, alpha, dt, seconds);
     halls.reach = rig.reach * spread;
     flames.begin(); glow.begin(view.focusX, view.focusZ);
@@ -184,13 +186,14 @@ async function boot() {
       if (!crowd.socket(g.player, 'lantern', hand)) { hand[0] = view.focusX; hand[1] = 1.1; hand[2] = view.focusZ; }
       // The light sits above the lantern and a little towards the camera: it falls on the Mourner's face and far across the floor.
       lights.move(lantern, hand[0]! + 0.3, Math.max(1.9, hand[1]! + 1), hand[2]! + 0.3);
-      lights.radius[lantern] = 2.5 + g.ps.lanternRadius * 1.35; lights.level[lantern] = 0.35 + 0.65 * (g.ps.flame / g.ps.flameMax);
+      lights.radius[lantern] = 2.5 + g.ps.lanternRadius * 1.35; lights.level[lantern] = (0.35 + 0.65 * (g.ps.flame / g.ps.flameMax)) * (g.home.inside ? LANTERN_AT_HOME : 1);
     }
     for (let i = 0; i < everyone.count; i++) {
       const e = everyone.ids[i]!;
       if (Model.flame[e]! > 0.02 && e !== g.player && crowd.socket(e, 'flame', glow.at)) glow.put(e);
     }
     flames.end(); glow.end(dt);
+    mood.after(pipeline, sky, rig);
     lights.update(view.focusX, view.focusZ, seconds);
     pipeline.setScale(drs.scale);
   };
