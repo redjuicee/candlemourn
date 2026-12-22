@@ -1,15 +1,15 @@
 /** What a keepsake is, written out: beside the pointer, and next to what is worn in its place. */
 import type { Affix, Item } from '../../game/game.ts';
-import { AFFIXES, HOUSE_UI, type AffixId } from '../../game/text.ts';
+import { AFFIXES, FOR_CLASS, HOUSE_UI, type AffixId } from '../../game/text.ts';
 import { keepsakePicture } from '../atlas.ts';
 import { h, screen } from '../dom.ts';
 import { keyCap, RARITY_CLASS } from '../look/look.ts';
-import { beads, change, price } from './parts.ts';
+import { beads, change, kindOf, price } from './parts.ts';
 import { sellPrice } from '../../game/keepsakes.ts';
 import { shown } from './sums.ts';
-import { PW, RARITY, SLOT_NAMES } from './words.ts';
+import { PW, RARITY } from './words.ts';
 
-export interface SheetLook { against?: Item | null; compare?: boolean; worn?: boolean; keys?: readonly (readonly [string, string])[]; cost?: { price: number; poor: boolean; word: string }; worth?: boolean }
+export interface SheetLook { against?: Item | null; compare?: boolean; worn?: boolean; keys?: readonly (readonly [string, string])[]; cost?: { price: number; poor: boolean; word: string }; worth?: boolean; /** It belongs to another class: says to whom, and compares nothing. */ other?: boolean }
 
 const unit = (stat: string) => (AFFIXES[stat as AffixId]?.stat.includes('%') ? '%' : '');
 
@@ -17,7 +17,7 @@ const unit = (stat: string) => (AFFIXES[stat as AffixId]?.stat.includes('%') ? '
 export function sheet(it: Item, o: SheetLook): HTMLElement {
   const r = RARITY[it.rarity]!, el = h('article', `sheet lk-tip ${r.cls}`);
   if (o.worn) el.append(h('p', 'ribbon', HOUSE_UI.worn));
-  el.append(h('header', '', h('span', `lk-cell ${RARITY_CLASS[it.rarity]}`, keepsakePicture(it)), h('div', '', h('h4', `lk-r${it.rarity}`, it.name), h('p', 'kind', `${r.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}`), ...(it.steps ? [beads(it.steps)] : []))));
+  el.append(h('header', '', h('span', `lk-cell ${RARITY_CLASS[it.rarity]}`, keepsakePicture(it)), h('div', '', h('h4', `lk-r${it.rarity}`, it.name), h('p', 'kind', kindOf(it)), ...(o.other ? [h('p', 'whose', FOR_CLASS[it.cls]!)] : []), ...(it.steps ? [beads(it.steps)] : []))));
   const list = h('ul', 'lines'), against = o.against ?? null;
   const row = (a: Affix, by: number, gone: boolean) => {
     const li = h('li', gone ? 'gone' : '', h('span', '', a.text));

@@ -38,6 +38,8 @@ export const P = {
   fighting: false,
   /** Since when the held pointer has been well away from the enemy being fought, or 0. */
   strayed: 0,
+  /** For those who fight from a distance: where the hand was, seen from her, when she took on the present one, and since when a walking hand has rested on somebody. */
+  handX: 0, handZ: 0, rested: 0,
   /** Skill leftovers. */
   dashLeft: 0, lastX: 0, lastZ: 0, gutterUntil: 0,
   /** Since when she has stood still and done nothing. The blow being made lands twice (Late Guest). */

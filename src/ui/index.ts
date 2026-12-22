@@ -11,9 +11,9 @@
 import type { Presenter, View } from '../engine/view.ts';
 import type { Game, Item } from '../game/game.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
-import { Health, Model, Transform } from '../game/components.ts';
+import { Fighter, Health, Model, Transform } from '../game/components.ts';
 import { OPENS_AT, placeOnBar } from '../game/data/skills.ts';
-import { Bar, ModelId, NpcId, Rarity, SkillId, UiSound } from '../game/ids.ts';
+import { Bar, ModelId, NpcId, Rarity, Side, SkillId, UiSound } from '../game/ids.ts';
 import { HOUSE_UI, UI } from '../game/text.ts';
 import { loadPictures } from './atlas.ts';
 import { measure } from './dom.ts';
@@ -24,6 +24,7 @@ import { Pages } from './pages/index.ts';
 import { Death, Ending, Naming, Title } from './scenes.ts';
 import { changeSetting, onSetting, settings } from './settings.ts';
 import { shell } from './shell.ts';
+import { Who } from './who.ts';
 import { NOT_KEPT, SOUND_OFF, SOUND_ON } from './say.ts';
 import { Hints, Learning, NameFeed, Notices, Rank, Speech, memoryNotice, opening, placeNotice } from './words.ts';
 import { WorldLayer } from './world.ts';
@@ -38,7 +39,7 @@ class Interface implements Presenter {
   readonly name = 'ui';
   private g!: Game; private events!: EventReader;
   hud!: Hud; map!: MapView; boss!: BossBar; world!: WorldLayer; notices!: Notices; names!: NameFeed; speech!: Speech; hints!: Hints; panel!: Pages; menu!: Menu;
-  death!: Death; naming!: Naming; ending!: Ending;
+  who!: Who; death!: Death; naming!: Naming; ending!: Ending;
   private readonly learning = new Learning();
   private place = ''; private began = false; private made = false; private chrism = -1; private root!: HTMLElement;
 
@@ -56,7 +57,7 @@ class Interface implements Presenter {
     this.world = new WorldLayer(root, g); this.map = new MapView(root); this.hud = new Hud(root, g.ps.cls); this.boss = new BossBar(root); this.speech = new Speech(root);
     this.names = new NameFeed(root); this.notices = new Notices(root); this.hints = new Hints(root); this.panel = new Pages(root);
     this.death = new Death(root, get); this.naming = new Naming(root, get); this.ending = new Ending(root, get, () => this.death.times);
-    this.menu = new Menu(root); this.map.prepare(g); this.already(g);
+    this.who = new Who(root); this.menu = new Menu(root); this.map.prepare(g); this.already(g);
     // The abbey beside the page: a click on it puts the page away.
     document.getElementById('view')?.addEventListener('mousedown', () => { if (shell.reading) this.panel.toggle(this.g, false); });
     let wait = 0;
@@ -64,14 +65,14 @@ class Interface implements Presenter {
     onSetting((k) => { if (k === 'textSize') measure(settings.textSize); if (k === 'reducedFlashes') root.classList.toggle('calm', settings.reducedFlashes); });
     window.addEventListener('keydown', (e) => this.key(e));
     // Looking away stops the night: another window, another tab, or leaving full screen with Esc.
-    const away = () => { if (this.began && this.g.level.state === 'playing' && !this.g.ps.dead) this.menu.toggle(true, this.g); };
+    const away = () => { if (this.began && !this.who.open && this.g.level.state === 'playing' && !this.g.ps.dead) this.menu.toggle(true, this.g); };
     window.addEventListener('blur', away);
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) away(); });
   }
 
   private key(e: KeyboardEvent) {
-    if (!this.began || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || (this.who.open && this.who.key(e)) || !this.began) return;
     if (this.ending.open) return;
     if (this.naming.key(e) || (this.death.open && !this.menu.open && e.code !== 'Escape' && this.death.key(e))) return;
     if (e.code === 'Escape') { e.preventDefault(); if (e.repeat) return; if (this.menu.open) this.menu.back(); else if (this.panel.open) this.panel.toggle(this.g, false); else if (this.map.open) this.map.toggle(false); else this.menu.toggle(true, this.g); return; }
@@ -85,11 +86,11 @@ class Interface implements Presenter {
   }
 
   /** The player has gone in: show where they are and say the first lines. Called by itself on the first frame that runs. */
-  private begin(g: Game) { this.began = true; this.place = g.level.place; placeNotice(this.notices, g.level.place); if (g.level.boss === 0 && g.level.lampsLit === 0) opening(this.notices, g.home.night); if (g.home.night === 2) this.hints.want('secondNight'); }
+  private begin(g: Game) { this.began = true; this.speech.cls = g.ps.cls; this.place = g.level.place; placeNotice(this.notices, g.level.place); if (g.level.boss === 0 && g.level.lampsLit === 0) opening(this.notices, g.home.night, g.ps.cls); if (g.home.night === 2) this.hints.want('secondNight'); }
 
   private clear() {
     this.notices.clear(); this.names.clear(); this.speech.clear(); this.world.clear(); this.learning.reset(); this.death.hide(); this.death.times = 0;
-    this.naming.show(false); this.ending.show(false); this.map.reset(); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.began = false; this.chrism = -1;
+    this.who.close(); this.atCoats = false; this.naming.show(false); this.ending.show(false); this.map.reset(); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.began = false; this.chrism = -1;
     this.kept = 0; this.already(this.g);
     shell.blocked = shell.reading = false; this.root.classList.remove('scene', 'out');
   }
@@ -114,10 +115,13 @@ class Interface implements Presenter {
     if (out !== this.death.open) { if (out) this.death.show(); else this.death.hide(); this.root.classList.toggle('out', out); }
     const scene = named || ended;
     if (scene !== this.scene) { this.scene = scene; this.root.classList.toggle('scene', scene); if (scene) { this.panel.toggle(g, false); this.map.toggle(false); } }
-    shell.blocked = scene || this.death.open || this.menu.open;
+    // She has come up to the coats, or walked off from them.
+    if (g.home.coats !== this.atCoats) { this.atCoats = g.home.coats; if (this.atCoats && !scene) { this.panel.toggle(g, false); this.hints.done('coats'); this.who.show(g, false); } }
+    if (g.ps.cls !== this.dressed) { this.dressed = g.ps.cls; this.speech.cls = g.ps.cls; this.already(g); }
+    shell.blocked = scene || this.death.open || this.menu.open || this.who.open;
     // In the abbey the night waits while she looks through her things. At home nothing hurries her.
     shell.reading = this.panel.open && !g.home.inside && !scene && !this.death.open;
-    shell.paused = this.menu.open || (shell.reading && this.panel.stirred <= 0); if (this.panel.stirred > 0) this.panel.stirred -= dt;
+    shell.paused = this.menu.open || this.who.open || (shell.reading && this.panel.stirred <= 0); if (this.panel.stirred > 0) this.panel.stirred -= dt;
 
     if (!scene) {
       if (this.menu.open !== this.held) { this.held = this.menu.open; this.notices.hold(this.held); this.speech.hold(this.held); }
@@ -137,7 +141,7 @@ class Interface implements Presenter {
     this.chrism = g.ps.chrism;
   }
   /** Seconds during which a fight keeps the walls quiet. */
-  private busy = 0; private kept = 0; private held = false; private readonly told = new WeakSet<Item>();
+  private busy = 0; private kept = 0; private atCoats = false; private dressed = -1; private held = false; private readonly told = new WeakSet<Item>();
   private swings = 0; private scene = false; private lampClock = 1; private fullAt = 0; private lastTime = 0;
 
   private event(g: Game, type: number, i: number) {
@@ -145,7 +149,7 @@ class Interface implements Presenter {
     switch (type) {
       case Ev.Hit:
         this.busy = 2.5;
-        this.world.hit(a, e.x[i]!, e.y[i]!, e.z[i]!, e.v[i]!, c);
+        if (a < 0 || a === g.player || Fighter.side[a] === Side.Dead) this.world.hit(a, e.x[i]!, e.y[i]!, e.z[i]!, e.v[i]!, c);
         if (c & HitFlag.OnPlayer) { this.hud.hit(e.v[i]! / Math.max(1, Health.max[a]!), settings.reducedFlashes); this.hints.want('wickstep'); }
         break;
       case Ev.Heal: this.world.heal(e.x[i]!, e.y[i]!, e.z[i]!, e.v[i]!); break;
@@ -156,7 +160,7 @@ class Interface implements Presenter {
         if (placeOnBar(c) === Bar.Main) { this.hints.done('reap'); this.hints.want('lance'); if (++this.swings === 12) this.hints.want('stand'); }
         else if (placeOnBar(c) === Bar.Second) this.hints.done('lance'); else if (placeOnBar(c) === Bar.Step) this.hints.done('wickstep'); else if (c === SkillId.Chrism) this.hints.done('chrism'); else if (placeOnBar(c) === Bar.Q) this.hints.done('censer');
         break;
-      case Ev.Death: if (a !== g.player) this.hints.want('flame'); break;
+      case Ev.Death: if (a !== g.player && Fighter.side[a] === Side.Dead) this.hints.want('flame'); break;
       case Ev.Alert: this.busy = 2.5; this.notices.endOpening(); this.hints.want('reap'); if (a >= 0 && Model.id[a] === ModelId.Wickhound) this.hints.want('hounds'); break;
       case Ev.LootDrop: this.hints.want('keepsake'); break;
       case Ev.LootPickup: this.hints.done('keepsake'); this.hints.want('panel'); if (g.ps.bag.length > 0) this.hints.want('loose'); if (c === Rarity.Cherished) this.cherished(g); break;
@@ -197,7 +201,7 @@ class Interface implements Presenter {
   private atHome(g: Game) {
     const h = g.dungeon.home; if (!h) return;
     if (g.home.inside) {
-      this.hints.want('house');
+      this.hints.want('house'); if (g.home.nightsDone > 0) this.hints.want('coats');
       if (g.ps.pennies >= 90) this.hints.want('strengthen');
       if (g.ps.bag.length > 0) this.hints.want('cupboard');
       return;
@@ -222,5 +226,7 @@ export const uiPresenter: Presenter = face;
 export const uiParts = face;
 
 let title: Title | null = null;
+/** Asks who goes in, over the title page as it goes. Settles when somebody stands at the first stair. */
+export const askWho = (g: Game): Promise<void> => face.who.ask(g);
 /** Dresses the loading screen. Call it once, as early as possible. */
 export function openTitle(): Title { measure(settings.textSize); return (title ??= new Title()); }

@@ -5,7 +5,7 @@
 import { Clip, ModelId, SkillId } from '../../src/game/ids.ts';
 import { Ev, HitFlag } from '../../src/core/events.ts';
 import { Button } from '../../src/game/game.ts';
-import { DEATH_LINES, ENDING, UI } from '../../src/game/text.ts';
+import { DEATH_LINES, ENDING, UI, WHO } from '../../src/game/text.ts';
 import { NAME } from '../../src/ui/say.ts';
 
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -15,6 +15,8 @@ const name = (table, id) => Object.keys(table).find((k) => table[k] === id) ?? S
 async function begin(d) {
   const s = await d.state();
   if (s.visible.includes(UI.start)) await d.pressText(UI.start);
+  // A first visit is asked who goes in. The Mourner is chosen already.
+  if ((await d.state()).visible.includes(WHO.title)) await d.pressText(WHO.goIn);
   await d.sim(0.3);
   return d.state();
 }

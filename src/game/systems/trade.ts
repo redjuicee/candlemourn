@@ -14,6 +14,7 @@ import { Where, type Game, type Item, type System } from '../game.ts';
 import { NpcId, Rarity, SLOT_COUNT, UiSound } from '../ids.ts';
 import { buyPrice, canChange, changeLine, changePrice, findsOf, fits, hasBases, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../keepsakes.ts';
 import { gainFlame, refreshStats } from '../player/state.ts';
+import { nightsBegun } from '../save.ts';
 import { putSold, takeSold } from '../sold.ts';
 import type { ItemBase } from '../text.ts';
 import { levelOf } from './loot.ts';
@@ -186,7 +187,7 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
       if (a === Where.Bag) ps.bag.sort(order); else if (a === Where.Stash && who === NpcId.Ida) ps.stash.sort(order); else return REFUSED;
       return UiSound.Click;
     case Ask.Heard:
-      if (who !== NpcId.Ida || home.told >= home.night) return REFUSED;
+      if (who !== NpcId.Ida || home.told >= nightsBegun(home)) return REFUSED;
       home.told++; home.saveVersion++;
       return UiSound.Hover;
   }
@@ -228,6 +229,7 @@ export const tradeSystem: System = {
       else if (type === Ev.ChestOpen) pay(g, PENNIES.chest, ev.x[i]!, ev.z[i]!);
       else if (type === Ev.BossDead) {
         pay(g, PENNIES.osmer, ev.x[i]!, ev.z[i]!);
+        home.repeat = false;
         home.nightsDone = Math.max(home.nightsDone, home.night);
         home.best = home.best > 0 ? Math.min(home.best, g.level.seconds) : g.level.seconds;
         home.saveVersion++;

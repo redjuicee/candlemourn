@@ -40,7 +40,7 @@ const UI = [id('uiHover'), id('uiClick'), id('uiOpen'), id('uiClose'), id('uiEqu
 const GREET = [-1, id('idaMurmur'), id('bessMurmur'), id('tobitMurmur'), id('maudMurmur')];
 /** By ModelId: what a blow sounds like on it, how it falls, how it notices. */
 const list = (a: Partial<Record<number, SoundName>>, other: SoundName) => Array.from({ length: MODEL_FILES.length }, (_, i) => id(a[i] ?? other));
-const HIT = list({ [ModelId.Wickhound]: 'hitHound', [ModelId.Chandler]: 'hitCloth', [ModelId.Tollman]: 'hitIron', [ModelId.Osmer]: 'hitOsmer' }, 'hitWax');
+const HIT = list({ [ModelId.Wickhound]: 'hitHound', [ModelId.Chandler]: 'hitCloth', [ModelId.Tollman]: 'hitIron', [ModelId.Osmer]: 'hitOsmer', [ModelId.Guest]: 'hitCloth' }, 'hitWax');
 const FALL = list({ [ModelId.Wickhound]: 'fallHound', [ModelId.Chandler]: 'fallMonk', [ModelId.Tollman]: 'fallIron' }, 'fallWax');
 const NOTICE = list({ [ModelId.Wickhound]: 'noticeHound', [ModelId.Chandler]: 'noticeMonk', [ModelId.Tollman]: 'noticeIron' }, 'noticeWax');
 
@@ -110,7 +110,7 @@ export class SoundStage {
     return again ? share : 1;
   }
   /** Ways that more than one thing sounds. */
-  impact(skill: number, x: number, z: number) {
+  impact(skill: number, x: number, z: number, kind = -1) {
     const m = this.mixer, t = m.ctx.currentTime;
     switch (skill) {
       case SkillId.Lance: m.playAt(N.lanceBurst, x, z); break;
@@ -123,7 +123,7 @@ export class SoundStage {
       // Eight spokes land together and are one sound (its gap sees to that); rings follow each other and only the first is whole.
       case SkillId.OsmerFloor: { if (t - this.floorAt < 0.05) break; const k = t - this.floorAt < 1.1 ? 0.45 : 1; this.floorAt = t; m.playAt(N.osmerFloor, x, z, k); if (k === 1) m.duck(0.5, 0.6); break; }
       case SkillId.OsmerFrenzy: m.playAt(N.osmerStrike, x, z); break;
-      default: KITS[classOfSkill(skill)]?.impact(m, skill, x, z);
+      default: KITS[classOfSkill(skill)]?.impact(m, skill, x, z, kind);
     }
   }
 }
@@ -195,6 +195,7 @@ export class Sound implements Presenter {
     if ((this.check -= dt) <= 0) { this.check = 0.25; this.count(g, p); }
     if (this.beasts > 0 && (this.breath -= dt) <= 0) { this.breath = 1.6 + (g.tick % 17) * 0.12; const e = this.beasts - 1; if (g.world.isAlive(e)) m.playAt(N.houndBreath, Transform.x[e]!, Transform.z[e]!); }
     this.osmer(g, m);
+    KITS[g.ps.cls]?.frame?.(m, g, dt);
     if (lv.state !== this.state) this.turn(g, s, lv.state);
     if (this.endAt > 0 && (this.endAt -= dt) <= 0) { s.music.set('song'); this.endAt = 0; this.bellIn = 25 * 6 * 0.345 + 8; }
     if (this.bellIn > 0 && (this.bellIn -= dt) <= 0) { this.bellIn = -1; m.play(N.bell, 1, 1, -0.4, 1600); }
@@ -250,7 +251,7 @@ export class Sound implements Presenter {
     switch (type) {
       case Ev.Hit: {
         if (c & HitFlag.OnPlayer) { if (c & HitFlag.Burn) { m.play(N.burnTick, 1); break; } m.play(N.hurt, 0.7 + Math.min(0.5, v / 40)); m.duck(0.6, 0.2); this.heat = Math.min(1, this.heat + 0.15); break; }
-        if (c & HitFlag.Burn) { m.playAt(N.burnTick, x, z, 0.8); break; }
+        if (c & HitFlag.Burn) { m.playAt(KITS[g.ps.cls]?.tick ?? N.burnTick, x, z, 0.8); break; }
         const kind = a >= 0 ? Model.id[a]! : 0, heavy = (c & HitFlag.Heavy) !== 0;
         m.playAt(HIT[kind]!, x, z, heavy ? 1.15 : 0.9, heavy ? 0.9 : 1);
         if (c & HitFlag.Crit) m.playAt(N.crit, x, z);
@@ -259,11 +260,12 @@ export class Sound implements Presenter {
       }
       case Ev.Death: {
         if (mine || c === ModelId.Osmer) break;
+        if (a >= 0 && Fighter.side[a] === Side.Mourner) { KITS[g.ps.cls]?.fell?.(m, x, z); break; }
         m.playAt(FALL[c] ?? FALL[0]!, x, z); m.playAt(N.finish, x, z, 0.75, 1, m.ctx.currentTime + 0.06); this.heat = Math.min(1, this.heat + 0.05);
         break;
       }
       case Ev.Cast: this.cast(m, c, b, x, z, ev.w[i]!); break;
-      case Ev.Impact: s.impact(c, x, z); break;
+      case Ev.Impact: s.impact(c, x, z, b); break;
       case Ev.ProjectileEnd: if (c === SkillId.Lance) m.playAt(N.lanceBurst, x, z, 0.7); break;
       case Ev.Telegraph: this.warned(m, b, c, x, z, ev.w[i]!); break;
       case Ev.Step: {

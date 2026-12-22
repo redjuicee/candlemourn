@@ -1,10 +1,10 @@
 import type { Game } from '../game/game.ts';
 import { Health, Transform } from '../game/components.ts';
 import { Button } from '../game/game.ts';
-import { HINT, type HintId } from './say.ts';
+import { ENOUGH, HINT, HINT_IDS, hintText, nextHint, URGENT, type HintId } from './say.ts';
 import { placeOnBar } from '../game/data/skills.ts';
 import { SKILL_COUNT, type Place } from '../game/ids.ts';
-import { FINISHED_SHOWN, LAMP_MEMORIES, NIGHT_OPENINGS, OPENING, OSMER, OSMER_IN_ORDER, CLASSES, PLACES, UI, pickLine, type OsmerMoment } from '../game/text.ts';
+import { FINISHED_SHOWN, LAMP_MEMORIES, NIGHT_OPENINGS, OSMER, OSMER_IN_ORDER, CLASSES, CLASS_SAYS, PLACES, UI, openingFor, pickLine, type OsmerMoment } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay, svg } from './dom.ts';
 import { ICON } from './icons.ts';
 import { readStored, store } from './settings.ts';
@@ -118,6 +118,8 @@ export class Speech {
   private readonly text: Txt; private readonly anim: Animation; private readonly turn = new Uint8Array(MOMENTS.length);
   /** Set while the naming scene has the words. */
   quiet = false;
+  /** ClassId of whoever he is talking to. */
+  cls = 0;
   private left = 0;
   /** A line of his is up. */
   get up() { return this.left > 0; }
@@ -131,30 +133,29 @@ export class Speech {
   say(moment: number, line: number) {
     const m = MOMENTS[moment]; if (!m || this.quiet) return;
     if (OSMER_IN_ORDER.includes(m)) return;
-    this.text.set(pickLine(OSMER[m], line >= 0 ? line : this.turn[moment]!));
-    this.turn[moment] = this.turn[moment]! + 1;
+    // The first thing he says without the wax is said to this one alone.
+    const n = this.turn[moment]!, hers = m === 'phase3' ? 1 : 0;
+    this.text.set(hers && n === 0 && line < 0 ? CLASS_SAYS[this.cls]!.osmer : pickLine(OSMER[m], line >= 0 ? line : n - hers));
+    this.turn[moment] = n + 1;
     this.left = 4.2; replay(this.anim);
   }
   /** Any line, for the scenes. */
   line(s: string) { this.text.set(s); this.left = 4.2; replay(this.anim); }
   frame(dt: number) { if (this.left > 0) this.left -= dt; }
   hold(on: boolean) { if (this.left > 0) { if (on) this.anim.pause(); else this.anim.play(); } }
-  clear() { this.quiet = false; this.left = 0; this.anim.finish(); }
+  clear() { this.quiet = false; this.left = 0; this.turn.fill(0); this.anim.finish(); }
 }
 
 /** The first seconds: three lines, one after the other, while the player can already walk. */
-export function opening(n: Notices, night: number) { for (const l of night > 1 ? NIGHT_OPENINGS[Math.min(night, 8) - 2]! : OPENING) n.say('', l, 'opening'); }
+export function opening(n: Notices, night: number, cls: number) { for (const l of night > 1 ? NIGHT_OPENINGS[Math.min(night, 8) - 2]! : openingFor(cls)) n.say('', l, 'opening'); }
 
 // ------------------------------------------------------------------------------------------- Hints
 
-const HINT_IDS = Object.keys(HINT) as HintId[];
-const HINT_KEY = 'candlemourn.hints.2';
-/** These push a calmer one aside. */
-const URGENT: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep', 'lowFlame', 'arenaLamps']);
+const HINT_KEY = 'candlemourn.hints.2', TIMES_KEY = 'candlemourn.hints.times';
 /** These only explain something: they are learned by being read. */
-const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'lowFlame', 'hounds', 'arenaLamps', 'name', 'door', 'doorUse', 'house', 'pennies', 'fullBag', 'strengthen', 'cupboard', 'bundle', 'bundleOnce']);
+const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'lowFlame', 'hounds', 'arenaLamps', 'name', 'door', 'doorUse', 'house', 'pennies', 'fullBag', 'strengthen', 'cupboard', 'bundle', 'bundleOnce', 'loose', 'coats']);
 /** Seconds after the last time something called for it that a hint is still about now. Anything later would be wrong. */
-const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 5, flame: 8, keepsake: 8, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25, loose: 30, secondNight: 20 };
+const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 5, flame: 8, keepsake: 8, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25, loose: 30, secondNight: 20, coats: 1 };
 /** All that is worth saying while Osmer is up. */
 const WITH_HIM: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep', 'lowFlame', 'arenaLamps']);
 
@@ -166,6 +167,8 @@ export class Hints {
   private readonly on: Flag; private readonly text: Txt; private readonly key: Txt; private readonly keyOn: Flag;
   private readonly known: Record<HintId, boolean>;
   private readonly wanted: Record<HintId, boolean>;
+  /** How often each has been shown, over all visits. */
+  private readonly times: Record<HintId, number>;
   /** Seconds each wanted one stays true. */
   private readonly fresh: Record<HintId, number>;
   private now: HintId | '' = ''; private age = 0; private rest = 0; private dirty = false; private walked = 0; private lastX = NaN; private lastZ = NaN;
@@ -173,7 +176,8 @@ export class Hints {
     const key = h('kbd', 'lk-key'), text = h('span'), el = h('div', 'hint', key, text); root.append(el);
     this.on = new Flag(el, 'on'); this.text = new Txt(text); this.key = new Txt(key); this.keyOn = new Flag(key, 'on');
     const none = {} as Record<HintId, boolean>; for (const id of HINT_IDS) none[id] = false;
-    this.known = readStored(HINT_KEY, none); this.wanted = { ...none }; this.fresh = { ...FRESH };
+    const never = {} as Record<HintId, number>; for (const id of HINT_IDS) never[id] = 0;
+    this.known = readStored(HINT_KEY, none); this.times = readStored(TIMES_KEY, never); this.wanted = { ...none }; this.fresh = { ...FRESH };
   }
   want(id: HintId) { if (!this.known[id]) { this.wanted[id] = true; this.fresh[id] = FRESH[id]; } }
   get up() { return this.now !== ''; }
@@ -182,7 +186,7 @@ export class Hints {
     if (!this.known[id]) { this.known[id] = true; this.dirty = true; }
     if (this.now === id && this.age > 1) this.drop();
   }
-  forget() { for (const id of HINT_IDS) { this.known[id] = false; this.wanted[id] = false; } this.dirty = true; this.now = ''; this.on.set(false); this.walked = 0; }
+  forget() { for (const id of HINT_IDS) { this.known[id] = false; this.wanted[id] = false; this.times[id] = 0; } this.dirty = true; this.now = ''; this.on.set(false); this.walked = 0; }
   private drop() { this.on.set(false); this.now = ''; this.rest = 1.2; }
   private hide = 0; private finished = 0;
   /** hush: something that matters more is being said. */
@@ -201,7 +205,7 @@ export class Hints {
     if (lv.bossPhase === 2) for (let i = 0; i < lv.arenaLamps.length; i++) if (!lv.arenaLamps[i]!.lit) { this.want('arenaLamps'); break; }
     for (let i = 0; i < HINT_IDS.length; i++) { const id = HINT_IDS[i]!; if (this.wanted[id] && ((this.fresh[id] -= dt) <= 0 || (him && !WITH_HIM.has(id)))) this.wanted[id] = false; }
     if ((g.input.held & (Button.Stand | Button.Move)) === (Button.Stand | Button.Move)) this.done('stand');
-    if (this.dirty && (this.hide -= dt) <= 0) { this.dirty = false; this.hide = 2; store(HINT_KEY, this.known); }
+    if (this.dirty && (this.hide -= dt) <= 0) { this.dirty = false; this.hide = 2; store(HINT_KEY, this.known); store(TIMES_KEY, this.times); }
     const now = this.now;
     if (now && (hush || (him && !WITH_HIM.has(now)))) { this.drop(); this.rest = 0.5; return; }
     if (now) {
@@ -211,19 +215,18 @@ export class Hints {
       // Gone as soon as it stops being true; the ones about something that just happened may be read to the end.
       else if (this.age > (FRESH[now] < 1 ? 1.2 : 5) && !this.wanted[now]) this.drop();
       else if (this.age > 14) { this.wanted[now] = false; this.drop(); }
+      // One that has been read twice already makes room as soon as there is anything else to say.
+      else if (this.age > 3 && this.times[now] > ENOUGH && !URGENT.has(now) && nextHint(this.wanted, this.known, this.times) !== now) { this.drop(); this.rest = 0.3; }
       else if (!URGENT.has(now)) for (let i = 0; i < HINT_IDS.length; i++) { const id = HINT_IDS[i]!; if (URGENT.has(id) && this.wanted[id] && !this.known[id]) { this.drop(); this.rest = 0.3; break; } }
       return;
     }
     if ((this.rest -= dt) > 0 || hush) return;
-    for (let i = 0; i < HINT_IDS.length; i++) {
-      const id = HINT_IDS[i]!;
-      if (!this.wanted[id] || this.known[id]) continue;
-      this.now = id; this.age = 0;
-      const w = HINT[id];
-      this.keyOn.set(w.key !== ''); this.key.set(w.key); this.text.set(w.text);
-      this.on.set(true);
-      return;
-    }
+    const id = nextHint(this.wanted, this.known, this.times);
+    if (id === '') return;
+    this.now = id; this.age = 0; this.times[id]++; this.dirty = true;
+    const { key } = HINT[id];
+    this.keyOn.set(key !== ''); this.key.set(key); this.text.set(hintText(id, ps.cls));
+    this.on.set(true);
   }
 }
 const ON_KEY = ['', '', 'Q', 'W', 'E', 'R', '', ''] as const;

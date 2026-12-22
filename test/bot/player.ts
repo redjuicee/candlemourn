@@ -3,7 +3,7 @@
  * late and slightly off, the way a person does. It has its own random numbers so that it never disturbs the game's.
  */
 import { Rng } from '../../src/core/math.ts';
-import { Corpse, Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
+import { Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
 import { PLAYER } from '../../src/game/data/skills.ts';
 import { Bar, ModelId } from '../../src/game/ids.ts';
@@ -187,8 +187,7 @@ export class Bot {
     return {
       d: e >= 0 ? this.dist(e, x, z) : Infinity, radius: e >= 0 ? Motion.radius[e]! : 0, most, low: e >= 0 && Health.hp[e]! < most * 0.25, boss: e >= 0 && Model.id[e] === ModelId.Osmer,
       near, wide, lined: () => (e >= 0 ? this.lined(e, x, z) : 0), hp: Health.hp[me]! / Health.max[me]!, danger: this.eyes.threatened(x, z, 0.25) > 0,
-      own: (model) => { let n = 0; for (let i = 0; i < Transform.x.length; i++) if (g.world.has(i, Model) && Model.id[i] === model && !g.world.has(i, Corpse)) n++; return n; },
-      flame: ps.flame, spare: ps.flame - this.p.reserve, cost: 0, save: false,
+      flame: ps.flame, spare: ps.flame - this.p.reserve, cost: 0, save: false, g, foe: e,
     };
   }
   private fits(u: Use, m: Moment) {

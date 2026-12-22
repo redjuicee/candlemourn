@@ -15,7 +15,7 @@ import { Button, type Game, type System } from '../game.ts';
 import { Bar, BAR_COUNT, Clip, Side, SkillId } from '../ids.ts';
 import { burningNear, shake } from '../systems/combat.ts';
 import { P, gainFlame, kit, refreshStats, resetPlayerState, speedMul, wearKit } from './state.ts';
-import { Ready, aimAt, canInterrupt, canWalkOff, endAction, isFoe, pointed, reachTo, readiness, runs, startSkill, stepAction, walks } from './skills.ts';
+import { Ready, aimAt, canInterrupt, canWalkOff, endAction, isFoe, nearestFoe, pointed, reachTo, readiness, runs, startSkill, stepAction, walks } from './skills.ts';
 
 /** Buttons that ask for a skill, and the place on the bar they mean. The step is last, so it wins when two go down together. */
 const ASK_BUTTON = [Button.Second, Button.Q, Button.W, Button.E, Button.R, Button.Drink, Button.Step] as const;
@@ -36,7 +36,13 @@ export function spawnPlayer(g: Game): number {
   g.player = e;
   Fighter.poise[e] = Fighter.poiseLeft[e] = 1e9;
   Model.seed[e] = 0.5; Model.flame[e] = 1;
-  const { ps } = g;
+  dressPlayer(g);
+  return e;
+}
+/** Makes her the class of `ps.cls`, rested and at the start of an evening: also when the coat is changed before the first step. */
+export function dressPlayer(g: Game) {
+  const { ps, player: e } = g;
+  wearKit(ps.cls); Model.id[e] = kit.model;
   ps.xpNext = PLAYER.xpNext[ps.level - 1] ?? 0;
   ps.flame = FLAME.start; ps.stepCharges = ps.stepChargesMax = kit.step.charges; ps.chrism = ps.chrismMax = CHRISM.charges;
   refreshStats(g);
@@ -44,7 +50,6 @@ export function spawnPlayer(g: Game): number {
   ps.lanternRadius = lanternFor(g);
   resetPlayerState(g);
   play(e, Clip.idle, 1, 0, true);
-  return e;
 }
 
 const lanternFor = (g: Game) => (LANTERN.near + (LANTERN.far - LANTERN.near) * Math.pow(clamp(g.ps.flame / g.ps.flameMax, 0, 1), LANTERN.curve)) * (1 + g.ps.stats[7]! / 100);
@@ -60,7 +65,7 @@ export const playerSystem: System = {
     if (e < 0) return;
     readNews(g);
     const { ps } = g;
-    if (ps.dead) { P.wasDead = true; Motion.vx[e] = 0; Motion.vz[e] = 0; return; }
+    if (ps.dead) { if (!P.wasDead) kit.died?.(g); P.wasDead = true; Motion.vx[e] = 0; Motion.vz[e] = 0; kit.down?.(g, dt); return; }
     if (P.wasDead) { resetPlayerState(g); Motion.ghost[e] = 0; play(e, Clip.idle, 1, 0.1, true, true); }
     resources(g, dt);
     kit.before?.(g, dt);
@@ -150,6 +155,32 @@ function setGoal(g: Game, x: number, z: number) {
   if (!P.going) { P.going = true; P.checkAt = g.time + 0.4; P.checkX = Transform.x[g.player]!; P.checkZ = Transform.z[g.player]!; }
 }
 
+/**
+ * Whether she fights from a distance. Then the one she means comes to her while the hand stays where it is, so the hand has to move
+ * before it means anything else, and she never runs up to somebody she can reach from where she stands.
+ */
+const far = () => kit.start > 3;
+/** Takes somebody on. */
+function take(g: Game, t: number) {
+  P.target = g.world.ref(t); P.fighting = true; P.going = false; P.strayed = 0; P.rested = 0;
+  P.handX = g.input.aimX - Transform.x[g.player]!; P.handZ = g.input.aimZ - Transform.z[g.player]!;
+}
+/** Whether the hand has moved by more than this since then. */
+function moved(g: Game, by: number): boolean {
+  const dx = g.input.aimX - Transform.x[g.player]! - P.handX, dz = g.input.aimZ - Transform.z[g.player]! - P.handZ;
+  return dx * dx + dz * dz > by * by;
+}
+const sees = (g: Game, t: number) => g.nav.sight(Transform.x[g.player]!, Transform.z[g.player]!, Transform.x[t]!, Transform.z[t]!);
+/** Somebody she would have to walk to before she can strike. */
+const tooFar = (g: Game, t: number, slack: number) => reachTo(g, t) > kit.start + slack || (far() && !sees(g, t));
+/** The next one for a hand that has stayed where it was: about the pointer, or else the nearest she can reach from here. */
+function nextFrom(g: Game): number {
+  const t = pointed(g, 3);
+  if (t >= 0 && !tooFar(g, t, 0)) return t;
+  const n = nearestFoe(g, Transform.x[g.player]!, Transform.z[g.player]!, kit.start);
+  return n >= 0 && sees(g, n) ? n : t;
+}
+
 function readOrders(g: Game, dt: number) {
   const { input, world } = g, calm = g.level.state === 'naming' || g.level.state === 'ended' || g.home.inside || g.home.passing > 0;
   // While he is told the name, and after, and in the Late House, there is only walking.
@@ -166,25 +197,29 @@ function readOrders(g: Game, dt: number) {
     return;
   }
   if (pressed & Button.Move) {
-    const t = calm ? -1 : pointed(g, 0.5), h = world.deref(input.hover);
-    P.loot = 0; P.target = 0; P.fighting = false; P.strayed = 0;
+    const t = calm ? -1 : pointed(g, far() ? 0.9 : 0.5), h = world.deref(input.hover);
+    P.loot = 0; P.target = 0; P.fighting = false; P.strayed = 0; P.rested = 0;
     if (h >= 0 && world.has(h, Loot)) { P.loot = input.hover; setGoal(g, Transform.x[h]!, Transform.z[h]!); }
-    else if (t >= 0) { P.target = world.ref(t); P.fighting = true; P.going = false; }
+    else if (t >= 0) take(g, t);
     else steer(g);
   } else if (input.held & Button.Move && P.target !== 0 && strayed(g)) {
-    // Dragged away from the one she was fighting: that is an order to go.
-    P.target = 0; P.fighting = false; steer(g);
+    // Dragged away from the one she was fighting: that is an order to go, or, from a distance, to turn to somebody else.
+    const t = far() ? pointed(g, 0.9) : -1;
+    if (t >= 0) take(g, t); else { P.target = 0; P.fighting = false; steer(g); }
   } else if (input.held & Button.Move && P.target !== 0) {
     // The pointer has come to rest on another one within reach: that one next. Farther ones wait until this one is finished.
-    const t = pointed(g, 0.2);
-    if (t >= 0 && reachTo(g, t) <= kit.start) P.target = world.ref(t);
+    const t = far() && !moved(g, 0.35) ? -1 : pointed(g, 0.2);
+    if (t >= 0 && reachTo(g, t) <= kit.start && world.ref(t) !== P.target) take(g, t);
   } else if (input.held & Button.Move && P.loot === 0 && !P.led) {
     // The one she was fighting is finished and the button is still down: the next one near the pointer, or walk on.
     // A hold that is walking, because it began on the floor or was dragged away, turns into a fight only with the pointer right on
     // somebody within her reach: so she never stands in front of one of them with the button down and does nothing.
-    let t = calm ? -1 : pointed(g, P.fighting ? 1.3 : 0.2);
+    let t = calm ? -1 : far() && P.fighting && !moved(g, PLAYER.strayFrom) ? nextFrom(g) : pointed(g, P.fighting ? 1.3 : 0.2);
     if (t >= 0 && !P.fighting && reachTo(g, t) > kit.start) t = -1;
-    if (t >= 0) { P.target = world.ref(t); P.fighting = true; P.going = false; P.strayed = 0; } else steer(g);
+    // Running past somebody is not meaning him, for one who reaches across the room.
+    if (t < 0) P.rested = 0;
+    else if (!P.fighting && far()) { if (P.rested === 0) P.rested = g.time; if (g.time - P.rested < 0.2) t = -1; }
+    if (t >= 0) take(g, t); else steer(g);
   }
   // Taking it is the loot system's business; it clears this when it has.
   if (P.loot !== 0 && world.deref(P.loot) < 0) { P.loot = 0; P.going = false; }
@@ -193,7 +228,7 @@ function readOrders(g: Game, dt: number) {
 /** Whether the held pointer has left the enemy it was pressed on, for long enough to mean it. */
 function strayed(g: Game): boolean {
   const { input } = g, t = g.world.deref(P.target);
-  if (t < 0 || input.hover === P.target) { P.strayed = 0; return false; }
+  if (t < 0 || input.hover === P.target || (far() && !moved(g, PLAYER.strayFrom))) { P.strayed = 0; return false; }
   const dx = input.aimX - Transform.x[t]!, dz = input.aimZ - Transform.z[t]!, r = PLAYER.strayFrom + Motion.radius[t]!;
   if (dx * dx + dz * dz < r * r) { P.strayed = 0; return false; }
   if (P.strayed === 0) P.strayed = g.time;
@@ -236,7 +271,7 @@ function beginSkills(g: Game) {
   }
   const t = world.deref(P.target);
   if (!isFoe(g, t)) { P.target = 0; return; }
-  if (reachTo(g, t) <= kit.start && g.nav.sight(Transform.x[e]!, Transform.z[e]!, Transform.x[t]!, Transform.z[t]!)) {
+  if (reachTo(g, t) <= kit.start && sees(g, t)) {
     P.going = false;
     aimAt(g, Transform.x[t]!, Transform.z[t]!);
     startSkill(g, main);
@@ -247,7 +282,7 @@ function beginSkills(g: Game) {
 function wantsToWalk(g: Game): boolean {
   if (P.going) return true;
   const t = g.world.deref(P.target);
-  return isFoe(g, t) && reachTo(g, t) > kit.start + 0.2;
+  return isFoe(g, t) && tooFar(g, t, 0.2);
 }
 
 function act(g: Game, dt: number) {
@@ -279,11 +314,12 @@ function walk(g: Game, dt: number) {
   const e = g.player, t = g.world.deref(P.target);
   if (P.target !== 0) {
     if (!isFoe(g, t)) { P.target = 0; P.going = false; }
-    else if (reachTo(g, t) > kit.start) setGoal(g, Transform.x[t]!, Transform.z[t]!);
+    else if (tooFar(g, t, 0)) setGoal(g, Transform.x[t]!, Transform.z[t]!);
     else { P.going = false; Transform.rot[e] = turn(Transform.rot[e]!, Math.atan2(Transform.x[t]! - Transform.x[e]!, Transform.z[t]! - Transform.z[e]!), PLAYER.turnRun * dt); }
   }
   walkTo(g, dt, 1);
   const vx = Motion.vx[e]!, vz = Motion.vz[e]!, v = Math.sqrt(vx * vx + vz * vz);
+  if (kit.gait?.(g, v)) return;
   if (v < 0.1) stand(e);
   else play(e, v < 2.6 ? Clip.walk : Clip.run, v < 2.6 ? v / 1.6 : v / kit.speed, 0.1, true);
 }

@@ -31,6 +31,8 @@ export function assignPlaces(g: Game, q: Query) {
   for (let i = 0; i < q.count; i++) {
     const e = q.ids[i]!, st = Brain.state[e]!;
     if (!isTallowed(Brain.kind[e]!)) continue;
+    // Busy with somebody of her company.
+    if (Mind.ally[e] !== 0) { Mind.ring[e] = -1; continue; }
     const dx = Transform.x[e]! - ctx.px, dz = Transform.z[e]! - ctx.pz, d = Math.sqrt(dx * dx + dz * dz);
     if ((st !== S.Hunt && st !== S.Attack && st !== S.Recover && st !== S.Stagger) || d > 10 || !Mind.direct[e]) { Mind.ring[e] = -1; continue; }
     // Those with a place near the front keep it, unless they have just had their turn.

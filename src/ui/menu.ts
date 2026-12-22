@@ -4,7 +4,7 @@ import { UI } from '../game/text.ts';
 import { Flag, h } from './dom.ts';
 import { heading, keyCap } from './look/look.ts';
 import { changeSetting, onSetting, settings, type Settings } from './settings.ts';
-import { COMFORT, FORGET, FORGET_SURE, KEPT_NOTE, KEYS, LOOT_NAMES, LOOT_NAMES_NOTE, MAP_SIZE, MAP_SIZES, MINIMAP, MINIMAP_NOTE, MUTED, MUTED_NOTE, QUALITY_NOTE, READING } from './say.ts';
+import { COMFORT, FORGET, FORGET_SURE, KEPT_NOTE, keysOf, LOOT_NAMES, LOOT_NAMES_NOTE, MAP_SIZE, MAP_SIZES, MINIMAP, MINIMAP_NOTE, MUTED, MUTED_NOTE, QUALITY_NOTE, READING } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 
 type NumberKey = 'volMaster' | 'volSound' | 'volMusic' | 'volRoom' | 'volVoice' | 'shake';
@@ -19,14 +19,14 @@ function caps(keys: string): (Node | string)[] {
 export class Menu {
   private readonly on: Flag; private readonly el: HTMLElement; private readonly pages: HTMLElement[] = [];
   private page = 0; private g: Game | null = null;
-  private readonly forget: HTMLElement;
+  private readonly forget: HTMLElement; private readonly keys = h('ul', 'keylist'); private keysFor = -1;
   open = false;
 
   constructor(root: HTMLElement) {
     const word = h('img', 'lettering'); word.src = `${import.meta.env.BASE_URL}assets/icons/title.webp`; word.alt = 'Candlemourn'; word.width = 1800; word.height = 483;
     const front = h('div', 'page front lk-page wax',
       h('section', '', word, h('p', 'under', UI.paused), h('p', 'under small', KEPT_NOTE), this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.sure(UI.restart, [UI.sureRestart], () => this.g?.commands.restart())),
-      h('section', 'keys', heading(UI.controls), h('ul', 'keylist', ...KEYS.map(([key, what]) => h('li', '', h('span', 'k', ...caps(key)), h('span', '', what))))));
+      h('section', 'keys', heading(UI.controls), this.keys));
     this.forget = this.sure(FORGET, FORGET_SURE, () => shell.forget?.());
     const set = h('div', 'page settings lk-page wax', h('h2', 'lk-title', UI.settings),
       h('div', 'halves',
@@ -49,6 +49,7 @@ export class Menu {
     if (want === this.open) return;
     this.g = g; this.open = want; this.on.set(want); this.el.inert = !want;
     shell.paused = want;
+    const cls = g?.ps.cls ?? 0; if (want && cls !== this.keysFor) { this.keysFor = cls; this.keys.replaceChildren(...keysOf(cls).map(([key, what]) => h('li', '', h('span', 'k', ...caps(key)), h('span', '', what)))); }
     uiSound(want ? UiSound.Open : UiSound.Close);
     this.forget.hidden = !shell.forget;
     if (want) this.show(0, true); else (document.activeElement as HTMLElement | null)?.blur();

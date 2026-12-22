@@ -199,6 +199,8 @@ export class Fx implements Presenter {
       }
       return;
     }
+    // Somebody of her company: cloth and dust, nothing that glows, and no figures.
+    if (!onPlayer && e >= 0 && Fighter.side[e] === Side.Mourner) { p.burst(R.dust, 3, x - dx * 0.25, y, z - dz * 0.25, 0.1, 0.9, 0.4, dx * 1.4, dz * 1.4, 0.7); p.burst(R.paleMote, 3, x, y, z, 0.12, 0.9, 0.5, dx, dz); return; }
     const heavy = (f & HitFlag.Heavy) !== 0, crit = (f & HitFlag.Crit) !== 0, k = heavy ? 1.7 : 1;
     const hx = x - dx * 0.25, hz = z - dz * 0.25;
     if (onPlayer) {
@@ -591,7 +593,7 @@ export class Fx implements Presenter {
       at_[0] = x; at_[1] = y; at_[2] = z;
       if (e === g.player) { this.px = x; this.py = y; this.pz = z; this.mourner(g, e, x, y, z, lerpAngle(Transform.prot[e]!, Transform.rot[e]!, alpha)); }
       else if (!Model.hidden[e]) {
-        if (!dead && (x - hx) * (x - hx) + (z - hz) * (z - hz) < 30) close += model === ModelId.Tollman ? 2 : 1;
+        if (!dead && Fighter.side[e] === Side.Dead && (x - hx) * (x - hx) + (z - hz) * (z - hz) < 30) close += model === ModelId.Tollman ? 2 : 1;
         const burning = Model.flame[e]! * v.lights.hush * (1 - Model.dissolve[e]!) * (dead ? saturate(1 - Corpse.t[e]! * 6) : 1);
         if (burning > 0.02) {
           anchorTo(e, Bone.Flame, at_, alpha);

@@ -34,6 +34,10 @@ export const HOME = {
 } as const;
 /** Index of the house's own door among the doors, after the three of the abbey. */
 export const HOUSE_DOOR = 3;
+/** Doorway.index of the five coats: they are clicked like a door and walked up to like a person. */
+export const COATS = 4;
+/** Their number among the people she can be on her way to. */
+const AT_COATS = 5;
 const MODEL_OF = [0, ModelId.Ida, ModelId.Bess, ModelId.Tobit, ModelId.Maud] as const;
 /** How far each of them turns from where they usually look. Ida stays in her chair, and Maud's skimmer in the pot. */
 const TURNS = [0, 0, 0.9, 0.9, 0.4] as const;
@@ -55,6 +59,8 @@ export function createHomeSystem(): System {
       g.commands.leave = () => { wantLeave = true; };
       if (!h) return;
       for (let n = 1; n <= 4; n++) people[n] = person(g, n, h.people[n]!);
+      const c = g.world.spawn();
+      if (c >= 0) { g.world.add(c, Transform); g.world.add(c, Doorway); Transform.x[c] = Transform.px[c] = h.pegs.x + 0.2; Transform.z[c] = Transform.pz[c] = h.pegs.z; Transform.rot[c] = Transform.prot[c] = h.pegs.rot; Doorway.index[c] = COATS; }
       doors.push(...h.doors, h.door);
       for (let i = 0; i < doors.length; i++) {
         const e = g.world.spawn(), d = doors[i]!;
@@ -102,6 +108,7 @@ export function createHomeSystem(): System {
   /** The candle is out: this night counts, and so does how long it took. */
   function finish(g: Game) {
     const { home, level } = g;
+    home.repeat = false;
     if (home.nightsDone >= home.night) return;
     home.nightsDone = home.night;
     if (home.best === 0 || level.seconds < home.best) home.best = level.seconds;
@@ -130,23 +137,25 @@ export function createHomeSystem(): System {
     const at = input.hover ? world.deref(input.hover) : -1;
     if (!(input.pressed & Button.Move)) {
       // Walking with the button down, and the pointer comes to rest on an open door: that is where she is going.
-      if (input.held & Button.Move && !held && P.going && !P.fighting && P.loot === 0 && at >= 0 && world.has(at, Doorway) && isOpen(g, Doorway.index[at]!)) toDoor = Doorway.index[at]! + 1;
+      if (input.held & Button.Move && !held && P.going && !P.fighting && P.loot === 0 && at >= 0 && world.has(at, Doorway) && Doorway.index[at] !== COATS && isOpen(g, Doorway.index[at]!)) toDoor = Doorway.index[at]! + 1;
       else if (input.held & Button.Move && !held) toDoor = 0;
       return;
     }
     toPerson = toDoor = 0;
     if (at < 0) return;
     if (world.has(at, Folk)) { toPerson = Folk.npc[at]!; held = true; }
+    else if (world.has(at, Doorway) && Doorway.index[at] === COATS) { if (g.home.inside) { toPerson = AT_COATS; held = true; } }
     else if (world.has(at, Doorway) && isOpen(g, Doorway.index[at]!)) { toDoor = Doorway.index[at]! + 1; held = true; }
   }
 
   function onTheWay(g: Game, dt: number) {
     const h = g.dungeon.home!, { home } = g, e = g.player, x = Transform.x[e]!, z = Transform.z[e]!;
     if (toPerson > 0) {
-      const s = h.stand[toPerson]!, p = h.people[toPerson]!, d = Math.hypot(s.x - x, s.z - z);
-      if (d < HOME.there || (home.talking === toPerson && Math.hypot(p.x - x, p.z - z) < HOME.left)) {
+      const coats = toPerson === AT_COATS, s = coats ? h.coats : h.stand[toPerson]!, p = coats ? h.pegs : h.people[toPerson]!, d = Math.hypot(s.x - x, s.z - z);
+      if (d < HOME.there || ((coats ? home.coats : home.talking === toPerson) && Math.hypot(p.x - x, p.z - z) < HOME.left)) {
         P.going = false;
-        if (home.talking !== toPerson) { quiet(g); home.talking = toPerson; g.events.emit(Ev.Talk, people[toPerson]!, -1, toPerson, p.x, 1.4, p.z, 1); }
+        if (coats) { if (!home.coats) { quiet(g); home.coats = true; } }
+        else if (home.talking !== toPerson) { quiet(g); home.talking = toPerson; g.events.emit(Ev.Talk, people[toPerson]!, -1, toPerson, p.x, 1.4, p.z, 1); }
         toPerson = 0;
       } else if (held || P.going) lead(g, s.x, s.z);
       else toPerson = 0;
@@ -155,8 +164,8 @@ export function createHomeSystem(): System {
       if (held || P.going) lead(g, d.x + Math.sin(d.rot) * HOME.front, d.z + Math.cos(d.rot) * HOME.front); else if (!before(g, toDoor - 1)) toDoor = 0;
     }
     // While the button that sent her is still down it does not steer her elsewhere, not even once she is there.
-    if (home.talking === 0) return;
-    const p = h.people[home.talking]!, dx = p.x - x, dz = p.z - z;
+    if (home.talking === 0 && !home.coats) return;
+    const p = home.coats ? h.pegs : h.people[home.talking]!, dx = p.x - x, dz = p.z - z;
     if (dx * dx + dz * dz > HOME.left * HOME.left) { quiet(g); return; }
     if (!P.going) Transform.rot[e] = turn(Transform.rot[e]!, Math.atan2(dx, dz), 9 * dt);
   }
@@ -167,6 +176,7 @@ export function createHomeSystem(): System {
   /** Nobody is being talked to any more. */
   function quiet(g: Game) {
     const { home } = g, n = home.talking;
+    home.coats = false;
     if (n === 0) return;
     home.talking = 0;
     const p = g.dungeon.home!.people[n]!;

@@ -86,6 +86,8 @@ export interface HomeState {
   cameBy: number;
   /** NpcId she stands with, 0 for nobody. */
   talking: number;
+  /** She stands at the five coats: somebody else may go in. */
+  coats: boolean;
   /** What each of them has out, by NpcId. Sold things wait in soldBack, newest first, each with what she was paid for it at the same place in soldFor (changed only in game/sold.ts). */
   shelf: Item[][]; soldBack: Item[]; soldFor: number[];
   /** What she dropped when she last went out, or null. */
@@ -94,6 +96,8 @@ export interface HomeState {
   told: number;
   /** Best night finished, and the shortest time, in seconds, 0 for none. */
   nightsDone: number; best: number;
+  /** She sits a night she has already finished once more: until its candle is out again, a visit goes on with it and not with the next. */
+  repeat: boolean;
   /** What this night has given so far, also before the page was opened again: starting the night over is no way to be paid twice. */
   tonight: Tonight;
   /** Everybody who is not out tonight, by ClassId, as the save keeps them (OwnSave in save.ts). Nothing in the game looks inside. */

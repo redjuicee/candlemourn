@@ -49,6 +49,8 @@ export interface Kit {
   run?(g: Game, skill: number, held: boolean, dt: number): boolean;
   /** Share of her speed at which she walks on through an action, 0 to stand. */
   walks?(skill: number): number;
+  /** She carries herself in another way for a while: plays her own clip for standing and walking at `v` m/s, and says so. False: the usual ones. */
+  gait?(g: Game, v: number): boolean;
   /** Seconds after which another skill may cut a running one short. Infinity: only the step can. */
   shortest?(skill: number): number;
   /** An action ends, landed or not. */
@@ -57,11 +59,16 @@ export interface Kit {
   /** Every step of the game while she is up, before orders are read and after she has acted: for what lasts longer than an action. */
   before?(g: Game, dt: number): void;
   after?(g: Game, dt: number): void;
+  /** She has fallen: every step until she gets up, when `reset` comes. Whatever would go on by itself has to be told to stop. */
+  down?(g: Game, dt: number): void;
   /** One of her shots has hit `target` (it may be finished), one of her waves (addWave) has. */
+  // Both are called from inside a walk through the shared list `hits` (combat.ts): never collect into it from here.
   shotHit?(g: Game, shot: number, target: number): void;
   waveHit?(g: Game, skill: number, target: number): void;
   /** Somebody died: `by` may be anybody. */
   death?(g: Game, e: number, by: number): void;
+  /** She has fallen: takes back at once what must not wait until she gets up. Nothing else of a kit runs until then. */
+  died?(g: Game): void;
   /** A new game, getting up again, or going through a door into the Late House. Takes back whatever stands about. */
   reset?(g: Game | null): void;
 }
