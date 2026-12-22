@@ -28,7 +28,7 @@ export const KINDNESSES: Readonly<Record<KindnessId, KindnessText>> = {
   dog: { name: 'A Dog That Likes You', line: 'One of the dogs gets up and comes along.', from: 'Nobody\'s. Then yours.' },
   nettles: { name: 'Nettles', line: 'Whoever hits you is hit back.', from: 'Planted all along the wall, for the boys.' },
   firstFree: { name: 'The First One Is Free', line: 'Once every eight seconds a blow does nothing.', from: 'House rule.' },
-  soup: { name: 'Soup', line: 'Every tenth one you finish mends 8 health.', from: 'There is always more in the pot than you think.' },
+  soup: { name: 'Soup', line: 'Every tenth one you finish mends 15 health.', from: 'There is always more in the pot than you think.' },
   nothingToLose: { name: 'Nothing to Lose', line: 'Nearly out, you hit half as hard again.', from: 'He played his last penny like that.' },
   fullStomach: { name: 'On a Full Stomach', line: 'While you are whole you hit a third harder.', from: 'Eat first. She was very firm about it.' },
   roomful: { name: 'A Room Full of People', line: 'You hit harder for each of them close to you.', from: 'He was only shy with one or two.' },

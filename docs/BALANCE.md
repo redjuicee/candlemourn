@@ -122,3 +122,9 @@ They only write `g.input` and call `g.commands`. They act on what a person could
 - Players who learn during a run, or do something clever.
 - Paths come at once here, and a frame or two later in the browser.
 - Frame rate. This runs without drawing anything.
+
+## Kindnesses (docs/NIGHTS.md, 1)
+
+First night, seeds 1 to 4, average and good player, one kindness at random at each lamp against none (`--gifts none`): the night is 1 to 13% shorter (6% on average over the five classes), Osmer 8 to 28% shorter (18% on average). Four seeds are few: differences of a few percent between classes mean nothing.
+
+Each was also tried alone against twenty Tallowed and against one big body that stands still, in the empty room. What came out far ahead was cut: Chestnuts 16 to 12, Small Lights 14 to 10 a second, Somebody at the Window 24 to 18, the dog 11 to 9, Full Circles comes back with three quarters. Soup went from 8 health to 15. That test says nothing about kindnesses for skills its simple player does not use.

@@ -174,7 +174,7 @@ function land(g: Game, act: number) {
       // And comes back in: hurts as if one hum had burst, and leaves one.
       if (has(g, Kind.fullCircles)) {
         const seconds = PEAL.radius / PEAL.waveSpeed;
-        addWave(g, SkillId.Peal, e, x, z, PEAL.radius, PEAL.waveSpeed, (PEAL.damage + PEAL.perHum) * mul[Bar.Second]! * Fighter.power[e]! * fireMul(g), 0, 0, 0, seconds, true);
+        addWave(g, SkillId.Peal, e, x, z, PEAL.radius, PEAL.waveSpeed, (PEAL.damage + PEAL.perHum) * KINDNESS.fullCircles.share * mul[Bar.Second]! * Fighter.power[e]! * fireMul(g), 0, 0, 0, seconds, true);
         const i = g.events.emit(Ev.Kind, -1, -1, Kind.fullCircles, x, 0, z, PEAL.radius); g.events.w[i] = seconds;
       }
       if (all > 0) { const k = Math.min(1, all / 18); hitStop(g, HITSTOP.light + (HITSTOP.heavy - HITSTOP.light) * k); shake(g, 0.14 + 0.42 * k, 0.18 + 0.2 * k); }
