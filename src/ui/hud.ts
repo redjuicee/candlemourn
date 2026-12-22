@@ -158,7 +158,7 @@ export class Hud {
       return r;
     };
     const hp = h('b', 'hp'), hpMax = h('span', 'max'), flame = h('b', 'fl'), level = h('b'), xp = h('i', 'fill'), pennies = h('b');
-    this.tip = h('i', 'tip');
+    this.tip = h('i', 'wick');
     const seal = h('div', 'seal', level), purse = h('div', 'purse', pennies), beam = h('div', 'beam');
     const middle = h('div', 'middle', this.candle.el, h('div', 'figures', h('span', 'a', hp, hpMax), h('span', 'b', flame, svg(FLAME))));
     this.el = h('div', 'hud', h('div', 'soot'), beam, h('div', 'xp', xp, this.tip), row(LEFT, 'a'), middle, row(RIGHT, 'b'), seal, purse);
@@ -286,7 +286,7 @@ export class BossBar {
   private lag = 1; private lastTip = -1; private handle = 0; private lastPhase = 0;
   constructor(root: HTMLElement) {
     const bar = h('i', 'wax'), soft = h('i', 'soft'), phase = h('span', 'phase');
-    this.tip = h('i', 'tip');
+    this.tip = h('i', 'wick');
     const trough = h('div', 'trough'), taper = h('div', 'taper', h('i', 'bed'), soft, bar);
     for (const at of BOSS_PINS) { const pin = h('i', 'pin'); pin.style.left = `${at * 100}%`; taper.append(pin); this.pins.push(new Flag(pin, 'out')); }
     this.el = h('div', 'boss', h('div', 'who', h('b', '', UI.bossName), h('i', 'lk-rule'), phase), h('div', 'bench', taper, trough, h('div', 'taper over', h('div', 'run', this.tip))));

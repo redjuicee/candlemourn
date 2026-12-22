@@ -142,7 +142,7 @@ function widthOf(s: string, bold: boolean) {
   if (w === undefined) {
     ruler ??= document.createElement('canvas').getContext('2d')!;
     ruler.font = `${bold ? '700 ' : ''}17px ${getComputedStyle(document.documentElement).getPropertyValue('--serif')}`;
-    widths.set(s, (w = ruler.measureText(s).width + 72));
+    widths.set(s, (w = ruler.measureText(s).width + 82));
   }
   return w;
 }
@@ -244,7 +244,7 @@ class Hover {
     this.name.set(name); this.bar.set(share); this.soft.set(this.lag);
     p.at(Transform.x[i]!, HEIGHT[Model.id[i]!]! * Math.max(0.5, Model.scale[i]!), Transform.z[i]!);
     this.spot.to(p.x, p.y - 8 * screen.unit);
-    this.shown = true; this.x = p.x; this.bottom = p.y - 4 * screen.unit; this.top = p.y - 46 * screen.unit; this.half = Math.max(50, (widthOf(name, false) - 72) * 0.56 + 6) * screen.unit;
+    this.shown = true; this.x = p.x; this.bottom = p.y - 4 * screen.unit; this.top = p.y - 46 * screen.unit; this.half = Math.max(50, (widthOf(name, false) - 82) * 0.56 + 6) * screen.unit;
     this.on.set(true);
   }
 }

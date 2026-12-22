@@ -22,3 +22,5 @@ Builders in `look.ts`: `button(text, fn, {main, small, key})`, `cell(rarity, con
 Tokens (`tokens.css`): text `--bone --tallow --dim --faint`; light `--gold --ember --moon --better --worse`; type `--t-xs` (1.6rem, the smallest allowed) to `--t-huge`; space `--s1` to `--s6`; time `--quick --calm --ease`. Better and worse also need an arrow or a sign, never the colour alone. Move only `transform` and `opacity`.
 
 A picture of your own: `relief(w, h, k, shape)` in `forge.ts` turns a height and a material for each point into lit metal or wax. Do it at loading, never in play.
+
+Pictures of any state, without the game: `node bench/ui.mjs /tmp/ui fight boss2 "pause@960x540" "chart&real=3" "/src/ui/look/sample.html"` (states and switches are listed in `../sandbox.ts`).

@@ -16,7 +16,8 @@ const hash = (x: number, y: number) => { let n = Math.imul(x, 374761393) + Math.
 /** Smooth noise, -1 to 1. With `wrap` it repeats after that many cells. */
 export function noise(x: number, y: number, wrap = 0) {
   const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  const m = (i: number) => (wrap ? ((i % wrap) + wrap) % wrap : i), a = m(ix), b = m(ix + 1), c = m(iy), d = m(iy + 1);
+  let a = ix, b = ix + 1, c = iy, d = iy + 1;
+  if (wrap) { a = ((a % wrap) + wrap) % wrap; b = ((b % wrap) + wrap) % wrap; c = ((c % wrap) + wrap) % wrap; d = ((d % wrap) + wrap) % wrap; }
   return ((hash(a, c) * (1 - u) + hash(b, c) * u) * (1 - v) + (hash(a, d) * (1 - u) + hash(b, d) * u) * v) * 2 - 1;
 }
 export const box = (x: number, y: number, hw: number, hh: number, r = 0) => {
@@ -43,8 +44,8 @@ export interface Light { /** 0 to 1: how much candle comes from below. */ warm?:
 
 export function relief(w: number, h: number, k: number, shape: Shape, light: Light = {}): HTMLCanvasElement {
   if (k >= 1.7) return hammer(w, h, k, shape, light);
-  // Struck at twice the size and drawn down, so that edges come out clean on an ordinary screen.
-  const big = hammer(w, h, k * 2, shape, light), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  // Struck larger and drawn down, so that edges come out clean on an ordinary screen.
+  const big = hammer(w, h, k * 1.6, shape, light), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
   const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, c.width, c.height); return c;
 }
 function hammer(w: number, h: number, k: number, shape: Shape, { warm = 0.5, beaten = 0.55, seed = 0 }: Light): HTMLCanvasElement {
@@ -69,7 +70,7 @@ function hammer(w: number, h: number, k: number, shape: Shape, { warm = 0.5, bea
     const proud = clamp((tall[i]! - far) * 0.5, -1, 1), hollow = 1 + Math.min(0, proud) * 0.75;
     const cold = Math.max(0, nx * -0.42 + ny * -0.72 + nz * 0.55), fire = Math.max(0, nx * 0.12 + ny * 0.8 + nz * 0.42) * warm;
     const hx = -0.24, hy = -0.41, hz = 0.88, sh = Math.pow(Math.max(0, nx * hx + ny * hy + nz * hz), SHARP[m]!) * GLOSS[m]!, fh = Math.pow(Math.max(0, nx * 0.07 + ny * 0.47 + nz * 0.88), SHARP[m]!) * GLOSS[m]! * warm;
-    const base = BASE[m]!, wear = Math.max(0, proud) * (m === Metal.Iron ? 0.24 : 0.12), amb = m === Metal.Wax ? 0.38 : 0.3, grain = 1 + 0.06 * noise(x * 0.8, y * 0.8 + 9);
+    const base = BASE[m]!, wear = Math.max(0, proud) * (m === Metal.Iron ? 0.24 : 0.12), amb = m === Metal.Wax ? 0.38 : 0.3, grain = 0.95 + 0.1 * hash(x, y);
     for (let j = 0; j < 3; j++) {
       const lc = j === 0 ? 0.8 : j === 1 ? 0.93 : 1.12, lf = j === 0 ? 1.12 : j === 1 ? 0.7 : 0.36, alb = base[j]! + wear * (j === 2 ? 0.85 : 1);
       const spec = m === Metal.Brass ? base[j]! * 1.7 : 0.62;
@@ -89,14 +90,14 @@ export async function setPicture(name: string, c: HTMLCanvasElement) { document.
 
 /** Wax that ran over an edge: thick where it pooled, bare iron between, drips of every length. x in design pixels; answers height, 0 for none. Repeats after `period`. */
 export function drips(x: number, y: number, period: number, long: number, seed = 0) {
-  if (y < 0) return 0;
+  if (y < 0 || y > long + 22) return 0;
   const pools = Math.max(2, Math.round(period / 70)), pool = (X: number) => smooth(-0.35, 0.35, noise(X / period * pools + seed * 1.7, 5.5 + seed, pools));
   const cells = Math.round(period / 15), size = period / cells, at = Math.floor(x / size), here = pool(x); let top = 0;
   const lip = here * (8 + 2.6 * noise(x / size * 0.7 + seed, 3 + seed, 0));
   if (lip > 1 && y < lip) top = Math.sqrt(Math.max(0, 1 - ((y - lip * 0.3) / (lip * 0.7)) ** 2)) * Math.min(3.4, lip * 0.6);
   for (let j = at - 2; j <= at + 2; j++) {
-    const c = ((j % cells) + cells) % cells, a = hash(c, 11 + seed), b = hash(c, 29 + seed), cx = (j + 0.2 + 0.6 * b) * size, p = pool(cx); if (a < 0.3 || p < 0.3) continue;
-    const len = (7 + long * a ** 4) * p, wide = (3 + 3.2 * b) * (0.55 + 0.45 * p), dy = y - len, dx = x - cx;
+    const c = ((j % cells) + cells) % cells, a = hash(c, 11 + seed); if (a < 0.3) continue; const b = hash(c, 29 + seed), cx = (j + 0.2 + 0.6 * b) * size, dx = x - cx; if (dx > 13 || dx < -13) continue; const p = pool(cx); if (p < 0.3) continue;
+    const len = (7 + long * a ** 4) * p, wide = (3 + 3.2 * b) * (0.55 + 0.45 * p), dy = y - len;
     const slim = wide * (0.6 + 0.5 * smooth(len * 0.6, len, y) + 0.9 * smooth(12, 0, y));
     const t = dy > 0 ? Math.hypot(dx / slim, dy / (wide * 1.35)) : Math.abs(dx) / slim;
     if (t < 1) top = Math.max(top, Math.sqrt(1 - t * t) * wide * (0.7 + 0.4 * smooth(len * 0.6, len, y)));
@@ -158,7 +159,7 @@ export function forgeLook(): Promise<void> {
         ['--lk-page', () => relief(160, 160, k, pageFrame)], ['--lk-slab', slab],
         ['--lk-cell0', () => relief(80, 80, k * 1.2, cell(0), { warm: 0.3 })], ['--lk-cell1', () => relief(80, 80, k * 1.2, cell(1), { beaten: 0.2 })], ['--lk-cell2', () => relief(80, 80, k * 1.2, cell(2), { warm: 0.9, beaten: 0.2 })],
         ['--lk-plate', () => relief(120, 48, k, plate(false))], ['--lk-tablet', () => relief(120, 48, k, plate(true), { warm: 0.7 })], ['--hud-seal', () => relief(64, 64, k * 1.2, seal, { warm: 0.6 })], ['--hud-heap', () => relief(84, 60, k * 1.2, heap, { warm: 0.5, beaten: 0.15 })], ['--lk-key', () => relief(48, 48, k, keycap)],
-        ['--lk-drips', () => relief(416, 56, k, (x, y, o) => { const t = drips(x, y, 416, 46, 1); o[0] = t; o[1] = Metal.Wax; o[2] = Math.min(1, t * 1.6); }, { warm: 0.45 })],
+        ['--lk-drips', () => relief(910, 56, Math.min(k, 1.5), (x, y, o) => { const t = drips(x, y, 910, 46, 1); o[0] = t; o[1] = Metal.Wax; o[2] = Math.min(1, t * 1.6); }, { warm: 0.45 })],
       ];
       for (const [name, paint] of jobs) { await setPicture(name, paint()); await rest(); }
     } catch (e) { console.warn('The frames could not be painted', e); }
