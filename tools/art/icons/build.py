@@ -24,6 +24,7 @@ import lib
 import marks
 import sexton
 import skills
+import teller
 import wearables  # adds the hoods, gloves, boots and brooches to keepsakes.ICONS
 import ringer  # adds the Ringer's to both
 
@@ -32,6 +33,7 @@ CLASSES = [bidder, sexton]
 for c in CLASSES:
     skills.SKILLS.update(c.SKILLS)
     keepsakes.ICONS.update(c.KEEPSAKES)
+keepsakes.ICONS.update(teller.ICONS); skills.SKILLS.update(teller.SKILLS)
 NAMES = [*keepsakes.ICONS, *skills.SKILLS, *wearables.THINGS]
 PUBLIC = os.path.join(HERE, '..', '..', '..', 'public', 'assets', 'icons')
 CELL, COLS = 128, 8

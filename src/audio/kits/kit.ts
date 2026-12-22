@@ -1,3 +1,4 @@
+import type { Game } from '../../game/game.ts';
 import type { Mixer } from '../mixer.ts';
 
 /**
@@ -11,4 +12,8 @@ export interface KitSounds {
   impact(m: Mixer, skill: number, x: number, z: number, kind: number): void;
   /** Ev.Death of one of its own side that is not the player. */
   fell?(m: Mixer, x: number, z: number): void;
+  /** The sound of its small damage that comes in ticks, instead of the hiss of a burn. */
+  readonly tick?: number;
+  /** Every frame while this class is out, for what goes on and on. */
+  frame?(m: Mixer, g: Game, dt: number): void;
 }

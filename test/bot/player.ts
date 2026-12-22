@@ -2,6 +2,7 @@
  * The test player. It writes `g.input` and calls `g.commands`, nothing else, and it acts on what `Eyes` can see,
  * late and slightly off, the way a person does. It has its own random numbers so that it never disturbs the game's.
  */
+import { smoked } from '../../src/game/player/kits/teller.ts';
 import { Rng } from '../../src/core/math.ts';
 import { Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
@@ -182,7 +183,7 @@ export class Bot {
     this.hover = Math.hypot(this.errX, this.errZ) < Motion.radius[e]! + 0.45 ? ref : 0;
     const spare = ps.flame - p.reserve;
 
-    const most = Health.max[e]!, m: Moment = { d, radius: Motion.radius[e]!, most, low: Health.hp[e]! < most * 0.25, boss, near: near3, wide: near7, lined: () => this.lined(e, x, z), flame: ps.flame, spare, cost: 0, save: false, g, foe: e };
+    const most = Health.max[e]!, m: Moment = { d, radius: Motion.radius[e]!, most, low: Health.hp[e]! < most * 0.25, boss, near: near3, wide: near7, lined: () => this.lined(e, x, z), flame: ps.flame, spare, cost: 0, save: false, g, foe: e, marked: smoked(g, e) };
 
     // Hold it for as long as it is worth it.
     const h = this.holding;
