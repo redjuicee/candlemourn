@@ -279,7 +279,7 @@ export class Weir extends Generator {
     this.write(root, 'ninth', 'race_rule', 1.4, z1 + 0.9);
     this.candles(root, 5.3, z0 - 1, true, 0.7, 5);
     b.flood(root, 2, z1 + 4, 6, z0 - 4, 5);
-    this.wheel(root, -5.2, z0 - D / 2, HALF, 0.86);
+    this.wheel(root, -5.2, z0 - D / 2, HALF, 1.0, 0.5);
     // A plank way over the tail of it. She has the far end.
     b.paint(root, room, -2, z1 - 10, 2, z1, 'plain');
     b.claim(root, -2, z1 - 10, 2, z1, true);
@@ -296,7 +296,7 @@ export class Weir extends Generator {
       const xa = sx * 13, za = sz * 13; b.erase(f, Math.min(xa, xa - sx * w), Math.min(za, za - sz * d), Math.max(xa, xa - sx * w), Math.max(za, za - sz * d));
     }
     this.scene(f, room, 'wheel_wheel', 0, -11);
-    this.wheel(f, 0, -15.6, 0, 1.12);
+    this.wheel(f, 0, -15.7, 0, 1.36, 1.5);
     this.scene(f, room, 'wheel_sacks', -13 + 1.7, 1.2, 90);
     for (const [x, z, r] of [[-7, -7, 45], [7, -7, -45], [-7, 7, 135], [7, 7, -135]] as const) {
       this.scene(f, room, 'wheel_arena_lamp', x, z, 0);
@@ -310,17 +310,17 @@ export class Weir extends Generator {
 
   // ---------------------------------------------------------------- the river, and what grows in it
 
-  private readonly afloat: [Piece, number, number, number, number][] = [];
+  private readonly afloat: [Piece, number, number, number, number, number][] = [];
   /** Something out on the river, world coordinates. */
-  private river(p: Piece, X: number, Z: number, rot: number, scale: number) { this.afloat.push([p, X, Z, rot, scale]); }
+  private river(p: Piece, X: number, Z: number, rot: number, scale: number, y = RIVER) { this.afloat.push([p, X, Z, rot, scale, y]); }
   /** A mill wheel in the river, turning (engine/dungeon.ts). Its axle lies along z at rot 0. */
-  private wheel(f: Frame, x: number, z: number, rot: number, scale: number) { this.river('great_wheel', wx(f, x, z), wz(f, x, z), wr(f, rot), scale); }
+  private wheel(f: Frame, x: number, z: number, rot: number, scale: number, axle: number) { this.river('great_wheel', wx(f, x, z), wz(f, x, z), wr(f, rot), scale, axle); }
 
   protected override dress(doors: readonly PointSpec[]) {
     const { b, rng } = this, N = SHEET;
     // Nobody has to wade to a door of the Late House, or stands on wet feet at a lamp.
     for (const p of [...doors, ...this.lamps]) for (let z = -2; z <= 2; z++) for (let x = -2; x <= 2; x++) b.wet[b.at(p.x + x, p.z + z)] = 0;
-    for (const [p, x, z, r, s] of this.afloat) b.put(p, x, RIVER, z, r, s);
+    for (const [p, x, z, r, s, y] of this.afloat) b.put(p, x, y, z, r, s);
     // The dry floor ends in a kerb wherever water begins.
     const kerb = (c: number) => { const style = b.styles[b.roomOf[c]! - 1]; return style === 'paling' || style === 'quay' ? 'kerb_timber' : 'kerb_stone'; };
     for (const [dx, dz, rot] of [[0, -1, 0], [0, 1, Math.PI], [-1, 0, HALF], [1, 0, -HALF]] as const) {
@@ -342,7 +342,7 @@ export class Weir extends Generator {
       return true;
     };
     const near = (x: number, z: number, r: number) => { for (let a = 0; a < 8; a++) if (floor(x + Math.sin(a * Math.PI / 4) * r, z + Math.cos(a * Math.PI / 4) * r)) return true; return false; };
-    const taken: number[] = this.afloat.flatMap(([p, x, z]) => [x, z, p === 'great_wheel' ? 5.5 : 2.6]);
+    const taken: number[] = this.afloat.flatMap(([p, x, z]) => [x, z, p === 'great_wheel' ? 6.5 : 2.6]);
     const alone = (x: number, z: number, r: number) => { for (let i = 0; i < taken.length; i += 3) if (Math.hypot(x - taken[i]!, z - taken[i + 1]!) < r + taken[i + 2]!) return false; return true; };
     let trees = 0, boats = 0, reeds = 0;
     for (let tries = 0; tries < 5200; tries++) {

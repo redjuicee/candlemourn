@@ -71,6 +71,10 @@ Pieces (triangle ceilings; most should be far below): `floor_a/b/c` (2x2 m slabs
 
 The Late House (`tools/art/kit_house.py`), an oak and limewash kitchen: `door_frame` (free-standing in the abbey, 1.3 m wide, 2.4 m tall, on a stone step, facing +Z, 700), `door_light` (the glowing slice of kitchen inside it, same origin, seen from both sides, 400), `house_floor` (2x2 m boards, 200), `house_wall` (300), `house_wall_window` (small panes and a deep sill, 600), `house_wall_low` (0.9 m, for the near sides, 250), `house_corner` (0.7 m post, 3.8 m tall, 250), `house_door` (a wall with the door and the mat before it, 500), `beam` (6 m along X, underside at 3.4 m, onions and herbs, 350), `hearth` (2.6 m wide, stands out 1.2 m, three flames in the fire and two on the shelf, 1200), `armchair` (seat at 0.45 m, 700), `counter` (2 m, 900), `shelf_clothes` (1350), `shelf_things` (1350), `dipping_pot` (vat on an iron stove, rim at 0.96 m, flame in the stove door, 1200), `cupboard` (right door ajar, 1000), `table_laid` (1050), `stool` (0.45 m, 200), `rug` (3x2 m, 400), `hanging_lamp` (from 3.4 m, flame at 2.19 m, 350), `firewood` (700), `coat_pegs` (five coats on a rail, 1150), `kettle` (200), `dress_form` (500), `bundle` (0.5 m, what falls when she dies, 520), `pennies` (0.15 m, 250).
 
+The Weir (`tools/art/kit_weir.py`, a file of its own, `kit_weir.glb`, built with `python3 tools/art/kit.py --weir`; its names and footprints are `WEIR_PIECES` and `SOLID` in `src/world/kit.ts`, its triangle ceilings `WEIR_LIMIT` in the script): 49 pieces. Underfoot `deck`, `cobble`, `shingle`, `bed` (2x2 m), `kerb_stone`, `kerb_timber` where water begins; walls `river_wall`, `paling`, `log_wall`, `mill_wall`, `cottage` (2 m long, face towards +Z like the abbey's); towards the river `quay_stone`, `quay_rope`, `post_low`, `post_tall`; `gateway` and `sluice_gate`, which goes down when it opens; and what stands about. `great_wheel` has its origin in its axle, which lies along z, and the game turns it. A night at the Weir loads `kit.glb` as well, for what every place has: lamps, chests, benches, the Late House. The abbey never loads the Weir's.
+
+Leaves (`willow`, `reeds`) are bright by edge wear, not by a brighter dye: strips that thin catch little light.
+
 Flames are not modelled; the game draws them. For each piece with a flame, add an empty child named `flame` (or `flame.001`...) at the wick.
 
 The walls, `house_door`, `hearth` and `coat_pegs` have their origin at the foot of the wall's face and stand out towards +Z, like the abbey's walls; the house's walls are 3.72 m tall. Everything else in the house has its origin in the middle of its foot and its front towards +Z. A piece keeps its colour through its layer: wool is `cloth_bone`, warmed to madder by a trace of emission (0.05) and taken dark by soot.
@@ -80,6 +84,8 @@ The walls, `house_door`, `hearth` and `coat_pegs` have their origin at the foot 
 Three KTX2 **array** textures, painted at 1024x1024 and shipped at 512x512 (256 pixels to the metre; the camera never sees more), full mip chain, same layer order: `albedo.ktx2` (ETC1S or UASTC, sRGB), `normal.ktx2` (UASTC, linear, +Y up), `orm.ktx2` (r = AO, g = roughness, b = metalness, linear). Each tiles over 2 m. Layers:
 
 0 `slab` worn floor flagstones, 1 `brick` large dressed wall stone, 2 `trim` carved smooth stone, 3 `rough` broken rock and rubble, 4 `wax` old layered wax, 5 `iron` pitted black iron, 6 `wood` old oak, 7 `cloth_bone` for bone, cloth and paper.
+
+The Weir has four more in files of its own, `weir_albedo.ktx2` and so on, which `engine/surfaces.ts` puts behind the eight on a night there: 8 `wet` old timber, 9 `tar` tarred boards, 10 `moss` mossy river stone, 11 `mud`. Same size, same encoding, or they will not join.
 
 Keep albedo dark and narrow (stone 0.04 to 0.18 linear), roughness varied: wet, polished walking lines on the slabs are what catches torchlight.
 
