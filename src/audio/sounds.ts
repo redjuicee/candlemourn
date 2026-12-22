@@ -220,7 +220,8 @@ const ABBEYS: readonly SoundName[] = ['fallMonk', 'noticeMonk', 'slamRise', 'sla
 const NEEDED = Int8Array.from(SOUND_NAMES, (n) => (n in WEIR_SOUNDS ? 1 : n in FIELD_SOUNDS ? 2 : -1));
 /** Which night this is. abbeys: whether the abbey's dead walk there. cls: who goes in. */
 export interface Night { area: number; abbeys: boolean; cls: number }
-const needs = (i: number, q: Night) => (NEEDED[i]! < 0 ? q.abbeys || !ABBEYS.includes(SOUND_NAMES[i]!) : NEEDED[i] === q.area);
+/** Whether a sound (by its place in SOUND_NAMES) is made for that night. */
+export const needs = (i: number, q: Night) => (NEEDED[i]! < 0 ? q.abbeys || !ABBEYS.includes(SOUND_NAMES[i]!) : NEEDED[i] === q.area);
 const KIT = [{}, RINGER_SOUNDS, SEXTON_SOUNDS, TELLER_SOUNDS, BIDDER_SOUNDS] as const;
 /** What only somebody who is not going in tonight would make. It is baked last, and nobody waits for it: before the first step they can still change places. */
 export const canWait = (name: string, cls: number) => KIT.some((k, i) => i !== cls && name in k);
@@ -291,8 +292,8 @@ const BEDS: readonly (readonly ((sr: number, seed: number) => Float32Array<Array
   }),
 ]];
 
-/** Everything there is to bake for a night in one place, as a list of small jobs, so that progress can be shown. */
-export function jobs(sr: number, night: Night): Job[] {
+/** Everything there is to bake for a night in one place, as a list of small jobs, so that progress can be shown. `only`: names, for tests. */
+export function jobs(sr: number, night: Night, only?: ReadonlySet<string>): Job[] {
   const list: Job[] = [], late: Job[] = [], { area, cls } = night;
   roomShapes(area).forEach(([s, size, dull, seed], take) => list.push(() => { const [l, r] = roomImpulse(sr, s, size, dull, seed); return { name: '@room', take, data: own(l), extra: own(r) }; }));
   (BEDS[area] ?? []).forEach((make, take) => list.push(() => ({ name: '@bed', take, data: make(sr, 61 + take * 2 + area * 10), extra: make(sr, 62 + take * 2 + area * 10) })));
@@ -310,7 +311,7 @@ export function jobs(sr: number, night: Night): Job[] {
     return { name: '@rain', take: 0, data: own(finish(b.loop(1.2), sr, -26, 0.9, true)) };
   });
   SOUND_NAMES.forEach((name, i) => {
-    if (!needs(i, night)) return;
+    if (!needs(i, night) || (only && !only.has(name))) return;
     const s: SoundSpec = SOUNDS[name], to = canWait(name, cls) ? late : list;
     for (let take = 0; take < s.takes; take++) to.push(() => {
       const b = new Bench(sr, s.len, 7919 * (i + 1) + take * 131); s.make(b, take);
@@ -318,7 +319,7 @@ export function jobs(sr: number, night: Night): Job[] {
       return { name, take, data: own(finish(x, sr, s.loud, 0.95, s.loop !== undefined)) };
     });
   });
-  (Object.keys(NOTES) as Instrument[]).filter((ins) => (PACKED[ins] ?? area) === area).forEach((ins) => NOTES[ins].forEach((n, take) => list.push(() => {
+  (Object.keys(NOTES) as Instrument[]).filter((ins) => (PACKED[ins] ?? area) === area && (!only || only.has(`@${ins}`))).forEach((ins) => NOTES[ins].forEach((n, take) => list.push(() => {
     const { len, loud } = BAND[ins], f = midi(n);
     const x = ins === 'hum' ? hum(sr, f, len, n) : ins === 'pluck' ? plucked(sr, f, len, n * 17 + 3) : ins === 'glass' || ins === 'reed' || ins === 'drone' ? blown(sr, f, len, n * 13 + 7, ins) : bowed(sr, f, len, n * 31 + 5, ins === 'solo' ? { attack: 0.55, release: 1.6, players: 1 } : ins === 'low' ? { attack: 1.4, release: 2.4, players: 3, bright: 0.7, vib: 0.002 } : { short: true, players: 2, bite: 1.3, attack: 0.02, release: 0.2 });
     return { name: `@${ins}`, take, data: own(finish(x, sr, loud, 0.95)) };

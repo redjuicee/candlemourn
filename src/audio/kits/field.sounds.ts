@@ -54,22 +54,22 @@ export const FIELD_SOUNDS = {
   fallCrow: { len: 1.5, takes: 2, loud: -19, prio: 6, room: 0.25, make(b) { b.modes({ f: [172, 416, 760], g: [1, 0.5, 0.3], d: 0.16, gain: 1 }); b.noise({ t: 0.02, a: 0.002, d: 0.06, type: 'bp', f0: 1300, f1: 600, q: 0.8, gain: 0.8 }); creak(b, 0.05, 0.3, 14, 230, -0.4, 0.7); thud(b, 0.42, 72, 0.14, 0.8); b.modes({ t: 0.42, f: [226, 540], d: 0.1, gain: 0.6 }); straw(b, 0.05, 1.1, 60, 0.5); b.noise({ t: 0.4, a: 0.04, d: 0.8, type: 'bp', f0: 1200, f1: 700, q: 0.6, gain: 0.4, flutter: 0.6, rate: 26 }); } },
 
   // ---------------------------------------------------------------- the Mower, and what Harvey has in common with him
-  hitMower: { len: 0.42, takes: 4, loud: -18, prio: 6, room: 0.12, make(b) { thud(b, 0, 66, 0.17, 1.2); b.noise({ a: 0.002, d: 0.1, type: 'bp', f0: 800, f1: 360, q: 0.7, gain: 1 }); straw(b, 0.01, 0.2, 9, 0.4); b.drive(1.4); } },
+  hitMower: { len: 0.42, takes: 4, loud: -17, prio: 6, room: 0.12, make(b) { thud(b, 0, 66, 0.17, 1.2); b.noise({ a: 0.002, d: 0.1, type: 'bp', f0: 800, f1: 360, q: 0.7, gain: 1 }); straw(b, 0.01, 0.2, 9, 0.4); b.drive(1.4); } },
   /** He stops, stands the thing on its end, and gives it three strokes with the stone. */
   noticeMower: { len: 1.6, takes: 2, loud: -21, prio: 6, room: 0.35, make(b) { whet(b, 0.05, 0.3, 0.92, 1); whet(b, 0.46, 0.3, 1.04, 0.9); whet(b, 0.85, 0.42, 0.96, 1); b.throat({ t: 0.2, a: 0.4, d: 0.8, f0: 74, f1: 62, vowel: OO, vowel2: MM, buzz: 0.6, air: 0.5, gain: 0.5 }); } },
   fallMower: { len: 2.4, takes: 2, loud: -15, prio: 7, room: 0.35, make(b) { b.throat({ a: 0.1, d: 0.9, f0: 82, f1: 48, vowel: OH, vowel2: OO, buzz: 0.4, air: 0.75, gain: 1 }); for (const [t, g] of [[0.6, 1], [0.86, 0.4]] as const) { thud(b, t, 45, 0.4, 1.5 * g); b.noise({ t, a: 0.004, d: 0.25, type: 'lp', f0: 900, f1: 250, gain: g }); } straw(b, 0.6, 1.1, 50, 0.5); b.modes({ t: 1, f: [610, 1470, 2260], g: [1, 0.5, 0.2], d: 0.5, a: 0.002, gain: 0.25 }); b.drive(1.3); } },
   footMower: { len: 0.5, takes: 3, loud: -23, prio: 4, room: 0.2, make(b) { thud(b, 0, 50, 0.18, 1.2); b.noise({ a: 0.004, d: 0.12, type: 'lp', f0: 520, f1: 210, gain: 0.8 }); straw(b, 0.01, 0.24, 14, 0.5); } },
   /** One (through at 0.6): drawn back over the ground, then the stroke. */
-  scytheOne: { len: 1.1, takes: 2, gap: 0.15, loud: -16, prio: 8, room: 0.25, make(b) { b.noise({ a: 0.24, d: 0.12, type: 'bp', f0: 900, f1: 600, q: 1.4, gain: 0.35 }); swish(b, 0.28, 0.32, 0.42, 1.2, 400); straw(b, 0.54, 0.4, 24, 0.35); } },
+  scytheOne: { len: 1.1, takes: 2, gap: 0.15, loud: -14.5, prio: 8, room: 0.25, make(b) { b.noise({ a: 0.24, d: 0.12, type: 'bp', f0: 900, f1: 600, q: 1.4, gain: 0.35 }); swish(b, 0.28, 0.32, 0.42, 1.2, 400); straw(b, 0.54, 0.4, 24, 0.35); } },
   /** Two, coming back the other way, a tone up. */
-  scytheTwo: { len: 1.1, takes: 2, gap: 0.15, loud: -16, prio: 8, room: 0.25, make(b) { b.noise({ a: 0.24, d: 0.12, type: 'bp', f0: 700, f1: 1000, q: 1.4, gain: 0.35 }); swish(b, 0.28, 0.32, 0.4, 1.2, 480); straw(b, 0.54, 0.4, 24, 0.35); } },
+  scytheTwo: { len: 1.1, takes: 2, gap: 0.15, loud: -14.5, prio: 8, room: 0.25, make(b) { b.noise({ a: 0.24, d: 0.12, type: 'bp', f0: 700, f1: 1000, q: 1.4, gain: 0.35 }); swish(b, 0.28, 0.32, 0.4, 1.2, 480); straw(b, 0.54, 0.4, 24, 0.35); } },
   /** And wide: he breathes in for it, the edge rings while it waits, and it takes everything (at 1.0). */
-  scytheWide: { len: 1.9, takes: 2, gap: 0.2, loud: -14, prio: 9, room: 0.35, make(b) { b.throat({ a: 0.5, d: 0.3, f0: 78, f1: 118, vowel: OO, vowel2: AH, buzz: 0.55, air: 0.8, gain: 0.8 }); b.modes({ t: 0.1, f: [465, 930, 1510], g: [1, 0.4, 0.15], d: 1, a: 0.3, gain: 0.3 }); swish(b, 0.5, 0.52, 0.75, 1.6, 300); straw(b, 0.9, 0.8, 60, 0.4); } },
+  scytheWide: { len: 1.9, takes: 2, gap: 0.2, loud: -13, prio: 9, room: 0.35, make(b) { b.throat({ a: 0.5, d: 0.3, f0: 78, f1: 118, vowel: OO, vowel2: AH, buzz: 0.55, air: 0.8, gain: 0.8 }); b.modes({ t: 0.1, f: [465, 930, 1510], g: [1, 0.4, 0.15], d: 1, a: 0.3, gain: 0.3 }); swish(b, 0.5, 0.52, 0.75, 1.6, 300); straw(b, 0.9, 0.8, 60, 0.4); } },
   /** What stood there, down. */
   cornDown: { len: 1.2, takes: 3, gap: 0.12, loud: -21, prio: 5, room: 0.15, make(b) { straw(b, 0, 0.35, 40, 0.6); b.noise({ t: 0.03, a: 0.12, d: 0.7, type: 'bp', f0: 1900, f1: 900, q: 0.6, gain: 0.8, flutter: 0.6, rate: 32 }); thud(b, 0.3, 70, 0.12, 0.35); } },
 
   // ---------------------------------------------------------------- Harvey
-  footHarvey: { len: 0.5, takes: 3, loud: -24, prio: 4, room: 0.2, make(b) { thud(b, 0, 56, 0.16, 1.1); b.noise({ a: 0.004, d: 0.1, type: 'lp', f0: 560, f1: 230, gain: 0.8 }); straw(b, 0.01, 0.2, 10, 0.45); } },
+  footHarvey: { len: 0.5, takes: 3, loud: -22, prio: 4, room: 0.2, make(b) { thud(b, 0, 56, 0.16, 1.1); b.noise({ a: 0.004, d: 0.1, type: 'lp', f0: 560, f1: 230, gain: 0.8 }); straw(b, 0.01, 0.2, 10, 0.45); } },
   /** The stone along the whole length of it, twice, not hurrying. */
   whetstone: { len: 2.4, takes: 1, gap: 1, loud: -17, prio: 9, room: 0.5, make(b) { whet(b, 0.05, 0.62, 0.86, 1); whet(b, 0.95, 0.75, 0.96, 1); b.modes({ t: 1.55, f: [465, 930], g: [1, 0.3], d: 0.8, a: 0.05, gain: 0.16 }); } },
   /** He looks at the sun, and it goes. The whole field breathes out, and starts to grow. */

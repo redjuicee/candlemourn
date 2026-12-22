@@ -42,7 +42,7 @@ const PULSE = [[1, 0, 0, 0.55, 0, 0], [1, 0, 0.5, 0.75, 0, 0.4], [1, 0.4, 0.55, 
 /** How long an eighth is in each place, by AreaId. The song and the house keep their own. */
 const PACE = [EIGHTH, 0.4, 0.375] as const;
 /** What brings the three scores to the same loudness (test/qa/ears.mjs --area=). */
-const LEVEL = [1, 1.14, 1.27] as const;
+const LEVEL = [1, 1.25, 1.33] as const;
 /** The Weir: the first of three, and two that lean on it. */
 const THREE = [[1, 0, 0.42, 0, 0.5, 0], [1, 0, 0.6, 0.3, 0.68, 0], [1, 0.36, 0.7, 0.42, 0.78, 0.5]] as const;
 /** The river under her: up and over and down again, in semitones over the root. */
@@ -190,7 +190,7 @@ export class Music {
       // Drops off the wheel, going down, and a gap to hear it turn in.
       const k = (bar % 8) * 2 + (step >= 3 ? 1 : 0);
       if (step === 0 && bar % 4 === 0) this.note('low', 38, t, 0.24, 0, 0, 0.6, 700);
-      if (step % 3 === 0 && k < 8) this.note('glass', STAIR[7 - k]! + 12, t, 0.13, 1.6, k % 2 ? 0.25 : -0.25, 1, 2400);
+      if (step % 3 === 0 && k < 8) this.note('glass', STAIR[7 - k]! + 12, t, 0.1, 1.6, k % 2 ? 0.25 : -0.25, 1, 2400);
       return;
     }
     const heat = st === 'fight' || st === 'walk' ? this.heat : 0.85;
@@ -245,7 +245,7 @@ export class Music {
       return;
     }
     if (step === 0 && bar % 2 === 0 && st !== 'boss3') { const g = st === 'walk' ? 0.13 : 0.16; this.note('drone', st === 'boss2' ? 31 : 38, t, g, 0, -0.2, 0.4, st === 'walk' ? 1500 : 2200); this.note('drone', st === 'boss2' ? 38 : 45, t, g * 0.7, 0, 0.2, 0.4, 1500); }
-    const heat = st === 'fight' || st === 'walk' ? this.heat : 0.85;
+    const heat = st === 'fight' || st === 'walk' ? this.heat : 1;
     if (st === 'walk') {
       if (step === 0 && bar % 4 === 0) this.note('low', root, t, 0.22, 0, 0, 0.5);
       if (step !== 0 || this.rest > 0) return;
@@ -261,7 +261,7 @@ export class Music {
       if (step === 0) this.drum(t, false, 0.55 + 0.25 * heat); else if (step === 2 && heat > 0.4) this.drum(t, false, 0.5); else if (step === 4) this.drum(t, heat > 0.6, 0.6 + 0.25 * heat);
       if (step === 4 && heat > 0.55 && bar % 2) this.note('solo', root + 19, t, 0.14, 2 * beat, 0.3, 0.5);
       if (st === 'fight') { if (step === 0 && heat > 0.6 && bar % 4 === 1) { this.note('reed', 62, t, 0.09, 1.8, -0.3, 0.6, 2600); this.note('reed', 63, t + 0.03, 0.08, 1.8, 0.3, 0.6, 2600); } return; }
-      if (step === 0 && bar % 8 === 2) this.fragment(t, 1, 8, 'reed', 0.17, 0, 1); else if (step === 0 && bar % 8 === 6) { this.note('solo', 57, t, 0.17, 0, -0.2, 0.6); this.note('solo', 58, t + 4 * beat, 0.17, 0, 0.2, 0.6); }
+      if (step === 0 && bar % 8 === 2) this.fragment(t, 1, 8, 'reed', 0.23, 0, 1); else if (step === 0 && bar % 8 === 6) { this.note('solo', 57, t, 0.17, 0, -0.2, 0.6); this.note('solo', 58, t + 4 * beat, 0.17, 0, 0.2, 0.6); }
       return;
     }
     if (st === 'boss2') {

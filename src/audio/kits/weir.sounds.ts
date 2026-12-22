@@ -36,9 +36,9 @@ export const WEIR_SOUNDS = {
   sluice: { len: 5.4, takes: 1, loud: -20, prio: 7, room: 0.5, make(b) { creak(b, 0, 1, 26, 128, 0.35, 0.8); thud(b, 1.05, 58, 0.3, 1); b.noise({ t: 0.7, a: 0.7, hold: 1.4, d: 2.8, type: 'lp', f0: 420, f1: 900, f2: 260, gain: 1.1, flutter: 0.4, rate: 8 }).noise({ t: 0.8, a: 0.8, hold: 1, d: 2.6, type: 'bp', f0: 1500, f1: 1100, q: 0.6, gain: 0.3, flutter: 0.5, rate: 14 }); b.scatter(2.6, 2.4, 22, (t) => { const f = 110 + b.rng.next() * 210; b.tone({ t, a: 0.02, d: 0.07, f0: f, f1: f * 1.9, glide: 1.3, gain: 0.35 }); }); } },
 
   // ---------------------------------------------------------------- the Drowned
-  hitWet: { len: 0.42, takes: 4, loud: -18, prio: 5, room: 0.12, make(b) { thud(b, 0, 88, 0.13, 1); slap(b, 0, 0.85); b.drive(1.3); drops(b, 0.05, 0.28, 7, 0.22, 450, 1200); } },
+  hitWet: { len: 0.42, takes: 4, loud: -17, prio: 5, room: 0.12, make(b) { thud(b, 0, 88, 0.13, 1); slap(b, 0, 0.85); b.drive(1.3); drops(b, 0.05, 0.28, 7, 0.22, 450, 1200); } },
   /** The coat gives back what was in it, and there is hardly anything left to fall. */
-  fallWet: { len: 1.7, takes: 4, loud: -20, prio: 5, room: 0.3, make(b) { b.throat({ a: 0.06, d: 0.6, f0: b.vary(112, 0.12), f1: 70, vowel: OH, vowel2: OO, buzz: 0.18, air: 0.8, rough: 0.35, roughRate: 21, gain: 0.8 }); thud(b, 0.3, 62, 0.2, 0.9); slap(b, 0.3, 0.6); pour(b, 0.28, 0.8, 0.6); drops(b, 0.4, 1.1, 24, 0.3, 280, 950); } },
+  fallWet: { len: 1.7, takes: 4, loud: -19, prio: 5, room: 0.3, make(b) { b.throat({ a: 0.06, d: 0.6, f0: b.vary(112, 0.12), f1: 70, vowel: OH, vowel2: OO, buzz: 0.18, air: 0.8, rough: 0.35, roughRate: 21, gain: 0.8 }); thud(b, 0.3, 62, 0.2, 0.9); slap(b, 0.3, 0.6); pour(b, 0.28, 0.8, 0.6); drops(b, 0.4, 1.1, 24, 0.3, 280, 950); } },
   /** It notices, through water. */
   noticeWet: { len: 1, takes: 4, gap: 0.18, loud: -29, prio: 3, room: 0.45, make(b) { b.throat({ a: 0.22, d: 0.55, f0: b.vary(108, 0.15), f1: b.vary(132, 0.12), vowel: MM, vowel2: OH, buzz: 0.22, air: 0.7, rough: 0.7, roughRate: 15, gain: 1 }); b.scatter(0.1, 0.6, 7, (t) => { const f = b.vary(210, 0.35); b.tone({ t, a: 0.015, d: 0.05, f0: f, f1: f * 2, glide: 1.2, gain: 0.4 }); }); } },
   /** Up out of the river: it swells, breaks, runs off him, and then he breathes in. On his feet at 0.85. */
@@ -46,7 +46,7 @@ export const WEIR_SOUNDS = {
   /** Or through a floor: a knock from below, and the boards. */
   riseBoards: { len: 1.5, takes: 2, gap: 0.07, loud: -21, prio: 7, room: 0.35, make(b) { for (const [t, g] of [[0, 0.6], [0.17, 1]] as const) { thud(b, t, 74, 0.13, g); b.modes({ t, f: [168, 402, 690], g: [1, 0.5, 0.25], d: 0.09, gain: 0.7 * g }); } creak(b, 0.24, 0.45, 16, 205, 0.4, 0.6); drops(b, 0.5, 0.9, 12, 0.25, 350, 1100); b.throat({ t: 0.42, a: 0.33, d: 0.3, f0: 118, f1: 158, vowel: OO, vowel2: AH, buzz: 0.1, air: 1, gain: 0.7 }); } },
   /** A sleeve full of river, swung (lands at 0.16). */
-  slapWet: { len: 0.45, takes: 4, loud: -26, prio: 3, room: 0.15, make(b) { b.noise({ a: 0.13, d: 0.22, type: 'bp', f0: 240, f1: 620, f2: 300, q: 1.3, gain: 1 }).noise({ t: 0.06, a: 0.08, d: 0.2, type: 'hp', f0: 2300, gain: 0.12, flutter: 0.7, rate: 30 }); b.throat({ a: 0.05, d: 0.2, f0: b.vary(116, 0.12), f1: 92, vowel: OH, vowel2: OO, buzz: 0.2, air: 0.7, gain: 0.45 }); } },
+  slapWet: { len: 0.45, takes: 4, loud: -24.5, prio: 3, room: 0.15, make(b) { b.noise({ a: 0.13, d: 0.22, type: 'bp', f0: 240, f1: 620, f2: 300, q: 1.3, gain: 1 }).noise({ t: 0.06, a: 0.08, d: 0.2, type: 'hp', f0: 2300, gain: 0.12, flutter: 0.7, rate: 30 }); b.throat({ a: 0.05, d: 0.2, f0: b.vary(116, 0.12), f1: 92, vowel: OH, vowel2: OO, buzz: 0.2, air: 0.7, gain: 0.45 }); } },
   /** Both arms open, and a breath that cannot get past the water (shut at 0.5). Not loud: low, and unlike the slap. */
   armsOpen: { len: 0.8, takes: 3, gap: 0.12, loud: -20, prio: 7, room: 0.25, make(b) { b.throat({ a: 0.4, hold: 0.06, d: 0.24, f0: b.vary(98, 0.08), f1: 176, vowel: OO, vowel2: AH, buzz: 0.5, air: 0.8, rough: 0.6, roughRate: 17, gain: 1 }); b.noise({ t: 0.1, a: 0.32, d: 0.2, type: 'bp', f0: 320, f1: 900, q: 1.2, gain: 0.7, flutter: 0.5, rate: 26 }); } },
   /** Shut. */
@@ -71,7 +71,7 @@ export const WEIR_SOUNDS = {
   netOff: { len: 0.7, takes: 2, loud: -21, prio: 7, room: 0.25, make(b) { b.noise({ a: 0.07, d: 0.34, type: 'bp', f0: 500, f1: 1500, f2: 800, q: 0.7, gain: 1, flutter: 0.55, rate: 44 }); b.scatter(0.12, 0.4, 5, (t) => b.modes({ t, f: [b.vary(1180, 0.12), 2160], d: 0.08, gain: 0.2 })); drops(b, 0.1, 0.4, 7, 0.2, 400, 1200); } },
 
   // ---------------------------------------------------------------- the Lockman
-  hitOil: { len: 0.45, takes: 4, loud: -18, prio: 6, room: 0.15, make(b) { thud(b, 0, 68, 0.17, 1.1); b.noise({ a: 0.002, d: 0.08, type: 'bp', f0: 1000, f1: 460, q: 0.7, gain: 1 }); oilskin(b, 0.02, 0.2, 0.35); b.drive(1.4); } },
+  hitOil: { len: 0.45, takes: 4, loud: -17, prio: 6, room: 0.15, make(b) { thud(b, 0, 68, 0.17, 1.1); b.noise({ a: 0.002, d: 0.08, type: 'bp', f0: 1000, f1: 460, q: 0.7, gain: 1 }); oilskin(b, 0.02, 0.2, 0.35); b.drive(1.4); } },
   /** He turns round: the coat, a chain he forgot he was wearing, and a voice from a long way down. */
   noticeLock: { len: 1.9, takes: 2, loud: -20, prio: 6, room: 0.5, make(b) { b.throat({ a: 0.3, hold: 0.35, d: 0.9, f0: 62, f1: 54, vowel: OO, vowel2: MM, buzz: 0.75, air: 0.4, rough: 0.3, roughRate: 13, gain: 1 }); oilskin(b, 0, 0.7, 0.4); b.links(0.2, 1, 9, 0.12, 0.42); } },
   fallLock: { len: 2.7, takes: 2, loud: -15, prio: 7, room: 0.45, make(b) { b.throat({ a: 0.1, d: 1, f0: 70, f1: 42, vowel: OH, vowel2: OO, buzz: 0.5, air: 0.6, gain: 1 }); for (const [t, g] of [[0.55, 1], [0.8, 0.45]] as const) { thud(b, t, 44, 0.42, 1.5 * g); slap(b, t, 0.9 * g); } b.modes({ t: 0.92, f: [196, 470, 820], g: [1, 0.5, 0.25], d: 0.18, gain: 0.6 }); iron(b, 1.02, 610, 0.5, 0.25); b.links(0.6, 0.9, 12, 0.16, 0.42); pour(b, 0.6, 1.4, 0.5); b.drive(1.3); } },
@@ -86,7 +86,7 @@ export const WEIR_SOUNDS = {
   hookDown: { len: 0.9, takes: 2, loud: -16, prio: 7, room: 0.3, make(b) { thud(b, 0, 54, 0.32, 1.3); slap(b, 0, 0.9); b.modes({ f: [182, 430, 760], g: [1, 0.5, 0.2], d: 0.14, gain: 0.6 }); iron(b, 0.02, 520, 0.25, 0.2); drops(b, 0.1, 0.6, 10, 0.25, 300, 900); b.drive(1.4); } },
 
   // ---------------------------------------------------------------- Hester
-  hitHester: { len: 0.45, takes: 4, loud: -18, prio: 6, room: 0.15, make(b) { thud(b, 0, 72, 0.16, 1.1); b.noise({ a: 0.002, d: 0.11, type: 'bp', f0: 900, f1: 400, q: 0.7, gain: 1 }); slap(b, 0.005, 0.4); b.drive(1.4); } },
+  hitHester: { len: 0.45, takes: 4, loud: -17, prio: 6, room: 0.15, make(b) { thud(b, 0, 72, 0.16, 1.1); b.noise({ a: 0.002, d: 0.11, type: 'bp', f0: 900, f1: 400, q: 0.7, gain: 1 }); slap(b, 0.005, 0.4); b.drive(1.4); } },
   footHester: { len: 0.5, takes: 3, loud: -25, prio: 4, room: 0.35, make(b) { thud(b, 0, 64, 0.13, 0.9); b.noise({ a: 0.006, d: 0.15, type: 'bp', f0: 620, f1: 1050, f2: 520, q: 0.7, gain: 0.8 }); drops(b, 0.08, 0.35, 5, 0.25, 280, 750); } },
   /** The key: a yard of iron that remembers being a bar. Swung low (at 0.75). */
   keySwing: { len: 1.2, takes: 2, gap: 0.2, loud: -15, prio: 8, room: 0.35, make(b) { b.throat({ a: 0.5, d: 0.28, f0: 156, f1: 214, vowel: OO, vowel2: AH, buzz: 0.4, air: 0.7, gain: 0.6 }); b.noise({ t: 0.18, a: 0.55, d: 0.42, type: 'lp', f0: 200, f1: 880, f2: 260, q: 1.2, gain: 1.4 }).noise({ t: 0.3, a: 0.42, d: 0.34, type: 'bp', f0: 1200, f1: 1900, f2: 900, q: 1.2, gain: 0.35 }); b.tone({ t: 0.25, a: 0.45, d: 0.4, f0: 294, f1: 311, gain: 0.1 }); } },
@@ -99,7 +99,7 @@ export const WEIR_SOUNDS = {
   /** The river, let in at the far side: a long swell that has weight before it has edges. The first of it arrives at 1.35. */
   waveCome: { len: 3.4, takes: 1, gap: 2.4, loud: -15, prio: 9, room: 0.4, make(b) { b.noise({ a: 1.25, hold: 1.1, d: 0.9, type: 'lp', f0: 180, f1: 760, f2: 420, q: 0.8, gain: 1.3, flutter: 0.3, rate: 5 }).noise({ t: 0.4, a: 1, hold: 1, d: 0.8, type: 'bp', f0: 700, f1: 1700, f2: 1000, q: 0.6, gain: 0.35, flutter: 0.5, rate: 13 }).tone({ a: 1.1, hold: 0.3, d: 1.4, f0: 49, f1: 73, glide: 1.4, shape: 'tri', gain: 0.5 }); } },
   /** One row of it going by. */
-  waveRow: { len: 1.3, takes: 4, gap: 0.05, loud: -18, prio: 7, room: 0.4, make(b) { thud(b, 0, 70, 0.17, 0.7); b.noise({ a: 0.03, d: 0.4, type: 'lp', f0: 800, f1: 1100, f2: 300, gain: 1.1 }); pour(b, 0.04, 0.8, 0.6); drops(b, 0.15, 0.9, 12, 0.22, 280, 900); } },
+  waveRow: { len: 1.3, takes: 4, gap: 0.05, loud: -17, prio: 7, room: 0.4, make(b) { thud(b, 0, 70, 0.17, 0.7); b.noise({ a: 0.03, d: 0.4, type: 'lp', f0: 800, f1: 1100, f2: 300, gain: 1.1 }); pour(b, 0.04, 0.8, 0.6); drops(b, 0.15, 0.9, 12, 0.22, 280, 900); } },
   /** A paddle coming down out of the dark: the axle first, then all of it (at 1.0). */
   paddleCome: { len: 1.15, takes: 3, gap: 0.3, loud: -16, prio: 9, room: 0.35, make(b) { creak(b, 0, 0.85, 26, b.vary(108, 0.04), 0.7, 0.9); b.noise({ t: 0.25, a: 0.7, d: 0.16, type: 'bp', f0: 170, f1: 480, f2: 900, q: 1.1, gain: 1.2 }); b.tone({ a: 0.85, hold: 0.1, d: 0.08, f0: 73, f1: 147, glide: 1.6, shape: 'tri', gain: 0.45 }); } },
   paddleDown: { len: 1.6, takes: 3, gap: 0.05, loud: -14, prio: 8, room: 0.45, make(b) { b.tone({ a: 0.001, d: 0.45, f0: 118, f1: 41, glide: 0.25, gain: 1.4 }); b.modes({ f: [132, 306, 545, 870], g: [1, 0.6, 0.35, 0.15], d: 0.22, gain: 0.8 }); slap(b, 0, 1); pour(b, 0.06, 1, 0.8); b.drive(1.5); } },
