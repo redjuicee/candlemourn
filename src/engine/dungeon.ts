@@ -39,6 +39,7 @@ const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wal
 const ONE = [0, 0, 0, 1] as const, FIRE = [0, 0, 0.02, 1, 0.13, 0.08, 0.05, 0.58, -0.12, 0.09, 0.04, 0.74, 0.04, 0.2, 0.1, 0.42] as const, PAIR = [0, 0, 0, 1, 0.07, 0.05, 0.02, 0.62, -0.08, 0.04, 0.02, 0.55] as const;
 const TONGUES: Record<string, readonly number[]> = { brazier: FIRE, great_candle: PAIR, vigil_lamp: PAIR, hearth: FIRE };
 /** The warm light that falls out of an open door, and how fast the door opens. */
+const LATE = -0.78; // it waits 0.7 s, for the lamp to have its moment and for the line of light in fx/house.ts
 const DOOR_LIGHT = [15, 7.4, 2.7] as const;
 
 export class Dungeon implements Presenter {
@@ -173,7 +174,7 @@ export class Dungeon implements Presenter {
         }
       }
       if (b.name === 'gate') { const gate = nearest(d.gates, x, z, 3); if (gate >= 0) this.gateSlots.push({ batch: b, slot: k, gate, y }); }
-      if (b.name === 'door_light' && d.home) { const lamp = nearest(d.home.doors, x, z, 0.5); if (lamp >= 0) { b.shown[k] = 0; b.burns[k * 2] = 0; this.homeDoors.push({ batch: b, slot: k, lamp, light: -1, open: 0 }); } }
+      if (b.name === 'door_light' && d.home) { const lamp = nearest(d.home.doors, x, z, 0.5); if (lamp >= 0) { b.shown[k] = 0; b.burns[k * 2] = 0; this.homeDoors.push({ batch: b, slot: k, lamp, light: -1, open: LATE }); } }
       if (b.name === 'chest' || b.name === 'chest_open') { const chest = nearest(d.chests, x, z, 1.5); if (chest >= 0) this.chestSlots.push({ batch: b, slot: k, chest, open: b.name === 'chest_open' }); }
     }
     // Drawn in this order (see Pipeline.render): the floor last, because walls and bodies hide so much of it.
@@ -258,10 +259,10 @@ export class Dungeon implements Presenter {
       if (lost) { sack.x[0] = sack.matrices[12] = lost.x; sack.z[0] = sack.matrices[14] = lost.z; }
     }
     for (let i = 0; i < this.homeDoors.length; i++) {
-      const q = this.homeDoors[i]!, want = level.lamps[q.lamp]!.lit ? 1 : 0;
+      const q = this.homeDoors[i]!, want = level.lamps[q.lamp]!.lit ? 1 : LATE;
       if (q.open === want) continue;
-      q.open += Math.min(1, dt / 0.9) * (want - q.open > 0 ? 1 : -1); q.open = Math.max(0, Math.min(1, q.open));
-      const k = q.open * q.open * (3 - 2 * q.open);
+      q.open += Math.min(1, dt / 0.9) * (want - q.open > 0 ? 1 : -1); q.open = Math.max(LATE, Math.min(1, q.open));
+      const o = Math.max(0, q.open), k = o * o * (3 - 2 * o);
       q.batch.shown[q.slot] = q.open > 0 ? 1 : 0; q.batch.burns[q.slot * 2] = k * 0.6;
       if (q.light >= 0) v.lights.level[q.light] = k;
       this.dirty = true;
