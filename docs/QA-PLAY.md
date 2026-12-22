@@ -2,7 +2,7 @@
 
 Plays each build as a player would and writes down what breaks, looks wrong or feels bad. Balance belongs to `test/bot`, code reading to `docs/REVIEW.md`, the owner's brief to `docs/QA-BRIEF.md`.
 
-**Status, 22 December 2026:** three passes. Pass 3 on `f692d68`, in Chrome on a desktop faster than the target laptop, this time with the tab in front: one whole night at seed 1207 on high from the title to the ledger, a short one at seed 5 on low and on WebGL 2, three small windows, and both speed tests at the screen's own pace. No crash and no error. Eleven of the fourteen open findings are settled. What hurts players most now is on the screen itself: in a fight it is hard to see how much health is left (22).
+**Status, 22 December 2026:** three passes. Pass 3 on `f692d68`, in Chrome on a desktop faster than the target laptop, this time with the tab in front: one whole night at seed 1207 on high from the title to the ledger, a short one at seed 5 on low and on WebGL 2, three small windows, and both speed tests at the screen's own pace. No crash and no error. Twelve of the fourteen open findings are settled. What hurts players most now is on the screen itself: in a fight it is hard to see how much health is left (22).
 
 **How it was played.** The player was a script (`test/qa/live.js`) using real mouse and key events. It is a clumsy player: its deaths say little about balance, which is `test/bot`'s. It brought Osmer down to a tenth of his health without help and then fell, so for the ending his health was lowered. Sound was off. So these passes judge pictures, rules and the order of events, not sound or how the controls feel in the hand.
 
