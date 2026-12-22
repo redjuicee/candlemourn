@@ -5,11 +5,11 @@ import type { Fact } from './index.ts';
 
 const f = HUD_WORDS.facts;
 /** Words that only she needs. */
-const W = { bee: 'a bee', harder: 'harder', slower: 'slower', lies: 'lies', most: 'at most', moves: 'moves on, up to', times: 'times', over: 'over', stay: 'bees stay' };
+const W = { harder: 'harder', slower: 'slower', lies: 'lies', most: 'at most', moves: 'moves on, up to', times: 'times', over: 'over', stay: 'bees stay' };
 
 /** The Teller's figures by place on the bar. */
 export const teller: readonly Fact[] = [
-  (g, hit) => { const more = hasEffect(g.ps, EffectBit.moreBees) ? 1 : 0; return [`${hit(TELL.damage[0]!)}, ${hit(TELL.damage[1]!)}, ${hit(TELL.damage[2]!)} ${W.bee}`, `${TELL.bees[0]! + more}, ${TELL.bees[1]! + more}, ${TELL.bees[2]! + more}`, `+${TELL.flame[0]} ${f.flame}`]; },
+  (g, hit) => { const more = hasEffect(g.ps, EffectBit.moreBees) ? 1 : 0; const bees = (i: 0 | 1 | 2) => { const n = TELL.bees[i]! + more, d = hit(TELL.damage[i]!); return n > 1 ? `${n} x ${d}` : d; }; return [`${bees(0)}, ${bees(1)}, ${bees(2)} ${f.damage}`, `+${TELL.flame[0]} ${f.flame}`]; },
   () => [`${Math.round((SMOKE.harder - 1) * 100)}% ${W.harder}, ${SMOKE.marks} s`, `${Math.round((1 - SMOKE.slow) * 100)}% ${W.slower}`],
   (_g, hit) => [`${hit(SKEP.damage / SKEP.every, true)} ${f.second}`, `${f.stands} ${SKEP.life} s`, `${SKEP.most} ${W.most}`],
   (_g, hit) => [`${hit(HONEY.damage)} ${f.damage}`, `${Math.round((1 - HONEY.slow) * 100)}% ${W.slower}`, `${W.lies} ${HONEY.life} s`],

@@ -22,7 +22,7 @@ export const D = {
   /** How far a lamp is lit. t: 0..1. */ Progress: 11,
   /** Light gone out of the floor for a moment. */ Dark: 12,
   /** Where the Mourner stands: a soft pool with a thin broken rim. */ Hearth: 13,
-  /** Her health, as an arc round her feet that burns down from the far side towards the camera (dir). t: health 0..1, fill: what it was a moment ago. */ Life: 14,
+  /** Her health, as an arc round her feet that burns down from the far side towards the camera (dir). t: health 0..1, fill: what it was a moment ago, len: how low it is, which makes it thicker. */ Life: 14,
 } as const;
 export type D = (typeof D)[keyof typeof D];
 
@@ -44,13 +44,13 @@ export class Decals {
   private n = 0;
   get count() { return this.n; }
 
-  constructor(lights: LightGrid, noise: DataTexture, cap = 224, like: Decals | null = null) {
+  constructor(lights: LightGrid, noise: DataTexture, hero: N, cap = 224, like: Decals | null = null) {
     this.cap = cap; this.now = like ? like.now : uniform(0) as N;
     const quad = new BufferGeometry();
     quad.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3));
     quad.setIndex([0, 1, 2, 0, 2, 3]);
     this.inst = new Instances(quad, cap, NAMES);
-    this.mesh = new Mesh(this.inst.geometry, like ? like.mesh.material : this.material(lights, noise));
+    this.mesh = new Mesh(this.inst.geometry, like ? like.mesh.material : this.material(lights, noise, hero));
     this.mesh.name = like ? 'fx warnings' : 'fx floor'; this.mesh.frustumCulled = false; this.mesh.renderOrder = like ? 24 : 10; this.mesh.matrixAutoUpdate = false;
   }
 
@@ -85,7 +85,7 @@ export class Decals {
     this.mesh.visible = warm || this.n > 0;
   }
 
-  private material(lights: LightGrid, noiseTex: DataTexture) {
+  private material(lights: LightGrid, noiseTex: DataTexture, hero: N) {
     const m = new MeshBasicNodeMaterial();
     m.name = 'fx floor';
     premultiplied(m);
@@ -118,7 +118,7 @@ export class Decals {
       const life: N = floor(v1.w.add(0.5)).equal(D.Life).toVar();
       const ground: N = ramp(0.62, 0.4, rise).mul(ramp(-0.9, -0.5, rise)).mul(select(known, ramp(0.45, 0.65, level), float(1))).toVar();
       // Her health shows, dimly, through whoever stands on it, but never on herself.
-      const over: N = select(life.and(scene.lessThan(vWorld.w)), notHero().mul(0.38), float(0)).toVar();
+      const over: N = select(life.and(scene.lessThan(vWorld.w)), notHero().mul(v1.z.mul(0.3).add(0.5)), float(0)).toVar();
       hit.assign(select(over.greaterThan(ground), vWorld.xyz, hit));
       ground.assign(max(ground, over));
       Discard(ground.lessThan(0.01));
@@ -235,15 +235,21 @@ export class Decals {
       }).ElseIf(kind.greaterThan(13.5), () => { // Life
         const share: N = lz.div(max(abs(lx).add(abs(lz)), 1e-4)).oneMinus().mul(0.5).toVar(), away: N = abs(dist.sub(R.mul(0.92))).toVar();
         const lit: N = ramp(t.add(0.004), t.sub(0.004), share).toVar(), was: N = ramp(v3.z.add(0.004), v3.z.sub(0.004), share).mul(lit.oneMinus()).toVar();
-        const line: N = ramp(0.034, 0.014, away).toVar(), hair: N = ramp(0.016, 0.004, away), bead: N = ramp(t.sub(0.045), t, share).mul(lit).mul(step(t, 0.995));
-        rgb.assign(base.mul(line.mul(lit).mul(bead.mul(1.1).add(0.85)).add(ramp(0.16, 0, away).mul(lit).mul(0.1)).add(hair.mul(lit.oneMinus()).mul(0.1))).add(vec3(1.9, 0.16, 0.04).mul(line).mul(was).mul(v2.w)));
-        a.assign(ramp(0.085, 0.03, away).mul(lit.mul(0.25).add(0.55)).mul(cover));
+        const line: N = ramp(v1.z.mul(0.026).add(0.036), v1.z.mul(0.026).add(0.018), away).toVar(), hair: N = ramp(0.018, 0.006, away), bead: N = ramp(t.sub(0.045), t, share).mul(lit).mul(step(t, 0.995));
+        rgb.assign(base.mul(line.mul(lit).mul(bead.mul(1.1).add(0.85)).add(ramp(0.16, 0, away).mul(lit).mul(0.1)).add(hair.mul(lit.oneMinus()).mul(0.2)).add(line.mul(was).mul(0.38))));
+        a.assign(ramp(v1.z.mul(0.03).add(0.12), v1.z.mul(0.03).add(0.05), away).mul(lit.mul(0.2).add(0.72)).mul(cover)); // a dark bed, so that it stands out on fire as well as on stone
+        // The same arc round anybody else (whoever the Bidder has knocked) stays well behind the hero's own.
+        const from: N = v0.xz.sub(hero.xz), mine: N = select(dot(from, from).lessThan(0.3), float(1), float(0.36));
+        rgb.mulAssign(mine); a.mulAssign(mine);
       }).Else(() => { // Hearth
         const off_: N = dist.sub(R.mul(0.74)).add(n.x.sub(0.5).mul(0.12)).toVar(), line: N = ramp(0.05, 0.008, abs(off_)).mul(ramp(0.3, 0.75, n.y).mul(0.75).add(0.25)).mul(0.62);
         const pool: N = saturate(rn.mul(1.2).oneMinus());
         rgb.assign(base.mul(line.add(pool.mul(0.2)).add(ramp(0.4, 0, abs(off_)).mul(0.1))));
         a.assign(ramp(1, 0.7, rn).mul(cover));
       });
+      // Fire and wax underfoot burn low round whoever is played. Warnings and her own ring never do.
+      const under: N = hit.xz.sub(hero.xz), quiet: N = kind.lessThan(0.5).or(kind.greaterThan(4.5).and(kind.lessThan(7.5))).or(kind.greaterThan(8.5).and(kind.lessThan(10.5)));
+      rgb.mulAssign(select(quiet, ramp(0.55, 1.6, sqrt(max(dot(under, under), 1e-6))).oneMinus().mul(hero.w).mul(0.78).oneMinus(), float(1)));
       return vec4(max(rgb, vec3(0)), saturate(a)).mul(ground);
     })();
     return m;

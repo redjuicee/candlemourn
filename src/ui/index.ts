@@ -16,16 +16,16 @@ import { OPENS_AT, placeOnBar } from '../game/data/skills.ts';
 import { Bar, ModelId, NpcId, Rarity, Side, SkillId, UiSound } from '../game/ids.ts';
 import { HOUSE_UI, UI } from '../game/text.ts';
 import { loadPictures } from './atlas.ts';
-import { measure } from './dom.ts';
+import { Flag, h, measure } from './dom.ts';
 import { BossBar, Hud } from './hud.ts';
 import { MapView } from './map.ts';
 import { Menu } from './menu.ts';
 import { Pages } from './pages/index.ts';
 import { Death, Ending, Naming, Title } from './scenes.ts';
-import { changeSetting, onSetting, settings } from './settings.ts';
+import { changeSetting, onSetting, settings, silentPage } from './settings.ts';
 import { shell } from './shell.ts';
 import { Who } from './who.ts';
-import { NOT_KEPT, SOUND_OFF, SOUND_ON } from './say.ts';
+import { NOT_KEPT, NOT_KEPT_MARK, SOUND_NONE, SOUND_OFF, SOUND_ON } from './say.ts';
 import { Hints, Learning, NameFeed, Notices, Rank, Speech, memoryNotice, opening, placeNotice } from './words.ts';
 import { WorldLayer } from './world.ts';
 
@@ -41,7 +41,7 @@ class Interface implements Presenter {
   hud!: Hud; map!: MapView; boss!: BossBar; world!: WorldLayer; notices!: Notices; names!: NameFeed; speech!: Speech; hints!: Hints; panel!: Pages; menu!: Menu;
   who!: Who; death!: Death; naming!: Naming; ending!: Ending;
   private readonly learning = new Learning();
-  private place = ''; private began = false; private made = false; private chrism = -1; private root!: HTMLElement;
+  private place = ''; private began = false; private made = false; private chrism = -1; private root!: HTMLElement; private unkept!: Flag;
 
   /** The pictures are loaded and decoded here, so call it behind the loading bar and wait for it. */
   init(_v: View, g: Game): void | Promise<void> {
@@ -64,6 +64,7 @@ class Interface implements Presenter {
     this.names = new NameFeed(root); this.notices = new Notices(root); this.hints = new Hints(root); this.panel = new Pages(root);
     this.death = new Death(root, get); this.naming = new Naming(root, get); this.ending = new Ending(root, get, () => this.death.times);
     this.who = new Who(root); this.menu = new Menu(root); this.map.prepare(g); this.already(g);
+    const lost = h('p', 'notkept', NOT_KEPT_MARK); root.append(lost); this.unkept = new Flag(lost, 'on');
     // The abbey beside the page: a click on it puts the page away.
     document.getElementById('view')?.addEventListener('mousedown', () => { if (shell.reading) this.panel.toggle(this.g, false); });
     let wait = 0;
@@ -85,7 +86,7 @@ class Interface implements Presenter {
     if (this.menu.key(e)) return;
     if ((e.code === 'KeyI' || e.code === 'Tab' || e.code === 'KeyC') && !e.repeat) { e.preventDefault(); this.panel.toggle(this.g); if (this.panel.open) this.hints.done('panel'); return; }
     if (this.map.key(e)) return;
-    if (e.code === 'KeyN' && !e.repeat) { changeSetting('muted', !settings.muted); this.notices.say('', settings.muted ? SOUND_OFF : SOUND_ON, 'aside'); return; }
+    if (e.code === 'KeyN' && !e.repeat) { changeSetting('muted', !settings.muted); this.notices.say('', silentPage ? SOUND_NONE : settings.muted ? SOUND_OFF : SOUND_ON, 'aside'); return; }
     if (e.code === 'KeyG' && !e.repeat) { changeSetting('lootNames', !settings.lootNames); return; }
     if (e.code === 'Tab') { e.preventDefault(); return; }
     this.panel.key(e);
@@ -130,16 +131,16 @@ class Interface implements Presenter {
     shell.paused = this.menu.open || this.who.open || (shell.reading && this.panel.stirred <= 0); if (this.panel.stirred > 0) this.panel.stirred -= dt;
 
     if (!scene) {
-      if (this.menu.open !== this.held) { this.held = this.menu.open; this.notices.hold(this.held); this.speech.hold(this.held); }
+      const held = this.menu.open || shell.reading; if (held !== this.held) { this.held = held; this.root.classList.toggle('reading', shell.reading); this.notices.hold(this.held); this.speech.hold(this.held); }
       if (!this.held) {
         // One voice at a time: Osmer, then what a lamp gives back, then titles, then hints, then the walls.
-        this.speech.frame(dt); this.notices.frame(dt, this.speech.up); this.hints.frame(g, dt, this.speech.up || this.notices.rank >= Rank.Title);
+        this.speech.frame(dt); this.notices.frame(dt, this.speech.up); if (out) this.hints.still(); else this.hints.frame(g, dt, this.speech.up || this.notices.rank >= Rank.Title);
         if (this.busy > 0) this.busy -= dt;
       }
       this.world.hint = this.hints.up; this.world.title = this.notices.rank !== Rank.None; this.world.hush = this.speech.up || this.notices.rank !== Rank.None || this.hints.up || this.busy > 0;
       this.world.frame(v, g, dt); this.hud.frame(g, dt); this.map.frame(g, dt);
       if ((this.lampClock -= dt) <= 0) { this.lampClock = 0.5; this.nearLamp(g); this.atHome(g); }
-      const why = g.home.saveFailed; if (why !== this.kept && this.began && g.time > 12 && this.notices.rank === Rank.None) { this.kept = why; this.notices.say('', NOT_KEPT[why]!, 'aside'); }
+      const why = g.home.saveFailed; this.unkept.set(why !== 0 && this.began); if (why !== this.kept && this.began && g.time > 12 && this.notices.rank === Rank.None) { this.kept = why; this.notices.say('', NOT_KEPT[why]!, 'aside'); }
       this.names.frame(g, dt); this.learning.frame(g, this.notices); this.panel.frame(g);
     }
     this.boss.frame(g, dt); this.death.frame(dt); this.naming.frame(dt); this.ending.frame(dt);

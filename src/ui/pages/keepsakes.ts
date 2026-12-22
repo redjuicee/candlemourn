@@ -43,7 +43,7 @@ export class KeepsakesPage extends Page {
     const { ps } = this.g;
     if (ps.cls !== this.cls) this.figure(ps.cls);
     this.money();
-    for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s] ?? null; this.worn[s]!.set(it); this.parts[s]!.classList.toggle('bare', !it); }
+    for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s] ?? null; this.worn[s]!.set(it, { cls: ps.cls }); this.parts[s]!.classList.toggle('bare', !it); }
     this.bag.cells.forEach((c, i) => { const it = ps.bag[i] ?? null; c.set(it, it ? { other: !fits(it, ps.cls), verdict: Math.max(0, verdict(it, ps.equipped, ps.cls)) } : {}); });
     this.count.textContent = outOf(ps.bag.length, ps.bagMax);
     this.level.textContent = `${UI.level} ${ps.level}`;

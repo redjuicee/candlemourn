@@ -152,6 +152,8 @@ export function opening(n: Notices, night: number, cls: number) { for (const l o
 // ------------------------------------------------------------------------------------------- Hints
 
 const HINT_KEY = 'candlemourn.hints.2', TIMES_KEY = 'candlemourn.hints.times';
+/** Nobody reads anything in the speed test or in a picture, so nothing is learned there. */
+const PLAYED = !/[?&](bench|still)\b/.test(location.search);
 /** These only explain something: they are learned by being read. */
 const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'lowFlame', 'hounds', 'arenaLamps', 'name', 'door', 'doorUse', 'house', 'pennies', 'fullBag', 'strengthen', 'cupboard', 'bundle', 'bundleOnce', 'loose', 'coats']);
 /** Seconds after the last time something called for it that a hint is still about now. Anything later would be wrong. */
@@ -186,6 +188,8 @@ export class Hints {
     if (!this.known[id]) { this.known[id] = true; this.dirty = true; }
     if (this.now === id && this.age > 1) this.drop();
   }
+  /** While another page covers everything: the one that is up goes unread, and nothing that waits grows old. */
+  still() { if (this.now) { this.on.set(false); this.now = ''; this.rest = 1.2; } }
   forget() { for (const id of HINT_IDS) { this.known[id] = false; this.wanted[id] = false; this.times[id] = 0; } this.dirty = true; this.now = ''; this.on.set(false); this.walked = 0; }
   private drop() { this.on.set(false); this.now = ''; this.rest = 1.2; }
   private hide = 0; private finished = 0;
@@ -205,7 +209,7 @@ export class Hints {
     if (lv.bossPhase === 2) for (let i = 0; i < lv.arenaLamps.length; i++) if (!lv.arenaLamps[i]!.lit) { this.want('arenaLamps'); break; }
     for (let i = 0; i < HINT_IDS.length; i++) { const id = HINT_IDS[i]!; if (this.wanted[id] && ((this.fresh[id] -= dt) <= 0 || (him && !WITH_HIM.has(id)))) this.wanted[id] = false; }
     if ((g.input.held & (Button.Stand | Button.Move)) === (Button.Stand | Button.Move)) this.done('stand');
-    if (this.dirty && (this.hide -= dt) <= 0) { this.dirty = false; this.hide = 2; store(HINT_KEY, this.known); store(TIMES_KEY, this.times); }
+    if (this.dirty && (this.hide -= dt) <= 0) { this.dirty = false; this.hide = 2; if (PLAYED) { store(HINT_KEY, this.known); store(TIMES_KEY, this.times); } }
     const now = this.now;
     if (now && (hush || (him && !WITH_HIM.has(now)))) { this.drop(); this.rest = 0.5; return; }
     if (now) {

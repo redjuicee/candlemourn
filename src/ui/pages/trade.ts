@@ -59,7 +59,7 @@ export class TradePage extends Page {
     this.noBack.hidden = home.soldBack.length > 0; this.back.el.hidden = !this.noBack.hidden;
     this.count.textContent = `${ps.bag.length} / ${ps.bagMax}`;
     let sum = 0, n = 0, others = false; for (const it of ps.bag) if (it.rarity === 0) { sum += sellPrice(it); n++; if (!fits(it, ps.cls)) others = true; }
-    this.plain.disabled = !n; this.plainText.textContent = !n ? HOUSE_UI.sellPlainNone : this.surePlain ? withNumber(others ? HOUSE_UI.sellPlainOthers : HOUSE_UI.sellPlainSure, n) : HOUSE_UI.sellPlain; this.plain.classList.toggle('sure', !!n && !!this.surePlain); this.plainPrice.replaceChildren(...(n ? [price(sum)] : []));
+    this.plain.disabled = !n; this.plainText.textContent = !n ? HOUSE_UI.sellPlainNone : this.surePlain ? withNumber(n > this.back.cells.length ? HOUSE_UI.sellPlainMany : others ? HOUSE_UI.sellPlainOthers : HOUSE_UI.sellPlainSure, n) : HOUSE_UI.sellPlain; this.plain.classList.toggle('sure', !!n && !!this.surePlain); this.plainPrice.replaceChildren(...(n ? [price(sum)] : []));
   }
   private buying(cost: number, go: () => void, m: NpcMoment) {
     const { ps } = this.g;

@@ -22,6 +22,9 @@ export class FxLights {
   private readonly slot = new Int32Array(CAP).fill(-1);
   private readonly sx = new Float32Array(CAP); private readonly sz = new Float32Array(CAP); private readonly sr = new Float32Array(CAP);
 
+  /** Where the hero stands, and how much lights close by hold back (0..1), so that a fight does not turn everybody in it the same orange. */
+  readonly hero = new Float32Array(3);
+
   private pick(key: number) {
     let free = -1, weakest = -1, low = Infinity;
     for (let i = 0; i < CAP; i++) {
@@ -34,7 +37,8 @@ export class FxLights {
   /** What a light is given: place, gain, radius, seconds. See `Particles.spawn` for why it goes through here. */
   private readonly q = new Float32Array(6);
   private set(i: number, c: Rgb) {
-    const q = this.q, gain = q[3]!;
+    const q = this.q, h = this.hero, dx = q[0]! - h[0]!, dz = q[2]! - h[1]!, d2 = dx * dx + dz * dz;
+    const gain = q[3]! * (d2 < 4 ? 1 - 0.55 * h[2]! * (1 - d2 * 0.25) : 1);
     this.x[i] = q[0]!; this.y[i] = q[1]!; this.z[i] = q[2]!; this.r[i] = c[0] * gain; this.g[i] = c[1] * gain; this.b[i] = c[2] * gain; this.radius[i] = q[4]!;
   }
 

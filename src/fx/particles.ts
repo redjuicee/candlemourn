@@ -1,4 +1,4 @@
-import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, Vector3, type DataTexture } from 'three/webgpu';
+import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, Vector3, Vector4, type DataTexture } from 'three/webgpu';
 import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, fract, max, min, mix, saturate, select, sin, sqrt, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
 import { ramp } from './ramp.ts';
 import type { LightGrid } from '../engine/lights.ts';
@@ -60,6 +60,8 @@ export class Particles {
   readonly player: { value: Vector3 } = uniform(new Vector3()) as N;
   readonly boss: { value: Vector3 } = uniform(new Vector3()) as N;
   readonly now: { value: number } = uniform(0) as N;
+  /** The middle of whoever is played, and how much everything that flies keeps clear of them (0..1): fire and sparks thin out in front of the body. */
+  readonly hero: { value: Vector4 } = uniform(new Vector4()) as N;
   /** Share of filler particles to spawn, from the quality tier. */
   share = 1;
   private readonly inst: Instances;
@@ -186,7 +188,7 @@ export class Particles {
     m.name = 'fx particles';
     premultiplied(m);
     const vUv: N = varyingProperty('vec4', 'fxUv'), vCol: N = varyingProperty('vec4', 'fxCol'), vInfo: N = varyingProperty('vec4', 'fxInfo'), vDepth: N = varyingProperty('vec2', 'fxDepth');
-    const now: N = this.now, player: N = this.player, boss: N = this.boss;
+    const now: N = this.now, player: N = this.player, boss: N = this.boss, hero: N = this.hero;
 
     m.vertexNode = Fn(() => {
       const a0: N = attribute('p0', 'vec4'), a1: N = attribute('p1', 'vec4'), a2: N = attribute('p2', 'vec4'), a3: N = attribute('p3', 'vec4'), a4: N = attribute('p4', 'vec4'), a5: N = attribute('p5', 'vec4');
@@ -218,6 +220,7 @@ export class Particles {
           pos.y.assign(max(pos.y, 0.03));
         });
         const view: N = cameraViewMatrix.mul(vec4(pos, 1)).xyz.toVar();
+        const beside: N = view.xy.sub(cameraViewMatrix.mul(vec4(hero.xyz, 1)).xy).mul(vec2(1, 0.74)).toVar();
         const eased: N = t.oneMinus().mul(t.oneMinus()).oneMinus();
         const size: N = mix(a2.x, a2.y, eased).toVar();
         If(upright.or(kind.greaterThan(P.Spark - 0.5).and(kind.lessThan(P.Spark + 0.5))), () => {
@@ -247,7 +250,10 @@ export class Particles {
         const rise: N = vec2(corner.x.mul(0.16).add(sd.mul(7.3)), corner.y.mul(0.14).sub(now.mul(select(kind.equal(P.Beam), 0.12, 0.62))).add(sd.mul(3.1)));
         const drift: N = corner.xy.mul(0.22).add(vec2(sd.mul(5.7), sd.mul(9.1).add(age.mul(0.12))));
         vUv.assign(vec4(corner.xy, select(upright, rise, drift)));
-        vCol.assign(vec4(col, a3.w));
+        // Measured to the edge of a big billow, not to its middle. What flies to her on purpose, and what stands (wicks, her lantern), is left alone.
+        const clear: N = ramp(0.2, 1.05, sqrt(max(dot(beside, beside), 1e-6)).sub(min(size.mul(0.55), 0.8))).oneMinus().mul(hero.w).mul(0.82).oneMinus();
+        const thin: N = select(standing.or(a4.w.greaterThan(0.5).and(a4.w.lessThan(1.5))), float(1), clear);
+        vCol.assign(vec4(col, a3.w).mul(thin));
         vInfo.assign(vec4(kind, t, fade, sd));
         vDepth.assign(vec2(view.z.negate(), max(a5.w, 0.02)));
       });
