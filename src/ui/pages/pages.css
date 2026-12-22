@@ -231,3 +231,4 @@
 .pages .pg .lk-btn .lk-price, .pages .coins .lk-price, .pages .ware .lk-price { position: relative; top: .12em; }
 /* A low window has no room for the footnote. */
 @media (max-height: 660px) { .pages .pg-pot { --c: 6.5vh; } .pages .story { display: none; } .pages .pg .keys { display: none; } .pages .pg-keepsakes .whose { display: flex; align-items: baseline; gap: 1.6rem; } }
+@media (max-width: 1150px) { .pages .pg-pot .body { grid-template-columns: auto 23rem 1fr; gap: 2.2rem; } .pages .pg-pot .jobs h3 .count { display: none; } .pages .pg-pot .note { font-size: var(--t-xs); line-height: 1.25; } }
