@@ -644,7 +644,7 @@ export class Fx implements Presenter {
         }
       }
       if (dead) continue;
-      if (this.weir !== null) this.weir.body(g, e, x, y, z, k);
+      if (this.weir !== null) this.weir.body(g, e, at_);
       if (Status.burnUntil[e]! > now) {
         const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound ? 0.55 : isBig(model) ? 1.9 : isBoss(model) ? 2.2 : 1.15) * k, wide = (isBig(model) || isBoss(model) ? 0.5 : 0.24) * k;
         f[3] = 0.25 * k * left; f[4] = 0.85 * k * left; f[5] = 0.6 * (e === g.player ? 1 : this.atFeet(x, z)); f[7] = f[8] = 0;
