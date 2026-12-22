@@ -70,7 +70,7 @@ export class Water {
   dispose(v: View) { v.scene.remove(this.mesh); this.mesh.geometry.dispose(); (this.mesh.material as NodeMaterial).dispose(); this.pond.dispose(); this.shore.dispose(); }
 
   private material(v: View, sky: Sky, small: DataTexture, d: DungeonData): NodeMaterial {
-    const m = new NodeMaterial(), t: N = v.time;
+    const m = new NodeMaterial(), t: N = v.time, plain = !v.quality.fullLighting;
     m.name = 'water';
     m.transparent = true; m.depthWrite = true; m.depthTest = true;
     // The picture's alpha belongs to the effects (Pipeline.notHero), so it stays as it is.
@@ -100,7 +100,7 @@ export class Water {
       const nv: N = saturate(dot(n, V)).toVar(), gloss: N = nv.oneMinus().pow2().toVar(); gloss.assign(gloss.mul(gloss).mul(0.75).add(0.05));
       // The sky in it: nearly black overhead, bottle green low down, and the moon behind thin cloud.
       const R: N = reflect(V.negate(), n).toVar(), to: N = saturate(dot(R, vec3(...unit(MOON)))).toVar(), to8: N = to.pow(20).toVar();
-      const cloud: N = sin(R.x.mul(9).add(R.z.mul(5))).mul(sin(R.z.mul(11).sub(R.x.mul(4)))).mul(0.25).add(0.75);
+      const cloud: N = plain ? float(0.8) : sin(R.x.mul(9).add(R.z.mul(5))).mul(sin(R.z.mul(11).sub(R.x.mul(4)))).mul(0.25).add(0.75);
       const heaven: N = mix(vec3(0.16, 0.40, 0.33), vec3(0.035, 0.085, 0.085), saturate(R.y)).mul(cloud).add(vec3(0.42, 0.80, 0.68).mul(to8.mul(mix(float(0.7), float(1.3), river)))).add(vec3(0.86, 1.0, 0.86).mul(to.pow(700)).mul(mix(float(9), float(17), river))).toVar();
       const inMoon: N = sky.opening(p).toVar(), fade: N = smoothstep(6, 22, length(x.sub(sky.focus))).oneMinus().mul(0.55).add(0.45);
       // Walls and banks stand in it upside down: a dark hem along every edge.
@@ -109,12 +109,12 @@ export class Water {
       const inside: N = vec3(0.10, 0.17, 0.17).mul(fade).mul(sky.night).mul(0.42).add(vec3(0.62, 0.95, 0.85).mul(inMoon).mul(mix(float(0.55), float(0.3), river))).toVar();
       v.lights.forEach(p, { characters: true }, (l: N, light: N) => {
         const L: N = l.div(max(length(l), 0.02)).toVar(), H: N = L.add(V).toVar(); H.divAssign(max(length(H), 0.01));
-        const nh: N = saturate(dot(n, H)).toVar(), k: N = nh.pow(90).toVar();
+        const nh: N = saturate(dot(n, H)).toVar(), k: N = nh.pow(plain ? 240 : 90).toVar();
         inside.addAssign(light.mul(saturate(L.y)).mul(0.30));
         // A bright heart and a long broken streak round it.
-        shine.addAssign(light.mul(k.mul(0.10).add(k.mul(k).mul(k).mul(k).mul(k).mul(0.55))));
+        shine.addAssign(light.mul(plain ? k.mul(0.5) : k.mul(0.10).add(k.mul(k).mul(k).mul(k).mul(k).mul(0.55))));
       });
-      const silt: N = texture(small, x.mul(0.061)).x, scum: N = smoothstep(0.50, 0.60, near.add(silt.sub(0.5).mul(0.34)).add(s2.x.mul(0.2))).toVar();
+      const silt: N = plain ? s1.x.add(0.502) : texture(small, x.mul(0.061)).x, scum: N = smoothstep(0.50, 0.60, near.add(silt.sub(0.5).mul(0.34)).add(s2.x.mul(0.2))).toVar();
       // Bottle green where light gets into it, tar where none does; a pale line of scum along its edges.
       const body: N = mix(vec3(0.007, 0.032, 0.025), vec3(0.016, 0.046, 0.032), smoothstep(0.15, 0.55, wide)).add(vec3(0.085, 0.125, 0.092).mul(scum));
       const deep: N = mix(mix(float(0.86), float(0.60), smoothstep(0.12, 0.6, near)), float(1), river).add(scum.mul(0.15)).toVar(); deep.assign(saturate(deep));

@@ -75,6 +75,8 @@ export class Crop {
     this.state[2] = 1e9;
   }
   get textures() { return [this.bend]; }
+  /** Moves the bare ground beyond the hedges to the end of what is drawn. */
+  last(v: View) { for (const q of this.beyond) v.scene.add(q); }
   dispose(v: View) {
     v.scene.remove(this.mesh); this.mesh.geometry.dispose(); (this.mesh.material as Material).dispose(); this.bend.dispose();
     for (const q of this.beyond) { v.scene.remove(q); q.geometry.dispose(); q.dispose(); }
@@ -202,7 +204,8 @@ export class Crop {
     const { level } = g, d = g.dungeon, { w, h } = d, corn = d.corn!, mown = level.mown, high = level.corn, C = this.cells.array as Float32Array, K = this.looks.array as Float32Array, tiles = this.beyond;
     const span = Math.ceil(24 * reach), X = Math.floor(v.focusX), Z = Math.floor(v.focusZ), side = 15.5 * reach, ahead = 13.5 * reach, back = 9.5 * reach, home = g.home.inside;
     let n = 0; const count = this.count; count.fill(0);
-    if (!home) for (let z = Z - span; z <= Z + span; z++) for (let x = X - span; x <= X + span; x++) {
+    // The camera stands on the side of larger x and z: from there backwards, so that what is near is drawn first and hides the rest before it costs anything.
+    if (!home) for (let z = Z + span; z >= Z - span; z--) for (let x = X + span; x >= X - span; x--) {
       const dx = x + 0.5 - v.focusX, dz = z + 0.5 - v.focusZ, right = (dx - dz) * Math.SQRT1_2, on = -(dx + dz) * Math.SQRT1_2;
       if (right < -side - 1.5 || right > side + 1.5 || on < -back - 1.5 || on > ahead + 1.5) continue;
       // Past the edge of the plan it goes on as it was at the edge.
