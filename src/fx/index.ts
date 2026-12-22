@@ -47,6 +47,8 @@ export const fxOptions = {
 let wicks: Float32Array | null = null, wickCount = 0;
 export function setWicks(data: Float32Array, count: number) { wicks = data; wickCount = count; }
 
+/** A line of fire wider than this is where she has walked (Hot Cobbles), not where she stepped through. */
+const COBBLES = 0.6;
 const STAMPS = 72, WARNINGS = 48, KEEP = 24;
 /** Height of the wick above the floor: the kit's vigil lamp, and its brazier at the size the arena uses. */
 const LAMP_WICK = 1.57, ARENA_WICK = 1.54;
@@ -599,6 +601,7 @@ export class Fx implements Presenter {
       const model = Model.id[e]!, k = Model.scale[e]!, seed = Model.seed[e]!, dead = g.world.has(e, Corpse);
       at_[0] = x; at_[1] = y; at_[2] = z;
       if (e === g.player) { this.px = x; this.py = y; this.pz = z; this.mourner(g, e, x, y, z, lerpAngle(Transform.prot[e]!, Transform.rot[e]!, alpha)); }
+      else if (model === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) { if (!dead) herDog(this, e, x, y, z, k); }
       else if (!Model.hidden[e]) {
         if (!dead && Fighter.side[e] === Side.Dead && (x - hx) * (x - hx) + (z - hz) * (z - hz) < 30) close += model === ModelId.Tollman ? 2 : 1;
         const burning = Model.flame[e]! * v.lights.hush * (1 - Model.dissolve[e]!) * (dead ? saturate(1 - Corpse.t[e]! * 6) : 1);
@@ -606,7 +609,6 @@ export class Fx implements Presenter {
           anchorTo(e, Bone.Flame, at_, alpha);
           f[0] = at[0]!; f[1] = at[1]!; f[2] = at[2]!; f[5] = 1; f[6] = seed; f[7] = (Transform.px[e]! - Transform.x[e]!) * 6; f[8] = (Transform.pz[e]! - Transform.z[e]!) * 6;
           if (model === ModelId.Osmer) this.osmer(v, g, e, at[0]!, at[1]!, at[2]!, k, burning);
-          else if (model === ModelId.Wickhound && Fighter.side[e] === Side.Mourner) herDog(this, e, x, y, z, k);
           else if (model === ModelId.Wickhound) {
             const rot = Transform.rot[e]!, s = Math.sin(rot), c = Math.cos(rot), ax = at[0]!, ay = at[1]!, az = at[2]!;
             f[3] = 0.055 * k; f[5] = 0.9;
@@ -731,7 +733,8 @@ export class Fx implements Presenter {
         let slot = -1;
         for (let w = 0; w < KEEP; w++) if (this.kBy[w] === e + 1) { slot = w; break; } else if (slot < 0 && this.kBy[w] === 0) slot = w;
         if (slot >= 0) { this.kBy[slot] = e + 1; this.kX[slot] = x; this.kY[slot] = y + h * 2; this.kZ[slot] = z; this.kSeen[slot] = 1; }
-      } else if (Zone.len[e]! > 0) {
+      } else if (Zone.len[e]! > 0 && r > COBBLES) this.nights.cobble(e, x, y, z, Zone.dx[e]!, Zone.dz[e]!, Zone.len[e]!, r, age, left);
+      else if (Zone.len[e]! > 0) {
         const len = Zone.len[e]!, dx = Zone.dx[e]!, dz = Zone.dz[e]!, k = smooth(0, 0.12, age) * smooth(0, 0.5, left), half = len * 0.5;
         this.decals.push(D.FireLine, x + dx * half, y, z + dz * half, r, dx, dz, half, FLAME, 1.1 * k, 0.6, t, id);
         const n = Math.min(16, Math.ceil(len / 0.34));

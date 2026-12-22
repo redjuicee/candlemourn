@@ -241,7 +241,8 @@ export class Characters implements Presenter {
     // fifty at once must not push the living out. Those who can throw a shadow into the moonlight stand at the head of each list.
     for (let falling = 0; falling < 2; falling++) for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, lying = g.world.has(e, Corpse);
-      if (Model.hidden[e] || (falling === 1) !== lying) continue;
+      // Her coat on a chair stands there as somebody like her; what is seen of it is the chair (fx/nights).
+      if (Model.hidden[e] || (falling === 1) !== lying || (e !== g.player && HEROES.has(Model.id[e]!))) continue;
       const dx = Transform.x[e]! - v.focusX, dz = Transform.z[e]! - v.focusZ;
       if (dx * dx + dz * dz > CULL * CULL) continue;
       if (lying && Corpse.t[e]! > FALLING) { fallen[down++] = e; continue; }
@@ -309,7 +310,7 @@ export class Characters implements Presenter {
       data[o + 1] = ax * k * s; data[o + 9] = az * k * s;
     }
     data[o + 12] = hit; data[o + 13] = Math.max(Model.dissolve[e]!, this.gone[e]!); data[o + 14] = Model.flame[e]! * this.hush; data[o + 15] = Model.seed[e]!;
-    data[o + 16] = COLD.has(Model.id[e]!) || (Model.id[e] === ModelId.Wickhound && Fighter.side[e] === Side.Mourner) ? -1 : Model.glow[e]!; data[o + 17] = e === p ? 1 : 0;
+    data[o + 16] = COLD.has(Model.id[e]!) || (Model.id[e] === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) ? -1 : Model.glow[e]!; data[o + 17] = e === p ? 1 : 0;
     // Whoever stands between the camera and the Mourner steps back into the dark a little.
     let veil = 0;
     if (e !== p && p >= 0) {

@@ -95,12 +95,12 @@ export class Dishes {
     }
     if (lit <= 0.02) return;
     const near = 0.75 + 0.6 * held, own = l > 2 ? 1.2 : 1;
-    fx.flame(x, y, z, 0.075 * lit * own * near, 0.25 * lit * own * near, 1.05, id, 0, 0, c);
-    p.show(P.Glow, c, 0.16 * lit * breath * near, x, y + 0.1, z, 0, 1, 0, 0.5, 0.5, id, 0.4);
+    fx.flame(x, y, z, 0.11 * lit * own * near, 0.36 * lit * own * near, 1.15, id, 0, 0, c);
+    p.show(P.Glow, c, 0.26 * lit * breath * near, x, y + 0.1, z, 0, 1, 0, 0.5, 0.5, id, 0.4);
     // The invitation: a soft thread of light that is seen over a crowd, a pool on the floor, a mote now and then.
-    p.show(P.Beam, c, 0.24 * lit * breath * own, x, 0.2, z, 0, 1, 0, 0.2, 2.3, id, 0.4);
-    fx.decals.push(D.Glow, x, 0, z, 1.05 + 0.25 * held, 0, 1, 0, c, (0.09 + 0.12 * held) * lit * breath, 0, 0, id);
-    fx.lights.hold(7201 + i, x, 0.85, z, c, 0.55 * lit * breath * near * own, 3, LightFlag.NoShadow);
+    p.show(P.Beam, c, 0.42 * lit * breath * own, x, 0.2, z, 0, 1, 0, 0.2, 2.3, id, 0.4);
+    fx.decals.push(D.Glow, x, 0, z, 1.05 + 0.25 * held, 0, 1, 0, c, (0.13 + 0.1 * held) * lit * breath, 0, 0, id);
+    fx.lights.hold(7201 + i, x, 0.85, z, c, 0.9 * lit * breath * near * own, 3, LightFlag.NoShadow);
     if (held > 0.01) fx.over.push(D.Progress, x, 0, z, 0.62, 0, 1, 0, c, 1.1, 0.5, held, id);
     if (rnd() < fx.dt * (2.2 + held * 26) * p.share) { const a = rnd() * TAU, r = 0.35 + held * 0.25; p.spawn(motes[l]!, x + Math.cos(a) * r, 0.08, z + Math.sin(a) * r, -Math.cos(a) * r * 0.5, 0.35 + held, -Math.sin(a) * r * 0.5); }
   }

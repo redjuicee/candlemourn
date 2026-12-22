@@ -3,9 +3,9 @@ import type { Rgb } from '../palette.ts';
 /** What burns on the dishes. Everybody's: what fills her up, what happens by itself, what waits for the right moment. */
 export const GENTLE: readonly Rgb[] = [[2.3, 1.2, 0.36], [2.1, 0.85, 0.72], [1.35, 1.15, 1.75]];
 /** And each class's own, by ClassId: madder, verdigris, moss, honey, white. */
-export const OWN_LIGHT: readonly Rgb[] = [[2.7, 0.42, 0.26], [0.5, 1.95, 1.25], [1.05, 1.85, 0.4], [2.1, 1.55, 0.26], [1.1, 1.4, 1.95]];
+export const OWN_LIGHT: readonly Rgb[] = [[2.4, 0.5, 0.62], [0.5, 1.95, 1.25], [1.05, 1.85, 0.4], [2.1, 1.55, 0.26], [1.1, 1.4, 1.95]];
 /** Her coat on the chair, by ClassId. */
-export const COATS: readonly Rgb[] = [[0.34, 0.05, 0.045], [0.07, 0.24, 0.2], [0.14, 0.19, 0.07], [0.42, 0.29, 0.1], [0.5, 0.5, 0.48]];
+export const COATS: readonly Rgb[] = [[0.17, 0.02, 0.02], [0.03, 0.11, 0.09], [0.065, 0.085, 0.03], [0.21, 0.14, 0.045], [0.3, 0.3, 0.3]];
 export const STUB: Rgb = [0.72, 0.62, 0.44];
 
 /** Kindnesses: hearth and lamp light, paler than a warning. Only the milk is cold. */
