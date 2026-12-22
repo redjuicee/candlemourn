@@ -182,6 +182,15 @@ test('under water nobody sees them, no noise wakes them, and they are up in a mo
   damage(g, q, p, 1e6, 0, 0, 1, 0); wakePack(g, 2, 20, 20); f.step(0.7); assert.equal(Model.hidden[o], 0); assert.equal(Model.hidden[q], 0); assert.ok(g.world.has(q, Corpse));
 });
 
+test('one that is stunned or knocked over while still under water is to be seen from then on', () => {
+  for (const how of ['stun', 'heavy'] as const) {
+    const f = fight(), { g, p } = f, e = spawnEnemy(g, Drowned, 20, 28, 0, 1, 'lying', 1);
+    f.step(0.2); assert.equal(Model.hidden[e], 1);
+    Health.max[e] = Health.hp[e] = 1e5; Fighter.poise[e] = Fighter.poiseLeft[e] = 1;
+    damage(g, e, p, 5, 0, 0, 1, 0); if (how === 'stun') stun(g, e, 0.5);
+    f.step(2); assert.ok(Brain.state[e]! >= S.Alert); assert.equal(Model.hidden[e], 0, how);
+  }
+});
 test('all but the Drowned wade', () => {
   const way = (model: number, wet: boolean) => { const f = fight(9, { wet }), e = foe(f.g, model, 15); f.step(1.2); const z = Transform.z[e]!; f.step(1); return z - Transform.z[e]!; };
   assert.ok(Math.abs(way(Drowned, true) / way(Drowned, false) - 1) < 0.02);
