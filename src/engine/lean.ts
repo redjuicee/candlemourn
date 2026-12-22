@@ -1,0 +1,65 @@
+import { DynamicDrawUsage, type RenderTarget, type WebGPURenderer } from 'three/webgpu';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type N = any;
+
+/**
+ * three.js 0.188 makes about 64 KB of garbage a frame, nearly half of it for finding out that nothing has changed:
+ * a text for each pass to look its context up by, a list and a hash for each set of attachments, a name for an
+ * inspector nobody opened, and a closure's worth for every attribute and texture of every draw. The answers are the
+ * same each time, so they are kept here. Each shortcut only returns early with what the original would have said;
+ * whenever anything is new or changed the original runs. Should a later version have other insides, nothing is touched.
+ */
+export function lean(renderer: WebGPURenderer): boolean {
+  const r = renderer as N, attributes = r._attributes, textures = r._textures, contexts = r._renderContexts, backend = r.backend;
+  if (!attributes?.update || !textures?.updateTexture || !contexts?.get || !backend?.updateTimeStampUID) return false;
+
+  const update = attributes.update.bind(attributes);
+  attributes.update = (attribute: N, type: N) => {
+    const d = attributes.get(attribute);
+    if (d.version === undefined || d.version < attribute.version || attribute.usage === DynamicDrawUsage) update(attribute, type);
+  };
+
+  const updateTexture = textures.updateTexture.bind(textures);
+  textures.updateTexture = (texture: N, options?: N) => {
+    const d = textures.get(texture);
+    return d.initialized === true && d.version === texture.version ? d.generation : updateTexture(texture, options);
+  };
+
+  // Which context a target is drawn with, by how deep in other drawing it happens (a shadow map inside a picture) and the kind of camera.
+  const known = new WeakMap<RenderTarget, N[]>(), get = contexts.get.bind(contexts);
+  contexts.get = (target: RenderTarget | null = null, mrt: N = null, depth = 0, camera: N = null) => {
+    if (target === null || mrt !== null || depth < 0) return thrifty(get(target, mrt, depth, camera));
+    let list = known.get(target);
+    if (!list) known.set(target, (list = []));
+    const at = depth * 2 + (camera?.isOrthographicCamera === true ? 1 : 0), had = list[at];
+    const format = target.texture?.format, type = target.texture?.type; // a shadow map has only depth
+    if (!had || had.sampleCount !== (target.samples || 1) || had.format !== format || had.type !== type) {
+      const c = (list[at] = thrifty(get(target, mrt, depth, camera)));
+      c.format = format; c.type = type;
+      return c;
+    }
+    had.clearDepthValue = renderer.getClearDepth(); had.clearStencilValue = renderer.getClearStencil();
+    return had;
+  };
+
+  // The hash of a target's textures. They are the same objects for as long as the target lives.
+  const keys = new WeakMap<object, { depth: N; face: number; mip: number; key: number }>();
+  const thrifty = (c: N) => {
+    if (c.thrifty) return c;
+    const key = c.getCacheKey.bind(c);
+    c.thrifty = true;
+    c.getCacheKey = () => {
+      if (c.textures === null) return key();
+      const had = keys.get(c.textures);
+      if (had && had.depth === c.depthTexture && had.face === c.activeCubeFace && had.mip === c.activeMipmapLevel) return had.key;
+      const k = key() as number;
+      keys.set(c.textures, { depth: c.depthTexture, face: c.activeCubeFace, mip: c.activeMipmapLevel, key: k });
+      return k;
+    };
+    return c;
+  };
+
+  backend.updateTimeStampUID = () => {};
+  return true;
+}

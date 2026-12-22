@@ -47,7 +47,10 @@ function again(skip: boolean) {
   leaving = true;
   try { if (skip) sessionStorage.setItem(SKIP, '1'); } catch { /* the title it is, then */ }
   const u = new URL(location.href);
-  if (u.searchParams.has('fresh')) { u.searchParams.delete('fresh'); location.replace(u); } else location.reload();
+  // Neither may be asked for again: nobody is forgotten twice, and whoever was picked in the house stays.
+  const asked = u.searchParams.has('fresh') || u.searchParams.has('class');
+  u.searchParams.delete('fresh'); u.searchParams.delete('class');
+  if (asked) location.replace(u); else location.reload();
 }
 /** Whether this visit goes straight in. True once. */
 export function skipsTitle(): boolean {

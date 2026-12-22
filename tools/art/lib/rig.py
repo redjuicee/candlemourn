@@ -408,6 +408,7 @@ class Biped:
     PALM = 0.085
     def __init__(s, rig, extra=None, weapon=True, foot_ball=0.13, foot_heel=-0.06, el=(0.55, -0.55, -0.65)):
         s.rig, s.extra, s.weapon = rig, extra, weapon; p = rig.pos; s.p = p; s.ball, s.heel = foot_ball, foot_heel; s.ankle = p('footL')[1]; s.over = 0.0; s.overs = {}; s.now = 0.0
+        s.slides = False   # the left hand gives along the shaft where it cannot reach its place on it, instead of letting go
         s.chestp = p('chest'); d = s.default = {}
         d['hips'] = V(0, 0, 0); d['hipsR'] = d['spine'] = d['chest'] = d['neck'] = d['head'] = d['clavL'] = d['clavR'] = d['eL'] = d['eR'] = V(0, 0, 0)
         for S in 'LR':
@@ -448,12 +449,29 @@ class Biped:
         # arms
         for S, sx in (('R', -1), ('L', 1)):
             a = cX + cR @ (s.p('arm' + S) + P['clav' + S] - s.chestp); hint = cR @ norm(P['eb' + S]); h0 = s.bend[S]; w = float(P['rw' if S == 'R' else 'lw']) if s.weapon else 0.0
-            f0 = norm(s.p('hand' + S) - s.p('fore' + S)); free = cX + cR @ P['a' + S]; tgt = free; Rh = None
-            for it in range(5 if w > 0 else 1):
+            f0 = norm(s.p('hand' + S) - s.p('fore' + S)); free = cX + cR @ P['a' + S]; tgt = free; Rh = None; slid = float(P.get('g' + S, 0))
+            fp = None
+            if s.slides and w > 0: tgt = lerp(free, wX + d * float(P['g' + S]), w)
+            for it in range((9 if s.slides else 5) if w > 0 else 1):
                 R1, R2, mid, end = s.ik(a, 'arm' + S, 'fore' + S, 'hand' + S, tgt, hint, h0); fd = R2 @ f0
+                if s.slides: fd = norm(fd + fp) if fp is not None else fd; fp = fd   # settles, where the forearm runs along the shaft and one guess throws the hand to the other side of it
                 if w <= 0: break
-                grip = wX + d * float(P['g' + S]); ax = d if (d @ (R2 @ V(0, 0, 1))) > -0.2 or S == 'R' else -d
+                g_ = float(P['g' + S])
+                if S == 'L' and s.slides: g_ = slid
+                grip = wX + d * g_; ax = d if (d @ (R2 @ V(0, 0, 1))) > -0.2 or S == 'R' else -d
                 Rg = frame(ax, fd) @ frame(V(0, 0, 1), f0).T; tgt = lerp(free, grip - Rg @ (f0 * s.PALM), w); Rh = Rg
+                if S == 'L' and s.slides:
+                    far = lambda g: np.linalg.norm(wX + d * g - Rg @ (f0 * s.PALM) - a) - most; most = .985 * sum(np.linalg.norm(s.p(u) - s.p(v)) for u, v in (('foreL', 'armL'), ('handL', 'foreL'))); lo, hi = float(P['gR']), float(P['gL'])
+                    if far(hi) > 0:
+                        o = wX - Rg @ (f0 * s.PALM) - a; mid_ = float(np.clip(-(o @ d), min(lo, hi) + .12 * (lo < hi), max(lo, hi) - .12 * (lo > hi)))   # the nearest spot of the shaft, a hand's width from the other hand
+                        if far(mid_) >= 0: slid = mid_
+                        else:
+                            u, v = mid_, hi
+                            for _ in range(24): m_ = (u + v) / 2; u, v = (m_, v) if far(m_) < 0 else (u, m_)
+                            slid = u
+                    else: slid = hi
+                    tgt = lerp(free, wX + d * slid - Rg @ (f0 * s.PALM), w)
+            if s.slides and w > 0: R1, R2, mid, end = s.ik(a, 'arm' + S, 'fore' + S, 'hand' + S, tgt, hint, h0)
             Rf = R2 @ euler(P['e' + S])
             if Rh is not None:
                 Rf = Rh if w >= 1 else quat_mat(_nlerp(mat_quat(Rf), mat_quat(Rh), w))

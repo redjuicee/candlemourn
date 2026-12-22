@@ -18,12 +18,11 @@ function lattice(seed: number, period: number) {
   return g;
 }
 
-/** Gradient noise that repeats every `period` cells, about -0.7..0.7. */
+/** Gradient noise that repeats every `period` cells, about -0.7..0.7. x and y from 0 to under `period`. */
 function perlin(g: Float32Array, period: number, x: number, y: number) {
   const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
-  const x0 = ((xi % period) + period) % period, y0 = ((yi % period) + period) % period, x1 = (x0 + 1) % period, y1 = (y0 + 1) % period;
   const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
-  const a = (y0 * period + x0) * 2, b = (y0 * period + x1) * 2, c = (y1 * period + x0) * 2, d = (y1 * period + x1) * 2;
+  const x1 = xi + 1 === period ? 0 : xi + 1, y0 = yi * period, y1 = yi + 1 === period ? 0 : y0 + period, a = (y0 + xi) * 2, b = (y0 + x1) * 2, c = (y1 + xi) * 2, d = (y1 + x1) * 2;
   const p = g[a]! * fx + g[a + 1]! * fy, q = g[b]! * (fx - 1) + g[b + 1]! * fy, r = g[c]! * fx + g[c + 1]! * (fy - 1), t = g[d]! * (fx - 1) + g[d + 1]! * (fy - 1);
   const top = p + (q - p) * u, bottom = r + (t - r) * u;
   return top + (bottom - top) * v;
@@ -55,7 +54,7 @@ export function makeNoise(): DataTexture {
   for (let i = 0; i < cells * cells; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; px[i] = s / 4294967296; s = (Math.imul(s, 1664525) + 1013904223) >>> 0; py[i] = s / 4294967296; }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const u = x / N, v = y / N, o = (y * N + x) * 4;
-    const warp = soft.at(u, v, 0) - 0.5, cu = u * cells + warp * 2.6, cv = v * cells + (fine.at(u, v, 0) - 0.5) * 1.3;
+    const cloud = soft.at(u, v, 0), small = fine.at(u, v, 0), cu = u * cells + (cloud - 0.5) * 2.6, cv = v * cells + (small - 0.5) * 1.3;
     let d1 = 9, d2 = 9;
     const ci = Math.floor(cu), cj = Math.floor(cv);
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
@@ -63,8 +62,8 @@ export function makeNoise(): DataTexture {
       const dx = ci + i + px[k]! - cu, dy = cj + j + py[k]! - cv, d = Math.sqrt(dx * dx + dy * dy);
       if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
     }
-    data[o] = byte((soft.at(u, v, 0) - 0.5) * 1.7 + 0.5);
-    data[o + 1] = byte((fine.at(u, v, 0) - 0.5) * 1.7 + 0.5);
+    data[o] = byte((cloud - 0.5) * 1.7 + 0.5);
+    data[o + 1] = byte((small - 0.5) * 1.7 + 0.5);
     // Cracks that stop and start: whole cells joined up would look like a drawn net.
     const open = Math.max(0, Math.min(1, (soft.at((u + 0.43) % 1, (v + 0.71) % 1, 0) - 0.43) * 7));
     data[o + 2] = byte((1 - Math.min(1, (d2 - d1) * 4.2)) * (0.25 + 0.75 * open));
@@ -81,9 +80,12 @@ export function makePuffs(): DataTexture {
     const body = new Fbm(200 + c * 17, 3, 5), edge = new Fbm(300 + c * 29, 4, 4);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const u = (x + 0.5) / N, v = (y + 0.5) / N, dx = u * 2 - 1, dy = v * 2 - 1;
+      const rim = 1 - Math.sqrt(dx * dx + dy * dy);
+      if (rim <= 0) continue; // nothing in the corners
       const w = edge.at(u, v, 0) - 0.5, w2 = edge.at((u + 0.37) % 1, (v + 0.61) % 1, 0) - 0.5;
-      const r = Math.hypot(dx + w * 0.75, dy + w2 * 0.75), rim = Math.max(0, 1 - Math.hypot(dx, dy));
-      const fall = Math.max(0, 1 - r * r * 1.5), billow = 1 - body.at((u + w * 0.12 + 1) % 1, (v + w2 * 0.12 + 1) % 1, 1);
+      const ex = dx + w * 0.75, ey = dy + w2 * 0.75, fall = 1 - (ex * ex + ey * ey) * 1.5;
+      if (fall <= 0) continue;
+      const billow = 1 - body.at((u + w * 0.12 + 1) % 1, (v + w2 * 0.12 + 1) % 1, 1);
       data[(y * N + x) * 4 + c] = byte(fall * (0.35 + 0.85 * billow * billow) * Math.min(1, rim * 5));
     }
   }

@@ -35,7 +35,7 @@ export function button(text: string, cls: string, fn: () => void) {
 
 /** Milliseconds in which a second press on the same spot is not meant for what has moved up into it. */
 export const SETTLE = 260;
-export interface Look { price?: number; poor?: boolean; verdict?: number; dim?: boolean; chosen?: boolean; /** Whoever is out can't use it. */ other?: boolean }
+export interface Look { price?: number; poor?: boolean; verdict?: number; dim?: boolean; chosen?: boolean; /** Whoever is out can't use it. */ other?: boolean; /** Whose place it is, while it is empty. */ cls?: number }
 
 /** One place a keepsake can lie in. Made once, filled again whenever something moves. */
 export class Cell {
@@ -51,7 +51,7 @@ export class Cell {
   set(it: Item | null, look: Look = {}) {
     const slot = this.where === Where.Worn ? this.index : -1;
     // A place that has not changed keeps its picture, so nothing flickers.
-    const key = it ? `${it.base}|${it.steps}|${it.rarity}|${look.price ?? ''}|${look.verdict ?? 0}|${!!look.poor}|${!!look.other}` : `-${slot}`;
+    const key = it ? `${it.base}|${it.steps}|${it.rarity}|${look.price ?? ''}|${look.verdict ?? 0}|${!!look.poor}|${!!look.other}` : `-${slot}|${look.cls ?? 0}`;
     if (key !== this.was || it !== this.item) {
       if (it && it !== this.item && this.where !== Where.Worn && this.el.closest('.pg.on')) this.hot = performance.now() + SETTLE;
       this.was = key; this.item = it; this.box.replaceChildren();
@@ -60,8 +60,8 @@ export class Cell {
         if (it.steps) this.box.append(h('span', 'coats', ...Array.from({ length: it.steps }, () => h('i'))));
         if ((look.verdict ?? 0) > 0) this.box.append(svg(UP, 'mk up'));
         if (look.price !== undefined) this.box.append(h('span', 'ticket', price(look.price, !look.poor)));
-      } else if (slot >= 0) { const m = slotMark(); setMark(m, slot); this.box.append(m); }
-      this.el.setAttribute('aria-label', it ? `${it.name}, ${kindOf(it)}${look.other ? `. ${FOR_CLASS[it.cls]}` : ''}` : slot >= 0 ? `${slotName(slot, -1)}: ${UI.slotEmpty}` : UI.slotEmpty);
+      } else if (slot >= 0) { const m = slotMark(); setMark(m, slot, look.cls); this.box.append(m); }
+      this.el.setAttribute('aria-label', it ? `${it.name}, ${kindOf(it)}${look.other ? `. ${FOR_CLASS[it.cls]}` : ''}` : slot >= 0 ? `${slotName(slot, look.cls ?? -1)}: ${UI.slotEmpty}` : UI.slotEmpty);
     }
     this.box.className = `lk-cell ${it ? RARITY_CLASS[it.rarity] : 'empty'}`;
     this.el.classList.toggle('poor', !!look.poor); this.el.classList.toggle('dim', !!look.dim); this.el.classList.toggle('other', !!look.other); this.el.classList.toggle('chosen', !!look.chosen);

@@ -43,20 +43,23 @@ export class Solids {
 
   begin(time: number) { this.now.value = time; this.before = this.n; this.n = 0; }
 
-  private put(i: number, kind: S, color: Rgb, gain: number, glow: number, x: number, y: number, z: number, birth: number, vx: number, vy: number, vz: number, life: number, sx: number, sy: number, sz: number, ax: number, ay: number, az: number, spin: number, rot: number, seed: number, land: number, rest: number) {
-    const d = this.inst.data, o = i * F;
-    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = birth;
-    d[o + 4] = vx; d[o + 5] = vy; d[o + 6] = vz; d[o + 7] = life;
-    d[o + 8] = sx; d[o + 9] = sy; d[o + 10] = sz; d[o + 11] = kind + 0.1 + seed * 0.4;
-    d[o + 12] = ax; d[o + 13] = ay; d[o + 14] = az; d[o + 15] = spin;
-    d[o + 16] = color[0] * gain; d[o + 17] = color[1] * gain; d[o + 18] = color[2] * gain; d[o + 19] = glow;
-    d[o + 20] = rot; d[o + 21] = land; d[o + 22] = rest; d[o + 23] = 0;
-  }
-
+  /** What `put` writes: place, size, axis, gain, glow, turn, seed. See `Particles.spawn` for why. */
+  private readonly q = new Float32Array(13);
   /** One solid for this frame. (ax, ay, az) is a unit axis it is turned about by `rot`. */
   show(kind: S, color: Rgb, gain: number, glow: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, ax: number, ay: number, az: number, rot: number, seed: number) {
+    const q = this.q;
+    q[0] = x; q[1] = y; q[2] = z; q[3] = sx; q[4] = sy; q[5] = sz; q[6] = ax; q[7] = ay; q[8] = az; q[9] = gain; q[10] = glow; q[11] = rot; q[12] = seed;
+    this.put(kind, color);
+  }
+  private put(kind: S, color: Rgb) {
     if (this.n >= FRAME) return;
-    this.put(this.n++, kind, color, gain, glow, x, y, z, 0, 0, 0, 0, 0, sx, sy, sz, ax, ay, az, 0, rot, seed % 0.999, 0, 0);
+    const q = this.q, d = this.inst.data, o = this.n++ * F, gain = q[9]!;
+    d[o] = q[0]!; d[o + 1] = q[1]!; d[o + 2] = q[2]!; d[o + 3] = 0;
+    d[o + 4] = 0; d[o + 5] = 0; d[o + 6] = 0; d[o + 7] = 0;
+    d[o + 8] = q[3]!; d[o + 9] = q[4]!; d[o + 10] = q[5]!; d[o + 11] = kind + 0.1 + (q[12]! % 0.999) * 0.4;
+    d[o + 12] = q[6]!; d[o + 13] = q[7]!; d[o + 14] = q[8]!; d[o + 15] = 0;
+    d[o + 16] = color[0] * gain; d[o + 17] = color[1] * gain; d[o + 18] = color[2] * gain; d[o + 19] = q[10]!;
+    d[o + 20] = q[11]!; d[o + 21] = 0; d[o + 22] = 0; d[o + 23] = 0;
   }
 
   /** Chips flying off a blow. `size` in metres. */
@@ -67,7 +70,13 @@ export class Solids {
       const vx = Math.cos(a) * k + px * rnd(), vz = Math.sin(a) * k + pz * rnd(), rest = floor + s * 0.45, drop = Math.max(0, y0 - rest);
       const land = (vy + Math.sqrt(vy * vy + 2 * G * drop)) / G, l = life * (0.7 + 0.6 * rnd());
       let ax = spread(1), ay = spread(1), az = 0.3 + rnd(); const q = 1 / Math.sqrt(ax * ax + ay * ay + az * az); ax *= q; ay *= q; az *= q;
-      this.put(FRAME + this.head, S.Shard, color, 0.75 + 0.5 * rnd(), glow, x + spread(0.18), y0, z + spread(0.18), now, vx, vy, vz, l, s, s * (0.3 + 0.4 * rnd()), s * (0.5 + 0.5 * rnd()), ax, ay, az, spread(16), rnd() * 6.28, rnd() * 0.99, land, rest);
+      const d = this.inst.data, o = (FRAME + this.head) * F, gain = 0.75 + 0.5 * rnd();
+      d[o] = x + spread(0.18); d[o + 1] = y0; d[o + 2] = z + spread(0.18); d[o + 3] = now;
+      d[o + 4] = vx; d[o + 5] = vy; d[o + 6] = vz; d[o + 7] = l;
+      d[o + 8] = s; d[o + 9] = s * (0.3 + 0.4 * rnd()); d[o + 10] = s * (0.5 + 0.5 * rnd()); d[o + 11] = S.Shard + 0.1 + rnd() * 0.396;
+      d[o + 12] = ax; d[o + 13] = ay; d[o + 14] = az; d[o + 15] = spread(16);
+      d[o + 16] = color[0] * gain; d[o + 17] = color[1] * gain; d[o + 18] = color[2] * gain; d[o + 19] = glow;
+      d[o + 20] = rnd() * 6.28; d[o + 21] = land; d[o + 22] = rest; d[o + 23] = 0;
       this.head = (this.head + 1) % RING; if (this.fresh < RING) this.fresh++;
       if (now + l > this.until) this.until = now + l;
     }

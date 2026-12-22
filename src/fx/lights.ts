@@ -22,6 +22,9 @@ export class FxLights {
   private readonly slot = new Int32Array(CAP).fill(-1);
   private readonly sx = new Float32Array(CAP); private readonly sz = new Float32Array(CAP); private readonly sr = new Float32Array(CAP);
 
+  /** Where the hero stands, and how much lights close by hold back (0..1), so that a fight does not turn everybody in it the same orange. */
+  readonly hero = new Float32Array(3);
+
   private pick(key: number) {
     let free = -1, weakest = -1, low = Infinity;
     for (let i = 0; i < CAP; i++) {
@@ -31,23 +34,37 @@ export class FxLights {
     }
     return free >= 0 ? free : weakest;
   }
-  private set(i: number, x: number, y: number, z: number, c: Rgb, gain: number, radius: number) {
-    this.x[i] = x; this.y[i] = y; this.z[i] = z; this.r[i] = c[0] * gain; this.g[i] = c[1] * gain; this.b[i] = c[2] * gain; this.radius[i] = radius;
+  /** What a light is given: place, gain, radius, seconds. See `Particles.spawn` for why it goes through here. */
+  private readonly q = new Float32Array(6);
+  private set(i: number, c: Rgb) {
+    const q = this.q, h = this.hero, dx = q[0]! - h[0]!, dz = q[2]! - h[1]!, d2 = dx * dx + dz * dz;
+    const gain = q[3]! * (d2 < 4 ? 1 - 0.55 * h[2]! * (1 - d2 * 0.25) : 1);
+    this.x[i] = q[0]!; this.y[i] = q[1]!; this.z[i] = q[2]!; this.r[i] = c[0] * gain; this.g[i] = c[1] * gain; this.b[i] = c[2] * gain; this.radius[i] = q[4]!;
   }
 
   flash(x: number, y: number, z: number, c: Rgb, gain: number, radius: number, seconds: number, shadow = false) {
+    const q = this.q;
+    q[0] = x; q[1] = y; q[2] = z; q[3] = gain; q[4] = radius; q[5] = seconds;
+    this.flare(c, shadow);
+  }
+  private flare(c: Rgb, shadow: boolean) {
     const i = this.pick(-1);
     if (i < 0) return;
     this.drop(i);
-    this.set(i, x, y, z, c, gain, radius);
-    this.key[i] = -1; this.flags[i] = shadow ? 0 : LightFlag.NoShadow; this.age[i] = 0; this.life[i] = seconds; this.level[i] = 1;
+    this.set(i, c);
+    this.key[i] = -1; this.flags[i] = shadow ? 0 : LightFlag.NoShadow; this.age[i] = 0; this.life[i] = this.q[5]!; this.level[i] = 1;
   }
   /** key must be positive and unique to the holder. Call every frame; it goes out when you stop. */
   hold(key: number, x: number, y: number, z: number, c: Rgb, gain: number, radius: number, flags = 0) {
+    const q = this.q;
+    q[0] = x; q[1] = y; q[2] = z; q[3] = gain; q[4] = radius;
+    this.keep(key, c, flags);
+  }
+  private keep(key: number, c: Rgb, flags: number) {
     const i = this.pick(key);
     if (i < 0) return;
     if (this.key[i] !== key) { this.drop(i); this.key[i] = key; this.flags[i] = flags; }
-    this.set(i, x, y, z, c, gain, radius);
+    this.set(i, c);
     this.level[i] = 1; this.touched[i] = 1;
   }
 

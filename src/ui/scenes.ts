@@ -6,7 +6,8 @@ import { Flag, Txt, h, onResize, ready, replay, screen } from './dom.ts';
 import { forgeLook } from './look/smithy.ts';
 import { button } from './look/look.ts';
 import { paper } from './paper.ts';
-import { ANOTHER_NIGHT, BROKEN, CARRIES, DROPPED, NAME, NIGHT_NAME } from './say.ts';
+import { Transform } from '../game/components.ts';
+import { ANOTHER_NIGHT, BROKEN, CARRIES, DROPPED, DROPPED_OUTSIDE, NAME, NIGHT_NAME } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 import { settings } from './settings.ts';
 
@@ -16,18 +17,18 @@ const UP_AFTER = 0.9;
 
 /** You went out. The room stays visible behind; one line, one button. */
 export class Death {
-  private readonly on: Flag; private readonly early: Flag; private readonly el: HTMLElement; private readonly line: Txt; private readonly button: HTMLButtonElement;
+  private readonly on: Flag; private readonly early: Flag; private readonly el: HTMLElement; private readonly line: Txt; private readonly where: Txt; private readonly button: HTMLButtonElement;
   private readonly stub = new Candle({ width: 40, wax: 34, flame: 30, pan: true, pins: false }); private readonly lost: Flag;
   private readonly game: () => Game; private age = 0; private n = 0; open = false; times = 0;
   constructor(root: HTMLElement, game: () => Game) {
     this.game = game;
-    const line = h('p'), dropped = h('p', 'dropped', DROPPED);
+    const line = h('p'), dropped = h('p', 'dropped');
     const build = () => this.stub.build(screen.unit * devicePixelRatio); build(); onResize(build);
     this.button = h('button', 'lk-btn main', UI.getUp); this.button.type = 'button';
     this.button.addEventListener('click', () => { if (this.open && this.age >= UP_AFTER) { uiSound(UiSound.Click); game().commands.respawn(); } });
     this.game = game;
     this.el = h('div', 'death', h('div', 'snuffed', this.stub.el, h('i', 'smoke'), h('i', 'smoke two')), h('h1', '', DEATH_TITLE), h('div', 'lk-rule'), line, dropped, this.button); this.el.inert = true;
-    root.append(this.el); this.on = new Flag(this.el, 'on'); this.early = new Flag(this.el, 'early'); this.line = new Txt(line); this.lost = new Flag(dropped, 'on');
+    root.append(this.el); this.on = new Flag(this.el, 'on'); this.early = new Flag(this.el, 'early'); this.line = new Txt(line); this.lost = new Flag(dropped, 'on'); this.where = new Txt(dropped);
     this.n = Math.floor(Math.random() * DEATH_LINES.length);
   }
   show() {
@@ -39,7 +40,7 @@ export class Death {
   key(e: KeyboardEvent) { if (this.open && (e.code === 'Enter' || e.code === 'Space')) { this.button.click(); e.preventDefault(); return true; } return this.open; }
   /** Dimmed while a press would still do nothing. */
   private wait(v: boolean) { this.early.set(v); this.button.setAttribute('aria-disabled', v ? 'true' : 'false'); }
-  frame(dt: number) { if (this.open) { this.age += dt; this.stub.draw(dt, 1, 0); this.lost.set(this.game().home.bundle !== null); if (this.age >= UP_AFTER && this.early.value) { this.wait(false); this.button.focus({ preventScroll: true }); } } }
+  frame(dt: number) { if (this.open) { this.age += dt; this.stub.draw(dt, 1, 0); const g = this.game(), b = g.home.bundle; this.lost.set(b !== null); if (b) this.where.set(Math.abs(b.x - Transform.x[g.player]!) + Math.abs(b.z - Transform.z[g.player]!) > 6 ? DROPPED_OUTSIDE : DROPPED); if (this.age >= UP_AFTER && this.early.value) { this.wait(false); this.button.focus({ preventScroll: true }); } } }
 }
 
 /** He asks, and one word is offered. Seconds from the start of the scene. */

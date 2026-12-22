@@ -3,6 +3,7 @@ import * as TSL from 'three/tsl';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { Fn, Loop, cos, float, positionWorld, sin, uv, vec3, vec4 } from './tsl.ts';
 import { GridLighting, type LightGrid } from './lights.ts';
+import { lean } from './lean.ts';
 import type { Quality } from './quality.ts';
 import type { Sky } from './sky.ts';
 
@@ -23,6 +24,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, lights: LightGri
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(1);
   await renderer.init();
+  lean(renderer);
   const b = renderer.backend as N;
   let name = 'unknown';
   if (b.isWebGLBackend) { const gl = b.gl as WebGL2RenderingContext, ext = gl.getExtension('WEBGL_debug_renderer_info'); name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); }

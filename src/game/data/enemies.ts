@@ -249,3 +249,6 @@ export const OSMER_VOICE = { gap: 4.5, idle: 11, sweep: 0.3, low: 0.3 };
 /** Moment names for Ev.Speak, in the order of the keys of OSMER in game/text.ts (a test checks it). */
 export const OSMER_MOMENTS = ['enter', 'phase1', 'sweep', 'phase2', 'lampsOut', 'lampRelit', 'summon', 'phase3', 'ask', 'playerLow', 'playerDead', 'named', 'end'] as const;
 export const Moment = { Enter: 0, Phase1: 1, Sweep: 2, Phase2: 3, LampsOut: 4, LampRelit: 5, Summon: 6, Phase3: 7, Ask: 8, PlayerLow: 9, PlayerDead: 10, Named: 11, End: 12 } as const;
+
+/** What the big ones feel of each class's blows, by ClassId. Whoever can stand off and let others do it (bees, guests) hits a single body longer than the rest do. */
+export const FROM_CLASS: readonly number[] = [1, 1, 1, 0.86, 0.8];

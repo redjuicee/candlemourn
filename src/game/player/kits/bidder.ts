@@ -193,15 +193,19 @@ function letOut(g: Game, x: number, z: number) {
   if (before >= 0) world.kill(before);
   let back: number = HORSE.behind;
   while (back > 0 && !nav.lineClear(x, z, x - P.dirX * back, z - P.dirZ * back, 0.6)) back = Math.max(0, back - 0.5);
+  // It comes out on one side of him, whichever has the room, passes him by and is on his line where he points.
+  let sx = x - P.dirX * back, sz = z - P.dirZ * back, side: number = HORSE.beside;
+  for (let i = 0; i < 2; i++, side = -side) if (nav.lineClear(sx, sz, sx + P.dirZ * side, sz - P.dirX * side, 0.6) && nav.lineClear(x, z, sx + P.dirZ * side, sz - P.dirX * side, 0.4)) { sx += P.dirZ * side; sz -= P.dirX * side; break; }
+  const hx = x + P.dirX * HORSE.meets - sx, hz = z + P.dirZ * HORSE.meets - sz, far = Math.hypot(hx, hz);
   const e = world.spawn();
   if (e < 0) return;
   world.add(e, Transform); world.add(e, Model); world.add(e, Anim);
-  Transform.x[e] = Transform.px[e] = x - P.dirX * back; Transform.z[e] = Transform.pz[e] = z - P.dirZ * back; Transform.rot[e] = Transform.prot[e] = Math.atan2(P.dirX, P.dirZ);
+  Transform.x[e] = Transform.px[e] = sx; Transform.z[e] = Transform.pz[e] = sz; Transform.rot[e] = Transform.prot[e] = Math.atan2(hx, hz);
   Transform.y[e] = Transform.py[e] = floorAt(g, Transform.x[e]!, Transform.z[e]!);
   Model.id[e] = ModelId.Horse; Model.scale[e] = 1; Model.seed[e] = 0.5; Model.dissolve[e] = 1;
   Anim.rate[e] = 1; Anim.blend[e] = 1;
   play(e, Clip.run, 1, 0, true, true); Anim.rate[e] = HORSE.speed / HORSE.clip;
-  B.horse = world.ref(e); B.ran = 0; B.may = back + HORSE.length; B.hx = P.dirX; B.hz = P.dirZ; B.power = HORSE.damage * Fighter.power[g.player]! * fireMul(g);
+  B.horse = world.ref(e); B.ran = 0; B.may = back + HORSE.length; B.hx = hx / far; B.hz = hz / far; B.power = HORSE.damage * Fighter.power[g.player]! * fireMul(g);
   trampled.fill(0);
 }
 const floorAt = (g: Game, x: number, z: number) => (g.dungeon.ground ? g.dungeon.ground[Math.floor(z) * g.dungeon.w + Math.floor(x)] ?? 0 : 0);

@@ -2,15 +2,13 @@
 import { Ev, HitFlag, type EventReader } from '../../src/core/events.ts';
 import { Corpse, Fighter, Health, Loot, Model, Transform } from '../../src/game/components.ts';
 import type { Game } from '../../src/game/game.ts';
-import { MODEL_FILES, PLACES, Side, type Place } from '../../src/game/ids.ts';
-import { MOURNER_BAR, placeOnBar } from '../../src/game/data/skills.ts';
-import type { Bot } from './player.ts';
 import { kitFor } from '../../src/game/player/kits/index.ts';
+import { MODEL_FILES, ModelId, PLACES, Side, SkillId, type Place } from '../../src/game/ids.ts';
+import type { Bot } from './player.ts';
 import { onScreen, viewOf } from './eyes.ts';
 
-export const SKILLS = ['Reap', 'Lance', 'Censer', 'Vigil', 'Snuff', 'Dawnfall', 'Wickstep', 'Chrism'] as const;
-/** A skill of another class is counted under the Mourner's name for its place on the bar. */
-const byPlace = (skill: number) => SKILLS[MOURNER_BAR[placeOnBar(skill)]! - 1]!;
+/** What the skills of a class are called, by place on the bar. */
+const skillNames = (cls: number) => { const all = Object.entries(SkillId); return kitFor(cls).bar.map((id) => all.find((q) => q[1] === id)![0]); };
 const zeros = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
 export type Ending = 'finished' | 'no way forward' | 'no progress' | 'too long' | 'crashed';
 
@@ -62,6 +60,7 @@ export class Recorder {
   private readonly g: Game;
   private readonly bot: Bot;
   private readonly ev: EventReader;
+  private readonly bar: readonly number[]; private readonly names: string[];
   private place: Place;
   private lastProgress = 0;
   private best = Infinity;
@@ -79,12 +78,12 @@ export class Recorder {
   private readonly found = new Set<unknown>();
 
   constructor(g: Game, bot: Bot, seed: number) {
-    this.g = g; this.bot = bot; this.ev = g.events.reader(); this.place = g.level.place; this.chrism = g.ps.chrism;
-    const dead = MODEL_FILES.slice(1);
+    this.g = g; this.bar = kitFor(g.ps.cls).bar; this.names = skillNames(g.ps.cls); this.bot = bot; this.ev = g.events.reader(); this.place = g.level.place; this.chrism = g.ps.chrism;
+    const dead = MODEL_FILES.slice(1, 7);
     this.r = {
       seed, profile: bot.p.name, ending: 'too long', why: '', seconds: 0, epilogue: 0, time: zeros(PLACES), fight: zeros(PLACES), deaths: [],
       boss: { seconds: 0, tries: 0, phases: [0, 0, 0], levelAtStart: 0, chrismAtStart: 0, lowestHp: 1 },
-      casts: zeros(SKILLS), denied: zeros(SKILLS), unlockedAt: Object.fromEntries(SKILLS.map((s) => [s, -1])), levelUps: [], endLevel: 1,
+      casts: zeros(this.names), denied: zeros(this.names), unlockedAt: Object.fromEntries(this.names.map((s) => [s, -1])), levelUps: [], endLevel: 1,
       flame: { mean: 0, fightMean: 0, under25: 0, under10: 0, full: 0, bins: new Array(10).fill(0) }, lanternMean: 0,
       taken: {}, takenBy: zeros(dead), dealt: 0, chrismUsed: 0, chrismLeft: 0, drops: [0, 0, 0], picked: [0, 0, 0], equipped: 0, upgrades: 0, thrown: 0,
       kills: 0, killsBy: zeros(dead), crowd: 0, crowdPlace: 'stair', halls: [], lamps: [], bossHp: 0, bossLow: 1, flameLeast: 1, worstSecond: 0, unannounced: 0, bigHits: 0, stuck: 0, stuckAt: [], noAnswer: 0, metres: 0, diedAfterWinning: false,
@@ -114,7 +113,7 @@ export class Recorder {
     }
     if (ps.chrism < this.chrism) r.chrismUsed += this.chrism - ps.chrism;
     this.chrism = ps.chrism;
-    for (let i = 0; i < SKILLS.length; i++) if (ps.unlocked[kitFor(ps.cls).bar[MOURNER_BAR.indexOf((i + 1) as 1)]!] && r.unlockedAt[SKILLS[i]!] === -1) r.unlockedAt[SKILLS[i]!] = r.seconds;
+    for (let i = 0; i < 8; i++) if (ps.unlocked[this.bar[i]!] && r.unlockedAt[this.names[i]!] === -1) r.unlockedAt[this.names[i]!] = r.seconds;
     if (this.bossAt >= 0) {
       const b = g.world.deref(g.level.boss);
       if (b >= 0) { const hp = Health.hp[b]! / Health.max[b]!; if (hp < this.bossHp) { this.bossHp = hp; this.progress(); } r.boss.lowestHp = Math.min(r.boss.lowestHp, hp); }
@@ -172,7 +171,7 @@ export class Recorder {
         break;
       }
       case Ev.Hit: {
-        if (a !== me) { if (b === me) r.dealt += v; break; }
+        if (a !== me) { if (a >= 0 && Fighter.side[a] === Side.Dead) r.dealt += v; break; }
         const by = b >= 0 ? MODEL_FILES[Model.id[b]!] ?? 'unknown' : 'floor', max = Health.max[me]!;
         this.lastBy = c & HitFlag.Burn ? `${by} (burn)` : by;
         r.taken[this.place] = (r.taken[this.place] ?? 0) + v; r.takenBy[by] = (r.takenBy[by] ?? 0) + v;
@@ -186,7 +185,8 @@ export class Recorder {
         break;
       }
       case Ev.Death:
-        if (a === me) break;
+        // Her own company falls too: that is no kill.
+        if (a === me || c < ModelId.TallowedA || c > ModelId.Osmer) break;
         r.kills++; r.killsBy[MODEL_FILES[c] ?? 'unknown'] = (r.killsBy[MODEL_FILES[c] ?? 'unknown'] ?? 0) + 1; this.progress(); break;
       case Ev.PlayerDead: {
         if (this.bossAt === -2) { r.diedAfterWinning = true; break; }
@@ -196,8 +196,8 @@ export class Recorder {
         r.boss.phases = [0, 0, 0]; this.progress(); this.best = Infinity; break;
       }
       case Ev.PlayerRespawn: this.progress(); this.best = Infinity; this.recent.length = 0; break;
-      case Ev.Cast: if (a === me && placeOnBar(c) >= 0) r.casts[byPlace(c)]!++; break;
-      case Ev.Denied: if (placeOnBar(c) >= 0) r.denied[byPlace(c)]!++; break;
+      case Ev.Cast: if (a === me && this.bar.includes(c)) r.casts[this.names[this.bar.indexOf(c)]!]!++; break;
+      case Ev.Denied: if (this.bar.includes(c)) r.denied[this.names[this.bar.indexOf(c)]!]!++; break;
       case Ev.LevelUp: r.levelUps.push(r.seconds); break;
       case Ev.LootDrop: {
         // Something thrown out of a full bag is not a new find.

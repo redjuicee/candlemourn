@@ -1,4 +1,4 @@
-import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, Vector3, type DataTexture } from 'three/webgpu';
+import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, Vector3, Vector4, type DataTexture } from 'three/webgpu';
 import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, fract, max, min, mix, saturate, select, sin, sqrt, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
 import { ramp } from './ramp.ts';
 import type { LightGrid } from '../engine/lights.ts';
@@ -33,6 +33,12 @@ export interface Spec {
   soft?: number;
   /** Share of life and size that varies, 0..1. */
   vary?: number;
+  /** The same as plain numbers, made the first time it is used: reading a fraction from an object that may not have it costs a new object. */
+  flat?: Float32Array;
+}
+function flatten(s: Spec) {
+  const c = s.color;
+  return (s.flat = new Float32Array([s.life, s.size, s.end, s.vary ?? 0.3, s.spin ?? 0, c[0], c[1], c[2], s.cover ?? 0, s.kind, s.gravity ?? 0, s.drag ?? 0, s.homing ?? 0, s.stretch ?? 0, s.wobble ?? 0, s.soft ?? 0.35])); // alloc-ok: once for each recipe
 }
 
 const SMOKE_CAP = 768, FRAME_CAP = 640, HOT_CAP = 2816;
@@ -54,11 +60,13 @@ export class Particles {
   readonly player: { value: Vector3 } = uniform(new Vector3()) as N;
   readonly boss: { value: Vector3 } = uniform(new Vector3()) as N;
   readonly now: { value: number } = uniform(0) as N;
+  /** The middle of whoever is played, and how much everything that flies keeps clear of them (0..1): fire and sparks thin out in front of the body. */
+  readonly hero: { value: Vector4 } = uniform(new Vector4()) as N;
   /** Share of filler particles to spawn, from the quality tier. */
   share = 1;
   private readonly inst: Instances;
-  private smokeHead = 0; private smokeNew = 0; private smokeEnd = 0;
-  private hotHead = 0; private hotNew = 0; private hotEnd = 0;
+  private smokeHead = 0; private smokeNew = 0;
+  private hotHead = 0; private hotNew = 0;
   private frameCount = 0; private frameBefore = 0;
 
   constructor(lights: LightGrid, noise: DataTexture, puffs: DataTexture) {
@@ -70,30 +78,38 @@ export class Particles {
     this.mesh.name = 'fx particles'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.matrixAutoUpdate = false;
   }
 
-  private write(i: number, s: Spec, x: number, y: number, z: number, vx: number, vy: number, vz: number, scale: number, birth: number, life: number) {
-    const d = this.inst.data, o = i * F, c = s.color;
-    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = birth;
-    d[o + 4] = vx; d[o + 5] = vy; d[o + 6] = vz; d[o + 7] = life;
-    d[o + 8] = s.size * scale; d[o + 9] = s.end * scale; d[o + 10] = rnd() * 6.283; d[o + 11] = spread(s.spin ?? 0);
-    d[o + 12] = c[0]; d[o + 13] = c[1]; d[o + 14] = c[2]; d[o + 15] = s.cover ?? 0;
-    d[o + 16] = s.kind; d[o + 17] = s.gravity ?? 0; d[o + 18] = s.drag ?? 0; d[o + 19] = s.homing ?? 0;
-    d[o + 20] = s.stretch ?? 0; d[o + 21] = rnd(); d[o + 22] = s.wobble ?? 0; d[o + 23] = s.soft ?? 0.35;
-  }
+  /** What `go` lets fly: place, speed, scale, delay. */
+  private readonly o = new Float32Array(8); private readonly r = new Float32Array(5);
+  /** Until when there is smoke, and until when there are sparks. */
+  private readonly ends = new Float64Array(2);
 
-  /** Lets one particle go. `delay` seconds from now. */
+  /**
+   * Lets one particle go. `delay` seconds from now. This and the other doors of the effects only put their
+   * numbers into an array and call something that takes none: small enough to be inlined where they are
+   * called, and a fraction handed to a function that is not inlined becomes a heap object each time.
+   */
   spawn(s: Spec, x: number, y: number, z: number, vx = 0, vy = 0, vz = 0, scale = 1, delay = 0) {
-    const v = s.vary ?? 0.3, life = s.life * (1 + spread(v)), size = scale * (1 + spread(v)), birth = this.now.value + delay, end = birth + life;
-    if (s.kind === P.Smoke) {
-      this.write(this.smokeHead, s, x, y, z, vx, vy, vz, size, birth, life);
-      this.smokeHead = (this.smokeHead + 1) % SMOKE_CAP;
-      if (this.smokeNew < SMOKE_CAP) this.smokeNew++;
-      if (end > this.smokeEnd) this.smokeEnd = end;
-    } else {
-      this.write(HOT0 + this.hotHead, s, x, y, z, vx, vy, vz, size, birth, life);
-      this.hotHead = (this.hotHead + 1) % HOT_CAP;
-      if (this.hotNew < HOT_CAP) this.hotNew++;
-      if (end > this.hotEnd) this.hotEnd = end;
-    }
+    const o = this.o;
+    o[0] = x; o[1] = y; o[2] = z; o[3] = vx; o[4] = vy; o[5] = vz; o[6] = scale; o[7] = delay;
+    this.go(s);
+  }
+  private go(s: Spec) {
+    const q = this.o, ends = this.ends, p = s.flat ?? flatten(s), r = this.r, smoke = s.kind === P.Smoke, which = smoke ? 0 : 1;
+    // Five throws of `rnd`, written out for the same reason.
+    let n = seed[0]!;
+    for (let i = 0; i < 5; i++) { n ^= n << 13; n ^= n >>> 17; n ^= n << 5; r[i] = (n >>> 0) / 4294967296; }
+    seed[0] = n;
+    const life = p[0]! * (1 + (r[0]! * 2 - 1) * p[3]!), scale = q[6]! * (1 + (r[1]! * 2 - 1) * p[3]!), birth = this.now.value + q[7]!;
+    const d = this.inst.data, o = (smoke ? this.smokeHead : HOT0 + this.hotHead) * F;
+    d[o] = q[0]!; d[o + 1] = q[1]!; d[o + 2] = q[2]!; d[o + 3] = birth;
+    d[o + 4] = q[3]!; d[o + 5] = q[4]!; d[o + 6] = q[5]!; d[o + 7] = life;
+    d[o + 8] = p[1]! * scale; d[o + 9] = p[2]! * scale; d[o + 10] = r[2]! * 6.283; d[o + 11] = (r[3]! * 2 - 1) * p[4]!;
+    d[o + 12] = p[5]!; d[o + 13] = p[6]!; d[o + 14] = p[7]!; d[o + 15] = p[8]!;
+    d[o + 16] = p[9]!; d[o + 17] = p[10]!; d[o + 18] = p[11]!; d[o + 19] = p[12]!;
+    d[o + 20] = p[13]!; d[o + 21] = r[4]!; d[o + 22] = p[14]!; d[o + 23] = p[15]!;
+    if (birth + life > ends[which]!) ends[which] = birth + life;
+    if (smoke) { this.smokeHead = (this.smokeHead + 1) % SMOKE_CAP; if (this.smokeNew < SMOKE_CAP) this.smokeNew++; }
+    else { this.hotHead = (this.hotHead + 1) % HOT_CAP; if (this.hotNew < HOT_CAP) this.hotNew++; }
   }
 
   /** A loose ball of particles: `speed` in every direction plus a shared push. */
@@ -116,14 +132,9 @@ export class Particles {
 
   /** One sprite that lives for this frame only. Flames and beams stand along (ax, ay, az). */
   show(kind: P, color: Rgb, gain: number, x: number, y: number, z: number, ax: number, ay: number, az: number, w: number, h: number, id: number, soft = 0.2, cover = 0) {
-    if (this.frameCount >= FRAME_CAP || gain <= 0.004 || w <= 0) return;
-    const d = this.inst.data, o = (SMOKE_CAP + this.frameCount++) * F;
-    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = 0;
-    d[o + 4] = ax; d[o + 5] = ay; d[o + 6] = az; d[o + 7] = 0;
-    d[o + 8] = w; d[o + 9] = h; d[o + 10] = 0; d[o + 11] = 0;
-    d[o + 12] = color[0] * gain; d[o + 13] = color[1] * gain; d[o + 14] = color[2] * gain; d[o + 15] = cover;
-    d[o + 16] = kind; d[o + 17] = 0; d[o + 18] = 0; d[o + 19] = 0;
-    d[o + 20] = 0; d[o + 21] = id; d[o + 22] = 0; d[o + 23] = soft;
+    const q = this.q;
+    q[0] = x; q[1] = y; q[2] = z; q[3] = ax; q[4] = ay; q[5] = az; q[6] = w; q[7] = h; q[8] = gain; q[9] = id; q[10] = soft; q[11] = cover;
+    this.put(kind, color);
   }
 
   /** What `put` draws: position, axis, width, height, gain, id, soft, cover. */
@@ -151,7 +162,7 @@ export class Particles {
     this.ringUpload(HOT0, HOT_CAP, this.hotHead, this.hotNew);
     this.smokeNew = this.hotNew = 0;
     inst.flush();
-    const n = t < this.hotEnd ? TOTAL : this.frameCount > 0 ? SMOKE_CAP + this.frameCount : t < this.smokeEnd ? SMOKE_CAP : 0;
+    const n = t < this.ends[1]! ? TOTAL : this.frameCount > 0 ? SMOKE_CAP + this.frameCount : t < this.ends[0]! ? SMOKE_CAP : 0;
     inst.geometry.instanceCount = Math.max(1, n);
     this.mesh.visible = warm || n > 0;
   }
@@ -165,7 +176,7 @@ export class Particles {
   }
 
   clear() {
-    this.inst.data.fill(0); this.smokeHead = this.hotHead = 0; this.smokeEnd = this.hotEnd = 0; this.frameCount = this.frameBefore = 0;
+    this.inst.data.fill(0); this.smokeHead = this.hotHead = 0; this.ends[0] = this.ends[1] = 0; this.frameCount = this.frameBefore = 0;
     this.smokeNew = SMOKE_CAP; this.hotNew = HOT_CAP; this.inst.upload(SMOKE_CAP, HOT0);
   }
 
@@ -177,7 +188,7 @@ export class Particles {
     m.name = 'fx particles';
     premultiplied(m);
     const vUv: N = varyingProperty('vec4', 'fxUv'), vCol: N = varyingProperty('vec4', 'fxCol'), vInfo: N = varyingProperty('vec4', 'fxInfo'), vDepth: N = varyingProperty('vec2', 'fxDepth');
-    const now: N = this.now, player: N = this.player, boss: N = this.boss;
+    const now: N = this.now, player: N = this.player, boss: N = this.boss, hero: N = this.hero;
 
     m.vertexNode = Fn(() => {
       const a0: N = attribute('p0', 'vec4'), a1: N = attribute('p1', 'vec4'), a2: N = attribute('p2', 'vec4'), a3: N = attribute('p3', 'vec4'), a4: N = attribute('p4', 'vec4'), a5: N = attribute('p5', 'vec4');
@@ -209,6 +220,7 @@ export class Particles {
           pos.y.assign(max(pos.y, 0.03));
         });
         const view: N = cameraViewMatrix.mul(vec4(pos, 1)).xyz.toVar();
+        const beside: N = view.xy.sub(cameraViewMatrix.mul(vec4(hero.xyz, 1)).xy).mul(vec2(1, 0.74)).toVar();
         const eased: N = t.oneMinus().mul(t.oneMinus()).oneMinus();
         const size: N = mix(a2.x, a2.y, eased).toVar();
         If(upright.or(kind.greaterThan(P.Spark - 0.5).and(kind.lessThan(P.Spark + 0.5))), () => {
@@ -238,7 +250,10 @@ export class Particles {
         const rise: N = vec2(corner.x.mul(0.16).add(sd.mul(7.3)), corner.y.mul(0.14).sub(now.mul(select(kind.equal(P.Beam), 0.12, 0.62))).add(sd.mul(3.1)));
         const drift: N = corner.xy.mul(0.22).add(vec2(sd.mul(5.7), sd.mul(9.1).add(age.mul(0.12))));
         vUv.assign(vec4(corner.xy, select(upright, rise, drift)));
-        vCol.assign(vec4(col, a3.w));
+        // Measured to the edge of a big billow, not to its middle. What flies to her on purpose, and what stands (wicks, her lantern), is left alone.
+        const clear: N = ramp(0.2, 1.05, sqrt(max(dot(beside, beside), 1e-6)).sub(min(size.mul(0.55), 0.8))).oneMinus().mul(hero.w).mul(0.82).oneMinus();
+        const thin: N = select(standing.or(a4.w.greaterThan(0.5).and(a4.w.lessThan(1.5))), float(1), clear);
+        vCol.assign(vec4(col, a3.w).mul(thin));
         vInfo.assign(vec4(kind, t, fade, sd));
         vDepth.assign(vec2(view.z.negate(), max(a5.w, 0.02)));
       });

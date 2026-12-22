@@ -4,7 +4,7 @@ import test from 'node:test';
 import { DynamicResolution } from '../../src/engine/drs.ts';
 import { GPU_TARGET_MS, remembered, tooMuch } from '../../src/engine/quality.ts';
 
-interface Setup { hz: number; timer: boolean; /** GPU ms at full scale at a time in seconds */ load(t: number): number; seconds: number; noise?: number; cpu?(t: number): number; min?: number; fixed?: number; onFrame?(t: number, d: DynamicResolution): void; /** The screen's refresh rate changes, as with a battery saver. */ rate?(t: number): number }
+interface Setup { hz: number; timer: boolean; /** GPU ms at full scale at a time in seconds */ load(t: number): number; seconds: number; noise?: number; cpu?(t: number): number; min?: number; fixed?: number; onFrame?(t: number, d: DynamicResolution): void; /** The screen's refresh rate changes, as with a battery saver. */ rate?(t: number): number; /** Share of frames that come a refresh late for a reason that is not the card. */ stray?: number }
 const FIXED = 3;
 
 /**
@@ -22,7 +22,7 @@ function play(s: Setup) {
     // The next frame starts on the first refresh after this one is prepared and the one before it is drawn.
     const go = Math.max(now + cpu, gpuFree);
     gpuFree = go + gpu;
-    const next = Math.max(tick, Math.ceil((go - now - 0.2) / tick) * tick);
+    const next = Math.max(tick, Math.ceil((go - now - 0.2) / tick) * tick) + (s.stray && (rnd() + 1) / 2 < s.stray ? tick : 0);
     out.push({ t, ms: next, scale: d.scale, gpu });
     waiting.push([gpu, d.scale]);
     now += next;
@@ -134,6 +134,25 @@ for (const hz of [30, 50, 60, 75, 120, 144, 165]) for (const timer of [true, fal
   });
 }
 
+/** How often the picture went from small to full or back in one step. */
+const jumps = (r: ReturnType<typeof play>, from = 0) => r.out.filter((f, i) => i > 0 && f.t >= from && Math.abs(f.scale - r.out[i - 1]!.scale) > 0.2).length;
+for (const hz of [50, 60, 75]) for (const stray of [0.01, 0.02, 0.05]) test(`${stray * 100} late frames in a hundred that are not the card's doing at ${hz} Hz do not hold the picture small`, () => {
+  let drowned = 0;
+  const r = play({ hz, timer: false, load: () => 8, seconds: 240, noise: 0.1, stray, onFrame: (_, d) => { drowned = Math.max(drowned, d.drowned); } });
+  assert.ok(blurred(r) < 130, `small for ${blurred(r).toFixed(0)} of 240 s`); assert.equal(blurred(r, 130), 0, 'small again after two minutes');
+  assert.ok(jumps(r) <= 10, `${jumps(r)} jumps`); assert.ok(drowned < 5, `${drowned.toFixed(1)} s towards writing the tier off`);
+});
+test('strays under a real load: full size is looked at less and less often and given up within a few frames', () => {
+  for (const stray of [0.01, 0.02]) {
+    const r = play({ hz: 60, timer: false, load: () => 24, seconds: 300, noise: 0.05, stray }), full = r.out.filter((f) => f.t > 5 && f.scale > 0.9).length;
+    assert.ok(full < 80, `${full} frames at full size`); assert.ok(jumps(r) <= 12 && jumps(r, 150) <= 4, `${jumps(r)} jumps, ${jumps(r, 150)} in the second half`);
+  }
+});
+test('strays first and a real load later: the load is still answered', () => {
+  const r = play({ hz: 60, timer: false, load: (t) => (t < 90 ? 8 : 24), seconds: 120, noise: 0.05, stray: 0.02 });
+  assert.ok(r.at(89) > 0.98, 'not sharp before'); assert.ok(r.at(92) < 0.9, `still ${r.at(92).toFixed(2)} two seconds in`);
+  assert.ok(r.late(90, 93) <= 30, `${r.late(90, 93)} late frames at the change`);
+});
 test('a battery saver that comes and goes: sharp in between, and 60 again when it leaves', () => {
   const r = play({ hz: 60, timer: false, rate: (t) => (t > 10 && t < 40 ? 30 : 60), load: (t) => (t > 60 ? 24 : 9), seconds: 80 });
   assert.ok(blurred(r, 0) - blurred(r, 60) < 2.5); assert.equal(r.at(38), 1); assert.equal(r.at(55), 1);

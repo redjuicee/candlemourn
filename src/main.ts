@@ -90,7 +90,7 @@ async function boot() {
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
   // Pictures and tests can ask for a later night: ?still&night=3.
   const late = quick ? Number(url.get('night')) || 1 : 1;
-  const g = newGame(dungeon, nav, seed, quick ? readSave(`{"v":2,"cls":${asClass},"night":${late},"nightsDone":${late - 1}}`) : kept), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5)]) : systems);
+  const g = newGame(dungeon, nav, seed, quick ? readSave(`{"v":2,"cls":${asClass},"night":${late},"nightsDone":${late - 1}}`) : kept ?? (asClass > 0 ? newSave(asClass) : null)), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5)]) : systems);
 
   await progress(0.25, 'Waking the wax');
   // Sounds are made by workers, which can go on while the rest loads. They need nothing but the game.
@@ -231,6 +231,8 @@ async function boot() {
   for (let i = 0; i < 2; i++) { present(0); showAll(); pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
   // A slow computer goes in without sound, which then starts when it is ready.
   await progress(0.95, 'Tuning the bells');
+  // The mix itself has to stand first: building it costs too much for the middle of a night.
+  if (!bare) await Promise.race([audioParts.built, new Promise<void>((r) => setTimeout(r, 15000))]);
   await Promise.race([sound, new Promise<void>((r) => setTimeout(r, 4000))]);
   await progress(1, 'Opening the door');
 

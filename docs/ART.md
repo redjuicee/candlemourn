@@ -53,6 +53,10 @@ Clips, sampled at 30 fps, in place (no root motion), exact names. Loops must loo
 - `ida`, `bess`, `tobit`, `maud` (made by `tools/art/people.py`; alive, so no `flame` bone, no translucency, and nobody walks): `idle` (loop, 8 to 12 s, with a small business of their own), `speak` (loop, 3 to 4 s), `alert` (1.2 to 1.4 s, looks up and greets, ends in the first pose of `speak`).
 - `osmer`: `attack` (sweep, 1.4 s, contact 0.8 s), `attack2` (both hands to the floor, 1.8 s, contact 1.1 s), `reach` (grab line, 1.2 s, contact 0.6 s), `snuffout` (raises arms, 2.0 s, lights go out at 1.2 s), `summon` (1.6 s), `frenzy` (loop 0.9 s, two hits at 0.3 and 0.7 s), `kneel` (1.5 s, stays), `speak` (loop).
 
+To judge them in motion: `node bench/film.mjs OUT --hero ringer` films everything one hero does in the game's own light, a row of pictures 1/15 s apart for each. `heroes_anim.py` keeps tools out of the floor and out of the body by itself (`clear`), lets the left hand slide along a shaft it cannot reach, and fits the steps to the speeds of the game (`PACE`): change that when a hero's speed changes.
+
+Each of the five has one strong colour under lantern light, which bleaches: keep it dark and saturated (nothing over 0.2 in its second channel for moss and straw), and the white of the Bidder and the guests cold, because the wax is warm.
+
 ## Dungeon kit: `public/assets/kit.glb`
 
 One file, one mesh per piece, node names as below, all pieces sharing one material. Origin at the piece's floor centre unless noted. Pieces are drawn instanced.

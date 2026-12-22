@@ -16,13 +16,13 @@ export class CupboardPage extends Page {
   private readonly said = h('p', 'aside said'); private readonly stash = grid(Where.Stash, 32, 'stash'); private readonly bag = grid(Where.Bag, 20, 'bag');
   private readonly inIt = h('span', 'count'); private readonly count = h('span', 'count'); private readonly tabs: HTMLButtonElement[] = [];
   private only = -1; private readonly name = h('h2', 'lk-title'); private readonly empty = h('p', 'nothing', HOUSE_UI.cupboardEmpty);
-  private asked: NpcMoment | null = null; private version = -1;
+  private asked: NpcMoment | null = null; private version = -1; private held: HTMLElement | null = null; private cls = 0;
   constructor(host: Host) {
     super(host, 'pg-cupboard', HOUSE_UI.cupboard);
     const filter = h('div', 'filter');
     for (let s = 0; s < SLOT_COUNT; s++) {
       const b = button('', 'sieve', () => { this.only = this.only === s ? -1 : s; uiSound(UiSound.Hover); this.draw(); });
-      { const m = slotMark(); setMark(m, s); if (m.hidden) b.append(SLOT_NAMES[s]!); else b.append(m); b.setAttribute('aria-label', SLOT_NAMES[s]!); b.title = SLOT_NAMES[s]!; }
+      { const m = slotMark(); setMark(m, s); if (m.hidden) b.append(SLOT_NAMES[s]!); else { b.append(m); if (s === 0) this.held = m; } b.setAttribute('aria-label', SLOT_NAMES[s]!); b.title = SLOT_NAMES[s]!; }
       this.tabs.push(b); filter.append(b);
     }
     this.el.append(this.head(this.name, this.said, h('div', 'face', svg(CAMEO[NpcId.Ida]!))),
@@ -35,7 +35,7 @@ export class CupboardPage extends Page {
     const { ps } = this.g, look = (it: Item | null) => (it ? { dim: this.only >= 0 && it.slot !== this.only, other: !fits(it, ps.cls), verdict: Math.max(0, verdict(it, ps.equipped, ps.cls)) } : {});
     if (this.asked && this.version !== ps.itemsVersion) this.say(this.said, says(NpcId.Ida, this.asked));
     this.asked = null; this.version = ps.itemsVersion; this.empty.hidden = ps.stash.length > 0;
-    this.money(); this.tabs[0]!.title = slotName(0, ps.cls); this.tabs[0]!.setAttribute('aria-label', slotName(0, ps.cls));
+    this.money(); if (this.held && ps.cls !== this.cls) { this.cls = ps.cls; setMark(this.held, 0, ps.cls); } this.tabs[0]!.title = slotName(0, ps.cls); this.tabs[0]!.setAttribute('aria-label', slotName(0, ps.cls));
     this.stash.cells.forEach((c, i) => { const it = ps.stash[i] ?? null; c.set(it, look(it)); });
     this.bag.cells.forEach((c, i) => { const it = ps.bag[i] ?? null; c.set(it, look(it)); });
     this.inIt.textContent = outOf(ps.stash.length, ps.stashMax); this.count.textContent = outOf(ps.bag.length, ps.bagMax);
