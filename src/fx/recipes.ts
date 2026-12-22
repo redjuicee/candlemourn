@@ -1,5 +1,5 @@
 import { A, type Swing } from './arcs.ts';
-import { BLADE, COPPER, DAWN, DUST, EMBER, FLAME, FLAME_HOT, HEAL, HEARTH, MOLTEN, SMOKE, SOOT, SOUL, WAX, type Rgb } from './palette.ts';
+import { BLADE, COPPER, DAWN, DUST, EMBER, FLAME, FLAME_HOT, HEAL, HOME, MOLTEN, SMOKE, SOOT, SOUL, WAX, type Rgb } from './palette.ts';
 import { Homing, P, type Spec } from './particles.ts';
 
 const gain = (c: Rgb, k: number): Rgb => [c[0] * k, c[1] * k, c[2] * k];
@@ -31,17 +31,16 @@ export const paleMote: Spec = { ...mote, color: SOUL };
 export const airDust: Spec = { kind: P.Smoke, color: [0.9, 0.85, 0.75], life: 6, size: 0.022, end: 0.022, gravity: 0.02, drag: 0.05, wobble: 0.7, cover: 0.5, soft: 0.1 };
 // The Late House ----------------------------------------------------------------------------------
 /** A penny: lit copper, thrown up and then drawn to her. */
-export const coin: Spec = { kind: P.Drop, color: COPPER, life: 0.95, size: 0.05, end: 0.036, gravity: 4.4, drag: 0.9, homing: Homing.Player, vary: 0.1, soft: 0.05 };
+export const coin: Spec = { kind: P.Drop, color: COPPER, life: 0.95, size: 0.066, end: 0.045, gravity: 4.4, drag: 0.9, homing: Homing.Player, vary: 0.1, soft: 0.05 };
 export const glint: Spec = { kind: P.Flare, color: gain(COPPER, 1.6), life: 0.2, size: 0.3, end: 0.42, vary: 0.05 };
-export const goldMote: Spec = { ...mote, color: gain(HEARTH, 2), life: 0.95, size: 0.05, gravity: -0.5, vary: 0.35 };
+export const goldMote: Spec = { ...mote, color: gain(HOME, 2), life: 0.95, size: 0.05, gravity: -0.5, vary: 0.35 };
 /** What drifts out of an open door. */
-export const drift: Spec = { ...mote, color: gain(HEARTH, 1.3), life: 2.6, size: 0.026, end: 0.012, gravity: -0.08, drag: 0.5, wobble: 0.35 };
-export const beckon: Spec = { ...mote, color: gain(HEARTH, 1.5), life: 2.4, size: 0.036, end: 0.012, gravity: -0.35, drag: 0.7, wobble: 0.3 };
-export const breath: Spec = { kind: P.Glow, color: gain(HEARTH, 1.6), life: 0.6, size: 0.7, end: 2.1, vary: 0 };
-export const rain: Spec = { kind: P.Spark, color: [0.42, 0.56, 0.8], life: 0.9, size: 0.01, end: 0.008, gravity: 0.7, drag: 0.4, stretch: 0.09, soft: 0.04, vary: 0.4 };
+export const drift: Spec = { ...mote, color: gain(HOME, 1.3), life: 2.6, size: 0.026, end: 0.012, gravity: -0.08, drag: 0.5, wobble: 0.35 };
+export const beckon: Spec = { ...mote, color: gain(HOME, 1.5), life: 2.4, size: 0.036, end: 0.012, gravity: -0.35, drag: 0.7, wobble: 0.3 };
+export const breath: Spec = { kind: P.Glow, color: gain(HOME, 0.5), life: 0.65, size: 1.0, end: 2.9, vary: 0 };
 /** For a beam, `size` is its width and `end` its height. */
 /** The first line of light down a door, as it comes open. */
-export const doorLine: Spec = { kind: P.Beam, color: gain(HEARTH, 1.3), life: 0.75, size: 0.3, end: 2.5, vary: 0 };
+export const doorLine: Spec = { kind: P.Beam, color: gain(HOME, 1.3), life: 0.75, size: 0.3, end: 2.5, vary: 0 };
 export const column: Spec = { kind: P.Beam, color: gain(DAWN, 0.5), life: 0.8, size: 0.5, end: 4, vary: 0 };
 
 // Swings. Radii are shares of the skill's reach, heights in metres. -------------------------------

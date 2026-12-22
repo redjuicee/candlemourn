@@ -139,7 +139,7 @@ test('talking: a click walks to each of them, walking off ends it, no skill does
     assert.equal(g.home.talking, n, `${n}: at ${(T.x[g.player]! - h.mat.x).toFixed(2)} ${(T.z[g.player]! - h.mat.z).toFixed(2)}, stands at ${(h.stand[n]!.x - h.mat.x).toFixed(2)} ${(h.stand[n]!.z - h.mat.z).toFixed(2)}`); assert.ok(r.at(h.stand[n]!) < 0.6, `${n}: ${r.at(h.stand[n]!)}`);
     const look = Math.atan2(p.x - T.x[g.player]!, p.z - T.z[g.player]!);
     assert.ok(Math.cos(look - T.rot[g.player]!) > 0.98, 'she looks at them');
-    assert.ok(Math.cos(look + Math.PI - T.rot[e]!) > (n === NpcId.Ida ? 0.6 : 0.95), `${n} looks at her`);
+    assert.ok(Math.cos(look + Math.PI - T.rot[e]!) > (n === NpcId.Ida ? 0.6 : n === NpcId.Maud ? 0.7 : 0.95), `${n} looks at her`);
   }
   r.click(h.mat.x, h.mat.z); r.run(1.5); assert.equal(g.home.talking, 0);
   r.click(h.people[1]!.x, h.people[1]!.z, g.world.ref(r.who(1))); r.run(4); assert.equal(g.home.talking, 1);

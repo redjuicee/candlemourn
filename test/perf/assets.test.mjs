@@ -20,6 +20,9 @@ const CLIPS = {
   osmer: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'frenzy', 'kneel', 'speak'],
 };
 const BONES = ['root', 'spine', 'chest', 'head', 'flame'];
+/** The four of the Late House never fight, fall or carry a flame on their heads: they need fewer clips and bones than the rest. */
+const PEOPLE = { ida: 8000, bess: 8000, tobit: 8000, maud: 8000 };
+const AT_HOME = ['idle', 'speak', 'alert'];
 /** 10% over a ceiling is a rounding matter; more is a different model. */
 const SLACK = 1.1;
 
@@ -44,21 +47,22 @@ test('the whole download stays under 25 MB', (t) => {
   assert.ok(total < 25 * MB, `${(total / MB).toFixed(1)} MB`);
 });
 
-for (const id of Object.keys(TRIS)) test(`character ${id}: triangles, bones, influences and clips`, (t) => {
+for (const id of [...Object.keys(TRIS), ...Object.keys(PEOPLE)]) test(`character ${id}: triangles, bones, influences and clips`, (t) => {
   const f = path.join(ASSETS, 'char', `${id}.glb`);
   if (!fs.existsSync(f)) return t.skip('not in this checkout yet');
-  const j = glb(f), infos = j.meshes.map((m) => meshInfo(j, m)), bad = [];
+  const j = glb(f), infos = j.meshes.map((m) => meshInfo(j, m)), bad = [], home = id in PEOPLE, most = home ? PEOPLE[id] : TRIS[id];
   const tris = infos.reduce((s, m) => s + m.triangles, 0), joints = j.skins?.[0]?.joints ?? [], names = joints.map((n) => j.nodes[n].name), clips = (j.animations ?? []).map((a) => a.name);
   t.diagnostic(`${tris} triangles, ${joints.length} bones, ${clips.length} clips, ${(fs.statSync(f).size / 1024).toFixed(0)} KB`);
-  if (tris > TRIS[id] * SLACK) bad.push(`${tris} triangles, the ceiling is ${TRIS[id]}`);
+  if (tris > most * SLACK) bad.push(`${tris} triangles, the ceiling is ${most}`);
   if (infos.length !== 1 || infos[0].primitives !== 1) bad.push('must be one mesh with one primitive, because each extra one is a draw call per character');
   if (j.skins?.length !== 1) bad.push(`${j.skins?.length ?? 0} skeletons`);
   if (joints.length > 40) bad.push(`${joints.length} bones, the ceiling is 40`);
   if (infos.some((m) => m.influences > 4)) bad.push('more than one set of joints per vertex');
   for (const a of ['COLOR_0', 'TEXCOORD_0', 'TEXCOORD_1', 'JOINTS_0', 'WEIGHTS_0', 'NORMAL']) if (!infos.every((m) => m.attributes.has(a))) bad.push(`no ${a}`);
   if (j.images?.length || j.textures?.length) bad.push('carries textures; characters use vertex data only');
-  for (const b of id === 'wickhound' ? BONES : [...BONES, 'hips', 'handR']) if (!names.includes(b)) bad.push(`no bone called ${b}`);
-  for (const c of [...EVERYONE, ...CLIPS[id]]) if (!clips.includes(c)) bad.push(`no clip called ${c}`);
+  for (const b of home ? ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'handL', 'handR', 'weapon'] : id === 'wickhound' ? BONES : [...BONES, 'hips', 'handR']) if (!names.includes(b)) bad.push(`no bone called ${b}`);
+  if (home && names.includes('flame')) bad.push('has a flame bone, and the living do not burn');
+  for (const c of home ? AT_HOME : [...EVERYONE, ...CLIPS[id]]) if (!clips.includes(c)) bad.push(`no clip called ${c}`);
   assert.equal(bad.length, 0, `\n  ${bad.join('\n  ')}`);
 });
 

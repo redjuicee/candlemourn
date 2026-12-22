@@ -35,8 +35,8 @@ export const HOME = {
 /** Index of the house's own door among the doors, after the three of the abbey. */
 export const HOUSE_DOOR = 3;
 const MODEL_OF = [0, ModelId.Ida, ModelId.Bess, ModelId.Tobit, ModelId.Maud] as const;
-/** How far each of them turns from where they usually look. Ida stays in her chair. */
-const TURNS = [0, 0.3, 1.1, 1.1, 1.3] as const;
+/** How far each of them turns from where they usually look. Ida stays in her chair, and Maud's skimmer in the pot. */
+const TURNS = [0, 0, 0.9, 0.9, 0.4] as const;
 
 export function createHomeSystem(): System {
   const people = new Int32Array(5).fill(-1), doors: PointSpec[] = [], spot = new Float32Array(2);
@@ -95,7 +95,7 @@ export function createHomeSystem(): System {
     Transform.x[e] = Transform.px[e] = at.x; Transform.z[e] = Transform.pz[e] = at.z; Transform.rot[e] = Transform.prot[e] = at.rot;
     Model.id[e] = MODEL_OF[n]!; Model.scale[e] = 1; Model.seed[e] = 0.5; Folk.npc[e] = n;
     Anim.rate[e] = 1; Anim.loop[e] = 1; Anim.blend[e] = 1; Anim.time[e] = n * 0.7;
-    play(e, Clip.idle, 0.92 + n * 0.03, 0, true);
+    play(e, Clip.idle, 1, 0, true);
     return e;
   }
 
@@ -251,7 +251,10 @@ export function createHomeSystem(): System {
       const dx = x - at.x, dz = z - at.z, near = dx * dx + dz * dz < HOME.notice * HOME.notice, talks = g.home.talking === n;
       const want = near ? at.rot + clamp(angleDelta(at.rot, Math.atan2(dx, dz)), -TURNS[n]!, TURNS[n]!) : at.rot;
       Transform.rot[e] = turn(Transform.rot[e]!, want, (talks ? HOME.turn : HOME.turn * 0.55) * dt);
-      play(e, talks ? Clip.speak : Clip.idle, talks ? 1 : 0.92 + n * 0.03, 0.35, true);
+      // A look up and a word of greeting first, then the talking. Those without the clip go straight to it.
+      if (!talks) play(e, Clip.idle, 1, 0.45, true);
+      else if (Anim.clip[e] !== Clip.speak && Anim.clip[e] !== Clip.alert) play(e, Clip.alert, 1, 0.25);
+      else if (Anim.clip[e] === Clip.speak || Anim.done[e]) play(e, Clip.speak, 1, 0.2, true);
     }
   }
 }

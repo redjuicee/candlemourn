@@ -28,7 +28,7 @@ const THINGS: readonly Thing[] = [
   // Tobit, with his back to the other wall.
   { p: 'shelf_things', x: 0.24, z: 7, rot: 90 }, { p: 'counter', x: 2.25, z: 7, rot: 90 }, { p: 'candles_a', x: 2.2, z: 7.7, y: 0.94, scale: 0.6 },
   // Maud, where the wax can drip.
-  { p: 'dipping_pot', x: 9.8, z: 6.3, rot: 45 }, { p: 'stool', x: 11.2, z: 8.6, rot: -30 }, { p: 'candles_c', x: 10.9, z: 9.3, scale: 0.9 },
+  { p: 'dipping_pot', x: 9.7, z: 5.9 }, { p: 'stool', x: 11.2, z: 8.6, rot: -30 }, { p: 'candles_c', x: 10.9, z: 9.3, scale: 0.9 },
   // Supper.
   { p: 'table_laid', x: 6.2, z: 6.7 }, { p: 'bench', x: 6.2, z: 5.75 }, { p: 'bench', x: 6.2, z: 7.65, rot: 180 },
   // By the door, and in the last corner.
@@ -40,10 +40,10 @@ const THINGS: readonly Thing[] = [
 /** By NpcId: where they are and which way they look, and where she stops. */
 const PEOPLE: readonly (readonly [number, number, number, number, number])[] = [
   [0, 0, 0, 0, 0],
-  [2.3, 2.0, 55, 3.85, 3.2],
+  [2.2, 1.9, 55, 3.75, 3.1],
   [8.3, 1.35, 0, 8.3, 3.4],
   [1.3, 7, 90, 3.35, 7],
-  [8.95, 7.1, 60, 10.75, 7.6],
+  [8.72, 5.98, 90, 10.0, 7.4],
 ];
 const WINDOWS_N = [7], WINDOWS_W = [5, 9];
 
@@ -84,13 +84,13 @@ export function layHouse(b: Builder): Omit<HomeSpec, 'doors'> {
   light(7.6, 2.0, 2.1, 'flame', 'torch', 5.5, 1.7);
   light(1.9, 2.0, 7.9, 'flame', 'torch', 5.5, 1.7);
   light(6.2, 2.0, 6.7, 'flame', 'torch', 6, 1.5);
-  light(10.1, 1.35, 6.7, 'wax', 'vat', 7, 2.2);
+  light(9.8, 1.35, 6.5, 'wax', 'vat', 7, 2.2);
   light(DOOR.x, 2.2, 1.3, 'flame', 'candle', 5, 2);
   // Night and rain, no further than the sill.
   for (const x of WINDOWS_N) light(x, 1.9, 0.55, 'night', 'cold', 2.6, 4);
   for (const z of WINDOWS_W) light(0.55, 1.9, z, 'night', 'cold', 2.6, 4);
   put('bundle', DOOR.x, 1.35, 0);
-  return { room: id, mat: at(DOOR.x, 1.35, 0), door: at(DOOR.x, DOOR.z, 0), hearth: at(HEARTH.x, 0.9, 0), people, stand };
+  return { room: id, mat: at(DOOR.x, 1.35, 0), door: at(DOOR.x, DOOR.z, 0), hearth: at(HEARTH.x, 0.42, 0), people, stand };
 }
 /** Pieces with their origin at the foot of the wall behind them. */
 const BACKED: ReadonlySet<Piece> = new Set<Piece>(['hearth', 'coat_pegs']);

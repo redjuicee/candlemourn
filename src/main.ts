@@ -10,7 +10,7 @@ import { Dungeon } from './engine/dungeon.ts';
 import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
 import { LANTERN_AT_HOME, Mood } from './engine/mood.ts';
-import { Keeper, load, skipsTitle } from './engine/keep.ts';
+import { forgetEverything, Keeper, load, skipsTitle } from './engine/keep.ts';
 import { loadLevel } from './engine/level.ts';
 import { LightFlag, LightGrid } from './engine/lights.ts';
 import { Overlay, type FrameStats } from './engine/overlay.ts';
@@ -103,6 +103,7 @@ async function boot() {
   shell.lootItem = (i) => g.ps.floorItems[i];
   g.commands.restart = g.commands.nextNight = () => location.reload();
   const keeper = keeps ? new Keeper(g) : null;
+  if (keeps) shell.forget = forgetEverything;
   const extras: Presenter[] = bare && !url.has('ui') ? [fxPresenter] : [fxPresenter, uiPresenter];
   const presenters: Presenter[] = bare ? [halls, crowd, ...extras] : [halls, crowd, ...extras, audioPresenter];
   await progress(0.35, 'Tuning the wicks');

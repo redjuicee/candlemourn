@@ -1,18 +1,19 @@
 # Interface pictures
 
-Original pictures for the interface, all made by script: the 40 keepsakes, the seven skills and Chrism, four marks for the empty slots, and the title lettering. Nothing is downloaded and nothing is traced.
+Original pictures for the interface, all made by script: the 72 keepsakes, the seven skills and Chrism, eight marks for the empty slots, three things of the house (a penny, a bundle, a door), and the title lettering. Nothing is downloaded and nothing is traced.
 
 | File in `public/assets/icons/` | What it is |
 | --- | --- |
-| `atlas.webp` | 52 pictures on a transparent ground, 8 across and 7 down, 128 x 128 each |
+| `atlas.webp` | 91 pictures on a transparent ground, 8 across and 12 down, 128 x 128 each. New ones go after the old ones, so read the size from `atlas.json` and never write it down elsewhere |
 | `atlas.json` | where each one is, by the ids in `src/game/text.ts` |
 | `title.webp` | the word Candlemourn, 1800 pixels wide, on a transparent ground |
 
 ## Using the atlas
 
 ```json
-{ "image": "atlas.webp", "cell": 128, "cols": 8, "rows": 7,
-  "keepsakes": { "kitchen_snuffer": [0, 0] }, "skills": { "reap": [0, 5] }, "slots": { "snuffer": [0, 6] },
+{ "image": "atlas.webp", "cell": 128, "cols": 8, "rows": 12,
+  "keepsakes": { "kitchen_snuffer": [0, 0] }, "skills": { "reap": [0, 9] }, "slots": { "snuffer": [0, 10] },
+  "things": { "penny": [0, 11] },
   "title": { "image": "title.webp", "size": [1800, 500], "flame": [0.38, 0.29] } }
 ```
 
@@ -34,6 +35,7 @@ setIcon(button, atlas.skills.lance);
 - **Size:** drawn for 48 to 64 CSS pixels, with enough in the file for a screen at double density. Judged at 64 and 48. Below about 32, use the slot marks instead.
 - **Ground:** they expect a dark slot. `radial-gradient(#241e1a, #0e0c0b 70%)` is what they were judged on. A light ground makes the glows look dirty.
 - **Rarity:** not in the picture. Give it to the border of the slot. Cherished keepsakes have fire somewhere in the picture, apart from the Goose Cloak, which has a beak.
+- **Things:** `things.penny` for prices and the purse, `things.bundle` for what she dropped, `things.door` for a way home. All three read down to 24 pixels.
 - **Not ready, or not enough Flame:** `filter: grayscale(1) brightness(.45)`. The glow goes grey with the rest.
 - **Slot marks** are one flat bone colour (`#d9cfb8`). At `opacity: .25` they sit well in an empty slot. They also work as a CSS mask.
 - **Load it before the first screen** (`new Image().decode()` behind the loading bar), so that opening the keepsakes panel never waits.
@@ -52,10 +54,10 @@ setIcon(button, atlas.skills.lance);
 
 ## Making them again
 
-Needs Python 3.13 with `bpy` 5.3.1, `numpy`, `scipy`, `scikit-image`, `shapely` and `pillow`. No graphics card.
+Needs Python 3.13 with `bpy` 5.3.1, `numpy`, `scipy` and `pillow`; the lettering also needs `scikit-image` and `shapely`. No graphics card.
 
 ```
-python3 tools/art/icons/build.py --all            # everything, about three minutes on four cores
+python3 tools/art/icons/build.py --all            # everything, about six minutes on four idle cores
 python3 tools/art/icons/build.py daisy_hook reap  # just these, then pack
 python3 tools/art/icons/build.py --pack           # develop and pack again without rendering
 python3 tools/art/icons/sheet.py /tmp/sheet.png   # look at them, large and at 64 and 48 pixels
@@ -65,8 +67,10 @@ node tools/art/icons/check.mjs                    # every id has a picture
 | File | Holds |
 | --- | --- |
 | `lib.py` | materials, modelling helpers, light, camera, and turning a render into a picture |
-| `keepsakes.py`, `skills.py`, `marks.py`, `title.py` | the pictures |
+| `keepsakes.py`, `wearables.py`, `skills.py`, `marks.py`, `title.py` | the pictures: snuffers to rings, hoods to brooches with the things of the house, skills, slot marks, lettering |
 | `sheet.py`, `show.py` | contact sheets: raw renders for the maker, packed and named for everyone else |
 | `build.py` | renders into `tools/art/out/icons` (not in git), then writes `public/assets/icons` |
 
-**A new keepsake:** add a function named after its id to `keepsakes.py`, run `build.py <id>`, look at the sheet, run `check.mjs`. Fit the object in -1 to 1. The crop is automatic.
+**A picture that was not rendered on this machine** is copied from the atlas that is there, so adding one never needs the other ninety.
+
+**A new keepsake:** add a function named after its id to `keepsakes.py` or `wearables.py`, run `build.py <id>`, look at the sheet, run `check.mjs`. Fit the object in -1 to 1. The crop is automatic.

@@ -20,7 +20,7 @@ try:
 except OSError:
     font = ImageFont.load_default()
 C, W, H, PAD = a['cell'], 176, 226, 24
-cells = [(names.get(k, k.capitalize() + ' slot' if g == 'slots' else k), v) for g in ('keepsakes', 'skills', 'slots') for k, v in a[g].items()]
+cells = [(names.get(k, k.capitalize() + ' slot' if g == 'slots' else k), v) for g in ('keepsakes', 'skills', 'slots', 'things') for k, v in a[g].items()]
 rows = -(-len(cells) // 8)
 im = Image.new('RGBA', (8 * W + 2 * PAD, 420 + rows * H + PAD), (8, 7, 7, 255))
 t = title.resize((1300, 1300 * title.height // title.width), Image.LANCZOS)
