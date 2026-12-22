@@ -412,6 +412,9 @@ class Biped:
         d['hips'] = V(0, 0, 0); d['hipsR'] = d['spine'] = d['chest'] = d['neck'] = d['head'] = d['clavL'] = d['clavR'] = d['eL'] = d['eR'] = V(0, 0, 0)
         for S in 'LR':
             f = p('foot' + S); d['f' + S] = V(f[0], 0, f[2], 0, 6 if S == 'L' else -6); d['kn' + S] = np.array(0.0); d['a' + S] = p('hand' + S) - s.chestp; d['g' + S] = np.array(0.0)
+        s.bend = {}
+        for S, sx in (('L', 1), ('R', -1)):   # which way the elbow points in the bind pose
+            a, b, c = p('arm' + S), p('fore' + S), p('hand' + S); u = norm(c - a); q = (b - a) - u * ((b - a) @ u); s.bend[S] = norm(q) if np.linalg.norm(q) > .05 else norm(V(sx * 0.4, -0.2, -0.85))
         d['ebL'] = V(*el); d['ebR'] = V(-el[0], el[1], el[2]); d['lw'] = np.array(0.0); d['rw'] = np.array(1.0 if weapon else 0.0)
         if weapon:
             fr = weapon_bind(rig); d['wp'] = p('weapon') - s.chestp; d['wq'] = mat_quat(fr)
@@ -444,7 +447,7 @@ class Biped:
             wR = cR @ quat_mat(P['wq']); wX = cX + cR @ P['wp']; d = wR[:, 1]
         # arms
         for S, sx in (('R', -1), ('L', 1)):
-            a = cX + cR @ (s.p('arm' + S) + P['clav' + S] - s.chestp); hint = cR @ norm(P['eb' + S]); h0 = norm(V(sx * 0.4, -0.2, -0.85)); w = float(P['rw' if S == 'R' else 'lw']) if s.weapon else 0.0
+            a = cX + cR @ (s.p('arm' + S) + P['clav' + S] - s.chestp); hint = cR @ norm(P['eb' + S]); h0 = s.bend[S]; w = float(P['rw' if S == 'R' else 'lw']) if s.weapon else 0.0
             f0 = norm(s.p('hand' + S) - s.p('fore' + S)); free = cX + cR @ P['a' + S]; tgt = free; Rh = None
             for it in range(5 if w > 0 else 1):
                 R1, R2, mid, end = s.ik(a, 'arm' + S, 'fore' + S, 'hand' + S, tgt, hint, h0); fd = R2 @ f0
@@ -493,7 +496,8 @@ class Clip:
     """keys: list of (time, pose). Channels missing from a pose keep the previous key's value.
     World helpers inside a pose, converted to chest space when the clip is compiled:
       W = (grip xyz, shaft direction, striking direction) in character space;  C = the same in chest space
-      LW / RW = free wrist position in character space.
+      LW / RW = free wrist position in character space.  LH / RH = (finger direction, palm direction) of a free hand in character space
+      (needs biped.palm = {'L': rest palm direction, 'R': ...}).
     func(t, pose) may adjust the sampled pose (breathing, gaits)."""
     def __init__(s, name, length, keys, loop=False, func=None, wind=(0, 0, 0), contact=None, world=False, post=None, warm=None):
         s.name, s.length, s.keys, s.loop, s.func, s.wind, s.contact, s.world, s.post, s.warm = name, length, keys, loop, func, wind, contact, world, post, warm
@@ -504,13 +508,17 @@ class Clip:
     def compile(s, biped):
         full, prev = [], dict(biped.default)
         for t, p in s.keys:
-            q = {**prev, **{k: np.asarray(v, float) for k, v in p.items() if k not in ('W', 'C', 'LW', 'RW')}}
+            q = {**prev, **{k: np.asarray(v, float) for k, v in p.items() if k not in ('W', 'C', 'LW', 'RW', 'LH', 'RH')}}
             R, X = biped.spine_fk(q); cR, cX = R['chest'], X['chest']
             if 'W' in p: g, d, st = p['W']; q['wp'] = cR.T @ (np.asarray(g, float) - cX); q['wq'] = mat_quat(cR.T @ frame(d, st)); q['_w'] = np.concatenate([g, mat_quat(frame(d, st))])
             elif 'C' in p: g, d, st = p['C']; q['wp'] = np.asarray(g, float); q['wq'] = mat_quat(frame(d, st)); q['_w'] = np.concatenate([cX + cR @ q['wp'], mat_quat(cR @ frame(d, st))])
             elif s.world and '_w' not in q and 'wp' in q: q['_w'] = np.concatenate([cX + cR @ q['wp'], mat_quat(cR @ quat_mat(q['wq']))])
             for S in 'LR':
                 if S + 'W' in p: q['a' + S] = cR.T @ (np.asarray(p[S + 'W'], float) - cX)
+            for S in 'LR':
+                if S + 'H' in p:
+                    fd, pd = p[S + 'H']; f0 = norm(biped.p('hand' + S) - biped.p('fore' + S)); Rw, _ = biped.solve({k: v for k, v in q.items() if not k.startswith('_')}); M = Rw[biped.rig.index['fore' + S]].T @ frame(fd, pd) @ frame(f0, biped.palm[S]).T
+                    q['e' + S] = np.degrees(V(math.asin(np.clip(-M[1, 2], -1, 1)), math.atan2(M[0, 2], M[2, 2]), math.atan2(M[1, 0], M[1, 1])))
             full.append((t, q)); prev = {k: v for k, v in q.items()}
         s.ts = [t for t, _ in full]; ch = [k for k in full[0][1] if not k.startswith('_')]; s.ch = {k: np.array([q[k] for _, q in full]) for k in ch}
         if s.world: s.ch['_w'] = np.array([q['_w'] for _, q in full])

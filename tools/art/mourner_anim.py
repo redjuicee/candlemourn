@@ -175,7 +175,7 @@ def extra(bp, P, R, X):
     g = bp.rig.index; i, a, c = g['pauldron'], g['armL'], g['chest']; q = rg.mat_quat(R[c].T @ R[a]); R[i] = R[c] @ rg.quat_mat(norm(q * V(.45, .45, .45, 1))); X[i] = X[a]
 
 def bake_all(RIG, only=None):
-    bp = rg.Biped(RIG, extra=extra); sets = chain_sets(RIG); out = []
+    bp = rg.Biped(RIG, extra=extra, foot_ball=.168); sets = chain_sets(RIG); out = []
     for c in clips():
         if only and c.name not in only: continue
         gust = getattr(c, 'gust', None); burst = getattr(c, 'burst', None)
