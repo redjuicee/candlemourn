@@ -3,13 +3,17 @@
  * what happens by itself in the system, what is done to a blow or a step in the small functions that damage.ts, state.ts and skills.ts ask.
  *
  * Ev.Find, by `c`: washday, crowdIn, ofVoss, ofThorpe (x/z, v how far it reaches), atTheDoor, ofSlate, grip (a: who), fallsOn, ofPellow (a: who, x/z from where,
- * dx/dz the way there in metres), goodMiss, ofTasker, dryFeet (a: she). Ev.Fond when a beloved thing has got better.
+ * dx/dz the way there in metres), goodMiss, ofTasker, dryFeet (a: she). Those that only change a number say so as well, for the eye alone and
+ * never often: stoodStill (v 0: it takes hold, else what it kept off her), turnAbout, goodRun (v 0..1), kettle (a: she), saveString (x/z the lamp,
+ * v how many), brimful, unawares, firstName (a: who), insist (a: who, v how many times in a row), longReach (x/z, dx/dz, v how far). The kits say
+ * carried, twoHums, ringHome, overShoulder, restful, callHome and smokedHoney (x/z, dx/dz where it has a way, v how far). Ev.Fond when a beloved
+ * thing has got better.
  */
 import { MAX_ENTITIES } from '../../core/ecs.ts';
 import { Ev, HitFlag, type EventReader } from '../../core/events.ts';
 import { Brain, Corpse, Fighter, Health, Model, Motion, Transform } from '../components.ts';
 import { burn, damage, stun } from '../damage.ts';
-import { FIND as K, Find, fond, worth } from '../data/finds.ts';
+import { FIND as K, Find, FIND_COUNT, fond, worth } from '../data/finds.ts';
 import { isBoss } from '../data/skills.ts';
 import type { Game, System } from '../game.ts';
 import { Bar, Side, SkillId } from '../ids.ts';
@@ -31,13 +35,19 @@ const M = {
   turned: false, turnUntil: 0,
   /** Metres run, since when she stands, how much harder the next blow lands and until when. */
   ran: 0, stoodAt: 0, runMore: 0, runUntil: 0, x: 0, z: 0,
+  /** Whether the blanket is round her, and who was last called by their first name. */
+  settled: false, named: -1,
 };
 const clean = { ...M };
 /** Blows in a row by body (Nessa Quick's Ring): how many, on whom, and when the last one was. */
 const row = new Uint8Array(MAX_ENTITIES), rowOn = new Int32Array(MAX_ENTITIES), rowAt = new Float64Array(MAX_ENTITIES);
+/** When each find may next be shown again. */
+const shown = new Float64Array(FIND_COUNT);
 let news: EventReader | null = null;
 
 function say(g: Game, find: number, a: number, x: number, z: number, v = 0) { return g.events.emit(Ev.Find, a, -1, find, x, 0, z, v); }
+/** The same for what happens at every blow: at most once in `every` seconds. */
+function sayNow(g: Game, find: number, a: number, x: number, z: number, v: number, every: number) { if (g.time < shown[find]!) return; shown[find] = g.time + every; say(g, find, a, x, z, v); }
 /** From (x, z) to a body: the way there goes along. */
 function sayTo(g: Game, find: number, t: number, x: number, z: number) { const i = say(g, find, t, x, z); g.events.dx[i] = Transform.x[t]! - x; g.events.dz[i] = Transform.z[t]! - z; }
 
@@ -52,13 +62,14 @@ export function foundDealt(g: Game, target: number, source: number, amount: numb
   if (k > 0 && target === namedOne(g)) amount *= 1 + K.firstName.more * k;
   if (flags & HitFlag.Burn) return amount;
   k = worth(ps, Find.unawares);
-  if (k > 0 && g.world.has(target, Brain) && !awake(g, target)) amount *= 1 + K.unawares.more * k;
+  if (k > 0 && g.world.has(target, Brain) && !awake(g, target)) { amount *= 1 + K.unawares.more * k; if (!(flags & HitFlag.Kind)) sayNow(g, Find.unawares, target, Transform.x[target]!, Transform.z[target]!, 0, 0.12); }
   if (source !== g.player || flags & HitFlag.Kind) return amount;
   k = worth(ps, Find.insist);
   if (k > 0) {
     const ref = g.world.ref(target);
     if (rowOn[target] !== ref || g.time - rowAt[target]! > K.insist.memory) row[target] = 0;
     amount *= 1 + K.insist.each * k * row[target]!;
+    if (row[target]! > 1) sayNow(g, Find.insist, target, Transform.x[target]!, Transform.z[target]!, row[target]!, 0.1);
     rowOn[target] = ref; rowAt[target] = g.time; row[target] = Math.min(K.insist.most, row[target]! + 1);
   }
   if (g.time < M.turnUntil) amount *= 1 + K.turnAbout.more * worth(ps, Find.turnAbout);
@@ -68,7 +79,10 @@ export function foundDealt(g: Game, target: number, source: number, amount: numb
 /** What is left of a blow meant for her. */
 export function foundBorne(g: Game, amount: number): number {
   const k = worth(g.ps, Find.stoodStill);
-  return k > 0 && g.time - P.stillSince > K.stoodStill.after ? amount * (1 - Math.min(K.stoodStill.most, K.stoodStill.less * k)) : amount;
+  if (k <= 0 || g.time - P.stillSince <= K.stoodStill.after) return amount;
+  const off = amount * Math.min(K.stoodStill.most, K.stoodStill.less * k);
+  sayNow(g, Find.stoodStill, g.player, Transform.x[g.player]!, Transform.z[g.player]!, Math.max(0.1, off), 0.3);
+  return amount - off;
 }
 /** A blow has gone through her while nothing could hurt her: a good miss, once for each step. */
 export function foundMissed(g: Game, flags: number) {
@@ -137,7 +151,11 @@ function listen(g: Game) {
     if (type === Ev.Hit) hit(g, a, ev.b[i]!, ev.c[i]!, ev.v[i]!);
     else if (type === Ev.Death) { if (a >= 0 && a !== p && Fighter.side[a] === Side.Dead && hers(g, ev.b[i]!)) finished(g, a, ev.b[i]!); }
     else if (type === Ev.Cast) { if (a === p) cast(g, ev.c[i]!); }
-    else if (type === Ev.Heal) {
+    else if (type === Ev.BrazierLit) { if (ev.c[i]! <= 2 && worth(g.ps, Find.saveString) > 0) say(g, Find.saveString, p, ev.x[i]!, ev.z[i]!, g.level.lampsLit); }
+    else if (type === Ev.Impact) {
+      if (a !== p || ev.c[i] !== SkillId.Reap || worth(g.ps, Find.longReach) <= 0) continue;
+      const n = say(g, Find.longReach, p, ev.x[i]!, ev.z[i]!, ev.v[i]!); ev.dx[n] = ev.dx[i]!; ev.dz[n] = ev.dz[i]!;
+    } else if (type === Ev.Heal) {
       const k = worth(g.ps, Find.ofVoss), E = K.ofVoss;
       if (k > 0 && ev.c[i] === SkillId.Chrism) throwBack(g, Find.ofVoss, Transform.x[p]!, Transform.z[p]!, E.damage * k, E.radius, E.push, E.stun);
     } else if (type === Ev.Alert) {
@@ -150,15 +168,18 @@ function listen(g: Game) {
 }
 
 function cast(g: Game, skill: number) {
-  const { ps } = g, at = kit.bar.indexOf(skill);
+  const { ps } = g, at = kit.bar.indexOf(skill), p = g.player;
   if (at === Bar.Step) {
     M.steps++; M.missUntil = g.time + kit.step.time + kit.step.grace + K.goodMiss.after;
     const k = worth(ps, Find.ofWroe);
     if (k > 0) hurry(g, K.ofWroe.faster * k, kit.step.time + K.ofWroe.lasts);
   } else if (at === Bar.Main) {
     M.turnUntil = M.turned && worth(ps, Find.turnAbout) > 0 ? g.time + K.turnAbout.lasts : 0; M.turned = false;
+    if (M.turnUntil > 0) sayNow(g, Find.turnAbout, p, Transform.x[p]!, Transform.z[p]!, 0, 0.5);
     const k = worth(ps, Find.goodRun);
-    M.runMore = K.goodRun.more * k * Math.min(1, M.ran / K.goodRun.metres); M.runUntil = M.runMore > 0.05 ? g.time + K.goodRun.lasts : 0; M.ran = 0;
+    M.runMore = K.goodRun.more * k * Math.min(1, M.ran / K.goodRun.metres); M.runUntil = M.runMore > 0.05 ? g.time + K.goodRun.lasts : 0;
+    if (M.runMore > 0.2) sayNow(g, Find.goodRun, p, Transform.x[p]!, Transform.z[p]!, Math.min(1, M.ran / K.goodRun.metres), 0.4);
+    M.ran = 0;
   } else if (at > 0 && at <= Bar.R) M.turned = true;
 }
 
@@ -182,7 +203,7 @@ function hit(g: Game, a: number, b: number, flags: number, dealt: number) {
   }
   if (b !== p || Fighter.side[a] !== Side.Dead || g.world.has(a, Corpse)) return;
   let k = worth(ps, Find.brimful);
-  if (k > 0 && ps.flame >= ps.flameMax * K.brimful.over) burn(g, a, p, K.brimful.dps * k * Fighter.power[p]! * fireMul(g), K.brimful.seconds);
+  if (k > 0 && ps.flame >= ps.flameMax * K.brimful.over) { burn(g, a, p, K.brimful.dps * k * Fighter.power[p]! * fireMul(g), K.brimful.seconds); sayNow(g, Find.brimful, a, Transform.x[a]!, Transform.z[a]!, 0, 0.25); }
   k = worth(ps, Find.grip);
   if (k > 0 && P.act === kit.bar[Bar.Main] && P.swing === 2 && !isBoss(Model.id[a]!)) { stun(g, a, K.grip.stun * k * (Motion.mass[a]! >= 5 ? K.grip.big : 1)); say(g, Find.grip, a, Transform.x[a]!, Transform.z[a]!); }
   k = worth(ps, Find.ofPellow);
@@ -206,7 +227,7 @@ function finished(g: Game, e: number, by: number) {
 
 export const findSystem: System = {
   name: 'finds',
-  init(g) { news = g.events.reader(); Object.assign(M, clean); row.fill(0); rowOn.fill(0); },
+  init(g) { news = g.events.reader(); Object.assign(M, clean); row.fill(0); rowOn.fill(0); shown.fill(0); },
   step(g, dt) {
     const p = g.player, { ps } = g;
     if (p < 0) return;
@@ -222,7 +243,12 @@ export const findSystem: System = {
       else if (P.act !== SkillId.None) M.stoodAt = g.time;
     }
     M.x = x; M.z = z;
+    // It takes a moment to be tucked in.
+    const still = worth(ps, Find.stoodStill) > 0 && g.time - P.stillSince > K.stoodStill.after;
+    if (still && !M.settled) sayNow(g, Find.stoodStill, p, x, z, 0, 2.5);
+    M.settled = still;
+    if (worth(ps, Find.firstName) > 0) { const n = namedOne(g); if (n !== M.named && n >= 0) say(g, Find.firstName, n, Transform.x[n]!, Transform.z[n]!); M.named = n; }
     const k = worth(ps, Find.kettle), most = Health.max[p]! * K.kettle.under;
-    if (k > 0 && Health.hp[p]! < most && Health.hp[p]! > 0) Health.hp[p] = Math.min(most, Health.hp[p]! + Health.max[p]! * K.kettle.mends * k * dt);
+    if (k > 0 && Health.hp[p]! < most && Health.hp[p]! > 0) { Health.hp[p] = Math.min(most, Health.hp[p]! + Health.max[p]! * K.kettle.mends * k * dt); sayNow(g, Find.kettle, p, x, z, 0, 1.6); }
   },
 };

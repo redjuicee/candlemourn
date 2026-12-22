@@ -122,7 +122,7 @@ export const ringer: Kit = {
     if (skill === SkillId.Sally) Motion.ghost[g.player] = 0;
     // Tully Sparrow's Pie Boots: a small ring where he lands. It leaves a hum on whoever it meets, as his rings do.
     const k = skill === SkillId.Backstroke ? worth(g.ps, Find.ringHome) : 0, R = FIND.ringHome;
-    if (k > 0 && !g.home.inside) addWave(g, SkillId.Muffle, g.player, Transform.x[g.player]!, Transform.z[g.player]!, R.radius, MUFFLE.waveSpeed, R.damage * k * Fighter.power[g.player]!, R.push, 0, 0);
+    if (k > 0 && !g.home.inside) { g.events.emit(Ev.Find, g.player, -1, Find.ringHome, Transform.x[g.player], 0, Transform.z[g.player], R.radius); addWave(g, SkillId.Muffle, g.player, Transform.x[g.player]!, Transform.z[g.player]!, R.radius, MUFFLE.waveSpeed, R.damage * k * Fighter.power[g.player]!, R.push, 0, 0); }
   },
   land,
   /** Said Twice: a second bell; the ring of the muffled one twice; Sally comes down again where it did; a last stroke for all of them. */
@@ -214,6 +214,7 @@ function toll(g: Game, s: number, x: number, z: number, dx: number, dz: number, 
     gainFlame(g, TOLL.flame + (struck - 1) * TOLL.flameRest);
     hitStop(g, heavy ? HITSTOP.heavy : HITSTOP.light * 1.3);
     if (heavy) warmHands(g, struck);
+    if (two > 0) g.events.emit(Ev.Find, e, -1, Find.twoHums, cx, 0, cz, size);
   }
   if (heavy && !again) shake(g, struck > 0 ? 0.2 : 0.1, 0.16);
   const i = g.events.emit(Ev.Impact, e, s, SkillId.Toll, cx, 0, cz, size);
