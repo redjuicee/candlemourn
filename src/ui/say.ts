@@ -57,3 +57,7 @@ export const HUD_WORDS = {
   burning: 'Alight', slowed: 'Stuck in wax', stunned: 'Seeing stars',
   facts: { damage: 'damage', flame: 'Flame', burn: 'more over', turn: 'each turn', held: 'Flame a second', second: 'a second', stands: 'stands', finishes: 'finishes below', least: 'at least', steps: 'steps', health: 'health', left: 'left', costs: 'Costs', rest: 'between' },
 } as const;
+export const READING = 'Reading';
+export const MAP_SIZES = ['Small', 'Middling', 'Large'] as const;
+export const DROPPED = 'What was in the bag lies where you fell. It can be fetched once.';
+export const NIGHT_NAME = (n: number) => `${NIGHT} ${n}`;

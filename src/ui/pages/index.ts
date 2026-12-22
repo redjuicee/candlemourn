@@ -1,0 +1,178 @@
+/**
+ * The pages: keepsakes, trade, the dipping pot, the cupboard, and Ida. One open at a time.
+ *
+ * They are drawn when they open and when `itemsVersion`, the pennies or the person change, never by the frame.
+ * The choice is the same one for mouse and keys: pointing moves it, arrows move it, and the sheet follows it.
+ */
+import type { Game } from '../../game/game.ts';
+import { Where } from '../../game/game.ts';
+import { NpcId, UiSound } from '../../game/ids.ts';
+import { keepsakePicture } from '../atlas.ts';
+import { Flag, h, Mover } from '../dom.ts';
+import { pointerOver, uiSound } from '../shell.ts';
+import { CupboardPage } from './cupboard.ts';
+import { KeepsakesPage } from './keepsakes.ts';
+import type { Host, Page, PageName } from './page.ts';
+import { of, type Cell } from './parts.ts';
+import { evening } from './people.ts';
+import { PotPage } from './pot.ts';
+import { sheet, Tip } from './sheet.ts';
+import { TalkPage } from './talk.ts';
+import { TradePage } from './trade.ts';
+
+/** Its bit among the parts of the interface that take the pointer. */
+const PART = 1;
+
+export class Pages implements Host {
+  readonly el = h('div', 'pages'); g!: Game;
+  readonly pages: Record<PageName, Page>;
+  private readonly tip = new Tip(); private readonly on: Flag; private readonly house: Flag;
+  private now: Page | null = null; private name: PageName | null = null;
+  private version = -1; private pennies = -1; private talking = 0; private cursor: Element | null = null; private byKeys = false;
+  // Dragging
+  private held: Cell | null = null; private dragging = false; private downX = 0; private downY = 0; private dropped = -1e9;
+  private readonly ghost = h('div', 'ghost'); private readonly ghostAt = new Mover(this.ghost); private under: Element | null = null;
+
+  constructor(root: HTMLElement) {
+    this.pages = { keepsakes: new KeepsakesPage(this), trade: new TradePage(this), pot: new PotPage(this), cupboard: new CupboardPage(this), talk: new TalkPage(this) };
+    for (const p of Object.values(this.pages)) {
+      this.el.append(p.el);
+      p.el.addEventListener('pointerenter', () => { pointerOver(PART, true); });
+      p.el.addEventListener('pointerleave', () => { pointerOver(PART, false); if (!this.dragging && !this.byKeys) this.point(null); });
+      p.el.addEventListener('pointerover', (e) => { if (!this.dragging) this.hover(e.target as Element); });
+      p.el.addEventListener('click', (e) => { const c = this.cellAt(e.target as Element); if (c && performance.now() - this.dropped > 80) { this.point(c.el); p.act(c); } });
+      p.el.addEventListener('contextmenu', (e) => { e.preventDefault(); const c = this.cellAt(e.target as Element); if (c) { this.point(c.el); p.alt(c); } });
+      p.el.addEventListener('pointerdown', (e) => { const c = this.cellAt(e.target as Element); if (e.button === 0 && c?.item && c.where !== Where.Shelf) { this.held = c; this.downX = e.clientX; this.downY = e.clientY; } });
+    }
+    this.el.append(this.tip.el, this.ghost);
+    root.append(this.el);
+    this.on = new Flag(this.el, 'on'); this.house = new Flag(this.el, 'house');
+    window.addEventListener('pointermove', (e) => this.drag(e)); window.addEventListener('pointerup', (e) => this.release(e)); window.addEventListener('pointercancel', () => this.letGo());
+    window.addEventListener('blur', () => this.letGo());
+  }
+  get open() { return this.now !== null; }
+  /** Which page is up, or null. */
+  get showing() { return this.name; }
+
+  /** Opens her keepsakes, or shuts whatever is open. */
+  toggle(g: Game, want = !this.open) { this.g = g; if (!want) this.close(); else if (!this.open) this.show('keepsakes'); }
+  /** Shut by the player: whoever she was talking to is told. */
+  close() { if (!this.now) return; if (this.name !== 'keepsakes') this.g.commands.leave(); this.show(null); }
+  redraw() { this.version = -1; this.frame(this.g); }
+  to(page: PageName) { this.show(page, true); }
+
+  private show(name: PageName | null, quiet = false) {
+    if (name === this.name) return;
+    this.letGo(); this.point(null);
+    if (this.now) { this.now.el.classList.remove('on'); this.now.el.inert = true; this.now.shut(); }
+    this.name = name; this.now = name ? this.pages[name] : null;
+    if (!quiet) uiSound(name ? UiSound.Open : UiSound.Close);
+    this.on.set(!!name); this.house.set(!!name && name !== 'keepsakes');
+    if (!this.now) { pointerOver(PART, false); return; }
+    this.now.open(); this.now.draw(); this.version = this.g.ps.itemsVersion; this.pennies = this.g.ps.pennies;
+    this.now.el.inert = false; this.now.el.classList.add('on');
+    // The pointer may already lie where the page came up.
+    if (this.now.el.matches(':hover')) pointerOver(PART, true);
+  }
+
+  frame(g: Game) {
+    this.g = g;
+    if (g.home.talking !== this.talking) { this.talking = g.home.talking; this.meet(g); }
+    if (!this.now || (this.version === g.ps.itemsVersion && this.pennies === g.ps.pennies)) return;
+    this.version = g.ps.itemsVersion; this.pennies = g.ps.pennies;
+    this.now.draw(); this.point(this.cursor, true);
+  }
+  /** She has come up to somebody, or walked off. */
+  private meet(g: Game) {
+    const who = this.talking;
+    if (!who) { if (this.name !== 'keepsakes') this.show(null); return; }
+    if (this.now) this.show(null, true);
+    this.show(who === NpcId.Maud ? 'pot' : who === NpcId.Ida ? (evening(g) ? 'talk' : 'cupboard') : 'trade');
+  }
+
+  // ------------------------------------------------------------------------------------ the choice
+  private cellAt(e: Element | null): Cell | null { const b = e?.closest?.('.cell'); return (b && of.get(b)) ?? null; }
+  private hover(e: Element) {
+    const b = e.closest('.nav');
+    if (b) { this.byKeys = false; this.point(b); } else if (!this.byKeys) this.point(null);
+  }
+  private point(el: Element | null, again = false) {
+    if (el && (el as HTMLElement).hidden) el = null;
+    if (el === this.cursor && !again) return;
+    this.cursor?.classList.remove('at'); this.cursor = el; el?.classList.add('at');
+    const c = this.cellAt(el), it = c?.item ?? null;
+    this.now?.at(c);
+    const look = c && it && this.now ? this.now.look(c, it) : null;
+    if (!look || !c || !it) { this.tip.hide(); return; }
+    const main = sheet(it, look), worn = look.compare ? look.against : null;
+    this.tip.show(c.el, main, ...(worn ? [sheet(worn, { worn: true })] : []));
+  }
+
+  /** Returns true when the key was ours. */
+  key(e: KeyboardEvent): boolean {
+    const p = this.now; if (!p) return false;
+    const c = this.cellAt(this.cursor);
+    switch (e.code) {
+      case 'ArrowRight': this.step(1, 0); break;
+      case 'ArrowLeft': this.step(-1, 0); break;
+      case 'ArrowDown': this.step(0, 1); break;
+      case 'ArrowUp': this.step(0, -1); break;
+      case 'Enter': case 'NumpadEnter':
+        if (e.repeat) break;
+        if (c) p.act(c); else if (this.cursor) (this.cursor as HTMLElement).click(); else { this.byKeys = true; this.point(p.first()); if (!this.cellAt(this.cursor)) (this.cursor as HTMLElement | null)?.click(); }
+        if (this.cursor && ((this.cursor as HTMLElement).hidden || !this.cursor.isConnected)) this.point(p.first());
+        break;
+      case 'KeyX': case 'Delete': case 'Backspace': if (c && !e.repeat) p.alt(c); break;
+      case 'KeyS': if (!e.repeat) p.sort(); break;
+      default: return false;
+    }
+    e.preventDefault();
+    return true;
+  }
+  /** To the nearest thing in that direction. */
+  private step(dx: number, dy: number) {
+    const p = this.now!; this.byKeys = true;
+    if (!this.cursor || !p.el.contains(this.cursor)) { this.point(p.first()); return; }
+    const a = this.cursor.getBoundingClientRect(), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2;
+    let best: Element | null = null, least = Infinity;
+    for (const el of p.el.querySelectorAll('.nav')) {
+      if (el === this.cursor || (el as HTMLButtonElement).disabled) continue;
+      const b = el.getBoundingClientRect(); if (!b.width) continue;
+      // Along the way: from edge to edge. Across it: only what does not overlap counts.
+      const along = dx ? (dx > 0 ? b.left - a.right : a.left - b.right) : dy > 0 ? b.top - a.bottom : a.top - b.bottom;
+      if (along < -4) continue;
+      const over = dx ? Math.max(0, b.top - a.bottom, a.top - b.bottom) : Math.max(0, b.left - a.right, a.left - b.right);
+      const off = dx ? Math.abs((b.top + b.bottom) / 2 - ay) : Math.abs((b.left + b.right) / 2 - ax);
+      const score = Math.max(0, along) + over * 4 + off * 0.35;
+      if (score < least) { least = score; best = el; }
+    }
+    if (best) { uiSound(UiSound.Hover); this.point(best); }
+  }
+
+  // ------------------------------------------------------------------------------------ dragging
+  private drag(e: PointerEvent) {
+    if (!this.held) return;
+    if (!this.dragging) {
+      if (Math.hypot(e.clientX - this.downX, e.clientY - this.downY) < 7) return;
+      const it = this.held.item; if (!it) { this.held = null; return; }
+      this.dragging = true; this.tip.hide(); this.held.el.classList.add('lifted'); this.el.classList.add('dragging');
+      this.ghost.replaceChildren(keepsakePicture(it)); this.ghost.classList.add('on'); this.now?.at(this.held);
+    }
+    this.ghostAt.to(e.clientX, e.clientY);
+    const u = this.cellAt(document.elementFromPoint(e.clientX, e.clientY))?.el ?? null;
+    if (u !== this.under) { this.under?.classList.remove('over'); this.under = u; u?.classList.add('over'); }
+  }
+  private release(e: PointerEvent) {
+    const from = this.held, was = this.dragging; if (!from) return;
+    const el = was ? document.elementFromPoint(e.clientX, e.clientY) : null;
+    this.letGo();
+    if (!was || !this.now || !from.item) return;
+    this.dropped = performance.now();
+    this.now.drop(from, this.cellAt(el), !el?.closest('.pg'));
+    this.now.at(null);
+  }
+  private letGo() {
+    if (this.dragging) { this.held?.el.classList.remove('lifted'); this.el.classList.remove('dragging'); this.ghost.classList.remove('on'); this.under?.classList.remove('over'); this.under = null; }
+    this.held = null; this.dragging = false;
+  }
+}

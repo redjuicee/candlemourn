@@ -1,9 +1,12 @@
 import type { Game } from '../game/game.ts';
 import { UiSound } from '../game/ids.ts';
 import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, LAST_NAMES, MOURNER_SAYS, OSMER, UI } from '../game/text.ts';
-import { Flag, Txt, h, ready, replay } from './dom.ts';
+import { Candle } from './candle.ts';
+import { Flag, Txt, h, onResize, ready, replay, screen } from './dom.ts';
+import { forgeLook } from './look/forge.ts';
+import { button } from './look/look.ts';
 import { paper } from './paper.ts';
-import { BROKEN, NAME } from './say.ts';
+import { ANOTHER_NIGHT, BROKEN, CARRIES, DROPPED, NAME, NIGHT_NAME } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 import { settings } from './settings.ts';
 
@@ -14,15 +17,17 @@ const UP_AFTER = 0.9;
 /** You went out. The room stays visible behind; one line, one button. */
 export class Death {
   private readonly on: Flag; private readonly early: Flag; private readonly el: HTMLElement; private readonly line: Txt; private readonly button: HTMLButtonElement;
+  private readonly stub = new Candle({ width: 40, wax: 34, flame: 30, pan: true, pins: false }); private readonly lost: Flag;
   private readonly game: () => Game; private age = 0; private n = 0; open = false; times = 0;
   constructor(root: HTMLElement, game: () => Game) {
     this.game = game;
-    const line = h('p');
-    this.button = h('button', 'quiet', UI.getUp); this.button.type = 'button';
+    const line = h('p'), dropped = h('p', 'dropped', DROPPED);
+    const build = () => this.stub.build(screen.unit * devicePixelRatio); build(); onResize(build);
+    this.button = h('button', 'lk-btn main', UI.getUp); this.button.type = 'button';
     this.button.addEventListener('click', () => { if (this.open && this.age >= UP_AFTER) { uiSound(UiSound.Click); game().commands.respawn(); } });
     this.game = game;
-    this.el = h('div', 'death', h('h1', '', DEATH_TITLE), line, this.button); this.el.inert = true;
-    root.append(this.el); this.on = new Flag(this.el, 'on'); this.early = new Flag(this.el, 'early'); this.line = new Txt(line);
+    this.el = h('div', 'death', h('div', 'snuffed', this.stub.el, h('i', 'smoke'), h('i', 'smoke two')), h('h1', '', DEATH_TITLE), h('div', 'lk-rule'), line, dropped, this.button); this.el.inert = true;
+    root.append(this.el); this.on = new Flag(this.el, 'on'); this.early = new Flag(this.el, 'early'); this.line = new Txt(line); this.lost = new Flag(dropped, 'on');
     this.n = Math.floor(Math.random() * DEATH_LINES.length);
   }
   show() {
@@ -34,7 +39,7 @@ export class Death {
   key(e: KeyboardEvent) { if (this.open && (e.code === 'Enter' || e.code === 'Space')) { this.button.click(); e.preventDefault(); return true; } return this.open; }
   /** Dimmed while a press would still do nothing. */
   private wait(v: boolean) { this.early.set(v); this.button.setAttribute('aria-disabled', v ? 'true' : 'false'); }
-  frame(dt: number) { if (this.open) { this.age += dt; if (this.age >= UP_AFTER && this.early.value) { this.wait(false); this.button.focus({ preventScroll: true }); } } }
+  frame(dt: number) { if (this.open) { this.age += dt; this.stub.draw(dt, 1, 0); this.lost.set(this.game().home.bundle !== null); if (this.age >= UP_AFTER && this.early.value) { this.wait(false); this.button.focus({ preventScroll: true }); } } }
 }
 
 /** He asks, and one word is offered. Seconds from the start of the scene. */
@@ -127,7 +132,7 @@ export class Ending {
     const { level: lv } = this.game(), box = this.page; box.replaceChildren();
     const seen = new Set<number>(), names: string[] = [];
     for (const i of lv.finished) if (!seen.has(i)) { seen.add(i); const l = FINISHED_READ_BACK[i]; if (l) names.push(l); }
-    box.append(h('h2', '', ENDING.listTitle));
+    box.append(h('h2', '', ENDING.listTitle, h('span', 'nth', NIGHT_NAME(this.game().home.night))));
     const entry = (s: string, cls = '') => { const c = s.indexOf(','); return h('p', `entry ${cls}`, h('b', '', c > 0 ? s.slice(0, c) : s), c > 0 ? s.slice(c) : ''); };
     for (const n of names) box.append(entry(n));
     LAST_NAMES.forEach((n, i) => box.append(entry(n, i ? 'last girl' : 'last')));
@@ -163,9 +168,9 @@ export class Ending {
   }
   private finish() {
     this.part = 2;
-    const b = h('button', 'quiet', ENDING.again); b.type = 'button';
-    b.addEventListener('click', () => { uiSound(UiSound.Click); this.game().commands.restart(); });
-    this.foot.replaceChildren(...ENDING.after.map((l) => h('p', '', l)), b); this.foot.classList.add('on');
+    const g = this.game(), night = g.home.night, on = button(`${ANOTHER_NIGHT} (${night + 1})`, () => { uiSound(UiSound.Click); g.commands.nextNight(); }, { main: true });
+    const same = button(UI.restart, () => { uiSound(UiSound.Click); g.commands.restart(); });
+    this.foot.replaceChildren(h('div', 'said', ...ENDING.after.map((l) => h('p', '', l))), h('p', 'carries', CARRIES), h('div', 'ways', on, same)); this.foot.classList.add('on'); on.focus({ preventScroll: true });
   }
 }
 
@@ -200,6 +205,7 @@ export class Title {
     }
     h1?.after(h('p', 'meaning', UI.meaning));
     this.el.classList.add('dressed'); this.el.classList.toggle('calm', settings.reducedFlashes); document.body.classList.add('atdoor');
+    void forgeLook();
     this.last = performance.now();
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
@@ -218,7 +224,7 @@ export class Title {
   ready(): Promise<void> {
     this.p = 1;
     if (this.text) this.text.textContent = UI.ready;
-    const b = h('button', 'start', UI.start); b.type = 'button';
+    const b = h('button', 'start lk-btn main', UI.start); b.type = 'button';
     this.el.append(b); this.el.classList.add('ready'); b.focus({ preventScroll: true });
     return new Promise((ok) => b.addEventListener('click', () => { uiSound(UiSound.Title); this.close(); ok(); }, { once: true }));
   }
