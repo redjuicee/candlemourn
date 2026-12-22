@@ -134,7 +134,7 @@ export class Characters implements Presenter {
       }
     });
     this.ghost = new Mesh(this.rigs[kitFor(g.ps.cls).model]!.geometry, hidden);
-    this.ghost.name = 'the Mourner behind others'; this.ghost.frustumCulled = false; this.ghost.matrixAutoUpdate = false; this.ghost.renderOrder = 27; v.fxScene.add(this.ghost);
+    this.ghost.name = 'the player behind others'; this.ghost.frustumCulled = false; this.ghost.matrixAutoUpdate = false; this.ghost.renderOrder = 27; v.fxScene.add(this.ghost);
   }
 
   /** Reads one row of the texture: where a point of the model is now, and which way a direction points. */
@@ -280,7 +280,10 @@ export class Characters implements Presenter {
     if (row >= 0) this.outlineRow.value = row;
     for (let id = 0; id < this.outlines.length; id++) { const o = this.outlines[id]; if (o) o.visible = row >= 0 && Model.id[e] === id && this.outlineOn.value > 0.02; }
     const hero = g.player >= 0 ? this.rowOf[g.player]! : -1;
-    this.ghost.visible = hero >= 0; if (hero >= 0) this.ghostRow.value = hero;
+    this.ghost.visible = hero >= 0; if (hero < 0) return;
+    this.ghostRow.value = hero;
+    // She may have changed coats since: everybody's body is loaded.
+    const body = this.rigs[Model.id[g.player]!]!.geometry; if (this.ghost.geometry !== body) this.ghost.geometry = body;
   }
 
   private write(g: Game, e: number, row: number, alpha: number) {
