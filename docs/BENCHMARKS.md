@@ -6,9 +6,17 @@ The three places side by side, loading and long evenings: `docs/PERFORMANCE.md`.
 
 ## The test anyone can run
 
-Open the public page with `?bench=heavy` (high tier) or `?bench=all` (low, medium, high in turn, about two minutes). Make the window full screen (F11), plug the laptop in, close other tabs, leave it alone, press **Copy result**.
+| Address | What it plays |
+| --- | --- |
+| `?bench=heavy` | the abbey, the Mourner, high, 30 s. `&area=weir` or `field`, `&class=ringer` (sexton, teller, bidder), `&tier=low` or `medium` for another. |
+| `?bench=all` | **20 s of each place with each of the five, 15 fights in about 8 minutes**, and one table at the end. `&tier=low` for another tier, `&seconds=10` to go faster. "Stop here" shows what there is so far |
+| `?bench=tiers` | the abbey on low, medium and high, about two minutes |
+
+`&mute` makes any of them silent, and stays on from one to the next. Make the window full screen (F11), plug the laptop in, close other tabs, leave it alone, press **Copy result**.
 
 It plays the same fight every time: 76 of the dead around the Mourner, a new one for each that falls, all seven skills fired from a script, the Censer held down as a player holds it. Of those 76, about 62 stand inside the picture: the contract speaks of 60 on the screen. Interface and sound run as they do for a player. Five seconds to settle, thirty measured. The inside of the picture is always drawn at the pixels of 1920x1080 (1152x648 on low), whatever the window; dynamic resolution then lowers that as in play, and the result says how far.
+
+The second line of a result says it all in one, and the browser's console has the same line: place, class, tier, average, 95%, 99% and longest time between frames, when the longest came and how much of it was the game's own work, sixtieths of a second dropped, resolution scale on average and at its lowest, draw calls, triangles. A long frame with little of the game's work in it was made by the graphics card, the browser or another program. In the big table `!` marks a missed limit and `*` a run that says nothing; the reasons stand below.
 
 | Judged | Limit | How |
 | --- | --- | --- |
@@ -32,6 +40,7 @@ CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" node bench/run.mj
 node bench/warm.mjs                  # a whole run; fails if a pipeline, texture or target is made after loading
 node bench/sweep.mjs --seeds 1,2     # 60 enemies in every room; fails if one breaks a budget
 node bench/load.mjs --mbps 50        # download size, first paint, time until the game can start
+node bench/spikes.mjs --dist /tmp/dbg --area weir --rare   # which functions make the longest frames of a night (or of the heavy fight, --mean for averages); needs --minify false
 node bench/strict.mjs                # undefined shader maths, must be 0
 node bench/passes.mjs --tier low     # what each pass of a picture costs, against the others
 node bench/rough.mjs                 # missing files, a dead line, odd windows and scalings, a lost graphics card
@@ -46,7 +55,7 @@ node bench/strip.mjs /tmp/x/hit --n 12 --every 0.03   # a strip of pictures from
 DIST=/tmp/dbg node bench/alloc.mjs presentOnly 600   # who allocates; build with --minify false --outDir /tmp/dbg
 ```
 
-With `CHROME` the timed run has the young heap every player has, so pauses for collecting garbage count; garbage is then counted in a second browser with a large one. Without `CHROME` the browser draws on the processor and frame times are neither valid nor judged. `run.mjs` also fails above 16 KB of garbage a frame from our own code. three.js adds about 39 KB, 64 before `src/engine/lean.ts`. In the game: F3 or `?debug`. URL options: `tier`, `seed`, `scene=arena`, `webgl`, `scale=0.6` (fixed render scale), `bench`, `still`.
+With `CHROME` the timed run has the young heap every player has, so pauses for collecting garbage count; garbage is then counted in a second browser with a large one. Without `CHROME` the browser draws on the processor and frame times are neither valid nor judged. `run.mjs` also fails above 12 KB of garbage a frame from our own code. three.js adds about 39 KB, 64 before `src/engine/lean.ts`. In the game: F3 or `?debug`. URL options: `tier`, `seed`, `scene=arena`, `webgl`, `scale=0.6` (fixed render scale), `bench`, `still`.
 
 ## The five heroes
 
@@ -78,7 +87,7 @@ The rooms are baked first now and the mix always stands before the door opens. W
 
 ## Dynamic resolution
 
-Steers to 12.5 ms of GPU time. An answer from the GPU comes frames late, so each carries the scale it was measured at and one from before the last change is thrown away. Without GPU times it can only try: one step up, watched for half a second, taken back at the first late frame, and the wait before the next try doubles from 6 s to 2 minutes. In the simulated card of `test/perf/drs.test.ts`, a load that jumps from 9 to 22 ms costs at most 5 late frames with a timer and 12 without, at 60, 120 and 144 Hz, and does not fall more than 0.04 below the scale that was needed.
+Steers to 12.5 ms of GPU time below full size, and keeps full size up to 14.4 ms (13.3 on a 144 Hz screen, where a picture that misses the second refresh waits for the third), because the smallest step under it is already stretched and softer. Simulated with 3% noise, a card that needs 12 to 13.6 ms at 60 Hz stays at full size without a late frame, where it was drawn at 92 to 96% before. An answer from the GPU comes frames late, so each carries the scale it was measured at and one from before the last change is thrown away. Without GPU times it can only try: one step up, watched for half a second, taken back at the first late frame, and the wait before the next try doubles from 6 s to 2 minutes. In the simulated card of `test/perf/drs.test.ts`, a load that jumps from 9 to 22 ms costs at most 5 late frames with a timer and 12 without, at 60, 120 and 144 Hz, and does not fall more than 0.04 below the scale that was needed.
 
 Without GPU times a frame that is late for some other reason looks the same as one the card was too slow for. When a few in 300 (3 to 90) go on being late at the lowest scale, 300 frames at full size are counted against them. If full size is no worse it stays, and from then on only clearly more late frames than usual lower the picture. If it is worse, it is dropped after about ten frames and tried again after 30 s, a minute, two, four, at most eight. Simulated, 8 ms of work with 1 to 5 late frames in a hundred: small for 7 to 119 s of the first three minutes and never again, where it was nearly all of the time.
 
@@ -119,7 +128,7 @@ Low was 32% of high and is 18% now. "Before" had 725,000 triangles in this pictu
 
 ## Tier selection
 
-The first start times a fixed shader (`gpuProbe`). The lines, 1.5 ms for high and 2.7 ms for medium, are **worked out from the shader's instruction count and not calibrated on real cards yet**; the sum is in `src/engine/quality.ts`. A tier that is late for ten seconds at its lowest render scale is remembered as too much for that card, and the next start takes the one below. To calibrate: put the probe's time (`__cm.probe` in the console, without `tier` in the address) beside a `?bench=all` result.
+The first start times a fixed shader (`gpuProbe`). The lines, 1.5 ms for high and 2.7 ms for medium, are **worked out from the shader's instruction count and not calibrated on real cards yet**; the sum is in `src/engine/quality.ts`. A tier that is late for ten seconds at its lowest render scale is remembered as too much for that card, and the next start takes the one below. To calibrate: put the probe's time (`__cm.probe` in the console, without `tier` in the address) beside a `?bench=tiers` result.
 
 ## Log
 

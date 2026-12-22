@@ -81,7 +81,7 @@ def daisy_hook():  # Worn down by somebody who practised on daisies.
 
 
 @keepsake
-def left_snuffer():  # Made for Ida Croom, who was told there was no such thing.
+def left_snuffer():  # Made for Edie Croom, who was told there was no such thing.
     m = iron()
     # every other snuffer leans right
     shaft(oak(), (0.72, -1.02), (-0.12, 0.72), 0.08)

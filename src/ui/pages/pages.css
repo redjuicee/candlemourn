@@ -21,7 +21,6 @@
 
 /* Nobody needs the fight's instruments at a table; the purse is on the page. */
 #ui.attable > .hud, #ui.attable > .mini { opacity: 0; visibility: hidden; }
-#ui.attable > .hud *, #ui.attable > .mini * { pointer-events: none; }
 
 /* ---- the top: who, what they say, the purse, the way out */
 .pages .pg .top { display: flex; align-items: center; gap: var(--s4); margin-bottom: min(1.8rem, 1.7vh); }
@@ -231,7 +230,7 @@
 .pages .pg-talk { width: 78rem; text-align: center; padding: 5.4rem 8rem 5rem; }
 .pages .pg-talk .face { margin: 0 auto 1rem; width: min(11rem, 12vh); }
 .pages .pg-talk .lines { display: grid; align-content: end; gap: .9rem; min-height: min(25rem, 34vh); margin: 1.6rem 0 2.6rem; padding: 0; border: 0; font-size: 2.4rem; line-height: 1.35; }
-.pages .pg-talk .lines p { color: var(--bone); transition: color .4s; }
+.pages .pg-talk .lines p { color: var(--bone); text-wrap: pretty; transition: color .4s; }
 .pages .pg-talk .lines .noticed { color: var(--dim); font-size: 2.05rem; font-style: italic; }
 .pages .pg-talk .lines .you { color: var(--r2); font-size: 3rem; }
 .pages .pg-talk .lines .past { color: var(--faint); }

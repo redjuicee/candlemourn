@@ -13,11 +13,11 @@ import { settings } from './settings.ts';
 import { setMark, slotMark } from './atlas.ts';
 import { shell } from './shell.ts';
 import { Dishes } from './nights/dishes.ts';
+import { Aside } from './nights/happenings.ts';
 import { NIGHTS_UI } from '../game/words/nights.ts';
 import { REGISTER_UI } from '../game/words/register.ts';
 import { DOOR, LECTERN } from '../world/homespots.ts';
 import { boardReading } from './nights/board.ts';
-import { seeCorner } from './nights/corner.ts';
 import { Remembered } from './nights/remembered.ts';
 
 /** Items on the floor live in `ps.floorItems` once the combat side is in; before that, whoever set `shell.lootItem`. */
@@ -127,17 +127,17 @@ const LANES = [0, 17, -14, 8, -20];
 const LABELS = 12;
 const RARITY = ['plain', 'kept', 'cherished', 'beloved'] as const;
 class Label {
-  readonly el: HTMLElement; readonly spot: Mover; private readonly name: Txt; private readonly better: Flag; private readonly on: Flag; readonly lit: Flag;
+  readonly el: HTMLElement; readonly spot: Mover; private readonly name: Txt; private readonly better: Flag; private readonly theirs: Flag; private readonly on: Flag; readonly lit: Flag;
   entity = -1; item: Item | null = null; width = 0; lift = 0; shown = 0; private rarity = -1; private slot = -1; private whose = 0; private readonly mark = slotMark();
   constructor(root: HTMLElement) {
     const name = h('span');
     this.el = h('div', 'label', h('div', 'tab', this.mark, name, svg(ICON.up))); root.append(this.el);
-    this.spot = new Mover(this.el); this.name = new Txt(name); this.better = new Flag(this.el, 'better'); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'lit');
+    this.spot = new Mover(this.el); this.name = new Txt(name); this.better = new Flag(this.el, 'better'); this.theirs = new Flag(this.el, 'theirs'); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'lit');
   }
   show(entity: number, item: Item | null, text: string, rarity: number, better: boolean, width: number) {
     this.entity = entity; this.item = item; this.width = width;
     this.name.set(text); if (item && (item.slot !== this.slot || item.cls !== this.whose)) { this.slot = item.slot; this.whose = item.cls; setMark(this.mark, item.slot, item.cls); }
-    this.better.set(better); this.on.set(true);
+    this.better.set(better); this.theirs.set(item?.of != null); this.on.set(true);
     if (this.rarity !== rarity) { if (this.rarity >= 0) this.el.classList.remove(RARITY[this.rarity]!); this.rarity = rarity; this.el.classList.add(RARITY[rarity]!); }
   }
   hide() { if (this.entity >= 0) { this.entity = -1; this.on.set(false); } }
@@ -371,9 +371,9 @@ export class WorldLayer {
   /** Set each frame by the interface: a hint is up; the walls are to keep quiet. */
   hint = false; hush = false; /** A title stands over the middle of the picture. */ title = false;
   /** Somebody is being hit just now; a page or the large map lies over everything. */ busy = false; covered = false;
-  private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall; private readonly lost: Lost; private readonly signs: Signs; private readonly dishes: Dishes; private readonly remembered: Remembered;
+  private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall; private readonly lost: Lost; private readonly signs: Signs; private readonly dishes: Dishes; private readonly remembered: Remembered; private readonly aside: Aside;
   constructor(root: HTMLElement, g: Game) {
-    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
+    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.aside = new Aside(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
   }
   /** A kindness was taken: index into KINDNESS_IDS. */
   took(kind: number) { this.dishes.took(kind); }
@@ -387,9 +387,9 @@ export class WorldLayer {
   heal(x: number, y: number, z: number, amount: number) { if (settings.damageNumbers) this.numbers.add(this.projector, -2, x, y + 1.6, z, amount, 4); }
   frame(v: View, g: Game, dt: number) {
     const p = this.projector;
-    p.read(v); seeCorner(g);
-    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
+    p.read(v);
+    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title); this.aside.frame(g, p, this.title || this.covered); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
   }
-  clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); }
+  clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); }
   rehearse(on: boolean) { this.loot.rehearse(on); }
 }

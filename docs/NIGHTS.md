@@ -66,11 +66,34 @@ Built: `src/game/trade.ts` (years, points, learning), numbers in `data/trade.ts`
 - 24 more cherished things, and **belongings**: things that were one person's. Two of one person's things worn together do something, three or four do more. Six people, four things each.
 - From the fifth night on **beloved** things: rare, with two effects' worth of character, and they remember: every hundred you finish with it on makes it a little better, up to thirty times.
 
-Built: numbers in `data/finds.ts`, words in `words/finds.ts`, what they do in `systems/finds.ts` and in the kits. Ask `worth(g.ps, Find.x)`: 0 when it is not worn, else how strong it is. `setOf(item)` and `wornOf(g, set)` in `keepsakes.ts` are for the pages. They share pictures (`pic`) until they have their own.
+Built: numbers in `data/finds.ts`, words in `words/finds.ts`, what they do in `systems/finds.ts` and in the kits. Ask `worth(g.ps, Find.x)`: 0 when it is not worn, else how strong it is. `setOf(item)` and `wornOf(g, set)` in `keepsakes.ts` are for the pages. Each has a picture of its own (`docs/ICONS.md`); `pic` lets a later one share somebody's until it is painted. What each looks like when it does something is in `fx/nights/finds.ts`, and so is the little that a cherished or beloved lamp, pair of boots or gloves leaves of itself. On the floor somebody's belongings stand in two blue lights, a beloved thing in a tall rose one that beats.
 
 ## 8. The other places
 
 See [PLACES.md](PLACES.md). The Weir opens when the abbey's candle has been put out once, the Long Field when the Weir's has.
+
+## 9. Happenings
+
+*There is always something going on in here that has nothing to do with you.*
+
+From the second night on one or two small things lie aside from the way (at least 5 m from any straight walk between the first stair, the lamps and the last gate). None is needed, none shuts a door, each takes 20 to 60 seconds, all leave something. Standing by one for a moment begins it, with nobody awake near; walking past costs nothing. A pale green light and a mark on the map once she has seen it.
+
+| Id | What | What it leaves |
+| --- | --- | --- |
+| `boot` | somebody who does not fight sits there and wants a small thing that lies in another hall; hitting her simply ends it | a kindness for tonight |
+| `dinner` | a table for eleven: they come by fours, and she stays within 11 m for 25 s | pennies, two kept things or better |
+| `gong` | a bell that gets the whole hall up at once | 3 pennies for each who is finished, and a quarter of their number squared |
+| `change` | one of them runs from lamp to lamp with a sack and counts; she waits for whoever falls behind, and is home after the third | pennies with every blow, a kept thing |
+| `breath` | two candles across a room, four seconds each: both must burn at once | all her Flame, pennies, a kept thing |
+| `dog` | a hound told to stay: walk it to a stone in another hall | it is *A Dog That Likes You* from then on |
+| `stones` | three stones and a question; the answer is on a wall of the same hall (`RIDDLES`) | something cherished; a wrong one a few pennies |
+| `draught` | 30 s without her lantern, and everybody glows | five times the pennies for whoever is finished meanwhile |
+| `letter` | lies there | one more in the register (`counts.letters`, up to 12) |
+
+- **Which.** `tonights(cls, night, letters)` in `game/happenspots.ts`: two a night, never the same on two nights running, all eight within eight nights; every other night a letter instead of the second. **Where** is worked out from the abbey's own number before the first step (`layOut`).
+- **State.** `things` in `systems/happenings.ts` (what, where, what it is up to, how far along), `Ev.Happen` (c: which, b: `Now`). What is done tonight is the number `happened.<class>` in the register (night * 4 and a bit for each), so nothing in the save had to change and nothing pays twice. Counted under `happen.<id>`.
+- **Another one:** add its id at the end of `HAPPEN_IDS`, words, a place in `layOut`, a function in `systems/happenings.ts`; `TURNS` and the order in `round()` say how they take turns.
+- **The test player** walks past them. `node test/bot/run.ts --night 4 --happens` does them.
 
 ## Balance
 

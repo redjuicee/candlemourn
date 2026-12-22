@@ -83,6 +83,22 @@ So the two stories are one, told from both ends. Osmer kept a flame alight for s
 
 They are the living, so they may be quicker than the abbey: contractions, half sentences, jokes that they do not wait for. Ida says ordinary things that turn out not to be. Bess talks about cloth and means people. Tobit talks about things and means people. Maud talks about wax and means herself. One line at a time, over the shop, never a box to be closed.
 
+### After the sixth evening
+
+She goes on, one evening a night, for as many again (`IDA_LATER` in `src/game/words/house.ts`): eleven calendars behind the door; Wat Quill, who came up with the flour; Nan Tull, who came over for yeast; the wet night Hester and Harvey stopped on their way up to the abbey, and the morning they came back; and the lantern. She knew them both. She gave them soup and buttered them some bread, and has been over ever since what she ought to have said: *You keep a light in for whoever is coming home. The others you see to the door.* That is the whole difference between her fire and their three candles, and it is said once.
+
+### The lantern
+
+Who lit it: Ida did. The flame came off her hearth on the night you went, and the hearth was lit years before that, on the night there was a bread basket on the step and no bread. Until then she had not kept a fire. So the flame in your lantern is older than any of the three candles, and is the only one that was lit for somebody to come in to. The third evening tells the first half and the twelfth the second. The page after all three candles (`THREE` in `words/harvey.ts`) says the same and no more.
+
+### What they have to say about it
+
+The four know where you have been (`src/game/remarks.ts`): the other places, whoever kept a candle there, all three; that you went out, sat a long night, finished somebody well remembered, are wearing all of somebody's things or something beloved. One thing at a time, and most of it once. Each of the five has a thread of four lines as well, on that one's third, sixth, tenth and fifteenth night: Ida and an old dog, for the Mourner; Tobit and who bought the bell, for the Ringer; Bess and the hem, for the Sexton; Maud and the hive she did not tell, for the Teller; Tobit and his wife's name, for the Bidder.
+
+### The letters
+
+Twelve, never sent or never come (`src/game/words/letters.ts`), found lying about and kept in the register. They begin in the July before it happened and end the morning after: Nan's cough, Wat and an eel, the abbot's girl, the notice; then a miller and a farmer who hardly know each other write about how much candle they have left, and go up by the side door. The last is to whoever minds the abbey's door, from the Late House.
+
 ## What the enemies used to be
 
 | Name | Was | The last thing remembered |
@@ -103,6 +119,7 @@ Nothing stops the action, and no text box ever asks to be closed.
 - **Rooms** show it: moulds still full, eleven years of drips, bells hanging mouth-up as wax bowls, a wall of names with every name scraped out, one small pair of shoes at the top of the last stair.
 - **Five of everything small.** The first line of the first night, a first greeting from each of the four in the house, one line of Osmer's and one line at the end are each class's own (`ClassSays` in `src/game/text.ts`, in the last block of `src/game/words/<class>.ts`). Everything else is said to *you*, and has to be true of anybody: no snuffer, no Reap, no *she*.
 - **Evenings** in the Late House: a few lines by the fire each night, once, while you are free to walk off.
+- **Letters** in the register, for whoever wants to know how it began. Nobody is made to read one in a fight.
 
 ## Voice
 

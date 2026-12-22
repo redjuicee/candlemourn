@@ -3,6 +3,7 @@ import { LIKE_KIND } from '../../game/data/finds.ts';
 import { Ev } from '../../core/events.ts';
 import { Elite, Transform } from '../../game/components.ts';
 import { Condition, Kind, KINDNESS_COUNT, Trait } from '../../game/data/nights.ts';
+import { Happen, Now } from '../../game/data/happenings.ts';
 import type { Game } from '../../game/game.ts';
 import { Group, soundId as id, type Mixer } from '../mixer.ts';
 import type { SoundName } from '../sounds.ts';
@@ -11,6 +12,7 @@ const set = id('kindSet'), taken = id('kindTaken'), some = id('kindSome'), log =
 const there = id('traitThere'), gone = id('traitGone'), plates = id('traitPlates'), platesUp = id('traitPlatesUp'), twice = id('traitTwice'), stove = id('traitStove'), cold = id('traitCold'), door = id('traitDoor'), through = id('traitThrough'), care = id('traitCare');
 const twins = id('traitTwins'), grown = id('traitGrown'), call = id('traitCall'), draw = id('traitDraw'), fuse = id('traitFuse'), bang = id('traitBang');
 const stubOut = id('stubOut'), stubLit = id('stubLit'), deeper = id('nightDeeper'), noMoon = id('nightNoMoon'), fog = id('nightFog');
+const bell = id('bell'), board = id('cupboard'), lost = id('gutter'), purse = id('purse'), alight = id('relit'), page = id('uiOpen'), sigh = id('sigh');
 const does = id('findDoes'), year = id('yearNotch'), fonder = id('fonder'), seal = id('deedSeal');
 /** What a kindness does by itself, by its index. */
 const OWN: Partial<Record<number, SoundName>> = {
@@ -35,6 +37,22 @@ export class NightSounds {
     if (c === Condition.noMoon) m.play(noMoon, 1, 1, 0, 18000, now + late, Group.Room); else if (c === Condition.fog) m.play(fog, 1, 1, -0.3, 18000, now + late, Group.Room);
   }
 
+  /** What goes on aside from the way. `what`: Now, `of`: Happen. Borrowed from what is there already. */
+  private happens(m: Mixer, what: number, of: number, x: number, z: number, v: number, area: number) {
+    if (what === Now.Done) { m.playAt(of === Happen.letter ? page : taken, x, z); m.duck(0.5, 1.2); return; }
+    if (what === Now.Over) { m.playAt(sigh, x, z, 2); return; }
+    switch (of) {
+      // A hand bell, a gong a good deal lower, a triangle.
+      case Happen.gong: if (what === Now.Begins) { m.playAt(bell, x, z, 2.4, area === 0 ? 1.9 : area === 1 ? 0.8 : 3.2); m.duck(0.4, 2.4); } break;
+      case Happen.dinner: m.playAt(board, x, z); break;
+      case Happen.change: m.playAt(purse, x, z); break;
+      case Happen.breath: if (v > 0) m.playAt(alight, x, z, 0.7, 1.3); else m.playAt(lost, x, z, 0.8); break;
+      case Happen.dog: m.playAt(what === Now.Begins ? up : down, x, z); break;
+      case Happen.draught: m.play(lost, 1, 0.7); m.duck(0.3, 2); break;
+      default: m.playAt(some, x, z);
+    }
+  }
+
   /** True when the event was one of its own. */
   event(m: Mixer, g: Game, i: number): boolean {
     const ev = g.events, a = ev.a[i]!, b = ev.b[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, now = m.ctx.currentTime;
@@ -52,6 +70,7 @@ export class NightSounds {
       case Ev.Fond: m.play(fonder, 1); m.duck(0.5, 1.6); return true;
       // It is written down once the fight has had its say.
       case Ev.Deed: m.play(seal, 1, 1, 0, 18000, now + 0.5); m.duck(0.5, 1.8); return true;
+      case Ev.Happen: this.happens(m, b, c, x, z, ev.v[i]!, g.run.area); return true;
       case Ev.Remembered: m.playAt(there, x, z); m.duck(0.4, 1.8); return true;
       case Ev.TraitDone: this.trait(m, a, c, x, z, ev.v[i]!, ev.w[i]!, now, g); return true;
       case Ev.Stub: { const less = c < this.stubs; this.stubs = c; m.play(less ? stubOut : stubLit, 1, 1, 0, 18000, less ? now + 0.7 : 0); m.duck(0.15, 3); return true; }

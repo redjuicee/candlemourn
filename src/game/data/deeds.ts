@@ -7,6 +7,7 @@
  */
 import { CLASS_KEYS, ModelId, MODEL_FILES, type AreaId } from '../ids.ts';
 import { CHERISHED } from '../text.ts';
+import { HAPPEN_COUNTS, LETTERS, TURNS } from './happenings.ts';
 import { CLASS_KINDNESSES, CONDITION_IDS, KINDNESS_IDS, SHARED_KINDNESSES, TRAIT_IDS, type KindnessId } from './nights.ts';
 
 /** What a finished step gives: pennies; a point for the knacks; a cherished thing in the cupboard; a kindness that is on the dishes from now on. */
@@ -60,6 +61,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'chests', chapter: 'abbey', of: [C.chests], steps: [[8, opens('stairs')], [60, 400]] },
   { id: 'remembered', chapter: 'abbey', of: ['remembered'], steps: [[5, opens('twoOfYou')], [40, 400], [150, 'thing']] },
   { id: 'traits', chapter: 'abbey', of: TRAIT_COUNTS.slice(1), each: true, steps: [[6, 100], [TRAIT_IDS.length - 1, 'point']] },
+  { id: 'aside', chapter: 'abbey', of: HAPPEN_COUNTS.slice(0, TURNS), each: true, steps: [[3, 75], [TURNS, 'thing']] },
   { id: 'atOnce', chapter: 'abbey', of: [C.atOnce], steps: [[1, opens('roomful')], [25, 250]] },
 
   { id: 'weir', chapter: 'others', area: 1, of: ['candles.weir'], steps: [[1, 'point'], [10, 'thing']] },
@@ -70,7 +72,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'gleaners', chapter: 'others', area: 2, of: kill('gleaner'), steps: [[100, 100], [600, 500]] },
   { id: 'crowmen', chapter: 'others', area: 2, of: kill('crowman'), steps: [[15, 100], [100, 400]] },
   { id: 'mowers', chapter: 'others', area: 2, of: kill('mower'), steps: [[5, 100], [40, 500]] },
-  { id: 'three', chapter: 'others', area: 1, of: ['candles.abbey', 'candles.weir', 'candles.field'], each: true, steps: [[3, 800]] },
+  { id: 'three', chapter: 'others', area: 1, of: ['candles.abbey', 'candles.weir', 'candles.field'], each: true, steps: [[3, 300]] },
 
   { id: 'pennies', chapter: 'trade', of: ['pennies'], steps: [[1000, opens('change')], [10_000, 'point'], [50_000, 'thing']] },
   { id: 'bought', chapter: 'trade', of: [C.bought], steps: [[5, 50], [40, 400]] },
@@ -94,6 +96,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'together', chapter: 'finds', of: [C.together], steps: [[2, 100], [4, 'thing']] },
   { id: 'beloved', chapter: 'finds', of: [C.beloved], steps: [[1, 300], [6, 900]] },
   { id: 'fondest', chapter: 'finds', of: [C.fondest], steps: [[3, 300], [30, 'thing']] },
+  { id: 'letters', chapter: 'finds', of: ['letters'], steps: [[1, 50], [LETTERS, 'point']] },
   { id: 'kindnesses', chapter: 'finds', of: [C.kindnesses], steps: [[10, 50], [100, 400]] },
   { id: 'kinds', chapter: 'finds', of: kinds(0, SHARED_KINDNESSES), each: true, steps: [[15, 100], [SHARED_KINDNESSES, 'point']] },
   { id: 'thrice', chapter: 'finds', of: [C.thrice], steps: [[1, 100]] },

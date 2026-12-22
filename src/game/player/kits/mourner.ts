@@ -237,7 +237,7 @@ function carry(g: Game, dt: number) {
     const dx = Transform.x[g.player]! - Transform.x[e]!, dz = Transform.z[g.player]! - Transform.z[e]!, d = Math.sqrt(dx * dx + dz * dz);
     if (d <= C.apart) continue;
     const go = Math.min(d - C.apart, C.speed * dt), x = Transform.x[e]! + dx / d * go, z = Transform.z[e]! + dz / d * go;
-    if (g.nav.free(x, z, 0.2)) { Transform.x[e] = x; Transform.z[e] = z; }
+    if (g.nav.free(x, z, 0.2)) { Transform.x[e] = x; Transform.z[e] = z; if (g.tick % 20 === 0) g.events.emit(Ev.Find, e, -1, Find.carried, x, 0, z, VIGIL.radius); }
   }
 }
 /** Between Two Fingers: a Vigil that the snuffer comes down on goes out all at once. */

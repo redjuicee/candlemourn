@@ -1,25 +1,50 @@
 import { Ev, type EventReader } from '../core/events.ts';
+import { clamp } from '../core/math.ts';
 import { Transform } from '../game/components.ts';
+import { AREA_KEYS, CLASS_KEYS } from '../game/ids.ts';
 import { Button, type Game } from '../game/game.ts';
 import type { FrameStats } from './overlay.ts';
 import type { Tier } from './quality.ts';
 import type { GpuInfo } from './renderer.ts';
-import { report, summarise, table, type Raw, type Summary } from './verdict.ts';
+import { grid, oneLine, report, summarise, table, type Raw, type Summary } from './verdict.ts';
 
 /** A minute at 240 Hz. */
 const MAX = 60 * 240;
 const TIERS: Tier[] = ['low', 'medium', 'high'], STORE = 'candlemourn-bench', SETTLE = 5;
 
-/** What the address asks for: `?bench=heavy` tests one tier (high unless it says otherwise), `?bench=all` the three in turn. */
-export interface Plan { mode: 'heavy' | 'all'; tier: Tier; done: Summary[]; seconds: number }
+/** Every place with every class, in the order they are played. */
+const ROUNDS = AREA_KEYS.length * CLASS_KEYS.length;
+
+/**
+ * What the address asks for: `?bench=heavy` tests one place, class and tier (`&area=weir&class=ringer&tier=low`; the abbey, the Mourner and
+ * high unless it says otherwise), `?bench=all` 20 seconds of every place and class in turn on one tier, `?bench=tiers` the three tiers.
+ */
+export interface Plan { mode: 'heavy' | 'all' | 'tiers'; tier: Tier; done: Summary[]; seconds: number; of: number }
+/** Reads it, and for a row of tests writes into `url` whose turn it is. */
 export function benchPlan(url: URLSearchParams): Plan | null {
-  const mode = url.get('bench'), seconds = Math.min(60, Number(url.get('seconds')) || 30);
-  if (mode === 'heavy') { const t = url.get('tier') as Tier; return { mode, tier: TIERS.includes(t) ? t : 'high', done: [], seconds }; }
-  if (mode !== 'all') return null;
-  // Each tier is loaded afresh, as a player would. What is done so far waits in the tab.
+  const mode = url.get('bench'), seconds = clamp(Number(url.get('seconds')) || (mode === 'all' ? 20 : 30), 1, 60), asked = url.get('tier') as Tier, tier = TIERS.includes(asked) ? asked : 'high';
+  if (mode === 'heavy') return { mode, tier, done: [], seconds, of: 1 };
+  if (mode !== 'all' && mode !== 'tiers') return null;
+  // Each is loaded afresh, as a player would. What is done so far waits in the tab, and `round` in the address says that it is wanted.
   let done: Summary[] = [];
-  try { const s = JSON.parse(sessionStorage.getItem(STORE) ?? 'null') as { at: number; done: Summary[] } | null; if (s && Date.now() - s.at < 120000) done = s.done; } catch { /* start over */ }
-  return { mode, tier: TIERS[Math.min(2, done.length)]!, done, seconds };
+  try { const s = JSON.parse(sessionStorage.getItem(STORE) ?? 'null') as { at: number; done: Summary[] } | null; if (s && url.has('round') && Date.now() - s.at < 300000) done = s.done; } catch { /* start over */ }
+  if (mode === 'tiers') return { mode, tier: TIERS[Math.min(2, done.length)]!, done, seconds, of: TIERS.length };
+  const n = Math.min(done.length, ROUNDS - 1);
+  url.set('area', AREA_KEYS[Math.floor(n / CLASS_KEYS.length)]!); url.set('class', CLASS_KEYS[n % CLASS_KEYS.length]!);
+  return { mode, tier, done, seconds, of: ROUNDS };
+}
+/** The address of the next test of a row: the page's first lines read the place in it and fetch its files at once. */
+function nextRound(done: number, mode: Plan['mode']): string {
+  const url = new URLSearchParams(location.search); url.set('round', String(done + 1));
+  if (mode === 'all') { url.set('area', AREA_KEYS[Math.floor(done / CLASS_KEYS.length)]!); url.set('class', CLASS_KEYS[done % CLASS_KEYS.length]!); }
+  return `?${url}`;
+}
+/** The same address asking for another test. Silence and the other wishes stay. */
+function another(mode: Plan['mode']): string {
+  const url = new URLSearchParams(location.search); url.delete('round'); url.set('bench', mode);
+  if (mode !== 'heavy') for (const k of ['area', 'class', 'at']) url.delete(k);
+  if (mode === 'tiers') url.delete('tier');
+  return `?${url}`;
 }
 
 /** The full name of the graphics card. WebGPU only tells the maker and family, WebGL often the whole name. */
@@ -87,7 +112,7 @@ export class Benchmark {
     this.left -= s.ms / 1000;
     if (this.left <= 0 || this.frames >= MAX) this.running = false;
   }
-  raw(about: Pick<Raw, 'sound' | 'tier' | 'adapter' | 'backend' | 'software' | 'width' | 'height' | 'inW' | 'inH' | 'hz'>): Raw {
+  raw(about: Pick<Raw, 'place' | 'who' | 'sound' | 'probe' | 'tier' | 'adapter' | 'backend' | 'software' | 'width' | 'height' | 'inW' | 'inH' | 'hz'>): Raw {
     const cut = (a: Float32Array) => Array.from(a.subarray(0, this.frames));
     let kinds = 0; for (let k = this.kinds; k; k &= k - 1) kinds++;
     return { ...about, frames: this.frames, ms: cut(this.ms), cpu: cut(this.cpu), gpu: cut(this.gpu), scale: cut(this.scale), enemies: cut(this.enemies), seen: cut(this.seen), calls: this.peakCalls, triangles: this.peakTriangles, characters: this.peakCharacters, memory: this.memory, skills: this.skills, skillKinds: kinds, interrupted: this.interrupted };
@@ -99,7 +124,7 @@ export class Benchmark {
    * once everything is measured.
    */
   page(plan: Plan, g: Game, about: () => Parameters<Benchmark['raw']>[0], stop: () => void) {
-    const card = document.createElement('div'), text = document.createElement('pre'), foot = document.createElement('div'), step = plan.mode === 'all' ? `${plan.done.length + 1} of ${TIERS.length}, ` : '';
+    const card = document.createElement('div'), text = document.createElement('pre'), foot = document.createElement('div'), step = plan.of > 1 ? `${plan.done.length + 1} of ${plan.of}, ` : '', here = about();
     card.id = 'bench';
     card.style.cssText = 'position:fixed;left:16px;top:16px;z-index:50;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;background:#0b0907f2;color:#e8dcc0;padding:16px 18px;border:1px solid #5a4630';
     text.style.cssText = 'margin:0;font:14px/1.55 ui-monospace,Consolas,Menlo,monospace;white-space:pre-wrap;user-select:text';
@@ -107,29 +132,32 @@ export class Benchmark {
     card.append(text, foot); document.body.append(card);
     let left = SETTLE + plan.seconds;
     const began = performance.now();
-    const say = () => { text.textContent = `Speed test ${step}${plan.tier} tier: about ${Math.max(1, Math.ceil(left))} s left.\nLeave this window in front and don't touch it.`; };
+    const say = () => { text.textContent = `Speed test ${step}${here.place} with the ${here.who}, ${plan.tier} tier: about ${Math.max(1, Math.ceil(left))} s left${plan.of > 1 ? ', then the next' : ''}.\nLeave this window in front and don't touch it.`; };
     say();
     const button = (label: string, act: (b: HTMLButtonElement) => void) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'font:14px ui-sans-serif,system-ui;padding:7px 14px;background:#2a2017;color:inherit;border:1px solid #8a6a40;cursor:pointer'; b.onclick = () => act(b); foot.append(b); };
     const show = (result: string, all: Summary[]) => {
-      stop();
+      stop(); foot.replaceChildren();
       text.textContent = result;
+      for (const s of all) console.log(oneLine(s));
       button('Copy result', (b) => {
         const byHand = () => { const s = getSelection()!; s.selectAllChildren(text); b.textContent = 'Press Ctrl+C'; };
         if (navigator.clipboard) navigator.clipboard.writeText(result).then(() => { b.textContent = 'Copied'; }, byHand); else byHand();
       });
-      button('Run again', () => location.reload());
-      if (plan.mode === 'heavy') button('Test all three tiers', () => { location.search = '?bench=all'; });
+      button('Run again', () => { location.search = another(plan.mode); if (plan.mode === 'heavy') location.reload(); });
+      if (plan.mode !== 'all') button('Test every place and class (8 minutes)', () => { location.search = another('all'); });
+      if (plan.mode === 'heavy') button('Test all three tiers', () => { location.search = another('tiers'); });
       Object.assign(window, { __benchText: result, __benchResults: all });
     };
+    const finish = (all: Summary[]) => { try { sessionStorage.removeItem(STORE); } catch { /* nothing was kept */ } show(plan.mode === 'heavy' ? report(all[0]!) : plan.mode === 'tiers' ? table(all) : grid(all, plan.of), all); };
+    if (plan.done.length) button('Stop here and show what there is', () => { clearInterval(settle); this.running = false; finish(plan.done); });
     const settle = setInterval(() => {
       left = SETTLE + plan.seconds - (performance.now() - began) / 1000; say();
       if (!this.running && this.frames === 0 && left <= plan.seconds) this.start(plan.seconds, g);
       else if (!this.running && this.frames > 0) {
         clearInterval(settle);
         const all = [...plan.done, summarise(this.raw(about()))];
-        if (plan.mode === 'heavy') show(report(all[0]!), all);
-        else if (all.length < TIERS.length) { try { sessionStorage.setItem(STORE, JSON.stringify({ at: Date.now(), done: all })); location.reload(); } catch { show(table(all), all); } }
-        else { try { sessionStorage.removeItem(STORE); } catch { /* nothing was kept */ } show(table(all), all); }
+        if (all.length < plan.of) { try { sessionStorage.setItem(STORE, JSON.stringify({ at: Date.now(), done: all })); location.replace(nextRound(all.length, plan.mode)); return; } catch { /* no store: show what there is */ } }
+        finish(all);
       }
     }, 250);
     addEventListener('blur', () => { if (this.running) this.interrupted = true; });

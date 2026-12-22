@@ -1,7 +1,7 @@
 // The speed test must not call something a pass that is not one.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { report, summarise, table, type Raw } from '../../src/engine/verdict.ts';
+import { grid, oneLine, report, summarise, table, type Raw } from '../../src/engine/verdict.ts';
 
 const fill = (n: number, v: number | ((i: number) => number)) => Array.from({ length: n }, (_, i) => (typeof v === 'number' ? v : v(i)));
 const raw = (o: Partial<Raw> = {}, n = 1800): Raw => ({ ms: fill(n, (i) => 16.67 + (i % 2 ? 0.4 : -0.4)), cpu: fill(n, 4), gpu: fill(n, (i) => (i % 2 ? 11 : -1)), scale: fill(n, 0.9), enemies: fill(n, 60.4), seen: fill(n, 60.2), frames: n, tier: 'high', adapter: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU Direct3D11)', backend: 'WebGPU', software: false, width: 1920, height: 1080, inW: 1920, inH: 1080, hz: 60, calls: 200, triangles: 9e5, memory: 4e8, characters: 61, skills: 50, skillKinds: 7, interrupted: false, ...o });
@@ -37,4 +37,17 @@ test('says what a pass does not prove', () => {
 test('the table lines the tiers up', () => {
   const t = table([summarise(raw({ tier: 'low' })), summarise(raw({ tier: 'medium' })), summarise(raw({ tier: 'high', calls: 400 }))]);
   assert.match(t, /low\s+medium\s+high/); assert.match(t, /high missed: draw calls/);
+});
+test('one line says where, who, how long and how many were dropped', () => {
+  const ms = fill(1200, (i) => (i === 601 ? 50 : 16.67)), s = summarise(raw({ place: 'weir', who: 'ringer', ms, cpu: fill(1200, (i) => (i === 600 ? 3 : 4)) }, 1200));
+  assert.equal(s.dropped, 2); assert.ok(Math.abs(s.longest.at - 10) < 0.02, String(s.longest.at)); assert.equal(s.longest.cpu, 3, 'the work is that of the frame the interval was spent on');
+  assert.match(oneLine(s), /^weir, ringer, high: average 16\.7, 95% 16\.7, 99% 16\.7, longest 50\.0 ms \(10\.0 s in, 3\.0 ms of it the game's\), 2 of 1201 dropped, scale 90% \(lowest 90%\), \d+ draws, \d\.\d\d M triangles$/);
+  assert.match(oneLine(summarise(raw({ software: true }))), /NO GRAPHICS CARD/);
+  assert.equal(summarise(raw({ ms: fill(1800, 6.06) })).dropped, 0, 'a fast screen drops nothing');
+});
+test('the big table has a line for each place and class and says whose limits were missed', () => {
+  const all = ['abbey', 'weir'].flatMap((place) => ['mourner', 'teller'].map((who) => summarise(raw({ place, who, triangles: place === 'weir' && who === 'teller' ? 1.6e6 : 9e5 })))), t = grid(all, 15);
+  assert.match(t, /4 of 15, stopped early/); assert.equal(t.split('\n').filter((l) => /^(abbey|weir) +(mourner|teller) /.test(l)).length, 4);
+  assert.match(grid([summarise(raw({ probe: 2.2 }))]), /On a first visit: measured at 2\.20 ms, which gives the medium tier/); assert.match(report(summarise(raw({ probe: 0.8 }))), /first visit +measured at 0\.80 ms, which gives the high tier/);
+  assert.match(t, /! triangles: the limit is under 1\.5 M \(weir teller\)/); assert.ok(!/undefined|NaN/.test(t), t);
 });

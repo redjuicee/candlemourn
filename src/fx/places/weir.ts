@@ -11,6 +11,7 @@ import type { Game } from '../../game/game.ts';
 import { held, hook, net, NetIs } from '../../game/held.ts';
 import { ModelId, Side, SkillId } from '../../game/ids.ts';
 import { waterAt } from '../../game/water.ts';
+import { RIVER } from '../../world/kit.ts';
 import { A, type Swing } from '../arcs.ts';
 import { D } from '../decals.ts';
 import type { Fx } from '../index.ts';
@@ -28,6 +29,8 @@ const SPRAY: Rgb = [0.24, 0.36, 0.38], HANDS: Rgb = [0.34, 0.44, 0.38], ROPE: Rg
 export const splash: Spec = { ...drop, color: [0.26, 0.46, 0.5], life: 0.8, size: 0.06, end: 0.035, gravity: 10, vary: 0.55 };
 const drip: Spec = { ...splash, life: 0.42, size: 0.036, end: 0.026, gravity: 8 };
 export const spray: Spec = { ...dust, color: SPRAY, life: 0.85, size: 0.42, end: 1.35, gravity: 0.8, drag: 2.4, cover: 0.3 };
+/** What a mill wheel throws up: white where it goes in, and a mist that hangs over the race and comes across the wall. No lamp stands out there, so they carry the moon with them. */
+const white: Spec = { kind: P.Spark, color: [0.30, 0.44, 0.39], life: 0.8, size: 0.05, end: 0.02, gravity: 9, stretch: 0.05, vary: 0.5 }, mist: Spec = { kind: P.Glow, color: [0.012, 0.019, 0.017], life: 1.9, size: 0.7, end: 2.6, gravity: -0.12, drag: 1.1, vary: 0.4 };
 const fibre: Spec = { kind: P.Straw, color: [0.36, 0.28, 0.15], life: 0.75, size: 0.17, end: 0.13, gravity: 8, drag: 1.3, spin: 14, cover: 1, vary: 0.4 };
 /** Water thrown up in a ring, as somebody comes through it. */
 export const crown: Swing = { kind: A.Water, color: FOAM, gain: 0.75, cover: 0.7, from: 0, to: TAU, r0: 0.45, h0: 0, r1: 0.85, h1: 0.8, sweep: 0.01, linger: 0.42, tail: 50, grow: 0.9 };
@@ -36,6 +39,8 @@ const slap: Swing = { kind: A.Water, color: FOAM, gain: 0.9, cover: 0.55, from: 
 const boatHook: Swing = { ...tollSweep, color: [0.85, 0.95, 0.9], gain: 1.3 };
 const hookWater: Swing = { kind: A.Water, color: FOAM, gain: 0.9, cover: 0.6, from: 1.6, to: -1.6, r0: 0.7, h0: 0, r1: 1, h1: 0.55, sweep: 0.2, linger: 0.4, tail: 0.6 };
 
+/** From the axle of a mill wheel to the edge of its paddles, at size 1. */
+const WHEEL = 4.4;
 const PRINTS = 44, PRINT_LIFE = 4.5, PADDLES = 14, POURS = 4;
 /** Half the way of a paddle over the floor, how high its axle hangs, and how long before and after it strikes it is seen. */
 const REACH = 13, AXLE = 15.5, SWING = 0.46;
@@ -181,8 +186,9 @@ export class WeirFx {
   }
 
   /** What runs off somebody who stands at (x, z). Called for whoever is in the picture. */
-  body(g: Game, e: number, x: number, y: number, z: number, k: number) {
-    const fx = this.fx, model = Model.id[e]!, drowned = model === ModelId.Drowned || model === ModelId.Lockman, w = this.wet;
+  /** `at` is where it stands. Numbers handed over one by one would each become an object, for each of the dead in each frame. */
+  body(g: Game, e: number, at: Float32Array) {
+    const fx = this.fx, x = at[0]!, y = at[1]!, z = at[2]!, k = Model.scale[e]!, model = Model.id[e]!, drowned = model === ModelId.Drowned || model === ModelId.Lockman, w = this.wet;
     if (Model.hidden[e] || Fighter.side[e] === undefined) return;
     if (waterAt(g, x, z) > 0.3) w[e] = Math.max(w[e]!, 0.9); else w[e] = Math.max(drowned ? 0.45 : 0, w[e]! - fx.dt / 5);
     if (w[e]! > 0.2 && rnd() < fx.dt * (Fighter.side[e] === Side.Dead ? 9 : 5) * w[e]! * fx.parts.share) fx.parts.spawn(drip, x + spread(0.3 * k), y + (0.35 + rnd() * 0.7) * k, z + spread(0.3 * k), 0, 0, 0, 1);
@@ -305,6 +311,31 @@ export class WeirFx {
     }
   }
 
+  /** Where the wheels turn: x, z, which way the rim runs there, how big, and how high the axle hangs. Read out of the plan once. */
+  private readonly wheels: number[] = []; private plan: Game['dungeon'] | null = null;
+  private find(g: Game) {
+    const d = g.dungeon, P = d.pieces, id = d.pieceNames.indexOf('great_wheel'); this.plan = d; this.wheels.length = 0;
+    // Its axle lies along z at rot 0, so its rim runs along x.
+    for (let i = 0; i < P.count; i++) if (P.piece[i] === id) this.wheels.push(P.x[i]!, P.z[i]!, Math.cos(P.rot[i]!), -Math.sin(P.rot[i]!), P.scale[i]!, P.y[i]!);
+  }
+  /** A mill wheel at work: white water where the paddles go in and come out, what runs off them on the way up, and mist over all of it. */
+  private mill(g: Game) {
+    if (this.plan !== g.dungeon) this.find(g);
+    if (g.level.state === 'ended') return;
+    const w = this.wheels, fx = this.fx, p = fx.parts, much = g.level.bossPhase >= 2 ? 1.8 : 1;
+    for (let i = 0; i < w.length; i += 6) {
+      const x = w[i]!, z = w[i + 1]!, dx = w[i + 2]!, dz = w[i + 3]!, k = w[i + 4]!, axle = w[i + 5]!, ox = fx.px - x, oz = fx.pz - z;
+      if (ox * ox + oz * oz > 19 * 19) continue;
+      const R = WHEEL * k, dip = Math.min(R * 0.98, Math.max(0.2, axle - RIVER)), at = Math.sqrt(R * R - dip * dip), n = fx.dt * 380 * p.share * much;
+      for (let j = 0; j < n || (j < n + 1 && rnd() < n - j); j++) {
+        const side = rnd() < 0.62 ? 1 : -1, u = side * (at + spread(0.5)), o = spread(0.75 * k), X = x + dx * u + dz * o, Z = z + dz * u - dx * o, out = side * (0.8 + rnd() * 1.9);
+        if (j % 9 === 0) p.spawn(mist, X, RIVER + 0.4, Z, dx * out * 0.4 + 0.5, 1.1 + rnd() * 1.1, dz * out * 0.4 + 0.5, 1);
+        else p.spawn(white, X, RIVER + 0.1, Z, dx * out + spread(0.6), 2.6 + rnd() * 3.2, dz * out + spread(0.6), 1.1);
+      }
+      if (rnd() < fx.dt * 55 * p.share) { const a = 0.4 + rnd() * 2.2, o = spread(0.75 * k); p.spawn(white, x + dx * Math.cos(a) * R + dz * o, axle + Math.sin(a) * R, z + dz * Math.cos(a) * R - dx * o, 0, 0, 0, 1.5); }
+    }
+  }
+
   frame(v: View, g: Game, alpha: number, warm: boolean) {
     const fx = this.fx, dt = fx.dt, d = fx.decals.q;
     this.lines.begin();
@@ -314,7 +345,7 @@ export class WeirFx {
       const r = this.fr[i]!; d[0] = this.fx_[i]!; d[1] = this.fy[i]!; d[2] = this.fz[i]!; d[3] = r; d[4] = Math.sin(this.fa[i]!); d[5] = Math.cos(this.fa[i]!); d[6] = 0; d[7] = 1; d[8] = 0.62 * this.fWet[i]! * (1 - a / PRINT_LIFE); d[9] = 0; d[10] = i * 0.17; d[11] = 1;
       fx.decals.lay(D.Print, FOAM);
     }
-    this.throwing(v, g, alpha, warm); this.hooked(v, g, alpha); this.gripping(g); this.crossing(g, alpha, warm); this.paddles(g, alpha); this.pours();
+    this.throwing(v, g, alpha, warm); this.hooked(v, g, alpha); this.gripping(g); this.crossing(g, alpha, warm); this.paddles(g, alpha); this.pours(); this.mill(g);
     if (warm) { const q = this.lines.q; q.fill(0); q[1] = q[4] = -60; q[3] = 1; q[7] = 0.01; this.lines.put(ROPE); }
     this.lines.end(warm);
   }

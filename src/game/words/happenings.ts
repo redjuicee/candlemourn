@@ -1,0 +1,66 @@
+/**
+ * The words of the happenings (docs/NIGHTS.md, 9), by the ids of data/happenings.ts. Three lines where the place matters: the abbey, the Weir,
+ * the Long Field. Nothing here is a box to be closed.
+ */
+import type { HappenId } from '../data/happenings.ts';
+
+/** By AreaId, or one for all three. */
+export type Said = string | readonly [string, string, string];
+export interface HappenText {
+  /** Over it, as she comes near, and one line under that: before it begins, and while it goes on. */
+  readonly name: Said; readonly line: Said; readonly busy: Said;
+  /** In the middle of the picture: when it begins, when it is done, when it is over with nothing done. '' says nothing. */
+  readonly begins: Said; readonly done: Said; readonly over: Said;
+}
+export const HAPPENINGS: Readonly<Record<HappenId, HappenText>> = {
+  boot: {
+    name: 'Somebody, sitting down', line: ['She has one boot on.', 'She is holding a saucer.', 'She has a dog\'s lead, and no collar for it.'], busy: ['She will wait for the other one.', 'She will wait for the cup.', 'She will wait. She has the lead.'],
+    begins: ['I had the other boot two rooms ago.', 'There was a cup went with this. It is not far.', 'The collar came off somewhere back there.'],
+    done: ['That\'s the one. Here, you have this.', 'It wasn\'t even chipped. Here, you have this.', 'He\'ll want that when he comes in. Here.'],
+    over: 'She puts her hands in her lap. That was all it was.',
+  },
+  dinner: {
+    name: 'A table laid for eleven', line: ['Sit down with them a while.', 'Mind the wet end. Sit down a while.', 'Harvey isn\'t coming. Sit down.'], busy: 'They have only come for their dinner.',
+    begins: 'They come in by fours, and wipe their feet.', done: 'Eleven, and nobody left hungry.', over: 'It has gone cold. They understand.',
+  },
+  gong: {
+    name: ['The hand bell', 'The dinner gong', 'The triangle'], line: 'Everybody will come. All of them, at once.', busy: 'They are all up.',
+    begins: ['They have not heard that for eleven years.', 'It carries over the water.', 'It says: leave it, and come in.'], done: 'Everybody has been called, and everybody came.', over: 'It has stopped humming.',
+  },
+  change: {
+    name: 'The one with the change', line: 'She is counting it back to somebody.', busy: 'She has your change, and she is off to the lamps.',
+    begins: 'She has lost count. She goes to do it by a lamp.', done: 'It was right. It was right the first time.', over: 'Three lamps, and it came out the same. She has gone home.',
+  },
+  breath: {
+    name: 'Two candles, one breath', line: 'One here, one over there. They burn for four seconds.', busy: 'Now the other one.',
+    begins: '', done: 'They were never put out one at a time.', over: '',
+  },
+  dog: {
+    name: 'A good dog', line: 'It has been told to stay.', busy: 'It would like to go and see somebody.',
+    begins: 'It gets up, and looks at you, and looks at the way out.', done: 'It has had a sit down with him. Now it is coming with you.', over: 'It has gone back to lie down.',
+  },
+  stones: {
+    name: '', line: '', busy: '',
+    begins: '', done: 'Quite right. There was something under it.', over: 'No. But thank you for asking.',
+  },
+  draught: {
+    name: 'A draught', line: 'It will have your light. You will see them, though.', busy: 'Five times the pennies, until it drops.',
+    begins: 'Out goes the lantern. Look who is still lit.', done: 'It has dropped. Somebody shut a door.', over: 'Somebody shut a door.',
+  },
+  letter: { name: 'A letter', line: 'It was never sent.', busy: '', begins: '', done: 'It goes in the register, with the others.', over: '' },
+};
+/** What the dog wants to see, and what she is sent for. */
+export const THERE = { dog: ['A small stone', 'Nobody cut a name on it. Somebody knew.'], boot: [['The other boot', 'Laced, and polished.'], ['A cup', 'It goes with a saucer.'], ['A dog\'s collar', 'The name on it has worn off.']] } as const;
+export const COUNTED = ['One.', 'Two.', 'Three.'] as const;
+
+/** Three stones and a question. What is asked is written on a wall of the same hall: `by` is that inscription, `right` who it speaks of. */
+export interface Riddle { readonly area: number; readonly by: string; readonly asks: string; readonly right: string; readonly wrong: readonly [string, string, string, string] }
+export const RIDDLES: readonly Riddle[] = [
+  { area: 0, by: 'belfry_margit', asks: 'Which of us was a bell?', right: 'Margit', wrong: ['Petra', 'Una', 'Agnes', 'Lettice'] },
+  { area: 0, by: 'names_kit', asks: 'Which of us was not quite seven?', right: 'Kit Marrow', wrong: ['Tobias Rill', 'Fern Attley', 'Rollo Penny', 'Sorrel Inch'] },
+  { area: 1, by: 'eels_big', asks: 'Which of us was an eel?', right: 'Alderman', wrong: ['Captain', 'Mister', 'Thursday', 'Barley'] },
+  { area: 1, by: 'lane_school', asks: 'Which of us would have swum to school?', right: 'Wat', wrong: ['Tib', 'Noll', 'Lew', 'Hew'] },
+  { area: 1, by: 'nets_floats', asks: 'Who was to have the green glass ones?', right: 'Peg', wrong: ['Ede', 'Ivy', 'Thea', 'Rue'] },
+  { area: 2, by: 'stack_smoke', asks: 'Whose pipe was it?', right: 'Harvey', wrong: ['Hob', 'Abel', 'Enoch', 'Walter'] },
+  { area: 2, by: 'headland_weather', asks: 'Who said it would rain?', right: 'Nan', wrong: ['Sukey', 'Marra', 'Dorcas', 'Hanne'] },
+];

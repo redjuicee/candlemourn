@@ -4,7 +4,7 @@ import type { ChapterId } from '../data/deeds.ts';
 export const CHAPTERS: Readonly<Record<ChapterId, { readonly name: string; readonly under: string }>> = {
   abbey: { name: 'The abbey', under: 'Where it began. It keeps beginning.' },
   others: { name: 'The other places', under: 'Down the river, and over the hill.' },
-  trade: { name: 'The trade', under: 'What one picks up in eleven years.' },
+  trade: { name: 'The trade', under: 'What you pick up as you go.' },
   company: { name: 'Company', under: 'He had asked for a whole funeral.' },
   finds: { name: 'Finds', under: 'What was kept, and what was left out for you.' },
   long: { name: 'Long nights', under: 'For whoever is still up.' },
@@ -14,13 +14,14 @@ export interface DeedText { readonly name: string; readonly line: string }
 export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   abbey: { name: 'It Keeps Coming Back', line: 'Put out the abbey\'s candle.' },
   tallowed: { name: 'Sit Down, All of You', line: 'Finish the Tallowed.' },
-  hounds: { name: 'Lie Down Now', line: 'Finish Wickhounds. They were good dogs.' },
+  hounds: { name: 'Lie Down Now', line: 'Finish Wickhounds, whoever\'s they were.' },
   chandlers: { name: 'Put the Ladle Down', line: 'Finish Chandlers.' },
   tollmen: { name: 'That Was the Last Bell', line: 'Finish Tollmen.' },
   lamps: { name: 'Somebody Is In', line: 'Light the vigil lamps.' },
   chests: { name: 'What They Packed', line: 'Open chests.' },
   remembered: { name: 'I Knew Them Well', line: 'Finish the well-remembered.' },
   traits: { name: 'Everybody\'s Little Ways', line: 'Finish different kinds of the well-remembered.' },
+  aside: { name: 'Since You Are Passing', line: 'Do the small things you come across aside from the way.' },
   atOnce: { name: 'One at a Time, Please', line: 'Finish five in the same moment.' },
 
   weir: { name: 'Let It Go By', line: 'Put out the Weir\'s candle.' },
@@ -69,6 +70,7 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   together: { name: 'Everything They Had', line: 'Wear things that were one person\'s, together.' },
   beloved: { name: 'It Was Somebody\'s Favourite', line: 'Find a beloved thing.' },
   fondest: { name: 'Worn Smooth', line: 'Keep a beloved thing on until it has got better.' },
+  letters: { name: 'Never Sent', line: 'Find the letters that lie about.' },
   kindnesses: { name: 'Whoever You Are, Thank You', line: 'Take what is left out by the lamps.' },
   kinds: { name: 'One From Every House', line: 'Take different kindnesses meant for anybody.' },
   thrice: { name: 'Go On, One More', line: 'Be given the same thing three times in one night.' },
