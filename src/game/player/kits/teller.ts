@@ -10,18 +10,24 @@ import { play, playFor } from '../../anim.ts';
 import { Anim, Fighter, Health, Model, Motion, Projectile, Status, Transform, Zone } from '../../components.ts';
 import { damage, slow } from '../../damage.ts';
 import { EFFECT, EffectBit, hasEffect } from '../../data/items.ts';
+import { KINDNESS, Kind } from '../../data/nights.ts';
 import { CHRISM, HITSTOP, PLAYER, isBoss } from '../../data/skills.ts';
 import { BEE, CRAPE, DRIFT, HONEY, QUEEN, SKEP, SMOKE, TELL, TELLER } from '../../data/teller.ts';
 import { STEP, type Game } from '../../game.ts';
-import { ClassId, Clip, ModelId, Side, SkillId } from '../../ids.ts';
+import { Bar, ClassId, Clip, ModelId, Side, SkillId } from '../../ids.ts';
 import { fighters } from '../../spatial.ts';
 import { addZone, collectCircle, fireProjectile, hitStop, hits, shake, strike } from '../../systems/combat.ts';
+import { mul } from '../boons.ts';
 import type { Kit } from '../kit.ts';
-import { cool, isFoe as foe, lateGuest, nearestFirst, pointed, reachTo, spend, warmHands } from '../skills.ts';
+import { burnAll, cool, isFoe as foe, lateGuest, nearestFirst, pointed, reachTo, spend, warmHands } from '../skills.ts';
 import { P, fireMul, gainFlame } from '../state.ts';
 
 const KNOCKS = [Clip.reap1, Clip.reap2, Clip.reap3] as const;
-const HIVES = SKEP.most + SKEP.small;
+/** Hers first, then the small ones a ribbon leaves, and the last place is for her third (Three Skeps). */
+const HIVES = SKEP.most + SKEP.small + KINDNESS.threeSkeps.more, THIRD = HIVES - 1;
+/** Whether the hive in this place is one of hers, and not a small one. */
+export const isHers = (i: number) => i < SKEP.most || i === THIRD;
+const has = (g: Game, k: number) => g.run.gifts[k]! > 0;
 
 /** What only she has to remember. `hives`, `ribbons` and `queen` are read by the effects as well. */
 const M = {
@@ -34,11 +40,11 @@ const M = {
 };
 const clean = { ...M };
 
-/** Hives by place: the first two are hers, the others are left by a ribbon. */
+/** Hives by place: see `isHers`. */
 export const hives = { ref: new Int32Array(HIVES), until: new Float64Array(HIVES), from: new Float64Array(HIVES), next: new Float64Array(HIVES), x: new Float32Array(HIVES), z: new Float32Array(HIVES) };
 /** Swarms on a ribbon: whom they are on (0: looking), where they are, until when, how often they may still move. */
 export const ribbons = { on: new Uint8Array(CRAPE.most), ref: new Int32Array(CRAPE.most), x: new Float32Array(CRAPE.most), z: new Float32Array(CRAPE.most), until: new Float64Array(CRAPE.most), next: new Float64Array(CRAPE.most), moves: new Uint8Array(CRAPE.most), there: new Uint8Array(CRAPE.most) };
-export const queen = { on: false, x: 0, z: 0, from: 0, next: 0, n: 0, each: 0 };
+export const queen = { on: false, x: 0, z: 0, from: 0, next: 0, n: 0, each: 0, /** Seconds she stays. */ life: QUEEN.life as number };
 
 /** By body: until when it smells of smoke, until when it is stung, when that hurts next. */
 export const smokedUntil = new Float64Array(MAX_ENTITIES);
@@ -55,7 +61,7 @@ function luck(g: Game): number {
   return hood * (1 + (PLAYER.critChance + g.ps.stats[8]! / 100) * (PLAYER.critDamage - 1));
 }
 export const smoked = (g: Game, e: number) => smokedUntil[e]! > g.time;
-const keener = (g: Game, e: number) => (smokedUntil[e]! > g.time ? SMOKE.harder : 1);
+const keener = (g: Game, e: number) => (smokedUntil[e]! > g.time ? SMOKE.harder + (mul[Bar.Second]! - 1) * 0.5 : 1);
 const sees = (g: Game, x: number, z: number, e: number) => g.nav.sight(x, z, Transform.x[e]!, Transform.z[e]!);
 
 /** Whom the bees at (x, z) go for within `r`: the smoked first, then the nearest; never `not`. -1 for nobody. */
@@ -106,6 +112,8 @@ export const teller: Kit = {
     }
   },
   land,
+  /** Said Twice: hives stand on her other side, and the Queen comes back when she has gone. */
+  againAfter: (g, skill) => (skill === SkillId.Queen ? QUEEN.life * (has(g, Kind.longLiveHer) ? KINDNESS.longLiveHer.longer : 1) + 0.2 : KINDNESS.saidTwice.after),
   follows: (skill) => skill === SkillId.Smoke || skill === SkillId.Honey || skill === SkillId.Crape || skill === SkillId.Queen,
   /** Gone in a cloud: three stay behind and see to whoever is near. */
   stepped(g, x, z) {
@@ -140,6 +148,7 @@ export const teller: Kit = {
       for (let i = 0; i < shots.count; i++) { const e = shots.ids[i]!; if (hers(Projectile.skill[e]!)) g.world.kill(e); }
     }
     Object.assign(M, clean); // alloc-ok: only on a new game and on getting up again
+    combAt = 0; combed.fill(-1);
     hives.ref.fill(0); ribbons.on.fill(0); ribbons.ref.fill(0); queen.on = false;
     smokedUntil.fill(0); stungUntil.fill(0); nextSting.fill(0); drifted.fill(-1);
     if (g && g.world !== world) { world = g.world; shots = g.world.query(Transform, Projectile); zones = g.world.query(Transform, Zone); bodies = g.world.query(Status, Health, Fighter); }
@@ -158,14 +167,14 @@ function place(g: Game, reach: number) {
 
 /** Bees leave the key: one, one, three. The first goes to `meant`, the others to those beside, or to the same one when nobody is. */
 function knock(g: Game, swing: number, meant: number, flags: number) {
-  const x = Transform.x[g.player]!, z = Transform.z[g.player]!, yaw = Math.atan2(P.dirX, P.dirZ), n = TELL.bees[swing]! + (hasEffect(g.ps, EffectBit.moreBees) ? 1 : 0);
+  const x = Transform.x[g.player]!, z = Transform.z[g.player]!, yaw = Math.atan2(P.dirX, P.dirZ), n = TELL.bees[swing]! + (hasEffect(g.ps, EffectBit.moreBees) ? 1 : 0) + (has(g, Kind.strongYear) ? KINDNESS.strongYear.bees : 0);
   let near = 0;
   if (meant >= 0 && n > 1) { near = collectCircle(g, Side.Mourner, Transform.x[meant]!, Transform.z[meant]!, TELL.beside); nearestFirst(near, Transform.x[meant]!, Transform.z[meant]!, n); }
   const ahead = g.nav.sight(x, z, x + P.dirX * 0.6, z + P.dirZ * 0.6) ? 0.6 : 0;
   for (let i = 0; i < n; i++) {
     // hits[0] is the one that is meant: nobody is nearer to him than he is.
     const t = i === 0 || near < 2 ? meant : hits[i % near]!, side = n === 1 ? (swing === 0 ? 0.12 : -0.12) : (i - (n - 1) / 2) * TELL.fan;
-    send(g, SkillId.Tell, x + P.dirX * ahead, z + P.dirZ * ahead, yaw + side, BEE.speed, TELL.reach + 0.8, t, TELL.damage[swing]!, flags | (swing === 2 ? Bee.Third : 0));
+    send(g, SkillId.Tell, x + P.dirX * ahead, z + P.dirZ * ahead, yaw + side, BEE.speed, TELL.reach + 0.8, t, TELL.damage[swing]! * mul[Bar.Main]!, flags | (swing === 2 ? Bee.Third : 0));
   }
 }
 
@@ -184,12 +193,13 @@ function land(g: Game, act: number) {
     }
     case SkillId.Smoke:
       spend(g, ps.cost[SkillId.Smoke]!);
-      place(g, SMOKE.reach); ex = M.x; ez = M.z; size = SMOKE.radius;
+      place(g, SMOKE.reach); ex = M.x; ez = M.z; size = smokeRadius(g);
       addSmoke(g, ex, ez);
       break;
     case SkillId.Skep:
       spend(g, ps.cost[SkillId.Skep]!); cool(g, SkillId.Skep);
-      ex = x + P.dirX * SKEP.ahead; ez = z + P.dirZ * SKEP.ahead; size = SKEP.reach;
+      { const ahead = P.free > 0 ? -SKEP.ahead : SKEP.ahead; ex = x + P.dirX * ahead; ez = z + P.dirZ * ahead; }
+      size = SKEP.reach;
       if (!g.nav.free(ex, ez, 0.35) || !g.nav.sight(x, z, ex, ez)) { ex = x; ez = z; }
       setHive(g, ex, ez, false);
       break;
@@ -197,7 +207,7 @@ function land(g: Game, act: number) {
       spend(g, ps.cost[SkillId.Honey]!); cool(g, SkillId.Honey);
       place(g, HONEY.reach);
       const dx = M.x - x, dz = M.z - z, t = clamp(Math.sqrt(dx * dx + dz * dz) / HONEY.speed, HONEY.shortest, HONEY.longest);
-      fireProjectile(g, SkillId.Honey, Side.Mourner, e, x, HONEY.height, z, dx / t, (0.5 * HONEY.gravity * t * t - HONEY.height) / t, dz / t, 0.25, 3, HONEY.damage * Fighter.power[e]!, 0);
+      fireProjectile(g, SkillId.Honey, Side.Mourner, e, x, HONEY.height, z, dx / t, (0.5 * HONEY.gravity * t * t - HONEY.height) / t, dz / t, 0.25, 3, HONEY.damage * mul[Bar.W]! * Fighter.power[e]!, 0);
       return; // It speaks for itself where it breaks.
     }
     case SkillId.Crape: {
@@ -207,19 +217,26 @@ function land(g: Game, act: number) {
       place(g, CRAPE.reach);
       if (t < 0) t = choose(g, M.x, M.z, CRAPE.hop * 0.6, -1);
       tie(g, t, x, z);
+      // The Whole Row: the two nearest to the one she means have theirs too.
+      if (t >= 0 && has(g, Kind.wholeRow)) {
+        const n = collectCircle(g, Side.Mourner, Transform.x[t]!, Transform.z[t]!, CRAPE.hop), most = KINDNESS.wholeRow.many;
+        nearestFirst(n, Transform.x[t]!, Transform.z[t]!, most);
+        for (let i = 0, k = 1; i < n && k < most; i++) if (hits[i] !== t) { tie(g, hits[i]!, x, z); k++; }
+      }
       if (t >= 0) { ex = Transform.x[t]!; ez = Transform.z[t]!; } else { ex = M.x; ez = M.z; }
       size = 1;
       break;
     }
     default: {
-      const flame = Math.max(ps.flame, QUEEN.least);
-      spend(g, ps.flame); cool(g, SkillId.Queen);
+      const flame = burnAll(g, QUEEN.least), longer = has(g, Kind.longLiveHer) ? KINDNESS.longLiveHer.longer : 1;
+      cool(g, SkillId.Queen);
       P.gutterUntil = g.time + QUEEN.gutter;
       Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + 0.4);
       place(g, QUEEN.reach);
-      const k = Math.round(QUEEN.life / QUEEN.every);
+      queen.life = QUEEN.life * longer;
+      const k = Math.round(queen.life / QUEEN.every);
       queen.on = true; queen.x = ex = M.x; queen.z = ez = M.z; queen.from = g.time; queen.next = g.time; queen.n = 0;
-      queen.each = flame * QUEEN.damagePerFlame * fireMul(g) * Fighter.power[e]! / (k * (k + 1) / 2 + k * 0.2);
+      queen.each = longer * flame * QUEEN.damagePerFlame * fireMul(g) * Fighter.power[e]! / (k * (k + 1) / 2 + k * 0.2);
       size = QUEEN.radius;
       hitStop(g, HITSTOP.light); shake(g, 0.35, 0.35);
     }
@@ -292,39 +309,46 @@ function passThrough(g: Game) {
 
 // ------------------------------------------------------------------------------ smoke, honey, hives
 
+/** Wet Leaves. */
+const smokeRadius = (g: Game) => SMOKE.radius * (has(g, Kind.wetLeaves) ? KINDNESS.wetLeaves.wide : 1);
 function addSmoke(g: Game, x: number, z: number) {
-  addZone(g, SkillId.Smoke, Side.Mourner, g.player, x, z, SMOKE.radius, SMOKE.life, 0, 0, 0, 0);
+  addZone(g, SkillId.Smoke, Side.Mourner, g.player, x, z, smokeRadius(g), SMOKE.life * (has(g, Kind.wetLeaves) ? KINDNESS.wetLeaves.longer : 1), 0, 0, 0, 0);
   // Whoever stands there smells of it at once: the next bee may be on its way already.
-  smell(g, x, z);
+  smell(g, x, z, smokeRadius(g));
 }
-function smell(g: Game, x: number, z: number) {
-  const n = collectCircle(g, Side.Mourner, x, z, SMOKE.radius);
+function smell(g: Game, x: number, z: number, r: number) {
+  const n = collectCircle(g, Side.Mourner, x, z, r);
   for (let i = 0; i < n; i++) smokedUntil[hits[i]!] = g.time + SMOKE.marks;
 }
 
 /** Ten times a second: who stands in the smoke, who wades in the honey, and whether she does. */
 function onTheFloor(g: Game) {
   if (g.tick % 6 !== 0) return;
-  const e = g.player;
+  const e = g.player, comb = has(g, Kind.comb), C = KINDNESS.comb, worth = C.dps * C.every * mul[Bar.W]! * Fighter.power[e]! * fireMul(g) * luck(g);
   let mended = !hasEffect(g.ps, EffectBit.winterHoney);
   for (let i = zones.count - 1; i >= 0; i--) {
     const q = zones.ids[i]!, skill = Zone.skill[q]!, x = Transform.x[q]!, z = Transform.z[q]!;
-    if (skill === SkillId.Smoke) smell(g, x, z);
+    if (skill === SkillId.Smoke) smell(g, x, z, Zone.radius[q]!);
     else if (skill === SkillId.Honey) {
       const n = collectCircle(g, Side.Mourner, x, z, HONEY.radius);
       for (let k = 0; k < n; k++) { const t = hits[k]!; slow(g, t, isBoss(Model.id[t]!) ? HONEY.boss : smokedUntil[t]! > g.time || Status.burnUntil[t]! > g.time ? HONEY.stuck : HONEY.slow, 0.2); }
+      // Comb and All: every half second it stings whoever wades in it, once, however many puddles.
+      if (comb && g.time >= combAt) for (let k = 0; k < n; k++) { const t = hits[k]!; if (combed[t] === g.tick) continue; combed[t] = g.tick; damage(g, t, e, worth * keener(g, t), HitFlag.Burn, 0, 0, 0); }
       if (mended) continue;
       const dx = Transform.x[e]! - x, dz = Transform.z[e]! - z;
       if (dx * dx + dz * dz < HONEY.radius * HONEY.radius) { mended = true; Health.hp[e] = Math.min(Health.max[e]!, Health.hp[e]! + Health.max[e]! * HONEY.mends * 0.1); }
     }
   }
+  if (g.time >= combAt) combAt = g.time + C.every;
 }
+const combed = new Int32Array(MAX_ENTITIES);
+let combAt = 0;
 
 /** Sets a hive down. When there are as many as there may be, the oldest one goes. */
 function setHive(g: Game, x: number, z: number, small: boolean) {
-  const from = small ? SKEP.most : 0, to = small ? HIVES : SKEP.most;
-  let at = from;
-  for (let i = from; i < to; i++) { if (hives.ref[i] === 0) { at = i; break; } if (hives.until[i]! < hives.until[at]!) at = i; }
+  const third = has(g, Kind.threeSkeps);
+  let at = small ? SKEP.most : 0;
+  for (let i = 0; i < HIVES; i++) { if (isHers(i) === small || (i === THIRD && !third)) continue; if (hives.ref[i] === 0) { at = i; break; } if (hives.until[i]! < hives.until[at]!) at = i; }
   if (hives.ref[at] !== 0) shutHive(g, at);
   const { world: w } = g, e = w.spawn();
   if (e < 0) return;
@@ -341,13 +365,13 @@ function shutHive(g: Game, i: number) {
   hives.ref[i] = 0;
   if (e < 0) return;
   g.world.kill(e);
-  g.events.emit(Ev.Impact, g.player, -1, SkillId.Sting, hives.x[i], Transform.y[e], hives.z[i], i < SKEP.most ? 1 : SKEP.smallSize);
+  g.events.emit(Ev.Impact, g.player, -1, SkillId.Sting, hives.x[i], Transform.y[e], hives.z[i], isHers(i) ? 1 : SKEP.smallSize);
 }
 function stepHive(g: Game, i: number) {
   const e = g.world.deref(hives.ref[i]!), left = hives.until[i]! - g.time;
   if (e < 0 || left <= 0) { shutHive(g, i); return; }
   // It is set down with a little bounce and sinks into itself at the end.
-  const up = Math.min(1, (g.time - hives.from[i]!) / 0.26), size = i < SKEP.most ? 1 : SKEP.smallSize;
+  const up = Math.min(1, (g.time - hives.from[i]!) / 0.26), size = isHers(i) ? 1 : SKEP.smallSize;
   Model.scale[e] = size * (up < 1 ? up * (1 + 0.6 * Math.sin(up * 3.1416)) : Math.min(1, 0.3 + left * 3.5));
   if (g.time < hives.next[i]! || left < 0.25) return;
   const x = hives.x[i]!, z = hives.z[i]!, qx = queen.x - x, qz = queen.z - z;
@@ -356,7 +380,7 @@ function stepHive(g: Game, i: number) {
   if (t < 0 || !sees(g, x, z, t)) t = choose(g, x, z, SKEP.reach, -1);
   if (t < 0) { hives.next[i] = g.time + 0.1; return; }
   hives.next[i] = Math.max(hives.next[i]! + SKEP.every, g.time + SKEP.every * 0.5);
-  send(g, SkillId.Sting, x, z, Math.atan2(Transform.x[t]! - x, Transform.z[t]! - z) + (g.tick & 1 ? 0.7 : -0.7), SKEP.speed, QUEEN.hives + 2, t, SKEP.damage * fireMul(g), Bee.Free);
+  send(g, SkillId.Sting, x, z, Math.atan2(Transform.x[t]! - x, Transform.z[t]! - z) + (g.tick & 1 ? 0.7 : -0.7), SKEP.speed, QUEEN.hives + 2, t, SKEP.damage * mul[Bar.Q]! * fireMul(g), Bee.Free);
 }
 
 // ------------------------------------------------------------------------------- ribbon and queen
@@ -396,7 +420,7 @@ function stepRibbon(g: Game, i: number) {
 function stepQueen(g: Game) {
   if (g.time < queen.next) return;
   queen.next += QUEEN.every; queen.n++;
-  const last = queen.n >= Math.round(QUEEN.life / QUEEN.every), amount = queen.each * (queen.n + 0.2) * luck(g), n = collectCircle(g, Side.Mourner, queen.x, queen.z, QUEEN.radius);
+  const last = queen.n >= Math.round(queen.life / QUEEN.every), amount = queen.each * (queen.n + 0.2) * luck(g), n = collectCircle(g, Side.Mourner, queen.x, queen.z, QUEEN.radius);
   for (let i = 0; i < n; i++) {
     const t = hits[i]!, dx = Transform.x[t]! - queen.x, dz = Transform.z[t]! - queen.z, d = Math.sqrt(dx * dx + dz * dz);
     if (!isBoss(Model.id[t]!) && d - Motion.radius[t]! > QUEEN.stop) { const k = QUEEN.pull / Math.max(0.8, Motion.mass[t]!) / d; Motion.kx[t] = Motion.kx[t]! - dx * k; Motion.kz[t] = Motion.kz[t]! - dz * k; }
