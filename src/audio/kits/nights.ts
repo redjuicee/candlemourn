@@ -14,6 +14,8 @@ const twins = id('traitTwins'), grown = id('traitGrown'), call = id('traitCall')
 const stubOut = id('stubOut'), stubLit = id('stubLit'), deeper = id('nightDeeper'), noMoon = id('nightNoMoon'), fog = id('nightFog');
 const bell = id('bell'), board = id('cupboard'), lost = id('gutter'), purse = id('purse'), alight = id('relit'), page = id('uiOpen'), sigh = id('sigh');
 const does = id('findDoes'), year = id('yearNotch'), fonder = id('fonder'), seal = id('deedSeal');
+/** When a find last said something small of its own. */
+let quietly = -9;
 /** What a kindness does by itself, by its index. */
 const OWN: Partial<Record<number, SoundName>> = {
   [Kind.chestnuts]: 'kindChestnut', [Kind.thread]: 'kindThread', [Kind.milk]: 'kindMilk', [Kind.elbows]: 'kindElbow', [Kind.saidTwice]: 'kindTwice', [Kind.chair]: 'kindChair', [Kind.smallLights]: 'kindLight', [Kind.window]: 'kindWindow',
@@ -65,7 +67,7 @@ export class NightSounds {
         if (c === Kind.fullCircles) { m.playAt(back, x, z, 1, 1, before(now, ev.w[i]!, BACK)); return true; }
         m.playAt(DOES[c] ?? some, x, z);
         return true;
-      case Ev.Find: { const k = LIKE_KIND[c] ?? -1; if (k >= 0) { m.playAt(DOES[k] ?? some, x, z); m.playAt(does, x, z, 0.8); } return true; }
+      case Ev.Find: { const k = LIKE_KIND[c] ?? -1; if (k >= 0) { m.playAt(DOES[k] ?? some, x, z); m.playAt(does, x, z, 0.8); } else if (Math.abs(now - quietly) > 0.6) { quietly = now; m.playAt(does, x, z, 0.4); } return true; }
       case Ev.Year: m.play(year, 1, 1, 0, 18000, now + 0.3); m.duck(0.35, 2.2); return true;
       case Ev.Fond: m.play(fonder, 1); m.duck(0.5, 1.6); return true;
       // It is written down once the fight has had its say.
