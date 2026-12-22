@@ -197,8 +197,8 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
     case Ask.Sort:
       if (a === Where.Bag) ps.bag.sort(order); else if (a === Where.Stash && who === NpcId.Ida) ps.stash.sort(order); else return REFUSED;
       return UiSound.Click;
-    case Ask.Learn: return learn(g, a) ? UiSound.Strengthen : REFUSED;
-    case Ask.Forget: return forgetAll(g) ? UiSound.Change : REFUSED;
+    case Ask.Learn: return learn(g, a) ? UiSound.Spend : REFUSED;
+    case Ask.Forget: return forgetAll(g) ? UiSound.Unspend : REFUSED;
     case Ask.Heard:
       if (who !== NpcId.Ida || home.told >= nightsBegun(home)) return REFUSED;
       home.told++; home.saveVersion++;

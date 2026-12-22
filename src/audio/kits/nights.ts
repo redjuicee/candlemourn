@@ -11,6 +11,7 @@ const set = id('kindSet'), taken = id('kindTaken'), some = id('kindSome'), log =
 const there = id('traitThere'), gone = id('traitGone'), plates = id('traitPlates'), platesUp = id('traitPlatesUp'), twice = id('traitTwice'), stove = id('traitStove'), cold = id('traitCold'), door = id('traitDoor'), through = id('traitThrough'), care = id('traitCare');
 const twins = id('traitTwins'), grown = id('traitGrown'), call = id('traitCall'), draw = id('traitDraw'), fuse = id('traitFuse'), bang = id('traitBang');
 const stubOut = id('stubOut'), stubLit = id('stubLit'), deeper = id('nightDeeper'), noMoon = id('nightNoMoon'), fog = id('nightFog');
+const does = id('findDoes'), year = id('yearNotch'), fonder = id('fonder'), seal = id('deedSeal');
 /** What a kindness does by itself, by its index. */
 const OWN: Partial<Record<number, SoundName>> = {
   [Kind.chestnuts]: 'kindChestnut', [Kind.thread]: 'kindThread', [Kind.milk]: 'kindMilk', [Kind.elbows]: 'kindElbow', [Kind.saidTwice]: 'kindTwice', [Kind.chair]: 'kindChair', [Kind.smallLights]: 'kindLight', [Kind.window]: 'kindWindow',
@@ -46,8 +47,11 @@ export class NightSounds {
         if (c === Kind.fullCircles) { m.playAt(back, x, z, 1, 1, before(now, ev.w[i]!, BACK)); return true; }
         m.playAt(DOES[c] ?? some, x, z);
         return true;
-      case Ev.Find: { const k = LIKE_KIND[c] ?? -1; if (k >= 0) m.playAt(DOES[k] ?? some, x, z); return true; }
-      case Ev.Year: case Ev.Fond: m.playAt(taken, x, z); m.duck(0.5, 1.4); return true;
+      case Ev.Find: { const k = LIKE_KIND[c] ?? -1; if (k >= 0) { m.playAt(DOES[k] ?? some, x, z); m.playAt(does, x, z, 0.8); } return true; }
+      case Ev.Year: m.play(year, 1, 1, 0, 18000, now + 0.3); m.duck(0.35, 2.2); return true;
+      case Ev.Fond: m.play(fonder, 1); m.duck(0.5, 1.6); return true;
+      // It is written down once the fight has had its say.
+      case Ev.Deed: m.play(seal, 1, 1, 0, 18000, now + 0.5); m.duck(0.5, 1.8); return true;
       case Ev.Remembered: m.playAt(there, x, z); m.duck(0.4, 1.8); return true;
       case Ev.TraitDone: this.trait(m, a, c, x, z, ev.v[i]!, ev.w[i]!, now, g); return true;
       case Ev.Stub: { const less = c < this.stubs; this.stubs = c; m.play(less ? stubOut : stubLit, 1, 1, 0, 18000, less ? now + 0.7 : 0); m.duck(0.15, 3); return true; }

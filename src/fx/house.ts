@@ -70,7 +70,7 @@ export class House {
         return true;
       case Ev.Ui:
         if (g.home.talking !== NpcId.Maud) return false;
-        if (c === UiSound.Strengthen) this.dip(FLAME, false); else if (c === UiSound.Change) this.dip(SOUL, true);
+        if (c === UiSound.Strengthen || c === UiSound.Spend) this.dip(FLAME, false); else if (c === UiSound.Change || c === UiSound.Unspend) this.dip(SOUL, true);
         return false;
       default: return false;
     }
