@@ -1,6 +1,6 @@
 import { RenderTarget, Scene, UnsignedByteType } from 'three/webgpu';
 import { clamp } from './core/math.ts';
-import { Benchmark } from './engine/benchmark.ts';
+import { Benchmark, benchPlan, cardName, refreshRate } from './engine/benchmark.ts';
 import { CameraRig } from './engine/camera.ts';
 import { Characters } from './engine/characters.ts';
 import { CrowdLight } from './engine/crowdlight.ts';
@@ -13,9 +13,11 @@ import { LightFlag, LightGrid } from './engine/lights.ts';
 import { Overlay, type FrameStats } from './engine/overlay.ts';
 import { Pipeline } from './engine/pipeline.ts';
 import { QUALITY, tierFromProbe, type Tier } from './engine/quality.ts';
-import { GpuClock, createRenderer, gpuIdle, gpuProbe, keyLight } from './engine/renderer.ts';
+import { GpuClock } from './engine/gpuclock.ts';
+import { createRenderer, gpuIdle, gpuProbe, keyLight } from './engine/renderer.ts';
 import { Sky } from './engine/sky.ts';
 import { uniform } from './engine/tsl.ts';
+import { CONTRACT } from './engine/verdict.ts';
 import type { Presenter, View } from './engine/view.ts';
 import * as components from './game/components.ts';
 import { STEP } from './game/game.ts';
@@ -41,11 +43,15 @@ async function boot() {
   /** The arena has no level to play: a room and a crowd of 60 that never runs out. */
   const arena = url.get('scene') === 'arena' || (benching && !url.has('scene'));
   const lights = new LightGrid();
+  const plan = benchPlan(url);
+  // The level is laid out by a worker, so it can start before anything is ready to draw it.
+  const laying = loadLevel(arena ? 'arena' : url.get('scene'), seed);
+  laying.catch(() => {});
   await progress(0.05, 'Finding the matches');
   const { renderer, info } = await createRenderer(canvas, lights, url.has('webgl'));
 
   let probe = -1;
-  const asked = (url.get('tier') ?? settings.quality) as string;
+  const asked = (plan?.tier ?? url.get('tier') ?? settings.quality) as string;
   const tier: Tier = asked in QUALITY ? (asked as Tier) : info.software ? 'low' : tierFromProbe((probe = await gpuProbe(renderer)));
   const quality = QUALITY[tier];
   lights.setPerCell(quality.lightsPerCell); lights.dynamicBudget = quality.dynamicShadowLights;
@@ -58,7 +64,7 @@ async function boot() {
   const view: View = { renderer, quality, camera, scene, fxScene, lights, time, shake: (s, t) => rig.shake(s, t), focusX: 0, focusZ: 0, pipeline, crowd, rig, flames };
 
   await progress(0.15, 'Digging out the stairs');
-  const { dungeon, nav } = await loadLevel(arena ? 'arena' : url.get('scene'), seed);
+  const { dungeon, nav } = await laying;
   const g = newGame(dungeon, nav, seed), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? 60))]) : systems);
 
   await progress(0.25, 'Waking the wax');
@@ -84,10 +90,12 @@ async function boot() {
   let inW = 0, inH = 0;
   const drs = new DynamicResolution(quality.minScale);
   drs.enabled = settings.dynamicRes;
+  if (plan) drs.enabled = true;
   if (url.has('scale')) { drs.enabled = false; drs.scale = clamp(Number(url.get('scale')), 0.25, 1); }
   const resize = () => {
     const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr));
-    const k = Math.min(1, Math.sqrt(quality.maxPixels / (w * h)));
+    // The speed test always draws the size the contract speaks of, whatever the window.
+    const k = plan ? Math.sqrt(Math.min(quality.maxPixels, CONTRACT.pixels) / (w * h)) : Math.min(1, Math.sqrt(quality.maxPixels / (w * h)));
     renderer.setSize(w, h, false);
     inW = Math.max(2, Math.round(w * k)); inH = Math.max(2, Math.round(h * k));
     pipeline.resize(inW, inH, w, h);
@@ -98,7 +106,8 @@ async function boot() {
   addEventListener('resize', () => { sizeChanged = true; });
 
   // ---- frame ----------------------------------------------------------------------------------
-  const input = new Input(canvas), overlay = new Overlay(), bench = new Benchmark(), clock = new GpuClock(renderer, (ms) => drs.onGpuTime(ms));
+  const input = new Input(canvas), overlay = new Overlay(), bench = new Benchmark(), clock = new GpuClock(renderer, (ms, scale) => drs.onGpuTime(ms, scale));
+  if (benching) clock.every = 1;
   input.blocked = quick;
   input.onWheel = (d) => rig.zoom(d * 1.2);
   input.onKey = (code) => { if (code === 'F3') overlay.toggle(); };
@@ -144,7 +153,7 @@ async function boot() {
     lights.update(view.focusX, view.focusZ, seconds);
     pipeline.setScale(drs.scale);
   };
-  const draw = () => { clock.begin(); pipeline.render(scene, fxScene, camera); clock.end(); };
+  const draw = () => { clock.begin(drs.scale); pipeline.render(scene, fxScene, camera); clock.end(); };
 
   // ---- warm-up --------------------------------------------------------------------------------
   // Draw every material once, at full size, behind the loading screen: pipelines compile and
@@ -161,6 +170,7 @@ async function boot() {
   for (let i = 0; i < 2; i++) { present(0); halls.showAll(); for (const o of hidden) o.visible = true; pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
   await progress(1, 'Opening the door');
 
+  let answers = 0;
   const frame = (now: number) => {
     const ms = last ? now - last : 16.7, began = performance.now();
     last = now;
@@ -171,10 +181,10 @@ async function boot() {
     present(Math.min(ms / 1000, 0.1));
     draw();
     const s = stats, r = renderer.info;
-    s.ms = ms; s.cpu = performance.now() - began; s.sim = simmed - began; s.gpu = clock.supported ? drs.gpuMs : -1;
+    s.ms = ms; s.cpu = performance.now() - began; s.sim = simmed - began; s.gpu = clock.supported ? clock.last : -1;
     s.calls = r.render.drawCalls; s.triangles = r.render.triangles; s.memory = r.memory.total; s.characters = crowd.visible; s.pieces = halls.visible; s.lights = lights.visible; s.entities = g.world.live;
     drs.update(ms, s.cpu);
-    bench.record(s, drs.scale);
+    if (bench.running) { bench.record(s, drs.scale, clock.answers > answers ? clock.last : -1, sim.countEnemies(), g); answers = clock.answers; }
     overlay.frame(s, drs, quality, info, inW, inH);
   };
 
@@ -192,8 +202,9 @@ async function boot() {
     rt.dispose();
   };
 
+  const about = (adapter: string, hz: number) => ({ tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
-    info, tier, probe, stats, drs, g, view, pipeline, rig, lights, bench, crowd, T: Transform,
+    about, info, tier, probe, stats, drs, g, view, pipeline, rig, lights, bench, crowd, T: Transform,
     ready: true,
     /** Main-thread cost and garbage of the parts of a frame, without letting the GPU get in the way. */
     simulateOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) { bench.drive(g); sim.step(STEP); } return (performance.now() - t) / n; },
@@ -211,7 +222,10 @@ async function boot() {
   (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
   if (quick) title.close(); else await title.ready();
   if (still) { await api.advance(0.1); return; }
-  if (url.get('bench') === 'heavy') bench.page(info, tier, Number(url.get('seconds') ?? 30), () => `${innerWidth}x${innerHeight} at ${devicePixelRatio}, internal ${inW}x${inH}`);
+  if (plan) {
+    const adapter = cardName(info), hz = await refreshRate();
+    bench.page(plan, g, () => about(adapter, hz), () => { void renderer.setAnimationLoop(null); });
+  }
   await renderer.setAnimationLoop(frame);
 }
 

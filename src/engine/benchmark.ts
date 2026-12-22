@@ -1,18 +1,62 @@
+import { Ev, type EventReader } from '../core/events.ts';
 import { Transform } from '../game/components.ts';
 import { Button, type Game } from '../game/game.ts';
 import type { FrameStats } from './overlay.ts';
+import type { Tier } from './quality.ts';
+import type { GpuInfo } from './renderer.ts';
+import { report, summarise, table, type Raw, type Summary } from './verdict.ts';
+
+/** A minute at 240 Hz. */
+const MAX = 60 * 240;
+const TIERS: Tier[] = ['low', 'medium', 'high'], STORE = 'candlemourn-bench', SETTLE = 5;
+
+/** What the address asks for: `?bench=heavy` tests one tier (high unless it says otherwise), `?bench=all` the three in turn. */
+export interface Plan { mode: 'heavy' | 'all'; tier: Tier; done: Summary[]; seconds: number }
+export function benchPlan(url: URLSearchParams): Plan | null {
+  const mode = url.get('bench'), seconds = Math.min(60, Number(url.get('seconds')) || 30);
+  if (mode === 'heavy') { const t = url.get('tier') as Tier; return { mode, tier: TIERS.includes(t) ? t : 'high', done: [], seconds }; }
+  if (mode !== 'all') return null;
+  // Each tier is loaded afresh, as a player would. What is done so far waits in the tab.
+  let done: Summary[] = [];
+  try { const s = JSON.parse(sessionStorage.getItem(STORE) ?? 'null') as { at: number; done: Summary[] } | null; if (s && Date.now() - s.at < 120000) done = s.done; } catch { /* start over */ }
+  return { mode, tier: TIERS[Math.min(2, done.length)]!, done, seconds };
+}
+
+/** The full name of the graphics card. WebGPU only tells the maker and family, WebGL often the whole name. */
+export function cardName(info: GpuInfo): string {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' });
+    if (!gl) return info.name;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return name.includes(info.name) ? name : `${name}; WebGPU says ${info.name || 'nothing'}`;
+  } catch { return info.name; }
+}
+
+/** Refresh rate of the screen, from half a second of frames with nothing in them. 0 when it can't be told. */
+export function refreshRate(): Promise<number> {
+  return new Promise((ok) => {
+    const at: number[] = [], tick = (t: number) => {
+      at.push(t);
+      if (at.length < 40) { requestAnimationFrame(tick); return; }
+      const gaps = at.slice(1).map((x, i) => x - at[i]!).sort((a, b) => a - b), mid = gaps[gaps.length >> 1]!;
+      ok(mid > 0 ? 1000 / mid : 0);
+    };
+    requestAnimationFrame(tick); setTimeout(() => ok(0), 4000);
+  });
+}
 
 /**
  * The scripted heavy fight. The script plays the Mourner through the same input the player uses:
  * kiting in a figure of eight through the crowd, swinging, and firing every skill as soon as it
  * may. It is the same every run, so numbers can be compared between milestones.
  */
-const MAX = 60 * 120;
 export class Benchmark {
-  readonly ms = new Float32Array(MAX); readonly cpu = new Float32Array(MAX); readonly gpu = new Float32Array(MAX); readonly scale = new Float32Array(MAX);
-  frames = 0; peakCalls = 0; peakTriangles = 0; peakCharacters = 0; memory = 0;
-  running = false;
+  readonly ms = new Float32Array(MAX); readonly cpu = new Float32Array(MAX); readonly gpu = new Float32Array(MAX); readonly scale = new Float32Array(MAX); readonly enemies = new Float32Array(MAX);
+  frames = 0; peakCalls = 0; peakTriangles = 0; peakCharacters = 0; memory = 0; skills = 0; private kinds = 0;
+  running = false; interrupted = false;
   private left = 0;
+  private news: EventReader | null = null;
 
   /** Called before each simulation step while the benchmark owns the input. */
   drive(g: Game) {
@@ -25,42 +69,66 @@ export class Benchmark {
     if (p >= 0 && Math.abs(Transform.x[p]! - cx) + Math.abs(Transform.z[p]! - cz) > 14) { i.aimX = cx; i.aimZ = cz; }
     g.ps.flame = g.ps.flameMax; g.ps.godMode = true; g.ps.unlocked.fill(1);
   }
-  start(seconds: number) { this.frames = 0; this.peakCalls = this.peakTriangles = this.peakCharacters = 0; this.left = seconds; this.running = true; }
-  record(s: FrameStats, scale: number) {
+  start(seconds: number, g: Game) {
+    this.frames = 0; this.peakCalls = this.peakTriangles = this.peakCharacters = this.skills = this.kinds = 0; this.left = seconds; this.interrupted = document.hidden;
+    this.news = g.events.reader(); this.running = true;
+  }
+  /** `gpu` is -1 on frames in which no GPU time arrived. */
+  record(s: FrameStats, scale: number, gpu: number, enemies: number, g: Game) {
     if (!this.running) return;
-    const n = this.frames;
-    if (n < MAX) { this.ms[n] = s.ms; this.cpu[n] = s.cpu; this.gpu[n] = s.gpu; this.scale[n] = scale; this.frames++; }
+    const n = this.frames, r = this.news!, b = g.events;
+    while (r.next()) if (b.type[r.i] === Ev.Cast && b.a[r.i] === g.player) { this.skills++; this.kinds |= 1 << b.c[r.i]!; }
+    if (n < MAX) { this.ms[n] = s.ms; this.cpu[n] = s.cpu; this.gpu[n] = gpu; this.scale[n] = scale; this.enemies[n] = enemies; this.frames++; }
     this.peakCalls = Math.max(this.peakCalls, s.calls); this.peakTriangles = Math.max(this.peakTriangles, s.triangles); this.peakCharacters = Math.max(this.peakCharacters, s.characters); this.memory = s.memory;
+    if (document.hidden) this.interrupted = true;
     this.left -= s.ms / 1000;
     if (this.left <= 0 || this.frames >= MAX) this.running = false;
   }
-  /**
-   * The whole test inside the page (?bench=heavy), for a computer that only has a browser: five
-   * seconds to settle, then the measured fight, then a card with the numbers and a copy button.
-   */
-  page(info: { name: string; backend: string; software: boolean }, tier: string, seconds: number, size: () => string) {
-    const card = document.createElement('div');
-    card.style.cssText = 'position:fixed;right:16px;top:16px;z-index:20;background:#0b0907ee;color:#e8dcc0;font:14px/1.5 ui-monospace,Consolas,monospace;padding:14px 16px;white-space:pre;border:1px solid #5a4630';
-    card.textContent = 'Speed test: settling'; document.body.append(card);
-    setTimeout(() => {
-      this.start(seconds); card.textContent = `Speed test: ${seconds} seconds. Keep this tab in front.`;
-      const wait = setInterval(() => {
-        if (this.running) return;
-        clearInterval(wait);
-        const at = (a: Float32Array, p: number) => { const s = Array.from(a.subarray(1, this.frames)).filter((x) => x >= 0).sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * p))]! : NaN; };
-        const f = (x: number) => (Number.isFinite(x) ? x.toFixed(1) : 'n/a'), row = (name: string, a: Float32Array) => `${name.padEnd(12)} p50 ${f(at(a, 0.5))}  p95 ${f(at(a, 0.95))}  p99 ${f(at(a, 0.99))}  max ${f(at(a, 1))} ms`;
-        let late = 0; for (let i = 1; i < this.frames; i++) if (this.ms[i]! > 33.4) late++;
-        // A 60 Hz screen rounds every interval to a refresh, so the 95% rule is judged on the work itself.
-        const work = Math.max(at(this.cpu, 0.95), at(this.gpu, 0.95) || 0), ok = !info.software && work < 16.7 && late === 0 && this.peakCalls < 300 && this.peakTriangles < 1.5e6 && this.memory < 1073741824;
-        const text = [`Candlemourn heavy fight, ${tier} tier, ${this.peakCharacters} characters`, `${info.name} (${info.backend})`, size(), row('interval', this.ms), row('main thread', this.cpu), row('GPU', this.gpu), `frames over 33 ms: ${late} of ${this.frames}`, `render scale: lowest ${Math.round(at(this.scale, 0) * 100)}%, median ${Math.round(at(this.scale, 0.5) * 100)}%`, `draw calls ${this.peakCalls}, triangles ${(this.peakTriangles / 1e6).toFixed(2)} M, GPU memory ${Math.round(this.memory / 1048576)} MB`, info.software ? 'SOFTWARE RENDERING: not a valid measurement' : ok ? 'PASSED' : 'FAILED'].join('\n');
-        card.textContent = text + '\n';
-        const b = document.createElement('button'); b.textContent = 'Copy'; b.onclick = () => { void navigator.clipboard.writeText(text); b.textContent = 'Copied'; }; card.append(b);
-        (window as unknown as { __benchText: string }).__benchText = text;
-      }, 300);
-    }, 5000);
-  }
-  result() {
+  raw(about: Pick<Raw, 'tier' | 'adapter' | 'backend' | 'software' | 'width' | 'height' | 'inW' | 'inH' | 'hz'>): Raw {
     const cut = (a: Float32Array) => Array.from(a.subarray(0, this.frames));
-    return { frames: this.frames, ms: cut(this.ms), cpu: cut(this.cpu), gpu: cut(this.gpu), scale: cut(this.scale), peakCalls: this.peakCalls, peakTriangles: this.peakTriangles, peakCharacters: this.peakCharacters, memory: this.memory };
+    let kinds = 0; for (let k = this.kinds; k; k &= k - 1) kinds++;
+    return { ...about, frames: this.frames, ms: cut(this.ms), cpu: cut(this.cpu), gpu: cut(this.gpu), scale: cut(this.scale), enemies: cut(this.enemies), calls: this.peakCalls, triangles: this.peakTriangles, characters: this.peakCharacters, memory: this.memory, skills: this.skills, skillKinds: kinds, interrupted: this.interrupted };
+  }
+
+  /**
+   * The whole test inside the page, for a computer that only has a browser: some seconds to settle,
+   * then the measured fight, then a card with the numbers and a copy button. `stop` halts the game
+   * once everything is measured.
+   */
+  page(plan: Plan, g: Game, about: () => Parameters<Benchmark['raw']>[0], stop: () => void) {
+    const card = document.createElement('div'), text = document.createElement('pre'), foot = document.createElement('div'), step = plan.mode === 'all' ? `${plan.done.length + 1} of ${TIERS.length}, ` : '';
+    card.id = 'bench';
+    card.style.cssText = 'position:fixed;left:16px;top:16px;z-index:50;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;background:#0b0907f2;color:#e8dcc0;padding:16px 18px;border:1px solid #5a4630';
+    text.style.cssText = 'margin:0;font:14px/1.55 ui-monospace,Consolas,Menlo,monospace;white-space:pre-wrap;user-select:text';
+    foot.style.cssText = 'margin-top:12px;display:flex;gap:10px';
+    card.append(text, foot); document.body.append(card);
+    let left = SETTLE + plan.seconds;
+    const began = performance.now();
+    const say = () => { text.textContent = `Speed test ${step}${plan.tier} tier: about ${Math.max(1, Math.ceil(left))} s left.\nLeave this window in front and don't touch it.`; };
+    say();
+    const button = (label: string, act: (b: HTMLButtonElement) => void) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'font:14px ui-sans-serif,system-ui;padding:7px 14px;background:#2a2017;color:inherit;border:1px solid #8a6a40;cursor:pointer'; b.onclick = () => act(b); foot.append(b); };
+    const show = (result: string, all: Summary[]) => {
+      stop();
+      text.textContent = result;
+      button('Copy result', (b) => {
+        const byHand = () => { const s = getSelection()!; s.selectAllChildren(text); b.textContent = 'Press Ctrl+C'; };
+        if (navigator.clipboard) navigator.clipboard.writeText(result).then(() => { b.textContent = 'Copied'; }, byHand); else byHand();
+      });
+      button('Run again', () => location.reload());
+      if (plan.mode === 'heavy') button('Test all three tiers', () => { location.search = '?bench=all'; });
+      Object.assign(window, { __benchText: result, __benchResults: all });
+    };
+    const settle = setInterval(() => {
+      left = SETTLE + plan.seconds - (performance.now() - began) / 1000; say();
+      if (!this.running && this.frames === 0 && left <= plan.seconds) this.start(plan.seconds, g);
+      else if (!this.running && this.frames > 0) {
+        clearInterval(settle);
+        const all = [...plan.done, summarise(this.raw(about()))];
+        if (plan.mode === 'heavy') show(report(all[0]!), all);
+        else if (all.length < TIERS.length) { try { sessionStorage.setItem(STORE, JSON.stringify({ at: Date.now(), done: all })); location.reload(); } catch { show(table(all), all); } }
+        else { try { sessionStorage.removeItem(STORE); } catch { /* nothing was kept */ } show(table(all), all); }
+      }
+    }, 250);
+    addEventListener('blur', () => { if (this.running) this.interrupted = true; });
   }
 }

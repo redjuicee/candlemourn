@@ -1,0 +1,124 @@
+/**
+ * Turns the frames of a speed test into numbers and a verdict. Used by the test in the page
+ * (?bench=heavy) and by bench/run.mjs, so that both judge by the same rules. No page, no three.js.
+ */
+export const CONTRACT = { frameMs: 16.7, share: 0.95, worstMs: 33, calls: 300, triangles: 1.5e6, memoryMB: 1024, enemies: 60, pixels: 1920 * 1080 } as const;
+/** An interval this long missed 60 fps. A page's clock wobbles by about half a millisecond, so 16.7 itself cannot be the line. */
+const ON_TIME_MS = 17.7;
+
+export interface Raw {
+  ms: ArrayLike<number>; cpu: ArrayLike<number>;
+  /** GPU milliseconds that arrived during that frame, -1 when none did. */
+  gpu: ArrayLike<number>;
+  scale: ArrayLike<number>; enemies: ArrayLike<number>;
+  frames: number;
+  tier: string; adapter: string; backend: string; software: boolean;
+  /** Canvas size in real pixels, and the internal size at a render scale of 100%. */
+  width: number; height: number; inW: number; inH: number;
+  /** Screen refresh rate measured with nothing being drawn, 0 when unknown. */
+  hz: number;
+  calls: number; triangles: number; memory: number; characters: number; skills: number; skillKinds: number;
+  /** The tab was hidden or lost focus for part of the test. */
+  interrupted: boolean;
+}
+export interface Row { p50: number; p95: number; p99: number; max: number; avg: number }
+export interface Summary {
+  tier: string; adapter: string; backend: string; software: boolean; size: string; internal: string; scale: { min: number; mean: number; max: number }; hz: number;
+  frames: number; seconds: number; interval: Row; cpu: Row; gpu: Row | null;
+  /** Share of frames whose work (the longer of CPU and GPU) fits in 16.7 ms, and of intervals that kept 60 fps. */
+  workShare: number; onTime: number; over33: number;
+  calls: number; triangles: number; memoryMB: number; enemies: number; characters: number; skills: number; skillKinds: number;
+  verdict: 'pass' | 'fail' | 'invalid'; checks: Check[]; notes: string[];
+}
+export interface Check { name: string; value: string; limit: string; ok: boolean }
+
+function row(v: number[]): Row {
+  const s = [...v].sort((a, b) => a - b), at = (p: number) => (s.length ? s[Math.min(s.length - 1, Math.floor(s.length * p))]! : NaN);
+  return { p50: at(0.5), p95: at(0.95), p99: at(0.99), max: at(1), avg: s.reduce((a, b) => a + b, 0) / Math.max(1, s.length) };
+}
+const share = (v: number[], ok: (x: number) => boolean) => (v.length ? v.filter(ok).length / v.length : 0);
+
+export function summarise(r: Raw): Summary {
+  const cut = (a: ArrayLike<number>) => Array.from(a).slice(1, r.frames);
+  const ms = cut(r.ms), cpu = cut(r.cpu), gpuAt = cut(r.gpu), scale = cut(r.scale), gpu = gpuAt.filter((x) => x >= 0);
+  // Every frame is judged with the newest GPU time known at that point.
+  let known = gpu[0] ?? 0;
+  const work = cpu.map((c, i) => { if (gpuAt[i]! >= 0) known = gpuAt[i]!; return Math.max(c, known); });
+  const pct = (x: number) => `${(Math.floor(x * 1000) / 10).toFixed(1)}%`, mb = r.memory / 1048576;
+  const s: Summary = {
+    tier: r.tier, adapter: r.adapter, backend: r.backend, software: r.software, size: `${r.width}x${r.height}`, internal: `${r.inW}x${r.inH}`, hz: r.hz,
+    scale: { min: Math.min(...scale), mean: row(scale).avg, max: Math.max(...scale) },
+    frames: ms.length, seconds: ms.reduce((a, b) => a + b, 0) / 1000, interval: row(ms), cpu: row(cpu), gpu: gpu.length >= 30 ? row(gpu) : null,
+    workShare: share(work, (x) => x < CONTRACT.frameMs), onTime: share(ms, (x) => x < ON_TIME_MS), over33: ms.filter((x) => x > CONTRACT.worstMs).length,
+    calls: r.calls, triangles: r.triangles, memoryMB: mb, enemies: row(cut(r.enemies)).avg, characters: r.characters, skills: r.skills, skillKinds: r.skillKinds,
+    verdict: 'invalid', checks: [], notes: [],
+  };
+  const check = (name: string, value: string, limit: string, ok: boolean) => { s.checks.push({ name, value, limit, ok }); };
+  // Speed: says something only about a real card on a screen that can show 60 frames a second.
+  const speed: [string, string, string, boolean][] = [
+    [s.gpu ? 'work of a frame (CPU or GPU)' : 'work of a frame (CPU only)', `${pct(s.workShare)} under 16.7 ms`, '95%', s.workShare >= CONTRACT.share],
+    ['frames shown on time', `${pct(s.onTime)} kept 60 fps`, '95%', s.onTime >= CONTRACT.share],
+    ['frames over 33 ms', `${s.over33} of ${s.frames}, worst ${s.interval.max.toFixed(1)} ms`, 'none', s.over33 === 0],
+  ];
+  if (!r.software) for (const c of speed) check(...c);
+  check('draw calls', String(s.calls), 'under 300', s.calls > 0 && s.calls < CONTRACT.calls);
+  check('triangles', `${(s.triangles / 1e6).toFixed(2)} M`, 'under 1.5 M', s.triangles > 0 && s.triangles < CONTRACT.triangles);
+  check('GPU memory (estimate)', `${mb.toFixed(0)} MB`, 'under 1024 MB', mb < CONTRACT.memoryMB);
+  // The test itself has to have been the test.
+  const why: string[] = [];
+  if (r.software) why.push('This browser draws without a graphics card, so the times mean nothing.');
+  if (Math.abs(s.enemies - CONTRACT.enemies) > 5) why.push(`There were ${s.enemies.toFixed(0)} enemies alive on average, not about 60.`);
+  if (s.skillKinds < 6) why.push(`Only ${s.skillKinds} kinds of skill were used, not 6 or more.`);
+  if (r.interrupted) why.push('The tab was hidden or lost focus during the test. Run it again and leave it in front.');
+  if (r.hz > 0 && r.hz < 57) why.push(`This screen shows ${r.hz.toFixed(0)} frames a second at most (a battery saver can do that), so it can't show 60.`);
+  if (s.frames < 100 && !r.software) why.push('Too few frames to judge.');
+  const failed = s.checks.some((c) => !c.ok);
+  s.verdict = failed && !why.length ? 'fail' : why.length ? 'invalid' : 'pass';
+  s.notes.push(...why);
+  if (!r.software) {
+    // Drawn at a scale of 100% this is the picture the contract speaks of, whatever the window.
+    if (r.inW * r.inH < CONTRACT.pixels * 0.98) s.notes.push(`Drawn at ${s.internal} inside, less than 1920x1080${r.tier === 'low' ? ' as the low tier always is' : ''}.`);
+    if (r.width * r.height < CONTRACT.pixels * 0.98) s.notes.push(`The window is ${s.size}, smaller than 1920x1080. The inside was drawn at ${s.internal} all the same; only the last pass was cheaper.`);
+    if (s.scale.mean < 0.75) s.notes.push(`It kept up by drawing at ${(s.scale.mean * 100).toFixed(0)}% of the width and height on average.`);
+    if (!s.gpu) s.notes.push('This browser gives no GPU times, so the spare room is unknown.');
+    if (!/rtx 3060.*laptop/i.test(r.adapter)) s.notes.push('The target is an RTX 3060 laptop. This is another card, so a pass here does not prove it.');
+  }
+  return s;
+}
+
+const f = (x: number, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : 'n/a');
+const TITLE = { pass: 'PASSED', fail: 'FAILED', invalid: 'NOT A VALID MEASUREMENT' } as const;
+
+/** The result of one tier as plain text, to be copied. */
+export function report(s: Summary): string {
+  const line = (name: string, r: Row | null) => `${name.padEnd(16)}${r ? `avg ${f(r.avg)}  p95 ${f(r.p95)}  p99 ${f(r.p99)}  worst ${f(r.max)} ms` : 'not available in this browser'}`;
+  const bad = s.checks.filter((c) => !c.ok);
+  return [
+    `Candlemourn heavy fight, ${s.tier} tier: ${TITLE[s.verdict]}`,
+    ...bad.map((c) => `Missed: ${c.name}, ${c.value} (limit ${c.limit})`),
+    ...s.notes,
+    '',
+    `${'card'.padEnd(16)}${s.adapter} (${s.backend})`,
+    `${'picture'.padEnd(16)}window ${s.size}, inside ${s.internal} at ${f(s.scale.min * 100, 0)} to ${f(s.scale.max * 100, 0)}% scale (average ${f(s.scale.mean * 100, 0)}%)`,
+    `${'screen'.padEnd(16)}${s.hz ? `${f(s.hz, 0)} Hz` : 'refresh rate unknown'}`,
+    line('frame interval', s.interval), line('CPU', s.cpu), line('GPU', s.gpu),
+    `${'work'.padEnd(16)}${f(s.workShare * 100)}% of frames under 16.7 ms (longer of CPU and GPU)`,
+    `${'late'.padEnd(16)}${s.over33} of ${s.frames} intervals over 33 ms`,
+    `${'drawn'.padEnd(16)}${s.calls} draw calls, ${(s.triangles / 1e6).toFixed(2)} M triangles, ${f(s.memoryMB, 0)} MB GPU memory`,
+    `${'fight'.padEnd(16)}${f(s.enemies, 0)} enemies on average, ${s.skills} skills of ${s.skillKinds} kinds in ${f(s.seconds, 0)} s`,
+  ].join('\n');
+}
+
+/** Several tiers side by side. */
+export function table(all: Summary[]): string {
+  const rows: [string, (s: Summary) => string][] = [
+    ['verdict', (s) => ({ pass: 'passed', fail: 'FAILED', invalid: 'not valid' })[s.verdict]],
+    ['inside', (s) => s.internal], ['scale', (s) => `${f(s.scale.min * 100, 0)} to ${f(s.scale.max * 100, 0)}%`],
+    ['interval avg', (s) => f(s.interval.avg)], ['interval p95', (s) => f(s.interval.p95)], ['interval p99', (s) => f(s.interval.p99)], ['interval worst', (s) => f(s.interval.max)],
+    ['CPU p95 ms', (s) => f(s.cpu.p95)], ['GPU p95 ms', (s) => (s.gpu ? f(s.gpu.p95) : 'n/a')], ['under 16.7 ms', (s) => `${f(s.workShare * 100)}%`], ['over 33 ms', (s) => String(s.over33)],
+    ['draw calls', (s) => String(s.calls)], ['triangles', (s) => `${(s.triangles / 1e6).toFixed(2)} M`], ['GPU memory', (s) => `${f(s.memoryMB, 0)} MB`], ['enemies', (s) => f(s.enemies, 0)],
+  ];
+  const one = all[0]!, wide = 14, notes = new Set<string>();
+  for (const s of all) { for (const c of s.checks) if (!c.ok) notes.add(`${s.tier} missed: ${c.name}, ${c.value} (limit ${c.limit})`); for (const n of s.notes) notes.add(n.startsWith('The target') || n.startsWith('This browser') ? n : `${s.tier}: ${n}`); }
+  return [`Candlemourn heavy fight, all tiers`, `${one.adapter} (${one.backend}), ${one.hz ? `${f(one.hz, 0)} Hz` : 'unknown refresh rate'}, window ${one.size}`, '', ''.padEnd(wide + 2) + all.map((s) => s.tier.padStart(wide)).join(''), ...rows.map(([n, g]) => n.padEnd(wide + 2) + all.map((s) => g(s).padStart(wide)).join('')), '', ...notes].join('\n');
+}
