@@ -30,12 +30,12 @@ import { NOT_KEPT, NOT_KEPT_MARK, SOUND_NONE, SOUND_OFF, SOUND_ON } from './say.
 import { Hints, Learning, NameFeed, Notices, Rank, Speech, memoryNotice, opening, placeNotice } from './words.ts';
 import { WorldLayer } from './world.ts';
 import { CONDITION_IDS, KINDNESS_IDS } from '../game/data/nights.ts';
-import { CONDITIONS, KINDNESSES, NIGHTS_UI } from '../game/words/nights.ts';
+import { CONDITIONS, KINDNESSES } from '../game/words/nights.ts';
 import { Board, boardReading } from './nights/board.ts';
 import { watchCorner } from './nights/corner.ts';
 import { loadKind, Slip } from './nights/pictures.ts';
 import { itIsOver, SittingOver, sittingOver } from './nights/sitting.ts';
-import { nthCandle, Tonight } from './nights/tonight.ts';
+import { nthCandle, stubsLeft, Tonight } from './nights/tonight.ts';
 import { DEEDS } from '../game/data/deeds.ts';
 import { DEEDS_TEXT } from '../game/words/deeds.ts';
 import { DEED_SAID, TRADE_UI } from '../game/words/register.ts';
@@ -120,7 +120,7 @@ class Interface implements Presenter {
   /** What was said yes to at the board, or how deep the sitting has got: said once, after the name of the place. */
   private agreed(g: Game) {
     const { run } = g, c = run.notice ? CONDITION_IDS[run.notice.condition] : undefined;
-    if (c) this.notices.say(CONDITIONS[c].name, CONDITIONS[c].line, 'agreed'); else if (run.depth > 0) this.notices.say(nthCandle(g), NIGHTS_UI.stub[Math.max(0, Math.min(2, run.stubs - 1))]!, 'agreed');
+    if (c) this.notices.say(CONDITIONS[c].name, CONDITIONS[c].line, 'agreed'); else if (run.depth > 0) this.notices.say(nthCandle(g), stubsLeft(g), 'agreed');
   }
 
   private clear() {
@@ -236,7 +236,7 @@ class Interface implements Presenter {
       }
       case Ev.Year: this.notices.say('', c === 2 ? TRADE_UI.yearOne : TRADE_UI.yearMore.replace('#', String(c - 1)), 'aside'); this.hints.want('trade'); break; // alloc-ok: when a year begins
       case Ev.Fond: { const it = g.ps.equipped[e.b[i]!]; if (it) this.notices.say(it.name, FINDS_UI.remembers.replace('#', String(it.count)), 'kindly'); break; } // alloc-ok: once in a hundred of the dead
-      case Ev.Stub: if (c > 0) this.notices.say('', NIGHTS_UI.stub[Math.min(2, c - 1)]!, 'aside'); break;
+      case Ev.Stub: if (c > 0) this.notices.say('', stubsLeft(g), 'aside'); break;
       default: if (type === SPEAK) this.speech.say(c, -1);
     }
   }

@@ -13,7 +13,7 @@ import { DROPS, SLOT_AFFIXES, SLOT_STAT } from './data/items.ts';
 import { levelCap, xpFor } from './data/skills.ts';
 import { PENNIES, TOP_ITEM_LEVEL, STRENGTHEN, TRADE } from './data/home.ts';
 import { CONDITION_IDS, kindFor, KINDNESS_COUNT, KINDNESS_IDS, KINDNESS_MOST, NOTICES, PAY_IDS, SITTING, type KindnessId } from './data/nights.ts';
-import { KNACK, Knack } from './data/trade.ts';
+import { KNACK } from './data/trade.ts';
 import { areaAfter, areaOpen } from './areas.ts';
 import type { Game, Item, Notice } from './game.ts';
 import { BELOVED } from './data/finds.ts';
@@ -22,7 +22,7 @@ import { buildItem, canBeLoved, classOf, fits, leastOf, mostOf, sellPrice, slotO
 import { refreshStats } from './player/state.ts';
 import { setSold } from './sold.ts';
 import { findItem, type AffixId } from './text.ts';
-import { honestKnacks } from './trade.ts';
+import { honestKnacks, stubsWith } from './trade.ts';
 
 /** 2: five classes. 3: kindnesses, notices, sittings, years in the trade, the register. 4: two dozen more finds, belongings, beloved things. Raise it whenever a thing is added that an older game would not know (an item, a line, a class): it drops what it doesn't know, and would write that down. */
 export const SAVE_VERSION = 4;
@@ -134,7 +134,7 @@ export const opened = (s: Save): Save => (onLastPage(s) ? s : goingOn(s));
 /** What follows when nobody is asked: the night that was left, or whatever follows one that is done. A sitting goes on down; else it is the notice she took, or a plain night. */
 export const goingOn = (s: Save): Save => (!isDone(s) ? s : s.run.depth > 0 && !s.run.over ? deeper(s, areaAfter(s.run.area, s.candles), s.run.level, s.run.xp) : nextNight(s, taken(s)));
 /** On down the next stair (docs/NIGHTS.md, 4): the next night at once, in `area`, with her level and every kindness. */
-export const deeper = (s: Save, area: number, level: number, xp: number): Save => { const n = nextNight(s); return { ...n, run: { ...s.run, area, notice: null, offered: 0, owed: [0, 0, 0, 0], depth: s.run.depth + 1, stubs: s.run.depth > 0 ? s.run.stubs : SITTING.stubs + KNACK.pocket.stubs * (s.trade.knacks[Knack.pocket] ?? 0), level, xp: Math.floor(xp), over: false } }; };
+export const deeper = (s: Save, area: number, level: number, xp: number): Save => { const n = nextNight(s); return { ...n, run: { ...s.run, area, notice: null, offered: 0, owed: [0, 0, 0, 0], depth: s.run.depth + 1, stubs: s.run.depth > 0 ? s.run.stubs : stubsWith(s.trade.knacks), level, xp: Math.floor(xp), over: false } }; };
 
 // ----------------------------------------------------------------------------------------- reading
 

@@ -9,7 +9,7 @@ import { buyPrice, haggle } from '../../src/game/keepsakes.ts';
 import { deeper, newSave, readSave, toSave } from '../../src/game/save.ts';
 import { earn } from '../../src/game/register.ts';
 import { pay } from '../../src/game/systems/trade.ts';
-import { canLearn, forgetAll, forgetPrice, knacksOf, learn, points, yearOf, years } from '../../src/game/trade.ts';
+import { canLearn, forgetAll, forgetPrice, knacksOf, learn, points, stubPlaces, yearOf, years } from '../../src/game/trade.ts';
 import { home, thing } from './util.ts';
 
 const FULL = 41_000;
@@ -61,6 +61,7 @@ test('a straight face, and one in the pocket', () => {
   const had = g.ps.pennies; pay(g, 100, 0, 0); assert.equal(g.ps.pennies - had, 124);
   for (let i = 0; i < 5; i++) { learn(g, Knack.sleeves); learn(g, Knack.porridge); } learn(g, Knack.flask);
   assert.ok(learn(g, Knack.pocket)); const s = toSave(g); assert.equal(deeper(s, 0, 6, 0).run.stubs, SITTING.stubs + 1);
+  assert.equal(stubPlaces(g), SITTING.stubs + 1); g.run.stubs = 1; assert.equal(stubPlaces(g), 4, 'the ones that have gone are still drawn');
   assert.equal(readSave(JSON.stringify(deeper(s, 0, 6, 0)))!.run.stubs, SITTING.stubs + 1);
   haggle.off = 0;
 });

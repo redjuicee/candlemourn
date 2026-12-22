@@ -10,10 +10,12 @@ import { Transform } from '../game/components.ts';
 import { BROKEN, CARRIES, DROPPED, DROPPED_OUTSIDE, NIGHT_NAME } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 import { nextArea } from '../game/areas.ts';
+import { stubPlaces } from '../game/trade.ts';
 import { NIGHTS_UI } from '../game/words/nights.ts';
 import { REGISTER_UI } from '../game/words/register.ts';
-import { STUB_MARK, WAY_BOARD, WAY_DOWN } from './nights/marks.ts';
+import { WAY_BOARD, WAY_DOWN } from './nights/marks.ts';
 import { gifts, type Slip } from './nights/pictures.ts';
+import { stubMarks, stubsLeft } from './nights/tonight.ts';
 import { settings } from './settings.ts';
 
 
@@ -27,7 +29,7 @@ export class Death {
   private readonly game: () => Game; private age = 0; private n = 0; open = false; times = 0;
   constructor(root: HTMLElement, game: () => Game) {
     this.game = game;
-    const line = h('p'), dropped = h('p', 'dropped'), left = h('span'); this.stubs = h('div', 'stubs', h('span', 'three', ...Array.from({ length: 3 }, () => svg(STUB_MARK, 'stubmark'))), left); this.left = new Txt(left);
+    const line = h('p'), dropped = h('p', 'dropped'), left = h('span'); this.stubs = h('div', 'stubs', h('span', 'three'), left); this.left = new Txt(left);
     const build = () => this.stub.build(screen.unit * devicePixelRatio); build(); onResize(build);
     this.button = h('button', 'lk-btn main', UI.getUp); this.button.type = 'button';
     this.button.addEventListener('click', () => { if (this.open && this.age >= UP_AFTER) { uiSound(UiSound.Click); game().commands.respawn(); } });
@@ -43,7 +45,7 @@ export class Death {
     this.on.set(true); this.el.inert = false;
   }
   /** In a sitting: how many stubs of candle that leaves. The game counts the one that has just gone when she goes out, or when she gets up. */
-  private count() { const { run } = this.game(), sits = run.depth > 0; this.stubs.classList.toggle('on', sits); if (!sits) return; [...this.stubs.querySelectorAll('.stubmark')].forEach((s, i) => s.classList.toggle('burns', i < run.stubs)); this.left.set(NIGHTS_UI.stub[Math.max(0, Math.min(2, run.stubs - 1))]!); this.shownStubs = run.stubs; }
+  private count() { const { run } = this.game(), sits = run.depth > 0; this.stubs.classList.toggle('on', sits); if (!sits) return; this.stubs.firstElementChild!.replaceChildren(...stubMarks(this.game(), run.stubs)); this.left.set(stubsLeft(this.game())); this.shownStubs = run.stubs; }
   private shownStubs = -1;
   hide() { if (!this.open) return; this.open = false; this.on.set(false); this.el.inert = true; this.button.blur(); }
   key(e: KeyboardEvent) { if (this.open && (e.code === 'Enter' || e.code === 'Space')) { this.button.click(); e.preventDefault(); return true; } return this.open; }
@@ -206,8 +208,8 @@ export class Ending {
       const b = h('button', `onto ${cls}`, h('span', 'view', svg(picture)), h('span', 'tells', h('b', '', name), ...lines.map((l) => (typeof l === 'string' ? h('span', '', l) : l)))); b.type = 'button';
       b.addEventListener('click', () => { uiSound(UiSound.Click); fn(); }); return b;
     };
-    const left = h('em', 'remains', ...Array.from({ length: 3 }, (_, i) => svg(STUB_MARK, i < run.stubs ? 'stubmark burns' : 'stubmark')), h('span', '', `${NIGHTS_UI.nextIs}: ${NIGHTS_UI.areas[nextArea(g)]}`));
-    const down = way('down', WAY_DOWN, NIGHTS_UI.goDown, () => g.commands.goDown(), sits ? NIGHTS_UI.goDeeper : NIGHTS_UI.goDownLine, left);
+    const left = h('em', 'remains', ...stubMarks(g, sits ? run.stubs : stubPlaces(g)), h('span', '', `${NIGHTS_UI.nextIs}: ${NIGHTS_UI.areas[nextArea(g)]}`));
+    const down = way('down', WAY_DOWN, NIGHTS_UI.goDown, () => g.commands.goDown(), sits ? NIGHTS_UI.goDeeper : NIGHTS_UI.goDownLine.replace('~', NIGHTS_UI.stubsAre[stubPlaces(g)] ?? String(stubPlaces(g))), left);
     const other = way('other', WAY_BOARD, NIGHTS_UI.another, () => { if (home.board.length) this.board(); else g.commands.nextNight(); }, home.board.length ? NIGHTS_UI.anotherLine : NIGHTS_UI.anotherPlain, h('em', '', `${NIGHT_NAME(home.night + 1)}. ${CARRIES}`));
     const same = sits ? null : button(NIGHTS_UI.same, () => { uiSound(UiSound.Click); g.commands.restart(); });
     const book = button(REGISTER_UI.open, () => { uiSound(UiSound.Click); this.read(); });
