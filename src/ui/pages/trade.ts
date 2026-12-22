@@ -54,7 +54,7 @@ export class TradePage extends Page {
     this.bare.hidden = shelf.length > 0;
     this.bag.cells.forEach((c, i) => { const it = ps.bag[i] ?? null; c.set(it, it ? { price: sellPrice(it), verdict: Math.max(0, verdict(it, ps.equipped)) } : {}); });
     this.back.cells.forEach((c, i) => { const it = home.soldBack[i] ?? null, cost = home.soldFor[i] ?? 0; c.el.hidden = !it; c.set(it, it ? { price: cost, poor: cost > ps.pennies } : {}); });
-    this.noBack.hidden = home.soldBack.length > 0;
+    this.noBack.hidden = home.soldBack.length > 0; this.back.el.hidden = !this.noBack.hidden;
     this.count.textContent = `${ps.bag.length} / ${ps.bagMax}`;
     let sum = 0, n = 0; for (const it of ps.bag) if (it.rarity === 0) { sum += sellPrice(it); n++; }
     this.plain.disabled = !n; this.plainText.textContent = !n ? HOUSE_UI.sellPlainNone : this.surePlain ? withNumber(HOUSE_UI.sellPlainSure, n) : HOUSE_UI.sellPlain; this.plain.classList.toggle('sure', !!n && !!this.surePlain); this.plainPrice.replaceChildren(...(n ? [price(sum)] : []));
