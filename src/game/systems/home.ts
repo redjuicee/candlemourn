@@ -194,7 +194,8 @@ export function createHomeSystem(): System {
     for (let i = 0; i < doors.length; i++) {
       if (!isOpen(g, i) || (i === HOUSE_DOOR) !== home.inside || !before(g, i)) continue;
       const d = doors[i]!, into = -(Motion.vx[e]! * Math.sin(d.rot) + Motion.vz[e]! * Math.cos(d.rot));
-      if (toDoor !== i + 1 && into < 1) continue;
+      // Walking past it, or along the wall right after coming out, is not walking in.
+      if (toDoor !== i + 1 && into < Math.max(1, 0.9 * Math.sqrt(Motion.vx[e]! ** 2 + Motion.vz[e]! ** 2))) continue;
       if (!home.inside && awake(g)) {
         toDoor = 0;
         if (g.time - refused > HOME.again) { refused = g.time; P.going = false; g.events.emit(Ev.Door, i, -1, 3, d.x, 0, d.z); g.events.emit(Ev.Ui, -1, -1, UiSound.Error); }
