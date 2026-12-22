@@ -242,7 +242,7 @@ async function boot() {
   lights.update(dungeon.start.x, dungeon.start.z, 0);
   rig.frame(view, g, 0, 0, 0);
   // `present` hides whatever is not on screen, so this has to come after it each time.
-  const showAll = () => { halls.showAll(); for (const o of scene.children) o.visible = true; for (const o of fxScene.children) o.visible = true; };
+  const showAll = () => { halls.showAll(); crowd.showAll(); for (const o of scene.children) o.visible = true; for (const o of fxScene.children) o.visible = true; };
   showAll();
   // A pipeline belongs to the format it draws into, so compile for the targets the frame really uses.
   renderer.setRenderTarget(pipeline.sceneBuf.rt); await renderer.compileAsync(scene, camera);

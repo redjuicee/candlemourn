@@ -299,6 +299,9 @@ export class Characters implements Presenter {
     this.tex.needsUpdate = true;
   }
 
+  /** For the loading screen: one of everybody, in the shadows too, or what a kind of body needs there is made when the first of them steps into the light. */
+  showAll() { for (const m of this.meshes) if (m) { m.count = m.casters = Math.max(1, m.count); m.castShadow = true; } }
+
   /** The two overlays: whoever the pointer is on, and the hero behind others. */
   private marks(g: Game, dt: number) {
     const at = g.input.hover ? g.world.deref(g.input.hover) : -1, live = at >= 0 && at !== g.player && (g.world.has(at, Fighter) || g.world.has(at, Folk)) && !g.world.has(at, Corpse) && this.rowOf[at]! >= 0;

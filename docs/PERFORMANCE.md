@@ -35,7 +35,7 @@ The aim was 8 KB and is **not reached**. No object is made: it is fractions boxe
 
 Low and medium at the Weir and in the Field were counted with the Mourner for 12 s and each place's own dead.
 
-Nothing is compiled late: `bench/warm.mjs --part first --area weir|field` makes 0 pipelines, 0 shaders, 0 textures and 0 targets after loading over some 9500 steps through every room, the boss and the end. A few buffers of 80 bytes are made the first time a kind of body throws a shadow. It draws one frame in 24, so something seen for less than half a second could slip through. The other four heroes were not played there.
+Nothing is made late: `bench/warm.mjs --area weir|field` finds 0 pipelines, shaders, textures, targets and, on WebGPU, buffers after loading, over some 9500 steps through every room, the boss and the end; the same without the buffers on WebGL 2 at low. The other four heroes and a later night at the Weir made no pipeline, shader, texture or target either (the Field: the four heroes). Until this round each kind of body made its shadow's bindings the first time it stood in the light. The check draws one frame in 24 or 30, so something seen for less than half a second could slip through.
 
 ## What was brought down
 
