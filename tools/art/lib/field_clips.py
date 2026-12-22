@@ -130,12 +130,13 @@ def crowman(rig):
     def stand(roll, w=1.0, back=0.0): R = rot(back, 0, roll); return tuple(V(0, 0, -.07) + R @ V(0, .72, 0)) + (back, 0, roll, w)
     loose = lambda n, w=0.0: tuple(rig.rest[rig.i(n)]) + (0, 0, 0, w)
     off = {'pole=': stand(0, 1), 'hat=': loose('hat'), 'hay=': loose('hay')}
-    heap = {'stake': (0, -.84, .18), 'hips': (74, 8, 0), 'spine': (10, 0, 0), 'chest': (4, 0, 6), 'neck': (6, 0, 0), 'head': (4, 30, 20), 'armR': (0, 24, -8), 'foreR': (0, 26, 6), 'armL': (0, 10, 6), 'foreL': (0, -40, -4), 'handR': (0, 0, 0), 'legL': (6, 0, 10), 'legR': (4, 0, -14), 'tailF': (6, 0, 0), 'tailB': (-6, 0, 0)}
-    C.append(Clip('death', 1.6, [(0, {**out, **off, 'tailF': (0, 0, 0), 'tailB': (0, 0, 0)}), (.08, P(chest=(-12, 8, 4), head=(-20, 0, 18), R=(0, -14, -30), r=(0, 0, 30), L=(0, 12, 34), l=(0, 0, -34))), (.18, {**P(chest=(2, 4, 0), head=(16, 0, -6), R=(0, 6, 34), r=(0, 0, 44), L=(0, -6, -40), l=(0, 0, -40)), 'hat=': loose('hat'), 'hay=': loose('hay')}),
-        (.24, {'hat=': (.02, 1.95, .06, -10, 0, 4, 1)}), (.40, {'hat=': (.22, 1.86, .30, 30, 20, -30, 1), 'hips': (10, 4, 0), 'stake': (0, -.34, .06), 'hay=': (.02, .52, .06, 0, 0, 0, 1)}),
-        (.62, {'hips': (40, 8, 0), 'stake': (0, -.70, .14), 'spine': (20, 0, 0), 'chest': (14, 0, 4), 'neck': (16, 0, 0), 'head': (20, 10, 6), 'armR': (0, 40, 50), 'foreR': (0, 20, 14), 'armL': (0, -36, -50), 'foreL': (0, -20, -14), 'pole=': stand(0, 1), 'hat=': (.52, .90, .74, 80, 40, -60, 1), 'hay=': (.10, .20, .02, -50, 0, 10, 1)}),
+    def fell(**k): k['hips@'] = k.pop('stake'); return k      # off the pole: his hips are where they are
+    heap = {'hips@': (0, -.83, .10), 'hips': (74, 8, 0), 'spine': (10, 0, 0), 'chest': (4, 0, 6), 'neck': (6, 0, 0), 'head': (4, 30, 20), 'armR': (0, 24, -8), 'foreR': (0, 26, 6), 'armL': (0, 10, 6), 'foreL': (0, -40, -4), 'handR': (0, 0, 0), 'legL': (6, 0, 10), 'legR': (4, 0, -14), 'tailF': (6, 0, 0), 'tailB': (-6, 0, 0)}
+    C.append(Clip('death', 1.6, [(0, {**fell(**out), **off, 'tailF': (0, 0, 0), 'tailB': (0, 0, 0)}), (.08, fell(**P(chest=(-12, 8, 4), head=(-20, 0, 18), R=(0, -14, -30), r=(0, 0, 30), L=(0, 12, 34), l=(0, 0, -34)))), (.18, {**fell(**P(chest=(2, 4, 0), head=(16, 0, -6), R=(0, 6, 34), r=(0, 0, 44), L=(0, -6, -40), l=(0, 0, -40))), 'hat=': loose('hat'), 'hay=': loose('hay')}),
+        (.24, {'hat=': (.02, 1.95, .06, -10, 0, 4, 1)}), (.40, {'hat=': (.22, 1.86, .30, 30, 20, -30, 1), 'hips': (10, 4, 0), 'hips@': (0, -.30, .02), 'hay=': (.02, .52, .06, 0, 0, 0, 1)}),
+        (.62, {'hips': (40, 8, 0), 'hips@': (0, -.70, .06), 'spine': (20, 0, 0), 'chest': (14, 0, 4), 'neck': (16, 0, 0), 'head': (20, 10, 6), 'armR': (0, 40, 50), 'foreR': (0, 20, 14), 'armL': (0, -36, -50), 'foreL': (0, -20, -14), 'pole=': stand(0, 1), 'hat=': (.52, .90, .74, 80, 40, -60, 1), 'hay=': (.10, .20, .02, -50, 0, 10, 1)}),
         (.80, {'hat=': (.66, .10, .96, 14, 60, -10, 1), 'hay=': (.16, .13, .0, -84, 30, 0, 1)}), (.88, {**heap, 'pole=': stand(6, 1, -3)}), (.92, {'hat=': (.69, .16, 1.0, 24, 66, -4, 1)}), (1.04, {'pole=': stand(20, 1, -8), 'hat=': (.72, .055, 1.04, 6, 74, 3, 1)}),
-        (1.26, {'pole=': stand(86, 1, -14)}), (1.33, {'pole=': stand(82, 1, -14)}), (1.42, {'pole=': stand(87.5, 1, -14)}), (1.6, {**heap, 'hat=': (.72, .055, 1.04, 6, 74, 3, 1), 'hay=': (.16, .13, .0, -84, 30, 0, 1)})], base=out))
+        (1.26, {'pole=': stand(86, 1, -14)}), (1.33, {'pole=': stand(82, 1, -14)}), (1.42, {'pole=': stand(87.5, 1, -14)}), (1.6, {**heap, 'hat=': (.72, .055, 1.04, 6, 74, 3, 1), 'hay=': (.16, .13, .0, -84, 30, 0, 1)})], base=fell(**out)))
     # may put his arms down
     seat = {'stake': (0, -.80, .13), 'hips': (-8, 0, 0), 'spine': (4, 0, 0), 'chest': (4, 0, 0), 'neck': (8, 0, 0), 'head': (16, 8, 10), 'armR': (0, 40, 66), 'foreR': (0, 40, 8), 'armL': (0, -40, -64), 'foreL': (0, -44, -8), 'handR': (0, 20, 0), 'legL': (-78, 10, 0), 'legR': (-74, -12, 0), 'tailF': (-66, 0, 0), 'tailB': (34, 0, 0), 'hat': (4, 0, 0)}
     C.append(Clip('sit', 1.6, [(0, {**out, 'pole=': stand(0), 'hay=': loose('hay'), 'tailF': (0, 0, 0), 'tailB': (0, 0, 0)}), (.24, {'head': (-6, 0, 4), 'armR': (0, 0, -4), 'armL': (0, 0, 5)}), (.60, {'armR': (0, 10, 62), 'armL': (0, -8, -58), 'foreR': (0, 6, 8), 'foreL': (0, -6, -8), 'stake': (0, 0, 0), 'head': (8, 0, 4), 'legL': (0, 0, 0), 'legR': (0, 0, 0), 'tailF': (0, 0, 0), 'tailB': (0, 0, 0), 'hay=': loose('hay', 1)}),
@@ -195,32 +196,34 @@ def mower(rig):
     f, v = stride(.90, 1.22, .54, .18, {'footL': 0, 'footR': .5}, (30, -12), 24, .03, tramp(1.25, 10)); C.append(Clip('run', .90, loop=True, extra=f, base=rest, speed=v))
     C.append(Clip('hit', .3, [(0, rest), (.07, {'hips@': (0, -.02, -.04), 'spine': (-3, 3, 0), 'chest': (-5, 7, 4), 'head': (-12, 0, 8), 'handL>': HL0 + V(.08, .12, .06)}), (.17, {'chest': (5, -1, -2), 'spine': (1, 0, 0), 'head': (8, 0, -4), 'hips@': (0, -.02, -.01)}), (.3, rest)], base=rest))
     ready = {**sweep(-62, 30, (-.52, 1.24, .46)), 'hips@': (0, -.10, 0), 'hips': (5, -12, 0), 'spine': (5, -8, 0), 'chest': (6, -10, 0), 'head': (-6, 16, 0)}
+    ROUND = {**hold((-.58, 1.50, .40), (-.93, .30, -.10), (.0, -.05, 1), .3, slip=-.10), 'hips@': (-.01, -.06, 0)}      # by way of his right side, never through himself
+    OVER = {**hold((-.36, 1.52, .56), (-.30, .92, .25), (.9, .1, .1), .1, slip=-.12), 'handL>': (.54, 1.24, .38)}
     # down off the shoulder: that is all the notice he gives
-    C.append(Clip('alert', .6, [(0, rest), (.12, {'head': (10, 6, 0), 'gripR': (-.48, 1.70, .46), 'hips@': (0, .01, 0)}), (.34, ready), (.42, {**ready, 'hips@': (0, -.12, 0)}), (.6, rest)], base=rest))
-    RB = {**sweep(-128, 14, (-.58, 1.30, .20)), 'hips@': (-.09, -.14, -.06), 'hips': (6, -30, -3), 'spine': (4, -20, -2), 'chest': (4, -28, -4), 'neck': (0, 22, 0), 'head': (-6, 38, 0)}
+    C.append(Clip('alert', .6, [(0, rest), (.12, {'head': (10, 6, 0), 'gripR': (-.48, 1.70, .46), 'hips@': (0, .01, 0)}), (.24, ROUND), (.36, ready), (.43, {**ready, 'hips@': (0, -.12, 0)}), (.52, ROUND), (.6, rest)], base=rest))
+    RB = {**sweep(-122, 14, (-.57, 1.25, .40), slide=-.52), 'hips@': (-.09, -.14, -.06), 'hips': (6, -30, -3), 'spine': (4, -20, -2), 'chest': (4, -28, -4), 'neck': (0, 22, 0), 'head': (-6, 38, 0)}
     MID = {**sweep(0, 27, (-.10, 1.08, .86)), 'hips@': (.03, -.20, .12), 'hips': (13, 8, 2), 'spine': (11, 8, 1), 'chest': (11, 12, 0), 'neck': (-6, -6, 0), 'head': (-12, -10, 0)}
-    LB = {**sweep(118, 14, (.36, 1.24, .58)), 'hips@': (.09, -.15, .06), 'hips': (8, 38, 3), 'spine': (6, 22, 3), 'chest': (5, 38, 4), 'neck': (0, -20, 0), 'head': (-4, -34, 0)}
+    LB = {**sweep(90, 14, (.44, 1.22, .62), slide=-.42), 'hips@': (.09, -.15, .06), 'hips': (8, 28, 3), 'spine': (6, 18, 3), 'chest': (5, 28, 4), 'neck': (0, -20, 0), 'head': (-4, -34, 0)}
     # one: from his right to his left
-    C.append(Clip('attack', 1.15, [(0, rest), (.18, {**ready}), (.38, RB), (.46, {**RB, 'hips@': (-.10, -.14, -.07), 'footL%': (0, .03, .06, 0, 0)}), (.53, {**sweep(-66, 24, (-.52, 1.12, .60)), 'footL%': (0, .06, .20, 0, 4), 'hips': (10, -10, 0), 'chest': (8, -8, 0)}),
+    C.append(Clip('attack', 1.15, [(0, rest), (.10, ROUND), (.20, {**ready}), (.38, RB), (.46, {**RB, 'hips@': (-.10, -.14, -.07), 'footL%': (0, .03, .06, 0, 0)}), (.53, {**sweep(-66, 24, (-.52, 1.12, .60)), 'footL%': (0, .06, .20, 0, 4), 'hips': (10, -10, 0), 'chest': (8, -8, 0)}),
         (.60, {**MID, 'footL%': (0, 0, .30, 0, 8), 'footR%': (0, .01, -.04, 16, 0)}), (.67, {**sweep(62, 24, (.24, 1.12, .78)), 'hips': (11, 26, 3), 'spine': (9, 18, 2), 'chest': (9, 28, 2)}), (.76, {**LB}), (.86, {**LB, 'hips@': (.08, -.13, .05), 'footL%': (0, 0, .30, 0, 8), 'footR%': (0, 0, 0, 0, 0)}),
-        (1.0, {**sweep(30, -10, (-.10, 1.40, .66), left=.4), 'handL>': (.44, 1.28, .46), 'hips': (4, 8, 0), 'spine': (3, 6, 0), 'chest': (4, 8, 0), 'neck': (0, 0, 0), 'head': (0, 0, 0), 'footL%': (0, .06, .12, 6, 4)}), (1.15, rest)], base=rest, contact=.60))
+        (1.0, {**sweep(30, -10, (-.10, 1.40, .66), left=.4), 'handL>': (.44, 1.28, .46), 'hips': (4, 8, 0), 'spine': (3, 6, 0), 'chest': (4, 8, 0), 'neck': (0, 0, 0), 'head': (0, 0, 0), 'footL%': (0, .06, .12, 6, 4)}), (1.08, OVER), (1.15, rest)], base=rest, contact=.60))
     # two: and back, the blade turned over
-    LBR = {**LB, **sweep(116, 12, (.34, 1.28, .58), -1)}; RBR = {**RB, **sweep(-120, 10, (-.58, 1.30, .24), -1)}; MIDR = {**MID, **sweep(0, 27, (-.10, 1.08, .86), -1), 'hips': (13, -4, -2), 'spine': (11, -2, -1), 'chest': (11, -2, 0), 'head': (-12, 4, 0), 'neck': (-6, 0, 0)}
-    C.append(Clip('attack2', 1.15, [(0, rest), (.18, {**sweep(34, 6, (.0, 1.34, .66), -1), 'hips@': (.02, -.08, .02), 'hips': (5, 14, 0), 'spine': (4, 10, 0), 'chest': (5, 16, 0), 'head': (-4, -10, 0)}), (.38, LBR), (.46, {**LBR, 'hips@': (.10, -.15, .05), 'footR%': (0, .03, .06, 0, 0)}), (.53, {**sweep(62, 24, (.24, 1.12, .76), -1), 'footR%': (0, .06, .20, 0, -4), 'hips': (11, 18, 1)}),
+    LBR = {**LB, **sweep(90, 12, (.42, 1.26, .62), -1, slide=-.42)}; RBR = {**RB, **sweep(-116, 10, (-.57, 1.27, .40), -1, slide=-.52)}; MIDR = {**MID, **sweep(0, 27, (-.10, 1.08, .86), -1), 'hips': (13, -4, -2), 'spine': (11, -2, -1), 'chest': (11, -2, 0), 'head': (-12, 4, 0), 'neck': (-6, 0, 0)}
+    C.append(Clip('attack2', 1.15, [(0, rest), (.09, {**ROUND, 'bite': (-.1, .9, .3)}), (.18, {**sweep(-20, -4, (-.34, 1.40, .62), -1)}), (.27, {**sweep(50, 4, (.12, 1.34, .66), -1), 'hips@': (.02, -.08, .02), 'hips': (5, 14, 0), 'spine': (4, 10, 0), 'chest': (5, 16, 0), 'head': (-4, -10, 0)}), (.38, LBR), (.46, {**LBR, 'hips@': (.10, -.15, .05), 'footR%': (0, .03, .06, 0, 0)}), (.53, {**sweep(62, 24, (.24, 1.12, .76), -1), 'footR%': (0, .06, .20, 0, -4), 'hips': (11, 18, 1)}),
         (.60, {**MIDR, 'footR%': (0, 0, .30, 0, -8), 'footL%': (0, .01, -.04, 16, 0)}), (.67, {**sweep(-64, 24, (-.44, 1.12, .66), -1), 'hips': (11, -18, -2), 'spine': (9, -14, -2), 'chest': (9, -20, -2)}), (.76, RBR), (.86, {**RBR, 'hips@': (-.08, -.12, -.05), 'footR%': (0, 0, .30, 0, -8), 'footL%': (0, 0, 0, 0, 0)}),
-        (1.0, {**hold((-.54, 1.44, .44), (-.45, .35, -.60), (.3, .1, -1), .3), 'handL>': (.40, 1.24, .42), 'hips': (4, -8, 0), 'spine': (3, -4, 0), 'chest': (4, -6, 0), 'neck': (0, 0, 0), 'head': (0, 6, 0), 'footR%': (0, .06, .12, 6, -3)}), (1.15, rest)], base=rest, contact=.60))
+        (.93, {**hold((-.60, 1.42, .34), (-.93, .22, -.30), (-.1, .9, -.4), .5)}), (1.04, {**hold((-.54, 1.52, .44), (-.45, .45, -.60), (.8, .5, -.2), .2), 'handL>': (.40, 1.24, .42), 'hips': (4, -8, 0), 'spine': (3, -4, 0), 'chest': (4, -6, 0), 'neck': (0, 0, 0), 'head': (0, 6, 0), 'footR%': (0, .06, .12, 6, -3)}), (1.15, rest)], base=rest, contact=.60))
     # three: he lets it run out through his hands and goes right round with it
     FAR = dict(slide=-.17, slip=.40); B_ = rig.balls; keys = []
-    wound = {**sweep(-142, 10, (-.56, 1.30, .10), **FAR), 'hips@': (-.10, -.20, -.12), 'hips': (8, -38, -3), 'spine': (5, -24, -2), 'chest': (4, -32, -4), 'neck': (0, 26, 0), 'head': (-6, 44, 0)}
+    wound = {**sweep(-134, 10, (-.57, 1.25, .34), **FAR), 'hips@': (-.10, -.20, -.12), 'hips': (8, -38, -3), 'spine': (5, -24, -2), 'chest': (4, -32, -4), 'neck': (0, 26, 0), 'head': (-6, 44, 0)}
     whirl = {**sweep(4, 14, (-.02, 1.16, 1.02), **FAR), 'hips@': (0, -.18, .22), 'hips': (12, 6, 0), 'spine': (12, 6, 0), 'chest': (12, 8, 0), 'neck': (-8, -4, 0), 'head': (-12, -6, 0), 'footL%': (-.18, 0, .10, 0, 0), 'footR%': (-.16, .02, -.16, 26, -14), **KNEES}
-    for t, y in ((1.0, 0), (1.07, 52), (1.15, 110), (1.24, 172), (1.33, 230), (1.43, 284), (1.56, 330), (1.70, 354)):
+    for t, y in ((1.0, 0), (1.07, 52), (1.15, 110), (1.24, 172), (1.285, 201), (1.33, 230), (1.43, 284), (1.56, 330), (1.70, 354)):
         p = turned(y, whirl, B_); s = (1.0, 0)[y in (0,)]; p['footR%'] = (*V(*p['footR%'][:3]) + V(0, .05 * s * sin(rad(y / 2)), 0), *p['footR%'][3:]); keys.append((t, p))
     full = {k: v for k, v in rest.items()}; full['hips'] = (0, 360, 0); full['footL%'] = (0, 0, 0, 0, 360); full['footR%'] = (0, 0, 0, 0, 360)
     C.append(Clip('reach', 2.1, [(0, rest), (.22, ready), (.55, {**wound, 'slip': 0.0, 'slide': -.50}), (.80, wound), (.86, {**wound, 'hips@': (-.11, -.20, -.13), 'footL%': (0, .02, .06, 0, 0), 'footR%': (0, 0, 0, 0, 0)}),
         (.93, {**sweep(-74, 14, (-.52, 1.18, .66), **FAR), 'hips': (10, -14, 0), 'spine': (9, -8, 0), 'chest': (8, -10, 0), 'footL%': (-.09, .06, .12, 0, 0)}), *keys,
-        (1.86, {**{k: v for k, v in turned(360, {**hold((-.50, 1.46, .50), (.10, .30, .90), (.7, 0, -.1), .4, slip=.0), 'hips': (4, 0, 0), 'hips@': (0, -.08, .04), 'footL%': (-.09, .05, .05, 6, 0), 'footR%': (0, 0, 0, 0, 0)}, B_).items()}, 'handL>': (.50, 1.24, .40), 'spine': (3, 0, 0), 'chest': (4, 0, 0), 'neck': (0, 0, 0), 'head': (0, 0, 0), **KNEES}), (2.1, full)], base=rest, contact=1.0))
-    C.append(Clip('stuck', 1.0, *tug(rig, 1.62, V(.02, .02, 2.42), {**rest, 'handL^': PL}, 1.0)))
-    LIE = V(-.92, .07, .50); LAID = {'free': 1, 'lie': LIE, 'shaft': unit(V(.10, .0, 1)), 'bite': (-1, .0, .1)}
+        (1.86, {**{k: v for k, v in turned(360, {**hold((-.50, 1.46, .50), (.10, .30, .90), (.7, 0, -.1), .4, slip=.0), 'hips': (4, 0, 0), 'hips@': (0, -.08, .04), 'footL%': (-.09, .05, .05, 6, 0), 'footR%': (0, 0, 0, 0, 0)}, B_).items()}, 'handL>': (.50, 1.24, .40), 'spine': (3, 0, 0), 'chest': (4, 0, 0), 'neck': (0, 0, 0), 'head': (0, 0, 0), **KNEES}), (1.98, {'gripR': (-.42, 1.54, .54), 'shaft': unit(V(-.25, .94, .22)), 'bite': (.95, .1, .1), 'holdL': .1, 'slip': -.12}), (2.1, full)], base=rest, contact=1.0))
+    C.append(Clip('stuck', 1.0, *tug(rig, 1.62, V(-.08, .02, 2.20), {**rest, 'handL^': PL}, 1.0)))
+    LIE = V(-.92, .10, .50); LAID = {'free': 1, 'lie': LIE, 'shaft': unit(V(.10, .0, 1)), 'bite': (-1, .0, .1)}
     down = {'hips@': (0, -.68, -.14), 'hips': (18, 0, 2), 'spine': (20, 0, 2), 'chest': (22, 0, 4), 'neck': (12, 0, 0), 'head': (20, 4, 6), 'gripR': (-.62, .24, .60), 'holdL': 0, 'slide': -.5, 'slip': 0, **LAID, 'handR^': (-1, .4, -.4), 'handL>': (.52, .26, .52), 'handL^': (1, .4, -.4), 'footL%': (.03, .05, -.46, 74, 0), 'footR%': (-.03, .05, -.40, 72, 0)}
     fall = lambda s: {'free': 1 if s else 0, 'lie': V(-.52, 1.50, .46) * (1 - s) + LIE * s, 'shaft': unit(V(-.06, .66, -.75) * (1 - s) + V(.10, 0, 1) * s + V(-.6, 0, 0) * 4 * s * (1 - s)), 'bite': V(.95, -.1, .05) * (1 - s) + V(-1, 0, .1) * s + V(0, -1, 0) * 3 * s * (1 - s)}
     drop = [(.26 + .036 * i, fall(i / 9)) for i in range(10)]
@@ -234,8 +237,8 @@ def mower(rig):
 
 def tug(rig, out, E, rest, T, k=1.0):
     """The blade has gone into the ground at E and will not come out. Returns what Clip wants after its name and length."""
-    def at(dip, side=0.0, **q):
-        d = unit(V(side, -sin(rad(dip)), cos(rad(dip)))); return hold(E - d * out, d, V(.05, -1, -.2), **q)
+    def at(dip, side=0.0, **q):      # hands well up the shaft, for the pull
+        d = unit(V(side, -sin(rad(dip + 4)), cos(rad(dip + 4)))); return hold(E - d * (out + .28), d, V(.05, -1, -.2), slip=.28, slide=-.30, **q)
     fixed = {'footL%': (0, 0, .30, 0, 6), 'footR%': (0, 0, -.08, 0, -8)}
     return ([(0, {**at(30), 'hips@': (0, -.20, .0), 'hips': (11, 4, 0), 'spine': (9, 0, 0), 'chest': (10, 0, 0), 'head': (4, 0, 0)}), (.16 * T, {**at(28), 'hips@': (0, -.24, .06), 'hips': (14, 4, 0), 'chest': (13, 0, 0), 'head': (8, 0, 0)}),
              (.36 * T, {**at(35, .04), 'hips@': (.02, -.21, -.14 * k), 'hips': (2, 5, 0), 'spine': (0, 4, 0), 'chest': (-2, 8, 3), 'head': (-14, 0, 5)}), (.46 * T, {**at(35, .04), 'hips@': (.02, -.215, -.13 * k), 'chest': (0, 8, 1)}), (.58 * T, {**at(30), 'hips@': (0, -.22, -.02), 'hips': (8, 3, 0), 'spine': (6, 0, 0), 'chest': (7, 0, 0), 'head': (6, 0, 0)}),
@@ -248,9 +251,9 @@ def harvey(rig):
     PR, PL = (-1, -.5, -.6), (1, -.5, -.6)
     OUT, BACK = 1.95, .70
     HL0 = V(.62, 1.28, .10)
-    G0 = V(-.60, 1.50, .52)
-    # leans on it, the blade up and away from him
-    staff = hold(G0, (.02, 1, -.02), (-1, 0, .25), 0, slip=-(G0[1] - BACK - .02), **{'handL>': HL0})
+    G0, DS, BS = V(-.62, 1.40, .42), unit(V(-.40, .90, .10)), V(.10, -.15, 1)
+    # leans on it, the foot of it between his own
+    staff = hold(G0, DS, BS, 0, slip=-((G0[1] - .03) / DS[1] - BACK), **{'handL>': HL0})
     on = {'free': 0, 'lie': G0, 'capoff': 0, 'capat': tuple(rig.rest[rig.i('cap')]), 'cap': (0, 0, 0)}
     rest = {**STILL, 'hips@': (-.03, 0, 0), 'hips': (0, 4, 2), 'spine': (2, 0, 0), 'chest': (2, -4, -2), 'jaw': (0, 0, 0), 'handR^': PR, 'handL^': PL, 'handL': (0, 0, 0), **KNEES, **staff, **on}
     C = []
@@ -268,20 +271,21 @@ def harvey(rig):
     ready = {**sweep(-60, 26, (-.50, 1.34, .50)), 'handL^': (1, -.5, -.2), 'hips@': (0, -.08, 0), 'hips': (5, -12, 0), 'spine': (5, -8, 0), 'chest': (5, -10, 0), 'head': (-6, 14, 0)}
     RB = {**sweep(-126, 10, (-.58, 1.44, .24)), 'hips@': (-.08, -.12, -.10), 'hips': (5, -30, -3), 'spine': (4, -20, -2), 'chest': (3, -28, -4), 'neck': (0, 22, 0), 'head': (-6, 38, 0)}
     MID = {**sweep(0, 25, (-.10, 1.14, .96)), 'hips@': (.04, -.22, .22), 'hips': (14, 8, 2), 'spine': (12, 8, 1), 'chest': (12, 12, 0), 'neck': (-6, -6, 0), 'head': (-12, -10, 0)}
-    LB = {**sweep(114, 12, (.36, 1.34, .66)), 'hips@': (.09, -.16, .14), 'hips': (9, 36, 3), 'spine': (7, 22, 3), 'chest': (6, 36, 4), 'neck': (0, -18, 0), 'head': (-4, -32, 0)}
-    LBR = {**LB, **sweep(114, 12, (.34, 1.36, .66), -1)}; RBR = {**RB, **sweep(-118, 10, (-.58, 1.42, .28), -1)}
+    LB = {**sweep(98, 12, (.40, 1.32, .70), slide=-.44), 'hips@': (.09, -.16, .14), 'hips': (9, 36, 3), 'spine': (7, 22, 3), 'chest': (6, 36, 4), 'neck': (0, -18, 0), 'head': (-4, -32, 0)}
+    LBR = {**LB, **sweep(98, 12, (.38, 1.34, .70), -1, slide=-.44)}; RBR = {**RB, **sweep(-118, 10, (-.58, 1.42, .28), -1)}
     MIDR = {**MID, **sweep(0, 25, (-.10, 1.14, .96), -1), 'hips': (14, -4, -2), 'spine': (12, -2, -1), 'chest': (12, -2, 0), 'neck': (-6, 0, 0), 'head': (-12, 4, 0)}
     mR, mL = {**sweep(-64, 23, (-.52, 1.20, .66)), 'hips': (11, -10, 0), 'chest': (9, -8, 0)}, {**sweep(60, 23, (.24, 1.20, .86)), 'hips': (12, 26, 3), 'spine': (10, 18, 2), 'chest': (9, 28, 2)}
     lift = {**hold((-.56, 1.48, .54), (-.10, .80, .55), (-1, 0, -.1), .2, slip=-.40), 'handL>': (.50, 1.34, .40), 'hips': (3, 4, 0), 'spine': (3, 0, 0), 'chest': (3, 0, 0), 'neck': (0, 0, 0), 'head': (0, 0, 0), 'hips@': (0, -.06, .02)}
+    liftR = {**lift, 'bite': (.95, -.1, .1)}
     # a step, and what stood there does not
     C.append(Clip('attack', 1.4, [(0, rest), (.24, ready), (.46, RB), (.55, {**RB, 'hips@': (-.09, -.12, -.10), 'footL%': (0, .03, .10, 0, 0)}), (.62, {**mR, 'footL%': (0, .08, .34, 0, 4)}), (.70, {**MID, 'footL%': (0, 0, .50, 0, 8), 'footR%': (0, .02, -.10, 26, 0), 'jaw': (6, 0, 0)}), (.78, {**mL}), (.89, {**LB}), (1.0, {**LB, 'hips@': (.08, -.14, .13), 'footL%': (0, 0, .50, 0, 8), 'footR%': (0, .02, -.10, 26, 0)}),
         (1.18, {**lift, 'footL%': (0, .06, .20, 6, 4), 'footR%': (0, 0, 0, 0, 0), 'jaw': (0, 0, 0)}), (1.4, rest)], base=rest, contact=.70))
     C.append(Clip('attack2', 1.3, [(0, rest), (.20, {**sweep(34, 4, (.0, 1.42, .74), -1), 'handL^': (1, -.5, -.2), 'hips@': (.02, -.08, .02), 'hips': (5, 14, 0), 'spine': (4, 10, 0), 'chest': (5, 16, 0), 'head': (-4, -10, 0)}), (.38, LBR), (.46, {**LBR, 'hips@': (.10, -.16, .12), 'footR%': (0, .03, .10, 0, 0)}), (.53, {**sweep(60, 23, (.24, 1.20, .84), -1), 'footR%': (0, .08, .28, 0, -4), 'hips': (12, 18, 1)}),
-        (.60, {**MIDR, 'footR%': (0, 0, .42, 0, -8), 'footL%': (0, .02, -.08, 24, 0)}), (.68, {**sweep(-62, 23, (-.46, 1.20, .74), -1), 'hips': (12, -18, -2), 'spine': (9, -14, -2), 'chest': (9, -20, -2)}), (.79, RBR), (.90, {**RBR, 'hips@': (-.08, -.12, -.06), 'footR%': (0, 0, .42, 0, -8), 'footL%': (0, .01, -.05, 16, 0)}), (1.08, {**lift, 'footR%': (0, .06, .18, 6, -3), 'footL%': (0, 0, 0, 0, 0)}), (1.3, rest)], base=rest, contact=.60))
+        (.60, {**MIDR, 'footR%': (0, 0, .42, 0, -8), 'footL%': (0, .02, -.08, 24, 0)}), (.68, {**sweep(-62, 23, (-.46, 1.20, .74), -1), 'hips': (12, -18, -2), 'spine': (9, -14, -2), 'chest': (9, -20, -2)}), (.79, RBR), (.90, {**RBR, 'hips@': (-.08, -.12, -.06), 'footR%': (0, 0, .42, 0, -8), 'footL%': (0, .01, -.05, 16, 0)}), (1.08, {**liftR, 'footR%': (0, .06, .18, 6, -3), 'footL%': (0, 0, 0, 0, 0)}), (1.3, rest)], base=rest, contact=.60))
     # straight up and straight down, as you would open a hard furrow
-    E = V(.02, .02, 3.02); dn = unit(V(0, -sin(rad(31)), cos(rad(31)))); fix = {'footL%': (0, 0, .30, 0, 6), 'footR%': (0, 0, -.08, 0, -8)}
-    high = {**hold((-.10, 2.16, .34), (-.05, .52, -.86), (0, .85, .52), slide=-.46), 'hips@': (0, .02, -.14), 'hips': (-8, 0, 0), 'spine': (-10, 0, 0), 'chest': (-16, 0, 0), 'neck': (-4, 0, 0), 'head': (-4, 0, 0), 'handR^': (-1, -.3, .1), 'handL^': (1, -.3, .1), 'jaw': (10, 0, 0)}
-    bitten = {**hold(E - dn * OUT, dn, V(.05, -1, -.2)), 'hips@': (0, -.24, .10), 'hips': (20, 0, 0), 'spine': (14, 0, 0), 'chest': (16, 0, 0), 'neck': (-6, 0, 0), 'head': (-12, 0, 0), 'handR^': PR, 'handL^': (1, -.4, -.4), 'jaw': (16, 0, 0), **fix}
+    E = V(-.06, .02, 2.72); dn = unit(V(0, -sin(rad(34)), cos(rad(34)))); fix = {'footL%': (0, 0, .30, 0, 6), 'footR%': (0, 0, -.08, 0, -8)}
+    high = {**hold((-.10, 2.16, .34), (-.05, .52, -.86), (0, .85, .52), slide=-.38), 'hips@': (0, .02, -.14), 'hips': (-8, 0, 0), 'spine': (-10, 0, 0), 'chest': (-16, 0, 0), 'neck': (-4, 0, 0), 'head': (-4, 0, 0), 'handR^': (-1, -.3, .1), 'handL^': (1, -.3, .1), 'jaw': (10, 0, 0)}
+    bitten = {**hold(E - dn * (OUT + .28), dn, V(.05, -1, -.2), slip=.28, slide=-.30), 'hips@': (0, -.24, .10), 'hips': (20, 0, 0), 'spine': (14, 0, 0), 'chest': (16, 0, 0), 'neck': (-6, 0, 0), 'head': (-12, 0, 0), 'handR^': PR, 'handL^': (1, -.4, -.4), 'jaw': (16, 0, 0), **fix}
     C.append(Clip('reach', 1.8, [(0, rest), (.26, {**hold((-.36, 1.46, .60), (.0, .50, .86), (.0, -.86, .5), slip=-.1), 'hips@': (0, -.10, .02), 'hips': (6, 0, 0), 'spine': (4, 0, 0), 'chest': (5, 0, 0), 'head': (0, 0, 0)}), (.48, {**hold((-.22, 2.02, .56), (-.03, .97, .22), (0, -.22, .97), slide=-.46)}), (.66, high), (.84, {**high, 'hips@': (0, .04, -.16), 'chest': (-18, 0, 0), 'footL%': (0, 0, 0, 10, 0), 'footR%': (0, 0, 0, 0, 0)}),
         (.90, {**hold((-.12, 2.12, .56), (-.03, .94, .32), (0, -.32, .94), slide=-.46), 'footL%': (0, .07, .16, 4, 3), 'hips': (2, 0, 0)}), (.95, {**hold((-.10, 1.72, .98), (-.01, .30, .95), (0, -.95, .30), slide=-.48)}), (1.0, bitten), (1.08, {**bitten, 'hips@': (0, -.27, .11), 'head': (4, 0, 0), 'jaw': (4, 0, 0)}), (1.36, {**bitten, 'hips@': (0, -.20, -.02), 'hips': (10, 0, 0), 'chest': (10, 0, 0)}),
         (1.48, {**hold((-.36, 1.50, .74), (.0, .20, .97), (-.2, -.9, .1), .6), 'hips': (6, 0, 0), 'spine': (6, 0, 0), 'chest': (6, 0, 0)}), (1.60, {**lift, 'footL%': (0, .06, .12, 6, 3), 'footR%': (0, 0, 0, 0, 0), 'jaw': (0, 0, 0)}), (1.8, rest)], base=rest, contact=1.0))
@@ -290,7 +294,7 @@ def harvey(rig):
     # along the row. This is what he would be doing if nobody had come
     def row(u, ch):
         c = 40.0; a = -92 + 170 * smooth(u, .10, .50) if u < .56 else 78 - 170 * smooth(u, .56, 1.0); up = 0 if u < .5 else sin(pi * min(1, (u - .5) / .5)); y = a / 90
-        s = sweep(a, 25 - 16 * up, V(-.10 + .36 * y, 1.18 + .14 * up + .06 * abs(y), .84 - .22 * abs(y)))
+        s = sweep(a, 25 - 16 * up, V(-.10 + .36 * y, 1.18 + .14 * up + .06 * abs(y), .84 - (.22 * y if y > 0 else 0)), slide=-.50 + .06 * abs(y))
         ch.update({k: np.asarray(x, float) for k, x in s.items()})
         add(ch, 'hips@', .04 * y, -.17 - .02 * wave(u, 2, .1), .06); add(ch, 'hips', 11, 20 * y, 2 * y); add(ch, 'spine', 9, 12 * y, 0); add(ch, 'chest', 9, 20 * y, 0); add(ch, 'neck', -4, -10 * y, 0); add(ch, 'head', -8, -16 * y, 0)
     f, v = stride(2.0, .92, .66, .08, {'footL': .72, 'footR': .22}, (16, -8), 14, .02, row); C.append(Clip('circle', 2.0, loop=True, extra=f, base={**{k: x for k, x in rest.items() if k not in ('hips@', 'hips', 'spine', 'chest', 'neck', 'head')}, 'handL^': (1, -.5, -.2)}, speed=v))
@@ -313,19 +317,19 @@ def harvey(rig):
         ch['jaw'] = V(2 + 17 * j, 0, 0); add(ch, 'head', -2 * j + 2 * wave(u, 2), 5 * wave(u, 1, .3), 3 * wave(u, 1, .1)); add(ch, 'handL>', .03 * wave(u, 1, .1), .05 * wave(u, 2, -.1), .03 * wave(u))
     C.append(Clip('speak', 2.4, [(0, {**rest, 'neck': (-6, 0, 0), 'head': (-10, 0, 0), 'handL>': (.44, 1.50, .52), 'handL^': (1, -.4, -.4)})], True, talk, base=rest))
     # the change: he stops. Wipes it down, heel to point, and then looks to see who has been in his way
-    dw, bw, rw = unit(V(.62, .70, .36)), V(.60, -.35, .02), V(-.40, 1.42, .52)
-    held = hold(rw, dw, bw, 0, slip=-1.10); heel = rw + dw * (OUT - 1.10); bu = unit(bw - dw * (bw @ dw)); wipe = lambda q: heel + bu * q - dw * (.28 * q * q) + V(-.04, -.02, .10)
+    dw, bw, rw = unit(V(.56, .42, .64)), V(.86, -.10, -.46), V(-.44, 1.24, .56)
+    held = hold(rw, dw, bw, 0, slip=-1.38); heel = rw + dw * (OUT - 1.38); bu = unit(bw - dw * (bw @ dw)); wipe = lambda q: heel + bu * q - dw * (.28 * q * q) + V(-.02, .06, -.04)
     C.append(Clip('rise', 2.8, [(0, rest), (.30, {'head': (6, 0, 0), 'hips@': (0, -.03, 0)}), (.62, {**held, 'hips@': (0, -.05, .0), 'hips': (2, -6, 0), 'spine': (3, 0, 0), 'chest': (4, 0, 0), 'neck': (2, -10, 0), 'head': (4, -20, 0), 'handL>': wipe(.05), 'handL^': (1, -.6, -.2)}), (.80, {'handL>': wipe(.05), 'head': (2, -22, 0)}),
         (1.50, {**held, 'handL>': wipe(.66), 'handL^': (1, -.5, -.2), 'chest': (4, 12, 0), 'neck': (0, -14, 0), 'head': (2, -32, 0)}), (1.62, {'handL>': wipe(.72) + V(.06, .02, .08)}), (1.84, {**held, 'handL>': (.58, 1.36, .42), 'chest': (3, 4, 0), 'head': (4, -26, 0), 'neck': (0, -12, 0)}),
         (2.20, {'handL^': PL, 'neck': (-10, 0, 0), 'head': (-14, 0, 0), 'hips': (0, 0, 0), 'spine': (-2, 0, 0), 'chest': (-3, 0, 0), 'hips@': (-.02, .0, -.02), 'jaw': (0, 0, 0)}), (2.45, {'neck': (-10, 0, 0), 'head': (-14, 0, 0), 'spine': (-2, 0, 0), 'chest': (-3, 0, 0)}), (2.8, rest)], base=rest))
 
     # ---- the end of it
-    LIE = V(-.98, .08, .62); laid = {'free': 1, 'lie': LIE, 'shaft': unit(V(.08, 0, 1)), 'bite': (-1, 0, .08), 'slip': 0.0, 'slide': -.5, 'holdL': 0}
+    LIE = V(-.98, .11, .62); laid = {'free': 1, 'lie': LIE, 'shaft': unit(V(.08, 0, 1)), 'bite': (-1, 0, .08), 'slip': 0.0, 'slide': -.5, 'holdL': 0}
     def lay(t0, t1):      # lowered, not dropped: his hand goes most of the way with it
         ks = []
         for i in range(9):
-            s = i / 8; e = s * s * (3 - 2 * s); d = unit(V(.02, 1, -.02) * cos(e * pi / 2) + V(.08, 0, 1) * sin(e * pi / 2)); g = V(*G0) * (1 - e) + LIE * e
-            ks.append((t0 + (t1 - t0) * s, {'free': 1, 'lie': g, 'shaft': d, 'bite': unit(V(-1, 0, .25) * (1 - e) + V(-1, 0, .08) * e), 'slip': 0.0}))
+            s = i / 8; e = s * s * (3 - 2 * s); d = unit(DS * cos(e * pi / 2) + V(.08, 0, 1) * sin(e * pi / 2)); g = V(*G0) * (1 - e) + LIE * e
+            ks.append((t0 + (t1 - t0) * s, {'free': 1, 'lie': g, 'shaft': d, 'bite': unit(BS * (1 - e) + V(-1, 0, .08) * e + V(-.3, -.6, 0) * 4 * e * (1 - e)), 'slip': 0.0}))
         return ks
     AR, AL = V(-.56, 1.30, .22), V(.56, 1.30, .20)
     slump = {'hips@': (0, -.86, -.12), 'hips': (14, 0, 2), 'spine': (18, 0, 2), 'chest': (18, 3, 3), 'neck': (8, 0, 0), 'head': (18, 6, 6), 'jaw': (3, 0, 0), 'gripR': (-.42, .40, .62), 'handL>': (.42, .42, .54), 'handR^': (-1, .4, -.3), 'handL^': (1, .4, -.3), 'footL%': (.02, .06, -.46, 76, 4), 'footR%': (-.02, .06, -.50, 76, -4)}

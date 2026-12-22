@@ -89,8 +89,8 @@ def scythe(ms, b, rf, d0, bite, out, back, length, width, grips, s=1.0):
     """The shaft through his right fist along d0, the blade at the end of it along `bite`, its edge towards him. Returns the marks of it."""
     side = unit(np.cross(d0, bite)); e, a = rf + d0 * out, rf - d0 * back
     at = lambda t: rf + d0 * t + side * .030 * s * math.sin((t + back) / (out + back) * 2 * math.pi)     # bent as they grow
-    ts = [-back, -back * .5, 0, out * .3, out * .6, out - .05]
-    P, T = tube([at(t) for t in ts], np.array([.030, .034, .035, .033, .031, .036]) * s, 6)
+    ts = [-back, -back * .60, -.17, 0, .28, .62, out * .55, out * .8, out - .05]     # close together where he holds it: what two fists hide is cut away
+    P, T = tube([at(t) for t in ts], np.array([.030, .034, .035, .035, .034, .033, .032, .031, .036]) * s, 6)
     ms.append(hard(P, T, 'weapon', b, ASH * 1.15, .55, wear=.08, var=.35))
     for g in grips:      # the two handles, where his hands are not
         q = at(g); P, T = tube([q, q + bite * -.05 * s + side * .02, q - bite * .19 * s + side * .035 * s], np.array([.026, .021, .026]) * s, 5); ms.append(hard(P, T, 'weapon', b, ASH * .7, .5, wear=.06))
@@ -318,6 +318,7 @@ def mower():
     ms.append(ears(hc + (.075, -.155, .16), (.55, -.25, .8), 1, .16, 0, 'head', b, 4, STRAW_PALE, 0, .020))    # and one stalk to chew
     ms.append(wick(top + UP * .015, b, 'head', .085, .015))
     rig.tips = {'blade': ('weapon', e), 'point': ('weapon', tip), 'butt': ('weapon', a)}
+    rig.loose = ('weapon',)
     return rig, Mesh.join(ms)
 
 

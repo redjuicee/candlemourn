@@ -7,9 +7,12 @@ from weir_rig import PoleRig
 
 class ScytheRig(PoleRig):
     """'slip' (metres): the shaft pushed that far out through his fists; below nothing he holds it nearer the blade."""
+    enough = .001
 
     def solve(self, ch):
         ch = dict(ch); slip = float(np.atleast_1d(ch.pop('slip', 0.0))[0])
+        if 'gripR' in ch and float(np.atleast_1d(ch.get('holdL', 0.0))[0]) > .99:      # where to begin looking for his left hand
+            ch['handL>'] = np.asarray(ch['gripR'], float) + unit(np.asarray(ch['shaft'], float)) * float(np.atleast_1d(ch.get('slide', 0.0))[0])
         L, D, G, P = super().solve(ch)
         if slip and 'shaft' in ch:
             w = self.i('weapon'); p = self.parent[w]; k = 1 - float(np.atleast_1d(ch.get('free', 0.0))[0])
