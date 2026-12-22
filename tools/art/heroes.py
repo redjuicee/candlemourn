@@ -87,7 +87,7 @@ def sexton():
     P += kit.belt(LEATHER * 1.5, .200, .162, .975, .030, IRON * 1.6)
     # the strap that carries the lamp, and a rolled sheet across the small of his back
     P.append(kit.strap([(.115, 1.315, .200), (.10, 1.40, .175), (.115, 1.49, .10), (.125, 1.525, 0), (.10, 1.48, -.13), (.0, 1.34, -.215), (-.12, 1.18, -.195), (-.205, 1.05, -.09), (-.215, 1.02, .02), (-.165, 1.07, .13), (-.02, 1.20, .185), (.115, 1.30, .200)], .024, .014, (0, .2, 1), LEATHER * 2.2)); P[-1].skin2('chest', 'spine', smooth(1.25, 1.08, P[-1].v[:, 1]))
-    roll_ = rg.tube([(-.235, 1.085, -.185), (-.20, 1.10, -.225), (0, 1.125, -.268), (.20, 1.14, -.235), (.235, 1.14, -.195)], [.050, .068, .078, .068, .050], 9, disp=lambda u, v: .006 * np.sin(u * 25)).paint(LINEN * .72, .9).mottle(12, .3, 6).edges(.5, .6); roll_.mix(LEATHER, (np.abs(np.abs(roll_.v[:, 0]) - .13) < .018) * 1.); P.append(roll_.skin2('spine', 'chest', .35))
+    roll_ = rg.tube([(-.235, 1.085, -.185), (-.20, 1.10, -.225), (0, 1.125, -.268), (.20, 1.14, -.235), (.235, 1.14, -.195)], [.050, .068, .078, .068, .050], 9, disp=lambda u, v: .006 * np.sin(u * 25)).paint(LINEN * .40, .9).mottle(12, .3, 6).edges(.5, .6); roll_.mix(LEATHER, (np.abs(np.abs(roll_.v[:, 0]) - .13) < .018) * 1.); P.append(roll_.skin2('spine', 'chest', .35))
     P += kit.lantern(b, 1.06, links=2)
     # the spade
     P += [kit.shaft(b, -.72, .62, .0215, V(.20, .115, .058)), kit.wrap(b, -.10, .16, .0245, LINEN * .5, 9), kit.ferrule(b, .50, .60, .030)]

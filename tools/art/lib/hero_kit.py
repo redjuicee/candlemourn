@@ -40,7 +40,7 @@ def trunk(prof, col, cols=20, folds=1., seed=1, rough=.92, deg=80):
     for y, a, b, z in prof: k = 1 + folds * (.035 * np.sin(th * 7 + y * 3) * smooth(1.5, 1.2, y) + .02 * np.sin(th * 13 + 1)); P.append(np.stack([np.sin(th) * a * k, np.full(cols, y), np.cos(th) * b * k + z], 1))
     p = rg.grid(np.array(P), closed=True, deg=deg); cloth(p, col, seed, rough=rough); return p.skin_chain(['hips', 'spine', 'chest'], np.interp(p.v[:, 1], [.98, 1.10, 1.20, 1.33], [0, .9, 1.1, 2]))
 
-def panel(b, name, k, rad, hem, col, lining, trim=None, half=38, sq=.82, rows=10, cols=7, y0=.955, wave=.036, flare=.05, seed=10, ragged=.13, dirt=.55, th=.012, dark=(-.10, .75), painted=.30):
+def panel(b, name, k, rad, hem, col, lining, trim=None, half=38, sq=.82, rows=10, cols=7, y0=.955, wave=.036, flare=.05, seed=10, ragged=.13, dirt=.55, th=.012, dark=(-.10, .75), painted=.42):
     """One hanging piece of a skirt or tail. rad: (heights, radii) from the hem up. hem: its height."""
     deg = b.panels[name]; P = np.zeros((rows, cols, 3)); rnd = noise(np.array([[k * 3.1, j * .9, seed * .37] for j in range(cols)]), 1.0, 5); e = np.linspace(-1, 1, cols); hy = hem + ragged * (rnd - .3) + .05 * e ** 2; lay = .012 if k % 2 else 0.
     for i in range(rows):
@@ -73,7 +73,7 @@ def leg(b, col, wide=1., boot=M.LEATHER * .75, top=.47, tris=250, cuff=None, mud
 def arm(b, col, thick=1., cuff=None, fore=None, hand=None, bare=False, puff=0., folds=.007, fore_col=None, end=.115):
     """Left arm. fore: colour of the forearm (wrapped cloth) or skin when `bare`; hand: colour of the fist."""
     s, e, h = b.sh, b.elbow, b.hand; d1, d2 = norm(e - s), norm(h - e); out = []; k = thick
-    r = np.array([.066, .072, .074 + puff * .4, .075 + puff, .082 + puff, .090 + puff * .6]) * k
+    r = np.array([.060, .067, .074 + puff * .4, .075 + puff, .082 + puff, .090 + puff * .6]) * k
     up = rg.tube([s - d1 * .02, s + d1 * .08, s + d1 * .18, e - d1 * .03, e + d2 * .05, e + d2 * end], r, 11, deg=80, cap=(True, False), disp=lambda u, v: folds * np.sin(u * 2 * pi * 4 + v * 9) + .016 * (v > .95) * np.sin(u * 2 * pi * 5)); t = (up.v - e) @ norm(d1 + d2)
     cloth(up, col, 81); 
     if cuff is not None: up.mix(cuff, smooth(.80, .86, up.uv[:, 1]) * .9)
@@ -95,7 +95,7 @@ def fist(b):
 
 def both(parts): return [q for p in parts for q in (p, p.mirrored())]
 
-def cape(b, col, sx=1., sz=1., length=1., top=0., trim=None, rows=8, cols=36, seed=31, fold=1., ragged=.10, inner=.25, th_=.014, dag=0, lining=None, z0=0., painted=.34):
+def cape(b, col, sx=1., sz=1., length=1., top=0., trim=None, rows=8, cols=36, seed=31, fold=1., ragged=.10, inner=.25, th_=.014, dag=0, lining=None, z0=0., painted=.48):
     """A short cape round the shoulders. dag > 0 cuts the hem into that many points."""
     P = np.zeros((rows, cols, 3)); th = np.arange(cols) / cols * 2 * pi; tat = noise(np.stack([np.cos(th) * 3.1, np.sin(th) * 3.1, 0 * th + seed], 1), 1.6, 9); s_, c_ = np.sin(th), np.cos(th)
     for i in range(rows):

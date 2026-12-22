@@ -1,5 +1,5 @@
 """How the Ringer, the Sexton, the Teller and the Bidder move. What everybody does alike (stand, walk, run, step, drink, stagger, fall)
-is the Mourner's own clip bent to their build; what a skill does is their own. Every blow touches at 40% of its clip."""
+is the Mourner's own clip bent to their build; what a skill does is their own, and lasts as long as the game says (TIMES)."""
 import copy, math, os, sys
 import numpy as np
 import mourner_anim as MA
@@ -161,11 +161,10 @@ def sexton():
         (.48, dict(**B((0, -.50, .10), (38, 0, 0), (22, 0, 0), (20, 0, 0), (-12, 0, 0), (-24, 0, 0)), fL=(.27, 0, .20, 0, 26), fR=(-.27, 0, -.14, 40, -24), W=lay(.30, .66), knL=.35, knR=.35)),
         (.56, dict(hips=(0, -.53, .10), W=lay(.26, .67))), (.86, dict(hips=(0, -.51, .10), W=lay(.27, .67))),
         (1.2, {**idle, 'W': lay(.98, .38), 'gL': .34, 'gR': -.34})], contact=.48, world=True)); C[-1].burst = .48
-    # Go Under: down through the floor as through water, and up again
-    sink = [(0, 0), (.10, -.55), (.17, -1.95), (.27, -1.95), (.36, -.45), (.45, 0)]; K = []
-    for i, (t, y) in enumerate(sink):
-        d = min(1, -y / .55); K.append((t, {**B((0, -.05 - .06 * d + y, .0), (8 + 8 * d, 0, 0), (12, 0, 0), (13, 0, 0), (-4, 0, 0), (-16 * d, 0, 0)), 'W': H((-.12, 1.12 + .62 * d + y, .34 - .16 * d), (.02, 1, .05) if False else (.02, -1, .06), (-.9, 0, .4), -.36), 'gR': -.36, 'gL': -.66, 'lw': 1, 'fL': (.13, y, .06, 0, 12), 'fR': (-.13, y, -.06, 0, -12), 'ebR': (-.85, -.3, -.2), 'ebL': (.85, -.3, -.2)}))
-    c = Clip('dash', .45, K, contact=.17); c.sunk = True; C.append(c)
+    # Go Under: the game lowers him through the floor and brings him up again; he only makes himself narrow, the spade straight up over him
+    K = []
+    for t, d in ((0, 0), (.10, 1.), (.24, 1.), (.32, 0)): K.append((t, {**B((0, -.06 - .04 * d, 0), (8 - 4 * d, 0, 0), (12 - 10 * d, 0, 0), (13 - 11 * d, 0, 0), (-4, 0, 0), (-10 * d, 0, 0)), 'W': H((-.10, 1.16 + .50 * d, .36 - .14 * d), (.02, -1, .06), (-.9, 0, .4), -.36), 'gR': -.36, 'gL': -.54, 'lw': 1, 'fL': (.12, .10 * d, .10 - .08 * d, 40 * d, 10), 'fR': (-.12, .04 * d, -.12 + .10 * d, 50 * d, -10), 'ebR': (-.85, -.3, -.2), 'ebL': (.85, -.3, -.2)}))
+    C.append(Clip('dash', .32, K, contact=.10))
     C.append(bent(m['drink'], half, side, W)); C.append(bent(m['hit'], half, dict(W=arc(-20, -30, (-.24, 1.12, .24), 1, -.20), gR=-.20, gL=-.52), W)); C.append(bent(m['death'], {k: v * .4 for k, v in half.items() if k != 'hips'}, None, W * .5)); return C
 
 # ------------------------------------------------------------------------------------------------ the Teller: small neat movements, as anybody learns who works among bees
@@ -269,6 +268,18 @@ def bidder():
     C.append(bent(m['dash'], dict(hips=(0, .10, 0), hipsR=(-20, 0, 0), spine=(-10, 0, 0), chest=(-9, 0, 0), neck=(10, 0, 0), head=(20, 0, 0)), dict(C=H((-.38, -.18, .06), (-.14, .95, -.28), F, .10), gR=.10, aL=(.10, .50, .16), ebL=(.95, .1, .1), eL=(-20, 0, 0)), 0.))
     C.append(bent(m['drink'], prim, dict(W=st(), gR=.10), W * .5)); C[-1].keys[0][1].update({k: idle[k] for k in ('W', 'gR', 'LW', 'ebL', 'fL', 'fR') if k in idle}); C.append(bent(m['hit'], prim, dict(W=H((-.36, 1.16, .20), (-.1, .98, .10), F, .10), gR=.10, lw=0, aL=(.30, -.20, .20)), W * .5)); C.append(bent(m['death'], {k: V(*v) * .5 for k, v in prim.items()}, None, W * .5)); return C
 
+# Seconds and contact of every skill as the game plays them (src/game/data/<class>.ts), so that nothing needs stretching.
+TIMES = dict(ringer=dict(reap1=(.60, .24), reap2=(.60, .24), reap3=(.85, .34), lance=(.70, .28), censer=(.62, .25)),
+             sexton=dict(reap1=(.50, .20), reap2=(.50, .20), reap3=(.74, .34), lance=(.50, .20), censer=(.55, .30), snuff=(.70, .36), vigil=(.62, .35), dawnfall=(1.2, .34)),
+             teller=dict(reap1=(.42, .15), reap2=(.42, .15), reap3=(.62, .24), lance=(.45, .20), censer=(.55, .30), snuff=(.55, .26), vigil=(.55, .28), dawnfall=(1.1, .55)),
+             bidder=dict(reap1=(.46, .18), reap2=(.46, .18), reap3=(.68, .30), lance=(.55, .30), censer=(.50, .20), snuff=(.45, .20), vigil=(.65, .30), dawnfall=(1.1, .60)))
+def timed(who, c):
+    if c.name not in TIMES[who]: return c
+    L, k = TIMES[who][c.name]; f = lambda t: t / c.contact * k if t <= c.contact else k + (t - c.contact) / (c.length - c.contact) * (L - k)
+    c.keys = [(f(t), p) for t, p in c.keys]; c.length, c.contact = L, k
+    if hasattr(c, 'burst'): c.burst = k
+    return c
+
 MOVES = dict(ringer=ringer, sexton=sexton, teller=teller, bidder=bidder)
 
 # ------------------------------------------------------------------------------------------------ baking
@@ -276,16 +287,13 @@ MOVES = dict(ringer=ringer, sexton=sexton, teller=teller, bidder=bidder)
 def bake_all(who, b, chains, only=None):
     for s in chains: s.SUB = 4   # nothing on these four is as stiff as her chain
     bp = rg.Biped(b.rig, foot_ball=.168); out = []
-    for c in MOVES[who]():
+    for c in (timed(who, q) for q in MOVES[who]()):
         if only and c.name not in only: continue
         burst = getattr(c, 'burst', None); gust = None; need = getattr(c, 'needs', None)
         if burst: gust = lambda t, b_=burst: V(0, 15 * math.exp(-max(0, t - 1.0 - b_) * 5) * (t - 1.0 > b_), 0)
         if need: need.bp = bp
-        c.compile(bp); ts = c.times(); fr = rg.solve_all(c, bp, ts); floors = [s.floor for s in chains]
-        for s in chains:
-            if getattr(c, 'sunk', False): s.floor = -9.
-            s.run(fr, np.diff(ts), c.wind, c.loop, wind_fn=gust)
-        for s, f in zip(chains, floors): s.floor = f
+        c.compile(bp); ts = c.times(); fr = rg.solve_all(c, bp, ts)
+        for s in chains: s.run(fr, np.diff(ts), c.wind, c.loop, wind_fn=gust)
         out.append((c, ts, fr)); print(f'  {c.name:9s} {c.length:.2f} s  {len(ts)} frames  reach {c.overs}' + (f'  contact {c.contact:.2f}' if c.contact else ''), flush=True)
     return out
 
@@ -296,13 +304,13 @@ def main(HEROES):
     if out: os.makedirs(out, exist_ok=True)
     for who in [n for n in HEROES if n in a] or list(HEROES):
         b, parts, chains, size = HEROES[who](); model = rg.Model(parts, b.rig); print(who, model.tris, 'triangles', len(model.v), 'vertices', len(b.rig.names), 'bones', flush=True); A = bake_all(who, b, chains, ['idle'] if '--turn' in a else only)
+        if '--no-export' not in a and not only and '--turn' not in a: HM.grown(model, A, size); rg.finish(who, model, b.rig, [(c.name, ts, fr) for c, ts, fr in A], REPO)
         if out:
             idle = next((fr[0] for c, _, fr in A if c.name == 'idle'), None)
             if idle is not None: preview.sheet(model, [idle] * 8, f'{out}/{who}-turn.png', cols=4, cell=(2.0, 2.3), px=430, yaw=[35, 125, 215, 305] * 2, pitch=48, center_y=.95); preview.sheet(model, [idle] * 3, f'{out}/{who}-level.png', cols=3, cell=(1.9, 2.5), px=620, yaw=[25, 90, 200], pitch=12, center_y=1.05)
             if '--turn' not in a:   # five frames of every clip: how it starts, the wind-up, the contact, what follows, the end
                 F, lab = [], []
                 for c, ts, fr in A:
-                    n = len(ts) - 1; k = [int(n * x) for x in ((.0, .25, .5, .75, 1) if not c.contact or c.name in ('hit', 'dawnfall') and c.loop else (0, .24, .40, .60, 1))]
-                    for i in k: F.append(fr[i]); lab.append(f'{c.name} {ts[i]:.2f}' + (' *' if c.contact and abs(ts[i] - c.contact) < .02 else ''))
-                preview.sheet(model, F, f'{out}/{who}-clips.png', cols=10, cell=(2.7, 2.7), px=190, yaw=35, center_y=.95, labels=lab)
-        if '--no-export' not in a and not only and '--turn' not in a: HM.grown(model, A, size); rg.finish(who, model, b.rig, [(c.name, ts, fr) for c, ts, fr in A], REPO)
+                    n = len(ts) - 1; q = c.contact / c.length if c.contact and not c.loop else 0; k = [int(round(n * x)) for x in ((0, q * .55, q, q + (1 - q) * .35, 1) if q else (0, .2, .4, .6, .8))]
+                    for i in k: F.append(fr[i]); lab.append(f'{c.name} {ts[i]:.2f}' + (' *' if c.contact and abs(ts[i] - c.contact) < .025 else ''))
+                preview.sheet(model, F, f'{out}/{who}-clips.png', cols=10, cell=(2.7, 2.7), px=190, yaw=35, center_y=.95, labels=lab, ss=1)
