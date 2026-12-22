@@ -26,8 +26,8 @@ export class CupboardPage extends Page {
     }
     this.el.append(this.head(this.name, this.said, h('div', 'face', svg(CAMEO[NpcId.Ida]!))),
       h('div', 'body',
-        h('div', 'theirs', h('h3', 'lk-head', HOUSE_UI.cupboard, this.inIt, button(HOUSE_UI.sort, 'small', () => { this.g.commands.sort(Where.Stash); })), h('div', 'doors', this.stash.el, this.empty), filter),
-        h('div', 'hers', h('h3', 'lk-head', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el, h('p', 'note', HOUSE_UI.cupboardWhat))));
+        h('div', 'theirs', h('h3', 'lk-head', HOUSE_UI.cupboard, this.inIt, button(HOUSE_UI.sort, 'small', () => { this.g.commands.sort(Where.Stash); })), h('div', 'doors', this.stash.el, this.empty), filter, h('p', 'note', HOUSE_UI.cupboardWhat)),
+        h('div', 'hers', h('h3', 'lk-head', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el, h('p', 'note', PW.bagFalls))));
   }
   override open() { super.open(); this.only = -1; this.name.textContent = npcName(NpcId.Ida, this.g.home.told); this.said.textContent = greeting(this.g, NpcId.Ida); this.asked = null; }
   draw() {
@@ -42,8 +42,8 @@ export class CupboardPage extends Page {
   }
   override act(c: Cell) {
     const { ps } = this.g; if (!c.item) { this.no(); return; }
-    if (c.where === Where.Bag) { if (ps.stash.length >= ps.stashMax) { this.no(); this.say(this.said, says(NpcId.Ida, 'full')); return; } this.asked = 'stashed'; this.g.commands.stashPut(c.index); }
-    else { if (ps.bag.length >= ps.bagMax) { this.no(); this.say(this.said, says(NpcId.Ida, 'bagFull')); return; } this.asked = 'taken'; this.g.commands.stashTake(c.index); }
+    if (c.where === Where.Bag) { if (ps.stash.length >= ps.stashMax) { this.no(); this.say(this.said, says(NpcId.Ida, 'full')); return; } this.asked = 'stashed'; this.g.commands.stashPut(c.index, c.item.uid); }
+    else { if (ps.bag.length >= ps.bagMax) { this.no(); this.say(this.said, says(NpcId.Ida, 'bagFull')); return; } this.asked = 'taken'; this.g.commands.stashTake(c.index, c.item.uid); }
   }
   override alt(c: Cell) { this.act(c); }
   override sort() { this.g.commands.sort(Where.Bag); }

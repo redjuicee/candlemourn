@@ -4,7 +4,7 @@ export const SLOT_NAMES: readonly string[] = HOUSE_UI.slots;
 export const RARITY = [{ cls: 'plain', name: UI.rarityPlain }, { cls: 'kept', name: UI.rarityKept }, { cls: 'cherished', name: UI.rarityCherished }] as const;
 
 export const PW = {
-  shut: 'Shut', sums: 'What it comes to', worth: 'Worth',
+  shut: 'Shut', bagFalls: 'What is in the bag falls where you do.', sums: 'What it comes to', worth: 'Worth',
   click: 'Click', right: 'X',
   keepsakeKeys: 'Click wears it. Right click leaves it. Or drag.',
   nothingHere: 'Nothing worn here yet',

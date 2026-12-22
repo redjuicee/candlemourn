@@ -22,6 +22,8 @@ import { TradePage } from './trade.ts';
 
 /** Its bit among the parts of the interface that take the pointer. */
 const PART = 1;
+/** A step or two of the simulation. */
+const STIR = 0.035;
 
 export class Pages implements Host {
   readonly el = h('div', 'pages'); g!: Game;
@@ -40,8 +42,11 @@ export class Pages implements Host {
       p.el.addEventListener('pointerenter', () => { pointerOver(PART, true); });
       p.el.addEventListener('pointerleave', () => { pointerOver(PART, false); if (!this.dragging && !this.byKeys) this.point(null); });
       p.el.addEventListener('pointerover', (e) => { if (!this.dragging) this.hover(e.target as Element); });
-      p.el.addEventListener('click', (e) => { const c = this.cellAt(e.target as Element); if (c && performance.now() - this.dropped > 80) { this.point(c.el); p.act(c); } });
-      p.el.addEventListener('contextmenu', (e) => { e.preventDefault(); const c = this.cellAt(e.target as Element); if (c) { this.point(c.el); p.alt(c); } });
+      p.el.addEventListener('click', (e) => { const c = this.cellAt(e.target as Element); if (c && performance.now() - this.dropped > 80) { this.point(c.el); this.press(p, c); } });
+      // A press never leaves the keyboard on a button, where a held Enter would press it again and again.
+      p.el.addEventListener('mousedown', (e) => e.preventDefault());
+      p.el.addEventListener('click', () => { this.stirred = STIR; });
+      p.el.addEventListener('contextmenu', (e) => { e.preventDefault(); const c = this.cellAt(e.target as Element); if (c) { this.point(c.el); this.press(p, c, true); } });
       p.el.addEventListener('pointerdown', (e) => { const c = this.cellAt(e.target as Element); if (e.button === 0 && c?.item && c.where !== Where.Shelf) { this.held = c; this.downX = e.clientX; this.downY = e.clientY; } });
     }
     this.el.append(this.tip.el, this.ghost);
@@ -50,6 +55,9 @@ export class Pages implements Host {
     window.addEventListener('pointermove', (e) => this.drag(e)); window.addEventListener('pointerup', (e) => this.release(e)); window.addEventListener('pointercancel', () => this.letGo());
     window.addEventListener('blur', () => this.letGo());
   }
+  /** Seconds the night has to go on for what was just asked of it to be done, while it otherwise waits for the reader (../index.ts). */
+  stirred = 0;
+  private press(p: Page, c: Cell, other = false) { if (c.settling) return; this.stirred = STIR; if (other) p.alt(c); else p.act(c); }
   get open() { return this.now !== null; }
   /** Which page is up, or null. */
   get showing() { return this.name; }
@@ -119,11 +127,11 @@ export class Pages implements Host {
       case 'ArrowUp': this.towards(0, -1); break;
       case 'Enter': case 'NumpadEnter':
         if (e.repeat) break;
-        if (c) p.act(c); else if (this.cursor) (this.cursor as HTMLElement).click(); else { this.byKeys = true; this.point(p.first()); if (!this.cellAt(this.cursor)) (this.cursor as HTMLElement | null)?.click(); }
+        if (c) this.press(p, c); else if (this.cursor) (this.cursor as HTMLElement).click(); else { this.byKeys = true; this.point(p.first()); if (!this.cellAt(this.cursor)) (this.cursor as HTMLElement | null)?.click(); }
         if (this.cursor && ((this.cursor as HTMLElement).hidden || !this.cursor.isConnected)) this.point(p.first());
         break;
-      case 'KeyX': case 'Delete': case 'Backspace': if (c && !e.repeat) p.alt(c); break;
-      case 'KeyS': if (!e.repeat) p.sort(); break;
+      case 'KeyX': case 'Delete': case 'Backspace': if (c && !e.repeat) this.press(p, c, true); break;
+      case 'KeyS': if (!e.repeat) { p.sort(); this.stirred = STIR; } break;
       default: return false;
     }
     e.preventDefault();
@@ -168,7 +176,7 @@ export class Pages implements Host {
     this.letGo();
     if (!was || !this.now || !from.item) return;
     this.dropped = performance.now();
-    this.now.drop(from, this.cellAt(el), !el?.closest('.pg'));
+    this.stirred = STIR; this.now.drop(from, this.cellAt(el), !el?.closest('.pg'));
     this.now.at(null);
   }
   private letGo() {

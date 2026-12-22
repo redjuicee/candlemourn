@@ -1,12 +1,12 @@
 import type { Game } from '../game/game.ts';
 import { Fighter, Health, Status } from '../game/components.ts';
 import { CENSER, CHRISM, DAWNFALL, LANCE, REAP, SNUFF, VIGIL, WICKSTEP } from '../game/data/skills.ts';
-import { saturate, smooth } from '../core/math.ts';
 import { SkillId } from '../game/ids.ts';
 import { BOSS_PHASES, SKILLS, UI, type SkillId as SkillText } from '../game/text.ts';
 import { Candle } from './candle.ts';
 import { Flag, Scale, TURN, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
-import { Metal, bar, blob, box, cutBox, disc, drips, lancet, relief, setPicture } from './look/forge.ts';
+import { BOSS_PINS } from './look/sizes.ts';
+import { hang, setPiece } from './look/smithy.ts';
 import { HUD_WORDS as WORDS } from './say.ts';
 import { skillPicture } from './atlas.ts';
 import { pointerOver } from './shell.ts';
@@ -60,11 +60,11 @@ class Tile {
     this.spec = spec;
     const flask = spec.id === SkillId.Chrism, left = h('b', 'left'), cost = h('span', 'cost'), glint = h('i', 'glint'), oil = h('i');
     const picture = flask ? h('div', 'oil', oil, this.sweep.el, glint) : h('div', 'picture', skillPicture(spec.text), this.sweep.el, glint);
-    const niche = h('div', 'niche', picture, h('i', 'frame'), left);
+    const niche = h('div', 'niche', picture, h('i', 'frame'), left, cost);
     const key = h('span', 'lk-key');
     if (spec.key.startsWith('mouse')) { key.classList.add('mouse'); key.append(svg(mouse(spec.key === 'mouse-right'))); } else key.textContent = spec.key;
     const tip = h('div', 'lk-tip about');
-    this.el = h('div', 'skill', niche, h('div', 'tag', key, cost), tip);
+    this.el = h('div', 'skill', niche, h('div', 'tag', key), tip);
     left.dataset['word'] = UI.locked;
     this.el.setAttribute('aria-label', `${SKILLS[spec.text].name}. ${SKILLS[spec.text].line}`);
     // Written afresh each time the pointer comes to rest, so its numbers are tonight's.
@@ -101,7 +101,7 @@ class Tile {
     const cost = ps.cost[id]!;
     if (oil) { this.left.set(num(ps.chrism)); this.oil!.set(ps.chrism / Math.max(1, ps.chrismMax)); } else this.left.set(cooling && cd > 0.4 ? secondsLeft(cd) : '');
     this.poor.set(oil ? ps.chrism <= 0 : ps.flame + 0.01 < cost);
-    this.cost.set(!oil && cost > 0 ? num(cost) : '');
+    this.cost.set(!oil && cost > 0 && !cooling ? num(cost) : '');
   }
 }
 
@@ -140,15 +140,51 @@ class Ails {
   }
 }
 
+/** Seconds that what was just lost stays bright before it runs off. */
+const HOLD = 0.45;
+/** Her health in the left arm of the candle holder, or her Flame in the right: one long pour of wax that ends at the candle. */
+class Vital {
+  readonly el: HTMLElement; /** Its numbers, which lie over the iron. */ readonly over: HTMLElement;
+  private readonly bar: Scale; private readonly soft: Scale; private readonly rim: HTMLElement; private readonly n: Txt; private readonly most: Txt; private readonly flash: Animation; private readonly shake: Animation;
+  private readonly tips: readonly string[]; private readonly eager: boolean; private shown = -1; private lag = 1; private wait = 0; private tipAt = -1;
+  constructor(cls: string, left: boolean, icon: string) {
+    const n = h('b'), most = h('span', 'max'), bar = h('i', 'wax'), soft = h('i', 'soft'), flash = h('i', 'flash'); this.rim = h('i', 'rim');
+    const figure = h('div', 'figure', ...(left ? [n, most, svg(icon)] : [svg(icon), n, most]));
+    this.el = h('div', `vital ${cls}`, h('i', 'bed'), soft, bar, this.rim, h('i', 'grain'), flash); this.over = h('div', `vital ${cls}`, figure);
+    this.bar = new Scale(bar, 'x'); this.soft = new Scale(soft, 'x'); this.n = new Txt(n); this.most = new Txt(most); this.tips = left ? TIP_BACK : TIP; this.eager = left;
+    this.flash = ready(flash, [{ opacity: 0.9 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' });
+    this.shake = ready(this.el, [{ transform: 'none' }, { transform: 'translateX(-.6rem)' }, { transform: 'translateX(.5rem)' }, { transform: 'translateX(-.3rem)' }, { transform: 'none' }], { duration: 280 });
+  }
+  /** Something could not be paid for. */
+  refuse() { replay(this.shake); replay(this.flash); }
+  frame(now: number, max: number, dt: number) {
+    const p = Math.max(0, Math.min(1, now / max));
+    this.n.set(num(now)); this.most.set(num(max));
+    if (this.shown < 0) this.shown = this.lag = p;
+    if (p < this.shown - 0.004) { if (this.lag < this.shown) this.lag = this.shown; this.wait = HOLD; if (this.eager && this.shown - p > 0.02) replay(this.flash); }
+    // Losing is at once, gaining flows in.
+    this.shown = p < this.shown ? p : Math.min(p, this.shown + dt * (0.35 + (p - this.shown) * 5));
+    if ((this.wait -= dt) <= 0) this.lag = this.lag > this.shown ? Math.max(this.shown, this.lag - dt * (0.12 + (this.lag - this.shown) * 3.2)) : this.shown;
+    this.bar.set(this.shown); this.soft.set(Math.max(this.lag, this.shown));
+    const at = Math.round(this.shown * 400); if (at !== this.tipAt) { this.tipAt = at; this.rim.style.transform = this.tips[at]!; }
+  }
+}
+const HEART = '<svg viewBox="0 0 20 22"><path fill="currentColor" d="M5 7.500c0-1.800 10-1.800 10 0V20c0 2-10 2-10 0z"/><path fill="currentColor" d="M10 0c2.600 2.600 2.600 5 0 5.400C7.400 5 7.400 2.600 10 0z"/></svg>';
+/** Health below this share is danger, and below the second a cry. */
+const LOW = 0.35, LAST = 0.18;
+
 export class Hud {
   readonly el: HTMLElement;
   private readonly tiles: Tile[] = [];
   private readonly byId: (Tile | undefined)[] = [];
   private readonly candle = new Candle({ width: 44, wax: 82, flame: 50, pan: true, pins: true });
-  private readonly hp: Txt; private readonly hpMax: Txt; private readonly flame: Txt; private readonly level: Txt; private readonly xp: Scale; private readonly tip: HTMLElement;
-  private readonly low: Flag; private readonly lowHud: Flag; private readonly dim: Flag; private readonly edge: HTMLElement; private readonly hurtEdge: Animation;
+  private readonly health = new Vital('health', true, HEART); private readonly fire = new Vital('fire', false, FLAME);
+  private readonly level: Txt; private readonly xp: Scale; private readonly tip: HTMLElement;
+  private readonly low: Flag; private readonly last: Flag; private readonly lowHud: Flag; private readonly dim: Flag; private readonly edge: HTMLElement; private readonly hurtEdge: Animation;
   private readonly levelUp: Animation; private readonly pennies: Txt; private readonly pay: Animation; private readonly ails: Ails;
   private hurt = 0; private g: Game | null = null; private purse = -1; private owed = 0; private tipAt = -1;
+  /** Settles when the ironwork is there. */
+  painted: Promise<unknown> = Promise.resolve();
 
   constructor(root: HTMLElement) {
     const game = () => this.g;
@@ -157,19 +193,18 @@ export class Hud {
       for (const s of specs) { const t = new Tile(s, game); this.tiles.push(t); this.byId[s.id] = t; r.append(t.el); }
       return r;
     };
-    const hp = h('b', 'hp'), hpMax = h('span', 'max'), flame = h('b', 'fl'), level = h('b'), xp = h('i', 'fill'), pennies = h('b');
+    const level = h('b'), xp = h('i', 'fill'), pennies = h('b');
     this.tip = h('i', 'wick');
-    const seal = h('div', 'seal', level), purse = h('div', 'purse', pennies), beam = h('div', 'beam');
-    const middle = h('div', 'middle', this.candle.el, h('div', 'figures', h('span', 'a', hp, hpMax), h('span', 'b', flame, svg(FLAME))));
-    this.el = h('div', 'hud', h('div', 'soot'), beam, h('div', 'xp', xp, this.tip), row(LEFT, 'a'), middle, row(RIGHT, 'b'), seal, purse);
+    const seal = h('div', 'seal', level), purse = h('div', 'purse', h('i'), pennies), beam = h('div', 'beam'), arms = h('div', 'arms');
+    this.el = h('div', 'hud', h('div', 'soot'), beam, h('div', 'xp', xp, this.tip), row(LEFT, 'a'), row(RIGHT, 'b'), this.health.el, this.fire.el, arms, this.health.over, this.fire.over, h('div', 'middle', this.candle.el), seal, purse);
     seal.title = UI.level; purse.title = WORDS.pennies;
     this.el.addEventListener('pointerover', () => pointerOver(2, true)); this.el.addEventListener('pointerleave', () => pointerOver(2, false));
     this.edge = h('div', 'edge');
     const hurt = h('div', 'edge hurt');
     root.append(this.edge, hurt, this.el);
     this.ails = new Ails(this.el);
-    this.hp = new Txt(hp); this.hpMax = new Txt(hpMax); this.flame = new Txt(flame); this.level = new Txt(level); this.xp = new Scale(xp, 'x'); this.pennies = new Txt(pennies);
-    this.low = new Flag(this.edge, 'low'); this.lowHud = new Flag(this.el, 'low'); this.dim = new Flag(this.el, 'dim');
+    this.level = new Txt(level); this.xp = new Scale(xp, 'x'); this.pennies = new Txt(pennies);
+    this.low = new Flag(this.edge, 'low'); this.last = new Flag(this.edge, 'last'); this.lowHud = new Flag(this.el, 'low'); this.dim = new Flag(this.el, 'dim');
     this.hurtEdge = ready(hurt, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
     this.levelUp = ready(seal, [{ opacity: 1, transform: 'scale(1.9)' }, { opacity: 1, transform: 'none' }], { duration: 1400, easing: 'cubic-bezier(.2,.8,.2,1)' });
     this.pay = ready(purse, [{ transform: 'translateY(-.5rem) scale(1.12)' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
@@ -177,12 +212,12 @@ export class Hud {
     const build = () => {
       const k = Math.min(2.4, (screen.hu / 10) * devicePixelRatio); this.candle.build((screen.hu / 10) * devicePixelRatio);
       if (Math.abs(k - built) < 0.03) return; built = k;
-      beam.replaceChildren(paintBeam(k)); void setPicture('--hud-niche', paintNiche(k)); paintFlask(k);
+      this.painted = Promise.all([hang(beam, 'beam', k), hang(arms, 'arms', k), setPiece('--hud-niche', k), setPiece('--hud-flask', k), setPiece('--hud-oil', k)]);
     };
     build(); onResize(build);
   }
 
-  denied(skill: number) { this.byId[skill]?.deny(); }
+  denied(skill: number) { this.byId[skill]?.deny(); const g = this.g; if (g && skill !== SkillId.Chrism && g.ps.unlocked[skill] && g.ps.flame + 0.01 < g.ps.cost[skill]!) this.fire.refuse(); }
   hit(share: number, gentle: boolean) { this.hurt = Math.min(1, 0.4 + share * 3); if (!gentle) replay(this.hurtEdge, Math.max(0, 200 - share * 1000)); }
   levelled() { replay(this.levelUp); }
 
@@ -191,8 +226,8 @@ export class Hud {
     const { ps } = g, p = g.player, hp = p >= 0 ? Math.max(0, Health.hp[p]!) : 1, max = p >= 0 ? Math.max(1, Health.max[p]!) : 1, burn = ps.flame / Math.max(1, ps.flameMax);
     this.candle.draw(dt, hp / max, ps.dead ? 0 : burn, this.hurt);
     this.hurt = 0;
-    this.hp.set(num(Math.ceil(hp))); this.hpMax.set(num(max)); this.flame.set(num(Math.floor(ps.flame)));
-    const low = hp / max < 0.3 && !ps.dead; this.low.set(low); this.lowHud.set(low); this.dim.set(burn < 0.16);
+    this.health.frame(Math.ceil(hp), max, dt); this.fire.frame(Math.floor(ps.flame), Math.max(1, ps.flameMax), dt);
+    const low = hp / max < LOW && !ps.dead; this.low.set(low); this.last.set(hp / max < LAST && !ps.dead); this.lowHud.set(low); this.dim.set(burn < 0.16);
     this.level.set(num(ps.level));
     const x = ps.xpNext > 0 ? Math.min(1, ps.xp / ps.xpNext) : 1, at = Math.round(x * 400); this.xp.set(x);
     if (at !== this.tipAt) { this.tipAt = at; this.tip.style.transform = TIP[at]!; }
@@ -204,85 +239,15 @@ export class Hud {
   }
 }
 
-// ------------------------------------------------------------------ the ironwork, painted once for each size
-const BEAM_W = 1000, BEAM_H = 100;
-/** The beam everything stands on: a forged rail with a moulded lip, a groove for the thread of wax, a plate in the middle, and a curl at each end. */
-function paintBeam(k: number) {
-  return relief(BEAM_W, BEAM_H, k, (x, y, o) => {
-    const cx = x - BEAM_W / 2, ax = Math.abs(cx); let t = 0, m: number = Metal.Iron, a = 0;
-    if (ax < 452 && y > 30 && y < 92) { a = 1; t = 2 + bar(y, 34, 4.5, 4) + bar(y, 87, 5, 4) + 0.8 * smooth(38, 42, y); }
-    // The curl: a bar wound round itself, getting thinner.
-    const sx = ax - 455, sy = y - 61, r = Math.hypot(sx, sy);
-    if (r < 32 && ax > 430) { const w = Math.atan2(sy, sx) / 6.2832 + 0.25, turnAt = Math.ceil((30 - r) / 11 + w - 1) , R = 27 - (turnAt - w) * 11, q = bar(r, R, 4.4, 4.6); if (q > 0 && R > 3) { t = Math.max(t, 1.5 + q); a = 1; } if (r < 5) { t = 4 + blob(sx, sy, 5, 3); a = 1; m = Metal.Brass; } if (a === 1 && ax > 452 && q === 0 && r >= 5) a = 0; }
-    // Straps with nails where each niche stands.
-    for (let i = 0; i < 4; i++) { const s = 126 + i * 87; const q = Math.abs(ax - s); if (q < 7 && y > 28 && y < 93) { t = Math.max(t, 6.2 + bar(q, 0, 7, 1.4)); const n = Math.max(blob(ax - s, y - 46, 3.6, 2.4), blob(ax - s, y - 60, 0.1)); if (n > 0) t = 8 + n; } }
-    // The plate under the candle.
-    const d = cutBox(cx, y - 58.5, 90, 39, 14);
-    if (d > -0.5) { const e = Math.min(1, d + 0.5); if (d > 0) { t = 5 + bar(d, 3.6, 3.6, 3.6) + bar(d, 9.5, 1.3, 1.2) - 1.6 * smooth(10, 15, d); m = d < 7.4 ? Metal.Brass : Metal.Iron; a = Math.max(a, e); } }
-    // The groove, straight through everything.
-    if (ax < 446 && y > 72 && y < 82) t -= 3.4 * Math.sqrt(1 - ((y - 77) / 5) ** 2);
-    // Tonight's wax, and older nights'.
-    if (ax < 450) { const w = drips(x, y - (ax < 88 ? 20 : 29), BEAM_W, ax < 88 ? 14 : 34, 3); if (w > 0.4) { t = Math.max(t, 5.5) + w; m = Metal.Wax; a = 1; } }
-    o[0] = t; o[1] = m; o[2] = a;
-  }, { warm: 0.6, beaten: 0.75 });
-}
-const NW = 78, NH = 96;
-function paintNiche(k: number) {
-  return relief(NW, NH, k, (x, y, o) => {
-    const cx = x - NW / 2, d = lancet(cx, y - 1, NW / 2 - 1, NH - 2, 44); if (d < -0.5) return;
-    let t = Math.max(bar(d, 4, 4, 4.4), bar(d, 9.6, 1.5, 1.4)), m: number = d > 8 ? Metal.Brass : Metal.Iron;
-    // A nail at the head and one at each shoulder; a foot on both sides.
-    const n = Math.max(blob(cx, y - 8, 4.4, 3), blob(Math.abs(cx) - 33.4, y - 46, 3.2, 2.4)); if (n > 0) { t = 4 + n; m = Metal.Brass; }
-    if (y > NH - 9) { t = Math.max(t, 3 + bar(NH - y, 4.5, 4.5, 3)); m = Metal.Iron; }
-    o[0] = t; o[1] = m; o[2] = t > 0.05 ? Math.min(1, d + 0.5) : 0;
-  }, { warm: 0.75, beaten: 0.6 });
-}
-/** The flask: a window of glass, an iron cradle, a cork; and the shape its oil may fill. */
-function paintFlask(k: number) {
-  const neck = (x: number, y: number) => Math.min(8.5 + 3 * smooth(34, 24, y) * 0 - Math.abs(x), y - 13, 40 - y), belly = (x: number, y: number) => disc(x, y - 60, 28), inside = (x: number, y: number) => Math.max(neck(x, y), belly(x, y));
-  const front = relief(NW, NH, k, (x, y, o) => {
-    const cx = x - NW / 2, d = inside(cx, y); let t = 0, m: number = Metal.Iron;
-    const cork = box(cx, y - 11, 6.5, 8, 2.5); if (cork > 0) { t = 3 * smooth(0, 4, cork) + 2; m = Metal.Wax; }
-    const lip = box(cx, y - 19, 12, 3.4, 3); if (lip > 0) { t = 4 + 2 * smooth(0, 3, lip); m = Metal.Brass; }
-    // The cradle: a hoop round the belly's middle, two ribs, a foot.
-    const r = Math.hypot(cx, y - 60), hoop = bar(r, 32, 4.2, 4.6); if (hoop > 0) { t = hoop + 1; m = Metal.Iron; }
-    if (r < 33) { const rib = bar(Math.abs(cx) - (18 + 0 * y), Math.sqrt(Math.max(0, 1 - ((y - 60) / 33) ** 2)) * 8, 1.6, 2); if (rib > 0 && y > 60) { t = Math.max(t, rib + 1); } }
-    const foot = cutBox(cx, y - 91, 24, 4.6, 3); if (foot > 0) { t = 3 + 3 * smooth(0, 3, foot); m = Metal.Iron; }
-    const n = blob(Math.abs(cx) - 32, y - 60, 4, 3); if (n > 0) { t = 5 + n; m = Metal.Brass; }
-    o[0] = t; o[1] = m; o[2] = t > 0.05 ? 1 : 0; void d;
-  }, { warm: 0.7 }), g = front.getContext('2d')!;
-  // Glass: only where light catches it.
-  g.globalCompositeOperation = 'destination-over'; g.scale(k, k); g.lineCap = 'round';
-  g.strokeStyle = 'rgba(255,250,232,.75)'; g.lineWidth = 2.6; g.beginPath(); g.arc(39, 60, 21.5, 3.45, 4.35); g.stroke(); g.strokeStyle = 'rgba(190,212,236,.4)'; g.lineWidth = 2; g.beginPath(); g.arc(39, 60, 23.5, 0.2, 1.0); g.stroke();
-  g.strokeStyle = 'rgba(255,250,232,.5)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(34.5, 25); g.lineTo(34.5, 34); g.stroke();
-  void setPicture('--hud-flask', front);
-  void setPicture('--hud-oil', relief(NW, NH, Math.min(1, k), (x, y, o) => { o[2] = saturate(inside(x - NW / 2, y) + 0.5); }));
-}
+const TIP = Array.from({ length: 401 }, (_, i) => `translateX(${i / 4}%)`), TIP_BACK = Array.from({ length: 401 }, (_, i) => `translateX(${-i / 4}%)`);
 
-/** Shares of his health at which Osmer changes, for the pins. Change it here if game/enemies does. */
-export const BOSS_PINS = [0.68, 0.36] as const;
-const TIP = Array.from({ length: 401 }, (_, i) => `translateX(${i / 4}%)`);
-
-const TW = 900, TH = 74;
-/** An iron trough for one long candle: a thorn at each end, a bracket at each phase, wax over the lip. */
-function paintTrough(k: number) {
-  return relief(TW, TH, k, (x, y, o) => {
-    const cx = x - TW / 2, cy = y - 34, ax = Math.abs(cx), hole = box(cx, cy, 412, 10.5, 3); let t = 0, m: number = Metal.Iron, a = 0;
-    if (hole < 0 && hole > -10.5) { t = bar(-hole, 5.2, 5.2, 5); a = Math.min(1, 10.5 + hole); }
-    if (hole <= 0.5 && hole > -2) { t = 2 + bar(-hole, 0.4, 1.8, 1.6); m = Metal.Brass; a = 1; }
-    // Ends: a boss with a nail, then a long thorn.
-    const e = cutBox(ax - 424, cy, 13, 18, 6); if (e > 0) { t = 4 + bar(e, 3, 3, 3) + 2 * smooth(5, 9, e); m = Metal.Iron; a = 1; const n = blob(ax - 424, cy, 5, 4); if (n > 0) { t = 8 + n; m = Metal.Brass; } }
-    const thorn = ax > 434 ? 6.5 * (1 - (ax - 434) / 15) - Math.abs(cy) : -1; if (thorn > 0) { t = Math.max(t, 2 + thorn); a = 1; }
-    for (const s of BOSS_PINS) { const q = cutBox(cx - (s * 824 - 412), Math.abs(cy) - 15.5, 8, 6.5, 3); if (q > 0) { t = 6 + 3 * smooth(0, 3, q); m = Metal.Brass; a = 1; } }
-    const w = drips(x, y - 41, TW, 34, 12); if (w > 0.5 && ax < 415 && y > 44) { t = Math.max(t, 5) + w; m = Metal.Wax; a = 1; }
-    o[0] = t; o[1] = m; o[2] = a;
-  }, { warm: 0.5 });
-}
 /** Osmer's health: one long taper lying on its side, burning down from the right, with a pin at each phase. */
 export class BossBar {
   private readonly el: HTMLElement;
   private readonly shown: Flag; private readonly bar: Scale; private readonly soft: Scale; private readonly tip: HTMLElement;
   private readonly phase: Txt; private readonly pins: Flag[] = []; private readonly change: Animation;
+  /** Settles when its iron is there. */
+  painted: Promise<void> = Promise.resolve();
   private lag = 1; private lastTip = -1; private handle = 0; private lastPhase = 0;
   constructor(root: HTMLElement) {
     const bar = h('i', 'wax'), soft = h('i', 'soft'), phase = h('span', 'phase');
@@ -291,7 +256,7 @@ export class BossBar {
     for (const at of BOSS_PINS) { const pin = h('i', 'pin'); pin.style.left = `${at * 100}%`; taper.append(pin); this.pins.push(new Flag(pin, 'out')); }
     this.el = h('div', 'boss', h('div', 'who', h('b', '', UI.bossName), h('i', 'lk-rule'), phase), h('div', 'bench', taper, trough, h('div', 'taper over', h('div', 'run', this.tip))));
     root.append(this.el);
-    let built = 0; const build = () => { const k = Math.min(2, screen.unit * devicePixelRatio); if (Math.abs(k - built) > 0.05) { built = k; trough.replaceChildren(paintTrough(k)); } }; build(); onResize(build);
+    let built = 0; const build = () => { const k = Math.min(2, screen.unit * devicePixelRatio); if (Math.abs(k - built) > 0.05) { built = k; this.painted = hang(trough, 'trough', k); } }; build(); onResize(build);
     this.phase = new Txt(phase); this.shown = new Flag(this.el, 'on'); this.bar = new Scale(bar, 'x'); this.soft = new Scale(soft, 'x');
     this.change = ready(phase, [{ opacity: 0, letterSpacing: '.5em' }, { opacity: 1, letterSpacing: '.06em' }], { duration: 1600, easing: 'ease-out' });
   }

@@ -44,17 +44,19 @@ export class Tip {
   constructor() { this.el.setAttribute('role', 'tooltip'); }
   show(at: Element, ...sheets: HTMLElement[]) {
     this.el.replaceChildren(...sheets);
-    const r = at.getBoundingClientRect(), t = this.el, gap = 1.2 * screen.unit * 10, edge = 8;
-    t.classList.remove('stack'); let w = t.offsetWidth, hh = t.offsetHeight;
-    // Beside the place, on the side with more room; never over it, never off the screen.
-    const left = r.left > screen.w - r.right, side = left ? r.left : screen.w - r.right;
-    // Clear of the whole page where the window has the room, else next to the place itself.
-    const p = at.closest('.pg')?.getBoundingClientRect(), clear = p && (left ? p.left : screen.w - p.right) > w + gap + edge ? p : r;
-    if (t.classList.toggle('stack', this.el.childElementCount > 1 && side < w + gap + edge)) { w = t.offsetWidth; hh = t.offsetHeight; }
-    // The sheet of the thing itself always lies next to the pointer.
-    t.classList.toggle('leftward', left);
-    const x = left ? clear.left - gap - w : clear.right + gap, y = r.top - gap;
-    t.style.transform = `translate(${Math.round(Math.max(edge, Math.min(screen.w - w - edge, x)))}px,${Math.round(Math.max(edge, Math.min(screen.h - hh - edge, y)))}px)`;
+    const t = this.el, gap = 1.2 * screen.unit * 10, edge = 8, r = at.getBoundingClientRect(), p = (at.closest('.pg') ?? at).getBoundingClientRect(), left = p.left > screen.w - p.right + 4;
+    let w = t.offsetWidth; const beside = (left ? p.left : screen.w - p.right) - gap - edge;
+    // What is worn there now comes along only where the window has room for both beside the page: the sheet itself already says what would change.
+    if (sheets.length > 1 && beside < w) { sheets[1]!.remove(); w = t.offsetWidth; }
+    const hh = t.offsetHeight;
+    let x: number, low = screen.h - edge, toLeft = left;
+    if (beside >= w) { x = left ? p.left - gap - w : p.right + gap; if (!at.closest('.house')) low -= screen.hud; } else {
+      // No room at all: over the other half of the page, never over the half that is being looked through.
+      const own = (at.closest('.grid, .shelf, .her') ?? at).getBoundingClientRect(); toLeft = own.left > screen.w - own.right;
+      x = toLeft ? own.left - gap - w : own.right + gap; low = Math.min(low, p.bottom - gap);
+    }
+    t.classList.toggle('leftward', toLeft);
+    t.style.transform = `translate(${Math.round(Math.max(edge, Math.min(screen.w - w - edge, x)))}px,${Math.round(Math.max(edge, Math.min(low - hh, r.top - gap)))}px)`;
     if (!this.on) { this.on = true; t.classList.add('on'); }
   }
   hide() { if (this.on) { this.on = false; this.el.classList.remove('on'); } }

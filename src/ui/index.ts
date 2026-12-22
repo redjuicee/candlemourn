@@ -12,8 +12,8 @@ import type { Presenter, View } from '../engine/view.ts';
 import type { Game, Item } from '../game/game.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
 import { Health, Model, Transform } from '../game/components.ts';
-import { ModelId, Rarity, SkillId, UiSound } from '../game/ids.ts';
-import { UI } from '../game/text.ts';
+import { ModelId, NpcId, Rarity, SkillId, UiSound } from '../game/ids.ts';
+import { HOUSE_UI, UI } from '../game/text.ts';
 import { loadPictures } from './atlas.ts';
 import { measure } from './dom.ts';
 import { BossBar, Hud } from './hud.ts';
@@ -23,6 +23,7 @@ import { Pages } from './pages/index.ts';
 import { Death, Ending, Naming, Title } from './scenes.ts';
 import { changeSetting, onSetting, settings } from './settings.ts';
 import { shell } from './shell.ts';
+import { NOT_KEPT } from './say.ts';
 import { Hints, Learning, NameFeed, Notices, Rank, Speech, memoryNotice, opening, placeNotice } from './words.ts';
 import { WorldLayer } from './world.ts';
 
@@ -44,7 +45,7 @@ class Interface implements Presenter {
   init(_v: View, g: Game): void | Promise<void> {
     this.g = g; this.events = g.events.reader();
     if (this.made) { this.clear(); return; }
-    return loadPictures().then(() => { if (!this.made) this.build(this.g); });
+    return loadPictures().then(async () => { if (this.made) return; this.build(this.g); await Promise.all([this.hud.painted, this.map.painted, this.boss.painted]); });
   }
   private build(g: Game) {
     this.made = true;
@@ -54,7 +55,9 @@ class Interface implements Presenter {
     this.world = new WorldLayer(root, g); this.map = new MapView(root); this.hud = new Hud(root); this.boss = new BossBar(root); this.speech = new Speech(root);
     this.names = new NameFeed(root); this.notices = new Notices(root); this.hints = new Hints(root); this.panel = new Pages(root);
     this.death = new Death(root, get); this.naming = new Naming(root, get); this.ending = new Ending(root, get, () => this.death.times);
-    this.menu = new Menu(root); this.map.prepare(g);
+    this.menu = new Menu(root); this.map.prepare(g); this.already(g);
+    // The abbey beside the page: a click on it puts the page away.
+    document.getElementById('view')?.addEventListener('mousedown', () => { if (shell.reading) this.panel.toggle(this.g, false); });
     let wait = 0;
     window.addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => measure(settings.textSize), 120) as unknown as number; });
     onSetting((k) => { if (k === 'textSize') measure(settings.textSize); if (k === 'reducedFlashes') root.classList.toggle('calm', settings.reducedFlashes); });
@@ -85,7 +88,8 @@ class Interface implements Presenter {
   private clear() {
     this.notices.clear(); this.names.clear(); this.speech.clear(); this.world.clear(); this.learning.reset(); this.death.hide(); this.death.times = 0;
     this.naming.show(false); this.ending.show(false); this.map.reset(); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.began = false; this.chrism = -1;
-    shell.blocked = false; this.root.classList.remove('scene', 'out');
+    this.kept = 0; this.already(this.g);
+    shell.blocked = shell.reading = false; this.root.classList.remove('scene', 'out');
   }
   reset(v: View, g: Game) { this.init(v, g); }
 
@@ -109,6 +113,9 @@ class Interface implements Presenter {
     const scene = named || ended;
     if (scene !== this.scene) { this.scene = scene; this.root.classList.toggle('scene', scene); if (scene) { this.panel.toggle(g, false); this.map.toggle(false); } }
     shell.blocked = scene || this.death.open || this.menu.open;
+    // In the abbey the night waits while she looks through her things. At home nothing hurries her.
+    shell.reading = this.panel.open && !g.home.inside && !scene && !this.death.open;
+    shell.paused = this.menu.open || (shell.reading && this.panel.stirred <= 0); if (this.panel.stirred > 0) this.panel.stirred -= dt;
 
     if (!scene) {
       if (this.menu.open !== this.held) { this.held = this.menu.open; this.notices.hold(this.held); this.speech.hold(this.held); }
@@ -117,9 +124,10 @@ class Interface implements Presenter {
         this.speech.frame(dt); this.notices.frame(dt, this.speech.up); this.hints.frame(g, dt, this.speech.up || this.notices.rank >= Rank.Title);
         if (this.busy > 0) this.busy -= dt;
       }
-      this.world.hint = this.hints.up; this.world.hush = this.speech.up || this.notices.rank !== Rank.None || this.hints.up || this.busy > 0;
+      this.world.hint = this.hints.up; this.world.title = this.notices.rank !== Rank.None; this.world.hush = this.speech.up || this.notices.rank !== Rank.None || this.hints.up || this.busy > 0;
       this.world.frame(v, g, dt); this.hud.frame(g, dt); this.map.frame(g, dt);
-      if ((this.lampClock -= dt) <= 0) { this.lampClock = 0.5; this.nearLamp(g); }
+      if ((this.lampClock -= dt) <= 0) { this.lampClock = 0.5; this.nearLamp(g); this.atHome(g); }
+      const why = g.home.saveFailed; if (why !== this.kept && this.began && g.time > 12 && this.notices.rank === Rank.None) { this.kept = why; this.notices.say('', NOT_KEPT[why]!, 'aside'); }
       this.names.frame(g, dt); this.learning.frame(g, this.notices); this.panel.frame(g);
     }
     this.boss.frame(g, dt); this.death.frame(dt); this.naming.frame(dt); this.ending.frame(dt);
@@ -127,7 +135,7 @@ class Interface implements Presenter {
     this.chrism = g.ps.chrism;
   }
   /** Seconds during which a fight keeps the walls quiet. */
-  private busy = 0; private held = false; private readonly told = new WeakSet<Item>();
+  private busy = 0; private kept = 0; private held = false; private readonly told = new WeakSet<Item>();
   private swings = 0; private scene = false; private lampClock = 1; private fullAt = 0; private lastTime = 0;
 
   private event(g: Game, type: number, i: number) {
@@ -157,7 +165,18 @@ class Interface implements Presenter {
         else if (l) { this.hints.done('lamp'); memoryNotice(this.notices, g.level.lampsLit); }
         break;
       }
-      case Ev.Ui: if (c === UiSound.Error && g.ps.bag.length >= g.ps.bagMax && g.time > this.fullAt) { this.fullAt = g.time + 20; this.notices.say('', UI.bagFull, 'aside'); } break;
+      case Ev.Door:
+        if (c === 0) this.hints.want('door');
+        else if (c === 2) { this.hints.done('door'); this.hints.done('doorUse'); if (!g.home.inside) this.hints.done('house'); }
+        else if (c === 3) this.notices.say('', HOUSE_UI.doorAwake, 'aside');
+        break;
+      case Ev.Pennies: this.hints.want('pennies'); break;
+      case Ev.Talk: if (e.v[i]) { this.hints.done('house'); if (c === NpcId.Ida) this.hints.done('cupboard'); else if (c === NpcId.Maud) this.hints.done('strengthen'); } break;
+      case Ev.Bundle:
+        if (c === 0) { this.hints.want('bundle'); this.hints.want('bundleOnce'); }
+        else this.notices.say('', c === 1 ? HOUSE_UI.bundleGot : HOUSE_UI.bundleLost, 'aside');
+        break;
+      case Ev.Ui: if (c === UiSound.Error && g.ps.bag.length >= g.ps.bagMax && g.time > this.fullAt) { this.fullAt = g.time + 20; this.notices.say('', UI.bagFull, 'aside'); this.hints.want('fullBag'); } break;
       default: if (type === SPEAK) this.speech.say(c, -1);
     }
   }
@@ -166,6 +185,23 @@ class Interface implements Presenter {
     const { bag, equipped } = g.ps;
     for (let i = 0; i < equipped.length; i++) this.announce(equipped[i]);
     for (let i = 0; i < bag.length; i++) this.announce(bag[i]);
+  }
+  /** What she had before the page was opened is no news. */
+  private already(g: Game) {
+    const { equipped, bag, stash } = g.ps, { soldBack, bundle } = g.home;
+    for (const list of [equipped, bag, stash, soldBack, bundle?.items ?? []]) for (const it of list) if (it) this.told.add(it);
+  }
+  /** In the house: what it is all for, one thing at a time. By an open door in the abbey: that one can go through it. */
+  private atHome(g: Game) {
+    const h = g.dungeon.home; if (!h) return;
+    if (g.home.inside) {
+      this.hints.want('house');
+      if (g.ps.pennies >= 90) this.hints.want('strengthen');
+      if (g.ps.bag.length > 0) this.hints.want('cupboard');
+      return;
+    }
+    const x = Transform.x[g.player]!, z = Transform.z[g.player]!;
+    for (let i = 0; i < h.doors.length; i++) { const d = h.doors[i]!; if (g.level.lamps[i]?.lit && Math.hypot(d.x - x, d.z - z) < 6) { this.hints.want('doorUse'); return; } }
   }
   private announce(it: Item | null | undefined) {
     if (!it || it.rarity !== Rarity.Cherished || this.told.has(it)) return;

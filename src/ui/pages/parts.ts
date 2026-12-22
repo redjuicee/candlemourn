@@ -32,12 +32,17 @@ export function button(text: string, cls: string, fn: () => void) {
   const b = plate(text, fn, { main: cls === 'main', small: cls === 'small', cls: `nav ${cls}` }); b.tabIndex = -1; return b;
 }
 
+/** Milliseconds in which a second press on the same spot is not meant for what has moved up into it. */
+export const SETTLE = 260;
 export interface Look { price?: number; poor?: boolean; verdict?: number; dim?: boolean; chosen?: boolean }
 
 /** One place a keepsake can lie in. Made once, filled again whenever something moves. */
 export class Cell {
   readonly el = h('button', 'cell nav'); item: Item | null = null;
   readonly where: Where; readonly index: number;
+  /** Until when a press here is taken for the end of the last one: another thing has just moved in. */
+  private hot = 0;
+  get settling() { return performance.now() < this.hot; }
   private readonly box = h('span', 'lk-cell'); private was = '';
   constructor(where: Where, index: number) {
     this.where = where; this.index = index; this.el.type = 'button'; this.el.tabIndex = -1; this.el.append(this.box); of.set(this.el, this);
@@ -47,6 +52,7 @@ export class Cell {
     // A place that has not changed keeps its picture, so nothing flickers.
     const key = it ? `${it.base}|${it.steps}|${it.rarity}|${look.price ?? ''}|${look.verdict ?? 0}|${!!look.poor}` : `-${slot}`;
     if (key !== this.was || it !== this.item) {
+      if (it && it !== this.item && this.where !== Where.Worn && this.el.closest('.pg.on')) this.hot = performance.now() + SETTLE;
       this.was = key; this.item = it; this.box.replaceChildren();
       if (it) {
         this.box.append(keepsakePicture(it));

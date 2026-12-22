@@ -5,7 +5,7 @@
 import { CHERISHED, ITEMS } from '../game/text.ts';
 import type { Item } from '../game/game.ts';
 import { h } from './dom.ts';
-import { forgeLook } from './look/forge.ts';
+import { forgeLook } from './look/smithy.ts';
 
 type Cell = readonly [number, number];
 interface Atlas { image: string; cols: number; rows: number; keepsakes: Record<string, Cell>; skills: Record<string, Cell>; slots: Record<string, Cell> }

@@ -28,6 +28,8 @@ export class PotPage extends Page {
   private readonly work: HTMLElement; private readonly effect = h('p', 'effect'); private readonly line2 = h('p', 'line'); private readonly none = h('p', 'nothing big', HOUSE_UI.choose);
   private readonly wax: Animation[];
   private where: Where = Where.Worn; private index = -1; private item: Item | null = null; private line = -1;
+  /** The wax is still running: a second press is not a second coat. */
+  private get busy() { return performance.now() - this.doneAt < 450; } private doneAt = -1e4;
   private asked: 'strengthened' | 'changed' | null = null; private version = -1; private was: string[] = [];
 
   constructor(host: Host) {
@@ -75,7 +77,7 @@ export class PotPage extends Page {
     this.name.textContent = it?.name ?? ''; this.kind.textContent = it ? `${RARITY[it.rarity]!.name} ${SLOT_NAMES[it.slot]!.toLowerCase()}` : ''; this.name.className = it ? `lk-r${it.rarity}` : '';
     this.coats.replaceChildren(...(it ? [beads(it.steps, done === 'strengthened' ? 'big new' : 'big')] : []));
     if (it) { this.effect.textContent = it.effectText; this.line2.textContent = it.line; this.drawCoat(it); this.drawLines(it, done === 'changed'); }
-    if (done) { this.answer(done); this.moment(); }
+    if (done) { this.doneAt = performance.now(); this.answer(done); this.moment(); }
     this.was = it ? it.affixes.map((a) => a.text) : [];
   }
   private drawCoat(it: Item) {
@@ -108,12 +110,14 @@ export class PotPage extends Page {
     const it = this.item; if (!it) { this.no(); return; }
     if (it.steps >= STRENGTHEN.steps) { this.no(); this.answer('full'); return; }
     if (strengthenPrice(it) > this.g.ps.pennies) { this.no(); this.answer('tooPoor'); return; }
-    this.asked = 'strengthened'; this.g.commands.strengthen(this.where, this.index);
+    if (this.busy) return;
+    this.asked = 'strengthened'; this.g.commands.strengthen(this.where, this.index, it.uid, strengthenPrice(it));
   }
   private changeLine() {
     const it = this.item; if (!it || this.line < 0) { this.no(); return; }
     if (changePrice(it) > this.g.ps.pennies) { this.no(); this.answer('tooPoor'); return; }
-    this.asked = 'changed'; this.g.commands.change(this.where, this.index, this.line);
+    if (this.busy) return;
+    this.asked = 'changed'; this.g.commands.change(this.where, this.index, this.line, it.uid, changePrice(it));
   }
   override act(c: Cell) { if (!c.item) { this.no(); return; } uiSound(UiSound.Click); this.hold(c.where, c.index); }
   override look() { return { keys: [[PW.click, HOUSE_UI.dip]] as const }; }

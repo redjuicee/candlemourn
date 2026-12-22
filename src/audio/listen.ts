@@ -91,10 +91,23 @@ async function fight(q: FightSpec) {
   return { ...out, voices: peak, played: m.played, dropped: m.dropped, steps, log: q.dry ? [] : log, foes: g.world.query(Fighter).count };
 }
 
+/** Half a minute in quiet places, by the presenter the game uses: on the stairs, ten pennies at once, the door, the house, a purchase, a dip, the cupboard, and out again. */
+async function visit(q: { music?: boolean }) {
+  const rate = 44100, ctx = new OfflineAudioContext(2, 34 * rate, rate), d = flatDungeon(), g = newGame(d, flatNav(d), 5), sim = new Simulation(g, arenaSystems([])), ears = new Sound(); sim.init();
+  const stage = ears.offline(ctx, bank, g), view = { focusX: 0, focusZ: 0 } as unknown as View, x = Transform.x[g.player]!, z = Transform.z[g.player]!; view.focusX = x; view.focusZ = z; g.level.place = 'stair';
+  if (q.music === false) stage.mixer.volume(Group.Music, 0, 0.0001);
+  const at = (s: number, f: () => void) => ({ n: Math.round(s * 60), f }), say = (e: Ev, a: number, c: number, v = 0) => () => { g.events.emit(e, a, -1, c, x, 1, z, v); }, list = [at(9, say(Ev.Door, 0, 0)), at(11, say(Ev.Door, 0, 1)), at(11.5, () => { g.home.inside = true; g.level.place = 'house'; say(Ev.Door, 3, 2)(); }), at(18, say(Ev.Talk, 0, 2, 1)), at(26.5, say(Ev.Door, 3, 1)), at(27, () => { g.home.inside = false; g.level.place = 'stair'; say(Ev.Door, 0, 2)(); })];
+  for (let i = 0; i < 10; i++) list.push(at(5 + i * 0.06, say(Ev.Pennies, -1, 0, 2 + (i % 3))));
+  for (const [s, c] of [[20, 7], [22, 8], [24, 10]] as const) list.push(at(s, say(Ev.Ui, -1, c)));
+  let n = 0; const frame = () => { n++; for (const l of list) if (l.n === n) l.f(); const t = n / 60; if (((t < 11) || (t > 12 && t < 17) || t > 28) && n % 21 === 0) say(Ev.Step, g.player, n % 42 ? 1 : 0)(); g.time = t; ears.frame(view, g, 1, 1 / 60); };
+  frame(); for (let i = 1; i < 34 * 60 - 2; i++) void ctx.suspend(i / 60).then(() => { frame(); return ctx.resume(); });
+  return render(ctx);
+}
+
 const t0 = performance.now();
 void bank.fill((p) => { say.textContent = `Baking, ${Math.round(p * 100)}%`; }).then(() => {
   say.textContent = `${SOUND_NAMES.length} sounds, ${(bank.bytes / 1e6).toFixed(0)} MB, baked in ${((performance.now() - t0) / 1000).toFixed(1)} s. Nobody has listened to these yet: press one.`;
-  Object.assign(window, { measure, fight, baked: performance.now() - t0, failed: bank.failed });
+  Object.assign(window, { measure, fight, visit, baked: performance.now() - t0, failed: bank.failed });
   let live: SoundStage | null = null, crowdOn = false; const rng = new Rng(3);
   const stage = () => {
     if (live) return live;

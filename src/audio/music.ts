@@ -79,7 +79,7 @@ export class Music {
   private cross(to: MusicState, now: number) {
     const inside = to === 'home', up = inside ? 0.5 : 0.7, down = 0.45;
     turn(this.out.gain, inside ? 0 : 1, now, inside ? down : up); turn(this.far.gain, inside ? 0 : 0.75, now, inside ? down : up);
-    turn(this.home.gain, inside ? 0.8 : 0, now, inside ? up : down); turn(this.homeFar.gain, inside ? 0.3 : 0, now, inside ? up : down);
+    turn(this.home.gain, inside ? 1.12 : 0, now, inside ? up : down); turn(this.homeFar.gain, inside ? 0.36 : 0, now, inside ? up : down);
     this.step = 0; this.bar = 0; this.song = 0; this.next = now + (inside ? 1 : 0.7); this.rest = 1;
   }
 

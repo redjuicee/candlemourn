@@ -16,7 +16,9 @@ import { PLACES, UI } from '../game/text.ts';
 import { Tile, type DungeonData } from '../world/types.ts';
 import { Flag, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
 import { ICON } from './icons.ts';
-import { Metal, bar, blob, noise, relief } from './look/forge.ts';
+import { noise } from './look/forge.ts';
+import { CUPS, RING, ROUND } from './look/sizes.ts';
+import { hang } from './look/smithy.ts';
 import { MAP_WORDS } from './say.ts';
 import { onSetting, settings } from './settings.ts';
 import { pointerOver, uiSound } from './shell.ts';
@@ -119,7 +121,7 @@ class Chart {
       this.known[c] = 1; this.dot(x, z);
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
     }
-    if (x1 >= 0) this.join(x0 - 4, z0 - 4, x1 + 5, z1 + 5);
+    if (x1 >= 0) this.lay(x0 - 4, z0 - 4, x1 + 5, z1 + 5);
   }
   /** A straight look from cell to cell. Only full walls stop it. */
   private clear(x0: number, z0: number, x1: number, z1: number) {
@@ -128,7 +130,7 @@ class Chart {
     return true;
   }
   private dot(x: number, z: number) { const s = this.s, r = this.stamp.width / 2; this.mg.drawImage(this.stamp, (x + 0.5) * s - r, (z + 0.5) * s - r); this.mg.drawImage(this.stamp, (x + 0.5) * s - r, (z + 0.5) * s - r); }
-  private join(x0: number, z0: number, x1: number, z1: number) {
+  private lay(x0: number, z0: number, x1: number, z1: number) {
     const s = this.s, g = this.sg; x0 = Math.max(0, x0) * s; z0 = Math.max(0, z0) * s; const w = Math.min(this.seen.width, x1 * s) - x0, h_ = Math.min(this.seen.height, z1 * s) - z0;
     g.globalCompositeOperation = 'copy'; g.save(); g.beginPath(); g.rect(x0, z0, w, h_); g.clip();
     g.drawImage(this.base, x0, z0, w, h_, x0, z0, w, h_); g.globalCompositeOperation = 'destination-in'; g.drawImage(this.mask, x0, z0, w, h_, x0, z0, w, h_); g.restore();
@@ -136,11 +138,11 @@ class Chart {
   /** Shows a whole room, or everything (0). For the house, and for pictures. */
   all(room = 0) {
     const d = this.d!; for (let z = 0; z < d.h; z++) for (let x = 0; x < d.w; x++) if (this.floor(x, z) && (!room || d.roomOf[z * d.w + x] === room)) { this.known[z * d.w + x] = 1; this.dot(x, z); }
-    this.join(0, 0, d.w, d.h);
+    this.lay(0, 0, d.w, d.h);
   }
 }
 
-type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'person' | 'arrow' | 'glow' | 'goal';
+type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'ida' | 'bess' | 'tobit' | 'maud' | 'arrow' | 'glow' | 'goal';
 /** Marks tell themselves apart by shape as well as by colour. In units of a 24 square, middle at 0. */
 const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => void]> = {
   // Her: a snuffer's cone seen from above, point first.
@@ -155,11 +157,17 @@ const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => 
   bundle: [22, (g) => { halo(g, 12, '160,200,240', 0.5); ink(g, 'M-3 -5 L-6 -10 L0 -8 L6 -10 L3 -5 C9 -1 10 9 0 9 C-10 9 -9 -1 -3 -5 Z', '#d6e4f0', 2.8); }],
   osmer: [28, (g) => { halo(g, 12, '255,90,40', 0.7); ink(g, 'M-9 7 L-10 -5 L-5 0 L-3 -9 L0 -2 L3 -9 L5 0 L10 -5 L9 7 Z', '#ffc890', 2.8); }],
   dead: [14, (g) => { halo(g, 11, '255,110,60', 0.85); g.fillStyle = '#ffb183'; g.beginPath(); g.arc(0, 0, 2.6, 0, 7); g.fill(); }],
-  person: [18, (g) => ink(g, 'M0 -10 C4 -10 4 -3 0 -3 C-4 -3 -4 -10 0 -10 Z M-7 10 C-7 -1 7 -1 7 10 Z', '#f3cf86', 2.6)],
+  // The four at home, each by their trade: a cupboard, a shirt, a ring, the pot.
+  ida: [22, (g) => { ink(g, 'M-8 -10 H8 V9 H-8 Z', '#f3cf86', 2.6); g.strokeStyle = '#2a1a08'; g.lineWidth = 1.8; g.stroke(new Path2D('M0 -8 V7 M-3 -1 V1.5 M3 -1 V1.5')); }],
+  bess: [22, (g) => ink(g, 'M-4 -9 L-11 -4 L-8 1.5 L-5.5 0 V10 H5.5 V0 L8 1.5 L11 -4 L4 -9 C2 -6 -2 -6 -4 -9 Z', '#f3cf86', 2.6)],
+  tobit: [22, (g) => { g.lineWidth = 6; g.strokeStyle = '#0a0807'; g.beginPath(); g.arc(0, 3.5, 6, 0, 7); g.stroke(); g.lineWidth = 3; g.strokeStyle = '#f3cf86'; g.stroke(); ink(g, 'M0 -11 L4.5 -6.5 L0 -1.5 L-4.5 -6.5 Z', '#ffe9b8', 2.2); }],
+  maud: [22, (g) => { ink(g, 'M-10 -1 H10 C10 7 6 10 0 10 C-6 10 -10 7 -10 -1 Z', '#f3cf86', 2.6); ink(g, 'M0 -12 C4 -7 4 -4 0 -4 C-4 -4 -4 -7 0 -12 Z', '#ffa840', 1.8); }],
   arrow: [22, (g) => { halo(g, 12, '255,150,50', 0.55); ink(g, 'M0 -11 L9 3 L0 -1 L-9 3 Z', '#ffb04f', 2.8); }],
   glow: [128, (g) => halo(g, 12, '255,176,92', 0.34)],
   goal: [34, (g) => { g.strokeStyle = '#0a0705'; g.lineWidth = 2.6; g.beginPath(); g.arc(0, 0, 10, 0, 7); g.stroke(); g.strokeStyle = '#ffb04f'; g.lineWidth = 1.3; g.stroke(); }],
 };
+/** By NpcId. */
+const FOLK: readonly Mark[] = ['ida', 'ida', 'bess', 'tobit', 'maud'];
 function ink(g: CanvasRenderingContext2D, path: string, fill: string, edge: number) { const p = new Path2D(path); g.lineJoin = 'round'; g.strokeStyle = '#0a0807'; g.lineWidth = edge; g.stroke(p); g.fillStyle = fill; g.fill(p); }
 function halo(g: CanvasRenderingContext2D, r: number, rgb: string, a: number) { const c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, `rgba(${rgb},${a})`); c.addColorStop(0.5, `rgba(${rgb},${a * 0.3})`); c.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = c; g.fillRect(-r, -r, r * 2, r * 2); }
 
@@ -207,34 +215,6 @@ class Face {
   get height() { return this.el.height; }
 }
 
-/** The ring: black iron, a bead of brass inside it, three cups for the lamps at its foot, and a candle's worth of wax over one shoulder. 260 square, the round is 94 wide each way. */
-const RING = 260, ROUND = 95;
-const cups = [Math.PI / 2 + 0.44, Math.PI / 2, Math.PI / 2 - 0.44];
-function ring(k: number) {
-  return relief(RING, RING, k, (x, y, o) => {
-    const dx = x - RING / 2, dy = y - RING / 2, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx), d = r - ROUND;
-    let t = Math.max(bar(d, 10, 9, 6), 0), m: number = Metal.Iron;
-    if (d > -3 && d < 2) { const bead = bar(d, -0.5, 2.3, 2); if (bead > 0) { t = bead + 1; m = Metal.Brass; } }
-    // Nails, a hand's breadth apart.
-    const step = Math.PI / 8, na = (Math.round(a / step - 0.5) + 0.5) * step, nail = blob(dx - Math.cos(na) * (ROUND + 10), dy - Math.sin(na) * (ROUND + 10), 3.4, 2.6); if (nail > 0) t = Math.max(t, 5 + nail);
-    for (let i = 0; i < 3; i++) {
-      const cx = Math.cos(cups[i]!) * (ROUND + 9), cy = Math.sin(cups[i]!) * (ROUND + 9), q = Math.hypot(dx - cx, dy - cy);
-      if (q < 17.5) { t = q < 12.5 ? 1.6 + (q / 12.5) ** 2 * 1.5 : 4 + bar(q, 15, 2.8, 4); m = q < 12.5 ? Metal.Iron : Metal.Brass; }
-    }
-    // Wax: poured over the left shoulder, lumpy, thickest at the top, running down outside and in over the glass.
-    const along = noise(a * 4 + 3, 2.5) + 0.5 * noise(a * 11, 7.5), pour = smooth(1.3, 0.3, Math.abs(a + 2.2)), lie = pour * (12 + 4.5 * along);
-    if (lie > 2) { const w = Math.abs(d - 8.5 - 2 * along) / lie; if (w < 1) { t = Math.max(t, 5.5 + Math.sqrt(1 - w * w) * Math.min(6, lie * 0.5) + 0.9 * noise(a * 26, d * 0.09)); m = Metal.Wax; } }
-    for (let i = 0; i < 12; i++) {
-      const out = i < 5, fx = out ? -120 + i * 12 + 3 * Math.sin(i * 5) : -78 + (i - 5) * 14.5 + 4 * Math.sin(i * 3), R = out ? ROUND + 14 : ROUND + 2, top = -Math.sqrt(Math.max(0, R * R - fx * fx)), len = [0, 34, 15, 26, 11, 20, 9, 31, 13, 22, 8, 12][i]!, wide = 2.6 + (i % 3) * 0.8;
-      if (len === 0 || dy < top - 3 || Math.abs(dx - fx) > wide * 1.6 || Math.abs(fx) > R) continue;
-      const yy = dy - top - len, xx = Math.abs(dx - fx) / (wide * (0.7 + 0.5 * smooth(-9, 0, yy) + 0.6 * smooth(8, 0, dy - top))), q = yy > 0 ? Math.hypot(xx, yy / (wide * 1.4)) : xx; if (q < 1) { t = Math.max(t, 5.5 + Math.sqrt(1 - q * q) * wide); m = Metal.Wax; }
-    }
-    // The seal with the night's number, pressed into it.
-    const sx = dx + 78, sy = dy + 78, sr = Math.hypot(sx, sy) - 1.6 * noise(Math.atan2(sy, sx) * 2.2, 8); if (sr < 23) { t = 8 + (sr < 15.5 ? 1 : 1 + bar(sr, 19, 4, 3.4)); m = Metal.Wax; }
-    o[0] = t; o[1] = m; o[2] = t > 0.03 ? 1 : 0;
-  }, { warm: 0.55, beaten: 0.7 });
-}
-
 export class MapView {
   private readonly chart = new Chart(); private readonly small = new Face(); private readonly large = new Face();
   private readonly el: HTMLElement; private readonly ringEl: HTMLElement; private readonly sheet: HTMLElement; private readonly on: Flag;
@@ -246,11 +226,13 @@ export class MapView {
   private gates: Float32Array = new Float32Array(0);
   private gx = 0; private gz = 0; private has = false;
   open = false;
+  /** Settles when the ring is there. */
+  painted: Promise<void> = Promise.resolve();
 
   constructor(root: HTMLElement) {
     const place = h('b'), goal = h('span'), night = h('b', 'night'), cupsEl = h('div', 'cups');
     this.ringEl = h('div', 'ring');
-    for (let i = 0; i < 3; i++) { const s = svg(ICON.lamp), c = h('i', '', s); c.style.left = `${50 + (Math.cos(cups[i]!) * (ROUND + 9)) / RING * 100}%`; c.style.top = `${50 + (Math.sin(cups[i]!) * (ROUND + 9)) / RING * 100}%`; cupsEl.append(c); this.lamps.push(new Flag(c, 'lit')); this.litUp.push(ready(s, [{ transform: 'scale(2.6)', opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' })); }
+    for (let i = 0; i < 3; i++) { const s = svg(ICON.lamp), c = h('i', '', s); c.style.left = `${50 + (Math.cos(CUPS[i]!) * (ROUND + 9)) / RING * 100}%`; c.style.top = `${50 + (Math.sin(CUPS[i]!) * (ROUND + 9)) / RING * 100}%`; cupsEl.append(c); this.lamps.push(new Flag(c, 'lit')); this.litUp.push(ready(s, [{ transform: 'scale(2.6)', opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' })); }
     const round = h('button', 'round', this.small.el); round.type = 'button'; round.tabIndex = -1; round.setAttribute('aria-label', MAP_WORDS.open);
     this.el = h('div', 'mini', h('div', 'dial', round, this.ringEl, cupsEl, night, h('kbd', 'lk-key', 'M')), h('div', 'where', place, goal));
     round.addEventListener('click', () => this.toggle());
@@ -273,8 +255,8 @@ export class MapView {
     this.panes = round; this.small.resize(round, round, k, 0.86 * Math.min(1.5, (dial / 280) * 0.6 + 0.4));
     this.large.resize(screen.w, screen.h, Math.min(1.5, k), 1.25 * Math.min(1.6, screen.unit));
     const want = Math.round((dial / RING) * k * 20) / 20;
-    if (Math.abs(want - this.built) > 0.04) { this.built = want; const c = ring(want); this.ringEl.replaceChildren(c); }
-    for (const n of this.chart.names) n.picture = null;
+    if (Math.abs(want - this.built) > 0.04) { this.built = want; this.painted = hang(this.ringEl, 'ring', want); }
+    this.letter();
     this.tick = 0;
   }
   scale(by: number) { this.zoomTo = clamp(this.zoomTo * by, 4, 34); }
@@ -296,8 +278,10 @@ export class MapView {
   /** As if she had been through the first part of the level. */
   walk(share: number) { const d = this.chart.d!, n = Math.round(d.rooms.length * share); for (let i = 0; i < n; i++) { const r = d.rooms[i]!; if (r.place === 'house') continue; for (let z = r.z + 2; z < r.z + r.d; z += 5) for (let x = r.x + 2; x < r.x + r.w; x += 5) this.chart.look(x, z); this.met.add(r.place); } }
 
+  /** The names of the rooms as pictures, for this size of window. */
+  private letter() { for (const n of this.chart.names) n.picture = lettering(PLACES[n.place].title, 21 * screen.unit * Math.min(1.5, devicePixelRatio || 1)); }
   private load(g: Game) {
-    const d = g.dungeon; this.chart.use(d); this.met.clear();
+    const d = g.dungeon; this.chart.use(d); this.met.clear(); this.letter();
     // Each gate as the line its cells make.
     this.gates = new Float32Array(d.gates.length * 4);
     d.gates.forEach((q, i) => {
@@ -320,7 +304,7 @@ export class MapView {
   frame(g: Game, dt: number) {
     const e = g.player; if (e < 0) return;
     if (this.chart.d !== g.dungeon) this.load(g);
-    if (this.world !== g.world) { this.world = g.world; this.dead = g.world.query(Brain, Transform); this.loot = g.world.query(Loot, Transform); }
+    if (this.world !== g.world) { this.world = g.world; this.dead = g.world.query(Brain, Transform); this.loot = g.world.query(Loot, Transform); } // alloc-ok: once in a night
     const lv = g.level, x = Transform.x[e]!, z = Transform.z[e]!;
     if (lv.lampsLit !== this.lampsLit) {
       for (let i = 0; i < 3; i++) { this.lamps[i]!.set(i < lv.lampsLit); if (this.lampsLit >= 0 && i < lv.lampsLit && i >= this.lampsLit) replay(this.litUp[i]!); }
@@ -365,7 +349,7 @@ export class MapView {
       const far = Math.hypot(ex - x, ez - z); if (far > 15 || Brain.state[e]! < S.Alert || Brain.state[e] === S.Return || !this.near(ex, ez)) continue;
       f.put('dead', ex, ez, 0.9 * smooth(15, 9, far));
     }
-    if (home && (g.home.inside || lv.place === 'house')) for (let i = 1; i < home.people.length; i++) { const p = home.people[i]; if (p) f.put('person', p.x, p.z); }
+    if (home && (g.home.inside || lv.place === 'house')) for (let i = 1; i < home.people.length; i++) { const p = home.people[i]; if (p) f.put(FOLK[i]!, p.x, p.z); }
     if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) f.put('osmer', Transform.x[e]!, Transform.z[e]!); }
     const b = g.home.bundle; if (b) f.put('bundle', b.x, b.z, 1, 0.95 + 0.15 * beat);
     if (big) this.words(f);
@@ -383,7 +367,7 @@ export class MapView {
   private words(f: Face) {
     for (let i = 0; i < this.chart.names.length; i++) {
       const n = this.chart.names[i]!; if (!this.room(n.place)) continue;
-      n.picture ??= lettering(PLACES[n.place].title, 21 * screen.unit * Math.min(1.5, devicePixelRatio || 1)); f.picture(n.picture, n.x, n.z, 34 * Math.min(1.6, screen.unit));
+      if (n.picture) f.picture(n.picture, n.x, n.z, 34 * Math.min(1.6, screen.unit));
     }
   }
   private readonly met = new Set<Place>();
