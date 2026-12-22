@@ -6,6 +6,7 @@
  * state: title, loading, start, fight, low, crowd, loot, boss, boss2, boss3, keepsakes, pause, settings,
  * trade (Bess), trade-tobit, trade-poor, trade-full, pot, pot-line, pot-done, pot-changed, cupboard, cupboard-empty, talk, talk-end,
  * dishes (dishes=5, held=0.6, takes=2, near=1), remembered (two of them, one under the pointer), sitting (stubs in the corner), board (on the last page), board-home, morning,
+ * written (deed= its place in DEEDS: the line in the middle of a night),
  * register (leaf=abbey, others, trade, company, finds, long, dead, places; much=0.2 of a long life), trade-page and trade-page-pot (years=, spent=),
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
@@ -224,6 +225,7 @@ function act(t: number) {
     if (state === 'dishes') { if (q.has('held')) run.offers[n('near', 1)]!.held = n('held', 0.6); const o = run.offers[n('near', 1)]; if (o && q.has('near')) { g.input.aimX = o.x; g.input.aimZ = o.z; } else g.input.aimX = -99; }
     if (state === 'board-home') { home.inside = true; Object.assign(home, { reading: true }); }
     if (state.startsWith('trade-page')) { if (state === 'trade-page-pot') { home.inside = true; home.talking = 4; } setTimeout(() => { uiParts.panel.craft(g); }, 120); }
+    if (state === 'written') { uiParts.notices.clear(); events.emit(Ev.Deed, g.player, -1, n('deed', 6)); }
     if (state === 'register') { home.inside = true; Object.assign(home, { booking: true }); }
     if (state === 'morning') { ps.dead = true; lv.state = 'ended'; Object.assign(run, { over: true }); }
     if (state === 'agreed') { uiParts.notices.clear(); const c = run.notice; if (c) { run.notice = null; run.notice = c; } }
