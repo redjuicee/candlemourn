@@ -62,8 +62,8 @@ export const SHEET = 208, MID = SHEET / 2;
 const N = SHEET;
 const LOW = 1, FULL = 2;
 
-/** Warm, wax and cold light, and the greener moon of the Weir, at strength 1, which is a wall torch. */
-const COLOR = { flame: [1, 0.56, 0.22], wax: [1, 0.42, 0.13], night: [0.4, 0.56, 0.95], moon: [0.66, 0.95, 0.84] } as const;
+/** Warm, wax and cold light at strength 1, which is a wall torch. */
+const COLOR = { flame: [1, 0.56, 0.22], wax: [1, 0.42, 0.13], night: [0.4, 0.56, 0.95] } as const;
 
 export class Builder {
   readonly rng: Rng;
@@ -156,7 +156,7 @@ export class Builder {
   }
   solid(X: number, Z: number, hx: number, hz: number, rot: number) { this.solids.push(X, Z, hx, hz, rot); }
 
-  light(f: Frame, x: number, y: number, z: number, tone: 'flame' | 'wax' | 'night' | 'moon', kind: LightSpec['kind'], radius: number, strength: number, rank = 1) {
+  light(f: Frame, x: number, y: number, z: number, tone: 'flame' | 'wax' | 'night', kind: LightSpec['kind'], radius: number, strength: number, rank = 1) {
     const c = COLOR[tone];
     this.lights.push({ x: wx(f, x, z), y, z: wz(f, x, z), r: c[0] * strength, g: c[1] * strength, b: c[2] * strength, radius, kind, rank });
   }
