@@ -30,18 +30,18 @@ export const KINDNESS = {
   /** Dishes: how many, how far from the lamp, seen from, taken by standing within `take` for `hold` seconds with nobody awake within `peace`. */
   dishes: { many: 3, ring: 2.1, seen: 7, take: 0.75, hold: 0.7, peace: 5 },
   bread: { health: 40 }, coat: { less: 0.2 }, socks: { speed: 0.14 }, oil: { flame: 40, light: 0.25 }, wick: { more: 0.5 },
-  whetstone: { more: 0.33 }, second: { more: 0.4 }, steady: { more: 0.33 }, evening: { sooner: 0.33 }, headstart: { charges: 1 }, flask: { more: 2, heals: 0.25 }, eye: { critical: 15 },
-  chestnuts: { damage: 12, radius: 2.4 }, thread: { every: 5, others: 3, reach: 5, share: 0.7 }, cobbles: { dps: 9, life: 3, radius: 0.7, every: 0.35 }, milk: { slow: 0.66, seconds: 1.2 },
-  elbows: { stun: 0.9, push: 7, reach: 1.4 }, saidTwice: { every: 4, after: 0.4, share: 0.8, /** Nine Tailors is one stroke then, as hard as this many. */ nine: 3 }, chair: { seconds: 2.2, reach: 9 },
-  smallLights: { lights: 3, radius: 1.9, dps: 10, turn: 2.4 }, window: { every: 2, damage: 18, reach: 9 }, dog: { damage: 9, hp: 90, back: 12 },
+  whetstone: { more: 0.33 }, second: { more: 0.4 }, steady: { more: 0.33 }, evening: { sooner: 0.5 }, headstart: { charges: 1 }, flask: { more: 2, heals: 0.25 }, eye: { critical: 15 },
+  chestnuts: { damage: 12, radius: 2.4 }, thread: { every: 5, others: 3, reach: 5, share: 0.7 }, cobbles: { dps: 9, life: 3, radius: 0.7, every: 0.35 }, milk: { slow: 0.5, seconds: 2 },
+  elbows: { stun: 1.5, push: 9, reach: 1.9 }, saidTwice: { every: 4, after: 0.4, share: 0.8, /** Nine Tailors is one stroke then, as hard as this many. */ nine: 3 }, chair: { seconds: 3.5, reach: 10 },
+  smallLights: { lights: 3, radius: 1.9, dps: 8, turn: 2.4 }, window: { every: 2, damage: 14, reach: 9 }, dog: { damage: 9, hp: 90, back: 12 },
   nettles: { damage: 18 }, firstFree: { every: 8 }, soup: { every: 10, health: 15 },
-  nothingToLose: { under: 0.33, more: 0.5 }, fullStomach: { over: 0.95, more: 0.33 }, roomful: { each: 0.03, most: 0.45, reach: 5 }, twoOfYou: { more: 0.5, reach: 6 },
-  armsLength: { over: 6, more: 0.33 }, bigOnes: { more: 0.33 }, kindWord: { under: 0.15 }, change: { times: 2 }, stairs: { finds: 3, cherished: 1 }, twoCups: { more: 1 }, oneMoreLog: { health: 0.5, peace: 2 },
+  nothingToLose: { under: 0.33, more: 0.5 }, fullStomach: { over: 0.95, more: 0.33 }, roomful: { each: 0.03, most: 0.45, reach: 5 }, twoOfYou: { more: 0.35, reach: 6 },
+  armsLength: { over: 6, more: 0.33 }, bigOnes: { more: 0.25 }, kindWord: { under: 0.25 }, change: { times: 2 }, stairs: { finds: 3, cherished: 1 }, twoCups: { more: 2 }, oneMoreLog: { health: 0.5, peace: 2 },
   // The classes' own. `wide`: times the usual size. `again`, `share`: how long after, and how much of it.
-  bothSides: { full: 2 }, boxOfThree: { apart: 0.85, share: 0.6 }, longerChain: { wide: 1.5 }, rowOfCandles: { many: 3, apart: 2.6 }, gently: { finish: 0.5 }, morning: { keeps: 0.5 },
+  bothSides: { full: 2 }, boxOfThree: { apart: 0.85, share: 0.6 }, longerChain: { wide: 1.75 }, rowOfCandles: { many: 3, apart: 2.6 }, gently: { finish: 0.5 }, morning: { keeps: 0.5 },
   bothEnds: { again: 0.24 }, fullCircles: { hums: 1, share: 0.75 }, heavierBell: { wide: 1.45, harder: 2.2 }, itCarries: { reach: 6 }, oneForLuck: { again: 0.45, radius: 14, harder: 5, stun: 0.9 }, throughTheWall: { length: 11, width: 1.3, harder: 1.35 },
-  widerSpade: { arc: 1.4, further: 0.35 }, roomForTwo: { wide: 1.5 }, familyStone: { damage: 24, stun: 0.4, every: 0.5 }, bothWays: {}, goodSoil: { hold: 1.6, boss: 0.7 }, digAgain: {},
-  strongYear: { bees: 1 }, wetLeaves: { wide: 1.5, longer: 1.75 }, threeSkeps: { more: 1 }, comb: { dps: 9, every: 0.5 }, wholeRow: { many: 3 }, longLiveHer: { longer: 1.5 },
+  widerSpade: { arc: 1.4, further: 0.35 }, roomForTwo: { wide: 1.75 }, familyStone: { damage: 24, stun: 0.4, every: 0.5 }, bothWays: {}, goodSoil: { hold: 1.6, boss: 0.7 }, digAgain: {},
+  strongYear: { bees: 1 }, wetLeaves: { wide: 1.5, longer: 1.75 }, threeSkeps: { more: 1 }, comb: { dps: 9, every: 0.5 }, wholeRow: { many: 3 }, longLiveHer: { longer: 2 },
   sundayBest: { more: 0.5 }, andYourSister: { brings: 1, keeps: 2 }, pairOfHorses: { apart: 2.4 }, shoulders: { mends: 0.05 }, andAgain: { after: 0.36 }, theyStayed: { many: 2 },
 } as const;
 
@@ -54,7 +54,7 @@ export const Trait = Object.fromEntries(TRAIT_IDS.map((id, i) => [id, i])) as Re
 export const CONDITION_IDS = ['dogs', 'noMoon', 'again', 'warm', 'lampsUnwell', 'shortOfOil', 'anybody', 'midnight', 'bigFamily', 'outing', 'coffee', 'thinSkin', 'nobody', 'onceOnly', 'fog', 'quiet'] as const;
 export type ConditionId = (typeof CONDITION_IDS)[number];
 export const Condition = Object.fromEntries(CONDITION_IDS.map((id, i) => [id, i])) as Readonly<Record<ConditionId, number>>;
-export const CONDITION_WEIGHT: readonly number[] = [1, 2, 2, 1, 2, 2, 3, 2, 2, 2, 2, 3, 2, 3, 1, 1];
+export const CONDITION_WEIGHT: readonly number[] = [2, 2, 3, 1, 1, 1, 2, 1, 1, 3, 2, 2, 3, 3, 1, 2];
 
 /** What a notice pays, and the least weight it is offered for. */
 export const PAY_IDS = ['pennies', 'finds', 'years', 'twoAtLamps', 'cherished', 'strengthened'] as const;

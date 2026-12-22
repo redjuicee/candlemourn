@@ -209,7 +209,7 @@ export const ringer: KitFx = {
 /** Rings shaking round a body: one for each hum, at different heights, each leaning its own way. */
 function drawHums(fx: Fx, e: number, hums: number, left: number, alpha: number) {
   const q = fx.arcs.q, k = Model.scale[e]!, id = Model.id[e]!, seed = Model.seed[e]!, t = fx.time, wide = 0.13 + Math.min(Motion.radius[e]!, 0.8) * 0.66;
-  const tall = (id === ModelId.Tollman ? 1.9 : id === ModelId.Osmer ? 2.2 : id === ModelId.Wickhound ? 0.75 : 1.35) * k;
+  const tall = (id === ModelId.Tollman || id === ModelId.Lockman ? 1.9 : id === ModelId.Osmer || id === ModelId.Hester ? 2.2 : id === ModelId.Wickhound ? 0.75 : 1.35) * k;
   q[0] = lerp(Transform.px[e]!, Transform.x[e]!, alpha); q[1] = lerp(Transform.py[e]!, Transform.y[e]!, alpha); q[2] = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
   for (let s = 0; s < hums; s++) {
     const a = t * (31 + s * 5) + seed * 40 + s * 2.1, shake = Math.sin(a), other = Math.sin(a * 0.73 + 1.3), r = wide + s * 0.035 + shake * 0.022;

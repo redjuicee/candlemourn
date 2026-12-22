@@ -44,7 +44,7 @@ const NOT_FOR: Partial<Record<number, readonly number[]>> = {
 };
 export const suits = (model: number, trait: number) => !(NOT_FOR[model] ?? []).includes(trait);
 /** For the first one anybody meets. */
-const EASY = [Trait.late, Trait.toldNot, Trait.stove] as const;
+const EASY = [Trait.late, Trait.toldNot, Trait.letGo] as const;
 
 /** How many come tonight, the one of the third hall among them. */
 export function howMany(g: Game): number {

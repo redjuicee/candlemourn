@@ -89,7 +89,7 @@ export class Dishes {
     }
     for (let i = this.n; i < MOST; i++) { this.cards[i]!.on.set(false); this.cards[i]!.offer = -1; }
     if (this.asked === 0 || g.run.takes > 1) this.asked = 1;
-    this.ask.set(g.run.takes > 1 ? NIGHTS_UI.offeredTwo : NIGHTS_UI.offered);
+    this.ask.set(g.run.takes >= g.run.offers.length && g.run.takes > 1 ? NIGHTS_UI.offeredAll : g.run.takes > 1 ? NIGHTS_UI.offeredTwo : NIGHTS_UI.offered);
   }
   /** F: the one that is meant, or else the nearest she could reach in a few steps. True when there was one. */
   take(g: Game): boolean {

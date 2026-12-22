@@ -4,7 +4,7 @@ import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
 import { Elite, Health, Loot, Model, Transform } from '../../src/game/components.ts';
 import { DEEPEST_FINDS, longRoad, NIGHT, YEARS } from '../../src/game/data/home.ts';
-import { Condition, Kind, NOTICES, SITTING } from '../../src/game/data/nights.ts';
+import { Condition, CONDITION_WEIGHT, Kind, NOTICES, SITTING } from '../../src/game/data/nights.ts';
 import { DEEDS } from '../../src/game/data/deeds.ts';
 import { burn } from '../../src/game/damage.ts';
 import { spawnEnemy } from '../../src/game/enemies/index.ts';
@@ -53,11 +53,29 @@ test('three candles in one sitting, the page closed in the middle of the second:
   const c = await open(6), h = c.g; assert.deepEqual([h.home.night, h.run.depth, h.run.stubs, h.ps.level, h.ps.xp, h.run.gifts[Kind.bread], h.run.gifts[Kind.dog], h.ps.pennies, h.home.trade.earned, h.home.tonight.led], [4, 1, 2, 8, 33, 2, 1, pennies, earned, led]);
   assert.equal(JSON.stringify(h.home.board), board); assert.equal(h.dungeon.seed, 6); assert.ok(!h.home.inside);
   c.light(0); assert.equal(h.ps.pennies, pennies, 'and nobody pays twice'); c.candle(); assert.equal(h.level.state, 'ended'); assert.equal(h.home.longest, 2); assert.equal(counts(h)['sittings'], 1);
-  // Closed without a word: a sitting goes on from there.
-  c.close(); const d = await open(7); assert.deepEqual([d.g.home.night, d.g.run.depth, d.g.run.stubs, d.g.run.gifts[Kind.bread]], [5, 2, 2, 2]); assert.ok(d.g.ps.level >= 8);
+  // Closed without a word: the last page again, and she goes on down from there.
+  c.close(); const q = await open(6); assert.deepEqual([q.g.level.state, q.g.home.night, q.g.run.depth, q.g.run.stubs, q.g.home.inside], ['ended', 4, 1, 2, true]); q.g.commands.goDown(); reloads--; const d = await open(7); assert.deepEqual([d.g.home.night, d.g.run.depth, d.g.run.stubs, d.g.run.gifts[Kind.bread]], [5, 2, 2, 2]); assert.ok(d.g.ps.level >= 8);
   d.candle(); assert.equal(d.g.level.state, 'ended'); assert.equal(d.g.home.longest, 3); assert.equal(counts(d.g)['sittings'], 1, 'one sitting'); assert.deepEqual(['candles.abbey', 'candles.weir', 'candles.field'].map((k) => counts(d.g)[k]), [1, 1, 1], 'one in each place, in turn'); assert.deepEqual(d.g.home.candles, [2 + 1, 1, 1]); assert.equal(d.g.home.nightsDone, 5);
   // That will do for tonight.
   d.g.commands.nextNight(); const e = await open(8); assert.deepEqual([e.g.home.night, e.g.run.depth, e.g.run.stubs, e.g.ps.level, e.g.run.order.length, e.g.home.longest], [6, 0, 3, 1, 0, 3]); assert.ok(e.g.home.inside);
+});
+
+test('closed on the last page after an ordinary candle: the three ways are there again, with her level and every kindness; a lost night just makes room for the next', async () => {
+  const done = async (old = false) => {
+    store.clear(); store.set(SAVE_KEY, JSON.stringify(savedNight(3))); const a = await open(); a.g.run.gifts[Kind.bread] = 2; a.g.run.order = [Kind.bread, Kind.bread]; a.g.ps.level = 5; a.g.ps.xp = 40; a.candle(); a.close();
+    // As an older page wrote it down: how far she had got was only kept in a sitting.
+    if (old) { const s = JSON.parse(store.get(SAVE_KEY)!); s.run.level = 1; s.run.xp = 0; store.set(SAVE_KEY, JSON.stringify(s)); }
+    // Opened twice, and nothing said either time.
+    (await open(5)).close(); return open(5);
+  };
+  const was = kept, b = await done(); assert.deepEqual([b.g.level.state, b.g.home.night, b.g.home.nightsDone, b.g.run.depth, b.g.ps.level, b.g.run.gifts[Kind.bread], b.g.home.board.length], ['ended', 3, 3, 0, 5, 2, 3]);
+  const pennies = b.g.ps.pennies, candles = b.g.home.candles[0]; b.run(5); assert.deepEqual([b.g.level.state, b.g.ps.pennies, b.g.home.candles[0], b.g.ps.dead], ['ended', pennies, candles, false], 'nobody pays twice, and nobody comes up');
+  b.g.commands.goDown(); const c = await open(6); assert.deepEqual([c.g.level.state, c.g.home.night, c.g.run.depth, c.g.run.stubs, c.g.ps.level, c.g.run.gifts[Kind.bread]], ['playing', 4, 1, 3, 5, 2]); assert.ok(c.g.ps.xp >= 40);
+  const o = await done(true); assert.ok(o.g.ps.level > 1); o.g.commands.goDown(); assert.ok(was().run.level > 1);
+  const n = await done(); n.g.commands.nextNight(); const e = await open(7); assert.deepEqual([e.g.level.state, e.g.home.night, e.g.ps.level, e.g.run.order.length], ['playing', 4, 1, 0]);
+  const r = await done(); r.g.commands.restart(); const f = await open(5); assert.deepEqual([f.g.level.state, f.g.home.night, f.g.ps.level], ['playing', 3, 1]);
+  // The very first candle: no fire to sit by yet, and nobody left standing about.
+  store.clear(); const one = await open(); one.candle(); one.close(); const two = await open(); assert.deepEqual([two.g.level.state, two.g.home.night, two.g.home.inside], ['ended', 1, true]); two.g.commands.goDown(); assert.equal(was().run.depth, 1);
 });
 
 test('a notice from the board: taken for the next night, paid when its candle is out, and never again', async () => {
@@ -125,7 +143,7 @@ test('the same candle again in a sitting is no second sitting', () => {
 
 // ------------------------------------------------------------------------------------- years and the register
 
-test('years in the trade: one, six, ten, twenty-five, a hundred, forty for each candle a notice is heavy; and half as much again when that is what it pays', () => {
+test('years in the trade: one, six, ten, twenty-five, a hundred, so many for each candle a notice is heavy; and half as much again when that is what it pays', () => {
   for (const [more, pay] of [[1, 'pennies'], [NOTICES.years, 'years']] as const) {
     const s = savedNight(4, notice('again', pay)), r = night(s), { g } = r; g.ps.godMode = true; r.leave(); r.run(0.1);
     const one = (model: number, trait = 0) => { const e = spawnEnemy(g, model, r.d.start.x, r.d.start.z, 0, -1, 'idle', 1); if (trait) crown(g, e, trait, 0, -1, 20); const had = g.home.trade.earned; r.finish(e); r.run(0.05); return (g.home.trade.earned - had) / more; };
@@ -133,7 +151,7 @@ test('years in the trade: one, six, ten, twenty-five, a hundred, forty for each 
     assert.deepEqual(['kill.tallowed_a', 'kill.tollman', 'kill.wickhound', 'remembered'].map((k) => counts(g)[k]), [1, 1, 1, 1]);
     const had = g.home.trade.earned, killed = () => Object.entries(counts(g)).filter(([k]) => k.startsWith('kill.') && k !== 'kill.osmer').reduce((n, [k, v]) => n + v * (k === 'kill.tollman' ? 6 : 1), 0), before = killed(), led = counts(g)['remembered']!;
     r.light(0); assert.equal((g.home.trade.earned - had) / more, YEARS.lamp + killed() - before + 10 * (counts(g)['remembered']! - led)); assert.equal(counts(g)['lamps'], 1);
-    const h = home(3); h.g.home.night = 4; h.g.home.nightsDone = 3; h.g.run.notice = s.run.notice; h.step(); h.g.events.emit(Ev.BossDead, -1); h.step(); assert.equal(h.g.home.trade.earned / more, 100 + 2 * YEARS.notice); assert.equal(counts(h.g)['notices'], 1); assert.equal(counts(h.g)['candles.abbey'], 1);
+    const h = home(3); h.g.home.night = 4; h.g.home.nightsDone = 3; h.g.run.notice = s.run.notice; h.step(); h.g.events.emit(Ev.BossDead, -1); h.step(); assert.equal(h.g.home.trade.earned / more, 100 + CONDITION_WEIGHT[Condition.again]! * YEARS.notice); assert.equal(counts(h.g)['notices'], 1); assert.equal(counts(h.g)['candles.abbey'], 1);
   }
 });
 
