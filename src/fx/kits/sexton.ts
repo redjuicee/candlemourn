@@ -1,8 +1,187 @@
+/** Wet earth, moss, green-grey ash. His light is dim and cold-green; what is dark on the floor is a hole. Never the orange of a warning. */
+import { smooth, TAU } from '../../core/math.ts';
+import { Transform, Zone } from '../../game/components.ts';
+import { FILL, GRAVE, LYCH, SPADEFUL, STONE, UNDER } from '../../game/data/sexton.ts';
+import { SkillId } from '../../game/ids.ts';
+import { A, type Swing } from '../arcs.ts';
+import { D } from '../decals.ts';
+import type { Fx } from '../index.ts';
+import type { Rgb } from '../palette.ts';
+import { P, rnd, spread, type Spec } from '../particles.ts';
 import * as R from '../recipes.ts';
+import { S } from '../solids.ts';
 import type { KitFx } from './kit.ts';
 
-/** Not made yet: the Mourner's swing and a puff of dust. */
+// Reflectances first, then light.
+const EARTH: Rgb = [0.115, 0.075, 0.046], CLAY: Rgb = [0.17, 0.125, 0.08], STONE_: Rgb = [0.25, 0.26, 0.235], TURF: Rgb = [0.085, 0.115, 0.045], BLACK: Rgb = [0, 0, 0];
+const MOSS: Rgb = [0.5, 0.78, 0.3], PALE: Rgb = [0.82, 1.0, 0.66], SPADE: Rgb = [0.72, 0.84, 0.62], RIM: Rgb = [0.2, 0.27, 0.12], ASHLIGHT: Rgb = [1.3, 1.25, 0.55];
+
+const soil: Spec = { ...R.dust, color: [0.2, 0.155, 0.11], life: 0.95, size: 0.26, end: 0.8, cover: 0.42 };
+const ashCloud: Spec = { ...R.smoke, color: [0.33, 0.36, 0.29], life: 0.75, size: 0.24, end: 0.95, gravity: -0.25, drag: 3.4, cover: 0.5, spin: 1.2 };
+const ashFleck: Spec = { kind: P.Spark, color: [0.95, 1.15, 0.6], life: 0.5, size: 0.02, end: 0.008, gravity: 5, drag: 2.6, stretch: 0.03, vary: 0.45 };
+const crumb: Spec = { ...R.drop, color: [0.16, 0.11, 0.07], life: 0.7, size: 0.05, end: 0.04, gravity: 11, drag: 0.5 };
+const spore: Spec = { ...R.mote, color: [0.75, 1.1, 0.42], life: 1.7, size: 0.032, end: 0.012, gravity: -0.45 };
+const breath: Spec = { ...R.smoke, color: [0.2, 0.235, 0.18], life: 1.7, size: 0.3, end: 0.85, gravity: -0.22, drag: 1.4, cover: 0.2 };
+const glint: Spec = { ...R.flare, color: [1.1, 1.3, 0.85], life: 0.14, size: 0.5, end: 0.7 };
+const thump: Spec = { ...R.flash, color: [0.55, 0.75, 0.36], life: 0.16, size: 0.9, end: 1.5 };
+
+const cut1: Swing = { ...R.reap1, color: SPADE, gain: 1.15, cover: 0.2, from: 1.15, to: -1.15, h0: 1.05, h1: 0.7, roll: 0.14 };
+const cut2: Swing = { ...cut1, from: -1.15, to: 1.15, roll: -0.14 };
+const stampDown: Swing = { ...R.snuffDown, color: SPADE, gain: 1.2, from: 1.9, to: -0.55, sweep: 0.12, linger: 0.18 };
+const toss: Swing = { ...cut1, color: [0.62, 0.7, 0.5], gain: 0.8, from: 0.9, to: -0.7, h0: 0.7, h1: 0.85, sweep: 0.1 };
+/** Earth going up in a ring, and falling in. */
+const wall: Swing = { kind: A.Wax, color: [0.09, 0.11, 0.05], gain: 0.5, cover: 0.85, from: 0, to: 6.2832, r0: 0.78, h0: 0, r1: 0.98, h1: 0.42, sweep: 0.01, linger: 0.34, tail: 50, grow: 0.12 };
+
+/** The road under way: from where, which way, how far it has come, how far it goes. */
+const road = { on: false, x: 0, y: 0, z: 0, dx: 0, dz: 0, at: 0, len: 0, side: 1 };
+/** Clods on the rim of a grave: the turn and the size of each, the same for all of them. */
+const CLODS = 9;
+
+/** One yard of the old road coming up. */
+function heave(fx: Fx, s: number) {
+  const { parts: p } = fx, side = (road.side = -road.side), x = road.x + road.dx * s, y = road.y, z = road.z + road.dz * s, ox = road.dz * side, oz = -road.dx * side;
+  fx.stamp(D.Cracks, x + ox * 0.12, y, z + oz * 0.12, LYCH.half * 1.15, road.dx, road.dz, 0, MOSS, 0.55, 0.9, 3.6);
+  fx.solids.chips(rnd() < 0.5 ? STONE_ : CLAY, 0, 3, x, y + 0.1, z, y, ox * 1.4 + road.dx, oz * 1.4 + road.dz, 1.2, 5.2, 0.2, 1.7);
+  p.burst(soil, 3, x, y + 0.25, z, 0.35, 0.8, 1.9, road.dx * 1.4, road.dz * 1.4, 1.1);
+  p.burst(crumb, 5, x, y + 0.15, z, 0.3, 1.6, 4.6);
+  if (rnd() < 0.6) p.burst(spore, 2, x, y + 0.3, z, 0.4, 0.5, 1);
+}
+
+/** Earth thrown up out of a spot of this size. */
+function dugUp(fx: Fx, x: number, y: number, z: number, r: number, chips: number, up: number) {
+  const { parts: p } = fx;
+  p.ring(soil, 10 + r * 5, x, y + 0.18, z, r * 0.8, 1.7 + r * 0.4, 0.5, 1 + r * 0.12); p.ring(crumb, 12 + r * 5, x, y + 0.15, z, r * 0.7, 1.6, up);
+  fx.solids.chips(EARTH, 0, chips, x, y + 0.15, z, y, 0, 0, 1.2 + r, up, 0.17, 2.4);
+}
+
+/** A hole: black to its edge, earth and turf round it. `k` 0 to 1 as it opens and shuts. */
+function pit(fx: Fx, x: number, y: number, z: number, r: number, k: number, seed: number) {
+  // A disc of nothing, hard at the edge, and the shade that lies round it.
+  fx.decals.push(D.Dark, x, y, z, r * 1.5 * k, 0, 1, 0, BLACK, 0, 0.8 * k, 0);
+  fx.decals.push(D.WarnCircle, x, y, z, r * k, 0, 1, 0, RIM, 0.16, 1.15, 1, seed, 0.15);
+}
+
 export const sexton: KitFx = {
-  cast(fx, g, i, yaw) { const b = g.events; fx.swing(g, R.reap1, b.a[i]!, b.x[i]!, 0, b.z[i]!, yaw, 2.3); },
-  impact(fx, g, i) { const b = g.events; fx.parts.ring(R.dust, 8, b.x[i]!, 0.15, b.z[i]!, 0.6, 2.2, 0.3); },
+  cast(fx, g, i, yaw, wait) {
+    const b = g.events, p = fx.parts, e = b.a[i]!, x = b.x[i]!, z = b.z[i]!, y = e >= 0 ? Transform.y[e]! : 0, dx = Math.sin(yaw), dz = Math.cos(yaw), lands = b.w[i]! > 0 ? b.w[i]! : wait;
+    switch (b.c[i]) {
+      case SkillId.Dig: {
+        const s = b.b[i]!;
+        fx.arcs.play(s === 0 ? cut1 : s === 1 ? cut2 : stampDown, x, y, z, yaw, s === 2 ? 2.1 : b.v[i]!, lands - 0.06, e >= 0 ? g.world.ref(e) : 0);
+        break;
+      }
+      case SkillId.Spadeful: fx.arcs.play(toss, x, y, z, yaw, 2, lands - 0.05, e >= 0 ? g.world.ref(e) : 0); break;
+      case SkillId.LychWay: for (let s = 0; s < 6; s++) p.burst(soil, 1, x + dx * (0.8 + s * 0.3), y + 0.15, z + dz * (0.8 + s * 0.3), 0.15, 0.3, 0.7, 0, 0, 0.6, s * 0.05); break;
+      case SkillId.FillIn:
+        // The floor sags round him before it goes: grit runs in from all sides.
+        for (let s = 0; s < 3; s++) p.ring(crumb, 16, x, y + 0.12, z, FILL.radius * (0.95 - s * 0.16), -2.6, 1.2, 1, s * lands * 0.28);
+        p.ring(soil, 14, x, y + 0.15, z, FILL.radius, -2.4, 0.2, 1.1);
+        fx.stamp(D.Dark, x, y, z, FILL.radius * 1.25, 0, 1, 0, BLACK, 0, 0.6, lands + 0.1);
+        break;
+      case SkillId.GoUnder:
+        dugUp(fx, x, y, z, 0.7, 6, 3.2);
+        fx.stamp(D.Shock, x, y, z, 1.7, 0, 1, 0.3, MOSS, 0.4, 0.3, 0.35);
+        // A mole's run to where he comes up.
+        for (let s = 1; s < 9; s++) { const d = (s / 9) * UNDER.length, t = (s / 9) * UNDER.time; p.burst(soil, 1, x + dx * d, y + 0.12, z + dz * d, 0.12, 0.3, 0.5, 0, 0, 0.75, t); p.burst(crumb, 2, x + dx * d, y + 0.1, z + dz * d, 0.12, 0.7, 2.2, 0, 0, 1, t); fx.stamp(D.Scorch, x + dx * d, y, z + dz * d, 0.42, 0, 1, 0, BLACK, 0.01, 0.55, 1.8, t); }
+        break;
+    }
+  },
+
+  impact(fx, g, i) {
+    const b = g.events, p = fx.parts, x = b.x[i]!, y = b.y[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!, r = b.v[i]!, kind = b.b[i]!;
+    switch (b.c[i]) {
+      case SkillId.Dig:
+        if (kind < 2) { const s = kind === 0 ? -1 : 1; p.burst(crumb, 5, x + dx * 1.5, y + 0.5, z + dz * 1.5, 0.25, 1.4, 1.6, dx * 1.6 + dz * s * 2, dz * 1.6 - dx * s * 2); break; }
+        fx.stamp(D.Cracks, x, y, z, r * 0.8, 0, 1, 0, MOSS, 0.35, 0.8, 2.4);
+        fx.stamp(D.Shock, x, y, z, r * 1.12, 0, 1, 0.24, PALE, 0.42, 0.35, 0.36);
+        p.ring(soil, 11, x, y + 0.14, z, 0.45, 3, 0.4, 0.9); p.ring(crumb, 10, x, y + 0.12, z, 0.35, 2.2, 3);
+        fx.solids.chips(CLAY, 0, 5, x, y + 0.1, z, y, 0, 0, 2, 3, 0.11, 1.5);
+        break;
+      case SkillId.Spadeful: {
+        const yaw = Math.atan2(dx, dz);
+        for (let s = 0; s < 20 * p.share; s++) { const a = yaw + spread(SPADEFUL.arc), q = Math.sin(a), c = Math.cos(a), v = 6 + rnd() * 9; p.spawn(ashCloud, x + q * 0.7, y + 0.95 + spread(0.2), z + c * 0.7, q * v, 0.3 + rnd() * 0.5, c * v, 0.75 + rnd() * 0.5, rnd() * 0.05); }
+        for (let s = 0; s < 30 * p.share; s++) { const a = yaw + spread(SPADEFUL.arc), q = Math.sin(a), c = Math.cos(a), v = 6 + rnd() * 10; p.spawn(s % 3 === 0 ? R.spark : ashFleck, x + q * 0.7, y + 1, z + c * 0.7, q * v, 0.6 + rnd() * 1.6, c * v, 1, rnd() * 0.06); }
+        fx.solids.chips(EARTH, 0.1, 5, x + dx * 0.9, y + 0.8, z + dz * 0.9, y, dx * 9, dz * 9, 1, 1.6, 0.08, 1.4);
+        for (let s = 0; s < 3; s++) { const d = 1.5 + s * 1.3; fx.stamp(D.Scorch, x + dx * d, y, z + dz * d, 0.55 + d * 0.24, 0, 1, 0, MOSS, 0.22, 0.42, 2.2, d * 0.025); }
+        fx.lights.flash(x + dx * 1.6, y + 1.1, z + dz * 1.6, ASHLIGHT, 1.4, 4.5, 0.2);
+        break;
+      }
+      case SkillId.OpenGrave:
+        dugUp(fx, x, y, z, r, 12, 4.4);
+        fx.stamp(D.Shock, x, y, z, r * 1.5, 0, 1, 0.3, MOSS, 0.55, 0.4, 0.4);
+        fx.stamp(D.Cracks, x, y, z, r * 1.55, 0, 1, 0, MOSS, 0.12, 0.7, GRAVE.life);
+        break;
+      case SkillId.Headstone:
+        if (kind === 0) {
+          fx.stamp(D.Cracks, x, y, z, r * 1.05, 0, 1, 0, MOSS, 0.7, 0.9, STONE.life);
+          fx.stamp(D.Shock, x, y, z, r * 1.3, 0, 1, 0.26, PALE, 0.8, 0.35, 0.4);
+          dugUp(fx, x, y, z, 0.6, 8, 4.8); p.burst(spore, 8, x, y + 0.8, z, 0.35, 0.8, 1);
+          fx.lights.flash(x, y + 1.1, z, MOSS, 2, 5, 0.3);
+        } else {
+          p.spawn(thump, x, y + 0.7, z, 0, 0, 0, 1.6); p.spawn(glint, x, y + 0.8, z, 0, 0, 0, 2.4);
+          fx.solids.chips(STONE_, 0, 22, x, y + 0.7, z, y, 0, 0, 5.4, 4.2, 0.24, 3);
+          fx.stamp(D.Shock, x, y, z, r * 1.1, 0, 1, 0.26, PALE, 1, 0.4, 0.45); fx.stamp(D.Cracks, x, y, z, r * 0.75, 0, 1, 0, MOSS, 0.7, 0.8, 4);
+          p.ring(ashCloud, 16, x, y + 0.4, z, 0.4, r * 2, 0.6, 1.2); p.burst(ashFleck, 24, x, y + 0.7, z, 0.25, 6, 2.5); p.burst(soil, 6, x, y + 0.4, z, 0.4, 1, 1.4, 0, 0, 1.4);
+          fx.lights.flash(x, y + 1.1, z, PALE, 3, 6.5, 0.28);
+        }
+        break;
+      case SkillId.LychWay:
+        road.on = true; road.x = x; road.y = y; road.z = z; road.dx = dx; road.dz = dz; road.at = 0.5; road.len = r;
+        p.ring(soil, 8, x, y + 0.15, z, 0.4, 2.2, 0.4);
+        fx.lights.flash(x + dx * 2, y + 0.9, z + dz * 2, MOSS, 1.8, 6, 0.4);
+        break;
+      case SkillId.FillIn:
+        if (kind === 0) { // it opens
+          fx.stamp(D.Cracks, x, y, z, r * 1.25, 0, 1, 0, MOSS, 0.9, 0.95, 5);
+          p.ring(soil, 26, x, y + 0.2, z, r * 0.92, 1.8, 0.7, 1.5); fx.solids.chips(EARTH, 0, 14, x, y + 0.2, z, y, 0, 0, r * 1.1, 4, 0.2, 2);
+        } else shuts(fx, x, y, z, r, kind === 2);
+        break;
+      case SkillId.GoUnder:
+        dugUp(fx, x, y, z, 0.7, 7, 4.4);
+        fx.stamp(D.Shock, x, y, z, 1.8, 0, 1, 0.3, MOSS, 0.45, 0.35, 0.35); fx.stamp(D.Cracks, x, y, z, 1.1, 0, 1, 0, MOSS, 0.2, 0.8, 2.2);
+        break;
+    }
+  },
+
+  patch(fx, g, e, x, y, z, age, left) {
+    void g;
+    const p = fx.parts, r = Zone.radius[e]!, id = (e * 0.137) % 1;
+    if (Zone.skill[e] === SkillId.GoUnder) { pit(fx, x, y, z, r * 0.62, smooth(0, 0.08, age) * smooth(0, 0.4, left), id); return; }
+    const big = Zone.skill[e] === SkillId.FillIn, k = smooth(0, big ? 0.12 : GRAVE.opening, age) * smooth(0, GRAVE.closing, left);
+    pit(fx, x, y, z, r, k, id);
+    if (big) return;
+    // Clods and turf on the rim.
+    for (let i = 0; i < CLODS; i++) {
+      const u = (i * 0.618 + id) % 1, a = (i / CLODS) * TAU + id * 6 + u * 0.35, c = Math.cos(a), s = Math.sin(a), d = r * (1.02 + 0.09 * u) * k, w = (0.15 + 0.13 * u) * k;
+      fx.solids.show(S.Shard, i % 3 === 0 ? TURF : i % 3 === 1 ? CLAY : EARTH, 1, 0, x + c * d, y + 0.05, z + s * d, w * 1.5, w * 0.75, w * 1.1, 0, 1, 0, -a + u, u);
+    }
+    // Cold air comes up out of it, and grit runs down into it.
+    if (rnd() < fx.dt * 5 * p.share) p.spawn(breath, x + spread(r * 0.6), y + 0.1, z + spread(r * 0.6), spread(0.15), 0.25, spread(0.15), 1);
+    if (rnd() < fx.dt * 5 * p.share) p.spawn(spore, x + spread(r * 0.8), y + 0.1, z + spread(r * 0.8), 0, 0.5, 0, 1);
+    if (rnd() < fx.dt * 9 * p.share) { const a = rnd() * TAU, c = Math.cos(a), s = Math.sin(a); p.spawn(crumb, x + c * r, y + 0.16, z + s * r, -c * 1.3, 0.5, -s * 1.3, 0.8); }
+    fx.lights.hold(e + 3001, x, y + 0.35, z, MOSS, 0.5 * k, r * 1.9, 0);
+  },
+
+  frame(fx, g) {
+    if (!road.on) return;
+    void g;
+    const to = Math.min(road.len, road.at + LYCH.speed * fx.dt);
+    while (road.at + 0.55 <= to) { road.at += 0.55; heave(fx, road.at); }
+    if (to >= road.len - 0.55) road.on = false;
+  },
 };
+
+/** Earth falls in on all of them at once. */
+function shuts(fx: Fx, x: number, y: number, z: number, r: number, big: boolean) {
+  const p = fx.parts, k = big ? 1.6 : 1;
+  fx.arcs.play(wall, x, y, z, rnd() * TAU, r);
+  p.ring(soil, (big ? 34 : 14), x, y + 0.5, z, r * 0.95, -r * 1.9, 1.4, 1.5 * k); p.burst(soil, big ? 16 : 7, x, y + 0.3, z, r * 0.6, 1.2, 2.6, 0, 0, 1.5 * k);
+  p.ring(crumb, big ? 50 : 20, x, y + 0.3, z, r * 0.8, -1.4, 6); p.burst(ashFleck, big ? 40 : 12, x, y + 0.4, z, r * 0.5, 3, 4.5);
+  fx.solids.chips(EARTH, 0, big ? 30 : 12, x, y + 0.2, z, y, 0, 0, r * 0.9, big ? 7 : 5, big ? 0.3 : 0.2, 2.8);
+  fx.stamp(D.Shock, x, y, z, r * (big ? 1.5 : 1.4), 0, 1, 0.24, PALE, big ? 1.3 : 0.8, 0.5, big ? 0.55 : 0.4);
+  fx.stamp(D.Scorch, x, y, z, r * 1.05, 0, 1, 0, BLACK, 0.01, 0.75, 6);
+  fx.stamp(D.Cracks, x, y, z, r * 1.2, 0, 1, 0, MOSS, 0.5, 0.7, 5);
+  p.spawn(thump, x, y + 0.5, z, 0, 0, 0, big ? 3.4 : 1.6);
+  if (big) { p.ring(soil, 24, x, y + 0.2, z, r * 0.9, 4.2, 0.6, 1.8, 0.06); p.burst(spore, 26, x, y + 0.5, z, r * 0.6, 1, 1.6, 0, 0, 1.2, 0.15); }
+  fx.lights.flash(x, y + 1.6, z, PALE, big ? 5 : 2.4, r * 2.2, big ? 0.45 : 0.25, big);
+}

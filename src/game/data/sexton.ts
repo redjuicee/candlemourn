@@ -5,8 +5,8 @@
 import { SkillId } from '../ids.ts';
 import type { Patch, Shot } from './skills.ts';
 
-/** Slower than the Mourner and harder to put down. */
-export const SEXTON = { hp: 135, hpPerLevel: 20, speed: 5.2 } as const;
+/** A little slower than the Mourner, a little harder to put down. */
+export const SEXTON = { hp: 126, hpPerLevel: 19, speed: 5.2 } as const;
 
 /** By blow: two cuts and a stamp. The stamp is a circle round a spot a little ahead. */
 export const DIG = {
