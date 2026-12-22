@@ -13,7 +13,7 @@ export interface PlaceSounds {
   /** Her foot comes down (mine) or somebody else's, whose body is `model`. False: the usual. */
   step(m: Mixer, g: Game, e: number, model: number, mine: boolean, foot: number, x: number, z: number): boolean;
   /** One of the dead announces a blow. `who` is its body, `size` the length or radius of it. */
-  warned(m: Mixer, who: number, model: number, skill: number, shape: number, x: number, z: number, lands: number): boolean;
+  warned(m: Mixer, who: number, model: number, skill: number, shape: number, x: number, z: number, lands: number, size: number): boolean;
   /** Ev.Impact. `size` as above. */
   impact(m: Mixer, who: number, skill: number, x: number, z: number, size: number): boolean;
   /** Any other event, before the usual: true when nothing more is to be heard of it. */

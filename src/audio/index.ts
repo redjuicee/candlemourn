@@ -288,7 +288,7 @@ export class Sound implements Presenter {
       case Ev.Cast: this.cast(m, c, b, x, z, ev.w[i]!); break;
       case Ev.Impact: if (!here?.impact(m, a, c, x, z, v)) s.impact(c, x, z, b); break;
       case Ev.ProjectileEnd: if (c === SkillId.Lance) m.playAt(N.lanceBurst, x, z, 0.7); break;
-      case Ev.Telegraph: if (!here?.warned(m, a, a >= 0 ? Model.id[a]! : -1, b, c, x, z, ev.w[i]!)) this.warned(m, b, c, x, z, ev.w[i]!); break;
+      case Ev.Telegraph: if (!here?.warned(m, a, a >= 0 ? Model.id[a]! : -1, b, c, x, z, ev.w[i]!, v)) this.warned(m, b, c, x, z, ev.w[i]!); break;
       case Ev.Step: {
         const k = a >= 0 ? Model.id[a]! : 0;
         if (this.place !== 'house' && here?.step(m, g, a, k, mine, c, x, z)) break;
