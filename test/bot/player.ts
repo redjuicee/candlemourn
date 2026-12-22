@@ -6,7 +6,7 @@ import { Rng } from '../../src/core/math.ts';
 import { Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
 import { PLAYER } from '../../src/game/data/skills.ts';
-import { Bar, ModelId } from '../../src/game/ids.ts';
+import { Bar, ModelId, roleOf } from '../../src/game/ids.ts';
 import { Eyes } from './eyes.ts';
 import { BUTTON_AT, HABITS, said, type Habits, type Moment, type Use } from './kits.ts';
 import type { Profile } from './profiles.ts';
@@ -306,12 +306,12 @@ export class Bot {
   private chooseGoal(x: number, z: number) {
     const { g, p, eyes } = this, d = g.dungeon, lv = g.level;
     if (this.fetch) { this.doing = 'fetch her things'; this.setGoal({ key: 'pile' + this.fetch.x.toFixed(1), x: this.fetch.x, z: this.fetch.z, near: 1, stay: 0 }); return; }
-    if (this.errand && lv.place !== 'keeping') {
+    if (this.errand && roleOf(lv.place) !== 'keep') {
       let l = -1, ld = Infinity;
       for (let i = 0; i < lv.lamps.length; i++) { const r = Math.hypot(lv.lamps[i]!.x - x, lv.lamps[i]!.z - z); if (lv.lamps[i]!.lit && r < ld) { ld = r; l = i; } }
       if (l >= 0) { this.doing = 'go home'; this.homeward = l; return; }
     }
-    if (this.rests > 0 && lv.place !== 'keeping') {
+    if (this.rests > 0 && roleOf(lv.place) !== 'keep') {
       const share = Health.hp[g.player]! / Health.max[g.player]!, going = this.goal?.key.startsWith('rest') === true;
       if (share < (going ? 0.99 : this.rests)) {
         // Nobody walks back across the whole house for it, but everybody would before the last stair.

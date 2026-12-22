@@ -10,7 +10,7 @@ import type { Presenter, View } from '../engine/view.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
 import { Anim, Corpse, Fighter, Health, Model, Transform } from '../game/components.ts';
 import type { Game } from '../game/game.ts';
-import { classOfSkill, Clip, MODEL_FILES, ModelId, Rarity, Side, SkillId, TelegraphShape, UiSound, type Place } from '../game/ids.ts';
+import { classOfSkill, Clip, MODEL_FILES, ModelId, Rarity, Side, SkillId, TelegraphShape, UiSound, roleOf, type Place } from '../game/ids.ts';
 import { OSMER } from '../game/text.ts';
 import type { Query } from '../core/ecs.ts';
 import { onSetting, settings, silentPage } from '../ui/settings.ts';
@@ -55,6 +55,14 @@ const ROOMS: Record<Place, Air> = {
   ninth: { space: Space.Small, cutoff: 260, wind: 0.45, flame: 0.08, drip: 14, wood: 0, chain: 0, sigh: 24, spit: 9, bubble: 0 },
   keeping: { space: Space.Vast, cutoff: 420, wind: 0.5, flame: 0.5, drip: 10, wood: 26, chain: 0, sigh: 0, spit: 1.6, bubble: 6 },
   house: { space: Space.Small, cutoff: 240, wind: 0.16, flame: 0.42, drip: 0, wood: 11, chain: 0, sigh: 0, spit: 1.8, bubble: 7 },
+  // The Weir, on the abbey's sounds for now: more wind, more water, no close walls.
+  landing: { space: Space.Hall, cutoff: 900, wind: 0.95, flame: 0.08, drip: 2.4, wood: 9, chain: 15, sigh: 0, spit: 8, bubble: 9 },
+  towpath: { space: Space.Hall, cutoff: 1000, wind: 1, flame: 0.08, drip: 1.6, wood: 11, chain: 18, sigh: 0, spit: 9, bubble: 7 },
+  nets: { space: Space.Hall, cutoff: 700, wind: 0.8, flame: 0.12, drip: 1.5, wood: 6, chain: 14, sigh: 0, spit: 6, bubble: 0 },
+  lane: { space: Space.Hall, cutoff: 620, wind: 0.7, flame: 0.1, drip: 1.2, wood: 12, chain: 0, sigh: 11, spit: 7, bubble: 6 },
+  eels: { space: Space.Small, cutoff: 480, wind: 0.45, flame: 0.14, drip: 1.1, wood: 8, chain: 9, sigh: 0, spit: 6, bubble: 1.6 },
+  race: { space: Space.Hall, cutoff: 1300, wind: 1, flame: 0.06, drip: 0.8, wood: 4, chain: 8, sigh: 0, spit: 12, bubble: 3 },
+  wheelhouse: { space: Space.Vast, cutoff: 1100, wind: 0.9, flame: 0.2, drip: 0.9, wood: 3.5, chain: 9, sigh: 0, spit: 5, bubble: 2.5 },
 };
 const SMALL = ['drip', 'wood', 'chain', 'sigh', 'spit', 'bubble'] as const, SMALL_ID = SMALL.map((n) => id(n));
 
@@ -242,7 +250,7 @@ export class Sound implements Presenter {
     if (lv.state === 'naming') return 'naming';
     if (lv.state === 'ended') return this.stage!.music.state === 'song' || this.stage!.music.state === 'after' ? this.stage!.music.state : 'naming';
     if (lv.boss > 0 && lv.bossPhase > 0) return lv.bossPhase === 1 ? 'boss1' : lv.bossPhase === 2 ? 'boss2' : 'boss3';
-    if (lv.place === 'ninth') return 'stair';
+    if (roleOf(lv.place) === 'way') return 'stair';
     return this.stage!.music.heat > (this.stage!.music.state === 'fight' ? 0.22 : 0.34) ? 'fight' : 'walk';
   }
   private turn(_g: Game, s: SoundStage, to: Game['level']['state']) {

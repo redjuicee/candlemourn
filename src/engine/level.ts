@@ -5,10 +5,10 @@ import { gridNav } from './gridnav.ts';
 
 let client: Promise<WorldClient> | null = null;
 
-/** The abbey for a seed, made in the worker; or, with ?scene=arena, one built-in room that needs no worker. */
-export async function loadLevel(scene: string | null, seed: number): Promise<{ dungeon: DungeonData; nav: Nav }> {
+/** Tonight's place for a seed, made in the worker; or, with ?scene=arena, one built-in room that needs no worker. */
+export async function loadLevel(scene: string | null, seed: number, area = 0): Promise<{ dungeon: DungeonData; nav: Nav }> {
   if (scene === 'arena') { const dungeon = arenaDungeon(); return { dungeon, nav: gridNav(dungeon) }; }
   const world = await (client ??= createWorldClient());
-  const dungeon = await world.generate(seed);
+  const dungeon = await world.generate(seed, area);
   return { dungeon, nav: world.nav(dungeon) };
 }

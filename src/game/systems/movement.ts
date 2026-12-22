@@ -1,8 +1,9 @@
 import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
 import { Ev } from '../../core/events.ts';
-import { Corpse, Fighter, Motion, Status, Transform } from '../components.ts';
+import { Corpse, Fighter, Model, Motion, Status, Transform } from '../components.ts';
 import type { Game, System } from '../game.ts';
 import { fighters } from '../spatial.ts';
+import { wade } from '../water.ts';
 
 /** Share of its speed a knockback keeps after a second is e^-KNOCK_DECAY, so a push of v m/s carries a body v / KNOCK_DECAY metres. */
 const KNOCK_DECAY = 9;
@@ -29,6 +30,13 @@ let bodies: Query;
 /** For whoever puts a body somewhere else by hand: it stands on level floor there, at y = 0. */
 export function onLevelFloor(e: number) { height[e] = 0; narrow[e] = 0; madeX[e] = 0; madeZ[e] = 0; }
 
+/** For a body that has just been made, where some of the floor is under water: it stands in it from the first moment. */
+export function stepIn(g: Game, e: number) {
+  const { ground, w } = g.dungeon;
+  onLevelFloor(e);
+  if (ground) Transform.y[e] = Transform.py[e] = height[e] = ground[Math.floor(Transform.z[e]!) * w + Math.floor(Transform.x[e]!)] ?? 0;
+}
+
 /** Moves everything with a Motion: walls stop and turn it, others push it aside, slowed and stunned bodies obey. */
 export const movementSystem: System = {
   name: 'movement',
@@ -51,6 +59,7 @@ function crowd(g: Game) {
       if (Status.stunUntil[e]! > time) { vx = 0; vz = 0; }
       else if (Status.slowUntil[e]! > time && Status.slow[e]! > 0) { vx *= Status.slow[e]!; vz *= Status.slow[e]!; }
     }
+    if (g.dungeon.water !== undefined && (vx !== 0 || vz !== 0) && Motion.ghost[e] === 0) { const k = wade(g, world.has(e, Model) ? Model.id[e]! : -1, Transform.x[e]!, Transform.z[e]!); vx *= k; vz *= k; }
     wantX[e] = vx; wantZ[e] = vz;
   }
   for (let i = 0; i < count; i++) {
@@ -117,7 +126,7 @@ function walk(g: Game, dt: number) {
     }
     const len = Math.sqrt(dx * dx + dz * dz);
     Motion.blocked[e] = 0;
-    if (len < 1e-5) { madeX[e] = madeX[e]! * 0.8; madeZ[e] = madeZ[e]! * 0.8; continue; }
+    if (len < 1e-5) { madeX[e] = madeX[e]! * 0.8; madeZ[e] = madeZ[e]! * 0.8; if (g.dungeon.water !== undefined && ground) stand(e, ground[Math.floor(Transform.z[e]!) * W + Math.floor(Transform.x[e]!)] ?? 0, dt); continue; }
     const x0 = Transform.x[e]!, z0 = Transform.z[e]!, hops = Math.ceil(len / HOP);
     let x = x0, z = z0;
     for (let k = 0; k < hops; k++) {
@@ -146,12 +155,13 @@ function walk(g: Game, dt: number) {
     }
     if (ground) {
       // Adds only the change, so that whoever lifts a body off the floor for a leap still can.
-      const h = ground[Math.floor(z) * W + Math.floor(x)] ?? 0;
-      if (h !== height[e]) {
-        const was = height[e]!, now = was + (h - was) * Math.min(1, dt * 14);
-        height[e] = Math.abs(h - now) < 0.004 ? h : now;
-        Transform.y[e] = Transform.y[e]! + height[e]! - was;
-      }
+      stand(e, ground[Math.floor(z) * W + Math.floor(x)] ?? 0, dt);
     }
   }
+}
+function stand(e: number, h: number, dt: number) {
+  if (h === height[e]) return;
+  const was = height[e]!, now = was + (h - was) * Math.min(1, dt * 14);
+  height[e] = Math.abs(h - now) < 0.004 ? h : now;
+  Transform.y[e] = Transform.y[e]! + height[e]! - was;
 }

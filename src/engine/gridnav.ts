@@ -22,7 +22,7 @@ export function gridNav(d: DungeonData): Nav {
     return true;
   };
   return {
-    free, lineClear: line, sight: (a, b, c, e) => line(a, b, c, e, 0.05),
+    free, lineClear: line, sight: (a, b, c, e) => line(a, b, c, e, 0.05), spies: (a, b, c, e) => line(a, b, c, e, 0.05),
     requestPath(slot, _x, _z, x1, z1) { const p = paths[slot]!; p.points[0] = x1; p.points[1] = z1; p.count = 1; p.version++; },
     path: (slot) => paths[slot]!, setGoal(x, z) { gx = x; gz = z; },
     flow(x, z, out) { const dx = gx - x, dz = gz - z, l = Math.sqrt(dx * dx + dz * dz); out[0] = l > 1e-4 ? dx / l : 0; out[1] = l > 1e-4 ? dz / l : 0; return l; },

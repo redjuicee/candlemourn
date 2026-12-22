@@ -195,7 +195,7 @@ function ground(e: number) {
 /** What it knows about you: sight, a clear straight way, how long the walk is. A few times a second. */
 function look(g: Game, e: number) {
   const d = Mind.dist[e]!, x = Transform.x[e]!, z = Transform.z[e]!;
-  Mind.sees[e] = d < PERCEPTION.tooFar && g.nav.sight(x, z, ctx.px, ctx.pz) ? 1 : 0;
+  Mind.sees[e] = d < PERCEPTION.tooFar && g.nav.spies(x, z, ctx.px, ctx.pz) ? 1 : 0;
   Mind.direct[e] = Mind.sees[e] && d < 16 && g.nav.lineClear(x, z, ctx.px, ctx.pz, Math.min(0.5, Motion.radius[e]!) * 0.85) ? 1 : 0;
   Mind.walk[e] = Mind.direct[e] ? d : g.nav.flow(x, z, scratch);
   if (ctx.playerDead) return;
@@ -271,10 +271,10 @@ function notices(g: Game, e: number): boolean {
   const d = Mind.dist[e]!;
   if (d > 22) return false;
   const x = Transform.x[e]!, z = Transform.z[e]!;
-  if (Brain.state[e] === S.Lie) return d < PERCEPTION.lying && g.nav.sight(x, z, ctx.px, ctx.pz);
+  if (Brain.state[e] === S.Lie) return d < PERCEPTION.lying && g.nav.spies(x, z, ctx.px, ctx.pz);
   const s = ENEMIES[Brain.kind[e]!]!, off = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(ctx.px - x, ctx.pz - z)));
   const range = Math.max(2.5, ctx.lantern + s.notice) * lerp(1, s.behind, clamp((off - 1) / 1.4, 0, 1)) * (hasEffect(g.ps, EffectBit.softTread) ? EFFECT.softTread.notice : 1);
-  return d < range && g.nav.sight(x, z, ctx.px, ctx.pz);
+  return d < range && g.nav.spies(x, z, ctx.px, ctx.pz);
 }
 
 /** This one has noticed; the rest of the pack hears of it. */

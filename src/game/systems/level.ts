@@ -6,8 +6,9 @@ import { play } from '../anim.ts';
 import { Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { S } from '../enemies/mind.ts';
 import type { Game, System } from '../game.ts';
-import { Clip, Rarity, Side, SkillId, type Place } from '../ids.ts';
+import { Clip, Rarity, Side, SkillId, roleOf, type Place } from '../ids.ts';
 import { fighters } from '../spatial.ts';
+import { drain } from '../water.ts';
 import { onLevelFloor } from './movement.ts';
 import { dealFinished, related, type FinishedKind } from '../text.ts';
 
@@ -72,6 +73,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       const { level, ps } = g, p = g.player;
       listen(g);
       form(g, dt);
+      drain(g, dt);
       if (p < 0) return;
       if (wantRespawn) { wantRespawn = false; if (ps.dead) respawn(g); }
       // He fell while she was out. It is over, and she is needed: she gets up where she lies.
@@ -253,8 +255,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
   /** Osmer is there from the moment the last stair is in sight, and the door shuts once the player is well inside. */
   function last(g: Game, x: number, z: number) {
     const { level, dungeon: d } = g;
-    if (level.boss === 0 && (level.place === 'ninth' || level.place === 'keeping')) { const e = hooks.spawnOsmer(g, d.boss.x, d.boss.z); if (e >= 0) level.boss = g.world.ref(e); }
-    if (sealed || level.place !== 'keeping' || g.world.deref(level.boss) < 0) return;
+    if (level.boss === 0 && (roleOf(level.place) === 'way' || roleOf(level.place) === 'keep')) { const e = hooks.spawnOsmer(g, d.boss.x, d.boss.z); if (e >= 0) level.boss = g.world.ref(e); }
+    if (sealed || roleOf(level.place) !== 'keep' || g.world.deref(level.boss) < 0) return;
     for (let i = 0; i < d.gates.length; i++) {
       const q = d.gates[i]!;
       if (q.lamps !== -1 || (q.x - x) ** 2 + (q.z - z) ** 2 < LEVEL.seal * LEVEL.seal) continue;

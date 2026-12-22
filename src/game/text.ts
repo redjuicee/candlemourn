@@ -18,7 +18,8 @@ import { TELLER, TELLER_SAYS } from './words/teller.ts';
 // Shared ids
 // ---------------------------------------------------------------------------------------------
 
-export type PlaceId = 'stair' | 'well' | 'pouring' | 'belfry' | 'names' | 'ninth' | 'keeping' | 'house';
+export type PlaceId = 'stair' | 'well' | 'pouring' | 'belfry' | 'names' | 'ninth' | 'keeping' | 'house'
+  | 'landing' | 'towpath' | 'nets' | 'lane' | 'eels' | 'race' | 'wheelhouse';
 export type FinishedKind = 'tallowed' | 'hound' | 'chandler' | 'tollman';
 export type SlotId = 'snuffer' | 'shroud' | 'lantern' | 'ring' | 'hood' | 'gloves' | 'boots' | 'brooch';
 export type RarityId = 'plain' | 'kept' | 'cherished';
@@ -296,6 +297,55 @@ export const INSCRIPTIONS: Readonly<Record<PlaceId, readonly Inscription[]>> = {
     { id: 'house_slate', hand: 'chalk', on: 'wall', lines: ['Owed: one loaf, one loaf, one loaf.', 'Never collected.'] },
     { id: 'house_marks', hand: 'noticed', on: 'wall', lines: ['Pencil marks up the door frame, a year by each.', 'The top one comes to your chin.'] },
     { id: 'house_bearers', hand: 'carved', on: 'wall', lines: ['Bearers may put it down here', 'and have something hot.'] },
+  ],
+  landing: [
+    { id: 'landing_ferry', hand: 'carved', on: 'wall', lines: ['Ferry: ring once and wait.', 'Ringing twice does not make him row.'] },
+    { id: 'landing_fares', hand: 'chalk', on: 'wall', lines: ['One person, a penny. One pig, twopence.', 'Say which.'] },
+    { id: 'landing_sam', hand: 'scratched', on: 'wall', lines: ['Gone to look for the river.', 'Back when it is.'] },
+    { id: 'landing_boots', hand: 'noticed', on: 'wall', lines: ['Boots, set out on a rack to dry.', 'The tide mark is above the rack.'] },
+  ],
+  towpath: [
+    { id: 'towpath_horse', hand: 'carved', on: 'wall', lines: ['Horses have the wall side.', 'They have been told.'] },
+    { id: 'towpath_flood', hand: 'carved', on: 'wall', lines: ['Highest water ever known.', '(the mark is at your knee)'] },
+    { id: 'towpath_marks', hand: 'chalk', on: 'wall', lines: ['Up a hand. Up a hand. Up a hand.', 'Has anybody told Hester?'] },
+    { id: 'towpath_supper', hand: 'noticed', on: 'wall', lines: ['Supper for the bargemen, under a cloth.', 'Two of the plates have floated off.'] },
+    { id: 'towpath_wash', hand: 'chalk', on: 'wall', lines: ['Whoever keeps taking in my washing:', 'thank you. It is still wet.'] },
+  ],
+  nets: [
+    { id: 'nets_lamp', hand: 'carved', on: 'lamp', lines: ['Left burning for the late boats.', 'If it is out, somebody is home.'] },
+    { id: 'nets_mend', hand: 'carved', on: 'wall', lines: ['Mend it the same day.', 'A hole does not get smaller for waiting.'] },
+    { id: 'nets_floats', hand: 'chalk', on: 'wall', lines: ['Glass ones to Peg, she likes the green.', 'Cork ones to anybody.'] },
+    { id: 'nets_long', hand: 'scratched', on: 'wall', lines: ['This one is for the whole river.', 'She says make it finer. A boy is small.'] },
+    { id: 'nets_catch', hand: 'noticed', on: 'wall', lines: ['One cap out of the river, dried and brushed.', 'It is not his. They kept it in case.'] },
+    { id: 'nets_count', hand: 'chalk', on: 'wall', lines: ['Boats out: 9. Boats in: 8.', 'Leave the lamp.'] },
+  ],
+  lane: [
+    { id: 'lane_lamp', hand: 'carved', on: 'lamp', lines: ['Walk on the crown of the road.', 'The rest of it is somebody\'s step.'] },
+    { id: 'lane_sill', hand: 'chalk', on: 'wall', lines: ['Moved upstairs.', 'Moved up to the hill. Key is where it was.'] },
+    { id: 'lane_milk', hand: 'noticed', on: 'wall', lines: ['The milk has been put out on the sill,', 'a little higher than last time.'] },
+    { id: 'lane_school', hand: 'chalk', on: 'wall', lines: ['No school while it is over the bench.', 'Wat Quill is not to swim to it.'] },
+    { id: 'lane_door', hand: 'scratched', on: 'wall', lines: ['We are all right.', 'We are all right.  Is anybody'] },
+    { id: 'lane_chair', hand: 'noticed', on: 'wall', lines: ['Chairs on the table, table on the bed.', 'They left it tidy for the river.'] },
+    { id: 'lane_shop', hand: 'carved', on: 'wall', lines: ['Candles, string, and advice.', 'The advice is by the pound.'] },
+  ],
+  eels: [
+    { id: 'eels_lamp', hand: 'carved', on: 'lamp', lines: ['Lamp for the night catch.', 'They come up to look at it. Do not wave.'] },
+    { id: 'eels_lids', hand: 'carved', on: 'wall', lines: ['Lids on.', 'They can count, and they can climb.'] },
+    { id: 'eels_fed', hand: 'chalk', on: 'wall', lines: ['Fed Monday. Fed Monday. Fed Monday.', 'What day is it?'] },
+    { id: 'eels_hatch', hand: 'chalk', on: 'wall', lines: ['Stand off the hatch', 'when somebody shouts, or when nobody does.'] },
+    { id: 'eels_big', hand: 'noticed', on: 'wall', lines: ['One tank has a name on it: Alderman.', 'He was only ever going to be looked at.'] },
+    { id: 'eels_wind', hand: 'scratched', on: 'wall', lines: ['It turns easy when it is empty.', 'It has not turned easy since.'] },
+  ],
+  race: [
+    { id: 'race_rule', hand: 'carved', on: 'wall', lines: ['No child on the wall.', 'Not for a ball. Not for a hat.'] },
+    { id: 'race_shut', hand: 'chalk', on: 'wall', lines: ['Shut one. Shut two. Shut all nine.', 'He is not to go any further.'] },
+    { id: 'race_hat', hand: 'noticed', on: 'wall', lines: ['A boy\'s cap on a nail, at a boy\'s height.', 'Dry. Somebody sees to that.'] },
+    { id: 'race_past', hand: 'scratched', on: 'wall', lines: ['Asked her to let us past.', 'She said soon.'] },
+  ],
+  wheelhouse: [
+    { id: 'wheel_flour', hand: 'carved', on: 'wall', lines: ['Fair weight, and a handful over', 'for the walk home.'] },
+    { id: 'wheel_face', hand: 'scratched', on: 'wall', lines: ['Brown eyes. Grey eyes.', 'They were eyes like his.'] },
+    { id: 'wheel_height', hand: 'noticed', on: 'wall', lines: ['Notches on the door post, up to nine years old.', 'A tenth, cut every year since, by guess.'] },
   ],
 };
 
@@ -1079,6 +1129,13 @@ export const PLACES: Readonly<Record<PlaceId, PlaceText>> = {
   ninth: { title: 'The Ninth Stair', under: 'eight steps' },
   keeping: { title: 'The Keeping', under: 'somebody is sitting up' },
   house: { title: 'The Late House', under: 'open late, for the late' },
+  landing: { title: 'The Landing', under: 'mind the last step, it is the river' },
+  towpath: { title: 'The Towpath', under: 'where everything was carried round the mill' },
+  nets: { title: 'The Net Loft', under: 'hung up to dry, eleven years ago' },
+  lane: { title: 'The Drowned Lane', under: 'eleven doors, and water at every one' },
+  eels: { title: 'The Eel House', under: 'they still want feeding' },
+  race: { title: 'The Race', under: 'after a hat' },
+  wheelhouse: { title: 'The Wheelhouse', under: 'nothing goes past her' },
 };
 
 /** Fades through over the first seconds, one line at a time. The player can already walk. */
