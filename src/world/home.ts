@@ -28,7 +28,7 @@ const THINGS: readonly Thing[] = [
   // Tobit, with his back to the other wall.
   { p: 'shelf_things', x: 0.24, z: 7, rot: 90 }, { p: 'counter', x: 2.25, z: 7, rot: 90 }, { p: 'candles_a', x: 2.2, z: 7.7, y: 0.94, scale: 0.6 },
   // Maud, where the wax can drip.
-  { p: 'dipping_pot', x: 9.8, z: 5.6, rot: 45 }, { p: 'stool', x: 11.2, z: 8.6, rot: -30 }, { p: 'candles_c', x: 10.9, z: 9.3, scale: 0.9 },
+  { p: 'dipping_pot', x: 9.7, z: 5.9 }, { p: 'stool', x: 11.2, z: 8.6, rot: -30 }, { p: 'candles_c', x: 10.9, z: 9.3, scale: 0.9 },
   // Supper.
   { p: 'table_laid', x: 6.2, z: 6.7 }, { p: 'bench', x: 6.2, z: 5.75 }, { p: 'bench', x: 6.2, z: 7.65, rot: 180 },
   // By the door, and in the last corner.
@@ -43,7 +43,7 @@ const PEOPLE: readonly (readonly [number, number, number, number, number])[] = [
   [2.2, 1.9, 55, 3.75, 3.1],
   [8.3, 1.35, 0, 8.3, 3.4],
   [1.3, 7, 90, 3.35, 7],
-  [8.95, 6.4, 60, 10.75, 6.9],
+  [8.72, 5.98, 90, 10.0, 7.4],
 ];
 const WINDOWS_N = [7], WINDOWS_W = [5, 9];
 
@@ -84,7 +84,7 @@ export function layHouse(b: Builder): Omit<HomeSpec, 'doors'> {
   light(7.6, 2.0, 2.1, 'flame', 'torch', 5.5, 1.7);
   light(1.9, 2.0, 7.9, 'flame', 'torch', 5.5, 1.7);
   light(6.2, 2.0, 6.7, 'flame', 'torch', 6, 1.5);
-  light(10.1, 1.35, 6.0, 'wax', 'vat', 7, 2.2);
+  light(9.8, 1.35, 6.5, 'wax', 'vat', 7, 2.2);
   light(DOOR.x, 2.2, 1.3, 'flame', 'candle', 5, 2);
   // Night and rain, no further than the sill.
   for (const x of WINDOWS_N) light(x, 1.9, 0.55, 'night', 'cold', 2.6, 4);
