@@ -34,6 +34,8 @@ const M = {
   slamAt: 0, run: 0, against: false,
   /** Nine Tailors: strokes made, the Flame that went in, and whether the ring that is out bursts what it meets. */
   strokes: 0, flame: 0, last: false,
+  /** How many have burst in the ring that is out. */
+  bursts: 0,
   /** Where he was a step ago in a Backstroke. */
   stepX: 0, stepZ: 0, stepping: false,
   /** The blow that lands a second time (Late Guest). */
@@ -140,7 +142,7 @@ function land(g: Game, act: number) {
       const n = collectCircle(g, Side.Mourner, x, z, PEAL.radius);
       let all = 0;
       for (let i = 0; i < n; i++) all += humsOn(g, hits[i]!);
-      M.last = false;
+      M.last = false; M.bursts = 0;
       addWave(g, SkillId.Peal, e, x, z, PEAL.radius, PEAL.waveSpeed, PEAL.damage * Fighter.power[e]! * fireMul(g), PEAL.push, 0, 0);
       if (all > 0) { const k = Math.min(1, all / 18); hitStop(g, HITSTOP.light + (HITSTOP.heavy - HITSTOP.light) * k); shake(g, 0.14 + 0.42 * k, 0.18 + 0.2 * k); }
       return; // The ring announces itself.
@@ -189,7 +191,7 @@ function burst(g: Game, t: number) {
   const n = humsOn(g, t), e = g.player;
   if (n === 0) return;
   const x = Transform.x[t]!, z = Transform.z[t]!, dx = x - Transform.x[e]!, dz = z - Transform.z[e]!, d = Math.sqrt(dx * dx + dz * dz) || 1;
-  const amount = PEAL.perHum * n * Fighter.power[e]! * fireMul(g);
+  const amount = PEAL.perHum * n * Fighter.power[e]! * fireMul(g) * (M.bursts++ < PEAL.full ? 1 : PEAL.rest);
   if (!g.world.has(t, Corpse)) strike(g, e, t, amount, n > 1 ? HitFlag.Heavy : 0, dx / d, dz / d, PEAL.pushPerHum * n);
   // Whoever is finished by it still hums, for Mossy Tarn's Ear Flaps; `death` takes it off.
   if (!g.world.has(t, Corpse)) hum[t] = 0;
@@ -401,7 +403,7 @@ function ringNine(g: Game, dt: number): boolean {
     P.fired = true; P.gutterUntil = g.time + nineTotal + LANTERN.gutter;
   }
   const k = M.strokes / (N.tolls - 1), last = M.strokes === N.tolls - 1;
-  M.strokes++; M.last = last;
+  M.strokes++; M.last = last; M.bursts = 0;
   if (!nineIsOne()) playFor(e, ModelId.Ringer, last ? Clip.dawnfall : M.strokes % 2 ? Clip.reap1 : Clip.reap2, last ? N.after + 0.2 : N.every, 0.05);
   addWave(g, SkillId.NineTailors, e, Transform.x[e]!, Transform.z[e]!, N.from + (N.to - N.from) * k, N.waveSpeed, M.flame * N.damagePerFlame * Fighter.power[e]! * fireMul(g), last ? N.lastPush : N.push, 0, last ? HitFlag.Heavy : 0);
   if (last) { hitStop(g, HITSTOP.heavy); shake(g, 0.6, 0.45); } else shake(g, 0.1 + 0.12 * k, 0.14);
