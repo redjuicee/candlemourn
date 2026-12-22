@@ -46,7 +46,6 @@ export function summarise(all: RunResult[]): string {
   row('Where they die', (r) => topOf(count(r.flatMap((q) => q.deaths.map((d) => d.place)))));
   row('What kills them', (r) => topOf(count(r.flatMap((q) => q.deaths.map((d) => d.by)))));
   row('Damage taken from', (r) => topOf(add(r.map((q) => q.takenBy))));
-  row('Damage taken a second', (r) => mean(r.map((q) => Object.values(q.takenBy).reduce((s, v) => s + v, 0) / q.seconds)).toFixed(2));
   row('Worst second, share of health', (r) => share(pct(r.map((q) => q.worstSecond), 0.5)));
   row('Big hits with no warning', (r) => `${r.reduce((s, q) => s + q.unannounced, 0)} of ${r.reduce((s, q) => s + q.bigHits, 0)}`, '0');
   row('Flame, average', (r) => share(mean(r.map((q) => q.flame.mean))));

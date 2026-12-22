@@ -12,8 +12,8 @@ export type Ending = 'finished' | 'no way forward' | 'no progress' | 'too long' 
 
 export interface RunResult {
   seed: number; profile: string; ending: Ending; why: string;
-  /** Simulation seconds to the end of Osmer (or to where the run stopped). */
-  seconds: number;
+  /** Simulation seconds until Osmer has lost (or to where the run stopped), and of the ending after that. */
+  seconds: number; epilogue: number;
   time: Record<Place, number>;
   /** Seconds with an awake enemy within 10 m, by place. */
   fight: Record<Place, number>;
@@ -28,16 +28,20 @@ export interface RunResult {
   lanternMean: number;
   taken: Record<string, number>; takenBy: Record<string, number>; dealt: number;
   chrismUsed: number; chrismLeft: number;
-  drops: [number, number, number]; picked: [number, number, number]; equipped: number; upgrades: number;
+  drops: [number, number, number]; picked: [number, number, number]; equipped: number; upgrades: number; /** Things put down again because the bag was full. */ thrown: number;
   kills: number; killsBy: Record<string, number>;
   /** Most of the dead on the screen at once, awake or not, and where. */
   crowd: number; crowdPlace: Place;
+  /** The halls in the order their lamps were lit. */
+  halls: Place[];
   /** Most damage taken in any one second, as a share of full health. */
   worstSecond: number;
   /** Hits of at least a tenth of full health that no shape on the floor announced half a second ahead. */
   unannounced: number; bigHits: number;
   /** Times the player walked against something for 1.6 s, and where. */
   stuck: number; stuckAt: string[];
+  /** Clicks on a reachable place that found no way there. */
+  noAnswer: number;
   metres: number;
   /** The Mourner died after Osmer had already lost: the ending should make that impossible. */
   diedAfterWinning: boolean;
@@ -61,19 +65,18 @@ export class Recorder {
   private readonly recent: { at: number; v: number }[] = [];
   private readonly shapes: { by: number; from: number; due: number }[] = [];
   private lastBy = 'unknown';
-  /** Everything that has ever lain on the floor: putting something down again is not a drop. */
-  private readonly things = new WeakSet<object>();
+  private readonly found = new Set<unknown>();
 
   constructor(g: Game, bot: Bot, seed: number) {
     this.g = g; this.bot = bot; this.ev = g.events.reader(); this.place = g.level.place; this.chrism = g.ps.chrism;
     const dead = MODEL_FILES.slice(1);
     this.r = {
-      seed, profile: bot.p.name, ending: 'too long', why: '', seconds: 0, time: zeros(PLACES), fight: zeros(PLACES), deaths: [],
+      seed, profile: bot.p.name, ending: 'too long', why: '', seconds: 0, epilogue: 0, time: zeros(PLACES), fight: zeros(PLACES), deaths: [],
       boss: { seconds: 0, tries: 0, phases: [0, 0, 0], levelAtStart: 0, chrismAtStart: 0, lowestHp: 1 },
       casts: zeros(SKILLS), denied: zeros(SKILLS), unlockedAt: Object.fromEntries(SKILLS.map((s) => [s, -1])), levelUps: [], endLevel: 1,
       flame: { mean: 0, fightMean: 0, under25: 0, under10: 0, full: 0, bins: new Array(10).fill(0) }, lanternMean: 0,
-      taken: {}, takenBy: zeros(dead), dealt: 0, chrismUsed: 0, chrismLeft: 0, drops: [0, 0, 0], picked: [0, 0, 0], equipped: 0, upgrades: 0,
-      kills: 0, killsBy: zeros(dead), crowd: 0, crowdPlace: 'stair', worstSecond: 0, unannounced: 0, bigHits: 0, stuck: 0, stuckAt: [], metres: 0, diedAfterWinning: false,
+      taken: {}, takenBy: zeros(dead), dealt: 0, chrismUsed: 0, chrismLeft: 0, drops: [0, 0, 0], picked: [0, 0, 0], equipped: 0, upgrades: 0, thrown: 0,
+      kills: 0, killsBy: zeros(dead), crowd: 0, crowdPlace: 'stair', halls: [], worstSecond: 0, unannounced: 0, bigHits: 0, stuck: 0, stuckAt: [], noAnswer: 0, metres: 0, diedAfterWinning: false,
     };
   }
 
@@ -81,8 +84,10 @@ export class Recorder {
   step(dt: number): Ending | null {
     const { g, r, ev } = this, me = g.player, { ps } = g;
     while (ev.next()) this.event(ev.i);
-    r.seconds += dt;
-    this.place = g.level.place; r.time[this.place] += dt;
+    // The clock stops when Osmer has lost: the ending is a scene, and how long it takes is up to the player.
+    const over = g.level.state === 'naming' || g.level.state === 'ended';
+    if (over) r.epilogue += dt; else { r.seconds += dt; r.time[g.level.place] += dt; }
+    this.place = g.level.place;
     if (me >= 0) {
       const x = Transform.x[me]!, z = Transform.z[me]!;
       if (!ps.dead && g.tick > 5) { const d = Math.hypot(x - this.lastX, z - this.lastZ); if (d < 3) r.metres += d; }
@@ -102,7 +107,7 @@ export class Recorder {
     if (this.bot.toGoal < this.best - 0.5) { this.best = this.bot.toGoal; this.progress(); }
     if (this.bot.stuckCount > this.lastStuck) { this.lastStuck = this.bot.stuckCount; r.stuck++; if (r.stuckAt.length < 12 && me >= 0) r.stuckAt.push(`${this.place} ${Transform.x[me]!.toFixed(1)},${Transform.z[me]!.toFixed(1)} ${this.bot.doing}`); }
     if (g.level.state === 'ended') return this.end('finished', '');
-    if (g.level.state === 'naming' && r.seconds - this.lastProgress > 40) return this.end('no progress', 'the ending never finished');
+    if (r.epilogue > 40) return this.end('no progress', 'the ending never finished');
     if (this.bot.noRoute && r.seconds - this.lastProgress > 20) return this.end('no way forward', this.bot.noRoute);
     if (r.seconds - this.lastProgress > 120) return this.end('no progress', `${this.bot.doing} in ${this.place} at ${this.lastX.toFixed(1)}, ${this.lastZ.toFixed(1)}`);
     if (r.seconds > 2400) return this.end('too long', this.bot.doing);
@@ -110,7 +115,7 @@ export class Recorder {
   }
   end(e: Ending, why: string) {
     const { r, g } = this, n = Math.max(1, this.flameN);
-    r.ending = e; r.why = why; r.endLevel = g.ps.level; r.chrismLeft = g.ps.chrism;
+    r.ending = e; r.why = why; r.endLevel = g.ps.level; r.chrismLeft = g.ps.chrism; r.noAnswer = this.bot.noAnswer;
     r.flame.mean /= n; r.flame.under25 /= n; r.flame.under10 /= n; r.flame.full /= n; r.lanternMean /= n; r.flame.fightMean /= Math.max(1, this.fightN);
     r.flame.bins = r.flame.bins.map((b) => b / n);
     r.equipped = g.ps.equipped.filter(Boolean).length;
@@ -175,9 +180,16 @@ export class Recorder {
       case Ev.Cast: if (a === me && c >= SkillId.Reap && c <= SkillId.Chrism) r.casts[SKILLS[c - 1]!]!++; break;
       case Ev.Denied: if (c >= SkillId.Reap && c <= SkillId.Chrism) r.denied[SKILLS[c - 1]!]!++; break;
       case Ev.LevelUp: r.levelUps.push(r.seconds); break;
-      case Ev.LootDrop: { const it = g.ps.floorItems[Loot.item[a]!]; if (it && !this.things.has(it)) { this.things.add(it); r.drops[c as 0 | 1 | 2]!++; } break; }
+      case Ev.LootDrop: {
+        // Something thrown out of a full bag is not a new find.
+        const item = g.ps.floorItems[Loot.item[a]!];
+        if (item) { if (this.found.has(item)) { r.thrown++; break; } this.found.add(item); }
+        if (c < 3) r.drops[c]!++;
+        break;
+      }
       case Ev.LootPickup: if (c < 3) r.picked[c]!++; this.progress(); break;
-      case Ev.BrazierLit: case Ev.GateOpen: case Ev.ChestOpen: this.progress(); this.best = Infinity; break;
+      case Ev.BrazierLit: if (c < 3) r.halls.push(g.level.lamps[c]!.place); this.progress(); this.best = Infinity; break;
+      case Ev.GateOpen: case Ev.ChestOpen: this.progress(); this.best = Infinity; break;
       case Ev.BossSpawn:
         r.boss.tries++; this.bossAt = r.seconds; this.bossHp = Infinity; this.phase = 0; r.boss.phases = [0, 0, 0];
         r.boss.levelAtStart = g.ps.level; r.boss.chrismAtStart = g.ps.chrism; this.progress(); break;

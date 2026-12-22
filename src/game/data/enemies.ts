@@ -88,7 +88,7 @@ export const ENEMIES: readonly EnemySpec[] = [
 ];
 
 /** Per level above the first: health grows faster than damage, so later fights are longer, not unfair. */
-export const SCALING = { hp: 0.25, damage: 0.1, xp: 0.15, poise: 0.12 };
+export const SCALING = { hp: 0.45, damage: 0.1, xp: 0.15, poise: 0.12 };
 export const hpAt = (model: number, level: number) => ENEMIES[model]!.hp * (1 + SCALING.hp * (level - 1));
 export const powerAt = (level: number) => 1 + SCALING.damage * (level - 1);
 export const xpAt = (model: number, level: number) => Math.round((model === ModelId.Osmer ? OSMER_STATS.xp : ENEMIES[model]!.xp) * (1 + SCALING.xp * (level - 1)));
@@ -171,7 +171,7 @@ export const CORPSE = { dissolve: 1.4, flameOut: 0.35, /** Bosses' helpers and b
 
 /** Osmer, for a level 5 Mourner with about 190 health who does about 50 damage a second when free to hit. */
 export const OSMER_STATS = {
-  hp: 3400, armor: 0.1, radius: 1.05, mass: 60, xp: 0, level: 5,
+  hp: 4300, armor: 0.1, radius: 1.05, mass: 60, xp: 0, level: 5,
   /** Metres per second and radians per second, and the same for the last phase. */
   walk: 1.5, haste: 2.7, walkClip: 1.2, turn: 2, hasteTurn: 3.2,
   /** Wakes when you are this near, and takes this long to turn round. Keeps within `leash` of the middle of the lamps. */

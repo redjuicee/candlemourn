@@ -89,3 +89,5 @@ export function reviewed(name) {
  */
 export const accept = (list, f) => list.some((r) => r.file === f.file && (r.fn ? r.fn === f.fn : r.code === f.code) && r.why);
 export const show = (f) => `${f.file}:${f.line}  ${f.what}: ${f.code}${f.via ? `\n      reached by ${f.via}` : ''}`;
+/** Test rooms and listening pages that never ship with the game. */
+export const DEV = /\/dev\/|sandbox|listen\.ts$|bake\.worker/;

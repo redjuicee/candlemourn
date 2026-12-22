@@ -1,42 +1,41 @@
-/** Builds a simulation to play in: the real game, or with `pretend` a small stand-in that only tests the test player. */
-import { readFileSync } from 'node:fs';
-import { clipLength } from '../../src/game/anim.ts';
-import type { Game } from '../../src/game/game.ts';
-import { CLIPS, MODEL_FILES } from '../../src/game/ids.ts';
+/** Builds a simulation to play in: the real game, or the pretend one that tests the test player itself. */
+import type { DungeonData, Nav } from '../../src/world/types.ts';
+import type { Game, System } from '../../src/game/game.ts';
 import { Simulation } from '../../src/game/run.ts';
 import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
-import type { DungeonData } from '../../src/world/types.ts';
 import { gridNav } from './field.ts';
 import { standinDungeon, standinSystems } from './standin.ts';
 
-const PARTS = ['player', 'enemies', 'boss', 'combat', 'status', 'movement', 'loot', 'level', 'corpses', 'dungeon', 'paths'];
+export interface Rig { pretend: boolean; dungeon(seed: number): DungeonData; nav(d: DungeonData): Nav; make(seed: number, level?: DungeonData): Simulation }
 
-export interface Rig { /** Parts that are the real game's, and parts that are pretend. */ real: string[]; standin: string[]; dungeon(seed: number): DungeonData; make(seed: number, level?: DungeonData): Simulation }
-
-/** Clip lengths as the browser reads them from the models, because the way the dead walk depends on them. */
-function readClips() {
-  interface Gltf { animations?: { name: string; samplers: { input: number }[] }[]; accessors: { max?: number[] }[] }
-  MODEL_FILES.forEach((file, m) => {
-    const b = readFileSync(new URL(`../../public/assets/char/${file}.glb`, import.meta.url)), json = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))) as Gltf;
-    const len = (name: string) => { const a = json.animations?.find((q) => q.name === name); return a ? Math.max(...a.samplers.map((q) => json.accessors[q.input]!.max?.[0] ?? 0)) : 0; };
-    CLIPS.forEach((name, c) => { clipLength[m]![c] = len(name) || len('idle') || 1; });
-  });
+/**
+ * Tries other numbers without touching anybody's files: `skills.PLAYER.hp=140`, `enemies.ENEMIES.1.hp=30`. The first word is a file
+ * in src/game/data. Numbers that other tables copy when they load (SHOTS, PATCHES, the contact and total times) can't be tried this way.
+ */
+export async function trySettings(settings: readonly string[]) {
+  for (const s of settings) {
+    const [path, value] = s.split('=') as [string, string], keys = path.split('.'), file = keys.shift()!, last = keys.pop()!;
+    let at = (await import(`../../src/game/data/${file}.ts`)) as Record<string, unknown>;
+    for (const k of keys) at = at[k] as Record<string, unknown>;
+    if (typeof at?.[last] !== 'number' || !Number.isFinite(+value)) throw new Error(`no number at ${path}`);
+    at[last] = +value;
+  }
 }
 
-export async function loadRig(pretend = false): Promise<Rig> {
-  if (!pretend) readClips();
+export function loadRig(pretend = false): Rig {
+  const dungeon = pretend ? standinDungeon : generate, nav = pretend ? gridNav : createLocalNav;
   let last: Game | null = null;
   return {
-    real: pretend ? [] : PARTS, standin: pretend ? PARTS : [], dungeon: pretend ? standinDungeon : generate,
+    pretend, dungeon, nav,
     make(seed, level) {
       // Component arrays are shared by every game in the process, so the last one has to be cleared away first.
       last?.world.reset();
-      const d = level ?? (pretend ? standinDungeon : generate)(seed), g = newGame(d, (pretend ? gridNav : createLocalNav)(d), seed);
+      const d = level ?? dungeon(seed), g = newGame(d, nav(d), seed), list: System[] = pretend ? Object.values(standinSystems()) : systems;
       last = g;
-      const sim = new Simulation(g, pretend ? Object.values(standinSystems()) : systems);
+      const sim = new Simulation(g, list);
       sim.init();
       return sim;
     },
