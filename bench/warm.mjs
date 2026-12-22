@@ -3,6 +3,7 @@
 // level, a death, the house and everybody in it, every page of the interface, the boss and the ending,
 // then the start of a later night in a page of its own, and lists every pipeline, texture, target and buffer made on the way.
 //   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later|ringer|sexton|teller|bidder]
+// --area weir|field plays that place instead: its dead, everything its effects can do, its lamps and gates, who keeps its candle in all three parts, and the end.
 import { launch, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, has = (k) => a.includes(`--${k}`);
 const SPY = () => {
@@ -25,12 +26,12 @@ const SPY = () => {
 };
 const site = await serve(opt('dist', 'dist')), browser = await launch(has('webgl')), t0 = Date.now();
 let bad = false;
-for (const part of ['first', 'later', 'ringer', 'sexton', 'teller', 'bidder']) {
+for (const part of opt('area') ? ['area'] : ['first', 'later', 'ringer', 'sexton', 'teller', 'bidder']) {
 if (opt('part') && opt('part') !== part) continue;
 const page = await browser.newPage({ viewport: { width: 128, height: 72 } }), errors = [];
 page.on('pageerror', (e) => errors.push(String(e.stack ?? e))); page.on('console', (m) => { if (process.env.SAY && m.text().startsWith('scene')) console.log(((Date.now() - t0) / 1000).toFixed(0), m.text()); if (m.type() === 'error') errors.push(m.text().slice(0, 400)); });
 await page.addInitScript(SPY);
-await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3' : part === 'first' ? '' : `&class=${part}`}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
+await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3' : part === 'first' ? '' : part === 'area' ? `&area=${opt('area')}` : `&class=${part}`}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
 await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, { timeout: 240000, polling: 200 });
 await page.waitForTimeout(1500);
 const played = await page.evaluate(async ([every, part]) => {
@@ -69,6 +70,25 @@ const played = await page.evaluate(async ([every, part]) => {
     await run('they are finished', 3, true);
     for (const c of [1, 14]) { g.run.notice = { area: 0, condition: c, pay: 0, slot: 0, pennies: 0 }; await run(`condition ${c}`, 1.5, false); } g.run.notice = null;
   };
+  if (part === 'area') {
+    const E = g.events, dead = g.run.area === 1 ? [21, 22, 23] : [25, 26, 27], Fi = C.Fighter, Mo = C.Model;
+    const some = () => { const p = near(); for (const id of dead) for (let k = 0; k < 2; k++) { const e = cm.spawnEnemy(g, id, p.x + 2 + k, p.z + 1.5 - k * 2, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } };
+    g.ps.godMode = true; await run('the first room', 1.5, false);
+    for (const l of g.dungeon.lamps) { go(l, 1.1); some(); await run('lamp', 4, false); await run('its room', 5, true); }
+    // Whatever the fight did not happen to show: every event the effects of a place answer to, one after another.
+    await run('all that shows', 5, false, (i) => {
+      const p = near(), n = i / 6; if (i % 6) return;
+      const e = E.emit([39, 40, 41, 42, 43, 13, 49, 48, 45, 50][n % 10], g.player, -1, [n % 6, n % 3, n % 2, n % 2, n % 3, 0, (n * 7) % 30, 2, 0, 3][n % 10], p.x + 0.5, n % 10 === 3 ? 1.7 : 0, p.z, 2); E.w[e] = 1; E.dx[e] = 1;
+      if (n % 5 === 0) for (const s of [25, 26, 29, 30, 31, 9, 10, 11, 12, 13, 14, 15]) { const t = E.emit(5, g.player, s, 2, p.x, 1.2, p.z, 3); E.dx[t] = 1; E.w[t] = 0.1; const h = E.emit(4, g.player, 2, s, p.x, 0, p.z, 3); E.dx[h] = 1; }
+    });
+    const gate = g.dungeon.gates[0]; if (gate) { go(gate, 2.5); await run('the last gate', 3, false); }
+    const A = g.dungeon.arenaLamps, mid = g.dungeon.boss ?? { x: A[0].x, z: A[0].z };
+    go(mid, 3); await run('who keeps the candle', 14, false);
+    const boss = () => { const q = g.world.query(Fi, Mo); for (let i = 0; i < q.count; i++) if ([6, 24, 28].includes(Mo.id[q.ids[i]])) return q.ids[i]; return -1; }, met = boss() >= 0;
+    for (const share of [0.6, 0.3]) { const e = boss(); if (e >= 0) H.hp[e] = H.max[e] * share; await run(`below ${share}`, 16, false); }
+    { const e = boss(); if (e >= 0) H.hp[e] = 1; } await run('the end of it', 12, true); g.commands.finishCandle(); await run('the ending', 8, false);
+    return { loading, seen, draws: Math.round(n / every), facts: { died: true, visited: true, met, area: g.run.area, lamps: g.level.lampsLit, state: g.level.state, steps: g.tick } };
+  }
   // The other four: only what is theirs. Two rounds of every skill among all kinds of the dead, a fall in the middle of it, and up again.
   if (part !== 'first' && part !== 'later') {
     await run('the stair', 1, false);
@@ -131,11 +151,11 @@ await page.close();
 if (played.error) { console.error(played.error, errors.slice(0, 5)); bad = true; continue; }
 const late = made.slice(played.loading), by = (list) => { const m = new Map(); for (const x of list) { const k = `${x.at} | ${x.kind} | ${x.what}`; m.set(k, (m.get(k) ?? 0) + 1); } return [...m]; };
 const count = (l, k) => l.filter((x) => x.kind === k).length;
-console.log(`${part === 'later' ? 'A later night' : part === 'first' ? 'The first night' : part}. While loading: ${count(made.slice(0, played.loading), 'pipeline')} pipelines, ${count(made.slice(0, played.loading), 'texture')} textures, ${count(made.slice(0, played.loading), 'buffer')} buffers`);
+console.log(`${part === 'later' ? 'A later night' : part === 'first' ? 'The first night' : part === 'area' ? `The ${opt('area')}` : part}. While loading: ${count(made.slice(0, played.loading), 'pipeline')} pipelines, ${count(made.slice(0, played.loading), 'texture')} textures, ${count(made.slice(0, played.loading), 'buffer')} buffers`);
 console.log(`afterwards, over ${played.facts.steps} steps and about ${played.draws} drawn frames: ${count(late, 'pipeline')} pipelines, ${count(late, 'shader')} shaders, ${count(late, 'texture')} textures, ${count(late, 'target')} targets, ${count(late, 'buffer')} buffers`, JSON.stringify(played.facts));
 for (const [k, n] of by(late).slice(0, 40)) console.log(`  ${String(n).padStart(4)}  ${k}`);
 for (const e of [...new Set(errors)].slice(0, 5)) console.log('error:', e);
-const facts = played.facts, wrong = late.some((x) => x.kind !== 'buffer') || errors.length > 0 || !facts.visited || (part === 'later' ? !facts.inside : !facts.died || (part === 'first' && (!facts.met || facts.state !== 'ended')));
+const facts = played.facts, wrong = late.some((x) => x.kind !== 'buffer') || errors.length > 0 || !facts.visited || (part === 'later' ? !facts.inside : !facts.died || ((part === 'first' || part === 'area') && (!facts.met || facts.state !== 'ended')));
 bad ||= wrong; console.log(wrong ? 'FAILED' : 'nothing is compiled or created after loading');
 }
 await browser.close(); site.close();

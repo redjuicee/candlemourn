@@ -33,8 +33,9 @@ export class Wave {
       const gap: N = ramp(how.w, how.w.add(0.85), abs(s.sub(how.z))), edge: N = ramp(ends.x, ends.x.add(1), s).mul(ramp(ends.y, ends.y.sub(1), s));
       const k: N = gap.mul(edge).mul(how.y).toVar(), high: N = k.mul(bump.add(1.3)).toVar();
       const back: N = saturate(q.div(0.6)).toVar(), lip: N = saturate(q.sub(0.6).div(0.4)).toVar();
-      const y: N = back.mul(back).mul(float(3).sub(back.mul(2))).mul(high).sub(lip.mul(lip).mul(high).mul(1.08));
-      const w: N = back.oneMinus().mul(-2.1).add(sin(lip.mul(3.1416)).mul(0.42).mul(k)).add(lip.mul(0.12)).add(bump.mul(0.9)).add(sin(lip.mul(2.2)).mul(-0.1));
+      const chop: N = sin(s.mul(9.3).add(t.mul(7))).mul(sin(s.mul(5.7).sub(t.mul(5)))).mul(0.13).mul(back.mul(back)).mul(back);
+      const y: N = back.mul(back).mul(back.mul(0.72).add(0.28)).add(chop).mul(high).sub(lip.mul(lip).mul(high).mul(1.08));
+      const w: N = back.oneMinus().mul(-3.1).add(sin(lip.mul(3.1416)).mul(0.55).mul(k)).add(lip.mul(0.12)).add(bump.mul(0.9)).add(sin(lip.mul(2.2)).mul(-0.1));
       return vec3(w, y.sub(k.oneMinus().mul(0.14)).sub(0.03), k);
     });
     const at = Fn(([s, q]: N[]): N => { const p: N = shape(s, q).toVar(), w: N = p.x.add(how.x); return vec3(base.x.add(base.w.mul(s)).add(base.y.mul(w)), p.y, base.z.sub(base.y.mul(s)).add(base.w.mul(w))); });
@@ -46,14 +47,15 @@ export class Wave {
       const r: N = texture(noise, vec2(inside.x.mul(0.35), inside.y.mul(0.7).sub(ends.z.mul(0.5)))).toVar(), v: N = n.div(max(sqrt(max(dot(n, n), 1e-10)), 1e-5)).add(vec3(r.x.sub(0.5), 0, r.y.sub(0.5)).mul(0.9)).toVar();
       return transformNormalToView(v.div(max(sqrt(max(dot(v, v), 1e-6)), 1e-3)));
     })();
-    const f1: N = texture(noise, vec2(inside.x.mul(0.21), inside.y.mul(0.55).add(ends.z.mul(0.42)))), f2: N = texture(noise, vec2(inside.x.mul(0.63).add(0.3), inside.y.mul(0.8).add(ends.z.mul(0.75))));
-    // Foam along the crest, down the lip in strings, and in what it drags behind it.
-    const crest: N = ramp(0.40, 0.62, inside.y).mul(ramp(1.02, 0.7, inside.y)), top: N = ramp(0.50, 0.64, inside.y.add(f1.x.sub(0.5).mul(0.34))).mul(ramp(0.98, 0.72, inside.y.add(f2.y.sub(0.5).mul(0.5))));
-    const web: N = ramp(0.60, 0.74, f1.y.mul(0.55).add(f2.x.mul(0.5))).mul(ramp(0, 0.4, inside.y)), foam: N = saturate(top.mul(ramp(0.32, 0.62, f2.x.mul(0.65).add(f1.z.mul(0.4)))).add(web.mul(0.5)).add(ramp(0.92, 1, inside.y).mul(0.5))).toVar();
-    m.colorNode = Fn(() => { Discard(positionWorld.y.lessThan(-0.02).or(alive.lessThan(0.04))); return mix(vec3(0.010, 0.036, 0.030), vec3(0.27, 0.35, 0.33), foam); })();
+    // Its skin is drawn out the way it runs: streaks up its back, strings of foam down its lip.
+    const f1: N = texture(noise, vec2(inside.x.mul(0.34), inside.y.mul(0.22).add(ends.z.mul(0.35)))), f2: N = texture(noise, vec2(inside.x.mul(0.95).add(0.3), inside.y.mul(0.45).add(ends.z.mul(0.6))));
+    const crest: N = ramp(0.40, 0.62, inside.y).mul(ramp(1.02, 0.7, inside.y)), ragged: N = f1.x.sub(0.5).mul(0.30).add(f2.y.sub(0.5).mul(0.22));
+    const top: N = ramp(0.53, 0.60, inside.y.add(ragged)).mul(ramp(0.86, 0.70, inside.y.add(f2.x.sub(0.5).mul(0.6)))), strings: N = ramp(0.60, 0.80, f2.z.mul(0.6).add(f1.y.mul(0.45))).mul(ramp(0.05, 0.45, inside.y)).mul(0.42);
+    const foam: N = saturate(top.mul(f2.x.mul(0.8).add(0.5)).add(strings).add(ramp(0.88, 0.97, inside.y.add(ragged.mul(0.3))).mul(0.8))).toVar();
+    m.colorNode = Fn(() => { Discard(positionWorld.y.lessThan(-0.02).or(alive.lessThan(0.04))); return mix(vec3(0.010, 0.026, 0.024), vec3(0.34, 0.41, 0.40), foam); })();
     m.roughnessNode = mix(float(0.16), float(0.75), foam);
     // The moon comes through it where it is thin.
-    m.emissiveNode = vec3(0.016, 0.075, 0.062).mul(crest.mul(0.9).add(0.12)).add(vec3(0.045, 0.066, 0.062).mul(foam));
+    m.emissiveNode = vec3(0.008, 0.032, 0.029).mul(crest.mul(0.9).add(0.12)).add(vec3(0.05, 0.066, 0.064).mul(foam));
     return m;
   }
 }

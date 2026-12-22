@@ -26,7 +26,7 @@ const milky: Spec = { ...R.paleMote, color: [1.5, 1.3, 1.0], life: 1.1, size: 0.
 const steam: Spec = { ...R.wisp, color: [0.42, 0.38, 0.32], life: 1.1, size: 0.1, end: 0.4, cover: 0.3 };
 const ping: Spec = { ...R.flare, color: [1.7, 1.9, 2.3], life: 0.16 };
 /** A wet sheet cracked in the air, all round. */
-const sheet: Swing = { kind: A.Blade, color: LINEN, gain: 1.1, cover: 0.3, from: 2.6, to: -2.6, r0: 0.45, h0: 1.25, r1: 1, h1: 0.7, sweep: 0.16, linger: 0.22, tail: 1 };
+const sheet: Swing = { kind: A.Blade, color: LINEN, gain: 0.5, cover: 0.2, from: 2.6, to: -2.6, r0: 0.45, h0: 1.25, r1: 1, h1: 0.7, sweep: 0.16, linger: 0.22, tail: 1 };
 /** Two mittens that close on somebody, one from each side. */
 const left: Swing = { kind: A.Blade, color: WOOL, gain: 1.3, cover: 0.35, from: 2.9, to: 0.15, r0: 0.62, h0: 1.05, r1: 1, h1: 1.15, sweep: 0.14, linger: 0.3, tail: 0.8 };
 const right: Swing = { ...left, from: -2.9, to: -0.15 };

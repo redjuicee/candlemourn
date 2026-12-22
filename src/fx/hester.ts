@@ -1,6 +1,7 @@
 /** What the river does under Hester Quill's key, her wheel and her hands. The warnings are drawn like everybody else's; this is what lands. */
 import type { Game } from '../game/game.ts';
 import { Transform } from '../game/components.ts';
+import { waterAt } from '../game/water.ts';
 import { ARC_DEPTH, SkillId, TelegraphShape } from '../game/ids.ts';
 import { A, type Swing } from './arcs.ts';
 import { D } from './decals.ts';
@@ -53,9 +54,9 @@ export function hesterBlow(fx: Fx, g: Game, skill: number, shape: number, e: num
     case SkillId.HesterWave:
       // The wall of water itself is places/weir.ts; this is what it leaves behind.
       run(fx, x, y, z, dx, dz, r, wide * 0.8, 0, 1.7);
-      for (let d = 1.8; d < r; d += 4.6) fx.stamp(D.Ripple, x + dx * d + spread(1), y, z + dz * d + spread(1), 2.4, 0, 1, 0.7, FOAM, 0.4, 0.3, 1.1);
+      for (let d = 1.8; d < r; d += 4.6) if (waterAt(g, x + dx * d, z + dz * d) > 0.15) fx.stamp(D.Ripple, x + dx * d + spread(1), y, z + dz * d + spread(1), 2.4, 0, 1, 0.7, FOAM, 0.4, 0.3, 1.1);
       break;
-    case SkillId.HesterWheel: run(fx, x, y, z, dx, dz, r, wide * 0.8, 0.006, 4.2); for (let d = 5; d < r; d += 7) fx.stamp(D.Ripple, x + dx * d, y, z + dz * d, 3, 0, 1, 0.9, FOAM, 0.6, 0.3, 1.1); break;
+    case SkillId.HesterWheel: run(fx, x, y, z, dx, dz, r, wide * 0.8, 0.006, 4.2); for (let d = 5; d < r; d += 7) if (waterAt(g, x + dx * d, z + dz * d) > 0.15) fx.stamp(D.Ripple, x + dx * d, y, z + dz * d, 3, 0, 1, 0.9, FOAM, 0.6, 0.3, 1.1); break;
     case SkillId.HesterRush: run(fx, x, y, z, dx, dz, r, 0.7, 0.01, 1.8); break;
     case SkillId.HesterHands: fx.smear((left = !left) ? palm : palmBack, x, y, z, yaw, r, who); p.burst(splash, 6, x + dx * r * 0.6, y + 0.15, z + dz * r * 0.6, 0.6, 1.4, 1.6, dx, dz); break;
   }
@@ -65,7 +66,7 @@ export function hesterBlow(fx: Fx, g: Game, skill: number, shape: number, e: num
 export function hesterPhase(fx: Fx, e: number, phase: number) {
   const p = fx.parts, x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!;
   fx.stamp(D.Shock, x, y, z, phase === 2 ? 13 : 9, 0, 1, 0.25, FOAM, 0.8, 0.3, 1.3);
-  for (let i = 0; i < 4; i++) fx.stamp(D.Ripple, x, y, z, 11 - i * 2, 0, 1, 0.9, FOAM, 0.7, 0.35, 2.4, 0.25 + i * 0.5);
+  for (let i = 0; i < 2; i++) fx.stamp(D.Shock, x, y, z, 9 - i * 2.5, 0, 1, 0.3, FOAM, 0.6, 0.3, 1.4, 0.35 + i * 0.4);
   // The last part: she lets the river go, and it runs out past her.
   if (phase >= 3) for (let i = 0; i < 260 * p.share; i++) { const a = rnd() * 6.2832, d = 3 + rnd() * 9, c = Math.cos(a), q = Math.sin(a), late = rnd() * 3.2; p.spawn(i % 5 === 0 ? spray : splash, x + c * d, y + 0.08, z + q * d, -c * 3.4 - q * 2.2, 0.6 + rnd(), -q * 3.4 + c * 2.2, 0.9, late); }
   fx.arcs.play(wall, x, y, z, 0, phase === 2 ? 6 : 4);

@@ -321,8 +321,8 @@ export class Particles {
         a.assign(max(ramp(0.05, -0.02, abs(q.y.sub(wing)).sub(thick)).mul(ramp(1, 0.94, span)), ramp(0, 0.3, body)).mul(vCol.w));
         rgb.assign(base.mul(a));
       }).ElseIf(kind.greaterThan(8.5), () => { // Straw
-        const wide: N = abs(sin(t.mul(23).add(sd.mul(40)))).mul(0.085).add(0.035);
-        a.assign(ramp(wide.add(0.045), wide, abs(q.x.add(q.y.mul(q.y).mul(0.12)))).mul(ramp(1, 0.9, abs(q.y))).mul(vCol.w));
+        const wide: N = abs(sin(t.mul(23).add(sd.mul(40)))).mul(0.03).add(0.03);
+        a.assign(ramp(wide.add(0.04), wide, abs(q.x.add(q.y.mul(q.y).mul(0.05)))).mul(ramp(1, 0.9, abs(q.y))).mul(vCol.w));
         rgb.assign(base.mul(q.y.mul(0.2).add(0.85)).mul(a));
       }).ElseIf(kind.greaterThan(7.5), () => { // Thread
         const y: N = saturate(q.y.mul(0.56).add(0.44)).toVar(), ends: N = ramp(0, 0.05, y).mul(ramp(1, 0.95, y)).toVar();
