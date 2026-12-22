@@ -78,7 +78,7 @@ Seconds are of the clip at its own speed; **bold** is when the blow lands. Dista
 
 ### The Long Field's people
 
-`tools/art/fieldfolk.py` (models `lib/field_people.py`, moves `lib/field_clips.py`, hands that slide along a scythe and a scarecrow that comes apart `lib/field_rig.py`), by the same recipe, but dry: sacking, corduroy, straw. Only the nights in the Field load them, once `FIELD_DEAD` in `src/game/ids.ts` is on. Dark shapes with one light part each, because the ground there is gold: a bent blue back beside a pale full apron; a black cross, one end of it straw and the other a hand; a pair of shoulders under a long bright blade; a straw disc over two bare arms. The faces are drawn to be seen when somebody looks up.
+`tools/art/fieldfolk.py` (models `lib/field_people.py`, moves `lib/field_clips.py`, hands that slide along a scythe and a scarecrow that comes apart `lib/field_rig.py`), by the same recipe, but dry: sacking, corduroy, straw. Only the nights in the Field load them. Dark shapes with one light part each, because the ground there is gold: a bent blue back beside a pale full apron; a black cross, one end of it straw and the other a hand; a pair of shoulders under a long bright blade; a straw disc over two bare arms. The faces are drawn to be seen when somebody looks up.
 
 | id | ModelId | Triangles | Height | Notes |
 | --- | --- | --- | --- | --- |
