@@ -11,6 +11,7 @@ Everything you see and hear in Candlemourn was made for this project. The art co
 | `public/assets/char/mourner.glb` | `tools/art/mourner.py` |
 | `public/assets/char/osmer.glb` | `tools/art/osmer.py` |
 | `public/assets/char/tallowed_a.glb`, `tallowed_b.glb`, `wickhound.glb`, `chandler.glb`, `tollman.glb` | `tools/art/enemies.py` |
+| `public/assets/char/ida.glb`, `bess.glb`, `tobit.glb`, `maud.glb` | `tools/art/people.py` |
 | `public/assets/icons/*` | `tools/art/icons/` |
 | all sound and music | `src/audio/`, synthesised in the browser |
 

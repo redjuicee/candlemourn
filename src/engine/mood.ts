@@ -14,6 +14,8 @@ const HOUSE: Look = { fog: new Color(0.075, 0.05, 0.034), density: 0.013, haze: 
 export const LANTERN_AT_HOME = 0.3;
 /** How far the camera leans from her towards the middle of the house, 0..1. */
 const LEAN = 0.55;
+/** And a little towards the near corner, because the lower edge of the picture belongs to the candle and the skills. */
+const NEARER = 1.1;
 /** Seconds the white-gold takes to clear once she is through. */
 const CLEAR = 0.55;
 
@@ -34,7 +36,7 @@ export class Mood {
     // At home the camera leans towards the middle of the room, so that the fire is in the picture from every corner.
     const r = inside && g.dungeon.home ? g.dungeon.rooms[g.dungeon.home.room]! : null;
     rig.pull = r ? LEAN : 0;
-    if (r) { rig.pullX = r.x + r.w * 0.5; rig.pullZ = r.z + r.d * 0.5; if (came) rig.snap(lerp(Transform.x[g.player]!, rig.pullX, LEAN), lerp(Transform.z[g.player]!, rig.pullZ, LEAN)); }
+    if (r) { rig.pullX = r.x + r.w * 0.5 + NEARER; rig.pullZ = r.z + r.d * 0.5 + NEARER; if (came) rig.snap(lerp(Transform.x[g.player]!, rig.pullX, LEAN), lerp(Transform.z[g.player]!, rig.pullZ, LEAN)); }
     if (passing > 0) this.wash = passing * passing;
     else this.wash = Math.max(0, this.wash - dt / CLEAR);
   }
