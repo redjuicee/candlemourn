@@ -22,8 +22,8 @@ const SPY = () => {
     wrap(P, 'bufferData', 'buffer', ([, d]) => String(typeof d === 'number' ? d : d?.byteLength));
   }
 };
-const site = await serve(opt('dist', 'dist')), browser = await launch(has('webgl')), page = await browser.newPage({ viewport: { width: 320, height: 180 } }), errors = [];
-page.on('pageerror', (e) => errors.push(String(e.stack ?? e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 400)); });
+const site = await serve(opt('dist', 'dist')), browser = await launch(has('webgl')), page = await browser.newPage({ viewport: { width: 128, height: 72 } }), errors = [], t0 = Date.now();
+page.on('pageerror', (e) => errors.push(String(e.stack ?? e))); page.on('console', (m) => { if (process.env.SAY && m.text().startsWith('scene')) console.log(((Date.now() - t0) / 1000).toFixed(0), m.text()); if (m.type() === 'error') errors.push(m.text().slice(0, 400)); });
 await page.addInitScript(SPY);
 await page.goto(`${site.url}?still&ui&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
 await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, { timeout: 240000, polling: 200 });
@@ -31,7 +31,7 @@ await page.waitForTimeout(1500);
 const played = await page.evaluate(async (every) => {
   const cm = window.__cm, { g } = cm, C = window.candlemourn.components, T = C.Transform, H = C.Health, seen = [], loading = window.__made.length;
   let n = 0;
-  const run = async (name, seconds, scripted, each) => { window.__scene = name; seen.push(name); for (let i = 0; i < seconds * 60; i++) { each?.(i); await cm.tick(scripted, i < 2 || n++ % every === 0); } };
+  const run = async (name, seconds, scripted, each) => { window.__scene = name; seen.push(name); console.log(`scene ${name}`); for (let i = 0; i < seconds * 60; i++) { each?.(i); await cm.tick(scripted, i < 2 || n++ % every === 0); } };
   const go = (p, off = 0) => { T.x[g.player] = T.px[g.player] = p.x + off; T.z[g.player] = T.pz[g.player] = p.z + off; };
   const start = { x: g.dungeon.start.x, z: g.dungeon.start.z }, near = () => ({ x: T.x[g.player], z: T.z[g.player] });
   await run('the stair', 2, false);
@@ -39,9 +39,9 @@ const played = await page.evaluate(async (every) => {
   g.ps.godMode = true;
   await run('every enemy, blows of the dead', 6, false);
   await run('every skill', 9, true);
-  await run('drink', 1.5, false, (i) => { if (i === 5) { H.hp[g.player] = 10; g.ps.chrism = 3; g.input.pressed = 1 << 9; } });
+  await run('drink', 1.5, false, (i) => { if (i === 5) { H.hp[g.player] = 10; g.ps.chrism = 3; g.input.pressed = 128; } });
   await run('loot of every kind', 3, false, (i) => { if (i % 20 === 0) { const p = near(); cm.dropLoot(g, p.x + 1, p.z - 1, 5, (i / 20) % 5); } });
-  await run('a new level', 2, false, (i) => { if (i === 2) g.ps.xp = g.ps.xpNext - 1; if (i === 3) { const p = near(), e = cm.spawnEnemy(g, 1, p.x + 1, p.z, 0, -1, 'idle', 1); if (e >= 0) H.hp[e] = 1; } if (i > 3) { g.input.held = 2; g.input.pressed = 2; const p = near(); g.input.aimX = p.x + 1; g.input.aimZ = p.z; } });
+  await run('a new level', 2, false, (i) => { if (i === 2) g.ps.xp = g.ps.xpNext - 1; if (i === 3) { const p = near(), e = cm.spawnEnemy(g, 1, p.x + 1, p.z, 0, -1, 'idle', 1); if (e >= 0) H.hp[e] = 1; } if (i > 3) { g.input.held = 1 | 256; const p = near(); g.input.aimX = p.x + 1; g.input.aimZ = p.z; } });
   for (const r of g.dungeon.chests) { go(r, 0.8); await run('chest', 1, false); }
   for (const l of g.dungeon.lamps) { go(l, 1.1); await run('lamp', 4, false); await run('its room', 4, true); }
   await run('low health', 2, false, () => { H.hp[g.player] = Math.max(1, H.max[g.player] * 0.15); });

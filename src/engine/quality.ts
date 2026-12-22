@@ -38,12 +38,39 @@ export const FRAME_MS = 1000 / 60;
 export const GPU_TARGET_MS = 12.5;
 
 /**
- * Picks a tier from the GPU time of the startup probe (see gpuProbe in renderer.ts), which draws a
- * fixed, fill-heavy workload at 1280x720. Thresholds are first guesses until they are calibrated on
- * real graphics cards; docs/BENCHMARKS.md records each calibration.
+ * Picks a tier from the GPU time of the startup probe (gpuProbe in renderer.ts).
+ *
+ * NOT CALIBRATED ON REAL CARDS YET. This is arithmetic, to be replaced by measurements:
+ * the probe draws 1280x720 pixels with 96 rounds of about 22 simple instructions (a sine or cosine
+ * counts as five), 1.95 billion in all. Divided by what a card can issue (units x clock), at 70% of
+ * its peak, plus about 0.3 ms for handing over the work:
+ *
+ *   RTX 3060 laptop    3840 x 1.5 GHz   0.8 ms   the card the contract names: high
+ *   RTX 2060 laptop    1920 x 1.4       1.3      about half of that, so high at a lower render scale
+ *   GTX 1650            896 x 1.6       2.2      a quarter of it: medium
+ *   Apple M1 (8 core)  1024 x 1.3       2.4      medium
+ *   Iris Xe (96 EU)     768 x 1.3       3.1      low
+ *   UHD 620             192 x 1.0      14        low
+ *
+ * High asks roughly twice the work of medium for a pixel (8 lights with shadows against 6, two shadow
+ * cascades against one, fog at four times the pixels, effects at full size) and may draw 1.8 times as
+ * many. Low has 0.44 times the pixels of medium and no ambient occlusion. So a line at half the
+ * contract's card and one at about a fifth. The probe says nothing about memory speed.
+ *
+ * A wrong guess is not fatal: dynamic resolution covers a factor of four in pixels, and a tier that
+ * fails even then is remembered as too much (see `tooMuch`).
  */
 export function tierFromProbe(ms: number): Tier {
-  if (ms <= 2.2) return 'high';
-  if (ms <= 6) return 'medium';
+  if (ms <= 1.5) return 'high';
+  if (ms <= 2.7) return 'medium';
   return 'low';
 }
+
+const KEY = 'candlemourn.toomuch.1', ORDER: readonly Tier[] = ['low', 'medium', 'high'];
+/** The tier to start with on this card: the probe's choice, or one below whatever this card has failed at before. */
+export function remembered(card: string, tier: Tier): Tier {
+  try { const [name, failed] = (localStorage.getItem(KEY) ?? '').split('|'); if (name === card) return ORDER[Math.min(ORDER.indexOf(tier), Math.max(0, ORDER.indexOf(failed as Tier) - 1))] ?? tier; } catch { /* blocked storage */ }
+  return tier;
+}
+/** Notes that this card could not hold a tier even at its lowest render scale. Counts from the next start. */
+export function tooMuch(card: string, tier: Tier) { try { localStorage.setItem(KEY, `${card}|${tier}`); } catch { /* blocked storage */ } }

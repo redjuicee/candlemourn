@@ -12,7 +12,7 @@ import { loadLevel } from './engine/level.ts';
 import { LightFlag, LightGrid } from './engine/lights.ts';
 import { Overlay, type FrameStats } from './engine/overlay.ts';
 import { Pipeline } from './engine/pipeline.ts';
-import { QUALITY, tierFromProbe, type Tier } from './engine/quality.ts';
+import { QUALITY, remembered, tierFromProbe, tooMuch, type Tier } from './engine/quality.ts';
 import { GpuClock } from './engine/gpuclock.ts';
 import { createRenderer, gpuIdle, gpuProbe, keyLight } from './engine/renderer.ts';
 import { Sky } from './engine/sky.ts';
@@ -55,7 +55,7 @@ async function boot() {
 
   let probe = -1;
   const asked = (plan?.tier ?? url.get('tier') ?? settings.quality) as string;
-  const tier: Tier = asked in QUALITY ? (asked as Tier) : info.software ? 'low' : tierFromProbe((probe = await gpuProbe(renderer)));
+  const chosen = asked in QUALITY, tier: Tier = chosen ? (asked as Tier) : info.software ? 'low' : remembered(info.name, tierFromProbe((probe = await gpuProbe(renderer))));
   const quality = QUALITY[tier];
   lights.setPerCell(quality.lightsPerCell); lights.dynamicBudget = quality.dynamicShadowLights;
 
@@ -165,15 +165,18 @@ async function boot() {
   for (const t of halls.textures) renderer.initTexture(t);
   lights.update(dungeon.start.x, dungeon.start.z, 0);
   rig.frame(view, g, 0, 0, 0);
-  const hidden = scene.children.filter((o) => !o.visible);
-  halls.showAll();
-  for (const o of hidden) o.visible = true;
-  await renderer.compileAsync(scene, camera);
+  // `present` hides whatever is not on screen, so this has to come after it each time.
+  const showAll = () => { halls.showAll(); for (const o of scene.children) o.visible = true; for (const o of fxScene.children) o.visible = true; };
+  showAll();
+  // A pipeline belongs to the format it draws into, so compile for the targets the frame really uses.
+  renderer.setRenderTarget(pipeline.sceneBuf.rt); await renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(pipeline.fxBuf.rt); await renderer.compileAsync(fxScene, camera);
+  renderer.setRenderTarget(null);
   await progress(0.85, 'Trimming the wicks');
-  for (let i = 0; i < 2; i++) { present(0); halls.showAll(); for (const o of hidden) o.visible = true; pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
+  for (let i = 0; i < 2; i++) { present(0); showAll(); pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
   await progress(1, 'Opening the door');
 
-  let answers = 0;
+  let answers = 0, drowning = 0;
   const frame = (now: number) => {
     const ms = last ? now - last : 16.7, began = performance.now();
     last = now;
@@ -187,6 +190,8 @@ async function boot() {
     s.ms = ms; s.cpu = performance.now() - began; s.sim = simmed - began; s.gpu = clock.supported ? clock.last : -1;
     s.calls = r.render.drawCalls; s.triangles = r.render.triangles; s.memory = r.memory.total; s.characters = crowd.visible; s.pieces = halls.visible; s.lights = lights.visible; s.entities = g.world.live;
     drs.update(ms, s.cpu);
+    // Late for ten seconds at the lowest scale, and not because of the main thread: this tier is too much for this card.
+    if (!chosen && tier !== 'low' && drowning >= 0) { if (drs.scale > quality.minScale + 0.01 || ms < 20 || ms > 250 || s.cpu > 12) drowning = Math.max(0, drowning - ms / 2000); else if ((drowning += ms / 1000) > 10) { drowning = -1; tooMuch(info.name, tier); } }
     if (bench.running) { bench.record(s, drs.scale, clock.answers > answers ? clock.last : -1, sim.countEnemies(), g); answers = clock.answers; }
     overlay.frame(s, drs, quality, info, inW, inH);
   };
