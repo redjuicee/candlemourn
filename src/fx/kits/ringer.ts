@@ -21,7 +21,7 @@ import type { KitFx } from './kit.ts';
 /** Sound: paler than any flame, so that a ring is never taken for a warning. */
 const GOLD: Rgb = [1.75, 1.2, 0.5];
 const BRASS: Rgb = [1.7, 0.98, 0.32];
-const VERDIGRIS: Rgb = [0.3, 0.95, 0.7];
+const VERDIGRIS: Rgb = [0.1, 0.85, 0.5];
 /** Reflectances. */
 const PATINA: Rgb = [0.2, 0.42, 0.34], STONE: Rgb = [0.13, 0.125, 0.12];
 
@@ -35,11 +35,11 @@ const sweep: Swing = { kind: A.Blade, color: BRASS, gain: 1.35, cover: 0.14, fro
 const sweepBack: Swing = { ...sweep, from: -1.45, to: 1.45, roll: -0.1 };
 const down: Swing = { ...R.snuffDown, color: BRASS, gain: 1.7, from: 2.7, to: -0.45, sweep: 0.16, linger: 0.26 };
 /** One ring of sound: from the bell to `scale` metres. The radii are what is left when it has grown to all of it. */
-const wave: Swing = { kind: A.Blade, color: GOLD, gain: 1.25, from: 0, to: 7.1, r0: 0.176, h0: 0.95, r1: 0.196, h1: 0.95, sweep: 0.01, linger: 0.42, tail: 50, grow: 4.1 };
+const wave: Swing = { kind: A.Blade, color: GOLD, gain: 1.9, cover: 0.12, from: 0, to: 7.1, r0: 0.166, h0: 0.95, r1: 0.196, h1: 0.95, sweep: 0.01, linger: 0.42, tail: 50, grow: 4.1 };
 const waveLow: Swing = { ...wave, h0: 0.35, h1: 0.28, gain: 0.8, linger: 0.48 };
 const waveHigh: Swing = { ...wave, color: VERDIGRIS, h0: 1.6, h1: 1.65, gain: 0.7, linger: 0.36 };
 /** The hums of one body, let go. */
-const letGo: Swing = { ...wave, gain: 1.5, r0: 0.3, r1: 0.36, h0: 1, h1: 1, linger: 0.26, grow: 2 };
+const letGo: Swing = { ...wave, gain: 1.3, cover: 0, r0: 0.3, r1: 0.36, h0: 1, h1: 1, linger: 0.26, grow: 2 };
 const letGoLow: Swing = { ...letGo, h0: 0.55, h1: 0.5, color: BRASS, linger: 0.3 };
 /** What he pushes before him in a Sally. */
 const bow: Swing = { kind: A.Blade, color: GOLD, gain: 1, cover: 0.1, from: 1.15, to: -1.15, r0: 0.75, h0: 1.1, r1: 1.05, h1: 0.7, sweep: 0.02, linger: 0.2, tail: 30, grow: 0.15 };
@@ -72,7 +72,7 @@ function burst(fx: Fx, g: Game, i: number) {
   p.ring(brassSpark, 5 + 5 * n, x, y + 1, z, 0.3, 3.5 + 2 * k, 1.6); p.burst(greenSpark, 3 * n, x, y + 1, z, 0.2, 2.4, 1.8, b.dx[i]! * 2, b.dz[i]! * 2);
   if (n > 1) fx.solids.chips(PATINA, 0.08, 2 + n, x, y + 1, z, y, b.dx[i]! * 2.5, b.dz[i]! * 2.5, 2.2, 3, 0.07);
   fx.stamp(D.Shock, x, y, z, 1.1 + 0.7 * k, 0, 1, 0.35, GOLD, 0.5 + 0.3 * k, 0.1, 0.34);
-  if (bursts <= 4) fx.lights.flash(x, y + 1.2, z, GOLD, 1.4 + 1.6 * k, 3.6, 0.24);
+  if (bursts <= 4) fx.lights.flash(x, y + 1.2, z, GOLD, 0.8 + 0.9 * k, 3.6, 0.22);
 }
 
 export const ringer: KitFx = {
@@ -126,10 +126,10 @@ export const ringer: KitFx = {
       case SkillId.Peal:
         sound(fx, x, y, z, r, 1);
         fx.arcs.play(wave, x, y, z, rnd() * 6, r * 0.75, 0.07); fx.arcs.play(waveLow, x, y, z, rnd() * 6, r * 0.55, 0.12);
-        fx.stamp(D.Glow, x, y, z, r * 1.1, 0, 1, 0, GOLD, 0.13, 0, 0.4);
-        p.spawn(goldFlare, x, y + 1.6, z, 0, 0, 0, 3); p.spawn(goldFlash, x, y + 1.4, z, 0, 0, 0, 1.6);
+        fx.stamp(D.Glow, x, y, z, r * 1.1, 0, 1, 0, GOLD, 0.07, 0, 0.4);
+        p.spawn(goldFlare, x, y + 1.6, z, 0, 0, 0, 1.7); p.spawn(goldFlash, x, y + 1.4, z, 0, 0, 0, 0.7);
         p.ring(R.dust, 18, x, y + 0.15, z, 0.5, r * 1.6, 0.3, 0.9); p.ring(greenSpark, 26, x, y + 1.2, z, 0.4, r * 1.9, 1.4);
-        fx.lights.flash(x, y + 1.8, z, GOLD, 4.2, r * 1.6, 0.4, true);
+        fx.lights.flash(x, y + 1.8, z, GOLD, 2.8, r * 1.6, 0.36, true);
         break;
       case SkillId.PassingBell:
         if (b.b[i] === 0) { p.ring(R.dust, 12, x, y + 0.15, z, 0.3, 1.8, 0.4); p.burst(greenSpark, 8, x, y + 1, z, 0.2, 1.8, 1.5); fx.stamp(D.Shock, x, y, z, 1.6, 0, 1, 0.3, DUST, 0.5, 0.3, 0.4); break; }
@@ -141,7 +141,7 @@ export const ringer: KitFx = {
         sound(fx, x, y, z, r, 1);
         fx.arcs.play(waveHigh, x, y, z, 1, r * 0.7, 0.05);
         p.ring(R.dust, 24, x, y + 0.2, z, 0.6, r * 2, 0.6, 1.2); p.ring(greenSpark, 34, x, y + 0.9, z, 0.5, r * 2.2, 2.2); p.burst(scale, 14, x, y + 1.1, z, 0.4, 1.6, 0.8);
-        p.spawn(goldFlare, x, y + 1.2, z, 0, 0, 0, 2.6);
+        p.spawn(goldFlare, x, y + 1.2, z, 0, 0, 0, 1.6);
         fx.lights.flash(x, y + 1.5, z, VERDIGRIS, 4, r * 1.9, 0.4, true);
         break;
       case SkillId.Sally: {
@@ -149,7 +149,7 @@ export const ringer: KitFx = {
         sound(fx, x, y, z, r * 1.3 * k, 0.7);
         fx.stamp(D.Cracks, x, y, z, r * 0.95 * k, 0, 1, 0, BRASS, 0.8, 0.8, 5);
         fx.stamp(D.Shock, x, y, z, r * 1.5 * k, 0, 1, 0.24, DUST, 0.5, 0.4, 0.42);
-        p.ring(R.dust, 20, x, y + 0.2, z, 0.5, 3.6 * k, 0.7, 1.2); p.burst(R.ironSpark, 18, x + dx * 0.4, y + 0.4, z + dz * 0.4, 0.15, 5, 3); p.spawn(goldFlare, x, y + 0.8, z, 0, 0, 0, 2.4 * k); p.spawn(goldFlash, x, y + 0.7, z, 0, 0, 0, 1.3 * k);
+        p.ring(R.dust, 20, x, y + 0.2, z, 0.5, 3.6 * k, 0.7, 1.2); p.burst(R.ironSpark, 18, x + dx * 0.4, y + 0.4, z + dz * 0.4, 0.15, 5, 3); p.spawn(goldFlare, x, y + 0.8, z, 0, 0, 0, 1.5 * k); p.spawn(goldFlash, x, y + 0.7, z, 0, 0, 0, 0.7 * k);
         fx.solids.chips(STONE, 0, 12 * k, x, y + 0.1, z, y, dx * 2, dz * 2, 3.4, 4.4, 0.13, 3);
         fx.lights.flash(x, y + 1.1, z, GOLD, 4 * k, 7, 0.3);
         break;
@@ -157,15 +157,15 @@ export const ringer: KitFx = {
       case SkillId.NineTailors: {
         const k = saturate((r - NINE_TAILORS.from) / (NINE_TAILORS.to - NINE_TAILORS.from)), last = k > 0.99;
         sound(fx, x, y, z, r, last ? 1 : 0.35 + 0.3 * k);
-        p.spawn(goldFlare, x, y + 1.7, z, 0, 0, 0, 1.4 + 1.2 * k); p.ring(brassSpark, 10 + 10 * k, x, y + 1.2, z, 0.4, r * 1.5, 1.2);
+        p.spawn(goldFlare, x, y + 1.7, z, 0, 0, 0, 0.9 + 0.7 * k); p.ring(brassSpark, 10 + 10 * k, x, y + 1.2, z, 0.4, r * 1.5, 1.2);
         fx.lights.flash(x, y + 2, z, GOLD, 2.4 + 2 * k, r * 1.5, 0.34, last);
         if (!last) break;
         fx.arcs.play(wave, x, y, z, 2, r * 0.8, 0.06); fx.arcs.play(waveLow, x, y, z, 4, r * 0.62, 0.11); fx.arcs.play(waveHigh, x, y, z, 1, r * 0.5, 0.16);
-        fx.stamp(D.Glow, x, y, z, r * 1.15, 0, 1, 0, GOLD, 0.2, 0, 0.6); fx.stamp(D.Cracks, x, y, z, 2.6, 0, 1, 0, BRASS, 1, 0.7, 6);
-        p.spawn(R.column, x, y, z, 0, 6, 0, 1.6); p.spawn(goldFlare, x, y + 1.5, z, 0, 0, 0, 4.4); p.spawn(goldFlash, x, y + 1.3, z, 0, 0, 0, 2.6);
+        fx.stamp(D.Glow, x, y, z, r * 1.15, 0, 1, 0, GOLD, 0.12, 0, 0.6); fx.stamp(D.Cracks, x, y, z, 2.6, 0, 1, 0, BRASS, 1, 0.7, 6);
+        p.spawn(R.column, x, y, z, 0, 6, 0, 1.6); p.spawn(goldFlare, x, y + 1.5, z, 0, 0, 0, 2.6); p.spawn(goldFlash, x, y + 1.3, z, 0, 0, 0, 1.2);
         p.ring(R.dust, 34, x, y + 0.2, z, 0.7, r * 1.7, 0.7, 1.4); p.ring(greenSpark, 50, x, y + 1.1, z, 0.5, r * 2, 3); p.ring(brassSpark, 40, x, y + 0.7, z, 0.5, r * 1.8, 3.5);
         fx.solids.chips(PATINA, 0.1, 22, x, y + 1.2, z, y, 0, 0, 5, 5, 0.11, 3);
-        fx.lights.flash(x, y + 2.4, z, GOLD, 6, r * 1.8, 0.7, true);
+        fx.lights.flash(x, y + 2.4, z, GOLD, 4.2, r * 1.8, 0.6, true);
         break;
       }
       case SkillId.Backstroke: break;
@@ -175,7 +175,7 @@ export const ringer: KitFx = {
   frame(fx, g, alpha) {
     const p = fx.parts, dt = fx.dt, t = fx.time;
     // The hums. Nearest cells first is good enough: there is room for more rings than anybody can count.
-    const n = fighters.near(fx.px, fx.pz, 15, seen), faint = 1 / (1 + Math.max(0, choir - 4) * 0.055);
+    const n = fighters.near(fx.px, fx.pz, 15, seen), faint = 1 / (1 + Math.max(0, choir - 4) * 0.045);
     choir = 0;
     for (let i = 0; i < n; i++) {
       const e = seen[i]!, hums = g.world.isAlive(e) && !g.world.has(e, Corpse) ? humsOn(g, e) : 0;
