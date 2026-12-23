@@ -15,6 +15,7 @@ import { KNACK, Knack, knack } from '../../data/trade.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
 import { FLAME, isBoss, PLAYER } from '../../data/skills.ts';
 import { S } from '../../enemies/mind.ts';
+import { companyHealth, companyPower } from '../../foes.ts';
 import type { Game } from '../../game.ts';
 import { Bar, Clip, ModelId, Side, SkillId } from '../../ids.ts';
 import { fighters } from '../../spatial.ts';
@@ -89,7 +90,7 @@ export function invite(g: Game, x: number, z: number, life: number, much: number
   announce(g, SkillId.Ask, e, x, z, 1);
   return i;
 }
-const healthOf = (g: Game, i: number) => Health.max[g.player]! * GUEST.hp * (village[i] ? VILLAGE.hp : 1);
+const healthOf = (g: Game, i: number) => Health.max[g.player]! * GUEST.hp * (village[i] ? VILLAGE.hp : 1) * companyHealth(g);
 function announce(g: Game, skill: SkillId, e: number, x: number, z: number, size: number) { g.events.emit(Ev.Impact, e, -1, skill, x, 0, z, size); }
 
 /** A free place near her, `side` radians from where she faces. The answer is in `spot`. */
@@ -314,7 +315,7 @@ function blow(g: Game, i: number, e: number, dt: number) {
       if (d - Motion.radius[f]! - GUEST.radius < GUEST.lands) {
         // Her luck is theirs, spread evenly over all their blows.
         const luck = 1 + (PLAYER.critChance + g.ps.stats[CRIT]! / 100) * (PLAYER.critDamage - 1);
-        const amount = GUEST.damage * share[i]! * (g.run.gifts[Kind.sundayBest] ? 1 + KINDNESS.sundayBest.more : 1) * (1 + (mul[Bar.Second]! - 1) * 0.5) * (1 + KNACK.own.harder * knack(g, Knack.first)) * luck * Fighter.power[e]!, n = collectCircle(g, Side.Mourner, Transform.x[f]!, Transform.z[f]!, GUEST.wide);
+        const amount = GUEST.damage * companyPower(g) * share[i]! * (g.run.gifts[Kind.sundayBest] ? 1 + KINDNESS.sundayBest.more : 1) * (1 + (mul[Bar.Second]! - 1) * 0.5) * (1 + KNACK.own.harder * knack(g, Knack.first)) * luck * Fighter.power[e]!, n = collectCircle(g, Side.Mourner, Transform.x[f]!, Transform.z[f]!, GUEST.wide);
         if (hit(g, e, f, amount * (f === namedOne(g) ? KNOCK.harder : 1), dx / d, dz / d) && hasEffect(g.ps, EffectBit.warmWelcome)) gainFlame(g, BIDDER_EFFECT.warmWelcome);
         for (let k = 0; k < n; k++) if (hits[k] !== f) hit(g, e, hits[k]!, amount * GUEST.beside, dx / d, dz / d);
       }
