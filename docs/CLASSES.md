@@ -145,7 +145,7 @@ Everybody has a second way of doing each of the five between the left button and
 
 `kits/bidder2.ts` and `kits/guests.ts`, numbers in `data/bidder.ts`. Ivory where the first are cold.
 
-- **The Big Cousin** (right, 20). One great guest instead of four: 3.8 times the health, slow wide blows. Asked again he comes down with both fists where the Bidder points and has a third of his health back. Fallen, the next is 5 s on the way. `oneMore` and And Your Sister bring a second.
+- **The Big Cousin** (right, 20). One great guest instead of four: 3.8 times the health, slow wide blows. Asked again he comes down with both fists where the Bidder points and has a third of his health back. Fallen, the next is 5 s on the way. `oneMore` and And Your Sister bring a second. What he does to a keeper of a candle counts 2.6 times (`keeper`): four small ones never let one alone, and with him alone a keeper took 132 s instead of 80, with five on 194 instead of 102. Now 75 and 111.
 - **Up You Get** (Q). They carry him for 4.5 s: faster, through everybody, 60% of every blow doesn't reach him, and their feet do the rest. A second press, or the end, sets him down with a heave.
 - **Side by Side** (W). A row, never fewer than five (neighbours step in at half a guest), walks 10 m ahead for 4.5 s and pushes along whoever is small enough.
 - **In the Saddle** (E). He rides for 3 s where he looks, 10.5 m a second, over everybody once every 1.1 s. Only the step gets him down sooner.
