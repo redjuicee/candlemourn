@@ -46,7 +46,7 @@ export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey,
     tobit: ['Three candle ends, on my counter, no name. Were they yours?'],
     maud: ['I poured all three. I thought that you ought to know.'],
   },
-  // The Ferry School. The first of these have to be true before its lamp is down and after. One of the nine has a shop: he knows the slate, and does not know why.
+  // The Ferry School. The first of these have to be true before its lamp is down and after. One of those she had long before has a shop: he knows the slate, and does not know why.
   school: {
     ida: ["There's chalk on you. And somebody has told you to stand up straight."],
     bess: ['Chalk. Let it dry, then brush it. People will rub.'],
@@ -78,7 +78,7 @@ export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey,
     tobit: ["There's a pencil in the drawer, bitten flat. It's not for sale.", "I bought a goose off that lane once. I'd like to say I sold it."],
     maud: ['She only borrowed the light for one evening. It did not mind.', 'I had a letter from him once. It was about somebody else\'s parcel.'],
   },
-  // Farthing has come home with her (words/farthing.ts), and Bess has had her tape round him. Tobit was in the boat once, and does not know it.
+  // Farthing has come home with her (words/farthing.ts), and Bess has had her tape round him. Tobit went over in that boat as a boy, and does not know it.
   dog: {
     ida: ["There's been a saucer down by that door for years. Well. There.", 'He can have the warm side. I only ever use the one.'],
     bess: ["He's had the end off my tape. No, leave him. It was only the end."],

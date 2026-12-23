@@ -93,7 +93,7 @@ Then three more, and those are the last. A nail by the back door, low down, that
 
 ### The one with a shop
 
-Miss Allbright's nine got home, grew up and got old, and one of them has a shop. It is Tobit. He has a slate that he will not sell, with a wrong sum on it in his own hand, and somebody saw him up the lane once in a fog. He does not know what any of it is, and nobody tells him. No line ever says it straighter than that.
+Miss Allbright's nine got home, that November eleven years ago. So had everybody she ever saw into a boat, for some fifty years before that, and one of the first of those has a shop. It is Tobit. He has a slate that he will not sell, with a wrong sum on it in his own hand, and somebody saw him up the lane once in a fog. He does not know what any of it is, and nobody tells him. No line ever says it straighter than that.
 
 ### The lantern
 
