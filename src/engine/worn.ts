@@ -60,22 +60,22 @@ export const lightOf = (look: number): readonly [number, number, number] => (loo
 
 /** How large each of the six was made in the end (tools/art/heroes.py): heights below are from before. */
 const SIZE = [1, 1.045, 1, 0.97, 1.08, 1.02] as const;
-/** Where the hem ends and how far up the colour goes, and how far out the edge of the cape begins, in metres. 9: there is none, or it is hers alone. */
-const HEM = [[0.1, 0.34], [0.4, 0.62], [0.33, 0.56], [0.1, 0.34], [0.27, 0.5], [0.48, 0.7]] as const;
-const EDGE = [9, 0.37, 0.27, 0.36, 0.37, 0.3] as const;
+/** Where the hem ends and how far up the colour goes, and how far out the edge of the cape begins, in metres. 9: there is none. */
+const HEM = [[0.1, 0.34], [0.4, 0.62], [0.33, 0.56], [0.1, 0.34], [0.27, 0.5], [0.42, 0.6]] as const;
+const EDGE = [9, 0.37, 0.27, 0.36, 0.37, 0.42] as const;
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /**
  * Which part a point of the body belongs to (an index of PARTS, or -1), and in `share[0]` how much of its colour it takes. `bone` is the name of the bone that has most of it,
- * r g b its own colour as the body came.
+ * r g b its own colour as the body came and `glow` how much of it is a light.
  */
-export function partOf(cls: number, bone: string, x: number, y: number, z: number, r: number, g: number, b: number, share: Float32Array): number {
+export function partOf(cls: number, bone: string, x: number, y: number, z: number, r: number, g: number, b: number, glow: number, share: Float32Array): number {
   const k = SIZE[cls]!; x /= k; y /= k; z /= k; share[0] = 1;
   const bright = Math.max(r, g, b);
   if (bone === 'handL' || bone === 'handR') return 2;
   if (bone.startsWith('foot') || (bone.startsWith('shin') && y < 0.36)) { share[0] = 1 - smooth(0.26, 0.36, y); return 3; }
-  // The frame of the lantern, and never its panes, which are brighter than anything.
-  if (bone === 'lantern') return bright < 0.34 ? 4 : -1;
+  // The frame of the lantern, and never its panes and its candle.
+  if (bone === 'lantern') return glow < 0.005 ? 4 : -1;
   if (bone === 'head' || bone === 'hood' || bone.startsWith('rib')) {
     const madder = r > 6 * g && r > 6 * b;
     const hat = cls === 0 ? madder && y > 1.5 : cls === 1 ? (y > 1.7 || Math.abs(x) > 0.115) && bright < 0.33 && r > 1.6 * g : cls === 2 ? y > 1.64 && (Math.sqrt(x * x + z * z) > 0.17 || y > 1.72) && g > 1.15 * r : cls === 3 ? r > 1.8 * g && b < 0.12 * r : cls === 4 ? bright > 0.3 && (y > 1.72 || bone !== 'head') : y > 1.69 && bright < 0.3;

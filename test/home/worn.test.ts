@@ -28,9 +28,9 @@ test('colours keep to what lantern light can carry, and a lamp changes the light
 test('faces, tools, panes and chests stay what they are', () => {
   const w = new Float32Array(1);
   for (let c = 0; c < CLASS_COUNT; c++) {
-    assert.equal(partOf(c, 'head', 0, 1.62, 0.12, 0.30, 0.165, 0.105, w), -1, `the face of ${c}`);
-    for (const b of ['weapon', 'spine', 'hips', 'chain', 'skep', 'bell', 'bowl']) assert.equal(partOf(c, b, 0.1, 1.1, 0.1, 0.2, 0.2, 0.2, w), -1, b);
-    assert.equal(partOf(c, 'lantern', 0, 0.5, 0, 1.1, 0.7, 0.2, w), -1); assert.equal(PARTS[partOf(c, 'lantern', 0, 0.8, 0, 0.2, 0.2, 0.2, w)], Slot.Lantern);
-    assert.equal(PARTS[partOf(c, 'handL', 0, 1, 0, 0.3, 0.16, 0.1, w)], Slot.Gloves); assert.equal(PARTS[partOf(c, 'footR', 0, 0.05, 0, 0.1, 0.1, 0.1, w)], Slot.Boots);
+    assert.equal(partOf(c, 'head', 0, 1.62, 0.12, 0.30, 0.165, 0.105, 0, w), -1, `the face of ${c}`);
+    for (const b of ['weapon', 'spine', 'hips', 'chain', 'skep', 'bell', 'bowl']) assert.equal(partOf(c, b, 0.1, 1.1, 0.1, 0.2, 0.2, 0.2, 0, w), -1, b);
+    assert.equal(partOf(c, 'lantern', 0, 0.5, 0, 0.9, 0.5, 0.2, 0.9, w), -1); assert.equal(PARTS[partOf(c, 'lantern', 0, 0.8, 0, 0.2, 0.2, 0.2, 0, w)], Slot.Lantern);
+    assert.equal(PARTS[partOf(c, 'handL', 0, 1, 0, 0.3, 0.16, 0.1, 0, w)], Slot.Gloves); assert.equal(PARTS[partOf(c, 'footR', 0, 0.05, 0, 0.1, 0.1, 0.1, 0, w)], Slot.Boots);
   }
 });

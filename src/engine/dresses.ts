@@ -42,7 +42,7 @@ function asItCame(geometry: BufferGeometry, cls: number, bones: readonly string[
   const c = geometry.getAttribute('color'), s = geometry.getAttribute('surface'), p = geometry.getAttribute('position'), sk = geometry.getAttribute('skin'), n = c.count;
   const it: Came = { colour: new Float32Array(n * 3), glow: new Float32Array(n), part: new Int8Array(n), share: new Float32Array(n), fold: new Float32Array(n) }, one = new Float32Array(1), sum = new Float64Array(PARTS.length), many = new Float64Array(PARTS.length);
   for (let i = 0; i < n; i++) {
-    const r = c.getX(i), g = c.getY(i), b = c.getZ(i), at = partOf(cls, bones[sk.getZ(i) >= sk.getW(i) ? sk.getX(i) : sk.getY(i)] ?? '', p.getX(i), p.getY(i), p.getZ(i), r, g, b, one);
+    const r = c.getX(i), g = c.getY(i), b = c.getZ(i), at = partOf(cls, bones[sk.getZ(i) >= sk.getW(i) ? sk.getX(i) : sk.getY(i)] ?? '', p.getX(i), p.getY(i), p.getZ(i), r, g, b, s.getZ(i), one);
     it.colour[i * 3] = r; it.colour[i * 3 + 1] = g; it.colour[i * 3 + 2] = b; it.glow[i] = s.getZ(i); it.part[i] = at; it.share[i] = at < 0 ? 0 : one[0]!; it.fold[i] = Math.sqrt(r * r + g * g + b * b);
     if (at >= 0) { sum[at] = sum[at]! + it.fold[i]!; many[at] = many[at]! + 1; }
   }
