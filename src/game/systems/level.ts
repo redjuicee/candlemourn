@@ -373,6 +373,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
   function last(g: Game, x: number, z: number) {
     const { level, dungeon: d } = g;
     if (level.boss === 0 && (roleOf(level.place) === 'way' || roleOf(level.place) === 'keep')) { const e = hooks.spawnBoss(g, d.boss.x, d.boss.z); if (e >= 0) level.boss = g.world.ref(e); }
+    // Out again without having gone through it (Keep My Place, with the candle on the outside): it opens, or she could never come back in.
+    if (sealed && roleOf(level.place) !== 'keep') unseal(g);
     if (sealed || roleOf(level.place) !== 'keep' || g.world.deref(level.boss) < 0) return;
     for (let i = 0; i < d.gates.length; i++) {
       const q = d.gates[i]!;
