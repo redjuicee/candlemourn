@@ -8,7 +8,7 @@ import { Anim, Corpse, Fighter, Folk, Model, Motion, Transform } from '../game/c
 import { clipLength } from '../game/anim.ts';
 import { wearsSecond } from '../game/coats.ts';
 import { kitFor } from '../game/player/kits/index.ts';
-import { CLASS_COUNT, MODEL_FILES, ModelId, Side, modelsFor } from '../game/ids.ts';
+import { CLASS_COUNT, MODEL_FILES, ModelId, Side, modelsOfPlace, modelsWith } from '../game/ids.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
@@ -120,15 +120,33 @@ export class Characters implements Presenter {
 
   constructor(sky: Sky) { this.sky = sky; this.tex.minFilter = this.tex.magFilter = NearestFilter; this.tex.needsUpdate = true; }
 
+  private wax!: MeshStandardNodeMaterial; private line!: NodeMaterial;
+  /** By ClassId: whose body is here, or on its way. */
+  private readonly here: (Promise<void> | undefined)[] = [];
+
   async init(v: View, g: Game) {
     this.query = g.world.query(Transform, Model, Anim);
+    this.wax = this.material(solid(v.quality)); this.line = this.outline(v);
+    await Promise.all([this.fetch(v, modelsOfPlace(g.run.area)), this.hero(v, g.ps.cls)]);
+    this.ghost = new Mesh(this.rigs[kitFor(g.ps.cls).model]!.geometry, this.silhouette(v));
+    this.ghost.name = 'the player behind others'; this.ghost.frustumCulled = false; this.ghost.matrixAutoUpdate = false; this.ghost.renderOrder = 27; v.fxScene.add(this.ghost);
+  }
+  /** One of the six and what comes with her: loaded for whoever goes in tonight. The others only while somebody is being picked, before anything moves. What is new has to be drawn once before it is needed (main.ts). */
+  hero(v: View, cls: number): Promise<void> { return (this.here[cls] ??= this.fetch(v, modelsWith(cls)).then(() => { this.stands[cls] = this.rigs[kitFor(cls).model] ? 1 : 0; }).catch((e: unknown) => { this.here[cls] = undefined; throw e; })); }
+  /** Set once she has gone in: whoever of the others is still on the way is left outside. */
+  only = -1;
+  has(cls: number) { return this.stands[cls] === 1; }
+  private readonly stands = new Uint8Array(CLASS_COUNT);
+
+  private async fetch(v: View, who: readonly number[]) {
     const thin: (Uint16Array | null)[] = [];
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    await Promise.all(modelsFor(g.run.area).map(async (id) => {
+    await Promise.all(who.map(async (id) => {
       const file = MODEL_FILES[id];
       let rig: Rig | null = null;
       try {
         const buf = await arrive(`./assets/char/${file}.glb`);
+        if (this.only >= 0 && !modelsWith(this.only).includes(id as ModelId)) return;
         // A dev server answers missing files with its index page, so check for the glTF magic.
         if (buf && buf.byteLength > 20 && new DataView(buf).getUint32(0, true) === 0x46546c67) { const gltf = await loader.parseAsync(buf, ''); rig = rigFromGltf(gltf.scene, gltf.animations, file); }
       } catch (e) { if (e instanceof ForPlayer) throw e; console.warn(`character ${file} could not be read`, e); }
@@ -140,9 +158,10 @@ export class Characters implements Presenter {
       dye(rig.geometry, id);
       if (v.quality.lightModels) { const less = await fewer(rig.geometry); if (less) rig.geometry.setIndex(new BufferAttribute(less, 1)); } else thin[id] = await fewer(rig.geometry, FALLEN_SHARE);
     }));
-    const wax = this.material(solid(v.quality)), line = this.outline(v), hidden = this.silhouette(v);
-    this.rigs.forEach((rig, id) => {
-      if (!rig) return;
+    const { wax, line } = this;
+    for (const id of who) {
+      const rig = this.rigs[id];
+      if (!rig) continue;
       for (let c = 0; c < rig.clips.length; c++) clipLength[id]![c] = rig.clips[c]!.seconds;
       const g = rig.geometry, whole = g.index!, less = thin[id] ? new BufferAttribute(thin[id]!, 1) : null, few = coarser(g, SHADOW_CELL, false, less ?? whole);
       // The coarse triangles for the shadow lie behind the real ones in the same index.
@@ -161,9 +180,7 @@ export class Characters implements Presenter {
         const o = (this.outlines[id] = new Mesh(g, line));
         o.name = `outline ${MODEL_FILES[id]}`; o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 28; v.fxScene.add(o);
       }
-    });
-    this.ghost = new Mesh(this.rigs[kitFor(g.ps.cls).model]!.geometry, hidden);
-    this.ghost.name = 'the player behind others'; this.ghost.frustumCulled = false; this.ghost.matrixAutoUpdate = false; this.ghost.renderOrder = 27; v.fxScene.add(this.ghost);
+    }
   }
 
   /** Reads one row of the texture: where a point of the model is now, and which way a direction points. */
@@ -319,7 +336,7 @@ export class Characters implements Presenter {
     this.ghost.visible = hero >= 0; if (hero < 0) return;
     this.ghostRow.value = hero;
     const own = OWN[g.ps.cls]!; this.ghostFill.value.setRGB(own[0], own[1], own[2]); this.ghostRim.value.setRGB(own[3], own[4], own[5]);
-    // She may have changed coats since: everybody's body is loaded.
+    // She may have changed coats since: whoever is played has her body here.
     const body = this.rigs[Model.id[g.player]!]!.geometry; if (this.ghost.geometry !== body) this.ghost.geometry = body;
   }
 

@@ -19,7 +19,7 @@ import { Elite, Fighter, Health, Model, Transform } from '../game/components.ts'
 import { OPENS_AT, placeOnBar } from '../game/data/skills.ts';
 import { Bar, ModelId, NpcId, Rarity, Side, SkillId, UiSound, roleOf } from '../game/ids.ts';
 import { HOUSE_UI, UI } from '../game/text.ts';
-import { loadPictures } from './atlas.ts';
+import { loadKeepsakes, loadPictures } from './atlas.ts';
 import { Flag, h, measure } from './dom.ts';
 import { BossBar, Hud } from './hud.ts';
 import { MapView } from './map.ts';
@@ -38,7 +38,7 @@ import { CONDITIONS, KINDNESSES } from '../game/words/nights.ts';
 import { Board, boardReading } from './nights/board.ts';
 import { watchCorner } from './nights/corner.ts';
 import { tell } from './nights/happenings.ts';
-import { loadKind, Slip } from './nights/pictures.ts';
+import { loadKind, paintKind, Slip } from './nights/pictures.ts';
 import { itIsOver, SittingOver, sittingOver } from './nights/sitting.ts';
 import { nthCandle, stubsLeft, Tonight } from './nights/tonight.ts';
 import { JobCorner, JobOver, JobPage } from './nights/jobs.ts';
@@ -326,5 +326,7 @@ export const uiParts = face;
 let title: Title | null = null;
 /** Asks who goes in, over the title page as it goes. Settles when somebody stands at the first stair. */
 export const askWho = (g: Game): Promise<void> => face.who.ask(g);
+/** The painted pictures nobody needs before the door is open. `asks`: the six who may be picked, now. */
+export function paintRest(g: Game, asks = false): Promise<unknown> { if (asks) face.who.paint(g); return asks ? Promise.resolve() : loadKeepsakes().then(paintKind); }
 /** Dresses the loading screen. Call it once, as early as possible. */
 export function openTitle(): Title { measure(settings.textSize); return (title ??= new Title()); }

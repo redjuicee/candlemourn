@@ -29,8 +29,9 @@ i, em { font-style: normal; }
 #ui > * { position: absolute; }
 .atdoor #ui { opacity: 0; }
 /* One painted picture, or one flat mark, out of the sheet (ui/atlas.ts). */
-.pic { display: block; background-image: var(--atlas); background-size: var(--atlas-size, 800% 1200%); }
-.mark { display: block; background: currentColor; mask-image: var(--atlas); mask-size: var(--atlas-size, 800% 1200%); }
+.pic { display: block; background-image: var(--atlas); background-size: var(--atlas-size, 800% 2800%); }
+.pic.deedpic { background-image: var(--marks); background-size: var(--marks-size, 800% 700%); }
+.mark { display: block; background: currentColor; mask-image: var(--marks); mask-size: var(--marks-size, 800% 700%); }
 [hidden] { display: none !important; }
 #ui [inert] { visibility: hidden; }
 #overlay { position: fixed; left: 8px; top: 8px; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #cfe; background: rgba(0,0,0,.72); padding: 6px 8px; white-space: pre; z-index: 9; pointer-events: none; }

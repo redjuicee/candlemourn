@@ -51,7 +51,7 @@ import { give, offer } from './game/systems/kindness.ts';
 import { dropLoot } from './game/systems/loot.ts';
 import { audioParts, audioPresenter } from './audio/index.ts';
 import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
-import { askWho, onSetting, openTitle, settings, shell, uiPresenter } from './ui/index.ts';
+import { askWho, onSetting, openTitle, paintRest, settings, shell, uiPresenter } from './ui/index.ts';
 import { Ev, type EventReader } from './core/events.ts';
 
 const { Fighter, Health, Model, Transform } = components;
@@ -156,6 +156,8 @@ async function boot() {
   const presenters: Presenter[] = bare ? [halls, crowd, ...extras] : [halls, crowd, ...extras, audioPresenter];
   await progress(0.35, 'Tuning the wicks');
   for (const p of extras) await p.init(view, g);
+  // For a picture or a count everything is there from the start. A player goes in first, and the rest comes behind.
+  if (quick) await Promise.all([halls.sharpen(), extras.includes(uiPresenter) && paintRest(g)]);
   rig.snap(Transform.x[g.player] ?? dungeon.start.x, Transform.z[g.player] ?? dungeon.start.z);
 
   // ---- sizes ----------------------------------------------------------------------------------
@@ -345,9 +347,16 @@ async function boot() {
   // The door stands open behind the title: one ordinary frame of the first stair.
   if (quick) title.close(); else {
     present(0); draw();
+    // Behind the title: the stone's finest level, then the pictures of the pages.
+    void halls.sharpen().then(() => paintRest(g));
+    /** The other five come only while somebody is being picked. Each is drawn once, out of sight, so that nothing is made later: the frame after it is the one that is seen. */
+    const bring = async (cls: number) => { if (crowd.has(cls)) return; await crowd.hero(view, cls); present(0); showAll(); pipeline.render(scene, fxScene, camera); present(0); draw(); await gpuIdle(renderer); };
+    const bringAll = async () => { paintRest(g, true); for (let c = 0; c < CLASS_KEYS.length && crowd.only < 0; c++) await bring(c); };
+    if (first) bringAll().catch(() => {}); // whoever is picked is asked for once more
     const ask = skipsTitle() ? title.close() : (await title.ready(keeps && !first ? WHO.other : '')) || first;
     // From here on this tab is the one that keeps the night, so whoever is picked now can be written down.
-    if ((keeper?.enter() ?? true) && ask) await askWho(g);
+    if ((keeper?.enter() ?? true) && ask) { if (!first) bringAll().catch(() => {}); await askWho(g); }
+    crowd.only = g.ps.cls; await bring(g.ps.cls);
   }
   if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {

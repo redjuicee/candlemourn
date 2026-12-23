@@ -113,6 +113,13 @@ export const FIELD_DEAD: boolean = true;
 const deadOf = (area: number) => ((area === AreaId.Weir && !WEIR_DEAD) || (area === AreaId.Field && !FIELD_DEAD) ? AreaId.Abbey : area);
 /** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). */
 export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => ONLY_IN.every((who, a) => a === deadOf(area) || !who.includes(id)));
+/** Who is met beside one of the six only, by ClassId: herself first, then what she brings and nobody else has. Loaded for whoever goes in tonight. */
+const ONLY_WITH: readonly (readonly ModelId[])[] = [
+  [ModelId.Mourner], [ModelId.Ringer], [ModelId.Sexton, ModelId.Grave], [ModelId.Teller, ModelId.Skep], [ModelId.Bidder, ModelId.Horse], [ModelId.Eater, ModelId.Table],
+];
+/** The ModelIds a night in `area` needs whoever goes in, and those `cls` adds. */
+export const modelsOfPlace = (area: number): ModelId[] => modelsFor(area).filter((id) => !ONLY_WITH.some((who) => who.includes(id)));
+export const modelsWith = (cls: number): readonly ModelId[] => ONLY_WITH[cls] ?? ONLY_WITH[0]!;
 
 /** The seven places of the abbey, in the order of docs/LORE.md, the Late House, then the seven of the Weir and the seven of the Long Field in the same order. */
 export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house', 'landing', 'towpath', 'nets', 'lane', 'eels', 'race', 'wheelhouse',
