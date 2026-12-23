@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
-import { Fighter, Health, Model, Status, Transform, Zone } from '../../src/game/components.ts';
+import { Brain, Fighter, Health, Model, Motion, Status, Transform, Zone } from '../../src/game/components.ts';
+import { damage } from '../../src/game/damage.ts';
 import { ALL_WAYS, WAY_NEEDS, WAY_OPEN, WAY_USES } from '../../src/game/data/ways.ts';
 import { Button, STEP } from '../../src/game/game.ts';
 import { Bar, CLASS_COUNT, ClassId, classOfSkill, eighthOf, ModelId, SkillId } from '../../src/game/ids.ts';
@@ -116,4 +117,43 @@ test('Small Mornings: one under each, nobody pays for more than two of the other
   const end = lost(one); run(3); assert.equal(lost(one), end);
   // Alone with one of them, the rest of it breaks there too.
   for (const e of [one, ...pair]) g.world.kill(e); const big = post(g, 23, 20, 5000, ModelId.Osmer, 0.8); g.ps.cooldown.fill(0); g.ps.flame = 100; run(0.1); tap(g, Button.R, 23, 20); run(2); assert.ok(lost(big, 5000) > own * 0.98 * 0.5);
+});
+
+// ------------------------------------------------------------------------------------- the Ringer
+const N = await import('../../src/game/data/ways_ringer.ts'), RW = await import('../../src/game/player/kits/ringer_ways.ts'), { hush, inHush, quieten } = await import('../../src/game/hush.ts'), { addHum, humsOn } = await import('../../src/game/player/kits/ringer.ts');
+
+test('Down the Lane: a narrow stroke that bursts what hums, and comes back off the wall for more', () => {
+  const r = room(ClassId.Ringer, Bar.Second), { g, p, run } = r, w = g.dungeon.w; Transform.x[p] = Transform.px[p] = w - 9; r.run(STEP);
+  const a = post(g, w - 5, 20), beside = post(g, w - 5, 23); addHum(g, a, 3); addHum(g, beside, 3);
+  tap(g, Button.Second, w - 5, 20); run(0.28 + 5 / N.LANE.speed); near(lost(a), N.LANE.damage + 3 * N.LANE.perHum); assert.equal(humsOn(g, a), 0); assert.ok(lost(beside) < 10);
+  run(0.6); near(lost(a), N.LANE.damage * (2 + N.LANE.harder) + 3 * N.LANE.perHum); run(2); const end = lost(a); assert.ok(!RW.lanes.on.some((n) => n > 0)); run(1); assert.equal(lost(a), end);
+});
+
+test('On Your Back: a stroke for so many steps, none for standing, and the bell is gone when it is over', () => {
+  const r = room(ClassId.Ringer, Bar.Q), { g, run } = r, bells = () => count(g, (e) => g.world.has(e, Model) && Model.id[e] === ModelId.BellFrame), a = post(g, 24.2, 21.5);
+  tap(g, Button.Q, 25, 20); run(1.5); assert.equal(bells(), 1); assert.equal(lost(a), 0, 'he stands'); assert.ok(RW.bellOnBack(g) > 6);
+  g.input.aimX = 28; g.input.aimZ = 20; g.input.pressed = g.input.held = Button.Move; run(1.6); g.input.held = 0;
+  assert.ok(lost(a) >= N.CARRIED.damage * 0.98, `${lost(a)}`); assert.ok(humsOn(g, a) >= 1); run(N.CARRIED.life); assert.equal(bells(), 0); assert.equal(RW.bellOnBack(g), 0);
+});
+
+test('Hush Now: in there nobody throws and he is hurt less, hums do not fade, and it ends with a ring', () => {
+  const r = room(ClassId.Ringer, Bar.W), { g, p, run } = r, a = post(g, 21.5, 20), far = post(g, 27, 20), hit = (n: number) => { const hp = Health.hp[p]!; damage(g, p, far, n, 0, 0, 0, 0); return hp - Health.hp[p]!; };
+  const plain = hit(10); addHum(g, a, 2); tap(g, Button.W, 25, 20); run(0.5); assert.ok(inHush(Transform.x[a]!, Transform.z[a]!, g.time)); assert.ok(!inHush(Transform.x[far]!, Transform.z[far]!, g.time)); near(hit(10), plain * N.HUSH.lets);
+  Brain.kind[a] = Brain.kind[far] = ModelId.Chandler; Brain.cd0[a] = Brain.cd0[far] = 0; quieten(a, g.time); quieten(far, g.time); assert.ok(Brain.cd0[a]! > g.time); assert.equal(Brain.cd0[far], 0);
+  run(4.9); assert.equal(humsOn(g, a), 2, 'they last'); assert.equal(lost(a), 0); run(0.7); assert.ok(lost(a) >= N.HUSH.first * 0.98); assert.equal(hush.until, 0); near(hit(10), plain); assert.equal(count(g, (e) => g.world.has(e, Zone)), 0);
+});
+
+test('Up the Rope: nothing reaches him up there, he comes down where he points, and stands on the floor again', () => {
+  const r = room(ClassId.Ringer, Bar.E), { g, p, run } = r, over = post(g, 22, 20), there = post(g, 26, 21.2), y = Transform.y[p]!;
+  tap(g, Button.E, 25.5, 20); run(0.3); assert.ok(RW.isUp()); assert.ok(Transform.y[p]! - y > 1.5); assert.equal(damage(g, p, over, 50, 0, 0, 0, 0), 0);
+  run(1); near(Transform.x[p]!, 25.5, 0.02); near(Transform.y[p]!, y, 0.001); assert.equal(Motion.ghost[p], 0); assert.equal(lost(over), 0); near(lost(there), N.ROPE_UP.damage); assert.equal(humsOn(g, there), N.ROPE_UP.hums); assert.ok(Status.stunUntil[there]! > 0);
+  // Cut off in the middle by going out: he lies on the floor and not in the air.
+  g.ps.cooldown.fill(0); g.ps.flame = 100; tap(g, Button.E, 20, 20); run(0.3); resetPlayerState(g); near(Transform.y[p]!, y, 0.001);
+});
+
+test('Cast in One Piece: each stroke finished takes most of one blow; a hard one stops him', () => {
+  const r = room(ClassId.Ringer, Bar.R), { g, p, run } = r, a = post(g, 21.8, 20), hit = (n: number) => { const hp = Health.hp[p]!; damage(g, p, a, n, 0, 0, 0, 0); return hp - Health.hp[p]!; };
+  const plain = hit(5); run(0.1); tap(g, Button.R, 25, 20); run(4.2); assert.equal(RW.ringsOn(g), 9); assert.ok(lost(a) > 100 * N.CAST.damagePerFlame * 9 * 0.95, `${lost(a)}`); assert.ok(g.ps.flame < 12);
+  near(hit(5), plain * N.CAST.lets); run(0.1); assert.equal(RW.ringsOn(g), 8); for (let i = 0; i < 8; i++) { hit(3); run(STEP * 2); } assert.equal(RW.ringsOn(g), 0); near(hit(5), plain); run(0.1);
+  g.ps.cooldown.fill(0); g.ps.flame = 100; Health.hp[p] = Health.max[p]!; tap(g, Button.R, 25, 20); run(1); const some = RW.ringsOn(g); assert.ok(some >= 2 && some <= 4); hit(Health.max[p]! * 0.4); run(1.5); assert.ok(RW.ringsOn(g) <= some, 'no more of them'); run(N.CAST.life); assert.equal(RW.ringsOn(g), 0);
 });

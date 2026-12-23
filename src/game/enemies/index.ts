@@ -1,3 +1,4 @@
+import { quieten } from '../hush.ts';
 import type { Query } from '../../core/ecs.ts';
 import { Ev } from '../../core/events.ts';
 import { angleDelta, clamp, lerp } from '../../core/math.ts';
@@ -223,6 +224,7 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
   if (Model.flash[e]! > 0.85 && !isBig(k) && st !== S.Attack && st !== S.Hold && g.time > Mind.flinch[e]! + 0.1) { Mind.flinch[e] = g.time + FLINCH; play(e, Clip.hit, 0.3 / FLINCH, 0.04, false, true); }
   if (g.time < Mind.flinch[e]! && st !== S.Attack && st !== S.Hold) { halt(e, 40); return; }
   if (ctx.errands && (g.tick + e) % 6 === 0 && runsFor(g, e)) return;
+  quieten(e, g.time);
   if (k === ModelId.Drowned) drowned(g, e);
   else if (k === ModelId.Gleaner) gleaner(g, e, hooks.fireProjectile);
   else if (isTallowed(k)) tallowed(g, e);
