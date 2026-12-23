@@ -8,7 +8,7 @@ import type { Game } from '../game.ts';
 import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
 import { clods, putDown, takes, thief, thieves } from './field.ts';
-import { apron, shaken } from './habits.ts';
+import { apron, shaken, showered } from './habits.ts';
 import { ctx, enter, inView, Mind, S, takeToken } from './mind.ts';
 import { face, faceTravel, facePlayer, gait, halt, heading, steer, wayOut, wish } from './move.ts';
 import { strike, unbind, type FireProjectile } from './strikes.ts';
@@ -27,7 +27,7 @@ export function gleaner(g: Game, e: number, fire: FireProjectile) {
   if (lured(g, e)) return;
   if (Mind.direct[e] && !ctx.playerDead) {
     const off = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(ctx.px - Transform.x[e]!, ctx.pz - Transform.z[e]!)));
-    if (d < spec.attack.reach - 0.3 && (ctx.lull || ctx.time > Brain.cd0[e]!) && off < 0.4 && takeToken(e)) return snatch(g, e);
+    if (d < spec.attack.reach - 0.3 && !showered() && (ctx.lull || ctx.time > Brain.cd0[e]!) && off < 0.4 && takeToken(e)) return snatch(g, e);
     if (d > GLEANER.from && d < GLEANER.to && ctx.time > Brain.cd1[e]! && ctx.time > clods.next && off < 0.6 && inView(e)) {
       if (!apron(g, e)) return clod(g, e);
       Brain.cd1[e] = rested(g, e, spec.attack2) + HABITS.apron.warn; clods.next = ctx.time + GLEANER.gap;

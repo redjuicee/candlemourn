@@ -54,14 +54,16 @@ test('after the yoke has gone round he is dizzy, and somebody knocked about in t
 
 test('an apronful leaves dry where she stood, and comes down round it; and never before its night', () => {
   const A = HABITS.apron, a = arena(5), { g, p } = a, news = g.events.reader(); g.home.night = HABITS.from; g.ps.godMode = true;
-  let n = 0, clods = 0, last = -99, dry = 0;
+  let n = 0, clods = 0, last = -99, dry = 0, snatched = 0;
+  wake(g, spawnEnemy(g, ModelId.Gleaner, 18, 19, 0, -1, 'idle', 1), 0);
   const e = spawnEnemy(g, ModelId.Gleaner, 20, 14, 0, -1, 'idle', 1), o = spawnEnemy(g, ModelId.Gleaner, 25, 16, 0, -1, 'idle', 1); wake(g, e, 0); wake(g, o, 0);
   for (let i = 0; i < 60 * 90; i++) {
     // She keeps away from them, or they would only snatch.
     Transform.x[p] = 20; Transform.z[p] = 20; Transform.x[e] = 20; Transform.z[e] = 15; Transform.x[o] = 24; Transform.z[o] = 17;
     a.sim.step(1 / 60);
-    while (news.next()) { const k = news.i, ev = g.events; if (ev.type[k] !== Ev.Telegraph || ev.b[k] !== SkillId.GleanerClod) continue; if (ev.c[k] !== TelegraphShape.Ring) { clods++; continue; } n++; assert.ok(g.time - last >= A.apart, 'one at a time'); last = g.time; assert.ok(ev.w[k]! >= 1); if (!inShape(TelegraphShape.Ring, ev.x[k]!, ev.z[k]!, 0, 1, ev.v[k]!, ev.y[k]!, 20, 20)) dry++; }
+    while (news.next()) { const k = news.i, ev = g.events; if (ev.type[k] === Ev.Telegraph && ev.b[k] === SkillId.GleanerSnatch && g.time - last < A.warn - 0.02) snatched++; if (ev.type[k] !== Ev.Telegraph || ev.b[k] !== SkillId.GleanerClod) continue; if (ev.c[k] !== TelegraphShape.Ring) { clods++; continue; } n++; assert.ok(g.time - last >= A.apart, 'one at a time'); last = g.time; assert.ok(ev.w[k]! >= 1); if (!inShape(TelegraphShape.Ring, ev.x[k]!, ev.z[k]!, 0, 1, ev.v[k]!, ev.y[k]!, 20, 20)) dry++; }
   }
+  assert.equal(snatched, 0, 'whoever is to keep her feet is not snatched at');
   assert.ok(n >= 3 && clods > n, `${n} aprons, ${clods} clods`); assert.equal(dry, n);
   // Whoever goes can be out of it, at a walk and a quarter of a second late.
   assert.ok(A.outer / 4.05 + 0.25 < A.warn);

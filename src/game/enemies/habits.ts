@@ -77,6 +77,8 @@ export function apron(g: Game, e: number): boolean {
   return true;
 }
 const APRON = 1;
+/** Whether one is on its way. Nobody snatches at her meanwhile: she is to keep her feet, and has to be able to. */
+export const showered = () => ctx.time < next[2]! - HABITS.apron.apart && next[2]! > ctx.time;
 /** They leave her apron, each for its own place in the ring. False when it is one clod and not a whole apron. */
 export function shaken(g: Game, e: number, fire: FireProjectile, gravity: number): boolean {
   if (Brain.combo[e] !== APRON) return false;

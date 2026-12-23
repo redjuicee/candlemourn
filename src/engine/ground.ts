@@ -80,8 +80,8 @@ export function soil(d: DungeonData): Uint8Array {
   return out;
 }
 
-/** Whether the Keeping's floor has its dish of wax. Not yet: nobody has seen it in the fight, where what he pours must be told from it. ?dish shows it. */
-export const DISH = { on: false as boolean };
+/** Whether the Keeping's floor has its dish of wax. It is cold and pale, and what he pours is hot: nobody takes the one for the other. ?dish=0 is without it. */
+export const DISH = { on: true as boolean };
 const wave = (x: number, z: number) => Math.sin(x * 1.31 + Math.sin(z * 0.83) * 1.7) * Math.sin(z * 1.17 + Math.sin(x * 0.71) * 1.9);
 /**
  * What each of the abbey's halls has on its floor to be known by, all of it wax. In the Pouring Hall it ran out of the vats and down the
