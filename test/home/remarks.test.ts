@@ -4,7 +4,7 @@ import test from 'node:test';
 import { C } from '../../src/game/data/deeds.ts';
 import type { Game } from '../../src/game/game.ts';
 import { ClassId, NpcId, Rarity } from '../../src/game/ids.ts';
-import { remarkOf, SAID_IDS, said, threadOf, TOPICS } from '../../src/game/remarks.ts';
+import { remarkOf, SAID_IDS, said, talkOf, threadOf, TOPICS } from '../../src/game/remarks.ts';
 import { readSave, toSave } from '../../src/game/save.ts';
 import { idaEvening, IDA_EVENINGS, NPC_LINES } from '../../src/game/text.ts';
 import { IDA_LATER, REMARKS, THREAD_NIGHTS, THREADS } from '../../src/game/words/house.ts';
@@ -75,4 +75,21 @@ test('coming up to somebody: news first, then the greeting of the night, then th
 
 test('Ida has as many evenings again, and then is content', () => {
   assert.equal(IDA_LATER.length, IDA_EVENINGS.length); for (let i = 0; i < 12; i++) assert.ok(idaEvening(i, 1)!.length >= 4); assert.equal(idaEvening(12, 1), null);
+});
+
+test('the scale, the pot, and those who half know her: a line for each step, not before it', () => {
+  const { g, c } = at();
+  c['heavy.1'] = 1; for (const who of FOUR) assert.equal(all(g, who).length, 1); c['heavy.2'] = 1; assert.equal(remarkOf(g, Ida), null);
+  c['heavy.3'] = 1; assert.deepEqual(all(g, Tobit), [REMARKS.heavy.tobit![1]]); c['heavy.4'] = c['heavy.5'] = 1; assert.deepEqual(all(g, Ida), REMARKS.heavy.ida!.slice(1)); all(g, Maud);
+  const it = thing(g, 1); g.ps.equipped[1] = it; it.steps = 5; assert.equal(remarkOf(g, Maud), null);
+  it.steps = 6; assert.deepEqual(all(g, Maud), [REMARKS.coat.maud![0]]); it.steps = 15; assert.deepEqual(all(g, Maud), REMARKS.coat.maud!.slice(1)); assert.deepEqual(all(g, Ida), REMARKS.coat.ida);
+  const b = at(); b.c['candles.weir'] = 1; for (const who of FOUR) assert.equal(remarkOf(b.g, who), null, 'she has been there once');
+  b.c['candles.weir'] = 2; assert.deepEqual(all(b.g, Bess), REMARKS['known.weir'].bess); b.c['candles.abbey'] = b.c['candles.field'] = 5; assert.deepEqual(all(b.g, Maud), [REMARKS['known.abbey'].maud![0], REMARKS['known.weir'].maud![0], REMARKS['known.field'].maud![0]]);
+});
+
+test('from the ninth night on somebody has one new thing to say a night, for seven nights, when nothing has happened', () => {
+  const { g, step } = at(8); assert.equal(remarkOf(g, Bess), null); for (const who of FOUR) assert.equal(talkOf(g, who), null);
+  const small = [...REMARKS.others.bess!, ...REMARKS.weather.bess!, ...REMARKS.places.bess!], heard: string[] = [];
+  for (let night = 9; night <= 16; night++) { g.home.night = night; const said = Array.from({ length: 5 }, () => { const s = greeting(g, Bess); step(); return s; }).filter((s) => small.includes(s)); assert.equal(said.length, night < 16 ? 1 : 0, `night ${night}`); heard.push(...said); }
+  assert.deepEqual([...heard].sort(), [...small].sort()); assert.equal(heard[0], REMARKS.others.bess![0]); assert.equal(heard[1], REMARKS.weather.bess![0]); assert.equal(heard[2], REMARKS.places.bess![0]);
 });
