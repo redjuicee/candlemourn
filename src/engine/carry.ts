@@ -6,12 +6,12 @@
 interface Carried { text: string; /** What storage held then. Anything else there now is newer, and wins. */ base: string | null; skip: boolean }
 interface Holder { candlemourn?: Partial<Carried> }
 
-const holder = (): Holder => { const s: unknown = history.state; return s && typeof s === 'object' ? (s as Holder) : {}; };
+const holder = (): Holder => { const s: unknown = history.state; return s && typeof s === 'object' ? (s as Holder) : {}; }; // alloc-ok: when storage refuses, at most every second and a half, and as the page goes
 const has = (c: Partial<Carried> | undefined): c is Carried => !!c && typeof c.text === 'string' && (c.base === null || typeof c.base === 'string');
 
 /** Whether it goes along. */
 export function carry(text: string, base: string | null): boolean {
-  try { history.replaceState({ ...holder(), candlemourn: { text, base, skip: false } satisfies Carried }, ''); return true; } catch { return false; }
+  try { history.replaceState({ ...holder(), candlemourn: { text, base, skip: false } satisfies Carried }, ''); return true; } catch { return false; } // alloc-ok: as above
 }
 /** It is written down after all. */
 export function setDown() {
@@ -23,7 +23,7 @@ export function carried(base: string | null): string | null {
 }
 /** Past the title, straight in, when even that cannot be noted anywhere else. */
 export function carrySkip() {
-  try { const h = holder(); if (h.candlemourn) history.replaceState({ ...h, candlemourn: { ...h.candlemourn, skip: true } }, ''); } catch { /* the title it is, then */ }
+  try { const h = holder(); if (h.candlemourn) history.replaceState({ ...h, candlemourn: { ...h.candlemourn, skip: true } }, ''); } catch { /* the title it is, then */ } // alloc-ok: as the page goes
 }
 export function carriedSkip(): boolean {
   try { const h = holder(), yes = h.candlemourn?.skip === true; if (yes) history.replaceState({ ...h, candlemourn: { ...h.candlemourn, skip: false } }, ''); return yes; } catch { return false; }

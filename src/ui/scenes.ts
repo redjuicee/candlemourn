@@ -3,20 +3,18 @@ import { heaviestHere } from '../game/foes.ts';
 import { HEAVY_UI } from '../game/words/heavy.ts';
 import { PEAL } from '../game/data/windows.ts';
 import { LAST } from '../game/data/perrin.ts';
-import { AREA_COUNT, AreaId, UiSound } from '../game/ids.ts';
-import { readSave, SAVE_KEY } from '../game/save.ts';
+import { AreaId, UiSound } from '../game/ids.ts';
 import { lampNow, threeNow, windowNow } from '../game/systems/notices.ts';
 import { THREE } from '../game/words/harvey.ts';
 import { LAMP, WINDOW } from '../game/words/lamp.ts';
 import { DEATH_FIRST, DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, keeperOf, KEEPERS, UI, darkFor, type KeeperWords } from '../game/text.ts';
 import { Candle } from './candle.ts';
 import { Flag, Txt, h, onResize, ready, replay, screen, svg } from './dom.ts';
-import { forgeLook } from './look/smithy.ts';
 import { Stage } from './story/stage.ts';
 import { button } from './look/look.ts';
 import { paper } from './paper.ts';
 import { Transform } from '../game/components.ts';
-import { BROKEN, CARRIES, DROPPED, DROPPED_OUTSIDE, NIGHT_NAME } from './say.ts';
+import { CARRIES, DROPPED, DROPPED_OUTSIDE, NIGHT_NAME } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 import { nextArea } from '../game/areas.ts';
 import { candlesOut } from '../game/coats.ts';
@@ -30,7 +28,6 @@ import { gifts, type Slip } from './nights/pictures.ts';
 import { copyCard, dayName, ledgerRows } from './nights/almanack.ts';
 import { ALMANACK } from '../game/words/almanack.ts';
 import { stubMarks, stubsLeft } from './nights/tonight.ts';
-import { settings } from './settings.ts';
 
 
 /** Seconds before anybody can get up, so that a press meant for the fight does not count. */
@@ -254,77 +251,4 @@ export class Ending {
     const page = e.code === 'PageDown' ? 0.8 : e.code === 'PageUp' ? -0.8 : 0; if (page) { e.preventDefault(); this.page.parentElement!.scrollBy({ top: page * this.view }); }
     if (by) { e.preventDefault(); this.at([...this.ways.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement) + by); }
   }
-}
-
-/** Whether this browser has any 3D at all. */
-async function canDraw() {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    if (gl) { gl.getExtension('WEBGL_lose_context')?.loseContext(); return true; }
-    const gpu = (navigator as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
-    return !!(await gpu?.requestAdapter());
-  } catch { return false; }
-}
-
-/** By AreaId, '1' where the light is still burning, out of what was kept. This is before there is a game. */
-function lightsLeft(): string[] { let out: readonly number[] = []; try { out = readSave(localStorage.getItem(SAVE_KEY))?.candles ?? []; } catch { /* nothing is kept, then */ } return Array.from({ length: AREA_COUNT }, (_, a) => ((out[a] ?? 0) > 0 ? '0' : '1')); }
-
-/** The middle of the painted flame, as shares of the lettering's width and height (atlas.json, title.flame). */
-const FLAME_X = 39.1, FLAME_Y = 29.1;
-
-/**
- * Loading and the title page, drawn over index.html's #loading. The lettering starts cold. As the
- * game loads, the light of its own candle spreads out over the word; when all of it is lit, the door
- * can be opened. Behind it, once there is something to see, is the first stair.
- */
-export class Title {
-  private readonly el: HTMLElement; private readonly text: HTMLElement | null; private readonly lit: HTMLElement | null = null;
-  private p = 0; private shown = 0; private drawn = -1; private raf = 0; private last = 0; private started = false;
-  /** The valley at night, and a light in each of the four places she has not been to put it out. */
-  private readonly valley = new Stage(0.8);
-  constructor() {
-    this.el = document.getElementById('loading') ?? h('div'); this.text = document.getElementById('loading-text');
-    const h1 = this.el.querySelector('h1'), cold = h1?.querySelector('img'), bar = this.el.querySelector<HTMLElement>('#loading-bar i');
-    if (h1 && cold) {
-      const lit = (this.lit = h('span', 'lit')), copy = cold.cloneNode() as HTMLImageElement, flare = h('i', 'flare');
-      copy.alt = ''; lit.append(copy); flare.style.left = `${FLAME_X}%`; flare.style.top = `${FLAME_Y}%`;
-      h1.append(lit, flare);
-    }
-    h1?.after(h('p', 'meaning', UI.meaning));
-    this.el.classList.add('dressed'); this.el.classList.toggle('calm', settings.reducedFlashes); document.body.classList.add('atdoor');
-    void forgeLook();
-    this.valley.el.classList.add('valley'); this.valley.el.classList.toggle('calm', settings.reducedFlashes); this.el.prepend(this.valley.el); if (!/[?&](bench|still)\b/.test(location.search)) void this.valley.show('valley', lightsLeft()).then(() => { this.valley.el.classList.add('on'); });
-    this.last = performance.now();
-    const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
-      // The page's own bar (which works without any of this) also counts.
-      if (bar && !this.started) this.p = Math.max(this.p, (parseFloat(bar.style.width) || 0) / 100);
-      this.shown += (this.p - this.shown) * Math.min(1, dt * 5);
-      const r = Math.round(4 + this.shown * 72);
-      if (r !== this.drawn && this.lit) { this.drawn = r; this.lit.style.setProperty('--r', `${r}%`); }
-      if (this.el.classList.contains('ready')) this.valley.frame(dt); if (this.shown >= 0.999) this.el.classList.add('full');
-      if (!this.started) this.raf = requestAnimationFrame(tick);
-    };
-    this.raf = requestAnimationFrame(tick);
-  }
-  /** p: 0 to 1. */
-  progress(p: number, text?: string) { this.p = Math.max(this.p, Math.min(1, p)); if (text !== undefined && this.text) this.text.textContent = text; }
-  /** Offers the button and answers when it is pressed. That press may also start the sound. */
-  /** `other`: a second way in, for those who come back. Answers whether that one was taken. */
-  ready(other = ''): Promise<boolean> {
-    this.p = 1;
-    if (this.text) this.text.textContent = UI.ready;
-    const b = h('button', 'start lk-btn main', UI.start); b.type = 'button';
-    const o = other ? h('button', 'other lk-btn', other) : null; if (o) o.type = 'button';
-    this.el.append(b, ...(o ? [o] : [])); this.el.classList.add('ready'); b.focus({ preventScroll: true });
-    return new Promise((ok) => { for (const way of [b, o]) way?.addEventListener('click', () => { if (this.started) return; uiSound(UiSound.Title); this.close(); ok(way === o); }); });
-  }
-  close() {
-    if (this.started) return;
-    this.started = true; this.el.classList.add('done'); document.body.classList.remove('atdoor');
-    setTimeout(() => { cancelAnimationFrame(this.raf); this.valley.clear(); this.el.remove(); }, 1200);
-  }
-  /** Something stopped the game from starting. Says why in words; the error itself belongs in the console. */
-  async broke() { this.fail((await canDraw()) ? BROKEN : UI.noGraphics); }
-  fail(text: string = UI.noGraphics) { if (this.text) this.text.textContent = text; this.el.classList.add('failed'); }
 }

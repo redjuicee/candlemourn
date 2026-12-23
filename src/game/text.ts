@@ -1,3 +1,4 @@
+import { TITLE } from './words/title.ts';
 import type { TwoId } from './data/askedgifts.ts';
 import type { FindId, SetId } from './data/finds.ts';
 import { BELONGINGS, FOUND } from './words/finds.ts';
@@ -1247,8 +1248,8 @@ export const ENDING: EndingText = {
 
 export const UI = {
   title: 'Candlemourn',
-  meaning: "candlemourn (noun): the time one person's candle takes to burn",
-  start: 'Go in',
+  meaning: TITLE.meaning,
+  start: TITLE.start,
   resume: 'Go on',
   restart: 'Start the night again',
   quit: 'Leave',
@@ -1257,8 +1258,8 @@ export const UI = {
 
   loading: 'Trimming wicks',
   measuring: 'Seeing what your graphics card can do',
-  ready: 'Ready',
-  noGraphics: 'This browser cannot draw the game. Try a recent Chrome.',
+  ready: TITLE.ready,
+  noGraphics: TITLE.noGraphics,
 
   health: 'Health',
   flame: 'Flame',

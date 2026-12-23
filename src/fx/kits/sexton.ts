@@ -194,9 +194,10 @@ export const sexton: KitFx = {
     }
     pit(fx, x, y, z, r, k, id);
     // Clods and turf on the rim.
+    const q = fx.solids.q; q[1] = y + 0.05; q[6] = 0; q[7] = 1; q[8] = 0; q[9] = 1; q[10] = 0;
     for (let i = 0; i < CLODS; i++) {
       const u = (i * 0.618 + id) % 1, a = (i / CLODS) * TAU + id * 6 + u * 0.35, c = Math.cos(a), s = Math.sin(a), d = r * (1.02 + 0.09 * u) * k, w = (0.15 + 0.13 * u) * k;
-      fx.solids.show(S.Shard, i % 3 === 0 ? TURF : i % 3 === 1 ? CLAY : EARTH, 1, 0, x + c * d, y + 0.05, z + s * d, w * 1.5, w * 0.75, w * 1.1, 0, 1, 0, -a + u, u);
+      q[0] = x + c * d; q[2] = z + s * d; q[3] = w * 1.5; q[4] = w * 0.75; q[5] = w * 1.1; q[11] = -a + u; q[12] = u; fx.solids.put(S.Shard, i % 3 === 0 ? TURF : i % 3 === 1 ? CLAY : EARTH);
     }
     // Cold air comes up out of it, and grit runs down into it.
     if (rnd() < fx.dt * 5 * p.share) p.spawn(breath, x + spread(r * 0.6), y + 0.1, z + spread(r * 0.6), spread(0.15), 0.25, spread(0.15), 1);

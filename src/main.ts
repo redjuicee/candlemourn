@@ -22,7 +22,7 @@ import { asMended, roomOf } from './game/mending.ts';
 import { LightFlag, LightGrid } from './engine/lights.ts';
 import { Overlay, type FrameStats } from './engine/overlay.ts';
 import { Pipeline } from './engine/pipeline.ts';
-import { QUALITY, remembered, tierFromProbe, tooMuch, type Tier } from './engine/quality.ts';
+import { QUALITY, remembered, tierFromProbe, tooMuch, lostCard, type Tier } from './engine/quality.ts';
 import { GpuClock } from './engine/gpuclock.ts';
 import { createRenderer, gpuIdle, gpuProbe, keyLight } from './engine/renderer.ts';
 import { Sky } from './engine/sky.ts';
@@ -110,8 +110,10 @@ async function boot() {
   renderer.onDeviceLost = (why: unknown) => {
     console.error('graphics device lost', why);
     void renderer.setAnimationLoop(null); shell.paused = true;
-    trouble('Your graphics card stopped answering, so the picture went out. The night starts again from the first stair.');
+    trouble(`Your graphics card stopped answering, so the picture went out. The night starts again from the first stair.${lostCard(info.name, picked) ? ' It was the second time, so the picture will be simpler from now on.' : ''}`);
   };
+  /** The tier that the card was given, if nobody chose it: known a little later, and the card may be lost before. */
+  let picked: Tier | null = null;
 
   let probe = -1;
   const asked = (plan?.tier ?? url.get('tier') ?? settings.quality) as string;
@@ -119,6 +121,7 @@ async function boot() {
   // The speed test tells what the card was measured at when a tier is picked for it, so that the lines can be set by real cards.
   if (plan && probe < 0 && !info.software) probe = await gpuProbe(renderer);
   const quality = QUALITY[tier];
+  if (!chosen) picked = tier;
   lights.setPerCell(quality.lightsPerCell); lights.dynamicBudget = quality.dynamicShadowLights;
 
   const scene = new Scene(), fxScene = new Scene(), time = uniform(0), sky = new Sky(), rig = new CameraRig(), camera = rig.camera;

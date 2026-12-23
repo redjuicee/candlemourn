@@ -31,3 +31,14 @@ test('the small sheet of pictures has every skill and mark of the large one', ()
   const read = (f: string) => JSON.parse(fs.readFileSync(`public/assets/icons/${f}.json`, 'utf8')) as Record<string, Record<string, unknown>>, a = read('atlas'), m = read('marks');
   for (const k of ['skills', 'slots']) assert.deepEqual(Object.keys(m[k]!), Object.keys(a[k]!), 'run tools/art/icons/build_marks.py');
 });
+
+test('the first code of the page is the title and nothing else', () => {
+  // Every file that start.ts pulls in at once. What it asks for later, with import(), does not count.
+  const seen = new Set<string>(), todo = ['src/start.ts'];
+  for (let f = todo.pop(); f; f = todo.pop()) {
+    if (seen.has(f)) continue; seen.add(f);
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+'([^']+)'/gm)) { assert.ok(m[1]!.startsWith('.'), `${f} brings ${m[1]}`); todo.push(new URL(m[1]!, `file:///${f}`).pathname.slice(1)); }
+  }
+  const bytes = [...seen].reduce((n, f) => n + fs.statSync(f).size, 0);
+  assert.ok(seen.has('src/ui/title.ts') && bytes < 130e3, `${Math.round(bytes / 1e3)} KB in ${[...seen].join(', ')}`);
+});

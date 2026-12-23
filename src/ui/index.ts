@@ -28,7 +28,8 @@ import { BossBar, Hud } from './hud.ts';
 import { MapView } from './map.ts';
 import { Menu } from './menu.ts';
 import { Pages } from './pages/index.ts';
-import { Death, Ending, Naming, Title } from './scenes.ts';
+import { Death, Ending, Naming } from './scenes.ts';
+export { openTitle } from './title.ts';
 import { moments } from '../engine/moments.ts';
 import { changeSetting, onSetting, settings, silentPage } from './settings.ts';
 import { shell } from './shell.ts';
@@ -358,10 +359,7 @@ export const uiPresenter: Presenter = face;
 /** For the test page. */
 export const uiParts = face;
 
-let title: Title | null = null;
 /** Asks who goes in, over the title page as it goes. Settles when somebody stands at the first stair. */
 export const askWho = (g: Game): Promise<void> => face.who.ask(g);
 /** The painted pictures nobody needs before the door is open. `asks`: the six who may be picked, now. */
 export function paintRest(g: Game, asks = false): Promise<unknown> { if (asks) face.who.paint(g); return asks ? Promise.resolve() : loadKeepsakes().then(paintKind); }
-/** Dresses the loading screen. Call it once, as early as possible. */
-export function openTitle(): Title { measure(settings.textSize); return (title ??= new Title()); }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DynamicResolution } from '../../src/engine/drs.ts';
-import { GPU_TARGET_MS, remembered, tooMuch } from '../../src/engine/quality.ts';
+import { GPU_TARGET_MS, lostCard, remembered, tooMuch } from '../../src/engine/quality.ts';
 
 interface Setup { hz: number; timer: boolean; /** GPU ms at full scale at a time in seconds */ load(t: number): number; seconds: number; noise?: number; cpu?(t: number): number; min?: number; fixed?: number; onFrame?(t: number, d: DynamicResolution): void; /** The screen's refresh rate changes, as with a battery saver. */ rate?(t: number): number; /** Share of frames that come a refresh late for a reason that is not the card. */ stray?: number }
 const FIXED = 3;
@@ -197,4 +197,13 @@ test('with a timer: a card just fast enough draws at full size, and one just too
     const r = play({ hz, timer: true, load: () => ms, seconds: 120, noise: 0.08 }), o = r.out.filter((f) => f.t > 15).map((f) => f.scale), low = Math.min(...o), high = Math.max(...o);
     assert.ok(r.late(15) <= 4, `${ms} ms at ${hz} Hz: ${r.late(15)} late`); assert.ok(high - low <= 0.13, `${ms} ms at ${hz} Hz: between ${low} and ${high}`);
   }
+});
+
+test('a card that is lost twice within ten minutes is given a simpler picture, one that is lost once is not', () => {
+  const box = new Map<string, string>(), storage = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => { box.set(k, v); } }; Object.assign(globalThis, { sessionStorage: storage, localStorage: storage });
+  const at = 5e9;
+  assert.equal(lostCard('lost', 'high', at), false); assert.equal(remembered('lost', 'high', at), 'high');
+  assert.equal(lostCard('lost', 'high', at + 11 * 60e3), false); assert.equal(remembered('lost', 'high', at + 11 * 60e3), 'high');
+  assert.equal(lostCard('lost', 'high', at + 12 * 60e3), true); assert.equal(remembered('lost', 'high', at + 12 * 60e3), 'medium');
+  assert.equal(lostCard('lost', 'low', at + 13 * 60e3), false, 'there is nothing under low'); assert.equal(lostCard('lost', null, at + 14 * 60e3), false, 'whoever chose a tier keeps it');
 });

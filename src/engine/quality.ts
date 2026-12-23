@@ -97,3 +97,13 @@ export function tooMuch(card: string, tier: Tier, now = Date.now()) {
   // alloc-ok: once at most, when a tier has failed for ten seconds
   try { localStorage.setItem(KEY, JSON.stringify({ card, tier, times, until: now + AWAY[times - 1]! * DAY })); } catch { /* blocked storage */ }
 }
+
+const LOST = 'candlemourn.lost', SOON = 10 * 60e3;
+/** The card stopped answering. Once can happen to anybody; twice within ten minutes, and this tier is noted as too much for it, or the same night would go out again and again. True the second time. */
+export function lostCard(card: string, tier: Tier | null, now = Date.now()): boolean {
+  let before = NaN;
+  try { before = Number(sessionStorage.getItem(LOST) ?? NaN); sessionStorage.setItem(LOST, String(now)); } catch { /* then it can't be told */ }
+  if (!(now - before >= 0 && now - before < SOON) || tier === null || tier === 'low') return false;
+  tooMuch(card, tier, now);
+  return true;
+}

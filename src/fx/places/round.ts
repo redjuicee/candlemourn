@@ -39,6 +39,7 @@ const LIGHT_R = Math.fround(LAMPLIGHTER.radius), COAL_R = Math.fround(COALMAN.ra
 /** Where the mouth of each model is, metres up and ahead: she has her own, the dead of the Round each at their own. */
 const MOUTH_UP = new Float32Array(64), MOUTH_ON = new Float32Array(64);
 for (const [m, up, on] of [[ModelId.Neighbour, 1.26, 0.24], [ModelId.Lamplighter, 1.82, 0.26], [ModelId.Coalman, 1.62, 0.4], [ModelId.Goose, 0.86, 0.36], [ModelId.Perrin, 1.68, 0.26]] as const) { MOUTH_UP[m] = up; MOUTH_ON[m] = on; }
+const mouth = new Float32Array(2);
 /** Seconds from one breath to the next, standing and running, and how near to her somebody has to be for theirs to be seen. */
 const SLOW = 2.9, FAST = 1.35, CLOSE = 8.5;
 const warmth: Spec = { kind: P.Glow, color: [0.8, 0.5, 0.18], life: 1.1, size: 0.05, end: 0.02, gravity: -0.5, drag: 1.4, wobble: 0.2, vary: 0.4 };
@@ -93,9 +94,9 @@ export class RoundFx {
     return true;
   }
 
-  /** One breath of one of them, if this is the frame for it. */
-  private breathe(e: number, up: number, on: number) {
-    const fx = this.fx, p = fx.parts, v = Motion.vx[e]! * Motion.vx[e]! + Motion.vz[e]! * Motion.vz[e]!, every = v > 4 ? FAST : SLOW, at = fx.time / every + Model.seed[e]!, was = (fx.time - fx.dt) / every + Model.seed[e]!;
+  /** One breath of one of them, if this is the frame for it. Where their mouth is stands in `mouth`, for all the sixty are asked in every frame. */
+  private breathe(e: number) {
+    const up = mouth[0]!, on = mouth[1]!, fx = this.fx, p = fx.parts, v = Motion.vx[e]! * Motion.vx[e]! + Motion.vz[e]! * Motion.vz[e]!, every = v > 4 ? FAST : SLOW, at = fx.time / every + Model.seed[e]!, was = (fx.time - fx.dt) / every + Model.seed[e]!;
     if (Math.floor(at) === Math.floor(was)) return;
     const s = Math.sin(Transform.rot[e]!), c = Math.cos(Transform.rot[e]!), k = up < 1 ? 0.7 : 1;
     for (let i = 0; i < 3; i++) p.spawn(breath, Transform.x[e]! + s * on, Transform.y[e]! + up, Transform.z[e]! + c * on, s * 0.75 + Motion.vx[e]! * 0.5, 0.06, c * 0.75 + Motion.vz[e]! * 0.5, k, i * 0.09);
@@ -142,12 +143,12 @@ export class RoundFx {
   /** The bar of light out of each door that is open: comes in the time it takes to lift a latch, and goes as one shuts it. */
   frame(v: View, g: Game) {
     const fx = this.fx, me = g.player;
-    if (me >= 0 && !g.ps.dead && !g.home.inside) this.breathe(me, 1.52, 0.24);
+    if (me >= 0 && !g.ps.dead && !g.home.inside) { mouth[0] = 1.52; mouth[1] = 0.24; this.breathe(me); }
     const q = this.brains;
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, m = Model.id[e]!;
       if (MOUTH_UP[m] === 0 || Model.hidden[e] || Math.abs(Transform.x[e]! - v.focusX) > CLOSE || Math.abs(Transform.z[e]! - v.focusZ) > CLOSE || g.world.has(e, Corpse)) continue;
-      this.breathe(e, MOUTH_UP[m]!, MOUTH_ON[m]!);
+      mouth[0] = MOUTH_UP[m]!; mouth[1] = MOUTH_ON[m]!; this.breathe(e);
     }
     // A small light the Lamplighter has put out goes on smoking for a little.
     if (wicks.dark > 0) for (let k = 0; k < wicks.count; k++) if (wicks.out[k] && g.time - wicks.at[k]! < 1.6 && rnd() < fx.dt * 14 * fx.parts.share) fx.parts.spawn(snuffed, wicks.x[k]! + spread(0.06), 1.75, wicks.z[k]! + spread(0.06), spread(0.1), 0.5, spread(0.1));

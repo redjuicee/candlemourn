@@ -112,7 +112,6 @@ export const LOOT_NAMES_NOTE = 'G turns them on and off.';
 export const QUALITY_NOTE = 'Takes hold the next time you go in.';
 export const NAME = 'Linnet';
 /** When the door will not open and it is not the browser's fault. */
-export const BROKEN = 'The candle would not light. Reload the page and try again.';
 /** The map. */
 export const MAP_WORDS = { open: 'Map', keys: [['M', 'shuts it'], ['Wheel', 'closer, or further off']] } as const;
 export const MINIMAP = 'Map in the corner';
