@@ -9,6 +9,7 @@ export const Room = { Fight: 0, Named: 1, Walker: 2, Bench: 3, Cart: 4, Narrow: 
 export const Scene = { None: -1, Table: 0, Hat: 1, Door: 2, Lights: 3 } as const;
 /** The last gate: who is worst tonight. */
 export const Ending = { Crowd: 0, Dog: 1, Wind: 2 } as const;
+export const ENDING_IDS = ['crowd', 'dog', 'wind'] as const;
 /** What goes across the narrow place. */
 export const Across = { Barrels: 0, Flock: 1, Tide: 2 } as const;
 export const NARROW_IDS = ['barrels', 'flock', 'tide'] as const;
@@ -68,15 +69,15 @@ export const ROAD = {
   /** Seconds before anybody comes once she is through a gate, and how far in she has to be; how near a gate's middle counts as through it. */
   arrive: 0.8, inside: 2.4, through: 1.7,
   /** A fight: the crowd of the first stretch and how many more each stretch brings, in how many waves; health and damage by stretch (a + b n). Beyond round III each step further adds `further` to both. */
-  crowd: { from: 7, more: 0.75, waves: 2, second: 0.35, hp: [0.72, 0.045], power: [0.62, 0.035], further: 0.12, dog: 0.2, far: 0.14, elsewhere: 0.3, bigFrom: 3 },
+  crowd: { from: 15, more: 1.6, waves: 3, second: 0.4, hp: [1.15, 0.06], power: [0.27, 0.013], further: 0.12, dog: 0.2, far: 0.14, elsewhere: 0.3, bigFrom: 3 },
   /** With somebody who wants walking by the wall there are fewer. */
   few: 0.6,
   /** Somebody well remembered: health and damage times, company, two traits from this stretch on. */
-  named: { hp: 2.6, power: 1.1, company: 0.45, two: 5 },
-  /** The walkers: how far apart in line, how fast they go, how long one is safe once it has ducked, how wide each is to a blow, how far from the wall they stand. */
-  line: { first: 1.5, apart: 1.05, speed: 6.6, ducks: 1, safe: 1.6, radius: 0.22, wall: 1.2, spread: 0.95 },
+  named: { hp: 2.2, power: 1.1, company: 0.45, two: 5 },
+  /** The walkers: how far apart in line, how fast they go, how long one is safe once it has ducked and after how long it has breath to duck again, how wide each is to a blow, how far from the wall they stand. */
+  line: { first: 1.5, apart: 1.05, speed: 6.6, ducks: 1, again: 7, safe: 1.6, radius: 0.22, wall: 1.2, spread: 0.95 },
   /** A bench: this share of her life. The road itself gives a little at every post. */
-  rest: 0.34, post: 0.06,
+  rest: 0.34, post: 0.2,
   /** Pennies: a fight, and a little more for each stretch; one with a name; what a purse holds. Whoever goes out keeps this share, and so does whoever goes home early. */
   pennies: { fight: 14, each: 2, named: 24, purse: [18, 40] }, kept: 0.5,
   /** Tobit's cart, by Ware: what each costs. A swallow; a pie (share of her life); a whetstone (her hand harder for the rest of the road); a light put right. */
@@ -86,7 +87,7 @@ export const ROAD = {
   /** The narrow place: how often something comes along each of its lines, how long it is seen before; by Across how fast it goes and how wide it is; what it does to her (a share of her life) and how it pushes. */
   narrow: { every: 3.4, warns: 1.2, speed: [6.5, 6, 5], radius: [0.6, 1, 1.2], hurts: 0.09, push: 5 },
   /** The crowd at the last gate, in waves. The dog. The wind: how long, how often, how long one hears it coming, how far she has to have walked meanwhile, and how many come with it. */
-  crowdEnd: { waves: 3, many: 1.25, gap: 14 }, dogEnd: { hp: 13, power: 1.25, scale: 1.75, pups: 2, every: 16 }, windEnd: { seconds: 75, every: 9, warns: 2.4, walks: 6, crowd: 0.5 },
+  crowdEnd: { waves: 4, many: 1.6, gap: 22 }, dogEnd: { hp: 13, power: 1.25, scale: 1.75, pups: 2, every: 16 }, windEnd: { seconds: 80, every: 11, warns: 2.6, walks: 5, crowd: 0.3 },
   /** The hill: seconds from the last gate to the last door, and between two doors. */
   hill: { doors: 1.6, stays: 3 },
   /** Score for each light that gets there. */
