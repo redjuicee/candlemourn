@@ -3,7 +3,7 @@ import { HEAVY_UI } from '../game/words/heavy.ts';
 import { Bar } from '../game/ids.ts';
 import { FARTHING_UI } from '../game/words/farthing.ts';
 import { SCHOOL_HINTS } from '../game/words/ropes.ts';
-import { SNOW_HINTS } from '../game/words/snow_dead.ts';
+import { SNOW_HINTS } from '../game/words/doors.ts';
 import { CLASSES, CLASS_SAYS, HINTS, HOUSE_UI, type ClassSays } from '../game/text.ts';
 
 /**

@@ -21,6 +21,7 @@ import { Nights } from './nights/index.ts';
 import { forJob, type JobFx } from './jobs.ts';
 import { FieldFx, WARN_FIELD } from './places/field.ts';
 import { FarthingFx } from './farthing.ts';
+import { RoundFx } from './places/round.ts';
 import { SchoolFx } from './places/school.ts';
 import { JobId } from '../game/data/jobs.ts';
 import { WeirFx } from './places/weir.ts';
@@ -95,6 +96,7 @@ export class Fx implements Presenter {
   /** And only in the Long Field: straw, dust, scythes and birds. */ field: FieldFx | null = null;
   /** And on a small job, what belongs to that. */ job: JobFx | null = null;
   /** And only at the Ferry School: fog, chalk, breath and bells. */ school: SchoolFx | null = null;
+  /** And only in the Round: snow thrown up, coals, feathers, and the light out of its doors. */ round: RoundFx | null = null;
   /** And who keeps the lamp there. */ allbright: AllbrightFx | null = null;
   private warn: Rgb = WARN;
   private reader!: EventReader;
@@ -156,6 +158,7 @@ export class Fx implements Presenter {
     const everybody = g.run.job === JobId.Wake;
     if (g.run.area === AreaId.Weir || everybody) this.weir = new WeirFx(this, v);
     if (g.run.area === AreaId.Field) { this.field = new FieldFx(this); this.warn = WARN_FIELD; }
+    if (g.run.area === AreaId.Snow) { this.round = new RoundFx(this); this.warn = WARN_FIELD; }
     if (g.run.area === AreaId.School || everybody) { this.school = new SchoolFx(this, v, !everybody); this.warn = WARN_FIELD; }
     this.allbright = forAllbright(this, g.run.area); this.job = forJob(this, v, g);
     this.attach(g);
@@ -464,6 +467,7 @@ export class Fx implements Presenter {
     if (this.weir !== null && this.weir.blow(g, b.c[i]!, who, x, floor, z, dx, dz, r)) return;
     if (this.field !== null && this.field.blow(b.c[i]!, who, x, floor, z, dx, dz, r, this.wR[k]!)) return;
     if (this.allbright !== null && this.allbright.blow(g, b.c[i]!, who, x, floor, z, dx, dz, r, this.wShape[k] === TelegraphShape.Line ? this.wR[k]! : this.wLen[k]!)) return;
+    if (this.round !== null && this.round.blow(b.c[i]!, who, x, floor, z, dx, dz, r)) return;
     if (this.school !== null && this.school.blow(b.c[i]!, who, x, floor, z, dx, dz, r)) return;
     switch (b.c[i]) {
       case SkillId.TallowSwipe: case SkillId.DrownedSlap: case SkillId.DrownedHold: this.smear(R.tallow, x, floor, z, yaw, r, who); break;
@@ -514,7 +518,7 @@ export class Fx implements Presenter {
     const r = this.reader, b = g.events, p = this.parts;
     while (r.next()) {
       const i = r.i, x = b.x[i]!, z = b.z[i]!;
-      if (this.dog.event(g, i) || (this.job !== null && this.job.event(g, i)) || this.house.event(g, i, this.px, this.py, this.pz) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
+      if (this.dog.event(g, i) || (this.job !== null && this.job.event(g, i)) || this.house.event(g, i, this.px, this.py, this.pz) || this.nights.event(g, i) || (this.round !== null && this.round.event(g, i)) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
       switch (b.type[i]) {
         case Ev.Hit: this.onHit(g, i); break;
         case Ev.Death: this.onDeath(g, i); break;
@@ -963,7 +967,7 @@ export class Fx implements Presenter {
     this.house.frame(v, g, this.dt);
     this.nights.frame(g, alpha, warm);
     this.dog.frame(g);
-    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g, warm); this.job?.frame(v, g, alpha, warm);
+    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g, warm); this.round?.frame(g); this.job?.frame(v, g, alpha, warm);
     this.air(v);
     parts.end(warm); decals.end(warm); this.over.end(warm); arcs.end(warm); solids.end(warm); numbers.end(warm);
     lights.sync(v.lights);
