@@ -4,18 +4,18 @@ import type { Patch } from './skills.ts';
 
 /** Up to the Waist: wet earth instead of hot ash. */
 export const WAIST = {
-  cost: 10, contact: 0.2, total: 0.5, damage: 11, reach: 4.4, arc: 0.5, push: 0.5,
+  cost: 9, contact: 0.2, total: 0.5, damage: 11, reach: 4.4, arc: 0.5, push: 0.5,
   /** The small ones stand in it for so long, this deep; the big ones are only slowed. */
   hold: 2.2, held: 0.02, slow: 0.5, depth: 0.55, soil: 1,
   /** Dig against somebody who can't get out of the way. */
-  dig: 0.45,
+  dig: 0.6,
 } as const;
 
 /** A Trench: three narrow ones in a row across the way he looks. */
-export const TRENCH = { cost: 22, cooldown: 4.5, contact: 0.3, total: 0.55, radius: 1.12, apart: 1.95, many: 3, trenches: 2, dps: 8 } as const;
+export const TRENCH = { cost: 22, cooldown: 4.5, contact: 0.3, total: 0.55, radius: 1.12, apart: 1.95, many: 3, trenches: 2, dps: 9 } as const;
 
 /** Send It On Ahead: the stone goes before him and takes them with it. */
-export const SENT = { cost: 20, cooldown: 11, contact: 0.36, total: 0.7, from: 1.2, length: 8.5, speed: 11, half: 0.95, damage: 22, stun: 0.15, burst: 1.1 } as const;
+export const SENT = { cost: 20, cooldown: 10, contact: 0.36, total: 0.7, from: 1.2, length: 8.5, speed: 11, half: 0.95, damage: 26, stun: 0.15, burst: 1.1 } as const;
 
 /** The Old Road: it stays open. */
 export const OLD_ROAD = {
