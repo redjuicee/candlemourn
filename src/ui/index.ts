@@ -268,7 +268,7 @@ class Interface implements Presenter {
       case Ev.Hit:
         this.busy = 2.5;
         if (a < 0 || a === g.player || Fighter.side[a] === Side.Dead) this.world.hit(e, i);
-        if (c & HitFlag.OnPlayer) { this.hud.hit(e.v[i]! / Math.max(1, Health.max[a]!), settings.reducedFlashes); this.hints.want('wickstep'); }
+        if (c & HitFlag.OnPlayer) { this.hud.hit(e.v[i]! / Math.max(1, Health.max[a]!), settings.reducedFlashes); if (!this.hints.waits('sign')) this.hints.want('wickstep'); }
         break;
       case Ev.Heal: this.world.heal(e, i); break;
       case Ev.Denied: this.hud.denied(c); break;

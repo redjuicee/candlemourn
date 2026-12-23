@@ -26,7 +26,7 @@ The first door home opens with the first lamp, a few steps beside it. Out once i
 
 **Found and mended**
 
-- *Nothing ever said what a light on the floor means.* The first one is there after five seconds, and the only line about it came after she had been hit, and only told her which key gets her away. "Where the floor lights up, a blow will land. Step out of it." comes with the first sign near her, and being hit does not push it aside.
+- *Nothing ever said what a light on the floor means.* The first one is there after five seconds, and the only line about it came after she had been hit, and only told her which key gets her away. "Where the floor lights up, a blow will land. Step out of it." comes with the first sign near her; being hit does not push it aside, and the key that gets her away is told after it.
 - *The first thing found went on without a word*, and the hint after it said "Put something on" when there was nothing in the bag to put on. The first two of the first night say their name, what they give and that they are on already; the hint about the keepsakes waits until something is in the bag.
 - *Who fights how could only be read.* Beside the words on the class page is a small picture that moves, five seconds for each of the six (`ui/plays.ts`): blows that feed a lantern, a hum that one peal finishes, a grave they walk into, bees, the big quiet ones, and what the Sin-Eater carries. The line beside it is shorter. With fewer flashes it stands still at the moment that says most.
 - *Whoever came back saw what a stranger sees.* The big button says "Go on", and in the place of what the word means stands where they were: "The Ringer, night 3, at the Weir. What you dropped is waiting there." (`ui/left.ts`).

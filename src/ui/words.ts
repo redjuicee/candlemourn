@@ -205,6 +205,8 @@ export class Hints {
   }
   want(id: HintId) { if (!this.known[id]) { this.wanted[id] = true; this.fresh[id] = FRESH[id]; } }
   get up() { return this.now !== ''; }
+  /** Wanted now, and not said often enough yet: what the first light on the floor means goes before the key that gets her away. */
+  waits(id: HintId) { return this.wanted[id] && !this.known[id] && this.times[id] < ENOUGH; }
   /** Whether it has had its say for good. */
   learned(id: HintId) { return this.known[id]; }
   done(id: HintId) {
