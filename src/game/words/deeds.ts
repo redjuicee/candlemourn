@@ -92,6 +92,7 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   thrice: { name: 'Go On, One More', line: 'Be given the same thing three times in one night.' },
 
   nights: { name: 'Still at It', line: 'Put out the candle of a later night.' },
+  askedAfter: { name: 'Somebody Was Asking', line: 'Find those who were asked after, at home, by name.' },
   busiest: { name: 'A Full House', line: 'Finish this many in one night.' },
   sittings: { name: 'Go On Down', line: 'Take the next stair, and put that candle out too.' },
   deepest: { name: 'While There Is Wax', line: 'Put out this many candles in one sitting.' },

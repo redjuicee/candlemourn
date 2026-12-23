@@ -1,4 +1,6 @@
 /** The well-remembered: over whoever is awake and near, or under the pointer, a name, what they were like, and a long bar with a flame at each end. */
+import { ASKED_NAME } from '../../game/systems/asked.ts';
+import { ASKED_TEXT } from '../../game/words/asked.ts';
 import type { Query, World } from '../../core/ecs.ts';
 import { Brain, Corpse, Elite, Health, Model, Transform } from '../../game/components.ts';
 import { TRAIT_IDS } from '../../game/data/nights.ts';
@@ -30,9 +32,10 @@ class Plate {
   meet(e: number, handle: number) {
     this.e = e; this.handle = handle; this.lag = 1;
     const a = TRAIT_IDS[Elite.trait[e]!] ?? 'none', b = TRAIT_IDS[Elite.trait2[e]!] ?? 'none', two = b !== 'none';
-    const n = Elite.name[e]!, own = n < -1 ? JOB_WORDS[JobId.Quarry]!.bigs![-2 - n]! : null; this.name.set(own ? own.name : FINISHED[n]?.name ?? ''); this.bare.set(own !== null); // whoever the Quarry sends has a bar at the top already
+    const n = Elite.name[e]!, own = n < -1 && n > ASKED_NAME ? JOB_WORDS[JobId.Quarry]!.bigs![-2 - n]! : null; this.name.set(own ? own.name : FINISHED[n]?.name ?? ''); this.bare.set(own !== null); const asked = n <= ASKED_NAME ? ASKED_TEXT[ASKED_NAME - n] : undefined; // whoever the Quarry sends has a bar at the top already
     this.under.set(own ? own.line : two ? `${TRAITS[a].under}, and ${TRAITS[b].under}` : TRAITS[a].under); // alloc-ok: once for each of them
     this.what.set(two ? `${TRAITS[a].line} ${TRAITS[b].line}` : TRAITS[a].line); // alloc-ok: once for each of them
+    if (asked) { this.name.set(asked.name); this.under.set(asked.line); this.what.set(asked.does); }
     this.marks.replaceChildren(svg(TRAIT_MARK[a])); if (two) this.marks.append(svg(TRAIT_MARK[b])); // alloc-ok: once for each of them
   }
   leave() { this.e = -1; this.handle = 0; this.on.set(false); }

@@ -16,9 +16,12 @@ import { P, rnd, spread, type Spec } from '../particles.ts';
 import * as R from '../recipes.ts';
 import { S } from '../solids.ts';
 import { burn } from './small.ts';
-import { CROWNS } from './colors.ts';
+import { ASKED_LIGHTS, CROWNS } from './colors.ts';
+import { ASKED_NAME } from '../../game/systems/asked.ts';
 
 const SERVICE: Rgb = [0.21, 0.23, 0.29], GLAZE: Rgb = [1.3, 1.45, 1.7], BLACK: Rgb = [0, 0, 0], WHITE: Rgb = [0.5, 0.52, 0.55];
+/** The colour of somebody who was asked after, or nothing for everybody else. */
+const own = (e: number): Rgb | undefined => (Elite.name[e]! <= ASKED_NAME ? ASKED_LIGHTS[ASKED_NAME - Elite.name[e]!] : undefined);
 const POINTS = 6, PLATES = 8, SHELTER = TRAITS_DO.lookedAfter.radius;
 /** Before anybody has noticed anybody the crown burns low. */
 const LOW = 0.55;
@@ -146,16 +149,18 @@ export class Remembered {
       const on = (h[7]! >= 0 ? LOW + (1 - LOW) * saturate((h[7]! - s * 0.13) * 4) : LOW) * h[6]!, r = spin + (s / POINTS) * TAU;
       if (on <= 0.02) continue;
       q[0] = cx + Math.sin(r) * wide; q[1] = top + 0.03 * Math.sin(t * 2 + s); q[2] = cz + Math.cos(r) * wide; q[3] = q[5] = 0; q[6] = 0.11 * k * big * on; q[7] = (0.31 + 0.1 * h[5]!) * k * big * on; q[8] = 1.35 + h[5]! * 0.6; q[9] = (seed + s * 0.17) % 1;
-      burn(fx, CROWNS[b > 0 && s % 2 ? b : a] ?? CROWNS[0]!);
+      burn(fx, own(e) ?? CROWNS[b > 0 && s % 2 ? b : a] ?? CROWNS[0]!);
     }
-    w[0] = cx; w[1] = top; w[2] = cz; w[3] = wide * 0.9; w[4] = wide * 1.08; w[5] = 0; w[6] = w[7] = 0; w[8] = spin; w[9] = 0.5 * h[6]!; w[10] = 0.25; fx.arcs.ring(CROWNS[a] ?? CROWNS[0]!);
+    w[0] = cx; w[1] = top; w[2] = cz; w[3] = wide * 0.9; w[4] = wide * 1.08; w[5] = 0; w[6] = w[7] = 0; w[8] = spin; w[9] = 0.5 * h[6]!; w[10] = 0.25; fx.arcs.ring(own(e) ?? CROWNS[a] ?? CROWNS[0]!);
   }
   /** The ring at the feet, and the light the crown gives. */
   private under(e: number) {
-    const fx = this.fx, h = this.h, c = CROWNS[Elite.trait[e]!] ?? CROWNS[0]!, q = fx.decals.q, l = fx.lights.q, seed = Model.seed[e]!, calm = fx.warned(h[0]!, h[2]!) ? 0.6 : 1, come = (h[7]! >= 0 ? saturate(h[7]! * 1.25) : 0.35) * h[6]!;
+    const fx = this.fx, h = this.h, mine = own(e), c = mine ?? CROWNS[Elite.trait[e]!] ?? CROWNS[0]!, q = fx.decals.q, l = fx.lights.q, seed = Model.seed[e]!, calm = fx.warned(h[0]!, h[2]!) ? 0.6 : 1, come = (h[7]! >= 0 ? saturate(h[7]! * 1.25) : 0.35) * h[6]!;
     q[0] = h[0]!; q[1] = h[1]!; q[2] = h[2]!; q[3] = (h[4]! + 0.5) * 1.28; q[4] = 0; q[5] = 1; q[6] = POINTS * 2; q[7] = (0.4 + h[5]! * 0.5) * calm * come; q[8] = 0.6 * come; q[9] = (fx.time * 0.03 + seed) % 1; q[10] = seed; q[11] = 1;
     fx.decals.lay(D.Mark, c);
-    l[0] = h[8]!; l[1] = h[9]! + 0.3; l[2] = h[10]!; l[3] = (0.55 + h[5]!) * come; l[4] = 3.6; fx.lights.keep(7401 + (e % 900), c, LightFlag.NoShadow | LightFlag.Flicker);
+    // Three small lights that go round whoever was asked after, as if somebody were looking for them.
+    if (mine) for (let s = 0; s < 3; s++) { const a = -fx.time * 1.1 + s * TAU / 3, r = h[4]! + 0.45, y = h[1]! + (0.8 + 0.25 * Math.sin(fx.time * 1.7 + s * 2)) * h[3]!; fx.parts.show(P.Glow, mine, 1.1 * h[6]!, h[0]! + Math.sin(a) * r, y, h[2]! + Math.cos(a) * r, 0, 1, 0, 0.13, 0.13, 0.3 + s * 0.2, 0.1); }
+    l[0] = h[8]!; l[1] = h[9]! + 0.3; l[2] = h[10]!; l[3] = (mine ? 1.1 : 0.55) * come + h[5]! * come; l[4] = mine ? 5 : 3.6; fx.lights.keep(7401 + (e % 900), c, LightFlag.NoShadow | LightFlag.Flicker);
   }
 
   /** What each trait shows all the time. */

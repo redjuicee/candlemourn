@@ -140,6 +140,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
       const kind = KIND[c[i]!];
       if (!kind) continue;
       level.kills++; unnamed++;
+      // Somebody at home has asked for this one by name (systems/asked.ts), and it is said there.
+      if (known < -1) continue;
       // Somebody who is remembered twice over has a name of their own, and it is always said, once both halves are gone.
       if (known >= 0) { if (lastOf(g, a[i]!) && !level.finished.includes(known)) { level.finished.push(known); count(g, NAMED_IDS[known]!); namedAt = g.time; unnamed = 0; } continue; }
       if (kindOf(g, c[i]!) === null) continue;

@@ -97,6 +97,10 @@ test('from the Ferry School: everybody sits down, something comes back, and a wa
   { const { g, x, z, run } = room('holdsFast'), e = post(g, x + 2, z, 1e6), first = blow(g, e); run(4); const later = blow(g, e); assert.ok(Math.abs(later / first - 1 - 4 * FIND.holdsFast.each) < 0.03, `${first} ${later}`); run(12); assert.ok(Math.abs(blow(g, e) / first - 1 - FIND.holdsFast.most) < 0.03); }
   { const { g, x, z, run } = room('wedge'), e = post(g, x + 1.6, z, 1e6), by = post(g, x + 1.6, z + 2.1, 1e6); press(g, Button.Move, x + 1.6, z, e); run(2.2); release(g, Button.Move); assert.ok(Health.hp[by]! < 1e6); }
   { const { g, x, z, run } = room('letOut'), e = post(g, x + 5.6, z, 1e6), far = post(g, x + 13, z, 1e6); tap(g, Button.R, x - 3, z); run(0.35); assert.ok(Health.hp[e]! < 1e6); assert.equal(Health.hp[far], 1e6); }
+  // And what three of those who were asked after leave: a blow given back, more from behind, less in a crowd.
+  { const { g, p, x, z, run } = room('givenBack'), e = post(g, x + 2, z, 1e6), first = blow(g, e); damage(g, p, e, 10, 0, 0, 0, 0); run(0.05); const more = blow(g, e), after = blow(g, e); assert.ok(more > first + 10 && Math.abs(after - first) < 0.01, `${first} ${more} ${after}`); run(0.1); }
+  { const { g, x, z, run } = room('roundTheBack'), e = post(g, x + 2, z, 1e6); Transform.rot[e] = -Math.PI / 2; const front = blow(g, e); Transform.rot[e] = Math.PI / 2; assert.ok(Math.abs(blow(g, e) / front - 1 - FIND.roundTheBack.more) < 0.01); run(0.1); }
+  { const { g, p, x, z, run } = room('wideCoat'), hurt = () => { Health.hp[p] = Health.max[p]!; Health.invuln[p] = 0; damage(g, p, -1, 20, 0, 0, 0, 0); return Health.max[p]! - Health.hp[p]!; }; run(0.3); const alone = hurt(); for (let i = 0; i < 3; i++) post(g, x + 2, z - 1 + i, 1e6); run(0.3); assert.ok(Math.abs(hurt() / alone - 1 + 3 * FIND.wideCoat.each) < 0.01); run(0.1); }
   for (const f of CAME_LATER) assert.ok(said.has(Find[f]), f);
 });
 
