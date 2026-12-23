@@ -56,7 +56,7 @@ const REAP = [[0.9, 0, 0.72, 0, 1, 0], [1, 0, 0.8, 0, 1.1, 0.4], [1, 0.3, 0.86, 
 /** The Ferry School: a skipping rope, which has six in a bar and minds if you come in late. */
 const SKIP = [[1, 0, 0, 0.7, 0, 0.45], [1, 0, 0.5, 0.82, 0, 0.6], [1, 0, 0.62, 0.92, 0.5, 0.68]] as const, TABLE = [0, 0, 7, 12, 10, 7] as const;
 /** Her lamp: five notes to a bar of six, so that it comes round somewhere else each time, as a beam does. */
-const BEAM = [0, 3, 7, 10, 7] as const;
+const BEAM = [0, 3, 7, 10, 7] as const, BEAM_AT = [-0.45, -0.15, 0.2, 0.45, 0.1] as const;
 /** The key that sticks, a shade flat because everybody hits it. */
 const STICKS = 65;
 
@@ -314,24 +314,24 @@ export class Music {
     }
     if (st === 'walk') {
       // Feet, left hand, right hand. The feet go first, then the left hand.
-      if (step === 0 && bar % 2 === 0) { this.note('low', root, t, 0.26, 0, 0, 0.5, 900); if (lamps < 3) this.note('harm', root + 12, t, 0.05, 3.7, -0.25, 0.4, 1100); if (lamps < 2) this.note('harm', root + 19, t, 0.038, 3.7, -0.1, 0.4, 1200); }
-      if (step === 3 && bar % 2 === 1 && lamps < 1) this.note('harm', root + (root === 34 || root === 36 || root === 31 || root === 41 ? 28 : 27), t, 0.034, 1, 0, 0.4, 1300);
+      if (step === 0 && bar % 2 === 0) { this.note('low', root, t, 0.34, 0, 0, 0.5, 900); if (lamps < 3) this.note('harm', root + 12, t, 0.064, 3.7, -0.25, 0.4, 1100); if (lamps < 2) this.note('harm', root + 19, t, 0.048, 3.7, -0.1, 0.4, 1200); }
+      if (step === 3 && bar % 2 === 1 && lamps < 1) this.note('harm', root + (root === 34 || root === 36 || root === 31 || root === 41 ? 28 : 27), t, 0.043, 1, 0, 0.4, 1300);
       if (step !== 0 || this.rest > 0) return;
       if (this.sinceSong > 24 && rng.chance(0.42)) {
         const l = rng.int(0, 2);
         // Half of the class comes in a bar late, on purpose, and that is a round. There is nobody left for it when two lamps have taken.
-        this.hymn(t, l, 8, 0.12, 0, 1.15); if (lamps < 2 && rng.chance(0.6)) { this.fragment(t + 6 * beat * 1.15, l, 8, rng.chance(0.5) ? 'hum' : 'pluck', 0.12, 0, 1.15); this.rest += 2; }
+        this.hymn(t, l, 8, 0.155, 0, 1.15); if (lamps < 2 && rng.chance(0.6)) { this.fragment(t + 6 * beat * 1.15, l, 8, rng.chance(0.5) ? 'hum' : 'pluck', 0.15, 0, 1.15); this.rest += 2; }
         return;
       }
-      if (rng.chance(0.5)) { this.melody = Math.max(1, Math.min(TONES.length - 1, this.melody + rng.int(-2, 3))); this.key(TONES[this.melody]!, t, 0.1, 3 * beat, 0.15); this.key(TONES[this.melody - 1]!, t + 3 * beat, 0.085, 2.6 * beat, 0.15); this.rest = rng.range(3.5, 7); }
+      if (rng.chance(0.5)) { this.melody = Math.max(1, Math.min(TONES.length - 1, this.melody + rng.int(-2, 3))); this.key(TONES[this.melody]!, t, 0.128, 3 * beat, 0.15); this.key(TONES[this.melody - 1]!, t + 3 * beat, 0.108, 2.6 * beat, 0.15); this.rest = rng.range(3.5, 7); }
       return;
     }
     const heat = st === 'fight' ? this.heat : 0.85;
     if (st === 'fight' || st === 'boss1') {
       const p = SKIP[heat > 0.78 ? 2 : heat > 0.5 ? 1 : 0]![step]!, n = root + (bar % 4 === 3 && step > 3 ? 8 : TABLE[step]!);
       if (step === 0 && bar % 2 === 0) this.note('low', root, t, 0.4 + 0.12 * heat, 0, -0.1, 0.5);
-      if (p > 0) { this.note('short', n, t, 0.5 * p * (0.6 + 0.4 * heat), 0, step % 2 ? 0.25 : -0.25, 0.25); if (heat > 0.6) this.note('short', n + 12, t, 0.19 * p, 0, step % 2 ? -0.25 : 0.25, 0.25); }
-      if (step === 0) this.drum(t, heat > 0.7, 0.6 + 0.25 * heat); else if (step === 3 && heat > 0.4) this.drum(t, false, 0.5); else if (step === 5 && heat > 0.7) this.drum(t, false, 0.34);
+      if (p > 0) { this.note('short', n, t, 0.44 * p * (0.6 + 0.4 * heat), 0, step % 2 ? 0.25 : -0.25, 0.25); if (heat > 0.6) this.note('short', n + 12, t, 0.19 * p, 0, step % 2 ? -0.25 : 0.25, 0.25); }
+      if (step === 0) this.drum(t, heat > 0.7, 0.52 + 0.22 * heat); else if (step === 3 && heat > 0.4) this.drum(t, false, 0.5); else if (step === 5 && heat > 0.7) this.drum(t, false, 0.34);
       // Chords put down between two looks at the class.
       if (step === 3 && bar % 2 === 1 && (st === 'fight' ? lamps < 3 : bar % 4 === 1)) { this.note('harm', root + 12, t, 0.075, 0.42, -0.2, 0.4, 2000); this.note('harm', root + 19, t, 0.065, 0.42, 0, 0.4, 2200); if (lamps < 2) this.key(root > 36 ? STICKS : 62, t, 0.06, 0.42, 0.2, 2400); }
       if (st === 'fight') { if (step === 0 && heat > 0.6 && bar % 4 === 1) { this.note('solo', root + 25, t, 0.12, 0, 0.3, 0.6); this.note('solo', root + 24, t + 0.04, 0.12, 0, -0.3, 0.6); } return; }
@@ -342,10 +342,10 @@ export class Music {
     if (st === 'boss2') {
       // The lamp goes round.
       const k = (bar * 6 + step) % 5, full = (bar * 6 + step) % 30 === 0;
-      this.note('short', 38 + BEAM[k]!, t, k === 0 ? 0.46 : 0.24, 0, [-0.45, -0.15, 0.2, 0.45, 0.1][k]!, 0.35); if (k === 0) { this.drum(t, full, full ? 0.9 : 0.55); this.note('short', 26, t, 0.32, 0, 0, 0.3); }
-      if (step === 0 && bar % 2 === 0) { this.note('harm', bar % 8 > 5 ? 51 : 50, t, 0.065, 4.2, -0.2, 0.6, 1300); this.note('harm', 57, t, 0.05, 4.2, 0.2, 0.6, 1300); }
-      if (step === 0 && bar % 4 === 0) this.note('low', bar % 8 ? 39 : 38, t, 0.3, 0, 0, 0.6);
-      if (step === 0 && bar % 8 === 4) this.hymn(t, 0, 4, 0.13, -12, 1.4, -0.2);
+      this.note('short', 38 + BEAM[k]!, t, k === 0 ? 0.55 : 0.32, 0, BEAM_AT[k]!, 0.35); if (k === 0) { this.drum(t, full, full ? 0.9 : 0.55); this.note('short', 26, t, 0.32, 0, 0, 0.3); }
+      if (step === 0 && bar % 2 === 0) { this.note('harm', bar % 8 > 5 ? 51 : 50, t, 0.085, 4.2, -0.2, 0.6, 1300); this.note('harm', 57, t, 0.065, 4.2, 0.2, 0.6, 1300); }
+      if (step === 0 && bar % 4 === 0) this.note('low', bar % 8 ? 39 : 38, t, 0.36, 0, 0, 0.6);
+      if (step === 0 && bar % 8 === 4) this.hymn(t, 0, 4, 0.17, -12, 1.4, -0.2);
       return;
     }
     // Three steps and a swing, and then she listens, and so does everybody. One hand, one line; the bars after it are left open for an answer.
