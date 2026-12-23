@@ -80,7 +80,7 @@ function lights(times: number) {
   el.innerHTML = `<svg viewBox="0 0 100 100">${way} class="all"/>${times > 0 ? `${way} class="lit" stroke-dasharray="${'0 1 '.repeat(times)}0 ${BELOVED.most * 2}"/>` : ''}</svg>`; // alloc-ok: as above
   return el;
 }
-export function keepsakePicture(it: Item) {
+export function keepsakePicture(it: Pick<Item, 'base' | 'line' | 'rarity' | 'count'>) {
   const el = put(h('i', 'pic'), pictured(it.base || (byLine.get(it.line) ?? '')), atlas);
   if (it.rarity === Rarity.Beloved) el.append(lights(fondness(it.count)));
   return el;

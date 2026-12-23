@@ -147,5 +147,12 @@ export const SET_TEXT: Readonly<Record<SetId, SetText>> = {
   rook: { whose: "Tansy Rook's things", under: 'who was only ever passing', two: 'You walk 6% faster.', three: 'Keep running, and you go right through them. It hurts them.', four: 'And half as hard again.' },
   quay: { whose: "Old Esther Quay's things", under: 'who was given until Friday, eleven times', two: '6% more of your blows land double.', three: 'Under half your health, the less you have the harder you hit.', four: 'And half as hard again.' },
 };
+/** What Tobit has heard (game/rumours.ts). ~ is the thing; `where` by AreaId. */
+export const RUMOUR_UI = {
+  head: 'What he has heard',
+  seen: 'Somebody saw ~ #.', where: ['in the abbey', 'at the Weir', 'in the Long Field', 'at the Ferry School', 'on the Round'],
+  mine: '"I did not ask who. I never do. It was tonight, or it was a Tuesday."', had: '"You found it. I could have had that in the window by now."',
+  found: 'It was where Tobit said',
+} as const;
 /** On the sheet and where one is found. `#` is a number. */
-export const FINDS_UI = { beloved: 'Beloved', remembers: 'It remembers # so far', worn: '# of ~ worn' } as const;
+export const FINDS_UI = { beloved: 'Beloved', remembers: 'It remembers # so far', worn: '# of ~ worn', /** In front of what the thing that is worn now does, which would go. */ gone: 'No longer: ' } as const;

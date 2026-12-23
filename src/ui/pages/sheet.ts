@@ -35,6 +35,10 @@ export function sheet(it: Item, o: SheetLook): HTMLElement {
   if (o.compare && against) for (const w of against.affixes) if (!it.affixes.some((a) => a.stat === w.stat)) row(w, -w.value, true);
   if (list.childElementCount) el.append(list);
   if (it.effectText) el.append(h('p', 'effect', it.effectText));
+  // What would go with the thing she wears there now: what it does, and what it did together with the others.
+  const goes = (text: string) => el.append(h('p', 'goes', h('b', '', FINDS_UI.gone), text));
+  if (o.compare && against?.effectText && against.effect !== it.effect) goes(against.effectText);
+  if (o.compare && against?.of && against.of !== it.of && o.on) { const was = setOf(against)!, n = o.on.reduce((k, w) => k + (w?.of === was.id ? 1 : 0), 0), l = was.lines.find((q) => q.n === n); if (l) goes(l.n === 4 ? was.lines[1]!.text : l.text); }
   if (it.heavy) el.append(h('p', 'dense', svg(WEIGHT_MARK), HEAVY_UI.found));
   if (it.rarity === Rarity.Beloved) {
     const times = Math.min(BELOVED.most, Math.floor(it.count / BELOVED.each)), full = times >= BELOVED.most, bar = h('i'); bar.style.transform = `scaleX(${full ? 1 : (it.count % BELOVED.each) / BELOVED.each})`;
@@ -42,8 +46,8 @@ export function sheet(it: Item, o: SheetLook): HTMLElement {
   }
   const set = setOf(it);
   if (set) {
-    const n = o.on ? o.on.reduce((k, w) => k + (w?.of === set.id ? 1 : 0), 0) : 0;
-    el.append(h('div', 'theirs', h('p', '', h('b', '', set.name), h('em', '', FINDS_UI.worn.replace('#', String(n)).replace('~', String(set.things.length)))), h('p', 'line', `${set.under}.`), h('ul', '', ...set.lines.map((l) => h('li', n >= l.n ? 'on' : '', h('b', '', String(l.n)), l.text)))));
+    const n = o.on ? o.on.reduce((k, w) => k + (w?.of === set.id ? 1 : 0), 0) : 0, then = o.compare && against?.of !== set.id ? n + 1 : n;
+    el.append(h('div', 'theirs', h('p', '', h('b', '', set.name), h('em', '', FINDS_UI.worn.replace('#', String(n)).replace('~', String(set.things.length)))), h('p', 'line', `${set.under}.`), h('ul', '', ...set.lines.map((l) => h('li', n >= l.n ? 'on' : then >= l.n ? 'would' : '', h('b', '', String(l.n)), l.text)))));
   }
   el.append(h('p', 'line', it.line));
   const foot = h('footer');

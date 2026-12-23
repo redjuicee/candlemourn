@@ -10,12 +10,13 @@ import type { Fx } from '../index.ts';
 import { DUST, type Rgb } from '../palette.ts';
 import { P, type Spec } from '../particles.ts';
 import * as R from '../recipes.ts';
+import { S } from '../solids.ts';
 import type { KitFx } from './kit.ts';
 import { frame2, impact2 } from './bidder2.ts';
 import { way } from '../../game/player/way.ts';
 
 /** Bone and frost. Nothing of hers is warm. */
-const BONE: Rgb = [1.35, 1.3, 1.12], COLD: Rgb = [0.92, 1.15, 1.45], FAINT: Rgb = [0.5, 0.62, 0.8], CRAPE: Rgb = [0.03, 0.032, 0.04], BLACK: Rgb = [0, 0, 0];
+const BONE: Rgb = [1.35, 1.3, 1.12], COLD: Rgb = [0.92, 1.15, 1.45], FAINT: Rgb = [0.5, 0.62, 0.8], STAFF: Rgb = [0.16, 0.09, 0.05], CRAPE: Rgb = [0.03, 0.032, 0.04], BLACK: Rgb = [0, 0, 0];
 const rnd = Math.random, spread = (n: number) => (rnd() * 2 - 1) * n;
 
 const knock1: Swing = { ...R.reap1, color: BONE, gain: 1.05, cover: 0.06, from: 0.85, to: -0.85, r0: 0.45, linger: 0.15 };
@@ -42,6 +43,13 @@ function step(fx: Fx, x: number, y: number, z: number, much: number) {
 const STEPS = 10, owed = new Float64Array(2);
 
 export const bidder: KitFx = {
+  /** The staff, turning over on its way there and back (Cyrus Holt's Skittle Glove). */
+  shot(fx, e, x, y, z, dx, dz) {
+    const turn = fx.time * 15 + e, c = Math.cos(turn), s = Math.sin(turn);
+    fx.solids.show(S.Plank, STAFF, 1, 0, x, y, z, 1.7, 0.075, 0.075, 0, 1, 0, turn, 0.4);
+    for (let k = -1; k <= 1; k += 2) fx.parts.show(P.Glow, COLD, 0.35, x + c * 0.8 * k, y, z - s * 0.8 * k, 0, 1, 0, 0.3, 0.3, 0.2, 0.3);
+    if (rnd() < fx.dt * 40) fx.parts.spawn(frost, x, y, z, -dx * 1.5 + spread(0.5), 0.2, -dz * 1.5 + spread(0.5), 0.7);
+  },
   cast(fx, g, i, yaw, wait) {
     const b = g.events, e = b.a[i]!, x = b.x[i]!, z = b.z[i]!, y = e >= 0 ? Transform.y[e]! : 0, dx = Math.sin(yaw), dz = Math.cos(yaw), p = fx.parts;
     switch (b.c[i]) {

@@ -52,6 +52,9 @@ export const FERRYMANS = SET_IDS.indexOf('tallis');
 /** How likely a kept thing is one of the belongings, and one of somebody of whom she has something already. */
 export const BELONGING = { chance: 0.24, same: 0.6 } as const;
 
+/** What Tobit has heard (game/rumours.ts): from which night, after how many things found, how likely each one after that, and how much oftener he hears of what a night could be built round. */
+export const RUMOUR = { from: 5, after: 3, chance: 0.13, oftener: 4 } as const;
+
 /**
  * Beloved: a cherished thing out of this list, with its effect this much stronger and one line more. It remembers: every `each` of the dead finished with it on
  * make its numbers and its effect `more` better, up to `most` times. From night `night` on, or a sitting's third candle; so many of the cherished ones are.
@@ -118,7 +121,7 @@ export const FIND = {
   /** Asked for again, the stone goes off so much harder; by itself, so much less. Seconds until it can be asked. */
   allUp: { harder: 1.9, quiet: 0.35, again: 0.9 },
   /** One bee: how often it goes on, how far, how hard at first and what is left of it each time. */
-  oneBee: { hops: 3, reach: 5.5, harder: 1.3, keeps: 0.9 },
+  oneBee: { hops: 3, reach: 5.5, harder: 1.12, keeps: 0.88 },
   /** One hive that stays: harder and larger for each one who goes out so near it, up to so many; how far she may go from it. */
   oldHive: { near: 7, each: 0.09, grows: 0.035, most: 12, leaves: 17 },
   /** Every so many get up, for so long, at this share of a guest; fewer of her own stay. */
