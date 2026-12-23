@@ -5,7 +5,7 @@ import type { PackSpec, PointSpec, SpawnSpec } from '../../world/types.ts';
 import { play } from '../anim.ts';
 import { Brain, Corpse, Elite, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { CONDITIONS_DO, ENEMIES } from '../data/enemies.ts';
-import { isTallowed, Mind, S } from '../enemies/mind.ts';
+import { isSmall, Mind, S } from '../enemies/mind.ts';
 import { bigOne, isBig, lampsMend, packSize, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { AreaId, Clip, MODEL_FILES, ModelId, Rarity, Side, SkillId, roleOf, type Place } from '../ids.ts';
@@ -49,7 +49,7 @@ export const LEVEL = {
 } as const;
 /** Bodies that may be waiting to get up once more. */
 const AGAIN = 160;
-const KIND: readonly (FinishedKind | null)[] = MODEL_FILES.map((_, id) => { switch (id) { case ModelId.TallowedA: case ModelId.TallowedB: return 'tallowed'; case ModelId.Wickhound: return 'hound'; case ModelId.Chandler: return 'chandler'; case ModelId.Tollman: return 'tollman'; case ModelId.Drowned: return 'drowned'; case ModelId.Eelwife: return 'eelwife'; case ModelId.Lockman: return 'lockman'; case ModelId.Gleaner: return 'gleaner'; case ModelId.Crowman: return 'crowman'; case ModelId.Mower: return 'mower'; default: return null; } });
+const KIND: readonly (FinishedKind | null)[] = MODEL_FILES.map((_, id) => { switch (id) { case ModelId.TallowedA: case ModelId.TallowedB: return 'tallowed'; case ModelId.Wickhound: return 'hound'; case ModelId.Chandler: return 'chandler'; case ModelId.Tollman: return 'tollman'; case ModelId.Drowned: return 'drowned'; case ModelId.Eelwife: return 'eelwife'; case ModelId.Lockman: return 'lockman'; case ModelId.Gleaner: return 'gleaner'; case ModelId.Crowman: return 'crowman'; case ModelId.Mower: return 'mower'; case ModelId.Monitor: return 'monitor'; case ModelId.Slate: return 'slate'; case ModelId.FerryDog: return 'ferry_dog'; default: return null; } });
 
 export function createLevelSystem(hooks: LevelHooks): System {
   let events: EventReader, packs: PackSpec[] = [], decks: Record<FinishedKind, number[]>;
@@ -200,7 +200,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   }
   /** Who comes tonight in the place of `model`: the notice may turn one into another, or into nobody (-1). */
   function tonight(g: Game, model: number, pack: number, at: number): number {
-    const D = CONDITIONS_DO.dogs, small = isTallowed(model), n = packs[pack]!.count;
+    const D = CONDITIONS_DO.dogs, small = isSmall(model), n = packs[pack]!.count;
     if (small && n > 1 && under(g, 'dogs')) { const r = g.rng.next(); return r < D.turned ? ModelId.Wickhound : r < D.turned + D.gone ? -1 : model; }
     // The one in front of the pack, or the next when somebody else leads it.
     if (n >= CONDITIONS_DO.outing.from && hasBig[pack] === 0 && at === (leads[pack]! >= 0 && leaders[leads[pack]!]!.at === 0 ? 1 : 0) && under(g, 'outing')) return bigOne(g);
@@ -274,7 +274,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   function thirdHall(pack: number) {
     const i = leaders.findIndex((l) => l.pack < 0), k = packs[pack]!; // alloc-ok: once a night
     if (i < 0) return;
-    for (let n = 0; n < k.count; n++) { const m = models[k.first + n]!; if (isTallowed(m)) { leaders[i]!.at = n; leads[pack] = i; return; } }
+    for (let n = 0; n < k.count; n++) { const m = models[k.first + n]!; if (isSmall(m)) { leaders[i]!.at = n; leads[pack] = i; return; } }
     leaders[i]!.at = 0; leads[pack] = i;
   }
   /** Gives back up to `n` health and says how much it was. */
