@@ -11,9 +11,9 @@ import { HAPPEN_COUNTS } from '../../src/game/data/happenings.ts';
 import { Kind, KINDNESS_IDS, kindFor, HEAVY_IDS } from '../../src/game/data/nights.ts';
 import type { Game } from '../../src/game/game.ts';
 import { spawnEnemy } from '../../src/game/enemies/index.ts';
-import { CLASS_COUNT, ModelId, NpcId, Rarity, ROUND_OPEN } from '../../src/game/ids.ts';
+import { CLASS_COUNT, ClassId, ModelId, NpcId, Rarity, ROUND_OPEN } from '../../src/game/ids.ts';
 import { CANDLE_IDS, count, KILL_IDS, kindOpen } from '../../src/game/register.ts';
-import { nextNight, readSave } from '../../src/game/save.ts';
+import { newSave, nextNight, readSave, withClass } from '../../src/game/save.ts';
 import { FRIENDS } from '../../src/game/data/company.ts';
 import { MEND_COUNTS } from '../../src/game/data/house.ts';
 import { have, isDone, total } from '../../src/game/systems/deeds.ts';
@@ -21,6 +21,7 @@ import { offer } from '../../src/game/systems/kindness.ts';
 import { CHAPTERS, DEEDS_SNOW_TEXT, DEEDS_TEXT } from '../../src/game/words/deeds.ts';
 import { points } from '../../src/game/trade.ts';
 import { night, savedNight } from './night.ts';
+import { leafOn } from '../../src/game/almanack.ts';
 import { thing } from './util.ts';
 
 const at = (id: string) => DEED_AT.get(id)!, done = (g: Game, id: string) => isDone(g, at(id));
@@ -126,4 +127,10 @@ test('trade at the house is counted where it is done, and only when it is done',
   beside(NpcId.Bess, () => { g.commands.buy(NpcId.Bess, 0); g.commands.buy(NpcId.Bess, 99); }); assert.equal(c[C.bought], 1);
   beside(NpcId.Bess, () => { g.commands.sell(0); }); assert.equal(c[C.sold], 1);
   g.ps.equipped[0] = thing(g, 0); for (let i = 0; i < 5; i++) beside(NpcId.Maud, () => { g.commands.strengthen(1, 0); }); assert.equal(c[C.strengthened], 5); assert.equal(c[C.fiveCoats], 1);
+});
+
+test('a night with a leaf of the almanack is not one of her nights, also when somebody else goes out after it', () => {
+  const s = withClass({ ...newSave(ClassId.Mourner), night: 3, nightsDone: 2, candles: [2, 0, 0, 0, 0] }, ClassId.Mourner), out = { ...nextNight({ ...s, nightsDone: 3 }, null, leafOn('2026-12-20', s.candles)) };
+  const done = { ...out, nightsDone: out.night }, { g } = night(withClass(done, ClassId.Teller));
+  assert.equal(out.night, 4); assert.equal(g.ps.cls, ClassId.Teller); assert.equal(g.home.register.counts[C.night], 3);
 });

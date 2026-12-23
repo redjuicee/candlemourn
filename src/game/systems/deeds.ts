@@ -64,9 +64,9 @@ export function writtenTonight(g: Game): number { const { counts } = g.home.regi
 function lookBack(g: Game) {
   const { home, ps } = g;
   for (let c = 0; c < CLASS_COUNT; c++) {
-    const o = c === ps.cls ? home : home.others[c];
+    const o = c === ps.cls ? home : home.others[c], leaf = c === ps.cls ? g.run.leaf : home.others[c]?.run.leaf;
     if (!o) continue;
-    best(g, BY_CLASS[c]!.candles, o.nightsDone); best(g, BY_CLASS[c]!.sitting, o.longest); best(g, C.deepest, o.longest); best(g, C.night, o.nightsDone - (c === ps.cls && g.run.leaf ? 1 : 0));
+    best(g, BY_CLASS[c]!.candles, o.nightsDone); best(g, BY_CLASS[c]!.sitting, o.longest); best(g, C.deepest, o.longest); best(g, C.night, o.nightsDone - (leaf ? 1 : 0));
     if (o.trade.earned > 0) best(g, C.years, yearOf(o.trade.earned));
   }
 }

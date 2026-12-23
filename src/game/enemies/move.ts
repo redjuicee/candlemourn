@@ -23,7 +23,8 @@ export const wish = new Float64Array(5);
 /** Unit direction away from the bodies that are too close, with its strength 0..2. */
 const push = new Float64Array(2);
 function crowding(g: Game, e: number) {
-  const air = wish[4]!, x = Transform.x[e]!, z = Transform.z[e]!, r = Motion.radius[e]!, n = fighters.near(x, z, r + 1.1 + air);
+  // Somebody who keeps no distance at all is still pushed out of another body, but not without end.
+  const air = wish[4]!, soft = air > 0 ? air : CROWD.air, x = Transform.x[e]!, z = Transform.z[e]!, r = Motion.radius[e]!, n = fighters.near(x, z, r + 1.1 + air);
   let pushX = 0, pushZ = 0;
   for (let i = 0; i < n; i++) {
     const o = fighters.found[i]!;
@@ -32,7 +33,7 @@ function crowding(g: Game, e: number) {
     if (d2 >= reach * reach) continue;
     const d = Math.sqrt(d2);
     // Heavier ones do not give way, lighter ones give way more.
-    const w = ((reach - d) / air) * Math.min(1.6, Motion.mass[o]! / Motion.mass[e]!);
+    const w = ((reach - d) / soft) * Math.min(1.6, Motion.mass[o]! / Motion.mass[e]!);
     if (d > 1e-3) { pushX += (dx / d) * w; pushZ += (dz / d) * w; }
     else { pushX += Math.sin(e); pushZ += Math.cos(e); }
   }
