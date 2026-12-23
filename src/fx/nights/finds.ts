@@ -55,6 +55,8 @@ const rest: Spec = { ...R.gather, color: [MOSS[0] * 1.2, MOSS[1] * 1.2, MOSS[2] 
 const pollen: Spec = { ...R.goldMote, color: HIVE, life: 0.8, size: 0.045 };
 const ribbon: Spec = { ...feather, color: [0.75, 0.76, 0.8], size: 0.12, end: 0.1, life: 1.1 };
 const crape: Spec = { ...ribbon, color: [0.02, 0.02, 0.024] };
+/** Drawn in from all sides, into the bell. */
+const gathers: Spec = { ...R.gather, color: [BRONZE[0] * 1.4, BRONZE[1] * 1.4, BRONZE[2] * 1.4], life: 0.42, size: 0.05 };
 const smoked: Spec = { ...R.wisp, color: [0.85, 0.7, 0.45], life: 1.6, size: 0.16, end: 0.65, cover: 0.42, gravity: -0.35 };
 const earthDust: Spec = { ...R.dust, color: [0.36, 0.26, 0.18], life: 0.8, size: 0.24, end: 0.7, cover: 0.45 };
 
@@ -190,18 +192,27 @@ export class Finds {
       // One pin out of the cushion, and later it is put back.
       case Find.ownHand: case Find.ownCrust: if (b.b[i] === 0) { p.burst(drop, 6, fx.px, fx.py + 1.15, fx.pz, 0.12, 0.9, 0.7); fx.stamp(D.Shock, fx.px, fx.py, fx.pz, 0.8, 0, 1, 0.16, WOOL, 0.55, 0.1, 0.35); } else { const d = Math.max(0.01, Math.sqrt(dx * dx + dz * dz)); for (let k = 0; k < 8; k++) { const t = k / 8; p.spawn(R.goldMote, x + dx * t, 0.6 + 0.5 * Math.sin(t * Math.PI), z + dz * t, dx / d, 0.3, dz / d, 0.8, t * 0.25); } } break;
       // The breath goes out of him: as many rings as he held.
-      case Find.holdIt: for (let k = 0; k < 1 + 2 * r; k++) fx.stamp(D.Shock, x, y, z, 1 + k * 0.8 + r, 0, 1, 0.12 + 0.1 * r, BRONZE, 0.5 + 0.4 * r, 0, 0.4 + 0.1 * k, k * 0.06); break;
+      case Find.holdIt: if (r < 0) {
+        // It gathers in his arms: a ring on the floor that closes round him, and a glint when it is all there.
+        const all = Math.min(1, -r); p.ring(gathers, 3 + 3 * all, x, y + 0.7, z, 1.5 - all, -1.6, 0.5, 1); fx.stamp(D.Shock, x, y, z, 1.7 - 0.9 * all, 0, 1, 0.08, BRONZE, 0.3 + 0.4 * all, 0, 0.2);
+        if (r <= -1) { anchor(g.player, Bone.Weapon, fx.px, fx.py, fx.pz, Transform.rot[g.player]!); p.spawn(R.paleFlare, at[0]!, at[1]!, at[2]!, 0, 0, 0, 1.1); p.burst(R.goldMote, 6, at[0]!, at[1]!, at[2]!, 0.1, 0.9, 0.6); fx.stamp(D.Shock, x, y, z, 1.1, 0, 1, 0.2, CREAM, 0.7, 0, 0.35); }
+        break;
+      }
+        for (let k = 0; k < 1 + 2 * r; k++) fx.stamp(D.Shock, x, y, z, 1 + k * 0.8 + r, 0, 1, 0.12 + 0.1 * r, BRONZE, 0.5 + 0.4 * r, 0, 0.4 + 0.1 * k, k * 0.06); break;
       // It rang, and nobody is at the door.
       case Find.ringOut: fx.stamp(D.Window, x, y, z, 0.55, 0, 1, 0.95, BRONZE, 0.6, 0, 0.7); p.spawn(R.glint, x, y + 1.1, z, 0, 0, 0, 1); p.ring(milky, 6, x, y + 0.8, z, 0.3, 0.8, 0.8); break;
       case Find.ownAccord: p.burst(earthDust, 7, x, y + 0.2, z, 0.5, 0.9, 1.1); for (let k = 0; k < 5; k++) p.spawn(rest, x + spread(0.6), 0.2, z + spread(0.6), 0, 1, 0, 1, k * 0.06); break;
       // Counted down to nothing.
-      case Find.allUp: fx.solids.chips(RUBBLE, 0.3, 16 * few + 6, x, y + 0.6, z, y, 0, 0, 4.4, 3.4, 0.17, 2.4); p.burst(R.fireSmall, 12, x, y + 0.5, z, 0.3, 2.6, 1); fx.stamp(D.Glow, x, y, z, r, 0, 1, 0, EMBER, 0.5, 0, 0.45); fx.lights.flash(x, y + 1, z, FLAME_HOT, 3, 6, 0.3); break;
+      // She may be asked now: a light runs once round the top of it.
+      case Find.allUp: if (r < 0) { p.ring(R.goldMote, 7, x, y + 1.15, z, 0.35, 0.5, 0.5, 1); p.spawn(R.glint, x, y + 1.3, z, 0, 0, 0, 1.3); fx.stamp(D.Shock, x, y, z, 0.9, 0, 1, 0.16, EMBER, 0.7, 0, 0.4); break; }
+        fx.solids.chips(RUBBLE, 0.3, 16 * few + 6, x, y + 0.6, z, y, 0, 0, 4.4, 3.4, 0.17, 2.4); p.burst(R.fireSmall, 12, x, y + 0.5, z, 0.3, 2.6, 1); fx.stamp(D.Glow, x, y, z, r, 0, 1, 0, EMBER, 0.5, 0, 0.45); fx.lights.flash(x, y + 1, z, FLAME_HOT, 3, 6, 0.3); break;
       case Find.oneBee: { const d = Math.max(0.01, Math.sqrt(dx * dx + dz * dz)); for (let k = 0; k < 4; k++) p.spawn(pollen, x + dx * k / 6, 1.15, z + dz * k / 6, dx / d * 1.5, 0.2, dz / d * 1.5, 0.7, k * 0.03); break; }
       // Off home, to say who it was.
       case Find.oldHive: for (let k = 0; k < 6; k++) { const t = k / 6; p.spawn(pollen, x + dx * t, 0.8 + 0.3 * Math.sin(t * 9), z + dz * t, 0, 0.2, 0, 1, t * 0.4); } fx.stamp(D.Shock, x + dx, 0, z + dz, 0.8 + 0.6 * r, 0, 1, 0.12, HIVE, 0.4 + 0.3 * r, 0, 0.6, 0.35); break;
       // Up again, and brushed down.
       case Find.standsUp: p.burst(R.dust, 6, x, y + 0.2, z, 0.35, 0.8, 0.8); p.ring(ribbon, 5, x, y + 1.6, z, 0.25, 0.5, 0.6); fx.stamp(D.Vigil, x, y, z, 1, 0, 1, 0, RIBBON, 0.5, 0.1, 0.9); break;
-      case Find.heldOut: if (r > 0.25) { p.burst(puff, 3 + 6 * r, x, y + 1.1, z, 0.25, 0.7, 0.9); fx.stamp(D.Shock, x, y, z, 1 + 2 * r, 0, 1, 0.2, CREAM, 0.7, 0.05, 0.5); } break;
+      case Find.heldOut: if (r < 0) { p.burst(puff, 3, x, y + 1.15, z, 0.2, 0.5, 0.7); p.spawn(R.glint, x, y + 1.35, z, 0, 0, 0, 1 - r); fx.stamp(D.Shock, x, y, z, 1.1 - r, 0, 1, 0.14, CREAM, 0.6, 0, 0.35); }
+        else if (r > 0.25) { p.burst(puff, 3 + 6 * r, x, y + 1.1, z, 0.25, 0.7, 0.9); fx.stamp(D.Shock, x, y, z, 1 + 2 * r, 0, 1, 0.2, CREAM, 0.7, 0.05, 0.5); } break;
       // Somebody waits here: one wide pool of light on the floor, that breathes.
       case Find.ofLisle: fx.stamp(D.Glow, x, y, z, r, 0, 1, 0, WINDOW, 0.34, 0, 0.95); fx.stamp(D.Shock, x, y, z, r, 0, 1, 0.07, WINDOW, 0.5, 0, 0.8); p.ring(R.goldMote, 5 + 2 * r, x, y + 0.08, z, r * 0.95, 0, 0.5, 1); break;
       // A coat tail, gone.

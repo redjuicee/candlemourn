@@ -316,7 +316,10 @@ function holdOut(g: Game, held: boolean, dt: number): boolean {
   if (!P.fired) { P.fired = true; land(g, SkillId.Second); }
   M.heldFor += dt;
   if (!g.ps.godMode) g.ps.flame = Math.max(0, g.ps.flame - H.flame * dt);
-  if (held && M.heldFor < H.most && g.ps.flame > 0) { M.bowlUntil = g.time + 0.12; return true; }
+  if (held && M.heldFor < H.most && g.ps.flame > 0) { M.bowlUntil = g.time + 0.12;
+    // Each second helping more is seen.
+    if (Math.floor(M.heldFor / H.every) > Math.floor((M.heldFor - dt) / H.every)) g.events.emit(Ev.Find, e, -1, Find.heldOut, Transform.x[e], 0, Transform.z[e], -M.heldFor / H.most);
+    return true; }
   M.holding = false; M.bowlUntil = g.time + 0.06; P.t = Math.min(P.t, SECOND.total - 0.2);
   playFor(e, ModelId.Eater, Clip.censer, 0.4, 0.06);
   g.events.emit(Ev.Find, e, -1, Find.heldOut, Transform.x[e], 0, Transform.z[e], Math.min(1, M.heldFor / H.most));

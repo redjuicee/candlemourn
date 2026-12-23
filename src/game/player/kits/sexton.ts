@@ -434,6 +434,7 @@ function stepStones(g: Game, dt: number) {
     if (backAt[i]! > 0 && g.time >= backAt[i]!) { backAt[i] = 0; const S = SEXTON_EFFECT.secondStone; raise(g, backX[i]!, backZ[i]!, backRot[i]!, S.life, S.health, true); }
     const e = g.world.deref(stones[i]!);
     if (e < 0) { stones[i] = 0; forgetStone(i); continue; }
+    if (worth(g.ps, Find.allUp) > 0 && g.time - raisedAt[i]! >= FIND.allUp.again && g.time - dt - raisedAt[i]! < FIND.allUp.again) g.events.emit(Ev.Find, -1, -1, Find.allUp, Transform.x[e], 0, Transform.z[e], -1);
     slideStone(g, i, e, dt);
     if (stones[i] === 0) continue;
     Transform.y[e] = groundAt(g, Transform.x[e]!, Transform.z[e]!) - STONE.depth * (1 - smooth(0, STONE.rise, g.time - raisedAt[i]!));

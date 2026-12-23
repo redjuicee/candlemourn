@@ -114,14 +114,14 @@ export const FIND = {
   comesHome: { harder: 1.35, speed: 21, catches: 0.9, flame: 5, waits: 2.4 },
   /** Paid with health instead of Flame: the share of it, what whoever is finished within so many seconds gives back, and how often for each time. Never with less than `least` left. */
   ownHand: { share: 0.055, back: 0.045, within: 2, times: 2, least: 0.12 }, ownCrust: { share: 0.022, back: 0.026, within: 3, times: 2, least: 0.12 },
-  /** Peal held: seconds until it is all there, how far and how hard at once and then, and how she walks meanwhile. */
-  holdIt: { full: 0.6, far: [0.75, 1.5], hard: [0.6, 3.4], walk: 0.75 },
+  /** Peal held: seconds until it is all there, how far and how hard at once and then, and how she walks meanwhile; how long he may wait for the right moment once it is. */
+  holdIt: { full: 0.6, waits: 0.9, far: [0.75, 1.5], hard: [0.6, 3.4], walk: 0.75 },
   /** Whoever goes out humming: how wide, how much of what Peal does for each hum, and what is left of her own. */
   ringOut: { radius: 3.4, share: 0.85, own: 0.8 },
   /** Every so many leave a grave, for so long, that hurts so much harder than one that was dug; her own stay for this share. */
   ownAccord: { every: 5, life: 7, harder: 2, own: 0.7 },
   /** Asked for again, the stone goes off so much harder, and the next one is ready after this share of the wait; by itself, so much less and no sooner. Seconds until it can be asked. */
-  allUp: { harder: 2.6, sooner: 0.7, quiet: 0.35, again: 0.8 },
+  allUp: { harder: 3.2, sooner: 0.5, quiet: 0.35, again: 0.8 },
   /** One bee: how often it goes on, how far, how hard at first and what is left of it each time, and the share of the Flame that the later ones give. */
   oneBee: { hops: 3, reach: 5.5, harder: 1.08, keeps: 0.82, flame: 0.35 },
   /** One hive that stays: harder and larger for each one who goes out so near it, up to so many; how far she may go from it. */
