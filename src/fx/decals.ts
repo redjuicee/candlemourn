@@ -72,11 +72,11 @@ export class Decals {
    */
   push(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, t: number, seed = 0, fill = 1) {
     const q = this.q;
-    q[0] = x; q[1] = y; q[2] = z; q[3] = r; q[4] = dx; q[5] = dz; q[6] = len; q[7] = gain; q[8] = cover; q[9] = t; q[10] = seed; q[11] = fill;
+    q[0] = x; q[1] = y; q[2] = z; q[3] = r; q[4] = dx; q[5] = dz; q[6] = len; q[7] = gain; q[8] = cover; q[9] = t; q[10] = seed; q[11] = fill; q[12] = 0;
     this.lay(kind, color);
   }
-  /** What `lay` draws: x, y, z, r, dx, dz, len, gain, cover, t, seed, fill. */
-  readonly q = new Float32Array(12);
+  /** What `lay` draws: x, y, z, r, dx, dz, len, gain, cover, t, seed, fill, and for a warning how pale the floor is under it, 0..1. */
+  readonly q = new Float32Array(13);
   /** `push` with its numbers in `q`, so that none becomes a heap object on the way here (see `Particles.spawn`). */
   lay(kind: D, color: Rgb) {
     const q = this.q, gain = q[7]!, cover = q[8]!;
@@ -85,11 +85,11 @@ export class Decals {
     d[o] = q[0]!; d[o + 1] = q[1]!; d[o + 2] = q[2]!; d[o + 3] = q[3]!;
     d[o + 4] = q[4]!; d[o + 5] = q[5]!; d[o + 6] = q[6]!; d[o + 7] = kind;
     d[o + 8] = color[0] * gain; d[o + 9] = color[1] * gain; d[o + 10] = color[2] * gain; d[o + 11] = cover;
-    d[o + 12] = q[9]!; d[o + 13] = q[10]!; d[o + 14] = q[11]!; d[o + 15] = 0;
+    d[o + 12] = q[9]!; d[o + 13] = q[10]!; d[o + 14] = q[11]!; d[o + 15] = q[12]!;
   }
 
   /** `lay` for a round light on level ground: only x, z, r and gain (0, 2, 3 and 7) have to be in `q`. */
-  pool(kind: D, color: Rgb) { const q = this.q; q[1] = q[4] = q[6] = q[8] = q[9] = q[10] = 0; q[5] = q[11] = 1; this.lay(kind, color); }
+  pool(kind: D, color: Rgb) { const q = this.q; q[1] = q[4] = q[6] = q[8] = q[9] = q[10] = q[12] = 0; q[5] = q[11] = 1; this.lay(kind, color); }
 
   end(warm: boolean) {
     this.inst.upload(0, Math.max(1, this.n));
@@ -175,8 +175,10 @@ export class Decals {
         const grain: N = n.z.mul(0.55).add(n.x.mul(0.6)).toVar();
         rgb.assign(base.mul(rim.mul(mix(0.45, 1.15, urgent)).add(inward.mul(mix(0.05, 0.11, urgent)).add(front.mul(grain).mul(mix(0.03, 0.1, urgent))).add(lip.mul(mix(0.12, 0.32, urgent))).mul(v3.z))));
         // Outside its line a dark hem, so that the line stands out on gold stubble as it does on black water.
-        const hem: N = ramp(-0.13, -0.03, sdf).mul(ramp(0.02, -0.01, sdf)).mul(select(edge.lessThan(flank), float(1), ramp(0.35, 1, fill).mul(0.7)));
-        a.assign(max(inside.mul(mix(0.6, 0.85, front)), hem.mul(0.8)).mul(cover));
+        const pale: N = v3.w, hem: N = ramp(mix(-0.13, -0.17, pale), mix(-0.03, -0.06, pale), sdf).mul(ramp(0.02, -0.01, sdf)).mul(select(edge.lessThan(flank), float(1), ramp(0.35, 1, fill).mul(mix(0.7, 0.9, pale))));
+        // On snow a glow comes to nothing: there the line has a bed of its own, as dark as stone, and so has the hem.
+        const bed: N = max(max(far, beside).mul(inside), hem).mul(pale).mul(0.96);
+        a.assign(max(max(inside.mul(mix(0.6, 0.85, front)), hem.mul(0.8)).mul(cover), bed.mul(ramp(0, 0.5, cover))));
       }).ElseIf(kind.lessThan(5.5), () => { // Scorch
         const e: N = ramp(1, 0.35, rn.add(n.x.sub(0.5).mul(0.75))).toVar();
         const live: N = saturate(t.mul(2.6).oneMinus()).toVar();
