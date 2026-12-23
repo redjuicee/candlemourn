@@ -19,7 +19,7 @@ import type { Profile } from './profiles.ts';
 
 const BODY = 0.45;
 /** Path slot of the worker that the test player asks in. The Mourner uses 0. */
-const WAY = 7;
+const WAY = 2;
 
 export interface Goal { key: string; x: number; z: number; near: number; stay: number }
 

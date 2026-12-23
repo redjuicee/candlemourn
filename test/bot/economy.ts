@@ -44,10 +44,14 @@ import * as eaterData from '../../src/game/data/eater.ts';
 import * as sextonData from '../../src/game/data/sexton.ts';
 import * as tellerData from '../../src/game/data/teller.ts';
 import { kitFor } from '../../src/game/player/kits/index.ts';
+import { refreshStats } from '../../src/game/player/state.ts';
 import { points } from '../../src/game/trade.ts';
 import { learnAtRandom } from './learn.ts';
 import { Bot } from './player.ts';
 import { classNamed } from './kits.ts';
+import { OUT } from '../../src/game/askedafter.ts';
+import { ASKED, ASKED_PAY, QUIRKS } from '../../src/game/data/asked.ts';
+import { AskedNews, tonightsOne as ONE } from '../../src/game/systems/asked.ts';
 import { PROFILES } from './profiles.ts';
 import { Recorder, type Ending } from './recorder.ts';
 import { pct } from './summary.ts';
@@ -58,10 +62,10 @@ import { pct } from './summary.ts';
  * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things. gifts: whether she takes a kindness at each lamp. knacks: whether she spends her years in the trade.
  * weir: every which night, from the second on, is at the Weir (0: none). round: 1 goes round all three in turn, the Weir on the second night. field: from which night on (0 is the first) every one is at the Long Field; school: the same for the Ferry School. round: 4 takes the school in. board: whether she takes one of the three notices, at random, which also says where; 2: she takes it at the board in the house, when she is there. happens: 1, she does the happenings she comes across; 2, she begins them and walks off. deeds: share of the pennies that deeds pay. heavy: how many pennyweights she puts on the scale, as soon as there are so many to be had, from night heavyFrom on. climbs: 1, she puts one more on after a night in which she went out once at most, and takes one off after one with four or more. gives: after going out so often in one night she has had enough of it (0: never).
  */
-export const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, school: 0, board: 0, deeds: 1, happens: 0, heavy: 0, heavyFrom: 2, climbs: 0, gives: 10, ways: 0, mended: 0, dog: -1, mends: 0 };
+export const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, school: 0, board: 0, deeds: 1, happens: 0, heavy: 0, heavyFrom: 2, climbs: 0, gives: 10, ways: 0, mended: 0, dog: -1, mends: 0, /** Looks for whoever was asked after: 1 always, 2 only when they hung on the slip. */ asks: 0 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
-const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, ...eaterData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, WEIGHT, AGAIN, HESTER: HESTER_STATS, HESTER_MOVES, HARVEY: HARVEY_STATS, HARVEY_MOVES, ...fieldData, ALLBRIGHT: ALLBRIGHT_STATS, ALLBRIGHT_MOVES, ...schoolData, DEEDS: Object.fromEntries(DEEDS.map((d) => [d.id, d])), TRAITS_DO, CONDITIONS_DO, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
+const SETTINGS = { QUIRKS, ASKED_PAY, ASKED: Object.fromEntries(ASKED.map((a) => [a.id, a])), ...ringerData, ...sextonData, ...tellerData, ...bidderData, ...eaterData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, WEIGHT, AGAIN, HESTER: HESTER_STATS, HESTER_MOVES, HARVEY: HARVEY_STATS, HARVEY_MOVES, ...fieldData, ALLBRIGHT: ALLBRIGHT_STATS, ALLBRIGHT_MOVES, ...schoolData, DEEDS: Object.fromEntries(DEEDS.map((d) => [d.id, d])), TRAITS_DO, CONDITIONS_DO, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
 
 export interface Night {
   /** AreaId of where it was, the notice she took (its condition, or ''), pennies from deeds (in `earned` too), points she has spent on knacks. */
@@ -87,11 +91,15 @@ export interface Night {
   /** Candles put out in this sitting before this one, her level at the end, every kindness she has then, and the stubs she has left. */
   depth: number; level: number; gifts: string[]; stubs: number;
   /** The well-remembered, one row for each trait of each: how long it stood once met (-1: it still did), the health it cost as a share of all of it, and whether she went out by it. */
+  /** Whoever was asked after and is there (systems/asked.ts), or null: seconds from meeting to finding, of those within 18 m, the share of all health it cost, times she went out by them and altogether before it was over, health left to them. */
+  asked: { who: number; slip: boolean; met: number; seconds: number; close: number; cost: number; killed: number; outs: number; found: boolean; left: number; sudden: number; news: string } | null;
   elites: { trait: string; model: number; seconds: number; cost: number; killed: number; two: boolean }[];
 }
 
 /** The level of tonight, in the place it is in, once there is more than one. */
 const place = (seed: number, area: number) => (generate as (seed: number, area?: number) => ReturnType<typeof generate>)(seed, area);
+/** For measuring one treasure (test/bot/treasures.ts): whatever she wears there does this, all night. null: nothing, undefined: as it is. */
+export const wearing: { slot: number; effect: string | null | undefined } = { slot: 0, effect: undefined };
 /** The game that was played last, for looking into it. */
 export let last: Game | null = null;
 /** Who of the dead is up within 14 m, for TRACE: model, state, metres, whether she can see it, hidden. */
@@ -120,8 +128,9 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
   const { ps, home, commands: ask } = g;
   if (PLAY.knacks) learnAtRandom(g, level);
   const bot = new Bot(g, PROFILES[who]!, level), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
-  const r: Night = { area: g.run.area, notice: g.run.notice ? CONDITION_IDS[g.run.notice.condition]! : '', deeds: 0, knacks: points(g).spent, heavy: g.run.heavy, died: [], sudden: [], time: {}, parts: [], night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, mended: 0, mending: 0, changed: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], aside: [], stubs: SITTING.stubs, elites: [] };
-  bot.gifts = PLAY.gifts > 0; bot.happens = PLAY.happens > 0; bot.leaves = PLAY.happens > 1; bot.likes = likes;
+  const one = ONE.who < 0 ? null : { who: ONE.who, slip: (home.register.counts[OUT] ?? 0) === ONE.who + 1, met: -1, seconds: 0, close: 0, cost: 0, killed: 0, outs: 0, found: false, left: 1, sudden: 0, news: '' }; let oneHurt = -9;
+  const r: Night = { asked: one, area: g.run.area, notice: g.run.notice ? CONDITION_IDS[g.run.notice.condition]! : '', deeds: 0, knacks: points(g).spent, heavy: g.run.heavy, died: [], sudden: [], time: {}, parts: [], night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, mended: 0, mending: 0, changed: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], aside: [], stubs: SITTING.stubs, elites: [] };
+  bot.gifts = PLAY.gifts > 0; bot.happens = PLAY.happens > 0; bot.leaves = PLAY.happens > 1; bot.likes = likes; bot.asks = PLAY.asks === 1 || (PLAY.asks === 2 && !!one?.slip);
   const met = new Map<number, Night['elites']>(); let byElite: Night['elites'] | null = null, byAt = -9;
   let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
 
@@ -165,6 +174,7 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
   if (n > 0 && PLAY.home) { atHome(); Health.hp[g.player] = Health.max[g.player]!; }
 
   for (let end: Ending | null = null; !end;) {
+    if (wearing.effect !== undefined) { const it = ps.equipped[wearing.slot]; if (it && it.effect !== wearing.effect) { it.effect = wearing.effect; ps.itemsVersion++; refreshStats(g); } }
     bot.step(); sim.step(STEP);
     while (ev.next()) {
       const i = ev.i, e = g.events, t = e.type[i];
@@ -176,6 +186,11 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
         if (by) { for (const q of by) q.cost += e.v[i]! / Health.max[g.player]!; byElite = by; byAt = g.time; }
       } else if (t === Ev.PlayerDead) { if (byElite && g.time - byAt < 1.5) for (const q of byElite) q.killed++; }
       else if (t === Ev.Death && met.has(g.world.ref(e.a[i]!))) { for (const q of met.get(g.world.ref(e.a[i]!))!) if (q.seconds < 0) q.seconds += g.time; }
+      if (one) {
+        if (t === Ev.Asked) { one.news += e.c[i]; if (e.c[i] === AskedNews.Met && one.met < 0) one.met = g.time; if (e.c[i] === AskedNews.Found) { one.found = true; one.seconds = g.time - one.met; one.left = 0; } }
+        else if (t === Ev.Hit && e.a[i] === g.player && !one.found && one.met >= 0 && ((e.b[i] === -1 && ONE.n === 2) || (e.b[i]! >= 0 && [ONE.e, ONE.mate1, ONE.mate2].includes(g.world.ref(e.b[i]!))))) { one.cost += e.v[i]! / Health.max[g.player]!; oneHurt = g.time; }
+        else if (t === Ev.PlayerDead && one.met >= 0 && !one.found) { one.outs++; if (g.time - oneHurt < 0.3) one.killed++; if (one.outs >= 4) bot.noAsk = true; }
+      }
       if (t === Ev.Deed) { const paid = DEEDS[e.c[i]!]!.pay; if (typeof paid === 'number') r.deeds += paid; }
       if (t === Ev.Happen && e.b[i] !== Now.Step) r.aside.push(`${HAPPEN_IDS[e.c[i]!]} ${e.b[i] === Now.Begins ? 'begun' : e.b[i] === Now.Done ? 'done' : 'over'} ${Math.round(g.time)}`);
       if (t === Ev.Pennies) r.earned += e.v[i]!;
@@ -187,6 +202,7 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
         else { r.lost += e.v[i]!; r.lostScore += lying.reduce((s, q) => s + q.score, 0); }
       }
     }
+    if (one && one.met >= 0 && !one.found) { const e = ONE.e ? g.world.deref(ONE.e) : -1; if (e >= 0) { one.left = Health.hp[e]! / Health.max[e]!; if (!ps.dead && !home.inside && Math.hypot(Transform.x[e]! - Transform.x[g.player]!, Transform.z[e]! - Transform.z[g.player]!) < 18) one.close += STEP; } }
     if (wasDead && !ps.dead) upAt = rec.r.seconds;
     wasDead = ps.dead;
     bot.fetch = PLAY.fetch && !ps.dead && ps.bag.length < ps.bagMax ? home.bundle : null;

@@ -4,6 +4,7 @@ import { Corpse, Fighter, Health, Loot, Model, Transform } from '../../src/game/
 import type { Game } from '../../src/game/game.ts';
 import { kitFor } from '../../src/game/player/kits/index.ts';
 import { MODEL_FILES, ModelId, PLACES, Side, SkillId, type Place } from '../../src/game/ids.ts';
+import { tonightsOne as ONE } from '../../src/game/systems/asked.ts';
 import type { Bot } from './player.ts';
 import { onScreen, viewOf } from './eyes.ts';
 
@@ -66,7 +67,7 @@ export class Recorder {
   private place: Place;
   private lastProgress = 0;
   private best = Infinity;
-  private bossHp = Infinity;
+  private bossHp = Infinity; private oneHp = 1;
   private bossAt = -1; private phase = 0;
   private flameN = 0; private fightN = 0;
   private lastX = 0; private lastZ = 0;
@@ -123,6 +124,9 @@ export class Recorder {
       if (this.phase >= 1 && this.phase <= 3 && !ps.dead && g.level.state === 'playing') r.boss.phases[this.phase - 1]! += dt;
       if (g.level.state === 'naming' || g.level.state === 'ended') { r.boss.seconds = r.seconds - this.bossAt; this.bossAt = -2; }
     }
+    // Hitting whoever somebody asked after is getting on with it too: on step five that takes minutes.
+    const one = ONE.e ? g.world.deref(ONE.e) : -1;
+    if (one >= 0) { const hp = Health.hp[one]! / Health.max[one]!; if (hp < this.oneHp - 0.005) this.progress(); if (hp !== this.oneHp) this.oneHp = hp; }
     if (this.bot.toGoal < this.best - 0.5) { this.best = this.bot.toGoal; this.progress(); }
     if (this.bot.stuckCount > this.lastStuck) { this.lastStuck = this.bot.stuckCount; r.stuck++; if (r.stuckAt.length < 12 && me >= 0) r.stuckAt.push(`${this.place} ${Transform.x[me]!.toFixed(1)},${Transform.z[me]!.toFixed(1)} ${this.bot.doing}`); }
     if (g.level.state === 'ended') return this.end('finished', '');
