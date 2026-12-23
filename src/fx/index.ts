@@ -145,7 +145,7 @@ export class Fx implements Presenter {
     this.nights = new Nights(this, v);
     if (g.run.area === AreaId.Weir) this.weir = new WeirFx(this, v);
     if (g.run.area === AreaId.Field) { this.field = new FieldFx(this); this.warn = WARN_FIELD; }
-    if (g.run.area === AreaId.School) { this.school = new SchoolFx(this); this.warn = WARN_FIELD; }
+    if (g.run.area === AreaId.School) { this.school = new SchoolFx(this, v); this.warn = WARN_FIELD; }
     this.attach(g);
   }
 
@@ -930,7 +930,6 @@ export class Fx implements Presenter {
     this.events(v, g);
     for (let i = 0; i < moments.fell; i++) this.goodnight(moments.x[i]!, moments.y[i]!, moments.z[i]!);
     arcs.follow(g.world, alpha);
-    this.school?.fog(v, g);
     this.showMarks(g);
     this.showZones(g);
     KITS[g.ps.cls]?.frame?.(this, g, alpha);
@@ -941,7 +940,7 @@ export class Fx implements Presenter {
     this.showWicks(v, g);
     this.house.frame(v, g, this.dt);
     this.nights.frame(g, alpha, warm);
-    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g);
+    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g, warm);
     this.air(v);
     parts.end(warm); decals.end(warm); this.over.end(warm); arcs.end(warm); solids.end(warm); numbers.end(warm);
     lights.sync(v.lights);

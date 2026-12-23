@@ -7,12 +7,11 @@ import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
 import { Ev, HitFlag } from '../../core/events.ts';
 import { saturate, TAU } from '../../core/math.ts';
 import type { View } from '../../engine/view.ts';
-import { Anim, Brain, Corpse, Model, Motion, Transform } from '../../game/components.ts';
+import { Anim, Brain, Corpse, Model, Transform } from '../../game/components.ts';
 import { hurried, mouths } from '../../game/enemies/school.ts';
 import type { Game } from '../../game/game.ts';
-import { Clip, ModelId, roleOf, SkillId, type Place } from '../../game/ids.ts';
+import { Clip, ModelId, SkillId } from '../../game/ids.ts';
 import { waterAt } from '../../game/water.ts';
-import { RIVER } from '../../world/kit.ts';
 import { Tile } from '../../world/types.ts';
 import { A, type Swing } from '../arcs.ts';
 import { D } from '../decals.ts';
@@ -21,8 +20,10 @@ import type { Rgb } from '../palette.ts';
 import { P, rnd, spread, type Spec } from '../particles.ts';
 import { drop, dust, glint, ironSpark, paleFlare, soul, tollSweep } from '../recipes.ts';
 import { S } from '../solids.ts';
+import { makeNoise } from '../textures.ts';
+import { Fog } from './fog.ts';
 
-const FOG: Rgb = [1.5, 1.56, 1.52], CHALK: Rgb = [1.5, 1.5, 1.42], SLATE: Rgb = [0.055, 0.066, 0.082], BRASS: Rgb = [1.5, 1.0, 0.42], WATER: Rgb = [0.42, 0.52, 0.54];
+const CHALK: Rgb = [1.5, 1.5, 1.42], SLATE: Rgb = [0.055, 0.066, 0.082], BRASS: Rgb = [1.5, 1.0, 0.42], WATER: Rgb = [0.42, 0.52, 0.54];
 const chalkDust: Spec = { ...dust, color: CHALK, life: 1.05, size: 0.14, end: 0.62, cover: 0.32, drag: 2.8 };
 /** Crumbs of it, which fall. */
 const chalkBit: Spec = { kind: P.Drop, color: CHALK, life: 0.6, size: 0.022, end: 0.016, gravity: 9, drag: 1, vary: 0.5, soft: 0.05 };
@@ -35,14 +36,11 @@ const bellSwing: Swing = { ...tollSweep, color: BRASS, gain: 1.2, cover: 0.2 };
 /** A sleeve put out, and white fingers at the end of it. */
 const hand: Swing = { kind: A.Blade, color: [0.8, 0.82, 0.8], gain: 0.8, cover: 0.35, from: 0.5, to: -0.5, r0: 0.5, h0: 1.0, r1: 1, h1: 0.85, sweep: 0.09, linger: 0.16, tail: 1 };
 
-const PUFFS = 26, F = 10, REACH = 15, PRINTS = 40, PRINT_LIFE = 6, PIECES = 36, Q = 12;
-/** Where the ground ends in the river, and fog may lie beyond the edge. */
-const beside = (p: Place) => p === 'stage' || p === 'causeway' || p === 'lamphead';
+const PRINTS = 40, PRINT_LIFE = 6, PIECES = 36, Q = 12;
 
 export class SchoolFx {
   private readonly fx: Fx; private bodies: Query | null = null;
-  /** The fog: x, y, z, vx, vz, size, age, life, how much of it there is, seed. */
-  private readonly f = new Float32Array(PUFFS * F);
+  private readonly fog: Fog;
   /** Seconds until somebody's next breath, and who was sitting when last looked at. */
   private readonly next = new Float32Array(MAX_ENTITIES); private readonly sat = new Uint8Array(MAX_ENTITIES);
   /** A dog's feet: x, z, turned, age. */
@@ -52,10 +50,10 @@ export class SchoolFx {
   /** 0 how long chalk still comes off her, 1 her own breath, 2 drips owed, 3 hurry owed. */
   private readonly s = new Float32Array(4);
 
-  constructor(fx: Fx) { this.fx = fx; this.f.fill(0); }
+  constructor(fx: Fx, v: View) { this.fx = fx; this.fog = new Fog(v.lights, makeNoise()); this.fog.add(v.fxScene); }
   attach(g: Game) {
     this.bodies = g.world.query(Brain, Model, Transform);
-    this.f.fill(0); this.next.fill(0); this.sat.fill(0); this.prints.fill(99); this.s.fill(0); for (let i = 0; i < PIECES; i++) this.bits[i * Q + 10] = 99;
+    this.fog.attach(g); this.next.fill(0); this.sat.fill(0); this.prints.fill(99); this.s.fill(0); for (let i = 0; i < PIECES; i++) this.bits[i * Q + 10] = 99;
   }
 
   chalk(x: number, y: number, z: number, n: number, dx = 0, dz = 0) { const p = this.fx.parts; p.burst(chalkDust, n * 0.6, x, y, z, 0.12, 0.8, 0.4, dx, dz); p.burst(chalkBit, n, x, y, z, 0.1, 1.5, 1.1, dx, dz); }
@@ -82,7 +80,7 @@ export class SchoolFx {
       case Ev.Rope:
         // It goes out over the hall, and where it has been they are sitting.
         for (let k = 0; k < 3; k++) fx.stamp(D.Shock, x, 0, z, 15 - k * 3.5, 0, 1, 0.1 + k * 0.05, CHALK, 0.42 - k * 0.1, 0.1, 1.15 + k * 0.12, 0.08 + k * 0.62);
-        p.ring(chalkDust, 18, x, 0.2, z, 0.5, 4.6, 0.3, 1.2, 0.1); p.ring(shine, 14, x, 2.2, z, 0.2, 1.8, 0.4); this.push(x, z, 5);
+        p.ring(chalkDust, 18, x, 0.2, z, 0.5, 4.6, 0.3, 1.2, 0.1); p.ring(shine, 14, x, 2.2, z, 0.2, 1.8, 0.4); this.fog.clear(x, z, 16);
         return true;
       case Ev.Out:
         // Three hands, and all the chalk that was on them.
@@ -121,61 +119,13 @@ export class SchoolFx {
   /** What a blow of one of these looks like as it lands. True when it is one of theirs; Miss Allbright's are fx/allbright.ts. */
   blow(skill: number, who: number, x: number, y: number, z: number, dx: number, dz: number, r: number): boolean {
     const fx = this.fx, p = fx.parts, yaw = Math.atan2(dx, dz);
-    if (skill === SkillId.MonitorSwing) { fx.smear(bellSwing, x, y, z, yaw, r, who); p.burst(dust, 5, x + dx * r * 0.6, y + 0.2, z + dz * r * 0.6, r * 0.35, 1, 0.4, dx * 1.5, dz * 1.5); fx.stamp(D.Shock, x + dx * r * 0.7, y, z + dz * r * 0.7, 1.6, 0, 1, 0.25, BRASS, 0.35, 0.1, 0.4); this.push(x + dx * r * 0.6, z + dz * r * 0.6, 2.5); return true; }
+    if (skill === SkillId.MonitorSwing) { fx.smear(bellSwing, x, y, z, yaw, r, who); p.burst(dust, 5, x + dx * r * 0.6, y + 0.2, z + dz * r * 0.6, r * 0.35, 1, 0.4, dx * 1.5, dz * 1.5); fx.stamp(D.Shock, x + dx * r * 0.7, y, z + dz * r * 0.7, 1.6, 0, 1, 0.25, BRASS, 0.35, 0.1, 0.4); this.fog.clear(x + dx * r * 0.6, z + dz * r * 0.6, 2.6); return true; }
     if (skill === SkillId.SlateHand) { fx.smear(hand, x, y, z, yaw, r, who); this.chalk(x + dx * r * 0.75, y + 0.95, z + dz * r * 0.75, 4, dx, dz); return true; }
     return skill === SkillId.MonitorBell;
   }
 
-  /** Air that has been hit: the fog goes away from here. */
-  private push(x: number, z: number, k: number) {
-    const f = this.f;
-    for (let i = 0; i < PUFFS; i++) { const o = i * F, ax = f[o]! - x, az = f[o + 2]! - z, d2 = ax * ax + az * az; if (f[o + 7] === 0 || d2 > 100) continue; const w = k / (1 + d2 * 0.12) / Math.sqrt(d2 + 0.2); f[o + 3] = f[o + 3]! + ax * w; f[o + 4] = f[o + 4]! + az * w; }
-  }
-  /** How much fog lies on this cell: 0 none, 1 between the benches, 2 on water, 3 on the river, beyond the edge. */
-  private lies(g: Game, x: number, z: number): number {
-    const d = g.dungeon, cx = Math.floor(x), cz = Math.floor(z);
-    if (cx < 0 || cz < 0 || cx >= d.w || cz >= d.h) return 0;
-    const i = cz * d.w + cx, tile = d.tile[i]!, l = g.level;
-    if (tile === Tile.Wall) return 0;
-    if (tile !== Tile.Floor && tile !== Tile.Gate) return beside(l.place) ? 3 : 0;
-    if (waterAt(g, x, z) > 0.15) return 2;
-    const r = d.roomOf[i]! - 1; if (r < 0) return 0;
-    for (let k = 0; k < d.rooms.length; k++) if (d.rooms[k]!.id === r) {
-      const p = d.rooms[k]!.place; if (roleOf(p) !== 'hall') return p === 'stage' || p === 'causeway' ? 1 : 0;
-      for (let q = 0; q < l.lamps.length; q++) if (l.lamps[q]!.place === p) return l.lamps[q]!.lit ? 0 : 1;
-      return 1;
-    }
-    return 0;
-  }
-  /** Drawn before anything that burns, so that eyes and lamps are over it. */
-  fog(v: View, g: Game) {
-    const fx = this.fx, p = fx.parts, f = this.f, dt = fx.dt, count = Math.max(8, Math.round(PUFFS * Math.min(1, p.share))), q = p.q, px = fx.px, pz = fx.pz, me = g.player, mx = me >= 0 ? Motion.vx[me]! : 0, mz = me >= 0 ? Motion.vz[me]! : 0;
-    if (g.home.inside) return;
-    for (let i = 0; i < count; i++) {
-      const o = i * F;
-      let x = f[o]!, z = f[o + 2]!, age = f[o + 6]! + dt; const far = Math.abs(x - v.focusX) > REACH + 3 || Math.abs(z - v.focusZ) > REACH + 3;
-      if (f[o + 7]! <= age || far) {
-        // One try each frame: where there is no fog there is none, and nobody looks for it.
-        f[o + 7] = 0; f[o + 8] = 0;
-        x = v.focusX + spread(REACH); z = v.focusZ + spread(REACH); const k = this.lies(g, x, z); if (k === 0) continue;
-        f[o] = x; f[o + 1] = k === 3 ? RIVER + 0.45 : k === 2 ? 0.25 : 0.32; f[o + 2] = z; f[o + 3] = 0.12 + spread(0.12); f[o + 4] = spread(0.14); f[o + 5] = (k === 1 ? 1.35 : 2.1) * (0.8 + rnd() * 0.5); f[o + 6] = age = 0; f[o + 7] = 7 + rnd() * 7; f[o + 9] = rnd();
-      }
-      // Drifts down the river, and goes along for a while with whoever has walked through it.
-      let vx = f[o + 3]!, vz = f[o + 4]!; const ax = x - px, az = z - pz, d2 = ax * ax + az * az;
-      if (d2 < 6.5) { const w = (1 - d2 / 6.5) * dt * 2.6; vx += mx * w + ax * w * 0.9; vz += mz * w + az * w * 0.9; }
-      const slow = Math.max(0, 1 - dt * 0.9); vx = 0.13 + (vx - 0.13) * slow; vz *= slow; x += vx * dt; z += vz * dt;
-      f[o] = x; f[o + 2] = z; f[o + 3] = vx; f[o + 4] = vz; f[o + 6] = age;
-      // The lamp has taken, or it has crept on to where there is none: gone in a second or two.
-      const there = this.lies(g, x, z), want = there === 0 ? 0 : saturate(age * 0.5) * saturate((f[o + 7]! - age) * 0.4), now = f[o + 8]! + (want - f[o + 8]!) * Math.min(1, dt * (there === 0 ? 1.1 : 2)); f[o + 8] = now;
-      if (there === 0 && now < 0.02) f[o + 7] = 0;
-      // Never thick where she stands: what is about to touch her has to be seen.
-      const clear = 0.3 + 0.7 * saturate((d2 - 9) / 60), r = f[o + 5]! * (0.85 + 0.35 * saturate(age / 9)), sway = Math.sin(fx.time * 0.4 + i * 1.7) * 0.05;
-      q[0] = x; q[1] = f[o + 1]! + sway; q[2] = z; q[3] = q[4] = q[5] = 0; q[6] = q[7] = r; q[8] = 1; q[9] = f[o + 9]!; q[10] = 1.15; q[11] = 0.3 * now * clear;
-      if (q[11]! > 0.004) p.put(P.Smoke, FOG);
-    }
-  }
-
-  frame(v: View, g: Game) {
+  frame(v: View, g: Game, warm: boolean) {
+    this.fog.frame(v, g, this.fx.dt, this.bodies, warm);
     const fx = this.fx, p = fx.parts, s = this.s, dt = fx.dt, d = fx.decals.q, q = fx.solids.q;
     // Whoever is about: breath, and the dust when they sit down all at once.
     const all = this.bodies;
