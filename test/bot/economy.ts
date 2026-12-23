@@ -30,6 +30,10 @@ import { answerAll } from '../../src/game/asked.ts';
 import { nextArea } from '../../src/game/areas.ts';
 import { CONDITION_IDS, HEAVY, KINDNESS, KINDNESS_IDS, SITTING, TRAIT_IDS, WEIGHT } from '../../src/game/data/nights.ts';
 import { openWeights } from '../../src/game/foes.ts';
+import { MEND_AT, MEND_COUNT, MEND_COUNTS } from '../../src/game/data/house.ts';
+import { DOG } from '../../src/game/data/farthing.ts';
+import { WAY_OPEN, WAY_USES } from '../../src/game/data/ways.ts';
+import { mend, priceOf } from '../../src/game/mending.ts';
 import { AGAIN } from '../../src/game/data/again.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
@@ -54,7 +58,7 @@ import { pct } from './summary.ts';
  * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things. gifts: whether she takes a kindness at each lamp. knacks: whether she spends her years in the trade.
  * weir: every which night, from the second on, is at the Weir (0: none). round: 1 goes round all three in turn, the Weir on the second night. field: from which night on (0 is the first) every one is at the Long Field; school: the same for the Ferry School. round: 4 takes the school in. board: whether she takes one of the three notices, at random, which also says where; 2: she takes it at the board in the house, when she is there. happens: 1, she does the happenings she comes across; 2, she begins them and walks off. deeds: share of the pennies that deeds pay. heavy: how many pennyweights she puts on the scale, as soon as there are so many to be had, from night heavyFrom on. climbs: 1, she puts one more on after a night in which she went out once at most, and takes one off after one with four or more. gives: after going out so often in one night she has had enough of it (0: never).
  */
-export const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, school: 0, board: 0, deeds: 1, happens: 0, heavy: 0, heavyFrom: 2, climbs: 0, gives: 10 };
+export const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, school: 0, board: 0, deeds: 1, happens: 0, heavy: 0, heavyFrom: 2, climbs: 0, gives: 10, ways: 0, mended: 0, dog: -1, mends: 0 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
 const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, ...eaterData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, WEIGHT, AGAIN, HESTER: HESTER_STATS, HESTER_MOVES, HARVEY: HARVEY_STATS, HARVEY_MOVES, ...fieldData, ALLBRIGHT: ALLBRIGHT_STATS, ALLBRIGHT_MOVES, ...schoolData, DEEDS: Object.fromEntries(DEEDS.map((d) => [d.id, d])), TRAITS_DO, CONDITIONS_DO, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
@@ -70,6 +74,7 @@ export interface Night {
   /** Pennies: from the dead and chests and Osmer, from selling, spent on things, spent on strengthening, left at the end. */
   earned: number; sold: number; bought: number; strengthened: number; purse: number;
   /** On meeting Osmer the last time. */
+  /** Things made better at the house, and what they cost. */ mended: number; mending: number;
   power: number; health: number; armour: number; steps: number; crit: number; worn: number; bossMax: number;
   /** Times she went home, and seconds spent in the house, which are not in `seconds`. */
   trips: number; housed: number;
@@ -95,8 +100,19 @@ function nearby(g: Game): string {
   for (let i = 0; i < q.count; i++) { const e = q.ids[i]!, d = Math.hypot(Transform.x[e]! - x, Transform.z[e]! - z); if (d < 14 && !g.world.has(e, Corpse)) out.push(`${MODEL_FILES[Model.id[e]!]} state ${Brain.state[e]} ${d.toFixed(1)}m hp ${Health.hp[e]!.toFixed(0)} sight ${g.nav.sight(x, z, Transform.x[e]!, Transform.z[e]!)} hidden ${Model.hidden[e]} ghost ${Motion.ghost[e]} at ${Transform.x[e]!.toFixed(1)},${Transform.z[e]!.toFixed(1)}`); }
   return out.join(' | ');
 }
+/** The save as PLAY wants it: `ways` (bits: 2 right, 4 Q, 8 W, 16 E, 32 R, 62 all) done the other way, the house mended through and through, Farthing hers (0: never; 1 to 6: and so many things learned). */
+function asked(s: Save | null): Save | null {
+  if (!PLAY.ways && !PLAY.mended && PLAY.dog < 0) return s;
+  const n = structuredClone(s ?? newSave(0)), c = n.register.counts;
+  if (PLAY.ways) for (let at = 1; at < 6; at++) if (PLAY.ways & (1 << at)) { c[WAY_USES[n.cls]![at]!] = 999; c[WAY_OPEN[n.cls]![at]!] = 1; }
+  if (PLAY.ways) n.ways = PLAY.ways;
+  if (PLAY.mended) MEND_COUNTS.forEach((id, i) => { c[id] = MEND_AT[i]!.prices.length; });
+  if (PLAY.dog >= 0) { n.candles[AreaId.School] = PLAY.dog > 0 ? Math.max(1, n.candles[AreaId.School] ?? 0) : 0; if (PLAY.dog > 0) c[DOG.learned] = PLAY.dog; }
+  return n;
+}
 /** One night from this save on, `n` nights after the first. Tells what happened, and what the game keeps of it. */
 export function playNight(who: string, seed: number, n: number, save: Save | null, likes: ((kind: number) => number) | null = null, level = seed * 100 + n, most = PLAY.gives): { r: Night; g: Game } {
+  save = asked(save);
   last?.world.reset();
   const d = place(level, save?.run.area ?? 0), g: Game = newGame(d, createLocalNav(d), level, save), sim = new Simulation(g, systems);
   last = g;
@@ -104,7 +120,7 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
   const { ps, home, commands: ask } = g;
   if (PLAY.knacks) learnAtRandom(g, level);
   const bot = new Bot(g, PROFILES[who]!, level), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
-  const r: Night = { area: g.run.area, notice: g.run.notice ? CONDITION_IDS[g.run.notice.condition]! : '', deeds: 0, knacks: points(g).spent, heavy: g.run.heavy, died: [], sudden: [], time: {}, parts: [], night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], aside: [], stubs: SITTING.stubs, elites: [] };
+  const r: Night = { area: g.run.area, notice: g.run.notice ? CONDITION_IDS[g.run.notice.condition]! : '', deeds: 0, knacks: points(g).spent, heavy: g.run.heavy, died: [], sudden: [], time: {}, parts: [], night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, mended: 0, mending: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], aside: [], stubs: SITTING.stubs, elites: [] };
   bot.gifts = PLAY.gifts > 0; bot.happens = PLAY.happens > 0; bot.leaves = PLAY.happens > 1; bot.likes = likes;
   const met = new Map<number, Night['elites']>(); let byElite: Night['elites'] | null = null, byAt = -9;
   let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
@@ -124,6 +140,13 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
         r.bought -= now(() => ask.buy(npc, i)); i--;
         wear(ps.bag.length - 1); while (ps.bag.length) r.sold += now(() => ask.sell(0));
       }
+    }
+    // Two things for the house in an evening, the cheapest first, before the rest goes to Maud.
+    for (let k = 0; k < PLAY.mends; k++) {
+      let best = -1;
+      for (let i = 0; i < MEND_COUNT; i++) { const cost = priceOf(home.register.counts, i); if (cost > 0 && (best < 0 || cost < priceOf(home.register.counts, best))) best = i; }
+      if (best < 0 || priceOf(home.register.counts, best) > ps.pennies || r.mended > 1) break;
+      const had = ps.pennies; if (!mend(g, best)) break; r.mended++; r.mending += had - ps.pennies;
     }
     home.talking = NpcId.Maud;
     while (PLAY.pot) {
