@@ -69,10 +69,11 @@ export const SITTING = { stubs: 3, pennies: 0.25, items: 1, first: 1.15, each: {
  * Heavier by choice (docs/NIGHTS.md, 10): pennyweights on the scale by the board, 0 to `most`. By how many there are, as shares: how much more health
  * and damage the dead have, how much more health whoever keeps the candle, and how much quicker everybody is. One more of the well-remembered at each
  * of `remembered`. What the scale adds to a blow never takes it past `blow` of her full health. The rest is what each one pays.
+ * Blows grow faster than the count, for so does what she wears by the time there are five: then a good test player goes out in three nights of four, an average one twice a night (docs/BALANCE.md).
  */
 export const HEAVY = {
-  most: 5, hp: [0, 0.18, 0.36, 0.54, 0.72, 0.9] as readonly number[], damage: [0, 0.16, 0.32, 0.48, 0.64, 0.8] as readonly number[], boss: [0, 0.14, 0.28, 0.42, 0.56, 0.7] as readonly number[],
-  quicker: [0, 0, 0, 0.06, 0.06, 0.12] as readonly number[], remembered: [2, 4] as readonly number[], blow: 0.85,
+  most: 5, hp: [0, 0.18, 0.36, 0.54, 0.72, 0.9] as readonly number[], damage: [0, 0.16, 0.45, 0.9, 1.55, 2.4] as readonly number[], boss: [0, 0.14, 0.3, 0.5, 0.75, 1] as readonly number[],
+  quicker: [0, 0, 0, 0.08, 0.08, 0.2] as readonly number[], remembered: [2, 4] as readonly number[], blow: 0.85,
   pennies: 0.2, items: 1, kept: 0.1, cherished: 0.2, years: 0.15,
 } as const;
 /** Numbers of the register: a candle has been put out with this many on the scale. By pennyweights; the first is never written. */

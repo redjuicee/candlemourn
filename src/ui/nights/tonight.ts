@@ -51,7 +51,7 @@ export class Tonight {
     this.said.replaceChildren(...(c ? [svg(CONDITION_MARK[c]), h('span', '', CONDITIONS[c].name)] : [])); this.said.hidden = !c; this.clock.set(''); this.second = -1; this.late.set(false);
   }
   /** Once in a night: what lies on the scale, while something does. */
-  private weighed(n: number) { this.weight = n; this.heavy.hidden = n === 0; this.heavy.replaceChildren(...(n > 0 ? [svg(WEIGHT_MARK), h('span', '', HEAVY_UI.names[n]!)] : [])); }
+  private weighed(n: number) { this.weight = n; this.heavy.hidden = n === 0; this.heavy.replaceChildren(...(n > 0 ? [svg(WEIGHT_MARK), h('span', '', HEAVY_UI.names[n]!)] : [])); } // alloc-ok: once in a night
   private given(g: Game) { this.version = g.run.version; this.slip.hide(); this.row.replaceChildren(...gifts(g.run, this.slip)); }
   /** On the very first evening there is enough to look at: it waits for the first lamp, or for the second night, or for somebody else to have been out before. */
   private told({ home, level }: Game) {

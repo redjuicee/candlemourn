@@ -95,6 +95,15 @@ From the second night on one or two small things lie aside from the way (at leas
 - **Another one:** add its id at the end of `HAPPEN_IDS`, words, a place in `layOut`, a function in `systems/happenings.ts`; `TURNS` and the order in `round()` say how they take turns.
 - **The test player** walks past them. `node test/bot/run.ts --night 4 --happens` does them.
 
+## 10. Heavier by choice
+
+Wax is reckoned in pennyweights, and there is a scale under the board. Once a candle has been put out, she may put one on; a candle put out with `n` on it gives her one more, up to five. Chosen on the board at home and on the last page (minus and plus, by mouse or key), it counts from the next night on until she takes it off again, each of the five for themselves. Tonight's (`g.run.heavy`) stays what it is, and a sitting keeps it on every stair. What she has asked for is `g.home.heavy`, through `g.commands.weigh(n)`.
+
+- **What it does:** `HEAVY` in `data/nights.ts`, asked for in `game/foes.ts` like everything else that weighs on a night. The dead have more health and hit harder, whoever keeps the candle has more health, everybody is a little quicker at three and at five, and one more is well remembered at two and at four. The blows grow faster than the count: by the time she has five, what she wears has long outgrown the first. What the scale adds never takes one blow past 85% of her full health.
+- **What it pays,** for each: 20% more pennies, 15% more years in the trade, a level on everything found, and kept and cherished things more often.
+- **Where it is seen:** under the map while there is any, and in the ledger's sums. The register counts `heavy.1` to `heavy.5`; the deed is `scale`.
+- **Try it:** `node test/bot/run.ts --heavy 5 --night 6`, bare-handed; `node test/bot/economy.ts --nights 8 --set PLAY.heavy=5` puts on whatever is to be had, night after night, with everything she has found.
+
 ## Balance
 
 A plain night stays 7.5 to 9 minutes for the test player. With kindnesses the hero is stronger from the first lamp on, so the dead of later halls and nights take it back: `NIGHT` in data/home.ts is tuned with the test player taking kindnesses at random. A sitting should last a good player 30 to 60 minutes.

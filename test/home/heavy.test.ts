@@ -77,5 +77,5 @@ test('older saves have nothing on the scale, and may put one on', () => {
 
 test('the words say the numbers', () => {
   assert.equal(HEAVY_UI.names.length, HEAVY.most + 1); assert.equal(HEAVY_UI.shut.length, HEAVY.most);
-  assert.equal(weighs(1), 'The dead: 18% more health, 16% harder.'); assert.equal(weighs(5), 'The dead: 90% more health, 80% harder, quicker, two more well remembered.'); assert.equal(weighsPay(5), 'For you: 100% more pennies, 75% more years, better finds.');
+  assert.equal(weighs(1), 'The dead: 18% more health, 16% harder.'); assert.equal(weighs(5), 'The dead: 90% more health, 240% harder, quicker, two more well remembered.'); assert.equal(weighsPay(5), 'For you: 100% more pennies, 75% more years, better finds.');
 });

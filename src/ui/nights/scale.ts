@@ -25,7 +25,7 @@ export class Scales {
   show(g: Game) { this.g = g; this.el.hidden = openWeights(g.home.register.counts, g.home.candles) === 0; if (!this.el.hidden) this.draw(g); }
   private draw({ home }: Game) {
     const n = home.heavy, open = openWeights(home.register.counts, home.candles);
-    this.marks.forEach((m, i) => { m.className = i < n ? 'on' : i < open ? '' : 'later'; });
+    for (let i = 0; i < this.marks.length; i++) this.marks[i]!.className = i < n ? 'on' : i < open ? '' : 'later';
     this.less.disabled = n === 0; this.more.disabled = n >= open; this.el.classList.toggle('some', n > 0);
     this.name.set(HEAVY_UI.names[n]!); this.does.set(n ? weighs(n) : HEAVY_UI.none); this.pays.set(n ? weighsPay(n) : '');
     this.shut.set(n > 0 && n === open && open < HEAVY.most ? HEAVY_UI.shut[open]! : '');
