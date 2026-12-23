@@ -29,7 +29,7 @@ export const idle = (g: Game, e: number) => Brain.state[e] === S.Hunt && !Brain.
 export function send(e: number, what: number, which: number, x: number, z: number, near: number, shy: number, fast: number) {
   errand.what[e] = what; errand.which[e] = which; errand.x[e] = x; errand.z[e] = z; errand.near[e] = near; errand.shy[e] = shy; errand.fast[e] = fast; errand.there[e] = 0;
   Mind.standing[e] = 0; Mind.ring[e] = -1;
-  enter(e, S.Errand);
+  enter(e, S.Chore);
 }
 /** Back to her, and for a while not to be asked again. */
 export function giveUp(g: Game, e: number, sulks = SULKS) {

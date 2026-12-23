@@ -22,8 +22,8 @@ export const S = {
   Sit: 30,
   /** The bell rope has been pulled: on the floor until Mind.sitTill (systems/ropes.ts). */
   Seated: 31,
-  /** Something to do that is not her, given by a small job (enemies/errand.ts). */
-  Errand: 32,
+  /** Something to do that is not her, given by a small job (enemies/chore.ts). */
+  Chore: 33,
 } as const;
 
 /** What only the enemies need to know about an enemy, beside Brain. Same layout as a component. */
