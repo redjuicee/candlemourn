@@ -20,7 +20,7 @@ for (const at of opt('on', 'abbey').split(',')) for (const cls of opt('class', '
   const kbs = seen.map((s) => s.kb).sort((p, q) => p - q), order = [...seen].sort((p, q) => q.sum - p.sum), names = new Set(seen.flatMap((s) => [...s.by.keys()])), part = (s, k) => s.by.get(k) ?? 0;
   const mid = (k) => seen.map((s) => part(s, k)).sort((p, q) => p - q)[N >> 1], most = (k) => Math.max(...seen.map((s) => part(s, k)));
   rows[`${at} ${cls}`] = { least: +kbs[0].toFixed(1), middle: +kbs[N >> 1].toFixed(1), most: +kbs[N - 1].toFixed(1), 'over 12': kbs.filter((k) => k > 12).length, 'over 14': kbs.filter((k) => k > 14).length };
-  console.log(`\n${at} ${cls}: ${kbs.map((k) => k.toFixed(1)).join(' ')}\n  sampled: ${order.map((s) => s.sum.toFixed(0)).join(' ')}\n  who has the highest single stretch over their own middle one (KB a frame: most, middle):`);
+  console.log(`\n${at} ${cls}: ${kbs.map((k) => k.toFixed(1)).join(' ')}\n  one after another, counted and then sampled: ${seen.map((s) => `${s.kb.toFixed(0)}/${s.sum.toFixed(0)}`).join(' ')}\n  sampled: ${order.map((s) => s.sum.toFixed(0)).join(' ')}\n  who has the highest single stretch over their own middle one (KB a frame: most, middle):`);
   for (const k of [...names].sort((p, q) => most(q) - mid(q) - most(p) + mid(p)).slice(0, TOP)) console.log(`   ${most(k).toFixed(1).padStart(6)} ${mid(k).toFixed(1).padStart(6)}  ${k}`);
   if (a.includes('--sum')) { console.log('  on average:'); const mean = (k) => seen.reduce((s, x) => s + part(x, k), 0) / N; for (const k of [...names].sort((p, q) => mean(q) - mean(p)).slice(0, TOP)) console.log(`   ${mean(k).toFixed(2).padStart(6)}  ${k}`); }
   await page.close();

@@ -26,11 +26,16 @@ export class Txt {
   set(s: string) { if (s !== this.last) { this.last = s; this.node.data = s; } }
 }
 
-/** Whole numbers as strings, made once. */
-const numbers: string[] = [];
+/**
+ * Whole numbers as strings. Up to a thousand they are made once. Larger ones, the blows of a late night, share a few hundred places by their
+ * last digits: a list that is written to at place 9000 grows to that size, and again with every blow that is harder than all before (peaks of 6 to 16 KB a frame).
+ */
+const KEPT = 1024, FEW = 512;
+const numbers: string[] = Array.from({ length: KEPT + FEW }, () => ''), which = new Int32Array(KEPT + FEW).fill(-1);
 export function num(n: number): string {
-  const i = n < 0 ? 0 : n > 999999 ? 999999 : Math.round(n);
-  return (numbers[i] ??= String(i));
+  const i = n < 0 ? 0 : n > 999999 ? 999999 : Math.round(n), at = i < KEPT ? i : KEPT + (i & (FEW - 1));
+  if (which[at] !== i) { which[at] = i; numbers[at] = String(i); }
+  return numbers[at]!;
 }
 
 /** A bar or sweep: one transform from a ready-made table, written only when its step changes. */

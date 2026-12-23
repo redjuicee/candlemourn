@@ -188,7 +188,7 @@ export class Pipeline {
   notHero(): N { return Fn(() => this.sceneBuf.at((screenCoordinate as N).xy.div(this.fxBuf.px)).a)(); }
   softDepth(distance: number | N, viewZ: N = positionView.z): N {
     return Fn(() => {
-      return saturate(viewZ.add(this.behind()).div(distance));
+      return saturate(viewZ.add(this.behind()).div(distance)); // shader-ok: whoever asks gives a fixed length
     })();
   }
 

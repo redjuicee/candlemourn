@@ -1,5 +1,5 @@
 import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
+import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Feet } from './feet.ts';
 import type { Game } from '../game/game.ts';
 import { JobId } from '../game/data/jobs.ts';
@@ -19,7 +19,7 @@ import type { Sky } from './sky.ts';
 import type { Flames } from './flames.ts';
 import { Crop } from './crop.ts';
 import { LINE } from './ground.ts';
-import { Winter, trodden } from './snow.ts';
+import { Winter, drift, glint, trodden } from './snow.ts';
 import { Water } from './water.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -188,18 +188,23 @@ export class Dungeon implements Presenter {
       const r: N = T.mul(t.x.mul(k)).add(B.mul(t.y.mul(k))).add(n.mul(max(t.z, 0.05))).toVar();
       // Where it has been trodden the light finds an edge on both sides.
       if (lies) r.addAssign(cameraViewMatrix.mul(vec4(lies.y.negate(), 0, lies.z.negate(), 0)).xyz.mul(white.add(lane)).mul(0.85));
+      if (lies && detail) { const w: N = drift(p.xz).mul(this.fresh(lies, white, lane)).toVar(); r.addAssign(cameraViewMatrix.mul(vec4(w.x, 0, w.y, 0)).xyz); }
       return r.div(max(length(r), 1e-5));
     })();
+    if (lies && detail) m.outputNode = Fn(() => vec4(output.rgb.mul(glint(p.xz).mul(this.fresh(lies, white, lane)).mul(4).add(1)), 1))();
     // A texel of the stone is smaller than a pixel here and there, and then a highlight is a white dot that jumps from one pixel to the next as the
     // camera moves. Where the surface turns much from pixel to pixel the light is spread over as much more of it (Kaplanyan and Hill's rule for it).
-    if (detail) {
+    if (detail && this.area !== AreaId.Field) {
       const turn: N = max(dot(dFdx(normalView), dFdx(normalView)), dot(dFdy(normalView), dFdy(normalView))) as N, r: N = (m.roughnessNode as N).toVar();
-      m.roughnessNode = sqrt(sqrt(r.mul(r).mul(r).mul(r).add(min(turn.mul(0.5), 0.12)))).min(1);
+      m.roughnessNode = sqrt(sqrt(r.mul(r).mul(r).mul(r).add(min(turn.mul(0.5), 0.12)))).min(1); // shader-ok: a sum of fourth powers and squares
     }
     if (!floor) m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(smoothstep(0.3, 0.7, gone).mul(1.02));
     m.maskShadowNode = bool(true);
     return m;
   }
+
+  /** How much of the snow at a point is as it fell, 0..1. */
+  private fresh(lies: N, white: N, lane: N): N { return smoothstep(0.45, 0.85, lies.x).mul(saturate(white.add(lane.mul(0.7)))); }
 
   /** What a floor has been through (ground.ts): the ways people went, what grows along the edges, and in the Field the strips it was cut in. */
   private earth(bare: N, rough: N, s: N): N {
