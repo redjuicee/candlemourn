@@ -7,7 +7,7 @@
  */
 import { Rng } from '../core/math.ts';
 import type { DungeonData } from '../world/types.ts';
-import { HAPPEN as H, Happen, LETTERS, NIGHTS_ROUND, TURNS } from './data/happenings.ts';
+import { HAPPEN as H, Happen, LETTERS, NIGHTS_ROUND, OWN, OWN_EVERY, TURNS } from './data/happenings.ts';
 import type { Game } from './game.ts';
 import { roleOf, type Place } from './ids.ts';
 import { INSCRIPTIONS } from './text.ts';
@@ -32,6 +32,9 @@ export function tonights(cls: number, night: number, letters: number): number[] 
   const all = round(cls, Math.floor((night - 2) / NIGHTS_ROUND)), i = (night - 2) % NIGHTS_ROUND;
   return [all[i * 2]!, i % 2 === 1 && letters < LETTERS ? Happen.letter : all[i * 2 + 1]!];
 }
+
+/** What belongs to this place alone, from the third night on and every third night. Goes after the two of `tonights`. */
+export const ownTonight = (cls: number, night: number, area: number): number[] => (night >= 3 && (night + cls) % OWN_EVERY === 0 && OWN[area] !== undefined ? [OWN[area]!] : []);
 
 /** One thing of a happening: `slot` its place on tonight's list, `part` which of its things. */
 export interface Lay { of: number; slot: number; part: number; x: number; z: number; rot: number; place: Place }

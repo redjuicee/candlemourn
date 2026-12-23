@@ -92,6 +92,7 @@ export class Happenings {
       case Happen.breath: this.candle(x, y, z, 1.4, is === Is.Done ? 1 : T.held[i]!, i, is === Is.Done); break;
       case Happen.letter: if (is === Is.Waits) fx.solids.show(S.Plank, PAPER, 1.5, 0, x, y + 0.03, z, 0.17, 0.008, 0.115, 0, 1, 0, 0.7, 0.4); break;
       case Happen.change: this.sack(g, i, is); break;
+      case Happen.situp: this.alone(i, x, y, z, is); break;
       case Happen.draught:
         if (is !== Is.Waits) break;
         fx.decals.push(D.Dark, x, y, z, 1.7, 0, 1, 0, BLACK, 0, 0.75, 0, 0.3);
@@ -113,6 +114,13 @@ export class Happenings {
     small(fx, x, y + WICK * size, z, 0.15 * on * size * 0.7, 0.46 * on * size * 0.7, 1.5, (i * 0.31 + 0.1) % 1, 0, 0, R.flash.color);
     fx.parts.show(P.Glow, R.flash.color, 0.24 * on, x, y + WICK * size + 0.1, z, 0, 1, 0, 0.6, 0.6, 0.4, 0.4);
     fx.lights.hold(7301 + i, x, y + 1, z, R.flash.color, 1.5 * on, 5, LightFlag.NoShadow);
+  }
+  /** A candle that is nearly down, and the stool somebody put there for whoever was coming. */
+  private alone(i: number, x: number, y: number, z: number, is: number) {
+    const { solids: s } = this.fx, r = T.rot[i]!, sx = x - Math.sin(r) * 0.75, sz = z - Math.cos(r) * 0.75;
+    this.candle(x, y, z, 2.2 - 1.2 * (is === Is.Done ? 1 : T.held[i]!), is === Is.Done ? 0 : 1, i, false);
+    s.show(S.Plank, WOOD, 1, 0, sx, y + 0.4, sz, 0.2, 0.025, 0.2, 0, 1, 0, r, 0.3);
+    for (let k = -1; k <= 1; k += 2) s.show(S.Plank, WOOD, 0.8, 0, sx + Math.cos(r) * 0.14 * k, y + 0.19, sz - Math.sin(r) * 0.14 * k, 0.022, 0.19, 0.16, 0, 1, 0, r, 0.5);
   }
   /** Boards on trestles, a bench down each side, eleven plates, and three ends of candle down the middle. */
   private table(i: number, x: number, y: number, z: number) {

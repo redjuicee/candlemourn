@@ -4,24 +4,24 @@ import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
 import { Brain, Corpse, Fighter, Health, Loot, Model, Motion, Transform as T } from '../../src/game/components.ts';
 import { damage } from '../../src/game/damage.ts';
-import { HAPPEN as N, HAPPEN_COUNTS, HAPPEN_IDS, Happen, Is, LETTERS, Now, TURNS } from '../../src/game/data/happenings.ts';
+import { HAPPEN as N, HAPPEN_COUNTS, HAPPEN_IDS, Happen, Is, LETTERS, Now, OWN, TURNS } from '../../src/game/data/happenings.ts';
 import { Kind } from '../../src/game/data/nights.ts';
 import { draught } from '../../src/game/draught.ts';
-import { layOut, tonights } from '../../src/game/happenspots.ts';
+import { layOut, ownTonight, tonights } from '../../src/game/happenspots.ts';
 import { Rarity, roleOf, Side } from '../../src/game/ids.ts';
 import { readSave, toSave } from '../../src/game/save.ts';
 import { dogAt } from '../../src/game/systems/dog.ts';
 import { S } from '../../src/game/enemies/mind.ts';
 import { things as H } from '../../src/game/systems/happenings.ts';
 import { INSCRIPTIONS } from '../../src/game/text.ts';
-import { HAPPENINGS, RIDDLES, THERE } from '../../src/game/words/happenings.ts';
+import { HAPPENINGS, REMEMBER, RIDDLES, THERE } from '../../src/game/words/happenings.ts';
 import { night, savedNight } from './night.ts';
 import { everything } from './util.ts';
 
 const at = (of: number, part = 0) => { for (let i = 0; i < H.count; i++) if (H.of[i] === of && H.part[i] === part) return i; return -1; };
 /** The first night of the Mourner's with this one on its list, and she can't be hurt. */
 function on(of: number, area = 0, seed = 5) {
-  let n = 2; while (!tonights(0, n, 0).includes(of)) n++;
+  let n = OWN.includes(of) ? 3 : 2; while (!OWN.includes(of) && !tonights(0, n, 0).includes(of)) n++;
   const h = night(savedNight(n), seed, area); h.g.ps.godMode = true; h.leave(); h.run(1 / 60); assert.ok(at(of) >= 0, HAPPEN_IDS[of]);
   const said = (what: number) => { let k = 0; while (h.news.next()) if (h.g.events.type[h.news.i] === Ev.Happen && h.g.events.b[h.news.i] === what && h.g.events.c[h.news.i] === of) k++; return k; };
   const to = (part = 0) => { const i = at(of, part); h.go(H.x[i]!, H.z[i]!); };
@@ -46,6 +46,7 @@ test('in all three places there is room for each of them, aside from lamps, ches
   for (const area of [0, 1, 2]) for (const seed of [3, 5]) {
     const { g, d } = night(savedNight(3), seed, area);
     for (let of = 0; of < HAPPEN_IDS.length; of++) {
+      if (OWN.includes(of) && OWN[area] !== of) continue;
       const { lays, asked } = layOut(g, [of]), again = layOut(g, [of]); assert.ok(lays.length > 0, `${HAPPEN_IDS[of]} in ${area}, ${seed}`); assert.deepEqual(again.lays, lays);
       for (const l of lays) {
         assert.ok(g.nav.free(l.x, l.z, 0.5)); assert.ok(['hall', 'hub'].includes(roleOf(l.place))); for (const q of d.lamps) assert.ok(Math.hypot(q.x - l.x, q.z - l.z) > 4.5);
@@ -128,6 +129,17 @@ test('the draught: her light goes and comes back, everybody glows, and five time
   h.run(29); assert.equal(h.counted(), 1); h.run(3); assert.ok(g.ps.lanternRadius > 6); for (const q of h.foes()) if (g.world.has(q, Brain) && Brain.state[q] !== S.Attack && Brain.state[q] !== S.Call) assert.ok(Model.glow[q]! < 0.5);
 });
 
+test('each place has one of its own, every third night, and it is not one of the eight', () => {
+  for (let area = 0; area < OWN.length; area++) { assert.ok(OWN[area]! >= TURNS); for (let cls = 0; cls < 5; cls++) { assert.deepEqual(ownTonight(cls, 2, area), []); let n = 0; for (let k = 3; k < 33; k++) n += ownTonight(cls, k, area).length; assert.equal(n, 10); } }
+});
+
+test('a candle with nobody by it: whoever sits up with it hears three things, it waits for whoever goes away, and pays once', () => {
+  const h = on(Happen.situp), { g } = h, i = at(Happen.situp); h.to(); h.run(1.5, h.calm); assert.equal(H.is[i], Is.Busy); h.run(5, h.calm); const so = H.held[i]!; assert.ok(so > 0.2);
+  h.go(h.d.start.x, h.d.start.z); h.run(3, h.calm); assert.equal(H.held[i], so); assert.equal(h.counted(), 0);
+  g.ps.flame = 3; const had = g.ps.pennies; h.to(); h.run(N.situp.lasts, h.calm); assert.equal(h.counted(), 1); assert.equal(h.said(Now.Step), 3); assert.ok(g.ps.flame > 60); assert.ok(g.ps.pennies >= had + N.situp.pennies);
+  const b = night(h.kept(), 5); b.leave(); b.run(0.1); assert.equal(at(Happen.situp), -1);
+});
+
 test('a letter is picked up in passing, and counted for the register', () => {
   const h = on(Happen.letter); h.to(); h.run(0.1); assert.equal(h.counted(), 1); assert.equal(h.g.home.register.counts['letters'], 1); assert.equal(readSave(JSON.stringify(toSave(h.g)))!.register.counts['letters'], 1);
 });
@@ -137,6 +149,6 @@ test('whoever walks past pays nothing and gets nothing: nobody is woken, no list
 });
 
 test('words for each, short and plain, and for each place where they differ', () => {
-  const all: string[] = []; const walk = (v: unknown) => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') for (const q of Object.values(v)) walk(q); }; walk(HAPPENINGS); walk(THERE); walk(RIDDLES.map((r) => [r.asks, r.right, r.wrong]));
+  const all: string[] = []; const walk = (v: unknown) => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') for (const q of Object.values(v)) walk(q); }; walk(HAPPENINGS); walk(THERE); walk(REMEMBER); walk(RIDDLES.map((r) => [r.asks, r.right, r.wrong]));
   assert.deepEqual(Object.keys(HAPPENINGS), [...HAPPEN_IDS]); for (const s of all) { assert.ok(s.length <= 62, s); assert.ok(!/[\u2013\u2014]/.test(s), s); }
 });

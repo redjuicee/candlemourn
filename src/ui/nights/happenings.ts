@@ -3,7 +3,7 @@ import { Transform } from '../../game/components.ts';
 import { HAPPEN_IDS, Happen, Is, Now } from '../../game/data/happenings.ts';
 import type { Game } from '../../game/game.ts';
 import { things as T } from '../../game/systems/happenings.ts';
-import { COUNTED, HAPPENINGS, RIDDLES, THERE, type Said } from '../../game/words/happenings.ts';
+import { COUNTED, HAPPENINGS, REMEMBER, RIDDLES, THERE, type Said } from '../../game/words/happenings.ts';
 import { Flag, h, Mover, Txt } from '../dom.ts';
 import type { Projector } from '../world.ts';
 import type { Notices } from '../words.ts';
@@ -11,7 +11,7 @@ import type { Notices } from '../words.ts';
 const NEAR = 6;
 const here = (s: Said, area: number) => (typeof s === 'string' ? s : s[area]!);
 /** How high over it the words stand, by Happen. */
-const TALL: readonly number[] = [1.75, 1.7, 2.5, 2.7, 1.1, 1.35, 1.7, 1.5, 0.7];
+const TALL: readonly number[] = [1.75, 1.7, 2.5, 2.7, 1.1, 1.35, 1.7, 1.5, 0.7, 1.15];
 
 export class Aside {
   private readonly on: Flag; private readonly lit: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly line: Txt;
@@ -48,6 +48,7 @@ export function tell(g: Game, n: Notices, i: number) {
   let s = '';
   if (what === Now.Begins) s = here(t.begins, area); else if (what === Now.Done) s = here(t.done, area); else if (what === Now.Over) s = here(t.over, area);
   else if (of === Happen.change && ev.v[i]! < 3) s = COUNTED[ev.v[i]! - 1]!;
+  else if (of === Happen.situp) s = REMEMBER[g.home.night % REMEMBER.length]![ev.v[i]! - 1]!;
   else if (of === Happen.boot) s = THERE.boot[area]![0];
   if (s) n.say(of === Happen.letter ? here(t.name, area) : '', s, 'aside');
 }

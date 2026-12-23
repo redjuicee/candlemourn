@@ -389,7 +389,7 @@ export class Bot {
     if (best < 0) return false;
     const of = things.of[best]!;
     this.doing = `aside: ${HAPPEN_IDS[of]}`;
-    this.setGoal({ key, x: things.x[best]!, z: things.z[best]!, near: of === Happen.dinner ? 1.6 : of === Happen.breath || of === Happen.letter || of === Happen.stones ? 0.6 : 1, stay: of === Happen.dinner ? 28 : 4 });
+    this.setGoal({ key, x: things.x[best]!, z: things.z[best]!, near: of === Happen.dinner ? 1.6 : of === Happen.breath || of === Happen.letter || of === Happen.stones ? 0.6 : 1, stay: of === Happen.dinner ? 28 : of === Happen.situp ? 22 : 4 });
     return true;
   }
 
