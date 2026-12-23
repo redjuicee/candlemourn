@@ -253,3 +253,7 @@ Main e7a2cba, December 23, 1,370 whole nights from real saves with one of the tw
 - **Who meets one**: the first on the fourth night. Whoever goes where the slip says has all twelve after about 15 nights; whoever goes anywhere meets about one in three nights and has them after about 40.
 - **The treasures are neither too strong nor useless.** Each worn a whole night with five on instead of nothing in that place, next to older ones for it (24 nights each, so half a time out is chance). Best: Grace's Desk Lamp, average players out 1.4 times less and a keeper 15 to 26% shorter; Luke's Penny out 1.5 less; Peg's Net Ring 1.3 less; Gabriel's Coat 0.9 less; Miriam's Buttons a keeper 15% shorter. That is where Second Cup, the Open Hood and Insist are too. Least: Constance's Yard Ring, Ada's Dress and Edwin's Boots, which did nothing that could be measured.
 - **Money**: 90 pennies and 12 more for each growth of the night is about a twentieth of what a night pays.
+
+### Three more, up the lane
+
+`node test/bot/asked.ts --asked 12,13,14 --class mourner,ringer --who careless,average`, night 8, two and three seeds each: few fights, so read them as a direction. Eunice Hobb, Jonas Tapley and Goliath Binns take an average player 34 to 70 seconds, as the others do, and careless ones go out by them about once in two meetings. Jonas began with five times the health of his kind and ordinary fire behind him: careless players never finished him. Not measured yet: with five on the scale, the four other classes, and what their three things are worth over a whole night.

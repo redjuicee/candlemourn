@@ -23,9 +23,9 @@ export const ASKED: readonly AskedFor[] = [
   { id: 'constance', model: ModelId.Monitor, trait: Trait.knewAll, trait2: Trait.twice, quirk: Quirk.inOut, hp: 2.2, damage: 1, scale: 1.12 },
   { id: 'toby', model: ModelId.Slate, trait: Trait.toldNot, trait2: Trait.temper, quirk: Quirk.statues, hp: 6.5, damage: 1.1, scale: 1.2 },
   { id: 'grace', model: ModelId.Slate, trait: Trait.cold, trait2: Trait.knewAll, quirk: Quirk.drawer, hp: 6.2, damage: 1.1, scale: 1.2 },
-  { id: 'eunice', model: ModelId.Neighbour, trait: Trait.lookedAfter, trait2: Trait.knewAll, quirk: Quirk.arm, hp: 6, damage: 1, scale: 1.15 },
+  { id: 'eunice', model: ModelId.Neighbour, trait: Trait.lookedAfter, trait2: Trait.knewAll, quirk: Quirk.arm, hp: 5.4, damage: 0.8, scale: 1.15 },
   { id: 'jonas', model: ModelId.Lamplighter, trait: Trait.late, trait2: Trait.temper, quirk: Quirk.lamps, hp: 4, damage: 0.65, scale: 1.12 },
-  { id: 'binns', model: ModelId.Coalman, trait: Trait.toldNot, trait2: Trait.temper, quirk: Quirk.coat, hp: 1.15, damage: 0.65, scale: 1.12 },
+  { id: 'binns', model: ModelId.Coalman, trait: Trait.toldNot, trait2: Trait.temper, quirk: Quirk.coat, hp: 1.05, damage: 0.55, scale: 1.12 },
 ];
 export const EACH = 3;
 
