@@ -371,7 +371,7 @@ function pet(g: Game, e: number) {
   letGo(g, true); P.going = false; P.target = P.loot = 0; Motion.vx[p] = Motion.vz[p] = 0;
   const a = Math.atan2(dx, dz); F.faceX = a; F.pets = 0;
   // He sits down before her, his head by her left hand.
-  let tx = Transform.x[p]! + Math.sin(a) * 0.52 - Math.cos(a) * 0.14, tz = Transform.z[p]! + Math.cos(a) * 0.52 + Math.sin(a) * 0.14;
+  let tx = Transform.x[p]! + Math.sin(a) * 0.6 - Math.cos(a) * 0.16, tz = Transform.z[p]! + Math.cos(a) * 0.6 + Math.sin(a) * 0.16;
   if (!g.nav.free(tx, tz, 0.2)) { tx = Transform.x[e]!; tz = Transform.z[e]!; }
   F.toX = tx; F.toZ = tz; begin(g, Do.Pet);
 }

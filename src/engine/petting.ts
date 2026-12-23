@@ -68,6 +68,6 @@ function spin(d: Float32Array, o: number, bones: readonly number[], about: Float
 }
 /** His head as she sees it, from their two places: what `bend` is given. Written into `out`. */
 export function headOf(him: number, her: number, scale: number, out: Float32Array) {
-  const r = Transform.rot[him]!, hx = Transform.x[him]! + Math.sin(r) * 0.3 - Transform.x[her]!, hz = Transform.z[him]! + Math.cos(r) * 0.3 - Transform.z[her]!, a = Transform.rot[her]!, s = Math.sin(a), c = Math.cos(a);
-  out[0] = (hx * c - hz * s) / scale; out[1] = 0.86 / scale; out[2] = (hx * s + hz * c) / scale;
+  const r = Transform.rot[him]!, hx = Transform.x[him]! + Math.sin(r) * 0.25 - Transform.x[her]!, hz = Transform.z[him]! + Math.cos(r) * 0.25 - Transform.z[her]!, a = Transform.rot[her]!, s = Math.sin(a), c = Math.cos(a);
+  out[0] = (hx * c - hz * s) / scale; out[1] = 0.84 / scale; out[2] = (hx * s + hz * c) / scale;
 }
