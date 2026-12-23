@@ -72,14 +72,24 @@ export const SkillId = {
   AllbrightLines: 83, AllbrightPoint: 84, AllbrightPage: 85, AllbrightBeam: 86, AllbrightSwing: 87, AllbrightCall: 88, AllbrightAgain: 89,
   // The Sin-Eater, in the order of the bar like the others: Say Grace, Crust, Second Helping, Let It Lie, On My Head, The Whole Table, Leave the Table, and what a burden does.
   Commons: 97, Crust: 98, Second: 99, LetLie: 100, OnMyHead: 101, Table: 102, Leave: 103, Burden: 104,
+  /**
+   * What the second ways (game/ways.ts) throw, leave behind and strike with, five numbers for each class in the order of the bar from the right button to R.
+   * The skill on the bar keeps its own number: that is what is cast, costs and cools. These are for its shots, patches, waves and Ev.Impact.
+   */
+  LanceWay: 105, CenserWay: 106, SnuffWay: 107, VigilWay: 108, DawnfallWay: 109,
+  PealWay: 110, PassingBellWay: 111, MuffleWay: 112, SallyWay: 113, NineTailorsWay: 114,
+  SpadefulWay: 115, OpenGraveWay: 116, HeadstoneWay: 117, LychWayWay: 118, FillInWay: 119,
+  SmokeWay: 120, SkepWay: 121, HoneyWay: 122, CrapeWay: 123, QueenWay: 124,
+  AskWay: 125, LiftWay: 126, CloseRanksWay: 127, BlackHorseWay: 128, WholeVillageWay: 129,
+  CrustWay: 130, SecondWay: 131, LetLieWay: 132, OnMyHeadWay: 133, TableWay: 134,
 } as const;
 export type SkillId = (typeof SkillId)[keyof typeof SkillId];
 /** One more than the highest SkillId, for tables. */
-export const SKILL_COUNT = 105;
+export const SKILL_COUNT = 135;
 /** ClassId of a player's skill, or -1. Chrism counts as the Mourner's. */
-export const classOfSkill = (skill: number) => (skill >= 1 && skill <= 8 ? 0 : skill >= 40 && skill < 72 ? 1 + ((skill - 40) >> 3) : skill >= SkillId.Commons && skill <= SkillId.Burden ? 5 : -1);
-/** Which of its class's eight a skill is: 0..6 in the order of the bar, 7 for what they leave behind. For the classes from the Ringer on. */
-export const eighthOf = (skill: number) => (skill >= SkillId.Commons ? skill - SkillId.Commons : skill & 7);
+export const classOfSkill = (skill: number) => (skill >= 1 && skill <= 8 ? 0 : skill >= 40 && skill < 72 ? 1 + ((skill - 40) >> 3) : skill >= SkillId.Commons && skill <= SkillId.Burden ? 5 : skill >= SkillId.LanceWay && skill < SKILL_COUNT ? Math.floor((skill - SkillId.LanceWay) / 5) : -1);
+/** Which of its class's eight a skill is: 0..6 in the order of the bar, 7 for what they leave behind. For the classes from the Ringer on. What a second way does has the place of its skill. */
+export const eighthOf = (skill: number) => (skill >= SkillId.LanceWay ? 1 + (skill - SkillId.LanceWay) % 5 : skill >= SkillId.Commons ? skill - SkillId.Commons : skill & 7);
 
 export const Side = { Mourner: 0, Dead: 1 } as const;
 export const TelegraphShape = { Circle: 0, Cone: 1, Line: 2, Ring: 3,
@@ -111,8 +121,15 @@ export const WEIR_DEAD: boolean = true;
 export const FIELD_DEAD: boolean = true;
 /** Whose dead walk in an area: its own, or the abbey's until they are there. */
 const deadOf = (area: number) => ((area === AreaId.Weir && !WEIR_DEAD) || (area === AreaId.Field && !FIELD_DEAD) ? AreaId.Abbey : area);
-/** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). */
-export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => ONLY_IN.every((who, a) => a === deadOf(area) || !who.includes(id)));
+/** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). `dog`: Farthing is hers, and goes everywhere. */
+export const modelsFor = (area: number, dog = false): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => (dog && id === ModelId.FerryDog) || ONLY_IN.every((who, a) => a === deadOf(area) || !who.includes(id)));
+/** Who is met beside one of the six only, by ClassId: herself first, then what she brings and nobody else has. Loaded for whoever goes in tonight. */
+const ONLY_WITH: readonly (readonly ModelId[])[] = [
+  [ModelId.Mourner], [ModelId.Ringer], [ModelId.Sexton, ModelId.Grave], [ModelId.Teller, ModelId.Skep], [ModelId.Bidder, ModelId.Horse], [ModelId.Eater, ModelId.Table],
+];
+/** The ModelIds a night in `area` needs whoever goes in, and those `cls` adds. */
+export const modelsOfPlace = (area: number, dog = false): ModelId[] => modelsFor(area, dog).filter((id) => !ONLY_WITH.some((who) => who.includes(id)));
+export const modelsWith = (cls: number): readonly ModelId[] => ONLY_WITH[cls] ?? ONLY_WITH[0]!;
 
 /** The seven places of the abbey, in the order of docs/LORE.md, the Late House, then the seven of the Weir and the seven of the Long Field in the same order. */
 export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house', 'landing', 'towpath', 'nets', 'lane', 'eels', 'race', 'wheelhouse',

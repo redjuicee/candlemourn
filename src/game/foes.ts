@@ -6,7 +6,9 @@ import { BIG, CONDITIONS_DO as C } from './data/enemies.ts';
 import { DEEPEST_FINDS, growth, longRoad, NIGHT, pastEasy } from './data/home.ts';
 import { CONDITION_IDS, HEAVY, HEAVY_IDS, ON_SCALE, PAY_IDS, SITTING, SURE_CANDLES, WEIGHT, type ConditionId, type PayId } from './data/nights.ts';
 import { LEAF_MERCY, Tally } from './data/almanack.ts';
+import { GIVES, Mend } from './data/house.ts';
 import type { Game } from './game.ts';
+import { hung, stands } from './mending.ts';
 import { strengthOf } from './almanack.ts';
 import { AREA_KEYS, AreaId, CLASS_KEYS, FIELD_DEAD, ModelId, roleOf, WEIR_DEAD } from './ids.ts';
 
@@ -62,7 +64,7 @@ export const companyHealth = (g: Game) => 1 + HEAVY.company.health * HEAVY.damag
 export const companyPower = (g: Game) => 1 + HEAVY.company.power * HEAVY.hp[g.run.heavy]!;
 /** Whoever keeps the candle. */
 export const bossHealth = (g: Game) => (1 + NIGHT.osmerHp * growth(strengthOf(g))) * deep(g, SITTING.each.boss) * long(g, NIGHT.long.boss) * (1 + HEAVY.boss[g.run.heavy]!);
-export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(strengthOf(g))) * (1 + NIGHT.later.keeper * pastEasy(strengthOf(g))) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * (1 + HEAVY.keeper[g.run.heavy]!) * thin(g);
+export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(strengthOf(g))) * (1 + NIGHT.later.keeper * pastEasy(strengthOf(g))) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * (1 + HEAVY.keeper[g.run.heavy]!) * thin(g) * (1 - GIVES.pictures.less * hung(g));
 /** The almanack's night is the same for everybody, and most of those who take a leaf are not that good: from the third time out on it hits a little less hard each time. */
 const spared = (g: Game) => { const { leaf } = g.run, out = leaf ? leaf.tally[Tally.Out]! - LEAF_MERCY.after : 0; return out > 0 ? Math.max(LEAF_MERCY.least, 1 - LEAF_MERCY.each * out) : 1; };
 /** Asked at every blow: after midnight they hit harder by the minute. */
@@ -90,7 +92,7 @@ export function packSize(g: Game, count: number): number {
 }
 
 /** Hers: the reach of her light, how much Flame she can carry, how hard everything of hers hits, and how much harder her skills. */
-export const herLight = (g: Game) => (under(g, 'noMoon') ? C.noMoon.light : under(g, 'fog') ? C.fog.light : 1);
+export const herLight = (g: Game) => (under(g, 'noMoon') ? C.noMoon.light : under(g, 'fog') ? C.fog.light : 1) * (1 + GIVES.window.light * stands(g, Mend.window));
 export const herFlame = (g: Game) => (under(g, 'shortOfOil') ? C.shortOfOil.flame : 1);
 export const herHand = thin;
 export const herSkills = (g: Game) => (under(g, 'shortOfOil') ? C.shortOfOil.skills : 1);
@@ -103,10 +105,10 @@ export const burnsFor = (g: Game) => (under(g, 'warm') ? C.warm.longer : 1);
 export const staysFor = (g: Game) => (onScale(g, ON_SCALE.errand) ? WEIGHT.errand.floor : 1);
 
 /** Pennies tonight, the levels a sitting and the scale add to what is found, how much likelier the good ones are, and how much more a night teaches. */
-export const pennyShare = (g: Game) => (1 + SITTING.pennies * g.run.depth) * (1 + HEAVY.pennies * g.run.heavy);
+export const pennyShare = (g: Game) => (1 + SITTING.pennies * g.run.depth) * (1 + HEAVY.pennies * g.run.heavy) * (1 + GIVES.sign.pennies * stands(g, Mend.sign));
 export const deeperFinds = (g: Game) => SITTING.items * Math.min(DEEPEST_FINDS, g.run.depth) + HEAVY.items * g.run.heavy;
 export const luckKept = (g: Game) => 1 + HEAVY.kept * g.run.heavy;
 /** Whether cherished things are found heavy tonight (Item.heavy). */
 export const denseFinds = (g: Game) => onScale(g, HEAVY.coat);
 export const luckCherished = (g: Game) => 1 + HEAVY.cherished * g.run.heavy;
-export const lessons = (g: Game) => 1 + HEAVY.years * g.run.heavy;
+export const lessons = (g: Game) => (1 + HEAVY.years * g.run.heavy) * (1 + GIVES.dresser.years * stands(g, Mend.dresser));

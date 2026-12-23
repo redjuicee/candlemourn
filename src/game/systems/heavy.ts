@@ -34,6 +34,9 @@ export function heavyFight(size: number, level = 5, from = 9.5): System {
     init(g) { all = g.world.query(Fighter, Health); n = 0; g.ps.level = level; who = deadAt(g.run.area); },
     step(g) {
       let alive = 0;
+      // In a small job the dishes are taken as they come, and what would end it does not: the crowd and the job's own things are what is measured.
+      const j = g.level.job;
+      if (j) { if (j.stage === 0 && g.run.offers.length > 0 && g.tick % 20 === 0) g.commands.takeKindness(0); if (j.stage > 1) { j.stage = 1; g.level.state = 'playing'; } }
       for (let i = 0; i < all.count; i++) { const e = all.ids[i]!; if (e !== g.player && !g.world.has(e, Corpse)) alive++; }
       const s = g.dungeon.start;
       // A few at a time, except at the very start, so that a big blow does not cause a spawning spike.

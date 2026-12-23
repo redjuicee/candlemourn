@@ -1,7 +1,7 @@
 import type { Game } from '../game/game.ts';
 import { Elite, Health, Transform } from '../game/components.ts';
 import { Button } from '../game/game.ts';
-import { ENOUGH, HINT, HINT_IDS, hintText, nextHint, URGENT, type HintId } from './say.ts';
+import { BREATH, ENOUGH, HINT, HINT_IDS, hintText, nextHint, URGENT, type HintId } from './say.ts';
 import { placeOnBar } from '../game/data/skills.ts';
 import { SKILL_COUNT, type Place } from '../game/ids.ts';
 import { AGAIN_SAYS } from '../game/words/again.ts';
@@ -168,9 +168,9 @@ const HINT_KEY = 'candlemourn.hints.2', TIMES_KEY = 'candlemourn.hints.times';
 /** Nobody reads anything in the speed test or in a picture, so nothing is learned there. */
 const PLAYED = !/[?&](bench|still)\b/.test(location.search);
 /** These only explain something: they are learned by being read. */
-const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'lowFlame', 'hounds', 'arenaLamps', 'name', 'door', 'doorUse', 'house', 'pennies', 'fullBag', 'strengthen', 'cupboard', 'bundle', 'bundleOnce', 'loose', 'coats', 'trade', 'board', 'remembered', 'register', 'secondNight', 'net', 'arms', 'slates', 'rung', 'ink', 'errand']);
+const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'lowFlame', 'hounds', 'arenaLamps', 'name', 'door', 'doorUse', 'house', 'pennies', 'fullBag', 'strengthen', 'cupboard', 'bundle', 'bundleOnce', 'loose', 'coats', 'trade', 'board', 'remembered', 'register', 'secondNight', 'net', 'arms', 'slates', 'rung', 'ink', 'errand', 'dish', 'goal', 'jobs', 'scale', 'leaf']);
 /** Seconds after the last time something called for it that a hint is still about now. Anything later would be wrong. */
-const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 5, flame: 8, keepsake: 8, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25, loose: 30, secondNight: 20, coats: 1, trade: 40, board: 1, remembered: 10, register: 40, net: 3, arms: 3, slates: 9, rung: 4, ink: 5, errand: 4, rope: 0.6 };
+const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 12, flame: 24, keepsake: 8, dish: 1.5, goal: 30, jobs: 1, scale: 1, leaf: 1, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25, loose: 30, secondNight: 20, coats: 1, trade: 40, board: 1, remembered: 10, register: 1, net: 3, arms: 3, slates: 9, rung: 4, ink: 5, errand: 4, rope: 0.6, farthing: 0.6 };
 /** Seconds in which one of those is read, and how often anything is said in all. */
 const READ_IN = 2.6, OFTEN = 4;
 /** All that is worth saying while Osmer is up. */
@@ -214,7 +214,7 @@ export class Hints {
     this.on.set(false); this.now = ''; this.rest = 1.2;
     if (was !== '' && !this.known[was] && ((READ.has(was) && this.age > READ_IN && was !== 'lowFlame' && was !== 'arenaLamps') || (!URGENT.has(was) && this.times[was] >= OFTEN))) this.done(was);
   }
-  private hide = 0; private finished = 0;
+  private hide = 0; private finished = 0; /** Seconds since the last one went. */ private quiet = 0;
   /** hush: something that matters more is being said. */
   frame(g: Game, dt: number, hush: boolean) {
     const p = g.player, { ps } = g;
@@ -229,7 +229,7 @@ export class Hints {
     if (ps.flame < 12 && this.known.lance) this.want('lowFlame');
     // The Weir's two ways of taking hold of her.
     if (netted()) this.want('net'); else if (held.count > 0) this.want('arms');
-    if (lv.finished.length !== this.finished) { this.finished = lv.finished.length; if (this.finished > 0) this.want('name'); }
+    if (lv.finished.length !== this.finished) { this.finished = lv.finished.length; if (this.finished > 1) this.want('name'); }
     if (lv.bossPhase === 2) for (let i = 0; i < lv.arenaLamps.length; i++) if (!lv.arenaLamps[i]!.lit) { this.want('arenaLamps'); break; }
     for (let i = 0; i < HINT_IDS.length; i++) { const id = HINT_IDS[i]!; if (this.wanted[id] && ((this.fresh[id] -= dt) <= 0 || (him && !WITH_HIM.has(id)))) this.wanted[id] = false; }
     if ((g.input.held & (Button.Stand | Button.Move)) === (Button.Stand | Button.Move)) this.done('stand');
@@ -237,7 +237,7 @@ export class Hints {
     const now = this.now;
     if (now && (hush || (him && !WITH_HIM.has(now)))) { this.drop(); this.rest = 0.5; return; }
     if (now) {
-      this.age += dt;
+      this.age += dt; this.quiet = 0;
       // The ones that only explain something teach themselves by being read.
       if (this.age > 7 && READ.has(now)) this.done(now);
       // Gone as soon as it stops being true; the ones about something that just happened may be read to the end.
@@ -248,10 +248,10 @@ export class Hints {
       else if (!URGENT.has(now)) for (let i = 0; i < HINT_IDS.length; i++) { const id = HINT_IDS[i]!; if (URGENT.has(id) && this.wanted[id] && !this.known[id]) { this.drop(); this.rest = 0.3; break; } }
       return;
     }
-    if ((this.rest -= dt) > 0 || hush) return;
-    const id = nextHint(this.wanted, this.known, this.times);
+    this.quiet += dt; if ((this.rest -= dt) > 0 || hush) return;
+    const id = nextHint(this.wanted, this.known, this.times, this.quiet < BREATH);
     if (id === '') return;
-    this.now = id; this.age = 0; this.times[id]++; this.dirty = true;
+    this.now = id; this.age = 0; this.quiet = 0; this.times[id]++; this.dirty = true;
     const { key } = HINT[id];
     this.keyOn.set(key !== ''); this.key.set(key); this.text.set(hintText(id, ps.cls));
     this.on.set(true);

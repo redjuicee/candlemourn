@@ -6,6 +6,10 @@ import type { View } from '../engine/view.ts';
 import type { Game } from '../game/game.ts';
 import { houseOpen } from '../game/almanack.ts';
 import { NpcId, UiSound } from '../game/ids.ts';
+import { Mend } from '../game/data/house.ts';
+import { stands } from '../game/mending.ts';
+import { DRIP, DRIPS, whereIs } from '../world/furnish.ts';
+import { DOOR } from '../world/homespots.ts';
 import type { HomeSpec } from '../world/types.ts';
 import { D, type Decals } from './decals.ts';
 import type { FxLights } from './lights.ts';
@@ -20,6 +24,8 @@ export interface Tools {
 }
 
 const DOORS = 9;
+/** Seconds a drop takes from the roof into the bucket. */
+const LANDS = 0.72;
 /** Coins shown in one frame, whoever fell. The sum on the screen is right whatever is shown. */
 const COINS = 28;
 /** A door frame as it is made: half the opening, and its height. */
@@ -32,6 +38,8 @@ export class House {
   private readonly open = new Float32Array(DOORS); private readonly opens = new Float32Array(DOORS); private readonly owed = new Float32Array(4);
   private potX = 0; private potZ = 0; private coins = 0; private bundleIn = 0; private time = 0;
 
+  /** The bucket, when there is one, and the drop that fell last. */
+  private drips = false; private drop = -1; private readonly at = new Float32Array(3);
   private spec: HomeSpec | undefined;
 
   constructor(t: Tools) { this.t = t; }
@@ -42,6 +50,7 @@ export class House {
     const d = g.dungeon, h = d.home, pot = d.pieceNames.indexOf('dipping_pot');
     this.open.fill(0); this.opens.fill(-1); this.bundleIn = 0;
     if (!h) return;
+    this.drips = stands(g, Mend.roof) === 0; this.drop = -1;
     const a = h.people[NpcId.Maud], b = h.stand[NpcId.Maud];
     if (a && b) { this.potX = (a.x + b.x) / 2; this.potZ = (a.z + b.z) / 2; }
     if (pot >= 0) for (let i = 0; i < d.pieces.count; i++) if (d.pieces.piece[i] === pot) { this.potX = d.pieces.x[i]!; this.potZ = d.pieces.z[i]!; }
@@ -69,6 +78,14 @@ export class House {
           p.spawn(R.flare, x, 0.45, z, 0, 0, 0, 0.8); lights.flash(x, 1, z, HEAL, 2.2, 4, 0.5);
         } else for (let s = 0; s < 7; s++) p.spawn(R.wisp, x + spread(0.2), 0.2, z + spread(0.2), spread(0.08), 0.35, spread(0.08), 1.6, s * 0.14);
         return true;
+      // It stands there, and nobody has seen it yet: gold comes off it, and it is warm for a moment.
+      case Ev.Mended: {
+        const at = this.at; if (b.b[i] !== 1 || !whereIs(g.dungeon, c, at)) return true;
+        const X = at[0]!, Y = at[1]!, Z = at[2]!;
+        p.ring(R.goldMote, 26, X, Y, Z, 0.5, 0.35, 0.7, 1.2); p.burst(R.drift, 14, X, Y, Z, 0.45, 0.3, 0.5); p.spawn(R.flare, X, Y + 0.1, Z, 0, 0, 0, 1.7, 0.1);
+        lights.flash(X, Y + 0.8, Z, HOME, 3.4, 5, 2.4);
+        return true;
+      }
       case Ev.Ui:
         if (g.home.talking !== NpcId.Maud) return false;
         if (c === UiSound.Strengthen || c === UiSound.Spend) this.dip(FLAME, false); else if (c === UiSound.Change || c === UiSound.Unspend) this.dip(SOUL, true);
@@ -142,10 +159,16 @@ export class House {
     if (Math.abs(h.hearth.x - v.focusX) > 22 || Math.abs(h.hearth.z - v.focusZ) > 22) return;
     // The way back is quieter: a line of cold under a warm door.
     this.standing(v, DOORS - 1, h.door.x, h.door.z, Math.sin(h.door.rot), Math.cos(h.door.rot), 0.45, dt);
+    if (this.drips) { const n = Math.floor(g.time / DRIPS); if (n !== this.drop) { this.drop = n; this.leak(h); } }
     if (this.due(1, 7, dt)) p.spawn(R.ember, h.hearth.x + spread(0.45), 0.35 + rnd() * 0.3, h.hearth.z + spread(0.12), spread(0.12), 0.9, spread(0.12), 0.8);
     if (rnd() < dt * 0.22) p.burst(R.hotSpark, 6, h.hearth.x + spread(0.3), 0.4, h.hearth.z, 0.05, 0.9, 1.6);
   }
 
+  /** One drop from the roof: it falls for as long as a drop does, and there are rings in the bucket. */
+  private leak(h: HomeSpec) {
+    const p = this.t.parts, x = h.mat.x - DOOR.x + DRIP.x, z = h.mat.z - 1.35 + DRIP.z;
+    p.spawn(R.rainDrop, x, 3.3, z, 0, -0.5, 0, 1); p.burst(R.rainSplash, 5, x, 0.24, z, 0.04, 0.35, 0.9, 0, 0, 1, LANDS);
+  }
   /** The air in an open door, what drifts out of it, and what it lays on the floor. The pane that glows and its light are the level's (engine/dungeon.ts). (dx, dz) is where it faces. */
   private standing(v: View, i: number, x: number, z: number, dx: number, dz: number, k: number, dt: number) {
     if (Math.abs(x - v.focusX) > 17 || Math.abs(z - v.focusZ) > 17) return;

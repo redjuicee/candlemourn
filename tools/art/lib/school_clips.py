@@ -163,6 +163,53 @@ def ferry_dog(rig):
     lie = {'hips@': (0, -.335, .0), 'hips': (-3, 0, 0), 'spine': (0, 0, 0), 'chest': (4, 0, 0), 'neck': (44, 0, 0), 'head': (-34, 6, 6), 'tail1': (2, 20, 0), 'earL': (0, 0, 10), 'handL%': (.02, .03, .20, 80, 4), 'handR%': (-.02, .03, .235, 80, -4), 'footL%': (.05, .03, .23, -62, 10), 'footR%': (-.05, .03, .22, -62, -10), **KN}
     C.append(Clip('death', 1.5, [(0, {**zero, **ST}), (.14, {'neck': (12, 0, 0), 'head': (8, 0, 0), 'hips@': (0, -.03, -.02), 'tail1': (26, 0, 0)}), (.42, {'hips@': (0, -.18, -.01), 'hips': (-14, 0, 0), 'chest': (4, 0, 0), 'neck': (0, 0, 0), 'head': (10, 0, 0), 'footL%': (.03, .02, .13, -30, 6), 'footR%': (-.03, .02, .12, -30, -6), 'handL%': (0, 0, .02, 0, 0), 'handR%': (0, 0, .02, 0, 0), 'footL^': (.2, .1, 1), 'footR^': (-.2, .1, 1)}),
         (.60, {'handL%': (.01, .06, .10, 20, 0), 'handR%': (0, .02, .06, 24, 0)}), (.84, {**lie, 'neck': (4, 0, 0), 'head': (6, 0, 0)}), (1.0, {'neck': (0, 0, 0), 'head': (6, 10, 6)}), (1.38, {'neck': (46, 0, 0), 'head': (-34, 6, 6)}), (1.5, lie)], base=zero, ground=True))
+
+    # ---- what he does at home, and on the way there. The names are the ones the game has: kneel is leaning, snuffout sleeping, reach pointing, speak barking, frenzy the shake, circle the roll, summon digging, attack2 the bow
+    def bob(n, T, k): return lambda t: wave(t / T, n) * k
+    leans = {**seat, 'hips@': (.035, -.275, .02), 'hips': (-40, 0, -9), 'spine': (4, 4, -5), 'chest': (10, 6, -7), 'neck': (-10, 14, -4), 'head': (4, 16, -14), 'jaw': (7, 0, 0), 'tail1': (34, 20, 0), 'earL': (0, 0, 24)}
+
+    def pressed(t, ch): u = t / 2.4; k = wave(u, 2); add(ch, 'neck', -4 * k, 5 * wave(u, 2, .1), 0); add(ch, 'head', -5 * wave(u, 2, .06), 0, -6 * wave(u, 1, .2)); add(ch, 'chest', 0, 0, -2 * k); add(ch, 'hips@', .010 * k, 0, 0); add(ch, 'tail1', 0, 26 * wave(u, 6), 0); add(ch, 'earL', 0, 0, 10 * max(0, wave(u, 2, .2)))
+    C.append(Clip('kneel', 2.4, [(0, leans)], True, pressed, base=leans, ground=True))
+    curl = {**lie, 'hips@': (-.02, -.350, .06), 'hips': (-2, -48, 12), 'spine': (0, 46, 2), 'chest': (4, 58, 4), 'neck': (26, 58, 0), 'head': (-4, 40, 20), 'jaw': (0, 0, 0), 'tail1': (-8, -84, 0), 'tail2': (0, -50, 0), 'earL': (0, 0, 6), 'handL%': (.17, .03, -.10, 80, 70), 'handR%': (.19, .03, .02, 80, 80), 'footL%': (.20, .03, .16, -62, 50), 'footR%': (.12, .03, .26, -62, 40)}
+
+    def breathes(t, ch): u = t / 4; add(ch, 'chest', 0, 0, 1.6 * wave(u)); add(ch, 'spine', -2.2 * wave(u), 0, 0); add(ch, 'hips@', 0, .006 * wave(u), 0); add(ch, 'head', 1.2 * wave(u, 1, .1), 0, 0); add(ch, 'earL', 0, 0, 14 * max(0, wave(u, 1, .55)) ** 8); add(ch, 'tail1', 0, 5 * max(0, wave(u, 1, .3)) ** 6, 0)
+    C.append(Clip('snuffout', 4.0, [(0, curl)], True, breathes, base=curl, ground=True))
+    # there. All of him says so, down to the tail
+    there = {**zero, 'hips@': (0, -.035, .045), 'hips': (3, 0, 0), 'spine': (1, 0, 0), 'chest': (3, 0, 0), 'neck': (24, 0, 0), 'head': (-22, 0, 0), 'tail1': (22, 0, 0), 'earL': (0, 0, 36), 'handR%': (.01, .17, .045, 74, 0), 'handL%': (0, 0, .02, 0, 0), 'footL%': (0, 0, -.06, 6, 0), 'footR%': (0, 0, .02, 0, 0)}
+
+    def stiff(t, ch): u = t / 1.6; add(ch, 'tail1', 0, 2.5 * wave(u, 8), 0); add(ch, 'head', 0, 0, 1.2 * wave(u, 1)); add(ch, 'handR%', 0, .008 * wave(u, 2), 0, 0, 0); add(ch, 'chest', .8 * wave(u, 1, .2), 0, 0)
+    C.append(Clip('reach', 1.6, [(0, there)], True, stiff, base=there))
+    # twice, and each of them lifts his feet
+    brace = {'hips@': (0, -.04, -.03), 'hips': (-4, 0, 0), 'chest': (6, 0, 0), 'neck': (-6, 0, 0), 'head': (-2, 0, 0), 'jaw': (6, 0, 0), 'tail1': (30, 0, 0), 'earL': (0, 0, 34)}; woof = {'hips@': (0, .015, .05), 'hips': (2, 0, 0), 'chest': (-10, 0, 0), 'neck': (-16, 0, 0), 'head': (-12, 0, 0), 'jaw': (34, 0, 0), 'handL%': (.01, .045, .05, 10, 0), 'handR%': (-.01, .035, .05, 10, 0), 'tail1': (42, 0, 0), 'earL': (0, 0, 4)}
+    C.append(Clip('speak', .9, [(0, zero), (.12, {**brace, 'handL%': (0, 0, 0, 0, 0), 'handR%': (0, 0, 0, 0, 0)}), (.22, woof), (.36, {**brace, 'handL%': (.01, 0, .05, 0, 0), 'handR%': (-.01, 0, .05, 0, 0)}), (.48, {**woof, 'handL%': (.01, .04, .08, 10, 0), 'handR%': (-.01, .05, .08, 10, 0)}), (.64, {**brace, 'jaw': (10, 0, 0), 'handL%': (.01, 0, .08, 0, 0), 'handR%': (-.01, 0, .08, 0, 0)}), (.9, zero)], base=zero))
+
+    # all of the river out of all of the dog: it begins at the nose and leaves by the tail
+    def shakes(t, ch):
+        k = smooth(t, .10, .26) * (1 - smooth(t, .95, 1.2))
+        for n, d, r in (('head', 0, 30), ('neck', .02, 16), ('chest', .05, 15), ('spine', .08, 8), ('hips', .12, 15)): q = smooth(t, .10 + d * 2, .24 + d * 2) * (1 - smooth(t, .80 + d * 2, 1.02 + d * 2)); add(ch, n, 0, 0, r * q * wave((t - d) * 5.6))
+        add(ch, 'tail1', 0, 40 * k * wave((t - .2) * 5.6), 0); add(ch, 'hips@', .012 * k * wave((t - .1) * 5.6), 0, 0)
+    C.append(Clip('frenzy', 1.3, [(0, zero), (.14, {'hips@': (0, -.05, -.01), 'neck': (18, 0, 0), 'head': (4, 0, 0), 'handL%': (.03, 0, .02, 0, 4), 'handR%': (-.03, 0, .02, 0, -4), 'footL%': (.03, 0, 0, 0, 6), 'footR%': (-.03, 0, 0, 0, -6), 'earL': (0, 0, 30)}), (.95, {'hips@': (0, -.05, -.01), 'neck': (18, 0, 0), 'head': (4, 0, 0)}), (1.08, {'neck': (-6, 0, 0), 'head': (-4, 0, 0), 'hips@': (0, 0, 0), 'handL%': (.03, 0, .02, 0, 4), 'handR%': (-.03, 0, .02, 0, -4), 'footL%': (.03, 0, 0, 0, 6), 'footR%': (-.03, 0, 0, 0, -6)}), (1.3, zero)], extra=shakes, base=zero))
+    # over, and everything in the air
+    flank = {**lie, 'hips@': (-.06, -.36, 0), 'hips': (0, 0, 80), 'neck': (10, 0, 0), 'head': (-4, 0, 6), 'handL%': (-.24, .20, .10, 60, 0), 'handR%': (-.20, .06, .12, 70, 0), 'footL%': (-.26, .22, .10, -40, 0), 'footR%': (-.24, .06, .12, -40, 0), 'handL^': (-1, .3, -.5), 'handR^': (-1, .1, -.5), 'footL^': (-1, .3, .5), 'footR^': (-1, .1, .5)}
+    back = {**lie, 'hips@': (-.05, -.355, 0), 'hips': (0, 0, 172), 'spine': (4, 0, 0), 'chest': (6, 0, 0), 'neck': (-24, 0, 0), 'head': (-20, 0, 0), 'jaw': (18, 0, 0), 'tail1': (10, 0, 0), 'earL': (0, 0, -30), 'handL%': (-.24, .40, .00, 70, 0), 'handR%': (.10, .42, .03, 80, 0), 'footL%': (-.26, .42, .12, -50, 0), 'footR%': (.12, .40, .16, -50, 0), 'handL^': (0, 1, -.6), 'handR^': (0, 1, -.6), 'footL^': (0, 1, .6), 'footR^': (0, 1, .6)}
+
+    def wriggles(t, ch):
+        k = smooth(t, .95, 1.2) * (1 - smooth(t, 2.2, 2.45))
+        add(ch, 'hips', 0, 12 * k * wave(t * 1.6), 6 * k * wave(t * 1.6, 1, .2)); add(ch, 'chest', 0, -16 * k * wave(t * 1.6, 1, .1), 0); add(ch, 'neck', 0, -12 * k * wave(t * 1.6, 1, .2), 0); add(ch, 'tail1', 0, 24 * k * wave(t * 4), 0)
+        for n, p in (('handL', 0), ('handR', .5), ('footL', .3), ('footR', .8)): add(ch, n + '%', .03 * k * wave(t * 1.6, 1, p), .03 * k * wave(t * 2.4, 1, p), .02 * k * wave(t * 1.6, 1, p), 0, 0)
+    C.append(Clip('circle', 3.2, [(0, seat), (.45, {**lie, 'neck': (10, 0, 0), 'head': (4, 0, 0)}), (.80, flank), (1.05, back), (2.25, back), (2.5, flank), (2.85, {**lie, 'neck': (4, 0, 0), 'head': (4, 0, 0)}), (3.2, seat)], extra=wriggles, base=seat, ground=True))
+
+    # something is down there
+    def digs(t, ch):
+        for n, p in (('handL', 0), ('handR', .5)): u = (t / .4 + p) % 1; add(ch, n + '%', 0, .10 * max(0, wave(u)), .13 * wave(u, 1, .25), 40 * max(0, wave(u, 1, .1)), 0)
+        add(ch, 'chest', 2 * wave(t / .4, 2), 3 * wave(t / .4), 0); add(ch, 'head', 3 * wave(t / .4, 2, .1), 0, 4 * wave(t / .4)); add(ch, 'tail1', 0, 22 * wave(t / .4), 0)
+    down_ = {**zero, 'hips@': (0, -.03, .03), 'hips': (10, 0, 0), 'spine': (5, 0, 0), 'chest': (12, 0, 0), 'neck': (38, 0, 0), 'head': (10, 0, 0), 'tail1': (34, 0, 0), 'handL%': (0, 0, .07, 0, 0), 'handR%': (0, 0, .07, 0, 0), 'earL': (0, 0, 20)}
+    C.append(Clip('summon', .4, [(0, down_)], True, digs, base=down_))
+    bow = {**zero, 'hips@': (0, -.03, -.05), 'hips': (24, 0, 0), 'spine': (4, 0, 0), 'chest': (6, 0, 0), 'neck': (-38, 0, 0), 'head': (-4, 0, 8), 'jaw': (16, 0, 0), 'tail1': (24, 0, 0), 'earL': (0, 0, 20), 'handL%': (.03, .01, .20, 50, 4), 'handR%': (-.03, .01, .16, 50, -4)}
+
+    def eager(t, ch): add(ch, 'tail1', 0, 34 * wave(t / .8, 3), 0); add(ch, 'hips', 0, 6 * wave(t / .8, 3, .05), 0); add(ch, 'head', 0, 0, 8 * wave(t / .8)); add(ch, 'hips@', 0, .012 * wave(t / .8, 2), 0)
+    C.append(Clip('attack2', .8, [(0, bow)], True, eager, base=bow))
+    C.append(Clip('rise', .9, [(0, lie), (.18, {'neck': (6, 0, 0), 'head': (-4, 0, 0)}), (.42, {'hips@': (0, -.20, -.02), 'hips': (-22, 0, 0), 'chest': (4, 0, 0), 'neck': (0, 0, 0), 'head': (8, 0, 0), 'handL%': (0, 0, .05, 0, 0), 'handR%': (0, 0, .03, 0, 0), 'footL%': (.03, .02, .14, -30, 6), 'footR%': (-.03, .02, .13, -30, -6), 'footL^': (.2, .1, 1), 'footR^': (-.2, .1, 1)}), (.66, {'hips@': (0, .0, .02), 'hips': (6, 0, 0), 'neck': (-10, 0, 0), 'head': (-4, 0, 0), 'tail1': (24, 0, 0), 'footL%': (0, 0, .0, 0, 0), 'footR%': (0, 0, 0, 0, 0)}), (.9, {**zero, **ST})], base=zero, ground=True))
     return C
 
 

@@ -12,6 +12,8 @@ export interface KitFx {
   cast(fx: Fx, g: Game, i: number, yaw: number, wait: number): void;
   /** Ev.Impact. */
   impact(fx: Fx, g: Game, i: number): void;
+  /** Ev.WayDone: what a second way does besides its blows. */
+  done?(fx: Fx, g: Game, i: number): void;
   /** Ev.ProjectileEnd of one of its shots. */
   ended?(fx: Fx, g: Game, i: number): void;
   /** Draws one flying shot, one patch on the floor, this frame. `age` and `left` in seconds. */

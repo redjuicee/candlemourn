@@ -2,6 +2,7 @@ import { SKEP } from '../../game/data/teller.ts';
 import type { Game } from '../../game/game.ts';
 import { SkillId } from '../../game/ids.ts';
 import { hives, queen, ribbons } from '../../game/player/kits/teller.ts';
+import { court, pack, tie2 } from '../../game/player/kits/teller2.ts';
 import { soundId as id, type Mixer, type Voice } from '../mixer.ts';
 import type { KitSounds } from './kit.ts';
 
@@ -34,7 +35,7 @@ export const teller: KitSounds = {
       default:
     }
   },
-  impact(m, skill, x, z) {
+  impact(m, skill, x, z, kind) {
     switch (skill) {
       case SkillId.Skep: m.playAt(N.skep, x, z); break;
       case SkillId.Sting: m.playAt(N.gone, x, z); break;
@@ -42,6 +43,12 @@ export const teller: KitSounds = {
       // Tied on, or moving house.
       case SkillId.Crape: m.playAt(Math.abs(m.ctx.currentTime - tied) < 0.12 ? N.ribbon : N.ribbonOn, x, z); break;
       case SkillId.Queen: if (queen.on) { m.playAt(N.queen, x, z); m.duck(0.35, 3.2); } break;
+      // The other ways: the smoke goes in and not out, the hive creaks on her back, the honey is poured slowly.
+      case SkillId.SmokeWay: if (kind === 0) m.playAt(N.puff, x, z, 1, 0.72); else if (kind === 1) m.playAt(N.puff, x, z, 0.8, 1.35); else if (kind === 3) m.playAt(N.ribbonOn, x, z, 1, 1.25); break;
+      case SkillId.SkepWay: if (kind === 0) m.playAt(N.skep, x, z, 1, 1.12); else if (kind === 2) m.playAt(N.gone, x, z); break;
+      case SkillId.HoneyWay: if (kind === 0) m.playAt(N.honey, x, z, 0.9, 0.78); else if (kind === 1) m.playAt(N.honey, x, z, 0.7, 1.5); break;
+      case SkillId.CrapeWay: if (kind === 0) m.playAt(N.ribbon, x, z, 1, 1.1); else if (kind === 1) m.playAt(N.ribbon, x, z, 0.7, 1.35); else if (kind === 2) m.playAt(N.prick, x, z); break;
+      case SkillId.QueenWay: if (kind === 0) m.playAt(N.ribbon, x, z, 1, 0.7); else if (kind === 1) m.playAt(N.ribbonOn, x, z, 0.6, 1.5); else if (kind === 2) { m.playAt(N.last, x, z, 1.2, 0.7); m.playAt(N.ribbon, x, z, 1, 0.6); } else if (kind === 4) m.playAt(N.prick, x, z); else m.playAt(N.drift, x, z, 0.7); break;
       default:
     }
   },
@@ -53,6 +60,9 @@ export const teller: KitSounds = {
     for (let i = 0; i < hives.ref.length; i++) if (hives.ref[i] !== 0) n += i < SKEP.most ? 1.4 : 0.7;
     for (let i = 0; i < ribbons.on.length; i++) if (ribbons.on[i]) n += 2.2;
     if (queen.on) n += 6;
+    if (pack.until > g.time) n += 2;
+    if (tie2.until > g.time) n += 2;
+    if (court.until > g.time) n += 3.5;
     if (g.ps.dead || g.home.inside) n = 0;
     hold(m, 0, N.few, Math.min(1, n * 0.5), 1);
     hold(m, 1, N.many, Math.min(1, Math.max(0, n - 1) * 0.16), queen.on ? 1.12 : 1);

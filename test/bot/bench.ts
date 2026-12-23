@@ -1,6 +1,6 @@
 /**
  * How hard each class hits, away from the abbey: the real dead in an open room, played by the test player. Not a test.
- *   node test/bot/bench.ts [--level 5] [--seeds 8] [--who good] [--class ringer] [--set ringer.PEAL.splash=0.1]
+ *   node test/bot/bench.ts [--level 5] [--seeds 8] [--who good] [--class ringer] [--ways q,e] [--set ringer.PEAL.splash=0.1]
  * One: damage a second on one Tollman who cannot die. Crowd: the same on so many Tallowed who cannot die. Clear: seconds to put down so many as they are.
  */
 import { Fighter, Health } from '../../src/game/components.ts';
@@ -12,6 +12,7 @@ import { refreshStats } from '../../src/game/player/state.ts';
 import { arenaSystems } from '../../src/game/systems.ts';
 import { newGame } from '../../src/game/state.ts';
 import { Simulation } from '../../src/game/run.ts';
+import { takeWayBits, waysNamed } from '../../src/game/ways.ts';
 import { flatDungeon, flatNav } from '../harness.ts';
 import { classNamed } from './kits.ts';
 import { Bot } from './player.ts';
@@ -20,11 +21,11 @@ import { trySettings } from './rig.ts';
 
 const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
 await trySettings(arg('set', '').split(',').filter(Boolean));
-const seeds = Number(arg('seeds', '8')), who = arg('who', 'good'), only = arg('class', '');
+const seeds = Number(arg('seeds', '8')), who = arg('who', 'good'), only = arg('class', ''), ways = waysNamed(arg('ways', ''));
 
 function fight(cls: number, level: number, model: number, count: number, undying: boolean, seed: number, longest: number) {
   const room = flatDungeon(), g = newGame(room, flatNav(room), seed, newSave(cls)), s = new Simulation(g, arenaSystems([]));
-  g.ps.level = level; s.init(); g.ps.level = level; refreshStats(g); g.ps.xp = -1e9;
+  g.ps.level = level; s.init(); g.ps.level = level; takeWayBits(g, ways); refreshStats(g); g.ps.xp = -1e9;
   const p = g.player, bot = new Bot(g, PROFILES[who]!, seed), them: number[] = [];
   Health.hp[p] = Health.max[p]!;
   for (let k = 0; k < count; k++) {

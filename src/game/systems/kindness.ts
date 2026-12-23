@@ -30,6 +30,8 @@ import { Button, type Game, type Offer, type System } from '../game.ts';
 import { Bar, ClassId, ModelId, Side, SkillId, UiSound } from '../ids.ts';
 import { guard, hers } from '../player/boons.ts';
 import { dragged, fireMul, kit, P, refreshStats } from '../player/state.ts';
+import { GIVES, Mend } from '../data/house.ts';
+import { stands } from '../mending.ts';
 import { kindOpen } from '../register.ts';
 import { fighters } from '../spatial.ts';
 import { addZone, collectCircle, hits, strike } from './combat.ts';
@@ -121,6 +123,9 @@ function pick(g: Game, own: boolean): number {
 
 /** One that somebody could still give her, drawn as for a dish; -1 when there is none. */
 export const anyKind = (g: Game): number => (draw(g, 1) > 0 ? drawn[0]! : -1);
+
+/** How many stand by a lamp that has just caught: one more by the first of a night, when there is a new kettle to come home to. */
+const howMany = (g: Game) => K.dishes.many + (g.level.lampsLit <= 1 ? GIVES.kettle.dishes * stands(g, Mend.kettle) : 0);
 
 /** Sets out `many` dishes round (x, z), of which `takes` may be taken. What the same lamp had set out before is gone. */
 export function offer(g: Game, x: number, z: number, by: number, many: number, takes: number) {
@@ -268,10 +273,10 @@ function listen(g: Game) {
       if (lamp < 3 && !(g.run.offered & (1 << lamp))) {
         // Set out before the page was opened again: only what was still to be taken.
         const owed = g.run.owed[lamp + 1]!;
-        if (owed > 0) { offer(g, ev.x[i]!, ev.z[i]!, lamp, K.dishes.many, owed); continue; }
+        if (owed > 0) { offer(g, ev.x[i]!, ev.z[i]!, lamp, howMany(g), owed); continue; }
         const cups = has(g, Kind.twoCups);
         if (cups > 0) spend(g, Kind.twoCups);
-        offer(g, ev.x[i]!, ev.z[i]!, lamp, K.dishes.many, 1 + K.twoCups.more * cups + (g.run.notice?.pay === TWO_AT_LAMPS ? 1 : 0));
+        offer(g, ev.x[i]!, ev.z[i]!, lamp, howMany(g), 1 + K.twoCups.more * cups + (g.run.notice?.pay === TWO_AT_LAMPS ? 1 : 0));
       }
     } else if (type === Ev.PlayerRespawn) disarm(g);
   }

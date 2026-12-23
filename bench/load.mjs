@@ -25,4 +25,4 @@ console.log(`first paint ${(t.paint / 1000).toFixed(1)} s, title and candle ${(t
 console.log(JSON.stringify(says));
 for (const [f, n] of times) if (n > 1 && !f.startsWith('blob:')) console.log(`FETCHED ${n} TIMES: ${f}`);
 for (const f of files.keys()) if (unused.has(f)) console.log(`FETCHED FOR NOTHING: ${f}`);
-for (const [f, n] of twice.sort((x, y) => y[1] - x[1]).slice(0, 14)) console.log(`  ${(n / 1024).toFixed(0).padStart(6)} KB  ${f}`);
+for (const [f, n] of twice.sort((x, y) => y[1] - x[1]).slice(0, +opt("top", 14))) console.log(`  ${(n / 1024).toFixed(0).padStart(6)} KB  ${f}`);

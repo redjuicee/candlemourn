@@ -8,6 +8,11 @@ import { heading, keyCap } from './look/look.ts';
 import { changeSetting, onSetting, settings, type Settings } from './settings.ts';
 import { DEED_LINES, DEED_LINES_NOTE, COMFORT, FORGET, FORGET_SURE, KEPT_NOTE, keysOf, LOOT_NAMES, LOOT_NAMES_NOTE, MAP_SIZE, MAP_SIZES, MINIMAP, MINIMAP_NOTE, MUTED, MUTED_NOTE, QUALITY_NOTE, READING } from './say.ts';
 import { shell, uiSound } from './shell.ts';
+import { OPENING_UI } from '../game/words/opening.ts';
+import { SUPPER } from '../game/words/supper.ts';
+import { supperBeen } from '../game/supper.ts';
+import { tellOpening } from './story/story.ts';
+import { sitDown } from './story/supper.ts';
 
 type NumberKey = 'volMaster' | 'volSound' | 'volMusic' | 'volRoom' | 'volVoice' | 'shake';
 type SwitchKey = 'deedLines' | 'muted' | 'minimap' | 'dynamicRes' | 'damageNumbers' | 'lootNames' | 'reducedFlashes' | 'frameGraph';
@@ -25,13 +30,15 @@ export class Menu {
   private readonly forget: HTMLElement; private readonly keys = h('ul', 'keylist'); private keysFor = -1;
   /** Out on a small job: home, and nothing is lost by it. */
   private readonly leaveJob = this.sure(JOBS_UI.home, [JOBS_UI.lostLine], () => this.g?.commands.toJob(0, 0));
+  /** The last evening, for those who have had it. */
+  private readonly supper = this.item(SUPPER.again, () => { if (this.g) { uiSound(UiSound.Open); void sitDown(this.g); } });
   open = false;
 
   constructor(root: HTMLElement) {
     const word = h('img', 'lettering'); word.src = `${import.meta.env.BASE_URL}assets/icons/title.webp`; word.alt = 'Candlemourn'; word.width = 1800; word.height = 483;
     this.leave = this.sure(ALMANACK.leave, [ALMANACK.leaveSure], () => this.g?.commands.nextNight(-1));
     const front = h('div', 'page front lk-page wax',
-      h('section', '', word, h('p', 'under', UI.paused), h('p', 'under small', KEPT_NOTE), this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.sure(UI.restart, [UI.sureRestart], () => this.g?.commands.restart()), this.leave, this.leaveJob),
+      h('section', '', word, h('p', 'under', UI.paused), h('p', 'under small', KEPT_NOTE), this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.sure(UI.restart, [UI.sureRestart], () => this.g?.commands.restart()), this.leave, this.leaveJob, this.item(OPENING_UI.again, () => { uiSound(UiSound.Open); void tellOpening(); }), this.supper),
       h('section', 'keys', heading(UI.controls), this.keys));
     this.forget = this.sure(FORGET, FORGET_SURE, () => shell.forget?.());
     const set = h('div', 'page settings lk-page wax', h('h2', 'lk-title', UI.settings),
@@ -58,7 +65,7 @@ export class Menu {
     shell.paused = want;
     const cls = g?.ps.cls ?? 0; if (want && cls !== this.keysFor) { this.keysFor = cls; this.keys.replaceChildren(...keysOf(cls).map(([key, what]) => h('li', '', h('span', 'k', ...caps(key)), h('span', '', what)))); }
     uiSound(want ? UiSound.Open : UiSound.Close);
-    this.forget.hidden = !shell.forget; this.leave.hidden = !g?.run.leaf; this.leaveJob.hidden = !g?.run.job;
+    this.forget.hidden = !shell.forget; this.leave.hidden = !g?.run.leaf; this.leaveJob.hidden = !g?.run.job; this.supper.hidden = !g || !supperBeen(g);
     if (want) this.show(0, true); else (document.activeElement as HTMLElement | null)?.blur();
   }
   /** Escape: one page back, or out. */

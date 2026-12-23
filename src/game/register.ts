@@ -5,11 +5,15 @@ import { NOTICES } from './data/nights.ts';
 import { lessons, pays } from './foes.ts';
 import type { Game } from './game.ts';
 import { AREA_KEYS, MODEL_FILES } from './ids.ts';
+import { FINISHED } from './text.ts';
 import { yearOf } from './trade.ts';
 
 /** Ready-made ids, so that counting in the middle of a fight builds no text. By ModelId, by AreaId. */
 export const KILL_IDS: readonly string[] = MODEL_FILES.map((f) => `kill.${f}`);
 export const CANDLE_IDS: readonly string[] = AREA_KEYS.map((a) => `candles.${a}`);
+
+/** Everybody who was ever finished by name, by index into FINISHED: read out at the last supper (supper.ts). */
+export const NAMED_IDS: readonly string[] = FINISHED.map((f) => `named.${f.name}`);
 
 /** Adds `n` to a number of the register. Anybody may; use an id that is there already, not one put together in the loop. */
 export function count(g: Game, id: string, n = 1) { const c = g.home.register.counts; c[id] = (c[id] ?? 0) + n; }

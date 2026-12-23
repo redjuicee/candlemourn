@@ -2,16 +2,16 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeo
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ForPlayer, arrive } from './arrive.ts';
 import { lighten } from './cheap.ts';
-import { kitFiles } from './files.ts';
+import { kitFiles, MENDED_KIT } from './files.ts';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export interface KitPiece { geometry: BufferGeometry; /** wick positions, x y z each */ flames: number[]; triangles: number }
 const [SLAB, BRICK, TRIM, ROUGH, WAX, IRON, WOOD, BONE] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
-/** Reads tonight's kit: what every place has (lamps, chests, benches, the Late House), then the place's own. Pieces it lacks (or all of them, when the file is missing) become plain boxes of about the right size. */
-export async function loadKit(light: boolean, area: number): Promise<(name: string) => KitPiece> {
+/** Reads tonight's kit: what every place has (lamps, chests, benches, the Late House), then the place's own, and what has been bought for the house when there is any of it. Pieces it lacks (or all of them, when the file is missing) become plain boxes of about the right size. */
+export async function loadKit(light: boolean, area: number, mended = false): Promise<(name: string) => KitPiece> {
   const pieces = new Map<string, KitPiece>();
-  await Promise.all(kitFiles(area).map((f) => read(pieces, f, light)));
+  await Promise.all([...kitFiles(area), ...(mended ? [MENDED_KIT] : [])].map((f) => read(pieces, f, light)));
   return (name) => { let p = pieces.get(name); if (!p) { p = fallback(name); pieces.set(name, p); } return p; };
 }
 async function read(pieces: Map<string, KitPiece>, file: string, light: boolean) {

@@ -4,6 +4,7 @@
  */
 import { BIDDER_SOUNDS } from './kits/bidder.sounds.ts';
 import { EATER_SOUNDS } from './kits/eater.sounds.ts';
+import { FARTHING_SOUNDS } from './kits/farthing.sounds.ts';
 import { FIELD_SOUNDS } from './kits/field.sounds.ts';
 import { MOMENT_SOUNDS, NIGHTS_SOUNDS } from './kits/nights.sounds.ts';
 import { RINGER_SOUNDS } from './kits/ringer.sounds.ts';
@@ -215,25 +216,25 @@ export const SOUNDS = S({
   tobitMurmur: { len: 1.2, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 124, [[0, 0.16, V.oh, V.eh, 0.94], [0.21, 0.13, V.eh, V.ah, 1.06], [0.4, 0.4, V.oo, V.eh, 1.2]], k, 0.2, 0.62); } },
   maudMurmur: { len: 1.5, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 192, [[0, 0.2, V.oh, V.oo, 1], [0.27, 0.16, V.ah, V.oh, 0.99], [0.5, 0.2, V.eh, V.oh, 0.98], [0.8, 0.34, V.oo, V.mm, 0.96]], k, 0.34, 0.34); } },
   ...SMALL_SOUNDS, ...WEIR_SOUNDS, ...FIELD_SOUNDS,
-  ...MOMENT_SOUNDS, ...SCHOOL_SOUNDS, ...ORCHARD_SOUNDS, ...GATE_SOUNDS, ...WORK_SOUNDS, ...TOLL_SOUNDS, ...QUARRY_SOUNDS,
+  ...MOMENT_SOUNDS, ...SCHOOL_SOUNDS, ...ORCHARD_SOUNDS, ...GATE_SOUNDS, ...WORK_SOUNDS, ...TOLL_SOUNDS, ...QUARRY_SOUNDS, ...FARTHING_SOUNDS,
 });
 export type SoundName = keyof typeof SOUNDS;
 export const SOUND_NAMES = Object.keys(SOUNDS) as SoundName[];
 
 /** What only the abbey's own dead and rooms need. A night elsewhere does without. */
 const ABBEYS: readonly SoundName[] = ['fallMonk', 'noticeMonk', 'slamRise', 'slam', 'lob', 'splat', 'hitOsmer', 'osmerSweep', 'osmerRise', 'osmerGasp', 'osmerFloor', 'osmerReach', 'osmerSnuffout', 'osmerSummon', 'osmerStrike', 'footWax'];
-const ANY_JOB = 99;
+const ANY_JOB = 99, HIS = 100;
 /** Which night needs a sound, by AreaId; -1 all of them; from 10 on a small job, by JobId, and ANY_JOB all of those. */
-const NEEDED = Int8Array.from(SOUND_NAMES, (n) => (n in WEIR_SOUNDS ? 1 : n in FIELD_SOUNDS ? 2 : n in SCHOOL_SOUNDS ? 3 : n in ORCHARD_SOUNDS ? 10 + JobId.Orchard : n in GATE_SOUNDS ? 10 + JobId.Gate : n in TOLL_SOUNDS ? 10 + JobId.Toll : n in QUARRY_SOUNDS ? 10 + JobId.Quarry : n in WORK_SOUNDS ? ANY_JOB : -1));
+const NEEDED = Int8Array.from(SOUND_NAMES, (n) => (n in WEIR_SOUNDS ? 1 : n in FIELD_SOUNDS ? 2 : n in SCHOOL_SOUNDS ? 3 : n in ORCHARD_SOUNDS ? 10 + JobId.Orchard : n in GATE_SOUNDS ? 10 + JobId.Gate : n in TOLL_SOUNDS ? 10 + JobId.Toll : n in QUARRY_SOUNDS ? 10 + JobId.Quarry : n in WORK_SOUNDS ? ANY_JOB : n in FARTHING_SOUNDS ? HIS : -1));
 /** What the river sounds like at the Weir it sounds like at the Ferry School, which is on the same one. */
 const BOTH_BANKS: readonly SoundName[] = ['footCobble', 'footWade', 'footWadeSoft', 'lap', 'hull'];
 /** Which night this is. abbeys: whether the abbey's dead walk there. cls: who goes in. */
-export interface Night { area: number; abbeys: boolean; cls: number; /** JobId. */ job?: number }
+export interface Night { area: number; abbeys: boolean; cls: number; /** JobId. */ job?: number; /** Farthing goes along. */ dog?: boolean }
 /** Whether a sound (by its place in SOUND_NAMES) is made for that night. */
-export const needs = (i: number, q: Night) => (NEEDED[i]! < 0 ? q.abbeys || !ABBEYS.includes(SOUND_NAMES[i]!) : NEEDED[i] === ANY_JOB ? (q.job ?? 0) > 0 : NEEDED[i]! >= 10 ? NEEDED[i]! - 10 === q.job : NEEDED[i] === q.area || (q.area === 3 && BOTH_BANKS.includes(SOUND_NAMES[i]!)));
+export const needs = (i: number, q: Night) => (NEEDED[i]! < 0 ? q.abbeys || !ABBEYS.includes(SOUND_NAMES[i]!) : NEEDED[i] === HIS ? q.dog === true : NEEDED[i] === ANY_JOB ? (q.job ?? 0) > 0 : NEEDED[i]! >= 10 ? NEEDED[i]! - 10 === q.job : NEEDED[i] === q.area || (q.area === 3 && BOTH_BANKS.includes(SOUND_NAMES[i]!)));
 const KIT = [{}, RINGER_SOUNDS, SEXTON_SOUNDS, TELLER_SOUNDS, BIDDER_SOUNDS, EATER_SOUNDS] as const;
 /** What only somebody who is not going in tonight would make. It is baked last, and nobody waits for it: before the first step they can still change places. */
-export const canWait = (name: string, cls: number) => KIT.some((k, i) => i !== cls && name in k);
+export const canWait = (name: string, cls: number) => name in FARTHING_SOUNDS || KIT.some((k, i) => i !== cls && name in k);
 
 /** A few syllables: when, how long, from one vowel to another, how high. Every take leans a little differently. */
 function say(b: Bench, f: number, words: readonly (readonly [number, number, readonly number[], readonly number[], number])[], take: number, air: number, buzz: number) {

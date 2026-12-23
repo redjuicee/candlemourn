@@ -11,6 +11,7 @@ import { Ev } from '../../core/events.ts';
 import { smooth } from '../../core/math.ts';
 import { Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { damage, die } from '../damage.ts';
+import { PENNIES } from '../data/home.ts';
 import { SEAGATE as K } from '../data/jobs2.ts';
 import { errand, giveUp, send } from '../enemies/chore.ts';
 import { enter, S } from '../enemies/mind.ts';
@@ -214,7 +215,7 @@ function finds(g: Game, px: number, pz: number, awake: boolean) {
       mend(g, F.health);
       tell(g, GateDoes.Fish, e, i, G_.lx[i]!, G_.lz[i]!, 0.2); once(g, Line.fish);
     } else {
-      G_.purses++; ps.pennies += F.pennies[G_.round]!; g.events.emit(Ev.Pennies, e, -1, 0, G_.lx[i], 0.3, G_.lz[i], F.pennies[G_.round]!);
+      G_.purses++; ps.pennies = Math.min(PENNIES.most, ps.pennies + F.pennies[G_.round]!); g.events.emit(Ev.Pennies, e, -1, 0, G_.lx[i], 0.3, G_.lz[i], F.pennies[G_.round]!);
       tell(g, GateDoes.Purse, e, i, G_.lx[i]!, G_.lz[i]!, 0.2);
     }
   }

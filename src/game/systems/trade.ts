@@ -21,11 +21,14 @@ import { buyPrice, canChange, changeLine, changePrice, findsOf, fits, hasBases, 
 import { gainFlame, refreshStats } from '../player/state.ts';
 import { BY_CLASS, C } from '../data/deeds.ts';
 import { count, earn, KILL_IDS } from '../register.ts';
+import { GIVES, Mend } from '../data/house.ts';
+import { mend, priceOf, saveFor, stands } from '../mending.ts';
 import { said } from '../remarks.ts';
 import { nightsBegun } from '../save.ts';
 import { putSold, takeSold } from '../sold.ts';
 import type { ItemBase } from '../text.ts';
 import { forgetAll, learn } from '../trade.ts';
+import { chooseWay } from '../ways.ts';
 import { levelOf } from './loot.ts';
 import { candleOut } from './notices.ts';
 
@@ -46,12 +49,14 @@ export function shelfLevel(g: Game): number {
 /** Puts new things on every shelf. Called for a new night and after each lamp. */
 export function restock(g: Game) {
   const lv = shelfLevel(g);
-  for (let n = 0; n < TRADE.shelf.length; n++) {
-    g.home.shelf[n] = TRADE.shelf[n]!.filter(hasBases).map((slot) => {
-      const all = findsOf(g.ps.cls).filter((b: ItemBase) => b.slot === SLOT_IDS[slot]);
-      return rollItem(dice, all[dice.int(0, all.length)]!, Rarity.Kept, lv);
-    });
-  }
+  const one = (slot: number, level: number) => {
+    const all = findsOf(g.ps.cls).filter((b: ItemBase) => b.slot === SLOT_IDS[slot]); // alloc-ok: three times a run
+    return rollItem(dice, all[dice.int(0, all.length)]!, Rarity.Kept, Math.min(TOP_ITEM_LEVEL, level));
+  };
+  // Bess sees better by two lamps. What is under Tobit's glass comes on top of what he has out anyway.
+  for (let n = 0; n < TRADE.shelf.length; n++) g.home.shelf[n] = TRADE.shelf[n]!.filter(hasBases).map((slot) => one(slot, lv + (n === NpcId.Bess ? GIVES.lamp.levels * stands(g, Mend.lamp) : 0)));
+  const cases = stands(g, Mend.case), his = TRADE.shelf[NpcId.Tobit]!.filter(hasBases);
+  for (let k = 0; k < cases * GIVES.case.more; k++) g.home.shelf[NpcId.Tobit]!.push(one(his[dice.int(0, his.length)]!, lv + cases * GIVES.case.levels));
 }
 
 // ----------------------------------------------------------------------------------------- pennies
@@ -201,6 +206,9 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
       return UiSound.Click;
     case Ask.Learn: return learn(g, a) ? UiSound.Spend : REFUSED;
     case Ask.Forget: return forgetAll(g) ? UiSound.Unspend : REFUSED;
+    case Ask.Way: return chooseWay(g, a, b) ? UiSound.Spend : REFUSED;
+    case Ask.Mend: return seen >= 0 && home.inside && seen !== priceOf(home.register.counts, a) ? STALE : mend(g, a) ? UiSound.Coins : REFUSED;
+    case Ask.SaveFor: return saveFor(g, a) ? UiSound.Click : REFUSED;
     case Ask.Said: return home.inside && said(g, a, b) ? SILENT : STALE;
     case Ask.Heard:
       if (who !== NpcId.Ida || home.told >= nightsBegun(home)) return REFUSED;
@@ -216,7 +224,7 @@ export const tradeSystem: System = {
     news = g.events.reader(); laidOut = 0; seenItems = g.ps.itemsVersion;
     // Her own dice, so that shopping never changes a fight.
     dice = new Rng((g.dungeon.seed ^ (g.home.night * 0x9e3779b1) ^ (g.home.tonight.lamps * 0x6a09e667)) >>> 0);
-    answers(answer, Ask.TakeOff, Ask.Buy, Ask.BuyBack, Ask.Sell, Ask.SellPlain, Ask.Strengthen, Ask.Change, Ask.StashPut, Ask.StashTake, Ask.Sort, Ask.Heard, Ask.Said, Ask.Learn, Ask.Forget);
+    answers(answer, Ask.TakeOff, Ask.Buy, Ask.BuyBack, Ask.Sell, Ask.SellPlain, Ask.Strengthen, Ask.Change, Ask.StashPut, Ask.StashTake, Ask.Sort, Ask.Heard, Ask.Said, Ask.Learn, Ask.Forget, Ask.Way, Ask.Mend, Ask.SaveFor);
     const c = g.commands;
     c.takeOff = (slot, uid) => ask(Ask.TakeOff, slot, 0, 0, uid);
     c.buy = (npc, i, uid, price) => ask(Ask.Buy, npc, i, 0, uid, price);
@@ -230,6 +238,9 @@ export const tradeSystem: System = {
     c.sort = (where) => ask(Ask.Sort, where);
     c.learn = (i) => ask(Ask.Learn, i);
     c.forgetAll = () => ask(Ask.Forget);
+    c.chooseWay = (bar, w) => ask(Ask.Way, bar, w);
+    c.mend = (i, price) => ask(Ask.Mend, i, 0, 0, 0, price);
+    c.saveFor = (i) => ask(Ask.SaveFor, i);
     c.heard = () => ask(Ask.Heard);
     c.said = (key, mark) => ask(Ask.Said, key, mark);
     // A saved shelf stays as it was, so that starting again is no way to look at another one.
@@ -251,6 +262,7 @@ export const tradeSystem: System = {
       else if (type === Ev.BossDead) {
         pay(g, PENNIES.osmer, ev.x[i]!, ev.z[i]!);
         if (ev.a[i]! >= 0) count(g, KILL_IDS[Model.id[ev.a[i]!]!]!);
+        if (stands(g, Mend.clock) > 0 && !g.run.leaf && g.level.seconds <= GIVES.clock.within) pay(g, GIVES.clock.pays, ev.x[i]!, ev.z[i]!, true);
         candleOut(g); // alloc-ok: once a night
         home.repeat = false;
         home.nightsDone = Math.max(home.nightsDone, home.night);

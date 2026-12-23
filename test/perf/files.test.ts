@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { filesFor } from '../../src/engine/files.ts';
-import { AREA_KEYS } from '../../src/game/ids.ts';
+import zlib from 'node:zlib';
+import { filesAfter, filesFor, filesWith } from '../../src/engine/files.ts';
+import { AREA_KEYS, CLASS_KEYS } from '../../src/game/ids.ts';
 
 test('what a night in each place asks for is there, once, and nothing of another place', () => {
   const all = AREA_KEYS.map((_, a) => filesFor(a));
@@ -11,4 +12,22 @@ test('what a night in each place asks for is there, once, and nothing of another
     for (const f of list) assert.ok(fs.existsSync(`public/assets/${f}`), `${AREA_KEYS[a]}: ${f} is missing`);
     for (const [b, other] of AREA_KEYS.entries()) if (b !== a) assert.ok(!list.some((f) => f.includes(`${other}`)), `${AREA_KEYS[a]} asks for a file of ${other}`);
   }
+});
+
+test('each of the six brings what is there, and no night asks for somebody who stays at home', () => {
+  const place = new Set(AREA_KEYS.flatMap((_, a) => filesFor(a))), seen = new Set<string>();
+  for (let c = 0; c < CLASS_KEYS.length; c++) for (const f of filesWith(c)) { assert.ok(fs.existsSync(`public/assets/${f}`), `${f} is missing`); assert.ok(!place.has(f) && !seen.has(f), `${f} is asked for twice`); seen.add(f); }
+  assert.ok(filesWith(0).some((f) => f.endsWith('mourner.glb')));
+  for (let a = 0; a < AREA_KEYS.length; a++) for (const f of filesAfter(a)) { assert.ok(fs.existsSync(`public/assets/${f}`), `${f} is missing`); assert.ok(!place.has(f)); }
+});
+
+test('a night in the abbey begins with less than 5 MB of art, packed as the page packs it', () => {
+  const size = (f: string) => { const b = fs.readFileSync(`public/assets/${f}`); return f.endsWith('.glb') ? zlib.gzipSync(b).length : b.length; };
+  const all = [...filesFor(0), ...filesWith(0), 'icons/marks.webp', 'icons/title.webp'].reduce((n, f) => n + size(f), 0) / 1e6;
+  assert.ok(all < 5, `${all.toFixed(2)} MB`);
+});
+
+test('the small sheet of pictures has every skill and mark of the large one', () => {
+  const read = (f: string) => JSON.parse(fs.readFileSync(`public/assets/icons/${f}.json`, 'utf8')) as Record<string, Record<string, unknown>>, a = read('atlas'), m = read('marks');
+  for (const k of ['skills', 'slots']) assert.deepEqual(Object.keys(m[k]!), Object.keys(a[k]!), 'run tools/art/icons/build_marks.py');
 });

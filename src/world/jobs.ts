@@ -23,11 +23,11 @@ export class JobGround extends Generator {
   override readonly pieceNames: readonly Piece[];
   protected override readonly gatePiece: Piece;
   protected override readonly homeless = true;
-  private readonly job: number; private readonly place: Place;
+  private readonly job: number; private readonly asked: number; private readonly place: Place;
   private readonly marks: PointSpec[] = []; private mid: PointSpec = { x: 0, z: 0, rot: 0, place: 'well' }; private r = 0;
   constructor(seed: number, job: number) {
     super(seed * 7 + job, OF[job]!);
-    this.job = job; this.area = JOB_AREA[job]!; this.place = PLACE[job]!;
+    this.job = job; this.asked = seed; this.area = JOB_AREA[job]!; this.place = PLACE[job]!;
     this.pieceNames = this.area === AreaId.Field ? FIELD_ALL : this.area === AreaId.Weir ? ALL_PIECES : PIECES;
     this.gatePiece = this.area === AreaId.Field ? 'field_gate' : this.area === AreaId.Weir ? 'sluice_gate' : 'gate';
   }
@@ -40,6 +40,8 @@ export class JobGround extends Generator {
     const d = this.finish(), dx = d.boss.x - was.x, dz = d.boss.z - was.z;
     for (const m of this.marks) { m.x += dx; m.z += dz; }
     d.job = { id: this.job, x: d.boss.x, z: d.boss.z, r: this.r, marks: this.marks };
+    // The seed that was asked for goes into the save, so that this ground comes again.
+    d.seed = this.asked;
     return d;
   }
 

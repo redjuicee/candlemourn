@@ -265,8 +265,22 @@
 .knack.at { outline: .2rem solid var(--bone); outline-offset: .1rem; z-index: 1; }
 .knack .wicks { display: flex; gap: .2rem; } .wickstep { width: 1.25rem; height: 2.35rem; overflow: visible; } .wickstep .lit { opacity: 0; } .wickstep .wax { fill: #5a5040; } .wickstep.on .lit { opacity: 1; } .wickstep.on .wax { fill: #ecd9ae; } .wickstep.on { filter: drop-shadow(0 0 .5rem rgba(255,140,50,.8)); }
 .pages .pg-craft .go { justify-content: space-between; } .pg-craft .go .lk-btn .lk-price { margin-left: .6rem; } .pg-craft .go .sure { color: #ffd9a0; } .pages .pg-craft .keys { color: var(--faint); font-size: var(--t-xs); text-align: center; }
-.pages .toyears { position: absolute; right: calc(29rem + 3.2rem); top: calc(var(--pad) + 1.4rem); z-index: 3; }
+.pages .toyears { flex: none; }
 @media (max-height: 800px) { .knack .then { display: none; } .knack.at .then { display: block; } .knack.at .now { display: none; } .knack { min-height: 7rem; } .knack.some.all.at .now { display: block; } }
 /* The rail over her keepsakes says what they are, so the title need not. */
 .pages .pg-keepsakes .whose h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .pages .pg-keepsakes .top { margin-bottom: min(1rem, 1vh); } .pages .pg-keepsakes .aside { font-size: 2.2rem; color: var(--bone); }
 @media (max-height: 800px) { .pages .lk-tab { padding: .3rem 1.6rem .4rem; } .pages .lk-tabs { margin-bottom: .6rem; } .pages .pg-keepsakes, .pages .pg-craft { --pad: 2.6vh; } .pages .pg-keepsakes .keys, .pages .pg-craft .keys { display: none; } .pages .pg-craft .spend { margin: .2rem 0; } .pages .pg-craft .go { margin-top: .5rem; min-height: 3.6rem; } }
+/* Another way of doing it: five pairs, one of each pair lit. */
+.pages .pg-ways { right: min(2.4rem, 2vh); top: min(2.6rem, 2.4vh); width: 124rem; max-width: 98vw; } .pages.house .pg-ways { inset: 0; margin: auto; height: fit-content; }
+.pairs { display: grid; gap: min(1.2rem, 1.1vh); margin-top: min(1rem, 1vh); }
+.pair { display: grid; grid-template-columns: 9.6rem 1fr 1fr; gap: 1.6rem; align-items: center; } .pair > .lk-key { justify-self: center; text-align: center; font-size: var(--t-xs); max-width: 9.6rem; }
+.oneway.nav { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.6rem; align-items: center; min-height: min(13rem, 13vh); padding: min(.8rem, .7vh) 1.6rem min(.8rem, .7vh) 1.2rem; border: 0; text-align: left; font: inherit; color: var(--dim); background: linear-gradient(90deg, rgba(0,0,0,.42), rgba(0,0,0,.24)); box-shadow: inset .3rem 0 0 #3b332a; cursor: default; }
+.oneway .lancet { position: relative; width: min(8.6rem, 9vh); height: min(10.4rem, 11vh); clip-path: var(--lancet); background: radial-gradient(85% 60% at 50% 72%, #4b3420, #1c1510 48%, #0b0908 82%); }
+.oneway .pic, .oneway .wpic { position: absolute; left: 50%; top: 56%; width: min(7.4rem, 7.8vh); height: min(7.4rem, 7.8vh); transform: translate(-50%, -50%); }
+.oneway .words { display: grid; gap: .2rem; } .oneway b { font-size: 2.2rem; line-height: 1.15; color: #c9bfa8; } .oneway .line { font-size: var(--t-s); line-height: 1.26; } .oneway .state { min-height: 1.3em; font-size: var(--t-xs); font-style: italic; color: var(--moon); }
+.oneway.on { color: #e2d3b2; background: linear-gradient(90deg, rgba(110,62,22,.42), rgba(0,0,0,.24)); box-shadow: inset .3rem 0 0 #e09a44, 0 0 0 .1rem rgba(224,154,68,.45); } .oneway.on b { color: var(--bone); } .oneway.on .state { color: #ffc371; }
+.oneway.w1.on { box-shadow: inset .3rem 0 0 var(--own, #e09a44), 0 0 0 .1rem var(--own, #e09a44); }
+.oneway.notyet .lancet { filter: grayscale(1) brightness(.5); } .oneway.can { cursor: pointer; } .oneway.can:hover { background-color: rgba(120,78,34,.4); } .oneway.can b::after { content: "+"; margin-left: .7rem; color: var(--ember); }
+.oneway.at { outline: .2rem solid var(--bone); outline-offset: .1rem; z-index: 1; }
+.pages .pg-ways .keys { color: var(--faint); font-size: var(--t-xs); text-align: center; }
+@media (max-height: 800px) { .pages .pg-ways { --pad: 2.6vh; } .pages .pg-ways .keys { display: none; } .oneway.nav { min-height: 9.6rem; } }

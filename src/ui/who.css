@@ -16,7 +16,7 @@
 .goes .one b { max-width: 100%; margin-top: .9rem; font-size: min(2.4rem, 3.4vh); line-height: 1.15; font-weight: 700; color: var(--tallow); }
 .goes .one em { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-s); line-height: 1.3; }
 .goes .nth { font-size: var(--t-xs); font-style: normal; color: var(--gold); font-variant-numeric: lining-nums; }
-.goes .nth.never { color: var(--faint); }
+.goes .nth.never { color: var(--faint); } .goes .nth.first { color: var(--ember); }
 .goes .one.now .nth::before { content: ""; display: inline-block; width: .8rem; height: .8rem; margin-right: .6rem; border-radius: 50%; background: radial-gradient(#fff0c4, #ff9a3c 60%, #b4561a); box-shadow: 0 0 .8rem #ff9a3c; }
 
 /* A niche: a pointed arch of iron, a dark room behind it, and a little light on the floor. */

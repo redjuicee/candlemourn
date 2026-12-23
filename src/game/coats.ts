@@ -53,7 +53,7 @@ export function changedSave(g: Game, cls: number): Save {
 export const SECOND_COAT = 10;
 /** Kept among the register's numbers, 1 for whoever wears the second: an older save has none, and nobody misses it. */
 const WORN: readonly string[] = CLASS_KEYS.map((k) => `coat.${k}`);
-export const candlesOut = (g: Game) => { let n = 0; for (const c of g.home.candles) n += c; return n; };
+export const candlesOut = (g: Game) => { const { candles } = g.home; let n = 0; for (let i = 0; i < candles.length; i++) n += candles[i]!; return n; };
 export const wearsSecond = (g: Game, cls: number) => g.home.register.counts[WORN[cls]!] === 1;
 /** Changes between the two coats of `cls`. False while there is only one. */
 export function otherCoat(g: Game, cls: number): boolean {
