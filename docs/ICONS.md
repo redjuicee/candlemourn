@@ -8,6 +8,8 @@ Original pictures for the interface, all made by script: the keepsakes, the skil
 | `atlas.json` | where each one is, by the ids in `src/game/text.ts` |
 | `title.webp` | the word Candlemourn, 1800 pixels wide, on a transparent ground |
 
+`ways.webp` (built by `tools/art/icons/build_ways.py` out of the atlas, in a second, with numpy and pillow only) holds the second way of each skill, docs/CLASSES.md: the same picture in the other colour of its class with a small sign in the corner, 5 across from the right button to R, 6 down by `ClassId`. `wayPicture` in `src/ui/atlas.ts` puts them on the page. Run it again whenever a skill's picture changes.
+
 ## Using the atlas
 
 ```json
