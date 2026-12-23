@@ -240,5 +240,5 @@
 .askedslip p { margin: .1rem 0 0; }
 
 /* Three places to stand on, side by side: each keeps to its own width. */
-.sign.oneof > div { width: 13rem; padding: .4rem .3rem .5rem; white-space: normal; text-align: center; background: radial-gradient(closest-side, rgba(8, 6, 5, .8), rgba(8, 6, 5, .45) 70%, transparent); }
+.sign.oneof > div { width: 13rem; padding: .4rem .3rem .5rem; white-space: normal; text-wrap: balance; text-align: center; background: linear-gradient(90deg, transparent, rgba(8, 6, 5, .78) 14% 86%, transparent); }
 .sign.oneof b { font-size: 1.8rem; line-height: 1.05; }

@@ -7,6 +7,7 @@ Somebody looked at the game as if for the first time: what they found, what is m
 **Found and mended**
 
 - *What each circle does went away just when one had to choose.* The names over the three places of the cards and the well were taken down whenever anything was being said over the picture, and in both something is said after every card and every question. They stay now; only the sign over the thing itself waits, and only where it would stand in those words (`Aside.frame` in `ui/nights/happenings.ts`).
+- *Nothing said that one has to stand on a circle.* The first hand and the first question say so now, and the names over the circles have a darker ground.
 - *The Round had no happening of its own*, though every other place has one (`OWN`). It has `hat` now: a snowman with nothing on his head and a goose in his hat (docs/NIGHTS.md, 9).
 - *The three stones never had a question in the Round*: `RIDDLES` had none for the fifth place, so on those nights there was one thing fewer to find. Four questions, each with its answer on a wall there. A test asks both lists for every place.
 - *Trodden snow had steps along its edges.* The rules know squares of 0.4 m, and the picture drew them. Each cell now takes a little from those round it on the way to the graphics card, and crumbs of noise break up the edge (`engine/snow.ts`). It costs nothing on the card.

@@ -137,14 +137,14 @@ export const CAKE = {
   /** After so many steps. */ danced: { 4: 'They had a fiddler. He was paid beforehand.', 9: 'It was to have been a Saturday.', 14: 'That is the whole dance. She had wanted the whole dance.' } as Readonly<Record<number, string>>,
 } as const;
 export const CARDS = {
-  score: 'You have ~, she has ', under: ['The first hand.', 'The second hand.', 'The last hand.'], buttons: 'You found nothing yet tonight. They play for buttons.',
+  score: 'You have ~, she has ', under: ['The first hand. Stand on one of the three.', 'The second hand.', 'The last hand.'], buttons: 'You found nothing yet tonight. They play for buttons.',
   choices: [['Another card', 'One to five.'], ['That will do', 'And see what she has.'], ['Let her have it', 'She has not won since the harvest.']],
   card: 'It is ~.', over: 'That makes ~. Too many.', won: 'Yours. She turns hers over to make sure.', lost: 'Hers. She is very nice about it.', same: 'The same. Everybody gets theirs back.',
   let: 'She counts it twice, and puts it in her apron.', thanks: 'She knows what you did. Here, you have this.',
 } as const;
 export const WELL = {
   drops: 'How many stones did I drop just now?', lamps: 'How many lamps have you lit tonight?', off: 'About how many have you seen off?', here: 'What do they call this part of it?', left: 'Which of these were you left tonight?', keeps: 'And who is it that keeps the candle?',
-  about: 'About ~', fewer: 'Fewer than ten', unsure: ['I don\'t know', 'It costs nothing to say so.'], pot: '~ pennies so far. A wrong one is the lot.', first: 'A right one pays. A wrong one is the lot.',
+  about: 'About ~', fewer: 'Fewer than ten', unsure: ['I don\'t know', 'It costs nothing to say so.'], pot: '~ pennies so far. A wrong one is the lot.', first: 'Stand on your answer. A wrong one is the lot.',
   right: ['That is right.', 'So it is.', 'Right again. You have been listening.'], wrong: 'No, ~. It has let go of the pennies.', honest: 'No. Nor did I. That is why I ask.',
 } as const;
 export const LIKENESS = {
