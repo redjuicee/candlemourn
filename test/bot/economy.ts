@@ -49,9 +49,9 @@ import { pct } from './summary.ts';
  * What --set can change: the game's own numbers, and what she does with the house.
  * home: 0 never, 1 once after each lamp, 2 also whenever she is under 85% health or out of Chrism and a lit lamp is within 30 m.
  * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things. gifts: whether she takes a kindness at each lamp. knacks: whether she spends her years in the trade.
- * weir: every which night, from the second on, is at the Weir (0: none). round: 1 goes round all three in turn, the Weir on the second night. field: from which night on (0 is the first) every one is at the Long Field. board: whether she takes one of the three notices, at random, which also says where; 2: she takes it at the board in the house, when she is there. happens: 1, she does the happenings she comes across; 2, she begins them and walks off. deeds: share of the pennies that deeds pay. heavy: how many pennyweights she puts on the scale, as soon as there are so many to be had, from night heavyFrom on.
+ * weir: every which night, from the second on, is at the Weir (0: none). round: 1 goes round all three in turn, the Weir on the second night. field: from which night on (0 is the first) every one is at the Long Field. board: whether she takes one of the three notices, at random, which also says where; 2: she takes it at the board in the house, when she is there. happens: 1, she does the happenings she comes across; 2, she begins them and walks off. deeds: share of the pennies that deeds pay. heavy: how many pennyweights she puts on the scale, as soon as there are so many to be had, from night heavyFrom on. climbs: 1, she puts one more on after a night in which she went out once at most, and takes one off after one with four or more. gives: after going out so often in one night she has had enough of it (0: never).
  */
-const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, board: 0, deeds: 1, happens: 0, heavy: 0, heavyFrom: 2 };
+const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, board: 0, deeds: 1, happens: 0, heavy: 0, heavyFrom: 2, climbs: 0, gives: 10 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
 const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, AGAIN, HESTER: HESTER_STATS, HESTER_MOVES, HARVEY: HARVEY_STATS, HARVEY_MOVES, ...fieldData, DEEDS: Object.fromEntries(DEEDS.map((d) => [d.id, d])), TRAITS_DO, CONDITIONS_DO, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
@@ -167,6 +167,7 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
     end = rec.step(STEP);
     // In a sitting going out costs a stub, and with the last one it is over.
     if (g.run.over) end = rec.end('out of stubs', '');
+    if (!end && PLAY.gives > 0 && rec.r.deaths.length >= PLAY.gives) end = rec.end('gave up', '');
     if (process.env.TRACE && end && end !== 'finished') console.log(who, seed, n + 1, end, 'at', Transform.x[g.player]!.toFixed(1), Transform.z[g.player]!.toFixed(1), g.level.place, 'lamps', g.level.lampsLit, 'doing', bot.doing, JSON.stringify(bot.goal), 'fetch', !!bot.fetch);
   }
   const q = rec.r;
@@ -184,7 +185,8 @@ export function campaign(who: string, seed: number, nights: number, cls = 0, sit
     const { r, g } = playNight(who, seed, n, save, likes);
     out.push(r);
     if (r.ending !== 'finished' && n >= nights) break;
-    g.home.heavy = n + 2 < PLAY.heavyFrom ? 0 : Math.min(PLAY.heavy, openWeights(g.home.register.counts, g.home.candles));
+    const could = openWeights(g.home.register.counts, g.home.candles);
+    g.home.heavy = n + 2 < PLAY.heavyFrom ? 0 : Math.min(PLAY.climbs ? (r.ending === 'gave up' || r.deaths > 3 ? Math.max(0, r.heavy - 1) : r.deaths > 1 ? r.heavy : r.heavy + 1) : PLAY.heavy, could);
     // Through the text and back, as the page does it.
     const kept = readSave(JSON.stringify(toSave(g)))!;
     const three = kept.board, dice = new Rng(seed * 101 + n);

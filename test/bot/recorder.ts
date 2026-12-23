@@ -10,7 +10,7 @@ import { onScreen, viewOf } from './eyes.ts';
 /** What the skills of a class are called, by place on the bar. */
 const skillNames = (cls: number) => { const all = Object.entries(SkillId); return kitFor(cls).bar.map((id) => all.find((q) => q[1] === id)![0]); };
 const zeros = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
-export type Ending = 'finished' | 'no way forward' | 'no progress' | 'too long' | 'crashed' | 'out of stubs';
+export type Ending = 'finished' | 'no way forward' | 'no progress' | 'too long' | 'crashed' | 'out of stubs' | 'gave up';
 
 export interface RunResult {
   seed: number; profile: string; ending: Ending; why: string;
