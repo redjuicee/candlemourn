@@ -7,14 +7,14 @@ const none: AttackSpec = { damage: 0, windup: 1, contact: 1, recover: 0, reach: 
 export const MONITOR_SPEC: EnemySpec = {
   name: 'Monitor', hp: 240, armor: 0.2, radius: 0.7, mass: 8, xp: 40, poise: 85, stagger: 0.8,
   walk: 1.15, run: 2.6, walkClip: 1.2, runClip: 2.6, turn: 2.4, notice: 1, behind: 0.5,
-  attack: { damage: 28, windup: 0.95, contact: 0.8, recover: 0.95, reach: 3, spread: 1.2, push: 8, rest0: 1.4, rest1: 2.2 },
+  attack: { damage: 34, windup: 0.95, contact: 0.8, recover: 0.95, reach: 3, spread: 1.2, push: 8, rest0: 1.4, rest1: 2.2 },
   attack2: { ...none, windup: 0.9, contact: 0.8, recover: 0.7, rest0: 7, rest1: 10 },
 };
 /** Always three of them, coats to the floor, a slate before the face. attack is a hand on her back; attack2 is what an Inkwell throws. */
 export const SLATE_SPEC: EnemySpec = {
   name: 'Slate', hp: 42, armor: 0, radius: 0.34, mass: 0.8, xp: 4, poise: 12, stagger: 0.5,
-  walk: 1.2, run: 3.7, walkClip: 1.2, runClip: 3.4, turn: 9, notice: 0, behind: 1,
-  attack: { damage: 11, windup: 0.55, contact: 0.45, recover: 0.5, reach: 1.75, spread: 0.75, push: 0, rest0: 1, rest1: 1.8 },
+  walk: 1.2, run: 4.2, walkClip: 1.2, runClip: 3.4, turn: 9, notice: 0, behind: 1,
+  attack: { damage: 14, windup: 0.55, contact: 0.45, recover: 0.5, reach: 1.75, spread: 0.75, push: 0, rest0: 0.8, rest1: 1.5 },
   attack2: { damage: 12, windup: 0.75, contact: 0.45, recover: 0.6, reach: 1.4, spread: 0, push: 0, rest0: 2.6, rest1: 4 },
 };
 /** Farthing, wet and brown, with one ear. He has never bitten anybody and does not begin now: he has no attack. */
@@ -66,7 +66,7 @@ export const INKWELL = {
   /** Two of them never throw closer together than this. */
   gap: 0.8,
   /** The blot: seconds it stays, what it does a second, how wide it is, and the share of her speed that she has in it. */
-  stays: 6, dps: 4, radius: 1.35, slow: 0.62,
+  stays: 6, dps: 6, radius: 1.35, slow: 0.62,
 } as const;
 
 /** The bell rope of a hall (systems/ropes.ts). */
