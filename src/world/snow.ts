@@ -17,7 +17,7 @@ const DOORS = ['cot_door_a', 'cot_door_b', 'cot_door_c', 'cot_door_d', 'cot_door
 /** How far from the middle of the last floor its wall goes round, with six gates in it; and up to where the floor is walked on. */
 const ROUND = 12.75, WITHIN = 12.52;
 
-const MASONRY: Masonry = {
+export const MASONRY: Masonry = {
   floor(style, _i, _j, _nx, _nz, _lx, _x0, _x1, rng) {
     if (style === 'snow') return rng.chance(0.4) ? 'snowbed_b' : 'snowbed_a';
     if (style === 'smith') return rng.chance(0.3) ? 'yard_b' : 'yard_a';

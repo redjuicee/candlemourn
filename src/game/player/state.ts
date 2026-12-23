@@ -7,10 +7,12 @@ import { Find, FIND_COUNT, worth, SET_FOUR, SET_IDS, SETS, type FindId } from '.
 import { KINDNESS, Kind } from '../data/nights.ts';
 import { KNACK, Knack } from '../data/trade.ts';
 import { CHRISM, FLAME, OPENS_AT, PLAYER } from '../data/skills.ts';
+import { road, roadHand, roadSooner } from '../jobs/road.ts';
 import { byRings } from '../jobs/tally.ts';
 import { herFlame, herHand, herSkills } from '../foes.ts';
 import { heldSpeed } from '../held.ts';
 import type { Game } from '../game.ts';
+import { ROAD } from '../data/longway.ts';
 import { GIVES, Mend } from '../data/house.ts';
 import { haggle, pairOf, wornOf, worthOf } from '../keepsakes.ts';
 import { stands } from '../mending.ts';
@@ -158,11 +160,12 @@ export function refreshStats(g: Game) {
   haggle.off = T.face.prices * know[Knack.face]!;
   ps.stepChargesMax = kit.step.charges + K.headstart.charges * has[Kind.headstart]!; ps.stepCharges = Math.min(ps.stepCharges, ps.stepChargesMax);
   ps.chrismMax = CHRISM.charges + K.flask.more * has[Kind.flask]! + T.ear.swallows * know[Knack.ear]! + (garden > 0 ? H.garden.chrism : 0);
+  if (road.on) ps.chrismMax = ROAD.drinks;
 
   ps.flameMax = Math.round((FLAME.max + of('flameMax') + K.oil.flame * has[Kind.oil]! + T.flask.flame * know[Knack.flask]! + (stands(g, Mend.table) > 1 ? H.table.flame : 0)) * herFlame(g));
   ps.flame = Math.min(ps.flame, ps.flameMax);
   wearWays(g);
-  const sooner = 1 - of('cooldown') / 100, late = Math.pow(1 - K.evening.sooner, has[Kind.evening]!), c = ps.cooldownMax, ready = 1 - T.own.sooner * know[Knack.sooner]!;
+  const sooner = (1 - of('cooldown') / 100) * roadSooner(), late = Math.pow(1 - K.evening.sooner, has[Kind.evening]!), c = ps.cooldownMax, ready = 1 - T.own.sooner * know[Knack.sooner]!;
   for (let at = 0; at < BAR_COUNT; at++) {
     const id = kit.bar[at]!, n = (way[at] ? kit.ways?.[at] : null) ?? kit.numbers[at]!;
     // The right button and the Chrism are as quick as their clips; nothing worn changes that.
@@ -177,5 +180,5 @@ export function refreshStats(g: Game) {
   Health.hp[e] = clamp(max > was ? Health.hp[e]! * (max / Math.max(1, was)) : Health.hp[e]!, Math.min(1, Health.hp[e]!), max);
   Health.armor[e] = of('armour') / 100;
   Fighter.level[e] = ps.level;
-  Fighter.power[e] = (1 + PLAYER.powerPerLevel * (ps.level - 1)) * (1 + of('damage') / 100) * (1 + T.sleeves.damage * know[Knack.sleeves]!) * herHand(g) * byRings(g);
+  Fighter.power[e] = (1 + PLAYER.powerPerLevel * (ps.level - 1)) * (1 + of('damage') / 100) * (1 + T.sleeves.damage * know[Knack.sleeves]!) * herHand(g) * byRings(g) * roadHand();
 }

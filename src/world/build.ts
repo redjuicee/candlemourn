@@ -59,9 +59,8 @@ export interface Rect { x0: number; z0: number; x1: number; z1: number }
 interface Foot extends Rect { keepClear: boolean }
 
 const DEG = Math.PI / 180;
-/** Side of the drawing sheet in cells, and where its middle is. */
+/** Side of the usual drawing sheet in cells, and where its middle is. */
 export const SHEET = 208, MID = SHEET / 2;
-const N = SHEET;
 const LOW = 1, FULL = 2;
 
 /** Warm, wax and cold light at strength 1, which is a wall torch. */
@@ -69,15 +68,15 @@ const COLOR = { flame: [1, 0.56, 0.22], wax: [1, 0.42, 0.13], night: [0.4, 0.56,
 
 export class Builder {
   readonly rng: Rng;
-  readonly tile = new Uint8Array(N * N);
-  readonly roomOf = new Uint8Array(N * N);
-  readonly ground = new Float32Array(N * N);
+  readonly tile: Uint8Array;
+  readonly roomOf: Uint8Array;
+  readonly ground: Float32Array;
   /** Cells that already have a slab on them, or must stay without one. */
-  private readonly paved = new Uint8Array(N * N);
+  private readonly paved: Uint8Array;
   /** Per floor cell, whether its wall towards -z / -x was already put there by a scene. */
-  private readonly takenN = new Uint8Array(N * N);
-  private readonly takenW = new Uint8Array(N * N);
-  readonly seeThrough = new Uint8Array(N * N);
+  private readonly takenN: Uint8Array;
+  private readonly takenW: Uint8Array;
+  readonly seeThrough: Uint8Array;
   readonly rooms: RoomInfo[] = [];
   readonly styles: WallStyle[] = [];
   readonly piece: number[] = []; readonly px: number[] = []; readonly py: number[] = []; readonly pz: number[] = [];
@@ -88,17 +87,24 @@ export class Builder {
   readonly feet: Foot[] = [];
   /** Corners that need no pier, because an arch stands there. */
   private readonly jambs = new Set<number>();
-  readonly low = new Uint8Array(N * N);
+  readonly low: Uint8Array;
 
   readonly masonry: Masonry;
   /** Water and nets, per cell, as in DungeonData. */
-  readonly wet = new Uint8Array(N * N); readonly veil = new Uint8Array(N * N);
+  readonly wet: Uint8Array; readonly veil: Uint8Array;
   anyWater = false; anyVeil = false;
   /** Corn, per cell, as in DungeonData. */
-  readonly corn = new Uint8Array(N * N);
+  readonly corn: Uint8Array;
   anyCorn = false;
 
-  constructor(rng: Rng, masonry: Masonry = ABBEY) { this.rng = rng; this.masonry = masonry; }
+  /** Side of the drawing sheet in cells, and where its middle is. Only the long road wants a bigger one. */
+  readonly sheet: number; readonly mid: number;
+
+  constructor(rng: Rng, masonry: Masonry = ABBEY, sheet = SHEET) {
+    this.rng = rng; this.masonry = masonry; this.sheet = sheet; this.mid = sheet / 2;
+    const n = sheet * sheet;
+    this.tile = new Uint8Array(n); this.roomOf = new Uint8Array(n); this.ground = new Float32Array(n); this.paved = new Uint8Array(n); this.takenN = new Uint8Array(n); this.takenW = new Uint8Array(n); this.seeThrough = new Uint8Array(n); this.low = new Uint8Array(n); this.wet = new Uint8Array(n); this.veil = new Uint8Array(n); this.corn = new Uint8Array(n);
+  }
 
   room(f: Frame, place: Place, x0: number, z0: number, x1: number, z1: number, style: WallStyle): number {
     const r = rect(f, x0, z0, x1, z1), id = this.rooms.length;
@@ -138,7 +144,7 @@ export class Builder {
   }
   private drop(i: number) { for (const a of [this.piece, this.px, this.py, this.pz, this.prot, this.pscale, this.plit]) a.splice(i, 1); }
 
-  at(x: number, z: number) { return (Math.floor(z) + MID) * N + Math.floor(x) + MID; }
+  at(x: number, z: number) { return (Math.floor(z) + this.mid) * this.sheet + Math.floor(x) + this.mid; }
   isFloor(x: number, z: number) { return this.tile[this.at(x, z)] === Tile.Floor || this.tile[this.at(x, z)] === Tile.Gate; }
 
   /** World coordinates. */
@@ -251,7 +257,7 @@ export class Builder {
 
   /** Walls, piers and light blocking round everything painted. */
   walls() {
-    const { rng, tile } = this, floor = (x: number, z: number) => this.isFloor(x, z);
+    const { rng, tile, sheet: N, mid: MID } = this, floor = (x: number, z: number) => this.isFloor(x, z);
     const hN = new Uint8Array(N * N), hS = new Uint8Array(N * N), hW = new Uint8Array(N * N), hE = new Uint8Array(N * N);
     /** A full wall would stand in front of a floor behind it. */
     const hides = (px: number, pz: number) => { for (let t = 1.1; t < 2.7; t += 0.5) if (floor(px - 0.35 - t * 0.7071, pz - 0.35 - t * 0.7071)) return true; return false; };

@@ -2,6 +2,8 @@ import { Ev, HitFlag } from '../../core/events.ts';
 import { Corpse, Elite, Fighter, Health, Transform } from '../components.ts';
 import { damage } from '../damage.ts';
 import { Mind } from './mind.ts';
+import { strikeWalkers } from '../jobs/longway.ts';
+import { road } from '../jobs/road.ts';
 import { allies, blow, findAllies, resetAllies, strikeAllies } from './allies.ts';
 import { TRAITS_DO } from '../data/enemies.ts';
 import { Trait } from '../data/nights.ts';
@@ -144,6 +146,7 @@ export function stepStrikes(g: Game, addZone: AddZone) {
       blow[0] = x[i]!; blow[1] = z[i]!; blow[2] = dx[i]!; blow[3] = dz[i]!; blow[4] = r[i]!; blow[5] = extra[i]!; blow[6] = dmg[i]!; blow[7] = push[i]!;
       strikeAllies(g, by, shape[i]!, inShape);
     }
+    if (road.on) strikeWalkers(g, shape[i]!, x[i]!, z[i]!, dx[i]!, dz[i]!, r[i]!, extra[i]!, inShape);
     if (p < 0 || g.ps.dead) continue;
     const px = Transform.x[p]!, pz = Transform.z[p]!;
     if (!inShape(shape[i]!, x[i]!, z[i]!, dx[i]!, dz[i]!, r[i]!, extra[i]!, px, pz)) continue;

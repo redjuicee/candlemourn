@@ -24,7 +24,7 @@ const WINDOWS = HOUSES.flatMap(([x, z, w, h, turn, n]) => Array.from({ length: n
   return [x + u * Math.cos(r) + v * Math.sin(r), 0.25 + h * 0.55, z - u * Math.sin(r) + v * Math.cos(r), r] as const;
 }));
 
-const MASONRY: Masonry = {
+export const MASONRY: Masonry = {
   floor(style, _i, _j, _nx, _nz, _lx, _x0, _x1, rng) {
     if (style === 'court') return rng.chance(0.22) ? 'sett_b' : 'sett_a';
     if (style === 'stage') return rng.chance(0.3) ? 'stage_b' : 'stage_a';
