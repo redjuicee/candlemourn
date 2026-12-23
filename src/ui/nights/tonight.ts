@@ -52,7 +52,7 @@ export class Tonight {
   /** Rare: another night, or something was given. */
   private agreed(g: Game) {
     const n = (this.notice = g.run.notice), all = n ? conditionsOf(n) : [];
-    this.said.replaceChildren(...all.flatMap((c) => [svg(CONDITION_MARK[c]), h('span', '', CONDITIONS[c].name)])); this.said.classList.toggle('two', all.length > 1); this.said.hidden = all.length === 0; this.clock.set(''); this.second = -1; this.late.set(false);
+    this.said.replaceChildren(...(all.length > 1 ? all.map((c) => h('span', 'one', svg(CONDITION_MARK[c]), CONDITIONS[c].name)) : all.flatMap((c) => [svg(CONDITION_MARK[c]), h('span', '', CONDITIONS[c].name)]))); this.said.classList.toggle('two', all.length > 1); this.said.hidden = all.length === 0; this.clock.set(''); this.second = -1; this.late.set(false);
   }
   /** Once in a night: what lies on the scale, while something does. */
   private weighed(n: number) { this.weight = n; this.heavy.hidden = n === 0; this.heavy.replaceChildren(...(n > 0 ? [svg(WEIGHT_MARK), h('span', '', HEAVY_UI.names[n]!)] : [])); } // alloc-ok: once in a night

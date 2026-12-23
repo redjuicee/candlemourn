@@ -22,7 +22,7 @@ export const ADVICE: readonly string[] = [
 
 /** `#` is a number, `~` a name. */
 export const ALMANACK = {
-  title: 'Tonight, everywhere', under: 'The same night for everybody who has the leaf.', lent: 'You go in lent things. Yours wait at home.', gives: 'You begin with', pays: 'Pays by the penny, once a day',
+  title: 'Tonight, everywhere', under: 'The same night for everybody who has the leaf.', lent: 'You go in lent things. Yours wait at home.', gives: 'You begin with ~, in lent things.', pays: 'Pays by the penny, once a day',
   counted: 'Counted: #', forNothing: 'You have had today\'s. Again, for nothing.', take: 'Take the leaf', promise: 'For the next night, whatever the date is by then. Your own things wait at home.', carries: 'Everything on you is lent. What you find comes home with you.',
   /** On the last page. The rows in the order of Tally. */
   ledger: 'The almanack', rows: ['Seen off', 'Well remembered', 'Seen to, off the way', 'Home in good time', 'Not going out'], sum: 'In all', best: 'Your best this week', already: 'What counted', nothing: 'This one was for nothing. The first one counts.', dates: 'Leaves so far',

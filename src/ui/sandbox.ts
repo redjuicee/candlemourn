@@ -118,7 +118,7 @@ if (q.has('notice')) run.notice = { area: 0, condition: CONDITION_IDS.indexOf(q.
 home.board = q.has('noboard') ? [] : [{ area: n('area', 0), condition: n('c0', 6), pay: 4, slot: 2, pennies: 0 }, { area: n('a1', 0), condition: n('c1', 5), pay: 3, slot: -1, pennies: 0 }, { area: n('a2', 0), condition: n('c2', 0), pay: 0, slot: -1, pennies: 260 }].map((b, i) => ({ ...b, pay: n(`p${i}`, b.pay) }));
 void PAY_IDS;
 // leaf=2026-12-23: a night with that leaf of the almanack, or, at the board, one that counted already (had=540). past=20: so many of the last days have a score.
-if (state.startsWith('board')) home.nightsDone = n('done', 3);
+if (state.startsWith('board')) { home.nightsDone = n('done', 3); home.picked = n('picked', -1); }
 if (q.has('past')) { const r4 = new Rng(4); let many = 0; for (let i = 0; i < 60 && many < n('past', 20); i++) if (r4.next() < 0.7) { const row = [0, 0, 0, 0, 0]; for (let k = r4.next() < 0.3 ? 2 : 1; k > 0; k--) row[Math.floor(r4.next() * 5)] = 380 + Math.floor(r4.next() * 460); home.almanack[daysOn(q.get('day') ?? today(), -i)] = row; many++; } home.register.counts['almanack'] = many; home.register.counts['almanack.best'] = Math.max(...Object.values(home.almanack).flat()); }
 if (q.has('had')) home.almanack[today()] = Array.from({ length: 5 }, (_, c) => (c === cls ? n('had', 540) : 0));
 if (/^\d/.test(q.get('leaf') ?? '')) {
