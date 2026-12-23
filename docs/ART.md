@@ -61,6 +61,8 @@ To judge them in motion: `node bench/film.mjs OUT --hero ringer` films everythin
 
 Each of the six has one strong colour under lantern light, which bleaches: keep it dark and saturated (nothing over 0.2 in its second channel for moss and straw), and the white of the Bidder and the guests cold, because the wax is warm.
 
+Each has a second coat once ten candles are out (`SWAPS` in `src/engine/dresses.ts`, picked on the page where one goes in): the cloth's vertex colours are changed once, folds and dirt stay, and drawing costs nothing. When a hero's cloth gets another colour in `heroes.py`, change it there too, and run `portraits.py --second`.
+
 ### The Weir's people
 
 `tools/art/weirfolk.py` (models `lib/weir_people.py`, moves `lib/weir_clips.py`, fists on poles `lib/weir_rig.py`), by the recipe of the abbey's dead: people under wax that has run, one small warm flame on the head, and everything else wet. Only the nights in their own place load them (`modelsFor` in `src/game/ids.ts`). Told apart from above by shape: a great round back with two long pale hands; a green head beside a basket; a long pole over a cape as wide as it is high; a white disc with a flame in the middle.
