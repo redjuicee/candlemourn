@@ -17,6 +17,7 @@ import { WAY_FACTS } from '../../src/ui/kits/index.ts';
 import { DIG, LYCH, STONE } from '../../src/game/data/sexton.ts';
 import { OLD_ROAD, PUSHES, SENT, WAIST } from '../../src/game/data/ways_sexton.ts';
 import { inEarth } from '../../src/game/player/kits/sexton_ways.ts';
+import { Kind } from '../../src/game/data/nights.ts';
 import { arena, post, tap } from './arena.ts';
 
 const near = (a: number, b: number, e = 0.03) => assert.ok(Math.abs(a - b) <= e * Math.max(1, Math.abs(b)), `${a} is not ${b}`);
@@ -113,6 +114,11 @@ test('Keep My Place: a candle, and as many changes of place as it lasts; only th
   for (let i = 0; i < 600 && MW.placeKept(g) >= 0; i++) run(STEP); run(STEP * 2); assert.equal(MW.placeKept(g), -1); assert.ok(g.ps.cooldown[id]! > 0.2 && g.ps.cooldown[id]! < D.PLACE.cooldown); assert.equal(g.ps.cost[id], D.PLACE.cost);
 });
 
+test('Keep My Place with a row to plant: the others burn beside it and stay there', () => {
+  const r = room(0, Bar.E), { g, p, run } = r, burning = () => count(g, (e) => g.world.has(e, Zone) && Zone.skill[e] === SkillId.VigilWay);
+  g.run.gifts[Kind.rowOfCandles] = 1; tap(g, Button.E, 25, 20); run(1); assert.equal(burning(), 3);
+  Transform.x[p] = Transform.px[p] = 28; run(0.1); tap(g, Button.E, 30, 20); run(0.4); assert.equal(burning(), 3); assert.ok(Transform.x[p]! < 23); run(D.PLACE.life); assert.equal(burning(), 0);
+});
 test('Small Mornings: one under each, nobody pays for more than two of the others, and all the Flame is gone', () => {
   const r = room(0, Bar.R), { g, run } = r, one = post(g, 28, 20), pair = [post(g, 20, 26), post(g, 20.9, 26), post(g, 20, 26.9), post(g, 20.9, 26.9)];
   tap(g, Button.R, 25, 20); run(2.2); const own = 100 * D.MORNINGS.damagePerFlame; near(lost(one), own); assert.ok(g.ps.flame < 12);
