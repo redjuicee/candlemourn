@@ -40,7 +40,7 @@ import { nextArea } from './game/areas.ts';
 import { leafOn } from './game/almanack.ts';
 import { today } from './engine/today.ts';
 import { LEAF } from './game/data/almanack.ts';
-import { arenaSystems, jobSystems, systems } from './game/systems.ts';
+import { arenaSystems, jobFight, jobSystems, systems } from './game/systems.ts';
 import { JOB_AREA, JOB_KEYS } from './game/data/jobs.ts';
 import { crown } from './game/systems/elites.ts';
 import { HEAVY } from './game/data/nights.ts';
@@ -78,7 +78,7 @@ async function boot() {
   // A small job is in the save too; ?job=toll goes straight there, and &round=3 to a heavier one.
   const work = JOB_KEYS.indexOf((url.get('job') || '-') as 'toll'), job = work > 0 ? { id: work, round: clamp(Number(url.get('round')) || 1, 1, 3), seed: 0 } : kept?.job ?? null, area = job ? JOB_AREA[job.id]! : place >= 0 ? place : kept?.run.area ?? 0;
   // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall.
-  const hall = benching && area > 0 && !url.has('scene');
+  const hall = benching && (area > 0 || job !== null) && !url.has('scene');
   const lights = new LightGrid();
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
   const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), job ? job.seed || Number(url.get('seed') ?? 0) || Math.floor(Math.random() * 1e6) + 1 : seed, area, job?.id);
@@ -115,7 +115,7 @@ async function boot() {
   // Pictures and tests can ask for a later night: ?still&night=3.
   const withJob = <T extends object | null>(s: T): T => (s && job ? { ...s, job } : s);
   const late = quick ? Number(url.get('night')) || 1 : 1;
-  const g = newGame(dungeon, nav, seed, withJob(quick ? readSave(`{"v":2,"cls":${asClass},"night":${late},"nightsDone":${late - 1}}`) : kept ?? (asClass > 0 || job ? newSave(asClass) : null))), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5), ...(url.has('odd') ? [oddNight(url.get('odd') === 'few')] : [])]) : job ? jobSystems : systems);
+  const g = newGame(dungeon, nav, seed, withJob(quick ? readSave(`{"v":2,"cls":${asClass},"night":${late},"nightsDone":${late - 1}}`) : kept ?? (asClass > 0 || job ? newSave(asClass) : null))), sim = new Simulation(g, arena ? (hall && job ? jobFight : arenaSystems)([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5), ...(url.has('odd') ? [oddNight(url.get('odd') === 'few')] : [])]) : job ? jobSystems : systems);
 
   g.run.area = area;
   // And with something on the scale: &heavy=5.

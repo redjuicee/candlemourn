@@ -130,12 +130,12 @@ const LANES = [0, 17, -14, 8, -20];
 const LABELS = 12;
 const RARITY = ['plain', 'kept', 'cherished', 'beloved'] as const;
 class Label {
-  readonly el: HTMLElement; readonly spot: Mover; private readonly name: Txt; private readonly better: Flag; private readonly theirs: Flag; private readonly on: Flag; readonly lit: Flag;
+  readonly el: HTMLElement; readonly spot: Mover; private readonly name: Txt; private readonly better: Flag; private readonly theirs: Flag; private readonly on: Flag; readonly lit: Flag; /** Something is hitting somebody right behind it. */ readonly thin: Flag;
   entity = -1; item: Item | null = null; width = 0; lift = 0; shown = 0; private rarity = -1; private slot = -1; private whose = 0; private readonly mark = slotMark();
   constructor(root: HTMLElement) {
     const name = h('span');
     this.el = h('div', 'label', h('div', 'tab', this.mark, name, svg(ICON.up))); root.append(this.el);
-    this.spot = new Mover(this.el); this.name = new Txt(name); this.better = new Flag(this.el, 'better'); this.theirs = new Flag(this.el, 'theirs'); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'lit');
+    this.spot = new Mover(this.el); this.name = new Txt(name); this.better = new Flag(this.el, 'better'); this.theirs = new Flag(this.el, 'theirs'); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'lit'); this.thin = new Flag(this.el, 'thin');
   }
   show(entity: number, item: Item | null, text: string, rarity: number, better: boolean, width: number) {
     this.entity = entity; this.item = item; this.width = width;
@@ -206,11 +206,14 @@ class LootLabels {
     if (!on) for (const l of this.labels) l.item = null;
   }
 
-  /** Keeps clear of the skills, the hint (when there is one), the name of whoever is under the pointer, and the other labels. */
-  frame(g: Game, p: Projector, dt: number, who: Hover, hint: boolean) {
+  /** Keeps clear of her while somebody is being hit, of the skills, the hint (when there is one), the name of whoever is under the pointer, and the other labels. */
+  frame(g: Game, p: Projector, dt: number, who: Hover, hint: boolean, busy: boolean) {
     if ((this.timer -= dt) <= 0) { this.timer = 0.12; this.choose(g); }
     const hover = g.input.hover ? g.world.deref(g.input.hover) : -1, step = 29 * screen.unit;
     let lowX = 0, lowY = -1;
+    // The box she stands in, warnings at her feet and all: nothing is written across that in a fight.
+    p.at(Transform.x[g.player] ?? 0, 0.8, Transform.z[g.player] ?? 0);
+    const hx = p.x, top = p.y - screen.h * 0.115, foot = p.y + screen.h * 0.1, half = screen.h * 0.085, p0 = p.y;
     for (let i = 0; i < this.count; i++) {
       const l = this.labels[i]!, e = l.entity;
       if (e < 0 || !g.world.isAlive(e)) { l.hide(); continue; }
@@ -219,6 +222,7 @@ class LootLabels {
       const x = p.x, w = l.width * screen.unit * 0.5, off = Math.abs(x - screen.w / 2) - w, floor = screen.h - screen.hud - (hint ? 58 : 8) * screen.unit - step;
       if (y > floor && off < screen.hu * 46) y = floor;
       if (who.shown && Math.abs(who.x - x) < w + who.half && y + step > who.top && y < who.bottom) y = who.top - step;
+      if (busy && Math.abs(hx - x) < w + half && y + step > top && y < foot) y = top - step;
       // Stack upwards out of the way of every label already placed, and look at them all again after each move.
       for (let guard = 0, j = 0; j < i && guard < 300; j++, guard++) {
         const o = this.labels[j]!;
@@ -227,7 +231,7 @@ class LootLabels {
           if (who.shown && Math.abs(who.x - x) < w + who.half && y + step > who.top && y < who.bottom) y = who.top - step;
         }
       }
-      l.spot.to(x, y); l.lit.set(e === hover);
+      l.spot.to(x, y); l.lit.set(e === hover); l.thin.set(busy && e !== hover && Math.abs(hx - x) < screen.h * 0.42 && Math.abs(y - p0) < screen.h * 0.3);
       if (y > lowY) { lowY = y; lowX = x; }
     }
     if (this.extra > 0) this.moreSpot.to(lowX, lowY + step);
@@ -395,7 +399,7 @@ export class WorldLayer {
   frame(v: View, g: Game, dt: number) {
     const p = this.projector;
     p.read(v);
-    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title); this.aside.frame(g, p, this.title || this.covered); this.visitor.frame(g, p, dt, this.title || this.covered); this.rope.frame(g, p, this.covered); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
+    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint, this.busy); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title); this.aside.frame(g, p, this.title || this.covered); this.visitor.frame(g, p, dt, this.title || this.covered); this.rope.frame(g, p, this.covered); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
   }
   clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); this.visitor.clear(); this.rope.clear(); }
   rehearse(on: boolean) { this.loot.rehearse(on); }

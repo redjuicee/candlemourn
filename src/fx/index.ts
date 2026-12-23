@@ -182,6 +182,8 @@ export class Fx implements Presenter {
 
   /** Leaves a mark that ages from 0 to 1 over `life` seconds. */
   stamp(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, life: number, delay = 0) {
+    // The more of them stand round her, the less the rings of everybody's blows may shine: the warnings, which are drawn over all of it, stay as they are.
+    if (kind === D.Shock) gain *= 1 - 0.4 * this.press;
     const i = this.sNext; this.sNext = (this.sNext + 1) % STAMPS;
     this.sKind[i] = kind; this.sX[i] = x; this.sY[i] = y; this.sZ[i] = z; this.sR[i] = r; this.sDx[i] = dx; this.sDz[i] = dz; this.sLen[i] = len;
     this.sColor[i] = color; this.sGain[i] = gain; this.sCover[i] = cover; this.sAge[i] = -delay; this.sLife[i] = life; this.sSeed[i] = rnd();
@@ -920,7 +922,7 @@ export class Fx implements Presenter {
     return d2 > 2 ? 1 : 1 - 0.75 * l[2]! * (1 - smooth(0.25, 2, d2));
   }
   /** How hard the hero is pressed, 0..1, from how many stand close by. */
-  private press = 0; private close = 0;
+  press = 0; private close = 0;
 
   private air(v: View) {
     if (!fxOptions.air) return;

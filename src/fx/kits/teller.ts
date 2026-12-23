@@ -260,6 +260,6 @@ function theQueen(fx: Fx, g: Game) {
   fx.decals.push(D.Glow, x, 0, z, QUEEN.radius, 0, 1, 0, GOLD, 0.03 + 0.05 * t, 0, 0, 0.4);
   // The edge of it on the floor: a gold ring that beats inwards.
   const beat = (g.time - queen.from) * 1.6 % 1;
-  fx.decals.push(D.Vigil, x, 0, z, QUEEN.radius * (1 - 0.25 * beat), 0, 1, 0, GOLD, 0.55, 0.05, up * (1 - beat * 0.7), 0.2);
+  fx.decals.push(D.Vigil, x, 0, z, QUEEN.radius * (1 - 0.25 * beat), 0, 1, 0, GOLD, 0.55 - 0.3 * fx.press, 0.05, up * (1 - beat * 0.7), 0.2);
   fx.lights.hold(3950, x, y + 0.6, z, GOLD, 0.8 + 1.1 * t, QUEEN.radius * 1.3, LightFlag.NoShadow);
 }

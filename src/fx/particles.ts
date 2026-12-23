@@ -1,5 +1,5 @@
 import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, Vector3, Vector4, type DataTexture } from 'three/webgpu';
-import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, fract, max, min, mix, saturate, select, sin, sqrt, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, fract, max, min, mix, saturate, select, sign, sin, sqrt, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
 import { ramp } from './ramp.ts';
 import type { LightGrid } from '../engine/lights.ts';
 import { Instances } from './buffer.ts';
@@ -32,6 +32,8 @@ export interface Spec {
   kind: P; color: Rgb; life: number; size: number; end: number;
   cover?: number; gravity?: number; drag?: number; stretch?: number; spin?: number; wobble?: number;
   homing?: number;
+  /** Dust and smoke that only fills the air: when there is a good deal of it already, less comes on top (`thick`). */
+  filler?: boolean;
   /** Metres over which it fades into the surface behind it. */
   soft?: number;
   /** Share of life and size that varies, 0..1. */
@@ -41,11 +43,13 @@ export interface Spec {
 }
 function flatten(s: Spec) {
   const c = s.color;
-  return (s.flat = new Float32Array([s.life, s.size, s.end, s.vary ?? 0.3, s.spin ?? 0, c[0], c[1], c[2], s.cover ?? 0, s.kind, s.gravity ?? 0, s.drag ?? 0, s.homing ?? 0, s.stretch ?? 0, s.wobble ?? 0, s.soft ?? 0.35])); // alloc-ok: once for each recipe
+  return (s.flat = new Float32Array([s.life, s.size, s.end, s.vary ?? 0.3, s.spin ?? 0, c[0], c[1], c[2], s.cover ?? 0, s.kind, s.gravity ?? 0, s.drag ?? 0, s.homing ?? 0, s.stretch ?? 0, s.wobble ?? 0, s.soft ?? 0.35, s.filler ? s.end * s.end * s.life : 0])); // alloc-ok: once for each recipe
 }
 
 const SMOKE_CAP = 768, FRAME_CAP = 640, HOT_CAP = 2816;
 const HOT0 = SMOKE_CAP + FRAME_CAP, TOTAL = HOT0 + HOT_CAP;
+/** Square metres of filler (radius squared, over a second) that are thick enough. A picture is some 300 square metres of floor. */
+const THICK = 160;
 const NAMES = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5'] as const, F = NAMES.length * 4;
 
 /** Presentation-only noise. Never used by the simulation. */
@@ -74,8 +78,10 @@ export class Particles {
 
   constructor(lights: LightGrid, noise: DataTexture, puffs: DataTexture) {
     const quad = new BufferGeometry();
-    quad.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
-    quad.setIndex([0, 1, 2, 0, 2, 3]);
+    // Eight corners: whatever is round is drawn without the empty ones of its square, a sixth of its pixels. For the rest they fold back into four.
+    const k = Math.SQRT2 - 1;
+    quad.setAttribute('position', new BufferAttribute(new Float32Array([-k, -1, 0, k, -1, 0, 1, -k, 0, 1, k, 0, k, 1, 0, -k, 1, 0, -1, k, 0, -1, -k, 0]), 3));
+    quad.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7]);
     this.inst = new Instances(quad, TOTAL, NAMES);
     this.mesh = new Mesh(this.inst.geometry, this.material(lights, noise, puffs));
     this.mesh.name = 'fx particles'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.matrixAutoUpdate = false;
@@ -85,6 +91,8 @@ export class Particles {
   readonly o = new Float32Array(8); private readonly r = new Float32Array(5);
   /** Until when there is smoke, and until when there are sparks. */
   private readonly ends = new Float64Array(2);
+  /** How much filler hangs in the air, as the squares of its radii: rises with each that comes, halves in seven tenths of a second. */
+  private readonly thick = new Float64Array(1);
 
   /**
    * Lets one particle go. `delay` seconds from now. This and the other doors of the effects only put their
@@ -103,6 +111,8 @@ export class Particles {
     let n = seed[0]!;
     for (let i = 0; i < 5; i++) { n ^= n << 13; n ^= n >>> 17; n ^= n << 5; r[i] = (n >>> 0) / 4294967296; }
     seed[0] = n;
+    // Past THICK the eye sees no more of it, but the card would draw every one: from there on so many are left out that it stays about that thick.
+    if (p[16]! > 0) { const thick = this.thick[0]!; if (thick > THICK && ((r[4]! * 977) % 1) * thick > THICK) return; this.thick[0] = thick + p[16]! * q[6]! * q[6]!; }
     const life = p[0]! * (1 + (r[0]! * 2 - 1) * p[3]!), scale = q[6]! * (1 + (r[1]! * 2 - 1) * p[3]!), birth = this.now.value + q[7]!;
     const d = this.inst.data, o = (smoke ? this.smokeHead : HOT0 + this.hotHead) * F;
     d[o] = q[0]!; d[o + 1] = q[1]!; d[o + 2] = q[2]!; d[o + 3] = birth;
@@ -156,7 +166,7 @@ export class Particles {
     d[o + 20] = 0; d[o + 21] = q[9]!; d[o + 22] = 0; d[o + 23] = q[10]!;
   }
 
-  begin(dt: number) { this.now.value += dt; this.frameBefore = this.frameCount; this.frameCount = 0; }
+  begin(dt: number) { this.now.value += dt; this.thick[0] = this.thick[0]! * Math.exp(-dt); this.frameBefore = this.frameCount; this.frameCount = 0; }
 
   end(warm: boolean) {
     const { inst } = this, t = this.now.value;
@@ -196,7 +206,7 @@ export class Particles {
 
     m.vertexNode = Fn(() => {
       const a0: N = attribute('p0', 'vec4'), a1: N = attribute('p1', 'vec4'), a2: N = attribute('p2', 'vec4'), a3: N = attribute('p3', 'vec4'), a4: N = attribute('p4', 'vec4'), a5: N = attribute('p5', 'vec4');
-      const corner: N = attribute('position', 'vec3');
+      const kind0: N = a4.x, corner: N = select(kind0.lessThan(P.Smoke + 0.5), attribute('position', 'vec3'), sign(attribute('position', 'vec3')) as N).toVar();
       const clip: N = vec4(0, 0, 2, 1).toVar();
       const standing: N = a1.w.lessThanEqual(0).toVar();
       const age: N = select(standing, now, now.sub(a0.w)).toVar();
@@ -244,7 +254,6 @@ export class Particles {
           const r: N = a2.z.add(a2.w.mul(age)), c: N = sin(r.add(1.5708)), s: N = sin(r);
           view.xy.addAssign(vec2(corner.x.mul(c).sub(corner.y.mul(s)), corner.x.mul(s).add(corner.y.mul(c))).mul(size));
         });
-        clip.assign(cameraProjectionMatrix.mul(vec4(view, 1)));
 
         const col: N = a3.xyz.toVar();
         If(kind.equal(P.Smoke).or(kind.equal(P.Drop)), () => { const lit: N = lights.irradianceAt(pos, 4).toVar(); col.mulAssign(lit.div(max(max(lit.x, max(lit.y, lit.z)), 1.6)).mul(0.9).add(vec3(0.05, 0.065, 0.09))); });
@@ -258,6 +267,8 @@ export class Particles {
         const clear: N = ramp(0.2, 1.05, sqrt(max(dot(beside, beside), 1e-6)).sub(min(size.mul(0.55), 0.8))).oneMinus().mul(hero.w).mul(0.82).oneMinus();
         const thin: N = select(standing.or(a4.w.greaterThan(0.5).and(a4.w.lessThan(1.5))), float(1), clear);
         vCol.assign(vec4(col, a3.w).mul(thin));
+        // The last of a puff is its largest and nobody sees it: it is not drawn at all.
+        If(kind.equal(P.Smoke).not().or(a3.w.mul(thin).mul(fade).greaterThan(0.012)), () => { clip.assign(cameraProjectionMatrix.mul(vec4(view, 1))); });
         vInfo.assign(vec4(kind, t, fade, sd));
         vDepth.assign(vec2(view.z.negate(), max(a5.w, 0.02)));
       });

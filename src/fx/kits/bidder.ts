@@ -113,7 +113,9 @@ function rings(fx: Fx, g: Game, alpha: number) {
     if (e < 0 || g.world.has(e, Corpse)) continue;
     const x = lerped(Transform.x, Transform.px, e, alpha), y = lerped(Transform.y, Transform.py, e, alpha), z = lerped(Transform.z, Transform.pz, e, alpha);
     const share = Math.max(0, Math.min(1, Health.hp[e]! / Math.max(1, Health.max[e]!))), hurt = Math.max(0, 1 - (g.time - Health.hurtAt[e]!) * 4), there = 1 - Model.dissolve[e]!;
-    fx.decals.push(D.Life, x, y, z, 0.62, Math.SQRT1_2, Math.SQRT1_2, 0, isVillage(e) ? FAINT : COLD, (0.62 + hurt * 0.8 + (ranks ? 0.35 : 0)) * there, 0.35 * there, share, 0, share);
+    // In a crowd only those who are hurt keep theirs bright, so that the one ring in the middle is hers.
+    const quiet = 1 - 0.65 * fx.press * (share > 0.5 ? 1 : 0.4);
+    fx.decals.push(D.Life, x, y, z, 0.62, Math.SQRT1_2, Math.SQRT1_2, 0, isVillage(e) ? FAINT : COLD, (0.62 * quiet + hurt * 0.8 * quiet + (ranks ? 0.35 : 0)) * there, 0.35 * there * quiet, share, 0, share);
     if (ranks && rnd() < fx.dt * 3) fx.parts.spawn(frost, x + spread(0.3), y + 0.3 + rnd(), z + spread(0.3), 0, 0.5, 0);
   }
   const p = g.player;
