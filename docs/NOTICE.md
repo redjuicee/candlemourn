@@ -75,5 +75,15 @@ Loaded only when it is played; one night's files stay under 14 MB. `?notice` goe
 - **Order of forgetting**: one after the Row of Names, one in the middle of the Belfry and one after it, one after the Ninth Stair, the last at the door of the Keeping. It opens only then, and shuts behind her.
 - **The beats**: the first after 14 seconds, then every 12 and a little sooner each time, slower by up to two fifths the fuller her lantern is. Held out are one thing of the page or a gift, and a skill; two skills once there is nothing else. The left button is among the last two, the draught stays. All sixteen things last about three minutes.
 - **What comes of it**: `notice.*` in the register; `NOTICE_GIFTS` (data/askedgifts.ts), one coat stronger for every 32 seconds of the best telling, five at the most, and never a second one; `DEEDS_NOTICE`.
-- **Shut**: `NOTICE_OPEN` in data/notice.ts is the one switch, for the paper on the door and the three deeds. `?notice` goes there meanwhile.
+- **The switch**: `NOTICE_OPEN` in data/notice.ts, for the paper on the door and the three deeds. `?notice` goes there either way.
 - **Weighed** with `node test/bot/notice.ts` (12 evenings each, all six classes): the feast takes 62 seconds, four and a half minutes to the Keeping; careless players hold on for 78 seconds, average ones 114, good ones 151.
+
+## Made whole
+
+- **That it can be read** is said three ways, only while nobody has read it: the paper itself on the inside of the door with a small light (`fx/nights/happenings.ts`), a line a few seconds after it hangs there or she has come in (`NoticeSign`), and its sign once she is near. Afterwards only the paper stays.
+- **What stays different** once it has been told: each of the five says something else at the long table, for good (`SINCE` in words/notice.ts). They cannot remember it, and it has not quite gone.
+- **A file of its own**: `fx/nights/noticeart.ts` (22 KB) is asked for only when that night is on its way (`fetchJob` in fx/jobs.ts, awaited in main.ts before anything is warmed).
+- **With a controller** the cross answers when two are held out: left the left one, right the right one, at one press.
+- **Counted** at high (`node bench/noticecount.mjs`): never above 94 draws and 0.5M triangles, with all six and the dead in the feast; nothing is made late from the porch to the road.
+- **Hands**: `test/home/notice_hands.test.ts` presses everything at once as all six, first and second ways, with things on that turn a skill. What has gone is not done by any road.
+- **There and back** in the real page with its own save: `node bench/noticewhole.mjs <dir> [--nopics]`.

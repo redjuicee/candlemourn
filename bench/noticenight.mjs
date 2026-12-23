@@ -1,11 +1,11 @@
 // The Night of the Notice from the porch to the morning in the real game, with pictures on the way. Build first.
-//   node bench/noticenight.mjs <outdir> [views by commas: porch,feast,asks,gift,offer,beat,late,dark,road,over] [--dist dist] [--class ringer] [--w 1280 --h 720]
+//   node bench/noticenight.mjs <outdir> [views by commas: porch,feast,asks,gift,offer,beat,late,dark,steps,road,over] [--dist dist] [--class ringer] [--w 1280 --h 720]
 import { launch, open, serve } from './browser.mjs';
 import fs from 'node:fs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = a[0], only = (a[1] && !a[1].startsWith('--') ? a[1] : '').split(',').filter(Boolean);
 fs.mkdirSync(out, { recursive: true });
 /** By name: when it is that far (n: the state of that night), and how many seconds later the picture is taken. */
-const VIEWS = [['porch', 'n.five.is[2] === 1', 0.8], ['feast', 'n.room === 1 && n.stage === 3 && n.since > 9', 0], ['asks', 'n.stage === 4 && n.asks >= 0', 1.4], ['gift', 'n.gone === 1', 1], ['offer', 'n.stage === 5 && n.offer[0] >= 0', 1], ['beat', 'n.beats === 1', 0.9], ['late', 'n.beats >= 9 && n.offer[0] >= 0', 0.6], ['dark', 'n.stage === 7', 1.5], ['road', 'n.stage === 7 && n.since > 9', 0], ['over', 'n.stage === 8', 6]];
+const VIEWS = [['porch', 'n.five.is[2] === 1', 0.8], ['feast', 'n.room === 1 && n.stage === 3 && n.since > 9', 0], ['asks', 'n.stage === 4 && n.asks >= 0', 1.4], ['gift', 'n.gone === 1', 1], ['offer', 'n.stage === 5 && n.offer[0] >= 0', 1], ['beat', 'n.beats === 1', 0.9], ['late', 'n.beats >= 9 && n.offer[0] >= 0', 0.6], ['dark', 'n.stage === 7', 1.5], ['steps', 'n.stage === 7 && n.since > 3.4', 0], ['road', 'n.stage === 7 && n.since > 9', 0], ['over', 'n.stage === 8', 6]];
 const site = await serve(opt('dist', 'dist')), browser = await launch(false);
 try {
   const t0 = Date.now(), { page, log } = await open(browser, `${site.url}?still&ui&notice&tier=${opt('tier', 'medium')}&seed=3&class=${opt('class', 'mourner')}`, +opt('w', 1280), +opt('h', 720)); const last = only.length ? Math.max(...only.map((o) => VIEWS.findIndex((v) => v[0] === o))) : VIEWS.length - 1;
