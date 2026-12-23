@@ -5,7 +5,8 @@ import { ASKED } from '../../src/game/data/asked.ts';
 import { OUT, placeOf } from '../../src/game/askedafter.ts';
 import { tonightsOne as ONE } from '../../src/game/systems/asked.ts';
 import { damage } from '../../src/game/damage.ts';
-import { Health, Transform as T } from '../../src/game/components.ts';
+import { Brain, Health, Transform as T } from '../../src/game/components.ts';
+import { S } from '../../src/game/enemies/mind.ts';
 import { wake } from '../../src/game/enemies/index.ts';
 import { AskedTunes, HUM, TUNES } from '../../src/audio/kits/askedtunes.ts';
 import { NightSounds } from '../../src/audio/kits/nights.ts';
@@ -32,7 +33,7 @@ test('heard from near and not from far, every so often, not once they have seen 
     const hear = () => { (m.ctx as { currentTime: number }).currentTime = g.time; tunes.frame(m, g); };
     hear(); assert.equal(heard.length, 0, 'far off');
     // Somewhere on the way there, with a wall or two in between: she is heard before she is seen.
-    h.go(ONE.x, ONE.z); h.run(0.05); const e = g.world.deref(ONE.e); assert.ok(e >= 0);
+    h.go(ONE.x, ONE.z); h.run(0.3); const e = g.world.deref(ONE.e); Brain.state[e] = S.Idle; /* not yet: she walked in on top of them */ assert.ok(e >= 0);
     T.x[h.p] = T.px[h.p] = T.x[e]! + 15; hear(); assert.equal(heard.length, TUNES[who]!.near.length, `who ${who}`); assert.ok(heard.every((n, i) => !i || n.at > heard[i - 1]!.at)); hear(); assert.equal(heard.length, TUNES[who]!.near.length, 'not all the time');
     (m.ctx as { currentTime: number }).currentTime = g.time + HUM.every + 1; tunes.frame(m, g); assert.equal(heard.length, 2 * TUNES[who]!.near.length);
     wake(g, e, 0); h.go(T.x[e]!, T.z[e]! + 2); h.run(0.3); (m.ctx as { currentTime: number }).currentTime += 30; tunes.frame(m, g); assert.equal(heard.length, 2 * TUNES[who]!.near.length, 'she has been seen');
