@@ -45,6 +45,15 @@
 .goes .whose { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1.6rem; }
 .goes .name { font-size: var(--t-l); line-height: 1.2; color: var(--bone); }
 .goes .tally { display: flex; gap: 1.4rem; font-size: var(--t-xs); color: var(--gold); font-variant-numeric: lining-nums; }
+/* The second coat: two halves of cloth and its name. */
+.goes .coat2 { display: inline-flex; align-items: center; gap: .8rem; margin-left: auto; padding: .3rem 1.2rem .3rem .4rem; border: .1rem solid rgba(200, 160, 100, .28); border-radius: 2rem; background: rgba(0, 0, 0, .3); color: var(--dim); font: inherit; font-size: var(--t-xs); line-height: 1.2; cursor: pointer; font-variant-numeric: lining-nums; }
+.goes .coat2 .cloth { width: 2rem; height: 2rem; border-radius: 50%; background: linear-gradient(115deg, var(--own) 50%, var(--other) 50%); box-shadow: inset 0 0 .5rem rgba(0, 0, 0, .7), 0 0 0 .1rem rgba(230, 200, 150, .35); transition: transform var(--calm); }
+.goes .coat2.on .cloth { transform: rotate(180deg); }
+.goes .coat2:hover, .goes .coat2:focus-visible, .goes .coat2.on { color: var(--bone); border-color: rgba(230, 190, 120, .6); outline: none; }
+.goes .coat2:disabled { color: var(--faint); border-color: transparent; background: none; cursor: default; }
+.goes .coat2:disabled .cloth { filter: saturate(.25) brightness(.7); }
+.goes .coat2[data-who=mourner] { --own: #7a1b1d; --other: #2b437e; } .goes .coat2[data-who=ringer] { --own: #2b6f6a; --other: #7f4322; } .goes .coat2[data-who=sexton] { --own: #4c6b2a; --other: #4c5a6b; }
+.goes .coat2[data-who=teller] { --own: #35302f; --other: #375030; } .goes .coat2[data-who=bidder] { --own: #22252e; --other: #7e7f83; } .goes .coat2[data-who=eater] { --own: #35353c; --other: #6b2059; }
 .goes .words p { margin-top: .5rem; font-size: var(--t-m); line-height: 1.35; }
 .goes .words .sallow { color: var(--dim); font-style: italic; }
 .goes .skills { display: grid; grid-template-columns: repeat(7, 1fr); gap: .8rem; margin-top: .9rem; }

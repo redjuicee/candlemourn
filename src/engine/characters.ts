@@ -6,11 +6,13 @@ import { MAX_ENTITIES, type Query } from '../core/ecs.ts';
 import { damp, lerp, lerpAngle, saturate as clamp01 } from '../core/math.ts';
 import { Anim, Corpse, Fighter, Folk, Model, Motion, Transform } from '../game/components.ts';
 import { clipLength } from '../game/anim.ts';
+import { wearsSecond } from '../game/coats.ts';
 import { kitFor } from '../game/player/kits/index.ts';
-import { MODEL_FILES, ModelId, Side, modelsFor } from '../game/ids.ts';
+import { CLASS_COUNT, MODEL_FILES, ModelId, Side, modelsFor } from '../game/ids.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
+import { redress } from './dresses.ts';
 import type { Presenter, View } from './view.ts';
 import type { Sky } from './sky.ts';
 import { coarser, rigFromGltf, type BakedClip, type Rig } from './rig.ts';
@@ -107,6 +109,8 @@ export class Characters implements Presenter {
   private readonly ghostFill = uniform(new Color(0.1, 0.004, 0.004)) as N; private readonly ghostRim = uniform(new Color(0.95, 0.22, 0.07)) as N;
   private readonly outlines: Mesh[] = []; private readonly outlineRow = uniform(0, 'int') as N; private readonly outlineOn = uniform(0) as N;
   private pointedAt = 0;
+  /** By ClassId: 1 where the hero's body has its second coat on. */
+  private readonly second = new Uint8Array(CLASS_COUNT);
   /** Warm light of head flames and glowing wax. */
   readonly glowColor = uniform(new Color(1.0, 0.27, 0.035).multiplyScalar(1.5)) as N;
   readonly heroKey = uniform(new Color(0.5, 0.44, 0.42)) as N;
@@ -311,11 +315,21 @@ export class Characters implements Presenter {
     if (row >= 0) this.outlineRow.value = row;
     for (let id = 0; id < this.outlines.length; id++) { const o = this.outlines[id]; if (o) o.visible = row >= 0 && Model.id[e] === id && this.outlineOn.value > 0.02; }
     const hero = g.player >= 0 ? this.rowOf[g.player]! : -1;
+    this.dress(g);
     this.ghost.visible = hero >= 0; if (hero < 0) return;
     this.ghostRow.value = hero;
     const own = OWN[g.ps.cls]!; this.ghostFill.value.setRGB(own[0], own[1], own[2]); this.ghostRim.value.setRGB(own[3], own[4], own[5]);
     // She may have changed coats since: everybody's body is loaded.
     const body = this.rigs[Model.id[g.player]!]!.geometry; if (this.ghost.geometry !== body) this.ghost.geometry = body;
+  }
+
+  /** Puts on the coat that was chosen. Nothing to do on almost every frame. */
+  private dress(g: Game) {
+    const cls = g.ps.cls, want = wearsSecond(g, cls) ? 1 : 0;
+    if (this.second[cls] === want) return;
+    const rig = this.rigs[kitFor(cls).model];
+    if (rig) redress(rig.geometry, cls, want === 1);
+    this.second[cls] = want;
   }
 
   private write(g: Game, e: number, row: number, alpha: number) {
