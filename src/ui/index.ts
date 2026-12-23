@@ -124,7 +124,7 @@ class Interface implements Presenter {
     this.ending = new Ending(root, get, () => this.death.times, this.slip, another, () => this.register.show(this.g)); this.morning = new SittingOver(root, get, this.slip, () => { if (this.g.home.board.length) another(); else this.g.commands.nextNight(); }); this.board = new Board(root);
     this.register = new Register(root, this.slip); this.register.onLeave = () => { this.ending.again(); };
     this.board.onLeave = () => { this.ending.again(); this.morning.again(); };
-    this.corner = new JobCorner(); this.map.el.append(this.corner.el); root.append(this.corner.big); this.jobs = new JobPage(root); this.jobOver = new JobOver(root, get, this.slip); this.wakePick = new WakePick(root); this.longRoad = new LongRoad(root, this.slip); this.corner.el.append(this.longRoad.drawn); this.notice = new NoticeNight(root, this.speech); this.noticePage = new NoticePage(root); this.noticeSign = new NoticeSign(root, () => this.noticePage.show(this.g));
+    this.corner = new JobCorner(); this.map.el.append(this.corner.el); root.append(this.corner.big); this.jobs = new JobPage(root); this.jobOver = new JobOver(root, get, this.slip); this.wakePick = new WakePick(root); this.longRoad = new LongRoad(root, this.slip); this.corner.el.append(this.longRoad.drawn); this.notice = new NoticeNight(root, this.speech); this.noticePage = new NoticePage(root); this.noticeSign = new NoticeSign(root, () => this.noticePage.show(this.g), (l) => { if (this.notices.rank !== Rank.None || this.speech.up) return false; this.notices.say('', l, 'aside'); return true; });
     this.board.onJobs = () => this.jobs.show(this.g); this.jobs.onLeave = () => { if (this.board.open) this.board.again(); };
     this.board.onHouse = () => this.panel.mending(this.g);
     this.register.onJob = (id) => this.jobs.show(this.g, id);
@@ -236,7 +236,7 @@ class Interface implements Presenter {
     shell.reading = this.panel.open && !g.home.inside && !scene && !this.death.open;
     shell.paused = this.menu.open || bookOpen() || this.who.open || this.table.open || ((this.board.open || this.register.open || this.jobs.open || this.noticePage.open) && !scene) || (shell.reading && !this.panel.stirred);
 
-    shell.asks = this.longRoad.asks && !shell.blocked; shell.page = shell.blocked || this.panel.open || this.map.open;
+    shell.asks = (this.longRoad.asks || this.notice.asks) && !shell.blocked; shell.page = shell.blocked || this.panel.open || this.map.open;
 
     if (!scene) {
       const held = this.menu.open || shell.reading; if (held !== this.held) { this.held = held; this.root.classList.toggle('reading', shell.reading); this.notices.hold(this.held); this.speech.hold(this.held); }
@@ -253,7 +253,7 @@ class Interface implements Presenter {
       this.names.frame(g, dt); this.learning.frame(g, this.notices); this.panel.frame(g);
     }
     if (!has(Held.Map) && this.map.open) this.map.toggle(false);
-    if (notice.on || g.home.inside) { const covered = this.menu.open || this.map.open || shell.reading || scene; this.notice.frame(v, g, dt, covered); this.noticeSign.frame(v, g, covered || shell.blocked); } else { this.notice.frame(v, g, dt, true); this.noticeSign.clear(); }
+    if (notice.on || g.home.inside) { const covered = this.menu.open || this.map.open || shell.reading || scene; this.notice.frame(v, g, dt, covered); this.noticeSign.frame(v, g, covered || shell.blocked, dt); } else { this.notice.frame(v, g, dt, true); this.noticeSign.clear(); }
     this.boss.frame(g, dt); this.death.frame(dt); this.naming.frame(dt); this.ending.frame(dt); this.morning.frame(dt); this.jobOver.frame(dt); if (g.run.job) { this.wakePick.frame(g); this.longRoad.frame(v, g, dt, this.menu.open || this.map.open || shell.reading || scene); }
     if (this.chrism >= 0 && g.ps.chrism > this.chrism && roleOf(lv.place) === 'way') this.notices.say('', UI.chrismFound, 'aside');
     this.chrism = g.ps.chrism;

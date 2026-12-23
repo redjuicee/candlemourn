@@ -20,12 +20,13 @@ export const PAPER: { readonly head: string; readonly lines: readonly { readonly
 export const NOTICE_UI = {
   /** On the inside of the door at home. */
   sign: 'A notice', signUnder: 'on the inside of the door',
-  title: 'The notice', ida: ['Somebody left it on the table. I never liked to move it.', 'You can read it, if you like. I know how it goes.'],
+  /** Said when it hangs there and nobody has read it yet, once an evening. */ hangs: 'Something has been pinned to the inside of the door.',
+  title: 'The notice', ida: ['It lay on the table for years. I thought I had better hang it up.', 'You can read it, if you like. I know how it goes.'],
   read: 'Read it to the end', leave: 'Leave it where it is',
   /** What kind of an evening it is, before it. No numbers, and no riddle: nothing is lost by it. */
   what: 'An evening that has been. Nobody can win it. You can only be a long time about it.',
   loses: 'You come with everything you have, and you will have it again in the morning.',
-  /** From the second time on. # is a time. */ longest: 'You held on for #, the longest time.', again: ['It says the same as it did.', 'It has not got any longer.', 'You know how it ends. So did they, afterwards.'],
+  /** From the second time on. # is a time. */ longest: 'You held on for #, the longest time.', again: ['It says the same as it did.', 'It has not got any longer.', 'You know how it ends. You go up all the same.'],
   /** Over the two that are offered. */ offer: 'Let one of them go', other: 'The other one stays with you.',
   /** Said once, when the bar begins to go. */ begins: 'It is going. Hold on to what you can.', begins2: 'Stand in your own light. It goes more slowly there.',
   leaf: 'The notice', under: 'One night, and six who were early for it',
@@ -188,3 +189,15 @@ export const NOTICE_DEEDS: Readonly<Record<string, { readonly name: string; read
 };
 /** What Ida says of it from the second time on. */
 export const IDA_AGAIN: readonly string[] = ['You have it by heart. Go on, then. I will keep this warm.', 'I would sit with you while you read. I know. I will be over here.', 'It is only paper. Wipe your feet when you come back in.'];
+/**
+ * What stays different once it has been told to the end: what each of the five says at the long table from then on, by ClassId, in place of what they always
+ * said (COMPANY_TEXT.ask). They cannot remember it, and it has not quite gone.
+ */
+export const SINCE: readonly string[] = [
+  'I dreamt of a chair last night. My own cushion was on it.',
+  'I woke up with a tune. Six parts. I only ever ring the one.',
+  'I had good earth under my nails this morning. It was still warm.',
+  'The bees say it was all lit up. I said, where? They will not say.',
+  'I looked for you on my list. You were down already, in ink.',
+  'You smell of candles. Did we eat? I think we very nearly did.',
+];

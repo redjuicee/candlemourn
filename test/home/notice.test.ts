@@ -122,7 +122,7 @@ test('a page that is closed in the middle has counted nothing, and one who goes 
   const { g } = start(0), sim = last!; until(sim, Room.Names); const s = toSave(g); assert.equal(s.job, null); assert.equal(s.register.counts[TOLD], undefined); assert.equal(s.run.with, -1);
   const odd = readSave(JSON.stringify({ ...newSave(0), job: { id: JobId.Notice, round: 9, seed: -4 }, register: { counts: { [TOLD]: 'x', [BEST_BY[0]!]: -3 }, deeds: [] } }))!; assert.equal(odd.job!.round, 1); assert.equal(odd.register.counts[TOLD], 0); assert.equal(odd.register.counts[BEST_BY[0]!], 0);
 });
-test('nothing of it is left on an ordinary night, and nobody else gets there yet', () => {
-  start(); const sim = flatSim(systems); sim.init(); assert.equal(notice.on, false); for (let h = 0; h < HELD_COUNT; h++) assert.ok(has(h)); assert.equal(five.any, false); assert.equal(NOTICE_OPEN, false); assert.equal(pinned(sim.g), false); assert.ok(noticeJob.own && noticeJob.plain);
+test('nothing of it is left on an ordinary night, and it hangs on the door once her name has been said', () => {
+  start(); const sim = flatSim(systems); sim.init(); assert.equal(notice.on, false); for (let h = 0; h < HELD_COUNT; h++) assert.ok(has(h)); assert.equal(five.any, false); assert.equal(pinned(sim.g), false); sim.g.home.inside = true; sim.g.home.told = 5; assert.equal(pinned(sim.g), false); sim.g.home.told = 6; assert.equal(pinned(sim.g), NOTICE_OPEN); sim.g.run.job = JobId.Toll; assert.equal(pinned(sim.g), false); assert.ok(noticeJob.own && noticeJob.plain);
 });
 test('all six can be played to the end by somebody who plays as people do', () => { for (let cls = 0; cls < CLASS_COUNT; cls++) { const r = tell(20 + cls, 'average', cls); assert.equal(r.why, ''); assert.ok(r.kept > 25 && r.kept < 260, `${cls}: ${r.kept}`); assert.ok(r.whole < 660); } });
