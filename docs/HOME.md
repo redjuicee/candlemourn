@@ -74,6 +74,36 @@ A weapon and some cherished things belong to one class. They can lie in anybody'
 
 Pennies are picked up by themselves (they fly to her), and are never lost.
 
+## Mended
+
+Pennies and evenings make the house better, and one sees it. Sixteen things, 21 steps, 60,600 pennies for all of it, for all six together. Each is bought from whoever has that corner (the tab *The house* on their pages) or from the board, is made overnight, and stands there **on the evening after**. Nobody must have any of it: what it gives is small, and once.
+
+| Id | Whose | Pennies | What it gives |
+| --- | --- | --- | --- |
+| `kettle` | Ida | 900 | A new kettle: One more kindness to choose from by the first lamp of a night. |
+| `roof` | Ida | 1,500 | The roof mended: 5 more health. |
+| `table` | Ida | 1,200, 4,000 | A longer table: One more stub of candle in a sitting. Chairs at both ends: 5 more Flame. |
+| `dresser` | Ida | 4,500 | A dresser with plates: A night teaches 3% more. |
+| `cat` | Ida | 300 | A cat: Nothing at all. |
+| `sign` | Ida | 600 | The sign over the door: 2% more pennies. |
+| `window` | Bess | 1,000 | Glass in the back window: Your light reaches 3% further. |
+| `lamp` | Bess | 800 | A second lamp for Bess: What Bess has out is one level better. |
+| `rug` | Bess | 800 | A rag rug: You walk 1% quicker. |
+| `bed` | Bess | 2,000, 5,000 | A bed for whoever comes late: Somebody looks in every second evening. A quilt for it: Whoever looks in leaves 40 pennies under the pillow. |
+| `case` | Tobit | 2,500, 6,500 | A glass case: Tobit has one more thing out, and a better one. A tall glass case: Another one, and both of them better still. |
+| `clock` | Tobit | 2,500 | A clock that goes: 60 pennies for a candle put out within ten minutes. |
+| `pictures` | Tobit | 3,000 | Pictures on the wall: Keepers hurt you 1% less for each one that hangs. |
+| `bell` | Tobit | 500 | A bell over the door: Nothing hurts you for longer when you step back out. |
+| `pot` | Maud | 4,000, 12,000 | A bigger pot: A coat of wax costs 5% less. A rack along the wall: A coat of wax costs 10% less. |
+| `garden` | Maud | 2,000, 5,000 | A garden outside: One more drop of chrism. Two skeps for the garden: Chrism mends you a little more. |
+
+- **Numbers** are in `src/game/data/house.ts` (`MENDS`, `GIVES`), words in `words/mended.ts`, the doing in `src/game/mending.ts`: `stands(g, Mend.kettle)` is how many steps of it stand tonight, and whoever it concerns asks that (foes.ts, trade.ts, player/state.ts, systems/kindness.ts and so on). `commands.mend(i, price)` pays, `commands.saveFor(i)` pins one thing to the purse on every page.
+- **Kept** among the register's numbers: `house.<id>` steps paid for, `.on` while the last one is being made, `.new` until somebody has seen it, `house.pin`, `house.garden.from`. No field of its own in the save. `delivered` (called by `nextNight`) turns `.on` into what stands, so that nothing changes while the page is open.
+- **The furniture** is put into the level once, when it has come from the worker and before the nav is made: `furnish` in `src/world/furnish.ts`, from `roomOf(save)`. What stands on the floor is solid. A plan never lays any of it, so all houses out of `gen.ts` stay the same. Until the roof and the window are paid for there are a bucket and boards.
+- **What changes by itself:** one more plate for every sixth deed; a picture for each keeper laid to rest and one of everybody; the garden, in three heights, two nights each; the cat, never in the same place two evenings running. The clock's hands say how long she has been out, from nine o'clock.
+- **Ev.Mended:** b 0 paid for, b 1 seen for the first time: hammering, gold off the thing, its name and what it gives. Whoever has that corner says two lines for each step (topics `mended.<id>` in `game/remarks.ts`).
+- **To look at it:** `?still&night=9&house=all`, `&house=half`, `&house=` (bare), or a list: `&house=cat,table.2`.
+
 ## Dying
 
 `DEATH` in `src/game/data/home.ts` is the one place to change it: `{ loose: 'drop', worn: 'keep', pennies: 0 }`.
