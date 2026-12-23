@@ -26,6 +26,7 @@ import { lockman } from './lockman.ts';
 import { clearMind, ctx, enter, isTallowed, Mind, readWorld, resetCtx, S } from './mind.ts';
 import { facePlayer, faceTravel, gait, halt, heading, lurch, move, turnTo } from './move.ts';
 import { mower } from './mower.ts';
+import { resetSchool, school, stepSchool } from './school.ts';
 import { cancelStrikes, resetStrikes, stepStrikes, type EnemyHooks } from './strikes.ts';
 import { tallowed } from './tallowed.ts';
 import { tollman } from './tollman.ts';
@@ -89,7 +90,7 @@ export function createEnemySystem(hooks: EnemyHooks): System {
     name: 'enemies',
     init(g) {
       brains = g.world.query(Brain); zones = g.world.query(Zone);
-      resetCtx(); resetCrowd(); resetStrikes(g); resetWays(); resetWeir(g); resetField(g);
+      resetCtx(); resetCrowd(); resetStrikes(g); resetWays(); resetWeir(g); resetField(g); resetSchool(g);
     },
     step(g, dt) {
       if (g.time < ctx.time) { resetCtx(); resetCrowd(); resetWays(); }
@@ -98,6 +99,7 @@ export function createEnemySystem(hooks: EnemyHooks): System {
       stepStrikes(g, hooks.addZone);
       stepWeir(g);
       stepField(g, brains);
+      stepSchool(g);
       assignPlaces(g, brains);
       const calm = g.level.state === 'naming' || g.level.state === 'ended';
       for (let i = brains.count - 1; i >= 0; i--) {
@@ -191,7 +193,7 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
   if (st === S.Return) { goHome(g, e, wounded); return; }
 
   // Lost you, or you are finished yourself: back to the chore.
-  if (st !== S.Attack && st !== S.Stuck && st !== S.Hold && st !== S.MakeOff) {
+  if (st !== S.Attack && st !== S.Stuck && st !== S.Hold && st !== S.MakeOff && st !== S.Sit) {
     if (ctx.playerDead ? g.time - Mind.sensed[e]! > 1.5 + Model.seed[e]! * 2 : g.time - Mind.sensed[e]! > PERCEPTION.forget || d > ctx.far) {
       ground(e);
       // Wherever a scarecrow stands is where it has always stood.
@@ -214,6 +216,7 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
   else if (k === ModelId.Lockman) lockman(g, e);
   else if (k === ModelId.Crowman) crowman(g, e);
   else if (k === ModelId.Mower) mower(g, e);
+  else school(g, e);
 }
 
 /** Undoes what a move may have left on the body. */

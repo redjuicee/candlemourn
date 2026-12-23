@@ -8,6 +8,8 @@ export const ModelId = { Mourner: 0, TallowedA: 1, TallowedB: 2, Wickhound: 3, C
   /** The dead of the Long Field, and whose harvest it is. */
   Gleaner: 25, Crowman: 26, Mower: 27, Harvey: 28 } as const;
 export type ModelId = (typeof ModelId)[keyof typeof ModelId];
+/** The dead of the Ferry School (docs/PLACES-4.md), who go on where ModelId ends. They move up into it, and into MODEL_FILES and ONLY_IN, on the day there are models of them; until then nobody spawns them. */
+export const SchoolId = { Monitor: 29, Slate: 30, FerryDog: 31 } as const;
 /** File names under public/assets/char, by ModelId. */
 export const MODEL_FILES = ['mourner', 'tallowed_a', 'tallowed_b', 'wickhound', 'chandler', 'tollman', 'osmer', 'ida', 'bess', 'tobit', 'maud',
   'ringer', 'sexton', 'teller', 'bidder', 'guest', 'horse', 'headstone', 'skep', 'bell_frame', 'grave',
@@ -56,9 +58,11 @@ export const SkillId = {
   Knock: 64, Ask: 65, Lift: 66, CloseRanks: 67, BlackHorse: 68, WholeVillage: 69, ExcuseMe: 70, Guest: 71,
   // Hester Quill (enemies/hester.ts).
   HesterMow: 72, HesterThrust: 73, HesterKey: 74, HesterWave: 75, HesterWheel: 76, HesterRush: 77, HesterHands: 78,
-  // Harvey Tull (enemies/harvey.ts). 80 to 89 are free. HarveyWalk is the row that walks, for somebody he has met before.
+  // Harvey Tull (enemies/harvey.ts). 83 to 89 are free. HarveyWalk is the row that walks, for somebody he has met before.
   HarveyWalk: 79,
   HarveyRow: 90, HarveyCut: 91, HarveyBack: 92, HarveyCorn: 93, HarveyThree: 94, HarveyOver: 95, HarveySwathe: 96,
+  /** The dead of the Ferry School (enemies/school.ts). */
+  MonitorSwing: 80, MonitorBell: 81, SlateHand: 82,
 } as const;
 export type SkillId = (typeof SkillId)[keyof typeof SkillId];
 /** One more than the highest SkillId, for tables. */

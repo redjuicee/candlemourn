@@ -18,6 +18,8 @@ export const S = {
   Hold: 27,
   /** A Gleaner who has seen something lie there, and one who runs with it (enemies/field.ts). */
   Fetch: 28, MakeOff: 29,
+  /** The Ferryman's Dog, beside what he has fetched (enemies/school.ts). */
+  Sit: 30,
 } as const;
 
 /** What only the enemies need to know about an enemy, beside Brain. Same layout as a component. */
