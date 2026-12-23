@@ -116,6 +116,8 @@ export class Characters implements Presenter {
   readonly heroKey = uniform(new Color(0.5, 0.44, 0.42)) as N;
   readonly crowdKey = uniform(new Color(0.16, 0.20, 0.27)) as N;
   readonly heroRim = uniform(new Color(1.15, 0.62, 0.24)) as N;
+  /** Her own two lights in the thick of it: more of them round her, more light on her. */
+  private readonly apart = uniform(1) as N;
   readonly crowdRim = uniform(new Color(0.10, 0.15, 0.25)) as N;
 
   constructor(sky: Sky) { this.sky = sky; this.tex.minFilter = this.tex.magFilter = NearestFilter; this.tex.needsUpdate = true; }
@@ -256,9 +258,9 @@ export class Characters implements Presenter {
     // Two lights only characters see, so they read against any floor: one from beside the camera that
     // shows their own colours, one from behind that draws their outline. No shadow, no texture read.
     const front: N = saturate(dot(nw, vec3(0.74, 0.60, 0.30)).mul(0.75).add(0.25));
-    const key: N = mix(this.crowdKey, this.heroKey, hero).mul(front.mul(front)).mul(color.a);
+    const key: N = mix(this.crowdKey, this.heroKey.mul(this.apart), hero).mul(front.mul(front)).mul(color.a);
     const behind: N = saturate(dot(nw, vec3(-0.62, 0.50, -0.60)).mul(0.6).add(0.4));
-    const edgeLight: N = mix(this.crowdRim, this.heroRim, hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4));
+    const edgeLight: N = mix(this.crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4));
     m.emissiveNode = this.glowColor.mul(surface.z.mul(heat.mul(0.85).add(0.15)).add(inner))
       .add(key.mul(skinColor)).add(edgeLight.mul(back))
       // A blow lights the edge of the body for a moment, as if the wax were struck like a match. Never the whole of it.
@@ -273,7 +275,7 @@ export class Characters implements Presenter {
     const q = this.query, { counts, casters, lists, fallen, gone, rigs } = this;
     this.hush = v.lights.hush;
     counts.fill(0); casters.fill(0); this.rowOf.fill(-1);
-    let total = 0, bodies = 0, down = 0, living = 0;
+    let total = 0, bodies = 0, down = 0, living = 0, near = 0;
     v.lights.carrier = -1;
     // First everyone who is alive, then, in a pass of their own, whoever is still falling: a blow that finishes
     // fifty at once must not push the living out. Those who can throw a shadow into the moonlight stand at the head of each list.
@@ -284,7 +286,7 @@ export class Characters implements Presenter {
       const dx = Transform.x[e]! - v.focusX, dz = Transform.z[e]! - v.focusZ;
       if (dx * dx + dz * dz > CULL * CULL) continue;
       if (lying && Corpse.t[e]! > FALLING) { fallen[down++] = e; continue; }
-      if (!lying) living++;
+      if (!lying) { living++; if (dx * dx + dz * dz < 20) near++; }
       // One place is always kept for the Mourner.
       if (total >= MAX_VISIBLE - 1 && e !== g.player) continue;
       const id = Model.id[e]!, list = lists[id]!;
@@ -297,6 +299,7 @@ export class Characters implements Presenter {
       }
     }
     v.lights.bodyCount = bodies; this.living = living;
+    this.apart.value = damp(this.apart.value, 1 + 0.75 * clamp01((near - 3) / 14), 3, dt);
     let row = 0;
     for (let id = 0; id < rigs.length; id++) {
       const n = counts[id]!, mesh = this.meshes[id];
