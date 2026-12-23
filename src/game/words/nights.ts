@@ -125,6 +125,7 @@ export const CONDITIONS: Readonly<Record<ConditionId, ConditionText>> = {
 /** What some of them are called up the lane, where it has been snowing for eleven years (docs/PLACES-5.md). The same in every number. */
 const IN_SNOW: Partial<Readonly<Record<ConditionId, ConditionText>>> = {
   fog: { name: 'Coming Down', line: 'You cannot see far. Neither can they.', hand: 'Follow the tracks. They were going somewhere.' },
+  dogs: { name: 'Somebody Left the Gate', line: 'Far more geese, and fewer of everybody else.', hand: 'They know the way. That is what worries people.' },
   noMoon: { name: 'Cloud Over', line: 'Your light reaches half as far.', hand: 'He has been round with a match. Not everywhere.' },
   warm: { name: 'The Good Coal', line: 'What burns on the floor burns three times as long.', hand: 'Two sacks. Only one of them was paid for.' },
 };

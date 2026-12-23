@@ -423,7 +423,7 @@ export class Music {
     }
     // Up to the window, which is four steps, and put back, which is a bar of nothing. He tries it with the tune, slowly. He has all of it but the end.
     const part = bar % 4;
-    if (part < 2 && step % 3 === 0) { const k = part * 2 + (step ? 1 : 0); this.note('short', 40 + [0, 3, 5, 7][k]!, t, 0.28 + k * 0.05, 0, 0, 0.5, 1700); this.drum(t, false, 0.4 + k * 0.07); }
+    if (part < 2 && step % 3 === 0) { const k = part * 2 + (step ? 1 : 0); this.note('short', 40 + (k < 2 ? k * 3 : k * 2 + 1), t, 0.28 + k * 0.05, 0, 0, 0.5, 1700); this.drum(t, false, 0.4 + k * 0.07); }
     if (part === 2 && step === 0) this.drum(t, true, 0.62);
     if (step === 0 && part === 0) this.note('low', 40, t, 0.32, 0, 0, 0.6, 900);
     if (step === 0 && bar % 8 === 2) { const l = Math.floor(bar / 8) % 4; this.whistle(t, l, 8, 0.12, 12, 1.3); this.whistle(t, l, 8, 0.2, 0, 1.3, 'solo'); }

@@ -65,13 +65,13 @@ const field = (inked: boolean) => p(FIELD, inked ? 'fill="none"' : '') + (inked 
 
 const LANE = 'M228 126c36 4 66-2 98-10 44-11 70-8 98-46', DEEP = 'M214 132c10-40 44-78 92-88 50-12 104-34 160-22 22 6 24 34 8 52-22 34-66 52-116 58-54 8-106 10-144 0z';
 /** The last lane, and everybody's roof with snow on it. The houses get further apart as it goes up. */
-const lane = (out: boolean) => { const white = '#f3f1e6';
+const lane = (out: boolean) => { const white = '#f3f1e6'; // alloc-ok: when the map of the parish is opened
   return p(LANE, 'fill="none" stroke-width="2" stroke-dasharray="2 5"') + p('M330 128c10-4 34-5 44 0-8 6-36 6-44 0z', 'fill="#c3d0d0"')
-    + each([[242, 110, 15, 11, 19], [276, 100, 15, 11, 20], [312, 92, 16, 11, 21], [284, 132, 14, 10, 18], [352, 84, 15, 11, 19], [384, 114, 14, 10, 18]] as const, ([x, y, w, h, d]) => house(x, y, w, h, d, p(`M${x + w + 5} ${y - 8}h4v5h-4z`, out ? `fill="${INK}"` : 'fill="#e39a3c" stroke-width="1.3"'), white))
-    + house(424, 66, 19, 14, 26, p('M450 58h7v7h-7z', out ? `fill="${INK}"` : 'fill="#ffdf8e" stroke-width="1.6"') + p('M462 38c-5-7 6-10 1-17', 'fill="none" stroke-width="1.5" opacity=".6"') + door(429, 66, 7, 11), white)
-    + p('M404 74v-9M411 72v-9M418 70v-9M402 68l18-4', 'fill="none" stroke-width="1.5"')
+    + each([[242, 110, 15, 11, 19], [276, 100, 15, 11, 20], [312, 92, 16, 11, 21], [284, 132, 14, 10, 18], [352, 84, 15, 11, 19], [384, 114, 14, 10, 18]] as const, ([x, y, w, h, d]) => house(x, y, w, h, d, p(`M${x + w + 5} ${y - 8}h4v5h-4z`, out ? `fill="${INK}"` : 'fill="#e39a3c" stroke-width="1.3"'), white)) // alloc-ok: when the map of the parish is opened
+    + house(424, 66, 19, 14, 26, p('M450 58h7v7h-7z', out ? `fill="${INK}"` : 'fill="#ffdf8e" stroke-width="1.6"') + p('M462 38c-5-7 6-10 1-17', 'fill="none" stroke-width="1.5" opacity=".6"') + door(429, 66, 7, 11), white) // alloc-ok: when the map of the parish is opened
+    + p('M404 74v-9M411 72v-9M418 70v-9M402 68l18-4', 'fill="none" stroke-width="1.5"') // alloc-ok: when the map of the parish is opened
     // Until he is in, it goes on.
-    + (out ? '' : p([[252, 76], [300, 62], [340, 54], [270, 60], [376, 66], [398, 44], [332, 74], [470, 88], [236, 88], [366, 40], [448, 100], [420, 92]].map(([x, y]) => `M${x} ${y}h.1`).join(''), `fill="none" stroke="${white}" stroke-width="4.6" stroke-linecap="round"`)); };
+    + (out ? '' : p([[252, 76], [300, 62], [340, 54], [270, 60], [376, 66], [398, 44], [332, 74], [470, 88], [236, 88], [366, 40], [448, 100], [420, 92]].map(([x, y]) => `M${x} ${y}h.1`).join(''), `fill="none" stroke="${white}" stroke-width="4.6" stroke-linecap="round"`)); }; // alloc-ok: when the map of the parish is opened
 
 // ----------------------------------------------------------------------------------------- those that are only ink
 const lateHouse = () => house(78, 142, 42, 36, 66, p('M160 76v-17h12v23z') + p('M166 52c-6-8 7-11 1-20-3-5 3-9 1-13', 'fill="none" stroke-width="1.6" opacity=".6"') + door(93, 142, 12, 22) + p('M94 101h10v10h-10z', 'fill="#e39a3c"') + p('M132 114h11v12h-11zM156 114h11v12h-11z', 'fill="#e39a3c"'), '#b98a68') + p('M58 142v-40M58 104h-17M52 104v15H40v-15', 'fill="none"');

@@ -159,6 +159,8 @@ i, em { font-style: normal; }
 .ails { left: calc(50% - var(--hu) * 43); bottom: calc(var(--hu) * 20.6); display: flex; gap: calc(var(--hu) * .8); }
 .ails span { position: relative; display: none; padding: .3rem 1.2rem .5rem; font-size: var(--t-xs); line-height: 1.3; color: #ffd0b8; background: rgba(10,8,7,.88); border: .1rem solid #7a4a34; }
 .ails span.on { display: block; }
+.ails span.kind { color: #ffe2a6; border-color: #8a6a34; }
+.ails span.kind i { background: #d9a04a; }
 .ails i { position: absolute; left: 0; right: 0; bottom: 0; height: .25rem; background: var(--worse); transform-origin: left; }
 /* What a skill does, while the pointer rests on it. */
 .about { left: 50%; bottom: calc(100% + var(--hu) * 4.2 + 1.4rem); width: 36rem; margin-left: -18rem; opacity: 0; visibility: hidden; transform: translateY(.6rem); transition: opacity .15s, transform .15s, visibility 0s .15s; }

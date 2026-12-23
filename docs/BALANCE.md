@@ -253,3 +253,17 @@ Main e7a2cba, December 23, 1,370 whole nights from real saves with one of the tw
 - **Who meets one**: the first on the fourth night. Whoever goes where the slip says has all twelve after about 15 nights; whoever goes anywhere meets about one in three nights and has them after about 40.
 - **The treasures are neither too strong nor useless.** Each worn a whole night with five on instead of nothing in that place, next to older ones for it (24 nights each, so half a time out is chance). Best: Grace's Desk Lamp, average players out 1.4 times less and a keeper 15 to 26% shorter; Luke's Penny out 1.5 less; Peg's Net Ring 1.3 less; Gabriel's Coat 0.9 less; Miriam's Buttons a keeper 15% shorter. That is where Second Cup, the Open Hood and Insist are too. Least: Constance's Yard Ring, Ada's Dress and Edwin's Boots, which did nothing that could be measured.
 - **Money**: 90 pennies and 12 more for each growth of the night is about a twentieth of what a night pays.
+
+## Stage E: the Round beside the School
+
+December 23, twelve whole nights for each kind of player (two seeds, all six classes, first night), and six with two pennyweights on the second night (Mourner, Sexton and Bidder, average). `test/bot/play.ts`; a simulated player can't tell whether a fight feels good.
+
+| | Minutes | The keeper, s | Times out | Health lost | Slowed by snow |
+| --- | --- | --- | --- | --- | --- |
+| School, careless | 8.9 | 111 | 1.00 | 1682 | |
+| Round, careless | 7.5 | 97 | 0.33 | 1301 | 14% |
+| School, average | 8.1 | 108 | 0.08 | 706 | |
+| School, average, two on | 13.1 | 176 | 2.33 | 3003 | |
+| Round, average, two on | 11.1 | 141 | 1.17 | 2578 | 16% |
+
+Before this the Round took a third less from a careless player than the School and put nobody out. Its four dead and Perrin hit harder now, he has 7400 health instead of 6800, and nothing is announced any later. Most of what she loses is the Lamplighter's lights, about two fifths.

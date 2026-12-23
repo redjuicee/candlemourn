@@ -45,6 +45,11 @@ export function snowAt(x: number, z: number): number {
   const cx = Math.floor(x * PER), cz = Math.floor(z * PER);
   return cx < 0 || cz < 0 || cx >= snow.w || cz >= snow.h ? 0 : snow.deep[cz * snow.w + cx]!;
 }
+/** How deep it lies where e, who goes (vx, vz), is about to tread: what lies under it already is trodden down. */
+export function snowBefore(e: number, vx: number, vz: number): number {
+  const k = (Motion.radius[e]! + SNOW.before) / Math.max(0.01, Math.sqrt(vx * vx + vz * vz));
+  return snowAt(Transform.x[e]! + vx * k, Transform.z[e]! + vz * k);
+}
 /** Whether the ground there is ice. */
 export function iceAt(d: DungeonData, x: number, z: number): boolean { return d.ice !== undefined && d.ice[Math.floor(z) * d.w + Math.floor(x)] === 1; }
 

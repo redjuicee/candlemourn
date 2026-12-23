@@ -105,7 +105,7 @@ export function candleOut(g: Game) {
   if (allThree(home.candles) && !allThree(was)) best(g, 'three', burnedDown(g));
   if (run.area === AreaId.School && home.candles[AreaId.School] === 1) best(g, 'lampDown', burnedDown(g));
   if (run.area === AreaId.Snow && home.candles[AreaId.Snow] === 1) best(g, 'windowDown', burnedDown(g));
-  if (run.heavy > 0 && !run.leaf) { best(g, HEAVY_IDS[run.heavy]!, 1); best(g, HEAVIEST_IDS[run.area]![g.ps.cls]!, run.heavy); }
+  if (run.heavy > 0 && !run.leaf) { best(g, HEAVY_IDS[run.heavy]!, 1); const id = HEAVIEST_IDS[run.area]?.[g.ps.cls]; if (id) best(g, id, run.heavy); }
   // How sure of herself she is: the board has something to say about that (offered in foes.ts).
   if (!run.leaf) count(g, SURE_IDS[g.ps.cls]!);
   count(g, CANDLE_IDS[run.area]!); earn(g, YEARS.candle + YEARS.deeper * run.depth);

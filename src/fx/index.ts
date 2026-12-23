@@ -283,7 +283,7 @@ export class Fx implements Presenter {
     const b = g.events, p = this.parts, e = b.a[i]!, model = b.c[i]!, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!;
     if (isBoss(model)) return;
     if (e >= 0 && Fighter.side[e] === Side.Mourner) { if (e !== g.player) KITS[g.ps.cls]?.fell?.(this, g, i); return; }
-    const y = e >= 0 ? Transform.y[e]! : 0, big = isBig(model), low = model === ModelId.Wickhound, k = big ? 2 : low ? 0.75 : 1, mid = y + (big ? 1.5 : low ? 0.5 : 1);
+    const y = e >= 0 ? Transform.y[e]! : 0, big = isBig(model), low = model === ModelId.Wickhound || model === ModelId.Goose, k = big ? 2 : low ? 0.75 : 1, mid = y + (big ? 1.5 : low ? 0.5 : 1);
     this.solids.chips(WAX, 0.7, 7 * k, x, mid, z, y, dx * 3.5, dz * 3.5, 2.2, 3.4, big ? 0.17 : 0.11, 2.8);
     p.burst(R.moltenDrop, 8 * k, x, mid, z, 0.2, 2.2, 2.6, dx * 2, dz * 2);
     p.burst(R.dust, 3 * k, x, y + 0.35, z, 0.25, 0.9, 0.3, dx, dz, k);
@@ -703,7 +703,7 @@ export class Fx implements Presenter {
       if (dead) continue;
       if (this.weir !== null) this.weir.body(g, e, at_);
       if (Status.burnUntil[e]! > now) {
-        const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound ? 0.55 : isBig(model) ? 1.9 : isBoss(model) ? 2.2 : 1.15) * k, wide = (isBig(model) || isBoss(model) ? 0.5 : 0.24) * k;
+        const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound || model === ModelId.Goose ? 0.55 : isBig(model) ? 1.9 : isBoss(model) ? 2.2 : 1.15) * k, wide = (isBig(model) || isBoss(model) ? 0.5 : 0.24) * k;
         f[3] = 0.25 * k * left; f[4] = 0.85 * k * left; f[5] = 0.6 * (e === g.player ? 1 : this.atFeet(x, z)); f[7] = f[8] = 0;
         for (let s = 0; s < 3; s++) { const side = (s - 1) * wide * 0.8 + spreadOf(seed, s) * 0.1; /* on the side the camera sees */ f[0] = x + 0.32 * k + side; f[1] = y + tall * (0.12 + 0.2 * ((s + 1) % 3)); f[2] = z + 0.32 * k - side; f[6] = (seed + s * 0.37) % 1; this.burn(P.Flame, FLAME, 0, 0.25); }
         this.owed[e] = this.owed[e]! + dt * 15 * p.share;

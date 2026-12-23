@@ -1,11 +1,11 @@
 /** The Round, heard: boots in deep snow and on a trodden path, doors, three who walk as one, a pole, a sack, geese, and somebody with one more letter who coughs. */
 import { MAX_ENTITIES } from '../../core/ecs.ts';
 import { Ev } from '../../core/events.ts';
-import { Transform } from '../../game/components.ts';
+import { Motion, Transform } from '../../game/components.ts';
 import { COALMAN } from '../../game/data/snowdead.ts';
 import type { Game } from '../../game/game.ts';
 import { AreaId, Clip, MODEL_FILES, ModelId, roleOf, SkillId } from '../../game/ids.ts';
-import { iceAt, snow, snowAt } from '../../game/systems/snow.ts';
+import { iceAt, snow, snowBefore } from '../../game/systems/snow.ts';
 import { waterAt } from '../../game/water.ts';
 import type { SoundStage } from '../index.ts';
 import { Group, soundId as id, type Mixer } from '../mixer.ts';
@@ -41,14 +41,15 @@ class Snow implements PlaceSounds {
   }
   begin(_g: Game) { this.look = this.gates = this.off = this.coughs = this.part = 0; this.coughIn = 12; this.near = this.far = -1; this.endedAt = -1; swings.fill(0); }
 
-  step(m: Mixer, g: Game, _e: number, model: number, mine: boolean, foot: number, x: number, z: number) {
+  step(m: Mixer, g: Game, e: number, model: number, mine: boolean, foot: number, x: number, z: number) {
     if (g.dungeon.area !== AreaId.Snow && !mine) return this.theirs(m, model, x, z);
     const wet = waterAt(g, x, z);
     if (!mine) { if (wet > 0.15 && model !== ModelId.Goose) { m.playAt(wadeSoft, x, z, 0.9); return true; } return this.theirs(m, model, x, z); }
     const pan = foot ? 0.05 : -0.05;
     if (wet > 0.15) { m.play(wade, 0.6 + wet * 0.4, 1, pan); return true; }
     if (iceAt(g.dungeon, x, z)) { m.play(ice, 1, 1, pan); return true; }
-    const deep = snow.on ? snowAt(x, z) : 255;
+    // What she treads into: under her it is down already.
+    const deep = snow.on ? snowBefore(e, Motion.vx[e]!, Motion.vz[e]!) : 255;
     if (deep > DEEP) m.play(deepFoot, 0.7 + deep * 0.0012, 1, pan); else m.play(trodden, 1, 1, pan);
     return true;
   }

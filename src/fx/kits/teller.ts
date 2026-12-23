@@ -244,7 +244,7 @@ export const teller: KitFx = {
   },
 };
 
-export const tallOf = (e: number) => (Model.id[e] === ModelId.Tollman || Model.id[e] === ModelId.Lockman ? 2.5 : Model.id[e] === ModelId.Osmer || Model.id[e] === ModelId.Hester ? 2.9 : Model.id[e] === ModelId.Wickhound ? 0.85 : 1.65) * Model.scale[e]!;
+export const tallOf = (e: number) => (Model.id[e] === ModelId.Tollman || Model.id[e] === ModelId.Lockman || Model.id[e] === ModelId.Coalman ? 2.5 : Model.id[e] === ModelId.Osmer || Model.id[e] === ModelId.Hester ? 2.9 : Model.id[e] === ModelId.Wickhound || Model.id[e] === ModelId.Goose ? 0.85 : 1.65) * Model.scale[e]!;
 
 /** A funnel of them, closing in as they sting harder, and in the middle of it one that is bigger than the others. */
 function theQueen(fx: Fx, g: Game) {

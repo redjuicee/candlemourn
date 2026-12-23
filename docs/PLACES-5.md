@@ -57,14 +57,14 @@ Model 39. A long coat, a bag across him, a flat cap with snow on it, a lantern o
 
 At the end: the letter, the step, the pencil. The lamp in the window goes down, windows down the lane go out one after another as people go to bed, and it stops snowing.
 
-*As it is built* (`enemies/perrin.ts`, numbers in `data/perrin.ts`): 6800 health, about two minutes for the test player. One: gate, letters, three for you, reads; gate, knocks, letters, reads. Two: the snow (two banks, and between them he comes out of the white with the stick; never longer than 14 s, and at least ten seconds clear before the next), lost, letters, gate, reads. Three: three steps with the stick, the window, sits. What the picture and the sound need to know is in `game/lane.ts`: `snowing` (1 to 0 at the end), `white` (0 to 1), `wind`, `lamp`, `dark` (how many windows have gone out), the six gates and which are lit, his lantern and his tracks. The gates are `DungeonData.gates5`; without them there are six evenly round the middle of the arena lamps, and the house stands behind the one furthest from the camera.
+*As it is built* (`enemies/perrin.ts`, numbers in `data/perrin.ts`): 7400 health, about two minutes for the test player. One: gate, letters, three for you, reads; gate, knocks, letters, reads. Two: the snow (two banks, and between them he comes out of the white with the stick; never longer than 14 s, and at least ten seconds clear before the next), lost, letters, gate, reads. Three: three steps with the stick, the window, sits. What the picture and the sound need to know is in `game/lane.ts`: `snowing` (1 to 0 at the end), `white` (0 to 1), `wind`, `lamp`, `dark` (how many windows have gone out), the six gates and which are lit, his lantern and his tracks. The gates are `DungeonData.gates5`; without them there are six evenly round the middle of the arena lamps, and the house stands behind the one furthest from the camera.
 
 ## The words
 
 Plain, dry, tender, a little short of breath. Somebody who has talked to dogs over gates for twenty years and to one woman hardly at all.
 - Cut in the stile: *Mind the step. It is under there.* On the box: *Collected Thursdays.* On the smithy: *Shut for the weather. Knock anyway.*
 - Him: *Sorry. Sorry. Only me.* / *Is this the Lowes'? No. That would be me.* / *I had it by heart. I had the lane by heart.* / *There is a light. There is always a light. I will just get this done.*
-- Finished: *Hetty Maddern, who saw them home and then went back for her glove.* *Amos Kettle, who lit the lane and walked it in the dark.*
+- Finished: *Hetty Maddern, who saw them home, and went back for a glove.* *Amos Kettle, who lit the lane, and walked it in the dark.*
 - Ida, once: *Snow over there, was it? He'd not have liked that. Whoever it was.*
 
 ## What is ready at home and in the ear
@@ -101,3 +101,6 @@ Numbers are in `data/snowdead.ts`, what they do in `enemies/snow.ts`, who stands
 - Hedges between the fields, a dozen cottages with somebody still up, trees; nothing that would stand before a floor.
 - Roofs: `cot_hip_l/r` round the corner of a house, `cot_nook_l/r` into the corner of a yard, instead of the last two metres of wall.
 - The lamp in the last window throws a bar over the floor nearly to the way in (`fx/perrin.ts`), and goes down with `lane.lamp`. The flakes follow `lane.snowing`.
+- Deep snow slows whoever is about to tread in it (`snowBefore`, 0.3 m before the body), since what is under a foot is trodden already. The test player is slowed for about 14% of a night.
+- The Lamplighter puts out torches within 2.6 m of him (`enemies/dark.ts`); within 4.5 m of one that is out the others are 1.12 times as quick. The hall's lamp lights them all again. A lamp in a window is somebody's and he leaves it.
+- Beside the School (docs/BALANCE.md): a little kinder, on a plain night and with two on the scale.

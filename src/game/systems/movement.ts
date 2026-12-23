@@ -6,7 +6,7 @@ import { fighters } from '../spatial.ts';
 import { wade } from '../water.ts';
 import { ICE, SNOW } from '../data/snowdead.ts';
 import { brick } from './brick.ts';
-import { iceAt, minds, snow, snowAt } from './snow.ts';
+import { iceAt, minds, snow, snowBefore } from './snow.ts';
 
 /** Share of its speed a knockback keeps after a second is e^-KNOCK_DECAY, so a push of v m/s carries a body v / KNOCK_DECAY metres. */
 const KNOCK_DECAY = 9;
@@ -67,7 +67,7 @@ function crowd(g: Game) {
     }
     if (g.dungeon.water !== undefined && (vx !== 0 || vz !== 0) && Motion.ghost[e] === 0) { const k = wade(g, world.has(e, Model) ? Model.id[e]! : -1, Transform.x[e]!, Transform.z[e]!); vx *= k; vz *= k; }
     if (snow.on) {
-      if ((vx !== 0 || vz !== 0) && Motion.ghost[e] === 0) { const deep = snowAt(Transform.x[e]!, Transform.z[e]!); if (deep > 0 && (e === g.player ? time >= brick.till : minds(world.has(e, Model) ? Model.id[e]! : 0))) { const k = 1 - (1 - SNOW.slow) * Math.min(1, deep / SNOW.full); vx *= k; vz *= k; } }
+      if ((vx !== 0 || vz !== 0) && Motion.ghost[e] === 0) { const deep = snowBefore(e, vx, vz); if (deep > 0 && (e === g.player ? time >= brick.till : minds(world.has(e, Model) ? Model.id[e]! : 0))) { const k = 1 - (1 - SNOW.slow) * Math.min(1, deep / SNOW.full); vx *= k; vz *= k; } }
     }
     wantX[e] = vx; wantZ[e] = vz;
   }

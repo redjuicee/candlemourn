@@ -7,28 +7,28 @@ const none: AttackSpec = { damage: 0, windup: 1, contact: 1, recover: 0, reach: 
 export const NEIGHBOUR_SPEC: EnemySpec = {
   name: 'Neighbour', hp: 66, armor: 0, radius: 0.36, mass: 1.1, xp: 6, poise: 20, stagger: 0.5,
   walk: 1.0, run: 2.5, walkClip: 1.0, runClip: 2.5, turn: 6, notice: -0.5, behind: 0.6,
-  attack: { damage: 17, windup: 0.8, contact: 0.8, recover: 0.7, reach: 2, spread: 1.5, push: 9, rest0: 1.3, rest1: 2.3 },
-  attack2: { damage: 6, windup: 0.65, contact: 0.4, recover: 0.7, reach: 1.7, spread: 0.6, push: 2, rest0: 2, rest1: 3.4 },
+  attack: { damage: 24, windup: 0.8, contact: 0.8, recover: 0.7, reach: 2, spread: 1.5, push: 9, rest0: 1.3, rest1: 2.3 },
+  attack2: { damage: 9, windup: 0.65, contact: 0.4, recover: 0.7, reach: 1.7, spread: 0.6, push: 2, rest0: 2, rest1: 3.4 },
 };
 /** Tall and thin. attack sets a small light down where she stands; attack2 is the pole: long, thin, straight. */
 export const LAMPLIGHTER_SPEC: EnemySpec = {
   name: 'Lamplighter', hp: 90, armor: 0, radius: 0.4, mass: 1.2, xp: 12, poise: 24, stagger: 0.55,
   walk: 1.4, run: 3.4, walkClip: 1.7, runClip: 3.3, turn: 5, notice: 1.5, behind: 0.6,
-  attack: { damage: 13, windup: 1.0, contact: 1.0, recover: 0.5, reach: 1.6, spread: 0, push: 1, rest0: 3, rest1: 4.6 },
-  attack2: { damage: 11, windup: 0.65, contact: 0.55, recover: 0.6, reach: 3.6, spread: 0.4, push: 7, rest0: 2, rest1: 3 },
+  attack: { damage: 14, windup: 1.0, contact: 1.0, recover: 0.5, reach: 1.6, spread: 0, push: 1, rest0: 3, rest1: 4.6 },
+  attack2: { damage: 14, windup: 0.65, contact: 0.55, recover: 0.6, reach: 3.6, spread: 0.4, push: 7, rest0: 2, rest1: 3 },
 };
 /** A sack on his back and a hat with a flap. attack is the sack, down over his shoulder. attack2 is filling it at the snow, which does as well, and hurts nobody. */
 export const COALMAN_SPEC: EnemySpec = {
   name: 'Coalman', hp: 280, armor: 0.25, radius: 0.75, mass: 9, xp: 40, poise: 100, stagger: 0.75,
   walk: 1.0, run: 1.85, walkClip: 1.0, runClip: 1.9, turn: 2.4, notice: 0, behind: 0.5,
-  attack: { damage: 28, windup: 1.1, contact: 1.1, recover: 0.8, reach: 2.2, spread: 0, push: 9, rest0: 1.3, rest1: 2.1 },
+  attack: { damage: 33, windup: 1.1, contact: 1.1, recover: 0.8, reach: 2.2, spread: 0, push: 9, rest0: 1.3, rest1: 2.1 },
   attack2: { ...none, windup: 1.2, contact: 1.2, recover: 0.3 },
 };
 /** Nobody ever told them. attack is the run: reach is how far, spread half as wide as the wedge. */
 export const GOOSE_SPEC: EnemySpec = {
   name: 'Goose', hp: 52, armor: 0, radius: 0.34, mass: 0.8, xp: 7, poise: 14, stagger: 0.45,
   walk: 1.3, run: 6.2, walkClip: 0.66, runClip: 3.9, turn: 9, notice: 2.5, behind: 0.8,
-  attack: { damage: 15, windup: 0.7, contact: 0.7, recover: 0.3, reach: 8.4, spread: 1.15, push: 5, rest0: 2.2, rest1: 3.6 },
+  attack: { damage: 22, windup: 0.7, contact: 0.7, recover: 0.3, reach: 8.4, spread: 1.15, push: 5, rest0: 2.2, rest1: 3.6 },
   attack2: none,
 };
 
@@ -53,6 +53,8 @@ export const LAMPLIGHTER = {
   burns: 4, dps: 7, radius: 1.35, melts: 1.7,
   /** Sets it where she is going this often, this share of the way, and never two of them closer together than this. */
   leads: 0.5, lead: 0.5, gap: 0.6,
+  /** Small lights this near him go out as he comes by; round one that is out the others are so many times as quick, this far (enemies/dark.ts). */
+  pole: 2.6, dark: 4.5, quick: 1.12,
 } as const;
 
 export const COALMAN = {
@@ -85,6 +87,8 @@ export const SNOW = {
   every: 60, falls: 4,
   /** What deep snow leaves of the speed of everybody small, and how deep it has to lie for the whole of it, 0..255. */
   slow: 0.82, full: 150,
+  /** It slows whoever is about to tread in it: so many metres before the body. */
+  before: 0.3,
   /** There are tracks, and they lead to her: whoever has woken looks for her so many times as long. */
   tracks: 2,
   /** A lamp that has taken keeps a round this wide clear. */
