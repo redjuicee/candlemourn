@@ -88,10 +88,12 @@ export const SkillId = {
   // The dead of the Round (enemies/snow.ts) and Perrin Lowe (enemies/perrin.ts).
   NeighbourSweep: 135, NeighbourHold: 136, LampLight: 137, LampPoke: 138, CoalSack: 139, CoalEmber: 140, GeeseRun: 141,
   PerrinLetters: 142, PerrinKnock: 143, PerrinDrift: 144, PerrinStick: 145, PerrinGates: 146, PerrinLast: 147,
+  // What the five of them do for somebody who has been there often (data/more.ts, enemies/more.ts), two each.
+  OsmerTrail: 148, OsmerLamps: 149, HesterBoat: 150, HesterClose: 151, HarveyRound: 152, HarveyFlail: 153, AllbrightNine: 154, AllbrightStatues: 155, PerrinAcross: 156, PerrinTracks: 157,
 } as const;
 export type SkillId = (typeof SkillId)[keyof typeof SkillId];
 /** One more than the highest SkillId, for tables. */
-export const SKILL_COUNT = 148;
+export const SKILL_COUNT = 158;
 /** ClassId of a player's skill, or -1. Chrism counts as the Mourner's. */
 export const classOfSkill = (skill: number) => (skill >= 1 && skill <= 8 ? 0 : skill >= 40 && skill < 72 ? 1 + ((skill - 40) >> 3) : skill >= SkillId.Commons && skill <= SkillId.Burden ? 5 : skill >= SkillId.LanceWay && skill <= SkillId.TableWay ? Math.floor((skill - SkillId.LanceWay) / 5) : -1);
 /** Which of its class's eight a skill is: 0..6 in the order of the bar, 7 for what they leave behind. For the classes from the Ringer on. What a second way does has the place of its skill. */

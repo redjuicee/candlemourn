@@ -10,6 +10,7 @@ import { AGAIN } from '../data/again.ts';
 import { ARC_DEPTH, Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { knows, soon } from './again.ts';
 import { spawnEnemy, wake } from './index.ts';
+import { moreDue, moreForget, morePart, moreRest, moreStart, moreStep, moreStop } from './more.ts';
 import { cancelStrikes, landed, resetStrikes, stepStrikes, strike, type EnemyHooks } from './strikes.ts';
 
 /** Whom he calls: his own, or where he only stands in for somebody (keepers.ts), theirs. */
@@ -18,7 +19,7 @@ const helper = (g: Game, i: number) => { const who = smallOne(g); return who ===
 /** What he is about. */
 const M = { Wait: 0, Enter: 1, Breath: 2, Act: 3, Rest: 4, Flinch: 5, Knees: 6, Turn: 7, Naming: 8, Over: 9, Alone: 10 } as const;
 /** Moves. */
-const A = { None: 0, Sweep: 1, Spokes: 2, Rings: 3, Reach: 4, Frenzy: 5, Snuffout: 6, Summon: 7, Falter: 8, /** Only for somebody he has met before. */ Pour: 9 } as const;
+const A = { None: 0, Sweep: 1, Spokes: 2, Rings: 3, Reach: 4, Frenzy: 5, Snuffout: 6, Summon: 7, Falter: 8, /** Only for somebody he has met before. */ Pour: 9, /** One of those in data/more.ts. */ More: 10 } as const;
 
 /**
  * The order never changes within a phase, so it can be learned. Every phase ends its round on a move that
@@ -42,7 +43,7 @@ const B = {
   summonAt: 0, darkAt: 0, darkFirst: 0, darkCount: 0, lit: 0,
   speakAt: 0, idleAt: 0, lowAt: 0, lostSince: 0, endAt: 0, saidEnd: false,
   /** When he may pour next, never at a first meeting, and which way the gaps go round. */
-  pourAt: Infinity, way: 1,
+  pourAt: Infinity, poured: -99, way: 1,
 };
 const helpers = new Int32Array(24);
 const wasLit = new Uint8Array(8);
@@ -70,11 +71,11 @@ export function spawnOsmer(g: Game, x: number, z: number): number {
 
 function settle(g: Game) {
   const e = B.e;
-  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.pullUntil = 0; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.summonAt = Infinity; B.darkAt = 0; B.lit = 4; B.pourAt = Infinity;
+  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.pullUntil = 0; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.summonAt = Infinity; B.darkAt = 0; B.lit = 4; B.pourAt = Infinity; B.poured = -99;
   Health.hp[e] = Health.max[e]!; Health.armor[e] = ST.armor; Health.invuln[e] = 0;
   Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
   Model.flame[e] = 0; Model.glow[e] = 0;
-  g.level.bossPhase = 0;
+  g.level.bossPhase = 0; moreForget();
   play(e, Clip.idle, 0.8, 0.4, true);
 }
 
@@ -148,6 +149,7 @@ function think(g: Game, e: number, dt: number) {
 function begin(g: Game, e: number) {
   B.mode = M.Enter; B.until = g.time + ST.enter; B.phase = 1; g.level.bossPhase = 1;
   B.idleAt = g.time + VOICE.idle;
+  morePart(g, 0, 1, B.until);
   emit(g, Ev.BossSpawn, e, 0);
   say(g, Moment.Enter, true);
   play(e, Clip.speak, 1, 0.4, true);
@@ -171,6 +173,7 @@ function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: numbe
     if (B.darkAt > 0 && now > B.darkAt) { start(g, e, A.Snuffout); return; }
     if (now > B.summonAt) { if (helping(g) <= MV.summon.most - MV.summon.count) { start(g, e, A.Summon); return; } B.summonAt = now + 4; }
   }
+  if (more(g, e, B.poured)) return;
   if (now > B.pourAt) { start(g, e, A.Pour); return; }
   const round = ROUND[B.phase - 1]!, off = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(dx, dz)));
   let next = round[B.beat % round.length]!;
@@ -187,6 +190,14 @@ function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: numbe
   start(g, e, next);
 }
 
+/** Not one of the round, but one of the two she has to come often for. False when it is not time. */
+function more(g: Game, e: number, other: number): boolean {
+  const k = moreDue(g, 0, other);
+  if (k < 0) return false;
+  B.mode = M.Act; B.act = A.More; B.at = g.time; B.turnAt = Infinity; B.until = Infinity;
+  moreStart(g, e, k, B.cx, B.cz);
+  return true;
+}
 function start(g: Game, e: number, move: number) {
   const now = g.time;
   B.mode = M.Act; B.act = move; B.at = now; B.dash = 0; B.rest = 0;
@@ -223,7 +234,7 @@ function start(g: Game, e: number, move: number) {
     case A.Pour: {
       const m = AGAIN.osmer;
       play(e, Clip.attack2, m.contact / m.warn, 0.15, false, true);
-      B.pourAt = now + soon(g, m.again); B.way = g.rng.chance(0.5) ? 1 : -1; B.aim = g.rng.range(0, TAU);
+      B.pourAt = now + soon(g, m.again); B.poured = now; B.way = g.rng.chance(0.5) ? 1 : -1; B.aim = g.rng.range(0, TAU);
       pour(g, e, 0);
       B.turnAt = now + m.warn; B.until = B.turnAt + (m.count - 1) * m.beat; B.rest = MV.floorRest;
       return;
@@ -259,6 +270,7 @@ function start(g: Game, e: number, move: number) {
 }
 
 function act(g: Game, e: number, dt: number) {
+  if (B.act === A.More) { if (moreStep(g, e, dt)) { B.mode = M.Rest; B.until = g.time + moreRest(); play(e, Clip.speak, 0.8, 0.35, true); } return; }
   const now = g.time, before = now - dt;
   /** Whether this step is the one in which t seconds after the start of the move goes by. */
   const t0 = before - B.at, t1 = now - B.at;
@@ -358,7 +370,7 @@ function pull(g: Game, p: number, x: number, z: number, d: number) {
 // Phases and lamps
 
 function nextPhase(g: Game, e: number, phase: number, from: number) {
-  cancelStrikes(g, e);
+  cancelStrikes(g, e); moreStop(g);
   B.phase = phase; B.beat = 0; B.mode = M.Turn; B.at = g.time; B.pullUntil = 0; B.act = A.None; B.turnAt = 0;
   Health.hp[e] = Math.max(Health.hp[e]!, Health.max[e]! * (from - ST.spill));
   Health.invuln[e] = g.time + ST.safe;
@@ -377,6 +389,7 @@ function nextPhase(g: Game, e: number, phase: number, from: number) {
     Health.armor[e] = ST.bareArmor;
     say(g, Moment.Phase3, true);
   }
+  morePart(g, 0, phase, B.until);
 }
 function phaseTurn(g: Game, e: number, dt: number) {
   hold(e, dt);
@@ -425,7 +438,7 @@ function lamps(g: Game, e: number, dt: number, px: number, pz: number) {
   Health.armor[e] = LAMPS.armor[Math.min(4, lit)]!;
   if (!relit) return;
   say(g, Moment.LampRelit, true);
-  cancelStrikes(g, e);
+  cancelStrikes(g, e); moreStop(g);
   const all = lit === l.length;
   if (all) B.darkAt = g.time + LAMPS.again;
   const open = B.mode === M.Rest || B.mode === M.Knees ? B.until : 0;
@@ -459,7 +472,7 @@ function helping(g: Game) {
 function alone(g: Game, e: number, dt: number, d: number) {
   if (B.mode !== M.Alone) {
     B.mode = M.Alone; B.at = g.time; B.pullUntil = 0;
-    cancelStrikes(g, e);
+    cancelStrikes(g, e); moreStop(g);
     say(g, Moment.PlayerDead, true);
   }
   const hx = B.homeX - Transform.x[e]!, hz = B.homeZ - Transform.z[e]!, h = Math.sqrt(hx * hx + hz * hz);
@@ -483,7 +496,7 @@ function restart(g: Game) {
 // The end
 
 function startNaming(g: Game, e: number) {
-  cancelStrikes(g, e);
+  cancelStrikes(g, e); moreStop(g);
   B.mode = M.Naming; B.endAt = g.time + ST.thanks; B.pullUntil = 0;
   g.level.state = 'naming';
   Motion.kx[e] = Motion.kz[e] = 0;

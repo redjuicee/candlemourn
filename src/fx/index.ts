@@ -19,6 +19,8 @@ import { forAllbright, type AllbrightFx } from './allbright.ts';
 import { forPerrin, type PerrinFx } from './perrin.ts';
 import { hesterBlow, hesterFlame, hesterPhase } from './hester.ts';
 import { House } from './house.ts';
+import { likeOf } from '../game/data/more.ts';
+import { MoreFx } from './more.ts';
 import { Nights } from './nights/index.ts';
 import { forJob, type JobFx } from './jobs.ts';
 import { FieldFx, WARN_FIELD } from './places/field.ts';
@@ -101,6 +103,7 @@ export class Fx implements Presenter {
   /** And on a small job, what belongs to that. */ job: JobFx | null = null;
   /** And only at the Ferry School: fog, chalk, breath and bells. */ school: SchoolFx | null = null;
   /** And only in the Round: snow thrown up, coals, feathers, and the light out of its doors. */ round: RoundFx | null = null;
+  /** What the five do for somebody who has been there often. */ private readonly more = new MoreFx(this);
   /** And who keeps the lamp there. */ allbright: AllbrightFx | null = null; /** And the last lane of the Round. */ perrin: PerrinFx | null = null;
   private warn: Rgb = WARN;
   private reader!: EventReader;
@@ -377,7 +380,7 @@ export class Fx implements Presenter {
   private onImpact(g: Game, i: number) {
     const b = g.events, p = this.parts, x = b.x[i]!, y = b.y[i]!, z = b.z[i]!, r = b.v[i]!, k = this.landing(g, i), ring = k >= 0 && this.wShape[k] === TelegraphShape.Ring;
     if (k >= 0) this.blow(g, i, k);
-    switch (b.c[i]) {
+    switch (likeOf(b.c[i]!)) {
       case SkillId.Lance: this.fireburst(x, Math.max(0.6, y), z, 1); this.lights.flash(x, 1.3, z, FLAME_HOT, 4, 6, 0.25); break;
       case SkillId.Vigil:
         this.stamp(D.Shock, x, y, z, r > 0 ? r : 3.5, 0, 1, 0.22, FLAME, 0.7, 0.1, 0.55);
@@ -510,14 +513,15 @@ export class Fx implements Presenter {
 
   /** What a blow of the dead looks like as it lands, in the direction it was announced. */
   private blow(g: Game, i: number, k: number) {
-    const b = g.events, p = this.parts, e = b.a[i]!, x = b.x[i]!, z = b.z[i]!, r = b.v[i]!, floor = this.wY[k]!, dx = this.wDx[k]!, dz = this.wDz[k]!, yaw = Math.atan2(dx, dz), who = e >= 0 ? g.world.ref(e) : 0;
-    if (this.weir !== null && this.weir.blow(g, b.c[i]!, who, x, floor, z, dx, dz, r)) return;
-    if (this.field !== null && this.field.blow(b.c[i]!, who, x, floor, z, dx, dz, r, this.wR[k]!)) return;
-    if (this.allbright !== null && this.allbright.blow(g, b.c[i]!, who, x, floor, z, dx, dz, r, this.wShape[k] === TelegraphShape.Line ? this.wR[k]! : this.wLen[k]!)) return;
-    if (this.perrin !== null && this.perrin.blow(b.c[i]!, who, x, floor, z, dx, dz, r, this.wShape[k] === TelegraphShape.Line ? this.wR[k]! : this.wLen[k]!)) return;
-    if (this.round !== null && this.round.blow(b.c[i]!, who, x, floor, z, dx, dz, r)) return;
-    if (this.school !== null && this.school.blow(b.c[i]!, who, x, floor, z, dx, dz, r)) return;
-    switch (b.c[i]) {
+    const b = g.events, p = this.parts, e = b.a[i]!, x = b.x[i]!, z = b.z[i]!, r = b.v[i]!, floor = this.wY[k]!, dx = this.wDx[k]!, dz = this.wDz[k]!, yaw = Math.atan2(dx, dz), who = e >= 0 ? g.world.ref(e) : 0, skill = likeOf(b.c[i]!);
+    if (this.more.blow(b.c[i]!, this.wShape[k]!, x, floor, z, dx, dz, r, this.wShape[k] === TelegraphShape.Line ? this.wR[k]! : this.wLen[k]!)) return;
+    if (this.weir !== null && this.weir.blow(g, skill, who, x, floor, z, dx, dz, r)) return;
+    if (this.field !== null && this.field.blow(skill, who, x, floor, z, dx, dz, r, this.wR[k]!)) return;
+    if (this.allbright !== null && this.allbright.blow(g, skill, who, x, floor, z, dx, dz, r, this.wShape[k] === TelegraphShape.Line ? this.wR[k]! : this.wLen[k]!)) return;
+    if (this.perrin !== null && this.perrin.blow(skill, who, x, floor, z, dx, dz, r, this.wShape[k] === TelegraphShape.Line ? this.wR[k]! : this.wLen[k]!)) return;
+    if (this.round !== null && this.round.blow(skill, who, x, floor, z, dx, dz, r)) return;
+    if (this.school !== null && this.school.blow(skill, who, x, floor, z, dx, dz, r)) return;
+    switch (skill) {
       case SkillId.TallowSwipe: case SkillId.DrownedSlap: case SkillId.DrownedHold: this.smear(R.tallow, x, floor, z, yaw, r, who); break;
       case SkillId.TallowLunge: this.smear(R.tallow, x + dx * r * 0.35, floor, z + dz * r * 0.35, yaw, r * 0.7, 0); p.burst(R.dust, 2, x, floor + 0.12, z, 0.2, 0.7, 0.2, dx, dz, 0.8); break;
       case SkillId.HoundLeap: this.smear(R.claw, x + dx * Math.max(0, r - 1.6), floor, z + dz * Math.max(0, r - 1.6), yaw, 1.6, 0); break;
@@ -545,7 +549,7 @@ export class Fx implements Presenter {
         if (this.wShape[k] === TelegraphShape.Line) for (let s = 0; s < 4; s++) { const d = 1.8 + s * 2.6; if (d > r) break; this.seam(x, floor, z, dx, dz, d, 0.62); p.burst(R.moltenDrop, 2, x + dx * d, floor + 0.15, z + dz * d, 0.3, 1.2, 3.4, 0, 0, 1.3, d * 0.012); }
         break;
       case SkillId.OsmerFrenzy: this.smear((this.frenzy = !this.frenzy) ? R.osmerFrenzy : R.osmerFrenzyBack, x, floor, z, yaw, r, who); break;
-      default: if (b.c[i]! >= SkillId.HesterMow && b.c[i]! <= SkillId.HesterHands) hesterBlow(this, g, b.c[i]!, this.wShape[k]!, e, x, floor, z, dx, dz, r, this.wShape[k] === TelegraphShape.Line ? this.wR[k]! : this.wLen[k]!);
+      default: if (skill >= SkillId.HesterMow && skill <= SkillId.HesterHands) hesterBlow(this, g, skill, this.wShape[k]!, e, x, floor, z, dx, dz, r, this.wShape[k] === TelegraphShape.Line ? this.wR[k]! : this.wLen[k]!);
     }
   }
   private frenzy = false;
@@ -965,6 +969,7 @@ export class Fx implements Presenter {
   private readonly lifeColor: [number, number, number] = [0, 0, 0];
   /** Several warnings on one spot share their glow, or the middle would be one bright blot. */
   private alone(i: number): number {
+    const said = this.more.heat(this.wSkill[i]!); if (said > 0) return said;
     // Half the floor at once is a lot of heat: of the river only the edges glow.
     if (this.wSkill[i] === SkillId.HesterWave || this.wSkill[i] === SkillId.HesterWheel || this.wSkill[i] === SkillId.HarveyWalk || this.wSkill[i] === SkillId.AllbrightAgain || this.wSkill[i] === SkillId.PerrinDrift) return 0.25;
     if (this.wSkill[i] === SkillId.AllbrightLines || this.wSkill[i] === SkillId.AllbrightPage || this.wSkill[i] === SkillId.PerrinLetters) return 0.8;
@@ -1012,7 +1017,7 @@ export class Fx implements Presenter {
     KITS[g.ps.cls]?.frame?.(this, g, alpha);
     this.showBodies(v, g, alpha);
     this.showWarnings(g);
-    this.allbright?.frame(g); this.perrin?.frame(g, warm);
+    this.allbright?.frame(g); this.more.frame(g); this.perrin?.frame(g, warm);
     this.showShots(alpha);
     this.showLoot(v, g, alpha);
     this.showWicks(v, g);

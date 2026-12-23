@@ -12,12 +12,13 @@ import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { clearLane, lane, PRINTS } from '../lane.ts';
 import { knows, soon } from './again.ts';
 import { spawnEnemy, wake } from './index.ts';
+import { moreDue, moreForget, morePart, moreRest, moreStart, moreStep, moreStop, moreWatch } from './more.ts';
 import { crossed, emit, hold, thump } from './osmer.ts';
 import { cancelStrikes, stepStrikes, strike, type EnemyHooks } from './strikes.ts';
 
 /** What he is about. */
 const M = { Wait: 0, Enter: 1, Breath: 2, Act: 3, Rest: 4, Turn: 5, Naming: 6, Over: 7, Alone: 8 } as const;
-const A = { None: 0, Gate: 1, Letters: 2, Post: 3, Knock: 4, Read: 5, Stick: 6, Steps: 7, Snow: 8, Window: 9, Sit: 10, /** Only for somebody he has met before. */ Names: 11 } as const;
+const A = { None: 0, Gate: 1, Letters: 2, Post: 3, Knock: 4, Read: 5, Stick: 6, Steps: 7, Snow: 8, Window: 9, Sit: 10, /** Only for somebody he has met before. */ Names: 11, /** One of those in data/more.ts. */ More: 12 } as const;
 
 /** The order never changes within a part, so it can be learned. */
 const ROUND: readonly (readonly number[])[] = [
@@ -97,7 +98,7 @@ function settle(g: Game) {
   Health.hp[e] = Health.max[e]!; Health.armor[e] = ST.armor; Health.invuln[e] = 0;
   Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
   Model.flame[e] = 0.5; Model.glow[e] = 0; Anim.rate[e] = 1;
-  g.level.bossPhase = 0;
+  g.level.bossPhase = 0; moreForget();
   clearLane();
   play(e, Clip.idle, 0.9, 0.4, true);
 }
@@ -150,7 +151,7 @@ function think(g: Game, e: number, dt: number) {
   if (B.phase === 1 && share < ST.phase2) { nextPhase(g, e, 2, ST.phase2); return; }
   if (B.phase === 2 && share < ST.phase3) { nextPhase(g, e, 3, ST.phase3); return; }
 
-  chatter(g, p);
+  chatter(g, p); moreWatch(g);
   Model.flame[e] = Math.min(1, Model.flame[e]! + dt * 0.8);
   const winding = B.mode === M.Act && now < B.turnAt ? 1 : 0;
   Model.glow[e] = Model.glow[e]! + (winding - Model.glow[e]!) * Math.min(1, dt * 3);
@@ -167,6 +168,7 @@ function think(g: Game, e: number, dt: number) {
       hold(e, dt); turnTo(e, px, pz, dt, 0.7);
       if (now < B.until) return;
       if (knows(g)) B.namesAt = Math.max(now + AGAIN.perrin.first, B.lastNames + soon(g, AGAIN.perrin.again));
+      morePart(g, 4, B.phase, now);
       breathe(g);
       return;
     default: // Rest: open.
@@ -179,6 +181,7 @@ function think(g: Game, e: number, dt: number) {
 function begin(g: Game, e: number) {
   B.mode = M.Enter; B.until = g.time + ST.enter; B.phase = 1; g.level.bossPhase = 1;
   B.idleAt = g.time + VOICE.idle;
+  morePart(g, 4, 1, B.until);
   B.gate = nearestGate(Transform.x[e]!, Transform.z[e]!); B.way = g.rng.chance(0.5) ? 1 : -1;
   emit(g, Ev.BossSpawn, e, 0);
   say(g, Moment.Enter, true);
@@ -197,6 +200,7 @@ function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: numbe
   if (out) go(e, B.cx, B.cz, ST.haste, dt); else if (wants && d > MV.near) go(e, x + dx, z + dz, Math.min(ST.haste, (d - MV.near) * 2 + 0.2), dt); else hold(e, dt);
   stand(e);
   if (now < B.until) return;
+  if (more(g, e, B.lastNames)) return;
   if (now > B.namesAt) { start(g, e, A.Names); return; }
   // Whoever stays close by him all the time is asked to stand off.
   if (B.phase < 3 && d < MV.stick.near && (next === A.Post || next === A.Knock) && B.lastStick < now - 7) { B.lastStick = now; start(g, e, A.Stick); return; }
@@ -206,6 +210,14 @@ function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: numbe
   start(g, e, wants && d > 8 ? A.Post : next);
 }
 
+/** Not one of the round, but one of the two she has to come often for. False when it is not time. */
+function more(g: Game, e: number, other: number): boolean {
+  const k = moreDue(g, 4, other);
+  if (k < 0) return false;
+  B.mode = M.Act; B.act = A.More; B.at = g.time; B.turnAt = Infinity; B.until = Infinity;
+  moreStart(g, e, k, B.cx, B.cz);
+  return true;
+}
 function start(g: Game, e: number, move: number) {
   const now = g.time;
   B.mode = M.Act; B.act = move; B.at = now; B.turnAt = 0; B.dash = -9; B.there = false; B.since = now;
@@ -264,6 +276,7 @@ function start(g: Game, e: number, move: number) {
 }
 
 function act(g: Game, e: number, dt: number) {
+  if (B.act === A.More) { if (moreStep(g, e, dt)) { play(e, Clip.kneel, 1, 0.25, true, true); rest(g, moreRest(), ST.readArmor); } return; }
   const now = g.time, t0 = now - dt - B.at, t1 = now - B.at, p = g.player;
   switch (B.act) {
     case A.Gate:
@@ -559,7 +572,7 @@ function names(g: Game, e: number, dt: number) {
 // Parts
 
 function nextPhase(g: Game, e: number, phase: number, from: number) {
-  cancelStrikes(g, e);
+  cancelStrikes(g, e); moreStop(g);
   B.phase = phase; B.beat = 0; B.letters = 0; B.mode = M.Turn; B.at = g.time; B.act = A.None; B.turnAt = 0; B.white = false; B.namesAt = Infinity; Anim.rate[e] = 1; lane.till = 0;
   Health.hp[e] = Math.max(Health.hp[e]!, Health.max[e]! * (from - ST.spill));
   Health.invuln[e] = g.time + ST.safe; B.until = g.time + ST.safe - 0.2;
@@ -576,7 +589,7 @@ function nextPhase(g: Game, e: number, phase: number, from: number) {
 function alone(g: Game, e: number, dt: number, d: number) {
   if (B.mode !== M.Alone) {
     B.mode = M.Alone; B.at = g.time; B.white = false; lane.till = 0; Anim.rate[e] = 1;
-    cancelStrikes(g, e);
+    cancelStrikes(g, e); moreStop(g);
     say(g, Moment.PlayerDead, true);
   }
   const hx = B.homeX - Transform.x[e]!, hz = B.homeZ - Transform.z[e]!, h = Math.sqrt(hx * hx + hz * hz);
@@ -598,7 +611,7 @@ function restart(g: Game) {
 // The end
 
 function startNaming(g: Game, e: number) {
-  cancelStrikes(g, e);
+  cancelStrikes(g, e); moreStop(g);
   B.mode = M.Naming; B.at = g.time; B.endAt = g.time + ST.thanks; B.namesAt = Infinity; B.white = false; Anim.rate[e] = 1; lane.till = 0;
   g.level.state = 'naming';
   Motion.kx[e] = Motion.kz[e] = 0;

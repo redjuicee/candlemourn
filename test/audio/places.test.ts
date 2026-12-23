@@ -5,6 +5,7 @@ import { Ev } from '../../src/core/events.ts';
 import { Model, Transform } from '../../src/game/components.ts';
 import { spawnEnemy, wake } from '../../src/game/enemies/index.ts';
 import type { Game, System } from '../../src/game/game.ts';
+import { likeOf } from '../../src/game/data/more.ts';
 import { AREA_PLACES, AreaId, Clip, modelsFor, ModelId, SkillId, TelegraphShape } from '../../src/game/ids.ts';
 import { newGame } from '../../src/game/state.ts';
 import { field } from '../../src/audio/kits/field.ts';
@@ -135,7 +136,7 @@ test('his tune: never more than eight of it while he is out, and all nine of it 
 
 test('no blow of theirs comes without its warning', () => {
   const at = (kit: PlaceSounds, area: number, model: number, name: string, k: number, shape: number, lands: number, size: number) => {
-    const ear = listener(area); ear.tick(100); assert.ok(kit.warned(ear.m, -1, model, k, shape, 0, 0, lands, size), `${name} is known`); assert.ok(ear.heard.size > 0, `${name} is announced`);
+    const ear = listener(area); ear.tick(100); assert.ok(kit.warned(ear.m, -1, model, likeOf(k) /* as audio/index.ts asks */, shape, 0, 0, lands, size), `${name} is known`); assert.ok(ear.heard.size > 0, `${name} is announced`);
   };
   for (const [name, k] of Object.entries(SkillId)) {
     if (/^(Drowned|NetThrow|Hook|Hester)/.test(name)) at(weir, AreaId.Weir, ModelId.Hester, name, k, name === 'HesterKey' ? TelegraphShape.Arc : TelegraphShape.Line, 1.25, 3);

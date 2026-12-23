@@ -6,6 +6,7 @@ import { BREATH, ENOUGH, HINT, HINT_IDS, hintText, nextHint, URGENT, type HintId
 import { placeOnBar } from '../game/data/skills.ts';
 import { SKILL_COUNT, type Place } from '../game/ids.ts';
 import { AGAIN_SAYS } from '../game/words/again.ts';
+import { MORE_SAYS } from '../game/words/more.ts';
 import { FINISHED, FINISHED_SHOWN, NIGHT_OPENINGS, OSMER, OSMER_IN_ORDER, CLASSES, keeperOf, PLACES, UI, openingFor, pickLine, type OsmerMoment } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay, svg } from './dom.ts';
 import { ICON } from './icons.ts';
@@ -153,6 +154,9 @@ export class Speech {
     this.turn[moment] = n + 1;
     this.left = 4.2; replay(this.anim);
   }
+  /** One of the things she has to come often for (data/more.ts): in turn, the first line the first time. */
+  more(kind: number) { const l = MORE_SAYS[kind]; if (l === undefined || this.quiet) return; this.line(l[this.told[kind]! % l.length]!); this.told[kind] = this.told[kind]! + 1; }
+  private readonly told = new Uint8Array(MORE_SAYS.length);
   /** Any line, for the scenes. */
   line(s: string) { this.text.set(s); this.left = 4.2; replay(this.anim); }
   frame(dt: number) { if (this.left > 0) this.left -= dt; }

@@ -300,6 +300,7 @@ class Interface implements Presenter {
         break;
       }
       case Ev.Stub: if (c > 0) this.notices.say('', stubsLeft(g), 'aside'); break;
+      case Ev.More: this.speech.more(c); break;
       default: if (type === SPEAK) this.speech.say(c, -1);
     }
   }
