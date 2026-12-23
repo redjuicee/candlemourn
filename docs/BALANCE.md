@@ -270,3 +270,15 @@ Main 8e8c535, nights 4 to 7 there after three elsewhere, 6 seeds, all five class
 - **Fair**: every blow over 10% of health is announced. The classes are close together; the Bidder takes about a minute longer.
 - **Nearly everybody who goes out does so in the Long Room**, to the Slates, a third of them by the ink burning on the floor. Miss Allbright puts out hardly anybody without weights; with weights she is the hardest of the four keepers for an average player.
 - **Two things kept the door home shut in the Coat Room**, 4 nights of 360: Farthing sitting round the corner counted as somebody awake, and a Monitor wedged for good in a gap of a metre. Both mended on `school-balance`: 840 nights, 480 of them at the School, all finish.
+
+## Stage B: nights 10 to 40, the Bidder, the Sin-Eater, the jobs and the almanack
+
+Main 34eb28e, December 23, nights in a row round all four places in things really earned (`SAVES=folder node test/bot/economy.ts` keeps every night, `test/bot/later.ts` plays one again with other things on the scale, `test/bot/work.ts` the jobs from it; both on the branch `playbot`).
+
+- **Without the scale nothing changes from the tenth to the fortieth night**: 1,440 nights, six classes, all finished. Average and good players go out 0 to 0.2 times, careless ones 0.9 to 1.0 (1.6 on nights 7 to 9). A keeper stands 65 to 80 seconds.
+- **With five on, nights 10 to 40**: a good player goes out 0.3 (Mourner) to 1.1 times (Sin-Eater), an average one 1.2 to 4.8.
+- **The Bidder went out 5.6 times as a good player and 6.6 as an average one there.** Her guests fell at once. With `HEAVY.company` (their health up by one and a half times what the scale adds to blows, their blows by 0.4 of what it adds to health) and 165 + 34 health for her it is 1.8 and 3.8; with three on 0.6 and 1.6.
+- **The Sin-Eater fits**: careless 1.2 times a night (Mourner 0.9, Bidder 1.3), average 0.1, good 0. Whoever keeps the candle takes her about 90 seconds, as long as the Sexton.
+- **Small jobs**: all can be done, by every class. Third round, average and good: Toll House 77 and 85%, Quarry 65 and 96%, Sea Gate 90 and 94%. The Teller is weakest at the Sea Gate, 43 and 67% in the third round, 90 to 100% before it; without the three kindnesses everybody chooses first she nearly always fails, and that is what the table of `jobs2.ts` used to show.
+- **The third round of the Top Orchard was lost to the frost**, more often by good players (36% done) than by average ones (51%), for those put every lantern on again. With 215 seconds, three about lanterns at once instead of four and 2.8 seconds for each instead of 2.2 it is 79 and 68%. The Ringer is still the worst at it (17 to 50%).
+- **The almanack's night** had no end for a careless player: out 21 times, half of thirty dates not finished in forty minutes. With `LEAF_MERCY` out 5.6 times and all finished; average 1.2 and good 0.3 times, as before.
