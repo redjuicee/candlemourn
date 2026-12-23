@@ -28,7 +28,7 @@ test('a run that was not the test is neither a pass nor a fail', () => {
 });
 test('says what a pass does not prove', () => {
   const notes = (o: Partial<Raw>) => summarise(raw(o)).notes.join(' ');
-  assert.match(notes({ adapter: 'NVIDIA GeForce RTX 4080' }), /another card/);
+  assert.match(notes({ adapter: 'Another Card 9000' }), /another card/);
   assert.match(notes({ width: 1280, height: 720 }), /smaller than 1920x1080/);
   assert.match(notes({ gpu: fill(1800, -1) }), /no GPU times/);
   assert.match(notes({ scale: fill(1800, 0.55) }), /55%/);
