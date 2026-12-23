@@ -36,7 +36,7 @@ export function paintCap(el: HTMLElement, name = el.dataset['k'] ?? '') {
 /** One cap, that will always show what is so now. */
 export function cap(name: string, tag: 'kbd' | 'span' = 'kbd') { const el = h(tag, 'lk-key'); paintCap(el, name); return el; }
 /** A line that speaks of clicking. With a controller it speaks of its buttons. */
-export function handLine(el: HTMLElement, text: string) { el.dataset['said'] = text; el.textContent = pad.used ? text.replace('Right click', 'X').replace('Click', 'A').replace('F ties', 'Y ties').replace(' Or drag.', '') : text; return el; }
+export function handLine(el: HTMLElement, text: string) { el.dataset['said'] = text; el.textContent = pad.used ? text.replace('Right click', 'X').replace('Click', 'A').replace(' Or drag.', '') : text; return el; }
 /** The button itself, whatever is in the hand: for the page that lists them. */
 export function padCap(name: string) { const el = h('kbd', 'lk-key'); el.dataset['always'] = '1'; paintCap(el, name); return el; }
 export function repaintCaps() {
