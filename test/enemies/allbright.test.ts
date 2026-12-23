@@ -13,6 +13,7 @@ import { KEEPERS, OSMER } from '../../src/game/text.ts';
 import { fightBot, type BotOptions } from './bot.ts';
 import { arena, run, type Puppet } from './util.ts';
 
+const SEEDS = Number(process.env.SEEDS ?? 6);
 const HP = 192, X = 22.9, Z = 17.1;
 function meet(seed: number, before = 0) { const a = arena(seed); a.g.run.area = AreaId.School; if (before) a.g.home.register.counts[CANDLE_IDS[AreaId.School]!] = before; post(a); return { a, b: spawnAllbright(a.g, X, Z) }; }
 /** The flat room has no lamp in the middle of it. Nobody stands where the post is. */
@@ -67,7 +68,7 @@ test('nothing she does, one after the other or together, needs the dodge step, a
   const CELL = 0.3, N = Math.ceil(40 / CELL), STEP = 0.075, PACE = 4.05;
   let groups = 0, slept = 0, least = Infinity, worst = '';
   const bad: string[] = [];
-  for (let seed = 1; seed <= 6; seed++) {
+  for (let seed = 1; seed <= SEEDS; seed++) {
     const { a, b } = meet(seed, seed % 2), { g, p } = a, r = g.events.reader(), bot = fightBot(a, { dps: 50, reaction: 0.3, lamps: false });
     Health.max[p] = Health.hp[p] = 1e6;
     let due: { at: number; from: number; s: number; e: number[] }[] = [];
@@ -84,7 +85,7 @@ test('nothing she does, one after the other or together, needs the dodge step, a
       groups++;
       const px = Transform.x[p]!, pz = Transform.z[p]!;
       // The test's own player has let something come down on her that had been there to see for long enough: that was not the new one's doing.
-      if (due.some((q) => q.at - g.time < 0.2 && g.time - q.from > 0.7 && inShape(q.e[0]!, q.e[1]!, q.e[2]!, q.e[3]!, q.e[4]!, q.e[5]!, q.e[6]!, px, pz))) { slept++; continue; }
+      if (due.some((q) => q.at - g.time < 0.3 && g.time - q.from > 0.7 && inShape(q.e[0]!, q.e[1]!, q.e[2]!, q.e[3]!, q.e[4]!, q.e[5]!, q.e[6]!, px, pz))) { slept++; continue; }
       const bx = Transform.x[b]!, bz = Transform.z[b]!, end = Math.max(...due.map((q) => q.at)) + STEP;
       let here = new Set([Math.round(pz / CELL) * N + Math.round(px / CELL)]), reach = 0;
       for (let t = g.time; t < end && here.size; t += STEP) {

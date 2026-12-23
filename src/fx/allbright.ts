@@ -75,7 +75,7 @@ export class AllbrightFx {
         p.ring(ember, 14, x, y + 0.1, z, r * 0.8, 0.5, 1.8, 0.9); fx.lights.flash(x, y + 1.6, z, LAMP_HOT, 3, 5, 0.4);
         return true;
       default: // The register: what was not hers to stand on.
-        for (let d = 1.5; d < r; d += 3) { const k = Math.min(wide, 9); for (let i = 0; i < 2 * share; i++) { const off = spread(k), px = x + dx * d + dz * off, pz = z + dz * d - dx * off; p.spawn(powder, px, y + 0.1, pz, spread(0.6), 0.5, spread(0.6), 1.2, rnd() * 0.08); p.spawn(crumb, px, y + 0.1, pz, spread(0.8), 1.8, spread(0.8)); } }
+        for (let d = 1.5; d < r; d += 3) { const k = Math.min(wide, 9); for (let i = 0; i < 2 * share; i++) { const off = spread(k), px = x + dx * d + dz * off, pz = z + dz * d - dx * off; if (i === 0) p.spawn(powder, px, y + 0.1, pz, spread(0.6), 0.5, spread(0.6), 0.7, rnd() * 0.08); p.spawn(crumb, px, y + 0.1, pz, spread(0.8), 1.8, spread(0.8)); } }
         return true;
     }
   }
@@ -130,8 +130,8 @@ export class AllbrightFx {
       const a = squareAlong(n), b = squareAside(n), x = c.x + c.ux * a + c.uz * b, z = c.z + c.uz * a - c.ux * b, called = n === c.called && upTo >= n, lights = !called && upTo === n;
       // Chalk, a hand's breadth inside its place.
       for (let k = 0; k < 4; k++) { const sx = k === 0 ? 1 : k === 1 ? -1 : 0, sz = k === 2 ? 1 : k === 3 ? -1 : 0, e = half - 0.09; fx.decals.push(D.FireLine, x + sx * e, 0, z + sz * e, called ? 0.12 : 0.085, sz === 0 ? 0 : 1, sz === 0 ? 1 : 0, e, called ? LAMP_HOT : CHALK, (called ? 1.3 : lights ? 1.4 : 0.6) * s[2]!, 0, 0, n * 0.17 + k * 0.05); }
-      if (called || lights) fx.decals.push(D.Glow, x, 0, z, half * 1.25, 0, 1, 0, called ? LAMP : CHALK, (called ? 0.75 + 0.2 * Math.sin(fx.time * 9) : 0.4) * s[2]!, 0, 0, n * 0.3);
-      if (called) { fx.parts.show(P.Beam, LAMP, 0.16 * s[2]!, x, 0, z, 0, 1, 0, half * 0.9, 3.4, n * 0.1); fx.lights.hold(KEY + 5, x, 1.4, z, LAMP, 1.1 * s[2]!, 3.6, LightFlag.NoShadow); }
+      if (called || lights) fx.decals.push(D.Glow, x, 0, z, half * 1.25, 0, 1, 0, called ? LAMP : CHALK, (called ? 0.34 + 0.1 * Math.sin(fx.time * 9) : 0.4) * s[2]!, 0, 0, n * 0.3);
+      if (called) { fx.parts.show(P.Beam, LAMP, 0.16 * s[2]!, x, 0, z, 0, 1, 0, half * 0.9, 3.4, n * 0.1); fx.lights.hold(KEY + 5, x, 1.4, z, LAMP, 0.8 * s[2]!, 3.6, LightFlag.NoShadow); }
     }
   }
 

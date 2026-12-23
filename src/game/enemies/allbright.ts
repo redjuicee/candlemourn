@@ -173,7 +173,8 @@ function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: numbe
     return;
   }
   turnTo(e, x + dx, z + dz, dt, 1);
-  if (d > MV.near) go(e, x + dx, z + dz, Math.min(speed, (d - MV.near) * 2 + 0.2), dt); else hold(e, dt);
+  const near = Math.max(MV.near, room(g.player));
+  if (d > near) go(e, x + dx, z + dz, Math.min(speed, (d - near) * 2 + 0.2), dt); else hold(e, dt);
   stand(e);
   if (now < B.until) return;
   if (now > B.registerAt && lay(g, e)) { start(g, e, A.Register); return; }
@@ -260,7 +261,7 @@ function act(g: Game, e: number, dt: number) {
       if (crossed(t0, t1, m.steps[2]! - m.shown)) cone(g, e, m.reach, m.half, m.shown, m.damage, m.push, 2 * m.step);
       if (crossed(t0, t1, m.steps[2]!)) thump(g, e, 0.3);
       stride(e, now, dt);
-      if (now >= B.until && close(e, p)) { back(g, e); return; }
+      if (now >= B.until && close(e, p) && room(p) < 2) { back(g, e); return; }
       break;
     }
     case A.Back:
@@ -322,7 +323,8 @@ function drop(g: Game, e: number, skill: number, radius: number, delay: number, 
 function point(g: Game, e: number) {
   const m = MV.point;
   play(e, Clip.attack, m.contact / m.windup, 0.12, false, true);
-  drop(g, e, SkillId.AllbrightPoint, m.radius, m.windup, m.damage, m.push);
+  // By the post, with the light going round, there are fewer ways out: a little longer.
+  drop(g, e, SkillId.AllbrightPoint, m.radius, m.windup + (B.phase === 2 && room(g.player) > 2 ? m.crowded : 0), m.damage, m.push);
   if (g.rng.chance(VOICE.sweep)) say(g, Moment.Sweep, false);
 }
 /** The middle one of the three lies beside you, so that you stand between two of them. */
@@ -426,11 +428,13 @@ function goingHome(g: Game, dt: number) {
 function pace(g: Game, e: number, far: number, most: number, seconds: number) {
   const p = g.player, x = Transform.x[e]!, z = Transform.z[e]!, dx = Transform.x[p]! - x, dz = Transform.z[p]! - z, d = Math.sqrt(dx * dx + dz * dz);
   const rot = d > 0.1 ? turn(Transform.rot[e]!, Math.atan2(dx, dz), most) : Transform.rot[e]!, ux = Math.sin(rot), uz = Math.cos(rot);
-  let s = clamp(d - 1.8, 0, far);
+  let s = clamp(d - room(p), 0, far);
   while (s > 0.1 && !floor(g, x + ux * s, z + uz * s)) s -= 0.3;
   s = Math.max(0, s);
   B.aim = rot; B.toX = x + ux * s; B.toZ = z + uz * s; B.dash = g.time; B.stride = seconds * 0.9;
 }
+/** How near she comes. Nobody is to be caught between her and the post: there she stays further off. */
+const room = (p: number) => ((Transform.x[p]! - B.cx) ** 2 + (Transform.z[p]! - B.cz) ** 2 < 2.2 * 2.2 ? 3 : 1.8);
 const floor = (g: Game, x: number, z: number) => g.nav.free(x, z, ST.radius) && !outside(x, z) && (x - B.cx) ** 2 + (z - B.cz) ** 2 > 1.4 * 1.4;
 function stride(e: number, now: number, dt: number) {
   const t = now - B.dash;
@@ -440,7 +444,7 @@ function stride(e: number, now: number, dt: number) {
 /** The swing, from where the next `far` metres of steps will have brought her. It is not turned any more once it is shown. */
 function cone(g: Game, e: number, reach: number, half: number, delay: number, amount: number, push: number, far: number) {
   const p = g.player, x = Transform.x[e]!, z = Transform.z[e]!, dx = Transform.x[p]! - x, dz = Transform.z[p]! - z, d = Math.sqrt(dx * dx + dz * dz), ux = Math.sin(B.aim), uz = Math.cos(B.aim);
-  let s = clamp(d - 1.8, 0, far);
+  let s = clamp(d - room(p), 0, far);
   while (s > 0.1 && !floor(g, x + ux * s, z + uz * s)) s -= 0.3;
   s = Math.max(0, s);
   B.toX = x + ux * s; B.toZ = z + uz * s; B.dash = g.time; B.stride = Math.max(0.1, delay - 0.12);
@@ -519,7 +523,7 @@ function register(g: Game, e: number, dt: number) {
   square(g, n);
   const x = spot[0]!, z = spot[1]!, far = Math.sqrt((Transform.x[g.player]! - x) ** 2 + (Transform.z[g.player]! - z) ** 2);
   // Whoever has strayed is waited for: there is always time to walk it.
-  const wait = Math.max(B.called === 0 ? m.warn : m.next, far / m.pace + 0.45);
+  const wait = Math.max(B.called === 0 ? m.warn : m.next, far / m.pace + 0.6);
   c.called = n; c.calls = ++B.called; c.from = now; c.till = now + wait + 0.3;
   // Everything but the square: a strip on either side of it, and what is left before and behind it.
   const left = x - half - (B.cx - H), right = B.cx + H - (x + half), fore = z - half - (B.cz - H), aft = B.cz + H - (z + half);

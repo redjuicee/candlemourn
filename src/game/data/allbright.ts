@@ -1,6 +1,6 @@
 /** Every number of Miss Allbright, who has not closed the register (docs/PLACES-4.md). Damage is absolute, for the level she is met at, like Osmer's. */
 export const ALLBRIGHT_STATS = {
-  hp: 7200, radius: 0.75, mass: 60, level: 5, scale: 1.12,
+  hp: 7900, radius: 0.75, mass: 60, level: 5, scale: 1.12,
   /** While she teaches; looking down the page or turning the crank; and holding the lamp out over the water. */
   armor: 0.15, openArmor: -0.2, listenArmor: -0.35, lookArmor: 0,
   /** Metres per second and radians per second, and the same once she has the lamp in her hand. The clips' own speeds beside them. */
@@ -24,7 +24,7 @@ export const ALLBRIGHT_MOVES = {
    */
   page: { damage: 24, count: 7, space: 3.5, half: 0.5, warn: 1.2, every: 0.52, second: 0.46, shift: 1.1, rest: 0.7, margin: 28, marginHalf: 0.75, marginWarn: 1.2, push: 4, look: 2.6 },
   /** She points, and it falls there. In the second part three times, one after the other. */
-  point: { damage: 27, windup: 1.05, contact: 0.6, radius: 1.75, recover: 0.5, push: 5, count: [1, 3, 1], every: 0.85 },
+  point: { damage: 27, windup: 1.05, crowded: 0.4, contact: 0.6, radius: 1.75, recover: 0.5, push: 5, count: [1, 3, 1], every: 0.85 },
   /** Three short lines, side by side, about where you stand. */
   short: { damage: 24, count: 3, space: 3, half: 0.55, length: 13, warn: 1.2, every: 0.5, push: 4, recover: 0.6 },
   /**
