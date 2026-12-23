@@ -9,6 +9,7 @@ const VIEWS = [['porch', 'n.five.is[2] === 1', 0.8], ['feast', 'n.room === 1 && 
 const site = await serve(opt('dist', 'dist')), browser = await launch(false);
 try {
   const t0 = Date.now(), { page, log } = await open(browser, `${site.url}?still&ui&notice&tier=${opt('tier', 'medium')}&seed=3&class=${opt('class', 'mourner')}`, +opt('w', 1280), +opt('h', 720)); const last = only.length ? Math.max(...only.map((o) => VIEWS.findIndex((v) => v[0] === o))) : VIEWS.length - 1;
+  await page.addStyleTag({ content: '.hint { display: none !important; }' }); // whoever may read it knows how to walk
   for (let k = 0; k <= last; k++) {
     const [name, when, after] = VIEWS[k];
     const s = await page.evaluate(async ([when, after]) => {
