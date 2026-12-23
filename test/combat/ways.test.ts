@@ -14,6 +14,9 @@ import { newSave, readSave, toSave, withClass } from '../../src/game/save.ts';
 import { chooseWay, giveWays, mayChoose, takeWays, wayMade, wayNeeds, wayOpen, waysNamed } from '../../src/game/ways.ts';
 import { WAYS_TEXT } from '../../src/game/words/ways.ts';
 import { WAY_FACTS } from '../../src/ui/kits/index.ts';
+import { DIG, LYCH, STONE } from '../../src/game/data/sexton.ts';
+import { OLD_ROAD, PUSHES, SENT, WAIST } from '../../src/game/data/ways_sexton.ts';
+import { inEarth } from '../../src/game/player/kits/sexton_ways.ts';
 import { arena, post, tap } from './arena.ts';
 
 const near = (a: number, b: number, e = 0.03) => assert.ok(Math.abs(a - b) <= e * Math.max(1, Math.abs(b)), `${a} is not ${b}`);
@@ -156,4 +159,46 @@ test('Cast in One Piece: each stroke finished takes most of one blow; a hard one
   const plain = hit(5); run(0.1); tap(g, Button.R, 25, 20); run(4.2); assert.equal(RW.ringsOn(g), 9); assert.ok(lost(a) > 100 * N.CAST.damagePerFlame * 9 * 0.95, `${lost(a)}`); assert.ok(g.ps.flame < 12);
   near(hit(5), plain * N.CAST.lets); run(0.1); assert.equal(RW.ringsOn(g), 8); for (let i = 0; i < 8; i++) { hit(3); run(STEP * 2); } assert.equal(RW.ringsOn(g), 0); near(hit(5), plain); run(0.1);
   g.ps.cooldown.fill(0); g.ps.flame = 100; Health.hp[p] = Health.max[p]!; tap(g, Button.R, 25, 20); run(1); const some = RW.ringsOn(g); assert.ok(some >= 2 && some <= 4); hit(Health.max[p]! * 0.4); run(1.5); assert.ok(RW.ringsOn(g) <= some, 'no more of them'); run(N.CAST.life); assert.equal(RW.ringsOn(g), 0);
+});
+
+/** Somebody who stands still, but can be moved like the ordinary dead. */
+const dead = (g: ReturnType<typeof arena>['g'], x: number, z: number, hp = 1000) => { const e = post(g, x, z, hp); Motion.mass[e] = 1; return e; };
+const stones = (g: ReturnType<typeof arena>['g']) => count(g, (e) => Model.id[e] === ModelId.Headstone && g.world.has(e, Fighter) && !Model.hidden[e]);
+test('Up to the Waist: the small ones stand in it and Dig hits them harder; the big ones wade; then they are out', () => {
+  const r = room(2, Bar.Second), { g, run } = r, small = dead(g, 21.5, 20, 1000), big = dead(g, 21.6, 21, 1000); Motion.mass[big] = 5;
+  tap(g, Button.Second, 25, 20); run(0.7); assert.ok(lost(small) > 8 && lost(small) < 16, String(lost(small))); assert.ok(inEarth(g, small)); assert.equal(inEarth(g, big), false);
+  assert.ok(Transform.y[small]! < -0.4, String(Transform.y[small])); near(Transform.y[big]!, 0); assert.ok(Status.slow[small]! < 0.05 && Status.slow[big]! > 0.4);
+  const was = Health.hp[small]!; tap(g, Button.Move, Transform.x[small]!, 20, small); run(0.4); near(was - Health.hp[small]!, DIG.damage[0] * (1 + WAIST.dig), 0.06);
+  run(3); assert.equal(inEarth(g, small), false); near(Transform.y[small]!, 0);
+});
+test('A Trench: three across the way, two of them and no more; Fill Them In shuts them all', () => {
+  const r = room(2, Bar.Q), { g, run } = r, dug = () => count(g, (e) => g.world.has(e, Zone) && Zone.skill[e] === SkillId.OpenGrave && Zone.life[e]! > 0.5);
+  tap(g, Button.Q, 24, 20); run(0.6); assert.equal(dug(), 3);
+  const xs: number[] = [], zs: number[] = []; for (let e = 0; e < 1024; e++) if (g.world.isAlive(e) && g.world.has(e, Zone) && Zone.skill[e] === SkillId.OpenGrave) { xs.push(Transform.x[e]!); zs.push(Transform.z[e]!); }
+  for (const x of xs) near(x, xs[0]!, 0.01); assert.ok(Math.max(...zs) - Math.min(...zs) > 3.5, 'they lie side by side');
+  for (let i = 0; i < 2; i++) { g.ps.cooldown.fill(0); g.ps.flame = 100; tap(g, Button.Q, 24 + i, 21); run(1); assert.equal(dug(), 6); }
+  const foe = dead(g, 24, 20, 5000); g.ps.flame = 100; g.ps.cooldown.fill(0); tap(g, Button.R, 24, 20); run(3.2); assert.ok(lost(foe, 5000) > 100); assert.equal(dug(), 0, 'all shut');
+});
+test('Send It On Ahead: it takes them along to where it stops, and goes off there', () => {
+  const r = room(2, Bar.W), { g, run } = r, foe = dead(g, 23, 20, 1000), beside = dead(g, 23, 23, 1000);
+  tap(g, Button.W, 28, 20); run(0.55); assert.equal(stones(g), 1); assert.ok(lost(foe) >= SENT.damage * 0.9);
+  run(1); assert.equal(stones(g), 0, 'it is broken'); assert.ok(Transform.x[foe]! > 27, `carried to ${Transform.x[foe]}`); assert.ok(lost(foe) > SENT.damage + STONE.burst.damage * 0.8); assert.equal(lost(beside), 0);
+});
+test('The Old Road: he is quicker on it, they are carried off along it, and it closes', () => {
+  const r = room(2, Bar.E), { g, p, run } = r, foe = dead(g, 23, 20, 1000), quick = () => kitFor(2).speed;
+  const plain = quick(); tap(g, Button.E, 28, 20); run(0.6); assert.ok(lost(foe) >= LYCH.damage * OLD_ROAD.opens * 0.9);
+  const x = Transform.x[foe]!, hp = Health.hp[foe]!; run(1); assert.ok(quick() > plain * 1.3, 'on it'); assert.ok(Transform.x[foe]! > x + 1.5); assert.ok(Health.hp[foe]! < hp);
+  Transform.z[p] = 24; run(0.1); assert.equal(quick(), plain); run(6.5); assert.equal(count(g, (e) => g.world.has(e, Zone)), 0);
+  const y = Transform.x[foe]!; run(0.5); near(Transform.x[foe]!, y, 0.01);
+});
+test('Everybody Up: as many pushes as have been seen off tonight, spread over who is near, and all the Flame gone', () => {
+  const pushes = (kills: number) => {
+    const r = room(2, Bar.R), { g, run } = r, a = dead(g, 23, 20, 5000), b = dead(g, 17, 20, 5000), far = dead(g, 33, 20, 5000), news = g.events.reader();
+    g.level.kills = kills; tap(g, Button.R, 25, 20); run(4); assert.equal(g.ps.flame < 10, true);
+    let n = 0; while (news.next()) if (g.events.type[news.i] === Ev.Impact && g.events.c[news.i] === SkillId.FillInWay) n++;
+    const all = 100 * (PUSHES.damagePerFlame + PUSHES.again * PUSHES.times);
+    for (const e of [a, b]) near(lost(e, 5000), all, 0.12); assert.equal(lost(far, 5000), 0); near(Transform.y[a]!, 0);
+    return n;
+  };
+  assert.equal(pushes(0), PUSHES.many); assert.equal(pushes(50), PUSHES.many + 5); assert.equal(pushes(5000), PUSHES.most);
 });
