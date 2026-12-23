@@ -38,7 +38,18 @@ From the second different candle on, whoever is not out tonight sits at the long
 
 **Pictures and tests.** `?with=ringer` with `?still` or `?bench`; `--with ringer` with the test player.
 
-**Weighed** (`node test/bot/run.ts --seeds 8 --who careless --levels 0 --brief`, the Mourner, first night; eight seeds, so give or take a third). In the abbey alone 7:29 and out 1.0 times. With the Ringer 6:57 and 1.1, the Teller 6:37 and 0.9, the Bidder 7:08 and 0.9, the Sin-Eater 7:06 and 0.75; the Sexton had 6:36 and 0.4 and was given a lighter spade and a slower stone after that. In the Field alone 7:08 and 0.75 times, with the Ringer 6:25 and 0.4, the Teller 6:20 and 0.6. An average player does not go out in the abbey anyway. `COMPANY.much` is the one number to turn. Not weighed: late nights, pennyweights, long sittings, the Weir and the School.
+**Weighed** with `node test/bot/company.ts`: the Mourner, who has lived through the ordinary nights before it, on the same evening alone and with each of the five; nights 2, 5 and 9 in the abbey, the Field, the School and the Round. One evening is worth little by itself, so take these as give or take a third. `--known` says how many nights they have been out together.
+
+| | careless, new to each other | average, new | careless, ten nights | average, ten nights |
+| --- | --- | --- | --- | --- |
+| times out, alone and with somebody | 0.9, 0.5 | never | 0.5, 0.2 | never |
+| Ringer | -9% | -6% | -16% | -10% |
+| Sexton | -5% | -7% | -12% | -10% |
+| Teller | -9% | -9% | -17% | -14% |
+| Bidder | -9% | -13% | -13% | -6% |
+| Sin-Eater | -9% | -5% | -14% | -10% |
+
+(How much shorter a night is.) `COMPANY.much` is the one number to turn, `COMPANY.each` what a night together adds. Not weighed: pennyweights, long sittings, the Weir, anybody but the Mourner as the one who is played.
 
 **Walked** 28 nights in the four places with the average player, with Farthing and with somebody asked after: never in a wall, and 10 s was the longest more than 8 m away. When the last door falls shut they come in with her. The door only looks at where she is.
 
