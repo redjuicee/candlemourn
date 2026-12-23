@@ -159,12 +159,14 @@ export class Register {
     return [...(n ? [pinned(0, Math.min(n, STORY))] : []), ...(n >= STORY ? [h('p', 'blank', LETTERS_UI.second)] : []), ...(n > STORY ? [pinned(STORY, n)] : []), ...(rest.length ? [...(n < STORY ? [h('p', 'blank', LETTERS_UI.none)] : []), h('div', 'missing', ...rest)] : [])];
   }
 
-  private parish(g: Game) { const map = svg(parishMap(g.home.candles)); map.removeAttribute('aria-hidden'); return map; }
+  private parish(g: Game) { const map = svg(parishMap(g.home.candles, g.home.register.counts)); map.removeAttribute('aria-hidden'); map.addEventListener('click', (e) => { const id = Number((e.target as Element).closest('[data-job]')?.getAttribute('data-job')); if (id) this.onJob(id); }); return map; }
 
   // --------------------------------------------------------------------------------------- the keys
   leave() { if (!this.open) return; uiSound(UiSound.Close); this.close(); }
   /** Whoever had the keyboard before gets it back. */
   onLeave: () => void = () => {};
+  /** A small job was pressed on the map. */
+  onJob: (id: number) => void = () => {};
   close() {
     if (!this.open) return;
     this.open = false; this.on.set(false); this.el.inert = true; this.slip.hide(); pointerOver(PART, false); (document.activeElement as HTMLElement | null)?.blur();
