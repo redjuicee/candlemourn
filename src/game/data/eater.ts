@@ -9,7 +9,7 @@
 import { SkillId } from '../ids.ts';
 import type { Patch, Shot } from './skills.ts';
 
-export const EATER = { hp: 112, hpPerLevel: 17, speed: 5.4 } as const;
+export const EATER = { hp: 106, hpPerLevel: 16, speed: 5.4 } as const;
 
 /** What they carry. */
 export const SINS = {
@@ -24,7 +24,7 @@ export const SINS = {
 
 /** Say Grace, by blow: a tap, a tap, and one that eats. */
 export const COMMONS = {
-  damage: [9.6, 9.6, 17] as readonly number[],
+  damage: [9.2, 9.2, 16] as readonly number[],
   range: [2.2, 2.2, 2.6] as readonly number[],
   arc: [1, 1, 1.4] as readonly number[],
   push: [2.4, 2.4, 7] as readonly number[],
@@ -46,7 +46,7 @@ export const CRUST = {
 } as const;
 
 export const SECOND = {
-  cost: 18, cooldown: 8, contact: 0.18, total: 0.8,
+  cost: 18, cooldown: 9, contact: 0.18, total: 0.8,
   /** The bowl is held out until `drawn` seconds after it lands; those within `radius` come in at `pull` and stop at `stop`. */
   radius: 6.5, drawn: 0.5, pull: 8.5, stop: 1.35, big: 0.35,
   damage: 9, stun: 0.5, eats: 1,
@@ -56,7 +56,7 @@ export const LOAF = {
   cost: 14, cooldown: 8, contact: 0.26, total: 0.55,
   reach: 8, radius: 2.5, lies: 5,
   /** The share of the sins that goes into it, and what it does to whoever carries it, a second: `dps`, and `each` for every sin. */
-  puts: 0.5, carried: 5, dps: 3.6, each: 1.2, slow: 0.62, boss: 0.8, every: 0.5,
+  puts: 0.5, carried: 5, dps: 3.4, each: 1.05, slow: 0.62, boss: 0.8, every: 0.5,
   /** From one who is finished to the nearest this near, once. */
   hop: 5.5,
 } as const;
@@ -65,7 +65,7 @@ export const HEAD = {
   cost: 18, cooldown: 13, contact: 0.18, total: 0.42, life: 3.5,
   less: 0.7, eats: 1,
   /** What goes out: this much, and this share of what was meant for them. How wide: least, more for each blow, most. */
-  damage: 15, back: 0.8, most: 150, radius: 3.4, wider: 0.28, widest: 6.5, push: 9, stun: 0.6, speed: 17,
+  damage: 14, back: 0.65, most: 150, radius: 3.4, wider: 0.28, widest: 6.5, push: 9, stun: 0.6, speed: 17,
 } as const;
 
 export const TABLE = {
@@ -74,7 +74,7 @@ export const TABLE = {
   /** How long it stands, and how long it takes to go into the floor. */
   stands: 1.75, clears: 0.5,
   /** For each Flame, and for each sin that is eaten with it. The big ones and the keepers do not sit still for the sins alone. */
-  damagePerFlame: 0.5, each: 5, mends: 0.03, mendsMost: 8, push: 5, stun: 0.5,
+  damagePerFlame: 0.46, each: 4.5, mends: 0.03, mendsMost: 8, push: 5, stun: 0.5,
 } as const;
 
 export const LEAVE = {
