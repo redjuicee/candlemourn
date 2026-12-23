@@ -99,7 +99,8 @@ export const eater: KitFx = {
     q.show(P.Drop, BREAD, 1.5, x, y, z, dx, s, dz, small, small * 0.8, e * 0.37, 0.05, 1); q.show(P.Drop, CRUMB, 1.5, x - dx * 0.07, y + 0.05 + s, z - dz * 0.07, dx, 0, dz, small * 0.6, small * 0.6, e * 0.71, 0.05, 1);
     if (rnd() < fx.dt * 30) q.spawn(crumb, x, y, z, spread(0.6), 0.3, spread(0.6), 0.7);
   },
-  patch(fx, g, e, x, y, z, age, left) {
+  patch(fx, g, e) {
+    const s0 = fx.spot, x = s0[0]!, y = s0[1]!, z = s0[2]!, age = s0[3]!, left = s0[4]!;
     const there = Math.min(1, age * 6, left * 2.5);
     if (Zone.skill[e] === SkillId.CrustWay) { strewn(fx, e, x, y, z, there); return; }
     fx.decals.push(D.Dark, x, y, z, 1.5, 0, 1, 0, BLACK, 0, 0.55 * there, 0.3);

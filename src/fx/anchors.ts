@@ -30,7 +30,7 @@ export function anchor(e: number, bone: Bone, x: number, y: number, z: number, r
 }
 
 /** The same for a body at `place`, whose facing is read here: nothing but whole numbers and arrays is handed over, so nothing is boxed. */
-export function anchorTo(e: number, bone: Bone, place: Float32Array, alpha: number): void {
+export function anchorTo(e: number, bone: Bone, place: Float32Array | Float64Array, alpha: number): void {
   if (source !== null && source(e, bone, at)) return;
   anchor(e, bone, place[0]!, place[1]!, place[2]!, Transform.prot[e]! + (Transform.rot[e]! - Transform.prot[e]!) * alpha);
 }

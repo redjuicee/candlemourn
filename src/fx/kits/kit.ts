@@ -18,7 +18,8 @@ export interface KitFx {
   ended?(fx: Fx, g: Game, i: number): void;
   /** Draws one flying shot, one patch on the floor, this frame. `age` and `left` in seconds. */
   shot?(fx: Fx, e: number, x: number, y: number, z: number, dx: number, dz: number, speed: number): void;
-  patch?(fx: Fx, g: Game, e: number, x: number, y: number, z: number, age: number, left: number): void;
+  /** Its place, `age` and `left` stand in `fx.spot`. */
+  patch?(fx: Fx, g: Game, e: number): void;
   /** Every frame while this class is out: marks on bodies, what follows it about. */
   frame?(fx: Fx, g: Game, alpha: number): void;
   /** Ev.Death of one of its own side that is not the player. */

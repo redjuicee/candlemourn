@@ -107,6 +107,8 @@ export class Dishes {
     this.g = g;
     if (g.run.version !== this.version) this.lay(g);
     if (this.going > 0 && (this.going -= dt) <= 0) { this.n = 0; for (let i = 0; i < MOST; i++) this.cards[i]!.on.set(false); }
+    // Most of a night there are none about.
+    if (this.n === 0) { this.shown.set(false); this.table.set(false); this.letGo(); return; }
     const x = Transform.x[g.player] ?? 0, z = Transform.z[g.player] ?? 0, mx = x - this.mid[0]!, mz = z - this.mid[1]!, seen = KINDNESS.dishes.seen + (this.shown.value ? 0.6 : 0);
     const show = this.n > 0 && !hidden && !g.home.inside && !g.ps.dead && mx * mx + mz * mz < seen * seen;
     this.shown.set(show); this.table.set(show); if (!show) { this.letGo(); return; }

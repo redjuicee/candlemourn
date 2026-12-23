@@ -188,11 +188,19 @@ export class Fx implements Presenter {
 
   /** Leaves a mark that ages from 0 to 1 over `life` seconds. */
   stamp(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, life: number, delay = 0) {
+    const q = this.print;
+    q[0] = x; q[1] = y; q[2] = z; q[3] = r; q[4] = dx; q[5] = dz; q[6] = len; q[7] = gain; q[8] = cover; q[9] = life; q[10] = delay;
+    this.imprint(kind, color);
+  }
+  /** What `imprint` puts down: place, radius, direction, length, gain, cover, life, delay (see `Particles.spawn`). */
+  private readonly print = new Float64Array(11);
+  private imprint(kind: D, color: Rgb) {
+    const q = this.print; let gain = q[7]!;
     // The more of them stand round her, the less the rings of everybody's blows may shine: the warnings, which are drawn over all of it, stay as they are.
     if (kind === D.Shock) gain *= 1 - 0.4 * this.press;
     const i = this.sNext; this.sNext = (this.sNext + 1) % STAMPS;
-    this.sKind[i] = kind; this.sX[i] = x; this.sY[i] = y; this.sZ[i] = z; this.sR[i] = r; this.sDx[i] = dx; this.sDz[i] = dz; this.sLen[i] = len;
-    this.sColor[i] = color; this.sGain[i] = gain; this.sCover[i] = cover; this.sAge[i] = -delay; this.sLife[i] = life; this.sSeed[i] = rnd();
+    this.sKind[i] = kind; this.sX[i] = q[0]!; this.sY[i] = q[1]!; this.sZ[i] = q[2]!; this.sR[i] = q[3]!; this.sDx[i] = q[4]!; this.sDz[i] = q[5]!; this.sLen[i] = q[6]!;
+    this.sColor[i] = color; this.sGain[i] = gain; this.sCover[i] = q[8]!; this.sAge[i] = -q[10]!; this.sLife[i] = q[9]!; this.sSeed[i] = rnd();
   }
 
   /** Seconds until this body's blow lands, from the clip it is playing; 0 when it cannot be known. */
@@ -210,7 +218,9 @@ export class Fx implements Presenter {
   }
 
   /** A light that lifts off the finished and goes to whoever takes it. */
-  leave(s: typeof R.soul, x: number, y: number, z: number) {
+  leave(s: typeof R.soul, x: number, y: number, z: number) { const q = this.print; q[0] = x; q[1] = y; q[2] = z; this.leaving(s); }
+  private leaving(s: typeof R.soul) {
+    const x = this.print[0]!, y = this.print[1]!, z = this.print[2]!;
     const vx = spread(1.6), vz = spread(1.6);
     for (let i = 0; i < 6; i++) this.parts.spawn(s, x, y, z, vx, 1.6, vz, 1 - i * 0.13, i * 0.022);
   }
@@ -272,13 +282,18 @@ export class Fx implements Presenter {
     p.burst(R.moltenDrop, 8 * k, x, mid, z, 0.2, 2.2, 2.6, dx * 2, dz * 2);
     p.burst(R.dust, 3 * k, x, y + 0.35, z, 0.25, 0.9, 0.3, dx, dz, k);
     p.burst(R.paleMote, 5 * k, x, mid, z, 0.3, 0.7, 0.8);
-    anchor(e >= 0 ? e : 0, Bone.Flame, x, y, z, e >= 0 ? Transform.rot[e]! : 0);
+    this.goesOut(e, i, g, k, y);
+    if (big) { this.stamp(D.Shock, x, y, z, 2.6, 0, 1, 0.3, DUST, 0.35, 0.35, 0.6); p.ring(R.dust, 14, x, y + 0.2, z, 0.5, 2.6, 0.4); }
+  }
+  /** The other half of it: what the flame does. Apart, so that the compiler has room to put everything both call into them. */
+  private goesOut(e: number, i: number, g: Game, k: number, y: number) {
+    const b = g.events, p = this.parts, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!;
+    const s = this.spot; s[0] = x; s[1] = y; s[2] = z; anchorTo(e >= 0 ? e : 0, Bone.Flame, s, 1);
     const ax = at[0]!, ay = at[1]!, az = at[2]!;
     p.spawn(R.paleFlare, ax, ay, az, 0, 0, 0, 0.7 + 0.2 * k);
     for (let s = 0; s < 5; s++) p.spawn(R.wisp, ax, ay, az, spread(0.06), 0.4, spread(0.06), 1, 0.08 + s * 0.09);
     this.leave(R.soul, ax, ay, az);
     this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.2, 0.8, 5);
-    if (big) { this.stamp(D.Shock, x, y, z, 2.6, 0, 1, 0.3, DUST, 0.35, 0.35, 0.6); p.ring(R.dust, 14, x, y + 0.2, z, 0.5, 2.6, 0.4); }
   }
 
   private onCast(g: Game, i: number) {
@@ -514,7 +529,7 @@ export class Fx implements Presenter {
     const r = this.reader, b = g.events, p = this.parts;
     while (r.next()) {
       const i = r.i, x = b.x[i]!, z = b.z[i]!;
-      if (this.dog.event(g, i) || (this.job !== null && this.job.event(g, i)) || this.house.event(g, i, this.px, this.py, this.pz) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
+      if (this.dog.event(g, i) || (this.job !== null && this.job.event(g, i)) || this.house.event(g, i, this) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
       switch (b.type[i]) {
         case Ev.Hit: this.onHit(g, i); break;
         case Ev.Death: this.onDeath(g, i); break;
@@ -597,8 +612,9 @@ export class Fx implements Presenter {
     this.parts.put(kind, color);
   }
   flame(x: number, y: number, z: number, w: number, h: number, gain: number, id: number, leanX = 0, leanZ = 0, color: Rgb = FLAME) {
-    const f = 1 + 0.07 * Math.sin(this.time * 11.3 + id * 40) + 0.05 * Math.sin(this.time * 19.7 + id * 71);
-    this.parts.show(P.Flame, color, gain * f, x, y, z, leanX, 1, leanZ, w, h * f, id, Math.min(0.3, w), 0.25);
+    const f = this.f;
+    f[0] = x; f[1] = y; f[2] = z; f[3] = w; f[4] = h; f[5] = gain; f[6] = id; f[7] = leanX; f[8] = leanZ;
+    this.burn(P.Flame, color, 0, 0.25);
   }
 
   private showWicks(v: View, g: Game) {
@@ -774,6 +790,8 @@ export class Fx implements Presenter {
     }
   }
 
+  /** Where the patch is that a kit draws now, how old it is and how long it has left (`Kit.patch`). */
+  readonly spot = new Float64Array(5);
   private puddle(e: number, each: number) {
     const p = this.parts, f = this.f, x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!, r = Zone.radius[e]!, max = Math.max(0.01, Zone.max[e]!), left = Zone.life[e]!, t = saturate(1 - left / max), age = max - left, id = (e * 0.137) % 1;
     // Wax on the floor: spreads, burns, skins over.
@@ -794,7 +812,7 @@ export class Fx implements Presenter {
       const e = q.ids[i]!, x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!, r = Zone.radius[e]!, max = Math.max(0.01, Zone.max[e]!), left = Zone.life[e]!, t = saturate(1 - left / max), age = max - left, id = (e * 0.137) % 1;
       const own = KITS[classOfSkill(Zone.skill[e]!)];
       if (this.school !== null && Zone.skill[e] === SkillId.InkBlot) { this.school.blot(x, y, z, r, age, left, id); continue; }
-      if (own?.patch) { own.patch(this, g, e, x, y, z, age, left); continue; }
+      if (own?.patch) { const s = this.spot; s[0] = x; s[1] = y; s[2] = z; s[3] = age; s[4] = left; own.patch(this, g, e); continue; }
       if (Zone.skill[e] === SkillId.Vigil) {
         const up = smooth(0, 0.18, age), k = up * smooth(0, 0.35, left), h = 0.6 * (1 - 0.4 * t);
         this.solids.show(S.Candle, WAX, 1.15, 0.12, x, y + h * up, z, 0.17, h * up, 0.17, 0, 1, 0, id * 6, id);

@@ -179,9 +179,10 @@ export const sexton: KitFx = {
     }
   },
 
-  patch(fx, g, e, x, y, z, age, left) {
+  patch(fx, g, e) {
+    const s0 = fx.spot, x = s0[0]!, y = s0[1]!, z = s0[2]!, age = s0[3]!, left = s0[4]!;
     const p = fx.parts, r = Zone.radius[e]!, id = (e * 0.137) % 1;
-    if (Zone.skill[e] === SkillId.LychWayWay) { wayPatch(fx, e, x, y, z, age, left); return; }
+    if (Zone.skill[e] === SkillId.LychWayWay) { wayPatch(fx, e); return; }
     if (Zone.skill[e] === SkillId.GoUnder) { pit(fx, x, y, z, r * 0.62, smooth(0, 0.08, age) * smooth(0, 0.4, left), id); return; }
     const big = Zone.skill[e] === SkillId.FillIn, k = smooth(0, big ? 0.12 : GRAVE.opening, age) * smooth(0, GRAVE.closing, left);
     if (big) {

@@ -89,20 +89,26 @@ export class Mixer {
   private random() { this.n = (Math.imul(this.n, 1664525) + 1013904223) >>> 0; return this.n / 4294967296; }
 
   /** Somewhere in the world. Falls off with distance, duller too; screen left and right are the camera's. */
-  playAt(id: number, x: number, z: number, gain = 1, rate = 1, when = 0, group: number = Group.Sound) {
-    const dx = x - this.x, dz = z - this.z, d = Math.sqrt(dx * dx + dz * dz);
+  playAt(id: number, x: number, z: number, gain = 1, rate = 1, when = 0, group: number = Group.Sound) { const q = this.q; q[0] = x; q[1] = z; q[2] = gain; q[3] = rate; q[4] = when; this.placed(id, group); }
+  /** The numbers of the sound that is asked for. Small doors fill them in where they are called, because a fraction handed to a function that is not inlined becomes a heap object. */
+  private readonly q = new Float64Array(7);
+  private placed(id: number, group: number) {
+    const q = this.q, x = q[0]!, z = q[1]!, dx = x - this.x, dz = z - this.z, d = Math.sqrt(dx * dx + dz * dz);
     if (d > 26) return;
     const side = (dx - dz) * Math.SQRT1_2, near = 1 / (1 + Math.max(0, d - 2.5) * 0.17), edge = Math.min(1, (26 - d) / 6);
-    this.play(id, gain * near * edge, rate, Math.max(-0.75, Math.min(0.75, side / 11)), 18000 / (1 + Math.max(0, d - 4) * 0.16), when, group, 1 + d * 0.06);
+    const rate = q[3]!, when = q[4]!;
+    this.play(id, q[2]! * near * edge, rate, Math.max(-0.75, Math.min(0.75, side / 11)), 18000 / (1 + Math.max(0, d - 4) * 0.16), when, group, 1 + d * 0.06);
   }
 
-  play(id: number, gain = 1, rate = 1, pan = 0, cutoff = 18000, when = 0, group: number = Group.Sound, far = 1): Voice | null {
+  play(id: number, gain = 1, rate = 1, pan = 0, cutoff = 18000, when = 0, group: number = Group.Sound, far = 1): Voice | null { const q = this.q; q[0] = gain; q[1] = rate; q[2] = pan; q[3] = cutoff; q[4] = when; q[5] = far; return this.playing(id, group); }
+  private playing(id: number, group: number): Voice | null {
+    const q = this.q, gain = q[0]!, rate = q[1]!, pan = q[2]!, cutoff = q[3]!, when = q[4]!, far = q[5]!;
     const s = SPECS[id], takes = this.bank.sounds[id];
     if (!s || !takes || takes.length === 0 || gain < 0.003) return null;
     const now = this.ctx.currentTime, t = when > now ? when : now, r = id * 3, newest = this.recent[r + (this.at[id]! + 2) % 3]!;
     // No more than three of a kind in 60 ms: the fourth only adds noise.
     if (t - this.recent[r + this.at[id]!]! < 0.06 || (s.gap !== undefined && t - newest < s.gap && t >= newest)) { this.dropped++; return null; }
-    const v = this.pick(group, s.prio, gain, now);
+    q[6] = now; const v = this.pick(group, s.prio);
     if (!v) { this.dropped++; return null; }
     this.recent[r + this.at[id]!] = t; this.at[id] = (this.at[id]! + 1) % 3;
     // Never the same take twice running.
@@ -117,8 +123,9 @@ export class Mixer {
     this.played++;
     return v;
   }
-  private pick(group: number, prio: number, gain: number, now: number): Voice | null {
-    const list = this.voices[group]!; let worst: Voice | null = null, score = Infinity;
+  /** Who plays it: the loudness in q[0], the time in q[6]. */
+  private pick(group: number, prio: number): Voice | null {
+    const gain = this.q[0]!, now = this.q[6]!, list = this.voices[group]!; let worst: Voice | null = null, score = Infinity;
     for (let i = 0; i < list.length; i++) {
       const v = list[i]!; if (v.ends <= now) return v;
       // Weak, unimportant and nearly over goes first.
