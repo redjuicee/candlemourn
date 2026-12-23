@@ -148,6 +148,8 @@ Seconds, bold blows and distances as above.
 ## What the ground does by itself
 
 - Everybody stands in a soft dark of their own (`engine/feet.ts`): most of it is taken out of the night's light and a little out of the flames'. Not in the Field, where the sun does it.
+- The abbey stands on something (`engine/deeps.ts`): under every near wall that ends in the dark the stone goes on down for 13 metres in rows of blind niches, a candle left in one of four, and 14 metres down lies one more floor with a small light here and there. One draw, some 250 triangles, made from the plan by itself; on every level. Not at the small jobs, which have a ground of their own.
+- The Keeping is the dish its candle stands in: tongues of wax from its foot and a broken rim round the floor, in the sheet that also holds the wax of the three halls (`wax` in `engine/ground.ts`). The middle stays bare stone, because what he pours in the fight must be told from it.
 - Snow nobody has walked on leans in long low waves and glints here and there where light falls on it (`drift` and `glint` in `engine/snow.ts`), on medium and high. Glints stand still while one stands still.
 - Where the grain of the stone is finer than a pixel its highlight is spread, not a white dot. Not in the Field: its light is as it was.
 

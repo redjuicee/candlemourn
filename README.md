@@ -18,6 +18,8 @@ An isometric action RPG for the browser. In the valley of Sallow three candles d
 
 Left button walks and strikes, right button, Q, W, E and R are the skills, Space steps, 1 drinks. I keepsakes, K the trade, B the register, M the map, F takes what stands before you, Esc pauses. Every key can be changed in the settings, and there is a press for walking with W A S D.
 
+P puts everything away but the picture and stops the night: drag and wheel move the eye, Enter keeps a PNG, P or Esc goes back.
+
 Or a controller: the left stick walks, the right one points, A strikes, takes, opens and talks, B steps, and it goes over every page.
 
 ## Building it

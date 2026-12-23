@@ -17,8 +17,8 @@ try {
         g.ps.godMode = true; g.home.inside = where === 'h'; g.nav.nearestFree(x, z, 0.5, to); T.x[g.player] = T.px[g.player] = to[0]; T.z[g.player] = T.pz[g.player] = to[1];
         for (let i = 0; i < +(crowd ?? 0); i++) { const k = i * 2.4, R = 1.6 + Math.sqrt(i) * 0.95, X = to[0] + Math.sin(k) * R, Z = to[1] + Math.cos(k) * R; if (!g.nav.free(X, Z, 0.4)) continue; const e = cm.spawnEnemy(g, cm.dead[i % cm.dead.length], X, Z, k, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); }
         rig.snap(to[0], to[1]); if (js) await (0, eval)(`(async (cm, g, T) => { ${js} })`)(cm, g, T);
-        const i = cm.view.renderer.info; i.autoReset = false; for (const o of cm.view.scene.children) if (o.name === 'deeps') o.visible = less !== 'deeps'; await cm.advance(t); i.reset(); cm.view.pipeline.render(cm.view.scene, cm.view.fxScene, cm.view.camera);
-        return `${to[0].toFixed(0)},${to[1].toFixed(0)} ${i.render.drawCalls} draws ${(i.render.triangles / 1e6).toFixed(2)} M`;
+        const i = cm.view.renderer.info; i.autoReset = false; for (const o of cm.view.scene.children) if (o.name === 'deeps') o.visible = less !== 'deeps'; for (let s = 0; s < t; s += 1 / 60) await cm.tick(false, false); i.reset(); await cm.advance(0); const F = cm.info.backend === "WebGPU" ? 3 : 2; /* frames it draws */
+        return `${to[0].toFixed(0)},${to[1].toFixed(0)} ${i.render.drawCalls / F} draws ${(i.render.triangles / F / 1e6).toFixed(2)} M`;
       }, [spot, +opt('t', 0.8), opt('js', '')]);
       await p.screenshot({ path: `${out}/${area}-${how}-${spot}.png`, timeout: 120000, style: '#loading,#ui{display:none!important}' }); console.log(area, how, spot, said, at());
     }
