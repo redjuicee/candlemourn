@@ -313,13 +313,15 @@ export function windowed(k: number): Plate {
   const h1 = hill([[-20, 430], [240, 372], [520, 344], [840, 380], [1200, 330], [1620, 300]]); far.night = 0.5; far.bare(h1, '#e8dcb8').wash(h1, (x, y) => clamp(far.dark(x, y) * 0.55), 0.7, 0.2).hatch(h1, { angle: 10, d: (x, y) => clamp(far.dark(x, y) * 0.5) }).outline(h1, 2.2);
   for (const [x, y, h] of [[150, 392, 70], [196, 386, 54], [700, 362, 60], [760, 370, 46]] as const) tree(far, x, y, h, 0.5);
   const h2 = hill([[-20, 640], [180, 560], [420, 500], [700, 478], [1000, 500], [1300, 560], [1620, 600]]); mid.night = 0.42; mid.bare(h2, '#efe4c2').wash(h2, (x, y) => clamp(mid.dark(x, y) * 0.5), 0.7, 0.15).hatch(h2, { angle: -6, d: (x, y) => clamp(mid.dark(x, y) * 0.42) }).outline(h2, 2.4);
-  // Everybody has their boots off. One of them is still reading.
+  // The lane, and then everybody's house on it. They all have their boots off. One of them is still reading.
+  mid.line([[690, 520], [600, 536], [470, 546], [446, 600], [340, 690], [318, 742]], 2.6, { alpha: 0.7 });
   mid.night = 0.74;
   for (const [x, y, w, lit] of [[560, 492, 30, 0], [470, 510, 36, 0], [640, 506, 34, 1], [330, 556, 48, 0], [520, 566, 50, 0], [160, 634, 66, 0], [400, 656, 70, 0]] as const) {
-    const d = w * 1.35, h = w * 0.72, r = w * 0.7; cottage(mid, x, y, w, d, lit === 1, 2.2); lies(mid, x + w / 2 - 2, y - h - r, x + w / 2 + d, y - h - r, w * 0.13); lies(mid, x - 2, y - h + 2, x + w / 2, y - h - r, w * 0.12); lies(mid, x - w * 0.25, y + 2, x + w + d + w * 0.3, y + 3, w * 0.13);
+    const d = w * 1.35, h = w * 0.72, r = w * 0.7; cottage(mid, x, y, w, d, lit === 1, 2.2);
+    const roof = shape([[x + w / 2, y - h - r, 1], [x + w / 2 + d, y - h - r, 1], [x + w + d + 3, y - h + 3, 1], [x + w + 1, y - h + 3, 1]]); mid.flat(roof, '#f1e7c8', 0.82).outline(roof, Math.max(1.2, w * 0.045)); lies(mid, x + w / 2 - 2, y - h - r, x + w / 2 + d, y - h - r, w * 0.13); lies(mid, x - 2, y - h + 2, x + w / 2, y - h - r, w * 0.12); lies(mid, x - w * 0.25, y + 2, x + w + d + w * 0.3, y + 3, w * 0.13);
     smoke(mid, x + w * 0.8 + d * 0.6, y - h - r * 1.5, 70 + w * 1.5, 0.95);
   }
-  mid.line([[690, 520], [600, 536], [470, 546], [420, 600], [330, 660], [340, 720]], 2.6, { alpha: 0.7 }); for (let i = 0; i < 15; i++) { const t = i / 14, x = 1000 - t * 560, y = 700 - Math.sin(t * 2.4) * 70; mid.line([[x, y], [x - 9, y + 3]], 4.4, { alpha: 0.75 }); }
+  for (let i = 0; i < 15; i++) { const t = i / 14, x = 1000 - t * 560, y = 700 - Math.sin(t * 2.4) * 70; mid.line([[x, y], [x - 9, y + 3]], 4.4, { alpha: 0.75 }); }
   // The last house, and its window, with nothing in it but the night.
   near.night = 0.86; const front = shape([[1080, -10, 1], [1078, 690, 1], [1620, 706, 1], [1620, -10, 1]]); near.solid(front, { angle: 0, cross: 82, w: 3.4, gap: 6.6 });
   for (let y = 60; y < 680; y += 52) for (let x = 1090 + ((y / 52) % 2 | 0) * 46; x < 1600; x += 92) if (near.rnd() < 0.42) near.nick([[x, y], [x + 40 + near.rnd() * 30, y + 1]], 2, 0.3);
