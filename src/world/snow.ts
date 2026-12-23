@@ -343,9 +343,12 @@ export class Snow extends Generator {
     const { b } = this, deg = Math.PI / 180;
     // From, to and into how many, in degrees from the way in.
     for (const [from, to, n] of [[9.6, 25.6, 2], [34.4, 85.6, 6], [94.4, 145.6, 6], [154.4, 175.4, 3]] as const) for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
-      const a = s * (from + (to - from) * (i + 0.5) / n) * deg, x = Math.sin(a) * ROUND, z = Math.cos(a) * ROUND, r = wr(f, a);
-      b.put('garden_wall', wx(f, x, z), i % 2 ? -0.03 : 0, wz(f, x, z), r, 1); b.solid(wx(f, x, z), wz(f, x, z), 1, 0.2, r);
+      const a = s * (from + (to - from) * (i + 0.5) / n) * deg, x = Math.sin(a) * ROUND, z = Math.cos(a) * ROUND, r = wr(f, a + Math.PI), in_ = 1 - 0.24 / ROUND;
+      b.put('snow_wall', wx(f, x * in_, z * in_), i % 2 ? -0.012 : 0, wz(f, x * in_, z * in_), r, 1); b.solid(wx(f, x, z), wz(f, x, z), 1, 0.2, r);
     }
+    // What lies behind it is the field.
+    const mx = wx(f, 0, 0), mz = wz(f, 0, 0);
+    for (let i = 0; i < b.piece.length; i++) if ((b.piece[i] === PIECE_ID.snowbed_a || b.piece[i] === PIECE_ID.snowbed_b) && Math.max(Math.abs(b.px[i]! - mx), Math.abs(b.pz[i]! - mz)) < 13 && Math.hypot(b.px[i]! - mx, b.pz[i]! - mz) > 13.6) b.py[i] = -0.085;
     for (let z = -12.5; z < 13; z++) for (let x = -12.5; x < 13; x++) {
       if (Math.hypot(x, z) < WITHIN || (z > 0 && Math.abs(x) < 2)) continue;
       const c = b.at(wx(f, x, z), wz(f, x, z)); b.tile[c] = Tile.Void; b.roomOf[c] = 0; b.low[c] = 1;
