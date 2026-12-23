@@ -29,6 +29,8 @@ export interface Masonry {
   /** Whether a far side of this room has a full wall at all; without one there is a low one, and the river behind it. */
   tall(style: WallStyle, alongX: boolean): boolean;
   pier: Piece; stub: Piece; arch: Piece;
+  /** A long wall that stands up by itself: no piers along it, which would come through the boards and stand before the windows. */
+  light?: boolean;
   /** Floors that are laid all one way, because their rows run on from piece to piece. */
   rows?: RegExp;
 }
@@ -264,7 +266,7 @@ export class Builder {
         this.put(full ? this.masonry.wall(style, Math.min(i, n - 1 - i), n, rng) : this.masonry.low(style, rng), X, 0, Z, rot, 1);
       }
       // A long wall is held up by piers, 6 m apart, counted from its middle.
-      if (far && len >= 10) for (let u = (len / 2) % 6 || 6; u < len - 2; u += 6) {
+      if (far && len >= 10 && !this.masonry.light) for (let u = (len / 2) % 6 || 6; u < len - 2; u += 6) {
         if (u < 3) continue;
         const X = alongX ? x + u : x - 0.12, Z = alongX ? z - 0.12 : z + u;
         if (h[this.at(alongX ? X : x, alongX ? z : Z)] === FULL && !this.feet.some((q) => X > q.x0 - 0.3 && X < q.x1 + 0.3 && Z > q.z0 - 0.3 && Z < q.z1 + 0.3)) this.put(this.masonry.pier, X, 0, Z, 0, 1);

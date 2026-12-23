@@ -38,7 +38,7 @@ const MASONRY: Masonry = {
   low: (style) => (style === 'far' || style === 'shed' ? 'quay_rail' : 'low_wall'),
   // Out on the boards there is no wall, and the yard is open towards the river.
   tall: (style, alongX) => style !== 'far' && (style !== 'open' || alongX),
-  pier: 'corner_post', stub: 'stub_post', arch: 'doorway', rows: /^(board|stage)/,
+  pier: 'corner_post', stub: 'stub_post', arch: 'doorway', light: true, rows: /^(board|stage)/,
 };
 
 export class School extends Generator {
@@ -286,6 +286,8 @@ export class School extends Generator {
     this.scene(root, room, 'causeway_oil', -4.5, z0 - 7.2, 90);
     this.scene(root, room, 'causeway_cap', 4, z1 + 1.5);
     this.write(root, 'ninth', 'causeway_count', 1.4, z1 + 0.9);
+    // The plank she is told about is there.
+    for (let i = 0; i < b.piece.length; i++) if ((b.piece[i] === PIECE_ID.stage_a || b.piece[i] === PIECE_ID.stage_b) && Math.hypot(b.px[i]! - wx(root, 1, z1 + 1), b.pz[i]! - wz(root, 1, z1 + 1)) < 0.1) b.piece[i] = PIECE_ID.stage_new;
     this.candles(root, 5.3, z0 - 1, true, 0.7, 5);
     b.flood(root, 2, z1 + 4, 6, z0 - 4, RIVERSIDE);
     b.paint(root, room, -2, z1 - 10, 2, z1, 'stage');
