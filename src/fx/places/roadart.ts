@@ -2,6 +2,7 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, PlaneGeometry, SphereGeometry, TorusGeometry } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../../core/math.ts';
+import { STEP } from '../../world/roadnet.ts';
 import { part, type Stuff } from '../nights/props.ts';
 
 const OAK: Stuff = { c: [0.120, 0.086, 0.054], rough: 0.78, metal: 0 }, DARK: Stuff = { c: [0.066, 0.048, 0.034], rough: 0.82, metal: 0 }, IRON: Stuff = { c: [0.090, 0.082, 0.078], rough: 0.5, metal: 0.5 }, PAINT: Stuff = { c: [0.27, 0.245, 0.195], rough: 0.7, metal: 0 };
@@ -24,6 +25,17 @@ export function beyondGeometry(): BufferGeometry {
   const list = [part(flat, (x, _y, z) => { const k = 0.8 + 0.25 * Math.sin(x * 1.3 + z * 0.4) * Math.sin(z * 1.1 - x * 0.7); return { c: [k, k, k], rough: 0.97, metal: 0, own: 1 }; })];
   for (let i = 0; i < 46; i++) { const s = rng.range(0.08, 0.26); list.push(part(new SphereGeometry(s, 5, 4).scale(1.3, 0.7, 1).rotateY(rng.range(0, 6)).translate(rng.range(-7.5, 7.5), 0, rng.range(-7.5, 7.5)), { c: [1.5, 1.45, 1.4], rough: 0.95, metal: 0, own: 1 })); }
   return all(list);
+}
+
+/** What the hill at the end is made of, under its floor and its hedges: it begins at the origin and goes up towards -z as fast as the floor does (STEP in world/roadnet.ts), and falls away to both hands and behind. */
+export function moundGeometry(): BufferGeometry {
+  const rng = new Rng(77), W = 14, L = 27, g = new PlaneGeometry(1, 1, 18, 18).rotateX(-Math.PI / 2), p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) * 2, back = (0.5 - p.getZ(i)) * L, side = Math.abs(u) * W, high = STEP / 2 * Math.min(back, 19) - 0.16, falls = Math.max(0, Math.min(1, (side - 9.4) / 4.4, 1), (back - 20.5) / 6.3), k = falls * falls * (3 - 2 * falls);
+    p.setXYZ(i, u * W + (side > 9.6 ? rng.range(-0.3, 0.3) : 0), high * (1 - k) - 0.3 * k + (k > 0.05 && k < 0.95 ? rng.range(-0.08, 0.08) : 0), -back);
+  }
+  const flat = g.toNonIndexed(); flat.computeVertexNormals();
+  return part(flat, (x, _y, z) => { const c = 0.85 + 0.2 * Math.sin(x * 1.7 + z) * Math.sin(z * 1.3); return { c: [c, c, c], rough: 0.97, metal: 0, own: 1 }; });
 }
 
 /** How high the first arm is, and how much lower each other. */

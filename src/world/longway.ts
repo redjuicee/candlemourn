@@ -14,7 +14,7 @@ import { ALL_PIECES, FIELD_ALL, PIECES, SCHOOL_ALL, SNOW_ALL, type Piece } from 
 import { Generator, HALF } from './plan.ts';
 import { MASONRY as SCHOOL } from './school.ts';
 import { MASONRY as SNOW } from './snow.ts';
-import { DOOR, ROAD_EDGE, type Narrow, type RoadKind, type RoadLine, type RoadRoom, type RoadSpec } from './roadnet.ts';
+import { DOOR, ROAD_EDGE, STEP, type Narrow, type RoadKind, type RoadLine, type RoadRoom, type RoadSpec } from './roadnet.ts';
 import type { DungeonData } from './types.ts';
 import { MASONRY as WEIR } from './weir.ts';
 
@@ -38,8 +38,6 @@ const BESIDE = 24, LANE = 6, OUT = 2, GAP = 4, SHEET = ROAD_EDGE + 16;
 
 /** The doors at the top, before their doorsteps: x, and metres on from where the hill begins. */
 const HOMES = [[-6.6, -6.4], [-6.6, -10.9], [-6.6, -15.4], [-4.95, -16.6], [4.95, -16.6]] as const;
-/** How much higher each two metres of the hill are than the last. */
-const STEP = 0.13;
 
 /** Which kinds stand where: never the same twice in a row on any way, a bench and a cart once in the middle, somebody to walk early. */
 export function dealRoad(rng: Rng): RoadKind[][] {
