@@ -1,7 +1,7 @@
 /**
  * The small jobs as somebody comes to them who has really lived through her nights: in the things, the years and the night of a save.
  *   SAVES=/tmp/saves node test/bot/economy.ts --class eater --nights 40 ...        first, keeps every night's save
- *   node test/bot/work.ts /tmp/saves [--jobs toll,quarry,orchard,gate] [--rounds 1,2,3] [--nights 3,6,10,20,30,40] [--seeds 2] [--picks 0] [--set jobs.TOLL.radius=2] [--out rows.json]
+ *   node test/bot/work.ts /tmp/saves [--jobs toll,quarry,orchard,gate] [--rounds 1,2,3] [--nights 3,6,10,20,30,40] [--seeds 2] [--picks 0] [--ways 62] [--mended 1] [--dog 6] [--set jobs.TOLL.radius=2] [--out rows.json]
  * One process, one core; test/bot/jobs.ts and jobs2.ts play them in things made up for the night.
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,6 +14,7 @@ import { newGame } from '../../src/game/state.ts';
 import { jobSystems } from '../../src/game/systems.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
+import { asked, PLAY } from './economy.ts';
 import { HOW } from './jobs.ts';
 import { WORK } from './jobs2.ts';
 import { Bot } from './player.ts';
@@ -25,7 +26,7 @@ let last: Simulation | null = null;
 /** `text` is a save of somebody between two nights. */
 export function workFrom(text: string, job: number, round: number, seed: number, who: string, picks = 3) {
   last?.g.world.reset();
-  const s = readSave(text)!; s.job = { id: job, round, seed };
+  const s = asked(readSave(text)!)!; s.job = { id: job, round, seed };
   const d = generate(seed, JOB_AREA[job]!, job), g = newGame(d, createLocalNav(d), seed, readSave(JSON.stringify(s))!), sim = new Simulation(g, jobSystems);
   sim.init(); last = sim;
   const p = PROFILES[who]!, bot = new Bot(g, p, seed), how = HOW[job], j = g.level.job!;
@@ -44,6 +45,7 @@ export function workFrom(text: string, job: number, round: number, seed: number,
 if (import.meta.main) {
   const dir = process.argv[2]!, arg = (n: string, or: string) => { const i = process.argv.indexOf('--' + n); return i < 0 ? or : process.argv[i + 1] ?? or; }, list = (n: string, or: string) => arg(n, or).split(',').filter(Boolean);
   await trySettings(list('set', ''));
+  PLAY.ways = Number(arg('ways', '0')); PLAY.mended = Number(arg('mended', '0')); PLAY.dog = Number(arg('dog', '-1'));
   const nights = list('nights', '3,6,10,20,30,40').map(Number), jobs = list('jobs', 'toll,quarry,orchard,gate'), rounds = list('rounds', '1,2,3').map(Number), seeds = Number(arg('seeds', '1')), whos = list('who', 'careless,average,good'), rows: WorkRow[] = [];
   for (const f of readdirSync(dir).sort()) {
     const [cls, who, seed, night] = f.replace('.json', '').split('-') as [string, string, string, string];

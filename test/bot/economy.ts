@@ -101,7 +101,7 @@ function nearby(g: Game): string {
   return out.join(' | ');
 }
 /** The save as PLAY wants it: `ways` (bits: 2 right, 4 Q, 8 W, 16 E, 32 R, 62 all) done the other way (-1: changed about at every visit to the house), the house mended through and through, Farthing hers (0: never; 1 to 6: and so many things learned). */
-function asked(s: Save | null): Save | null {
+export function asked(s: Save | null): Save | null {
   if (!PLAY.ways && !PLAY.mended && PLAY.dog < 0) return s;
   const n = structuredClone(s ?? newSave(0)), c = n.register.counts;
   if (PLAY.ways) for (let at = 1; at < 6; at++) if (PLAY.ways < 0 || PLAY.ways & (1 << at)) { c[WAY_USES[n.cls]![at]!] = 999; c[WAY_OPEN[n.cls]![at]!] = 1; }
