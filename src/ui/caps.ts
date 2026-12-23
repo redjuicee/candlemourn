@@ -29,7 +29,7 @@ function drawing(b: string): string {
 
 /** Paints a cap by the name it has. '' is a bare one. */
 export function paintCap(el: HTMLElement, name = el.dataset['k'] ?? '') {
-  el.dataset['k'] = name; const b = pad.used ? PAD_OF[name] : undefined, act = ACT_OF[name];
+  el.dataset['k'] = name; const b = pad.used || el.dataset['always'] ? PAD_OF[name] : undefined, act = ACT_OF[name];
   el.classList.toggle('onpad', b !== undefined); el.classList.toggle('nocap', pad.used && b === undefined && name !== '' && !/\s/.test(name)); el.classList.toggle('mouse', !b && name.startsWith('mouse-'));
   if (b) el.replaceChildren(svg(drawing(b))); else if (name.startsWith('mouse-')) el.replaceChildren(svg(mouse(name === 'mouse-right'))); else el.textContent = act ? keyName(act) : /^(arm|pick)\d$/.test(name) ? name.slice(-1) : name;
 }
@@ -37,6 +37,8 @@ export function paintCap(el: HTMLElement, name = el.dataset['k'] ?? '') {
 export function cap(name: string, tag: 'kbd' | 'span' = 'kbd') { const el = h(tag, 'lk-key'); paintCap(el, name); return el; }
 /** A line that speaks of clicking. With a controller it speaks of its buttons. */
 export function handLine(el: HTMLElement, text: string) { el.dataset['said'] = text; el.textContent = pad.used ? text.replace('Right click', 'X').replace('Click', 'A').replace(' Or drag.', '') : text; return el; }
+/** The button itself, whatever is in the hand: for the page that lists them. */
+export function padCap(name: string) { const el = h('kbd', 'lk-key'); el.dataset['always'] = '1'; paintCap(el, name); return el; }
 export function repaintCaps() {
   for (const el of document.querySelectorAll<HTMLElement>('[data-said]')) handLine(el, el.dataset['said']!);
   for (const el of document.querySelectorAll<HTMLElement>('.lk-key[data-k]')) paintCap(el); }

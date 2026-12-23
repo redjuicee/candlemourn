@@ -3,7 +3,7 @@ import { ACTS, bind, firstKeys, keyName, keysLine, mayBind, walkingKeys, walksBy
 import { pad } from '../engine/pad.ts';
 import { Bar, UiSound } from '../game/ids.ts';
 import { CLASSES } from '../game/text.ts';
-import { cap } from './caps.ts';
+import { padCap } from './caps.ts';
 import { h } from './dom.ts';
 import { heading } from './look/look.ts';
 import { KEYS_UI as W, padKeysOf } from './say.ts';
@@ -45,7 +45,7 @@ export class KeysPage {
         const b = h('button', 'switch key'); b.type = 'button'; b.dataset['act'] = a; b.addEventListener('click', () => { const again = this.asks === a; this.stop(); if (!again) { this.asks = a; this.draw(); } uiSound(UiSound.Click); });
         this.buttons.set(a, b); return h('div', 'setting', h('span', 'name', this.name(a)), b);
       }));
-      this.pads.replaceChildren(...padKeysOf(this.cls).map(([k, what]) => h('li', '', h('span', 'k', cap(k)), h('span', '', what))));
+      this.pads.replaceChildren(...padKeysOf(this.cls).map(([k, what]) => h('li', '', h('span', 'k', padCap(k)), h('span', '', what))));
     }
     for (const [a, b] of this.buttons) { const on = this.asks === a; b.textContent = on ? W.press : keyName(a); b.classList.toggle('asks', on); b.setAttribute('aria-label', `${this.name(a)}: ${keyName(a)}`); }
   }

@@ -51,3 +51,16 @@ test('B steps with the sticks left alone too, and in the middle of a string of b
     const n = g.ps.stepCharges, x = Transform.x[p]!, z = Transform.z[p]!; assert.ok(n > 0); if (striking) o.hold(PadB.A, PadB.B); else o.hold(PadB.B); o.play(0.4); assert.equal(g.ps.stepCharges, n - 1); assert.ok(Math.hypot(Transform.x[p]! - x, Transform.z[p]! - z) > 1); o.end();
   }
 });
+test('at home, in the real house: A by each of the four talks to them, and the stick walks her off again', async () => {
+  const { generate } = await import('../../src/world/gen.ts'), { createLocalNav } = await import('../../src/world/localnav.ts'), { newGame } = await import('../../src/game/state.ts'), { Simulation } = await import('../../src/game/run.ts'), { systems } = await import('../../src/game/systems.ts');
+  const { newSave } = await import('../../src/game/save.ts');
+  player().g.world.reset(); const d = generate(3), g = newGame(d, createLocalNav(d), d.seed, { ...newSave(0), night: 2, nightsDone: 1 }), s = new Simulation(g, systems); s.init(); s.step(STEP); assert.ok(g.home.inside, 'the second night begins at home');
+  const input = new Input(nobody as unknown as HTMLElement), camera = new PerspectiveCamera(32, 16 / 9, 1, 100), p = g.player, h = d.home!, run = (n: number) => { for (let i = 0; i < n; i++) { camera.position.set(Transform.x[p]! + 10, 14, Transform.z[p]! + 10); camera.lookAt(Transform.x[p]!, 0, Transform.z[p]!); camera.updateMatrixWorld(true); input.frame(g, camera, 1); s.step(STEP); } };
+  pad.used = true; pad.down = pad.pressed = 0; pad.lx = pad.ly = pad.rx = pad.ry = 0;
+  for (let n = 1; n <= 4; n++) {
+    const at = h.stand[n]!, who = h.people[n]!, spot = new Float32Array(2); g.nav.nearestFree(at.x + 0.8, at.z + 0.8, 0.5, spot); Transform.x[p] = Transform.px[p] = spot[0]!; Transform.z[p] = Transform.pz[p] = spot[1]!; Transform.rot[p] = Math.atan2(who.x - spot[0]!, who.z - spot[1]!); run(4);
+    pad.pressed = pad.down = 1 << PadB.A; run(4); pad.down = pad.pressed = 0; run(150); assert.equal(g.home.talking, n, `${n}`);
+    pad.ly = 1; run(60); pad.ly = 0; run(2); pad.lx = 1; run(40); pad.lx = 0; run(2); g.commands.leave(); run(2); assert.equal(g.home.talking, 0);
+  }
+  pad.used = false;
+});
