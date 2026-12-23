@@ -3,11 +3,11 @@
  * evening goes through the real keeper of the save (engine/keep.ts, with a browser's storage that is only pretended) as text, both ways; now and then
  * the page is closed in the middle of a night, on a small job, or on the last page. In between she buys, sells, ties, dips, mends the house, learns, changes
  * her ways and her coat, asks somebody along, takes notices and leaves of the almanack, and goes out on every small job.
- *   node test/bot/campaign.ts [--seeds 1] [--from 1] [--class all|mix|ringer] [--nights 25] [--who mix|average] [--quick] [--tell]
+ *   node test/bot/campaign.ts [--seeds 1] [--from 1] [--class all|mix|ringer] [--nights 25] [--who mix|average] [--quick] [--tell] [--begin save.json] [--pool folder for the saves of every fifth page]
  * It looks for what must never be: a crash, being stuck, NaN, less than nothing, things lost or doubled, a save that is another one after being read.
  * --quick: she is stronger than she ought to be, for more evenings in the same time.
  */
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { Rng } from '../../src/core/math.ts';
 import { Ev } from '../../src/core/events.ts';
 import * as components from '../../src/game/components.ts';
@@ -15,7 +15,7 @@ import { Corpse, Fighter, Health, Transform } from '../../src/game/components.ts
 import { looksIn, visited, visitOf } from '../../src/game/visitors.ts';
 import { isNew, nextArea, jobOpen } from '../../src/game/areas.ts';
 import { along, hasToSay, mayCome, offersCompany } from '../../src/game/along.ts';
-import { otherCoat, everybody as coatsOf } from '../../src/game/coats.ts';
+import { canChangeHere, otherCoat, everybody as coatsOf } from '../../src/game/coats.ts';
 import { houseOpen } from '../../src/game/almanack.ts';
 import { LEAF } from '../../src/game/data/almanack.ts';
 import { MEND_COUNT } from '../../src/game/data/house.ts';
@@ -128,13 +128,13 @@ export async function life(cls: number, seed: number, w: Wants): Promise<Told> {
   Math.random = () => maths.next();
   const told: Told = { nights: 0, pages: 0, jobs: {}, asked: 0, rooms: 0, coats: 0, closed: 0, helped: 0, wrong: [], seen: new Set(), save: '' };
   let where = 'start', begunWith = '';
-  const wrong = (what: string, detail: string) => { const had = told.wrong.find((q) => q.what === what); if (had) { had.n++; return; } told.wrong.push({ what, where, detail, n: 1 }); if (w.tell) console.log(`  !! ${what} | ${where} | ${detail}`); };
+  const wrong = (what: string, detail: string) => { /* Numbers that somebody has written in by hand go up to a limit, and the look back fills in what is missing. */ if (w.brief && /register|trade\.earned/.test(what)) return; const had = told.wrong.find((q) => q.what === what); if (had) { had.n++; return; } told.wrong.push({ what, where, detail, n: 1 }); if (w.tell) console.log(`  !! ${what} | ${where} | ${detail}`); };
   /** Whatever the game writes has to come back as it was. */
   wrote = (text) => { const back = readSave(text); if (!back) { wrong('a save that cannot be read', text.slice(0, 200)); return; } for (const d of differ(JSON.parse(text), back)) if (!/^(others\.\d+\.)?trade\.knacks: \[\]/.test(d)) wrong(`reading changes ${d.split(':')[0]!.replace(/\d+/g, '#')}`, d); };
   const pick = <T,>(l: readonly T[]) => l[dice.int(0, l.length)]!;
   if (w.text !== undefined) store.set(SAVE_KEY, w.text);
   /** The night she left for a small job, to be found as it was. */
-  let waits: { s: Save; job: number } | null = null, fails = 0, jobsTonight = 0, lastNight = '';
+  let waits: { s: Save; job: number } | null = null, post = '', fails = 0, jobsTonight = 0, lastNight = '';
 
   while (told.nights < w.nights && told.pages < w.nights * 14 && fails < 6) {
     // ------------------------------------------------------------------------------- the page is opened
@@ -166,6 +166,17 @@ export async function life(cls: number, seed: number, w: Wants): Promise<Told> {
         // Home from a small job: the night is as she left it.
         const now = toSave(g), was = waits.s; waits = null;
         for (const q of [...differ(was.run, now.run, 'run'), ...differ(was.tonight, now.tonight, 'tonight'), ...(was.seed !== now.seed ? [`seed: ${was.seed} / ${now.seed}`] : []), ...differ(was.night, now.night, 'night')]) wrong(`a small job changes ${q.split(':')[0]}`, q);
+      }
+      if (kept && dice.chance(0.1)) {
+        // "Somebody else tonight", on the title page: whatever the page is.
+        const c = dice.int(0, CLASS_COUNT), all = belongings(toSave(g)), kind = canChangeHere(g, c) ? 'on the spot' : 'by a new page', from = g.ps.cls;
+        if (c !== from) {
+          told.coats++; waits = null; if (w.tell) console.log(`  the ${CLASS_KEYS[c]} goes in instead, ${kind}${job ? `, on ${JOB_KEYS[job.id]}` : ''}`);
+          keeper.becomes(c); const now = readSave(store.get(SAVE_KEY)!)!, after = belongings(now);
+          if (minus(all, after).length || minus(after, all).length) wrong(`another coat at the title, ${kind}: not the same things`, `${JSON.stringify(minus(all, after))} / ${JSON.stringify(minus(after, all))}`);
+          const left = now.others[from]; if (now.cls !== c || (left && (left.night !== kept.night || flat(left.run) !== flat(kept.run)))) wrong(`another coat at the title, ${kind}: her night is not kept`, left ? differ(kept.run, left.run).join(' ') + ` night ${kept.night}/${left.night}` : `class ${now.cls}`);
+          if (reloads) continue;
+        }
       }
     } catch (e) { wrong('crash as the page opens', String((e as Error).stack).split('\n').slice(0, 5).join(' | ')); fails++; break; }
 
@@ -276,8 +287,9 @@ export async function life(cls: number, seed: number, w: Wants): Promise<Told> {
           if (job === JobId.Notice && notice.offer[0]! >= 0 && beat !== notice.beats) { beat = notice.beats; const q = lets(profile, dice.next()); if (q !== -1) ask.letGo(q); }
           if (j.stage > 0 && j.stage < 2 && !(job === JobId.Notice && notice.stage === NoticeStage.Dark)) bot.step(); else g.input.held = g.input.pressed = 0;
           strong(); step(); note();
+          if (post && i === 5 && job === JobId.Home) { const now = flat({ at: road.stretch, room: road.room, who: road.kept?.who, lit: road.kept?.lit, purse: road.kept?.purse, met: road.kept?.met }); if (now !== post) wrong('the road is not taken up where it was left', `${post} / ${now}`); post = ''; }
           if (i % 30 === 0) look(name);
-          if (job === JobId.Home && road.stretch === roadShuts && road.stage === RoadStage.Rest && road.kept) { close(`at the post of stretch ${road.stretch + 1}, ${road.kept.who.filter((q) => q >= 0).length} behind her`); break; }
+          if (job === JobId.Home && road.stretch === roadShuts && road.stage === RoadStage.Rest && road.kept) { post = flat({ at: road.stretch, room: road.room, who: road.kept.who, lit: road.kept.lit, purse: road.kept.purse, met: road.kept.met }); close(`at the post of stretch ${road.stretch + 1}, ${road.kept.who.filter((q) => q >= 0).length} behind her`); break; }
           if (j.stage === 1 && j.seconds > shuts && job !== JobId.Home) { close(`on ${name}`); break; }
           if (j.stage === 1 && j.seconds > home1) { if (w.tell) console.log('  turns round'); ask.toJob(0); break; }
         }
@@ -335,9 +347,9 @@ function intoRoom(g: Game, i: number, e: NonNullable<Game['dungeon']['extras']>[
 
 if (import.meta.main) {
   const arg = (n: string, or: string) => { const i = process.argv.indexOf('--' + n); return i < 0 ? or : process.argv[i + 1] ?? or; }, has = (n: string) => process.argv.includes('--' + n);
-  const seeds = +arg('seeds', '1'), from = +arg('from', '1'), which = arg('class', 'mix'), out = arg('out', ''), pool = arg('pool', ''); let n = 0;
+  const seeds = +arg('seeds', '1'), from = +arg('from', '1'), which = arg('class', 'mix'), out = arg('out', ''), pool = arg('pool', ''), begin = arg('begin', ''); let n = 0;
   for (let s = from; s < from + seeds; s++) for (const c of which === 'all' ? CLASS_KEYS.map((_, i) => i) : [which === 'mix' ? s % CLASS_COUNT : classNamed(which)]) {
-    const t0 = performance.now(), t = await life(c, s, { nights: +arg('nights', '25'), who: arg('who', 'mix'), quick: has('quick'), tell: has('tell'), ...(pool ? { keep: (text: string) => { if (n++ % 5 === 0) writeFileSync(`${pool}/${c}.${s}.${n}.json`, text); } } : {}) }), save = readSave(t.save);
+    const t0 = performance.now(), t = await life(c, s, { nights: +arg('nights', '25'), who: arg('who', 'mix'), quick: has('quick'), tell: has('tell'), ...(begin ? { text: readFileSync(begin, 'utf8') } : {}), ...(pool ? { keep: (text: string) => { if (n++ % 5 === 0) writeFileSync(`${pool}/${c}.${s}.${n}.json`, text); } } : {}) }), save = readSave(t.save);
     const line = `${CLASS_KEYS[c]} ${s}: ${t.nights} nights, ${t.pages} pages, closed ${t.closed}, jobs ${Object.entries(t.jobs).map(([k, n]) => `${k} ${n}`).join(' ')}, asked after ${t.asked}, rooms ${t.rooms}, coats ${t.coats}, helped up ${t.helped}, candles ${save?.candles.join('/')}, ${((performance.now() - t0) / 1000).toFixed(0)} s\n${t.wrong.map((q) => `   !! ${q.what} (${q.n}) | ${q.where} | ${q.detail}`).join('\n')}`;
     console.log(line); if (out) appendFileSync(out, `${line}\n`);
     if (out) appendFileSync(`${out}.seen`, `${[...t.seen].join(' ')}\n`);
