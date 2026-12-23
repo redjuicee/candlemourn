@@ -295,3 +295,12 @@ Twenty to sixty fights a line, so a difference of six points is chance. None got
 | good, three on the scale (45) | 7% -> 13% | 400 -> 398 |
 
 None got stuck. No place stands out: the most is one fight in twelve more. Afterwards Perrin's letters across the floor were taken apart (one set at a time and never two): at the tightest moment there are 473 places to be instead of 17.
+
+**The two habits** (docs/NIGHTS.md, 11; `node test/bot/habits.ts`): a whole fourth night with them and without, average players, all six classes, the abbey and the Weir, one seed each, so only a direction:
+
+```
+average, abbey, without      out 0.00 times, 465 s, finished 6 of 6
+average, abbey, with         out 0.17 times, 490 s, finished 6 of 6
+average, weir, without       out 0.00 times, 414 s, finished 6 of 6
+average, weir, with          out 0.00 times, 407 s, finished 6 of 6
+```
