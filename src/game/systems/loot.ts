@@ -64,13 +64,13 @@ function makeCherished(g: Game, level: number, sure: boolean): Item | null {
   const CHERISHED = treasuresOf(g.ps.cls);
   const slotDrops = g.home.tonight.slots;
   for (let i = 0; i < CHERISHED.length; i++) {
-    const c = CHERISHED[i]!, needs = NEEDS[c.effect], slot = slotOf(c);
+    const c = CHERISHED[i]!, needs = NEEDS[c.effect as keyof typeof NEEDS], slot = slotOf(c);
     if (dealt.has(c.id)) continue;
     let s = g.rng.next();
     const usable = needs === undefined || g.ps.level >= UNLOCK[needs]!;
     if (usable) s += 4;
     // The ones every run gets must change how she fights.
-    if (sure && usable && CHANGES_SKILL.has(c.effect)) s += 16;
+    if (sure && usable && CHANGES_SKILL.has(c.effect as EffectId)) s += 16;
     // The four old places are filled first; which of the small ones comes when is left to luck.
     if (!slotDrops[slot] && !g.ps.equipped[slot]) s += slot < 4 ? 8 : 0.5;
     if (g.ps.equipped[slot]?.effect == null) s += 2;

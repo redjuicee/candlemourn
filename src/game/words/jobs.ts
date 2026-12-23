@@ -27,7 +27,7 @@ export const JOBS_UI = {
   roundLines: ['As it comes.', 'More of them, and they mean it.', 'Bring a sandwich.'], roundShut: 'Once the round before it is done.',
   pays: 'Pays', pennies: '# pennies', full: 'in full, once for every light you put out', part: 'a third, until another light is out', first: 'And something to keep, the first time.', had: 'You have what they gave you.',
   best: 'Best', never: 'Not done yet.', time: 'It took', done: 'Done # times', once: 'Done once', tonight: 'Tonight will wait. It begins again from the first stair.', open: 'Small jobs',
-  begins: 'Small job', choose: 'Three for the road. Choose # more.', chooseLast: 'And one more.', leaving: 'Going home', exit: 'The way home',
+  begins: 'Small job', choose: 'For the road: # more', chooseLast: 'And one more.', leaving: 'Going home', exit: 'The way home',
   overDone: ['', 'Done', 'Done well', 'Done very well'], overLost: 'Not done', paid: 'Paid', years: 'Learned something', keep: 'And this is for you', opened: 'Round # is open.', isBest: 'That is the best it has been done.', isBest2: 'You have not sat up longer.',
   again: 'Again', home: 'Home', lostLine: 'Nothing is lost by it. They will ask again.',
 } as const;

@@ -38,6 +38,20 @@ export const FOUND: readonly CherishedItem[] = [
   { id: 'keeper_gloves', slot: 'gloves', name: "The Toll-keeper's Gloves", flavour: 'He was never told that he could go home.', effect: 'holdsFast', effectText: 'Keep to one spot, and you hit harder with every second there.', pic: 'farrier_gloves' },
   { id: 'rudd_wedge', slot: 'brooch', name: "Barnabas Rudd's Wedge", flavour: 'He knew where to put it. The stone did the rest.', effect: 'wedge', effectText: 'Now and then your third blow in a row brings a stone down on them.', pic: 'plough_medal' },
   { id: 'ferrier_boots', slot: 'boots', name: "Noll Ferrier's Sea Boots", flavour: 'Dry to the thigh. He went in to the waist, for a dog.', effect: 'letOut', effectText: 'Your great skill goes out like a tide, and takes everybody near along.', pic: 'leaking_boots' },
+
+  // Left by those somebody at home had asked for, and by nobody else (data/askedgifts.ts).
+  { id: 'winnie_gloves', slot: 'gloves', name: "Winnie Aldous's Other Glove", flavour: 'It was in her pocket. It usually was.', effect: 'backForIt', effectText: 'After a skill you hit harder. A good miss gives you the step back.', pic: 'odd_gloves' },
+  { id: 'crispin_hood', slot: 'hood', name: "Brother Crispin's Night Hood", flavour: 'He could find every bed in the dark, and did.', effect: 'lightsOut', effectText: 'The darker your lantern, the harder you hit and the less they notice.', pic: 'knitted_cap' },
+  { id: 'miriam_button', slot: 'brooch', name: "Miriam Stott's Card of Buttons", flavour: 'All found. None of them hers.', effect: 'givenBack', effectText: 'What a blow takes from you, your next one gives back, twice over.', pic: 'coat_button' },
+  { id: 'edwin_boots', slot: 'boots', name: "Edwin Farrow's Good Boots", flavour: 'He never took them off, because he was not stopping.', effect: 'lookedIn', effectText: 'You run on after a step, and a blow at the end of it lands harder.', pic: 'handed_boots' },
+  { id: 'peg_ring', slot: 'ring', name: "Peg Rushton's Net Ring", flavour: 'She could throw a whole landing with it, and count the boots.', effect: 'oneThrow', effectText: 'Your third blow holds them. Whoever you finish falls on another.', pic: 'string_ring' },
+  { id: 'silas_lantern', slot: 'lantern', name: "Silas Marl's Back Lamp", flavour: 'He hung it behind him, so that you could see him there.', effect: 'roundTheBack', effectText: 'Whoever has their back to you is hurt much more.', pic: 'poacher_lantern' },
+  { id: 'ada_shroud', slot: 'shroud', name: "Ada Winslow's Sunday Dress", flavour: 'It had been out in all weathers, and to church.', effect: 'sundayHat', effectText: 'Stand still and less gets through. What does throws them all back.', pic: 'funeral_best' },
+  { id: 'gabriel_coat', slot: 'shroud', name: "Gabriel Stone's Wide Coat", flavour: 'There was always room in it for one more.', effect: 'wideCoat', effectText: 'The more of them stand close to you, the less each blow takes.', pic: 'sheep_cloak' },
+  { id: 'luke_brooch', slot: 'brooch', name: "Luke Ferriby's Lucky Penny", flavour: 'He gave back all but the one. He asked first.', effect: 'wonTheBet', effectText: 'Some of those you finish leave an apple. Some open the oven door.', pic: 'thistle_pin' },
+  { id: 'constance_whistle', slot: 'ring', name: "Constance Pike's Yard Ring", flavour: 'Two taps on the glass meant that the sun was out.', effect: 'sunsOut', effectText: 'Whoever notices you stands a moment. When a big one goes, all sit.', pic: 'bell_ring' },
+  { id: 'toby_hood', slot: 'hood', name: "Toby Merrit's Party Hat", flavour: 'It has not moved since.', effect: 'statues', effectText: 'Keep to one spot to hit harder. Badly hurt, you slowly mend.', pic: 'haymaking_hood' },
+  { id: 'grace_lantern', slot: 'lantern', name: "Grace Hallam's Desk Lamp", flavour: 'It stood on the drawer. The drawer was never locked.', effect: 'untilFriday', effectText: 'Every lit lamp makes you hit harder. A full lantern burns them.', pic: 'shaded_lamp' },
 ];
 
 /** Things that were one person's. The first of each is a lantern, so that anybody can carry it. */

@@ -36,6 +36,6 @@ await me.run(async () => {
     const at = await page.evaluate(() => { const { g, components: C } = window.candlemourn, q = g.world.query(C.Doorway, C.Transform); for (let i = 0; i < q.count; i++) if (C.Doorway.index[q.ids[i]] === 5) return { x: C.Transform.x[q.ids[i]], z: C.Transform.z[q.ids[i]] }; return null; });
     await me.click(at.x, 1, at.z); await until('standing at the board', () => page.locator('.board.on').count(), 25); await wait(400); await press('.board footer button:has-text("Small jobs")'); await wait(700); await press('.slipp:has-text("The Wake")'); await wait(400); await shot('5-page-after');
     await reloads(() => press('button.main:visible:has-text("Go")')); await until('the green', async () => (await job())?.id === 5, 60); await wait(1200); await page.keyboard.press('Escape'); await wait(700); await shot('6-pause');
-    await press('.menu button:has-text("Go home"), .pause button:has-text("ome")'); await wait(400); await reloads(() => press('button.sure')); await until('home', (e) => e.inside && e.t > 0.3, 60); need((await look()).night === was.night, 'another night');
+    await press('button.item:visible:text-is("Home")'); await wait(400); await reloads(() => press('button.item.sure:visible')); await until('home', (e) => e.inside && e.t > 0.3, 60); need((await look()).night === was.night, 'another night');
   });
 });

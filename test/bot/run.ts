@@ -16,7 +16,7 @@ import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { auditLevel, type LevelReport } from './audit.ts';
-import { AREA_KEYS } from '../../src/game/ids.ts';
+import { PLACE_KEYS } from '../../src/game/ids.ts';
 import { waysNamed } from '../../src/game/ways.ts';
 import { classNamed } from './kits.ts';
 import { playRun, TRY } from './play.ts';
@@ -26,7 +26,7 @@ import { brief, pct, summarise } from './summary.ts';
 
 type Job = { seed: number; who: string };
 /** A place by its name or its number; anything else is a mistake, and not the abbey. */
-function placeNamed(s: string): number { const i = /^\d+$/.test(s) ? +s : (AREA_KEYS as readonly string[]).indexOf(s); if (i < 0 || i >= AREA_KEYS.length) throw new Error(`no place called ${s}`); return i; }
+function placeNamed(s: string): number { const i = /^\d+$/.test(s) ? +s : (PLACE_KEYS as readonly string[]).indexOf(s); if (i < 0 || i >= PLACE_KEYS.length) throw new Error(`no place called ${s}`); return i; }
 if (isMainThread) await main(); else await work();
 
 async function work() {

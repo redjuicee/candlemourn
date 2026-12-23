@@ -9,6 +9,7 @@
  * An item is kept as what it was made from, never as its words or its worth, so new words and new numbers reach old things.
  * Everything read is held to what the game itself could have made: a save that was written in by hand buys little.
  */
+import { goOut } from './askedafter.ts';
 import { DROPS, SLOT_AFFIXES, SLOT_STAT } from './data/items.ts';
 import { levelCap, xpFor } from './data/skills.ts';
 import { PENNIES, TOP_ITEM_LEVEL, STRENGTHEN, TRADE } from './data/home.ts';
@@ -143,7 +144,7 @@ export function withClass(s: Save, cls: number): Save {
 export function nextNight(s: Save, notice: Notice | null = null, leaf: Leaf | null = null): Save {
   s = homeAgain(s);
   if (notice && !areaOpen(s.candles, notice.area)) notice = null;
-  const next: Save = { ...s, register: { ...s.register, counts: delivered(s.register.counts, nightsBegun(s) + 1) }, seed: 0, night: s.run.over && s.nightsDone < s.night ? s.night : Math.min(NIGHTS, s.night + 1), repeat: false, shelf: [], tonight: untouched(), board: [], picked: -1, run: { ...freshRun(notice?.area ?? 0, s.heavy), notice } };
+  const next: Save = { ...s, register: { ...s.register, counts: goOut(delivered(s.register.counts, nightsBegun(s) + 1), leaf ? -1 : notice?.area ?? 0) }, seed: 0, night: s.run.over && s.nightsDone < s.night ? s.night : Math.min(NIGHTS, s.night + 1), repeat: false, shelf: [], tonight: untouched(), board: [], picked: -1, run: { ...freshRun(notice?.area ?? 0, s.heavy), notice } };
   return leaf ? withLeaf(next, leaf, 0) : next;
 }
 /** The night of a leaf (game/almanack.ts): its own abbey, in lent things, with one kindness. Hers wait in `run.leaf.own`. */

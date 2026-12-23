@@ -114,6 +114,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'beloved', chapter: 'finds', of: [C.beloved], steps: [[1, 300], [6, 900]] },
   { id: 'fondest', chapter: 'finds', of: [C.fondest], steps: [[3, 300], [30, 'thing']] },
   { id: 'letters', chapter: 'finds', of: ['letters'], steps: [[1, 50], [LETTERS / 2, 'point'], [LETTERS, 'thing']] },
+  { id: 'askedAfter', chapter: 'finds', of: ['asked.found'], steps: [[1, 100], [6, 600], [12, 'thing']] },
   { id: 'kindnesses', chapter: 'finds', of: [C.kindnesses], steps: [[10, 50], [100, 400]] },
   { id: 'kinds', chapter: 'finds', of: kinds(0, SHARED_KINDNESSES), each: true, steps: [[15, 100], [SHARED_KINDNESSES, 'point']] },
   { id: 'thrice', chapter: 'finds', of: [C.thrice], steps: [[1, 100]] },

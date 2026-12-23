@@ -133,6 +133,8 @@ export const Ev = {
   Mended: 66,
   /** Farthing, once he is hers (systems/farthing.ts). a: he, or -1, b and v by what it is, c: DogNews in game/data/farthing.ts, x/y/z: where */
   Farthing: 67,
+  /** One of those somebody at home has asked for (systems/asked.ts). a: who, or -1, b: 1 the first time she is found, c: AskedNews, x/z: where, v: place in ASKED */
+  Asked: 68,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

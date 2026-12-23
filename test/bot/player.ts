@@ -2,6 +2,7 @@
  * The test player. It writes `g.input` and calls `g.commands`, nothing else, and it acts on what `Eyes` can see,
  * late and slightly off, the way a person does. It has its own random numbers so that it never disturbs the game's.
  */
+import { tonightsOne as ONE } from '../../src/game/systems/asked.ts';
 import { Rng } from '../../src/core/math.ts';
 import { Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
@@ -51,6 +52,8 @@ export class Bot {
   gifts = true;
   /** Whether she goes and does the happenings she comes across (docs/NIGHTS.md, 9), or walks past them. */
   happens = false;
+  /** Goes for whoever somebody at home has asked after (systems/asked.ts), before the lamps. */
+  asks = false; noAsk = false;
   /** Whether she walks off as soon as one has begun. */
   leaves = false;
   toGoal = Infinity;
@@ -422,6 +425,7 @@ export class Bot {
       this.doing = 'read'; this.setGoal({ key, x: c.x, z: c.z, near: 2, stay: 2 }); return;
     }
     if (this.happens && this.aside(x, z)) return;
+    if (this.asks && ONE.who >= 0 && !ONE.over && !this.noAsk) { const e = g.world.deref(ONE.e), at = ONE.e !== 0 && e >= 0; this.doing = 'asked after'; this.goal = { key: 'asked', x: at ? Transform.x[e]! : ONE.x, z: at ? Transform.z[e]! : ONE.z, near: 1.5, stay: 0 }; return; }
     for (const i of this.order) if (!lv.lamps[i]!.lit) { const l = lv.lamps[i]!; this.doing = 'to lamp ' + l.place; this.setGoal({ key: 'lamp' + i, x: l.x, z: l.z, near: 1.3, stay: 0 }); return; }
     if (!this.done.has('chrism')) { this.doing = 'to the last stair'; this.setGoal({ key: 'chrism', x: d.chrism.x, z: d.chrism.z, near: 1.6, stay: 0.8 }); return; }
     if (lv.boss) { const b = g.world.deref(lv.boss); if (b >= 0) { this.doing = 'find Osmer'; this.goal = { key: 'osmer', x: Transform.x[b]!, z: Transform.z[b]!, near: 1.5, stay: 0 }; return; } }

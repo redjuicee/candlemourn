@@ -1,4 +1,5 @@
 /** The register: what is counted, what a finished deed gives, once and for good, and that every one of them can be done. */
+import { HOW_MANY } from '../../src/game/askedafter.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ALL_WAYS } from '../../src/game/data/ways.ts';
@@ -39,7 +40,7 @@ test('about seventy deeds in six chapters: words for each, short and plain, and 
 
 test('nothing is asked for that nobody counts', () => {
   const later = ['kill.gleaner', 'kill.crowman', 'kill.mower'];
-  const known = new Set<string>([...Object.values(C), ...KILL_IDS, ...CANDLE_IDS, ...TRAIT_COUNTS, ...CONDITION_COUNTS, ...Object.values(FOUND_COUNTS), ...KINDNESS_IDS.map((k) => `kindness.${k}`), ...BY_CLASS.flatMap((c) => Object.values(c)), 'lamps', 'remembered', 'pennies', 'notices', 'sittings', 'deaths', 'found.cherished', ...HAPPEN_COUNTS, ...HEAVY_IDS, ...ALL_WAYS, ...MEND_COUNTS, ...later]);
+  const known = new Set<string>([...Object.values(C), ...KILL_IDS, ...CANDLE_IDS, ...TRAIT_COUNTS, ...CONDITION_COUNTS, ...Object.values(FOUND_COUNTS), ...KINDNESS_IDS.map((k) => `kindness.${k}`), ...BY_CLASS.flatMap((c) => Object.values(c)), 'lamps', 'remembered', 'pennies', 'notices', 'sittings', 'deaths', 'found.cherished', HOW_MANY, ...HAPPEN_COUNTS, ...HEAVY_IDS, ...ALL_WAYS, ...MEND_COUNTS, ...later]);
   for (const r of DEED_ROWS) for (const id of r.of) assert.ok(known.has(id), `${r.id}: ${id}`);
 });
 
