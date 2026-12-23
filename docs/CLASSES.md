@@ -170,8 +170,11 @@ The average test player, twelve nights each (`node test/bot/run.ts --class <c> -
 | Mourner | 7:40, 1:53 | 7:18, 1:42 | 7:14, 1:43 | 8:04, 1:46 | 7:35, 1:32 | 7:42, 1:50 | 7:16, 1:33 |
 | Ringer | 7:32, 1:26 | 7:12, 1:18 | 7:43, 1:43 | 8:01, 1:43 | 7:35, 1:30 | 7:27, 1:27 | 7:19, 1:23 |
 | Sexton | 7:55, 1:49 | 7:37, 1:47 | 7:54, 1:52 | 7:54, 1:42 | 8:02, 1:51 | 7:30, 1:46 | 7:25, 1:39 |
+| Teller | 7:51, 1:25 | 8:17, 1:40 | 7:21, 1:17 | 7:56, 1:43 | 8:29, 1:35 | 7:51, 1:25 | 7:50, 1:16 |
+| Bidder | 8:14, 1:28 | 8:07, 2:01 | 8:16, 1:30 | 8:33, 2:02 | 8:26, 1:44 | 7:54, 1:29 | 7:23, 1:53 |
+| Sin-Eater | 7:07, 1:39 | 6:48, 1:43 | 7:04, 1:55 | 7:25, 1:48 | 7:03, 1:49 | 7:07, 1:46 | 6:51, 1:39 |
 
-At most one of the twelve fell in any of these (the Mourner and the Ringer; the Sexton never).
+At most one of the twelve fell in any of these (the Mourner and the Ringer; the Sexton, the Bidder and the Sin-Eater never). The Teller falls once in three nights, the first way or the other.
 
 ## Choosing, and what is kept
 
