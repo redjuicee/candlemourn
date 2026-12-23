@@ -15,6 +15,7 @@ import { A, Arcs, type Swing } from './arcs.ts';
 import { D, Decals } from './decals.ts';
 import { setNotHero } from './depth.ts';
 import { forAllbright, type AllbrightFx } from './allbright.ts';
+import { forPerrin, type PerrinFx } from './perrin.ts';
 import { hesterBlow, hesterFlame, hesterPhase } from './hester.ts';
 import { House } from './house.ts';
 import { Nights } from './nights/index.ts';
@@ -64,7 +65,7 @@ export function setWicks(data: Float32Array, count: number) { wicks = data; wick
 /** A line of fire wider than this is where she has walked (Hot Cobbles), not where she stepped through. */
 const COBBLES = 0.6;
 const blueMote: Spec = { ...R.paleMote, color: THEIRS }, dearMote: Spec = { ...R.paleMote, color: RARITY[3]! };
-const STAMPS = 72, WARNINGS = 48, KEEP = 24;
+const STAMPS = 72, WARNINGS = 64, KEEP = 24;
 /** Height of the wick above the floor: the kit's vigil lamp, and its brazier at the size the arena uses. */
 const LAMP_WICK = 1.57, ARENA_WICK = 1.54;
 /** Seconds from the start of a clip to the frame that hits, from docs/ART.md. */
@@ -72,7 +73,7 @@ const CONTACT: Partial<Record<number, number>> = {
   [Clip.reap1]: 0.18, [Clip.reap2]: 0.18, [Clip.reap3]: 0.3, [Clip.snuff]: 0.42, [Clip.dawnfall]: 0.6, [Clip.attack]: 0.5, [Clip.attack2]: 0.5, [Clip.reach]: 0.6,
 };
 const CONTACT_BY_MODEL: Partial<Record<number, readonly [number, number]>> = {
-  [ModelId.TallowedA]: [0.5, 0.55], [ModelId.TallowedB]: [0.5, 0.55], [ModelId.Wickhound]: [0.45, 0.45], [ModelId.Chandler]: [0.6, 0.4], [ModelId.Tollman]: [0.95, 0.7], [ModelId.Osmer]: [0.8, 1.1], [ModelId.Hester]: [0.8, 1.1], [ModelId.Harvey]: [0.8, 1.1], [ModelId.Allbright]: [0.6, 0.6],
+  [ModelId.TallowedA]: [0.5, 0.55], [ModelId.TallowedB]: [0.5, 0.55], [ModelId.Wickhound]: [0.45, 0.45], [ModelId.Chandler]: [0.6, 0.4], [ModelId.Tollman]: [0.95, 0.7], [ModelId.Osmer]: [0.8, 1.1], [ModelId.Hester]: [0.8, 1.1], [ModelId.Harvey]: [0.8, 1.1], [ModelId.Allbright]: [0.6, 0.6], [ModelId.Perrin]: [0.6, 0.55],
   [ModelId.Drowned]: [0.5, 0.55], [ModelId.Eelwife]: [0.6, 0.42], [ModelId.Lockman]: [0.8, 0.8],
   [ModelId.Gleaner]: [0.45, 0.5], [ModelId.Crowman]: [0.6, 0.7], [ModelId.Mower]: [0.6, 0.6],
 };
@@ -97,7 +98,7 @@ export class Fx implements Presenter {
   /** And on a small job, what belongs to that. */ job: JobFx | null = null;
   /** And only at the Ferry School: fog, chalk, breath and bells. */ school: SchoolFx | null = null;
   /** And only in the Round: snow thrown up, coals, feathers, and the light out of its doors. */ round: RoundFx | null = null;
-  /** And who keeps the lamp there. */ allbright: AllbrightFx | null = null;
+  /** And who keeps the lamp there. */ allbright: AllbrightFx | null = null; /** And the last lane of the Round. */ perrin: PerrinFx | null = null;
   private warn: Rgb = WARN;
   private reader!: EventReader;
   private bodies!: Query; private shots!: Query; private zones!: Query; private loot!: Query;
@@ -145,7 +146,7 @@ export class Fx implements Presenter {
     if (v.pipeline) setNotHero(() => v.pipeline.notHero()); // the test room has no pipeline
     this.parts = new Particles(v.lights, noise, puffs);
     this.decals = new Decals(v.lights, noise, this.parts.hero);
-    this.over = new Decals(v.lights, noise, this.parts.hero, 64, this.decals);
+    this.over = new Decals(v.lights, noise, this.parts.hero, 104, this.decals);
     this.arcs = new Arcs(v.lights, noise);
     this.solids = new Solids(noise);
     this.numbers = new Numbers();
@@ -160,7 +161,7 @@ export class Fx implements Presenter {
     if (g.run.area === AreaId.Field) { this.field = new FieldFx(this); this.warn = WARN_FIELD; }
     if (g.run.area === AreaId.Snow) { this.round = new RoundFx(this); this.warn = WARN_FIELD; }
     if (g.run.area === AreaId.School || everybody) { this.school = new SchoolFx(this, v, !everybody); this.warn = WARN_FIELD; }
-    this.allbright = forAllbright(this, g.run.area); this.job = forJob(this, v, g);
+    this.allbright = forAllbright(this, g.run.area); this.perrin = forPerrin(this, v, g.run.area); this.job = forJob(this, v, g);
     this.attach(g);
   }
 
@@ -179,7 +180,7 @@ export class Fx implements Presenter {
     this.loot = g.world.query(Loot, Transform);
     this.house.attach(g);
     this.nights.attach(g);
-    this.weir?.clear(); this.field?.attach(g); this.school?.attach(g); this.allbright?.attach(); this.job?.attach(g);
+    this.weir?.clear(); this.field?.attach(g); this.school?.attach(g); this.allbright?.attach(); this.perrin?.attach(g); this.job?.attach(g);
     const d = g.dungeon, name = d.pieceNames.indexOf('great_candle');
     this.great = -1;
     if (name >= 0) for (let i = 0; i < d.pieces.count; i++) if (d.pieces.piece[i] === name) {
@@ -467,6 +468,7 @@ export class Fx implements Presenter {
     if (this.weir !== null && this.weir.blow(g, b.c[i]!, who, x, floor, z, dx, dz, r)) return;
     if (this.field !== null && this.field.blow(b.c[i]!, who, x, floor, z, dx, dz, r, this.wR[k]!)) return;
     if (this.allbright !== null && this.allbright.blow(g, b.c[i]!, who, x, floor, z, dx, dz, r, this.wShape[k] === TelegraphShape.Line ? this.wR[k]! : this.wLen[k]!)) return;
+    if (this.perrin !== null && this.perrin.blow(b.c[i]!, who, x, floor, z, dx, dz, r, this.wShape[k] === TelegraphShape.Line ? this.wR[k]! : this.wLen[k]!)) return;
     if (this.round !== null && this.round.blow(b.c[i]!, who, x, floor, z, dx, dz, r)) return;
     if (this.school !== null && this.school.blow(b.c[i]!, who, x, floor, z, dx, dz, r)) return;
     switch (b.c[i]) {
@@ -579,6 +581,7 @@ export class Fx implements Presenter {
     if (e < 0 || phase < 2) return;
     if (Model.id[e] === ModelId.Hester) { hesterPhase(this, e, phase); return; }
     if (Model.id[e] === ModelId.Allbright) { this.allbright?.phase(e, phase); return; }
+    if (Model.id[e] === ModelId.Perrin) { this.perrin?.phase(e, phase); return; }
     if (Model.id[e] === ModelId.Harvey) { p.ring(R.dust, 26, Transform.x[e]!, Transform.y[e]! + 0.2, Transform.z[e]!, 0.9, 3.4, 0.5, 1.5); return; }
     const x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!;
     this.stamp(D.Shock, x, y, z, 11, 0, 1, 0.25, phase === 2 ? DANGER : DAWN, 1.1, 0.25, 1.1);
@@ -914,9 +917,9 @@ export class Fx implements Presenter {
   /** Several warnings on one spot share their glow, or the middle would be one bright blot. */
   private alone(i: number): number {
     // Half the floor at once is a lot of heat: of the river only the edges glow.
-    if (this.wSkill[i] === SkillId.HesterWave || this.wSkill[i] === SkillId.HesterWheel || this.wSkill[i] === SkillId.HarveyWalk || this.wSkill[i] === SkillId.AllbrightAgain) return 0.25;
-    if (this.wSkill[i] === SkillId.AllbrightLines || this.wSkill[i] === SkillId.AllbrightPage) return 0.8;
-    if (this.wSkill[i] === SkillId.AllbrightBeam) return 0.5;
+    if (this.wSkill[i] === SkillId.HesterWave || this.wSkill[i] === SkillId.HesterWheel || this.wSkill[i] === SkillId.HarveyWalk || this.wSkill[i] === SkillId.AllbrightAgain || this.wSkill[i] === SkillId.PerrinDrift) return 0.25;
+    if (this.wSkill[i] === SkillId.AllbrightLines || this.wSkill[i] === SkillId.AllbrightPage || this.wSkill[i] === SkillId.PerrinLetters) return 0.8;
+    if (this.wSkill[i] === SkillId.AllbrightBeam || this.wSkill[i] === SkillId.PerrinGates) return 0.5;
     let n = 0;
     for (let k = 0; k < WARNINGS; k++) { if (!this.wOn[k]) continue; const dx = this.wX[k]! - this.wX[i]!, dz = this.wZ[k]! - this.wZ[i]!; if (dx * dx + dz * dz < 9) n++; }
     return n > 1 ? 1.3 / n : 1;
@@ -960,7 +963,7 @@ export class Fx implements Presenter {
     KITS[g.ps.cls]?.frame?.(this, g, alpha);
     this.showBodies(v, g, alpha);
     this.showWarnings(g);
-    this.allbright?.frame(g);
+    this.allbright?.frame(g); this.perrin?.frame(g, warm);
     this.showShots(alpha);
     this.showLoot(v, g, alpha);
     this.showWicks(v, g);

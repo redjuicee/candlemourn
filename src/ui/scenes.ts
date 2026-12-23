@@ -2,6 +2,7 @@ import type { Game } from '../game/game.ts';
 import { heaviestHere } from '../game/foes.ts';
 import { HEAVY_UI } from '../game/words/heavy.ts';
 import { PEAL } from '../game/data/windows.ts';
+import { LAST } from '../game/data/perrin.ts';
 import { AREA_COUNT, AreaId, UiSound } from '../game/ids.ts';
 import { readSave, SAVE_KEY } from '../game/save.ts';
 import { lampNow, threeNow, windowNow } from '../game/systems/notices.ts';
@@ -137,8 +138,8 @@ export class Naming {
 
 /** Seconds between the word and the dark: the candle goes out in sight, and then the hall is left alone for a moment. */
 const DARK_AT = 5;
-/** At the Ferry School there is something to see first: ten windows (game/data/windows.ts). */
-const darkAt = (g: Game) => (g.run.area === AreaId.School ? PEAL.from + 8 * PEAL.every + PEAL.last + 1.6 : DARK_AT);
+/** At the Ferry School there is something to see first: ten windows (game/data/windows.ts). In the Round they go out one after another (game/data/perrin.ts). */
+const darkAt = (g: Game) => (g.run.area === AreaId.School ? PEAL.from + 8 * PEAL.every + PEAL.last + 1.6 : g.run.area === AreaId.Snow ? LAST.windows + LAST.count * LAST.every + 1.4 : DARK_AT);
 
 /** The end: a few lines over the dark, then the ledger, written out one name at a time, then the bill. */
 export class Ending {
