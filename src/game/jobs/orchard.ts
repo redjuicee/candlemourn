@@ -18,7 +18,7 @@ import { foundFree } from '../systems/finds.ts';
 import type { Game } from '../game.ts';
 import { AreaId, ModelId } from '../ids.ts';
 import { JobId } from '../data/jobs.ts';
-import type { Job } from './job.ts';
+import { say, type Job } from './job.ts';
 import { arrive, busy, everybody, gather, keep, people, whom } from './people.ts';
 
 /** What Ev.Job says of the orchard, in c (from JobNews.Own on). a: who, b: which lantern or apple, x/z. */
@@ -58,7 +58,7 @@ function lie(g: Game) {
   O.round = g.run.round - 1; O.x = d.x; O.z = d.z; O.r = d.r; O.cartX = d.marks[0]!.x; O.cartZ = d.marks[0]!.z;
   O.left = K.night; O.cart = O.carried = 0; O.over = 0; O.at = 0; O.cold = 0; O.ring = d.r + K.ring.from;
   O.is.fill(0); O.by.fill(0); O.kindled.fill(0); O.snuffed.fill(0); O.warm.fill(1); O.lit.fill(1); O.nLit = L;
-  for (let i = 0; i < L; i++) { O.tx[i] = d.marks[i + 1]!.x; O.tz[i] = d.marks[i + 1]!.z; ripe[i] = K.apples.first + ((i * 5) % L) * (K.apples.every / L); if (g.level.arenaLamps[i]) g.level.arenaLamps[i]!.lit = true; }
+  for (let i = 0; i < L; i++) { O.tx[i] = d.marks[i + 1]!.x; O.tz[i] = d.marks[i + 1]!.z; ripe[i] = K.apples.first + ((i * 5) % L) * (K.apples.every[O.round]! / L); if (g.level.arenaLamps[i]) g.level.arenaLamps[i]!.lit = true; }
 }
 function step(g: Game, dt: number) {
   keep(g, dt);
@@ -71,7 +71,7 @@ function step(g: Game, dt: number) {
   frost(g, dt, px, pz, awake);
   if (g.time >= sends) { sends = g.time + K.sent.every; sending(g, px, pz); }
   coming(g);
-  if (O.cart >= K.goal) { O.over = 1; O.at = g.time; tell(g, OrchardDoes.Won, p, 0, O.cartX, O.cartZ); }
+  if (O.cart >= K.goal) { O.over = 1; O.at = g.time; tell(g, OrchardDoes.Won, p, 0, O.cartX, O.cartZ); once(g, Line.all); }
 }
 
 /** A blow knocks apples out of her arms. Frost and fire do not. */
@@ -105,7 +105,7 @@ function lanterns(g: Game, dt: number, px: number, pz: number, awake: boolean) {
       if (O.warm[i]! <= 0 || O.snuffed[i]! >= 1) { goesOut(g, i); continue; }
       n++;
       ripe[i] = ripe[i]! - dt;
-      if (ripe[i]! <= 0) { ripe[i] = K.apples.every * g.rng.range(0.75, 1.25); falls(g, i); }
+      if (ripe[i]! <= 0) { ripe[i] = K.apples.every[O.round]! * g.rng.range(0.75, 1.25); falls(g, i); }
     } else if (here) {
       O.kindled[i] = O.kindled[i]! + dt / K.light.takes;
       if (O.kindled[i]! >= 1) { O.lit[i] = 1; O.warm[i] = 1; O.kindled[i] = O.snuffed[i] = 0; ripe[i] = K.apples.first; O.ring = Math.min(O.r + K.ring.from, O.ring + K.ring.back); n++; tell(g, OrchardDoes.Lit, g.player, i, x, z); }
@@ -119,6 +119,7 @@ function shine(g: Game) { const a = g.level.arenaLamps; for (let i = 0; i < L &&
 function goesOut(g: Game, i: number) {
   O.lit[i] = 0; O.warm[i] = O.snuffed[i] = O.kindled[i] = 0;
   tell(g, OrchardDoes.Out, -1, i, O.tx[i]!, O.tz[i]!);
+  if (O.over === 0) once(g, Line.out);
 }
 function falls(g: Game, i: number) {
   let n = 0;
@@ -139,10 +140,10 @@ function apples(g: Game, dt: number, px: number, pz: number, awake: boolean) {
     if (is === Apple.Taken) { carriedOff(g, k); continue; }
     if (!awake || O.carried >= K.apples.carry || (O.ax[k]! - px) ** 2 + (O.az[k]! - pz) ** 2 > K.apples.near ** 2) continue;
     O.is[k] = Apple.None; O.carried++;
-    tell(g, OrchardDoes.Picked, g.player, O.carried, O.ax[k]!, O.az[k]!, 0.3);
+    tell(g, OrchardDoes.Picked, g.player, O.carried, O.ax[k]!, O.az[k]!, 0.3); if (O.carried === K.apples.carry) once(g, Line.full);
   }
   tips = Math.max(0, tips - dt);
-  if (awake && O.carried > 0 && tips <= 0 && (O.cartX - px) ** 2 + (O.cartZ - pz) ** 2 < K.apples.cart ** 2) { O.carried--; O.cart++; tips = K.apples.tips; mend(g, K.apples.mends); tell(g, OrchardDoes.InCart, g.player, O.cart, O.cartX, O.cartZ, 1.2); }
+  if (awake && O.carried > 0 && tips <= 0 && (O.cartX - px) ** 2 + (O.cartZ - pz) ** 2 < K.apples.cart ** 2) { O.carried--; O.cart++; tips = K.apples.tips; mend(g, K.apples.mends); tell(g, OrchardDoes.InCart, g.player, O.cart, O.cartX, O.cartZ, 1.2); if (O.cart === 10) once(g, Line.ten); else if (O.cart === 20) once(g, Line.twenty); }
 }
 function mend(g: Game, share: number) {
   const e = g.player, got = Math.min(Health.max[e]! * share, Health.max[e]! - Health.hp[e]!);
@@ -164,6 +165,8 @@ function carriedOff(g: Game, k: number) {
 
 function frost(g: Game, dt: number, px: number, pz: number, awake: boolean) {
   const R = K.ring;
+  if (O.left < 45 && O.cart < K.goal - 5) once(g, Line.sides);
+  if (O.left <= 0) once(g, Line.late);
   if (O.left > 0) O.ring = Math.max(R.least, O.ring - dt * (R.dark + (R.lit - R.dark) * (O.nLit / L)));
   else {
     // It has all night now.
@@ -202,7 +205,7 @@ function sending(g: Game, px: number, pz: number) {
     const dx = Transform.x[e]! - px, dz = Transform.z[e]! - pz, a = Math.atan2(dx, dz) * 0.5 + Math.atan2(Transform.x[e]! - O.x, Transform.z[e]! - O.z) * 0.5;
     g.nav.nearestFree(O.x + Math.sin(a) * (O.r - 0.8), O.z + Math.cos(a) * (O.r - 0.8), 0.6, out);
     send(e, To.Off, k, out[0]!, out[1]!, 0.9, 0, T.off);
-    tell(g, OrchardDoes.Stolen, e, k, O.ax[k]!, O.az[k]!);
+    tell(g, OrchardDoes.Stolen, e, k, O.ax[k]!, O.az[k]!); once(g, what === To.Cart ? Line.cart : Line.taken);
   }
   if (g.ps.dead) return;
   if (busy(To.Snuff, -1) < T.snuff[r]!) {
@@ -252,6 +255,11 @@ function from(g: Game, model: number, a: number, delay: number) {
   if (e >= 0) Model.flame[e] = 0.6;
 }
 
+/** The lines of it (words/jobs.ts), each once. The last few are only said when there is something to say. */
+const Line = { out: 0, taken: 1, full: 2, ten: 3, twenty: 4, sides: 5, cart: 6, late: 7, all: 8 } as const;
+let said = 0;
+function once(g: Game, line: number) { if (said & (1 << line)) return; said |= 1 << line; say(g, line); }
+
 /** What is left to do once it is decided: they stop, and look at the light, or at the snow. */
 function end(g: Game, dt: number) {
   const folk = everybody();
@@ -265,7 +273,7 @@ function end(g: Game, dt: number) {
 export const orchard: Job = {
   id: JobId.Orchard, area: AreaId.Field,
   init: lie,
-  enter(g) { lie(g); gather(g); news = g.events.reader(); comes = g.time + 1.2; sends = g.time + 9; bites = 0; tips = 0; mowers = 0; side = g.rng.next() * 6; },
+  enter(g) { lie(g); gather(g); news = g.events.reader(); comes = g.time + 1.2; sends = g.time + 9; bites = 0; tips = 0; mowers = 0; said = 0; side = g.rng.next() * 6; },
   step,
   goal(g) { const j = g.level.job!; j.goal = 0; j.n = O.cart; j.of = K.goal; j.bar = Math.min(1, O.cart / K.goal); j.danger = O.over === 1 ? 0 : 1 - O.left / K.night; },
   done: (g) => (O.over === 1 && g.time - O.at > K.ends ? 1 : O.over === 2 && g.time - O.at > 1 ? -1 : 0),

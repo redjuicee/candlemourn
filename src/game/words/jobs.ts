@@ -43,12 +43,18 @@ export const JOB_WORDS: readonly JobWords[] = [
   },
   {
     name: 'The Top Orchard', task: 'Bring them in', what: 'A frost is coming, and the trees are in blossom at the wrong time of the year. Somebody is still picking.', asks: 'They only want them in before the cold gets to them.',
-    begin: 'Bring them in', rule: 'Thirty apples in the cart, before the frost has it all.',
-    goals: ['In the cart: # of %'], says: [], danger: 'The frost', after: ['The frost had them.', 'They are in.', 'They are in, and hardly a bruise.', 'They are in, every one.'], best: '# in the hundred',
+    begin: 'Bring them in', rule: 'Thirty apples in the cart. They only fall where a lantern burns.',
+    goals: ['In the cart: # of %'],
+    says: ['That lantern is out. Stand under it.', 'Somebody has one under her apron.', 'Your arms are full. To the cart.', 'Ten in. It is over the hedge now.', 'Twenty in. You can see your breath.', 'It is coming in from all sides.', 'Somebody is at the cart.', 'It has the trees now. Quickly.', 'That is all of them. Listen to the leaves.'],
+    danger: 'The frost',
+    after: ['The frost had them. It had the blossom, too.', 'They are in. Some of them will want eating first.', 'They are in, and hardly a bruise.', 'They are in, every one, and somebody has come down off the ladder.'], best: '# in the hundred',
   },
   {
     name: 'The Sea Gate', task: 'Let the tide out', what: 'Shut eleven years. The great sluice has three wheels, and the tide comes and goes on the wrong side of it.', asks: 'It only wants to go home, the same as anybody.',
     begin: 'Let the tide out', rule: 'Turn all three wheels. Mind the water.',
-    goals: ['Wheels turned: # of %'], says: [], danger: '', after: ['It is still shut.', 'It is open.', 'It is open, and quickly.', 'It is open, and it hardly touched you.'], best: '# in the hundred',
+    goals: ['Wheels turned: # of %', 'Up on the high stone'],
+    says: ['That bell is the tide. It comes to the waist.', 'They are turning it back. It is all they know.', 'That is one. Something moved out there.', 'Two. It remembers how.', 'That is all three. Get up on the high stone.', 'Back in with you.', 'The wheels turn best when it is dry.', 'Here it comes.'],
+    danger: 'The tide',
+    after: ['It is still shut. The tide will try the handle again.', 'It is open. Eleven years went out of it in one go.', 'It is open, and the river has not looked back.', 'It is open. You stood and watched it go, and your feet are dry.'], best: '# in the hundred',
   },
 ];
