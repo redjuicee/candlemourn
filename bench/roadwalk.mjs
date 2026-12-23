@@ -55,7 +55,7 @@ await me.run(async () => { try {
   for (let k = 0; k < STRETCHES; k++) await part(`stretch ${k + 1}, on foot`, async () => {
     const r = await toPost(); let how = await byBench(r); need(r.n > 0, 'no arms'); await wait(1400); const arms = await page.locator('.roadarm.on').count(); need(arms === r.n, `${arms} arms for ${r.n} gates`); await shot(`1${k}-post`);
     if (k === 0) { await press('.roadarm.on .plank', 0); how += ' arm pressed'; } else if (k === 1 || k === 2) { const d = r.drinks; await page.keyboard.press(`Digit${k}`); await wait(200); need((await R()).drinks === d, 'the key drank'); how += ` key ${k}`; }
-    else { const [x, z] = r.gates[0], q = await page.evaluate((i) => { const m = window.__cm.g.dungeon.road.rooms[i]; return [m.enter.x, m.enter.z]; }, r.rooms[0]); await walk(x, z, 1, 40, () => false); await walk(q[0], q[1], 1, 30, () => false).catch(() => {}); how += ' walked through'; }
+    else { const [x, z] = r.gates[0], q = await page.evaluate((i) => { const m = window.__cm.g.dungeon.road.rooms[i]; /* well inside: it begins there, not in the gate */ return [m.enter.x + Math.sin(m.enter.rot) * 4, m.enter.z + Math.cos(m.enter.rot) * 4]; }, r.rooms[0]); await walk(x, z, 1, 40, () => false); await walk(q[0], q[1], 1, 30, () => false).catch(() => {}); how += ' walked through'; }
     await inNext(r.room, r.stretch); const n = await R(); need(k !== 2 || n.room === r.rooms[1], 'not the second arm'); return `kind ${r.kind}${how}, arms ${r.arms}, ${r.lit.filter(Boolean).length} lit, ${r.purse} pennies`;
   });
   await part('the page closed at a post, and opened', async () => {

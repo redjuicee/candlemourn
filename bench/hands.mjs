@@ -61,7 +61,7 @@ const walk = async (x, z, near, seconds, stop = () => false) => {
     for (;;) {
       const s = await look(); if (stop(s)) return s;
       if (Math.hypot(s.x - x, s.z - z) < near) return s;
-      if (over(s)) throw new Error(`could not get to ${x.toFixed(1)}, ${z.toFixed(1)} in ${seconds} s, stands at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} in ${s.place}`);
+      if (over(s)) throw new Error(`could not get to ${x.toFixed(1)}, ${z.toFixed(1)} in ${seconds} s, stands at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} in ${s.place}; ${await page.evaluate(([x, z]) => { const { g } = window.candlemourn, i = g.input; return JSON.stringify({ foe: window.J.foes(3.4)[0], way: window.J.way(x, z), held: i.held, hover: i.hover, aim: [i.aimX, i.aimZ], act: g.ps.act, going: g.ps.going, goal: [g.ps.goalX, g.ps.goalZ], stage: window.__cm.road?.stage, over: document.querySelectorAll('.over, .on').length }); }, [x, z])}`);
       const { foe, way } = await page.evaluate(([x, z, easy]) => { if (easy) window.J.weaken(7); return { foe: window.J.foes(3.4)[0], way: window.J.way(x, z) }; }, [x, z, done.includes('a kill') || !!from || page.strong]);
       if (foe) await point(foe.x, 0.8, foe.z); else { const d = Math.hypot(way[0] - s.x, way[1] - s.z) || 1, k = Math.min(1, 5 / d); await point(s.x + (way[0] - s.x) * k, 0, s.z + (way[1] - s.z) * k); }
       if (!down) { await page.mouse.down(); down = true; } else await wait(40);
