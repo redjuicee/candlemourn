@@ -50,13 +50,13 @@ export function deepMaterial(albedo: Texture, sky: Sky, time: N): MeshBasicNodeM
     const stone: N = (texture(albedo, select(lies, p.xz, vec2(u, p.y)).mul(0.5)) as N).depth(1).rgb.toVar(), chance = (n: N): N => fract(sin(n.mul(12.9898).add(4.1)).mul(43758.547));
     const night: N = sky.night.mul(sky.tint).toVar(), flicker = (h: N): N => sin(time.mul(7.3).add(h.mul(90))).mul(sin(time.mul(3.1).add(h.mul(50)))).mul(0.12).add(0.92);
     If(lies, () => {
-      // A light to about every eighth square, a little off the middle, and each lights the stone round it.
+      // A light to one square in nine, a little off the middle, and each lights the stone round it.
       const q: N = p.xz.div(DEEP.apart).toVar(), at: N = floor(q).toVar(), h: N = chance(at.x.add(at.y.mul(57))).toVar(), h2: N = fract(h.mul(97)).toVar(); // shader-ok: a fixed length
       const off: N = fract(q).sub(0.5).sub(vec2(h2.sub(0.5), fract(h.mul(31)).sub(0.5)).mul(0.16)).mul(DEEP.apart).toVar(), d2: N = dot(off, off).toVar();
-      const warm: N = vec3(1, 0.44, 0.14).mul(flicker(h2)).mul(smoothstep(0.86, 0.87, h)).mul(smoothstep(0.86, 1, h).mul(0.6).add(0.5)).toVar();
+      const warm: N = vec3(1, 0.44, 0.14).mul(flicker(h2)).mul(smoothstep(0.89, 0.90, h)).mul(smoothstep(0.89, 1, h).mul(0.6).add(0.5)).toVar();
       const pool: N = smoothstep(0, DEEP.apart * 0.42, sqrt(d2)).oneMinus().toVar();
       const away: N = smoothstep(42, 56, positionView.z.negate()).oneMinus();
-      out.assign(stone.mul(vec3(0.050, 0.076, 0.115)).mul(night).add(stone.mul(warm).mul(pool.mul(pool)).mul(3.2)).add(warm.mul(smoothstep(0.004, 0.016, d2).oneMinus()).mul(2.2)).mul(away));
+      out.assign(stone.mul(vec3(0.040, 0.060, 0.092)).mul(night).add(stone.mul(warm).mul(pool.mul(pool)).mul(3.2)).add(warm.mul(smoothstep(0.004, 0.016, d2).oneMinus()).mul(2.2)).mul(away));
     }).Else(() => {
       // One niche: how far from its middle, and how far under the top of its arch.
       const k: N = u.div(DEEP.every).toVar(), r: N = down.sub(0.9).div(DEEP.row).toVar(), which: N = floor(k).add(floor(r).mul(17)).add(s.mul(41)).toVar(); // shader-ok: two fixed lengths
