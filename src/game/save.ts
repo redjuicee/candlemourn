@@ -26,6 +26,7 @@ import { buildItem, canBeLoved, classOf, fits, leastOf, mostOf, sellPrice, slotO
 import { refreshStats } from './player/state.ts';
 import { setSold } from './sold.ts';
 import { findItem, type AffixId } from './text.ts';
+import { GIVES } from './data/house.ts';
 import { delivered } from './mending.ts';
 import { honestKnacks, stubsWith } from './trade.ts';
 
@@ -257,7 +258,7 @@ function runOf(v: unknown, cls: number, weights: number): RunSave {
     if (k < 0 || had[k]! >= KINDNESS_MOST[k]! || (kindFor(k) >= 0 && kindFor(k) !== cls)) continue;
     had[k]!++; gifts.push(KINDNESS_IDS[k]!);
   }
-  return { area: whole(r.area, 0, AREA_COUNT - 1), notice: notice(r.notice), gifts, offered: whole(r.offered, 0, 15), owed: Array.from({ length: 4 }, (_, i) => whole(rows(r.owed, 4)[i], 0, 3)), finds: whole(r.finds, 0, 9), treasures: whole(r.treasures, 0, 9), depth: whole(r.depth, 0, NIGHTS), stubs: whole(r.stubs, 0, SITTING.stubs + KNACK.pocket.stubs, SITTING.stubs), level: whole(r.level, 1, 99), xp: whole(r.xp, 0, 1e9), over: r.over === true, heavy: whole(r.heavy, 0, leaf ? LEAF_HEAVY.most : weights), leaf };
+  return { area: whole(r.area, 0, AREA_COUNT - 1), notice: notice(r.notice), gifts, offered: whole(r.offered, 0, 15), owed: Array.from({ length: 4 }, (_, i) => whole(rows(r.owed, 4)[i], 0, 3)), finds: whole(r.finds, 0, 9), treasures: whole(r.treasures, 0, 9), depth: whole(r.depth, 0, NIGHTS), stubs: whole(r.stubs, 0, SITTING.stubs + KNACK.pocket.stubs + GIVES.table.stubs, SITTING.stubs), level: whole(r.level, 1, 99), xp: whole(r.xp, 0, 1e9), over: r.over === true, heavy: whole(r.heavy, 0, leaf ? LEAF_HEAVY.most : weights), leaf };
 }
 /** `points`: how many the register has given, to everybody. `weights`: how many pennyweights are to be had. */
 function own(raw: Loose, cls: number, points: number, weights: number): OwnSave {

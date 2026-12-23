@@ -85,7 +85,7 @@ test('what each gives, and nothing while it is only paid for', () => {
   const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`), one = (id: string) => at(id);
   let g: Game = one('roof'); assert.equal(Health.max[g.player], hp + 5);
   g = one('table'); assert.equal(stubsWith(g.home.trade.knacks, g.home.register.counts), SITTING.stubs + 1); assert.equal(stubPlaces(g), SITTING.stubs + 1); assert.equal(g.ps.flameMax, was.flame);
-  assert.equal(deeper(saved('table'), 0, 5, 0).run.stubs, SITTING.stubs + 1); g = one('table.2'); assert.equal(g.ps.flameMax, was.flame + 5);
+  { const knacks = new Array<number>(16).fill(0); const d = deeper(saved('table', { trade: { earned: 0, knacks } }), 0, 5, 0); assert.equal(d.run.stubs, SITTING.stubs + 1); assert.equal(readSave(JSON.stringify({ ...d, run: { ...d.run, stubs: SITTING.stubs + 2 } }))!.run.stubs, SITTING.stubs + 2, 'with One in the Pocket as well'); } g = one('table.2'); assert.equal(g.ps.flameMax, was.flame + 5);
   g = one('window'); near(herLight(g), was.light * 1.03); g = one('dresser'); near(lessons(g), was.learn * 1.03); g = one('sign'); near(pennyShare(g), was.pay * 1.02);
   g = one('garden'); assert.equal(g.ps.chrismMax, was.chrism + 1); const heals = Array.from(g.ps.stats); assert.deepEqual(heals, was.stats); g = one('garden.2'); assert.equal(g.ps.stats.reduce((a, b) => a + b, 0) - was.stats.reduce((a, b) => a + b, 0), GIVES.garden.heals);
   g = one('rug'); assert.equal(g.ps.stats.reduce((a, b) => a + b, 0) - was.stats.reduce((a, b) => a + b, 0), GIVES.rug.speed);
