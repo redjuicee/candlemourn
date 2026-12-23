@@ -2,7 +2,7 @@
 
 Plays each build as a player would and writes down what breaks, looks wrong or feels bad. Balance belongs to `test/bot`, code reading to `docs/REVIEW.md`, the owner's brief to `docs/QA-BRIEF.md`.
 
-**Status, 22 December 2026:** six passes. Pass 6 on `72f83fb` (round six, five classes), in Chrome on a desktop faster than the target laptop, silent from the first moment: each new class from the page that asks who goes in, up to at least its second lamp, every skill of all four in a crowd, the Ringer to the ledger, and going back and forth between classes with things in the bag. No crash, no error, and nothing of anybody's was lost or mixed up. What is new and worth fixing first: the Teller's own honey looks like the wax that hurts her (45). The speed test, with the window in front: 60 frames a second held for all five on this computer, the Bidder with 13 guests included, but in every run with a new class at least one frame was long (49). It says nothing about the target laptop.
+**Status, 23 December 2026:** seven passes. Pass 7 on `0e86c41` and then `e7a2cba`, in Chrome on a desktop faster than the target laptop, silent, with a save of its own: speed in all four places with all six classes, the Ferry School, the Long Field, the Weir, the Sin-Eater, the second ways, the house, the small jobs, the almanack and Asked After. No crash, but one **A**: on `e7a2cba` the Wake can't be started, and whoever tries can't open the game again (50). Fix that first.
 
 **How it was played.** The player was a script (`test/qa/live.js`) using real mouse and key events. It is a clumsy player: its deaths say little about balance, which is `test/bot`'s. It brought Osmer down to a tenth of his health without help and then fell, so for the ending his health was lowered. In pass 5 the first night was also made easy after the first lamp (she was kept whole and the dead made weak), so it says nothing about difficulty; night four up to the second lamp was played as it is. In pass 6 the first nights were played as they are, but for the end of the Ringer's last fight, where he was kept whole and Osmer weakened after the script had fallen to him once; the close looks at skills were staged at a lamp with every skill open. Sound was off while it played, but in pass 4 the title screen and the speed test were heard: `test/qa/own.js` now takes the sound away before the game loads. So these passes judge pictures, rules and the order of events, not sound or how the controls feel in the hand.
 
@@ -164,7 +164,54 @@ E4 plays the public test page, which `.github/workflows/test-page.yml` rebuilds 
 
 ## Log
 
-Pictures are in the project folder under `candlemourn/shots/qa/`, one folder for each build: `build-14e4927`, `build-cd427dd`, `build-f692d68`, `build-6ae2b04`, `build-a7cdd9c`, `build-72f83fb`. The pictures named under Open are from the last, those under Settled from the build of their pass. A crash or a stop would be **A**; there were none.
+Pictures are in the project folder under `candlemourn/shots/qa/`, one folder for each build: `build-14e4927`, `build-cd427dd`, `build-f692d68`, `build-6ae2b04`, `build-a7cdd9c`, `build-72f83fb`, `build-0e86c41`, `build-e7a2cba`. The pictures of pass 7 are from the last, those of the others under Settled from the build of their pass. A crash or a stop would be **A**; the only one is 50.
+
+### New in pass 7, worst first
+
+Seen on `0e86c41` (morning build) or `e7a2cba` (Asked After), as each row says.
+
+| No. | Bad | Seen on | What is wrong | How to see it, and a likely fix | Picture |
+| --- | --- | --- | --- | --- | --- |
+| 50 | **A** | `e7a2cba` | **The Wake can't be started, and whoever tries can't open the game again.** "Part of the game did not arrive (neighbour.glb)", at every reload, because the save already says that she is at the Wake. Nothing in the save is lost, but no page leads back to it | Any two lights out, the board, Small jobs, the Wake. `modelsOfAll` in `src/game/ids.ts` takes in the five bodies of the fifth place, whose files are not there. Patch: `handover/qa-play-wake-fix.patch` (with it every file a night, a job or the Wake asks for exists). A test that each file asked for is there would catch the next one. On its own: a job whose files don't arrive could go home instead of shutting the save | 01, 02 |
+| 51 | C | `0e86c41` | The speed test says "failed" for fights that have room to spare. "On time" is under 17.7 ms, but on a 164 Hz screen the third refresh is at 18.3 ms, so 55 pictures a second in between count as late. At the Ferry School only 48 to 59 of the dead are in the picture and the rule wants 60, so it can never pass there | `?bench=all` on a screen faster than 60 Hz. Judge by the refresh (up to three refreshes at 164 Hz is on time) or by the work of a frame; give the School its own crowd or its own number | none |
+| 52 | C | `e7a2cba` | `bench/coats.mjs` can say "he has somebody else's things" when nothing is wrong. It asks for exactly 321 pennies after the change, and the register pays 100 for deeds of the old save about a second later (321, then 421), so a slow look fails. This is very likely the one failure in twelve: seven changes in the real page, one of them the same as in the check, mixed nothing up | Compare the things and not the pennies, or look before the first deed | none |
+| 53 | D | `e7a2cba` | From the edge of the Top Orchard almost half the picture is plain black behind the hedge, beside bright snow | Stand by the outer trees. Fields or fog behind the hedge | 03 |
+| 54 | D | `e7a2cba` | On the plates of the named dead a long second line wraps and lies on the health bar (Winnie Aldous, Luke Ferriby, Ada Winslow, Toby Merrit) | `?asked=0`. One line, or the bar below both | 05, 06 |
+| 55 | D | `0e86c41` | The "Counted" stamp lies over a line of the almanack's leaf on the board | Take today's leaf, finish, open the board | `build-0e86c41` 01 |
+| 56 | D | `0e86c41` | Once Farthing is hers, F pets him, but the list of controls in the pause page doesn't say so | Pause page with the dog | none |
+
+**Fixed since pass 6:** 23 (Teller and Sexton found at a glance in 60 and more), 33 (pause, keepsakes, second ways and the house page all fit at 800x540), 45 (honey is a pale comb now), 47 (no black hole under the lamp), 49 for the Ringer, Sexton and Teller, with one frame of 30 to 36 ms left for the Bidder. Not looked at again: 39, 41, 48 and the older open ones below.
+
+**What was played, by a script with real mouse and key events, silent, with a save of its own:**
+
+| Part | On | How far, and what came of it |
+| --- | --- | --- |
+| Ferry School, Mourner | `0e86c41` | Whole night to the ledger. Lamps after 101, 231, 313 s, out once in a hall and once to Miss Allbright; her last two parts with her health lowered. The nine windows, the page of the landing lamp, register and board all come |
+| Long Field on today's leaf, three pennyweights, Mourner | `0e86c41` | Lamps after 86, 215, 329 s, out three times; Harvey's end with his health lowered. Score 630, counted once |
+| The Weir | `e7a2cba` | Ringer to the first lamp (112 s, out once) and on; Hester and her ending with the Bidder, her health lowered |
+| Sin-Eater, abbey | `0e86c41` | Lamps after 67, 143, 236 s, never out |
+| Second ways | `0e86c41`, last six `e7a2cba` | All thirty cast in a crowd, none does nothing |
+| The house | `0e86c41` | All sixteen first steps bought (28,050 pennies), a double press pays once, all there the next evening |
+| Farthing | both | Comes home, comes along, fetches, is petted, gets up again |
+| Asked After | `e7a2cba` | All twelve met, each with its own trick on the floor before it hurts, each left its own cherished thing and pennies. Edwin found on foot, and again in the next hall. The other eleven with `?asked=` and set down beside them |
+| Small jobs | `e7a2cba` | Quarry and Sea Gate to the last page, paid, with their gifts. Toll House lost at wave five and once at once (a hero with nothing on). Orchard not finished: the script picks apples badly |
+| Opening, long table | `e7a2cba` | Five pages and the choice of six; ten lines, the names, to bed |
+
+She was kept from dying in the jobs and with the named dead, so this says nothing about how hard they are. Of the five pennyweights only one and three were tried.
+
+### Speed on `0e86c41`, tab in front
+
+`?bench=all&mute`, 20 s each, high, inside at 2080x997, about 75 of the dead, 164 Hz, a desktop faster than the target laptop. Somebody may have been using the computer. It says nothing about the target. All sound was taken away before the game loaded.
+
+| Pictures a second, longest gap in ms | Mourner | Ringer | Sexton | Teller | Bidder | Sin-Eater |
+| --- | --- | --- | --- | --- | --- | --- |
+| Abbey | 140, 188 | 158, 18 | 102, 43 (first run 95, 521) | 115, 30 | 150, 79 | 97, 67 |
+| Weir | 102, 55 | 104, 49 | 82, 1000 | 100, 25 (second run) | 113, 36 (second run) | 114, 30 |
+| Long Field | 103, 45 | 102, 36 | 115, 49 | 102, 291 | 119, 97 | 102, 30 |
+| Ferry School | 108, 62 | 117, 30 (second run) | 130, 30 | 101, 24 | 110, 24 | 100, 267 |
+
+- Graphics card 5.8 to 8.3 ms and main thread 3.4 to 5.7 ms for 95 of 100 frames, everywhere, of 16.7. Full sharpness all the time in every valid run. At most 139 draw calls and 1.14 M triangles.
+- The gaps over 100 ms had 3 to 14 ms of the game's own work in them. In the runs done again they were gone, so the window was covered or something else had the computer. Three runs were not valid for that reason and stand here as their second run.
 
 ### New on `72f83fb`, worst first
 
