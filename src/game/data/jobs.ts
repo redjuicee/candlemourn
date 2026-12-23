@@ -48,8 +48,8 @@ export const TOLL = {
   ],
   /** More on foot in round 2 and 3; so many step out of a road at once, this far apart in time. */
   more: [1, 1.15, 1.3], perStep: 2, gap: 0.35,
-  /** From round 2 on the first of every wave is well remembered. */
-  led: 2,
+  /** By round: every so many waves one of them is remembered well enough to have a trait. 0 none. */
+  led: [0, 3, 2],
   /** What one of them leaves: the chance of a penny, how many a Mower does, how long they lie, how near she has to pass, and the share of the gate one mends. */
   coin: { chance: 0.7, big: 5, lies: 16, near: 1.35, mends: 0.022 },
   /** The two braziers: how near and how long to light one, how long it burns, how far it is felt and what it leaves of their pace. */
@@ -61,7 +61,7 @@ export const TOLL = {
 /** The Quarry (jobs/quarry.ts). */
 export const QUARRY = {
   /** One after another, by round: health and damage beyond JOBS.hp and JOBS.power; seconds before the first, and between two of them. */
-  hp: [1.15, 1.4, 1.65], power: [0.42, 0.54, 0.68], first: 1.2, pause: 5, forms: 0.8,
+  hp: [1.15, 1.3, 1.5], power: [0.35, 0.44, 0.53], first: 1.2, pause: 5, forms: 0.8,
   /** What one swallow less costs is given back between two of them. */
   swallows: 1,
   stone: {

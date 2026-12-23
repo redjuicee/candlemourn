@@ -55,7 +55,7 @@ function waves(g: Game) {
   if (w && j.seconds >= w.at) {
     const more = T.more[g.run.round - 1]!;
     for (let r = 0; r < 3; r++) { S.foot[r] = S.foot[r]! + Math.round(w.foot[r]! * more); S.big[r] = S.big[r]! + w.big[r]!; }
-    S.dogsLeft += w.dogs; S.led = false; S.wave++;
+    S.dogsLeft += w.dogs; S.wave++; const led = T.led[g.run.round - 1]!; S.led = led === 0 || S.wave % led !== 0;
     if (S.wave === 3) say(g, 1); else if (S.wave === 5) say(g, 2); else if (S.wave === T.waves.length) say(g, 4);
   }
   if (g.time < S.next) return;
@@ -67,7 +67,7 @@ function waves(g: Game) {
       const big = S.big[r]! > 0, x = m.x + g.rng.range(-1.3, 1.3), z = m.z + g.rng.range(-1.3, 1.3);
       const e = bring(g, big ? ModelId.Mower : ModelId.Gleaner, x, z, wanted.pack, 0.05);
       if (big) S.big[r] = S.big[r]! - 1; else S.foot[r] = S.foot[r]! - 1;
-      if (e >= 0 && !big && !S.led && g.run.round >= T.led) { S.led = true; crown(g, e, LED[(S.wave + g.run.round) % LED.length]!, 0, -1); }
+      if (e >= 0 && !big && !S.led) { S.led = true; crown(g, e, LED[(S.wave + g.run.round) % LED.length]!, 0, -1); }
     }
     if (S.dogsLeft > 0) { S.dogsLeft--; bring(g, ModelId.Wickhound, m.x, m.z, -1, 0.05); }
   }
