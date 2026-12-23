@@ -489,7 +489,7 @@ export class Fx implements Presenter {
     if (shape === TelegraphShape.Line) { rad = second; len = r * 0.5; this.wX[k] = b.x[i]! + dx * len; this.wZ[k] = b.z[i]! + dz * len; }
     else if (shape === TelegraphShape.Cone || shape === TelegraphShape.Arc) len = second;
     else if (shape === TelegraphShape.Ring) len = second / Math.max(0.1, r);
-    this.wDx[k] = dx; this.wDz[k] = dz; this.wR[k] = rad; this.wLen[k] = len; this.wFrom[k] = g.time; this.wFor[k] = Math.max(0.1, b.w[i]!); this.wGone[k] = 0; this.wSkill[k] = b.b[i]!; this.wPale[k] = this.paleAt(g, k);
+    this.wDx[k] = dx; this.wDz[k] = dz; this.wR[k] = rad; this.wLen[k] = len; this.wFrom[k] = g.time; this.wFor[k] = Math.max(0.1, b.w[i]!); this.wGone[k] = 0; this.wSkill[k] = b.b[i]!; this.wPale[k] = shape === TelegraphShape.Line && b.b[i] === SkillId.SlateHand ? 0.6 /* a rope has two ends: its line is as plain at the one as at the other */ : this.paleAt(g, k);
   }
   /** How much of the floor under a warning is snow, or ice with the moon on it, 0..1: looked at in nine places when it is announced. */
   private paleAt(g: Game, k: number): number {

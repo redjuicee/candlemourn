@@ -94,7 +94,7 @@ export class MoreFx {
       return true;
     }
     if (skill === SkillId.SlateHand && shape === TelegraphShape.Line) { for (let i = 0; i < 9 * p.share + 3; i++) { const d = rnd() * r; p.spawn(powder, x + dx * d, y + 0.1, z + dz * d, spread(0.5), 0.5 + rnd() * 0.4, spread(0.5), 0.55); } return true; }
-    if (skill === SkillId.NeighbourSweep && r === HABITS.after.reach) {
+    if (skill === SkillId.NeighbourSweep && Math.abs(r - HABITS.after.reach) < 0.01) {
       for (let i = 0; i < 12 * p.share + 4; i++) { const d = 0.6 + rnd() * (r - 0.8), off = spread(wide * 0.85); p.spawn(powder, x + dx * d + dz * off, y + 0.15, z + dz * d - dx * off, dx * 2.6, 0.5 + rnd() * 0.5, dz * 2.6, 1, d * 0.03); }
       return true;
     }
