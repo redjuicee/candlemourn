@@ -47,21 +47,21 @@ for (const [state, how] of list) {
     // The keyboard alone, first: nothing has been touched yet.
     if (how !== 'walks' && how !== 'stay') {
       const been = new Set();
-      for (const k of ['ArrowDown', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Tab', 'Tab']) { await page.keyboard.press(k); await page.waitForTimeout(60); been.add(await page.evaluate(() => { const e = document.querySelector('.padat') ?? document.querySelector('.cell.at, .cell.sel, .one.at, .sel') ?? document.activeElement; return e === document.body ? 'nothing' : nameOf(e); })); }
+      for (const k of ['ArrowDown', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowDown']) { await page.keyboard.press(k); await page.waitForTimeout(60); been.add(await page.evaluate(() => { const e = document.querySelector('.padat') ?? document.querySelector('.cell.at, .cell.sel, .one.at, .sel') ?? document.activeElement; const c = sandbox.ui.panel.cursor; /* a page of hers has a place of its own; a book turns its leaf */ return c?.isConnected ? nameOf(c) : e !== document.body ? nameOf(e) : document.querySelector('[data-turns]:not([inert])') ? `leaf ${document.querySelector('[data-turns]').textContent.slice(0, 60)}` : 'nothing'; })); }
       const n = await page.evaluate(() => W.all().length); line('the keys go over it', been.size > 1 || n < 2 || !been.has('nothing'), [...been].join(' | '));
       const w2 = await page.evaluate(() => words(true)); line('with the keys, no word that only a mouse can do', true, w2.join(' | '));
     }
     await page.evaluate(async (how) => { plug(true); await frames(3); stick(0.5, 0); await frames(3); stick(0, 0); const t = performance.now(); do await frames(4); while (how !== 'walks' && how !== 'stay' && !document.querySelector('.padat') && performance.now() - t < 6000); await frames(4); }, how);
     if (how !== 'walks' && how !== 'stay') {
       const r = await page.evaluate(async () => {
-        const at = document.querySelector('.padat'), all = W.all(), box = all.map((e) => e.getBoundingClientRect()), got = new Set([Math.max(0, all.indexOf(at))]), todo = [...got];
+        const at = document.querySelector('.padat'), all = W.all(); if (!all.length) return { at: 'nothing', n: 0, lost: [], went: 0 }; const box = all.map((e) => e.getBoundingClientRect()), got = new Set([Math.max(0, all.indexOf(at))]), todo = [...got];
         while (todo.length) { const i = todo.pop(); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (x && all[i].type === 'range') continue; const rest = all.map((_, k) => k).filter((k) => k !== i), k = near(box[i], rest.map((j) => box[j]), x, y); if (k >= 0 && !got.has(rest[k])) { got.add(rest[k]); todo.push(rest[k]); } } }
         // By the leaves too: LB and RB go to every tag of a rail.
         const lost = all.filter((e, i) => !got.has(i) && !e.matches('[role=tab], .lk-tab')).map(nameOf), where = new Set([nameOf(at)]);
         for (const [x, y] of [[0, 1], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 0], [0, -1]]) { await push(x, y); where.add(nameOf(document.querySelector('.padat'))); }
         return { at: nameOf(at), n: all.length, lost, went: where.size };
       });
-      line('the choice rests on something', r.at !== 'nothing' || r.n === 0, `${r.at}, of ${r.n}`); line('everything can be got to', r.lost.length === 0, r.lost.slice(0, 8).join(' | ')); if (r.n > 1) line('the stick goes over it', r.went > 1, `${r.went}`);
+      line('the choice rests on something', r.at !== 'nothing', `${r.at}, of ${r.n}`); line('everything can be got to', r.lost.length === 0, r.lost.slice(0, 8).join(' | ')); if (r.n > 1) line('the stick goes over it', r.went > 1, `${r.went}`);
     }
     // What is asked while she can still walk: left on the cross is the first, right goes on, A takes it.
     if (/^(notice-offer|road$|road-bench|road-cart)/.test(state)) {

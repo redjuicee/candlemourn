@@ -2,7 +2,7 @@
  * The dishes round a lamp: over them, side by side, one label for each, with a thread down to the dish it speaks of. They never cover
  * each other, whatever way the dishes lie. While somebody is being fought the words step back and only the pictures stay.
  */
-import { cap } from '../caps.ts';
+import { cap, handText } from '../caps.ts';
 import { Transform } from '../../game/components.ts';
 import { KINDNESS, KINDNESS_IDS, KINDNESS_MOST, kindFor } from '../../game/data/nights.ts';
 import type { Game } from '../../game/game.ts';
@@ -45,7 +45,7 @@ class Card {
   fill(kind: number, offer: number, had: number) {
     this.kind = kind; this.offer = offer;
     const t = KINDNESSES[KINDNESS_IDS[kind]!], own = kindFor(kind), most = KINDNESS_MOST[kind]!, cls = own >= 0 ? OWN[own]! : '';
-    this.name.set(t.name); this.line.set(t.line); this.whose.set(own >= 0 ? CLASSES[own]!.name : ''); placeKind(this.picture, kind);
+    this.name.set(t.name); this.line.set(handText(t.line)); this.whose.set(own >= 0 ? CLASSES[own]!.name : ''); placeKind(this.picture, kind);
     // What she has of it already, and what this one makes it.
     for (let i = 0; i < 3; i++) { const p = this.pips[i]!; p.hidden = most < 2 || i >= most; p.className = i < had ? 'on' : i === had ? 'next' : ''; }
     if (cls !== this.cls) { if (this.cls) this.el.classList.remove(this.cls); if (cls) this.el.classList.add(cls); this.cls = cls; }

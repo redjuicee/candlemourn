@@ -7,6 +7,7 @@ import type { RunState } from '../../game/game.ts';
 import { CLASSES } from '../../game/text.ts';
 import { KINDNESSES, NIGHTS_UI } from '../../game/words/nights.ts';
 import { h, screen } from '../dom.ts';
+import { handText } from '../caps.ts';
 
 interface Sheet { cols: number; rows: number; kindnesses: Record<string, readonly [number, number]> }
 const FOLDER = new URL(`${import.meta.env.BASE_URL}assets/icons/`, document.baseURI).href;
@@ -63,7 +64,7 @@ export class Slip {
   constructor(root: HTMLElement) { this.el.setAttribute('role', 'tooltip'); root.append(this.el); }
   show(at: Element, k: number, n: number) {
     const t = KINDNESSES[KINDNESS_IDS[k]!], own = kindFor(k), most = KINDNESS_MOST[k]!;
-    this.put(at, h('div', 'head', kindPicture(k), h('div', '', h('h4', '', t.name), ...(own >= 0 ? [h('em', `c${own}`, CLASSES[own]!.name)] : []), ...(most > 1 ? [h('em', '', NIGHTS_UI.times[n] ?? '')] : []))), h('p', '', t.line), h('p', 'from', t.from));
+    this.put(at, h('div', 'head', kindPicture(k), h('div', '', h('h4', '', t.name), ...(own >= 0 ? [h('em', `c${own}`, CLASSES[own]!.name)] : []), ...(most > 1 ? [h('em', '', NIGHTS_UI.times[n] ?? '')] : []))), h('p', '', handText(t.line)), h('p', 'from', t.from));
   }
   /** Anything else that wants to be explained: a heading and lines. */
   say(at: Element, head: string, ...lines: string[]) { this.put(at, h('h4', '', head), ...lines.map((l) => h('p', '', l))); }

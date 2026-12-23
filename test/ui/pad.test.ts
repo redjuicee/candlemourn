@@ -48,6 +48,13 @@ test('the controller is read into bits, a press once, and only what is plugged i
   one.connected = false; readPad(6); assert.equal(pad.down, 0); assert.equal(pad.lx, 0); pad.here = pad.used = false;
 });
 
+test('whoever waits for a hand hears of every press, and of no holding', () => {
+  const b = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), one = { connected: true, buttons: b, axes: [0, 0, 0, 0] }; let n = 0;
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { getGamepads: () => [one] } }); pad.here = true; pad.awaited = () => { n++; };
+  readPad(101); b[0]!.pressed = true; readPad(102); readPad(103); assert.equal(n, 1); b[1]!.pressed = true; readPad(104); assert.equal(n, 2); pad.awaited = null; b[1]!.pressed = false; readPad(105); b[1]!.pressed = true; readPad(106); assert.equal(n, 2);
+  one.connected = false; readPad(107); pad.here = pad.used = false; pad.pressed = 0;
+});
+
 test('over a page: to the nearest thing that way, a row before a corner', () => {
   const box = (x: number, y: number, w = 40, h = 20): Box => ({ left: x, right: x + w, top: y, bottom: y + h });
   const all = [box(100, 0), box(50, 60), box(0, 200), box(300, 4), box(0, 0)];

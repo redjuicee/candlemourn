@@ -42,8 +42,8 @@ const PAD_WORD: Record<string, string> = { select: 'Select', start: 'Start', lef
  * about a key that no button stands for is left out with a controller. 'Click' and 'Right click' become A and X.
  */
 export function handText(text: string) {
-  const keyed = !text.includes('[') ? text : text.split(/(?<=[.!?]) /).filter((s) => { const k = /\[(\w+)\]/.exec(s); return !k || !pad.used || PAD_OF[k[1]!] !== undefined; }).join(' ').replace(/\[(\w+)\]/g, (_, k: string) => { const w = capWord(k); return pad.used ? PAD_WORD[w] ?? w : w; });
-  return pad.used ? keyed.replace('Right click', 'X').replace('Click', 'A').replace(' Or drag.', '') : keyed;
+  const keyed = !text.includes('[') ? text : text.split(/(?<=[.!?]) /).filter((s) => { const k = /\[(\w+)\]/.exec(s); return !k || !pad.used || PAD_OF[k[1]!] !== undefined; }).join(' ').replace(/\[(\w+)\]/g, (_, k: string) => { const w = capWord(k); return pad.used ? PAD_WORD[w] ?? w : w; }); // alloc-ok: only a sentence with a key in it, when a page or a hint comes up
+  return pad.used ? keyed.replace('Right click', 'X').replace('Click', 'A').replace(' Or drag.', '').replace('Your left button', 'A').replace('Your right button', 'X') : keyed; // alloc-ok: when a page, a hint or a row of dishes comes up, never from one frame to the next
 }
 /** A line that stays right when the hand changes, or a key does. */
 export function handLine(el: HTMLElement, text: string) { el.dataset['said'] = text; el.textContent = handText(text); return el; }

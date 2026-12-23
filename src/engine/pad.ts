@@ -13,6 +13,8 @@ export const pad = {
   down: 0, pressed: 0,
   /** Called when the hand goes from the mouse to the controller or back, and when the cable is pulled while it is being played with. */
   changed: (() => {}) as () => void, lost: (() => {}) as () => void,
+  /** Called at every press for as long as somebody waits for one: the sound, which a browser keeps asleep until a hand has done something. */
+  awaited: null as (() => void) | null,
 };
 /** A stick rests somewhere inside this, and is all the way out from there. */
 export const REST = 0.2, FULL = 0.8;
@@ -39,6 +41,7 @@ export function readPad(now: number) {
   if (!p) { pad.down = pad.pressed = 0; pad.lx = pad.ly = pad.rx = pad.ry = 0; return; }
   const b = p.buttons, a = p.axes, was = pad.down; let bits = 0;
   for (let i = 0; i < b.length && i < 16; i++) if (b[i]!.pressed || b[i]!.value > 0.35) bits |= 1 << i;
+  if (pad.awaited && bits & ~was) pad.awaited();
   pad.down = bits; pad.pressed = (pad.pressed | (bits & ~was)) & bits;
   pad.lx = a[0] ?? 0; pad.ly = a[1] ?? 0; pad.rx = a[2] ?? 0; pad.ry = a[3] ?? 0;
   if (!pad.used && (pad.pressed !== 0 || pad.lx * pad.lx + pad.ly * pad.ly > 0.2 || pad.rx * pad.rx + pad.ry * pad.ry > 0.2)) { pad.used = true; pad.changed(); }
