@@ -836,6 +836,8 @@ def encode(first=0, count=len(COMMON), prefix=''):
         if p.returncode or not os.path.exists(dst):
             sys.exit(p.stdout[-3000:] + p.stderr[-2000:])
         print(f'{prefix}{k}.ktx2 {os.path.getsize(dst) / 1e6:.2f} MB', flush=True)
+        if k != 'albedo':  # the finest level travels by itself, after the door is open
+            subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../splitktx.mjs'), dst], check=True)
 
 
 if __name__ == '__main__':

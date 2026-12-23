@@ -142,8 +142,9 @@ function carried(fx: Fx, g: Game) {
   const n = sins.count, p = fx.parts, new_ = Math.max(0, 1 - (g.time - sins.ateAt) * 4), heavy = n >= SINS.heavy;
   for (let k = 0; k < n; k++) {
     const a = fx.time * (k & 1 ? 0.9 : -0.75) + k * 2.399, r = 0.62 + (k % 3) * 0.11, h = 0.7 + ((k * 0.618) % 1) * 0.95 + Math.sin(fx.time * 1.7 + k) * 0.06, x = fx.px + Math.cos(a) * r, z = fx.pz + Math.sin(a) * r, s = 0.058 + (k === n - 1 ? new_ * 0.05 : 0);
-    p.show(P.Glow, DEEP, heavy ? 1.25 : 0.8, x, fx.py + h, z, 0, 1, 0, s * 2.1, s * 2.1, k * 0.3, 0.12);
-    p.show(P.Drop, SOOT, 1, x, fx.py + h, z, 0, 1, 0, s, s, k * 0.37, 0.05, 1);
+    const q = p.q; q[0] = x; q[1] = fx.py + h; q[2] = z; q[3] = q[5] = 0; q[4] = 1;
+    q[6] = q[7] = s * 2.1; if (heavy) q[8] = 1.25; else q[8] = 0.8; q[9] = k * 0.3; q[10] = 0.12; q[11] = 0; p.put(P.Glow, DEEP);
+    q[6] = q[7] = s; q[8] = 1; q[9] = k * 0.37; q[10] = 0.05; q[11] = 1; p.put(P.Drop, SOOT);
   }
   if (heavy) { fx.decals.push(D.Dark, fx.px, fx.py, fx.pz, 1.5 + 0.1 * Math.sin(fx.time * 2), 0, 1, 0, BLACK, 0, 0.42, 0.3); if (rnd() < fx.dt * 6) p.spawn(seep, fx.px + spread(0.3), fx.py + 0.4 + rnd(), fx.pz + spread(0.3), 0, 0.3, 0); }
   if (sins.headUntil <= 0) return;
@@ -155,20 +156,17 @@ function carried(fx: Fx, g: Game) {
 
 /** Whoever owes has a crumb over them; whoever carries the loaf is bent under something dark. */
 function marks(fx: Fx, g: Game, alpha: number) {
-  const { parts } = fx, q = parts.q;
   if (world !== g.world) { world = g.world; bodies = g.world.query(Model, Transform, Status); } // alloc-ok: once for each world
+  const q = fx.parts.q, f = fx.decals.q;
   for (let i = 0; i < bodies.count; i++) {
     const e = bodies.ids[i]!, owes = owesFor(g, e), has = carriesFor(g, e);
     if ((owes <= 0 && has <= 0) || g.world.has(e, Corpse) || Model.hidden[e]) continue;
     const x = Transform.px[e]! + (Transform.x[e]! - Transform.px[e]!) * alpha, y = Transform.y[e]!, z = Transform.pz[e]! + (Transform.z[e]! - Transform.pz[e]!) * alpha, r = Motion.radius[e]!, top = y + (r > 0.8 ? 2.9 : 2) * Model.scale[e]!;
-    if (owes > 0) {
-      // By way of `q`, for half a hall may owe at one time.
-      q[1] = top; q[3] = q[5] = 0; q[4] = 1; q[6] = q[7] = 0.05 * Math.min(1, owes); q[8] = 0.75; q[10] = 0.1; q[11] = 0;
-      for (let k = 0; k < 2; k++) { const a = fx.time * 2 + e + k * 3.14; q[0] = x + Math.cos(a) * 0.13; q[2] = z + Math.sin(a) * 0.13; q[9] = e * 0.1 + k; parts.put(P.Glow, LINEN); }
-    }
+    if (owes > 0) { const s = 0.05 * Math.min(1, owes); for (let k = 0; k < 2; k++) { const a = fx.time * 2 + e + k * 3.14; q[0] = x + Math.cos(a) * 0.13; q[1] = top; q[2] = z + Math.sin(a) * 0.13; q[3] = q[5] = 0; q[4] = 1; q[6] = q[7] = s; q[8] = 0.75; q[9] = e * 0.1 + k; q[10] = 0.1; q[11] = 0; fx.parts.put(P.Glow, LINEN); } }
     if (has > 0) {
-      fx.parts.show(P.Drop, SOOT, 1, x, y + (top - y) * 0.72, z, 0, 1, 0, 0.16, 0.13, e * 0.3, 0.05, 1);
-      fx.decals.push(D.Life, x, y, z, r + 0.24, Math.SQRT1_2, Math.SQRT1_2, 0, DEEP, 1.3, 0.35, has, 0, has);
+      q[0] = x; q[1] = y + (top - y) * 0.72; q[2] = z; q[3] = q[5] = 0; q[4] = 1; q[6] = 0.16; q[7] = 0.13; q[8] = 1; q[9] = e * 0.3; q[10] = 0.05; q[11] = 1; fx.parts.put(P.Drop, SOOT);
+      // Quieter in a crowd, so that the pale one in the middle stays hers.
+      f[0] = x; f[1] = y; f[2] = z; f[3] = r + 0.24; f[4] = f[5] = Math.SQRT1_2; f[6] = 0; f[7] = 1.3 - 0.55 * fx.press; f[8] = 0.35; f[9] = f[11] = has; f[10] = 0; fx.decals.lay(D.Life, DEEP);
       if (rnd() < fx.dt * 5) fx.parts.spawn(seep, x + spread(0.2), y + 1.2, z + spread(0.2), 0, -0.2, 0);
     }
   }

@@ -12,7 +12,7 @@ import { Apple, coldAt, OrchardDoes as Does, picking as O } from '../../game/job
 import { D } from '../decals.ts';
 import type { Fx } from '../index.ts';
 import { Props } from '../nights/props.ts';
-import { small } from '../nights/small.ts';
+import { burn } from '../nights/small.ts';
 import type { Rgb } from '../palette.ts';
 import { P, rnd, spread, type Spec } from '../particles.ts';
 import { flash, goldMote, hotSpark, wisp } from '../recipes.ts';
@@ -94,7 +94,12 @@ export class OrchardFx {
       const s = this.shine[i]!, w = this.swing[i]! * 0.14, sx = Math.sin(t * 3.1 + i) * w, sz = Math.cos(t * 2.7 + i * 2) * w;
       trees.put(i, x, z, ((i * 37) % 11) * 0.028 - 0.14, 0.94 + ((i * 7) % 5) * 0.035, s, this.cold[i]!);
       const q = lanterns.q; q[0] = x + sx; q[1] = HANGS; q[2] = z + sz; q[3] = 1; q[4] = 0.5 + i; q[5] = s * 1.9; lanterns.put(WHITE);
-      if (s > 0.05) { small(fx, x + sx, HANGS - 0.1, z + sz, 0.13 * s + 0.03, 0.34 * s + 0.05, 1.5, 0.1 + i * 0.07, 0, 0, FLAME); p.show(P.Glow, WARM, 0.17 * s, x + sx, HANGS, z + sz, 0, 1, 0, 1.15, 1.15, 0.3 + i, 0.35); fx.decals.push(D.Glow, x, 0, z, K.warm * 0.95, 0, 1, 0, WARM, 0.05 * s, 0, 0); }
+      if (s > 0.05) { 
+        const f = p.q, d = fx.decals.q;
+        f[0] = x + sx; f[1] = HANGS - 0.1; f[2] = z + sz; f[3] = f[5] = 0; f[6] = 0.13 * s + 0.03; f[7] = 0.34 * s + 0.05; f[8] = 1.5; f[9] = 0.1 + i * 0.07; burn(fx, FLAME);
+        f[1] = HANGS; f[6] = f[7] = 1.15; f[8] = 0.17 * s; f[9] = 0.3 + i; f[10] = 0.35; f[11] = 0; p.put(P.Glow, WARM);
+        d[0] = x; d[2] = z; d[3] = K.warm * 0.95; d[7] = 0.05 * s; fx.decals.pool(D.Glow, WARM);
+      }
       // How far she is with it, and how far somebody else is.
       if (!lit) { fx.decals.push(D.Hearth, x, 0, z, 0.85, 0, 1, 0, ICE, 0.35 + 0.15 * Math.sin(t * 3 + i), 0, 0); if (kindle > 0.01) fx.decals.push(D.Progress, x, 0, z, 1.25, 0, 1, 0, WARM, 1.2, 0, kindle); }
       else if (out > 0.02) fx.over.push(D.Progress, x, 0, z, 1.35, 0, 1, 0, ICE, 1.5, 0, 1 - out);
@@ -118,7 +123,7 @@ export class OrchardFx {
       } else if (is === Apple.Lies) {
         const hop = O.tree[k]! >= 0 ? Math.max(0, Math.sin(Math.min(1, (age - K.apples.falls) * 4) * 3.14)) * 0.16 : 0;
         this.apple(x, 0.15 + hop, z, 1.35, k, k);
-        fx.decals.push(D.Glow, x, 0, z, 0.62, 0, 1, 0, WARM, 0.30 + 0.09 * Math.sin(t * 2.6 + k), 0, 0);
+        { const d = fx.decals.q; d[0] = x; d[2] = z; d[3] = 0.62; d[7] = 0.30 + 0.09 * Math.sin(t * 2.6 + k); fx.decals.pool(D.Glow, WARM); }
       } else {
         const e = g.world.deref(O.by[k]!); if (e < 0) continue;
         const a = Transform.rot[e]!, ex = lerp(Transform.px[e]!, Transform.x[e]!, alpha), ez = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);

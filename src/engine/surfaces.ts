@@ -2,32 +2,64 @@ import { CompressedArrayTexture, DataArrayTexture, LinearFilter, LinearMipmapLin
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { ForPlayer, arrive } from './arrive.ts';
 import { ownTextures } from './files.ts';
+import { uniform } from './tsl.ts';
 import { Rng, clamp, smooth } from '../core/math.ts';
 
-/** The dungeon's texture arrays: layer order as in docs/ART.md. */
-export interface Surfaces { albedo: Texture; normal: Texture; orm: Texture; generated: boolean }
+/**
+ * The dungeon's texture arrays: layer order as in docs/ART.md. The normals and the roughness begin without their finest level, two
+ * thirds of all their bytes. `sharpen` brings it once the door is open; until then `soft` keeps every reading on the levels that are there.
+ */
+export interface Surfaces { albedo: Texture; normal: Texture; orm: Texture; generated: boolean; soft: { value: number }; sharpen: () => Promise<void> }
 
+/** Which files come in two parts: tools/splitktx.mjs. */
 export async function loadSurfaces(renderer: WebGPURenderer, anisotropy: number, area: number): Promise<Surfaces> {
-  const ktx = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer as never);
-  const read = async (n: string) => {
+  const loader = () => new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer as never), ktx = loader(), soft = uniform(0) as unknown as { value: number };
+  const read = async (k: KTX2Loader, n: string) => {
     const buf = await arrive(`./assets/tex/${n}.ktx2`);
     if (!buf || new Uint8Array(buf, 0, 4)[1] !== 0x4b) throw new Error('missing');
-    return new Promise<Texture>((ok, bad) => (ktx as unknown as { parse(b: ArrayBuffer, ok: (t: Texture) => void, bad: (e: unknown) => void): void }).parse(buf, ok, bad));
+    return new Promise<Texture>((ok, bad) => (k as unknown as { parse(b: ArrayBuffer, ok: (t: Texture) => void, bad: (e: unknown) => void): void }).parse(buf, ok, bad));
+  };
+  const own = ownTextures(area); // layers of the place's own, behind the eight that all of them share
+  const both = async (k: KTX2Loader, n: string) => {
+    if (!own) return read(k, n);
+    const [all, more] = await Promise.all([read(k, n), read(k, own + n)]);
+    return behind(all!, more!);
   };
   try {
-    const own = ownTextures(area); // layers of the place's own, behind the eight that all of them share
-    const [albedo, normal, orm] = await Promise.all(['albedo', 'normal', 'orm'].map(async (n) => {
-      if (!own) return read(n);
-      const [all, more] = await Promise.all([read(n), read(own + n)]);
-      return behind(all!, more!);
-    }));
-    for (const t of [albedo!, normal!, orm!]) { t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = anisotropy; t.needsUpdate = true; }
-    albedo!.colorSpace = SRGBColorSpace; normal!.colorSpace = orm!.colorSpace = NoColorSpace;
-    return { albedo: albedo!, normal: normal!, orm: orm!, generated: false };
+    const [albedo, normal, orm] = await Promise.all(['albedo', 'normal', 'orm'].map((n) => both(ktx, n)));
+    const [n, o] = [room(normal!, albedo!), room(orm!, albedo!)];
+    for (const t of [albedo!, n, o]) { t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = anisotropy; t.needsUpdate = true; }
+    albedo!.colorSpace = SRGBColorSpace; n.colorSpace = o.colorSpace = NoColorSpace;
+    soft.value = SOFT;
+    const sharpen = async () => {
+      const later = loader();
+      try {
+        const fine = await Promise.all([both(later, 'normal_fine'), both(later, 'orm_fine')]);
+        // One a frame. Only the level that was empty is sent: nothing on the card is made anew.
+        for (const [i, t] of [n, o].entries()) { t.mipmaps = [fine[i]!.mipmaps![0]!] as never; t.needsUpdate = true; await turn(); }
+        for (let k = 1; k >= 0; k -= 0.1) { soft.value = SOFT * k * k; await turn(); }
+        soft.value = 0;
+      } catch (e) { console.warn('the finest stone did not arrive, and the night goes on without it', e); } finally { later.dispose(); }
+    };
+    return { albedo: albedo!, normal: n, orm: o, generated: false, soft, sharpen };
   } catch (e) {
     if (e instanceof ForPlayer) throw e;
-    return { ...generate(anisotropy), generated: true };
+    return { ...generate(anisotropy), generated: true, soft, sharpen: async () => {} };
   } finally { ktx.dispose(); }
+}
+/** Added to the level of every reading while the finest is not there. The closest camera is within half a level of it, so two keeps clear. */
+const SOFT = 2;
+const turn = () => new Promise<void>((ok) => { const t = setTimeout(ok, 200); requestAnimationFrame(() => { clearTimeout(t); ok(); }); });
+
+/** The same texture with room for a level above its finest, as large as `like` is. */
+function room(t: Texture, like: Texture): Texture {
+  const T = t as CompressedArrayTexture, w = (like as CompressedArrayTexture).image.width, h = (like as CompressedArrayTexture).image.height, first = T.mipmaps![0]!;
+  if (T.image.width === w) return t;
+  if (T.image.width * 2 !== w) throw new Error('textures that do not belong together');
+  const out = new CompressedArrayTexture([{ data: new Uint8Array(first.data.byteLength * 4), width: w, height: h }, ...T.mipmaps!] as never, w, h, (T.image as { depth: number }).depth, T.format as never, T.type);
+  out.minFilter = LinearMipmapLinearFilter; out.magFilter = T.magFilter; out.generateMipmaps = false;
+  t.dispose();
+  return out;
 }
 
 /** One array out of two of the same size and format: the layers of the second come after those of the first. */
@@ -63,7 +95,7 @@ function noiseField(n: number, cells: number, seed: number, octaves: number, str
 }
 
 /** Stand-in stone, iron, wood and wax, generated at load when the KTX2 files are missing. */
-function generate(anisotropy: number): Omit<Surfaces, 'generated'> {
+function generate(anisotropy: number): Pick<Surfaces, 'albedo' | 'normal' | 'orm'> {
   const n = 256, L = 12, A = new Uint8Array(n * n * 4 * L), NM = new Uint8Array(n * n * 4 * L), O = new Uint8Array(n * n * 4 * L);
   const base: [number, number, number, number, number, number][] = [ // r g b (sRGB), roughness, metal, bump
     [92, 88, 86, 0.62, 0, 3], [84, 80, 80, 0.86, 0, 4], [104, 99, 94, 0.7, 0, 1.4], [72, 68, 66, 0.95, 0, 6], [176, 156, 122, 0.42, 0, 2], [58, 58, 62, 0.5, 1, 1.4], [74, 54, 38, 0.8, 0, 2.4], [150, 138, 116, 0.85, 0, 1.4],
