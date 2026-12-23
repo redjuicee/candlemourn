@@ -53,4 +53,4 @@ From the second different candle on, whoever is not out tonight sits at the long
 
 **Walked** 28 nights in the four places with the average player, with Farthing and with somebody asked after: never in a wall, and 10 s was the longest more than 8 m away. When the last door falls shut they come in with her. The door only looks at where she is.
 
-**In the page** `node bench/company.mjs` does all of it with a real mouse (`--quick` for the short way). A computer that draws in software waits long while a body comes: nearly all of it is the one picture that is drawn behind the page.
+**In the page** `node bench/company.mjs` does all of it with a real mouse (`--quick` for the short way, `--notalk` leaves the talk out). A computer that draws in software used to stand still for 6 to 20 s when somebody was asked: the whole place was drawn again behind the page for one new body. Now all five were there before she had walked to the table, and the longest the page stood still since she came in was 0.95 s.

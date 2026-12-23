@@ -42,6 +42,7 @@ await me.run(async () => {
     need(g.heard === 4 && g.stash === 1, JSON.stringify(g)); need(await page.locator('.attable .said').isVisible() && !(await page.locator('.attable .one.now').count()), 'still talking'); await shot('1d-after');
   });
   await part('asked, and paid once', async () => {
+    was = await look(); // a deed may have paid something while she stood about
     await press(`.attable .one.${KEYS[who]}`); await wait(300); await shot('2-one');
     // The longest that the page's own thread stood still while the body came, and how long it drew.
     await page.evaluate(() => { window.__gap = window.__draws = 0; });
