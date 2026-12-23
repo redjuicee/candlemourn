@@ -20,6 +20,8 @@ export const S = {
   Fetch: 28, MakeOff: 29,
   /** The Ferryman's Dog, beside what he has fetched (enemies/school.ts). */
   Sit: 30,
+  /** The bell rope has been pulled: on the floor until Mind.sitTill (systems/ropes.ts). */
+  Seated: 31,
 } as const;
 
 /** What only the enemies need to know about an enemy, beside Brain. Same layout as a component. */
@@ -49,6 +51,10 @@ export const Mind = {
   touched: f(),
   /** General timers whose meaning belongs to one kind. */
   t0: f(), t1: f(), heading: f(), turnAt: f(), count: new Uint8Array(MAX_ENTITIES),
+  /** Until when it sits because of the bell rope; 0 is not at all. */
+  sitTill: f(),
+  /** One of the Slates with an inkwell. */
+  ink: new Uint8Array(MAX_ENTITIES),
   /** Way home. */
   way: new Float32Array(MAX_ENTITIES * 24), wayCount: new Uint8Array(MAX_ENTITIES), wayAt: new Uint8Array(MAX_ENTITIES), pathSlot: new Int8Array(MAX_ENTITIES),
   gait: f(),
@@ -66,7 +72,7 @@ export function clearMind(e: number) {
   const m = Mind;
   m.vx[e] = m.vz[e] = m.flinch[e] = m.wakeAt[e] = m.hurt[e] = m.t0[e] = m.t1[e] = m.heading[e] = m.turnAt[e] = m.gait[e] = m.yieldUntil[e] = m.hitAt[e] = m.endAt[e] = m.angle[e] = m.homeRot[e] = 0; m.touched[e] = -100;
   m.sees[e] = m.direct[e] = m.standing[e] = m.skill[e] = m.landed[e] = m.count[e] = m.wayCount[e] = m.wayAt[e] = m.pose[e] = 0;
-  m.ally[e] = m.allyUntil[e] = m.hitBy[e] = m.ember[e] = m.again[e] = 0; m.quick[e] = m.rest[e] = 1;
+  m.ally[e] = m.allyUntil[e] = m.hitBy[e] = m.ember[e] = m.again[e] = m.sitTill[e] = m.ink[e] = 0; m.quick[e] = m.rest[e] = 1;
   m.sensed[e] = -100; m.hurt[e] = -50; m.walk[e] = -1; m.ring[e] = -1; m.side[e] = 1; m.pathSlot[e] = -1;
 }
 
@@ -142,6 +148,9 @@ export function readWorld(g: Game, dt: number, zones: Query, brains: Query) {
 
 /** The small ones that come in crowds: the Tallowed, at the Weir the Drowned, in the Long Field the Gleaners. They stand in rings round her, follow a planted candle and get up off the floor. */
 export const isTallowed = (kind: number) => kind === ModelId.TallowedA || kind === ModelId.TallowedB || kind === ModelId.Drowned || kind === ModelId.Gleaner;
+
+/** All the small ones, the Slates of the Ferry School too: they come in numbers and get up off the floor, but a Slate keeps no place in a ring and follows no candle. */
+export const isSmall = (kind: number) => isTallowed(kind) || kind === ModelId.Slate;
 
 /**
  * Whether the player can see it: what a 16:9 screen shows of the floor round her at the usual distance (engine/camera.ts: 52 degrees

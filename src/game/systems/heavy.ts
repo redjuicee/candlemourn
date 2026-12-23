@@ -13,6 +13,7 @@ export const deadAt = (area: number): readonly number[] => {
   const here = modelsFor(area);
   if (here.includes(ModelId.Drowned)) return [ModelId.Drowned, ModelId.Drowned, ModelId.Wickhound, ModelId.Eelwife, ModelId.Lockman];
   if (here.includes(ModelId.Gleaner)) return [ModelId.Gleaner, ModelId.Gleaner, ModelId.Wickhound, ModelId.Crowman, ModelId.Mower];
+  if (here.includes(ModelId.Slate)) return [ModelId.Slate, ModelId.Slate, ModelId.Wickhound, ModelId.FerryDog, ModelId.Monitor];
   return [ModelId.TallowedA, ModelId.TallowedB, ModelId.Wickhound, ModelId.Chandler, ModelId.Tollman];
 };
 /** For the speed test in a real place: moves the start into the middle of the hall that costs most there, the flooded one and the one full of corn. */
