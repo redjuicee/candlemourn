@@ -1,6 +1,6 @@
 // The peaks of our own garbage: the heavy fight in many short stretches, a sampler over each, and who made more in the heaviest of them than in the
 // middle one. `garbage.mjs` keeps the least of four counts, which hides them. Build with --minify false for readable names.
-//   npx vite build --minify false --outDir /tmp/dbg && node bench/peaks.mjs --dist /tmp/dbg [--class teller,eater] [--on snow,abbey] [--q "with=ringer"] [--n 24 stretches] [--of 250 frames] [--top 10] [--sum: also what all of them cost on average]
+//   npx vite build --minify false --outDir /tmp/dbg && node bench/peaks.mjs --dist /tmp/dbg [--class teller,eater] [--on snow,abbey] [--q "with=ringer"] [--n 24 stretches] [--of 250 frames] [--top 10] [--plain: count only] [--sum: also what all of them cost on average]
 import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, AREAS = ['abbey', 'weir', 'field', 'school', 'snow'];
 const site = await serve(opt('dist', 'dist')), browser = await launch(false), N = +opt('n', 24), OF = +opt('of', 250), TOP = +opt('top', 10), rows = {};
@@ -11,6 +11,8 @@ for (const at of opt('on', 'abbey').split(',')) for (const cls of opt('class', '
   for (let i = 0; i < N; i++) {
     // First the honest count by how much the heap grows, then the same length again under the sampler.
     await page.evaluate(() => globalThis.gc?.()); const was = await used(); await page.evaluate((n) => window.__cm.playOnly(n), OF); const kb = ((await used()) - was - 3000) / OF / 1024;
+    // Starting and stopping the sampler makes the browser compile anew, and the next count pays for that: --plain only counts.
+    if (a.includes('--plain')) { seen.push({ kb, sum: 0, by: new Map() }); continue; }
     await cdp.send('HeapProfiler.startSampling', { samplingInterval: 512, includeObjectsCollectedByMinorGC: true, includeObjectsCollectedByMajorGC: true });
     await page.evaluate((n) => window.__cm.playOnly(n), OF);
     const { profile } = await cdp.send('HeapProfiler.stopSampling'), by = new Map(); let sum = 0;

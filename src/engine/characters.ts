@@ -345,7 +345,7 @@ export class Characters implements Presenter {
       const n = counts[id]!, mesh = this.meshes[id];
       if (!mesh) continue;
       mesh.base = row; mesh.count = Math.max(1, n); mesh.visible = n > 0; mesh.casters = casters[id]!; mesh.castShadow = casters[id]! > 0;
-      for (let k = 0; k < n; k++, row++) this.write(g, lists[id]![k]!, row, alpha);
+      for (let k = 0; k < n; k++, row++) { const e = lists[id]![k]!; this.write(g, e, row, alpha); if (e !== g.player && g.world.has(e, Corpse)) this.fall(e, row); }
     }
     // Then those on the floor. The longest dead make room, and fade before their place is gone.
     for (let i = 1; i < down; i++) { const e = fallen[i]!, t = Corpse.t[e]!; let k = i - 1; while (k >= 0 && Corpse.t[fallen[k]!]! > t) { fallen[k + 1] = fallen[k]!; k--; } fallen[k + 1] = e; }
@@ -355,7 +355,7 @@ export class Characters implements Presenter {
     for (let id = 0; id < rigs.length; id++) {
       const mesh = this.lying[id], from = row;
       if (!mesh) continue;
-      for (let i = 0; i < down; i++) { const e = fallen[i]!; if (Model.id[e] === id && gone[e]! < 1 && Model.dissolve[e]! < 1) this.write(g, e, row++, alpha); }
+      for (let i = 0; i < down; i++) { const e = fallen[i]!; if (Model.id[e] === id && gone[e]! < 1 && Model.dissolve[e]! < 1) { this.write(g, e, row, alpha); if (e !== g.player) this.fall(e, row); row++; } }
       mesh.base = from; mesh.count = Math.max(1, row - from); mesh.visible = row > from; mesh.casters = 0;
     }
     this.visible = row;
@@ -413,15 +413,8 @@ export class Characters implements Presenter {
       data[o + 1] = ax * k * s; data[o + 9] = az * k * s;
       if (!g.world.has(e, Corpse)) data[o + 7] = data[o + 7]! + this.bodies.heels(e, hit);
     }
-    // The hero has weight, and those who are finished go down by what finished them.
-    let dark = 0, holes = 0;
+    // The hero has weight. For those who are finished see `fall`.
     if (e === p) { data[o + 1] = this.bodies.leanX() * s; data[o + 9] = this.bodies.leanZ() * s; }
-    else if (g.world.has(e, Corpse) && this.bodies.pose(e, Corpse.t[e]!)) {
-      const how = this.bodies.out, a = rot + how[3]!, sn = Math.sin(a) * s, cs = Math.cos(a) * s;
-      data[o] = cs; data[o + 2] = sn; data[o + 8] = -sn; data[o + 10] = cs;
-      data[o + 7] = data[o + 7]! + how[0]!; data[o + 1] = data[o + 1]! + how[1]! * s; data[o + 9] = data[o + 9]! + how[2]! * s;
-      dark = how[4]! * BLACK; holes = how[5]!;
-    }
     data[o + 12] = hit; data[o + 13] = Math.max(Model.dissolve[e]!, this.gone[e]!); data[o + 14] = Model.flame[e]! * this.hush; data[o + 15] = Model.seed[e]!;
     data[o + 16] = COLD.has(Model.id[e]!) || (Model.id[e] === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) ? -1 : Model.glow[e]!; data[o + 17] = e === p ? 1 : g.world.ref(e) === farthing.ref && !g.home.inside ? HIS_LIGHT : isAlong(g.world, e) ? THEIR_LIGHT : 0;
     // Whoever stands between the camera and the Mourner steps back into the dark a little.
@@ -430,10 +423,9 @@ export class Characters implements Presenter {
       const dx = data[o + 3]! - Transform.x[p]!, dz = data[o + 11]! - Transform.z[p]!, nearer = (dx + dz) * Math.SQRT1_2, side = Math.abs(dx - dz) * Math.SQRT1_2, big = rig.height * s;
       veil = clamp01((big * 0.95 - nearer) * 2) * clamp01(nearer * 2.5) * clamp01((0.35 + big * 0.4 - side) * 2.5);
     }
-    data[o + 18] = Math.max(veil, dark);
+    data[o + 18] = veil;
     // The wax goes flat as it melts.
     if (data[o + 13]! > 0 && g.world.has(e, Corpse)) { const flat = 1 - 0.75 * data[o + 13]!; data[o + 5] = s * flat; }
-    if (holes > data[o + 13]!) data[o + 13] = holes;
     // Whoever lies there is long and flat; whoever is melting takes their spot with them.
     const f = this.feet.at, lies = g.world.has(e, Corpse);
     f[0] = data[o + 3]!; f[1] = lies ? 0 : Transform.y[e]!; f[2] = data[o + 11]!; f[3] = lies ? 0.95 * s : (g.world.has(e, Motion) ? Motion.radius[e]! : 0.4) * 1.15 + 0.6; f[4] = (lies ? 0.55 : 0.95) * (1 - Math.min(1, data[o + 13]!));
@@ -447,6 +439,17 @@ export class Characters implements Presenter {
     else if (e === p) { const pet = this.petting[Model.id[e]!]; if (pet) this.manners.write(pet, data, o + HEAD * 4); }
   }
 
+  /**
+   * Those who are finished go down by what finished them. By itself, after `write`: the first body that falls in a new way sends whatever it is
+   * worked out in back to slow code for a while, and in `write`, for a hundred bodies, that was a peak of 20 KB a frame.
+   */
+  private fall(e: number, row: number) {
+    if (!this.bodies.pose(e, Corpse.t[e]!)) return;
+    const { data } = this, how = this.bodies.out, o = row * WIDTH * 4, s = Model.scale[e]!, sn = Math.sin(how[3]!), cs = Math.cos(how[3]!), a = data[o]!, b = data[o + 2]!;
+    data[o] = data[o + 10] = a * cs - b * sn; data[o + 2] = b * cs + a * sn; data[o + 8] = -data[o + 2]!;
+    data[o + 7] = data[o + 7]! + how[0]!; data[o + 1] = data[o + 1]! + how[1]! * s; data[o + 9] = data[o + 9]! + how[2]! * s;
+    data[o + 13] = Math.max(data[o + 13]!, how[5]!); data[o + 18] = Math.max(data[o + 18]!, how[4]! * BLACK);
+  }
   /** The dark each of them stands in: for the floor to read. */
   readonly feet = new Feet();
   /** For `sample`: the time in the clip, and how much of it (under 1 mixes it over what is there). Two fractions for each of the hundred, handed over in place. */
