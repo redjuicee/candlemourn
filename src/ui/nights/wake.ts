@@ -2,7 +2,7 @@
  * The Wake asks (jobs/wake.ts): a ring is full, everything stands still, and three kindnesses lie side by side in the middle of the picture. 1, 2, 3 or the
  * mouse. Nothing counts in the first half second, so that a blow meant for somebody is not a choice; until then the three are pale.
  */
-import { cap, handText } from '../caps.ts';
+import { cap, handLine } from '../caps.ts';
 import { WAKE } from '../../game/data/jobs3.ts';
 import { KINDNESS_IDS, KINDNESS_MOST, kindFor } from '../../game/data/nights.ts';
 import type { Game } from '../../game/game.ts';
@@ -36,7 +36,7 @@ export class WakePick {
     for (let i = 0; i < MOST; i++) {
       const c = this.cards[i]!, k = wake.kinds[i]!; c.el.hidden = i >= wake.offered; if (c.el.hidden) continue;
       const t = KINDNESSES[KINDNESS_IDS[k]!], own = kindFor(k), most = KINDNESS_MOST[k]!, had = g.run.gifts[k]!;
-      c.name.textContent = t.name; c.line.textContent = handText(t.line); c.whose.textContent = own >= 0 ? CLASSES[own]!.name : ''; placeKind(c.pic, k); c.el.className = `pick${own >= 0 ? ` c${own}` : ''}`; // alloc-ok: once a ring, while everything stands still
+      c.name.textContent = t.name; handLine(c.line, t.line); c.whose.textContent = own >= 0 ? CLASSES[own]!.name : ''; placeKind(c.pic, k); c.el.className = `pick${own >= 0 ? ` c${own}` : ''}`; // alloc-ok: once a ring, while everything stands still
       c.pips.replaceChildren(...(most > 1 ? Array.from({ length: Math.min(5, most) }, (_, n) => h('i', n < had ? 'on' : n === had ? 'next' : '')) : [])); // alloc-ok: once a ring, while everything stands still
     }
   }
