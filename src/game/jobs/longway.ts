@@ -7,6 +7,8 @@ import type { Job } from './job.ts';
 
 export const homeJob: Job = {
   id: JobId.Home, area: AreaId.Field,
+  /** The windows at the top are dark until somebody is home. */
+  init(g: Game) { for (const l of g.level.arenaLamps) l.lit = false; },
   enter(g: Game) { for (let i = 0; i < g.dungeon.gates.length; i++) { g.level.gatesOpen[i] = 1; g.nav.setGate(i, true); } },
   step() {},
   goal(g: Game) { const j = g.level.job!; j.goal = 0; j.danger = -1; },
