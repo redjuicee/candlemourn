@@ -139,7 +139,7 @@ Pennies and evenings make the house better, and one sees it. Sixteen things, 21 
 | `pictures` | Tobit | 3,000 | Pictures on the wall: Keepers hurt you 1% less for each one that hangs. |
 | `bell` | Tobit | 500 | A bell over the door: Nothing hurts you for longer when you step back out. |
 | `pot` | Maud | 4,000, 12,000 | A bigger pot: A coat of wax costs 5% less. A rack along the wall: A coat of wax costs 10% less. |
-| `garden` | Maud | 2,000, 5,000 | A garden outside: One more drop of chrism. Two skeps for the garden: Chrism mends you a little more. |
+| `garden` | Maud | 2,000, 5,000 | A garden outside: One more swallow of chrism. Two skeps for the garden: Chrism mends you a little more. |
 
 - **Numbers** are in `src/game/data/house.ts` (`MENDS`, `GIVES`), words in `words/mended.ts`, the doing in `src/game/mending.ts`: `stands(g, Mend.kettle)` is how many steps of it stand tonight, and whoever it concerns asks that (foes.ts, trade.ts, player/state.ts, systems/kindness.ts and so on). `commands.mend(i, price)` pays, `commands.saveFor(i)` pins one thing to the purse on every page.
 - **Kept** among the register's numbers: `house.<id>` steps paid for, `.on` while the last one is being made, `.new` until somebody has seen it, `house.pin`, `house.garden.from`. No field of its own in the save. `delivered` (called by `nextNight`) turns `.on` into what stands, so that nothing changes while the page is open.
