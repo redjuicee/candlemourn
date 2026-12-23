@@ -13,7 +13,7 @@ useKeys(settings.keys);
 /** By the name a cap was given: whose key it shows. The names are the first keys, so a text can go on saying them. */
 const ACT_OF: Record<string, Act> = { Q: 'q', W: 'w', E: 'e', R: 'r', Space: 'step', 1: 'drink', F: 'stand', take: 'stand', I: 'keepsakes', K: 'trade', tabI: 'keepsakes', tabK: 'trade', B: 'register', M: 'map', G: 'names', N: 'sound', P: 'photo' };
 /** And which button it is on a controller. What is not here has none, and its cap goes away. */
-const PAD_OF: Record<string, string> = { Q: 'Y', W: 'RB', E: 'RT', R: 'LT', Space: 'B', 1: 'LB', F: 'A', take: 'A', I: 'down', K: 'right', tabI: 'RB', tabK: 'RB', B: 'left', M: 'select', Esc: 'B', pause: 'start', Click: 'A', 'Left click': 'A', 'mouse-left': 'A', 'Right click': 'X', 'mouse-right': 'X', X: 'X', arm1: 'cross', arm2: 'cross', arm3: 'cross', '\u2191': 'LB', '\u2193': 'RB', Wheel: 'LB', walk: 'ls', aim: 'rs', LB: 'LB', up: 'up' };
+const PAD_OF: Record<string, string> = { Q: 'Y', W: 'RB', E: 'RT', R: 'LT', Space: 'B', 1: 'LB', F: 'A', take: 'A', tie: 'Y', I: 'down', K: 'right', tabI: 'RB', tabK: 'RB', B: 'left', M: 'select', Esc: 'B', pause: 'start', Click: 'A', 'Left click': 'A', 'mouse-left': 'A', 'Right click': 'X', 'mouse-right': 'X', X: 'X', arm1: 'cross', arm2: 'cross', arm3: 'cross', '\u2191': 'LB', '\u2193': 'RB', Wheel: 'LB', walk: 'ls', aim: 'rs', LB: 'LB', up: 'up' };
 
 const mouse = (right: boolean) => `<svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="1.5" width="15" height="21" rx="7.5"/><path d="M10 2v8M3 10h14"/><path fill="currentColor" stroke="none" d="${right ? 'M10 1.5a7.5 7.5 0 0 1 7.5 7.5v1H10z' : 'M10 1.5A7.5 7.5 0 0 0 2.5 9v1H10z'}"/></svg>`;
 const letter = (t: string, x: number, size: number) => `<text x="${x}" y="17.600" text-anchor="middle" font-size="${size}" font-weight="700" fill="#1a120b" font-family="Georgia, serif">${t}</text>`;
@@ -31,7 +31,7 @@ function drawing(b: string): string {
 export function paintCap(el: HTMLElement, name = el.dataset['k'] ?? '') {
   el.dataset['k'] = name; const b = pad.used || el.dataset['always'] ? PAD_OF[name] : undefined, act = ACT_OF[name];
   el.classList.toggle('onpad', b !== undefined); el.classList.toggle('nocap', pad.used && b === undefined && name !== '' && !/\s/.test(name)); el.classList.toggle('mouse', !b && name.startsWith('mouse-'));
-  if (b) el.replaceChildren(svg(drawing(b))); else if (name.startsWith('mouse-')) el.replaceChildren(svg(mouse(name === 'mouse-right'))); else el.textContent = act ? keyName(act) : /^(arm|pick)\d$/.test(name) ? name.slice(-1) : name;
+  if (b) el.replaceChildren(svg(drawing(b))); else if (name.startsWith('mouse-')) el.replaceChildren(svg(mouse(name === 'mouse-right'))); else el.textContent = act ? keyName(act) : /^(arm|pick)\d$/.test(name) ? name.slice(-1) : name === 'tie' ? 'F' : name;
 }
 /** One cap, that will always show what is so now. */
 export function cap(name: string, tag: 'kbd' | 'span' = 'kbd') { const el = h(tag, 'lk-key'); paintCap(el, name); return el; }

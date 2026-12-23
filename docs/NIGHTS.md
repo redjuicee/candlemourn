@@ -86,7 +86,11 @@ Built: numbers in `data/finds.ts`, words in `words/finds.ts`, what they do in `s
 
 They change the first way of a skill; the Pincushion, the Bread Cap and the Quarry Cap both. And three people left things that ask for a way of playing: Noah Lisle to stand still (a ring of light that grows), Tansy Rook never to (after a second of running she goes through them), Old Esther Quay to go down to nearly nothing (up to 54% harder, below half her health). Measured with `node test/bot/turned.ts`: no pair more than about 30% quicker than a good ordinary set.
 
-**What Tobit has heard** (`game/rumours.ts`). From the fifth night on he names one thing she has not got and a place on tonight's board where somebody has seen it, on his page. There, after the third thing found, each one that falls may be it (13%), once a night. Her own two and what is missing of somebody's things come up oftener. Kept in the register's numbers (`seen.*`), so no save changed.
+**What Tobit has heard** (`game/rumours.ts`). From the fifth night on he names one thing she has not got and a place on tonight's board where somebody has seen it, on his page. There, after the third thing found, each one that falls may be it (16%), once a night. Her own two come up oftener, and what is missing of somebody's things the more, the more of them she has. `node test/bot/found.ts` counts what a life finds: the first thing that turns a skill on night 4, the second on night 6, somebody's four things on night 8 or 9 for whoever goes where he says (night 12 or 13 for whoever doesn't).
+
+**The bag as a heap** (`game/heap.ts`). At Bess's and Tobit's a mark says what may go at one press: what is plain, what she can wear and is no better than what she has on, or everything plain and kept. It is outlined before it goes. Never what is cherished, one of somebody's belongings, or tied. One more press has the last sale back, for the same pennies. **F** (the wheel, or Y) ties a thread round a thing of hers wherever it lies: it is not sold and not left behind until the thread is off (`Item.tied`, `k` in the save).
+
+What is held shows that it gathers: `Ev.Find` with a `v` below 0 for the Choir Ring (-1: all there), the Ladle Ring (each helping more) and the Quarry Cap (-1: the stone may be asked). Kept in the register's numbers (`seen.*`), so no save changed.
 
 ## 8. The other places
 

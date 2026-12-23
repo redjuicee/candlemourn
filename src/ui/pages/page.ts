@@ -1,5 +1,6 @@
 /** What all the pages have in common. A page draws when something moved, and answers when a place is chosen. */
-import type { Game, Item } from '../../game/game.ts';
+import { Where, type Game, type Item } from '../../game/game.ts';
+import { HEAP_UI } from '../../game/words/finds.ts';
 import { UiSound } from '../../game/ids.ts';
 import { h, svg } from '../dom.ts';
 import { uiSound } from '../shell.ts';
@@ -50,6 +51,10 @@ export abstract class Page {
   /** The place chosen by click or Enter, and the other thing one can do with it (right click or X). */
   act(_c: Cell) { /* nothing */ }
   alt(_c: Cell) { /* nothing */ }
+  /** F, or the wheel pressed: a thread round something of hers, or off again. */
+  tie(c: Cell) { if (!c.item || c.item.lent || c.where === Where.Shelf || c.where === Where.SoldBack) { this.no(); return; } this.g.commands.tie(c.where, c.index, c.item.uid); }
+  /** For the foot of a sheet. */
+  protected tieKey(it: Item) { return ['tie', it.tied ? HEAP_UI.untie : HEAP_UI.tie] as const; }
   sort() { /* nothing */ }
   /** Dropped on another place, or on nothing (null). */
   drop(_from: Cell, _to: Cell | null, _outside: boolean) { /* nothing */ }

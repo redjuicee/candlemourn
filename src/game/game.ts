@@ -43,7 +43,9 @@ export interface Item { name: string; slot: number; rarity: number; level: numbe
   /** A cherished thing found with enough on the scale (HEAVY.coat): its lines read as if it had been strengthened once more than it has. */
   heavy: boolean;
   /** The almanack's (game/almanack.ts): it goes back when the night is over. */
-  lent?: boolean }
+  lent?: boolean;
+  /** Tied with a bit of thread: it is not sold and not left anywhere until the thread is off again (game/heap.ts). */
+  tied?: boolean }
 
 /** Where an item is, for commands and pages. */
 export const Where = { Bag: 0, Worn: 1, Stash: 2, Shelf: 3, SoldBack: 4 } as const;
@@ -266,7 +268,9 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   /** Takes off what is worn in a slot, into the bag. */
   takeOff(slot: number, uid?: number): void;
   buy(npc: number, index: number, uid?: number, price?: number): void; buyBack(index: number, uid?: number, price?: number): void;
-  sell(bagIndex: number, uid?: number): void; sellPlain(): void;
+  sell(bagIndex: number, uid?: number): void; /** All that lies in the bag below a mark (game/heap.ts, Mark; plain things when nobody says). */ sellPlain(mark?: number): void;
+  /** The last `n` sold things again, all at once, for `price` in all. */ buyBackAll(n: number, price?: number): void;
+  /** Ties a bit of thread round something of hers, or takes it off. */ tie(where: Where, index: number, uid?: number): void;
   strengthen(where: Where, index: number, uid?: number, price?: number): void; change(where: Where, index: number, line: number, uid?: number, price?: number): void;
   stashPut(bagIndex: number, uid?: number): void; stashTake(index: number, uid?: number): void;
   /** Sorts bag or stash by slot, then by score. */

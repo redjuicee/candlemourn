@@ -128,7 +128,7 @@ export const ringer: Kit = {
         // The ring that is still out keeps what it had.
         if (k <= 0) { M.far = 1; M.hard = 1; }
         M.holding = k > 0;
-        playFor(e, ModelId.Ringer, Clip.lance, k > 0 ? PEAL.total + H.full : PEAL.total, 0.06);
+        playFor(e, ModelId.Ringer, Clip.lance, k > 0 ? PEAL.total + H.full + H.waits : PEAL.total, 0.06);
         return PEAL.radius * (k > 0 ? H.far[1]! : 1);
       }
       case SkillId.PassingBell: playFor(e, ModelId.Ringer, Clip.censer, PASSING_BELL.total, 0.06); return bellRadius(g);
@@ -199,15 +199,20 @@ export const ringer: Kit = {
 
 /** What is left of his own Peal when the others ring for him. */
 const ownPeal = (g: Game) => (worth(g.ps, Find.ringOut) > 0 ? FIND.ringOut.own : 1);
+/** Whether the Peal he holds is all there. */
+export const gathered = () => M.holding && P.t >= PEAL.contact + FIND.holdIt.full;
 /** He has the button down: it gathers. Let go, it rings, and the rest of the blow is as it always is. */
 function holdPeal(g: Game, held: boolean, dt: number): boolean {
   const H = FIND.holdIt, k = worth(g.ps, Find.holdIt);
   P.t += dt;
   const all = clamp((P.t - PEAL.contact) / H.full, 0, 1);
-  if (P.t < PEAL.contact || (held && P.t < PEAL.contact + H.full)) return true;
+  // It is seen to gather, and once, when it is all there, said: he may let go now, or go on waiting for the right moment.
+  if (P.t < PEAL.contact || (held && P.t < PEAL.contact + H.full + H.waits)) { if (P.t >= PEAL.contact && (all < 1 ? g.tick % 6 === 0 : P.t - dt < PEAL.contact + H.full)) g.events.emit(Ev.Find, g.player, -1, Find.holdIt, Transform.x[g.player], 0, Transform.z[g.player], all < 1 ? -0.2 - 0.7 * all : -1); return true; }
   M.holding = false; M.far = H.far[0]! + (H.far[1]! - H.far[0]!) * all; M.hard = (H.hard[0]! + (H.hard[1]! - H.hard[0]!) * all) * (0.5 + 0.5 * k);
   if (!held && P.buf === SkillId.Peal) P.buf = 0;
   P.t = PEAL.contact; P.fired = true; Motion.vx[g.player] = 0; Motion.vz[g.player] = 0;
+  // However long he stood with it, it is let go in one swing.
+  playFor(g.player, ModelId.Ringer, Clip.lance, PEAL.total * 0.65, 0.04);
   g.events.emit(Ev.Find, g.player, -1, Find.holdIt, Transform.x[g.player], 0, Transform.z[g.player], all);
   land(g, SkillId.Peal);
   return true;

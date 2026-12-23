@@ -80,16 +80,16 @@ export class KeepsakesPage extends Page {
     if (c.where === Where.Bag) { this.g.commands.equip(c.index, c.item.uid); }
     else if (this.g.ps.bag.length < this.g.ps.bagMax) { this.g.commands.takeOff(c.index, c.item.uid); } else this.no();
   }
-  override alt(c: Cell) { if (c.item && c.where === Where.Bag) { this.g.commands.drop(c.index, c.item.uid); uiSound(UiSound.Click); } else this.no(); }
+  override alt(c: Cell) { if (c.item && !c.item.tied && c.where === Where.Bag) { this.g.commands.drop(c.index, c.item.uid); uiSound(UiSound.Click); } else this.no(); }
   override sort() { this.g.commands.sort(Where.Bag); }
   override drop(from: Cell, to: Cell | null, outside: boolean) {
     if (from.where === Where.Bag) { if (outside) this.alt(from); else if (to?.where === Where.Worn && to.index === from.item?.slot) this.act(from); else this.no(); }
     else if (to?.where === Where.Bag) this.act(from); else this.no();
   }
   override look(c: Cell, it: Item) {
-    if (c.where === Where.Worn) return { worth: true, keys: [[PW.click, HOUSE_UI.takeOff]] as const };
-    if (!fits(it, this.g.ps.cls)) return { worth: true, keys: [[PW.right, HOUSE_UI.leave]] as const };
-    return { compare: true, against: this.g.ps.equipped[it.slot] ?? null, worth: true, keys: [[PW.click, HOUSE_UI.wear], [PW.right, HOUSE_UI.leave]] as const };
+    if (c.where === Where.Worn) return { worth: true, keys: [[PW.click, HOUSE_UI.takeOff], this.tieKey(it)] as const };
+    if (!fits(it, this.g.ps.cls)) return { worth: true, keys: [...(it.tied ? [] : [[PW.right, HOUSE_UI.leave] as const]), this.tieKey(it)] };
+    return { compare: true, against: this.g.ps.equipped[it.slot] ?? null, worth: true, keys: [[PW.click, HOUSE_UI.wear] as const, ...(it.tied ? [] : [[PW.right, HOUSE_UI.leave] as const]), this.tieKey(it)] };
   }
   override first() { return this.g.ps.bag.length ? this.bag.cells[0]!.el : this.worn[0]!.el; }
 }

@@ -1,16 +1,15 @@
 /** The small things every page is made of: places for keepsakes, prices, buttons, wax beads, emblems. */
-import { EFFECT_SCORE } from '../../game/data/items.ts';
 import { WEIGHT_MARK } from '../nights/marks.ts';
 import type { Item } from '../../game/game.ts';
 import { Where } from '../../game/game.ts';
-import { fits } from '../../game/keepsakes.ts';
 import { FOR_CLASS, HOUSE_UI, slotName, UI, withNumber } from '../../game/text.ts';
 import { keepsakePicture, setMark, slotMark } from '../atlas.ts';
 import { h, svg } from '../dom.ts';
 import { button as plate, price, RARITY_CLASS } from '../look/look.ts';
 import { fondness } from '../../game/data/finds.ts';
 import { STRENGTHEN } from '../../game/data/home.ts';
-import { DOWN, UP } from './drawings.ts';
+import { HEAP_UI } from '../../game/words/finds.ts';
+import { DOWN, KNOT, UP } from './drawings.ts';
 import { RARITY } from './words.ts';
 
 export { price } from '../look/look.ts';
@@ -57,7 +56,7 @@ export class Cell {
   set(it: Item | null, look: Look = {}) {
     const slot = this.where === Where.Worn ? this.index : -1;
     // A place that has not changed keeps its picture, so nothing flickers.
-    const key = it ? `${it.base}|${it.steps}|${it.rarity}|${fondness(it.count)}|${look.price ?? ''}|${look.verdict ?? 0}|${!!look.poor}|${!!look.other}` : `-${slot}|${look.cls ?? 0}`;
+    const key = it ? `${it.base}|${it.steps}|${it.rarity}|${fondness(it.count)}|${look.price ?? ''}|${look.verdict ?? 0}|${!!look.poor}|${!!look.other}|${!!it.tied}` : `-${slot}|${look.cls ?? 0}`;
     if (key !== this.was || it !== this.item) {
       if (it && it !== this.item && this.where !== Where.Worn && this.el.closest('.pg.on')) this.hot = performance.now() + SETTLE;
       this.was = key; this.item = it; this.box.replaceChildren();
@@ -66,9 +65,10 @@ export class Cell {
         if (it.steps) this.box.append(h('span', 'coats', ...Array.from({ length: Math.min(it.steps, STRENGTHEN.well) }, (_, i) => bead(it.steps, i))));
         if (it.heavy) this.box.append(svg(WEIGHT_MARK, 'dense'));
         if ((look.verdict ?? 0) > 0) this.box.append(svg(UP, 'mk up'));
-        if (look.price !== undefined) this.box.append(h('span', 'ticket', price(look.price, !look.poor)));
+        if (it.tied) this.box.append(svg(KNOT, 'knot'));
+        if (look.price !== undefined && !(it.tied && this.where === Where.Bag)) this.box.append(h('span', 'ticket', price(look.price, !look.poor)));
       } else if (slot >= 0) { const m = slotMark(); setMark(m, slot, look.cls); this.box.append(m); }
-      this.el.setAttribute('aria-label', it ? `${it.name}, ${kindOf(it)}${look.other ? `. ${FOR_CLASS[it.cls]}` : ''}` : slot >= 0 ? `${slotName(slot, look.cls ?? -1)}: ${UI.slotEmpty}` : UI.slotEmpty);
+      this.el.setAttribute('aria-label', it ? `${it.name}, ${kindOf(it)}${look.other ? `. ${FOR_CLASS[it.cls]}` : ''}${it.tied ? `. ${HEAP_UI.tied}` : ''}` : slot >= 0 ? `${slotName(slot, look.cls ?? -1)}: ${UI.slotEmpty}` : UI.slotEmpty);
     }
     this.box.className = `lk-cell ${it ? RARITY_CLASS[it.rarity] : 'empty'}`;
     this.el.classList.toggle('poor', !!look.poor); this.el.classList.toggle('dim', !!look.dim); this.el.classList.toggle('other', !!look.other); this.el.classList.toggle('chosen', !!look.chosen);
@@ -83,14 +83,4 @@ export function grid(where: Where, n: number, cls: string) {
 
 /** "kept bell": how good it is and what it is, by the name its own class has for it. */
 export const kindOf = (it: Item) => `${RARITY[it.rarity]!.name} ${slotName(it.slot, it.cls).toLowerCase()}`;
-/** What so many of somebody's things are worth together, in the points of a named effect. */
-const TOGETHER = [0, 0, EFFECT_SCORE * 0.3, EFFECT_SCORE * 1.3, EFFECT_SCORE * 1.8] as const;
-/** 1 when it scores better than what is worn there, -1 worse, 0 much the same, or not to be compared: somebody else's. */
-export function verdict(it: Item, worn: readonly (Item | null)[], cls: number) {
-  const w = worn[it.slot];
-  if (!fits(it, cls)) return 0;
-  // What somebody's things do together goes with the one that is taken off, and comes with the one that is missing.
-  const theirs = (of: Item['of']) => { if (!of) return 0; const n = worn.reduce((k, o) => k + (o?.of === of ? 1 : 0), 0), was = of === w?.of; return TOGETHER[Math.min(4, was ? n : n + 1)]! - TOGETHER[Math.min(4, was ? n - 1 : n)]!; };
-  const its = it.score + (w && w.of === it.of ? 0 : theirs(it.of)), hers = w ? w.score + (w.of === it.of ? 0 : theirs(w.of)) : 0;
-  return !w || its > hers * 1.02 ? 1 : its < hers * 0.98 ? -1 : 0;
-}
+export { verdict } from '../../game/heap.ts';

@@ -4,9 +4,12 @@ import { Ev } from '../../src/core/events.ts';
 import { Rng } from '../../src/core/math.ts';
 import { DEATH, growth, NIGHT, PENNIES, STRENGTHEN, TRADE } from '../../src/game/data/home.ts';
 import { SLOT_AFFIXES, SLOT_STAT } from '../../src/game/data/items.ts';
-import { Where, type Game } from '../../src/game/game.ts';
+import { Where, type Game, type Item } from '../../src/game/game.ts';
 import { ModelId, NpcId, Rarity, Slot, UiSound } from '../../src/game/ids.ts';
-import { buyPrice, changePrice, sellPrice, strengthenPrice } from '../../src/game/keepsakes.ts';
+import { goes, Mark } from '../../src/game/heap.ts';
+import { BELONGINGS, buyPrice, changePrice, rollItem, sellPrice, strengthenPrice } from '../../src/game/keepsakes.ts';
+import { readSave, toSave } from '../../src/game/save.ts';
+import { newGame } from '../../src/game/state.ts';
 import { shelfLevel } from '../../src/game/systems/trade.ts';
 import { AFFIXES } from '../../src/game/text.ts';
 import { everything, fillWorn, home, thing } from './util.ts';
@@ -45,6 +48,24 @@ test('selling the plain things leaves the rest, and nothing worn can be sold', (
   const worn = ps.equipped.slice(), due = sellPrice(ps.bag[0]!) + sellPrice(ps.bag[2]!);
   g.commands.sellPlain(); step(); assert.deepEqual(ps.bag.map((i) => i.rarity), [Rarity.Kept, Rarity.Cherished]); assert.equal(ps.pennies, due);
   g.commands.sell(0); g.commands.sell(0); g.commands.sell(0); g.commands.sell(-1); step(); assert.equal(ps.bag.length, 0); assert.deepEqual(ps.equipped, worn);
+});
+
+test('the heap: what lies below a mark goes at one press and comes back at one more; what is tied, cherished or somebody\'s stays', () => {
+  const { g, step } = home(), { ps } = g, c = g.commands; fillWorn(g); g.home.talking = NpcId.Bess; ps.pennies = 40;
+  for (const r of [Rarity.Plain, Rarity.Kept, Rarity.Kept, Rarity.Cherished, Rarity.Plain]) ps.bag.push(thing(g, 1, r));
+  ps.bag.push(rollItem(g.rng, BELONGINGS[1]!, Rarity.Kept, 1)); ps.equipped[1]!.score = 1e6;
+  const [a, b, k, dear, p2, voss] = ps.bag as [Item, Item, Item, Item, Item, Item], all = ps.bag.slice();
+  c.tie(Where.Bag, 2, k.uid); c.tie(Where.Worn, 3); step(); assert.ok(k.tied && ps.equipped[3]!.tied);
+  c.sell(2, k.uid); c.drop(2, k.uid); step(); assert.ok(ps.bag.includes(k), 'a thread is a thread');
+  assert.deepEqual([Mark.Plain, Mark.NoBetter, Mark.Kept].map((m) => ps.bag.filter((it) => goes(it, ps.equipped, ps.cls, m)).length), [2, 3, 3]);
+  c.sellPlain(Mark.Kept); step(); assert.deepEqual(ps.bag, [k, dear, voss]); const sum = [a, b, p2].reduce((n, it) => n + sellPrice(it), 0); assert.equal(ps.pennies, 40 + sum);
+  c.buyBackAll(3, sum + 1); c.buyBackAll(4); c.buyBackAll(0); step(); assert.equal(ps.bag.length, 3, 'only what was meant, for what was shown');
+  ps.pennies = sum - 1; c.buyBackAll(3, sum); step(); assert.equal(ps.bag.length, 3, 'all of it or none');
+  ps.pennies = sum; c.buyBackAll(3, sum); step(); assert.equal(ps.pennies, 0); assert.deepEqual(new Set(ps.bag), new Set(all)); assert.equal(g.home.soldBack.length, 0);
+  const kept = readSave(JSON.stringify(toSave(g)))!; assert.equal(kept.bag.filter((it) => it.k === 1).length, 1); assert.equal(newGame(g.dungeon, g.nav, 1, kept).ps.bag.filter((it) => it.tied).length, 1, 'and it is still there tomorrow');
+  c.tie(Where.Bag, 0, k.uid); step(); assert.ok(!k.tied); c.sell(0, k.uid); step(); assert.ok(!ps.bag.includes(k));
+  // Something better than what is worn is not below that mark.
+  ps.equipped[1]!.score = 1; assert.ok(!goes(b, ps.equipped, ps.cls, Mark.NoBetter));
 });
 
 test('strengthening: every step shows on every line, costs what it says, slows down after five, and stops at fifteen', () => {
