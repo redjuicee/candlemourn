@@ -22,7 +22,7 @@
 .board footer .lk-btn[hidden] { display: none; }
 .jobover .place2 { text-align: center; font-size: 2.1rem; font-variant-caps: small-caps; letter-spacing: .1em; color: var(--ink-2); } .jobover .mbox { width: min(78rem, 94vw); }
 .jobover .burned { gap: 1.2rem; margin: 1.6rem 0 1.2rem; } .jobover .burned svg { width: 4.6rem; height: 6.6rem; margin: 0; opacity: .28; } .jobover .burned svg.on, .jobover .burned svg.on .lit { opacity: 1; } .jobover .burned svg.on { filter: drop-shadow(0 0 1rem rgba(255,140,50,.7)); }
-.jobover.lost .burned { display: none; } .jobover .sum { margin-top: .6rem; } .jobover .sum.bare i, .jobover .sum.bare b { display: none; } .jobover .under { margin-bottom: 1.6rem; }
+.jobover.undone .burned { display: none; } .jobover .sum { margin-top: .6rem; } .jobover .sum.bare i, .jobover .sum.bare b { display: none; } .jobover .under { margin-bottom: 1.6rem; }
 .jobover .said2 { margin-top: .9rem; text-align: center; font-size: 2rem; font-style: italic; color: var(--ink-2); } .jobover .said2.opened { color: #7c2309; font-weight: 700; }
 .gift2 { display: grid; justify-items: center; gap: .3rem; margin-top: 1.8rem; padding: 1.3rem 2rem 1.5rem; text-align: center; border: .15rem solid #a5441a; border-radius: .4rem; background: rgba(255,236,190,.35); } .gift2 span, .gift2 p { font-size: var(--t-s); font-style: italic; color: var(--ink-2); } .gift2 b { font-size: 2.8rem; font-style: italic; color: #7c2309; } .gift2 em { font-size: 2rem; font-style: normal; font-weight: 700; }
 .ways2 { display: flex; justify-content: center; gap: 2.4rem; } .ways2 .lk-btn { min-width: 19rem; min-height: 5.2rem; transition: opacity .4s; } .morning.early .ways2 .lk-btn { opacity: .4; }

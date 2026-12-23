@@ -37,8 +37,9 @@ import { snowKit } from './kits/snow.ts';
 import { sexton } from './kits/sexton.ts';
 import { teller } from './kits/teller.ts';
 import { jobHeard, jobRoom } from './kits/jobs.ts';
-import { fromAll } from '../game/data/jobs.ts';
+import { fromAll, JobId } from '../game/data/jobs.ts';
 import { wakeSounds } from './kits/wake.ts';
+import { longwayRoom } from './kits/longway.ts';
 import { weir } from './kits/weir.ts';
 import { Mend } from '../game/data/house.ts';
 import { stands } from '../game/mending.ts';
@@ -231,7 +232,7 @@ export class Sound implements Presenter {
     this.nights.frame(m, g);
     if (g.home.inside && g.dungeon.home) this.atHome(m, g);
 
-    s.ambience(dt); this.here?.frame(s, g, dt); jobRoom(s.mixer, g, dt);
+    s.ambience(dt); this.here?.frame(s, g, dt); jobRoom(s.mixer, g, dt); if (g.run.job === JobId.Home) longwayRoom(s.mixer, g, dt);
     this.heat = Math.max(0, this.heat - dt * 0.09);
     // The lantern on its chain: heard for as long as the animation plays.
     const spinning = p >= 0 && Anim.clip[p] === Clip.censer && !g.ps.dead;

@@ -379,7 +379,7 @@ function choose(g: Game) {
   S.asks = -1;
   if (S.led >= 0) {
     if (g.input.pressed & Button.Move || P.act !== 0) S.led = -1;
-    else { const n = rooms[C.room[S.led]!]!.enter; P.goalX = n.x; P.goalZ = n.z; if (!P.going) { P.going = true; P.checkAt = g.time + 0.4; P.checkX = x; P.checkZ = z; } }
+    else { const n = rooms[C.room[S.led]!]!.enter; P.goalX = n.x + Math.sin(n.rot) * R.inside; P.goalZ = n.z + Math.cos(n.rot) * R.inside; if (!P.going) { P.going = true; P.checkAt = g.time + 0.4; P.checkX = x; P.checkZ = z; } }
   }
   for (let i = 0; i < C.n; i++) {
     if ((C.x[i]! - x) ** 2 + (C.z[i]! - z) ** 2 > R.through ** 2) continue;
