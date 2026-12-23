@@ -156,14 +156,17 @@ Wax is reckoned in pennyweights, and there is a scale under the board. Once a ca
 
 ## 11. Habits
 
-Shut for now (`HABITS.open`): played and tested, but not seen by anybody. `?habits` opens them.
+From the eighth night on some of the plainest of the dead do something they did not, one kind in each place (`data/habits.ts`, `enemies/habits.ts`; `HABITS.open` shuts all of them, `?habits=0` for one page). It is behaviour and nothing else: no more health, nobody quicker, one at a time, on the floor for a second and more, and never while whoever keeps the light is out. Each asks for something the others of that place do not.
 
-From the eighth night on two of the plainest of the dead do something they did not (`data/habits.ts`, `enemies/habits.ts`). It is behaviour and nothing else: no more health, nobody quicker, one at a time, on the floor for a second and more, and never while whoever keeps the light is out.
+- **The abbey: go to him.** The broad Tallowed with the yoke swings right round with it, instead of some of his lunges. The buckets go from 1.6 to 3.3 metres off: close to him, under the yoke, it is dry. Afterwards he is dizzy for 1.3 seconds.
+- **The Weir: look behind the first row.** A Drowned who has to wait his turn bends over and lets the river out of his coat: long and narrow, through whoever stands before him, and it shoves.
+- **The Field: keep your feet.** A Gleaner throws a whole apronful instead of one clod. It comes down in a ring round where you stood, and where you stood is dry. Whoever stands still has nothing to fear, and whoever wants to go has to go right through.
+- **The School: mind who is behind you.** Two Slates have a skipping rope. One runs round you with its end while you look elsewhere, the other waits, and the rope lies on the floor between them: that is the time to turn round, or to strike either of them. Once you are between them they pull, whether you look or not. Whoever is on it trips.
+- **The Round: go where it is worst.** A full row of Neighbours remembers its manners: the middle one makes way, and the two others sweep their own side, wider and further than ever. In front of the middle one there is nothing at all.
 
-- **The broad Tallowed with the yoke** swings right round with it, instead of some of his lunges. The buckets go from 1.6 to 3.3 metres off: close to him, under the yoke, it is dry. Afterwards he is dizzy for 1.3 seconds.
-- **A Drowned who has to wait his turn**, in the second row and behind, bends over and lets the river out of his coat: long and narrow, through whoever stands before him, and it shoves.
+They use the skills these have already, with another shape (`TallowLunge` and `GleanerClod` as a ring, `DrownedSlap` and `SlateHand` as a line, `NeighbourSweep` twice), so there is nothing new to save, to load or to warm. Pictures: `node bench/habits.mjs`. What they do to a night: `node test/bot/habits.ts`.
 
-They use the skills these two have already (`TallowLunge` as a ring, `DrownedSlap` as a line), so there is nothing new to save, to load or to warm. Pictures: `node bench/habits.mjs`.
+Signs on snow (`paleAt` in `fx/index.ts`): a glow comes to nothing on it, so there every line has a dark bed of its own and is half as wide again, by how much snow lies under the sign. Everywhere else they are what they were.
 
 ## 12. The almanack
 

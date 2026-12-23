@@ -956,8 +956,8 @@ export class Fx implements Presenter {
       const a = d.q, b = this.over.q;
       a[0] = b[0] = this.wX[i]!; a[1] = b[1] = this.wY[i]!; a[2] = b[2] = this.wZ[i]!; a[3] = b[3] = this.wR[i]!; a[4] = b[4] = this.wDx[i]!; a[5] = b[5] = this.wDz[i]!; a[6] = b[6] = this.wLen[i]!; a[10] = b[10] = i * 0.13;
       const pale = this.wPale[i]!;
-      a[7] = 0; a[8] = (this.field !== null ? 0.84 : 0.7 + 0.2 * pale) * on; a[9] = t; a[11] = 1; a[12] = pale; d.lay(kind, BLACK); a[12] = 0;
-      b[7] = show; b[8] = 0; b[9] = landed ? 1 : t; b[11] = this.alone(i); b[12] = 0; this.over.lay(kind, this.warn);
+      a[7] = 0; a[8] = (this.field !== null ? 0.84 : 0.7 + 0.2 * pale) * on; a[9] = t; a[11] = 1; a[12] = pale; d.lay(kind, BLACK);
+      b[7] = show; b[8] = 0; b[9] = landed ? 1 : t; b[11] = this.alone(i); b[12] = pale; this.over.lay(kind, this.warn); a[12] = b[12] = 0;
     }
     // In a crowd the floor under the hero goes dark and quiet, and everything that burns there keeps low.
     this.press = damp(this.press, g.ps.dead || g.level.state !== 'playing' ? 0 : 0.1 + 0.9 * saturate((this.close - 2) / 8), 3, dt);

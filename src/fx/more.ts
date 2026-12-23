@@ -84,7 +84,8 @@ export class MoreFx {
       return true;
     }
     if (skill === SkillId.DrownedSlap && shape === TelegraphShape.Line) {
-      for (let i = 0; i < 22 * p.share + 4; i++) { const d = 0.5 + rnd() * (r - 0.7), off = spread(wide * 0.8); p.spawn(i % 3 ? splash : spray, x + dx * d + dz * off, y + 0.1, z + dz * d - dx * off, dx * 2.4, 1.2 + rnd(), dz * 2.4, 1, d * 0.035); }
+      for (let i = 0; i < 34 * p.share + 6; i++) { const d = 0.5 + rnd() * (r - 0.7), off = spread(wide * 0.8); p.spawn(i % 3 ? splash : spray, x + dx * d + dz * off, y + 0.15, z + dz * d - dx * off, dx * 2.4, 1.8 + rnd() * 1.2, dz * 2.4, 1.3, d * 0.035); }
+      for (let i = 1; i < 4; i++) this.fx.stamp(D.Ripple, x + dx * r * i * 0.27, y, z + dz * r * i * 0.27, wide * 1.7, 0, 1, 0.8, FOAM, 0.55, 0.4, 0.6 + i * 0.12);
       return true;
     }
     if (skill === SkillId.GleanerClod && shape === TelegraphShape.Ring) {
