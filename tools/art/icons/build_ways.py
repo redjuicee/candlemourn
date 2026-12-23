@@ -3,7 +3,7 @@
     python3 tools/art/icons/build_ways.py                     makes public/assets/icons/ways.webp out of atlas.webp
     python3 tools/art/icons/build_ways.py --sheet out.png     a sheet to look at, large and at 48 pixels
 
-Six across, by ClassId; five down: right button, Q, W, E, R. Needs numpy and pillow only.
+Five across: right button, Q, W, E, R; six down, by ClassId. Needs numpy and pillow only.
 """
 import json
 import math
@@ -181,13 +181,13 @@ def badge(im, sign, rim):
 def build():
     cells = json.load(open(os.path.join(PUBLIC, 'atlas.json')))['skills']
     atlas = np.asarray(Image.open(os.path.join(PUBLIC, 'atlas.webp')).convert('RGBA'), np.float32) / 255
-    sheet = Image.new('RGBA', (6 * CELL, 5 * CELL))
+    sheet = Image.new('RGBA', (5 * CELL, 6 * CELL))
     for c, names in enumerate(NAMES):
         hue, sat, rim = OTHER[c]
         for i, n in enumerate(names):
             x, y = cells[n]
             a = other(atlas[y * CELL:(y + 1) * CELL, x * CELL:(x + 1) * CELL], hue, sat, 0.62 if c == 3 else 0.92)
-            sheet.paste(badge(Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA'), SIGNS[c][i], rim), (c * CELL, i * CELL))
+            sheet.paste(badge(Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA'), SIGNS[c][i], rim), (i * CELL, c * CELL))
     return sheet
 
 
@@ -197,7 +197,7 @@ if __name__ == '__main__':
         o = Image.new('RGBA', (6 * 190, 5 * 134), (24, 18, 16, 255))
         for c in range(6):
             for i in range(5):
-                p = s.crop((c * CELL, i * CELL, (c + 1) * CELL, (i + 1) * CELL)); o.alpha_composite(p, (c * 190 + 3, i * 134 + 3)); o.alpha_composite(p.resize((48, 48), Image.LANCZOS), (c * 190 + 136, i * 134 + 40))
+                p = s.crop((i * CELL, c * CELL, (i + 1) * CELL, (c + 1) * CELL)); o.alpha_composite(p, (c * 190 + 3, i * 134 + 3)); o.alpha_composite(p.resize((48, 48), Image.LANCZOS), (c * 190 + 136, i * 134 + 40))
         o.convert('RGB').save(sys.argv[sys.argv.index('--sheet') + 1])
     else:
         p = os.path.join(PUBLIC, 'ways.webp'); s.save(p, quality=80, method=6, alpha_quality=85); print(os.path.getsize(p) // 1024, 'KB')
