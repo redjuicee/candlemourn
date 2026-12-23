@@ -204,7 +204,7 @@ export class Decals {
         const ha: N = mod(hit.xz.mul(1.9), vec2(1, 1.732)).sub(vec2(0.5, 0.866)), hb: N = mod(hit.xz.mul(1.9).add(vec2(0.5, 0.866)), vec2(1, 1.732)).sub(vec2(0.5, 0.866));
         const cell: N = abs(select(dot(ha, ha).lessThan(dot(hb, hb)), ha, hb)).toVar(), wall: N = ramp(0.38, 0.49, max(cell.x, dot(cell, vec2(0.5, 0.866)))).mul(ramp(0.75, 0.35, crust.x)).toVar();
         const clear: N = mix(vec3(0.60, 0.44, 0.045), vec3(0.98, 0.93, 0.55), lip.mul(0.9).add(wall.mul(0.9)));
-        const skin: N = mix(mix(vec3(0.42, 0.33, 0.2), clear, honey), mix(vec3(0.045, 0.075, 0.13), vec3(0.55, 0.68, 0.86), lip.mul(1.4).min(1)), melt);
+        const skin: N = mix(mix(vec3(0.42, 0.33, 0.2), clear, honey), mix(vec3(0.075, 0.065, 0.085), vec3(0.72, 0.68, 0.74), lip.mul(1.4).min(1)), melt);
         rgb.assign(skin.mul(vLit).mul(lit).add(vLit.mul(shine).mul(honey.mul(0.34).add(melt.mul(0.4)).add(0.16))).mul(e).mul(cover));
         const molten: N = ramp(0.62, 0.3, crust.x.add(rn.mul(0.35)).sub(hot.mul(0.28))).mul(body), seam: N = ramp(0.5, 1, crust.z).mul(body);
         rgb.addAssign(base.mul(mix(molten.mul(0.15).add(seam.mul(0.40)), wall.mul(0.2).add(lip.mul(0.22)).add(body.mul(0.035)), honey)).mul(melt.mul(-0.6).add(1)).mul(hot).mul(e));

@@ -71,12 +71,12 @@ export class RoundFx {
       fx.lights.hold(e + 3001, x, y + 0.4, z, COAL, 0.8 * k * heat, 3.2, LightFlag.NoShadow | LightFlag.Flicker);
       return true;
     }
-    fx.decals.push(D.Puddle, x, y, z, r * (0.3 + 0.7 * out), 0, 1, 0, LIT, 0.5 * k, 0.92 * k, t * 0.5, id, 3);
+    fx.decals.push(D.Puddle, x, y, z, r * (0.3 + 0.7 * out), 0, 1, 0, COAL, 0.3 * k, 0.92 * k, t * 0.5, id, 3);
     fx.decals.push(D.Glow, x, y, z, r * 1.3, 0, 1, 0, LIT, 0.3 * k, 0, 0, id);
     // Low and blue all round, as far as it hurts.
     for (let s = 0; s < 9; s++) {
       const h = (s * 0.618 + id) % 1, a = id * 6.283 + s * 0.698 + 0.12 * Math.sin(fx.time * 1.3 + s), d = r * (0.72 + 0.14 * h) * out;
-      fx.flame(x + Math.cos(a) * d, y, z + Math.sin(a) * d, 0.1 * k, (0.15 + 0.13 * h) * k, 0.62 * low, (h + 0.17 * s) % 1, 0, 0, BLUE);
+      fx.flame(x + Math.cos(a) * d, y, z + Math.sin(a) * d, 0.13 * k, (0.24 + 0.16 * h) * k, 0.85 * low, (h + 0.17 * s) % 1, 0, 0, BLUE);
     }
     fx.flame(x, y, z, 0.17 * k, 0.55 * k * out, 1.05 * low, id, 0, 0, LIT);
     p.show(P.Glow, LIT, 0.3 * k, x, y + 0.3, z, 0, 1, 0, 0.7, 0.7, id, 0.4);
