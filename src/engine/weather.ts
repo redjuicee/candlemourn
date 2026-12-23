@@ -30,7 +30,7 @@ export const SKIES: readonly (readonly (Look | null)[])[] = [
   ],
   [null, null],
   [
-    { fog: C(0.90, 0.86, 0.76), density: 0.030, haze: 0.30, tint: C(2.0, 1.54, 1.10), night: 1.9, saturation: 0.98, vignette: 0.20, exposure: 1.02, near: 1, moon: C(1, 0.84, 0.58, 5.6), shafts: 0.5, wall: 5, from: 10, ground: 1.15 },
+    { fog: C(0.62, 0.589, 0.533), density: 0.10, haze: 0.10, tint: C(2.0, 1.54, 1.10), night: 1.9, saturation: 0.98, vignette: 0.20, exposure: 1.02, near: 1, moon: C(1, 0.84, 0.58, 5.6), shafts: 0.12, wall: 1.5, from: 10, ground: 0.6 },
     { fog: C(0.50, 0.545, 0.575), density: 0.012, haze: 0.30, tint: C(1.62, 1.36, 1.05), night: 1.7, saturation: 0.80, vignette: 0.28, exposure: 1.02, near: 1, moon: C(0.76, 0.86, 0.96, 1.9), shafts: 0.2, wall: 15, from: 9 },
   ],
   [
@@ -167,11 +167,11 @@ export class WeatherAir {
   }
 }
 const min1 = (n: number) => (n > 1 ? 1 : n);
-/** Slow shadows of clouds over the Field, 1 in the sun: softer than the ones that are painted, and on their way. Nothing on any other night. */
+/** Slow shadows of clouds over the Field, 1 in the sun: as wide as half the picture, soft at the edge, and on their way, so that there is always one in sight and always sun beside it. Nothing on any other night. */
 export function cloudShadow(p: N, t: N): N {
   const u: N = p.x.mul(0.84).add(p.y.mul(0.54)).sub(t.mul(1.3)).toVar(), w: N = p.y.mul(0.84).sub(p.x.mul(0.54)).toVar();
-  const k: N = sin(u.mul(0.115).add(sin(w.mul(0.09)).mul(1.4))).mul(sin(w.mul(0.10).add(sin(u.mul(0.061).add(2)).mul(1.7))));
-  return smoothstep(0.02, 0.52, k).mul(0.62).oneMinus();
+  const k: N = sin(u.mul(0.21).add(sin(w.mul(0.16)).mul(1.4))).mul(sin(w.mul(0.18).add(sin(u.mul(0.11).add(2)).mul(1.7))));
+  return smoothstep(0, 0.36, k).mul(0.72).oneMinus().mul(1.08);
 }
 /** Northern light on the snow: curtains of it, low and slow, green with a little violet at their hem. Added to what the night gives. */
 export function northern(p: N, t: N): N {

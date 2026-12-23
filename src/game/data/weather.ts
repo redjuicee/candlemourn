@@ -14,8 +14,8 @@ export interface WeatherRow {
 /** By AreaId; the first of each is weather 1. */
 export const WEATHERS: readonly (readonly WeatherRow[])[] = [
   [
-    { id: 'thunder', on: false, word: 'Thunder.', falls: 'rain', wind: 1.15, cutoff: 1.1, rain: 0.30, thunder: true },
-    { id: 'frost', on: false, word: 'Clear, and cold.', falls: '', wind: 0.6, cutoff: 1.5, rain: 0 },
+    { id: 'thunder', on: true, word: 'Thunder.', falls: 'rain', wind: 1.15, cutoff: 1.1, rain: 0.30, thunder: true },
+    { id: 'frost', on: true, word: 'Clear, and cold.', falls: '', wind: 0.6, cutoff: 1.5, rain: 0 },
   ],
   [
     { id: 'rain', on: true, word: 'Rain.', falls: 'rain', wind: 0.8, cutoff: 0.9, rain: 0.36 },
@@ -26,7 +26,7 @@ export const WEATHERS: readonly (readonly WeatherRow[])[] = [
     { id: 'waves', on: true, word: 'Wind in the corn.', falls: 'seed', wind: 1.7, cutoff: 1.25, rain: 0 },
   ],
   [
-    { id: 'lowfog', on: false, word: 'Low fog.', falls: '', wind: 0.7, cutoff: 0.9, rain: 0 },
+    { id: 'lowfog', on: true, word: 'Low fog.', falls: '', wind: 0.7, cutoff: 0.9, rain: 0 },
     { id: 'rain', on: true, word: 'Rain.', falls: 'rain', wind: 0.9, cutoff: 1, rain: 0.34 },
   ],
   [

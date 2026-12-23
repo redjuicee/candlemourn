@@ -51,7 +51,7 @@ Each place has three weathers, and its own face is the first of them. Which one 
 | The Ferry School | fog low down, a pale sun over it | rain on the river |
 | The Round | thick snow with the wind behind it | quite still, northern light on the snow |
 
-Three are still switched off: the abbey's two and the low fog at the School.
+All of them are open, each after somebody looked at it.
 
 Rows, words, sound and the switch of each (`on`): `src/game/data/weather.ts`. How each looks (`SKIES`) and what is in the air: `src/engine/weather.ts`. One draw at the most, no pass more, only tonight's is made, and all of it behind the loading screen; the simplest picture has the light and not the drops. With *Fewer flashes* there is thunder and no lightning. `?weather=0`, `1` or `2` asks for one; `node bench/weather.mjs out --area weir` puts them side by side.
 
