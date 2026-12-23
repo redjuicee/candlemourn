@@ -49,6 +49,8 @@ class Walker {
   /** The night is running: until then every page is the title's or the story's. */
   running = false;
   private cur: HTMLElement | null = null; private held = 0; private wait = 0; private look = 0; private last = 0; private busy = false;
+  /** Where the choice last lay, and on which page. */
+  private box: Box | null = null; private place: Element | null = null;
 
   constructor() {
     if (typeof window !== 'undefined') window.addEventListener('gamepadconnected', () => { if (!this.busy) { this.busy = true; this.last = performance.now(); requestAnimationFrame(this.frame); } });
@@ -71,7 +73,7 @@ class Walker {
     requestAnimationFrame(this.frame); readPad(now);
     const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
     if (!pad.used) return;
-    if (this.page) this.onPage(dt); else if (this.cur && !shell.asks) this.point(null);
+    if (this.page) this.onPage(dt); else if (!shell.asks && (this.cur || this.place)) { this.point(null); this.place = null; }
   };
 
   private onPage(dt: number) {
@@ -120,6 +122,11 @@ class Walker {
   /** Where a page begins: at what it gave the focus to, or its great button, or the first thing on it. Never at what skips it. */
   private begin() {
     const all = this.all().filter((e) => !e.classList.contains('past0')); if (!all.length) { this.point(null); return; }
+    // The same page, drawn anew under the hand (something was bought, or put on): it stays where it was.
+    const b = this.box; if (b && this.place && pageOf(all[0]!) === this.place) {
+      let best = all[0]!, least = Infinity; for (const e of all) { const r = e.getBoundingClientRect(), d = Math.hypot((r.left + r.right - b.left - b.right) / 2, (r.top + r.bottom - b.top - b.bottom) / 2) + (e.matches('.empty') ? 30 : 0); if (d < least) { least = d; best = e; } }
+      if (least < 200) { this.point(best); return; }
+    }
     const at = document.activeElement as HTMLElement | null; this.point((at && all.includes(at) ? at : null) ?? all.find((e) => e.matches('.main')) ?? all.find((e) => e.matches('.cell:not(.empty)')) ?? all.find((e) => !e.matches('[role=tab]')) ?? all[0]!);
   }
   private go(dx: number, dy: number): boolean {
@@ -143,7 +150,7 @@ class Walker {
     const send = (to: Element, type: string, bubbles: boolean) => to.dispatchEvent(new PointerEvent(type, { bubbles, pointerType: 'mouse' }));
     if (was) { was.classList.remove('padat'); if (was.isConnected) { send(was, 'pointerout', true); for (let p: Element | null = was; p && !(el && p.contains(el)); p = p.parentElement) send(p, 'pointerleave', false); } }
     if (!el) { if (was && document.activeElement === was) was.blur(); return; }
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); el.focus({ preventScroll: true }); el.classList.add('padat');
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); el.focus({ preventScroll: true }); el.classList.add('padat'); this.box = el.getBoundingClientRect(); this.place = pageOf(el);
     for (let p: Element | null = el; p && !(was && p.contains(was)); p = p.parentElement) send(p, 'pointerenter', false); send(el, 'pointerover', true);
   }
 }

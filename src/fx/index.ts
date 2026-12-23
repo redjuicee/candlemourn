@@ -954,7 +954,7 @@ export class Fx implements Presenter {
     const e = g.input.hover ? g.world.deref(g.input.hover) : -1; if (e < 0 || !g.world.has(e, Fighter)) { this.aimed[0] = 0; return; }
     if (this.aimed[0] !== g.input.hover) { this.aimed[0] = g.input.hover; this.aimed[1] = 0; }
     const k = (this.aimed[1] = damp(this.aimed[1]!, 1, 14, this.dt));
-    this.over.push(D.Mark, Transform.x[e]!, Transform.y[e]!, Transform.z[e]!, (Motion.radius[e]! + 0.34) * (1.7 - 0.4 * k), 0, 1, 4, AIMED, 0.95 * k, 0.35 * k, (this.time * 0.12) % 1, 0, 0.6);
+    this.over.push(D.Mark, Transform.x[e]!, Transform.y[e]!, Transform.z[e]!, (Motion.radius[e]! + 0.34) * (1.7 - 0.4 * k), 0, 1, 4, AIMED, 0.75 * k, 0.3 * k, (this.time * 0.12) % 1, 0, 0.6);
   }
   private readonly aimed = new Float64Array(2);
   /** Health as an arc at the hero's feet: cold and pale among all that fire, thick, white and beating when there is hardly any left. */

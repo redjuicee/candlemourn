@@ -1,9 +1,9 @@
 // A visit with a made-up controller and nothing else: the title, the story, who goes in, a fight, a lamp, the door beside it, somebody at home and her page.
-//   npx vite build && node bench/pad.mjs /tmp/out [--upto 5]
+//   npx vite build && node bench/pad.mjs /tmp/out [--from 3] [--upto 4]   (1 title to first stair, 2 a fight, 3 lamp, dish and door, 4 at home, 5 pause, cable and keys)
 // She is put down near each thing (there is no graphics card here, and the way there would take minutes); everything she does there, a button does.
 import { launch, serve } from './browser.mjs';
 import fs from 'node:fs';
-const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = a[0] ?? '/tmp/pad', upto = +opt('upto', 9), t0 = Date.now();
+const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = a[0] ?? '/tmp/pad', upto = +opt('upto', 9), from = +opt('from', 1), t0 = Date.now();
 fs.mkdirSync(out, { recursive: true });
 const site = await serve(opt('dist', 'dist')), browser = await launch(false), page = await browser.newPage({ viewport: { width: 960, height: 540 } }), log = [];
 page.on('pageerror', (e) => log.push(String(e.stack ?? e))); page.on('console', (m) => { if (m.type() === 'error') log.push(m.text().slice(0, 300)); });
@@ -22,18 +22,22 @@ await page.addInitScript(() => {
 });
 const at = () => `${((Date.now() - t0) / 1000).toFixed(0)} s`, ok = (what, x) => console.log(`${x ? 'yes' : 'NO '}  ${what}  (${at()})`), shot = async (n, world = false) => { if (world) await page.evaluate(() => window.__cm.advance(0)); await page.screenshot({ path: `${out}/${n}.png`, timeout: 90000 }); await page.evaluate(() => document.getElementById('mirror')?.remove()); }, run = (f, x) => page.evaluate(f, x);
 const A = 0, B = 1;
+if (from > 1) await page.addInitScript(() => localStorage.setItem('candlemourn.told.1', JSON.stringify({ told: true })));
 try {
-  await page.goto(`${site.url}?tier=low&mute&seed=3&scale=0.5`);
+  await page.goto(`${site.url}?tier=low&mute&seed=3&scale=0.5${from > 1 ? '&class=mourner' : ''}`);
   await page.waitForFunction(() => document.getElementById('loading')?.classList.contains('ready') || window.__cmError, null, { timeout: 240000, polling: 100 });
   ok('nothing is asked of a controller that is not there', await run(() => !document.body.classList.contains('bypad')));
   await run(() => plug(true)); await run(() => tap(3)); ok('on the title the button has the ring', await run(() => document.querySelector('.padat')?.textContent)); await shot('1-title');
   await run((A) => tap(A), A); await page.waitForTimeout(2500);
+  if (from === 1) {
   ok('the story is up', await run(() => !!document.querySelector('.tale.on'))); await run((A) => tap(A), A); await page.waitForTimeout(900); await shot('2-story');
   await run((B) => tap(B), B); await page.waitForSelector('.goes.on', { timeout: 30000 }); await page.waitForTimeout(1200);
   await run(async () => { stick(1, 0); await frames(4); stick(0, 0); await frames(4); }); ok(`who goes in: ${await run(() => document.querySelector('.padat')?.className)}`, true); await shot('3-who');
+  }
   for (let i = 0; i < 6 && await run(() => !!document.querySelector('.goes.on')); i++) { await run(async (A) => { const go = document.querySelector('.padat'); await tap(A); }, A); await page.waitForTimeout(700); if (await run(() => !!document.querySelector('.goes.on') && !document.querySelector('.padat.main'))) await run(async () => { stick(0, 1); await frames(4); stick(0, 0); await frames(4); }); }
   await page.waitForFunction(() => window.__cm?.g.tick > 5 && !document.querySelector('.goes.on'), null, { timeout: 90000 }); ok('she stands at the first stair', true);
   if (upto < 2) throw 0;
+  if (from < 3) {
   // Walking, and the first of them.
   const w = await run(async () => { const { g, T } = window.__cm, x = T.x[g.player], z = T.z[g.player], r = g.dungeon.start.rot; towards(x + Math.sin(r) * 5, z + Math.cos(r) * 5); await until(() => Math.hypot(T.x[g.player] - x, T.z[g.player] - z) > 1.5, 20); stick(0, 0); return Math.hypot(T.x[g.player] - x, T.z[g.player] - z); }); ok(`the stick walks her ${w.toFixed(1)} m`, w > 1.4);
   const fight = await run(async (A) => {
@@ -43,19 +47,26 @@ try {
   ok('A finishes them', await run(async (A) => { const { g, T } = window.__cm, k = g.level.kills; set(A, true); const done = await until(() => { const e = g.input.hover ? g.world.deref(g.input.hover) : -1; if (e >= 0 && Math.hypot(T.x[e] - T.x[g.player], T.z[e] - T.z[g.player]) > 2.5) towards(T.x[e], T.z[e]); else stick(0, 0); return g.level.kills >= k + 2; }, 90); set(A, false); stick(0, 0); window.killed = g.level.kills - k; return done; }, A));
   ok(`the hands shook ${await run(() => window.shakes ?? 0)} times`, await run(() => (window.shakes ?? 0) > 0));
   ok('B is the step', await run(async (B) => { const { g } = window.__cm; g.ps.godMode = true; const n = g.ps.stepCharges, cd = g.ps.stepChargesMax; await tap(B); return until(() => g.ps.stepCharges < cd || g.ps.stepCharges < n, 6); }, B)); await shot('5-after', true);
+  }
   if (upto < 3) throw 0;
+  if (from < 4) {
   // The lamp, and the door beside it.
   ok('a lamp is lit by standing at it', await run(async () => { const cm = window.__cm, { g, T, H } = cm, c = window.candlemourn.components, l = g.level.lamps[0], q = g.world.query(c.Brain); for (let i = q.count - 1; i >= 0; i--) { const e = q.ids[i]; if (Math.hypot(T.x[e] - l.x, T.z[e] - l.z) < 16 && !g.world.has(e, c.Corpse)) cm.damage(g, e, g.player, 1e9, 0, 0, 1, 0); } put(l.x + 4, l.z + 2); await until(() => towards(l.x, l.z) < 1.6, 20); stick(0, 0); return until(() => l.lit, 40); }));
   const door = await run(async (A) => { const { g, T } = window.__cm, c = window.candlemourn.components, d = g.dungeon.home.doors[0]; await until(() => g.run.offers.length > 0, 8); const gifts = g.run.offers.length; if (gifts) { const o = g.run.offers[0]; put(o.x + 0.6, o.z + 0.6); await frames(4); window.sign = [...document.querySelectorAll('.dish.cap .lk-key')].map((e) => e.className)[0]; await tap(A); await until(() => g.run.offers.length < gifts, 10); } window.took = gifts - g.run.offers.length; await new Promise((r) => setTimeout(r, 1500)); put(d.x + Math.sin(d.rot) * 2, d.z + Math.cos(d.rot) * 2); towards(d.x, d.z); await frames(2); stick(0, 0); await frames(3); const over = g.input.hover ? g.world.deref(g.input.hover) : -1; window.over = over >= 0 && g.world.has(over, c.Doorway); return over; }, A);
   ok('A takes a dish', await run(() => window.took > 0)); ok(`the door is what A is about (${door})`, await run(() => window.over)); await shot('6-door', true);
   ok('A goes through it', await run(async (A) => { const { g } = window.__cm; await tap(A, 6); return until(() => g.home.inside && g.home.passing <= 0, 40); }, A));
+  }
   if (upto < 4) throw 0;
+  if (from >= 4) await run(async (A) => { const { g } = window.__cm, l = g.level.lamps[0], d = g.dungeon.home.doors[0]; g.ps.godMode = true; put(l.x + 1.2, l.z + 1); await until(() => l.lit, 40); await until(() => false, 2); put(d.x + Math.sin(d.rot) * 2, d.z + Math.cos(d.rot) * 2); towards(d.x, d.z); await frames(2); stick(0, 0); await frames(2); g.run.offers.length = 0; await tap(A, 6); await until(() => g.home.inside && g.home.passing <= 0, 40); }, A);
+  if (from < 5) {
   ok('A talks to Bess', await run(async (A) => { const { g, T } = window.__cm, h = g.dungeon.home, p = h.people[2], s = h.stand[2]; put(s.x + 0.8, s.z + 0.8); await frames(4); towards(p.x, p.z); await frames(2); stick(0, 0); await frames(3); await tap(A, 6); return until(() => g.home.talking > 0, 20); }, A)); await page.waitForTimeout(900);
   ok(`her page has a choice on it: ${await run(() => document.querySelector('.padat')?.className)}`, await run(() => !!document.querySelector('.padat'))); await shot('7-page', true);
   const been = await run(async () => { const seen = []; for (const [x, y] of [[1, 0], [1, 0], [0, 1], [0, 1], [-1, 0], [0, -1]]) { stick(x, y); await frames(3); stick(0, 0); await frames(3); const e = document.querySelector('.padat'), r = e?.getBoundingClientRect(); seen.push(r ? `${Math.round(r.left)},${Math.round(r.top)}` : '-'); } return seen; }); ok(`the stick goes over it: ${been.join(' ')}`, new Set(been).size > 2);
   ok('B shuts it', await run(async (B) => { const { g } = window.__cm; await tap(B); return until(() => g.home.talking === 0, 6); }, B));
   await run(() => tap(13)); await page.waitForTimeout(700); ok('down on the cross opens her keepsakes', await run(() => !!document.querySelector('.pg-keepsakes.on'))); await shot('8-keepsakes', true);
   await run(() => tap(5)); await page.waitForTimeout(500); ok(`the shoulder turns the leaf: ${await run(() => document.querySelector('.pg.on')?.className)}`, await run(() => !document.querySelector('.pg-keepsakes.on'))); await run((B) => tap(B), B);
+  }
+  if (upto < 5) throw 0;
   await run(() => tap(9)); await page.waitForTimeout(700); ok('start is the pause', await run(() => !!document.querySelector('.menu.on'))); await shot('9-pause'); await run((B) => tap(B), B); await page.waitForTimeout(300);
   ok('the cable is pulled: it waits, and says so', await run(async () => { plug(false); await frames(3); return document.querySelector('.menu.on .under')?.textContent; })); await shot('10-lost');
   // And the keys of one's own, by mouse.
