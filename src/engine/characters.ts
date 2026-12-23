@@ -8,7 +8,8 @@ import { Anim, Corpse, Fighter, Folk, Model, Motion, Transform } from '../game/c
 import { clipLength } from '../game/anim.ts';
 import { wearsSecond } from '../game/coats.ts';
 import { kitFor } from '../game/player/kits/index.ts';
-import { CLASS_COUNT, MODEL_FILES, ModelId, Side, modelsOfPlace, modelsWith } from '../game/ids.ts';
+import { CLASS_COUNT, MODEL_FILES, ModelId, Side, modelsOfAll, modelsOfPlace, modelsWith } from '../game/ids.ts';
+import { JobId } from '../game/data/jobs.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
@@ -137,7 +138,7 @@ export class Characters implements Presenter {
     this.query = g.world.query(Transform, Model, Anim);
     this.wax = this.material(solid(v.quality)); this.line = this.outline(v);
     this.hers = isHers(g.home.candles);
-    await Promise.all([this.fetch(v, modelsOfPlace(g.run.area, this.hers)), this.hero(v, g.ps.cls)]);
+    await Promise.all([this.fetch(v, g.run.job === JobId.Wake ? modelsOfAll(this.hers) : modelsOfPlace(g.run.area, this.hers)), this.hero(v, g.ps.cls)]);
     this.ghost = new Mesh(this.rigs[kitFor(g.ps.cls).model]!.geometry, this.silhouette(v));
     this.ghost.name = 'the player behind others'; this.ghost.frustumCulled = false; this.ghost.matrixAutoUpdate = false; this.ghost.renderOrder = 27; v.fxScene.add(this.ghost);
   }

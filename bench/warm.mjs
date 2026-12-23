@@ -4,7 +4,7 @@
 // then the start of a later night in a page of its own, and lists every pipeline, texture, target and buffer made on the way.
 //   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later|ringer|sexton|teller|bidder|eater]
 // --area weir|field|school plays that place instead: its dead, everything its effects can do, its lamps and gates, who keeps its candle in all three parts, and the end.
-// --job toll|quarry|orchard|gate plays a small job: three dishes, everything it has news of (Ev.Job), a minute of it, and the last page.
+// --job toll|quarry|orchard|gate|wake plays a small job: three dishes, everything it has news of (Ev.Job), a minute of it, and the last page.
 import { launch, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, has = (k) => a.includes(`--${k}`);
 const SPY = () => {
@@ -80,9 +80,11 @@ const played = await page.evaluate(async ([every, part]) => {
     await run('all it has news of', 8, false, (i) => { if (i % 12) return; const n = i / 12, p = marks[n % marks.length], c = [1, 4, ...Array.from({ length: 20 }, (_, k) => 10 + k)][n % 22], e = g.events.emit(62, c === 4 ? g.player : -1, n % 3, c, p.x, 0.5, p.z, 1); g.events.dx[e] = 1; g.events.w[e] = 0.8; });
     for (const l of g.level.arenaLamps) { go(l, 0.9); await run('a fire', 1.6, false); }
     await run('at work', 50, true, (i) => { if (i % 600 === 0) go(marks[(i / 600) % marks.length], 1.5); });
+    // The Wake: a ring and its question, and the ninth minute with everybody in it.
+    if (g.run.job === 5) { cm.candle.wax = 500; await run('a ring', 1.5, false); cm.chooseAtWake(0); await run('it is chosen', 1, false); j.seconds = 540; await run('everybody', 45, true, (i) => { if (j.asks > 0.6) cm.chooseAtWake(1); if (i % 600 === 0) go(marks[(i / 600) % marks.length], 1.5); }); }
     await pages();
     g.ps.godMode = false; H.invuln[g.player] = 0; await run('going out', 8, false, () => { if (!g.ps.dead) { H.invuln[g.player] = 0; H.hp[g.player] = 0; g.ps.dead = true; } });
-    return { loading, seen, draws: Math.round(n / every), facts: { died: j.stage === 3, visited: true, state: g.level.state, seconds: Math.round(j.seconds), steps: g.tick } };
+    return { loading, seen, draws: Math.round(n / every), facts: { died: j.stage === (g.run.job === 5 ? 2 : 3), visited: true, state: g.level.state, seconds: Math.round(j.seconds), steps: g.tick } };
   }
   if (part === 'area') {
     const E = g.events, dead = g.run.area === 1 ? [21, 22, 23] : g.run.area === 2 ? [25, 26, 27] : [29, 30, 31], school = g.run.area === 3, Fi = C.Fighter, Mo = C.Model;

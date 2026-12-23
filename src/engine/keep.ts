@@ -5,6 +5,7 @@ import { leafOn } from '../game/almanack.ts';
 import { today } from './today.ts';
 import { LEAF } from '../game/data/almanack.ts';
 import { deeper, goingOn, leafAgain, leafTaken, nextNight, nobodyYet, opened, readSave, SAVE_KEY, SAVE_VERSION, SPARE_KEY, taken, toSave, versionOf, type Save } from '../game/save.ts';
+import { sitUp } from '../game/systems/jobs.ts';
 
 /**
  * Where a night is kept between visits: one text in this browser's own storage, and beside it the last one that could be
@@ -84,7 +85,7 @@ export class Keeper {
     g.commands.restart = () => { if (leaving) return; if (g.run.job) { g.commands.toJob(g.run.job, g.run.round); return; } if (g.run.over) { this.write(goingOn(toSave(g), today())); again(true); return; } if (g.run.leaf && g.home.nightsDone >= g.home.night) { this.write(leafAgain(toSave(g))); again(true); return; } if (g.home.nightsDone >= g.home.night) g.home.repeat = true; this.now(); again(false); };
     g.commands.nextNight = (i) => { if (leaving) return; const s = toSave(g); this.write(nextNight(s, i === undefined ? taken(s) : g.home.board[i] ?? null, i === undefined ? leafTaken(s, today()) : i === LEAF && g.home.nightsDone > 0 ? leafOn(today(), s.candles) : null)); again(true); };
     // Off to a small job, or home from one: the night stays as it was kept.
-    g.commands.toJob = (id, round = 1) => { if (leaving) return; const s = toSave(g); this.write({ ...s, job: id > 0 ? { id, round, seed: 0 } : null }); again(true); };
+    g.commands.toJob = (id, round = 1) => { if (leaving) return; sitUp(g); const s = toSave(g); this.write({ ...s, job: id > 0 ? { id, round, seed: 0 } : null }); again(true); };
     g.commands.goDown = () => { if (leaving || g.run.over || g.run.leaf || g.home.nightsDone < g.home.night) return; this.write(deeper(toSave(g), nextArea(g), g.ps.level, g.ps.xp)); again(true); };
   }
   private inside = false;

@@ -1,6 +1,9 @@
 import type { Query } from '../../core/ecs.ts';
 import { Brain, Corpse, Elite, Fighter, Health, Model, Transform } from '../components.ts';
 import { Kind, KINDNESS_MOST, TRAIT_IDS } from '../data/nights.ts';
+import { JobId } from '../data/jobs.ts';
+import { WAKE } from '../data/jobs3.ts';
+import { wake as candle } from '../jobs/tally.ts';
 import { spawnEnemy, wake } from '../enemies/index.ts';
 import type { System } from '../game.ts';
 import { ModelId, modelsFor, type Place } from '../ids.ts';
@@ -28,15 +31,17 @@ export function fightIn(d: DungeonData, at: string | null) {
 export function heavyFight(size: number, level = 5, from = 9.5): System {
   let all: Query, n = 0, who = deadAt(0);
   const spot = new Float32Array(2);
-  const kind = (i: number) => who[i % 20 === 7 ? 4 : i % 8 === 3 ? 3 : i % 6 === 1 ? 2 : i % 2 ? 0 : 1]!;
+  let everybody = false;
+  // At the Wake all four places' dead stand there together.
+  const kind = (i: number) => everybody ? WAKE.guests[(i * 5) % WAKE.guests.length]!.model : who[i % 20 === 7 ? 4 : i % 8 === 3 ? 3 : i % 6 === 1 ? 2 : i % 2 ? 0 : 1]!;
   return {
     name: 'heavy fight',
-    init(g) { all = g.world.query(Fighter, Health); n = 0; g.ps.level = level; who = deadAt(g.run.area); },
+    init(g) { all = g.world.query(Fighter, Health); n = 0; g.ps.level = level; who = deadAt(g.run.area); everybody = g.run.job === JobId.Wake; },
     step(g) {
       let alive = 0;
       // In a small job the dishes are taken as they come, and what would end it does not: the crowd and the job's own things are what is measured.
       const j = g.level.job;
-      if (j) { if (j.stage === 0 && g.run.offers.length > 0 && g.tick % 20 === 0) g.commands.takeKindness(0); if (j.stage > 1) { j.stage = 1; g.level.state = 'playing'; } }
+      if (j) { if (j.stage === 0 && g.run.offers.length > 0 && g.tick % 20 === 0) g.commands.takeKindness(0); if (everybody) candle.wax = 0; if (j.stage > 1) { j.stage = 1; g.level.state = 'playing'; } }
       for (let i = 0; i < all.count; i++) { const e = all.ids[i]!; if (e !== g.player && !g.world.has(e, Corpse)) alive++; }
       const s = g.dungeon.start;
       // A few at a time, except at the very start, so that a big blow does not cause a spawning spike.

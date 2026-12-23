@@ -2,15 +2,19 @@
 import { AreaId } from '../ids.ts';
 
 /** RunState.job. */
-export const JobId = { None: 0, Toll: 1, Quarry: 2, Orchard: 3, Gate: 4 } as const;
+export const JobId = { None: 0, Toll: 1, Quarry: 2, Orchard: 3, Gate: 4, Wake: 5 } as const;
 export type JobId = (typeof JobId)[keyof typeof JobId];
-export const JOB_COUNT = 4;
+export const JOB_COUNT = 5;
 /** By JobId, for the address (?job=toll), the register and the test player. */
-export const JOB_KEYS = ['', 'toll', 'quarry', 'orchard', 'gate'] as const;
+export const JOB_KEYS = ['', 'toll', 'quarry', 'orchard', 'gate', 'wake'] as const;
 /** Whose kit, dead and sounds a job borrows. */
-export const JOB_AREA: readonly AreaId[] = [AreaId.Abbey, AreaId.Field, AreaId.Abbey, AreaId.Field, AreaId.Weir];
+export const JOB_AREA: readonly AreaId[] = [AreaId.Abbey, AreaId.Field, AreaId.Abbey, AreaId.Field, AreaId.Weir, AreaId.Field];
 /** The light that has to have been put out before anybody asks her. */
-export const JOB_AFTER: readonly AreaId[] = [AreaId.Abbey, AreaId.Abbey, AreaId.Weir, AreaId.Field, AreaId.School];
+export const JOB_AFTER: readonly number[] = [AreaId.Abbey, AreaId.Abbey, AreaId.Weir, AreaId.Field, AreaId.School, -1];
+/** One that hangs on no light of its own is asked once so many of them are out, wherever. */
+export const JOB_AFTER_ANY: readonly number[] = [0, 0, 0, 0, 0, 2];
+/** How many rounds each has. The Wake has one, and no end but hers. */
+export const JOB_ROUNDS: readonly number[] = [0, 3, 3, 3, 3, 1];
 
 export const JOBS = {
   /** She goes in at this level, with everything on the bar. */
@@ -26,7 +30,7 @@ export const JOBS = {
   /** Full pay once for each candle put out since the last time; else this share. */
   again: 1 / 3,
   /** Score (0 to 100) from which it was done well, and very well, by JobId. */
-  well: [0, 40, 25, 60, 50], very: [0, 70, 50, 85, 80],
+  well: [0, 40, 25, 60, 50, 420], very: [0, 70, 50, 85, 80, 600],
   /** Seconds between the end and the page for it. */
   after: 3,
 } as const;

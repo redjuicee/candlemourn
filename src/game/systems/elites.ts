@@ -47,7 +47,8 @@ const NOT_FOR: Partial<Record<number, readonly number[]>> = {
   [ModelId.Monitor]: [Trait.letGo],
   [ModelId.FerryDog]: [Trait.plates, Trait.twice, Trait.stove, Trait.cold, Trait.backDoor, Trait.lookedAfter, Trait.toldNot, Trait.late, Trait.knewAll, Trait.letGo, Trait.temper],
 };
-export const suits = (model: number, trait: number) => !(NOT_FOR[model] ?? []).includes(trait);
+const NOBODY: readonly number[] = [];
+export const suits = (model: number, trait: number) => !(NOT_FOR[model] ?? NOBODY).includes(trait);
 /** For the first one anybody meets. */
 const EASY = [Trait.late, Trait.toldNot, Trait.letGo] as const;
 
