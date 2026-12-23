@@ -37,6 +37,10 @@ test('his own blow is slow and wide', () => {
   tap(g, Button.Move | Button.Stand, 23, 20, a); run(5);
   assert.ok(lost(a) > GREAT.damage * 2 && lost(b) > GREAT.damage, `${lost(a)} ${lost(b)}`);
 });
+test('against one who keeps a candle his fists count for more', () => {
+  const { g, run } = room(Bar.Second), o = post(g, 26, 20, 5000, ModelId.Osmer, 0.8);
+  tap(g, Button.Second, 26, 20, o); run(0.75); assert.ok(5000 - Health.hp[o]! > GREAT.slam * 1.5, `${5000 - Health.hp[o]!}`);
+});
 
 test('Lift, the other way: up he goes, over everybody, hurt less, and down with a heave', () => {
   const { g, run, p } = room(Bar.Q), e = post(g, 22.5, 20), y0 = Transform.y[p]!;

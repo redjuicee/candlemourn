@@ -138,7 +138,8 @@ function slamDown(g: Game, i: number, e: number) {
   const p = g.player, x = Transform.x[e]!, z = Transform.z[e]!, n = collectCircle(g, Side.Mourner, x, z, GREAT.radius1), amount = GREAT.slam * slamShare * (1 + (mul[Bar.Second]! - 1)) * Fighter.power[p]!;
   for (let k = 0; k < n; k++) {
     const o = hits[k]!, dx = Transform.x[o]! - x, dz = Transform.z[o]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
-    if (strike(g, p, o, amount, 4, dx / d, dz / d, GREAT.push1) > 0 && !isBoss(Model.id[o]!)) stun(g, o, GREAT.stun);
+    const boss = isBoss(Model.id[o]!);
+    if (strike(g, p, o, amount * (boss ? GREAT.keeper : 1), 4, dx / d, dz / d, GREAT.push1) > 0 && !boss) stun(g, o, GREAT.stun);
   }
   if (n > 0) hitStop(g, 0.09);
   shake(g, 0.35, 0.25);
@@ -375,7 +376,7 @@ function blow(g: Game, i: number, e: number, dt: number) {
         // Her luck is theirs, spread evenly over all their blows.
         const luck = 1 + (PLAYER.critChance + g.ps.stats[CRIT]! / 100) * (PLAYER.critDamage - 1);
         const amount = (G ? GREAT.damage : GUEST.damage) * companyPower(g) * share[i]! * (g.run.gifts[Kind.sundayBest] ? 1 + KINDNESS.sundayBest.more : 1) * (1 + (mul[Bar.Second]! - 1) * 0.5) * (1 + KNACK.own.harder * knack(g, Knack.first)) * luck * Fighter.power[e]!, n = collectCircle(g, Side.Mourner, Transform.x[f]!, Transform.z[f]!, G ? GREAT.wide : GUEST.wide);
-        if (hit(g, e, f, amount * (f === namedOne(g) ? KNOCK.harder : 1), dx / d, dz / d) && hasEffect(g.ps, EffectBit.warmWelcome)) gainFlame(g, BIDDER_EFFECT.warmWelcome);
+        if (hit(g, e, f, amount * (f === namedOne(g) ? KNOCK.harder : 1) * (G && isBoss(Model.id[f]!) ? GREAT.keeper : 1), dx / d, dz / d) && hasEffect(g.ps, EffectBit.warmWelcome)) gainFlame(g, BIDDER_EFFECT.warmWelcome);
         for (let k = 0; k < n; k++) if (hits[k] !== f) hit(g, e, hits[k]!, amount * (G ? GREAT.beside : GUEST.beside), dx / d, dz / d);
         if (G) announce(g, SkillId.AskWay, e, Transform.x[f]!, Transform.z[f]!, 1);
       }
