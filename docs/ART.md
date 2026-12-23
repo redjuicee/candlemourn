@@ -109,7 +109,7 @@ Seconds, bold blows and distances as above. "Right to left" is his own right.
 | --- | --- | --- | --- | --- |
 | `monitor` | 29 | 7.2k | 2.3 with his hat | ink-blue coat buttoned to the chin, sash with a knot at his left hip (`knot`), stovepipe hat (`hat`), the hand bell (`weapon`) kept quiet on his left palm |
 | `slate` | 30 | 2.1k | 1.35 | the slate (`slate`, 0.43 by 0.33 m, tilted 34 degrees so that it reads from above) in one red glove and one bare hand full of chalk. Always three |
-| `ferry_dog` | 31 | 2.6k | 0.55 at the shoulder | one ear, a rope collar with a farthing on it. `mouth` is where whatever he carries belongs |
+| `ferry_dog` | 31 | 3.1k | 0.55 at the shoulder | one ear, a rope collar with a farthing on it. `mouth` is where whatever he carries belongs |
 | `allbright` | 32 | 13k | 1.9, 2.0 with her candle | the register under her left arm (`book`, its `cover` opens), the pointer (`weapon`, 0.98 m ahead of her fist), the landing lamp (`lamp`, 0.42 m, its glass glows). Jaw (`jaw`) for speaking |
 
 Seconds, bold blows and distances as above. "Right to left" is their own right.

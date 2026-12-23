@@ -83,7 +83,7 @@ function peace(g: Game, r: number) {
 /** Whether she may pet him now. */
 export function mayPet(g: Game): boolean {
   const e = bodyOf(g), p = g.player;
-  if (e < 0 || p < 0 || g.ps.dead || !H.calm || g.home.passing > 0 || H.doing === Do.Down || Model.dissolve[e]! > 0.3) return false;
+  if (e < 0 || p < 0 || !isHers(g.home.candles) || g.ps.dead || !H.calm || g.home.passing > 0 || H.doing === Do.Down || Model.dissolve[e]! > 0.3) return false;
   return (Transform.x[e]! - Transform.x[p]!) ** 2 + (Transform.z[e]! - Transform.z[p]!) ** 2 < N.pet * N.pet;
 }
 

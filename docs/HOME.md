@@ -39,6 +39,20 @@ On the wall by Ida's chair, this side of her cupboard, hang six coats, one for e
 
 `shell.becomes(cls)` does it. Before the first step of a night (`g.tick` 0), when the other one has no abbey under way and is on the same night, the coat is changed on the spot (`changeHere` in `game/coats.ts`). Otherwise the save is written with the other one in it, in one go, and the page is loaded again past the title. The rooms that were left start over the next time; what lay on their floor goes into the bag of whoever left them, and what the bag can't hold into their bundle. If the save can't be written nothing changes, and the page says why. `?class=ringer` in the address goes in as that one without asking.
 
+## Farthing
+
+Once the lamp of the Ferry School has been turned down (`isHers`: a candle at the School) the ferryman's dog has followed her home. Sim Tallis is not coming; nobody says so, him least of all. From then on he goes with everybody who goes in, on every kind of night and on small jobs. `src/game/systems/farthing.ts`, numbers in `data/farthing.ts`, words in `words/farthing.ts`.
+
+- **Company, and no weapon.** He is an entity without `Fighter`: nothing can be after him, nothing of hers counts him, bodies pass him by, the pointer never rests on him. The test player's night takes as long with him as without (`node test/bot/run.ts --dog 6`).
+- **What he does by himself**: goes a little behind her, sits when she stands, lies down when she goes on standing (and beside her when she is out), shakes himself after water, fetches what lies 5.5 to 24 m from her (one thing at a time; pennies that rolled off, plain things, later kept ones; never what she put down herself: `putThere` in `systems/loot.ts`), and points, one paw up, at whoever is under the water or in the corn, at kept things, happenings and chests she has not seen.
+- **In a fight** he barks every 12 s at one of them, who looks at him for 2 s or until something hits it (`Mind.heeds`). A blow of a big one lays him down for 10 s; he gets up when she comes near.
+- **Petting**: F, or a click on him while she stands and nobody is awake. He leans on her; three health, once in every hall. Again, and he rolls over. Any step of hers ends it.
+- **Six things he learns** for nights out, things fetched and times petted together (`LEARNS`). The last one is a scarf: three of Bess's, 200 pennies each.
+- **At home** he sleeps by the hearth. A click on his bowl (`Doorway.index` 8) and he stays in or comes along. Staying in, he is not there at all outside.
+- **Kept** as numbers in the register (`DOG`), so no save version knows about him. His leaf in the register is `ui/register/farthing.ts`.
+- `farthing` (state) and `Ev.Farthing` (`DogNews`) are for whoever shows him. `g.commands.dog(what)` is all that the interface may ask. `?still&dog=6` takes pictures with him.
+- Whoever fetches things at the School from then on is somebody's dog, with no name.
+
 ## Things to wear
 
 Eight places. `Slot`: Snuffer 0, Shroud 1, Lantern 2, Ring 3, **Hood 4, Gloves 5, Boots 6, Brooch 7**. The first four keep their numbers so nothing old breaks.

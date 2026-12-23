@@ -9,6 +9,8 @@ import { isBoss, PLAYER } from '../../src/game/data/skills.ts';
 import { Bar, ModelId, roleOf } from '../../src/game/ids.ts';
 import { Happen, HAPPEN_IDS, Is } from '../../src/game/data/happenings.ts';
 import { things } from '../../src/game/systems/happenings.ts';
+import { DogAsk } from '../../src/game/data/farthing.ts';
+import { farthing, mayPet } from '../../src/game/systems/farthing.ts';
 import { ropes, ready, sits } from '../../src/game/systems/ropes.ts';
 import { Eyes } from './eyes.ts';
 import { BUTTON_AT, HABITS, said, type Habits, type Moment, type Use } from './kits.ts';
@@ -200,6 +202,9 @@ export class Bot {
       const m = this.moment(-1, x, z, 0, 0), u = this.kit.uses.find((q) => q.calm && this.fits(q, m));
       if (u) { this.stop(); this.press |= BUTTON_AT[u.at]!; this.nextLook = g.time + 0.5; return; }
     }
+    // She has a dog. Not in every hall, but in most.
+    if (farthing.lean > 0) { this.doing = 'pet the dog'; this.stop(); return; }
+    if (farthing.still > 0.4 && mayPet(g) && this.once(`pet.${g.level.place}`, 0.6)) { this.decided.set(`pet.${g.level.place}`, false); this.stop(); g.commands.dog(DogAsk.Pet); this.nextLook = g.time + 0.8; return; }
     if (g.time < this.lookUntil) { this.doing = 'look about'; this.stop(); return; }
     this.sortBag();
     this.homeward = -1;

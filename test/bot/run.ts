@@ -8,6 +8,7 @@
  *                         [--knacks 40]                                              so many points of her years in the trade spent at random
  *                         [--night 4] [--happens]                                    which night, bare-handed; she does the happenings she comes across
  *                         [--heavy 3]                                                so many pennyweights on the scale
+ *                         [--dog 6]                                                  Farthing goes along, and has learned so many things
  *                         [--gifts none]                                             she takes no kindness at any lamp
  */
 import { writeFileSync } from 'node:fs';
@@ -29,7 +30,7 @@ if (isMainThread) await main(); else await work();
 async function work() {
   await trySettings(workerData.settings as string[]);
   Object.assign(TRY, workerData.extra);
-  const rig = loadRig(workerData.standin as boolean, workerData.area as number);
+  const rig = loadRig(workerData.standin as boolean, workerData.area as number, (workerData.dog as number | undefined) ?? -1);
   const check = (seed: number) => { const d = rig.dungeon(seed); return auditLevel(d, rig.nav(d)); };
   parentPort!.on('message', (j: Job) => parentPort!.postMessage(j.who === 'level' ? check(j.seed) : playRun(rig, j.seed, j.who)));
   parentPort!.postMessage('ready');
@@ -51,7 +52,7 @@ async function main() {
   const runs: RunResult[] = [], maps: LevelReport[] = [];
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), jobs.length) }, () => new Promise<void>((done, fail) => {
-    const w = new Worker(new URL(import.meta.url), { workerData: { standin, settings, extra, area: placeNamed(arg('area', 'abbey')) } });
+    const w = new Worker(new URL(import.meta.url), { workerData: { standin, settings, extra, area: placeNamed(arg('area', 'abbey')), dog: Number(arg('dog', '-1')) } });
     w.on('error', fail);
     w.on('message', (m: 'ready' | RunResult | LevelReport) => {
       if (m !== 'ready') { if ('ending' in m) runs.push(m); else maps.push(m); }
