@@ -7,7 +7,7 @@ export const ORCHARD = {
   /** Lighting: how near, how long, how fast half of it is forgotten. */
   light: { near: 1.7, takes: 0.8, forgets: 0.5 },
   /** Putting out: how long one of them needs, and how long the frost does once it stands round a tree. */
-  out: { takes: 2.2, frost: 10 },
+  out: { takes: 2.8, frost: 10 },
   /** The ring: metres outside the ground at first, how fast it comes with every lantern out and with every one lit, how far a lantern that takes throws it back, how near the cart it may come before the end, and how fast it comes then. */
   ring: { from: 2.2, dark: 0.135, lit: 0.03, back: 0.5, least: 3.4, last: 3 },
   /** Round a lantern that burns nothing freezes. */
@@ -24,7 +24,7 @@ export const ORCHARD = {
     lost: [1, 1, 1], roll: 1.5, again: 0.7,
   },
   /** Errands: how many may be about lanterns and about apples at once, by round; how near she may come before they mind; how fast they are at it and with an apple. */
-  sent: { snuff: [3, 3, 4], steal: [1, 2, 2], cart: [0, 0, 1], every: 1.2, from: 5, shy: 2.3, fast: 0.8, off: 0.95, near: 1.35 },
+  sent: { snuff: [3, 3, 3], steal: [1, 2, 2], cart: [0, 0, 1], every: 1.2, from: 5, shy: 2.3, fast: 0.8, off: 0.95, near: 1.35 },
   /** How many are up at once at the beginning and at the end, how many come together, how often, and the share of their usual strength they strike with. Of the comers, one in so many is a Crowman, a dog; a Mower comes at these times. */
   crowd: { from: [9, 10, 11], to: [17, 18, 19], bunch: [4, 4, 5], every: 3.2, power: 0.65, crowman: 9, dog: 5 },
   mowers: [[75, 135], [60, 130], [45, 90, 140]],
