@@ -123,7 +123,7 @@ export const GIFTS: readonly { readonly name: string; readonly does: string; rea
   { name: 'What the Sin-Eater knew', does: 'A third of what hurts you is eaten.', gone: 'So that they could go with nothing owing.' },
 ];
 
-/** What each skill was for, said when it goes: by class, then by its place on the bar (Bar in ids.ts; the seventh is the step, the eighth the oil). */
+/** What each skill was for, said when it goes: by class, then by its place on the bar (Bar in ids.ts; the seventh is the step, the eighth the oil, which stays). */
 export const WAS_FOR: readonly (readonly string[])[] = [
   ['For whoever could not put it down.', 'For saying it across a whole room.', 'So that nobody sat in the dark.', 'It was quick, and it was kindly meant.', 'A light, for where you could not stay.', 'Morning. They always asked if it was morning.', 'For going out without waking anybody.', 'Oil. For whatever squeaked.'],
   ['To let them know.', 'For weddings. It was mostly for weddings.', 'So that the far farms heard.', 'So that it did not hurt.', 'To get the weight of it moving.', 'Nine. Somebody always lost count.', 'To leave room for the next one.', 'Oil. For whatever squeaked.'],
@@ -132,7 +132,7 @@ export const WAS_FOR: readonly (readonly string[])[] = [
   ['So that somebody came to the door.', 'Because nobody comes who is not.', 'So that nobody carried it alone.', 'So that whoever it was could cry.', 'He knew the way. You only sat.', 'So that every chair was taken.', 'For getting out again with your hat.', 'Oil. For whatever squeaked.'],
   ['For what you were about to receive.', 'What was left out for you.', 'So that there was nothing over.', 'For when you had had enough.', 'So that it was not on theirs.', 'So that nobody went with something owing.', 'Before anybody had to ask you to.', 'Oil. For whatever squeaked.'],
 ];
-/** The rest of what is on the picture, in the order of `Part` in game/notice/state.ts: numbers, map, names, bar. */
+/** The rest of what is on the picture, from Held.Numbers on (data/notice.ts): numbers, map, names, bar. */
 export const PARTS: readonly { readonly name: string; readonly was: string }[] = [
   { name: 'How much is left', was: 'You never did like to count.' },
   { name: 'The way you came', was: 'There were stairs in it.' },
