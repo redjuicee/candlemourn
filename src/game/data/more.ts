@@ -23,14 +23,14 @@ export const MORE = {
   close: { ...row, parts: [3], rest: 1.8, skill: SkillId.HesterClose, calls: 2, near: 3.1, warn: 2.1, next: 1.9, off: 3.7, offWarn: 1.45, pace: 3.2, damage: 22, push: 7 },
   /** Harvey takes the field from the outside in, as one does: three times round, `each` seconds from one stroke to the next, and last what is left in the middle. What is cut is safe. */
   round: { ...row, parts: [1], first: 5, rest: 2.2, skill: SkillId.HarveyRound, strokes: [8, 6, 4], out: 12.7, warn: 1.5, each: 0.27, damage: 28, push: 5 },
-  /** Harvey threshes: one side of him and then the other, `count` times, with you beside the line between. Over it, and back, and over it. */
-  flail: { ...row, parts: [3], rest: 1.8, skill: SkillId.HarveyFlail, count: 4, warn: 1.4, every: 1.15, reach: 11, beside: 1.25, damage: 24, push: 2 },
+  /** Harvey threshes: one side of him and then the other, `count` times, with you beside the line between. Over it, and back, and over it. He waits for it until you are `near`: from further off one would thresh nobody. */
+  flail: { ...row, parts: [3], rest: 1.8, skill: SkillId.HarveyFlail, count: 4, warn: 1.4, every: 1.15, reach: 11, near: 7.5, beside: 1.25, damage: 24, push: 2 },
   /** Miss Allbright counts nine: three rows of three, `size` metres each, in the order one reads in. Then she sees that there is somebody else. Whoever has been counted may go. */
   nine: { ...row, parts: [1, 3], rest: 2, skill: SkillId.AllbrightNine, size: 4.1, every: 0.42, warn: 1.6, damage: 24, push: 3, tenth: 1.75, tenthWarn: 1.15 },
   /** Grandmother's footsteps. A round one under you: go. A ring round you: stand still. One after the other, never two at once. */
   statues: { ...row, parts: [3], first: 2.5, rest: 2, skill: SkillId.AllbrightStatues, count: 5, warn: 1.2, wait: 0.12, go: 1.7, still: 1.5, ring: 6.5, damage: 22, push: 3 },
-  /** Neighbours who write to each other, and he takes it over himself: from gate to gate across the floor. First the six next but one (a star), then the three straight across, then the star again. */
-  across: { ...row, parts: [1, 3], rest: 2, skill: SkillId.PerrinAcross, calls: 3, warn: 1.9, next: 1.6, half: 0.95, damage: 22, push: 4 },
+  /** Neighbours who write to each other, and he takes it over himself: from gate to gate across the floor. First the six next but one (a star), then the three straight across, then the star again. Never two of them at once: nine ways cannot be read. */
+  across: { ...row, parts: [1, 3], rest: 2, skill: SkillId.PerrinAcross, calls: 3, warn: 1.9, next: 1.95, half: 0.95, damage: 22, push: 4 },
   /** Perrin Lowe follows your tracks to the door: a letter on each of the last `most` of them, the oldest first, and one more for where you are. Twice. Not back the way you came. */
   tracks: { ...row, parts: [2, 3], rest: 1.8, skill: SkillId.PerrinTracks, runs: 2, most: 8, space: 1.5, half: 0.8, warn: 1.4, each: 0.17, last: 1.2, lastWarn: 1.25, lastHalf: 1.2, next: 2.9, damage: 23, push: 3 },
 } as const;

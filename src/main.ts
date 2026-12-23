@@ -37,6 +37,7 @@ import type { Presenter, View } from './engine/view.ts';
 import * as components from './game/components.ts';
 import { spawnEnemy, wake } from './game/enemies/index.ts';
 import { spawnOsmer } from './game/enemies/osmer.ts';
+import { HABITS } from './game/data/habits.ts';
 import { moreMind } from './game/enemies/more.ts';
 import { spawnHester } from './game/enemies/hester.ts';
 import { boss } from './game/enemies/keepers.ts';
@@ -90,6 +91,7 @@ function withDog(s: Save, dog: string | null): Save { if (dog !== null) { const 
 async function boot() {
   // First, because a row of speed tests writes into `url` whose turn it is.
   const plan = benchPlan(url), still = url.has('still'), benching = url.has('bench'), quick = still || benching, bare = still && !benching;
+  if (url.has('habits')) HABITS.open = true;
   /** The arena has no level to play: a room and a crowd of 60 that never runs out. */
   const arena = url.get('scene') === 'arena' || (benching && !url.has('scene'));
   // A night is kept only when somebody plays it: not for pictures, not for the speed test, not in the arena.

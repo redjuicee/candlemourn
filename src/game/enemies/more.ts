@@ -27,6 +27,7 @@ export function heavyNight(g: Game): boolean {
 /** Only one of the five is there at a time, so this is one object. `safeTill`: until when a spot is shown that is left out, and where it is (fx/more.ts). */
 const X = {
   kind: -1, n: 0, next: 0, until: 0, last: -99, cx: 0, cz: 0, ux: 0, uz: 1, ax: 0, az: 0, way: 1, still: false, went: 0, stood: 0, face: 0, turns: false, lamp: 0,
+  /** When it began, and until when the ring lies in which she is to stand still (at `ax`, `az`). */ from: 0, hold: 0,
   safeX: 0, safeZ: 0, safe: 0, safeFrom: 0, safeTill: 0,
   /** For pictures and tests: this one next, whatever the time, or -1. */ ask: -1,
 };
@@ -39,7 +40,7 @@ let tracks = 0;
 /** They have gone back to where they were, or are there for the first time. */
 export function moreForget() { due.fill(Infinity); was.fill(-99); X.kind = -1; X.last = -99; X.safeTill = 0; tracks = 0; }
 /** Whatever was going on is off: she is down, or it is over, or he has been stopped. */
-export function moreStop(g: Game) { if (X.kind >= 0 && g.time < X.until) X.last = g.time; X.until = 0; X.kind = -1; X.safeTill = 0; }
+export function moreStop(g: Game) { if (X.kind >= 0 && g.time < X.until) X.last = g.time; X.until = 0; X.kind = -1; X.safeTill = 0; X.hold = 0; }
 /** A part of the fight begins, at `from`. `who`: AreaId of whoever keeps this light. */
 export function morePart(g: Game, who: number, part: number, from: number) {
   X.kind = -1; X.safeTill = 0;
@@ -53,16 +54,19 @@ export function moreDue(g: Game, who: number, other: number): number {
   const now = g.time, of = MORE_OF[who]!;
   if (X.ask >= 0) { const k = X.ask; X.ask = -1; return k; }
   if (now < X.last + APART || now < other + APART) return -1;
-  const a = now >= due[of[0]]!, b = now >= due[of[1]]!;
+  const a = now >= due[of[0]]!, b = now >= due[of[1]]! && (of[1] !== K.Flail || near(g, MORE.flail.near));
   // Of two that might be, the one she has not seen for longer.
   return a && b ? (was[of[0]]! < was[of[1]]! ? of[0] : of[1]) : a ? of[0] : b ? of[1] : -1;
 }
+
+/** Whether whoever keeps the light stands within `d` metres of her. */
+function near(g: Game, d: number) { const e = g.world.deref(g.level.boss), p = g.player; return e >= 0 && (Transform.x[e]! - Transform.x[p]!) ** 2 + (Transform.z[e]! - Transform.z[p]!) ** 2 < d * d; }
 
 const rot = (e: number, x: number, z: number) => Math.atan2(x - Transform.x[e]!, z - Transform.z[e]!);
 /** `cx`, `cz`: the middle of the floor. `ux`, `uz`: which way the river runs, where there is one. */
 export function moreStart(g: Game, e: number, kind: number, cx: number, cz: number, ux = 0, uz = 1) {
   const m = MORE[MORE_IDS[kind]!], now = g.time, p = g.player, px = Transform.x[p]!, pz = Transform.z[p]!;
-  X.kind = kind; X.n = 0; X.next = now; X.until = Infinity; X.cx = cx; X.cz = cz; X.ux = ux; X.uz = uz; X.way = g.rng.chance(0.5) ? 1 : -1; X.turns = true; X.safeTill = 0;
+  X.kind = kind; X.n = 0; X.next = now; X.until = Infinity; X.cx = cx; X.cz = cz; X.ux = ux; X.uz = uz; X.way = g.rng.chance(0.5) ? 1 : -1; X.turns = true; X.safeTill = 0; X.from = now; X.hold = 0;
   due[kind] = now + soon(g, m.again); was[kind] = now;
   Anim.rate[e] = 1;
   g.events.emit(Ev.More, e, -1, kind, Transform.x[e], 0, Transform.z[e]);
@@ -228,6 +232,7 @@ function statues(g: Game, e: number) {
   // Never more than two alike in a row, and she begins with either.
   X.still = X.stood >= 2 ? false : X.went >= 2 ? true : g.rng.chance(0.5);
   if (X.still) { X.stood++; X.went = 0; } else { X.went++; X.stood = 0; }
+  if (X.still) { X.ax = x; X.az = z; X.hold = g.time + m.warn; }
   if (X.still) strike(g, e, m.skill, SHAPE.Ring, x, z, 0, 1, m.ring, m.still, m.warn, m.damage, 0, true); else strike(g, e, m.skill, SHAPE.Circle, x, z, 0, 1, m.go, 0, m.warn, m.damage, m.push, true);
   play(e, X.still ? Clip.stuck : Clip.attack2, 0.8, 0.12, X.still, true);
   if (X.n === m.count - 1) done(g, m.warn); else X.next += m.warn + m.wait;

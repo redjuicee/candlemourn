@@ -5,7 +5,11 @@ import { Ev } from '../../src/core/events.ts';
 import { Model, Transform } from '../../src/game/components.ts';
 import { spawnEnemy, wake } from '../../src/game/enemies/index.ts';
 import type { Game, System } from '../../src/game/game.ts';
-import { likeOf } from '../../src/game/data/more.ts';
+import { likeOf, MORE_OF } from '../../src/game/data/more.ts';
+import { spawnBoss } from '../../src/game/enemies/keepers.ts';
+import { moreMind } from '../../src/game/enemies/more.ts';
+import { CANDLE_IDS } from '../../src/game/register.ts';
+import { moreBegins, moreLands, moreWarned } from '../../src/audio/kits/more.ts';
 import { AREA_PLACES, AreaId, Clip, modelsFor, ModelId, SkillId, TelegraphShape } from '../../src/game/ids.ts';
 import { newGame } from '../../src/game/state.ts';
 import { field } from '../../src/audio/kits/field.ts';
@@ -33,7 +37,7 @@ import { arena, run } from '../enemies/util.ts';
 
 /** A mixer that only writes down what it is asked for, and minds when that was not baked. */
 function listener(area: number) {
-  const heard = new Map<string, number>(), night = { area, abbeys: false, cls: 0 };
+  const heard = new Map<string, number>(), night = { area, abbeys: area === AreaId.Abbey, cls: 0 };
   const note = (id: number) => { const n = SOUND_NAMES[id]; assert.ok(n, `sound ${id} exists`); assert.ok(needs(id, night), `${n} is baked for a night in area ${area}`); heard.set(n, (heard.get(n) ?? 0) + 1); return null; };
   const m = { x: 0, z: 0, ctx: { currentTime: 0 }, play: note, playAt: note, duck() {}, heed() {} };
   return { heard, m: m as unknown as Mixer, tick(t: number) { m.ctx.currentTime = t; } };
@@ -163,4 +167,21 @@ test('every new recipe comes out clean: something to hear, no more than there is
     if (b.name !== '@bed') assert.ok(Math.abs(b.data[0]!) < 0.003 && Math.abs(b.data.at(-1)!) < 0.003, `${b.name} ${b.take} starts or ends with a click`);
   }
   for (const n of mine) assert.ok(done.has(`${n}0`), `${n} was baked`);
+});
+
+test('the ten things for whoever comes often: each announced, each with a sound no other has, and nothing asked for that is not baked there', () => {
+  assert.equal(MORE_OF.length, 5); const seen = new Map<string, string>();
+  for (let area = 0; area < 5; area++) for (const kind of MORE_OF[area]!) {
+    const a = arena(5), { g } = a, ear = listener(area), news = g.events.reader(); g.run.area = area; g.home.register.counts[CANDLE_IDS[area]!] = 2; g.run.heavy = 3;
+    const e = spawnBoss(g, 20, 11); g.ps.godMode = true; let begun = 0, first = '';
+    for (let t = 0; t < 60 * 60 && !(begun > 0 && g.time > moreMind.until + 0.1); t++) {
+      if (g.level.bossPhase > 0 && moreMind.ask < 0 && begun === 0) (moreMind as { ask: number }).ask = kind;
+      a.sim.step(1 / 60); ear.tick(100 + t / 60);
+      while (news.next()) { const type = g.events.type[news.i]!;
+        if (type === Ev.More && g.events.c[news.i] === kind) { begun++; ear.heard.clear(); moreBegins(ear.m, kind, 20, 11); }
+        else if (begun && type === Ev.Telegraph && moreWarned(ear.m, g, news.i)) { if (!first) first = [...ear.heard.keys()].join(); } else if (begun && type === Ev.Impact) moreLands(ear.m, g, news.i); }
+    }
+    assert.ok(begun === 1 && first !== '', `${kind} begins ${begun} times and says ${first}`); assert.ok(ear.heard.size >= 2, `${kind}: ${[...ear.heard.keys()]}`);
+    const all = [...ear.heard.keys()].sort().join(); assert.ok(!seen.has(all), `${kind} sounds like ${seen.get(all)}`); seen.set(all, String(kind)); assert.ok(e >= 0);
+  }
 });

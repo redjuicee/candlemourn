@@ -21,6 +21,7 @@ import { chandler } from './chandler.ts';
 import { assignPlaces, resetCrowd } from './crowd.ts';
 import { crowman } from './crowman.ts';
 import { drowned } from './drowned.ts';
+import { resetHabits } from './habits.ts';
 import { errand, resetErrands, runsFor } from './errand.ts';
 import { eelwife } from './eelwife.ts';
 import { runErrand } from './chore.ts';
@@ -102,10 +103,10 @@ export function createEnemySystem(hooks: EnemyHooks): System {
     name: 'enemies',
     init(g) {
       brains = g.world.query(Brain); zones = g.world.query(Zone);
-      resetCtx(); resetCrowd(); called.fill(0); resetStrikes(g); resetWays(); resetErrands(); resetWeir(g); resetField(g); resetSchool(g); resetSnow(g);
+      resetCtx(); resetCrowd(); called.fill(0); resetStrikes(g); resetWays(); resetErrands(); resetHabits(); resetWeir(g); resetField(g); resetSchool(g); resetSnow(g);
     },
     step(g, dt) {
-      if (g.time < ctx.time) { resetCtx(); resetCrowd(); resetWays(); resetErrands(); }
+      if (g.time < ctx.time) { resetCtx(); resetCrowd(); resetWays(); resetErrands(); resetHabits(); }
       readWorld(g, dt, zones, brains);
       if (g.tick % 6 === 0 && g.player >= 0) g.nav.setGoal(ctx.px, ctx.pz);
       stepStrikes(g, hooks.addZone);

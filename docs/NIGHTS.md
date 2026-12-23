@@ -142,12 +142,24 @@ Wax is reckoned in pennyweights, and there is a scale under the board. Once a ca
   3. *Errands.* One of the small ones, badly hurt, turns its back and runs for the nearest pack that has not heard, and comes back with it (enemies/errand.ts). It is slower than she is; a blow that staggers it ends the errand; two at one time at the most, nobody twice. What the dead leave burning or lying on the floor stays half as long again (`staysFor`).
   4. *Known.* Whoever keeps the candle has the move of the second meeting from the first one on, and sooner again (`knows`, `soon` in enemies/again.ts; never twice within twenty seconds). A lamp gives back half her health, resting by it and the house behind it no more than up to half (`lampShare`).
      From three on, and on a night whose two notices weigh five or more together (`heavyNight` in enemies/more.ts), whoever keeps the candle also does something nobody sees on an ordinary one; and from her third candle with them on, each has another (`MORE_OF` in data/more.ts). They take the place of a blow, never add to one, nine seconds apart at least, 27 before the same one comes again. `Ev.More` says when one begins.
+     Each of the ten has a sound of its own, put together out of what its place has baked (`audio/kits/more.ts`), and what is said to it is said aloud and not talked over (`Speech.more`). Pictures of all of them, begun, in the middle and landing: `node bench/keepers.mjs`.
   5. *Somebody walks after her* (systems/caller.ts): one of the well-remembered never loses sight of her, and finished once comes back once, stronger, in another part of the place. Only then is the name read out and paid. Nobody follows her behind the last door.
   Beside that `HEAVY` has a little of the plain kind: more health and harder blows. Nobody is any quicker, and no blow is announced any later. What the scale adds never takes one blow past 85% of her full health.
 - **What it pays,** for each: 20% more pennies, 15% more years in the trade, a level on everything found, and kept and cherished things more often. From three on whatever cherished she finds is *heavy* (`Item.heavy`): its lines read one coat of wax ahead of its steps for good, and the pot asks no more for it.
 - **It asks her:** after two candles in a row without going out the board says once that the scale has room, with a button that puts the next one on (`offered` in foes.ts, `sure.<class>` in the register's numbers). Whether she takes it or not, it needs two more candles to say so again.
 - **Where it is seen:** under the map while there is any, and in the ledger's sums, with the most there ever was for this class in this place (`heaviest.<place>.<class>`). The register counts `heavy.1` to `heavy.5`; the deed is `scale`.
 - **Try it:** `node test/bot/run.ts --heavy 5 --night 6`, bare-handed; `node test/bot/economy.ts --nights 8 --set PLAY.heavy=5` puts on whatever is to be had, night after night, with everything she has found. `node test/bot/scale.ts` makes the table in docs/BALANCE.md: every class, every place, every number. In the browser `?still&night=6&heavy=5`, and `scene=arena&heavy=5` for the big fight.
+
+## 11. Habits
+
+Shut for now (`HABITS.open`): played and tested, but not seen by anybody. `?habits` opens them.
+
+From the eighth night on two of the plainest of the dead do something they did not (`data/habits.ts`, `enemies/habits.ts`). It is behaviour and nothing else: no more health, nobody quicker, one at a time, on the floor for a second and more, and never while whoever keeps the light is out.
+
+- **The broad Tallowed with the yoke** swings right round with it, instead of some of his lunges. The buckets go from 1.6 to 3.3 metres off: close to him, under the yoke, it is dry. Afterwards he is dizzy for 1.3 seconds.
+- **A Drowned who has to wait his turn**, in the second row and behind, bends over and lets the river out of his coat: long and narrow, through whoever stands before him, and it shoves.
+
+They use the skills these two have already (`TallowLunge` as a ring, `DrownedSlap` as a line), so there is nothing new to save, to load or to warm. Pictures: `node bench/habits.mjs`.
 
 ## 12. The almanack
 

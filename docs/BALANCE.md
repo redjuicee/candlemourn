@@ -284,3 +284,23 @@ The five who keep a light have two more each (`data/more.ts`). `node test/bot/ke
 | good, 15, both (Mourner and Ringer) | 5% -> 15% | 215 -> 217 |
 
 Twenty to sixty fights a line, so a difference of six points is chance. None got stuck. They take the place of blows and stand open afterwards, so no fight gets longer. Osmer's were softened after the first round (his drops 25 to 22, the hall 30 to 26 with longer to walk), and the boat a little (24 to 21). After night 15 the blows of the heavy nights went down by a tenth as well; that has not been played again.
+
+**Played again with the last numbers** (`node test/bot/keepers.ts`: nights 3, 8 and 15 for the Mourner and the Ringer, night 3 for all six; 210 fights with them and the same without; share of fights lost, seconds of those won both times):
+
+| who | lost | seconds |
+|---|---|---|
+| average, nothing on the scale (60) | 40% -> 43% | 174 -> 170 |
+| average, three on the scale (60) | 85% -> 85% | 7% longer, of the few that were won |
+| good, nothing on the scale (45) | 0% -> 0% | 253 -> 262 |
+| good, three on the scale (45) | 7% -> 13% | 400 -> 398 |
+
+None got stuck. No place stands out: the most is one fight in twelve more. Afterwards Perrin's letters across the floor were taken apart (one set at a time and never two): at the tightest moment there are 473 places to be instead of 17.
+
+**The two habits** (docs/NIGHTS.md, 11; `node test/bot/habits.ts`): a whole fourth night with them and without, average players, all six classes, the abbey and the Weir, one seed each, so only a direction:
+
+```
+average, abbey, without      out 0.00 times, 465 s, finished 6 of 6
+average, abbey, with         out 0.17 times, 490 s, finished 6 of 6
+average, weir, without       out 0.00 times, 414 s, finished 6 of 6
+average, weir, with          out 0.00 times, 407 s, finished 6 of 6
+```
