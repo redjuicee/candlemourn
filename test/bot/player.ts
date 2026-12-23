@@ -9,6 +9,7 @@ import { isBoss, PLAYER } from '../../src/game/data/skills.ts';
 import { Bar, ModelId, roleOf } from '../../src/game/ids.ts';
 import { Happen, HAPPEN_IDS, Is } from '../../src/game/data/happenings.ts';
 import { things } from '../../src/game/systems/happenings.ts';
+import { ropes, ready, sits } from '../../src/game/systems/ropes.ts';
 import { Eyes } from './eyes.ts';
 import { BUTTON_AT, HABITS, said, type Habits, type Moment, type Use } from './kits.ts';
 import type { Profile } from './profiles.ts';
@@ -174,6 +175,7 @@ export class Bot {
       const s = this.spot(x, z, x + (ax / l) * 4, z + (az / l) * 4);
       if (s) { this.doing = 'back off'; this.moveTo(s.x, s.z); this.evadeUntil = g.time + 0.35; return; }
     }
+    if (fighting && this.rope(n, x, z)) return;
     if (fighting) { this.fight(target, x, z, near3, near7, cx, cz, false); return; }
     this.holding = null;
 
@@ -187,6 +189,25 @@ export class Bot {
     this.homeward = -1;
     this.chooseGoal(x, z);
     if (this.homeward >= 0) this.door(this.homeward, x, z); else this.walk(x, z);
+  }
+
+  /** A bell rope a few steps off, and four or more who would sit down for it: goes and pulls it. Not for ever, when there is no getting through. */
+  private readonly ropeTried = new Map<string, number>();
+  private rope(n: number, x: number, z: number): boolean {
+    const { g } = this;
+    for (let i = 0; i < ropes.count; i++) {
+      const rx = ropes.x[i]!, rz = ropes.z[i]!, d = Math.hypot(rx - x, rz - z), key = `rope${i}.${g.level.lamps[i]!.lit}`, since = this.ropeTried.get(key);
+      if (d > 7 || !ready(g, i) || (since !== undefined && g.time > since + 3) || !this.once(key, 0.3 + 0.7 * this.p.skills)) continue;
+      let sit = 0;
+      for (let k = 0; k < n; k++) { const e = this.eyes.seen[k]!; if (this.dist(e, x, z) < 9 && sits(g, i, e)) sit++; }
+      if (sit < 4) continue;
+      if (since === undefined) this.ropeTried.set(key, g.time);
+      this.doing = 'to the bell rope';
+      if (d < 1.9) { this.stop(); g.commands.pullRope(); return true; }
+      this.moveTo(rx, rz); this.evadeUntil = g.time + 0.3;
+      return true;
+    }
+    return false;
   }
 
   /** Whether what is at this place on the bar can be used now. */

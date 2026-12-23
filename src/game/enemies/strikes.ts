@@ -114,7 +114,7 @@ export function stepStrikes(g: Game, addZone: AddZone) {
     const k = g.events.emit(Ev.Impact, by, shape[i], skill[i], x[i], 0, z[i], r[i]);
     g.events.dx[k] = dx[i]!; g.events.dz[k] = dz[i]!;
     if (echo[i] === 0) again(g, i, by);
-    if (life[i]! > 0) addZone(g, SkillId.WaxPuddle, Side.Dead, by, x[i]!, z[i]!, puddle[i]!, life[i]!, dps[i]!, 0, 0, 0);
+    if (life[i]! > 0) addZone(g, skill[i] === SkillId.InkThrow ? SkillId.InkBlot : SkillId.WaxPuddle, Side.Dead, by, x[i]!, z[i]!, puddle[i]!, life[i]!, dps[i]!, 0, 0, 0);
     if (allies.count > 0) {
       blow[0] = x[i]!; blow[1] = z[i]!; blow[2] = dx[i]!; blow[3] = dz[i]!; blow[4] = r[i]!; blow[5] = extra[i]!; blow[6] = dmg[i]!; blow[7] = push[i]!;
       strikeAllies(g, by, shape[i]!, inShape);

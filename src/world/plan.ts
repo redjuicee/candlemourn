@@ -1,6 +1,7 @@
 import { Rng } from '../core/math.ts';
 import { VIGNETTES, type Vignette, type VignetteFigure } from '../game/data/vignettes.ts';
 import { FIELD_VIGNETTES } from '../game/data/vignettes_field.ts';
+import { SCHOOL_VIGNETTES } from '../game/data/vignettes_school.ts';
 import { WEIR_VIGNETTES } from '../game/data/vignettes_weir.ts';
 import { ModelId, type Place } from '../game/ids.ts';
 import { INSCRIPTIONS } from '../game/text.ts';
@@ -24,7 +25,7 @@ const T_A = ModelId.TallowedA, T_B = ModelId.TallowedB, HOUND = ModelId.Wickhoun
 const BODY: Record<number, number> = { [T_A]: 0.5, [T_B]: 0.5, [HOUND]: 0.55, [CHANDLER]: 0.5, [TOLL]: 1.2 };
 /** Who stands where one of the abbey's dead would. The plan is made with the abbey's; the last thing before handing over is to look them up here. */
 export type Cast = Readonly<Record<number, number>>;
-const V = Object.fromEntries([...VIGNETTES, ...WEIR_VIGNETTES, ...FIELD_VIGNETTES].map((v) => [v.id, v])) as Record<string, Vignette>;
+const V = Object.fromEntries([...VIGNETTES, ...WEIR_VIGNETTES, ...FIELD_VIGNETTES, ...SCHOOL_VIGNETTES].map((v) => [v.id, v])) as Record<string, Vignette>;
 export type Lamp = 'pouring' | 'belfry' | 'names';
 export interface Mix { t?: number; h?: number; c?: number; b?: number }
 export interface PackOpt { minLamps?: number; wave?: number; fixed?: boolean; pose?: SpawnSpec['pose']; face?: number }
