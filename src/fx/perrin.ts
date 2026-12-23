@@ -34,11 +34,14 @@ const KEY = 92000;
 /** Letters on their way or lying: where from, where to, which way, since when, for how long, from what height, which one, and half a side of its square. */
 const LETTERS = 48, Q = 10, N = ROUNDS.gates;
 
+/** With more letters than this about they go unsealed: there is room for so many small things in a picture, and what lies on the floor has to have some of it. */
+const SEALED = 26;
+
 export class PerrinFx {
   private readonly fx: Fx; private readonly white: White; private events: EventReader | null = null;
   private readonly post = new Float64Array(LETTERS * Q); private next = 0;
   /** How bright each gate's light is; then each window down the lane. */
-  /** How plainly his lantern says that this is the time. */ private open = 0; private stepWas = 0;
+  /** How plainly his lantern says that this is the time. */ private open = 0; private stepWas = 0; private many = 0;
   private readonly on = new Float32Array(ROUNDS.gates); /** Where he has been. */ private readonly up = new Float32Array(ROUNDS.gates); private readonly lit = new Float32Array(LAST.count).fill(1);
   constructor(fx: Fx, v: View) { this.fx = fx; this.white = new White(makeNoise()); v.fxScene.add(this.white.mesh); }
   attach(g: Game) { this.events = g.events.reader(); this.post.fill(-99); this.on.fill(0); this.up.fill(0); this.lit.fill(1); this.open = this.stepWas = 0; }
@@ -121,7 +124,8 @@ export class PerrinFx {
   }
   /** Out of the bag, over the snow, turning; and there they lie. */
   private letters(g: Game) {
-    const q = this.post, solids = this.fx.solids, slide = PERRIN_MOVES.letters.slide;
+    const q = this.post, solids = this.fx.solids, slide = PERRIN_MOVES.letters.slide, sealed = this.many <= SEALED;
+    this.many = 0;
     for (let i = 0; i < LETTERS; i++) {
       const o = i * Q, t = g.time - q[o + 5]!;
       if (t < 0 || t > q[o + 6]!) continue;
@@ -131,7 +135,8 @@ export class PerrinFx {
       const wide = q[o + 9]! * 0.46, high = q[o + 7]! + 0.05 + 0.35 * (1 - m) + up, a = q[o + 4]! + (q[o + 8]! - 0.5) * 0.7 + (1 - m) * 9;
       // As large as its square will take, and sealed: from up here it has to be a letter.
       solids.show(S.Plank, LETTER, 1.35, 0.2, x, high, z, wide, 0.018, wide * 0.66, 0, 1, 0, a, q[o + 8]!);
-      solids.show(S.Plank, SEAL, 1, 0.1, x, high + 0.02, z, wide * 0.17, 0.014, wide * 0.17, 0, 1, 0, a + 0.785, q[o + 8]!);
+      this.many++;
+      if (sealed) solids.show(S.Plank, SEAL, 1, 0.1, x, high + 0.02, z, wide * 0.17, 0.014, wide * 0.17, 0, 1, 0, a + 0.785, q[o + 8]!);
       if (k < 1 && rnd() < this.fx.dt * 9 * this.fx.parts.share) this.fx.parts.spawn(powder, x, 0.1, z, 0, 0.3, 0, 0.5);
     }
   }
