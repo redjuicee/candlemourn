@@ -1,15 +1,15 @@
 // The Long Way Home in the real page, with a real mouse and keyboard: from the page of small jobs at home, four stretches and more on foot, an arm
 // pressed and one taken with a key, the page closed and opened at a post, the last gate, the hill, the last page, and a night as usual after it.
-//   npx vite build && node bench/roadwalk.mjs [--minutes 3.5 --keep FILE] [--stretches 4] [--shots DIR] [--dist dist] [--draw]
+//   npx vite build && node bench/roadwalk.mjs [--minutes 3.5 --keep FILE] [--stretches 4] [--shots DIR] [--dist dist] [--draw] [--nopics] [--w 1280]
 // The shortcuts are those of hands.mjs: the dead near her are nearly finished and those far off taken away; after `stretches` she is set down at the way out.
 // With --minutes it ends after the part in which they are over, and writes into --keep what the page has kept; begun again with that file it goes on there.
 import fs from 'node:fs';
 import { hands, KEY } from './hands.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
-const me = await hands({ W: 1280, H: 720, dist: opt('dist', 'dist'), shots: opt('shots', 'bench/out/roadwalk'), draw: a.includes('--draw') });
+const me = await hands({ W: +opt('w', 1280), H: +opt('w', 1280) * 9 / 16, dist: opt('dist', 'dist'), shots: opt('shots', 'bench/out/roadwalk'), draw: a.includes('--draw') });
 const KEEP = opt('keep', ''), kept = KEEP && fs.existsSync(KEEP) ? JSON.parse(fs.readFileSync(KEEP, 'utf8')) : null, ENDS = Date.now() + +opt('minutes', 999) * 60000, had = new Set(kept?.done ?? []);
-const { page, look, wait, shot, until, need, click, walk, clear, press, leave, loaded, same, part: once, reloads, url, log } = me, STRETCHES = +opt('stretches', 4);
-page.strong = true;
+const { page, look, wait, until, need, click, walk, clear, press, leave, loaded, same, part: once, reloads, url, log } = me, STRETCHES = +opt('stretches', 4);
+page.strong = true; const shot = a.includes('--nopics') ? async () => {} : me.shot;
 class Later extends Error {}
 /** One part, unless an earlier run has had it. Whatever the page keeps then is laid by: at a post that is the road itself. */
 const part = async (name, f) => {
@@ -65,7 +65,7 @@ await me.run(async () => { try {
     for (;;) { const r = await toPost(false); if (r.stage === 5) return `ending ${r.ending}`; await byBench(r); if (await page.locator('.roadstop.on').count()) await press('.roadstop.on .on2'); await page.keyboard.press('Digit1'); await inNext(r.room, r.stretch); }
   });
   await part('the hill', async () => {
-    const r = await R(), n = r.lit.filter(Boolean).length, h = await page.evaluate(() => { const q = window.candlemourn.g.dungeon.road.hill; return [q.x, q.z]; }); await walk(h[0], h[1], 1.2, 60, () => false); await page.mouse.move(640, 300); await wait(3500); await shot('30-hill'); await until('the last page', () => page.locator('.jobover.on').count(), 60); need(await page.evaluate(() => window.candlemourn.g.level.arenaLamps.filter((l) => l.lit).length) === n, 'not a window for each'); await wait(2500); await shot('31-over'); return `${n} went in`;
+    const r = await R(), n = r.lit.filter(Boolean).length, h = await page.evaluate(() => { const q = window.candlemourn.g.dungeon.road.hill; return [q.x, q.z]; }); await walk(h[0], h[1], 1.2, 60, () => false); await page.mouse.move(400, 200); await wait(3500); await shot('30-hill'); await until('the last page', () => page.locator('.jobover.on').count(), 60); need(await page.evaluate(() => window.candlemourn.g.level.arenaLamps.filter((l) => l.lit).length) === n, 'not a window for each'); await wait(2500); await shot('31-over'); return `${n} went in`;
   });
   await part('no line stands for ever', async () => { const l = await lines(), worst = l.reduce((m, q) => Math.max(m, q[1]), 0); need(worst < 5.5, `${JSON.stringify(l.filter((q) => q[1] >= 5.5))}`); return `${l.length} said, the longest ${worst} s`; });
   await part('home, and a night as usual', async () => {
