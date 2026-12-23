@@ -187,10 +187,11 @@ function stepBlind(g: Game) {
 function hitOut(g: Game, t: number) {
   const x = Transform.x[t]!, z = Transform.z[t]!, e = g.player, n = collectCircle(g, Side.Mourner, x, z, BLIND.reach + Motion.radius[t]!), hard = BLIND.blow * mul[Bar.W]! * Fighter.power[e]! * (Motion.mass[t]! >= 4 ? BLIND.heavy : 1);
   let struck = 0, ax = 0, az = 1;
+  nearestFirst(n, x, z, BLIND.full + 1);
   for (let i = 0; i < n; i++) {
     const o = hits[i]!; if (o === t) continue;
     const dx = Transform.x[o]! - x, dz = Transform.z[o]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
-    if (strike(g, e, o, hard, HitFlag.Heavy, dx / d, dz / d, BLIND.push) > 0) { struck++; ax = dx / d; az = dz / d; }
+    if (strike(g, e, o, hard * (i <= BLIND.full ? 1 : BLIND.rest), HitFlag.Heavy, dx / d, dz / d, BLIND.push) > 0) { struck++; ax = dx / d; az = dz / d; }
   }
   if (struck === 0) { ax = Math.sin(g.time * 7); az = Math.cos(g.time * 7); strike(g, e, t, hard * BLIND.self, 0, 0, 0, 0); }
   Transform.rot[t] = Math.atan2(ax, az);

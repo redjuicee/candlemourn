@@ -27,9 +27,9 @@ const owed = new Float32Array(2);
 /** Where she stands now and where she will: rings, and light running from the one to the other. */
 function gone(fx: Fx, x: number, y: number, z: number, dx: number, dz: number, far: number, from: boolean) {
   const p = fx.parts;
-  fx.stamp(D.Shock, x, y, z, PLACE.blast * 1.1, 0, 1, 0.28, BLUE, 0.9, 0.1, 0.42);
-  p.spawn(blueFlash, x, y + 1, z, 0, 0, 0, 1.2); p.spawn(blueFlare, x, y + 1.1, z, 0, 0, 0, 1.8); p.ring(blueFire, 14, x, y + 0.3, z, 0.4, PLACE.blast * 1.8, 0.8); p.ring(blueSpark, 14, x, y + 0.8, z, 0.3, PLACE.blast * 2, 2.2);
-  fx.lights.flash(x, y + 1.2, z, BLUE_HOT, 3.4, 6, 0.3);
+  fx.stamp(D.Shock, x, y, z, PLACE.blast * 1.1, 0, 1, 0.28, BLUE, 0.7, 0.1, 0.42);
+  p.spawn(blueFlash, x, y + 1, z, 0, 0, 0, 0.5); p.spawn(blueFlare, x, y + 1.1, z, 0, 0, 0, 1); p.ring(blueFire, 14, x, y + 0.3, z, 0.4, PLACE.blast * 1.8, 0.8); p.ring(blueSpark, 14, x, y + 0.8, z, 0.3, PLACE.blast * 2, 2.2);
+  fx.lights.flash(x, y + 1.2, z, BLUE_HOT, 2, 6, 0.3);
   if (from) for (let s = 0; s < 16; s++) p.spawn(blueMote, x + dx * far * (s / 16), y + 0.9 + spread(0.35), z + dz * far * (s / 16), dx * 2.5, 0.15, dz * 2.5, 1.1, s * 0.008);
 }
 

@@ -17,6 +17,7 @@ import { company, mayKeep } from '../../src/game/player/kits/guests.ts';
 import { kitFor } from '../../src/game/player/kits/index.ts';
 import { owesFor } from '../../src/game/player/kits/eater.ts';
 import { humsOn } from '../../src/game/player/kits/ringer.ts';
+import { placeKept, wickOut } from '../../src/game/player/kits/mourner_ways.ts';
 import { smoked } from '../../src/game/player/kits/teller.ts';
 import { sins } from '../../src/game/player/sins.ts';
 import { fighters } from '../../src/game/spatial.ts';
@@ -70,6 +71,12 @@ const mourner: Habits = {
     { at: Bar.E, aim: 'crowd', when: (m) => m.spare > m.cost && (m.wide >= 5 || m.boss) && m.d < 3 },
     { at: Bar.Q, hold: { longest: CENSER.longest, on: (m) => m.near >= 2 && m.spare > 0 }, when: (m) => m.near >= 3 && m.spare > m.cost + 8 },
     { at: Bar.Second, when: (m) => m.spare > m.cost && m.d < 11 && (m.d > 3.5 || m.lined() >= 2) },
+    // The other ways.
+    { at: Bar.R, way: 1, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && (m.wide >= 5 || (m.boss && m.flame > 55)) },
+    { at: Bar.Q, way: 1, when: (m) => m.spare > m.cost && (m.near >= 2 || (m.boss && m.d < 4)) },
+    { at: Bar.W, way: 1, when: (m) => m.spare > m.cost && m.d < 4 && (m.near >= 3 || m.boss) },
+    { at: Bar.E, way: 1, when: (m) => (placeKept(m.g) >= 0 ? m.near >= 3 || m.danger : m.spare > m.cost && m.d < 4 && (m.wide >= 3 || m.boss)) },
+    { at: Bar.Second, way: 1, when: (m) => (wickOut(m.g) ? m.wide >= 1 : m.spare > m.cost && m.d < 9 && (m.lined() >= 2 || m.d > 3 || m.boss)) },
   ],
 };
 /** Hums on everybody that a Peal would reach. */
