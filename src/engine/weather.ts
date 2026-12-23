@@ -30,7 +30,7 @@ export const SKIES: readonly (readonly (Look | null)[])[] = [
   ],
   [null, null],
   [
-    { fog: C(0.90, 0.86, 0.76), density: 0.030, haze: 0.30, tint: C(2.0, 1.54, 1.10), night: 1.9, saturation: 0.98, vignette: 0.20, exposure: 1.02, near: 1, moon: C(1, 0.84, 0.58, 5.6), shafts: 0.5, wall: 5, from: 10, ground: 1.15 },
+    { fog: C(0.62, 0.589, 0.533), density: 0.10, haze: 0.10, tint: C(2.0, 1.54, 1.10), night: 1.9, saturation: 0.98, vignette: 0.20, exposure: 1.02, near: 1, moon: C(1, 0.84, 0.58, 5.6), shafts: 0.12, wall: 1.5, from: 10, ground: 0.6 },
     { fog: C(0.50, 0.545, 0.575), density: 0.012, haze: 0.30, tint: C(1.62, 1.36, 1.05), night: 1.7, saturation: 0.80, vignette: 0.28, exposure: 1.02, near: 1, moon: C(0.76, 0.86, 0.96, 1.9), shafts: 0.2, wall: 15, from: 9 },
   ],
   [

@@ -1,11 +1,11 @@
-// Walks through the rooms of some nights and through every weather on low with WebGL 2, and says what the page complained about: node bench/skywalk.mjs /tmp/out [--on 0,1,2,3,4] [--dist dist] [--tier low] [--shots]   (npx vite build first)
+// Walks through the rooms of some nights and through every weather on low with WebGL 2, and says what the page complained about: node bench/skywalk.mjs /tmp/out [--on 0,1,2,3,4] [--weathers 0,1,2] [--dist dist] [--tier low] [--shots]   (npx vite build first)
 import fs from 'node:fs'; import { launch, open, serve } from './browser.mjs'; import { generate } from '../src/world/gen.ts'; import { EVERY, ROOMY } from '../src/game/data/extras.ts';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = a[0], PLACES = ['abbey', 'weir', 'field', 'school', 'snow'], t0 = Date.now(); let bad = 0;
 fs.mkdirSync(out, { recursive: true });
 const seedOf = (p) => { let seed = 1; while ((generate(EVERY + ROOMY + seed, p).extras?.length ?? 0) < 2) seed++; return seed; }, site = await serve(opt('dist', 'dist')), browser = await launch(true);
 try {
-  for (const p of opt('on', '0,1,2,3,4').split(',').map(Number)) for (let w = 0; w < 3; w++) {
-    const { page, log } = await open(browser, `${site.url}?still&ui&webgl&rooms&tier=${opt('tier', 'low')}&seed=${seedOf(p)}&area=${PLACES[p]}&weather=${w}`, 800, 450);
+  for (const p of opt('on', '0,1,2,3,4').split(',').map(Number)) for (const w of opt('weathers', '0,1,2').split(',').map(Number)) {
+    const { page, log } = await open(browser, `${site.url}?still&ui&webgl&rooms&tier=${opt('tier', 'low')}&seed=${seedOf(p)}&area=${PLACES[p]}&weather=${w}`, 480, 270);
     const said = await page.evaluate(async () => {
       const cm = window.__cm, { g, T } = cm, q = g.player, to = []; g.ps.godMode = true;
       const go = (x, z) => { const at = new Float32Array(2); g.nav.nearestFree(x, z, 0.5, at); T.x[q] = T.px[q] = at[0]; T.z[q] = T.pz[q] = at[1]; };

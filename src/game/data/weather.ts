@@ -26,7 +26,7 @@ export const WEATHERS: readonly (readonly WeatherRow[])[] = [
     { id: 'waves', on: true, word: 'Wind in the corn.', falls: 'seed', wind: 1.7, cutoff: 1.25, rain: 0 },
   ],
   [
-    { id: 'lowfog', on: false, word: 'Low fog.', falls: '', wind: 0.7, cutoff: 0.9, rain: 0 },
+    { id: 'lowfog', on: true, word: 'Low fog.', falls: '', wind: 0.7, cutoff: 0.9, rain: 0 },
     { id: 'rain', on: true, word: 'Rain.', falls: 'rain', wind: 0.9, cutoff: 1, rain: 0.34 },
   ],
   [
