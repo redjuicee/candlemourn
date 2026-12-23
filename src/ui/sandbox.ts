@@ -13,7 +13,7 @@
  * leaf=2026-12-23: with the almanack's leaf of that date, tally=187,4,2,702,1 and counted=0; past=20 leaves in the register,
  * jobs (the page of small jobs; job= on top, candles=),
  * road (the Long Way Home at a post: arms=3, who=0,4,7 behind her, out=1,2, says=), road-bench, road-cart (purse=), road-over (won=0),
- * notice-paper (told=1), notice-porch, notice-hall, notice-asks, notice-gift, notice-offer (offer=2,8 goes=1), notice-beat (beat=3), notice-late, notice-bar, notice-dark, notice-over (kept=143),
+ * notice-paper (told=1), notice-porch, notice-hall, notice-asks, notice-gift, notice-offer (offer=2,8 goes=1 says), notice-beat (beat=3), notice-late, notice-bar, notice-dark, notice-over (kept=143),
  *   notice-back (all of it gone and then that night is over): the Night of the Notice; went=0,8,2 what she has lost, sat=2 how many have forgotten; register&leaf=notice,
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
@@ -243,6 +243,7 @@ function night() {
   if (what === 'hall') of(NoticeNews.Bells);
   if (what === 'asks') { five.is[0] = 2; of(NoticeNews.Asks, others[0], 0); }
   if (what === 'gift') of(NoticeNews.Gift, others[0]);
+  if (q.has('says')) { uiParts.speech.clear(); uiParts.speech.line('You must be tired. So am I. Do sit down, there is nothing to do.'); }
   if (what === 'offer') { const [l, r] = list('offer', '2,5'); notice.offer[0] = l!; notice.offer[1] = r ?? -1; notice.goes = n('goes', -1); notice.until = g.time + 6; events.w[of(NoticeNews.Offer, l!, r)] = 6; }
   if (what === 'beat') { const k = n('beat', 5); notice.held[k] = 0; of(NoticeNews.Beat, k, 12); }
   if (what === 'dark') { of(NoticeNews.Dark); setTimeout(() => of(NoticeNews.Step, 0), 200); }

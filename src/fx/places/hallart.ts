@@ -107,7 +107,9 @@ export function morningGeometry(): BufferGeometry {
   const rng = new Rng(29), W = 34, L = 62, low = -8 * DOWN - 0.03, list: BufferGeometry[] = [], g = new PlaneGeometry(W, L, 68, 124).rotateX(-Math.PI / 2).translate(0, 0, L / 2 - 3.4), p = g.getAttribute('position');
   const bend = (z: number) => Math.sin(Math.max(0, z - 10) * 0.12) * 0.7;
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), side = Math.abs(x - bend(z)), down = Math.max(0, Math.min(1, z / 8)), k = Math.max(0, Math.min(1, (side - 2.4) / 2.6)), bank = k * k * (3 - 2 * k);
+    // Its last metres are drawn out on both hands and at the end, as far as one can see from the road: no edge to the world.
+    const X = p.getX(i), Z = p.getZ(i), x = Math.abs(X) > 13 ? Math.sign(X) * (13 + (Math.abs(X) - 13) * 7) : X, z = Z > 50 ? 50 + (Z - 50) * 5 : Z; p.setX(i, x); p.setZ(i, z);
+    const side = Math.abs(x - bend(z)), down = Math.max(0, Math.min(1, z / 8)), k = Math.max(0, Math.min(1, (side - 2.4) / 2.6)), bank = k * k * (3 - 2 * k);
     const y = low * down - 0.12 * (1 - down) - (z < 9 && side < 2.3 ? 0.3 : 0) + bank * (0.16 + 0.10 * Math.sin(x * 0.7 + z * 0.35)) + Math.max(0, side - 8) * 0.10 + (side > 1.7 ? rng.range(-0.035, 0.045) : side > 1.1 || side < 0.45 ? rng.range(0, 0.02) : -0.03);
     // Under the passage out of the abbey, and up to its wall, it keeps below the floor.
     p.setY(i, z < 1.5 ? Math.min(y, side < 2.6 ? -0.6 : -0.08) : y);
