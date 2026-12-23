@@ -41,3 +41,6 @@ FIELD_LAYERS = ['straw', 'earth', 'redbrick', 'board']
 
 # The Ferry School's four, in the same place on a night there.
 SCHOOL_LAYERS = ['lime', 'tarred', 'sett', 'slate']
+
+# The Round's four, in the same place on a night there.
+SNOW_LAYERS = ['snow', 'cob', 'trodden', 'ice']
