@@ -27,14 +27,25 @@ export class Petting {
     where(d, o, this.of.neck, this.neck, A); pitch(NOD * s); spin(d, o, this.head, A);
     // What she carries in her right hand stays upright.
     where(d, o, this.of.armR, this.armR, A); pitch(-BEND * s * 0.92); spin(d, o, this.right, A);
-    // The left arm, in two pieces: the elbow out and back, the palm down on his head, and along it.
+    // The palm down on his head, and along it.
+    this.elbow[0] = 0.75; this.elbow[1] = -0.1; this.elbow[2] = -0.65;
+    this.to[0] = x + stroke * 0.05; this.to[1] = y + 0.03 - Math.abs(stroke) * 0.015; this.to[2] = z - 0.01 + Math.cos(t * 5.2) * 0.02;
+    this.reach(d, o, s);
+  }
+  /** Where `reach` goes, in her own space: metres to her left, up and forwards. */
+  readonly to = new Float64Array(3);
+  /** And which way the elbow points while it does. */
+  readonly elbow = Float64Array.of(0.75, -0.1, -0.65);
+  /** The left hand goes to `to`, in two pieces with the elbow where `elbow` points. `s` 0..1 how far it has got. */
+  reach(d: Float32Array, o: number, s: number) {
+    const to = this.to, el = this.elbow;
     where(d, o, this.of.armL, this.armL, A); where(d, o, this.of.foreL, this.foreL, B); where(d, o, this.of.handL, this.handL, C);
-    T[0] = C[0]! + (x + stroke * 0.05 - C[0]!) * s; T[1] = C[1]! + (y + 0.03 - Math.abs(stroke) * 0.015 - C[1]!) * s; T[2] = C[2]! + (z - 0.01 + Math.cos(t * 5.2) * 0.02 - C[2]!) * s;
+    T[0] = C[0]! + (to[0]! - C[0]!) * s; T[1] = C[1]! + (to[1]! - C[1]!) * s; T[2] = C[2]! + (to[2]! - C[2]!) * s;
     const u = Math.hypot(B[0]! - A[0]!, B[1]! - A[1]!, B[2]! - A[2]!), l = Math.hypot(C[0]! - B[0]!, C[1]! - B[1]!, C[2]! - B[2]!);
     let dx = T[0]! - A[0]!, dy = T[1]! - A[1]!, dz = T[2]! - A[2]!; const far = Math.max(1e-4, Math.hypot(dx, dy, dz)), r = Math.max(Math.abs(u - l) + 0.01, Math.min(far, (u + l) * 0.985));
     dx /= far; dy /= far; dz /= far;
     // Where the elbow points: as it does now, and more and more outwards.
-    let px = (B[0]! - A[0]!) * (1 - s) + 0.75 * s, py = (B[1]! - A[1]!) * (1 - s) - 0.1 * s, pz = (B[2]! - A[2]!) * (1 - s) - 0.65 * s; const on = px * dx + py * dy + pz * dz; px -= dx * on; py -= dy * on; pz -= dz * on;
+    let px = (B[0]! - A[0]!) * (1 - s) + el[0]! * s, py = (B[1]! - A[1]!) * (1 - s) + el[1]! * s, pz = (B[2]! - A[2]!) * (1 - s) + el[2]! * s; const on = px * dx + py * dy + pz * dz; px -= dx * on; py -= dy * on; pz -= dz * on;
     const pl = Math.max(1e-4, Math.hypot(px, py, pz)), cos = Math.max(-1, Math.min(1, (u * u + r * r - l * l) / (2 * u * r))), sin = Math.sqrt(1 - cos * cos);
     E[0] = A[0]! + (dx * cos + px / pl * sin) * u; E[1] = A[1]! + (dy * cos + py / pl * sin) * u; E[2] = A[2]! + (dz * cos + pz / pl * sin) * u;
     if (s < 1) for (let i = 0; i < 3; i++) E[i] = B[i]! + (E[i]! - B[i]!) * s;
@@ -43,6 +54,21 @@ export class Petting {
     T[0] = A[0]! + dx * r; T[1] = A[1]! + dy * r; T[2] = A[2]! + dz * r;
     between(C, T, B); spin(d, o, this.fore, B);
   }
+  /** Bends her at the hips, and lets what is in her right hand stay upright. Radians, forwards. */
+  stoop(d: Float32Array, o: number, a: number) {
+    where(d, o, this.of.spine, this.spine, A); pitch(a); spin(d, o, this.back, A);
+    where(d, o, this.of.armR, this.armR, A); pitch(-a * 0.92); spin(d, o, this.right, A);
+  }
+  /** Turns her head: `down` forwards, `aside` to her left, both in radians. */
+  look(d: Float32Array, o: number, down: number, aside: number) {
+    where(d, o, this.of.neck, this.neck, A);
+    if (down !== 0) { pitch(down); spin(d, o, this.head, A); }
+    if (aside !== 0) { const c = Math.cos(aside), s = Math.sin(aside); R[0] = c; R[1] = 0; R[2] = s; R[3] = 0; R[4] = 1; R[5] = 0; R[6] = -s; R[7] = 0; R[8] = c; spin(d, o, this.head, A); }
+  }
+  /** Where her left shoulder and her mouth are now, into `to`: for a left hand that means to go there. The elbow hangs. */
+  atShoulder(d: Float32Array, o: number) { where(d, o, this.of.armL, this.armL, this.to); this.hangs(); }
+  atMouth(d: Float32Array, o: number) { where(d, o, this.of.neck, this.neck, this.to); this.hangs(); }
+  private hangs() { this.elbow[0] = 0.45; this.elbow[1] = -1; this.elbow[2] = 0.1; }
 }
 /** Where a point of the bind pose is now. */
 function where(d: Float32Array, o: number, bone: number, p: Float64Array, out: Float64Array) { const b = o + bone * 12; for (let r = 0; r < 3; r++) out[r] = d[b + r * 4]! * p[0]! + d[b + r * 4 + 1]! * p[1]! + d[b + r * 4 + 2]! * p[2]! + d[b + r * 4 + 3]!; }

@@ -7,6 +7,7 @@ import { Ev } from '../../core/events.ts';
 import { lerp, saturate, smooth, TAU } from '../../core/math.ts';
 import type { View } from '../../engine/view.ts';
 import { Corpse, Fighter, Model, Transform } from '../../game/components.ts';
+import { isBig } from '../../game/foes.ts';
 import type { Game } from '../../game/game.ts';
 import { held, hook, net, NetIs } from '../../game/held.ts';
 import { ModelId, Side, SkillId } from '../../game/ids.ts';
@@ -114,7 +115,8 @@ export class WeirFx {
       case Ev.TelegraphEnd: if (e >= 0 && !g.world.has(e, Corpse)) { const by = g.world.ref(e); for (let k = 0; k < 2; k++) { const w = this.waves[k]!; if (w.by === by && g.time < w.v[8]! - 0.1) w.broken = 0; } for (let k = 0; k < PADDLES; k++) if (this.pOn[k] && g.time < this.pAt[k]! - SWING) this.pOn[k] = 0; } return false;
       case Ev.Death: {
         // A coat full of river, let go of.
-        const m = b.c[i]!;
+        const m = b.c[i]!, wet = waterAt(g, x, z);
+        if (e !== g.player && wet > 0.15) { const air = fx.lands(e), k = isBig(m) ? 1.6 : 1, lx = x + b.dx[i]! * 0.4, lz = z + b.dz[i]! * 0.4; p.ring(splash, 12 * k, lx, 0.15, lz, 0.35 * k, 1.5, 2.2, 1, air); fx.stamp(D.Ripple, lx, 0, lz, 1.7 * k, b.dx[i]!, b.dz[i]!, 1, FOAM, 0.7, 0.4, 1.3, air); }
         if (m === ModelId.Drowned || m === ModelId.Eelwife || m === ModelId.Lockman) { const k = m === ModelId.Lockman ? 1.7 : 1; p.burst(splash, 13 * k, x, 0.9 * k, z, 0.25, 1.6, 1.6, b.dx[i]! * 1.6, b.dz[i]! * 1.6); fx.stamp(waterAt(g, x, z) > 0.15 ? D.Ripple : D.Print, x, 0, z, 1.25 * k, b.dx[i]! || 0.6, b.dz[i]! || 0.8, 0.4, FOAM, 0.8, 0.65, waterAt(g, x, z) > 0.15 ? 1.4 : 5); }
         return false;
       }

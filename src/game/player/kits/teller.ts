@@ -302,6 +302,8 @@ function arrive(g: Game, e: number, t: number, ux: number, uz: number) {
     if (flags & Bee.Unseen) foundOut(g, t);
     sting(g, t);
     if (skill === SkillId.Tell && !(flags & Bee.Free)) {
+      // A small thing, but it lands: the third knock's three one after another, so that they are felt as one long blow.
+      hitStop(g, HITSTOP.least + (swing === 2 ? 0.008 : 0)); if (swing === 2) shake(g, 0.1, 0.1);
       gainFlame(g, TELL.flame[swing]!);
       if (swing === 2) warmHands(g, 1);
     }

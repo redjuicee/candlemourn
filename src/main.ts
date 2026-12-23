@@ -4,6 +4,7 @@ import { Matrix4, RenderTarget, Scene, UnsignedByteType } from 'three/webgpu';
 import { clamp } from './core/math.ts';
 import { arrived, expected, ForPlayer } from './engine/arrive.ts';
 import { Benchmark, benchPlan, cardName, refreshRate } from './engine/benchmark.ts';
+import { NUDGE, nudgeOf } from './engine/bodies.ts';
 import { CameraRig } from './engine/camera.ts';
 import { Characters } from './engine/characters.ts';
 import { CrowdLight } from './engine/crowdlight.ts';
@@ -255,7 +256,12 @@ async function boot() {
   const present = (dt: number) => {
     const alpha = clamp(clockwork[T_BANK]! / STEP, 0, 1), seconds = (clockwork[T_SECONDS] = clockwork[T_SECONDS]! + dt);
     time.value = seconds;
-    while (news.next()) if (g.events.type[news.i] === Ev.Shake) rig.shake(g.events.v[news.i]! * settings.shake, g.events.w[news.i]! || 0.25);
+    while (news.next()) {
+      const i = news.i, ev = g.events, type = ev.type[i]!;
+      if (type === Ev.Shake) rig.shake(ev.v[i]! * settings.shake, ev.w[i]! || 0.25);
+      else if (type === Ev.Hit && ev.b[i] === g.player && ev.a[i] !== g.player) rig.nudge(ev.dx[i]!, ev.dz[i]!, nudgeOf(ev.c[i]!) * settings.shake);
+      else if (type === Ev.Death && ev.b[i] === g.player && ev.a[i] !== g.player) rig.nudge(ev.dx[i]!, ev.dz[i]!, NUDGE.last * settings.shake);
+    }
     if (!shell.paused) moments.frame(g, dt, settings.reducedFlashes || settings.shake === 0);
     mood.before(g, rig, dt); mood.lift = moments.lift;
     rig.frame(view, g, alpha, dt, seconds);

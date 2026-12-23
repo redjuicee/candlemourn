@@ -26,8 +26,11 @@ export class CameraRig {
   /** A smaller room is looked at from a little nearer. */
   closer = 1;
 
-  snap(x: number, z: number) { this.x = x; this.z = z; this.lead = this.leadZ = 0; }
+  snap(x: number, z: number) { this.x = x; this.z = z; this.lead = this.leadZ = this.nudgeX = this.nudgeZ = 0; }
   shake(strength: number, seconds: number) { if (strength >= this.shakeAmp * (this.shakeLeft / this.shakeFull)) { this.shakeAmp = strength; this.shakeLeft = this.shakeFull = Math.max(0.05, seconds); } }
+  /** A blow that lands takes the picture with it: a hand's breadth the way it went, and back. `far` in metres; a smaller one during a larger is dropped. */
+  nudge(dx: number, dz: number, far: number) { if (far * far > this.nudgeX * this.nudgeX + this.nudgeZ * this.nudgeZ) { this.nudgeX = dx * far; this.nudgeZ = dz * far; } }
+  private nudgeX = 0; private nudgeZ = 0;
   zoom(delta: number) { this.wanted = clamp(this.wanted + delta, 14, 24); }
 
   frame(v: View, g: Game, alpha: number, dt: number, time: number) {
@@ -62,9 +65,12 @@ export class CameraRig {
       ox = Math.sin(time * 71) * k + Math.sin(time * 113) * k * 0.5; oy = Math.sin(time * 83 + 1) * k;
       this.shakeLeft = Math.max(0, this.shakeLeft - dt);
     }
+    // `ox` runs along the picture and `oy` up it; a nudge lies on the floor.
+    const nx = this.nudgeX, nz = this.nudgeZ, less = Math.exp(-13 * dt);
+    this.nudgeX = nx * nx + nz * nz < 1e-6 ? 0 : nx * less; this.nudgeZ = nx * nx + nz * nz < 1e-6 ? 0 : nz * less;
     const c = this.camera, flat = Math.cos(pitch) * distance * Math.SQRT1_2;
-    c.position.set(fx + flat + ox * Math.SQRT1_2, Math.sin(pitch) * distance + high + oy, fz + flat - ox * Math.SQRT1_2);
-    c.lookAt(fx + ox * Math.SQRT1_2, high + oy, fz - ox * Math.SQRT1_2);
+    c.position.set(fx + nx + flat + ox * Math.SQRT1_2, Math.sin(pitch) * distance + high + oy, fz + nz + flat - ox * Math.SQRT1_2);
+    c.lookAt(fx + nx + ox * Math.SQRT1_2, high + oy, fz + nz - ox * Math.SQRT1_2);
     c.updateMatrixWorld();
   }
   /** How much more of the floor is in the picture than usual. A lower camera also sees further. */

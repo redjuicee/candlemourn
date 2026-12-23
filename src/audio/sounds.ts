@@ -221,6 +221,8 @@ export const SOUNDS = S({
   ...SMALL_SOUNDS, ...WEIR_SOUNDS, ...FIELD_SOUNDS,
   ...MOMENT_SOUNDS, ...SCHOOL_SOUNDS, ...ORCHARD_SOUNDS, ...GATE_SOUNDS, ...WORK_SOUNDS, ...TOLL_SOUNDS, ...QUARRY_SOUNDS, ...FARTHING_SOUNDS,
   ...SNOW_SOUNDS,
+  /** One of the dead goes up like an old candle end: it catches, and it spits. */
+  burntUp: { len: 1.15, takes: 3, gap: 0.09, loud: -25, prio: 4, room: 0.25, make(b) { catchFire(b, 0, 0.8, 0.55); puff(b, 0.02, 0.5); b.crackle(0.08, 0.9, 14, 0.7); } },
 });
 export type SoundName = keyof typeof SOUNDS;
 export const SOUND_NAMES = Object.keys(SOUNDS) as SoundName[];

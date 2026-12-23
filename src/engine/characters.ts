@@ -15,6 +15,9 @@ import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
 import { redress } from './dresses.ts';
 import type { Presenter, View } from './view.ts';
+import { Clip } from '../game/ids.ts';
+import { Bodies } from './bodies.ts';
+import { Manners } from './manners.ts';
 import { DogParts } from './dogparts.ts';
 import { headOf, Petting } from './petting.ts';
 import { farthing, isHers } from '../game/systems/farthing.ts';
@@ -83,6 +86,16 @@ const OWN: readonly (readonly [number, number, number, number, number, number])[
   [0.10, 0.004, 0.004, 0.95, 0.22, 0.07], [0.004, 0.055, 0.038, 0.18, 0.85, 0.52], [0.022, 0.05, 0.008, 0.5, 0.82, 0.18], [0.10, 0.055, 0.004, 1.05, 0.7, 0.12], [0.02, 0.034, 0.075, 0.5, 0.68, 1.1], [0.05, 0.008, 0.045, 0.85, 0.3, 0.78],
 ];
 
+/** How dark a burnt body goes, on the scale of the veil: 1 is as dark as whoever stands in her way. */
+const BLACK = 1.45;
+/** Which way its death lies, from the front: where the head comes to rest, seen from the feet. NaN for one that folds where it stands. */
+function liesOf(rig: Rig): number {
+  const head = rig.socket.get('head') ?? rig.socket.get('neck'), c = rig.clips[Clip.death]!;
+  if (!head || !rig.own[Clip.death]) return NaN;
+  const b = (c.frames - 1) * rig.bones * 12 + head.bone * 12, d = c.data, x = d[b]! * head.x + d[b + 1]! * head.y + d[b + 2]! * head.z + d[b + 3]!, z = d[b + 8]! * head.x + d[b + 9]! * head.y + d[b + 10]! * head.z + d[b + 11]!;
+  return x * x + z * z < 0.12 ? NaN : Math.atan2(x, z);
+}
+
 /** Her company, and what comes out of the dark with it: nothing about them glows, and what shows when they are struck or come and go is cold. Told to the shader as a glow of -1. */
 const COLD: ReadonlySet<number> = new Set([ModelId.Guest, ModelId.Horse]);
 /** Farthing stands in a little of the light that is there for her: a wet brown dog on a dark floor is not much to look at. */
@@ -131,6 +144,11 @@ export class Characters implements Presenter {
   private readonly apart = uniform(1) as N;
   readonly crowdRim = uniform(new Color(0.10, 0.15, 0.25)) as N;
 
+  /** How the finished fall, and what weight the hero has. */
+  readonly bodies = new Bodies();
+  /** What she does with herself when nobody wants anything of her. */
+  readonly manners = new Manners(this.bodies);
+
   constructor(sky: Sky) { this.sky = sky; this.tex.minFilter = this.tex.magFilter = NearestFilter; this.tex.needsUpdate = true; }
 
   private wax!: MeshStandardNodeMaterial; private line!: NodeMaterial;
@@ -173,9 +191,9 @@ export class Characters implements Presenter {
       if (!rig && !hasStandIn(id) && !HEROES.has(id)) return;
       rig ??= placeholderRig(id);
       this.rigs[id] = rig;
-      dye(rig.geometry, id);
+      dye(rig.geometry, id); this.bodies.lies[id] = liesOf(rig);
       if (id === ModelId.FerryDog && rig.socket.has('bowl')) this.dog = new DogParts(rig, this.hers);
-      if (HEROES.has(id) && this.hers && rig.socket.has('foreL')) this.petting[id] = new Petting(rig);
+      if (HEROES.has(id) && rig.socket.has('foreL')) this.petting[id] = new Petting(rig);
       if (v.quality.lightModels) { const less = await fewer(rig.geometry); if (less) rig.geometry.setIndex(new BufferAttribute(less, 1)); } else thin[id] = await fewer(rig.geometry, FALLEN_SHARE);
     }));
     const { wax, line } = this;
@@ -292,6 +310,7 @@ export class Characters implements Presenter {
   frame(v: View, g: Game, alpha: number, dt: number) {
     const q = this.query, { counts, casters, lists, fallen, gone, rigs } = this;
     this.hush = v.lights.hush;
+    this.bodies.frame(g, dt); this.manners.frame(g, dt);
     counts.fill(0); casters.fill(0); this.rowOf.fill(-1);
     let total = 0, bodies = 0, down = 0, living = 0, near = 0;
     v.lights.carrier = -1;
@@ -383,6 +402,16 @@ export class Characters implements Presenter {
     if (hit > 0.01 && e !== p && p >= 0) {
       const ax = Transform.x[e]! - Transform.x[p]!, az = Transform.z[e]! - Transform.z[p]!, d = Math.sqrt(ax * ax + az * az), k = (d > 0.05 ? 0.26 / d : 0) * hit * hit / Math.max(1, Motion.mass[e]!);
       data[o + 1] = ax * k * s; data[o + 9] = az * k * s;
+      if (!g.world.has(e, Corpse)) data[o + 7] = data[o + 7]! + this.bodies.heels(e, hit);
+    }
+    // The hero has weight, and those who are finished go down by what finished them.
+    let dark = 0, holes = 0;
+    if (e === p) { data[o + 1] = this.bodies.leanX() * s; data[o + 9] = this.bodies.leanZ() * s; }
+    else if (g.world.has(e, Corpse) && this.bodies.pose(e, Corpse.t[e]!)) {
+      const how = this.bodies.out, a = rot + how[3]!, sn = Math.sin(a) * s, cs = Math.cos(a) * s;
+      data[o] = cs; data[o + 2] = sn; data[o + 8] = -sn; data[o + 10] = cs;
+      data[o + 7] = data[o + 7]! + how[0]!; data[o + 1] = data[o + 1]! + how[1]! * s; data[o + 9] = data[o + 9]! + how[2]! * s;
+      dark = how[4]! * BLACK; holes = how[5]!;
     }
     data[o + 12] = hit; data[o + 13] = Math.max(Model.dissolve[e]!, this.gone[e]!); data[o + 14] = Model.flame[e]! * this.hush; data[o + 15] = Model.seed[e]!;
     data[o + 16] = COLD.has(Model.id[e]!) || (Model.id[e] === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) ? -1 : Model.glow[e]!; data[o + 17] = e === p ? 1 : g.world.ref(e) === farthing.ref && !g.home.inside ? HIS_LIGHT : isAlong(g.world, e) ? THEIR_LIGHT : 0;
@@ -392,15 +421,17 @@ export class Characters implements Presenter {
       const dx = data[o + 3]! - Transform.x[p]!, dz = data[o + 11]! - Transform.z[p]!, nearer = (dx + dz) * Math.SQRT1_2, side = Math.abs(dx - dz) * Math.SQRT1_2, big = rig.height * s;
       veil = clamp01((big * 0.95 - nearer) * 2) * clamp01(nearer * 2.5) * clamp01((0.35 + big * 0.4 - side) * 2.5);
     }
-    data[o + 18] = veil;
+    data[o + 18] = Math.max(veil, dark);
     // The wax goes flat as it melts.
     if (data[o + 13]! > 0 && g.world.has(e, Corpse)) { const flat = 1 - 0.75 * data[o + 13]!; data[o + 5] = s * flat; }
+    if (holes > data[o + 13]!) data[o + 13] = holes;
     const back = (1 - alpha) * STEP, w = Anim.blend[e]!;
     const at = this.pose; at[0] = Anim.time[e]! - back * Anim.rate[e]!; at[1] = 1;
     this.sample(rig.clips[Anim.clip[e]!]!, Anim.loop[e]!, rig.bones, o + HEAD * 4);
     if (w < 1) { at[0] = Anim.prevTime[e]!; at[1] = 1 - w * w * (3 - 2 * w); this.sample(rig.clips[Anim.prevClip[e]!]!, 0, rig.bones, o + HEAD * 4); }
     if (Model.id[e] === ModelId.FerryDog) this.dog?.fold(g, e, data, o + HEAD * 4);
     else if (e === p && farthing.lean > 0) { const him = g.world.deref(farthing.ref), pet = this.petting[Model.id[e]!]; if (him >= 0 && pet) { headOf(him, e, s, this.his); pet.bend(data, o + HEAD * 4, farthing.lean, g.time, this.his[0]!, this.his[1]!, this.his[2]!); } }
+    else if (e === p) { const pet = this.petting[Model.id[e]!]; if (pet) this.manners.write(pet, data, o + HEAD * 4); }
   }
 
   /** For `sample`: the time in the clip, and how much of it (under 1 mixes it over what is there). Two fractions for each of the hundred, handed over in place. */
