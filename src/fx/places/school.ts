@@ -23,11 +23,12 @@ import { S } from '../solids.ts';
 import { makeNoise } from '../textures.ts';
 import { Fog } from './fog.ts';
 
-const CHALK: Rgb = [1.5, 1.5, 1.42], SLATE: Rgb = [0.055, 0.066, 0.082], BRASS: Rgb = [1.5, 1.0, 0.42], WATER: Rgb = [0.42, 0.52, 0.54], INK: Rgb = [0.016, 0.022, 0.055], SHEEN: Rgb = [0.10, 0.17, 0.46];
+const CHALK: Rgb = [1.05, 1.3, 1.55], SLATE: Rgb = [0.20, 0.23, 0.26], BRASS: Rgb = [1.5, 1.0, 0.42], WATER: Rgb = [0.42, 0.52, 0.54], INK: Rgb = [0.016, 0.022, 0.055], SHEEN: Rgb = [0.10, 0.17, 0.46];
 const chalkDust: Spec = { ...dust, color: CHALK, life: 1.05, size: 0.14, end: 0.62, cover: 0.32, drag: 2.8 };
 /** Crumbs of it, which fall. */
 const chalkBit: Spec = { kind: P.Drop, color: CHALK, life: 0.6, size: 0.022, end: 0.016, gravity: 9, drag: 1, vary: 0.5, soft: 0.05 };
-const breath: Spec = { kind: P.Smoke, color: [1.7, 1.8, 1.85], life: 1.5, size: 0.05, end: 0.32, gravity: -0.12, drag: 1.9, spin: 0.5, cover: 0.2, wobble: 0.1, soft: 0.2, vary: 0.25 };
+/** Cold, whatever lamp stands beside it. */
+const breath: Spec = { kind: P.Glow, color: [0.15, 0.175, 0.19], life: 1.4, size: 0.07, end: 0.36, gravity: -0.12, drag: 1.9, wobble: 0.1, soft: 0.2, vary: 0.25 };
 const drip: Spec = { ...drop, color: WATER, life: 0.72, size: 0.022, end: 0.02, gravity: 10, drag: 0, vary: 0 };
 const spray: Spec = { ...drop, color: WATER, life: 0.62, size: 0.036, end: 0.024, gravity: 9, vary: 0.55 };
 const inkDrop: Spec = { ...drop, color: INK, life: 0.6, size: 0.05, end: 0.035, gravity: 10, vary: 0.55 };
@@ -77,7 +78,7 @@ export class SchoolFx {
   /** Where it came down, for as long as it stays wet: black, uneven, and blue where the light gets at it. */
   blot(x: number, y: number, z: number, r: number, age: number, left: number, id: number) {
     const on = saturate(age * 7) * saturate(left * 1.4), d = this.fx.decals;
-    d.push(D.Dark, x, y, z, r * 1.12, 0, 1, 0, INK, 0, 0.5 * on, 0, id); d.push(D.Scorch, x, y, z, r * 1.22 * (0.82 + 0.18 * saturate(age * 5)), 0, 1, 0, SHEEN, 0.75 * on, 0.96 * on, 0.02, id);
+    d.push(D.Dark, x, y, z, r * 1.12, 0, 1, 0, INK, 0, 0.32 * on, 0, id); d.push(D.Scorch, x, y, z, r * 1.22 * (0.82 + 0.18 * saturate(age * 5)), 0, 1, 0, SHEEN, 0.75 * on, 0.96 * on, 0.02, id);
   }
 
   event(g: Game, i: number): boolean {
@@ -91,8 +92,8 @@ export class SchoolFx {
         return true;
       case Ev.Rope:
         // It goes out over the hall, and where it has been they are sitting.
-        for (let k = 0; k < 3; k++) fx.stamp(D.Shock, x, 0, z, 15 - k * 3.5, 0, 1, 0.1 + k * 0.05, CHALK, 0.42 - k * 0.1, 0.1, 1.15 + k * 0.12, 0.08 + k * 0.62);
-        p.ring(chalkDust, 18, x, 0.2, z, 0.5, 4.6, 0.3, 1.2, 0.1); p.ring(shine, 14, x, 2.2, z, 0.2, 1.8, 0.4); this.fog.clear(x, z, 16);
+        for (let k = 0; k < 3; k++) fx.stamp(D.Shock, x, 0, z, 15 - k * 3.5, 0, 1, 0.14 + k * 0.05, CHALK, 0.7 - k * 0.17, 0.16, 1.15 + k * 0.12, 0.08 + k * 0.62);
+        p.ring(chalkDust, 14, x, 0.15, z, 0.5, 5.6, 0.2, 0.8, 0.1); p.ring(shine, 14, x, 2.2, z, 0.2, 1.8, 0.4); this.fog.clear(x, z, 16);
         return true;
       case Ev.Stare:
         // It has always stood there. Only the chalk has not settled yet. And three of them, a hand's breadth behind her.
