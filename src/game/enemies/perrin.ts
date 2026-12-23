@@ -609,13 +609,18 @@ function startNaming(g: Game, e: number) {
   B.home = true;
   finishAsked = false;
 }
+/** To the front edge of the step, exactly, or he would sit down beside it. */
+function settleDown(e: number, dt: number) {
+  if (!B.there) { hold(e, dt); return; }
+  Motion.vx[e] = (lane.seatX - Transform.x[e]!) * 4; Motion.vz[e] = (lane.seatZ - Transform.z[e]!) * 4;
+}
 function naming(g: Game, e: number, dt: number) {
   const now = g.time;
   Model.glow[e] = Model.glow[e]! * Math.max(0, 1 - dt * 2);
   // Mind the step. It is under there: where he stops at last, the snow goes off it.
   if (B.there) lane.step = Math.min(1, lane.step + dt / 1.6);
   if (B.mode === M.Over) {
-    hold(e, dt);
+    settleDown(e, dt);
     const t1 = now - B.at, t0 = t1 - dt;
     Transform.rot[e] = turn(Transform.rot[e]!, B.house + Math.PI, 2.5 * dt);
     if (crossed(t0, t1, LAST.sign)) play(e, Clip.sit, 1, 0.35, true, true);
@@ -626,8 +631,8 @@ function naming(g: Game, e: number, dt: number) {
     if (t1 > LAST.snow) lane.snowing = Math.max(0, lane.snowing - dt / LAST.clears);
     return;
   }
-  if (!B.there) { if (arrived(e, now, ST.walk, dt)) { B.there = true; lane.seatX = Transform.x[e]!; lane.seatZ = Transform.z[e]!; lane.seatRot = B.house + Math.PI; play(e, Clip.snuffout, 1, 0.3, false, true); } }
-  else { hold(e, dt); Transform.rot[e] = turn(Transform.rot[e]!, B.house + Math.PI, 2.5 * dt); }
+  if (!B.there) { if (arrived(e, now, ST.walk, dt)) { B.there = true; const near = (B.toX - Transform.x[e]!) ** 2 + (B.toZ - Transform.z[e]!) ** 2 < 1; lane.seatX = near ? B.toX : Transform.x[e]!; lane.seatZ = near ? B.toZ : Transform.z[e]!; lane.seatRot = B.house + Math.PI; play(e, Clip.snuffout, 1, 0.3, false, true); } }
+  else { settleDown(e, dt); Transform.rot[e] = turn(Transform.rot[e]!, B.house + Math.PI, 2.5 * dt); }
   if (!B.saidEnd && now > B.endAt) { B.saidEnd = true; lane.letter = 2; say(g, Moment.End, true); }
   if (!finishAsked) return;
   finishAsked = false;
