@@ -57,3 +57,19 @@ export const TOLL = {
   /** Below this share somebody says so. */
   low: 0.35,
 } as const;
+
+/** The Quarry (jobs/quarry.ts). */
+export const QUARRY = {
+  /** One after another, by round: health and damage beyond JOBS.hp and JOBS.power; seconds before the first, and between two of them. */
+  hp: [1.15, 1.4, 1.65], power: [0.42, 0.54, 0.68], first: 1.2, pause: 5, forms: 0.8,
+  /** What one swallow less costs is given back between two of them. */
+  swallows: 1,
+  stone: {
+    /** Blows until one goes: hers count for one, theirs for so many. How near a blow has to land. */
+    holds: 3, theirs: 2, near: 1.3,
+    /** It goes over away from the blow: how far, how wide, how long that takes, what it does to her (before the round), and to the dead: a share of their health, and seconds on their knees. */
+    leans: 1.7, wide: 2.3, delay: 0.5, hers: 18, push: 7, share: 0.1, stun: 1.7,
+    /** From the rim: the first after so many seconds of a fight, then one in so many, by round; how long it is seen coming. */
+    first: 7, every: [13, 10, 7.5], falls: 1.3, drop: 0.32,
+  },
+} as const;

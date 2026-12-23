@@ -7,7 +7,7 @@
  */
 import { AreaId, type Place } from '../game/ids.ts';
 import { JobId, JOB_AREA } from '../game/data/jobs.ts';
-import { type Frame, type Masonry, type WallStyle, type FloorStyle, ABBEY } from './build.ts';
+import { wx, wz, type Frame, type Masonry, type WallStyle, type FloorStyle, ABBEY } from './build.ts';
 import { MASONRY as FIELD } from './field.ts';
 import { MASONRY as WEIR } from './weir.ts';
 import { FIELD_ALL, ALL_PIECES, PIECES, type Piece } from './kit.ts';
@@ -94,13 +94,28 @@ export class JobGround extends Generator {
     for (let i = 0; i < 26; i++) { const a = rng.range(0, 6.28), d = rng.range(8.5, 11.4), x = Math.sin(a) * d, z = Math.cos(a) * d; if (Math.abs(x) > 2.6 && Math.abs(z) > 2.6 && b.open(f, x - 0.3, z - 0.3, x + 0.3, z + 0.3)) b.add(f, rng.chance(0.3) ? 'poppies' : 'grass_tuft', x, z, rng.range(0, 6), { scale: rng.range(0.8, 1.2) }); }
     this.moon(f, 7, 0.8);
   }
-  /** The Quarry. marks: 0 to 7 the stones that can be cracked, 8 where each of the three comes in. */
+  /** The Quarry. marks: 0 to 7 the blocks of stone, 8 where each of the three comes in. gates: the same blocks, in the same order; each is made of `corner_low`, which the engine lifts and sinks by level.stones. */
   private quarry(f: Frame) {
-    const R = 12, room = this.round(f, R, 'worn', 'rough'), { b } = this;
-    b.paint(f, room, -2, R - 2, 2, R + 4, 'worn');
+    const R = 12, room = this.round(f, R, 'worn', 'rough'), { b, rng } = this;
+    b.paint(f, room, -2, R - 2, 2, R + 6, 'worn');
     this.start = this.point(f, 0, R - 2.4, Math.PI, this.place);
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.39, d = i % 2 ? 8 : 5.6; this.mark(f, Math.round(Math.sin(a) * d), Math.round(Math.cos(a) * d)); }
-    this.mark(f, 0, -R + 3);
+    const turn = rng.range(0, 0.5);
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2 + turn, d = i % 2 ? 8 : 5.4, x = Math.round(Math.sin(a) * d), z = Math.round(Math.cos(a) * d);
+      // Never on the spot where one of the three gets up, nor where she comes in.
+      const X = Math.abs(x) < 3 && Math.abs(z) > 6 ? (x < 0 ? -4 : 4) : x;
+      this.mark(f, X, z);
+      this.gates.push({ x: wx(f, X, z), z: wz(f, X, z), rot: 0, lamps: -1, cells: [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].map(([u, v]) => [wx(f, X + u!, z + v!), wz(f, X + u!, z + v!)]) });
+      for (const [u, v] of [[-0.48, -0.48], [0.48, -0.48], [-0.48, 0.48], [0.48, 0.48]] as const) b.add(f, 'corner_low', X + u, z + v, rng.int(0, 4) * HALF, { scale: rng.range(1.08, 1.16), y: -rng.range(0, 0.08), solid: false });
+      b.add(f, 'corner_low', X + rng.range(-0.3, 0.3), z + rng.range(-0.3, 0.3), rng.range(0, 1.5), { y: rng.range(0.7, 0.95), scale: rng.range(0.9, 1.1), solid: false });
+      b.claim(f, X - 1.2, z - 1.2, X + 1.2, z + 1.2);
+    }
+    this.mark(f, 0, -R + 3.4); b.claim(f, -2, -R + 1, 2, -R + 6, true);
+    for (const [x, z] of [[-7, -R + 2], [7, -R + 2]] as const) this.torch(f, x, z, 0, 1);
+    this.torch(f, -R, -1, 90, 1); this.torch(f, -R, 3.2, 90, 0.7);
+    for (const [q, x, z, r] of [['crate', 10.6, 3.2, 0.3], ['crate', 10.4, 4.4, 0.8], ['barrel', 10.9, -3.2, 0], ['bench', -10.3, 1, HALF]] as const) this.stand(f, q, x, z, r, 0.6);
+    for (let i = 0; i < 22; i++) { const a = rng.range(0, 6.28), d = rng.range(9.4, 11.2), x = Math.sin(a) * d, z = Math.cos(a) * d; if (Math.abs(x) > 2.4 && b.open(f, x - 0.6, z - 0.5, x + 0.6, z + 0.5)) b.add(f, rng.chance(0.5) ? 'rubble_a' : 'rubble_b', x, z, rng.range(0, 6), { scale: rng.range(0.6, 1), solid: false }); }
+    for (const [x, z] of [[3.4, 11.2], [-3.4, 11.2], [11.2, 0], [9.2, -7.2]] as const) this.candles(f, x, z, true, 0.7, 4.5);
     this.moon(f, 6, 0.9);
   }
   /** The Top Orchard. marks: 0 the cart, 1 to 12 the trees. arenaLamps: the lantern in each of them, in the same order. */

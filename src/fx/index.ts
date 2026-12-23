@@ -20,6 +20,7 @@ import { House } from './house.ts';
 import { Nights } from './nights/index.ts';
 import { FieldFx, WARN_FIELD } from './places/field.ts';
 import { SchoolFx } from './places/school.ts';
+import { forJob, type JobFx } from './places/jobs.ts';
 import { WeirFx } from './places/weir.ts';
 import { herDog } from './nights/kind.ts';
 import { bidder } from './kits/bidder.ts';
@@ -88,6 +89,7 @@ export class Fx implements Presenter {
   /** Only in its own place: the water, the net and the river of the Weir. */ weir: WeirFx | null = null;
   /** And only in the Long Field: straw, dust, scythes and birds. */ field: FieldFx | null = null;
   /** And only at the Ferry School: fog, chalk, breath and bells. */ school: SchoolFx | null = null;
+  /** What a small job has of its own (places/jobs.ts). */ job: JobFx | null = null;
   /** And who keeps the lamp there. */ allbright: AllbrightFx | null = null;
   private warn: Rgb = WARN;
   private reader!: EventReader;
@@ -149,6 +151,7 @@ export class Fx implements Presenter {
     if (g.run.area === AreaId.Field) { this.field = new FieldFx(this); this.warn = WARN_FIELD; }
     if (g.run.area === AreaId.School) { this.school = new SchoolFx(this, v); this.warn = WARN_FIELD; }
     this.allbright = forAllbright(this, g.run.area);
+    this.job = forJob(this, g.run.job);
     this.attach(g);
   }
 
@@ -503,7 +506,7 @@ export class Fx implements Presenter {
     const r = this.reader, b = g.events, p = this.parts;
     while (r.next()) {
       const i = r.i, x = b.x[i]!, z = b.z[i]!;
-      if (this.house.event(g, i, this.px, this.py, this.pz) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
+      if (this.house.event(g, i, this.px, this.py, this.pz) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i)) || (this.job !== null && g.events.type[i] === Ev.Job && this.job.event(g, i))) continue;
       switch (b.type[i]) {
         case Ev.Hit: this.onHit(g, i); break;
         case Ev.Death: this.onDeath(g, i); break;
@@ -950,7 +953,7 @@ export class Fx implements Presenter {
     this.showWicks(v, g);
     this.house.frame(v, g, this.dt);
     this.nights.frame(g, alpha, warm);
-    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g, warm);
+    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g, warm); this.job?.frame(v, g, warm);
     this.air(v);
     parts.end(warm); decals.end(warm); this.over.end(warm); arcs.end(warm); solids.end(warm); numbers.end(warm);
     lights.sync(v.lights);

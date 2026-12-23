@@ -38,7 +38,12 @@ export const JOB_WORDS: readonly JobWords[] = [
   {
     name: 'The Quarry', task: 'Three to carry out', what: 'Three big ones went in for stone and were never carried out. They are remembered very well. One at a time, and mind what falls.', asks: 'The abbey took the stone and left the hole. And the men.',
     begin: 'Three to carry out', rule: 'One after another. The stones crack if they are hit hard enough.',
-    goals: ['Carry them out: # of %'], says: [], danger: '',
+    goals: ['Carried out: # of %'], says: [], danger: '',
+    bigs: [
+      { name: 'Jethro Stroud', line: 'who carried the altar step up by himself, and would not be thanked' },
+      { name: 'Annis Hale', line: 'who split the great stone with one wedge, and told everybody twice' },
+      { name: 'Enoch Pell', line: 'who was late up every evening, going back for the other hammer' },
+    ],
     after: ['They are still down there. So was somebody, nearly.', 'All three are out. It took what it took.', 'All three are out, and nobody dropped anybody.', 'All three are out. You are hardly dusty.'], best: 'Never under # in the hundred',
   },
   {

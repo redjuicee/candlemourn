@@ -91,6 +91,8 @@ export interface LevelState {
   /** Which light the Long Field has, for the mood: 0 the evening as it always is, 1 redder and lower (Harvey's second part and all after it), 2 the sun has set. */
   evening: number;
   lamp: LampLight;
+  /** The blocks of the Quarry, by dungeon.gates: how far over its place each is drawn (jobs/quarry.ts). Only there. */
+  stones?: Float32Array;
   /** The small job she is on, or null (systems/jobs.ts). */
   job: JobState | null;
   place: Place; lampsLit: number;
