@@ -24,6 +24,8 @@ import { Music, type MusicState } from './music.ts';
 import { bidder } from './kits/bidder.ts';
 import { field } from './kits/field.ts';
 import type { KitSounds } from './kits/kit.ts';
+import { dogHeard, hisPaw } from './kits/farthing.ts';
+import { isHers } from '../game/systems/farthing.ts';
 import { NightSounds, tonightsAir, type Tonight } from './kits/nights.ts';
 import { before, warn, type PlaceSounds } from './kits/place.ts';
 import { eater } from './kits/eater.ts';
@@ -68,7 +70,7 @@ const KITS: readonly (KitSounds | null)[] = [mourner, ringer, sexton, teller, bi
 const PLACES: readonly (PlaceSounds | null)[] = [null, weir, field, school];
 const SMALL_ID = SMALL.map((n) => id(n));
 /** What a night needs baked. */
-const nightOf = (g: Game): Night => { const who = modelsFor(g.run.area); return { area: g.run.area, abbeys: who.includes(ModelId.TallowedA) || who.includes(ModelId.Osmer), cls: g.ps.cls, job: g.run.job }; };
+const nightOf = (g: Game): Night => { const who = modelsFor(g.run.area); return { area: g.run.area, abbeys: who.includes(ModelId.TallowedA) || who.includes(ModelId.Osmer), cls: g.ps.cls, job: g.run.job, dog: isHers(g.home.candles) }; };
 
 /** The place's own sound for a body, or the usual one. */
 const own = (theirs: Int16Array | undefined, model: number, usual: readonly number[]) => { const k = theirs ? theirs[model] ?? -1 : -1; return k >= 0 ? k : usual[model] ?? usual[0]!; };
@@ -297,7 +299,7 @@ export class Sound implements Presenter {
 
   private event(g: Game, s: SoundStage, type: number, i: number) {
     const ev = g.events, m = s.mixer, a = ev.a[i]!, b = ev.b[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, v = ev.v[i]!, mine = a === g.player;
-    if (jobHeard(m, g, i) || this.nights.event(m, g, i) || this.here?.event(m, g, i)) return;
+    if (jobHeard(m, g, i) || dogHeard(m, g, i) || this.nights.event(m, g, i) || this.here?.event(m, g, i)) return;
     const here = this.here;
     switch (type) {
       case Ev.Hit: {
@@ -322,6 +324,7 @@ export class Sound implements Presenter {
       case Ev.Telegraph: if (!here?.warned(m, a, a >= 0 ? Model.id[a]! : -1, b, c, x, z, ev.w[i]!, v)) this.warned(m, b, c, x, z, ev.w[i]!); break;
       case Ev.Step: {
         const k = a >= 0 ? Model.id[a]! : 0;
+        if (k === ModelId.FerryDog && a >= 0 && !g.world.has(a, Fighter)) { m.playAt(hisPaw, x, z); break; }
         if (this.place !== 'house' && here?.step(m, g, a, k, mine, c, x, z)) break;
         if (mine) m.play(this.place === 'house' ? N.footWood : this.place === 'pouring' || this.place === 'keeping' ? N.footWax : N.footStone, 1, 1, c ? 0.05 : -0.05);
         else if (k === ModelId.Tollman) m.playAt(N.footHeavy, x, z); else if (isBoss(k)) m.playAt(N.footHeavy, x, z, 0.7, 0.85); else m.playAt(k === ModelId.Wickhound ? N.claws : N.footSoft, x, z, 0.8);

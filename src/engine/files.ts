@@ -14,8 +14,8 @@ const body = (id: number) => `char/${MODEL_FILES[id]!}.glb`;
 /** What `cls` brings (ClassId): her body, and whatever only she has beside her. */
 export const filesWith = (cls: number): string[] => modelsWith(cls).map(body);
 /** All a night in `area` needs before the door opens, but for whoever goes in. */
-export const filesFor = (area: number): string[] => [
-  ...kitFiles(area).map((f) => `${f}.glb`), ...modelsOfPlace(area).map(body),
+export const filesFor = (area: number, dog = false): string[] => [
+  ...kitFiles(area).map((f) => `${f}.glb`), ...modelsOfPlace(area, dog).map(body),
   ...TEX.map((t) => `tex/${t}.ktx2`), ...(ownTextures(area) ? TEX.map((t) => `tex/${ownTextures(area)!}${t}.ktx2`) : []),
 ];
 /** What comes a moment after that: the finest level of the stone (surfaces.ts). */
@@ -23,8 +23,8 @@ export const filesAfter = (area: number): string[] => ['', ...(ownTextures(area)
 
 /** For each place what it needs and tonight does not have, as lines for the page's head: made while loading, put there when it is known where she goes next. */
 let later: HTMLLinkElement[][] = [];
-export function prepareAhead(tonight: number) {
-  const here = new Set([...filesFor(tonight), ...filesAfter(tonight)]);
+export function prepareAhead(tonight: number, dog = false) {
+  const here = new Set([...filesFor(tonight, dog), ...filesAfter(tonight)]);
   later = AREA_KEYS.map((_, area) => [...filesFor(area), ...filesAfter(area)].filter((f) => !here.has(f)).map((f) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'fetch'; l.crossOrigin = ''; l.href = `./assets/${f}`; return l; }));
 }
 /** Lets the browser fetch another place's files when it has nothing better to do, for the night after this one. It keeps them itself: none of it stays in the page. */

@@ -170,7 +170,7 @@ const PLAYED = !/[?&](bench|still)\b/.test(location.search);
 /** These only explain something: they are learned by being read. */
 const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'lowFlame', 'hounds', 'arenaLamps', 'name', 'door', 'doorUse', 'house', 'pennies', 'fullBag', 'strengthen', 'cupboard', 'bundle', 'bundleOnce', 'loose', 'coats', 'trade', 'board', 'remembered', 'register', 'secondNight', 'net', 'arms', 'slates', 'rung', 'ink', 'errand']);
 /** Seconds after the last time something called for it that a hint is still about now. Anything later would be wrong. */
-const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 5, flame: 8, keepsake: 8, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25, loose: 30, secondNight: 20, coats: 1, trade: 40, board: 1, remembered: 10, register: 40, net: 3, arms: 3, slates: 9, rung: 4, ink: 5, errand: 4, rope: 0.6 };
+const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 5, flame: 8, keepsake: 8, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25, loose: 30, secondNight: 20, coats: 1, trade: 40, board: 1, remembered: 10, register: 40, net: 3, arms: 3, slates: 9, rung: 4, ink: 5, errand: 4, rope: 0.6, farthing: 0.6 };
 /** Seconds in which one of those is read, and how often anything is said in all. */
 const READ_IN = 2.6, OFTEN = 4;
 /** All that is worth saying while Osmer is up. */

@@ -11,6 +11,7 @@ import { bigOne, isBig, lampShare, lampsMend, onScale, packSize, throwingOne, un
 import type { Game, System } from '../game.ts';
 import { AreaId, Clip, MODEL_FILES, ModelId, Rarity, Side, SkillId, roleOf, type Place } from '../ids.ts';
 import { fighters } from '../spatial.ts';
+import { isHers } from './farthing.ts';
 import { drain } from '../water.ts';
 import { walksAfter } from './caller.ts';
 import { crown, lastOf, leadersFor, packOf, type Leader } from './elites.ts';
@@ -52,6 +53,8 @@ export const LEVEL = {
 /** Bodies that may be waiting to get up once more. */
 const AGAIN = 160;
 const KIND: readonly (FinishedKind | null)[] = MODEL_FILES.map((_, id) => { switch (id) { case ModelId.TallowedA: case ModelId.TallowedB: return 'tallowed'; case ModelId.Wickhound: return 'hound'; case ModelId.Chandler: return 'chandler'; case ModelId.Tollman: return 'tollman'; case ModelId.Drowned: return 'drowned'; case ModelId.Eelwife: return 'eelwife'; case ModelId.Lockman: return 'lockman'; case ModelId.Gleaner: return 'gleaner'; case ModelId.Crowman: return 'crowman'; case ModelId.Mower: return 'mower'; case ModelId.Monitor: return 'monitor'; case ModelId.Slate: return 'slate'; case ModelId.FerryDog: return 'ferry_dog'; default: return null; } });
+/** Whose name is read out. Once Farthing has gone home with her, whoever fetches things at the School is some other dog, and nobody knows its name. */
+const kindOf = (g: Game, model: number): FinishedKind | null => (model === ModelId.FerryDog && isHers(g.home.candles) ? null : KIND[model] ?? null);
 
 export function createLevelSystem(hooks: LevelHooks): System {
   let events: EventReader, packs: PackSpec[] = [], decks: Record<FinishedKind, number[]>;
@@ -138,6 +141,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       level.kills++; unnamed++;
       // Somebody who is remembered twice over has a name of their own, and it is always said, once both halves are gone.
       if (known >= 0) { if (lastOf(g, a[i]!) && !level.finished.includes(known)) { level.finished.push(known); namedAt = g.time; unnamed = 0; } continue; }
+      if (kindOf(g, c[i]!) === null) continue;
       // The first one always, so that the player learns what the lines are; a big one always, because he is somebody.
       if (level.finished.length > 0 && !isBig(c[i]!) && (g.time - namedAt < LEVEL.namePause || unnamed < nextName)) continue;
       const pile = decks[kind], at = deck[kind];
@@ -234,7 +238,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   }
   /** Gives one of a pack its trait and its name. The names come from the far end of the night's pile, so nobody is read out twice. */
   function lead(g: Game, e: number, i: number) {
-    const l = leaders[i]!, kind = KIND[Model.id[e]!], pile = kind ? decks[kind] : null, name = pile && pile.length > deck[kind!] ? pile.pop()! : -1;
+    const l = leaders[i]!, kind = kindOf(g, Model.id[e]!), pile = kind ? decks[kind] : null, name = pile && pile.length > deck[kind!] ? pile.pop()! : -1;
     crown(g, e, l.trait, l.trait2, name, l.bit);
     if (l.calls) walksAfter(g, e, l.bit);
   }

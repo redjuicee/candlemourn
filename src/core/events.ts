@@ -131,6 +131,8 @@ export const Ev = {
   WayDone: 64,
   /** Something about the Late House is made better (game/mending.ts). c: its place in MEND_IDS, b: 0 paid for just now, 1 it stands there and she sees it for the first time */
   Mended: 66,
+  /** Farthing, once he is hers (systems/farthing.ts). a: he, or -1, b and v by what it is, c: DogNews in game/data/farthing.ts, x/y/z: where */
+  Farthing: 67,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

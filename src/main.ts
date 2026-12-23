@@ -36,7 +36,7 @@ import { STEP } from './game/game.ts';
 import { Simulation } from './game/run.ts';
 import { AREA_KEYS, AreaId, CLASS_KEYS } from './game/ids.ts';
 import { WHO } from './game/text.ts';
-import { newSave, readSave, withClass } from './game/save.ts';
+import { newSave, readSave, withClass, type Save } from './game/save.ts';
 import { newGame } from './game/state.ts';
 import { nextArea } from './game/areas.ts';
 import { leafOn } from './game/almanack.ts';
@@ -48,6 +48,7 @@ import { crown } from './game/systems/elites.ts';
 import { HEAVY } from './game/data/nights.ts';
 import { deadAt, fightIn, heavyFight, oddNight } from './game/systems/heavy.ts';
 import { draught } from './game/draught.ts';
+import { farthing, isHers } from './game/systems/farthing.ts';
 import { things } from './game/systems/happenings.ts';
 import { give, offer } from './game/systems/kindness.ts';
 import { dropLoot } from './game/systems/loot.ts';
@@ -64,6 +65,9 @@ const canvas = document.getElementById('view') as HTMLCanvasElement;
 const title = openTitle();
 /** Shows progress and lets the browser paint it. */
 const progress = (share: number, text: string) => { title.progress(share, text); return new Promise<void>((r) => setTimeout(r, 0)); };
+
+/** For pictures: &dog=0 to 6 brings Farthing, who has learned so many things; with all six he wears the second scarf. */
+function withDog(s: Save, dog: string | null): Save { if (dog !== null) { const n = clamp(Math.floor(Number(dog) || 0), 0, 6); s.candles = s.candles.map(() => 1); Object.assign(s.register.counts, { 'dog.learned': n, 'dog.met': 1, 'dog.nights': n * 2, 'dog.fetched': n * 14, 'dog.petted': n * 3, ...(n > 5 ? { 'dog.scarf': 2, 'dog.scarves': 12 } : {}) }); } return s; }
 
 async function boot() {
   // First, because a row of speed tests writes into `url` whose turn it is.
@@ -87,6 +91,7 @@ async function boot() {
   const withJob = <T extends object | null>(s: T): T => (s && job ? { ...s, job } : s), late = quick ? Number(url.get('night')) || 1 : 1;
   const asIf = quick && url.has('house') ? asMended(url.get('house')!) : null, early = quick ? readSave(JSON.stringify({ v: 2, cls: asClass, night: late, nightsDone: late - 1, ...(asIf ? { register: asIf.register } : {}) })) : null;
   if (early && asIf?.candles) early.candles = asIf.candles;
+  if (early) withDog(early, url.get('dog'));
   const begun = withJob(quick ? early : kept ?? (asClass > 0 || job ? newSave(asClass) : null));
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
   const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), job ? job.seed || Number(url.get('seed') ?? 0) || Math.floor(Math.random() * 1e6) + 1 : seed, area, job?.id, roomOf(begun ?? newSave(0)));
@@ -149,7 +154,7 @@ async function boot() {
   shell.lootItem = (i) => g.ps.floorItems[i];
   g.commands.restart = g.commands.nextNight = g.commands.toJob = () => location.reload();
   const keeper = keeps ? new Keeper(g) : null;
-  prepareAhead(area);
+  prepareAhead(area, isHers(g.home.candles));
   /** Where the next night may be: what hangs on her nail, or the next stair once this candle is out. Its files come while she reads. */
   let ahead = area;
   let leafed = -1;
@@ -325,7 +330,7 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ place: AREA_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments,
+    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing,
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);

@@ -59,6 +59,8 @@ export const Mind = {
   t0: f(), t1: f(), heading: f(), turnAt: f(), count: new Uint8Array(MAX_ENTITIES),
   /** Until when it sits because of the bell rope; 0 is not at all. */
   sitTill: f(),
+  /** Somebody barks at it (systems/farthing.ts): until when it looks at him, unless something hits it, and where he stands. */
+  heeds: f(), heedX: f(), heedZ: f(),
   /** Whom one of the wounded is running for (handle), and 1 when it has been already: nobody goes twice. */
   friend: new Int32Array(MAX_ENTITIES), ran: new Uint8Array(MAX_ENTITIES),
   /** 1: never loses sight of her, wherever she goes (systems/caller.ts). */
@@ -82,7 +84,7 @@ export function clearMind(e: number) {
   const m = Mind;
   m.vx[e] = m.vz[e] = m.flinch[e] = m.wakeAt[e] = m.hurt[e] = m.t0[e] = m.t1[e] = m.heading[e] = m.turnAt[e] = m.gait[e] = m.yieldUntil[e] = m.hitAt[e] = m.endAt[e] = m.angle[e] = m.homeRot[e] = 0; m.touched[e] = -100;
   m.sees[e] = m.direct[e] = m.standing[e] = m.skill[e] = m.landed[e] = m.count[e] = m.wayCount[e] = m.wayAt[e] = m.pose[e] = 0;
-  m.ally[e] = m.allyUntil[e] = m.hitBy[e] = m.ember[e] = m.again[e] = m.sitTill[e] = m.ink[e] = m.friend[e] = m.ran[e] = m.follows[e] = 0; m.quick[e] = m.rest[e] = 1;
+  m.ally[e] = m.allyUntil[e] = m.hitBy[e] = m.ember[e] = m.again[e] = m.sitTill[e] = m.heeds[e] = m.ink[e] = m.friend[e] = m.ran[e] = m.follows[e] = 0; m.quick[e] = m.rest[e] = 1;
   m.sensed[e] = -100; m.hurt[e] = -50; m.walk[e] = -1; m.ring[e] = -1; m.side[e] = 1; m.pathSlot[e] = -1;
 }
 

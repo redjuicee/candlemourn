@@ -270,7 +270,9 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   /** Stop talking. */
   leave(): void;
   /** The bell rope she stands by, in a hall of the Ferry School. */
-  pullRope(): void }
+  pullRope(): void;
+  /** Farthing: DogAsk in data/farthing.ts. Pets him, asks him to stay or to come, puts a scarf on him. */
+  dog(what: number): void }
 
 export interface Game {
   world: World; events: EventBus; rng: Rng;

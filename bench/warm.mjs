@@ -32,7 +32,7 @@ if (opt('part') && opt('part') !== part) continue;
 const page = await browser.newPage({ viewport: { width: 128, height: 72 } }), errors = [];
 page.on('pageerror', (e) => errors.push(String(e.stack ?? e))); page.on('console', (m) => { if (process.env.SAY && m.text().startsWith('scene')) console.log(((Date.now() - t0) / 1000).toFixed(0), m.text()); if (m.type() === 'error') errors.push(m.text().slice(0, 400)); });
 await page.addInitScript(SPY);
-await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3' : part === 'first' ? '' : part === 'area' ? `&area=${opt('area')}` : part === 'job' ? `&job=${opt('job')}` : `&class=${part}`}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
+await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3&dog=6' : part === 'first' ? '' : part === 'area' ? `&area=${opt('area')}` : part === 'job' ? `&job=${opt('job')}` : `&class=${part}`}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
 await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, { timeout: 240000, polling: 200 });
 await page.waitForTimeout(1500);
 const played = await page.evaluate(async ([every, part]) => {
@@ -122,8 +122,11 @@ const played = await page.evaluate(async ([every, part]) => {
   }
   if (part === 'later') {
     await run('the mat', 2, false); const inside = g.home.inside; await visit(false);
+    // Farthing goes along on this night: petted, in every scarf, with a penny in his mouth, wet, and knocked down.
+    const F = cm.farthing, him = () => g.world.deref(F.ref), pet = async () => { const e = him(), p = near(); T.x[e] = T.px[e] = p.x + 0.3; T.z[e] = T.pz[e] = p.z + 1.1; g.commands.dog(1); await run('Farthing, petted', 4, false); };
+    for (const what of [7, 3, 4, 5]) { g.commands.dog(what); await run('Farthing, a scarf', 0.4, false); } await pet();
     const p = near(); for (let id = 1; id <= 5; id++) { const e = cm.spawnEnemy(g, id, p.x + 1.5 + id * 0.5, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); }
-    g.ps.godMode = true; await run('every enemy', 4, false); await run('every skill', 9, true);
+    g.ps.godMode = true; await run('every enemy', 4, false); await run('every skill', 9, true); F.wet = 1; await run('Farthing, wet', 6, false); await pet(); g.events.emit(4, him(), 0, 30, T.x[him()], 0, T.z[him()], 2); await run('Farthing, down', 3, false);
     const l = g.dungeon.lamps[0]; go(l, 1.1); await run('lamp', 4, false); await run('its room', 4, true);
     await visit(true);
     return { loading, seen, draws: Math.round(n / every), facts: { inside, visited, night: g.home.night, lamps: g.level.lampsLit, steps: g.tick } };

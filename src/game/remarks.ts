@@ -6,6 +6,7 @@
  * lines have been told; for something that happens again and again (`again`), up to which time of it. Those belong to all four together:
  * when one of them has remarked on it, the others let it be.
  */
+import { DOG } from './data/farthing.ts';
 import { allThree } from './areas.ts';
 import { BY_CLASS, C } from './data/deeds.ts';
 import { SET_IDS } from './data/finds.ts';
@@ -62,6 +63,7 @@ export const TOPICS: readonly Topic[] = [
   { id: 'weir', news: true, mark: (g) => met(g, 1, 'drowned', 'eelwife', 'lockman') },
   // What has been made better, on the evenings after: two lines for each step that stands, from whoever has that corner.
   ...MEND_IDS.map((m, i): Topic => ({ id: `mended.${m}`, news: true, steps: true, mark: (g) => 2 * stands(g, i) })),
+  { id: 'dog', mark: (g) => (counted(g, DOG.met) > 0 ? 1 : 0) }, { id: 'scarf', mark: (g) => (counted(g, DOG.scarves) > 0 ? 1 : 0) },
   { id: 'beaten', again: true, mark: (g) => (wasOut(g) ? counted(g, 'deaths') : 0) },
   { id: 'thursday', mark: (g) => (counted(g, 'letters') >= LETTERS.length ? 1 : 0) },
   { id: 'letters', mark: (g) => (counted(g, 'letters') >= STORY ? 1 : 0) },
