@@ -33,7 +33,7 @@ export class Scales {
     const n = home.heavy, open = openWeights(home.register.counts, home.candles);
     for (let i = 0; i < this.marks.length; i++) this.marks[i]!.className = i < n ? 'on' : i < open ? '' : 'later';
     this.less.disabled = n === 0; this.more.disabled = n >= open; this.el.classList.toggle('some', n > 0);
-    this.name.set(HEAVY_UI.names[this.over || n]!); this.none.hidden = n > 0 || this.asked || this.over > 0; this.does.set(DOES[this.over || n]!); this.plain.set(n && !this.asked ? weighsPlain(n) : ''); this.pays.set(n ? weighsPay(n) : '');
+    this.name.set(HEAVY_UI.names[this.over || n]!); this.none.hidden = n > 0 || this.asked || this.over > 0; this.does.set(DOES[this.over || (this.asked ? Math.min(HEAVY.most, n + 1) : n)]!); this.plain.set(n && !this.asked ? weighsPlain(n) : ''); this.pays.set(n ? weighsPay(n) : '');
     this.invite.hidden = !this.asked; if (this.asked) this.yes.textContent = HEAVY_UI.putOn[Math.min(HEAVY.most, n + 1)]!;
     this.shut.set(n > 0 && n === open && open < HEAVY.most ? HEAVY_UI.shut[open]! : '');
   }

@@ -97,7 +97,7 @@ export function createEnemySystem(hooks: EnemyHooks): System {
     name: 'enemies',
     init(g) {
       brains = g.world.query(Brain); zones = g.world.query(Zone);
-      resetCtx(); resetCrowd(); resetStrikes(g); resetWays(); resetErrands(); resetWeir(g); resetField(g); resetSchool(g);
+      resetCtx(); resetCrowd(); called.fill(0); resetStrikes(g); resetWays(); resetErrands(); resetWeir(g); resetField(g); resetSchool(g);
     },
     step(g, dt) {
       if (g.time < ctx.time) { resetCtx(); resetCrowd(); resetWays(); resetErrands(); }
@@ -349,9 +349,13 @@ function rouse(g: Game, e: number) {
   wakePack(g, Brain.pack[e]!, Transform.x[e]!, Transform.z[e]!, 0, deadHear(g), false);
 }
 
+/** Packs that have passed it on already: each does so once, or a blow into the middle of one would wake the whole place. */
+const called = new Uint8Array(256);
 /** With a pennyweight on the scale (WEIGHT.company) it does not stay with one pack: the nearest one with nothing in between that has heard nothing yet hears it a moment later. */
 function callNext(g: Game, e: number) {
   const C = WEIGHT.company, x = Transform.x[e]!, z = Transform.z[e]!, own = Brain.pack[e]!;
+  if (own < 0 || called[own & 255]) return;
+  called[own & 255] = 1;
   let best = Math.min(C.hears, deadHear(g)) ** 2, next = -1;
   for (let i = 0; i < brains.count; i++) {
     const o = brains.ids[i]!, k = Brain.pack[o]!;

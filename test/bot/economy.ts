@@ -85,8 +85,8 @@ export function campaign(who: string, seed: number, nights: number, cls = 0, sit
   }
   return out;
 }
-/** One of them, from a save or from the very beginning: what happened, and the save it leaves. `n`: nights before it, `gone`: stubs burned already in this sitting. */
-export function oneNight(who: string, seed: number, n: number, save: Save | null, gone = 0): { r: Night; kept: () => Save } {
+/** One of them, from a save or from the very beginning: what happened, and the save it leaves. `n`: nights before it, `gone`: stubs burned already in this sitting, `most`: after going out so many times she has had enough of it. */
+export function oneNight(who: string, seed: number, n: number, save: Save | null, gone = 0, most = Infinity): { r: Night; kept: () => Save } {
     last?.world.reset();
     const d = place(seed, save?.run.area ?? 0), g: Game = newGame(d, createLocalNav(d), seed, save), sim = new Simulation(g, systems);
     last = g;
@@ -155,6 +155,7 @@ export function oneNight(who: string, seed: number, n: number, save: Save | null
       end = rec.step(STEP);
       // In a sitting going out costs a stub, and with the last one it is over.
       if (g.run.depth > 0 && ps.dead && Math.min(g.run.stubs, SITTING.stubs - gone - rec.r.deaths.length) <= 0) end ??= rec.end('out of stubs', '');
+      if (rec.r.deaths.length >= most) end ??= rec.end('out of stubs', '');
       if (process.env.TRACE && end && end !== 'finished') console.log(who, seed, n + 1, end, 'at', Transform.x[g.player]!.toFixed(1), Transform.z[g.player]!.toFixed(1), g.level.place, 'lamps', g.level.lampsLit, 'doing', bot.doing, JSON.stringify(bot.goal), 'fetch', !!bot.fetch);
     }
     const q = rec.r;

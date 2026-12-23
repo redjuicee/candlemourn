@@ -1,7 +1,7 @@
 /**
  * Pennyweights on the scale (docs/NIGHTS.md, 10): how often she goes out in a night, by how many there are, for every class in every place.
  * Each Mourner lives through a few ordinary nights first, with nothing on the scale, so that she has things to match; then the same evening
- * is played again in each place with each number on it.
+ * is played again in each place with each number on it. After going out eight times in a night she goes home.
  *   node test/bot/scale.ts [--seeds 1] [--from 1] [--steps 0,1,2,3,5] [--who average,good] [--classes mourner,...] [--areas abbey,...] [--first 4] [--last 8] [--workers 2] [--set HEAVY.damage.5=0.8] [--why]
  */
 import { writeFileSync } from 'node:fs';
@@ -26,7 +26,7 @@ function play(j: Job, areas: readonly number[], steps: readonly number[], first:
       s.candles = AREA_KEYS.map((_, i) => Math.max(1, s.candles[i] ?? 0)); for (let i = 1; i < HEAVY.most; i++) s.register.counts[HEAVY_IDS[i]!] = 1;
       s.heavy = heavy;
       const n = nextNight(s); n.run.area = area; n.run.heavy = heavy;
-      const { r } = oneNight(j.who, (700 + j.seed) * 100 + night + area * 10 + j.cls * 1000, night - 1, n);
+      const { r } = oneNight(j.who, (700 + j.seed) * 100 + night + area * 10 + j.cls * 1000, night - 1, n, 0, 8);
       out.push({ ...j, area, heavy, night, deaths: r.deaths, done: r.ending === 'finished', seconds: r.seconds, boss: r.boss, worst: r.worst, low: r.low, by: r.by });
     }
   });
