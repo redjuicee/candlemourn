@@ -193,4 +193,4 @@ The encoder is `~/tools/basis_universal/bin/basisu` (built from source; `-tex_ty
 
 ## Size budget
 
-All of `public/assets` under 25 MB. GLBs go through `node tools/pack.mjs <in> <out>` (quantisation and meshopt; turns of bones as 16-bit numbers, and no channel for a bone that only stays where it rests). `node tools/repack.mjs FILE ...` does the last two to characters that were packed before that: 1.2 MB less for all of them, no bone more than a millimetre away.
+A night fetches under 14 MB, all of `public/assets` stays under 30 MB (five places; nobody fetches all of it at once). GLBs go through `node tools/pack.mjs <in> <out>` (quantisation and meshopt; turns of bones as 16-bit numbers, and no channel for a bone that only stays where it rests). `node tools/repack.mjs FILE ...` does the last two to characters that were packed before that: 1.2 MB less for all of them, no bone more than a millimetre away.

@@ -54,7 +54,7 @@ test('the check itself: reads triangles, influences and texture memory', () => {
   assert.throws(() => readGlb(Buffer.from('nope')), /not a GLB/);
 });
 
-test('the whole download stays under 25 MB', (t) => {
+test('what one night fetches stays under 14 MB, and all five places together under 30', (t) => {
   const every = files(ASSETS), size = (list) => list.reduce((s, f) => s + fs.statSync(f).size, 0), of = (area) => [...filesFor(area), ...filesAfter(area)];
   if (!every.length) return t.skip('no assets in this checkout yet');
   // A place that is still shut (AREA_COUNT) is fetched by nobody. It counts from the day it opens, and until then it has a limit of its own.
@@ -62,7 +62,9 @@ test('the whole download stays under 25 MB', (t) => {
   const all = every.filter((f) => !shut.some((s) => s.has(key(f)))), total = size(all);
   for (const [i, s] of shut.entries()) { const more = size(every.filter((f) => s.has(key(f)))); t.diagnostic(`${PLACE_KEYS[AREA_COUNT + i]}, still shut: ${(more / MB).toFixed(1)} MB more`); assert.ok(more < 5 * MB, `${PLACE_KEYS[AREA_COUNT + i]}: ${(more / MB).toFixed(1)} MB`); }
   t.diagnostic(`${(total / MB).toFixed(1)} MB in ${all.length} files`);
-  assert.ok(total < 25 * MB, `${(total / MB).toFixed(1)} MB`);
+  assert.ok(total < 30 * MB, `${(total / MB).toFixed(1)} MB`);
+  // Nobody fetches all of it: a night has its own place and hers. The next place comes quietly while she plays.
+  for (const [a, k] of PLACE_KEYS.entries()) { const need = new Set([...of(a), 'char/mourner.glb']), one = size(every.filter((f) => need.has(key(f)))); t.diagnostic(`a night in the ${k}: ${(one / MB).toFixed(1)} MB`); assert.ok(one < 14 * MB, `${k}: ${(one / MB).toFixed(1)} MB`); }
 });
 
 for (const id of [...Object.keys(TRIS), ...Object.keys(PEOPLE)]) test(`character ${id}: triangles, bones, influences and clips`, (t) => {
