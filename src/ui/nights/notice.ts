@@ -110,7 +110,7 @@ export class NoticeNight {
   event(g: Game, i: number, notices: Notices) {
     const e = g.events; if (e.type[i] !== Ev.Notice) return; const c = e.c[i]!, b = e.b[i]!, v = e.v[i]!, x = e.x[i]!, z = e.z[i]!, turn = notice.before;
     switch (c) {
-      case News.Begins: this.reset(); this.was = true; notices.say(ROOMS[0]!.name, ROOMS[0]!.under, 'place'); break;
+      case News.Begins: this.reset(); this.was = true; notices.say(ROOMS[0]!.name, ROOMS[0]!.under, 'place'); notices.say('', AROUND.bells, 'aside'); break;
       case News.Comes: this.speaks(v, x, z, SIX[b]!.comes[(turn + v) % 2]!, 0.5); if (this.faces[v]) replay(this.faces[v]!.pop); break;
       case News.Enters: if (b > 0) { notices.say(ROOMS[b]!.name, ROOMS[b]!.under, 'place'); if (b === Room.Hall) this.workers(g); if (b === Room.Keeping) { this.hush(); notices.say(W.begins, W.begins2, 'agreed'); } } break;
       case News.Osmer:
@@ -121,7 +121,7 @@ export class NoticeNight {
       case News.Asks: {
         const at = this.placeOf(b), s = SIX[b]!; this.hush(); this.speaks(at, x, z, s.asks, 0.5); if (v >= FIVE - 1) this.speaks(at, x, z, s.would, 0.2); break;
       }
-      case News.Forgets: { const at = this.placeOf(b), s = SIX[b]!; this.speaks(at, x, z, v >= FIVE - 1 ? s.lost : s.then, 0.6); break; }
+      case News.Forgets: { const at = this.placeOf(b), s = SIX[b]!; this.speaks(at, x, z, v >= FIVE - 1 ? s.lost : s.then, 0.6); if (v >= FIVE - 1) notices.say('', AROUND.alone, 'aside'); break; }
       case News.Gift: { const t = GIFTS[b]!, at = this.placeOf(b); notices.say(t.name, t.does, 'kindly'); if (at >= 0) replay(this.faces[at]!.pop); break; }
       case News.Offer: this.holds(b, v, e.w[i]!); break;
       case News.Says: uiSound(UiSound.Hover); break;
