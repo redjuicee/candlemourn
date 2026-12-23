@@ -280,7 +280,7 @@ def coalman(rig):
 # ---------------------------------------------------------------- a goose
 
 def goose(rig):
-    FE = V(0, .30, -1.0); shut = {'wingL': (-106, 99, 0), 'wingR': (-106, -99, 0), 'tipL': (0, 6, 6), 'tipR': (0, -6, -6)}
+    FE = V(0, .30, -1.0); shut = {'wingL': (-116, 97, 0), 'wingR': (-116, -97, 0), 'tipL': (0, 6, 6), 'tipR': (0, -6, -6)}
     rest = {**STILL, 'neck2': (0, 0, 0), 'neck3': (0, 0, 0), 'jaw': (0, 0, 0), 'tail1': (0, 0, 0), 'feather@': (0, -3, 0), 'feather': (0, 0, 0), **shut}; C = []
     out = lambda up=0.0, tip=0.0, back=0.0, pit=0.0: {'wingL': (pit, back, up), 'wingR': (pit, -back, -up), 'tipL': (0, back * .5, tip), 'tipR': (0, -back * .5, -tip)}
     neck = lambda a, b, c, h, y=0.0, j=0.0: {'neck': (a, y * .3, 0), 'neck2': (b, y * .3, 0), 'neck3': (c, y * .2, 0), 'head': (h, y * .4, 0), 'jaw': (j, 0, 0)}
