@@ -2,7 +2,38 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. **Pass 11:** happenings, letters and what the house says at `a1be052`. All the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. **Pass 11:** happenings, letters and what the house says at `a1be052`. **Pass 12:** the scale, the new boss moves, visitors and the parish at `a82e370`, 2026-12-23. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+
+## Pass 12: the scale, the new boss moves, visitors, corners and the parish, main at `a82e370`
+
+"Run" = reproduced. "Read" = from the code only. Compared with `7e059b0`.
+
+**In short:** nothing found that spoils an older save, loses something when the page closes, or stops a night. Garbage and drawing are inside their limits. No fault to fix, and so no patch.
+
+### A. To fix
+
+Nothing that has to be fixed.
+
+### B. To keep in mind for the next stages
+
+1. **The register keeps 900 numbers at most** (`register()` in `save.ts`, read). The game knows 531 of them now, so there is room for about 370 more. Past that the last ones would be cut off without a word when a save is read. A new place with its dead, deeds and lines takes perhaps 30 to 60.
+2. **Raise `SAVE_VERSION` again** with a new place, class, notice, kindness or thing. An older page that was left open drops what it doesn't know. (It was raised to 6 for the scale, and that was right: older pages now leave a newer save alone.)
+3. **Garbage has 1 to 2 KB to spare** in the worst rooms (below), after the savings of last night. New things that work for every body in every frame should take a body's number, not its place and size.
+
+### C. Checked and holds
+
+- **Older saves** (run): 261 full saves of versions 1 to 5, written by the older versions' own code. All read whole into 6; 221 were also played for a while, kept, and sent round all five classes.
+- **Closing the page** (run, 9,929 visits at random over all three places): after weights were put on or taken off, at home and on the last page; in the step a happening ends, the three new ones as well; with a letter just found; after something was said in the house. Nothing lost, nothing paid twice. The weight for tonight stays with the night and its sitting, and the one for the next night is there on the next.
+- **480 nights by the test player** (run, all five classes, 160 in each place, under all 16 notices, with 0 to 5 weights, happenings done on the way, and bosses who have met her before): all finished, no broken numbers.
+- **Garbage** (run, sixty awake, one in ten remembered, rooms 1 to 4; limit 16): the Weir 11.8 to 15.0 KB for the Mourner and 10.3 to 11.5 for the Teller; the Field 12.4 to 15.2 and 11.1 to 14.0; the abbey 11.5 to 12.9 and 9.8 to 13.2.
+- **Drawing** (run, the same): at most 130 draws and 0.79 M triangles at the Weir, 149 and 1.04 M in the Field, 94 and 0.78 M at the abbey; 63 MB on the card. Limits 300, 1.5 M, 1 GB.
+- **Hitches** (run, `bench/warm.mjs`, WebGL 2, all three places, with the moves for somebody met before): nothing is compiled after loading.
+- **In the browser** (run, from older saves): the board with its scale, all of the register with the parish and the letters, and four places in a row to the end. No page errors, every save written and read again, 20 to 21 MB after each.
+- `npm test`: 791 pass.
+
+### Not checked
+
+The frame rate on a real card, and whether the heavier nights are fair to a person.
 
 ## Pass 11: happenings, letters and what the house says, main at `a1be052` and `7e059b0`
 
