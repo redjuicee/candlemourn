@@ -23,6 +23,7 @@ import { ICON } from './icons.ts';
 import { noise } from './look/forge.ts';
 import { CUPS, RING, ROUND } from './look/sizes.ts';
 import { hang } from './look/smithy.ts';
+import { JOB_WORDS } from '../game/words/jobs.ts';
 import { MAP_WORDS } from './say.ts';
 import { onSetting, settings } from './settings.ts';
 import { pointerOver, uiSound } from './shell.ts';
@@ -367,7 +368,7 @@ export class MapView {
     if (home.bundle) { this.gx = home.bundle.x; this.gz = home.bundle.z; this.has = true; return; }
     let best = 1e9;
     for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!, dx = l.x - x, dz = l.z - z, r = Math.sqrt(dx * dx + dz * dz); if (!l.lit && r < best) { best = r; this.gx = l.x; this.gz = l.z; this.has = true; } }
-    if (this.has) return;
+    if (this.has || g.run.job) return;
     if (roleOf(lv.place) === 'way' || roleOf(lv.place) === 'keep') { this.gx = d.boss.x; this.gz = d.boss.z; this.has = lv.state === 'playing'; if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) { this.gx = Transform.x[e]!; this.gz = Transform.z[e]!; } } return; }
     for (let i = 0; i < d.rooms.length; i++) if (roleOf(d.rooms[i]!.place) === 'way') { for (let j = 0; j < this.chart.names.length; j++) { const n = this.chart.names[j]!; if (roleOf(n.place) === 'way') { this.gx = n.x; this.gz = n.z; this.has = true; } } return; }
   }
@@ -382,8 +383,8 @@ export class MapView {
       this.lampsLit = lv.lampsLit; this.placeNow = '';
     }
     if (lv.place !== this.placeNow) {
-      this.placeNow = lv.place; this.place.set(PLACES[lv.place].title); this.sheetPlace.set(PLACES[lv.place].title); replay(this.found);
-      const text = lv.place === 'house' ? PLACES.house.under : roleOf(lv.place) === 'keep' ? PLACES[lv.place].under : lv.lampsLit <= 0 ? UI.lampsLeft3 : lv.lampsLit === 1 ? UI.lampsLeft2 : lv.lampsLit === 2 ? UI.lampsLeft1 : NIGHTS_UI.wayOpen[g.run.area] ?? UI.lampsLeft0;
+      this.placeNow = lv.place; const title = g.run.job ? JOB_WORDS[g.run.job]!.name : PLACES[lv.place].title; this.place.set(title); this.sheetPlace.set(title); replay(this.found);
+      const text = g.run.job ? '' : lv.place === 'house' ? PLACES.house.under : roleOf(lv.place) === 'keep' ? PLACES[lv.place].under : lv.lampsLit <= 0 ? UI.lampsLeft3 : lv.lampsLit === 1 ? UI.lampsLeft2 : lv.lampsLit === 2 ? UI.lampsLeft1 : NIGHTS_UI.wayOpen[g.run.area] ?? UI.lampsLeft0;
       this.goal.set(text); this.sheetGoal.set(text);
     }
     if (g.home.night !== this.nightNow) { this.nightNow = g.home.night; this.night.set(num(this.nightNow)); }
