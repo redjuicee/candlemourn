@@ -8,6 +8,7 @@ import { Transform } from '../../src/game/components.ts';
 import { GREAT, HORSE, LIFT } from '../../src/game/data/bidder.ts';
 import { CRUMBS, CRUST, LOAF, SECOND, SINS, SWALLOWED, TABLE } from '../../src/game/data/eater.ts';
 import { PEAL, SALLY } from '../../src/game/data/ringer.ts';
+import { ROPE_UP } from '../../src/game/data/ways_ringer.ts';
 import { FILL, GRAVE, SPADEFUL } from '../../src/game/data/sexton.ts';
 import { CENSER, DAWNFALL, SNUFF } from '../../src/game/data/skills.ts';
 import { COURT, CRAPE, PACKED, QUEEN, SMOKE, TIED } from '../../src/game/data/teller.ts';
@@ -97,6 +98,12 @@ const ringer: Habits = {
     { at: Bar.W, when: (m) => m.spare > m.cost && (m.near >= 3 || (m.boss && m.d < 3)) },
     { at: Bar.Q, when: (m) => m.spare > m.cost && (m.near >= 2 || (m.boss && m.d < 3)) },
     { at: Bar.E, when: (m) => m.spare > m.cost && m.d > 2.5 && m.d < SALLY.length && (m.wide >= 2 || m.d > 4) },
+    // The other ways.
+    { at: Bar.R, way: 1, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && m.hp > 0.35 && (m.wide >= 5 || (m.boss && m.d < 3 && m.flame > 55)) },
+    { at: Bar.Second, way: 1, always: true, when: (m) => (m.foe >= 0 && humsOn(m.g, m.foe) >= 3) || (humming(m.g) >= 6 && m.lined() >= 2) },
+    { at: Bar.W, way: 1, when: (m) => m.spare > m.cost && (m.near >= 3 || (m.boss && m.d < 3)) },
+    { at: Bar.Q, way: 1, when: (m) => m.spare > m.cost && (m.near >= 2 || (m.boss && m.d < 3)) },
+    { at: Bar.E, way: 1, aim: 'crowd', when: (m) => m.spare > m.cost && (m.danger || (m.d < ROPE_UP.length && m.wide >= 2) || m.boss) },
   ],
 };
 /** Digs where they stand, puts the stone between, and fills the graves when they are in them. */
