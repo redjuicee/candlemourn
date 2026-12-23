@@ -239,6 +239,8 @@ export interface Tonight {
  * now, nothing happens. Pass them wherever a press could come twice. Without them the place in the list alone counts.
  */
 export interface Commands { equip(bagIndex: number, uid?: number): void; drop(bagIndex: number, uid?: number): void; respawn(): void; finishCandle(): void;
+  /** Whoever keeps the light here has been told so many things, and whether that was the last of them; 0 as the talk begins. Only for those who do something about it. */
+  told?(n: number, all: boolean): void;
   /** The same night from the first stair. */
   restart(): void;
   /** After the candle is out: the next, heavier night, with notice `index` of the board, or LEAF for today's leaf of the almanack; -1 is a plain one, and nothing at all whatever she picked at the board. */

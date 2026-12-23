@@ -204,3 +204,10 @@ test('in the last lane as it is laid out: he comes to his gates, up to the step 
     const h = Math.hypot(lane.windowX - lane.stepX, lane.windowZ - lane.stepZ); assert.ok(h > 2 && h < 6, `${h}`);
   }
 });
+
+test('her letter is in his hands when it is given to him, and not before', () => {
+  const { a, b } = meet(3), { g } = a; part(a, b, 3); damage(g, b, a.p, 1e5, 0, 0, 1, 0); run(a, 0.1);
+  g.commands.told!(0, false); run(a, 14); assert.equal(lane.letter, 1); assert.equal(Anim.clip[b], Clip.idle, 'he looks at the window'); assert.equal(lane.step, 1);
+  g.commands.told!(2, false); run(a, 1); assert.equal(lane.letter, 1);
+  g.commands.told!(3, true); run(a, 1); assert.equal(lane.letter, 2); assert.equal(Anim.clip[b], Clip.snuffout); assert.equal(g.level.state, 'naming');
+});

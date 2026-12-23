@@ -101,7 +101,7 @@ export class Naming {
   show(open: boolean) {
     if (open === this.open) return;
     this.open = open; this.t = 0; this.i = 0; this.asked = this.said = false; this.on.set(open); this.offered.set(false); this.ready_.set(false); this.el.inert = !open;
-    if (open) { const area = this.game().run.area; this.who = keeperOf(area); this.lines = linesOf(area); this.button.textContent = this.who.prompt; this.el.classList.toggle('long', this.who.tells.length > 1); this.told = 0; this.answered = true; this.wordAt = WORD_AT; this.offer(); }
+    if (open) { const area = this.game().run.area; this.who = keeperOf(area); this.lines = linesOf(area); this.button.textContent = this.who.prompt; this.el.classList.toggle('long', this.who.tells.length > 1); this.told = 0; this.answered = true; this.wordAt = WORD_AT; this.offer(); this.game().commands.told?.(0, false); }
     this.his.set('');
   }
   private offer() { const { word } = this.who.tells[this.told]!; this.label.set(word); this.word.setAttribute('aria-label', `Say it: ${word}`); } // alloc-ok: three times in a night
@@ -110,6 +110,7 @@ export class Naming {
     this.t = 0; this.offered.set(false); this.word.blur(); this.his.set('');
     if (this.told >= this.who.tells.length) this.said = true;
     else { this.answered = false; this.wordAt = ANSWER_AT + NEXT_AFTER; }
+    this.game().commands.told?.(this.told, this.said);
     this.mine.set(now.says ?? now.word); replay(this.inMine); uiSound(UiSound.Title);
   }
   /** Jump ahead, for the test page. */

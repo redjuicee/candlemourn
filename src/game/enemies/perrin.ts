@@ -47,6 +47,7 @@ const B = {
   called: 0, callAt: 0, namesAt: Infinity, lastNames: -99,
   /** When he last asked somebody to stand off. */ lastStick: -99,
   come: 0, home: false,
+  /** At the end: whether somebody is talking to him, whether her letter is in his hands, and whether he has begun to read it. */ talk: false, given: false, reads: false,
   speakAt: 0, idleAt: 0, lowAt: 0, lostSince: 0, endAt: 0, saidEnd: false,
 };
 /** The gates as angles from the middle. */
@@ -109,6 +110,7 @@ export function createPerrinSystem(hooks: EnemyHooks): System {
       finishAsked = false;
       const other = g.commands.finishCandle;
       g.commands.finishCandle = () => { other(); finishAsked = true; };
+      g.commands.told = (_n, all) => { B.talk = true; if (all) B.given = true; };
       if (g.world.deref(g.level.boss) < 0) { B.e = -1; clearLane(); }
     },
     step(g, dt) {
@@ -606,7 +608,7 @@ function startNaming(g: Game, e: number) {
   play(e, Clip.speak, 1, 0.4, true, true);
   emit(g, Ev.BossDead, e, 0);
   say(g, Moment.Named, true);
-  B.home = true;
+  B.home = true; B.talk = B.given = B.reads = false;
   finishAsked = false;
 }
 /** To the front edge of the step, exactly, or he would sit down beside it. */
@@ -631,9 +633,19 @@ function naming(g: Game, e: number, dt: number) {
     if (t1 > LAST.snow) lane.snowing = Math.max(0, lane.snowing - dt / LAST.clears);
     return;
   }
-  if (!B.there) { if (arrived(e, now, ST.walk, dt)) { B.there = true; const near = (B.toX - Transform.x[e]!) ** 2 + (B.toZ - Transform.z[e]!) ** 2 < 1; lane.seatX = near ? B.toX : Transform.x[e]!; lane.seatZ = near ? B.toZ : Transform.z[e]!; lane.seatRot = B.house + Math.PI; play(e, Clip.snuffout, 1, 0.3, false, true); } }
-  else { settleDown(e, dt); Transform.rot[e] = turn(Transform.rot[e]!, B.house + Math.PI, 2.5 * dt); }
-  if (!B.saidEnd && now > B.endAt) { B.saidEnd = true; lane.letter = 2; say(g, Moment.End, true); }
+  if (!B.there) {
+    if (arrived(e, now, ST.walk, dt)) {
+      const near = (B.toX - Transform.x[e]!) ** 2 + (B.toZ - Transform.z[e]!) ** 2 < 1;
+      B.there = true; lane.seatX = near ? B.toX : Transform.x[e]!; lane.seatZ = near ? B.toZ : Transform.z[e]!; lane.seatRot = B.house + Math.PI;
+      play(e, Clip.idle, 0.9, 0.4, true);
+    }
+  } else {
+    // He looks at the window until there is something in his hands; then he turns round to whoever brought it.
+    settleDown(e, dt); Transform.rot[e] = turn(Transform.rot[e]!, B.given ? B.house + Math.PI : B.house, 2.5 * dt);
+    if (B.given && !B.reads) { B.reads = true; lane.letter = 2; play(e, Clip.snuffout, 1, 0.35, false, true); }
+  }
+  // With nobody to say it, it is given all the same.
+  if (!B.saidEnd && now > B.endAt) { B.saidEnd = true; if (!B.talk) B.given = true; say(g, Moment.End, true); }
   if (!finishAsked) return;
   finishAsked = false;
   B.mode = M.Over; B.at = now; lane.letter = 2;
