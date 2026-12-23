@@ -8,6 +8,8 @@ import { AreaId, Bar, ClassId, SkillId } from '../game/ids.ts';
 import { sins } from '../game/player/sins.ts';
 import { brick } from '../game/systems/brick.ts';
 import { DOOR_UI } from '../game/words/doors.ts';
+import { has } from '../game/notice/state.ts';
+import { WAS_FOR } from '../game/words/notice.ts';
 import { kitFor } from '../game/player/kits/index.ts';
 import { CLASSES, keeperOf, SKILL_PICTURES, SKILLS, UI, type SkillText } from '../game/text.ts';
 import { wordFor } from '../game/words/moments.ts';
@@ -54,7 +56,7 @@ class Tile {
   readonly el: HTMLElement;
   private readonly spec: TileSpec;
   private readonly sweep = new Sweep(); private readonly left: Txt; private readonly cost: Txt; private readonly oil: Scale | null = null;
-  private readonly cooling: Flag; private readonly poor: Flag; private readonly locked: Flag;
+  private readonly cooling: Flag; private readonly poor: Flag; private readonly locked: Flag; /** In the Night of the Notice: it is not hers any more. */ private readonly forgot: Flag;
   private readonly shake: Animation; private readonly glint: Animation; private readonly swell: Animation; private readonly open: Animation;
   private readonly pips: Flag[] = []; private readonly pipEls: HTMLElement[] = [];
   private wasCooling = false; private wasLocked = -1;
@@ -79,7 +81,7 @@ class Tile {
     if (spec.other) { this.el.classList.add('other'); niche.append(h('i', 'way')); }
     if (flask) { this.el.classList.add('chrism'); this.oil = new Scale(oil, 'y'); }
     this.left = new Txt(left); this.cost = new Txt(cost);
-    this.cooling = new Flag(this.el, 'cooling'); this.poor = new Flag(this.el, 'poor'); this.locked = new Flag(this.el, 'locked');
+    this.cooling = new Flag(this.el, 'cooling'); this.poor = new Flag(this.el, 'poor'); this.locked = new Flag(this.el, 'locked'); this.forgot = new Flag(this.el, 'forgot');
     this.shake = ready(niche, [{ transform: 'none' }, { transform: 'translateX(-.5rem)' }, { transform: 'translateX(.45rem)' }, { transform: 'translateX(-.3rem)' }, { transform: 'translateX(.15rem)' }, { transform: 'none' }], { duration: 260 });
     this.glint = ready(glint, [{ opacity: 0, transform: 'translateY(45%)' }, { opacity: 0.85, transform: 'none', offset: 0.3 }, { opacity: 0, transform: 'translateY(-45%)' }], { duration: 560, easing: 'ease-out' });
     // The great one swells a little as well.
@@ -91,7 +93,7 @@ class Tile {
 
   frame(g: Game) {
     const { ps } = g, id = this.spec.id, locked = !ps.unlocked[id], cd = ps.cooldown[id]!, max = ps.cooldownMax[id]!;
-    this.locked.set(locked);
+    this.locked.set(locked); this.forgot.set(this.spec.at !== Bar.Drink && !has(this.spec.at));
     if (locked) { this.wasLocked = 1; this.left.set(num(OPENS_AT[this.spec.at] ?? 0)); this.cost.set(''); this.sweep.set(0, false); this.cooling.set(false); return; }
     if (this.wasLocked === 1) replay(this.open);
     this.wasLocked = 0;
@@ -113,6 +115,7 @@ class Tile {
 const KEY_NAME: Record<string, string> = { 'mouse-left': WORDS.leftClick, 'mouse-right': WORDS.rightClick };
 /** What a skill does, with real numbers: her power, what she wears, what it costs her now. Runs when the pointer comes, never by the frame. */
 function about(el: HTMLElement, spec: TileSpec, g: Game) {
+  if (spec.at !== Bar.Drink && !has(spec.at)) { el.replaceChildren(h('p', '', WAS_FOR[spec.cls]![spec.at]!)); return; }
   const { ps } = g, t = spec.text, id = spec.id, p = g.player, power = p >= 0 ? Fighter.power[p] || 1 : 1, hit = (n: number, fire = false) => String(Math.round(n * power * (mul[spec.at] ?? 1) * (fire ? 1 + ps.stats[1]! / 100 : 1))), facts: string[] = [];
   const f = WORDS.facts;
   if (spec.at !== Bar.Drink) facts.push(...((spec.other ? WAY_FACTS : FACTS)[ps.cls]?.[spec.at]?.(g, hit) ?? []));

@@ -4,6 +4,7 @@ import { AreaId } from '../game/ids.ts';
 import { Condition } from '../game/data/nights.ts';
 import type { Game } from '../game/game.ts';
 import { Transform } from '../game/components.ts';
+import { hall, HallRoom, hallRoomAt } from '../game/notice/hall.ts';
 import type { Pipeline } from './pipeline.ts';
 import type { Sky } from './sky.ts';
 import type { CameraRig } from './camera.ts';
@@ -34,7 +35,21 @@ const SALT: Look = { fog: new Color(0.040, 0.094, 0.108), density: 0.018, haze: 
 const VIGIL: Look = { fog: new Color(0.052, 0.058, 0.098), density: 0.012, haze: 0.18, tint: new Color(0.86, 1.03, 1.18), night: 1.45, saturation: 1, vignette: 0.36, exposure: 1.08, near: 1, moon: new Color(0.62, 0.74, 1).multiplyScalar(4), shafts: 0.25 };
 /** The Long Way Home: late, no lamps, a small high moon behind thin cloud. What is lit is lit by whoever walks. */
 const LONGWAY: Look = { fog: new Color(0.040, 0.054, 0.098), density: 0.015, haze: 0.22, tint: new Color(0.86, 0.98, 1.28), night: 1.3, saturation: 0.97, vignette: 0.38, exposure: 1.08, near: 1, moon: new Color(0.60, 0.74, 1).multiplyScalar(3.4), shafts: 0.25 };
-const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWAY];
+/**
+ * The Night of the Notice (docs/NOTICE.md): blue before the door, with the last of the day in it; gold inside, as at the Late House and more of it; nothing but what she
+ * carries once a room has gone out; and a grey morning. In this order in EVENING, and `before` goes from one to the other as she does.
+ */
+const DUSK_BLUE: Look = { fog: new Color(0.070, 0.098, 0.205), density: 0.014, haze: 0.22, tint: new Color(1.02, 1.20, 2.05), night: 1.5, saturation: 1.05, vignette: 0.30, exposure: 1.1, near: 1, moon: new Color(0.62, 0.55, 0.95).multiplyScalar(2.1), shafts: 0.2 };
+const GOLDEN: Look = { fog: new Color(0.135, 0.074, 0.028), density: 0.011, haze: 0.30, tint: new Color(6.9, 2.5, 0.92), night: 1.4, saturation: 1.1, vignette: 0.26, exposure: 1.14, near: 1, moon: new Color(0.42, 0.52, 0.95).multiplyScalar(2.2), shafts: 0.7 };
+const GONE: Look = { fog: new Color(0.016, 0.020, 0.030), density: 0.030, haze: 0.16, tint: new Color(0.55, 0.66, 0.9), night: 0.34, saturation: 0.82, vignette: 0.52, exposure: 1, near: 1, moon: new Color(0.42, 0.52, 0.95).multiplyScalar(0.5), shafts: 0.3 };
+const GREY: Look = { fog: new Color(0.42, 0.46, 0.50), density: 0.012, haze: 0.2, tint: new Color(1.92, 1.76, 1.52), night: 2.8, saturation: 0.86, vignette: 0.2, exposure: 1.06, near: 1, moon: new Color(1, 0.90, 0.78).multiplyScalar(2.6), shafts: 0.12 };
+/** How fast the air of the next room is there, a second. */
+const TURNS = 1.5;
+function towards(l: Look, to: Look, k: number) {
+  l.fog.lerp(to.fog, k); l.tint.lerp(to.tint, k); l.moon.lerp(to.moon, k); l.density = lerp(l.density, to.density, k); l.haze = lerp(l.haze, to.haze, k); l.night = lerp(l.night, to.night, k);
+  l.saturation = lerp(l.saturation, to.saturation, k); l.vignette = lerp(l.vignette, to.vignette, k); l.exposure = lerp(l.exposure, to.exposure, k); l.shafts = lerp(l.shafts, to.shafts, k);
+}
+const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWAY, ABBEY];
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
 /**
@@ -101,6 +116,7 @@ export class Mood {
   /** Before the camera moves. */
   before(g: Game, rig: CameraRig, dt: number) {
     this.outside = g.run.job ? AT_WORK[g.run.job]! : OUTSIDE[g.run.area] ?? ABBEY;
+    if (g.dungeon.notice && g.player >= 0) this.outside = this.evening(g, dt);
     if (g.world !== this.world) this.late = g.level.evening;
     this.late += clamp(g.level.evening - this.late, -dt / SINKS, dt / SINKS);
     if (this.late > 0 && this.outside === FIELD) this.outside = this.sinking(this.late);
@@ -132,6 +148,14 @@ export class Mood {
     if (r) { rig.pullX = r.x + r.w * 0.5 + NEARER; rig.pullZ = r.z + r.d * 0.5 + NEARER; if (came) rig.snap(lerp(Transform.x[g.player]!, rig.pullX, LEAN), lerp(Transform.z[g.player]!, rig.pullZ, LEAN)); }
     if (passing > 0) this.wash = passing * passing;
     else this.wash = Math.max(0, this.wash - dt / CLEAR);
+  }
+  /** The air of the Night of the Notice, as it is where she stands. */
+  private readonly eve: Look = { ...GOLDEN, fog: GOLDEN.fog.clone(), tint: GOLDEN.tint.clone(), moon: GOLDEN.moon.clone() }; private readonly wanted: Look = { ...GOLDEN, fog: GOLDEN.fog.clone(), tint: GOLDEN.tint.clone(), moon: GOLDEN.moon.clone() }; private stood = 0;
+  private evening(g: Game, dt: number): Look {
+    const r = hallRoomAt(g.dungeon, Transform.x[g.player]!, Transform.z[g.player]!); if (r >= 0) this.stood = r;
+    const at = this.stood; towards(this.wanted, at === HallRoom.Porch ? DUSK_BLUE : at === HallRoom.Road ? GREY : GOLDEN, 1);
+    if (at !== HallRoom.Porch && at !== HallRoom.Road) towards(this.wanted, GONE, 1 - hall.now[at]!);
+    towards(this.eve, this.wanted, g.world !== this.world ? 1 : 1 - Math.exp(-TURNS * dt)); return this.eve;
   }
   private sinking(late: number): Look {
     const a = late <= 1 ? FIELD : LATE, b = late <= 1 ? LATE : DUSK, k = smooth(0, 1, late <= 1 ? late : late - 1), l = this.dusk;

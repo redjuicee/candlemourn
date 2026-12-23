@@ -1,4 +1,5 @@
 /** The words of the finds (docs/NIGHTS.md, 7), by the ids of game/data/finds.ts. Most of these people are in FINISHED too. text.ts puts the lists together. */
+import { KEEPS } from './notice.ts';
 import type { SetId } from '../data/finds.ts';
 import type { CherishedItem, ItemBase } from '../text.ts';
 
@@ -76,6 +77,13 @@ export const FOUND: readonly CherishedItem[] = [
   { id: 'holt_glove', slot: 'gloves', name: "Cyrus Holt's Skittle Glove", flavour: 'He never bent down for the ball. He waited.', effect: 'throwStaff', effectText: 'Your third knock throws the staff, there and back. Wait for it.', for: 'bidder' },
   { id: 'loy_ring', slot: 'ring', name: "Bertram Loy's Ladle Ring", flavour: 'Say when, he said. Nobody ever had.', effect: 'heldOut', effectText: 'Hold Second Helping out, and eat more. It costs Flame, standing still.', for: 'eater' },
   { id: 'elwes_cap', slot: 'hood', name: "Tabitha Elwes's Bread Cap", flavour: 'She always said that she had eaten already.', effect: 'ownCrust', effectText: 'Crust costs health, not Flame. Finish somebody, and it comes back.', for: 'eater' },
+  // Whatever was still in the hand after the Night of the Notice, by whose night it was (NOTICE_GIFTS). Their names and lines are with its other words.
+  { id: 'notice_stub', slot: 'lantern', name: KEEPS[0]!.name, flavour: KEEPS[0]!.line, effect: 'stubLeft', effectText: 'A full lantern sets them alight. Badly hurt, you slowly mend.', pic: 'ninepenny_lamp' },
+  { id: 'notice_rope', slot: 'ring', name: KEEPS[1]!.name, flavour: KEEPS[1]!.line, effect: 'yardOfRope', effectText: 'Your third blow in a row stuns. Hit one again and it hurts more.', pic: 'bell_ring' },
+  { id: 'notice_earth', slot: 'shroud', name: KEEPS[2]!.name, flavour: KEEPS[2]!.line, effect: 'goodEarth', effectText: 'Keep to one spot: you hit harder, and less gets through to you.', pic: 'patched_shroud' },
+  { id: 'notice_bee', slot: 'gloves', name: KEEPS[3]!.name, flavour: KEEPS[3]!.line, effect: 'beeStayed', effectText: 'Finish somebody far off, and you mend. After a skill you hit harder.', pic: 'hedger_gloves' },
+  { id: 'notice_list', slot: 'brooch', name: KEEPS[4]!.name, flavour: KEEPS[4]!.line, effect: 'sixNames', effectText: 'A step through a blow comes back. After a skill you hit harder.', pic: 'jam_pin' },
+  { id: 'notice_crust', slot: 'brooch', name: KEEPS[5]!.name, flavour: KEEPS[5]!.line, effect: 'halfACrust', effectText: 'Some you finish leave an apple. Badly hurt, you mend by yourself.', pic: 'pewter_hen' },
 ];
 
 /** Things that were one person's. The first of each is a lantern, so that anybody can carry it. */

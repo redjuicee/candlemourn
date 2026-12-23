@@ -1,0 +1,145 @@
+/** What is whole on the Night of the Notice and made in code (docs/NOTICE.md): shelves, niches, bells in their frame, banners, the stone along the low walls, a window with light in it, and what lies outside in the morning. */
+import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, ExtrudeGeometry, LatheGeometry, LinearFilter, LinearMipmapLinearFilter, PlaneGeometry, Shape, SphereGeometry, TorusGeometry, Vector2 } from 'three/webgpu';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Rng } from '../../core/math.ts';
+import { CROWN, DOWN, NICHE, SHELF } from '../../world/hallnet.ts';
+import { part, type Stuff } from '../nights/props.ts';
+
+const OAK: Stuff = { c: [0.170, 0.108, 0.060], rough: 0.62, metal: 0 }, WORN: Stuff = { c: [0.225, 0.150, 0.085], rough: 0.5, metal: 0 }, IRON: Stuff = { c: [0.080, 0.070, 0.062], rough: 0.5, metal: 0.5 }, GOLD: Stuff = { c: [0.78, 0.50, 0.17], rough: 0.34, metal: 0.75 };
+const STONE: Stuff = { c: [0.20, 0.182, 0.150], rough: 0.86, metal: 0 }, PALE: Stuff = { c: [0.27, 0.243, 0.196], rough: 0.8, metal: 0 }, DEEP: Stuff = { c: [0.15, 0.115, 0.080], rough: 0.95, metal: 0, glow: 0.62 }, CLAY: Stuff = { c: [0.46, 0.34, 0.24], rough: 0.55, metal: 0, glow: 0.22 }, BRONZE: Stuff = { c: [0.62, 0.36, 0.135], rough: 0.32, metal: 0.8 };
+const all = (list: BufferGeometry[]) => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)))!;
+const box = (w: number, h: number, d: number, x: number, y: number, z: number, s: Stuff) => part(new BoxGeometry(w, h, d).translate(x, y, z), s);
+const v = (...p: number[]) => { const l: Vector2[] = []; for (let i = 0; i < p.length; i += 2) l.push(new Vector2(p[i]!, p[i + 1]!)); return l; };
+
+/** Its back at z = 0, looking to +z. */
+export function shelfGeometry(): BufferGeometry {
+  const { long, deep, boards } = SHELF, top = 2.34, list: BufferGeometry[] = [box(long, top, 0.04, 0, top / 2, 0.02, OAK)];
+  for (const y of boards) list.push(box(long, 0.05, deep, 0, y, deep / 2, WORN), box(long, 0.09, 0.03, 0, y - 0.05, deep - 0.02, OAK));
+  for (const x of [-long / 2, -long / 6, long / 6, long / 2]) list.push(box(0.08, top, deep, x, top / 2, deep / 2, OAK));
+  list.push(box(long + 0.2, 0.09, deep + 0.12, 0, top, deep / 2 + 0.02, WORN), box(long + 0.1, 0.1, deep + 0.06, 0, 0.05, deep / 2 + 0.01, OAK));
+  return all(list);
+}
+
+/** One niche, a metre wide, its foot at 0 and the wall at z = 0: a field for a name, and over it a small arch with a jar in it that somebody lights. */
+export function nicheGeometry(): BufferGeometry {
+  const { wide: W, high: H, deep: D } = NICHE, list: BufferGeometry[] = [], y0 = 0.28, half = 0.36, r = half, spring = H - 0.16 - r;
+  // The front, with an arch cut out of it.
+  const s = new Shape(); s.moveTo(-W / 2, y0); s.lineTo(-half, y0); s.lineTo(-half, spring); s.absarc(0, spring, r, Math.PI, 0, true); s.lineTo(half, y0); s.lineTo(W / 2, y0); s.lineTo(W / 2, H); s.lineTo(-W / 2, H); s.closePath();
+  list.push(part(new ExtrudeGeometry(s, { depth: D - 0.03, bevelEnabled: false, curveSegments: 8 }), STONE));
+  list.push(part(new PlaneGeometry(half * 2 + 0.02, H - y0).translate(0, (H + y0) / 2 - 0.02, 0.012), DEEP));
+  // A moulding round the arch, a shelf, and the field for the name.
+  list.push(part(new TorusGeometry(r + 0.035, 0.028, 5, 14, Math.PI).translate(0, spring, D - 0.03), PALE)); for (const x of [-1, 1]) list.push(box(0.056, spring - y0, 0.056, x * (r + 0.035), (spring + y0) / 2, D - 0.03, PALE));
+  list.push(box(W, 0.07, D + 0.07, 0, y0, (D + 0.07) / 2, PALE), box(W, y0 - 0.03, D - 0.02, 0, (y0 - 0.03) / 2, (D - 0.02) / 2, STONE), box(W, 0.05, D + 0.03, 0, H - 0.02, (D + 0.03) / 2, PALE));
+  list.push(part(new LatheGeometry(v(0.0001, 0, 0.09, 0.005, 0.15, 0.09, 0.155, 0.17, 0.11, 0.26, 0.075, 0.29, 0.1, 0.31, 0.06, 0.345, 0.02, 0.36, 0.0001, 0.39), 10).translate(-0.1, y0 + 0.035, D * 0.5), CLAY));
+  return all(list);
+}
+
+/** Two posts and a beam for a bell a metre and a half across, which hangs along x. The bell itself swings and is drawn by itself. */
+export const HANGS = 2.75;
+export function frameGeometry(): BufferGeometry {
+  const list: BufferGeometry[] = [box(3.1, 0.24, 0.26, 0, HANGS + 0.12, 0, WORN)];
+  for (const x of [-1.3, 1.3]) {
+    list.push(box(0.22, HANGS + 0.3, 0.22, x, (HANGS + 0.3) / 2, 0, OAK), box(0.26, 0.16, 1.5, x, 0.08, 0, OAK), box(0.3, 0.06, 0.3, x, HANGS + 0.33, 0, WORN));
+    for (const s of [-1, 1]) list.push(part(new BoxGeometry(0.12, 1.15, 0.12).rotateX(s * 0.62).translate(x, 0.55, s * 0.33), OAK));
+    list.push(part(new BoxGeometry(0.12, 0.9, 0.12).rotateZ(x > 0 ? 0.75 : -0.75).translate(x * 0.76, HANGS - 0.26, 0), OAK));
+  }
+  return all(list);
+}
+export function bellGeometry(): BufferGeometry {
+  // From the crown down to the lip and up again inside; the origin is where it hangs.
+  const body = new LatheGeometry(v(0.0001, -0.18, 0.2, -0.19, 0.31, -0.25, 0.36, -0.4, 0.385, -0.44, 0.38, -0.5, 0.41, -0.8, 0.48, -1.1, 0.505, -1.13, 0.51, -1.18, 0.6, -1.34, 0.73, -1.5, 0.75, -1.56, 0.7, -1.55, 0.55, -1.34, 0.4, -1.0, 0.33, -0.5, 0.0001, -0.32).reverse(), 26);
+  const list = [part(body, (_x, y) => ({ ...BRONZE, c: y > -0.46 && y < -0.36 || y > -1.2 && y < -1.1 ? [0.86, 0.56, 0.22] : BRONZE.c }))];
+  for (const a of [0, 1, 2]) list.push(part(new TorusGeometry(0.1, 0.035, 5, 10, Math.PI).rotateY(a * Math.PI / 3).translate(0, -0.17, 0), BRONZE));
+  list.push(box(0.1, 0.24, 0.1, 0, -0.03, 0, IRON), part(new CylinderGeometry(0.03, 0.04, 1.1, 6).translate(0, -0.95, 0), IRON), part(new SphereGeometry(0.12, 10, 8).translate(0, -1.52, 0), IRON));
+  return all(list);
+}
+
+/** An iron ring for candles, its cups at y = 0, on three rods and a chain that goes up out of the light. */
+export function crownGeometry(): BufferGeometry {
+  const { r, n } = CROWN, list: BufferGeometry[] = [part(new TorusGeometry(r, 0.028, 5, 30).rotateX(Math.PI / 2).translate(0, -0.07, 0), IRON), part(new TorusGeometry(r * 0.42, 0.02, 4, 18).rotateX(Math.PI / 2).translate(0, -0.07, 0), IRON)];
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; list.push(part(new CylinderGeometry(0.085, 0.045, 0.05, 8).translate(Math.sin(a) * r, -0.02, Math.cos(a) * r), IRON)); if (i % 3 === 0) list.push(part(new CylinderGeometry(0.012, 0.012, Math.hypot(r, 1.05), 4).rotateX(-Math.atan2(r, 1.05)).translate(0, 0.455, r / 2).rotateY(a), IRON), part(new CylinderGeometry(0.018, 0.018, r, 4).rotateX(Math.PI / 2).translate(0, -0.07, r / 2).rotateY(a), IRON)); }
+  for (let k = 0; k < 9; k++) list.push(part(new TorusGeometry(0.045, 0.013, 4, 8).scale(0.7, 1.35, 1).rotateY(k % 2 ? Math.PI / 2 : 0).translate(0, 1.02 + k * 0.098, 0), IRON));
+  return all(list);
+}
+
+/** Whole cloth on its pole: a snuffer sewn on in gold, a border, and a fringe. It takes the colour it brings. */
+export function bannerGeometry(): BufferGeometry {
+  const list: BufferGeometry[] = [part(new CylinderGeometry(0.028, 0.032, 2.9, 7).translate(0, 1.45, -0.06), OAK), part(new CylinderGeometry(0.024, 0.024, 1.36, 6).rotateZ(Math.PI / 2).translate(0, 2.62, -0.01), OAK), part(new SphereGeometry(0.065, 8, 6).scale(1, 1.5, 1).translate(0, 2.96, -0.06), GOLD), box(0.6, 0.06, 0.08, 0, 0.03, -0.06, OAK), box(0.08, 0.06, 0.6, 0, 0.03, -0.06, OAK)];
+  for (const x of [-0.7, 0.7]) list.push(part(new SphereGeometry(0.045, 7, 5).translate(x, 2.62, -0.01), GOLD));
+  const wave = (x: number, y: number) => 0.035 + Math.sin(x * 9 + y * 1.1) * 0.035 * (2.7 - y) * 0.5;
+  const sheet = (w: number, y0: number, y1: number, nx: number, ny: number, off: number, st: Stuff | ((x: number, y: number, z: number) => Stuff), shape?: (x: number, k: number) => number) => {
+    const g = new PlaneGeometry(w, y1 - y0, nx, ny).translate(0, (y0 + y1) / 2, 0), p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i); const k = (y - y0) / (y1 - y0); if (shape) { x = shape(x, k); } else if (k < 0.01) y -= 0.2 * (1 - Math.abs(x) / (w / 2)); p.setXYZ(i, x, y, wave(x, y) + off); }
+    g.computeVertexNormals(); return part(g, st);
+  };
+  const CLOTH: Stuff = { c: [1, 1, 1], rough: 0.88, metal: 0, own: 1 }, SEWN: Stuff = { ...GOLD, metal: 0.45, rough: 0.5 };
+  for (const [off, flip] of [[0, 1], [-0.008, -1]] as const) { const g = sheet(1.16, 0.72, 2.6, 18, 14, off, (x, y) => (Math.abs(x) > 0.51 || y > 2.5 || y < 0.72 + 0.10 - 0.2 * (1 - Math.abs(x) / 0.58) ? SEWN : CLOTH)); if (flip < 0) { const n = g.getAttribute('normal'); for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); const ix = g.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i); ix.setX(i, ix.getX(i + 1)); ix.setX(i + 1, a); } } list.push(g); }
+  // The snuffer: a cone with a handle.
+  list.push(sheet(0.44, 1.35, 1.88, 6, 4, 0.012, SEWN, (x, k) => x * (1 - 0.74 * k)), sheet(0.07, 1.88, 2.28, 1, 3, 0.012, SEWN));
+  return all(list);
+}
+
+const COPE: Stuff = { c: [0.118, 0.106, 0.088], rough: 0.8, metal: 0 }, SET: Stuff = { c: [0.082, 0.075, 0.064], rough: 0.9, metal: 0 };
+/** Two metres of smooth stone over the broken top of the kit's low wall; the wall's face is at z = 0. */
+export function copingGeometry(): BufferGeometry { return all([box(2.02, 0.12, 0.66, 0, 0.92, -0.24, COPE), box(2.0, 0.34, 0.56, 0, 0.72, -0.25, SET)]); }
+export function capGeometry(): BufferGeometry { return all([box(0.86, 0.14, 0.86, 0, 1.08, 0, COPE), box(0.74, 0.55, 0.74, 0, 0.78, 0, SET)]); }
+
+/** A tall window, with the room behind it burning. On the wall at z = 0. */
+export function windowGeometry(): BufferGeometry {
+  const w = 0.56, foot = 1.15, spring = 2.6, list: BufferGeometry[] = [], arch = (r: number) => { const s = new Shape(); s.moveTo(-r, foot - (r - w)); s.lineTo(r, foot - (r - w)); s.lineTo(r, spring); s.quadraticCurveTo(r, spring + r * 0.9, 0, spring + r * 1.5); s.quadraticCurveTo(-r, spring + r * 0.9, -r, spring); s.closePath(); return s; };
+  const frame = arch(w + 0.16); frame.holes.push(arch(w)); list.push(part(new ExtrudeGeometry(frame, { depth: 0.12, bevelEnabled: false, curveSegments: 6 }), PALE));
+  const pane = new ExtrudeGeometry(arch(w), { depth: 0.02, bevelEnabled: false, curveSegments: 6 }).translate(0, 0, 0.012); list.push(part(pane, (x, y) => ({ c: [0.2, 0.12, 0.05], rough: 0.3, metal: 0, glow: 0.95 + 0.4 * Math.sin(y * 2 + 0.4) - Math.abs(x) * 0.5 })));
+  list.push(box(0.055, 2.1, 0.06, 0, 2.2, 0.05, PALE)); for (const y of [1.55, 1.95, 2.35, 2.75]) list.push(box(w * 2, 0.028, 0.045, 0, y, 0.045, IRON)); for (const x of [-0.28, 0.28]) list.push(box(0.022, 1.7, 0.04, x, 2.0, 0.045, IRON));
+  return all(list);
+}
+
+/** A strip of carpet, two metres of it, along z. */
+export function runnerGeometry(): BufferGeometry {
+  const g = new PlaneGeometry(1.9, 2, 38, 40).rotateX(-Math.PI / 2).translate(0, 0.012, 0), flat = g.toNonIndexed(), p = flat.getAttribute('position');
+  const RED: Stuff = { c: [0.135, 0.018, 0.017], rough: 0.95, metal: 0 }, DARK: Stuff = { c: [0.045, 0.014, 0.022], rough: 0.95, metal: 0 }, THREAD: Stuff = { c: [0.36, 0.215, 0.065], rough: 0.7, metal: 0.15 };
+  const of = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i += 3) { const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3; for (let k = 0; k < 3; k++) { of[(i + k) * 2] = Math.floor(x * 20 + 100) / 20 - 5 + 0.025; of[(i + k) * 2 + 1] = Math.floor(z * 20 + 100) / 20 - 5 + 0.025; } }
+  let n = 0;
+  return part(flat, () => { const x = Math.abs(of[n * 2]!), z = of[n * 2 + 1]!; n++; const u = Math.abs(((z + 1) % 1) - 0.5), dia = x + u; return x > 0.88 || (x > 0.70 && x < 0.76) ? THREAD : x > 0.7 ? DARK : Math.abs(dia - 0.45) < 0.036 ? THREAD : dia < 0.22 ? DARK : RED; });
+}
+
+/** Out of doors in the morning, from the foot of the abbey's wall along +z: the ground beside the steps, the road, its grass and its walls. The steps begin at z = 0 and are eight metres long. */
+export function morningGeometry(): BufferGeometry {
+  const rng = new Rng(29), W = 34, L = 62, low = -8 * DOWN - 0.03, list: BufferGeometry[] = [], g = new PlaneGeometry(W, L, 68, 124).rotateX(-Math.PI / 2).translate(0, 0, L / 2 - 3.4), p = g.getAttribute('position');
+  const bend = (z: number) => Math.sin(Math.max(0, z - 10) * 0.12) * 0.7;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), side = Math.abs(x - bend(z)), down = Math.max(0, Math.min(1, z / 8)), k = Math.max(0, Math.min(1, (side - 2.4) / 2.6)), bank = k * k * (3 - 2 * k);
+    const y = low * down - 0.12 * (1 - down) - (z < 9 && side < 2.3 ? 0.3 : 0) + bank * (0.16 + 0.10 * Math.sin(x * 0.7 + z * 0.35)) + Math.max(0, side - 8) * 0.10 + (side > 1.7 ? rng.range(-0.035, 0.045) : side > 1.1 || side < 0.45 ? rng.range(0, 0.02) : -0.03);
+    // Under the passage out of the abbey, and up to its wall, it keeps below the floor.
+    p.setY(i, z < 1.5 ? Math.min(y, side < 2.6 ? -0.6 : -0.08) : y);
+  }
+  const flat = g.toNonIndexed(); flat.computeVertexNormals();
+  list.push(part(flat, (x, _y, z) => {
+    const side = Math.abs(x - bend(z)), t = 0.86 + 0.16 * Math.sin(x * 2.1 + z * 0.7) * Math.sin(z * 1.7 - x), k = Math.max(0, Math.min(1, (side - 1.5) / 0.9)), rut = side > 0.5 && side < 1.05 ? 0.78 : 1, dry = Math.max(0, Math.sin(x * 0.45 + 1.2) * Math.sin(z * 0.31 + x * 0.12) + 0.25);
+    return { c: [(0.200 * rut * (1 - k) + (0.120 + dry * 0.09) * k) * t, (0.172 * rut * (1 - k) + (0.140 + dry * 0.05) * k) * t, (0.130 * rut * (1 - k) + 0.082 * k) * t], rough: 0.96, metal: 0 };
+  }));
+  // Tufts by the road, grey with dew, and a low dry wall on both hands with gaps in it.
+  for (let i = 0; i < 1500; i++) {
+    const z = rng.range(9, 52), s = rng.chance(0.5) ? 1 : -1, x = bend(z) + s * (1.8 + rng.next() * rng.next() * 11), h = rng.range(0.10, 0.42), a = rng.range(0, 6.28), c = rng.range(0.8, 1.25), y = low + (Math.abs(x) > 8 ? (Math.abs(x) - 8) * 0.1 : 0) + 0.12;
+    for (let q = 0; q < 3; q++) { const b = a + q * 2.1, lean = rng.range(0.06, 0.16), bg = new BufferGeometry(); bg.setAttribute('position', new BufferAttribute(new Float32Array([x - Math.cos(b) * 0.03, y, z + Math.sin(b) * 0.03, x + Math.cos(b) * 0.03, y, z - Math.sin(b) * 0.03, x + Math.sin(b) * lean, y + h, z + Math.cos(b) * lean]), 3)); bg.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3)); list.push(part(bg, { c: [0.20 * c, 0.215 * c, 0.115 * c], rough: 0.9, metal: 0 })); }
+  }
+  for (const s of [-1, 1]) for (let z = 11; z < 50; z += 0.62) { if ((z > 26.5 && z < 35) || (z > 21 && z < 23.4)) continue; const h = rng.range(0.55, 0.68); for (let q = 0; q < 2; q++) { const c = rng.range(0.8, 1.15); list.push(part(new BoxGeometry(rng.range(0.4, 0.5), h / 2 - 0.02, rng.range(0.52, 0.62)).rotateY(rng.range(-0.08, 0.08)).translate(s * 6.1 + rng.range(-0.04, 0.04), low + 0.2 + h / 2 * (q + 0.5), z), { c: [0.27 * c, 0.27 * c, 0.255 * c], rough: 0.93, metal: 0 })); } }
+  // Thorns that have lost their leaves, a stone that says how far it is, and a heap of what was left over from the wall.
+  const branch = (x: number, y: number, z: number, dx: number, dy: number, dz: number, long: number, thick: number, deep: number) => {
+    const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l; const X = x + dx * long, Y = y + dy * long, Z = z + dz * long, c = new CylinderGeometry(thick * 0.6, thick, long, 5, 1, true).translate(0, long / 2, 0).rotateZ(-Math.acos(Math.max(-1, Math.min(1, dy)))).rotateY(Math.atan2(-dz, dx)).translate(x, y, z);
+    list.push(part(c, { c: [0.085, 0.074, 0.062], rough: 0.95, metal: 0 })); if (deep > 0) for (let i = 0, n = deep > 1 ? 3 : 2; i < n; i++) branch(X, Y, Z, dx + rng.range(-0.9, 0.9), dy + rng.range(-0.15, 0.6), dz + rng.range(-0.9, 0.9), long * rng.range(0.55, 0.85), thick * 0.58, deep - 1);
+  };
+  for (const [x, z] of [[-8.6, 13], [8.2, 17.5], [-9.4, 23.5], [9.6, 25], [-8, 44], [8.8, 43]] as const) branch(x, low + 0.1, z, rng.range(-0.2, 0.2), 1, rng.range(-0.2, 0.2), rng.range(1, 1.4), 0.15, 4);
+  list.push(part(new CylinderGeometry(0.2, 0.24, 0.75, 9).scale(1.1, 1, 0.6).translate(2.7, low + 0.42, 13.5), { c: [0.33, 0.33, 0.31], rough: 0.9, metal: 0 })); for (let i = 0; i < 9; i++) list.push(part(new SphereGeometry(rng.range(0.14, 0.27), 6, 4).scale(1.2, 0.7, 1).translate(rng.range(4.6, 5.7), low + 0.2, rng.range(21, 23.4)), { c: [0.25, 0.25, 0.235], rough: 0.95, metal: 0 }));
+  return all(list.map((q) => (q.index ? q.toNonIndexed() : q)));
+}
+
+/** Whoever has a niche. Ordinary names, none of them anybody's in the story. */
+const NAMES = ['Cicely Corder', 'Giles Holm', 'Avis Dove', 'Adam Stook', 'Sibyl Penn', 'Alys Rook', 'Robin Wicker', 'Tobe Tawse', 'Simon Hollin', 'Beton Ottery', 'Jude Peck', 'Amice Latch', 'Colin Moat', 'Hal Tiller', 'Dick Bracken', 'Eda Mullen', 'Fulk Pinnock', 'Gilly Swale', 'Idony Underhill', 'Nicol Askew', 'Perkin Bowyer', 'Quentin Coggan', 'Sam Ebbs', 'Vera Flint', 'Ysolt Gorse', 'Dinah Inkpen', 'Flora Jessop', 'Gregory Lorimer', 'Jasper Plover', 'Adela Selwyn', 'Alban Upton', 'Anselm Vetch', 'Blanche Wharton', 'Cecil Hoskin', 'Clara Dabney', 'Conrad Emery', 'Delia Gaunt', 'Denys Heron', 'Edgar Loomis', 'Fabian Medlar', 'Harold Oxley', 'Ingrid Pruett', 'Ivo Rowsell', 'Jocelyn Skelton', 'Judith Tuckett', 'Kenelm Uffley', 'Linus Bagshot', 'Lydia Culpin', 'Miles Droy', 'Muriel Ambler', 'Ogden Dorling', 'Philippa Elvery', 'Roland Fettle', 'Selma Gosling', 'Sylvia Hambly', 'Theo Izzard', 'Vincent Jolley', 'Oswin Kerslake', 'Gerard Lathbury', 'Eustace Mundy', 'Drusilla Orpin', 'Bertram Padgett', 'Beryl Quarles', 'Astrid Sproat'];
+export const NAME_COLUMNS = 4, NAME_ROWS = 16;
+/** All the names on one sheet, white on black, to be read as how much gold there is. */
+export function namesTexture(): CanvasTexture {
+  const c = document.createElement('canvas'), W = 256, H = 64; c.width = W * NAME_COLUMNS; c.height = H * NAME_ROWS; const x = c.getContext('2d')!;
+  x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `600 46px ${getComputedStyle(document.body).fontFamily || 'Georgia, serif'}`;
+  NAMES.forEach((n, i) => x.fillText(n, (i % NAME_COLUMNS + 0.5) * W, (Math.floor(i / NAME_COLUMNS) + 0.53) * H, W - 14));
+  const t = new CanvasTexture(c); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; t.flipY = false; return t;
+}

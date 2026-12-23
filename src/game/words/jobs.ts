@@ -79,6 +79,11 @@ export const JOB_WORDS: readonly JobWords[] = [
     goals: ['Stretch # of %'], says: [], danger: '', reads: -1,
     after: ['You did not get there. They sat down by the road, and they are in no hurry.', 'You got there. So did somebody.', 'You got there, and there are lights in the windows.', 'All of you got there, and somebody has put the kettle on.'], best: '# in the hundred',
   },
+  {
+    name: 'The Night of the Notice', task: 'One night', what: 'A whole funeral wanted, for one night.', asks: 'Somebody left it on the table.',
+    begin: 'One night', rule: 'Go in with the others.', goals: ['Room # of %'], says: [], danger: '', reads: -1,
+    after: ['You came out at breakfast time.', 'You came out at breakfast time.', 'You came out at breakfast time.', 'You came out at breakfast time.'], best: '# seconds',
+  },
 ];
 /** Seconds as she would read them off a clock. */
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; // alloc-ok: once a second, under the small map

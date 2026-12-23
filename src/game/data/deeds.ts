@@ -8,6 +8,7 @@
 import { CLASS_KEYS, ModelId, MODEL_FILES, ROUND_OPEN, type AreaId } from '../ids.ts';
 import { CHERISHED } from '../text.ts';
 import { FRIENDS } from './company.ts';
+import { BEST, NOTICE_OPEN, TOLD, TOLD_BY } from './notice.ts';
 import { ALL_WAYS } from './ways.ts';
 import { MEND_COUNTS } from './house.ts';
 import { HAPPEN_COUNTS, LETTERS, TURNS } from './happenings.ts';
@@ -66,6 +67,12 @@ export const DEEDS_SNOW: readonly DeedRow[] = [
   { id: 'coalmen', chapter: 'others', area: 4, of: kill('coalman'), steps: [[5, 100], [40, 500]] },
   { id: 'doors', chapter: 'others', area: 4, of: [C.doors], steps: [[3, 100], [30, 400]] },
   { id: 'hats', chapter: 'others', area: 4, of: [C.hats], steps: [[25, 150]] },
+];
+/** The Night of the Notice's three, in the book from the day it hangs there (NOTICE_OPEN). Words in words/notice.ts. */
+export const DEEDS_NOTICE: readonly DeedRow[] = [
+  { id: 'notice', chapter: 'long', of: [TOLD], steps: [[1, 200]] },
+  { id: 'heldOn', chapter: 'long', of: [BEST], steps: [[90, 200], [150, 'thing']] },
+  { id: 'sixRead', chapter: 'long', of: TOLD_BY, each: true, steps: [[3, 300], [6, 'thing']] },
 ];
 /** The first steps come in heaps on the first nights, a dozen in two evenings, and are worth a word more than money. What takes weeks pays properly. */
 export const DEED_ROWS: readonly DeedRow[] = [
@@ -148,6 +155,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'wake', chapter: 'long', of: [C.wakeMinutes], steps: [[4, 100], [7, 300], [10, 'thing']] },
   { id: 'wakeRings', chapter: 'long', of: [C.wakeRings], steps: [[8, 200]] },
   { id: 'wakeGuests', chapter: 'long', of: [C.wakeGuests], steps: [[300, 200]] },
+  ...(NOTICE_OPEN ? DEEDS_NOTICE : []),
 ];
 
 /** One step of a row, as it is checked, kept and told. */

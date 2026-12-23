@@ -139,6 +139,8 @@ export const Ev = {
   Knock: 69,
   /** Whoever comes along (systems/company.ts). a: they, or -1, b, v and w by what it is, c: CompanyNews in game/data/company.ts, x/y/z: where */
   Company: 70,
+  /** The Night of the Notice (game/notice/state.ts, where every NoticeNews is written down). a: whose body, or -1, b, v and w by what it is, c: NoticeNews, x/z: where */
+  Notice: 73,
   /** Whoever keeps the light begins one of the things she has to come often for (enemies/more.ts). a: who, c: which (MORE_IDS), x/z: where */
   More: 74,
   /** What Tobit had heard of has turned up, where he said (game/rumours.ts). a: the loot, c: its slot, x/z */

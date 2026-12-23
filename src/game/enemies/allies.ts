@@ -9,7 +9,7 @@ import { Ev, EventReader, HitFlag } from '../../core/events.ts';
 import { Brain, Corpse, Fighter, Health, Model, Motion, Transform } from '../components.ts';
 import { damage } from '../damage.ts';
 import { ALLIES } from '../data/enemies.ts';
-import { along, isAlong } from '../along.ts';
+import { isAlong, isDown } from '../along.ts';
 import { COMPANY } from '../data/company.ts';
 import type { Game } from '../game.ts';
 import { unseen } from '../player/unseen.ts';
@@ -22,7 +22,7 @@ let all: Query, news: EventReader | null = null;
 
 export function resetAllies(g: Game) { all = g.world.query(Fighter, Health, Transform); news = new EventReader(g.events); allies.count = 0; wanted.ref = 0; } // alloc-ok: once a night
 
-export const isAlly = (g: Game, e: number) => e >= 0 && e !== g.player && g.world.isAlive(e) && g.world.has(e, Fighter) && Fighter.side[e] === Side.Mourner && !g.world.has(e, Corpse) && !(along.down && isAlong(g.world, e));
+export const isAlly = (g: Game, e: number) => e >= 0 && e !== g.player && g.world.isAlive(e) && g.world.has(e, Fighter) && Fighter.side[e] === Side.Mourner && !g.world.has(e, Corpse) && !isDown(g.world, e);
 
 /** Once a step, before anybody thinks: who is there, and whom of the dead they have hit since the last one. */
 export function findAllies(g: Game) {

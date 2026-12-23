@@ -6,6 +6,8 @@ import { JobId } from '../game/data/jobs.ts';
 import { AreaId } from '../game/ids.ts';
 import { wicks } from '../game/enemies/dark.ts';
 import { PEAL } from '../game/data/windows.ts';
+import { hall as evening, hallRoomAt } from '../game/notice/hall.ts';
+import { HallRoom } from '../world/hallnet.ts';
 import type { DungeonData, LightSpec } from '../world/types.ts';
 import { damp, lerp } from '../core/math.ts';
 import { Transform } from '../game/components.ts';
@@ -27,7 +29,7 @@ type N = any;
 
 /** All placed copies of one kit piece. Only the ones near the camera are copied into the draw. */
 interface Batch { name: string; /** how far outside the picture its middle can be while some of it is still in */ margin: number; piece: KitPiece; mesh: InstancedMesh; count: number; matrices: Float32Array; x: Float32Array; z: Float32Array; y: Float32Array; shown: Float32Array; /** 1 where the piece can stand in the way of the moon */ casts: Uint8Array; casters: number; /** per piece: how brightly its own fire burns, and how high it sits */ burns: Float32Array; burn: InstancedBufferAttribute }
-interface Wick { x: number; y: number; z: number; size: number; seed: number; lamp: number; batch: Batch; slot: number; /** burns once this many lamps are lit */ after: number; /** the one that goes out at the end */ great: boolean; /** which of the small lights of the lane it is, or -1 */ small: number; /** the vigil lamp of the hall it burns in, or -1 */ hall: number }
+interface Wick { x: number; y: number; z: number; size: number; seed: number; lamp: number; batch: Batch; slot: number; /** burns once this many lamps are lit */ after: number; /** the one that goes out at the end */ great: boolean; /** which of the small lights of the lane it is, or -1 */ small: number; /** the vigil lamp of the hall it burns in, or -1 */ hall: number; /** on the Night of the Notice its room there, else -1 */ room: number }
 
 /**
  * The generator says how bright its lights are next to each other; this is how bright that is, and how
@@ -85,6 +87,8 @@ export class Dungeon implements Presenter {
   /** The small lights of the lane, which somebody may put out: how far up each one is. */
   private readonly smallLights: { id: number; up: number }[] = [];
   private lampLevel: number[] = [];
+  /** The lights of the Night of the Notice, which go down with their rooms. */
+  private readonly eveningLights: { id: number; room: number }[] = [];
   private readonly ownLights: number[] = [];
   private readonly doorLights: { id: number; after: number }[] = [];
   /** The doors to the Late House: the pane that glows, its light, and how far each is open. */
@@ -264,6 +268,9 @@ export class Dungeon implements Presenter {
     const lamps = [...d.lamps, ...d.arenaLamps];
     /** Whose hall this is, the way to it counted in. */
     const hallOf = (x: number, z: number) => { for (let k = 0; k < 9; k++) { const at = d.roomOf[Math.floor(z + (k % 3 - 1) * 0.7) * d.w + Math.floor(x + (((k / 3) | 0) - 1) * 0.7)], room = at ? d.rooms[at - 1] : undefined; if (room) return d.lamps.findIndex((l) => l.place === room.place); } return -1; };
+    /** On the Night of the Notice: the room of whatever stands there, or against its wall. */
+    const roomBy = (x: number, z: number) => { for (let k = 0; k < 9; k++) { const r = hallRoomAt(d, x + (k % 3 - 1) * 0.7, z + (((k / 3) | 0) - 1) * 0.7); if (r >= 0) return r; } return -1; };
+    this.eveningLights.length = 0;
     for (let i = 0; i < P.count; i++) {
       const b = batchOf[P.piece[i]!]!, k = slotOf[i]!, x = P.x[i]!, y = P.y[i]!, z = P.z[i]!, rot = P.rot[i]!, sc = P.scale[i] || 1;
       m.compose(pos.set(x, y, z), q.setFromAxisAngle(up, rot), s.set(sc, sc, sc)).toArray(b.matrices, k * 16);
@@ -277,7 +284,7 @@ export class Dungeon implements Presenter {
         const size = (b.name === 'hearth' && b.piece.flames[f + 1]! > 1 ? CANDLE : FLAME_SIZE[b.name] ?? 0.2) * sc, tongues = size < 0.3 ? ONE : TONGUES[b.name] ?? ONE;
         for (let t = 0; t < tongues.length; t += 4) {
           const side = tongues[t]! * size * Math.SQRT1_2, near = tongues[t + 1]! * size * Math.SQRT1_2;
-          this.wicks.push({ x: pos.x + side + near, y: pos.y - tongues[t + 2]! * size, z: pos.z - side + near, size: size * tongues[t + 3]!, seed: (x * 12.9898 + z * 78.233 + f + t * 0.37) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle' || b.name === 'lamp_post' || b.name === 'last_lamp', small: -1, hall: lamp >= 0 || door >= 0 ? -1 : hallOf(x, z) });
+          this.wicks.push({ x: pos.x + side + near, y: pos.y - tongues[t + 2]! * size, z: pos.z - side + near, size: size * tongues[t + 3]!, seed: (x * 12.9898 + z * 78.233 + f + t * 0.37) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle' || b.name === 'lamp_post' || b.name === 'last_lamp', small: -1, hall: lamp >= 0 || door >= 0 ? -1 : hallOf(x, z), room: d.notice ? roomBy(x, z) : -1 });
         }
       }
       if (d.job?.id === JobId.Quarry && b.name === 'corner_low') { const stone = nearest(d.gates, x, z, 1.7); if (stone >= 0) this.stoneSlots.push({ batch: b, slot: k, stone, y }); }
@@ -304,6 +311,7 @@ export class Dungeon implements Presenter {
       if (id >= 0) this.ownLights.push(id); else console.warn('too many lights in the level');
       // The built-in hall (seed 0) already speaks in final brightness.
       if (id >= 0 && d.seed !== 0) { const [gain, soft] = LIGHT_LOOK[l.kind]; v.lights.r[id] = l.r * gain; v.lights.g[id] = l.g * gain; v.lights.b[id] = l.b * gain; v.lights.soft[id] = soft; }
+      if (id >= 0 && d.notice) this.eveningLights.push({ id, room: roomBy(l.x, l.z) });
       const lamp = l.kind === 'lamp' || l.kind === 'brazier' ? nearest(lamps, l.x, l.z, 1.6) : -1;
       if (l.kind === 'torch' && d.area === AreaId.Snow && !d.job) {
         // In the order enemies/dark.ts counts them.
@@ -406,8 +414,9 @@ export class Dungeon implements Presenter {
     // First the great flame, then the hall after it. At the Weir nothing goes dark: the river goes by, and every lamp burns up.
     v.lights.hush = level.state === 'ended' ? damp(v.lights.hush, g.run.area === AreaId.Weir ? 1.3 : this.great < 0.25 ? 0.1 : 1, 1.1, dt) : 1;
     this.sky.night.value = NIGHT * (1.3 - 0.3 * v.lights.hush);
+    for (let i = 0; i < this.eveningLights.length; i++) { const l = this.eveningLights[i]!; if (l.room >= 0) v.lights.level[l.id] = evening.now[l.room]!; }
     for (let i = 0; i < this.wicks.length; i++) {
-      const w = this.wicks[i]!, k = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.small >= 0 && this.smallLights[w.small]!.up < 1 ? this.smallLights[w.small]!.up : w.after > level.lampsLit ? 0 : w.great ? this.great : v.lights.hush < 1 ? v.lights.hush : 1, o = w.slot * 2, B = w.batch.burns;
+      const w = this.wicks[i]!, k = w.room >= 0 ? evening.now[w.room]! : w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.small >= 0 && this.smallLights[w.small]!.up < 1 ? this.smallLights[w.small]!.up : w.after > level.lampsLit ? 0 : w.great ? this.great : v.lights.hush < 1 ? v.lights.hush : 1, o = w.slot * 2, B = w.batch.burns;
       if (Math.abs(B[o]! - k) > 0.03 || (k === 0 && B[o]! > 0)) { B[o] = k < 0.02 ? 0 : k; this.dirty = true; }
     }
     if (this.dirty || Math.abs(v.focusX - this.lastX) + Math.abs(v.focusZ - this.lastZ) > 1) { this.gather(v); this.lastX = v.focusX; this.lastZ = v.focusZ; this.dirty = false; }
@@ -422,14 +431,16 @@ export class Dungeon implements Presenter {
     if (this.water) this.water.frame(v, g, dt);
     if (this.crop) this.crop.frame(v, g, dt, this.reach);
     if (this.winter) this.winter.frame(v, g, dt);
-    this.greatAt.value.z = this.great;
-    if (this.greatLight >= 0) v.lights.level[this.greatLight] = this.great;
+    const stands = g.dungeon.notice ? evening.now[HallRoom.Keeping]! : this.great;
+    this.greatAt.value.z = stands;
+    if (this.greatLight >= 0) v.lights.level[this.greatLight] = stands;
     const W = this.wickData, hush = v.lights.hush;
     for (let i = 0, o = 0; i < this.wicks.length; i++, o += 6) {
       const w = this.wicks[i]!;
       if (!this.wickInView(v, o)) continue;
       W[o + 5] = w.lamp >= 0 ? this.lampLevel[w.lamp]! : w.after > level.lampsLit ? 0 : w.great ? this.great : w.hall >= 0 && level.lamps[w.hall]!.lit ? 1 + this.lampLevel[w.hall]! * STANDS_UP : 1;
       if (w.small >= 0) W[o + 5] = W[o + 5]! * this.smallLights[w.small]!.up;
+      if (w.room >= 0) W[o + 5] = W[o + 5]! * evening.now[w.room]!;
       if (!w.great) W[o + 5] = W[o + 5]! * hush;
       this.flames.put(W, o);
     }

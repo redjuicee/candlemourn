@@ -291,7 +291,11 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   dog(what: number): void;
   /** At the long table: `cls` comes along tonight, for what they ask. And: up with whoever has sat down, when she stands near. */
   askAlong(cls: number): void; helpUp(): void;
-  /** At the long table: what `cls` had to say has been heard. */ hearOut(cls: number): void }
+  /** At the long table: what `cls` had to say has been heard. */ hearOut(cls: number): void;
+  /** In the Night of the Notice: this one of the two that are held out goes (0 the left, 1 the right); until the beat she may change her mind. */
+  letGo(i: 0 | 1): void;
+  /** The notice inside the door, read to the end: that night begins (game/notice/state.ts, `pinned` says whether it hangs there). */
+  readNotice(): void }
 
 export interface Game {
   world: World; events: EventBus; rng: Rng;

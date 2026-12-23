@@ -39,7 +39,7 @@ export const systems: System[] = [
 
 /** A small job: no halls, no house, no keeper of a candle (systems/jobs.ts). What the dead leave is the job's to pay. */
 export const jobSystems: System[] = [
-  mourner, playerSystem, kindnessSystem, jobSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), farthingSystem, combatSystem, statusSystem, movementSystem, lootSystem, eliteSystem, corpseSystem,
+  mourner, playerSystem, kindnessSystem, jobSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), farthingSystem, companySystem, combatSystem, statusSystem, movementSystem, lootSystem, eliteSystem, corpseSystem,
 ];
 
 /** A small job with the crowd of the speed test in it. */

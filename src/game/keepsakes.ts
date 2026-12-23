@@ -6,7 +6,7 @@
 import type { Rng } from '../core/math.ts';
 import { CHANGE, STRENGTHEN, TRADE } from './data/home.ts';
 import { AFFIX_VALUE, EFFECT_SCORE, ROLL, SECOND_AFFIX, SLOT_AFFIXES, SLOT_IDS, SLOT_SHARE, SLOT_STAT } from './data/items.ts';
-import { ASKED_GIFTS, COMPANY_GIFTS } from './data/askedgifts.ts';
+import { ASKED_GIFTS, COMPANY_GIFTS, NOTICE_GIFTS } from './data/askedgifts.ts';
 import { JOB_GIFTS } from './data/jobgifts.ts';
 import { BELOVED, FIND_IDS, fond, SET_IDS, SETS, type FindId, type SetId } from './data/finds.ts';
 import type { Affix, Game, Item } from './game.ts';
@@ -50,7 +50,7 @@ export const fits = (it: { readonly cls: number }, cls: number) => it.cls < 0 ||
 const suits = (b: ItemBase, cls: number) => b.for === undefined || b.for === CLASS_KEYS[cls];
 /** Everything plain or kept, and everything cherished, that a class can find. The same list each time it is asked for. */
 const FINDS: (readonly ItemBase[])[] = CLASS_KEYS.map((_, c) => ITEMS.filter((b) => suits(b, c)));
-const TREASURES: (readonly CherishedItem[])[] = CLASS_KEYS.map((_, c) => CHERISHED.filter((b) => suits(b, c) && !JOB_GIFTS.includes(b.id) && !ASKED_GIFTS.includes(b.id) && !COMPANY_GIFTS.includes(b.id)));
+const TREASURES: (readonly CherishedItem[])[] = CLASS_KEYS.map((_, c) => CHERISHED.filter((b) => suits(b, c) && !JOB_GIFTS.includes(b.id) && !ASKED_GIFTS.includes(b.id) && !COMPANY_GIFTS.includes(b.id) && !NOTICE_GIFTS.includes(b.id)));
 export const findsOf = (cls: number) => FINDS[cls] ?? FINDS[0]!;
 export const treasuresOf = (cls: number) => TREASURES[cls] ?? TREASURES[0]!;
 

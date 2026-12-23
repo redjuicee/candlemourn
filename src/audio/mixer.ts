@@ -123,6 +123,12 @@ export class Mixer {
     this.played++;
     return v;
   }
+  /** A note of a tune that was baked as a sound (kits/notice.ts), by the band's way out: it keeps time, goes by the music's own volume, and makes way when the band does. It makes its nodes as the band does (music.ts). */
+  strain(id: number, when: number, gain: number, rate = 1, pan = 0, far = 0.7) {
+    const takes = this.bank.sounds[id], buf = takes && takes.length ? takes[(this.take[id] = (this.take[id]! + 1) % takes.length)] : undefined; if (!buf || gain < 0.003) return;
+    const { ctx } = this, src = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(), s = ctx.createGain();
+    src.buffer = buf; src.playbackRate.value = rate; g.gain.value = gain; p.pan.value = pan; s.gain.value = far; src.connect(g); g.connect(p); p.connect(this.musicDuck); p.connect(s); s.connect(this.musicSend); src.start(Math.max(when, ctx.currentTime)); this.played++;
+  }
   /** Who plays it: the loudness in q[0], the time in q[6]. */
   private pick(group: number, prio: number): Voice | null {
     const gain = this.q[0]!, now = this.q[6]!, list = this.voices[group]!; let worst: Voice | null = null, score = Infinity;
