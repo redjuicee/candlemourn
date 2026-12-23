@@ -203,9 +203,9 @@ export class PerrinFx {
       fx.decals.push(D.Window, lane.stepX - ux * 3, 0, lane.stepZ - uz * 3, 1, -ux, -uz, 2.4, LAMP, 0.3 * k, 0, 0.4, 0.2);
     }
     for (let i = 0; i < LAST.count; i++) {
-      // To the left and the right by turns, further and further off, and out from the far end.
+      // To the left and the right by turns, further and further off, and out from the far end. On the side that is nearer to the camera they go back up the hill, or the last picture would not hold them.
       const to = lane.dark > LAST.count - 1 - i ? 0 : 1, was = this.lit[i]!, now = (this.lit[i] = was + (to - was) * Math.min(1, fx.dt * 3)); if (now < 0.02) continue;
-      const side = i % 2 ? 1 : -1, off = side * (7 + (i >> 1) * 4.2), out = 5 + ((i * 7) % 5) * 0.9, x = lane.stepX + ux * out + uz * off, z = lane.stepZ + uz * out - ux * off, y = 1.2 + ((i * 3) % 4) * 0.35;
+      const side = i % 2 ? 1 : -1, near = side * (uz - ux) > 0, k = i >> 1, off = side * (near ? 5.5 + k * 1 : 7 + k * 4.2), out = 5 + ((i * 7) % 5) * 0.9 + (near ? k * 3 : 0), x = lane.stepX + ux * out + uz * off, z = lane.stepZ + uz * out - ux * off, y = 1.2 + ((i * 3) % 4) * 0.35;
       p.show(P.Glow, WINDOW, 0.8 * now, x - uz * 0.13, y, z + ux * 0.13, 0, 1, 0, 0.13, 0.2, 0.1 + i * 0.12, 0.03); p.show(P.Glow, WINDOW, 0.8 * now, x + uz * 0.13, y, z - ux * 0.13, 0, 1, 0, 0.13, 0.2, 0.16 + i * 0.12, 0.03); p.show(P.Glow, WINDOW, 0.02 * now, x, y, z, 0, 1, 0, 1.3, 1.3, 0.5, 0.1);
     }
   }
