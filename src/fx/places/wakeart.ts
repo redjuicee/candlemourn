@@ -4,8 +4,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../../core/math.ts';
 import { part, type Stuff } from '../nights/props.ts';
 
-const OAK: Stuff = { c: [0.105, 0.076, 0.050], rough: 0.74, metal: 0 }, WORN: Stuff = { c: [0.19, 0.135, 0.085], rough: 0.6, metal: 0 }, LINEN: Stuff = { c: [0.50, 0.475, 0.42], rough: 0.9, metal: 0 }, STONE: Stuff = { c: [0.21, 0.21, 0.205], rough: 0.85, metal: 0 }, MOSS: Stuff = { c: [0.075, 0.095, 0.050], rough: 0.9, metal: 0 };
-const WAX: Stuff = { c: [0.74, 0.62, 0.42], rough: 0.42, metal: 0, glow: 0.55 }, POPPY: Stuff = { c: [0.42, 0.045, 0.03], rough: 0.6, metal: 0 }, IRON: Stuff = { c: [0.09, 0.078, 0.07], rough: 0.45, metal: 0.55 };
+const OAK: Stuff = { c: [0.105, 0.076, 0.050], rough: 0.74, metal: 0 }, WORN: Stuff = { c: [0.19, 0.135, 0.085], rough: 0.6, metal: 0 }, LINEN: Stuff = { c: [0.235, 0.22, 0.19], rough: 0.9, metal: 0 }, STONE: Stuff = { c: [0.21, 0.21, 0.205], rough: 0.85, metal: 0 }, MOSS: Stuff = { c: [0.075, 0.095, 0.050], rough: 0.9, metal: 0 };
+const WAX: Stuff = { c: [0.46, 0.36, 0.22], rough: 0.42, metal: 0, glow: 0.55 }, POPPY: Stuff = { c: [0.42, 0.045, 0.03], rough: 0.6, metal: 0 }, IRON: Stuff = { c: [0.09, 0.078, 0.07], rough: 0.45, metal: 0.55 };
 const all = (list: BufferGeometry[]) => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)))!;
 /** How high one ring is, and what the first one stands on. */
 export const RING = 0.19, FOOT = 0.62;
@@ -41,7 +41,7 @@ export function bierGeometry(): BufferGeometry {
     const fold = 0.012 * Math.sin(z * 17 + x * 9) * (0.4 + Math.abs(x) * 1.6), side = Math.max(0, Math.abs(x) - 0.46) * 1.9;
     p.setY(i, 0.755 + high * Math.exp(-((x / wide) ** 2) * 0.9) + fold - side); if (side > 0) p.setX(i, Math.sign(x) * (0.46 + (Math.abs(x) - 0.46) * 0.35));
   }
-  sheet.computeVertexNormals(); list.push(part(sheet, LINEN));
+  sheet.computeVertexNormals(); list.push(part(sheet, (_x, y) => { const k = Math.min(1, 0.55 + Math.max(0, y - 0.76) * 1.9); return { ...LINEN, c: [LINEN.c[0]! * k, LINEN.c[1]! * k, LINEN.c[2]! * k] }; }));
   for (let i = 0; i < 7; i++) list.push(part(new SphereGeometry(0.055, 6, 5).scale(1, 0.6, 1).translate(rng.range(-0.16, 0.16), 1.1 + rng.range(-0.015, 0.01), rng.range(-0.36, -0.02)), POPPY));
   return all(list);
 }

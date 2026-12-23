@@ -1,5 +1,5 @@
 /**
- * The ground of the four small jobs: one round piece of it, a way in that is also the way out, and nothing else. Built from the kits of the three
+ * The ground of the five small jobs: one round piece of it, a way in that is also the way out, and nothing else. Built from the kits of the three
  * places that have one to lend (JOB_AREA in game/data/jobs.ts). No house, no lamps, no packs: who comes and when is the job's own business (game/jobs).
  *
  * What a job needs to know of its ground is in `DungeonData.job`: the middle and the radius, and `marks`, whose order each method says.
@@ -175,6 +175,8 @@ export class JobGround extends Generator {
     b.light(f, 0, 3.1, -1.6, 'flame', 'lamp', 9, 1.5);
     this.mark(f, 0, 0); this.mark(f, 0, R + 4.4); this.mark(f, R + 4.4, 0); this.mark(f, 0, -R - 4.4); this.mark(f, -R - 4.4, 0);
     for (const [x, z] of [[-7.6, -6.4], [7.6, -6.4], [-7.6, 6.4], [7.6, 6.4]] as const) { b.add(f, 'brazier', x, z, 0, { lit: true }); b.claim(f, x - 1, z - 1, x + 1, z + 1, true); this.arenaLamps.push(this.point(f, x, z, 0, this.place)); }
+    // The posts of the lych gate (wakeart.ts), over the road that comes from the churchyard.
+    for (const x of [-2.35, 2.35]) for (const z of [-14, -12]) b.solid(wx(f, x, z), wz(f, x, z), 0.26, 0, 0);
     // Whoever was asked brought something: benches along the hedge, a table with what there is to eat, and flowers.
     for (const [q, x, z, r] of [['bench', -4.6, 12.1, 0], ['bench', 4.6, 12.1, 0], ['bench', 12.1, -4.6, HALF], ['table', -11.8, 5, HALF], ['stool', -10.6, 5.9, 0.4], ['cider', -11.7, 4.2, 0.3], ['corn_sacks', 10.6, 8, 0.6], ['cart_wheel', -9.4, -9, 0.6]] as const) this.stand(f, q, x, z, r, 0.6);
     for (const [x, z] of [[3.6, 13.1], [-3.6, 13.1], [13.1, 3.6], [-13.1, -3.6], [3.6, -13.1], [-3.6, -13.1]] as const) this.candles(f, x, z, true, 0.7, 4.5);
