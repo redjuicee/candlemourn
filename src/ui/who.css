@@ -41,7 +41,9 @@
 .goes .best { position: absolute; right: 1.6rem; bottom: 1.6rem; width: min(6.4rem, 7.4vh); padding: .7rem; }
 .goes .best .pic { display: block; width: 100%; height: 100%; }
 
-.goes .chosen { display: grid; grid-template-columns: 1fr 72rem; gap: 4rem; align-items: start; min-height: min(17rem, 18.5vh); margin-top: min(1.4rem, 1.2vh); padding-top: min(1.4rem, 1.2vh); border-top: .1rem solid rgba(220, 192, 138, .25); }
+.goes .chosen { display: grid; grid-template-columns: auto 1fr 72rem; gap: 2.8rem; align-items: start; min-height: min(17rem, 18.5vh); margin-top: min(1.4rem, 1.2vh); padding-top: min(1.4rem, 1.2vh); border-top: .1rem solid rgba(220, 192, 138, .25); }
+/* How they fight, in a picture that moves (plays.ts). */
+.goes .plays { width: min(29rem, 30vh); aspect-ratio: 12 / 7; border-radius: .3rem; box-shadow: 0 0 0 .1rem rgba(200, 165, 105, .45), 0 0 0 .4rem #120d0a, 0 0 0 .5rem rgba(200, 165, 105, .25), 0 .6rem 1.4rem #000; background: #0b0807; }
 .goes .whose { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1.6rem; }
 .goes .name { font-size: var(--t-l); line-height: 1.2; color: var(--bone); }
 .goes .tally { display: flex; gap: 1.4rem; font-size: var(--t-xs); color: var(--gold); font-variant-numeric: lining-nums; }
@@ -73,10 +75,10 @@
 .goes .ways .main { min-width: 22rem; }
 
 /* Narrow or tall windows: the skills go under the words. */
-@media (max-aspect-ratio: 3/2) { .goes .five { --p: min(38rem, 30vh, 36vw); gap: 1rem; } .goes .chosen { grid-template-columns: 1fr; gap: 1.4rem; } }
+@media (max-aspect-ratio: 3/2) { .goes .five { --p: min(38rem, 30vh, 36vw); gap: 1rem; } .goes .chosen { grid-template-columns: auto 1fr; gap: 1.4rem 2.4rem; } .goes .does { grid-column: 1 / -1; } }
 /* Low ones: the pictures give way first, then the names of the skills, which the slips say as well. */
-@media (max-height: 760px) { .goes .chosen { grid-template-columns: 1fr 62rem; gap: 2.6rem; } .goes .five { --p: 34vh; } }
-@media (max-height: 640px) { .goes .five { --p: 27vh; } .goes .lk-page { padding-top: 2.6rem; padding-bottom: 1.6rem; } .goes .deed .under, .goes .does .lk-head { display: none; } .goes .skills { margin-top: .4rem; } .goes .chosen { grid-template-columns: 1fr 44rem; min-height: 0; } .goes .words p { font-size: var(--t-s); line-height: 1.25; margin-top: .3rem; } .goes .ways .lk-btn { min-height: 3.8rem; } }
+@media (max-height: 760px) { .goes .chosen { grid-template-columns: auto 1fr 60rem; gap: 2.2rem; } .goes .five { --p: 34vh; } }
+@media (max-height: 640px) { .goes .five { --p: 27vh; } .goes .lk-page { padding-top: 2.6rem; padding-bottom: 1.6rem; } .goes .deed .under, .goes .does .lk-head { display: none; } .goes .skills { margin-top: .4rem; } .goes .chosen { grid-template-columns: auto 1fr 44rem; min-height: 0; } .goes .words p { font-size: var(--t-s); line-height: 1.25; margin-top: .3rem; } .goes .ways .lk-btn { min-height: 3.8rem; } }
 /* Too narrow for the line under each name: the chosen one's stands below, beside the name. */
 .goes .trade { display: none; }
 @media (max-height: 640px) and (max-width: 1200px) { .goes .one em { display: none; } .goes .trade { display: inline; font-size: var(--t-s); color: var(--dim); } .goes .five { --p: 30vh; } }

@@ -39,7 +39,7 @@ import { moments } from '../engine/moments.ts';
 import { changeSetting, onSetting, settings, silentPage } from './settings.ts';
 import { shell } from './shell.ts';
 import { Who } from './who.ts';
-import { NOT_KEPT, NOT_KEPT_MARK, PAD_LOST, SOUND_NONE, SOUND_OFF, SOUND_ON } from './say.ts';
+import { NOT_KEPT, NOT_KEPT_MARK, ON_ALREADY, PAD_LOST, SOUND_NONE, SOUND_OFF, SOUND_ON } from './say.ts';
 import { Hints, Learning, NameFeed, Notices, Rank, Speech, memoryNotice, opening, placeNotice } from './words.ts';
 import { WorldLayer } from './world.ts';
 import { CONDITION_IDS, KINDNESS_IDS } from '../game/data/nights.ts';
@@ -77,7 +77,7 @@ import { points } from '../game/trade.ts';
 import { met } from '../game/enemies/again.ts';
 import { HEAVY_UI } from '../game/words/heavy.ts';
 import { supperDue } from '../game/supper.ts';
-import { AT_BOARD, isOut } from './nights/news.ts';
+import { AT_BOARD, isOut, wentTo } from './nights/news.ts';
 import { bookOpen } from './story/story.ts';
 import { sitDown } from './story/supper.ts';
 
@@ -85,7 +85,7 @@ export { settings, onSetting, changeSetting } from './settings.ts';
 export { shell } from './shell.ts';
 
 /** What the house has to explain, in this order, two in one visit. The first evening it is the fire, and the two who buy and sell; the rest is there from the first candle on (nights/news.ts). */
-const AT_HOME = ['house', 'board', 'strengthen', 'jobs', 'cupboard', 'register', 'scale', 'leaf', 'coats'] as const;
+const AT_HOME = ['house', 'board', 'strengthen', 'table', 'jobs', 'cupboard', 'coats', 'register', 'scale', 'leaf'] as const;
 /** Ev.Speak arrives with the enemies; until then there is no such event. */
 const SPEAK = (Ev as Record<string, number>)['Speak'] ?? -1;
 
@@ -227,7 +227,7 @@ class Interface implements Presenter {
     if (scene !== this.scene) { this.scene = scene; this.root.classList.toggle('scene', scene); if (scene) { this.panel.toggle(g, false); this.map.toggle(false); } }
     // She has come up to the coats, or walked off from them.
     if (g.home.coats !== this.atCoats) { this.atCoats = g.home.coats; if (this.atCoats && !scene) { this.panel.toggle(g, false); this.hints.done('coats'); this.who.show(g, false); } }
-    if (g.home.asking !== this.atTable) { this.atTable = g.home.asking; if (this.atTable && !scene) { this.panel.toggle(g, false); this.table.show(g); } else if (!this.atTable) this.table.close(); }
+    if (g.home.asking !== this.atTable) { this.atTable = g.home.asking; if (this.atTable) { this.hints.done('table'); wentTo(g, 'table'); } if (this.atTable && !scene) { this.panel.toggle(g, false); this.table.show(g); } else if (!this.atTable) this.table.close(); }
     // Or to the board by the door.
     const reads = boardReading(g); if (reads !== this.atBoard) { this.atBoard = reads; if (reads && !scene) { this.panel.toggle(g, false); this.hints.done('board'); for (let i = 0; i < AT_BOARD.length; i++) if (isOut(g, AT_BOARD[i]!)) this.hints.done(AT_BOARD[i]!); this.board.show(g, false); } else if (!reads && this.board.open && !scene) this.board.close(); }
     // Or to the book.
@@ -270,7 +270,7 @@ class Interface implements Presenter {
       case Ev.Hit:
         this.busy = 2.5;
         if (a < 0 || a === g.player || Fighter.side[a] === Side.Dead) this.world.hit(e, i);
-        if (c & HitFlag.OnPlayer) { this.hud.hit(e.v[i]! / Math.max(1, Health.max[a]!), settings.reducedFlashes); this.hints.want('wickstep'); }
+        if (c & HitFlag.OnPlayer) { this.hud.hit(e.v[i]! / Math.max(1, Health.max[a]!), settings.reducedFlashes); if (!this.hints.waits('sign')) this.hints.want('wickstep'); }
         break;
       case Ev.Heal: this.world.heal(e, i); break;
       case Ev.Denied: this.hud.denied(c); break;
@@ -283,7 +283,7 @@ class Interface implements Presenter {
       case Ev.Death: if (a !== g.player && Fighter.side[a] === Side.Dead) this.hints.want('flame'); break;
       case Ev.Alert: this.busy = 2.5; this.notices.endOpening(); this.hints.want('reap'); if (a >= 0 && Model.id[a] === ModelId.Wickhound) this.hints.want('hounds'); if (a >= 0 && g.world.has(a, Elite)) this.hints.want('remembered'); break;
       case Ev.LootDrop: this.hints.want('keepsake'); break;
-      case Ev.LootPickup: this.hints.done('keepsake'); this.hints.want('panel'); if (g.ps.bag.length > 0) this.hints.want('loose'); if (c >= Rarity.Cherished) this.cherished(g); break;
+      case Ev.LootPickup: this.hints.done('keepsake'); if (g.ps.bag.length > 0) { this.hints.want('panel'); this.hints.want('loose'); } if (c >= Rarity.Cherished) this.cherished(g); this.wentOn(g); break;
       case Ev.BrazierLit: {
         // 0 to 2 are the vigil lamps; the arena's come after them.
         const l = g.level.bossPhase > 0 ? undefined : g.level.lamps[c];
@@ -321,7 +321,7 @@ class Interface implements Presenter {
       case Ev.Fond: { const it = g.ps.equipped[e.b[i]!]; if (it) this.notices.say(it.name, FINDS_UI.remembers.replace('#', String(it.count)), 'kindly'); break; } // alloc-ok: once in a hundred of the dead
       case Ev.Stare: if (c !== 1) this.hints.want('slates'); break;
       case Ev.HandBell: if (c === 1 && e.b[i]! > 0) this.hints.want('rung'); break;
-      case Ev.Telegraph: { const s = e.b[i]!; if (s === SkillId.InkThrow) this.hints.want('ink'); else if (s === SkillId.NeighbourSweep) this.hints.want('neighbours'); else if (s === SkillId.GeeseRun) this.hints.want('geese'); else if (s === SkillId.CoalSack) this.hints.want('coalman'); break; }
+      case Ev.Telegraph: { const s = e.b[i]!; if (far(e.x[i]! - Transform.x[g.player]!, e.z[i]! - Transform.z[g.player]!) < 5) this.hints.want('sign'); if (s === SkillId.InkThrow) this.hints.want('ink'); else if (s === SkillId.NeighbourSweep) this.hints.want('neighbours'); else if (s === SkillId.GeeseRun) this.hints.want('geese'); else if (s === SkillId.CoalSack) this.hints.want('coalman'); break; }
       case Ev.Farthing: dogTold(g, this.notices, i); if (c === DogNews.Petted) this.hints.done('farthing'); break;
       case Ev.Company: companyTold(g, this.notices, i); break;
       case Ev.Rope: if (e.v[i]! > 0) { this.hints.done('rope'); this.notices.say('', ROPE_UI.sat[c ? 1 : 0], 'aside'); } else this.notices.say('', ROPE_UI.nobody, 'aside'); break;
@@ -344,6 +344,13 @@ class Interface implements Presenter {
     for (let i = 0; i < equipped.length; i++) this.announce(equipped[i]);
     for (let i = 0; i < bag.length; i++) this.announce(bag[i]);
   }
+  /** The first things found go straight on, because nothing is worn there yet. Twice it is said what they are and what they give: nobody would know otherwise. */
+  private wentOn(g: Game) {
+    const { equipped, bag } = g.ps, first = g.home.night === 1 && this.ons < 2;
+    for (let i = 0; i < equipped.length; i++) { const it = equipped[i]; if (!it || this.told.has(it)) continue; this.told.add(it); if (first) { this.ons++; this.notices.say(it.name, ON_ALREADY.replace('~', it.affixes[0]?.text ?? it.line), 'found'); } } // alloc-ok: twice in all
+    for (let i = 0; i < bag.length; i++) if (bag[i]!.rarity < Rarity.Cherished) this.told.add(bag[i]!);
+  }
+  private ons = 0;
   /** What she had before the page was opened is no news. */
   private already(g: Game) {
     const { equipped, bag, stash } = g.ps, { soldBack, bundle } = g.home;

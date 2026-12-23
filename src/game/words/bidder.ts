@@ -4,7 +4,7 @@ import type { ClassSays, ClassWords } from '../text.ts';
 export const BIDDER: ClassWords = {
   name: 'The Bidder', under: 'who asks people to come', weapon: 'Staff',
   about: [
-    'Not much alone. Knocks, asks, and people come: big quiet ones who walk with you and stand in the way.',
+    'Not much alone. Knock, and big quiet people come and stand in the way.',
     'You had a list for Sallow once, of who to ask. It has nothing on it now.',
   ],
   /** By place on the bar; the Chrism is everybody's. */

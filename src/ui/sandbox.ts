@@ -3,7 +3,8 @@
  *
  *   /src/ui/sandbox.html?state=fight&hp=0.6&flame=0.4&level=3
  *
- * state: title, loading, start, fight, low, crowd, loot, boss, boss2, boss3, keepsakes, pause, settings,
+ * state: title (back=1: for whoever comes back), tale (the opening), loading, start, fight, low, crowd, loot, boss, boss2, boss3, keepsakes, pause, settings,
+ * found=1: the first thing found goes on by itself,
  * trade (Bess), trade-tobit, trade-poor, trade-full, pot, pot-line, pot-done, pot-changed, cupboard, cupboard-empty, talk, talk-end,
  * dishes (dishes=5, held=0.6, takes=2, near=1), remembered (two of them, one under the pointer), sitting (stubs in the corner), board (on the last page), board-home, morning,
  * written (deed= places in DEEDS, 4,12,20: the line in the middle of a night),
@@ -22,6 +23,9 @@ import { CompanyNews, HEARD_IDS, WITH_IDS } from '../game/data/company.ts';
 import { FOUND_IDS, HOW_MANY, SLIP } from '../game/askedafter.ts';
 import { openWeights } from '../game/foes.ts';
 import { daysOn, leafOn, scoreOf } from '../game/almanack.ts';
+import { readyOpening, tellOpening } from './story/story.ts';
+import { leftOff } from './left.ts';
+import { WHO } from '../game/text.ts';
 import { today } from '../engine/today.ts';
 import { PerspectiveCamera } from 'three';
 import { flatDungeon, flatNav } from '../../test/harness.ts';
@@ -274,6 +278,8 @@ function act(t: number) {
     // who: at the coats in the house, two of the others have been out. who-first: before the first night. pick=2 chooses one.
     if (state.startsWith('who') && q.has('candles')) home.candles = q.get('candles')!.split(',').map(Number);
     if (state === 'who') { const own = { ...toSave(g), cls: undefined }; home.others = home.others.map((_, c) => (c !== cls && (c === 0 || c === 3) ? { ...own, night: 3 - (c >> 1), worn: own.worn.map((w, i) => (i === 0 ? null : w)) } : null)); home.coats = true; }
+    if (q.has('found')) setTimeout(() => { const it = ps.equipped.findIndex(Boolean); ps.equipped[it] = { ...ps.equipped[it]!, uid: 999999, rarity: 1 }; home.night = 1; g.events.emit(Ev.LootPickup, 0, g.player, 1, 0, 0, 0); }, 2500);
+    if (state === 'tale') { readyOpening(); void tellOpening(); }
     if (state === 'who-first') { ps.equipped.fill(null); ps.bag.length = 0; ps.pennies = 0; home.soldBack.length = 0; void askWho(g); }
     // candles=12&second: everybody in their second coat.
     if (state.startsWith('who') && q.has('second')) setTimeout(() => { for (const k of CLASS_KEYS) { document.querySelector<HTMLElement>(`.goes .one.${k}`)?.click(); document.querySelector<HTMLElement>('.goes .coat2')?.click(); } }, 30);
@@ -344,7 +350,7 @@ function frame(now: number) {
 }
 
 if (state === 'title' || state === 'start') {
-  title.progress(1, UI.ready); void title.ready().then(async () => { await uiPresenter.init(fake, g); backdrop(); requestAnimationFrame(frame); }); setTimeout(() => { flags.ready = true; }, 2500);
+  title.progress(1, UI.ready); void (q.has('back') ? title.ready(WHO.other, leftOff(g)) : title.ready()).then(async () => { await uiPresenter.init(fake, g); backdrop(); requestAnimationFrame(frame); }); setTimeout(() => { flags.ready = true; }, 2500);
 } else if (state === 'loading') { title.progress(0.55, UI.loading); setTimeout(() => { flags.ready = true; }, 2000); } else {
   document.getElementById('loading')!.style.transition = 'none'; title.close();
   await uiPresenter.init(fake, g);

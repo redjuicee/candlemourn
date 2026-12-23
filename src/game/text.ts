@@ -1137,7 +1137,7 @@ const MOURNER_SAYS: ClassSays = {
 const MOURNER: ClassWords = {
   name: 'The Mourner', under: 'who sits with them', weapon: 'Snuffer',
   about: [
-    'Quick with the snuffer, and burns what the finished leave. Every blow feeds the lantern, and the lantern feeds everything else.',
+    'Quick with the snuffer. Every blow feeds the lantern, and the lantern feeds everything else.',
     'You came to sit with one candle for one night. You have been going back in ever since.',
   ],
   skills: [SKILLS.reap, SKILLS.lance, SKILLS.censer, SKILLS.snuff, SKILLS.vigil, SKILLS.dawnfall, SKILLS.wickstep],

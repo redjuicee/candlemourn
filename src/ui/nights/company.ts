@@ -20,6 +20,7 @@ import { button, price } from '../look/look.ts';
 import { CROSS } from '../pages/drawings.ts';
 import { pointerOver, shell, uiSound } from '../shell.ts';
 import { gothic, portrait } from '../who.ts';
+import { isNews, LANTERN } from './news.ts';
 import type { Notices } from '../words.ts';
 import type { Projector } from '../world.ts';
 
@@ -144,10 +145,10 @@ export class CompanyFace {
 /** Over the long table, and over their heads: a sentence, or that they would like a hand up. */
 export class CompanySign {
   private readonly on: Flag; private readonly key: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly line: Txt;
-  private readonly tOn: Flag; private readonly tLit: Flag; private readonly tSpot: Mover;
+  private readonly tOn: Flag; private readonly tNews: Flag; private news = false; private asked = -9; private readonly tLit: Flag; private readonly tSpot: Mover;
   constructor(root: HTMLElement) {
-    const n = h('b'), w = h('span'), el = h('div', 'sign his theirs', h('div', '', n, cap('take'), w)), t = h('div', 'sign', h('div', '', h('b', '', W.sign), h('span', '', W.signUnder))); root.append(el, t);
-    this.on = new Flag(el, 'on'); this.key = new Flag(el, 'key'); this.spot = new Mover(el); this.name = new Txt(n); this.line = new Txt(w); this.tOn = new Flag(t, 'on'); this.tLit = new Flag(t, 'lit'); this.tSpot = new Mover(t);
+    const n = h('b'), w = h('span'), el = h('div', 'sign his theirs', h('div', '', n, cap('take'), w)), t = h('div', 'sign', h('i', 'fresh', svg(LANTERN)), h('div', '', h('b', '', W.sign), h('span', '', W.signUnder))); root.append(el, t);
+    this.on = new Flag(el, 'on'); this.key = new Flag(el, 'key'); this.spot = new Mover(el); this.name = new Txt(n); this.line = new Txt(w); this.tOn = new Flag(t, 'on'); this.tNews = new Flag(t, 'news'); this.tLit = new Flag(t, 'lit'); this.tSpot = new Mover(t);
   }
   frame(g: Game, p: Projector, covered: boolean, quiet: boolean, over: boolean, head: number, foot: number) {
     this.table(g, p, covered || quiet, over);
@@ -164,14 +165,16 @@ export class CompanySign {
   private near(g: Game, e: number) { return (Transform.x[e]! - Transform.x[g.player]!) ** 2 + (Transform.z[e]! - Transform.z[g.player]!) ** 2 < COMPANY.reach * COMPANY.reach; }
   private table(g: Game, p: Projector, quiet: boolean, over: boolean) {
     const h = g.dungeon.home, inside = g.home.inside && !!h && !quiet && !g.home.asking && offersCompany(g), T = COMPANY.table;
-    if (!inside) { this.tOn.set(false); return; }
+    if (!inside) { this.tOn.set(false); this.tNews.set(false); return; }
+    // A lantern hangs over it until somebody has been to ask.
+    if (Math.abs(g.time - this.asked) > 0.5) { this.asked = g.time; this.news = isNews(g, 'table'); } this.tNews.set(this.news);
     const x = h.door.x - 11 + T.x, z = h.door.z + T.z, dx = x - Transform.x[g.player]!, dz = z - Transform.z[g.player]!;
-    const show = over || dx * dx + dz * dz < 6.5; this.tOn.set(show); if (!show) return;
+    const show = over || dx * dx + dz * dz < 6.5; this.tOn.set(show); if (!show && !this.news) return;
     this.tLit.set(over); p.at(x, 1.35, z); this.tSpot.to(p.x, p.y);
   }
   /** F: up with them, when she stands there. */
   help(g: Game): boolean { const e = alongAt(g.world); if (e < 0 || !along.down || !this.near(g, e)) return false; g.commands.helpUp(); return true; }
-  clear() { this.on.set(false); this.tOn.set(false); }
+  clear() { this.on.set(false); this.tOn.set(false); this.tNews.set(false); this.asked = -9; }
 }
 /** What is said in the middle of the picture: only that somebody has got up from the table. */
 export function companyTold(g: Game, n: Notices, i: number) { const ev = g.events; if (ev.c[i] === CompanyNews.Agreed) { const c = ev.b[i]!; n.say(W.along.replace('~', CLASSES[c]!.name), knows(g, c) >= 2 ? THIRD_TEXT[c]! : W.both, 'aside'); } } // alloc-ok: once in a night

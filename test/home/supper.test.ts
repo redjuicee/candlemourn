@@ -50,9 +50,9 @@ test('a line from each of the four, none longer than it may be, and nobody says 
   assert.ok(!all.some((l) => l.line.includes('Ida')), 'before her name is known it is not said');
 });
 test('the first evening is the fire and the two who buy and sell; one thing more comes with every candle', () => {
-  const news = (...c: number[]) => ['house', 'strengthen', 'board', 'coats', 'register', 'scale', 'leaf'].filter((id) => { const g = at(c); g.home.board = [{} as never]; g.home.register.deeds.push('abbey'); return isOut(g, id); });
+  const news = (...c: number[]) => ['house', 'strengthen', 'board', 'coats', 'table', 'register', 'scale', 'leaf'].filter((id) => { const g = at(c); g.home.board = [{} as never]; g.home.register.deeds.push('abbey'); return isOut(g, id); });
   assert.deepEqual(news(0, 0, 0, 0), ['house']); assert.deepEqual(news(1, 0, 0, 0), ['house', 'strengthen', 'board']);
-  assert.ok(news(2, 0, 0, 0).includes('coats') && !news(2, 0, 0, 0).includes('scale')); assert.ok(news(3, 0, 0, 0).includes('scale') && !news(3, 0, 0, 0).includes('leaf')); assert.ok(news(4, 0, 0, 0).includes('leaf'));
+  assert.ok(news(2, 0, 0, 0).includes('coats') && !news(2, 0, 0, 0).includes('scale') && !news(2, 0, 0, 0).includes('table') && !news(2, 0, 0, 0).includes('register')); assert.ok(news(1, 1, 0, 0).includes('table'), 'a second place, and somebody might come along'); assert.ok(news(3, 0, 0, 0).includes('scale') && !news(3, 0, 0, 0).includes('leaf')); assert.ok(news(4, 0, 0, 0).includes('leaf'));
 });
 test('what is only good to know waits for a breath; what helps now does not', () => {
   const none = <T>(v: T) => Object.fromEntries(HINT_IDS.map((id) => [id, v])) as Record<HintId, T>, want = (...ids: HintId[]) => ({ ...none(false), ...Object.fromEntries(ids.map((id) => [id, true])) }) as Record<HintId, boolean>;

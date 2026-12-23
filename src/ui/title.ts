@@ -65,11 +65,12 @@ export class Title {
   /** p: 0 to 1. */
   progress(p: number, text?: string) { this.p = Math.max(this.p, Math.min(1, p)); if (text !== undefined && this.text) this.text.textContent = text; }
   /** Offers the button and answers when it is pressed. That press may also start the sound. */
-  /** `other`: a second way in, for those who come back. Answers whether that one was taken. */
-  ready(other = ''): Promise<boolean> {
+  /** For those who come back: `other` is a second way in, `left` where they were, in one line. Answers whether that second one was taken. */
+  ready(other = '', left = ''): Promise<boolean> {
     this.p = 1;
     if (this.text) this.text.textContent = TITLE.ready;
-    const b = h('button', 'start lk-btn main', TITLE.start); b.type = 'button';
+    const meaning = left ? this.el.querySelector('.meaning') : null; if (meaning) { meaning.textContent = left; meaning.classList.add('wasat'); }
+    const b = h('button', 'start lk-btn main', left ? TITLE.goOn : TITLE.start); b.type = 'button';
     const o = other ? h('button', 'other lk-btn', other) : null; if (o) o.type = 'button';
     this.el.append(b, ...(o ? [o] : [])); this.el.classList.add('ready'); b.focus({ preventScroll: true });
     return new Promise((ok) => { for (const way of [b, o]) way?.addEventListener('click', () => { if (this.started) return; uiSound(UiSound.Title); this.close(); ok(way === o); }); });

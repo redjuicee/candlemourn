@@ -4,7 +4,7 @@ import type { ClassSays, ClassWords } from '../text.ts';
 export const RINGER: ClassWords = {
   name: 'The Ringer', under: 'who rang for whoever it was', weapon: 'Bell',
   about: [
-    'Slow, and hard to move. Whoever you hit goes on humming, and one good peal finishes the tune.',
+    'Slow, and hard to move. Whoever you hit hums on, and one good peal finishes the tune.',
     'Nobody in Sallow has heard a bell for eleven years. He had them all taken down.',
   ],
   /** By place on the bar; the Chrism is everybody's. */

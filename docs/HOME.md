@@ -56,6 +56,33 @@ Once the lamp of the Ferry School has been turned down (`isHers`: a candle at th
 - `farthing` (state) and `Ev.Farthing` (`DogNews`) are for whoever shows him. `g.commands.dog(what)` is all that the interface may ask. `?still&dog=6` takes pictures with him; `bench/warm.mjs --part later` has him along.
 - Whoever fetches things at the School from then on is somebody's dog, with no name.
 
+## What comes when, and where it is told
+
+Everything that came after the first evening, in the order a player meets it. *Hint* is the one line above the candle (`HINT` in `ui/say.ts`), *lantern* the small light over a place in the house nobody has been to yet (`ui/nights/news.ts`). The house speaks of two things in one visit at the most; what is not said waits for the next one.
+
+| What | When | Where it is told |
+| --- | --- | --- |
+| The fire, Bess and Tobit, the cupboard | the first way home | Hint; their trades over their heads; the cupboard once there is something in the bag |
+| Years in the trade | the second night, with a point to spend | Hint; a button under the map (`tospend`) |
+| The board | the first candle out | Hint, lantern; also the last page of a night |
+| Maud's pot | the first candle | Hint, lantern |
+| Small jobs | the first candle; the others one place each | Hint; at the foot of the board |
+| Things to pay for in the house | the first candle | At the foot of the board and on everybody's own page. No hint: whoever trades sees the tab |
+| Things that happen aside | the second night | Nothing beforehand: they are there, and each says what it wants |
+| The six coats | two candles | Hint, lantern |
+| Somebody asked after | two candles | The slip beside the notices, with the place |
+| Company at the long table | two candles in two different places | Hint, lantern (both new on December 24: before, only whoever walked past the table found out) |
+| The register | three candles (it was two, together with the coats and the slip) | Hint, lantern; B at any time; each line in it is announced from the first on |
+| The scale | three candles | Hint; under the board |
+| A bigger thing that happens | the fourth night | On the map from 21 m |
+| The almanack | four candles | Hint; beside the board |
+| What Tobit has heard | the fifth night | On his page |
+| Skills done the other way | when the skill has done its work often enough | A line in the middle, once; on the page of the trade |
+| Farthing | the candle of the Ferry School | He is there. A line of his own, F to say hello |
+| The Wake, the Long Way Home | two and three candles, wherever (`JOB_AFTER_ANY`) | On the page of small jobs |
+| The Night of the Notice | shut (`NOTICE_OPEN`) | |
+| A controller | whenever a button on it is pressed | Every hint says the button from then on; all of them behind Esc, *Keys and controller* |
+
 ## Things to wear
 
 Eight places. `Slot`: Snuffer 0, Shroud 1, Lantern 2, Ring 3, **Hood 4, Gloves 5, Boots 6, Brooch 7**. The first four keep their numbers so nothing old breaks.

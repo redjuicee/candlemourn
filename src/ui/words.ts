@@ -24,7 +24,7 @@ import { readStored, store } from './settings.ts';
 export const Rank = { None: 0, Opening: 1, Title: 2, Memory: 3 } as const;
 const RANK: Record<string, number> = { memory: Rank.Memory, opening: Rank.Opening };
 /** Seconds a line may wait for its turn. A room's title is old news soon after the door. */
-const WAITS: Record<string, number> = { place: 6, aside: 8, kindly: 12, inbook: 25 };
+const WAITS: Record<string, number> = { place: 6, aside: 8, found: 6, kindly: 12, inbook: 25 };
 interface Line { head: string; under: string; cls: string; rank: number; wait: number }
 
 /** Two lines in the upper middle: where you are, and what a lamp gave back. One at a time, never stacked. */
@@ -175,9 +175,9 @@ const HINT_KEY = 'candlemourn.hints.2', TIMES_KEY = 'candlemourn.hints.times';
 /** Nobody reads anything in the speed test or in a picture, so nothing is learned there. */
 const PLAYED = !/[?&](bench|still)\b/.test(location.search);
 /** These only explain something: they are learned by being read. */
-const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'lowFlame', 'hounds', 'arenaLamps', 'name', 'door', 'doorUse', 'house', 'pennies', 'fullBag', 'strengthen', 'cupboard', 'bundle', 'bundleOnce', 'loose', 'coats', 'trade', 'board', 'remembered', 'register', 'secondNight', 'net', 'arms', 'slates', 'rung', 'ink', 'neighbours', 'geese', 'coalman', 'errand', 'dish', 'goal', 'jobs', 'scale', 'leaf']);
+const READ: ReadonlySet<HintId> = new Set<HintId>(['flame', 'sign', 'lowFlame', 'hounds', 'arenaLamps', 'name', 'door', 'doorUse', 'house', 'pennies', 'fullBag', 'strengthen', 'cupboard', 'bundle', 'bundleOnce', 'loose', 'coats', 'trade', 'board', 'remembered', 'register', 'secondNight', 'net', 'arms', 'slates', 'rung', 'ink', 'neighbours', 'geese', 'coalman', 'errand', 'dish', 'goal', 'jobs', 'scale', 'leaf', 'table']);
 /** Seconds after the last time something called for it that a hint is still about now. Anything later would be wrong. */
-const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 12, flame: 24, keepsake: 8, dish: 1.5, goal: 30, jobs: 1, scale: 1, leaf: 1, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25, loose: 30, secondNight: 20, coats: 1, trade: 40, board: 1, remembered: 10, register: 1, net: 3, arms: 3, slates: 9, rung: 4, ink: 5, neighbours: 5, geese: 5, coalman: 6, knock: 0.6, errand: 4, rope: 0.6, farthing: 0.6 };
+const FRESH: Record<HintId, number> = { chrism: 0.3, wickstep: 3, lowFlame: 0.3, walk: 0.3, reap: 8, sign: 6, lance: 10, lamp: 0.8, arenaLamps: 0.3, hounds: 12, flame: 24, keepsake: 8, dish: 1.5, goal: 30, jobs: 1, table: 1, scale: 1, leaf: 1, panel: 40, censer: 40, name: 8, stand: 12, door: 20, doorUse: 1, house: 1, pennies: 12, fullBag: 6, strengthen: 1, cupboard: 1, bundle: 12, bundleOnce: 25, loose: 30, secondNight: 20, coats: 1, trade: 40, board: 1, remembered: 10, register: 1, net: 3, arms: 3, slates: 9, rung: 4, ink: 5, neighbours: 5, geese: 5, coalman: 6, knock: 0.6, errand: 4, rope: 0.6, farthing: 0.6 };
 /** Seconds in which one of those is read, and how often anything is said in all. */
 const READ_IN = 2.6, OFTEN = 4;
 /** All that is worth saying while Osmer is up. */
@@ -205,6 +205,8 @@ export class Hints {
   }
   want(id: HintId) { if (!this.known[id]) { this.wanted[id] = true; this.fresh[id] = FRESH[id]; } }
   get up() { return this.now !== ''; }
+  /** Wanted now, and not said often enough yet: what the first light on the floor means goes before the key that gets her away. */
+  waits(id: HintId) { return this.wanted[id] && !this.known[id] && this.times[id] < ENOUGH; }
   /** Whether it has had its say for good. */
   learned(id: HintId) { return this.known[id]; }
   done(id: HintId) {
@@ -252,7 +254,8 @@ export class Hints {
       else if (this.age > 14) { this.wanted[now] = false; this.drop(); }
       // One that has been read twice already makes room as soon as there is anything else to say.
       else if (this.age > 3 && this.times[now] > ENOUGH && !URGENT.has(now) && nextHint(this.wanted, this.known, this.times) !== now) { this.drop(); this.rest = 0.3; }
-      else if (!URGENT.has(now)) for (let i = 0; i < HINT_IDS.length; i++) { const id = HINT_IDS[i]!; if (URGENT.has(id) && this.wanted[id] && !this.known[id]) { this.drop(); this.rest = 0.3; break; } }
+      // What hits her pushes nothing aside that is just telling her how not to be hit.
+      else if (!URGENT.has(now)) for (let i = 0; i < HINT_IDS.length; i++) { const id = HINT_IDS[i]!; if (URGENT.has(id) && this.wanted[id] && !this.known[id] && !(now === 'sign' && id === 'wickstep')) { this.drop(); this.rest = 0.3; break; } }
       return;
     }
     this.quiet += dt; if ((this.rest -= dt) > 0 || hush) return;

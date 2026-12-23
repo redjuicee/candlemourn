@@ -4,7 +4,7 @@ import type { ClassSays, ClassWords } from '../text.ts';
 export const SEXTON: ClassWords = {
   name: 'The Sexton', under: 'who digs them, and fills them in', weapon: 'Spade',
   about: [
-    'Fights with the ground. Open a grave and they walk into it, raise a stone and they go for that instead.',
+    'Fights with the ground. Open a grave, and they walk into it.',
     'There is one plot in Sallow dug, squared off and never used. You were not told whose.',
   ],
   /** By place on the bar; the Chrism is everybody's. */

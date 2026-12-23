@@ -71,6 +71,7 @@ import { dropLoot } from './game/systems/loot.ts';
 import { giveWays, waysNamed } from './game/ways.ts';
 import { audioParts, audioPresenter } from './audio/index.ts';
 import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
+import { leftOff } from './ui/left.ts';
 import { walker } from './ui/walk.ts';
 import { askWho, onSetting, openTitle, paintRest, settings, shell, uiPresenter } from './ui/index.ts';
 import { Ev, type EventReader } from './core/events.ts';
@@ -422,7 +423,7 @@ async function boot() {
     if (first) bringAll().catch(() => {}); // whoever is picked is asked for once more
     // The very first time, how it began: five pages (ui/story), the first of which is drawn while the title is up.
     const tells = first && !told(); if (tells) readyOpening();
-    const ask = skipsTitle() ? title.close() : (await title.ready(keeps && !first ? WHO.other : '')) || first;
+    const ask = skipsTitle() ? title.close() : (await title.ready(keeps && !first ? WHO.other : '', had && !first ? leftOff(g) : '')) || first;
     // From here on this tab is the one that keeps the night, so whoever is picked now can be written down.
     if ((keeper?.enter() ?? true) && ask) { if (!first) bringAll().catch(() => {}); if (tells) await tellOpening(); await askWho(g); }
     crowd.only = g.ps.cls; await bring(g.ps.cls);

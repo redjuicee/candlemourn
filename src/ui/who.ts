@@ -14,6 +14,8 @@ import { button, heading, keyCap, RARITY_CLASS } from './look/look.ts';
 import { CROSS } from './pages/drawings.ts';
 import { figureFor } from './pages/figures.ts';
 import { NOT_KEPT, WHO_WORDS } from './say.ts';
+import { Plays } from './plays.ts';
+import { settings } from './settings.ts';
 import { pointerOver, shell, uiSound } from './shell.ts';
 
 /** Its bit among the parts of the interface that take the pointer. */
@@ -34,7 +36,7 @@ export class Who {
   private readonly five: One[] = []; private readonly name = h('h3', 'name'); private readonly trade = h('em', 'trade'); private readonly plays = h('p'); private readonly sallow = h('p', 'sallow');
   private readonly skills = h('div', 'skills'); private readonly tip = h('div', 'lk-tip'); private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement; private readonly shut: HTMLButtonElement;
   private readonly coat: HTMLButtonElement; private readonly note = h('p', 'note'); private readonly tally = h('div', 'tally');
-  private g: Game | null = null; private at = 0; private atDoor = false; private busy = false; private answer: (() => void) | null = null;
+  private readonly how = new Plays(); private g: Game | null = null; private at = 0; private atDoor = false; private busy = false; private answer: (() => void) | null = null;
   open = false;
 
   constructor(root: HTMLElement) {
@@ -53,7 +55,7 @@ export class Who {
     this.shut = h('button', 'shut', svg(CROSS)); this.shut.type = 'button'; this.shut.setAttribute('aria-label', WHO.stay); this.shut.addEventListener('click', () => this.leave());
     this.coat = h('button', 'coat2', h('i', 'cloth')); this.coat.type = 'button'; this.coat.append(h('span')); this.coat.addEventListener('click', () => this.turn());
     this.el = h('div', 'goes', h('section', 'lk-page wax', h('h2', 'lk-title', WHO.title), this.shut, row,
-      h('div', 'chosen',
+      h('div', 'chosen', this.how.el,
         h('div', 'words', h('div', 'whose', this.name, this.trade, this.tally, this.coat), this.plays, this.sallow),
         h('div', 'does', heading(WHO_WORDS.does), this.skills)),
       h('footer', '', this.note, h('div', 'ways', this.back, this.go))), this.tip);
@@ -76,14 +78,14 @@ export class Who {
       best.className = `best lk-cell ${o?.best ? RARITY_CLASS[o.best.rarity] : ''}`; best.hidden = !o?.best; best.replaceChildren(...(o?.best ? [keepsakePicture(o.best)] : [])); best.title = o?.best ? `${WHO.best}: ${o.best.name}` : '';
     });
     this.door.set(atDoor); this.on.set(true); this.el.inert = false; this.shut.hidden = this.back.hidden = atDoor;
-    this.pick(g.ps.cls, true); pointerOver(PART, true); uiSound(UiSound.Open);
+    this.how.calm = settings.reducedFlashes || matchMedia('(prefers-reduced-motion: reduce)').matches; this.pick(g.ps.cls, true); this.how.run(true); pointerOver(PART, true); uiSound(UiSound.Open);
   }
   /** Comes up and settles when somebody has been picked and stands there. When the page has to be loaded again it never does. */
   ask(g: Game): Promise<void> { return new Promise((ok) => { this.answer = ok; this.show(g, true); }); }
 
   private pick(c: number, quiet = false) {
     if (c !== this.at && !quiet) uiSound(UiSound.Hover);
-    this.at = c; this.hideTip();
+    if (c !== this.at || quiet) this.how.show(c); this.at = c; this.hideTip();
     const g = this.g!, w = CLASSES[c]!, same = c === g.ps.cls, o = everybody(g)[c];
     this.five.forEach(({ el }, i) => { el.setAttribute('aria-checked', String(i === c)); el.classList.toggle('at', i === c); el.tabIndex = i === c ? 0 : -1; });
     this.name.textContent = w.name; this.trade.textContent = w.under; [this.plays.textContent, this.sallow.textContent] = w.about;
@@ -134,7 +136,7 @@ export class Who {
   private leave() { if (!this.open || this.atDoor || this.busy) return; uiSound(UiSound.Close); this.close(); }
   close() {
     if (!this.open) return;
-    const { g, answer } = this; this.open = false; this.answer = null; this.hideTip(); this.on.set(false); this.el.inert = true; pointerOver(PART, false); (document.activeElement as HTMLElement | null)?.blur();
+    const { g, answer } = this; this.open = false; this.answer = null; this.hideTip(); this.how.run(false); this.on.set(false); this.el.inert = true; pointerOver(PART, false); (document.activeElement as HTMLElement | null)?.blur();
     if (answer) answer(); else g?.commands.leave();
   }
   key(e: KeyboardEvent) {
