@@ -69,6 +69,10 @@ test('a fight at the school: they stop when she looks round, the bell is announc
   for (const n of ['stopSlate', 'handOut', 'bellUp', 'bellRing']) assert.ok(ear.heard.has(n), `${n} was heard; there were ${[...ear.heard.keys()].join(', ')}`);
   // The rope, the dog, and being out.
   for (const [type, c, v] of [[Ev.Rope, 0, 5], [Ev.Out, 0, 0], [Ev.Fetched, 0, 0], [Ev.Fetched, 1, 0], [Ev.Fetched, 2, 0], [Ev.Fetched, 3, 0]] as const) { const before = [...ear.heard.values()].reduce((x, y) => x + y, 0); a.g.events.emit(type, a.g.player, 0, c, 20, 0, 20, v); tell(school, a.g, ear, news); assert.ok([...ear.heard.values()].reduce((x, y) => x + y, 0) > before, `event ${type}, ${c} is heard`); }
+  // Her lamp: the crank for as long as it goes round, the beam once each time before it gets to her, and the pawl when it stops.
+  const l = a.g.level.lamp; Object.assign(l, { lit: 1, held: false, way: 1, angle: 0, x: Transform.x[a.g.player]!, z: Transform.z[a.g.player]! - 8 }); ear.heard.clear();
+  for (let t = 0; t < 30; t += 0.05) { ear.tick(800 + t); l.angle += 0.42 * 0.05; school.frame(stage as never, a.g, 0.05); }
+  assert.equal(ear.heard.get('beamOver'), 2); assert.ok((ear.heard.get('crank') ?? 0) > 15 && !ear.heard.has('crankBack')); l.way = 0; school.frame(stage as never, a.g, 0.05); assert.ok(ear.heard.has('crankBack'));
   // The end: nine windows and the ferry house.
   ear.heard.delete('window'); a.g.level.state = 'ended'; a.g.level.seconds = 100; for (let t = 0; t < 12; t += 0.05) { ear.tick(900 + t); school.frame(stage as never, a.g, 0.05); }
   assert.equal(ear.heard.get('window'), 10);
@@ -82,7 +86,7 @@ test('no blow of theirs comes without its warning', () => {
     if (/^(Drowned|NetThrow|Hook|Hester)/.test(name)) at(weir, AreaId.Weir, ModelId.Hester, name, k, name === 'HesterKey' ? TelegraphShape.Arc : TelegraphShape.Line, 1.25, 3);
     // Theirs may still be on their way (SkillId); whatever there is has to be known.
     if (/^(Gleaner|Crowman|Mower|Harvey)/.test(name)) { const night = { area: 2, abbeys: false, cls: 0 }; assert.ok(needs(SOUND_NAMES.indexOf('scytheOne'), night)); field.begin({ dungeon: {}, level: { felled: 0 } } as unknown as Game); at(field, AreaId.Field, ModelId.Harvey, name, k, TelegraphShape.Line, 1.25, 3); }
-    if (/^(Monitor|Slate|Allbright)/.test(name) && name !== 'MonitorBell') at(school, AreaId.School, ModelId.Allbright, name, k, TelegraphShape.Line, 1.25, 3); // his arm going up is an event of its own
+    if (/^(Monitor|Slate|Allbright)/.test(name) && name !== 'MonitorBell' && name !== 'AllbrightBeam') at(school, AreaId.School, ModelId.Allbright, name, k, TelegraphShape.Line, 1.25, 3); // his arm going up is an event of its own, and the beam is heard coming (below)
   }
 });
 
