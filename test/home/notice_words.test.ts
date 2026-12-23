@@ -2,6 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as W from '../../src/game/words/notice.ts';
+import { DEED_ROWS, DEEDS_NOTICE } from '../../src/game/data/deeds.ts';
+import { DEEDS_TEXT } from '../../src/game/words/deeds.ts';
+import { NOTICE_OPEN } from '../../src/game/data/notice.ts';
 import { CLASSES } from '../../src/game/text.ts';
 import { BAR_COUNT } from '../../src/game/ids.ts';
 
@@ -20,4 +23,8 @@ test('nothing is too long for over a head, and nobody says the same twice', () =
 });
 test('plain letters, and no line says who anybody was to anybody', () => {
   for (const s of every(W)) { assert.doesNotMatch(s, /[\u2013\u2014\u2018\u2019]/, s); assert.doesNotMatch(s, /\b(daughter|son|mother|father|child|children|parent|Linnet|Ida|Osmer|evil|darkness)\b/i, s); }
+});
+test('three deeds, each with its row, and in the book only once the notice hangs on the door', () => {
+  assert.deepEqual(DEEDS_NOTICE.map((r) => r.id), Object.keys(W.NOTICE_DEEDS)); const names = Object.entries(DEEDS_TEXT).filter(([id]) => !(id in W.NOTICE_DEEDS)).map(([, t]) => t.name);
+  for (const r of DEEDS_NOTICE) assert.equal(DEED_ROWS.includes(r), NOTICE_OPEN); for (const t of Object.values(W.NOTICE_DEEDS)) { assert.ok(t.name.length <= 32 && t.line.length <= 58, t.name); assert.ok(!names.includes(t.name), t.name); assert.ok(!/\d/.test(t.line)); }
 });

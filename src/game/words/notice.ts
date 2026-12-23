@@ -19,17 +19,15 @@ export const PAPER: { readonly head: string; readonly lines: readonly { readonly
 
 export const NOTICE_UI = {
   /** On the inside of the door at home. */
-  sign: 'A notice', signUnder: 'on the inside of the door', once: 'The notice, once more',
+  sign: 'A notice', signUnder: 'on the inside of the door',
   title: 'The notice', ida: ['Somebody left it on the table. I never liked to move it.', 'You can read it, if you like. I know how it goes.'],
   read: 'Read it to the end', leave: 'Leave it where it is',
   /** What kind of an evening it is, before it. No numbers, and no riddle: nothing is lost by it. */
   what: 'An evening that has been. Nobody can win it. You can only be a long time about it.',
   loses: 'You come with everything you have, and you will have it again in the morning.',
   /** From the second time on. # is a time. */ longest: 'You held on for #, the longest time.', again: ['It says the same as it did.', 'It has not got any longer.', 'You know how it ends. So did they, afterwards.'],
-  /** Over the two that are offered. */ offer: 'Let one of them go', other: 'The other one stays with you.', orElse: 'If you cannot say, it will be the first.',
+  /** Over the two that are offered. */ offer: 'Let one of them go', other: 'The other one stays with you.',
   /** Said once, when the bar begins to go. */ begins: 'It is going. Hold on to what you can.', begins2: 'Stand in your own light. It goes more slowly there.',
-  went: 'Gone', gave: 'With you now', kept: 'Still with you',
-  /** While somebody who has forgotten sits by the wall. */ sits: 'sitting down', here: 'with you',
   leaf: 'The notice', under: 'One night, and six who were early for it',
 } as const;
 
@@ -163,7 +161,7 @@ export const MORNING = {
   title: 'Morning', road: 'A road, and a house with smoke.',
   text: 'You came out at breakfast time and could not have said where you had been. Somebody put a log on.',
   held: 'You held on for', best: 'The longest yet', bestWas: 'The longest was', last: 'The last thing you let go of', beside: 'Beside you on the stair', none: 'Nobody could say',
-  goes: 'What you let go of, and when', keep: 'It was in your hand when you came out', stronger: 'You held it longer this time. It is worth more.', again: 'Read it once more', home: 'Go in',
+  keep: 'It was in your hand when you came out', stronger: 'You held it longer this time. It is worth more.', again: 'Read it once more', home: 'Go in',
   /** By how long it was held: under 60 s, 120 s, 180 s, and longer. */ after: ['It does not take long. It did not take them long either.', 'Longer than he had put aside for it.', 'He looked round once. Nobody has ever made him look round.', 'The candle got tired before you did. It never told anybody.'],
 } as const;
 /** Seconds from which each of MORNING.after holds. */ export const AFTER_FROM = [0, 60, 120, 180] as const;
@@ -186,7 +184,7 @@ export const LEAF = {
 export const NOTICE_DEEDS: Readonly<Record<string, { readonly name: string; readonly line: string }>> = {
   notice: { name: 'Before Dark, as Asked', line: 'Read the notice on the door to the end.' },
   heldOn: { name: 'He Looked Round Once', line: 'Hold on for a long time in the Keeping.' },
-  sixRead: { name: 'A Whole Funeral', line: 'Read the notice as each of the six.' },
+  sixRead: { name: 'Six Were Early', line: 'Read the notice as each of the six.' },
 };
-/** What Ida says of it when it is on the board with the small jobs. */
+/** What Ida says of it from the second time on. */
 export const IDA_AGAIN: readonly string[] = ['You have it by heart. Go on, then. I will keep this warm.', 'I would sit with you while you read. I know. I will be over here.', 'It is only paper. Wipe your feet when you come back in.'];

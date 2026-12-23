@@ -8,7 +8,7 @@ import { UiSound } from '../../game/ids.ts';
 import { notice, pinned } from '../../game/notice/state.ts';
 import { CLASSES } from '../../game/text.ts';
 import { clock } from '../../game/words/jobs.ts';
-import { AFTER_FROM, MORNING, NOTICE_UI as W, PAPER } from '../../game/words/notice.ts';
+import { AFTER_FROM, IDA_AGAIN, MORNING, NOTICE_UI as W, PAPER } from '../../game/words/notice.ts';
 import { Flag, h, Mover } from '../dom.ts';
 import { button } from '../look/look.ts';
 import { paper } from '../paper.ts';
@@ -46,7 +46,7 @@ export class NoticePage {
   show(g: Game) {
     const c = g.home.register.counts, told = c[TOLD] ?? 0, best = c[BEST_BY[g.ps.cls]!] ?? 0;
     this.g = g; this.busy = false; this.open = true; this.el.classList.remove('leaving');
-    this.note.replaceChildren(...(told === 0 ? W.ida.map((l) => h('q', '', l)) : [h('q', '', W.again[(told - 1) % W.again.length]!)]), h('p', '', W.what), h('p', '', W.loses), ...(best > 0 ? [h('p', 'best', W.longest.replace('#', clock(best)))] : []));
+    this.note.replaceChildren(...(told === 0 ? W.ida.map((l) => h('q', '', l)) : [h('q', '', W.again[(told - 1) % W.again.length]!), h('q', '', IDA_AGAIN[(told - 1) % IDA_AGAIN.length]!)]), h('p', '', W.what), h('p', '', W.loses), ...(best > 0 ? [h('p', 'best', W.longest.replace('#', clock(best)))] : []));
     this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Leaf); this.go.focus({ preventScroll: true });
   }
   private read() { const g = this.g; if (!this.open || this.busy || !g) return; this.busy = true; uiSound(UiSound.Title); this.el.classList.add('leaving'); g.commands.readNotice(); }
@@ -77,7 +77,7 @@ export function noticeOver(g: Game, gift: Item | null): HTMLElement[] {
     ...(went.length ? [h('div', 'wentrow', ...went)] : []),
     ...(final >= 0 ? [sum(MORNING.last, heldName(cls, final)), h('p', 'said2', heldWas(cls, final))] : []),
     sum(MORNING.beside, who >= 0 ? CLASSES[who]!.name : MORNING.none),
-    ...(gift ? [h('div', 'gift2', h('span', '', MORNING.keep), h('b', '', gift.name), h('em', '', gift.effectText), h('p', '', gift.line))] : []),
+    ...(gift ? [h('div', 'gift2', h('span', '', notice.was > 0 ? MORNING.stronger : MORNING.keep), h('b', '', gift.name), h('em', '', gift.effectText), h('p', '', gift.line))] : []),
   ];
 }
 
