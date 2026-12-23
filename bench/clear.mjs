@@ -6,7 +6,7 @@ fs.mkdirSync(out, { recursive: true });
 const site = await serve(opt('dist', 'dist')), browser = await launch(a.includes('--webgl'));
 try {
   for (const at of opt('on', 'abbey').split(',')) for (const cls of opt('class', 'mourner,ringer,sexton,teller,bidder,eater').split(',')) {
-    const { page, log } = await open(browser, `${site.url}?still&bench&ui&seed=1&class=${cls}&tier=${tier}&${PLACES.includes(at) ? `area=${at}` : `job=${at}`}&${opt('q', '')}`, +opt('w', 960), +opt('h', 540));
+    const { page, log } = await open(browser, `${site.url}?still&bench&ui&seed=1&class=${cls}&tier=${tier}&${PLACES.includes(at) ? `area=${at}` : `job=${at}`}${a.includes('--webgl') ? '&webgl' : ''}&${opt('q', '')}`, +opt('w', 960), +opt('h', 540));
     let was = 0;
     for (const t of opt('t', '9').split(',')) { await page.evaluate((s) => window.__cm.advance(s), +t - was); was = +t; await page.screenshot({ path: `${out}/${at}_${cls}_${tier}_${t}.png`, timeout: 120000 }); }
     console.log(at, cls, tier, [...new Set(log)].slice(0, 3).join('\n')); await page.close();

@@ -8,7 +8,7 @@ const PLACES = ['abbey', 'weir', 'field', 'school'], six = ['mourner', 'ringer',
 const site = await serve(opt('dist', 'dist')), browser = await launch(a.includes('--webgl'));
 try {
   for (const at of on) for (const cls of who === 'all' ? six : who.split(',')) {
-    const { page, log } = await open(browser, `${site.url}?still&bench&seed=1&class=${cls}&tier=${tier}&${PLACES.includes(at) ? `area=${at}` : `job=${at}`}${opt('q') ? `&${opt('q')}` : ''}`, 480, 240);
+    const { page, log } = await open(browser, `${site.url}?still&bench&seed=1&class=${cls}&tier=${tier}${a.includes('--webgl') ? '&webgl' : ''}&${PLACES.includes(at) ? `area=${at}` : `job=${at}`}${opt('q') ? `&${opt('q')}` : ''}`, 480, 240);
     const r = await page.evaluate(async ([seconds, old]) => {
       const cm = window.__cm, { view, pipeline: p, g } = cm, info = view.renderer.info, fx = cm.presenters.find((x) => x.name === 'effects' || x.parts), cam = view.camera;
       const lay = [fx.parts.mesh, fx.decals.mesh, fx.over.mesh], W = 1920, H = 1080, f = 1 / Math.tan((cam.fov * Math.PI) / 360) * H / 2, kinds = ['glow', 'fire', 'smoke', 'spark', 'flame', 'beam', 'drop', 'flare', 'thread', 'straw', 'bird'];
