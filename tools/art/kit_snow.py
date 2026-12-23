@@ -80,12 +80,8 @@ def lane_a():
 
 
 def lane_b():
-    """With some of the stones under it showing."""
-    r = rng_of(4013)
-    p = ground('lane_b', 4011, 6, (-0.024, 0.002), 'trodden')
-    for x, z in ((-0.52, 0.38), (0.30, -0.55), (0.55, 0.40), (-0.30, -0.42), (0.02, 0.10)):
-        p.add(lathe([(0.21, -0.03), (0.185, -0.004), (0.0, 0.004)], 7, 'slab', soot=0.0, tint=1.0, angle=60).moved(xf((x, 0, z), ry=r.uniform(0, 90)) @ np.diag([r.uniform(0.7, 1.3), 1, 1, 1.0])))
-    return p
+    """Walked by more people than the other."""
+    return ground('lane_b', 4011, 6, (-0.030, 0.000), 'trodden')
 
 
 def yard(name, seed, deep=()):

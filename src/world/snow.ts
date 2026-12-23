@@ -307,7 +307,8 @@ export class Snow extends Generator {
 
   protected override keeping(south: number) {
     const { b, root } = this, f = inside(root, 0, south - 13, 0), room = b.room(f, 'keeping', -13, -13, 13, 13, 'far');
-    b.paint(f, room, -2, -13, 2, 13, 'trod');
+    // A garden path to the gate. Two metres, or the slabs of the snow beside it would lie half over it.
+    b.paint(f, room, -1, -13, 1, 13, 'trod');
     b.paint(f, room, -13, -13, 13, 13, 'snow');
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const [w, d] of [[6, 2], [4, 4], [2, 6]] as const) {
       const xa = sx * 13, za = sz * 13; b.erase(f, Math.min(xa, xa - sx * w), Math.min(za, za - sz * d), Math.max(xa, xa - sx * w), Math.max(za, za - sz * d));
