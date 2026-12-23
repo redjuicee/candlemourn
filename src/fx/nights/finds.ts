@@ -20,7 +20,7 @@ import { HERS, OWN_LIGHT, PALE_GOLD, WINDOW } from './colors.ts';
 
 /** The rose gold of a beloved thing, as on its label. */
 export const DEAR: Rgb = [2.0, 0.92, 1.05];
-const WASH: Rgb = [0.62, 0.86, 0.95], CHALK: Rgb = [0.95, 0.95, 0.88], LINEN: Rgb = [0.75, 0.85, 0.95], WOOL: Rgb = [1.5, 0.5, 0.42], BEAN: Rgb = [0.24, 0.32, 0.09], CHINA: Rgb = [0.8, 0.84, 0.9], CHINA_BLUE: Rgb = [0.12, 0.2, 0.5], SEAL: Rgb = [0.62, 0.035, 0.028], SEAL_LIP: Rgb = [0.72, 0.045, 0.034], BRASS: Rgb = [0.85, 0.40, 0.10], BLACK: Rgb = [0, 0, 0], RAIN: Rgb = [0.55, 0.72, 0.85], CLOTH: Rgb = [1.4, 1.2, 0.95], GREEN: Rgb = [0.75, 1, 0.35];
+const WASH: Rgb = [0.62, 0.86, 0.95], CHALK: Rgb = [0.95, 0.95, 0.88], LINEN: Rgb = [0.75, 0.85, 0.95], WOOL: Rgb = [1.5, 0.5, 0.42], RUBBLE: Rgb = [0.3, 0.3, 0.31], BEAN: Rgb = [0.24, 0.32, 0.09], CHINA: Rgb = [0.8, 0.84, 0.9], CHINA_BLUE: Rgb = [0.12, 0.2, 0.5], SEAL: Rgb = [0.62, 0.035, 0.028], SEAL_LIP: Rgb = [0.72, 0.045, 0.034], BRASS: Rgb = [0.85, 0.40, 0.10], BLACK: Rgb = [0, 0, 0], RAIN: Rgb = [0.55, 0.72, 0.85], CLOTH: Rgb = [1.4, 1.2, 0.95], GREEN: Rgb = [0.75, 1, 0.35];
 const suds: Spec = { ...R.drop, color: LINEN, life: 0.75, size: 0.055, end: 0.045, gravity: 1.4, drag: 2.6, wobble: 0.3 };
 const feather: Spec = { kind: P.Straw, color: [0.85, 0.82, 0.74], life: 1.5, size: 0.15, end: 0.13, gravity: 1.2, drag: 2.8, spin: 7, wobble: 0.45, cover: 0.95, vary: 0.4 };
 const petal: Spec = { ...feather, color: [0.95, 0.78, 0.74], size: 0.085, end: 0.07, life: 0.9 };
@@ -140,6 +140,10 @@ export class Finds {
       case Find.sitDown: for (let k = 0; k < 2; k++) fx.stamp(D.Shock, x, y, z, r * (0.7 + k * 0.35), 0, 1, 0.16, CHALK, 0.6 - k * 0.2, 0.04, 0.6, k * 0.14); p.ring(milky, 16, x, y + 1.1, z, 0.5, r * 0.8, 0.4, 1); break;
       // Something small, brought back at a run.
       case Find.bringsBack: { const d = Math.max(0.01, Math.sqrt(dx * dx + dz * dz)); for (let k = 0; k < 7; k++) { const t = 0.35 + 0.65 * (k / 7); p.spawn(R.goldMote, x + dx * t, y + 0.35 + 0.25 * Math.abs(Math.sin(t * 9)), z + dz * t, dx / d, 0.3, dz / d, 0.9, k * 0.03); } break; }
+      // A line round where she stands, and it is hers now.
+      case Find.holdsFast: for (let k = 0; k < 2; k++) fx.stamp(D.Shock, x, y, z, r * (1 - k * 0.2), 0, 1, 0.1, PALE_GOLD, 0.8 - k * 0.3, 0.05, 0.9, k * 0.12); p.ring(R.goldMote, 14, x, y + 0.1, z, r * 0.9, -0.2, 1.1, 1); break;
+      // A block of stone, from nowhere anybody was looking.
+      case Find.wedge: fx.solids.chips(RUBBLE, 0, 14 * few + 6, x, y + 1.6, z, y, 0, 0, 3.4, 1.6, 0.2, 2.6); p.burst(R.dust, 9, x, y + 0.3, z, 0.7, 1.8, 0.6, 0, 0, 1.4); fx.stamp(D.Shock, x, y, z, r * 1.1, 0, 1, 0.28, RUBBLE, 1.4, 0.2, 0.55); break;
       // It went past her, and what it stirred up goes into the lantern.
       case Find.goodMiss: { const turn = Transform.rot[g.player]!; fx.arcs.play(past, fx.px, fx.py, fx.pz, turn + Math.PI, 1.15); for (let k = 0; k < 9; k++) p.spawn(R.gather, fx.px + spread(1), fx.py + 0.3 + rnd(), fx.pz + spread(1), spread(1.5), 1, spread(1.5), 0.9, k * 0.02); for (let k = -1; k <= 1; k += 2) fx.stamp(D.Print, fx.px + Math.cos(turn) * 0.14 * k, fx.py, fx.pz - Math.sin(turn) * 0.14 * k, 0.17, Math.sin(turn), Math.cos(turn), 0, BLACK, 1, 0.5, 1.6); break; }
       // The face of a clock at her feet, going round once.

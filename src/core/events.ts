@@ -123,6 +123,8 @@ export const Ev = {
   Errand: 60,
   /** Five of them: somebody was finished who will come back (c 0, x/z: where), and is back (c 1, a: who, x/z) */
   Caller: 61,
+  /** A small job (game/jobs/job.ts, JobNews): c: what, b: which line, how many stubs or which job; from c 10 on each job's own */
+  Job: 62,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

@@ -31,6 +31,7 @@ import { ringer } from './kits/ringer.ts';
 import { school } from './kits/school.ts';
 import { sexton } from './kits/sexton.ts';
 import { teller } from './kits/teller.ts';
+import { jobHeard, jobRoom } from './kits/jobs.ts';
 import { weir } from './kits/weir.ts';
 import { ROOMS, SMALL } from './rooms.ts';
 import type { Night, SoundName } from './sounds.ts';
@@ -60,7 +61,7 @@ const KITS: readonly (KitSounds | null)[] = [null, ringer, sexton, teller, bidde
 const PLACES: readonly (PlaceSounds | null)[] = [null, weir, field, school];
 const SMALL_ID = SMALL.map((n) => id(n));
 /** What a night needs baked. */
-const nightOf = (g: Game): Night => { const who = modelsFor(g.run.area); return { area: g.run.area, abbeys: who.includes(ModelId.TallowedA) || who.includes(ModelId.Osmer), cls: g.ps.cls }; };
+const nightOf = (g: Game): Night => { const who = modelsFor(g.run.area); return { area: g.run.area, abbeys: who.includes(ModelId.TallowedA) || who.includes(ModelId.Osmer), cls: g.ps.cls, job: g.run.job }; };
 
 /** The place's own sound for a body, or the usual one. */
 const own = (theirs: Int16Array | undefined, model: number, usual: readonly number[]) => { const k = theirs ? theirs[model] ?? -1 : -1; return k >= 0 ? k : usual[model] ?? usual[0]!; };
@@ -208,7 +209,7 @@ export class Sound implements Presenter {
     if (shell.paused) return;
     this.nights.frame(m, g);
 
-    s.ambience(dt); this.here?.frame(s, g, dt);
+    s.ambience(dt); this.here?.frame(s, g, dt); jobRoom(s.mixer, g, dt);
     this.heat = Math.max(0, this.heat - dt * 0.09);
     // The lantern on its chain: heard for as long as the animation plays.
     const spinning = p >= 0 && Anim.clip[p] === Clip.censer && !g.ps.dead;
@@ -281,7 +282,7 @@ export class Sound implements Presenter {
 
   private event(g: Game, s: SoundStage, type: number, i: number) {
     const ev = g.events, m = s.mixer, a = ev.a[i]!, b = ev.b[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, v = ev.v[i]!, mine = a === g.player;
-    if (this.nights.event(m, g, i) || this.here?.event(m, g, i)) return;
+    if (jobHeard(m, g, i) || this.nights.event(m, g, i) || this.here?.event(m, g, i)) return;
     const here = this.here;
     switch (type) {
       case Ev.Hit: {

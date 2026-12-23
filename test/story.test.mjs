@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as T from '../src/game/text.ts';
 import { VIGNETTES } from '../src/game/data/vignettes.ts';
+import { JOB_GIFTS } from '../src/game/data/jobgifts.ts';
 
 const art = readFileSync(new URL('../docs/ART.md', import.meta.url), 'utf8');
 const lore = readFileSync(new URL('../docs/LORE.md', import.meta.url), 'utf8');
@@ -41,8 +42,8 @@ test('the finished: enough, no duplicates, nobody alone in a tie', () => {
 test('flavour lines, items and effects are all different', () => {
   const all = [...T.ITEMS, ...T.CHERISHED, ...T.BELONGINGS];
   for (const key of ['id', 'name', 'flavour']) assert.equal(new Set(all.map((i) => i[key])).size, all.length, key);
-  assert.equal(new Set(T.CHERISHED.map((c) => c.effect)).size, 32 + 24 + 2 + 5);
-  assert.equal(new Set(T.CHERISHED.map((c) => c.effectText)).size, 32 + 24 + 2 + 5);
+  assert.equal(new Set(T.CHERISHED.map((c) => c.effect)).size, 32 + 24 + 2 + 5 + JOB_GIFTS.filter(Boolean).length);
+  assert.equal(new Set(T.CHERISHED.map((c) => c.effectText)).size, 32 + 24 + 2 + 5 + JOB_GIFTS.filter(Boolean).length);
   // Six people, four things each in four places, and a ferryman's six in six, one of them a lantern; and every picture that is borrowed is there.
   assert.equal(T.BELONGINGS.length, 24 + 6);
   for (const who of new Set(T.BELONGINGS.map((b) => b.of))) { const things = T.BELONGINGS.filter((b) => b.of === who); assert.equal(new Set(things.map((b) => b.slot)).size, who === 'tallis' ? 6 : 4, who); assert.ok(things.some((b) => b.slot === 'lantern'), who); }
@@ -56,7 +57,7 @@ test('flavour lines, items and effects are all different', () => {
   }
   for (const slot of ['hood', 'gloves', 'boots', 'brooch']) {
     assert.equal(T.ITEMS.filter((i) => i.slot === slot).length, 6, slot);
-    assert.equal(T.CHERISHED.filter((i) => i.slot === slot && !i.for).length, slot === 'brooch' ? 5 : 4, slot);
+    assert.equal(T.CHERISHED.filter((i) => i.slot === slot && !i.for && !JOB_GIFTS.includes(i.id)).length, slot === 'brooch' ? 5 : 4, slot);
   }
   for (const i of all) assert.ok(i.name.length <= 30, i.name);
 });

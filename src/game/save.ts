@@ -19,6 +19,7 @@ import { openWeights } from './foes.ts';
 import type { Game, Item, Notice } from './game.ts';
 import { BELOVED } from './data/finds.ts';
 import { AREA_COUNT, CLASS_COUNT, ClassId, Rarity, SLOT_COUNT } from './ids.ts';
+import { JOB_AREA, JOB_COUNT, JOBS } from './data/jobs.ts';
 import { buildItem, canBeLoved, classOf, fits, leastOf, mostOf, sellPrice, slotOf } from './keepsakes.ts';
 import { refreshStats } from './player/state.ts';
 import { setSold } from './sold.ts';
@@ -60,9 +61,15 @@ export interface Save extends OwnSave {
   told: number; pennies: number; stash: SavedItem[];
   /** Candles put out by AreaId, and the register: numbers and finished deeds by id. */
   candles: number[]; register: { counts: Record<string, number>; deeds: string[] };
+  /** The small job she is on (data/jobs.ts), on its own ground; the night she left for it is in this save as she left it. Missing in older ones. */
+  job?: JobSave | null;
   /** By ClassId; null for whoever has never been out, and for the one who is out now. */
   others: (OwnSave | null)[];
 }
+
+export interface JobSave { id: number; round: number; seed: number }
+/** What of a night a small job leaves alone. */
+export type Waits = Pick<OwnSave, 'run' | 'seed' | 'bundle' | 'tonight'>;
 
 /** A bundle can hold more than the bag: what lay on the floor when she changed coats goes in on top (game/coats.ts). */
 const BAG = 20, STASH = 32, NIGHTS = 9999, SHELF = 12, BUNDLE = 96;
@@ -73,15 +80,17 @@ export const pack = (it: Item): SavedItem => ({ b: it.base, l: it.level, a: it.a
 export function toSave(g: Game, floor = true): Save {
   const { ps, home, level, run } = g, chests: number[] = [];
   level.chestsOpen.forEach((open, i) => { if (open) chests.push(i); });
-  return {
+  const s: Save = {
     v: SAVE_VERSION, cls: ps.cls, others: home.others, seed: g.dungeon.seed, night: home.night, nightsDone: home.nightsDone, best: Math.round(home.best * 10) / 10, repeat: home.repeat, told: home.told, pennies: ps.pennies,
     worn: ps.equipped.map((it) => (it ? pack(it) : null)), bag: ps.bag.map(pack), stash: ps.stash.map(pack),
     shelf: home.shelf.map((s) => s.map(pack)), soldBack: home.soldBack.map(pack), soldFor: home.soldFor.slice(), bundle: [...(home.bundle?.items ?? []), ...(floor ? ps.floorItems.filter((it) => it !== null && it.rarity >= Rarity.Cherished) as Item[] : [])].map(pack),
     tonight: { ...home.tonight, slots: home.tonight.slots.slice(), chests },
     run: { area: run.area, notice: run.notice, gifts: run.order.map((k) => KINDNESS_IDS[k]!), offered: run.offered, owed: run.owed.slice(), finds: run.finds, treasures: run.treasures, depth: run.depth, stubs: run.stubs, level: run.level, xp: Math.floor(run.xp), over: run.over, heavy: run.heavy },
     board: home.board, picked: home.picked, heavy: home.heavy, longest: home.longest, trade: { earned: Math.floor(home.trade.earned), knacks: Array.from(home.trade.knacks) },
-    candles: home.candles.slice(), register: { counts: { ...home.register.counts }, deeds: home.register.deeds.slice() },
+    candles: home.candles.slice(), register: { counts: { ...home.register.counts }, deeds: home.register.deeds.slice() }, job: null,
   };
+  // On a small job the night is kept as it was left. Once the job is over a page that is opened again finds that night.
+  return run.job && home.waits ? { ...s, ...home.waits, job: level.job && level.job.stage > 1 ? null : { id: run.job, round: run.round, seed: g.dungeon.seed } } : s;
 }
 
 const untouched = (): Save['tonight'] => ({ pennies: 0, lamps: 0, fromDead: 0, found: 0, slots: new Array<number>(SLOT_COUNT).fill(0), led: 0, extra: 0, chests: [] });
@@ -192,10 +201,11 @@ export function readSave(text: string | null | undefined): Save | null {
 function clean(raw: Loose): Save {
   const cls = whole(raw.cls, 0, CLASS_COUNT - 1), others = rows(raw.others, CLASS_COUNT), book = register(raw.register), given = book.counts['points'] ?? 0, candles = Array.from({ length: AREA_COUNT }, (_, a) => whole(rows(raw.candles, AREA_COUNT)[a], 0, NIGHTS)), weights = openWeights(book.counts, candles);
   return {
-    v: SAVE_VERSION, cls, told: whole(raw.told, 0, 99), pennies: whole(raw.pennies, 0, PENNIES.most), candles, register: book, stash: items(raw.stash, STASH),
+    v: SAVE_VERSION, cls, told: whole(raw.told, 0, 99), pennies: whole(raw.pennies, 0, PENNIES.most), candles, register: book, job: jobOf(raw.job), stash: items(raw.stash, STASH),
     others: Array.from({ length: CLASS_COUNT }, (_, c) => { const o = others[c]; return c !== cls && loose(o) ? own(o, c, given, weights) : null; }), ...own(raw, cls, given, weights),
   };
 }
+function jobOf(v: unknown): JobSave | null { if (!loose(v)) return null; const id = whole(v.id, 0, JOB_COUNT); return id > 0 ? { id, round: whole(v.round, 1, JOBS.rounds), seed: whole(v.seed, 0, 0xffffffff) } : null; }
 /** Numbers and ids only, and not too many of them. What the ids mean is the register's business. */
 function register(v: unknown): Save['register'] {
   const r = loose(v) ? v : {}, counts: Record<string, number> = {};
@@ -240,6 +250,17 @@ function own(raw: Loose, cls: number, points: number, weights: number): OwnSave 
   };
 }
 
+/** Everything of the night is put aside, and she stands there as every job begins: level five, no kindness yet, a whole candle. */
+function toWork(g: Game, s: Save, job: JobSave) {
+  const { ps, home, run, level } = g;
+  home.waits = { run: s.run, seed: s.seed, bundle: s.bundle, tonight: s.tonight };
+  const { gifts: _none, ...fresh } = freshRun(JOB_AREA[job.id]!);
+  Object.assign(run, fresh); run.job = job.id; run.round = job.round;
+  run.order = []; run.gifts.fill(0); run.offers = []; run.takes = 0; run.version++;
+  home.bundle = null; level.state = 'playing'; level.chestsOpen.fill(0);
+  ps.level = JOBS.level; ps.xp = 0; ps.xpNext = xpFor(ps.level);
+}
+
 /** Puts a save into a game. Her Flame is not in it, and her level only in a sitting or on the last page: they start again every evening. */
 export function applySave(g: Game, s: Save) {
   const { ps, home, run } = g, r = s.run;
@@ -265,6 +286,7 @@ export function applySave(g: Game, s: Save) {
   if (s.seed === g.dungeon.seed) for (const c of chests) if (c < g.level.chestsOpen.length) g.level.chestsOpen[c] = 1;
   if (s.bundle.length) g.nav.nearestFree(start.x, start.z, 0.4, at);
   home.bundle = s.bundle.length ? { x: at[0]!, z: at[1]!, items: s.bundle.map(unpack) } : null;
+  if (s.job) toWork(g, s, s.job);
   ps.itemsVersion++;
   if (g.player >= 0) refreshStats(g);
 }

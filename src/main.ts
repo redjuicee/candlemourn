@@ -37,7 +37,8 @@ import { WHO } from './game/text.ts';
 import { newSave, readSave, withClass } from './game/save.ts';
 import { newGame } from './game/state.ts';
 import { nextArea } from './game/areas.ts';
-import { arenaSystems, systems } from './game/systems.ts';
+import { arenaSystems, jobSystems, systems } from './game/systems.ts';
+import { JOB_AREA, JOB_KEYS } from './game/data/jobs.ts';
 import { crown } from './game/systems/elites.ts';
 import { HEAVY } from './game/data/nights.ts';
 import { deadAt, fightIn, heavyFight, oddNight } from './game/systems/heavy.ts';
@@ -70,12 +71,14 @@ async function boot() {
   const wanted = url.get('class') ?? '', named = (CLASS_KEYS as readonly string[]).indexOf(wanted), asClass = named >= 0 ? named : Number(wanted) || 0;
   const kept = keeps && url.has('class') ? withClass(had ?? newSave(0), asClass) : had, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : kept?.seed || Math.floor(Math.random() * 1e6) + 1);
   // Tonight's place is in the save. ?area=weir or ?area=field asks for one, to look at or to play.
-  const place = (AREA_KEYS as readonly string[]).indexOf(url.get('area') ?? ''), area = place >= 0 ? place : kept?.run.area ?? 0;
+  const place = (AREA_KEYS as readonly string[]).indexOf(url.get('area') ?? '');
+  // A small job is in the save too; ?job=toll goes straight there, and &round=3 to a heavier one.
+  const work = JOB_KEYS.indexOf((url.get('job') || '-') as 'toll'), job = work > 0 ? { id: work, round: clamp(Number(url.get('round')) || 1, 1, 3), seed: 0 } : kept?.job ?? null, area = job ? JOB_AREA[job.id]! : place >= 0 ? place : kept?.run.area ?? 0;
   // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall.
   const hall = benching && area > 0 && !url.has('scene');
   const lights = new LightGrid();
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
-  const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), seed, area);
+  const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), job ? job.seed || Number(url.get('seed') ?? 0) || Math.floor(Math.random() * 1e6) + 1 : seed, area, job?.id);
   laying.catch(() => {});
   await progress(0.05, 'Finding the matches');
   const { renderer, info } = await createRenderer(canvas, lights, url.has('webgl'));
@@ -96,19 +99,20 @@ async function boot() {
 
   const scene = new Scene(), fxScene = new Scene(), time = uniform(0), sky = new Sky(), rig = new CameraRig(), camera = rig.camera;
   scene.matrixWorldAutoUpdate = true;
-  if (area === AreaId.Field) sky.evening();
+  if (area === AreaId.Field && !job) sky.evening();
   keyLight(scene, sky, quality);
   const pipeline = new Pipeline(renderer, quality, lights, sky, time);
   const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters(sky);
   const view: View = { renderer, quality, camera, scene, fxScene, lights, time, shake: (s, t) => rig.shake(s, t), focusX: 0, focusZ: 0, pipeline, crowd, rig, flames };
 
-  await progress(0.15, ['Digging out the stairs', 'Going down to the river', 'Going out to the Long Field', 'Crossing by the ferry'][area]!);
+  await progress(0.15, job ? 'Going out to earn a penny' : ['Digging out the stairs', 'Going down to the river', 'Going out to the Long Field', 'Crossing by the ferry'][area]!);
   const { dungeon, nav } = await laying;
   if (hall) fightIn(dungeon, url.get('at'));
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
   // Pictures and tests can ask for a later night: ?still&night=3.
+  const withJob = <T extends object | null>(s: T): T => (s && job ? { ...s, job } : s);
   const late = quick ? Number(url.get('night')) || 1 : 1;
-  const g = newGame(dungeon, nav, seed, quick ? readSave(`{"v":2,"cls":${asClass},"night":${late},"nightsDone":${late - 1}}`) : kept ?? (asClass > 0 ? newSave(asClass) : null)), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5), ...(url.has('odd') ? [oddNight(url.get('odd') === 'few')] : [])]) : systems);
+  const g = newGame(dungeon, nav, seed, withJob(quick ? readSave(`{"v":2,"cls":${asClass},"night":${late},"nightsDone":${late - 1}}`) : kept ?? (asClass > 0 || job ? newSave(asClass) : null))), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5), ...(url.has('odd') ? [oddNight(url.get('odd') === 'few')] : [])]) : job ? jobSystems : systems);
 
   g.run.area = area;
   // And with something on the scale: &heavy=5.
@@ -133,7 +137,7 @@ async function boot() {
   setWicks(new Float32Array(5), 0);
   fxOptions.numbers = false; fxOptions.headLights = 0;
   shell.lootItem = (i) => g.ps.floorItems[i];
-  g.commands.restart = g.commands.nextNight = () => location.reload();
+  g.commands.restart = g.commands.nextNight = g.commands.toJob = () => location.reload();
   const keeper = keeps ? new Keeper(g) : null;
   prepareAhead(area);
   /** Where the next night may be: what hangs on her nail, or the next stair once this candle is out. Its files come while she reads. */

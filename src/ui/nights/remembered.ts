@@ -6,6 +6,8 @@ import { S } from '../../game/enemies/mind.ts';
 import type { Game } from '../../game/game.ts';
 import { ModelId } from '../../game/ids.ts';
 import { FINISHED } from '../../game/text.ts';
+import { JobId } from '../../game/data/jobs.ts';
+import { JOB_WORDS } from '../../game/words/jobs.ts';
 import { TRAITS } from '../../game/words/nights.ts';
 import { Flag, h, Mover, Scale, screen, svg, Txt } from '../dom.ts';
 import type { Projector } from '../world.ts';
@@ -17,18 +19,19 @@ const PLATES = 3, FAR = 14;
 const HEAD = [2, 2.05, 2.05, 1.35, 2.3, 3.3, 3.6]; HEAD[ModelId.Drowned] = 1.85; HEAD[ModelId.Eelwife] = 2.15; HEAD[ModelId.Lockman] = 3.1; HEAD[ModelId.Gleaner] = 1.6; HEAD[ModelId.Crowman] = 2.6; HEAD[ModelId.Mower] = 2.9; HEAD[ModelId.Monitor] = 2.75; HEAD[ModelId.Slate] = 1.75; HEAD[ModelId.FerryDog] = 1.1;
 
 class Plate {
-  private readonly on: Flag; private readonly over: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly under: Txt; private readonly what: Txt; private readonly bar: Scale; private readonly soft: Scale; private readonly marks = h('span', 'marks');
+  private readonly on: Flag; private readonly over: Flag; private readonly bare: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly under: Txt; private readonly what: Txt; private readonly bar: Scale; private readonly soft: Scale; private readonly marks = h('span', 'marks');
   handle = 0; e = -1; x = 0; y = 0; private lag = 1;
   constructor(root: HTMLElement) {
     const name = h('b'), under = h('em'), what = h('p'), bar = h('i'), soft = h('i', 'soft');
     const el = h('div', 'plate', h('div', 'inner', h('div', 'title', this.marks, h('div', '', name, under)), h('div', 'long', soft, bar, svg(FLAME_MARK, 'l'), svg(FLAME_MARK, 'r')), what)); root.append(el);
-    this.on = new Flag(el, 'on'); this.over = new Flag(el, 'over'); this.spot = new Mover(el); this.name = new Txt(name); this.under = new Txt(under); this.what = new Txt(what); this.bar = new Scale(bar, 'x'); this.soft = new Scale(soft, 'x');
+    this.on = new Flag(el, 'on'); this.over = new Flag(el, 'over'); this.bare = new Flag(el, 'bare'); this.spot = new Mover(el); this.name = new Txt(name); this.under = new Txt(under); this.what = new Txt(what); this.bar = new Scale(bar, 'x'); this.soft = new Scale(soft, 'x');
   }
   /** Rare: somebody else has come near. */
   meet(e: number, handle: number) {
     this.e = e; this.handle = handle; this.lag = 1;
     const a = TRAIT_IDS[Elite.trait[e]!] ?? 'none', b = TRAIT_IDS[Elite.trait2[e]!] ?? 'none', two = b !== 'none';
-    this.name.set(FINISHED[Elite.name[e]!]?.name ?? ''); this.under.set(two ? `${TRAITS[a].under}, and ${TRAITS[b].under}` : TRAITS[a].under); // alloc-ok: once for each of them
+    const n = Elite.name[e]!, own = n < -1 ? JOB_WORDS[JobId.Quarry]!.bigs![-2 - n]! : null; this.name.set(own ? own.name : FINISHED[n]?.name ?? ''); this.bare.set(own !== null); // whoever the Quarry sends has a bar at the top already
+    this.under.set(own ? own.line : two ? `${TRAITS[a].under}, and ${TRAITS[b].under}` : TRAITS[a].under); // alloc-ok: once for each of them
     this.what.set(two ? `${TRAITS[a].line} ${TRAITS[b].line}` : TRAITS[a].line); // alloc-ok: once for each of them
     this.marks.replaceChildren(svg(TRAIT_MARK[a])); if (two) this.marks.append(svg(TRAIT_MARK[b])); // alloc-ok: once for each of them
   }
@@ -67,7 +70,7 @@ export class Remembered {
     if (this.world !== g.world) { this.world = g.world; this.query = g.world.query(Elite, Transform); for (let i = 0; i < PLATES; i++) this.plates[i]!.leave(); } // alloc-ok: once in a night
     const hover = g.input.hover ? g.world.deref(g.input.hover) : -1, him = hover >= 0 && g.world.has(hover, Elite) ? hover : -1;
     if ((this.timer -= dt) <= 0 || him >= 0) { this.timer = 0.12; this.choose(g, him); }
-    let last = 78 * screen.unit;
+    const last = (g.level.job && g.level.job.danger >= 0 ? 156 : 78) * screen.unit;
     for (let i = 0; i < PLATES; i++) {
       const a = this.plates[i]!; if (a.handle === 0) continue; if (g.world.deref(a.handle) !== a.e) { a.leave(); continue; }
       let top = last;

@@ -25,6 +25,8 @@ export const S = {
   Seated: 31,
   /** One of the wounded, on the way to somebody who has not heard yet (enemies/errand.ts). */
   Errand: 32,
+  /** Something to do that is not her, given by a small job (enemies/chore.ts). */
+  Chore: 33,
 } as const;
 
 /** What only the enemies need to know about an enemy, beside Brain. Same layout as a component. */

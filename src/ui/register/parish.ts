@@ -2,7 +2,8 @@
  * The map of the parish, drawn with a pen (words/parish.ts): a string of SVG, made when the leaf is turned to. What is open is inked and
  * washed with a little colour and has its candle beside it, burning or burnt out; what is not open is a dotted outline; four places are ink only.
  */
-import { areaOpen } from '../../game/areas.ts';
+import { JOB_KEYS } from '../../game/data/jobs.ts';
+import { areaOpen, jobOpen } from '../../game/areas.ts';
 import { AreaId } from '../../game/ids.ts';
 import { NIGHTS_UI } from '../../game/words/nights.ts';
 import { PARISH as W, PARISH_AFTER, PARISH_PLACES, PARISH_UNSEEN as U } from '../../game/words/parish.ts';
@@ -60,10 +61,14 @@ const field = (inked: boolean) => p(FIELD, inked ? 'fill="none"' : '') + (inked 
 // ----------------------------------------------------------------------------------------- those that are only ink
 const lateHouse = () => house(78, 142, 42, 36, 66, p('M160 76v-17h12v23z') + p('M166 52c-6-8 7-11 1-20-3-5 3-9 1-13', 'fill="none" stroke-width="1.6" opacity=".6"') + door(93, 142, 12, 22) + p('M94 101h10v10h-10z', 'fill="#e39a3c"') + p('M132 114h11v12h-11zM156 114h11v12h-11z', 'fill="#e39a3c"'), '#b98a68') + p('M58 142v-40M58 104h-17M52 104v15H40v-15', 'fill="none"');
 const school = () => house(800, 440, 38, 27, 58, door(814, 440, 10, 18) + pane(850, 421, 8, 11) + pane(866, 421, 8, 11) + p('M882 421h8v11h-8z')) + p('M826 382v-13h14v13zM824 369l9-9 9 9z') + p('M833 372v5M886 414v-3M878 418l-4-3M894 418l4-3', 'fill="none"') + p('M838 440l-9 34M850 440l-9 35M836 449h11M833 459h11M830 469h12M824 474l22 3v12M824 474v11', 'fill="none"') + p('M770 478c12 7 30 6 42-3l-4 14c-10 4-24 4-32 0z');
+/** The four small jobs, by JobId - 1: also on their own page (ui/nights/jobs.ts), each cut out of the map by its box. */
 const toll = () => house(262, 246, 24, 24, 26, door(270, 246, 8, 15)) + p('M252 246v-26M252 226l-52-13M252 230l-52-13M206 214v32', 'fill="none"');
 const quarry = () => p('M92 462c12-34 48-50 92-48 48 0 78 18 84 46-20 24-60 34-96 32-40 0-68-10-80-30z') + p('M112 460c12-22 40-32 72-31 34 0 58 10 66 28M134 460c10-13 28-18 50-18s36 6 44 15M112 460l10 14M250 457l-12 17M134 460l8 16M228 457l-7 18', 'fill="none"') + hatch(108, 444, 8, 8, -5, 2, 10) + hatch(200, 430, 6, 9, 4, -2, 10) + p('M160 474l16-6 14 5-1 11-15 5-14-5zM160 474l14 5 16-6M174 479v10', '') + p('M222 416v-42l34 14M222 380l-16 34M250 386v24M245 410h10v8h-10z', 'fill="none"');
 const orchard = () => each([[392, 520], [424, 514], [456, 519], [488, 514], [374, 545], [408, 543], [442, 546], [476, 543], [510, 540]] as const, tree) + p('M388 503h.1M396 497h.1M420 495h.1M429 499h.1M453 503h.1M371 527h.1M405 524h.1M412 528h.1M439 529h.1M473 525h.1M507 523h.1M486 497h.1', 'fill="none" stroke-width="4.5" stroke-linecap="round"') + p('M528 552v-32M544 552v-34M528 526h16M528 534h16M528 542h16', 'fill="none"');
 const gate = () => p('M920 578v-52h11v52zM972 594v-54h11v54z') + p('M931 536h41v44l-41-8zM931 550l41 4M945 537v38M958 538v40', '') + p('M936 526h32M952 526v-14M944 512h16', 'fill="none"') + p('M918 526h15M970 540h15', 'fill="none" stroke-width="4"');
+
+/** One of them alone. */
+export const jobDrawing = (job: number) => { const [art, box] = ([[toll, '184 180 150 86'], [quarry, '84 366 200 136'], [orchard, '356 474 200 90'], [gate, '898 498 104 112']] as const)[job - 1]!; return `<svg viewBox="${box}"><g fill="${FLESH}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${art()}</g></svg>`; };
 
 const UPPER = 'M618 262c10 28 20 44 52 58 30 14 46 24 60 44', POND = 'M728 362c8 14 18 20 36 26', LOWER = 'M764 388c44 22 80 60 146 82 66 20 130 8 186 52 14 12 24 22 34 32', MOUTH = 'M1130 554c22 16 40 24 80 46';
 const ROAD = 'M200 134c36 20 40 70 50 114M362 254c50 14 70 14 128 8M236 258c-60 24-72 70-62 120M330 420c60 50 120 70 190 76M700 520c80 22 190 22 290-14M838 318c40-30 30-100 112-130M1050 446c40 10 56 30 60 46';
@@ -72,9 +77,17 @@ const SEA = 'M1275 520c-42 4-66 36-60 60-34 2-68 22-80 75h140z', WAVES: readonly
 const WICKS: readonly P[] = [[446, 200], [884, 352], [866, 148], [1108, 432]];
 
 /** The whole of it. `candles` are how many times each place's candle has been put out, by AreaId. */
-export function parishMap(candles: readonly number[]): string {
+export function parishMap(candles: readonly number[], counts: Readonly<Record<string, number>> = {}): string {
   const now = [AreaId.Abbey, AreaId.Weir, AreaId.Field, AreaId.School].map((a) => placeNow(candles, a)), n = (a: number) => candles[a] ?? 0;
   const drawn = (a: number, art: string) => `<g class="spot ${now[a]}">${art}</g>`, named = (a: number, x: number, y: number, most: number) => says(x, y, NIGHTS_UI.areas[a]!, now[a] === 'shut' ? W.shut : (now[a] === 'out' ? PARISH_AFTER : PARISH_PLACES)[a]!, most, now[a]);
+  /** A small job: only ink until somebody asks her, then a place to press, with what she has got there under it (nine stubs are all of them). */
+  const job = (id: number, dx: number, dy: number, art: string, x: number, y: number, u: { readonly name: string; readonly line: string }, most: number, box: P, size: P) => {
+    const open = jobOpen(candles, id), n = counts[`job.${JOB_KEYS[id]}.stubs`] ?? 0, lines = wrap(u.line, most).length;
+    return { art: `<g class="unseen${open ? ' work' : ''}">${put(dx, dy, art)}</g>`, says: says(x, y, u.name, u.line, most, open ? '' : 'ink')
+      + (n ? `<g class="won" transform="translate(${x} ${y + 26 + lines * 21})">${Array.from({ length: n }, (_, i) => `<path d="M${(i - (n - 1) / 2) * 15 - 4} 0h8v-9h-8zM${(i - (n - 1) / 2) * 15} -11c4-5 3-7 0-11-3 4-4 6 0 11z" fill="#9a3414" stroke="none"/>`).join('')}</g>` : '')
+      + (open ? `<rect class="press" data-job="${id}" role="button" tabindex="-1" aria-label="${u.name}" x="${box[0]}" y="${box[1]}" width="${size[0]}" height="${size[1]}" rx="14"/>` : '') };
+  };
+  const jobs = [job(1, 40, 10, toll(), 296, 288, U.toll, 24, [190, 188], [220, 150]), job(2, 70, -30, quarry(), 244, 492, U.quarry, 28, [130, 334], [232, 214]), job(3, 150, -24, orchard(), 604, 554, U.orchard, 24, [500, 444], [212, 170]), job(4, 165, -18, gate(), 966, 566, U.gate, 27, [860, 486], [300, 136])];
   // Until Hester lets it go there is no water below the mill, only where it was.
   const runs = now[AreaId.Weir] === 'out', wet = '#8fa49a', bed = '#cbb98d';
   const river = [[UPPER, 13, wet], [LOWER, 19, runs ? wet : bed], [MOUTH, 27, runs ? wet : bed], [POND, 34, wet]] as const;
@@ -89,14 +102,14 @@ export function parishMap(candles: readonly number[]): string {
     + p('M648 308l13 8M684 328l11 7M740 370l8 9M754 380l11 6', 'fill="none" stroke-width="1.4"') + (runs ? p('M808 416l14 13M858 450l16 9M934 478l17 1M1010 486l16 3M1064 504l14 9M1150 566l13 9M1180 584l13 6', 'fill="none" stroke-width="1.5"') : p('M818 424l4-3M828 434l5 1M880 460l5-3M900 468l2-4M1010 486l5-2M1050 500l5 1M1160 572l5-3', 'fill="none" stroke-width="1.6"'))
     + each([[790, 424], [838, 464], [688, 348], [900, 494], [1040, 524]] as const, reeds) + each([[404, 104], [428, 96], [410, 420], [436, 432], [386, 436], [60, 330], [86, 342], [64, 360], [800, 470], [826, 484], [1176, 436], [1202, 448], [1242, 236]] as const, tree)
     + drawn(AreaId.Abbey, put(130, 0, abbey())) + drawn(AreaId.Weir, put(164, 4, weir())) + drawn(AreaId.Field, put(170, 0, field(now[AreaId.Field] !== 'shut'))) + drawn(AreaId.School, put(150, 0, school()))
-    + lateHouse() + `<g class="unseen">${put(40, 10, toll())}${put(70, -30, quarry())}${put(150, -24, orchard())}${put(165, -18, gate())}</g>`
+    + lateHouse() + each(jobs, (j) => j.art)
     // The rose, and how far it is.
     + put(1222, 356, p('M0-40l7 33 25 7-25 7-7 33-7-33-25-7 25-7z') + p('M0-40v80l-7-33zM0-40l7 33L0 0zM-32 0h32l-7-7zM32 0H0l7 7z', `fill="${INK}" stroke-width="1"`))
     + p('M700 616h140M700 609v14M746 612v8M793 612v8M840 609v14', 'fill="none"') + p('M700 616h46v4h-46zM793 616h47v4h-47z', `fill="${INK}" stroke-width="1"`)
     + each(WICKS, ([x, y], a) => (now[a] === 'shut' ? '' : (a === AreaId.School ? lantern : wick)(x, y, n(a)))) + '</g>'
     + `<g fill="${INK}">`
     + says(116, 172, W.house, W.houseLine) + named(0, 510, 300, 25) + named(1, 640, 402, 22) + named(2, 1080, 208, 40)
-    + named(3, 1062, 300, 31) + says(296, 288, U.toll.name, U.toll.line, 24, 'ink') + says(244, 492, U.quarry.name, U.quarry.line, 28, 'ink') + says(604, 554, U.orchard.name, U.orchard.line, 24, 'ink') + says(966, 566, U.gate.name, U.gate.line, 27, 'ink')
+    + named(3, 1062, 300, 31) + each(jobs, (j) => j.says)
     + each(WICKS, ([x, y], a) => (now[a] === 'shut' ? '' : often(x, y, n(a), a)))
     + `<text class="title" x="150" y="614">${W.title}</text><text x="150" y="639">${W.titleUnder}</text><text x="770" y="643">${W.scale}</text><text class="north" x="1222" y="308">${W.north}</text><text class="water" x="1212" y="642">${W.sea}</text></g></svg>`;
 }

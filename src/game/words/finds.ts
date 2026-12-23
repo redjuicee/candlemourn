@@ -32,6 +32,12 @@ export const FOUND: readonly CherishedItem[] = [
   // From the Ferry School.
   { id: 'allbright_bell', slot: 'brooch', name: "Miss Allbright's Bell Brooch", flavour: 'For the end of play. She never had to ring it twice.', effect: 'sitDown', effectText: 'Finish a big one, and everybody near sits down a moment.' },
   { id: 'farthing_ring', slot: 'ring', name: "Farthing's Name Tag", flavour: 'It says who to take him back to. He was always there already.', effect: 'bringsBack', effectText: 'Finish somebody far off, and a little health comes back.' },
+
+  // Given for a small job, and for nothing else (data/jobgifts.ts).
+  { id: 'marsh_apron', slot: 'shroud', name: "Dilly Marsh's Picking Apron", flavour: 'Two deep pockets. One was for the ones she had dropped.', effect: 'windfall', effectText: 'Every eighth one you finish leaves you an apple. It does you good.', pic: 'patched_shroud' },
+  { id: 'keeper_gloves', slot: 'gloves', name: "The Toll-keeper's Gloves", flavour: 'He was never told that he could go home.', effect: 'holdsFast', effectText: 'Keep to one spot, and you hit harder with every second there.', pic: 'farrier_gloves' },
+  { id: 'rudd_wedge', slot: 'brooch', name: "Barnabas Rudd's Wedge", flavour: 'He knew where to put it. The stone did the rest.', effect: 'wedge', effectText: 'Now and then your third blow in a row brings a stone down on them.', pic: 'plough_medal' },
+  { id: 'ferrier_boots', slot: 'boots', name: "Noll Ferrier's Sea Boots", flavour: 'Dry to the thigh. He went in to the waist, for a dog.', effect: 'letOut', effectText: 'Your great skill goes out like a tide, and takes everybody near along.', pic: 'leaking_boots' },
 ];
 
 /** Things that were one person's. The first of each is a lantern, so that anybody can carry it. */

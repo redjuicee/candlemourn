@@ -87,6 +87,8 @@ let news: EventReader | null = null;
 const last = (g: Game) => g.run.depth === 0 && g.level.lamps.length > 0 && g.level.lampsLit >= g.level.lamps.length;
 /** Whether this one could do anything for her tonight. */
 function matters(g: Game, k: number): boolean {
+  // A small job has neither lamps nor anything lying about.
+  if (g.run.job && (k === Kind.twoCups || k === Kind.stairs)) return false;
   if (k === Kind.twoCups) return !last(g) && g.run.notice?.pay !== TWO_AT_LAMPS;
   if (k === Kind.stairs) return !(last(g) && g.home.tonight.fromDead > DROPS.most - 2);
   // He has nothing that reaches so far but his last ring.
@@ -97,7 +99,7 @@ function offeredAlready(g: Game, k: number) { const o = g.run.offers; for (let i
 
 /** Draws up to `many` different ones into `drawn`. One of the class's own at most; from the second lamp on, and in a sitting, always one while there are any. */
 function draw(g: Game, many: number): number {
-  const sure = g.level.lampsLit >= 2 || g.run.depth > 0;
+  const sure = g.run.job > 0 || g.level.lampsLit >= 2 || g.run.depth > 0;
   let n = 0;
   const own = pick(g, true);
   if (own > 0 && (sure || g.rng.chance(OWN_EARLY))) drawn[n++] = pool[g.rng.int(0, own)]!;

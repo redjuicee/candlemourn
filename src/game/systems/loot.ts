@@ -205,7 +205,7 @@ export const lootSystem: System = {
     const { events: ev, ps } = g, { tonight } = g.home, r = news;
     while (r && r.next()) {
       const i = r.i;
-      if (ev.type[i] !== Ev.Death || ev.a[i] === g.player) continue;
+      if (ev.type[i] !== Ev.Death || ev.a[i] === g.player || g.run.job) continue;
       const worth = DROPS.worth[ev.c[i]!] ?? 0;
       if (worth <= 0 || tonight.fromDead >= DROPS.most) continue;
       gathered += worth;
