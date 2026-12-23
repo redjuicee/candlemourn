@@ -74,7 +74,7 @@ export interface Night {
   /** Pennies: from the dead and chests and Osmer, from selling, spent on things, spent on strengthening, left at the end. */
   earned: number; sold: number; bought: number; strengthened: number; purse: number;
   /** On meeting Osmer the last time. */
-  /** Things made better at the house, and what they cost. */ mended: number; mending: number;
+  /** Things made better at the house, and what they cost; ways changed. */ mended: number; mending: number; changed: number;
   power: number; health: number; armour: number; steps: number; crit: number; worn: number; bossMax: number;
   /** Times she went home, and seconds spent in the house, which are not in `seconds`. */
   trips: number; housed: number;
@@ -100,12 +100,12 @@ function nearby(g: Game): string {
   for (let i = 0; i < q.count; i++) { const e = q.ids[i]!, d = Math.hypot(Transform.x[e]! - x, Transform.z[e]! - z); if (d < 14 && !g.world.has(e, Corpse)) out.push(`${MODEL_FILES[Model.id[e]!]} state ${Brain.state[e]} ${d.toFixed(1)}m hp ${Health.hp[e]!.toFixed(0)} sight ${g.nav.sight(x, z, Transform.x[e]!, Transform.z[e]!)} hidden ${Model.hidden[e]} ghost ${Motion.ghost[e]} at ${Transform.x[e]!.toFixed(1)},${Transform.z[e]!.toFixed(1)}`); }
   return out.join(' | ');
 }
-/** The save as PLAY wants it: `ways` (bits: 2 right, 4 Q, 8 W, 16 E, 32 R, 62 all) done the other way, the house mended through and through, Farthing hers (0: never; 1 to 6: and so many things learned). */
+/** The save as PLAY wants it: `ways` (bits: 2 right, 4 Q, 8 W, 16 E, 32 R, 62 all) done the other way (-1: changed about at every visit to the house), the house mended through and through, Farthing hers (0: never; 1 to 6: and so many things learned). */
 function asked(s: Save | null): Save | null {
   if (!PLAY.ways && !PLAY.mended && PLAY.dog < 0) return s;
   const n = structuredClone(s ?? newSave(0)), c = n.register.counts;
-  if (PLAY.ways) for (let at = 1; at < 6; at++) if (PLAY.ways & (1 << at)) { c[WAY_USES[n.cls]![at]!] = 999; c[WAY_OPEN[n.cls]![at]!] = 1; }
-  if (PLAY.ways) n.ways = PLAY.ways;
+  if (PLAY.ways) for (let at = 1; at < 6; at++) if (PLAY.ways < 0 || PLAY.ways & (1 << at)) { c[WAY_USES[n.cls]![at]!] = 999; c[WAY_OPEN[n.cls]![at]!] = 1; }
+  if (PLAY.ways > 0) n.ways = PLAY.ways;
   if (PLAY.mended) MEND_COUNTS.forEach((id, i) => { c[id] = MEND_AT[i]!.prices.length; });
   if (PLAY.dog >= 0) { n.candles[AreaId.School] = PLAY.dog > 0 ? Math.max(1, n.candles[AreaId.School] ?? 0) : 0; if (PLAY.dog > 0) c[DOG.learned] = PLAY.dog; }
   return n;
@@ -120,7 +120,7 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
   const { ps, home, commands: ask } = g;
   if (PLAY.knacks) learnAtRandom(g, level);
   const bot = new Bot(g, PROFILES[who]!, level), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
-  const r: Night = { area: g.run.area, notice: g.run.notice ? CONDITION_IDS[g.run.notice.condition]! : '', deeds: 0, knacks: points(g).spent, heavy: g.run.heavy, died: [], sudden: [], time: {}, parts: [], night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, mended: 0, mending: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], aside: [], stubs: SITTING.stubs, elites: [] };
+  const r: Night = { area: g.run.area, notice: g.run.notice ? CONDITION_IDS[g.run.notice.condition]! : '', deeds: 0, knacks: points(g).spent, heavy: g.run.heavy, died: [], sudden: [], time: {}, parts: [], night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, mended: 0, mending: 0, changed: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], aside: [], stubs: SITTING.stubs, elites: [] };
   bot.gifts = PLAY.gifts > 0; bot.happens = PLAY.happens > 0; bot.leaves = PLAY.happens > 1; bot.likes = likes;
   const met = new Map<number, Night['elites']>(); let byElite: Night['elites'] | null = null, byAt = -9;
   let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
@@ -156,6 +156,7 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
       r.strengthened -= now(() => ask.strengthen(Where.Worn, best));
     }
     home.talking = NpcId.Nobody;
+    if (PLAY.ways < 0) { const dice = new Rng(level * 31 + g.tick); for (let at = 1; at < 6; at++) if (dice.chance(0.5)) { const was = ps.way[at]; now(() => ask.chooseWay(at, was ? 0 : 1)); if (ps.way[at] !== was) r.changed++; } }
     if (PLAY.board > 1 && home.board.length) { home.reading = true; ask.pickNotice(Math.floor((g.tick * 7 + seed + n) % home.board.length)); home.reading = false; }
   };
   // The first step puts everybody where they belong; every later night begins by the fire.
