@@ -117,7 +117,7 @@ export class HallFx implements JobFx {
       const s = Math.sin(q.rot), c = Math.cos(q.rot); f[0] = q.x + s * NICHE.deep * 0.6 + c * 0.17; f[1] = q.y + 0.27; f[2] = q.z + c * NICHE.deep * 0.6 - s * 0.17; f[3] = 0.2; f[4] = i * 0.37 % 1; f[5] = k; v.flames.put(f, 0);
     }
     // The middle of the Row has a carpet, and so has the way up to the great candle.
-    const [ax, az, bx, bz] = this.way as unknown as [number, number, number, number], turned = Math.atan2(ax, az);
+    const ax = this.way[0]!, az = this.way[1]!, bx = this.way[2]!, bz = this.way[3]!, turned = Math.atan2(ax, az);
     for (let r = HallRoom.Names as number; r <= HallRoom.Keeping; r += 3) { const R = S.rooms[r]!, long = Math.max(R.w, R.d); for (let u = -long / 2 + 1; u < (r === HallRoom.Keeping ? long * 0.5 - 7 : long / 2); u += 2) { const x = R.x + ax * u, z = R.z + az * u; if (this.near(x, z, 1, warm)) this.put(this.runner, x, 0, z, turned, WHITE); } }
     this.bell(S, g, dt, warm);
     this.outside(v, S, warm, ax, az, bx, bz);
@@ -146,11 +146,10 @@ export class HallFx implements JobFx {
   }
   /** Heath in the dusk before the door, windows with light in them; and after the eight steps a road, and a house where somebody is up. */
   private outside(_v: View, S: NoticeSpec, warm: boolean, ax: number, az: number, bx: number, bz: number) {
-    const P = S.rooms[0]!, fx = this.fx, long = Math.max(ax * ax * P.w, az * az * P.d), wide = Math.max(bx * bx * P.w, bz * bz * P.d);
+    const P = S.rooms[0]!, fx = this.fx, long = Math.max(ax * ax * P.w, az * az * P.d);
     if (this.near(P.x, P.z, 14, warm)) {
-      for (let i = -2; i < 2; i++) for (let k = -2; k < 1; k++) { const u = long / 2 + 1 + (k + 0.5) * TILE - TILE * 0, s = (i + 0.5) * TILE; this.put(this.beyond, P.x + ax * (u - TILE * 0.5 + 6) + bx * s, -0.24, P.z + az * (u - TILE * 0.5 + 6) + bz * s, 0, HEATH); }
-      const rot = Math.atan2(-ax, -az); for (const s of WINDOWS) this.put(this.window, P.x + ax * (long / 2 - 0.005) + bx * s, 0, P.z + az * (long / 2 - 0.005) + bz * s, rot, WHITE, hall.now[HallRoom.Pouring]!);
-      void wide;
+      for (let i = -2; i < 2; i++) for (let k = -2; k < 1; k++) { const u = long / 2 + 1 + (k + 0.5) * TILE, s = (i + 0.5) * TILE; this.put(this.beyond, P.x + ax * (u - TILE * 0.5 + 6) + bx * s, -0.24, P.z + az * (u - TILE * 0.5 + 6) + bz * s, 0, HEATH); }
+      const rot = Math.atan2(-ax, -az); for (let i = 0; i < WINDOWS.length; i++) { const s = WINDOWS[i]!; this.put(this.window, P.x + ax * (long / 2 - 0.005) + bx * s, 0, P.z + az * (long / 2 - 0.005) + bz * s, rot, WHITE, hall.now[HallRoom.Pouring]!); }
     }
     const o = S.out, dx = o.foot.x - o.top.x, dz = o.foot.z - o.top.z, l = Math.max(1, Math.hypot(dx, dz)), ex = dx / l, ez = dz / l;
     if (this.near(o.top.x + ex * 20, o.top.z + ez * 20, 34, warm)) {

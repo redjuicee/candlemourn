@@ -6,7 +6,7 @@ import { DOWN, NICHE, SHELF } from '../../world/hallnet.ts';
 import { part, type Stuff } from '../nights/props.ts';
 
 const OAK: Stuff = { c: [0.170, 0.108, 0.060], rough: 0.62, metal: 0 }, WORN: Stuff = { c: [0.225, 0.150, 0.085], rough: 0.5, metal: 0 }, IRON: Stuff = { c: [0.080, 0.070, 0.062], rough: 0.5, metal: 0.5 }, GOLD: Stuff = { c: [0.78, 0.50, 0.17], rough: 0.34, metal: 0.75 };
-const STONE: Stuff = { c: [0.36, 0.325, 0.265], rough: 0.86, metal: 0 }, PALE: Stuff = { c: [0.47, 0.425, 0.345], rough: 0.8, metal: 0 }, DEEP: Stuff = { c: [0.15, 0.115, 0.080], rough: 0.95, metal: 0, glow: 0.62 }, CLAY: Stuff = { c: [0.46, 0.34, 0.24], rough: 0.55, metal: 0, glow: 0.22 }, BRONZE: Stuff = { c: [0.62, 0.36, 0.135], rough: 0.32, metal: 0.8 };
+const STONE: Stuff = { c: [0.20, 0.182, 0.150], rough: 0.86, metal: 0 }, PALE: Stuff = { c: [0.27, 0.243, 0.196], rough: 0.8, metal: 0 }, DEEP: Stuff = { c: [0.15, 0.115, 0.080], rough: 0.95, metal: 0, glow: 0.62 }, CLAY: Stuff = { c: [0.46, 0.34, 0.24], rough: 0.55, metal: 0, glow: 0.22 }, BRONZE: Stuff = { c: [0.62, 0.36, 0.135], rough: 0.32, metal: 0.8 };
 const all = (list: BufferGeometry[]) => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)))!;
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, s: Stuff) => part(new BoxGeometry(w, h, d).translate(x, y, z), s);
 const v = (...p: number[]) => { const l: Vector2[] = []; for (let i = 0; i < p.length; i += 2) l.push(new Vector2(p[i]!, p[i + 1]!)); return l; };
