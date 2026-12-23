@@ -1,0 +1,74 @@
+# A fifth place: the Round
+
+*A plan: nothing here is in the game until it is in `BUILT`. Everything in LORE.md, PLACES.md and PLACES-4.md holds. AreaId.Snow, key `snow`.*
+
+## Why there is a fifth light
+
+Three candles, and a lamp on a landing. This is **a lamp in a window**, in the last house up the last lane of Sallow, and it was never meant to be more than one evening's.
+
+**Perrin Lowe** carried the post for some twenty years. Every Thursday there was a letter for **Agnes Thew** at the end of the lane, and none of them was signed. She knew from the first one. He never missed a Thursday but for snow. On the night the abbot's notice had to go over the hill he took it, with a cough about; it killed him, and they brought her his bag. She wrote back, the only time (*I am coming up on Thursday to sit with you. I can do the talking*), and there was nobody to carry it.
+
+Then the valley mislaid its dead. Agnes had put a lamp in the window for Thursday. A neighbour had lent her the light for it, off a wick that did not go out. She died old, in her chair, still expecting somebody. **What was lost by it:** Osmer a name, Hester a face, Harvey the last thing said, Miss Allbright who it is for. *Perrin lost where it goes.* He has one letter left in the bag, he has walked past the house every night, and it has not stopped snowing since. A man who cannot find a lane he walked for twenty years knocks at every other door.
+
+What the lamps give back, in this order: 1. *He never missed a Thursday but for snow.* 2. *There were nineteen years of them, and not one was signed.* 3. *She had written back. Nobody was left to carry it.* At the end you give him her letter: *It came back up the lane with you.* He reads it, sits down on the step, and says the one thing he had been meaning to put at the bottom. Then he signs. You turn down the lamp in the window, because he is in. It stops snowing. All down the lane somebody takes their boots off.
+
+What the last thing is that he says is never written out: he says her name, and then the page turns.
+
+## The look
+
+The abbey is brown, the Weir teal, the Field gold, the School pale. This one is **deep blue and one warm yellow**: a village under snow at night, a low moon behind thin cloud, big slow flakes, thick roofs, icicles, smoke, holly, and small lit windows. Snow holds the light: around every lamp a wide soft ring of gold on blue. No Christmas anywhere, no trees with balls, nobody in red with a beard. It is a Thursday.
+
+## The rooms
+
+| Generator | id | Name | What it is |
+| --- | --- | --- | --- |
+| `stair` | `lanetop` | The Top of the Lane | a stile, a finger post with snow on its arms, a post box in a wall |
+| `well` | `green` | The Green | the pond frozen over, a bench, a snowman somebody gave a good hat |
+| `pouring` | `smithy` | The Smithy Yard | the forge still warm, a cart on blocks, horseshoes |
+| `belfry` | `gardens` | The Back Gardens | washing frozen stiff on its lines (hides what is behind, as nets do), cabbages in rows, a privy |
+| `names` | `row` | The Row | a street of six cottages, doorsteps, a different knocker on every door |
+| `ninth` | `stones` | The Stepping Stones | over the brook, one stone cleared of snow every Thursday |
+| `keeping` | `lastlane` | The Last House | a round of snow before a gate, a low wall, the house at the back of it with the lamp in its window (26 m, like the others) |
+
+## What is new to do there
+
+- **Deep snow.** It lies knee deep but where somebody has walked: in it everybody small goes at 0.82 of their speed, she too. Whoever walks treads it down, so paths grow where the fight goes, and they snow over again in about a minute. A map of the ground like the Top Orchard's frost (cells of 0.4 m; the rules read it, the picture draws it). Lamps that take melt a round of it for good.
+- **Ice.** The pond, the brook's edge: whoever is on it goes on sliding for a moment after stopping, and what is thrown back slides far.
+- **Doors.** One in each hall. Knock (a click, or F): *Somebody opens.* A bar of yellow light falls out over the snow for five seconds, 9 m long: the dead who stand in it stop and take their hats off (hit nobody, take 1.3 times as much), and she has a hot brick in her hands for thirty seconds (deep snow does not slow her, a third less from the first blow). Once before the hall's lamp is lit and once after. Coalmen only look up. The living never come out and never speak: a hand, a light, a cat.
+- **Quiet.** Snow swallows noise: they hear her at 0.75 of the usual distance, but tracks lead to her, so those who woke never lose her.
+
+## The four dead
+
+First numbers, before scaling. `cast`: Tallowed to Neighbours, Chandler to the Lamplighter, Tollman to the Coalman, dogs to the geese.
+
+- **The Neighbours** (small; model 35, health 58 each). *They saw each other home.* Always three, arm in arm, in a row across the lane, and they walk as one: a sweep of 3 m that pushes and takes hold of whoever is caught in the middle (0.8 s announced, a line across). Hit the middle one hard, or finish any of them, and they let go of each other: then each is slow, lost and turns round looking for the others for 3 s, and two who find each other link arms again.
+- **The Lamplighter** (thrower; model 36, health 90). *Out by six, lit by dusk, and never thanked.* Tall and thin with a long pole and a hook of flame at its end. Keeps 6 to 8 m off, sets a small light down on the snow where she stands (1.0 s, 1.6 m, burns 4 s and melts a round there), and puts out braziers and small lamps he passes; in the dark round him the others are a little quicker. Reached, he pokes: long, thin, straight.
+- **The Coalman** (big; model 37, health 250). *He was always asked in and never sat down.* A sack on his back and a hat with a flap. Swings the sack down over his shoulder (1.1 s, a circle, coals roll out of it and glow for 5 s, melting where they lie), then the sack is lighter and he quicker; three swings and it is empty, and he stands and beats his hands together for 2.4 s: hit him then. Then he fills it at the snow, which does as well.
+- **The geese** (fast; model 38, health 46). *Nobody ever told the geese.* Four or five in a wedge. They stretch their necks and hiss (0.7 s, a long narrow wedge on the ground) and go through in one run, wings out, then form up on the other side. One of them finished, the wedge is broken and the rest run in circles for 2 s. They are only geese and leave a feather.
+
+## Perrin Lowe, Who Has One More
+
+Model 39. A long coat, a bag across him, a flat cap with snow on it, a lantern on his belt, a stick. Kind, out of breath, always about to apologise. 7600 health to begin with, parts at 0.68 and 0.36.
+
+- *One, the round.* He goes from gate to gate round the edge and delivers: letters slide out over the snow in straight lines and lie as white squares that go off when the address is read out (1.0 s). At every third gate he knocks, and two Neighbours come to see who it is. After each round he stops to read the next address by his lantern, 2.6 s: hit him then.
+- *Two, the snow.* It comes down so that nobody sees three metres (never the floor signs). His lantern is a glow going round, his tracks are plain on the ground, and they lead to him: follow them, for he comes out of the white where they point. Drifts roll across in long low banks (announced, a gap in each). When he has lost the lane he stands and turns round: that is the time.
+- *Three, the last one.* The bag is empty but for one. He walks at the lit window, straight, and is put back every time by the gate that will not open; swings the stick at whoever is in his way; and between tries sits down in the snow with the letter on his knee and a pencil. Hit him then. No Neighbours any more.
+- *From the second time on* (again.ts): he remembers the names on the doors: six gates light up one after another, and whoever stands at the one he reads out gets a letter through her.
+
+At the end: the letter, the step, the pencil. The lamp in the window goes down, windows down the lane go out one after another as people go to bed, and it stops snowing.
+
+## The words
+
+Plain, dry, tender, a little short of breath. Somebody who has talked to dogs over gates for twenty years and to one woman hardly at all.
+- Cut in the stile: *Mind the step. It is under there.* On the box: *Collected Thursdays.* On the smithy: *Shut for the weather. Knock anyway.*
+- Him: *Sorry. Sorry. Only me.* / *Is this the Lowes'? No. That would be me.* / *I had it by heart. I had the lane by heart.* / *There is a light. There is always a light. I will just get this done.*
+- Finished: *Hetty Marl, who saw them home and then went back for her glove.* *Amos Pike, who lit the lane and walked it in the dark.*
+- Ida, once: *Snow over there, was it? He'd not have liked that. Whoever it was.*
+
+## Who does what
+
+1. **Generator** (`src/world/snow.ts`), doors as `DungeonData.doors5: PointSpec[]`, ice as a mask `ice`, the round floor at the end with six gates as marks. Kit `kit_snow.glb`, textures `snow_*`. Snow on the ground (`engine/snow.ts`), falling flakes, mood.
+2. **Bodies** 35 to 39. 3. **The dead** (`enemies/snow.ts`, `data/snowdead.ts`, `world/snowcast.ts`), the snow's rule (`systems/snow.ts`), doors (`systems/knock.ts`), ice. 4. **Perrin** (`enemies/perrin.ts`, `data/perrin.ts`, `words/perrin.ts`, `fx/perrin.ts`).
+5. **Words** (`words/snow.ts`), register, map of the parish, deeds. 6. **Sound and song.** 7. **Last, one alone**: `AREA_COUNT`, `BUILT`, saves (a fifth number in `candles`, missing means 0), the board, balance, three more people asked after.
+
+Skill ids 135 to 147: NeighbourSweep, NeighbourHold, LampLight, LampPoke, CoalSack, CoalEmber, GeeseRun, PerrinLetters, PerrinKnock, PerrinDrift, PerrinStick, PerrinGates, PerrinLast. Events: `Ev.Knock` 69 (a: who, b: which door, v: how many took their hats off; c: 0 opened, 1 shut).
