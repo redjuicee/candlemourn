@@ -115,6 +115,10 @@ export const Ev = {
   Fetched: 53,
   /** Three of the Slates have touched her: she is out. a: she, x/z, w: seconds */
   Out: 54,
+  /** The bell rope of a hall of the Ferry School (systems/ropes.ts). a: who pulled it, b: which rope, c: 0 the first time, 1 the second, x/y/z: the bell, v: how many sat down, w: seconds they sit */
+  Rope: 55,
+  /** The Slates (enemies/school.ts). a: who, c: 0 it was on its way and stands because she looks at it, 1 it goes, 2 she has turned round and at least three stand right behind her (a: the nearest), x/y/z, v: how far from her */
+  Stare: 56,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

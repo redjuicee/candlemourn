@@ -9,7 +9,7 @@ import { play } from '../anim.ts';
 import { Anim, Brain, Corpse, Fighter, Health, Model, Transform } from '../components.ts';
 import { slow } from '../damage.ts';
 import { ENEMIES } from '../data/enemies.ts';
-import { FERRYDOG, MONITOR, SLATE } from '../data/schooldead.ts';
+import { FERRYDOG, INKWELL, MONITOR, SLATE } from '../data/schooldead.ts';
 import type { Game } from '../game.ts';
 import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { pay } from '../systems/trade.ts';
@@ -18,7 +18,7 @@ import { comeCloser, keepOff } from './chandler.ts';
 import { watched } from './crowman.ts';
 import { ctx, enter, her, inView, Mind, S, takeToken } from './mind.ts';
 import { dash, facePlayer, faceTravel, gait, halt, heading, steer, towards, wayOut, wish } from './move.ts';
-import { strike } from './strikes.ts';
+import { setPuddle, strike, unbind, type FireProjectile } from './strikes.ts';
 import { touchedHer } from './weir.ts';
 
 const monitorSpec = ENEMIES[ModelId.Monitor]!, slateSpec = ENEMIES[ModelId.Slate]!, dogSpec = ENEMIES[ModelId.FerryDog]!;
@@ -30,6 +30,10 @@ export const hurried = { who: new Int32Array(HURRIED), was: new Float32Array(HUR
 export const bell = { next: 0 };
 /** The last hands on her: whose, and when. */
 const hands = { who: new Int32Array(SLATE.hands), at: new Float64Array(SLATE.hands) };
+/** When she last caught one of them on its way, how many at once, and when either was last heard of. */
+const eyes = { at: -10, n: 0, said: -10, went: -10 };
+/** When the next blot may be thrown, whoever has an inkwell. */
+const ink = { next: 0 };
 /** The Slates who are about, nearest first. */
 const near = new Int32Array(SLATE.awake), nearness = new Float32Array(SLATE.awake);
 /** What the finished left that a dog would like: where, since when, and until when. */
@@ -42,6 +46,7 @@ let news: EventReader | null = null, dead: Query | null = null, given = 0, dogs 
 export function resetSchool(g: Game) {
   news = g.events.reader(); dead = g.world.query(Brain);
   hurried.who.fill(0); mouths.who.fill(0); mouths.doing.fill(0); hands.who.fill(0); hands.at.fill(0); heapTill.fill(0); bell.next = given = dogs = 0;
+  eyes.at = eyes.said = eyes.went = -10; eyes.n = 0; ink.next = 0;
 }
 
 /** Once a step, before anybody thinks. */
@@ -70,7 +75,7 @@ function about(g: Game) {
   for (let i = 0; i < q.count; i++) {
     const e = q.ids[i]!, kind = Brain.kind[e]!;
     if (kind === ModelId.FerryDog) { if (!g.world.has(e, Corpse)) dogs++; continue; }
-    if (kind !== ModelId.Slate || Brain.state[e]! < S.Alert || g.world.has(e, Corpse)) continue;
+    if (kind !== ModelId.Slate || Mind.ink[e] !== 0 || Brain.state[e]! < S.Alert || g.world.has(e, Corpse)) continue;
     // Whoever was about stays about unless another has come well nearer; nobody is stopped with a hand out.
     const d = Brain.state[e] === S.Attack ? -10 : Mind.dist[e]! - (Mind.count[e] > 0 ? 2 : 0);
     let j = n;
@@ -89,10 +94,10 @@ function about(g: Game) {
 }
 
 /** One step of one of them. False when it is none of theirs. */
-export function school(g: Game, e: number): boolean {
+export function school(g: Game, e: number, fire: FireProjectile): boolean {
   const k = Brain.kind[e]!;
   if (k === ModelId.Monitor) monitor(g, e);
-  else if (k === ModelId.Slate) slate(g, e);
+  else if (k === ModelId.Slate) { if (Mind.ink[e]) inkwell(g, e, fire); else slate(g, e); }
   else if (k === ModelId.FerryDog) ferryDog(g, e);
   else return false;
   return true;
@@ -120,7 +125,7 @@ function monitor(g: Game, e: number) {
       Mind.turnAt[e] = 0; Mind.heading[e] = Math.atan2(Transform.x[e]! - ctx.px, Transform.z[e]! - ctx.pz);
       return;
     }
-    if (ctx.time > Brain.cd0[e]! && ctx.time > bell.next && (g.tick + e) % 6 === 0 && listeners(g, e) >= MONITOR.worth) {
+    if (ctx.time > Brain.cd0[e]! && (g.tick + e) % 6 === 0 && ((ctx.time > bell.next && listeners(g, e) >= MONITOR.worth) || satDown(g, e))) {
       const a = monitorSpec.attack2, x = Transform.x[e]!, z = Transform.z[e]!;
       beginAttack(e, Clip.attack2, a, SkillId.MonitorBell);
       Brain.cd0[e] = rested(g, e, a) + a.windup;
@@ -136,6 +141,15 @@ function monitor(g: Game, e: number) {
 /** Whether this one hears it: it is up, it is after her, and it would go the faster for it. The dog has never known what a bell means, being fast enough. */
 function hears(g: Game, by: number, e: number): boolean {
   if (e === by || Brain.state[e]! < S.Alert || Brain.kind[e] === ModelId.Monitor || g.world.has(e, Corpse) || ENEMIES[Brain.kind[e]!]!.run * Mind.quick[e]! >= MONITOR.top) return false;
+  return within(by, e);
+}
+/** Whether there is somebody on the floor whom his bell would get up. For that he does not wait until it is time again. */
+function satDown(g: Game, by: number): boolean {
+  const q = dead!;
+  for (let i = 0; i < q.count; i++) if (Brain.state[q.ids[i]!] === S.Seated && within(by, q.ids[i]!)) return !ctx.playerDead;
+  return false;
+}
+function within(by: number, e: number): boolean {
   const dx = Transform.x[e]! - Transform.x[by]!, dz = Transform.z[e]! - Transform.z[by]!;
   return dx * dx + dz * dz < MONITOR.hears * MONITOR.hears;
 }
@@ -148,7 +162,7 @@ function listeners(g: Game, by: number): number {
 function ring(g: Game, by: number) {
   const q = dead!;
   let n = 0;
-  for (let i = 0; i < q.count; i++) { const e = q.ids[i]!; if (hears(g, by, e) && hurry(g, e)) n++; }
+  for (let i = 0; i < q.count; i++) { const e = q.ids[i]!; if (Brain.state[e] === S.Seated && within(by, e)) Mind.sitTill[e] = 1e-3; if (hears(g, by, e) && hurry(g, e)) n++; }
   g.events.emit(Ev.HandBell, by, n, 1, Transform.x[by], 1.8, Transform.z[by], MONITOR.hears);
 }
 /** Whoever is in a hurry already only stays in it. */
@@ -203,12 +217,14 @@ function slate(g: Game, e: number) {
     const phase = attackPhase(e);
     // The blow and its hand may fall on either side of one step.
     if (phase > 0 && Mind.t0[e] === 0 && touchedHer(e)) { Mind.t0[e] = 1; touched(g, e); return; }
-    if (phase === 3) { enter(e, S.Hunt); Mind.t1[e] = 0; }
+    if (phase === 3) { enter(e, S.Hunt); Mind.t1[e] = 0; return; }
+    // She has turned round in time: the hand is back at its side, and was never anywhere else.
+    if (phase === 0 && Mind.hitAt[e]! - ctx.time > SLATE.drawn && watched(e)) { interrupt(g, e); enter(e, S.Hunt); Brain.cd0[e] = ctx.time + 0.4; caught(g, e); still(e); }
     return;
   }
   if (st === S.Flee) return goBack(g, e);
   // Looked at, it stands where it is with its slate held up, and always stood there.
-  if (Mind.count[e] === 0 || ctx.playerDead || watched(e)) { Mind.t1[e] = 0; still(e); return; }
+  if (Mind.count[e] === 0 || ctx.playerDead || watched(e)) { if (Mind.t1[e]! > 0 && Mind.count[e] !== 0 && !ctx.playerDead) caught(g, e); Mind.t1[e] = 0; still(e); return; }
   if (Mind.t1[e] === 0) Mind.t1[e] = ctx.time;
   if (ctx.time - Mind.t1[e]! < SLATE.dare0 + (SLATE.dare1 - SLATE.dare0) * Model.seed[e]!) { still(e); return; }
   const d = Mind.dist[e]!, x = Transform.x[e]!, z = Transform.z[e]!;
@@ -230,11 +246,26 @@ function slate(g: Game, e: number) {
   wish[0] = heading.x; wish[1] = heading.z; wish[2] = slateSpec.run; wish[3] = 40; wish[4] = 0.3; steer(g, e);
   if (Mind.direct[e]) facePlayer(e); else faceTravel(e);
   gait(e);
+  if (d < 9 && ctx.time - eyes.went > 0.5 && ctx.time - Mind.t1[e]! < 0.5) { eyes.went = ctx.time; g.events.emit(Ev.Stare, e, -1, 1, x, 1, z, d); }
 }
+/** Four ways of having always stood there, the nearer the less like standing about. */
+const POSES = [Clip.idle, Clip.speak, Clip.circle, Clip.snuffout] as const;
 function still(e: number) {
   dash(e, 0, 0, 0);
-  if (Anim.clip[e] === Clip.hit && !Anim.done[e]) return;
-  play(e, Clip.idle, 1, 0.1, true); Anim.rate[e] = 0;
+  const clip = Anim.clip[e]!;
+  if (clip === Clip.hit && !Anim.done[e]) return;
+  if (clip === POSES[0] || clip === POSES[1] || clip === POSES[2] || clip === POSES[3]) { Anim.rate[e] = 0; return; }
+  const d = Mind.dist[e]!;
+  play(e, d > 7 ? POSES[0] : d > 4.5 ? POSES[1] : d > 2.4 ? POSES[2] : POSES[3], 1, 0.08, true, true); Anim.rate[e] = 0;
+}
+/** It was on its way, and she has turned round. */
+function caught(g: Game, e: number) {
+  const d = Mind.dist[e]!, t = ctx.time;
+  if (d > 11) return;
+  if (t - eyes.said > 0.12) { eyes.said = t; g.events.emit(Ev.Stare, e, -1, 0, Transform.x[e], 1, Transform.z[e], d); }
+  if (d > SLATE.fright) return;
+  if (t - eyes.at > SLATE.all) { eyes.at = t; eyes.n = 0; }
+  if (++eyes.n === SLATE.hands) g.events.emit(Ev.Stare, e, -1, 2, Transform.x[e], 1, Transform.z[e], d);
 }
 /** A hand on her. The third of three different ones, near enough together, and she is out. */
 function touched(g: Game, e: number) {
@@ -264,6 +295,40 @@ function goBack(g: Game, e: number) {
   if (Brain.timer[e]! < SLATE.count || Mind.dist[e]! > SLATE.back + 1) { still(e); return; }
   wish[0] = Math.sin(Mind.heading[e]!); wish[1] = Math.cos(Mind.heading[e]!); wish[2] = slateSpec.run; wish[3] = 30; wish[4] = 0.3; steer(g, e);
   faceTravel(e, 1.5); gait(e);
+}
+
+/** One with an inkwell. cd0: next throw, aimX/aimZ: where it is going, t0: its flight time. It looks for its place as the others do, when she looks elsewhere, and throws all the same. */
+function inkwell(g: Game, e: number, fire: FireProjectile) {
+  const st = Brain.state[e]!, d = Mind.dist[e]!;
+  if (st === S.Attack) return throwing(g, e, fire);
+  if (st !== S.Hunt) { enter(e, S.Hunt); return; }
+  if (d > INKWELL.least && d < INKWELL.max && ctx.time > Brain.cd0[e]! && ctx.time > ink.next && Mind.sees[e] && inView(e) && !ctx.playerDead) {
+    const a = slateSpec.attack2, t = INKWELL.flight0 + d * INKWELL.flightPerMetre, lead = g.rng.chance(INKWELL.leads) ? INKWELL.lead * (a.windup + t) : 0;
+    Transform.rot[e] = Math.atan2(ctx.px - Transform.x[e]!, ctx.pz - Transform.z[e]!);
+    beginAttack(e, Clip.attack, a, SkillId.InkThrow);
+    let x = ctx.px + ctx.pvx * lead, z = ctx.pz + ctx.pvz * lead;
+    if (!g.nav.free(x, z, 0.3)) { x = ctx.px; z = ctx.pz; }
+    Brain.aimX[e] = x; Brain.aimZ[e] = z; Mind.t0[e] = t;
+    setPuddle(strike(g, e, SkillId.InkThrow, TelegraphShape.Circle, x, z, 0, 0, a.reach, 0, a.windup + t, a.damage, a.push, true), INKWELL.stays, INKWELL.dps * Fighter.power[e]!, INKWELL.radius);
+    Brain.cd0[e] = rested(g, e, a) + a.windup; ink.next = ctx.time + INKWELL.gap;
+    return;
+  }
+  if (ctx.playerDead || watched(e)) { Mind.t1[e] = 0; still(e); return; }
+  if (Mind.t1[e] === 0) Mind.t1[e] = ctx.time;
+  if (ctx.time - Mind.t1[e]! < SLATE.dare1) { still(e); return; }
+  if ((!Mind.direct[e] && !Mind.sees[e]) || d > INKWELL.far) return comeCloser(g, e, slateSpec);
+  if (d < INKWELL.near) return keepOff(g, e, slateSpec, INKWELL.near, INKWELL.far);
+  still(e);
+}
+function throwing(g: Game, e: number, fire: FireProjectile) {
+  halt(e, 20);
+  const phase = attackPhase(e);
+  if (phase === 1) {
+    unbind(g, e);
+    const t = Mind.t0[e]!, sx = Transform.x[e]! + Math.sin(Transform.rot[e]!) * 0.4, sz = Transform.z[e]! + Math.cos(Transform.rot[e]!) * 0.4, sy = 1.1;
+    // Only for the eye, as the Chandler's: the strike does the hurting.
+    fire(g, SkillId.InkThrow, Side.Dead, e, sx, sy, sz, (Brain.aimX[e]! - sx) / t, (0.5 * INKWELL.gravity * t * t - sy) / t, (Brain.aimZ[e]! - sz) / t, 0, t, 0, 0);
+  } else if (phase === 3) enter(e, S.Hunt);
 }
 
 // ---------------------------------------------------------------------------- the Ferryman's Dog

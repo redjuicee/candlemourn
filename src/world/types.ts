@@ -13,7 +13,7 @@ export interface PieceList {
 export interface LightSpec { x: number; y: number; z: number; r: number; g: number; b: number; radius: number; kind: 'torch' | 'candle' | 'brazier' | 'vat' | 'cold' | 'lamp' }
 /** An opening above through which the key light falls. Drawn into the light cookie; w, d in metres; shape 0 rectangle, 1 lancet window, 2 round, 3 grate, 4 a gap in the clouds. */
 export interface SkyHole { x: number; z: number; w: number; d: number; rot: number; shape: 0 | 1 | 2 | 3 | 4; strength: number }
-export interface SpawnSpec { model: number; x: number; z: number; rot: number; pack: number; room: number; /** what it is doing before it notices the player */ pose: 'idle' | 'wander' | 'lying'; /** the clip it is busy with, when that is not plain idling */ clip?: 'attack' | 'circle' | 'stuck'; /** metres it walks to and fro, with 'wander' */ pace?: number }
+export interface SpawnSpec { model: number; x: number; z: number; rot: number; pack: number; room: number; /** what it is doing before it notices the player */ pose: 'idle' | 'wander' | 'lying'; /** the clip it is busy with, when that is not plain idling */ clip?: 'attack' | 'circle' | 'stuck' | /** a Slate with an inkwell (enemies/school.ts) */ 'ink'; /** metres it walks to and fro, with 'wander' */ pace?: number }
 /** One pack of spawns, `id` being SpawnSpec.pack. Its spawns stand together in `DungeonData.spawns`, from `first`. */
 export interface PackSpec {
   id: number; room: number; first: number; count: number; x: number; z: number;
@@ -65,6 +65,8 @@ export interface DungeonData {
   row?: { x: number; z: number; w: number; d: number };
   /** The Long Field: scarecrows that are only scarecrows. They look like a Crowman to the last button (enemies/field.ts puts them up). */
   scarecrows?: PointSpec[];
+  /** The Ferry School: the bell rope of each hall, by the way in, in the order of `lamps` (systems/ropes.ts). */
+  ropes?: PointSpec[];
   /** x, z, radius for each round light blocker (pillars, statues). */
   pillars: Float32Array;
   lights: LightSpec[];

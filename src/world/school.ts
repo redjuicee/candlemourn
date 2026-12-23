@@ -1,103 +1,102 @@
-import { SCHOOL_VIGNETTES } from '../game/data/vignettes_school.ts';
-import type { Place } from '../game/ids.ts';
-import { inside, MID, SHEET, wr, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
-import { FIELD_ALL, RIVER, type Piece } from './kit.ts';
+import { AreaId, type Place } from '../game/ids.ts';
+import { INSCRIPTIONS } from '../game/text.ts';
+import { frame, inside, MID, SHEET, wr, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
+import { PIECE_ID, RIVER, SCHOOL_ALL, type Piece } from './kit.ts';
 import { GAP, Generator, HALF, type Lamp, type Size } from './plan.ts';
+import { seat } from './schoolcast.ts';
 import { Tile, type DungeonData, type PointSpec } from './types.ts';
 
 /**
  * The Ferry School (docs/PLACES-4.md): the abbey's plan, order and numbers, in boards on the river bank, on a November afternoon.
  *
- * Not in gen.ts and not in BUILT: nobody can go there yet. Because ids.ts and text.ts do not know the place either, its rooms still
- * go by the abbey's names, and `SCHOOL_PLACES` says what each is to be called; what there is to read is kept in `reads`, by id, until
- * it has words. Everything is made of pieces that are there already: until it has a kit of its own, coats are the Weir's washing and the walls the mill's.
+ * Inside the plan the rooms keep the abbey's names, because the plan speaks of them; the last thing is to give them their own (`OWN`).
  */
-export const SCHOOL_AREA = 3;
-export const SCHOOL_PLACES: Partial<Record<Place, string>> = { stair: 'stage', well: 'yard', pouring: 'infants', belfry: 'cloaks', names: 'longroom', ninth: 'causeway', keeping: 'lamphead' };
-export interface Read { id: string; place: Place; x: number; z: number }
-const V = new Map(SCHOOL_VIGNETTES.map((v) => [v.id, v]));
+const OWN: Partial<Record<Place, Place>> = { stair: 'stage', well: 'yard', pouring: 'infants', belfry: 'cloaks', names: 'longroom', ninth: 'causeway', keeping: 'lamphead' };
 /** Water, as the Weir numbers it: 1 to 3 run out with that lamp, 4 goes down with each, 5 stays. */
 const INFANTS = 1, CLOAKS = 2, LONG = 3, YARD = 4, RIVERSIDE = 5;
-/** A punt rides so high that no water shows in it. */
+/** She rides so high that no water shows in her. */
 const AFLOAT = RIVER + 0.14;
+
+/** Where the windows of the other bank are: x, y, z in the piece's own metres and which way the house looks (HOUSES in tools/art/kit_school.py). */
+const HOUSES = [[-9.4, -1.8, 3.0, 1.9, 8, 2], [-5.6, -2.6, 3.6, 2.2, -4, 2], [-1.6, -1.7, 2.8, 1.8, 6, 1], [2.2, -2.9, 4.2, 2.3, 0, 3], [6.6, -2.0, 3.0, 1.9, -7, 1], [10.4, -1.2, 2.2, 1.6, 10, 1]] as const;
+const WINDOWS = HOUSES.flatMap(([x, z, w, h, turn, n]) => Array.from({ length: n }, (_, i) => {
+  const r = turn * Math.PI / 180, u = w * ((i + 1) / (n + 1) - 0.5), v = 1.33;
+  return [x + u * Math.cos(r) + v * Math.sin(r), 0.25 + h * 0.55, z - u * Math.sin(r) + v * Math.cos(r), r] as const;
+}));
 
 const MASONRY: Masonry = {
   floor(style, _i, _j, _nx, _nz, _lx, _x0, _x1, rng) {
-    if (style === 'court') return rng.chance(0.22) ? 'cobble_b' : 'cobble_a';
-    if (style === 'track') return rng.chance(0.25) ? 'track_b' : 'track_a';
-    if (style === 'deck') return rng.chance(0.16) ? 'deck_b' : 'deck_a';
-    return rng.chance(0.4) ? 'thresh_b' : 'thresh_a';
+    if (style === 'court') return rng.chance(0.22) ? 'sett_b' : 'sett_a';
+    if (style === 'stage') return rng.chance(0.3) ? 'stage_b' : 'stage_a';
+    return rng.chance(0.07) ? 'board_b' : 'board_a';
   },
   wall(style, k, n, rng) {
-    if (style === 'bank') return rng.chance(0.2) ? 'river_wall_b' : 'river_wall_a';
-    if (style !== 'mill') return n > 2 && rng.chance(0.16) ? 'hedge_b' : 'hedge_a';
-    return k % 2 === 1 ? 'mill_wall_b' : 'mill_wall_a';
+    if (style === 'shed') return 'shed_wall';
+    if (n >= 3 && k % 2 === 1) return 'window_wall';
+    return n > 2 && rng.chance(0.12) ? 'lime_wall_b' : 'lime_wall_a';
   },
-  low: (style, rng) => (style === 'mill' ? 'brick_low' : style === 'far' || style === 'bank' ? 'quay_rope' : rng.chance(0.25) ? 'hurdle_b' : 'hurdle_a'),
+  low: (style) => (style === 'far' || style === 'shed' ? 'quay_rail' : 'low_wall'),
+  // Out on the boards there is no wall, and the yard is open towards the river.
   tall: (style, alongX) => style !== 'far' && (style !== 'open' || alongX),
-  pier: 'post_tall', stub: 'post_low', arch: 'gateway', rows: /^(thresh|deck)/,
+  pier: 'corner_post', stub: 'stub_post', arch: 'doorway', light: true, rows: /^(board|stage)/,
 };
 
 export class School extends Generator {
-  override readonly area = SCHOOL_AREA;
-  override readonly pieceNames = FIELD_ALL;
-  protected override readonly gatePiece: Piece = 'field_gate';
+  override readonly area = AreaId.School;
+  override readonly pieceNames = SCHOOL_ALL;
+  protected override readonly gatePiece: Piece = 'school_gate';
   protected override readonly onTheWay: Readonly<Record<Lamp, readonly string[]>> = { pouring: ['infants_pegs', 'infants_rule'], belfry: ['cloaks_rule', 'cloaks_names'], names: ['longroom_sum', 'longroom_line'] };
-  /** What there is to read, in the level's own metres once it is built. */
-  readonly reads: Read[] = [];
-  /** The bell rope of each hall, by the way in, in the order of the lamps. DungeonData has no word for them yet. */
-  readonly ropes: PointSpec[] = [];
+  /** The bell rope of each hall, by the way in, in the order of the lamps. On the sheet until the level is cut out of it. */
+  private readonly ropes: PointSpec[] = [];
   private bossAt = { x: 0, z: 0 };
+  /** Middle of the last deck, on the sheet. */
+  private arenaMid = { x: 0, z: 0 };
+  private readonly root0 = frame(0, 0);
   constructor(seed: number) { super(seed, MASONRY); }
 
   override build(): DungeonData {
     const d = super.build(), dx = d.boss.x - this.bossAt.x, dz = d.boss.z - this.bossAt.z;
-    for (const r of [...this.reads, ...this.ropes]) { r.x += dx; r.z += dz; }
-    return d;
+    const own = <T extends { place: Place }>(p: T) => { p.place = OWN[p.place] ?? p.place; };
+    d.ropes = this.ropes.map((r) => ({ ...r, x: r.x + dx, z: r.z + dz }));
+    for (const list of [d.rooms, d.lamps, d.arenaLamps, d.chests, d.gateBraziers!, d.home!.doors, d.inscriptions, d.ropes, [d.start, d.boss, d.chrism]]) for (const p of list) own(p);
+    return seat(d);
   }
-  override scene(f: Frame, room: number, id: string, x: number, z: number, rot = 0, o: { mirror?: boolean; solid?: boolean } = {}) {
-    const v = V.get(id)!, map = this.b.scene(f, v, x, z, rot, o);
-    if (v.inscription) { const [ix, iz] = map(0, v.against === 'wall' ? Math.min(v.d / 2, 3.6 - v.d / 2) : v.d / 2, 0); this.write(f, v.place, v.inscription, ix, iz); }
-    if (v.figures) this.later.push(() => {
-      const first = this.spawns.length;
-      for (const p of v.figures!) { const [fx, fz, r] = map(p.x, p.z, p.rot); this.figure(f, room, p, fx, fz, r); }
-      this.closePack(f, room, first, x, z, { fixed: true });
-    });
-    return map;
+  override write(f: Frame, place: Place, id: string, x: number, z: number) {
+    const own = OWN[place] ?? place, index = INSCRIPTIONS[own].findIndex((i) => i.id === id);
+    if (index >= 0) this.inscriptions.push({ x: wx(f, x, z), z: wz(f, x, z), place: own, index });
   }
-  override write(f: Frame, place: Place, id: string, x: number, z: number) { this.reads.push({ id, place, x: wx(f, x, z), z: wz(f, x, z) }); }
 
   // ---------------------------------------------------------------- the same small jobs, with what there is here
 
   override torch(f: Frame, x: number, z: number, rot: 0 | 90, strength = 1) {
     const r = rot ? HALF : 0;
-    this.b.add(f, 'wall_lamp', x, z, r);
+    this.b.add(f, 'hook_lamp', x, z, r);
     this.b.light(f, x + Math.sin(r) * 0.55, 1.95, z + Math.cos(r) * 0.55, 'flame', 'torch', 7, strength, 2);
   }
   override candles(f: Frame, x: number, z: number, lit: boolean, strength = 0.6, radius = 4.5) {
     if (!lit) { if (this.b.open(f, x - 0.3, z - 0.3, x + 0.3, z + 0.3)) this.b.add(f, 'stool', x, z, this.rng.range(0, 6), { scale: 0.9 }); return; }
-    this.b.add(f, 'stake_lantern', x, z, this.rng.range(-0.4, 0.4));
+    this.b.add(f, 'deck_lantern', x, z, this.rng.range(-0.4, 0.4));
     this.b.light(f, x + (f.t ? 0 : 0.3), 1.65, z + (f.t ? 0.3 : 0), 'flame', 'torch', radius + 1.5, strength * 1.4, 1);
   }
   override drips() {}
-  protected override wallsOf(): WallStyle { return 'mill'; }
+  protected override wallsOf(): WallStyle { return 'boards'; }
   protected override recess(p: Lamp, f: Frame, z: number) {
     const { b } = this;
-    if (p === 'names') { b.add(f, 'bench', -4.4, z - 0.8, HALF); b.add(f, 'boy_cap', -4.4, z - 0.9, 0.5, { y: 0.45 }); }
-    else if (p === 'belfry') b.add(f, 'corn_sacks', -4.2, z - 0.9, HALF);
-    else b.add(f, 'boot_rack', -4.5, z - 0.8, HALF);
+    if (p === 'names') { b.add(f, 'bench', -4.4, z - 0.8, HALF); b.add(f, 'school_cap', -4.4, z - 0.9, 0.5, { y: 0.45 }); }
+    else if (p === 'belfry') b.add(f, 'low_bench', -4.4, z - 0.9, HALF);
+    else b.add(f, 'boot_shelf', -4.55, z - 0.8, HALF);
     this.candles(f, -4.2, z + 1.4, true, 0.7, 4.5);
   }
   private rope(f: Frame, place: Lamp, i: number) {
-    this.b.add(f, 'ferry_bell', 3.1, -1.1, 0);
+    this.b.add(f, 'bell_post', 3.1, -1.1, 0);
     this.b.claim(f, 2.5, -1.7, 3.7, -0.4);
     this.ropes[i] = this.point(f, 3.1, -1.1, 0, place);
   }
-  /** One bench of a row, facing the lamp, where there is room for it. A row with a gap in it is still a row. */
+  /** One bench of a row, its desk in one with it, facing the lamp, where there is room for it. A row with a gap in it is still a row. */
   private bench(f: Frame, x: number, z: number) {
-    if (!this.b.open(f, x - 0.8, z - 0.3, x + 0.8, z + 0.3)) return;
-    this.b.add(f, 'bench', x, z, Math.PI + this.rng.range(-0.05, 0.05));
-    this.b.claim(f, x - 0.8, z - 0.3, x + 0.8, z + 0.3);
+    if (!this.b.open(f, x - 0.8, z - 0.4, x + 0.8, z + 0.4)) return;
+    this.b.add(f, 'form_desk', x, z, Math.PI + this.rng.range(-0.04, 0.04));
+    this.b.claim(f, x - 0.8, z - 0.4, x + 0.8, z + 0.4);
   }
 
   // ---------------------------------------------------------------- 1. The Far Landing
@@ -105,9 +104,9 @@ export class School extends Generator {
   protected override stair(H: number, door: number) {
     const { b, rng, root } = this, len = this.pick([16, 18, 20]), LA = this.pick([26, 28, 30]);
     const x0 = door - 4, x1 = door + 4, zB = H + GAP, zA = zB + len, xe = x0 + LA;
-    const room = b.room(root, 'stair', x0, zB, x1, zA + 8, 'bank'), first = b.room(root, 'stair', x1, zA, xe, zA + 8, 'far');
-    b.paint(root, room, x0, zB, x1, zA + 8, 'court');
-    b.paint(root, first, x1, zA, xe, zA + 8, 'deck');
+    const room = b.room(root, 'stair', x0, zB, x1, zA + 8, 'shed'), first = b.room(root, 'stair', x1, zA, xe, zA + 8, 'far');
+    b.paint(root, room, x0, zB, x1, zA + 8, 'stage');
+    b.paint(root, first, x1, zA, xe, zA + 8, 'stage');
     b.paint(root, room, door - 2, H, door + 2, zB, 'plain');
     b.arch(root, door, zB, 0);
     this.candles(root, xe - 7, zA + 0.7, true, 0.9, 5);
@@ -121,6 +120,8 @@ export class School extends Generator {
     this.scene(root, room, 'stage_boots', x0 + 1.5, zB + 4, 90);
     this.torch(root, x0, zB + 9, 90, 0.8);
     this.stores(root, x1 - 0.8, zB + 2, rng.int(1, 4), 'z');
+    // Where she ties up, out over the river on the side one looks towards.
+    b.put('landing_stage', wx(root, wait + 5.6, zA), -0.02, wz(root, wait + 5.6, zA), wr(root, 0), 1);
     // The river has come up over the corner where one turns.
     b.flood(root, x1 - 4, zA + 2, x1 + 4, zA + 8, YARD); b.flood(root, xe - 8, zA + 6, xe, zA + 8, YARD);
     this.pack(root, room, door + 1.5, zA - 4, { t: 1 }, { fixed: true });
@@ -141,7 +142,9 @@ export class School extends Generator {
     const flip = rng.chance(0.5), wide = H - 4;
     if (flip) { this.scene(root, room, 'yard_dinner', 6.6, -H + 2); this.scene(root, room, 'yard_towels', -H + 1.5, H - 4.6, 90); }
     else { this.scene(root, room, 'yard_dinner', -H + 2, H - 4.4, 90); this.scene(root, room, 'yard_towels', 4 + wide / 2, -H + 1.5); }
-    this.write(root, 'well', 'yard_score', -H + 1.2, -H + 2.6);
+    // One to nine, in chalk, and a tenth square drawn beside it.
+    b.add(root, 'hopscotch', H - 3, -1.4, root.t ? HALF : 0);
+    this.write(root, 'well', 'yard_score', H - 3, 1.8);
     this.write(root, 'well', 'yard_rope', 2.4, 3.2);
     this.candles(root, -H + 0.8, -H + 0.9, true, 0.9, 5);
     this.candles(root, H - 0.8, H - 0.8, true, 0.7, 5);
@@ -165,23 +168,23 @@ export class School extends Generator {
   /** The Little Room: low benches round the stove, more of them towards both ends. */
   protected override pouring(f: Frame, room: number, s: Size, lamp: number) {
     const { b } = this, h = s.W / 2, L = s.L;
-    b.paint(f, room, -h, -L, h, 0, 'thresh');
+    b.paint(f, room, -h, -L, h, 0, 'board');
     const deep = this.pick([2, 4]);
-    b.paint(f, room, -4, -L - deep, 4, -L, 'thresh');
+    b.paint(f, room, -4, -L - deep, 4, -L, 'board');
     this.scene(f, room, 'infants_lamp', 0, -L - deep + 2.5);
     this.lampAt(f, 0, -L - deep + 2.5, 'pouring', lamp);
     this.rope(f, 'pouring', lamp);
     const zc = -L / 2 + 1;
     this.scene(f, room, 'infants_stove', 0, zc, 90, { mirror: f.t === 1 });
     const zs = -L + 5 + this.pick([0, 2]), nook = zs % 2 ? zs - 1 : zs;
-    b.paint(f, room, -h - 4, nook - 3, -h, nook + 3, 'thresh');
+    b.paint(f, room, -h - 4, nook - 3, -h, nook + 3, 'board');
     this.scene(f, room, 'infants_rest', -h - 2.5, nook, 90);
     this.scene(f, room, 'infants_mittens', -h + 1.2, -7, 90, { mirror: true });
     const left = nook + 3, room2 = left + 0.4 + 2.5;
     if (room2 + 2.5 < -12.2) this.scene(f, room, 'infants_store', -h + 2, (room2 + 2.5 > -12.4 ? room2 : (left - 12) / 2), 90);
     else if (h - 4 >= 5) this.scene(f, room, 'infants_store', h - 2.8, -L + 2);
     const ze = Math.round((-L * this.pick([0.3, 0.5, 0.7])) / 2) * 2;
-    b.paint(f, room, h, ze - 3, h + 4, ze + 3, 'thresh');
+    b.paint(f, room, h, ze - 3, h + 4, ze + 3, 'board');
     this.chest(f, h + 2.6, ze, -HALF, 'pouring');
     this.stores(f, h + 0.7, ze - 2.4, 3, 'x');
     this.candles(f, h + 3.3, ze + 2.2, true, 0.6, 4);
@@ -201,7 +204,7 @@ export class School extends Generator {
   /** The Coat Room: rows of old coats, which hide whoever is behind them as nets do. A row is open at both ends. */
   protected override belfry(f: Frame, room: number, _s: Size, lamp: number) {
     const { b, rng } = this, h = 12, L = 24;
-    b.paint(f, room, -h, -L, h, 0, 'thresh');
+    b.paint(f, room, -h, -L, h, 0, 'board');
     for (const x of [-h, h - 2]) for (const z of [-L, -2]) b.erase(f, x, z, x + 2, z + 2);
     this.scene(f, room, 'cloaks_lamp', 0, -12);
     this.lampAt(f, 0, -12, 'belfry', lamp);
@@ -213,12 +216,12 @@ export class School extends Generator {
     this.scene(f, room, 'cloaks_dogs', -h + 2, zd, 90);
     this.scene(f, room, 'cloaks_boots', north ? 0 : 4, -L + 1.5);
     const ze = north ? -6 : -18;
-    b.paint(f, room, h, ze - 3, h + 4, ze + 3, 'thresh');
+    b.paint(f, room, h, ze - 3, h + 4, ze + 3, 'board');
     this.chest(f, h + 2.8, ze, -HALF, 'belfry');
     this.candles(f, h + 1, ze + 2.3, true, 0.5, 4); this.candles(f, -h + 0.8, -8.9, true, 0.6, 4.5);
     for (const [z, x0, x1] of [[-21, -8, 0], [-20.5, 2, 6], [-16.6, -8, 8], [-7, -8, 8], [-3, -8, -4], [-3, 4, 8]] as const) for (let x = x0; x < x1; x += 4) {
       if (!b.open(f, x, z - 0.4, x + 4, z + 0.4) || rng.chance(0.08)) continue;
-      b.add(f, 'washing', x + 2, z, rng.range(-0.03, 0.03), { scale: 0.92 }); b.curtain(f, x, Math.floor(z), x + 4, Math.floor(z) + 1);
+      b.add(f, rng.chance(0.5) ? 'coat_row_a' : 'coat_row_b', x + 2, z, rng.range(-0.02, 0.02) + (rng.chance(0.5) ? Math.PI : 0)); b.curtain(f, x, Math.floor(z), x + 4, Math.floor(z) + 1);
     }
     b.flood(f, 4, -22, 10, -16, CLOAKS); b.flood(f, -10, -22, -4, -16, CLOAKS); b.flood(f, 6, -14, 12, -10, CLOAKS);
     this.hole(f, -6, -12, 1.5, 5, 1, 0.7, HALF); this.hole(f, 5, -17, 1.5, 5, 1, 0.6, HALF);
@@ -233,7 +236,7 @@ export class School extends Generator {
   /** The Long Room: benches in rows from the door to the desk, an aisle up the middle and one along each wall. */
   protected override names(f: Frame, room: number, s: Size, lamp: number) {
     const { b, rng } = this, h = 10, L = s.L, bays = L / 6, bay = (i: number) => -3 - 6 * i;
-    b.paint(f, room, -h, -L, h, 0, 'thresh');
+    b.paint(f, room, -h, -L, h, 0, 'board');
     this.scene(f, room, 'longroom_desk', 0, -L + 6.5);
     this.lampAt(f, 0, -L + 2.5, 'names', lamp);
     this.rope(f, 'names', lamp);
@@ -244,7 +247,7 @@ export class School extends Generator {
     this.scene(f, room, 'longroom_dog', -h + 1.3, bay(dog) + this.pick([-1, 1]), 90);
     this.scene(f, room, 'longroom_apart', h - 2.2, bay(this.pick([mid, mid - 1])), 90);
     const zn = bay(mid + 1) - (bay(mid + 1) % 2 ? 1 : 0);
-    b.paint(f, room, h, zn - 3, h + 4, zn + 3, 'thresh');
+    b.paint(f, room, h, zn - 3, h + 4, zn + 3, 'board');
     this.chest(f, h + 2.7, zn, -HALF, 'names');
     this.candles(f, h + 1, zn + 2.3, true, 0.5, 4);
     // The desk's own two rows are the first; the rest follow every 3 m to the door.
@@ -276,16 +279,18 @@ export class School extends Generator {
     const { b, root } = this, z0 = -H - GAP, D = H === 10 ? this.pick([12, 14]) : 12, z1 = z0 - D, room = b.room(root, 'ninth', -6, z1 - 10, 6, -H, 'far');
     b.paint(root, room, -2, z0, 2, -H, 'plain');
     this.gates.push({ ...this.gate(0, -H, 0), lamps: 3 });
-    b.paint(root, room, -6, z1, 6, z0, 'deck');
+    b.paint(root, room, -6, z1, 6, z0, 'stage');
     // In the order they are met: the Chrism, what the lamp wants, and the cap last, beside the way out over the water.
     this.scene(root, room, 'causeway_chrism', -4.5, z0 - 2.2, 90);
     this.chrism = this.point(root, -4.6, z0 - 2.2, HALF, 'ninth');
     this.scene(root, room, 'causeway_oil', -4.5, z0 - 7.2, 90);
     this.scene(root, room, 'causeway_cap', 4, z1 + 1.5);
     this.write(root, 'ninth', 'causeway_count', 1.4, z1 + 0.9);
+    // The plank she is told about is there.
+    for (let i = 0; i < b.piece.length; i++) if ((b.piece[i] === PIECE_ID.stage_a || b.piece[i] === PIECE_ID.stage_b) && Math.hypot(b.px[i]! - wx(root, 1, z1 + 1), b.pz[i]! - wz(root, 1, z1 + 1)) < 0.1) b.piece[i] = PIECE_ID.stage_new;
     this.candles(root, 5.3, z0 - 1, true, 0.7, 5);
     b.flood(root, 2, z1 + 4, 6, z0 - 4, RIVERSIDE);
-    b.paint(root, room, -2, z1 - 10, 2, z1, 'deck');
+    b.paint(root, room, -2, z1 - 10, 2, z1, 'stage');
     b.claim(root, -2, z1 - 10, 2, z1, true);
     b.arch(root, 0, z1 - 9, 0);
     this.gates.push({ ...this.gate(0, z1 - 9, 0), lamps: -1 });
@@ -295,7 +300,7 @@ export class School extends Generator {
 
   protected override keeping(south: number) {
     const { b, root } = this, f = inside(root, 0, south - 13, 0), room = b.room(f, 'keeping', -13, -13, 13, 13, 'far');
-    b.paint(f, room, -13, -13, 13, 13, 'deck');
+    b.paint(f, room, -13, -13, 13, 13, 'stage');
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const [w, d] of [[6, 2], [4, 4], [2, 6]] as const) {
       const xa = sx * 13, za = sz * 13; b.erase(f, Math.min(xa, xa - sx * w), Math.min(za, za - sz * d), Math.max(xa, xa - sx * w), Math.max(za, za - sz * d));
     }
@@ -307,15 +312,34 @@ export class School extends Generator {
       this.arenaLamps.push(this.point(f, x, z, r * Math.PI / 180, 'keeping'));
     }
     this.scene(f, room, 'lamp_line', 0, -3.3, 0, { solid: false });
+    this.arenaMid = { x: wx(f, 0, 0), z: wz(f, 0, 0) };
     this.boss = this.point(f, 2.9, -2.9, Math.PI, 'keeping');
     for (const [x, z] of [[-12.2, -4.8], [12.2, 5.8], [-6.4, 12.2]] as const) this.candles(f, x, z, true, 0.55, 4);
     b.flood(f, -13, 9, 13, 13, RIVERSIDE); b.flood(f, 9, -5, 13, 5, RIVERSIDE);
     for (const [x, z] of [[0, -8], [-6, 3], [6, 4]] as const) this.hole(f, x, z, 9, 7, 4, 0.6, 0.4);
     // The boat, half way over, where it can be seen from the lamp and not reached.
-    b.put('punt', wx(f, -4, -21), AFLOAT, wz(f, -4, -21), wr(f, 0.5), 1);
+    b.put('ferry_boat', wx(f, -17.2, -1.5), AFLOAT, wz(f, -17.2, -1.5), wr(f, 1.0), 1);
   }
 
   // ---------------------------------------------------------------- the bank
+
+  private readonly banks: { x: number; z: number; half: number }[] = [];
+  /** The other side of the river, `far` metres behind a lamp, square to whoever looks at it from there, if nothing of the school is in between. */
+  private bank(x: number, z: number, far: number, half = 14, along = 0): { x: number; z: number } | null {
+    const X = x + (along - far) * Math.SQRT1_2, Z = z - (along + far) * Math.SQRT1_2;
+    for (let v = half > 9 ? -26 : -11; v <= 3; v++) for (let u = Math.floor(-half * (1 - Math.min(0, v) / 20)); u <= half * (1 - Math.min(0, v) / 20); u++) {
+      const a = X + (v + u) * Math.SQRT1_2, b = Z + (v - u) * Math.SQRT1_2;
+      if (Math.max(Math.abs(a), Math.abs(b)) < MID - 1 && this.b.tile[this.b.at(a, b)] !== Tile.Void) return null;
+    }
+    for (const o of this.banks) if (Math.hypot(o.x - X, o.z - Z) < half + o.half) return null;
+    this.banks.push({ x: X, z: Z, half });
+    this.b.put(half > 9 ? 'far_bank' : 'far_bank_b', X, RIVER, Z, Math.PI / 4, 1);
+    return { x: X, z: Z };
+  }
+  /** Nine windows on it, and the one at the ferry house last. The game lights them in this order, when everything is over. */
+  private windows(at: { x: number; z: number }) {
+    for (const [x, y, z, r] of WINDOWS) this.b.put('far_window', at.x + (x + z) * Math.SQRT1_2, RIVER + y, at.z + (z - x) * Math.SQRT1_2, Math.PI / 4 + r, 1);
+  }
 
   protected override dress(doors: readonly PointSpec[]) {
     const { b, rng } = this, N = SHEET;
@@ -326,9 +350,23 @@ export class School extends Generator {
     for (const [dx, dz, rot] of [[0, -1, 0], [0, 1, Math.PI], [-1, 0, HALF], [1, 0, -HALF]] as const) for (let line = 1; line < N - 1; line++) for (let i = 1, len = 0; i < N; i++) {
       const x = dx ? line : i, z = dx ? i : line, c = z * N + x, o = c + dz * N + dx;
       if (i < N - 1 && b.wet[c] && !b.wet[o] && (b.tile[o] === Tile.Floor || b.tile[o] === Tile.Gate)) { len++; continue; }
-      for (let k = 0; k < Math.ceil(len / 2); k++) { const u = i - len + Math.min(k * 2 + 1, Math.max(1, len - 1)) - MID, e = line + (dx + dz > 0 ? 1 : 0) - MID; b.put('kerb_timber', dx ? e : u, 0, dx ? u : e, rot, 1); }
+      for (let k = 0; k < Math.ceil(len / 2); k++) { const u = i - len + Math.min(k * 2 + 1, Math.max(1, len - 1)) - MID, e = line + (dx + dz > 0 ? 1 : 0) - MID; b.put('kerb_board', dx ? e : u, 0, dx ? u : e, rot, 1); }
       len = 0;
     }
+    // What is lit behind a tall window falls a little way into the room.
+    const lit: number[] = [];
+    for (let i = 0; i < b.piece.length && lit.length < 40; i++) {
+      if (b.piece[i] !== PIECE_ID.window_wall) continue;
+      const x = b.px[i]! + Math.sin(b.prot[i]!) * 1.1, z = b.pz[i]! + Math.cos(b.prot[i]!) * 1.1;
+      let near = false;
+      for (const l of b.lights) if (l.kind !== 'cold' && Math.hypot(l.x - x, l.z - z) < 4.5) near = true;
+      for (const g of [...this.lamps, ...this.chests]) if (Math.hypot(g.x - x, g.z - z) < 3) near = true;
+      if (near) continue;
+      b.light(this.root0, x, 1.7, z, 'flame', 'candle', 4.6, 0.9, 1); lit.push(x, z);
+    }
+    // The other bank: behind the lamp at the end, and behind each hall where there is only river.
+    for (let far = 15; far < 30; far++) { const at = this.bank(this.arenaMid.x, this.arenaMid.z, far); if (at) { this.windows(at); break; } }
+    for (const l of this.lamps) { let done = false; for (let far = 11; !done && far < 15; far++) for (const along of [0, 4, -4, 8, -8, 11, -11]) if (!done) done = this.bank(l.x, l.z, far, 8, along) !== null; }
     // Reeds round the boards and the stage only: further up there is a school, and children pull them out.
     const wild = b.rooms.filter((r) => r.place === 'ninth' || r.place === 'keeping'), taken: number[] = [];
     const floor = (x: number, z: number) => { const t = b.tile[b.at(x, z)]; return t === Tile.Floor || t === Tile.Gate; };
@@ -338,7 +376,7 @@ export class School extends Generator {
       for (let a = 0; a < 8; a++) { const u = Math.sin(a * Math.PI / 4), v = Math.cos(a * Math.PI / 4); if (floor(x + u * 0.55, z + v * 0.55)) free = false; if (floor(x + u * 1.5, z + v * 1.5)) near = true; }
       for (let t = 0; free && t < 1.1; t += 0.5) if (floor(x - t * 0.7071, z - t * 0.7071)) free = false;
       for (let i = 0; free && i < taken.length; i += 2) if (Math.hypot(x - taken[i]!, z - taken[i + 1]!) < 0.7) free = false;
-      if (free && near) { b.put(rng.chance(0.5) ? 'reeds_a' : 'reeds_b', x, RIVER, z, rng.range(0, 6.28), rng.range(0.7, 1.1)); taken.push(x, z); }
+      if (free && near) { b.put('rushes', x, RIVER, z, rng.range(0, 6.28), rng.range(0.7, 1.1)); taken.push(x, z); }
     }
   }
 }

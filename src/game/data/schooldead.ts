@@ -10,12 +10,12 @@ export const MONITOR_SPEC: EnemySpec = {
   attack: { damage: 24, windup: 0.95, contact: 0.8, recover: 0.95, reach: 3, spread: 1.2, push: 8, rest0: 2, rest1: 3 },
   attack2: { ...none, windup: 0.9, contact: 0.8, recover: 0.7, rest0: 7, rest1: 10 },
 };
-/** Always three of them, coats to the floor, a slate before the face. attack is a hand on her back. They have no second. */
+/** Always three of them, coats to the floor, a slate before the face. attack is a hand on her back; attack2 is what an Inkwell throws. */
 export const SLATE_SPEC: EnemySpec = {
   name: 'Slate', hp: 42, armor: 0, radius: 0.34, mass: 0.8, xp: 4, poise: 12, stagger: 0.5,
   walk: 1.2, run: 3.7, walkClip: 1.2, runClip: 3.4, turn: 9, notice: 0, behind: 1,
   attack: { damage: 7, windup: 0.55, contact: 0.45, recover: 0.6, reach: 1.7, spread: 0.7, push: 0, rest0: 1.4, rest1: 2.4 },
-  attack2: none,
+  attack2: { damage: 9, windup: 0.75, contact: 0.45, recover: 0.6, reach: 1.35, spread: 0, push: 0, rest0: 3, rest1: 4.8 },
 };
 /** Farthing, wet and brown, with one ear. He has never bitten anybody and does not begin now: he has no attack. */
 export const FERRYDOG_SPEC: EnemySpec = {
@@ -45,7 +45,34 @@ export const SLATE = {
   /** Seconds before a foot moves once she has looked away, more or less by who it is. */
   dare0: 0.1, dare1: 0.35,
   /** Three hands of three of them within `within` seconds and she is out: this share of her speed for so long. Then they go back so many metres, and stand and count. */
+  /** Caught with a hand out it draws it back, unless it has less than this to go. */
+  drawn: 0.2,
+  /** Three of them this near behind her when she turns round, within so long: that is a fright, and there is a sound for it. */
+  fright: 3.2, all: 0.3,
   hands: 3, within: 2, slow: 0.5, slowFor: 1, back: 4, backFor: 1.6, count: 1.5,
+} as const;
+
+/** An Inkwell: a Slate from the back row. Throws whether she looks or not, but like the others only moves when she doesn't. */
+export const INKWELL = {
+  /** Where it likes to stand, and from how near it throws no more. */
+  near: 5.5, far: 8.5, max: 11.5, least: 2.4,
+  flight0: 0.55, flightPerMetre: 0.045, gravity: 14,
+  /** Aims this share of the way to where she is going, that often. */
+  lead: 0.6, leads: 0.6,
+  /** Two of them never throw closer together than this. */
+  gap: 0.6,
+  /** The blot: seconds it stays, what it does a second, how wide it is, and the share of her speed that she has in it. */
+  stays: 6, dps: 4, radius: 1.35, slow: 0.62,
+} as const;
+
+/** The bell rope of a hall (systems/ropes.ts). */
+export const ROPE = {
+  /** How near she has to stand, how near the pointer has to be to mean it, and how far off everybody in the hall sits down. */
+  reach: 2, meant: 1.15, hears: 13,
+  /** For so long, and a blow does so many times as much to whoever sits. */
+  lasts: 4, open: 1.4,
+  /** A little while to get up again. */
+  up: 0.35,
 } as const;
 
 export const FERRYDOG = {
