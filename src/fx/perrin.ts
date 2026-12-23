@@ -6,10 +6,10 @@ import { type EventReader, Ev } from '../core/events.ts';
 import { smooth } from '../core/math.ts';
 import { LightFlag } from '../engine/lights.ts';
 import type { View } from '../engine/view.ts';
-import { Model, Transform } from '../game/components.ts';
-import { LAST, PERRIN_MOVES, ROUNDS } from '../game/data/perrin.ts';
+import { Anim, Model, Transform } from '../game/components.ts';
+import { LAST, PERRIN_MOVES, PERRIN_STATS, ROUNDS } from '../game/data/perrin.ts';
 import type { Game } from '../game/game.ts';
-import { AreaId, ModelId, SkillId } from '../game/ids.ts';
+import { AreaId, Clip, ModelId, SkillId } from '../game/ids.ts';
 import { lane, PRINTS } from '../game/lane.ts';
 import type { Swing } from './arcs.ts';
 import { D } from './decals.ts';
@@ -21,26 +21,27 @@ import { dust, tollSweep } from './recipes.ts';
 import { S } from './solids.ts';
 import { makeNoise } from './textures.ts';
 
-const SNOW: Rgb = [0.9, 1.05, 1.3], PAPER: Rgb = [0.92, 0.86, 0.72], LAMP: Rgb = [2.3, 1.3, 0.45], LAMP_HOT: Rgb = [3.2, 2.0, 0.85], WINDOW: Rgb = [3.0, 1.5, 0.42], DARK: Rgb = [0, 0, 0];
-const powder: Spec = { ...dust, color: SNOW, life: 1, size: 0.16, end: 0.7, cover: 0.34, drag: 2.6 };
+const SNOW: Rgb = [0.9, 1.05, 1.3], /** In the air it takes the colour of whatever light there is, and must stay snow by a lamp. */ FLOWN: Rgb = [1.0, 1.3, 1.8], PAPER: Rgb = [0.92, 0.86, 0.72], LETTER: Rgb = [1, 0.97, 0.88], SEAL: Rgb = [0.55, 0.05, 0.04], STONE: Rgb = [0.2, 0.23, 0.3], CAP: Rgb = [0.62, 0.74, 1], LAMP: Rgb = [2.3, 1.3, 0.45], LAMP_HOT: Rgb = [3.2, 2.0, 0.85], WINDOW: Rgb = [3.0, 1.5, 0.42], DARK: Rgb = [0, 0, 0];
+const powder: Spec = { ...dust, color: FLOWN, life: 1, size: 0.16, end: 0.7, cover: 0.34, drag: 2.6 };
 /** What a bank of it is made of: thick, and with the wind. */
-const heap: Spec = { ...dust, color: SNOW, life: 0.95, size: 0.5, end: 1.35, cover: 0.62, drag: 1.7, gravity: 0.6, soft: 0.5 };
+const heap: Spec = { ...dust, color: FLOWN, life: 0.95, size: 0.5, end: 1.35, cover: 0.62, drag: 1.7, gravity: 0.6, soft: 0.5 };
 const crumb: Spec = { kind: P.Drop, color: SNOW, life: 0.6, size: 0.026, end: 0.018, gravity: 8, drag: 1, vary: 0.5, soft: 0.05 };
 const leaf: Spec = { kind: P.Straw, color: [1.25, 1.18, 1], life: 1.5, size: 0.17, end: 0.16, gravity: 2.2, drag: 2, spin: 6, cover: 0.95, vary: 0.35, wobble: 0.8, soft: 0.05 };
 const stick: Swing = { ...tollSweep, color: SNOW, gain: 1, cover: 0.28, sweep: 0.15 };
 
 /** Keys of the lights that are held, far from those of bodies and bolts. */
 const KEY = 92000;
-/** Letters on their way or lying: where from, where to, which way, since when, for how long. */
-const LETTERS = 48, Q = 9, N = ROUNDS.gates;
+/** Letters on their way or lying: where from, where to, which way, since when, for how long, from what height, which one, and half a side of its square. */
+const LETTERS = 48, Q = 10, N = ROUNDS.gates;
 
 export class PerrinFx {
   private readonly fx: Fx; private readonly white: White; private events: EventReader | null = null;
   private readonly post = new Float64Array(LETTERS * Q); private next = 0;
   /** How bright each gate's light is; then each window down the lane. */
+  /** How plainly his lantern says that this is the time. */ private open = 0; private stepWas = 0;
   private readonly on = new Float32Array(ROUNDS.gates); private readonly lit = new Float32Array(LAST.count).fill(1);
   constructor(fx: Fx, v: View) { this.fx = fx; this.white = new White(makeNoise()); v.fxScene.add(this.white.mesh); }
-  attach(g: Game) { this.events = g.events.reader(); this.post.fill(-99); this.on.fill(0); this.lit.fill(1); }
+  attach(g: Game) { this.events = g.events.reader(); this.post.fill(-99); this.on.fill(0); this.lit.fill(1); this.open = this.stepWas = 0; }
 
   /** His blows as they land. `wide`: half the width of a line. True when it was one of his. */
   blow(skill: number, who: number, x: number, y: number, z: number, dx: number, dz: number, r: number, wide: number): boolean {
@@ -97,7 +98,7 @@ export class PerrinFx {
       const h = w.hero.value, l = w.lantern.value, a = w.wind.value; h.x = fx.px; h.y = fx.py; h.z = fx.pz; h.w = smooth(0, 1, k);
       l.x = lane.lanternX; l.y = lane.lanternZ; l.z = here ? 1 + 0.06 * Math.sin(fx.time * 9) : 0; l.w = fx.time; a.x = Math.sin(lane.wind); a.y = Math.cos(lane.wind);
     }
-    if (here) { this.lantern(k); this.gates(g); this.window(); }
+    if (here) { this.lantern(k, this.stands(g, e)); this.gates(g); this.window(); this.step(); }
   }
 
   /** What has been thrown, and whose door was knocked at. */
@@ -108,7 +109,7 @@ export class PerrinFx {
       const i = r.i;
       if (b.type[i] === Ev.Telegraph && b.b[i] === SkillId.PerrinLetters && b.a[i]! >= 0) {
         const o = this.next * Q, e = b.a[i]!, h = b.v[i]! * 0.5; this.next = (this.next + 1) % LETTERS;
-        q[o] = Transform.x[e]!; q[o + 1] = Transform.z[e]!; q[o + 2] = b.x[i]! + b.dx[i]! * h; q[o + 3] = b.z[i]! + b.dz[i]! * h; q[o + 4] = Math.atan2(b.dx[i]!, b.dz[i]!); q[o + 5] = g.time; q[o + 6] = b.w[i]!; q[o + 7] = Transform.y[e]!; q[o + 8] = rnd();
+        q[o] = Transform.x[e]!; q[o + 1] = Transform.z[e]!; q[o + 2] = b.x[i]! + b.dx[i]! * h; q[o + 3] = b.z[i]! + b.dz[i]! * h; q[o + 4] = Math.atan2(b.dx[i]!, b.dz[i]!); q[o + 5] = g.time; q[o + 6] = b.w[i]!; q[o + 7] = Transform.y[e]!; q[o + 8] = rnd(); q[o + 9] = b.y[i]!;
       } else if (b.type[i] === Ev.TelegraphEnd) { const e = g.world.deref(g.level.boss); if (e >= 0 && b.a[i] === e) for (let k = 0; k < LETTERS; k++) q[k * Q + 5] = -99; }
       else if (b.type[i] === Ev.Impact && b.c[i] === SkillId.PerrinKnock) {
         // Somebody opens a crack.
@@ -127,20 +128,39 @@ export class PerrinFx {
       const k = Math.min(1, t / (slide + q[o + 8]! * 0.12)), m = 1 - (1 - k) ** 3, left = q[o + 6]! - t, x = q[o]! + (q[o + 2]! - q[o]!) * m, z = q[o + 1]! + (q[o + 3]! - q[o + 1]!) * m;
       // Read out, it stirs.
       const up = left < 0.25 ? (0.25 - left) * 1.6 : 0;
-      solids.show(S.Plank, PAPER, 1.25, 0.12, x, q[o + 7]! + 0.05 + 0.35 * (1 - m) + up, z, 0.27, 0.018, 0.18, 0, 1, 0, q[o + 4]! + (q[o + 8]! - 0.5) * 0.7 + (1 - m) * 9, q[o + 8]!);
+      const wide = q[o + 9]! * 0.46, high = q[o + 7]! + 0.05 + 0.35 * (1 - m) + up, a = q[o + 4]! + (q[o + 8]! - 0.5) * 0.7 + (1 - m) * 9;
+      // As large as its square will take, and sealed: from up here it has to be a letter.
+      solids.show(S.Plank, LETTER, 1.35, 0.2, x, high, z, wide, 0.018, wide * 0.66, 0, 1, 0, a, q[o + 8]!);
+      solids.show(S.Plank, SEAL, 1, 0.1, x, high + 0.02, z, wide * 0.17, 0.014, wide * 0.17, 0, 1, 0, a + 0.785, q[o + 8]!);
       if (k < 1 && rnd() < this.fx.dt * 9 * this.fx.parts.share) this.fx.parts.spawn(powder, x, 0.1, z, 0, 0.3, 0, 0.5);
     }
   }
 
+  /** Bent over an address, lost, or sitting with the pencil: his lantern burns up, and there is a round of light on the snow to come into. */
+  private stands(g: Game, e: number): number {
+    const c = Anim.clip[e], to = g.level.state === 'playing' && (c === Clip.kneel || c === Clip.circle || c === Clip.sit) ? 1 : 0;
+    return (this.open += (to - this.open) * Math.min(1, this.fx.dt * (to ? 5 : 7)));
+  }
+  /** The step that was under the snow all along: he sits down on it at the end. */
+  private step() {
+    const k = lane.step, fx = this.fx, s = PERRIN_STATS.scale; if (k <= 0) { this.stepWas = 0; return; }
+    const fdx = Math.sin(lane.seatRot), fdz = Math.cos(lane.seatRot), high = 0.36 * s, e = k * k * (3 - 2 * k), top = high * e - 0.02 * (1 - e), x = lane.seatX - fdx * 0.34 * s, z = lane.seatZ - fdz * 0.34 * s;
+    fx.solids.show(S.Plank, STONE, 1, 0, x, top - high * 0.5 - 0.03, z, 0.86, high * 0.5, 0.34 * s, 0, 1, 0, lane.seatRot, 0.3);
+    // What is left on it, but where he will sit.
+    for (let i = -1; i < 2; i += 2) fx.solids.show(S.Plank, CAP, 1.2, 0, x + fdz * i * 0.6, top - 0.02, z - fdx * i * 0.6, 0.27, 0.05, 0.33 * s, 0, 1, 0, lane.seatRot, 0.6 + i * 0.1);
+    if (k < 1 && k > this.stepWas) for (let i = 0; i < 2; i++) if (rnd() < 0.5) { const o = spread(0.9), q = 0.1 + rnd() * 0.7; fx.parts.spawn(i ? crumb : powder, x + fdz * o, top + 0.05, z - fdx * o, fdx * q, 0.7, fdz * q, 0.8); }
+    this.stepWas = k;
+  }
+
   /** It is all one sees of him in the white, that and his tracks: both are drawn over it. */
-  private lantern(white: number) {
+  private lantern(white: number, open: number) {
     const fx = this.fx, x = lane.lanternX, z = lane.lanternZ, flick = 1 + 0.06 * Math.sin(fx.time * 11) + 0.04 * Math.sin(fx.time * 17.3), lit = lane.lamp;
     if (lit > 0.01) {
-      fx.parts.show(P.Glow, LAMP_HOT, 0.3 * flick * lit, x, 1.05, z, 0, 1, 0, 0.35, 0.35, 0.63, 0.4);
-      fx.decals.push(D.Glow, x, 0, z, 3.2, 0, 1, 0, LAMP, 0.16 * flick * lit, 0, 0, 0.4); fx.lights.hold(KEY, x, 1.3, z, LAMP, 1.5 * flick * lit, 7, LightFlag.Flicker);
+      fx.parts.show(P.Glow, LAMP_HOT, (0.3 + 0.12 * open) * flick * lit * (1 - 0.35 * white), x, 1.05, z, 0, 1, 0, 0.35, 0.35, 0.63, 0.4);
+      fx.decals.push(D.Glow, x, 0, z, 3.2 + open, 0, 1, 0, LAMP, (0.16 + 0.3 * open) * flick * lit, 0, 0, 0.4); fx.lights.hold(KEY, x, 1.3, z, LAMP, (1.5 + 1.3 * open) * flick * lit, 7, LightFlag.Flicker);
     }
     if (white < 0.02) return;
-    fx.over.push(D.Glow, x, 0, z, 2.4, 0, 1, 0, LAMP, 0.5 * white * flick, 0, 0, 0.7);
+    fx.over.push(D.Glow, x, 0, z, 3, 0, 1, 0, LAMP, 0.2 * white * flick, 0, 0, 0.7);
     const q = lane.prints;
     for (let i = 0; i < PRINTS; i++) {
       const o = i * 4, order = (i - lane.next + PRINTS) % PRINTS, fresh = order / (PRINTS - 1);

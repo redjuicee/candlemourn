@@ -27,6 +27,8 @@ const ROUND: readonly (readonly number[])[] = [
 ];
 const N = ROUNDS.gates, SIXTH = Math.PI / N;
 
+/** How long he takes to get up out of the snow at his own pace, in seconds. */
+const RISE = 1.3;
 /** There is one of him, so his mind is one object. */
 const B = {
   e: -1, mode: 0, phase: 0, until: 0, act: 0, at: 0, beat: 0, turnAt: 0, open: 0,
@@ -167,6 +169,7 @@ function think(g: Game, e: number, dt: number) {
       return;
     default: // Rest: open.
       hold(e, dt);
+      if (B.phase === 3 && Anim.clip[e] === Clip.sit && B.until - now < MV.sit.seconds - MV.sit.up) play(e, Clip.rise, RISE / MV.sit.gets, 0.2, false, true);
       if (now >= B.until) breathe(g);
   }
 }
@@ -609,18 +612,21 @@ function startNaming(g: Game, e: number) {
 function naming(g: Game, e: number, dt: number) {
   const now = g.time;
   Model.glow[e] = Model.glow[e]! * Math.max(0, 1 - dt * 2);
+  // Mind the step. It is under there: where he stops at last, the snow goes off it.
+  if (B.there) lane.step = Math.min(1, lane.step + dt / 1.6);
   if (B.mode === M.Over) {
     hold(e, dt);
     const t1 = now - B.at, t0 = t1 - dt;
     Transform.rot[e] = turn(Transform.rot[e]!, B.house + Math.PI, 2.5 * dt);
     if (crossed(t0, t1, LAST.sign)) play(e, Clip.sit, 1, 0.35, true, true);
+    if (crossed(t0, t1, LAST.up)) play(e, Clip.rise, RISE / (LAST.cap - LAST.up), 0.2, false, true);
     if (crossed(t0, t1, LAST.cap)) { play(e, Clip.death, 1, 0.3, false, true); lane.letter = 0; }
     if (t1 > LAST.lamp) { lane.lamp = Math.max(0, lane.lamp - dt / LAST.fades); Model.flame[e] = Math.max(0, Model.flame[e]! - dt * 0.4); }
     for (let i = 0; i < LAST.count; i++) if (crossed(t0, t1, LAST.windows + i * LAST.every)) lane.dark = i + 1;
     if (t1 > LAST.snow) lane.snowing = Math.max(0, lane.snowing - dt / LAST.clears);
     return;
   }
-  if (!B.there) { if (arrived(e, now, ST.walk, dt)) { B.there = true; play(e, Clip.snuffout, 1, 0.3, false, true); } }
+  if (!B.there) { if (arrived(e, now, ST.walk, dt)) { B.there = true; lane.seatX = Transform.x[e]!; lane.seatZ = Transform.z[e]!; lane.seatRot = B.house + Math.PI; play(e, Clip.snuffout, 1, 0.3, false, true); } }
   else { hold(e, dt); Transform.rot[e] = turn(Transform.rot[e]!, B.house + Math.PI, 2.5 * dt); }
   if (!B.saidEnd && now > B.endAt) { B.saidEnd = true; lane.letter = 2; say(g, Moment.End, true); }
   if (!finishAsked) return;

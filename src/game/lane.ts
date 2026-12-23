@@ -16,8 +16,9 @@ export const lane = {
   /** His lantern, and whether it is all one sees of him. */ lanternX: 0, lanternZ: 0,
   /** His tracks: x, z, which way, when. `next` is where the next one is written. */ prints: new Float32Array(PRINTS * 4), next: 0,
   /** The letter in his hand: 0 none, 1 his own, 2 hers. */ letter: 0,
+  /** The step before the gate, that was under the snow all the time: 0 under it, 1 clear. Its front edge, and which way whoever sits on it looks. */ step: 0, seatX: 0, seatZ: 0, seatRot: 0,
 };
 export function clearLane() {
-  lane.snowing = 1; lane.white = 0; lane.wind = 0; lane.lamp = 1; lane.dark = 0; lane.called = 0; lane.till = 0; lane.from = 0; lane.safe = -1; lane.next = 0; lane.letter = 0;
+  lane.snowing = 1; lane.white = 0; lane.wind = 0; lane.lamp = 1; lane.dark = 0; lane.called = 0; lane.till = 0; lane.from = 0; lane.safe = -1; lane.next = 0; lane.letter = 0; lane.step = 0;
   lane.prints.fill(-99);
 }
