@@ -10,6 +10,7 @@ import { COALMAN, DOOR, GEESE, LAMPLIGHTER, NEIGHBOUR, SNOW } from '../../src/ga
 import { inShape, spawnEnemy, wake } from '../../src/game/enemies/index.ts';
 import { inDark, wicks } from '../../src/game/enemies/dark.ts';
 import { Mind, S } from '../../src/game/enemies/mind.ts';
+import { move } from '../../src/game/enemies/move.ts';
 import { lostTill, rows, Wedge, wedges } from '../../src/game/enemies/snow.ts';
 import { DROPS } from '../../src/game/data/items.ts';
 import { PENNIES } from '../../src/game/data/home.ts';
@@ -186,4 +187,12 @@ test('the Lamplighter puts the small lights out as he comes by, the others are q
   G.level.lamps[wicks.hall[k]!]!.lit = true;
   for (let i = 0; i < 12; i++) sim.step(STEP);
   assert.equal(wicks.out[k], 0); assert.equal(inDark[m], 1);
+});
+
+test('two who stand in each other are pushed apart and not out of the world', () => {
+  // Whoever goes to a friend keeps no distance, and with that the push had no end: no number, and she stood there unseen for the rest of the night.
+  const a = arena(5), { g } = a, e = foe(g, Neighbour, 6), o = foe(g, Neighbour, 6);
+  run(a, 1 / 60); Transform.x[o] = Transform.x[e]! + 0.2; Transform.z[o] = Transform.z[e]!;
+  run(a, 1 / 60);
+  for (const air of [0, 0.05, 0.28]) { move(g, e, 1, 0, 3, 12, air); assert.ok(Number.isFinite(Motion.vx[e]!) && Number.isFinite(Motion.vz[e]!) && Number.isFinite(Mind.vx[e]!), `air ${air}`); }
 });
