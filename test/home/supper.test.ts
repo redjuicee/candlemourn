@@ -28,7 +28,7 @@ test('supper comes once all four lights are out and three of the six have done t
   assert.equal(supperEarned(at([9, 3, 2, 0], each(5, a!, b!, c!))), false, 'the lamp still burns');
   assert.equal(supperEarned(at([6, 3, 2, 1], each(4, a!, b!))), false, 'only two');
   assert.equal(supperEarned(at([6, 3, 2, 1], { ...each(4, a!, b!), ...each(3, d!) })), false);
-  assert.equal(supperEarned(at([6, 3, 2, 1], each(4, a!, b!, c!))), true);
+  assert.equal(supperEarned(at([6, 3, 2, 1, 0], each(4, a!, b!, c!))), true, 'and nobody asks for the lamp in the last window');
   assert.equal(supperEarned(at([29, 0, 0, 0])), false); assert.equal(supperEarned(at([30, 0, 0, 0])), true);
 });
 test('it is at home, when she is doing nothing else, and once', () => {

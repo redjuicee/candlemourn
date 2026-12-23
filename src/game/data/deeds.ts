@@ -32,7 +32,7 @@ export interface DeedRow {
 export const C = {
   chests: 'chests', atOnce: 'atOnce', bought: 'bought', sold: 'sold', strengthened: 'strengthened', fiveCoats: 'fiveCoats', changed: 'changed', evenings: 'evenings', heavy: 'notices.heavy',
   years: 'years', kindnesses: 'kindnesses', thrice: 'thrice', worn: 'worn', wornCherished: 'worn.cherished', together: 'worn.together', beloved: 'found.beloved', fondest: 'fondest', night: 'night', deepest: 'deepest', whole: 'whole', dry: 'dry', quick: 'quick', lastStub: 'lastStub', thread: 'thread', busiest: 'busiest',
-  /** At the Ferry School: ropes pulled with somebody there to sit down, a Monitor stopped before the bell, what the dog had, lamps lit with no hand on her since the last. All four lights in one sitting. */
+  /** At the Ferry School: ropes pulled with somebody there to sit down, a Monitor stopped before the bell, what the dog had, lamps lit with no hand on her since the last. Every light there is in one sitting: four when it got its name. */
   ropes: 'rope', bellStopped: 'bell.stopped', fetched: 'fetched', slateFree: 'slate.free', allFour: 'allFour',
   /** In the Round: doors that were opened to a knock, and hats taken off in the light of one (counted in systems/knock.ts). */ doors: 'knock', hats: 'knock.hats',
   /** The Wake: the longest she sat up, in whole minutes, the tallest candle, and the most who were finished at one. */ wakeMinutes: 'job.wake.minutes', wakeRings: 'job.wake.rings', wakeGuests: 'job.wake.finished',
@@ -96,7 +96,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'bellStopped', chapter: 'others', area: 3, of: [C.bellStopped], steps: [[5, 150]] },
   { id: 'fetched', chapter: 'others', area: 3, of: [C.fetched], steps: [[1, 75], [12, 300]] },
   { id: 'slateFree', chapter: 'others', area: 3, of: [C.slateFree], steps: [[1, 200], [9, 'thing']] },
-  { id: 'allFour', chapter: 'others', area: 3, of: [C.allFour], steps: [[1, 'thing']] },
+  { id: 'allFour', chapter: 'others', area: 4, of: [C.allFour], steps: [[1, 'thing']] },
   ...(ROUND_OPEN ? DEEDS_SNOW : []),
 
   { id: 'pennies', chapter: 'trade', of: ['pennies'], steps: [[1000, opens('change')], [10_000, 'point'], [50_000, 'thing']] },

@@ -52,7 +52,7 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   wake: { name: 'Until It Is Light', line: 'Sit up at the Wake, by the minute.' },
   wakeRings: { name: 'A Tall One', line: 'Make the candle at the Wake so many rings taller.' },
   wakeGuests: { name: 'A Good Turnout', line: 'Finish this many at one Wake.' },
-  allFour: { name: 'Every Light There Is', line: 'Put out all three candles and the lamp in one sitting.' },
+  allFour: { name: 'Every Light There Is', line: 'Put out all three candles and both lamps in one sitting.' },
 
   pennies: { name: 'For Whoever Sat Up', line: 'Take the pennies they leave you.' },
   bought: { name: 'Bess Had Your Size', line: 'Buy things at the house.' },

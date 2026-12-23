@@ -18,7 +18,7 @@ import { Rng } from '../../src/core/math.ts';
 import { night } from './night.ts';
 import { home, thing } from './util.ts';
 
-const DATE = '2026-12-23', ALL = [1, 1, 1, 1];
+const DATE = '2026-12-23', ALL = [1, 1, 1, 1, 1];
 /** A fourth night just finished, with things on and in the bag. */
 function ready(cls = 0, candles = ALL): Save {
   const s = newSave(cls), rng = new Rng(3), plain = ITEMS.filter((b) => b.for === undefined);
@@ -37,7 +37,7 @@ test('a date is a date, whatever the clock or the country', () => {
 });
 
 test('forty dates, and each is one night: the same every time it is asked, whoever asks and wherever they have been', () => {
-  // Written down once. If this fails, everybody's nights have changed: only on purpose.
+  // Written down once. If this fails, everybody's nights have changed: only on purpose. The first five are from before the Round, which begins on the 25th.
   const line = (d: string) => { const l = leafOn(d, ALL); return `${l.seed} ${l.area} ${l.notice.condition}+${l.notice.with} ${l.heavy} ${l.kind}`; };
   const dates = Array.from({ length: 40 }, (_, i) => daysOn('2026-12-20', i)), seeds = new Set<number>(), areas = new Set<number>(), pairs = new Set<string>(), weights = new Set<number>();
   assert.deepEqual(dates.map(line), WRITTEN);
@@ -47,15 +47,15 @@ test('forty dates, and each is one night: the same every time it is asked, whoev
     for (const c of [l.notice.condition, l.notice.with!]) { assert.ok(happensIn(CONDITION_IDS[c]!, l.area)); assert.ok(happensIn(CONDITION_IDS[c]!, AreaId.Abbey)); } assert.notEqual(l.notice.condition, l.notice.with);
     assert.ok(l.heavy >= 1 && l.heavy <= 3 && l.heavy <= HEAVY.most); assert.ok(LEAF_KINDS.includes(KINDNESS_IDS[l.kind]!)); assert.ok(l.saint && l.advice);
   }
-  assert.equal(seeds.size, 40); assert.equal(areas.size, 4); assert.ok(pairs.size > 12); assert.equal(weights.size, 3);
+  assert.equal(seeds.size, 40); assert.equal(areas.size, 5); assert.ok(pairs.size > 12); assert.equal(weights.size, 3);
   for (const [a, b] of PAIRS) { assert.ok(!['nobody', 'onceOnly'].includes(a) && !['nobody', 'onceOnly', 'fog', 'noMoon'].includes(b), 'a leaf has a kindness, and always an end'); assert.ok(CONDITION_WEIGHT[CONDITION_IDS.indexOf(a)]! + CONDITION_WEIGHT[CONDITION_IDS.indexOf(b)]! <= 6); }
 });
 const WRITTEN: readonly string[] = [
-  '940034 2 2+3 1 21', '419027 1 2+3 2 14', '43943 3 3+5 1 11', '178434 2 14+15 3 7', '938557 1 14+10 2 11', '338072 2 3+5 2 30', '414621 1 9+7 2 8', '261222 2 1+15 1 12',
-  '719219 0 0+7 1 3', '565096 3 0+10 1 24', '603347 3 0+7 1 24', '300278 1 0+7 1 22', '612152 1 2+15 1 30', '285374 3 3+5 3 10', '798503 0 3+11 1 10', '407051 2 2+15 1 27',
-  '452976 3 6+11 2 11', '56225 1 3+11 1 13', '637660 1 9+7 2 2', '402628 3 3+8 3 15', '848775 0 1+15 2 12', '202221 3 2+3 2 7', '117295 0 15+11 2 8', '995928 1 0+10 2 9',
-  '946147 2 4+15 2 17', '708277 3 4+3 3 19', '375386 0 14+4 1 7', '102366 2 4+15 3 5', '662266 0 1+6 2 20', '659417 0 3+5 2 13', '169309 0 2+15 1 8', '495062 1 14+15 1 16',
-  '464648 1 1+0 2 21', '997687 2 6+7 3 19', '402872 2 8+7 1 3', '911242 3 8+5 3 1', '869253 0 1+0 2 1', '472414 0 2+5 1 19', '994087 2 4+3 1 10', '566600 2 3+8 2 17',
+  '940034 2 2+3 1 21', '419027 1 2+3 2 14', '43943 3 3+5 1 11', '178434 2 14+15 3 7', '938557 1 14+10 2 11', '338072 2 3+5 2 30', '414621 1 9+7 2 8', '261222 3 3+8 1 12',
+  '719219 0 0+7 1 3', '565096 4 0+10 1 24', '603347 3 0+7 1 24', '300278 1 0+7 1 22', '612152 2 2+15 1 30', '285374 4 3+5 3 10', '798503 0 3+11 1 10', '407051 3 2+15 1 27',
+  '452976 4 6+11 2 11', '56225 1 3+11 1 13', '637660 1 9+7 2 2', '402628 4 1+15 2 15', '848775 0 1+15 2 12', '202221 4 2+3 2 7', '117295 0 15+11 2 8', '995928 1 0+10 2 9',
+  '946147 3 4+15 2 17', '708277 3 4+3 3 19', '375386 0 14+4 1 7', '102366 2 4+15 3 5', '662266 0 1+6 2 20', '659417 0 3+5 2 13', '169309 0 2+15 1 8', '495062 2 14+15 1 16',
+  '464648 1 1+0 2 21', '997687 3 6+7 3 19', '402872 2 8+7 1 3', '911242 4 8+5 3 1', '869253 0 1+0 2 1', '472414 0 2+5 1 19', '994087 2 4+3 1 10', '566600 3 3+8 2 17',
 ];
 
 test('the lent eight: by class and date, one for each place, and equal for everybody', () => {
