@@ -77,7 +77,7 @@ const evening = { init(g: Game) {
     else if (of === Happen.dog && part === 0) { T.ref[i] = somebody(g, ModelId.Wickhound, x, z, rot, Clip.sit); const e = g.world.deref(T.ref[i]!); if (e >= 0) { Model.flame[e] = 0; Motion.radius[e] = 0.38; } }
     else if (of === Happen.dog) T.ref[i] = stands(g, ModelId.Headstone, x, z, rot);
     else if (of === Happen.change) T.ref[i] = counter(g, x, z, rot);
-    else if (of === Happen.hat && part === 1) { T.ref[i] = somebody(g, ModelId.Goose, x, z, rot, Clip.idle); const e = g.world.deref(T.ref[i]!); if (e >= 0) { Health.invuln[e] = Infinity; Model.flame[e] = 0; } }
+    else if (of === Happen.hat && part === 1) { T.ref[i] = somebody(g, ModelId.Goose, x, z, rot, Clip.idle); const e = g.world.deref(T.ref[i]!); if (e >= 0) { Health.invuln[e] = Infinity; Model.flame[e] = 0; Model.scale[e] = 1.3; } }
     if (part > 1 && of === Happen.hat) T.is[i] = Is.Away;
     // Nobody has been sent for it yet.
     if (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel || of === Happen.hopscotch)) T.is[i] = Is.Away;

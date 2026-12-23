@@ -179,13 +179,13 @@ export class Register {
     return [...(n ? [pinned(0, Math.min(n, STORY))] : []), ...(n >= STORY ? [h('p', 'blank', LETTERS_UI.second)] : []), ...(n > STORY ? [pinned(STORY, n)] : []), ...(rest.length ? [...(n < STORY ? [h('p', 'blank', LETTERS_UI.none)] : []), h('div', 'missing', ...rest)] : [])];
   }
 
-  /** The fifteen who were asked after: an outline and who wants to know, until they are found. A place nobody can go to yet says so once. */
+  /** The fifteen who were asked after: an outline and who wants to know, until they are found. Whose it was stands over it already. A place nobody can go to yet says so once. */
   private askedAfter(g: Game) {
     const { counts } = g.home.register;
     // alloc-ok: the page is turned to
     return NIGHTS_UI.areas.slice(0, AREA_COUNT).map((place, a) => /* alloc-ok: the page is turned to */ h('section', 'askedplace', h('h4', '', place), ...(areaOpen(g.home.candles, a) ? ASKED.slice(a * EACH, a * EACH + EACH).map((d, i) => {
       const who = a * EACH + i, t = ASKED_TEXT[who]!, n = timesFound(counts, who), left = findItem(ASKED_GIFTS[who]!), look = svg(OUTLINE);
-      return h('article', n ? 'met' : 'unmet', look, h('div', '', h('b', '', n ? t.name : ASKED_UI.unknown), n ? h('em', '', t.line) : h('p', '', t.slip), ...(n ? [h('p', '', `${n > 1 ? ASKED_UI.again.replace('#', String(n)) : ASKED_UI.once}. ${left ? ASKED_UI.left.replace('~', left.name) : ''}.`)] : [])));
+      return h('article', n ? 'met' : 'unmet', look, h('div', '', h('b', '', n ? t.name : ASKED_UI.unknown), n ? h('em', '', t.line) : h('p', '', t.slip), ...(n ? [h('p', '', `${n > 1 ? ASKED_UI.again.replace('#', String(n)) : ASKED_UI.once}. ${left ? ASKED_UI.left.replace('~', left.name.startsWith(t.name) ? `the ${left.name.slice(t.name.length + 3)}` : left.name) : ''}.`)] : [])));
     }) : [h('p', 'blank', shutFor(g, a))])));
   }
 
