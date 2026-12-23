@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { generate, buffersOf } from '../../src/world/gen.ts';
 import { NavCore } from '../../src/world/navcore.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
-import { SUNK } from '../../src/world/kit.ts';
+import { PIECES, SCHOOL_PIECES, SUNK } from '../../src/world/kit.ts';
 import { School } from '../../src/world/school.ts';
 import { SCHOOL_VIGNETTES } from '../../src/game/data/vignettes_school.ts';
 import { AREA_PLACES, AreaId, ModelId, roleOf } from '../../src/game/ids.ts';
@@ -129,7 +129,8 @@ test('every scene that must be there is there, whole, and nothing from an abbey'
   const count = (d: DungeonData, name: string) => { let n = 0; for (let i = 0; i < d.pieces.count; i++) if (d.pieceNames[d.pieces.piece[i]!] === name) n++; return n; };
   const read = new Set<string>();
   each((d, _nav, _abbey, reads) => {
-    assert.equal(count(d, 'vigil_lamp'), 3); assert.equal(count(d, 'field_gate'), 2); assert.equal(count(d, 'punt'), 1); assert.equal(count(d, 'ferry_bell'), 4);
+    assert.equal(count(d, 'vigil_lamp'), 3); assert.equal(count(d, 'school_gate'), 2); assert.equal(count(d, 'ferry_boat'), 1); assert.equal(count(d, 'bell_post'), 4); assert.equal(count(d, 'lamp_post'), 1); assert.equal(count(d, 'far_window'), 10); assert.ok(count(d, 'far_bank') >= 1);
+    assert.ok(d.pieces.piece.every((p) => p < PIECES.length || (SCHOOL_PIECES as readonly string[]).includes(d.pieceNames[p]!)), 'a piece out of another place\'s kit, which is not loaded here');
     for (const not of ['shoes', 'great_candle', 'wall_a', 'floor_a', 'arch', 'gate', 'pillar', 'sluice_gate']) assert.equal(count(d, not), 0, not);
     assert.equal(count(d, 'chest'), d.chests.length); assert.equal(d.gateBraziers!.length, 3);
     for (const p of AREA_PLACES[AreaId.School]!) assert.ok(d.rooms.some((r) => r.place === p), p);
@@ -147,7 +148,7 @@ test('benches stand in rows before the desk, with an aisle up the middle a big o
     const along = big.w > big.d;
     for (let i = 0; i < d.pieces.count; i++) {
       const x = d.pieces.x[i]!, z = d.pieces.z[i]!;
-      if (d.pieceNames[d.pieces.piece[i]!] !== 'bench' || x < big.x || z < big.z || x > big.x + big.w || z > big.z + big.d) continue;
+      if (d.pieceNames[d.pieces.piece[i]!] !== 'form_desk' || x < big.x || z < big.z || x > big.x + big.w || z > big.z + big.d) continue;
       const across = along ? z - big.z - big.d / 2 : x - big.x - big.w / 2, at = Math.round((along ? x : z) * 2);
       if (Math.abs(across) < 6) { rows.set(at, (rows.get(at) ?? 0) + 1); assert.ok(Math.abs(across) > 2.2, 'a bench in the aisle'); }
     }
@@ -166,7 +167,7 @@ test('a bell rope by the way into each hall, and coats that hide and do not stop
     for (const r of ropes) assert.ok(at(r.x, r.z, 1.4), `seed ${d.seed}: the rope of ${r.place}`);
     let n = 0;
     for (let i = 0; i < d.pieces.count; i++) {
-      if (d.pieceNames[d.pieces.piece[i]!] !== 'washing' || d.pieces.scale[i]! > 0.95) continue;
+      if (!d.pieceNames[d.pieces.piece[i]!]!.startsWith('coat_row')) continue;
       n++;
       const x = d.pieces.x[i]!, z = d.pieces.z[i]!, r = d.pieces.rot[i]!, dx = Math.round(Math.sin(r)) * 1.4, dz = Math.round(Math.cos(r)) * 1.4;
       assert.ok(!sight.spies(x - dx, z - dz, x + dx, z + dz), `seed ${d.seed}: seen through a coat`);

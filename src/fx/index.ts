@@ -147,7 +147,7 @@ export class Fx implements Presenter {
     this.nights = new Nights(this, v);
     if (g.run.area === AreaId.Weir) this.weir = new WeirFx(this, v);
     if (g.run.area === AreaId.Field) { this.field = new FieldFx(this); this.warn = WARN_FIELD; }
-    if (g.run.area === AreaId.School) { this.school = new SchoolFx(this); this.warn = WARN_FIELD; }
+    if (g.run.area === AreaId.School) { this.school = new SchoolFx(this, v); this.warn = WARN_FIELD; }
     this.allbright = forAllbright(this, g.run.area);
     this.attach(g);
   }
@@ -744,6 +744,7 @@ export class Fx implements Presenter {
         this.lights.hold(key, x, y + 0.2, z, MOLTEN, 0.9, 4.5, LightFlag.NoShadow);
         continue;
       }
+      if (this.school !== null && Projectile.skill[e] === SkillId.InkThrow) { this.lastY[e] = ty; this.school.ink(e, x, ty, z, dx, dz); continue; }
       if (this.field !== null && classOfSkill(Projectile.skill[e]!) < 0) { this.lastY[e] = ty; this.field.clod(e, x, ty, z, dx, dz); continue; }
       // A spear of fire: white point, two tongues streaming back, embers dropping out of it.
       p.show(P.Flame, FLAME, 0.95, x + dx * 0.25, y, z + dz * 0.25, -dx, 0.02, -dz, 0.27, 1.75, 0.33, 0.35, 0.25);
@@ -780,6 +781,7 @@ export class Fx implements Presenter {
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!, r = Zone.radius[e]!, max = Math.max(0.01, Zone.max[e]!), left = Zone.life[e]!, t = saturate(1 - left / max), age = max - left, id = (e * 0.137) % 1;
       const own = KITS[classOfSkill(Zone.skill[e]!)];
+      if (this.school !== null && Zone.skill[e] === SkillId.InkBlot) { this.school.blot(x, y, z, r, age, left, id); continue; }
       if (own?.patch) { own.patch(this, g, e, x, y, z, age, left); continue; }
       if (Zone.skill[e] === SkillId.Vigil) {
         const up = smooth(0, 0.18, age), k = up * smooth(0, 0.35, left), h = 0.6 * (1 - 0.4 * t);
@@ -937,7 +939,6 @@ export class Fx implements Presenter {
     this.events(v, g);
     for (let i = 0; i < moments.fell; i++) this.goodnight(moments.x[i]!, moments.y[i]!, moments.z[i]!);
     arcs.follow(g.world, alpha);
-    this.school?.fog(v, g);
     this.showMarks(g);
     this.showZones(g);
     KITS[g.ps.cls]?.frame?.(this, g, alpha);
@@ -949,7 +950,7 @@ export class Fx implements Presenter {
     this.showWicks(v, g);
     this.house.frame(v, g, this.dt);
     this.nights.frame(g, alpha, warm);
-    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g);
+    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g, warm);
     this.air(v);
     parts.end(warm); decals.end(warm); this.over.end(warm); arcs.end(warm); solids.end(warm); numbers.end(warm);
     lights.sync(v.lights);

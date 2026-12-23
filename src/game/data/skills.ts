@@ -205,6 +205,8 @@ export const SHOTS: readonly Shot[] = Array.from({ length: SKILL_COUNT }, (_, id
     case SkillId.WaxLob: return { ...shot, push: 1, gravity: 14, splash: 1.45, leaves: SkillId.WaxPuddle, leavesRadius: 1.35, leavesLife: 4.5, leavesDps: 9 };
     // Gravity as GLEANER.gravity in data/fielddead.ts.
     case SkillId.GleanerClod: return { ...shot, push: 1, gravity: 14 };
+    // Gravity as INKWELL.gravity in data/schooldead.ts.
+    case SkillId.InkThrow: return { ...shot, push: 1, gravity: 14 };
     default: return shot;
   }
 });
@@ -217,7 +219,7 @@ export interface Patch { readonly every: number; readonly slow: number; readonly
 /** By SkillId. */
 export const PATCHES: readonly Patch[] = Array.from({ length: SKILL_COUNT }, (_, id) => ({
   every: 0.25,
-  slow: id === SkillId.Vigil ? VIGIL.slow : id === SkillId.WaxPuddle ? 0.8 : 0,
+  slow: id === SkillId.Vigil ? VIGIL.slow : id === SkillId.WaxPuddle ? 0.8 : id === SkillId.InkBlot ? 0.62 : 0,
   fire: id === SkillId.Vigil || id === SkillId.Wickstep, lures: id === SkillId.Vigil,
   ...OTHER_PATCHES[id],
 }));

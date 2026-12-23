@@ -8,6 +8,8 @@ import { KINDNESS, Kind } from './data/nights.ts';
 import { isBoss } from './data/skills.ts';
 import { borne, dealt as boon, ends, hers } from './player/boons.ts';
 import { heavyBlow } from './foes.ts';
+import { ROPE } from './data/schooldead.ts';
+import { Mind } from './enemies/mind.ts';
 import type { Game } from './game.ts';
 import { Clip, ModelId, Side } from './ids.ts';
 import { play } from './anim.ts';
@@ -38,6 +40,8 @@ export function damage(g: Game, target: number, source: number, amount: number, 
   if (big !== null && dx * Math.sin(Transform.rot[target]!) + dz * Math.cos(Transform.rot[target]!) > big.behind) amount *= big.back;
   // Bent over, with both arms down.
   if (Model.id[target] === ModelId.Crowman && Anim.clip[target] === Clip.attack && Anim.time[target]! > CROWMAN.bent) amount *= CROWMAN.open;
+  // Sat down because somebody rang.
+  if (!onPlayer && Mind.sitTill[target]! > g.time) amount *= ROPE.open;
   const cut = amount * (1 - Health.armor[target]!), dealt = flags & HitFlag.Burn ? cut : Math.max(1, cut);
   Health.hp[target] = Health.hp[target]! - dealt;
   Health.hurtAt[target] = g.time;

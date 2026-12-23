@@ -20,6 +20,7 @@ import { REGISTER_UI } from '../game/words/register.ts';
 import { DOOR, LECTERN } from '../world/homespots.ts';
 import { boardReading } from './nights/board.ts';
 import { Remembered } from './nights/remembered.ts';
+import { RopeSign } from './nights/ropes.ts';
 
 /** Items on the floor live in `ps.floorItems` once the combat side is in; before that, whoever set `shell.lootItem`. */
 export function itemOnFloor(g: Game, index: number): Item | null {
@@ -242,6 +243,7 @@ NAMES[ModelId.Wickhound] = DEAD_NAMES.hound; NAMES[ModelId.Chandler] = DEAD_NAME
 NAMES[ModelId.Drowned] = DEAD_NAMES.drowned; NAMES[ModelId.Eelwife] = DEAD_NAMES.eelwife; NAMES[ModelId.Lockman] = DEAD_NAMES.lockman;
 NAMES[ModelId.Gleaner] = DEAD_NAMES.gleaner; NAMES[ModelId.Crowman] = DEAD_NAMES.crowman; NAMES[ModelId.Mower] = DEAD_NAMES.mower;
 const HEIGHT = [2, 2.05, 2.05, 1.35, 2.3, 3.3, 3.6]; HEIGHT[ModelId.Drowned] = 1.85; HEIGHT[ModelId.Eelwife] = 2.15; HEIGHT[ModelId.Lockman] = 3.1; HEIGHT[ModelId.Gleaner] = 1.6; HEIGHT[ModelId.Crowman] = 2.6; HEIGHT[ModelId.Mower] = 2.9;
+NAMES[ModelId.Monitor] = DEAD_NAMES.monitor; NAMES[ModelId.Slate] = DEAD_NAMES.slate; NAMES[ModelId.FerryDog] = DEAD_NAMES.ferry_dog; HEIGHT[ModelId.Monitor] = 2.75; HEIGHT[ModelId.Slate] = 1.75; HEIGHT[ModelId.FerryDog] = 1.1;
 
 class Hover {
   private readonly on: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly bar: Scale; private readonly soft: Scale; private lag = 1;
@@ -373,14 +375,16 @@ export class WorldLayer {
   hint = false; hush = false; /** A title stands over the middle of the picture. */ title = false;
   /** Somebody is being hit just now; a page or the large map lies over everything. */ busy = false; covered = false;
   private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall; private readonly lost: Lost; private readonly signs: Signs; private readonly dishes: Dishes; private readonly remembered: Remembered; private readonly aside: Aside;
-  private readonly visitor: Visitor;
+  private readonly visitor: Visitor; private readonly rope: RopeSign;
   constructor(root: HTMLElement, g: Game) {
-    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.aside = new Aside(root); this.visitor = new Visitor(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
+    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.aside = new Aside(root); this.visitor = new Visitor(root); this.rope = new RopeSign(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
   }
   /** A kindness was taken: index into KINDNESS_IDS. */
   took(kind: number) { this.dishes.took(kind); }
-  /** F: takes the dish that is meant, or the nearest. False when there is none. */
-  takeDish(g: Game) { return this.dishes.take(g); }
+  /** F: takes the dish that is meant, or the nearest, or pulls the bell rope she stands by. False when there is neither. */
+  takeDish(g: Game) { return this.dishes.take(g) || this.rope.pull(g); }
+  /** She stands near a bell rope that would do something. */
+  get byRope() { return this.rope.offers; }
   hit(target: number, x: number, y: number, z: number, amount: number, flags: number) {
     if (!settings.damageNumbers) return;
     const mine = (flags & HitFlag.OnPlayer) !== 0;
@@ -390,8 +394,8 @@ export class WorldLayer {
   frame(v: View, g: Game, dt: number) {
     const p = this.projector;
     p.read(v);
-    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title); this.aside.frame(g, p, this.title || this.covered); this.visitor.frame(g, p, dt, this.title || this.covered); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
+    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title); this.aside.frame(g, p, this.title || this.covered); this.visitor.frame(g, p, dt, this.title || this.covered); this.rope.frame(g, p, this.title || this.covered); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
   }
-  clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); this.visitor.clear(); }
+  clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); this.visitor.clear(); this.rope.clear(); }
   rehearse(on: boolean) { this.loot.rehearse(on); }
 }

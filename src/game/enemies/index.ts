@@ -6,6 +6,7 @@ import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform,
 import { spawnFighter } from '../damage.ts';
 import { CROWD, ENEMIES, FLINCH, hpAt, HOUND, PACE, PERCEPTION, powerAt, SCALING } from '../data/enemies.ts';
 import { GLEANER } from '../data/fielddead.ts';
+import { ROPE } from '../data/schooldead.ts';
 import { UNDER } from '../data/weir.ts';
 import { deadHealth, deadHear, deadPower, isBig } from '../foes.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
@@ -60,6 +61,7 @@ export function spawnEnemy(g: Game, model: number, x: number, z: number, rot: nu
   if (model === ModelId.Wickhound) Model.flame[e] = HOUND.dim;
   const st = pose === 'lying' ? S.Lie : pose === 'wander' || clip === 'circle' ? S.Wander : clip === 'attack' ? S.Work : S.Idle;
   Mind.pose[e] = st;
+  if (model === ModelId.Slate) { Mind.turnAt[e] = 0; Mind.ink[e] = clip === 'ink' ? 1 : 0; }
   settle(g, e, st);
   return e;
 }
@@ -145,6 +147,12 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
   const s = ENEMIES[Brain.kind[e]!]!, st = Brain.state[e]!;
   Fighter.poiseLeft[e] = Math.min(Fighter.poise[e]!, Fighter.poiseLeft[e]! + Fighter.poise[e]! * ctx.dt);
 
+  if (Mind.sitTill[e]! > 0) {
+    halt(e, 20);
+    if (st === S.Seated && g.time < Mind.sitTill[e]!) { Fighter.poiseLeft[e] = Fighter.poise[e]!; Mind.hurt[e] = Health.hurtAt[e]!; Mind.sensed[e] = g.time; return; }
+    Mind.sitTill[e] = 0;
+    if (st === S.Seated) { play(e, Clip.alert, 1, 0.15, false, true); enter(e, S.Alert, ROPE.up); return; }
+  }
   if (Status.stunUntil[e]! > g.time) {
     if (st !== S.Stun) { interrupt(g, e); ground(e); surface(e); if (st < S.Alert) rouse(g, e); enter(e, S.Stun); if (Anim.clip[e] !== Clip.hit || Anim.done[e]) play(e, Clip.hit, 0.6, 0.06, false, true); }
     halt(e, 10);
@@ -216,7 +224,19 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
   else if (k === ModelId.Lockman) lockman(g, e);
   else if (k === ModelId.Crowman) crowman(g, e);
   else if (k === ModelId.Mower) mower(g, e);
-  else school(g, e);
+  else school(g, e, hooks.fireProjectile);
+}
+
+/** Down on the floor until `till`, whatever it was doing, and awake afterwards. The bell rope does this, and nothing the player has. */
+export function sitDown(g: Game, e: number, till: number) {
+  interrupt(g, e); ground(e); releaseWay(e);
+  Model.hidden[e] = 0; Mind.wakeAt[e] = 0; Mind.standing[e] = 0;
+  if (Brain.state[e]! < S.Alert) { Mind.count[e] = 0; g.events.emit(Ev.Alert, e, -1, Brain.kind[e], Transform.x[e], 1.4, Transform.z[e]); }
+  if (Brain.kind[e] !== ModelId.Wickhound) Model.flame[e] = 1;
+  Mind.sitTill[e] = till; Mind.sensed[e] = g.time; Mind.flinch[e] = 0;
+  const dx = ctx.px - Transform.x[e]!, dz = ctx.pz - Transform.z[e]!; Mind.dist[e] = Math.sqrt(dx * dx + dz * dz);
+  enter(e, S.Seated);
+  play(e, Clip.sit, 1.6 + Model.seed[e]! * 0.5, 0.12, false, true);
 }
 
 /** Undoes what a move may have left on the body. */

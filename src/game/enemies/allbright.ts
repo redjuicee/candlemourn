@@ -321,10 +321,10 @@ function drop(g: Game, e: number, skill: number, radius: number, delay: number, 
   strike(g, e, skill, TelegraphShape.Circle, Transform.x[p]!, Transform.z[p]!, 0, 1, radius, 0, delay, amount, push, true);
 }
 function point(g: Game, e: number) {
-  const m = MV.point;
-  play(e, Clip.attack, m.contact / m.windup, 0.12, false, true);
   // By the post, with the light going round, there are fewer ways out: a little longer.
-  drop(g, e, SkillId.AllbrightPoint, m.radius, m.windup + (B.phase === 2 && room(g.player) > 2 ? m.crowded : 0), m.damage, m.push);
+  const m = MV.point, windup = m.windup + (B.phase === 2 && room(g.player) > 2 ? m.crowded : 0);
+  play(e, Clip.attack, m.contact / windup, 0.12, false, true);
+  drop(g, e, SkillId.AllbrightPoint, m.radius, windup, m.damage, m.push);
   if (g.rng.chance(VOICE.sweep)) say(g, Moment.Sweep, false);
 }
 /** The middle one of the three lies beside you, so that you stand between two of them. */

@@ -1,4 +1,4 @@
-/** The three dead of the Ferry School: each blow is announced and can be walked out of, the bell hurries the others and can be stopped, a Slate moves only while nobody looks, three hands and she is out, the dog hurts nobody and has nothing of hers, and nobody spawns them yet. */
+/** The three dead of the Ferry School: each blow is announced and can be walked out of, the bell hurries the others and can be stopped, a Slate moves only while nobody looks, three hands and she is out, the dog hurts nobody and has nothing of hers, and who stands where. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setFlagsFromString } from 'node:v8';
@@ -14,7 +14,7 @@ import { watched } from '../../src/game/enemies/crowman.ts';
 import { Mind, S } from '../../src/game/enemies/mind.ts';
 import { hurried, leave, mouths } from '../../src/game/enemies/school.ts';
 import type { Game } from '../../src/game/game.ts';
-import { AREA_COUNT, Clip, MODEL_FILES, ModelId, modelsFor, SkillId } from '../../src/game/ids.ts';
+import { AREA_COUNT, AreaId, Clip, MODEL_FILES, ModelId, modelsFor, SkillId } from '../../src/game/ids.ts';
 import { generate } from '../../src/world/gen.ts';
 import { arena, dist, run } from './util.ts';
 
@@ -151,7 +151,37 @@ test('thirty of them allocate nothing', () => {
   const grown = process.memoryUsage().heapUsed - before; assert.ok(grown < 200 * 1024, `${(grown / 1024).toFixed(0)} KB in 30 s`);
 });
 
-test('nobody spawns them, and nothing is loaded for them', () => {
-  assert.ok(THREE.every((m) => m >= MODEL_FILES.length)); assert.deepEqual(THREE.map((m) => ENEMIES[m]!.name), ['Monitor', 'Slate', 'Farthing']);
-  for (let area = 0; area < AREA_COUNT; area++) { assert.ok(!modelsFor(area).some((m) => THREE.includes(m))); for (const seed of [1, 2]) assert.ok(generate(seed, area).spawns.every((s) => !THREE.includes(s.model))); }
+test('a hand that is out is drawn back when she turns round in time, and not while a bell still has it on its feet', () => {
+  for (const rung of [false, true]) {
+    const a = arena(21), { g, p } = a, r = g.events.reader(), e = foe(g, Slate, 5);
+    until(a, () => Brain.state[e] === S.Attack, 20, () => away(p, e));
+    if (rung) Mind.turnAt[e] = g.time + 4;
+    to(p, e); run(a, 0.1, () => to(p, e));
+    assert.equal(Brain.state[e], rung ? S.Attack : S.Hunt);
+    let ends = 0, stares = 0; while (r.next()) { if (g.events.type[r.i] === Ev.TelegraphEnd) ends++; if (g.events.type[r.i] === Ev.Stare && g.events.c[r.i] === 0) stares++; }
+    assert.equal(ends, rung ? 0 : 1); assert.equal(stares > 0, !rung);
+  }
+  // With the bell in its ears it comes on though she looks, slower than when she doesn't, and only for as long as that lasts.
+  const a = arena(22), { g, p } = a, e = foe(g, Slate, 8), look = () => to(p, e); run(a, 1.5, look);
+  const z = Transform.z[e]!; Mind.turnAt[e] = g.time + 1; run(a, 1, look); const y = Transform.z[e]!; assert.ok(z - y > 1 && z - y < ENEMIES[Slate]!.run * 0.7, `${z - y}`);
+  run(a, 0.2, look); const x = Transform.z[e]!; run(a, 1, look); assert.equal(Transform.z[e], x);
+});
+
+test('an Inkwell throws though she looks, where it says, and never moves while she does', () => {
+  const a = arena(23), { g, p } = a, r = g.events.reader(), e = spawnEnemy(g, Slate, Transform.x[p]!, Transform.z[p]! + 7, Math.PI, 1, 'idle', 1, 'ink');
+  Health.hp[e] = Health.max[e] = 1e6; wake(g, e, 0); run(a, 1.5, () => to(p, e));
+  const x = Transform.x[e]!, z = Transform.z[e]!; let thrown = 0, landed = 0;
+  run(a, 20, () => { to(p, e); while (r.next()) { const i = r.i; if (g.events.type[i] === Ev.Telegraph) { thrown++; assert.equal(g.events.b[i], SkillId.InkThrow); assert.ok(g.events.w[i]! > 0.7); } if (g.events.type[i] === Ev.Impact && g.events.c[i] === SkillId.InkThrow) landed++; } });
+  assert.ok(thrown >= 3 && landed >= 3, `${thrown} ${landed}`); assert.equal(Transform.x[e], x); assert.equal(Transform.z[e], z);
+});
+
+test('they stand in the school and nowhere else: a dog to a hall at most, and somebody with a bell at every lamp', () => {
+  assert.deepEqual(THREE.map((m) => ENEMIES[m]!.name), ['Monitor', 'Slate', 'Farthing']); assert.equal(MODEL_FILES[Slate], 'slate');
+  for (let area = 0; area < AREA_COUNT; area++) { assert.equal(modelsFor(area).filter((m) => THREE.includes(m)).length, area === AreaId.School ? 3 : 0); for (const seed of [1, 2]) assert.equal(generate(seed, area).spawns.some((s) => THREE.includes(s.model)), area === AreaId.School); }
+  for (let seed = 1; seed <= 12; seed++) {
+    const d = generate(seed, AreaId.School), may = [...THREE, ModelId.Wickhound], dogs = new Map<string, number>();
+    for (const s of d.spawns) { assert.ok(may.includes(s.model as 3), `${s.model}`); assert.ok(s.model !== Slate || s.pose !== 'wander', 'a Slate does not walk about where one can see it'); if (s.model === FerryDog) { const at = d.rooms[s.room]!.place; dogs.set(at, (dogs.get(at) ?? 0) + 1); } }
+    assert.ok([...dogs.values()].every((n) => n === 1)); assert.ok(dogs.size >= 2, `${dogs.size} dogs`);
+    const waves = d.packs!.filter((k) => k.wave >= 0); assert.equal(waves.length, 3); for (const k of waves) assert.ok(d.spawns.slice(k.first, k.first + k.count).some((s) => s.model === Monitor));
+  }
 });

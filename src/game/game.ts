@@ -224,7 +224,9 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   /** Somebody in the house has said what remarkOf or threadOf (game/remarks.ts) had for them. */
   said(key: number, mark: number): void;
   /** Stop talking. */
-  leave(): void }
+  leave(): void;
+  /** The bell rope she stands by, in a hall of the Ferry School. */
+  pullRope(): void }
 
 export interface Game {
   world: World; events: EventBus; rng: Rng;
