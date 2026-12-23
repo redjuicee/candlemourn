@@ -184,7 +184,7 @@ export function campaign(who: string, seed: number, nights: number, cls = 0, sit
     const { r, g } = playNight(who, seed, n, save, likes);
     out.push(r);
     if (r.ending !== 'finished' && n >= nights) break;
-    home.heavy = n + 2 < PLAY.heavyFrom ? 0 : Math.min(PLAY.heavy, openWeights(home.register.counts, home.candles));
+    g.home.heavy = n + 2 < PLAY.heavyFrom ? 0 : Math.min(PLAY.heavy, openWeights(g.home.register.counts, g.home.candles));
     // Through the text and back, as the page does it.
     const kept = readSave(JSON.stringify(toSave(g)))!;
     const three = kept.board, dice = new Rng(seed * 101 + n);
