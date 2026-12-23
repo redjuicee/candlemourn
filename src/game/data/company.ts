@@ -27,9 +27,9 @@ const arc = { shape: Shape.Arc, from: 1.0, size: 2.3, half: 1, damage: 20, push:
 export const WAYS_ALONG: readonly Way[] = [
   { apart: 0.6, one: { ...arc, clip: Clip.reap2 }, two: { ...arc, shape: Shape.Line, clip: Clip.lance, from: 7, size: 8, half: 0.45, damage: 33, push: 2, contact: 0.24, total: 0.6, rest: 7 } },
   { apart: 0.6, one: { ...arc, clip: Clip.reap1, damage: 32, contact: 0.32, total: 0.75, rest: 1.05 }, two: { ...arc, shape: Shape.Round, clip: Clip.lance, from: 2, size: 3.4, damage: 21, push: 2.5, contact: 0.36, total: 0.8, rest: 8, slow: 0.6, slowFor: 2.4 } },
-  { apart: 0.6, one: { ...arc, clip: Clip.reap1, damage: 30, total: 0.66 }, two: { ...arc, shape: Shape.Stone, clip: Clip.snuff, from: 6, size: 1.2, damage: 0, contact: 0.4, total: 0.8, rest: 13 } },
-  { apart: 5, one: { ...arc, shape: Shape.One, clip: Clip.reap1, from: 6, size: 6.5, damage: 30, push: 0.5, rest: 0.9 }, two: { ...arc, shape: Shape.There, clip: Clip.lance, from: 6.5, size: 2.3, damage: 16, push: 0, contact: 0.26, total: 0.6, rest: 9, slow: 0.65, slowFor: 3 } },
-  { apart: 3, one: { ...arc, clip: Clip.reap1, from: 1.3, size: 2.6, half: 0.7, damage: 27, push: 2.6 }, two: { ...arc, shape: Shape.One, clip: Clip.lance, from: 7, size: 7.5, damage: 44, push: 7, contact: 0.3, total: 0.7, rest: 3.4 } },
+  { apart: 0.6, one: { ...arc, clip: Clip.reap1, damage: 26, total: 0.66 }, two: { ...arc, shape: Shape.Stone, clip: Clip.snuff, from: 6, size: 1.2, damage: 0, contact: 0.4, total: 0.8, rest: 15 } },
+  { apart: 5, one: { ...arc, shape: Shape.One, clip: Clip.reap1, from: 6, size: 6.5, damage: 24, push: 0.5, rest: 1 }, two: { ...arc, shape: Shape.There, clip: Clip.lance, from: 6.5, size: 2.3, damage: 16, push: 0, contact: 0.26, total: 0.6, rest: 9, slow: 0.65, slowFor: 3 } },
+  { apart: 3, one: { ...arc, clip: Clip.reap1, from: 1.3, size: 2.6, half: 0.7, damage: 24, push: 2.2 }, two: { ...arc, shape: Shape.One, clip: Clip.lance, from: 7, size: 7.5, damage: 36, push: 5, contact: 0.3, total: 0.7, rest: 4.4 } },
   { apart: 0.6, one: { ...arc, clip: Clip.reap1, damage: 30, total: 0.62 }, two: { ...arc, shape: Shape.Mend, clip: Clip.drink, from: 4, size: 6, damage: 0, contact: 0.35, total: 0.8, rest: 11 } },
 ];
 
@@ -55,7 +55,7 @@ export const COMPANY = {
   /** Out of a fight for so long they mend themselves, by this share a second. */ calm: 5, mends: 0.05,
   /** Sitting: she stands this near, so long, and they get up with this share, safe for so long. A lamp gives more. */ reach: 1.7, help: 2, up: 0.5, safe: 1.6, lamp: 0.75,
   come: 0.35, go: 0.6,
-  stone: { hp: 0.7, life: 5, radius: 0.45 }, mend: { below: 0.7, share: 0.05 },
+  stone: { hp: 0.6, life: 4, radius: 0.45 }, mend: { below: 0.7, share: 0.05 },
   /** A sentence stands for so long, and is not followed by another before that. */ says: 4.6, quietFor: 20,
   /** At home: metres from the middle of the long table. */ table: { x: 6.2, z: 6.7, atX: -1.4, atZ: -2.05, rot: 0.75, standX: 0.9, standZ: -2.0 },
 } as const;

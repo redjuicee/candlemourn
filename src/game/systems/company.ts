@@ -311,7 +311,8 @@ export const companySystem: System = {
     if (g.time >= A.rest2 && gap < w.two.from && turned && (w.two.shape !== Shape.Mend || (!g.ps.dead && Health.hp[p]! < Health.max[p]! * N.mend.below && away < w.two.size))) { begin(g, e, Do.Two); return; }
     if (g.time >= A.rest1 && gap < w.one.from && turned) { begin(g, e, Do.One); return; }
     if (gap > w.apart) go(g, e, fx, fz, N.run, dt, false);
-    else if (gap < w.apart - 2.2 && away < 6) go(g, e, -fx, -fz, 3, dt, false);
+    // A step back only between two blows: whoever turns to go can't throw anything.
+    else if (gap < w.apart - 2.2 && away < 6 && A.rest1 > g.time + 0.35) go(g, e, -fx, -fz, 3, dt, false);
     else { ease(e, dt); face(e, fx, fz, dt); gait(e); }
   },
 };

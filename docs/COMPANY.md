@@ -8,7 +8,7 @@ From the second different candle on, whoever is not out tonight sits at the long
 | --- | --- | --- |
 | Mourner | a cut with the scythe | a lance: a line 8 m long |
 | Ringer | a swing | the bell: a ring of 3.4 m that slows |
-| Sexton | the spade | a headstone, which the dead go for, 5 s |
+| Sexton | the spade | a headstone, which the dead go for, 4 s |
 | Teller | bees, from 6 m | smoke that slows |
 | Bidder | a knock with the staff | throws a stone out of a pocket, from 7 m, and somebody is pushed |
 | Sin-Eater | the blackthorn | eats one's hurt: gives the player a little health back |
