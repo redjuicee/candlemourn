@@ -9,8 +9,10 @@ export interface JobWords {
   /** Said when it begins, and what to do. */
   begin: string; rule: string;
   goals: readonly string[]; says: readonly string[];
-  /** Over the second bar. */
+  /** Over the second bar, which stands large at the top of the picture. */
   danger: string;
+  /** Those whose bar it is one after another (JobState.who): name, and what is remembered of them. */
+  bigs?: readonly { readonly name: string; readonly line: string }[];
   /** On the last page, by stubs: gone out or lost, done, well, very well. */
   after: readonly [string, string, string, string];
   /** What was done well is measured by; # is the score. */
@@ -30,7 +32,7 @@ export const JOB_WORDS: readonly JobWords[] = [
   {
     name: 'The Toll House', task: 'Hold the gate', what: 'They come up three roads at once, and every one of them died owing a penny. The gate has to stand until morning is in sight.', asks: 'Nobody has kept the gate since the last man kept it too well.',
     begin: 'Hold the gate', rule: 'Do not let them through. What they drop mends it.',
-    goals: ['Hold the gate: # of %'], says: ['They have the fare. They will not say so.', 'From the left as well.', 'All three roads.', 'The gate will not take much more.', 'The last of them.', 'Two fires want lighting. Nobody hurries past a fire.'], danger: 'The gate',
+    goals: ['Wave # of %'], says: ['From straight up the road.', 'From the left as well.', 'All three roads.', 'The gate will not take much more.', 'The last of them.', 'Two fires want lighting. Nobody hurries past a fire.'], danger: 'The gate',
     after: ['The gate is down. They went through, and nobody asked them for anything.', 'The gate stands. It leans, but it stands.', 'The gate stands, and the bar still lifts.', 'You would think nobody had been.'], best: 'The gate stood at # in the hundred',
   },
   {

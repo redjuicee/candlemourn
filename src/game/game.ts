@@ -109,6 +109,8 @@ export interface JobState {
   picks: number; seconds: number; since: number;
   /** The line under the small map: which of the job's goals, the numbers in it, how far it is (0..1), and a second bar, or -1. */
   goal: number; n: number; of: number; bar: number; danger: number;
+  /** Whose bar the second one is, when that changes: an index into the job's `bigs` (words/jobs.ts). */
+  who: number;
   /** Once it is over: stubs (0 to 3), how it went (0 to 100), what it paid, whether in full; what she got for the first time; whether it is her best, and whether another round has opened. */
   stubs: number; score: number; pennies: number; years: number; full: boolean; gift: Item | null; best: boolean; opened: boolean;
 }
