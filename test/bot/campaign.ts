@@ -3,7 +3,7 @@
  * evening goes through the real keeper of the save (engine/keep.ts, with a browser's storage that is only pretended) as text, both ways; now and then
  * the page is closed in the middle of a night, on a small job, or on the last page. In between she buys, sells, ties, dips, mends the house, learns, changes
  * her ways and her coat, asks somebody along, takes notices and leaves of the almanack, and goes out on every small job.
- *   node test/bot/campaign.ts [--seeds 1] [--from 1] [--class all|mix|ringer] [--nights 25] [--who mix|average] [--quick] [--tell] [--begin save.json] [--pool folder for the saves of every fifth page]
+ *   node test/bot/campaign.ts [--seeds 1] [--from 1] [--class all|mix|ringer] [--nights 25] [--who mix|average] [--quick] [--down] [--tell] [--begin save.json] [--pool folder for the saves of every fifth page]
  * It looks for what must never be: a crash, being stuck, NaN, less than nothing, things lost or doubled, a save that is another one after being read.
  * --quick: she is stronger than she ought to be, for more evenings in the same time.
  */
@@ -11,7 +11,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { Rng } from '../../src/core/math.ts';
 import { Ev } from '../../src/core/events.ts';
 import * as components from '../../src/game/components.ts';
-import { Corpse, Fighter, Health, Transform } from '../../src/game/components.ts';
+import { Corpse, Fighter, Health, Loot, Transform } from '../../src/game/components.ts';
 import { looksIn, visited, visitOf } from '../../src/game/visitors.ts';
 import { isNew, nextArea, jobOpen } from '../../src/game/areas.ts';
 import { along, hasToSay, mayCome, offersCompany } from '../../src/game/along.ts';
@@ -119,7 +119,7 @@ export function badNumbers(g: Game): string[] {
 
 /** What is told of one life. */
 export interface Told { nights: number; pages: number; jobs: Record<string, number>; asked: number; rooms: number; coats: number; closed: number; helped: number; wrong: Wrong[]; seen: Set<string>; save: string }
-export interface Wants { nights: number; who: string; quick: boolean; tell: boolean; /** Begins with this text instead of nothing. */ text?: string; /** Ten seconds of everything, and on. */ brief?: boolean; /** Hears of every text a page is opened with. */ keep?: (text: string) => void }
+export interface Wants { nights: number; who: string; quick: boolean; tell: boolean; /** Begins with this text instead of nothing. */ text?: string; /** Ten seconds of everything, and on. */ brief?: boolean; /** On down the next stair whenever there is one, as a rule. */ down?: boolean; /** Hears of every text a page is opened with. */ keep?: (text: string) => void }
 
 let last: Simulation | null = null;
 export async function life(cls: number, seed: number, w: Wants): Promise<Told> {
@@ -264,7 +264,7 @@ export async function life(cls: number, seed: number, w: Wants): Promise<Told> {
       if (q < 0.12) { const c = dice.int(0, CLASS_COUNT); if (c !== ps.cls) { told.coats++; const all = belongings(s); if (!keeper.becomes(c)) wrong('the coat does not change', ''); const after = belongings(readSave(store.get(SAVE_KEY)!)!), gone = minus(all, after), more = minus(after, all); if (gone.length) wrong('things lost with the coat', gone.join(' ')); if (more.length > ps.floorItems.filter(Boolean).length) wrong('things from nowhere with the coat', more.join(' ')); return; } }
       if (q < 0.2) { close('on the last page'); return; }
       if (q < 0.27) { ask.restart(); if (reloads) return; }
-      if (q < 0.4 && !run.over && !run.leaf) { ask.goDown(); if (reloads) return; if (nextArea(g) < 0) wrong('no way down', ''); }
+      if (q < (w.down ? 0.95 : 0.4) && !run.over && !run.leaf) { ask.goDown(); if (reloads) return; if (nextArea(g) < 0) wrong('no way down', ''); }
       if (q < 0.48 && home.nightsDone > 0) { ask.nextNight(LEAF); return; }
       if (q < 0.55 + 0.45 * 0.6) ask.nextNight(news0()); else ask.nextNight();
       if (!reloads) wrong('no next night', JSON.stringify({ over: run.over, night: home.night, done: home.nightsDone }));
@@ -306,11 +306,17 @@ export async function life(cls: number, seed: number, w: Wants): Promise<Told> {
       if (home.inside) { visit(); if (work()) continue; }
       const rec = new Recorder(g, bot, seed), shuts = dice.chance(0.4) ? dice.range(30, 420) : Infinity;
       let visits = g.level.lampsLit, within = home.inside, fetched = 0, room = -1, part = 0, roomAt = 0, deaths = 0, was = false; const roomsDone = new Set<number>(), go = dice.chance(0.8);
+      /** Closed the moment she goes out, or while the names are read. */
+      const atOut = dice.chance(0.25), atNaming = dice.chance(0.12); let since = 0, sx = 0, sz = 0, kills = -1;
       for (let i = 0; !reloads; i++) {
         bot.step(); strong();
         if (along.down && along.world === g.world) { const a = g.world.deref(along.ref); if (a >= 0 && Math.hypot(Transform.x[a]! - Transform.x[p]!, Transform.z[a]! - Transform.z[p]!) < 1.8 && dice.chance(0.05)) { ask.helpUp(); told.helped++; } }
         step(); note();
         if (i % 60 === 0) look();
+        if ((atOut && ps.dead && !was) || (atNaming && g.level.state === 'naming')) { close(ps.dead ? `as she goes out, ${run.stubs} stubs` : 'while the names are read'); break; }
+        // A minute in one place, with nobody to fight: somebody would call that stuck.
+        if (Math.hypot(Transform.x[p]! - sx, Transform.z[p]! - sz) > 1.5 || home.inside || ps.dead || g.level.state !== 'playing' || Health.hurtAt[p]! > g.time - 5 || g.level.kills !== kills) { sx = Transform.x[p]!; sz = Transform.z[p]!; since = g.time; kills = g.level.kills; }
+        else if (g.time - since > 60) { wrong('a minute in one place', `${bot.doing} ${JSON.stringify(bot.goal)} ${bot.noRoute} at ${sx.toFixed(1)},${sz.toFixed(1)} ${g.level.place} up ${sim.countEnemies()} hp ${(Health.hp[p]! / Health.max[p]!).toFixed(2)}`); since = g.time; }
         if (w.brief && g.time > 10) { told.nights++; ask.nextNight(news0()); break; }
         if (ps.dead && !was) { deaths++; fetched = 0; if (deaths >= 5) ps.godMode = true; } was = ps.dead;
         // Her things, unless it leads nowhere.
@@ -324,7 +330,7 @@ export async function life(cls: number, seed: number, w: Wants): Promise<Told> {
         if (g.level.seconds > shuts && g.level.state === 'playing') { close(`in the middle of the night, ${g.level.lampsLit} lamps${ps.dead ? ', out' : ''}${home.inside ? ', at home' : ''}`); break; }
         const end = rec.step(STEP);
         if (end === 'finished') { for (let k = 0; k < 90; k++) step(); note(); look('at the end'); if (w.tell) console.log(`  ${run.over ? 'morning' : 'the candle is out'}: ${(rec.r.seconds / 60).toFixed(1)} min, out ${deaths}, level ${ps.level}`); if (dice.chance(0.2) && work()) break; onward(); break; }
-        if (end) { wrong(`stuck: ${end}`, `${rec.r.why} | lamps ${g.level.lampsLit} at ${Transform.x[p]!.toFixed(1)},${Transform.z[p]!.toFixed(1)} up ${sim.countEnemies()} doing ${bot.doing} boss ${g.level.bossPhase} state ${g.level.state}`); fails++; told.nights++; ask.nextNight(); break; }
+        if (end) { wrong(`stuck: ${end}`, `${rec.r.why} | lamps ${g.level.lampsLit} at ${Transform.x[p]!.toFixed(1)},${Transform.z[p]!.toFixed(1)} up ${sim.countEnemies()} doing ${bot.doing} boss ${g.level.bossPhase} state ${g.level.state} goal ${JSON.stringify(bot.goal)} stuck ${bot.stuckCount} bag ${ps.bag.length} tied ${ps.bag.filter((q) => q.tied).length} near ${lyingAt(g).join(' ')}`); fails++; told.nights++; ask.nextNight(); break; }
       }
     } catch (e) { wrong('crash', `${bot.doing}: ${String((e as Error).stack).split('\n').slice(0, 6).join(' | ')}`); appendFileSync('/tmp/d-campaign-crashes.txt', `${where}\n${(e as Error).stack}\n${begunWith}\n\n`); fails++; if (!reloads) close('after a crash'); }
   }
@@ -332,6 +338,8 @@ export async function life(cls: number, seed: number, w: Wants): Promise<Told> {
   wrote = () => {};
   return told;
 }
+/** What lies within four metres of her: what it is, where, and for how long. */
+function lyingAt(g: Game) { const q = g.world.query(Transform, Loot), out: string[] = []; for (let i = 0; i < q.count; i++) { const e = q.ids[i]!; if (Math.hypot(Transform.x[e]! - Transform.x[g.player]!, Transform.z[e]! - Transform.z[g.player]!) < 4) out.push(`${g.ps.floorItems[Loot.item[e]!]?.base}@${Transform.x[e]!.toFixed(2)},${Transform.z[e]!.toFixed(2)}/${Loot.age[e]!.toFixed(0)}s`); } return out; }
 function nearest(g: Game, x: number, z: number) { const q = g.world.query(Fighter, Health); let best = -1, d = Infinity; for (let i = 0; i < q.count; i++) { const e = q.ids[i]!, r = Math.hypot(Transform.x[e]! - x, Transform.z[e]! - z); if (Fighter.side[e] === Side.Dead && !g.world.has(e, Corpse) && r < d) { d = r; best = e; } } return best; }
 /** In through the doorway, to what is to be done, and out again (as test/bot/extras.ts does it). */
 function intoRoom(g: Game, i: number, e: NonNullable<Game['dungeon']['extras']>[number], part: () => number, to: (n: number) => void): Goal & { urgent: boolean } {
@@ -349,7 +357,7 @@ if (import.meta.main) {
   const arg = (n: string, or: string) => { const i = process.argv.indexOf('--' + n); return i < 0 ? or : process.argv[i + 1] ?? or; }, has = (n: string) => process.argv.includes('--' + n);
   const seeds = +arg('seeds', '1'), from = +arg('from', '1'), which = arg('class', 'mix'), out = arg('out', ''), pool = arg('pool', ''), begin = arg('begin', ''); let n = 0;
   for (let s = from; s < from + seeds; s++) for (const c of which === 'all' ? CLASS_KEYS.map((_, i) => i) : [which === 'mix' ? s % CLASS_COUNT : classNamed(which)]) {
-    const t0 = performance.now(), t = await life(c, s, { nights: +arg('nights', '25'), who: arg('who', 'mix'), quick: has('quick'), tell: has('tell'), ...(begin ? { text: readFileSync(begin, 'utf8') } : {}), ...(pool ? { keep: (text: string) => { if (n++ % 5 === 0) writeFileSync(`${pool}/${c}.${s}.${n}.json`, text); } } : {}) }), save = readSave(t.save);
+    const t0 = performance.now(), t = await life(c, s, { nights: +arg('nights', '25'), who: arg('who', 'mix'), quick: has('quick'), down: has('down'), tell: has('tell'), ...(begin ? { text: readFileSync(begin, 'utf8') } : {}), ...(pool ? { keep: (text: string) => { if (n++ % 5 === 0) writeFileSync(`${pool}/${c}.${s}.${n}.json`, text); } } : {}) }), save = readSave(t.save);
     const line = `${CLASS_KEYS[c]} ${s}: ${t.nights} nights, ${t.pages} pages, closed ${t.closed}, jobs ${Object.entries(t.jobs).map(([k, n]) => `${k} ${n}`).join(' ')}, asked after ${t.asked}, rooms ${t.rooms}, coats ${t.coats}, helped up ${t.helped}, candles ${save?.candles.join('/')}, ${((performance.now() - t0) / 1000).toFixed(0)} s\n${t.wrong.map((q) => `   !! ${q.what} (${q.n}) | ${q.where} | ${q.detail}`).join('\n')}`;
     console.log(line); if (out) appendFileSync(out, `${line}\n`);
     if (out) appendFileSync(`${out}.seen`, `${[...t.seen].join(' ')}\n`);
