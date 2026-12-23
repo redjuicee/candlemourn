@@ -385,7 +385,8 @@ export class Bot {
     if (this.fetch) { this.doing = 'fetch her things'; this.setGoal({ key: 'pile' + this.fetch.x.toFixed(1), x: this.fetch.x, z: this.fetch.z, near: 1, stay: 0 }); return; }
     if (this.errand && roleOf(lv.place) !== 'keep' && g.time > this.shutTill) {
       let l = -1, ld = Infinity;
-      for (let i = 0; i < lv.lamps.length; i++) { const r = Math.hypot(lv.lamps[i]!.x - x, lv.lamps[i]!.z - z); if (lv.lamps[i]!.lit && r < ld) { ld = r; l = i; } }
+      for (let i = 0; i < lv.lamps.length; i++) { const r = Math.hypot(lv.lamps[i]!.x - x, lv.lamps[i]!.z - z) - (i === this.lastDoor ? 25 : 0); if (lv.lamps[i]!.lit && r < ld) { ld = r; l = i; } }
+      this.lastDoor = l;
       if (l >= 0) { this.doing = 'go home'; this.homeward = l; return; }
     }
     if (this.rests > 0 && roleOf(lv.place) !== 'keep') {
@@ -473,6 +474,8 @@ export class Bot {
   /** Goes to a door and clicks it: 0 to 2 beside the lamps, 3 the one of the house. */
   /** A door that stays shut has somebody awake near it: after some seconds she sees to other things, whoever she had given up on too, and tries again later. */
   private doorAt = 0; private shutTill = 0;
+  /** The one she set out for: she does not turn back halfway because the other one is nearer now. */
+  private lastDoor = -1;
   private homeward = -1; private doors: number[] = [];
   private door(i: number, x: number, z: number) {
     const { g } = this;
