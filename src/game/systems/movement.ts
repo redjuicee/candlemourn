@@ -4,6 +4,9 @@ import { Corpse, Fighter, Model, Motion, Status, Transform } from '../components
 import type { Game, System } from '../game.ts';
 import { fighters } from '../spatial.ts';
 import { wade } from '../water.ts';
+import { ICE, SNOW } from '../data/snowdead.ts';
+import { brick } from './brick.ts';
+import { iceAt, minds, snow, snowAt } from './snow.ts';
 
 /** Share of its speed a knockback keeps after a second is e^-KNOCK_DECAY, so a push of v m/s carries a body v / KNOCK_DECAY metres. */
 const KNOCK_DECAY = 9;
@@ -24,14 +27,14 @@ const BROAD = 0.5, FIT = 0.42, SQUEEZE = 0.6;
 const shiftX = new Float32Array(MAX_ENTITIES), shiftZ = new Float32Array(MAX_ENTITIES), touching = new Uint16Array(MAX_ENTITIES);
 /** Velocity wanted this step after slows, stuns and queueing, and the one really made in the last step. */
 const wantX = new Float32Array(MAX_ENTITIES), wantZ = new Float32Array(MAX_ENTITIES), madeX = new Float32Array(MAX_ENTITIES), madeZ = new Float32Array(MAX_ENTITIES);
-const walked = new Float32Array(MAX_ENTITIES), foot = new Uint8Array(MAX_ENTITIES), height = new Float32Array(MAX_ENTITIES), narrow = new Float32Array(MAX_ENTITIES);
+const walked = new Float32Array(MAX_ENTITIES), foot = new Uint8Array(MAX_ENTITIES), height = new Float32Array(MAX_ENTITIES), narrow = new Float32Array(MAX_ENTITIES), slidX = new Float32Array(MAX_ENTITIES), slidZ = new Float32Array(MAX_ENTITIES);
 const out = new Float32Array(2);
 /** From one body to the other: x, z, distance squared, how near 0..1. For yieldTo. */
 const pair = new Float64Array(4);
 let bodies: Query;
 
 /** For whoever puts a body somewhere else by hand: it stands on level floor there, at y = 0. */
-export function onLevelFloor(e: number) { height[e] = 0; narrow[e] = 0; madeX[e] = 0; madeZ[e] = 0; }
+export function onLevelFloor(e: number) { height[e] = 0; narrow[e] = 0; madeX[e] = 0; madeZ[e] = 0; slidX[e] = 0; slidZ[e] = 0; }
 
 /** For a body that has just been made, where some of the floor is under water: it stands in it from the first moment. */
 export function stepIn(g: Game, e: number) {
@@ -63,6 +66,9 @@ function crowd(g: Game) {
       else if (Status.slowUntil[e]! > time && Status.slow[e]! > 0) { vx *= Status.slow[e]!; vz *= Status.slow[e]!; }
     }
     if (g.dungeon.water !== undefined && (vx !== 0 || vz !== 0) && Motion.ghost[e] === 0) { const k = wade(g, world.has(e, Model) ? Model.id[e]! : -1, Transform.x[e]!, Transform.z[e]!); vx *= k; vz *= k; }
+    if (snow.on) {
+      if ((vx !== 0 || vz !== 0) && Motion.ghost[e] === 0) { const deep = snowAt(Transform.x[e]!, Transform.z[e]!); if (deep > 0 && (e === g.player ? time >= brick.till : minds(world.has(e, Model) ? Model.id[e]! : 0))) { const k = 1 - (1 - SNOW.slow) * Math.min(1, deep / SNOW.full); vx *= k; vz *= k; } }
+    }
     wantX[e] = vx; wantZ[e] = vz;
   }
   for (let i = 0; i < count; i++) {
@@ -109,15 +115,17 @@ function yieldTo(a: number, b: number) {
 }
 
 function walk(g: Game, dt: number) {
-  const { ids, count } = bodies, { nav, events, world } = g, ground = g.dungeon.ground, W = g.dungeon.w, keep = Math.exp(-KNOCK_DECAY * dt);
+  const { ids, count } = bodies, { nav, events, world } = g, ground = g.dungeon.ground, W = g.dungeon.w, keep = Math.exp(-KNOCK_DECAY * dt), keepIce = Math.exp(-ICE.knock * dt), keepHer = Math.exp(-ICE.knockHer * dt);
   for (let i = 0; i < count; i++) {
     const e = ids[i]!;
+    const icy = g.dungeon.ice !== undefined && iceAt(g.dungeon, Transform.x[e]!, Transform.z[e]!);
+    if (g.dungeon.ice !== undefined) slide(e, icy && Motion.ghost[e] === 0, dt);
     const vx = wantX[e]!, vz = wantZ[e]!;
     const own = Math.sqrt(vx * vx + vz * vz) * dt, kx = Motion.kx[e]!, kz = Motion.kz[e]!, r = Motion.radius[e]!;
     let dx = (vx + kx) * dt, dz = (vz + kz) * dt;
     if (kx !== 0 || kz !== 0) {
-      const v = kx * kx + kz * kz;
-      Motion.kx[e] = v < 0.01 ? 0 : kx * keep; Motion.kz[e] = v < 0.01 ? 0 : kz * keep;
+      const v = kx * kx + kz * kz, left = icy ? (e === g.player ? keepHer : keepIce) : keep;
+      Motion.kx[e] = v < 0.01 ? 0 : kx * left; Motion.kz[e] = v < 0.01 ? 0 : kz * left;
     }
     if (touching[e]! > 0) {
       // Many small pushes at once would add up to a jolt.
@@ -163,6 +171,21 @@ function walk(g: Game, dt: number) {
       if (h !== height[e]) stand(e, h, dt);
     }
   }
+}
+/**
+ * On ice a body only comes round to what it wants, quickly while it wants something and slowly once it wants nothing: she turns nearly as
+ * well as ever, and goes on for a moment after she has stopped. Off it, what it wants is what it does.
+ */
+function slide(e: number, icy: boolean, dt: number) {
+  if (icy) {
+    const wx = wantX[e]!, wz = wantZ[e]!, k = Math.min(1, dt * (wx * wx + wz * wz > 0.04 ? ICE.grip : ICE.glide));
+    let x = slidX[e]! + (wx - slidX[e]!) * k, z = slidZ[e]! + (wz - slidZ[e]!) * k;
+    const v = Math.sqrt(x * x + z * z);
+    if (v > ICE.most && v * v > wx * wx + wz * wz) { x *= ICE.most / v; z *= ICE.most / v; }
+    if (v < 0.05) { x = wx; z = wz; }
+    wantX[e] = x; wantZ[e] = z;
+  }
+  slidX[e] = wantX[e]!; slidZ[e] = wantZ[e]!;
 }
 function stand(e: number, h: number, dt: number) {
   if (h === height[e]) return;
