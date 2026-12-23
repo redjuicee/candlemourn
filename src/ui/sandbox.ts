@@ -43,6 +43,7 @@ import { generate } from '../world/gen.ts';
 import { askWho, changeSetting, openTitle, uiParts, uiPresenter } from './index.ts';
 import type { HintId } from './say.ts';
 import { shell } from './shell.ts';
+import { nearestOf, walker } from './walk.ts';
 import { DEED_NIGHT, DEED_ROWS, DEEDS } from '../game/data/deeds.ts';
 import { total } from '../game/systems/deeds.ts';
 import { said } from '../game/remarks.ts';
@@ -120,7 +121,7 @@ Object.assign(g.commands, {
   nextNight() { location.reload(); }, ...{ pickNotice(i: number) { Object.assign(home, { picked: i }); } }, goDown() { location.reload(); },
   weigh(i: number) { if (i >= 0 && i <= openWeights(home.register.counts, home.candles)) home.heavy = i; },
   learn(i: number) { if (learn(g, i)) moved(); }, forgetAll() { if (forgetAll(g)) moved(); },
-  heard() { home.told++; }, said(key: number, mark: number) { said(g, key, mark); }, leave() { home.talking = 0; },
+  heard() { home.told++; }, said(key: number, mark: number) { said(g, key, mark); }, leave() { home.talking = 0; Object.assign(home, { reading: false, booking: false, asking: false, coats: false }); },
   respawn() { ps.dead = false; lv.state = 'playing'; }, finishCandle() { lv.state = 'ended'; }, restart() { location.reload(); },
 } satisfies Partial<typeof g.commands>);
 
@@ -228,7 +229,7 @@ let start = -1, last = 0, hits = 0, step = 0, frames = 0, drawn = 0;
 const hit = (e: number, v: number, f = 0) => events.emit(Ev.Hit, e, g.player, f, Transform.x[e], 1.1, Transform.z[e], v);
 /** Set by the picture script: the page is as it will be. */
 const flags = window as unknown as { ready?: boolean; sandbox?: unknown };
-flags.sandbox = { g, shell, ui: uiParts, audio: audioParts };
+flags.sandbox = { g, shell, ui: uiParts, audio: audioParts, walker, nearestOf };
 
 /** The Night of the Notice, as if it had got so far. */
 function night() {

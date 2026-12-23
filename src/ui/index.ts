@@ -172,10 +172,10 @@ class Interface implements Presenter {
   /** What a button of the controller opens, out in the night. On a page there is none of this: there it goes over the page (walk.ts). */
   private opens(what: 'pause' | 'map' | 'keepsakes' | 'trade' | 'register' | 'take' | 'lost'): boolean {
     if (!this.began) return false;
-    if (what === 'take') return this.world.takeDish(this.g);
+    if (what === 'take') { if (this.world.takeDish(this.g)) return true; if (this.panel.open || !this.noticeSign.reach) return false; this.noticePage.show(this.g); return true; }
     if (what === 'lost') { if (this.g.level.state === 'playing' && !this.g.ps.dead) { if (!this.who.open) this.menu.toggle(true, this.g); this.menu.under(PAD_LOST); } return true; }
     if (what === 'pause') this.menu.toggle(true, this.g);
-    else if (what === 'map') { this.map.toggle(); this.hints.done('goal'); }
+    else if (what === 'map') { if (!has(Held.Map)) return false; this.map.toggle(); this.hints.done('goal'); }
     else if (what === 'keepsakes') { this.panel.toggle(this.g); this.hints.done('panel'); }
     else if (what === 'trade') { this.panel.craft(this.g); this.hints.done('trade'); }
     else { this.map.toggle(false); this.hints.done('register'); this.register.show(this.g); }
