@@ -71,9 +71,9 @@ export class CameraRig {
     this.candleX = NaN;
     if (id >= 0) for (let i = 0; i < p.count; i++) if (p.piece[i] === id) { this.candleX = p.x[i]!; this.candleZ = p.z[i]!; }
     if (id >= 0 && this.candleX === this.candleX) return;
-    // At the Weir it is the wheel she stands under that everybody looks at, at the school the windows on the other bank.
-    const bank = pieceNames.indexOf('far_window'), wheel = bank >= 0 ? bank : pieceNames.indexOf('great_wheel'), { boss } = g.dungeon;
-    let near = (bank >= 0 ? 30 : 20) ** 2;
+    // At the Weir it is the wheel she stands under that everybody looks at.
+    const wheel = pieceNames.indexOf('great_wheel'), { boss } = g.dungeon;
+    let near = 20 * 20;
     if (wheel >= 0) for (let i = 0; i < p.count; i++) if (p.piece[i] === wheel) {
       const d = (p.x[i]! - boss.x) ** 2 + (p.z[i]! - boss.z) ** 2;
       if (d < near) { near = d; this.candleX = p.x[i]!; this.candleZ = p.z[i]!; }
