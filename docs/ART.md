@@ -159,6 +159,8 @@ The Weir has four more in files of its own, `weir_albedo.ktx2` and so on, which 
 
 Keep albedo dark and narrow (stone 0.04 to 0.18 linear), roughness varied: wet, polished walking lines on the slabs are what catches torchlight.
 
+`normal` and `orm` are cut in two after encoding (`tools/splitktx.mjs`, which `textures.py` calls): the file of that name holds 256 pixels and below, `normal_fine.ktx2` the 512, which the game fetches once the door is open.
+
 The encoder is `~/tools/basis_universal/bin/basisu` (built from source; `-tex_type 2darray -ktx2 -mipmap`).
 
 ## Size budget
