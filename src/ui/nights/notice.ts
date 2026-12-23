@@ -142,7 +142,7 @@ export class NoticeNight {
 
   // ------------------------------------------------------------------------------------------------ what goes
   private holds(left: number, right: number, seconds: number) {
-    this.left = left; this.right = right; this.lasts = Math.max(1, seconds || 6); this.cards[0]!.says(notice.cls, left); this.cards[1]!.says(notice.cls, right); this.cards[1]!.el.hidden = right < 0; this.offerOn.set(true); this.offer.inert = false; this.wasOn.set(false); this.wasLeft = 0; uiSound(UiSound.Open);
+    this.left = left; this.right = right; this.lasts = Math.max(1, seconds || 6); this.cards[0]!.says(notice.cls, left); if (right >= 0) this.cards[1]!.says(notice.cls, right); this.cards[1]!.el.hidden = right < 0; this.offerOn.set(true); this.offer.inert = false; this.wasOn.set(false); this.wasLeft = 0; uiSound(UiSound.Open);
   }
   private letBe() { this.left = this.right = -1; this.offerOn.set(false); this.offer.inert = true; if (this.over) { this.over = false; pointerOver(PART, false); } }
   private goes(k: number) { this.letBe(); if (k < 0) return; this.wasPic.replaceChildren(heldPicture(notice.cls, k)); this.wasName.set(heldName(notice.cls, k)); this.wasLine.set(heldWas(notice.cls, k)); this.wasOn.set(true); this.wasLeft = WAS_STANDS; } // alloc-ok: every eight seconds or so
