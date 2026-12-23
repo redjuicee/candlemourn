@@ -29,6 +29,14 @@ test('keys: walking with them is one press, and one press back', () => {
   const line = keysLine(); firstKeys(); useKeys(line); assert.ok(walksByKeys()); firstKeys(); assert.equal(actOf('KeyW'), 'w');
 });
 
+test('keys: a line from before the photo key is still read, and nobody loses a key to it', () => {
+  firstKeys(); assert.equal(actOf('KeyP'), 'photo');
+  const old = (change: Record<string, string>) => ACTS.slice(0, -1).map((a) => change[a] ?? codeOf(a)).join(',');
+  useKeys(old({ q: 'KeyX' })); assert.equal(codeOf('q'), 'KeyX'); assert.equal(codeOf('photo'), 'KeyP');
+  firstKeys(); useKeys(old({ map: 'KeyP' })); assert.equal(codeOf('map'), 'KeyP'); assert.equal(codeOf('photo'), 'KeyM'); assert.equal(actOf('KeyM'), 'photo');
+  const line = keysLine(); firstKeys(); useKeys(line); assert.equal(codeOf('photo'), 'KeyM'); firstKeys();
+});
+
 test('the stick: rest, a stroll, and full from 80 of 100', () => {
   assert.equal(paceOfStick(0), 0); assert.equal(paceOfStick(0.19), 0); assert.ok(paceOfStick(0.25) > 0.25 && paceOfStick(0.25) < 0.45); assert.equal(paceOfStick(0.8), 1); assert.equal(paceOfStick(1.2), 1);
   for (let r = 0.2; r < 0.8; r += 0.05) assert.ok(paceOfStick(r + 0.05) >= paceOfStick(r));

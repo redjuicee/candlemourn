@@ -17,6 +17,7 @@ import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
 import { pad, rumble } from './engine/pad.ts';
 import { moments } from './engine/moments.ts';
+import { photo } from './engine/photo.ts';
 import { Mood } from './engine/mood.ts';
 import { asksWho, forgetEverything, Keeper, load, skipsTitle } from './engine/keep.ts';
 import { loadLevel } from './engine/level.ts';
@@ -229,6 +230,7 @@ async function boot() {
   if (benching) clock.every = 1;
   input.blocked = quick;
   input.onWheel = (d) => rig.zoom(d * 1.2);
+  shell.photo = () => { if (!shell.page && !shell.paused && !g.ps.dead) photo.enter(rig); };
   input.onAct = (what) => shell.act?.(what) ?? false;
   input.onKey = (code) => { if (code === 'F3') overlay.toggle(); };
   if (url.has('debug') || settings.frameGraph) overlay.toggle(true);
@@ -337,11 +339,13 @@ async function boot() {
     simulate(ms / 1000);
     if (keeper) { keeper.frame(now); lookAhead(); }
     const simmed = performance.now();
-    present(Math.min(ms / 1000, 0.1));
-    draw();
+    present(photo.on ? 0 : Math.min(ms / 1000, 0.1));
+    if (photo.on) pipeline.setScale(1);
+    draw(); photo.drawn(canvas);
     const s = stats, r = renderer.info;
     s.ms = ms; s.cpu = performance.now() - began; s.sim = simmed - began; s.gpu = clock.supported ? clock.last : -1;
     s.calls = r.render.drawCalls; s.triangles = r.render.triangles; s.memory = r.memory.total; s.characters = crowd.visible; s.pieces = halls.visible; s.lights = lights.visible; s.entities = g.world.live;
+    if (photo.on) return;
     drs.update(ms, s.cpu);
     // Ten seconds of a load the lowest scale can't hold: this tier is too much for this card.
     if (!chosen && !written && tier !== 'low' && drs.drowned > 10) { written = true; tooMuch(info.name, tier); }

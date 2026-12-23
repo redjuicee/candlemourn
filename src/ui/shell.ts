@@ -17,6 +17,8 @@ export const shell = {
   asks: false,
   /** Set by the interface: does what one of its keys does, for the controller. False when there was nothing to do. 'lost': the cable was pulled. */
   act: null as ((what: 'pause' | 'map' | 'keepsakes' | 'trade' | 'register' | 'take' | 'lost') => boolean) | null,
+  /** Set by the main loop: nothing but the picture, and time stands still (engine/photo.ts). */
+  photo: null as (() => void) | null,
   /** Her keepsakes are open in the abbey: the night waits, but goes on for a step whenever something was asked of it. */
   reading: false,
   /** Turns the item index of a Loot entity into the item. Set by whoever wires the game together. */

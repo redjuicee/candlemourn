@@ -32,6 +32,7 @@ import { Menu } from './menu.ts';
 import { Pages } from './pages/index.ts';
 import { Death, Ending, Naming } from './scenes.ts';
 import { actOf, codeOf } from '../engine/keys.ts';
+import { photo } from '../engine/photo.ts';
 import { pad } from '../engine/pad.ts';
 export { openTitle } from './title.ts';
 import { moments } from '../engine/moments.ts';
@@ -164,6 +165,7 @@ class Interface implements Presenter {
     if (act === 'map' && !has(Held.Map)) return;
     if (act === 'map' ? (e.repeat || this.map.toggle(), true) : this.map.key(e)) { this.hints.done('goal'); return; }
     if (act === 'sound' && !e.repeat) { changeSetting('muted', !settings.muted); this.notices.say('', silentPage ? SOUND_NONE : settings.muted ? SOUND_OFF : SOUND_ON, 'aside'); return; }
+    if (act === 'photo' && !e.repeat) { shell.photo?.(); return; }
     if (act === 'names' && !e.repeat) { changeSetting('lootNames', !settings.lootNames); return; }
     if (e.code === 'Tab') { e.preventDefault(); return; }
     this.panel.key(e);
@@ -234,7 +236,7 @@ class Interface implements Presenter {
     shell.blocked = scene || this.death.open || this.menu.open || this.who.open || this.table.open || this.board.open || this.register.open || this.jobs.open || this.noticePage.open || this.wakePick.open || bookOpen();
     // In the abbey the night waits while she looks through her things. At home nothing hurries her.
     shell.reading = this.panel.open && !g.home.inside && !scene && !this.death.open;
-    shell.paused = this.menu.open || bookOpen() || this.who.open || this.table.open || ((this.board.open || this.register.open || this.jobs.open || this.noticePage.open) && !scene) || (shell.reading && !this.panel.stirred);
+    shell.paused = photo.on || this.menu.open || bookOpen() || this.who.open || this.table.open || ((this.board.open || this.register.open || this.jobs.open || this.noticePage.open) && !scene) || (shell.reading && !this.panel.stirred);
 
     shell.asks = this.longRoad.asks && !shell.blocked; shell.page = shell.blocked || this.panel.open || this.map.open;
 

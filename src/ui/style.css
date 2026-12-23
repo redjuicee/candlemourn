@@ -510,3 +510,7 @@ input[type=range]:focus-visible { outline: .15rem solid rgba(255,154,60,.75); ou
 .switch.key { width: 14rem; min-height: 3rem; color: var(--tallow); } .switch.key.asks { color: #1a120b; background: #ffcf8d; border-color: #ffe6bd; }
 .switch.wide { min-width: 26rem; } .keynote { margin: 0 0 1rem; font-size: var(--t-xs); font-style: italic; color: var(--dim); } .keynote.bad { color: #ff9a72; }
 .keys2 .keylist li { min-height: 3.3rem; font-size: 1.75rem; grid-template-columns: 6rem 1fr; }
+
+/* The photo key (engine/photo.ts): nothing but the picture, and a line that goes again by itself. */
+.photo #ui { opacity: 0; } .photo #ui * { pointer-events: none !important; } .photo #view { cursor: grab; }
+#photoline { position: fixed; left: 50%; bottom: 4vh; translate: -50% 0; margin: 0; padding: .5rem 2rem .7rem; font-size: 2rem; color: var(--bone); background: rgba(5,4,3,.72); pointer-events: none; opacity: 0; transition: opacity .6s; } #photoline.on { opacity: 1; }

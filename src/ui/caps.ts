@@ -11,7 +11,7 @@ import { onSetting, settings } from './settings.ts';
 useKeys(settings.keys);
 
 /** By the name a cap was given: whose key it shows. The names are the first keys, so a text can go on saying them. */
-const ACT_OF: Record<string, Act> = { Q: 'q', W: 'w', E: 'e', R: 'r', Space: 'step', 1: 'drink', F: 'stand', take: 'stand', I: 'keepsakes', K: 'trade', tabI: 'keepsakes', tabK: 'trade', B: 'register', M: 'map', G: 'names', N: 'sound' };
+const ACT_OF: Record<string, Act> = { Q: 'q', W: 'w', E: 'e', R: 'r', Space: 'step', 1: 'drink', F: 'stand', take: 'stand', I: 'keepsakes', K: 'trade', tabI: 'keepsakes', tabK: 'trade', B: 'register', M: 'map', G: 'names', N: 'sound', P: 'photo' };
 /** And which button it is on a controller. What is not here has none, and its cap goes away. */
 const PAD_OF: Record<string, string> = { Q: 'Y', W: 'RB', E: 'RT', R: 'LT', Space: 'B', 1: 'LB', F: 'A', take: 'A', I: 'down', K: 'right', tabI: 'RB', tabK: 'RB', B: 'left', M: 'select', Esc: 'B', pause: 'start', Click: 'A', 'Left click': 'A', 'mouse-left': 'A', 'Right click': 'X', 'mouse-right': 'X', X: 'X', arm1: 'cross', arm2: 'cross', arm3: 'cross', '\u2191': 'LB', '\u2193': 'RB', Wheel: 'LB', walk: 'ls', aim: 'rs', LB: 'LB', up: 'up' };
 

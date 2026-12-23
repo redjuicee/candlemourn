@@ -100,6 +100,7 @@ export function keysOf(cls: number, dog = false, two = false): readonly (readonl
     ['G', 'names on the floor, on or off'],
     ['M', 'map'],
     ['N', 'sound, on or off'],
+    ['P', 'nothing but the picture, to keep one'],
     ['Wheel', 'closer, or further off'],
     ['Esc', 'pause'],
   ];
@@ -161,7 +162,7 @@ export const KEYS_UI = {
   title: 'Keys and controller', keys: 'Keys', pad: 'Controller', press: 'Press a key', change: 'Press one, and then the key you would like. If the key had another use, the two change places.',
   walk: 'Walk with the keys', walkNote: 'W A S D walks, and the skills move up beside it.', first: 'Back to the first ones', no: 'That key has to stay what it is.',
   rumble: 'Shaking in the hands', rumbleNote: 'As strong as the shaking of the picture.', none: 'Plug one in and press a button on it.', here: 'It is plugged in.',
-  drink: 'Chrism', stand: 'Stand still and swing, and take what is beside you', keepsakes: 'Keepsakes', trade: 'Years in the trade', register: 'The register', map: 'Map', names: 'Names on the floor', sound: 'Sound',
+  drink: 'Chrism', stand: 'Stand still and swing, and take what is beside you', keepsakes: 'Keepsakes', trade: 'Years in the trade', register: 'The register', map: 'Map', names: 'Names on the floor', sound: 'Sound', photo: 'Take a picture',
   up: 'Walk up', left: 'Walk left', down: 'Walk down', right: 'Walk right',
 } as const;
 /** What the controller does, for the page behind the pause. The caps are names of ui/caps.ts. */
