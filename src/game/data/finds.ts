@@ -52,7 +52,7 @@ export const SET_FOUR = 1.5;
 /** Whose are only to be found once the Ferry School is open. */
 export const FERRYMANS = SET_IDS.indexOf('tallis');
 /** How likely a kept thing is one of the belongings, and one of somebody of whom she has something already. */
-export const BELONGING = { chance: 0.16, same: 0.55 } as const;
+export const BELONGING = { chance: 0.07, same: 0.5 } as const;
 
 /** What Tobit has heard (game/rumours.ts): from which night, after how many things found, how likely each one after that, how much oftener he hears of what turns a skill into another, and how much oftener still of somebody's things for each of them that she has. */
 export const RUMOUR = { from: 5, after: 3, chance: 0.16, oftener: 4, each: 5 } as const;

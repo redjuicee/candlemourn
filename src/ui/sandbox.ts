@@ -16,6 +16,7 @@
  * notice-paper (told=1), notice-porch, notice-hall, notice-asks, notice-gift, notice-offer (offer=2,8 goes=1), notice-beat (beat=3), notice-late, notice-bar, notice-dark, notice-over (kept=143),
  *   notice-back (all of it gone and then that night is over): the Night of the Notice; went=0,8,2 what she has lost, sat=2 how many have forgotten; register&leaf=notice,
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
+ * tied=2,5 has thread round those places of the bag, mark=1 the second mark for what may go at Bess's, sold=1 and it has gone,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
  */
 import { CompanyNews, HEARD_IDS, WITH_IDS } from '../game/data/company.ts';
@@ -48,6 +49,8 @@ import { total } from '../game/systems/deeds.ts';
 import { said } from '../game/remarks.ts';
 import { forgetAll, learn, points } from '../game/trade.ts';
 import { AFFIX_IDS } from '../game/data/items.ts';
+import { goes } from '../game/heap.ts';
+import { loadKeepsakes } from './atlas.ts';
 import { hearSay } from '../game/rumours.ts';
 import { BELONGINGS, buyPrice, canBeLoved, fits, makeHeavy, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
 import type { PotPage } from './pages/pot.ts';
@@ -90,6 +93,7 @@ const inBag = state === 'trade-full' ? 20 : n('bag', 13);
 const steps = (it: Item, k: number) => { for (let i = 0; i < k; i++) strengthenItem(it); return it; };
 const inSlot = (slot: number, rarity: number) => { let it = item(rarity); while (it.slot !== slot || !fits(it, cls)) it = item(rarity); return it; };
 for (let i = 0; i < inBag; i++) ps.bag.push(steps(item(i % 4 === 0 ? 0 : i === 3 || i === 6 ? 2 : 1), i === 2 ? 2 : 0));
+for (const i of (q.get('tied') ?? '').split(',')) if (i && ps.bag[+i]) ps.bag[+i]!.tied = true;
 /** finds=1: somebody's things and a beloved one among the rest. */
 if (q.has('finds')) { const of = BELONGINGS.filter((b) => b.of === (q.get('of') ?? 'voss') && (!b.for || b.for === CLASS_KEYS[cls])); ps.bag.unshift(...of.slice(2).map((b) => rollItem(rng, b, 1, 6))); const dear = CHERISHED.filter((c) => canBeLoved(c)); const it = rollItem(rng, dear[n('dear', 3)]!, Rarity.Beloved, 7); it.count = 1240; ps.bag.unshift(it); }
 for (let s = 0; s < 8; s++) if (s !== n('bare', 5)) ps.equipped[s] = steps(inSlot(s, s === 4 || s === 2 ? 2 : 1), s === 2 ? 3 : s === 0 ? 1 : 0);
@@ -102,7 +106,7 @@ if (state !== 'trade-poor') for (let i = 0; i < 3; i++) { const it = item(i ? 1 
 /** The same rules as game/systems/trade.ts, near enough to press every button. */
 const moved = () => { ps.itemsVersion++; sumUp(); }, at = (w: number, i: number) => (w === 1 ? ps.equipped[i] : w === 2 ? ps.stash[i] : ps.bag[i]) ?? null;
 const put = (it: Item | undefined, to: Item[], max: number) => { if (it && to.length < max) { to.push(it); return true; } return false; };
-const sellOne = (i: number) => { const it = ps.bag[i]; if (!it) return; ps.pennies += sellPrice(it); ps.bag.splice(i, 1); home.soldBack.unshift(it); home.soldFor.unshift(sellPrice(it)); home.soldBack.length = Math.min(6, home.soldBack.length); moved(); };
+const sellOne = (i: number) => { const it = ps.bag[i]; if (!it) return; ps.pennies += sellPrice(it); ps.bag.splice(i, 1); home.soldBack.unshift(it); home.soldFor.unshift(sellPrice(it)); home.soldBack.length = Math.min(12, home.soldBack.length); moved(); };
 function sumUp() { ps.stats.fill(0); for (const it of ps.equipped) for (const a of it?.affixes ?? []) { const k = AFFIX_IDS.indexOf(a.stat as AffixId); ps.stats[k] = ps.stats[k]! + a.value; } }
 sumUp();
 Object.assign(g.commands, {
@@ -111,7 +115,9 @@ Object.assign(g.commands, {
   takeOff(s: number) { if (put(ps.equipped[s] ?? undefined, ps.bag, 20)) { ps.equipped[s] = null; moved(); } },
   buy(who: number, i: number) { const it = home.shelf[who]![i]; if (it && ps.pennies >= buyPrice(it) && put(it, ps.bag, 20)) { ps.pennies -= buyPrice(it); home.shelf[who]!.splice(i, 1); moved(); } },
   buyBack(i: number) { const it = home.soldBack[i]; if (it && ps.pennies >= home.soldFor[i]! && put(it, ps.bag, 20)) { ps.pennies -= home.soldFor[i]!; home.soldBack.splice(i, 1); home.soldFor.splice(i, 1); moved(); } },
-  sell: sellOne, sellPlain() { for (let i = ps.bag.length - 1; i >= 0; i--) if (ps.bag[i]!.rarity === 0) sellOne(i); },
+  sell: sellOne, sellPlain(mark = 0) { for (let i = ps.bag.length - 1; i >= 0; i--) if (goes(ps.bag[i]!, ps.equipped, cls, mark)) sellOne(i); },
+  buyBackAll(k: number) { while (k-- > 0) { const it = home.soldBack.shift(), cost = home.soldFor.shift(); if (it) { ps.bag.push(it); ps.pennies -= cost!; } } moved(); },
+  tie(w: number, i: number) { const it = at(w, i); if (it) { if (it.tied) delete it.tied; else it.tied = true; moved(); } },
   strengthen(w: number, i: number) { const it = at(w, i); if (it && it.steps < 5 && ps.pennies >= strengthenPrice(it)) { ps.pennies -= strengthenPrice(it); strengthenItem(it); moved(); } },
   change(w: number, i: number, line: number) { const it = at(w, i); if (!it || ps.pennies < changePrice(it)) return; ps.pennies -= changePrice(it); changeLine(rng, it, line); moved(); },
   stashPut(i: number) { if (put(ps.bag[i], ps.stash, 32)) { ps.bag.splice(i, 1); moved(); } }, stashTake(i: number) { if (put(ps.stash[i], ps.bag, 20)) { ps.stash.splice(i, 1); moved(); } },
@@ -227,6 +233,7 @@ const title = openTitle();
 let start = -1, last = 0, hits = 0, step = 0, frames = 0, drawn = 0;
 const hit = (e: number, v: number, f = 0) => events.emit(Ev.Hit, e, g.player, f, Transform.x[e], 1.1, Transform.z[e], v);
 /** Set by the picture script: the page is as it will be. */
+void loadKeepsakes();
 const flags = window as unknown as { ready?: boolean; sandbox?: unknown };
 flags.sandbox = { g, shell, ui: uiParts, audio: audioParts };
 
@@ -281,6 +288,7 @@ function act(t: number) {
     if (state === 'remembered') { g.input.hover = g.world.ref(foes[n('over', 0)]!); lv.finished.push(3, Elite.name[foes[0]!]!); }
     if (state === 'dishes') { if (q.has('held')) run.offers[n('near', 1)]!.held = n('held', 0.6); const o = run.offers[n('near', 1)]; if (o && q.has('near')) { g.input.aimX = o.x; g.input.aimZ = o.z; } else g.input.aimX = -99; }
     if (state === 'board-home') { home.inside = true; Object.assign(home, { reading: true }); }
+    if (q.has('mark') || q.has('sold')) setTimeout(() => { document.querySelectorAll<HTMLElement>('.pg-trade .marks .below')[n('mark', 0)]?.click(); if (q.has('sold')) document.querySelector<HTMLElement>('.pg-trade .sellplain')?.click(); }, 300);
     if (state.startsWith('trade-page')) { if (state === 'trade-page-pot') { home.inside = true; home.talking = 4; } setTimeout(() => { uiParts.panel.craft(g); }, 120); }
     if (state === 'written') { uiParts.notices.clear(); for (const d of (q.get('deed') ?? '6').split(',')) events.emit(Ev.Deed, g.player, -1, Number(d)); }
     if (state === 'register') { home.inside = true; Object.assign(home, { booking: true }); }

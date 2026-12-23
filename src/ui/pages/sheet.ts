@@ -37,7 +37,7 @@ export function sheet(it: Item, o: SheetLook): HTMLElement {
   if (list.childElementCount) el.append(list);
   if (it.effectText) el.append(h('p', 'effect', it.effectText));
   // What would go with the thing she wears there now: what it does, and what it did together with the others.
-  const goes = (text: string) => el.append(h('p', 'goes', h('b', '', FINDS_UI.gone), text));
+  const goes = (text: string) => el.append(h('p', 'nolonger', h('b', '', FINDS_UI.gone), text));
   if (o.compare && against?.effectText && against.effect !== it.effect) goes(against.effectText);
   if (o.compare && against?.of && against.of !== it.of && o.on) { const was = setOf(against)!, n = o.on.reduce((k, w) => k + (w?.of === was.id ? 1 : 0), 0), l = was.lines.find((q) => q.n === n); if (l) goes(l.n === 4 ? was.lines[1]!.text : l.text); }
   if (it.heavy) el.append(h('p', 'dense', svg(WEIGHT_MARK), HEAVY_UI.found));

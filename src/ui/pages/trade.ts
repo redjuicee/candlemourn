@@ -40,7 +40,7 @@ export class TradePage extends Page {
       this.rows.push({ el: cell.el, cell, name, kind, cost }); shelf.append(cell.el);
     }
     const marks = h('div', 'marks'); marks.setAttribute('role', 'group'); marks.setAttribute('aria-label', HEAP_UI.what);
-    for (let m = 0; m < MARKS; m++) { const b = button(HEAP_UI.marks[m]!, 'small mark', () => { this.mark = m; this.surePlain = 0; uiSound(UiSound.Click); this.draw(); }); this.marks.push(b); marks.append(b); }
+    for (let m = 0; m < MARKS; m++) { const b = button(HEAP_UI.marks[m]!, 'small below', () => { this.mark = m; this.surePlain = 0; uiSound(UiSound.Click); this.draw(); }); this.marks.push(b); marks.append(b); }
     this.again = button('', 'small again', () => this.haveBack());
     this.plain = button('', 'sellplain', () => this.sellPlain()); this.plain.append(this.plainText, this.plainPrice);
     this.el.append(this.head(this.title, this.said, this.cameo),
@@ -69,7 +69,7 @@ export class TradePage extends Page {
     this.again.hidden = !this.lastIsThere(); if (!this.again.hidden) this.again.textContent = this.last.length === 1 ? HEAP_UI.again : withNumber(HEAP_UI.againMany, this.last.length);
     this.noBack.hidden = home.soldBack.length > 0; this.back.el.hidden = !this.noBack.hidden;
     this.count.textContent = `${ps.bag.length} / ${ps.bagMax}`;
-    let sum = 0, n = 0; this.bag.cells.forEach((c, k) => { const it = ps.bag[k], out = !!it && goes(it, ps.equipped, ps.cls, this.mark); if (out) { sum += sellPrice(it); n++; } c.el.classList.toggle('goes', out && this.mark > 0); });
+    let sum = 0, n = 0; this.bag.cells.forEach((c, k) => { const it = ps.bag[k], out = !!it && goes(it, ps.equipped, ps.cls, this.mark); if (out) { sum += sellPrice(it); n++; } c.el.classList.toggle('maygo', out && this.mark > 0); });
     this.marks.forEach((b, m) => { b.classList.toggle('on', m === this.mark); b.setAttribute('aria-pressed', String(m === this.mark)); });
     this.plain.disabled = !n; this.plainText.textContent = !n ? HEAP_UI.none[this.mark]! : this.surePlain ? withNumber(HOUSE_UI.sellPlainMany, n) : `${HEAP_UI.sell[this.mark]!} (${n})`; this.plain.classList.toggle('sure', !!n && !!this.surePlain); this.plainPrice.replaceChildren(...(n ? [price(sum)] : []));
   }

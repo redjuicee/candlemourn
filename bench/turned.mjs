@@ -6,10 +6,14 @@ fs.mkdirSync(out, { recursive: true });
 /** By class: name, what is worn (numbers of Find), what is pressed (Button) and how long, the seconds until the picture. */
 const SETS = [['lisle', 'ofLisle', 0, 0, 4.6], ['rook', 'ofRook', 'walk', 1.7, 0], ['quay', 'ofQuay', 'main', 1.3, 0]];
 const OF = { bidder: [['staff', 'throwStaff', 'main', 1.42, 0], ['stands', 'standsUp', 'main', 2.5, 0], ...SETS], sexton: [['stone', 'allUp', 'W', 0.05, 1.5, 'W', 0.45], ['graves', 'ownAccord', 'main', 5, 0]], mourner: [['lance', 'comesHome', 'second', 0.05, 0.62], ['pins', 'ownHand', 'W', 0.05, 0.42]], ringer: [['peal', 'holdIt', 'second', 1.2, 0.12], ['peal2', 'holdIt', 'second', 0.8, 0], ['ringout', 'ringOut', 'main', 4, 0]], teller: [['bee', 'oneBee', 'main', 1.1, 0], ['hive', 'oldHive', 'Q', 0.05, 6]], eater: [['bowl', 'heldOut', 'Q', 1.4, 0], ['crust', 'ownCrust', 'second', 0.05, 0.3]] };
-const site = await serve(opt('dist', 'dist')), browser = await launch(false);
-try {
-  const { page, log } = await open(browser, `${site.url}?still&tier=${opt('tier', 'high')}&scene=arena&crowd=${opt('crowd', '14')}&class=${cls}&seed=3`, +opt('w', 1280), +opt('h', 720));
-  const ids = (await import('../src/game/data/finds.ts')).Find;
+const site = await serve(opt('dist', 'dist')), t0 = Date.now(), since = () => `${Math.round((Date.now() - t0) / 1000)} s`;
+/** One page load for each class; the others that have no pictures yet come after it while there is time (--long, in seconds). */
+const long = +opt('long', 215) * 1000, done = (c) => fs.existsSync(`${out}/${c}-${OF[c].at(-1)[0]}.png`), ids = (await import('../src/game/data/finds.ts')).Find;
+async function one(cls) {
+  const browser = await launch(false);
+  try {
+  const { page, log } = await open(browser, `${site.url}?still&tier=${opt('tier', 'medium')}&scene=arena&crowd=${opt('crowd', '10')}&class=${cls}&seed=3`, +opt('w', 960), +opt('h', 540));
+  console.log(cls, 'open', since());
   await page.evaluate(() => { window.BUTTONS = { main: 1 | 256, walk: 1, second: 2, Q: 4, W: 8 }; });
   for (const [name, find, what, hold, wait, again, more] of OF[cls]) {
     await page.evaluate(async ([at, what, hold, wait, again, more]) => {
@@ -21,7 +25,9 @@ try {
       if (what) await press(what, hold); if (wait) await cm.advance(wait); if (again) { await press(again, more); }
       await cm.advance(0);
     }, [ids[find], what, hold, wait, again, more]);
-    await page.screenshot({ path: `${out}/${cls}-${name}.png`, timeout: 120000 }); console.log(name);
+    await page.screenshot({ path: `${out}/${cls}-${name}.png`, timeout: 120000 }); console.log(name, since());
   }
   if (log.length) console.log([...new Set(log)].slice(0, 12).join('\n'));
-} finally { await browser.close(); site.close(); }
+  } finally { await browser.close(); }
+}
+try { let took = 0; for (const c of [cls, ...Object.keys(OF).filter((k) => k !== cls)]) { if (c !== cls && (!long || done(c) || Date.now() - t0 + took > long)) continue; const t = Date.now(); await one(c); took = Math.max(took, Date.now() - t); } } finally { site.close(); }
