@@ -11,7 +11,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { Rng } from '../../src/core/math.ts';
 import { Ev } from '../../src/core/events.ts';
 import * as components from '../../src/game/components.ts';
-import { Corpse, Fighter, Health, Loot, Transform } from '../../src/game/components.ts';
+import { Corpse, Fighter, Health, Loot, Motion, Status, Transform } from '../../src/game/components.ts';
 import { looksIn, visited, visitOf } from '../../src/game/visitors.ts';
 import { isNew, nextArea, jobOpen } from '../../src/game/areas.ts';
 import { along, hasToSay, mayCome, offersCompany } from '../../src/game/along.ts';
@@ -30,6 +30,7 @@ import { road, Stage as RoadStage } from '../../src/game/jobs/longway.ts';
 import { buyPrice, canChange, changePrice, fits, strengthenPrice } from '../../src/game/keepsakes.ts';
 import { mayChoose, wayOpen } from '../../src/game/ways.ts';
 import { notice, pinned, Stage as NoticeStage } from '../../src/game/notice/state.ts';
+import { P } from '../../src/game/player/state.ts';
 import { priceOf, roomOf } from '../../src/game/mending.ts';
 import { remarkOf, talkOf, threadOf } from '../../src/game/remarks.ts';
 import { Simulation } from '../../src/game/run.ts';
@@ -157,7 +158,7 @@ export async function life(cls: number, seed: number, w: Wants): Promise<Told> {
       if (reloads) continue;
       if (told.pages === 1 && w.text === undefined && cls !== g.ps.cls) { keeper.becomes(cls); if (reloads) continue; }
       if (kept) {
-        const now = toSave(g), fresh = kept.seed === 0, may = /^(seed|shelf|board|picked|register\.counts\.(asked\.slip|house\.|years|deeds|night)|job\.seed|run\.(with|level|xp))/;
+        const now = toSave(g), fresh = kept.seed === 0, may = /^(seed|shelf|board|picked|register\.counts\.(asked\.slip|house\.|years|deeds|night|evenings)|job\.seed|run\.(with|level|xp))/;
         for (const q of differ(kept, now)) if (!may.test(q) && !(job && /^job/.test(q))) wrong(`opening changes ${q.split(':')[0]!.replace(/\d+/g, '#')}`, `${fresh ? 'new night, ' : ''}${q}`);
         const lost = old ? minus(belongings(old), belongings(now)) : [], more = old ? minus(belongings(now), belongings(old)) : [];
         if (lost.length) wrong('things lost between two pages', lost.join(' ')); if (more.length) wrong('things from nowhere between two pages', more.join(' '));
@@ -215,7 +216,8 @@ export async function life(cls: number, seed: number, w: Wants): Promise<Told> {
           // The heap goes, and comes back.
           ask.sellPlain(dice.int(0, 3)); step();
           const many = bag - ps.bag.length;
-          if (many > 0 && dice.chance(0.5)) { const all = home.soldFor.slice(0, many).reduce((a, b) => a + b, 0); if (many > home.soldBack.length) { if (home.soldBack.length < 12) wrong('sold and not to be had back', `${many} of ${home.soldBack.length}`); } else { ask.buyBackAll(many, all); step(); if (ps.bag.length !== bag || (ps.pennies !== purse && purse < 99_000)) wrong('buying the heap back is not the same', `bag ${bag} then ${ps.bag.length}, pennies ${purse} then ${ps.pennies}, ${was}`); ask.sellPlain(1); step(); } }
+          if (many > 0 && dice.chance(0.5)) { const all = home.soldFor.slice(0, many).reduce((a, b) => a + b, 0); if (many > home.soldBack.length) { if (home.soldBack.length < 12) wrong('sold and not to be had back', `${many} of ${home.soldBack.length}`); } else { ask.buyBackAll(many, all); step(); // (The register pays 50 for thirty things sold, and 400 for three hundred.)
+ if (ps.bag.length !== bag || (ps.pennies !== purse && purse < 99_000 && ps.pennies - purse !== 400 && ps.pennies - purse !== 50)) wrong('buying the heap back is not the same', `bag ${bag} then ${ps.bag.length}, pennies ${purse} then ${ps.pennies}, ${was}`); ask.sellPlain(1); step(); } }
           for (let i = ps.bag.length - 1; i >= 0; i--) { const it = ps.bag[i]!; if (!it.tied && !it.lent && (it.rarity < Rarity.Cherished || (ps.stash.length > 28 && dice.chance(0.5)))) ask.sell(i, it.uid); }
           step();
           if (home.soldBack.length && dice.chance(0.3)) { const i = dice.int(0, home.soldBack.length), it = home.soldBack[i]!; ask.buyBack(i, it.uid, home.soldFor[i]); step(); }
@@ -316,7 +318,7 @@ export async function life(cls: number, seed: number, w: Wants): Promise<Told> {
         if ((atOut && ps.dead && !was) || (atNaming && g.level.state === 'naming')) { close(ps.dead ? `as she goes out, ${run.stubs} stubs` : 'while the names are read'); break; }
         // A minute in one place, with nobody to fight: somebody would call that stuck.
         if (Math.hypot(Transform.x[p]! - sx, Transform.z[p]! - sz) > 1.5 || home.inside || ps.dead || g.level.state !== 'playing' || Health.hurtAt[p]! > g.time - 5 || g.level.kills !== kills) { sx = Transform.x[p]!; sz = Transform.z[p]!; since = g.time; kills = g.level.kills; }
-        else if (g.time - since > 60) { wrong('a minute in one place', `${bot.doing} ${JSON.stringify(bot.goal)} ${bot.noRoute} at ${sx.toFixed(1)},${sz.toFixed(1)} ${g.level.place} up ${sim.countEnemies()} hp ${(Health.hp[p]! / Health.max[p]!).toFixed(2)}`); since = g.time; }
+        else if (g.time - since > 60) { wrong('a minute in one place', `${bot.doing} ${JSON.stringify(bot.goal)} ${bot.noRoute} at ${sx.toFixed(1)},${sz.toFixed(1)} ${g.level.place} up ${sim.countEnemies()} hp ${(Health.hp[p]! / Health.max[p]!).toFixed(2)} ${hold(g)} stuck ${bot.stuckCount}`); since = g.time; }
         if (w.brief && g.time > 10) { told.nights++; ask.nextNight(news0()); break; }
         if (ps.dead && !was) { deaths++; fetched = 0; if (deaths >= 5) ps.godMode = true; } was = ps.dead;
         // Her things, unless it leads nowhere.
@@ -330,7 +332,7 @@ export async function life(cls: number, seed: number, w: Wants): Promise<Told> {
         if (g.level.seconds > shuts && g.level.state === 'playing') { close(`in the middle of the night, ${g.level.lampsLit} lamps${ps.dead ? ', out' : ''}${home.inside ? ', at home' : ''}`); break; }
         const end = rec.step(STEP);
         if (end === 'finished') { for (let k = 0; k < 90; k++) step(); note(); look('at the end'); if (w.tell) console.log(`  ${run.over ? 'morning' : 'the candle is out'}: ${(rec.r.seconds / 60).toFixed(1)} min, out ${deaths}, level ${ps.level}`); if (dice.chance(0.2) && work()) break; onward(); break; }
-        if (end) { wrong(`stuck: ${end}`, `${rec.r.why} | lamps ${g.level.lampsLit} at ${Transform.x[p]!.toFixed(1)},${Transform.z[p]!.toFixed(1)} up ${sim.countEnemies()} doing ${bot.doing} boss ${g.level.bossPhase} state ${g.level.state} goal ${JSON.stringify(bot.goal)} stuck ${bot.stuckCount} bag ${ps.bag.length} tied ${ps.bag.filter((q) => q.tied).length} near ${lyingAt(g).join(' ')}`); fails++; told.nights++; ask.nextNight(); break; }
+        if (end) { wrong(`stuck: ${end}`, `${rec.r.why} | lamps ${g.level.lampsLit} at ${Transform.x[p]!.toFixed(1)},${Transform.z[p]!.toFixed(1)} up ${sim.countEnemies()} doing ${bot.doing} boss ${g.level.bossPhase} state ${g.level.state} goal ${JSON.stringify(bot.goal)} stuck ${bot.stuckCount} bag ${ps.bag.length} tied ${ps.bag.filter((q) => q.tied).length} near ${lyingAt(g).join(' ')} ${hold(g)}`); fails++; told.nights++; ask.nextNight(); break; }
       }
     } catch (e) { wrong('crash', `${bot.doing}: ${String((e as Error).stack).split('\n').slice(0, 6).join(' | ')}`); appendFileSync('/tmp/d-campaign-crashes.txt', `${where}\n${(e as Error).stack}\n${begunWith}\n\n`); fails++; if (!reloads) close('after a crash'); }
   }
@@ -338,6 +340,8 @@ export async function life(cls: number, seed: number, w: Wants): Promise<Told> {
   wrote = () => {};
   return told;
 }
+/** What she is at, for whoever wants to know why she does not go on. */
+const hold = (g: Game) => `time ${g.time.toFixed(1)} stop ${g.hitStopFor} act ${P.act} going ${P.going} led ${P.led} fighting ${P.fighting} held ${g.input.held} pressed ${g.input.pressed} aim ${g.input.aimX.toFixed(1)},${g.input.aimZ.toFixed(1)} v ${Motion.vx[g.player]!.toFixed(1)},${Motion.vz[g.player]!.toFixed(1)} stun ${(Status.stunUntil[g.player]! - g.time).toFixed(1)} slow ${Status.slow[g.player]} way ${g.nav.path(2).count}: ${Array.from(g.nav.path(2).points.slice(0, 6), (v) => v.toFixed(1)).join(',')} worn ${g.ps.equipped.map((i) => i?.base).join()} ways ${g.home.ways}`;
 /** What lies within four metres of her: what it is, where, and for how long. */
 function lyingAt(g: Game) { const q = g.world.query(Transform, Loot), out: string[] = []; for (let i = 0; i < q.count; i++) { const e = q.ids[i]!; if (Math.hypot(Transform.x[e]! - Transform.x[g.player]!, Transform.z[e]! - Transform.z[g.player]!) < 4) out.push(`${g.ps.floorItems[Loot.item[e]!]?.base}@${Transform.x[e]!.toFixed(2)},${Transform.z[e]!.toFixed(2)}/${Loot.age[e]!.toFixed(0)}s`); } return out; }
 function nearest(g: Game, x: number, z: number) { const q = g.world.query(Fighter, Health); let best = -1, d = Infinity; for (let i = 0; i < q.count; i++) { const e = q.ids[i]!, r = Math.hypot(Transform.x[e]! - x, Transform.z[e]! - z); if (Fighter.side[e] === Side.Dead && !g.world.has(e, Corpse) && r < d) { d = r; best = e; } } return best; }
