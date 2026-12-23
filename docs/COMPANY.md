@@ -13,7 +13,7 @@ From the second different candle on, whoever is not out tonight sits at the long
 | Bidder | a knock with the staff | throws a stone out of a pocket, from 7 m, and somebody is pushed |
 | Sin-Eater | the blackthorn | eats one's hurt: gives the player a little health back |
 
-- **As strong as.** About a quarter of what an average player does. It grows with the player's own power, and 1.5% for each night they have been along together, ten nights at most.
+- **As strong as.** About a quarter of what an average player does. It grows with the player's own power, and a little under 1% for each night they have been along together, ten nights at most.
 - **Where.** 2 to 4 m behind, out of the way, through nobody but the player. Left behind or stuck, they come round another way. They step out of the signs on the floor, mostly.
 - **Whom the dead want.** Her first: company counts as farther away than it stands, and a blow from it is answered only sometimes.
 - **When their light goes out** they sit down where they are and wait. Stand by them for two seconds, or press F, and they get up with half their health. A lamp that is lit gets them up as well.
