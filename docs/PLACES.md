@@ -39,6 +39,22 @@ What the lamps give back: 1. *She told him the weather every morning, and was al
 
 - **Corn** (`game/corn.ts`). One walks through it at full speed and blows go through it, but nobody notices anybody through it. Heavy blows lay it flat, fire burns it, and a big one leaves a lane. `cornAt(g, x, z)` says how high it stands, `fell(g, x, z, r, how)` lays it down. For Harvey: `dungeon.row` is where the last row stands (middle, size), `raiseCorn(g, 0..1)` brings the corn up round the Top Field and out to the horizon in 1.6 s (it hides from 0.6 on), `endRow(g)` lets the last row fall by itself.
 
+## The weather
+
+Each place has three weathers, and its own face is the first of them. Which one it is comes out of the night's seed (`settle` in `src/game/weather.ts`, once, before anything is loaded), so the same night has the same weather, and an almanack's night has it for everybody who has been there before. The first night in each place is as the place is; so are jobs, the Late House, the Night of the Notice, and nights with no moon or with fog. The rules never ask.
+
+| Place | 1 | 2 |
+| --- | --- | --- |
+| The abbey | thunder: rain through the holes in the vault, slanting as the light does, lightning on the floor under them | clear and cold, a hard moon |
+| The Weir | rain: rings on the river, wet boards | a high wind: reeds, water, lantern flames, clouds before the moon |
+| The Long Field | shadows of clouds going over | waves in the corn, more seed in the air |
+| The Ferry School | fog low down, a pale sun over it | rain on the river |
+| The Round | thick snow with the wind behind it | quite still, northern light on the snow |
+
+Three are still switched off: the abbey's two and the low fog at the School.
+
+Rows, words, sound and the switch of each (`on`): `src/game/data/weather.ts`. How each looks (`SKIES`) and what is in the air: `src/engine/weather.ts`. One draw at the most, no pass more, only tonight's is made, and all of it behind the loading screen; the simplest picture has the light and not the drops. With *Fewer flashes* there is thunder and no lightning. `?weather=0`, `1` or `2` asks for one; `node bench/weather.mjs out --area weir` puts them side by side.
+
 ## How they are built
 
 - `AreaId` in ids.ts: Abbey 0, Weir 1, Field 2. `DungeonData.area`. `generate(seed, area)`. The skeleton of the abbey (start, hub, three halls with a lamp each, a last way, a round floor) and all its rules (lamps, packs, waves, gates, chests, seal) hold in all three, so level.ts, the map, the doors to the Late House and the test player need nothing new.

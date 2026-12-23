@@ -9,6 +9,8 @@ import { solid } from './cheap.ts';
 import type { KitPiece } from './kit.ts';
 import type { View } from './view.ts';
 import type { Sky } from './sky.ts';
+import { AreaId } from '../game/ids.ts';
+import { tonight } from '../game/weather.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -86,6 +88,7 @@ export class Crop {
 
   private material(v: View, sky: Sky): MeshStandardNodeMaterial {
     const m = solid(v.quality), t: N = v.time;
+    /** Wind in the corn (game/data/weather.ts). */ const waves = tonight.area === AreaId.Field && tonight.id === 2;
     m.name = 'corn'; m.side = FrontSide; m.shadowSide = DoubleSide;
     // cell: where its corner is, how high it stands, how far it has fallen (more than 1: it burned). look: two numbers of its own, and which of its sides are open: 1 the lower along x (and z), 2 the upper, 3 both.
     const at: N = attribute('position', 'vec3'), root: N = attribute('root', 'vec4'), cell: N = attribute('cell', 'vec4'), look: N = attribute('look', 'vec4');
@@ -99,8 +102,8 @@ export class Crop {
       const b: N = (texture(this.bend, p.div(SHEET * STEP)) as N).level(0).toVar();
       const pushed: N = b.xy.sub(0.502).mul(2).mul(near).toVar(), flat: N = b.z.sub(0.502).mul(2).max(0).mul(near).toVar();
       // The wind comes over the hill in long waves with short ones in them.
-      const along: N = p.x.mul(0.84).add(p.y.mul(0.54)).toVar(), gust: N = sin(along.mul(0.30).sub(t.mul(1.15)).add(sin(p.y.mul(0.17).add(p.x.mul(0.06))).mul(1.8))).mul(0.5).add(0.5).toVar();
-      const sway: N = gust.mul(gust).mul(0.17).add(sin(along.mul(1.7).sub(t.mul(3.1)).add(own.mul(5))).mul(0.028));
+      const along: N = p.x.mul(0.84).add(p.y.mul(0.54)).toVar(), gust: N = sin(along.mul(waves ? 0.36 : 0.30).sub(t.mul(waves ? 2.1 : 1.15)).add(sin(p.y.mul(0.17).add(p.x.mul(0.06))).mul(1.8))).mul(0.5).add(0.5).toVar();
+      const sway: N = gust.mul(gust).mul(waves ? 0.42 : 0.17).add(sin(along.mul(1.7).sub(t.mul(waves ? 5.2 : 3.1)).add(own.mul(5))).mul(waves ? 0.05 : 0.028));
       // Between the camera and her it ducks.
       const to: N = p.sub(this.eye).toVar(), nearer: N = to.x.add(to.y).mul(Math.SQRT1_2), side: N = to.x.sub(to.y).mul(Math.SQRT1_2).abs();
       const ducks: N = smoothstep(-0.3, 0.5, nearer).mul(smoothstep(1.5, 2.6, nearer).oneMinus()).mul(smoothstep(0.55, 1.25, side).oneMinus());

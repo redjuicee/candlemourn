@@ -9,12 +9,14 @@ import type { Game } from '../../game/game.ts';
 import { AskedNews } from '../../game/systems/asked.ts';
 import { Group, soundId as id, type Mixer } from '../mixer.ts';
 import type { SoundName } from '../sounds.ts';
+import { WEATHERS } from '../../game/data/weather.ts';
+import { sky, tonight } from '../../game/weather.ts';
 import { AskedTunes } from './askedtunes.ts';
 
 const set = id('kindSet'), taken = id('kindTaken'), some = id('kindSome'), log = id('kindLog'), come = id('kindDogCome'), bite = id('kindDogBite'), down = id('kindDogDown'), up = id('kindDogUp'), back = id('kindBack');
 const there = id('traitThere'), gone = id('traitGone'), plates = id('traitPlates'), platesUp = id('traitPlatesUp'), twice = id('traitTwice'), stove = id('traitStove'), cold = id('traitCold'), door = id('traitDoor'), through = id('traitThrough'), care = id('traitCare');
 const twins = id('traitTwins'), grown = id('traitGrown'), call = id('traitCall'), draw = id('traitDraw'), fuse = id('traitFuse'), bang = id('traitBang');
-const stubOut = id('stubOut'), stubLit = id('stubLit'), deeper = id('nightDeeper'), noMoon = id('nightNoMoon'), fog = id('nightFog');
+const stubOut = id('stubOut'), stubLit = id('stubLit'), deeper = id('nightDeeper'), noMoon = id('nightNoMoon'), thunder = id('nightThunder'), fog = id('nightFog');
 const bell = id('bell'), board = id('cupboard'), lost = id('gutter'), purse = id('purse'), alight = id('relit'), page = id('uiOpen'), sigh = id('sigh');
 const pluck = id('tuneString'), card = id('cardDown'), drop = id('wellDrop'), pencil = id('pencil'), chair = id('kindChair');
 /** What the fiddler was to have played: a note for every step she gets right, as rates of one string. */
@@ -35,9 +37,12 @@ const before = (now: number, lands: number, lead: number) => now + Math.max(0, l
 export class NightSounds {
   /** Stubs of candle as they were last known, and whether this night still has to be told how it begins. */
   private stubs = 0; private fresh = false; private readonly tunes = new AskedTunes();
-  begin(g: Game) { this.tunes.begin(); this.stubs = g.run.stubs; this.fresh = g.level.seconds < 1; }
+  /** Flashes that have had their thunder. */ private struck = 0;
+  begin(g: Game) { this.struck = sky.strikes; this.tunes.begin(); this.stubs = g.run.stubs; this.fresh = g.level.seconds < 1; }
   frame(m: Mixer, g: Game) {
     this.tunes.frame(m, g);
+    // The nearer, the sooner and the louder. Under everything: it is outside.
+    if (sky.strikes !== this.struck) { this.struck = sky.strikes; if (!g.home.inside) m.play(thunder, 1.15 - 0.17 * sky.far, 1.08 - sky.far * 0.06, sky.strikes % 2 ? -0.35 : 0.35, 2600 - sky.far * 450, m.ctx.currentTime + sky.far, Group.Room); }
     if (!this.fresh) return;
     this.fresh = false;
     if (g.level.seconds > 4) return;
@@ -119,6 +124,8 @@ export class NightSounds {
   }
 }
 /** The air of tonight: wind, how much of it is let through, and the flames, as shares of the usual. */
-export interface Tonight { wind: number; cutoff: number; flame: number }
+export interface Tonight { wind: number; cutoff: number; flame: number; /** Rain on whatever is overhead. */ rain?: number }
 const USUAL: Tonight = { wind: 1, cutoff: 1, flame: 1 }, STILL: Tonight = { wind: 0.5, cutoff: 0.7, flame: 1.9 }, THICK: Tonight = { wind: 1.15, cutoff: 0.5, flame: 0.7 };
-export const tonightsAir = (g: Game): Tonight => { const c = g.home.inside || !g.run.notice ? -1 : g.run.notice.condition; return c === Condition.noMoon ? STILL : c === Condition.fog ? THICK : USUAL; };
+/** By AreaId, for each weather (game/data/weather.ts). */
+const AIRS: readonly (readonly Tonight[])[] = WEATHERS.map((rows) => rows.map((w) => ({ wind: w.wind, cutoff: w.cutoff, flame: 1, rain: w.rain })));
+export const tonightsAir = (g: Game): Tonight => { if (tonight.id > 0 && !g.home.inside) return AIRS[tonight.area]?.[tonight.id - 1] ?? USUAL; const c = g.home.inside || !g.run.notice ? -1 : g.run.notice.condition; return c === Condition.noMoon ? STILL : c === Condition.fog ? THICK : USUAL; };

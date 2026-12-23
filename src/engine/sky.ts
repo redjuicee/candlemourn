@@ -3,6 +3,9 @@ import { Fn, dot, float, length, max, mix, normalWorld, positionWorld, saturate,
 import type { DungeonData, SkyHole } from '../world/types.ts';
 import { smooth } from '../core/math.ts';
 import { SOIL, soil, wax } from './ground.ts';
+import { AreaId } from '../game/ids.ts';
+import { tonight } from '../game/weather.ts';
+import { cloudShadow, northern } from './weather.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -24,6 +27,8 @@ export class Sky {
   readonly night = uniform(1.8) as N;
   /** What colour the night has. White in the abbey; in the Late House the fire has got into every corner. */
   readonly tint = uniform(new Color(1, 1, 1)) as N;
+  /** Seconds of the picture, for what goes over (weather.ts). */
+  readonly clock = uniform(0) as N;
   private readonly size = uniform(new Vector2(1, 1)) as N;
   private readonly tex: DataTexture;
   private readonly side: number;
@@ -120,7 +125,8 @@ export class Sky {
   opening(pos: N): N {
     return Fn(() => {
       const L: N = this.direction, onFloor: N = pos.xz.sub(L.xz.div(max(L.y, 0.1)).mul(pos.y));
-      return (texture(this.tex, onFloor.div(this.size)) as N).level(0).r.mul(1.28);
+      const open: N = (texture(this.tex, onFloor.div(this.size)) as N).level(0).r.mul(1.28);
+      return tonight.area === AreaId.Field && tonight.id === 1 ? open.mul(cloudShadow(onFloor, this.clock)) : open;
     })();
   }
   /**
@@ -133,7 +139,8 @@ export class Sky {
       const up: N = n.y.mul(0.5).add(0.5), side: N = saturate(dot(n, vec3(0.86, 0.36, 0.36)));
       const e: N = mix(vec3(0.07, 0.08, 0.11), vec3(0.15, 0.27, 0.44), up.mul(up)).add(vec3(0.24, 0.40, 0.64).mul(side)).toVar();
       const far: N = smoothstep(5, 19, length(p.xz.sub(this.focus)));
-      return e.mul(mix(float(1), 0.42, far)).mul(this.night).mul(this.tint);
+      const all: N = e.mul(mix(float(1), 0.42, far)).mul(this.night).mul(this.tint);
+      return tonight.area === AreaId.Snow && tonight.id === 2 ? all.add(northern(p.xz, this.clock).mul(up.mul(0.8).add(0.2))) : all;
     })();
   }
   /** What the ground at a point has been through: trodden, green, pale, each 0..1. */

@@ -1,5 +1,5 @@
 import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Mesh, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
+import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionLocal, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Feet } from './feet.ts';
 import { deepMaterial, deeps } from './deeps.ts';
 import type { Game } from '../game/game.ts';
@@ -22,8 +22,11 @@ import type { Sky } from './sky.ts';
 import type { Flames } from './flames.ts';
 import { Crop } from './crop.ts';
 import { LINE } from './ground.ts';
+import { RIVER } from '../world/kit.ts';
 import { Winter, drift, glint, trodden } from './snow.ts';
 import { Water } from './water.ts';
+import { WET, WeatherAir } from './weather.ts';
+import { sky as air, tonight } from '../game/weather.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -58,6 +61,14 @@ const BROAD: Record<string, number> = { great_wheel: 9, far_bank: 16, far_bank_b
 const GATE_WAY: Record<string, number> = { gate: 3.55, sluice_gate: -2.75 };
 /** The gates of the Field, the school and the Round swing on their left post instead: where that is from their middle, and how far they open, away from whoever comes. */
 const SWINGS = /^(field|school|snow)_gate$/, HINGE = [-1.95, -0.2] as const, OPENS = 1.72;
+/** A high wind at the Weir; and how far the wind of a night leans a flame, in shares of its height. */
+const blowing = () => tonight.area === AreaId.Weir && tonight.id === 2, leans = () => (blowing() ? 0.75 : tonight.area === AreaId.Snow && tonight.id === 1 ? 0.6 : 0);
+/** Reeds, bent over from the foot up. `positionLocal` has been put in its place by then. */
+const blownAbout = (t: N): N => Fn(() => {
+  const p: N = positionLocal.toVar(), up: N = saturate(p.y.sub(RIVER).mul(0.62)), gust: N = sin(p.x.mul(0.5).add(p.z.mul(0.32)).sub(t.mul(2.3))).mul(0.5).add(0.5);
+  const over: N = up.mul(up).mul(gust.mul(gust).mul(0.55).add(0.16).add(sin(t.mul(7).add(p.x.mul(3.1)).add(p.z.mul(2.3))).mul(0.05)));
+  return vec3(p.x.add(over.mul(0.84)), p.y.sub(over.mul(over).mul(0.45)), p.z.add(over.mul(0.54)));
+})();
 /** How fast a mill wheel turns by itself, and once she has let it go, in radians a second. */
 const MILL = 0.16, LET_GO = 0.75;
 /** Tobit's clock: what o'clock it is when she goes out, seconds there and back, and how far the pendulum goes. */
@@ -96,7 +107,8 @@ export class Dungeon implements Presenter {
   private readonly homeDoors: { batch: Batch; slot: number; lamp: number; light: number; open: number }[] = [];
   private water: Water | null = null;
   private crop: Crop | null = null;
-  /** The Round: how deep the snow lies, and what is coming down. */ private readonly winter: Winter | null;
+  /** The Round: how deep the snow lies, and what is coming down. */ private readonly winter: Winter | null; /** What tonight's weather has in the air. */ private readonly weather: WeatherAir;
+  /** Reeds in a high wind. */ private readonly reeds: MeshStandardNodeMaterial | null;
   /** The mill wheels: which batch, how far round, and how fast. */
   private wheels: Batch | null = null; private readonly turned = new Float64Array(2);
   /** Tobit's clock at the Late House: its two hands, its pendulum, and how long that has been swinging. */
@@ -133,12 +145,12 @@ export class Dungeon implements Presenter {
   }
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece, area: number) {
     this.area = area; this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit;
-    this.usesStandIns = surfaces.generated; this.winter = area === AreaId.Snow ? new Winter(v) : null;
-    this.material = this.makeMaterial(v.quality, false, v.time); this.feet = area === AreaId.Field ? null : v.crowd.feet; this.ground = this.makeMaterial(v.quality, true, v.time);
+    this.usesStandIns = surfaces.generated; this.winter = area === AreaId.Snow ? new Winter(v) : null; this.weather = new WeatherAir(v, sky);
+    this.material = this.makeMaterial(v.quality, false, v.time); this.feet = area === AreaId.Field ? null : v.crowd.feet; this.ground = this.makeMaterial(v.quality, true, v.time); this.reeds = blowing() ? this.makeMaterial(v.quality, false, v.time) : null; if (this.reeds) this.reeds.positionNode = blownAbout(v.time);
   }
   /** Brings the finest level of the stone, once the door is open. */
   sharpen() { return this.surfaces.sharpen(); }
-  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.winter ? [this.winter.tex] : []), ...(this.feet ? [this.feet.tex] : [])]; }
+  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.winter ? [this.winter.tex] : []), ...(this.weather.wet ? [this.weather.cover] : []), ...(this.feet ? [this.feet.tex] : [])]; }
 
   private makeMaterial(quality: Quality, floor: boolean, time: N): MeshStandardNodeMaterial {
     const m = solid(quality), { detail } = quality;
@@ -171,9 +183,12 @@ export class Dungeon implements Presenter {
     })().toVar();
     // Most of it out of the light that comes from everywhere, a little out of all the rest.
     const stood: N = floor && this.feet ? this.feet.open(p).toVar() : float(1);
+    // Rain on it: darker, and it shines, where the rain gets to.
+    const wet: N = floor && this.weather.wet ? this.weather.reaches(p).toVar() : null;
     const dim: N = gone.mul(0.8).oneMinus(), fire: N = attribute('burn', 'vec2'), burn: N = vec2(max(fire.x, 0), fire.y), iron: N = saturate(extra.x.sub(5).abs().mul(4).oneMinus());
     m.colorNode = base.mul(iron.mul(0.9).add(1)).mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim).mul(stood.mul(0.6).add(0.4));
     m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)).add(soot.mul(0.25)), rough.g.mul(0.5).add(0.16), floor && this.area === AreaId.Abbey ? this.poured(rough, been) : wax).clamp(0.1, 1);
+    if (wet) { m.colorNode = (m.colorNode as N).mul(wet.mul(WET.dark).oneMinus()); m.roughnessNode = (m.roughnessNode as N).mul(wet.mul(smoothstep(0.2, 0.75, stain).mul(0.6).add(0.4)).mul(WET.smooth).oneMinus()).clamp(0.12, 1); }
     m.metalnessNode = rough.b.mul(soot.mul(0.5).oneMinus()).mul(iron.mul(0.55).oneMinus());
     m.aoNode = min(rough.r, paint.r).mul(stood);
     m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(burn.x).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1)
@@ -245,6 +260,7 @@ export class Dungeon implements Presenter {
   init(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
   reset(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
   private flood(v: View, g: Game) {
+    this.weather.lay(g.dungeon);
     this.winter?.lay();
     this.water?.dispose(v); this.water = g.dungeon.water ? new Water(v, g, this.sky, g.dungeon) : null; this.crop?.dispose(v); this.crop = g.dungeon.corn ? new Crop(v, g, this.sky, this.kit, this.ground) : null;
     // The corn hides most of the ground it stands on, so the floor goes to the end again, behind it.
@@ -261,7 +277,7 @@ export class Dungeon implements Presenter {
       // Hot wax and the like glow by themselves; whatever holds a flame glows only while that burns.
       if (!piece.flames.length) for (let k = 0; k < n; k++) burns[k * 2] = name === 'house_wall_window' ? -1 : 1;
       piece.geometry.setAttribute('burn', burn);
-      const mesh = new InstancedMesh(piece.geometry, FLOOR.test(name) ? this.ground : this.material, n);
+      const mesh = new InstancedMesh(piece.geometry, FLOOR.test(name) ? this.ground : this.reeds && name.startsWith('reeds') ? this.reeds : this.material, n);
       mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !STILL.test(name); mesh.count = 0; mesh.visible = false;
       return { name, margin: BROAD[name] ?? 5, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1), casts: new Uint8Array(n), casters: 0, burns, burn };
     });
@@ -436,6 +452,9 @@ export class Dungeon implements Presenter {
     if (this.water) this.water.frame(v, g, dt);
     if (this.crop) this.crop.frame(v, g, dt, this.reach);
     if (this.winter) this.winter.frame(v, g, dt);
+    this.weather.frame(v, g, dt); this.sky.clock.value = v.time.value;
+    // The flames bend with the gusts, all of them the same way.
+    const lean = g.home.inside ? 0 : leans() * (0.35 + 0.65 * air.gust); this.flames.wind[0] = lean * 0.84; this.flames.wind[1] = lean * 0.54;
     const stands = g.dungeon.notice ? evening.now[HallRoom.Keeping]! : this.great;
     this.greatAt.value.z = stands;
     if (this.greatLight >= 0) v.lights.level[this.greatLight] = stands;

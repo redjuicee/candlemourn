@@ -116,6 +116,11 @@ export const NIGHTS_SOUNDS = {
   /** Another stair: four steps down, a door that falls to over her head, and one light that comes up. */
   nightDeeper: { len: 4.8, takes: 1, loud: -17, prio: 9, room: 0.7, make(b) { for (let i = 0; i < 4; i++) { thud(b, 0.05 + i * 0.42, 74 - i * 5, 0.09, 0.45); b.noise({ t: 0.05 + i * 0.42, a: 0.002, d: 0.06, type: 'bp', f0: 1300, f1: 700, q: 0.8, gain: 0.35 }); } b.tone({ t: 1.85, a: 0.003, d: 1.1, f0: 98, f1: 39, glide: 0.3, gain: 1 }).noise({ t: 1.85, a: 0.003, d: 0.3, type: 'lp', f0: 800, f1: 200, gain: 0.8 }); wick(b, 2.45, 0.6); glow(b, 2.4, [38, 45, 50, 57], 0.6, 2, 0.13); } },
   /** The holes in the vault go dark: the wind stops for a breath. */
+  /** Thunder over the roofs, some way off: a tear, and then it rolls down the valley and finds the walls. Made only for a night that has any. */
+  nightThunder: { len: 6.5, takes: 2, loud: -22, prio: 4, room: 0.8, make(b, take) {
+    b.noise({ a: 0.05, d: 0.5, type: 'lp', f0: 900, f1: 260, gain: 0.5, flutter: 0.6, rate: 19 });
+    for (const [t, g] of (take ? [[0.1, 0.8], [1.1, 1], [2.1, 0.5], [3.5, 0.35]] : [[0, 1], [0.8, 0.6], [1.9, 0.75], [3.1, 0.4]]) as [number, number][]) b.noise({ t, a: 0.12, hold: 0.25, d: 1.7, type: 'lp', f0: 210, f1: 120, f2: 70, q: 0.6, gain: g, flutter: 0.75, rate: 7 }).tone({ t, a: 0.1, d: 1.2, f0: b.vary(58), f1: 37, glide: 0.8, gain: g * 0.35 });
+  } },
   nightNoMoon: { len: 3.6, takes: 1, loud: -23, prio: 7, room: 0.7, make(b) { b.noise({ a: 0.5, d: 2.2, type: 'lp', f0: 900, f1: 380, f2: 120, gain: 1 }); glow(b, 0.6, [38, 44], 0.9, 2, 0.16); b.throat({ t: 1.5, a: 0.08, d: 0.5, f0: 370, f1: 345, vowel: OO, buzz: 0.25, air: 0.4, gain: 0.35 }).throat({ t: 2.2, a: 0.1, hold: 0.2, d: 0.7, f0: 350, f1: 330, vowel: OO, buzz: 0.25, air: 0.4, gain: 0.35 }); } },
   /** Fog, and somewhere out in it a bell with a cloth round it. */
   nightFog: { len: 4.4, takes: 1, loud: -23, prio: 7, room: 0.8, make(b) { b.noise({ a: 1.1, hold: 0.4, d: 2, type: 'lp', f0: 260, f1: 480, f2: 220, gain: 1 }); for (const [t, g] of [[0.5, 1], [2.1, 0.6]] as const) b.modes({ t, f: [174, 349, 415, 523], g: [1, 0.5, 0.25, 0.1], d: [2, 1.1, 0.7, 0.4], a: 0.012, gain: 0.5 * g }); } },

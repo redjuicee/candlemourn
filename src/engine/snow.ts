@@ -7,6 +7,7 @@ import { lane } from '../game/lane.ts';
 import { snow, snowDrawn } from '../game/systems/snow.ts';
 import { SNOW_CELL } from '../world/snow.ts';
 import type { View } from './view.ts';
+import { tonight } from '../game/weather.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -14,6 +15,9 @@ type N = any;
 
 /** Cells along one side of the sheet, the largest level there is; seconds between two looks at the map; flakes, and the box they fall in round where one looks. */
 const SIDE = 324, EVERY = 1 / 14, FLAKES = 900, BOX = 34, HIGH = 11;
+/** What a weather makes of it (game/data/weather.ts): more of them, blown along; or none at all. */
+const THICK = { flakes: 2600, fall: 1.7, along: 0.105, down: 0.058 } as const;
+const thick = () => tonight.id === 1, clear = () => tonight.id === 2;
 
 /** What only the Round has in its picture: how deep the snow lies, for the floor to read, and what is still coming down. One small texture, one draw. */
 export class Winter {
@@ -26,11 +30,11 @@ export class Winter {
 
   constructor(v: View) {
     this.tex.minFilter = this.tex.magFilter = LinearFilter; this.tex.needsUpdate = true;
-    const g = new InstancedBufferGeometry(), seed = new Float32Array(FLAKES * 4);
+    const n = v.quality.tier !== 'low' && thick() ? Math.round(THICK.flakes * v.quality.particles) : FLAKES, g = new InstancedBufferGeometry(), seed = new Float32Array(n * 4);
     // Spread by the golden ratio and its relations, so that no two fall together.
-    for (let i = 0; i < FLAKES; i++) { seed[i * 4] = (i * 0.8191725) % 1; seed[i * 4 + 1] = (i * 0.6710436) % 1; seed[i * 4 + 2] = (i * 0.5497005) % 1; seed[i * 4 + 3] = (i * 0.4503) % 1; }
+    for (let i = 0; i < n; i++) { seed[i * 4] = (i * 0.8191725) % 1; seed[i * 4 + 1] = (i * 0.6710436) % 1; seed[i * 4 + 2] = (i * 0.5497005) % 1; seed[i * 4 + 3] = (i * 0.4503) % 1; }
     g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    g.setAttribute('seed', new InstancedBufferAttribute(seed, 4)); g.instanceCount = FLAKES;
+    g.setAttribute('seed', new InstancedBufferAttribute(seed, 4)); g.instanceCount = n;
     this.flakes = new Mesh(g, this.falling(v)); this.flakes.name = 'fx snow'; this.flakes.frustumCulled = false; this.flakes.renderOrder = 13; this.flakes.matrixAutoUpdate = false;
     v.fxScene.add(this.flakes);
   }
@@ -52,9 +56,9 @@ export class Winter {
     m.vertexNode = Fn(() => {
       const s: N = attribute('seed', 'vec4'), c: N = attribute('position', 'vec3'), t: N = at.z;
       // Big and slow. The nearest are the biggest, and each goes its own way about it.
-      const fall: N = s.w.mul(0.55).add(0.55), sway: N = sin(t.mul(s.x.mul(0.6).add(0.5)).add(s.w.mul(60))), turn: N = sin(t.mul(s.z.mul(0.5).add(0.35)).add(s.y.mul(50)));
-      const x: N = fract(s.x.add(t.mul(0.013)).add(sway.mul(0.012)).sub(at.x.div(BOX))).sub(0.5).mul(BOX).add(at.x);
-      const z: N = fract(s.y.add(t.mul(0.006)).add(turn.mul(0.012)).sub(at.y.div(BOX))).sub(0.5).mul(BOX).add(at.y);
+      const by = thick() ? THICK : null, fall: N = s.w.mul(0.55).add(0.55).mul(by ? by.fall : 1), sway: N = sin(t.mul(s.x.mul(0.6).add(0.5)).add(s.w.mul(60))), turn: N = sin(t.mul(s.z.mul(0.5).add(0.35)).add(s.y.mul(50)));
+      const x: N = fract(s.x.add(t.mul(by ? by.along : 0.013).mul(by ? s.w.mul(0.5).add(0.75) : 1)).add(sway.mul(0.012)).sub(at.x.div(BOX))).sub(0.5).mul(BOX).add(at.x);
+      const z: N = fract(s.y.add(t.mul(by ? by.down : 0.006).mul(by ? s.w.mul(0.5).add(0.75) : 1)).add(turn.mul(0.012)).sub(at.y.div(BOX))).sub(0.5).mul(BOX).add(at.y);
       const y: N = fract(s.z.sub(t.mul(fall).div(HIGH))).mul(HIGH).toVar();
       const view: N = cameraViewMatrix.mul(vec4(x, y, z, 1)).toVar(), size: N = fract(s.w.mul(17.3)).mul(0.035).add(0.022).toVar();
       view.assign(vec4(view.x.add(c.x.mul(size)), view.y.add(c.y.mul(size)), view.z, 1));
@@ -75,7 +79,7 @@ export class Winter {
   }
 
   /** On a new level. */
-  lay() { this.version = -1; this.wait = 0; this.at.value.w = 1; }
+  lay() { this.version = -1; this.wait = 0; this.at.value.w = clear() ? 0 : 1; }
   /** Each cell with a little of those round it (1 4 1 both ways), and so one cell further than what has changed: the rules know squares, and nobody is to see them. */
   private copy(from: Uint8Array, w: number, h: number, x0: number, z0: number, x1: number, z1: number) {
     const X = Math.min(x1 + 1, SIDE - 1, w - 1), Z = Math.min(z1 + 1, SIDE - 1, h - 1);
@@ -89,7 +93,7 @@ export class Winter {
     this.tex.needsUpdate = true;
   }
   frame(v: View, g: Game, dt: number) {
-    const at = this.at.value, still = g.level.state === 'ended' ? 0 : lane.snowing;
+    const at = this.at.value, still = g.level.state === 'ended' || clear() ? 0 : lane.snowing;
     at.x = v.focusX; at.y = v.focusZ; at.z += dt; if (at.z > 5000) at.z -= 5000;
     // Drawn all the same at home, with nothing in it: whatever is shown for the first time later would be made later.
     const to = g.home.inside ? 0 : still; at.w = g.home.inside ? 0 : at.w + Math.max(-dt / 5, Math.min(dt, to - at.w));

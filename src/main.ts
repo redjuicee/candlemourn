@@ -45,9 +45,9 @@ import { spawnHester } from './game/enemies/hester.ts';
 import { boss } from './game/enemies/keepers.ts';
 import { STEP } from './game/game.ts';
 import { Simulation } from './game/run.ts';
-import { PLACE_KEYS, AreaId, CLASS_KEYS } from './game/ids.ts';
+import { PLACE_KEYS, AreaId, CLASS_KEYS, SkillId } from './game/ids.ts';
 import { WHO } from './game/text.ts';
-import { newSave, readSave, withClass, type Save } from './game/save.ts';
+import { isDone, newSave, readSave, withClass, type Save } from './game/save.ts';
 import { readyOpening, tellOpening, told } from './ui/story/story.ts';
 import { newGame } from './game/state.ts';
 import { nextArea } from './game/areas.ts';
@@ -79,6 +79,8 @@ import { leftOff } from './ui/left.ts';
 import { walker } from './ui/walk.ts';
 import { askWho, onSetting, openTitle, paintRest, settings, shell, uiPresenter } from './ui/index.ts';
 import { Ev, type EventReader } from './core/events.ts';
+import { settle, sky as overhead } from './game/weather.ts';
+import { Condition } from './game/data/nights.ts';
 
 const { Fighter, Health, Model, Motion, Transform } = components;
 
@@ -121,6 +123,9 @@ async function boot() {
   if (early && asIf?.candles) early.candles = asIf.candles;
   if (early) withDog(early, url.get('dog'));
   const begun = withJob(quick ? early : kept ?? (asClass > 0 || job ? newSave(asClass) : null));
+  // Tonight's weather, before anything asks what to make. A picture or a speed test has the place's own face unless it asks: &weather=1 or 2.
+  const board = begun?.run.notice, changes = (c: number | undefined) => c === Condition.noMoon || c === Condition.fog;
+  settle(seed, area, { candles: begun?.candles ?? [], done: begun !== null && isDone(begun), busy: quick || arena || job !== null || changes(board?.condition) || changes(board?.with) }, /^[012]$/.test(url.get('weather') ?? '') && !job ? Number(url.get('weather')) : -1);
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
   const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), job ? jobSeed : seed, area, job?.id, roomOf(begun ?? newSave(0)));
   laying.catch(() => {});
@@ -290,7 +295,7 @@ async function boot() {
       else if (type === Ev.Death && ev.b[i] === g.player && ev.a[i] !== g.player) rig.nudge(ev.dx[i]!, ev.dz[i]!, NUDGE.last * settings.shake);
     }
     if (!shell.paused) moments.frame(g, dt, settings.reducedFlashes || settings.shake === 0);
-    mood.before(g, rig, dt); mood.lift = moments.lift;
+    mood.before(g, rig, dt, settings.reducedFlashes); mood.lift = moments.lift;
     rig.frame(view, g, alpha, dt, seconds);
     halls.reach = rig.reach * spread;
     flames.begin(); glow.begin(view.focusX, view.focusZ);
@@ -386,7 +391,7 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ place: PLACE_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), more: moreMind, spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, along, damage, candle, chooseAtWake, road, hall: burning, notice, F: components.Fighter, longway: { chooseArm, atBench, buy },
+    ready: !still, weather: overhead, slam: SkillId.TollSlam, inPicture, dead: deadAt(area), keeper: () => boss(g), more: moreMind, spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, along, damage, candle, chooseAtWake, road, hall: burning, notice, F: components.Fighter, longway: { chooseArm, atBench, buy },
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);

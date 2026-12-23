@@ -51,6 +51,8 @@ import { stands } from '../game/mending.ts';
 import { HOUSE_DOOR } from '../game/systems/home.ts';
 import { CLOCK, DRIP, DRIPS, TICKS } from '../world/furnish.ts';
 import { DOOR } from '../world/homespots.ts';
+import { ROOFED } from '../game/data/weather.ts';
+import { weatherNow } from '../game/weather.ts';
 import { ROOMS, SMALL } from './rooms.ts';
 import type { Night, SoundName } from './sounds.ts';
 import { pad } from '../engine/pad.ts';
@@ -81,7 +83,7 @@ const KITS: readonly (KitSounds | null)[] = [mourner, ringer, sexton, teller, bi
 const PLACES: readonly (PlaceSounds | null)[] = [null, weir, field, school, snowKit];
 const SMALL_ID = SMALL.map((n) => id(n));
 /** What a night needs baked. */
-const nightOf = (g: Game): Night => { const who = modelsFor(g.run.area), all = fromAll(g.run.job, g.run.area); return { all, area: g.run.area, abbeys: all || who.includes(ModelId.TallowedA) || who.includes(ModelId.Osmer), cls: g.ps.cls, job: g.run.job, dog: isHers(g.home.candles) }; };
+const nightOf = (g: Game): Night => { const who = modelsFor(g.run.area), all = fromAll(g.run.job, g.run.area); return { all, area: g.run.area, abbeys: all || who.includes(ModelId.TallowedA) || who.includes(ModelId.Osmer), cls: g.ps.cls, job: g.run.job, dog: isHers(g.home.candles), thunder: weatherNow()?.thunder === true }; };
 
 /** The place's own sound for a body, or the usual one. */
 const own = (theirs: Int16Array | undefined, model: number, usual: readonly number[]) => { const k = theirs ? theirs[model] ?? -1 : -1; return k >= 0 ? k : usual[model] ?? usual[0]!; };
@@ -115,7 +117,7 @@ export class SoundStage {
     this.tonight = tonight;
     const a = ROOMS[place], q = tonight, now = this.mixer.ctx.currentTime, first = this.place === ''; this.place = place; this.music.place = place;
     this.mixer.space(a.space, first ? 0.1 : 1.2);
-    this.wind.gain.setTargetAtTime(a.wind * q.wind * 0.8, now, first ? 1 : 0.8); this.windCut.frequency.setTargetAtTime(a.cutoff * q.cutoff, now, 0.8); this.flame.gain.setTargetAtTime(a.flame * q.flame * 0.9, now, 0.8); this.rain.gain.setTargetAtTime(place === 'house' ? 0.42 : 0, now, place === 'house' ? 0.8 : 0.25);
+    this.wind.gain.setTargetAtTime(a.wind * q.wind * 0.8, now, first ? 1 : 0.8); this.windCut.frequency.setTargetAtTime(a.cutoff * q.cutoff, now, 0.8); this.flame.gain.setTargetAtTime(a.flame * q.flame * 0.9, now, 0.8); this.rain.gain.setTargetAtTime(place === 'house' ? 0.42 : (q.rain ?? 0) * (ROOFED.has(place) ? 1.15 : 1), now, place === 'house' ? 0.8 : 0.25);
     for (let i = 0; i < SMALL.length; i++) this.wait[i] = (a[SMALL[i]!] ?? 0) * this.random();
     this.beds(1, first ? 1 : 0.8);
   }

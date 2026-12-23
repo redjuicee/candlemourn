@@ -239,13 +239,13 @@ const BOTH_BANKS: readonly SoundName[] = ['footCobble', 'footWade', 'footWadeSof
 /** And there is a brook across the lane. */
 const BROOK: readonly SoundName[] = ['footWade', 'footWadeSoft'];
 /** Which night this is. abbeys: whether the abbey's dead walk there. cls: who goes in. */
-export interface Night { area: number; abbeys: boolean; cls: number; /** JobId. */ job?: number; /** Everybody comes: the dead of all four places. */ all?: boolean; /** Farthing goes along. */ dog?: boolean }
+export interface Night { area: number; abbeys: boolean; cls: number; /** JobId. */ job?: number; /** Everybody comes: the dead of all four places. */ all?: boolean; /** Farthing goes along. */ dog?: boolean; /** There is thunder tonight. */ thunder?: boolean }
 /** What the Wake has from the other jobs: wax that is got, a ring that is full, and the candle that flares. */
 const BORROWED: readonly SoundName[] = ['appleGot', 'appleTen', 'gateMended'];
 /** Whoever keeps a light stays with it. */
 const BOSSES = /hester|harvey|allbright|osmer/i;
 /** Whether a sound (by its place in SOUND_NAMES) is made for that night. */
-export const needs = (i: number, q: Night) => (NEEDED[i]! < 0 ? q.abbeys || !ABBEYS.includes(SOUND_NAMES[i]!) : NEEDED[i] === HIS ? q.dog === true : NEEDED[i] === ANY_JOB ? (q.job ?? 0) > 0 : NEEDED[i]! >= 10 ? NEEDED[i]! - 10 === q.job || (q.all === true && BORROWED.includes(SOUND_NAMES[i]!)) : (q.all === true && NEEDED[i] !== 4 && !BOSSES.test(SOUND_NAMES[i]!)) || NEEDED[i] === q.area || (q.area === 3 && BOTH_BANKS.includes(SOUND_NAMES[i]!)) || (q.area === 4 && BROOK.includes(SOUND_NAMES[i]!)));
+export const needs = (i: number, q: Night) => (SOUND_NAMES[i] === 'nightThunder' && !q.thunder ? false : NEEDED[i]! < 0 ? q.abbeys || !ABBEYS.includes(SOUND_NAMES[i]!) : NEEDED[i] === HIS ? q.dog === true : NEEDED[i] === ANY_JOB ? (q.job ?? 0) > 0 : NEEDED[i]! >= 10 ? NEEDED[i]! - 10 === q.job || (q.all === true && BORROWED.includes(SOUND_NAMES[i]!)) : (q.all === true && NEEDED[i] !== 4 && !BOSSES.test(SOUND_NAMES[i]!)) || NEEDED[i] === q.area || (q.area === 3 && BOTH_BANKS.includes(SOUND_NAMES[i]!)) || (q.area === 4 && BROOK.includes(SOUND_NAMES[i]!)));
 const KIT = [{}, RINGER_SOUNDS, SEXTON_SOUNDS, TELLER_SOUNDS, BIDDER_SOUNDS, EATER_SOUNDS] as const;
 /** What only somebody who is not going in tonight would make. It is baked last, and nobody waits for it: before the first step they can still change places. */
 export const canWait = (name: string, cls: number) => name in FARTHING_SOUNDS || KIT.some((k, i) => i !== cls && name in k);
