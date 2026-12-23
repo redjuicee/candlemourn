@@ -97,6 +97,7 @@ export const REMARKS: Readonly<Record<RemarkId, Readonly<Partial<Record<NpcKey, 
   'first.sexton': { tobit: ["I've had that spade in twice. It never stops long."], maud: ['I never saw where they went after. You did. Was it dry?'] },
   'first.teller': { ida: ["They've been in the lavender. Tell them they're welcome."], bess: ['There is a bee in my pins. I am working round it.'] },
   'first.bidder': { ida: ['You asked, and they came. Well, they would.'], maud: ['They all came? Every one? And who stood at the back?'] },
+  'first.eater': { ida: ["Sit down, then. No, on a chair. That one's always been yours."], bess: ['You eat over the plate. I have dressed bishops who did not.'] },
   letter: { ida: ["There was a letter in your coat. I've put it in the book.", 'Another letter. I had to iron it. It is in with the rest.', "I read that last one. I'm sorry. No, I'm not."] },
   letters: { ida: ["That's all twelve. The last one went astray. It got there."] },
   thursday: { ida: ['He had his soup standing up. He said he was expected Thursday.'] },
@@ -193,6 +194,12 @@ export const THREADS: readonly { readonly who: NpcKey; readonly lines: readonly 
     "Do my wife's. No, wait. Green hat. I'll get there.",
     "I've got it on a ticket. It's in the case, in with the rings.",
     'Alma. I said it at breakfast. Forty years. She had to sit down.',
+  ] },
+  { who: 'ida', lines: [
+    'There was one used to come to the back door, for the bread.',
+    'They all shut their curtains. I put a chair out, and a cloth.',
+    'Somebody small asked me what that one had done. I said, nothing.',
+    'Then somebody small took their own supper out, and sat there too.',
   ] },
 ];
 

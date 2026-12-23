@@ -8,20 +8,22 @@ export const ModelId = { Mourner: 0, TallowedA: 1, TallowedB: 2, Wickhound: 3, C
   /** The dead of the Long Field, and whose harvest it is. */
   Gleaner: 25, Crowman: 26, Mower: 27, Harvey: 28,
   /** The dead of the Ferry School, and who has not closed the register (docs/PLACES-4.md). */
-  Monitor: 29, Slate: 30, FerryDog: 31, Allbright: 32 } as const;
+  Monitor: 29, Slate: 30, FerryDog: 31, Allbright: 32,
+  /** The Sin-Eater, and the long table with its chairs. */
+  Eater: 33, Table: 34 } as const;
 export type ModelId = (typeof ModelId)[keyof typeof ModelId];
 /** File names under public/assets/char, by ModelId. */
 export const MODEL_FILES = ['mourner', 'tallowed_a', 'tallowed_b', 'wickhound', 'chandler', 'tollman', 'osmer', 'ida', 'bess', 'tobit', 'maud',
   'ringer', 'sexton', 'teller', 'bidder', 'guest', 'horse', 'headstone', 'skep', 'bell_frame', 'grave',
   'drowned', 'eelwife', 'lockman', 'hester', 'gleaner', 'crowman', 'mower', 'harvey',
-  'monitor', 'slate', 'ferry_dog', 'allbright'] as const;
+  'monitor', 'slate', 'ferry_dog', 'allbright', 'eater', 'table'] as const;
 
 /** Who goes in tonight. See docs/CLASSES.md. */
-export const ClassId = { Mourner: 0, Ringer: 1, Sexton: 2, Teller: 3, Bidder: 4 } as const;
+export const ClassId = { Mourner: 0, Ringer: 1, Sexton: 2, Teller: 3, Bidder: 4, Eater: 5 } as const;
 export type ClassId = (typeof ClassId)[keyof typeof ClassId];
-export const CLASS_COUNT = 5;
+export const CLASS_COUNT = 6;
 /** Their keys in words, pictures and files, by ClassId. */
-export const CLASS_KEYS = ['mourner', 'ringer', 'sexton', 'teller', 'bidder'] as const;
+export const CLASS_KEYS = ['mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater'] as const;
 export type ClassKey = (typeof CLASS_KEYS)[number];
 /** The places on the bar, the same for every class: left button, right button, Q, W, E, R, Space, 1. */
 export const Bar = { Main: 0, Second: 1, Q: 2, W: 3, E: 4, R: 5, Step: 6, Drink: 7 } as const;
@@ -68,12 +70,16 @@ export const SkillId = {
   MonitorSwing: 80, MonitorBell: 81, SlateHand: 82,
   // Miss Allbright (enemies/allbright.ts).
   AllbrightLines: 83, AllbrightPoint: 84, AllbrightPage: 85, AllbrightBeam: 86, AllbrightSwing: 87, AllbrightCall: 88, AllbrightAgain: 89,
+  // The Sin-Eater, in the order of the bar like the others: Say Grace, Crust, Second Helping, Let It Lie, On My Head, The Whole Table, Leave the Table, and what a burden does.
+  Commons: 97, Crust: 98, Second: 99, LetLie: 100, OnMyHead: 101, Table: 102, Leave: 103, Burden: 104,
 } as const;
 export type SkillId = (typeof SkillId)[keyof typeof SkillId];
 /** One more than the highest SkillId, for tables. */
-export const SKILL_COUNT = 97;
+export const SKILL_COUNT = 105;
 /** ClassId of a player's skill, or -1. Chrism counts as the Mourner's. */
-export const classOfSkill = (skill: number) => (skill >= 1 && skill <= 8 ? 0 : skill >= 40 && skill < 72 ? 1 + ((skill - 40) >> 3) : -1);
+export const classOfSkill = (skill: number) => (skill >= 1 && skill <= 8 ? 0 : skill >= 40 && skill < 72 ? 1 + ((skill - 40) >> 3) : skill >= SkillId.Commons && skill <= SkillId.Burden ? 5 : -1);
+/** Which of its class's eight a skill is: 0..6 in the order of the bar, 7 for what they leave behind. For the classes from the Ringer on. */
+export const eighthOf = (skill: number) => (skill >= SkillId.Commons ? skill - SkillId.Commons : skill & 7);
 
 export const Side = { Mourner: 0, Dead: 1 } as const;
 export const TelegraphShape = { Circle: 0, Cone: 1, Line: 2, Ring: 3,
