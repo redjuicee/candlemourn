@@ -71,3 +71,7 @@ test('walked by hand while she strikes she stands, and is no faster at it', () =
   const blows = (stick: number) => { const { s, g, p } = arena(); let n = 0, was = 0; const x = Transform.x[p]!; press(g, Button.Move | Button.Stand, x + 4, Transform.z[p]!); g.input.stickX = stick; for (let i = 0; i < 180; i++) { s.step(STEP); if (P.act !== 0 && was === 0) n++; was = P.t < 0.02 ? 0 : P.act; } release(g, Button.Move | Button.Stand); return [n, Transform.x[p]! - x]; };
   const still = blows(0), pushed = blows(1); assert.ok(still[0]! >= 2); assert.equal(pushed[0], still[0]); assert.ok(Math.abs(pushed[1]! - still[1]!) < 0.05); void REAP;
 });
+test('with a controller no hint speaks of clicking, for any of the six', async () => {
+  const { HINT_IDS, hintText, padHint } = await import('../../src/ui/say.ts');
+  for (let c = 0; c < 6; c++) for (const id of HINT_IDS) { const s = padHint(id, c); assert.ok(!/\bclick/i.test(s), `${id}: ${s}`); assert.ok(s === hintText(id, c) || s.length > 10); }
+});

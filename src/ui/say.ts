@@ -151,9 +151,11 @@ export const WHO_WORDS = { does: 'What they do', mouse: ['Left click', 'Right cl
 export const PAD_LOST = 'The controller is gone. The night waits for you.';
 /** What a hint says instead while a controller is held: whole sentences, without a cap in front. The others are the same for everybody. */
 export const PAD_HINTS: Partial<Record<HintId, string>> = {
-  walk: 'The left stick walks you. The right one points.', reap: 'A strikes whoever has the ring under them.', lance: 'X is your other hand. It burns Flame.', stand: 'Hold A, and you stand and swing.',
+  walk: 'The left stick walks you. The right one points.', stand: 'Hold A, and you stand and swing.',
   net: 'Hold A where you stand. Two blows open the net.', doorUse: 'A by the door takes you home. The way back stays open.', house: 'A by one of them, to talk. The door on the mat takes you back.', keepsake: 'A picks it up.',
 };
+/** The hint for whoever holds a controller. What a class says of its two hands stays its own; only the hand is called by its button. */
+export const padHint = (id: HintId, cls: number) => PAD_HINTS[id] ?? hintText(id, cls).replace(/^Click one of them/, 'Press A').replace(/^Right click/, 'Press X'); // alloc-ok: when a hint comes up
 /** The leaf with the keys and the controller. */
 export const KEYS_UI = {
   title: 'Keys and controller', keys: 'Keys', pad: 'Controller', press: 'Press a key', change: 'Press one, and then the key you would like. If the key had another use, the two change places.',

@@ -4,7 +4,7 @@ import { far } from '../core/math.ts';
 import type { Game } from '../game/game.ts';
 import { Elite, Health, Transform } from '../game/components.ts';
 import { Button } from '../game/game.ts';
-import { BREATH, ENOUGH, HINT, HINT_IDS, hintText, nextHint, PAD_HINTS, URGENT, type HintId } from './say.ts';
+import { BREATH, ENOUGH, HINT, HINT_IDS, hintText, nextHint, PAD_HINTS, padHint, URGENT, type HintId } from './say.ts';
 import { placeOnBar } from '../game/data/skills.ts';
 import { SKILL_COUNT, type Place } from '../game/ids.ts';
 import { AGAIN_SAYS } from '../game/words/again.ts';
@@ -256,7 +256,7 @@ export class Hints {
     if (id === '') return;
     this.now = id; this.age = 0; this.quiet = 0; this.times[id]++; this.dirty = true;
     const { key } = HINT[id];
-    this.keyOn.set(key !== '' && !(pad.used && PAD_HINTS[id])); paintCap(this.key, key); this.text.set((pad.used ? PAD_HINTS[id] : undefined) ?? hintText(id, ps.cls)); // alloc-ok: when a hint comes up
+    this.keyOn.set(key !== '' && !(pad.used && PAD_HINTS[id])); paintCap(this.key, key); this.text.set(pad.used ? padHint(id, ps.cls) : hintText(id, ps.cls)); // alloc-ok: when a hint comes up
     this.on.set(true);
   }
 }
