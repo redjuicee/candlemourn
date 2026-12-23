@@ -39,8 +39,9 @@ export class Winter {
     const uv: N = p.xz.div(SIDE * SNOW_CELL), e = 0.55 / (SIDE * SNOW_CELL); // shader-ok: a fixed size
     const read = (a: number, b: number): N => (texture(this.tex, uv.add(vec2(a, b))) as N).level(0).x;
     return Fn(() => {
-      const l: N = read(-e, 0).toVar(), r: N = read(e, 0).toVar(), n: N = read(0, -e).toVar(), s: N = read(0, e).toVar();
-      return vec3(l.add(r).add(n).add(s).mul(0.25), r.sub(l), s.sub(n));
+      // Three readings: what it costs is paid for every point of floor in the picture.
+      const c: N = read(-e * 0.4, -e * 0.4).toVar(), r: N = read(e, 0).toVar(), s: N = read(0, e).toVar();
+      return vec3(c.add(r).add(s).mul(0.3333), r.sub(c).mul(1.4), s.sub(c).mul(1.4));
     })();
   }
 
