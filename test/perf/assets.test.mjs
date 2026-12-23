@@ -30,7 +30,7 @@ const CLIPS = {
   harvey: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'speak', 'circle', 'stuck', 'frenzy', 'rise', 'kneel', 'sit'],
   monitor: ['attack', 'attack2', 'summon', 'stuck', 'sit'], slate: ['attack', 'speak', 'circle', 'snuffout', 'rise', 'sit'], ferry_dog: ['attack', 'stuck', 'sit', 'attack2', 'rise', 'kneel', 'snuffout', 'reach', 'speak', 'frenzy', 'circle', 'summon'],
   allbright: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'speak', 'circle', 'stuck', 'frenzy', 'rise', 'kneel', 'sit'],
-  neighbour: ['attack', 'attack2', 'reach', 'stuck', 'circle', 'rise'], lamplighter: ['attack', 'attack2', 'snuffout'], coalman: ['attack', 'attack2', 'stuck', 'summon'], goose: ['attack', 'circle'],
+  neighbour: ['attack', 'attack2', 'reach', 'stuck', 'circle', 'rise', 'sit'], lamplighter: ['attack', 'attack2', 'snuffout', 'sit'], coalman: ['attack', 'attack2', 'stuck', 'summon'], goose: ['attack', 'circle', 'sit'],
   perrin: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'speak', 'circle', 'rise', 'kneel', 'sit'],
 };
 const BONES = ['root', 'spine', 'chest', 'head', 'flame'];

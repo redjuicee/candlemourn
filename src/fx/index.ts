@@ -161,7 +161,7 @@ export class Fx implements Presenter {
     const everybody = g.run.job === JobId.Wake;
     if (g.run.area === AreaId.Weir || everybody) this.weir = new WeirFx(this, v);
     if (g.run.area === AreaId.Field) { this.field = new FieldFx(this); this.warn = WARN_FIELD; }
-    if (g.run.area === AreaId.Snow) { this.round = new RoundFx(this); this.warn = WARN_FIELD; }
+    if (g.run.area === AreaId.Snow) { this.round = new RoundFx(this, g); this.warn = WARN_FIELD; }
     if (g.run.area === AreaId.School || everybody) { this.school = new SchoolFx(this, v, !everybody); this.warn = WARN_FIELD; }
     this.allbright = forAllbright(this, g.run.area); this.perrin = forPerrin(this, v, g.run.area); this.job = forJob(this, v, g);
     this.attach(g);
@@ -844,7 +844,7 @@ export class Fx implements Presenter {
         }
         if (rnd() < this.dt * len * 5 * p.share) { const s = rnd() * len; if (!this.warned(x + dx * s, z + dz * s)) p.spawn(rnd() < 0.7 ? R.ember : R.smoke, x + dx * s, y + 0.3, z + dz * s, spread(0.2), 0.7, spread(0.2), 0.8); }
         this.lights.hold(e + 3001, x + dx * half, y + 0.6, z + dz * half, FLAME, 1.7 * k, 5.5, LightFlag.Flicker);
-      } else {
+      } else if (this.round === null || !this.round.patch(e)) {
         this.puddle(e, each);
       }
     }
@@ -990,7 +990,7 @@ export class Fx implements Presenter {
     this.house.frame(v, g, this.dt);
     this.nights.frame(g, alpha, warm);
     this.dog.frame(g);
-    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g, warm); this.round?.frame(g); this.job?.frame(v, g, alpha, warm);
+    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g, warm); this.round?.frame(v, g); this.job?.frame(v, g, alpha, warm);
     this.air(v);
     parts.end(warm); decals.end(warm); this.over.end(warm); arcs.end(warm); solids.end(warm); numbers.end(warm);
     lights.sync(v.lights);

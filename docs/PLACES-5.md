@@ -92,7 +92,6 @@ Numbers are in `data/snowdead.ts`, what they do in `enemies/snow.ts`, who stands
 - The three swings of a Coalman's sack are announced 1.1, 0.95 and 0.8 seconds ahead.
 - What a wedge of geese does is on the floor in three pieces, each due as they get there; whoever has been hit by one is not hit by the next.
 - Neighbours, Lamplighters and geese take their hats off, the big one only looks up. Whoever walks into the light later does the same for as long as it falls.
-- Not built: the Lamplighter puts no braziers out, and nobody is quicker in the dark round him.
 
 ## Built: what lies round it
 

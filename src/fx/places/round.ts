@@ -1,35 +1,99 @@
 /**
  * What the dead of the Round leave to be seen (game/enemies/snow.ts), and the light of its doors (game/systems/knock.ts): snow thrown up by a
- * row of three, a small light set down, coals, feathers; and the bar of yellow that falls out of a door over the blue, with the shadow of
+ * row of three, a small light that melts itself a place, coals that hiss, feathers, the breath of whoever stands near; and the bar of yellow that falls out of a door over the blue, with the shadow of
  * somebody's hand in it. What lies on the ground and falls from the sky is not in here.
  */
 import { Ev, HitFlag } from '../../core/events.ts';
-import { saturate } from '../../core/math.ts';
-import { Model } from '../../game/components.ts';
-import { DOOR } from '../../game/data/snowdead.ts';
+import type { Query } from '../../core/ecs.ts';
+import { saturate, smooth } from '../../core/math.ts';
+import { Brain, Corpse, Model, Motion, Transform, Zone } from '../../game/components.ts';
+import { COALMAN, DOOR, LAMPLIGHTER } from '../../game/data/snowdead.ts';
+import type { View } from '../../engine/view.ts';
 import { doors } from '../../game/systems/knock.ts';
 import { wicks } from '../../game/enemies/dark.ts';
 import type { Game } from '../../game/game.ts';
 import { ModelId, SkillId } from '../../game/ids.ts';
 import type { Swing } from '../arcs.ts';
 import { D } from '../decals.ts';
+import { LightFlag } from '../../engine/lights.ts';
 import type { Fx } from '../index.ts';
 import type { Rgb } from '../palette.ts';
 import { P, rnd, spread, type Spec } from '../particles.ts';
+import { S } from '../solids.ts';
 import { dust, ironSpark, tollSweep } from '../recipes.ts';
 
 const SNOW: Rgb = [0.72, 0.86, 1.15], DOORLIGHT: Rgb = [1.55, 0.92, 0.33], LAMP: Rgb = [1.7, 1.05, 0.4], COAL: Rgb = [1.6, 0.5, 0.14];
 /** It is thrown up, hangs a moment, and is on the ground again. */
 const powder: Spec = { ...dust, color: SNOW, life: 1, size: 0.16, end: 0.6, cover: 0.3, drag: 2.6 };
 const flake: Spec = { kind: P.Drop, color: SNOW, life: 0.7, size: 0.026, end: 0.018, gravity: 6, drag: 1.4, vary: 0.5, soft: 0.05 };
-const feather: Spec = { kind: P.Drop, color: [0.95, 0.98, 1.05], life: 2.4, size: 0.05, end: 0.045, gravity: 0.9, drag: 2.6, wobble: 0.5, vary: 0.4, soft: 0.05 };
+const feather: Spec = { kind: P.Straw, color: [1.0, 1.04, 1.12], life: 2.6, size: 0.14, end: 0.13, gravity: 0.9, drag: 2.6, spin: 5, wobble: 0.8, cover: 1, vary: 0.4, soft: 0.05 };
+/** Breath in the cold: out, and up a little, and gone. */
+const breath: Spec = { kind: P.Smoke, color: [0.62, 0.72, 0.9], life: 1.15, size: 0.06, end: 0.27, gravity: -0.22, drag: 2.4, spin: 0.7, cover: 0.3, wobble: 0.12, vary: 0.35, soft: 0.1 };
+/** What a coal says to the snow. */
+const hiss: Spec = { kind: P.Smoke, color: [0.6, 0.68, 0.82], life: 0.95, size: 0.07, end: 0.42, gravity: -1.5, drag: 1.5, spin: 1.1, cover: 0.28, wobble: 0.22, vary: 0.4, soft: 0.2 };
+const cinder: Spec = { kind: P.Glow, color: [2.2, 0.7, 0.16], life: 0.9, size: 0.03, end: 0.01, gravity: -0.7, drag: 1.5, wobble: 0.4, vary: 0.5 };
+/** The small light in the snow: warm inside, and low and blue where it touches the wet. */
+const LIT: Rgb = [1.5, 0.92, 0.4], BLUE: Rgb = [0.32, 0.62, 1.45], LUMP: Rgb = [0.05, 0.045, 0.045];
+/** Of the two that lie down for a while (strikes.ts), by how wide they are. What drops out of an Elite's stove is as wide as a coal, and is one. */
+const LIGHT_R = Math.fround(LAMPLIGHTER.radius), COAL_R = Math.fround(COALMAN.radius);
+/** Where the mouth of each model is, metres up and ahead: she has her own, the dead of the Round each at their own. */
+const MOUTH_UP = new Float32Array(64), MOUTH_ON = new Float32Array(64);
+for (const [m, up, on] of [[ModelId.Neighbour, 1.26, 0.24], [ModelId.Lamplighter, 1.82, 0.26], [ModelId.Coalman, 1.62, 0.4], [ModelId.Goose, 0.86, 0.36], [ModelId.Perrin, 1.68, 0.26]] as const) { MOUTH_UP[m] = up; MOUTH_ON[m] = on; }
+/** Seconds from one breath to the next, standing and running, and how near to her somebody has to be for theirs to be seen. */
+const SLOW = 2.9, FAST = 1.35, CLOSE = 8.5;
 const warmth: Spec = { kind: P.Glow, color: [0.8, 0.5, 0.18], life: 1.1, size: 0.05, end: 0.02, gravity: -0.5, drag: 1.4, wobble: 0.2, vary: 0.4 };
 const snuffed: Spec = { ...dust, color: [0.5, 0.56, 0.7], life: 1.5, size: 0.06, end: 0.3, cover: 0.35, gravity: -0.3 };
 const sleeve: Swing = { ...tollSweep, color: SNOW, gain: 0.7, cover: 0.2 };
 
 export class RoundFx {
   private readonly fx: Fx;
-  constructor(fx: Fx) { this.fx = fx; }
+  private readonly brains: Query;
+  constructor(fx: Fx, g: Game) { this.fx = fx; this.brains = g.world.query(Brain); }
+
+  /** What lies in the snow and burns: a small light, or a coal. False when it is neither. */
+  patch(e: number): boolean {
+    const r = Zone.radius[e]!, coal = r === COAL_R;
+    if (!coal && r !== LIGHT_R) return false;
+    const fx = this.fx, p = fx.parts, x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!, max = Math.max(0.01, Zone.max[e]!), left = Zone.life[e]!, age = max - left, t = saturate(age / max), id = (e * 0.137) % 1;
+    const out = smooth(0, 0.35, age), k = smooth(0, 0.7, left), low = fx.warned(x, z) ? 0.5 : 1;
+    if (coal) {
+      // The snow gives way under it, and it goes from yellow to red to black.
+      const heat = 1 - 0.65 * t;
+      fx.decals.push(D.Puddle, x, y, z, r * (0.5 + 0.5 * out), 0, 1, 0, COAL, 0.9 * k, 0.9 * k, t * 0.6, id, 3);
+      fx.decals.push(D.Glow, x, y, z, r * 1.15, 0, 1, 0, COAL, 0.34 * k * heat, 0, 0, id);
+      for (let s = 0; s < 4; s++) {
+        const a = id * 6.283 + s * 1.9, d = s === 0 ? 0.04 : r * (0.24 + 0.1 * s), w = (s === 0 ? 0.13 : 0.085) * (0.8 + 0.4 * ((s * 0.618 + id) % 1)), cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d, beat = 0.75 + 0.25 * Math.sin(fx.time * (3 + s) + id * 9 + s * 2);
+        fx.solids.show(S.Shard, LUMP, 1, 0, cx, y + w * 0.55, cz, w, w * 0.8, w, 0, 1, 0, a, (id + s * 0.23) % 1);
+        p.show(P.Glow, COAL, 0.95 * k * heat * beat * low, cx, y + w * 0.9, cz, 0, 1, 0, w * 2.3, w * 2.3, id, 0.1);
+      }
+      fx.flame(x, y + 0.1, z, 0.12 * k * heat, 0.3 * k * heat, 0.7 * low, id, 0, 0, COAL);
+      const many = fx.dt * p.share;
+      if (rnd() < many * (age < 0.8 ? 14 : 3.2) * k) p.spawn(hiss, x + spread(r * 0.6), y + 0.06, z + spread(r * 0.6), 0, 0.35, 0);
+      if (rnd() < many * 4 * k * heat) p.spawn(cinder, x + spread(0.2), y + 0.15, z + spread(0.2), 0, 0.5, 0);
+      fx.lights.hold(e + 3001, x, y + 0.4, z, COAL, 0.8 * k * heat, 3.2, LightFlag.NoShadow | LightFlag.Flicker);
+      return true;
+    }
+    fx.decals.push(D.Puddle, x, y, z, r * (0.3 + 0.7 * out), 0, 1, 0, COAL, 0.3 * k, 0.92 * k, t * 0.5, id, 3);
+    fx.decals.push(D.Glow, x, y, z, r * 1.3, 0, 1, 0, LIT, 0.3 * k, 0, 0, id);
+    // Low and blue all round, as far as it hurts.
+    for (let s = 0; s < 9; s++) {
+      const h = (s * 0.618 + id) % 1, a = id * 6.283 + s * 0.698 + 0.12 * Math.sin(fx.time * 1.3 + s), d = r * (0.72 + 0.14 * h) * out;
+      fx.flame(x + Math.cos(a) * d, y, z + Math.sin(a) * d, 0.13 * k, (0.24 + 0.16 * h) * k, 0.85 * low, (h + 0.17 * s) % 1, 0, 0, BLUE);
+    }
+    fx.flame(x, y, z, 0.17 * k, 0.55 * k * out, 1.05 * low, id, 0, 0, LIT);
+    p.show(P.Glow, LIT, 0.3 * k, x, y + 0.3, z, 0, 1, 0, 0.7, 0.7, id, 0.4);
+    if (rnd() < fx.dt * 3 * p.share * k) p.spawn(rnd() < 0.5 ? warmth : hiss, x + spread(r * 0.7), y + 0.1, z + spread(r * 0.7), 0, 0.3, 0);
+    fx.lights.hold(e + 3001, x, y + 0.6, z, LIT, 1.3 * k, 4.6, LightFlag.NoShadow | LightFlag.Flicker);
+    return true;
+  }
+
+  /** One breath of one of them, if this is the frame for it. */
+  private breathe(e: number, up: number, on: number) {
+    const fx = this.fx, p = fx.parts, v = Motion.vx[e]! * Motion.vx[e]! + Motion.vz[e]! * Motion.vz[e]!, every = v > 4 ? FAST : SLOW, at = fx.time / every + Model.seed[e]!, was = (fx.time - fx.dt) / every + Model.seed[e]!;
+    if (Math.floor(at) === Math.floor(was)) return;
+    const s = Math.sin(Transform.rot[e]!), c = Math.cos(Transform.rot[e]!), k = up < 1 ? 0.7 : 1;
+    for (let i = 0; i < 3; i++) p.spawn(breath, Transform.x[e]! + s * on, Transform.y[e]! + up, Transform.z[e]! + c * on, s * 0.75 + Motion.vx[e]! * 0.5, 0.06, c * 0.75 + Motion.vz[e]! * 0.5, k, i * 0.09);
+  }
 
   event(g: Game, i: number): boolean {
     const b = g.events, fx = this.fx, p = fx.parts, e = b.a[i]!, c = b.c[i]!, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!;
@@ -70,8 +134,15 @@ export class RoundFx {
   }
 
   /** The bar of light out of each door that is open: comes in the time it takes to lift a latch, and goes as one shuts it. */
-  frame(g: Game) {
-    const fx = this.fx;
+  frame(v: View, g: Game) {
+    const fx = this.fx, me = g.player;
+    if (me >= 0 && !g.ps.dead && !g.home.inside) this.breathe(me, 1.52, 0.24);
+    const q = this.brains;
+    for (let i = 0; i < q.count; i++) {
+      const e = q.ids[i]!, m = Model.id[e]!;
+      if (MOUTH_UP[m] === 0 || Model.hidden[e] || Math.abs(Transform.x[e]! - v.focusX) > CLOSE || Math.abs(Transform.z[e]! - v.focusZ) > CLOSE || g.world.has(e, Corpse)) continue;
+      this.breathe(e, MOUTH_UP[m]!, MOUTH_ON[m]!);
+    }
     // A small light the Lamplighter has put out goes on smoking for a little.
     if (wicks.dark > 0) for (let k = 0; k < wicks.count; k++) if (wicks.out[k] && g.time - wicks.at[k]! < 1.6 && rnd() < fx.dt * 14 * fx.parts.share) fx.parts.spawn(snuffed, wicks.x[k]! + spread(0.06), 1.75, wicks.z[k]! + spread(0.06), spread(0.1), 0.5, spread(0.1));
     for (let i = 0; i < doors.count; i++) {
