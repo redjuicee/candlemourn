@@ -83,9 +83,8 @@ def lane_b():
     """With some of the stones under it showing."""
     r = rng_of(4013)
     p = ground('lane_b', 4011, 6, (-0.024, 0.002), 'trodden')
-    for _ in range(9):
-        x, z = r.uniform(-0.8, 0.8, 2)
-        p.add(lathe([(0.10, -0.02), (0.085, 0.008), (0.0, 0.016)], 6, 'slab', soot=0.2, angle=60).moved(xf((x, 0, z), ry=r.uniform(0, 90)) @ np.diag([r.uniform(0.7, 1.3), 1, 1, 1.0])))
+    for x, z in ((-0.52, 0.38), (0.30, -0.55), (0.55, 0.40), (-0.30, -0.42), (0.02, 0.10)):
+        p.add(lathe([(0.21, -0.03), (0.185, -0.004), (0.0, 0.004)], 7, 'slab', soot=0.0, tint=1.0, angle=60).moved(xf((x, 0, z), ry=r.uniform(0, 90)) @ np.diag([r.uniform(0.7, 1.3), 1, 1, 1.0])))
     return p
 
 
@@ -261,7 +260,7 @@ def hedge(p, r, w, h, d, leaves, ends):
             v.append(((i / nx - 0.5) * w, y, z - d))
     n = ny + 1
     f = [t for i in range(nx) for j in range(ny) for a in [i * n + j] for t in ((a, a + n, a + n + 1), (a, a + n + 1, a + 1))]
-    p.add(orient(Part(v, f, 'cloth_bone', dye=GREEN, soot=lambda q: np.clip(0.52 - q[:, 1] * 0.12, 0.25, 0.6), tint=0.2, wear=0, angle=60, uvscale=1.6), (0, 0, 1)))
+    p.add(orient(Part(v, f, 'cloth_bone', dye=GREEN, soot=lambda q: np.clip(0.36 - q[:, 1] * 0.12, 0.1, 0.4), tint=0.4, wear=0, angle=60, uvscale=1.6), (0, 0, 1)))
     for _ in range(leaves):
         x, y = r.uniform(-w / 2 + 0.05, w / 2 - 0.05), r.uniform(0.15, h)
         z = d * (1 - 0.35 * (y / h) ** 3) - d
@@ -270,12 +269,12 @@ def hedge(p, r, w, h, d, leaves, ends):
         t /= np.linalg.norm(t)
         s = np.cross(t, A([0, 1, 0.0])) * l * 0.45
         o = A([x, y, z - 0.02])
-        p.add(orient(Part([o - s * 0.3, o + t * l * 0.55 - s, o + t * l, o + t * l * 0.55 + s], [(0, 1, 2), (0, 2, 3)], 'cloth_bone', dye=GREEN, soot=0.1 + 0.3 * r.random(), tint=r.random(), wear=0, angle=20), (0, 0.6, 0.8)))
+        p.add(orient(Part([o - s * 0.3, o + t * l * 0.55 - s, o + t * l, o + t * l * 0.55 + s], [(0, 1, 2), (0, 2, 3)], 'cloth_bone', dye=GREEN, soot=0.0, tint=0.5 + 0.5 * r.random(), wear=0, angle=20, emit=0.012), (0, 0.6, 0.8)))
     for _ in range(leaves // 9):
         x, y = r.uniform(-w / 2 + 0.1, w / 2 - 0.1), r.uniform(0.6, h - 0.1)
         z = d * (1 - 0.35 * (y / h) ** 3) - d + 0.05
         for k in range(2):
-            p.add(lathe([(0.0, -0.028), (0.028, 0.0), (0.0, 0.028)], 5, 'cloth_bone', dye=MADDER, tint=1.0, wear=0, angle=80, emit=0.02).moved(xf((x + r.uniform(-0.04, 0.04), y + r.uniform(-0.04, 0.04), z))))
+            p.add(lathe([(0.0, -0.028), (0.028, 0.0), (0.0, 0.028)], 5, 'cloth_bone', dye=MADDER, tint=1.0, wear=0, angle=80, emit=0.05).moved(xf((x + r.uniform(-0.04, 0.04), y + r.uniform(-0.04, 0.04), z))))
     p.add(cap(r, w, d * 0.9, 0.15, nx, 4, ends=ends, hang=0.10, rough=0.35), m=xf((0, h, -d * 0.55)))
 
 
@@ -933,7 +932,7 @@ def snowfield():
     """Sixteen metres of the fields round the village, its rim level."""
     p = Piece('snowfield', ground=False, tile='floor', ao_reach=0.05, ao_power=0.2)
     r = rng_of(4447)
-    return p.add(field(8.0, 10, (-0.10, 0.02), 'snow', r, tint=0.5))
+    return p.add(field(8.0, 10, (-0.05, 0.03), 'snow', r, tint=0.8))
 
 
 SNOW = [snowbed_a, snowbed_b, lane_a, lane_b, yard_a, yard_b, ice_a, brook_a, brook_step, brook_swept, cot_wall_a, cot_wall_b, cot_wall_c, holly_hedge, snow_wall, snow_corner, snow_stub, lane_arch, snow_gate,
