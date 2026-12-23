@@ -23,10 +23,12 @@ import { CROSS } from '../pages/drawings.ts';
 import { paper } from '../paper.ts';
 import { pointerOver, uiSound } from '../shell.ts';
 import { KINDS, likeness } from './dead.ts';
+import { PARISH } from '../../game/words/parish.ts';
+import { parishMap } from './parish.ts';
 
 const PART = 128;
-type Leaf = 'near' | ChapterId | 'dead' | 'places' | 'letters';
-const LEAVES: readonly Leaf[] = ['near', ...CHAPTER_IDS, 'dead', 'places', 'letters'];
+type Leaf = 'near' | ChapterId | 'dead' | 'places' | 'letters' | 'parish';
+const LEAVES: readonly Leaf[] = ['near', ...CHAPTER_IDS, 'dead', 'places', 'letters', 'parish'];
 /** A blob of red wax with a flame pressed into it. */
 const SEAL = '<svg viewBox="0 0 64 64"><path d="M31 3c7-1 10 4 16 5 7 2 12 6 12 13 0 6 3 9 1 16-1 7-7 9-10 14-5 7-11 10-19 9-7 0-12-2-17-7-5-4-9-8-9-15 0-6-3-9 0-16 2-7 7-8 11-13 4-4 8-6 15-6z" fill="#7d1c10"/><path d="M31 5c6-1 9 4 15 5 6 2 10 5 10 11" fill="none" stroke="#d8644a" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><circle cx="32" cy="32" r="19" fill="#97281a"/><path d="M15 37a18 18 0 0 0 34 1" fill="none" stroke="#c44d36" stroke-width="2" opacity=".7"/><circle cx="32" cy="32" r="19" fill="none" stroke="#5a1009" stroke-width="2.4"/><path d="M32 17c6 8 9 11 9 17a9 9 0 0 1-18 0c0-6 3-9 9-17z" fill="#6d150c"/><path d="M32 27c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z" fill="#c44d36"/></svg>';
 /** A candle burned down to `k` of its length, in ink. */
@@ -69,7 +71,7 @@ export class Register {
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', W.title); this.el.inert = true;
     root.append(this.el); this.on = new Flag(this.el, 'on');
   }
-  private name(l: Leaf) { return l === 'near' ? W.near : l === 'dead' ? W.dead : l === 'places' ? W.places : l === 'letters' ? LETTERS_UI.name : CHAPTERS[l].name; }
+  private name(l: Leaf) { return l === 'near' ? W.near : l === 'dead' ? W.dead : l === 'places' ? W.places : l === 'letters' ? LETTERS_UI.name : l === 'parish' ? PARISH.name : CHAPTERS[l].name; }
 
   show(g: Game, leaf?: Leaf) {
     this.g = g; this.open = true; this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Open);
@@ -83,8 +85,8 @@ export class Register {
   turn(l: Leaf, quiet = false) {
     const g = this.g; if (!g) return; if (l !== this.leaf && !quiet) uiSound(UiSound.Leaf);
     this.leaf = l; this.slip.hide(); for (const [k, b] of this.tabs) { b.classList.toggle('at', k === l); b.setAttribute('aria-current', String(k === l)); }
-    this.head.textContent = this.name(l); this.under.textContent = l === 'near' ? W.nearUnder : l === 'dead' ? W.deadUnder : l === 'places' ? W.placesUnder : l === 'letters' ? LETTERS_UI.under : CHAPTERS[l].under;
-    this.page.className = `leafpage ${l === 'dead' || l === 'places' || l === 'letters' ? l : 'deeds'}`; this.page.replaceChildren(...(l === 'dead' ? this.dead(g) : l === 'places' ? this.places(g) : l === 'letters' ? this.letters(g) : l === 'near' ? this.near(g) : this.chapter(g, l)));
+    this.head.textContent = this.name(l); this.under.textContent = l === 'near' ? W.nearUnder : l === 'dead' ? W.deadUnder : l === 'places' ? W.placesUnder : l === 'letters' ? LETTERS_UI.under : l === 'parish' ? PARISH.under : CHAPTERS[l].under;
+    this.page.className = `leafpage ${l === 'dead' || l === 'places' || l === 'letters' || l === 'parish' ? l : 'deeds'}`; this.page.replaceChildren(...(l === 'dead' ? this.dead(g) : l === 'places' ? this.places(g) : l === 'letters' ? this.letters(g) : l === 'parish' ? [this.parish(g)] : l === 'near' ? this.near(g) : this.chapter(g, l)));
     this.window.scrollTop = 0;
   }
 
@@ -154,6 +156,8 @@ export class Register {
     const rest = LETTERS.slice(n, lettersOf(n)).map(() => h('i', 'torn', svg(TORN)));
     return [...(n ? [pinned(0, Math.min(n, STORY))] : []), ...(n >= STORY ? [h('p', 'blank', LETTERS_UI.second)] : []), ...(n > STORY ? [pinned(STORY, n)] : []), ...(rest.length ? [...(n < STORY ? [h('p', 'blank', LETTERS_UI.none)] : []), h('div', 'missing', ...rest)] : [])];
   }
+
+  private parish(g: Game) { const map = svg(parishMap(g.home.candles)); map.removeAttribute('aria-hidden'); return map; }
 
   // --------------------------------------------------------------------------------------- the keys
   leave() { if (!this.open) return; uiSound(UiSound.Close); this.close(); }

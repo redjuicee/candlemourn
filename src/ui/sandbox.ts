@@ -244,6 +244,7 @@ function act(t: number) {
   }
   if (step === 1 && t > 0.6 && ++frames > 7) {
     step = 2;
+    if (q.has('candles')) home.candles = q.get('candles')!.split(',').map(Number); // leaf=parish&candles=7,3,1: how often each has been put out
     if (state === 'register' && q.has('leaf')) uiParts.register.turn(q.get('leaf') as never);
     if (state === 'naming') uiParts.naming.skip(1.2, false);
     if (state === 'naming-said') uiParts.naming.skip(0, true);

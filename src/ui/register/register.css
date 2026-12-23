@@ -88,3 +88,11 @@
 
 /* ------------------------------------------------------------------ said in the middle of a night */
 .notice.inbook { top: 19%; padding: 1.6rem 2rem 2rem; } .notice.inbook h2 { font-size: 2.9rem; letter-spacing: .04em; color: #f0d6a4; } .notice.inbook i { width: 26rem; margin: .4rem auto .3rem; } .notice.inbook p { font-size: 1.95rem; }
+
+/* ---- the parish: one drawing, always the whole of it (register/parish.ts) */
+.leafpage.parish { height: 100%; min-height: 0; } .leafpage.parish > svg { display: block; width: 100%; height: 100%; }
+.register .window:has(.leafpage.parish) { mask: none; overflow: hidden; padding: min(.8rem, .8vh) 0 0; }
+.parish text { font-size: 21px; font-style: italic; text-anchor: middle; fill: #2f2115; paint-order: stroke; stroke: rgba(204,187,146,.8); stroke-width: 4px; stroke-linejoin: round; } .parish .name { font-size: 28px; font-weight: 700; fill: var(--ink); } .parish .ink .name { font-size: 26px; font-weight: 400; }
+.parish .shut { opacity: .7; } .parish .spot.shut path { fill: none; stroke-dasharray: 5 5; stroke-width: 1.7; }
+.parish .count { font-size: 20px; font-weight: 700; fill: #7c2309; }
+.parish .title { font-size: 46px; font-variant-caps: small-caps; letter-spacing: .08em; fill: #5e1d08; } .parish .north { font-size: 20px; font-weight: 700; font-style: normal; } .parish .water { font-size: 21px; letter-spacing: .12em; fill: #22352f; stroke: none; }
