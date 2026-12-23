@@ -291,7 +291,11 @@ async function boot() {
   const showAll = () => { halls.showAll(); crowd.showAll(); for (const o of scene.children) o.visible = true; for (const o of fxScene.children) o.visible = true; };
   showAll();
   // A pipeline belongs to the format it draws into, so compile for the targets the frame really uses.
+  // What `compileAsync` makes has a depth buffer or none as the window has (three 0.188), not as the target has: without this the largest
+  // pipelines came out wrong, were never used, and were all made a second time by the first picture, where nothing else can go on meanwhile.
+  renderer.depth = true;
   renderer.setRenderTarget(pipeline.sceneBuf.rt); await renderer.compileAsync(scene, camera);
+  renderer.depth = false;
   renderer.setRenderTarget(pipeline.fxBuf.rt); await renderer.compileAsync(fxScene, camera);
   renderer.setRenderTarget(null);
   await progress(0.85, 'Trimming the wicks');
@@ -300,7 +304,8 @@ async function boot() {
   await progress(0.95, 'Tuning the bells');
   // The mix itself has to stand first: building it costs too much for the middle of a night.
   if (!bare) await Promise.race([audioParts.built, new Promise<void>((r) => setTimeout(r, 15000))]);
-  await Promise.race([sound, new Promise<void>((r) => setTimeout(r, 4000))]);
+  // Somebody still has to press the button, and that takes about as long as the last sounds do.
+  await Promise.race([sound, new Promise<void>((r) => setTimeout(r, quick ? 4000 : 800))]);
   await progress(1, 'Opening the door');
 
   let answers = 0, written = false;
