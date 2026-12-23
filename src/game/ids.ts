@@ -113,7 +113,9 @@ export const UiSound = { Hover: 0, Click: 1, Open: 2, Close: 3, Equip: 4, Error:
 export const AreaId = { Abbey: 0, Weir: 1, Field: 2, School: 3, Snow: 4 } as const;
 export type AreaId = (typeof AreaId)[keyof typeof AreaId];
 export const AREA_COUNT = 4;
-export const AREA_KEYS = ['abbey', 'weir', 'field', 'school', 'snow'] as const;
+export const AREA_KEYS = ['abbey', 'weir', 'field', 'school'] as const;
+/** All of them that there are ids for, also one that is still being built: for ?area=, the bots and its files. */
+export const PLACE_KEYS = [...AREA_KEYS, 'snow'] as const;
 /** Who is met in one place only, by AreaId. Whoever is on none of these lists (heroes, company, the Late House, the dogs) may turn up anywhere. */
 const ONLY_IN: readonly (readonly ModelId[])[] = [
   [ModelId.TallowedA, ModelId.TallowedB, ModelId.Chandler, ModelId.Tollman, ModelId.Osmer],
