@@ -125,7 +125,9 @@ export const ringer: Kit = {
       case SkillId.Toll: P.twice = lateGuest(g); playFor(e, ModelId.Ringer, TOLLS[P.swing]!, TOLL.total[P.swing]!, 0.06); return P.swing === 2 ? TOLL.ahead + TOLL.range[2]! : TOLL.range[P.swing]!;
       case SkillId.Peal: {
         const k = worth(g.ps, Find.holdIt), H = FIND.holdIt;
-        M.far = 1; M.hard = 1; M.holding = k > 0;
+        // The ring that is still out keeps what it had.
+        if (k <= 0) { M.far = 1; M.hard = 1; }
+        M.holding = k > 0;
         playFor(e, ModelId.Ringer, Clip.lance, k > 0 ? PEAL.total + H.full : PEAL.total, 0.06);
         return PEAL.radius * (k > 0 ? H.far[1]! : 1);
       }
@@ -204,6 +206,7 @@ function holdPeal(g: Game, held: boolean, dt: number): boolean {
   const all = clamp((P.t - PEAL.contact) / H.full, 0, 1);
   if (P.t < PEAL.contact || (held && P.t < PEAL.contact + H.full)) return true;
   M.holding = false; M.far = H.far[0]! + (H.far[1]! - H.far[0]!) * all; M.hard = (H.hard[0]! + (H.hard[1]! - H.hard[0]!) * all) * (0.5 + 0.5 * k);
+  if (!held && P.buf === SkillId.Peal) P.buf = 0;
   P.t = PEAL.contact; P.fired = true; Motion.vx[g.player] = 0; Motion.vz[g.player] = 0;
   g.events.emit(Ev.Find, g.player, -1, Find.holdIt, Transform.x[g.player], 0, Transform.z[g.player], all);
   land(g, SkillId.Peal);

@@ -82,12 +82,12 @@ export function choose(g: Game, x: number, z: number, r: number, not: number): n
 }
 
 /** Lets one bee go. `worth`: damage at power 1. */
-export function send(g: Game, skill: number, x: number, z: number, angle: number, speed: number, reach: number, target: number, worth: number, flags: number) {
+export function send(g: Game, skill: number, x: number, z: number, angle: number, speed: number, reach: number, target: number, worth: number, flags: number, no = 0) {
   const shot = fireProjectile(g, skill, Side.Mourner, g.player, x, BEE.height, z, Math.sin(angle) * speed, 0, Math.cos(angle) * speed, BEE.touch, reach / speed, 0, 0);
   if (shot < 0) return;
   // One that comes out of nowhere hits harder, but the hive's own do not count as hers.
   if (skill === SkillId.Tell && hidden(g)) { flags |= Bee.Unseen; worth *= SHROUD.first; }
-  Projectile.data[shot] = worth * Fighter.power[g.player]!; Projectile.flags[shot] = flags;
+  Projectile.data[shot] = worth * Fighter.power[g.player]!; Projectile.flags[shot] = flags; Projectile.lastHit[shot] = no;
   after[shot] = g.world.ref(target); bornAt[shot] = g.time;
 }
 
@@ -318,13 +318,25 @@ function arrive(g: Game, e: number, t: number, ux: number, uz: number) {
   g.world.kill(e);
 }
 
+/** Which bee has been to whom last, so that it goes round instead of back and forth. The number of a bee is in Projectile.lastHit. */
+const beenBy = new Int32Array(MAX_ENTITIES);
+let beeNo = 0;
 /** It knows everybody: on to the next near by, or once more to the same when there is nobody else. */
 function goesOn(g: Game, e: number, t: number, flags: number) {
-  const O = FIND.oneBee, x = Transform.x[t]!, z = Transform.z[t]!, next = choose(g, x, z, O.reach, t), to = next >= 0 ? next : foe(g, t) ? t : -1;
+  const O = FIND.oneBee, x = Transform.x[t]!, z = Transform.z[t]!, no = Projectile.lastHit[e]! || (++beeNo & 0x7fffffff), n = fighters.near(x, z, O.reach + 1.6);
+  beenBy[t] = no;
+  let next = -1, least: number = O.reach;
+  for (let i = 0; i < n; i++) {
+    const o = fighters.found[i]!;
+    if (o === t || beenBy[o] === no || !foe(g, o)) continue;
+    const d = Math.sqrt((Transform.x[o]! - x) ** 2 + (Transform.z[o]! - z) ** 2) - Motion.radius[o]!;
+    if (d < least && sees(g, x, z, o)) { least = d; next = o; }
+  }
+  const to = next >= 0 ? next : foe(g, t) ? t : -1;
   if (to < 0) return;
   // Round the same one it goes only once.
   const left = to === t ? (flags & 7) : flags - Bee.On, a = to === t ? g.time * 5 : Math.atan2(Transform.x[to]! - x, Transform.z[to]! - z) + (g.tick & 1 ? 0.5 : -0.5);
-  send(g, SkillId.Tell, x + Math.sin(a) * 0.6, z + Math.cos(a) * 0.6, a, BEE.speed, O.reach + 4, to, Projectile.data[e]! / Fighter.power[g.player]! * O.keeps, left & ~Bee.Unseen);
+  send(g, SkillId.Tell, x + Math.sin(a) * 0.6, z + Math.cos(a) * 0.6, a, BEE.speed, O.reach + 4, to, Projectile.data[e]! / Fighter.power[g.player]! * O.keeps, left & ~Bee.Unseen, no);
   const i = g.events.emit(Ev.Find, to, -1, Find.oneBee, x, 0, z, 0); g.events.dx[i] = Transform.x[to]! - x; g.events.dz[i] = Transform.z[to]! - z;
 }
 
