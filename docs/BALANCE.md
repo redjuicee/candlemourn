@@ -280,5 +280,7 @@ The five who keep a light have two more each (`data/more.ts`). `node test/bot/ke
 | good, 3, nothing on the scale | 0% -> 3% | 257 -> 260 |
 | good, 3, three on the scale | 10% -> 13% | 357 -> 366 |
 | careless, 3, both | 95% -> 95% | the same |
+| average, 15, both (Mourner and Ringer) | 55% -> 55% | 162 -> 168 |
+| good, 15, both (Mourner and Ringer) | 5% -> 15% | 215 -> 217 |
 
-Thirty to sixty fights a line, so a difference of six points is chance. None got stuck. They take the place of blows and stand open afterwards, so no fight gets longer. Osmer's were softened after the first round (his drops 25 to 22, the hall 30 to 26 with longer to walk), and the boat a little (24 to 21).
+Twenty to sixty fights a line, so a difference of six points is chance. None got stuck. They take the place of blows and stand open afterwards, so no fight gets longer. Osmer's were softened after the first round (his drops 25 to 22, the hall 30 to 26 with longer to walk), and the boat a little (24 to 21). After night 15 the blows of the heavy nights went down by a tenth as well; that has not been played again.
