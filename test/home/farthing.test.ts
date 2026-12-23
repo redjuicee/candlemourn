@@ -1,0 +1,125 @@
+/** Farthing comes home (systems/farthing.ts): when he is there, what he does, and what he never does. */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Ev } from '../../src/core/events.ts';
+import { Fighter, Health, Loot, Model, Transform } from '../../src/game/components.ts';
+import { BOWL, DOG, DogAsk, DogNews, FARTHING, LEARNS } from '../../src/game/data/farthing.ts';
+import { spawnEnemy, wake } from '../../src/game/enemies/index.ts';
+import { Mind } from '../../src/game/enemies/mind.ts';
+import { Button } from '../../src/game/game.ts';
+import { ModelId, Rarity, Side } from '../../src/game/ids.ts';
+import { Simulation } from '../../src/game/run.ts';
+import { newSave, readSave, toSave, type Save } from '../../src/game/save.ts';
+import { newGame } from '../../src/game/state.ts';
+import { systems, jobSystems } from '../../src/game/systems.ts';
+import { bodyOf, Do, farthing, isHers, mayPet, rolled } from '../../src/game/systems/farthing.ts';
+import { dropLoot } from '../../src/game/systems/loot.ts';
+import { generate } from '../../src/world/gen.ts';
+import { createLocalNav } from '../../src/world/localnav.ts';
+
+let last: Simulation | null = null;
+const kept = (counts: Record<string, number> = {}, night = 1): Save => { const s = newSave(0); s.candles = [1, 1, 1, 1]; s.night = night; s.nightsDone = night - 1; s.register.counts = { ...s.register.counts, ...counts }; s.pennies = 500; return s; };
+function night(save: Save, area = 0, seed = 3): Simulation {
+  last?.g.world.reset();
+  const d = generate(seed, area), s = readSave(JSON.stringify(save))!, g = newGame(d, createLocalNav(d), seed, s); g.run.area = area;
+  const sim = new Simulation(g, systems); sim.init(); last = sim; return sim;
+}
+const run = (sim: Simulation, seconds: number, each?: () => boolean | void) => { for (let i = 0; i < seconds * 60; i++) { sim.step(1 / 60); if (each?.()) return true; } return false; };
+const far = (sim: Simulation) => { const e = bodyOf(sim.g), p = sim.g.player; return Math.hypot(Transform.x[e]! - Transform.x[p]!, Transform.z[e]! - Transform.z[p]!); };
+/** Nobody but the two of them. */
+const alone = (sim: Simulation) => { const { g } = sim, q = g.world.query(Fighter, Health); for (let i = q.count - 1; i >= 0; i--) if (q.ids[i] !== g.player) g.world.kill(q.ids[i]!); g.world.flush(); g.dungeon.packs.length = 0; };
+const put = (sim: Simulation, x: number, z: number) => { const p = sim.g.player; Transform.x[p] = Transform.px[p] = x; Transform.z[p] = Transform.pz[p] = z; };
+function heard(sim: Simulation) { const r = sim.g.events.reader(); return (what: number) => { let n = 0; while (r.next()) if (sim.g.events.type[r.i] === Ev.Farthing && sim.g.events.c[r.i] === what) n++; return n; }; }
+
+test('he is hers once the lamp of the School has been turned down, and not before', () => {
+  assert.ok(!isHers([1, 1, 1, 0]) && !isHers([1, 1, 1]) && isHers([0, 0, 0, 1]));
+  const s = kept(); s.candles = [1, 1, 1, 0];
+  const none = night(s); run(none, 1); assert.equal(bodyOf(none.g), -1);
+  const sim = night(kept()); run(sim, 1); const e = bodyOf(sim.g);
+  assert.ok(e >= 0); assert.equal(Model.id[e], ModelId.FerryDog); assert.ok(!sim.g.world.has(e, Fighter), 'nobody can be after him, and nothing counts him');
+});
+test('on every later night he is asleep by the hearth, and his bowl stands there', () => {
+  const sim = night(kept({}, 4)), h = sim.g.dungeon.home!; run(sim, 0.5); const e = bodyOf(sim.g), b = sim.g.world.deref(farthing.bowl);
+  assert.ok(sim.g.home.inside && farthing.doing === Do.Sleep && b >= 0);
+  assert.ok(Math.hypot(Transform.x[e]! - h.hearth.x, Transform.z[e]! - h.hearth.z) < 3.2);
+  for (const [x, z] of [[Transform.x[e]!, Transform.z[e]!], [Transform.x[b]!, Transform.z[b]!]] as const) assert.ok(sim.g.nav.free(x, z, 0.12), 'nothing stands where he lies, nor where his bowl does');
+  // In nobody's way: not the door, the people, the coats, the board or the book.
+  for (const p of [h.door, h.mat, h.coats, ...h.stand.slice(1)]) assert.ok(Math.hypot(Transform.x[b]! - p.x, Transform.z[b]! - p.z) > 1.4 && Math.hypot(Transform.x[e]! - p.x, Transform.z[e]! - p.z) > 1);
+  assert.equal(sim.g.home.register.counts[DOG.met], 1);
+});
+test('he keeps up with her, sits when she stands, and is never in her way', () => {
+  const sim = night(kept()), { g } = sim, p = g.player; alone(sim); run(sim, 1);
+  const s = g.dungeon.start, lamp = g.dungeon.lamps[0]!; let most = 0, got = 0;
+  g.input.aimX = lamp.x + 2; g.input.aimZ = lamp.z + 2; g.input.pressed = Button.Move; g.input.held = Button.Move;
+  run(sim, 14, () => { most = Math.max(most, far(sim)); got = Math.hypot(Transform.x[p]! - s.x, Transform.z[p]! - s.z); return got > 25; });
+  assert.ok(got > 12, 'she got somewhere'); assert.ok(most < 8, `he was ${most.toFixed(1)} m behind`);
+  g.input.held = 0; run(sim, 30, () => farthing.still > 4); assert.ok(farthing.doing === Do.Sit || farthing.doing === Do.Point, `sits or points, and was at ${farthing.doing}`);
+  const x = Transform.x[p]!, z = Transform.z[p]!, e = bodyOf(g); Transform.x[e] = x; Transform.z[e] = z; run(sim, 0.5); assert.ok(Math.hypot(Transform.x[p]! - x, Transform.z[p]! - z) < 0.01, 'he does not push her');
+});
+test('he brings what lies far off: plain things at first, the kept ones once he has learned it, and never what she has put down', () => {
+  for (const [learned, rarity, brings] of [[0, Rarity.Plain, true], [0, Rarity.Kept, false], [1, Rarity.Kept, true]] as const) {
+    const sim = night(kept({ [DOG.learned]: learned })), { g } = sim; alone(sim); run(sim, 1);
+    const l = dropLoot(g, Transform.x[g.player]!, Transform.z[g.player]!, 1, Rarity.Plain); Loot.rarity[l] = rarity;
+    let ok = false; for (let a = 0; a < 40 && !ok; a++) { const x = Transform.x[g.player]! + Math.sin(a) * 9, z = Transform.z[g.player]! + Math.cos(a) * 9; if (g.nav.free(x, z, 0.4) && g.nav.lineClear(x, z, Transform.x[g.player]!, Transform.z[g.player]!, 0.3)) { Transform.x[l] = Transform.px[l] = x; Transform.z[l] = Transform.pz[l] = z; ok = true; } }
+    assert.ok(ok); const bag = g.ps.bag.length + g.ps.equipped.filter((i) => i).length;
+    const got = run(sim, 14, () => g.ps.bag.length + g.ps.equipped.filter((i) => i).length > bag);
+    run(sim, 0.1); assert.equal(got, brings, `learned ${learned}, rarity ${rarity}`); assert.equal(g.home.register.counts[DOG.fetched] ?? 0, brings ? 1 : 0);
+  }
+  const sim = night(kept({ [DOG.learned]: 6 })), { g } = sim; alone(sim); run(sim, 1);
+  const l = dropLoot(g, Transform.x[g.player]!, Transform.z[g.player]!, 1, Rarity.Kept); run(sim, 1); void l; assert.ok(g.ps.bag.length + g.ps.equipped.filter((i) => i).length > 0);
+  if (!g.ps.bag.length) { g.commands.takeOff(g.ps.equipped.findIndex((i) => i)); run(sim, 0.1); }
+  g.commands.drop(0); run(sim, 0.1); const at = dropLoot; void at; put(sim, Transform.x[g.player]!, Transform.z[g.player]!);
+  const e = bodyOf(g), start = [Transform.x[g.player]!, Transform.z[g.player]!]; for (let a = 0; a < 40; a++) { const x = start[0]! + Math.sin(a) * 9, z = start[1]! + Math.cos(a) * 9; if (g.nav.free(x, z, 0.5)) { put(sim, x, z); break; } }
+  void e; run(sim, 10); assert.equal(g.home.register.counts[DOG.fetched] ?? 0, 0);
+});
+test('a penny that has rolled off comes back with him', () => {
+  const sim = night(kept()), { g } = sim; alone(sim); run(sim, 4); const was = g.ps.pennies;
+  for (let a = 0; a < 40; a++) { const x = Transform.x[g.player]! + Math.sin(a) * 8, z = Transform.z[g.player]! + Math.cos(a) * 8; if (g.nav.free(x, z, 0.4)) { rolled.on[0] = 1; rolled.x[0] = x; rolled.z[0] = z; rolled.at[0] = 0; break; } }
+  assert.ok(run(sim, 16, () => g.ps.pennies > was)); assert.equal(g.ps.pennies - was, FARTHING.worth); assert.equal(rolled.on[0], 0);
+});
+test('petted, he leans on her: three health the first time in a hall, nothing after, and a step of hers ends it', () => {
+  const sim = night(kept()), { g } = sim, p = g.player; alone(sim); run(sim, 2.5); Health.hp[p] = 50; const news = heard(sim);
+  assert.ok(mayPet(g)); g.commands.dog(DogAsk.Pet); run(sim, 2.2);
+  assert.ok(farthing.lean > 0.9 && farthing.doing === Do.Pet); assert.equal(Math.round(Health.hp[p]!), 53); assert.equal(news(DogNews.Petted), 1);
+  g.commands.dog(DogAsk.Pet); run(sim, 0.2); assert.equal(farthing.doing, Do.Roll, 'once more, and he rolls over');
+  run(sim, 5); assert.equal(farthing.doing, Do.Sit); assert.ok(farthing.lean < 0.01);
+  g.commands.dog(DogAsk.Pet); run(sim, 1.6); assert.equal(Math.round(Health.hp[p]!), 53); assert.equal(g.home.register.counts[DOG.petted], 2);
+  g.input.aimX = Transform.x[p]! + 4; g.input.aimZ = Transform.z[p]! + 1; g.input.pressed = g.input.held = Button.Move; const x = Transform.x[p]!, z = Transform.z[p]!; run(sim, 0.5); assert.ok(Math.hypot(Transform.x[p]! - x, Transform.z[p]! - z) > 0.8, 'she goes at once');
+  assert.ok(farthing.doing !== Do.Pet);
+});
+test('in a fight he barks at one, who looks at him for two seconds; nobody can hurt him, and he hurts nobody', () => {
+  for (const learned of [0, 2]) {
+    const sim = night(kept({ [DOG.learned]: learned })), { g } = sim; alone(sim); run(sim, 1); g.ps.godMode = true;
+    const who: number[] = []; for (let a = 0; who.length < 4 && a < 60; a++) { const x = Transform.x[g.player]! + Math.sin(a) * 5, z = Transform.z[g.player]! + Math.cos(a) * 5; if (g.nav.free(x, z, 0.5)) { const e = spawnEnemy(g, ModelId.TallowedA, x, z, 0, -1, 'idle', 1); who.push(e); wake(g, e); } }
+    let barks = 0, looks = 0; const news = heard(sim); run(sim, 11, () => { const n = news(DogNews.Barks); if (n) { barks += n; looks = who.filter((e) => Mind.heeds[e]! > g.time).length; } });
+    assert.equal(barks, 1); assert.equal(looks, learned ? 2 : 1); for (const e of who) if (g.world.isAlive(e)) assert.equal(Health.hp[e], Health.max[e]);
+    assert.ok(!mayPet(g), 'not while anybody is awake');
+  }
+});
+test('a big blow lays him down for a while; he gets up when she comes', () => {
+  const sim = night(kept()), { g } = sim; alone(sim); run(sim, 1); const e = bodyOf(g), big = spawnEnemy(g, ModelId.Tollman, Transform.x[e]! + 1.5, Transform.z[e]!, 0, -1, 'idle', 1);
+  g.events.emit(Ev.Impact, big, 0, 22, Transform.x[e], 0, Transform.z[e], 2); sim.step(1 / 60); assert.equal(farthing.doing, Do.Down); g.world.kill(big);
+  run(sim, 9.5); assert.equal(farthing.doing, Do.Down); run(sim, 3); assert.ok(farthing.doing !== Do.Down); assert.ok(g.world.isAlive(e));
+});
+test('the bowl: he stays, costs nothing, and comes again when he is asked', () => {
+  const sim = night(kept({}, 3)), { g } = sim; run(sim, 0.5); g.commands.dog(DogAsk.Bowl); run(sim, 0.1); assert.equal(g.home.register.counts[DOG.stays], 1); assert.ok(bodyOf(g) >= 0, 'he is still at the hearth');
+  g.home.inside = false; put(sim, g.dungeon.start.x, g.dungeon.start.z); run(sim, 1); assert.equal(bodyOf(g), -1);
+  g.home.inside = true; put(sim, g.dungeon.home!.mat.x, g.dungeon.home!.mat.z); run(sim, 1); assert.ok(bodyOf(g) >= 0 && farthing.doing === Do.Sleep); g.commands.dog(DogAsk.Bowl); run(sim, 0.1); assert.equal(g.home.register.counts[DOG.stays], 0);
+  assert.equal(BOWL, 8);
+});
+test('he learns six things, one after another, and they are kept', () => {
+  for (let k = 0; k < 6; k++) { const [n, f, p] = LEARNS[k]!; if (k) assert.ok(LEARNS[k - 1]!.every((v, i) => v < LEARNS[k]![i]!)); const sim = night(kept({ [DOG.learned]: k, [DOG.nights]: n, [DOG.fetched]: f, [DOG.petted]: p - 1 })), { g } = sim; alone(sim); run(sim, 2); assert.equal(g.home.register.counts[DOG.learned], k);
+    g.home.register.counts[DOG.petted] = p; run(sim, 1.5); assert.equal(g.home.register.counts[DOG.learned], k + 1); assert.equal(readSave(JSON.stringify(toSave(g)))!.register.counts[DOG.learned], k + 1); }
+});
+test('Bess makes three scarves at two hundred pennies each, once he will wear one', () => {
+  const shy = night(kept({ [DOG.learned]: 5 }, 3)); run(shy, 0.3); shy.g.commands.dog(DogAsk.Scarf); run(shy, 0.1); assert.equal(shy.g.ps.pennies, 500);
+  const sim = night(kept({ [DOG.learned]: 6 }, 3)), { g } = sim; run(sim, 0.3); g.commands.dog(DogAsk.Scarf); run(sim, 0.1); g.commands.dog(DogAsk.Scarf + 1); run(sim, 0.1); g.commands.dog(DogAsk.Scarf + 2); run(sim, 0.1);
+  assert.equal(g.ps.pennies, 100, 'the third is one too many'); assert.equal(g.home.register.counts[DOG.scarf], 2); g.commands.dog(DogAsk.Scarf); run(sim, 0.1); assert.equal(g.ps.pennies, 100); assert.equal(g.home.register.counts[DOG.scarf], 1);
+});
+test('he sits on her feet, and it mends her a little and no more', () => {
+  const sim = night(kept({ [DOG.learned]: 4 })), { g } = sim; alone(sim); g.dungeon.chests.length = 0; run(sim, 1); Health.hp[g.player] = Health.max[g.player]! * 0.4; run(sim, 12); const hp = Health.hp[g.player]! / Health.max[g.player]!; assert.ok(hp > 0.43 && hp < 0.5, String(hp)); run(sim, 60); assert.ok(Health.hp[g.player]! / Health.max[g.player]! <= 0.601);
+});
+test('he goes along to a small job', () => {
+  last?.g.world.reset(); const d = generate(3, 0, 1), s = readSave(JSON.stringify({ ...kept(), job: { id: 1, round: 1, seed: 3 } }))!, g = newGame(d, createLocalNav(d), 3, s), sim = new Simulation(g, jobSystems); sim.init(); last = sim; run(sim, 2);
+  const e = bodyOf(g); assert.ok(e >= 0 && far(sim) < 4); assert.equal(Fighter.side[g.player], Side.Mourner);
+});

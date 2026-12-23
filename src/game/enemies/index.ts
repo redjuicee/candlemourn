@@ -1,6 +1,6 @@
 import type { Query } from '../../core/ecs.ts';
 import { Ev } from '../../core/events.ts';
-import { angleDelta, clamp, lerp } from '../../core/math.ts';
+import { angleDelta, clamp, lerp, turn } from '../../core/math.ts';
 import { play } from '../anim.ts';
 import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform, Zone } from '../components.ts';
 import { spawnFighter } from '../damage.ts';
@@ -202,6 +202,11 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
     Brain.timer[e] = Brain.timer[e]! - ctx.dt;
     if (Brain.timer[e]! <= 0) enter(e, S.Hunt);
     return;
+  }
+  if (Mind.heeds[e]! > 0) {
+    if (wounded || g.time > Mind.heeds[e]!) Mind.heeds[e] = 0;
+    // A dog. It has been a long time.
+    else if (st === S.Hunt || st === S.Circle) { halt(e, 12); Mind.sensed[e] = g.time; Transform.rot[e] = turn(Transform.rot[e]!, Math.atan2(Mind.heedX[e]! - Transform.x[e]!, Mind.heedZ[e]! - Transform.z[e]!), 7 * ctx.dt); play(e, Clip.idle, 1, 0.2, true); return; }
   }
   if ((g.tick + e) % 8 === 0) look(g, e);
   if (st === S.Chore) { runErrand(g, e, wounded); return; }

@@ -125,6 +125,8 @@ export const Ev = {
   Caller: 61,
   /** A small job (game/jobs/job.ts, JobNews): c: what, b: which line, how many stubs or which job; from c 10 on each job's own */
   Job: 62,
+  /** Farthing, once he is hers (systems/farthing.ts). a: he, or -1, b and v by what it is, c: DogNews in game/data/farthing.ts, x/y/z: where */
+  Farthing: 67,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

@@ -34,6 +34,9 @@ export const DogDo = { Heel: 0, Bite: 1, Down: 2 } as const;
 /** The last place is for one that is only being walked somewhere (systems/happenings.ts): it keeps at her heel and bites nobody. */
 export const WALKED = DOGS, PLACES = DOGS + 1;
 export const dogs = { ref: new Int32Array(PLACES), doing: new Uint8Array(PLACES), upAt: new Float64Array(PLACES) };
+/** Two dogs run round and round (systems/farthing.ts): until when, about where, and from which side it began. */
+export const romp = { until: 0, x: 0, z: 0, at: 0, r: 2.3, speed: 2.1 };
+const ROMP = 4.9 * romp.speed + Math.PI;
 /** Lying down it is on nobody's side. */
 const NOBODY = 2;
 const t = new Float32Array(PLACES), restUntil = new Float64Array(PLACES), foe = new Int32Array(PLACES), bitten = new Uint8Array(PLACES), stuckFor = new Float32Array(PLACES), straight = new Uint8Array(PLACES);
@@ -131,6 +134,11 @@ function one(g: Game, i: number, e: number, calm: boolean, dt: number) {
     }
     go(g, i, e, dx, dz, DOG.run, dt);
     return;
+  }
+  // Half a round behind the other one.
+  if (i === 0 && g.time < romp.until) {
+    const a = romp.at + (g.time - romp.until) * romp.speed + ROMP, tx = romp.x + Math.sin(a) * romp.r, tz = romp.z + Math.cos(a) * romp.r;
+    if (g.nav.free(tx, tz, DOG.radius)) { go(g, i, e, tx - x, tz - z, 5.4, dt); return; }
   }
   // At her heel, one to each side.
   const rot = Transform.rot[p]! + (i ? -2.3 : 2.3), dx = hx + Math.sin(rot) * 1.5, dz = hz + Math.cos(rot) * 1.5, d = Math.sqrt(dx * dx + dz * dz), v = Math.sqrt(Motion.vx[p]! ** 2 + Motion.vz[p]! ** 2);

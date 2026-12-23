@@ -16,7 +16,7 @@ import school_people
 import weir_clips
 import weirfolk
 
-CAST = {n: (getattr(school_people, n, None), getattr(school_clips, n, None), tris, h) for n, tris, h in (('monitor', 8000, 2.35), ('slate', 2500, 1.4), ('ferry_dog', 3000, .85), ('allbright', 20000, 2.0))}
+CAST = {n: (getattr(school_people, n, None), getattr(school_clips, n, None), tris, h) for n, tris, h in (('monitor', 8000, 2.35), ('slate', 2500, 1.4), ('ferry_dog', 3300, .85), ('allbright', 20000, 2.0))}
 
 if __name__ == '__main__':
     enemies.CAST.update(CAST); weirfolk.CAST = CAST; weir_clips.SPACE.update(school_clips.SPACE)

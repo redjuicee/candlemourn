@@ -6,6 +6,7 @@ import type { System } from './game.ts';
 import { playerSystem, spawnPlayer } from './player/player.ts';
 import { almanackSystem } from './systems/almanack.ts';
 import { addZone, combatSystem, fireProjectile } from './systems/combat.ts';
+import { farthingSystem } from './systems/farthing.ts';
 import { findSystem } from './systems/finds.ts';
 import { corpseSystem } from './systems/corpses.ts';
 import { deedSystem } from './systems/deeds.ts';
@@ -28,13 +29,13 @@ const mourner: System = { name: 'spawn player', init(g) { spawnPlayer(g); }, ste
 
 /** The simulation, in step order. See docs/ARCHITECTURE.md. */
 export const systems: System[] = [
-  mourner, playerSystem, createHomeSystem(), ropeSystem, kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), combatSystem, statusSystem, movementSystem, lootSystem, tradeSystem, noticeSystem, almanackSystem, eliteSystem, happeningSystem, cornSystem,
+  mourner, playerSystem, createHomeSystem(), ropeSystem, kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), farthingSystem, combatSystem, statusSystem, movementSystem, lootSystem, tradeSystem, noticeSystem, almanackSystem, eliteSystem, happeningSystem, cornSystem,
   createLevelSystem({ spawnEnemy, spawnBoss, dropLoot, wakePack }), callerSystem, corpseSystem, deedSystem, visitorSystem,
 ];
 
 /** A small job: no halls, no house, no keeper of a candle (systems/jobs.ts). What the dead leave is the job's to pay. */
 export const jobSystems: System[] = [
-  mourner, playerSystem, kindnessSystem, jobSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), combatSystem, statusSystem, movementSystem, lootSystem, eliteSystem, corpseSystem,
+  mourner, playerSystem, kindnessSystem, jobSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), farthingSystem, combatSystem, statusSystem, movementSystem, lootSystem, eliteSystem, corpseSystem,
 ];
 
 /** The same without a level to run: for the arena and the benchmark, which bring their own crowd. */
