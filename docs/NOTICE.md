@@ -57,7 +57,7 @@ Loaded only when it is played; one night's files stay under 14 MB. `?notice` goe
 - **Pages** `src/ui/nights/notice.ts` (lines over heads, one at a time; the five at the left edge; two of which one goes; what it was), `noticepage.ts` (the sign on the door, its page, the last page), `src/ui/register/notice.ts`. The bar asks `has` itself (`hud.ts`), and four classes on the root (`no-numbers`, `no-map`, `no-names`, `no-bar`) come from it too, so all of it is back when `notice.on` is false. Of two, the first goes when nobody says anything, and is drawn as going from the start. 1 and 2 are those two while they are held out; 1 pressed again is the draught as always.
 - **Sound** `src/audio/kits/notice.ts`: the band is silent that night. The song is whole, nine notes to a line, by six: string (Mourner), bell (Ringer), spade on stone (Sexton), hum (Teller), staff (Bidder), low voice (Sin-Eater). Whoever is next in `TUNE` has the tune when the one who had it forgets. The Keeping has a candle's heart and a lantern, the stair eight notes, and the ninth is heard indoors, with a kettle.
 - **Effects** `src/fx/nights/notice.ts`, over the hall's own (`fx/places/hall.ts`).
-- **To look at it**: `src/ui/sandbox.html?state=notice-offer` and the others listed in `sandbox.ts`; `node bench/noticepage.mjs <out>` also checks that all of the bar is back; `node bench/noticenight.mjs <out>` goes through the real thing.
+- **To look at it**: `src/ui/sandbox.html?state=notice-offer` and the others listed in `sandbox.ts`; `node bench/noticepage.mjs <out>` also checks that all of the bar is back; `node bench/noticewalk.mjs <out>` goes through the real thing.
 
 ## Built: the ground
 
