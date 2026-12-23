@@ -1,7 +1,7 @@
 import { Corpse, Fighter, Health, Model, Motion, Transform } from '../../game/components.ts';
 import { HORSE, KNOCK, RANKS, VILLAGE } from '../../game/data/bidder.ts';
 import type { Game } from '../../game/game.ts';
-import { SkillId } from '../../game/ids.ts';
+import { Bar, SkillId } from '../../game/ids.ts';
 import { company, guestAt, GUESTS, isVillage, namedOne } from '../../game/player/kits/guests.ts';
 import { horse } from '../../game/player/kits/bidder.ts';
 import type { Swing } from '../arcs.ts';
@@ -11,6 +11,8 @@ import { DUST, type Rgb } from '../palette.ts';
 import { P, type Spec } from '../particles.ts';
 import * as R from '../recipes.ts';
 import type { KitFx } from './kit.ts';
+import { frame2, impact2 } from './bidder2.ts';
+import { way } from '../../game/player/way.ts';
 
 /** Bone and frost. Nothing of hers is warm. */
 const BONE: Rgb = [1.35, 1.3, 1.12], COLD: Rgb = [0.92, 1.15, 1.45], FAINT: Rgb = [0.5, 0.62, 0.8], CRAPE: Rgb = [0.03, 0.032, 0.04], BLACK: Rgb = [0, 0, 0];
@@ -48,7 +50,7 @@ export const bidder: KitFx = {
       case SkillId.Ask: for (let k = 0; k < 3; k++) fx.stamp(D.Shock, x + dx * 0.55, y, z + dz * 0.55, 0.8 + k * 0.35, 0, 1, 0.12, COLD, 1.2, 0, 0.45, wait * (0.2 + k * 0.4)); break;
       case SkillId.Lift: p.burst(frost, 6, x + dx * 0.4, y + 1.7, z + dz * 0.4, 0.15, 0.7, 0.4, dx * 3, dz * 3); break;
       case SkillId.CloseRanks: p.ring(chill, 9, x, y + 0.2, z, 1.6, -1.4, 0.1); break;
-      case SkillId.BlackHorse: {
+      case SkillId.BlackHorse: if (way[Bar.E]) { p.burst(dark, 10, x, y + 0.8, z, 0.5, 0.7, 0.3, dx, dz, 1.2); break; } else {
         const bx = x - dx * 2.6, bz = z - dz * 2.6;
         fx.stamp(D.Dark, bx, y, bz, 2.4, 0, 1, 0, BLACK, 0, 0.85, 0.9); p.burst(dark, 16, bx, y + 1, bz, 0.7, 0.7, 0.3, dx * 1.5, dz * 1.5, 1.4); p.burst(chill, 6, bx, y + 1.6, bz, 0.4, 0.5, 0.3, dx * 2, dz * 2);
         p.spawn(beam, bx, y, bz); fx.stamp(D.Shock, bx, y, bz, 2.4, 0, 1, 0.16, COLD, 1.3, 0, 0.5, wait * 0.6);
@@ -93,12 +95,12 @@ export const bidder: KitFx = {
         fx.arcs.play(wall, x, y, z, 0, r * 1.2);
         p.ring(R.dust, 22, x, y + 0.2, z, r * 0.8, 1.7, 0.3); p.burst(frost, 26, x, y + 1.2, z, r * 0.7, 0.8, 0.9); fx.lights.flash(x, y + 2, z, COLD, 3.4, 10, 0.8);
         break;
-      default:
+      default: impact2(fx, g, i);
     }
   },
   /** The horse goes back into the dark. */
   ended(fx, g, i) { const b = g.events, x = b.x[i]!, z = b.z[i]!; fx.parts.burst(dark, 12, x, 1.1, z, 0.6, 0.9, 0.3, 0, 0, 1.3); fx.parts.burst(chill, 6, x, 1.2, z, 0.5, 0.7, 0.5); fx.stamp(D.Dark, x, 0, z, 2, 0, 1, 0, BLACK, 0, 0.6, 0.6); fx.stamp(D.Shock, x, 0, z, 2.2, 0, 1, 0.16, COLD, 1.2, 0, 0.55); fx.parts.spawn(beam, x, 0, z); fx.parts.burst(frost, 16, x, 1.3, z, 0.5, 1.4, 0.6); },
-  frame(fx, g, alpha) { rings(fx, g, alpha); mark(fx, g, alpha); gallop(fx, g, alpha); },
+  frame(fx, g, alpha) { rings(fx, g, alpha); mark(fx, g, alpha); gallop(fx, g, alpha); frame2(fx, g, alpha); },
   /** One of them goes down, and gives a little breath back. */
   fell(fx, g, i) { const b = g.events, x = b.x[i]!, z = b.z[i]!, e = b.a[i]!, y = e >= 0 ? Transform.y[e]! : 0; fx.parts.burst(chill, 5, x, y + 0.8, z, 0.2, 0.5, 0.7); fx.parts.burst(frost, 8, x, y + 1, z, 0.25, 0.6, 1.1); fx.parts.burst(R.dust, 4, x, y + 0.2, z, 0.3, 0.9, 0.2); fx.stamp(D.Shock, x, y, z, 1.2, 0, 1, 0.1, FAINT, 0.7, 0, 0.6); },
 };

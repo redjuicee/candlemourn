@@ -5,6 +5,7 @@ import type { Game } from '../game.ts';
 import { PATCHES } from '../data/skills.ts';
 import { ModelId, Side } from '../ids.ts';
 import { CONDITIONS_DO, CROWD, HOUND, PERCEPTION, VIEW } from '../data/enemies.ts';
+import { unseen } from '../player/unseen.ts';
 import { deadFar, deadSight, deadSpeed, onScale, under } from '../foes.ts';
 import { ON_SCALE, WEIGHT } from '../data/nights.ts';
 
@@ -98,6 +99,8 @@ export const ctx = {
   /** The planted candle that draws the weak, if one burns. */
   lure: false, lureX: 0, lureZ: 0,
   houndsAfraid: false, slowWax: false,
+  /** She has gone from sight: `px`, `pz` are where she was, and nobody raises a hand (player/unseen.ts). */
+  lost: false,
   /** What the notice makes of them (game/foes.ts): how fast, how well they see, how far they keep her in mind, how many dogs run in at once. */
   speed: 1, sight: 1, far: PERCEPTION.tooFar as number, dogs: HOUND.rushers as number,
   /** What is on the scale (WEIGHT in data/nights.ts): they come in company, and the wounded run for more of it. */
@@ -127,7 +130,9 @@ export function readWorld(g: Game, dt: number, zones: Query, brains: Query) {
     c.pvx = damp(c.pvx, sane ? vx : 0, 9, dt); c.pvz = damp(c.pvz, sane ? vz : 0, 9, dt);
     c.lastX = c.px = x; c.lastZ = c.pz = z; c.pr = Motion.radius[p]!;
     c.fx = Math.sin(Transform.rot[p]!); c.fz = Math.cos(Transform.rot[p]!); c.target = p;
-    her.e = p; her.x = c.px; her.z = c.pz; her.r = c.pr; her.vx = c.pvx; her.vz = c.pvz; her.fx = c.fx; her.fz = c.fz;
+    c.lost = unseen.until > g.time;
+    if (c.lost) { c.px = unseen.x; c.pz = unseen.z; c.pvx = c.pvz = 0; }
+    her.e = p; her.x = x; her.z = z; her.r = c.pr; her.vx = c.pvx; her.vz = c.pvz; her.fx = c.fx; her.fz = c.fz;
   }
   c.lantern = g.ps.lanternRadius; c.orbit = clamp(c.lantern + HOUND.outside, HOUND.min, HOUND.max);
   c.speed = deadSpeed(g); c.sight = deadSight(g); c.far = deadFar(g, PERCEPTION.tooFar); c.dogs = under(g, 'dogs') ? CONDITIONS_DO.dogs.rushers : HOUND.rushers;
@@ -175,7 +180,7 @@ export function inView(e: number): boolean {
 
 /** Asks for the right to strike now. Everybody else has to jostle and wait. */
 export function takeToken(e: number) {
-  if (ctx.tokens >= ctx.maxTokens || ctx.time < ctx.nextStart || ctx.playerDead) return false;
+  if (ctx.tokens >= ctx.maxTokens || ctx.time < ctx.nextStart || ctx.playerDead || (ctx.lost && ctx.target === her.e)) return false;
   ctx.tokens++; ctx.nextStart = ctx.time + CROWD.gap;
   Brain.token[e] = 1;
   return true;

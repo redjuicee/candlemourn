@@ -131,6 +131,36 @@ Everybody has a second way of doing each of the five between the left button and
 - **The Old Road** (E). Opens with 70% of the blow and lies there for 6 s: he is 45% quicker on it, they are slowed and carried to its far end.
 - **Everybody Up** (R). Nothing opens round him. Eight shoves from below, one more for every twelve finished tonight, 22 at most, each under whoever near him has had the fewest. Nobody gets more than four. Graves that are open stay open; Dig It Again leaves the first two open where they came up.
 
+### The Teller's
+
+`kits/teller2.ts`, numbers beside the first ones in `data/teller.ts`; whom the dead have lost sight of is `player/unseen.ts`. Green where the first are gold.
+
+- **Round Yourself** (right, 14). Smoke drawn round herself, 4 s: the dead go on to where they last saw her and raise no hand (`player/unseen.ts`, read by `enemies/mind.ts`). The first of her bees to arrive hits 70% harder, tells on her, and carries the smoke along: everybody within 2.4 m of him smells of it.
+- **On Your Shoulders** (Q). The hive on her back, 9 s: two bees every 0.55 s to the nearest within 6 m, and whoever comes within 2 m has them in his face, slower and pushed off.
+- **All Over** (W). Honey on herself, 6 s: half of every blow stays in it; whoever strikes her by hand sticks for 2 s and is stung. Her ring, the Sticky Hood and Comb and All work on it.
+- **A Bow Between Two** (E). Tied to him and the nearest, 6 s: 55% of every blow one of them takes from her side the other takes too, once; it is 3.6 m long and pulls. When one is finished the free end goes to the next, up to six times. With nobody to tie him to he feels 30% of it again.
+- **Lady at Your Side** (R). The Queen flies with her for 8.5 s and stings whoever the pointer means three times a second, then up to six more from one to the next, and draws them to him; the last time four times as hard. The hives send there.
+
+### The Bidder's
+
+`kits/bidder2.ts` and `kits/guests.ts`, numbers in `data/bidder.ts`. Ivory where the first are cold.
+
+- **The Big Cousin** (right, 20). One great guest instead of four: 3.8 times the health, slow wide blows. Asked again he comes down with both fists where the Bidder points and has a third of his health back. Fallen, the next is 5 s on the way. `oneMore` and And Your Sister bring a second.
+- **Up You Get** (Q). They carry him for 4.5 s: faster, through everybody, 60% of every blow doesn't reach him, and their feet do the rest. A second press, or the end, sets him down with a heave.
+- **Side by Side** (W). A row, never fewer than five (neighbours step in at half a guest), walks 10 m ahead for 4.5 s and pushes along whoever is small enough.
+- **In the Saddle** (E). He rides for 3 s where he looks, 10.5 m a second, over everybody once every 1.1 s. Only the step gets him down sooner.
+- **One by One** (R). For 20 s every knock that lands brings one more out of the dark beside the one who got it, blow first, for 4.5 s.
+
+### The Sin-Eater's
+
+`kits/eater2.ts`, numbers in `data/eater.ts`. The green of old copper where the first are plum.
+
+- **Crumbs** (right, 11). Broken over the ground, 2.2 m wide, 4 s, three at most: whoever comes to it sits down to eat for a second, once, and owes.
+- **Your Round** (Q). The bowl poured out over everybody within 4.6 m: harder by every sin it held, and then it is empty. They all owe for it, so it comes back from those who are finished.
+- **Have Some of Mine** (W). Half of what they carry goes into the one they point to. He goes in among the others, and after 2.6 s, or when he is finished, he goes off. With nobody there it costs nothing.
+- **On Theirs, Then** (E). 4.5 s: 60% less, and each blow falls on the heads of the five nearest the lantern lights, with 40% of what was meant. The fuller the lantern, the farther.
+- **Table for One** (R). A small round table stands 12 s. Whoever dies within 4.4 m is eaten: a sin, 3% health, and it goes round the table by Flame and by sins.
+
 ### Weighed
 
 The average test player, twelve nights each (`node test/bot/run.ts --class <c> --ways <w> --seeds 12 --who average --levels 0`): the middle night, and Osmer.
@@ -140,8 +170,11 @@ The average test player, twelve nights each (`node test/bot/run.ts --class <c> -
 | Mourner | 7:40, 1:53 | 7:18, 1:42 | 7:14, 1:43 | 8:04, 1:46 | 7:35, 1:32 | 7:42, 1:50 | 7:16, 1:33 |
 | Ringer | 7:32, 1:26 | 7:12, 1:18 | 7:43, 1:43 | 8:01, 1:43 | 7:35, 1:30 | 7:27, 1:27 | 7:19, 1:23 |
 | Sexton | 7:55, 1:49 | 7:37, 1:47 | 7:54, 1:52 | 7:54, 1:42 | 8:02, 1:51 | 7:30, 1:46 | 7:25, 1:39 |
+| Teller | 7:51, 1:25 | 8:17, 1:40 | 7:21, 1:17 | 7:56, 1:43 | 8:29, 1:35 | 7:51, 1:25 | 7:50, 1:16 |
+| Bidder | 8:14, 1:28 | 8:07, 2:01 | 8:16, 1:30 | 8:33, 2:02 | 8:26, 1:44 | 7:54, 1:29 | 7:23, 1:53 |
+| Sin-Eater | 7:07, 1:39 | 6:48, 1:43 | 7:04, 1:55 | 7:25, 1:48 | 7:03, 1:49 | 7:07, 1:46 | 6:51, 1:39 |
 
-At most one of the twelve fell in any of these (the Mourner and the Ringer; the Sexton never).
+At most one of the twelve fell in any of these (the Mourner and the Ringer; the Sexton, the Bidder and the Sin-Eater never). The Teller falls once in three nights, the first way or the other.
 
 ## Choosing, and what is kept
 

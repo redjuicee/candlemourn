@@ -275,7 +275,7 @@ export class Bot {
       return;
     }
     // Somebody who fights from afar gives ground before the nearest gets to her: a few steps, a blow or two, and again. Out of a throng she leaps.
-    if (this.own.start > 4 && !stand && !boss && d < this.own.start * 0.36 && g.time > this.stayUntil) {
+    if (this.own.start > 4 && !this.kit.among?.(g) && !stand && !boss && d < this.own.start * 0.36 && g.time > this.stayUntil) {
       this.stayUntil = g.time + 1.1;
       const l = d || 1, s = this.spot(x, z, x + ((x - Transform.x[e]!) / l) * 3, z + ((z - Transform.z[e]!) / l) * 3);
       if (s) {
@@ -295,6 +295,7 @@ export class Bot {
       this.walk(x, z); this.targetHp = Health.hp[e]!;
       return;
     }
+    if (this.kit.among?.(g) && d > 1.3) { this.doing = 'among them'; this.moveTo(near7 > 1 ? cx / near7 : Transform.x[e]!, near7 > 1 ? cz / near7 : Transform.z[e]!); return; }
     // Click her target: when it changes, and again now and then as people do.
     if (this.mode !== 'fight' || fresh || g.time - this.clickAt > 0.45) { this.press |= Button.Move; this.clickAt = g.time; }
     this.mode = 'fight'; this.held = Button.Move;

@@ -159,10 +159,10 @@ SIGNS = [[back, orbit, blind, change, suns], [bounce, steps, hush, leap, shield]
 
 
 def badge(im, sign, rim):
-    """The sign, bone on black, in the lower right corner."""
+    """The sign, bone on black, in the lower left corner: what the skill costs stands in the right one."""
     k, r = BIG, 21
     big = Image.new('RGBA', (CELL * k, CELL * k))
-    d, x, y = ImageDraw.Draw(big), (CELL - r - 3) * k, (CELL - r - 3) * k
+    d, x, y = ImageDraw.Draw(big), (r + 3) * k, (CELL - r - 3) * k
     d.ellipse((x - (r + 2) * k, y - (r + 2) * k, x + (r + 2) * k, y + (r + 2) * k), fill=(8, 6, 6, 235))
     d.ellipse((x - r * k, y - r * k, x + r * k, y + r * k), fill=(*rim, 255))
     d.ellipse((x - (r - 2.2) * k, y - (r - 2.2) * k, x + (r - 2.2) * k, y + (r - 2.2) * k), fill=(20, 16, 15, 255))
@@ -171,7 +171,7 @@ def badge(im, sign, rim):
     m = s.im.resize((side, side), Image.LANCZOS)
     big.paste((242, 232, 212, 255), (x - side // 2, y - side // 2), m)
     big = big.resize((CELL, CELL), Image.LANCZOS)
-    shade = Image.new('L', (CELL, CELL)); ImageDraw.Draw(shade).ellipse((CELL - 2 * r - 9, CELL - 2 * r - 9, CELL + 3, CELL + 3), fill=150)
+    shade = Image.new('L', (CELL, CELL)); ImageDraw.Draw(shade).ellipse((-3, CELL - 2 * r - 9, 2 * r + 9, CELL + 3), fill=150)
     dark = np.asarray(shade.filter(ImageFilter.GaussianBlur(5)), np.float32) / 255
     a = np.asarray(im, np.float32); a = np.concatenate([a[..., :3] * (1 - 0.8 * dark[..., None]), a[..., 3:]], -1)
     im = Image.fromarray(a.astype(np.uint8), 'RGBA'); im.alpha_composite(big)

@@ -1,4 +1,4 @@
-import { COMMONS, CRUST, HEAD, LEAVE, LOAF, SECOND, SINS, TABLE } from '../../game/data/eater.ts';
+import { COMMONS, CRUMBS, CRUST, HEAD, LEAVE, LOAF, POURED, SECOND, SINS, SMALL, SWALLOWED, TABLE, THEIRS } from '../../game/data/eater.ts';
 import { sins } from '../../game/player/sins.ts';
 import { EATER_FACTS as w } from '../../game/words/eater.ts';
 import { HUD_WORDS } from '../say.ts';
@@ -19,4 +19,10 @@ export const eater: readonly Fact[] = [
 export const burden = (n: number) => `+${Math.round(SINS.harder * n * 100)}% / +${Math.round(SINS.worse * n * 100)}%`;
 
 /** The same for the other ways (game/ways.ts): null where there is none yet. */
-export const eaterWays: readonly (Fact | null)[] = [null, null, null, null, null, null];
+export const eaterWays: readonly (Fact | null)[] = [null,
+  (_g, hit) => [`${hit(CRUMBS.damage, true)} ${f.damage}`, `${w.stops} ${CRUMBS.eats} s`, `${w.owes} ${CRUST.owes} s: +${CRUST.eats} ${w.sins}`],
+  (_g, hit) => [`${hit(POURED.damage + POURED.each * sins.count)} ${f.damage}`, `+${hit(POURED.each)} ${w.each}`, `${sins.count} ${w.sins} ${w.now}`],
+  (_g, hit) => [`${hit(SWALLOWED.damage, true)} ${f.damage}, +${hit(SWALLOWED.each, true)} ${w.each}`, `${w.after} ${SWALLOWED.fuse} s`],
+  (_g, hit) => [`${THEIRS.less * 100}% ${w.less}, ${THEIRS.life} s`, `${hit(THEIRS.damage, true)} + ${THEIRS.back * 100}% ${w.onto} ${THEIRS.many}`],
+  (g, hit) => [`${f.stands} ${SMALL.life} s`, `${w.eaten}: ${hit(SMALL.eatenPerFlame * Math.max(SMALL.least, g.ps.flame) + SMALL.each * sins.count, true)} ${w.round}`, `${f.least} ${SMALL.least} ${f.flame}`],
+];
