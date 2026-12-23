@@ -42,7 +42,7 @@ export class NoticeNight {
   private readonly column: HTMLElement; private readonly shown: Flag; private readonly faces: { el: HTMLElement; face: HTMLElement; on: Flag; asks: Flag; sat: Flag; gone: Flag; cls: number; pop: Animation }[] = [];
   private readonly offer: HTMLElement; private readonly offerOn: Flag; private readonly said: Flag; private readonly cards: Card[] = []; private readonly burns: Scale; private left = -1; private right = -1; private lasts = 1; private over = false;
   private readonly wasBox: HTMLElement; private readonly wasOn: Flag; private readonly wasPic = h('span', 'npicbox'); private readonly wasName: Txt; private readonly wasLine: Txt; private wasLeft = 0;
-  private readonly parts: Flag[]; private readonly dark: Flag; private readonly night: Flag;
+  private readonly parts: Flag[]; private readonly dark: Flag; private readonly night: Flag; private readonly offering: Flag;
   /** Lines that wait: whose (a place among the five, -1 at x, z), what, after how long. */
   private readonly queue: { place: number; x: number; z: number; text: string; wait: number }[] = []; private place = -1; private x = 0; private z = 0; private stands = 0; private breath = 0; private quiet = 0;
   /** What has been said of the thirty things they think of each other's trades; feast lines; whether a thing was said once. */
@@ -58,13 +58,13 @@ export class NoticeNight {
     this.offer = h('div', 'nooffer', h('p', '', h('b', '', W.offer), h('span', '', W.other)), h('div', 'two', this.cards[0]!.el, this.cards[1]!.el), bar); this.offer.setAttribute('role', 'dialog'); this.offer.setAttribute('aria-label', W.offer); this.offer.inert = true; root.append(this.offer); this.offerOn = new Flag(this.offer, 'on'); this.said = new Flag(this.offer, 'said');
     this.offer.addEventListener('pointerover', () => { this.over = true; pointerOver(PART, true); }); this.offer.addEventListener('pointerleave', () => { this.over = false; pointerOver(PART, false); });
     const n = h('b'), l = h('em'); this.wasBox = h('div', 'nowas', this.wasPic, h('span', '', n, l)); root.append(this.wasBox); this.wasOn = new Flag(this.wasBox, 'on'); this.wasName = new Txt(n); this.wasLine = new Txt(l);
-    this.parts = ['no-numbers', 'no-map', 'no-names', 'no-bar'].map((c) => new Flag(root, c)); this.dark = new Flag(root, 'no-more'); this.night = new Flag(root, 'no-night');
+    this.parts = ['no-numbers', 'no-map', 'no-names', 'no-bar'].map((c) => new Flag(root, c)); this.dark = new Flag(root, 'no-more'); this.night = new Flag(root, 'no-night'); this.offering = new Flag(root, 'offering');
     window.addEventListener('keydown', (e) => this.key(e), true);
   }
   /** Nothing of it is left on the page: called when that night ends, and whenever another begins. */
   reset() {
     this.queue.length = 0; this.stands = this.breath = this.quiet = this.wasLeft = 0; this.told.fill(0); this.feast = this.once = 0; this.feastIn = 0; this.left = this.right = -1; this.was = false;
-    this.saysOn.set(false); this.shown.set(false); this.offerOn.set(false); this.offer.inert = true; this.wasOn.set(false); this.dark.set(false); this.night.set(false); for (const f of this.parts) f.set(false); if (this.over) { this.over = false; } pointerOver(PART, false);
+    this.saysOn.set(false); this.shown.set(false); this.offerOn.set(false); this.offering.set(false); this.offer.inert = true; this.wasOn.set(false); this.dark.set(false); this.night.set(false); for (const f of this.parts) f.set(false); if (this.over) { this.over = false; } pointerOver(PART, false);
   }
 
   private choose(i: 0 | 1) { if (this.left < 0) return; uiSound(UiSound.Click); letGo(i); }
@@ -142,9 +142,9 @@ export class NoticeNight {
 
   // ------------------------------------------------------------------------------------------------ what goes
   private holds(left: number, right: number, seconds: number) {
-    this.left = left; this.right = right; this.lasts = Math.max(1, seconds || 6); this.cards[0]!.says(notice.cls, left); if (right >= 0) this.cards[1]!.says(notice.cls, right); this.cards[1]!.el.hidden = right < 0; this.offerOn.set(true); this.offer.inert = false; this.wasOn.set(false); this.wasLeft = 0; uiSound(UiSound.Open);
+    this.left = left; this.right = right; this.lasts = Math.max(1, seconds || 6); this.cards[0]!.says(notice.cls, left); if (right >= 0) this.cards[1]!.says(notice.cls, right); this.cards[1]!.el.hidden = right < 0; this.offerOn.set(true); this.offering.set(true); this.offer.inert = false; this.wasOn.set(false); this.wasLeft = 0; uiSound(UiSound.Open);
   }
-  private letBe() { this.left = this.right = -1; this.offerOn.set(false); this.offer.inert = true; if (this.over) { this.over = false; pointerOver(PART, false); } }
+  private letBe() { this.left = this.right = -1; this.offerOn.set(false); this.offering.set(false); this.offer.inert = true; if (this.over) { this.over = false; pointerOver(PART, false); } }
   private goes(k: number) { this.letBe(); if (k < 0) return; this.wasPic.replaceChildren(heldPicture(notice.cls, k)); this.wasName.set(heldName(notice.cls, k)); this.wasLine.set(heldWas(notice.cls, k)); this.wasOn.set(true); this.wasLeft = WAS_STANDS; } // alloc-ok: every eight seconds or so
 
   frame(v: View, g: Game, dt: number, covered: boolean) {
