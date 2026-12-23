@@ -59,10 +59,10 @@ export class House {
   }
 
   /** True when the event was one of its own. */
-  event(g: Game, i: number, px: number, py: number, pz: number): boolean {
+  event(g: Game, i: number, fx: { readonly px: number; readonly py: number; readonly pz: number }): boolean {
     const b = g.events, x = b.x[i]!, z = b.z[i]!, c = b.c[i]!, { parts: p, lights } = this.t;
     switch (b.type[i]) {
-      case Ev.Pennies: this.pennies(x, z, b.v[i]!, px, py, pz); return true;
+      case Ev.Pennies: this.pennies(x, z, b.v[i]!, fx.px, fx.py, fx.pz); return true;
       case Ev.Door:
         if (c === 0) { const k = b.a[i]!; if (k >= 0 && k < DOORS) { this.open[k] = 0; this.opens[k] = LATE; } this.bloom(x, z, LATE); }
         else if (c === 1) this.pass(x, z, true); else if (c === 2) this.pass(x, z, false);

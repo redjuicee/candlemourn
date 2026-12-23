@@ -3,12 +3,13 @@ import { Rng } from '../core/math.ts';
 import { areaOpen } from './areas.ts';
 import { ASKED, ASKED_WHEN as W, EACH } from './data/asked.ts';
 import type { Game } from './game.ts';
-import { AREA_COUNT } from './ids.ts';
+import { AREA_COUNT, CLASS_KEYS } from './ids.ts';
 
 /** How often each was found, by place in ASKED. */
 export const FOUND_IDS: readonly string[] = ASKED.map((a) => `asked.${a.id}`);
-/** The slip that hangs there now (who, plus 1), who she went out to look for tonight, and the last night one was found in. */
-export const SLIP = 'asked.slip', OUT = 'asked.out', PAID = 'asked.paid', HOW_MANY = 'asked.found';
+/** By class, for each has a night and a board of their own: the slip that hangs there now (who, plus 1), who they went out to look for tonight, and the last night somebody was found in. */
+const own = (what: string): readonly string[] => CLASS_KEYS.map((c) => `asked.${what}.${c}`);
+export const SLIP = own('slip'), OUT = own('out'), PAID = own('paid'), HOW_MANY = 'asked.found';
 export const placeOf = (who: number) => Math.floor(who / EACH);
 type Counts = Readonly<Record<string, number>>;
 export const timesFound = (c: Counts, who: number) => c[FOUND_IDS[who]!] ?? 0;
@@ -27,23 +28,23 @@ export function slipFor(g: Game, seed: number): number {
   return of.length ? of[rng.int(0, of.length)]! : -1;
 }
 /** Who hangs on the board now, or -1. */
-export function onSlip(g: Game): number { const who = (g.home.register.counts[SLIP] ?? 0) - 1; return who >= 0 && who < ASKED.length && areaOpen(g.home.candles, placeOf(who)) ? who : -1; }
-/** She goes out into `area`: whoever was on the slip is there, if it is there. Leaves the numbers alone when there was no slip. */
-export function goOut(counts: Record<string, number>, area: number): Record<string, number> {
-  const who = (counts[SLIP] ?? 0) - 1;
-  if (who < 0 && !counts[OUT]) return counts;
+export function onSlip(g: Game): number { const who = (g.home.register.counts[SLIP[g.ps.cls]!] ?? 0) - 1; return who >= 0 && who < ASKED.length && areaOpen(g.home.candles, placeOf(who)) ? who : -1; }
+/** She goes out into `area`: whoever was on her slip is there, if it is there. Another night, so nobody was found in it yet, also when the last one did not count and this one has its number. Leaves the numbers alone when there was no slip. */
+export function goOut(counts: Record<string, number>, area: number, cls: number): Record<string, number> {
+  const slip = SLIP[cls]!, out = OUT[cls]!, paid = PAID[cls]!, who = (counts[slip] ?? 0) - 1;
+  if (who < 0 && !counts[out] && !counts[paid]) return counts;
   const next = { ...counts }; // alloc-ok: between two nights
-  delete next[SLIP]; delete next[OUT];
-  if (who >= 0 && placeOf(who) === area) next[OUT] = who + 1;
+  delete next[slip]; delete next[out]; delete next[paid];
+  if (who >= 0 && placeOf(who) === area) next[out] = who + 1;
   return next;
 }
-export const nightMark = (g: Game) => g.home.night * 10 + g.ps.cls;
+export const foundTonight = (g: Game) => g.home.register.counts[PAID[g.ps.cls]!] === g.home.night;
 /** Who is in one of the halls tonight, or -1. The same for the same night. Nobody on a small job, on the almanack's night, or further down in a sitting. */
 export function whoTonight(g: Game): number {
   const { run, home } = g, { counts } = home.register;
   if (forced.who >= 0) return placeOf(forced.who) === run.area ? forced.who : -1;
-  if (run.job || run.leaf || run.depth > 0 || counts[PAID] === nightMark(g)) return -1;
-  const asked = (counts[OUT] ?? 0) - 1;
+  if (run.job || run.leaf || run.depth > 0 || foundTonight(g)) return -1;
+  const asked = (counts[OUT[g.ps.cls]!] ?? 0) - 1;
   if (asked >= 0 && asked < ASKED.length && placeOf(asked) === run.area) return asked;
   if (outSoFar(home.candles) < W.candles) return -1;
   const rng = new Rng((g.dungeon.seed ^ Math.imul(home.night, 0x1f83d9ab) ^ 0x57a11) >>> 0);
