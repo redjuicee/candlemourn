@@ -110,3 +110,60 @@ for (let area = 0; area < 5; area++) {
     for (const k of [third, heavy]) { assert.ok((groups.get(k) ?? 0) >= 2, MORE_IDS[k]); console.log(`  ${MORE_IDS[k]}: ${groups.get(k)} times something new; at the tightest ${least.get(k)} places to be`); }
   });
 }
+
+/** Everything one of them puts on the floor, once, with her standing still at (x, z). */
+function once(area: number, kind: number, x: number, z: number, seconds: number, walk?: (t: number, p: number) => void) {
+  const { a, b } = meet(area, 5, THIRD, 3), { g, p } = a, r = g.events.reader(), out: { from: number; at: number; e: number[] }[] = [];
+  Health.max[p] = Health.hp[p] = 1e6;
+  for (let i = 0; i < 60 * 240; i++) {
+    if (moreMind.kind === kind) break;
+    // First up to whoever it is, or nothing begins.
+    if (g.level.bossPhase === 0) { Transform.x[p] = 20; Transform.z[p] = 17; } else { Transform.x[p] = x; Transform.z[p] = z; walk?.(i / 60, p); }
+    if (g.level.bossPhase === 1 && i > 60 * 6 && !(MORE[MORE_IDS[kind]!].parts as readonly number[]).includes(1)) Health.hp[b] = Health.max[b]! * 0.5;
+    if (g.level.bossPhase === 2 && i > 60 * 30) Health.hp[b] = Health.max[b]! * 0.3;
+    while (r.next()); a.sim.step(1 / 60);
+  }
+  assert.equal(moreMind.kind, kind);
+  for (let i = 0; i < seconds * 60; i++) {
+    while (r.next()) { const e = g.events, k = r.i; if (e.type[k] === Ev.Telegraph && e.b[k] === MORE[MORE_IDS[kind]!].skill) out.push({ from: g.time, at: g.time + e.w[k]!, e: [e.c[k]!, e.x[k]!, e.z[k]!, e.dx[k]!, e.dz[k]!, e.v[k]!, e.y[k]!] }); }
+    a.sim.step(1 / 60);
+  }
+  return out;
+}
+const hits = (q: { e: number[] }, x: number, z: number) => inShape(q.e[0]!, q.e[1]!, q.e[2]!, q.e[3]!, q.e[4]!, q.e[5]!, q.e[6]!, x, z);
+
+test('the light of a lamp stays dry, and there is one at a time', () => {
+  const l = once(0, 1, 22, 21, 8);
+  const times = [...new Set(l.map((q) => q.at.toFixed(2)))]; assert.equal(times.length, MORE.lamps.calls);
+  for (const t of times) {
+    const mine = l.filter((q) => q.at.toFixed(2) === t); let dry = 0;
+    for (let x = 8; x <= 32; x += 0.25) for (let z = 8; z <= 32; z += 0.25) if (!mine.some((q) => hits(q, x, z))) dry++;
+    const area = dry * 0.0625, side = MORE.lamps.half * 2; assert.ok(Math.abs(area - side * side) < 3, `${area} m2 dry`);
+  }
+});
+test('in behind the boat it is dry, and nowhere else', () => {
+  const l = once(1, 2, 23, 20, 6), first = l.slice(0, MORE.boat.rows), wash = l.slice(MORE.boat.rows); assert.equal(wash.length, MORE.boat.rows * 2);
+  for (let x = 8; x <= 32; x += 0.5) for (let z = 8; z <= 32; z += 0.5) { const boat = first.some((q) => hits(q, x, z)), wet = wash.some((q) => hits(q, x, z)); assert.ok(boat || wet, `${x} ${z}`); assert.ok(boat !== wet || Math.abs(Math.abs(x - 23) - MORE.boat.half) < 0.3, `${x} ${z}`); }
+  // Out of its way, and time to come back.
+  assert.ok(Math.min(...wash.map((q) => q.at)) - Math.min(...first.map((q) => q.at)) > 1);
+});
+test('all of the field is cut, once, and what is cut stays cut', () => {
+  const l = once(2, 4, 24, 22, 9);
+  for (let x = 9; x <= 31; x += 0.5) for (let z = 9; z <= 31; z += 0.5) if (Math.hypot(x - 20, z - 20) < 12.4) { const n = l.filter((q) => hits(q, x, z)).length; assert.ok(n >= 1 && n <= 2, `${x} ${z}: ${n}`); }
+  for (let i = 1; i < l.length; i++) assert.ok(l[i]!.at > l[i - 1]!.at);
+});
+test('grandmother\'s footsteps: never two at once, a ring leaves her where she stands, and there is always one of each', () => {
+  const l = once(3, 7, 24, 24, 9); assert.equal(l.length, MORE.statues.count);
+  for (let i = 1; i < l.length; i++) assert.ok(l[i]!.from >= l[i - 1]!.at);
+  for (const q of l) assert.equal(hits(q, 24, 24), q.e[0] !== 3);
+  assert.ok(l.some((q) => q.e[0] === 3) && l.some((q) => q.e[0] !== 3));
+});
+test('Perrin Lowe goes by her tracks, the oldest first', () => {
+  const l = once(4, 9, 20, 20, 3.5, (t, p) => { Transform.x[p] = 20 + Math.sin(t * 0.8) * 5; Transform.z[p] = 20 + Math.cos(t * 0.8) * 5; }), run = l.filter((q) => q.from === l[0]!.from);
+  assert.equal(run.length, MORE.tracks.most);
+  for (let i = 1; i < run.length; i++) { assert.ok(run[i]!.at > run[i - 1]!.at); assert.ok(Math.hypot(run[i]!.e[1]! - run[i - 1]!.e[1]!, run[i]!.e[2]! - run[i - 1]!.e[2]!) < 3.2); }
+});
+test('taken out by its row, a move is not done', () => {
+  const row = MORE.trail as { on: boolean }; row.on = false;
+  try { assert.deepEqual(fight(0, 2, THIRD, 0).which, []); } finally { row.on = true; }
+});
