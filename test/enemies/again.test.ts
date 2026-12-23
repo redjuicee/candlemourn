@@ -31,25 +31,24 @@ function meet(c: Case, seed: number, candles: number): { a: Puppet; b: number } 
   if (candles) a.g.home.register.counts[CANDLE_IDS[c.area]!] = candles;
   return { a, b: spawnBoss(a.g, 20, 11) };
 }
-/** A whole fight: how long, when the move began, and all that was announced. */
+/** A whole fight: how long, and when the move began. */
 function fight(c: Case, seed: number, candles: number) {
   const { a, b } = meet(c, seed, candles), { g, p } = a, r = g.events.reader(), bot = fightBot(a, { dps: 90, reaction: 0.3 }), begun: number[] = [];
   Health.max[p] = Health.hp[p] = HP;
-  let time = 0, drunk = 0, told = 0, last = -9;
+  let time = 0, drunk = 0, last = -9;
   while (time < 240 && g.level.state === 'playing' && !g.ps.dead) {
     bot(); a.sim.step(1 / 60); time += 1 / 60;
     if (Health.hp[p]! < HP * 0.4 && drunk < 3 && Health.hp[p]! > 0) { Health.hp[p] = Health.hp[p]! + HP * 0.45; drunk++; }
     while (r.next()) {
       const i = r.i, e = g.events;
       if (e.type[i] !== Ev.Telegraph || e.a[i] !== b) continue;
-      told = (told * 31 + e.b[i]! * 7 + e.x[i]! + e.z[i]! * 3 + e.w[i]!) % 1e6;
       if (g.level.bossPhase < 2 || !c.mine(e.b[i]!, e.c[i]!, e.w[i]!)) continue;
       assert.ok(e.w[i]! >= 0.8, `announced ${e.w[i]}`);
       if (g.time - last > 5) begun.push(g.time);
       last = g.time;
     }
   }
-  return { state: g.level.state, time, begun, told };
+  return { state: g.level.state, time, begun };
 }
 
 test('three lines each for somebody they have met, short enough to read in a fight', () => {
