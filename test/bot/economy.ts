@@ -200,6 +200,8 @@ export function campaign(who: string, seed: number, nights: number, cls = 0, sit
     // Through the text and back, as the page does it.
     const kept = readSave(JSON.stringify(toSave(g)))!;
     keep(kept, n + 1);
+    // SAVES=folder keeps what every night leaves, for playing the jobs and single nights from it (test/bot/work.ts).
+    if (process.env.SAVES) writeFileSync(`${process.env.SAVES}/${CLASS_KEYS[cls]}-${who}-${seed}-${n + 1}.json`, JSON.stringify(toSave(g)));
     const three = kept.board, dice = new Rng(seed * 101 + n);
     if (n + 1 < nights) { save = nextNight(kept, PLAY.board > 1 ? taken(kept) : PLAY.board && three.length ? three[dice.int(0, three.length)]! : null); if (save.run.notice) continue; if (PLAY.weir > 0 && (n + 1) % PLAY.weir === 0 && save.candles[0]! > 0) save.run.area = AreaId.Weir; const to = PLAY.school > 0 && n + 1 >= PLAY.school ? AreaId.School : PLAY.field > 0 && n + 1 >= PLAY.field ? AreaId.Field : PLAY.round > 0 ? (n + 1) % (PLAY.round > 1 ? PLAY.round : 3) : -1; if (to === 0 || (to > 0 && save.candles[to - 1]! > 0)) save.run.area = to as AreaId; }
     else save = deeper(kept, nextArea(g), g.ps.level, g.ps.xp);
