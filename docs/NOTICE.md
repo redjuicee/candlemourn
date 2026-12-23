@@ -1,0 +1,52 @@
+# The Night of the Notice
+
+*The plan as it was written. What was built, and where it differs, stands at the end.*
+
+Everything in this game happens after one night that nobody can remember. This is that night. It is played once Ida's name has been said, because that is when somebody could remember it, and it is the only place in the game where the player gets weaker from room to room, and is meant to.
+
+## What it is
+
+Eleven years ago a notice went up on the stair: *a whole funeral wanted, for one night*. All six came, on the same evening. None of them came out remembering that they had ever been anybody's.
+
+So: the abbey as it was, warm, every candle lit, bells ringing, names on the niches. **All six together**, whoever is played and the other five beside her, at the height of what they can do. It begins as the grandest evening in the game. Then he takes the first candle from the row, and the forgetting starts, and it takes them one after another, and at last it takes hers: skill by skill, name by name, light by light. Nobody can win it. What can be done is to hold on, and to choose what is not let go of.
+
+About ten minutes. Told again whenever one likes, a little differently each time (who forgets first, which rooms, how far one gets).
+
+## The course
+
+One level, laid once, six rooms in a row out of the abbey's kit in its **whole** state (`gen/notice.ts`): no moon but candlelight, rows and rows of them, banners, swept floors, nothing broken.
+
+1. **The Porch.** Dusk. She comes up the stair and one after another the other five come in, each by a line that says who they are and that none of them has met the others. Nothing to fight. Bells. The six walk in together.
+2. **The Pouring Hall.** Monks at work who do not mind her. A nun with a ladle who sees a gap on the shelf and says nothing. Osmer goes along the row, takes one candle, and melts it into another. One figure sits up. Then more. The first fight is a feast: six of them against forty of the slow and bewildered. Bells stop in the middle of it.
+3. **The Row of Names.** Every niche has its name in gold. While they fight, the names go out, one by one, from the far end. At the end of the room the first of the five stands still and asks what they came for. Nobody knows. They go and sit down by the wall. **What they could do goes to her** for as long as she can hold on to it: one of five gifts, large.
+4. **The Belfry.** The second and the third forget. The dead are heavier now, and she carries more than she ever did.
+5. **The Ninth Stair.** Eight steps and a gap. The fourth forgets on it. The fifth stays until the door, says what they would have liked to be asked, and forgets that.
+6. **The Keeping.** Osmer with his back to her, busy. He is not the keeper yet, only somebody who will not listen. The candle beats, and with every beat something of hers goes: a gift, a skill (its place on the bar goes dark, and it is said what it was), the numbers under the bars, the map, the names over the heads, in the end the bar itself. Each time she may **hold on to one thing**: whoever is played chooses with a press which of two goes. The dead keep coming; standing in the light of her own lantern slows it. It ends when the last skill has gone, or when she goes out. Then her lantern is the only light in the picture and she walks down eight steps with it, by herself, and out.
+
+The last page: morning, a road, a house with smoke. *You came out at breakfast time and could not have said where you had been. Somebody put a log on.* Then: how long it was held, what was held on to to the last, and who was still beside her when.
+
+## What comes of it
+
+- **What was not let go of.** The skill or gift she held longest stays with her: a small thing that lies in the cupboard afterwards (one of its own for each of the six, `NOTICE_GIFTS`), stronger the longer it was held in the best telling, up to a limit. It is worth going back for.
+- The register has a leaf: how long, by class; which of the five were last beside her. Three deeds.
+- Each of the five counts as a night together (see COMPANY.md), once per telling and class at most.
+- Nothing can be lost by it: no pennies, no keepsakes, no life. She comes with her own level and things, as for the Long Way Home.
+
+## How one gets there
+
+When Ida's sixth evening has been (her name is known) and she is at home, something is pinned to the inside of the door that was not there: the notice. F, or a click: a page with the notice as it was written, two lines by Ida (*Somebody left it on the table. I never liked to move it.*), and **Read it to the end**. After the first time it may be asked for among the small jobs' papers as *The notice, once more*.
+
+## Rules of the telling
+
+- Never a line that says who anybody was to anybody. Nobody says "I am your". See LORE.md, *Never say it*. Osmer does not say her name (he still knows it here: he is just about to stop).
+- It is sad, and the first half is funny. The six are tradespeople who are early for a job. They are proud of their work and a little rude about each other's.
+- Nothing is said about evil or darkness. He is tired, and he is kind to everybody but the ones in the row.
+- Forgetting is quiet. No red, no shaking: things are simply not there any more. A place on the bar gets a clean pale square, as on a wall where a picture hung.
+
+## Who does what
+
+1. `src/world/gen/notice.ts`, the kit in its whole state, light, candles by the hundred (instanced, one draw), names in the niches that can be put out one by one (`names.out(i)`), the Porch at dusk, the way out in the morning. `dungeon.notice`: rooms, doors, spots for the five, for the monks, for him, niches in order.
+2. `src/game/notice/` (state `notice`: stage, room, who is still there, what is held, beats, how long), `systems/notice.ts`, `data/notice.ts`; five at her side at once out of `systems/company.ts`; the giving over; the beats of the candle; choosing; the end; saving what came of it; a bot that plays it. Event `Ev.Notice` 73, with `c` for what it is.
+3. `src/ui/nights/notice.ts`, `words/notice.ts`, `fx/nights/notice.ts`, sound: the paper on the door, the lines, the bar that forgets, the choice between two, the last page, the leaf in the register, music that loses its voices one after another.
+
+Loaded only when it is played; one night's files stay under 14 MB. `?notice` goes there.
