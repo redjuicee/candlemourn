@@ -243,7 +243,7 @@ export class Bot {
     const { g } = this;
     for (let i = 0; i < doors.count; i++) {
       const rx = doors.x[i]!, rz = doors.z[i]!, d = Math.hypot(rx - x, rz - z), key = `door${i}.${g.level.lampsLit}`, since = this.ropeTried.get(key);
-      if (d > 8 || !willOpen(g, i) || (since !== undefined && g.time > since + 4) || !this.once(key, 0.3 + 0.7 * this.p.skills)) continue;
+      if (d > 11 || !willOpen(g, i) || (since !== undefined && g.time > since + 4) || !this.once(key, 0.3 + 0.7 * this.p.skills)) continue;
       let many = 0, now = 0;
       for (let k = 0; k < n; k++) { const e = this.eyes.seen[k]!; if (this.dist(e, x, z) < 9 && !isBig(Brain.kind[e]!)) { many++; if (minds(g, i, e)) now++; } }
       if (many < 4) continue;
