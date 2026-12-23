@@ -8,19 +8,21 @@ import type { Rig } from './rig.ts';
  * The ferryman's dog has more on him than anybody shows at one time: the wax he was found in, Bess's scarf, and his bowl, which stands apart
  * and is a body of its own. All of it is one mesh and one draw. Whatever is not wanted is folded into a point here, bone by bone.
  */
-const DRY = [2.1, 1.75, 1.5] as const;
+const DRY = [1.55, 1.36, 1.25] as const;
 const WAX = ['waxH', 'waxC', 'waxP'], SCARF = ['scarf', 'scarfT'], BOWL = 'bowl';
+/** Metres to his left at which the bowl is modelled (BOWL in tools/art/lib/school_people.py). */
+const APART = 1.6;
 /** Each scarf: its wool, then its stripes. Dark and full, because the lantern bleaches. */
 const WOOL: readonly (readonly [number, number, number, number, number, number])[] = [[0.03, 0.085, 0.24, 0.42, 0.40, 0.34], [0.46, 0.24, 0.018, 0.13, 0.06, 0.018], [0.05, 0.13, 0.035, 0.50, 0.44, 0.30]];
 
 export class DogParts {
-  private readonly wax: number[]; private readonly scarf: number[]; private readonly bowl: number; private readonly bowlX: number; private readonly bones: number;
+  private readonly wax: number[]; private readonly scarf: number[]; private readonly bowl: number; private readonly bones: number;
   /** Corners of the scarf, how light each is, and whether it is a stripe; which scarf they are dyed for. */
   private readonly at: number[] = []; private readonly light: number[] = []; private readonly stripe: boolean[] = []; private dyed = 0;
   private readonly geometry: BufferGeometry;
   constructor(rig: Rig, dry: boolean) {
     const of = (n: string) => rig.socket.get(n)?.bone ?? -1, c = rig.geometry.getAttribute('color'), skin = rig.geometry.getAttribute('skin');
-    this.wax = WAX.map(of); this.scarf = SCARF.map(of); this.bowl = of(BOWL); this.bowlX = rig.socket.get(BOWL)?.x ?? 0; this.bones = rig.bones; this.geometry = rig.geometry;
+    this.wax = WAX.map(of); this.scarf = SCARF.map(of); this.bowl = of(BOWL); this.bones = rig.bones; this.geometry = rig.geometry;
     // He has been dry for a while: his own brown, which the river had made black.
     const other = [...this.wax, ...this.scarf, this.bowl];
     if (dry) for (let i = 0; i < c.count; i++) if (!other.includes(skin.getX(i))) c.setXYZ(i, Math.min(1, c.getX(i) * DRY[0]), Math.min(1, c.getY(i) * DRY[1]), Math.min(1, c.getZ(i) * DRY[2]));
@@ -40,7 +42,7 @@ export class DogParts {
     const ref = g.world.ref(e);
     if (ref === farthing.bowl) {
       for (let b = 0; b < this.bones; b++) if (b !== this.bowl) none(data, o + b * 12);
-      const b = o + this.bowl * 12; none(data, b); data[b] = data[b + 5] = data[b + 10] = 1; data[b + 3] = -this.bowlX;
+      data[o + this.bowl * 12 + 3]! -= APART;
       return;
     }
     if (this.bowl >= 0) none(data, o + this.bowl * 12);

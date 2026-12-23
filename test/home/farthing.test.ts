@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Ev } from '../../src/core/events.ts';
-import { Fighter, Health, Loot, Model, Transform } from '../../src/game/components.ts';
+import { Doorway, Fighter, Health, Loot, Model, Transform } from '../../src/game/components.ts';
 import { BOWL, DOG, DogAsk, DogNews, FARTHING, LEARNS } from '../../src/game/data/farthing.ts';
 import { spawnEnemy, wake } from '../../src/game/enemies/index.ts';
 import { Mind } from '../../src/game/enemies/mind.ts';
@@ -40,7 +40,7 @@ test('he is hers once the lamp of the School has been turned down, and not befor
 });
 test('on every later night he is asleep by the hearth, and his bowl stands there', () => {
   const sim = night(kept({}, 4)), h = sim.g.dungeon.home!; run(sim, 0.5); const e = bodyOf(sim.g), b = sim.g.world.deref(farthing.bowl);
-  assert.ok(sim.g.home.inside && farthing.doing === Do.Sleep && b >= 0);
+  assert.ok(sim.g.home.inside && farthing.doing === Do.Sleep && farthing.bowl !== 0); assert.equal(Doorway.index[b], BOWL);
   assert.ok(Math.hypot(Transform.x[e]! - h.hearth.x, Transform.z[e]! - h.hearth.z) < 3.2);
   for (const [x, z] of [[Transform.x[e]!, Transform.z[e]!], [Transform.x[b]!, Transform.z[b]!]] as const) assert.ok(sim.g.nav.free(x, z, 0.12), 'nothing stands where he lies, nor where his bowl does');
   // In nobody's way: not the door, the people, the coats, the board or the book.

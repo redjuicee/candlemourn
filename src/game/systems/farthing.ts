@@ -12,7 +12,7 @@ import { Ev, type EventReader } from '../../core/events.ts';
 import { turn } from '../../core/math.ts';
 import { stampOf, strengthOf } from '../almanack.ts';
 import { play } from '../anim.ts';
-import { Anim, Brain, Corpse, Doorway, Elite, Fighter, Health, Loot, Model, Motion, Transform } from '../components.ts';
+import { Anim, Brain, Corpse, Doorway, Elite, Fighter, Health, Loot, Model, Motion, Transform, Zone } from '../components.ts';
 import { BOWL, DOG, DogAsk, DogNews, FARTHING as N, HIS, Learn, LEARNS, Nose } from '../data/farthing.ts';
 import { Is, LETTERS } from '../data/happenings.ts';
 import { growth } from '../data/home.ts';
@@ -60,12 +60,12 @@ const fresh = {
   /** What is wanted, by command or click; on her way to the bowl. */ ask: 0, toBowl: false, /** The button that meant him is still down: it does not send her anywhere. */ held: false,
   /** She has stood since; it has been quiet since; the fight began at. */ stoodAt: 0, calmAt: 0, fightAt: -1, barkAt: 0, second: 0,
   stuck: 0, straight: true, spared: 0, errand: 0, nose: 0, faceX: 0, faceZ: 0, toX: 0, toZ: 0, coin: -1, thing: 0, side: 1, shaken: 0, played: 0, halls: 0, most: 0, coins: 0, lampAt: 0, pets: 0, again: 0, dug: false, pointing: 0, shownN: 0, tail: 0,
-  path: -1, corner: 0, usable: false, askedAt: 0,
+  awayX: 0, awayZ: 0, path: -1, corner: 0, usable: false, askedAt: 0,
 };
 const F = { ...fresh };
 /** What he has shown her already, what he has given up on, and whom he has smelt. */
 const shown = new Int32Array(SHOWN), out = new Float32Array(2), spot = new Float32Array(2);
-let lying: Query, led: Query, news: EventReader;
+let lying: Query, led: Query, patches: Query, news: EventReader;
 /** One of the worker's path slots: 3 is a happening's, from 5 on the dead's. */
 const WAY = 4;
 
@@ -118,7 +118,7 @@ function atHome(g: Game, asleep: boolean) {
     Transform.x[e] = Transform.px[e] = h.x + HIS.x; Transform.z[e] = Transform.pz[e] = h.z + HIS.z; Transform.rot[e] = Transform.prot[e] = HIS.rot; Model.dissolve[e] = 0;
     begin(g, Do.Sleep); play(e, Clip.snuffout, 1, 0, true, true);
   }
-  if (g.world.deref(H.bowl) < 0) {
+  if (H.bowl === 0) {
     const b = make(g, h.x + HIS.bowlX, h.z + HIS.bowlZ, 0.3, Clip.idle);
     if (b >= 0) { Motion.ghost[b] = 2; Anim.rate[b] = 0; g.world.add(b, Doorway); Doorway.index[b] = BOWL; H.bowl = g.world.ref(b); }
   }
@@ -151,7 +151,18 @@ function gait(e: number) {
   const quick = v > N.walk * 1.35, clip = !quick ? Clip.walk : H.has !== 0 ? Clip.stuck : Clip.run;
   play(e, clip, Math.min(1.7, Math.max(0.55, v / (!quick ? N.legsWalk : H.has !== 0 ? N.legsCarry : N.legsRun))), 0.16, true);
 }
+/** Round whatever burns or sticks on the floor, whoever has put it there: which way that is from where he stands. */
+function round(g: Game, e: number) {
+  F.awayX = F.awayZ = 0;
+  const x = Transform.x[e]!, z = Transform.z[e]!;
+  for (let i = 0; i < patches.count; i++) {
+    const q = patches.ids[i]!, l = Zone.len[q]!, ox = x - Transform.x[q]!, oz = z - Transform.z[q]!, on = l > 0 ? Math.max(0, Math.min(l, ox * Zone.dx[q]! + oz * Zone.dz[q]!)) : 0, wx = ox - Zone.dx[q]! * on, wz = oz - Zone.dz[q]! * on, d = Math.sqrt(wx * wx + wz * wz), r = Zone.radius[q]! + 0.7;
+    if (d < r && d > 0.01) { const k = (r - d) / r * 2.4 / d; F.awayX += wx * k; F.awayZ += wz * k; }
+  }
+}
 function run(g: Game, e: number, dx: number, dz: number, speed: number, dt: number) {
+  if ((g.tick & 3) === 0) { if (patches.count > 0) round(g, e); else F.awayX = F.awayZ = 0; }
+  if (F.awayX !== 0 || F.awayZ !== 0) { const l = Math.sqrt(dx * dx + dz * dz) || 1; dx = dx / l + F.awayX; dz = dz / l + F.awayZ; }
   const d = Math.sqrt(dx * dx + dz * dz) || 1, ax = dx / d * speed - Motion.vx[e]!, az = dz / d * speed - Motion.vz[e]!, a = Math.sqrt(ax * ax + az * az), step = 34 * dt, k = a > step ? step / a : 1;
   Motion.vx[e] = Motion.vx[e]! + ax * k; Motion.vz[e] = Motion.vz[e]! + az * k;
   F.stuck = Motion.blocked[e] ? F.stuck + dt : Math.max(0, F.stuck - dt * 2);
@@ -495,7 +506,7 @@ function roll(g: Game, x: number, z: number) {
 export const farthingSystem: System = {
   name: 'farthing',
   init(g) {
-    lying = g.world.query(Transform, Loot); led = g.world.query(Elite, Fighter); news = g.events.reader();
+    lying = g.world.query(Transform, Loot); led = g.world.query(Elite, Fighter); patches = g.world.query(Zone, Transform); news = g.events.reader();
     Object.assign(F, fresh); H.ref = H.bowl = H.doing = H.lean = H.has = H.wet = H.since = H.still = 0; H.calm = true; H.warms = false; rolled.on.fill(0); shown.fill(0); romp.until = 0;
     g.commands.dog = (what) => { F.ask = what; };
   },
@@ -519,7 +530,7 @@ export const farthingSystem: System = {
     if (F.held) P.led = F.held = (g.input.held & Button.Move) !== 0;
     clicked(g, e, stood);
     if (F.held) P.led = true;
-    if (F.toBowl) { const b = g.world.deref(H.bowl); if (b < 0 || !home.inside) F.toBowl = false; else if ((Transform.x[b]! - Transform.x[p]!) ** 2 + (Transform.z[b]! - Transform.z[p]!) ** 2 < 2.9) { F.toBowl = false; P.going = false; answer(g, DogAsk.Bowl); } }
+    if (F.toBowl) { const b = H.bowl === 0 ? -1 : g.world.deref(H.bowl); if (b < 0 || !home.inside) F.toBowl = false; else if ((Transform.x[b]! - Transform.x[p]!) ** 2 + (Transform.z[b]! - Transform.z[p]!) ** 2 < 2.9) { F.toBowl = false; P.going = false; answer(g, DogAsk.Bowl); } }
     if (ask === DogAsk.Pet) answer(g, ask);
     if (F.ask === DogAsk.Pet) { F.ask = 0; answer(g, DogAsk.Pet); }
     const t = g.time - H.since;
