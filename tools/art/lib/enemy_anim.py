@@ -214,9 +214,9 @@ class Clip:
 def bake_clip(rig, clip, skin=None):
     """Samples a clip at 30 fps. Returns local rotations (frames, bones, 3, 3) and offsets, ready to export."""
     n = int(round(clip.length * FPS))
-    sub = 4
+    sub = getattr(rig, 'sub', 4)      # a rig may say that less will do
     dt = 1 / FPS / sub
-    cycles = 4 if clip.loop else 1
+    cycles = getattr(rig, 'cycles', 4) if clip.loop else 1
     if not rig.springs:
         cycles = 1
     state = {}
