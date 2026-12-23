@@ -38,7 +38,7 @@ const kindness = async (had) => {
 };
 const dies = async () => {
   const g0 = await run();
-  await page.evaluate(() => { const { g, components: C } = window.candlemourn, s = window.J.state(), o = new Float32Array(2); g.ps.godMode = false; C.Health.invuln[g.player] = 0; g.nav.nearestFree(s.x + 1.6, s.z + 1.2, 0.5, o); const e = window.__cm.spawnEnemy(g, [1, 21, 25, 30][g.run.area], o[0], o[1], 0, -1, 'idle', 6); window.__cm.wake(g, e, 0); C.Health.hp[g.player] = 1; });
+  await page.evaluate(() => { const { g, components: C } = window.candlemourn, s = window.J.state(), o = new Float32Array(2); g.ps.godMode = false; C.Health.invuln[g.player] = 0; g.nav.nearestFree(s.x + 1.6, s.z + 1.2, 0.5, o); const e = window.__cm.spawnEnemy(g, [1, 21, 25, 30, 35][g.run.area], o[0], o[1], 0, -1, 'idle', 6); window.__cm.wake(g, e, 0); C.Health.hp[g.player] = 1; });
   await until('dying', (s) => s.dead, 40); return g0;
 };
 const getsUp = async () => { await wait(1500); const b = page.locator('.death button').first(); await b.waitFor({ state: 'visible' }); for (let i = 0; i < 25 && (await look()).dead; i++) { try { await press('.death button'); } catch (e) { if ((await look()).dead) throw e; } await wait(400); } await until('getting up', (s) => !s.dead); };
@@ -81,7 +81,7 @@ const oneNight = async () => {
   await part('out, and three kindnesses at the stair', async () => { await outside(); r = await run(); await wait(1500); await shot('07-start'); need((await look()).place === r.start, `not at ${r.start}`); await kindness(); });
   await part('a lamp and a kindness', async () => { await lamp(0); });
   await part('the page closed in a fight', async () => {
-    await page.evaluate(() => { const { g } = window.candlemourn, s = window.J.state(); for (let i = 0; i < 4; i++) window.__cm.wake(g, window.__cm.spawnEnemy(g, [1, 21, 25, 30][g.run.area], s.x + 2 + i * 0.4, s.z + 2, 0, -1, 'idle', 2), 0); }); await wait(500);
+    await page.evaluate(() => { const { g } = window.candlemourn, s = window.J.state(); for (let i = 0; i < 4; i++) window.__cm.wake(g, window.__cm.spawnEnemy(g, [1, 21, 25, 30, 35][g.run.area], s.x + 2 + i * 0.4, s.z + 2, 0, -1, 'idle', 2), 0); }); await wait(500);
     was = await run(); const s = await look(); await page.reload({ timeout: 60000 }); await enter(); await until('the night going on', (e) => e.t > 0.4, 30); r = await run();
     need(r.area === was.area && r.seed === was.seed && r.night === was.night && JSON.stringify(r.notice) === JSON.stringify(was.notice) && r.state === 'playing', `it is ${JSON.stringify(r)}`); need(JSON.stringify(r.gifts) === JSON.stringify(was.gifts), `kindnesses were ${was.gifts}, are ${r.gifts}`); same(s, await look(), ['pennies', 'worn']); await wait(900); await shot('08-again');
   });

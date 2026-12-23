@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import { launch, serve } from './browser.mjs';
 /** ModelIds of those who keep a candle: never finished by a shortcut. */
-export const KEEPERS = [6, 24, 28];
+export const KEEPERS = [6, 24, 28, 32, 39];
 export const KEY = 'candlemourn.save.1';
 
 export async function hands({ gpu = false, W = 960, H = 540, shots, dist = 'dist', draw = false, from, how = {} }) {
