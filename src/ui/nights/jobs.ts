@@ -12,7 +12,7 @@ import { gotHome, endOf } from './walked.ts';
 import { JobId } from '../../game/data/jobs.ts';
 import { JOB_COUNTS, payFor, paysFull, roundOpen, sitPay, stubsOf } from '../../game/systems/jobs.ts';
 import { clock, JOB_WORDS, JOBS_UI as W, WAKE_UI } from '../../game/words/jobs.ts';
-import { PARISH_UNSEEN } from '../../game/words/parish.ts';
+import { PARISH_LONGWAY, PARISH_UNSEEN } from '../../game/words/parish.ts';
 import { Flag, h, num, ready, replay, Scale, svg, Txt } from '../dom.ts';
 import { button } from '../look/look.ts';
 import { CROSS } from '../pages/drawings.ts';
@@ -25,7 +25,7 @@ import { wood } from './wood.ts';
 
 const PART = 256;
 const stubs = (n: number, of = 3) => Array.from({ length: of }, (_, i) => svg(STUB_MARK, i < n ? 'on' : ''));
-const LINES = Object.values(PARISH_UNSEEN);
+const LINES = [...Object.values(PARISH_UNSEEN), PARISH_LONGWAY];
 
 /** "Wave 2 of 6" and how far that is, under the small map in the place of what the lamps want; and `big`, for the top of the picture: what must not go down, or who has to. */
 export class JobCorner {

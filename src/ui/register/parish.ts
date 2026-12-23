@@ -7,7 +7,7 @@ import { JOB_KEYS, JobId, JOBS_SHOWN } from '../../game/data/jobs.ts';
 import { areaOpen, jobOpen } from '../../game/areas.ts';
 import { AreaId } from '../../game/ids.ts';
 import { NIGHTS_UI } from '../../game/words/nights.ts';
-import { PARISH as W, PARISH_AFTER, PARISH_PLACES, PARISH_UNSEEN as U } from '../../game/words/parish.ts';
+import { PARISH as W, PARISH_AFTER, PARISH_LONGWAY, PARISH_PLACES, PARISH_UNSEEN as U } from '../../game/words/parish.ts';
 
 /** How a place stands: nobody may go yet, its candle burns, or it has been put out so many times. */
 export const placeNow = (candles: readonly number[], a: number): 'shut' | 'burning' | 'out' => ((candles[a] ?? 0) > 0 ? 'out' : areaOpen(candles, a) ? 'burning' : 'shut');
@@ -109,7 +109,7 @@ export function parishMap(candles: readonly number[], counts: Readonly<Record<st
       + (open ? `<rect class="press" data-job="${id}" role="button" tabindex="-1" aria-label="${u.name}" x="${box[0]}" y="${box[1]}" width="${size[0]}" height="${size[1]}" rx="14"/>` : '') };
   };
   /** Over the two hills behind the abbey, once it may be walked at all. */ const long = JOBS_SHOWN >= JobId.Home;
-  const jobs = [job(1, 40, 10, toll(), 296, 288, U.toll, 24, [190, 188], [220, 150]), job(2, 70, -30, quarry(), 244, 492, U.quarry, 28, [130, 334], [232, 214]), job(3, 150, -24, orchard(), 604, 554, U.orchard, 24, [500, 444], [212, 170]), job(4, 165, -18, gate(), 966, 566, U.gate, 27, [860, 486], [300, 136]), job(5, -383, 33, wake(), 106, 324, U.wake, 18, [34, 214], [166, 140]), ...(long ? [job(6, 716, 66, `<g transform="scale(.7)">${road()}</g>`, 772, 44, U.home, 30, [676, 20], [184, 134])] : [])];
+  const jobs = [job(1, 40, 10, toll(), 296, 288, U.toll, 24, [190, 188], [220, 150]), job(2, 70, -30, quarry(), 244, 492, U.quarry, 28, [130, 334], [232, 214]), job(3, 150, -24, orchard(), 604, 554, U.orchard, 24, [500, 444], [212, 170]), job(4, 165, -18, gate(), 966, 566, U.gate, 27, [860, 486], [300, 136]), job(5, -383, 33, wake(), 106, 324, U.wake, 18, [34, 214], [166, 140]), ...(long ? [job(6, 716, 66, `<g transform="scale(.7)">${road()}</g>`, 772, 44, PARISH_LONGWAY, 30, [676, 20], [184, 134])] : [])];
   /** Whether there is a lane at all yet. */ const snowed = now[AreaId.Snow] !== 'shut';
   // Until Hester lets it go there is no water below the mill, only where it was.
   const runs = now[AreaId.Weir] === 'out', wet = '#8fa49a', bed = '#cbb98d';
