@@ -2,7 +2,39 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. **Pass 11:** happenings, letters and what the house says at `a1be052`. **Pass 12:** the scale, the new boss moves, visitors and the parish at `a82e370`, 2026-12-23. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. **Pass 11:** happenings, letters and what the house says at `a1be052`. **Pass 12:** the scale, the new boss moves, visitors and the parish at `a82e370`, 2026-12-23. **Pass 13:** the Ferry School at `8e8c535`, the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+
+## Pass 13: the Ferry School and save version 7, main at `8e8c535`
+
+"Run" = reproduced. "Read" = from the code only. Compared with `a82e370`.
+
+**In short:** nothing found that spoils an older save, loses something when the page closes, or stops a night. The School is the lightest of the four places to draw and has the most room under the garbage limit. No patch.
+
+### A. To fix
+
+Nothing that has to be fixed.
+
+### B. To keep in mind
+
+1. **The register** knows 575 numbers now, of the 900 a save keeps (it was 531).
+2. **A saved bundle holds 96 things** (`BUNDLE` in `save.ts`). Cherished things that are left on the floor join it each time the page is closed. One of them was dropped in 8,325 random visits, when my helper had left 96 lying without ever picking one up. A death starts a new bundle, so a player will hardly get there; worth knowing if things ever fall much more often.
+
+### C. Checked and holds
+
+- **Older saves** (run): 361 full saves of versions 1 to 6, written by the older versions' own code. All read whole into 7, with an empty fourth candle; 281 were also played for nine seconds, kept, and sent round all five classes.
+- **Closing the page** (run, about 10,700 visits at random over all four places, some 3,000 of them in the School): right after a bell rope, in the step a happening ends, on the last page, with weights changed. Nothing lost but the one thing in B2, nothing paid twice.
+- **160 nights in the School by the test player** (run, all five classes, under all 16 notices, 0 to 5 weights, half of them with a Miss Allbright who has met her before): all finished, no broken numbers, all of the new dead met.
+- **Garbage** (run, sixty awake, one in ten remembered, rooms 1 to 4; limit 16): 11.7, 8.4, 8.4, 9.8 KB for the Mourner; 12.9, 8.7, 8.9, 9.0 for the Teller. With Miss Allbright 3.4, 4.6 and 2.5 KB in her three parts.
+- **Drawing** (run, the same): at most 98 draws and 0.56 M triangles, 62 MB on the card; with Miss Allbright 87 and 0.20 M.
+- **Hitches** (run, `bench/warm.mjs --area school`, WebGL 2): nothing is compiled after loading.
+- **In the browser** (run, from an older save): abbey, Weir, Field, School and the abbey again, each to its end. No page errors, every save written and read again, 20 to 21 MB after each.
+- `npm test`: 839 pass.
+
+**On `--area` with a number:** none of the earlier passes used one. `real.mjs`, `test/perf/places.mjs`, `bench/warm.mjs` and the sitting were all given names, and the whole nights lay out their place in code and list whom they met there. Nothing had to be run again.
+
+### Not checked
+
+The frame rate on a real card, how the new sounds sound, and whether Miss Allbright is fair to a person.
 
 ## Pass 12: the scale, the new boss moves, visitors, corners and the parish, main at `a82e370`
 
