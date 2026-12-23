@@ -10,6 +10,7 @@ import { MOMENT_SOUNDS, NIGHTS_SOUNDS } from './kits/nights.sounds.ts';
 import { RINGER_SOUNDS } from './kits/ringer.sounds.ts';
 import { JobId } from '../game/data/jobs.ts';
 import { GATE_SOUNDS, ORCHARD_SOUNDS } from './kits/jobs.sounds.ts';
+import { LONGWAY_SOUNDS } from './kits/longway.sounds.ts';
 import { SCHOOL_SOUNDS } from './kits/school.sounds.ts';
 import { SNOW_SOUNDS } from './kits/snow.sounds.ts';
 import { SEXTON_SOUNDS } from './kits/sexton.sounds.ts';
@@ -220,7 +221,7 @@ export const SOUNDS = S({
   maudMurmur: { len: 1.5, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 192, [[0, 0.2, V.oh, V.oo, 1], [0.27, 0.16, V.ah, V.oh, 0.99], [0.5, 0.2, V.eh, V.oh, 0.98], [0.8, 0.34, V.oo, V.mm, 0.96]], k, 0.34, 0.34); } },
   ...SMALL_SOUNDS, ...WEIR_SOUNDS, ...FIELD_SOUNDS,
   ...MOMENT_SOUNDS, ...SCHOOL_SOUNDS, ...ORCHARD_SOUNDS, ...GATE_SOUNDS, ...WORK_SOUNDS, ...TOLL_SOUNDS, ...QUARRY_SOUNDS, ...FARTHING_SOUNDS,
-  ...SNOW_SOUNDS,
+  ...SNOW_SOUNDS, ...LONGWAY_SOUNDS,
 });
 export type SoundName = keyof typeof SOUNDS;
 export const SOUND_NAMES = Object.keys(SOUNDS) as SoundName[];
@@ -229,7 +230,7 @@ export const SOUND_NAMES = Object.keys(SOUNDS) as SoundName[];
 const ABBEYS: readonly SoundName[] = ['fallMonk', 'noticeMonk', 'slamRise', 'slam', 'lob', 'splat', 'hitOsmer', 'osmerSweep', 'osmerRise', 'osmerGasp', 'osmerFloor', 'osmerReach', 'osmerSnuffout', 'osmerSummon', 'osmerStrike', 'footWax'];
 const ANY_JOB = 99, HIS = 100;
 /** Which night needs a sound, by AreaId; -1 all of them; from 10 on a small job, by JobId, and ANY_JOB all of those. */
-const NEEDED = Int8Array.from(SOUND_NAMES, (n) => (n in WEIR_SOUNDS ? 1 : n in FIELD_SOUNDS ? 2 : n in SCHOOL_SOUNDS ? 3 : n in SNOW_SOUNDS ? 4 : n in ORCHARD_SOUNDS ? 10 + JobId.Orchard : n in GATE_SOUNDS ? 10 + JobId.Gate : n in TOLL_SOUNDS ? 10 + JobId.Toll : n in QUARRY_SOUNDS ? 10 + JobId.Quarry : n in WORK_SOUNDS ? ANY_JOB : n in FARTHING_SOUNDS ? HIS : -1));
+const NEEDED = Int8Array.from(SOUND_NAMES, (n) => (n in WEIR_SOUNDS ? 1 : n in FIELD_SOUNDS ? 2 : n in SCHOOL_SOUNDS ? 3 : n in SNOW_SOUNDS ? 4 : n in ORCHARD_SOUNDS ? 10 + JobId.Orchard : n in GATE_SOUNDS ? 10 + JobId.Gate : n in TOLL_SOUNDS ? 10 + JobId.Toll : n in QUARRY_SOUNDS ? 10 + JobId.Quarry : n in LONGWAY_SOUNDS ? 10 + JobId.Home : n in WORK_SOUNDS ? ANY_JOB : n in FARTHING_SOUNDS ? HIS : -1));
 /** What the river sounds like at the Weir it sounds like at the Ferry School, which is on the same one. */
 const BOTH_BANKS: readonly SoundName[] = ['footCobble', 'footWade', 'footWadeSoft', 'lap', 'hull'];
 /** And there is a brook across the lane. */

@@ -8,6 +8,7 @@ import { OrchardDoes, picking } from '../../game/jobs/orchard.ts';
 import { QuarryNews } from '../../game/jobs/quarry.ts';
 import { TollNews } from '../../game/jobs/toll.ts';
 import { WakeNews } from '../../game/jobs/wake.ts';
+import { longwayHeard } from './longway.ts';
 import { Group, soundId as id, type Mixer } from '../mixer.ts';
 
 const lit = id('lanternLit'), out = id('lanternOut'), falls = id('appleFalls'), got = id('appleGot'), into = id('appleIn'), ten = id('appleTen'), lost = id('appleLost'), taken = id('appleTaken'), bite = id('frostBite'), creeps = id('frostCreeps'), frozen = id('frostHasIt'), allIn = id('orchardIn');
@@ -22,9 +23,10 @@ export function jobHeard(m: Mixer, g: Game, i: number): boolean {
   if (c < JobNews.Own) {
     if (c === JobNews.Begins) { m.play(begins, 1); m.duck(0.5, 1.2); }
     // The orchard and the sea have an end of their own to be heard first.
-    else if (c === JobNews.Done) { if (g.run.job === JobId.Toll || g.run.job === JobId.Quarry || g.run.job === JobId.Wake) { m.play(done, 1); m.duck(0.3, 2.6); } } else if (c === JobNews.Lost && g.run.job !== JobId.Orchard) { m.play(notDone, 1); m.duck(0.3, 2); }
+    else if (c === JobNews.Done) { if (g.run.job === JobId.Toll || g.run.job === JobId.Quarry || g.run.job === JobId.Wake || g.run.job === JobId.Home) { m.play(done, 1); m.duck(0.3, 2.6); } } else if (c === JobNews.Lost && g.run.job !== JobId.Orchard) { m.play(notDone, 1); m.duck(0.3, 2); }
     return true;
   }
+  if (g.run.job === JobId.Home) return longwayHeard(m, g, i);
   if (g.run.job === JobId.Toll) switch (c) {
     case TollNews.Coin: m.playAt(penny, x, z); return true;
     case TollNews.Mends: m.playAt(mended, x, z); return true;

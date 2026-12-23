@@ -12,6 +12,7 @@ import { FIELD_SOUNDS } from '../../src/audio/kits/field.sounds.ts';
 import { Ground, groundOf, type PlaceSounds } from '../../src/audio/kits/place.ts';
 import { school } from '../../src/audio/kits/school.ts';
 import { GATE_SOUNDS, ORCHARD_SOUNDS } from '../../src/audio/kits/jobs.sounds.ts';
+import { LONGWAY_SOUNDS } from '../../src/audio/kits/longway.sounds.ts';
 import { JobId } from '../../src/game/data/jobs.ts';
 import { SCHOOL_SOUNDS } from '../../src/audio/kits/school.sounds.ts';
 import { snowKit } from '../../src/audio/kits/snow.ts';
@@ -153,8 +154,8 @@ test('nothing is baked for a place where it is never heard', () => {
 });
 
 test('every new recipe comes out clean: something to hear, no more than there is room for, silent at both ends', () => {
-  const mine = new Set([...Object.keys(WEIR_SOUNDS), ...Object.keys(FIELD_SOUNDS), ...Object.keys(SCHOOL_SOUNDS), ...Object.keys(SNOW_SOUNDS), ...Object.keys(SMALL_SOUNDS), ...Object.keys(ORCHARD_SOUNDS), ...Object.keys(GATE_SOUNDS), '@whistle', '@bed', '@glass', '@reed', '@drone', '@harm']), done = new Set<string>();
-  for (const [area, on] of [[1, 0], [2, 0], [3, 0], [4, 0], [2, JobId.Orchard], [1, JobId.Gate]] as const) for (const job of jobs(22050, { area, abbeys: false, cls: 0, job: on }, mine)) {
+  const mine = new Set([...Object.keys(WEIR_SOUNDS), ...Object.keys(FIELD_SOUNDS), ...Object.keys(SCHOOL_SOUNDS), ...Object.keys(SNOW_SOUNDS), ...Object.keys(SMALL_SOUNDS), ...Object.keys(ORCHARD_SOUNDS), ...Object.keys(GATE_SOUNDS), ...Object.keys(LONGWAY_SOUNDS), '@whistle', '@bed', '@glass', '@reed', '@drone', '@harm']), done = new Set<string>();
+  for (const [area, on] of [[1, 0], [2, 0], [3, 0], [4, 0], [2, JobId.Orchard], [1, JobId.Gate], [0, JobId.Home]] as const) for (const job of jobs(22050, { area, abbeys: false, cls: 0, job: on }, mine)) {
     const b = job(); if (!mine.has(b.name) || done.has(b.name + b.take)) continue; done.add(b.name + b.take);
     let peak = 0, sum = 0; for (const v of b.data) { peak = Math.max(peak, Math.abs(v)); sum += v; }
     assert.ok(peak > 0.005 && peak <= 0.951, `${b.name} ${b.take} peaks at ${peak}`); assert.ok(Math.abs(sum / b.data.length) < 0.004, `${b.name} ${b.take} leans to one side`);
