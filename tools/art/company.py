@@ -197,7 +197,7 @@ def grave():
 
 # ------------------------------------------------------------------------------------------------ the long table, an overturned chair, a dark loaf
 
-LONG, BAYS, LINEN = 11.0, 5, V(.46, .51, .60)
+LONG, BAYS, LINEN = 11.0, 5, V(.27, .305, .375)
 
 def table():
     """One file, three things, told apart by the clip it stands in: `idle` the table (`rise` lays it, bay after bay, away from whoever lays it; `death` clears it), `sit` a chair on its side, `stuck` the dark loaf."""

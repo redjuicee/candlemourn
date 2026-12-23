@@ -26,7 +26,9 @@ At most **40 bones**. Bone names in use by the game (same spelling): `root, hips
 | id | Triangles | Height | Notes |
 | --- | --- | --- | --- |
 | `mourner` | 14k | 1.85 | hooded shroud with a long split hem, bladed candle snuffer polearm (2 m), lantern on a chain at the left hip |
-| `ringer`, `sexton`, `teller`, `bidder` | 14k | 1.7 to 2.1 | the other four who go in (`tools/art/heroes.py`, docs/CLASSES.md), on the Mourner's skeleton. Extra bones: the Ringer's `bell` (swings in the fork of his pole), the Teller's `skep`, the Bidder's `rib1..2` and `crape1..2`. `lantern` hangs from the Sexton's chest and from the Bidder's staff |
+| `ringer`, `sexton`, `teller`, `bidder` | 14k | 1.7 to 2.1 | four of the others who go in (`tools/art/heroes.py`, docs/CLASSES.md), on the Mourner's skeleton. Extra bones: the Ringer's `bell` (swings in the fork of his pole), the Teller's `skep`, the Bidder's `rib1..2` and `crape1..2`. `lantern` hangs from the Sexton's chest and from the Bidder's staff |
+| `eater` | 12k | 1.85 | the sixth: a patched cloak, soot with a sour plum lining, a pewter cap, bare feet, a blackthorn (1.35 m, `weapon`), the maple `bowl` on the left fist, a bread `bag` and the lantern behind the right hip |
+| `table` | 10.2k, one at a time | 0.65 | three things in one file, told apart by the clip it stands in: the long table (11 m along z, its middle at the origin, benches at x = 1.0), a chair on its side, the dark loaf (0.7 m across). Whatever is not meant stands 40 m under the floor |
 | `guest` | 1.5k | 1.75 | a pallbearer, bareheaded: black coat, white shirt, gloves and arm band; no `flame` bone, no translucency |
 | `horse` | 2.5k | 2.7 with its plumes | the hearse horse: blinkers, white-edged cloth, white plumes |
 | `headstone`, `skep`, `bell_frame`, `grave` | 600 | 1.2, 1.0, 1.6, 0.2 | things the four set down, on `root` alone (`bell_frame` has a second bone, `bell`). `grave` lies flat on the floor, its pit painted dark |
@@ -45,6 +47,8 @@ Clips, sampled at 30 fps, in place (no root motion), exact names. Loops must loo
 - Everyone: `idle` (loop, 2-3 s), `walk` (loop, one full stride), `run` (loop; hounds and Mourner must have it, others may copy walk), `hit` (0.3 s), `death` (1.0-1.6 s, ends lying still or slumped), `alert` (0.6 s, notices the player).
 - `mourner`: `reap1`, `reap2` (0.45 s each, contact at 0.18 s), `reap3` (0.65 s, contact 0.3 s), `lance` (0.45 s, release at 0.2 s), `censer` (loop 0.6 s, full spin), `snuff` (0.8 s, contact 0.42 s), `vigil` (0.6 s, plants at 0.35 s), `dawnfall` (1.2 s, burst at 0.6 s), `dash` (0.25 s), `drink` (0.6 s).
 - `ringer`, `sexton`, `teller`, `bidder`: the Mourner's names by place on the bar, without `alert`. Lengths and contacts are those of `src/game/data/<class>.ts` (`TIMES` in `tools/art/heroes_anim.py`). The Ringer's `snuff` (walking muffled), `vigil` (the rush) and `dawnfall` (3.6 s, nine strokes 0.4 s apart, the first at 0.16 s) are loops; the Bidder's `snuff` ends as it is held; the Sexton's `dash` only makes him narrow, the game lowers him.
+- `eater`: the same names again. One hand has the stick, the other the bowl, which stays level by itself; a pose tips it with `bw` (pitch, yaw, roll). `lance` 0.45 (a crust out of the bowl, underhand, **0.20**), `censer` 0.8 (the bowl is held out from **0.18** to 0.60, drawn in at 0.68), `snuff` 0.55 (on one knee, tipped out, **0.26**), `vigil` 0.42 (the bowl over the head at **0.18**), `dawnfall` 1.1 (the cloth is thrown at **0.50**, then an open arm: sit down). `drink` is from the bowl.
+- `table`: `idle` (laid), `rise` 0.6 (comes down bay after bay, away from the end at -z, the last one lies at 0.51), `death` 0.5 (goes into the floor the same way), `sit` (the chair), `stuck` (the loaf). Play `rise` with no fade.
 - `guest`: `idle`, `walk`, `run`, `attack` (0.8 s, contact 0.36 s), `attack2` (the heave, 0.9 s, contact 0.36 s), `hit`, `death`, `alert` (0.7 s, steps out of the dark). `horse`: `idle`, `run` (0.53 s, a gallop, drawn at 11 m/s). Things: `idle`; `bell_frame` swings in 2.2 s and strikes at 0 and 1.1 s.
 - `tallowed_*`: `attack` (0.9 s, contact 0.5 s), `attack2` (lunge, 1.0 s, contact 0.55 s), `rise` (1.2 s, gets up from the floor), `sit` (1.6 s, sits down and stays: the ending).
 - `wickhound`: `attack` (leap, 0.8 s, contact 0.45 s), `circle` (loop, low prowl).
@@ -55,7 +59,7 @@ Clips, sampled at 30 fps, in place (no root motion), exact names. Loops must loo
 
 To judge them in motion: `node bench/film.mjs OUT --hero ringer` films everything one hero does in the game's own light, a row of pictures 1/15 s apart for each. `heroes_anim.py` keeps tools out of the floor and out of the body by itself (`clear`), lets the left hand slide along a shaft it cannot reach, and fits the steps to the speeds of the game (`PACE`): change that when a hero's speed changes.
 
-Each of the five has one strong colour under lantern light, which bleaches: keep it dark and saturated (nothing over 0.2 in its second channel for moss and straw), and the white of the Bidder and the guests cold, because the wax is warm.
+Each of the six has one strong colour under lantern light, which bleaches: keep it dark and saturated (nothing over 0.2 in its second channel for moss and straw), and the white of the Bidder and the guests cold, because the wax is warm.
 
 ### The Weir's people
 
