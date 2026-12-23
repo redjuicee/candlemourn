@@ -40,6 +40,7 @@ import { teller } from './kits/teller.ts';
 import { jobHeard, jobRoom } from './kits/jobs.ts';
 import { fromAll, JobId } from '../game/data/jobs.ts';
 import { wakeSounds } from './kits/wake.ts';
+import { noticeHeard, noticeRoom } from './kits/notice.ts';
 import { longwayRoom } from './kits/longway.ts';
 import { weir } from './kits/weir.ts';
 import { Mend } from '../game/data/house.ts';
@@ -233,7 +234,7 @@ export class Sound implements Presenter {
     this.nights.frame(m, g);
     if (g.home.inside && g.dungeon.home) this.atHome(m, g);
 
-    s.ambience(dt); this.here?.frame(s, g, dt); jobRoom(s.mixer, g, dt); if (g.run.job === JobId.Home) longwayRoom(s.mixer, g, dt);
+    s.ambience(dt); this.here?.frame(s, g, dt); jobRoom(s.mixer, g, dt); if (g.run.job === JobId.Home) longwayRoom(s.mixer, g, dt); noticeRoom(s.mixer, g, dt);
     this.heat = Math.max(0, this.heat - dt * 0.09);
     // The lantern on its chain: heard for as long as the animation plays.
     const spinning = p >= 0 && Anim.clip[p] === Clip.censer && !g.ps.dead;
@@ -289,6 +290,8 @@ export class Sound implements Presenter {
   }
   private mood(g: Game): MusicState {
     const lv = g.level; if (this.tuned) return this.tuned;
+    // That night brings its own: six voices, and then none (kits/notice.ts).
+    if (g.run.job === JobId.Notice) return 'none';
     if (lv.state === 'dead' || g.ps.dead) return 'dead';
     if (g.home.inside) return 'home';
     if (lv.state === 'naming') return 'naming';
@@ -298,7 +301,7 @@ export class Sound implements Presenter {
     return this.stage!.music.heat > (this.stage!.music.state === 'fight' ? 0.22 : 0.34) ? 'fight' : 'walk';
   }
   private turn(g: Game, s: SoundStage, to: Game['level']['state']) {
-    this.state = to;
+    this.state = to; if (g.run.job === JobId.Notice) return;
     // The last page opened again: that candle has been out for a while.
     if (to === 'ended' && g.level.seconds > 0) { s.mixer.duck(0, 3); s.mixer.play(this.here?.out ?? N.greatOut, 1); s.hush(1, 0.4); this.endAt = this.here?.songAt ?? 6; }
     if (to === 'naming') s.hush(0.3, 3);
@@ -327,7 +330,7 @@ export class Sound implements Presenter {
   }
   private event(g: Game, s: SoundStage, type: number, i: number) {
     const ev = g.events, m = s.mixer, a = ev.a[i]!, b = ev.b[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, v = ev.v[i]!, mine = a === g.player;
-    if (jobHeard(m, g, i) || dogHeard(m, g, i) || companyHeard(m, g, i) || this.nights.event(m, g, i) || this.here?.event(m, g, i)) return;
+    if (noticeHeard(m, g, i) || jobHeard(m, g, i) || dogHeard(m, g, i) || companyHeard(m, g, i) || this.nights.event(m, g, i) || this.here?.event(m, g, i)) return;
     const here = this.here;
     switch (type) {
       case Ev.Hit: this.hit(g, m, i); break;

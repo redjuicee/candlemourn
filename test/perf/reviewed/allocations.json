@@ -220,6 +220,11 @@
   {"file": "src/ui/nights/longway.ts", "fn": "cart", "why": "she has come to Tobit's cart, or bought from it"},
   {"file": "src/ui/nights/longmarks.ts", "fn": "walkerFace", "why": "somebody else walks behind her: a dozen times in a road at the most"},
   {"file": "src/ui/nights/walked.ts", "fn": "gotHome", "why": "the last page of the Long Way Home opens"},
+  {"file": "src/ui/nights/noticepage.ts", "fn": "noticeOver", "why": "the last page of the Night of the Notice opens"},
+  {"file": "src/ui/nights/noticepage.ts", "fn": "sum", "why": "the last page of the Night of the Notice opens"},
+  {"file": "src/ui/register/notice.ts", "fn": "toldBy", "why": "the register opens"},
+  {"file": "src/ui/register/notice.ts", "fn": "noticeLeaf", "why": "the leaf of the Night of the Notice is turned to"},
+  {"file": "src/ui/register/notice.ts", "fn": "one", "why": "the leaf of the Night of the Notice is turned to"},
   {"file": "src/ui/register/walked.ts", "fn": "homeSoFar", "why": "the register opens"},
   {"file": "src/ui/register/walked.ts", "fn": "walkedLeaf", "why": "the leaf of who was walked home is turned to"},
   {"file": "src/ui/register/walked.ts", "fn": "one", "why": "the leaf of who was walked home is turned to"}
