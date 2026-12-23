@@ -14,6 +14,8 @@ import { ROPE } from './data/schooldead.ts';
 import { DOOR } from './data/snowdead.ts';
 import { brick } from './systems/brick.ts';
 import { getsUp, gifted, road } from './jobs/road.ts';
+import { borneIn, caught } from './notice/gifts.ts';
+import { notice } from './notice/state.ts';
 import { Mind } from './enemies/mind.ts';
 import { along, whose } from './along.ts';
 import type { Game } from './game.ts';
@@ -48,6 +50,7 @@ function struck(g: Game, target: number, source: number, flags: number): number 
     if (g.run.order.length > 0) amount = ends(g, target, flags) ? Health.hp[target]! / Math.max(0.05, 1 - Health.armor[target]!) + 1 : boon(g, target, amount);
   }
   if (road.on && !onPlayer && Fighter.side[target] === Side.Dead && hers(g, source)) amount = gifted(target, amount, flags);
+  if (notice.on && onPlayer) amount = borneIn(g, amount);
   // Whatever the Sin-Eater carries counts both ways.
   if (g.ps.cls === ClassId.Eater) { if (onPlayer) amount *= sins.takes; else if (Fighter.side[target] === Side.Dead && hers(g, source)) amount *= sins.deals; }
   // Fire comes in small ticks, so only real blows have a floor of 1.
@@ -81,6 +84,7 @@ function struck(g: Game, target: number, source: number, flags: number): number 
     events.emit(Ev.Heal, target, -1, 0, Transform.x[target], 1.1, Transform.z[target], Health.hp[target]);
   }
   if (onPlayer && road.on && Health.hp[target]! <= 0) getsUp(g, target);
+  if (onPlayer && notice.on && Health.hp[target]! <= 0) caught(g, target);
   // One More Log: she would have gone out, and does not. It is burnt then.
   if (onPlayer && Health.hp[target]! <= 0 && g.run.gifts[Kind.oneMoreLog]) {
     const { run } = g;
