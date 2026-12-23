@@ -9,6 +9,8 @@ import { Rng } from '../core/math.ts';
 import type { DungeonData, PointSpec } from './types.ts';
 import type { Place } from '../game/ids.ts';
 
+/** Whether the plan is turned over its diagonal just now: then the front of the abbey is the other wall one sees. Set by `build`. */
+let turned = false;
 /** The same mason, eleven years younger: nothing has cracked yet, and nobody has walked the floor crooked. */
 const WHOLE: Masonry = {
   ...ABBEY,
@@ -19,7 +21,7 @@ const WHOLE: Masonry = {
   },
   wall: (style, k, n) => ((style === 'arcade' || style === 'far') && n >= 3 && k % 2 === 1 ? 'wall_arch' : 'wall_a'),
   // Out of doors there is a wall only where the abbey itself begins.
-  tall: (style, alongX) => (style === 'far' ? alongX : style !== 'open'),
+  tall: (style, alongX) => (style === 'far' ? alongX !== turned : style !== 'open'),
 };
 const PLACE: readonly Place[] = ['stair', 'pouring', 'names', 'belfry', 'ninth', 'keeping', 'stair'];
 /** Width and length of the six, from the porch on, and the stone between two of them. */
@@ -46,7 +48,7 @@ export class Notice extends Generator {
   }
 
   override build(): DungeonData {
-    const { root: f, b, spec } = this;
+    const { root: f, b, spec } = this; turned = f.t === 1;
     let z = 82; const near: number[] = [];
     for (let i = 0; i < 6; i++) {
       const [w, d] = SIZE[i]!, h = w / 2, room = b.room(f, PLACE[i]!, -h, z - d, h, z, i === R.Porch ? 'far' : i === R.Names || i === R.Ninth ? 'plain' : 'arcade');
@@ -171,7 +173,7 @@ export class Notice extends Generator {
     for (let k = n - 1; k >= 0; k--) for (const row of [1, 0]) spec.niches.push({ ...this.at(i, -h, first - k - 0.5, HALF), y: NICHE.plate[row]! });
     spec.niches.forEach((q, k) => { this.ours[this.ours.length - spec.niches.length + k] = q; });
     for (const u of [4, 9.5, 15, 20.5, 26, 31.5]) { b.light(f, -h + 1.2, 1.7, z - u, 'flame', 'torch', 7, 0.95, 6); }
-    this.along(i, -h + 0.42, first, -h + 0.42, first - n, 0.46, 0.1, [0.1, 0.34]);
+    this.along(i, -h + 0.72, first, -h + 0.72, first - n, 0.36, 0.12, [0.1, 0.34]);
     for (const u of [7, 14.5, 22, 29.5]) { b.add(f, 'bench', h - 2, z - u, -HALF); b.claim(f, h - 2.4, z - u - 1, h - 1.6, z - u + 1); this.branch(i, h - 1.4, z - u - 2.6, 0.85, 6.5); }
     this.along(i, -h + 0.4, far + 0.45, h - 0.4, far + 0.45, 0.42);
     for (const s of [-1, 1]) { this.banner(i, s * 4.6, far + 0.8, 0); this.branch(i, s * 3, far + 0.9, 0.9, 6.5); }
