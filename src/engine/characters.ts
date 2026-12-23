@@ -404,7 +404,7 @@ export class Characters implements Presenter {
     const light = lightOf(this.looks[(cls + 1) * PARTS.length - 1]!); this.lamp.value.setRGB(light[0], light[1], light[2]);
     if (!other) return;
     const rig = this.rigs[kitFor(cls).model];
-    if (rig) redress(rig.geometry, cls, want === 1, this.looks.subarray(cls * PARTS.length, (cls + 1) * PARTS.length), [...rig.socket.keys()]); // alloc-ok: when something is put on
+    if (rig) redress(rig, cls, want === 1, this.looks.subarray(cls * PARTS.length, (cls + 1) * PARTS.length)); // alloc-ok: when something is put on
     this.second[cls] = want;
   }
   /** By ClassId and PARTS: how what is worn looks on that body now; and for whom and at which count of changes it was last asked. */

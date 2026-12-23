@@ -17,6 +17,8 @@ export interface Rig {
   own: Uint8Array;
   /** Bind-space positions of named bones, for sockets. */
   socket: Map<string, { bone: number; x: number; y: number; z: number }>;
+  /** From the space the points of the file are kept in (squeezed, for its size) to metres with the feet at the origin: a scale, then what is added. None for a stand-in, which is in metres. */
+  metres?: readonly [scale: number, x: number, y: number, z: number];
   height: number;
   triangles: number;
 }
@@ -120,7 +122,8 @@ export function rigFromGltf(root: Object3D, animations: AnimationClip[], name: s
   // Bind space can be quantised or scaled; measure the height on the first idle frame.
   const { clips, own } = borrow(baked);
   const parent = Int16Array.from(bones, (b) => bones.indexOf(b.parent as (typeof bones)[number]));
-  return { geometry, bones: bones.length, parent, clips, own, socket, height: posedHeight(geometry, clips[Clip.idle]!), triangles: (src.index?.count ?? n) / 3 };
+  const m0 = boneInverses[0]!.elements;
+  return { geometry, bones: bones.length, parent, clips, own, socket, metres: [Math.hypot(m0[0]!, m0[1]!, m0[2]!), m0[12]!, m0[13]!, m0[14]!], height: posedHeight(geometry, clips[Clip.idle]!), triangles: (src.index?.count ?? n) / 3 };
 }
 
 function posedHeight(g: BufferGeometry, clip: BakedClip) {

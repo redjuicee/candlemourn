@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three/webgpu';
 import { Slot } from '../game/ids.ts';
+import type { Rig } from './rig.ts';
 import { PARTS, colourOf, lovedLook, partOf } from './worn.ts';
 
 /**
@@ -14,7 +15,7 @@ export const SWAPS: readonly (readonly (readonly number[])[])[] = [
   [[0.02, 0.152, 0.14, 0.135, 0.040, 0.013, 0.05, 3]],
   [[0.032, 0.098, 0.014, 0.040, 0.054, 0.076, 0.05, 3]],
   [[0.026, 0.022, 0.023, 0.018, 0.036, 0.015, 0.02, 3.2]],
-  [[0.017, 0.02, 0.032, 0.058, 0.060, 0.064, 0.03, 4]],
+  [[0.014, 0.019, 0.038, 0.058, 0.060, 0.064, 0.03, 4]],
   [[0.0195, 0.02, 0.0275, 0.033, 0.0032, 0.026, 0.008, 3.3], [0.098, 0.0075, 0.07, 0.045, 0.046, 0.059, 0.05, 3]],
 ];
 
@@ -33,16 +34,18 @@ export function swapped(cls: number, r: number, g: number, b: number, out: numbe
   }
 }
 
+type Body = Pick<Rig, 'geometry' | 'socket' | 'metres'>;
 /** The colours a body came with and what glowed on it, kept from the first change on, and which part of what is worn each point belongs to. */
 interface Came { colour: Float32Array; glow: Float32Array; part: Int8Array; share: Float32Array; /** How bright each point is against the rest of its part: folds and dirt. */ fold: Float32Array }
 const came = new WeakMap<BufferGeometry, Came>();
 /** How much of a beloved thing's edge glows, as a wick would. */
 const THREAD = 0.085;
-function asItCame(geometry: BufferGeometry, cls: number, bones: readonly string[]): Came {
+function asItCame({ geometry, socket, metres = [1, 0, 0, 0] }: Body, cls: number): Came {
+  const bones = [...socket.keys()], [k, x, y, z] = metres;
   const c = geometry.getAttribute('color'), s = geometry.getAttribute('surface'), p = geometry.getAttribute('position'), sk = geometry.getAttribute('skin'), n = c.count;
   const it: Came = { colour: new Float32Array(n * 3), glow: new Float32Array(n), part: new Int8Array(n), share: new Float32Array(n), fold: new Float32Array(n) }, one = new Float32Array(1), sum = new Float64Array(PARTS.length), many = new Float64Array(PARTS.length);
   for (let i = 0; i < n; i++) {
-    const r = c.getX(i), g = c.getY(i), b = c.getZ(i), at = partOf(cls, bones[sk.getZ(i) >= sk.getW(i) ? sk.getX(i) : sk.getY(i)] ?? '', p.getX(i), p.getY(i), p.getZ(i), r, g, b, s.getZ(i), one);
+    const r = c.getX(i), g = c.getY(i), b = c.getZ(i), at = partOf(cls, bones[sk.getZ(i) >= sk.getW(i) ? sk.getX(i) : sk.getY(i)] ?? '', p.getX(i) * k + x, p.getY(i) * k + y, p.getZ(i) * k + z, r, g, b, s.getZ(i), one);
     it.colour[i * 3] = r; it.colour[i * 3 + 1] = g; it.colour[i * 3 + 2] = b; it.glow[i] = s.getZ(i); it.part[i] = at; it.share[i] = at < 0 ? 0 : one[0]!; it.fold[i] = Math.sqrt(r * r + g * g + b * b);
     if (at >= 0) { sum[at] = sum[at]! + it.fold[i]!; many[at] = many[at]! + 1; }
   }
@@ -51,9 +54,9 @@ function asItCame(geometry: BufferGeometry, cls: number, bones: readonly string[
   came.set(geometry, it);
   return it;
 }
-/** Dresses a body: its own coat or the second one of `cls`, and over it what is worn: `looks` by PARTS (engine/worn.ts), 0 for as it came. `bones` are its bones' names by number. */
-export function redress(geometry: BufferGeometry, cls: number, second: boolean, looks: ArrayLike<number>, bones: readonly string[]) {
-  const was = came.get(geometry) ?? asItCame(geometry, cls, bones), c = geometry.getAttribute('color'), s = geometry.getAttribute('surface'), n = c.count, now = new Float32Array(3), dye = PARTS.map((slot, at) => (looks[at]! > 0 ? colourOf(slot, looks[at]!) : null));
+/** Dresses a body: its own coat or the second one of `cls`, and over it what is worn: `looks` by PARTS (engine/worn.ts), 0 for as it came. */
+export function redress(body: Body, cls: number, second: boolean, looks: ArrayLike<number>) {
+  const { geometry } = body, was = came.get(geometry) ?? asItCame(body, cls), c = geometry.getAttribute('color'), s = geometry.getAttribute('surface'), n = c.count, now = new Float32Array(3), dye = PARTS.map((slot, at) => (looks[at]! > 0 ? colourOf(slot, looks[at]!) : null));
   for (let i = 0; i < n; i++) {
     let r = was.colour[i * 3]!, g = was.colour[i * 3 + 1]!, b = was.colour[i * 3 + 2]!, glow = was.glow[i]!;
     if (second) { swapped(cls, r, g, b, now); r = now[0]!; g = now[1]!; b = now[2]!; }
