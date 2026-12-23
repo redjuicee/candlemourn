@@ -15,4 +15,4 @@ export function gotHome(won: boolean): HTMLElement[] {
 /** What Ida says of it on its paper: the first time, some other evening, and once all twelve have been walked up. */
 export const idaAsks = (times: number, all: boolean): string => (all ? IDA_ROAD.all : times === 0 ? IDA_ROAD.first : IDA_ROAD.later[(times - 1) % IDA_ROAD.later.length]!);
 /** Beyond the third round the road only gets longer: "the road, 5th time". */
-export const furtherName = (round: string): string => (road.further > 0 ? W.further.replace('#', nth(3 + road.further)) : round);
+export const furtherName = (round: string): string => (road.further > 0 ? W.further.replace('#', nth(3 + road.further)) : round); // alloc-ok: the last page opens
