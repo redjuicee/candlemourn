@@ -16,7 +16,7 @@ try {
       for (let i = 0; i < 6; i++) { g.level.gatesOpen[i] = 1; g.nav.setGate(i, true); }
       if (js) (0, eval)(`((hall) => { ${js} })`)(hall);
       const x = r.x + ax * along - az * side, z = r.z + az * along + ax * side, at = new Float32Array(2); g.nav.nearestFree(x, z, 0.45, at); T.x[g.player] = T.px[g.player] = at[0]; T.z[g.player] = T.pz[g.player] = at[1]; g.ps.godMode = true;
-      for (let i = 0; i < 90; i++) cm.stepOnly(); await cm.advance(1.0); const i = cm.view.renderer.info; return { room, mb: Math.round(i.memory.total / 1048576), flames: cm.view.flames.count };
+      for (let i = 0; i < 90; i++) cm.stepOnly(); const i = cm.view.renderer.info; i.autoReset = false; i.reset(); await cm.advance(1.0); /* two frames */ return { room, draws: i.render.drawCalls / 2, tris: Math.round(i.render.triangles / 2), mb: Math.round(i.memory.total / 1048576), flames: cm.view.flames.count };
     }, [room, along, side, js]);
     await page.screenshot({ path: `${out}/${name}.png`, timeout: 120000, style: '#loading{display:none!important}' });
     console.log(name, JSON.stringify(s), `${((Date.now() - t0) / 1000).toFixed(0)} s`);

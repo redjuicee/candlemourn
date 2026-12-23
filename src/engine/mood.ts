@@ -40,7 +40,7 @@ const LONGWAY: Look = { fog: new Color(0.040, 0.054, 0.098), density: 0.015, haz
  * carries once a room has gone out; and a grey morning. In this order in EVENING, and `before` goes from one to the other as she does.
  */
 const DUSK_BLUE: Look = { fog: new Color(0.070, 0.098, 0.205), density: 0.014, haze: 0.22, tint: new Color(1.02, 1.20, 2.05), night: 1.5, saturation: 1.05, vignette: 0.30, exposure: 1.1, near: 1, moon: new Color(0.62, 0.55, 0.95).multiplyScalar(2.1), shafts: 0.2 };
-const GOLDEN: Look = { fog: new Color(0.098, 0.060, 0.030), density: 0.011, haze: 0.26, tint: new Color(2.7, 1.55, 0.78), night: 1.25, saturation: 1.08, vignette: 0.28, exposure: 1.12, near: 1, moon: new Color(0.42, 0.52, 0.95).multiplyScalar(2.2), shafts: 0.7 };
+const GOLDEN: Look = { fog: new Color(0.135, 0.074, 0.028), density: 0.011, haze: 0.30, tint: new Color(6.4, 2.75, 0.86), night: 1.4, saturation: 1.1, vignette: 0.26, exposure: 1.14, near: 1, moon: new Color(0.42, 0.52, 0.95).multiplyScalar(2.2), shafts: 0.7 };
 const GONE: Look = { fog: new Color(0.016, 0.020, 0.030), density: 0.030, haze: 0.16, tint: new Color(0.55, 0.66, 0.9), night: 0.34, saturation: 0.82, vignette: 0.52, exposure: 1, near: 1, moon: new Color(0.42, 0.52, 0.95).multiplyScalar(0.5), shafts: 0.3 };
 const GREY: Look = { fog: new Color(0.42, 0.46, 0.50), density: 0.012, haze: 0.2, tint: new Color(1.75, 1.72, 1.62), night: 2.3, saturation: 0.86, vignette: 0.2, exposure: 1.06, near: 1, moon: new Color(1, 0.90, 0.78).multiplyScalar(2.6), shafts: 0.12 };
 /** How fast the air of the next room is there, a second. */

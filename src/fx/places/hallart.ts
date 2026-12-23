@@ -79,9 +79,10 @@ export function bannerGeometry(): BufferGeometry {
   return all(list);
 }
 
+const COPE: Stuff = { c: [0.118, 0.106, 0.088], rough: 0.8, metal: 0 }, SET: Stuff = { c: [0.082, 0.075, 0.064], rough: 0.9, metal: 0 };
 /** Two metres of smooth stone over the broken top of the kit's low wall; the wall's face is at z = 0. */
-export function copingGeometry(): BufferGeometry { return all([box(2.02, 0.12, 0.66, 0, 0.92, -0.24, PALE), box(2.0, 0.34, 0.56, 0, 0.72, -0.25, STONE)]); }
-export function capGeometry(): BufferGeometry { return all([box(0.86, 0.14, 0.86, 0, 1.08, 0, PALE), box(0.74, 0.55, 0.74, 0, 0.78, 0, STONE)]); }
+export function copingGeometry(): BufferGeometry { return all([box(2.02, 0.12, 0.66, 0, 0.92, -0.24, COPE), box(2.0, 0.34, 0.56, 0, 0.72, -0.25, SET)]); }
+export function capGeometry(): BufferGeometry { return all([box(0.86, 0.14, 0.86, 0, 1.08, 0, COPE), box(0.74, 0.55, 0.74, 0, 0.78, 0, SET)]); }
 
 /** A tall window, with the room behind it burning. On the wall at z = 0. */
 export function windowGeometry(): BufferGeometry {
@@ -95,7 +96,7 @@ export function windowGeometry(): BufferGeometry {
 /** A strip of carpet, two metres of it, along z. */
 export function runnerGeometry(): BufferGeometry {
   const g = new PlaneGeometry(1.9, 2, 38, 40).rotateX(-Math.PI / 2).translate(0, 0.012, 0), flat = g.toNonIndexed(), p = flat.getAttribute('position');
-  const RED: Stuff = { c: [0.30, 0.040, 0.034], rough: 0.95, metal: 0 }, DARK: Stuff = { c: [0.10, 0.028, 0.040], rough: 0.95, metal: 0 }, THREAD: Stuff = { c: [0.62, 0.38, 0.12], rough: 0.7, metal: 0.15 };
+  const RED: Stuff = { c: [0.135, 0.018, 0.017], rough: 0.95, metal: 0 }, DARK: Stuff = { c: [0.045, 0.014, 0.022], rough: 0.95, metal: 0 }, THREAD: Stuff = { c: [0.36, 0.215, 0.065], rough: 0.7, metal: 0.15 };
   const of = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i += 3) { const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3; for (let k = 0; k < 3; k++) { of[(i + k) * 2] = Math.floor(x * 20 + 100) / 20 - 5 + 0.025; of[(i + k) * 2 + 1] = Math.floor(z * 20 + 100) / 20 - 5 + 0.025; } }
   let n = 0;
   return part(flat, () => { const x = Math.abs(of[n * 2]!), z = of[n * 2 + 1]!; n++; const u = Math.abs(((z + 1) % 1) - 0.5), dia = x + u; return x > 0.88 || (x > 0.70 && x < 0.76) ? THREAD : x > 0.7 ? DARK : Math.abs(dia - 0.45) < 0.036 ? THREAD : dia < 0.22 ? DARK : RED; });
@@ -103,11 +104,13 @@ export function runnerGeometry(): BufferGeometry {
 
 /** Out of doors in the morning, from the foot of the abbey's wall along +z: the ground beside the steps, the road, its grass and its walls. The steps begin at z = 0 and are eight metres long. */
 export function morningGeometry(): BufferGeometry {
-  const rng = new Rng(29), W = 34, L = 62, low = -8 * DOWN - 0.03, list: BufferGeometry[] = [], g = new PlaneGeometry(W, L, 68, 124).rotateX(-Math.PI / 2).translate(0, 0, L / 2 - 6), p = g.getAttribute('position');
+  const rng = new Rng(29), W = 34, L = 62, low = -8 * DOWN - 0.03, list: BufferGeometry[] = [], g = new PlaneGeometry(W, L, 68, 124).rotateX(-Math.PI / 2).translate(0, 0, L / 2 - 3.4), p = g.getAttribute('position');
   const bend = (z: number) => Math.sin(Math.max(0, z - 10) * 0.12) * 0.7;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), side = Math.abs(x - bend(z)), down = Math.max(0, Math.min(1, z / 8)), k = Math.max(0, Math.min(1, (side - 2.4) / 2.6)), bank = k * k * (3 - 2 * k);
-    p.setY(i, low * down - 0.12 * (1 - down) - (z < 9 && side < 2.3 ? 0.3 : 0) + bank * (0.16 + 0.10 * Math.sin(x * 0.7 + z * 0.35)) + Math.max(0, side - 8) * 0.10 + (side > 1.7 ? rng.range(-0.035, 0.045) : side > 1.1 || side < 0.45 ? rng.range(0, 0.02) : -0.03));
+    const y = low * down - 0.12 * (1 - down) - (z < 9 && side < 2.3 ? 0.3 : 0) + bank * (0.16 + 0.10 * Math.sin(x * 0.7 + z * 0.35)) + Math.max(0, side - 8) * 0.10 + (side > 1.7 ? rng.range(-0.035, 0.045) : side > 1.1 || side < 0.45 ? rng.range(0, 0.02) : -0.03);
+    // Under the passage out of the abbey, and up to its wall, it keeps below the floor.
+    p.setY(i, z < 1.5 ? Math.min(y, side < 2.6 ? -0.6 : -0.08) : y);
   }
   const flat = g.toNonIndexed(); flat.computeVertexNormals();
   list.push(part(flat, (x, _y, z) => {
