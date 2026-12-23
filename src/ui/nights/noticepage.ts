@@ -5,8 +5,7 @@ import { Transform } from '../../game/components.ts';
 import { FIVE, Held, BEST_BY, HELD_COUNT, TOLD } from '../../game/data/notice.ts';
 import type { Game, Item } from '../../game/game.ts';
 import { UiSound } from '../../game/ids.ts';
-import { notice } from '../../game/notice/state.ts';
-import * as State from '../../game/notice/state.ts';
+import { notice, pinned } from '../../game/notice/state.ts';
 import { CLASSES } from '../../game/text.ts';
 import { clock } from '../../game/words/jobs.ts';
 import { AFTER_FROM, MORNING, NOTICE_UI as W, PAPER } from '../../game/words/notice.ts';
@@ -18,8 +17,6 @@ import { Projector } from '../world.ts';
 import { heldName, heldPicture, heldWas } from './noticebits.ts';
 
 const PART = 8192, NEAR = 5.5, REACH = 2.6;
-/** Whether it hangs on the door tonight: the rules say so. */
-const pinned = (g: Game): boolean => (State as { pinned?: (g: Game) => boolean }).pinned?.(g) ?? false;
 
 /** Over the door from inside. */
 export class NoticeSign {

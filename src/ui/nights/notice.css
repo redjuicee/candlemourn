@@ -10,7 +10,9 @@
 .nofive .gone .face, .nofive .gone .spark { opacity: 0; } .nofive .gone .round { filter: none; background: rgba(214,203,178,.16); border-color: rgba(214,203,178,.1); box-shadow: 0 0 1rem rgba(0,0,0,.6); }
 
 /* The bar: a clean pale square, as on a wall where a picture hung. */
-.no-night .niche > *, .no-night .skill .tag { transition: opacity 1.2s; }
+.no-night .niche > *, .no-night .skill .tag { transition: opacity 1.2s, transform 1.5s ease-in; }
+/* It leaves upwards, towards where the candle stands. */
+.skill.forgot .picture { transform: translateY(-7rem) scale(.6); } .calm .skill.forgot .picture { transform: none; }
 .skill.forgot .niche > *, .skill.forgot .tag { opacity: 0; }
 .no-night .niche::after { content: ""; position: absolute; inset: 9% 7% 5%; border-radius: .2rem; opacity: 0; transition: opacity 1.6s .3s; pointer-events: none; background: radial-gradient(circle at 50% 5.500%, #17110c 0 .22rem, transparent .28rem), linear-gradient(174deg, rgba(240,220,178,.4), rgba(214,190,148,.3)); box-shadow: 0 0 .5rem rgba(222,211,184,.25), 0 0 0 .9rem rgba(8,6,4,.3), 0 0 1.6rem .8rem rgba(8,6,4,.45); }
 .no-night .skill.forgot .niche::after { opacity: 1; } .skill.forgot .about .facts, .skill.forgot .about h4 { display: none; }

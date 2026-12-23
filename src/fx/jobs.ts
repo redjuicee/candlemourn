@@ -7,9 +7,10 @@ import { OrchardFx } from './places/orchard.ts';
 import { QuarryFx, TollFx } from './places/tollquarry.ts';
 import { RoadFx } from './places/road.ts';
 import { SeaGateFx } from './places/seagate.ts';
+import { NoticeFx } from './nights/notice.ts';
 import { WakeFx } from './places/wake.ts';
 
 export interface JobFx { attach(g: Game): void; event(g: Game, i: number): boolean; frame(v: View, g: Game, alpha: number, warm: boolean): void }
 export function forJob(fx: Fx, v: View, g: Game): JobFx | null {
-  switch (g.run.job) { case JobId.Orchard: return new OrchardFx(fx, v); case JobId.Gate: return new SeaGateFx(fx, v); case JobId.Toll: return new TollFx(fx); case JobId.Quarry: return new QuarryFx(fx); case JobId.Home: return new RoadFx(fx, v); case JobId.Wake: return new WakeFx(fx, v); default: return null; }
+  switch (g.run.job) { case JobId.Orchard: return new OrchardFx(fx, v); case JobId.Gate: return new SeaGateFx(fx, v); case JobId.Toll: return new TollFx(fx); case JobId.Quarry: return new QuarryFx(fx); case JobId.Home: return new RoadFx(fx, v); case JobId.Wake: return new WakeFx(fx, v); case JobId.Notice: return new NoticeFx(fx); default: return null; }
 }
