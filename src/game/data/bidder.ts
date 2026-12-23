@@ -96,15 +96,15 @@ export const BIDDER_PATCHES: Readonly<Record<number, Partial<Patch>>> = {};
 
 /** Ask: one great guest instead of the small ones, and when he is there, he is asked for something. */
 export const GREAT = {
-  cost: 24, contact: 0.3, total: 0.55,
+  cost: 20, contact: 0.3, total: 0.55,
   /** Next to a guest: how large, how much more health; how many of them he counts for when they lift. */
-  size: 1.42, hp: 3.2, armor: 0.42, radius: 0.55, mass: 4.5, counts: 3,
+  size: 1.42, hp: 3.8, armor: 0.45, radius: 0.55, mass: 4.5, counts: 3,
   /** His blow: slow, wide, and they feel it. */
-  damage: 13, contact0: 0.52, total0: 1.15, room: 0.85, lands: 1.7, wide: 2.1, beside: 0.8, push: 5, rest0: 0.3, rest1: 0.7,
+  damage: 15.5, contact0: 0.52, total0: 1.15, room: 0.85, lands: 1.7, wide: 2.1, beside: 0.8, push: 5, rest0: 0.3, rest1: 0.7,
   /** Asked again he comes down where the Bidder points, with both fists, and gets a little of his breath back. */
-  slam: 22, radius1: 2.6, stun: 0.6, push1: 6, mends: 0.25, reach: 9,
+  slam: 27, radius1: 2.6, stun: 0.6, push1: 6, mends: 0.35, reach: 9,
   /** When he has fallen, the next one is this long on the way. */
-  away: 6,
+  away: 5,
 } as const;
 
 /** Lift Together: it is him they lift. */
@@ -130,7 +130,7 @@ export const ROW = {
   /** The depth of what is pushed along in front, and what it feels every so often: this, and more for each in the row. */
   deep: 0.95, every: 0.45, damage: 4.2, each: 0.55, push: 1.5,
   /** Who can't be pushed gets all of it: this many times. */
-  stands: 2.2,
+  stands: 3.2,
 } as const;
 
 /** Black Horse: he is on it. */

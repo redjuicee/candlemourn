@@ -84,7 +84,7 @@ The company is the class. **Guests** are Fighters on her side (`ModelId.Guest`),
 
 The other ways (`kits/bidder2.ts`, `guests.ts`; ivory where the first are cold):
 
-- **The Big Cousin** (right, 24). One great guest instead of four: 3.2 times the health, slow wide blows. Asked again he comes down with both fists where the Bidder points and has a quarter of his health back. Fallen, the next is 6 s on the way. `oneMore` and And Your Sister bring a second.
+- **The Big Cousin** (right, 20). One great guest instead of four: 3.8 times the health, slow wide blows. Asked again he comes down with both fists where the Bidder points and has a third of his health back. Fallen, the next is 5 s on the way. `oneMore` and And Your Sister bring a second.
 - **Up You Get** (Q). They carry him for 4.5 s: faster, through everybody, 60% of every blow doesn't reach him, and their feet do the rest. A second press, or the end, sets him down with a heave.
 - **Side by Side** (W). A row, never fewer than five (neighbours step in at half a guest), walks 10 m ahead for 4.5 s and pushes along whoever is small enough.
 - **In the Saddle** (E). He rides for 3 s where he looks, 10.5 m a second, over everybody once every 1.1 s. Only the step gets him down sooner.
