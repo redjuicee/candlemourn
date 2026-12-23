@@ -6,14 +6,16 @@ Findings first, worst first, then how to run the checks. Every finding was repro
 
 ## Pass 17: the evening's second release, main at `24cdebf`
 
-"Run" = reproduced. "Read" = from the code only. Compared with `e7a2cba`. No patch: nothing in the game has to be fixed.
+"Run" = reproduced. "Read" = from the code only. Compared with `e7a2cba`. One small patch: `review-petted-hold.patch` in the handover folder.
 
-**In short:** nothing here can spoil a save. The fixes are in whole and do what they should. One thing in the speed test asks for a decision by the owner.
+**In short:** nothing here can spoil a save. The fixes are in whole and do what they should. One thing in the speed test asks for a decision by the owner, and a button held down on the dog leaves her standing.
 
 ### A. To settle
 
 1. **The speed test now passes with 45 of the dead in the picture; the brief says 60 on screen** (read). `engine/verdict.ts`, `IN_PICTURE = CONTRACT.enemies * 0.75`, and `docs/BENCHMARKS.md` still says 60. Where benches or water keep some of them at the edge there is a reason for it, but it makes the contract itself smaller, and a "pass" from now on does not say what the brief asks. Either the owner says yes to 45, or the test sets more of them down in those halls. Until then the table should show which places were below 60, and the doc has to give the number that is used.
 2. **On a screen of 144 or 165 Hz, "within 16.7 ms" can also be a frame shown after 20.8 or 18.2** (read). It counts only when the work of the frame, CPU and card, is known and fitted into 16.7, and the doc explains it well. The line on the result does not: "95% within 16.7 ms" reads as shown within 16.7. Fix: say "in time for 60 fps" there too, or show the plain share beside it.
+
+3. **A button held down where Farthing sits leaves her standing until it is let go** (run; older than this release). `systems/farthing.ts`, `clicked` and the line with `F.held` in `step`: a press within reach of him, when all is quiet, is "pet him", and `P.led` keeps the walk from her for as long as the button is down and the hand has moved less than 1.5 m, also when the petting is long over. Somebody who walks with the button held stops for no reason they can see; it costs nothing, and letting go helps. How: the test player, Ringer, abbey, the notice `quiet`, seed 1: she stands at 90.4, 37.8 from 120 s on, and the run ends as "no progress". Fix, tried: the hand is his only while he is being petted. With it that night finishes in 503 s and the tests of `test/home` and `test/bot` pass.
 
 ### B. What pass 16 missed
 
@@ -27,12 +29,13 @@ Findings first, worst first, then how to run the checks. Every finding was repro
 - **`bench/coats.mjs`** (read): the one failure of pass 15 is explained: a deed of the old save is paid while she stands at the coats, or not yet, by how fast the computer is.
 - **Fractions in small arrays** (read): `damage`, the mixer, particles, chips, stamps, patches, the numbers over heads. Each reads what it was given before anything else can write there.
 - **Garbage** (run). The heavy fight of `bench/garbage.mjs --q odd` in the abbey, least of four counts, before and now: the Teller 17.9 and 12.3 KB, the Bidder 12.7 and 11.3; now also the Ringer 10.5 and the Mourner 9.4. These are WebGL 2 and higher than the lead's, the step down is the same. The highest single counts now are 12 to 20 (the Bidder), so the limit of 16 is kept on the whole and not by each count. In the real halls with sixty awake and five pennyweights the gain is small: at most 15.6 KB, 15.8 before.
+- **Whole nights** (run): 192 by the test player on night 9, six classes, four places, all sixteen notices, second ways and the dog: 191 finished, the last one is A3. All twelve asked after were met and found, 14 to 18 times each, with the new numbers of the seven that were changed.
 - **In the browser** (run): four of the twelve met and fought, no page errors.
 - `npm test`: 1,041 pass. `test/perf`: 153 pass.
 
 ### Not checked
 
-The frame rate on a real card, WebGPU, the sounds, the new hill behind the orchard, and whole nights by the test player on this commit (192 finished on the last one, and the numbers of seven of the twelve have changed).
+The frame rate on a real card, WebGPU, the sounds, and the new hill behind the orchard.
 
 ## Pass 16: Asked After, main at `e7a2cba`
 
