@@ -77,11 +77,11 @@ export const ROAD = {
   /** The walkers: how far apart in line, how fast they go, how long one is safe once it has ducked and after how long it has breath to duck again, how wide each is to a blow, how far from the wall they stand, how far from the gate and from each other; when she is less than `shy` metres into the room on their side they go over to the other. */
   line: { first: 1.5, apart: 1.05, speed: 6.6, ducks: 1, again: 5, safe: 2.2, radius: 0.22, wall: 0.4, spread: 0.8, beside: 2, shy: 5.5 },
   /** One of the small dead turns from her and goes for the last light in line. By round: from which stretch on, how often, how many at once. `last`: so much seldomer in the crowd at the last gate, and one at a time; `after`: not in the first seconds of a stretch; `from`: only one that far from her; `near`: how near is there; `takes`: how long it has to stand there; `shy`, `fast` as in enemies/chore.ts. */
-  strays: { first: [3, 1, 0], every: [12, 11, 10], most: [1, 2, 2], last: 1.8, after: 6, from: 3, near: 1, takes: 1.8, shy: 2, fast: 0.8 },
+  strays: { first: [3, 1, 0], every: [12, 11, 13], most: [1, 2, 1], last: 1.8, after: 6, from: 3, near: 1, takes: 1.8, shy: 2, fast: 0.8 },
   /** From this round and this stretch on the wind is up in every fight, and so often: heard and walked through as at the last gate (windEnd). */
-  windy: { round: 3, first: 2, every: 19, after: 9 },
+  windy: { round: 3, first: 2, every: 24, after: 9 },
   /** A bench: this share of her life. The road itself gives a little at every post, by round. */
-  rest: 0.34, post: [0.12, 0.17, 0.22],
+  rest: 0.34, post: [0.12, 0.18, 0.3],
   /** Pennies: a fight, and a little more for each stretch; one with a name; what a purse holds. Whoever goes out keeps this share, and so does whoever goes home early. */
   pennies: { fight: 14, each: 2, named: 24, /** For each light that is brought over a narrow place. */ over: 9, purse: [18, 40] }, kept: 0.5,
   /** Tobit's cart, by Ware: what each costs. A swallow; a pie (share of her life); a whetstone (her hand harder for the rest of the road); a light put right. */

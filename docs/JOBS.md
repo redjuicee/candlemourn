@@ -71,7 +71,7 @@ What it is meant to be is in docs/LONGWAY.md. `JOBS_SHOWN` in `data/jobs.ts` say
 - **Those behind her** are no bodies: five places in `road.walkers`, in a line in her steps (`road.steps`), by the gate they came in by while there is a fight. A blow, a shot or something that rolls has to reach them (`strikeWalkers` from `enemies/strikes.ts`, `brushWalkers` from `combat.ts`). They duck once, have breath for it again after five seconds, and otherwise the light is out: they sit where they are, and a bench, the cart, the lamp boy or the lights in the grass put them right. A sixth takes the place of one who is out.
 - **Gifts**: `road.gifts` by walker, how strong. Asked in `damage.ts` (drum, knocker-up, midwife), `player/state.ts` (choir, whetstone, three from the field), `player/skills.ts` (ferryman); the sisters are the kindness Said Twice. Two of a kind of work count half as much again. Three: from the hearth a fifth of her life at every post, from the field her hand is surer, from the water they duck twice.
 - **What goes for the lights** (`strays`, numbers `ROAD.strays`): in a fight one of the small dead turns from her now and then and makes for the last light in line (`enemies/chore.ts`, as in the orchard). `RoadNews.Wants`: whoever holds it calls, their face glows red, a ring under them fills. Left alone it needs about four seconds beside them, because they duck once; a blow, or she within two metres, brings it back to her.
-- **What each round asks** (`ROUND_LINES`, on the page and as she sets out): I, one goes for a light, from the fourth stretch on. II, two at once and from the second stretch. III and further, from the first, and the wind of the last gate is up in every fight from the third stretch on (`ROAD.windy`): when it is heard one has to walk.
+- **What each round asks** (`ROUND_LINES`, on the page and as she sets out): I, one goes for a light, from the fourth stretch on. II, two at once and from the second stretch. III and further, one again but from the first stretch, and the wind of the last gate is up in every fight from the third stretch on (`ROAD.windy`): when it is heard one has to walk.
 - **Narrow places** pay for each light that gets over. In the tide's beds the water comes up before a wave at the planks and runs off behind it (`level.water` 1 to 3).
 - **The last gate**: a crowd in five waves (one of them comes along after), a dog as big as a cow, or eighty seconds of wind that takes the last light in line whenever she has not walked five metres since it was heard.
 - **Kept** at each post (`Save.job.road`, `readRoad`): room, who, lights, life, swallows, pennies. Missing or odd: from the beginning.
@@ -83,11 +83,13 @@ What the test player makes of it (dressed for night 5, 6 and 7 in rounds I, II a
 
 | | careless | average | good |
 | --- | --- | --- | --- |
-| I, got home | 7 of 18 | 28 of 36 | 35 of 36 |
-| I, lights, middle | 3 | 4 | 4 |
-| I, minutes | 7.5 | 8 | 9.5 |
-| II, got home | 2 of 12 | 9 of 12 | 11 of 12 |
-| III, got home | 2 of 12 | 8 of 12 | 10 of 12 |
+| I, got home | 5 of 12 | 11 of 12 | 11 of 12 |
+| I, lights, middle | 3 | 3 | 3 |
+| I, minutes | 6.7 | 7.5 | 9.7 |
+| II, got home | 5 of 12 | 8 of 12 | 11 of 12 |
+| III, got home | not measured | 6 of 12 | not measured |
+
+(Rounds I and II were walked before the last small changes to `ROAD.strays` and `ROAD.rest`; III careless and good have not been walked since.)
 ## The Long Way Home: its ground (`world/longway.ts`, `?job=home&seed=3`, `&area=snow` for a place)
 All nine stretches lie in one level of about 290 by 71 metres, as a net of 1, 2, 2, 3, 2, 2, 3, 2, 1 rooms, in the kit of any place whose light is out (`jobArea` in `data/jobs.ts`).
 - **A room, a lane, a row.** Every room has one way out of its own (`rooms[i].out`) into a lane across. The post stands in the lane, and each of its arms points at the gate of one room of the next row (`gates`, in the order of `arms`, left to right in the picture). So any room of a row leads to every room of the next, and to no other: two ways that cross would not do in one plane.
