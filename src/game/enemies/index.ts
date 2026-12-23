@@ -1,3 +1,4 @@
+import { quieten } from '../hush.ts';
 import type { Query } from '../../core/ecs.ts';
 import { Ev } from '../../core/events.ts';
 import { angleDelta, clamp, lerp, turn } from '../../core/math.ts';
@@ -28,13 +29,13 @@ import { gleaner } from './gleaner.ts';
 import { hound } from './hound.ts';
 import { lockman } from './lockman.ts';
 import { clearMind, ctx, enter, isSmall, isTallowed, Mind, readWorld, resetCtx, S } from './mind.ts';
-import { facePlayer, faceTravel, gait, halt, heading, lurch, move, turnTo } from './move.ts';
+import { facePlayer, faceTravel, gait, halt, heading, lurch, move, steer, turnTo, wish } from './move.ts';
 import { mower } from './mower.ts';
 import { resetSchool, school, stepSchool } from './school.ts';
 import { cancelStrikes, resetStrikes, stepStrikes, type EnemyHooks } from './strikes.ts';
 import { tallowed } from './tallowed.ts';
 import { tollman } from './tollman.ts';
-import { along, releaseWay, resetWays } from './way.ts';
+import { aim, along, releaseWay, resetWays } from './way.ts';
 import { resetWeir, splash, stepWeir } from './weir.ts';
 
 export type { AddZone, EnemyHooks, FireProjectile } from './strikes.ts';
@@ -228,6 +229,7 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
   if (Model.flash[e]! > 0.85 && !isBig(k) && st !== S.Attack && st !== S.Hold && g.time > Mind.flinch[e]! + 0.1) { Mind.flinch[e] = g.time + FLINCH; play(e, Clip.hit, 0.3 / FLINCH, 0.04, false, true); }
   if (g.time < Mind.flinch[e]! && st !== S.Attack && st !== S.Hold) { halt(e, 40); return; }
   if (ctx.errands && (g.tick + e) % 6 === 0 && runsFor(g, e)) return;
+  quieten(e, g.time);
   if (k === ModelId.Drowned) drowned(g, e);
   else if (k === ModelId.Gleaner) gleaner(g, e, hooks.fireProjectile);
   else if (isTallowed(k)) tallowed(g, e);
@@ -265,7 +267,8 @@ function look(g: Game, e: number) {
   Mind.sees[e] = d < ctx.far && g.nav.spies(x, z, ctx.px, ctx.pz) ? 1 : 0;
   Mind.direct[e] = Mind.sees[e] && d < 16 && g.nav.lineClear(x, z, ctx.px, ctx.pz, Math.min(0.5, Motion.radius[e]!) * 0.85) ? 1 : 0;
   Mind.walk[e] = Mind.direct[e] ? d : g.nav.flow(x, z, scratch);
-  if (ctx.playerDead) return;
+  // Gone from sight, they go on looking for a while where she was.
+  if (ctx.playerDead || (ctx.lost && ctx.target === g.player)) return;
   if (Mind.sees[e] || (Mind.walk[e]! >= 0 && Mind.walk[e]! < 9)) Mind.sensed[e] = g.time;
 }
 const scratch = new Float32Array(2);
@@ -290,7 +293,7 @@ function settle(g: Game, e: number, state: number) {
 
 function asleep(g: Game, e: number, wounded: boolean) {
   if (wounded) rouse(g, e);
-  else if (!ctx.playerDead && (g.tick + e) % 6 === 0 && Mind.wakeAt[e] === 0 && notices(g, e)) rouse(g, e);
+  else if (!ctx.playerDead && !ctx.lost && (g.tick + e) % 6 === 0 && Mind.wakeAt[e] === 0 && notices(g, e)) rouse(g, e);
   if (Mind.wakeAt[e]! > 0 && g.time >= Mind.wakeAt[e]!) { stir(g, e); return; }
 
   const st = Brain.state[e]!, s = ENEMIES[Brain.kind[e]!]!;
@@ -398,8 +401,10 @@ function goHome(g: Game, e: number, wounded: boolean) {
   if (h < 0.5) { releaseWay(e); Fighter.poiseLeft[e] = Fighter.poise[e]!; Mind.turnAt[e] = 0; settle(g, e, Mind.pose[e] === S.Lie ? S.Idle : Mind.pose[e]!); return; }
   // Too long about it: this is home now.
   if (Brain.timer[e]! > 45) { releaseWay(e); Brain.homeX[e] = x; Brain.homeZ[e] = z; return; }
-  const go = along(g, e, hx, hz);
-  lurch(e); move(g, e, heading.x, heading.z, go ? Math.min(s.walk * 1.25 * Mind.gait[e]!, 0.3 + h * 2) : 0, 6);
+  aim[0] = hx; aim[1] = hz;
+  const go = along(g, e);
+  lurch(e); wish[0] = heading.x; wish[1] = heading.z; wish[2] = go ? Math.min(s.walk * 1.25 * Mind.gait[e]!, 0.3 + h * 2) : 0; wish[3] = 6; wish[4] = CROWD.air;
+  steer(g, e);
   faceTravel(e, 0.6); gait(e);
 }
 

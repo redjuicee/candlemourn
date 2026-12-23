@@ -24,4 +24,9 @@ export const AGAIN = {
    * of it. Nobody is asked to go further than `reach` metres to the first of them, and `near` to `far` to the next, at a walk of `pace`.
    */
   allbright: { damage: 26, warn: 2.6, next: 1.9, calls: 3, aside: 4, reach: 6.5, pace: 3.4, near: 2, far: 5.6, clear: 2.6, push: 5, count: 0.1, first: 5, again: 30, look: 2.8 },
+  /**
+   * Perrin Lowe remembers the names on the doors. Six gates light up one after another, and he reads out two that face each other: whoever stands before one of them gets a letter through her. Every
+   * `next` seconds two more, `calls` times, and last of all he reads out every door but one, which is the next to yours. A gate's share of the floor is a sixth of it, and is shown `warn` seconds ahead.
+   */
+  perrin: { damage: 27, warn: 2.2, next: 1.75, calls: 3, last: 2.9, reach: 13.4, push: 5, first: 5, again: 30, look: 2.8 },
 } as const;

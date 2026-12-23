@@ -83,6 +83,58 @@ export const LEAVE = {
   chair: 2, hp: 0.5, radius: 0.42,
 } as const;
 
+// ------------------------------------------------------------------- the other ways (game/ways.ts)
+
+/** Crust, broken over the ground: whoever comes to it stops and eats. */
+export const CRUMBS = {
+  cost: 11, contact: 0.2, total: 0.45,
+  reach: 9, height: 1.3, speed: 13, gravity: 14, shortest: 0.3, longest: 0.65,
+  radius: 2.2, life: 4, damage: 7,
+  /** They go down to it for so long; once, until they have paid. The big ones and the keepers only linger. */
+  eats: 1.05, slow: 0.6,
+  /** Patches of it that may lie at once. */
+  most: 3,
+} as const;
+
+/** Second Helping, poured out: everything the bowl holds goes over whoever stands round. */
+export const POURED = {
+  cost: 18, cooldown: 8, contact: 0.24, total: 0.7,
+  radius: 4.6, wider: 0.12, damage: 12, each: 3.4, push: 11, speed: 16, stun: 0.35,
+} as const;
+
+/** Let It Lie, in one of them: he carries it in among the others, and then he goes off. */
+export const SWALLOWED = {
+  cost: 14, cooldown: 8, contact: 0.26, total: 0.55,
+  reach: 9, puts: 0.5, fuse: 2.6,
+  /** He goes to the others at this speed, and is this much slower on his own feet. */
+  drawn: 3.2, slow: 0.45, look: 7,
+  radius: 3.4, damage: 17, each: 5.4, push: 8, stun: 0.5,
+  /** What he keeps for himself of it, and what a keeper does. */
+  own: 1.5, boss: 1,
+  /** The Rest of It: handed on by whoever is finished by it, at this share. */
+  handed: 0.6,
+} as const;
+
+/** On My Head, the other way round: whatever is meant for them goes on the heads of those the lantern lights. */
+export const THEIRS = {
+  cost: 18, cooldown: 13, contact: 0.18, total: 0.42, life: 4.5,
+  less: 0.6, eats: 1,
+  /** How many it falls on, the nearest first; what falls: this much, and this share of what was meant; how hard it stops them. */
+  many: 5, damage: 9, back: 0.4, most: 60, stun: 0.25, least: 3.5,
+} as const;
+
+/** The Whole Table, laid for one: it stays, and whoever is finished near it is eaten. */
+export const SMALL = {
+  least: 40, cooldown: 28, contact: 0.5, total: 1.0, gutter: 2.5,
+  life: 12, radius: 4.4, slow: 0.72,
+  /** Every so often, by Flame; and what goes round the table when somebody is eaten: by Flame, and by every sin they carry. */
+  every: 1, perFlame: 0.045, eatenPerFlame: 0.13, each: 1.1,
+  eats: 1, mends: 0.03, push: 3, size: 0.62,
+} as const;
+
 /** What its shots and its patches on the floor do besides their damage, by SkillId: the kit sees to all of it. */
-export const EATER_SHOTS: Readonly<Record<number, Partial<Shot>>> = { [SkillId.Crust]: { push: CRUST.push } };
+export const EATER_SHOTS: Readonly<Record<number, Partial<Shot>>> = {
+  [SkillId.Crust]: { push: CRUST.push },
+  [SkillId.CrustWay]: { gravity: CRUMBS.gravity, splash: CRUMBS.radius, push: 1, leaves: SkillId.CrustWay, leavesRadius: CRUMBS.radius, leavesLife: CRUMBS.life, leavesDps: 0 },
+};
 export const EATER_PATCHES: Readonly<Record<number, Partial<Patch>>> = {};

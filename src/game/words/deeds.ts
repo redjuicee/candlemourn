@@ -40,6 +40,9 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   bellStopped: { name: 'Thank You, That Will Do', line: 'Stop a Monitor before his bell has sounded.' },
   fetched: { name: 'He Only Wanted You to Look', line: 'Have back what the ferryman\'s dog went off with.' },
   slateFree: { name: 'Not a Mark on You', line: 'Light a lamp there with no chalk hand since the last.' },
+  wake: { name: 'Until It Is Light', line: 'Sit up at the Wake, by the minute.' },
+  wakeRings: { name: 'A Tall One', line: 'Make the candle at the Wake so many rings taller.' },
+  wakeGuests: { name: 'A Good Turnout', line: 'Finish this many at one Wake.' },
   allFour: { name: 'Every Light There Is', line: 'Put out all three candles and the lamp in one sitting.' },
 
   pennies: { name: 'For Whoever Sat Up', line: 'Take the pennies they leave you.' },
@@ -52,6 +55,8 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   notices: { name: 'You Did Say', line: 'Do what a notice on the board asked.' },
   conditions: { name: 'It Takes All Sorts', line: 'Do what different kinds of notice ask.' },
   heavy: { name: 'Somebody Has To', line: 'Do what a notice three candles heavy asked.' },
+  ways: { name: 'Or You Could Do It Like This', line: 'Learn another way of doing a thing you do all the time.' },
+  mended: { name: 'It Wanted Doing', line: 'Have things made better at the Late House.' },
   years: { name: 'You Must Have Got Better', line: 'Years in the trade, whichever of you has the most.' },
 
   'mourner.candle': { name: 'The One Who Sits', line: 'Put out a candle as the Mourner.' },
@@ -87,6 +92,7 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   thrice: { name: 'Go On, One More', line: 'Be given the same thing three times in one night.' },
 
   nights: { name: 'Still at It', line: 'Put out the candle of a later night.' },
+  askedAfter: { name: 'Somebody Was Asking', line: 'Find those who were asked after, at home, by name.' },
   busiest: { name: 'A Full House', line: 'Finish this many in one night.' },
   sittings: { name: 'Go On Down', line: 'Take the next stair, and put that candle out too.' },
   deepest: { name: 'While There Is Wax', line: 'Put out this many candles in one sitting.' },

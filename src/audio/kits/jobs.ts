@@ -7,6 +7,7 @@ import { JobNews } from '../../game/jobs/job.ts';
 import { OrchardDoes, picking } from '../../game/jobs/orchard.ts';
 import { QuarryNews } from '../../game/jobs/quarry.ts';
 import { TollNews } from '../../game/jobs/toll.ts';
+import { WakeNews } from '../../game/jobs/wake.ts';
 import { Group, soundId as id, type Mixer } from '../mixer.ts';
 
 const lit = id('lanternLit'), out = id('lanternOut'), falls = id('appleFalls'), got = id('appleGot'), into = id('appleIn'), ten = id('appleTen'), lost = id('appleLost'), taken = id('appleTaken'), bite = id('frostBite'), creeps = id('frostCreeps'), frozen = id('frostHasIt'), allIn = id('orchardIn');
@@ -21,7 +22,7 @@ export function jobHeard(m: Mixer, g: Game, i: number): boolean {
   if (c < JobNews.Own) {
     if (c === JobNews.Begins) { m.play(begins, 1); m.duck(0.5, 1.2); }
     // The orchard and the sea have an end of their own to be heard first.
-    else if (c === JobNews.Done) { if (g.run.job === JobId.Toll || g.run.job === JobId.Quarry) { m.play(done, 1); m.duck(0.3, 2.6); } } else if (c === JobNews.Lost && g.run.job !== JobId.Orchard) { m.play(notDone, 1); m.duck(0.3, 2); }
+    else if (c === JobNews.Done) { if (g.run.job === JobId.Toll || g.run.job === JobId.Quarry || g.run.job === JobId.Wake) { m.play(done, 1); m.duck(0.3, 2.6); } } else if (c === JobNews.Lost && g.run.job !== JobId.Orchard) { m.play(notDone, 1); m.duck(0.3, 2); }
     return true;
   }
   if (g.run.job === JobId.Toll) switch (c) {
@@ -29,6 +30,13 @@ export function jobHeard(m: Mixer, g: Game, i: number): boolean {
     case TollNews.Mends: m.playAt(mended, x, z); return true;
     case TollNews.Struck: m.playAt(struck, x, z); return true;
     case TollNews.Falls: m.playAt(down, x, z); m.duck(0.4, 1.4); return true;
+    default: return true;
+  }
+  if (g.run.job === JobId.Wake) switch (c) {
+    // Every drip a little higher than the last, until the ring is full.
+    case WakeNews.Got: m.play(got, 0.5, 0.85 + 0.45 * ev.v[i]!); return true;
+    case WakeNews.Ring: m.play(ten, 1, 1 + 0.02 * Math.min(12, b)); m.duck(0.35, 1.4); return true;
+    case WakeNews.Took: m.play(mended, 1); return true;
     default: return true;
   }
   if (g.run.job === JobId.Quarry) switch (c) {

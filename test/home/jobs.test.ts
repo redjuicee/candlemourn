@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JOB_AREA, JOB_COUNT, JOB_KEYS, JOBS } from '../../src/game/data/jobs.ts';
-import { AREA_COUNT, ModelId, modelsFor, Side } from '../../src/game/ids.ts';
+import { rollItem, treasuresOf } from '../../src/game/keepsakes.ts';
+import { AREA_COUNT, ModelId, modelsFor, Rarity, Side } from '../../src/game/ids.ts';
 import { Fighter, Health } from '../../src/game/components.ts';
 import { Simulation } from '../../src/game/run.ts';
 import { newSave, readSave, toSave, type Save } from '../../src/game/save.ts';
@@ -53,6 +54,12 @@ test('the night she left waits as it was, and comes back when the job is over', 
   const mid = toSave(g); assert.deepEqual(mid.run, kept.run); assert.deepEqual(mid.tonight, kept.tonight); assert.equal(mid.seed, 77); assert.equal(mid.job!.id, 1);
   assert.deepEqual(readSave(JSON.stringify(mid)), mid);
   run(sim, 400, () => { slay(sim); g.ps.godMode = true; return g.level.state === 'ended'; });
+});
+test('a cherished thing laid down on a job comes home with her, and the ground is the same when the page is opened again', () => {
+  const s = newSave(0); s.night = 4; s.nightsDone = 3; s.seed = 77;
+  const sim = jobSim(1, 1, 5, s), { g } = sim; choose(sim);
+  g.ps.bag.push(rollItem(g.rng, treasuresOf(0)[0]!, Rarity.Cherished, 5)); g.commands.drop(0); run(sim, 0.2);
+  assert.equal(g.ps.bag.length, 0); assert.equal(toSave(g).bundle.length, 1); assert.equal(toSave(g).job!.seed, 5);
 });
 test('going out ends it, costs nothing, and pays nothing', () => {
   const sim = jobSim(2), { g } = sim; choose(sim); run(sim, 1);

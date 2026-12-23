@@ -12,6 +12,7 @@ import type { Game, System } from '../game.ts';
 import { AreaId, Clip, MODEL_FILES, ModelId, Rarity, Side, SkillId, roleOf, type Place } from '../ids.ts';
 import { fighters } from '../spatial.ts';
 import { isHers } from './farthing.ts';
+import { count, NAMED_IDS } from '../register.ts';
 import { drain } from '../water.ts';
 import { walksAfter } from './caller.ts';
 import { crown, lastOf, leadersFor, packOf, type Leader } from './elites.ts';
@@ -139,8 +140,10 @@ export function createLevelSystem(hooks: LevelHooks): System {
       const kind = KIND[c[i]!];
       if (!kind) continue;
       level.kills++; unnamed++;
+      // Somebody at home has asked for this one by name (systems/asked.ts), and it is said there.
+      if (known < -1) continue;
       // Somebody who is remembered twice over has a name of their own, and it is always said, once both halves are gone.
-      if (known >= 0) { if (lastOf(g, a[i]!) && !level.finished.includes(known)) { level.finished.push(known); namedAt = g.time; unnamed = 0; } continue; }
+      if (known >= 0) { if (lastOf(g, a[i]!) && !level.finished.includes(known)) { level.finished.push(known); count(g, NAMED_IDS[known]!); namedAt = g.time; unnamed = 0; } continue; }
       if (kindOf(g, c[i]!) === null) continue;
       // The first one always, so that the player learns what the lines are; a big one always, because he is somebody.
       if (level.finished.length > 0 && !isBig(c[i]!) && (g.time - namedAt < LEVEL.namePause || unnamed < nextName)) continue;
@@ -151,7 +154,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       const next = pile[at]!;
       deck[kind]++;
       namedAt = g.time; unnamed = 0; nextName = g.rng.int(LEVEL.named0, LEVEL.named1 + 1);
-      level.finished.push(next);
+      level.finished.push(next); count(g, NAMED_IDS[next]!);
     }
   }
 
@@ -372,6 +375,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
   function last(g: Game, x: number, z: number) {
     const { level, dungeon: d } = g;
     if (level.boss === 0 && (roleOf(level.place) === 'way' || roleOf(level.place) === 'keep')) { const e = hooks.spawnBoss(g, d.boss.x, d.boss.z); if (e >= 0) level.boss = g.world.ref(e); }
+    // Out again without having gone through it (Keep My Place, with the candle on the outside): it opens, or she could never come back in.
+    if (sealed && roleOf(level.place) !== 'keep') unseal(g);
     if (sealed || roleOf(level.place) !== 'keep' || g.world.deref(level.boss) < 0) return;
     for (let i = 0; i < d.gates.length; i++) {
       const q = d.gates[i]!;

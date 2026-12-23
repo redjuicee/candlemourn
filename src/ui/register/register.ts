@@ -2,6 +2,11 @@
  * The register (docs/NIGHTS.md, 6): the book on its lectern in the Late House, also B, and a button on the last page. Chapters down the
  * side, deeds with a bar and a seal, the dead by kind, places and candles. It is made when it is opened and never by the frame.
  */
+import { findItem } from '../../game/text.ts';
+import { HOW_MANY, timesFound } from '../../game/askedafter.ts';
+import { ASKED, EACH } from '../../game/data/asked.ts';
+import { ASKED_GIFTS } from '../../game/data/askedgifts.ts';
+import { ASKED_TEXT, ASKED_UI } from '../../game/words/asked.ts';
 import { areaOpen } from '../../game/areas.ts';
 import { BY_CLASS, CHAPTER_IDS, DEED_AT, DEED_NIGHT, DEED_ROWS, DEEDS, type ChapterId, type Deed, type DeedRow } from '../../game/data/deeds.ts';
 import { Kind } from '../../game/data/nights.ts';
@@ -35,8 +40,8 @@ import { today } from '../../engine/today.ts';
 import { ALMANACK } from '../../game/words/almanack.ts';
 
 const PART = 128;
-type Leaf = 'near' | ChapterId | 'dead' | 'places' | 'letters' | 'farthing' | 'parish' | 'almanack';
-const LEAVES: readonly Leaf[] = ['near', ...CHAPTER_IDS, 'dead', 'places', 'letters', 'farthing', 'parish', 'almanack'];
+type Leaf = 'near' | ChapterId | 'dead' | 'places' | 'letters' | 'asked' | 'farthing' | 'parish' | 'almanack';
+const LEAVES: readonly Leaf[] = ['near', ...CHAPTER_IDS, 'dead', 'places', 'letters', 'asked', 'farthing', 'parish', 'almanack'];
 /** A blob of red wax with a flame pressed into it. */
 const SEAL = '<svg viewBox="0 0 64 64"><path d="M31 3c7-1 10 4 16 5 7 2 12 6 12 13 0 6 3 9 1 16-1 7-7 9-10 14-5 7-11 10-19 9-7 0-12-2-17-7-5-4-9-8-9-15 0-6-3-9 0-16 2-7 7-8 11-13 4-4 8-6 15-6z" fill="#7d1c10"/><path d="M31 5c6-1 9 4 15 5 6 2 10 5 10 11" fill="none" stroke="#d8644a" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><circle cx="32" cy="32" r="19" fill="#97281a"/><path d="M15 37a18 18 0 0 0 34 1" fill="none" stroke="#c44d36" stroke-width="2" opacity=".7"/><circle cx="32" cy="32" r="19" fill="none" stroke="#5a1009" stroke-width="2.4"/><path d="M32 17c6 8 9 11 9 17a9 9 0 0 1-18 0c0-6 3-9 9-17z" fill="#6d150c"/><path d="M32 27c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z" fill="#c44d36"/></svg>';
 /** The fourth light is a lamp on a post: it is turned up, or turned down. */
@@ -54,6 +59,8 @@ function standing(g: Game, row: DeedRow): Standing {
 }
 /** What is left under the pin of a letter that nobody has found. */
 const TORN = '<svg viewBox="0 0 120 70"><path d="M4 4h92l-9 7 3 8-14 4 1 9-17 2-3 10-15-1-6 10-13 1-7 9-12 4z" fill="#e6d8b2" stroke="#6d5434" stroke-width="1.400" stroke-linejoin="round"/><path d="M16 20h44M16 31h27" stroke="#4b3a28" stroke-width="1.600" stroke-linecap="round" opacity=".34"/><circle cx="13" cy="11" r="4.200" fill="#8a2f14"/><circle cx="11.800" cy="9.800" r="1.300" fill="#e08a62"/></svg>';
+/** Somebody, from the back, with a light. */
+const OUTLINE = '<svg viewBox="0 0 48 64"><path d="M24 5c6 0 9 4 9 10 0 4-1 6-3 8 7 3 11 9 12 20l1 17H5l1-17c1-11 5-17 12-20-2-2-3-4-3-8 0-6 3-10 9-10z" fill="currentColor"/><circle cx="39" cy="44" r="3.500" fill="var(--hot,#a5441a)"/></svg>';
 const lettersIn = (g: Game) => Math.min(LETTERS.length, g.home.register.counts['letters'] ?? 0);
 /** How many letters the page speaks of: the first story, and both once that is whole. */
 const lettersOf = (n: number) => (n < STORY ? STORY : LETTERS.length);
@@ -81,13 +88,14 @@ export class Register {
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', W.title); this.el.inert = true;
     root.append(this.el); this.on = new Flag(this.el, 'on');
   }
-  private name(l: Leaf) { return l === 'near' ? W.near : l === 'dead' ? W.dead : l === 'places' ? W.places : l === 'letters' ? LETTERS_UI.name : l === 'farthing' ? FARTHING_UI.name : l === 'parish' ? PARISH.name : l === 'almanack' ? ALMANACK.register : CHAPTERS[l].name; }
+  private name(l: Leaf) { return l === 'near' ? W.near : l === 'dead' ? W.dead : l === 'places' ? W.places : l === 'letters' ? LETTERS_UI.name : l === 'asked' ? ASKED_UI.title : l === 'farthing' ? FARTHING_UI.name : l === 'parish' ? PARISH.name : l === 'almanack' ? ALMANACK.register : CHAPTERS[l].name; }
 
   show(g: Game, leaf?: Leaf) {
     this.g = g; this.open = true; this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Open);
     let all = 0, near = 0;
     for (const c of CHAPTER_IDS) { let n = 0, of = 0; for (const row of DEED_ROWS) if (row.chapter === c) { const s = standing(g, row); n += s.done; of += row.steps.length; if (s.next && s.share >= NEAR && shown(g, row)) near++; } all += n; this.counts.get(c)!.textContent = n ? `${n} / ${of}` : ''; this.tabs.get(c)!.classList.toggle('whole', n === of); }
     const got = lettersIn(g); this.counts.get('letters')!.textContent = got ? `${got} / ${lettersOf(got)}` : ''; this.tabs.get('letters')!.classList.toggle('whole', got === LETTERS.length);
+    const met = g.home.register.counts[HOW_MANY] ?? 0; this.counts.get('asked')!.textContent = met ? `${met} / ${ASKED.length}` : ''; this.tabs.get('asked')!.classList.toggle('whole', met === ASKED.length);
     this.counts.get('almanack')!.textContent = String(g.home.register.counts['almanack'] ?? ''); this.counts.get('near')!.textContent = near ? String(near) : ''; this.sum.textContent = W.written.replace('#', String(all)).replace('~', String(DEEDS.length));
     // He has a leaf once there is something to write on it.
     const his = isHers(g.home.candles), knows = g.home.register.counts[DOG.learned] ?? 0; this.tabs.get('farthing')!.style.display = his ? '' : 'none'; this.counts.get('farthing')!.textContent = knows ? `${knows} / ${LEARNED.length}` : ''; this.tabs.get('farthing')!.classList.toggle('whole', knows === LEARNED.length);
@@ -97,8 +105,8 @@ export class Register {
   turn(l: Leaf, quiet = false) {
     const g = this.g; if (!g) return; if (l !== this.leaf && !quiet) uiSound(UiSound.Leaf);
     this.leaf = l; this.slip.hide(); for (const [k, b] of this.tabs) { b.classList.toggle('at', k === l); b.setAttribute('aria-current', String(k === l)); }
-    this.head.textContent = this.name(l); this.under.textContent = l === 'near' ? W.nearUnder : l === 'dead' ? W.deadUnder : l === 'places' ? W.placesUnder : l === 'letters' ? LETTERS_UI.under : l === 'farthing' ? FARTHING_UI.under : l === 'parish' ? PARISH.under : l === 'almanack' ? ALMANACK.registerUnder : CHAPTERS[l].under;
-    this.page.className = `leafpage ${l === 'dead' || l === 'places' || l === 'letters' || l === 'farthing' || l === 'parish' || l === 'almanack' ? l : 'deeds'}`; this.page.replaceChildren(...(l === 'dead' ? this.dead(g) : l === 'places' ? this.places(g) : l === 'letters' ? this.letters(g) : l === 'farthing' ? dogLeaf(g, () => { if (this.open && this.leaf === 'farthing') this.turn('farthing', true); }) : l === 'parish' ? [this.parish(g)] : l === 'almanack' ? almanackSheet(g, today()) : l === 'near' ? this.near(g) : this.chapter(g, l)));
+    this.head.textContent = this.name(l); this.under.textContent = l === 'near' ? W.nearUnder : l === 'dead' ? W.deadUnder : l === 'places' ? W.placesUnder : l === 'letters' ? LETTERS_UI.under : l === 'asked' ? ASKED_UI.under : l === 'farthing' ? FARTHING_UI.under : l === 'parish' ? PARISH.under : l === 'almanack' ? ALMANACK.registerUnder : CHAPTERS[l].under;
+    this.page.className = `leafpage ${l === 'dead' || l === 'places' || l === 'letters' || l === 'asked' || l === 'farthing' || l === 'parish' || l === 'almanack' ? l : 'deeds'}`; this.page.replaceChildren(...(l === 'dead' ? this.dead(g) : l === 'places' ? this.places(g) : l === 'letters' ? this.letters(g) : l === 'asked' ? this.askedAfter(g) : l === 'farthing' ? dogLeaf(g, () => { if (this.open && this.leaf === 'farthing') this.turn('farthing', true); }) : l === 'parish' ? [this.parish(g)] : l === 'almanack' ? almanackSheet(g, today()) : l === 'near' ? this.near(g) : this.chapter(g, l)));
     this.window.scrollTop = 0;
   }
 
@@ -167,6 +175,16 @@ export class Register {
     const n = lettersIn(g), pinned = (from: number, to: number) => h('div', 'found', ...LETTERS.slice(from, to).map((l) => h('article', `letter ${l.hand}`, h('p', 'to', l.to), h('p', 'text', l.text), ...(l.from ? [h('p', 'from', l.from)] : [])))); // alloc-ok: the page of letters is turned to
     const rest = LETTERS.slice(n, lettersOf(n)).map(() => h('i', 'torn', svg(TORN)));
     return [...(n ? [pinned(0, Math.min(n, STORY))] : []), ...(n >= STORY ? [h('p', 'blank', LETTERS_UI.second)] : []), ...(n > STORY ? [pinned(STORY, n)] : []), ...(rest.length ? [...(n < STORY ? [h('p', 'blank', LETTERS_UI.none)] : []), h('div', 'missing', ...rest)] : [])];
+  }
+
+  /** The twelve who were asked after: an outline and who wants to know, until they are found. A place nobody can go to yet says so once. */
+  private askedAfter(g: Game) {
+    const { counts } = g.home.register;
+    // alloc-ok: the page is turned to
+    return NIGHTS_UI.areas.map((place, a) => /* alloc-ok: the page is turned to */ h('section', 'askedplace', h('h4', '', place), ...(areaOpen(g.home.candles, a) ? ASKED.slice(a * EACH, a * EACH + EACH).map((d, i) => {
+      const who = a * EACH + i, t = ASKED_TEXT[who]!, n = timesFound(counts, who), left = findItem(ASKED_GIFTS[who]!), look = svg(OUTLINE);
+      return h('article', n ? 'met' : 'unmet', look, h('div', '', h('b', '', n ? t.name : ASKED_UI.unknown), n ? h('em', '', t.line) : h('p', '', t.slip), ...(n ? [h('p', '', `${n > 1 ? ASKED_UI.again.replace('#', String(n)) : ASKED_UI.once}. ${left ? ASKED_UI.left.replace('~', left.name) : ''}.`)] : [])));
+    }) : [h('p', 'blank', shutFor(g, a))])));
   }
 
   private parish(g: Game) { const map = svg(parishMap(g.home.candles, g.home.register.counts)); map.removeAttribute('aria-hidden'); map.addEventListener('click', (e) => { const id = Number((e.target as Element).closest('[data-job]')?.getAttribute('data-job')); if (id) this.onJob(id); }); return map; }

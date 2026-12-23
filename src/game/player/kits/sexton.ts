@@ -19,19 +19,25 @@ import { mul } from '../boons.ts';
 import type { Kit } from '../kit.ts';
 import { burnAll, cool, isFoe as foe, lateGuest, nearestFirst, spend, warmHands } from '../skills.ts';
 import { P, fireMul, gainFlame } from '../state.ts';
+import { way } from '../way.ts';
+import { OLD_ROAD, PUSHES, SENT, TRENCH, WAIST } from '../../data/ways_sexton.ts';
+import { digsHarder, everybodyUp, forgetStone, openRoad, resetWays, roadSpeed, sendStone, slideStone, stepWays, throwEarth, trench } from './sexton_ways.ts';
 
 const DIGS = [Clip.reap1, Clip.reap2, Clip.reap3] as const;
 const has = (g: Game, k: number) => g.run.gifts[k]! > 0;
 /** Room for Two; A Wider Spade. */
 const graveRadius = (g: Game) => GRAVE.radius * (has(g, Kind.roomForTwo) ? KINDNESS.roomForTwo.wide : 1);
 /** Good Boards. */
-const graveLife = (g: Game) => GRAVE.life + lasts(g);
+export const graveLife = (g: Game) => GRAVE.life + lasts(g);
 const digRange = (g: Game, s: number) => DIG.range[s]! + (has(g, Kind.widerSpade) ? KINDNESS.widerSpade.further : 0);
 
 export const sexton: Kit = {
   cls: ClassId.Sexton, model: ModelId.Sexton,
   bar: [SkillId.Dig, SkillId.Spadeful, SkillId.OpenGrave, SkillId.Headstone, SkillId.LychWay, SkillId.FillIn, SkillId.GoUnder, SkillId.Chrism],
-  hp: SEXTON.hp, hpPerLevel: SEXTON.hpPerLevel, speed: SEXTON.speed, step: UNDER, start: DIG.start, memory: DIG.memory, chain: 3,
+  hp: SEXTON.hp, hpPerLevel: SEXTON.hpPerLevel, step: UNDER, start: DIG.start, memory: DIG.memory, chain: 3,
+  /** Faster on the old road while it lies open. */
+  get speed() { return SEXTON.speed * roadSpeed(); },
+  ways: [null, { cost: WAIST.cost, cooldown: WAIST.total }, { cost: TRENCH.cost, cooldown: TRENCH.cooldown }, { cost: SENT.cost, cooldown: SENT.cooldown }, { cost: OLD_ROAD.cost, cooldown: OLD_ROAD.cooldown }, { cost: PUSHES.least, cooldown: PUSHES.cooldown }],
   numbers: [
     { cost: 0, cooldown: 0 }, { cost: SPADEFUL.cost, cooldown: SPADEFUL.total }, { cost: GRAVE.cost, cooldown: GRAVE.cooldown }, { cost: STONE.cost, cooldown: STONE.cooldown },
     { cost: LYCH.cost, cooldown: LYCH.cooldown }, { cost: FILL.least, cooldown: FILL.cooldown }, { cost: 0, cooldown: UNDER.recharge }, { cost: 0, cooldown: CHRISM.cooldown },
@@ -40,18 +46,18 @@ export const sexton: Kit = {
     switch (skill) { case SkillId.Dig: return DIG.contact[P.swing]!; case SkillId.Spadeful: return SPADEFUL.contact; case SkillId.OpenGrave: return GRAVE.contact; case SkillId.Headstone: return STONE.contact; case SkillId.LychWay: return LYCH.contact; default: return FILL.contact; }
   },
   total(skill) {
-    switch (skill) { case SkillId.Dig: return DIG.total[P.swing]!; case SkillId.Spadeful: return SPADEFUL.total; case SkillId.OpenGrave: return GRAVE.total; case SkillId.Headstone: return STONE.total; case SkillId.LychWay: return LYCH.total; default: return FILL.total; }
+    switch (skill) { case SkillId.Dig: return DIG.total[P.swing]!; case SkillId.Spadeful: return SPADEFUL.total; case SkillId.OpenGrave: return GRAVE.total; case SkillId.Headstone: return STONE.total; case SkillId.LychWay: return LYCH.total; default: return way[Bar.R] ? PUSHES.total : FILL.total; }
   },
   begin(g, skill) {
     const e = g.player;
     P.twice = lateGuest(g);
     switch (skill) {
       case SkillId.Dig: playFor(e, ModelId.Sexton, DIGS[P.swing]!, DIG.total[P.swing]!, 0.05); return digRange(g, P.swing);
-      case SkillId.Spadeful: playFor(e, ModelId.Sexton, Clip.lance, SPADEFUL.total, 0.06); return SPADEFUL.reach;
+      case SkillId.Spadeful: playFor(e, ModelId.Sexton, Clip.lance, SPADEFUL.total, 0.06); return way[Bar.Second] ? WAIST.reach : SPADEFUL.reach;
       case SkillId.OpenGrave: choosePlot(g); playFor(e, ModelId.Sexton, Clip.censer, GRAVE.total, 0.06); return graveRadius(g);
-      case SkillId.Headstone: playFor(e, ModelId.Sexton, Clip.snuff, STONE.total, 0.06); return STONE.jolt.radius;
+      case SkillId.Headstone: playFor(e, ModelId.Sexton, Clip.snuff, STONE.total, 0.06); return way[Bar.W] ? SENT.length : STONE.jolt.radius;
       case SkillId.LychWay: playFor(e, ModelId.Sexton, Clip.vigil, LYCH.total, 0.06); return LYCH.length;
-      default: playFor(e, ModelId.Sexton, Clip.dawnfall, FILL.total, 0.06); return FILL.radius;
+      default: playFor(e, ModelId.Sexton, Clip.dawnfall, way[Bar.R] ? PUSHES.total : FILL.total, 0.06); return way[Bar.R] ? PUSHES.reach : FILL.radius;
     }
   },
   /** Down: a hole is left where he stood. */
@@ -73,9 +79,9 @@ export const sexton: Kit = {
     g.events.emit(Ev.Impact, g.player, 0, SkillId.Headstone, x, groundAt(g, x, z), z, C.radius);
   },
   /** Said Twice: a grave beside the first one, a stone behind him, and everything that is open shuts once more. */
-  again(g, skill) { if (skill === SkillId.OpenGrave) { M.plotX += P.dirZ * graveRadius(g) * 1.9; M.plotZ -= P.dirX * graveRadius(g) * 1.9; if (!g.nav.free(M.plotX, M.plotZ, 0.5)) { M.plotX = Transform.x[g.player]!; M.plotZ = Transform.z[g.player]!; } } land(g, skill); },
-  againAfter: (_g, skill) => (skill === SkillId.FillIn ? FILL.open + FILL.beat * PLOTS + GRAVE.closing + 0.15 : KINDNESS.saidTwice.after),
-  before(g, dt) { M.game = g; stepSecondDig(g); stepStones(g); stepGraves(g); stepRoads(g, dt); stepFill(g); },
+  again(g, skill) { if (skill === SkillId.OpenGrave && way[Bar.Q]) { M.plotX -= P.dirX * TRENCH.apart * 1.3; M.plotZ -= P.dirZ * TRENCH.apart * 1.3; if (!g.nav.free(M.plotX, M.plotZ, 0.5)) { M.plotX = Transform.x[g.player]!; M.plotZ = Transform.z[g.player]!; } } else if (skill === SkillId.OpenGrave) { M.plotX += P.dirZ * graveRadius(g) * 1.9; M.plotZ -= P.dirX * graveRadius(g) * 1.9; if (!g.nav.free(M.plotX, M.plotZ, 0.5)) { M.plotX = Transform.x[g.player]!; M.plotZ = Transform.z[g.player]!; } } land(g, skill); },
+  againAfter: (_g, skill) => (skill === SkillId.FillIn && way[Bar.R] ? PUSHES.over + 0.3 : skill === SkillId.FillIn ? FILL.open + FILL.beat * beats() + GRAVE.closing + 0.15 : KINDNESS.saidTwice.after),
+  before(g, dt) { M.game = g; stepSecondDig(g); stepWays(g); stepStones(g, dt); stepGraves(g); stepRoads(g, dt); stepFill(g); },
   after(g, dt) { stepHeights(g, dt); },
   /** Marten Fipps's Letter Gloves: whoever goes out in one of his graves mends him. */
   death(g, t) {
@@ -108,7 +114,9 @@ const M = {
 };
 
 /** Open graves: handles of their patches, the oldest first when it matters. The last place is for the big one. */
-const PLOTS = GRAVE.most + 1, BIG = GRAVE.most;
+const BIG = TRENCH.many * TRENCH.trenches, PLOTS = BIG + 1;
+/** How many may be open at once; and how many beats it takes to shut them all, the big one last. */
+const room = () => (way[Bar.Q] ? BIG : GRAVE.most), beats = () => room() + 1;
 const plots = new Int32Array(PLOTS), dugAt = new Float64Array(PLOTS);
 /** Stones that stand, when each of them goes, and whether it comes back; and stones that are to come back. */
 const STONES = 4;
@@ -124,11 +132,12 @@ const ROADS = 2, road = { at: new Float32Array(ROADS), len: new Float32Array(ROA
 const roadHad = new Uint8Array(MAX_ENTITIES), fillHad = new Uint8Array(MAX_ENTITIES);
 const nearby = new Int32Array(256);
 
-const groundAt = (g: Game, x: number, z: number) => g.dungeon.ground?.[Math.floor(z) * g.dungeon.w + Math.floor(x)] ?? 0;
+export const groundAt = (g: Game, x: number, z: number) => g.dungeon.ground?.[Math.floor(z) * g.dungeon.w + Math.floor(x)] ?? 0;
 const level = (g: Game) => 1 + STONE.hpPerLevel * (g.ps.level - 1);
 
 /** A new game, getting up again, the door of the house: everything as it was. */
 function reset(g: Game | null) {
+  resetWays(g && g === M.game ? g : null);
   if (g && g === M.game) {
     for (let i = 0; i < PLOTS; i++) { const e = g.world.deref(plots[i]!); if (e >= 0) g.world.kill(e); }
     for (let i = 0; i < STONES; i++) { const e = g.world.deref(stones[i]!); if (e >= 0) g.world.kill(e); }
@@ -150,6 +159,7 @@ function land(g: Game, act: number) {
       return;
     }
     case SkillId.Spadeful: {
+      if (way[Bar.Second]) { throwEarth(g); return; }
       spend(g, ps.cost[SkillId.Spadeful]!);
       spadeful(g, x, z, P.dirX, P.dirZ, 1);
       // Cole Barrow's Wide Spade.
@@ -158,11 +168,13 @@ function land(g: Game, act: number) {
       return;
     }
     case SkillId.OpenGrave:
+      if (way[Bar.Q]) { trench(g, M.plotX, M.plotZ); return; }
       spend(g, ps.cost[SkillId.OpenGrave]!); cool(g, SkillId.OpenGrave);
       openGrave(g, freePlot(g), M.plotX, M.plotZ, graveRadius(g), graveLife(g), GRAVE.dps * mul[Bar.Q]! * power * fireMul(g));
       shake(g, 0.12, 0.14);
       return;
     case SkillId.Headstone: {
+      if (way[Bar.W]) { sendStone(g); return; }
       spend(g, ps.cost[SkillId.Headstone]!); cool(g, SkillId.Headstone);
       const ahead = P.free > 0 ? -STONE.ahead : STONE.ahead;
       let sx = x + P.dirX * ahead, sz = z + P.dirZ * ahead;
@@ -176,21 +188,23 @@ function land(g: Game, act: number) {
       return;
     }
     case SkillId.LychWay: {
-      spend(g, ps.cost[SkillId.LychWay]!); cool(g, SkillId.LychWay);
       roadHad.fill(0);
+      if (way[Bar.E]) { openRoad(g); return; }
+      spend(g, ps.cost[SkillId.LychWay]!); cool(g, SkillId.LychWay);
       breakOpen(g, 0, x, z, P.dirX, P.dirZ, LYCH.damage * power);
       if (has(g, Kind.bothWays)) breakOpen(g, 1, x, z, -P.dirX, -P.dirZ, LYCH.damage * power);
       shake(g, 0.35, 0.35);
       return;
     }
     default: {
+      if (way[Bar.R]) { everybodyUp(g); return; }
       M.fillFlame = burnAll(g, FILL.least); M.fillShare = P.free || 1; M.filled = 0; M.fillNext = 0; M.fillAt = g.time + FILL.open; fillHad.fill(0);
       cool(g, SkillId.FillIn);
       P.gutterUntil = g.time + LANTERN.gutter;
-      Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + FILL.open + FILL.beat * PLOTS + 0.15);
+      Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + FILL.open + FILL.beat * beats() + 0.15);
       // Those that are open stay so until their turn comes.
-      for (let i = 0; i < BIG; i++) { const p = g.world.deref(plots[i]!); if (p >= 0) Zone.life[p] = Math.max(Zone.life[p]!, FILL.open + FILL.beat * PLOTS + GRAVE.closing + 0.1); }
-      openGrave(g, BIG, x, z, FILL.radius, FILL.open + FILL.beat * PLOTS + GRAVE.closing + 0.1, 0);
+      for (let i = 0; i < BIG; i++) { const p = g.world.deref(plots[i]!); if (p >= 0) Zone.life[p] = Math.max(Zone.life[p]!, FILL.open + FILL.beat * beats() + GRAVE.closing + 0.1); }
+      openGrave(g, BIG, x, z, FILL.radius, FILL.open + FILL.beat * beats() + GRAVE.closing + 0.1, 0);
       shake(g, 0.35, 0.3);
     }
   }
@@ -219,7 +233,7 @@ function dig(g: Game, s: number, x: number, z: number, dx: number, dz: number, e
   nearestFirst(n, x, z, full);
   for (let i = 0; i < n; i++) {
     const t = hits[i]!, ox = Transform.x[t]! - x, oz = Transform.z[t]! - z, d = Math.sqrt(ox * ox + oz * oz) || 1;
-    if (strike(g, e, t, DIG.damage[s]! * power * (i < full ? 1 : DIG.rest[s]!), stamp ? HitFlag.Heavy : 0, ox / d, oz / d, DIG.push[s]!) <= 0) continue;
+    if (strike(g, e, t, DIG.damage[s]! * power * (way[Bar.Second] ? digsHarder(g, t) : 1) * (i < full ? 1 : DIG.rest[s]!), stamp ? HitFlag.Heavy : 0, ox / d, oz / d, DIG.push[s]!) <= 0) continue;
     struck++;
     if (stamp && Motion.mass[t]! < GRAVE.heavy && !isBoss(Model.id[t]!)) stun(g, t, DIG.jolt);
   }
@@ -258,9 +272,9 @@ function choosePlot(g: Game) {
 }
 
 /** A place for one more. With all of them open the oldest shuts. */
-function freePlot(g: Game): number {
+export function freePlot(g: Game): number {
   let best = 0;
-  for (let i = 0; i < BIG; i++) {
+  for (let i = 0; i < room(); i++) {
     const e = g.world.deref(plots[i]!);
     if (e < 0 || Zone.life[e]! <= GRAVE.closing) return i;
     if (dugAt[i]! < dugAt[best]!) best = i;
@@ -271,7 +285,7 @@ function freePlot(g: Game): number {
 }
 
 function openGraves(g: Game) { let n = 0; for (let i = 0; i < BIG; i++) { const e = g.world.deref(plots[i]!); if (e >= 0 && Zone.life[e]! > GRAVE.closing) n++; } return n; }
-function openGrave(g: Game, at: number, x: number, z: number, radius: number, life: number, dps: number) {
+export function openGrave(g: Game, at: number, x: number, z: number, radius: number, life: number, dps: number) {
   const e = addZone(g, at === BIG ? SkillId.FillIn : SkillId.OpenGrave, Side.Mourner, g.player, x, z, radius, life, dps, 0, 0, 0);
   if (e < 0) return;
   const y = groundAt(g, x, z);
@@ -316,8 +330,13 @@ function hold(g: Game, grave: number, big: boolean, deep: boolean) {
     if (want[t]! > 0) mark(g, t);
   }
 }
+export const stoneBody = (g: Game, at: number) => g.world.deref(stones[at]!);
+/** For the other ways (sexton_ways.ts): somebody stands so deep in the ground during this step; is thrown up; a grave lies this way round. */
+export function sink(g: Game, t: number, depth: number) { want[t] = Math.max(want[t]!, depth); mark(g, t); }
+export function throwUp(g: Game, t: number) { thrownAt[t] = g.time; mark(g, t); }
+export function turnPlot(g: Game, at: number, rot: number) { const e = g.world.deref(plots[at]!); if (e >= 0) Transform.rot[e] = Transform.prot[e] = rot; }
 /** Not slower than this towards (ux, uz). */
-function drag(t: number, ux: number, uz: number, speed: number) {
+export function drag(t: number, ux: number, uz: number, speed: number) {
   const v = Motion.kx[t]! * ux + Motion.kz[t]! * uz;
   if (v < speed) { Motion.kx[t] = Motion.kx[t]! + ux * (speed - v); Motion.kz[t] = Motion.kz[t]! + uz * (speed - v); }
 }
@@ -366,37 +385,41 @@ function shut(g: Game, grave: number, big: boolean) {
 
 // ------------------------------------------------------------------------------------------ stones
 
-function raise(g: Game, x: number, z: number, rot: number, life: number, health: number, final: boolean) {
+export function raise(g: Game, x: number, z: number, rot: number, life: number, health: number, final: boolean): number {
   let at = 0;
   for (let i = 0; i < STONES; i++) { if (g.world.deref(stones[i]!) < 0) { at = i; break; } if (goesAt[i]! < goesAt[at]!) at = i; }
   if (g.world.deref(stones[at]!) >= 0) burst(g, at);
   const e = spawnFighter(g, ModelId.Headstone, Side.Mourner, x, z, rot, STONE.hp * level(g) * health, STONE.radius, 1e6);
-  if (e < 0) return;
+  if (e < 0) return -1;
   Fighter.poise[e] = Fighter.poiseLeft[e] = 1e9; Fighter.level[e] = g.ps.level;
   Transform.y[e] = Transform.py[e] = groundAt(g, x, z) - STONE.depth;
   play(e, Clip.idle, 1, 0, true, true);
   stones[at] = g.world.ref(e); goesAt[at] = g.time + life; last[at] = final ? 1 : 0; raisedAt[at] = g.time;
   const i = g.events.emit(Ev.Impact, g.player, 0, SkillId.Headstone, x, groundAt(g, x, z), z, STONE.jolt.radius);
   g.events.dx[i] = Math.sin(rot); g.events.dz[i] = Math.cos(rot);
+  return at;
 }
 
-function stepStones(g: Game) {
+function stepStones(g: Game, dt: number) {
   for (let i = 0; i < STONES; i++) {
     if (backAt[i]! > 0 && g.time >= backAt[i]!) { backAt[i] = 0; const S = SEXTON_EFFECT.secondStone; raise(g, backX[i]!, backZ[i]!, backRot[i]!, S.life, S.health, true); }
     const e = g.world.deref(stones[i]!);
-    if (e < 0) { stones[i] = 0; continue; }
+    if (e < 0) { stones[i] = 0; forgetStone(i); continue; }
+    slideStone(g, i, e, dt);
+    if (stones[i] === 0) continue;
     Transform.y[e] = groundAt(g, Transform.x[e]!, Transform.z[e]!) - STONE.depth * (1 - smooth(0, STONE.rise, g.time - raisedAt[i]!));
     if (g.world.has(e, Corpse) || g.time >= goesAt[i]!) burst(g, i);
   }
 }
 
 /** It goes with a bang, whether they broke it or its time was up. */
-function burst(g: Game, at: number) {
+export function burst(g: Game, at: number, harder = 1) {
   const e = g.world.deref(stones[at]!), B = STONE.burst, x = Transform.x[e]!, z = Transform.z[e]!;
+  forgetStone(at);
   stones[at] = 0; Model.hidden[e] = 1; Motion.ghost[e] = 2; Health.hp[e] = 0;
   g.world.kill(e);
   if (!last[at]) { backAt[at] = g.time + SEXTON_EFFECT.secondStone.after; backX[at] = x; backZ[at] = z; backRot[at] = Transform.rot[e]!; }
-  const n = collectCircle(g, Side.Mourner, x, z, B.radius), amount = B.damage * mul[Bar.W]! * Fighter.power[g.player]!;
+  const n = collectCircle(g, Side.Mourner, x, z, B.radius), amount = B.damage * harder * mul[Bar.W]! * Fighter.power[g.player]!;
   for (let i = 0; i < n; i++) joltOne(g, hits[i]!, x, z, amount, B.push, B.stun);
   if (n > 0) hitStop(g, HITSTOP.heavy);
   shake(g, 0.3, 0.2);
@@ -408,12 +431,13 @@ function burst(g: Game, at: number) {
 // ---------------------------------------------------------------------------------------- the road
 
 /** One road, up to the first wall. */
-function breakOpen(g: Game, i: number, x: number, z: number, dx: number, dz: number, amount: number) {
+export function breakOpen(g: Game, i: number, x: number, z: number, dx: number, dz: number, amount: number): number {
   let len = 1;
   while (len < LYCH.length && g.nav.sight(x, z, x + dx * (len + 0.5), z + dz * (len + 0.5))) len += 0.5;
   road.at[i] = 0; road.len[i] = len; road.x[i] = x; road.z[i] = z; road.dx[i] = dx; road.dz[i] = dz; road.amount[i] = amount;
   const k = g.events.emit(Ev.Impact, g.player, -1, SkillId.LychWay, x, groundAt(g, x, z), z, len);
   g.events.dx[k] = dx; g.events.dz[k] = dz; g.events.w[k] = len / LYCH.speed;
+  return len;
 }
 function stepRoads(g: Game, dt: number) { for (let i = 0; i < ROADS; i++) if (road.len[i]! > 0) stepRoad(g, i, dt); }
 function stepRoad(g: Game, r: number, dt: number) {
@@ -457,7 +481,7 @@ function nearestGrave(g: Game, t: number): number {
 // ------------------------------------------------------------------------------------ up and down
 
 /** Puts a body on the list of those that do not stand on the floor. */
-function mark(g: Game, e: number) {
+export function mark(g: Game, e: number) {
   const h = g.world.ref(e);
   if (owner[e] === h) return;
   // The number may have been somebody else's.

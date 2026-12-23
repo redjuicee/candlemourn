@@ -5,6 +5,7 @@ import { Corpse, Fighter, Health, Model, Motion, Projectile, Transform } from '.
 import { AFFIX_IDS, EFFECT, EffectBit, hasEffect } from '../data/items.ts';
 import { KINDNESS, Kind } from '../data/nights.ts';
 import { CHRISM, PLAYER } from '../data/skills.ts';
+import { WAY_NEEDS, WAY_OPEN, WAY_USES, WAYS } from '../data/ways.ts';
 import type { Game } from '../game.ts';
 import { netted } from '../held.ts';
 import { Bar, Clip, Side, SkillId } from '../ids.ts';
@@ -126,14 +127,25 @@ export function endAction(g: Game) {
 
 /** Said Twice: which skill is to happen again, when, and which way. */
 const once = { skill: 0, at: 0, dx: 0, dz: 0 };
-/** One of her skills has landed. Every so many, it is said again a moment later. */
+/** One of her skills has landed, and counts towards another way of doing it. Every so many, it is said again a moment later. */
 function said(g: Game, skill: number) {
-  if (P.counted || !g.run.gifts[Kind.saidTwice]) return;
+  if (P.counted) return;
   P.counted = true;
   const at = kit.bar.indexOf(skill), T = KINDNESS.saidTwice;
-  if (at < Bar.Second || at > Bar.R || ++P.said < T.every) return;
+  if (at < Bar.Second || at > Bar.R) return;
+  used(g, at);
+  if (!g.run.gifts[Kind.saidTwice] || ++P.said < T.every) return;
   P.said = 0;
   once.skill = skill; once.at = g.time + (kit.againAfter ? kit.againAfter(g, skill) : T.after); once.dx = P.dirX; once.dz = P.dirZ;
+}
+/** Used among the dead: so often, and there is another way of it. */
+function used(g: Game, at: number) {
+  const { cls } = g.ps, { counts } = g.home.register, id = WAY_USES[cls]![at]!, need = WAY_NEEDS[cls]![at]!, n = counts[id] ?? 0;
+  if (n >= need || !kit.ways?.[at] || nearestFoe(g, Transform.x[g.player]!, Transform.z[g.player]!, WAYS.near) < 0) return;
+  counts[id] = n + 1;
+  if (n + 1 < need) return;
+  counts[WAY_OPEN[cls]![at]!] = 1; g.home.saveVersion++;
+  g.events.emit(Ev.Way, g.player, at, 0, Transform.x[g.player], 0, Transform.z[g.player]);
 }
 /** The same skill from where she stands now, the way it went before. It costs nothing, and she goes on with whatever she does. */
 export function stepSaid(g: Game) {
@@ -221,13 +233,14 @@ export function nearestFirst(n: number, x: number, z: number, k: number) {
   }
 }
 
-/** A shot of fire from her hand, `ahead` metres in front if no wall is that near, `aside` metres to one side of the line. Goes through everybody. */
-export function launch(g: Game, skill: number, ahead: number, height: number, speed: number, radius: number, life: number, amount: number, aside = 0) {
+/** A shot of fire from her hand, `ahead` metres in front if no wall is that near, `aside` metres to one side of the line. Goes through everybody. Returns it, or -1. */
+export function launch(g: Game, skill: number, ahead: number, height: number, speed: number, radius: number, life: number, amount: number, aside = 0): number {
   const e = g.player, x = Transform.x[e]! + P.dirZ * aside, z = Transform.z[e]! - P.dirX * aside;
-  if (aside !== 0 && !g.nav.sight(Transform.x[e]!, Transform.z[e]!, x, z)) return;
-  const d = g.nav.sight(x, z, x + P.dirX * ahead, z + P.dirZ * ahead) ? ahead : 0, scale = Fighter.power[e]! * fireMul(g) * mul[skill === kit.bar[Bar.Second] ? Bar.Second : Bar.Main]!;
+  if (aside !== 0 && !g.nav.sight(Transform.x[e]!, Transform.z[e]!, x, z)) return -1;
+  const d = g.nav.sight(x, z, x + P.dirX * ahead, z + P.dirZ * ahead) ? ahead : 0, scale = Fighter.power[e]! * fireMul(g) * mul[skill === kit.bar[Bar.Second] || skill === SkillId.LanceWay ? Bar.Second : Bar.Main]!;
   const shot = fireProjectile(g, skill, Side.Mourner, e, x + P.dirX * d, height, z + P.dirZ * d, P.dirX * speed, 0, P.dirZ * speed, radius, life, amount * scale, 99);
   if (shot >= 0) Projectile.data[shot] = scale;
+  return shot;
 }
 
 function stepDash(g: Game, dt: number) {

@@ -15,8 +15,11 @@ import { fighters } from '../../spatial.ts';
 import { addWave, addZone, collectArc, collectCircle, hitStop, hits, shake, strike } from '../../systems/combat.ts';
 import { mul } from '../boons.ts';
 import type { Kit } from '../kit.ts';
-import { aimAt, burnAll, cool, isFoe as foe, lateGuest, launch, nearestFirst, pointed, reachTo, spend, warmHands } from '../skills.ts';
+import { aimAt, burnAll, cool, isFoe as foe, lateGuest, launch, nearestFirst, nearestFoe, pointed, reachTo, spend, warmHands } from '../skills.ts';
 import { P, fireMul, gainFlame } from '../state.ts';
+import { way } from '../way.ts';
+import { BLIND, MORNINGS, PLACE, ROUND, STAKE } from '../../data/ways_mourner.ts';
+import { chainNow, keepPlace, letOut, pinchOut, resetWays, smallMornings, stepWays, swaps, throwWick } from './mourner_ways.ts';
 
 const REAPS = [Clip.reap1, Clip.reap2, Clip.reap3] as const;
 const has = (g: Game, k: number) => g.run.gifts[k]! > 0;
@@ -34,15 +37,23 @@ export const mourner: Kit = {
     { cost: 0, cooldown: 0 }, { cost: LANCE.cost, cooldown: LANCE.total }, { cost: CENSER.cost, cooldown: CENSER.cooldown }, { cost: SNUFF.cost, cooldown: SNUFF.cooldown },
     { cost: VIGIL.cost, cooldown: VIGIL.cooldown }, { cost: DAWNFALL.least, cooldown: DAWNFALL.cooldown }, { cost: 0, cooldown: WICKSTEP.recharge }, { cost: 0, cooldown: CHRISM.cooldown },
   ],
+  ways: [null, { cost: STAKE.cost, cooldown: STAKE.total }, { cost: ROUND.cost, cooldown: ROUND.cooldown }, { cost: BLIND.cost, cooldown: BLIND.cooldown }, { cost: PLACE.cost, cooldown: PLACE.cooldown }, { cost: DAWNFALL.least, cooldown: DAWNFALL.cooldown }],
   contact(skill) {
+    if (skill === SkillId.Censer && way[Bar.Q]) return ROUND.contact;
+    if (skill === SkillId.Vigil && way[Bar.E]) return M.swap ? PLACE.swapContact : PLACE.contact;
     switch (skill) { case SkillId.Reap: return REAP.contact[P.swing]!; case SkillId.Lance: return LANCE.contact; case SkillId.Snuff: return SNUFF.contact; case SkillId.Vigil: return VIGIL.contact; case SkillId.Censer: return CENSER.first; default: return DAWNFALL.contact; }
   },
   total(skill) {
+    if (skill === SkillId.Censer) return ROUND.total;
+    if (skill === SkillId.Vigil && way[Bar.E]) return M.swap ? PLACE.swapTotal : PLACE.total;
     switch (skill) { case SkillId.Reap: return REAP.total[P.swing]!; case SkillId.Lance: return LANCE.total; case SkillId.Snuff: return SNUFF.total; case SkillId.Vigil: return VIGIL.total; default: return DAWNFALL.total; }
   },
   begin(g, skill) {
     const e = g.player;
     P.twice = lateGuest(g);
+    if (way[Bar.Q] && skill === SkillId.Censer) { playFor(e, ModelId.Mourner, Clip.reap1, ROUND.total, 0.06); return chainNow(g); }
+    if (way[Bar.E] && skill === SkillId.Vigil) { M.swap = swaps(g); playFor(e, ModelId.Mourner, M.swap ? Clip.dash : Clip.vigil, M.swap ? PLACE.swapTotal : PLACE.total, 0.04); return PLACE.radius; }
+    if (way[Bar.R] && skill === SkillId.Dawnfall) { playFor(e, ModelId.Mourner, Clip.dawnfall, DAWNFALL.total, 0.06); return MORNINGS.reach; }
     switch (skill) {
       case SkillId.Reap: playFor(e, ModelId.Mourner, REAPS[P.swing]!, REAP.total[P.swing]!, 0.05); return reapRange(g, P.swing);
       case SkillId.Censer: M.nextTick = CENSER.first; spend(g, CENSER.cost); play(e, Clip.censer, 1, 0.08, true, true); return chain(g);
@@ -61,12 +72,12 @@ export const mourner: Kit = {
   aim(g, skill) {
     if (skill !== SkillId.Snuff) return false;
     const t = pointed(g, 1.2);
-    M.lungeTo = g.world.ref(t >= 0 && reachTo(g, t) < SNUFF.lunge ? t : -1);
+    M.lungeTo = g.world.ref(t >= 0 && reachTo(g, t) < (way[Bar.W] ? BLIND.lunge : SNUFF.lunge) ? t : -1);
     aimAt(g, t >= 0 ? Transform.x[t]! : g.input.aimX, t >= 0 ? Transform.z[t]! : g.input.aimZ);
     return true;
   },
   follows: (skill) => skill === SkillId.Lance,
-  runs: (skill) => skill === SkillId.Censer,
+  runs: (skill) => skill === SkillId.Censer && way[Bar.Q] === 0,
   shortest: () => CENSER.shortest,
   /** The lantern comes in: let go, too long, or nothing left to burn. She walks while she swings; the clip does the turning. */
   run(g, _skill, held, dt) {
@@ -75,11 +86,11 @@ export const mourner: Kit = {
     stepCenser(g, dt);
     return true;
   },
-  walks: (skill) => (skill === SkillId.Censer ? CENSER.move : 0),
-  ended(g, skill) { if (skill === SkillId.Censer) cool(g, SkillId.Censer); },
+  walks: (skill) => (skill === SkillId.Censer ? (way[Bar.Q] ? 0.8 : CENSER.move) : 0),
+  ended(g, skill) { if (skill === SkillId.Censer && way[Bar.Q] === 0) cool(g, SkillId.Censer); },
   /** The Censer comes round twice more by itself; a second candle stands behind her. */
-  again(g, skill) { if (skill === SkillId.Censer) { M.turns = 2; M.turnAt = g.time; M.turnShare = P.free; } else land(g, skill); },
-  before(g, dt) { trailFire(g); if (worth(g.ps, Find.carried) > 0) carry(g, dt); stepSecondBlow(g); if (M.turns > 0 && g.time >= M.turnAt) { M.turns--; M.turnAt = g.time + CENSER.every; swing(g, M.turnShare); } },
+  again(g, skill) { if (skill === SkillId.Censer && way[Bar.Q] === 0) { M.turns = 2; M.turnAt = g.time; M.turnShare = P.free; } else land(g, skill); },
+  before(g, dt) { trailFire(g); stepWays(g, dt); if (worth(g.ps, Find.carried) > 0) carry(g, dt); stepSecondBlow(g); if (M.turns > 0 && g.time >= M.turnAt) { M.turns--; M.turnAt = g.time + CENSER.every; swing(g, M.turnShare); } },
   after(g) { stepSnuffChain(g); },
   /** Mind the Rug: whoever the Lance finishes leaves a fire. Never collect in here. */
   shotHit(g, _shot, t) {
@@ -87,7 +98,7 @@ export const mourner: Kit = {
     const C = KNACK.cinders, x = Transform.x[t]!, z = Transform.z[t]!;
     addZone(g, SkillId.Wickstep, Side.Mourner, g.player, x - P.dirX * 0.3, z - P.dirZ * 0.3, C.radius, C.life, C.dps * Fighter.power[g.player]! * fireMul(g), P.dirX, P.dirZ, 0.6);
   },
-  reset() { Object.assign(M, clean); candles.fill(0); candleAt = 0; }, // alloc-ok: only on a new game and on getting up again
+  reset(g) { resetWays(g); Object.assign(M, clean); candles.fill(0); candleAt = 0; }, // alloc-ok: only on a new game and on getting up again
   land,
 };
 
@@ -103,6 +114,8 @@ const M = {
   turns: 0, turnAt: 0, turnShare: 0,
   /** The blow being made lands twice (Late Guest); when the second one is due. */
   againAt: 0,
+  /** The press of Keep My Place that is under way changes places. */
+  swap: false,
   chainLeft: 0, chainAt: 0, chainX: 0, chainZ: 0,
 };
 const clean = { ...M };
@@ -129,6 +142,7 @@ function land(g: Game, act: number) {
   const e = g.player, { ps, events } = g, x = Transform.x[e]!, z = Transform.z[e]!, power = Fighter.power[e]!;
   let ex = x, ez = z, size = 0;
   switch (act) {
+    case SkillId.Censer: letOut(g); return;
     case SkillId.Reap: {
       const s = P.swing;
       size = reapRange(g, s);
@@ -152,6 +166,7 @@ function land(g: Game, act: number) {
       break;
     }
     case SkillId.Lance: {
+      if (way[Bar.Second]) { throwWick(g); return; }
       spend(g, ps.cost[SkillId.Lance]!);
       launch(g, SkillId.Lance, 0.7, LANCE.height, LANCE.speed, LANCE.radius, LANCE.life, LANCE.damage);
       if (has(g, Kind.boxOfThree)) for (let k = -1; k <= 1; k += 2) launch(g, SkillId.Lance, 0.7, LANCE.height, LANCE.speed, LANCE.radius, LANCE.life, LANCE.damage * KINDNESS.boxOfThree.share, k * KINDNESS.boxOfThree.apart);
@@ -159,6 +174,7 @@ function land(g: Game, act: number) {
       return; // The bolt speaks for itself: it is a Projectile, and ends with ProjectileEnd.
     }
     case SkillId.Vigil: {
+      if (way[Bar.E]) { const c = keepPlace(g); if (c !== 0) { candles[candleAt] = c; candleAt = (candleAt + 1) % candles.length; } return; }
       spend(g, ps.cost[SkillId.Vigil]!); cool(g, SkillId.Vigil);
       size = VIGIL.radius;
       const ahead = P.free > 0 ? -2 * VIGIL.ahead : VIGIL.ahead;
@@ -174,6 +190,12 @@ function land(g: Game, act: number) {
       break;
     }
     case SkillId.Snuff: {
+      if (way[Bar.W]) {
+        const t = g.world.deref(M.lungeTo);
+        pinchOut(g, t >= 0 && reachTo(g, t) < SNUFF.ahead + SNUFF.radius ? t : nearestFoe(g, x + P.dirX * SNUFF.ahead, z + P.dirZ * SNUFF.ahead, SNUFF.radius));
+        if (knack(g, Knack.other)) pinch(g, x + P.dirX * SNUFF.ahead, z + P.dirZ * SNUFF.ahead);
+        return;
+      }
       spend(g, ps.cost[SkillId.Snuff]!); cool(g, SkillId.Snuff);
       size = SNUFF.radius;
       ex = x + P.dirX * SNUFF.ahead; ez = z + P.dirZ * SNUFF.ahead;
@@ -193,6 +215,7 @@ function land(g: Game, act: number) {
       break;
     }
     case SkillId.Dawnfall: {
+      if (way[Bar.R]) { smallMornings(g); return; }
       const morning = has(g, Kind.morning), flame = burnAll(g, DAWNFALL.least, morning ? KINDNESS.morning.keeps : 0), amount = flame * DAWNFALL.damagePerFlame * fireMul(g) * power;
       cool(g, SkillId.Dawnfall);
       if (!morning) P.gutterUntil = g.time + LANTERN.gutter;

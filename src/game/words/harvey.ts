@@ -139,4 +139,6 @@ export const THREE = {
     'So the lamps will want lighting. Put something warm on.',
   ],
   turn: 'Turn the page',
+  /** The picture over it. */
+  seen: 'Three candle ends smoking on a sill, a lit lantern beside them, and lights in every window of the valley.',
 } as const;

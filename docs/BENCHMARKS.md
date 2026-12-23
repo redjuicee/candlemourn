@@ -1,6 +1,6 @@
 # Benchmarks
 
-The three places side by side, loading and long evenings: `docs/PERFORMANCE.md`.
+Places side by side, loading and long evenings: `docs/PERFORMANCE.md`.
 
 **No graphics card has run this game yet. The frame rate is not measured, on any card.**
 
@@ -47,11 +47,14 @@ node bench/rough.mjs                 # missing files, a dead line, odd windows a
 node bench/smoke.mjs                 # real mouse input and a resize
 DIST=/tmp/dbg node bench/alloc.mjs playOnly 600   # who allocates (or drawOnly 200); build with --minify false --outDir /tmp/dbg; FROM=name shows its callers
 node bench/tris.mjs --class all      # what 40 s of the heavy fight draws in a wide window for each hero, the fallen included, and the memory
+node bench/count.mjs                 # draws, triangles, passes, sprites and what they cover, in every place and job, for each of the six; --tier, --on orchard,gate
+node bench/clear.mjs /tmp/x --class bidder --tier low   # pictures of the thick of it
+node bench/first.mjs --class eater   # a first visit with a real mouse: when the door opens, what is fetched, whether anything is made late
 node bench/garbage.mjs --draw        # garbage a frame for each hero, ours alone and with three.js
 node bench/long.mjs --class ringer   # single long frames of the main thread: a fight and the rare things (lamps, chests, doors, pages), the shortest of three runs
 node bench/leaf.mjs                     # a leaf of the almanack with a real mouse: board, lent things, closed and opened again, score, copy, home
 node bench/sitting.mjs --stairs 9       # a long evening: stair after stair with a real save, then a long stay; sizes of saves and memory
-# warm, tris, garbage, long and load take --area weir|field
+# warm, tris, long and load take --area weir|field|school; garbage takes --on with places and jobs
 node bench/strip.mjs /tmp/x/hit --n 12 --every 0.03   # a strip of pictures from one run, for looking at motion
 DIST=/tmp/dbg node bench/alloc.mjs presentOnly 600   # who allocates; build with --minify false --outDir /tmp/dbg
 ```
@@ -72,7 +75,38 @@ High level, 40 s of the heavy fight, every two seconds counted, the fallen inclu
 
 GPU memory by three.js's own count, at 1920x1080 on high with all five bodies loaded: 140 MB, of which 130 are textures and targets and 10 are shapes (limit 1 GB). The browser's own picture buffers are not in it.
 
-Every visit loads all five. The four others are 1.4 of 11.4 MB, and turning them into bodies is a few hundredths of a second, so they are not worth loading later: that would make buffers and bindings in the middle of play.
+Only whoever goes in tonight is loaded. The other five come while somebody is being picked, before anything moves, and each is drawn once out of sight, so nothing is made in play (`node bench/first.mjs` checks it with a real mouse).
+
+## Every place and small job, six heroes (23 Dec 2026, afternoon)
+
+Counted on a **software renderer** (SwiftShader in headless Chromium, four shared server cores at 2.1 GHz); no frame rate. `node bench/count.mjs`: 76 of the dead alive, all skills, 20 s, a sample every 2.5 s. The most of any hero. On high 23 passes, medium 20, low 14, everywhere. The small jobs have the same crowd in them, and never end while they are counted.
+
+| Most at once | Abbey | Weir | Field | School | Toll House | Quarry | Orchard | Sea Gate |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **High**: draw calls (300) | 97 | 133 | 131 | 67 | 100 | 92 | 101 | 103 |
+| triangles (1.5 M) | 0.80 M | 0.69 M | 1.04 M | 0.43 M | 0.79 M | 1.01 M | 1.20 M | 0.85 M |
+| heaviest of the six for triangles | Teller | Sexton | Mourner | Mourner | Mourner | Mourner | Mourner | Mourner |
+| **Medium**, Sexton: draws / triangles | 78 / 0.76 M | 104 / 0.62 M | 98 / 0.86 M | 64 / 0.38 M | 78 / 0.64 M | 72 / 0.79 M | 77 / 0.86 M | 81 / 0.69 M |
+| **Low**, Sexton: draws / triangles | 72 / 0.42 M | 98 / 0.39 M | 92 / 0.51 M | 58 / 0.25 M | 72 / 0.37 M | 66 / 0.47 M | 71 / 0.63 M | 75 / 0.46 M |
+| Sprites in the picture | 3290 | 3420 | 3760 | 3160 | 3150 | 3240 | 3320 | 3230 |
+| **Sprites cover, in whole pictures**, heaviest second: before | 7.7 | 7.0 | 7.0 | 5.1 | 6.5 | 6.8 | 7.8 | 6.1 |
+| now, high | 3.8 | 3.6 | 3.9 | 3.4 | 3.6 | 4.9 | 4.2 | 3.5 |
+| Marks on the floor cover | 6.0 | 4.3 | 5.3 | 4.0 | 5.0 | 5.5 | 5.9 | 4.3 |
+| Our own garbage a frame, Teller / Sin-Eater (12 KB) | 7.4 / 7.3 | 8.7 / 8.3 | 7.5 / 7.3 | 7.3 / 5.9 | 10.7 / 8.4 | 9.6 / 9.4 | 10.6 / 7.7 | 8.3 / 7.4 |
+| Main thread: a step / a step and all that shows, Teller, ms | 0.09 / 0.61 | 0.09 / 0.88 | 0.08 / 0.62 | 0.07 / 0.67 | 0.10 / 0.60 | 0.09 / 0.60 | 0.10 / 0.59 | 0.09 / 0.63 |
+
+Draws and triangles are the most of all six heroes. What sprites and marks cover now was counted for the Mourner, the Sexton and the Teller, who covered most before. Memory by three.js's own count at 1920x1080: 142 MB at the School, 140 in the Orchard and at the Sea Gate on high (133 of it textures and targets), 111 in the Field on medium, 47 on low.
+
+What stood out and what became of it:
+
+- **Smoke and dust** were nearly all of what sprites covered, the Sexton's most. They are drawn as eight corners, not four (17% less of nothing), the faint end of a puff is not drawn, and past a certain thickness of the air what comes on top is mostly left out. It looks the same: it was already as thick as it gets. On low the air holds half of that: 3.1 pictures became 2.4 in the abbey.
+- **Marks on the floor**: eight corners as well, a sixth less.
+- **Garbage**: the Sin-Eater 9.4 to 7.3 KB in the abbey, 11.4 to 8.3 at the Weir; the Orchard 12.6 to 7.7, the Toll House 12.3 to 8.4: small lights handed over a dozen numbers each. What is left is spread thin. Most of it at the Toll House is the dead looking for the gate and for her.
+- The school's fog, the blossom, the wave, the Table, the frost and the map of the parish did not stand out in any count.
+- Longest frame of our own in a scripted night at the School: 7.6 ms, talking to Bess (her page is measured to fit); 6.0 when eighty fall at once; one in a hundred over 1.95, the middle one 0.60.
+- WebGL 2 at low: the School, all four jobs and the Sin-Eater make 0 pipelines, shaders, textures and targets after loading; on WebGPU at high the first night, nor buffers.
+
+`node bench/clear.mjs /tmp/x` makes pictures of the thick of it, to see whether she and the warnings can be told at a glance.
 
 ## Single long frames
 

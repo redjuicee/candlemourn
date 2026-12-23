@@ -24,8 +24,14 @@ export const ringer: KitSounds = {
       case SkillId.Backstroke: m.playAt(step, x, z); break;
     }
   },
-  impact(m, skill, x, z) {
+  impact(m, skill, x, z, kind) {
     switch (skill) {
+      // The other ways, in the same bells: the lane a clean stroke that answers itself off every wall a little higher, the bell on his back, the leathers, the rope, and nine that stay.
+      case SkillId.PealWay: if (kind === 100) { m.playAt(peal, x, z, 0.85, 1.19); m.duck(0.65, 0.25); } else m.playAt(toll, x, z, 1, 1.12 + (kind - 100) * 0.12); break;
+      case SkillId.PassingBellWay: if (kind === 1) m.playAt(bell, x, z, 0.9, 1.19); else m.playAt(hang, x, z, kind === 100 ? 0.8 : 0.5, 1.2); break;
+      case SkillId.MuffleWay: if (kind === 0) m.playAt(muffle, x, z, 1.1, 0.82); else { m.playAt(letGo, x, z, 0.9, 1.12); m.duck(0.55, 0.35); } break;
+      case SkillId.SallyWay: if (kind === 100) m.playAt(rush, x, z, 0.8, 1.3); else { m.playAt(slam, x, z, 1, 1.1); m.duck(0.5, 0.25); } break;
+      case SkillId.NineTailorsWay: if (kind === -1) m.playAt(nine, x, z, 0.9, 0.84); else if (kind === 101) m.playAt(burst, x, z, 1, 0.75); else if (kind === 102) m.playAt(muffle, x, z, 1, 1.3); break;
       case SkillId.Toll: m.playAt(blow === 2 ? tollLow : toll, x, z, blow === 2 ? 1 : 0.8, blow === 1 ? 0.89 : 1); break;
       case SkillId.Peal: m.playAt(peal, x, z); m.duck(0.6, 0.35); break;
       case SkillId.Hum: {

@@ -23,6 +23,12 @@ export const sexton: KitSounds = {
       case SkillId.LychWay: m.playAt(road, x, z); m.duck(0.6, 0.3); break;
       case SkillId.FillIn: if (kind === 2) { m.playAt(fill, x, z); m.duck(0.25, 1.2); } else if (kind === 1) m.playAt(shut, x, z, 0.8); else m.playAt(open, x, z, 1.2, 0.72); break;
       case SkillId.GoUnder: m.playAt(up, x, z); break;
+      // The other ways, out of the same ground: a wet load, three spades at once, a stone that grates, a road that stays, and knocking from below.
+      case SkillId.SpadefulWay: m.playAt(shut, x, z, 0.75, 1.25); break;
+      case SkillId.OpenGraveWay: if (kind === 1) m.playAt(open, x, z, 0.9, 1.22); break;
+      case SkillId.HeadstoneWay: m.playAt(road, x, z, 0.8, 1.35); m.duck(0.65, 0.25); break;
+      case SkillId.LychWayWay: m.playAt(under, x, z, 0.9, 0.75); break;
+      case SkillId.FillInWay: m.playAt(kind % 3 === 0 ? stamp : up, x, z, 0.9, 0.8 + (kind % 5) * 0.09); if (kind === 0) { m.playAt(burst, x, z, 0.8, 0.7); m.duck(0.4, 0.8); } break;
     }
   },
 };

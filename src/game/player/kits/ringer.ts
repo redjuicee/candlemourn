@@ -25,6 +25,9 @@ import { mul } from '../boons.ts';
 import type { Kit } from '../kit.ts';
 import { burnAll, cool, isFoe, lateGuest, nearestFirst, spend, warmHands } from '../skills.ts';
 import { P, fireMul, gainFlame } from '../state.ts';
+import { way } from '../way.ts';
+import { CARRIED, CAST, HUSH, LANE, ROPE_UP } from '../../data/ways_ringer.ts';
+import { afterWays, beginCast, castAgain, castHit, downTheLane, layLeathers, letsThrough, resetWays, ringCast, ropeDown, ropeOver, runRope, stepWays, takeUp, upTheRope } from './ringer_ways.ts';
 
 const TOLLS = [Clip.reap1, Clip.reap2, Clip.reap3] as const;
 const has = (g: Game, k: number) => g.run.gifts[k]! > 0;
@@ -36,7 +39,7 @@ const tollsOf = (g: Game) => NINE_TAILORS.tolls + (has(g, Kind.oneForLuck) ? 1 :
 /** What only he has to remember. */
 const M = {
   /** Until when he is muffled (0: he is not), what has been held back, his own armour, and the one he wears meanwhile. */
-  muffledUntil: 0, held: 0, armor: 0, thick: 0,
+  muffledUntil: 0, held: 0, armor: 0, thick: -1,
   /** Sally: when in the action the bell came down (0: he is still running), and which run it is. */
   slamAt: 0, run: 0, against: false,
   /** Nine Tailors: strokes made, the Flame that went in, and whether the ring that is out bursts what it meets. */
@@ -74,7 +77,9 @@ export const hangingBell = (g: Game, i = 0) => (bells[i] === 0 ? -1 : g.world.de
 /** Whether he is in the middle of a Sally. */
 export const rushing = () => P.act === SkillId.Sally && M.slamAt === 0;
 
-function addHum(g: Game, e: number, n: number) {
+export function addHum(g: Game, e: number, n: number) {
+  // None more: those that are there last a little longer.
+  if (n === 0) { if (humsOn(g, e) > 0) humUntil[e] = Math.max(humUntil[e]!, g.time + 1.5); return; }
   if (!isFoe(g, e)) return;
   const long = hasEffect(g.ps, EffectBit.longHum), most = long ? RINGER_EFFECT.longHum.most : HUM.most;
   hum[e] = Math.min(most, humsOn(g, e) + n);
@@ -92,15 +97,28 @@ export const ringer: Kit = {
     { cost: 0, cooldown: 0 }, { cost: PEAL.cost, cooldown: PEAL.total }, { cost: PASSING_BELL.cost, cooldown: PASSING_BELL.cooldown }, { cost: MUFFLE.cost, cooldown: MUFFLE.cooldown },
     { cost: SALLY.cost, cooldown: SALLY.cooldown }, { cost: NINE_TAILORS.least, cooldown: NINE_TAILORS.cooldown }, { cost: 0, cooldown: BACKSTROKE.recharge }, { cost: 0, cooldown: CHRISM.cooldown },
   ],
+  ways: [null, { cost: LANE.cost, cooldown: LANE.total }, { cost: CARRIED.cost, cooldown: CARRIED.cooldown }, { cost: HUSH.cost, cooldown: HUSH.cooldown }, { cost: ROPE_UP.cost, cooldown: ROPE_UP.cooldown }, { cost: CAST.least, cooldown: CAST.cooldown }],
   contact(skill) {
+    if (skill === SkillId.PassingBell && way[Bar.Q]) return CARRIED.contact;
+    if (skill === SkillId.Muffle && way[Bar.W]) return HUSH.contact;
+    if (skill === SkillId.Sally && way[Bar.E]) return ROPE_UP.time;
+    if (skill === SkillId.NineTailors && way[Bar.R]) return CAST.first;
     switch (skill) { case SkillId.Toll: return TOLL.contact[P.swing]!; case SkillId.Peal: return PEAL.contact; case SkillId.PassingBell: return PASSING_BELL.contact; case SkillId.Muffle: return MUFFLE.contact; case SkillId.Sally: return P.dashLeft / SALLY.speed; default: return NINE_TAILORS.first; }
   },
   total(skill) {
+    if (skill === SkillId.PassingBell && way[Bar.Q]) return CARRIED.total;
+    if (skill === SkillId.Muffle && way[Bar.W]) return HUSH.total;
+    if (skill === SkillId.Sally && way[Bar.E]) return ropeOver();
     switch (skill) { case SkillId.Toll: return TOLL.total[P.swing]!; case SkillId.Peal: return PEAL.total; case SkillId.PassingBell: return PASSING_BELL.total; case SkillId.Muffle: return MUFFLE.total; case SkillId.Sally: return M.slamAt + SALLY.after; default: return NINE_TAILORS.first; }
   },
   begin(g, skill) {
     const e = g.player;
     P.twice = false;
+    if (way[Bar.Second] && skill === SkillId.Peal) { playFor(e, ModelId.Ringer, Clip.lance, LANE.total, 0.06); return LANE.length; }
+    if (way[Bar.Q] && skill === SkillId.PassingBell) { playFor(e, ModelId.Ringer, Clip.censer, CARRIED.total, 0.06); return CARRIED.radius; }
+    if (way[Bar.W] && skill === SkillId.Muffle) { playFor(e, ModelId.Ringer, Clip.censer, HUSH.total, 0.06); return HUSH.radius; }
+    if (way[Bar.E] && skill === SkillId.Sally) return upTheRope(g);
+    if (way[Bar.R] && skill === SkillId.NineTailors) { beginCast(); return CAST.to; }
     switch (skill) {
       case SkillId.Toll: P.twice = lateGuest(g); playFor(e, ModelId.Ringer, TOLLS[P.swing]!, TOLL.total[P.swing]!, 0.06); return P.swing === 2 ? TOLL.ahead + TOLL.range[2]! : TOLL.range[P.swing]!;
       case SkillId.Peal: playFor(e, ModelId.Ringer, Clip.lance, PEAL.total, 0.06); return PEAL.radius;
@@ -111,11 +129,12 @@ export const ringer: Kit = {
     }
   },
   stepped(_g, x, z) { M.stepX = x; M.stepZ = z; M.stepping = true; M.run++; },
+  follows: (skill) => skill === SkillId.Peal && way[Bar.Second] === 1,
   into: (_g, skill) => (skill === SkillId.Toll ? TOLL.step[P.swing]! : 0),
-  runs: (skill) => skill === SkillId.NineTailors || (skill === SkillId.Sally && M.slamAt === 0),
-  run: (g, skill, _held, dt) => (skill === SkillId.Sally ? runSally(g, dt) : ringNine(g, dt)),
-  shortest: (skill) => (skill === SkillId.NineTailors ? NINE_TAILORS.first + NINE_TAILORS.every * (NINE_TAILORS.tolls - 1) + 0.05 : Infinity),
-  walks: (skill) => (skill === SkillId.NineTailors ? NINE_TAILORS.walk : 0),
+  runs: (skill) => skill === SkillId.NineTailors || (skill === SkillId.Sally && (way[Bar.E] ? !ropeDown() : M.slamAt === 0)),
+  run: (g, skill, _held, dt) => (skill === SkillId.Sally ? (way[Bar.E] ? runRope(g, dt) : runSally(g, dt)) : way[Bar.R] ? ringCast(g, dt) : ringNine(g, dt)),
+  shortest: (skill) => (skill === SkillId.NineTailors && way[Bar.R] ? CAST.first + 0.05 : skill === SkillId.NineTailors ? NINE_TAILORS.first + NINE_TAILORS.every * (NINE_TAILORS.tolls - 1) + 0.05 : Infinity),
+  walks: (skill) => (skill === SkillId.NineTailors && way[Bar.R] === 0 ? NINE_TAILORS.walk : 0),
   /** Muffled, he holds the bell in both arms like a child, whether he walks or stands. */
   gait(g, v) { if (M.muffledUntil <= 0) return false; play(g.player, Clip.snuff, v / MUFFLE.tread, 0.14, true); return true; },
   ended(g, skill) {
@@ -128,6 +147,9 @@ export const ringer: Kit = {
   /** Said Twice: a second bell; the ring of the muffled one twice; Sally comes down again where it did; a last stroke for all of them. */
   again(g, skill) {
     const e = g.player;
+    if (skill === SkillId.NineTailors && way[Bar.R]) { castAgain(g); return; }
+    if ((skill === SkillId.PassingBell && way[Bar.Q]) || (skill === SkillId.Muffle && way[Bar.W])) { land(g, skill); return; }
+    if (skill === SkillId.Sally && way[Bar.E]) { comeDown(g, M.slamX, M.slamZ, ROPE_UP.damage, ROPE_UP.radius, SkillId.SallyWay, 1); return; }
     switch (skill) {
       case SkillId.PassingBell: hangBell(g, 1); return;
       case SkillId.Muffle: M.ringTwice = P.free; return;
@@ -138,12 +160,13 @@ export const ringer: Kit = {
   },
   before(g, dt) {
     if (splashes > 0) landSplashes(g);
+    stepWays(g, dt);
     stepMuffle(g);
     for (let i = 0; i < BELLS; i++) stepBell(g, i, dt);
     if (M.bothAt > 0 && g.time >= M.bothAt) { M.bothAt = 0; toll(g, 2, M.bothX, M.bothZ, M.bothDx, M.bothDz, false); }
     if (M.againAt > 0 && g.time >= M.againAt) { M.againAt = 0; toll(g, M.againSwing, M.againX, M.againZ, M.againDx, M.againDz, true); }
   },
-  after(g) { if (M.stepping) goThrough(g); },
+  after(g) { if (M.stepping) goThrough(g); afterWays(g); },
   waveHit,
   death(g, e) {
     const n = humsOn(g, e);
@@ -152,7 +175,8 @@ export const ringer: Kit = {
     if (n > 0 && heirs > 0) passOn(g, e, n, heirs);
   },
   reset(g) {
-    if (g && g.player >= 0 && M.muffledUntil > 0) Health.armor[g.player] = M.armor;
+    resetWays(g);
+    if (g && g.player >= 0) cover(g, 1);
     if (g) { for (let i = 0; i < BELLS; i++) takeBell(g, i); news = g.events.reader(); } // alloc-ok: only on a new game, on getting up again and at a door
     Object.assign(M, clean); bells.fill(0); hum.fill(0); splash.fill(0); splashes = 0; touched.fill(0); // alloc-ok: the same
   },
@@ -171,6 +195,7 @@ function land(g: Game, act: number) {
       return;
     }
     case SkillId.Peal: {
+      if (way[Bar.Second]) { M.bursts = 0; downTheLane(g); return; }
       spend(g, ps.cost[SkillId.Peal]!);
       // How much is humming decides how hard the world shakes.
       const n = collectCircle(g, Side.Mourner, x, z, PEAL.radius);
@@ -187,10 +212,11 @@ function land(g: Game, act: number) {
       if (all > 0) { const k = Math.min(1, all / 18); hitStop(g, HITSTOP.light + (HITSTOP.heavy - HITSTOP.light) * k); shake(g, 0.14 + 0.42 * k, 0.18 + 0.2 * k); }
       return; // The ring announces itself.
     }
-    case SkillId.PassingBell: spend(g, ps.cost[SkillId.PassingBell]!); cool(g, SkillId.PassingBell); hangBell(g, 0); return;
+    case SkillId.PassingBell: if (way[Bar.Q]) { takeUp(g); return; } spend(g, ps.cost[SkillId.PassingBell]!); cool(g, SkillId.PassingBell); hangBell(g, 0); return;
     case SkillId.Muffle: {
+      if (way[Bar.W]) { layLeathers(g); return; }
       spend(g, ps.cost[SkillId.Muffle]!); cool(g, SkillId.Muffle);
-      if (M.muffledUntil <= 0) { M.held = 0; M.armor = Health.armor[e]!; M.thick = -1; if (news) while (news.next()) { /* what came before does not count */ } }
+      if (M.muffledUntil <= 0) { M.held = 0; if (news) while (news.next()) { /* what came before does not count */ } }
       M.muffledUntil = g.time + MUFFLE.time;
       stepMuffle(g);
       return;
@@ -224,10 +250,14 @@ function toll(g: Game, s: number, x: number, z: number, dx: number, dz: number, 
 /** One of his rings has reached a body. Peal and the ninth stroke burst what hums; the other strokes leave a hum. */
 function waveHit(g: Game, skill: number, t: number, inward: boolean) {
   if (inward) { addHum(g, t, KINDNESS.fullCircles.hums); return; }
+  if (skill === SkillId.NineTailorsWay) { castHit(g, t); return; }
   if (skill === SkillId.Peal || (skill === SkillId.NineTailors && M.last)) { burst(g, t, skill === SkillId.Peal ? mul[Bar.Second]! : 1); return; }
   addHum(g, t, 1);
 }
 
+/** The same for the other ways (ringer_ways.ts): a new stroke begins, and what it does to one body. */
+export function startBursts() { M.bursts = 0; }
+export const burstHums = (g: Game, t: number, times: number) => burst(g, t, times);
 /** Every hum on a body at once. Called while a ring goes round: `hits` belongs to the ring, so nothing here may collect. */
 function burst(g: Game, t: number, times: number) {
   const n = humsOn(g, t), e = g.player;
@@ -339,13 +369,21 @@ function follow(g: Game, b: number, dt: number, i: number) {
 
 // ----------------------------------------------------------------------------------- Half-Muffled
 
+/** His armour so much thicker that only this share of a blow gets through, on top of whatever he wears; 1 gives him his own back. */
+function cover(g: Game, lets: number) {
+  const e = g.player, now = Health.armor[e]!;
+  if (lets >= 1) { if (M.thick >= 0 && now === M.thick) Health.armor[e] = M.armor; M.thick = -1; return; }
+  // Something else has written it since: that is his own.
+  if (M.thick < 0 || now !== M.thick) M.armor = now;
+  Health.armor[e] = 1 - (1 - M.armor) * lets; M.thick = Health.armor[e]!;
+}
 /**
  * While he is muffled his armour is thicker, he weighs as much as a wall, and what is kept off him is counted from the blows that reach him.
  * His own armour is looked at again whenever something else has written it (a new thing worn).
  */
 function stepMuffle(g: Game) {
   const e = g.player;
-  if (M.muffledUntil <= 0) { Motion.mass[e] = RINGER.mass; return; }
+  if (M.muffledUntil <= 0) { Motion.mass[e] = RINGER.mass; cover(g, letsThrough(g)); return; }
   if (news) while (news.next()) {
     const i = news.i, { events } = g;
     if (events.type[i] !== Ev.Hit || events.a[i] !== e) continue;
@@ -355,16 +393,12 @@ function stepMuffle(g: Game) {
     if (knack(g, Knack.way) && isFoe(g, by) && !(events.c[i]! & HitFlag.Burn) && (Transform.x[by]! - Transform.x[e]!) ** 2 + (Transform.z[by]! - Transform.z[e]!) ** 2 < KNACK.wool.within ** 2) addHum(g, by, KNACK.wool.hums);
   }
   if (g.time < M.muffledUntil) {
-    if (Health.armor[e] !== M.thick) {
-      if (M.thick >= 0) M.armor = Health.armor[e]!;
-      Health.armor[e] = 1 - (1 - M.armor) * MUFFLE.lets;
-      M.thick = Health.armor[e]!;
-    }
+    cover(g, MUFFLE.lets * letsThrough(g));
     Motion.mass[e] = RINGER.firm;
     return;
   }
   M.muffledUntil = 0;
-  if (Health.armor[e] === M.thick) Health.armor[e] = M.armor;
+  cover(g, letsThrough(g));
   Motion.mass[e] = RINGER.mass;
   const power = Fighter.power[e]!, amount = clamp(M.held * MUFFLE.gives, MUFFLE.least * power, MUFFLE.most * power) * mul[Bar.W]! * fireMul(g);
   M.held = 0;
@@ -421,8 +455,10 @@ function slam(g: Game) {
   comeDown(g, x, z, SALLY.damage * slamHarder(g) * k);
 }
 /** The bell comes down at (x, z). */
-function comeDown(g: Game, x: number, z: number, damage: number) {
-  const e = g.player, k = M.against ? SALLY.wall : 1, amount = damage * Fighter.power[e]! * fireMul(g), n = collectCircle(g, Side.Mourner, x, z, SALLY.radius), down = knack(g, Knack.other) > 0;
+export function comeDown(g: Game, x: number, z: number, damage: number, radius: number = SALLY.radius, skill: number = SkillId.Sally, hums = 1) {
+  // Up the Rope never meets a wall.
+  if (skill !== SkillId.Sally) { M.against = false; M.slamX = x; M.slamZ = z; }
+  const e = g.player, k = M.against ? SALLY.wall : 1, amount = damage * Fighter.power[e]! * fireMul(g), n = collectCircle(g, Side.Mourner, x, z, radius), down = knack(g, Knack.other) > 0;
   let struck = 0;
   if (down) M.bursts = 0;
   for (let i = 0; i < n; i++) {
@@ -430,14 +466,14 @@ function comeDown(g: Game, x: number, z: number, damage: number) {
     if (touched[t] === M.run) { Motion.kx[t] = 0; Motion.kz[t] = 0; }
     if (strike(g, e, t, amount, HitFlag.Heavy, ox / d, oz / d, SALLY.push) <= 0) continue;
     struck++;
-    addHum(g, t, 1);
+    addHum(g, t, hums);
     // Rung Down.
     if (down) burst(g, t, 1);
     if (!isBoss(Model.id[t]!) && !g.world.has(t, Corpse)) stun(g, t, SALLY.stun);
   }
   if (struck > 0) hitStop(g, HITSTOP.heavy);
   shake(g, (struck > 0 ? 0.32 : 0.18) * k, 0.22);
-  const i = g.events.emit(Ev.Impact, e, M.against ? 1 : 0, SkillId.Sally, x, 0, z, SALLY.radius);
+  const i = g.events.emit(Ev.Impact, e, M.against ? 1 : 0, skill, x, 0, z, radius);
   g.events.dx[i] = P.dirX; g.events.dz[i] = P.dirZ;
 }
 

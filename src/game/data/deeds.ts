@@ -7,6 +7,8 @@
  */
 import { CLASS_KEYS, ModelId, MODEL_FILES, type AreaId } from '../ids.ts';
 import { CHERISHED } from '../text.ts';
+import { ALL_WAYS } from './ways.ts';
+import { MEND_COUNTS } from './house.ts';
 import { HAPPEN_COUNTS, LETTERS, TURNS } from './happenings.ts';
 import { CLASS_KINDNESSES, CONDITION_IDS, HEAVY_IDS, KINDNESS_IDS, SHARED_KINDNESSES, TRAIT_IDS, type KindnessId } from './nights.ts';
 
@@ -32,6 +34,7 @@ export const C = {
   years: 'years', kindnesses: 'kindnesses', thrice: 'thrice', worn: 'worn', wornCherished: 'worn.cherished', together: 'worn.together', beloved: 'found.beloved', fondest: 'fondest', night: 'night', deepest: 'deepest', whole: 'whole', dry: 'dry', quick: 'quick', lastStub: 'lastStub', thread: 'thread', busiest: 'busiest',
   /** At the Ferry School: ropes pulled with somebody there to sit down, a Monitor stopped before the bell, what the dog had, lamps lit with no hand on her since the last. All four lights in one sitting. */
   ropes: 'rope', bellStopped: 'bell.stopped', fetched: 'fetched', slateFree: 'slate.free', allFour: 'allFour',
+  /** The Wake: the longest she sat up, in whole minutes, the tallest candle, and the most who were finished at one. */ wakeMinutes: 'job.wake.minutes', wakeRings: 'job.wake.rings', wakeGuests: 'job.wake.finished',
   /** The almanack: dates that counted, and the most that one came to. */ leaves: 'almanack', leafBest: 'almanack.best',
   /** Not for anybody to read: the last night (night * 10 + ClassId) on which somebody went out, or drank. */
   wentOut: 'last.out', drank: 'last.drank',
@@ -96,6 +99,8 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'notices', chapter: 'trade', of: ['notices'], steps: [[1, 50], [10, 400], [40, 'thing']] },
   { id: 'conditions', chapter: 'trade', of: CONDITION_COUNTS, each: true, steps: [[6, 250], [CONDITION_IDS.length, 'point']] },
   { id: 'heavy', chapter: 'trade', of: [C.heavy], steps: [[5, 400]] },
+  { id: 'ways', chapter: 'trade', of: ALL_WAYS, each: true, steps: [[1, 75], [5, 300], [10, 'thing']] },
+  { id: 'mended', chapter: 'trade', of: MEND_COUNTS, each: true, steps: [[1, 50], [8, 600], [MEND_COUNTS.length, 'thing']] },
   { id: 'years', chapter: 'trade', of: [C.years], steps: [[5, 100], [20, 500], [40, 'thing']] },
 
   ...oneOf(0), ...oneOf(1), ...oneOf(2), ...oneOf(3), ...oneOf(4), ...oneOf(5),
@@ -109,6 +114,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'beloved', chapter: 'finds', of: [C.beloved], steps: [[1, 300], [6, 900]] },
   { id: 'fondest', chapter: 'finds', of: [C.fondest], steps: [[3, 300], [30, 'thing']] },
   { id: 'letters', chapter: 'finds', of: ['letters'], steps: [[1, 50], [LETTERS / 2, 'point'], [LETTERS, 'thing']] },
+  { id: 'askedAfter', chapter: 'finds', of: ['asked.found'], steps: [[1, 100], [6, 600], [12, 'thing']] },
   { id: 'kindnesses', chapter: 'finds', of: [C.kindnesses], steps: [[10, 50], [100, 400]] },
   { id: 'kinds', chapter: 'finds', of: kinds(0, SHARED_KINDNESSES), each: true, steps: [[15, 100], [SHARED_KINDNESSES, 'point']] },
   { id: 'thrice', chapter: 'finds', of: [C.thrice], steps: [[1, 100]] },
@@ -127,6 +133,9 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'leaves', chapter: 'long', of: [C.leaves], steps: [[1, 100], [20, 600]] },
   { id: 'leafBest', chapter: 'long', of: [C.leafBest], steps: [[600, 200], [900, 700]] },
   { id: 'leafFive', chapter: 'long', of: BY_CLASS.map((c) => c.leaves), each: true, steps: [[3, 300], [5, 'thing']] },
+  { id: 'wake', chapter: 'long', of: [C.wakeMinutes], steps: [[4, 100], [7, 300], [10, 'thing']] },
+  { id: 'wakeRings', chapter: 'long', of: [C.wakeRings], steps: [[8, 200]] },
+  { id: 'wakeGuests', chapter: 'long', of: [C.wakeGuests], steps: [[300, 200]] },
 ];
 
 /** One step of a row, as it is checked, kept and told. */

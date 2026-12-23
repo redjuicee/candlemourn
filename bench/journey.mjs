@@ -22,7 +22,9 @@ await me.run(async () => {
     await walk(l.x, l.z, 1.9, 30, (s) => s.lamps > 0); await until('the lamp taking', (s) => s.lamps === 1, 25); await wait(1500); await shot('2-lamp'); await clear(13, 60);
   });
   await part('a kindness, from a dish', async () => {
-    const s = await until('the dishes', (s) => page.evaluate(() => window.candlemourn.g.run.offers.length === 3), 20), o = await page.evaluate(() => { const o = window.candlemourn.g.run.offers[1]; return { x: o.x, z: o.z, k: o.kind }; });
+    // Fighting round the lamp, the hand may have come down on one of them already.
+    const had = () => page.evaluate(() => window.candlemourn.g.run.order.length); if (await had()) return 'one was taken in the fight';
+    await until('the dishes', () => page.evaluate(() => window.candlemourn.g.run.offers.length === 3), 20); const o = await page.evaluate(() => { const o = window.candlemourn.g.run.offers[1]; return { x: o.x, z: o.z, k: o.kind }; });
     await click(o.x, 0.3, o.z); await until('having it', () => page.evaluate((k) => window.candlemourn.g.run.gifts[k] === 1 && !window.candlemourn.g.run.offers.length, o.k), 25); return `number ${o.k}`;
   });
   await part('some keepsakes, picked up', async () => {

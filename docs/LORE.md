@@ -107,6 +107,10 @@ The four know where you have been (`src/game/remarks.ts`): the other places, who
 
 One evening in three somebody stands inside the door and does not sit (`src/game/words/visitors.ts`): *Back left corner*, who has carried one corner of other people for forty years; *Somebody in a good coat*, early for the burying of a brother who is very well; *Somebody listening*, who kept the abbey's bells in tune until a kind note came. They take turns, six times each, and say two or three lines apiece. They trade in nothing, and nobody asks them to stay.
 
+### Supper
+
+Once, when all four lights are out and three of the six have each put out four, or after thirty (`src/game/supper.ts`), the long table is laid for nine (`src/game/words/supper.ts`). Four of the chairs are for those who kept a light in and had nobody keep one for them: the snuffer at one place, a boy's hat on a chair back, a plate over a plate, a hand bell. Each of the four of the house says one line, about one of them, and does not know whose it is or does not say. Ida is on her feet, as always, until her name is said, and then she sits down. If the sixth evening has not been yet nobody can say it, and somebody pulls a chair out for her instead. Then the names are read out, everybody's who was ever finished by one, over the whole of the song.
+
 ### The letters
 
 Twelve, never sent or never come (`src/game/words/letters.ts`), found lying about and kept in the register. They begin in the July before it happened and end the morning after: Nan's cough, Wat and an eel, the abbot's girl, the notice; then a miller and a farmer who hardly know each other write about how much candle they have left, and go up by the side door. The last is to whoever minds the abbey's door, from the Late House.
@@ -121,6 +125,10 @@ Then twelve more, found after those: Perrin Lowe, who carried the post up one la
 | **Wickhound** | the abbey's dogs | nobody poured candles for them; they lay down where it dripped, to stay near |
 | **Chandler** | the monks who poured, and sat up with Osmer in turns until they died of age at his side (*I am the last turn*, scratched by the last stair) | their hands: they still pour, and it is still hot |
 | **Tollman** | the bell ringers | the hour. He carries the clapper, because the bell is gone |
+
+## The first pages
+
+Before the first night, and from the pause afterwards ("The notice, again"): five pictures, at most fourteen words to each (`src/game/words/opening.ts`), drawn by code as if with a pen (`src/ui/story`). They tell what the valley would tell: the custom, what the abbot did, that a notice went up, that there is a house with a fire in. They do not say that it was he who wrote the notice, what she was called, or that it was eleven years ago, because those are found out.
 
 ## How it is told
 

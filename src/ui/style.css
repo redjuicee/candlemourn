@@ -6,11 +6,13 @@
 @import "./look/tokens.css";
 @import "./look/frame.css";
 @import "./pages/pages.css";
+@import "./pages/house.css";
 @import "./who.css";
 @import "./nights/nights.css";
 @import "./nights/jobs.css";
 @import "./nights/almanack.css";
 @import "./register/register.css";
+@import "./story/story.css";
 :root {
   color-scheme: dark;
   font-size: clamp(8.75px, min(100vw / 192, 100vh / 108), 24px);
@@ -29,8 +31,9 @@ i, em { font-style: normal; }
 #ui > * { position: absolute; }
 .atdoor #ui { opacity: 0; }
 /* One painted picture, or one flat mark, out of the sheet (ui/atlas.ts). */
-.pic { display: block; background-image: var(--atlas); background-size: var(--atlas-size, 800% 1200%); }
-.mark { display: block; background: currentColor; mask-image: var(--atlas); mask-size: var(--atlas-size, 800% 1200%); }
+.pic { display: block; background-image: var(--atlas); background-size: var(--atlas-size, 800% 2800%); }
+.pic.deedpic { background-image: var(--marks); background-size: var(--marks-size, 800% 700%); }
+.mark { display: block; background: currentColor; mask-image: var(--marks); mask-size: var(--marks-size, 800% 700%); }
 [hidden] { display: none !important; }
 #ui [inert] { visibility: hidden; }
 #overlay { position: fixed; left: 8px; top: 8px; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #cfe; background: rgba(0,0,0,.72); padding: 6px 8px; white-space: pre; z-index: 9; pointer-events: none; }
@@ -116,6 +119,14 @@ i, em { font-style: normal; }
 .cost { position: absolute; right: calc(var(--hu) * .5); bottom: calc(var(--hu) * .75); min-width: calc(var(--hu) * 2.1); padding: calc(var(--hu) * .2) calc(var(--hu) * .35) calc(var(--hu) * .1); text-align: center; font-size: max(12px, calc(var(--hu) * 1.7 * var(--tf))); line-height: 1; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; color: #ffc371; background: rgba(9,6,4,.86); border-radius: calc(var(--hu) * .4); box-shadow: 0 0 0 calc(var(--hu) * .1) rgba(150,104,50,.7); pointer-events: none; }
 .cost:empty { display: none; }
 .skill:hover .frame { filter: brightness(1.35); }
+/* Done another way: a small bone mark on the frame, two paths that part. */
+.skill .way { position: absolute; left: 50%; top: calc(var(--hu) * -.75); width: calc(var(--hu) * 2.3); height: calc(var(--hu) * 2.3); margin-left: calc(var(--hu) * -1.15); border-radius: 50%; background: radial-gradient(#3a2a1a, #14100d 72%); box-shadow: 0 0 0 calc(var(--hu) * .12) #c9a868, 0 0 calc(var(--hu) * .6) #000; }
+.skill .way::after { content: ""; position: absolute; inset: 18%; background: #ffe9c0; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22v-8C12 9 6 9 5 3M12 14c0-5 6-5 7-11M2 6l3-4 4 3M22 6l-3-4-4 3'/%3E%3C/svg%3E") center / 100% 100%; }
+.skill.locked .way { opacity: .5; }
+.wpic { display: block; background: var(--ways) 0 0 / 500% 600%; }
+.picture .wpic { position: absolute; left: 50%; top: 57%; width: calc(var(--hu) * 6.3); height: calc(var(--hu) * 6.3); margin: calc(var(--hu) * -3.15); }
+.skill.poor .wpic { filter: grayscale(1) brightness(.5) sepia(.6) hue-rotate(175deg); }
+.skill.locked .wpic { filter: grayscale(1) brightness(.4); }
 .skill.poor .picture { background: radial-gradient(85% 60% at 50% 72%, #25303c, #10151b 50%, #0a0c0f 82%); }
 .skill.poor .pic { filter: grayscale(1) brightness(.5) sepia(.6) hue-rotate(175deg); }
 .skill.poor .cost { color: var(--moon); opacity: .75; }
@@ -218,6 +229,7 @@ i, em { font-style: normal; }
 
 .label { left: 0; top: 0; visibility: hidden; opacity: 0; }
 .label.on { visibility: visible; opacity: 1; transition: opacity .2s; }
+.label.on.thin { opacity: .38; }
 .label { display: flex; width: max-content; }
 .tab { translate: -50% 0; display: flex; align-items: center; gap: .6rem; padding: .15rem 1.3rem .25rem 1.2rem; color: #d8cfba; background: linear-gradient(90deg, rgba(9,7,6,.72), rgba(9,7,6,.92) 20% 80%, rgba(9,7,6,.72)); border: .1rem solid #57503f; }
 .tab span, .label.more { font-size: 1.7rem; line-height: 1.35; white-space: nowrap; }
@@ -252,6 +264,10 @@ i, em { font-style: normal; }
 .sign b { font-weight: 400; font-size: 2.1rem; font-variant-caps: small-caps; letter-spacing: .05em; color: var(--bone); }
 .sign span { font-size: var(--t-xs); font-style: italic; color: var(--tallow); }
 .sign span:empty { display: none; }
+/* Something new in the house: a lantern over it, seen from anywhere in the room, until somebody has been to look. */
+.sign.news { visibility: visible; opacity: 1; } .sign > .fresh { position: absolute; left: 0; bottom: .2rem; width: 3rem; height: 4.2rem; margin-left: -1.5rem; opacity: 0; transition: opacity .4s, translate .3s var(--ease); transform-origin: 50% 0; animation: fresh 3.4s ease-in-out infinite; } .sign.news > .fresh { opacity: 1; } .sign.news.on > .fresh { translate: 0 -5.6rem; }
+.sign > .fresh::before { content: ""; position: absolute; inset: -2.4rem -2.8rem -1.6rem; background: radial-gradient(closest-side, rgba(255, 176, 80, .5), rgba(255, 150, 60, .14) 55%, transparent); } .sign > .fresh svg { position: relative; display: block; width: 100%; height: 100%; }
+.sign.news:not(.on) > div { opacity: 0; } @keyframes fresh { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } } .calm .sign > .fresh { animation: none; }
 .sign.lit b { color: #ffd796; }
 .lost { left: 0; top: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity .3s; }
 .lost.on { visibility: visible; opacity: 1; }

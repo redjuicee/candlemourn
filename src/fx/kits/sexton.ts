@@ -14,6 +14,7 @@ import { P, rnd, spread, type Spec } from '../particles.ts';
 import * as R from '../recipes.ts';
 import { S } from '../solids.ts';
 import type { KitFx } from './kit.ts';
+import { wayFrame, wayImpact, wayPatch } from './sexton_ways.ts';
 
 // Reflectances first, then light.
 const EARTH: Rgb = [0.115, 0.075, 0.046], CLAY: Rgb = [0.17, 0.125, 0.08], STONE_: Rgb = [0.25, 0.26, 0.235], TURF: Rgb = [0.085, 0.115, 0.045], BLACK: Rgb = [0, 0, 0];
@@ -43,10 +44,12 @@ const road = { on: false, x: 0, y: 0, z: 0, dx: 0, dz: 0, at: 0, front: 0, len: 
 const stood = new Int32Array(4), since = new Float64Array(4);
 let nextStone = 0;
 function remember(fx: Fx, g: Game, x: number, z: number) {
-  for (let e = 0; e < MAX_ENTITIES; e++) if (g.world.isAlive(e) && g.world.has(e, Fighter) && Model.id[e] === ModelId.Headstone && Math.abs(Transform.x[e]! - x) + Math.abs(Transform.z[e]! - z) < 0.05) {
-    stood[nextStone] = g.world.ref(e); since[nextStone] = fx.time; nextStone = (nextStone + 1) % 4;
-    return;
+  // The nearest that isn't known yet: one that is sent on ahead has gone a little way by now.
+  let to = -1, best = 1.5;
+  for (let e = 0; e < MAX_ENTITIES; e++) if (g.world.isAlive(e) && g.world.has(e, Fighter) && Model.id[e] === ModelId.Headstone && !stood.includes(g.world.ref(e))) {
+    const d = Math.abs(Transform.x[e]! - x) + Math.abs(Transform.z[e]! - z); if (d < best) { best = d; to = e; }
   }
+  if (to >= 0) { stood[nextStone] = g.world.ref(to); since[nextStone] = fx.time; nextStone = (nextStone + 1) % 4; }
 }
 /** The ground a stone holds, as far as it will burst, and what makes it hard to look away from. */
 function stand(fx: Fx, g: Game, i: number) {
@@ -172,11 +175,13 @@ export const sexton: KitFx = {
         dugUp(fx, x, y, z, 0.7, 7, 4.4);
         fx.stamp(D.Shock, x, y, z, 1.8, 0, 1, 0.3, MOSS, 0.45, 0.35, 0.35); fx.stamp(D.Cracks, x, y, z, 1.1, 0, 1, 0, MOSS, 0.2, 0.8, 2.2);
         break;
+      default: wayImpact(fx, i, g);
     }
   },
 
   patch(fx, g, e, x, y, z, age, left) {
     const p = fx.parts, r = Zone.radius[e]!, id = (e * 0.137) % 1;
+    if (Zone.skill[e] === SkillId.LychWayWay) { wayPatch(fx, e, x, y, z, age, left); return; }
     if (Zone.skill[e] === SkillId.GoUnder) { pit(fx, x, y, z, r * 0.62, smooth(0, 0.08, age) * smooth(0, 0.4, left), id); return; }
     const big = Zone.skill[e] === SkillId.FillIn, k = smooth(0, big ? 0.12 : GRAVE.opening, age) * smooth(0, GRAVE.closing, left);
     if (big) {
@@ -201,6 +206,7 @@ export const sexton: KitFx = {
 
   frame(fx, g) {
     for (let i = 0; i < 4; i++) if (stood[i] !== 0) stand(fx, g, i);
+    wayFrame(fx, g);
     if (!road.on) return;
     road.front = Math.min(road.len, road.front + LYCH.speed * fx.dt);
     while (road.at + 0.5 <= road.front) { road.at += 0.5; heave(fx, road.at); }

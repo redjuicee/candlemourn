@@ -73,8 +73,8 @@ const oneNight = async () => {
   });
   await part('the register, at its lectern', async () => {
     const at = await page.evaluate(() => { const { g, components: C } = window.candlemourn, q = g.world.query(C.Doorway, C.Transform), o = {}; for (let i = 0; i < q.count; i++) o[C.Doorway.index[q.ids[i]]] = { x: C.Transform.x[q.ids[i]], z: C.Transform.z[q.ids[i]] }; return o; });
-    await click(at[6].x, 1, at[6].z); await until('standing at the book', () => page.locator('.register.on').count(), 25); await wait(500); const n = await page.locator('.register .chapter').count();
-    for (let i = 0; i < n; i++) { await press('.register .chapter', i); await wait(120); need((await page.locator('.register .leafpage').textContent()).trim().length > 5, `leaf ${i} is empty`); if (i === n - 2 || i === 1 || i === n - 1) await shot(`05-register-${i}`); }
+    await click(at[6].x, 1, at[6].z); await until('standing at the book', () => page.locator('.register.on').count(), 25); await wait(500); const n = await page.locator('.register .chapter:visible').count();
+    for (let i = 0; i < n; i++) { await press('.register .chapter:visible', i); await wait(120); need((await page.locator('.register .leafpage').textContent()).trim().length > 5, `leaf ${i} is empty`); if (i === n - 2 || i === 1 || i === n - 1) await shot(`05-register-${i}`); }
     await press('.register .shut'); await until('the book shut', async () => !(await page.locator('.register.on').count())); await wait(600);
     await click(at[5].x, 1, at[5].z); await until('standing at the board', () => page.locator('.board.on').count(), 25); await wait(400); await press('.board .slipp', 0); await press('.board footer button.main'); await until('having said yes', () => page.evaluate(() => window.candlemourn.g.home.picked === 0), 10); await shot('06-board-home'); await page.keyboard.press('Escape'); await until('the board put away', async () => !(await page.locator('.board.on').count()));
   });
