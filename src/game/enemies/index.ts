@@ -23,7 +23,7 @@ import { inCorn, resetField, rustle, stepField } from './field.ts';
 import { gleaner } from './gleaner.ts';
 import { hound } from './hound.ts';
 import { lockman } from './lockman.ts';
-import { clearMind, ctx, enter, isTallowed, Mind, readWorld, resetCtx, S } from './mind.ts';
+import { clearMind, ctx, enter, isSmall, isTallowed, Mind, readWorld, resetCtx, S } from './mind.ts';
 import { facePlayer, faceTravel, gait, halt, heading, lurch, move, turnTo } from './move.ts';
 import { mower } from './mower.ts';
 import { resetSchool, school, stepSchool } from './school.ts';
@@ -245,7 +245,7 @@ function settle(g: Game, e: number, state: number) {
   enter(e, state);
   if (state === S.Lie) {
     // The first frame of `rise` is the body on the floor. Those without that clip lie as they would when finished.
-    if (isTallowed(Brain.kind[e]!)) play(e, Clip.rise, 0, 0, false, true);
+    if (isSmall(Brain.kind[e]!)) play(e, Clip.rise, 0, 0, false, true);
     else { play(e, Clip.death, 0, 0, false, true); Anim.time[e] = 5; }
     Model.flame[e] = 0;
     // Under the water, under the boards or in the corn there is nothing to be seen of one yet.
@@ -330,7 +330,7 @@ function stir(g: Game, e: number) {
   if (Brain.kind[e] !== ModelId.Wickhound) Model.flame[e] = 1;
   if (lying && Brain.kind[e] === ModelId.Drowned) { Model.hidden[e] = 0; splash(g, e, UNDER.rise); play(e, Clip.rise, PERCEPTION.rise / UNDER.rise, 0, false, true); enter(e, S.Rise, UNDER.rise); }
   else if (lying && Model.hidden[e] === 1) { Model.hidden[e] = 0; rustle(g, e, GLEANER.rise); play(e, Clip.rise, PERCEPTION.rise / GLEANER.rise, 0, false, true); enter(e, S.Rise, GLEANER.rise); }
-  else if (lying && isTallowed(Brain.kind[e]!)) { play(e, Clip.rise, 1, 0, false, true); enter(e, S.Rise, PERCEPTION.rise); }
+  else if (lying && isSmall(Brain.kind[e]!)) { play(e, Clip.rise, 1, 0, false, true); enter(e, S.Rise, PERCEPTION.rise); }
   else { play(e, Clip.alert, 1, lying ? 0.35 : 0.12, false, true); enter(e, S.Alert, PERCEPTION.alert); }
 }
 

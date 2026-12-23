@@ -12,8 +12,8 @@ import { AreaId, FIELD_DEAD, ModelId, WEIR_DEAD } from './ids.ts';
 export const under = (g: Game, id: ConditionId) => g.run.notice !== null && CONDITION_IDS[g.run.notice.condition] === id;
 export const pays = (g: Game, id: PayId) => g.run.notice !== null && PAY_IDS[g.run.notice.pay] === id;
 /** One of the small ones, and one of the big ones, of the place where she is: for whatever calls somebody up. */
-export const smallOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Drowned : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Gleaner : ModelId.TallowedA);
-export const bigOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Lockman : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Mower : ModelId.Tollman);
+export const smallOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Drowned : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Gleaner : g.dungeon.area === AreaId.School ? ModelId.Slate : ModelId.TallowedA);
+export const bigOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Lockman : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Mower : g.dungeon.area === AreaId.School ? ModelId.Monitor : ModelId.Tollman);
 export const isBig = (model: number) => BIG.includes(model);
 
 /** Pennyweights: how many may be put on the scale. One when a candle has been put out at all, and one more than any that was put out with some on it. */

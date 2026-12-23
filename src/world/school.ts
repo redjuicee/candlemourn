@@ -3,6 +3,7 @@ import { INSCRIPTIONS } from '../game/text.ts';
 import { inside, MID, SHEET, wr, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
 import { FIELD_ALL, RIVER, type Piece } from './kit.ts';
 import { GAP, Generator, HALF, type Lamp, type Size } from './plan.ts';
+import { seat } from './schoolcast.ts';
 import { Tile, type DungeonData, type PointSpec } from './types.ts';
 
 /**
@@ -48,7 +49,7 @@ export class School extends Generator {
     const own = <T extends { place: Place }>(p: T) => { p.place = OWN[p.place] ?? p.place; };
     d.ropes = this.ropes.map((r) => ({ ...r, x: r.x + dx, z: r.z + dz }));
     for (const list of [d.rooms, d.lamps, d.arenaLamps, d.chests, d.gateBraziers!, d.home!.doors, d.inscriptions, d.ropes, [d.start, d.boss, d.chrism]]) for (const p of list) own(p);
-    return d;
+    return seat(d);
   }
   override write(f: Frame, place: Place, id: string, x: number, z: number) {
     const own = OWN[place] ?? place, index = INSCRIPTIONS[own].findIndex((i) => i.id === id);
