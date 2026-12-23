@@ -104,7 +104,7 @@ export const GREAT = {
   /** Asked again he comes down where the Bidder points, with both fists, and gets a little of his breath back. */
   slam: 27, radius1: 2.6, stun: 0.6, push1: 6, mends: 0.35, reach: 9,
   /** Four small ones never let a keeper of a candle alone; what he does to one of those counts for so much more. */
-  keeper: 2,
+  keeper: 2.6,
   /** When he has fallen, the next one is this long on the way. */
   away: 5,
 } as const;
