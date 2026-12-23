@@ -2,29 +2,12 @@
 // a scripted run through the whole abbey with every skill, every kind of enemy, loot, lamps, a new
 // level, a death, the house and everybody in it, every page of the interface, the boss and the ending,
 // then the start of a later night in a page of its own, and lists every pipeline, texture, target and buffer made on the way.
-//   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later|ringer|sexton|teller|bidder|eater]
+//   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later|ringer|sexton|teller|bidder|eater] [--q "weather=1&rooms"]
 // --area weir|field|school|snow plays that place instead: its dead, everything its effects can do, its lamps and gates, who keeps its candle in all three parts, and the end.
+// The rooms that are only there on some nights are gone into too, when the address has them (--q rooms). The Long Way Home and the Night of the Notice: bench/road.mjs --late, bench/noticecount.mjs.
 // --job toll|quarry|orchard|gate|wake plays a small job: three dishes, everything it has news of (Ev.Job), a minute of it, and the last page.
-import { launch, serve } from './browser.mjs';
+import { launch, serve, SPY } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, has = (k) => a.includes(`--${k}`);
-const SPY = () => {
-  const made = (window.__made = []), log = (kind, what) => { made.push({ kind, what, at: window.__scene ?? 'loading' }); };
-  const wrap = (proto, name, kind, say) => { if (!proto?.[name]) return; const f = proto[name]; proto[name] = function (...x) { log(kind, say(x, this)); return f.apply(this, x); }; };
-  if (window.GPUDevice) {
-    const P = GPUDevice.prototype, size = (s) => (Array.isArray(s) ? s.join('x') : `${s.width}x${s.height ?? 1}x${s.depthOrArrayLayers ?? 1}`);
-    for (const n of ['createRenderPipeline', 'createRenderPipelineAsync', 'createComputePipeline', 'createComputePipelineAsync']) wrap(P, n, 'pipeline', ([d]) => d.label || 'unnamed');
-    wrap(P, 'createShaderModule', 'shader', ([d]) => d.label || 'unnamed');
-    wrap(P, 'createTexture', 'texture', ([d]) => `${d.label || 'unnamed'} ${size(d.size)} ${d.format}`);
-    wrap(P, 'createBuffer', 'buffer', ([d]) => `${d.label || 'unnamed'} ${d.size}`);
-  }
-  if (window.WebGL2RenderingContext) {
-    const P = WebGL2RenderingContext.prototype;
-    wrap(P, 'linkProgram', 'pipeline', ([p]) => p?.name ?? 'program');
-    wrap(P, 'texStorage2D', 'texture', (x) => x.slice(3).join('x')); wrap(P, 'texStorage3D', 'texture', (x) => x.slice(3).join('x'));
-    wrap(P, 'createFramebuffer', 'target', () => 'framebuffer'); wrap(P, 'createRenderbuffer', 'target', () => 'renderbuffer'); wrap(P, 'createVertexArray', 'vertex array', () => 'vao');
-    wrap(P, 'bufferData', 'buffer', ([, d]) => String(typeof d === 'number' ? d : d?.byteLength));
-  }
-};
 const site = await serve(opt('dist', 'dist')), browser = await launch(has('webgl')), t0 = Date.now();
 let bad = false;
 let ran = 0;
@@ -33,7 +16,7 @@ if (opt('part') && opt('part') !== part) continue; ran++;
 const page = await browser.newPage({ viewport: { width: 128, height: 72 } }), errors = [];
 page.on('pageerror', (e) => errors.push(String(e.stack ?? e))); page.on('console', (m) => { if (process.env.SAY && m.text().startsWith('scene')) console.log(((Date.now() - t0) / 1000).toFixed(0), m.text()); if (m.type() === 'error') errors.push(m.text().slice(0, 400)); });
 await page.addInitScript(SPY);
-await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3&dog=6' : part === 'first' ? '' : part === 'area' ? `&area=${opt('area')}` : part === 'job' ? `&job=${opt('job')}` : `&class=${part}`}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
+await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3&dog=6' : part === 'first' ? '' : part === 'area' ? `&area=${opt('area')}` : part === 'job' ? `&job=${opt('job')}` : `&class=${part}`}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}${opt('q') ? `&${opt('q')}` : ''}`);
 await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, { timeout: 240000, polling: 200 });
 await page.waitForTimeout(1500);
 const played = await page.evaluate(async ([every, part]) => {
@@ -93,6 +76,7 @@ const played = await page.evaluate(async ([every, part]) => {
     g.ps.godMode = true; await run('the first room', 1.5, false);
     for (const l of g.dungeon.lamps) { go(l, 1.1); some(); await run('lamp', 4, false); await run('its room', 5, true); }
     for (const l of g.level.lamps) if (!l.lit) { l.lit = true; g.level.lampsLit++; }
+    for (const x of g.dungeon.extras ?? []) { go(x); await run(`room ${x.kind}`, 2, false); go(x.at); await run(`room ${x.kind}`, 0.1, false); g.commands.doExtra(); await run(`done in room ${x.kind}`, 9, false); }
     // Whatever the fight did not happen to show: every event the effects of a place answer to, one after another.
     await run('all that shows', 5, false, (i) => {
       const p = near(), n = i / 6; if (i % 6) return;

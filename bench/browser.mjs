@@ -36,3 +36,22 @@ export async function open(browser, url, w, h) {
   if (err) { console.error([...new Set(log)].slice(0, 20).join('\n')); throw new Error(err); }
   return { page, log };
 }
+/** Goes into the page before anything else: writes every pipeline, shader, texture, target and buffer that is made into `window.__made`, with `window.__scene`. */
+export const SPY = () => {
+  const made = (window.__made = []), log = (kind, what) => { made.push({ kind, what, at: window.__scene ?? 'loading' }); };
+  const wrap = (proto, name, kind, say) => { if (!proto?.[name]) return; const f = proto[name]; proto[name] = function (...x) { log(kind, say(x, this)); return f.apply(this, x); }; };
+  if (window.GPUDevice) {
+    const P = GPUDevice.prototype, size = (s) => (Array.isArray(s) ? s.join('x') : `${s.width}x${s.height ?? 1}x${s.depthOrArrayLayers ?? 1}`);
+    for (const n of ['createRenderPipeline', 'createRenderPipelineAsync', 'createComputePipeline', 'createComputePipelineAsync']) wrap(P, n, 'pipeline', ([d]) => d.label || 'unnamed');
+    wrap(P, 'createShaderModule', 'shader', ([d]) => d.label || 'unnamed');
+    wrap(P, 'createTexture', 'texture', ([d]) => `${d.label || 'unnamed'} ${size(d.size)} ${d.format}`);
+    wrap(P, 'createBuffer', 'buffer', ([d]) => `${d.label || 'unnamed'} ${d.size}`);
+  }
+  if (window.WebGL2RenderingContext) {
+    const P = WebGL2RenderingContext.prototype;
+    wrap(P, 'linkProgram', 'pipeline', ([p]) => p?.name ?? 'program');
+    wrap(P, 'texStorage2D', 'texture', (x) => x.slice(3).join('x')); wrap(P, 'texStorage3D', 'texture', (x) => x.slice(3).join('x'));
+    wrap(P, 'createFramebuffer', 'target', () => 'framebuffer'); wrap(P, 'createRenderbuffer', 'target', () => 'renderbuffer'); wrap(P, 'createVertexArray', 'vertex array', () => 'vao');
+    wrap(P, 'bufferData', 'buffer', ([, d]) => String(typeof d === 'number' ? d : d?.byteLength));
+  }
+};

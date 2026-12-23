@@ -7,14 +7,14 @@ const site = await serve(opt('dist', 'dist')), browser = await launch(false), N 
 for (const at of opt('on', 'abbey').split(',')) for (const cls of opt('class', 'mourner,ringer,sexton,teller,bidder,eater').split(',')) {
   const { page } = await open(browser, `${site.url}?still&bench&seed=1&tier=high&class=${cls}&${AREAS.includes(at) ? 'area' : 'job'}=${at}&${opt('q', '')}`, 64, 36), cdp = await page.context().newCDPSession(page), seen = [];
   const used = async () => (await cdp.send('Runtime.getHeapUsage')).usedSize;
-  await page.evaluate((n) => window.__cm.playOnly(n), +opt('warm', 3000));
+  await page.evaluate((n) => window.__cm.playOnly(n, true), +opt('warm', 3000));
   for (let i = 0; i < N; i++) {
     // First the honest count by how much the heap grows, then the same length again under the sampler.
-    await page.evaluate(() => globalThis.gc?.()); const was = await used(); await page.evaluate((n) => window.__cm.playOnly(n), OF); const kb = ((await used()) - was - 3000) / OF / 1024;
+    await page.evaluate(() => globalThis.gc?.()); const was = await used(); await page.evaluate((n) => window.__cm.playOnly(n, true), OF); const kb = ((await used()) - was - 3000) / OF / 1024;
     // Starting and stopping the sampler makes the browser compile anew, and the next count pays for that: --plain only counts.
     if (a.includes('--plain')) { seen.push({ kb, sum: 0, by: new Map() }); continue; }
     await cdp.send('HeapProfiler.startSampling', { samplingInterval: 512, includeObjectsCollectedByMinorGC: true, includeObjectsCollectedByMajorGC: true });
-    await page.evaluate((n) => window.__cm.playOnly(n), OF);
+    await page.evaluate((n) => window.__cm.playOnly(n, true), OF);
     const { profile } = await cdp.send('HeapProfiler.stopSampling'), by = new Map(); let sum = 0;
     (function walk(x) { const k = `${x.callFrame.functionName || '(anonymous)'} ${x.callFrame.url.split('/').pop().slice(0, 4)}:${x.callFrame.lineNumber + 1}`; by.set(k, (by.get(k) ?? 0) + x.selfSize / OF / 1024); sum += x.selfSize / OF / 1024; x.children.forEach(walk); })(profile.head);
     seen.push({ kb, sum, by });

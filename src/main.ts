@@ -405,7 +405,8 @@ async function boot() {
     /** Main-thread cost and garbage of the parts of a frame, without letting the GPU get in the way. */
     simulateOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) { bench.drive(g); sim.step(STEP); } return (performance.now() - t) / n; },
     /** A whole frame but for the drawing: one step of the fight, then everything that shows, writes and sounds it. */
-    playOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) { bench.drive(g); sim.step(STEP); present(STEP); } return (performance.now() - t) / n; },
+    /** `between`: pictures fall between two steps, as they do on any screen, and not on them, where every fraction of a step is a round nought. */
+    playOnly(n: number, between = false) { const t = performance.now(); for (let i = 0; i < n; i++) { bench.drive(g); sim.step(STEP); if (between) clockwork[T_BANK] = STEP * ((i * 0.381966) % 1); present(STEP); } clockwork[T_BANK] = 0; return (performance.now() - t) / n; },
     presentOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) present(STEP); return (performance.now() - t) / n; },
     async drawOnly(n: number) { let sum = 0; for (let i = 0; i < n; i++) { present(STEP); const t = performance.now(); pipeline.render(scene, fxScene, camera); sum += performance.now() - t; await gpuIdle(renderer); } return sum / n; },
     /** For pictures (?still): plays `s` seconds without drawing, then draws one frame. */
