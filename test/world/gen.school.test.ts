@@ -129,7 +129,7 @@ test('every scene that must be there is there, whole, and nothing from an abbey'
   const count = (d: DungeonData, name: string) => { let n = 0; for (let i = 0; i < d.pieces.count; i++) if (d.pieceNames[d.pieces.piece[i]!] === name) n++; return n; };
   const read = new Set<string>();
   each((d, _nav, _abbey, reads) => {
-    assert.equal(count(d, 'vigil_lamp'), 3); assert.equal(count(d, 'school_gate'), 2); assert.equal(count(d, 'ferry_boat'), 1); assert.equal(count(d, 'bell_post'), 4); assert.equal(count(d, 'lamp_post'), 1); assert.equal(count(d, 'far_window'), 10); assert.ok(count(d, 'far_bank') >= 1);
+    assert.equal(count(d, 'vigil_lamp'), 3); assert.equal(count(d, 'school_gate'), 2); assert.equal(count(d, 'ferry_boat'), 1); assert.equal(count(d, 'bell_post'), 4); assert.equal(count(d, 'lamp_post'), 1); assert.equal(count(d, 'far_window'), 10); assert.equal(count(d, 'stage_new'), 1); assert.ok(count(d, 'far_bank') >= 1);
     assert.ok(d.pieces.piece.every((p) => p < PIECES.length || (SCHOOL_PIECES as readonly string[]).includes(d.pieceNames[p]!)), 'a piece out of another place\'s kit, which is not loaded here');
     for (const not of ['shoes', 'great_candle', 'wall_a', 'floor_a', 'arch', 'gate', 'pillar', 'sluice_gate']) assert.equal(count(d, not), 0, not);
     assert.equal(count(d, 'chest'), d.chests.length); assert.equal(d.gateBraziers!.length, 3);
