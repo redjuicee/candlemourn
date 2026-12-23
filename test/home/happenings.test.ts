@@ -12,6 +12,7 @@ import { Rarity, roleOf, Side } from '../../src/game/ids.ts';
 import { readSave, toSave } from '../../src/game/save.ts';
 import { dogAt } from '../../src/game/systems/dog.ts';
 import { S } from '../../src/game/enemies/mind.ts';
+import { P } from '../../src/game/player/state.ts';
 import { things as H } from '../../src/game/systems/happenings.ts';
 import { INSCRIPTIONS } from '../../src/game/text.ts';
 import { nextGuest, scene, wellKnows } from '../../src/game/systems/scenes.ts';
@@ -191,6 +192,13 @@ test('a wedding cake: left alone it is blown out, whoever stands in the way keep
     b.run(N.cake.lasts, () => { b.calm(); if (H.is[j] !== Is.Busy) return; const e = nextGuest(b.g, H.x[j]!, H.z[j]!), near = e >= 0 && Math.hypot(T.x[e]! - H.x[j]!, T.z[e]! - H.z[j]!) < 4, tx = near ? T.x[e]! : H.x[s]!, tz = near ? T.z[e]! : H.z[s]!, dx = tx - T.x[b.p]!, dz = tz - T.z[b.p]!, m = Math.hypot(dx, dz); if (m > 0.2) b.go(T.x[b.p]! + (dx / m) * 0.085, T.z[b.p]! + (dz / m) * 0.085); });
     assert.equal(b.counted(), 1, `${area}: ${scene.flame}`); assert.ok(scene.danced >= 8, `${scene.danced} steps`); assert.ok(b.g.ps.pennies >= had + N.cake.pennies + N.cake.each * 8); assert.equal(b.g.run.order.length > gifts, scene.danced >= N.cake.whole); assert.ok(g);
     const again = night(b.kept(), seed, area); again.leave(); again.run(0.1); assert.equal(at(Happen.cake), -1, 'not twice in a night');
+  }
+});
+
+test('the bigger ones have a body: sent right to the middle of one she stops beside it, and that begins it', () => {
+  for (const which of [Happen.cake!, Happen.cards!, Happen.well!]) for (const a of [0, 2, 4]) {
+    const h = on(which), i = at(which); h.settled(); h.go(H.x[i]! + Math.sin(a) * 1.8, H.z[i]! + Math.cos(a) * 1.8); P.going = true; P.goalX = H.x[i]!; P.goalZ = H.z[i]!; h.run(2.2, h.calm);
+    assert.equal(H.is[i], Is.Busy, `${HAPPEN_IDS[which]} from ${a}`); assert.ok(Math.hypot(T.x[h.p]! - H.x[i]!, T.z[h.p]! - H.z[i]!) > 0.8); assert.ok(!P.going || Math.hypot(Motion.vx[h.p]!, Motion.vz[h.p]!) < 0.6);
   }
 });
 

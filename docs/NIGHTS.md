@@ -94,7 +94,7 @@ From the second night on one or two small things lie aside from the way (at leas
 | `hopscotch` | the Ferry School's own: one to nine in chalk, and somebody has drawn a ten beside it; each square in turn, 3 s at most for each, and out of turn or too late is from the beginning, as often as she likes | pennies, a kept thing |
 | `hiding` | the Long Field's own: somebody sits and counts, and three who hid from the stacking are somewhere in the same part; nothing marks them but a mote now and then | pennies, a kept thing |
 
-**The four bigger ones** (`RARE`, `systems/scenes.ts`): a minute or two each, with something to choose. From the fourth night on about every second night has one of them, in whatever place, each once in eight nights, and now and then a night has two (`rareTonight`). Never on a small job or the almanack's night. They come after the place's own on the list, and what is done of them is `happened.rare.<class>`. Walking off ends one, at no cost.
+**The four bigger ones** (`RARE`, `systems/scenes.ts`): a minute or two each, with something to choose. From the fourth night on about every second night has one of them, in whatever place, each once in eight nights, and now and then a night has two (`rareTonight`). Never on a small job or the almanack's night. They come after the place's own on the list, and what is done of them is `happened.rare.<class>`. They are on the map from 21 m on, walls or not. Walking off ends one, at no cost.
 
 | Id | What | What it leaves |
 | --- | --- | --- |

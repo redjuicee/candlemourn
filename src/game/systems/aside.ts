@@ -14,6 +14,7 @@ import type { Game } from '../game.ts';
 import type { Asked } from '../happenspots.ts';
 import { Clip, ModelId } from '../ids.ts';
 import { count } from '../register.ts';
+import { P } from '../player/state.ts';
 import { fighters } from '../spatial.ts';
 import { awake } from './wakeful.ts';
 
@@ -86,11 +87,17 @@ export function quiet(g: Game, x: number, z: number, r: number): boolean {
 }
 export const beside = (i: number, x: number, z: number, r: number) => (T.x[i]! - x) ** 2 + (T.z[i]! - z) ** 2 < r * r;
 
-/** It stands there, and she goes round it: thing `i` has a body `r` wide, her own reckoned in. A little to one side always, so that nobody runs against it for ever. */
+/** It stands there, and she goes round it: thing `i` has a body `r` wide, her own reckoned in. Nobody runs against it for ever. */
 export function firm(g: Game, i: number, r: number, dt: number) {
   const p = g.player, dx = Transform.x[p]! - T.x[i]!, dz = Transform.z[p]! - T.z[i]!, d = Math.sqrt(dx * dx + dz * dz);
+  if (d >= r + 0.12) return;
+  const ux = d > 0.01 ? dx / d : ACROSS, uz = d > 0.01 ? dz / d : ACROSS;
+  // Sent to the thing itself, she is there when she is beside it.
+  if (P.going && (P.goalX - T.x[i]!) ** 2 + (P.goalZ - T.z[i]!) ** 2 < r * r) { P.goalX = Transform.x[p]!; P.goalZ = Transform.z[p]!; Motion.vx[p] = Motion.vz[p] = 0; }
   if (d >= r) return;
-  const ux = d > 0.01 ? dx / d : ACROSS, uz = d > 0.01 ? dz / d : ACROSS, out = Math.min(r - d, 9 * dt), x = Transform.x[p]! + (ux + uz * 0.35) * out, z = Transform.z[p]! + (uz - ux * 0.35) * out;
+  // Round it on the side where she is going, at about the pace she came.
+  const side = !P.going ? 0 : uz * (P.goalX - T.x[i]!) - ux * (P.goalZ - T.z[i]!) < 0 ? -0.9 : 0.9;
+  const out = Math.min(r - d, 9 * dt), x = Transform.x[p]! + (ux + uz * side) * out, z = Transform.z[p]! + (uz - ux * side) * out;
   if (g.nav.free(x, z, 0.35)) { Transform.x[p] = x; Transform.z[p] = z; }
 }
 

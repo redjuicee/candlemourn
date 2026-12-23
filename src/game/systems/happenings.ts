@@ -392,7 +392,7 @@ export const happeningSystem: System = {
       const is = T.is[i]!, of = T.of[i]!;
       if (T.part[i] === 0 && !g.ps.dead && !Motion.ghost[p]) { if (of === Happen.cake) firm(g, i, N.cake.body, dt); else if (of === Happen.cards) firm(g, i, N.cards.body, dt); else if (of === Happen.well) firm(g, i, N.well.body, dt); }
       if (is === Is.Done || is === Is.Away) continue;
-      if (!T.seen[i] && (g.tick + i) % 8 === 0 && beside(i, x, z, N.seen) && g.nav.sight(x, z, T.x[i]!, T.z[i]!)) T.seen[i] = 1;
+      if (!T.seen[i] && (g.tick + i) % 8 === 0 && (of >= Happen.cake! ? beside(i, x, z, N.heard) : beside(i, x, z, N.seen) && g.nav.sight(x, z, T.x[i]!, T.z[i]!))) T.seen[i] = 1;
       // The last door shuts behind her: what was going on goes on without her.
       if (late && is === Is.Busy && T.of[i] !== Happen.dog && T.of[i] !== Happen.boot) { if (T.of[i] === Happen.draught) { draught.left = 0; glow(g, false); } stay(g); close(g, i, false); continue; }
       if (g.ps.dead && is === Is.Waits) continue;

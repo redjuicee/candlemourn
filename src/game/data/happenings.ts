@@ -46,7 +46,7 @@ export const hopZ = (k: number, z: number, rot: number) => z - HOPS[k]![0] * Mat
 /** Metres, seconds, pennies. */
 export const HAPPEN = {
   /** From the way anybody walks to the lamps and back; from a lamp; from each other; and how far off one is seen and written on the map. */
-  aside: 5, lamp: 6, apart: 6, seen: 12,
+  aside: 5, lamp: 6, apart: 6, seen: 12, /** The four bigger ones are on the map from further off, walls or not: they come seldom, and it would be a pity. */ heard: 21,
   /** Within this of a thing, and with nobody awake within `peace`, standing still counts. */
   near: 1.5, peace: 5,
   boot: { hold: 0.8, from: 24, to: 75, /** Picked up in passing. */ pick: 1.1, /** She may have been hit by mistake: not while somebody is about. */ safe: 7 },
