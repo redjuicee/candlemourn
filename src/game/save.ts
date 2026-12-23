@@ -23,7 +23,7 @@ import { openWeights } from './foes.ts';
 import type { Game, Item, LeafRun, Notice } from './game.ts';
 import { BELOVED } from './data/finds.ts';
 import { AREA_COUNT, CLASS_COUNT, ClassId, Rarity, SLOT_COUNT } from './ids.ts';
-import { JOB_AREA, JOB_COUNT, JOB_ROUNDS, JobId, JOBS } from './data/jobs.ts';
+import { JOB_AREA, JOB_ROUNDS, JobId, JOBS } from './data/jobs.ts';
 import { readRoad, road, type RoadSave } from './jobs/road.ts';
 import { buildItem, canBeLoved, classOf, fits, leastOf, mostOf, sellPrice, slotOf } from './keepsakes.ts';
 import { refreshStats } from './player/state.ts';
@@ -103,7 +103,7 @@ export function toSave(g: Game, floor = true): Save {
   };
   // On a small job the night is kept as it was left. Once the job is over a page that is opened again finds that night.
   // What she has laid down there comes home with her: `s.bundle` holds nothing else while she is at work.
-  return run.job && home.waits ? { ...s, ...home.waits, bundle: [...home.waits.bundle, ...s.bundle], job: level.job && level.job.stage > 1 ? null : { id: run.job, round: run.round + (run.job === JobId.Home ? road.further : 0), seed: g.dungeon.seed, ...(run.job === JobId.Home ? { road: road.kept } : {}) } } : s;
+  return run.job && home.waits ? { ...s, ...home.waits, bundle: [...home.waits.bundle, ...s.bundle], job: run.job === JobId.Notice || (level.job && level.job.stage > 1) ? null : { id: run.job, round: run.round + (run.job === JobId.Home ? road.further : 0), seed: g.dungeon.seed, ...(run.job === JobId.Home ? { road: road.kept } : {}) } } : s;
 }
 
 const untouched = (): Save['tonight'] => ({ pennies: 0, lamps: 0, fromDead: 0, found: 0, slots: new Array<number>(SLOT_COUNT).fill(0), led: 0, extra: 0, chests: [] });
@@ -231,7 +231,7 @@ function clean(raw: Loose): Save {
     others: Array.from({ length: CLASS_COUNT }, (_, c) => { const o = others[c]; return c !== cls && loose(o) ? own(o, c, given, weights) : null; }), ...own(raw, cls, given, weights),
   };
 }
-function jobOf(v: unknown): JobSave | null { if (!loose(v)) return null; const id = v.id === JobId.Notice ? JobId.Notice : whole(v.id, 0, JOB_COUNT); return id > 0 ? { id, round: whole(v.round, 1, id === JobId.Home ? 99 : JOB_ROUNDS[id]!), seed: whole(v.seed, 0, 0xffffffff), ...(id === JobId.Home ? { road: readRoad(v.road) } : {}) } : null; }
+function jobOf(v: unknown): JobSave | null { if (!loose(v)) return null; const id = whole(v.id, 0, JobId.Notice); return id > 0 ? { id, round: whole(v.round, 1, id === JobId.Home ? 99 : JOB_ROUNDS[id]!), seed: whole(v.seed, 0, 0xffffffff), ...(id === JobId.Home ? { road: readRoad(v.road) } : {}) } : null; }
 /** Numbers and ids only, and not too many of them. What the ids mean is the register's business. */
 function register(v: unknown): Save['register'] {
   const r = loose(v) ? v : {}, counts: Record<string, number> = {};

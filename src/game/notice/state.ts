@@ -50,7 +50,7 @@ export const has = (held: number) => !notice.on || notice.held[held] === 1;
 /** What the page asks: this one of the two goes (0 the left, 1 the right). Again as often as one likes, until the beat. */
 export const letGo = (i: 0 | 1) => { wish.goes = i; };
 /** Read by the rules and by nobody else. */
-export const wish = { goes: -1 };
+export const wish = { goes: -1, /** She would have gone out: 1 before the Keeping, 2 in it (gifts.ts). */ fell: 0 };
 
 /**
  * Ev.Notice, by `c`. a: whose body or -1, x/z: where, the rest as written here.

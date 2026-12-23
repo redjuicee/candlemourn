@@ -2,9 +2,9 @@
 import { AreaId } from '../ids.ts';
 
 /** RunState.job. */
-export const JobId = { None: 0, Toll: 1, Quarry: 2, Orchard: 3, Gate: 4, Wake: 5, Home: 6, /** The Night of the Notice (docs/NOTICE.md): no job at all, but told in the same frame. */ Notice: 7 } as const;
+export const JobId = { None: 0, Toll: 1, Quarry: 2, Orchard: 3, Gate: 4, Wake: 5, Home: 6, /** The Night of the Notice (docs/NOTICE.md), which only borrows the frame of a job: it is on no page of jobs, and is not kept when the page is closed. */ Notice: 7 } as const;
 export type JobId = (typeof JobId)[keyof typeof JobId];
-/** The small jobs proper: the Notice is none of them, and no list of jobs shows it. */
+/** Without the Notice: this is what the saves and the pages count to. */
 export const JOB_COUNT = 6;
 /** How many of them the page of small jobs speaks of. The sixth, the Long Way Home, is there when this is 6; until then only ?job=home goes to it. */
 export const JOBS_SHOWN: number = 5;
@@ -22,7 +22,7 @@ export function jobArea(job: number, seed: number, candles: readonly number[] = 
 /** The light that has to have been put out before anybody asks her. */
 export const JOB_AFTER: readonly number[] = [AreaId.Abbey, AreaId.Abbey, AreaId.Weir, AreaId.Field, AreaId.School, -1, -1, -1];
 /** One that hangs on no light of its own is asked once so many of them are out, wherever. */
-export const JOB_AFTER_ANY: readonly number[] = [0, 0, 0, 0, 0, 2, 3, Infinity];
+export const JOB_AFTER_ANY: readonly number[] = [0, 0, 0, 0, 0, 2, 3, 99];
 /** Whether the dead of all places may turn up at a job, so that all of them have to be loaded, seen and heard: at the Wake, and on the long road anywhere but in the Round, where they are seeing each other home. */
 export const fromAll = (job: number, area: number) => job === JobId.Wake || (job === JobId.Home && area !== AreaId.Snow);
 /** How many rounds each has. The Wake has one, and no end but hers. */

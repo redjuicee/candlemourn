@@ -79,12 +79,10 @@ export const JOB_WORDS: readonly JobWords[] = [
     goals: ['Stretch # of %'], says: [], danger: '', reads: -1,
     after: ['You did not get there. They sat down by the road, and they are in no hurry.', 'You got there. So did somebody.', 'You got there, and there are lights in the windows.', 'All of you got there, and somebody has put the kettle on.'], best: '# in the hundred',
   },
-  // The Night of the Notice has its own words (words/notice.ts). This is only so that whoever asks the list by JobId finds somebody.
   {
-    name: 'The Night of the Notice', task: 'Read it to the end', what: 'A whole funeral wanted, for one night.', asks: 'Somebody left it on the table. I never liked to move it.',
-    begin: 'A whole funeral wanted', rule: 'For one night.',
-    goals: ['%'], timed: true, says: [], danger: '', reads: -1,
-    after: ['You came out at breakfast time.', 'You came out at breakfast time.', 'You came out at breakfast time.', 'You came out at breakfast time.'], best: 'Held #',
+    name: 'The Night of the Notice', task: 'One night', what: 'A whole funeral wanted, for one night.', asks: 'Somebody left it on the table.',
+    begin: 'One night', rule: 'Go in with the others.', goals: ['Room # of %'], says: [], danger: '', reads: -1,
+    after: ['You came out at breakfast time.', 'You came out at breakfast time.', 'You came out at breakfast time.', 'You came out at breakfast time.'], best: '# seconds',
   },
 ];
 /** Seconds as she would read them off a clock. */

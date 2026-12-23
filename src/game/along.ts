@@ -11,8 +11,20 @@ export const along = {
   says: 0, line: 0, till: 0,
   /** The Ringer would ring her up tonight if she went out now; and has just done it (damage.ts). */ rings: false, rang: false,
 };
+export type Along = typeof along;
+/** In the Night of the Notice there are five of them (game/notice/state.ts), by the place in which they came in. Each has the same as `along`, which is nobody then. `any`: whether anybody is in here at all. */
+export const five: { any: boolean; readonly who: readonly Along[] } = { any: false, who: Array.from({ length: 5 }, () => ({ ...along })) };
+/** Whose body this is: `along`, one of the five, or null. */
+export function whose(world: World, e: number): Along | null {
+  if (e < 0) return null;
+  if (along.ref !== 0 && along.world === world && world.deref(along.ref) === e) return along;
+  if (five.any) for (let i = 0; i < five.who.length; i++) { const w = five.who[i]!; if (w.ref !== 0 && w.world === world && world.deref(w.ref) === e) return w; }
+  return null;
+}
 /** Whether this body is theirs. */
-export const isAlong = (world: World, e: number) => along.ref !== 0 && along.world === world && e >= 0 && world.deref(along.ref) === e;
+export const isAlong = (world: World, e: number) => whose(world, e) !== null;
+/** Whether it is, and sits on the floor. */
+export const isDown = (world: World, e: number) => { const w = whose(world, e); return w !== null && w.down; };
 /** The body, or -1. */
 export const alongAt = (world: World) => (along.ref !== 0 && along.world === world ? world.deref(along.ref) : -1);
 /** Whether anybody at the table offers at all: two different candles have been out, and this is a night of her own. */

@@ -8,7 +8,8 @@ import { Ev, HitFlag, type EventReader } from '../../core/events.ts';
 import { angleDelta, clamp, turn } from '../../core/math.ts';
 import { DOOR } from '../../world/homespots.ts';
 import { stampOf } from '../almanack.ts';
-import { along, alongAt, hasToSay, heardOf, mayCome, nightsWith, offersCompany } from '../along.ts';
+import { along as one, five, hasToSay, heardOf, mayCome, nightsWith, offersCompany, type Along } from '../along.ts';
+import { NOTICE } from '../data/notice.ts';
 import { play, playFor } from '../anim.ts';
 import { Anim, Corpse, Fighter, Health, Model, Motion, Status, Transform, Zone } from '../components.ts';
 import { slow, spawnFighter, stun } from '../damage.ts';
@@ -37,8 +38,13 @@ const fresh = {
   ask: -1, help: 0, rest3: 0, /** Struck together again from this moment on. */ bothAt: 0,
   /** The trench: its middle, which way it lies, and until when. */ digX: 0, digZ: 0, digDx: 0, digDz: 1, digTill: 0, /** The chests the bees have been to, a bit for each, and the one they are off to. */ been: 0, box: -1,
   stone: 0, stoneTill: 0, spoke: -99, door: false, first: 0, counted: false, awayX: 0, awayZ: 0, heading: 0, lamps: 0, hurt: -99, /** The place has been remarked on. */ placed: false,
+  /** Where they walk, seen from her. */ behind: N.behind as number, side: N.side as number, /** One of the five (Mode), and where they were told to go. */ mode: 0 as number, toX: 0, toZ: 0, toRot: 0,
 };
-const A = { ...fresh };
+type Mate = typeof fresh;
+const ALONE: Mate = { ...fresh }, FIVE: readonly Mate[] = five.who.map(() => ({ ...fresh }));
+/** Whose turn it is: everything below speaks of these two. The one who comes along for a night, or one after another of the five in the Night of the Notice. */
+let A: Mate = ALONE, along: Along = one;
+const bodyOf = (g: Game) => (along.ref !== 0 && along.world === g.world ? g.world.deref(along.ref) : -1);
 /** How often each kind of sentence has been said since she came in here. */
 const used = new Uint8Array(8);
 const out = new Float32Array(2), spot = new Float32Array(2), sign = new Float64Array(3);
@@ -48,16 +54,17 @@ const last = [0, 1].map(() => ({ at: new Float64Array(MAX_ENTITIES), on: new Int
 interface Blows { at: Float64Array; on: Int32Array; dealt: Float32Array }
 
 const tell = (g: Game, what: number, e: number, b = -1, v = 0) => g.events.emit(Ev.Company, e, b, what, e >= 0 ? Transform.x[e] : 0, 0, e >= 0 ? Transform.z[e] : 0, v);
-const power = (g: Game) => N.much * Fighter.power[g.player]! * (1 + N.each * Math.min(N.nights, nightsWith(g, along.cls))) * companyPower(g);
+const power = (g: Game) => N.much * (five.any ? NOTICE.five.much : 1) * Fighter.power[g.player]! * (1 + N.each * Math.min(N.nights, nightsWith(g, along.cls))) * companyPower(g);
 
 /** One sentence, and then nothing for a while. Nothing is said twice in a night, and in a sitting hardly anything (every candle counts as a night together, so the two of a kind take turns). */
 function say(g: Game, what: number, always = false) {
+  if (five.any) return;
   if (!always && g.time < A.spoke + N.quietFor) return;
   const { depth, area } = g.run, place = what === Say.Place;
   if (used[what]! >= (depth > 0 || place ? 1 : 2) || (depth > 1 && (what === Say.Stair || what === Say.Lamp || what === Say.Door))) return;
   if (place && (area < 1 || area > COMPANY_TEXT[along.cls]!.says[Say.Place]!.length)) return;
   A.spoke = g.time; along.says = what; along.line = place ? area - 1 : (nightsWith(g, along.cls) + what + used[what]!) % 2; along.till = g.time + N.says; used[what] = used[what]! + 1;
-  tell(g, News.Says, alongAt(g.world), what, along.line);
+  tell(g, News.Says, bodyOf(g), what, along.line);
 }
 
 // ------------------------------------------------------------------------------------------- coming and going
@@ -66,13 +73,13 @@ function make(g: Game): number {
   const p = g.player, e = spawnFighter(g, BODY_OF[along.cls]!, Side.Mourner, Transform.x[p]!, Transform.z[p]!, Transform.rot[p]!, 1, N.radius, N.mass);
   if (e < 0) return -1;
   along.world = g.world; along.ref = g.world.ref(e); along.down = false; along.up = 0;
-  Health.hp[e] = Health.max[e] = fullOf(g); Health.armor[e] = N.armor; Fighter.poise[e] = Fighter.poiseLeft[e] = Health.max[e]! * N.poise;
+  Health.hp[e] = Health.max[e] = fullOf(g); Health.armor[e] = five.any ? NOTICE.five.armor : N.armor; Fighter.poise[e] = Fighter.poiseLeft[e] = Health.max[e]! * N.poise;
   Model.seed[e] = 0.5; Model.glow[e] = 0; Model.flame[e] = 0; Model.dissolve[e] = 1;
   play(e, Clip.idle, 1, 0, true, true);
   return e;
 }
-const fullOf = (g: Game) => Health.max[g.player]! * N.hp * companyHealth(g);
-function drop(g: Game) { const e = alongAt(g.world); if (e >= 0) g.world.kill(e); along.ref = 0; along.down = false; along.up = 0; takeStone(g); }
+const fullOf = (g: Game) => Health.max[g.player]! * N.hp * (five.any ? NOTICE.five.hp : 1) * companyHealth(g);
+function drop(g: Game) { const e = bodyOf(g); if (e >= 0) g.world.kill(e); along.ref = 0; along.down = false; along.up = 0; takeStone(g); }
 function put(g: Game, e: number, x: number, z: number, rot: number) {
   Transform.x[e] = Transform.px[e] = x; Transform.z[e] = Transform.pz[e] = z; Transform.y[e] = Transform.py[e] = 0; Transform.rot[e] = Transform.prot[e] = rot;
   onLevelFloor(e); halt(e); Motion.kx[e] = Motion.kz[e] = 0; A.stuck = 0; A.straight = true; A.foe = 0;
@@ -100,7 +107,7 @@ function atTable(g: Game, e: number) {
 }
 /** She has gone in or out, or somebody has just said yes. */
 function arrive(g: Game) {
-  let e = alongAt(g.world);
+  let e = bodyOf(g);
   if (e < 0) e = make(g);
   if (e < 0) return;
   const { inside } = g.home;
@@ -168,7 +175,7 @@ function keepUp(g: Game, e: number, away: number, dt: number) {
   const p = g.player, s = Math.sin(A.heading), c = Math.cos(A.heading), hers = Motion.vx[p]! ** 2 + Motion.vz[p]! ** 2;
   if (away <= N.near) A.stuck = 0; else if (Motion.blocked[e]) A.stuck += dt * 1.5;
   if (hers < 0.3 && away < N.far && away > 1.1) { ease(e, dt); if (Anim.clip[e] === Clip.idle) Transform.rot[e] = turn(Transform.rot[e]!, Transform.rot[p]!, 2 * dt); gait(e); return; }
-  const dx = Transform.x[p]! - s * N.behind + c * N.side - Transform.x[e]!, dz = Transform.z[p]! - c * N.behind - s * N.side - Transform.z[e]!, d = Math.sqrt(dx * dx + dz * dz);
+  const dx = Transform.x[p]! - s * A.behind + c * A.side - Transform.x[e]!, dz = Transform.z[p]! - c * A.behind - s * A.side - Transform.z[e]!, d = Math.sqrt(dx * dx + dz * dz);
   if (d < 0.35) { ease(e, dt); gait(e); return; }
   // A place behind her that is in a wall is no place: to her, then.
   if (!A.straight) { go(g, e, Transform.x[p]! - Transform.x[e]!, Transform.z[p]! - Transform.z[e]!, away > 5 ? N.hurry : N.run, dt, true); return; }
@@ -202,7 +209,7 @@ function begin(g: Game, e: number, which: number) {
 function mark(g: Game, whose: Blows, o: number, dealt: number) { const r = g.world.ref(o); whose.dealt[o] = whose.on[o] === r && g.time - whose.at[o]! < 0.05 ? whose.dealt[o]! + dealt : dealt; whose.at[o] = g.time; whose.on[o] = r; }
 /** Both have hit the same one, almost at once: half as much again of both. */
 function together(g: Game, e: number, o: number) {
-  if (g.time < A.bothAt || g.world.has(o, Corpse)) return;
+  if (five.any || g.time < A.bothAt || g.world.has(o, Corpse)) return;
   const r = g.world.ref(o), B = N.both;
   if (hers.on[o] !== r || theirs.on[o] !== r || g.time - Math.min(hers.at[o]!, theirs.at[o]!) > B.within) return;
   A.bothAt = g.time + B.every;
@@ -239,7 +246,7 @@ function land(g: Game, e: number, d: Does, second: boolean) {
   told(g, e, second ? 1 : 0, ax, az, s, c, d.size);
 }
 // The third things, once they have been out together a few times.
-const third = (g: Game) => nightsWith(g, along.cls) >= THIRD_AFTER;
+const third = (g: Game) => five.any || nightsWith(g, along.cls) >= THIRD_AFTER;
 /** The candle for which the bell has been rung: another one on the next stair. */
 const candleNow = (g: Game) => (stampOf(g) * 100 + Math.min(99, g.run.depth)) * 10 + g.ps.cls;
 /** How many of the dead stand within reach of her, awake. */
@@ -327,14 +334,14 @@ function listen(g: Game) {
   while (r.next()) {
     const t = ev.type[r.i];
     if (t === Ev.Hit) {
-      const o = ev.a[r.i]!, e = alongAt(g.world);
+      const o = ev.a[r.i]!, e = bodyOf(g);
       if (e < 0 || ev.b[r.i] !== g.player || o === g.player || o < 0 || ev.c[r.i]! & (HitFlag.Kind | HitFlag.Burn) || !g.world.isAlive(o) || g.world.has(o, Corpse) || Fighter.side[o] !== Side.Dead) continue;
       mark(g, hers, o, ev.v[r.i]!); together(g, e, o);
     }
-    else if (t === Ev.BrazierLit && ev.c[r.i]! < 3 && g.level.bossPhase === 0) { A.lamps++; const e = alongAt(g.world); if (e < 0 || A.inside) continue; if (along.down) rise(g, e, N.lamp); else Health.hp[e] = Math.max(Health.hp[e]!, Health.max[e]! * N.lamp); say(g, Say.Lamp); }
+    else if (t === Ev.BrazierLit && ev.c[r.i]! < 3 && g.level.bossPhase === 0) { A.lamps++; const e = bodyOf(g); if (e < 0 || A.inside) continue; if (along.down) rise(g, e, N.lamp); else Health.hp[e] = Math.max(Health.hp[e]!, Health.max[e]! * N.lamp); say(g, Say.Lamp); }
     else if (t === Ev.PlayerRespawn) A.away = false;
     // The last door has fallen shut behind her: in with them, on their feet, whichever side of it they were on.
-    else if (t === Ev.GateClose) { const e = alongAt(g.world); if (e < 0 || A.inside || A.doing === Do.Go || (!along.down && g.nav.lineClear(Transform.x[g.player]!, Transform.z[g.player]!, Transform.x[e]!, Transform.z[e]!, 0.3))) continue; if (along.down) rise(g, e, N.up); beside(g, e); tell(g, News.Comes, e, -1, 0); }
+    else if (t === Ev.GateClose) { const e = bodyOf(g); if (e < 0 || A.inside || A.doing === Do.Go || (!along.down && g.nav.lineClear(Transform.x[g.player]!, Transform.z[g.player]!, Transform.x[e]!, Transform.z[e]!, 0.3))) continue; if (along.down) rise(g, e, N.up); beside(g, e); tell(g, News.Comes, e, -1, 0); }
   }
 }
 function agreed(g: Game) {
@@ -365,6 +372,7 @@ function heard(g: Game, cls: number) {
 export const companySystem: System = {
   name: 'company',
   init(g) {
+    A = ALONE; along = one; five.any = false; for (const w of five.who) { w.ref = 0; w.cls = -1; w.down = false; }
     Object.assign(A, fresh); used.fill(0); along.world = g.world; along.ref = 0; along.cls = -1; along.down = false; along.up = 0; along.till = -1; along.rings = along.rang = false; for (const b of last) { b.at.fill(-9); b.on.fill(0); }
     // The last page opened again: that night has been counted.
     A.counted = g.level.state === 'ended';
@@ -372,6 +380,7 @@ export const companySystem: System = {
     g.commands.askAlong = (cls) => { A.ask = cls; }; g.commands.helpUp = () => { A.help = 1; }; g.commands.hearOut = (cls) => { heard(g, cls); };
   },
   step(g, dt) {
+    if (five.any) { band(g, dt); return; }
     if (A.ask >= 0) agreed(g);
     const cls = g.run.with, p = g.player, { state } = g.level;
     if (cls < 0 || cls === g.ps.cls || p < 0) { if (along.ref !== 0) drop(g); along.cls = -1; along.rings = false; return; }
@@ -380,52 +389,107 @@ export const companySystem: System = {
     if (g.home.passing > 0) return;
     // The candle is out, or it is morning: that was a night together.
     if (state === 'ended' && !A.counted) { A.counted = true; if (!g.run.over) { count(g, WITH_IDS[cls]!); g.home.saveVersion++; } }
-    let e = alongAt(g.world);
+    let e = bodyOf(g);
     if (along.rang) rungUp(g, e);
     along.rings = cls === ClassId.Ringer && e >= 0 && !A.inside && !along.down && state === 'playing' && third(g) && g.home.register.counts[RUNG] !== candleNow(g);
     // She is out: they are home before her.
     if (g.ps.dead && !A.away) { A.away = true; if (e >= 0) goes(g, e); }
     if (e < 0 || A.inside !== g.home.inside) { if (A.away || state !== 'playing') return; arrive(g); return; }
-    const x = Transform.x[e]!, z = Transform.z[e]!, dx = Transform.x[p]! - x, dz = Transform.z[p]! - z, away = Math.sqrt(dx * dx + dz * dz);
-    if (A.doing === Do.Go) {
-      A.t += dt; halt(e); Model.dissolve[e] = Math.min(1, A.t / N.go);
-      if (A.t >= N.go) { g.world.kill(e); along.ref = 0; }
-      return;
-    }
-    if (Model.dissolve[e]! > 0) Model.dissolve[e] = Math.max(0, Model.dissolve[e]! - dt / N.come);
-    if (A.doing === Do.Home) { halt(e); Health.invuln[e] = g.time + 1; if (away < 4) Transform.rot[e] = turn(Transform.rot[e]!, N.table.rot + clamp(angleDelta(N.table.rot, Math.atan2(dx, dz)), -1.2, 1.2), 2 * dt); return; }
-    if (A.stone && g.time >= A.stoneTill) takeStone(g);
-    if (cls === ClassId.Sexton) wade(g);
-    const most = fullOf(g); if (most !== Health.max[e]) { Health.hp[e] = Health.hp[e]! * (most / Health.max[e]!); Health.max[e] = most; }
-    Fighter.power[e] = Fighter.power[p]!;
-    if (state === 'ended') { goes(g, e); return; }
-    if (along.down) { sit(g, e, away, dt); return; }
-    A.help = 0;
-    if (Motion.vx[p]! ** 2 + Motion.vz[p]! ** 2 > 4) A.heading = turn(A.heading, Math.atan2(Motion.vx[p]!, Motion.vz[p]!), 3 * dt);
-    const calm = state !== 'playing';
-    if (calm) { A.foe = 0; A.doing = Do.Keep; Health.invuln[e] = g.time + 1; ease(e, dt); gait(e); return; }
-    if (A.first > 0 && g.time >= A.first) { A.first = 0; say(g, Say.Stair, true); }
-    if (!A.placed && (g.run.depth > 1 || roleOf(g.level.place) !== 'start') && g.time > A.spoke + N.quietFor) { A.placed = true; say(g, Say.Place); }
-    if (!A.door && (roleOf(g.level.place) === 'way')) { A.door = true; say(g, Say.Door, true); }
-    if (Health.hurtAt[e]! > g.time - dt * 1.5 && Health.hp[e]! < Health.max[e]! * 0.5 && g.time > A.hurt + 45) { A.hurt = g.time; say(g, Say.Hurt); }
-    if (g.time - Health.hurtAt[e]! > N.calm && A.foe === 0) Health.hp[e] = Math.min(Health.max[e]!, Health.hp[e]! + Health.max[e]! * N.mends * dt);
-    if (Status.stunUntil[e]! > g.time) { A.doing = Do.Keep; halt(e); return; }
-    if (dodge(g, e, dt)) return;
-    if (A.doing !== Do.Keep) { act(g, e, dt); return; }
-    if (away > N.lost || A.stuck > N.stuck) { beside(g, e); tell(g, News.Comes, e, -1, 0); return; }
-    if ((g.tick & 7) === 0) choose(g, e, away);
-    const f = foeNow(g), w = WAYS_ALONG[cls]!;
-    if (f < 0) { if (wants(g, e, -1, 99, away)) begin(g, e, Do.Three); else keepUp(g, e, away, dt); return; }
-    const fx = Transform.x[f]! - x, fz = Transform.z[f]! - z, gap = Math.sqrt(fx * fx + fz * fz) - Motion.radius[f]! - N.radius, turned = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(fx, fz))) < 0.5;
-    if (wants(g, e, f, gap, away)) { begin(g, e, Do.Three); return; }
-    if (g.time >= A.rest2 && gap < w.two.from && turned && (w.two.shape !== Shape.Mend || (!g.ps.dead && Health.hp[p]! < Health.max[p]! * N.mend.below && away < w.two.size))) { begin(g, e, Do.Two); return; }
-    if (g.time >= A.rest1 && gap < w.one.from && turned) { begin(g, e, Do.One); return; }
-    if (gap > w.apart) go(g, e, fx, fz, N.run, dt, false);
-    // A step back only between two blows: whoever turns to go can't throw anything.
-    else if (gap < w.apart - 2.2 && away < 6 && A.rest1 > g.time + 0.35) go(g, e, -fx, -fz, 3, dt, false);
-    else { ease(e, dt); face(e, fx, fz, dt); gait(e); }
+    beHers(g, e, dt);
   },
 };
+
+/** One step of somebody who is there. */
+function beHers(g: Game, e: number, dt: number) {
+  const { cls } = along, p = g.player, { state } = g.level;
+  const x = Transform.x[e]!, z = Transform.z[e]!, dx = Transform.x[p]! - x, dz = Transform.z[p]! - z, away = Math.sqrt(dx * dx + dz * dz);
+  if (A.doing === Do.Go) {
+    A.t += dt; halt(e); Model.dissolve[e] = Math.min(1, A.t / N.go);
+    if (A.t >= N.go) { g.world.kill(e); along.ref = 0; }
+    return;
+  }
+  if (Model.dissolve[e]! > 0) Model.dissolve[e] = Math.max(0, Model.dissolve[e]! - dt / N.come);
+  if (A.doing === Do.Home) { halt(e); Health.invuln[e] = g.time + 1; if (away < 4) Transform.rot[e] = turn(Transform.rot[e]!, N.table.rot + clamp(angleDelta(N.table.rot, Math.atan2(dx, dz)), -1.2, 1.2), 2 * dt); return; }
+  if (A.stone && g.time >= A.stoneTill) takeStone(g);
+  if (cls === ClassId.Sexton) wade(g);
+  const most = fullOf(g); if (most !== Health.max[e]) { Health.hp[e] = Health.hp[e]! * (most / Health.max[e]!); Health.max[e] = most; }
+  Fighter.power[e] = Fighter.power[p]!;
+  if (state === 'ended') { goes(g, e); return; }
+  if (along.down) { sit(g, e, away, dt); return; }
+  A.help = 0;
+  if (Motion.vx[p]! ** 2 + Motion.vz[p]! ** 2 > 4) A.heading = turn(A.heading, Math.atan2(Motion.vx[p]!, Motion.vz[p]!), 3 * dt);
+  const calm = state !== 'playing';
+  if (calm) { A.foe = 0; A.doing = Do.Keep; Health.invuln[e] = g.time + 1; ease(e, dt); gait(e); return; }
+  if (A.first > 0 && g.time >= A.first) { A.first = 0; say(g, Say.Stair, true); }
+  if (!A.placed && (g.run.depth > 1 || roleOf(g.level.place) !== 'start') && g.time > A.spoke + N.quietFor) { A.placed = true; say(g, Say.Place); }
+  if (!A.door && (roleOf(g.level.place) === 'way')) { A.door = true; say(g, Say.Door, true); }
+  if (Health.hurtAt[e]! > g.time - dt * 1.5 && Health.hp[e]! < Health.max[e]! * 0.5 && g.time > A.hurt + 45) { A.hurt = g.time; say(g, Say.Hurt); }
+  if (g.time - Health.hurtAt[e]! > N.calm && A.foe === 0) Health.hp[e] = Math.min(Health.max[e]!, Health.hp[e]! + Health.max[e]! * N.mends * dt);
+  if (Status.stunUntil[e]! > g.time) { A.doing = Do.Keep; halt(e); return; }
+  if (dodge(g, e, dt)) return;
+  if (A.doing !== Do.Keep) { act(g, e, dt); return; }
+  if (away > N.lost || A.stuck > N.stuck) { beside(g, e); tell(g, News.Comes, e, -1, 0); return; }
+  if ((g.tick & 7) === 0) choose(g, e, away);
+  const f = foeNow(g), w = WAYS_ALONG[cls]!;
+  if (f < 0) { if (wants(g, e, -1, 99, away)) begin(g, e, Do.Three); else keepUp(g, e, away, dt); return; }
+  const fx = Transform.x[f]! - x, fz = Transform.z[f]! - z, gap = Math.sqrt(fx * fx + fz * fz) - Motion.radius[f]! - N.radius, turned = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(fx, fz))) < 0.5;
+  if (wants(g, e, f, gap, away)) { begin(g, e, Do.Three); return; }
+  if (g.time >= A.rest2 && gap < w.two.from && turned && (w.two.shape !== Shape.Mend || (!g.ps.dead && Health.hp[p]! < Health.max[p]! * N.mend.below && away < w.two.size))) { begin(g, e, Do.Two); return; }
+  if (g.time >= A.rest1 && gap < w.one.from && turned) { begin(g, e, Do.One); return; }
+  if (gap > w.apart) go(g, e, fx, fz, N.run, dt, false);
+  // A step back only between two blows: whoever turns to go can't throw anything.
+  else if (gap < w.apart - 2.2 && away < 6 && A.rest1 > g.time + 0.35) go(g, e, -fx, -fz, 3, dt, false);
+  else { ease(e, dt); face(e, fx, fz, dt); gait(e); }
+}
+
+// ------------------------------------------------------------------------------------------- all five of them (jobs/notice.ts)
+
+/** Beside: fights and follows as whoever comes along does. Stands: where they are. Walks: to where they were told, and stands there. Sits: by the wall, and nothing reaches them. */
+export const Mode = { Beside: 0, Stands: 1, Walks: 2, Sits: 3 } as const;
+/** Where each of the five walks: metres behind her and to one side, by place. */
+const FAN: readonly (readonly [number, number])[] = [[1.5, 1.7], [1.7, -1.7], [2.9, 0.7], [3.1, -0.9], [4.2, 0]];
+const turnOf = (i: number) => { A = FIVE[i]!; along = five.who[i]!; };
+const mine = () => { A = ALONE; along = one; };
+
+/** The five are to come: nobody is here yet. */
+export function openBand() { five.any = true; for (let i = 0; i < FIVE.length; i++) { turnOf(i); Object.assign(A, fresh); A.behind = FAN[i]![0]; A.side = FAN[i]![1]; along.ref = 0; along.cls = -1; along.down = false; along.up = 0; along.rings = along.rang = false; } mine(); }
+export function closeBand(g: Game) { for (let i = 0; i < FIVE.length; i++) { turnOf(i); if (along.ref !== 0) drop(g); along.cls = -1; } five.any = false; mine(); }
+/** One of them is there, out of the dusk. Returns the body, or -1. */
+export function comeIn(g: Game, i: number, cls: number, x: number, z: number, rot: number): number {
+  turnOf(i); along.cls = cls; const e = make(g);
+  if (e >= 0) { put(g, e, x, z, rot); A.mode = Mode.Stands; A.toRot = rot; A.heading = Transform.rot[g.player]!; }
+  mine(); return e;
+}
+/** What one of them does from now on. x, z: where to, when they walk; rot: which way they look then. */
+export function tellMate(g: Game, i: number, mode: number, x = 0, z = 0, rot = 0) {
+  turnOf(i); const e = bodyOf(g);
+  if (e >= 0) {
+    if (along.down) rise(g, e, 1);
+    A.mode = mode; A.toX = x; A.toZ = z; A.toRot = mode === Mode.Stands ? Transform.rot[e]! : rot; A.doing = Do.Keep; A.foe = 0; A.stuck = 0; A.straight = true; takeStone(g);
+    if (mode === Mode.Beside) { Health.invuln[e] = g.time + N.safe; Motion.ghost[e] = 0; } else { Health.invuln[e] = Infinity; halt(e); Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0; }
+    if (mode === Mode.Sits) { Motion.ghost[e] = 2; Model.glow[e] = 0; Model.flame[e] = 0; play(e, Clip.death, 0.7, 0.3); }
+  }
+  mine();
+}
+function band(g: Game, dt: number) {
+  for (let i = 0; i < FIVE.length; i++) {
+    turnOf(i); const e = bodyOf(g); if (e < 0) continue;
+    if (A.mode === Mode.Beside) { beHers(g, e, dt); continue; }
+    if (Model.dissolve[e]! > 0) Model.dissolve[e] = Math.max(0, Model.dissolve[e]! - dt / (N.come * 3));
+    if (A.mode === Mode.Sits) { halt(e); if (Anim.clip[e] === Clip.death && Anim.time[e]! >= SITS[along.cls]!) { Anim.time[e] = SITS[along.cls]!; Anim.rate[e] = 0; } continue; }
+    const dx = A.toX - Transform.x[e]!, dz = A.toZ - Transform.z[e]!, d = Math.sqrt(dx * dx + dz * dz);
+    if (A.mode === Mode.Walks && d > 0.25) {
+      // By themselves and not in a hurry; whoever does not get there is there.
+      move(e, dx / d * Math.min(1.9, d * 3), dz / d * Math.min(1.9, d * 3), dt); face(e, dx, dz, dt); gait(e); A.stuck += dt;
+      if (A.stuck > 12) put(g, e, A.toX, A.toZ, A.toRot);
+      continue;
+    }
+    ease(e, dt); Transform.rot[e] = turn(Transform.rot[e]!, A.mode === Mode.Walks ? A.toRot : Math.atan2(Transform.x[g.player]! - Transform.x[e]!, Transform.z[g.player]! - Transform.z[e]!), 2.5 * dt); gait(e);
+  }
+  mine();
+}
+/** Whether somebody who was told to walk is there. */
+export const isThere = (g: Game, i: number) => { const w = five.who[i]!, e = w.ref !== 0 && w.world === g.world ? g.world.deref(w.ref) : -1; return e < 0 || (FIVE[i]!.toX - Transform.x[e]!) ** 2 + (FIVE[i]!.toZ - Transform.z[e]!) ** 2 < 0.35 * 0.35; };
 
 /** Out of a sign on the floor in time, mostly. True while on the way. */
 function dodge(g: Game, e: number, dt: number): boolean {
@@ -454,7 +518,7 @@ function sit(g: Game, e: number, away: number, dt: number) {
   const near = !g.ps.dead && away < N.reach && g.time - along.since > 0.8;
   if (near && A.help === 1) along.up = 1;
   A.help = 0;
-  along.up = clamp(along.up + (near ? dt / N.help : -dt), 0, 1);
+  along.up = clamp(along.up + (near ? dt / N.help : five.any ? dt / NOTICE.five.gets : -dt), 0, 1);
   if (along.up >= 1) { rise(g, e, N.up); say(g, Say.Up, true); }
 }
 /** Seconds into the last clip at which each of them sits rather than lies, by ClassId. */

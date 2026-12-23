@@ -29,13 +29,13 @@ export const NOTICE = {
   /** By room: how many come in all, how many may be up at once, how many every `every` seconds; times the usual health and damage; how many of them are big. */
   crowd: [
     { many: 0, up: 0, each: 0, every: 0, hp: 1, power: 1, big: 0 },
-    { many: 40, up: 26, each: 5, every: 1.6, hp: 1.1, power: 0.45, big: 0 },
+    { many: 44, up: 26, each: 4, every: 2.2, hp: 3.5, power: 0.38, big: 0 },
     { many: 26, up: 18, each: 4, every: 2, hp: 1.5, power: 0.6, big: 1 },
-    { many: 24, up: 16, each: 4, every: 2.2, hp: 2.1, power: 0.75, big: 2 },
+    { many: 24, up: 15, each: 4, every: 2.2, hp: 1.9, power: 0.7, big: 2 },
     { many: 14, up: 10, each: 3, every: 2.4, hp: 2.4, power: 0.8, big: 1 },
     { many: 0, up: 0, each: 0, every: 0, hp: 2.2, power: 0.8, big: 0 },
   ],
-  /** Dressed as they are they come at this level; somebody who has waited so long in a room is sent to look for her. */ level: 5,
+  /** Times that health again for a big one, who has plenty. */ big: 0.55,
   /** One of the five beside her, times what one along for a night does (data/company.ts): `much` of a blow, health, what is taken off each blow; up by themselves after so long. */
   five: { much: 1.5, hp: 1.2, armor: 0.45, gets: 5 },
   /** She would have gone out before the Keeping: somebody has her by the arm. Share of her health, seconds of peace. */
@@ -45,7 +45,7 @@ export const NOTICE = {
     first: 14, every: 12, less: 0.3, least: 8, slows: 0.35,
     /** Seconds before a beat in which the two are held out to her. */ offers: 6.5,
     /** Up at once: at the start, more with each beat, the most; seconds between two that come; what they gain in health and damage with each beat. */
-    up: 5, more: 0.7, most: 22, gap: 1.5, hp: 0.05, power: 0.09,
+    up: 6, more: 0.6, most: 20, gap: 1.4, hp: 0.04, power: 0.058,
     /** Beats of which every so many brings a big one. */ big: 3,
     /** The left button is not held out while she has more than so many skills; the bar itself not before so few are left. */ main: 2, bar: 4,
   },

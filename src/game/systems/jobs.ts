@@ -88,7 +88,9 @@ function choose(g: Game, j: JobState, dt: number) {
   if (waited > JOBS.waits) begin(g, j);
 }
 function end(g: Game, j: JobState, won: boolean) {
-  const { run, home, ps } = g, job = JOB_LIST[run.job]!, id = JOB_COUNTS[run.job]!, counts = home.register.counts;
+  const { run, home, ps } = g, job = JOB_LIST[run.job]!;
+  if (job.own) { j.stage = 2; j.since = 0; j.score = Math.floor(job.score(g)); job.close?.(g); home.saveVersion++; home.saveAtOnce++; g.events.emit(Ev.Job, -1, 0, JobNews.Done); return; }
+  const id = JOB_COUNTS[run.job]!, counts = home.register.counts;
   j.stage = won ? 2 : 3; j.since = 0;
   if (!won && job.reckon) { j.pennies = job.reckon(g, false); ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies); }
   if (won) {

@@ -8,6 +8,8 @@ import { KINDNESS, Kind } from '../data/nights.ts';
 import { KNACK, Knack } from '../data/trade.ts';
 import { CHRISM, FLAME, OPENS_AT, PLAYER } from '../data/skills.ts';
 import { road, roadHand, roadSooner } from '../jobs/road.ts';
+import { has as holds, notice } from '../notice/state.ts';
+import { NOTICE } from '../data/notice.ts';
 import { byRings } from '../jobs/tally.ts';
 import { herFlame, herHand, herSkills } from '../foes.ts';
 import { heldSpeed } from '../held.ts';
@@ -160,7 +162,7 @@ export function refreshStats(g: Game) {
   haggle.off = T.face.prices * know[Knack.face]!;
   ps.stepChargesMax = kit.step.charges + K.headstart.charges * has[Kind.headstart]!; ps.stepCharges = Math.min(ps.stepCharges, ps.stepChargesMax);
   ps.chrismMax = CHRISM.charges + K.flask.more * has[Kind.flask]! + T.ear.swallows * know[Knack.ear]! + (garden > 0 ? H.garden.chrism : 0);
-  if (road.on) ps.chrismMax = ROAD.drinks;
+  if (road.on) ps.chrismMax = ROAD.drinks; else if (notice.on) ps.chrismMax = NOTICE.drinks;
 
   ps.flameMax = Math.round((FLAME.max + of('flameMax') + K.oil.flame * has[Kind.oil]! + T.flask.flame * know[Knack.flask]! + (stands(g, Mend.table) > 1 ? H.table.flame : 0)) * herFlame(g));
   ps.flame = Math.min(ps.flame, ps.flameMax);
@@ -170,7 +172,7 @@ export function refreshStats(g: Game) {
     const id = kit.bar[at]!, n = (way[at] ? kit.ways?.[at] : null) ?? kit.numbers[at]!;
     // The right button and the Chrism are as quick as their clips; nothing worn changes that.
     c[id] = at === Bar.Step ? kit.step.recharge * sooner : at === Bar.Second || at === Bar.Drink ? n.cooldown : n.cooldown * sooner * (at === Bar.E || at === Bar.R ? late : 1) * (T.sooner[ps.cls]!.includes(at) ? ready : 1);
-    ps.cost[id] = n.cost; ps.unlocked[id] = ps.level >= OPENS_AT[at]! ? 1 : 0;
+    ps.cost[id] = n.cost; ps.unlocked[id] = ps.level >= OPENS_AT[at]! && (at === Bar.Drink || holds(at)) ? 1 : 0;
   }
 
   if (e < 0) return;
