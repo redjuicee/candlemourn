@@ -4,12 +4,15 @@ import { FIELD_VIGNETTES } from '../game/data/vignettes_field.ts';
 import { SCHOOL_VIGNETTES } from '../game/data/vignettes_school.ts';
 import { SNOW_VIGNETTES } from '../game/data/vignettes_snow.ts';
 import { WEIR_VIGNETTES } from '../game/data/vignettes_weir.ts';
+import { EXTRA_VIGNETTES } from '../game/data/vignettes_extras.ts';
+import { plainSeed } from '../game/data/extras.ts';
 import { ModelId, type Place } from '../game/ids.ts';
 import { INSCRIPTIONS } from '../game/text.ts';
 import { ABBEY, Builder, frame, inside, SHEET, wr, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
+import { layExtras } from './extras.ts';
 import { layDoor, layHouse, windows } from './home.ts';
 import { PIECES, SUNK, type Piece } from './kit.ts';
-import { Tile, type DungeonData, type GateSpec, type HomeSpec, type InscriptionSpec, type LightSpec, type PackSpec, type PointSpec, type SkyHole, type SpawnSpec } from './types.ts';
+import { Tile, type DungeonData, type ExtraSpec, type GateSpec, type HomeSpec, type InscriptionSpec, type LightSpec, type PackSpec, type PointSpec, type SkyHole, type SpawnSpec } from './types.ts';
 
 /**
  * Seed to level. The order of places never changes, the plan does.
@@ -26,7 +29,7 @@ const T_A = ModelId.TallowedA, T_B = ModelId.TallowedB, HOUND = ModelId.Wickhoun
 const BODY: Record<number, number> = { [T_A]: 0.5, [T_B]: 0.5, [HOUND]: 0.55, [CHANDLER]: 0.5, [TOLL]: 1.2 };
 /** Who stands where one of the abbey's dead would. The plan is made with the abbey's; the last thing before handing over is to look them up here. */
 export type Cast = Readonly<Record<number, number>>;
-const V = Object.fromEntries([...VIGNETTES, ...WEIR_VIGNETTES, ...FIELD_VIGNETTES, ...SCHOOL_VIGNETTES, ...SNOW_VIGNETTES].map((v) => [v.id, v])) as Record<string, Vignette>;
+const V = Object.fromEntries([...VIGNETTES, ...WEIR_VIGNETTES, ...FIELD_VIGNETTES, ...SCHOOL_VIGNETTES, ...SNOW_VIGNETTES, ...EXTRA_VIGNETTES].map((v) => [v.id, v])) as Record<string, Vignette>;
 export type Lamp = 'pouring' | 'belfry' | 'names';
 export interface Mix { t?: number; h?: number; c?: number; b?: number }
 export interface PackOpt { minLamps?: number; wave?: number; fixed?: boolean; pose?: SpawnSpec['pose']; face?: number }
@@ -42,7 +45,7 @@ export class Generator {
   protected readonly later: (() => void)[] = [];
 
   constructor(seed: number, style: Masonry = ABBEY, sheet = SHEET) {
-    this.seed = seed; this.rng = new Rng((seed * 2654435761) >>> 0); this.b = new Builder(this.rng, style, sheet);
+    this.seed = seed; this.rng = new Rng((plainSeed(seed) * 2654435761) >>> 0); this.b = new Builder(this.rng, style, sheet);
     this.root = frame(0, 0, this.rng.chance(0.5) ? 1 : 0);
   }
   /** What another area has of its own. */
@@ -206,6 +209,8 @@ export class Generator {
     });
   }
   protected readonly nooks: (() => void)[] = [];
+  /** The rooms that are only there on some nights (world/extras.ts). */
+  protected extras: ExtraSpec[] = [];
 
   // ---------------------------------------------------------------- the plan
 
@@ -271,6 +276,7 @@ export class Generator {
     b.paint(root, hub, -door - 2, H, -door + 2, H + GAP, 'plain'); b.arch(root, -door, H + GAP, 0);
     this.ninth(H);
     for (const n of this.nooks) n();
+    this.extras = layExtras(this, 124);
     return this.finish();
   }
 
@@ -655,7 +661,7 @@ export class Generator {
     for (let i = 0; i < b.pillars.length; i += 3) { b.pillars[i]! += dx; b.pillars[i + 1]! += dz; }
     const gates: GateSpec[] = this.gates.map((g) => ({ x: g.x + dx, z: g.z + dz, rot: g.rot, lamps: g.lamps, cells: Int32Array.from(g.cells, ([x, z]) => Math.floor(z + dz) * w + Math.floor(x + dx)) }));
     const lights: LightSpec[] = move(b.lights).map(({ rank, ...l }) => { void rank; return l; });
-    move([this.start, this.boss, this.chrism]);
+    move([this.start, this.boss, this.chrism]); move(this.extras); for (const e of this.extras) move([e.at]);
     if (home) { move([home.mat, home.door, home.hearth, home.pegs, home.coats]); move(home.people); move(home.stand); move(home.doors); }
     return {
       seed: this.seed, ...(this.area ? { area: this.area } : {}), w, h, tile, blocked, opaque, roomOf, rooms: b.rooms, pieceNames: [...this.pieceNames],
@@ -665,7 +671,7 @@ export class Generator {
       },
       solids: Float32Array.from(s), ground, pillars: Float32Array.from(b.pillars), lights, skyHoles: move(this.sky), spawns: move(this.spawns), packs: move(this.packs), gates,
       lamps: move(this.lamps), arenaLamps: move(this.arenaLamps), gateBraziers: move(this.braziers), chests: move(this.chests), inscriptions: move(this.inscriptions),
-      start: this.start, boss: this.boss, chrism: this.chrism, ...(home ? { home } : {}), ...(wet ? { water: wet } : {}), ...(veil ? { veil } : {}), ...(corn ? { corn } : {}),
+      start: this.start, boss: this.boss, chrism: this.chrism, ...(home ? { home } : {}), ...(this.extras.length ? { extras: this.extras } : {}), ...(wet ? { water: wet } : {}), ...(veil ? { veil } : {}), ...(corn ? { corn } : {}),
     };
   }
   protected each(f: Frame, x0: number, z0: number, x1: number, z1: number, fn: (c: number) => void) {

@@ -30,6 +30,9 @@ export interface GateSpec { x: number; z: number; rot: number; /** opens after t
 export interface PointSpec { x: number; z: number; rot: number; place: Place }
 export interface InscriptionSpec { x: number; z: number; place: Place; index: number }
 
+/** A room that is only there on some nights (data/extras.ts): its middle, which way its doorway lies (`rot`), whether its own x runs along the world's z (`t`), and where she stands to do what is to be done there. */
+export interface ExtraSpec { kind: number; room: number; x: number; z: number; rot: number; t: 0 | 1; at: { x: number; z: number } }
+
 export interface DungeonData {
   seed: number;
   /** AreaId. Missing: the abbey. */
@@ -96,6 +99,8 @@ export interface DungeonData {
   inscriptions: InscriptionSpec[];
   start: PointSpec;
   boss: PointSpec;
+  /** The rooms that are only there on some nights, at most two. */
+  extras?: ExtraSpec[];
   /** The Late House (docs/HOME.md): in the same grid, out of reach on foot. */
   home?: HomeSpec;
   chrism: PointSpec;

@@ -77,6 +77,8 @@ class Ground {
       if (d.tile[c] !== Tile.Floor || d.blocked[c] || near[c]! < H.aside || this.far[c]! < 0 || (d.corn && d.corn[c]! > 0)) continue;
       const room = d.rooms[d.roomOf[c]! - 1], role = room && roleOf(room.place);
       if (role !== 'hall' && role !== 'hub') continue;
+      // A room that is only there tonight has something of its own to do in it.
+      if (d.extras?.some((e) => e.room === room!.id)) continue; // alloc-ok: once, when a night is laid out
       const x = (c % d.w) + 0.5, z = Math.floor(c / d.w) + 0.5;
       if (this.close(d.lamps, x, z, H.lamp) || this.close(d.chests, x, z, 3) || this.close(d.inscriptions, x, z, 1.8) || this.close(d.gates, x, z, 4) || (d.home && this.close(d.home.doors, x, z, 4)) || (d.scarecrows && this.close(d.scarecrows, x, z, 1.6))) continue;
       this.spots.push({ x, z, place: room!.place });

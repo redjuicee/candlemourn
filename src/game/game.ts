@@ -290,6 +290,8 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   /** The bell rope she stands by, in a hall of the Ferry School. */
   pullRope(): void;
   /** The door she stands by, in the Round. */
+  /** Does what there is to be done in one of the rooms that are only there on some nights (systems/extras.ts), when she stands by it. */
+  doExtra(): void;
   knock(): void;
   /** Farthing: DogAsk in data/farthing.ts. Pets him, asks him to stay or to come, puts a scarf on him. */
   dog(what: number): void;

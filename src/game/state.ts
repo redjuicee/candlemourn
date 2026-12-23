@@ -48,7 +48,7 @@ export const KNACKS = 16;
 export const newRun = (): RunState => ({ area: 0, notice: null, gifts: new Uint8Array(KINDNESS_COUNT), order: [], offers: [], takes: 0, offered: 0, owed: [0, 0, 0, 0], finds: 0, treasures: 0, version: 0, depth: 0, stubs: SITTING.stubs, level: 1, xp: 0, over: false, job: 0, round: 1, heavy: 0, leaf: null, with: -1 });
 
 const nothing = () => {};
-const COMMANDS = ['equip', 'drop', 'respawn', 'finishCandle', 'restart', 'nextNight', 'goDown', 'toJob', 'pickNotice', 'weigh', 'readOffer', 'takeKindness', 'takeOff', 'buy', 'buyBack', 'sell', 'sellPlain', 'buyBackAll', 'tie', 'strengthen', 'change', 'stashPut', 'stashTake', 'sort', 'learn', 'forgetAll', 'chooseWay', 'heard', 'said', 'mend', 'saveFor', 'leave', 'pullRope', 'knock', 'dog', 'askAlong', 'helpUp', 'hearOut', 'letGo', 'readNotice'] as const satisfies readonly (keyof Commands)[];
+const COMMANDS = ['equip', 'drop', 'respawn', 'finishCandle', 'restart', 'nextNight', 'goDown', 'toJob', 'pickNotice', 'weigh', 'readOffer', 'takeKindness', 'takeOff', 'buy', 'buyBack', 'sell', 'sellPlain', 'buyBackAll', 'tie', 'strengthen', 'change', 'stashPut', 'stashTake', 'sort', 'learn', 'forgetAll', 'chooseWay', 'heard', 'said', 'mend', 'saveFor', 'leave', 'doExtra', 'pullRope', 'knock', 'dog', 'askAlong', 'helpUp', 'hearOut', 'letGo', 'readNotice'] as const satisfies readonly (keyof Commands)[];
 /** A game about to begin. With a save, the night, her things and her pennies are what they were. */
 export function newGame(dungeon: DungeonData, nav: Nav, seed: number, save: Save | null = null): Game {
   // What there is of the Long Way Home belongs to the page, not to a game: nobody is on it until its job says so.

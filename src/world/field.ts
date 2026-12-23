@@ -1,3 +1,4 @@
+import { plainSeed } from '../game/data/extras.ts';
 import { Rng } from '../core/math.ts';
 import { AreaId, FIELD_DEAD, ModelId, type Place } from '../game/ids.ts';
 import { INSCRIPTIONS } from '../game/text.ts';
@@ -52,7 +53,7 @@ export class Field extends Generator {
   private row = { x: 0, z: 0, w: 0, d: 0 };
   /** Middle of the Top Field, on the sheet. */
   private top = { x: 0, z: 0 };
-  constructor(seed: number) { super(seed, MASONRY); this.more = new Rng(seed * 31 + 7); }
+  constructor(seed: number) { super(seed, MASONRY); this.more = new Rng(plainSeed(seed) * 31 + 7); }
 
   override build(): DungeonData {
     const d = super.build();
