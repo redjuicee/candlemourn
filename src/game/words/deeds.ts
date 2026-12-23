@@ -1,6 +1,8 @@
 /** The words of the register (docs/NIGHTS.md, 6), by the ids of game/data/deeds.ts. A line says what to do and never how often: the page has the number. */
 import type { ChapterId } from '../data/deeds.ts';
+import { NOTICE_OPEN } from '../data/notice.ts';
 import { ROUND_OPEN } from '../ids.ts';
+import { NOTICE_DEEDS } from './notice.ts';
 
 export const CHAPTERS: Readonly<Record<ChapterId, { readonly name: string; readonly under: string }>> = {
   abbey: { name: 'The abbey', under: 'Where it began. It keeps beginning.' },
@@ -116,5 +118,5 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   leaves: { name: 'The Same Dark as Everybody', line: 'Take the almanack\'s leaf, and put its candle out.' },
   leafBest: { name: 'To the Penny', line: 'Have one leaf of the almanack come to this many pennies.' },
   leafFive: { name: 'All Down the Column', line: 'Put out a leaf\'s candle with different ones of the five.' },
-  ...(ROUND_OPEN ? DEEDS_SNOW_TEXT : {}),
+  ...(ROUND_OPEN ? DEEDS_SNOW_TEXT : {}), ...(NOTICE_OPEN ? NOTICE_DEEDS : {}),
 };

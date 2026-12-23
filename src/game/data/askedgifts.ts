@@ -5,6 +5,8 @@ import type { FindId } from './finds.ts';
 export const ASKED_GIFTS: readonly string[] = ['winnie_gloves', 'crispin_hood', 'miriam_button', 'edwin_boots', 'peg_ring', 'silas_lantern', 'ada_shroud', 'gabriel_coat', 'luke_brooch', 'constance_whistle', 'toby_hood', 'grace_lantern', 'eunice_boots', 'jonas_gloves', 'binns_coat'];
 /** What each of the six leaves with her once she knows them as well as anybody can, by ClassId (docs/COMPANY.md). Had nowhere else either. */
 export const COMPANY_GIFTS: readonly string[] = ['from_mourner', 'from_ringer', 'from_sexton', 'from_teller', 'from_bidder', 'from_eater'];
+/** What was not let go of in the Night of the Notice, by ClassId of whoever read it (docs/NOTICE.md). It gets stronger the longer she held on, and is had nowhere else. */
+export const NOTICE_GIFTS: readonly string[] = ['notice_stub', 'notice_rope', 'notice_earth', 'notice_bee', 'notice_list', 'notice_crust'];
 /** Most of them do two things at once that other things do one of. By the effect of the thing: which finds it is worth, how much, and which effects it has. */
 export const TWO_IN_ONE = {
   backForIt: { finds: [['turnAbout', 1], ['goodMiss', 1]], bits: [] },
@@ -25,5 +27,11 @@ export const TWO_IN_ONE = {
   doCome: { finds: [['washday', 1.25], ['goodMiss', 1]], bits: [] },
   yourPlace: { finds: [['windfall', 1.25], ['givenBack', 1]], bits: [] },
   buttonedUp: { finds: [['ofSlate', 1], ['kettle', 0.75]], bits: [] },
+  stubLeft: { finds: [['brimful', 1], ['kettle', 1]], bits: [] },
+  yardOfRope: { finds: [['grip', 1], ['insist', 0.75]], bits: [] },
+  goodEarth: { finds: [['stoodStill', 1], ['holdsFast', 1]], bits: [] },
+  beeStayed: { finds: [['bringsBack', 1.5], ['turnAbout', 0.75]], bits: [] },
+  sixNames: { finds: [['goodMiss', 1], ['turnAbout', 0.75]], bits: [] },
+  halfACrust: { finds: [['windfall', 1.25], ['kettle', 1]], bits: [] },
 } as const satisfies Record<string, { readonly finds: readonly (readonly [FindId, number])[]; readonly bits: readonly EffectId[] }>;
 export type TwoId = keyof typeof TWO_IN_ONE;

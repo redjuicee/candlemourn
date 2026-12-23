@@ -1,6 +1,9 @@
 /** Every number of the Night of the Notice (docs/NOTICE.md). Metres, seconds, and damage at power 1. By ClassId where there are six. */
 import { BAR_COUNT, CLASS_COUNT } from '../ids.ts';
 
+/** Whether the notice hangs in the Late House at all, and its three deeds stand in the register. Until this is true only ?notice goes there. */
+export const NOTICE_OPEN: boolean = false;
+
 /** The six rooms in order, as in dungeon.notice.rooms. */
 export const Room = { Porch: 0, Hall: 1, Names: 2, Belfry: 3, Stair: 4, Keeping: 5 } as const;
 export const ROOMS = 6;
@@ -62,6 +65,9 @@ export const GIFTS = {
   /** The Bidder's: whoever comes near is asked to step back. */ back: { reach: 1.9, push: 9, every: 3.2, slow: 0.6, slowFor: 0.7 },
   /** The Sin-Eater's: this much of what hurts her is eaten. */ eaten: 1 / 3,
 } as const;
+
+/** What she kept (NOTICE_GIFTS in data/askedgifts.ts) is this much stronger for so many seconds held: once for each, as if Maud had seen to it. */
+export const STRONGER = { each: 32, most: 5 } as const;
 
 /** Kept among the register's counts: how often told to the end (all, and by class), the best Keeping in seconds (all, and by class), who was last beside her (by class: a bit for each ClassId), and what she held longest that time (by class: Held + 1). */
 export const TOLD = 'notice.told', BEST = 'notice.best';

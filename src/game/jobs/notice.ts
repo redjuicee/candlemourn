@@ -12,15 +12,19 @@ import { play } from '../anim.ts';
 import { Anim, Corpse, Health, Model, Status, Transform } from '../components.ts';
 import { WITH_IDS } from '../data/company.ts';
 import { JobId } from '../data/jobs.ts';
-import { BEST, BEST_BY, FIVE, Held, HELD_BY, HELD_COUNT, isSkill, LAST_BY, NOTICE as N, Room, ROOMS, SKILLS_HELD, TOLD, TOLD_BY } from '../data/notice.ts';
+import { BEST, BEST_BY, FIVE, Held, HELD_BY, HELD_COUNT, isSkill, LAST_BY, NOTICE as N, Room, ROOMS, SKILLS_HELD, STRONGER, TOLD, TOLD_BY } from '../data/notice.ts';
 import { stun } from '../damage.ts';
-import type { Game } from '../game.ts';
-import { AreaId, CLASS_COUNT, Clip, ModelId } from '../ids.ts';
+import type { Game, Item } from '../game.ts';
+import { AreaId, CLASS_COUNT, Clip, ModelId, Rarity } from '../ids.ts';
 import { clearGifts, resetGifts, stepGifts } from '../notice/gifts.ts';
 import { hall } from '../notice/hall.ts';
 import { letGo, Is, notice, NoticeNews as News, OsmerDoes, Stage, wish } from '../notice/state.ts';
 import { refreshStats } from '../player/state.ts';
-import { best, count } from '../register.ts';
+import { NOTICE_GIFTS } from '../data/askedgifts.ts';
+import { rollItem, strengthenItem } from '../keepsakes.ts';
+import { best, count, foundCherished } from '../register.ts';
+import { levelOf } from '../systems/loot.ts';
+import { findItem } from '../text.ts';
 import { closeBand, comeIn, isThere, Mode, openBand, tellMate } from '../systems/company.ts';
 import type { Job } from './job.ts';
 import { arrive, everybody, gather, keep, people } from './people.ts';
@@ -238,7 +242,8 @@ function over(g: Game, out: boolean) {
   for (let i = 0; i < HELD_COUNT; i++) if (notice.held[i] && (isSkill(i) || i >= Held.Gift) && notice.spared[i]! >= most) { if (notice.spared[i]! > most || most === 0) notice.longest = i; most = notice.spared[i]!; }
   Health.invuln[p] = Infinity; Health.hp[p] = Math.max(1, Health.hp[p]!); Status.burnUntil[p] = Status.stunUntil[p] = Status.slowUntil[p] = 0;
   emit(g, News.Last, p, out ? 1 : 0, Transform.x[p]!, Transform.z[p]!, notice.kept);
-  notice.held.fill(0); refreshStats(g); clearGifts(g); hall.light[Room.Keeping] = 0; osmerDoes(g, OsmerDoes.Looks); S.dark = 0;
+  // The page is empty now; what she could do still stands in `held`, for the last page.
+  notice.held.fill(0, Held.Numbers, Held.Gift); clearGifts(g); hall.light[Room.Keeping] = 0; osmerDoes(g, OsmerDoes.Looks); S.dark = 0;
   to(Stage.Dark);
 }
 function dark(g: Game, dt: number) {
@@ -287,6 +292,16 @@ function counted(g: Game) {
   for (let i = 0; i < FIVE; i++) if (F.cls[i]! >= 0) count(g, WITH_IDS[F.cls[i]!]!);
 }
 
+/** What was not let go of: hers from the first time on, and stronger each time she holds on for longer. Null when it is as it was. */
+function keeps(g: Game): Item | null {
+  const { ps } = g, id = NOTICE_GIFTS[notice.cls]!, strong = Math.min(STRONGER.most, Math.floor(notice.kept / STRONGER.each)), has = ps.equipped.find((it) => it?.base === id) ?? ps.stash.find((it) => it.base === id) ?? ps.bag.find((it) => it.base === id) ?? null; // alloc-ok: once, at the end
+  if (has) { if (has.steps >= strong) return null; while (has.steps < strong) strengthenItem(has); ps.itemsVersion++; refreshStats(g); return has; }
+  const base = findItem(id), list = ps.stash.length < ps.stashMax ? ps.stash : ps.bag.length < ps.bagMax ? ps.bag : null; if (!base || !list) return null;
+  const it = rollItem(g.rng, base, Rarity.Cherished, levelOf(g) + 1); while (it.steps < strong) strengthenItem(it);
+  list.push(it); ps.itemsVersion++; foundCherished(g, it.base);
+  return it;
+}
+
 export const noticeJob: Job = {
   id: JobId.Notice, area: AreaId.Abbey, plain: true, own: true,
   init(g) {
@@ -324,5 +339,5 @@ export const noticeJob: Job = {
   goal(g) { const j = g.level.job!; j.goal = 0; j.n = Math.min(ROOMS, notice.room + 1); j.of = ROOMS; j.bar = notice.part; j.danger = -1; },
   done: () => (notice.stage === Stage.Out ? 1 : 0),
   score: () => notice.kept,
-  close(g) { counted(g); closeBand(g); clearGifts(g); for (let i = 0; i < monks.length; i++) monks[i] = off(g, monks[i]!); S.osmer = off(g, S.osmer); notice.held.fill(1, 0, Held.Gift); refreshStats(g); },
+  close(g) { counted(g); const it = keeps(g); g.level.job!.gift = it; notice.gift = it ? it.uid : 0; closeBand(g); clearGifts(g); for (let i = 0; i < monks.length; i++) monks[i] = off(g, monks[i]!); S.osmer = off(g, S.osmer); notice.held.fill(1, Held.Numbers, Held.Gift); },
 };
