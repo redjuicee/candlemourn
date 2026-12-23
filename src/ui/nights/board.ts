@@ -60,7 +60,7 @@ export class Board {
     this.g = g; this.home = !after; this.busy = false; this.open = true;
     this.papers = g.home.board.map((n, i) => this.paperFor(n, i, g.ps.cls)); this.leaf = leafHangs(g); if (this.leaf) { const l = leafPaper(g, leafOn(today(), g.home.candles)), at = this.papers.length; this.wire(l, () => at); this.papers.push(l); }
     this.row.replaceChildren(...this.papers); this.row.classList.toggle('four', this.leaf); this.after.set(after); this.scales.show(g);
-    const who = onSlip(g), t = ASKED_TEXT[who]; this.asked.hidden = !t; if (t) this.asked.replaceChildren(h('i', 'pin'), h('span', '', ASKED_UI.slip), h('b', '', t.name), h('em', '', t.line), h('p', '', t.slip), h('u', '', ASKED_UI.near.replace('~', NIGHTS_UI.areas[placeOf(who)] ?? '')));
+    const who = onSlip(g), t = ASKED_TEXT[who]; this.asked.hidden = !t; if (t) this.asked.replaceChildren(h('i', 'pin'), h('span', '', ASKED_UI.slip, h('u', '', ASKED_UI.near.replace('~', (NIGHTS_UI.areas[placeOf(who)] ?? '').replace(/^The /, 'the ')))), h('b', '', t.name), h('em', '', t.line), h('p', '', t.slip));
     this.jobs.hidden = !jobOpen(g.home.candles, 1); this.wants.hidden = after;
     this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Open);
     const yes = said(g) === LEAF ? this.papers.length - 1 : said(g); this.mark(yes); this.pick(yes >= 0 && yes < this.papers.length ? yes : 0, true);

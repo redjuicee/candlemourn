@@ -180,7 +180,8 @@ export class Register {
   /** The twelve who were asked after: an outline and who wants to know, until they are found. A place nobody can go to yet says so once. */
   private askedAfter(g: Game) {
     const { counts } = g.home.register;
-    return NIGHTS_UI.areas.map((place, a) => h('section', 'askedplace', h('h4', '', place), ...(areaOpen(g.home.candles, a) ? ASKED.slice(a * EACH, a * EACH + EACH).map((d, i) => {
+    // alloc-ok: the page is turned to
+    return NIGHTS_UI.areas.map((place, a) => /* alloc-ok: the page is turned to */ h('section', 'askedplace', h('h4', '', place), ...(areaOpen(g.home.candles, a) ? ASKED.slice(a * EACH, a * EACH + EACH).map((d, i) => {
       const who = a * EACH + i, t = ASKED_TEXT[who]!, n = timesFound(counts, who), left = findItem(ASKED_GIFTS[who]!), look = svg(OUTLINE);
       return h('article', n ? 'met' : 'unmet', look, h('div', '', h('b', '', n ? t.name : ASKED_UI.unknown), n ? h('em', '', t.line) : h('p', '', t.slip), ...(n ? [h('p', '', `${n > 1 ? ASKED_UI.again.replace('#', String(n)) : ASKED_UI.once}. ${left ? ASKED_UI.left.replace('~', left.name) : ''}.`)] : [])));
     }) : [h('p', 'blank', shutFor(g, a))])));

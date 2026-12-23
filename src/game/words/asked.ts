@@ -37,6 +37,6 @@ export const ASKED_TEXT: readonly AskedText[] = [
 
 /** On the board, in the register and at the top of the page when it happens. `~` is a name or a place. */
 export const ASKED_UI = {
-  title: 'Asked after', slip: 'Asked after', near: 'Somewhere in ~ tonight', under: 'Twelve people somebody would like to hear about.', unknown: 'Not found yet', again: 'Seen again # times', once: 'Found once', left: 'Left you ~',
+  title: 'Asked after', slip: 'Asked after', near: 'Somewhere in ~', under: 'Twelve people somebody would like to hear about.', unknown: 'Not found yet', again: 'Found # times', once: 'Found once', left: 'Left you ~',
   met: 'Somebody has asked after ~', back: '~ has come back for something', on: '~ has gone on to the next hall', took: 'She has put your flask in the drawer', gave: 'You have it back', found: '~ has been found', first: 'They have left you something. Nobody else has one.',
 } as const;
