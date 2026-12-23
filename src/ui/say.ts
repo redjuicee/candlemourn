@@ -80,7 +80,7 @@ export function nextHint(wanted: Readonly<Record<HintId, boolean>>, known: Reado
 }
 
 /** What the keys do, for the page behind Esc. The skills are those of whoever is out. */
-export function keysOf(cls: number, dog = false): readonly (readonly [keys: string, what: string])[] {
+export function keysOf(cls: number, dog = false, two = false): readonly (readonly [keys: string, what: string])[] {
   const s = CLASSES[cls]!.skills, name = (at: number) => s[at]!.name;
   return [
     ['Left click', `walk, or ${name(Bar.Main)} whoever is there`],
@@ -91,7 +91,7 @@ export function keysOf(cls: number, dog = false): readonly (readonly [keys: stri
     ['Hold F', 'stand still and swing (or Shift)'],
     ['I, Tab or C', 'keepsakes'],
     ['K', 'your years in the trade'], ['B', 'the register'],
-    ['F', 'by a lamp: take the nearest dish'], ['F', 'by a bell rope: pull it (or click it)'], ...(dog ? [['F', 'by Farthing: say hello to him'] as const] : []),
+    ['F', 'by a lamp: take the nearest dish'], ['F', 'by a bell rope: pull it (or click it)'], ...(dog ? [['F', 'by Farthing: say hello to him'] as const] : []), ...(two ? [['F', 'by whoever came along, when they have sat down: up with them'] as const] : []),
     ['G', 'names on the floor, on or off'],
     ['M', 'map'],
     ['N', 'sound, on or off'],
