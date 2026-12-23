@@ -119,13 +119,13 @@ function laid(fx: Fx, x: number, y: number, z: number, dx: number, dz: number, l
       continue;
     }
     const much = 1 + carried * 0.06;
-    fx.stamp(D.Shock, cx, y, cz, 2.1 * Math.sqrt(much), 0, 1, 0.28, k & 1 ? PLUM : PEWTER, 1.2, 0.12, 0.5); p.spawn(pale, cx, y + 1, cz, 0, 0, 0, 1.2 * much);
+    fx.stamp(D.Shock, cx, y, cz, 2.1 * Math.sqrt(much), 0, 1, 0.28, k & 1 ? PLUM : PEWTER, 1.2, 0.12, 0.5); if (k & 1) p.spawn(pale, cx, y + 1.05, cz, 0, 0, 0, 0.62 * much); // one bay in two, or the cloth goes white
     p.burst(sour, 5 * much, cx, y + 1, cz, 0.5, 2.4, 1.4); p.burst(soot, 3, cx, y + 0.8, cz, 0.4, 1.4, 0.5); p.burst(crumb, 3, cx, y + 1, cz, 0.4, 2, 2);
     for (let s = 0; s < 4; s++) p.spawn(eaten, cx + spread(0.6), y + 1.1, cz + spread(0.6), spread(1.6), 1.6, spread(1.6), 1, s * 0.03);
   }
   const mx = x + dx * len * 0.5, mz = z + dz * len * 0.5;
   if (kind === 0) fx.lights.flash(mx, y + 2, mz, LINEN, 1.6, 8, 0.5);
-  else { fx.stamp(D.Cracks, mx, y, mz, 2.6, 0, 1, 0, BLACK, 0, 0.6, 4); fx.lights.flash(mx, y + 2, mz, PLUM, 3.4, 11, 0.45); }
+  else { fx.stamp(D.Cracks, mx, y, mz, 2.6, 0, 1, 0, BLACK, 0, 0.6, 4); fx.lights.flash(mx, y + 2.4, mz, PLUM, 1.7, 11, 0.45); }
 }
 
 /** While the bowl is held out everything about leans towards it. */
