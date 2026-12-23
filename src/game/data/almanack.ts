@@ -10,7 +10,7 @@ export const LEAF = 100;
 export const LEAVES = { kept: 60, shown: 28, week: 7 } as const;
 
 /** Every leaf is as heavy as this night, whoever has it and however far they have got; the lent things are such as one has on by the night `things`, with so many coats, and so many of the eight are cherished. */
-export const LEAF_NIGHT = { night: 6, things: 4, coats: 3, cherished: 2 } as const;
+export const LEAF_NIGHT = { night: 5, things: 4, coats: 3, cherished: 2 } as const;
 
 /** Two conditions that go together. The one that changes the light comes first, for only the first is asked about that. */
 export const PAIRS: readonly (readonly [ConditionId, ConditionId])[] = [
@@ -19,7 +19,7 @@ export const PAIRS: readonly (readonly [ConditionId, ConditionId])[] = [
   ['anybody', 'thinSkin'], ['anybody', 'midnight'], ['again', 'shortOfOil'], ['again', 'warm'], ['again', 'quiet'], ['quiet', 'thinSkin'], ['lampsUnwell', 'warm'], ['lampsUnwell', 'quiet'], ['outing', 'thinSkin'], ['outing', 'midnight'],
 ];
 /** Pennyweights: one to three, and never so many that they and the two conditions come to more than this. */
-export const LEAF_HEAVY = { least: 1, most: 3, together: 7 } as const;
+export const LEAF_HEAVY = { least: 1, most: 3, together: 6 } as const;
 
 /** What everybody may begin with: such as do something from the first hall on. */
 export const LEAF_KINDS: readonly KindnessId[] = ['bread', 'coat', 'socks', 'oil', 'wick', 'whetstone', 'second', 'steady', 'evening', 'headstart', 'flask', 'eye', 'chestnuts', 'thread', 'cobbles', 'milk', 'elbows', 'saidTwice', 'smallLights', 'window', 'dog', 'nettles', 'soup', 'roomful', 'bigOnes'];
