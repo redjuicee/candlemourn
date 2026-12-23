@@ -17,7 +17,7 @@ try {
     const got = await page.evaluate(async (part) => {
       const cm = window.__cm, { g, T, H } = cm; let since = 0;
       for (let i = 0; i < 60 * 45; i++) {
-        const e = g.world.deref(g.level.boss); if (e < 0) return null;
+        const e = g.world.deref(g.level.boss); if (e < 0) { cm.stepOnly(); continue; }
         if (g.level.bossPhase === 0) window.put(T.x[e] + 1, T.z[e] + 4); else window.walk();
         if (g.level.bossPhase < part && g.level.bossPhase > 0) H.hp[e] = Math.min(H.hp[e], H.max[e] * (part === 2 ? 0.6 : 0.3)); else if (g.level.bossPhase === part) H.hp[e] = Math.max(H.hp[e], H.max[e] * (part === 1 ? 0.95 : part === 2 ? 0.6 : 0.3));
         cm.stepOnly(); if (i % 60 === 0) { cm.presentOnly(1); await new Promise((f) => setTimeout(f, 0)); }
