@@ -1,4 +1,4 @@
-/** Asked After: who is on the slip, who is there, what each of the twelve does that nobody else does, and what they leave. */
+/** Asked After: who is on the slip, who is there, what each of the fifteen does that nobody else does, and what they leave. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
@@ -10,8 +10,6 @@ import { CAME_LATER } from '../../src/game/data/finds.ts';
 import { wake } from '../../src/game/enemies/index.ts';
 import { S } from '../../src/game/enemies/mind.ts';
 import { STEP } from '../../src/game/game.ts';
-import { ASKED_SNOW } from '../../src/game/data/asked.ts';
-import { ASKED_SNOW_TEXT } from '../../src/game/words/asked.ts';
 import { conditionIn, CONDITIONS } from '../../src/game/words/nights.ts';
 import { AREA_COUNT, CLASS_COUNT, NpcId, Rarity } from '../../src/game/ids.ts';
 import { treasuresOf } from '../../src/game/keepsakes.ts';
@@ -28,7 +26,7 @@ import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import { night, savedNight } from './night.ts';
 
-const after = (n: number, open = 4): Save => { const s = savedNight(n); s.candles = [2, 1, 1, 1].map((v, a) => (a < open ? v : 0)); return s; };
+const after = (n: number, open = 5): Save => { const s = savedNight(n); s.candles = [2, 1, 1, 1, 1].map((v, a) => (a < open ? v : 0)); return s; };
 /** The night of one of them, with her beside them and nobody else about. */
 function meet(who: number, save = after(8), seed = 5) {
   save.run.area = placeOf(who); save.register.counts[OUT[0]!] = who + 1;
@@ -40,15 +38,15 @@ function meet(who: number, save = after(8), seed = 5) {
   return { ...r, r, e: () => (e = ONE.e ? g.world.deref(ONE.e) : -1), counts: g.home.register.counts, beside };
 }
 
-test('twelve of them, three to a place, each with something nobody else does; and the words fit', () => {
-  assert.equal(ASKED.length, AREA_COUNT * EACH); assert.equal(new Set(ASKED.map((a) => a.quirk)).size, 12); assert.equal(ASKED_TEXT.length, 12); assert.equal(new Set(ASKED_TEXT.map((t) => t.name)).size, 12);
-  for (const t of ASKED_TEXT) { assert.ok(t.line.length <= 62 && !t.line.endsWith('.'), t.line); assert.ok(t.slip.length <= 120, t.slip); assert.ok(t.does.length <= 70, t.does); assert.ok(t.after.length <= 140, t.after); }
+test('fifteen of them, three to a place, each with something nobody else does; and the words fit', () => {
+  assert.equal(ASKED.length, AREA_COUNT * EACH); assert.equal(new Set(ASKED.map((a) => a.quirk)).size, 15); assert.equal(ASKED_TEXT.length, 15); assert.equal(new Set(ASKED_TEXT.map((t) => t.name)).size, 15);
+  for (const t of ASKED_TEXT) { assert.match(t.line, /^who /); assert.ok(t.line.length <= 62 && !t.line.endsWith('.'), t.line); assert.ok(t.slip.length <= 120, t.slip); assert.ok(t.does.length <= 70, t.does); assert.ok(t.after.length <= 140, t.after); }
   assert.equal([...ASKED_TEXT.flatMap((t) => Object.values(t)), ...Object.values(ASKED_UI)].filter((s) => /[\u2013\u2014]/.test(s)).length, 0);
-  for (const k of NPC_KEYS) assert.equal(ASKED_TEXT.filter((t) => t.by === k).length, 3, k);
+  for (const k of NPC_KEYS) assert.ok(ASKED_TEXT.filter((t) => t.by === k).length >= 3, k);
 });
 
 test('what they leave is had nowhere else, by everybody, and does something', () => {
-  assert.equal(new Set(ASKED_GIFTS).size, 12);
+  assert.equal(new Set(ASKED_GIFTS).size, 15);
   for (const id of ASKED_GIFTS) {
     const b = CHERISHED.find((c) => c.id === id)!; assert.ok(b && !b.for, id); assert.ok(b.effect in TWO_IN_ONE || (CAME_LATER as readonly string[]).includes(b.effect), id);
     for (let c = 0; c < CLASS_COUNT; c++) assert.ok(!treasuresOf(c).includes(b), id);
@@ -112,11 +110,9 @@ test('two things in one: both are worth something as soon as it is worn', () => 
   const r = night(after(4)), { g } = r;
   for (const id of ASKED_GIFTS) { const base = findItem(id)!; for (let s = 0; s < g.ps.equipped.length; s++) g.ps.equipped[s] = null; const effect = CHERISHED.find((c) => c.id === base.id)!.effect; g.ps.equipped[0] = { effect, affixes: [], rarity: Rarity.Cherished, count: -1, of: null, steps: 0 } as never; refreshStats(g); const two = TWO_IN_ONE[effect as keyof typeof TWO_IN_ONE]; assert.ok(two ? g.ps.found === two.finds.length && (two.bits.length === 0 || g.ps.effects !== 0) : g.ps.found === 1, id); }
 });
-test('three more wait up the lane, in a list of their own, with a word for each and nobody\'s name twice', () => {
-  assert.equal(ASKED_SNOW.length, EACH); assert.equal(ASKED_SNOW_TEXT.length, EACH); const ids = new Set(ASKED.map((a) => a.id)), names = new Set(ASKED_TEXT.map((t) => t.name));
-  for (const a of ASKED_SNOW) assert.ok(!ids.has(a.id) && !ASKED.includes(a)); for (const t of ASKED_SNOW_TEXT) { assert.ok(!names.has(t.name)); assert.match(t.line, /^who /); assert.ok(t.does.length <= 72 && t.slip.length <= 130 && t.after.length <= 140, t.name); assert.ok(!/[\u2013\u2014]/.test(Object.values(t).join())); }
-  // What a night is called up the lane: only the name of it, never what it does.
-  for (const id of ['fog', 'noMoon', 'warm'] as const) { assert.notEqual(conditionIn(id, 4).name, CONDITIONS[id].name); assert.equal(conditionIn(id, 4).line, CONDITIONS[id].line); assert.equal(conditionIn(id, 3), CONDITIONS[id]); }
+test('what a night is called up the lane', () => {
+  // What a night is called up the lane: only the name of it, never what it does (geese go for dogs there).
+  for (const id of ['fog', 'noMoon', 'warm', 'dogs'] as const) { assert.notEqual(conditionIn(id, 4).name, CONDITIONS[id].name); if (id !== 'dogs') assert.equal(conditionIn(id, 4).line, CONDITIONS[id].line); assert.equal(conditionIn(id, 3), CONDITIONS[id]); }
 });
 
 test('nights go on: the slip is used up when she goes out', () => { const r = night(after(6)); r.run(0.05); const who = onSlip(r.g); assert.ok(who >= 0); const s = nextNight(r.kept(), { area: placeOf(who), condition: 0, pay: 0, slot: -1, pennies: 1 }); assert.equal(s.register.counts[OUT[0]!], who + 1); assert.ok(!(SLIP[0]! in s.register.counts)); });

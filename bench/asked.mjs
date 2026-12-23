@@ -1,4 +1,4 @@
-// Each of the twelve somebody at home asked for (docs/NIGHTS.md), in their own hall with a crowd round them: garbage a frame of our own, draw calls, triangles,
+// Each of the fifteen somebody at home asked for (docs/NIGHTS.md), in their own hall with a crowd round them: garbage a frame of our own, draw calls, triangles,
 // and whether anything is made on the graphics card late. Counts only, no frame times.
 //   npx vite build && node bench/asked.mjs [--who 0,1,...] [--class mourner] [--crowd 50] [--dist dist]
 import { launch, serve } from './browser.mjs';

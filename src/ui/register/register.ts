@@ -177,7 +177,7 @@ export class Register {
     return [...(n ? [pinned(0, Math.min(n, STORY))] : []), ...(n >= STORY ? [h('p', 'blank', LETTERS_UI.second)] : []), ...(n > STORY ? [pinned(STORY, n)] : []), ...(rest.length ? [...(n < STORY ? [h('p', 'blank', LETTERS_UI.none)] : []), h('div', 'missing', ...rest)] : [])];
   }
 
-  /** The twelve who were asked after: an outline and who wants to know, until they are found. A place nobody can go to yet says so once. */
+  /** The fifteen who were asked after: an outline and who wants to know, until they are found. A place nobody can go to yet says so once. */
   private askedAfter(g: Game) {
     const { counts } = g.home.register;
     // alloc-ok: the page is turned to
