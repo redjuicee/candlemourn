@@ -17,7 +17,7 @@ import type { Rgb } from '../palette.ts';
 import { P, rnd, spread, type Spec } from '../particles.ts';
 import { dust, ironSpark, tollSweep } from '../recipes.ts';
 
-const SNOW: Rgb = [0.72, 0.86, 1.15], DOORLIGHT: Rgb = [1.55, 1.0, 0.42], LAMP: Rgb = [1.7, 1.05, 0.4], COAL: Rgb = [1.6, 0.5, 0.14];
+const SNOW: Rgb = [0.72, 0.86, 1.15], DOORLIGHT: Rgb = [1.55, 0.92, 0.33], LAMP: Rgb = [1.7, 1.05, 0.4], COAL: Rgb = [1.6, 0.5, 0.14];
 /** It is thrown up, hangs a moment, and is on the ground again. */
 const powder: Spec = { ...dust, color: SNOW, life: 1, size: 0.16, end: 0.6, cover: 0.3, drag: 2.6 };
 const flake: Spec = { kind: P.Drop, color: SNOW, life: 0.7, size: 0.026, end: 0.018, gravity: 6, drag: 1.4, vary: 0.5, soft: 0.05 };
@@ -73,9 +73,9 @@ export class RoundFx {
     for (let i = 0; i < doors.count; i++) {
       if (doors.till[i] === 0) continue;
       const on = saturate((g.time - doors.at[i]!) * 5) * saturate((doors.till[i]! - g.time) * 3), x = doors.x[i]!, z = doors.z[i]!, ux = doors.ux[i]!, uz = doors.uz[i]!, half = doors.long[i]! / 2, sway = 1 + Math.sin(g.time * 7 + i) * 0.03;
-      fx.decals.push(D.Glow, x + ux * half * 0.9, 0, z + uz * half * 0.9, half * 1.25, ux, uz, 0, DOORLIGHT, 0.3 * on, 0, 0, i);
-      fx.decals.push(D.Window, x + ux * half, 0, z + uz * half, DOOR.half, ux, uz, half, DOORLIGHT, 1.5 * on * sway, 0, 1, i);
-      fx.lights.hold(7300 + i, x + ux * 1.2, 1.8, z + uz * 1.2, DOORLIGHT, 2.6 * on * sway, 9);
+      fx.decals.push(D.Glow, x + ux * half * 0.9, 0, z + uz * half * 0.9, half * 1.25, ux, uz, 0, DOORLIGHT, 0.16 * on, 0, 0, i);
+      fx.decals.push(D.Window, x + ux * half, 0, z + uz * half, DOOR.half, ux, uz, half, DOORLIGHT, 0.72 * on * sway, 0, 1, i);
+      fx.lights.hold(7300 + i, x + ux * 1.2, 1.8, z + uz * 1.2, DOORLIGHT, 1.5 * on * sway, 9);
       if (rnd() < fx.dt * 9 * fx.parts.share * on) { const a = rnd() * half * 2, s = spread(DOOR.half); fx.parts.spawn(warmth, x + ux * a + uz * s, 0.1 + rnd() * 1.4, z + uz * a - ux * s, ux * 0.3, 0.1, uz * 0.3); }
     }
   }

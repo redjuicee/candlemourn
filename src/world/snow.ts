@@ -402,7 +402,7 @@ export class Snow extends Generator {
     for (let z = 8; z < N; z += 16) for (let x = 8; x < N; x += 16) {
       let seen = false;
       for (let v = -8; v < 8 && !seen; v += 2) for (let u = -8; u < 8; u += 2) if (far[(z + v) * N + x + u]! <= 16) { seen = true; break; }
-      if (seen) b.put('snowfield', x - MID, -0.09, z - MID, rng.int(0, 4) * HALF, 1);
+      if (seen) b.put('snowfield', x - MID, -0.09, z - MID, 0, 1);
     }
     /** Whether something so high and wide may stand here: on no floor and before none. */
     const stands = (x: number, z: number, r: number, tall: number) => {
