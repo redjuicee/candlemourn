@@ -20,6 +20,7 @@ import { assignPlaces, resetCrowd } from './crowd.ts';
 import { crowman } from './crowman.ts';
 import { drowned } from './drowned.ts';
 import { eelwife } from './eelwife.ts';
+import { runErrand } from './errand.ts';
 import { inCorn, resetField, rustle, stepField } from './field.ts';
 import { gleaner } from './gleaner.ts';
 import { hound } from './hound.ts';
@@ -198,6 +199,7 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
     return;
   }
   if ((g.tick + e) % 8 === 0) look(g, e);
+  if (st === S.Errand) { runErrand(g, e, wounded); return; }
   if (st === S.Return) { goHome(g, e, wounded); return; }
 
   // Lost you, or you are finished yourself: back to the chore.

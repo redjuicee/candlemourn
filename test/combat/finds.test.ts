@@ -91,6 +91,9 @@ test('from the Ferry School: everybody sits down, something comes back, and a wa
   { const { g, x, z, run } = room('sitDown'), big = spawnEnemy(g, ModelId.Monitor, x + 3, z, 0, -1, 'idle', 1), e = post(g, x + 5, z), far = post(g, x + 13, z), small = post(g, x - 2, z, 5); blow(g, small); run(0.1); assert.ok(!(Status.stunUntil[e]! > g.time)); blow(g, big, 1e6); run(0.1); assert.ok(Status.stunUntil[e]! > g.time + 0.7 && !(Status.stunUntil[far]! > g.time)); }
   { const { g, p, x, z, run } = room('bringsBack'); Health.hp[p] = 40; blow(g, post(g, x + 3, z, 5)); run(0.1); assert.equal(Health.hp[p], 40); blow(g, post(g, x + 9, z, 5)); run(0.1); assert.equal(Health.hp[p], 40 + FIND.bringsBack.health); }
   { const { g, x, z, run } = room(null); dress(g, 'tallis', 2); assert.equal(worth(g.ps, Find.ofTallis), 0); dress(g, 'tallis', 3); assert.equal(worth(g.ps, Find.ofTallis), 1); dress(g, 'tallis', 6); assert.equal(worth(g.ps, Find.ofTallis), 1.5); const e = post(g, x - 2, z, 1e6); tap(g, Button.Step, x + 9, z); run(0.1); assert.ok(Health.hp[e]! < 1e6 && Status.slowUntil[e]! > g.time + 1); }
+  // And what a small job gives: an apple for every eighth of them, and a tide that goes out.
+  { const { g, p, x, z, run } = room('windfall'); Health.hp[p] = 40; for (let i = 0; i < FIND.windfall.every; i++) { assert.equal(Health.hp[p], 40); blow(g, post(g, x + 3, z, 5)); run(0.1); } assert.ok(Math.abs(Health.hp[p]! - 40 - Health.max[p]! * FIND.windfall.mends) < 0.01); }
+  { const { g, x, z, run } = room('letOut'), e = post(g, x + 5.6, z, 1e6), far = post(g, x + 13, z, 1e6); tap(g, Button.R, x - 3, z); run(0.35); assert.ok(Health.hp[e]! < 1e6); assert.equal(Health.hp[far], 1e6); }
   for (const f of CAME_LATER) assert.ok(said.has(Find[f]), f);
 });
 

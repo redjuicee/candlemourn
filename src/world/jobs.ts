@@ -123,23 +123,42 @@ export class JobGround extends Generator {
     const { b } = this, R = 14, room = this.round(f, R, 'stubble', 'hedge');
     b.paint(f, room, -2, R - 2, 2, R + 4, 'track');
     this.start = this.point(f, 0, R - 3, Math.PI, this.place);
-    b.add(f, 'cart', 0, 1, 0.3); b.claim(f, -2, -0.5, 2, 2.5); this.mark(f, 0, 1);
+    b.add(f, 'cart', 0, 1, 0.35); b.claim(f, -2.2, -0.8, 2.2, 2.8, true); this.mark(f, 0, 1, 0.35);
+    b.claim(f, -2.5, R - 6, 2.5, R + 4, true);
+    // A lantern hangs from each tree, on the side one sees; the tree stands behind it (TRUNK in fx/places/orchardart.ts), out in the world and not in the frame.
     for (let i = 0; i < 12; i++) {
-      const outer = i >= 4, n = outer ? 8 : 4, a = (outer ? i - 4 : i) / n * Math.PI * 2 + (outer ? 0.39 : 0.79), d = outer ? 10.4 : 6, x = Math.sin(a) * d, z = Math.cos(a) * d;
-      b.add(f, 'thorn_bush', x, z, a, { scale: 0.7 }); b.add(f, 'stake_lantern', x + 0.9, z + 0.9, 0); b.claim(f, x - 1.4, z - 1.4, x + 1.4, z + 1.4);
-      this.mark(f, x, z); this.arenaLamps.push(this.point(f, x + 0.9, z + 0.9, 0, this.place));
+      const outer = i >= 4, n = outer ? 8 : 4, a = (outer ? i - 4 : i) / n * Math.PI * 2 + (outer ? 0.39 : 0.79), d = outer ? 10.6 : 6.3, x = Math.round((Math.sin(a) * d + this.rng.range(-0.4, 0.4)) * 10) / 10, z = Math.round((Math.cos(a) * d + this.rng.range(-0.4, 0.4)) * 10) / 10;
+      b.solid(wx(f, x, z) - 1, wz(f, x, z) - 1, 0.32, 0, 0); b.claim(f, x - 1.5, z - 1.5, x + 1.2, z + 1.2);
+      b.light(f, x, 1.75, z, 'flame', 'lamp', 6.5, 1.15);
+      this.mark(f, x, z); this.arenaLamps.push(this.point(f, x, z, 0, this.place));
     }
+    // What they leave lying about while they work.
+    const { rng } = this;
+    for (const [p, r, scale] of [['ladder', 1.1, 1], ['corn_sacks', 0.8, 0.9], ['trough', 0.9, 0.9], ['straw_hat', 0.3, 1], ['cider', 0.4, 1], ['cart_wheel', 0.6, 1]] as const) for (let k = 0; k < 30; k++) { const a = rng.next() * 6.283, d = rng.range(6.5, 12.5); if (this.stand(f, p, Math.sin(a) * d, Math.cos(a) * d, rng.next() * 6.283, r, scale)) break; }
+    for (let k = 0; k < 60; k++) { const a = rng.next() * 6.283, d = rng.range(3, 13.4); b.add(f, 'grass_tuft', Math.sin(a) * d, Math.cos(a) * d, rng.next() * 6.283, { scale: rng.range(0.7, 1.2), solid: false }); }
     this.moon(f, 8, 0.8);
   }
-  /** The Sea Gate. marks: 0 to 2 the wheels, 3 the high stone, 4 the middle of the great gate, rot the way the water runs. Water zone 5 over all of it but the stone. */
+  /**
+   * The Sea Gate. marks: 0 to 2 the wheels, 3 the high stone, 4 the middle of the great gate, turned the way the water goes out. The sea is no water of the
+   * plan's: it comes and goes over all of it (engine/water.ts, jobs/gate.ts). What is made in code, wheels, stone and gate, stands in fx/places/gateart.ts.
+   */
   private gateOf(f: Frame) {
-    const { b } = this, R = 14, room = this.round(f, R, 'cobble', 'river');
+    const { b, rng } = this, R = 14, room = this.round(f, R, 'cobble', 'river');
     b.paint(f, room, -2, R - 2, 2, R + 4, 'cobble');
-    this.start = this.point(f, 0, R - 3, Math.PI, this.place);
-    for (const [x, z, r] of [[-9, 1, HALF], [0, -9.5, 0], [9, 1, -HALF]] as const) { b.add(f, 'windlass', x, z, r); b.claim(f, x - 1.5, z - 1.5, x + 1.5, z + 1.5); this.mark(f, x, z, r); }
-    this.mark(f, 0, 1.5); b.claim(f, -2, -0.5, 2, 3.5, true); this.mark(f, 0, -R, Math.PI);
-    b.flood(f, -R, -R, R, R - 2, 5);
-    for (let z = 0; z < 3; z++) for (let x = -1; x < 2; x++) b.wet[b.at(Math.round(this.root.ox + x), Math.round(this.root.oz + z))] = 0;
-    this.moon(f, 8, 0.7);
+    // The bed of the river, through the gate and out.
+    b.paint(f, room, -6, -R - 8, 6, -R + 2, 'shingle');
+    for (const c of [-1, 0, 1]) b.solid(wx(f, c * 4, -R), wz(f, c * 4, -R), f.t ? 0.5 : 2, f.t ? 2 : 0.5, 0);
+    b.claim(f, -6, -R - 8, 6, -R + 2, true);
+    this.start = this.point(f, 0, R - 3, Math.PI, this.place); b.claim(f, -2.4, R - 5.4, 2.4, R + 4, true);
+    for (const [x, z] of [[-9.5, 1], [0, -8.5], [9.5, 1]] as const) { b.solid(wx(f, x, z), wz(f, x, z), 0.62, 0, 0); b.claim(f, x - 2, z - 2, x + 2, z + 2, true); this.mark(f, x, z); }
+    // Two steps up, and out of the reach of any tide there has been.
+    const sx = 0.5, sz = 3.5;
+    for (let z = -2; z <= 2; z++) for (let x = -2; x <= 2; x++) if (Math.abs(x) + Math.abs(z) < 4) b.ground[b.at(wx(f, sx + x, sz + z), wz(f, sx + x, sz + z))] = Math.max(Math.abs(x), Math.abs(z)) < 2 ? 0.95 : 0.48;
+    b.claim(f, sx - 2.5, sz - 2.5, sx + 2.5, sz + 2.5, true); this.mark(f, sx, sz); this.mark(f, 0, -R + 1.6, Math.PI);
+    b.anyWater = true;
+    for (const x of [-6.8, 6.8]) this.candles(f, x, -R + 3.2, true, 1.1, 6);
+    for (const [x, z] of [[-12.6, 5], [12.6, -4], [-4, 12.6], [4.2, 12.6], [12.4, 6]] as const) this.candles(f, x, z, true, 0.8, 5);
+    for (const [p, r, scale] of [['punt', 1.8, 1], ['eel_traps', 0.7, 1], ['net_floats', 0.7, 1], ['oars', 0.8, 1], ['post_low', 0.4, 1], ['post_low', 0.4, 1], ['post_tall', 0.4, 1], ['boot_rack', 0.8, 1]] as const) for (let k = 0; k < 30; k++) { const a = rng.next() * 6.283, d = rng.range(8, 12.2); if (this.stand(f, p, Math.sin(a) * d, Math.cos(a) * d, rng.next() * 6.283, r, scale)) break; }
+    this.moon(f, 9, 0.85);
   }
 }

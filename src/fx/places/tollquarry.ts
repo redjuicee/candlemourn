@@ -1,35 +1,33 @@
 /**
- * What the small jobs show of their own (docs/JOBS.md). One class for each that needs one, made only when she is on it; `forJob` picks it. All of it goes
- * through the meshes that are there already, so there is nothing new to warm up. They read Ev.Job from c = 10 on, and what a job keeps for whoever draws it.
+ * What the Toll House and the Quarry show of their own (docs/JOBS.md; fx/jobs.ts picks). All of it goes through the meshes that are there already, so there
+ * is nothing new to warm up. They read Ev.Job from c = 10 on, and what a job keeps for whoever draws it.
  */
+import { Ev } from '../../core/events.ts';
 import { damp, saturate } from '../../core/math.ts';
 import type { View } from '../../engine/view.ts';
-import { JobId, QUARRY, TOLL } from '../../game/data/jobs.ts';
+import { QUARRY, TOLL } from '../../game/data/jobs.ts';
 import type { Game } from '../../game/game.ts';
 import { QuarryNews } from '../../game/jobs/quarry.ts';
 import { coins, COINS, fires, TollNews } from '../../game/jobs/toll.ts';
 import { D } from '../decals.ts';
 import type { Fx } from '../index.ts';
+import type { JobFx } from '../jobs.ts';
 import { DAWN, DUST, FLAME, HOME, type Rgb } from '../palette.ts';
 import { rnd, spread, type Spec } from '../particles.ts';
 import { dust, ember, flare, glint, goldMote, ironSpark, smoke } from '../recipes.ts';
 import { S } from '../solids.ts';
-
-export interface JobFx {
-  /** True when the event was one of its own. */
-  event(g: Game, i: number): boolean;
-  frame(v: View, g: Game, warm: boolean): void;
-}
 
 const PENNY: Rgb = [0.72, 0.34, 0.12], WOOD: Rgb = [0.2, 0.125, 0.07], STONE: Rgb = [0.27, 0.27, 0.285], PALE: Rgb = [0.46, 0.45, 0.44];
 const stoneDust: Spec = { ...dust, color: PALE, life: 1.9, size: 0.5, end: 2.1, cover: 0.42, drag: 2.4 };
 const grit: Spec = { ...dust, color: PALE, life: 0.9, size: 0.12, end: 0.4, cover: 0.4 };
 
 /** Pennies on the road that glint, a gate that is mended and struck, and how far each fire is felt. */
-class TollFx implements JobFx {
+export class TollFx implements JobFx {
   private readonly fx: Fx; private readonly near = new Float32Array(2); private at = 0;
   constructor(fx: Fx) { this.fx = fx; }
+  attach() { this.near.fill(0); }
   event(g: Game, i: number): boolean {
+    if (g.events.type[i] !== Ev.Job) return false;
     const b = g.events, { fx } = this, p = fx.parts, x = b.x[i]!, z = b.z[i]!, c = b.c[i]!;
     if (c === TollNews.Coin) { p.spawn(glint, x, 0.3, z, 0, 0, 0, 1.2, 0.25); return true; }
     const m = g.dungeon.job!.marks[0]!;
@@ -68,11 +66,13 @@ class TollFx implements JobFx {
 }
 
 /** Blocks that crack, lean, go over and come down from the rim. */
-class QuarryFx implements JobFx {
+export class QuarryFx implements JobFx {
   private readonly fx: Fx; private readonly cracks = new Float32Array(8); private readonly falls = new Float64Array(8);
   constructor(fx: Fx) { this.fx = fx; }
+  attach() { this.cracks.fill(0); this.falls.fill(-9); }
   private cloud(x: number, z: number, n: number, wide: number) { const p = this.fx.parts; for (let k = 0; k < n; k++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * wide; p.spawn(stoneDust, x + Math.sin(a) * r, 0.25 + rnd() * 0.7, z + Math.cos(a) * r, Math.sin(a) * 1.6, 0.5 + rnd() * 0.5, Math.cos(a) * 1.6, 0.8 + rnd() * 0.6, rnd() * 0.08); } }
   event(g: Game, i: number): boolean {
+    if (g.events.type[i] !== Ev.Job) return false;
     const b = g.events, { fx } = this, p = fx.parts, x = b.x[i]!, z = b.z[i]!, c = b.c[i]!, k = b.b[i]!, dx = b.dx[i]!, dz = b.dz[i]!;
     switch (c) {
       case QuarryNews.Cracks:
@@ -101,8 +101,4 @@ class QuarryFx implements JobFx {
       if (n >= QUARRY.stone.holds - 1 && up === 0 && rnd() < fx.dt * 9) fx.parts.spawn(grit, m.x + spread(1), 0.5 + rnd() * 1.1, m.z + spread(1), 0, 0.2, 0);
     }
   }
-}
-
-export function forJob(fx: Fx, job: number): JobFx | null {
-  switch (job) { case JobId.Toll: return new TollFx(fx); case JobId.Quarry: return new QuarryFx(fx); default: return null; }
 }
