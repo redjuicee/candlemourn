@@ -95,6 +95,10 @@ Who lit it: Ida did. The flame came off her hearth on the night you went, and th
 
 The four know where you have been (`src/game/remarks.ts`): the other places, whoever kept a candle there, all three; that you went out, sat a long night, finished somebody well remembered, are wearing all of somebody's things or something beloved. One thing at a time, and most of it once. Each of the five has a thread of four lines as well, on that one's third, sixth, tenth and fifteenth night: Ida and an old dog, for the Mourner; Tobit and who bought the bell, for the Ringer; Bess and the hem, for the Sexton; Maud and the hive she did not tell, for the Teller; Tobit and his wife's name, for the Bidder.
 
+### Who looks in
+
+One evening in three somebody stands inside the door and does not sit (`src/game/words/visitors.ts`): *Back left corner*, who has carried one corner of other people for forty years; *Somebody in a good coat*, early for the burying of a brother who is very well; *Somebody listening*, who kept the abbey's bells in tune until a kind note came. They take turns, five times each, and say two or three lines apiece. They trade in nothing, and nobody asks them to stay.
+
 ### The letters
 
 Twelve, never sent or never come (`src/game/words/letters.ts`), found lying about and kept in the register. They begin in the July before it happened and end the morning after: Nan's cough, Wat and an eel, the abbot's girl, the notice; then a miller and a farmer who hardly know each other write about how much candle they have left, and go up by the side door. The last is to whoever minds the abbey's door, from the Late House.

@@ -17,6 +17,7 @@ import { movementSystem } from './systems/movement.ts';
 import { noticeSystem } from './systems/notices.ts';
 import { statusSystem } from './systems/status.ts';
 import { tradeSystem } from './systems/trade.ts';
+import { visitorSystem } from './systems/visitor.ts';
 
 const hooks = { fireProjectile, addZone };
 const mourner: System = { name: 'spawn player', init(g) { spawnPlayer(g); }, step() {} };
@@ -24,7 +25,7 @@ const mourner: System = { name: 'spawn player', init(g) { spawnPlayer(g); }, ste
 /** The simulation, in step order. See docs/ARCHITECTURE.md. */
 export const systems: System[] = [
   mourner, playerSystem, createHomeSystem(), kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), combatSystem, statusSystem, movementSystem, lootSystem, tradeSystem, noticeSystem, eliteSystem, happeningSystem, cornSystem,
-  createLevelSystem({ spawnEnemy, spawnBoss, dropLoot, wakePack }), corpseSystem, deedSystem,
+  createLevelSystem({ spawnEnemy, spawnBoss, dropLoot, wakePack }), corpseSystem, deedSystem, visitorSystem,
 ];
 
 /** The same without a level to run: for the arena and the benchmark, which bring their own crowd. */
