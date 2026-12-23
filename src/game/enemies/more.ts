@@ -28,6 +28,7 @@ export function heavyNight(g: Game): boolean {
 const X = {
   kind: -1, n: 0, next: 0, until: 0, last: -99, cx: 0, cz: 0, ux: 0, uz: 1, ax: 0, az: 0, way: 1, still: false, went: 0, stood: 0, face: 0, turns: false, lamp: 0,
   safeX: 0, safeZ: 0, safe: 0, safeFrom: 0, safeTill: 0,
+  /** For pictures and tests: this one next, whatever the time, or -1. */ ask: -1,
 };
 /** By MORE_IDS: when each may be done next, and when it was done last. */
 const due = new Float64Array(MORE_IDS.length).fill(Infinity), was = new Float64Array(MORE_IDS.length).fill(-99);
@@ -50,6 +51,7 @@ export function morePart(g: Game, who: number, part: number, from: number) {
 /** The one that is to be done now, or -1. `other`: when this keeper last did what is meant for the second meeting. */
 export function moreDue(g: Game, who: number, other: number): number {
   const now = g.time, of = MORE_OF[who]!;
+  if (X.ask >= 0) { const k = X.ask; X.ask = -1; return k; }
   if (now < X.last + APART || now < other + APART) return -1;
   const a = now >= due[of[0]]!, b = now >= due[of[1]]!;
   // Of two that might be, the one she has not seen for longer.
