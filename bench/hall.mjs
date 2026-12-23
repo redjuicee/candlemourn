@@ -15,7 +15,7 @@ try {
       const cm = window.__cm, { g, T, hall } = cm, N = g.dungeon.notice, r = N.rooms[room], n = room === 6 ? N.out.end : N.rooms[Math.min(room + 1, 5)], o = room === 5 ? N.rooms[4] : room === 6 ? N.out.top : r, e = room === 5 ? r : n, l = Math.hypot(e.x - o.x, e.z - o.z) || 1, ax = (e.x - o.x) / l, az = (e.z - o.z) / l;
       for (let i = 0; i < 6; i++) { g.level.gatesOpen[i] = 1; g.nav.setGate(i, true); }
       hall.reset(); if (js) (0, eval)(`((hall) => { ${js} })`)(hall); hall.now.set(hall.light);
-      const x = r.x + ax * along - az * side, z = r.z + az * along + ax * side, at = new Float32Array(2); g.nav.nearestFree(x, z, 0.45, at); T.x[g.player] = T.px[g.player] = at[0]; T.z[g.player] = T.pz[g.player] = at[1]; g.ps.godMode = true;
+      const x = r.x + ax * along - az * side, z = r.z + az * along + ax * side, at = new Float32Array(2); g.nav.nearestFree(x, z, 0.45, at); T.x[g.player] = T.px[g.player] = at[0]; T.z[g.player] = T.pz[g.player] = at[1]; T.y[g.player] = T.py[g.player] = g.dungeon.ground[Math.floor(at[1]) * g.dungeon.w + Math.floor(at[0])] ?? 0; g.ps.godMode = true;
       for (let i = 0; i < 90; i++) cm.stepOnly(); const i = cm.view.renderer.info; i.autoReset = false; i.reset(); await cm.advance(1.0); /* two frames */ return { room, draws: i.render.drawCalls / 2, tris: Math.round(i.render.triangles / 2), mb: Math.round(i.memory.total / 1048576), flames: cm.view.flames.count };
     }, [room, along, side, js]);
     await page.screenshot({ path: `${out}/${name}.png`, timeout: 120000, style: '#loading{display:none!important}' });
