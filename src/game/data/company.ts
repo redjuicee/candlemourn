@@ -40,17 +40,18 @@ export const COMPANY = {
   fee: [18, 15, 20, 18, 24, 12] as readonly number[],
   /** Share of her health, and what is taken off each blow. */
   hp: 0.95, armor: 0.3, radius: 0.36, mass: 2, poise: 0.5,
+  /** Times the damage above: the one number to turn when company is worth too much. */ much: 0.6,
   /** What they do more for every night along, and for how many nights at the most. */
   each: 0.03, nights: 10,
   /** Share of a blow that whoever keeps a candle feels: that one is hers. */ keeper: 0.65,
-  /** Share of a blow that counts against somebody's balance: two of them must not hold anybody fast. */ jolt: 0.35,
+  /** Share of a blow that counts against somebody's balance: two of them must not hold anybody fast. */ jolt: 0.15,
   /** Metres a second: beside her, running, left behind, out of a sign; and the speeds the clips are drawn at. */
   run: 5.6, hurry: 7.6, dodge: 5.8, walkClip: 1.5, runClip: 5.2,
   /** Follows from this far, up to this far. */ behind: 2.3, far: 3.4, side: 0.9,
   /** Looks round for somebody who is awake, never farther from her than `leash`. */ look: 7.5, leash: 9,
   /** Left behind by so much, or stuck for so long: another way round. */ lost: 12, near: 4, stuck: 1.2,
   /** Signs on the floor: how long before the blow they look, how wide a berth, and how often they see it at all. */ sign: 1.1, berth: 0.45, sees: 0.85,
-  /** How much farther off they seem to the dead than they are, and how often one of those turns on them for a blow. */ quiet: 1.5, cross: 0.35,
+  /** How much farther off they seem to the dead than they are, and how often one of those turns on them for a blow. */ quiet: 2.5, cross: 0.2,
   /** Out of a fight for so long they mend themselves, by this share a second. */ calm: 5, mends: 0.05,
   /** Sitting: she stands this near, so long, and they get up with this share, safe for so long. A lamp gives more. */ reach: 1.7, help: 2, up: 0.5, safe: 1.6, lamp: 0.75,
   come: 0.35, go: 0.6,

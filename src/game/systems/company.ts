@@ -36,7 +36,7 @@ let news: EventReader | null = null, patches: Query;
 const tell = (g: Game, what: number, e: number, b = -1, v = 0) => g.events.emit(Ev.Company, e, b, what, e >= 0 ? Transform.x[e] : 0, 0, e >= 0 ? Transform.z[e] : 0, v);
 /** How many nights they have finished together. */
 export const nightsWith = (g: Game, cls: number) => g.home.register.counts[WITH_IDS[cls]!] ?? 0;
-const power = (g: Game) => Fighter.power[g.player]! * (1 + N.each * Math.min(N.nights, nightsWith(g, along.cls))) * companyPower(g);
+const power = (g: Game) => N.much * Fighter.power[g.player]! * (1 + N.each * Math.min(N.nights, nightsWith(g, along.cls))) * companyPower(g);
 
 /** One sentence, and then nothing for a while. */
 function say(g: Game, what: number, always = false) {
