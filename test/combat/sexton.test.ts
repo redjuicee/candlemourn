@@ -218,7 +218,8 @@ test('when he falls, and when he gets up, the floor is whole and everybody stand
 
 test('after a wild minute in a crowd everybody stands on the floor again', () => {
   const { s, g, p, run } = arena(6, 5, [dummies], ClassId.Sexton), all7 = [Button.Q, Button.E, Button.Second, Button.Q, Button.W, Button.R, Button.Step, Button.Q];
-  for (const e of ['deepGrave', 'secondStone', 'sharedPlot'] as const) { const it = cherishedWith(g, e); g.ps.equipped[it.slot] = it; }
+  // A lamp as well, so that none of those that fall down here is put on and finishes everybody by itself.
+  for (const e of ['deepGrave', 'secondStone', 'sharedPlot', 'brimful'] as const) { const it = cherishedWith(g, e); g.ps.equipped[it.slot] = it; }
   refreshStats(g);
   for (let i = 0; i < 3600; i++) {
     if (i % 24 === 0) {
