@@ -52,7 +52,9 @@ export class SchoolFx {
   /** 0 how long chalk still comes off her, 1 her own breath, 2 drips owed, 3 hurry owed. */
   private readonly s = new Float32Array(4);
 
-  constructor(fx: Fx, v: View) { this.fx = fx; this.fog = new Fog(v.lights, makeNoise()); this.fog.add(v.fxScene); }
+  private readonly foggy: boolean;
+  /** `foggy`: false where only its dead have come, and left the fog at home. */
+  constructor(fx: Fx, v: View, foggy = true) { this.fx = fx; this.foggy = foggy; this.fog = new Fog(v.lights, makeNoise()); if (foggy) this.fog.add(v.fxScene); }
   attach(g: Game) {
     this.bodies = g.world.query(Brain, Model, Transform);
     this.fog.attach(g); this.next.fill(0); this.sat.fill(0); this.prints.fill(99); this.s.fill(0); for (let i = 0; i < PIECES; i++) this.bits[i * Q + 10] = 99;
@@ -143,7 +145,7 @@ export class SchoolFx {
   }
 
   frame(v: View, g: Game, warm: boolean) {
-    this.fog.frame(v, g, this.fx.dt, this.bodies, warm);
+    if (this.foggy) this.fog.frame(v, g, this.fx.dt, this.bodies, warm);
     const fx = this.fx, p = fx.parts, s = this.s, dt = fx.dt, d = fx.decals.q, q = fx.solids.q;
     // Whoever is about: breath, and the dust when they sit down all at once.
     const all = this.bodies;

@@ -6,6 +6,7 @@ import { Find, FIND_COUNT, worth, SET_FOUR, SET_IDS, SETS, type FindId } from '.
 import { KINDNESS, Kind } from '../data/nights.ts';
 import { KNACK, Knack } from '../data/trade.ts';
 import { CHRISM, FLAME, OPENS_AT, PLAYER } from '../data/skills.ts';
+import { byRings } from '../jobs/tally.ts';
 import { herFlame, herHand, herSkills } from '../foes.ts';
 import { heldSpeed } from '../held.ts';
 import type { Game } from '../game.ts';
@@ -173,5 +174,5 @@ export function refreshStats(g: Game) {
   Health.hp[e] = clamp(max > was ? Health.hp[e]! * (max / Math.max(1, was)) : Health.hp[e]!, Math.min(1, Health.hp[e]!), max);
   Health.armor[e] = of('armour') / 100;
   Fighter.level[e] = ps.level;
-  Fighter.power[e] = (1 + PLAYER.powerPerLevel * (ps.level - 1)) * (1 + of('damage') / 100) * (1 + T.sleeves.damage * know[Knack.sleeves]!) * herHand(g);
+  Fighter.power[e] = (1 + PLAYER.powerPerLevel * (ps.level - 1)) * (1 + of('damage') / 100) * (1 + T.sleeves.damage * know[Knack.sleeves]!) * herHand(g) * byRings(g);
 }
