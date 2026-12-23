@@ -223,8 +223,11 @@ function act(t: number) {
     if (q.has('real')) { uiParts.map.walk(n('walked', 0.5)); for (let i = 0; i < d.lamps.length; i++) lv.lamps[i]!.lit = i < lv.lampsLit; if (d.home && q.get('spot') === 'house') { g.home.inside = true; lv.place = 'house'; } if (q.has('bundle')) g.home.bundle = { x: d.start.x + 3, z: d.start.z - 4, items: [] }; }
     if (state === 'chart') uiParts.map.toggle(true);
     // who: at the coats in the house, two of the others have been out. who-first: before the first night. pick=2 chooses one.
+    if (state.startsWith('who') && q.has('candles')) home.candles = q.get('candles')!.split(',').map(Number);
     if (state === 'who') { const own = { ...toSave(g), cls: undefined }; home.others = home.others.map((_, c) => (c !== cls && (c === 0 || c === 3) ? { ...own, night: 3 - (c >> 1), worn: own.worn.map((w, i) => (i === 0 ? null : w)) } : null)); home.coats = true; }
     if (state === 'who-first') { ps.equipped.fill(null); ps.bag.length = 0; ps.pennies = 0; home.soldBack.length = 0; void askWho(g); }
+    // candles=12&second: everybody in their second coat.
+    if (state.startsWith('who') && q.has('second')) setTimeout(() => { for (const k of CLASS_KEYS) { document.querySelector<HTMLElement>(`.goes .one.${k}`)?.click(); document.querySelector<HTMLElement>('.goes .coat2')?.click(); } }, 30);
     if (state.startsWith('who') && q.has('pick')) setTimeout(() => document.querySelector<HTMLElement>(`.goes .one.${CLASS_KEYS[n('pick', 0)]}`)?.click(), 60);
     if (state === 'remembered') { g.input.hover = g.world.ref(foes[n('over', 0)]!); lv.finished.push(3, Elite.name[foes[0]!]!); }
     if (state === 'dishes') { if (q.has('held')) run.offers[n('near', 1)]!.held = n('held', 0.6); const o = run.offers[n('near', 1)]; if (o && q.has('near')) { g.input.aimX = o.x; g.input.aimZ = o.z; } else g.input.aimX = -99; }
