@@ -65,6 +65,13 @@ test('she goes out, and they are home before her; they are there again when she 
   g.commands.respawn(); run(sim, 1); assert.ok(alongAt(g.world) >= 0);
 });
 
+test('a night is counted once, however often its last page is opened', () => {
+  const { g, sim } = night(0, 3); run(sim, 1); g.level.state = 'ended'; run(sim, 2); assert.equal(g.home.register.counts['with.teller'], 1); assert.equal(alongAt(g.world), -1);
+  const s = { ...toSave(g), nightsDone: 1 }, next = rig.make(3); next.g.world.reset(); const again = night(0, 3); again.g.level.state = 'ended'; again.g.home.inside = true; again.g.home.register.counts = { ...s.register.counts };
+  for (const y of again.sim.systems) if (y.name === 'company') y.init?.(again.g);
+  run(again.sim, 2); assert.equal(again.g.home.register.counts['with.teller'], 1); assert.equal(alongAt(again.g.world), -1);
+});
+
 test('the save keeps who goes along for the night and down every stair, and an old one has nobody', () => {
   const { g } = night(0, 4), s = toSave(g), back = readSave(JSON.stringify(s))!;
   assert.equal(back.v, SAVE_VERSION); assert.equal(back.run.with, 4);

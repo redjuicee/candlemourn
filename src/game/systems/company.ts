@@ -252,6 +252,8 @@ export const companySystem: System = {
   name: 'company',
   init(g) {
     Object.assign(A, fresh); along.world = g.world; along.ref = 0; along.cls = -1; along.down = false; along.up = 0; along.till = -1;
+    // The last page opened again: that night has been counted.
+    A.counted = g.level.state === 'ended';
     news = g.events.reader(); patches = g.world.query(Transform, Zone);
     g.commands.askAlong = (cls) => { A.ask = cls; }; g.commands.helpUp = () => { A.help = 1; };
   },
@@ -267,7 +269,7 @@ export const companySystem: System = {
     let e = alongAt(g.world);
     // She is out: they are home before her.
     if (g.ps.dead && !A.away) { A.away = true; if (e >= 0) goes(g, e); }
-    if (e < 0 || A.inside !== g.home.inside) { if (A.away || state !== 'playing' && !g.home.inside) return; arrive(g); return; }
+    if (e < 0 || A.inside !== g.home.inside) { if (A.away || state !== 'playing') return; arrive(g); return; }
     const x = Transform.x[e]!, z = Transform.z[e]!, dx = Transform.x[p]! - x, dz = Transform.z[p]! - z, away = Math.sqrt(dx * dx + dz * dz);
     if (A.doing === Do.Go) {
       A.t += dt; halt(e); Model.dissolve[e] = Math.min(1, A.t / N.go);
