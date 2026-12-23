@@ -237,3 +237,7 @@
 .askedslip u { text-decoration: none; }
 .askedslip b { font-size: 1.25em; font-style: italic; margin-right: .8rem; }
 .askedslip p { margin: .1rem 0 0; }
+
+/* Three places to stand on, side by side: each keeps to its own width. */
+.sign.oneof > div { width: 13rem; padding: .4rem .3rem .5rem; white-space: normal; text-align: center; background: radial-gradient(closest-side, rgba(8, 6, 5, .8), rgba(8, 6, 5, .45) 70%, transparent); }
+.sign.oneof b { font-size: 1.8rem; line-height: 1.05; }

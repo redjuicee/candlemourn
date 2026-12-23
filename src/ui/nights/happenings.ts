@@ -17,7 +17,7 @@ const TALL: readonly number[] = [1.75, 1.7, 2.5, 2.7, 1.1, 1.35, 1.7, 1.5, 0.7, 
 /** The three places to stand on, when there is something to choose, each with its own words over it. */
 class Choice {
   private readonly on: Flag; private readonly lit: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly line: Txt;
-  constructor(root: HTMLElement) { const n = h('b'), w = h('span'), el = h('div', 'sign aside choice', h('div', '', n, w)); root.append(el); this.on = new Flag(el, 'on'); this.lit = new Flag(el, 'lit'); this.spot = new Mover(el); this.name = new Txt(n); this.line = new Txt(w); }
+  constructor(root: HTMLElement) { const n = h('b'), w = h('span'), el = h('div', 'sign aside oneof', h('div', '', n, w)); root.append(el); this.on = new Flag(el, 'on'); this.lit = new Flag(el, 'lit'); this.spot = new Mover(el); this.name = new Txt(n); this.line = new Txt(w); }
   frame(i: number, k: number, p: Projector) {
     this.on.set(i >= 0); if (i < 0) return;
     this.name.set(scene.choices[k]!); this.line.set(scene.under[k]!); this.lit.set(T.held[i]! > 0);
