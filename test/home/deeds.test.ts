@@ -5,7 +5,8 @@ import test from 'node:test';
 import { ALL_WAYS } from '../../src/game/data/ways.ts';
 import { Ev } from '../../src/core/events.ts';
 import { Health } from '../../src/game/components.ts';
-import { BY_CLASS, C, CHAPTER_IDS, CONDITION_COUNTS, DEED_AT, DEED_NIGHT, DEED_ROWS, DEEDS, DEEDS_SNOW, FOUND_COUNTS, KIND_NEEDS, TRAIT_COUNTS } from '../../src/game/data/deeds.ts';
+import { BEST, NOTICE_OPEN, TOLD, TOLD_BY } from '../../src/game/data/notice.ts';
+import { BY_CLASS, C, CHAPTER_IDS, CONDITION_COUNTS, DEED_AT, DEED_NIGHT, DEED_ROWS, DEEDS, DEEDS_NOTICE, DEEDS_SNOW, FOUND_COUNTS, KIND_NEEDS, TRAIT_COUNTS } from '../../src/game/data/deeds.ts';
 import { HAPPEN_COUNTS } from '../../src/game/data/happenings.ts';
 import { Kind, KINDNESS_IDS, kindFor, HEAVY_IDS } from '../../src/game/data/nights.ts';
 import type { Game } from '../../src/game/game.ts';
@@ -26,7 +27,7 @@ const at = (id: string) => DEED_AT.get(id)!, done = (g: Game, id: string) => isD
 
 test('about seventy deeds in six chapters: words for each, short and plain, and steps that grow', () => {
   assert.deepEqual(Object.keys(CHAPTERS), [...CHAPTER_IDS]); assert.deepEqual(Object.keys(DEEDS_TEXT).sort(), DEED_ROWS.map((r) => r.id).sort());
-  assert.ok(DEED_ROWS.length >= 55 && DEEDS.length <= 185, `${DEED_ROWS.length} rows, ${DEEDS.length} steps`); assert.equal(new Set(DEEDS.map((d) => d.id)).size, DEEDS.length);
+  assert.ok(DEED_ROWS.length >= 55 && DEEDS.length <= (NOTICE_OPEN ? 185 + DEEDS_NOTICE.length : 185), `${DEED_ROWS.length} rows, ${DEEDS.length} steps`); assert.equal(new Set(DEEDS.map((d) => d.id)).size, DEEDS.length);
   assert.equal(new Set(Object.values(DEEDS_TEXT).map((t) => t.name)).size, DEED_ROWS.length);
   for (const [id, t] of Object.entries(DEEDS_TEXT)) { assert.ok(t.name.length <= 32, t.name); assert.ok(t.line.length <= 58, t.line); assert.match(t.line, /\.$/, id); }
   assert.ok(!/[\u2013\u2014]/.test(JSON.stringify([DEEDS_TEXT, CHAPTERS])), 'a dash');
@@ -47,7 +48,7 @@ test('the Round has five of its own, written down only from the day it is open',
 
 test('nothing is asked for that nobody counts', () => {
   const later = ['kill.gleaner', 'kill.crowman', 'kill.mower'];
-  const known = new Set<string>([FRIENDS, ...Object.values(C), ...KILL_IDS, ...CANDLE_IDS, ...TRAIT_COUNTS, ...CONDITION_COUNTS, ...Object.values(FOUND_COUNTS), ...KINDNESS_IDS.map((k) => `kindness.${k}`), ...BY_CLASS.flatMap((c) => Object.values(c)), 'lamps', 'remembered', 'pennies', 'notices', 'sittings', 'deaths', 'found.cherished', HOW_MANY, ...HAPPEN_COUNTS, ...HEAVY_IDS, ...ALL_WAYS, ...MEND_COUNTS, ...later]);
+  const known = new Set<string>([TOLD, BEST, ...TOLD_BY, FRIENDS, ...Object.values(C), ...KILL_IDS, ...CANDLE_IDS, ...TRAIT_COUNTS, ...CONDITION_COUNTS, ...Object.values(FOUND_COUNTS), ...KINDNESS_IDS.map((k) => `kindness.${k}`), ...BY_CLASS.flatMap((c) => Object.values(c)), 'lamps', 'remembered', 'pennies', 'notices', 'sittings', 'deaths', 'found.cherished', HOW_MANY, ...HAPPEN_COUNTS, ...HEAVY_IDS, ...ALL_WAYS, ...MEND_COUNTS, ...later]);
   for (const r of DEED_ROWS) for (const id of r.of) assert.ok(known.has(id), `${r.id}: ${id}`);
 });
 

@@ -23,9 +23,11 @@
 .nofive { transition: opacity 2.4s; }
 
 /* Two of which one goes: read at a glance, in a fight, and not over it. What he says moves down for as long. */
-.offering .speech { top: 29rem; }
+.offering .speech { top: 21rem; }
 .nooffer { position: absolute; left: 0; right: 0; width: max-content; margin: 0 auto; top: 3rem; z-index: 3; display: grid; justify-items: center; gap: .9rem; visibility: hidden; opacity: 0; transform: translateY(-1.4rem); transition: opacity .3s, transform .3s, visibility 0s .3s; }
 .nooffer.on { visibility: visible; opacity: 1; transform: none; pointer-events: auto; transition: opacity .3s, transform .3s; }
+/* Her pages lie over it, and the clock stands meanwhile. */
+.reading .nooffer.on { visibility: hidden; pointer-events: none; }
 .nooffer p { display: flex; align-items: baseline; gap: 1.2rem; padding: .2rem 2.4rem; white-space: nowrap; background: radial-gradient(closest-side, rgba(6,4,3,.86), rgba(6,4,3,.7) 60%, transparent); } .nooffer p b { font-size: 2.7rem; font-variant-caps: small-caps; letter-spacing: .03em; color: var(--bone); text-shadow: var(--over); } .nooffer p span { font-size: 1.9rem; font-style: italic; color: var(--tallow); text-shadow: var(--over); }
 .nooffer .two { display: flex; gap: 2.2rem; }
 .nocard { position: relative; display: grid; grid-template-columns: 9rem 1fr; align-items: center; gap: 1.4rem; width: 39rem; min-height: 11.6rem; padding: 1.1rem 1.6rem 1.1rem 1.8rem; border: .25rem solid #d9a24b; border-radius: .6rem; font: inherit; color: var(--bone); text-align: left; cursor: pointer; background: linear-gradient(#2b1f15, #17100b); box-shadow: 0 0 0 .15rem #0a0705, 0 .8rem 2rem rgba(0,0,0,.75), 0 0 3rem -.6rem #ffb45a; transition: border-color .2s, box-shadow .2s, translate .25s; }
