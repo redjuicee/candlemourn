@@ -7,6 +7,9 @@ import type { View } from './view.ts';
 
 /** Fixed-angle camera: yaw 45 degrees, 52 degrees down, a long lens so the view stays close to isometric. */
 const PITCH = (52 * Math.PI) / 180, DEFAULT = 20;
+/** How far towards the last house of the Round the picture goes at the end, from the middle of the floor. */
+const HOUSE_AT = 0.72;
+
 export class CameraRig {
   readonly camera = new PerspectiveCamera(32, 16 / 9, 7, 64);
   distance = DEFAULT;
@@ -77,6 +80,13 @@ export class CameraRig {
     if (g.dungeon.area === AreaId.School && deck.length > 0) {
       let x = 0, z = 0; for (let i = 0; i < deck.length; i++) { x += deck[i]!.x / deck.length; z += deck[i]!.z / deck.length; }
       this.candleX = x - 7.6; this.candleZ = z - 6.2;
+      return;
+    }
+    // In the Round it is the gate with the lit window behind it, and the lane to both sides.
+    const house = pieceNames.indexOf('last_house');
+    if (house >= 0 && deck.length > 0) for (let i = 0; i < p.count; i++) if (p.piece[i] === house) {
+      let x = 0, z = 0; for (let k = 0; k < deck.length; k++) { x += deck[k]!.x / deck.length; z += deck[k]!.z / deck.length; }
+      this.candleX = x + (p.x[i]! - x) * HOUSE_AT - 4.6; this.candleZ = z + (p.z[i]! - z) * HOUSE_AT - 3;
       return;
     }
     // At the Weir it is the wheel she stands under that everybody looks at.

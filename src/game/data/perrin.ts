@@ -42,10 +42,10 @@ export const PERRIN_MOVES = {
   /** Straight at the lit window, for `patience` seconds; the gate does not open, and puts him back `back` metres. */
   window: { patience: 4.6, damage: 29, warn: 1.25, reach: 7, half: 1.05, push: 9, back: 5.5, slide: 0.55, settle: 0.5 },
   /** In the snow with the letter on his knee and a pencil. */
-  sit: { seconds: 3.6 },
+  sit: { seconds: 3.6, /** From then on he gets up again, and that takes `gets`. */ up: 2.6, gets: 1 },
   /** Least pause between moves by part, and how long he waits for you to come within reach. */
   breath: [0.35, 0.45, 0.4], patience: 1.3, near: 2.7,
 };
 
-/** After the lamp in the window has been turned down, in seconds from then: he signs, takes his cap off, the light goes, the windows down the lane go out one after another, and it stops snowing. */
-export const LAST = { sign: 0.2, cap: 3.1, lamp: 1.2, fades: 2, windows: 3.4, every: 0.75, count: 7, snow: 2.4, clears: 5 } as const;
+/** After the lamp in the window has been turned down, in seconds from then: he signs, gets up, sits down on the step and takes his cap off, the light goes, the windows down the lane go out one after another, and it stops snowing. */
+export const LAST = { sign: 0.2, up: 2.1, cap: 3.3, lamp: 1.2, fades: 2, windows: 3.4, every: 0.75, count: 7, snow: 2.4, clears: 5 } as const;

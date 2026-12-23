@@ -151,7 +151,7 @@ test('in the last part the gate puts him back every time, and he sits down with 
   const q = g.world.query(Brain);
   run(a, 60, () => {
     bot(); while (r.next()) if (g.events.type[r.i] === Ev.Impact && g.events.c[r.i] === SkillId.PerrinLast) { back++; near = middle(b); assert.ok(near > 8, `${near}`); }
-    if (perrinMind.mode === PerrinMode.Rest) { sat++; assert.equal(Anim.clip[b], Clip.sit); assert.ok(middle(b) < near - 3, `${middle(b)}`); }
+    if (perrinMind.mode === PerrinMode.Rest) { sat++; const left = perrinMind.until - g.time; if (Math.abs(left - MV.sit.gets) > 0.05) assert.equal(Anim.clip[b], left > MV.sit.gets ? Clip.sit : Clip.rise); assert.ok(middle(b) < near - 3, `${middle(b)}`); }
     if (g.time > 14) most = Math.max(most, q.count);
   });
   assert.ok(back >= 3 && sat > 60 * 3.4 * 3, `${back}, ${sat}`); assert.equal(most, 0); assert.ok(p >= 0);
@@ -183,7 +183,7 @@ test('at the end he goes up to the gate and stays there; then the lamp goes down
   assert.ok(Math.hypot(Transform.x[b]! - lane.stepX, Transform.z[b]! - lane.stepZ) < 2.5, 'on the step');
   g.commands.finishCandle(); run(a, 1.5); assert.equal(g.level.state, 'ended'); assert.equal(Anim.clip[b], Clip.sit); assert.ok(lane.lamp < 1 && lane.snowing === 1 && lane.dark === 0);
   let was = 0; run(a, 9, () => { assert.ok(lane.dark === was || lane.dark === was + 1); was = lane.dark; });
-  assert.equal(lane.dark, LAST.count); assert.equal(lane.lamp, 0); assert.equal(lane.snowing, 0); assert.equal(Anim.clip[b], Clip.death); assert.equal(Model.flame[b], 0);
+  assert.equal(lane.dark, LAST.count); assert.equal(lane.lamp, 0); assert.equal(lane.step, 1, 'and the step is clear of snow'); assert.ok(Math.hypot(lane.seatX - Transform.x[b]!, lane.seatZ - Transform.z[b]!) < 0.2); assert.equal(lane.snowing, 0); assert.equal(Anim.clip[b], Clip.death); assert.equal(Model.flame[b], 0);
 });
 
 test('in the last lane as it is laid out: he comes to his gates, up to the step before the house, and to his end', () => {
@@ -203,4 +203,11 @@ test('in the last lane as it is laid out: he comes to his gates, up to the step 
     run(a, 8); assert.ok(Math.hypot(Transform.x[b]! - lane.stepX, Transform.z[b]! - lane.stepZ) < 2.6);
     const h = Math.hypot(lane.windowX - lane.stepX, lane.windowZ - lane.stepZ); assert.ok(h > 2 && h < 6, `${h}`);
   }
+});
+
+test('her letter is in his hands when it is given to him, and not before', () => {
+  const { a, b } = meet(3), { g } = a; part(a, b, 3); damage(g, b, a.p, 1e5, 0, 0, 1, 0); run(a, 0.1);
+  g.commands.told!(0, false); run(a, 14); assert.equal(lane.letter, 1); assert.equal(Anim.clip[b], Clip.idle, 'he looks at the window'); assert.equal(lane.step, 1);
+  g.commands.told!(2, false); run(a, 1); assert.equal(lane.letter, 1);
+  g.commands.told!(3, true); run(a, 1); assert.equal(lane.letter, 2); assert.equal(Anim.clip[b], Clip.snuffout); assert.equal(g.level.state, 'naming');
 });

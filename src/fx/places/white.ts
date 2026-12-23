@@ -41,8 +41,10 @@ export class White {
       // A little of it blows over her as well.
       a.assign(min(max(a, ramp(0.62, 0.95, fine.x).mul(0.16)), 0.94).mul(hero.w));
       const lx: N = where.xz.sub(lantern.xy).toVar(), l2: N = dot(lx, lx).toVar();
+      // Whoever carries it stands in the way of it: a dark shape in the middle of the glow.
+      a.mulAssign(exp(l2.mul(-0.42)).mul(min(lantern.z, 1)).mul(-0.62).add(1));
       const rgb: N = vec3(0.115, 0.15, 0.225).mul(thick.mul(0.75).add(0.55)).add(vec3(0.05, 0.06, 0.075).mul(ramp(0.55, 0.9, fine.x))).toVar();
-      rgb.addAssign(vec3(1.15, 0.56, 0.16).mul(exp(l2.mul(-0.75)).mul(0.95).add(exp(l2.mul(-0.12)).mul(0.17))).mul(lantern.z));
+      rgb.addAssign(vec3(1.15, 0.56, 0.16).mul(exp(l2.mul(-0.5)).mul(0.3).add(exp(l2.mul(-0.11)).mul(0.24))).mul(lantern.z));
       return vec4(max(rgb, vec3(0)).mul(a), a);
     })();
     return m;
