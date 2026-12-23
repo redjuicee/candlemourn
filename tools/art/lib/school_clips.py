@@ -10,7 +10,7 @@ from enemy_anim import Clip, FPS
 from enemy_clips import add, stride, wave, quad
 from enemy_preview import Scene
 from weir_clips import STILL
-from school_people import SLATE_C, WRIST_L, WRIST_R
+from school_people import OPEN, SHELF, SLATE_C, WRIST_L, WRIST_R
 
 sin, cos, pi, rad = math.sin, math.cos, math.pi, math.radians
 FLAT = {'footL%': (0, 0, 0, 0, 0), 'footR%': (0, 0, 0, 0, 0)}
@@ -181,10 +181,10 @@ def allbright(rig):
     RF, D0 = rig.rest[rig.i('weapon')], rig.points['weapon']; HL = rig.rest[rig.i('handL')]; AWAY = V(0, -5, 0)
     stick = lambda r, d, b=(0, 0, 1), **k: {'gripR': r, 'shaft': unit(V(*d)), 'bite': b, **k}
     face = np.stack([V(0, 1, 0), V(0, 0, 1), V(1, 0, 0)], 1)      # the register flat, cover up, its back to her left
-    held = euler(rot(-52, 0, 0) @ face); flat_ = euler(face)
-    under = {'book=': (.10, 1.24, .40, *held, 0), 'cover': (0, 0, 0)}
+    SHUT = (0, -OPEN, 0); held = euler(rot(-52, 0, 0) @ face); flat_ = euler(face)
+    under = {'book=': (.10, 1.24, .40, *held, 0), 'cover': SHUT}
     lamp0 = {'lampon': 0, 'lamph': (0, -1, 0), 'lampat': AWAY, 'lampyaw': 0}
-    rest = {**STILL, 'jaw': (0, 0, 0), 'handR^': PR, 'handL^': PL, 'handL>': HL, 'handL!': (0, 0, 0), **stick(RF, D0), 'holdL': 0, 'slide': 0, 'free': 0, 'lie': RF, **under, **lamp0}
+    rest = {**STILL, 'jaw': (0, 0, 0), 'handR^': PR, 'handL^': PL, 'handL>': HL, 'handL!': (0, 0, 0), **stick(RF, D0), 'holdL': 0, 'slide': 0, 'free': 0, 'lie': RF, 'book@': -SHELF, **under, **lamp0}
     C = []
 
     def breathe(t, ch, T=3.2, k=1.0): u = t / T; add(ch, 'hips@', .006 * k * wave(u), -.004 + .004 * wave(u, 2), 0); add(ch, 'chest', -1.2 * k * wave(u, 1, .15), 0, .5 * wave(u)); add(ch, 'head', 1.5 * wave(u, 1), 0, 0)
@@ -215,9 +215,9 @@ def allbright(rig):
         (.74, {**stick((-.16, 1.36, .62), (-.05, -.12, 1)), 'hips': (3, 0, 0), 'spine': (2, 0, 0), 'chest': (2, 0, 0), 'neck': (0, 0, 0), 'head': (4, -2, 0), 'hips@': (0, -.03, .05)}),
         (.90, {**stick((.20, 1.38, .54), (.66, -.10, .75)), 'hips@': (.03, -.03, .04), 'hips': (2, 18, 0), 'spine': (2, 12, 0), 'chest': (2, 20, 0), 'neck': (0, -8, 0), 'head': (3, -10, 0)}), (.98, {**stick((.23, 1.39, .50), (.78, -.06, .62)), 'chest': (2, 22, 0)}), (1.14, {**stick((.21, 1.40, .50), (.72, .02, .68)), 'hips': (2, 16, 0), 'spine': (2, 10, 0), 'chest': (1, 18, 0)}), (1.5, rest)], base=rest, contact=.90))
     # down the page with it, one name after another. There were ten
-    PAGE = V(.10, 1.27, .37); UPP = rot(-52, 0, 0) @ V(0, 0, 1)      # up the page
-    line = lambda q: stick(PAGE + UPP * (.10 - .24 * q) + V(-.075, .055, -.055), (.34, .62, .70), (0, 0, 1))
-    reads = {**rest, 'book=': (.10, 1.22, .42, *held, 1), 'cover': (0, -176, 0), 'handL>': (.20, 1.08, .37), 'handL!': (-30, -40, -90), 'handL^': (1, -.4, -.4), 'handR^': (-1, -.35, -.2), 'neck': (12, 0, 0), 'head': (18, -6, 0), 'chest': (3, 0, 0), 'spine': (1, 0, 0)}
+    TILT = rot(-22, 0, 0); PAGE = V(.07, 1.17, .48); UPP = TILT @ V(0, 0, 1)      # up the page. She holds it flat enough for anybody to look over her shoulder
+    line = lambda q: stick(PAGE + UPP * (.11 - .25 * q) + TILT @ V(-.105, .075, 0), (-.86, .42, .20), (0, 0, 1))
+    reads = {**rest, 'book=': (*PAGE, *euler(TILT @ face), 1), 'cover': (0, 0, 0), 'handL>': (.19, .985, .40), 'handL!': (-12, -40, -90), 'handL^': (1, -.4, -.4), 'handR^': (-1, -.35, -.2), 'neck': (12, 0, 0), 'head': (18, -6, 0), 'chest': (3, 0, 0), 'spine': (1, 0, 0)}
     C.append(Clip('snuffout', 1.6, [(0, {**reads, **line(0), 'head': (13, -5, 0)}), *[(.13 + i * .128, {**line((i + .6) / 10)}) for i in range(10)], (.60, {'head': (17, -6, 0)}), (1.30, {'head': (24, -6, 0), 'neck': (14, 0, 0), **line(1.0)}), (1.42, {'head': (25, -6, 5)})], True, base=reads))
     TUCK = {'free': 1, 'lie': V(.235, 1.235, .19), 'shaft': unit(V(.10, -.35, -1)), 'bite': (0, 1, 0)}     # the pointer goes under her arm with the book
     # round with it. It wants oil
@@ -235,8 +235,8 @@ def allbright(rig):
     bear = {**rest, **gone, 'gripR': BEAR, 'lampon': 1, 'lampat': POST, 'lamph': (0, -1, 0), 'handR^': (-1, -.6, -.1), 'hips@': (0, -.02, .02), 'hips': (4, 0, 0), 'spine': (3, 0, 0), 'chest': (3, 4, 0), 'neck': (-4, 0, 0), 'head': (-4, -4, 0)}
     LAID = {'free': 1, 'lie': V(-.52, .025, .16), 'shaft': unit(V(-.12, 0, 1)), 'bite': (0, 1, 0)}
     C.append(Clip('rise', 2.0, [(0, rest), (.22, {'head': (14, 8, 0), 'neck': (6, 0, 0)}),
-        (.62, {**stick((-.50, .19, .20), (-.12, -.10, 1), (0, 1, 0)), 'lie': LAID['lie'], 'free': 0, 'hips@': (-.03, -.40, -.06), 'hips': (34, -8, -4), 'spine': (18, -6, -4), 'chest': (16, -8, -6), 'neck': (0, 0, 0), 'head': (6, 8, 0), 'handR^': (-1, .3, -.5), 'footL%': (0, 0, .10, 0, 0), 'footR%': (0, .02, -.16, 34, 0)}), (.70, {**LAID, 'gripR': (-.50, .20, .20)}),
-        (.80, {'hips@': (-.03, -.36, -.06)}), (1.1333, {**LAID, 'gripR': (-.14, 1.36, .50), 'hips@': (0, -.03, .02), 'hips': (6, 0, 0), 'spine': (3, 0, 0), 'chest': (3, 0, 0), 'neck': (-2, 0, 0), 'head': (4, -4, 0), 'handR^': (-1, -.5, -.2), 'footL%': (0, 0, 0, 0, 0), 'footR%': (0, 0, 0, 0, 0), 'lampon': 0, 'lampat': AWAY}), (1.1667, {'lampat': POST}), (1.24, {'gripR': POST, 'lampon': 0}), (1.30, {'lampon': 1, 'gripR': POST}),
+        (.62, {**stick((-.50, .19, .20), (-.12, -.10, 1), (0, 1, 0)), 'lie': LAID['lie'], 'handL>': (.36, .62, .36), 'handL!': (50, 0, 0), 'free': 0, 'hips@': (-.05, -.52, -.04), 'hips': (38, -8, -8), 'spine': (18, -6, -4), 'chest': (16, -8, -6), 'neck': (0, 0, 0), 'head': (6, 8, 0), 'handR^': (-1, .3, -.5), 'footL%': (0, 0, .10, 0, 0), 'footR%': (0, .02, -.16, 34, 0)}), (.70, {**LAID, 'gripR': (-.50, .20, .20)}),
+        (.80, {'hips@': (-.05, -.48, -.04), 'handL>': (.36, .66, .36), 'handL!': (50, 0, 0)}), (1.1333, {**LAID, 'handL>': HL, 'handL!': (0, 0, 0), 'gripR': (-.14, 1.36, .50), 'hips@': (0, -.03, .02), 'hips': (6, 0, 0), 'spine': (3, 0, 0), 'chest': (3, 0, 0), 'neck': (-2, 0, 0), 'head': (4, -4, 0), 'handR^': (-1, -.5, -.2), 'footL%': (0, 0, 0, 0, 0), 'footR%': (0, 0, 0, 0, 0), 'lampon': 0, 'lampat': AWAY}), (1.1667, {'lampat': POST}), (1.24, {'gripR': POST, 'lampon': 0}), (1.30, {'lampon': 1, 'gripR': POST}),
         (1.62, {'gripR': (-.18, 1.66, .46), 'chest': (-3, 0, 0), 'head': (-12, -4, 0), 'jaw': (8, 0, 0)}), (2.0, {**bear, **LAID})], base=rest))
     f, v = stride(.70, .92, .52, .11, {'footL': 0, 'footR': .5}, (30, -14), 24, .025, going(1.5, 8, True)); C.append(Clip('run', .70, loop=True, extra=f, base=bear, speed=v))
     # out over the water, and is there anybody
@@ -259,11 +259,11 @@ def allbright(rig):
         (1.90, {**flung((-.14, 1.30, .62), (.10, -1, -.10)), 'hips@': (.01, -.07, .10), 'hips': (8, 2, 0), 'spine': (5, 0, 0), 'chest': (5, 4, 0), 'neck': (-4, 0, 0), 'head': (-6, -4, 0), 'footL%': (0, .04, .16, 6, 3), 'footR%': (0, 0, 0, 0, 0), 'handR^': (-1, -.6, -.1)}), (2.2, bear)], base=bear, contact=1.50))
     # back on its post with it, and down at the desk
     ON = V(.02, DESK + .020, .56)
-    desk = {**rest, **gone, 'lampat': AWAY, 'lampon': 0, 'hips@': (0, -.49, -.12), 'hips': (6, 0, 0), 'spine': (5, 0, 0), 'chest': (6, 0, 0), 'neck': (6, 0, 0), 'head': (14, 0, 0), 'handR^': (-1, -.3, -.5), 'handL^': (1, -.3, -.5), 'footL%': (0, 0, .24, 0, 3), 'footR%': (0, 0, .18, 0, -3), 'book=': (*ON, *flat_, 1), 'cover': (0, 0, 0), 'gripR': (-.19, DESK + .085, .47), 'handL>': (.23, DESK + .055, .40), 'handL!': (0, -30, 90)}
+    desk = {**rest, **gone, 'lampat': AWAY, 'lampon': 0, 'hips@': (0, -.49, -.12), 'hips': (6, 0, 0), 'spine': (5, 0, 0), 'chest': (6, 0, 0), 'neck': (6, 0, 0), 'head': (14, 0, 0), 'handR^': (-1, -.3, -.5), 'handL^': (1, -.3, -.5), 'footL%': (0, 0, .24, 0, 3), 'footR%': (0, 0, .18, 0, -3), 'book=': (*ON, *flat_, 1), 'cover': SHUT, 'gripR': (-.19, DESK + .085, .47), 'handL>': (.23, DESK + .055, .40), 'handL!': (0, -30, 90)}
     C.append(Clip('kneel', 3.0, [(0, bear), (.34, {'gripR': POST + V(0, .03, 0), 'lampon': 1, 'lamph': (0, -1, 0), 'chest': (2, 0, 0)}), (.44, {'gripR': POST, 'lampon': 1, 'jaw': (0, 0, 0)}), (.50, {'lampon': 0, 'gripR': POST}), (.6667, {'lampat': POST, 'gripR': (-.20, 1.30, .44)}), (.70, {'lampat': AWAY}),
         (.74, {'hips@': (0, -.04, .02), 'book=': (.10, 1.24, .40, *held, 0), 'footL%': (0, 0, 0, 0, 0), 'footR%': (0, 0, 0, 0, 0), 'handL>': HL, 'handL!': (0, 0, 0)}), (.92, {'footL%': (0, .03, .10, 0, 2)}), (1.16, {'hips@': (0, -.36, -.11), 'hips': (18, 0, 0), 'spine': (10, 0, 0), 'chest': (6, 0, 0), 'footL%': (0, 0, .24, 0, 3), 'footR%': (0, .02, .09, 0, -2), 'book=': (.07, 1.02, .50, *euler(rot(-24, 0, 0) @ face), 1), 'handL>': (.18, .93, .40), 'handL!': (0, -30, 30)}),
-        (1.34, {**desk, 'cover': (0, 0, 0), 'gripR': (-.10, DESK + .10, .50)}), (1.46, {'gripR': (-.08, DESK + .10, .52)}), (1.70, {'cover': (0, -178, 0), 'gripR': (.12, DESK + .18, .52)}), (1.86, {'cover': (0, -178, 0), 'gripR': (-.10, DESK + .10, .42)}),
-        (2.02, {'gripR': (.055, DESK + .090, .435), 'head': (18, 0, 0)}), (2.36, {'gripR': (-.115, DESK + .090, .435), 'head': (18, -4, 0)}), (2.44, {'cover': (0, -178, 0), 'gripR': (.10, DESK + .13, .48)}), (2.68, {'cover': (0, 0, 0), 'gripR': (-.10, DESK + .11, .50)}), (3.0, desk)], base=bear))
+        (1.34, {**desk, 'cover': SHUT, 'gripR': (-.10, DESK + .10, .50)}), (1.46, {'gripR': (-.08, DESK + .10, .52)}), (1.70, {'cover': (0, 0, 0), 'gripR': (.12, DESK + .18, .52)}), (1.86, {'cover': (0, 0, 0), 'gripR': (-.10, DESK + .10, .42)}),
+        (2.02, {'gripR': (.055, DESK + .090, .435), 'head': (18, 0, 0)}), (2.36, {'gripR': (-.115, DESK + .090, .435), 'head': (18, -4, 0)}), (2.44, {'cover': (0, 0, 0), 'gripR': (.10, DESK + .13, .48)}), (2.68, {'cover': SHUT, 'gripR': (-.10, DESK + .11, .50)}), (3.0, desk)], base=bear))
     # that is everybody
     C.append(Clip('sit', 2.6, [(0, desk), (.5, {'head': (12, 0, 0), 'chest': (4, 0, 0)}), (.9, {'gripR': (-.055, DESK + .095, .47), 'handL>': (.105, DESK + .110, .33), 'handL!': (0, -50, 90), 'chest': (8, 0, 0), 'spine': (7, 0, 0)}), (1.3, {'hips@': (0, -.495, -.13), 'spine': (8, 0, 0), 'chest': (10, 0, 0), 'neck': (8, 0, 0), 'head': (18, 0, 0)}),
         (2.0, {'spine': (2, 0, 0), 'chest': (1, -5, 0), 'neck': (-4, -10, 0), 'head': (-8, -24, 3)}), (2.6, {**desk, 'hips@': (0, -.49, -.13), 'gripR': (-.055, DESK + .095, .47), 'handL>': (.105, DESK + .110, .33), 'handL!': (0, -50, 90), 'spine': (3, 0, 0), 'chest': (2, -5, 0), 'neck': (-4, -10, 0), 'head': (-7, -26, 4)})], base=desk))

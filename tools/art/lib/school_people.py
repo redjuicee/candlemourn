@@ -254,6 +254,7 @@ def ferry_dog():
 
 STICK = .98                                  # of the pointer, in front of her fist
 BOOK_AT = V(.252, 1.215, .095)               # the register under her arm: its cover looks out, its back is in front
+SHELF, OPEN = V(1.1, 0, 0), -177              # it is modelled lying open and out of everybody's light, or its pages would be as dark as a shut book; the clips take it back ('book@') and shut it
 LAMP_LONG = .42                              # from the ring to the foot of the lamp
 
 
@@ -263,7 +264,7 @@ def allbright():
     J = [('root', None, (0, 0, 0)), ('hips', 'root', (0, 1.02, -.01)), ('spine', 'hips', (0, 1.16, -.015)), ('chest', 'spine', (0, 1.36, -.01)),
          ('neck', 'chest', (0, 1.585, .0)), ('head', 'neck', (0, 1.655, .015)), ('jaw', 'head', (0, 1.725, .045)), ('flame', 'head', (0, 2.035, -.050)),
          ('armR', 'chest', (-.178, 1.505, -.005)), ('foreR', 'armR', (-.285, 1.235, -.03)), ('handR', 'foreR', (-.258, 1.035, .195)), ('weapon', 'handR', rf), ('lamp', 'handR', (-1.0, 1.0, .0)),
-         ('armL', 'chest', (.178, 1.505, -.005)), ('foreL', 'armL', (.322, 1.255, -.035)), ('handL', 'foreL', (.318, 1.085, .165)), ('book', 'chest', BOOK_AT), ('cover', 'book', BOOK_AT + V(.017, 0, .115)),
+         ('armL', 'chest', (.178, 1.505, -.005)), ('foreL', 'armL', (.322, 1.255, -.035)), ('handL', 'foreL', (.318, 1.085, .165)), ('book', 'chest', BOOK_AT + SHELF), ('cover', 'book', BOOK_AT + SHELF + V(.017, 0, .115)),
          *legs((.085, .98, -.01), (.090, .535, .045), (.095, .095, -.010)),
          ('skirtF', 'hips', (0, 1.00, .09)), ('skirtB', 'hips', (0, 1.00, -.12)), ('hem1', 'skirtF', (0, .45, .20)), ('hem2', 'skirtB', (0, .45, -.24)), ('chain', 'chest', (.03, 1.44, .150))]
     rig = LampRig(J, {'R': (rf, d0), 'L': (V(.25, 1.07, .26), V(1, 0, 0))}, dict(LIMBS, handR=Limb('armR', 'foreR', 'handR', (-1, -.4, -.7)), handL=Limb('armL', 'foreL', 'handL', (1, -.3, -.7))),
@@ -335,10 +336,12 @@ def allbright():
 
 def register(b):
     """Boards, spine, pages; ten lines on the first page, a red margin, and nothing written against the last."""
-    c = BOOK_AT; h = V(.017, .165, .115); ms = []
-    box = lambda at, s, bone, col, **k: ms.append(hard(*boxmesh(c + V(*at), V(*s)), bone, b, col, **k))
+    c = BOOK_AT + SHELF; hinge = c + V(.017, 0, .115); ms = []
+
+    def box(at, s, bone, col, **k):
+        P, T = boxmesh(c + V(*at), V(*s)); P = P if bone == 'book' else hinge + (P - hinge) @ rot(0, OPEN, 0).T; ms.append(hard(P, T, bone, b, col, **k))
     leather = V(.050, .092, .082); box((-.0155, 0, 0), (.0035, .165, .115), 'book', leather * 1.3, rough=.6, wear=.05); box((.0, 0, .113), (.0175, .165, .0045), 'book', V(.10, .026, .018), rough=.55, wear=.05); box((.0, 0, -.004), (.0125, .157, .108), 'book', V(.50, .44, .33), rough=.9)
-    box((.0155, 0, 0), (.0035, .165, .115), 'cover', leather * 1.3, rough=.6, wear=.05); box((.0200, .055, .0), (.0012, .032, .062), 'cover', V(.48, .43, .33), rough=.9)
+    box((.0155, 0, 0), (.0035, .165, .115), 'cover', leather * 1.3, rough=.6, wear=.05); box((.0200, .055, .0), (.0012, .032, .062), 'cover', V(.48, .43, .33), rough=.9); box((.0117, 0, .002), (.0006, .157, .108), 'cover', V(.44, .39, .29), rough=.9)
     page = np.stack([V(0, 0, 1), V(0, 1, 0), V(1, 0, 0)], 1); page[:, 0] *= -1       # read with its back to her left: x runs from the spine to the edge
     ink = V(.03, .035, .06); p0 = c + V(.0132, 0, 0)
     ms.append(flat([(-.070, -.150), (-.070, .150)], .0045, p0, page, 'book', b, RED * 1.6)); rng = np.random.default_rng(4)
