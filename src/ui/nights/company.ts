@@ -114,7 +114,7 @@ export class CompanySign {
     const n = h('b'), w = h('span'), el = h('div', 'sign his theirs', h('div', '', n, h('kbd', 'lk-key', 'F'), w)), t = h('div', 'sign', h('div', '', h('b', '', W.sign), h('span', '', W.signUnder))); root.append(el, t);
     this.on = new Flag(el, 'on'); this.key = new Flag(el, 'key'); this.spot = new Mover(el); this.name = new Txt(n); this.line = new Txt(w); this.tOn = new Flag(t, 'on'); this.tLit = new Flag(t, 'lit'); this.tSpot = new Mover(t);
   }
-  frame(g: Game, p: Projector, covered: boolean, quiet: boolean, over: boolean, head: number) {
+  frame(g: Game, p: Projector, covered: boolean, quiet: boolean, over: boolean, head: number, foot: number) {
     this.table(g, p, covered || quiet, over);
     const e = g.run.with < 0 || covered || g.home.passing > 0 ? -1 : alongAt(g.world);
     if (e < 0) { this.on.set(false); return; }
@@ -122,7 +122,9 @@ export class CompanySign {
     this.on.set(speaks || along.down); if (!speaks && !along.down) return;
     this.key.set(near); this.name.set(CLASSES[along.cls]!.name);
     this.line.set(speaks ? COMPANY_TEXT[along.cls]!.says[along.says]![along.line]! : near ? W.help : W.down);
-    p.at(Transform.x[e]!, along.down ? 1.55 : 2.1, Transform.z[e]!); this.spot.to(p.x, head > 0 ? Math.min(p.y, Math.max(head, 90 * screen.unit)) : p.y);
+    p.at(Transform.x[e]!, along.down ? 1.55 : 2.1, Transform.z[e]!); const u = screen.unit;
+    // Not across the labels over the dishes: above them, where there is room.
+    this.spot.to(p.x, head > 110 * u && p.y > head && p.y - 84 * u < foot ? head : p.y);
   }
   private near(g: Game, e: number) { return (Transform.x[e]! - Transform.x[g.player]!) ** 2 + (Transform.z[e]! - Transform.z[g.player]!) ** 2 < COMPANY.reach * COMPANY.reach; }
   private table(g: Game, p: Projector, quiet: boolean, over: boolean) {

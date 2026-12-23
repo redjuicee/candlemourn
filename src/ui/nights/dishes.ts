@@ -63,7 +63,7 @@ const OWN = ['own c0', 'own c1', 'own c2', 'own c3', 'own c4'].map((c) => c.spli
 
 export class Dishes {
   private readonly box = h('div', 'dishes'); private readonly cards: Card[] = []; private readonly shown: Flag; /** What is said meanwhile is said higher up. */ private readonly table: Flag; private readonly fight: Flag; private readonly ask: Txt; private readonly askOn: Flag; private readonly askAt: Mover;
-  /** Where the line over the dishes stands, in pixels from the top, or -1 while there is none: whatever is said nearby is said above it (nights/company.ts). */ head = -1;
+  /** From where to where the labels stand, in pixels from the top, their heading with them; -1 while there are none. What is said nearby is said above them (nights/company.ts). */ head = -1; foot = -1;
   private version = -1; private n = 0; private over: Card | null = null; private going = 0; private asked = 0; private g: Game | null = null;
   /** Middle of the dishes that stand there now, or stood there a moment ago. */
   private readonly mid = new Float32Array(2); private readonly spots = new Float32Array(MOST * 2);
@@ -140,7 +140,7 @@ export class Dishes {
     }
     if (this.asked > 0 && this.asked < 9 && !busy) this.asked += dt;
     this.askOn.set(this.asked > 0 && this.asked < 9 && !busy && this.going <= 0); this.askAt.to(cx, below ? foot + tall + 6 * u : foot - tall - 34 * u);
-    this.head = this.askOn.value && !below ? foot - tall - 40 * u : -1;
+    this.head = below ? foot - 4 * u : foot - tall - (this.askOn.value ? 40 : 4) * u; this.foot = below ? foot + tall + 40 * u : foot;
   }
   clear() { this.version = -1; this.n = 0; this.going = 0; this.letGo(); for (let i = 0; i < MOST; i++) this.cards[i]!.on.set(false); this.shown.set(false); this.table.set(false); }
 }

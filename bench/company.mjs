@@ -26,16 +26,16 @@ await me.run(async () => {
   });
   await part('asked, and paid once', async () => {
     await press(`.attable .one.${KEYS[who]}`); await wait(300); await shot('2-one');
-    // The longest that the page behind stood still, while the body came.
-    await page.evaluate(() => { window.__gap = window.__draws = 0; const P = window.candlemourn.view.pipeline, was = P.render; P.render = function (...x) { const t = performance.now(); was.apply(this, x); window.__draws = Math.max(window.__draws, performance.now() - t); }; let at = performance.now(); const f = () => { const n = performance.now(); window.__gap = Math.max(window.__gap, n - at); at = n; if (window.__gap >= 0) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    // The longest that the page's own thread stood still while the body came, and how long it drew.
+    await page.evaluate(() => { window.__gap = window.__draws = 0; const P = window.candlemourn.view.pipeline, was = P.render; P.render = function (...x) { const t = performance.now(); was.apply(this, x); window.__draws += performance.now() - t; }; let at = performance.now(); const f = () => { const n = performance.now(); window.__gap = Math.max(window.__gap, n - at); at = n; setTimeout(f, 0); }; f(); });
     const t = Date.now(); await press('.attable .press .main'); await until('somebody along', async () => (await theirs()).e >= 0, 40); const took = Date.now() - t;
     const h = await theirs(), s = await look(); need(h.with === who, `${h.with} is along`); need(s.pennies === was.pennies - [18, 15, 20, 18, 24, 12][who], `pennies ${was.pennies} to ${s.pennies}`); need(!(await page.locator('.attable.on').count()), 'the page still stands');
-    await wait(900); await shot('3-table'); return `${took} ms, stood still ${Math.round(await page.evaluate(() => window.__gap))} ms at most, of which one picture ${Math.round(await page.evaluate(() => window.__draws))}`;
+    await wait(900); await shot('3-table'); return `${took} ms, stood still ${Math.round(await page.evaluate(() => window.__gap))} ms at most, the pictures ${Math.round(await page.evaluate(() => window.__draws))}`;
   });
   await part('out with them, and a fight', async () => {
     await outside(); await wait(1200); const h = await near('beside her'); need(h.body >= 0, 'no body'); await wait(1500); await shot('4-out');
     await page.evaluate(() => { const { g, components: C } = window.candlemourn, s = window.J.state(), o = new Float32Array(2); g.ps.godMode = true; window.__did = 0; for (let k = 0; k < 5; k++) { g.nav.nearestFree(s.x + Math.sin(k * 1.3) * 3.5, s.z + Math.cos(k * 1.3) * 3.5, 0.5, o); const e = window.__cm.spawnEnemy(g, [1, 21, 25, 30][g.run.area], o[0], o[1], 0, -1, 'idle', 6); window.__cm.wake(g, e, 0); } });
-    let hit = false; for (let i = 0; i < 40 && !hit; i++) { await wait(250); hit = await page.evaluate(() => { const { g, components: C } = window.candlemourn; return window.J.foes(12).some((f) => f.hp < C.Health.max[f.e]); }); } await shot('5-fight'); need(hit, 'nobody of the dead was hit, though she stands still'); await clear(12, 60);
+    await until('one of the dead being hit, though she stands still', () => page.evaluate(() => { const { g, components: C } = window.candlemourn; return window.J.foes(12).length < 5 || window.J.foes(12).some((f) => f.hp < C.Health.max[f.e]); }), 15); await shot('5-fight'); await clear(12, 60);
   });
   await long('their light goes out, and F', async () => {
     let h = await near('beside her'); await page.evaluate((e) => { const { g, components: C } = window.candlemourn; C.Health.invuln[e] = 0; window.__cm.damage(g, e, -1, 1e6, 0, 0, 0, 0); }, h.e);

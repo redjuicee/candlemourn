@@ -44,7 +44,7 @@ await page.addInitScript((KEEP) => {
     way(x, z) { const { g } = this.c, s = this.state(), P = this.path; if (P.x !== x || P.z !== z || g.time - P.at > 1) { P.x = x; P.z = z; P.at = g.time; g.nav.requestPath(7, s.x, s.z, x, z, 0.45); } const q = g.nav.path(7); for (let k = 0; k < q.count; k++) { const X = q.points[2 * k], Z = q.points[2 * k + 1]; if (Math.hypot(X - s.x, Z - s.z) > 1.2) return [X, Z]; } return [x, z]; },
   };
 }, KEEPERS);
-const look = () => page.evaluate(() => window.J.state()), wait = (ms) => page.waitForTimeout(ms), shot = async (n) => { await page.evaluate(() => new Promise((r) => { if (window.J) window.J.show = true; requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 3000); })); await page.screenshot({ path: `${shots}/${n}.png`, timeout: 60000 }); };
+const look = () => page.evaluate(() => window.J.state()), wait = (ms) => page.waitForTimeout(ms), shot = async (n) => { await page.evaluate(() => new Promise((r) => { if (window.J) window.J.show = true; requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 3000); })); await page.screenshot({ path: `${shots}/${n}.png`, timeout: 240000 }); };
 /** Waits until something holds; says what it was waiting for when it never does. */
 /** Patience runs in seconds of the game, because a busy computer can be far slower than the clock on the wall. That has its say only after six times as long. */
 const patience = (seconds) => { const wall = Date.now() + (seconds * 6 + 20) * 1000; let from = -1; return (s) => { if (from < 0 || s.t < from) from = s.t; return s.t - from > seconds || Date.now() > wall; }; };

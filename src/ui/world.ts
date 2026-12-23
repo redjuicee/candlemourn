@@ -421,7 +421,7 @@ export class WorldLayer {
     const p = this.projector;
     p.read(v);
     this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint, this.busy); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title, this.large); this.aside.frame(g, p, this.title || this.covered); this.visitor.frame(g, p, dt, this.title || this.covered); this.rope.frame(g, p, this.covered); this.dog.frame(g, p, this.covered || this.title); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
-    const over = g.input.hover ? g.world.deref(g.input.hover) : -1; this.along.frame(g, p, this.covered, this.title || g.home.talking > 0 || g.home.coats || g.home.booking || g.home.reading, over >= 0 && g.world.has(over, Doorway) && Doorway.index[over] === TABLE, this.dishes.head);
+    const over = g.input.hover ? g.world.deref(g.input.hover) : -1; this.along.frame(g, p, this.covered, this.title || g.home.talking > 0 || g.home.coats || g.home.booking || g.home.reading, over >= 0 && g.world.has(over, Doorway) && Doorway.index[over] === TABLE, this.dishes.head, this.dishes.foot);
   }
   clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); this.visitor.clear(); this.rope.clear(); this.dog.clear(); this.along.clear(); }
   rehearse(on: boolean) { this.loot.rehearse(on); }
