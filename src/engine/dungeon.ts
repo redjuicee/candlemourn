@@ -140,7 +140,7 @@ export class Dungeon implements Presenter {
       DYES.forEach((d, i) => { c.assign(select(n.equal(i + 1), vec3(...d), c)); });
       return c;
     })(), 'vDye');
-    const rough: N = from(orm).toVar(), been: N = floor ? this.sky.ground(positionWorld).toVar() : null, lies: N = floor && this.winter ? this.winter.depth(positionWorld).toVar() : null, white: N = lies ? saturate(extra.x.sub(8).abs().mul(4).oneMinus()).toVar() : null, base: N = lies ? trodden(from(albedo).rgb.mul(dyed), rough.r.sub(0.5).mul(0.3), lies, smoothstep(0.2, 0.8, been.x).mul(0.8), white) : floor ? this.earth(from(albedo).rgb.mul(dyed), rough, been) : from(albedo).rgb.mul(dyed);
+    const rough: N = from(orm).toVar(), been: N = floor ? this.sky.ground(positionWorld).toVar() : null, lies: N = floor && this.winter ? this.winter.depth(positionWorld).toVar() : null, white: N = lies ? saturate(extra.x.sub(8).abs().mul(4).oneMinus()).toVar() : null, lane: N = lies ? saturate(extra.x.sub(10).abs().mul(4).oneMinus()).toVar() : null, base: N = lies ? trodden(from(albedo).rgb.mul(dyed), rough.r.sub(0.5).mul(0.3), lies, smoothstep(0.2, 0.8, been.x).mul(0.8), white, lane) : floor ? this.earth(from(albedo).rgb.mul(dyed), rough, been) : from(albedo).rgb.mul(dyed);
     // Broad stains break up the repeat of the tiles, and drag damp and soot across several of them.
     const p: N = positionWorld;
     const stain: N = saturate(sin(p.x.mul(0.61).add(sin(p.z.mul(0.43)).mul(1.7))).mul(sin(p.z.mul(0.53).add(sin(p.x.mul(0.37).add(p.y)).mul(1.9)))).mul(0.5).add(0.5)).toVar();
@@ -179,7 +179,7 @@ export class Dungeon implements Presenter {
       const det: N = max(dot(T, T), dot(B, B)), k: N = select(det.greaterThan(1e-20), float(1).div(sqrt(max(det, 1e-20))), float(0));
       const r: N = T.mul(t.x.mul(k)).add(B.mul(t.y.mul(k))).add(n.mul(max(t.z, 0.05))).toVar();
       // Where it has been trodden the light finds an edge on both sides.
-      if (lies) r.addAssign(cameraViewMatrix.mul(vec4(lies.y.negate(), 0, lies.z.negate(), 0)).xyz.mul(white).mul(0.85));
+      if (lies) r.addAssign(cameraViewMatrix.mul(vec4(lies.y.negate(), 0, lies.z.negate(), 0)).xyz.mul(white.add(lane)).mul(0.85));
       return r.div(max(length(r), 1e-5));
     })();
     if (!floor) m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(smoothstep(0.3, 0.7, gone).mul(1.02));
@@ -220,7 +220,7 @@ export class Dungeon implements Presenter {
   init(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
   reset(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
   private flood(v: View, g: Game) {
-    this.winter?.lay(g.dungeon);
+    this.winter?.lay();
     this.water?.dispose(v); this.water = g.dungeon.water ? new Water(v, g, this.sky, g.dungeon) : null; this.crop?.dispose(v); this.crop = g.dungeon.corn ? new Crop(v, g, this.sky, this.kit, this.ground) : null;
     // The corn hides most of the ground it stands on, so the floor goes to the end again, behind it.
     if (this.crop) { for (const b of this.batches) if (FLOOR.test(b.name)) v.scene.add(b.mesh); this.crop.last(v); }

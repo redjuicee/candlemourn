@@ -5,7 +5,8 @@ import { generate, buffersOf } from '../../src/world/gen.ts';
 import { NavCore } from '../../src/world/navcore.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import { PIECES, SNOW_PIECES } from '../../src/world/kit.ts';
-import { Snow, SNOW_CELL, snowAsItFell } from '../../src/world/snow.ts';
+import { laySnow, snow, snowAt } from '../../src/game/systems/snow.ts';
+import { Snow, SNOW_CELL } from '../../src/world/snow.ts';
 import { wantsMended } from '../../src/world/furnish.ts';
 import { SNOW_VIGNETTES } from '../../src/game/data/vignettes_snow.ts';
 import { AREA_PLACES, AreaId, ModelId, roleOf } from '../../src/game/ids.ts';
@@ -200,10 +201,10 @@ test('washing hides who is behind it', () => {
 });
 
 test('the snow lies deep in every place and is trodden down the lanes', () => {
-  each((d) => {
-    const s = snowAsItFell(d), cols = Math.ceil(d.w / SNOW_CELL), at = (x: number, z: number) => s[Math.floor(z / SNOW_CELL) * cols + Math.floor(x / SNOW_CELL)]!;
-    let deep = 0; for (const v of s) if (v) deep++;
-    assert.ok(deep * SNOW_CELL ** 2 > 1200, `${deep * SNOW_CELL ** 2} m2`);
-    assert.equal(s.length, cols * Math.ceil(d.h / SNOW_CELL)); const c = d.gates[1]!.cells[1]!; assert.equal(at(c % d.w + 0.5, Math.floor(c / d.w) + 0.5), 0);
-  });
+  for (const { d } of levels.slice(0, 12)) {
+    laySnow(d);
+    let deep = 0; for (const v of snow.deep) if (v) deep++;
+    assert.ok(deep * SNOW_CELL ** 2 > 1200, `seed ${d.seed}: ${deep * SNOW_CELL ** 2} m2`);
+    const c = d.gates[1]!.cells[1]!; assert.equal(snowAt(c % d.w + 0.5, Math.floor(c / d.w) + 0.5), 0);
+  }
 });

@@ -1,9 +1,9 @@
-import { outdoors } from './snowcast.ts';
 import { AreaId, type Place } from '../game/ids.ts';
 import { INSCRIPTIONS } from '../game/text.ts';
 import { frame, inside, MID, SHEET, wr, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
 import { MENDED_PIECES, PIECE_ID, SNOW_ALL, type Piece } from './kit.ts';
 import { GAP, Generator, HALF, type Lamp, type Size } from './plan.ts';
+import { outdoors } from './snowcast.ts';
 import { Tile, type DungeonData, type HomeSpec, type PointSpec } from './types.ts';
 
 /**
@@ -401,14 +401,3 @@ export class Snow extends Generator {
 
 /** Metres to a cell of the map of the snow. */
 export const SNOW_CELL = 0.4;
-const OPEN: ReadonlySet<string> = new Set(['snowbed_a', 'snowbed_b']);
-/** How it lies when nobody has gone out yet: 255 where it is deep, 0 where the lane has been trodden or swept, on ice and off the floor. Cells of SNOW_CELL, row-major, `ceil(w / 0.4)` to a row. */
-export function snowAsItFell(d: DungeonData): Uint8Array<ArrayBuffer> {
-  const cols = Math.ceil(d.w / SNOW_CELL), rows = Math.ceil(d.h / SNOW_CELL), out = new Uint8Array(cols * rows), deep = new Uint8Array(d.w * d.h), P = d.pieces;
-  for (let i = 0; i < P.count; i++) if (OPEN.has(d.pieceNames[P.piece[i]!]!)) for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]] as const) { const cx = Math.floor(P.x[i]! + x), cz = Math.floor(P.z[i]! + z); if (cx >= 0 && cz >= 0 && cx < d.w && cz < d.h) deep[cz * d.w + cx] = 1; }
-  for (let z = 0; z < rows; z++) for (let x = 0; x < cols; x++) {
-    const cx = Math.min(d.w - 1, Math.floor((x + 0.5) * SNOW_CELL)), cz = Math.min(d.h - 1, Math.floor((z + 0.5) * SNOW_CELL)), c = cz * d.w + cx;
-    if (deep[c] && !(d.ice && d.ice[c])) out[z * cols + x] = 255;
-  }
-  return out;
-}

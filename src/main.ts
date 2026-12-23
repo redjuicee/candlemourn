@@ -56,16 +56,11 @@ import { farthing, isHers } from './game/systems/farthing.ts';
 import { things } from './game/systems/happenings.ts';
 import { give, offer } from './game/systems/kindness.ts';
 import { dropLoot } from './game/systems/loot.ts';
-import { snow, snowDrawn } from './game/systems/snow.ts';
-import { drawSnowOf } from './engine/snow.ts';
 import { giveWays, waysNamed } from './game/ways.ts';
 import { audioParts, audioPresenter } from './audio/index.ts';
 import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
 import { askWho, onSetting, openTitle, paintRest, settings, shell, uiPresenter } from './ui/index.ts';
 import { Ev, type EventReader } from './core/events.ts';
-
-// The picture of the snow is the one the rules keep.
-drawSnowOf(snow, snowDrawn);
 
 const { Fighter, Health, Model, Transform } = components;
 
