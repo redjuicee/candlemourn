@@ -1,6 +1,6 @@
 # A fifth place: the Round
 
-*A plan: nothing here is in the game until it is in `BUILT`. Everything in LORE.md, PLACES.md and PLACES-4.md holds. AreaId.Snow, key `snow`.*
+*Written as a plan, and built since: it opens when the lamp of the Ferry School is down. Everything in LORE.md, PLACES.md and PLACES-4.md holds. AreaId.Snow, key `snow`.*
 
 ## Why there is a fifth light
 

@@ -12,7 +12,7 @@ export const BIDDER: ClassWords = {
     { name: 'Knock', line: 'A rap with the staff. Your guests go for whoever you knock.' },
     { name: 'Ask', line: 'Somebody comes, and stays. Four at most.' },
     { name: 'Lift Together', line: 'Your guests put their shoulders under it where you point, and heave.', learned: 'They have done this before. You only have to nod.' },
-    { name: 'Close Ranks', line: 'They come in round you and take what is meant for you.', learned: 'Nobody should stand by themselves today.' },
+    { name: 'Close Ranks', line: 'They come in round you and take most of what is meant for you.', learned: 'Nobody should stand by themselves today.' },
     { name: 'Black Horse', line: 'The hearse horse, at a run, straight through.', learned: 'He is outside. He has been outside the whole time.' },
     { name: 'The Whole Village', line: 'Everybody you ever knocked for, all at once. All your Flame.', learned: 'You ask at every door.' },
     { name: 'Excuse Me', line: 'Through them and out the other side.' },

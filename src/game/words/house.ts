@@ -1,5 +1,5 @@
 /**
- * What the four of the Late House say about things that have happened, by the topics of game/remarks.ts; the five short threads, one
+ * What the four of the Late House say about things that have happened, by the topics of game/remarks.ts; the six short threads, one
  * for each class; and what Ida tells by the fire once she has her name back. House rules are in docs/LORE.md; no imports but types.
  *
  * At most 70 characters a line. Nobody says what Ida is to you, and none of the others says her name.
@@ -46,7 +46,7 @@ export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey,
     tobit: ['Three candle ends, on my counter, no name. Were they yours?'],
     maud: ['I poured all three. I thought that you ought to know.'],
   },
-  // The Ferry School. The first of these have to be true before its lamp is down and after. One of the nine has a shop: he knows the slate, and does not know why.
+  // The Ferry School. The first of these have to be true before its lamp is down and after. One of those she had long before has a shop: he knows the slate, and does not know why.
   school: {
     ida: ["There's chalk on you. And somebody has told you to stand up straight."],
     bess: ['Chalk. Let it dry, then brush it. People will rub.'],
@@ -78,7 +78,7 @@ export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey,
     tobit: ["There's a pencil in the drawer, bitten flat. It's not for sale.", "I bought a goose off that lane once. I'd like to say I sold it."],
     maud: ['She only borrowed the light for one evening. It did not mind.', 'I had a letter from him once. It was about somebody else\'s parcel.'],
   },
-  // Farthing has come home with her (words/farthing.ts), and Bess has had her tape round him. Tobit was in the boat once, and does not know it.
+  // Farthing has come home with her (words/farthing.ts), and Bess has had her tape round him. Tobit went over in that boat as a boy, and does not know it.
   dog: {
     ida: ["There's been a saucer down by that door for years. Well. There.", 'He can have the warm side. I only ever use the one.'],
     bess: ["He's had the end off my tape. No, leave him. It was only the end."],
@@ -127,7 +127,7 @@ export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey,
     tobit: ["I can't put a price on that. I've tried. I keep writing down names."],
     maud: ['It is warm, that one. No, it was warm when you came in.'],
   },
-  // The first candle each of the five has put out.
+  // The first candle each of the six has put out.
   'first.mourner': { bess: ['You sit well. Most people fidget, and it shows in the seat.'], tobit: ['You put candles out? I sell the other end of that trade.'] },
   'first.ringer': { ida: ['I heard that. I stood at the sink and counted.'], bess: ['You ring from the legs. The rest of them ruin their shoulders.'] },
   'first.sexton': { tobit: ["I've had that spade in twice. It never stops long."], maud: ['I never saw where they went after. You did. Was it dry?'] },

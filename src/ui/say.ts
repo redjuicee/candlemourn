@@ -102,7 +102,7 @@ export function keysOf(cls: number, dog = false, two = false, own = false): read
     ['G', 'names on the floor, on or off'],
     ['M', 'map'],
     ['N', 'sound, on or off'],
-    ['P', 'nothing but the picture, to keep one'],
+    ['P', 'a picture, to keep'],
     ['Wheel', 'closer, or further off'],
     ['Esc', 'pause'],
   ];

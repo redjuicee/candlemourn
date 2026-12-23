@@ -138,7 +138,7 @@ export const BELONGINGS: readonly ItemBase[] = [
   { id: 'quay_lamp', slot: 'lantern', of: 'quay', name: "Old Esther Quay's Night Light", flavour: 'It was to last until Friday as well. It did eleven Fridays.' },
   { id: 'quay_jacket', slot: 'shroud', of: 'quay', name: "Old Esther Quay's Bed Jacket", flavour: 'She did the garden in it, to annoy the doctor.' },
   { id: 'quay_cap', slot: 'hood', of: 'quay', name: "Old Esther Quay's Bed Cap", flavour: 'It hung on the bedpost, mostly. She was out.' },
-  { id: 'quay_ring', slot: 'ring', of: 'quay', name: "Old Esther Quay's Loose Ring", flavour: 'Wound with thread twice, as there got to be less of her.' },
+  { id: 'quay_ring', slot: 'ring', of: 'quay', name: "Old Esther Quay's Loose Ring", flavour: 'It turned up in the flour, the bed and the garden. So did she.' },
 ];
 
 /** whose: "Hanne Voss's things". two, three, four: what so many of them do. */

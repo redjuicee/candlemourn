@@ -1,6 +1,6 @@
 # A fourth place: the Ferry School
 
-*A plan, on a branch: nothing here is in the game or in `BUILT`. Everything in LORE.md and PLACES.md holds.*
+*Written as a plan, and built since: it opens when the Long Field's candle is out. Everything in LORE.md and PLACES.md holds.*
 
 ## Why there is a fourth light
 
@@ -10,7 +10,7 @@ One November, when the valley had already mislaid its dead and Hester had shut t
 
 **What happened.** They all got home. Sim Tallis, the ferryman, put them off at the mill stair because it was drier, saw them up the lane, and rowed back to tell her so. He never learned to swim. He said it would look like doubt.
 
-**What she lost by it.** Osmer lost a name, Hester a face, Harvey the last thing that was said. *Miss Allbright lost who it is for.* She thinks it is a child: ten names in the register, nine in the boat, so one is still out. (The tenth is Wat Quill. He was dead by then, and she had forgotten that with everybody else.) The register stays open and it is still that afternoon. The children are long grown up. One of them has a shop.
+**What she lost by it.** Osmer lost a name, Hester a face, Harvey the last thing that was said. *Miss Allbright lost who it is for.* She thinks it is a child: ten names in the register, nine in the boat, so one is still out. (The tenth is Wat Quill. He was dead by then, and she had forgotten that with everybody else.) The register stays open and it is still that afternoon. The children are grown up by now. One of those she had long before them has a shop.
 
 What the lamps give back, in this order: 1. *There were nine in the boat. She counted them twice.* 2. *The tenth was Wat Quill, and he had not been to school since the summer.* 3. *They were all home by six. Sim Tallis was rowing back to tell her.* At the end you tell her: *All nine. He was coming to say so.* She says: *Sim. It was Sim who was late.* She rules a line under the register, and you turn down the lamp. On the other bank nine windows come on, one after the other, and then the one at the ferry house.
 

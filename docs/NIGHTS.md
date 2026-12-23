@@ -1,6 +1,6 @@
 # More nights
 
-What makes somebody want another night, and what is new in each. Numbers live in `src/game/data/nights.ts` and `src/game/data/places.ts`, words in `src/game/words/nights.ts` and `src/game/words/places.ts`. The voice is that of [LORE.md](LORE.md): plain, dry, tender.
+What makes somebody want another night, and what is new in each. Numbers live in `src/game/data/nights.ts`, words in `src/game/words/nights.ts`; what came later has files of its own, named under each heading. The voice is that of [LORE.md](LORE.md): plain, dry, tender.
 
 **The rule for all of it:** the first night stays what it is, short and simple. Everything below opens from the second night on (kindnesses are there from the first lamp of the first night). Nothing stops the action, and no box in the abbey asks to be closed.
 
@@ -33,7 +33,7 @@ State: `Elite` component (`trait`, `trait2`), `systems/elites.ts`.
 *There is a board by the door of the Late House. People have started writing to it.*
 
 - From the second night on the next night is chosen, on the last page of the night before ("Another night") or at the board in the house: three notices are pinned up, each with **where**, one **condition**, and **what they pay**. Taking none is a plain night in the abbey.
-- Sixteen conditions (`CONDITIONS`): one to three candles heavy. More hounds and only hounds; no moon; everybody you finish gets up once more; wax lies twice as long; you cannot rest by lamps; half your Flame, twice the light; everybody is well-remembered; a clock. Always something that changes how one plays, never only more health.
+- Sixteen conditions (`CONDITIONS`): one to three candles heavy. More hounds and only hounds; no moon; everybody you finish gets up once more; what burns on the floor burns three times as long; no lamp mends you; half your Flame, and skills that hit half as hard again; twice as many of the well-remembered; a clock. Always something that changes how one plays, never only more health.
 - What they pay (`PAYS`), by weight: pennies, a cherished thing for a slot that is named, a second choice at the lamps, more years in the trade (5), something strengthened for nothing.
 - New writing every night, from `g.home.board`, made from the seed so that a reload shows the same three. The first time a new place opens it is always one of the three.
 
@@ -51,7 +51,7 @@ State: `g.run.depth` (0 for an ordinary night), `g.run.stubs`; kept in the save.
 
 ## 5. The trade
 
-*Eleven years. You must have got better at it.*
+*All these nights. You must have got better at it.*
 
 Each class has **years in the trade**: every finished one, lamp, candle and notice adds to them, on every night, for good. Each new year up to 40 gives one point for its page of **knacks**: 8 that everybody has and 6 of the class's own, of 1 to 5 steps each, in three columns that open as points go in. Points may be taken back at Maud's pot for pennies. Years are kept by class (`OwnSave.trade`).
 
@@ -59,11 +59,11 @@ Built: `src/game/trade.ts` (years, points, learning), numbers in `data/trade.ts`
 
 ## 6. The register
 
-*Somebody ought to write them down.* A book on Ida's shelf, kept for everybody together (`Save.register`): how many of each kind you have seen off, places, notices, sittings, and about 70 **deeds** in six chapters, each with a reward (pennies, a thing, a kindness that can be offered from now on, a knack point). Progress shows, so that there is always something nearly done.
+*Somebody ought to write them down.* A book on Ida's shelf, kept for everybody together (`Save.register`): how many of each kind you have seen off, places, notices, sittings, and nearly a hundred **deeds** in six chapters, each with a reward (pennies, a thing, a kindness that can be offered from now on, a knack point). Progress shows, so that there is always something nearly done.
 
 ## 7. More to find
 
-- 24 more cherished things, and **belongings**: things that were one person's. Two of one person's things worn together do something, three or four do more. Six people, four things each.
+- 24 more cherished things, and **belongings**: things that were one person's. Two of one person's things worn together do something, three or four do more. Nine people, four things each, and a ferryman, six.
 - From the fifth night on **beloved** things: rare, with two effects' worth of character, and they remember: every hundred you finish with it on makes it a little better, up to thirty times.
 
 Built: numbers in `data/finds.ts`, words in `words/finds.ts`, what they do in `systems/finds.ts` and in the kits. Ask `worth(g.ps, Find.x)`: 0 when it is not worn, else how strong it is. `setOf(item)` and `wornOf(g, set)` in `keepsakes.ts` are for the pages. The Ferry School brought two more cherished things (`sitDown`, `bringsBack`: `CAME_LATER`) and a seventh person, Sim Tallis, who left six things: any four are the whole of it, and they are found once the school is open (`FERRYMANS`). Each has a picture of its own (`docs/ICONS.md`); `pic` lets a later one share somebody's until it is painted. What each looks like when it does something is in `fx/nights/finds.ts`, and so is the little that a cherished or beloved lamp, pair of boots or gloves leaves of itself. On the floor somebody's belongings stand in two blue lights, a beloved thing in a tall rose one that beats.
@@ -94,7 +94,7 @@ What is held shows that it gathers: `Ev.Find` with a `v` below 0 for the Choir R
 
 ## 8. The other places
 
-See [PLACES.md](PLACES.md) and [PLACES-4.md](PLACES-4.md). The Weir opens when the abbey's candle has been put out once, the Long Field when the Weir's has, the Ferry School when the Long Field's has.
+See [PLACES.md](PLACES.md), [PLACES-4.md](PLACES-4.md) and [PLACES-5.md](PLACES-5.md). The Weir opens when the abbey's candle has been put out once, the Long Field when the Weir's has, the Ferry School when the Long Field's has, the Round when the lamp of the Ferry School has been turned down.
 
 ## 9. Happenings
 

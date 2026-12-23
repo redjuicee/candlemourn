@@ -42,7 +42,7 @@ export const DEAD_TEXT = {
 } as const;
 
 export const TRADE_UI = {
-  tab: 'The trade', worn: 'Keepsakes', year: 'Year # in the trade', under: 'Eleven years. You must have got better at it.', next: 'to the next notch',
+  tab: 'The trade', worn: 'Keepsakes', year: 'Year # in the trade', under: 'All these nights. You must have got better at it.', next: 'to the next notch',
   columns: ['What anybody picks up', 'What takes a while', 'What nobody can show you'], opens: 'Opens when # more have been spent', opensOne: 'Opens when one more has been spent',
   free: ['Nothing to spend', 'One point to spend', '# points to spend'], most: 'You have all of it.', then: 'Next:', first: 'First:',
   forget: 'Boil it all out again', forgetSure: 'All of it, out again?', forgetNote: 'Every point back, to be spent another way.', elsewhere: 'Sister Maud can boil it all out again, if you ask her.', nothing: 'There is nothing to boil out yet.',

@@ -1,5 +1,5 @@
 /* The small jobs (docs/JOBS.md): the page, the line under the small map, the last page. On top of the board's and the morning's own rules in nights.css. */
-.jobline { display: none; justify-items: center; gap: .5rem; margin-top: -.1rem; text-align: center; text-shadow: var(--over); } .jobline.on { display: grid; }
+.jobline { display: none; justify-items: center; gap: .5rem; margin-top: .5rem; text-align: center; text-shadow: var(--over); } .jobline.on { display: grid; }
 .jobline p { font-size: 2.1rem; font-style: italic; font-weight: 700; color: var(--bone); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 .jobbar { width: 24rem; height: .9rem; border: .1rem solid #0a0705; border-radius: .5rem; background: rgba(8,6,5,.8); box-shadow: 0 0 0 .1rem rgba(200,160,100,.38); overflow: hidden; }
 .jobbar i { display: block; height: 100%; background: linear-gradient(#ffd596, #e2903c 55%, #a85a1c); transform-origin: 0 50%; }

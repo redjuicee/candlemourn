@@ -75,8 +75,8 @@ export const FINISHED: readonly Finished[] = [
   { name: 'Odo Crake', line: 'who rang noon late, once, for a wedding', kind: 'tollman', tie: 'noon' },
   { name: 'Harl Pike', line: 'blamed, ever after, for the late noon', kind: 'tollman', tie: 'noon' },
 
-  { name: 'Perrin Lowe', line: 'whose letters were never signed', kind: 'tallowed', tie: 'letters' },
-  { name: 'Agnes Thew', line: 'who knew very well whose letters they were', kind: 'tallowed', tie: 'letters' },
+  { name: 'Joel Amery', line: 'who lent his barrow out, and went along with it', kind: 'tallowed', tie: 'barrow' },
+  { name: 'Judith Arkell', line: 'who borrowed the barrow, and had no garden', kind: 'tallowed', tie: 'barrow' },
 
   { name: 'Colm Reddy', line: 'borrower of the abbey ladder', kind: 'tallowed', tie: 'ladder' },
   { name: 'Brother Stepney', line: 'who could have done with that ladder', kind: 'chandler', tie: 'ladder' },
@@ -1026,7 +1026,6 @@ export const HOUSE_UI = {
   sort: 'Tidy',
 
   map: 'Map',
-  mapHint: 'M: the whole map',
   mapHere: 'You',
   mapLampLit: 'Lit lamp',
   mapLampOut: 'Lamp',
@@ -1134,7 +1133,7 @@ const MOURNER: ClassWords = {
   name: 'The Mourner', under: 'who sits with them', weapon: 'Snuffer',
   about: [
     'Quick with the snuffer. Every blow feeds the lantern, and the lantern feeds everything else.',
-    'You came to sit with one candle for one night. You have been going back in ever since.',
+    'You were hired for one night, to sit with one candle. Nobody has said whose.',
   ],
   skills: [SKILLS.reap, SKILLS.lance, SKILLS.censer, SKILLS.snuff, SKILLS.vigil, SKILLS.dawnfall, SKILLS.wickstep],
   weapons: ITEMS.filter((i) => i.for === 'mourner'), cherished: CHERISHED.filter((i) => i.for === 'mourner'),
@@ -1333,7 +1332,6 @@ export const UI = {
   bagEmpty: 'The dead leave things behind. Walk over them.',
   bagFull: 'The bag is full',
   nothingWorn: 'Nothing worn here yet',
-  panelKeys: 'Arrows choose. Enter wears. X leaves it. Tab shuts.',
   sureRestart: 'Start again? Press once more.',
   hurry: 'Click to hurry them along',
   more: 'more',

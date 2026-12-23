@@ -3,7 +3,7 @@
  *
  *   /src/ui/sandbox.html?state=fight&hp=0.6&flame=0.4&level=3
  *
- * state: title (back=1: for whoever comes back), tale (the opening), loading, start, fight, low, crowd, loot, boss, boss2, boss3, keepsakes, pause, settings,
+ * state: title (back=1: for whoever comes back), tale (the opening), loading, start, fight, low, crowd, loot, boss, boss2, boss3, keepsakes, pause, settings, keys,
  * found=1: the first thing found goes on by itself,
  * trade (Bess), trade-tobit, trade-poor, trade-full, pot, pot-line, pot-done, pot-changed, cupboard, cupboard-empty, talk, talk-end,
  * dishes (dishes=5, held=0.6, takes=2, near=1), remembered (two of them, one under the pointer), sitting (stubs in the corner), board (on the last page), board-home, morning,
@@ -286,6 +286,7 @@ function act(t: number) {
     const person = state.startsWith('trade-page') ? 0 : { trade: 2, pot: 4, cupboard: 1, talk: 1 }[state.split('-')[0]!];
     if (person) { home.inside = true; home.talking = state === 'trade-tobit' ? 3 : person; }
     if (state === 'pause' || state === 'settings') { uiParts.menu.toggle(true, g); uiParts.menu.show(state === 'settings' ? 1 : 0, true); }
+    if (state === 'keys') { uiParts.menu.toggle(true, g); uiParts.menu.show(1, true); document.querySelector<HTMLElement>('.foot2 .item')?.click(); }
     if (q.has('real')) { uiParts.map.walk(n('walked', 0.5)); for (let i = 0; i < d.lamps.length; i++) lv.lamps[i]!.lit = i < lv.lampsLit; if (d.home && q.get('spot') === 'house') { g.home.inside = true; lv.place = 'house'; } if (q.has('bundle')) g.home.bundle = { x: d.start.x + 3, z: d.start.z - 4, items: [] }; }
     if (state === 'chart') uiParts.map.toggle(true);
     // who: at the coats in the house, two of the others have been out. who-first: before the first night. pick=2 chooses one.

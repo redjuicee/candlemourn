@@ -34,7 +34,7 @@ export const MENDED: Readonly<Record<MendId, readonly MendStep[]>> = {
     { name: 'A rack along the wall', line: 'Three dozen at a time, if nobody opens the door.', gives: 'A coat of wax costs 10% less.' },
   ],
   garden: [
-    { name: 'A garden outside', line: 'Beans, and whatever comes up. It takes its time.', gives: 'One more drop of chrism.' },
+    { name: 'A garden outside', line: 'Beans, and whatever comes up. It takes its time.', gives: 'One more swallow of chrism.' },
     { name: 'Two skeps for the garden', line: 'Somebody will have to tell them things.', gives: 'Chrism mends you a little more.' },
   ],
 };

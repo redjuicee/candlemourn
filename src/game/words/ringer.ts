@@ -5,7 +5,7 @@ export const RINGER: ClassWords = {
   name: 'The Ringer', under: 'who rang for whoever it was', weapon: 'Bell',
   about: [
     'Slow, and hard to move. Whoever you hit hums on, and one good peal finishes the tune.',
-    'Nobody in Sallow has heard a bell for eleven years. He had them all taken down.',
+    'Nobody in Sallow has heard a bell for years. There used to be one for everything.',
   ],
   /** By place on the bar; the Chrism is everybody's. */
   skills: [

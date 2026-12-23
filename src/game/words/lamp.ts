@@ -4,7 +4,7 @@ export const LAMP = {
   lines: [
     'Nobody asked for this one. It was only so that they could see.',
     'Nine went over, and nine got home. There was toast.',
-    'They grew up, and got old. One of them has a shop.',
+    'So had all the others, for years before. One of those has a shop.',
     'And all that time she stood at the water, holding up a light.',
     'They were in. Somebody had only to come back and say so.',
     'There is a light on for you, over the hill. You know the window.',

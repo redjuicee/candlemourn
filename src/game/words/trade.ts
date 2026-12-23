@@ -17,7 +17,7 @@ export const KNACKS_TEXT: Readonly<Record<KnackId, KnackText>> = {
   boots: { name: 'Worn-In Boots', line: (n) => `You walk ${K.boots.speed * Math.max(1, n)}% faster.` },
   calluses: { name: 'Calluses', line: (n) => `You take ${K.calluses.armour * Math.max(1, n)}% less from every blow.` },
   face: { name: 'A Straight Face', line: (n) => `Prices ${cent(K.face.prices, n)} lower, and ${cent(K.face.pennies, n)} more pennies left out.` },
-  ear: { name: 'Behind the Ear', line: (n) => (n > 1 ? 'Two more drops of chrism.' : 'One more drop of chrism.') },
+  ear: { name: 'Behind the Ear', line: (n) => (n > 1 ? 'Two more swallows of chrism.' : 'One more swallow of chrism.') },
   pocket: { name: 'One in the Pocket', line: same('One more stub of candle when you sit up.') },
 
   harvests: { name: 'Eleven Harvests', line: harder('Reap', true) },
