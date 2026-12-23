@@ -91,7 +91,7 @@ export const eater: Kit = {
   stepped(g, x, z) { leaveChair(g, x, z); },
   into(_g, skill) { return skill === SkillId.Commons ? COMMONS.step[P.swing]! : 0; },
   follows: (skill) => skill === SkillId.Crust || skill === SkillId.Table,
-  before(g) { listen(g); fade(g); stepSecondBlow(g); stepBowl(g); stepLoaves(g); stepCarriers(g); if (sins.headUntil > 0 && g.time >= sins.headUntil) goesOut(g); stepTables(g); stepChairs(g); },
+  before(g) { listen(g); fade(g); stepSecondBlow(g); stepBowl(g); stepLoaves(g); stepCarriers(g); if (sins.headUntil > 0) { if (g.time >= sins.headUntil) goesOut(g); else g.ps.cost[SkillId.OnMyHead] = 0; } stepTables(g); stepChairs(g); },
   /** Down, it all goes on its way: nothing is eaten and nobody carries anything on. */
   died(g) { clear(g); },
   death(g, e) {
@@ -119,6 +119,7 @@ export const eater: Kit = {
   again(g, skill) { if (skill === SkillId.OnMyHead) { if (sins.headUntil > 0) sins.headUntil += HEAD.life * P.free; } else if (skill !== SkillId.Table || !eatAgain(g)) land(g, skill); },
   againAfter: (_g, skill) => (skill === SkillId.Table ? TABLE.sits * 0.5 : KINDNESS.saidTwice.after),
   reset(g) {
+    if (g && sins.headUntil > 0) g.ps.cost[SkillId.OnMyHead] = HEAD.cost;
     if (M.world && (!g || M.world === g.world)) sweep(M.world);
     loaves.fill(0); tables.ref.fill(0); tables.eatAt.fill(0); chairs.fill(0); owes.fill(0); carry.ref.fill(0); carries.fill(0);
     M.world = g ? g.world : null; M.foughtAt = -99; M.goesAt = M.againAt = M.bowlUntil = 0;
@@ -135,6 +136,7 @@ function sweep(world: Game['world']) {
 }
 function clear(g: Game) {
   sweep(g.world); loaves.fill(0); tables.ref.fill(0); tables.eatAt.fill(0); chairs.fill(0); owes.fill(0); carry.ref.fill(0); carries.fill(0);
+  if (sins.headUntil > 0) g.ps.cost[SkillId.OnMyHead] = HEAD.cost;
   M.bowlUntil = M.againAt = 0; sins.headUntil = 0; sins.count = 0; weigh();
 }
 
@@ -217,8 +219,8 @@ function land(g: Game, act: number) {
       if (sins.headUntil > 0) { goesOut(g); return; }
       spend(g, ps.cost[act]!);
       sins.headUntil = g.time + HEAD.life + lasts(g); sins.took = sins.blows = 0; weigh();
-      // It can be let go of whenever they like, for nothing.
-      ps.cost[act] = 0; ps.cooldown[act] = 0;
+      // It can be let go of whenever they like, for nothing: it rests from then on.
+      ps.cost[act] = 0;
       g.events.emit(Ev.Impact, e, 0, SkillId.OnMyHead, x, groundAt(g, x, z), z, HEAD.radius);
       return;
     default: lay(g, x, z);
