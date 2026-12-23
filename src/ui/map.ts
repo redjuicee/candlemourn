@@ -13,7 +13,7 @@ import { Brain, Corpse, Elite, Loot, Model, Transform } from '../game/components
 import { houseOpen } from '../game/almanack.ts';
 import { S } from '../game/enemies/mind.ts';
 import type { Game } from '../game/game.ts';
-import { Happen, Is } from '../game/data/happenings.ts';
+import { Happen, onMap } from '../game/data/happenings.ts';
 import { things as aside } from '../game/systems/happenings.ts';
 import { AreaId, ModelId, roleOf, type Place } from '../game/ids.ts';
 import { PLACES, UI } from '../game/text.ts';
@@ -437,7 +437,7 @@ export class MapView {
       const dx = ex - x, dz = ez - z, far = dx * dx + dz * dz; if (far > 225 || Brain.state[e]! < S.Alert || Brain.state[e] === S.Return || !this.cell(Math.floor(ez) * w + Math.floor(ex), w)) continue;
       q[0] = ex; q[1] = ez; q[2] = 0.9 * smooth(15, 9, Math.sqrt(far)); f.crowd('dead');
     }
-    for (let i = 0; i < aside.count; i++) if (aside.seen[i] === 1 && !(aside.of[i] === Happen.hiding && aside.part[i]! > 0) && (aside.is[i] === Is.Waits || (aside.is[i] === Is.Busy && !(aside.of[i] === Happen.boot && aside.part[i] === 1) && !((aside.of[i] === Happen.eel || aside.of[i] === Happen.hopscotch) && aside.part[i] === 0)))) f.put('aside', aside.x[i]!, aside.z[i]!, 1, aside.part[i] === 1 && aside.of[i] !== Happen.stones ? 0.95 + 0.25 * beat : 1);
+    for (let i = 0; i < aside.count; i++) if (aside.seen[i] === 1 && onMap(aside.of[i]!, aside.part[i]!, aside.is[i]!)) f.put('aside', aside.x[i]!, aside.z[i]!, 1, aside.part[i] === 1 && aside.of[i] !== Happen.stones ? 0.95 + 0.25 * beat : 1);
     if (home && (g.home.inside || lv.place === 'house')) for (let i = 1; i < home.people.length; i++) { const p = home.people[i]; if (p) f.put(FOLK[i]!, p.x, p.z); }
     if (home && (g.home.inside || lv.place === 'house')) { if (g.home.board.length > 0) f.put('board', home.door.x - 1.15, home.door.z + 0.12); f.put('book', home.door.x + LECTERN.x - DOOR.x, home.door.z + LECTERN.z - DOOR.z); }
     if (keeper >= 0) f.put('osmer', Transform.x[keeper]!, Transform.z[keeper]!);

@@ -4,6 +4,7 @@ import { Ev } from '../../core/events.ts';
 import { Elite, Transform } from '../../game/components.ts';
 import { Condition, Kind, KINDNESS_COUNT, Trait } from '../../game/data/nights.ts';
 import { Happen, Now } from '../../game/data/happenings.ts';
+import { Did, scene } from '../../game/systems/scenes.ts';
 import type { Game } from '../../game/game.ts';
 import { Group, soundId as id, type Mixer } from '../mixer.ts';
 import type { SoundName } from '../sounds.ts';
@@ -13,6 +14,9 @@ const there = id('traitThere'), gone = id('traitGone'), plates = id('traitPlates
 const twins = id('traitTwins'), grown = id('traitGrown'), call = id('traitCall'), draw = id('traitDraw'), fuse = id('traitFuse'), bang = id('traitBang');
 const stubOut = id('stubOut'), stubLit = id('stubLit'), deeper = id('nightDeeper'), noMoon = id('nightNoMoon'), fog = id('nightFog');
 const bell = id('bell'), board = id('cupboard'), lost = id('gutter'), purse = id('purse'), alight = id('relit'), page = id('uiOpen'), sigh = id('sigh');
+const pluck = id('kindThread'), card = id('cardDown'), drop = id('wellDrop'), pencil = id('pencil'), chair = id('kindChair');
+/** What the fiddler was to have played: a note for every step she gets right, as rates of one string. */
+const TUNE = [0, 4, 7, 4, 5, 9, 7, 5, 4, 7, 4, 2, 2, 0].map((n) => 0.75 * 2 ** (n / 12));
 const does = id('findDoes'), year = id('yearNotch'), fonder = id('fonder'), seal = id('deedSeal');
 /** When a find last said something small of its own. */
 let quietly = -9;
@@ -51,6 +55,10 @@ export class NightSounds {
       case Happen.breath: if (v > 0) m.playAt(alight, x, z, 0.7, 1.3); else m.playAt(lost, x, z, 0.8); break;
       case Happen.dog: m.playAt(what === Now.Begins ? up : down, x, z); break;
       case Happen.draught: m.play(lost, 1, 0.7); m.duck(0.3, 2); break;
+      case Happen.cake: if (what === Now.Begins) m.playAt(alight, x, z, 0.8, 1.1); else if (v === Did.Step) { m.playAt(pluck, x, z, 2.2, TUNE[(scene.danced + TUNE.length - 1) % TUNE.length]!); m.playAt(pluck, x, z, 1.1, TUNE[(scene.danced + TUNE.length - 1) % TUNE.length]! * 0.5); } else if (v === Did.Puff) m.playAt(lost, x, z, 1.3); else m.playAt(chair, x, z, 0.8); break;
+      case Happen.cards: m.playAt(card, x, z); if (what === Now.Step && v === Did.Lost) m.playAt(purse, x, z, 0.6, 0.8, m.ctx.currentTime + 0.3); break;
+      case Happen.well: if (what === Now.Step && v === Did.Drop) m.playAt(drop, x, z, 1.4); else m.playAt(v === Did.Wrong ? sigh : some, x, z, 1.2, 0.8); break;
+      case Happen.likeness: m.playAt(pencil, x, z); break;
       default: m.playAt(some, x, z);
     }
   }

@@ -9,6 +9,7 @@ import { Button, type Game } from '../../src/game/game.ts';
 import { isBoss, PLAYER } from '../../src/game/data/skills.ts';
 import { Bar, ModelId, roleOf } from '../../src/game/ids.ts';
 import { Happen, HAPPEN_IDS, Is } from '../../src/game/data/happenings.ts';
+import { nextGuest, scene, wellKnows } from '../../src/game/systems/scenes.ts';
 import { things } from '../../src/game/systems/happenings.ts';
 import { DogAsk } from '../../src/game/data/farthing.ts';
 import { farthing, mayPet } from '../../src/game/systems/farthing.ts';
@@ -427,7 +428,11 @@ export class Bot {
     for (let i = 0; i < things.count; i++) {
       const of = things.of[i]!, is = things.is[i]!, part = things.part[i]!;
       if (!things.seen[i] || is === Is.Away || is === Is.Done) continue;
-      const begun = is === Is.Busy || (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel || of === Happen.hopscotch)), k = `aside${of}.${part}.${is}${of === Happen.hopscotch && part === 1 ? `.${Math.round(things.held[i]! * 10)}` : ''}`;
+      // The four bigger ones: she stands in the guests' way, says that will do, knows the answers, and is drawn with whoever has come.
+      if (of === Happen.cake && part > 0) continue;
+      if ((of === Happen.cards || of === Happen.well) && ((is === Is.Busy && scene.open) || (part > 0 && (!scene.open || part !== (of === Happen.cards ? 2 : wellKnows()))))) continue;
+      if (of === Happen.likeness && ((is === Is.Busy && part !== 1) || (part === 1 && things.is[i - 1] !== Is.Busy))) continue;
+      const begun = is === Is.Busy || (part > 0 && (of === Happen.cards || of === Happen.well || of === Happen.likeness)) || (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel || of === Happen.hopscotch)), k = `aside${of}.${part}.${is}${of === Happen.hopscotch && part === 1 ? `.${Math.round(things.held[i]! * 10)}` : ''}`;
       if (this.done.has(k)) continue;
       // Carried, burning, or a matter of staying about.
       if (is === Is.Busy && ((of === Happen.boot && (part === 1 || things.is[i + 1] !== Is.Busy)) || ((of === Happen.eel || of === Happen.hopscotch) && part === 0) || of === Happen.breath || of === Happen.dog || of === Happen.gong || of === Happen.draught)) continue;
@@ -438,7 +443,9 @@ export class Bot {
     if (best < 0) return false;
     const of = things.of[best]!;
     this.doing = `aside: ${HAPPEN_IDS[of]}`;
-    this.setGoal({ key, x: things.x[best]!, z: things.z[best]!, near: of === Happen.dinner ? 1.6 : of === Happen.hopscotch ? 0.3 : of === Happen.breath || of === Happen.letter || of === Happen.stones ? 0.6 : 1, stay: of === Happen.dinner ? 28 : of === Happen.situp ? 22 : 4 });
+    // Between the cake and whoever is next.
+    if (of === Happen.cake && things.is[best] === Is.Busy) { const e = nextGuest(this.g, things.x[best]!, things.z[best]!); this.goal = { key, x: e < 0 ? things.x[best]! + 1.3 : Transform.x[e]!, z: e < 0 ? things.z[best]! : Transform.z[e]!, near: 0.9, stay: 60 }; return true; }
+    this.setGoal({ key, x: things.x[best]!, z: things.z[best]!, near: of === Happen.dinner ? 1.6 : of === Happen.hopscotch ? 0.3 : of === Happen.breath || of === Happen.letter || of === Happen.stones || (things.part[best]! > 0 && of > Happen.hopscotch!) ? 0.5 : 1, stay: of > Happen.hopscotch! ? 30 : of === Happen.dinner ? 28 : of === Happen.situp ? 22 : 4 });
     return true;
   }
 

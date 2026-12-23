@@ -62,6 +62,14 @@ export const NIGHTS_SOUNDS = {
   /** Something small of any other kind: a good turn, no more. */
   kindSome: { len: 0.8, takes: 2, gap: 0.12, loud: -27, prio: 4, room: 0.35, make(b) { glow(b, 0, [74, 81], 0.02, 0.65, 0.2, 0.05); wick(b, 0, 0.3); } },
 
+  // ---------------------------------------------------------------- the four bigger happenings
+  /** A card put down on boards with a finger on it. */
+  cardDown: { len: 0.35, takes: 4, gap: 0.05, loud: -24, prio: 5, room: 0.2, make(b) { b.noise({ a: 0.012, d: 0.07, type: 'bp', f0: 2600, f1: 4200, q: 0.8, gain: 0.7 }).noise({ t: 0.08, a: 0.0008, d: 0.03, type: 'bp', f0: 1500, f1: 700, q: 0.8, gain: 1.1 }); thud(b, 0.08, 150, 0.05, 0.6); } },
+  /** A small stone, let go of a good way up, and what the well makes of it. */
+  wellDrop: { len: 1.6, takes: 3, gap: 0.2, loud: -20, prio: 7, room: 0.8, make(b) { const f = b.vary(430, 0.07); b.noise({ a: 0.001, d: 0.05, type: 'bp', f0: 1900, f1: 700, q: 0.8, gain: 0.7 }).tone({ t: 0.03, a: 0.004, d: 0.16, f0: f, f1: f * 2.1, glide: 0.5, gain: 1 }).tone({ t: 0.14, a: 0.004, d: 0.1, f0: f * 1.5, f1: f * 2.6, glide: 0.5, gain: 0.4 }).tone({ t: 0.5, a: 0.01, d: 0.12, f0: f, f1: f * 1.9, glide: 0.5, gain: 0.2 }); } },
+  /** Soft pencil, on paper with a tooth to it. */
+  pencil: { len: 1.1, takes: 2, gap: 0.3, loud: -25, prio: 4, room: 0.2, make(b) { for (let i = 0; i < 5; i++) b.noise({ t: 0.02 + i * 0.17 + b.rng.next() * 0.04, a: 0.02, d: 0.09, type: 'bp', f0: 2300 + (i % 2) * 900, f1: 3300 - (i % 2) * 900, q: 1, gain: 0.8, flutter: 0.8, rate: 60 }); } },
+
   // ---------------------------------------------------------------- the well-remembered
   /** Six small flames catch, one after the other, over somebody who clears their throat. */
   traitThere: { len: 2.6, takes: 2, loud: -17, prio: 8, room: 0.6, make(b) { for (let i = 0; i < 6; i++) wick(b, 0.05 + i * 0.13, 0.5); b.throat({ t: 0.1, a: 0.3, hold: 0.25, d: 0.8, f0: 82, f1: 70, vowel: MM, vowel2: AH, buzz: 0.6, air: 0.45, rough: 0.35, roughRate: 19, gain: 1 }); glow(b, 0.1, [38, 45, 50, 53], 0.35, 1.9, 0.14); b.modes({ t: 0.84, f: [294, 706, 1180], g: [1, 0.5, 0.25], d: [1.4, 0.8, 0.4], gain: 0.3 }); } },
