@@ -72,7 +72,7 @@ for (const id of [...Object.keys(TRIS), ...Object.keys(PEOPLE)]) test(`character
   if (infos.some((m) => m.influences > 4)) bad.push('more than one set of joints per vertex');
   for (const a of ['COLOR_0', 'TEXCOORD_0', 'TEXCOORD_1', 'JOINTS_0', 'WEIGHTS_0', 'NORMAL']) if (!infos.every((m) => m.attributes.has(a))) bad.push(`no ${a}`);
   if (j.images?.length || j.textures?.length) bad.push('carries textures; characters use vertex data only');
-  for (const b of home ? ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'handL', 'handR', 'weapon'] : id === 'wickhound' ? BONES : [...BONES, 'hips', 'handR']) if (!names.includes(b)) bad.push(`no bone called ${b}`);
+  for (const b of home ? ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'handL', 'handR', 'weapon'] : id === 'wickhound' || id === 'goose' ? BONES : [...BONES, 'hips', 'handR']) if (!names.includes(b)) bad.push(`no bone called ${b}`);
   if (home && names.includes('flame')) bad.push('has a flame bone, and the living do not burn');
   for (const c of home ? AT_HOME : [...EVERYONE, ...CLIPS[id]]) if (!clips.includes(c)) bad.push(`no clip called ${c}`);
   assert.equal(bad.length, 0, `\n  ${bad.join('\n  ')}`);

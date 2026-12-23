@@ -236,7 +236,7 @@ def coalsack(b, o):
 
 def goose():
     """Nobody ever told the geese."""
-    J = [('root', None, (0, 0, 0)), ('hips', 'root', (0, .36, -.06)), ('chest', 'hips', (0, .39, .08)), ('neck', 'chest', (0, .46, .185)), ('neck2', 'neck', (0, .60, .225)), ('neck3', 'neck2', (0, .73, .225)), ('head', 'neck3', (0, .845, .235)), ('jaw', 'head', (0, .862, .290)), ('flame', 'head', (0, 1.015, .225)),
+    J = [('root', None, (0, 0, 0)), ('hips', 'root', (0, .36, -.06)), ('spine', 'hips', (0, .375, .01)), ('chest', 'spine', (0, .39, .08)), ('neck', 'chest', (0, .46, .185)), ('neck2', 'neck', (0, .60, .225)), ('neck3', 'neck2', (0, .73, .225)), ('head', 'neck3', (0, .845, .235)), ('jaw', 'head', (0, .862, .290)), ('flame', 'head', (0, 1.015, .225)),
          ('wingL', 'chest', (.105, .475, .080)), ('tipL', 'wingL', (.385, .475, .090)), ('wingR', 'chest', (-.105, .475, .080)), ('tipR', 'wingR', (-.385, .475, .090)),
          *legs((.070, .285, -.02), (.080, .165, -.06), (.080, .035, -.015)), ('tail1', 'hips', (0, .40, -.255)), ('feather', 'root', (0, .30, -1.0))]
     rig = RoundRig(J, {}, {'footL': Limb('legL', 'shinL', 'footL', (.05, 0, -1)), 'footR': Limb('legR', 'shinR', 'footR', (-.05, 0, -1))}, [], None, {}, {'footL': V(.080, 0, .045), 'footR': V(-.080, 0, .045)})
