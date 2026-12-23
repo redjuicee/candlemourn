@@ -1,4 +1,4 @@
-import { GROWS, Mend, PLATES } from '../game/data/house.ts';
+import { GROWS, Mend, MEND_IDS, PLATES } from '../game/data/house.ts';
 import type { Room } from '../game/mending.ts';
 import { DOOR } from './homespots.ts';
 import { PIECE_ID, SOLID, type Piece } from './kit.ts';
@@ -121,3 +121,27 @@ export function furnish(d: DungeonData, room: Room): DungeonData {
   return d;
 }
 const LAMP = [1, 0.5, 0.17] as const, OUT = [1.5, 0.95, 0.5] as const;
+
+/** What stands for each thing when it is looked at: by Mend, the piece and how high its middle is. The roof has none: that is where it no longer drips. */
+const SEEN: Readonly<Record<keyof typeof Mend, readonly [Piece, number]>> = {
+  kettle: ['house_kettle', 0.3], roof: ['hearth', 0], table: ['house_table', 0.8], dresser: ['house_dresser', 1.4], cat: ['house_cat', 0.15], sign: ['house_sign', 2.8], window: ['house_sill', 1.6], lamp: ['hanging_lamp', 2.2], rug: ['house_ragrug', 0.05], bed: ['house_bed', 0.6],
+  case: ['house_case', 0.2], clock: ['house_clock', CLOCK.y], pictures: ['house_picture_all', 0], bell: ['house_bell', 2.3], pot: ['dipping_pot', 1], garden: ['house_plot', 0.5],
+};
+const SIGHTS = MEND_IDS.map((id) => SEEN[id]);
+/** Where to look for thing `i` of MEND_IDS this evening, into `out` (x, y, z). False when it is nowhere. */
+export function whereIs(d: DungeonData, i: number, out: Float32Array): boolean {
+  const { home, pieces: P } = d; if (!home) return false;
+  const ox = home.mat.x - DOOR.x, oz = home.mat.z - 1.35;
+  if (i === Mend.roof) { out[0] = ox + DRIP.x; out[1] = 0.3; out[2] = oz + DRIP.z; return true; }
+  if (i === Mend.lamp) { out[0] = ox + 9.15; out[1] = 2.2; out[2] = oz + 1.75; return true; }
+  const seen = SIGHTS[i]!, name = PIECE_ID[seen[0]], up = seen[1];
+  for (let k = 0; k < P.count; k++) {
+    const p = P.piece[k]!; if (p !== name && !(i === Mend.cat && p === PIECE_ID.house_cat_up) && !(i === Mend.pictures && p >= PIECE_ID.house_picture_abbey && p < name)) continue;
+    out[0] = P.x[k]!; out[1] = P.y[k]! + up; out[2] = P.z[k]!; return true;
+  }
+  return false;
+}
+/** Seconds between two drops into the bucket, by Game.time, so that what is seen and what is heard are the same drop. */
+export const DRIPS = 2.3;
+/** The same for the clock: two beats there and back. */
+export const TICKS = 0.85;

@@ -20,6 +20,9 @@ export const soot: Spec = { ...smoke, color: SOOT, life: 1.2, cover: 0.5 };
 export const wisp: Spec = { ...smoke, color: gain(SMOKE, 1.5), life: 1.8, size: 0.035, end: 0.2, gravity: -0.75, drag: 1.1, cover: 0.4, wobble: 0.16, soft: 0.1 };
 export const dust: Spec = { ...smoke, color: DUST, life: 1.1, size: 0.3, end: 0.95, gravity: -0.1, drag: 3.2, cover: 0.3, wobble: 0.1, soft: 0.45 };
 export const drop: Spec = { kind: P.Drop, color: WAX, life: 0.7, size: 0.05, end: 0.035, gravity: 11, drag: 0.6, vary: 0.5, soft: 0.08 };
+/** Rain that has found its way in, and what jumps out of the bucket. */
+export const rainDrop: Spec = { kind: P.Drop, color: [0.5, 0.75, 1.1], life: 0.72, size: 0.035, end: 0.035, gravity: 11, drag: 0, stretch: 0.02, vary: 0 };
+export const rainSplash: Spec = { kind: P.Drop, color: [0.45, 0.7, 1.0], life: 0.3, size: 0.02, end: 0.008, gravity: 7, drag: 0.4, vary: 0.4 };
 export const moltenDrop: Spec = { kind: P.Spark, color: MOLTEN, life: 0.65, size: 0.045, end: 0.03, gravity: 11, drag: 0.6, stretch: 0.018, vary: 0.45 };
 export const blood: Spec = { ...drop, color: [0.2, 0.018, 0.014], size: 0.04, end: 0.03 };
 export const flash: Spec = { kind: P.Glow, color: gain(FLAME_HOT, 0.8), life: 0.13, size: 0.7, end: 1.0, vary: 0.1 };

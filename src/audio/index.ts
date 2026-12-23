@@ -33,10 +33,16 @@ import { sexton } from './kits/sexton.ts';
 import { teller } from './kits/teller.ts';
 import { jobHeard, jobRoom } from './kits/jobs.ts';
 import { weir } from './kits/weir.ts';
+import { Mend } from '../game/data/house.ts';
+import { stands } from '../game/mending.ts';
+import { HOUSE_DOOR } from '../game/systems/home.ts';
+import { CLOCK, DRIP, DRIPS, TICKS } from '../world/furnish.ts';
+import { DOOR } from '../world/homespots.ts';
 import { ROOMS, SMALL } from './rooms.ts';
 import type { Night, SoundName } from './sounds.ts';
 
 const N = {
+  hammering: id('hammering'), doorBell: id('doorBell'), bucketDrop: id('bucketDrop'), clockTick: id('clockTick'),
   swing: id('swing'), swingHeavy: id('swingHeavy'), lanceCast: id('lanceCast'), lanceBurst: id('lanceBurst'), censer: id('censer'), vigilPlant: id('vigilPlant'), vigilHum: id('vigilHum'),
   snuffFall: id('snuffFall'), snuffLand: id('snuffLand'), finish: id('finish'), dawnDraw: id('dawnDraw'), dawnBurst: id('dawnBurst'), gutter: id('gutter'), step: id('step'), drink: id('drink'),
   hurt: id('hurt'), pin: id('pin'), low: id('low'), footStone: id('footStone'), footWax: id('footWax'), crit: id('crit'), burnTick: id('burnTick'), claws: id('claws'), footHeavy: id('footHeavy'), footSoft: id('footSoft'),
@@ -194,6 +200,13 @@ export class Sound implements Presenter {
   private clear() { this.place = ''; this.heat = 0; this.hp = 1; this.state = 'playing'; this.censer = null; this.bellIn = -1; this.endAt = 0; this.stage?.hush(0, 0.5); this.stage?.music.set('none'); }
   reset(v: View, g: Game) { const c = this.censer; if (c) this.stage?.mixer.release(c); void this.init(v, g); }
 
+  /** The bucket, the clock, and whichever beat of each was heard last. */
+  private dropped = 0; private ticked = 0;
+  private atHome(m: Mixer, g: Game) {
+    const { mat } = g.dungeon.home!, n = Math.floor((g.time - 0.72) / DRIPS), t = Math.floor(g.time / TICKS);
+    if (n !== this.dropped) { this.dropped = n; if (stands(g, Mend.roof) === 0) m.playAt(N.bucketDrop, mat.x - DOOR.x + DRIP.x, mat.z - 1.35 + DRIP.z); }
+    if (t !== this.ticked) { this.ticked = t; if (stands(g, Mend.clock) > 0) m.playAt(N.clockTick, mat.x - DOOR.x + CLOCK.x, mat.z - 1.35, 1, t & 1 ? 1 : 0.86); }
+  }
   frame(v: View, g: Game, _alpha: number, dt: number) {
     if (g !== this.g || g.time < this.lastTime - 0.5) void this.init(v, g);
     this.lastTime = g.time;
@@ -208,6 +221,7 @@ export class Sound implements Presenter {
     s.music.tick(m.ctx.currentTime);
     if (shell.paused) return;
     this.nights.frame(m, g);
+    if (g.home.inside && g.dungeon.home) this.atHome(m, g);
 
     s.ambience(dt); this.here?.frame(s, g, dt); jobRoom(s.mixer, g, dt);
     this.heat = Math.max(0, this.heat - dt * 0.09);
@@ -325,7 +339,9 @@ export class Sound implements Presenter {
       case Ev.PlayerRespawn: m.play(N.relit, 1); break;
       case Ev.Pennies: this.pennies(m, v); break;
       // They open a moment after the lamp has had its say.
-      case Ev.Door: if (c === 0) m.playAt(N.doorOpen, x, z, 1, 1, m.ctx.currentTime + 0.7); else if (c === 1) { m.play(N.doorPass, 1); this.heat = 0; } else if (c === 3) m.playAt(N.gutter, x, z, 0.8); break;
+      case Ev.Mended: if (ev.b[i] === 1) { m.play(N.hammering, 1, 1, 0.2); m.duck(0.6, 1.5); } break;
+      case Ev.Door: if ((c === 1 || c === 2) && ev.a[i] === HOUSE_DOOR) { if (stands(g, Mend.bell) > 0) m.play(N.doorBell, 1, 1, 0, 18000, m.ctx.currentTime + 0.25); }
+        if (c === 0) m.playAt(N.doorOpen, x, z, 1, 1, m.ctx.currentTime + 0.7); else if (c === 1) { m.play(N.doorPass, 1); this.heat = 0; } else if (c === 3) m.playAt(N.gutter, x, z, 0.8); break;
       case Ev.Bundle: if (c === 0) m.playAt(N.bundleFall, x, z); else if (c === 1) { m.play(N.bundleGot, 1); m.duck(0.5, 0.8); } else m.play(N.gutter, 1, 0.8); break;
       case Ev.Talk: if (v > 0 && GREET[c]! >= 0) { m.playAt(GREET[c]!, x, z, 1, 1, m.ctx.currentTime + 0.12, Group.Voice); m.duck(0.6, 1.2); } break;
       case Ev.Ui: this.ui(c); break;

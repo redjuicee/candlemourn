@@ -49,7 +49,7 @@ export function shelfLevel(g: Game): number {
 export function restock(g: Game) {
   const lv = shelfLevel(g);
   const one = (slot: number, level: number) => {
-    const all = findsOf(g.ps.cls).filter((b: ItemBase) => b.slot === SLOT_IDS[slot]);
+    const all = findsOf(g.ps.cls).filter((b: ItemBase) => b.slot === SLOT_IDS[slot]); // alloc-ok: three times a run
     return rollItem(dice, all[dice.int(0, all.length)]!, Rarity.Kept, Math.min(TOP_ITEM_LEVEL, level));
   };
   // Bess sees better by two lamps. What is under Tobit's glass comes on top of what he has out anyway.

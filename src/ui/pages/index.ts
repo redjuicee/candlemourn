@@ -14,6 +14,7 @@ import { pointerOver, uiSound } from '../shell.ts';
 import { CupboardPage } from './cupboard.ts';
 import { KeepsakesPage } from './keepsakes.ts';
 import { CraftPage } from './craft.ts';
+import { HousePage } from './house.ts';
 import type { Host, Page, PageName } from './page.ts';
 import { of, type Cell } from './parts.ts';
 import { evening } from './people.ts';
@@ -39,7 +40,7 @@ export class Pages implements Host {
   private readonly ghost = h('div', 'ghost'); private readonly ghostAt = new Mover(this.ghost); private under: Element | null = null;
 
   constructor(root: HTMLElement, slip: Slip) {
-    this.pages = { keepsakes: new KeepsakesPage(this, slip), trade: new TradePage(this), pot: new PotPage(this), cupboard: new CupboardPage(this), talk: new TalkPage(this), craft: new CraftPage(this) };
+    this.pages = { keepsakes: new KeepsakesPage(this, slip), trade: new TradePage(this), pot: new PotPage(this), cupboard: new CupboardPage(this), talk: new TalkPage(this), craft: new CraftPage(this), house: new HousePage(this) };
     for (const p of Object.values(this.pages)) {
       this.el.append(p.el);
       p.el.addEventListener('pointerenter', () => { pointerOver(PART, true); });
@@ -71,6 +72,8 @@ export class Pages implements Host {
   toggle(g: Game, want = !this.open) { this.g = g; if (!want) this.close(); else if (!this.open) this.show('keepsakes'); }
   /** K: her years in the trade, or shut again. From her keepsakes it is the next page. */
   craft(g: Game) { this.g = g; if (this.name === 'craft') this.close(); else if (!this.name || this.name === 'keepsakes' || this.name === 'pot') this.show('craft', this.open); }
+  /** Everything the house still wants, from the board: with nobody in particular. */
+  mending(g: Game) { this.g = g; if (this.name !== 'house') this.show('house', this.open); }
   /** Shut by the player: whoever she was talking to is told. */
   close() { if (!this.now) return; if (this.name !== 'keepsakes' && this.g.home.talking > 0) this.g.commands.leave(); this.show(null); }
   redraw() { this.version = -1; this.frame(this.g); }

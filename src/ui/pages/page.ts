@@ -3,6 +3,10 @@ import type { Game, Item } from '../../game/game.ts';
 import { UiSound } from '../../game/ids.ts';
 import { h, svg } from '../dom.ts';
 import { uiSound } from '../shell.ts';
+import { MEND_IDS } from '../../game/data/house.ts';
+import { paid, priceOf, savedFor } from '../../game/mending.ts';
+import { MEND_UI, MENDED } from '../../game/words/mended.ts';
+import { button as plate } from '../look/look.ts';
 import { CROSS } from './drawings.ts';
 import { price, type Cell } from './parts.ts';
 import type { SheetLook } from './sheet.ts';
@@ -10,24 +14,30 @@ import { HOUSE_UI } from '../../game/text.ts';
 import { PW } from './words.ts';
 
 export interface Host { g: Game; close(): void; redraw(): void; to(page: PageName): void }
-export type PageName = 'keepsakes' | 'trade' | 'pot' | 'cupboard' | 'talk' | 'craft';
+export type PageName = 'keepsakes' | 'trade' | 'pot' | 'cupboard' | 'talk' | 'craft' | 'house';
 
 export abstract class Page {
   readonly el = h('section', 'pg lk-page wax');
   protected readonly host: Host;
-  private purse: HTMLElement | null = null; private had = -1;
+  private purse: HTMLElement | null = null; private had = -1; private goal: HTMLElement | null = null; private aim = ''; private tab: HTMLElement | null = null;
   constructor(host: Host, cls: string, label: string) {
     this.host = host; this.el.classList.add(cls); this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', label); this.el.inert = true;
   }
   protected get g() { return this.host.g; }
   /** The top of a page: who or what, one line from them, the purse and the way out. */
   protected head(title: HTMLElement, under: HTMLElement | null, cameo?: HTMLElement) {
-    this.purse = h('div', 'coins');
+    this.purse = h('div', 'coins'); this.goal = h('span', 'goal');
     const x = h('button', 'shut nav', svg(CROSS)); x.type = 'button'; x.tabIndex = -1; x.setAttribute('aria-label', PW.shut); x.addEventListener('click', () => this.host.close());
-    return h('header', 'top', ...(cameo ? [cameo] : []), h('div', 'whose', title, ...(under ? [under] : [])), this.purse, x);
+    // Whoever has a corner of the house has a page about the house as well.
+    if (cameo && !this.el.classList.contains('pg-house')) this.tab = plate(MEND_UI.tab, () => { uiSound(UiSound.Click); this.host.to('house'); }, { small: true, cls: 'nav tohouse' });
+    return h('header', 'top', ...(cameo ? [cameo] : []), h('div', 'whose', title, ...(under ? [under] : [])), ...(this.tab ? [this.tab] : []), h('div', 'purseof', this.purse, this.goal), x);
   }
   protected money() {
-    const n = this.g.ps.pennies;
+    const n = this.g.ps.pennies, pin = savedFor(this.g), missing = pin < 0 ? 0 : priceOf(this.g.home.register.counts, pin) - n;
+    // What she saves for, and how far off it is.
+    const aim = pin < 0 ? '' : `${MENDED[MEND_IDS[pin]!][paid(this.g.home.register.counts, pin)]!.name}: ${missing > 0 ? MEND_UI.more.replace('#', missing.toLocaleString('en')) : MEND_UI.enough}`;
+    if (this.goal && aim !== this.aim) { this.aim = aim; this.goal.textContent = aim; }
+    if (this.tab) this.tab.hidden = n < 300 && this.g.home.nightsDone === 0;
     if (!this.purse || n === this.had) return;
     this.purse.replaceChildren(price(n), h('em', '', n === 1 ? HOUSE_UI.penny : HOUSE_UI.pennies));
     if (this.had >= 0) this.purse.animate([{ filter: 'brightness(2)' }, { filter: 'none' }], { duration: 500, easing: 'ease-out' });

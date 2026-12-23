@@ -51,7 +51,7 @@ export function delivered(c: Counts, nights: number): Counts {
   let out: Counts | null = null;
   for (let i = 0; i < MEND_COUNT; i++) {
     if (!pending(c, i)) continue;
-    out ??= { ...c };
+    out ??= { ...c }; // alloc-ok: when a night is over
     out[ON[i]!] = 0; out[NEW[i]!] = 1;
     if (i === Mend.garden && paid(c, i) === 1) out[PLANTED] = nights;
   }
@@ -80,7 +80,7 @@ interface Evening { readonly night: number; readonly cls: number; readonly other
 export function roomOf(s: Evening): Room {
   const { counts, deeds } = s.register;
   let nights = s.night; for (const o of s.others) if (o) nights += o.night;
-  return { steps: MEND_IDS.map((_, i) => built(counts, i)), plates: platesFor(deeds.length), pictures: picturesOf(s.candles), grown: Math.max(0, Math.min(GROWS.heights - 1, Math.floor((nights - (counts[PLANTED] ?? nights)) / GROWS.nights))), evening: nights * 7 + s.cls * 3 };
+  return { steps: MEND_IDS.map((_, i) => built(counts, i)), plates: platesFor(deeds.length), pictures: picturesOf(s.candles), grown: Math.max(0, Math.min(GROWS.heights - 1, Math.floor((nights - (counts[PLANTED] ?? nights)) / GROWS.nights))), evening: nights * 5 + s.cls * 3 };
 }
 
 /** For pictures and tests: what belongs in a save for the house to be `all`, `half`, or a list of things done, each with how many steps: `cat,table.2`. Everybody laid to rest and some deeds done, when it is all or half. */

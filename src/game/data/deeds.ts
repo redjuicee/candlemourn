@@ -97,7 +97,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'notices', chapter: 'trade', of: ['notices'], steps: [[1, 50], [10, 400], [40, 'thing']] },
   { id: 'conditions', chapter: 'trade', of: CONDITION_COUNTS, each: true, steps: [[6, 250], [CONDITION_IDS.length, 'point']] },
   { id: 'heavy', chapter: 'trade', of: [C.heavy], steps: [[5, 400]] },
-  { id: 'mended', chapter: 'trade', of: MEND_COUNTS, each: true, steps: [[1, 50], [8, 'point'], [MEND_COUNTS.length, 'thing']] },
+  { id: 'mended', chapter: 'trade', of: MEND_COUNTS, each: true, steps: [[1, 50], [8, 600], [MEND_COUNTS.length, 'thing']] },
   { id: 'years', chapter: 'trade', of: [C.years], steps: [[5, 100], [20, 500], [40, 'thing']] },
 
   ...oneOf(0), ...oneOf(1), ...oneOf(2), ...oneOf(3), ...oneOf(4), ...oneOf(5),

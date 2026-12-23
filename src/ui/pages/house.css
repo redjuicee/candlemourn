@@ -1,0 +1,21 @@
+/* What the Late House still wants (house.ts), the way to it from every other page there, and what is saved for, under the purse. */
+.pages .purseof { position: relative; flex: none; } .pages .goal { position: absolute; right: 1.6rem; top: calc(100% + .1rem); font-size: var(--t-xs); font-style: italic; color: var(--tallow); white-space: nowrap; font-variant-numeric: lining-nums; }
+.pages .goal:empty { display: none; }
+.pages .tohouse { flex: none; } .pages .pg-pot .toyears { right: calc(42rem + 3.2rem); }
+.pages .pg-house { inset: 0; margin: auto; width: 132rem; max-width: 98vw; height: fit-content; --pad: min(3.6rem, 3vh); }
+.pages .pg-house .body { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3.2rem; }
+.pg-house .corner + .corner { margin-top: min(1.4rem, 1.2vh); }
+.pages .pg-house h3 { margin-bottom: min(.6rem, .5vh); } .pg-house .corner.hers h3 { color: #ffd9a0; }
+.pg-house .mend { display: flex; align-items: center; gap: 1.2rem; width: 100%; min-height: min(5.8rem, 5.9vh); margin-bottom: min(.6rem, .55vh); padding: .3rem 1.6rem .5rem; border: 0; border-left: .3rem solid transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pg-house .mend .what { flex: 1; min-width: 0; line-height: 1.12; } .pg-house .mend b { display: block; font-weight: 500; font-size: 2.05rem; color: var(--bone); } .pg-house .mend em { display: block; font-style: normal; font-size: var(--t-xs); color: var(--dim); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pg-house .mend .ask { flex: none; min-width: 9rem; text-align: right; } .pages .pg-house .mend .lk-price { position: relative; top: .12em; font-size: 2rem; } .pg-house .mend.poor .ask { opacity: .62; }
+.pg-house .mend .done { font-size: var(--t-xs); font-style: italic; color: var(--better); } .pg-house .hammer { width: 2.8rem; height: 2.8rem; color: var(--ember); }
+.pg-house .mend.have { opacity: .78; } .pg-house .mend.at { background: linear-gradient(90deg, rgba(255, 170, 80, .2), rgba(255, 170, 80, .05)); outline: none; }
+.pg-house .mend.chosen { border-left-color: var(--ember); background: linear-gradient(90deg, rgba(255, 154, 60, .24), rgba(255, 154, 60, .04)); opacity: 1; }
+.pg-house .mend.saving b::after { content: ""; display: inline-block; width: 1em; height: .85em; margin-left: .5em; background: var(--ember); clip-path: polygon(20% 0, 80% 0, 80% 18%, 60% 18%, 56% 80%, 50% 100%, 44% 80%, 40% 18%, 20% 18%); }
+.pg-house .nails { display: flex; gap: .5rem; } .pg-house .nails i { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #17120d; box-shadow: 0 0 0 .1rem #6b5636; } .pg-house .nails i.on { background: radial-gradient(circle at 35% 30%, #fff3d2, #d9a552 60%, #7d5520); } .pg-house .nails i.soon { background: radial-gradient(circle, var(--ember), transparent 75%); }
+.pg-house .foot { display: flex; align-items: center; gap: 2.4rem; margin-top: min(1.2rem, 1vh); padding-top: min(1.2rem, 1vh); border-top: .1rem solid rgba(220, 192, 138, .25); }
+.pg-house .foot .told { flex: 1; min-width: 0; line-height: 1.2; } .pg-house .foot h4 { margin: 0; font-size: 2.4rem; font-weight: 500; color: var(--tallow); } .pg-house .foot p { margin: 0; } .pg-house .foot .line { font-style: italic; color: var(--dim); } .pg-house .foot .gives { color: var(--bone); }
+.pg-house .foot .do { display: flex; align-items: center; gap: 1.4rem; } .pg-house .state { font-size: var(--t-s); color: var(--dim); white-space: nowrap; } .pg-house .state.bad { color: var(--worse); }
+.pg-house .foot .lk-btn svg { width: 1.6rem; height: 1.6rem; margin-right: .5rem; } .pg-house .foot .lk-btn.on { color: #ffd9a0; }
+.pages .pg-house [hidden] { display: none; }
