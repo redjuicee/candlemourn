@@ -51,6 +51,8 @@ node bench/count.mjs                 # draws, triangles, passes, sprites and wha
 node bench/clear.mjs /tmp/x --class bidder --tier low   # pictures of the thick of it
 node bench/first.mjs --class eater   # a first visit with a real mouse: when the door opens, what is fetched, whether anything is made late
 node bench/garbage.mjs --draw        # garbage a frame for each hero, ours alone and with three.js
+node bench/firsts.mjs --list         # what is made, first drawn with, bound or sent for the first time in the middle of a fight, every place and class; --q ways=right,q,w,e,r
+node bench/asked.mjs                 # each of the twelve asked after in a crowd of fifty: garbage, draws, triangles, anything made late
 node bench/long.mjs --class ringer   # single long frames of the main thread: a fight and the rare things (lamps, chests, doors, pages), the shortest of three runs
 node bench/leaf.mjs                     # a leaf of the almanack with a real mouse: board, lent things, closed and opened again, score, copy, home
 node bench/sitting.mjs --stairs 9       # a long evening: stair after stair with a real save, then a long stay; sizes of saves and memory

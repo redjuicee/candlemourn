@@ -29,12 +29,12 @@ for (const who of list) {
     window.__again(); return { name: window.candlemourn.g ? C.Elite.name[e] : 0, crowd: cm.dead0() };
   }, [+opt('crowd', 50)]);
   if (!there) { console.log(who, 'was not found', errors.slice(0, 2).join(' ')); await page.close(); continue; }
-  for (let i = 0; i < 6; i++) await page.evaluate(() => { window.__again(); window.__cm.playOnly(500); });
+  for (let i = 0; i < 5; i++) await page.evaluate(() => { window.__again(); window.__cm.playOnly(500); });
   const seen = []; let up = 0;
-  for (let i = 0; i < 4; i++) { up += await page.evaluate(() => { const r = window.__again(); globalThis.gc?.(); return r ? 1 : 0; }); const before = await used(); await page.evaluate(() => window.__cm.playOnly(500)); seen.push(((await used()) - before - 3000) / 500 / 1024); }
+  for (let i = 0; i < 3; i++) { up += await page.evaluate(() => { const r = window.__again(); globalThis.gc?.(); return r ? 1 : 0; }); const before = await used(); await page.evaluate(() => window.__cm.playOnly(500)); seen.push(((await used()) - before - 3000) / 500 / 1024); }
   seen.sort((p, q) => p - q);
-  const most = await page.evaluate(async () => { const cm = window.__cm, I = cm.view.renderer.info; I.autoReset = false; window.__late = []; let calls = 0, tri = 0; for (let i = 0; i < 40; i++) { if (i % 10 === 0) window.__again(); cm.playOnly(12); I.reset(); await cm.tick(true, true); calls = Math.max(calls, cm.stats.calls, I.render.drawCalls ?? 0); tri = Math.max(tri, cm.stats.triangles, I.render.triangles ?? 0); } return { calls, tri, crowd: cm.dead0(), late: [...new Set(window.__late)] }; });
-  rows[who] = { there: `${up} of 4`, 'dead round her': most.crowd, 'our own KB': +seen[0].toFixed(1), 'worst of 4': +seen[3].toFixed(1), draws: most.calls, 'M triangles': +(most.tri / 1e6).toFixed(2), 'made late': most.late.length };
+  const most = await page.evaluate(async () => { const cm = window.__cm, I = cm.view.renderer.info; I.autoReset = false; window.__late = []; let calls = 0, tri = 0; for (let i = 0; i < 24; i++) { if (i % 8 === 0) window.__again(); cm.playOnly(12); I.reset(); await cm.tick(true, true); calls = Math.max(calls, cm.stats.calls, I.render.drawCalls ?? 0); tri = Math.max(tri, cm.stats.triangles, I.render.triangles ?? 0); } return { calls, tri, crowd: cm.dead0(), late: [...new Set(window.__late)] }; });
+  rows[who] = { there: `${up} of 3`, 'dead round her': most.crowd, 'our own KB': +seen[0].toFixed(1), 'worst of 3': +seen[2].toFixed(1), draws: most.calls, 'M triangles': +(most.tri / 1e6).toFixed(2), 'made late': most.late.length };
   console.log(who, JSON.stringify(rows[who]), most.late.slice(0, 5).join('; '), errors.slice(0, 2).join(' ')); await page.close();
 }
 console.table(rows); await browser.close(); site.close();
