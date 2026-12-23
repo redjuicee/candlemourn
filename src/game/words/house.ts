@@ -90,7 +90,7 @@ export const REMARKS: Readonly<Record<RemarkId, Readonly<Partial<Record<NpcKey, 
   heavy: {
     ida: ["You had one on the scale. I've cut the bread thicker.", 'That was three on the scale. I had the door open by midnight.', 'Five, that was. I sat out on the step. It was a nice night.'],
     bess: ['You carried more than a lantern home. It shows at the knee.', 'Three pennyweights. It hangs on you like a wet coat.', 'Five on the scale. I have let out your shoulders. Do not ask.'],
-    tobit: ["That scale was a grocer's. It always did weigh a bit heavy.", "Somebody's had three weights off that scale. I'd like them back.", "All five of the little weights, gone. Somebody's strong, or daft."],
+    tobit: ["That scale was a grocer's. It always did weigh a bit heavy.", "Somebody's had three weights off that scale. I'd like them back.", "Five of the little weights, gone. Somebody's strong, or daft."],
     maud: ['A pennyweight is not much. It is about one birthday.', 'Yes, they burn slower with more on. So do people.', 'No, I never put on more than five. The dish tips.'],
   },
   // Something she wears has been in the pot six times, ten times, fifteen times.
