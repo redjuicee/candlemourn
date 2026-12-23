@@ -21,11 +21,11 @@ export const LEARNED: readonly { readonly name: string; readonly line: string; r
   { name: 'Two at Once', line: 'He barks at two of them, and both of them look.', now: 'He has two barks in him now.' },
   { name: 'Something Down There', line: 'Once a night he digs up a jar of pennies, or a letter.', now: 'He has started to dig.' },
   { name: 'Feet', line: 'Stand still, and he sits on your feet. It mends you a little.', now: 'He sits on your feet. They were cold.' },
-  { name: 'Back Up', line: 'He stops for somebody well remembered, before you see them.', now: 'He knows them before you do.' },
+  { name: 'Back Up', line: 'He stops short of somebody well remembered.', now: 'He knows them before you do.' },
   { name: 'Dressed for It', line: 'He will wear a scarf. Bess had some wool over.', now: 'He stood still for Bess. She has measured him.' },
 ];
 /** Nights out, fetched, petted: under the one he learns next. */
-export const TOGETHER = { nights: 'nights out', fetched: 'things fetched', petted: 'times petted', next: 'Next', all: 'That is everything he knows. It is a good deal, for a dog.', from: 'From the start', does: 'Goes a little behind you, brings pennies from far off, barks at one of them, and shows you what you have walked past.' } as const;
+export const TOGETHER = { nights: 'nights out', fetched: 'things fetched', petted: 'times petted', next: 'Next', all: 'That is everything he knows. It is a good deal, for a dog.', from: 'From the start', does: 'Walks behind you, brings pennies, barks at one of them, and shows you what you have walked past.' } as const;
 /** Bess's, at 200 pennies each. */
 export const SCARVES: readonly { readonly name: string; readonly line: string }[] = [
   { name: 'Ferry Blue', line: 'What was left of somebody\'s Sunday jersey.' },
