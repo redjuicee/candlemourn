@@ -8,6 +8,8 @@ export const BUILT: readonly AreaId[] = [AreaId.Abbey, AreaId.Weir, AreaId.Field
 export const areaOpen = (candles: readonly number[], area: number) => BUILT.includes(area as AreaId) && (area === 0 || candles[area - 1]! > 0);
 /** Open, and nobody has put its candle out yet: the board always has something to say about it. The abbey is where it began. */
 export const isNew = (candles: readonly number[], area: number) => area > 0 && areaOpen(candles, area) && !(candles[area]! > 0);
+/** The three candles, which are the three that somebody asked Osmer for. The lamp of the Ferry School is not one of them. */
+export const allThree = (candles: readonly number[]) => candles[AreaId.Abbey]! > 0 && candles[AreaId.Weir]! > 0 && candles[AreaId.Field]! > 0;
 /** Where the next stair of a sitting leads: round the open places in turn. */
 export function areaAfter(area: number, candles: readonly number[]): number {
   for (let i = 1; i <= AREA_COUNT; i++) { const a = (area + i) % AREA_COUNT; if (areaOpen(candles, a)) return a; }

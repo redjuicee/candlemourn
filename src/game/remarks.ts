@@ -6,6 +6,7 @@
  * lines have been told; for something that happens again and again (`again`), up to which time of it. Those belong to all four together:
  * when one of them has remarked on it, the others let it be.
  */
+import { allThree } from './areas.ts';
 import { BY_CLASS, C } from './data/deeds.ts';
 import { SET_IDS } from './data/finds.ts';
 import { HEAVY, HEAVY_IDS } from './data/nights.ts';
@@ -47,7 +48,7 @@ const REMEMBERED = 5;
 
 /** The first that has something to say is said. */
 export const TOPICS: readonly Topic[] = [
-  { id: 'three', news: true, mark: (g) => (g.home.candles.every((n) => n > 0) ? 1 : 0) },
+  { id: 'three', news: true, mark: (g) => (allThree(g.home.candles) ? 1 : 0) },
   { id: 'harvey', news: true, mark: (g) => g.home.candles[2]! },
   { id: 'hester', news: true, mark: (g) => g.home.candles[1]! },
   { id: 'field', news: true, mark: (g) => met(g, 2, 'gleaner', 'crowman', 'mower') },
