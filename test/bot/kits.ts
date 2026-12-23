@@ -9,6 +9,8 @@ import { HORSE, LIFT } from '../../src/game/data/bidder.ts';
 import { CRUST, LOAF, SECOND, SINS, TABLE } from '../../src/game/data/eater.ts';
 import { PEAL, SALLY } from '../../src/game/data/ringer.ts';
 import { ROPE_UP } from '../../src/game/data/ways_ringer.ts';
+import { SENT, WAIST } from '../../src/game/data/ways_sexton.ts';
+import { inEarth } from '../../src/game/player/kits/sexton_ways.ts';
 import { FILL, GRAVE, SPADEFUL } from '../../src/game/data/sexton.ts';
 import { CENSER, DAWNFALL, SNUFF } from '../../src/game/data/skills.ts';
 import { CRAPE, QUEEN, SMOKE } from '../../src/game/data/teller.ts';
@@ -113,6 +115,12 @@ const sexton: Habits = {
     { at: Bar.W, when: (m) => m.d < 3.2 && m.spare > m.cost * 0.6 && (m.near >= 3 || m.boss || m.most > 100) },
     { at: Bar.E, when: (m) => m.d < 8 && m.spare > m.cost && (m.lined() >= 2 || m.boss || m.most > 100) },
     { at: Bar.Second, when: (m) => m.spare > m.cost && m.d < SPADEFUL.reach && (m.d > 2.8 || m.near >= 3) },
+    // The other ways.
+    { at: Bar.R, way: 1, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && (m.wide >= 5 || (m.boss && m.d < 8 && m.flame > 55)) },
+    { at: Bar.Q, way: 1, when: (m) => m.d < GRAVE.reach && m.spare > m.cost * 0.6 && (m.wide >= 3 || m.boss || m.most > 100) },
+    { at: Bar.W, way: 1, when: (m) => m.d < SENT.length - 1 && m.spare > m.cost * 0.6 && (m.lined() >= 2 || m.near >= 3 || m.boss || m.most > 100) },
+    { at: Bar.E, way: 1, when: (m) => m.d < 7 && m.spare > m.cost && (m.lined() >= 2 || m.wide >= 3 || m.boss || m.most > 100) },
+    { at: Bar.Second, way: 1, when: (m) => m.spare > m.cost && m.d < WAIST.reach && !(m.foe >= 0 && inEarth(m.g, m.foe)) && (m.near >= 2 || m.d > 2.4 || m.boss) },
   ],
 };
 /** Keeps away: hives and the ribbon for a group or a heavy one, honey when many come, smoke on whoever has none. */
