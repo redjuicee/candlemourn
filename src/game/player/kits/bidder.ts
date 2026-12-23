@@ -2,7 +2,7 @@
 import { MAX_ENTITIES } from '../../../core/ecs.ts';
 import { Ev, EventReader, HitFlag } from '../../../core/events.ts';
 import { play, playFor } from '../../anim.ts';
-import { Anim, Fighter, Health, Model, Transform } from '../../components.ts';
+import { Anim, Corpse, Fighter, Health, Model, Projectile, Transform } from '../../components.ts';
 import { stun } from '../../damage.ts';
 import { ASK, BIDDER, CARRIED, EXCUSE, GREAT, GUEST, HORSE, KNOCK, LIFT, ONEBYONE, RANKS, ROW, SADDLE, VILLAGE } from '../../data/bidder.ts';
 import { FIND, Find, worth } from '../../data/finds.ts';
@@ -12,12 +12,13 @@ import { KINDNESS, Kind } from '../../data/nights.ts';
 import { CHRISM, HITSTOP, LANTERN, isBoss } from '../../data/skills.ts';
 import type { Game } from '../../game.ts';
 import { Bar, ClassId, Clip, ModelId, Side, SkillId } from '../../ids.ts';
-import { collectArc, collectCircle, hitStop, hits, shake, strike } from '../../systems/combat.ts';
+import { collectArc, collectCircle, fireProjectile, hitStop, hits, shake, strike } from '../../systems/combat.ts';
 import { throwBack } from '../../systems/finds.ts';
 import { mul } from '../boons.ts';
 import type { Kit } from '../kit.ts';
 import { aimAt, burnAll, cool, lateGuest, nearestFirst, spend, warmHands } from '../skills.ts';
 import { P, fireMul, gainFlame } from '../state.ts';
+import { addFlame, throwOut } from '../turned.ts';
 import { way } from '../way.ts';
 import { askGreat, dismount, dress, end2, inLine, lifted, litter, mount, nextOne, oneByOne, ride, riding, step2, upYouGet } from './bidder2.ts';
 import { besideHer, company, guestDeath, guestNear, invite, lift, mayKeep, name, resetGuests, row, sendHome, stayOn, stepGuests, takeFor, trade, warmAll } from './guests.ts';
@@ -90,7 +91,17 @@ export const bidder: Kit = {
     else land(g, skill);
   },
   down(g, dt) { if (!B.gone) { B.gone = true; end2(g); sendHome(g); } open(g); stepGuests(g, dt); stepHorses(g, dt); },
-  death(g, e, by) { guestDeath(g, e, by); },
+  death(g, e, by) {
+    guestDeath(g, e, by);
+    // Dilys Brand's Second Boots: every so many get up again, and come along for a while.
+    const k = worth(g.ps, Find.standsUp), S = FIND.standsUp;
+    if (k <= 0 || g.ps.dead || g.home.inside || Fighter.side[e] !== Side.Dead || ++B.fell < S.every) return;
+    B.fell = 0;
+    const x = Transform.x[e]!, z = Transform.z[e]!;
+    if (g.nav.free(x, z, 0.4) && invite(g, x, z, S.seconds * k, S.share) >= 0) g.events.emit(Ev.Find, -1, -1, Find.standsUp, x, 0, z, 1);
+  },
+  /** The staff on its way: whoever it meets first is named. */
+  shotHit(g, shot, t) { if (Projectile.skill[shot] !== SkillId.Knock) return; if (g.world.has(t, Corpse) === false && B.threw) { B.threw = false; name(g, t); } addFlame(FIND.throwStaff.flame, FIND.throwStaff.most); },
   reset(g) {
     end2(g); open(g);
     if (B.world && (!g || B.world === g.world)) for (let i = 0; i < HORSES; i++) { const h = B.world.deref(horses.ref[i]!); if (h >= 0) B.world.kill(h); }
@@ -110,6 +121,8 @@ const B = {
   againAt: 0, ax: 0, az: 0, adx: 0, adz: 0, swing: 0,
   /** They are standing round her now; what reaches her is less than it would be. Whether they have been sent home since she fell. */
   shut: false, closed: false, gone: false,
+  /** How many have gone out since the last one who got up; whether the staff that is out has met nobody yet. */
+  fell: 0, threw: false,
 };
 let news: EventReader | null = null;
 /** Horses that are out: how far each has run and how far it may, which way, and what it does. A pair, and another pair when it was Said Twice. */
@@ -125,6 +138,9 @@ function land(g: Game, act: number) {
   }
   switch (act) {
     case SkillId.Knock: {
+      // Cyrus Holt's Skittle Glove: the third is a throw.
+      const far = worth(ps, Find.throwStaff);
+      if (P.swing === 2 && far > 0) { throwStaff(g, x, z, far); return; }
       const s = P.swing, struck = rap(g, x, z, P.dirX, P.dirZ, s);
       size = KNOCK.range[s]!;
       if (struck > 0) {
@@ -175,6 +191,14 @@ function land(g: Game, act: number) {
   }
   const i = events.emit(Ev.Impact, e, act === SkillId.Knock ? P.swing : -1, act, ex, 0, ez, size);
   events.dx[i] = P.dirX; events.dz[i] = P.dirZ;
+}
+
+/** There and back, through everybody. What she has in her hand until then is nothing. */
+function throwStaff(g: Game, x: number, z: number, k: number) {
+  const T = FIND.throwStaff, ahead = g.nav.sight(x, z, x + P.dirX * 0.5, z + P.dirZ * 0.5) ? 0.5 : 0;
+  const shot = fireProjectile(g, SkillId.Knock, Side.Mourner, g.player, x + P.dirX * ahead, 1, z + P.dirZ * ahead, P.dirX * T.speed, 0, P.dirZ * T.speed, T.radius, T.reach / T.speed, KNOCK.damage[2]! * T.harder * k * mul[Bar.Main]! * Fighter.power[g.player]!, 99);
+  B.threw = true;
+  throwOut(g, shot, Find.throwStaff, T.speed, 0, T.waits);
 }
 
 /** Petra Loom's Hen Pin: whoever comes when asked comes in hard. */

@@ -3,7 +3,7 @@ import type { Query } from '../../core/ecs.ts';
 import { Ev, type EventReader } from '../../core/events.ts';
 import { Loot, Transform } from '../components.ts';
 import { growth, NIGHT } from '../data/home.ts';
-import { BELONGING, BELOVED, FERRYMANS, SET_IDS, type FindId } from '../data/finds.ts';
+import { BELONGING, BELOVED, FERRYMANS, SET_IDS, TURNS, type FindId } from '../data/finds.ts';
 import { DROPS, ITEM_LEVEL, PICKUP, SLOT_IDS, SLOT_SHARE } from '../data/items.ts';
 import { Kind } from '../data/nights.ts';
 import { UNLOCK } from '../data/skills.ts';
@@ -20,12 +20,13 @@ import { CHERISHED, type CherishedItem, type EffectId, type ItemBase } from '../
 
 /** An effect is no use before its skill is learned, so those wait their turn. */
 const NEEDS: Partial<Record<EffectId | FindId, number>> = { carried: SkillId.Vigil, restful: SkillId.OpenGrave, smokedHoney: SkillId.Honey, vigilTwin: SkillId.Vigil, snuffChain: SkillId.Snuff, censerPull: SkillId.Censer, dawnEcho: SkillId.Dawnfall,
-  walkingBell: SkillId.PassingBell, deepGrave: SkillId.OpenGrave, secondStone: SkillId.Headstone, newHive: SkillId.Crape, winterHoney: SkillId.Honey, noWaste: SkillId.LetLie };
+  walkingBell: SkillId.PassingBell, deepGrave: SkillId.OpenGrave, secondStone: SkillId.Headstone, newHive: SkillId.Crape, winterHoney: SkillId.Honey, noWaste: SkillId.LetLie,
+  ownHand: SkillId.Snuff, ownAccord: SkillId.OpenGrave, allUp: SkillId.Headstone, oldHive: SkillId.Skep, heldOut: SkillId.Second };
 
 /** The effects that change one of her own skills. */
 export const CHANGES_SKILL: ReadonlySet<EffectId | FindId> = new Set<EffectId | FindId>(['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho', 'sureFoot', 'warmHands', 'lateGuest', 'secondCup',
   'longHum', 'walkingBell', 'lastToll', 'deepGrave', 'secondStone', 'sharedPlot', 'moreBees', 'newHive', 'winterHoney', 'oneMore', 'warmWelcome', 'longFarewell',
-  'turnAbout', 'insist', 'goodRun', 'grip', 'longReach', 'carried', 'twoHums', 'ringHome', 'overShoulder', 'restful', 'callHome', 'smokedHoney', 'firstName', 'crowdIn', 'sixpence', 'owesToo', 'fullBowl', 'thirdHelping', 'noWaste']);
+  'turnAbout', 'insist', 'goodRun', 'grip', 'longReach', 'carried', 'twoHums', 'ringHome', 'overShoulder', 'restful', 'callHome', 'smokedHoney', 'firstName', 'crowdIn', 'sixpence', 'owesToo', 'fullBowl', 'thirdHelping', 'noWaste', ...TURNS]);
 
 let lying: Query, news: EventReader | null = null;
 /** Dropping so far: worth gathered, worth needed. How many have dropped, and for which slots, is in g.home.tonight. */
@@ -91,7 +92,7 @@ function pickBelonging(g: Game): ItemBase | null {
   const { rng } = g;
   let whose = -1, n = 0;
   if (rng.chance(BELONGING.same)) for (let s = 0; s < SET_IDS.length; s++) if (BELONGINGS.some((b) => b.of === SET_IDS[s] && owns(g, b.id)) && rng.int(0, ++n) === 0) whose = s; // alloc-ok: a few times in a run
-  if (whose < 0) whose = rng.int(0, areaOpen(g.home.candles, AreaId.School) ? SET_IDS.length : FERRYMANS);
+  if (whose < 0) { const open = areaOpen(g.home.candles, AreaId.School); whose = rng.int(0, SET_IDS.length - (open ? 0 : 1)); if (!open && whose >= FERRYMANS) whose++; }
   const left = BELONGINGS.filter((b) => b.of === SET_IDS[whose] && !dealt.has(b.id) && !owns(g, b.id)); // alloc-ok: a few times in a run
   if (left.length === 0) return null;
   const b = left[rng.int(0, left.length)]!;

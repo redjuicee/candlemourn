@@ -54,6 +54,8 @@ const M = {
   bothAt: 0, bothX: 0, bothZ: 0, bothDx: 0, bothDz: 0,
   /** What Said Twice does to a Muffle (its ring goes out twice) and where the last Sally came down. */
   ringTwice: 0, slamX: 0, slamZ: 0,
+  /** Olive Merrin's Choir Ring: he is still holding it, and how much has gathered (1 all of it). */
+  holding: false, far: 1, hard: 1,
 };
 const clean = { ...M };
 /** Bells in their frames, until when they hang, the next stroke of each and how many it has made. The second place is for one that was hung by itself. */
@@ -121,7 +123,12 @@ export const ringer: Kit = {
     if (way[Bar.R] && skill === SkillId.NineTailors) { beginCast(); return CAST.to; }
     switch (skill) {
       case SkillId.Toll: P.twice = lateGuest(g); playFor(e, ModelId.Ringer, TOLLS[P.swing]!, TOLL.total[P.swing]!, 0.06); return P.swing === 2 ? TOLL.ahead + TOLL.range[2]! : TOLL.range[P.swing]!;
-      case SkillId.Peal: playFor(e, ModelId.Ringer, Clip.lance, PEAL.total, 0.06); return PEAL.radius;
+      case SkillId.Peal: {
+        const k = worth(g.ps, Find.holdIt), H = FIND.holdIt;
+        M.far = 1; M.hard = 1; M.holding = k > 0;
+        playFor(e, ModelId.Ringer, Clip.lance, k > 0 ? PEAL.total + H.full : PEAL.total, 0.06);
+        return PEAL.radius * (k > 0 ? H.far[1]! : 1);
+      }
       case SkillId.PassingBell: playFor(e, ModelId.Ringer, Clip.censer, PASSING_BELL.total, 0.06); return bellRadius(g);
       case SkillId.Muffle: play(e, Clip.snuff, 1, 0.1, true, true); return MUFFLE.radius;
       case SkillId.Sally: return beginSally(g);
@@ -131,13 +138,14 @@ export const ringer: Kit = {
   stepped(_g, x, z) { M.stepX = x; M.stepZ = z; M.stepping = true; M.run++; },
   follows: (skill) => skill === SkillId.Peal && way[Bar.Second] === 1,
   into: (_g, skill) => (skill === SkillId.Toll ? TOLL.step[P.swing]! : 0),
-  runs: (skill) => skill === SkillId.NineTailors || (skill === SkillId.Sally && (way[Bar.E] ? !ropeDown() : M.slamAt === 0)),
-  run: (g, skill, _held, dt) => (skill === SkillId.Sally ? (way[Bar.E] ? runRope(g, dt) : runSally(g, dt)) : way[Bar.R] ? ringCast(g, dt) : ringNine(g, dt)),
+  runs: (skill) => (skill === SkillId.Peal && M.holding) || skill === SkillId.NineTailors || (skill === SkillId.Sally && (way[Bar.E] ? !ropeDown() : M.slamAt === 0)),
+  run: (g, skill, held, dt) => (skill === SkillId.Peal ? holdPeal(g, held, dt) : skill === SkillId.Sally ? (way[Bar.E] ? runRope(g, dt) : runSally(g, dt)) : way[Bar.R] ? ringCast(g, dt) : ringNine(g, dt)),
   shortest: (skill) => (skill === SkillId.NineTailors && way[Bar.R] ? CAST.first + 0.05 : skill === SkillId.NineTailors ? NINE_TAILORS.first + NINE_TAILORS.every * (NINE_TAILORS.tolls - 1) + 0.05 : Infinity),
-  walks: (skill) => (skill === SkillId.NineTailors && way[Bar.R] === 0 ? NINE_TAILORS.walk : 0),
+  walks: (skill) => (skill === SkillId.Peal && M.holding ? FIND.holdIt.walk : skill === SkillId.NineTailors && way[Bar.R] === 0 ? NINE_TAILORS.walk : 0),
   /** Muffled, he holds the bell in both arms like a child, whether he walks or stands. */
   gait(g, v) { if (M.muffledUntil <= 0) return false; play(g.player, Clip.snuff, v / MUFFLE.tread, 0.14, true); return true; },
   ended(g, skill) {
+    M.holding = false;
     if (skill === SkillId.Sally) Motion.ghost[g.player] = 0;
     // Tully Sparrow's Pie Boots: a small ring where he lands. It leaves a hum on whoever it meets, as his rings do.
     const k = skill === SkillId.Backstroke ? worth(g.ps, Find.ringHome) : 0, R = FIND.ringHome;
@@ -173,6 +181,9 @@ export const ringer: Kit = {
     hum[e] = 0;
     const heirs = (hasEffect(g.ps, EffectBit.lastToll) ? RINGER_EFFECT.lastToll.heirs : 0) + (has(g, Kind.itCarries) ? 1 : 0);
     if (n > 0 && heirs > 0) passOn(g, e, n, heirs);
+    // Perpetua Gill's Doorbell: a small Peal of their own, from where they went out.
+    const k = worth(g.ps, Find.ringOut), O = FIND.ringOut;
+    if (n > 0 && k > 0 && Fighter.side[e] === Side.Dead && addWave(g, SkillId.Peal, g.player, Transform.x[e]!, Transform.z[e]!, O.radius, PEAL.waveSpeed, PEAL.perHum * n * O.share * k * mul[Bar.Second]! * Fighter.power[g.player]! * fireMul(g), PEAL.push, 0, 0)) g.events.emit(Ev.Find, e, n, Find.ringOut, Transform.x[e], 0, Transform.z[e], O.radius);
   },
   reset(g) {
     resetWays(g);
@@ -183,6 +194,21 @@ export const ringer: Kit = {
 };
 
 // ------------------------------------------------------------------------------------------- blows
+
+/** What is left of his own Peal when the others ring for him. */
+const ownPeal = (g: Game) => (worth(g.ps, Find.ringOut) > 0 ? FIND.ringOut.own : 1);
+/** He has the button down: it gathers. Let go, it rings, and the rest of the blow is as it always is. */
+function holdPeal(g: Game, held: boolean, dt: number): boolean {
+  const H = FIND.holdIt, k = worth(g.ps, Find.holdIt);
+  P.t += dt;
+  const all = clamp((P.t - PEAL.contact) / H.full, 0, 1);
+  if (P.t < PEAL.contact || (held && P.t < PEAL.contact + H.full)) return true;
+  M.holding = false; M.far = H.far[0]! + (H.far[1]! - H.far[0]!) * all; M.hard = (H.hard[0]! + (H.hard[1]! - H.hard[0]!) * all) * (0.5 + 0.5 * k);
+  P.t = PEAL.contact; P.fired = true; Motion.vx[g.player] = 0; Motion.vz[g.player] = 0;
+  g.events.emit(Ev.Find, g.player, -1, Find.holdIt, Transform.x[g.player], 0, Transform.z[g.player], all);
+  land(g, SkillId.Peal);
+  return true;
+}
 
 /** The blow of the present action. */
 function land(g: Game, act: number) {
@@ -198,11 +224,11 @@ function land(g: Game, act: number) {
       if (way[Bar.Second]) { M.bursts = 0; downTheLane(g); return; }
       spend(g, ps.cost[SkillId.Peal]!);
       // How much is humming decides how hard the world shakes.
-      const n = collectCircle(g, Side.Mourner, x, z, PEAL.radius);
+      const wide = PEAL.radius * M.far, n = collectCircle(g, Side.Mourner, x, z, wide), hard = M.hard * ownPeal(g);
       let all = 0;
       for (let i = 0; i < n; i++) all += humsOn(g, hits[i]!);
       M.last = false; M.bursts = 0;
-      addWave(g, SkillId.Peal, e, x, z, PEAL.radius, PEAL.waveSpeed, PEAL.damage * mul[Bar.Second]! * Fighter.power[e]! * fireMul(g), PEAL.push, 0, 0);
+      addWave(g, SkillId.Peal, e, x, z, wide, PEAL.waveSpeed, PEAL.damage * hard * mul[Bar.Second]! * Fighter.power[e]! * fireMul(g), PEAL.push, 0, 0);
       // And comes back in: hurts as if one hum had burst, and leaves one.
       if (has(g, Kind.fullCircles)) {
         const seconds = PEAL.radius / PEAL.waveSpeed;
@@ -251,7 +277,7 @@ function toll(g: Game, s: number, x: number, z: number, dx: number, dz: number, 
 function waveHit(g: Game, skill: number, t: number, inward: boolean) {
   if (inward) { addHum(g, t, KINDNESS.fullCircles.hums); return; }
   if (skill === SkillId.NineTailorsWay) { castHit(g, t); return; }
-  if (skill === SkillId.Peal || (skill === SkillId.NineTailors && M.last)) { burst(g, t, skill === SkillId.Peal ? mul[Bar.Second]! : 1); return; }
+  if (skill === SkillId.Peal || (skill === SkillId.NineTailors && M.last)) { burst(g, t, skill === SkillId.Peal ? mul[Bar.Second]! * M.hard * ownPeal(g) : 1); return; }
   addHum(g, t, 1);
 }
 

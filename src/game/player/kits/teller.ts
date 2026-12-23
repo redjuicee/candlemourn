@@ -55,7 +55,7 @@ export const smokedUntil = new Float64Array(MAX_ENTITIES);
 const stungUntil = new Float64Array(MAX_ENTITIES), nextSting = new Float64Array(MAX_ENTITIES), drifted = new Int32Array(MAX_ENTITIES);
 /** By shot: whom it is after, and what it is worth. Kind: Projectile.flags. */
 const after = new Int32Array(MAX_ENTITIES), bornAt = new Float64Array(MAX_ENTITIES);
-export const Bee = { Free: 1, Third: 2, /** It left out of the smoke she has drawn round herself. */ Unseen: 4 } as const;
+export const Bee = { Free: 1, Third: 2, /** It left out of the smoke she has drawn round herself. */ Unseen: 4, /** Clover Mabb's Round Gloves: how often it still goes on, times this. */ On: 8 } as const;
 
 let world: World | null = null, shots: Query, zones: Query, bodies: Query;
 
@@ -145,6 +145,11 @@ export const teller: Kit = {
   death(g, e) {
     if (e < 0) return;
     untie(g, e);
+    if (wearing(g.ps, Find.oldHive) > 0 && fed.n < FIND.oldHive.most && Fighter.side[e] === Side.Dead) for (let i = 0; i < HIVES; i++) {
+      if (!isHers(i) || hives.ref[i] === 0 || (Transform.x[e]! - hives.x[i]!) ** 2 + (Transform.z[e]! - hives.z[i]!) ** 2 > FIND.oldHive.near ** 2) continue;
+      fed.n++; const k = g.events.emit(Ev.Find, -1, fed.n, Find.oldHive, Transform.x[e], 0, Transform.z[e], fed.n / FIND.oldHive.most); g.events.dx[k] = hives.x[i]! - Transform.x[e]!; g.events.dz[k] = hives.z[i]! - Transform.z[e]!;
+      break;
+    }
     // They Get Out.
     if (smokedUntil[e]! > g.time && knack(g, Knack.way) && Fighter.side[e] === Side.Dead) swarmOut(g, SkillId.Drift, Transform.x[e]!, Transform.z[e]!, KNACK.getOut.bees, DRIFT.stayDamage);
     smokedUntil[e] = 0; stungUntil[e] = 0;
@@ -159,7 +164,7 @@ export const teller: Kit = {
       for (let i = 0; i < shots.count; i++) { const e = shots.ids[i]!; if (hers(Projectile.skill[e]!)) g.world.kill(e); }
     }
     Object.assign(M, clean); // alloc-ok: only on a new game and on getting up again
-    combAt = 0; combed.fill(-1); reset2(g);
+    combAt = 0; combed.fill(-1); fed.n = 0; reset2(g);
     hives.ref.fill(0); ribbons.on.fill(0); ribbons.ref.fill(0); queen.on = false;
     smokedUntil.fill(0); stungUntil.fill(0); nextSting.fill(0); drifted.fill(-1);
     if (g && g.world !== world) { world = g.world; shots = g.world.query(Transform, Projectile); zones = g.world.query(Transform, Zone); bodies = g.world.query(Status, Health, Fighter); }
@@ -178,14 +183,14 @@ function place(g: Game, reach: number) {
 
 /** Bees leave the key: one, one, three. The first goes to `meant`, the others to those beside, or to the same one when nobody is. */
 function knock(g: Game, swing: number, meant: number, flags: number) {
-  const x = Transform.x[g.player]!, z = Transform.z[g.player]!, yaw = Math.atan2(P.dirX, P.dirZ), n = TELL.bees[swing]! + (hasEffect(g.ps, EffectBit.moreBees) ? 1 : 0) + (has(g, Kind.strongYear) ? KINDNESS.strongYear.bees : 0);
+  const x = Transform.x[g.player]!, z = Transform.z[g.player]!, yaw = Math.atan2(P.dirX, P.dirZ), one = wearing(g.ps, Find.oneBee), n = (one > 0 ? 1 : TELL.bees[swing]!) + (hasEffect(g.ps, EffectBit.moreBees) ? 1 : 0) + (has(g, Kind.strongYear) ? KINDNESS.strongYear.bees : 0);
   let near = 0;
   if (meant >= 0 && n > 1) { near = collectCircle(g, Side.Mourner, Transform.x[meant]!, Transform.z[meant]!, TELL.beside); nearestFirst(near, Transform.x[meant]!, Transform.z[meant]!, n); }
   const ahead = g.nav.sight(x, z, x + P.dirX * 0.6, z + P.dirZ * 0.6) ? 0.6 : 0;
   for (let i = 0; i < n; i++) {
     // hits[0] is the one that is meant: nobody is nearer to him than he is.
     const t = i === 0 || near < 2 ? meant : hits[i % near]!, side = n === 1 ? (swing === 0 ? 0.12 : -0.12) : (i - (n - 1) / 2) * TELL.fan;
-    send(g, SkillId.Tell, x + P.dirX * ahead, z + P.dirZ * ahead, yaw + side, BEE.speed, TELL.reach + 0.8, t, TELL.damage[swing]! * mul[Bar.Main]!, flags | (swing === 2 ? Bee.Third : 0));
+    send(g, SkillId.Tell, x + P.dirX * ahead, z + P.dirZ * ahead, yaw + side, BEE.speed, TELL.reach + 0.8, t, TELL.damage[swing]! * (one > 0 ? FIND.oneBee.harder * one : 1) * mul[Bar.Main]!, flags | (swing === 2 ? Bee.Third : 0) | (one > 0 ? FIND.oneBee.hops * Bee.On : 0));
   }
   // Brother Thrupp's Hive Key: the third is heard in every hive.
   const k = wearing(g.ps, Find.callHome);
@@ -308,8 +313,19 @@ function arrive(g: Game, e: number, t: number, ux: number, uz: number) {
       if (swing === 2) warmHands(g, 1);
     }
   }
+  if (flags >= Bee.On) goesOn(g, e, t, flags);
   g.events.emit(Ev.ProjectileEnd, e, g.player, skill, Transform.x[e], BEE.height, Transform.z[e]);
   g.world.kill(e);
+}
+
+/** It knows everybody: on to the next near by, or once more to the same when there is nobody else. */
+function goesOn(g: Game, e: number, t: number, flags: number) {
+  const O = FIND.oneBee, x = Transform.x[t]!, z = Transform.z[t]!, next = choose(g, x, z, O.reach, t), to = next >= 0 ? next : foe(g, t) ? t : -1;
+  if (to < 0) return;
+  // Round the same one it goes only once.
+  const left = to === t ? (flags & 7) : flags - Bee.On, a = to === t ? g.time * 5 : Math.atan2(Transform.x[to]! - x, Transform.z[to]! - z) + (g.tick & 1 ? 0.5 : -0.5);
+  send(g, SkillId.Tell, x + Math.sin(a) * 0.6, z + Math.cos(a) * 0.6, a, BEE.speed, O.reach + 4, to, Projectile.data[e]! / Fighter.power[g.player]! * O.keeps, left & ~Bee.Unseen);
+  const i = g.events.emit(Ev.Find, to, -1, Find.oneBee, x, 0, z, 0); g.events.dx[i] = Transform.x[to]! - x; g.events.dz[i] = Transform.z[to]! - z;
 }
 
 export function sting(g: Game, t: number) {
@@ -385,7 +401,9 @@ let combAt = 0;
 
 /** Sets a hive down. When there are as many as there may be, the oldest one goes. */
 export function setHive(g: Game, x: number, z: number, small: boolean) {
-  const third = has(g, Kind.threeSkeps);
+  const third = has(g, Kind.threeSkeps), old = !small && wearing(g.ps, Find.oldHive) > 0;
+  // Ivo Lamb's Garden Coat: there is only the one, and moved house it forgets half of them.
+  if (old) { for (let i = 0; i < HIVES; i++) if (isHers(i) && hives.ref[i] !== 0) shutHive(g, i); fed.n = Math.floor(fed.n / 2); }
   let at = small ? SKEP.most : 0;
   for (let i = 0; i < HIVES; i++) { if (isHers(i) === small || (i === THIRD && !third)) continue; if (hives.ref[i] === 0) { at = i; break; } if (hives.until[i]! < hives.until[at]!) at = i; }
   if (hives.ref[at] !== 0) shutHive(g, at);
@@ -397,8 +415,12 @@ export function setHive(g: Game, x: number, z: number, small: boolean) {
   Model.id[e] = ModelId.Skep; Model.scale[e] = 0.05; Model.seed[e] = g.rng.next();
   Anim.rate[e] = 1; Anim.loop[e] = 1; Anim.blend[e] = 1;
   play(e, Clip.idle, 1, 0, true);
-  hives.ref[at] = w.ref(e); hives.x[at] = x; hives.z[at] = z; hives.from[at] = g.time; hives.until[at] = g.time + (small ? SKEP.smallLife : SKEP.life + lasts(g)); hives.next[at] = g.time + SKEP.first;
+  hives.ref[at] = w.ref(e); hives.x[at] = x; hives.z[at] = z; hives.from[at] = g.time; hives.until[at] = g.time + (old ? 1e6 : small ? SKEP.smallLife : SKEP.life + lasts(g)); hives.next[at] = g.time + SKEP.first;
 }
+/** How many have gone out near the hive that stays. */
+export const fed = { n: 0 };
+/** How hard that makes it. */
+const fedBy = (g: Game, i: number) => (isHers(i) ? 1 + FIND.oldHive.each * wearing(g.ps, Find.oldHive) * fed.n : 1);
 function shutHive(g: Game, i: number) {
   const e = g.world.deref(hives.ref[i]!);
   hives.ref[i] = 0;
@@ -413,8 +435,11 @@ function stepHive(g: Game, i: number) {
     if (e >= 0 && isHers(i) && knack(g, Knack.other)) swarmOut(g, SkillId.Sting, hives.x[i]!, hives.z[i]!, KNACK.turnedOut.bees, SKEP.damage * mul[Bar.Q]! * fireMul(g));
     shutHive(g, i); return;
   }
+  const stays = isHers(i) && wearing(g.ps, Find.oldHive) > 0;
+  // Left behind, or the coat is off: it goes home.
+  if (left > 1000 && (!stays || (Transform.x[g.player]! - hives.x[i]!) ** 2 + (Transform.z[g.player]! - hives.z[i]!) ** 2 > FIND.oldHive.leaves ** 2)) { hives.until[i] = g.time + 0.6; fed.n = 0; return; }
   // It is set down with a little bounce and sinks into itself at the end.
-  const up = Math.min(1, (g.time - hives.from[i]!) / 0.26), size = isHers(i) ? 1 : SKEP.smallSize;
+  const up = Math.min(1, (g.time - hives.from[i]!) / 0.26), size = isHers(i) ? 1 + (stays ? FIND.oldHive.grows * fed.n : 0) : SKEP.smallSize;
   Model.scale[e] = size * (up < 1 ? up * (1 + 0.6 * Math.sin(up * 3.1416)) : Math.min(1, 0.3 + left * 3.5));
   if (g.time < hives.next[i]! || left < 0.25) return;
   const x = hives.x[i]!, z = hives.z[i]!, qx = queen.x - x, qz = queen.z - z;
@@ -425,7 +450,7 @@ function stepHive(g: Game, i: number) {
   if (t < 0 || !sees(g, x, z, t)) t = choose(g, x, z, SKEP.reach, -1);
   if (t < 0) { hives.next[i] = g.time + 0.1; return; }
   hives.next[i] = Math.max(hives.next[i]! + SKEP.every, g.time + SKEP.every * 0.5);
-  send(g, SkillId.Sting, x, z, Math.atan2(Transform.x[t]! - x, Transform.z[t]! - z) + (g.tick & 1 ? 0.7 : -0.7), SKEP.speed, QUEEN.hives + 2, t, SKEP.damage * mul[Bar.Q]! * fireMul(g), Bee.Free);
+  send(g, SkillId.Sting, x, z, Math.atan2(Transform.x[t]! - x, Transform.z[t]! - z) + (g.tick & 1 ? 0.7 : -0.7), SKEP.speed, QUEEN.hives + 2, t, SKEP.damage * fedBy(g, i) * mul[Bar.Q]! * fireMul(g), Bee.Free);
 }
 
 // ------------------------------------------------------------------------------- ribbon and queen

@@ -24,6 +24,7 @@ import { namedOne } from '../player/kits/guests.ts';
 import { fireMul, gainFlame, kit, P, refreshStats } from '../player/state.ts';
 import { collectCircle, hits, hitStop, shake, strike } from './combat.ts';
 import { awake } from './wakeful.ts';
+import { gaveBack } from '../player/turned.ts';
 
 /** What has to be remembered between one blow and the next. */
 const M = {
@@ -38,12 +39,16 @@ const M = {
   ran: 0, stoodAt: 0, runMore: 0, runUntil: 0, x: 0, z: 0,
   /** Whether the blanket is round her, and who was last called by their first name. */
   settled: false, named: -1,
+  /** Noah Lisle's ring of light: where it is, since when, when it burns next. Tansy Rook: since when she has been on her feet, and when last. */
+  ringX: 0, ringZ: 0, ringFrom: 0, ringAt: 0, onFeet: 0, movedAt: 0, through: false,
 };
 const clean = { ...M };
 /** Blows in a row by body (Nessa Quick's Ring): how many, on whom, and when the last one was. */
 const row = new Uint8Array(MAX_ENTITIES), rowOn = new Int32Array(MAX_ENTITIES), rowAt = new Float64Array(MAX_ENTITIES);
 /** When each find may next be shown again. */
 const shown = new Float64Array(FIND_COUNT);
+/** When each of them has been run through, and may be again. */
+const passed = new Float64Array(MAX_ENTITIES);
 let news: EventReader | null = null;
 
 function say(g: Game, find: number, a: number, x: number, z: number, v = 0) { return g.events.emit(Ev.Find, a, -1, find, x, 0, z, v); }
@@ -79,12 +84,15 @@ export function foundDealt(g: Game, target: number, source: number, amount: numb
   if (g.time < M.turnUntil) amount *= 1 + K.turnAbout.more * worth(ps, Find.turnAbout);
   if (g.time < M.runUntil) amount *= 1 + M.runMore;
   if (M.heldMore > 0) amount *= 1 + M.heldMore;
+  k = worth(ps, Find.ofQuay);
+  if (k > 0) { const Q = K.ofQuay, less = 1 - Health.hp[source]! / Math.max(1, Health.max[source]!) / Q.under; if (less > 0) { amount *= 1 + Q.more * k * less; if (less > 0.4) sayNow(g, Find.ofQuay, source, Transform.x[source]!, Transform.z[source]!, less, 0.5); } }
   return amount;
 }
 /** What is left of a blow meant for her. */
 export function foundBorne(g: Game, amount: number): number {
   const w = worth(g.ps, Find.wideCoat);
   if (w > 0 && M.close > 0) { amount *= 1 - Math.min(K.wideCoat.most, K.wideCoat.each * w * M.close); sayNow(g, Find.wideCoat, g.player, Transform.x[g.player]!, Transform.z[g.player]!, M.close, 0.6); }
+  if (worth(g.ps, Find.ofQuay) > 0 && Health.hp[g.player]! < Health.max[g.player]! * K.ofQuay.low) amount *= 1 - K.ofQuay.less * worth(g.ps, Find.ofQuay);
   const k = worth(g.ps, Find.stoodStill);
   if (k <= 0 || g.time - P.stillSince <= K.stoodStill.after) return amount;
   const off = amount * Math.min(K.stoodStill.most, K.stoodStill.less * k);
@@ -226,6 +234,7 @@ function hit(g: Game, a: number, b: number, flags: number, dealt: number) {
 
 function finished(g: Game, e: number, by: number) {
   const { ps } = g, p = g.player;
+  if (by === p) gaveBack(g, Transform.x[e]!, Transform.z[e]!);
   let k = worth(ps, Find.fallsOn);
   if (k > 0 && by === p) { const t = next(g, e, K.fallsOn.reach); if (t >= 0) passOn(g, Find.fallsOn, e, t, K.fallsOn.damage * k * Fighter.power[p]!, K.fallsOn.push); }
   k = worth(ps, Find.ofThorpe);
@@ -257,9 +266,39 @@ function finished(g: Game, e: number, by: number) {
   }
 }
 
+/** Noah Lisle's: whoever keeps to one spot has a ring of light round them, and it grows. */
+function ringOfLight(g: Game, k: number, x: number, z: number) {
+  const R = K.ofLisle, p = g.player;
+  if ((x - M.ringX) ** 2 + (z - M.ringZ) ** 2 > R.near * R.near) { M.ringX = x; M.ringZ = z; M.ringFrom = g.time; M.ringAt = 0; return; }
+  const stood = g.time - M.ringFrom - R.after;
+  if (stood < 0 || g.time < M.ringAt) return;
+  M.ringAt = g.time + R.every;
+  const wide = Math.min(R.most, R.from + R.grows * stood), n = collectCircle(g, Side.Mourner, M.ringX, M.ringZ, wide);
+  for (let i = 0; i < n; i++) { const t = hits[i]!; if (g.world.has(t, Corpse)) continue; burn(g, t, p, R.dps * k * Fighter.power[p]! * fireMul(g), R.every + 0.3); slow(g, t, isBoss(Model.id[t]!) ? 0.95 : R.slow, R.every + 0.1); }
+  say(g, Find.ofLisle, p, M.ringX, M.ringZ, wide);
+}
+/** Tansy Rook's: on her feet for long enough, she goes through them. Whatever she does with her hands only holds it up for a moment. */
+function runThrough(g: Game, k: number, x: number, z: number) {
+  const R = K.ofRook, p = g.player, d = Math.sqrt((x - M.x) ** 2 + (z - M.z) ** 2), free = P.act === SkillId.None, runs = free && d > 0.04 && d < 0.4;
+  if (runs) { if (g.time - M.movedAt > R.stops) M.onFeet = g.time; M.movedAt = g.time; }
+  const on = runs && g.time - M.onFeet >= R.after;
+  if (on !== M.through) { if (on) say(g, Find.ofRook, p, x, z, 0); else if (Motion.ghost[p] === 1) Motion.ghost[p] = 0; M.through = on; }
+  if (!on) return;
+  if (Motion.ghost[p] === 0) Motion.ghost[p] = 1;
+  const n = collectCircle(g, Side.Mourner, x, z, R.near), dx = (x - M.x) / d, dz = (z - M.z) / d;
+  for (let i = 0; i < n; i++) {
+    const t = hits[i]!;
+    if (g.time < passed[t]!) continue;
+    passed[t] = g.time + R.again;
+    const side = (Transform.x[t]! - x) * dz - (Transform.z[t]! - z) * dx >= 0 ? 1 : -1;
+    damage(g, t, p, R.damage * k * Fighter.power[p]!, HitFlag.Kind, dz * side, -dx * side, R.push);
+    sayTo(g, Find.ofRook, t, x, z);
+  }
+}
+
 export const findSystem: System = {
   name: 'finds',
-  init(g) { news = g.events.reader(); Object.assign(M, clean); row.fill(0); rowOn.fill(0); shown.fill(0); },
+  init(g) { news = g.events.reader(); Object.assign(M, clean); row.fill(0); rowOn.fill(0); shown.fill(0); passed.fill(0); },
   step(g, dt) {
     const p = g.player, { ps } = g;
     if (p < 0) return;
@@ -281,6 +320,9 @@ export const findSystem: System = {
       else if (P.act === SkillId.None && g.time - M.stoodAt > K.goodRun.forgets) M.ran = 0;
       else if (P.act !== SkillId.None) M.stoodAt = g.time;
     }
+    const l = worth(ps, Find.ofLisle), r = worth(ps, Find.ofRook);
+    if (l > 0) ringOfLight(g, l, x, z);
+    if (r > 0) runThrough(g, r, x, z); else if (M.through) { M.through = false; if (Motion.ghost[p] === 1) Motion.ghost[p] = 0; }
     M.x = x; M.z = z;
     // It takes a moment to be tucked in.
     const still = worth(ps, Find.stoodStill) > 0 && g.time - P.stillSince > K.stoodStill.after;

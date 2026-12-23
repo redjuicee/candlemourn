@@ -62,6 +62,20 @@ export const FOUND: readonly CherishedItem[] = [
   { id: 'from_teller', slot: 'hood', name: "The Teller's Second Hat", flavour: 'There is one bee in it. It says it is not lost.', effect: 'theyKnowIt', effectText: 'Whoever wakes near you stands a moment. Unawares, it hurts double.', pic: 'bee_veil' },
   { id: 'from_bidder', slot: 'brooch', name: "The Bidder's Crape Pin", flavour: 'Worn at every door in the parish, and at yours.', effect: 'doCome', effectText: 'Hit, you throw them back. A step through a blow comes back too.', pic: 'glass_curl' },
   { id: 'from_eater', slot: 'ring', name: "The Sin-Eater's Napkin Ring", flavour: 'It means there is a place laid, and whose.', effect: 'yourPlace', effectText: 'The finished leave you apples. What hurt you goes on your next blow.', pic: 'soap_ring' },
+
+  // Two for each class that turn a skill into something else (docs/NIGHTS.md, 7).
+  { id: 'harbin_glove', slot: 'gloves', name: "Nell Harbin's Throwing Glove", flavour: 'Thirty years, one ball and one wall. It always came back.', effect: 'comesHome', effectText: 'Cinder Lance turns round and comes home to you. Only one at a time.', for: 'mourner' },
+  { id: 'pruett_cushion', slot: 'brooch', name: "Agnes Pruett's Pincushion", flavour: 'She wore it on her chest. Every pin went in there first.', effect: 'ownHand', effectText: 'Snuff costs health, not Flame. Finish somebody at once to get it back.', for: 'mourner' },
+  { id: 'merrin_ring', slot: 'ring', name: "Olive Merrin's Choir Ring", flavour: 'She held the last note until somebody sat down.', effect: 'holdIt', effectText: 'Hold Peal and it gathers, far and hard. Let go at once, it is weak.', for: 'ringer' },
+  { id: 'gill_doorbell', slot: 'brooch', name: "Perpetua Gill's Doorbell", flavour: 'It rang in the kitchen, and everybody got up.', effect: 'ringOut', effectText: 'Whoever goes out humming rings the others. Your own Peal is weaker.', for: 'ringer' },
+  { id: 'tott_lamp', slot: 'lantern', name: "Simeon Tott's Pit Lamp", flavour: 'He never dug one alone. Somebody was always just passing.', effect: 'ownAccord', effectText: 'Every fifth you finish leaves an open grave. Your own shut twice as soon.', for: 'sexton' },
+  { id: 'flint_cap', slot: 'hood', name: "Rhoda Flint's Quarry Cap", flavour: 'She counted down out loud, for the birds.', effect: 'allUp', effectText: 'Headstone twice sets it off, much harder. Left alone it goes quietly.', for: 'sexton' },
+  { id: 'mabb_gloves', slot: 'gloves', name: "Clover Mabb's Round Gloves", flavour: 'One bee did the whole lane for her. It knew the way.', effect: 'oneBee', effectText: 'You send one bee, never three. It goes on to the next, four in all.', for: 'teller' },
+  { id: 'lamb_coat', slot: 'shroud', name: "Ivo Lamb's Garden Coat", flavour: 'He moved house twice. The hive did not.', effect: 'oldHive', effectText: 'One Skep, and it stays. Whoever goes out near it makes it stronger.', for: 'teller' },
+  { id: 'brand_boots', slot: 'boots', name: "Dilys Brand's Second Boots", flavour: 'She saw them all home. Then she went back, for whoever was left.', effect: 'standsUp', effectText: 'Every fourth you finish gets up and comes along. Fewer of your own stay.', for: 'bidder' },
+  { id: 'holt_glove', slot: 'gloves', name: "Cyrus Holt's Skittle Glove", flavour: 'He never bent down for the ball. He waited.', effect: 'throwStaff', effectText: 'Your third knock is a throw, there and back. Until then you have no staff.', for: 'bidder' },
+  { id: 'loy_ring', slot: 'ring', name: "Bertram Loy's Ladle Ring", flavour: 'Say when, he said. Nobody ever had.', effect: 'heldOut', effectText: 'Hold Second Helping out, and eat more the longer you do. It costs Flame.', for: 'eater' },
+  { id: 'elwes_cap', slot: 'hood', name: "Tabitha Elwes's Bread Cap", flavour: 'She always said that she had eaten already.', effect: 'ownCrust', effectText: 'Crust costs health, not Flame. Finish somebody soon to get it back.', for: 'eater' },
 ];
 
 /** Things that were one person's. The first of each is a lantern, so that anybody can carry it. */
@@ -102,6 +116,21 @@ export const BELONGINGS: readonly ItemBase[] = [
   { id: 'tallis_gloves', slot: 'gloves', of: 'tallis', name: "Sim Tallis's Rope Gloves", flavour: 'Palms gone. He said that the rope knew him now.' },
   { id: 'tallis_boots', slot: 'boots', of: 'tallis', name: "Sim Tallis's Sea Boots", flavour: 'Bought for the sea. He went over the river in them, and back.' },
   { id: 'tallis_whistle', slot: 'brooch', of: 'tallis', name: "Sim Tallis's Whistle", flavour: 'One blast for the dog. Two, and he had seen you, sit still.' },
+
+  { id: 'lisle_lamp', slot: 'lantern', of: 'lisle', name: "Noah Lisle's Waiting Lamp", flavour: 'So that they would see him first. They were only a little late.' },
+  { id: 'lisle_coat', slot: 'shroud', of: 'lisle', name: "Noah Lisle's Long Coat", flavour: 'He had brought it in case it got cold. It got cold.' },
+  { id: 'lisle_cap', slot: 'hood', of: 'lisle', name: "Noah Lisle's Cap", flavour: 'There had been a robin on it. He had not liked to move.' },
+  { id: 'lisle_ring', slot: 'ring', of: 'lisle', name: "Noah Lisle's Spare Ring", flavour: 'He had the other one ready in his pocket, in its paper.' },
+
+  { id: 'rook_lamp', slot: 'lantern', of: 'rook', name: "Tansy Rook's Basket Lamp", flavour: 'Lit in the hall, blown out in the lane, every time.' },
+  { id: 'rook_boots', slot: 'boots', of: 'rook', name: "Tansy Rook's Unlaced Boots", flavour: 'There was going to be time for the laces when she got there.' },
+  { id: 'rook_gloves', slot: 'gloves', of: 'rook', name: "Tansy Rook's Half Gloves", flavour: 'She was still putting them on as she left you.' },
+  { id: 'rook_pin', slot: 'brooch', of: 'rook', name: "Tansy Rook's Latchkey Pin", flavour: 'Four keys. All of them said that she must come in properly.' },
+
+  { id: 'quay_lamp', slot: 'lantern', of: 'quay', name: "Old Esther Quay's Night Light", flavour: 'It was to last until Friday as well. It did eleven Fridays.' },
+  { id: 'quay_jacket', slot: 'shroud', of: 'quay', name: "Old Esther Quay's Bed Jacket", flavour: 'She did the garden in it, to annoy the doctor.' },
+  { id: 'quay_cap', slot: 'hood', of: 'quay', name: "Old Esther Quay's Bed Cap", flavour: 'It hung on the bedpost, mostly. She was out.' },
+  { id: 'quay_ring', slot: 'ring', of: 'quay', name: "Old Esther Quay's Loose Ring", flavour: 'Wound with thread twice, as there got to be less of her.' },
 ];
 
 /** whose: "Hanne Voss's things". two, three, four: what so many of them do. */
@@ -114,6 +143,9 @@ export const SET_TEXT: Readonly<Record<SetId, SetText>> = {
   tasker: { whose: "Old Fen Tasker's things", under: 'who was Old Fen at thirty', two: 'Skills are ready 10% sooner.', three: 'Every ten seconds a skill costs you no Flame.', four: 'And half as often again.' },
   pellow: { whose: "Ivy Pellow's things", under: 'whose good plates were never used', two: '8% more of your blows land double.', three: 'A blow that lands double lands on somebody else too.', four: 'And half as hard again.' },
   tallis: { whose: "Sim Tallis's things", under: 'who put them all off dry, and went back to say so', two: 'You get 12% more Flame.', three: 'Your step leaves a wash: whoever is near is thrown and slowed.', four: 'And half as strong again.' },
+  lisle: { whose: "Noah Lisle's things", under: 'who said that he would wait here', two: 'You take 6% less from every blow.', three: 'Keep to one spot and a ring of light grows round you. It burns them.', four: 'And half as hot again.' },
+  rook: { whose: "Tansy Rook's things", under: 'who was only ever passing', two: 'You walk 6% faster.', three: 'Keep running and you go right through them. It hurts them, not you.', four: 'And half as hard again.' },
+  quay: { whose: "Old Esther Quay's things", under: 'who was given until Friday, eleven times', two: '6% more of your blows land double.', three: 'Under half your health, the less you have the harder you hit.', four: 'And half as hard again.' },
 };
 /** On the sheet and where one is found. `#` is a number. */
 export const FINDS_UI = { beloved: 'Beloved', remembers: 'It remembers # so far', worn: '# of ~ worn' } as const;

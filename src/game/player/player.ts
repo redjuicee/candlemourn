@@ -3,6 +3,7 @@
  * Order within a step: news (events) -> resources -> orders and buffer -> present action -> walking -> clip.
  */
 import type { EventReader } from '../../core/events.ts';
+import { stepOut } from './turned.ts';
 import { Ev } from '../../core/events.ts';
 import { clamp, damp, turn } from '../../core/math.ts';
 import { play } from '../anim.ts';
@@ -73,6 +74,7 @@ export const playerSystem: System = {
     if (ps.dead) { if (!P.wasDead) { kit.died?.(g); unsaid(); } P.wasDead = true; Motion.vx[e] = 0; Motion.vz[e] = 0; kit.down?.(g, dt); return; }
     if (P.wasDead) { resetPlayerState(g); Motion.ghost[e] = 0; play(e, Clip.idle, 1, 0.1, true, true); }
     resources(g, dt);
+    stepOut(g);
     kit.before?.(g, dt);
     stepSaid(g);
     readOrders(g, dt);
