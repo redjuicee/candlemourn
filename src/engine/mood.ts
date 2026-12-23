@@ -20,6 +20,8 @@ const LATE: Look = { fog: new Color(0.17, 0.074, 0.050), density: 0.014, haze: 0
 const DUSK: Look = { fog: new Color(0.055, 0.066, 0.105), density: 0.016, haze: 0.14, tint: new Color(0.86, 0.98, 1.34), night: 1.25, saturation: 0.9, vignette: 0.40, exposure: 1.02, near: 1, moon: new Color(0.55, 0.36, 0.46).multiplyScalar(0.7), shafts: 0.05 };
 /** Four in the afternoon in November, on the river: white air with dark things in it. What is near is plain; what is far is a shape first. */
 const SCHOOL: Look = { fog: new Color(0.80, 0.84, 0.84), density: 0.011, haze: 0.30, tint: new Color(2.0, 1.52, 1.02), night: 2.0, saturation: 0.9, vignette: 0.22, exposure: 1.04, near: 1, moon: new Color(0.90, 0.96, 1).multiplyScalar(3.4), shafts: 0.35, wall: 17, from: 9 };
+/** A village under snow, late: deep blue, and whatever burns is gold. The snow keeps what light there is, so the night itself is bright and nothing else is. */
+const ROUND: Look = { fog: new Color(0.040, 0.066, 0.128), density: 0.013, haze: 0.26, tint: new Color(0.60, 0.82, 1.40), night: 0.86, saturation: 1.06, vignette: 0.38, exposure: 1.04, near: 1, moon: new Color(0.50, 0.68, 1).multiplyScalar(2.1), shafts: 0.25 };
 /** The small jobs are done at night, each under its own (by JobId). The road by the Toll House: clear, blue, a big moon and the frost not come yet. */
 const ROAD: Look = { fog: new Color(0.045, 0.062, 0.112), density: 0.013, haze: 0.2, tint: new Color(0.84, 0.98, 1.34), night: 1.35, saturation: 0.96, vignette: 0.36, exposure: 1.08, near: 1, moon: new Color(0.60, 0.74, 1).multiplyScalar(3.6), shafts: 0.25 };
 /** The Quarry: a hole with stone dust in the air, paler and drier than the abbey. */
@@ -43,6 +45,7 @@ const LIT: readonly Lit[] = [
   { night: new Color(1.62, 1.34, 1.16), moon: new Color(1.34, 1.30, 1.24), fog: new Color(1.6, 1.12, 0.92), density: 0.62, saturation: 1.12, vignette: 0.10, exposure: 1.08 },
   { night: new Color(1.34, 1.20, 0.98), moon: new Color(1.14, 1.16, 1.12), fog: new Color(1.1, 1.0, 0.8), density: 0.65, saturation: 1.12, vignette: 0.12, exposure: 1.05 },
   { night: new Color(1.30, 1.16, 1.0), moon: new Color(1.16, 1.12, 1.02), fog: new Color(0.62, 0.62, 0.66), density: 0.5, saturation: 1.2, vignette: 0.06, exposure: 1.04, wall: 0.12 },
+  { night: new Color(1.30, 1.10, 0.90), moon: new Color(1.12, 1.08, 1), fog: new Color(1.5, 1.06, 0.76), density: 0.7, saturation: 1.1, vignette: 0.12, exposure: 1.06 },
 ];
 const WHITE = new Color(1, 1, 1);
 /** What is added while the last of a hall goes. */
@@ -52,7 +55,7 @@ const BRIGHTENS = 1.5, LEAVES = 1.1;
 /** What her lantern is worth where the sun still shines. */
 const LANTERN_BY_DAY = 0.55, LANTERN_IN_FOG = 0.75;
 /** By AreaId. */
-const OUTSIDE: readonly Look[] = [ABBEY, WEIR, FIELD, SCHOOL];
+const OUTSIDE: readonly Look[] = [ABBEY, WEIR, FIELD, SCHOOL, ROUND];
 const HOUSE: Look = { fog: new Color(0.075, 0.05, 0.034), density: 0.013, haze: 0.2, tint: new Color(2.5, 1.12, 0.5), night: 0.72, saturation: 1.1, vignette: 0.36, exposure: 1.15, near: 0.92, moon: new Color(0.55, 0.72, 1).multiplyScalar(5.5), shafts: 1.5 };
 /** How the lantern burns at home: the hearth is the light there. */
 export const LANTERN_AT_HOME = 0.3;
