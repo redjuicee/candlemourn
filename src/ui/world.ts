@@ -394,7 +394,7 @@ export class WorldLayer {
   frame(v: View, g: Game, dt: number) {
     const p = this.projector;
     p.read(v);
-    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title); this.aside.frame(g, p, this.title || this.covered); this.visitor.frame(g, p, dt, this.title || this.covered); this.rope.frame(g, p, this.title || this.covered); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
+    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title); this.aside.frame(g, p, this.title || this.covered); this.visitor.frame(g, p, dt, this.title || this.covered); this.rope.frame(g, p, this.covered); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
   }
   clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); this.visitor.clear(); this.rope.clear(); }
   rehearse(on: boolean) { this.loot.rehearse(on); }
