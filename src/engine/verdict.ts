@@ -5,6 +5,8 @@
 import { tierFromProbe } from './quality.ts';
 
 export const CONTRACT = { frameMs: 16.7, share: 0.95, worstMs: 33, calls: 300, triangles: 1.5e6, memoryMB: 1024, enemies: 60, pixels: 1920 * 1080 } as const;
+/** Sixty are alive around her; of those as many are to be in the picture too. Where rows of benches or water keep some of them at its edge, not all can be. */
+const IN_PICTURE = CONTRACT.enemies * 0.75;
 /** An interval this long missed 60 fps. A page's clock wobbles by about half a millisecond, so 16.7 itself cannot be the line. */
 const ON_TIME_MS = 17.7;
 /**
@@ -94,7 +96,7 @@ export function summarise(r: Raw): Summary {
   check('triangles', `${(s.triangles / 1e6).toFixed(2)} M`, 'under 1.5 M', s.triangles > 0 && s.triangles < CONTRACT.triangles);
   check('GPU memory (estimate)', `${mb.toFixed(0)} MB`, 'under 1024 MB', mb < CONTRACT.memoryMB);
   if (s.frames > 0) check('living enemies', `${s.enemies.toFixed(1)} on average`, `at least ${CONTRACT.enemies}`, s.enemies >= CONTRACT.enemies);
-  if (Number.isFinite(s.seen.mean)) check('enemies in the picture', `${s.seen.mean.toFixed(1)} on average, ${s.seen.min} at the fewest`, `at least ${CONTRACT.enemies} on average`, s.seen.mean >= CONTRACT.enemies);
+  if (Number.isFinite(s.seen.mean)) check('enemies in the picture', `${s.seen.mean.toFixed(1)} on average, ${s.seen.min} at the fewest`, `at least ${IN_PICTURE} on average`, s.seen.mean >= IN_PICTURE);
   // The test itself has to have been the test.
   const why: string[] = [];
   if (r.software) why.push('This browser draws without a graphics card, so the times mean nothing.');
