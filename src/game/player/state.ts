@@ -14,6 +14,8 @@ import { Bar, BAR_COUNT, ClassId } from '../ids.ts';
 import { foundSpeed } from '../systems/finds.ts';
 import { mul } from './boons.ts';
 import { sins } from './sins.ts';
+import { way } from './way.ts';
+import { WAY_NEEDS, WAY_USES } from '../data/ways.ts';
 import type { Kit } from './kit.ts';
 import { kitFor } from './kits/index.ts';
 
@@ -102,6 +104,12 @@ export function gainFlame(g: Game, n: number, fed = true) {
   ps.flame = Math.min(ps.flameMax, ps.flame + n);
 }
 
+/** Which skills are done the other way tonight: those she has chosen and that have opened for her. */
+function wearWays(g: Game) {
+  const { ps, home } = g, { counts } = home.register;
+  for (let at = 0; at < BAR_COUNT; at++) way[at] = (home.ways >> at) & 1 && kit.ways?.[at] && (counts[WAY_USES[ps.cls]![at]!] ?? 0) >= WAY_NEEDS[ps.cls]![at]! ? 1 : 0;
+}
+
 /** Recomputes everything that depends on level and keepsakes. Called when either changes, not every step. */
 export function refreshStats(g: Game) {
   const { ps } = g, s = ps.stats, e = g.player;
@@ -143,9 +151,10 @@ export function refreshStats(g: Game) {
 
   ps.flameMax = Math.round((FLAME.max + of('flameMax') + K.oil.flame * has[Kind.oil]! + T.flask.flame * know[Knack.flask]!) * herFlame(g));
   ps.flame = Math.min(ps.flame, ps.flameMax);
+  wearWays(g);
   const sooner = 1 - of('cooldown') / 100, late = Math.pow(1 - K.evening.sooner, has[Kind.evening]!), c = ps.cooldownMax, ready = 1 - T.own.sooner * know[Knack.sooner]!;
   for (let at = 0; at < BAR_COUNT; at++) {
-    const id = kit.bar[at]!, n = kit.numbers[at]!;
+    const id = kit.bar[at]!, n = (way[at] ? kit.ways?.[at] : null) ?? kit.numbers[at]!;
     // The right button and the Chrism are as quick as their clips; nothing worn changes that.
     c[id] = at === Bar.Step ? kit.step.recharge * sooner : at === Bar.Second || at === Bar.Drink ? n.cooldown : n.cooldown * sooner * (at === Bar.E || at === Bar.R ? late : 1) * (T.sooner[ps.cls]!.includes(at) ? ready : 1);
     ps.cost[id] = n.cost; ps.unlocked[id] = ps.level >= OPENS_AT[at]! ? 1 : 0;

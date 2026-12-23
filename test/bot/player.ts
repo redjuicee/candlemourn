@@ -241,7 +241,7 @@ export class Bot {
     };
   }
   private fits(u: Use, m: Moment) {
-    if (!this.ready(u.at)) return false;
+    if (!this.ready(u.at) || (u.way ?? 0) !== (this.g.ps.way[u.at] && this.kit.uses.some((q) => q.at === u.at && q.way) ? 1 : 0)) return false;
     m.cost = this.g.ps.cost[this.own.bar[u.at]!]!;
     return u.when(m);
   }

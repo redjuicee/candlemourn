@@ -49,6 +49,8 @@ export interface Use {
   always?: true;
   /** Also thought of when nobody is about. */
   calm?: true;
+  /** 1: only while the skill there is done the other way (game/ways.ts). Without one of these, the habit serves both. */
+  way?: 1;
 }
 export interface Habits {
   cls: number;

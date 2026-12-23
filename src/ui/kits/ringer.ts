@@ -17,3 +17,6 @@ export const ringer: readonly Fact[] = [
   (g, hit) => [`${NINE_TAILORS.tolls} ${W.strokes} ${hit(NINE_TAILORS.damagePerFlame * Math.max(NINE_TAILORS.least, g.ps.flame), true)} ${f.damage}`, `${f.least} ${NINE_TAILORS.least} ${f.flame}`],
   (g) => [`${BACKSTROKE.length} m`, `${g.ps.stepChargesMax} ${f.steps}`, W.leaves],
 ];
+
+/** The same for the other ways (game/ways.ts): null where there is none yet. */
+export const ringerWays: readonly (Fact | null)[] = [null, null, null, null, null, null];

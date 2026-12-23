@@ -26,6 +26,7 @@ import { nightsBegun } from '../save.ts';
 import { putSold, takeSold } from '../sold.ts';
 import type { ItemBase } from '../text.ts';
 import { forgetAll, learn } from '../trade.ts';
+import { chooseWay } from '../ways.ts';
 import { levelOf } from './loot.ts';
 import { candleOut } from './notices.ts';
 
@@ -201,6 +202,7 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
       return UiSound.Click;
     case Ask.Learn: return learn(g, a) ? UiSound.Spend : REFUSED;
     case Ask.Forget: return forgetAll(g) ? UiSound.Unspend : REFUSED;
+    case Ask.Way: return chooseWay(g, a, b) ? UiSound.Spend : REFUSED;
     case Ask.Said: return home.inside && said(g, a, b) ? SILENT : STALE;
     case Ask.Heard:
       if (who !== NpcId.Ida || home.told >= nightsBegun(home)) return REFUSED;
@@ -216,7 +218,7 @@ export const tradeSystem: System = {
     news = g.events.reader(); laidOut = 0; seenItems = g.ps.itemsVersion;
     // Her own dice, so that shopping never changes a fight.
     dice = new Rng((g.dungeon.seed ^ (g.home.night * 0x9e3779b1) ^ (g.home.tonight.lamps * 0x6a09e667)) >>> 0);
-    answers(answer, Ask.TakeOff, Ask.Buy, Ask.BuyBack, Ask.Sell, Ask.SellPlain, Ask.Strengthen, Ask.Change, Ask.StashPut, Ask.StashTake, Ask.Sort, Ask.Heard, Ask.Said, Ask.Learn, Ask.Forget);
+    answers(answer, Ask.TakeOff, Ask.Buy, Ask.BuyBack, Ask.Sell, Ask.SellPlain, Ask.Strengthen, Ask.Change, Ask.StashPut, Ask.StashTake, Ask.Sort, Ask.Heard, Ask.Said, Ask.Learn, Ask.Forget, Ask.Way);
     const c = g.commands;
     c.takeOff = (slot, uid) => ask(Ask.TakeOff, slot, 0, 0, uid);
     c.buy = (npc, i, uid, price) => ask(Ask.Buy, npc, i, 0, uid, price);
@@ -230,6 +232,7 @@ export const tradeSystem: System = {
     c.sort = (where) => ask(Ask.Sort, where);
     c.learn = (i) => ask(Ask.Learn, i);
     c.forgetAll = () => ask(Ask.Forget);
+    c.chooseWay = (bar, w) => ask(Ask.Way, bar, w);
     c.heard = () => ask(Ask.Heard);
     c.said = (key, mark) => ask(Ask.Said, key, mark);
     // A saved shelf stays as it was, so that starting again is no way to look at another one.

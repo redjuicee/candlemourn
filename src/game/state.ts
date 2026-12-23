@@ -4,19 +4,21 @@ import { World } from '../core/ecs.ts';
 import { EventBus } from '../core/events.ts';
 import { Rng } from '../core/math.ts';
 import { AREA_COUNT, CLASS_COUNT, ClassId, SKILL_COUNT, SkillId, SLOT_COUNT } from './ids.ts';
+import { way } from './player/way.ts';
 import { FIND_COUNT } from './data/finds.ts';
 import { KINDNESS_COUNT, SITTING } from './data/nights.ts';
 import { applySave, type Save } from './save.ts';
 
 export function newPlayerState(): PlayerState {
   const n = SKILL_COUNT;
+  way.fill(0);
   const s: PlayerState = {
     cls: ClassId.Mourner,
     level: 1, xp: 0, xpNext: 60, flame: 60, flameMax: 100, chrism: 3, chrismMax: 3,
     cooldown: new Float32Array(n), cooldownMax: new Float32Array(n), cost: new Float32Array(n), unlocked: new Uint8Array(n),
     stepCharges: 2, stepChargesMax: 2, equipped: new Array<null>(SLOT_COUNT).fill(null), bag: [], bagMax: 20, stash: [], stashMax: 32, pennies: 0, itemsVersion: 0,
     lanternRadius: 9, dead: false, godMode: false,
-    stats: new Float32Array(16), effects: 0, finds: new Float32Array(FIND_COUNT), found: 0, floorItems: new Array<null>(64).fill(null), breathsUsed: 0,
+    stats: new Float32Array(16), effects: 0, finds: new Float32Array(FIND_COUNT), found: 0, way, floorItems: new Array<null>(64).fill(null), breathsUsed: 0,
   };
   s.unlocked[SkillId.Reap] = s.unlocked[SkillId.Lance] = s.unlocked[SkillId.Wickstep] = s.unlocked[SkillId.Chrism] = 1;
   return s;
@@ -36,7 +38,7 @@ export function newLevelState(d: DungeonData): LevelState {
 export const newTonight = (): Tonight => ({ pennies: 0, lamps: 0, fromDead: 0, found: 0, slots: new Array<number>(SLOT_COUNT).fill(0), led: 0, extra: 0 });
 export const newHomeState = (): HomeState => ({
   night: 1, inside: false, passing: 0, cameBy: -1, talking: 0, coats: false, reading: false, booking: false, shelf: [[], [], [], [], []], soldBack: [], soldFor: [], bundle: null, told: 0, nightsDone: 0, best: 0, repeat: false,
-  tonight: newTonight(), board: [], picked: -1, heavy: 0, candles: new Array<number>(AREA_COUNT).fill(0), longest: 0, trade: { earned: 0, knacks: new Uint8Array(KNACKS) }, register: { counts: {}, deeds: [] }, almanack: {}, waits: null, others: new Array<null>(CLASS_COUNT).fill(null), saveVersion: 0, saveAtOnce: 0, saveFailed: 0,
+  tonight: newTonight(), board: [], picked: -1, heavy: 0, candles: new Array<number>(AREA_COUNT).fill(0), longest: 0, trade: { earned: 0, knacks: new Uint8Array(KNACKS) }, ways: 0, register: { counts: {}, deeds: [] }, almanack: {}, waits: null, others: new Array<null>(CLASS_COUNT).fill(null), saveVersion: 0, saveAtOnce: 0, saveFailed: 0,
 });
 
 /** Places on a class's page of knacks. */
@@ -44,7 +46,7 @@ export const KNACKS = 16;
 export const newRun = (): RunState => ({ area: 0, notice: null, gifts: new Uint8Array(KINDNESS_COUNT), order: [], offers: [], takes: 0, offered: 0, owed: [0, 0, 0, 0], finds: 0, treasures: 0, version: 0, depth: 0, stubs: SITTING.stubs, level: 1, xp: 0, over: false, job: 0, round: 1, heavy: 0, leaf: null });
 
 const nothing = () => {};
-const COMMANDS = ['equip', 'drop', 'respawn', 'finishCandle', 'restart', 'nextNight', 'goDown', 'toJob', 'pickNotice', 'weigh', 'readOffer', 'takeKindness', 'takeOff', 'buy', 'buyBack', 'sell', 'sellPlain', 'strengthen', 'change', 'stashPut', 'stashTake', 'sort', 'learn', 'forgetAll', 'heard', 'said', 'leave', 'pullRope'] as const satisfies readonly (keyof Commands)[];
+const COMMANDS = ['equip', 'drop', 'respawn', 'finishCandle', 'restart', 'nextNight', 'goDown', 'toJob', 'pickNotice', 'weigh', 'readOffer', 'takeKindness', 'takeOff', 'buy', 'buyBack', 'sell', 'sellPlain', 'strengthen', 'change', 'stashPut', 'stashTake', 'sort', 'learn', 'forgetAll', 'chooseWay', 'heard', 'said', 'leave', 'pullRope'] as const satisfies readonly (keyof Commands)[];
 /** A game about to begin. With a save, the night, her things and her pennies are what they were. */
 export function newGame(dungeon: DungeonData, nav: Nav, seed: number, save: Save | null = null): Game {
   const g: Game = {

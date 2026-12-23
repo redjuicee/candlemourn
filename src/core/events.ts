@@ -125,6 +125,10 @@ export const Ev = {
   Caller: 61,
   /** A small job (game/jobs/job.ts, JobNews): c: what, b: which line, how many stubs or which job; from c 10 on each job's own */
   Job: 62,
+  /** Another way of a skill (game/ways.ts). a: she, b: its place on the bar, c: 0 it has opened, 1 she has taken it up or put it down again (v: which way it is now) */
+  Way: 63,
+  /** What a second way does besides its blows, for what is seen and heard. c: SkillId of the way (LanceWay and on), b: what, a: whose body or -1, x/y/z, dx/dz, v, w: written at the head of its kit */
+  WayDone: 64,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

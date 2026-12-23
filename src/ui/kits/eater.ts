@@ -17,3 +17,6 @@ export const eater: readonly Fact[] = [
 ];
 /** What is written under the bowl: what they carry does to them. */
 export const burden = (n: number) => `+${Math.round(SINS.harder * n * 100)}% / +${Math.round(SINS.worse * n * 100)}%`;
+
+/** The same for the other ways (game/ways.ts): null where there is none yet. */
+export const eaterWays: readonly (Fact | null)[] = [null, null, null, null, null, null];

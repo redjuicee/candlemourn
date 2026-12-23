@@ -20,6 +20,11 @@ export interface Kit {
   readonly bar: readonly number[];
   /** Flame and seconds of rest by place. The cooldown of the step is not read here but in `step`; of the right button it is the length of the action. */
   readonly numbers: readonly BarNumbers[];
+  /**
+   * The same for the other way of a skill (game/ways.ts), by place: null where there is none yet, and nobody is offered it. The skill keeps its place in `bar`;
+   * everything below asks `way[Bar.Q]` (player/way.ts) which of the two it is to be.
+   */
+  readonly ways?: readonly (BarNumbers | null)[];
   readonly hp: number; readonly hpPerLevel: number; readonly speed: number;
   readonly step: StepNumbers;
   /** The left button starts by itself when the gap to the target's body is under this and there is a clear line to it. */
