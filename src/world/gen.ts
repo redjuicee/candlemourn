@@ -12,7 +12,7 @@ export function generate(seed: number, area = 0, job = 0): DungeonData { return 
 /** Every buffer in a level, for handing it from the worker without copying. */
 export function buffersOf(d: DungeonData): ArrayBufferLike[] {
   const p = d.pieces, out: ArrayBufferLike[] = [];
-  for (const a of [d.tile, d.blocked, d.opaque, d.roomOf, d.pillars, d.solids, d.ground, d.water, d.veil, d.corn, p.piece, p.x, p.y, p.z, p.rot, p.scale, p.lit]) if (a) out.push(a.buffer);
+  for (const a of [d.tile, d.blocked, d.opaque, d.roomOf, d.pillars, d.solids, d.ground, d.water, d.veil, d.corn, d.ice, p.piece, p.x, p.y, p.z, p.rot, p.scale, p.lit]) if (a) out.push(a.buffer);
   for (const g of d.gates) out.push(g.cells.buffer);
   return out;
 }
