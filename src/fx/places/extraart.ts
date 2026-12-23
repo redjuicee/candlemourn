@@ -35,8 +35,7 @@ const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453
 
 /** One bed, its head at the wall, made up; `down`: the blanket turned back, as for somebody who is expected. */
 function bed(m: Make, x: number, z: number, turn: number, blanket: Rgb, down: boolean) {
-  const c = Math.cos(turn), s = Math.sin(turn), at = (g: BufferGeometry) => g.rotateY(turn).translate(x, 0, z), box = (w: number, h: number, d: number, bx: number, by: number, bz: number, q: Stuff) => m.add(at(new BoxGeometry(w, h, d).translate(bx, by, bz)), q);
-  void c; void s;
+  const at = (g: BufferGeometry) => g.rotateY(turn).translate(x, 0, z), box = (w: number, h: number, d: number, bx: number, by: number, bz: number, q: Stuff) => m.add(at(new BoxGeometry(w, h, d).translate(bx, by, bz)), q);
   for (const u of [-1, 1]) { m.add(at(new CylinderGeometry(0.035, 0.035, 1.05, 7).translate(u * 0.45, 0.52, -0.97)), IRON); m.add(at(new CylinderGeometry(0.035, 0.035, 0.78, 7).translate(u * 0.45, 0.39, 0.97)), IRON); box(0.04, 0.07, 1.94, u * 0.45, 0.32, 0, IRON); m.add(at(new SphereGeometry(0.055, 8, 6).translate(u * 0.45, 1.07, -0.97)), IRON); }
   for (let i = 0; i < 5; i++) { box(0.02, 0.5, 0.02, -0.3 + i * 0.15, 0.7, -0.97, IRON); box(0.02, 0.3, 0.02, -0.3 + i * 0.15, 0.55, 0.97, IRON); }
   box(0.92, 0.035, 0.035, 0, 0.96, -0.97, IRON); box(0.92, 0.035, 0.035, 0, 0.7, 0.97, IRON);
@@ -75,7 +74,7 @@ export function standing(kind: number): BufferGeometry | null {
       break;
     }
     case Extra.Chaff: {
-      const g = new CylinderGeometry(3, 3.15, 0.1, 40, 1), straw = st(0.5, 0.37, 0.15, 0.95, 0, 1); void g;
+      const straw = st(0.5, 0.37, 0.15, 0.95, 0, 1);
       // A foot deep in the middle, and nothing at its edge.
       const disc = new SphereGeometry(1, 44, 14), p = disc.getAttribute('position');
       for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), r = Math.hypot(p.getX(i), p.getZ(i)), wide = 2.75 + 0.22 * Math.sin(a * 3 + 1) + 0.14 * Math.sin(a * 7); p.setXYZ(i, Math.cos(a) * r * wide, Math.max(-0.02, p.getY(i)) * (0.12 + 0.05 * Math.sin(a * 5 + r * 6)), Math.sin(a) * r * wide); }
@@ -94,7 +93,7 @@ export function standing(kind: number): BufferGeometry | null {
       for (const u of [-1, 1]) for (let i = 0; i < 9; i++) m.box(0.235, 0.07, 0.66, -0.94 + i * 0.235, 2.12 + 0.012 * hash(i + u * 9), z + u * 0.27, st(0.36 + 0.07 * hash(i), 0.27, 0.12, 0.95), 0, u * 0.62);
       m.bar(0.055, -1.05, 2.33, z, 1.05, 2.33, z, st(0.3, 0.22, 0.1, 0.95), 7);
       // Where they put their hats down.
-      for (let i = 0; i < 4; i++) { const a = 1 + i * 1.35; m.add(new LatheGeometry([new Vector2(0.001, 0.13), new Vector2(0.1, 0.125), new Vector2(0.12, 0.03), new Vector2(0.24, 0.012)], 14).translate(Math.sin(a) * 1.55, 0.01, z + 1.4 + Math.cos(a) * 1.3), st(0.5, 0.39, 0.18, 0.95)); }
+      for (let i = 0; i < 4; i++) { const a = 1 + i * 1.35; m.add(new LatheGeometry([new Vector2(0.25, 0.012), new Vector2(0.125, 0.03), new Vector2(0.105, 0.125), new Vector2(0.001, 0.14)], 14).translate(Math.sin(a) * 1.55, 0.01, z + 1.4 + Math.cos(a) * 1.3), st(0.5, 0.39, 0.18, 0.95)); }
       break;
     }
     case Extra.Maps: {
@@ -102,19 +101,19 @@ export function standing(kind: number): BufferGeometry | null {
       const flat = (pts: readonly (readonly [number, number])[], y: number, s: Stuff) => { const v: number[] = [], nn: number[] = []; for (let i = 1; i + 1 < pts.length; i++) for (const q of [pts[0]!, pts[i + 1]!, pts[i]!]) { v.push(q[0], y, q[1]); nn.push(0, 1, 0); } const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(v), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(nn), 3)); return m.add(g, s); };
       const rect = (x0: number, z0: number, x1: number, z1: number, y: number, s: Stuff) => flat([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y, s);
       rect(-3.05, -2.4, 3.25, 2.65, 0.012, st(0.1, 0.055, 0.03, 0.7)); rect(-2.95, -2.3, 3.15, 2.55, 0.016, st(0.46, 0.40, 0.27, 0.8));
-      for (const [x, z, r, c] of [[-2.3, 1.7, 0.9, [0.33, 0.33, 0.22]], [2.35, -0.5, 1.0, [0.5, 0.37, 0.13]], [0.2, -1.35, 0.8, [0.30, 0.35, 0.20]], [-2.1, -1.5, 0.85, [0.56, 0.56, 0.53]], [0.9, 1.9, 0.62, [0.25, 0.33, 0.24]]] as const) { const pts: [number, number][] = []; for (let i = 0; i < 18; i++) { const a = -i / 18 * Math.PI * 2, k = r * (1 + 0.12 * Math.sin(i * 2.3 + x)); pts.push([Math.max(-2.9, Math.min(3.1, x + Math.cos(a) * k)), Math.max(-2.25, Math.min(2.5, z + Math.sin(a) * k))]); } flat(pts, 0.019, st(c[0], c[1], c[2], 0.8)); }
+      for (const [x, z, r, c] of [[-2.3, 1.7, 0.9, [0.33, 0.33, 0.22]], [2.35, -0.5, 1.0, [0.5, 0.37, 0.13]], [0.2, -1.35, 0.8, [0.30, 0.35, 0.20]], [-2.1, -1.5, 0.85, [0.56, 0.56, 0.53]], [0.9, 1.9, 0.62, [0.25, 0.33, 0.24]]] as const) { const pts: [number, number][] = []; for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, k = r * (1 + 0.12 * Math.sin(i * 2.3 + x)); pts.push([Math.max(-2.9, Math.min(3.1, x + Math.cos(a) * k)), Math.max(-2.25, Math.min(2.5, z + Math.sin(a) * k))]); } flat(pts, 0.019, st(c[0], c[1], c[2], 0.8)); }
       const river = (u: number): [number, number] => [-2.95 + u * 6.1, 0.25 + 0.75 * Math.sin(u * 5.6 + 0.3) + 0.35 * u];
       for (let i = 0; i < 40; i++) { const [ax, az] = river(i / 40), [bx, bz] = river((i + 1) / 40), w = 0.2 + 0.12 * (i / 40); flat([[ax, az - w], [bx, bz - w], [bx, bz + w], [ax, az + w]], 0.023, st(0.10, 0.22, 0.30, 0.45)); flat([[ax, az - w - 0.03], [bx, bz - w - 0.03], [bx, bz - w], [ax, az - w]], 0.024, DARK); flat([[ax, az + w], [bx, bz + w], [bx, bz + w + 0.03], [ax, az + w + 0.03]], 0.024, DARK); }
       for (let k = 0; k < MARKS.length; k++) { const a = MARKS[k]!, b = MARKS[(k + 1) % MARKS.length]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(l / 0.26), turn = Math.atan2(b[0] - a[0], b[1] - a[1]); for (let i = 2; i < n - 1; i++) m.box(0.05, 0.006, 0.13, a[0] + (b[0] - a[0]) * (i + 0.5) / n, 0.028, a[1] + (b[1] - a[1]) * (i + 0.5) / n, st(0.36, 0.05, 0.035, 0.8), turn); }
       // Each place as the top class made it, of cigar boxes, a hand high, beside where one stands.
-      const chalk = st(0.62, 0.58, 0.5, 0.8), slate = st(0.12, 0.13, 0.16, 0.7), red = st(0.34, 0.09, 0.05, 0.8), gable = (w: number, h: number, d: number, x: number, z: number, wall: Stuff, roof: Stuff) => { m.box(w, h, d, x, h / 2, z, wall); m.add(new CylinderGeometry(0.001, d * 0.76, h * 0.8, 4, 1).rotateY(Math.PI / 4).scale(w / d, 1, 1).translate(x, h * 1.4, z), roof); };
-      gable(0.42, 0.2, 0.24, -2.72, 1.45, STONE, slate); m.box(0.13, 0.5, 0.13, -2.42, 0.25, 1.3, STONE); m.add(new CylinderGeometry(0.001, 0.11, 0.18, 4).rotateY(0.785).translate(-2.42, 0.59, 1.3), slate);
-      gable(0.3, 0.22, 0.22, 1.35, 1.6, OAK, red); m.add(new TorusGeometry(0.15, 0.03, 5, 12).translate(1.1, 0.16, 1.62), PALE); for (let i = 0; i < 4; i++) m.bar(0.013, 1.1 - 0.15 * Math.cos(i * 0.785), 0.16 - 0.15 * Math.sin(i * 0.785), 1.62, 1.1 + 0.15 * Math.cos(i * 0.785), 0.16 + 0.15 * Math.sin(i * 0.785), 1.62, PALE, 4);
-      for (const [x, z] of [[2.8, -0.75], [2.45, -0.95], [2.1, -0.85]] as const) { m.add(new CylinderGeometry(0.09, 0.11, 0.14, 9).translate(x, 0.07, z), st(0.55, 0.4, 0.14)); m.add(new CylinderGeometry(0.005, 0.12, 0.13, 9).translate(x, 0.2, z), st(0.45, 0.32, 0.1)); }
-      gable(0.46, 0.2, 0.22, 0.3, -1.5, chalk, slate); m.box(0.07, 0.38, 0.07, 0.56, 0.2, -1.45, chalk); m.add(new SphereGeometry(0.045, 7, 5).translate(0.56, 0.4, -1.45), st(0.5, 0.36, 0.08, 0.35, 0.6));
+      const chalk = st(0.62, 0.58, 0.5, 0.8), slate = st(0.12, 0.13, 0.16, 0.7), red = st(0.34, 0.09, 0.05, 0.8), gable = (w0: number, h0: number, d0: number, x: number, z: number, wall: Stuff, roof: Stuff) => { const w = w0 * 1.5, h = h0 * 1.5, d = d0 * 1.5; m.box(w, h, d, x, h / 2, z, wall); m.add(new CylinderGeometry(0.001, d * 0.76, h * 0.8, 4, 1).rotateY(Math.PI / 4).scale(w / d, 1, 1).translate(x, h * 1.4, z), roof); };
+      gable(0.42, 0.2, 0.24, -2.72, 1.45, STONE, slate); m.box(0.2, 0.75, 0.2, -2.32, 0.375, 1.22, STONE); m.add(new CylinderGeometry(0.001, 0.17, 0.27, 4).rotateY(0.785).translate(-2.32, 0.885, 1.22), slate);
+      gable(0.3, 0.22, 0.22, 1.35, 1.6, OAK, red); m.add(new TorusGeometry(0.22, 0.035, 5, 14).translate(1.3, 0.24, 1.82), PALE); for (let i = 0; i < 4; i++) m.bar(0.016, 1.3 - 0.22 * Math.cos(i * 0.785), 0.24 - 0.22 * Math.sin(i * 0.785), 1.82, 1.3 + 0.22 * Math.cos(i * 0.785), 0.24 + 0.22 * Math.sin(i * 0.785), 1.82, PALE, 4);
+      for (const [x, z] of [[2.8, -0.75], [2.45, -0.95], [2.1, -0.85]] as const) { m.add(new CylinderGeometry(0.13, 0.16, 0.2, 9).translate(x, 0.1, z), st(0.55, 0.4, 0.14)); m.add(new CylinderGeometry(0.005, 0.18, 0.2, 9).translate(x, 0.3, z), st(0.45, 0.32, 0.1)); }
+      gable(0.46, 0.2, 0.22, 0.3, -1.5, chalk, slate); m.box(0.1, 0.56, 0.1, 0.72, 0.28, -1.4, chalk); m.add(new SphereGeometry(0.07, 7, 5).translate(0.72, 0.6, -1.4), st(0.5, 0.36, 0.08, 0.35, 0.6));
       for (const [x, z] of [[-2.5, -1.95], [-2.15, -2.05], [-1.75, -1.95]] as const) gable(0.2, 0.13, 0.17, x, z, chalk, st(0.72, 0.76, 0.82));
       // A rose of the winds in one corner, for whoever thinks he is lost.
-      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, l = i % 2 ? 0.17 : 0.3; flat([[2.7, 2.1], [2.7 + Math.cos(a - 0.35) * 0.09, 2.1 + Math.sin(a - 0.35) * 0.09], [2.7 + Math.cos(a) * l, 2.1 + Math.sin(a) * l], [2.7 + Math.cos(a + 0.35) * 0.09, 2.1 + Math.sin(a + 0.35) * 0.09]].reverse() as [number, number][], 0.03, i % 2 ? red : DARK); }
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, l = i % 2 ? 0.17 : 0.3; flat([[2.7, 2.1], [2.7 + Math.cos(a - 0.35) * 0.09, 2.1 + Math.sin(a - 0.35) * 0.09], [2.7 + Math.cos(a) * l, 2.1 + Math.sin(a) * l], [2.7 + Math.cos(a + 0.35) * 0.09, 2.1 + Math.sin(a + 0.35) * 0.09]], 0.03, i % 2 ? red : DARK); }
       break;
     }
     case Extra.Music: {
@@ -174,7 +173,6 @@ export function moving(kind: number): BufferGeometry | null {
     case Extra.Eels: {
       let ax = 0, az = -0.5; const skin: Stuff = st(0.075, 0.1, 0.075, 0.18, 0.15), belly: Stuff = st(0.3, 0.31, 0.24, 0.25);
       for (let i = 1; i <= 14; i++) { const u = i / 14, bz = -0.5 + u, bx = 0.11 * Math.sin(u * 9) * (0.4 + 0.6 * u), r = 0.052 * Math.min(1, 0.55 + u * 3) * Math.sqrt(Math.max(0.05, 1 - Math.max(0, 0.55 - u) * 1.5)) * (u > 0.93 ? 0.7 : 1); m.bar(r, ax, r, az, bx, r, bz, i % 5 === 0 ? belly : skin, 7); ax = bx; az = bz; }
-      m.box(0.012, 0.05, 0.6, 0.0, 0.1, -0.12, skin);
       break;
     }
     case Extra.Lock: { // A length of the wave, a metre wide: it comes over itself

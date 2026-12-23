@@ -42,6 +42,7 @@ import { jobHeard, jobRoom } from './kits/jobs.ts';
 import { moreBegins, moreLands, moreWarned } from './kits/more.ts';
 import { fromAll, JobId } from '../game/data/jobs.ts';
 import { wakeSounds } from './kits/wake.ts';
+import { extraHeard } from './kits/extras.ts';
 import { noticeHeard, noticeRoom } from './kits/notice.ts';
 import { longwayRoom } from './kits/longway.ts';
 import { weir } from './kits/weir.ts';
@@ -335,7 +336,7 @@ export class Sound implements Presenter {
   }
   private event(g: Game, s: SoundStage, type: number, i: number) {
     const ev = g.events, m = s.mixer, a = ev.a[i]!, b = ev.b[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, v = ev.v[i]!, mine = a === g.player;
-    if (noticeHeard(m, g, i) || jobHeard(m, g, i) || dogHeard(m, g, i) || companyHeard(m, g, i) || this.nights.event(m, g, i) || this.here?.event(m, g, i)) return;
+    if (extraHeard(m, g, i) || noticeHeard(m, g, i) || jobHeard(m, g, i) || dogHeard(m, g, i) || companyHeard(m, g, i) || this.nights.event(m, g, i) || this.here?.event(m, g, i)) return;
     const here = this.here;
     switch (type) {
       case Ev.Hit: this.hit(g, m, i); break;
