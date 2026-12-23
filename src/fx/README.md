@@ -43,6 +43,7 @@
 | `places/school.ts` | 1, only at the Ferry School | the fog (`fog.ts`: one sheet over the floor, how thick it lies by the metre in a small map that whoever walks through thins), chalk, slates in three, ink, breath, wet paws, both bells. Miss Allbright's own are `allbright.ts` |
 | `allbright.ts` | none of its own | chalk lines and red margins, the beam (from `level.lamp`), the lamp in her hand, the squares of the register, what the ten windows throw on the river |
 | `nights/finds.ts` | none of its own | what each find does, a beloved thing getting better, a year in the trade, a deed |
+| `longway.ts` | 1 for everybody who walks, 1 for barrels, 1 for sheep; only on the Long Way Home and only while there are any | up to six walkers with lanterns (`places/walkerart.ts`: all twelve are one geometry, and the shader folds away whoever an instance is not), lights going out and on, feet, what goes over the narrow places, the wind, windows. Three real lights at the most, the rest is glow. Under it `places/road.ts` dresses the ground |
 | `recipes.ts`, `palette.ts` | | how each effect looks: tune here |
 | `ramp.ts` | | use instead of `smoothstep`, whose falling form is undefined on some graphics cards |
 

@@ -50,6 +50,7 @@ import { itIsOver, SittingOver, sittingOver } from './nights/sitting.ts';
 import { nthCandle, stubsLeft, Tonight } from './nights/tonight.ts';
 import { JobCorner, JobOver, JobPage } from './nights/jobs.ts';
 import { WakePick } from './nights/wake.ts';
+import { LongRoad } from './nights/longway.ts';
 import { clock, JOB_WORDS, JOBS_UI, WAKE_UI } from '../game/words/jobs.ts';
 import { JobNews } from '../game/jobs/job.ts';
 import { DeedLines } from './register/lines.ts';
@@ -82,7 +83,7 @@ class Interface implements Presenter {
   readonly name = 'ui';
   private g!: Game; private events!: EventReader;
   hud!: Hud; map!: MapView; boss!: BossBar; world!: WorldLayer; notices!: Notices; names!: NameFeed; speech!: Speech; hints!: Hints; panel!: Pages; menu!: Menu;
-  corner!: JobCorner; jobs!: JobPage; jobOver!: JobOver; wakePick!: WakePick;
+  corner!: JobCorner; jobs!: JobPage; jobOver!: JobOver; wakePick!: WakePick; longRoad!: LongRoad;
   tonight!: Tonight; board!: Board; morning!: SittingOver; slip!: Slip; register!: Register;
   who!: Who; table!: TablePage; death!: Death; naming!: Naming; ending!: Ending;
   private readonly learning = new Learning(); private readonly deeds = new DeedLines();
@@ -114,7 +115,7 @@ class Interface implements Presenter {
     this.ending = new Ending(root, get, () => this.death.times, this.slip, another, () => this.register.show(this.g)); this.morning = new SittingOver(root, get, this.slip, () => { if (this.g.home.board.length) another(); else this.g.commands.nextNight(); }); this.board = new Board(root);
     this.register = new Register(root, this.slip); this.register.onLeave = () => { this.ending.again(); };
     this.board.onLeave = () => { this.ending.again(); this.morning.again(); };
-    this.corner = new JobCorner(); this.map.el.append(this.corner.el); root.append(this.corner.big); this.jobs = new JobPage(root); this.jobOver = new JobOver(root, get, this.slip); this.wakePick = new WakePick(root);
+    this.corner = new JobCorner(); this.map.el.append(this.corner.el); root.append(this.corner.big); this.jobs = new JobPage(root); this.jobOver = new JobOver(root, get, this.slip); this.wakePick = new WakePick(root); this.longRoad = new LongRoad(root, this.slip); this.corner.el.append(this.longRoad.drawn);
     this.board.onJobs = () => this.jobs.show(this.g); this.jobs.onLeave = () => { if (this.board.open) this.board.again(); };
     this.board.onHouse = () => this.panel.mending(this.g);
     this.register.onJob = (id) => this.jobs.show(this.g, id);
@@ -166,7 +167,7 @@ class Interface implements Presenter {
 
   private clear() {
     this.notices.clear(); this.deeds.clear(); this.names.clear(); this.speech.clear(); this.world.clear(); this.learning.reset(); this.death.hide(); this.death.times = 0;
-    this.who.close(); this.table.close(); this.atTable = false; this.board.close(); this.register.close(); this.jobs.close(); this.jobOver.show(false); this.atBook = false; this.morning.show(false); this.tonight.clear(); this.atBoard = false; this.atCoats = false; this.naming.show(false); this.ending.show(false); this.map.reset(); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.seen.clear(); this.began = false; this.chrism = -1;
+    this.who.close(); this.table.close(); this.atTable = false; this.board.close(); this.register.close(); this.jobs.close(); this.jobOver.show(false); this.longRoad.reset(); this.atBook = false; this.morning.show(false); this.tonight.clear(); this.atBoard = false; this.atCoats = false; this.naming.show(false); this.ending.show(false); this.map.reset(); this.panel.toggle(this.g, false); this.menu.toggle(false, this.g); this.fullAt = 0; this.lastTime = this.g.time; this.place = ''; this.seen.clear(); this.began = false; this.chrism = -1;
     this.kept = 0; this.already(this.g);
     shell.blocked = shell.reading = false; this.down = this.scene = false; this.root.classList.remove('scene', 'out');
   }
@@ -222,7 +223,7 @@ class Interface implements Presenter {
       const why = g.home.saveFailed; this.unkept.set(why !== 0 && this.began); if (why !== this.kept && this.began && g.time > 12 && this.notices.rank === Rank.None) { this.kept = why; this.notices.say('', NOT_KEPT[why]!, 'aside'); }
       this.names.frame(g, dt); this.learning.frame(g, this.notices); this.panel.frame(g);
     }
-    this.boss.frame(g, dt); this.death.frame(dt); this.naming.frame(dt); this.ending.frame(dt); this.morning.frame(dt); this.jobOver.frame(dt); if (g.run.job) this.wakePick.frame(g);
+    this.boss.frame(g, dt); this.death.frame(dt); this.naming.frame(dt); this.ending.frame(dt); this.morning.frame(dt); this.jobOver.frame(dt); if (g.run.job) { this.wakePick.frame(g); this.longRoad.frame(v, g, dt, this.menu.open || this.map.open || shell.reading || scene); }
     if (this.chrism >= 0 && g.ps.chrism > this.chrism && roleOf(lv.place) === 'way') this.notices.say('', UI.chrismFound, 'aside');
     this.chrism = g.ps.chrism;
   }
@@ -292,7 +293,7 @@ class Interface implements Presenter {
       case Ev.Rope: if (e.v[i]! > 0) { this.hints.done('rope'); this.notices.say('', ROPE_UI.sat[c ? 1 : 0], 'aside'); } else this.notices.say('', ROPE_UI.nobody, 'aside'); break;
       case Ev.Knock: if (c === 0) { this.hints.done('knock'); const l = doors.lamp[e.b[i]!]!; this.notices.say('', e.v[i]! > 0 ? DOOR_UI.opened[l >= 0 && g.level.lamps[l]!.lit ? 1 : 0] : DOOR_UI.brick, 'aside'); } break;
       case Ev.Job: {
-        const w = JOB_WORDS[g.run.job]!; if (c === JobNews.Begins) this.notices.say(w.begin, w.rule, 'agreed'); else if (c === JobNews.Says) this.notices.say('', w.says[e.b[i]!] ?? '', 'aside'); else if (c === JobNews.Done) this.notices.say(w.timed ? `${WAKE_UI.over} ${clock(g.level.job!.score)}` : JOBS_UI.overDone[e.b[i]!]!, '', 'agreed'); else if (c === JobNews.Who) { const b = w.bigs?.[e.b[i]!]; if (b) this.notices.say(b.name, b.line, 'agreed'); } else if (c === JobNews.Lost) this.notices.say(JOBS_UI.overLost, '', 'agreed'); // alloc-ok: once, when it is over
+        const w = JOB_WORDS[g.run.job]!; if (c >= JobNews.Own) this.longRoad.event(g, i, this.notices); else if (c === JobNews.Begins) this.notices.say(w.begin, w.rule, 'agreed'); else if (c === JobNews.Says) this.notices.say('', w.says[e.b[i]!] ?? '', 'aside'); else if (c === JobNews.Done) this.notices.say(w.timed ? `${WAKE_UI.over} ${clock(g.level.job!.score)}` : JOBS_UI.overDone[e.b[i]!]!, '', 'agreed'); else if (c === JobNews.Who) { const b = w.bigs?.[e.b[i]!]; if (b) this.notices.say(b.name, b.line, 'agreed'); } else if (c === JobNews.Lost) this.notices.say(JOBS_UI.overLost, '', 'agreed'); // alloc-ok: once, when it is over
         break;
       }
       case Ev.Stub: if (c > 0) this.notices.say('', stubsLeft(g), 'aside'); break;

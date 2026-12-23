@@ -3,11 +3,11 @@
  * washed with a little colour and has its candle beside it, burning or burnt out; what is not open is a dotted outline; four places are ink only.
  * The Round is not even an outline before anybody may go there: there are hills where it will be.
  */
-import { JOB_KEYS } from '../../game/data/jobs.ts';
+import { JOB_KEYS, JobId, JOBS_SHOWN } from '../../game/data/jobs.ts';
 import { areaOpen, jobOpen } from '../../game/areas.ts';
 import { AreaId } from '../../game/ids.ts';
 import { NIGHTS_UI } from '../../game/words/nights.ts';
-import { PARISH as W, PARISH_AFTER, PARISH_PLACES, PARISH_UNSEEN as U } from '../../game/words/parish.ts';
+import { PARISH as W, PARISH_AFTER, PARISH_LONGWAY, PARISH_PLACES, PARISH_UNSEEN as U } from '../../game/words/parish.ts';
 
 /** How a place stands: nobody may go yet, its candle burns, or it has been put out so many times. */
 export const placeNow = (candles: readonly number[], a: number): 'shut' | 'burning' | 'out' => ((candles[a] ?? 0) > 0 ? 'out' : areaOpen(candles, a) ? 'burning' : 'shut');
@@ -86,8 +86,10 @@ const gate = () => p('M920 578v-52h11v52zM972 594v-54h11v54z') + p('M931 536h41v
 const wake = () => p('M452 250v-34M508 250v-34M462 250v-30M498 250v-30', 'fill="none" stroke-width="3.4"') + p('M438 218l16-26h52l16 26z', 'fill="#a9785a"') + p('M448 209h64M455 200h50', 'fill="none" stroke-width="1.1"') + p('M466 246h28v-7h-28z') + p('M477 239v-13h6v13z', 'fill="#f3e2b4"') + p('M480 225c4-5 3-7 0-11-3 4-4 6 0 11z', 'fill="#c8551d" stroke="none"') // alloc-ok: when the map of the parish is opened
   + each([[430, 252], [444, 258], [518, 258], [533, 251], [545, 256]] as const, ([x, y]) => p(`M${x - 5} ${y}c0-12 2-15 5-15s5 3 5 15z`) + p(`M${x} ${y - 23}a4 4 0 1 0 .1 0z`)); // alloc-ok: when the map of the parish is opened
 
+/** A road that goes up and is long, a post with two arms, and three with a lantern each. */
+const road = () => p('M20 118c60-4 78-24 60-42s-6-34 44-38 50-22 34-32', 'fill="none" stroke-width="9" opacity=".35"') + p('M96 112v-52M96 66h34l7 6-7 6h-34M96 82h-30l-7 6 7 6h30', '') + each([[36, 108], [50, 106], [64, 101]] as const, ([x, y]) => p(`M${x - 4} ${y}c0-10 1-13 4-13s4 3 4 13z`) + p(`M${x} ${y - 20}a3.4 3.4 0 1 0 .1 0z`) + p(`M${x + 6} ${y - 5}h.1`, 'fill="none" stroke="#c8551d" stroke-width="4.5" stroke-linecap="round"')); // alloc-ok: when the map of the parish is opened
 /** One of them alone. */
-export const jobDrawing = (job: number) => { const [art, box] = ([[toll, '184 180 150 86'], [quarry, '84 366 200 136'], [orchard, '356 474 200 90'], [gate, '898 498 104 112'], [wake, '418 184 138 82']] as const)[job - 1]!; return `<svg viewBox="${box}"><g fill="${FLESH}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${art()}</g></svg>`; };
+export const jobDrawing = (job: number) => { const [art, box] = ([[toll, '184 180 150 86'], [quarry, '84 366 200 136'], [orchard, '356 474 200 90'], [gate, '898 498 104 112'], [wake, '418 184 138 82'], [road, '10 0 170 126']] as const)[job - 1]!; return `<svg viewBox="${box}"><g fill="${FLESH}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${art()}</g></svg>`; };
 
 const UPPER = 'M618 262c10 28 20 44 52 58 30 14 46 24 60 44', POND = 'M728 362c8 14 18 20 36 26', LOWER = 'M764 388c44 22 80 60 146 82 66 20 130 8 186 52 14 12 24 22 34 32', MOUTH = 'M1130 554c22 16 40 24 80 46';
 const ROAD = 'M200 134c36 20 40 70 50 114M362 254c50 14 70 14 128 8M236 258c-60 24-72 70-62 120M330 420c60 50 120 70 190 76M700 520c80 22 190 22 290-14M838 318c40-30 30-100 112-130M1050 446c40 10 56 30 60 46';
@@ -106,7 +108,8 @@ export function parishMap(candles: readonly number[], counts: Readonly<Record<st
       + (n ? `<g class="won" transform="translate(${x} ${y + 26 + lines * 21})">${Array.from({ length: n }, (_, i) => `<path d="M${(i - (n - 1) / 2) * 15 - 4} 0h8v-9h-8zM${(i - (n - 1) / 2) * 15} -11c4-5 3-7 0-11-3 4-4 6 0 11z" fill="#9a3414" stroke="none"/>`).join('')}</g>` : '')
       + (open ? `<rect class="press" data-job="${id}" role="button" tabindex="-1" aria-label="${u.name}" x="${box[0]}" y="${box[1]}" width="${size[0]}" height="${size[1]}" rx="14"/>` : '') };
   };
-  const jobs = [job(1, 40, 10, toll(), 296, 288, U.toll, 24, [190, 188], [220, 150]), job(2, 70, -30, quarry(), 244, 492, U.quarry, 28, [130, 334], [232, 214]), job(3, 150, -24, orchard(), 604, 554, U.orchard, 24, [500, 444], [212, 170]), job(4, 165, -18, gate(), 966, 566, U.gate, 27, [860, 486], [300, 136]), job(5, -383, 33, wake(), 106, 324, U.wake, 18, [34, 214], [166, 140])];
+  /** Over the two hills behind the abbey, once it may be walked at all. */ const long = JOBS_SHOWN >= JobId.Home;
+  const jobs = [job(1, 40, 10, toll(), 296, 288, U.toll, 24, [190, 188], [220, 150]), job(2, 70, -30, quarry(), 244, 492, U.quarry, 28, [130, 334], [232, 214]), job(3, 150, -24, orchard(), 604, 554, U.orchard, 24, [500, 444], [212, 170]), job(4, 165, -18, gate(), 966, 566, U.gate, 27, [860, 486], [300, 136]), job(5, -383, 33, wake(), 106, 324, U.wake, 18, [34, 214], [166, 140]), ...(long ? [job(6, 716, 66, `<g transform="scale(.7)">${road()}</g>`, 772, 44, PARISH_LONGWAY, 30, [676, 20], [184, 134])] : [])];
   /** Whether there is a lane at all yet. */ const snowed = now[AreaId.Snow] !== 'shut';
   // Until Hester lets it go there is no water below the mill, only where it was.
   const runs = now[AreaId.Weir] === 'out', wet = '#8fa49a', bed = '#cbb98d';
@@ -115,7 +118,7 @@ export function parishMap(candles: readonly number[], counts: Readonly<Record<st
     + `<g filter="url(#nib)" fill="${FLESH}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">`
     + p(`M8 10H${WIDE - 8}V${HIGH - 8}H8z`, 'fill="none" stroke-width="2.6"') + p(`M15 17H${WIDE - 15}V${HIGH - 15}H15z`, 'fill="none" stroke-width="1"')
     + wash('M470 266c50-20 60-96 120-100 60-2 90 20 110 50 20 24 40 44 74 52-90 20-220 20-304-2z', '#8a7a4a', 0.3) + (now[AreaId.Field] === 'shut' ? '' : put(170, 0, wash(FIELD, '#d08a1c', 0.55))) + (now[AreaId.School] === 'shut' ? '' : wash('M918 452c-6-50 30-84 78-84 50 0 84 24 82 66-34 26-120 34-160 18z', '#eef0e6', 0.45))
-    + (snowed ? wash(DEEP, '#f3f4ee', 0.8) + p('M206 128c6 4 12 4 20-2', 'fill="none" stroke-width="2.2" stroke-dasharray="9 7" opacity=".8"') : hump(236, 112, 92, 58) + hump(290, 146, 84, 48) + hump(262, 72, 76, 34)) + hump(730, 122, 94, 62) + hump(782, 92, 80, 50) + hump(400, 530, 80, 38) + hump(1130, 268, 72, 30)
+    + (snowed ? wash(DEEP, '#f3f4ee', 0.8) + p('M206 128c6 4 12 4 20-2', 'fill="none" stroke-width="2.2" stroke-dasharray="9 7" opacity=".8"') : hump(236, 112, 92, 58) + hump(290, 146, 84, 48) + hump(262, 72, 76, 34)) + (long ? '' : hump(730, 122, 94, 62) + hump(782, 92, 80, 50)) + hump(400, 530, 80, 38) + hump(1130, 268, 72, 30)
     + p(ROAD, 'fill="none" stroke-width="2.2" stroke-dasharray="9 7" opacity=".8"')
     + each(river, ([d, w]) => p(d, `fill="none" stroke-width="${w + 4.5}"`)) + each(river, ([d, w, c]) => p(d, `fill="none" stroke="${c}" stroke-width="${w}"`))
     + p(SEA, `fill="${wet}" stroke="none"`) + p('M1275 520c-42 4-66 36-60 60-34 2-68 22-80 75', 'fill="none" stroke-width="2.6"') + p('M1275 532c-34 5-52 32-48 58M1204 592c-24 5-46 22-56 63', 'fill="none" stroke-width="1.1" opacity=".7"') + p(WAVES.map(([x, y]) => `M${x - 12} ${y}q6-6 12 0t12 0`).join(''), 'fill="none" stroke-width="1.5"')

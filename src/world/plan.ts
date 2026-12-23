@@ -6,7 +6,7 @@ import { SNOW_VIGNETTES } from '../game/data/vignettes_snow.ts';
 import { WEIR_VIGNETTES } from '../game/data/vignettes_weir.ts';
 import { ModelId, type Place } from '../game/ids.ts';
 import { INSCRIPTIONS } from '../game/text.ts';
-import { ABBEY, Builder, frame, inside, MID, SHEET, wr, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
+import { ABBEY, Builder, frame, inside, SHEET, wr, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
 import { layDoor, layHouse, windows } from './home.ts';
 import { PIECES, SUNK, type Piece } from './kit.ts';
 import { Tile, type DungeonData, type GateSpec, type HomeSpec, type InscriptionSpec, type LightSpec, type PackSpec, type PointSpec, type SkyHole, type SpawnSpec } from './types.ts';
@@ -41,8 +41,8 @@ export class Generator {
   /** Work put off until every prop stands: bodies need to know where they fit. */
   protected readonly later: (() => void)[] = [];
 
-  constructor(seed: number, style: Masonry = ABBEY) {
-    this.seed = seed; this.rng = new Rng((seed * 2654435761) >>> 0); this.b = new Builder(this.rng, style);
+  constructor(seed: number, style: Masonry = ABBEY, sheet = SHEET) {
+    this.seed = seed; this.rng = new Rng((seed * 2654435761) >>> 0); this.b = new Builder(this.rng, style, sheet);
     this.root = frame(0, 0, this.rng.chance(0.5) ? 1 : 0);
   }
   /** What another area has of its own. */
@@ -77,7 +77,7 @@ export class Generator {
   }
   protected figure(f: Frame, room: number, p: VignetteFigure, x: number, z: number, r: number) {
     const model = p.kind === 'hound' ? HOUND : p.kind === 'chandler' ? CHANDLER : p.kind === 'tollman' ? TOLL : this.rng.chance(0.5) ? T_A : T_B;
-    const s = this.settle(wx(f, x, z), wz(f, x, z), BODY[model]!, false);
+    const s = this.seatFor(wx(f, x, z), wz(f, x, z), BODY[model]!, false);
     if (!s) return;
     const spec: SpawnSpec = { model, x: s[0], z: s[1], rot: wr(f, r), pack: 0, room, pose: p.clip === 'walk' ? 'wander' : 'idle' };
     if (p.clip === 'attack' || p.clip === 'circle' || p.clip === 'stuck') spec.clip = p.clip;
@@ -85,7 +85,7 @@ export class Generator {
     this.spawns.push(spec);
   }
   /** The nearest spot a body of this size fits, within 2 m. */
-  protected settle(X: number, Z: number, r: number, scenes: boolean): [number, number] | null {
+  protected seatFor(X: number, Z: number, r: number, scenes: boolean): [number, number] | null {
     if (this.b.fitsWorld(X, Z, r, scenes)) return [X, Z];
     for (let d = 0.15; d <= 2; d += 0.15) for (let k = 0; k < 12; k++) {
       const x = X + Math.sin(k * Math.PI / 6) * d, z = Z + Math.cos(k * Math.PI / 6) * d;
@@ -607,7 +607,7 @@ export class Generator {
   // ---------------------------------------------------------------- handing over
 
   protected finish(): DungeonData {
-    const { b } = this;
+    const { b } = this, SHEET = b.sheet, MID = b.mid;
     for (const [f, x0, z0, x1, z1] of this.shut) this.each(f, x0, z0, x1, z1, (c) => { b.seeThrough[c] = 1; });
     b.walls();
     for (const g of this.gates) for (const [x, z] of g.cells) b.tile[b.at(x, z)] = Tile.Gate;

@@ -1,4 +1,5 @@
 import type { Place } from '../game/ids.ts';
+import type { RoadSpec } from './roadnet.ts';
 
 /** Everything the generator hands over. Produced in the worker, transferred once, then read-only except `tile` under gates. */
 export const Tile = { Void: 0, Floor: 1, Wall: 2, Gate: 3, Pit: 4 } as const;
@@ -75,6 +76,8 @@ export interface DungeonData {
   gates5?: PointSpec[];
   /** The ground of a small job (world/jobs.ts): which, its middle and how far it goes, and the spots the job knows by their number. */
   job?: { id: number; x: number; z: number; r: number; marks: PointSpec[] };
+  /** The Long Way Home (world/longway.ts): its rooms, lanes, gates and posts. `job` is there too. */
+  road?: RoadSpec;
   /** x, z, radius for each round light blocker (pillars, statues). */
   pillars: Float32Array;
   lights: LightSpec[];

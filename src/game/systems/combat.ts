@@ -10,6 +10,8 @@
  * besides (push, fire, slowness, how it falls, what it leaves behind) is in SHOTS and PATCHES in
  * data/skills.ts, by SkillId. Nothing here allocates while the game runs.
  */
+import { brushWalkers } from '../jobs/longway.ts';
+import { road } from '../jobs/road.ts';
 import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
 import { Ev, HitFlag } from '../../core/events.ts';
 import { angleDelta, clamp } from '../../core/math.ts';
@@ -148,6 +150,7 @@ function remember(g: Game, shot: number, target: number) { already[shot * HITS_K
 function land(g: Game, e: number, owner: number) {
   const skill = Projectile.skill[e]!, how = SHOTS[skill]!, x = Transform.x[e]!, y = Math.max(0, Transform.y[e]!), z = Transform.z[e]!, side = Projectile.side[e]!, amount = Projectile.damage[e]!;
   if (amount > 0 && how.splash > 0) {
+    if (road.on && side === Side.Dead) brushWalkers(g, x, z, how.splash);
     const n = collectCircle(g, side, x, z, how.splash);
     for (let i = 0; i < n; i++) {
       const t = hits[i]!, dx = Transform.x[t]! - x, dz = Transform.z[t]! - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
@@ -180,6 +183,7 @@ function stepProjectile(g: Game, e: number, dt: number) {
     if (stop) land(g, e, owner);
     return;
   }
+  if (road.on && Projectile.side[e] === Side.Dead && Projectile.damage[e]! > 0 && brushWalkers(g, Transform.x[e]!, Transform.z[e]!, Projectile.radius[e]!)) { land(g, e, owner); return; }
   // Everything touched on the way, nearest first, so a shot that stops stops at the right body.
   if (Projectile.damage[e]! > 0) {
     const len = Math.sqrt(mx * mx + mz * mz), v = Math.sqrt(Projectile.vx[e]! ** 2 + Projectile.vz[e]! ** 2) || 1, ux = Projectile.vx[e]! / v, uz = Projectile.vz[e]! / v;

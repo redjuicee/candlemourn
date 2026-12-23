@@ -26,7 +26,7 @@ import { FarthingFx } from './farthing.ts';
 import { RoundFx } from './places/round.ts';
 import { CompanyFx } from './company.ts';
 import { SchoolFx } from './places/school.ts';
-import { JobId } from '../game/data/jobs.ts';
+import { fromAll } from '../game/data/jobs.ts';
 import { WeirFx } from './places/weir.ts';
 import { herDog } from './nights/kind.ts';
 import { bidder } from './kits/bidder.ts';
@@ -163,11 +163,11 @@ export class Fx implements Presenter {
     this.house = new House(this); this.dog = new FarthingFx(this); this.along = new CompanyFx(this);
     this.nights = new Nights(this, v);
     // Everybody comes to the Wake, and brings what is seen of them elsewhere.
-    const everybody = g.run.job === JobId.Wake;
+    const everybody = fromAll(g.run.job, g.run.area);
     if (g.run.area === AreaId.Weir || everybody) this.weir = new WeirFx(this, v);
     if (g.run.area === AreaId.Field) { this.field = new FieldFx(this); this.warn = WARN_FIELD; }
     if (g.run.area === AreaId.Snow) { this.round = new RoundFx(this, g); this.warn = WARN_FIELD; }
-    if (g.run.area === AreaId.School || everybody) { this.school = new SchoolFx(this, v, !everybody); this.warn = WARN_FIELD; }
+    if (g.run.area === AreaId.School || everybody) { this.school = new SchoolFx(this, v, g.run.area === AreaId.School); this.warn = WARN_FIELD; }
     this.allbright = forAllbright(this, g.run.area); this.perrin = forPerrin(this, v, g.run.area); this.job = forJob(this, v, g);
     this.attach(g);
   }

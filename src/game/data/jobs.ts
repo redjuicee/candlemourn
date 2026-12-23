@@ -2,19 +2,30 @@
 import { AreaId } from '../ids.ts';
 
 /** RunState.job. */
-export const JobId = { None: 0, Toll: 1, Quarry: 2, Orchard: 3, Gate: 4, Wake: 5 } as const;
+export const JobId = { None: 0, Toll: 1, Quarry: 2, Orchard: 3, Gate: 4, Wake: 5, Home: 6 } as const;
 export type JobId = (typeof JobId)[keyof typeof JobId];
-export const JOB_COUNT = 5;
+export const JOB_COUNT = 6;
+/** How many of them the page of small jobs speaks of. The sixth, the Long Way Home, is there when this is 6; until then only ?job=home goes to it. */
+export const JOBS_SHOWN: number = 5;
 /** By JobId, for the address (?job=toll), the register and the test player. */
-export const JOB_KEYS = ['', 'toll', 'quarry', 'orchard', 'gate', 'wake'] as const;
+export const JOB_KEYS = ['', 'toll', 'quarry', 'orchard', 'gate', 'wake', 'home'] as const;
 /** Whose kit, dead and sounds a job borrows. */
-export const JOB_AREA: readonly AreaId[] = [AreaId.Abbey, AreaId.Field, AreaId.Abbey, AreaId.Field, AreaId.Weir, AreaId.Field];
+export const JOB_AREA: readonly AreaId[] = [AreaId.Abbey, AreaId.Field, AreaId.Abbey, AreaId.Field, AreaId.Weir, AreaId.Field, AreaId.Field];
+const EVERYWHERE: readonly AreaId[] = [AreaId.Abbey, AreaId.Weir, AreaId.Field, AreaId.School, AreaId.Snow];
+/** Where a job is tonight: the Long Way Home runs through any place whose light is out, by its seed. */
+export function jobArea(job: number, seed: number, candles: readonly number[] = []): AreaId {
+  if (job !== JobId.Home) return JOB_AREA[job]!;
+  const out = EVERYWHERE.filter((a) => candles[a]! > 0), of = out.length ? out : EVERYWHERE;
+  return of[(Math.imul(seed >>> 0, 2654435761) >>> 8) % of.length]!;
+}
 /** The light that has to have been put out before anybody asks her. */
-export const JOB_AFTER: readonly number[] = [AreaId.Abbey, AreaId.Abbey, AreaId.Weir, AreaId.Field, AreaId.School, -1];
+export const JOB_AFTER: readonly number[] = [AreaId.Abbey, AreaId.Abbey, AreaId.Weir, AreaId.Field, AreaId.School, -1, -1];
 /** One that hangs on no light of its own is asked once so many of them are out, wherever. */
-export const JOB_AFTER_ANY: readonly number[] = [0, 0, 0, 0, 0, 2];
+export const JOB_AFTER_ANY: readonly number[] = [0, 0, 0, 0, 0, 2, 3];
+/** Whether the dead of all places may turn up at a job, so that all of them have to be loaded, seen and heard: at the Wake, and on the long road anywhere but in the Round, where they are seeing each other home. */
+export const fromAll = (job: number, area: number) => job === JobId.Wake || (job === JobId.Home && area !== AreaId.Snow);
 /** How many rounds each has. The Wake has one, and no end but hers. */
-export const JOB_ROUNDS: readonly number[] = [0, 3, 3, 3, 3, 1];
+export const JOB_ROUNDS: readonly number[] = [0, 3, 3, 3, 3, 1, 3];
 
 export const JOBS = {
   /** She goes in at this level, with everything on the bar. */
@@ -30,7 +41,7 @@ export const JOBS = {
   /** Full pay once for each candle put out since the last time; else this share. */
   again: 1 / 3,
   /** Score (0 to 100) from which it was done well, and very well, by JobId. */
-  well: [0, 40, 25, 60, 50, 420], very: [0, 70, 50, 85, 80, 600],
+  well: [0, 40, 25, 60, 50, 420, 40], very: [0, 70, 50, 85, 80, 600, 80],
   /** Seconds between the end and the page for it. */
   after: 3,
 } as const;

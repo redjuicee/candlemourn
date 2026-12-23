@@ -79,12 +79,12 @@ class Chart {
   floor(x: number, z: number) { const d = this.d!; if (x < 0 || z < 0 || x >= d.w || z >= d.h) return false; const t = d.tile[z * d.w + x]!; return t === Tile.Floor || t === Tile.Gate; }
 
   private paint(d: DungeonData, g: CanvasRenderingContext2D, s: number) {
-    const { w, h: hh, tile } = d, field = d.corn !== undefined, weir = d.water !== undefined, school = d.area === AreaId.School, snowy = d.area === AreaId.Snow, house = d.home ? d.home.room + 1 : -1;
+    const { w, h: hh, tile } = d, field = d.corn !== undefined || (d.road !== undefined && d.area === AreaId.Field), weir = d.water !== undefined, school = d.area === AreaId.School, snowy = d.area === AreaId.Snow, house = d.home ? d.home.room + 1 : -1;
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
       const t = tile[z * w + x]!; if (t !== Tile.Floor && t !== Tile.Gate && t !== Tile.Pit) continue;
       const n = noise(x * 0.31, z * 0.31) * 5 + noise(x * 1.7, z * 1.7) * 4 + (((x >> 1) + (z >> 1)) & 1) * 2.5, up = (d.ground?.[z * w + x] ?? 0) * 3;
       // The Long Field is stubble, and paler where it still stands.
-      if (field && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const c = d.corn![z * w + x]!, k = c === 1 || c === 2 ? 1 : 0; g.fillStyle = `rgb(${92 + k * 62 + n * 1.5},${76 + k * 46 + n * 1.3},${50 + k * 8 + n})`; }
+      if (field && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const c = d.corn?.[z * w + x] ?? 0, k = c === 1 || c === 2 ? 1 : 0; g.fillStyle = `rgb(${92 + k * 62 + n * 1.5},${76 + k * 46 + n * 1.3},${50 + k * 8 + n})`; }
       // The school is boards walked pale, and a grey river.
       else if (school && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const wet = d.water![z * w + x]! > 0; g.fillStyle = wet ? `rgb(${64 + n},${82 + n * 1.4},${94 + n * 1.6})` : `rgb(${116 + n * 1.6},${114 + n * 1.6},${104 + n * 1.5})`; }
       // The Round is snow, bluer where it has drifted, and the ice on it is darker and has lines in it. The brook is nearly black.

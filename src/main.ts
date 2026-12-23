@@ -11,6 +11,7 @@ import { CrowdLight } from './engine/crowdlight.ts';
 import { DynamicResolution } from './engine/drs.ts';
 import { Dungeon } from './engine/dungeon.ts';
 import { fetchAhead, prepareAhead } from './engine/files.ts';
+import { atBench, buy, chooseArm } from './game/jobs/longway.ts';
 import { chooseAtWake, wake as candle } from './game/jobs/wake.ts';
 import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
@@ -48,7 +49,9 @@ import { leafOn } from './game/almanack.ts';
 import { today } from './engine/today.ts';
 import { LEAF } from './game/data/almanack.ts';
 import { arenaSystems, jobFight, jobSystems, systems } from './game/systems.ts';
-import { JOB_AREA, JOB_KEYS } from './game/data/jobs.ts';
+import { road } from './game/jobs/road.ts';
+import { ROAD_EDGE } from './world/roadnet.ts';
+import { jobArea, JobId, JOB_KEYS } from './game/data/jobs.ts';
 import { crown } from './game/systems/elites.ts';
 import { HEAVY } from './game/data/nights.ts';
 import { deadAt, fightIn, heavyFight, oddNight } from './game/systems/heavy.ts';
@@ -92,7 +95,7 @@ async function boot() {
   if (/^\d+$/.test(url.get('asked') ?? '')) forced.who = clamp(Number(url.get('asked')), 0, ASKED.length - 1);
   const place = forced.who >= 0 ? placeOf(forced.who) : (PLACE_KEYS as readonly string[]).indexOf(url.get('area') ?? '');
   // A small job is in the save too; ?job=toll goes straight there, and &round=3 to a heavier one.
-  const work = JOB_KEYS.indexOf((url.get('job') || '-') as 'toll'), job = work > 0 ? { id: work, round: clamp(Number(url.get('round')) || 1, 1, 3), seed: 0 } : kept?.job ?? null, area = job ? JOB_AREA[job.id]! : place >= 0 ? place : kept?.run.area ?? 0;
+  const work = JOB_KEYS.indexOf((url.get('job') || '-') as 'toll'), job = work > 0 ? { id: work, round: clamp(Number(url.get('round')) || 1, 1, 3), seed: 0 } : kept?.job ?? null, jobSeed = job ? job.seed || Number(url.get('seed') ?? 0) || Math.floor(Math.random() * 1e6) + 1 : 0, area = job ? (job.id === JobId.Home && place >= 0 ? place : jobArea(job.id, jobSeed, kept?.candles)) : place >= 0 ? place : kept?.run.area ?? 0;
   // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall.
   const hall = benching && (area > 0 || job !== null) && !url.has('scene');
   const lights = new LightGrid();
@@ -103,7 +106,7 @@ async function boot() {
   if (early) withDog(early, url.get('dog'));
   const begun = withJob(quick ? early : kept ?? (asClass > 0 || job ? newSave(asClass) : null));
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
-  const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), job ? job.seed || Number(url.get('seed') ?? 0) || Math.floor(Math.random() * 1e6) + 1 : seed, area, job?.id, roomOf(begun ?? newSave(0)));
+  const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), job ? jobSeed : seed, area, job?.id, roomOf(begun ?? newSave(0)));
   laying.catch(() => {});
   await progress(0.05, 'Finding the matches');
   const { renderer, info } = await createRenderer(canvas, lights, url.has('webgl'));
@@ -125,7 +128,7 @@ async function boot() {
   if (!chosen) picked = tier;
   lights.setPerCell(quality.lightsPerCell); lights.dynamicBudget = quality.dynamicShadowLights;
 
-  const scene = new Scene(), fxScene = new Scene(), time = uniform(0), sky = new Sky(), rig = new CameraRig(), camera = rig.camera;
+  const scene = new Scene(), fxScene = new Scene(), time = uniform(0), sky = new Sky(job?.id === JobId.Home ? ROAD_EDGE : undefined), rig = new CameraRig(), camera = rig.camera;
   scene.matrixWorldAutoUpdate = true;
   if (area === AreaId.Field && !job) sky.evening();
   keyLight(scene, sky, quality);
@@ -354,7 +357,7 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ place: PLACE_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, along, damage, candle, chooseAtWake,
+    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, along, damage, candle, chooseAtWake, road, longway: { chooseArm, atBench, buy },
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);
