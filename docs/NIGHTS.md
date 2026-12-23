@@ -114,7 +114,7 @@ Wax is reckoned in pennyweights, and there is a scale under the board. Once a ca
 - **What it pays,** for each: 20% more pennies, 15% more years in the trade, a level on everything found, and kept and cherished things more often. From three on whatever cherished she finds is *heavy* (`Item.heavy`): its lines read one coat of wax ahead of its steps for good, and the pot asks no more for it.
 - **It asks her:** after two candles in a row without going out the board says once that the scale has room, with a button that puts the next one on (`offered` in foes.ts, `sure.<class>` in the register's numbers). Whether she takes it or not, it needs two more candles to say so again.
 - **Where it is seen:** under the map while there is any, and in the ledger's sums, with the most there ever was for this class in this place (`heaviest.<place>.<class>`). The register counts `heavy.1` to `heavy.5`; the deed is `scale`.
-- **Try it:** `node test/bot/run.ts --heavy 5 --night 6`, bare-handed; `node test/bot/economy.ts --nights 8 --set PLAY.heavy=5` puts on whatever is to be had, night after night, with everything she has found. `node test/bot/scale.ts` makes the table in docs/BALANCE.md: every class, every place, every number.
+- **Try it:** `node test/bot/run.ts --heavy 5 --night 6`, bare-handed; `node test/bot/economy.ts --nights 8 --set PLAY.heavy=5` puts on whatever is to be had, night after night, with everything she has found. `node test/bot/scale.ts` makes the table in docs/BALANCE.md: every class, every place, every number. In the browser `?still&night=6&heavy=5`, and `scene=arena&heavy=5` for the big fight.
 
 ## Balance
 

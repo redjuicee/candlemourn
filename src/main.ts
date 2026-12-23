@@ -39,6 +39,7 @@ import { newGame } from './game/state.ts';
 import { nextArea } from './game/areas.ts';
 import { arenaSystems, systems } from './game/systems.ts';
 import { crown } from './game/systems/elites.ts';
+import { HEAVY } from './game/data/nights.ts';
 import { deadAt, fightIn, heavyFight, oddNight } from './game/systems/heavy.ts';
 import { draught } from './game/draught.ts';
 import { things } from './game/systems/happenings.ts';
@@ -110,6 +111,8 @@ async function boot() {
   const g = newGame(dungeon, nav, seed, quick ? readSave(`{"v":2,"cls":${asClass},"night":${late},"nightsDone":${late - 1}}`) : kept ?? (asClass > 0 ? newSave(asClass) : null)), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5), ...(url.has('odd') ? [oddNight(url.get('odd') === 'few')] : [])]) : systems);
 
   g.run.area = area;
+  // And with something on the scale: &heavy=5.
+  if (quick) g.run.heavy = Math.max(0, Math.min(HEAVY.most, Math.floor(Number(url.get('heavy')) || 0)));
 
   await progress(0.25, 'Waking the wax');
   // Sounds are made by workers, which can go on while the rest loads. They need nothing but the game.
