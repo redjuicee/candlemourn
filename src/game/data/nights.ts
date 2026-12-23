@@ -72,7 +72,7 @@ export const SITTING = { stubs: 3, pennies: 0.25, items: 1, first: 1.15, each: {
  * What the scale adds to a blow never takes it past `blow` of her full health. The rest is what each one pays. docs/BALANCE.md says what came of it.
  */
 export const HEAVY = {
-  most: 5, hp: [0, 0.18, 0.36, 0.54, 0.72, 0.9] as readonly number[], damage: [0, 0.1, 0.25, 0.45, 0.7, 1] as readonly number[], boss: [0, 0.14, 0.28, 0.45, 0.65, 0.85] as readonly number[], keeper: [0, 0.1, 0.2, 0.35, 0.5, 0.7] as readonly number[],
+  most: 5, hp: [0, 0.18, 0.36, 0.54, 0.72, 0.9] as readonly number[], damage: [0, 0.2, 0.45, 0.7, 1, 1.35] as readonly number[], boss: [0, 0.14, 0.28, 0.45, 0.65, 0.85] as readonly number[], keeper: [0, 0.12, 0.25, 0.4, 0.55, 0.75] as readonly number[],
   blow: 0.85,
   pennies: 0.2, items: 1, kept: 0.1, cherished: 0.2, years: 0.15,
   /** From so many on whatever cherished is found is heavy: one coat ahead of its steps for good (Item.heavy). */

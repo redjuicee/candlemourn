@@ -12,7 +12,7 @@ export const NIGHT = {
    * From the night after `after` on each one adds this share more to every blow, theirs and the keeper's: by then she wears a good deal more than on the first
    * two, and without it nobody who pays any attention goes out again (docs/BALANCE.md).
    */
-  later: { after: 3, damage: 0.1, keeper: 0.1 },
+  later: { after: 3, damage: 0.15, keeper: 0.13 },
   /** Levels added to what is found and sold. */
   items: 1,
   /** The last night that still gets harder. */
