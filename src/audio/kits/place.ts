@@ -39,8 +39,9 @@ const MADE_OF: Partial<Record<Piece, number>> = {
   cobble_a: Ground.Cobble, cobble_b: Ground.Cobble, deck_a: Ground.Board, deck_b: Ground.Board, shingle_a: Ground.Gravel, shingle_b: Ground.Gravel, bed: Ground.Gravel,
   stubble_a: Ground.Stubble, stubble_b: Ground.Stubble, stubble_c: Ground.Stubble, track_a: Ground.Earth, track_b: Ground.Earth, thresh_a: Ground.Board, thresh_b: Ground.Board,
   board_a: Ground.Board, board_b: Ground.Board, sett_a: Ground.Cobble, sett_b: Ground.Cobble, hopscotch: Ground.Cobble, stage_a: Ground.Stage, stage_b: Ground.Stage, stage_new: Ground.Stage, landing_stage: Ground.Stage,
+  yard_a: Ground.Cobble, yard_b: Ground.Cobble, brook_a: Ground.Gravel, brook_step: Ground.Cobble, brook_swept: Ground.Cobble, ice_a: Ground.Cobble, snowbed_a: Ground.Gravel, snowbed_b: Ground.Gravel, lane_a: Ground.Gravel, lane_b: Ground.Gravel,
 };
-const OF = new Uint8Array(256); for (const k in MADE_OF) OF[PIECE_ID[k as Piece]] = MADE_OF[k as Piece]!;
+const OF = new Uint8Array(512); for (const k in MADE_OF) OF[PIECE_ID[k as Piece]] = MADE_OF[k as Piece]!;
 /** The ground of a whole level by its cells, worked out once from the slabs that were laid: each covers two metres by two. */
 export function groundOf(g: Game): Uint8Array<ArrayBuffer> {
   const d = g.dungeon, out = new Uint8Array(d.w * d.h), p = d.pieces;
