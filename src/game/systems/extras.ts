@@ -78,7 +78,7 @@ function down(g: Game, i: number, seconds: number, reach: number, after = 0, slo
   }
   return n;
 }
-function rouse(g: Game, i: number) { const d = g.dungeon, room = d.extras![i]!.room; for (const p of d.packs ?? []) if (p.room === room) wakePack(g, p.id, X.ax[i]!, X.az[i]!); }
+function rouse(g: Game, i: number) { const d = g.dungeon, room = d.extras![i]!.room; for (const p of d.packs ?? []) if (p.room === room) wakePack(g, p.id, X.ax[i]!, X.az[i]!); } // alloc-ok: once in a night, at the well
 
 function act(g: Game, i: number) {
   const kind = X.kind[i]!;
