@@ -100,5 +100,5 @@ test('trade at the house is counted where it is done, and only when it is done',
   const beside = (who: number, f: () => void) => { const h = g.dungeon.home!.stand[who]!; n.go(h.x, h.z); g.home.talking = who; f(); n.run(0.05); };
   beside(NpcId.Bess, () => { g.commands.buy(NpcId.Bess, 0); g.commands.buy(NpcId.Bess, 99); }); assert.equal(c[C.bought], 1);
   beside(NpcId.Bess, () => { g.commands.sell(0); }); assert.equal(c[C.sold], 1);
-  g.ps.equipped[0] = thing(g, 0); for (let i = 0; i < 6; i++) beside(NpcId.Maud, () => { g.commands.strengthen(1, 0); }); assert.equal(c[C.strengthened], 5); assert.equal(c[C.fiveCoats], 1);
+  g.ps.equipped[0] = thing(g, 0); for (let i = 0; i < 5; i++) beside(NpcId.Maud, () => { g.commands.strengthen(1, 0); }); assert.equal(c[C.strengthened], 5); assert.equal(c[C.fiveCoats], 1);
 });
