@@ -383,7 +383,7 @@ export class Bot {
     const { g, p, eyes } = this, d = g.dungeon, lv = g.level;
     if (this.kindness(x, z)) return;
     if (this.fetch) { this.doing = 'fetch her things'; this.setGoal({ key: 'pile' + this.fetch.x.toFixed(1), x: this.fetch.x, z: this.fetch.z, near: 1, stay: 0 }); return; }
-    if (this.errand && roleOf(lv.place) !== 'keep') {
+    if (this.errand && roleOf(lv.place) !== 'keep' && g.time > this.shutTill) {
       let l = -1, ld = Infinity;
       for (let i = 0; i < lv.lamps.length; i++) { const r = Math.hypot(lv.lamps[i]!.x - x, lv.lamps[i]!.z - z); if (lv.lamps[i]!.lit && r < ld) { ld = r; l = i; } }
       if (l >= 0) { this.doing = 'go home'; this.homeward = l; return; }
@@ -467,6 +467,8 @@ export class Bot {
   }
 
   /** Goes to a door and clicks it: 0 to 2 beside the lamps, 3 the one of the house. */
+  /** A door that stays shut has somebody awake near it: after some seconds she sees to other things, whoever she had given up on too, and tries again later. */
+  private doorAt = 0; private shutTill = 0;
   private homeward = -1; private doors: number[] = [];
   private door(i: number, x: number, z: number) {
     const { g } = this;
@@ -475,7 +477,9 @@ export class Bot {
     if (e === undefined || g.home.passing > 0) { this.stop(); return; }
     const dx = Transform.x[e]!, dz = Transform.z[e]!, rot = Transform.rot[e]!, fx = dx + Math.sin(rot) * 2, fz = dz + Math.cos(rot) * 2;
     this.setGoal({ key: 'door' + i, x: fx, z: fz, near: 1.2, stay: 0 });
-    if (Math.hypot(fx - x, fz - z) > 3.2 && !g.home.inside) { this.walk(x, z); return; }
+    if (Math.hypot(fx - x, fz - z) > 3.2 && !g.home.inside) { this.doorAt = g.time; this.walk(x, z); return; }
+    if (g.home.inside) this.doorAt = g.time;
+    else if (g.time - this.doorAt > 6) { this.shutTill = g.time + 15; this.doorAt = g.time + 15; this.ignore.clear(); this.goal = null; this.mode = 'none'; this.held = 0; return; }
     this.target = 0; this.hover = g.world.ref(e); this.aimX = dx; this.aimZ = dz; this.held = Button.Move;
     if (this.mode !== 'walk' || g.time - this.clickAt > 0.8) { this.press |= Button.Move; this.clickAt = g.time; }
     this.mode = 'walk';

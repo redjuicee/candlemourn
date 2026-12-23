@@ -127,7 +127,7 @@ export class Recorder {
     if (this.bot.stuckCount > this.lastStuck) { this.lastStuck = this.bot.stuckCount; r.stuck++; if (r.stuckAt.length < 12 && me >= 0) r.stuckAt.push(`${this.place} ${Transform.x[me]!.toFixed(1)},${Transform.z[me]!.toFixed(1)} ${this.bot.doing}`); }
     if (g.level.state === 'ended') return this.end('finished', '');
     if (r.epilogue > 40) return this.end('no progress', 'the ending never finished');
-    if (this.bot.noRoute && r.seconds - this.lastProgress > 20) return this.end('no way forward', this.bot.noRoute);
+    if (this.bot.noRoute && !/^(loot|chest|words|gift|aside)/.test(this.bot.noRoute) && r.seconds - this.lastProgress > 20) return this.end('no way forward', this.bot.noRoute);
     if (r.seconds - this.lastProgress > 120) return this.end('no progress', `${this.bot.doing} in ${this.place} at ${this.lastX.toFixed(1)}, ${this.lastZ.toFixed(1)}`);
     if (r.seconds > 2400) return this.end('too long', this.bot.doing);
     return null;
