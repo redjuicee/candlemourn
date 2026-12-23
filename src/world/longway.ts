@@ -121,7 +121,7 @@ export class Road extends Generator {
     const { root: f, rng, road } = this, kinds = dealRoad(rng);
     // Their sizes first: a row is as deep as its deepest, and one goes in at the middle and out a little to one side.
     let z = SHEET / 2 - 8, first = 0;
-    const deep = NET.map((_, i) => (i === 0 ? 16 : i === 8 ? 20 : rng.int(8, 10) * 2)), rows: { z: number; d: number }[] = [];
+    const deep = NET.map((_, i) => (i === 0 ? 16 : i === 8 || kinds[i]!.includes('narrow') ? 20 : rng.int(8, 10) * 2)), rows: { z: number; d: number }[] = [];
     for (let row = 0; row < 9; row++) {
       rows.push({ z, d: deep[row]! });
       const n = NET[row]!;
@@ -166,6 +166,10 @@ export class Road extends Generator {
       const cut = this.pick([[2, 2], [4, 2], [2, 4]] as const), x0 = sx < 0 ? cx - h : cx + h - cut[0], z0 = sz < 0 ? z - d : z - cut[1];
       b.erase(f, x0, z0, x0 + cut[0], z0 + cut[1]);
       if (cut[0] + cut[1] === 6) b.erase(f, sx < 0 ? cx - h : cx + h - 2, sz < 0 ? z - d : z - 2, sx < 0 ? cx - h + 2 : cx + h, sz < 0 ? z - d + 2 : z);
+    }
+    // And here and there the hedge comes in a step, never on the side where somebody waits, nor before a gate.
+    if (!narrow) {
+      const u = z - (d > 16 ? 2 * rng.int(3, d / 2 - 4) : 6); b.erase(f, cx + h - 2, u - 4, cx + h, u);
     }
     const n = row < 8 ? NET[row + 1]! : 0, X = wx(f, cx, z - d / 2), Z = wz(f, cx, z - d / 2), P = (x: number, zz: number, rot: number) => this.point(f, x, zz, rot, look.place);
     if (row === 0) this.start = P(cx, z - 3, Math.PI);
