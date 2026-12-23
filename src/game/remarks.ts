@@ -6,7 +6,7 @@
  * lines have been told; for something that happens again and again (`again`), up to which time of it. Those belong to all four together:
  * when one of them has remarked on it, the others let it be.
  */
-import { nightMark, PAID, timesFound } from './askedafter.ts';
+import { foundTonight, timesFound } from './askedafter.ts';
 import { ASKED } from './data/asked.ts';
 import { DOG } from './data/farthing.ts';
 import { allThree } from './areas.ts';
@@ -67,7 +67,7 @@ export const TOPICS: readonly Topic[] = [
   // What has been made better, on the evenings after: two lines for each step that stands, from whoever has that corner.
   ...MEND_IDS.map((m, i): Topic => ({ id: `mended.${m}`, news: true, steps: true, mark: (g) => 2 * stands(g, i) })),
   // Whoever brought somebody up says how it was taken, the evening after they were found (words/asked.ts).
-  ...ASKED.map((a, i): Topic => ({ id: `asked.${a.id}`, news: true, mark: (g) => (timesFound(g.home.register.counts, i) > 0 && counted(g, PAID) !== nightMark(g) ? 1 : 0) })),
+  ...ASKED.map((a, i): Topic => ({ id: `asked.${a.id}`, news: true, mark: (g) => (timesFound(g.home.register.counts, i) > 0 && !foundTonight(g) ? 1 : 0) })),
   { id: 'dog', mark: (g) => (counted(g, DOG.met) > 0 ? 1 : 0) }, { id: 'scarf', mark: (g) => (counted(g, DOG.scarves) > 0 ? 1 : 0) },
   { id: 'beaten', again: true, mark: (g) => (wasOut(g) ? counted(g, 'deaths') : 0) },
   { id: 'thursday', mark: (g) => (counted(g, 'letters') >= LETTERS.length ? 1 : 0) },

@@ -64,7 +64,8 @@ export function wayDone(fx: Fx, i: number, g: Game) {
   }
 }
 /** The leathers on the ground: dull rings lying in one another, and nothing stirs over them. */
-export function wayPatch(fx: Fx, e: number, x: number, y: number, z: number, age: number, left: number) {
+export function wayPatch(fx: Fx, e: number) {
+  const s0 = fx.spot, x = s0[0]!, y = s0[1]!, z = s0[2]!, age = s0[3]!, left = s0[4]!;
   const r = Zone.radius[e]!, k = smooth(0, 0.3, age) * smooth(0, 0.4, left), id = (e * 0.137) % 1, q = fx.arcs.q;
   fx.decals.push(D.Dark, x, y, z, r * 1.2, 0, 1, 0, BLACK, 0, 0.42 * k, 0); fx.decals.push(D.Vigil, x, y, z, r * (0.4 + 0.6 * k), 0, 1, 0, HEATHER, 0.62, 0.12, k, id);
   for (let s = 0; s < 3; s++) { const w = r * (0.42 + 0.26 * s) + 0.05 * Math.sin(fx.time * 2 + s); q[0] = x; q[1] = y; q[2] = z; q[3] = w - 0.16; q[4] = w + 0.03; q[5] = 0.12 + 0.05 * s; q[6] = q[7] = 0; q[8] = fx.time * (s & 1 ? 0.5 : -0.4) + s; q[9] = 0.5 * k; q[10] = 0.3 * k; fx.arcs.ring(LEATHER); }

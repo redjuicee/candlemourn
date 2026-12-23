@@ -1,3 +1,4 @@
+import { far } from '../core/math.ts';
 import type { Game } from '../game/game.ts';
 import { Elite, Health, Transform } from '../game/components.ts';
 import { Button } from '../game/game.ts';
@@ -220,7 +221,7 @@ export class Hints {
     const p = g.player, { ps } = g;
     if (p < 0) return;
     const x = Transform.x[p]!, z = Transform.z[p]!;
-    if (this.lastX === this.lastX) this.walked += Math.min(1, Math.hypot(x - this.lastX, z - this.lastZ));
+    if (this.lastX === this.lastX) this.walked += Math.min(1, far(x - this.lastX, z - this.lastZ));
     this.lastX = x; this.lastZ = z;
     const lv = g.level, him = lv.bossPhase > 0;
     // Whoever has fought or lit a lamp has found out how to walk.

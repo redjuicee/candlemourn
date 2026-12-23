@@ -67,7 +67,14 @@ export class Solids {
 
   /** Chips flying off a blow. `size` in metres. */
   chips(color: Rgb, glow: number, n: number, x: number, y: number, z: number, floor: number, px: number, pz: number, speed: number, up: number, size: number, life = 2.2) {
-    const count = Math.ceil(n * this.share), now = this.now.value;
+    const c = this.c;
+    c[0] = n; c[1] = x; c[2] = y; c[3] = z; c[4] = floor; c[5] = px; c[6] = pz; c[7] = speed; c[8] = up; c[9] = size; c[10] = life;
+    c[11] = glow; this.chipping(color);
+  }
+  /** What `chips` throws: how many, place, floor, push, speed, up, size, life, glow (see `Particles.spawn`). */
+  private readonly c = new Float64Array(12);
+  private chipping(color: Rgb) {
+    const c = this.c, glow = c[11]!, x = c[1]!, y = c[2]!, z = c[3]!, floor = c[4]!, px = c[5]!, pz = c[6]!, speed = c[7]!, up = c[8]!, size = c[9]!, life = c[10]!, count = Math.ceil(c[0]! * this.share), now = this.now.value;
     for (let i = 0; i < count; i++) {
       const s = size * (0.45 + 0.9 * rnd() * rnd()), a = rnd() * 6.2832, k = speed * (0.3 + 0.7 * rnd()), vy = up * (0.35 + 0.8 * rnd()), y0 = y + spread(0.2);
       const vx = Math.cos(a) * k + px * rnd(), vz = Math.sin(a) * k + pz * rnd(), rest = floor + s * 0.45, drop = Math.max(0, y0 - rest);

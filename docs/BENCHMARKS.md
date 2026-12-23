@@ -16,13 +16,13 @@ Places side by side, loading and long evenings: `docs/PERFORMANCE.md`.
 
 It plays the same fight every time: 76 of the dead around the Mourner, a new one for each that falls, all seven skills fired from a script, the Censer held down as a player holds it. Of those 76, about 62 stand inside the picture: the contract speaks of 60 on the screen. Interface and sound run as they do for a player. Five seconds to settle, thirty measured. The inside of the picture is always drawn at the pixels of 1920x1080 (1152x648 on low), whatever the window; dynamic resolution then lowers that as in play, and the result says how far.
 
-The second line of a result says it all in one, and the browser's console has the same line: place, class, tier, average, 95%, 99% and longest time between frames, when the longest came and how much of it was the game's own work, sixtieths of a second dropped, resolution scale on average and at its lowest, draw calls, triangles. A long frame with little of the game's work in it was made by the graphics card, the browser or another program. In the big table `!` marks a missed limit and `*` a run that says nothing; the reasons stand below.
+The second line of a result says it all in one, and the browser's console has the same line: place, class, tier, average, 95%, 99% and longest time between frames, when the longest came and how much of it was the game's own work, the two numbers of the contract (share of frames within 16.7 ms, frames over 33 ms), sixtieths of a second dropped, resolution scale on average and at its lowest, draw calls, triangles. A long frame with little of the game's work in it was made by the graphics card, the browser or another program. In the big table `!` marks a missed limit and `*` a run that says nothing; the reasons stand below.
 
 | Judged | Limit | How |
 | --- | --- | --- |
 | Work of a frame | 95% under 16.7 ms | the longer of main thread and GPU time. A 60 Hz screen rounds every interval to a refresh, so the interval says nothing about room |
-| Frames shown on time | 95% | intervals under 17.7 ms: 16.7 and the wobble of a page's clock |
-| Worst | none over 33 ms | every interval. On a 60 Hz screen one missed refresh is 33.3 ms and breaks it |
+| Frames in time for 60 fps | 95% | intervals under 17.7 ms: 16.7 and the wobble of a page's clock, whatever the screen's rate. A screen of 144 or 165 Hz has no refresh at 16.7 ms and shows 14 ms of work after 20.8 or 18.2: that interval counts as in time only when the frame's CPU and GPU work are known and both fitted in 16.7 |
+| Worst | none over 33 ms | every interval of the test, none left out. On a 60 Hz screen one missed refresh is 33.3 ms and breaks it |
 | Draw calls, triangles, GPU memory | under 300, 1.5 M, 1 GB | highest frame; memory is three.js's own count |
 | Living enemies | 60 | on average over the test |
 | Enemies in the picture | 60 | on average; the fewest is shown beside it |
@@ -51,6 +51,8 @@ node bench/count.mjs                 # draws, triangles, passes, sprites and wha
 node bench/clear.mjs /tmp/x --class bidder --tier low   # pictures of the thick of it
 node bench/first.mjs --class eater   # a first visit with a real mouse: when the door opens, what is fetched, whether anything is made late
 node bench/garbage.mjs --draw        # garbage a frame for each hero, ours alone and with three.js
+node bench/firsts.mjs --list         # what is made, first drawn with, bound or sent for the first time in the middle of a fight, every place and class; --q ways=right,q,w,e,r
+node bench/asked.mjs                 # each of the twelve asked after in a crowd of fifty: garbage, draws, triangles, anything made late
 node bench/long.mjs --class ringer   # single long frames of the main thread: a fight and the rare things (lamps, chests, doors, pages), the shortest of three runs
 node bench/leaf.mjs                     # a leaf of the almanack with a real mouse: board, lent things, closed and opened again, score, copy, home
 node bench/sitting.mjs --stairs 9       # a long evening: stair after stair with a real save, then a long stay; sizes of saves and memory
@@ -107,6 +109,14 @@ What stood out and what became of it:
 - WebGL 2 at low: the School, all four jobs and the Sin-Eater make 0 pipelines, shaders, textures and targets after loading; on WebGPU at high the first night, nor buffers.
 
 `node bench/clear.mjs /tmp/x` makes pictures of the thick of it, to see whether she and the warnings can be told at a glance.
+
+## The evening of Dec 23: what comes late, garbage, and the twelve asked after
+
+Counted in the software renderer, so no frame times.
+
+- **First times** (`bench/firsts.mjs`): for each fight every frame is handed to the card and the script notes what is made, first drawn with, bound or sent after loading. Nothing, in the abbey with all six, at the Weir with the Mourner, the Ringer, the Sexton and the Teller, and with the Bidder in the abbey (her skills both ways), the Field and the School. Not run: the Bidder and the Sin-Eater at the Weir, the other five in the Field and at the School. The one small stutter that a real card showed with the Bidder is therefore not a late pipeline, texture, mesh, binding or sound; what made it is not known.
+- **Our own garbage a frame** in the heavy fight with all of `docs/NIGHTS.md` in it (`--q odd`, the least of four counts, limit 12 KB): the Teller in the abbey 15.1 KB before and 11.2 now, the Bidder there 12.0 and 9.8, the Teller at the Weir 10.5 and at the School 5.3 now. Single counts still reach 12 to 19. What went: fractions handed one by one to functions too long to be put in where they are called (`burst`, `ring`, `stamp`, `chips`, `flame`, `playAt`, `damage`, a kit's `patch`, the figures over heads). They go over in small arrays now, as `Particles.spawn` did.
+- **The twelve asked after** (`bench/asked.mjs`), each in their own hall with fifty of the dead round her, the Mourner, a 2:1 window: 6.6 to 9.4 KB of garbage (Edwin the most), 59 to 132 draw calls and 0.29 to 0.51 M triangles (the Field the most), nothing made late.
 
 ## Single long frames
 

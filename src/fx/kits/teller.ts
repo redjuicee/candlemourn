@@ -159,22 +159,24 @@ export const teller: KitFx = {
     if (rnd() < fx.dt * (few ? 26 : 60) * p.share) p.spawn(mote, x - dx * rnd() * 0.5 + spread(0.08), w[1]! + spread(0.08), z - dz * rnd() * 0.5 + spread(0.08), dx * 1.5, 0, dz * 1.5);
   },
 
-  patch(fx, _g, e, x, y, z, age, left) {
-    const p = fx.parts, r = Zone.radius[e]!, id = (e * 0.137) % 1, low = fx.warned(x, z) ? 0.5 : 1;
+  patch(fx, _g, e) {
+    const s0 = fx.spot, x = s0[0]!, y = s0[1]!, z = s0[2]!, age = s0[3]!, left = s0[4]!;
+    const p = fx.parts, r = Zone.radius[e]!, id = (e * 0.137) % 1;
     if (Zone.skill[e] === SkillId.Smoke) {
-      const k = smooth(0, 0.9, left);
+      const k = smooth(0, 0.9, left), low = fx.warned(x, z) ? 0.5 : 1;
       fx.decals.push(D.Dark, x, y, z, r * 1.1, 0, 1, 0, NONE, 0, 0.3 * k, 0, id);
       if (left > 0.7 && rnd() < fx.dt * 15 * p.share) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * r * 0.85; p.spawn(cloud, x + Math.cos(a) * d, y + 0.3 + rnd() * 0.5, z + Math.sin(a) * d, -Math.sin(a) * 0.7, 0.1, Math.cos(a) * 0.7, (0.8 + rnd() * 0.4) * (0.6 + 0.4 * low)); }
       return;
     }
     // Honey: runs out thick, lies there and shines; it never burns.
     const out = smooth(0, 0.35, age), k = smooth(0, 0.7, left);
-    fx.decals.push(D.Puddle, x, y, z, r * (0.4 + 0.6 * out), 0, 1, 0, COMB, 0.75 * k, 0.94 * k, 0.32, id, 2);
-    fx.decals.push(D.Glow, x, y, z, r * 0.95 * out, 0, 1, 0, COMB, 0.07 * k, 0, 0, id);
+    const l = fx.decals.q;
+    l[0] = x; l[1] = y; l[2] = z; l[3] = r * (0.4 + 0.6 * out); l[4] = 0; l[5] = 1; l[6] = 0; l[7] = 0.75 * k; l[8] = 0.94 * k; l[9] = 0.32; l[10] = id; l[11] = 2; fx.decals.lay(D.Puddle, COMB);
+    l[3] = r * 0.95 * out; l[7] = 0.07 * k; l[8] = 0; l[9] = 0; l[11] = 1; fx.decals.lay(D.Glow, COMB);
     if (rnd() < fx.dt * 5 * p.share) p.spawn(fleck, x + spread(r * 0.65), y + 0.08, z + spread(r * 0.65), 0, 0.25, 0);
     w[0] = x; w[1] = y + 0.35; w[2] = z; w[3] = r * 0.7; w[4] = 0.12; w[5] = 6; w[6] = id; w[7] = 1.4; w[8] = w[9] = w[10] = 0;
     swarm(fx);
-    fx.lights.hold(e + 3001, x, y + 0.7, z, COMB, 0.4 * k, r * 1.6, LightFlag.NoShadow);
+    const h = fx.lights.q; h[0] = x; h[1] = y + 0.7; h[2] = z; h[3] = 0.4 * k; h[4] = r * 1.6; fx.lights.keep(e + 3001, COMB, LightFlag.NoShadow);
   },
 
   frame(fx, g, alpha) {

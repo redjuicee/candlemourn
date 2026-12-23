@@ -133,3 +133,17 @@ test('two tabs that both go on writing: the second waits for one reload, not for
   one.ps.pennies = 20; first.now(); assert.equal(late.enter(), false, 'the page is opened again'); assert.equal(reloads, 1);
   one.ps.pennies = 30; first.now(); assert.equal((await visit()).load(false)!.pennies, 20, 'and by then the first one has stopped');
 });
+
+test('whatever a deed pays while she stands at the coats is in the purse he takes, and nothing else of hers', () => {
+  // A save from before there were deeds: what she has done already is counted in her first seconds, and paid.
+  const { register: _, ...before } = lived(), { g, s } = start(again(before as Save));
+  const seen = new Set<number>();
+  for (let i = 0; i < 480; i++) {
+    s.step(STEP);
+    if (seen.has(g.ps.pennies)) continue;
+    seen.add(g.ps.pennies);
+    const his = again(changedSave(g, 1));
+    assert.equal(his.cls, 1); assert.equal(his.night, 1); assert.equal(his.pennies, g.ps.pennies); assert.deepEqual(his.bag, []); assert.ok(his.worn.every((w) => w === null)); assert.deepEqual(his.bundle, []);
+  }
+  assert.ok(seen.size > 1, 'a deed is paid on the way');
+});

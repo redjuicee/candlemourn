@@ -88,21 +88,21 @@ class School implements PlaceSounds {
   }
 
   event(m: Mixer, g: Game, i: number) {
-    const ev = g.events, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, v = ev.v[i]!, now = m.ctx.currentTime;
+    const ev = g.events, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, v = ev.v[i]!;
     switch (ev.type[i]) {
       case Ev.HandBell:
-        if (c === 0) { m.playAt(up, x, z, 1, 1, before(now, ev.w[i]!, 0.9), Group.Warn); m.heed(ev.w[i]!); }
-        else { m.playAt(ring, x, z, 1, 1, 0, Group.Warn); m.duck(0.6, 0.9); if (this.upAt > 0) { this.upAt = 0; m.playAt(rise, x, z, 1, 1, now + 0.3); } }
+        if (c === 0) { m.playAt(up, x, z, 1, 1, before(m.ctx.currentTime, ev.w[i]!, 0.9), Group.Warn); m.heed(ev.w[i]!); }
+        else { m.playAt(ring, x, z, 1, 1, 0, Group.Warn); m.duck(0.6, 0.9); if (this.upAt > 0) { this.upAt = 0; m.playAt(rise, x, z, 1, 1, m.ctx.currentTime + 0.3); } }
         return true;
       case Ev.Rope:
         m.playAt(rope, x, z, 1, 1, 0, Group.Warn); m.duck(0.35, 2);
-        if (v > 0) { m.play(sit, Math.min(1, 0.5 + v * 0.07), 1, 0, 18000, now + 0.35); this.upAt = g.time + ev.w[i]!; }
+        if (v > 0) { m.play(sit, Math.min(1, 0.5 + v * 0.07), 1, 0, 18000, m.ctx.currentTime + 0.35); this.upAt = g.time + ev.w[i]!; }
         return true;
       // That they stop is heard, once for each of them; that they go is not, or not from here.
       case Ev.Stare: if (c === 0) m.playAt(stop, x, z); else if (c === 2) { m.playAt(three, x, z); m.duck(0.4, 0.9); } return true;
-      case Ev.Out: m.play(out, 1, 1, 0, 18000, now + 0.08); m.duck(0.5, 1); return true;
+      case Ev.Out: m.play(out, 1, 1, 0, 18000, m.ctx.currentTime + 0.08); m.duck(0.5, 1); return true;
       case Ev.Fetched:
-        if (c === 0) m.playAt(has, x, z); else if (c === 1) m.playAt(gives, x, z); else if (c === 2) { m.playAt(gives, x, z, 0.6, 0.94); m.playAt(shake, x, z, 1, 1, now + 0.7); } else m.playAt(shake, x, z, 0.8);
+        if (c === 0) m.playAt(has, x, z); else if (c === 1) m.playAt(gives, x, z); else if (c === 2) { m.playAt(gives, x, z, 0.6, 0.94); m.playAt(shake, x, z, 1, 1, m.ctx.currentTime + 0.7); } else m.playAt(shake, x, z, 0.8);
         return true;
       default: return false;
     }

@@ -77,13 +77,14 @@ export const mourner: KitFx = {
     fx.lights.hold(e + 1025, x, y + 0.25, z, BLUE_HOT, 2.8, 7, LightFlag.Dynamic);
   },
 
-  patch(fx, _g, e, x, y, z, age, left) {
+  patch(fx, _g, e) {
+    const s0 = fx.spot, x = s0[0]!, y = s0[1]!, z = s0[2]!, age = s0[3]!, left = s0[4]!;
     const p = fx.parts, r = Zone.radius[e]!, id = (e * 0.137) % 1, k = smooth(0, 0.14, age) * smooth(0, 0.4, left);
     if (Zone.len[e]! > 0) {
-      const len = Zone.len[e]!, dx = Zone.dx[e]!, dz = Zone.dz[e]!, half = len * 0.5, n = Math.min(14, Math.ceil(len / 0.5));
-      fx.decals.push(D.FireLine, x + dx * half, y, z + dz * half, r, dx, dz, half, BLUE, 1.2 * k, 0.5, 1 - k, id);
-      for (let s = 0; s < n; s++) { const u = (s * 0.618 + id) % 1, d = ((s + 0.5) / n) * len, o = (u - 0.5) * r; fx.flame(x + dx * d + dz * o, y, z + dz * d - dx * o, 0.13, (0.3 + 0.4 * u) * k, 0.85 * k, u, 0.1 * dx, 0.1 * dz, BLUE); }
-      fx.lights.hold(e + 3001, x + dx * half, y + 0.6, z + dz * half, BLUE, 1.4 * k, 5, LightFlag.Flicker);
+      const len = Zone.len[e]!, dx = Zone.dx[e]!, dz = Zone.dz[e]!, half = len * 0.5, n = Math.min(14, Math.ceil(len / 0.5)), f = fx.f;
+      const l = fx.decals.q; l[0] = x + dx * half; l[1] = y; l[2] = z + dz * half; l[3] = r; l[4] = dx; l[5] = dz; l[6] = half; l[7] = 1.2 * k; l[8] = 0.5; l[9] = 1 - k; l[10] = id; l[11] = 1; fx.decals.lay(D.FireLine, BLUE);
+      for (let s = 0; s < n; s++) { const u = (s * 0.618 + id) % 1, d = ((s + 0.5) / n) * len, o = (u - 0.5) * r; f[0] = x + dx * d + dz * o; f[1] = y; f[2] = z + dz * d - dx * o; f[3] = 0.13; f[4] = (0.3 + 0.4 * u) * k; f[5] = 0.85 * k; f[6] = u; f[7] = 0.1 * dx; f[8] = 0.1 * dz; fx.burn(P.Flame, BLUE, 0, 0.25); }
+      const h = fx.lights.q; h[0] = x + dx * half; h[1] = y + 0.6; h[2] = z + dz * half; h[3] = 1.4 * k; h[4] = 5; fx.lights.keep(e + 3001, BLUE, LightFlag.Flicker);
       return;
     }
     if (Zone.skill[e] === SkillId.LanceWay) {
