@@ -241,6 +241,8 @@ export class Notice extends Generator {
 
     // Eight steps down, and out. The road goes on past the edge of what anybody sees.
     const { from, to, half } = ROAD, low = -8 * DOWN;
+    // No piers out here: it is a field.
+    b.claim(f, -to - 1, cz - half - 1, -from + 1, cz - half + 0.2); b.claim(f, -to - 1, cz - half - 1, -to + 0.2, cz + half + 1);
     b.paint(f, room, -h - 12, cz - 2, -h - 4, cz + 2, null); b.bare(f, -h - 12, cz - 2, -h - 4, cz + 2); b.paint(f, room, -to, cz - half, -from, cz + half, null);
     for (let k = 0; k < 8; k++) { const x = -h - 4.5 - k; for (let u = -1.5; u < 2; u++) { const X = wx(f, x, cz + u), Z = wz(f, x, cz + u); b.put('floor_b', X, -DOWN * (k + 1), Z, 0, 0.5); b.ground[b.at(X, Z)] = -DOWN * (k + 1); } }
     for (let x = -to + 0.5; x < -from; x++) for (let u = -half + 0.5; u < half; u++) b.ground[b.at(wx(f, x, cz + u), wz(f, x, cz + u))] = low;
