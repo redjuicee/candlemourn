@@ -106,6 +106,24 @@ test('the gate only gives from behind, three of her cover for each other, and th
   { const m = meet(11), { ps } = m.g; ps.godMode = false; let took = false; m.run(25, () => { Health.hp[m.p] = Health.max[m.p]!; if (ONE.held > 0) took = true; }); assert.ok(took, 'took one'); const had = ps.chrism, held = ONE.held; m.finish(m.e()); m.run(0.1); assert.equal(ps.chrism, had + held); }
 });
 
+test('up the lane: close beside her nothing happens, the lamps between come second, and the coat hangs open', () => {
+  // Eunice Hobb: at her side all the way nothing of hers lands; six metres off it does. She goes along while she does it.
+  for (const near of [true, false]) {
+    const m = meet(12), { g } = m, e = m.e(), read = g.events.reader(); let hurt = 0, steps = 0, x0 = 0, z0 = 0, far = 0; g.ps.godMode = false; ONE.due = g.time + 0.4;
+    m.run(QUIRKS.arm.warn + QUIRKS.arm.then * 2 + 1.2, () => {
+      Health.hp[m.p] = Health.max[m.p]!; for (const o of m.foes()) if (o !== e) m.finish(o);
+      if (ONE.step === 1 && steps === 0) { x0 = Transform.x[e]!; z0 = Transform.z[e]!; } steps = Math.max(steps, ONE.step); if (ONE.step > 1) far = Math.max(far, Math.hypot(Transform.x[e]! - x0, Transform.z[e]! - z0));
+      const off = near || ONE.step === 0 ? 1.3 : 5.5; Transform.x[m.p] = Transform.px[m.p] = Transform.x[e]! - ONE.ux * off; Transform.z[m.p] = Transform.pz[m.p] = Transform.z[e]! - ONE.uz * off;
+      while (read.next()) if (g.events.type[read.i] === Ev.Hit && g.events.a[read.i] === m.p && ONE.step > 0) hurt++;
+    });
+    assert.equal(steps, QUIRKS.arm.times, 'all of the way'); assert.ok(far > QUIRKS.arm.stride * 1.6, `${far}`); assert.ok(near ? hurt === 0 : hurt >= 2, `${near} ${hurt}`);
+  }
+  // Jonas Tapley: four at once, and as many again with the middle a moment later.
+  { const m = meet(13), { g } = m, e = m.e(), read = g.events.reader(), when: number[] = []; ONE.due = g.time; m.run(3, () => { while (read.next()) if (g.events.type[read.i] === Ev.Telegraph && g.events.a[read.i] === e && when.length < 9) when.push(g.tick); }); assert.equal(when.length, QUIRKS.lamps.many + 1); assert.equal(new Set(when).size, 1, 'all on the floor together'); }
+  // Goliath Binns: hardly to be hurt, but for three seconds after he has beaten it.
+  { const m = meet(14), { g } = m, e = m.e(); let open = 0, shut = 0; ONE.due = g.time; m.run(QUIRKS.coat.warn + QUIRKS.coat.open + 1.5, () => { if (Health.armor[e] === QUIRKS.coat.bare) open++; else if (Math.abs(Health.armor[e]! - QUIRKS.coat.armor) < 1e-6) shut++; }); assert.ok(open * STEP > QUIRKS.coat.open - 0.2 && open * STEP < QUIRKS.coat.open + 0.1, `${open * STEP}`); assert.ok(shut > 30); }
+});
+
 test('two things in one: both are worth something as soon as it is worn', () => {
   const r = night(after(4)), { g } = r;
   for (const id of ASKED_GIFTS) { const base = findItem(id)!; for (let s = 0; s < g.ps.equipped.length; s++) g.ps.equipped[s] = null; const effect = CHERISHED.find((c) => c.id === base.id)!.effect; g.ps.equipped[0] = { effect, affixes: [], rarity: Rarity.Cherished, count: -1, of: null, steps: 0 } as never; refreshStats(g); const two = TWO_IN_ONE[effect as keyof typeof TWO_IN_ONE]; assert.ok(two ? g.ps.found === two.finds.length && (two.bits.length === 0 || g.ps.effects !== 0) : g.ps.found === 1, id); }
