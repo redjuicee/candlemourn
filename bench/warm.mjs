@@ -2,7 +2,7 @@
 // a scripted run through the whole abbey with every skill, every kind of enemy, loot, lamps, a new
 // level, a death, the house and everybody in it, every page of the interface, the boss and the ending,
 // then the start of a later night in a page of its own, and lists every pipeline, texture, target and buffer made on the way.
-//   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later|ringer|sexton|teller|bidder]
+//   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later|ringer|sexton|teller|bidder|eater]
 // --area weir|field|school plays that place instead: its dead, everything its effects can do, its lamps and gates, who keeps its candle in all three parts, and the end.
 import { launch, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, has = (k) => a.includes(`--${k}`);
@@ -26,7 +26,7 @@ const SPY = () => {
 };
 const site = await serve(opt('dist', 'dist')), browser = await launch(has('webgl')), t0 = Date.now();
 let bad = false;
-for (const part of opt('area') ? ['area'] : ['first', 'later', 'ringer', 'sexton', 'teller', 'bidder']) {
+for (const part of opt('area') ? ['area'] : ['first', 'later', 'ringer', 'sexton', 'teller', 'bidder', 'eater']) {
 if (opt('part') && opt('part') !== part) continue;
 const page = await browser.newPage({ viewport: { width: 128, height: 72 } }), errors = [];
 page.on('pageerror', (e) => errors.push(String(e.stack ?? e))); page.on('console', (m) => { if (process.env.SAY && m.text().startsWith('scene')) console.log(((Date.now() - t0) / 1000).toFixed(0), m.text()); if (m.type() === 'error') errors.push(m.text().slice(0, 400)); });
