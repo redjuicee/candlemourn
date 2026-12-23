@@ -88,6 +88,9 @@ export class Decals {
     d[o + 12] = q[9]!; d[o + 13] = q[10]!; d[o + 14] = q[11]!; d[o + 15] = 0;
   }
 
+  /** `lay` for a round light on level ground: only x, z, r and gain (0, 2, 3 and 7) have to be in `q`. */
+  pool(kind: D, color: Rgb) { const q = this.q; q[1] = q[4] = q[6] = q[8] = q[9] = q[10] = 0; q[5] = q[11] = 1; this.lay(kind, color); }
+
   end(warm: boolean) {
     this.inst.upload(0, Math.max(1, this.n));
     if (this.n === 0) this.inst.data[3] = 0;
