@@ -1,6 +1,7 @@
 import type { Game } from '../game/game.ts';
 import { HEAVY_UI } from '../game/words/heavy.ts';
-import { UiSound } from '../game/ids.ts';
+import { PEAL } from '../game/data/windows.ts';
+import { AreaId, UiSound } from '../game/ids.ts';
 import { threeNow } from '../game/systems/notices.ts';
 import { THREE } from '../game/words/harvey.ts';
 import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, keeperOf, KEEPERS, UI, darkFor, type KeeperWords } from '../game/text.ts';
@@ -129,6 +130,8 @@ export class Naming {
 
 /** Seconds between the word and the dark: the candle goes out in sight, and then the hall is left alone for a moment. */
 const DARK_AT = 5;
+/** At the Ferry School there is something to see first: ten windows (game/data/windows.ts). */
+const darkAt = (g: Game) => (g.run.area === AreaId.School ? PEAL.from + 8 * PEAL.every + PEAL.last + 1.6 : DARK_AT);
 
 /** The end: a few lines over the dark, then the ledger, written out one name at a time, then the bill. */
 export class Ending {
@@ -157,13 +160,13 @@ export class Ending {
   }
   show(open: boolean) {
     if (open === this.open) return;
-    this.open = open; if (!open) this.on.set(false); this.el.inert = !open; this.t = 0; this.part = 0; this.i = 0; this.next = DARK_AT + 2.2; this.quick = false; this.bookOn.set(false); this.leafOn.set(false); this.leaf.inert = true; this.leafed = false;
+    this.open = open; if (!open) this.on.set(false); this.el.inert = !open; this.t = 0; this.part = 0; this.i = 0; this.next = darkAt(this.game()) + 2.2; this.quick = false; this.bookOn.set(false); this.leafOn.set(false); this.leaf.inert = true; this.leafed = false;
     this.dark.set(''); this.ways.replaceChildren(); this.ways.inert = true; this.el.classList.remove('done');
     if (!open) return; this.write();
     // Closed here and opened again: what was said over the dark has been said. The page is there, and what one can do now.
     if (this.game().level.seconds === 0) this.skip(2);
   }
-  skip(part: number) { this.t = DARK_AT; if (part >= 1) { this.part = 1; this.i = 0; this.next = 0; this.dark.set(''); this.bookOn.set(true); } if (part >= 2) this.quick = true; }
+  skip(part: number) { this.t = darkAt(this.game()); if (part >= 1) { this.part = 1; this.i = 0; this.next = 0; this.dark.set(''); this.bookOn.set(true); } if (part >= 2) this.quick = true; }
 
   /** Lays the whole ledger out at once, unseen, and measures it once; after that only opacity and one transform change. */
   private write() {
@@ -191,7 +194,7 @@ export class Ending {
   frame(dt: number) {
     if (!this.open) return;
     this.t += dt; this.next -= dt;
-    if (this.t >= DARK_AT) this.on.set(true);
+    if (this.t >= darkAt(this.game())) this.on.set(true);
     if (this.part === 0 && this.next <= 0) {
       const g = this.game(), dark = darkFor(g.ps.cls, g.run.area); // alloc-ok: once every few seconds, over the dark
       if (this.i < dark.length) { this.dark.set(dark[this.i++]!); replay(this.darkIn); this.next = 4.6; }

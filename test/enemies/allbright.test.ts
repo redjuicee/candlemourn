@@ -186,8 +186,8 @@ test('she keeps the lamp until she is told; then it goes down, the register is c
   run(a, 12); assert.equal(g.level.state, 'naming'); assert.ok(Model.flame[b]! > 0.5); assert.equal(l.lit, 1); assert.equal(l.held, false); assert.equal(l.windows, 0);
   assert.ok(Math.hypot(Transform.x[b]! - 20, Transform.z[b]! - 22) < 1, 'by the post');
   const nine = g.world.query(Brain); assert.equal(nine.count, 9);
-  g.commands.finishCandle(); run(a, 1.2); assert.equal(Anim.clip[b], Clip.kneel); assert.equal(l.windows > 0 && l.windows < 3, true);
-  let was = l.windows; run(a, 4, () => { assert.ok(l.windows === was || l.windows === was + 1); was = l.windows; });
+  g.commands.finishCandle(); run(a, 1.2); assert.equal(Anim.clip[b], Clip.kneel); assert.equal(l.windows, 0);
+  let was = l.windows; run(a, 9, () => { assert.ok(l.windows === was || l.windows === was + 1); was = l.windows; });
   assert.equal(g.level.state, 'ended'); assert.equal(Anim.clip[b], Clip.sit); assert.equal(Model.flame[b], 0); assert.equal(l.lit, 0); assert.equal(l.windows, 10);
   for (let i = 0; i < 9; i++) assert.equal(Anim.clip[nine.ids[i]!], Clip.sit);
 });

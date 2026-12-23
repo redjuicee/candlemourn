@@ -5,6 +5,7 @@ import { Anim, Brain, Fighter, Health, Model, Motion, Status, Transform } from '
 import { spawnFighter } from '../damage.ts';
 import { AGAIN } from '../data/again.ts';
 import { ALLBRIGHT_MOVES as MV, ALLBRIGHT_STATS as ST, DECK, deckAt, squareAlong, squareAside, SQUARES } from '../data/allbright.ts';
+import { PEAL } from '../data/windows.ts';
 import { ENEMIES, Moment, OSMER_VOICE as VOICE } from '../data/enemies.ts';
 import { bossHealth, bossPower } from '../foes.ts';
 import type { Game, System } from '../game.ts';
@@ -625,8 +626,8 @@ function gather(g: Game) {
   }
 }
 
-/** Seconds after the lamp has been turned down at which the first window comes on over the water, from one to the next, and how long until the last, at the ferry house. */
-const WINDOWS = { first: 1, every: 0.34, ferry: 1 } as const, SITS = 2.2, FADES = 1.3;
+/** Seconds after the lamp has been turned down at which she has sat, and how long its light takes to go. The windows come on by data/windows.ts. */
+const SITS = 2.2, FADES = 1.6;
 function naming(g: Game, e: number, dt: number) {
   const l = g.level.lamp, now = g.time;
   for (let i = 0; i < company.length; i++) { const c = g.world.deref(company[i]!); if (c >= 0 && now > B.endAt - ST.thanks + 1.5 + i * 0.4) Model.dissolve[c] = Math.max(0, Model.dissolve[c]! - dt / 1.6); }
@@ -636,8 +637,8 @@ function naming(g: Game, e: number, dt: number) {
     const t1 = now - B.at, t0 = t1 - dt;
     Model.flame[e] = Math.max(0, Model.flame[e]! - dt * 0.5);
     l.lit = Math.max(0, l.lit - dt / FADES);
-    for (let i = 0; i < 9; i++) if (crossed(t0, t1, WINDOWS.first + i * WINDOWS.every)) l.windows = i + 1;
-    if (crossed(t0, t1, WINDOWS.first + 8 * WINDOWS.every + WINDOWS.ferry)) l.windows = 10;
+    for (let i = 0; i < 9; i++) if (crossed(t0, t1, PEAL.from + i * PEAL.every)) l.windows = i + 1;
+    if (crossed(t0, t1, PEAL.from + 8 * PEAL.every + PEAL.last)) l.windows = 10;
     if (crossed(t0, t1, SITS)) play(e, Clip.sit, 1, 0.25, false, true);
     return;
   }
