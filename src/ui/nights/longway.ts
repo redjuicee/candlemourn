@@ -185,10 +185,10 @@ export class LongRoad {
     }
     // Two that would lie over each other move apart, and stay between the edges.
     const wide = 2 * half + 10 * u, high = 92 * u;
-    for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    for (let k = 0; k < 5; k++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
       const a = this.arms[i]!, b = this.arms[j]!, dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) >= wide || Math.abs(dy) >= high) continue;
       if (to - from > wide * 0.9 * (n - 1)) { const by = (wide - Math.abs(dx)) / 2, s = dx < 0 ? -1 : 1; a.x -= s * by; b.x += s * by; if (a.x < from) { b.x += from - a.x; a.x = from; } if (b.x < from) { a.x += from - b.x; b.x = from; } if (a.x > to) { b.x -= a.x - to; a.x = to; } if (b.x > to) { a.x -= b.x - to; b.x = to; } }
-      else { const by = (high - Math.abs(dy)) / 2, s = dy < 0 ? -1 : 1; a.y -= s * by; b.y += s * by; }
+      else { const by = (high - Math.abs(dy)) / 2, s = dy < 0 ? -1 : 1; a.y -= s * by; b.y += s * by; const up = Math.min(a.y, b.y), down = Math.max(a.y, b.y), off = up < top ? top - up : down > low ? low - down : 0; a.y += off; b.y += off; }
     }
     for (let i = 0; i < n; i++) { const a = this.arms[i]!; a.lit.set(this.over >= 0 ? this.over === i : near === i); a.spot.to(a.x, a.y); }
     if (!on && this.over >= 0) { this.over = -1; pointerOver(PART, false); }
