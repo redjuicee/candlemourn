@@ -140,7 +140,7 @@ export class Fx implements Presenter {
   private burstAt = -1;
   private gutter = 0;
   /** How the finished fall (engine/bodies.ts), and the events of this night. Without a crowd (the test room) everybody falls the same way. */
-  private how: Bodies | null = null; private on: Game['events'] | null = null;
+  how: Bodies | null = null; private on: Game['events'] | null = null;
   private lowFlame = 0;
   private great = -1; private greatX = 0; private greatY = 0; private greatZ = 0; private greatLevel = 1;
   /** Where the player is drawn. */
@@ -310,6 +310,8 @@ export class Fx implements Presenter {
     for (let s = 0; s < 9 * k; s++) p.spawn(R.ember, x + spread(0.35 * k), y + 0.15 + rnd() * 0.5, z + spread(0.35 * k), spread(0.15), 0.35, spread(0.15), 0.9, 0.35 + s * 0.13 / k);
     for (let s = 0; s < 4; s++) p.spawn(R.soot, x + spread(0.2), y + 0.4, z + spread(0.2), 0, 0.5, 0, 0.8 * k, 0.5 + s * 0.35);
   }
+  /** Seconds until somebody who has just been finished lies down: for the places, whose floors answer it. */
+  lands(e: number): number { const air = e >= 0 && this.how !== null ? this.how.aloft(e) : 0; return air > 0 ? air : 0.5; }
   /** Somebody who left the floor comes down on it again. */
   private comesDown(e: number, i: number, k: number, y: number) {
     const air = this.how!.aloft(e); if (air <= 0) return;

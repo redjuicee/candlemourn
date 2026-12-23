@@ -146,7 +146,7 @@ export class Characters implements Presenter {
   /** How the finished fall, and what weight the hero has. */
   readonly bodies = new Bodies();
   /** What she does with herself when nobody wants anything of her. */
-  readonly manners = new Manners();
+  readonly manners = new Manners(this.bodies);
 
   constructor(sky: Sky) { this.sky = sky; this.tex.minFilter = this.tex.magFilter = NearestFilter; this.tex.needsUpdate = true; }
 

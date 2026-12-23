@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Bodies, CHAR, Fate, LEAN, NUDGE, THROW, TICKS_BURN, nudgeOf } from '../../src/engine/bodies.ts';
 import { MANNER_LASTS, MANNER_OF, Manner } from '../../src/engine/manners.ts';
-import { HitFlag } from '../../src/core/events.ts';
+import { Ev, HitFlag } from '../../src/core/events.ts';
 import { Corpse, Health, Motion, Transform } from '../../src/game/components.ts';
 import { damage, spawnFighter } from '../../src/game/damage.ts';
 import { STEP } from '../../src/game/game.ts';
@@ -83,4 +83,10 @@ test('she leans into a start, back out of a stop, gives when struck, and comes t
 test('fire and kindness do not move the picture, a heavy blow moves it most', () => {
   assert.equal(nudgeOf(HitFlag.Burn), 0); assert.equal(nudgeOf(HitFlag.Kind), 0);
   assert.ok(nudgeOf(HitFlag.Heavy) > nudgeOf(0) && NUDGE.heavy <= 0.15);
+});
+
+test('a year in the trade lifts her head for a moment, and only a moment', () => {
+  const { g, b } = room(); g.events.emit(Ev.LevelUp, g.player, -1, 0, 0, 0, 0, 2);
+  let most = 0; for (let i = 0; i < 60; i++) { b.frame(g, STEP); most = Math.max(most, b.glad()); }
+  assert.equal(most, 1); for (let i = 0; i < 60; i++) b.frame(g, STEP); assert.equal(b.glad(), 0);
 });

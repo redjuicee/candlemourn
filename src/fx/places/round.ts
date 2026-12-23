@@ -7,6 +7,8 @@ import { Ev, HitFlag } from '../../core/events.ts';
 import type { Query } from '../../core/ecs.ts';
 import { saturate, smooth } from '../../core/math.ts';
 import { Brain, Corpse, Model, Motion, Transform, Zone } from '../../game/components.ts';
+import { isBig } from '../../game/foes.ts';
+import { snowAt } from '../../game/systems/snow.ts';
 import { COALMAN, DOOR, LAMPLIGHTER } from '../../game/data/snowdead.ts';
 import type { View } from '../../engine/view.ts';
 import { doors } from '../../game/systems/knock.ts';
@@ -107,6 +109,8 @@ export class RoundFx {
         if (e >= 0 && !(c & (HitFlag.Burn | HitFlag.OnPlayer))) { const m = Model.id[e]!; if (m === ModelId.Goose) p.burst(feather, 2, x, b.y[i]!, z, 0.15, 1.2, 1, dx, dz); else if (m === ModelId.Neighbour || m === ModelId.Coalman) p.burst(flake, 5, x, b.y[i]!, z, 0.2, 1.3, 1, dx * 1.4, dz * 1.4); }
         return false;
       case Ev.Death:
+        // They go down into it, and it closes over the edge of them.
+        if (c !== ModelId.Goose && e !== g.player && snowAt(x, z) > 90) { const air = fx.lands(e), k = isBig(c) ? 1.7 : 1; p.ring(powder, 9 * k, x + dx * 0.4, 0.12, z + dz * 0.4, 0.3 * k, 1.9, 0.9, 0.9, air); p.burst(flake, 7 * k, x + dx * 0.4, 0.2, z + dz * 0.4, 0.4 * k, 1.1, 1.5, dx, dz, 1, air); }
         if (c === ModelId.Goose) p.burst(feather, 9, x, 0.6, z, 0.25, 1.5, 1.6); else if (c >= ModelId.Neighbour && c <= ModelId.Coalman) p.ring(powder, 9, x, 0.15, z, 0.3, 1.5, 0.3);
         return false;
       default: return false;

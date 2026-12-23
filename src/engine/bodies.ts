@@ -27,7 +27,9 @@ export const RING = { seconds: 0.5, far: 0.085, quick: 82 } as const;
 /** The hero. `keep`: how fast her upper body catches up with her feet. Leans are metres sideways for each metre of height. */
 export const LEAN = { keep: 7, by: 0.034, most: 0.17, stiff: 190, damp: 17, struck: 5.2, struckMost: 2.6 } as const;
 
-const OX = 0, OZ = 1, LX = 2, LZ = 3, UX = 4, UZ = 5;
+const OX = 0, OZ = 1, LX = 2, LZ = 3, UX = 4, UZ = 5, GLAD = 6;
+/** Something good has happened to her: seconds in all, and how far she straightens (radians, at the hips and at the neck). */
+export const GLADLY = { seconds: 1.7, back: 0.13, head: 0.3 } as const;
 
 export class Bodies {
   readonly fate = new Uint8Array(MAX_ENTITIES);
@@ -40,16 +42,20 @@ export class Bodies {
   readonly lies = new Float32Array(64).fill(NaN);
   private readonly last = new Uint8Array(MAX_ENTITIES);
   /** Speed her body believes in, her lean, and how fast it changes. An array, so that nothing is boxed. */
-  private readonly her = new Float64Array(6);
+  private readonly her = new Float64Array(7);
   /** What `pose` found: height, lean in x and z, turn, dark, holes. */
   readonly out = new Float32Array(6);
   private world: Game['world'] | null = null; private news: EventReader | null = null;
 
+  init(g: Game) { this.world = g.world; this.news = g.events.reader(); this.her.fill(0); this.fate.fill(0); this.high.fill(0); this.turn.fill(0); }
+
   frame(g: Game, dt: number) {
-    if (g.world !== this.world) { this.world = g.world; this.news = g.events.reader(); this.her.fill(0); this.fate.fill(0); this.high.fill(0); this.turn.fill(0); }
+    if (g.world !== this.world) this.init(g);
     const r = this.news!, ev = g.events, { her } = this, p = g.player;
     while (r.next()) {
       const i = r.i, e = ev.a[i]!;
+      // A year in the trade, or a lamp that takes: she lifts her head.
+      if (ev.type[i] === Ev.LevelUp || (ev.type[i] === Ev.BrazierLit && ev.c[i]! < 3)) { her[GLAD] = GLADLY.seconds; continue; }
       if (e < 0) continue;
       if (ev.type[i] === Ev.Hit) {
         this.last[e] = ev.c[i]!;
@@ -58,6 +64,7 @@ export class Bodies {
         her[UX] = her[UX]! + ev.dx[i]! * k; her[UZ] = her[UZ]! + ev.dz[i]! * k;
       } else if (ev.type[i] === Ev.Death && e !== p) this.falls(g, e, ev.dx[i]!, ev.dz[i]!);
     }
+    her[GLAD] = Math.max(0, her[GLAD]! - dt);
     if (p >= 0 && dt > 0) this.weigh(g, p, Math.min(dt, 0.05));
   }
 
@@ -113,6 +120,8 @@ export class Bodies {
   /** How far the hero leans, x and z, in metres for each metre of height. */
   leanX(): number { return this.her[LX]!; }
   leanZ(): number { return this.her[LZ]!; }
+  /** 0..1: how far her head is up. */
+  glad(): number { const left = this.her[GLAD]!; if (left <= 0) return 0; const k = Math.min(1, (GLADLY.seconds - left) / 0.3, left / 0.7); return k * k * (3 - 2 * k); }
   /** For the tests: whether `e` is on the floor for good. */
   settled(g: Game, e: number) { return g.world.has(e, Corpse) && Corpse.t[e]! >= Math.max(0.24, this.aloft(e)); }
 }

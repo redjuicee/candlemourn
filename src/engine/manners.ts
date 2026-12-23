@@ -6,6 +6,7 @@ import { STEP, type Game } from '../game/game.ts';
 import { AreaId, Clip } from '../game/ids.ts';
 import { Anim, Health, Transform } from '../game/components.ts';
 import { farthing } from '../game/systems/farthing.ts';
+import { GLADLY, type Bodies } from './bodies.ts';
 import type { Petting } from './petting.ts';
 
 export const Manner = { LooksRound: 0, WringsSleeve: 1, LooksUp: 2, LooksBehind: 3, WarmsHand: 4 } as const;
@@ -23,6 +24,8 @@ const soft = (k: number) => { const c = k < 0 ? 0 : k > 1 ? 1 : k; return c * c 
 
 export class Manners {
   what = 0;
+  private readonly bodies: Bodies;
+  constructor(bodies: Bodies) { this.bodies = bodies; }
   private readonly t = new Float64Array(5);
   /** 0..1: how far she is in it. */
   get deep(): number { return this.t[K]!; }
@@ -51,6 +54,8 @@ export class Manners {
       const breath = Math.sin(now * 5) * STOOP.breath * low;
       her.stoop(d, o, STOOP.back * low + breath); her.look(d, o, STOOP.head * low - breath * 0.5, 0);
     }
+    const glad = this.bodies.glad();
+    if (glad > 0) { her.stoop(d, o, -GLADLY.back * glad); her.look(d, o, -GLADLY.head * glad, 0); }
     if (k <= 0.001) return;
     switch (this.what) {
       case Manner.LooksRound: her.look(d, o, 0.05 * k, 0.75 * k * Math.sin(at * 2.1)); break;
