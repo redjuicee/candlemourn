@@ -26,10 +26,10 @@
 .sign.theirs kbd { display: none; } .sign.theirs.key kbd { display: inline-grid; }
 
 /* How well she knows them: a stub of candle for each time there was something to say. */
-.goes.attable .stubs { display: flex; justify-content: center; align-items: end; gap: .5rem; height: 1.9rem; margin-top: .3rem; }
-.goes.attable .known1 { position: relative; width: .62rem; height: .95rem; border-radius: .14rem .14rem .06rem .06rem; background: linear-gradient(90deg, #6d5c44, #8d7a5b 45%, #57492f); opacity: .55; }
+.goes.attable .stubs { display: flex; justify-content: center; align-items: end; gap: .5rem; height: 2.6rem; margin-top: .3rem; }
+.goes.attable .known1 { position: relative; width: .9rem; height: 1.35rem; border-radius: .14rem .14rem .06rem .06rem; background: linear-gradient(90deg, #6d5c44, #8d7a5b 45%, #57492f); opacity: .55; }
 .goes.attable .known1.lit { opacity: 1; background: linear-gradient(90deg, #c9a56a, #f3dcae 45%, #a57f47); }
-.goes.attable .known1.lit::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: .42rem; height: .82rem; margin: 0 0 .08rem -.21rem; border-radius: 50% 50% 46% 46% / 66% 66% 34% 34%; background: radial-gradient(circle at 50% 72%, #fff3cf, #ffb648 45%, #d9601f 85%); box-shadow: 0 0 .7rem rgba(255, 160, 60, .55); }
+.goes.attable .known1.lit::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: .6rem; height: 1.1rem; margin: 0 0 .08rem -.3rem; border-radius: 50% 50% 46% 46% / 66% 66% 34% 34%; background: radial-gradient(circle at 50% 72%, #fff3cf, #ffb648 45%, #d9601f 85%); box-shadow: 0 0 .7rem rgba(255, 160, 60, .55); }
 .goes.attable .words .third { color: var(--bone); }
 .goes.attable .well { margin-top: .6rem; font-size: 1.7rem; font-style: italic; color: var(--tallow); }
 .goes.attable .told { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 1rem 3rem; margin-top: min(2rem, 2vh); padding-top: min(1.6rem, 1.6vh); border-top: .1rem solid rgba(214, 178, 110, .22); min-height: 17rem; }
