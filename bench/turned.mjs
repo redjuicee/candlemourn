@@ -18,12 +18,12 @@ async function one(cls) {
   for (const [name, find, what, hold, wait, again, more] of OF[cls]) {
     await page.evaluate(async ([at, what, hold, wait, again, more]) => {
       const cm = window.__cm, { g } = cm, p = g.player;
-      g.ps.finds.fill(0); g.ps.finds[at] = 1; g.ps.found = 1; g.ps.level = 6; g.ps.unlocked.fill(1); g.ps.cooldown.fill(0); g.ps.flame = g.ps.flameMax; cm.H.hp[p] = cm.H.max[p] * (what === 'main' && hold === 1.3 ? 0.12 : 1); g.input.held = 0;
+      g.ps.finds.fill(0); g.ps.finds[at] = 1; g.ps.found = 1; g.ps.level = 6; g.ps.unlocked.fill(1); g.ps.cooldown.fill(0); g.ps.flame = g.ps.flameMax; /* Nobody dies of a picture: she lay on the floor in half of them. */ g.ps.godMode = true; g.ps.dead = false; cm.H.hp[p] = cm.H.max[p] * (what === 'main' && hold === 1.3 ? 0.2 : 1); g.input.held = 0;
       // Drawing is dear here: everything up to the picture goes by without it.
       const pass = (t) => { for (; t > 0; t -= 1 / 60) { cm.stepOnly(); cm.presentOnly(1); } };
       pass(0.6);
       const near = () => { const { components: c } = window.candlemourn, q = g.world.query(c.Brain, c.Health); let b = -1, l = 1e9; for (let k = 0; k < q.count; k++) { const e = q.ids[k]; if (g.world.has(e, c.Corpse)) continue; const d = (cm.T.x[e] - cm.T.x[p]) ** 2 + (cm.T.z[e] - cm.T.z[p]) ** 2; if (d < l) { l = d; b = e; } } return b; };
-      const press = async (w, s) => { const bits = window.BUTTONS[w]; g.input.pressed |= bits; for (let t = 0; t < s; t += 1 / 60) { const e = near(); if (w === 'walk') { g.input.aimX = cm.T.x[p] + 6; g.input.aimZ = cm.T.z[p] + 1; } else if (e >= 0) { g.input.aimX = cm.T.x[e]; g.input.aimZ = cm.T.z[e]; g.input.hover = g.world.ref(e); } g.input.held = bits; cm.stepOnly(); cm.presentOnly(1); if (w === 'main') cm.H.hp[p] = Math.max(cm.H.hp[p], 14); } g.input.held = 0; };
+      const press = async (w, s) => { const bits = window.BUTTONS[w]; g.input.pressed |= bits; for (let t = 0; t < s; t += 1 / 60) { const e = near(); if (w === 'walk') { g.input.aimX = cm.T.x[p] + 6; g.input.aimZ = cm.T.z[p] + 1; } else if (e >= 0) { g.input.aimX = cm.T.x[e]; g.input.aimZ = cm.T.z[e]; g.input.hover = g.world.ref(e); } g.input.held = bits; cm.stepOnly(); cm.presentOnly(1); } g.input.held = 0; };
       if (what) await press(what, hold); if (wait) pass(wait); if (again) { await press(again, more); }
       await cm.advance(0);
     }, [ids[find], what, hold, wait, again, more]);

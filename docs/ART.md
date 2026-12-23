@@ -63,6 +63,8 @@ Each of the six has one strong colour under lantern light, which bleaches: keep 
 
 Each has a second coat once ten candles are out (`SWAPS` in `src/engine/dresses.ts`, picked on the page where one goes in): the cloth's vertex colours are changed once, folds and dirt stay, and drawing costs nothing. When a hero's cloth gets another colour in `heroes.py`, change it there too, and run `portraits.py --second`.
 
+What is worn shows on the same vertices (`src/engine/worn.ts`): a cherished thing, somebody's belonging or a beloved one gives its part of the body its own colour, and plain things leave it as it was made. A hood: the hat (the Bidder's band and crape). A shroud: the lower edge of the cape and the hem. Gloves and boots: hands and feet. A lantern: its frame, its panes and the light it throws, in small steps and never blue. The edge of a beloved thing glows a little. Every new hood, shroud, lantern, pair of gloves or boots that is cherished needs its place in `DYED` or `GLAZED` (test/home/worn.test.ts counts them); `partOf` finds the parts by bone, height and colour, so look with `node bench/worn.mjs OUT --six --both --worn "toby_hood,tallis_jersey"` when a hero's body changes.
+
 ### The Weir's people
 
 `tools/art/weirfolk.py` (models `lib/weir_people.py`, moves `lib/weir_clips.py`, fists on poles `lib/weir_rig.py`), by the recipe of the abbey's dead: people under wax that has run, one small warm flame on the head, and everything else wet. Only the nights in their own place load them (`modelsFor` in `src/game/ids.ts`). Told apart from above by shape: a great round back with two long pale hands; a green head beside a basket; a long pole over a cape as wide as it is high; a white disc with a flame in the middle.
