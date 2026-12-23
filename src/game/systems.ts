@@ -45,5 +45,5 @@ export const jobFight = (extra: System[]): System[] => [jobSystems[0]!, ...extra
 
 /** The same without a level to run: for the arena and the benchmark, which bring their own crowd. */
 export const arenaSystems = (extra: System[]): System[] => [
-  mourner, ...extra, playerSystem, kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), combatSystem, statusSystem, movementSystem, lootSystem, eliteSystem, cornSystem, corpseSystem,
+  mourner, ...extra, playerSystem, kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), companySystem, combatSystem, statusSystem, movementSystem, lootSystem, eliteSystem, cornSystem, corpseSystem,
 ];
