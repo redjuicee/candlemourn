@@ -145,6 +145,8 @@ export const Ev = {
   More: 74,
   /** What Tobit had heard of has turned up, where he said (game/rumours.ts). a: the loot, c: its slot, x/z */
   HeardRight: 75,
+  /** In one of the rooms that are only there on some nights (systems/extras.ts). a: she, b: which of the level's `extras`, c: RoomNews, x/z: where it is done, dx/dz: the way out, v: how many */
+  Room: 78,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

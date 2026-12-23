@@ -22,6 +22,7 @@ import { dropLoot, lootSystem } from './systems/loot.ts';
 import { movementSystem } from './systems/movement.ts';
 import { noticeSystem } from './systems/notices.ts';
 import { knockSystem } from './systems/knock.ts';
+import { extraSystem } from './systems/extras.ts';
 import { ropeSystem } from './systems/ropes.ts';
 import { snowSystem } from './systems/snow.ts';
 import { statusSystem } from './systems/status.ts';
@@ -33,7 +34,7 @@ const mourner: System = { name: 'spawn player', init(g) { spawnPlayer(g); }, ste
 
 /** The simulation, in step order. See docs/ARCHITECTURE.md. */
 export const systems: System[] = [
-  mourner, playerSystem, createHomeSystem(), ropeSystem, knockSystem, kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), farthingSystem, companySystem, combatSystem, statusSystem, movementSystem, snowSystem, lootSystem, tradeSystem, noticeSystem, almanackSystem, eliteSystem, askedSystem, happeningSystem, cornSystem,
+  mourner, playerSystem, createHomeSystem(), ropeSystem, knockSystem, extraSystem, kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), farthingSystem, companySystem, combatSystem, statusSystem, movementSystem, snowSystem, lootSystem, tradeSystem, noticeSystem, almanackSystem, eliteSystem, askedSystem, happeningSystem, cornSystem,
   createLevelSystem({ spawnEnemy, spawnBoss, dropLoot, wakePack }), callerSystem, corpseSystem, deedSystem, visitorSystem,
 ];
 

@@ -72,6 +72,8 @@ import { dogTold } from './nights/farthing.ts';
 import { companyTold, TablePage } from './nights/company.ts';
 import { DogNews } from '../game/data/farthing.ts';
 import { ROPE_UI } from '../game/words/ropes.ts';
+import { EXTRA_IN, EXTRA_UI, MARK_NAMES } from '../game/words/extras.ts';
+import { extras, RoomNews } from '../game/systems/extras.ts';
 import { doors } from '../game/systems/knock.ts';
 import { DOOR_UI } from '../game/words/doors.ts';
 import { Register } from './register/register.ts';
@@ -327,6 +329,7 @@ class Interface implements Presenter {
       case Ev.Farthing: dogTold(g, this.notices, i); if (c === DogNews.Petted) this.hints.done('farthing'); break;
       case Ev.Company: companyTold(g, this.notices, i); break;
       case Ev.Rope: if (e.v[i]! > 0) { this.hints.done('rope'); this.notices.say('', ROPE_UI.sat[c ? 1 : 0], 'aside'); } else this.notices.say('', ROPE_UI.nobody, 'aside'); break;
+      case Ev.Room: { const k = extras.kind[e.b[i]!]!; if (c === RoomNews.In) this.notices.say('', EXTRA_IN[k]!, 'aside'); else if (c === RoomNews.Done) this.notices.say('', EXTRA_UI[k]!.said, 'aside'); else if (c === RoomNews.Mark) this.notices.say('', MARK_NAMES[e.v[i]!]!, 'aside'); break; }
       case Ev.Knock: if (c === 0) { this.hints.done('knock'); const l = doors.lamp[e.b[i]!]!; this.notices.say('', e.v[i]! > 0 ? DOOR_UI.opened[l >= 0 && g.level.lamps[l]!.lit ? 1 : 0] : DOOR_UI.brick, 'aside'); } break;
       case Ev.Job: {
         if (g.run.job === JobId.Notice) break; const w = JOB_WORDS[g.run.job]!; if (c >= JobNews.Own) this.longRoad.event(g, i, this.notices); else if (c === JobNews.Begins) this.notices.say(w.begin, g.run.job === JobId.Home && g.run.round > 1 ? ROUND_LINES[g.run.round - 1]! : w.rule, 'agreed'); else if (c === JobNews.Says) this.notices.say('', w.says[e.b[i]!] ?? '', 'aside'); else if (c === JobNews.Done) this.notices.say(w.timed ? `${WAKE_UI.over} ${clock(g.level.job!.score)}` : JOBS_UI.overDone[e.b[i]!]!, '', 'agreed'); else if (c === JobNews.Who) { const b = w.bigs?.[e.b[i]!]; if (b) this.notices.say(b.name, b.line, 'agreed'); } else if (c === JobNews.Lost) this.notices.say(JOBS_UI.overLost, '', 'agreed'); // alloc-ok: once, when it is over
