@@ -11,7 +11,7 @@ import { slow } from '../damage.ts';
 import { ENEMIES } from '../data/enemies.ts';
 import { FERRYDOG, MONITOR, SLATE } from '../data/schooldead.ts';
 import type { Game } from '../game.ts';
-import { Clip, SchoolId, Side, SkillId, TelegraphShape } from '../ids.ts';
+import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { pay } from '../systems/trade.ts';
 import { attackPhase, beginAttack, interrupt, rested } from './attack.ts';
 import { comeCloser, keepOff } from './chandler.ts';
@@ -21,7 +21,7 @@ import { dash, facePlayer, faceTravel, gait, halt, heading, steer, towards, wayO
 import { strike } from './strikes.ts';
 import { touchedHer } from './weir.ts';
 
-const monitorSpec = ENEMIES[SchoolId.Monitor]!, slateSpec = ENEMIES[SchoolId.Slate]!, dogSpec = ENEMIES[SchoolId.FerryDog]!;
+const monitorSpec = ENEMIES[ModelId.Monitor]!, slateSpec = ENEMIES[ModelId.Slate]!, dogSpec = ENEMIES[ModelId.FerryDog]!;
 
 /** Whom the bell has hurried: who (handle, 0: nobody), how quick that one was before, and until when. */
 const HURRIED = 48;
@@ -69,8 +69,8 @@ function about(g: Game) {
   let n = 0; dogs = 0;
   for (let i = 0; i < q.count; i++) {
     const e = q.ids[i]!, kind = Brain.kind[e]!;
-    if (kind === SchoolId.FerryDog) { if (!g.world.has(e, Corpse)) dogs++; continue; }
-    if (kind !== SchoolId.Slate || Brain.state[e]! < S.Alert || g.world.has(e, Corpse)) continue;
+    if (kind === ModelId.FerryDog) { if (!g.world.has(e, Corpse)) dogs++; continue; }
+    if (kind !== ModelId.Slate || Brain.state[e]! < S.Alert || g.world.has(e, Corpse)) continue;
     // Whoever was about stays about unless another has come well nearer; nobody is stopped with a hand out.
     const d = Brain.state[e] === S.Attack ? -10 : Mind.dist[e]! - (Mind.count[e] > 0 ? 2 : 0);
     let j = n;
@@ -91,9 +91,9 @@ function about(g: Game) {
 /** One step of one of them. False when it is none of theirs. */
 export function school(g: Game, e: number): boolean {
   const k = Brain.kind[e]!;
-  if (k === SchoolId.Monitor) monitor(g, e);
-  else if (k === SchoolId.Slate) slate(g, e);
-  else if (k === SchoolId.FerryDog) ferryDog(g, e);
+  if (k === ModelId.Monitor) monitor(g, e);
+  else if (k === ModelId.Slate) slate(g, e);
+  else if (k === ModelId.FerryDog) ferryDog(g, e);
   else return false;
   return true;
 }
@@ -135,7 +135,7 @@ function monitor(g: Game, e: number) {
 
 /** Whether this one hears it: it is up, it is after her, and it would go the faster for it. The dog has never known what a bell means, being fast enough. */
 function hears(g: Game, by: number, e: number): boolean {
-  if (e === by || Brain.state[e]! < S.Alert || Brain.kind[e] === SchoolId.Monitor || g.world.has(e, Corpse) || ENEMIES[Brain.kind[e]!]!.run * Mind.quick[e]! >= MONITOR.top) return false;
+  if (e === by || Brain.state[e]! < S.Alert || Brain.kind[e] === ModelId.Monitor || g.world.has(e, Corpse) || ENEMIES[Brain.kind[e]!]!.run * Mind.quick[e]! >= MONITOR.top) return false;
   const dx = Transform.x[e]! - Transform.x[by]!, dz = Transform.z[e]! - Transform.z[by]!;
   return dx * dx + dz * dz < MONITOR.hears * MONITOR.hears;
 }

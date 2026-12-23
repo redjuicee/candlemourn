@@ -2,10 +2,11 @@ import { AreaId } from '../game/ids.ts';
 import { Generator } from './plan.ts';
 import type { DungeonData } from './types.ts';
 import { Field } from './field.ts';
+import { School } from './school.ts';
 import { Weir } from './weir.ts';
 
 /** Builds the level for a seed. Pure: the same seed gives the same bytes. The area is one of AreaId; an area nobody has built is the abbey. */
-export function generate(seed: number, area = 0): DungeonData { return (area === AreaId.Weir ? new Weir(seed) : area === AreaId.Field ? new Field(seed) : new Generator(seed)).build(); }
+export function generate(seed: number, area = 0): DungeonData { return (area === AreaId.Weir ? new Weir(seed) : area === AreaId.Field ? new Field(seed) : area === AreaId.School ? new School(seed) : new Generator(seed)).build(); }
 
 /** Every buffer in a level, for handing it from the worker without copying. */
 export function buffersOf(d: DungeonData): ArrayBufferLike[] {

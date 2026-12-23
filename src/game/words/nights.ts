@@ -132,7 +132,7 @@ export const NIGHTS_UI = {
   stub: ['The last stub.', 'One stub after this.', 'Two stubs after this.', 'Three stubs after this.', 'Four stubs after this.'], sitting: 'Candles in one sitting', longest: 'Your longest sitting', sittingOver: 'Morning', sittingOverLine: 'You sat up as long as there was a candle to sit by.', onceOverLine: 'It did say once only. The candle is still burning down there.',
   remembered: 'Well remembered',
   /** By AreaId: where a notice sends one, and where the next stair goes. */
-  areas: ['The abbey', 'The Weir', 'The Long Field'],
+  areas: ['The abbey', 'The Weir', 'The Long Field', 'The Ferry School'],
   /** By AreaId: under the map once the third lamp burns. */
   wayOpen: ['The last stair is open', 'The way to the Wheelhouse is open', 'The way to the Top Field is open'],
   /** By how many of one kindness she has. */

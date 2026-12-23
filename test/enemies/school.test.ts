@@ -14,11 +14,11 @@ import { watched } from '../../src/game/enemies/crowman.ts';
 import { Mind, S } from '../../src/game/enemies/mind.ts';
 import { hurried, leave, mouths } from '../../src/game/enemies/school.ts';
 import type { Game } from '../../src/game/game.ts';
-import { AREA_COUNT, Clip, MODEL_FILES, ModelId, modelsFor, SchoolId, SkillId } from '../../src/game/ids.ts';
+import { AREA_COUNT, Clip, MODEL_FILES, ModelId, modelsFor, SkillId } from '../../src/game/ids.ts';
 import { generate } from '../../src/world/gen.ts';
 import { arena, dist, run } from './util.ts';
 
-const { Monitor, Slate, FerryDog } = SchoolId, { TallowedA } = ModelId, THREE: number[] = [Monitor, Slate, FerryDog];
+const { Monitor, Slate, FerryDog } = ModelId, { TallowedA } = ModelId, THREE: number[] = [Monitor, Slate, FerryDog];
 for (const m of THREE) { const c = clipLength[m]!; c[Clip.walk] = 1.1; c[Clip.attack] = 1.1; c[Clip.attack2] = 1.6; c[Clip.alert] = 0.6; c[Clip.hit] = 0.3; }
 const SPEED = 5.4;
 function foe(g: Game, model: number, d: number, side = 0) { const p = g.player, e = spawnEnemy(g, model, Transform.x[p]! + side, Transform.z[p]! + d, Math.PI, 1, 'idle', 1); Health.hp[e] = Health.max[e] = 1e6; wake(g, e, 0); Brain.cd0[e] = Brain.cd1[e] = 0; return e; }

@@ -57,7 +57,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   let cursor = new Int16Array(0), quota = new Int16Array(0);
   /** Lamp whose hush is running out per lamp, as the time to wake its room; 0 when there is none. */
   const wakeAt = new Float64Array(3);
-  const deck: Record<FinishedKind, number> = { tallowed: 0, hound: 0, chandler: 0, tollman: 0, drowned: 0, eelwife: 0, lockman: 0, gleaner: 0, crowman: 0, mower: 0 };
+  const deck: Record<FinishedKind, number> = { tallowed: 0, hound: 0, chandler: 0, tollman: 0, drowned: 0, eelwife: 0, lockman: 0, gleaner: 0, crowman: 0, mower: 0, monitor: 0, slate: 0, ferry_dog: 0 };
   const forming = new Int32Array(96); let formed = 0;
   let placeIn: Place = 'stair', placeFor = 0, namedAt = 0, unnamed = 0, nextName = 0, wantRespawn = false, chrismTaken = false, sealed = false, lastLamp = -1, mended = 0;
   let peaceful = false;
@@ -86,6 +86,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
       if (d.area === AreaId.Weir) decks.drowned.push(...decks.tallowed);
       // And everybody in it has been out for the harvest.
       if (d.area === AreaId.Field) decks.gleaner.push(...decks.tallowed);
+      // Half the village had sat in those rows.
+      if (d.area === AreaId.School) decks.slate.push(...decks.tallowed);
       for (const k in deck) deck[k as FinishedKind] = 0;
       wakeAt.fill(0); formed = 0; placeIn = d.start.place; placeFor = 0; namedAt = -10; unnamed = 0; nextName = 0; wantRespawn = false; chrismTaken = false; sealed = false; lastLamp = -1; mended = 0;
       g.commands.respawn = () => { wantRespawn = true; };

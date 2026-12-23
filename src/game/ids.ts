@@ -6,14 +6,15 @@ export const ModelId = { Mourner: 0, TallowedA: 1, TallowedB: 2, Wickhound: 3, C
   /** The dead of the Weir, and who keeps them (docs/PLACES.md). */
   Drowned: 21, Eelwife: 22, Lockman: 23, Hester: 24,
   /** The dead of the Long Field, and whose harvest it is. */
-  Gleaner: 25, Crowman: 26, Mower: 27, Harvey: 28 } as const;
+  Gleaner: 25, Crowman: 26, Mower: 27, Harvey: 28,
+  /** The dead of the Ferry School, and who has not closed the register (docs/PLACES-4.md). */
+  Monitor: 29, Slate: 30, FerryDog: 31, Allbright: 32 } as const;
 export type ModelId = (typeof ModelId)[keyof typeof ModelId];
-/** The dead of the Ferry School (docs/PLACES-4.md), who go on where ModelId ends. They move up into it, and into MODEL_FILES and ONLY_IN, on the day there are models of them; until then nobody spawns them. */
-export const SchoolId = { Monitor: 29, Slate: 30, FerryDog: 31 } as const;
 /** File names under public/assets/char, by ModelId. */
 export const MODEL_FILES = ['mourner', 'tallowed_a', 'tallowed_b', 'wickhound', 'chandler', 'tollman', 'osmer', 'ida', 'bess', 'tobit', 'maud',
   'ringer', 'sexton', 'teller', 'bidder', 'guest', 'horse', 'headstone', 'skep', 'bell_frame', 'grave',
-  'drowned', 'eelwife', 'lockman', 'hester', 'gleaner', 'crowman', 'mower', 'harvey'] as const;
+  'drowned', 'eelwife', 'lockman', 'hester', 'gleaner', 'crowman', 'mower', 'harvey',
+  'monitor', 'slate', 'ferry_dog', 'allbright'] as const;
 
 /** Who goes in tonight. See docs/CLASSES.md. */
 export const ClassId = { Mourner: 0, Ringer: 1, Sexton: 2, Teller: 3, Bidder: 4 } as const;
@@ -58,11 +59,13 @@ export const SkillId = {
   Knock: 64, Ask: 65, Lift: 66, CloseRanks: 67, BlackHorse: 68, WholeVillage: 69, ExcuseMe: 70, Guest: 71,
   // Hester Quill (enemies/hester.ts).
   HesterMow: 72, HesterThrust: 73, HesterKey: 74, HesterWave: 75, HesterWheel: 76, HesterRush: 77, HesterHands: 78,
-  // Harvey Tull (enemies/harvey.ts). 83 to 89 are free. HarveyWalk is the row that walks, for somebody he has met before.
+  // Harvey Tull (enemies/harvey.ts). HarveyWalk is the row that walks, for somebody he has met before.
   HarveyWalk: 79,
   HarveyRow: 90, HarveyCut: 91, HarveyBack: 92, HarveyCorn: 93, HarveyThree: 94, HarveyOver: 95, HarveySwathe: 96,
   /** The dead of the Ferry School (enemies/school.ts). */
   MonitorSwing: 80, MonitorBell: 81, SlateHand: 82,
+  // Miss Allbright (enemies/allbright.ts).
+  AllbrightLines: 83, AllbrightPoint: 84, AllbrightPage: 85, AllbrightBeam: 86, AllbrightSwing: 87, AllbrightCall: 88, AllbrightAgain: 89,
 } as const;
 export type SkillId = (typeof SkillId)[keyof typeof SkillId];
 /** One more than the highest SkillId, for tables. */
@@ -82,16 +85,17 @@ export const NpcId = { Nobody: 0, Ida: 1, Bess: 2, Tobit: 3, Maud: 4 } as const;
 export type NpcId = (typeof NpcId)[keyof typeof NpcId];
 export const UiSound = { Hover: 0, Click: 1, Open: 2, Close: 3, Equip: 4, Error: 5, Title: 6, Coins: 7, Strengthen: 8, Change: 9, Stash: 10, /** A point of the trade given, all of them back, a leaf of the register. */ Spend: 11, Unspend: 12, Leaf: 13 } as const;
 
-/** Where a night is spent: the abbey, the Weir, the Long Field (docs/PLACES.md). */
-export const AreaId = { Abbey: 0, Weir: 1, Field: 2 } as const;
+/** Where a night is spent: the abbey, the Weir, the Long Field (docs/PLACES.md), the Ferry School (docs/PLACES-4.md). */
+export const AreaId = { Abbey: 0, Weir: 1, Field: 2, School: 3 } as const;
 export type AreaId = (typeof AreaId)[keyof typeof AreaId];
-export const AREA_COUNT = 3;
-export const AREA_KEYS = ['abbey', 'weir', 'field'] as const;
+export const AREA_COUNT = 4;
+export const AREA_KEYS = ['abbey', 'weir', 'field', 'school'] as const;
 /** Who is met in one place only, by AreaId. Whoever is on none of these lists (heroes, company, the Late House, the dogs) may turn up anywhere. */
 const ONLY_IN: readonly (readonly ModelId[])[] = [
   [ModelId.TallowedA, ModelId.TallowedB, ModelId.Chandler, ModelId.Tollman, ModelId.Osmer],
   [ModelId.Drowned, ModelId.Eelwife, ModelId.Lockman, ModelId.Hester],
   [ModelId.Gleaner, ModelId.Crowman, ModelId.Mower, ModelId.Harvey],
+  [ModelId.Monitor, ModelId.Slate, ModelId.FerryDog, ModelId.Allbright],
 ];
 /** Whether the Weir has its own dead (enemies/drowned.ts, eelwife.ts, lockman.ts). `cast` in world/weir.ts says who stands there for whom of the abbey's. This changes what is spawned and what is loaded together. */
 export const WEIR_DEAD: boolean = true;
@@ -104,7 +108,8 @@ export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) =>
 
 /** The seven places of the abbey, in the order of docs/LORE.md, the Late House, then the seven of the Weir and the seven of the Long Field in the same order. */
 export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house', 'landing', 'towpath', 'nets', 'lane', 'eels', 'race', 'wheelhouse',
-  'gap', 'headland', 'barn', 'corn', 'stackyard', 'lastrow', 'topfield'] as const;
+  'gap', 'headland', 'barn', 'corn', 'stackyard', 'lastrow', 'topfield',
+  'stage', 'yard', 'infants', 'cloaks', 'longroom', 'causeway', 'lamphead'] as const;
 export type Place = (typeof PLACES)[number];
 /** What a place is for, whichever area it belongs to: where one comes in, where the ways part, the three with a lamp, the last way, the round floor at the end of it. */
 export type Role = 'start' | 'hub' | 'hall' | 'way' | 'keep' | 'house';
@@ -112,8 +117,10 @@ const ROLES: Readonly<Record<Place, Role>> = {
   stair: 'start', well: 'hub', pouring: 'hall', belfry: 'hall', names: 'hall', ninth: 'way', keeping: 'keep', house: 'house',
   landing: 'start', towpath: 'hub', nets: 'hall', lane: 'hall', eels: 'hall', race: 'way', wheelhouse: 'keep',
   gap: 'start', headland: 'hub', barn: 'hall', corn: 'hall', stackyard: 'hall', lastrow: 'way', topfield: 'keep',
+  stage: 'start', yard: 'hub', infants: 'hall', cloaks: 'hall', longroom: 'hall', causeway: 'way', lamphead: 'keep',
 };
 export const roleOf = (p: Place): Role => ROLES[p];
 /** The places of each area by AreaId: start, hub, the three halls, way, keep. */
 export const AREA_PLACES: readonly (readonly Place[])[] = [['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping'], ['landing', 'towpath', 'nets', 'eels', 'lane', 'race', 'wheelhouse'],
-  ['gap', 'headland', 'barn', 'stackyard', 'corn', 'lastrow', 'topfield']];
+  ['gap', 'headland', 'barn', 'stackyard', 'corn', 'lastrow', 'topfield'],
+  ['stage', 'yard', 'infants', 'cloaks', 'longroom', 'causeway', 'lamphead']];

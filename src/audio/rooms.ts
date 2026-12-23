@@ -38,4 +38,12 @@ export const ROOMS: Record<Place, Air> = {
   stackyard: { space: Space.Hall, cutoff: 380, wind: 0.3, flame: 0.06, near: 0.22, far: 0.5, drip: 0, wood: 0, chain: 0, sigh: 0, spit: 8, bubble: 0, rustle: 8, rook: 24, hinge: 26, tick: 6 },
   lastrow: { space: Space.Hall, cutoff: 480, wind: 0.32, flame: 0.03, near: 0.6, far: 0.2, drip: 0, wood: 0, chain: 0, sigh: 22, spit: 12, bubble: 0, rustle: 4 },
   topfield: { space: Space.Vast, cutoff: 460, wind: 0.36, flame: 0.12, near: 0.3, far: 0.22, drip: 0, wood: 0, chain: 0, sigh: 0, spit: 5, bubble: 0, rustle: 9, rook: 40 },
+  // The Ferry School.
+  stage: { space: Space.Hall, cutoff: 460, wind: 0.34, flame: 0.03, near: 0.34, far: 0.3, drip: 0, wood: 0, chain: 0, sigh: 0, spit: 10, bubble: 0, rustle: 6, rook: 19, hinge: 11, tick: 15 },
+  yard: { space: Space.Vast, cutoff: 560, wind: 0.42, flame: 0.03, near: 0.42, far: 0.36, drip: 0, wood: 0, chain: 0, sigh: 0, spit: 10, bubble: 0, rustle: 5, rook: 15, hinge: 17, tick: 0 },
+  infants: { space: Space.Small, cutoff: 300, wind: 0.28, flame: 0.08, near: 0.12, far: 0.14, drip: 0, wood: 6, chain: 0, sigh: 0, spit: 6, bubble: 0, rook: 32, hinge: 9, tick: 4 },
+  cloaks: { space: Space.Small, cutoff: 300, wind: 0.28, flame: 0.08, near: 0.12, far: 0.14, drip: 0, wood: 6, chain: 0, sigh: 0, spit: 6, bubble: 0, rook: 32, hinge: 9, tick: 4 },
+  longroom: { space: Space.Small, cutoff: 300, wind: 0.28, flame: 0.08, near: 0.12, far: 0.14, drip: 0, wood: 6, chain: 0, sigh: 0, spit: 6, bubble: 0, rook: 32, hinge: 9, tick: 4 },
+  causeway: { space: Space.Hall, cutoff: 560, wind: 0.45, flame: 0.05, near: 0.7, far: 0.66, drip: 2, wood: 0, chain: 0, sigh: 0, spit: 12, bubble: 0, lap: 5, rope: 9 },
+  lamphead: { space: Space.Vast, cutoff: 520, wind: 0.42, flame: 0.16, near: 0.62, far: 0.62, drip: 1.6, wood: 0, chain: 0, sigh: 0, spit: 6, bubble: 0, lap: 3.4, rope: 10 },
 };
