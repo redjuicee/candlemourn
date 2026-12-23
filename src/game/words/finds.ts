@@ -53,8 +53,8 @@ export const FOUND: readonly CherishedItem[] = [
   { id: 'toby_hood', slot: 'hood', name: "Toby Merrit's Party Hat", flavour: 'It has not moved since.', effect: 'statues', effectText: 'Keep to one spot to hit harder. Badly hurt, you slowly mend.', pic: 'haymaking_hood' },
   { id: 'grace_lantern', slot: 'lantern', name: "Grace Hallam's Desk Lamp", flavour: 'It stood on the drawer. The drawer was never locked.', effect: 'untilFriday', effectText: 'Every lit lamp makes you hit harder. A full lantern burns them.', pic: 'shaded_lamp' },
   { id: 'eunice_boots', slot: 'boots', name: "Eunice Hobb's Lane Boots", flavour: 'Resoled eleven times. Everybody she walked home paid for one.', effect: 'seenHome', effectText: 'Nothing slows you. Finish somebody far off, and you mend a little.', pic: 'carrier_boots' },
-  { id: 'jonas_gloves', slot: 'gloves', name: "Jonas Tapley's Match Gloves", flavour: 'Every finger is burnt. He never could count and light.', effect: 'bitLate', effectText: 'Hit one again and it hurts more. Catch them unawares, and it hurts twice.', pic: 'market_mitts' },
-  { id: 'binns_coat', slot: 'shroud', name: "Goliath Binns's Buttoned Coat", flavour: 'It has never once hung on the back of a chair.', effect: 'buttonedUp', effectText: 'Whoever hits you from near is thrown off, burning. Badly hurt, you mend.', pic: 'toast_habit' },
+  { id: 'jonas_gloves', slot: 'gloves', name: "Jonas Tapley's Match Gloves", flavour: 'Every finger is burnt. He never could count and light.', effect: 'bitLate', effectText: 'Hit one again and it hurts more. Unawares, it hurts twice as much.', pic: 'market_mitts' },
+  { id: 'binns_coat', slot: 'shroud', name: "Goliath Binns's Buttoned Coat", flavour: 'It has never once hung on the back of a chair.', effect: 'buttonedUp', effectText: 'Who hits you close by is thrown off, burning. Badly hurt, you mend.', pic: 'toast_habit' },
 ];
 
 /** Things that were one person's. The first of each is a lantern, so that anybody can carry it. */
