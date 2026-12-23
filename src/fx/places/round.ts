@@ -33,7 +33,7 @@ const hiss: Spec = { kind: P.Smoke, color: [0.6, 0.68, 0.82], life: 0.95, size: 
 const cinder: Spec = { kind: P.Glow, color: [2.2, 0.7, 0.16], life: 0.9, size: 0.03, end: 0.01, gravity: -0.7, drag: 1.5, wobble: 0.4, vary: 0.5 };
 /** The small light in the snow: warm inside, and low and blue where it touches the wet. */
 const LIT: Rgb = [1.5, 0.92, 0.4], BLUE: Rgb = [0.32, 0.62, 1.45], LUMP: Rgb = [0.05, 0.045, 0.045];
-/** Of the two that lie down for a while (strikes.ts), by how wide they are: nothing else in the Round is. */
+/** Of the two that lie down for a while (strikes.ts), by how wide they are. What drops out of an Elite's stove is as wide as a coal, and is one. */
 const LIGHT_R = Math.fround(LAMPLIGHTER.radius), COAL_R = Math.fround(COALMAN.radius);
 /** Where the mouth of each model is, metres up and ahead: she has her own, the dead of the Round each at their own. */
 const MOUTH_UP = new Float32Array(64), MOUTH_ON = new Float32Array(64);
@@ -45,8 +45,8 @@ const sleeve: Swing = { ...tollSweep, color: SNOW, gain: 0.7, cover: 0.2 };
 
 export class RoundFx {
   private readonly fx: Fx;
-  private brains: Query | null = null;
-  constructor(fx: Fx) { this.fx = fx; }
+  private readonly brains: Query;
+  constructor(fx: Fx, g: Game) { this.fx = fx; this.brains = g.world.query(Brain); }
 
   /** What lies in the snow and burns: a small light, or a coal. False when it is neither. */
   patch(e: number): boolean {
@@ -135,7 +135,7 @@ export class RoundFx {
   frame(v: View, g: Game) {
     const fx = this.fx, me = g.player;
     if (me >= 0 && !g.ps.dead && !g.home.inside) this.breathe(me, 1.52, 0.24);
-    const q = this.brains ??= g.world.query(Brain);
+    const q = this.brains;
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, m = Model.id[e]!;
       if (MOUTH_UP[m] === 0 || Model.hidden[e] || Math.abs(Transform.x[e]! - v.focusX) > CLOSE || Math.abs(Transform.z[e]! - v.focusZ) > CLOSE || g.world.has(e, Corpse)) continue;

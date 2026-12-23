@@ -161,7 +161,7 @@ export class Fx implements Presenter {
     const everybody = g.run.job === JobId.Wake;
     if (g.run.area === AreaId.Weir || everybody) this.weir = new WeirFx(this, v);
     if (g.run.area === AreaId.Field) { this.field = new FieldFx(this); this.warn = WARN_FIELD; }
-    if (g.run.area === AreaId.Snow) { this.round = new RoundFx(this); this.warn = WARN_FIELD; }
+    if (g.run.area === AreaId.Snow) { this.round = new RoundFx(this, g); this.warn = WARN_FIELD; }
     if (g.run.area === AreaId.School || everybody) { this.school = new SchoolFx(this, v, !everybody); this.warn = WARN_FIELD; }
     this.allbright = forAllbright(this, g.run.area); this.perrin = forPerrin(this, v, g.run.area); this.job = forJob(this, v, g);
     this.attach(g);
