@@ -4,7 +4,7 @@ import type { ClassSays, ClassWords } from '../text.ts';
 export const TELLER: ClassWords = {
   name: 'The Teller', under: 'who tells the bees', weapon: 'House Key',
   about: [
-    'Keeps away and lets the bees do it. Set down a hive, smoke the ones you mean, and the swarm knows where to go.',
+    'Keeps away and lets the bees do it. Set down a hive, and smoke the ones you mean.',
     'When somebody dies the bees have to be told, or they leave. In Sallow nobody told them anything.',
   ],
   /** By place on the bar; the Chrism is everybody's. */

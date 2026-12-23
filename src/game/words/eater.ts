@@ -4,7 +4,7 @@ import type { ClassSays, ClassWords } from '../text.ts';
 export const EATER: ClassWords = {
   name: 'The Sin-Eater', under: 'who comes to the back door', weapon: 'Stick',
   about: [
-    'Eats what the dead have done, and carries it. The more you carry the harder you hit, and the harder you are hit. For the brave.',
+    'Eats what the dead have done. The more you carry, the harder you hit, and the harder you are hit.',
     'Bread, beer and sixpence, handed over the body. Nobody wrote you on the notice. Nobody ever does. There was a knock at the back.',
   ],
   /** By place on the bar; the Chrism is everybody's. */

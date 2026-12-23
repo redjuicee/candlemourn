@@ -23,6 +23,7 @@ export const HINT = {
   errand: { key: '', text: HEAVY_UI.errand },
   walk: { key: '', text: HINTS.walk },
   reap: { key: '', text: '', own: 'main' },
+  sign: { key: '', text: 'Where the floor lights up, a blow will land. Step out of it.' },
   rope: { key: 'F', text: SCHOOL_HINTS.rope },
   ink: { key: '', text: SCHOOL_HINTS.ink },
   neighbours: { key: '', text: SNOW_HINTS.neighbours },
@@ -104,6 +105,12 @@ export function keysOf(cls: number, dog = false, two = false): readonly (readonl
     ['Esc', 'pause'],
   ];
 }
+
+/** On the title page, for whoever comes back: ~ is who, # which night, + where. `where` goes by AreaId. */
+export const LEFT = {
+  night: '~, night #, +.', bundle: '~, night #, +. What you dropped is waiting there.', over: '~. Night # is over, and the candle is out.', job: '~, out on a small job: +.',
+  where: ['in the abbey', 'at the Weir', 'in the Long Field', 'at the Ferry School', 'on the Round'],
+} as const;
 
 export const DEED_LINES = 'Lines from the register';
 export const DEED_LINES_NOTE = 'Said once it is quiet. B opens it.';

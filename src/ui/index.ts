@@ -319,7 +319,7 @@ class Interface implements Presenter {
       case Ev.Fond: { const it = g.ps.equipped[e.b[i]!]; if (it) this.notices.say(it.name, FINDS_UI.remembers.replace('#', String(it.count)), 'kindly'); break; } // alloc-ok: once in a hundred of the dead
       case Ev.Stare: if (c !== 1) this.hints.want('slates'); break;
       case Ev.HandBell: if (c === 1 && e.b[i]! > 0) this.hints.want('rung'); break;
-      case Ev.Telegraph: { const s = e.b[i]!; if (s === SkillId.InkThrow) this.hints.want('ink'); else if (s === SkillId.NeighbourSweep) this.hints.want('neighbours'); else if (s === SkillId.GeeseRun) this.hints.want('geese'); else if (s === SkillId.CoalSack) this.hints.want('coalman'); break; }
+      case Ev.Telegraph: { const s = e.b[i]!; if (far(e.x[i]! - Transform.x[g.player]!, e.z[i]! - Transform.z[g.player]!) < 5) this.hints.want('sign'); if (s === SkillId.InkThrow) this.hints.want('ink'); else if (s === SkillId.NeighbourSweep) this.hints.want('neighbours'); else if (s === SkillId.GeeseRun) this.hints.want('geese'); else if (s === SkillId.CoalSack) this.hints.want('coalman'); break; }
       case Ev.Farthing: dogTold(g, this.notices, i); if (c === DogNews.Petted) this.hints.done('farthing'); break;
       case Ev.Company: companyTold(g, this.notices, i); break;
       case Ev.Rope: if (e.v[i]! > 0) { this.hints.done('rope'); this.notices.say('', ROPE_UI.sat[c ? 1 : 0], 'aside'); } else this.notices.say('', ROPE_UI.nobody, 'aside'); break;

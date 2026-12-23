@@ -22,6 +22,8 @@ import { CompanyNews, HEARD_IDS, WITH_IDS } from '../game/data/company.ts';
 import { FOUND_IDS, HOW_MANY, SLIP } from '../game/askedafter.ts';
 import { openWeights } from '../game/foes.ts';
 import { daysOn, leafOn, scoreOf } from '../game/almanack.ts';
+import { leftOff } from './left.ts';
+import { WHO } from '../game/text.ts';
 import { today } from '../engine/today.ts';
 import { PerspectiveCamera } from 'three';
 import { flatDungeon, flatNav } from '../../test/harness.ts';
@@ -344,7 +346,7 @@ function frame(now: number) {
 }
 
 if (state === 'title' || state === 'start') {
-  title.progress(1, UI.ready); void title.ready().then(async () => { await uiPresenter.init(fake, g); backdrop(); requestAnimationFrame(frame); }); setTimeout(() => { flags.ready = true; }, 2500);
+  title.progress(1, UI.ready); void (q.has('back') ? title.ready(WHO.other, leftOff(g)) : title.ready()).then(async () => { await uiPresenter.init(fake, g); backdrop(); requestAnimationFrame(frame); }); setTimeout(() => { flags.ready = true; }, 2500);
 } else if (state === 'loading') { title.progress(0.55, UI.loading); setTimeout(() => { flags.ready = true; }, 2000); } else {
   document.getElementById('loading')!.style.transition = 'none'; title.close();
   await uiPresenter.init(fake, g);
