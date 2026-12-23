@@ -36,8 +36,10 @@ const linked = (n: number) => rows.n.some((k) => k === n);
 
 test('every blow of theirs is on the floor for long enough, and a walk gets her out of it', () => {
   const casts: [number[], number[]][] = [[[Neighbour, Neighbour, Neighbour], [SkillId.NeighbourSweep]], [[Neighbour], [SkillId.NeighbourHold]], [[Lamplighter], [SkillId.LampLight, SkillId.LampPoke]], [[Coalman], [SkillId.CoalSack, SkillId.CoalEmber]], [[Goose, Goose, Goose, Goose], [SkillId.GeeseRun]]];
-  for (const [who, skills] of casts) for (const walks of [true, false]) {
-    const a = arena(5), { g, p } = a, r = g.events.reader(), open: number[][] = [], name = ENEMIES[who[0]!]!.name, them = who.map((m, i) => foe(g, m, 6, i * 0.8 - 1));
+  // Once on ice as well: she stops when she is out, goes on sliding, and is never carried into a blow she could not have walked out of.
+  for (const [who, skills] of casts) for (const walks of [true, false, 'ice'] as const) {
+    const icy = walks === 'ice', a = icy ? arena(5, [], [], movementSystem) : arena(5), { g, p } = a; if (icy) g.dungeon.ice = new Uint8Array(g.dungeon.w * g.dungeon.h).fill(1);
+    const r = g.events.reader(), open: number[][] = [], name = ENEMIES[who[0]!]!.name, them = who.map((m, i) => foe(g, m, 6, i * 0.8 - 1));
     let hurt = 0; const seen = new Map<number, number>();
     run(a, 80, () => {
       while (r.next()) {
@@ -55,7 +57,7 @@ test('every blow of theirs is on the floor for long enough, and a walk gets her 
       let best = 1e9, bx = 0, bz = 0;
       for (let k = 0; k < 24; k++) { const s = Math.sin(k / 24 * Math.PI * 2), c = Math.cos(k / 24 * Math.PI * 2); for (let d = 0.1; d < Math.min(8, best); d += 0.1) if (!g.nav.free(Transform.x[p]! + s * d, Transform.z[p]! + c * d, 0.4) || them.some((o) => Motion.ghost[o] === 0 && Math.hypot(Transform.x[p]! + s * d - Transform.x[o]!, Transform.z[p]! + c * d - Transform.z[o]!) < 0.4 + Motion.radius[o]! && d > 0.15)) break; else if (!inside(Transform.x[p]! + s * d, Transform.z[p]! + c * d)) { best = d; bx = s; bz = c; } }
       // Even in deep snow.
-      Motion.vx[p] = bx * SPEED * SNOW.slow; Motion.vz[p] = bz * SPEED * SNOW.slow;
+      Motion.vx[p] = bx * SPEED * (icy ? 1 : SNOW.slow); Motion.vz[p] = bz * SPEED * (icy ? 1 : SNOW.slow);
     });
     for (const s of skills) assert.ok((seen.get(s) ?? 0) > 2, `${name} never tried ${s}: ${JSON.stringify([...seen])}`);
     if (!walks) assert.ok(hurt > 3, `${name} never hits anybody`);
