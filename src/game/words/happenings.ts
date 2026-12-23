@@ -4,8 +4,8 @@
  */
 import type { HappenId } from '../data/happenings.ts';
 
-/** By AreaId, or one for all four. */
-export type Said = string | readonly [string, string, string, string];
+/** By AreaId, or one for all five. */
+export type Said = string | readonly [string, string, string, string, string];
 export interface HappenText {
   /** Over it, as she comes near, and one line under that: before it begins, and while it goes on. */
   readonly name: Said; readonly line: Said; readonly busy: Said;
@@ -14,18 +14,18 @@ export interface HappenText {
 }
 export const HAPPENINGS: Readonly<Record<HappenId, HappenText>> = {
   boot: {
-    name: 'Somebody, sitting down', line: ['She has one boot on.', 'She is holding a saucer.', 'She has a dog\'s lead, and no collar for it.', 'She has one red mitten on.'], busy: ['She will wait for the other one.', 'She will wait for the cup.', 'She will wait. She has the lead.', 'She will wait, with the other hand in her sleeve.'],
-    begins: ['I had the other boot two rooms ago.', 'There was a cup went with this. It is not far.', 'The collar came off somewhere back there.', 'I had the pair of them when we got off the boat.'],
-    done: ['That\'s the one. Here, you have this.', 'It wasn\'t even chipped. Here, you have this.', 'He\'ll want that when he comes in. Here.', 'There was a string to them once. Here, you have this.'],
+    name: 'Somebody, sitting down', line: ['She has one boot on.', 'She is holding a saucer.', 'She has a dog\'s lead, and no collar for it.', 'She has one red mitten on.', 'She has snow in her hair, and no hat.'], busy: ['She will wait for the other one.', 'She will wait for the cup.', 'She will wait. She has the lead.', 'She will wait, with the other hand in her sleeve.', 'She will wait for the hat.'],
+    begins: ['I had the other boot two rooms ago.', 'There was a cup went with this. It is not far.', 'The collar came off somewhere back there.', 'I had the pair of them when we got off the boat.', 'It blew off two gates back. I did not like to run.'],
+    done: ['That\'s the one. Here, you have this.', 'It wasn\'t even chipped. Here, you have this.', 'He\'ll want that when he comes in. Here.', 'There was a string to them once. Here, you have this.', 'Now I can take it off to people. Here, you have this.'],
     over: 'She puts her hands in her lap. That was all it was.',
   },
   dinner: {
-    name: 'A table laid for eleven', line: ['Sit down with them a while.', 'Mind the wet end. Sit down a while.', 'Harvey isn\'t coming. Sit down.', 'It came over by boat, and it is still hot. Sit down.'], busy: 'They have only come for their dinner.',
+    name: 'A table laid for eleven', line: ['Sit down with them a while.', 'Mind the wet end. Sit down a while.', 'Harvey isn\'t coming. Sit down.', 'It came over by boat, and it is still hot. Sit down.', 'They have swept the bench for you. Sit down.'], busy: 'They have only come for their dinner.',
     begins: 'They come in by fours, and wipe their feet.', done: 'Eleven, and nobody left hungry.', over: 'It has gone cold. They understand.',
   },
   gong: {
-    name: ['The hand bell', 'The dinner gong', 'The triangle', 'The big bell'], line: 'Everybody will come. All of them, at once.', busy: 'They are all up.',
-    begins: ['They have not heard that for eleven years.', 'It carries over the water.', 'It says: leave it, and come in.', 'That is the one for when it is not a practice.'], done: 'Everybody has been called, and everybody came.', over: 'It has stopped humming.',
+    name: ['The hand bell', 'The dinner gong', 'The triangle', 'The big bell', 'The shop bell'], line: 'Everybody will come. All of them, at once.', busy: 'They are all up.',
+    begins: ['They have not heard that for eleven years.', 'It carries over the water.', 'It says: leave it, and come in.', 'That is the one for when it is not a practice.', 'It is shut for the weather. They came all the same.'], done: 'Everybody has been called, and everybody came.', over: 'It has stopped humming.',
   },
   change: {
     name: 'The one with the change', line: 'She is counting it back to somebody.', busy: 'She has your change, and she is off to the lamps.',
@@ -66,7 +66,7 @@ export const HAPPENINGS: Readonly<Record<HappenId, HappenText>> = {
   },
 };
 /** What the dog wants to see, and what she is sent for. */
-export const THERE = { dog: ['A small stone', 'Nobody cut a name on it. Somebody knew.'], boot: [['The other boot', 'Laced, and polished.'], ['A cup', 'It goes with a saucer.'], ['A dog\'s collar', 'The name on it has worn off.'], ['A red mitten', 'Darned at the thumb, in the wrong red.']] } as const;
+export const THERE = { dog: ['A small stone', 'Nobody cut a name on it. Somebody knew.'], boot: [['The other boot', 'Laced, and polished.'], ['A cup', 'It goes with a saucer.'], ['A dog\'s collar', 'The name on it has worn off.'], ['A red mitten', 'Darned at the thumb, in the wrong red.'], ['A hat', 'Her good one. There is snow in it.']] } as const;
 /** The water he is to go back to, and what he makes of a knock. */
 export const EEL = { there: ['The water', 'He can smell it from here.'], knocked: ['He did not care for that.', 'There is more of the water on you than on him.'] } as const;
 /** The first two who are found. */
