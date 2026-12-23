@@ -28,7 +28,7 @@ const chalkDust: Spec = { ...dust, color: CHALK, life: 1.05, size: 0.14, end: 0.
 /** Crumbs of it, which fall. */
 const chalkBit: Spec = { kind: P.Drop, color: CHALK, life: 0.6, size: 0.022, end: 0.016, gravity: 9, drag: 1, vary: 0.5, soft: 0.05 };
 /** Cold, whatever lamp stands beside it. */
-const breath: Spec = { kind: P.Glow, color: [0.15, 0.175, 0.19], life: 1.4, size: 0.07, end: 0.36, gravity: -0.12, drag: 1.9, wobble: 0.1, soft: 0.2, vary: 0.25 };
+const breath: Spec = { kind: P.Glow, color: [0.085, 0.1, 0.11], life: 1.4, size: 0.07, end: 0.36, gravity: -0.12, drag: 1.9, wobble: 0.1, soft: 0.2, vary: 0.25 };
 const drip: Spec = { ...drop, color: WATER, life: 0.72, size: 0.022, end: 0.02, gravity: 10, drag: 0, vary: 0 };
 const spray: Spec = { ...drop, color: WATER, life: 0.62, size: 0.036, end: 0.024, gravity: 9, vary: 0.55 };
 const inkDrop: Spec = { ...drop, color: INK, life: 0.6, size: 0.05, end: 0.035, gravity: 10, vary: 0.55 };

@@ -24,7 +24,7 @@ const SIDE = 160, HALF = 24, SQUARES = 28, TOP = 0.66;
 /** What a point of the map belongs to: nothing, a hall (1 to 3: its lamp), the ground outside, the river. */
 const YARD = 4, OUT = 5;
 /** How thick it is there at the most, of 255. */
-const THICK = [0, 235, 235, 235, 84, 255] as const;
+const THICK = [0, 220, 220, 220, 80, 215] as const;
 
 export class Fog {
   readonly mesh: Mesh;
@@ -68,7 +68,7 @@ export class Fog {
   frame(v: View, g: Game, dt: number, bodies: Query | null, warm: boolean) {
     const at = this.at.value; at.x = v.focusX; at.z = v.focusZ; at.y += dt; at.w = 1;
     this.mesh.visible = warm || !g.home.inside; if (g.home.inside) return;
-    if (v.pipeline) { const f = v.pipeline.fogTint.value as Color; this.tint.value.setRGB(f.r * 0.75 + 0.03, f.g * 0.75 + 0.035, f.b * 0.75 + 0.04); }
+    if (v.pipeline) { const f = v.pipeline.fogTint.value as Color; this.tint.value.setRGB(f.r * 0.66 + 0.025, f.g * 0.66 + 0.03, f.b * 0.66 + 0.035); }
     const { much, of, map, ring } = this, l = g.level, x0 = Math.max(0, Math.floor(v.focusX - HALF)), x1 = Math.min(SIDE - 1, Math.ceil(v.focusX + HALF)), z0 = Math.max(0, Math.floor(v.focusZ - HALF)), z1 = Math.min(SIDE - 1, Math.ceil(v.focusZ + HALF));
     // Half of the rows in one frame and half in the next. The first time all of it is there at once.
     const first = !this.filled, fill = first ? 1 : Math.min(1, dt * 0.9), gone = first ? 1 : Math.min(1, dt * 0.8), all = l.state === 'ended' ? 0 : 1 - l.lampsLit * 0.14; this.filled = true; this.turn ^= 1;
