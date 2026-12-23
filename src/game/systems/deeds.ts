@@ -17,6 +17,7 @@ import type { Game, System } from '../game.ts';
 import { AREA_COUNT, AreaId, Bar, CLASS_COUNT, ModelId, Rarity, SkillId, SLOT_COUNT } from '../ids.ts';
 import { rollItem, treasuresOf, wornOf } from '../keepsakes.ts';
 import { best, CANDLE_IDS, count, foundCherished } from '../register.ts';
+import { stampOf } from '../almanack.ts';
 import { yearOf } from '../trade.ts';
 import { everywhere } from './notices.ts';
 
@@ -54,7 +55,7 @@ const SLATES_NEAR = 6;
 const EVERY_PLACE = (1 << AREA_COUNT) - 1;
 
 /** Nights are told apart by who is out as well: each has nights of their own. */
-const stamp = (g: Game) => g.home.night * 10 + g.ps.cls;
+const stamp = (g: Game) => stampOf(g) * 10 + g.ps.cls;
 
 /** How many deeds were finished on this night of hers. */
 export function writtenTonight(g: Game): number { const { counts } = g.home.register, now = stamp(g); let n = 0; for (let i = 0; i < DEED_NIGHT.length; i++) if (counts[DEED_NIGHT[i]!] === now) n++; return n; }
@@ -74,9 +75,10 @@ function lookBack(g: Game) {
 function look(g: Game) {
   const { home, ps } = g;
   let worn = 0, cherished = 0;
-  for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s]; if (it) { worn++; if (it.rarity >= Rarity.Cherished) cherished++; } }
+  // What is lent to her she has not come by.
+  for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s]; if (it && !it.lent) { worn++; if (it.rarity >= Rarity.Cherished) cherished++; } }
   let together = 0; for (let s = 0; s < SLOT_COUNT; s++) { const it = ps.equipped[s]; if (it && it.of) together = Math.max(together, wornOf(g, it.of)); }
-  best(g, C.together, together); best(g, C.worn, worn); best(g, C.wornCherished, cherished); best(g, C.evenings, home.told); best(g, C.night, home.nightsDone);
+  best(g, C.together, together); best(g, C.worn, worn); best(g, C.wornCherished, cherished); best(g, C.evenings, home.told); best(g, C.night, home.nightsDone - (g.run.leaf ? 1 : 0));
   best(g, C.deepest, home.longest); best(g, BY_CLASS[ps.cls]!.sitting, home.longest); best(g, C.busiest, g.level.kills);
 }
 

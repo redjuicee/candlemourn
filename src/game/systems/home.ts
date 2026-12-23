@@ -13,6 +13,7 @@ import { Button, type Game, type System } from '../game.ts';
 import { Clip, ModelId, NpcId, Side, UiSound } from '../ids.ts';
 import { PLAYER } from '../data/skills.ts';
 import { dragged, P, resetPlayerState } from '../player/state.ts';
+import { houseOpen } from '../almanack.ts';
 import { lampsMend } from '../foes.ts';
 import { fighters } from '../spatial.ts';
 import { onLevelFloor } from './movement.ts';
@@ -83,7 +84,7 @@ export function createHomeSystem(): System {
         Transform.x[e] = Transform.px[e] = d.x; Transform.z[e] = Transform.pz[e] = d.z; Transform.rot[e] = Transform.prot[e] = d.rot; Doorway.index[e] = i;
       }
       // A later night begins by the fire. In a sitting there is only the next stair. The last page, opened again, has the fire behind it, where nobody can come up.
-      if (((g.home.night > 1 && g.run.depth === 0) || g.level.state === 'ended') && g.player >= 0) { g.home.cameBy = -1; g.home.inside = true; put(g, h.mat, 'house'); }
+      if (((g.home.night > 1 && g.run.depth === 0 && !g.run.leaf) || g.level.state === 'ended') && g.player >= 0) { g.home.cameBy = -1; g.home.inside = true; put(g, h.mat, 'house'); }
     },
     step(g, dt) {
       const h = g.dungeon.home, { home, level, ps } = g, e = g.player;
@@ -127,7 +128,7 @@ export function createHomeSystem(): System {
     home.repeat = false;
     if (home.nightsDone >= home.night) return;
     home.nightsDone = home.night;
-    if (home.best === 0 || level.seconds < home.best) home.best = level.seconds;
+    if (!g.run.leaf && (home.best === 0 || level.seconds < home.best)) home.best = level.seconds;
     home.saveVersion++;
   }
 
@@ -140,7 +141,7 @@ export function createHomeSystem(): System {
   }
   function opens(g: Game, lamp: number) {
     const d = doors[lamp];
-    if (!d || lamp >= HOUSE_DOOR || open & (1 << lamp)) return;
+    if (!d || lamp >= HOUSE_DOOR || open & (1 << lamp) || !houseOpen(g, lamp)) return;
     open |= 1 << lamp;
     g.events.emit(Ev.Door, lamp, -1, 0, d.x, 0, d.z);
   }

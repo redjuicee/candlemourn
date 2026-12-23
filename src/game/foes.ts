@@ -6,11 +6,12 @@ import { BIG, CONDITIONS_DO as C } from './data/enemies.ts';
 import { DEEPEST_FINDS, growth, longRoad, NIGHT } from './data/home.ts';
 import { CONDITION_IDS, HEAVY, HEAVY_IDS, PAY_IDS, SITTING, type ConditionId, type PayId } from './data/nights.ts';
 import type { Game } from './game.ts';
+import { strengthOf } from './almanack.ts';
 import { AreaId, FIELD_DEAD, ModelId, roleOf, WEIR_DEAD } from './ids.ts';
 
-/** Whether tonight's notice has this condition; `pays` whether it pays that. */
-export const under = (g: Game, id: ConditionId) => g.run.notice !== null && CONDITION_IDS[g.run.notice.condition] === id;
-export const pays = (g: Game, id: PayId) => g.run.notice !== null && PAY_IDS[g.run.notice.pay] === id;
+/** Whether tonight's notice has this condition, or a leaf of the almanack as one of its two; `pays` whether it pays that. */
+export const under = (g: Game, id: ConditionId) => { const n = g.run.notice; return n !== null && (CONDITION_IDS[n.condition] === id || (n.with !== undefined && CONDITION_IDS[n.with] === id)); };
+export const pays = (g: Game, id: PayId) => g.run.notice !== null && g.run.leaf === null && PAY_IDS[g.run.notice.pay] === id;
 /** One of the small ones, and one of the big ones, of the place where she is: for whatever calls somebody up. */
 export const smallOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Drowned : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Gleaner : g.dungeon.area === AreaId.School ? ModelId.Slate : ModelId.TallowedA);
 export const bigOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Lockman : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Mower : g.dungeon.area === AreaId.School ? ModelId.Monitor : ModelId.Tollman);
@@ -35,14 +36,14 @@ export function heavyBlow(g: Game, amount: number, full: number, armor: number, 
 const deep = (g: Game, each: number) => (g.run.depth > 0 ? SITTING.first * each ** g.run.depth : 1);
 
 /** What the nights after the eighth add, for the years she has had meanwhile (docs/NIGHTS.md, 5). */
-const long = (g: Game, most: number) => 1 + most * longRoad(g.home.night);
+const long = (g: Game, most: number) => 1 + most * longRoad(strengthOf(g));
 const thin = (g: Game) => (under(g, 'thinSkin') ? C.thinSkin.both : 1);
 /** The dead: times the health and the damage they have on the first night. */
-export const deadHealth = (g: Game, model: number) => (1 + NIGHT.hp * growth(g.home.night)) * deep(g, SITTING.each.hp) * long(g, NIGHT.long.hp) * (1 + HEAVY.hp[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.hp : under(g, 'outing') && isBig(model) ? C.outing.hp : 1);
-export const deadPower = (g: Game) => (1 + NIGHT.damage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * thin(g) * (1 + HEAVY.damage[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.damage : 1);
+export const deadHealth = (g: Game, model: number) => (1 + NIGHT.hp * growth(strengthOf(g))) * deep(g, SITTING.each.hp) * long(g, NIGHT.long.hp) * (1 + HEAVY.hp[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.hp : under(g, 'outing') && isBig(model) ? C.outing.hp : 1);
+export const deadPower = (g: Game) => (1 + NIGHT.damage * growth(strengthOf(g))) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * thin(g) * (1 + HEAVY.damage[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.damage : 1);
 /** Whoever keeps the candle. */
-export const bossHealth = (g: Game) => (1 + NIGHT.osmerHp * growth(g.home.night)) * deep(g, SITTING.each.boss) * long(g, NIGHT.long.boss) * (1 + HEAVY.boss[g.run.heavy]!);
-export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * (1 + HEAVY.keeper[g.run.heavy]!) * thin(g);
+export const bossHealth = (g: Game) => (1 + NIGHT.osmerHp * growth(strengthOf(g))) * deep(g, SITTING.each.boss) * long(g, NIGHT.long.boss) * (1 + HEAVY.boss[g.run.heavy]!);
+export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(strengthOf(g))) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * (1 + HEAVY.keeper[g.run.heavy]!) * thin(g);
 /** Asked at every blow: after midnight they hit harder by the minute. */
 export const lateness = (g: Game) => (under(g, 'midnight') ? 1 + Math.min(C.midnight.most, C.midnight.more * Math.max(0, (g.level.seconds - C.midnight.from) / 60)) : 1);
 /** How fast they walk and how soon they are rested. Never how long a blow is announced. */

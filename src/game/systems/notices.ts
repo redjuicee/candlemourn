@@ -16,6 +16,8 @@ import { rollItem, slotOf, strengthenItem, treasuresOf } from '../keepsakes.ts';
 import { refreshStats } from '../player/state.ts';
 import { C, CONDITION_COUNTS } from '../data/deeds.ts';
 import { best, CANDLE_IDS, count, earn, foundCherished } from '../register.ts';
+import { LEAF } from '../data/almanack.ts';
+import { leafHangs, leafOut } from './almanack.ts';
 import { dropLoot, levelOf } from './loot.ts';
 import { pay } from './trade.ts';
 
@@ -59,7 +61,7 @@ const NOTICES_STEPS = 2;
 
 export const everywhere = (g: Game): Item[] => [...g.ps.equipped, ...g.ps.bag, ...g.ps.stash, ...g.home.soldBack, ...(g.home.bundle?.items ?? [])].filter((it) => it !== null);
 /** Hers, wherever there is room: the bag, the cupboard, or the bundle at the first stair. */
-function hand(g: Game, it: Item) {
+export function hand(g: Game, it: Item) {
   const { ps, home } = g, { start } = g.dungeon;
   if (ps.bag.length < ps.bagMax) ps.bag.push(it); else if (ps.stash.length < ps.stashMax) ps.stash.push(it); else (home.bundle ??= { x: start.x, z: start.z, items: [] }).items.push(it);
   ps.itemsVersion++;
@@ -95,10 +97,10 @@ export function candleOut(g: Game) {
   // All three, for the first time: one page more after the ending. The number says which ending it was (threeNow).
   if (allThree(home.candles) && !allThree(was)) best(g, 'three', burnedDown(g));
   if (home.candles[AreaId.School] === 1) best(g, 'lampDown', burnedDown(g));
-  if (run.heavy > 0) best(g, HEAVY_IDS[run.heavy]!, 1);
+  if (run.heavy > 0 && !run.leaf) best(g, HEAVY_IDS[run.heavy]!, 1);
   count(g, CANDLE_IDS[run.area]!); earn(g, YEARS.candle + YEARS.deeper * run.depth);
   // Sitting the same night twice is no way to be paid twice.
-  if (run.notice && first) settleUp(g, run.notice);
+  if (run.leaf) leafOut(g); else if (run.notice && first) settleUp(g, run.notice);
   if (run.depth > 0) {
     if (run.depth === 1 && first) count(g, 'sittings');
     home.longest = Math.max(home.longest, run.depth + 1);
@@ -133,7 +135,7 @@ export const noticeSystem: System = {
   init(g) {
     news = g.events.reader();
     // At once: the night stands still while the board is read, and by its next step she has turned away.
-    g.commands.pickNotice = (i) => { const { home } = g; if (home.reading && Number.isInteger(i) && i >= -1 && i < home.board.length) { home.picked = i; home.saveVersion++; } };
+    g.commands.pickNotice = (i) => { const { home } = g; if (home.reading && Number.isInteger(i) && ((i >= -1 && i < home.board.length) || (i === LEAF && leafHangs(g)))) { home.picked = i; home.saveVersion++; } };
     // The scale stands by the board: at home, and on the last page. For the night after this one.
     g.commands.weigh = (n) => { const { home, level } = g; if ((home.reading || level.state === 'ended') && Number.isInteger(n) && n >= 0 && n <= openWeights(home.register.counts, home.candles) && n !== home.heavy) { home.heavy = n; home.saveVersion++; } };
     if (g.home.board.length === 0) { g.home.board = writeBoard(g); g.home.picked = -1; g.home.saveVersion++; }

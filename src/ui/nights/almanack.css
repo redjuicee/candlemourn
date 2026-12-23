@@ -1,0 +1,43 @@
+/* The almanack (docs/NIGHTS.md, 12): a printed leaf among the written notices, its part of the last page, and a sheet of a calendar in the register. */
+.pinned.four { grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0, 32rem)) minmax(0, 43rem); gap: min(3rem, 1.8vw); }
+.pinned.four .slipp:not(.leaflet) { padding-left: min(2rem, 1.2vw); padding-right: min(2rem, 1.2vw); }
+.pinned .slipp.leaflet { grid-template-rows: none; grid-auto-rows: auto; align-content: space-between; justify-items: stretch; row-gap: min(.5rem, .45vh); padding: max(3.6rem, min(3.8rem, 3.6vh)) min(2.4rem, 1.5vw) min(1.8rem, 1.6vh); transform: rotate(-1deg); color: #1d140c; }
+/* Whiter than what people write on, with a printer's double rule and the stubs of the leaves before it. */
+.leaflet .sheet { filter: saturate(.55) brightness(1.13); }
+.leaflet .sheet::after { content: ""; position: absolute; inset: 1.1rem; border: .3rem double rgba(40,26,14,.75); }
+.leaflet .top { font-size: 1.9rem; line-height: 1; font-variant-caps: small-caps; letter-spacing: .14em; color: #8d2411; font-weight: 700; }
+.leaflet .day { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.2rem; text-align: left; padding: 0 .6rem min(.5rem, .4vh); border-bottom: .15rem solid rgba(40,26,14,.8); }
+.leaflet .day strong { font-size: min(7.6rem, 9vh); line-height: .84; font-weight: 700; font-variant-numeric: lining-nums; letter-spacing: -.04em; color: #8d2411; }
+.pinned .leaflet .day b { display: block; font-size: 2.5rem; line-height: 1; font-style: normal; } .leaflet .day small { display: block; margin-top: .3rem; font-size: var(--t-xs); line-height: 1.1; }
+.leaflet .moon { display: grid; justify-items: center; text-align: center; } .leaflet .moon svg { width: min(4.4rem, 5vh); } .leaflet .moon small { font-size: var(--t-xs); font-style: italic; white-space: nowrap; }
+.leaflet .saint { font-size: 1.95rem; line-height: 1.1; font-variant-caps: small-caps; letter-spacing: .02em; }
+.leaflet .advice { font-size: 2.1rem; line-height: 1.12; font-style: italic; padding-bottom: min(.6rem, .5vh); border-bottom: .1rem solid rgba(40,26,14,.55); }
+.leaflet .to, .leaflet .cond2 { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); align-items: center; gap: 1rem; text-align: left; line-height: 1.1; }
+.leaflet .to svg, .leaflet .cond2 svg { width: 3.4rem; height: 3.4rem; }
+.pinned .leaflet .to b, .pinned .leaflet .cond2 b { display: inline; margin-right: .8rem; font-size: 2.05rem; line-height: 1.05; font-style: normal; } .leaflet .to small, .leaflet .cond2 small { font-size: var(--t-xs); } .leaflet .cond2 small { display: block; }
+.leaflet .small3 { padding-top: min(.5rem, .4vh); border-top: .1rem solid rgba(40,26,14,.55); font-size: var(--t-xs); line-height: 1.18; }
+.leaflet .pays2 { font-size: var(--t-s); line-height: 1.1; font-weight: 700; color: #8d2411; }
+.leaflet .stamp { left: 50%; top: 27%; } .leaflet.had .stamp { opacity: .92; } .leaflet.had.promised .stamp { opacity: .92; }
+
+/* under the round map: two conditions one beside the other, or one under the other where there is no room */
+.agreed.two { flex-wrap: wrap; justify-content: center; white-space: nowrap; max-width: calc(var(--d) * 1.15); row-gap: 0; }
+.sheet .ribbon.lent, .lk-tip .ribbon.lent { color: #2a180a; background: #cdb98a; }
+
+/* the last page */
+.entries .aside2 { padding: .3rem 0 .6rem; font-size: 2rem; line-height: 1.25; font-style: italic; color: var(--ink-2); }
+.copycard { display: grid; justify-items: center; gap: min(1.4rem, 1.3vh); padding: min(1.6rem, 1.6vh) 2rem; background: linear-gradient(100deg, rgba(60,36,17,.72), rgba(24,17,12,.86) 55%, rgba(14,11,9,.9)); box-shadow: 0 0 0 .1rem #0a0807, 0 0 0 .3rem #57472f, 0 0 0 .4rem #0a0807, 0 1.4rem 3rem #000; }
+.told2 { width: 100%; box-sizing: border-box; resize: none; border: 0; padding: 0 .4rem; overflow: hidden; field-sizing: content; background: none; font: inherit; font-size: var(--t-s); line-height: 1.36; color: var(--bone); user-select: text; pointer-events: auto; cursor: text; } .told2:focus { outline: none; } .told2::selection { background: #a5441a; color: #fff3d8; }
+.copycard .lk-btn { min-width: 22rem; }
+
+/* the register: four weeks of leaves */
+.leafpage.almanack { display: grid; grid-template-rows: auto auto; gap: min(1.4rem, 1.2vh); }
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: min(.8rem, .8vh) .9rem; }
+.calendar .head { font-size: var(--t-s); text-align: center; font-variant-caps: small-caps; letter-spacing: .08em; color: #5e1d08; }
+.calendar .date { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: min(12.6rem, 12.4vh); padding: .5rem .8rem .5rem; background: rgba(240,226,190,.34); box-shadow: inset 0 0 0 .1rem rgba(60,42,24,.5); }
+.date .num { display: flex; align-items: center; gap: .6rem; line-height: 1; } .date .num b { font-size: 2.3rem; font-variant-numeric: lining-nums; } .date .num small { font-size: var(--t-xs); font-style: italic; } .date .moon2 { width: 2rem; height: 2rem; margin-left: auto; opacity: .75; }
+.date .put { display: flex; align-items: flex-end; justify-content: center; gap: .7rem; min-height: 0; } .date .was { width: min(3.4rem, 4vh); height: min(3.4rem, 4vh); align-self: center; opacity: .2; } .date .gone { width: 1.7rem; height: min(3.8rem, 4.4vh); --hot: #c8541c; color: #4b2c16; }
+.date .put strong { font-size: 2.4rem; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; color: #5e1d08; }
+.date .by { display: flex; justify-content: center; gap: .5rem; min-height: 1.1rem; } .date .dot { width: 1rem; height: 1rem; border-radius: 50%; background: var(--own); box-shadow: 0 0 0 .15rem #3a2413; }
+.date.out { background: rgba(250,238,204,.7); } .date.after { opacity: .42; } .date.today { box-shadow: inset 0 0 0 .3rem #97281a; }
+.calsum { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 3rem; font-size: var(--t-m); font-style: italic; } .calsum b { font-style: normal; }
+@media (max-height: 760px) { .leaflet .top { font-size: 1.7rem; } }

@@ -1,7 +1,10 @@
 import { nextArea } from '../game/areas.ts';
 import { SaveTrouble, type Game } from '../game/game.ts';
 import { canChangeHere, changedSave, changeHere } from '../game/coats.ts';
-import { deeper, goingOn, nextNight, nobodyYet, opened, readSave, SAVE_KEY, SAVE_VERSION, SPARE_KEY, taken, toSave, versionOf, type Save } from '../game/save.ts';
+import { leafOn } from '../game/almanack.ts';
+import { today } from './today.ts';
+import { LEAF } from '../game/data/almanack.ts';
+import { deeper, goingOn, leafAgain, leafTaken, nextNight, nobodyYet, opened, readSave, SAVE_KEY, SAVE_VERSION, SPARE_KEY, taken, toSave, versionOf, type Save } from '../game/save.ts';
 
 /**
  * Where a night is kept between visits: one text in this browser's own storage, and beside it the last one that could be
@@ -25,7 +28,7 @@ export function asksWho(kept: Save | null): boolean {
   try { return localStorage.getItem(ASKED) !== '1'; } catch { return true; }
 }
 
-const parse = (s: Save | null) => s && opened(s);
+const parse = (s: Save | null) => s && opened(s, today());
 /** What there is, or null. A night that was finished and not followed by another comes back on its last page. */
 export function load(fresh: boolean): Save | null {
   try {
@@ -78,9 +81,9 @@ export class Keeper {
     addEventListener('pagehide', () => this.now());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.now(); });
     // "The same night again": kept with the night itself, so that it stays this night however often the page is opened.
-    g.commands.restart = () => { if (leaving) return; if (g.run.over) { this.write(goingOn(toSave(g))); again(true); return; } if (g.home.nightsDone >= g.home.night) g.home.repeat = true; this.now(); again(false); };
-    g.commands.nextNight = (i) => { if (leaving) return; const s = toSave(g); this.write(nextNight(s, i === undefined ? taken(s) : g.home.board[i] ?? null)); again(true); };
-    g.commands.goDown = () => { if (leaving || g.run.over || g.home.nightsDone < g.home.night) return; this.write(deeper(toSave(g), nextArea(g), g.ps.level, g.ps.xp)); again(true); };
+    g.commands.restart = () => { if (leaving) return; if (g.run.over) { this.write(goingOn(toSave(g), today())); again(true); return; } if (g.run.leaf && g.home.nightsDone >= g.home.night) { this.write(leafAgain(toSave(g))); again(true); return; } if (g.home.nightsDone >= g.home.night) g.home.repeat = true; this.now(); again(false); };
+    g.commands.nextNight = (i) => { if (leaving) return; const s = toSave(g); this.write(nextNight(s, i === undefined ? taken(s) : g.home.board[i] ?? null, i === undefined ? leafTaken(s, today()) : i === LEAF && g.home.nightsDone > 0 ? leafOn(today(), s.candles) : null)); again(true); };
+    g.commands.goDown = () => { if (leaving || g.run.over || g.run.leaf || g.home.nightsDone < g.home.night) return; this.write(deeper(toSave(g), nextArea(g), g.ps.level, g.ps.xp)); again(true); };
   }
   private inside = false;
   /** She goes in: from now on this tab is the one that keeps the night. If another went further since this page was opened, begin from there: false, the page is on its way. */

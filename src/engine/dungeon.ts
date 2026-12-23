@@ -340,7 +340,7 @@ export class Dungeon implements Presenter {
       if (lost) { sack.x[0] = sack.matrices[12] = lost.x; sack.z[0] = sack.matrices[14] = lost.z; }
     }
     for (let i = 0; i < this.homeDoors.length; i++) {
-      const q = this.homeDoors[i]!, want = level.lamps[q.lamp]!.lit ? 1 : LATE;
+      const q = this.homeDoors[i]!, want = level.lamps[q.lamp]!.lit && g.run.leaf === null ? 1 : LATE;
       if (q.open === want) continue;
       q.open += Math.min(1, dt / 0.9) * (want - q.open > 0 ? 1 : -1); q.open = Math.max(LATE, Math.min(1, q.open));
       const o = Math.max(0, q.open), k = o * o * (3 - 2 * o);

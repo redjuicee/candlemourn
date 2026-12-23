@@ -9,6 +9,7 @@ import { Kind } from '../data/nights.ts';
 import { UNLOCK } from '../data/skills.ts';
 import { areaOpen } from '../areas.ts';
 import { answerAll, answers, Ask, ask, forgetAsked, missing, placeOf, REFUSED, SILENT } from '../asked.ts';
+import { strengthOf } from '../almanack.ts';
 import { deeperFinds, luckCherished, luckKept } from '../foes.ts';
 import type { Game, Item, System } from '../game.ts';
 import { AreaId, Rarity, SkillId, SLOT_COUNT, UiSound } from '../ids.ts';
@@ -80,7 +81,7 @@ function makeCherished(g: Game, level: number, sure: boolean): Item | null {
   return rollItem(g.rng, best, lovedToday(g) && canBeLoved(best) && g.rng.chance(BELOVED.chance) ? Rarity.Beloved : Rarity.Cherished, level);
 }
 /** Whether a beloved thing may turn up at all: from the fifth night, or a sitting's third candle. */
-const lovedToday = (g: Game) => g.home.night >= BELOVED.night || g.run.depth >= BELOVED.depth;
+const lovedToday = (g: Game) => strengthOf(g) >= BELOVED.night || g.run.depth >= BELOVED.depth;
 
 /** One of somebody's belongings that she has not got: of somebody of whom she has something already, if there is one, more often than not. Null when there is none left. */
 function pickBelonging(g: Game): ItemBase | null {
@@ -128,9 +129,9 @@ export function dropLoot(g: Game, x: number, z: number, level: number, minRarity
   const { run } = g;
   if (run.finds > 0) { rarity = Math.max(rarity, Rarity.Kept); run.finds--; }
   if (run.treasures > 0) { rarity = Rarity.Cherished; run.treasures--; if (run.gifts[Kind.stairs]) g.events.emit(Ev.Kind, -1, -1, Kind.stairs, x, 0, z); }
-  const lv = Math.max(1, Math.round(level)) + NIGHT.items * growth(g.home.night) + deeperFinds(g);
+  const lv = Math.max(1, Math.round(level)) + NIGHT.items * growth(strengthOf(g)) + deeperFinds(g);
   let item = rarity === Rarity.Cherished ? makeCherished(g, lv, sure) : null;
-  if (!item && rarity >= Rarity.Kept && (g.home.night > 1 || g.level.lampsLit > 0) && g.rng.chance(BELONGING.chance)) { const b = pickBelonging(g); if (b) item = rollItem(g.rng, b, Rarity.Kept, lv); }
+  if (!item && rarity >= Rarity.Kept && (strengthOf(g) > 1 || g.level.lampsLit > 0) && g.rng.chance(BELONGING.chance)) { const b = pickBelonging(g); if (b) item = rollItem(g.rng, b, Rarity.Kept, lv); }
   if (!item) item = rollItem(g.rng, pickBase(g, pickSlot(g)) ?? findsOf(g.ps.cls)[0]!, Math.min(rarity, Rarity.Kept), lv);
   const e = lay(g, item, x, z, true);
   if (e >= 0) { tonight.found++; tonight.slots[item.slot] = tonight.slots[item.slot]! + 1; g.home.saveVersion++; if (item.rarity >= Rarity.Cherished) foundCherished(g, item.base, item.rarity === Rarity.Beloved); }

@@ -26,6 +26,7 @@ import { Clip, ModelId, Rarity, Side, SkillId, TelegraphShape, roleOf } from '..
 import { TRAIT_COUNTS } from '../data/deeds.ts';
 import { count, earn } from '../register.ts';
 import { fighters } from '../spatial.ts';
+import { strengthOf } from '../almanack.ts';
 import { dropLoot, levelOf } from './loot.ts';
 import { pay } from './trade.ts';
 
@@ -51,12 +52,12 @@ const EASY = [Trait.late, Trait.toldNot, Trait.letGo] as const;
 
 /** How many come tonight, the one of the third hall among them. */
 export function howMany(g: Game): number {
-  if (g.home.night < 2 && g.run.depth === 0) return 1;
-  return Math.min(REMEMBERED.most, REMEMBERED.many + Math.floor((g.home.night - 2) / 2)) * (under(g, 'anybody') ? CONDITIONS_DO.anybody.times : 1) + moreRemembered(g);
+  if (strengthOf(g) < 2 && g.run.depth === 0) return 1;
+  return Math.min(REMEMBERED.most, REMEMBERED.many + Math.floor((strengthOf(g) - 2) / 2)) * (under(g, 'anybody') ? CONDITIONS_DO.anybody.times : 1) + moreRemembered(g);
 }
 
 export function leadersFor(g: Game): Leader[] {
-  const { packs = [], rooms, spawns, seed } = g.dungeon, { night } = g.home, rng = new Rng((seed ^ Math.imul(night, 0x2545f491) ^ 0x3e11) >>> 0), out: Leader[] = [];
+  const { packs = [], rooms, spawns, seed } = g.dungeon, night = strengthOf(g), rng = new Rng((seed ^ Math.imul(night, 0x2545f491) ^ 0x3e11) >>> 0), out: Leader[] = [];
   let deck: number[] = [];
   const next = (model: number, not = 0) => {
     for (let pass = 0; ; pass++) {
@@ -106,7 +107,7 @@ let all: Query, brains: Query, news: EventReader | null = null, pullUntil = 0, p
 
 /** Makes one of the dead one of the well-remembered. name: index into FINISHED, or -1. bit: see Leader. */
 export function crown(g: Game, e: number, trait: number, trait2 = 0, name = -1, bit = -1) {
-  const R = REMEMBERED, model = Model.id[e]!, big = isBig(model), hp = big ? R.hpBig : g.home.night < 2 && g.run.depth === 0 ? R.firstHp : R.hp;
+  const R = REMEMBERED, model = Model.id[e]!, big = isBig(model), hp = big ? R.hpBig : strengthOf(g) < 2 && g.run.depth === 0 ? R.firstHp : R.hp;
   g.world.add(e, Elite);
   Elite.trait[e] = trait; Elite.trait2[e] = trait2; Elite.name[e] = name; Elite.at[e] = g.time; Elite.n[e] = 0;
   Health.hp[e] = Health.max[e] = Health.max[e]! * hp;
@@ -307,7 +308,7 @@ function finished(g: Game, e: number) {
   // Once a night, however often the page is opened again.
   tonight.led |= 1 << bit; g.home.saveVersion++;
   count(g, 'remembered'); count(g, TRAIT_COUNTS[Elite.trait[e]!]!); if (Elite.trait2[e]) count(g, TRAIT_COUNTS[Elite.trait2[e]!]!); earn(g, YEARS.remembered);
-  pay(g, REMEMBERED.pennies + REMEMBERED.penniesMore * growth(g.home.night), x, z);
+  pay(g, REMEMBERED.pennies + REMEMBERED.penniesMore * growth(strengthOf(g)), x, z);
   dropLoot(g, x, z, levelOf(g), g.rng.chance(REMEMBERED.cherished) ? Rarity.Cherished : Rarity.Kept);
 }
 

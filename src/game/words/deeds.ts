@@ -94,4 +94,7 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   quick: { name: 'Home While It Is Hot', line: 'Put out a candle within ten minutes.' },
   scale: { name: 'Honest Weight', line: 'Put out a candle with this many pennyweights on the scale.' },
   thread: { name: 'Hanging by the Wick', line: 'Put out a candle with hardly any health left.' },
+  leaves: { name: 'The Same Dark as Everybody', line: 'Take the almanack\'s leaf, and put its candle out.' },
+  leafBest: { name: 'To the Penny', line: 'Have one leaf of the almanack come to this many pennies.' },
+  leafFive: { name: 'All Down the Column', line: 'Put out a leaf\'s candle with different ones of the five.' },
 };

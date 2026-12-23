@@ -5,7 +5,8 @@ import type { Rng } from '../core/math.ts';
 import type { DungeonData, Nav } from '../world/types.ts';
 import type { SetId } from './data/finds.ts';
 import type { Place } from './ids.ts';
-import type { OwnSave } from './save.ts';
+import type { OwnSave, SavedItem } from './save.ts';
+import type { LeafPay } from './data/almanack.ts';
 
 /** Player input for one step, already turned into world terms. `pressed` bits are set for exactly one step. */
 export interface InputState {
@@ -32,7 +33,9 @@ export interface Item { name: string; slot: number; rarity: number; level: numbe
   /** How many of the dead have been finished with it on: only a beloved thing counts. */
   count: number;
   /** Whose it was (data/finds.ts), or null. */
-  of: SetId | null }
+  of: SetId | null;
+  /** The almanack's (game/almanack.ts): it goes back when the night is over. */
+  lent?: boolean }
 
 /** Where an item is, for commands and pages. */
 export const Where = { Bag: 0, Worn: 1, Stash: 2, Shelf: 3, SoldBack: 4 } as const;
@@ -103,7 +106,9 @@ export interface LevelState {
 /** One dish by a lamp, with a kindness on it: `kind` is an index into KINDNESS_IDS. `by`: the vigil lamp, -1 the first stair. held: 0..1 while she stands by it. */
 export interface Offer { x: number; z: number; kind: number; by: number; held: number }
 /** A piece of paper on the board: AreaId, Condition, index into PAY_IDS, the slot it means (or -1), and the pennies it pays (or 0). */
-export interface Notice { area: number; condition: number; pay: number; slot: number; pennies: number }
+export interface Notice { area: number; condition: number; pay: number; slot: number; pennies: number; /** A second condition: only a leaf of the almanack has one. */ with?: number }
+/** A night with a leaf of the almanack (game/almanack.ts). `tally`: what is counted, by Tally in data/almanack.ts, also from before the page was opened again. `score`: what it came to, once the candle is out. `counted`: it was the first of that date for her. `pay`: what was given besides. `own`: her own things, which wait. */
+export interface LeafRun { date: string; /** The same in days since 1970. */ day: number; tries: number; tally: number[]; score: number; counted: boolean; pay: LeafPay | ''; own: { worn: (SavedItem | null)[]; bag: SavedItem[]; bundle: SavedItem[] } }
 /** What belongs to tonight, or to the whole sitting (docs/NIGHTS.md). Kept in the save, so a reload loses nothing. */
 export interface RunState {
   area: number;
@@ -127,6 +132,8 @@ export interface RunState {
   over: boolean;
   /** Pennyweights on the scale tonight, 0 to HEAVY.most (data/nights.ts). A sitting keeps them on every stair. */
   heavy: number;
+  /** Tonight is the almanack's, or null. */
+  leaf: LeafRun | null;
 }
 
 /** The Late House and everything that outlives a night. See docs/HOME.md. */
@@ -157,7 +164,7 @@ export interface HomeState {
   repeat: boolean;
   /** What this night has given so far, also before the page was opened again: starting the night over is no way to be paid twice. */
   tonight: Tonight;
-  /** Three pieces of paper for the night after this one; made by systems/notices.ts at the start of every night. `picked`: the one she said she would take, or -1. */
+  /** Three pieces of paper for the night after this one; made by systems/notices.ts at the start of every night. `picked`: the one she said she would take, LEAF (data/almanack.ts) for the almanack's, or -1. */
   board: Notice[]; picked: number;
   /** Pennyweights she has put on the scale by the board, for the next night and those after it, until she takes them off again. */
   heavy: number;
@@ -169,6 +176,8 @@ export interface HomeState {
   trade: { earned: number; knacks: Uint8Array };
   /** The register, for everybody together: numbers and finished deeds by id. */
   register: { counts: Record<string, number>; deeds: string[] };
+  /** The almanack, for everybody together: what counted, by date and ClassId. */
+  almanack: Record<string, number[]>;
   /** Everybody who is not out tonight, by ClassId, as the save keeps them (OwnSave in save.ts). Nothing in the game looks inside. */
   others: (OwnSave | null)[];
   /** Bumped when something worth saving changed; `saveAtOnce` when it must not wait for the next round. */
@@ -199,11 +208,11 @@ export interface Tonight {
 export interface Commands { equip(bagIndex: number, uid?: number): void; drop(bagIndex: number, uid?: number): void; respawn(): void; finishCandle(): void;
   /** The same night from the first stair. */
   restart(): void;
-  /** After the candle is out: the next, heavier night, with notice `index` of the board; -1 is a plain one, and nothing at all whatever she picked at the board. */
+  /** After the candle is out: the next, heavier night, with notice `index` of the board, or LEAF for today's leaf of the almanack; -1 is a plain one, and nothing at all whatever she picked at the board. */
   nextNight(index?: number): void;
   /** After the candle is out: on down the next stair, with everything kept. */
   goDown(): void;
-  /** At the board: notice `index` for the next night, or -1 for none. */
+  /** At the board: notice `index` for the next night, LEAF for the almanack's, or -1 for none. */
   pickNotice(index: number): void;
   /** At the board and on the last page: so many pennyweights on the scale from the next night on. */
   weigh(n: number): void;

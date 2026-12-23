@@ -10,6 +10,7 @@ import type { Query } from '../core/ecs.ts';
 import { DOOR, LECTERN } from '../world/homespots.ts';
 import { clamp, smooth } from '../core/math.ts';
 import { Brain, Corpse, Elite, Loot, Model, Transform } from '../game/components.ts';
+import { houseOpen } from '../game/almanack.ts';
 import { S } from '../game/enemies/mind.ts';
 import type { Game } from '../game/game.ts';
 import { Happen, Is } from '../game/data/happenings.ts';
@@ -407,7 +408,7 @@ export class MapView {
     for (let i = 0; i < d.gates.length; i++) { const j = i * 4, q = this.gates; if (this.near(q[j]!, q[j + 1]!)) f.gate(q[j]!, q[j + 1]!, q[j + 2]!, q[j + 3]!, lv.gatesOpen[i] === 1); }
     for (let i = 0; i < d.chests.length; i++) { const c = d.chests[i]!; if (!lv.chestsOpen[i] && this.near(c.x, c.z)) f.put('chest', c.x, c.z); }
     if (home) {
-      for (let i = 0; i < home.doors.length; i++) { const p = home.doors[i]!; if (this.near(p.x, p.z)) f.put(lv.lamps[i]?.lit ? 'open' : 'shut', p.x, p.z); }
+      for (let i = 0; i < home.doors.length; i++) { const p = home.doors[i]!; if (this.near(p.x, p.z)) f.put(houseOpen(g, i) ? 'open' : 'shut', p.x, p.z); }
       if (g.home.inside || lv.place === 'house') f.put('open', home.door.x, home.door.z);
     }
     for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!; if (l.lit || this.near(l.x, l.z)) f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }

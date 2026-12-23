@@ -3,6 +3,12 @@
  * One of them is taken, or none. In the house it is for saying which one it will be; the last page then has that one on top.
  */
 import { CONDITION_IDS, CONDITION_WEIGHT, PAY_IDS } from '../../game/data/nights.ts';
+import { leafOn } from '../../game/almanack.ts';
+import { LEAF } from '../../game/data/almanack.ts';
+import { today } from '../../engine/today.ts';
+import { leafHangs } from '../../game/systems/almanack.ts';
+import { ALMANACK } from '../../game/words/almanack.ts';
+import { leafPaper } from './almanack.ts';
 import type { Game, Notice } from '../../game/game.ts';
 import { UiSound } from '../../game/ids.ts';
 import { CONDITIONS, NIGHTS_UI } from '../../game/words/nights.ts';
@@ -17,12 +23,12 @@ import { payOf } from './tonight.ts';
 import { wood } from './wood.ts';
 
 const PART = 64;
-/** The paper she said yes to at the board, or -1. */
+/** What she said yes to at the board: a notice, LEAF, or -1. */
 const said = (g: Game) => (g.home as { picked?: number }).picked ?? -1;
 
 export class Board {
   private readonly el: HTMLElement; private readonly on: Flag; private readonly after: Flag; private readonly row = h('div', 'pinned'); private readonly plain: HTMLButtonElement; private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement; private readonly note = h('p', 'note');
-  private readonly scales = new Scales(() => this.go.focus({ preventScroll: true })); private papers: HTMLButtonElement[] = []; private g: Game | null = null; private at = 0; private home = false; private busy = false; open = false;
+  private readonly scales = new Scales(() => this.go.focus({ preventScroll: true })); private papers: HTMLButtonElement[] = []; /** Whether the last of the papers is the almanack's. */ private leaf = false; private g: Game | null = null; private at = 0; private home = false; private busy = false; open = false;
   constructor(root: HTMLElement) {
     this.go = button('', () => this.take(), { main: true }); this.back = button(NIGHTS_UI.back, () => this.leave());
     this.plain = h('button', 'slipp plainone', h('b', '', NIGHTS_UI.plain), h('em', '', NIGHTS_UI.plainLine)); this.plain.type = 'button'; paper(this.plain); this.wire(this.plain, () => this.papers.length);
@@ -47,25 +53,26 @@ export class Board {
   /** `after`: on the last page, where taking one is the next night. Otherwise in the house, where it is a promise. */
   show(g: Game, after: boolean) {
     this.g = g; this.home = !after; this.busy = false; this.open = true;
-    this.papers = g.home.board.map((n, i) => this.paperFor(n, i, g.ps.cls)); this.row.replaceChildren(...this.papers); this.after.set(after); this.scales.show(g);
+    this.papers = g.home.board.map((n, i) => this.paperFor(n, i, g.ps.cls)); this.leaf = leafHangs(g); if (this.leaf) { const l = leafPaper(g, leafOn(today(), g.home.candles)), at = this.papers.length; this.wire(l, () => at); this.papers.push(l); }
+    this.row.replaceChildren(...this.papers); this.row.classList.toggle('four', this.leaf); this.after.set(after); this.scales.show(g);
     this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Open);
-    const yes = said(g); this.mark(yes); this.pick(yes >= 0 && yes < this.papers.length ? yes : 0, true);
+    const yes = said(g) === LEAF ? this.papers.length - 1 : said(g); this.mark(yes); this.pick(yes >= 0 && yes < this.papers.length ? yes : 0, true);
   }
   private mark(i: number) { this.papers.forEach((p, j) => p.classList.toggle('promised', i === j)); }
   private pick(i: number, quiet = false) {
     if (this.busy) return; if (i !== this.at && !quiet) uiSound(UiSound.Hover);
     this.at = i; const all = [...this.papers, this.plain]; all.forEach((p, j) => { p.classList.toggle('at', i === j); p.setAttribute('aria-checked', String(i === j)); p.tabIndex = -1; });
-    const none = i >= this.papers.length; this.go.firstElementChild!.textContent = none ? NIGHTS_UI.takePlain : NIGHTS_UI.take;
-    this.note.textContent = this.home ? NIGHTS_UI.tomorrow : NIGHTS_UI.carries; this.go.focus({ preventScroll: true });
+    const none = i >= this.papers.length, leaf = this.leaf && i === this.papers.length - 1; this.go.firstElementChild!.textContent = none ? NIGHTS_UI.takePlain : leaf ? ALMANACK.take : NIGHTS_UI.take;
+    this.note.textContent = leaf ? (this.home ? ALMANACK.promise : ALMANACK.carries) : this.home ? NIGHTS_UI.tomorrow : NIGHTS_UI.carries; this.go.focus({ preventScroll: true });
   }
   private take() {
     const g = this.g; if (!this.open || this.busy || !g) return;
-    const i = this.at < this.papers.length ? this.at : -1;
+    const i = this.at < this.papers.length ? this.at : -1, what = this.leaf && i === this.papers.length - 1 ? LEAF : i;
     if (this.home) {
-      uiSound(UiSound.Title); (g.commands as { pickNotice?(i: number): void }).pickNotice?.(i);
+      uiSound(UiSound.Title); (g.commands as { pickNotice?(i: number): void }).pickNotice?.(what);
       this.mark(i); if (i < 0) this.leave(); return;
     }
-    this.busy = true; uiSound(UiSound.Title); this.el.classList.add('leaving'); g.commands.nextNight(i);
+    this.busy = true; uiSound(UiSound.Title); this.el.classList.add('leaving'); g.commands.nextNight(what);
   }
   leave() { if (!this.open || this.busy) return; uiSound(UiSound.Close); this.close(); }
   /** What to do when it has been put away without an answer. */

@@ -8,9 +8,12 @@
  *
  * `uiPresenter` is an ordinary Presenter. See shell.ts for what the main loop has to respect.
  */
+import { houseOpen } from '../game/almanack.ts';
 import { FINDS_UI } from '../game/words/finds.ts';
 import type { Presenter, View } from '../engine/view.ts';
-import type { Game, Item } from '../game/game.ts';
+import type { Game, Item, LeafRun } from '../game/game.ts';
+import { ALMANACK } from '../game/words/almanack.ts';
+import { conditionsOf, dayName } from './nights/almanack.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
 import { Elite, Fighter, Health, Model, Transform } from '../game/components.ts';
 import { OPENS_AT, placeOnBar } from '../game/data/skills.ts';
@@ -126,7 +129,8 @@ class Interface implements Presenter {
   /** What was said yes to at the board, or how deep the sitting has got: said once, after the name of the place. */
   private agreed(g: Game) {
     const { run } = g, c = run.notice ? CONDITION_IDS[run.notice.condition] : undefined;
-    if (c) this.notices.say(CONDITIONS[c].name, CONDITIONS[c].line, 'agreed'); else if (run.depth > 0) this.notices.say(nthCandle(g), stubsLeft(g), 'agreed');
+    if (run.leaf) this.notices.say(ALMANACK.begins.replace('~', dayName(run.leaf.date)), conditionsOf(run.notice!).map((k) => CONDITIONS[k].name).join(', and ').concat('.'), 'agreed'); // alloc-ok: once in a night
+    else if (c) this.notices.say(CONDITIONS[c].name, CONDITIONS[c].line, 'agreed'); else if (run.depth > 0) this.notices.say(nthCandle(g), stubsLeft(g), 'agreed');
   }
 
   private clear() {
@@ -273,10 +277,18 @@ class Interface implements Presenter {
       }
       return;
     }
+    if (g.run.leaf) { this.dark(g, h.doors); return; }
     this.taught = 0; if (g.home.night === 2 && g.level.lampsLit === 0) this.hints.want('secondNight');
     const x = Transform.x[g.player]!, z = Transform.z[g.player]!;
-    for (let i = 0; i < h.doors.length; i++) { const d = h.doors[i]!; if (g.level.lamps[i]?.lit && Math.hypot(d.x - x, d.z - z) < 6) { this.hints.done('door'); this.hints.want('doorUse'); return; } }
+    for (let i = 0; i < h.doors.length; i++) { const d = h.doors[i]!; if (houseOpen(g, i) && Math.hypot(d.x - x, d.z - z) < 6) { this.hints.done('door'); this.hints.want('doorUse'); return; } }
   }
+  /** With a leaf of the almanack: why the door beside a lamp stays shut. Said once. */
+  private dark(g: Game, doors: readonly { x: number; z: number }[]) {
+    if (this.shut === g.run.leaf || this.notices.rank !== Rank.None) return;
+    const x = Transform.x[g.player]!, z = Transform.z[g.player]!;
+    for (let i = 0; i < doors.length; i++) if (g.level.lamps[i]?.lit && Math.hypot(doors[i]!.x - x, doors[i]!.z - z) < 5) { this.shut = g.run.leaf; this.notices.say('', ALMANACK.shut, 'aside'); return; }
+  }
+  private shut: LeafRun | null = null;
   /** Which of AT_HOME this visit is for. */
   private taught = 0;
   private announce(it: Item | null | undefined) {
