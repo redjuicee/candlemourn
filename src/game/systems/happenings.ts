@@ -53,6 +53,7 @@ const D = {
   /** The dog: how long it has sat there. */ sat: 0,
   /** The candle with nobody by it: seconds sat beside it, and how much has been said. */ up: 0, said: 0,
   /** The eel: knocks he has had. */ knocks: 0,
+  /** Hiding: how many have been found. */ found: 0,
 };
 const fresh = { ...D };
 const guests = new Int32Array(16), called = new Int32Array(96), way = new Float32Array(POINTS * 2), order = new Uint8Array(3), lit = new Uint8Array(MAX_ENTITIES), spot = new Float32Array(2);
@@ -108,7 +109,8 @@ const evening = { init(g: Game) {
     const i = T.count++;
     T.of[i] = l.of; T.slot[i] = l.slot; T.part[i] = l.part; T.x[i] = l.x; T.y[i] = floor(g, l.x, l.z); T.z[i] = l.z; T.rot[i] = l.rot; T.is[i] = Is.Waits; T.seen[i] = 0; T.held[i] = 0; T.ref[i] = 0;
     const { x, z, rot, of, part } = l;
-    if (of === Happen.boot && part === 0) { T.ref[i] = somebody(g, smallOne(g), x, z, rot, Clip.sit); const e = g.world.deref(T.ref[i]!); if (e >= 0) Model.flame[e] = 0.55; }
+    if (of === Happen.hiding && part === 0) { T.ref[i] = somebody(g, smallOne(g), x, z, rot, Clip.sit); const e = g.world.deref(T.ref[i]!); if (e >= 0) Health.invuln[e] = Infinity; }
+    else if (of === Happen.boot && part === 0) { T.ref[i] = somebody(g, smallOne(g), x, z, rot, Clip.sit); const e = g.world.deref(T.ref[i]!); if (e >= 0) Model.flame[e] = 0.55; }
     else if (of === Happen.gong) T.ref[i] = stands(g, ModelId.BellFrame, x, z, rot);
     else if (of === Happen.stones) T.ref[i] = stands(g, ModelId.Headstone, x, z, rot);
     else if (of === Happen.dog && part === 0) { T.ref[i] = somebody(g, ModelId.Wickhound, x, z, rot, Clip.sit); const e = g.world.deref(T.ref[i]!); if (e >= 0) { Model.flame[e] = 0; Motion.radius[e] = 0.38; } }
@@ -116,6 +118,7 @@ const evening = { init(g: Game) {
     else if (of === Happen.change) T.ref[i] = counter(g, x, z, rot);
     // Nobody has been sent for it yet.
     if (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel)) T.is[i] = Is.Away;
+    if (part > 0 && of === Happen.hiding) T.is[i] = Is.Away;
   }
 } };
 
@@ -362,6 +365,35 @@ function eel(g: Game, i: number, dt: number, x: number, z: number) {
   pay(g, more(g, C.pennies, 7), x, z); dropLoot(g, x, z, levelOf(g), Rarity.Kept);
 }
 
+/** The Long Field's own. Three hid from the stacking, and one has been counting ever since. They come out where they are found, and stay to see who is next. */
+function hiding(g: Game, i: number, dt: number, x: number, z: number) {
+  const C = N.hiding;
+  if (T.part[i] === 0) {
+    if (T.is[i] !== Is.Waits || !stood(g, i, C.hold, dt, x, z)) return;
+    T.is[i] = Is.Busy; D.found = 0;
+    for (let k = 0; k < T.count; k++) {
+      if (T.of[k] !== Happen.hiding || T.part[k] === 0) continue;
+      T.is[k] = Is.Waits; T.ref[k] = somebody(g, smallOne(g), T.x[k]!, T.z[k]!, T.rot[k]!, Clip.sit);
+      const e = g.world.deref(T.ref[k]!); if (e >= 0) { Health.invuln[e] = Infinity; Model.scale[e] = 0.92; Model.flame[e] = 0; }
+    }
+    say(g, i, Now.Begins);
+    return;
+  }
+  if (T.is[i] !== Is.Waits || g.ps.dead || !beside(i, x, z, C.found) || !g.nav.sight(x, z, T.x[i]!, T.z[i]!)) return;
+  T.is[i] = Is.Done; D.found++;
+  up(g, i, x, z);
+  if (D.found < C.many) { say(g, i, Now.Step, D.found); return; }
+  const her = find(Happen.hiding, 0);
+  up(g, her, T.x[i]!, T.z[i]!); close(g, i, true);
+  pay(g, more(g, C.pennies, 7), x, z); dropLoot(g, x, z, levelOf(g), Rarity.Kept);
+}
+/** Gets to its feet, with its light on, and looks that way. */
+function up(g: Game, i: number, x: number, z: number) {
+  const e = i >= 0 ? g.world.deref(T.ref[i]!) : -1;
+  if (e < 0) return;
+  Model.flame[e] = 1; Transform.rot[e] = Math.atan2(x - Transform.x[e]!, z - Transform.z[e]!); play(e, Clip.idle, 1, 0.4, true, true);
+}
+
 // ------------------------------------------------------------------------------------------- the system
 
 /** Nobody walks on while nobody is thinking for them. */
@@ -419,6 +451,7 @@ export const happeningSystem: System = {
         case Happen.draught: dark(g, i, dt, x, z); break;
         case Happen.letter: letter(g, i, x, z); break;
         case Happen.eel: if (T.part[i] === 0) eel(g, i, dt, x, z); break;
+        case Happen.hiding: hiding(g, i, dt, x, z); break;
         case Happen.situp: sitUp(g, i, dt, x, z); break;
       }
     }

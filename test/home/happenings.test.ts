@@ -14,7 +14,7 @@ import { dogAt } from '../../src/game/systems/dog.ts';
 import { S } from '../../src/game/enemies/mind.ts';
 import { things as H } from '../../src/game/systems/happenings.ts';
 import { INSCRIPTIONS } from '../../src/game/text.ts';
-import { EEL, HAPPENINGS, REMEMBER, RIDDLES, THERE } from '../../src/game/words/happenings.ts';
+import { EEL, FOUND, HAPPENINGS, REMEMBER, RIDDLES, THERE } from '../../src/game/words/happenings.ts';
 import { night, savedNight } from './night.ts';
 import { everything } from './util.ts';
 
@@ -150,6 +150,15 @@ test('an eel in a bucket: he goes where she goes, back into the water, and at th
   assert.equal(H.is[i], Is.Done); assert.equal(b.counted(), 0); assert.equal(H.is[at(Happen.eel, 1)], Is.Done);
 });
 
+test('three in hiding: nobody is there until she has asked, each is found by going there, and the one who counts gets up', () => {
+  for (const seed of [3, 5, 8]) {
+    const h = on(Happen.hiding, 2, seed), { g } = h, i = at(Happen.hiding), her = g.world.deref(H.ref[i]!); h.to(1); h.run(0.3, h.calm); assert.equal(h.counted(), 0); assert.equal(H.is[at(Happen.hiding, 1)], Is.Away);
+    h.to(); h.run(1.5, h.calm); assert.equal(H.is[i], Is.Busy); const had = g.ps.pennies;
+    for (let p = 1; p <= N.hiding.many; p++) { const e = g.world.deref(H.ref[at(Happen.hiding, p)]!); assert.ok(e >= 0); assert.equal(Fighter.side[e], Fighter.side[her]); assert.equal(h.counted(), 0); h.to(p); h.run(0.2, h.calm); assert.equal(H.is[at(Happen.hiding, p)], Is.Done); assert.equal(Model.flame[e], 1); }
+    assert.equal(h.counted(), 1); assert.equal(H.is[i], Is.Done); assert.equal(Model.flame[her], 1); assert.ok(g.ps.pennies >= had + N.hiding.pennies); h.run(1, h.calm); assert.equal(h.counted(), 1);
+  }
+});
+
 test('a letter is picked up in passing, and counted for the register', () => {
   const h = on(Happen.letter); h.to(); h.run(0.1); assert.equal(h.counted(), 1); assert.equal(h.g.home.register.counts['letters'], 1); assert.equal(readSave(JSON.stringify(toSave(h.g)))!.register.counts['letters'], 1);
 });
@@ -159,6 +168,6 @@ test('whoever walks past pays nothing and gets nothing: nobody is woken, no list
 });
 
 test('words for each, short and plain, and for each place where they differ', () => {
-  const all: string[] = []; const walk = (v: unknown) => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') for (const q of Object.values(v)) walk(q); }; walk(HAPPENINGS); walk(THERE); walk(REMEMBER); walk(EEL); walk(RIDDLES.map((r) => [r.asks, r.right, r.wrong]));
+  const all: string[] = []; const walk = (v: unknown) => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') for (const q of Object.values(v)) walk(q); }; walk(HAPPENINGS); walk(THERE); walk(REMEMBER); walk(EEL); walk(FOUND); walk(RIDDLES.map((r) => [r.asks, r.right, r.wrong]));
   assert.deepEqual(Object.keys(HAPPENINGS), [...HAPPEN_IDS]); for (const s of all) { assert.ok(s.length <= 62, s); assert.ok(!/[\u2013\u2014]/.test(s), s); }
 });

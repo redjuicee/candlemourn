@@ -121,6 +121,16 @@ export function layOut(g: Game, list: readonly number[]): { lays: Lay[]; asked: 
         const far = (s: Spot) => ground.steps(s) > H.eel.from && ground.steps(s) < H.eel.to, b = find(0.8, (s) => wet(s) >= 4 && far(s)) ?? find(0.8, (s) => wet(s) > 0 && far(s));
         if (b) { put(0, a); put(1, b); return; }
       }
+    } else if (of === Happen.hiding) {
+      for (let tries = 0; tries < 20; tries++) {
+        const a = find(0.9, hall); if (!a) return;
+        const some = [a];
+        while (some.length <= H.hiding.many) {
+          const b = find(0.8, (s) => { const m = Math.hypot(s.x - a.x, s.z - a.z); return s.place === a.place && m > H.hiding.from && m < H.hiding.to && some.every((q) => (q.x - s.x) ** 2 + (q.z - s.z) ** 2 > H.apart * H.apart); });
+          if (!b) break; some.push(b);
+        }
+        if (some.length > H.hiding.many) { some.forEach((s, part) => put(part, s)); return; }
+      }
     } else if (of === Happen.breath) {
       for (let tries = 0; tries < 40; tries++) {
         const a = find(0.7, hall); if (!a) return;

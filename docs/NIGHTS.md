@@ -91,6 +91,7 @@ From the second night on one or two small things lie aside from the way (at leas
 | `letter` | lies there | one more in the register (`counts.letters`, up to 12) |
 | `situp` | the abbey's own: a candle nearly down and a stool with nobody on it; within 3 m for 18 s, while she says three things people remember, and whoever is near comes to hear | all her Flame, pennies, a kept thing |
 | `eel` | the Weir's own: an eel in a bucket, to be carried to the water in another part; the third knock she takes on the way and he goes by himself | pennies, a kept thing |
+| `hiding` | the Long Field's own: somebody sits and counts, and three who hid from the stacking are somewhere in the same part; nothing marks them but a mote now and then | pennies, a kept thing |
 
 - **Which.** `tonights(cls, night, letters)` in `game/happenspots.ts`: two a night, never the same on two nights running, all eight within eight nights; every other night a letter instead of the second. **Where** is worked out from the abbey's own number before the first step (`layOut`).
 - **A place's own.** `OWN`, by place: a third on the list every third night from the third on (`ownTonight`), done when `happened.own.<class>` is tonight's number.

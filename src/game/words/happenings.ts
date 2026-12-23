@@ -56,11 +56,17 @@ export const HAPPENINGS: Readonly<Record<HappenId, HappenText>> = {
     name: 'An eel, in a bucket', line: 'Somebody meant to put him back.', busy: '',
     begins: 'He is heavier than the bucket. Don\'t get knocked.', done: 'In he goes. He doesn\'t look round. They don\'t.', over: 'He has gone by himself. He knew the way.',
   },
+  hiding: {
+    name: 'Somebody, counting', line: 'Three of them hid from the stacking.', busy: 'A hundred and nine. A hundred and ten.',
+    begins: 'Go on, then. I gave them to a hundred.', done: 'Three. She can stop counting, and they can go in.', over: 'It got dark, and they all came out by themselves.',
+  },
 };
 /** What the dog wants to see, and what she is sent for. */
 export const THERE = { dog: ['A small stone', 'Nobody cut a name on it. Somebody knew.'], boot: [['The other boot', 'Laced, and polished.'], ['A cup', 'It goes with a saucer.'], ['A dog\'s collar', 'The name on it has worn off.']] } as const;
 /** The water he is to go back to, and what he makes of a knock. */
 export const EEL = { there: ['The water', 'He can smell it from here.'], knocked: ['He did not care for that.', 'There is more of the water on you than on him.'] } as const;
+/** The first two who are found. */
+export const FOUND = ['One. She says she was only sitting down.', 'Two. He would like to know who won.'] as const;
 export const COUNTED = ['One.', 'Two.', 'Three.'] as const;
 
 /** What is said beside the candle nobody sat with. One of these a night, in this order. */

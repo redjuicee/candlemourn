@@ -79,6 +79,8 @@ export class Happenings {
   /** There is something here. A pool of pale light, a mote now and then, and over what she was sent for a line of light to find it by. */
   private invites(i: number) {
     const { fx } = this, x = T.x[i]!, y = T.y[i]!, z = T.z[i]!, id = (i * 0.37 + 0.2) % 1, breath = 0.8 + 0.2 * Math.sin(fx.time * 1.7 + id * 9), of = T.of[i]!, sent = T.part[i] === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel);
+    // Somebody trying not to laugh: that is all there is to find them by.
+    if (of === Happen.hiding && T.part[i]! > 0) { if (rnd() < fx.dt * 2.2 * fx.parts.share) fx.parts.spawn(mote, x + spread(0.2), y + 0.9, z + spread(0.2), 0, 0.5, 0); return; }
     fx.decals.push(D.Glow, x, y, z, of === Happen.dinner ? 2.4 : 1.3, 0, 1, 0, ASIDE, (sent ? 0.16 : 0.1) * breath, 0, 0, id);
     if (sent) fx.parts.show(P.Beam, ASIDE, 0.4 * breath, x, y + 0.1, z, 0, 1, 0, 0.22, 2.6, id, 0.4);
     if (rnd() < fx.dt * 1.5 * fx.parts.share) { const a = rnd() * TAU; fx.parts.spawn(mote, x + Math.cos(a) * 0.7, y + 0.1, z + Math.sin(a) * 0.7, 0, 0.35, 0); }
