@@ -101,7 +101,7 @@ function paths(d: DungeonData) {
   const P = d.pieces;
   for (let i = 0, heaps = 0; i < P.count; i++) {
     const n = d.pieceNames[P.piece[i]!]!, r = P.rot[i]!, dx = Math.sin(r), dz = Math.cos(r), x = P.x[i]!, z = P.z[i]!;
-    if (n.startsWith('cot_door')) way(d, x + dx * 0.5, z + dz * 0.5, dx, dz, 4.5, 0.62, false, 0);
+    if (n.startsWith('cot_door')) way(d, x + dx * 0.5, z + dz * 0.5, dx, dz, 9, 0.6, false, 0);
     else if (n === 'far_cottage') way(d, x + dx * 1.9, z + dz * 1.9, dx, dz, 9, 0.5, true, 0);
     else if (n === 'last_house') way(d, x + dx * 0.5 - dz * 0.25, z + dz * 0.5 + dx * 0.25, dx, dz, 2.6, 0.6, true, 0);
     else if (n === 'snow_heap' && !floorAt(d, x, z) && heaps++ % 5 === 0) for (const s of [-0.6, 0.6]) way(d, x + dx * 1.2 + dz * s, z + dz * 1.2 - dx * s, dx, dz, 15, 0.3, true, 90);

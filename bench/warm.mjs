@@ -104,7 +104,8 @@ const played = await page.evaluate(async ([every, part]) => {
     go(mid, 3); await run('who keeps the candle', 14, false);
     const boss = () => { const q = g.world.query(Fi, Mo); for (let i = 0; i < q.count; i++) if ([6, 24, 28, 32, 39].includes(Mo.id[q.ids[i]])) return q.ids[i]; return -1; }, met = boss() >= 0;
     for (const share of [0.6, 0.3]) { const e = boss(); if (e >= 0) H.hp[e] = H.max[e] * share; await run(`below ${share}`, 16, false); }
-    { const e = boss(); if (e >= 0) H.hp[e] = 1; } await run('the end of it', 12, true); g.commands.finishCandle(); await run('the ending', 8, false);
+    { const e = boss(); if (e >= 0) H.hp[e] = 1; } // Some take their time over it.
+    for (let i = 0; i < 4 && g.level.state !== 'ended'; i++) { await run('the end of it', 12, true); g.commands.finishCandle(); await run('the ending', 8, false); }
     return { loading, seen, draws: Math.round(n / every), facts: { died: true, visited: true, met, area: g.run.area, lamps: g.level.lampsLit, state: g.level.state, steps: g.tick } };
   }
   // The other four: only what is theirs. Two rounds of every skill among all kinds of the dead, a fall in the middle of it, and up again.
