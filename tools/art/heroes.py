@@ -232,11 +232,11 @@ def eater():
     bits = dict(hemFL=((.40, .82, .10, .32, TWEED * .62, 1), (.18, .50, .50, .66, V(.052, .031, .020), 2)), hemSL=((.25, .72, .30, .52, V(.058, .034, .021), 3),), hemBL=((.15, .62, .08, .30, PLUM * .6, 4), (.45, .85, .52, .70, TWEED * .55, 5)), hemBR=((.30, .80, .24, .46, TWEED * .7, 6),), hemSR=((.20, .66, .06, .26, V(.050, .029, .019), 7),), hemFR=((.22, .62, .34, .54, TWEED * .55, 8), (.45, .82, .05, .20, PLUM * .55, 9)))
     for k, n in enumerate(PN):
         skin = lambda q, n=n: q.skin_chain(['hips', n + '1', n + '2'], np.interp(q.v[:, 1], [y2 - .16, y2 + .08, y2 + .22, .93], [2, 1.1, .95, 0]))
-        q = kit.panel(b, n, k, rad, .175 + (.05 if 'F' in n else 0), clothes[k], PLUM * 1.25, None, half=36, rows=rows, cols=cols, wave=.030, flare=.045, ragged=.06, dirt=.45, dark=(-.15, .8), seed=40)
+        q = kit.panel(b, n, k, rad, .175 + (.05 if 'F' in n else 0), clothes[k], PLUM * 1.25, PLUM * 1.2, half=36, rows=rows, cols=cols, wave=.030, flare=.045, ragged=.06, dirt=.45, dark=(-.15, .8), seed=40)
         if 'F' in n: u = q.uv[:, 0] if n == 'hemFL' else 1 - q.uv[:, 0]; q.mix(PLUM, smooth(.30, .17, u) * (q.uv[:, 2] < .5) * .95)   # the front is turned back
         P.append(q); P += [patch(q, rows, cols, u0, u1, v0, v1, c, skin, seed=s) for u0, u1, v0, v1, c, s in bits[n]]
     # the cape of it, broad as a door, open in front, and a collar that has been turned up since October
-    cp = kit.cape(b, SOOT * 1.9, 1.24, 1.30, 1.60, .010, rows=9, cols=40, seed=52, ragged=.05, fold=.62, lining=PLUM * 1.1, painted=.36); th = np.arctan2(cp.v[:, 0], cp.v[:, 2]); out = cp.uv[:, 2] < .5; cp.mix(PLUM, smooth(.30, .20, np.abs(th) - .10 * smooth(1.5, 1.2, cp.v[:, 1])) * out * .95); cp.mix(PLUM * .25, smooth(.045, .02, np.abs(th)) * out); P.append(cp)
+    cp = kit.cape(b, SOOT * 1.9, 1.24, 1.30, 1.60, .010, rows=9, cols=40, seed=52, ragged=.05, fold=.62, lining=PLUM * 1.1, painted=.36, trim=PLUM * 1.35, band=.80); th = np.arctan2(cp.v[:, 0], cp.v[:, 2]); out = cp.uv[:, 2] < .5; cp.mix(PLUM, smooth(.30, .20, np.abs(th) - .10 * smooth(1.5, 1.2, cp.v[:, 1])) * out * .95); cp.mix(PLUM * .25, smooth(.045, .02, np.abs(th)) * out); P.append(cp)
     def on_cape(q): x = q.v[:, 0]; a = smooth(.15 + b.dx * .6, .32 + b.dx, np.abs(x)) * .86; return q.skin_top2(['chest', 'armL', 'armR'], np.stack([1 - a, a * (x > 0), a * (x <= 0)], 1))
     full = np.concatenate([cp.v[:360].reshape(9, 40, 3), cp.v[:360].reshape(9, 40, 3)[:, :1]], 1); nn = cp.vnormals()[:360].reshape(9, 40, 3); nn = np.concatenate([nn, nn[:, :1]], 1)
     class wide:

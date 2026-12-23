@@ -12,12 +12,12 @@ import { Rarity, Slot } from '../game/ids.ts';
 /** Cloth and leather under lantern light, which bleaches: dark and full (docs/ART.md). */
 export const DYES = {
   wool: [0.27, 0.225, 0.15], white: [0.42, 0.41, 0.38], soot: [0.016, 0.015, 0.018], slate: [0.07, 0.078, 0.095], rust: [0.2, 0.05, 0.012], straw: [0.24, 0.14, 0.022],
-  leaf: [0.055, 0.13, 0.02], bottle: [0.01, 0.085, 0.06], blue: [0.02, 0.055, 0.19], plum: [0.1, 0.012, 0.075], brown: [0.095, 0.05, 0.024], rose: [0.28, 0.055, 0.075], red: [0.21, 0.012, 0.014],
+  leaf: [0.055, 0.13, 0.02], bottle: [0.01, 0.085, 0.06], blue: [0.012, 0.058, 0.25], plum: [0.1, 0.012, 0.075], brown: [0.095, 0.05, 0.024], rose: [0.28, 0.055, 0.075], red: [0.21, 0.012, 0.014],
 } as const satisfies Record<string, readonly [number, number, number]>;
 export type Dye = keyof typeof DYES;
 /** What a lantern is made of, and what its light is like, times the ordinary one: small steps, since the whole room is lit by it. Never blue: that is a vigil's. */
 export const GLASS = {
-  honey: [[0.52, 0.3, 0.06], [1.08, 1.02, 0.7]], clear: [[0.5, 0.5, 0.52], [0.9, 1.08, 1.45]], rosy: [[0.45, 0.13, 0.11], [1.12, 0.84, 1.08]], green: [[0.06, 0.2, 0.12], [0.84, 1.14, 0.86]], low: [[0.13, 0.05, 0.03], [1.12, 0.84, 0.55]],
+  honey: [[0.52, 0.3, 0.06], [1.08, 1.02, 0.7]], clear: [[0.5, 0.5, 0.52], [0.9, 1.08, 1.45]], rosy: [[0.45, 0.13, 0.11], [1.12, 0.84, 1.08]], green: [[0.06, 0.2, 0.12], [0.88, 1.11, 0.84]], low: [[0.13, 0.05, 0.03], [1.12, 0.84, 0.55]],
 } as const satisfies Record<string, readonly [readonly [number, number, number], readonly [number, number, number]]>;
 export type Glass = keyof typeof GLASS;
 
