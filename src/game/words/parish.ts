@@ -6,6 +6,8 @@ export const PARISH = {
 } as const;
 /** By AreaId. */
 export const PARISH_PLACES = ['They dug it into the hill to keep the draught out.', 'The river stops here. It was asked to.', 'One row still to do.'] as const;
+/** The same, once the candle there has been put out. */
+export const PARISH_AFTER = ['The draught got in. It is better for it.', 'The river goes past, and does not stop.', 'All of it in, and him with it.'] as const;
 /** Nobody can go to these yet. */
 export const PARISH_UNSEEN = {
   school: { name: 'The Ferry School', line: 'A lamp in the window, so that they can see the landing.' },

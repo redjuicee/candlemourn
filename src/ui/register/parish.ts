@@ -5,7 +5,7 @@
 import { areaOpen } from '../../game/areas.ts';
 import { AreaId } from '../../game/ids.ts';
 import { NIGHTS_UI } from '../../game/words/nights.ts';
-import { PARISH as W, PARISH_PLACES, PARISH_UNSEEN as U } from '../../game/words/parish.ts';
+import { PARISH as W, PARISH_AFTER, PARISH_PLACES, PARISH_UNSEEN as U } from '../../game/words/parish.ts';
 
 /** How a place stands: nobody may go yet, its candle burns, or it has been put out so many times. */
 export const placeNow = (candles: readonly number[], a: number): 'shut' | 'burning' | 'out' => ((candles[a] ?? 0) > 0 ? 'out' : areaOpen(candles, a) ? 'burning' : 'shut');
@@ -65,12 +65,12 @@ const UPPER = 'M618 262c10 28 20 44 52 58 30 14 46 24 60 44', POND = 'M728 362c8
 const ROAD = 'M200 134c36 20 40 70 50 114M362 254c50 14 70 14 128 8M236 258c-60 24-72 70-62 120M330 420c60 50 120 70 190 76M700 520c80 22 190 22 290-14M838 318c40-30 30-100 112-130M1050 446c40 10 56 30 60 46';
 const SEA = 'M1275 520c-42 4-66 36-60 60-34 2-68 22-80 75h140z', WAVES: readonly P[] = [[1252, 552], [1240, 582], [1258, 608], [1180, 610]];
 /** Where the three candles stand, by AreaId. */
-const WICKS: readonly P[] = [[446, 200], [892, 354], [866, 148]];
+const WICKS: readonly P[] = [[446, 200], [884, 352], [866, 148]];
 
 /** The whole of it. `candles` are how many times each place's candle has been put out, by AreaId. */
 export function parishMap(candles: readonly number[]): string {
   const now = [AreaId.Abbey, AreaId.Weir, AreaId.Field].map((a) => placeNow(candles, a)), n = (a: number) => candles[a] ?? 0;
-  const drawn = (a: number, art: string) => `<g class="spot ${now[a]}">${art}</g>`, named = (a: number, x: number, y: number, most: number) => says(x, y, NIGHTS_UI.areas[a]!, now[a] === 'shut' ? W.shut : PARISH_PLACES[a]!, most, now[a]);
+  const drawn = (a: number, art: string) => `<g class="spot ${now[a]}">${art}</g>`, named = (a: number, x: number, y: number, most: number) => says(x, y, NIGHTS_UI.areas[a]!, now[a] === 'shut' ? W.shut : (now[a] === 'out' ? PARISH_AFTER : PARISH_PLACES)[a]!, most, now[a]);
   // Until Hester lets it go there is no water below the mill, only where it was.
   const runs = now[AreaId.Weir] === 'out', wet = '#8fa49a', bed = '#cbb98d';
   const river = [[UPPER, 13, wet], [LOWER, 19, runs ? wet : bed], [MOUTH, 27, runs ? wet : bed], [POND, 34, wet]] as const;
