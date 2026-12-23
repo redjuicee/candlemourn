@@ -31,7 +31,8 @@ export const BIDDER: ClassWords = {
 };
 
 /** For the note over a skill. */
-export const BIDDER_FACTS = { here: 'here now', most: 'at most', guest: 'for each guest', from: 'from each of them', all: 'whole again when all are here', taken: 'of what is meant for you', goes: 'away', come: 'come', stay: 'stay', places: 'or trade places', steps: 'steps', harder: 'harder from your guests' } as const;
+export const BIDDER_FACTS = { here: 'here now', most: 'at most', guest: 'for each guest', from: 'from each of them', all: 'whole again when all are here', taken: 'of what is meant for you', goes: 'away', come: 'come', stay: 'stay', places: 'or trade places', steps: 'steps', harder: 'harder from your guests',
+  fists: 'where you point', back: 'the next one takes', less: 'less gets to you', under: 'underfoot, for each of them', down: 'again to be let down', row: 'never fewer than', shove: 'as they walk, for each of them', saddle: 'in the saddle', knock: 'one with every knock' } as const;
 /** What is said to this one, and of its skills. Checked by test/story.test.mjs; what each line is for stands at ClassSays in text.ts. */
 export const BIDDER_SAYS: ClassSays = {
   sent: 'You were sent for, for one night, to ask people to one funeral.',

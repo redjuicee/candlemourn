@@ -17,6 +17,9 @@ import { Happen, Is } from '../game/data/happenings.ts';
 import { things as aside } from '../game/systems/happenings.ts';
 import { AreaId, ModelId, roleOf, type Place } from '../game/ids.ts';
 import { PLACES, UI } from '../game/text.ts';
+import { Mend } from '../game/data/house.ts';
+import { stands } from '../game/mending.ts';
+import { MEND_UI } from '../game/words/mended.ts';
 import { NIGHTS_UI } from '../game/words/nights.ts';
 import { Tile, type DungeonData } from '../world/types.ts';
 import { Flag, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
@@ -388,7 +391,7 @@ export class MapView {
     }
     if (lv.place !== this.placeNow) {
       this.placeNow = lv.place; const title = g.run.job ? JOB_WORDS[g.run.job]!.name : PLACES[lv.place].title; this.place.set(title); this.sheetPlace.set(title); replay(this.found);
-      const text = g.run.job ? '' : lv.place === 'house' ? PLACES.house.under : roleOf(lv.place) === 'keep' ? PLACES[lv.place].under : lv.lampsLit <= 0 ? UI.lampsLeft3 : lv.lampsLit === 1 ? UI.lampsLeft2 : lv.lampsLit === 2 ? UI.lampsLeft1 : NIGHTS_UI.wayOpen[g.run.area] ?? UI.lampsLeft0;
+      const text = g.run.job ? '' : lv.place === 'house' ? (stands(g, Mend.clock) > 0 && lv.seconds >= 1 ? `${MEND_UI.clock} ${Math.floor(lv.seconds / 60)}:${String(Math.floor(lv.seconds % 60)).padStart(2, '0')}` : PLACES.house.under) : roleOf(lv.place) === 'keep' ? PLACES[lv.place].under : lv.lampsLit <= 0 ? UI.lampsLeft3 : lv.lampsLit === 1 ? UI.lampsLeft2 : lv.lampsLit === 2 ? UI.lampsLeft1 : NIGHTS_UI.wayOpen[g.run.area] ?? UI.lampsLeft0; // alloc-ok: when she goes from one place to another
       this.goal.set(text); this.sheetGoal.set(text);
     }
     if (g.home.night !== this.nightNow) { this.nightNow = g.home.night; this.night.set(num(this.nightNow)); }

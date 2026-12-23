@@ -15,6 +15,7 @@ import { throwingOne, bigOne } from '../../src/game/foes.ts';
 import { AREA_KEYS, ModelId, roleOf } from '../../src/game/ids.ts';
 import { leadersFor } from '../../src/game/systems/elites.ts';
 import { caller } from '../../src/game/systems/caller.ts';
+import { generate } from '../../src/world/gen.ts';
 import { night, savedNight } from '../home/night.ts';
 import { arena, horde, run } from './util.ts';
 
@@ -90,4 +91,14 @@ test('beside a lamp: somebody awake who means her harm keeps it from mending her
     n.run(5, () => { for (const o of n.foes()) if (o !== e) n.finish(o); Brain.state[e] = S.Sit; Brain.timer[e] = 9; Health.invuln[p] = g.time + 1; });
     assert.equal(Health.hp[p]! > Health.max[p]! * 0.5, mends, `${model}: ${Health.hp[p]! / Health.max[p]!}`);
   }
+});
+
+test('five, at the school: a night always begins, and nobody asks the Ferryman\'s Dog to be one of the well-remembered', () => {
+  // On main 34eb28e number 23 and sixteen more of the first five hundred never got past the first step: twins was all that suited him, and the one who walks after her may not be two.
+  const { g } = night(weighed(9, 5, 3), 5, 3); let n = 0;
+  for (let seed = 1; seed <= 120; seed++) {
+    const d = generate(seed, 3); g.dungeon = d; g.home.night = 5 + (seed % 20);
+    for (const l of leadersFor(g)) if (l.pack >= 0) { const k = d.packs![l.pack]!; assert.notEqual(d.spawns[k.first + l.at]!.model, ModelId.FerryDog); assert.ok(!l.calls || (l.trait !== Trait.twins && l.trait2 !== Trait.twins)); n++; }
+  }
+  assert.ok(n > 400, `${n}`);
 });

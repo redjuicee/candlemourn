@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, type DataTexture } from 'three/webgpu';
-import { Discard, Fn, If, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cross, dFdx, dFdy, dot, float, floor, fract, max, min, mix, mod, saturate, select, sin, sqrt, step, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { Discard, Fn, If, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cross, dFdx, dFdy, dot, float, floor, fract, max, min, mix, mod, saturate, select, sign, sin, sqrt, step, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
 import { ramp } from './ramp.ts';
 import type { LightGrid } from '../engine/lights.ts';
 import { Instances } from './buffer.ts';
@@ -55,8 +55,10 @@ export class Decals {
   constructor(lights: LightGrid, noise: DataTexture, hero: N, cap = 224, like: Decals | null = null) {
     this.cap = cap; this.now = like ? like.now : uniform(0) as N;
     const quad = new BufferGeometry();
-    quad.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3));
-    quad.setIndex([0, 1, 2, 0, 2, 3]);
+    // Eight corners for whatever is round, a sixth less of the floor to work out; for the rest they fold back into four.
+    const k = Math.SQRT2 - 1;
+    quad.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, -k, -1, 0, k, -k, 0, 1, k, 0, 1, 1, 0, k, 1, 0, -k, k, 0, -1, -k, 0, -1]), 3));
+    quad.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7]);
     this.inst = new Instances(quad, cap, NAMES);
     this.mesh = new Mesh(this.inst.geometry, like ? like.mesh.material : this.material(lights, noise, hero));
     this.mesh.name = like ? 'fx warnings' : 'fx floor'; this.mesh.frustumCulled = false; this.mesh.renderOrder = like ? 24 : 10; this.mesh.matrixAutoUpdate = false;
@@ -86,6 +88,9 @@ export class Decals {
     d[o + 12] = q[9]!; d[o + 13] = q[10]!; d[o + 14] = q[11]!; d[o + 15] = 0;
   }
 
+  /** `lay` for a round light on level ground: only x, z, r and gain (0, 2, 3 and 7) have to be in `q`. */
+  pool(kind: D, color: Rgb) { const q = this.q; q[1] = q[4] = q[6] = q[8] = q[9] = q[10] = 0; q[5] = q[11] = 1; this.lay(kind, color); }
+
   end(warm: boolean) {
     this.inst.upload(0, Math.max(1, this.n));
     if (this.n === 0) this.inst.data[3] = 0;
@@ -102,8 +107,8 @@ export class Decals {
     const now: N = this.now;
 
     m.vertexNode = Fn(() => {
-      const d0: N = attribute('d0', 'vec4'), d1: N = attribute('d1', 'vec4'), d2: N = attribute('d2', 'vec4'), d3: N = attribute('d3', 'vec4'), corner: N = attribute('position', 'vec3');
-      const isLine: N = d1.w.equal(D.WarnLine).or(d1.w.equal(D.FireLine)).or(d1.w.equal(D.Window));
+      const d0: N = attribute('d0', 'vec4'), d1: N = attribute('d1', 'vec4'), d2: N = attribute('d2', 'vec4'), d3: N = attribute('d3', 'vec4'), eight: N = attribute('position', 'vec3');
+      const isLine: N = d1.w.equal(D.WarnLine).or(d1.w.equal(D.FireLine)).or(d1.w.equal(D.Window)), corner: N = select(isLine.or(d1.w.greaterThan(D.Grip + 0.5)), sign(eight), eight);
       const grow: N = d0.w.mul(select(d1.w.equal(D.Puddle), float(1.24), float(1.08))).add(0.06), along: N = select(isLine, d1.z.add(d0.w).add(0.06), grow);
       const p: N = d0.xyz.add(vec3(d1.x, 0, d1.y).mul(corner.z.mul(along))).add(vec3(d1.y, 0, d1.x.negate()).mul(corner.x.mul(grow))).toVar();
       p.y.addAssign(0.02);

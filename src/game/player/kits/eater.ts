@@ -11,7 +11,7 @@ import { Ev, EventReader, HitFlag } from '../../../core/events.ts';
 import { play, playFor } from '../../anim.ts';
 import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Projectile, Transform, Zone } from '../../components.ts';
 import { damage, slow, spawnFighter, stun } from '../../damage.ts';
-import { COMMONS, CRUST, EATER, HEAD, LEAVE, LOAF, SECOND, SINS, TABLE } from '../../data/eater.ts';
+import { COMMONS, CRUMBS, CRUST, EATER, HEAD, LEAVE, LOAF, POURED, SECOND, SINS, SMALL, SWALLOWED, TABLE, THEIRS } from '../../data/eater.ts';
 import { FIND, Find, worth } from '../../data/finds.ts';
 import { EFFECT } from '../../data/items.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
@@ -29,6 +29,8 @@ import type { Kit } from '../kit.ts';
 import { sins } from '../sins.ts';
 import { burnAll, cool, isFoe, lateGuest, nearestFirst, pointed, spend, warmHands } from '../skills.ts';
 import { P, fireMul, gainFlame } from '../state.ts';
+import { way } from '../way.ts';
+import { atTable, clear2, layOne, onTheirs, passOn, pourOut, putIn, reset2, step2, strew, theirs } from './eater2.ts';
 
 const BLOWS = [Clip.reap1, Clip.reap2, Clip.reap3] as const;
 const has = (g: Game, k: number) => g.run.gifts[k]! > 0;
@@ -70,11 +72,12 @@ export const eater: Kit = {
     { cost: 0, cooldown: 0 }, { cost: CRUST.cost, cooldown: CRUST.total }, { cost: SECOND.cost, cooldown: SECOND.cooldown }, { cost: LOAF.cost, cooldown: LOAF.cooldown },
     { cost: HEAD.cost, cooldown: HEAD.cooldown }, { cost: TABLE.least, cooldown: TABLE.cooldown }, { cost: 0, cooldown: LEAVE.recharge }, { cost: 0, cooldown: CHRISM.cooldown },
   ],
+  ways: [null, { cost: CRUMBS.cost, cooldown: CRUMBS.total }, { cost: POURED.cost, cooldown: POURED.cooldown }, { cost: SWALLOWED.cost, cooldown: SWALLOWED.cooldown }, { cost: THEIRS.cost, cooldown: THEIRS.cooldown }, { cost: SMALL.least, cooldown: SMALL.cooldown }, null, null],
   contact(skill) {
-    switch (skill) { case SkillId.Commons: return COMMONS.contact[P.swing]!; case SkillId.Crust: return CRUST.contact; case SkillId.Second: return SECOND.contact; case SkillId.LetLie: return LOAF.contact; case SkillId.OnMyHead: return HEAD.contact; default: return TABLE.contact; }
+    switch (skill) { case SkillId.Commons: return COMMONS.contact[P.swing]!; case SkillId.Crust: return CRUST.contact; case SkillId.Second: return way[Bar.Q] ? POURED.contact : SECOND.contact; case SkillId.LetLie: return LOAF.contact; case SkillId.OnMyHead: return HEAD.contact; default: return TABLE.contact; }
   },
   total(skill) {
-    switch (skill) { case SkillId.Commons: return COMMONS.total[P.swing]!; case SkillId.Crust: return CRUST.total; case SkillId.Second: return SECOND.total; case SkillId.LetLie: return LOAF.total; case SkillId.OnMyHead: return HEAD.total; default: return TABLE.total; }
+    switch (skill) { case SkillId.Commons: return COMMONS.total[P.swing]!; case SkillId.Crust: return CRUST.total; case SkillId.Second: return way[Bar.Q] ? POURED.total : SECOND.total; case SkillId.LetLie: return LOAF.total; case SkillId.OnMyHead: return HEAD.total; default: return way[Bar.R] ? SMALL.total : TABLE.total; }
   },
   begin(g, skill) {
     const e = g.player, total = eater.total(skill);
@@ -90,13 +93,13 @@ export const eater: Kit = {
   },
   stepped(g, x, z) { leaveChair(g, x, z); },
   into(_g, skill) { return skill === SkillId.Commons ? COMMONS.step[P.swing]! : 0; },
-  follows: (skill) => skill === SkillId.Crust || skill === SkillId.Table,
-  before(g) { listen(g); fade(g); stepSecondBlow(g); stepBowl(g); stepLoaves(g); stepCarriers(g); if (sins.headUntil > 0) { if (g.time >= sins.headUntil) goesOut(g); else g.ps.cost[SkillId.OnMyHead] = 0; } stepTables(g); stepChairs(g); },
+  follows: (skill) => skill === SkillId.Crust || skill === SkillId.Table || (skill === SkillId.LetLie && way[Bar.W] === 1),
+  before(g) { listen(g); step2(g); fade(g); stepSecondBlow(g); stepBowl(g); stepLoaves(g); stepCarriers(g); if (sins.headUntil > 0) { if (g.time >= sins.headUntil) goesOut(g); else g.ps.cost[SkillId.OnMyHead] = 0; } stepTables(g); stepChairs(g); },
   /** Down, it all goes on its way: nothing is eaten and nobody carries anything on. */
   died(g) { clear(g); },
   death(g, e) {
     if (Fighter.side[e] !== Side.Dead) return;
-    pass(g, e);
+    pass(g, e); atTable(g, e);
     if (owes[e]! < g.time || owesRef[e] !== g.world.ref(e)) return;
     owes[e] = 0;
     eat(g, CRUST.eats, Transform.x[e]!, Transform.z[e]!); mend(g, CRUST.mends, SkillId.Crust);
@@ -116,14 +119,14 @@ export const eater: Kit = {
     if (first) crumble(g, shot, t);
   },
   /** Said Twice: the same table is eaten from once more, and what was kept goes out again. */
-  again(g, skill) { if (skill === SkillId.OnMyHead) { if (sins.headUntil > 0) sins.headUntil += HEAD.life * P.free; } else if (skill !== SkillId.Table || !eatAgain(g)) land(g, skill); },
-  againAfter: (_g, skill) => (skill === SkillId.Table ? TABLE.sits * 0.5 : KINDNESS.saidTwice.after),
+  again(g, skill) { if (way[eater.bar.indexOf(skill)]) land(g, skill); else if (skill === SkillId.OnMyHead) { if (sins.headUntil > 0) sins.headUntil += HEAD.life * P.free; } else if (skill !== SkillId.Table || !eatAgain(g)) land(g, skill); },
+  againAfter: (_g, skill) => (skill === SkillId.Table && !way[Bar.R] ? TABLE.sits * 0.5 : KINDNESS.saidTwice.after),
   reset(g) {
     if (g && sins.headUntil > 0) g.ps.cost[SkillId.OnMyHead] = HEAD.cost;
     if (M.world && (!g || M.world === g.world)) sweep(M.world);
     loaves.fill(0); tables.ref.fill(0); tables.eatAt.fill(0); chairs.fill(0); owes.fill(0); carry.ref.fill(0); carries.fill(0);
     M.world = g ? g.world : null; M.foughtAt = -99; M.goesAt = M.againAt = M.bowlUntil = 0;
-    sins.count = 0; sins.headUntil = 0; sins.took = sins.blows = 0; sins.ateAt = -9; weigh();
+    sins.count = 0; sins.headUntil = 0; sins.took = sins.blows = 0; sins.ateAt = -9; reset2(g); weigh();
     news = g ? new EventReader(g.events) : null; // alloc-ok: only on a new game, on getting up again and at a door
   },
   land,
@@ -137,18 +140,18 @@ function sweep(world: Game['world']) {
 function clear(g: Game) {
   sweep(g.world); loaves.fill(0); tables.ref.fill(0); tables.eatAt.fill(0); chairs.fill(0); owes.fill(0); carry.ref.fill(0); carries.fill(0);
   if (sins.headUntil > 0) g.ps.cost[SkillId.OnMyHead] = HEAD.cost;
-  M.bowlUntil = M.againAt = 0; sins.headUntil = 0; sins.count = 0; weigh();
+  M.bowlUntil = M.againAt = 0; sins.headUntil = 0; sins.count = 0; clear2(g); weigh();
 }
 
 // -------------------------------------------------------------------------------------------- sins
 
 /** What is carried, said again in the numbers everybody asks for. */
-function weigh() {
+export function weigh() {
   const n = sins.count, on = sins.headUntil > 0;
-  sins.deals = 1 + SINS.harder * n; sins.takes = (1 + SINS.worse * n) * (on ? 1 - HEAD.less : 1); sins.walk = n >= SINS.heavy ? SINS.slow : 1;
+  sins.deals = 1 + SINS.harder * n; sins.takes = (1 + SINS.worse * n) * (on ? 1 - HEAD.less : theirs.until > 0 ? 1 - THEIRS.less : 1); sins.walk = n >= SINS.heavy ? SINS.slow : 1;
 }
 /** So many of somebody's at (x, z). What no longer goes in is left. */
-function eat(g: Game, n: number, x: number, z: number) {
+export function eat(g: Game, n: number, x: number, z: number) {
   M.foughtAt = g.time;
   const got = Math.min(n, SINS.most - sins.count);
   if (got <= 0) return;
@@ -158,7 +161,7 @@ function eat(g: Game, n: number, x: number, z: number) {
   g.events.dx[i] = Transform.x[g.player]! - x; g.events.dz[i] = Transform.z[g.player]! - z;
   if (k > 0 && Math.floor(before / S.every) !== Math.floor(sins.ever / S.every)) M.sixpence = true;
 }
-function mend(g: Game, share: number, skill: number) {
+export function mend(g: Game, share: number, skill: number) {
   const p = g.player, got = Math.min(Health.max[p]! - Health.hp[p]!, Health.max[p]! * share);
   if (got <= 0 || g.ps.dead) return;
   Health.hp[p] = Health.hp[p]! + got;
@@ -173,6 +176,12 @@ function listen(g: Game) {
     if (ev.b[i] === p && ev.a[i] !== p) { M.foughtAt = g.time; continue; }
     if (ev.a[i] !== p) continue;
     M.foughtAt = g.time;
+    if (theirs.until > g.time && !(ev.c[i]! & HitFlag.Burn)) {
+      const b = ev.b[i]!, on = b >= 0 && g.world.isAlive(b), took = ev.v[i]! / Math.max(0.05, sins.takes * (1 - Health.armor[p]!));
+      eat(g, THEIRS.eats, on ? Transform.x[b]! : ev.x[i]!, on ? Transform.z[b]! : ev.z[i]!); passOn(g, took);
+      if (has(g, Kind.broadBack)) mend(g, KINDNESS.broadBack.mends, SkillId.OnMyHead);
+      continue;
+    }
     if (sins.headUntil <= 0 || ev.c[i]! & HitFlag.Burn) continue;
     sins.took += ev.v[i]! / Math.max(0.05, sins.takes * (1 - Health.armor[p]!)); sins.blows++;
     const b = ev.b[i]!, on = b >= 0 && g.world.isAlive(b);
@@ -197,6 +206,9 @@ const bowlWide = (g: Game) => SECOND.radius * (has(g, Kind.deepDish) ? KINDNESS.
 
 function land(g: Game, act: number) {
   const e = g.player, { ps } = g, x = Transform.x[e]!, z = Transform.z[e]!;
+  if (act !== SkillId.Commons && way[eater.bar.indexOf(act)]) {
+    switch (act) { case SkillId.Crust: strew(g); return; case SkillId.Second: pourOut(g); return; case SkillId.LetLie: putIn(g); return; case SkillId.OnMyHead: onTheirs(g); return; default: layOne(g); return; }
+  }
   switch (act) {
     case SkillId.Commons:
       grace(g, P.swing, x, z, P.dirX, P.dirZ, false);
@@ -262,7 +274,7 @@ function nearestOf(g: Game, x: number, z: number, r: number, debt: boolean): num
   }
   return best;
 }
-function owe(g: Game, t: number) { owes[t] = g.time + CRUST.owes; owesRef[t] = g.world.ref(t); }
+export function owe(g: Game, t: number) { owes[t] = g.time + CRUST.owes; owesRef[t] = g.world.ref(t); }
 /** Seconds this one still owes, 0 for nothing. */
 export const owesFor = (g: Game, e: number) => (owesRef[e] === g.world.ref(e) ? Math.max(0, owes[e]! - g.time) : 0);
 

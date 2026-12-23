@@ -60,11 +60,13 @@ test('the simple paths lead round a wall and stay off it', () => {
   assert.equal(nav.lineClear(p.points[0]!, p.points[1]!, p.points[2]!, p.points[3]!, 0.3), true);
 });
 
-test('there are habits for every class, each place on the bar once, and an unknown name is said to be unknown', () => {
+test('there are habits for every class, each place on the bar once for either way, and an unknown name is said to be unknown', () => {
   CLASS_KEYS.forEach((name, cls) => {
     const h = HABITS[cls]!;
     assert.equal(classNamed(name), cls); assert.equal(h.cls, cls); assert.equal(said(cls).bar.length, 8);
-    assert.deepEqual(h.uses.map((u) => u.at).sort(), [Bar.Second, Bar.Q, Bar.W, Bar.E, Bar.R], name);
+    assert.deepEqual(h.uses.filter((u) => !u.way).map((u) => u.at).sort(), [Bar.Second, Bar.Q, Bar.W, Bar.E, Bar.R], name);
+    // And at most one more for each place, for the other way of doing it.
+    const other = h.uses.filter((u) => u.way).map((u) => u.at); assert.equal(new Set(other).size, other.length, name);
     assert.ok(h.near <= h.wide);
   });
   assert.throws(() => classNamed('nobody'), /mourner/);

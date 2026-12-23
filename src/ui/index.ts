@@ -8,6 +8,8 @@
  *
  * `uiPresenter` is an ordinary Presenter. See shell.ts for what the main loop has to respect.
  */
+import { ASKED_TEXT } from '../game/words/asked.ts';
+import { tellAsked } from './nights/asked.ts';
 import { houseOpen } from '../game/almanack.ts';
 import { FINDS_UI } from '../game/words/finds.ts';
 import type { Presenter, View } from '../engine/view.ts';
@@ -19,7 +21,7 @@ import { Elite, Fighter, Health, Model, Transform } from '../game/components.ts'
 import { OPENS_AT, placeOnBar } from '../game/data/skills.ts';
 import { AreaId, Bar, ModelId, NpcId, Rarity, Side, SkillId, UiSound, roleOf } from '../game/ids.ts';
 import { HOUSE_UI, UI } from '../game/text.ts';
-import { loadPictures } from './atlas.ts';
+import { loadKeepsakes, loadPictures } from './atlas.ts';
 import { Flag, h, measure } from './dom.ts';
 import { BossBar, Hud } from './hud.ts';
 import { MapView } from './map.ts';
@@ -34,18 +36,25 @@ import { NOT_KEPT, NOT_KEPT_MARK, SOUND_NONE, SOUND_OFF, SOUND_ON } from './say.
 import { Hints, Learning, NameFeed, Notices, Rank, Speech, memoryNotice, opening, placeNotice } from './words.ts';
 import { WorldLayer } from './world.ts';
 import { CONDITION_IDS, KINDNESS_IDS } from '../game/data/nights.ts';
-import { CONDITIONS, KINDNESSES } from '../game/words/nights.ts';
+import { conditionIn, KINDNESSES } from '../game/words/nights.ts';
+import { MEND_IDS } from '../game/data/house.ts';
+import { stands } from '../game/mending.ts';
+import { MENDED } from '../game/words/mended.ts';
 import { Board, boardReading } from './nights/board.ts';
 import { watchCorner } from './nights/corner.ts';
 import { tell } from './nights/happenings.ts';
-import { loadKind, Slip } from './nights/pictures.ts';
+import { loadKind, paintKind, Slip } from './nights/pictures.ts';
 import { itIsOver, SittingOver, sittingOver } from './nights/sitting.ts';
 import { nthCandle, stubsLeft, Tonight } from './nights/tonight.ts';
 import { JobCorner, JobOver, JobPage } from './nights/jobs.ts';
-import { JOB_WORDS, JOBS_UI } from '../game/words/jobs.ts';
+import { WakePick } from './nights/wake.ts';
+import { clock, JOB_WORDS, JOBS_UI, WAKE_UI } from '../game/words/jobs.ts';
 import { JobNews } from '../game/jobs/job.ts';
 import { DeedLines } from './register/lines.ts';
+import { WAYS_TEXT, WAYS_UI } from '../game/words/ways.ts';
 import { TRADE_UI } from '../game/words/register.ts';
+import { dogTold } from './nights/farthing.ts';
+import { DogNews } from '../game/data/farthing.ts';
 import { ROPE_UI } from '../game/words/ropes.ts';
 import { Register } from './register/register.ts';
 import { points } from '../game/trade.ts';
@@ -68,7 +77,7 @@ class Interface implements Presenter {
   readonly name = 'ui';
   private g!: Game; private events!: EventReader;
   hud!: Hud; map!: MapView; boss!: BossBar; world!: WorldLayer; notices!: Notices; names!: NameFeed; speech!: Speech; hints!: Hints; panel!: Pages; menu!: Menu;
-  corner!: JobCorner; jobs!: JobPage; jobOver!: JobOver;
+  corner!: JobCorner; jobs!: JobPage; jobOver!: JobOver; wakePick!: WakePick;
   tonight!: Tonight; board!: Board; morning!: SittingOver; slip!: Slip; register!: Register;
   who!: Who; death!: Death; naming!: Naming; ending!: Ending;
   private readonly learning = new Learning(); private readonly deeds = new DeedLines();
@@ -100,8 +109,9 @@ class Interface implements Presenter {
     this.ending = new Ending(root, get, () => this.death.times, this.slip, another, () => this.register.show(this.g)); this.morning = new SittingOver(root, get, this.slip, () => { if (this.g.home.board.length) another(); else this.g.commands.nextNight(); }); this.board = new Board(root);
     this.register = new Register(root, this.slip); this.register.onLeave = () => { this.ending.again(); };
     this.board.onLeave = () => { this.ending.again(); this.morning.again(); };
-    this.corner = new JobCorner(); this.map.el.append(this.corner.el); root.append(this.corner.big); this.jobs = new JobPage(root); this.jobOver = new JobOver(root, get, this.slip);
+    this.corner = new JobCorner(); this.map.el.append(this.corner.el); root.append(this.corner.big); this.jobs = new JobPage(root); this.jobOver = new JobOver(root, get, this.slip); this.wakePick = new WakePick(root);
     this.board.onJobs = () => this.jobs.show(this.g); this.jobs.onLeave = () => { if (this.board.open) this.board.again(); };
+    this.board.onHouse = () => this.panel.mending(this.g);
     this.register.onJob = (id) => this.jobs.show(this.g, id);
     root.append(this.slip.el);
     this.who = new Who(root); this.menu = new Menu(root); this.map.prepare(g); this.already(g);
@@ -121,13 +131,14 @@ class Interface implements Presenter {
 
   private key(e: KeyboardEvent) {
     if (e.ctrlKey || e.metaKey || e.altKey || (this.who.open && this.who.key(e)) || !this.began) return;
+    if (!this.menu.open && this.wakePick.key(e)) return;
     if (this.jobs.key(e) || this.jobOver.key(e)) return;
     if (this.board.key(e) || this.register.key(e) || this.morning.key(e)) return;
     if (this.ending.open) { this.ending.key(e); return; }
     if (this.naming.key(e) || (this.death.open && !this.menu.open && e.code !== 'Escape' && this.death.key(e))) return;
     if (e.code === 'Escape') { e.preventDefault(); if (e.repeat) return; if (this.menu.open) this.menu.back(); else if (this.panel.open) this.panel.toggle(this.g, false); else if (this.map.open) this.map.toggle(false); else this.menu.toggle(true, this.g); return; }
     if (this.menu.key(e)) return;
-    if ((e.code === 'KeyI' || e.code === 'Tab' || e.code === 'KeyC') && !e.repeat) { e.preventDefault(); if (this.panel.showing === 'craft' && !this.g.home.talking) this.panel.to('keepsakes'); else this.panel.toggle(this.g); if (this.panel.open) this.hints.done('panel'); return; }
+    if ((e.code === 'KeyI' || e.code === 'Tab' || e.code === 'KeyC') && !e.repeat) { e.preventDefault(); if ((this.panel.showing === 'craft' || this.panel.showing === 'ways') && !this.g.home.talking) this.panel.to('keepsakes'); else this.panel.toggle(this.g); if (this.panel.open) this.hints.done('panel'); return; }
     if (e.code === 'KeyK' && !e.repeat) { e.preventDefault(); this.panel.craft(this.g); this.hints.done('trade'); return; }
     if (e.code === 'KeyF' && !e.repeat && !this.panel.open && this.world.takeDish(this.g)) return;
     if (e.code === 'KeyB' && !e.repeat) { e.preventDefault(); if (this.panel.open) this.panel.toggle(this.g, false); this.map.toggle(false); this.hints.done('register'); this.register.show(this.g); return; }
@@ -144,8 +155,8 @@ class Interface implements Presenter {
   /** What was said yes to at the board, or how deep the sitting has got: said once, after the name of the place. */
   private agreed(g: Game) {
     const { run } = g, c = run.notice ? CONDITION_IDS[run.notice.condition] : undefined;
-    if (run.leaf) this.notices.say(ALMANACK.begins.replace('~', dayName(run.leaf.date)), conditionsOf(run.notice!).map((k) => CONDITIONS[k].name).join(', and ').concat('.'), 'agreed'); // alloc-ok: once in a night
-    else if (c) this.notices.say(CONDITIONS[c].name, CONDITIONS[c].line, 'agreed'); else if (run.depth > 0) this.notices.say(nthCandle(g), stubsLeft(g), 'agreed');
+    if (run.leaf) this.notices.say(ALMANACK.begins.replace('~', dayName(run.leaf.date)), conditionsOf(run.notice!).map((k) => conditionIn(k, run.area).name).join(', and ').concat('.'), 'agreed'); // alloc-ok: once in a night
+    else if (c) this.notices.say(conditionIn(c, run.area).name, conditionIn(c, run.area).line, 'agreed'); else if (run.depth > 0) this.notices.say(nthCandle(g), stubsLeft(g), 'agreed');
   }
 
   private clear() {
@@ -186,7 +197,7 @@ class Interface implements Presenter {
     // Or to the book.
     if (g.home.booking !== this.atBook) { this.atBook = g.home.booking; if (this.atBook && !scene) { this.panel.toggle(g, false); this.hints.done('register'); this.register.show(g); } else if (!this.atBook && this.register.open && !scene) this.register.close(); }
     if (g.ps.cls !== this.dressed) { this.dressed = g.ps.cls; this.speech.cls = g.ps.cls; this.already(g); }
-    shell.blocked = scene || this.death.open || this.menu.open || this.who.open || this.board.open || this.register.open || this.jobs.open || bookOpen();
+    shell.blocked = scene || this.death.open || this.menu.open || this.who.open || this.board.open || this.register.open || this.jobs.open || this.wakePick.open || bookOpen();
     // In the abbey the night waits while she looks through her things. At home nothing hurries her.
     shell.reading = this.panel.open && !g.home.inside && !scene && !this.death.open;
     shell.paused = this.menu.open || bookOpen() || this.who.open || ((this.board.open || this.register.open || this.jobs.open) && !scene) || (shell.reading && !this.panel.stirred);
@@ -201,11 +212,11 @@ class Interface implements Presenter {
       }
       this.world.hint = this.hints.up; this.world.title = this.notices.rank !== Rank.None; this.world.large = this.notices.rank === Rank.Title; this.world.hush = this.speech.up || this.notices.rank !== Rank.None || this.hints.up || this.busy > 0;
       this.world.busy = this.busy > 0; this.world.covered = this.map.open || shell.reading || this.menu.open; this.world.frame(v, g, dt); this.hud.frame(g, dt); if (moments.told !== this.crowds) { this.crowds = moments.told; if (!this.speech.up && !this.hints.up) this.hud.many(moments.total, moments.told); } this.map.frame(g, dt); this.tonight.frame(g); this.corner.frame(g, dt);
-      if ((this.lampClock -= dt) <= 0) { this.lampClock = 0.5; this.nearLamp(g); this.atHome(g); if (this.world.byRope) this.hints.want('rope'); }
+      if ((this.lampClock -= dt) <= 0) { this.lampClock = 0.5; this.nearLamp(g); this.atHome(g); if (this.world.byRope) this.hints.want('rope'); if (this.world.byDog) this.hints.want('farthing'); }
       const why = g.home.saveFailed; this.unkept.set(why !== 0 && this.began); if (why !== this.kept && this.began && g.time > 12 && this.notices.rank === Rank.None) { this.kept = why; this.notices.say('', NOT_KEPT[why]!, 'aside'); }
       this.names.frame(g, dt); this.learning.frame(g, this.notices); this.panel.frame(g);
     }
-    this.boss.frame(g, dt); this.death.frame(dt); this.naming.frame(dt); this.ending.frame(dt); this.morning.frame(dt); this.jobOver.frame(dt);
+    this.boss.frame(g, dt); this.death.frame(dt); this.naming.frame(dt); this.ending.frame(dt); this.morning.frame(dt); this.jobOver.frame(dt); if (g.run.job) this.wakePick.frame(g);
     if (this.chrism >= 0 && g.ps.chrism > this.chrism && roleOf(lv.place) === 'way') this.notices.say('', UI.chrismFound, 'aside');
     this.chrism = g.ps.chrism;
   }
@@ -260,16 +271,20 @@ class Interface implements Presenter {
       case Ev.Happen: tell(g, this.notices, i); break;
       case Ev.Remembered: this.names.rich(g, a); break;
       case Ev.Errand: if (c === 0) this.hints.want('errand'); break;
+      case Ev.Asked: { const t = ASKED_TEXT[e.v[i]!]; if (t) tellAsked(this.notices, t.name, c, e.b[i]!); break; }
       case Ev.Caller: this.notices.say('', c === 0 ? HEAVY_UI.notDone : HEAVY_UI.back, 'aside'); break;
+      case Ev.Mended: if (e.b[i] === 1) { const t = MENDED[MEND_IDS[c]!]; if (t) { const s = t[Math.max(0, stands(g, c) - 1)]!; this.notices.say(s.name, s.gives, 'kindly'); } } break; // alloc-ok: on the evening after something was bought
       case Ev.Deed: this.deeds.put(c); break;
       case Ev.Year: this.notices.say('', c === 2 ? TRADE_UI.yearOne : TRADE_UI.yearMore.replace('#', String(c - 1)), 'aside'); this.spare(g); break; // alloc-ok: when a year begins
+      case Ev.Way: { if (c !== 0) break; const w = WAYS_TEXT[g.ps.cls]![e.b[i]!]; if (w) this.notices.say(WAYS_UI.opened, WAYS_UI.openedMore.replace('~', w.name), 'agreed'); break; } // alloc-ok: when a way opens
       case Ev.Fond: { const it = g.ps.equipped[e.b[i]!]; if (it) this.notices.say(it.name, FINDS_UI.remembers.replace('#', String(it.count)), 'kindly'); break; } // alloc-ok: once in a hundred of the dead
       case Ev.Stare: if (c !== 1) this.hints.want('slates'); break;
       case Ev.HandBell: if (c === 1 && e.b[i]! > 0) this.hints.want('rung'); break;
       case Ev.Telegraph: if (e.b[i] === SkillId.InkThrow) this.hints.want('ink'); break;
+      case Ev.Farthing: dogTold(g, this.notices, i); if (c === DogNews.Petted) this.hints.done('farthing'); break;
       case Ev.Rope: if (e.v[i]! > 0) { this.hints.done('rope'); this.notices.say('', ROPE_UI.sat[c ? 1 : 0], 'aside'); } else this.notices.say('', ROPE_UI.nobody, 'aside'); break;
       case Ev.Job: {
-        const w = JOB_WORDS[g.run.job]!; if (c === JobNews.Begins) this.notices.say(w.begin, w.rule, 'agreed'); else if (c === JobNews.Says) this.notices.say('', w.says[e.b[i]!] ?? '', 'aside'); else if (c === JobNews.Done) this.notices.say(JOBS_UI.overDone[e.b[i]!]!, '', 'agreed'); else if (c === JobNews.Who) { const b = w.bigs?.[e.b[i]!]; if (b) this.notices.say(b.name, b.line, 'agreed'); } else if (c === JobNews.Lost) this.notices.say(JOBS_UI.overLost, '', 'agreed');
+        const w = JOB_WORDS[g.run.job]!; if (c === JobNews.Begins) this.notices.say(w.begin, w.rule, 'agreed'); else if (c === JobNews.Says) this.notices.say('', w.says[e.b[i]!] ?? '', 'aside'); else if (c === JobNews.Done) this.notices.say(w.timed ? `${WAKE_UI.over} ${clock(g.level.job!.score)}` : JOBS_UI.overDone[e.b[i]!]!, '', 'agreed'); else if (c === JobNews.Who) { const b = w.bigs?.[e.b[i]!]; if (b) this.notices.say(b.name, b.line, 'agreed'); } else if (c === JobNews.Lost) this.notices.say(JOBS_UI.overLost, '', 'agreed'); // alloc-ok: once, when it is over
         break;
       }
       case Ev.Stub: if (c > 0) this.notices.say('', stubsLeft(g), 'aside'); break;
@@ -339,5 +354,7 @@ export const uiParts = face;
 let title: Title | null = null;
 /** Asks who goes in, over the title page as it goes. Settles when somebody stands at the first stair. */
 export const askWho = (g: Game): Promise<void> => face.who.ask(g);
+/** The painted pictures nobody needs before the door is open. `asks`: the six who may be picked, now. */
+export function paintRest(g: Game, asks = false): Promise<unknown> { if (asks) face.who.paint(g); return asks ? Promise.resolve() : loadKeepsakes().then(paintKind); }
 /** Dresses the loading screen. Call it once, as early as possible. */
 export function openTitle(): Title { measure(settings.textSize); return (title ??= new Title()); }

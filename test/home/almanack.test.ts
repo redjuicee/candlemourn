@@ -4,9 +4,9 @@ import test from 'node:test';
 import { today } from '../../src/engine/today.ts';
 import { bestThisWeek, daysOn, isDate, leafOn, lentThings, moonOf, partsOf, scoreFor, scoreOf, sumOf, trimmed } from '../../src/game/almanack.ts';
 import { areaOpen, happensIn } from '../../src/game/areas.ts';
-import { LEAF, LEAF_KINDS, LEAF_NIGHT, LEAF_PAY_AT, LEAVES, PAIRS, SCORE, Tally } from '../../src/game/data/almanack.ts';
+import { LEAF, LEAF_KINDS, LEAF_MERCY, LEAF_NIGHT, LEAF_PAY_AT, LEAVES, PAIRS, SCORE, Tally } from '../../src/game/data/almanack.ts';
 import { CONDITION_IDS, CONDITION_WEIGHT, HEAVY, KINDNESS_IDS, Kind } from '../../src/game/data/nights.ts';
-import { deadHealth, deadPower, pays, under } from '../../src/game/foes.ts';
+import { deadHealth, deadPower, lateness, pays, under } from '../../src/game/foes.ts';
 import { AreaId, CLASS_COUNT, ModelId, Rarity, SLOT_COUNT } from '../../src/game/ids.ts';
 import { rollItem } from '../../src/game/keepsakes.ts';
 import { goingOn, isDone, leafAgain, leafTaken, newSave, nextNight, onLastPage, outAs, pack, readSave, SAVE_KEY, toSave, type Save } from '../../src/game/save.ts';
@@ -72,6 +72,12 @@ test('two conditions at once, the weight and the kindness, as heavy for the fift
   const far = ready(); far.night = far.nightsDone = 50; far.trade.earned = 0;
   const at = (q: Save) => { const n = night(readSave(JSON.stringify(q))!, l.seed, l.area), { g } = n; n.run(0.1); return [deadHealth(g, ModelId.Tollman), deadPower(g), g.run.gifts[l.kind], under(g, 'fog'), under(g, 'quiet'), under(g, 'dogs'), pays(g, 'pennies'), g.home.inside, g.run.offers.length, leadersFor(g), g.ps.level]; };
   assert.deepEqual(at(taken(far)), at(s)); assert.deepEqual(at(s).slice(2, 9), [1, true, true, false, false, false, 0]);
+});
+
+test('after the second time out the leaf hits a little less hard each time, down to a floor; an ordinary night never does', () => {
+  const { g } = night(taken(ready())), out = (n: number) => { g.run.leaf!.tally[Tally.Out] = n; g.level.seconds = 0; return lateness(g); };
+  assert.equal(out(0), 1); assert.equal(out(LEAF_MERCY.after), 1); assert.ok(Math.abs(out(LEAF_MERCY.after + 1) - (1 - LEAF_MERCY.each)) < 1e-9); assert.equal(out(40), LEAF_MERCY.least);
+  assert.equal(lateness(night(ready()).g), 1);
 });
 
 test('her own things wait, what she finds comes home, and what was lent does not', () => {

@@ -43,7 +43,9 @@ export class PotPage extends Page {
       h('div', 'job', h('h3', 'lk-head', HOUSE_UI.strengthen, h('span', 'count', HOUSE_UI.strengthenWhat)), this.coatRows, h('div', 'go', this.dipNote, this.dip)),
       h('div', 'job', h('h3', 'lk-head', HOUSE_UI.change, h('span', 'count', PW.chooseLine)), this.lineRows, h('div', 'go', this.could, this.melt)),
       h('div', 'story', h('div', 'lk-rule'), this.effect, this.line2));
-    this.el.append(this.head(h('h2', 'lk-title', npcName(MAUD, 0)), this.said, h('div', 'face', svg(CAMEO[MAUD]!))), button(TRADE_UI.pot, 'small toyears', () => { uiSound(UiSound.Click); this.host.to('craft'); }),
+    const top = this.head(h('h2', 'lk-title', npcName(MAUD, 0)), this.said, h('div', 'face', svg(CAMEO[MAUD]!)));
+    top.insertBefore(button(TRADE_UI.pot, 'small toyears', () => { uiSound(UiSound.Click); this.host.to('craft'); }), top.querySelector('.tohouse'));
+    this.el.append(top,
       h('div', 'body',
         h('div', 'hers', h('h3', 'lk-head', HOUSE_UI.worn), h('div', 'grid worn', ...this.worn.map((c) => c.el)), h('h3', 'lk-head second', HOUSE_UI.bag, this.count), this.bag.el),
         h('div', 'stage', h('div', 'over', this.held, this.name, this.kind, this.coats), svg(POT)),

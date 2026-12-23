@@ -222,6 +222,17 @@
 @media (max-height: 640px) { .board:has(.scales:not([hidden])) .slipp .hand, .board:has(.scales:not([hidden])) .scrap .note { display: none; } .board:has(.scales:not([hidden])) .plainone em { display: none; } .board:has(.scales:not([hidden])) .print { width: 5vh; } .board:has(.scales:not([hidden])) .scrap { margin-top: .6rem; } .scales { margin-bottom: .6rem; } .scales { min-height: 0; gap: 1.6rem; } .pan button { width: 3.4rem; height: 3.4rem; font-size: 2.4rem; } .weights i { width: 2rem; } .slipp .hand::before, .board header p { display: none; } .slipp .terms { font-size: var(--t-s); } .pays { min-height: 3.6rem; font-size: var(--t-s); } .pays svg { width: 2.6rem; height: 2.6rem; } .weight svg { width: 1.1rem; height: 2.5rem; } .scrap { margin-top: 1.2rem; } .board .lk-page { padding-top: 2.4rem; } .planks { padding-top: 1.8rem; } .board footer .main { min-height: 4.2rem; } }
 /* The bell rope: its name from further off; close by only the key and what it does, in one low line, because there is a fight on. */
 .sign.rope kbd { display: none; }
+.sign.his kbd { display: none; }
+.sign.his.key kbd { display: inline-grid; margin: .1rem 0 .3rem; }
 .sign.rope.cap b { display: none; }
 .sign.rope.cap > div { grid-auto-flow: column; align-items: center; gap: .8rem; padding: .2rem 1.6rem .3rem; }
 .sign.rope.cap kbd { display: inline-grid; }
+
+/* Asked after: a leaf out of somebody's notebook, beside the plain night. */
+.askedslip { position: relative; width: 74rem; margin: -1.8rem 0 -.6rem; padding: .8rem 1.6rem .9rem; background: #d9cba6; color: #2a1d12; transform: rotate(-.5deg); box-shadow: 0 .8rem 1.6rem rgba(0,0,0,.55); font-size: min(1.6rem, 2.2vh); line-height: 1.22; text-align: left; }
+.askedslip[hidden] { display: none; }
+.askedslip .pin { position: absolute; left: 50%; top: -.5rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #8c2a17; }
+.askedslip span { display: flex; justify-content: space-between; font-size: .85em; opacity: .75; }
+.askedslip u { text-decoration: none; }
+.askedslip b { font-size: 1.25em; font-style: italic; margin-right: .8rem; }
+.askedslip p { margin: .1rem 0 0; }

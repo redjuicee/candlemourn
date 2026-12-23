@@ -11,6 +11,7 @@ import { bigOne, isBig, lampShare, lampsMend, onScale, packSize, throwingOne, un
 import type { Game, System } from '../game.ts';
 import { AreaId, Clip, MODEL_FILES, ModelId, Rarity, Side, SkillId, roleOf, type Place } from '../ids.ts';
 import { fighters } from '../spatial.ts';
+import { isHers } from './farthing.ts';
 import { count, NAMED_IDS } from '../register.ts';
 import { drain } from '../water.ts';
 import { walksAfter } from './caller.ts';
@@ -52,7 +53,9 @@ export const LEVEL = {
 } as const;
 /** Bodies that may be waiting to get up once more. */
 const AGAIN = 160;
-const KIND: readonly (FinishedKind | null)[] = MODEL_FILES.map((_, id) => { switch (id) { case ModelId.TallowedA: case ModelId.TallowedB: return 'tallowed'; case ModelId.Wickhound: return 'hound'; case ModelId.Chandler: return 'chandler'; case ModelId.Tollman: return 'tollman'; case ModelId.Drowned: return 'drowned'; case ModelId.Eelwife: return 'eelwife'; case ModelId.Lockman: return 'lockman'; case ModelId.Gleaner: return 'gleaner'; case ModelId.Crowman: return 'crowman'; case ModelId.Mower: return 'mower'; case ModelId.Monitor: return 'monitor'; case ModelId.Slate: return 'slate'; case ModelId.FerryDog: return 'ferry_dog'; default: return null; } });
+const KIND: readonly (FinishedKind | null)[] = MODEL_FILES.map((_, id) => { switch (id) { case ModelId.TallowedA: case ModelId.TallowedB: return 'tallowed'; case ModelId.Wickhound: return 'hound'; case ModelId.Chandler: return 'chandler'; case ModelId.Tollman: return 'tollman'; case ModelId.Drowned: return 'drowned'; case ModelId.Eelwife: return 'eelwife'; case ModelId.Lockman: return 'lockman'; case ModelId.Gleaner: return 'gleaner'; case ModelId.Crowman: return 'crowman'; case ModelId.Mower: return 'mower'; case ModelId.Monitor: return 'monitor'; case ModelId.Slate: return 'slate'; case ModelId.FerryDog: return 'ferry_dog'; case ModelId.Neighbour: return 'neighbour'; case ModelId.Lamplighter: return 'lamplighter'; case ModelId.Coalman: return 'coalman'; case ModelId.Goose: return 'goose'; default: return null; } });
+/** Whose name is read out. Once Farthing has gone home with her, whoever fetches things at the School is some other dog, and nobody knows its name. */
+const kindOf = (g: Game, model: number): FinishedKind | null => (model === ModelId.FerryDog && isHers(g.home.candles) ? null : KIND[model] ?? null);
 
 export function createLevelSystem(hooks: LevelHooks): System {
   let events: EventReader, packs: PackSpec[] = [], decks: Record<FinishedKind, number[]>;
@@ -60,7 +63,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   let cursor = new Int16Array(0), quota = new Int16Array(0);
   /** Lamp whose hush is running out per lamp, as the time to wake its room; 0 when there is none. */
   const wakeAt = new Float64Array(3);
-  const deck: Record<FinishedKind, number> = { tallowed: 0, hound: 0, chandler: 0, tollman: 0, drowned: 0, eelwife: 0, lockman: 0, gleaner: 0, crowman: 0, mower: 0, monitor: 0, slate: 0, ferry_dog: 0 };
+  const deck: Record<FinishedKind, number> = { tallowed: 0, hound: 0, chandler: 0, tollman: 0, drowned: 0, eelwife: 0, lockman: 0, gleaner: 0, crowman: 0, mower: 0, monitor: 0, slate: 0, ferry_dog: 0, neighbour: 0, lamplighter: 0, coalman: 0, goose: 0 };
   const forming = new Int32Array(96); let formed = 0;
   let placeIn: Place = 'stair', placeFor = 0, namedAt = 0, unnamed = 0, nextName = 0, wantRespawn = false, chrismTaken = false, sealed = false, lastLamp = -1, mended = 0;
   let peaceful = false;
@@ -94,6 +97,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
       if (d.area === AreaId.Field) decks.gleaner.push(...decks.tallowed);
       // Half the village had sat in those rows.
       if (d.area === AreaId.School) decks.slate.push(...decks.tallowed);
+      // And everybody has been somebody's neighbour.
+      if (d.area === AreaId.Snow) decks.neighbour.push(...decks.tallowed);
       for (const k in deck) deck[k as FinishedKind] = 0;
       wakeAt.fill(0); formed = 0; placeIn = d.start.place; placeFor = 0; namedAt = -10; unnamed = 0; nextName = 0; wantRespawn = false; chrismTaken = false; sealed = false; lastLamp = -1; mended = 0;
       g.commands.respawn = () => { wantRespawn = true; };
@@ -137,8 +142,11 @@ export function createLevelSystem(hooks: LevelHooks): System {
       const kind = KIND[c[i]!];
       if (!kind) continue;
       level.kills++; unnamed++;
+      // Somebody at home has asked for this one by name (systems/asked.ts), and it is said there.
+      if (known < -1) continue;
       // Somebody who is remembered twice over has a name of their own, and it is always said, once both halves are gone.
       if (known >= 0) { if (lastOf(g, a[i]!) && !level.finished.includes(known)) { level.finished.push(known); count(g, NAMED_IDS[known]!); namedAt = g.time; unnamed = 0; } continue; }
+      if (kindOf(g, c[i]!) === null) continue;
       // The first one always, so that the player learns what the lines are; a big one always, because he is somebody.
       if (level.finished.length > 0 && !isBig(c[i]!) && (g.time - namedAt < LEVEL.namePause || unnamed < nextName)) continue;
       const pile = decks[kind], at = deck[kind];
@@ -235,7 +243,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   }
   /** Gives one of a pack its trait and its name. The names come from the far end of the night's pile, so nobody is read out twice. */
   function lead(g: Game, e: number, i: number) {
-    const l = leaders[i]!, kind = KIND[Model.id[e]!], pile = kind ? decks[kind] : null, name = pile && pile.length > deck[kind!] ? pile.pop()! : -1;
+    const l = leaders[i]!, kind = kindOf(g, Model.id[e]!), pile = kind ? decks[kind] : null, name = pile && pile.length > deck[kind!] ? pile.pop()! : -1;
     crown(g, e, l.trait, l.trait2, name, l.bit);
     if (l.calls) walksAfter(g, e, l.bit);
   }
@@ -369,6 +377,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
   function last(g: Game, x: number, z: number) {
     const { level, dungeon: d } = g;
     if (level.boss === 0 && (roleOf(level.place) === 'way' || roleOf(level.place) === 'keep')) { const e = hooks.spawnBoss(g, d.boss.x, d.boss.z); if (e >= 0) level.boss = g.world.ref(e); }
+    // Out again without having gone through it (Keep My Place, with the candle on the outside): it opens, or she could never come back in.
+    if (sealed && roleOf(level.place) !== 'keep') unseal(g);
     if (sealed || roleOf(level.place) !== 'keep' || g.world.deref(level.boss) < 0) return;
     for (let i = 0; i < d.gates.length; i++) {
       const q = d.gates[i]!;

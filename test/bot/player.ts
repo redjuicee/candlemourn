@@ -2,6 +2,7 @@
  * The test player. It writes `g.input` and calls `g.commands`, nothing else, and it acts on what `Eyes` can see,
  * late and slightly off, the way a person does. It has its own random numbers so that it never disturbs the game's.
  */
+import { tonightsOne as ONE } from '../../src/game/systems/asked.ts';
 import { Rng } from '../../src/core/math.ts';
 import { Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
@@ -9,6 +10,8 @@ import { isBoss, PLAYER } from '../../src/game/data/skills.ts';
 import { Bar, ModelId, roleOf } from '../../src/game/ids.ts';
 import { Happen, HAPPEN_IDS, Is } from '../../src/game/data/happenings.ts';
 import { things } from '../../src/game/systems/happenings.ts';
+import { DogAsk } from '../../src/game/data/farthing.ts';
+import { farthing, mayPet } from '../../src/game/systems/farthing.ts';
 import { ropes, ready, sits } from '../../src/game/systems/ropes.ts';
 import { Eyes } from './eyes.ts';
 import { BUTTON_AT, HABITS, said, type Habits, type Moment, type Use } from './kits.ts';
@@ -16,7 +19,7 @@ import type { Profile } from './profiles.ts';
 
 const BODY = 0.45;
 /** Path slot of the worker that the test player asks in. The Mourner uses 0. */
-const WAY = 7;
+const WAY = 2;
 
 export interface Goal { key: string; x: number; z: number; near: number; stay: number }
 
@@ -47,6 +50,8 @@ export class Bot {
   gifts = true;
   /** Whether she goes and does the happenings she comes across (docs/NIGHTS.md, 9), or walks past them. */
   happens = false;
+  /** Goes for whoever somebody at home has asked after (systems/asked.ts), before the lamps. */
+  asks = false;
   toGoal = Infinity;
   /** On a small job (test/bot/jobs.ts): where she would like to be, and whether that is worth leaving a fight for. */
   job: ((x: number, z: number) => (Goal & { urgent: boolean }) | null) | null = null;
@@ -200,6 +205,9 @@ export class Bot {
       const m = this.moment(-1, x, z, 0, 0), u = this.kit.uses.find((q) => q.calm && this.fits(q, m));
       if (u) { this.stop(); this.press |= BUTTON_AT[u.at]!; this.nextLook = g.time + 0.5; return; }
     }
+    // She has a dog. Not in every hall, but in most.
+    if (farthing.lean > 0) { this.doing = 'pet the dog'; this.stop(); return; }
+    if (farthing.still > 0.4 && mayPet(g) && this.once(`pet.${g.level.place}`, 0.6)) { this.decided.set(`pet.${g.level.place}`, false); this.stop(); g.commands.dog(DogAsk.Pet); this.nextLook = g.time + 0.8; return; }
     if (g.time < this.lookUntil) { this.doing = 'look about'; this.stop(); return; }
     this.sortBag();
     this.homeward = -1;
@@ -241,7 +249,7 @@ export class Bot {
     };
   }
   private fits(u: Use, m: Moment) {
-    if (!this.ready(u.at)) return false;
+    if (!this.ready(u.at) || (u.way ?? 0) !== (this.g.ps.way[u.at] && this.kit.uses.some((q) => q.at === u.at && q.way) ? 1 : 0)) return false;
     m.cost = this.g.ps.cost[this.own.bar[u.at]!]!;
     return u.when(m);
   }
@@ -275,7 +283,7 @@ export class Bot {
       return;
     }
     // Somebody who fights from afar gives ground before the nearest gets to her: a few steps, a blow or two, and again. Out of a throng she leaps.
-    if (this.own.start > 4 && !stand && !boss && d < this.own.start * 0.36 && g.time > this.stayUntil) {
+    if (this.own.start > 4 && !this.kit.among?.(g) && !stand && !boss && d < this.own.start * 0.36 && g.time > this.stayUntil) {
       this.stayUntil = g.time + 1.1;
       const l = d || 1, s = this.spot(x, z, x + ((x - Transform.x[e]!) / l) * 3, z + ((z - Transform.z[e]!) / l) * 3);
       if (s) {
@@ -295,6 +303,7 @@ export class Bot {
       this.walk(x, z); this.targetHp = Health.hp[e]!;
       return;
     }
+    if (this.kit.among?.(g) && d > 1.3) { this.doing = 'among them'; this.moveTo(near7 > 1 ? cx / near7 : Transform.x[e]!, near7 > 1 ? cz / near7 : Transform.z[e]!); return; }
     // Click her target: when it changes, and again now and then as people do.
     if (this.mode !== 'fight' || fresh || g.time - this.clickAt > 0.45) { this.press |= Button.Move; this.clickAt = g.time; }
     this.mode = 'fight'; this.held = Button.Move;
@@ -404,6 +413,7 @@ export class Bot {
       this.doing = 'read'; this.setGoal({ key, x: c.x, z: c.z, near: 2, stay: 2 }); return;
     }
     if (this.happens && this.aside(x, z)) return;
+    if (this.asks && ONE.who >= 0 && !ONE.over) { const e = g.world.deref(ONE.e), at = ONE.e !== 0 && e >= 0; this.doing = 'asked after'; this.goal = { key: 'asked', x: at ? Transform.x[e]! : ONE.x, z: at ? Transform.z[e]! : ONE.z, near: 1.5, stay: 0 }; return; }
     for (const i of this.order) if (!lv.lamps[i]!.lit) { const l = lv.lamps[i]!; this.doing = 'to lamp ' + l.place; this.setGoal({ key: 'lamp' + i, x: l.x, z: l.z, near: 1.3, stay: 0 }); return; }
     if (!this.done.has('chrism')) { this.doing = 'to the last stair'; this.setGoal({ key: 'chrism', x: d.chrism.x, z: d.chrism.z, near: 1.6, stay: 0.8 }); return; }
     if (lv.boss) { const b = g.world.deref(lv.boss); if (b >= 0) { this.doing = 'find Osmer'; this.goal = { key: 'osmer', x: Transform.x[b]!, z: Transform.z[b]!, near: 1.5, stay: 0 }; return; } }

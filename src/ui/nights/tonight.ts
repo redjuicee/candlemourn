@@ -6,7 +6,7 @@ import { conditionsOf, dayName } from './almanack.ts';
 import type { Game, Notice } from '../../game/game.ts';
 import { Slot } from '../../game/ids.ts';
 import { slotName } from '../../game/text.ts';
-import { CHERISHED_PAIR, CONDITIONS, NIGHTS_UI, PAYS } from '../../game/words/nights.ts';
+import { CHERISHED_PAIR, conditionIn, NIGHTS_UI, PAYS } from '../../game/words/nights.ts';
 import { Flag, h, ready, replay, svg, Txt } from '../dom.ts';
 import { pointerOver } from '../shell.ts';
 import { DOES, HEAVY_UI, weighsPay } from '../../game/words/heavy.ts';
@@ -45,14 +45,14 @@ export class Tonight {
     this.el.append(this.stubs, h('div', 'cond', this.said, clock), this.heavy, this.spend, this.row); this.sitting = new Flag(this.stubs, 'on');
     for (const e of [this.stubs, this.said, this.heavy, this.row, this.spend]) { e.addEventListener('pointerenter', () => pointerOver(PART, true)); e.addEventListener('pointerleave', () => { pointerOver(PART, false); slip.hide(); }); }
     this.said.addEventListener('pointerenter', () => { const g = this.g, n = g?.run.notice; if (!g || !n) return; const [c, d] = conditionsOf(n), leaf = g.run.leaf; if (!c) return;
-      if (leaf) slip.say(this.said, dayName(leaf.date), ...[c, ...(d ? [d] : [])].map((k) => `${CONDITIONS[k].name}: ${CONDITIONS[k].line}`), ALMANACK.lent); else slip.say(this.said, CONDITIONS[c].name, CONDITIONS[c].line, `${NIGHTS_UI.pays}: ${payOf(n, g.ps.cls)}`); });
+      if (leaf) slip.say(this.said, dayName(leaf.date), ...[c, ...(d ? [d] : [])].map((k) => `${conditionIn(k, g.run.area).name}: ${conditionIn(k, g.run.area).line}`), ALMANACK.lent); else slip.say(this.said, conditionIn(c, g.run.area).name, conditionIn(c, g.run.area).line, `${NIGHTS_UI.pays}: ${payOf(n, g.ps.cls)}`); });
     this.heavy.hidden = true; this.heavy.addEventListener('pointerenter', () => { if (this.weight > 0) slip.say(this.heavy, HEAVY_UI.names[this.weight]!, ...DOES.slice(1, this.weight + 1), weighsPay(this.weight)); });
     this.stubs.addEventListener('pointerenter', () => { const g = this.g; if (g) slip.say(this.stubs, nthCandle(g), stubsLeft(g), NIGHTS_UI.stubLine); });
   }
   /** Rare: another night, or something was given. */
   private agreed(g: Game) {
     const n = (this.notice = g.run.notice), all = n ? conditionsOf(n) : [];
-    this.said.replaceChildren(...(all.length > 1 ? all.map((c) => h('span', 'one', svg(CONDITION_MARK[c]), CONDITIONS[c].name)) : all.flatMap((c) => [svg(CONDITION_MARK[c]), h('span', '', CONDITIONS[c].name)]))); this.said.classList.toggle('two', all.length > 1); this.said.hidden = all.length === 0; this.clock.set(''); this.second = -1; this.late.set(false);
+    this.said.replaceChildren(...(all.length > 1 ? all.map((c) => h('span', 'one', svg(CONDITION_MARK[c]), conditionIn(c, g.run.area).name)) : all.flatMap((c) => [svg(CONDITION_MARK[c]), h('span', '', conditionIn(c, g.run.area).name)]))); this.said.classList.toggle('two', all.length > 1); this.said.hidden = all.length === 0; this.clock.set(''); this.second = -1; this.late.set(false);
   }
   /** Once in a night: what lies on the scale, while something does. */
   private weighed(n: number) { this.weight = n; this.heavy.hidden = n === 0; this.heavy.replaceChildren(...(n > 0 ? [svg(WEIGHT_MARK), h('span', '', HEAVY_UI.names[n]!)] : [])); } // alloc-ok: once in a night

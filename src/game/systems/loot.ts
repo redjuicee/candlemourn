@@ -36,6 +36,8 @@ const ready = new Uint8Array(SLOT_COUNT);
 const dealt = new Set<string>();
 /** By floor place: 1 when the player put it there and has not walked away yet. */
 const left = new Uint8Array(64);
+/** By floor place: 1 where she has put it down herself. It stays there: nobody brings it back to her (systems/farthing.ts). */
+export const putThere = new Uint8Array(64);
 
 const spot = new Float32Array(2);
 
@@ -62,13 +64,13 @@ function makeCherished(g: Game, level: number, sure: boolean): Item | null {
   const CHERISHED = treasuresOf(g.ps.cls);
   const slotDrops = g.home.tonight.slots;
   for (let i = 0; i < CHERISHED.length; i++) {
-    const c = CHERISHED[i]!, needs = NEEDS[c.effect], slot = slotOf(c);
+    const c = CHERISHED[i]!, needs = NEEDS[c.effect as keyof typeof NEEDS], slot = slotOf(c);
     if (dealt.has(c.id)) continue;
     let s = g.rng.next();
     const usable = needs === undefined || g.ps.level >= UNLOCK[needs]!;
     if (usable) s += 4;
     // The ones every run gets must change how she fights.
-    if (sure && usable && CHANGES_SKILL.has(c.effect)) s += 16;
+    if (sure && usable && CHANGES_SKILL.has(c.effect as EffectId)) s += 16;
     // The four old places are filled first; which of the small ones comes when is left to luck.
     if (!slotDrops[slot] && !g.ps.equipped[slot]) s += slot < 4 ? 8 : 0.5;
     if (g.ps.equipped[slot]?.effect == null) s += 2;
@@ -154,7 +156,7 @@ function lay(g: Game, item: Item, x: number, z: number, scatter: boolean): numbe
   world.add(e, Transform); world.add(e, Loot);
   Transform.x[e] = Transform.px[e] = x; Transform.z[e] = Transform.pz[e] = z;
   Loot.item[e] = place; Loot.rarity[e] = item.rarity; Loot.slot[e] = item.slot; Loot.age[e] = 0;
-  ps.floorItems[place] = item; left[place] = scatter ? 0 : 1;
+  ps.floorItems[place] = item; left[place] = putThere[place] = scatter ? 0 : 1;
   g.events.emit(Ev.LootDrop, e, -1, item.rarity, x, 0, z);
   return e;
 }
@@ -197,7 +199,7 @@ export const lootSystem: System = {
     lying = g.world.query(Transform, Loot);
     news = g.events.reader();
     gathered = 0; needed = DROPS.every[Math.min(g.home.tonight.fromDead, DROPS.every.length - 1)]!;
-    dealt.clear(); left.fill(0);
+    dealt.clear(); left.fill(0); putThere.fill(0);
     for (let s = 0; s < SLOT_COUNT; s++) ready[s] = hasBases(s) ? 1 : 0;
     forgetAsked(); answers(answer, Ask.Equip, Ask.Drop);
     g.commands.equip = (i, uid) => ask(Ask.Equip, i, 0, 0, uid);

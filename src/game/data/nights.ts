@@ -77,6 +77,8 @@ export const HEAVY = {
   most: 5, hp: [0, 0.18, 0.36, 0.54, 0.72, 0.9] as readonly number[], damage: [0, 0.26, 0.42, 0.7, 1, 1.35] as readonly number[], boss: [0, 0.14, 0.28, 0.45, 0.65, 0.85] as readonly number[], keeper: [0, 0.12, 0.25, 0.4, 0.55, 0.75] as readonly number[],
   blow: 0.85,
   pennies: 0.2, items: 1, kept: 0.1, cherished: 0.2, years: 0.15,
+  /** What the Bidder's guests have more of, as shares of what the dead get in damage and in health by the scale. */
+  company: { health: 1.5, power: 0.4 },
   /** From so many on whatever cherished is found is heavy: one coat ahead of its steps for good (Item.heavy). */
   coat: 3,
 } as const;

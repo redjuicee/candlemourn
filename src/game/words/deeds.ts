@@ -1,5 +1,6 @@
 /** The words of the register (docs/NIGHTS.md, 6), by the ids of game/data/deeds.ts. A line says what to do and never how often: the page has the number. */
 import type { ChapterId } from '../data/deeds.ts';
+import { ROUND_OPEN } from '../ids.ts';
 
 export const CHAPTERS: Readonly<Record<ChapterId, { readonly name: string; readonly under: string }>> = {
   abbey: { name: 'The abbey', under: 'Where it began. It keeps beginning.' },
@@ -11,6 +12,14 @@ export const CHAPTERS: Readonly<Record<ChapterId, { readonly name: string; reado
 };
 
 export interface DeedText { readonly name: string; readonly line: string }
+/** The Round's five. In the book from the day it is open (ROUND_OPEN), as its rows are in data/deeds.ts. */
+export const DEEDS_SNOW_TEXT: Readonly<Record<string, DeedText>> = {
+  round: { name: 'He Is In', line: 'Turn down the lamp in the last window.' },
+  neighbours: { name: 'I Can Manage From Here', line: 'Finish Neighbours, arm in arm or not.' },
+  coalmen: { name: 'Sit Down, It Is Only Dust', line: 'Finish Coalmen.' },
+  doors: { name: 'Knock Anyway', line: 'Knock at a door in the snow, and have it opened.' },
+  hats: { name: 'Hats Off', line: 'Have them take their hats off in the light of a door.' },
+};
 export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   abbey: { name: 'It Keeps Coming Back', line: 'Put out the abbey\'s candle.' },
   tallowed: { name: 'Sit Down, All of You', line: 'Finish the Tallowed.' },
@@ -40,6 +49,9 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   bellStopped: { name: 'Thank You, That Will Do', line: 'Stop a Monitor before his bell has sounded.' },
   fetched: { name: 'He Only Wanted You to Look', line: 'Have back what the ferryman\'s dog went off with.' },
   slateFree: { name: 'Not a Mark on You', line: 'Light a lamp there with no chalk hand since the last.' },
+  wake: { name: 'Until It Is Light', line: 'Sit up at the Wake, by the minute.' },
+  wakeRings: { name: 'A Tall One', line: 'Make the candle at the Wake so many rings taller.' },
+  wakeGuests: { name: 'A Good Turnout', line: 'Finish this many at one Wake.' },
   allFour: { name: 'Every Light There Is', line: 'Put out all three candles and the lamp in one sitting.' },
 
   pennies: { name: 'For Whoever Sat Up', line: 'Take the pennies they leave you.' },
@@ -52,6 +64,8 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   notices: { name: 'You Did Say', line: 'Do what a notice on the board asked.' },
   conditions: { name: 'It Takes All Sorts', line: 'Do what different kinds of notice ask.' },
   heavy: { name: 'Somebody Has To', line: 'Do what a notice three candles heavy asked.' },
+  ways: { name: 'Or You Could Do It Like This', line: 'Learn another way of doing a thing you do all the time.' },
+  mended: { name: 'It Wanted Doing', line: 'Have things made better at the Late House.' },
   years: { name: 'You Must Have Got Better', line: 'Years in the trade, whichever of you has the most.' },
 
   'mourner.candle': { name: 'The One Who Sits', line: 'Put out a candle as the Mourner.' },
@@ -87,6 +101,7 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   thrice: { name: 'Go On, One More', line: 'Be given the same thing three times in one night.' },
 
   nights: { name: 'Still at It', line: 'Put out the candle of a later night.' },
+  askedAfter: { name: 'Somebody Was Asking', line: 'Find those who were asked after, at home, by name.' },
   busiest: { name: 'A Full House', line: 'Finish this many in one night.' },
   sittings: { name: 'Go On Down', line: 'Take the next stair, and put that candle out too.' },
   deepest: { name: 'While There Is Wax', line: 'Put out this many candles in one sitting.' },
@@ -100,4 +115,5 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   leaves: { name: 'The Same Dark as Everybody', line: 'Take the almanack\'s leaf, and put its candle out.' },
   leafBest: { name: 'To the Penny', line: 'Have one leaf of the almanack come to this many pennies.' },
   leafFive: { name: 'All Down the Column', line: 'Put out a leaf\'s candle with different ones of the five.' },
+  ...(ROUND_OPEN ? DEEDS_SNOW_TEXT : {}),
 };

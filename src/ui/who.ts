@@ -60,6 +60,9 @@ export class Who {
     root.append(this.el); this.on = new Flag(this.el, 'on'); this.door = new Flag(this.el, 'atdoor');
   }
 
+  /** Sends for the painted pictures, which nobody sees before the page is up. */
+  paint(g: Game) { this.five.forEach(({ look }, c) => look(wearsSecond(g, c))); }
+
   /** Brings it up. `atDoor`: on the way in from the title page, before anything has moved. */
   show(g: Game, atDoor: boolean) {
     this.g = g; this.atDoor = atDoor; this.busy = false; this.open = true;
@@ -143,7 +146,7 @@ export class Who {
   }
 }
 
-/** The painted picture where there is one, over the drawn figure, which stays when there is none. `look` changes to the one in the second coat, which is not fetched before. */
+/** The painted picture where there is one, over the drawn figure, which stays when there is none. `look` changes to the one in the second coat, and neither is fetched before. */
 function portrait(c: number): { box: HTMLElement; look: (second: boolean) => void } {
   const box = h('span', 'portrait', svg(figureFor(c, 'w'), 'drawn')), pictures: (HTMLImageElement | null)[] = [null, null];
   const look = (second: boolean) => {
@@ -156,6 +159,5 @@ function portrait(c: number): { box: HTMLElement; look: (second: boolean) => voi
     img.src = `${import.meta.env.BASE_URL}assets/icons/who_${CLASS_KEYS[c]}${k ? '_2' : ''}.webp`;
     return img;
   };
-  look(false);
   return { box, look };
 }

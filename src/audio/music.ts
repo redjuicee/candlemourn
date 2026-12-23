@@ -37,6 +37,7 @@ const WALK: Record<Place, readonly number[]> = {
   landing: [38, 38, 34, 33], towpath: [38, 36, 34, 36], nets: [33, 36, 38, 31], lane: [38, 41, 34, 33], eels: [31, 31, 33, 34], race: [38, 38, 38, 38], wheelhouse: [38, 34, 38, 39],
   gap: [38, 38, 34, 33], headland: [38, 36, 34, 36], barn: [33, 36, 38, 31], corn: [38, 41, 34, 33], stackyard: [31, 31, 33, 34], lastrow: [38, 38, 38, 38], topfield: [38, 34, 38, 39],
   stage: [38, 38, 34, 33], yard: [38, 36, 34, 36], infants: [33, 36, 38, 31], cloaks: [31, 31, 33, 34], longroom: [38, 41, 34, 33], causeway: [38, 38, 38, 38], lamphead: [38, 34, 38, 39],
+  lanetop: [40, 40, 36, 35], green: [40, 38, 36, 38], smithy: [35, 38, 40, 33], gardens: [33, 33, 35, 36], row: [40, 43, 36, 35], stones: [40, 40, 40, 40], lastlane: [40, 36, 40, 41],
 };
 const TONES = [50, 52, 53, 55, 57, 60, 62, 64, 65] as const;
 /** Which eighths the short strokes fall on, from hardly any to all of them. */

@@ -209,5 +209,9 @@
   {"file": "src/ui/nights/almanack.ts", "fn": "copyCard", "why": "the last page of a leaf is written"},
   {"file": "src/ui/nights/almanack.ts", "fn": "ledgerRows", "why": "the last page of a leaf is written"},
   {"file": "src/ui/nights/almanack.ts", "fn": "toldLines", "why": "the last page of a leaf is written"},
-  {"file": "src/ui/register/almanack.ts", "fn": "almanackSheet", "why": "the page of the almanack is turned to"}
+  {"file": "src/ui/register/almanack.ts", "fn": "almanackSheet", "why": "the page of the almanack is turned to"},
+  {"file": "src/ui/register/farthing.ts", "fn": "dogLeaf", "why": "Farthing's leaf is turned to"},
+  {"file": "src/ui/register/farthing.ts", "fn": "one", "why": "Farthing's leaf is turned to"},
+  {"file": "src/ui/register/farthing.ts", "fn": "portrait", "why": "Farthing's leaf is turned to"},
+  {"file": "src/ui/register/farthing.ts", "fn": "ball", "why": "Farthing's leaf is turned to"}
 ]

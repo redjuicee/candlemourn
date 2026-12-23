@@ -66,6 +66,8 @@ export interface PlayerState {
   dead: boolean; godMode: boolean;
   /** Sum of the worn affixes in the order of AFFIX_IDS (data/items.ts), after caps. Per cent, or points for health and flameMax. */
   stats: Float32Array;
+  /** By place on the bar: 0 the skill as it is first learned, 1 its other way (game/ways.ts). `way` of player/way.ts, which kits read. */
+  way: Uint8Array;
   /** Bits of the worn cherished effects: `hasEffect(ps, EffectBit.houndsAfraid)`. */
   effects: number;
   /** How much each find is worth to her now, by Find (data/finds.ts); and how many are worth anything. */
@@ -120,6 +122,8 @@ export interface JobState {
   who: number;
   /** Once it is over: stubs (0 to 3), how it went (0 to 100), what it paid, whether in full; what she got for the first time; whether it is her best, and whether another round has opened. */
   stubs: number; score: number; pennies: number; years: number; full: boolean; gift: Item | null; best: boolean; opened: boolean;
+  /** The Wake: seconds she has been asked to choose (0: she is not, and time goes on; above it, everything else stands still), and how many she has finished. */
+  asks: number; finished: number;
 }
 
 /** One dish by a lamp, with a kindness on it: `kind` is an index into KINDNESS_IDS. `by`: the vigil lamp, -1 the first stair. held: 0..1 while she stands by it. */
@@ -195,6 +199,8 @@ export interface HomeState {
   longest: number;
   /** Years in the trade of the one who is out (docs/NIGHTS.md, 5): what has been earned, and the points spent on each knack. */
   trade: { earned: number; knacks: Uint8Array };
+  /** Which skills of the one who is out are done the other way: a bit for each place on the bar. Change it only through `chooseWay` (game/ways.ts). */
+  ways: number;
   /** The register, for everybody together: numbers and finished deeds by id. */
   register: { counts: Record<string, number>; deeds: string[] };
   /** The night that waits while she is on a small job, as the save keeps it, or null. */
@@ -255,14 +261,20 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   sort(where: Where): void;
   /** One more step of a knack (game/trade.ts), by its place in knacksOf(cls); and all points back, from Maud, for forgetPrice(g) pennies. */
   learn(i: number): void; forgetAll(): void;
+  /** The skill at place `bar` the way it was first learned (0) or the other way (1). */
+  chooseWay(bar: number, way: number): void;
   /** Ida has said all of tonight's lines. */
   heard(): void;
   /** Somebody in the house has said what remarkOf or threadOf (game/remarks.ts) had for them. */
   said(key: number, mark: number): void;
+  /** At the Late House: pays for the next step of something (its place in MEND_IDS, data/house.ts), for `price`; and pins it to the purse, or takes it off again. */
+  mend(i: number, price?: number): void; saveFor(i: number): void;
   /** Stop talking. */
   leave(): void;
   /** The bell rope she stands by, in a hall of the Ferry School. */
-  pullRope(): void }
+  pullRope(): void;
+  /** Farthing: DogAsk in data/farthing.ts. Pets him, asks him to stay or to come, puts a scarf on him. */
+  dog(what: number): void }
 
 export interface Game {
   world: World; events: EventBus; rng: Rng;

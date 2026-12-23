@@ -1,6 +1,8 @@
 /** The register: what is counted, what a finished deed gives, once and for good, and that every one of them can be done. */
+import { HOW_MANY } from '../../src/game/askedafter.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { ALL_WAYS } from '../../src/game/data/ways.ts';
 import { Ev } from '../../src/core/events.ts';
 import { Health } from '../../src/game/components.ts';
 import { BY_CLASS, C, CHAPTER_IDS, CONDITION_COUNTS, DEED_AT, DEED_NIGHT, DEED_ROWS, DEEDS, FOUND_COUNTS, KIND_NEEDS, TRAIT_COUNTS } from '../../src/game/data/deeds.ts';
@@ -11,6 +13,7 @@ import { spawnEnemy } from '../../src/game/enemies/index.ts';
 import { CLASS_COUNT, ModelId, NpcId, Rarity } from '../../src/game/ids.ts';
 import { CANDLE_IDS, count, KILL_IDS, kindOpen } from '../../src/game/register.ts';
 import { nextNight, readSave } from '../../src/game/save.ts';
+import { MEND_COUNTS } from '../../src/game/data/house.ts';
 import { have, isDone, total } from '../../src/game/systems/deeds.ts';
 import { offer } from '../../src/game/systems/kindness.ts';
 import { CHAPTERS, DEEDS_TEXT } from '../../src/game/words/deeds.ts';
@@ -22,7 +25,7 @@ const at = (id: string) => DEED_AT.get(id)!, done = (g: Game, id: string) => isD
 
 test('about seventy deeds in six chapters: words for each, short and plain, and steps that grow', () => {
   assert.deepEqual(Object.keys(CHAPTERS), [...CHAPTER_IDS]); assert.deepEqual(Object.keys(DEEDS_TEXT).sort(), DEED_ROWS.map((r) => r.id).sort());
-  assert.ok(DEED_ROWS.length >= 55 && DEEDS.length <= 160, `${DEED_ROWS.length} rows, ${DEEDS.length} steps`); assert.equal(new Set(DEEDS.map((d) => d.id)).size, DEEDS.length);
+  assert.ok(DEED_ROWS.length >= 55 && DEEDS.length <= 175, `${DEED_ROWS.length} rows, ${DEEDS.length} steps`); assert.equal(new Set(DEEDS.map((d) => d.id)).size, DEEDS.length);
   assert.equal(new Set(Object.values(DEEDS_TEXT).map((t) => t.name)).size, DEED_ROWS.length);
   for (const [id, t] of Object.entries(DEEDS_TEXT)) { assert.ok(t.name.length <= 32, t.name); assert.ok(t.line.length <= 58, t.line); assert.match(t.line, /\.$/, id); }
   assert.ok(!/[\u2013\u2014]/.test(JSON.stringify([DEEDS_TEXT, CHAPTERS])), 'a dash');
@@ -37,7 +40,7 @@ test('about seventy deeds in six chapters: words for each, short and plain, and 
 
 test('nothing is asked for that nobody counts', () => {
   const later = ['kill.gleaner', 'kill.crowman', 'kill.mower'];
-  const known = new Set<string>([...Object.values(C), ...KILL_IDS, ...CANDLE_IDS, ...TRAIT_COUNTS, ...CONDITION_COUNTS, ...Object.values(FOUND_COUNTS), ...KINDNESS_IDS.map((k) => `kindness.${k}`), ...BY_CLASS.flatMap((c) => Object.values(c)), 'lamps', 'remembered', 'pennies', 'notices', 'sittings', 'deaths', 'found.cherished', ...HAPPEN_COUNTS, ...HEAVY_IDS, ...later]);
+  const known = new Set<string>([...Object.values(C), ...KILL_IDS, ...CANDLE_IDS, ...TRAIT_COUNTS, ...CONDITION_COUNTS, ...Object.values(FOUND_COUNTS), ...KINDNESS_IDS.map((k) => `kindness.${k}`), ...BY_CLASS.flatMap((c) => Object.values(c)), 'lamps', 'remembered', 'pennies', 'notices', 'sittings', 'deaths', 'found.cherished', HOW_MANY, ...HAPPEN_COUNTS, ...HEAVY_IDS, ...ALL_WAYS, ...MEND_COUNTS, ...later]);
   for (const r of DEED_ROWS) for (const id of r.of) assert.ok(known.has(id), `${r.id}: ${id}`);
 });
 

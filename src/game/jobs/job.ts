@@ -13,6 +13,8 @@ import type { AreaId } from '../ids.ts';
 
 export interface Job {
   id: JobId; area: AreaId;
+  /** It has no end but hers: when she goes out, or goes home, it is over and paid by how long it was. */
+  endless?: boolean;
   /** Once before the first step, while the page still loads: whatever stands there from the start (the gate, the lanterns that are out). */
   init?(g: Game): void;
   /** She has her three kindnesses, and it begins. */
