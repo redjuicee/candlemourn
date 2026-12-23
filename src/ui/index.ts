@@ -182,7 +182,7 @@ class Interface implements Presenter {
     // She has come up to the coats, or walked off from them.
     if (g.home.coats !== this.atCoats) { this.atCoats = g.home.coats; if (this.atCoats && !scene) { this.panel.toggle(g, false); this.hints.done('coats'); this.who.show(g, false); } }
     // Or to the board by the door.
-    const reads = boardReading(g); if (reads !== this.atBoard) { this.atBoard = reads; if (reads && !scene) { this.panel.toggle(g, false); this.hints.done('board'); for (const id of AT_BOARD) if (isOut(g, id)) this.hints.done(id); this.board.show(g, false); } else if (!reads && this.board.open && !scene) this.board.close(); }
+    const reads = boardReading(g); if (reads !== this.atBoard) { this.atBoard = reads; if (reads && !scene) { this.panel.toggle(g, false); this.hints.done('board'); for (let i = 0; i < AT_BOARD.length; i++) if (isOut(g, AT_BOARD[i]!)) this.hints.done(AT_BOARD[i]!); this.board.show(g, false); } else if (!reads && this.board.open && !scene) this.board.close(); }
     // Or to the book.
     if (g.home.booking !== this.atBook) { this.atBook = g.home.booking; if (this.atBook && !scene) { this.panel.toggle(g, false); this.hints.done('register'); this.register.show(g); } else if (!this.atBook && this.register.open && !scene) this.register.close(); }
     if (g.ps.cls !== this.dressed) { this.dressed = g.ps.cls; this.speech.cls = g.ps.cls; this.already(g); }

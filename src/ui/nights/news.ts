@@ -33,13 +33,18 @@ export function isOut(g: Game, id: string): boolean {
 const KEY = 'candlemourn.been.1', NONE: Record<News, boolean> = { board: false, strengthen: false, coats: false, register: false, jobs: false, scale: false, leaf: false };
 let been: Record<News, boolean> | null = null;
 /** What has been looked at. Whoever was told about a thing before there were lanterns has seen it. */
-const seen = () => (been ??= readStored(KEY, { ...NONE, ...readStored('candlemourn.hints.2', { ...NONE }) }));
+const seen = () => (been ??= readStored(KEY, { ...NONE, ...readStored('candlemourn.hints.2', { ...NONE }) })); // alloc-ok: once
+/** She stands there now. Asked by the frame, and writes only what is new. */
 export function wentTo(g: Game, id: News) {
-  const all = seen(), was = JSON.stringify(all); all[id] = true;
-  if (id === 'board') for (const more of AT_BOARD) if (isOut(g, more)) all[more] = true;
-  if (JSON.stringify(all) !== was) store(KEY, all);
+  const all = seen(); let more = !all[id];
+  if (id === 'board') for (let i = 0; i < AT_BOARD.length; i++) { const at = AT_BOARD[i]!; if (!all[at] && isOut(g, at)) more = all[at] = true; }
+  if (more) { all[id] = true; store(KEY, all); }
 }
-export const isNews = (g: Game, id: News) => (!seen()[id] && isOut(g, id)) || (id === 'board' && AT_BOARD.some((more) => !seen()[more] && isOut(g, more)));
+export function isNews(g: Game, id: News): boolean {
+  const all = seen(); if (!all[id] && isOut(g, id)) return true;
+  if (id === 'board') for (let i = 0; i < AT_BOARD.length; i++) if (!all[AT_BOARD[i]!] && isOut(g, AT_BOARD[i]!)) return true;
+  return false;
+}
 /** By the number of a sign (world.ts): 4 Maud, 5 the coats, 6 the board, 7 the register. Null for those who are there from the first evening. */
 export const NEWS_OF: readonly (News | null)[] = [null, null, null, null, 'strengthen', 'coats', 'board', 'register'];
 /** A lantern, small: there is something here. */
