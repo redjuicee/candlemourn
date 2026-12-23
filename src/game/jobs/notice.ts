@@ -13,7 +13,6 @@ import { Anim, Corpse, Health, Model, Status, Transform } from '../components.ts
 import { WITH_IDS } from '../data/company.ts';
 import { JobId } from '../data/jobs.ts';
 import { BEST, BEST_BY, FIVE, Held, HELD_BY, HELD_COUNT, isSkill, LAST_BY, NOTICE as N, Room, ROOMS, SKILLS_HELD, TOLD, TOLD_BY } from '../data/notice.ts';
-import { Mind, S as Mood } from '../enemies/mind.ts';
 import { stun } from '../damage.ts';
 import type { Game } from '../game.ts';
 import { AreaId, CLASS_COUNT, Clip, ModelId } from '../ids.ts';
@@ -67,10 +66,10 @@ function door(g: Game, k: number, open: boolean) {
 }
 /** On to the next room. */
 function opens(g: Game) {
-  const k = ground(g).rooms[notice.room]!.out, q = g.dungeon.gates[k]!, p = g.player;
+  const k = ground(g).rooms[notice.room]!.out, q = g.dungeon.gates[k]!;
   notice.door = k; door(g, k, true); emit(g, News.Door, -1, k, q.x, q.z, notice.room + 1);
   if (notice.room > Room.Porch) { heal(g, N.door); g.ps.chrism = g.ps.chrismMax; }
-  void p; to(Stage.Walk);
+  to(Stage.Walk);
 }
 function heal(g: Game, share: number) { const p = g.player, got = Math.min(Health.max[p]! - Health.hp[p]!, Health.max[p]! * share); if (got > 0) { Health.hp[p] = Health.hp[p]! + got; g.events.emit(Ev.Heal, p, -1, 0, Transform.x[p], 1.1, Transform.z[p], got); } }
 /** How far she is past the way in of a room, along the way one comes in. */
@@ -96,7 +95,7 @@ function walk(g: Game) {
     for (let i = 0; i < spots.monks.length && i < monks.length - 1; i++) monks[i] = stands(g, i & 1 ? ModelId.TallowedB : ModelId.TallowedA, spots.monks[i]!, i % 3 === 2 ? Clip.idle : Clip.attack);
     monks[monks.length - 1] = stands(g, ModelId.TallowedB, spots.nun, Clip.idle);
     // They lie there from the beginning, and one takes them for sacks of wax.
-    for (let i = 0; i < 10; i++) come(g, i === 0 ? N.hall.sitsUp : N.hall.rest + 0.12 * i + g.rng.range(0, 0.6), true);
+    for (let i = 0; i < 10; i++) { const e = come(g, i === 0 ? N.hall.sitsUp : N.hall.rest + 0.12 * i + g.rng.range(0, 0.6), true); if (i === 0) S.first = e >= 0 ? g.world.ref(e) : 0; }
   }
   to(next === Room.Keeping ? Stage.Keeping : Stage.Breath);
   if (next === Room.Keeping) begins(g);
@@ -111,7 +110,7 @@ function come(g: Game, delay: number, lies: boolean, big = false, hp = 1, power 
   for (let k = 0; k < 6; k++) { const i = lies ? (S.came * 7 + k * 5) % rise.length : g.rng.int(0, rise.length), q = rise[i]!, d = Math.min((q.x - x) ** 2 + (q.z - z) ** 2, room === Room.Keeping ? 81 : 49); if (d > most) { most = d; at = i; } }
   const q = rise[at]!, model = big ? (g.rng.chance(0.5) ? ModelId.Tollman : ModelId.Chandler) : g.rng.chance(0.55) ? ModelId.TallowedA : ModelId.TallowedB;
   const e = arrive(g, model, q.x, q.z, delay, C.power * power, lies ? 'lying' : 'idle'); if (e < 0) return -1;
-  Health.hp[e] = Health.max[e] = Health.max[e]! * C.hp * hp;
+  Health.hp[e] = Health.max[e] = Health.max[e]! * C.hp * hp * (big ? N.big : 1);
   if (lies) Health.invuln[e] = g.time + delay;
   if (room === Room.Hall) { Status.slow[e] = 0.72; Status.slowUntil[e] = g.time + 600; }
   if (big) S.big++; S.came++;
@@ -274,7 +273,7 @@ function breath(g: Game, dt: number) {
   if (e >= 0 && t > H.along) { if (S.stand === 0) { S.stand = 1; osmerDoes(g, OsmerDoes.Along); } osmerWalks(e, t < H.takes + 0.8 ? row : vat, dt); }
   if (S.stand === 1 && t >= H.takes) { S.stand = 2; hall.taken = 1; osmerDoes(g, OsmerDoes.Takes); }
   if (S.stand === 2 && t >= H.melts) { S.stand = 3; osmerDoes(g, OsmerDoes.Melts); }
-  if (S.stand === 3 && t >= H.sitsUp) { S.stand = 4; let who = -1; const q = everybody(); for (let i = 0; i < q.count && who < 0; i++) if (Mind.wakeAt[q.ids[i]!]! <= g.time + 0.1) who = q.ids[i]!; emit(g, News.SitsUp, who, -1, who >= 0 ? Transform.x[who]! : 0, who >= 0 ? Transform.z[who]! : 0); }
+  if (S.stand === 3 && t >= H.sitsUp) { S.stand = 4; const who = S.first ? g.world.deref(S.first) : -1; emit(g, News.SitsUp, who, -1, who >= 0 ? Transform.x[who]! : 0, who >= 0 ? Transform.z[who]! : 0); }
   if (t >= H.rest) fightBegins(g);
 }
 function fightBegins(g: Game) { S.next = 0; to(Stage.Fight); emit(g, News.Fight, -1, notice.room, Transform.x[g.player]!, Transform.z[g.player]!); }
@@ -327,4 +326,3 @@ export const noticeJob: Job = {
   score: () => notice.kept,
   close(g) { counted(g); closeBand(g); clearGifts(g); for (let i = 0; i < monks.length; i++) monks[i] = off(g, monks[i]!); S.osmer = off(g, S.osmer); notice.held.fill(1, 0, Held.Gift); refreshStats(g); },
 };
-void Mood;
