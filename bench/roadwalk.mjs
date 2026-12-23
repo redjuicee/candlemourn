@@ -1,12 +1,22 @@
 // The Long Way Home in the real page, with a real mouse and keyboard: from the page of small jobs at home, four stretches and more on foot, an arm
 // pressed and one taken with a key, the page closed and opened at a post, the last gate, the hill, the last page, and a night as usual after it.
-//   npx vite build && node bench/roadwalk.mjs [--seed 3] [--stretches 4] [--shots DIR] [--dist dist] [--draw]
+//   npx vite build && node bench/roadwalk.mjs [--minutes 3.5 --keep FILE] [--stretches 4] [--shots DIR] [--dist dist] [--draw]
 // The shortcuts are those of hands.mjs: the dead near her are nearly finished and those far off taken away; after `stretches` she is set down at the way out.
+// With --minutes it ends after the part in which they are over, and writes into --keep what the page has kept; begun again with that file it goes on there.
+import fs from 'node:fs';
 import { hands, KEY } from './hands.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
 const me = await hands({ W: 1280, H: 720, dist: opt('dist', 'dist'), shots: opt('shots', 'bench/out/roadwalk'), draw: a.includes('--draw') });
-const { page, look, wait, shot, until, need, click, walk, clear, press, leave, loaded, same, part, reloads, url, log } = me, STRETCHES = +opt('stretches', 4);
+const KEEP = opt('keep', ''), kept = KEEP && fs.existsSync(KEEP) ? JSON.parse(fs.readFileSync(KEEP, 'utf8')) : null, ENDS = Date.now() + +opt('minutes', 999) * 60000, had = new Set(kept?.done ?? []);
+const { page, look, wait, shot, until, need, click, walk, clear, press, leave, loaded, same, part: once, reloads, url, log } = me, STRETCHES = +opt('stretches', 4);
 page.strong = true;
+class Later extends Error {}
+/** One part, unless an earlier run has had it. Whatever the page keeps then is laid by: at a post that is the road itself. */
+const part = async (name, f) => {
+  if (had.has(name)) return; if (kept && !part.back) { part.back = true; await once('taken up again', async () => { await lay(kept.save); await page.goto(url('_=1'), { timeout: 60000 }); await enter(); await until('the game', (s) => s.t > 0.4, 60); await listen(); await page.evaluate(() => { window.candlemourn.g.ps.godMode = true; }); }); }
+  await once(name, f); had.add(name); const save = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY); if (KEEP) fs.writeFileSync(KEEP, JSON.stringify({ done: [...had], save }));
+  if (Date.now() > ENDS) throw new Later('more another time');
+};
 const warned = []; page.on('console', (m) => { if (/preload/.test(m.text())) warned.push(m.text().slice(0, 160)); });
 const R = () => page.evaluate(() => { const { road, g } = window.__cm, w = road.walkers, c = road.choices; return { on: road.on, stretch: road.stretch, kind: road.kind, stage: road.stage, room: road.room, area: g.run.area, who: [...w.who], lit: [...w.lit], purse: road.purse, met: road.met, ending: road.ending, scene: road.scene, bench: road.bench, wares: [...road.wares], n: c.n, arms: [...c.kind].slice(0, c.n), gates: [...c.x].slice(0, c.n).map((x, i) => [x, c.z[i]]), rooms: [...c.room].slice(0, c.n), drinks: g.ps.chrism, life: g.world && window.J.state().hp, job: g.run.job, jobStage: g.level.job?.stage, seed: g.dungeon.seed }; });
 const button = (css) => page.locator(css).first().waitFor({ state: 'visible', timeout: 60000 });
@@ -29,7 +39,7 @@ const byBench = async (r) => { if (r.stage === 3 && ((r.kind === 3 && !r.bench) 
 const inNext = async (room, stretch) => until('the next stretch', async () => { const r = await R(); return r.stretch === stretch + 1 && r.stage >= 1; }, 40);
 
 const save = { v: 10, cls: 0, told: 1, pennies: 100, stash: [], candles: [1, 1, 1, 0, 0], register: { counts: {}, deeds: [] }, others: [], seed: 11, night: 4, nightsDone: 3, best: 500, repeat: false, worn: [], bag: [], shelf: [], soldBack: [], soldFor: [], bundle: [], tonight: {}, run: { area: 0, level: 6, xp: 0, gifts: [], stubs: 3 }, board: [], picked: -1, longest: 0, trade: { earned: 900, knacks: [] } };
-await me.run(async () => {
+await me.run(async () => { try {
   await part('the page of small jobs, at home', async () => {
     await lay(save); await page.goto(url('_=1'), { timeout: 60000 }); await enter(); await until('home', (s) => s.inside && s.t > 0.5, 40);
     const at = await page.evaluate(() => { const { g, components: C } = window.candlemourn, q = g.world.query(C.Doorway, C.Transform); for (let i = 0; i < q.count; i++) if (C.Doorway.index[q.ids[i]] === 5) return { x: C.Transform.x[q.ids[i]], z: C.Transform.z[q.ids[i]] }; });
@@ -67,5 +77,5 @@ await me.run(async () => {
     await page.keyboard.press('Escape'); await wait(700); await shot('50-menu'); const b = page.locator('button:visible', { hasText: 'Go home' }); need(await b.count(), `no way home on the menu: ${await page.locator('button:visible').allTextContents()}`); await b.first().click(); await wait(400); if (await page.locator('button:visible', { hasText: 'Go home' }).count()) await reloads(() => page.locator('button:visible', { hasText: 'Go home' }).first().click()); else await loaded(); await until('home', (s) => s.inside && s.t > 0.5, 60); const r = await R(); need(!r.on && !r.job, 'still on the road'); return `${p} pennies and then ${(await look()).pennies}`;
   });
   if (warned.length) console.log(`preloaded for nothing: ${[...new Set(warned)].join(' | ')}`);
-});
+} catch (e) { if (!(e instanceof Later)) throw e; console.log('the minutes are over'); } });
 void leave; void log;

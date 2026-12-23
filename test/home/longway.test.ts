@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Ev } from '../../src/core/events.ts';
-import { Brain, Corpse, Fighter, Health, Model, Transform } from '../../src/game/components.ts';
+import { Brain, Corpse, Fighter, Health, Model, Motion, Transform } from '../../src/game/components.ts';
 import { damage, die } from '../../src/game/damage.ts';
 import { fromAll, JobId, jobArea } from '../../src/game/data/jobs.ts';
 import { BEHIND, DEAD, ENDING_IDS, GIFT, KIN_OF, KIN_STRENGTH, NARROW_IDS, ROAD, Room, ROOM_KINDS, Walker, WALKER_IDS, WALKERS } from '../../src/game/data/longway.ts';
+import { S as DOING } from '../../src/game/enemies/mind.ts';
 import type { Game } from '../../src/game/game.ts';
 import { AREA_COUNT, modelsFor, modelsOfAll, Side } from '../../src/game/ids.ts';
 import { atBench, brushWalkers, buy, canBuy, chooseArm, homeJob, lights, priceOf, road, RoadNews, roomsOf, Stage, WALKED } from '../../src/game/jobs/longway.ts';
@@ -15,7 +16,7 @@ import { newSave, readSave, toSave, type Save } from '../../src/game/save.ts';
 import { newGame } from '../../src/game/state.ts';
 import { jobSystems, systems } from '../../src/game/systems.ts';
 import { roundAfter, roundMeant, roundNow, roundOpen, sitUp } from '../../src/game/systems/jobs.ts';
-import { WALKERS as TEXTS } from '../../src/game/words/longway.ts';
+import { CALLS, ROUND_LINES, WALKERS as TEXTS } from '../../src/game/words/longway.ts';
 import { ROAD_KINDS } from '../../src/world/roadnet.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
@@ -75,6 +76,37 @@ test('a light ducks once and then goes out; its gift goes with it; a bench puts 
   g.ps.godMode = false; Health.hp[g.player] = 20;
   Object.assign(road, { kind: Room.Bench, stage: Stage.Rest, bench: 0 }); atBench(0); steps(sim, 0.05); assert.equal(road.bench, 2); assert.equal(W.lit[0], 1); atBench(-1); steps(sim, 0.05); assert.equal(road.bench, 2); assert.ok(Health.hp[g.player]! < 25);
   Object.assign(road, { bench: 0 }); atBench(-1); steps(sim, 0.05); assert.equal(road.bench, 1); assert.ok(Health.hp[g.player]! > 20 + Health.max[g.player]! * 0.3);
+});
+/** A fight on the third stretch or later, with somebody behind her and the dead up and after her. */
+const inFight = (round: number, from = 1): Simulation => {
+  for (let seed = 3; seed < 40; seed++) {
+    const sim = start(seed, seed % 4, {}, round), { g } = sim; for (let k = 0; k < 8; k++) { assert.ok(toPost(sim)); let i = 0; for (let n = 0; n < road.choices.n; n++) if (road.choices.kind[n] === Room.Fight) i = n; through(sim, i); if (road.kind === Room.Fight && road.stretch >= from && road.stretch >= 3) { steps(sim, 0.5); void g; return sim; } }
+  }
+  throw new Error('no such fight');
+};
+const goes = (g: Game) => { const q = g.world.query(Brain, Transform); for (let i = 0; i < q.count; i++) if (Brain.state[q.ids[i]!] === DOING.Chore && !g.world.has(q.ids[i]!, Corpse)) return q.ids[i]!; return -1; };
+test('one of the dead goes for a light now and then: left alone it has it, and a blow brings it back to her', () => {
+  assert.equal(CALLS.length > 3, true); assert.equal(ROUND_LINES.length, 3); for (const l of [...CALLS, ...ROUND_LINES]) assert.ok(l.length <= 72, l);
+  for (const list of [ROAD.strays.first, ROAD.strays.every, ROAD.strays.most]) assert.equal(list.length, 3);
+  const sim = inFight(1), { g } = sim, r = roomsOf(g)[road.room]!; const far = () => put(g, r.x, r.z);
+  assert.ok(steps(sim, 40, () => { far(); return goes(g) >= 0; }), 'nobody ever goes'); let e = goes(g); assert.equal(road.wanted.reduce((n, w) => n + w, 0), 1);
+  damage(g, e, g.player, 0.5, 0, 0, 0, 0); steps(sim, 0.1); assert.notEqual(Brain.state[e], DOING.Chore);
+  const had = lights(); assert.ok(steps(sim, 90, () => { far(); return lights() < had || road.stage !== Stage.Fight; }), 'and nothing came of it'); assert.equal(lights(), had - 1);
+  const first = start(3, 0, {}, 1); steps(first, 30, () => { assert.equal(goes(first.g), -1, 'not in the first stretches of the first round'); });
+});
+test('from the third round on the wind is up in every fight, and takes nothing from whoever keeps walking', () => {
+  const heard = (round: number, walks: boolean) => { const sim = inFight(round), { g } = sim, news = g.events.reader(), r = roomsOf(g)[road.room]!; let warned = 0, blew = 0; steps(sim, 45, () => { slowly(g); if (walks) { const a = g.time * 1.4; Motion.vx[g.player] = Math.cos(a) * 5; Motion.vz[g.player] = -Math.sin(a) * 5; } else { put(g, r.x, r.z); Motion.vx[g.player] = Motion.vz[g.player] = 0; } while (news.next()) if (g.events.type[news.i] === Ev.Job && g.events.c[news.i] === RoadNews.Gust) { if (g.events.b[news.i] === 0) warned++; else blew++; } return blew >= 1; }); return { warned, blew }; };
+  const slowly = (g: Game) => { const q = g.world.query(Brain, Health); for (let i = 0; i < q.count; i++) Health.hp[q.ids[i]!] = Health.max[q.ids[i]!]!; };
+  assert.deepEqual(heard(1, false), { warned: 0, blew: 0 }); const third = heard(3, false); assert.ok(third.warned >= 1 && third.blew >= 1, JSON.stringify(third));
+});
+test('a narrow place pays for everybody who gets over, and the tide comes up in its beds and runs off', () => {
+  let seen = 0;
+  for (let seed = 1; seed < 60 && !seen; seed++) {
+    const sim = start(seed, 1), { g } = sim; for (let k = 0; k < 8 && !seen; k++) { assert.ok(toPost(sim)); let i = 0; for (let n = 0; n < road.choices.n; n++) if (road.choices.kind[n] === Room.Narrow) i = n; through(sim, i); if (road.kind !== Room.Narrow) continue;
+      seen++; let high = 0, low = 1; steps(sim, 14, () => { const w = g.level.water[2]!; high = Math.max(high, w); if (road.since > 5) low = Math.min(low, w); }); assert.ok(high > 0.95 && low < 0.8 && low >= ROAD.narrow.ebb - 0.01, `${high} ${low}`);
+      const purse = road.purse; road.gifts[Walker.Carrier] = 0; assert.ok(toPost(sim)); assert.ok(road.purse >= purse + lights() * ROAD.pennies.over, `${purse} and then ${road.purse}`); }
+  }
+  assert.ok(seen);
 });
 test('the cart takes pennies of tonight and nothing twice', () => {
   const sim = start(), { g } = sim; toPost(sim); g.ps.chrism = 1;

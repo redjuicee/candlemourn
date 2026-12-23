@@ -266,7 +266,7 @@ function strays(g: Game, dt: number) {
     if (!errand.there[e] || W.down[i]! > g.time) continue;
     road.tug[i] = road.tug[i]! + 2 * dt / N.takes; if (road.tug[i]! >= 1) { road.tug[i] = 0; touch(g, i); }
   }
-  if (road.stretch < N.first[k]! || on >= N.most[k]! || g.time < S.strayAt || lights() === 0) return;
+  if (road.stretch < N.first[k]! || on >= (road.kind === Room.Last ? 1 : N.most[k]!) || g.time < S.strayAt || lights() === 0) return;
   // The last in line, and whoever of the small ones is nearest to them and not yet with her.
   let at = -1; for (let i = BEHIND - 1; i >= 0 && at < 0; i--) if (W.who[i]! >= 0 && W.lit[i] && !road.wanted[i]) at = i;
   if (at < 0) return;
@@ -277,7 +277,7 @@ function strays(g: Game, dt: number) {
     const d = (x - W.x[at]!) ** 2 + (z - W.z[at]!) ** 2; if (d < least) { least = d; best = e; }
   }
   if (best < 0) return;
-  S.strayAt = g.time + N.every[k]! * g.rng.range(0.8, 1.2); send(best, LIGHT, at, W.x[at]!, W.z[at]!, N.near, N.shy, N.fast); road.wanted[at] = 1;
+  S.strayAt = g.time + N.every[k]! * (road.kind === Room.Last ? N.last : 1) * g.rng.range(0.8, 1.2); send(best, LIGHT, at, W.x[at]!, W.z[at]!, N.near, N.shy, N.fast); road.wanted[at] = 1;
   emit(g, RoadNews.Wants, W.who[at]!, Transform.x[best]!, Transform.z[best]!, at);
 }
 const small = (model: number) => { for (let a = 0; a < DEAD.length; a++) if (DEAD[a]!.small === model || DEAD[a]!.other === model) return true; return false; };
@@ -333,11 +333,11 @@ function narrow(g: Game) {
   if (left === 0 || g.time > S.next) over(g);
 }
 const LINES = new Float64Array(3), BED = new Uint8Array(CROSSING);
-/** The water in the three beds comes up as a wave is heard, and runs off behind it. */
+/** The water in the three beds comes up before a wave as it nears the planks, and runs off behind it. */
 function tide(g: Game, beds: number) {
   const N = R.narrow, w = g.level.water;
   for (let l = 0; l < beds; l++) {
-    let high: number = N.ebb; for (let i = 0; i < CROSSING; i++) if (X.on[i] && BED[i] === l) high = 1;
+    let high: number = N.ebb; for (let i = 0; i < CROSSING; i++) if (X.on[i] && BED[i] === l) { const off = (g.time - X.from[i]!) * N.speed[Across.Tide] - X.len[i]! / 2; if (off > -N.swell && off < N.radius[Across.Tide]) high = 1; }
     const now = w[l + 1]!; w[l + 1] = now < high ? Math.min(high, now + N.rises / 60) : Math.max(high, now - N.falls / 60);
   }
 }
@@ -399,7 +399,7 @@ function post(g: Game, stage: number) {
   if (!S.resumes) {
     for (let i = 0; i < BEHIND; i++) if (W.who[i]! >= 0 && !W.lit[i]) W.out[i]!++;
     if (road.gifts[Walker.Lampboy]! > 0) { const back = GIFT.lampboy.after - (road.gifts[Walker.Lampboy]! > 1 ? 1 : 0); for (let i = 0; i < BEHIND; i++) if (W.who[i]! >= 0 && !W.lit[i] && W.out[i]! >= back) { relight(g, i); break; } }
-    heal(g, R.post + (road.kin[0]! >= KIN_GIFT.from ? KIN_GIFT.hearth : 0));
+    heal(g, R.post[g.run.round - 1]! + (road.kin[0]! >= KIN_GIFT.from ? KIN_GIFT.hearth : 0));
     if (road.today >= 0 && road.gifts[Walker.Nobody]! > 0) { another(g); count(g); }
   }
   S.resumes = false; S.led = S.asks = -1; road.kept = null;
