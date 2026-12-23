@@ -175,19 +175,6 @@ The interface only reads state and calls `g.commands`. Commands wait in one queu
 
 `g.home.talking` is the person she stands with (`NpcId`, 0 for nobody). It is set when she clicks one of them and arrives, and cleared when she walks 2.6 m away. The matching page opens by itself, and closing it calls `commands.leave()`. Ida's evenings come before her cupboard: one a night, and `commands.heard()` counts it as told when its last line has been read.
 
-## Who builds what
-
-| Branch | Owns |
-| --- | --- |
-| `b-systems` | `src/game/save.ts`, `src/game/data/{items,home}.ts`, `src/game/systems/{loot,trade}.ts`, item words' use, death bundle, nights' numbers, `test/home/**`, `docs/ECONOMY.md` |
-| `b-house` | `src/world/home.ts` and its call in `gen.ts`, `src/game/systems/home.ts` (doors, going and coming, people), `src/engine/{level,dungeon,camera,sky,lights}.ts` where the house needs it, `src/main.ts` wiring of saves and nights |
-| `b-art` | `tools/art/**`, `public/assets/{kit.glb,char/**,tex/**}`: the four people, the doors, the furniture |
-| `b-hud` | the look of the whole interface: `src/ui/look/**` (tokens, frames, buttons, tooltips), `src/ui/{hud,world,map,scenes,menu,words}.ts`, `src/ui/style.css`, the minimap |
-| `b-panels` | `src/ui/pages/**`: keepsakes, trade, dipping pot, cupboard, item sheets and comparing; `src/ui/pages/pages.css` |
-| `b-words` | `src/game/text.ts`, `docs/LORE.md`, `tools/art/icons/**`, `public/assets/icons/**`, `src/audio/**`, `src/fx/**` for doors, pennies and dipping |
-
-`src/ui/index.ts` is shared by `b-hud` and `b-panels`: small edits, and `b-hud` settles clashes.
-
 ## What is spoken of when
 
 The first evening there are the fire and the two who buy and sell. With the first candle come the pot, the board and the small jobs, with the second the coats, with the third the register and the scale, with the fourth the almanack (`isOut` in `src/ui/nights/news.ts`). Each is said once, in one line, at most two in a visit, and a small lantern hangs over whatever is new until somebody has been to look. Nothing is locked: whoever clicks on it earlier finds it.

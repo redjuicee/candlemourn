@@ -41,7 +41,7 @@ export const PERRIN: KeeperWords = {
     ],
     // One of those he knocked up has been seen home.
     lampRelit: [
-      'Goodnight. Thank you. Sorry to have got you up.',
+      'Good night. Thank you. Sorry to have got you up.',
       'There, go in. You will let the cold in.',
       'Was that Hetty? Tell her I asked.',
     ],
