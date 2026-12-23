@@ -142,7 +142,7 @@ export const FIND = {
 
 /** Which kindness each looks and sounds like (Ev.Find), for fx and audio; those that are not here make no show of themselves. */
 export const LIKE: Partial<Record<FindId, KindnessId>> = {
-  washday: 'chestnuts', crowdIn: 'elbows', ofVoss: 'soup', ofThorpe: 'chestnuts', atTheDoor: 'window', ofSlate: 'nettles', grip: 'elbows', fallsOn: 'thread', ofPellow: 'thread', goodMiss: 'firstFree', ofTasker: 'saidTwice', dryFeet: 'milk', ofTallis: 'milk', sitDown: 'soup', sixpence: 'change', owesToo: 'thread', letOut: 'milk', wedge: 'elbows', givenBack: 'elbows',
+  washday: 'chestnuts', crowdIn: 'elbows', ofVoss: 'soup', ofThorpe: 'chestnuts', atTheDoor: 'window', ofSlate: 'nettles', grip: 'elbows', fallsOn: 'thread', ofPellow: 'thread', goodMiss: 'firstFree', ofTasker: 'saidTwice', dryFeet: 'milk', ofTallis: 'milk', sitDown: 'soup', sixpence: 'change', owesToo: 'thread', letOut: 'milk', wedge: 'elbows', givenBack: 'elbows', allUp: 'elbows', standsUp: 'milk', ringOut: 'saidTwice', holdIt: 'firstFree',
 };
 /** The same by Find, as an index into KINDNESS_IDS, or -1. */
 export const LIKE_KIND = Int16Array.from(FIND_IDS, (id) => { const k = LIKE[id]; return k ? Kind[k] : -1; });

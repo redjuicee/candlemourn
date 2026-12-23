@@ -8,7 +8,7 @@ const SETS = [['lisle', 'ofLisle', 0, 0, 4.6], ['rook', 'ofRook', 'walk', 1.7, 0
 const OF = { bidder: [['staff', 'throwStaff', 'main', 1.42, 0], ['stands', 'standsUp', 'main', 2.5, 0], ...SETS], sexton: [['stone', 'allUp', 'W', 0.05, 1.5, 'W', 0.45], ['graves', 'ownAccord', 'main', 5, 0]], mourner: [['lance', 'comesHome', 'second', 0.05, 0.62], ['pins', 'ownHand', 'W', 0.05, 0.42]], ringer: [['peal', 'holdIt', 'second', 1.2, 0.12]], teller: [['bee', 'oneBee', 'main', 1.1, 0], ['hive', 'oldHive', 'Q', 0.05, 6]], eater: [['bowl', 'heldOut', 'Q', 1.4, 0]] };
 const site = await serve(opt('dist', 'dist')), browser = await launch(false);
 try {
-  const { page, log } = await open(browser, `${site.url}?still&tier=high&scene=arena&crowd=14&class=${cls}&seed=3`, 1280, 720);
+  const { page, log } = await open(browser, `${site.url}?still&tier=${opt('tier', 'high')}&scene=arena&crowd=${opt('crowd', '14')}&class=${cls}&seed=3`, +opt('w', 1280), +opt('h', 720));
   const ids = (await import('../src/game/data/finds.ts')).Find;
   await page.evaluate(() => { window.BUTTONS = { main: 1 | 256, walk: 1, second: 2, Q: 4, W: 8 }; });
   for (const [name, find, what, hold, wait, again, more] of OF[cls]) {

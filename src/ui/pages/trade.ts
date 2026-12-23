@@ -23,7 +23,7 @@ export class TradePage extends Page {
   private readonly bag = grid(Where.Bag, 20, 'bag'); private readonly back = grid(Where.SoldBack, 12, 'back'); private readonly noBack = h('p', 'nothing', HOUSE_UI.soldBackEmpty);
   private readonly count = h('span', 'count'); private readonly plain: HTMLButtonElement; private readonly plainText = h('span'); private readonly plainPrice = h('span');
   /** What Tobit has heard (game/rumours.ts). */
-  private readonly heard = h('div', 'heard'); private told = '';
+  private readonly heard = h('div', 'heard');
   private who = 0; private asked: NpcMoment | null = null; private version = -1;
   /** A cherished thing asks to be pressed twice, and so does the button that sells everything plain. */
   private sure: Item | null = null; private surePlain = 0; private askedAt = 0;
@@ -67,10 +67,9 @@ export class TradePage extends Page {
     this.plain.disabled = !n; this.plainText.textContent = !n ? HOUSE_UI.sellPlainNone : this.surePlain ? withNumber(n > this.back.cells.length ? HOUSE_UI.sellPlainMany : others ? HOUSE_UI.sellPlainOthers : HOUSE_UI.sellPlainSure, n) : HOUSE_UI.sellPlain; this.plain.classList.toggle('sure', !!n && !!this.surePlain); this.plainPrice.replaceChildren(...(n ? [price(sum)] : []));
   }
   private hear() {
-    const r = this.who === NpcId.Tobit ? heardOf(this.g) : null, now = r ? `${r.thing.id}${r.had}` : '';
+    const r = this.who === NpcId.Tobit ? heardOf(this.g) : null;
     this.heard.hidden = !r;
-    if (!r || now === this.told) { this.told = now; return; }
-    this.told = now;
+    if (!r) return;
     const name = h('b', `lk-r${r.thing.of ? 1 : 2}`, r.thing.name.replace(/^The /, 'the ')), [before, after] = RUMOUR_UI.seen.replace('#', RUMOUR_UI.where[r.area]!).split('~');
     this.heard.replaceChildren(h('span', 'lk-cell', keepsakePicture({ base: r.thing.id, line: r.thing.flavour, rarity: 1, count: 0 })), h('div', '', h('p', '', before!, name, after!), h('p', 'does', 'effectText' in r.thing ? (r.thing as { effectText: string }).effectText : SET_TEXT[r.thing.of!].three), h('p', 'line', r.had ? RUMOUR_UI.had : RUMOUR_UI.mine)));
     this.heard.classList.toggle('had', r.had);
