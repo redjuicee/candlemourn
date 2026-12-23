@@ -15,6 +15,7 @@ import type { Game } from '../game.ts';
 import { Clip, ModelId, SkillId, TelegraphShape } from '../ids.ts';
 import { melt } from '../systems/snow.ts';
 import { attackPhase, beginAttack, interrupt, rested } from './attack.ts';
+import { resetDark, stepDark } from './dark.ts';
 import { backOff, comeCloser, keepOff } from './chandler.ts';
 import { ctx, dropToken, enter, her, inView, Mind, S, takeToken } from './mind.ts';
 import { dash, facePlayer, faceTravel, gait, halt, heading, pace, steer, towards, turnTo, wish } from './move.ts';
@@ -45,6 +46,7 @@ export function resetSnow(g: Game) {
   dead = g.world.query(Brain);
   rows.n.fill(0); rows.who.fill(0); wedges.n.fill(0); wedges.who.fill(0); wedges.next.fill(0); seat.fill(0); walked.fill(0); pal.fill(0); lostTill.fill(0);
   shared.run = shared.light = 0;
+  resetDark(g);
 }
 
 const alive = (g: Game, e: number) => e >= 0 && g.world.has(e, Brain) && !g.world.has(e, Corpse);
@@ -53,6 +55,7 @@ const alive = (g: Game, e: number) => e >= 0 && g.world.has(e, Brain) && !g.worl
 export function stepSnow(g: Game) {
   for (let r = 0; r < ROWS; r++) if (rows.n[r]! > 0) row(g, r);
   for (let w = 0; w < WEDGES; w++) if (wedges.n[w]! > 0) wedge(g, w);
+  stepDark(g, dead!);
 }
 
 /** One step of one of them. False when it is none of theirs. */

@@ -8,6 +8,7 @@ import { saturate } from '../../core/math.ts';
 import { Model } from '../../game/components.ts';
 import { DOOR } from '../../game/data/snowdead.ts';
 import { doors } from '../../game/systems/knock.ts';
+import { wicks } from '../../game/enemies/dark.ts';
 import type { Game } from '../../game/game.ts';
 import { ModelId, SkillId } from '../../game/ids.ts';
 import type { Swing } from '../arcs.ts';
@@ -23,6 +24,7 @@ const powder: Spec = { ...dust, color: SNOW, life: 1, size: 0.16, end: 0.6, cove
 const flake: Spec = { kind: P.Drop, color: SNOW, life: 0.7, size: 0.026, end: 0.018, gravity: 6, drag: 1.4, vary: 0.5, soft: 0.05 };
 const feather: Spec = { kind: P.Drop, color: [0.95, 0.98, 1.05], life: 2.4, size: 0.05, end: 0.045, gravity: 0.9, drag: 2.6, wobble: 0.5, vary: 0.4, soft: 0.05 };
 const warmth: Spec = { kind: P.Glow, color: [0.8, 0.5, 0.18], life: 1.1, size: 0.05, end: 0.02, gravity: -0.5, drag: 1.4, wobble: 0.2, vary: 0.4 };
+const snuffed: Spec = { ...dust, color: [0.5, 0.56, 0.7], life: 1.5, size: 0.06, end: 0.3, cover: 0.35, gravity: -0.3 };
 const sleeve: Swing = { ...tollSweep, color: SNOW, gain: 0.7, cover: 0.2 };
 
 export class RoundFx {
@@ -70,6 +72,8 @@ export class RoundFx {
   /** The bar of light out of each door that is open: comes in the time it takes to lift a latch, and goes as one shuts it. */
   frame(g: Game) {
     const fx = this.fx;
+    // A small light the Lamplighter has put out goes on smoking for a little.
+    if (wicks.dark > 0) for (let k = 0; k < wicks.count; k++) if (wicks.out[k] && g.time - wicks.at[k]! < 1.6 && rnd() < fx.dt * 14 * fx.parts.share) fx.parts.spawn(snuffed, wicks.x[k]! + spread(0.06), 1.75, wicks.z[k]! + spread(0.06), spread(0.1), 0.5, spread(0.1));
     for (let i = 0; i < doors.count; i++) {
       if (doors.till[i] === 0) continue;
       const on = saturate((g.time - doors.at[i]!) * 5) * saturate((doors.till[i]! - g.time) * 3), x = doors.x[i]!, z = doors.z[i]!, ux = doors.ux[i]!, uz = doors.uz[i]!, half = doors.long[i]! / 2, sway = 1 + Math.sin(g.time * 7 + i) * 0.03;

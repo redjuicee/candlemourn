@@ -53,6 +53,8 @@ export const LAMPLIGHTER = {
   burns: 4, dps: 7, radius: 1.35, melts: 1.7,
   /** Sets it where she is going this often, this share of the way, and never two of them closer together than this. */
   leads: 0.5, lead: 0.5, gap: 0.6,
+  /** Small lights this near him go out as he comes by; round one that is out the others are so many times as quick, this far (enemies/dark.ts). */
+  pole: 2.6, dark: 4.5, quick: 1.12,
 } as const;
 
 export const COALMAN = {

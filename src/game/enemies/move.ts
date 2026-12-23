@@ -1,3 +1,4 @@
+import { inDark } from './dark.ts';
 import { angleDelta, clamp, facing, turn } from '../../core/math.ts';
 import { clipLength, play } from '../anim.ts';
 import { Anim, Brain, Corpse, Model, Motion, Transform } from '../components.ts';
@@ -11,7 +12,7 @@ const out = new Float32Array(2);
 
 /** How much of its speed one of them has: its own, tonight's, and the Kitchen Lamp's slow wax. Slow and stun from Status act on Motion in the status system, not here. */
 export function pace(e: number): number {
-  const own = ctx.speed * Mind.quick[e]!;
+  const own = ctx.speed * Mind.quick[e]! * inDark[e]!;
   if (!ctx.slowWax) return own;
   const x = Transform.x[e]! - her.x, z = Transform.z[e]! - her.z;
   return x * x + z * z < ctx.lantern * ctx.lantern ? SLOW_WAX * own : own;

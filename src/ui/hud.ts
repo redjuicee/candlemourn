@@ -6,6 +6,8 @@ import { CHRISM, OPENS_AT } from '../game/data/skills.ts';
 import { SINS } from '../game/data/eater.ts';
 import { AreaId, Bar, ClassId, SkillId } from '../game/ids.ts';
 import { sins } from '../game/player/sins.ts';
+import { brick } from '../game/systems/brick.ts';
+import { DOOR_UI } from '../game/words/doors.ts';
 import { kitFor } from '../game/player/kits/index.ts';
 import { CLASSES, keeperOf, SKILL_PICTURES, SKILLS, UI, type SkillText } from '../game/text.ts';
 import { wordFor } from '../game/words/moments.ts';
@@ -123,15 +125,15 @@ function about(el: HTMLElement, spec: TileSpec, g: Game) {
   el.replaceChildren(h('h4', '', t.name, h('span', 'lk-key', KEY_NAME[spec.key] ?? spec.key)), h('p', '', t.line), h('div', 'facts', ...facts.map((x) => h('span', '', x))), ...(small.length ? [h('div', 'facts cool', ...small.map((x) => h('span', '', x)))] : []));
 }
 
-/** What is wrong with her just now, and for how much longer. */
-const AILS = [WORDS.burning, WORDS.slowed, WORDS.stunned] as const;
+/** What is wrong with her just now, and for how much longer; and the hot brick out of a door of the Round, which is the opposite of wrong. */
+const AILS = [WORDS.burning, WORDS.slowed, WORDS.stunned, DOOR_UI.hot] as const, KIND = 3;
 class Ails {
-  private readonly on: Flag[] = []; private readonly bar: Scale[] = []; private readonly full = new Float32Array(3); private readonly word: Txt[] = [];
-  constructor(root: HTMLElement) { const box = h('div', 'ails'); for (const t of AILS) { const i = h('i'), w = h('bdi'), el = h('span', '', w, i), word = new Txt(w); word.set(t); this.word.push(word); box.append(el); this.on.push(new Flag(el, 'on')); this.bar.push(new Scale(i, 'x')); } root.append(box); }
+  private readonly on: Flag[] = []; private readonly bar: Scale[] = []; private readonly full = new Float32Array(AILS.length); private readonly word: Txt[] = [];
+  constructor(root: HTMLElement) { const box = h('div', 'ails'); for (const t of AILS) { const i = h('i'), w = h('bdi'), el = h('span', t === DOOR_UI.hot ? 'kind' : '', w, i), word = new Txt(w); word.set(t); this.word.push(word); box.append(el); this.on.push(new Flag(el, 'on')); this.bar.push(new Scale(i, 'x')); } root.append(box); }
   frame(g: Game) {
     const p = g.player; if (p < 0) return; const has = g.world.has(p, Status);
-    for (let i = 0; i < 3; i++) {
-      const left = has ? (i === 0 ? (Status.burn[p]! > 0 ? Status.burnUntil[p]! : 0) : i === 1 ? (Status.slow[p]! > 0 && Status.slow[p]! < 1 ? Status.slowUntil[p]! : 0) : Status.stunUntil[p]!) - g.time : 0, on = left > 0.05;
+    for (let i = 0; i < AILS.length; i++) {
+      const left = i === KIND ? brick.till - g.time : has ? (i === 0 ? (Status.burn[p]! > 0 ? Status.burnUntil[p]! : 0) : i === 1 ? (Status.slow[p]! > 0 && Status.slow[p]! < 1 ? Status.slowUntil[p]! : 0) : Status.stunUntil[p]!) - g.time : 0, on = left > 0.05;
       if (i === 1 && on) this.word[1]!.set(g.run.area === AreaId.School ? WORDS.slowedAtSchool : WORDS.slowed);
       this.on[i]!.set(on); if (!on) { this.full[i] = 0; continue; }
       if (left > this.full[i]!) this.full[i] = left; this.bar[i]!.set(left / this.full[i]!);

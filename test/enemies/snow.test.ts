@@ -6,8 +6,9 @@ import { clipLength } from '../../src/game/anim.ts';
 import { Brain, Corpse, Fighter, Health, Motion, Transform } from '../../src/game/components.ts';
 import { damage } from '../../src/game/damage.ts';
 import { ENEMIES } from '../../src/game/data/enemies.ts';
-import { COALMAN, DOOR, GEESE, NEIGHBOUR, SNOW } from '../../src/game/data/snowdead.ts';
+import { COALMAN, DOOR, GEESE, LAMPLIGHTER, NEIGHBOUR, SNOW } from '../../src/game/data/snowdead.ts';
 import { inShape, spawnEnemy, wake } from '../../src/game/enemies/index.ts';
+import { inDark, wicks } from '../../src/game/enemies/dark.ts';
 import { Mind, S } from '../../src/game/enemies/mind.ts';
 import { lostTill, rows, Wedge, wedges } from '../../src/game/enemies/snow.ts';
 import { DROPS } from '../../src/game/data/items.ts';
@@ -162,4 +163,24 @@ test('who is out: always by threes, a big one where the big one was, a name for 
     assert.ok(may.every((m) => (all.get(m) ?? 0) > 4), JSON.stringify([...all]));
     for (let area = 0; area < 4; area++) assert.ok(generate(seed, area).spawns.every((s) => !may.includes(s.model)));
   }
+});
+
+test('the Lamplighter puts the small lights out as he comes by, the others are quicker in the dark round them, and the lamp of the hall lights them again', () => {
+  const g = loadRig(false, AreaId.Snow).make(1).g, sim = loadRig(false, AreaId.Snow).make(1), G = sim.g;
+  assert.ok(g && wicks.on && wicks.count > 12 && wicks.dark === 0);
+  G.ps.godMode = true;
+  const k = Array.from({ length: wicks.count }, (_, i) => i).find((i) => wicks.hall[i]! >= 0 && G.nav.free(wicks.x[i]! + 1, wicks.z[i]! + 1, 0.5))!, x = wicks.x[k]! + 1, z = wicks.z[k]! + 1;
+  for (let e = 0; e < 4096; e++) if (G.world.has(e, Brain)) Transform.x[e] = -50;
+  Transform.x[G.player] = Transform.px[G.player] = x + 1; Transform.z[G.player] = Transform.pz[G.player] = z + 1;
+  const m = spawnEnemy(G, Neighbour, x, z, 0, 1, 'idle', 1); wake(G, m, 0);
+  for (let i = 0; i < 20; i++) sim.step(STEP);
+  assert.equal(wicks.out[k], 0, 'not by itself'); assert.equal(inDark[m], 1);
+  const e = spawnEnemy(G, Lamplighter, x, z, 0, 1, 'idle', 1); wake(G, e, 0);
+  for (let i = 0; i < 60 && !wicks.out[k]; i++) sim.step(STEP);
+  assert.equal(wicks.out[k], 1); assert.ok(wicks.dark >= 1);
+  for (let i = 0; i < 12; i++) sim.step(STEP);
+  assert.equal(inDark[m], Math.fround(LAMPLIGHTER.quick), 'a little quicker'); assert.equal(inDark[e], 1, 'he is not');
+  G.level.lamps[wicks.hall[k]!]!.lit = true;
+  for (let i = 0; i < 12; i++) sim.step(STEP);
+  assert.equal(wicks.out[k], 0); assert.equal(inDark[m], 1);
 });
