@@ -186,7 +186,7 @@ def bidder():
 
 # ------------------------------------------------------------------------------------------------ the Sin-Eater
 
-SOOT, PEWTER, PLUM, MAPLE, CRUST = V(.028, .0285, .037), V(.108, .121, .150), V(.098, .0075, .070), V(.36, .190, .072), V(.25, .115, .036)
+SOOT, PEWTER, PLUM, MAPLE, CRUST = V(.0195, .020, .0275), V(.108, .121, .150), V(.098, .0075, .070), V(.36, .190, .072), V(.25, .115, .036)
 
 def patch(p, rows, cols, u0, u1, v0, v1, col, skin, off=.007, n=5, seed=0):
     """A piece of other cloth sewn on a sheet of `rows` by `cols`: across from u0 to u1 and along from v0 to v1 (0..1), with its stitches."""

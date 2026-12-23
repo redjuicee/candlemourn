@@ -1,6 +1,7 @@
-"""The six pictures of the page where somebody is chosen: public/assets/icons/who_<class>.webp, 480x640, no background.
-Usage: python3.13 tools/art/portraits.py [mourner ringer sexton teller bidder eater] [--out DIR] [--samples 48]"""
-import math, os, sys
+"""The six pictures of the page where somebody is chosen: public/assets/icons/who_<class>.webp, 480x640, no background,
+and with --second the same six in their other coat, who_<class>_2.webp (colours from src/engine/dresses.ts).
+Usage: python3.13 tools/art/portraits.py [mourner ringer sexton teller bidder eater] [--out DIR] [--samples 48] [--second]"""
+import math, os, re, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, mathutils
@@ -24,8 +25,18 @@ def standing(who):
     for s in sets: s.run(fr, np.diff(ts), clip.wind, False)
     return model, fr[-1]
 
-def portrait(who, out, samples):
-    model, fr = standing(who); yaw, at, tall, pitch = FRAME[who]
+def swapped(who, col):
+    """The colours of the second coat: `swapped` in src/engine/dresses.ts, with its numbers."""
+    rows = [q for q in re.search(r'SWAPS[^=]*= \[\n(.*?)\n\];', open(os.path.join(MA.REPO, 'src/engine/dresses.ts')).read(), re.S)[1].split('\n')]; out, best, long = col.copy(), np.zeros(len(col)), np.maximum(np.linalg.norm(col, axis=1), 1e-6)
+    for s in np.array([[float(x) for x in q.split(',')] for q in re.findall(r'\[([-\d., ]+)\]', rows[list(FRAME).index(who)])]):
+        a, b = s[:3], s[3:6]; own = np.linalg.norm(a); dot = col @ a; k = dot / own ** 2; w = rg.smooth(1 - s[6], 1 - s[6] * .4, dot / (own * long)) * (1 - rg.smooth(s[7], s[7] * 1.25, k)); on = w > best
+        best = np.where(on, w, best); out[on] = (col + (b * k[:, None] - col) * w[:, None])[on]
+    return out
+
+def portrait(who, out, samples, second=False):
+    model, fr = standing(who)
+    if second: model.col = swapped(who, model.col)
+    yaw, at, tall, pitch = FRAME[who]
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; v, n = model.skinned(*fr); Q = rg.ry(yaw); v, n = v @ Q.T, n @ Q.T
     me = bpy.data.meshes.new('m'); me.vertices.add(len(v)); me.vertices.foreach_set('co', preview.B(v).ravel()); F = model.f; me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.ravel()); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(0, F.size, 3)); me.update()
     me.polygons.foreach_set('use_smooth', np.ones(len(F), bool)); me.normals_split_custom_set_from_vertices(preview.B(n).tolist()); ao = model.ao[:, None]; warm = np.array([1., .45, .13])
@@ -43,7 +54,7 @@ def portrait(who, out, samples):
     sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.max_bounces = 3; sc.cycles.use_denoising = True; sc.cycles.seed = 1; sc.render.threads_mode = 'FIXED'; sc.render.threads = 2; sc.render.film_transparent = True; sc.render.resolution_x, sc.render.resolution_y = W * 3 // 2, H * 3 // 2; sc.render.resolution_percentage = 100
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'; sc.view_settings.exposure = .62; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; tmp = os.path.join('/tmp', f'who_{who}.png'); sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
     a = np.asarray(Image.open(tmp).convert('RGBA')).astype(np.float32) / 255; a[..., :3] *= a[..., 3:]; y = np.linspace(0, 1, a.shape[0])[:, None, None]; a = a * np.clip((1 - y) / .16, 0, 1) ** 1.2   # fades out at the foot of the picture
-    p = np.stack([np.asarray(Image.fromarray(a[..., k]).resize((W, H), Image.LANCZOS)) for k in range(4)], -1).clip(0, 1); p[..., :3] = p[..., :3] / np.maximum(p[..., 3:], 1e-3); im = Image.fromarray((p.clip(0, 1) * 255 + .5).astype(np.uint8), 'RGBA'); f = os.path.join(out, f'who_{who}.webp')
+    p = np.stack([np.asarray(Image.fromarray(a[..., k]).resize((W, H), Image.LANCZOS)) for k in range(4)], -1).clip(0, 1); p[..., :3] = p[..., :3] / np.maximum(p[..., 3:], 1e-3); im = Image.fromarray((p.clip(0, 1) * 255 + .5).astype(np.uint8), 'RGBA'); f = os.path.join(out, f'who_{who}{"_2" if second else ""}.webp')
     for q in range(90, 40, -4):
         im.save(f, quality=q, method=6, alpha_quality=80)
         if os.path.getsize(f) <= 48 * 1024: break
@@ -51,4 +62,4 @@ def portrait(who, out, samples):
 
 if __name__ == '__main__':
     a = sys.argv[1:]; out = a[a.index('--out') + 1] if '--out' in a else os.path.join(MA.REPO, 'public/assets/icons'); s = int(a[a.index('--samples') + 1]) if '--samples' in a else 48
-    for who in [n for n in FRAME if n in a] or list(FRAME): portrait(who, out, s)
+    for who in [n for n in FRAME if n in a] or list(FRAME): portrait(who, out, s, '--second' in a)
