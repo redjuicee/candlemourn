@@ -75,6 +75,16 @@ What it is meant to be is in docs/LONGWAY.md. `JOBS_SHOWN` in `data/jobs.ts` say
 - **Pay**: a fifth of the score for each light that gets there (two is well, four very well), and the purse. Whoever turns round or goes out has half the purse. Register: `job.home.*` (`further`, `walked`, `most`, `all`, `met`) and `walked.0` to `walked.11`. From round III on every road that ends with somebody behind her opens one a step further (`Save.job.round` above 3, `road.further`).
 
 `node test/bot/longway.ts [--seeds 12] [--round 1,2,3] [--class all] [--tell]` walks it, `node bench/road.mjs out` takes its pictures.
+
+What the test player makes of it (dressed for night 5, 6 and 7 in rounds I, II and III; all six classes in turn; it reads nothing and never stops, so somebody at a screen takes half as long again):
+
+| | careless | average | good |
+| --- | --- | --- | --- |
+| I, got home | 7 of 18 | 28 of 36 | 35 of 36 |
+| I, lights, middle | 3 | 4 | 4 |
+| I, minutes | 7.5 | 8 | 9.5 |
+| II, got home | 2 of 12 | 9 of 12 | 11 of 12 |
+| III, got home | 2 of 12 | 8 of 12 | 10 of 12 |
 ## The Long Way Home: its ground (`world/longway.ts`, `?job=home&seed=3`, `&area=snow` for a place)
 All nine stretches lie in one level of about 290 by 71 metres, as a net of 1, 2, 2, 3, 2, 2, 3, 2, 1 rooms, in the kit of any place whose light is out (`jobArea` in `data/jobs.ts`).
 - **A room, a lane, a row.** Every room has one way out of its own (`rooms[i].out`) into a lane across. The post stands in the lane, and each of its arms points at the gate of one room of the next row (`gates`, in the order of `arms`, left to right in the picture). So any room of a row leads to every room of the next, and to no other: two ways that cross would not do in one plane.
