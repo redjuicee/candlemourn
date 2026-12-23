@@ -10,8 +10,9 @@ export interface Air {
   space: number; cutoff: number; wind: number; flame: number; near?: number; far?: number;
   drip: number; wood: number; chain: number; sigh: number; spit: number; bubble: number;
   lap?: number; rope?: number; hull?: number; owl?: number; rustle?: number; rook?: number; hinge?: number; tick?: number;
+  stoveTick?: number; chalkFar?: number; postRope?: number; gull?: number; ferryBell?: number; under?: number;
 }
-export const SMALL = ['drip', 'wood', 'chain', 'sigh', 'spit', 'bubble', 'lap', 'rope', 'hull', 'owl', 'rustle', 'rook', 'hinge', 'tick'] as const;
+export const SMALL = ['drip', 'wood', 'chain', 'sigh', 'spit', 'bubble', 'lap', 'rope', 'hull', 'owl', 'rustle', 'rook', 'hinge', 'tick', 'stoveTick', 'chalkFar', 'postRope', 'gull', 'ferryBell', 'under'] as const;
 
 export const ROOMS: Record<Place, Air> = {
   stair: { space: Space.Small, cutoff: 520, wind: 0.6, flame: 0.12, drip: 5, wood: 16, chain: 0, sigh: 0, spit: 5, bubble: 0 },
@@ -38,4 +39,12 @@ export const ROOMS: Record<Place, Air> = {
   stackyard: { space: Space.Hall, cutoff: 380, wind: 0.3, flame: 0.06, near: 0.22, far: 0.5, drip: 0, wood: 0, chain: 0, sigh: 0, spit: 8, bubble: 0, rustle: 8, rook: 24, hinge: 26, tick: 6 },
   lastrow: { space: Space.Hall, cutoff: 480, wind: 0.32, flame: 0.03, near: 0.6, far: 0.2, drip: 0, wood: 0, chain: 0, sigh: 22, spit: 12, bubble: 0, rustle: 4 },
   topfield: { space: Space.Vast, cutoff: 460, wind: 0.36, flame: 0.12, near: 0.3, far: 0.22, drip: 0, wood: 0, chain: 0, sigh: 0, spit: 5, bubble: 0, rustle: 9, rook: 40 },
+  // The Ferry School: the river under every floor, and the fog, which has eaten the wind and most of what was behind it. Bells and gulls get through.
+  stage: { space: Space.Vast, cutoff: 340, wind: 0.24, flame: 0.05, near: 0.6, far: 0.5, drip: 9, wood: 0, chain: 0, sigh: 0, spit: 10, bubble: 0, lap: 3, hull: 6, postRope: 6, gull: 24, ferryBell: 38, under: 9 },
+  yard: { space: Space.Vast, cutoff: 420, wind: 0.32, flame: 0.05, near: 0.24, far: 0.6, drip: 3.4, wood: 0, chain: 0, sigh: 0, spit: 10, bubble: 0, gull: 19, ferryBell: 46, postRope: 21 },
+  infants: { space: Space.Small, cutoff: 240, wind: 0.14, flame: 0.32, near: 0.2, far: 0.1, drip: 0, wood: 10, chain: 0, sigh: 0, spit: 2.4, bubble: 0, stoveTick: 2.2, chalkFar: 17, under: 7 },
+  cloaks: { space: Space.Small, cutoff: 260, wind: 0.2, flame: 0.06, near: 0.24, far: 0.14, drip: 1.5, wood: 7, chain: 0, sigh: 19, spit: 9, bubble: 0, chalkFar: 26, under: 8 },
+  longroom: { space: Space.Hall, cutoff: 280, wind: 0.2, flame: 0.14, near: 0.26, far: 0.16, drip: 12, wood: 6, chain: 0, sigh: 0, spit: 5, bubble: 0, stoveTick: 6, chalkFar: 8, under: 6, gull: 48 },
+  causeway: { space: Space.Vast, cutoff: 380, wind: 0.32, flame: 0.03, near: 0.95, far: 0.7, drip: 5, wood: 14, chain: 0, sigh: 0, spit: 12, bubble: 0, lap: 2.2, postRope: 7, under: 3.4, ferryBell: 21 },
+  lamphead: { space: Space.Vast, cutoff: 360, wind: 0.28, flame: 0.22, near: 0.7, far: 0.6, drip: 0, wood: 0, chain: 0, sigh: 0, spit: 4, bubble: 0, lap: 3.2, hull: 11, postRope: 8, under: 6, ferryBell: 44 },
 };

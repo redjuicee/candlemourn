@@ -1,6 +1,7 @@
 import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DataTexture, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, NodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RepeatWrapping, RGBAFormat, RGFormat, UnsignedByteType, Vector2, Vector4, ZeroFactor, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, length, max, mix, reflect, saturate, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Game } from '../game/game.ts';
+import { AreaId } from '../game/ids.ts';
 import type { DungeonData } from '../world/types.ts';
 import { Rng, clamp } from '../core/math.ts';
 import type { Query } from '../core/ecs.ts';
@@ -66,7 +67,7 @@ export class Water {
     this.mesh = new Mesh(sheet(d), this.material(v, sky, waves(Math.min(4, v.quality.anisotropy)), d));
     this.mesh.name = 'water'; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
     v.scene.add(this.mesh);
-    this.drifting = new Mesh(flotsam(), adrift(v, this.focus));
+    this.drifting = new Mesh(flotsam(d.area === AreaId.School), adrift(v, this.focus, d.area === AreaId.School));
     this.drifting.name = 'adrift'; this.drifting.frustumCulled = false; this.drifting.matrixAutoUpdate = false; this.drifting.receiveShadow = true;
     v.scene.add(this.drifting);
   }
@@ -76,7 +77,7 @@ export class Water {
   dispose(v: View) { v.scene.remove(this.drifting); this.drifting.geometry.dispose(); (this.drifting.material as NodeMaterial).dispose(); v.scene.remove(this.mesh); this.mesh.geometry.dispose(); (this.mesh.material as NodeMaterial).dispose(); this.pond.dispose(); this.shore.dispose(); }
 
   private material(v: View, sky: Sky, small: DataTexture, d: DungeonData): NodeMaterial {
-    const m = new NodeMaterial(), t: N = v.time, plain = !v.quality.fullLighting;
+    const m = new NodeMaterial(), t: N = v.time, plain = !v.quality.fullLighting, pale = d.area === AreaId.School;
     m.name = 'water';
     m.transparent = true; m.depthWrite = true; m.depthTest = true;
     // The picture's alpha belongs to the effects (Pipeline.notHero), so it stays as it is.
@@ -104,15 +105,15 @@ export class Water {
       const n: N = vec3(slope.x.negate(), 1, slope.y.negate()).toVar(); n.divAssign(length(n)); // shader-ok: its middle number is 1
       const V: N = cameraPosition.sub(p).toVar(); V.divAssign(max(length(V), 0.01));
       const nv: N = saturate(dot(n, V)).toVar(), gloss: N = nv.oneMinus().pow2().toVar(); gloss.assign(gloss.mul(gloss).mul(0.75).add(0.05));
-      // The sky in it: nearly black overhead, bottle green low down, and the moon behind thin cloud.
+      // The sky in it (over the school's river it is white all over): nearly black overhead, bottle green low down, and the moon behind thin cloud.
       const R: N = reflect(V.negate(), n).toVar(), to: N = saturate(dot(R, vec3(...unit(MOON)))).toVar(), to8: N = to.pow(20).toVar();
       const cloud: N = plain ? float(0.8) : sin(R.x.mul(9).add(R.z.mul(5))).mul(sin(R.z.mul(11).sub(R.x.mul(4)))).mul(0.25).add(0.75);
-      const heaven: N = mix(vec3(0.16, 0.40, 0.33), vec3(0.035, 0.085, 0.085), saturate(R.y)).mul(cloud).add(vec3(0.42, 0.80, 0.68).mul(to8.mul(mix(float(0.7), float(1.3), river)))).add(vec3(0.86, 1.0, 0.86).mul(to.pow(700)).mul(mix(float(9), float(17), river))).toVar();
+      const heaven: N = mix(pale ? vec3(1.05, 1.12, 1.13) : vec3(0.16, 0.40, 0.33), pale ? vec3(0.46, 0.52, 0.55) : vec3(0.035, 0.085, 0.085), saturate(R.y)).mul(cloud).add((pale ? vec3(0.30, 0.33, 0.34) : vec3(0.42, 0.80, 0.68)).mul(to8.mul(mix(float(0.7), float(1.3), river)))).add(vec3(pale ? 0.04 : 0.86, pale ? 0.04 : 1.0, pale ? 0.04 : 0.86).mul(to.pow(700)).mul(mix(float(9), float(17), river))).toVar();
       const inMoon: N = sky.opening(p).toVar(), fade: N = smoothstep(6, 22, length(x.sub(sky.focus))).oneMinus().mul(0.55).add(0.45);
       // Walls and banks stand in it upside down: a dark hem along every edge.
       const hem: N = smoothstep(0.1, 0.62, wide).mul(mix(float(0.45), float(0.8), river)).oneMinus().toVar();
       const shine: N = heaven.mul(gloss).mul(hem).mul(inMoon.mul(1.1).add(0.8)).mul(fade).toVar();
-      const inside: N = vec3(0.10, 0.17, 0.17).mul(fade).mul(sky.night).mul(0.42).add(vec3(0.62, 0.95, 0.85).mul(inMoon).mul(mix(float(0.55), float(0.3), river))).toVar();
+      const inside: N = (pale ? vec3(0.155, 0.168, 0.170) : vec3(0.10, 0.17, 0.17)).mul(fade).mul(sky.night).mul(0.42).add((pale ? vec3(0.80, 0.88, 0.88) : vec3(0.62, 0.95, 0.85)).mul(inMoon).mul(mix(float(0.55), float(0.3), river))).toVar();
       v.lights.forEach(p, { characters: true }, (l: N, light: N) => {
         const L: N = l.div(max(length(l), 0.02)).toVar(), H: N = L.add(V).toVar(); H.divAssign(max(length(H), 0.01));
         const nh: N = saturate(dot(n, H)).toVar(), k: N = nh.pow(plain ? 240 : 90).toVar();
@@ -122,7 +123,7 @@ export class Water {
       });
       const silt: N = plain ? s1.x.add(0.502) : texture(small, x.mul(0.061)).x, scum: N = smoothstep(0.50, 0.60, near.add(silt.sub(0.5).mul(0.34)).add(s2.x.mul(0.2))).toVar();
       // Bottle green where light gets into it, tar where none does; a pale line of scum along its edges.
-      const body: N = mix(vec3(0.007, 0.032, 0.025), vec3(0.016, 0.046, 0.032), smoothstep(0.15, 0.55, wide)).add(vec3(0.085, 0.125, 0.092).mul(scum));
+      const body: N = mix(pale ? vec3(0.090, 0.104, 0.108) : vec3(0.007, 0.032, 0.025), pale ? vec3(0.125, 0.138, 0.136) : vec3(0.016, 0.046, 0.032), smoothstep(0.15, 0.55, wide)).add(vec3(0.085, 0.125, 0.092).mul(scum));
       const deep: N = mix(mix(float(0.86), float(0.60), smoothstep(0.12, 0.6, near)), float(1), river).add(scum.mul(0.15)).toVar(); deep.assign(saturate(deep));
       return vec4(body.mul(inside).mul(deep).add(shine), deep);
     })();
@@ -196,7 +197,7 @@ function unit(v: readonly [number, number, number]): [number, number, number] { 
 /** How many of them there are round the camera, on a square of how many metres, and how fast the river goes. It goes nowhere quickly: every sluice is shut. */
 const THINGS = 104, ROUND = 44, GOES = 0.22;
 /** Where each of them is comes from two numbers of its own and the clock; past the edge of the square it comes in again on the other side. */
-function adrift(v: View, focus: N): MeshStandardNodeMaterial {
+function adrift(v: View, focus: N, corks: boolean): MeshStandardNodeMaterial {
   const m = solid(v.quality), t: N = v.time, at: N = attribute('position', 'vec3'), up: N = attribute('normal', 'vec3'), own: N = attribute('own', 'vec4'), kind: N = attribute('kind', 'float');
   m.name = 'adrift';
   const turn: N = own.z.mul(6.2832).add(sin(t.mul(0.21).add(own.w.mul(40))).mul(0.9)).add(t.mul(own.w.sub(0.5)).mul(0.1)).toVar(), c: N = turn.cos(), s: N = turn.sin();
@@ -210,11 +211,11 @@ function adrift(v: View, focus: N): MeshStandardNodeMaterial {
   })();
   m.normalNode = varying(cameraViewMatrix.mul(vec4(round(up), 0)).xyz, 'vAdriftUp').normalize(); // shader-ok: a turned unit vector
   m.colorNode = varying(attribute('tint', 'vec3'), 'vAdriftTint');
-  m.roughnessNode = varying(kind.sub(1).abs().lessThan(0.5).select(float(0.12), float(0.62)), 'vAdriftDull'); m.metalnessNode = float(0);
+  m.roughnessNode = varying(kind.sub(1).abs().lessThan(0.5).select(float(corks ? 0.85 : 0.12), float(0.62)), 'vAdriftDull'); m.metalnessNode = float(0);
   return m;
 }
-/** Kinds, all in one model and each copy showing its own: 0 a few broken reeds, 1 a glass float in its net, 2 willow leaves, 3 a branch, 4 a hat. */
-function flotsam(): InstancedBufferGeometry {
+/** Kinds, all in one model and each copy showing its own: 0 a few broken reeds, 1 a glass float in its net (at the school a cork on its line), 2 willow leaves, 3 a branch, 4 a hat. */
+function flotsam(corks: boolean): InstancedBufferGeometry {
   const at: number[] = [], up: number[] = [], tint: number[] = [], kind: number[] = [], idx: number[] = [], rng = new Rng(616);
   const corner = (x: number, y: number, z: number, nx: number, ny: number, nz: number, c: readonly number[], k: number) => { const l = Math.hypot(nx, ny, nz) || 1; at.push(x, y, z); up.push(nx / l, ny / l, nz / l); tint.push(c[0]!, c[1]!, c[2]!); kind.push(k); return at.length / 3 - 1; };
   /** A stick lying in the water: a roof of two sides. */
@@ -228,7 +229,7 @@ function flotsam(): InstancedBufferGeometry {
     rings.forEach(([r, y], i) => { const below = rings[Math.max(0, i - 1)]!, above = rings[Math.min(rings.length - 1, i + 1)]!, slope = below[0] - above[0], rise = above[1] - below[1]; for (let j = 0; j < N; j++) { const a = (j / N) * Math.PI * 2; corner(Math.sin(a) * r, y, Math.cos(a) * r, Math.sin(a) * rise, Math.max(slope, 0.001), Math.cos(a) * rise, rings[i]![2], k); } });
     for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < N; j++) { const a = first + i * N + j, b = first + i * N + ((j + 1) % N); idx.push(a, b, b + N, a, b + N, a + N); }
   };
-  const REED = [0.62, 0.52, 0.24], DARK = [0.27, 0.26, 0.10], GLASS = [0.07, 0.42, 0.24], ROPE = [0.48, 0.38, 0.22], LEAF = [0.34, 0.46, 0.15], BARK = [0.22, 0.165, 0.11], FELT = [0.30, 0.20, 0.115], BAND = [0.52, 0.42, 0.24];
+  const REED = [0.62, 0.52, 0.24], DARK = [0.27, 0.26, 0.10], GLASS = corks ? [0.20, 0.135, 0.085] : [0.07, 0.42, 0.24], ROPE = [0.48, 0.38, 0.22], LEAF = corks ? [0.44, 0.30, 0.11] : [0.34, 0.46, 0.15], BARK = [0.22, 0.165, 0.11], FELT = [0.30, 0.20, 0.115], BAND = [0.52, 0.42, 0.24];
   for (let i = 0; i < 5; i++) { const a = rng.range(-0.3, 0.3), x = rng.range(-0.12, 0.12), z = rng.range(-0.3, 0.1); stick(x, z, x + Math.sin(a) * 0.9, z + Math.cos(a) * 0.9, 0.034, 0.03, i % 3 ? REED : DARK, 0); }
   dome([[0.17, -0.06, GLASS], [0.17, 0.05, GLASS], [0.12, 0.13, GLASS], [0.05, 0.17, ROPE], [0.0, 0.18, ROPE]], 1); stick(0.1, 0.1, 0.55, 0.4, 0.016, 0.015, ROPE, 1);
   for (let i = 0; i < 9; i++) { const a = rng.range(0, 6.28), x = rng.range(-0.45, 0.45), z = rng.range(-0.45, 0.45); stick(x, z, x + Math.sin(a) * 0.2, z + Math.cos(a) * 0.2, 0.05, 0.016, i % 4 ? LEAF : REED, 2); }

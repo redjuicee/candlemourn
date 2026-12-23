@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import { hands, KEY } from './hands.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
-const cls = opt('cls', 'mourner'), CLS = ['mourner', 'ringer', 'sexton', 'teller', 'bidder'].indexOf(cls), area = ['abbey', 'weir', 'field'].indexOf(opt('area', 'weir')), sitting = a.includes('--sitting');
+const cls = opt('cls', 'mourner'), CLS = ['mourner', 'ringer', 'sexton', 'teller', 'bidder'].indexOf(cls), area = ['abbey', 'weir', 'field', 'school'].indexOf(opt('area', 'weir')), sitting = a.includes('--sitting');
 const me = await hands({ W: +opt('w', 960), H: +opt('h', 540), dist: opt('dist', 'dist'), shots: opt('shots', `bench/out/${sitting ? 'sitting' : opt('area', 'weir')}`), draw: a.includes('--draw'), from: opt('from') });
 const { W, H, page, look, wait, shot, until, need, point, click, walk, clear, press, leave, loaded, goIn, same, part, finishKeeper, name, throughLedger, reloads, url } = me;
 page.strong = true;
@@ -34,11 +34,11 @@ const kindness = async (had) => {
   if (await page.evaluate(() => window.candlemourn.g.run.notice?.condition === 12)) return;
   const have = () => page.evaluate(() => window.candlemourn.g.run.order.length); const n = had ?? await have();
   await until('the dishes', async () => (await have()) > n || page.evaluate(() => window.candlemourn.g.run.offers.length > 0), 20); if ((await have()) > n) return; await clear(8, 30);
-  for (let i = 0; i < 4 && (await have()) === n; i++) { const o = await page.evaluate(() => { const s = window.J.state(), far = (o) => Math.hypot(o.x - s.x, o.z - s.z), o = window.candlemourn.g.run.offers.slice().sort((p, q) => far(p) - far(q))[0]; return o && { x: o.x, z: o.z }; }); if (o) await click(o.x, 0.3, o.z); await until('having the kindness', async () => (await have()) > n, 8).catch((e) => { if (i === 3) throw e; }); }
+  for (let i = 0; i < 4 && (await have()) === n; i++) { if (i) await clear(8, 40); const o = await page.evaluate(() => { const s = window.J.state(), far = (o) => Math.hypot(o.x - s.x, o.z - s.z), o = window.candlemourn.g.run.offers.slice().sort((p, q) => far(p) - far(q))[0]; return o && { x: o.x, z: o.z }; }); if (o) await click(o.x, 0.3, o.z); await until('having the kindness', async () => (await have()) > n, 8).catch((e) => { if (i === 3) throw e; }); }
 };
 const dies = async () => {
   const g0 = await run();
-  await page.evaluate(() => { const { g, components: C } = window.candlemourn, s = window.J.state(), o = new Float32Array(2); g.ps.godMode = false; C.Health.invuln[g.player] = 0; g.nav.nearestFree(s.x + 1.6, s.z + 1.2, 0.5, o); const e = window.__cm.spawnEnemy(g, [1, 21, 25][g.run.area], o[0], o[1], 0, -1, 'idle', 6); window.__cm.wake(g, e, 0); C.Health.hp[g.player] = 1; });
+  await page.evaluate(() => { const { g, components: C } = window.candlemourn, s = window.J.state(), o = new Float32Array(2); g.ps.godMode = false; C.Health.invuln[g.player] = 0; g.nav.nearestFree(s.x + 1.6, s.z + 1.2, 0.5, o); const e = window.__cm.spawnEnemy(g, [1, 21, 25, 30][g.run.area], o[0], o[1], 0, -1, 'idle', 6); window.__cm.wake(g, e, 0); C.Health.hp[g.player] = 1; });
   await until('dying', (s) => s.dead, 40); return g0;
 };
 const getsUp = async () => { await wait(1500); const b = page.locator('.death button').first(); await b.waitFor({ state: 'visible' }); for (let i = 0; i < 25 && (await look()).dead; i++) { try { await press('.death button'); } catch (e) { if ((await look()).dead) throw e; } await wait(400); } await until('getting up', (s) => !s.dead); };
@@ -81,7 +81,7 @@ const oneNight = async () => {
   await part('out, and three kindnesses at the stair', async () => { await outside(); r = await run(); await wait(1500); await shot('07-start'); need((await look()).place === r.start, `not at ${r.start}`); await kindness(); });
   await part('a lamp and a kindness', async () => { await lamp(0); });
   await part('the page closed in a fight', async () => {
-    await page.evaluate(() => { const { g } = window.candlemourn, s = window.J.state(); for (let i = 0; i < 4; i++) window.__cm.wake(g, window.__cm.spawnEnemy(g, [1, 21, 25][g.run.area], s.x + 2 + i * 0.4, s.z + 2, 0, -1, 'idle', 2), 0); }); await wait(500);
+    await page.evaluate(() => { const { g } = window.candlemourn, s = window.J.state(); for (let i = 0; i < 4; i++) window.__cm.wake(g, window.__cm.spawnEnemy(g, [1, 21, 25, 30][g.run.area], s.x + 2 + i * 0.4, s.z + 2, 0, -1, 'idle', 2), 0); }); await wait(500);
     was = await run(); const s = await look(); await page.reload({ timeout: 60000 }); await enter(); await until('the night going on', (e) => e.t > 0.4, 30); r = await run();
     need(r.area === was.area && r.seed === was.seed && r.night === was.night && JSON.stringify(r.notice) === JSON.stringify(was.notice) && r.state === 'playing', `it is ${JSON.stringify(r)}`); need(JSON.stringify(r.gifts) === JSON.stringify(was.gifts), `kindnesses were ${was.gifts}, are ${r.gifts}`); same(s, await look(), ['pennies', 'worn']); await wait(900); await shot('08-again');
   });

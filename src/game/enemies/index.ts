@@ -6,6 +6,7 @@ import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform,
 import { spawnFighter } from '../damage.ts';
 import { CROWD, ENEMIES, FLINCH, hpAt, HOUND, PACE, PERCEPTION, powerAt, SCALING } from '../data/enemies.ts';
 import { GLEANER } from '../data/fielddead.ts';
+import { ROPE } from '../data/schooldead.ts';
 import { UNDER } from '../data/weir.ts';
 import { deadHealth, deadHear, deadPower, isBig } from '../foes.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
@@ -23,9 +24,10 @@ import { inCorn, resetField, rustle, stepField } from './field.ts';
 import { gleaner } from './gleaner.ts';
 import { hound } from './hound.ts';
 import { lockman } from './lockman.ts';
-import { clearMind, ctx, enter, isTallowed, Mind, readWorld, resetCtx, S } from './mind.ts';
+import { clearMind, ctx, enter, isSmall, isTallowed, Mind, readWorld, resetCtx, S } from './mind.ts';
 import { facePlayer, faceTravel, gait, halt, heading, lurch, move, turnTo } from './move.ts';
 import { mower } from './mower.ts';
+import { resetSchool, school, stepSchool } from './school.ts';
 import { cancelStrikes, resetStrikes, stepStrikes, type EnemyHooks } from './strikes.ts';
 import { tallowed } from './tallowed.ts';
 import { tollman } from './tollman.ts';
@@ -59,6 +61,7 @@ export function spawnEnemy(g: Game, model: number, x: number, z: number, rot: nu
   if (model === ModelId.Wickhound) Model.flame[e] = HOUND.dim;
   const st = pose === 'lying' ? S.Lie : pose === 'wander' || clip === 'circle' ? S.Wander : clip === 'attack' ? S.Work : S.Idle;
   Mind.pose[e] = st;
+  if (model === ModelId.Slate) { Mind.turnAt[e] = 0; Mind.ink[e] = clip === 'ink' ? 1 : 0; if (clip === 'ink') Model.scale[e] = Model.scale[e]! * 1.12; }
   settle(g, e, st);
   return e;
 }
@@ -89,7 +92,7 @@ export function createEnemySystem(hooks: EnemyHooks): System {
     name: 'enemies',
     init(g) {
       brains = g.world.query(Brain); zones = g.world.query(Zone);
-      resetCtx(); resetCrowd(); resetStrikes(g); resetWays(); resetWeir(g); resetField(g);
+      resetCtx(); resetCrowd(); resetStrikes(g); resetWays(); resetWeir(g); resetField(g); resetSchool(g);
     },
     step(g, dt) {
       if (g.time < ctx.time) { resetCtx(); resetCrowd(); resetWays(); }
@@ -98,6 +101,7 @@ export function createEnemySystem(hooks: EnemyHooks): System {
       stepStrikes(g, hooks.addZone);
       stepWeir(g);
       stepField(g, brains);
+      stepSchool(g);
       assignPlaces(g, brains);
       const calm = g.level.state === 'naming' || g.level.state === 'ended';
       for (let i = brains.count - 1; i >= 0; i--) {
@@ -143,6 +147,12 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
   const s = ENEMIES[Brain.kind[e]!]!, st = Brain.state[e]!;
   Fighter.poiseLeft[e] = Math.min(Fighter.poise[e]!, Fighter.poiseLeft[e]! + Fighter.poise[e]! * ctx.dt);
 
+  if (Mind.sitTill[e]! > 0) {
+    halt(e, 20);
+    if (st === S.Seated && g.time < Mind.sitTill[e]!) { Fighter.poiseLeft[e] = Fighter.poise[e]!; Mind.hurt[e] = Health.hurtAt[e]!; Mind.sensed[e] = g.time; return; }
+    Mind.sitTill[e] = 0;
+    if (st === S.Seated) { play(e, Clip.alert, 1, 0.15, false, true); enter(e, S.Alert, ROPE.up); return; }
+  }
   if (Status.stunUntil[e]! > g.time) {
     if (st !== S.Stun) { interrupt(g, e); ground(e); surface(e); if (st < S.Alert) rouse(g, e); enter(e, S.Stun); if (Anim.clip[e] !== Clip.hit || Anim.done[e]) play(e, Clip.hit, 0.6, 0.06, false, true); }
     halt(e, 10);
@@ -191,7 +201,7 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
   if (st === S.Return) { goHome(g, e, wounded); return; }
 
   // Lost you, or you are finished yourself: back to the chore.
-  if (st !== S.Attack && st !== S.Stuck && st !== S.Hold && st !== S.MakeOff) {
+  if (st !== S.Attack && st !== S.Stuck && st !== S.Hold && st !== S.MakeOff && st !== S.Sit) {
     if (ctx.playerDead ? g.time - Mind.sensed[e]! > 1.5 + Model.seed[e]! * 2 : g.time - Mind.sensed[e]! > PERCEPTION.forget || d > ctx.far) {
       ground(e);
       // Wherever a scarecrow stands is where it has always stood.
@@ -214,6 +224,19 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
   else if (k === ModelId.Lockman) lockman(g, e);
   else if (k === ModelId.Crowman) crowman(g, e);
   else if (k === ModelId.Mower) mower(g, e);
+  else school(g, e, hooks.fireProjectile);
+}
+
+/** Down on the floor until `till`, whatever it was doing, and awake afterwards. The bell rope does this, and nothing the player has. */
+export function sitDown(g: Game, e: number, till: number) {
+  interrupt(g, e); ground(e); releaseWay(e);
+  Model.hidden[e] = 0; Mind.wakeAt[e] = 0; Mind.standing[e] = 0;
+  if (Brain.state[e]! < S.Alert) { Mind.count[e] = 0; g.events.emit(Ev.Alert, e, -1, Brain.kind[e], Transform.x[e], 1.4, Transform.z[e]); }
+  if (Brain.kind[e] !== ModelId.Wickhound) Model.flame[e] = 1;
+  Mind.sitTill[e] = till; Mind.sensed[e] = g.time; Mind.flinch[e] = 0;
+  const dx = ctx.px - Transform.x[e]!, dz = ctx.pz - Transform.z[e]!; Mind.dist[e] = Math.sqrt(dx * dx + dz * dz);
+  enter(e, S.Seated);
+  play(e, Clip.sit, 1.6 + Model.seed[e]! * 0.5, 0.12, false, true);
 }
 
 /** Undoes what a move may have left on the body. */
@@ -242,7 +265,7 @@ function settle(g: Game, e: number, state: number) {
   enter(e, state);
   if (state === S.Lie) {
     // The first frame of `rise` is the body on the floor. Those without that clip lie as they would when finished.
-    if (isTallowed(Brain.kind[e]!)) play(e, Clip.rise, 0, 0, false, true);
+    if (isSmall(Brain.kind[e]!)) play(e, Clip.rise, 0, 0, false, true);
     else { play(e, Clip.death, 0, 0, false, true); Anim.time[e] = 5; }
     Model.flame[e] = 0;
     // Under the water, under the boards or in the corn there is nothing to be seen of one yet.
@@ -327,7 +350,7 @@ function stir(g: Game, e: number) {
   if (Brain.kind[e] !== ModelId.Wickhound) Model.flame[e] = 1;
   if (lying && Brain.kind[e] === ModelId.Drowned) { Model.hidden[e] = 0; splash(g, e, UNDER.rise); play(e, Clip.rise, PERCEPTION.rise / UNDER.rise, 0, false, true); enter(e, S.Rise, UNDER.rise); }
   else if (lying && Model.hidden[e] === 1) { Model.hidden[e] = 0; rustle(g, e, GLEANER.rise); play(e, Clip.rise, PERCEPTION.rise / GLEANER.rise, 0, false, true); enter(e, S.Rise, GLEANER.rise); }
-  else if (lying && isTallowed(Brain.kind[e]!)) { play(e, Clip.rise, 1, 0, false, true); enter(e, S.Rise, PERCEPTION.rise); }
+  else if (lying && isSmall(Brain.kind[e]!)) { play(e, Clip.rise, 1, 0, false, true); enter(e, S.Rise, PERCEPTION.rise); }
   else { play(e, Clip.alert, 1, lying ? 0.35 : 0.12, false, true); enter(e, S.Alert, PERCEPTION.alert); }
 }
 

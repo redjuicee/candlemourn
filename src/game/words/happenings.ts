@@ -1,11 +1,11 @@
 /**
- * The words of the happenings (docs/NIGHTS.md, 9), by the ids of data/happenings.ts. Three lines where the place matters: the abbey, the Weir,
- * the Long Field. Nothing here is a box to be closed.
+ * The words of the happenings (docs/NIGHTS.md, 9), by the ids of data/happenings.ts. Four lines where the place matters: the abbey, the Weir,
+ * the Long Field, the Ferry School. Nothing here is a box to be closed.
  */
 import type { HappenId } from '../data/happenings.ts';
 
-/** By AreaId, or one for all three. */
-export type Said = string | readonly [string, string, string];
+/** By AreaId, or one for all four. */
+export type Said = string | readonly [string, string, string, string];
 export interface HappenText {
   /** Over it, as she comes near, and one line under that: before it begins, and while it goes on. */
   readonly name: Said; readonly line: Said; readonly busy: Said;
@@ -14,18 +14,18 @@ export interface HappenText {
 }
 export const HAPPENINGS: Readonly<Record<HappenId, HappenText>> = {
   boot: {
-    name: 'Somebody, sitting down', line: ['She has one boot on.', 'She is holding a saucer.', 'She has a dog\'s lead, and no collar for it.'], busy: ['She will wait for the other one.', 'She will wait for the cup.', 'She will wait. She has the lead.'],
-    begins: ['I had the other boot two rooms ago.', 'There was a cup went with this. It is not far.', 'The collar came off somewhere back there.'],
-    done: ['That\'s the one. Here, you have this.', 'It wasn\'t even chipped. Here, you have this.', 'He\'ll want that when he comes in. Here.'],
+    name: 'Somebody, sitting down', line: ['She has one boot on.', 'She is holding a saucer.', 'She has a dog\'s lead, and no collar for it.', 'She has one red mitten on.'], busy: ['She will wait for the other one.', 'She will wait for the cup.', 'She will wait. She has the lead.', 'She will wait, with the other hand in her sleeve.'],
+    begins: ['I had the other boot two rooms ago.', 'There was a cup went with this. It is not far.', 'The collar came off somewhere back there.', 'I had the pair of them when we got off the boat.'],
+    done: ['That\'s the one. Here, you have this.', 'It wasn\'t even chipped. Here, you have this.', 'He\'ll want that when he comes in. Here.', 'There was a string to them once. Here, you have this.'],
     over: 'She puts her hands in her lap. That was all it was.',
   },
   dinner: {
-    name: 'A table laid for eleven', line: ['Sit down with them a while.', 'Mind the wet end. Sit down a while.', 'Harvey isn\'t coming. Sit down.'], busy: 'They have only come for their dinner.',
+    name: 'A table laid for eleven', line: ['Sit down with them a while.', 'Mind the wet end. Sit down a while.', 'Harvey isn\'t coming. Sit down.', 'It came over by boat, and it is still hot. Sit down.'], busy: 'They have only come for their dinner.',
     begins: 'They come in by fours, and wipe their feet.', done: 'Eleven, and nobody left hungry.', over: 'It has gone cold. They understand.',
   },
   gong: {
-    name: ['The hand bell', 'The dinner gong', 'The triangle'], line: 'Everybody will come. All of them, at once.', busy: 'They are all up.',
-    begins: ['They have not heard that for eleven years.', 'It carries over the water.', 'It says: leave it, and come in.'], done: 'Everybody has been called, and everybody came.', over: 'It has stopped humming.',
+    name: ['The hand bell', 'The dinner gong', 'The triangle', 'The big bell'], line: 'Everybody will come. All of them, at once.', busy: 'They are all up.',
+    begins: ['They have not heard that for eleven years.', 'It carries over the water.', 'It says: leave it, and come in.', 'That is the one for when it is not a practice.'], done: 'Everybody has been called, and everybody came.', over: 'It has stopped humming.',
   },
   change: {
     name: 'The one with the change', line: 'She is counting it back to somebody.', busy: 'She has your change, and she is off to the lamps.',
@@ -60,14 +60,21 @@ export const HAPPENINGS: Readonly<Record<HappenId, HappenText>> = {
     name: 'Somebody, counting', line: 'Three of them hid from the stacking.', busy: 'A hundred and nine. A hundred and ten.',
     begins: 'Go on, then. I gave them to a hundred.', done: 'Three. She can stop counting, and they can go in.', over: 'It got dark, and they all came out by themselves.',
   },
+  hopscotch: {
+    name: 'Hopscotch, one to nine', line: 'Somebody has drawn a ten beside it, very neatly.', busy: '',
+    begins: 'One. Then two. In order, and mind the lines.', done: 'Nine, and home. And ten, so that nobody is left over.', over: 'It has come on to rain. There is more chalk.',
+  },
 };
 /** What the dog wants to see, and what she is sent for. */
-export const THERE = { dog: ['A small stone', 'Nobody cut a name on it. Somebody knew.'], boot: [['The other boot', 'Laced, and polished.'], ['A cup', 'It goes with a saucer.'], ['A dog\'s collar', 'The name on it has worn off.']] } as const;
+export const THERE = { dog: ['A small stone', 'Nobody cut a name on it. Somebody knew.'], boot: [['The other boot', 'Laced, and polished.'], ['A cup', 'It goes with a saucer.'], ['A dog\'s collar', 'The name on it has worn off.'], ['A red mitten', 'Darned at the thumb, in the wrong red.']] } as const;
 /** The water he is to go back to, and what he makes of a knock. */
 export const EEL = { there: ['The water', 'He can smell it from here.'], knocked: ['He did not care for that.', 'There is more of the water on you than on him.'] } as const;
 /** The first two who are found. */
 export const FOUND = ['One. She says she was only sitting down.', 'Two. He would like to know who won.'] as const;
 export const COUNTED = ['One.', 'Two.', 'Three.'] as const;
+
+/** The squares, as she comes to them, the word for the tenth, and what is said when somebody has trodden on a line. */
+export const HOP = { squares: ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], tenth: 'Nobody has stood on this one.', slip: 'That was a line. From the beginning.' } as const;
 
 /** What is said beside the candle nobody sat with. One of these a night, in this order. */
 export const REMEMBER = [
@@ -87,4 +94,7 @@ export const RIDDLES: readonly Riddle[] = [
   { area: 1, by: 'nets_floats', asks: 'Who was to have the green glass ones?', right: 'Peg', wrong: ['Ede', 'Ivy', 'Thea', 'Rue'] },
   { area: 2, by: 'stack_smoke', asks: 'Whose pipe was it?', right: 'Harvey', wrong: ['Hob', 'Abel', 'Enoch', 'Walter'] },
   { area: 2, by: 'headland_weather', asks: 'Who said it would rain?', right: 'Nan', wrong: ['Sukey', 'Marra', 'Dorcas', 'Hanne'] },
+  { area: 3, by: 'infants_stove', asks: 'Which of us had to be told about the stove?', right: 'Edwin', wrong: ['Hector', 'Cyril', 'Norman', 'Wallace'] },
+  { area: 3, by: 'longroom_apart', asks: 'Which of us was moved, to be away from Edwin?', right: 'Dora', wrong: ['Molly', 'Kate', 'Hetty', 'Olive'] },
+  { area: 3, by: 'cloaks_pegs', asks: 'How many of these pegs are worn smooth?', right: 'Nine', wrong: ['Ten', 'Eight', 'Seven', 'One'] },
 ];

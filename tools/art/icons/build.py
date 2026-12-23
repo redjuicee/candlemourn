@@ -35,7 +35,7 @@ for c in CLASSES:
     skills.SKILLS.update(c.SKILLS)
     keepsakes.ICONS.update(c.KEEPSAKES)
 keepsakes.ICONS.update(teller.ICONS); skills.SKILLS.update(teller.SKILLS)
-for n in finds.CHERISHED_24 + finds.BELONGINGS_24:  # last on the sheet, side by side
+for n in finds.CHERISHED_24 + finds.BELONGINGS_24 + finds.SCHOOL:  # last on the sheet, side by side
     keepsakes.ICONS[n] = keepsakes.ICONS.pop(n)
 NAMES = [*keepsakes.ICONS, *skills.SKILLS, *wearables.THINGS]
 PUBLIC = os.path.join(HERE, '..', '..', '..', 'public', 'assets', 'icons')

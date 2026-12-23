@@ -1,7 +1,7 @@
 /**
  * A page for the ear and for the ruler.
  *
- * Open /src/audio/listen.html and press things: every sound, every state of the music, a crowded fight. ?area=1 is the Weir, ?area=2 the Long Field.
+ * Open /src/audio/listen.html and press things: every sound, every state of the music, a crowded fight. ?area=1 is the Weir, ?area=2 the Long Field, ?area=3 the Ferry School.
  * `window.measure(spec)` renders the same through the whole mix faster than real time and returns a WAV
  * (base64) with its figures.
  */
@@ -68,7 +68,7 @@ async function render(ctx: OfflineAudioContext) {
 interface FightSpec { seconds: number; crowd?: number; boss?: boolean; /** With all of docs/NIGHTS.md in it. */ odd?: boolean; phase?: number; /** Only these are heard; every other one is still played, so that nothing else changes. */ only?: SoundName[]; /** Everything but these. */ but?: SoundName[]; dry?: boolean }
 /** The dead of a place outside the abbey, as many as asked for, in the shares of the abbey's fight. */
 function theirs(size: number): System {
-  const [a, thrower, big] = area === 1 ? [ModelId.Drowned, ModelId.Eelwife, ModelId.Lockman] : [ModelId.Gleaner, ModelId.Crowman, ModelId.Mower]; let n = 0;
+  const [a, thrower, big] = area === 1 ? [ModelId.Drowned, ModelId.Eelwife, ModelId.Lockman] : area === 2 ? [ModelId.Gleaner, ModelId.Crowman, ModelId.Mower] : [ModelId.Slate, ModelId.FerryDog, ModelId.Monitor]; let n = 0;
   return { name: 'their fight', init(g) { n = 0; g.ps.level = 5; }, step(g) {
     const q = g.world.query(Fighter, Health); let alive = 0; for (let i = 0; i < q.count; i++) if (q.ids[i] !== g.player && !g.world.has(q.ids[i]!, Corpse)) alive++;
     for (let k = 0; k < (g.tick < 3 ? size : 3) && alive < size; k++, alive++, n++) { const t = n * 2.399, d = g.tick < 3 ? 2.5 + Math.sqrt(n) * 1.05 : 9.5, e = spawnEnemy(g, n % 14 === 7 ? big! : n % 7 === 3 ? thrower! : a!, g.dungeon.start.x + Math.cos(t) * d, g.dungeon.start.z + Math.sin(t) * d, t + Math.PI, -1, 'idle', 5); if (e >= 0) wake(g, e, 0); }

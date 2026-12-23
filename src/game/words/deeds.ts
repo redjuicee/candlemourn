@@ -3,7 +3,7 @@ import type { ChapterId } from '../data/deeds.ts';
 
 export const CHAPTERS: Readonly<Record<ChapterId, { readonly name: string; readonly under: string }>> = {
   abbey: { name: 'The abbey', under: 'Where it began. It keeps beginning.' },
-  others: { name: 'The other places', under: 'Down the river, and over the hill.' },
+  others: { name: 'The other places', under: 'Down the river, over the hill, and across.' },
   trade: { name: 'The trade', under: 'What you pick up as you go.' },
   company: { name: 'Company', under: 'He had asked for a whole funeral.' },
   finds: { name: 'Finds', under: 'What was kept, and what was left out for you.' },
@@ -32,7 +32,15 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   gleaners: { name: 'Leave Some for the Birds', line: 'Finish Gleaners.' },
   crowmen: { name: 'You Can Put Your Arms Down', line: 'Finish Crowmen.' },
   mowers: { name: 'The End of the Row', line: 'Finish Mowers.' },
-  three: { name: 'Three Candles', line: 'Put out the candle in every place there is.' },
+  three: { name: 'Three Candles', line: 'Put out all three candles.' },
+  school: { name: 'All Nine', line: 'Turn down the lamp of the Ferry School.' },
+  slates: { name: 'I Saw You Move', line: 'Finish Slates.' },
+  monitors: { name: 'You May Sit Down Too', line: 'Finish Monitors.' },
+  ropes: { name: 'Bottoms on Benches', line: 'Pull a bell rope there with somebody near to sit down.' },
+  bellStopped: { name: 'Thank You, That Will Do', line: 'Stop a Monitor before his bell has sounded.' },
+  fetched: { name: 'He Only Wanted You to Look', line: 'Have back what the ferryman\'s dog went off with.' },
+  slateFree: { name: 'Not a Mark on You', line: 'Light a lamp there with no chalk hand since the last.' },
+  allFour: { name: 'Every Light There Is', line: 'Put out all three candles and the lamp in one sitting.' },
 
   pennies: { name: 'For Whoever Sat Up', line: 'Take the pennies they leave you.' },
   bought: { name: 'Bess Had Your Size', line: 'Buy things at the house.' },

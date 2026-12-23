@@ -102,7 +102,7 @@ test('who comes: dogs, a big family, a deep sleep, the ringers', () => {
 });
 
 test('dogs and an outing at the Weir and in the Long Field: the same, with whoever is small and whoever is big there', () => {
-  for (const [area, small, big] of [[AreaId.Weir, ModelId.Drowned, ModelId.Lockman], [AreaId.Field, ModelId.Gleaner, ModelId.Mower]] as const) {
+  for (const [area, small, big] of [[AreaId.Weir, ModelId.Drowned, ModelId.Lockman], [AreaId.Field, ModelId.Gleaner, ModelId.Mower], [AreaId.School, ModelId.Slate, ModelId.Monitor]] as const) {
     const at = (c?: Parameters<typeof notice>[0]) => { const s = savedNight(4, c ? { ...notice(c), area } : null); s.run.area = area; const r = night(s, 5, area); r.leave(); r.run(0.1); assert.equal(r.g.dungeon.area, area); return census(r); };
     const usual = at(), dogs = at('dogs'), outing = at('outing');
     assert.ok(dogs.count[ModelId.Wickhound]! > usual.count[ModelId.Wickhound]! * 2 && dogs.count[small]! < usual.count[small]! * 0.5, `${AREA_KEYS[area]}: ${dogs.count} of ${usual.count}`);

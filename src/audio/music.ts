@@ -10,7 +10,9 @@
  * with the ninth note in its place every time. Nobody has told them that she died.
  *
  * Down at the Weir the same tunes go in a slow three, on low strings and wet glasses. In the Long Field they
- * lie over a drone, on a reed, and whatever beats there beats one, two, and wide.
+ * lie over a drone, on a reed, and whatever beats there beats one, two, and wide. At the Ferry School they are on a
+ * harmonium with a key that sticks, played by somebody with a class to keep an eye on. With every lamp that takes, one hand
+ * more is wanted elsewhere; at the very end all of it is there.
  */
 import { Rng } from '../core/math.ts';
 import { AreaId, type Place } from '../game/ids.ts';
@@ -34,21 +36,29 @@ const WALK: Record<Place, readonly number[]> = {
   stair: [38, 38, 34, 33], well: [38, 36, 34, 36], pouring: [33, 36, 38, 31], belfry: [31, 31, 33, 34], names: [38, 41, 34, 33], ninth: [38, 38, 38, 38], keeping: [38, 34, 38, 39], house: [41, 36, 38, 36],
   landing: [38, 38, 34, 33], towpath: [38, 36, 34, 36], nets: [33, 36, 38, 31], lane: [38, 41, 34, 33], eels: [31, 31, 33, 34], race: [38, 38, 38, 38], wheelhouse: [38, 34, 38, 39],
   gap: [38, 38, 34, 33], headland: [38, 36, 34, 36], barn: [33, 36, 38, 31], corn: [38, 41, 34, 33], stackyard: [31, 31, 33, 34], lastrow: [38, 38, 38, 38], topfield: [38, 34, 38, 39],
+  stage: [38, 38, 34, 33], yard: [38, 36, 34, 36], infants: [33, 36, 38, 31], cloaks: [31, 31, 33, 34], longroom: [38, 41, 34, 33], causeway: [38, 38, 38, 38], lamphead: [38, 34, 38, 39],
 };
 const TONES = [50, 52, 53, 55, 57, 60, 62, 64, 65] as const;
 /** Which eighths the short strokes fall on, from hardly any to all of them. */
 const PULSE = [[1, 0, 0, 0.55, 0, 0], [1, 0, 0.5, 0.75, 0, 0.4], [1, 0.4, 0.55, 0.85, 0.4, 0.6]] as const;
 
 /** How long an eighth is in each place, by AreaId. The song and the house keep their own. */
-const PACE = [EIGHTH, 0.4, 0.375] as const;
+const PACE = [EIGHTH, 0.4, 0.375, 0.36] as const;
 /** What brings the three scores to the same loudness (test/qa/ears.mjs --area=). */
-const LEVEL = [1, 1.25, 1.33] as const;
+const LEVEL = [1, 1.25, 1.33, 1.3] as const;
 /** The Weir: the first of three, and two that lean on it. */
 const THREE = [[1, 0, 0.42, 0, 0.5, 0], [1, 0, 0.6, 0.3, 0.68, 0], [1, 0.36, 0.7, 0.42, 0.78, 0.5]] as const;
 /** The river under her: up and over and down again, in semitones over the root. */
 const RIVER = [0, 7, 12, 15, 12, 7] as const, SWELL = [0.75, 0.6, 0.8, 1, 0.8, 0.6] as const;
 /** The Field: one, two, and wide. */
 const REAP = [[0.9, 0, 0.72, 0, 1, 0], [1, 0, 0.8, 0, 1.1, 0.4], [1, 0.3, 0.86, 0.3, 1.15, 0.55]] as const, SWING = [0, 0, 2, 2, 7, 5] as const;
+
+/** The Ferry School: a skipping rope, which has six in a bar and minds if you come in late. */
+const SKIP = [[1, 0, 0, 0.7, 0, 0.45], [1, 0, 0.5, 0.82, 0, 0.6], [1, 0, 0.62, 0.92, 0.5, 0.68]] as const, TABLE = [0, 0, 7, 12, 10, 7] as const;
+/** Her lamp: five notes to a bar of six, so that it comes round somewhere else each time, as a beam does. */
+const BEAM = [0, 3, 7, 10, 7] as const, BEAM_AT = [-0.45, -0.15, 0.2, 0.45, 0.1] as const;
+/** The key that sticks, a shade flat because everybody hits it. */
+const STICKS = 65;
 
 const STAIR = [50, 53, 55, 57, 60, 57, 55, 52] as const;
 /** Which note of a bar starts on each eighth: long, short, long, short. */
@@ -62,6 +72,8 @@ export class Music {
   state: MusicState = 'none'; place: Place = 'stair';
   /** 0 to 1: how much of a fight it is. */
   heat = 0;
+  /** How many lamps have taken: at the school fewer hands play then. */
+  lamps = 0; private stuck = 0;
   private readonly area: number; private beat: number = EIGHTH;
   private readonly m: Mixer; private readonly bank: Bank; private readonly rng: Rng; private readonly out: GainNode; private readonly dark: BiquadFilterNode; private readonly far: GainNode;
   /** The house has its own way out, so that one can go down while the other comes up. */
@@ -142,7 +154,7 @@ export class Music {
     if (st === 'home') return this.kitchen(t);
     if (st === 'after') { if (step === 0 && bar % 4 === 0) { this.note('low', 38, t, 0.4); this.note('solo', 54, t + 0.5, 0.12); this.note('solo', 57, t + 1.1, 0.12); } return; }
     if (st === 'dead' || st === 'naming') { if (step === 0 && bar % 3 === 0) this.note('low', st === 'dead' ? 33 : 38, t, 0.32, 0, 0, 0.8, 500); return; }
-    if (this.area === AreaId.Weir) return this.river(t); if (this.area === AreaId.Field) return this.evening(t);
+    if (this.area === AreaId.Weir) return this.river(t); if (this.area === AreaId.Field) return this.evening(t); if (this.area === AreaId.School) return this.lesson(t);
     if (st === 'stair') {
       // Eight footsteps going up, and a gap.
       const k = (bar % 8) * 2 + (step >= 3 ? 1 : 0);
@@ -278,6 +290,70 @@ export class Music {
     if (step === 0 && bar % 8 === 3) this.fragment(t, 0, 8, 'reed', 0.18, 0, 1.6);
   }
 
+  /** One key of the harmonium. If it is that one it stays down until somebody has knocked on the case. */
+  private key(n: number, t: number, gain: number, seconds: number, pan: number, cutoff = 2400) {
+    this.note('harm', n, t, gain, seconds, pan, 0.45, cutoff);
+    if (n !== STICKS || t < this.stuck) return;
+    const on = this.rng.range(1.8, 3.6); this.stuck = t + seconds + on + 5;
+    this.note('harm', n - 0.14, t + seconds * 0.9, Math.min(0.05, gain * 0.5), on, pan, 0.45, 1500); this.sound(this.bank.drum[0]!, 1.7, t + seconds * 0.9 + on, 0.12, 0, pan, 0.4, 900);
+  }
+  /** A line of the song on it, as fragment(). */
+  private hymn(t: number, line: number, count: number, gain: number, shift: number, slow: number, pan = 0.12) {
+    let at = t; const s = SONG[line % SONG.length]!;
+    for (let i = 0; i < count; i++) { const long = i % 2 === 0, d = (long ? 2 : 1) * this.beat * slow; this.key(s[i]! + shift, at, gain * (long ? 1 : 0.85), d * (i === count - 1 ? 1.7 : 0.96), pan); at += d; }
+    this.sinceSong = 0; this.rest = (at - t) + 2.5;
+  }
+  /** The Ferry School. */
+  private lesson(t: number) {
+    const { step, bar, rng, beat, lamps } = this, st = this.state, line = WALK[this.place], root = line[Math.floor(bar / 2) % line.length]!;
+    if (st === 'stair') {
+      // Over the boards: up the scale, one key to a plank, and the gap where the new one is.
+      const k = (bar % 8) * 2 + (step >= 3 ? 1 : 0); if (step === 0 && bar % 4 === 0) this.note('low', 38, t, 0.26, 0, 0, 0.6, 600);
+      if (step % 3 === 0 && k < 8) this.key(STAIR[k]!, t, 0.075, 0.8, k % 2 ? 0.2 : -0.2, 1500);
+      return;
+    }
+    if (st === 'walk') {
+      // Feet, left hand, right hand. The feet go first, then the left hand.
+      if (step === 0 && bar % 2 === 0) { this.note('low', root, t, 0.34, 0, 0, 0.5, 900); if (lamps < 3) this.note('harm', root + 12, t, 0.064, 3.7, -0.25, 0.4, 1100); if (lamps < 2) this.note('harm', root + 19, t, 0.048, 3.7, -0.1, 0.4, 1200); }
+      if (step === 3 && bar % 2 === 1 && lamps < 1) this.note('harm', root + (root === 34 || root === 36 || root === 31 || root === 41 ? 28 : 27), t, 0.043, 1, 0, 0.4, 1300);
+      if (step !== 0 || this.rest > 0) return;
+      if (this.sinceSong > 24 && rng.chance(0.42)) {
+        const l = rng.int(0, 2);
+        // Half of the class comes in a bar late, on purpose, and that is a round. There is nobody left for it when two lamps have taken.
+        this.hymn(t, l, 8, 0.155, 0, 1.15); if (lamps < 2 && rng.chance(0.6)) { this.fragment(t + 6 * beat * 1.15, l, 8, rng.chance(0.5) ? 'hum' : 'pluck', 0.15, 0, 1.15); this.rest += 2; }
+        return;
+      }
+      if (rng.chance(0.5)) { this.melody = Math.max(1, Math.min(TONES.length - 1, this.melody + rng.int(-2, 3))); this.key(TONES[this.melody]!, t, 0.128, 3 * beat, 0.15); this.key(TONES[this.melody - 1]!, t + 3 * beat, 0.108, 2.6 * beat, 0.15); this.rest = rng.range(3.5, 7); }
+      return;
+    }
+    const heat = st === 'fight' ? this.heat : 0.85;
+    if (st === 'fight' || st === 'boss1') {
+      const p = SKIP[heat > 0.78 ? 2 : heat > 0.5 ? 1 : 0]![step]!, n = root + (bar % 4 === 3 && step > 3 ? 8 : TABLE[step]!);
+      if (step === 0 && bar % 2 === 0) this.note('low', root, t, 0.4 + 0.12 * heat, 0, -0.1, 0.5);
+      if (p > 0) { this.note('short', n, t, 0.44 * p * (0.6 + 0.4 * heat), 0, step % 2 ? 0.25 : -0.25, 0.25); if (heat > 0.6) this.note('short', n + 12, t, 0.19 * p, 0, step % 2 ? -0.25 : 0.25, 0.25); }
+      if (step === 0) this.drum(t, heat > 0.7, 0.52 + 0.22 * heat); else if (step === 3 && heat > 0.4) this.drum(t, false, 0.5); else if (step === 5 && heat > 0.7) this.drum(t, false, 0.34);
+      // Chords put down between two looks at the class.
+      if (step === 3 && bar % 2 === 1 && (st === 'fight' ? lamps < 3 : bar % 4 === 1)) { this.note('harm', root + 12, t, 0.075, 0.42, -0.2, 0.4, 2000); this.note('harm', root + 19, t, 0.065, 0.42, 0, 0.4, 2200); if (lamps < 2) this.key(root > 36 ? STICKS : 62, t, 0.06, 0.42, 0.2, 2400); }
+      if (st === 'fight') { if (step === 0 && heat > 0.6 && bar % 4 === 1) { this.note('solo', root + 25, t, 0.12, 0, 0.3, 0.6); this.note('solo', root + 24, t + 0.04, 0.12, 0, -0.3, 0.6); } return; }
+      // The lesson: a line, and the class says it after her.
+      if (step === 0 && bar % 8 === 0) { this.hymn(t, (bar / 8) % 3, 8, 0.17, 0, 1); this.fragment(t + 24 * beat, (bar / 8) % 3, 8, 'solo', 0.2, -12, 1); }
+      return;
+    }
+    if (st === 'boss2') {
+      // The lamp goes round.
+      const k = (bar * 6 + step) % 5, full = (bar * 6 + step) % 30 === 0;
+      this.note('short', 38 + BEAM[k]!, t, k === 0 ? 0.55 : 0.32, 0, BEAM_AT[k]!, 0.35); if (k === 0) { this.drum(t, full, full ? 0.9 : 0.55); this.note('short', 26, t, 0.32, 0, 0, 0.3); }
+      if (step === 0 && bar % 2 === 0) { this.note('harm', bar % 8 > 5 ? 51 : 50, t, 0.085, 4.2, -0.2, 0.6, 1300); this.note('harm', 57, t, 0.065, 4.2, 0.2, 0.6, 1300); }
+      if (step === 0 && bar % 4 === 0) this.note('low', bar % 8 ? 39 : 38, t, 0.36, 0, 0, 0.6);
+      if (step === 0 && bar % 8 === 4) this.hymn(t, 0, 4, 0.17, -12, 1.4, -0.2);
+      return;
+    }
+    // Three steps and a swing, and then she listens, and so does everybody. One hand, one line; the bars after it are left open for an answer.
+    const part = bar % 6;
+    if (part < 3) { if (step % 2 === 0) { this.note('short', 38 + (step === 4 ? 7 : step), t, step === 4 ? 0.42 : 0.3, 0, 0, 0.5, 1700); this.drum(t, false, step === 4 ? 0.62 : 0.42); } }
+    if (step === 0 && bar % 6 === 0) this.hymn(t, (bar / 6) % 4, 8, 0.17, 0, 1); if (step === 0 && bar % 3 === 0) this.note('low', part ? 33 : 38, t, 0.32, 0, 0, 0.7, 900);
+  }
+
   /**
    * All of it, to the ninth note, by the fire. Twice through, the second time with one bowed string under it,
    * then a while of nothing but a chord turned over now and then, and again from the start.
@@ -314,9 +390,11 @@ export class Music {
         if (verse) { this.note('solo', under + 19, t, 0.13, 2.4, 0.3, 0.6); this.note('solo', last ? 54 : under + 12 + (under === 38 || under === 33 || under === 31 ? 3 : 4), t, 0.15, 2.4, -0.35, 0.6); }
         else if (last) { this.note('solo', 54, t + EIGHTH, 0.14, 0, 0.2, 0.6); this.note('solo', 57, t + 2 * EIGHTH, 0.12, 0, -0.2, 0.6); }
       }
+      // Both hands, and the feet, and no key sticks.
+      if (this.area === AreaId.School && step === 0) { const third = last || (under !== 38 && under !== 33 && under !== 31) ? 16 : 15, g = verse ? 0.075 : 0.05; this.note('harm', under + 12, t, g, 2.1, -0.2, 0.5, 1800); this.note('harm', under + 19, t, g * 0.8, 2.1, 0, 0.5, 1800); this.note('harm', under + 12 + third, t, g * 0.7, 2.1, 0.2, 0.5, 2000); }
       let n = -1, d = 0;
       if (inLine < 2) { const k = LILT[step]!; if (k >= 0) { n = s[inLine * 4 + k]!; d = k % 2 ? 1 : 2; } } else if (step === 0) { n = s[8]!; d = 5; }
-      if (n >= 0) { this.note('hum', n, t, 0.3, d * EIGHTH * 1.05, 0.05, 0.75, 3200); if (verse) { this.note('solo', n - 12, t, 0.2, d * EIGHTH * 1.1, -0.15, 0.6); if (this.area !== AreaId.Abbey) this.note(this.area === AreaId.Weir ? 'glass' : 'reed', n, t, 0.09, d * EIGHTH * 1.2, 0.3, 0.8, 2600); } }
+      if (n >= 0) { this.note('hum', n, t, 0.3, d * EIGHTH * 1.05, 0.05, 0.75, 3200); if (verse) { this.note('solo', n - 12, t, 0.2, d * EIGHTH * 1.1, -0.15, 0.6); if (this.area !== AreaId.Abbey) this.note(this.area === AreaId.Weir ? 'glass' : this.area === AreaId.School ? 'harm' : 'reed', n, t, 0.09, d * EIGHTH * 1.2, 0.3, 0.8, 2600); } }
     }
     if (step === 5) { this.song++; if (this.song >= 25) { this.state = 'after'; this.bar = 1; } }
   }

@@ -72,6 +72,13 @@ export interface PlayerState {
 }
 
 export interface LampState { x: number; z: number; place: Place; lit: boolean; progress: number }
+/**
+ * The landing lamp of the Ferry School (enemies/allbright.ts). lit: 1 it burns, 0 she has let you turn it down. held: it is off its post and in her hand (x, z: where it is, always).
+ * beam: 0..1 how bright the turning light stands on the deck, angle: which way it points (as Transform.rot), way: 1 or -1 which way it goes, 0 it stands still.
+ * windows: how many have come on across the water, 0 to 9, and 10 with the one at the ferry house.
+ * course: the ten squares, there until `till`: their middle, the way they run, which of them she has called (0: none), since when, and how many there have been.
+ */
+export interface LampLight { lit: number; held: boolean; x: number; z: number; beam: number; angle: number; way: number; windows: number; course: { x: number; z: number; ux: number; uz: number; called: number; from: number; till: number; calls: number } }
 export interface LevelState {
   lamps: LampState[]; arenaLamps: LampState[];
   gatesOpen: Uint8Array; chestsOpen: Uint8Array;
@@ -83,6 +90,7 @@ export interface LevelState {
   march: March;
   /** Which light the Long Field has, for the mood: 0 the evening as it always is, 1 redder and lower (Harvey's second part and all after it), 2 the sun has set. */
   evening: number;
+  lamp: LampLight;
   place: Place; lampsLit: number;
   /** Entity handle of Osmer, or 0. */
   boss: number; bossPhase: number;
@@ -216,7 +224,9 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   /** Somebody in the house has said what remarkOf or threadOf (game/remarks.ts) had for them. */
   said(key: number, mark: number): void;
   /** Stop talking. */
-  leave(): void }
+  leave(): void;
+  /** The bell rope she stands by, in a hall of the Ferry School. */
+  pullRope(): void }
 
 export interface Game {
   world: World; events: EventBus; rng: Rng;

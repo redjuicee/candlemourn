@@ -68,7 +68,7 @@ node tools/art/icons/check.mjs                    # every id has a picture
 | --- | --- |
 | `lib.py` | materials, modelling helpers, light, camera, and turning a render into a picture |
 | `keepsakes.py`, `wearables.py`, `skills.py`, `marks.py`, `title.py` | the pictures: snuffers to rings, hoods to brooches with the things of the house, skills, slot marks, lettering |
-| `finds.py` | the second two dozen of cherished things, and the belongings. `@of('voss')` puts their owner's token in the corner: Hanne Voss the moon, Enoch Wroe the news, Una Slate a pod of beans, Addy Thorpe a hot bowl, Old Fen Tasker an early sun, Ivy Pellow a good plate |
+| `finds.py` | the second two dozen of cherished things, and the belongings. `@of('voss')` puts their owner's token in the corner: Hanne Voss the moon, Enoch Wroe the news, Una Slate a pod of beans, Addy Thorpe a hot bowl, Old Fen Tasker an early sun, Ivy Pellow a good plate, Sim Tallis the boat with its lamp |
 | `sheet.py`, `show.py` | contact sheets: raw renders for the maker, packed and named for everyone else |
 | `build.py` | renders into `tools/art/out/icons` (not in git), then writes `public/assets/icons` |
 

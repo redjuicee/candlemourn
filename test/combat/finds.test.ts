@@ -4,7 +4,7 @@ import test from 'node:test';
 import { Ev, HitFlag } from '../../src/core/events.ts';
 import { Corpse, Health, Motion, Status, Transform, Zone } from '../../src/game/components.ts';
 import { damage, slow } from '../../src/game/damage.ts';
-import { BELOVED, FIND, Find, FIND_IDS, fond, SET_IDS, worth, type FindId, type SetId } from '../../src/game/data/finds.ts';
+import { BELOVED, CAME_LATER, FIND, Find, FIND_IDS, fond, SET_IDS, worth, type FindId, type SetId } from '../../src/game/data/finds.ts';
 import { spawnEnemy } from '../../src/game/enemies/index.ts';
 import { Button, type Game, type Item } from '../../src/game/game.ts';
 import { Bar, ClassId, ModelId, Rarity, SkillId, SLOT_COUNT } from '../../src/game/ids.ts';
@@ -87,6 +87,13 @@ test('two for each class', () => {
   assert.deepEqual(FIND_IDS.slice(0, 24).filter((f) => !seen.has(f)), []);
 });
 
+test('from the Ferry School: everybody sits down, something comes back, and a wash behind her', () => {
+  { const { g, x, z, run } = room('sitDown'), big = spawnEnemy(g, ModelId.Monitor, x + 3, z, 0, -1, 'idle', 1), e = post(g, x + 5, z), far = post(g, x + 13, z), small = post(g, x - 2, z, 5); blow(g, small); run(0.1); assert.ok(!(Status.stunUntil[e]! > g.time)); blow(g, big, 1e6); run(0.1); assert.ok(Status.stunUntil[e]! > g.time + 0.7 && !(Status.stunUntil[far]! > g.time)); }
+  { const { g, p, x, z, run } = room('bringsBack'); Health.hp[p] = 40; blow(g, post(g, x + 3, z, 5)); run(0.1); assert.equal(Health.hp[p], 40); blow(g, post(g, x + 9, z, 5)); run(0.1); assert.equal(Health.hp[p], 40 + FIND.bringsBack.health); }
+  { const { g, x, z, run } = room(null); dress(g, 'tallis', 2); assert.equal(worth(g.ps, Find.ofTallis), 0); dress(g, 'tallis', 3); assert.equal(worth(g.ps, Find.ofTallis), 1); dress(g, 'tallis', 6); assert.equal(worth(g.ps, Find.ofTallis), 1.5); const e = post(g, x - 2, z, 1e6); tap(g, Button.Step, x + 9, z); run(0.1); assert.ok(Health.hp[e]! < 1e6 && Status.slowUntil[e]! > g.time + 1); }
+  for (const f of CAME_LATER) assert.ok(said.has(Find[f]), f);
+});
+
 test('belongings: two, three and four of one person\'s things', () => {
   const { g, p, x, z, run } = room(null), speed = speedMul(g);
   dress(g, 'wroe', 1); assert.equal(wornOf(g, 'wroe'), 1); const own = speedMul(g); dress(g, 'wroe', 2); assert.ok(speedMul(g) > own + 0.05 && speed > 0); assert.equal(worth(g.ps, Find.ofWroe), 0);
@@ -96,7 +103,7 @@ test('belongings: two, three and four of one person\'s things', () => {
   dress(g, 'thorpe', 3); const hp = Health.hp[e]!; Status.burnUntil[e] = 0; for (let i = 0; i < 10; i++) blow(g, post(g, x + 30, z, 5)); run(0.1); assert.ok(Health.hp[e]! < hp && Status.burnUntil[e]! > g.time);
   dress(g, 'tasker', 3); g.ps.flame = 80; const c = kit.numbers[Bar.Second]!.cost; tap(g, Button.Second, x + 9, z); run(0.6); assert.ok(g.ps.flame > 79); tap(g, Button.Second, x + 9, z); run(0.6); assert.ok(Math.abs(g.ps.flame - 80 + c) < 1);
   dress(g, 'pellow', 3); const o = post(g, Transform.x[e]! + 2, z, 1e6), a = Health.hp[o]!; damage(g, e, p, 100, HitFlag.Crit, 1, 0, 0); run(0.1); assert.ok(a - Health.hp[o]! > 40);
-  for (const id of SET_IDS) { const it = rollItem(g.rng, BELONGINGS.find((b) => b.of === id)!, Rarity.Kept, 3), s = setOf(it)!; assert.equal(it.name, findItem(it.base)!.name); assert.equal(s.things.length, 4); assert.deepEqual(s.lines.map((l) => l.n), [2, 3, 4]); }
+  for (const id of SET_IDS) { const it = rollItem(g.rng, BELONGINGS.find((b) => b.of === id)!, Rarity.Kept, 3), s = setOf(it)!; assert.equal(it.name, findItem(it.base)!.name); assert.equal(s.things.length, id === 'tallis' ? 6 : 4); assert.deepEqual(s.lines.map((l) => l.n), [2, 3, 4]); }
   assert.equal(setOf(cherishedWith(g, 'insist')), null);
 });
 

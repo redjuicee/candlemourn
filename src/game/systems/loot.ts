@@ -3,14 +3,15 @@ import type { Query } from '../../core/ecs.ts';
 import { Ev, type EventReader } from '../../core/events.ts';
 import { Loot, Transform } from '../components.ts';
 import { growth, NIGHT } from '../data/home.ts';
-import { BELONGING, BELOVED, SET_IDS, type FindId } from '../data/finds.ts';
+import { BELONGING, BELOVED, FERRYMANS, SET_IDS, type FindId } from '../data/finds.ts';
 import { DROPS, ITEM_LEVEL, PICKUP, SLOT_IDS, SLOT_SHARE } from '../data/items.ts';
 import { Kind } from '../data/nights.ts';
 import { UNLOCK } from '../data/skills.ts';
+import { areaOpen } from '../areas.ts';
 import { answerAll, answers, Ask, ask, forgetAsked, missing, placeOf, REFUSED, SILENT } from '../asked.ts';
 import { deeperFinds, luckCherished, luckKept } from '../foes.ts';
 import type { Game, Item, System } from '../game.ts';
-import { Rarity, SkillId, SLOT_COUNT, UiSound } from '../ids.ts';
+import { AreaId, Rarity, SkillId, SLOT_COUNT, UiSound } from '../ids.ts';
 import { BELONGINGS, canBeLoved, findsOf, fits, hasBases, rollItem, slotOf, treasuresOf } from '../keepsakes.ts';
 import { P, refreshStats } from '../player/state.ts';
 import { foundCherished } from '../register.ts';
@@ -86,7 +87,7 @@ function pickBelonging(g: Game): ItemBase | null {
   const { rng } = g;
   let whose = -1, n = 0;
   if (rng.chance(BELONGING.same)) for (let s = 0; s < SET_IDS.length; s++) if (BELONGINGS.some((b) => b.of === SET_IDS[s] && owns(g, b.id)) && rng.int(0, ++n) === 0) whose = s; // alloc-ok: a few times in a run
-  if (whose < 0) whose = rng.int(0, SET_IDS.length);
+  if (whose < 0) whose = rng.int(0, areaOpen(g.home.candles, AreaId.School) ? SET_IDS.length : FERRYMANS);
   const left = BELONGINGS.filter((b) => b.of === SET_IDS[whose] && !dealt.has(b.id) && !owns(g, b.id)); // alloc-ok: a few times in a run
   if (left.length === 0) return null;
   const b = left[rng.int(0, left.length)]!;
