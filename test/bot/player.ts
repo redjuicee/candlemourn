@@ -465,7 +465,7 @@ export class Bot {
       if (of === Happen.hat && is === Is.Busy && (part === 1 || things.is[i + 1] !== Is.Busy)) continue;
       if (of === Happen.likeness && ((is === Is.Busy && part !== 1) || (part === 1 && things.is[i - 1] !== Is.Busy))) continue;
       const begun = is === Is.Busy || (part > 0 && (of === Happen.cards || of === Happen.well || of === Happen.likeness)) || (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel || of === Happen.hopscotch || (of === Happen.hat && things.is[i - 1] === Is.Busy))), k = `aside${of}.${part}.${is}${of === Happen.hopscotch && part === 1 ? `.${Math.round(things.held[i]! * 10)}` : of === Happen.hat ? `.${goose.runs}${things.is[i + 1 - part] === Is.Busy ? 'h' : ''}` : ''}`;
-      if (this.done.has(k) && !(of === Happen.cake && is === Is.Busy)) continue;
+      if (this.done.has(k) && !(of === Happen.cake && is === Is.Busy) && !(of === Happen.hat && begun)) continue;
       // Carried, burning, or a matter of staying about.
       if (is === Is.Busy && ((of === Happen.boot && (part === 1 || things.is[i + 1] !== Is.Busy)) || ((of === Happen.eel || of === Happen.hopscotch) && part === 0) || of === Happen.breath || of === Happen.dog || of === Happen.gong || of === Happen.draught)) continue;
       if (of === Happen.stones && things.asked && part !== things.asked.right) continue;
@@ -477,6 +477,8 @@ export class Bot {
     this.doing = `aside: ${HAPPEN_IDS[of]}`;
     // Between the cake and whoever is next.
     if (of === Happen.cake && things.is[best] === Is.Busy) { const e = nextGuest(this.g, things.x[best]!, things.z[best]!); this.goal = { key: key + e, x: e < 0 ? things.x[best]! + 1.3 : Transform.x[e]!, z: e < 0 ? things.z[best]! : Transform.z[e]!, near: 0.9, stay: 60 }; this.toGoal = Infinity; this.walkAt = this.g.time; return true; }
+    // After the goose, wherever she is by now.
+    if (of === Happen.hat && things.part[best] === 1) { this.goal = { key: key + Math.floor(this.g.time), x: things.x[best]!, z: things.z[best]!, near: 0.4, stay: 0 }; this.toGoal = Infinity; this.walkAt = this.g.time; return true; }
     this.setGoal({ key, x: things.x[best]!, z: things.z[best]!, near: (of === Happen.cake || of === Happen.cards || of === Happen.well) && things.part[best] === 0 ? 1.5 : of === Happen.dinner ? 1.6 : of === Happen.hopscotch ? 0.3 : of === Happen.breath || of === Happen.letter || of === Happen.stones || (things.part[best]! > 0 && of > Happen.hopscotch!) ? 0.5 : 1, stay: of === Happen.hat ? 6 : of > Happen.hopscotch! ? 30 : of === Happen.dinner ? 28 : of === Happen.situp ? 22 : 4 });
     return true;
   }
