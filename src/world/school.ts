@@ -28,7 +28,7 @@ const MASONRY: Masonry = {
   floor(style, _i, _j, _nx, _nz, _lx, _x0, _x1, rng) {
     if (style === 'court') return rng.chance(0.22) ? 'sett_b' : 'sett_a';
     if (style === 'stage') return rng.chance(0.3) ? 'stage_b' : 'stage_a';
-    return rng.chance(0.16) ? 'board_b' : 'board_a';
+    return rng.chance(0.07) ? 'board_b' : 'board_a';
   },
   wall(style, k, n, rng) {
     if (style === 'shed') return 'shed_wall';
@@ -360,8 +360,8 @@ export class School extends Generator {
       b.light(this.root0, x, 1.7, z, 'flame', 'candle', 4.6, 0.9, 1); lit.push(x, z);
     }
     // The other bank: behind the lamp at the end, and behind each hall where there is only river.
-    for (let far = 21; far < 30; far++) { const at = this.bank(this.arenaMid.x, this.arenaMid.z, far); if (at) { this.windows(at); break; } }
-    for (const l of this.lamps) for (let far = 13; far < 20; far++) if (this.bank(l.x, l.z, far)) break;
+    for (let far = 15; far < 30; far++) { const at = this.bank(this.arenaMid.x, this.arenaMid.z, far); if (at) { this.windows(at); break; } }
+    for (const l of this.lamps) for (let far = 11; far < 19; far++) if (this.bank(l.x, l.z, far)) break;
     // Reeds round the boards and the stage only: further up there is a school, and children pull them out.
     const wild = b.rooms.filter((r) => r.place === 'ninth' || r.place === 'keeping'), taken: number[] = [];
     const floor = (x: number, z: number) => { const t = b.tile[b.at(x, z)]; return t === Tile.Floor || t === Tile.Gate; };
