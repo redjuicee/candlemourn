@@ -8,10 +8,10 @@
  */
 import { Rng } from '../core/math.ts';
 import { AreaId, type Place } from '../game/ids.ts';
-import { ABBEY, wr, wx, wz, type FloorStyle, type Frame, type Masonry, type WallStyle } from './build.ts';
+import { ABBEY, wx, wz, type FloorStyle, type Frame, type Masonry, type WallStyle } from './build.ts';
 import { MASONRY as FIELD } from './field.ts';
 import { ALL_PIECES, FIELD_ALL, PIECES, SCHOOL_ALL, SNOW_ALL, type Piece } from './kit.ts';
-import { Generator } from './plan.ts';
+import { Generator, HALF } from './plan.ts';
 import { MASONRY as SCHOOL } from './school.ts';
 import { MASONRY as SNOW } from './snow.ts';
 import { ROAD_EDGE } from './roadnet.ts';
@@ -54,22 +54,31 @@ export interface RoadLane { room: number; x: number; z: number; w: number; d: nu
 export interface RoadSpec {
   rooms: RoadRoom[]; lanes: RoadLane[];
   /** After the last gate: the way up, the gate at the top (index into `gates`; it is at the end of everything and only opens to look at), and the doors they go home to, one after another. */
-  hill: { room: number; x: number; z: number; w: number; d: number; gate: number; homes: PointSpec[] };
+  hill: { room: number; x: number; z: number; w: number; d: number; gate: number;
+    /** Where somebody stands before each door, looking away from it. `arenaLamps[i]` is the window beside door i: dark until `level.arenaLamps[i].lit`. */
+    homes: PointSpec[] };
 }
 
 /** Whose dead and whose sounds; what it is built of; the road, what lies beside it, and what edges it. */
-interface Look { style: Masonry; names: readonly Piece[]; gate: Piece; place: Place; road: FloorStyle; verge: FloorStyle; walls: WallStyle; lane: WallStyle }
+interface Look { style: Masonry; names: readonly Piece[]; gate: Piece; place: Place; road: FloorStyle; verge: FloorStyle; walls: WallStyle; lane: WallStyle;
+  /** Its lantern on a post, and how high that burns; what grows or lies along the edge, and what is big enough to walk round. */
+  lamp: Piece; high: number; tufts: readonly Piece[]; things: readonly (readonly [Piece, number])[] }
 const LOOKS: readonly Look[] = [
-  { style: ABBEY, names: PIECES, gate: 'gate', place: 'well', road: 'nave', verge: 'worn', walls: 'rough', lane: 'arcade' },
-  { style: WEIR, names: ALL_PIECES, gate: 'sluice_gate', place: 'towpath', road: 'cobble', verge: 'shingle', walls: 'paling', lane: 'logs' },
-  { style: FIELD, names: FIELD_ALL, gate: 'field_gate', place: 'headland', road: 'track', verge: 'stubble', walls: 'hedge', lane: 'hedge' },
-  { style: SCHOOL, names: SCHOOL_ALL, gate: 'school_gate', place: 'yard', road: 'stage', verge: 'court', walls: 'shed', lane: 'shed' },
-  { style: SNOW, names: SNOW_ALL, gate: 'snow_gate', place: 'lanetop', road: 'plain', verge: 'snow', walls: 'hedge', lane: 'hedge' },
+  { style: ABBEY, names: PIECES, gate: 'gate', place: 'well', road: 'nave', verge: 'worn', walls: 'rough', lane: 'arcade', lamp: 'candelabrum', high: 1.85, tufts: ['rubble_b', 'rubble_a', 'bones', 'rubble_b'], things: [['crate', 0.6], ['barrel', 0.5], ['pillar_broken', 0.8], ['sarcophagus', 1.2], ['bench', 0.9]] },
+  { style: WEIR, names: ALL_PIECES, gate: 'sluice_gate', place: 'towpath', road: 'cobble', verge: 'shingle', walls: 'paling', lane: 'logs', lamp: 'ferry_lantern', high: 2.05, tufts: ['reeds_a', 'reeds_b', 'reeds_a', 'post_low'], things: [['net_floats', 0.7], ['eel_traps', 0.8], ['barrel', 0.5], ['sacks', 0.7], ['oars', 0.8], ['boot_rack', 0.9]] },
+  { style: FIELD, names: FIELD_ALL, gate: 'field_gate', place: 'headland', road: 'track', verge: 'stubble', walls: 'hedge', lane: 'hedge', lamp: 'stake_lantern', high: 1.65, tufts: ['grass_tuft', 'grass_tuft', 'grass_tuft', 'poppies'], things: [['stook', 0.8], ['corn_sacks', 0.8], ['trough', 0.9], ['cart_wheel', 0.6], ['thorn_bush', 0.9], ['crow_post', 0.5], ['rick_half', 1.4]] },
+  { style: SCHOOL, names: SCHOOL_ALL, gate: 'school_gate', place: 'yard', road: 'stage', verge: 'court', walls: 'shed', lane: 'shed', lamp: 'deck_lantern', high: 1.65, tufts: ['slate_pile', 'rubble_b', 'school_cap'], things: [['low_bench', 0.7], ['crate', 0.6], ['barrel', 0.5], ['boot_shelf', 0.9], ['globe', 0.5]] },
+  { style: SNOW, names: SNOW_ALL, gate: 'snow_gate', place: 'lanetop', road: 'plain', verge: 'snow', walls: 'hedge', lane: 'hedge', lamp: 'snow_lantern', high: 1.65, tufts: ['snow_heap'], things: [['log_pile', 1], ['sledge', 0.8], ['snowman', 0.7], ['holly', 0.8], ['cabbages', 1.3], ['barrel', 0.5]] },
 ];
 const WHAT: readonly Narrow[] = ['barrels', 'tide', 'flock', 'tide', 'barrels'];
 
 /** Metres: from the middle of a room to the next one beside it, across a lane, between a room's end and the lane, and between the lane and the next row, where a tall hedge must hide nothing. */
 const BESIDE = 24, LANE = 6, OUT = 2, GAP = 4, SHEET = ROAD_EDGE + 16;
+
+/** The doors at the top, before their doorsteps: x, and metres on from where the hill begins. */
+const HOMES = [[-6.6, -6.4], [-6.6, -10.9], [-6.6, -15.4], [-4.95, -16.6], [4.95, -16.6]] as const;
+/** How much higher each two metres of the hill are than the last. */
+const STEP = 0.13;
 
 /** Which kinds stand where: never the same twice in a row on any way, a bench and a cart once in the middle, somebody to walk early. */
 export function dealRoad(rng: Rng): RoadKind[][] {
@@ -124,7 +133,7 @@ export class Road extends Generator {
       z -= deep[row]! + (row < 8 ? OUT + LANE + GAP : GAP);
     }
     for (let row = 0; row < 8; row++) this.across(f, row, rows[row]!.z - rows[row]!.d - OUT);
-    this.uphill(f, z);
+    this.top = z; this.uphill(f, z);
     // The ground of a job has a middle, and it is where the last of it happens.
     const last = road.rooms.at(-1)!, was = { x: this.start.x, z: this.start.z };
     this.boss = { x: last.x, z: last.z, rot: 0, place: this.look.place }; this.chrism = { ...this.boss };
@@ -133,6 +142,7 @@ export class Road extends Generator {
     for (const r of road.rooms) { by(r); by(r.enter); by(r.wait); r.from.forEach(by); r.narrow?.safe.forEach(by); for (const l of r.narrow?.lines ?? []) { l.x0 += dx; l.x1 += dx; l.z0 += dz; l.z1 += dz; } }
     for (const l of road.lanes) { by(l); by(l.post); l.to.forEach(by); }
     by(road.hill); road.hill.homes.forEach(by);
+    this.raise(d, dx, dz);
     d.job = { id: 6, x: d.boss.x, z: d.boss.z, r: last.r, marks: road.lanes.map((l) => l.post) };
     d.road = road; d.seed = this.asked;
     return d;
@@ -159,22 +169,29 @@ export class Road extends Generator {
     const n = row < 8 ? NET[row + 1]! : 0, X = wx(f, cx, z - d / 2), Z = wz(f, cx, z - d / 2), P = (x: number, zz: number, rot: number) => this.point(f, x, zz, rot, look.place);
     if (row === 0) this.start = P(cx, z - 3, Math.PI);
     b.claim(f, cx - 2.5, z - 4, cx + 2.5, z + GAP, true); b.claim(f, cx + bend - 2.5, z - d - OUT, cx + bend + 2.5, z - d + 3.5, true);
-    this.exits.push(cx + bend); this.entries.push(cx);
-    const narrow = kind === 'narrow' ? this.narrowed(f, cx, z, w, d) : undefined;
+    this.lots.push({ cx, z, w, d, bend, kind, room }); this.exits.push(cx + bend); this.entries.push(cx);
+    const narrow = kind === 'narrow' ? this.narrowed(f, room, cx, z, w, d) : undefined;
     return {
       ...(narrow ? { narrow } : {}), row, col, kind, x: X, z: Z, w: f.t ? d : w, d: f.t ? w : d, r: Math.min(w, d) / 2 - 2.2, room, arms: Array.from({ length: n }, (_, i) => next + i), gates: [], in: -1, out: -1, lane: row < 8 ? row : -1,
-      enter: P(cx, z - 1.5, Math.PI), wait: P(cx - h + 2.2, z - d * 0.55, Math.PI / 2),
+      enter: P(cx, z - 1.5, Math.PI), wait: P(cx - h + (kind === 'cart' ? 4 : 2.7), z - Math.round(d * 0.55), HALF),
       from: [P(cx - h + 1.8, z - d + 5, Math.PI / 2), P(cx + h - 1.8, z - d + 5, -Math.PI / 2), P(cx - h + 1.8, z - 5, Math.PI / 2), P(cx + h - 1.8, z - 5, -Math.PI / 2)],
     };
   }
   /** Three lines across the way, and a spot before, between and after them where one can stand. Barrels come down the road itself, one side of it and then the other; a flock and a tide cross it. */
-  private narrowed(f: Frame, cx: number, z: number, w: number, d: number): RoadRoom['narrow'] {
-    const what = WHAT[this.area]!, h = w / 2, lines: RoadLine[] = [], P = (x: number, u: number) => this.point(f, x, u, Math.PI, this.look.place);
+  private narrowed(f: Frame, room: number, cx: number, z: number, w: number, d: number): RoadRoom['narrow'] {
+    const { b } = this, what = WHAT[this.area]!, h = w / 2, lines: RoadLine[] = [], P = (x: number, u: number) => this.point(f, x, u, Math.PI, this.look.place);
     const line = (ax: number, az: number, bx: number, bz: number, wide: number) => lines.push({ x0: wx(f, ax, az), z0: wz(f, ax, az), x1: wx(f, bx, bz), z1: wz(f, bx, bz), w: wide });
     if (what === 'barrels') { for (const x of [-3, 0, 3]) line(cx + x, z - d + 1.5, cx + x, z - 1.5, 1.6); return { what, lines, safe: [P(cx - h + 1.8, z - d * 0.35), P(cx + h - 1.8, z - d * 0.5), P(cx - h + 1.8, z - d * 0.7)] }; }
-    for (let i = 0; i < 3; i++) { const u = z - d * (0.27 + i * 0.23), s = i % 2 ? -1 : 1; line(cx - s * (h - 0.6), u, cx + s * (h - 0.6), u, what === 'tide' ? 3 : 2.6); }
-    return { what, lines, safe: [P(cx, z - d * 0.12), P(cx, z - d * 0.385), P(cx, z - d * 0.615), P(cx, z - d * 0.88)] };
+    for (let i = 0; i < 3; i++) {
+      // In at one side and out at the other, each time the other way about. What crosses has a bay at either end to come out of and go into.
+      const u = z - 5 - i * Math.floor((d - 10) / 2), s = i % 2 ? -1 : 1;
+      for (const [x0, x1] of [[-h - 2, -h], [h, h + 2]] as const) b.paint(f, room, cx + x0, u - 2, cx + x1, u + 2, this.look.verge);
+      line(cx - s * (h + 1), u, cx + s * (h + 1), u, what === 'tide' ? 3.4 : 2.6);
+      if (what === 'tide') { b.anyWater = true; for (let v = u - 2; v < u + 2; v++) for (let x = -h - 2; x < h + 2; x++) b.wet[b.at(wx(f, cx + x + 0.5, v + 0.5), wz(f, cx + x + 0.5, v + 0.5))] = i + 1; }
+    }
+    return { what, lines, safe: [P(cx, z - 1.5), P(cx, z - 5 - Math.floor((d - 10) / 2) / 2), P(cx, z - 5 - Math.floor((d - 10) / 2) * 1.5), P(cx, z - d + 1.5)] };
   }
+  private readonly lots: { cx: number; z: number; w: number; d: number; bend: number; kind: RoadKind; room: number }[] = [];
   /** Where each room is left and entered, in the plan's own x, in the order of `road.rooms`. */
   private readonly exits: number[] = []; private readonly entries: number[] = [];
 
@@ -196,6 +213,7 @@ export class Road extends Generator {
     // The post stands where the ways part: off the line from any gate to any other.
     const px = this.postAt(xs, (x0 + x1) / 2), post = this.point(f, px, z - LANE / 2 - 0.4, 0, look.place);
     b.solid(post.x, post.z, 0.2, 0, 0); b.claim(f, px - 0.8, z - LANE / 2 - 1.2, px + 0.8, z - LANE / 2 + 0.4);
+    this.lanesAt.push(z); this.posts.push(px);
     road.lanes.push({ room, x: wx(f, (x0 + x1) / 2, z - LANE / 2), z: wz(f, (x0 + x1) / 2, z - LANE / 2), w: f.t ? LANE : x1 - x0, d: f.t ? x1 - x0 : LANE, post, arms: order.map((i) => road.rooms.indexOf(next[i]!)), to: order.map((i) => this.point(f, at(next[i]!, this.entries), z - LANE, 0, look.place)) });
   }
   /** The spot nearest the middle of the lane that is before no gate. */
@@ -208,10 +226,77 @@ export class Road extends Generator {
     b.paint(f, room, -2, z, 2, z + GAP, look.road); b.paint(f, room, -2, z - L, 2, z, look.road); b.paint(f, room, -8, z - L, 8, z, look.verge);
     for (const s of [-1, 1]) b.erase(f, s < 0 ? -8 : 4, z - 4, s < 0 ? -4 : 8, z);
     b.claim(f, -2.5, z - L, 2.5, z + GAP, true);
-    const homes = [[-6.6, -7], [6.6, -9.5], [-6.6, -12.5], [6.6, -14.5], [0, -L + 1.4]].map(([x, u], i) => this.point(f, x!, z + u!, i === 4 ? 0 : x! < 0 ? Math.PI / 2 : -Math.PI / 2, look.place));
+    const homes = HOMES.map(([x, u], i) => this.point(f, x, z + u, i < 3 ? HALF : 0, look.place));
+    // Three doors along the far side and two beside the gate at the top: where the camera sees them.
+    for (const h of homes) { this.arenaLamps.push({ ...h }); b.solid(h.x - Math.sin(h.rot) * 1.3, h.z - Math.cos(h.rot) * 1.3, 2.1, 0.5, h.rot); }
+    for (const [i, [x, u]] of HOMES.entries()) { const on = i < 3; b.claim(f, on ? -8 : x - 2.2, on ? z + u - 2.2 : z - L, on ? -6 : x + 2.2, on ? z + u + 2.2 : z - L + 2, true); b.light(f, on ? -6.6 : x + 0.95, 1.5, on ? z + u + (f.t ? 0.95 : -0.95) : z - L + 1.4, 'flame', 'lamp', 6.5, 1.0, 9); }
     road.hill = { room, x: wx(f, 0, z - L / 2), z: wz(f, 0, z - L / 2), w: f.t ? L : 16, d: f.t ? 16 : L, gate: this.shutGate(f, 0, z - L), homes };
     b.paint(f, room, -2, z - L - 2, 2, z - L, look.road);
   }
-  /** Light and whatever lies about. */
-  private dressed(f: Frame) { void f; void wr; }
+  private lantern(f: Frame, x: number, z: number, strength = 1, radius = 6.5) {
+    const { b, look } = this;
+    b.add(f, look.lamp, x, z, this.rng.range(-0.3, 0.3)); b.claim(f, x - 0.4, z - 0.4, x + 0.4, z + 0.4);
+    b.light(f, x + (f.t || this.area < 2 ? 0 : 0.3), look.high, z + (f.t && this.area > 1 ? 0.3 : 0), 'flame', 'torch', radius, strength, 5);
+  }
+  private stand(f: Frame, p: Piece, x: number, z: number, rot: number, r: number, scale = 1) {
+    if (!this.b.open(f, x - r, z - r, x + r, z + r)) return false;
+    this.b.add(f, p, x, z, rot, { scale }); this.b.claim(f, x - r, z - r, x + r, z + r); return true;
+  }
+  /** Light and whatever lies about. The night has no lamps of its own here: one burns at each post, one by each gate it points to, and the odd one where somebody waits. */
+  private dressed(f: Frame) {
+    const { b, rng, look, road } = this;
+    for (const q of this.lots) {
+      const { cx, z, w, d, kind } = q, h = w / 2, side = cx - h, mid = z - Math.round(d * 0.55), last = kind === 'last', clear = Math.min(w, d) / 2 - 2.2;
+      // Its own thing first, by the wall the camera sees, on the left hand of whoever comes up the road.
+      if (kind === 'bench') {
+        b.add(f, 'bench', side + 0.9, mid, HALF); b.claim(f, side, mid - 1.6, side + 2, mid + 1.6, true); this.lantern(f, side + 0.8, mid + 2.1, 1.25, 7.5);
+        this.stand(f, 'stool', side + 0.9, mid - 2.2, 0.5, 0.4); b.add(f, 'candles_b', side + 0.9, mid - 2.2, 0, { y: 0.45, scale: 0.5 });
+      } else if (kind === 'cart') {
+        // Tobit's cart is made in code (fx/places/roadart.ts); it stands along the wall with its open side to the road.
+        b.solid(wx(f, side + 2, mid), wz(f, side + 2, mid), f.t ? 1.5 : 0.8, f.t ? 0.8 : 1.5, 0); b.claim(f, side, mid - 2.4, side + 3.2, mid + 2.4, true); this.lantern(f, side + 1.2, mid + 2.6, 1.3, 7.5);
+        this.stand(f, 'crate', side + 1.2, mid - 2.9, 0.3, 0.45); this.stand(f, 'barrel', side + 2.4, mid - 3, 0, 0.45);
+      } else if (kind === 'walker') { b.claim(f, side, mid - 1.5, side + 3.4, mid + 1.5, true); this.stand(f, 'stool', side + 1.2, mid + 1.9, 0.4, 0.35); this.lantern(f, side + 1, mid - 1.8, 0.8, 5.5); }
+      else if (kind === 'unknown') { b.add(f, 'door_frame', side + 1.5, mid, HALF); b.claim(f, side, mid - 1.6, side + 3, mid + 1.6, true); b.add(f, 'candles_a', side + 1.6, mid + 1.3, 0.4, { scale: 0.8 }); b.light(f, side + 1.8, 0.8, mid + 1.3, 'wax', 'candle', 5, 0.9, 5); }
+      else if (kind === 'named') { this.lantern(f, side + 1.1, z - 5, 0.7, 5.5); this.stand(f, 'bones', side + 2, mid, 1, 0.7); }
+      else if (last) for (const x of [-4.2, 4.2]) this.lantern(f, cx + x, z - d + 1, 1.3, 7.5);
+      if (kind === 'narrow') {
+        if (WHAT[this.area] === 'barrels') for (const x of [-h + 1, -h + 2, h - 2.2, h - 1.2]) this.stand(f, 'barrel', cx + x, z - d + 1 + rng.range(0, 1.4), 0, 0.42);
+        this.lantern(f, cx - 3.2, z - 1, 0.9, 6);
+      }
+      // What the road leaves lying: only outside the round in the middle where they fight.
+      for (let n = 0, k = 0, most = last ? 3 : kind === 'narrow' ? 1 : rng.int(3, 6); k < 60 && n < most; k++) {
+        const [p, r] = this.pick(look.things), x = cx + rng.range(-h + r, h - r), zz = z - rng.range(r + 0.2, d - r);
+        if (Math.hypot(x - cx, zz - z + d / 2) > clear + r && this.stand(f, p, x, zz, rng.range(0, 6.28), r, rng.range(0.9, 1.05))) n++;
+      }
+      for (let k = 0; k < 26; k++) {
+        const x = cx + rng.range(-h + 0.3, h - 0.3), zz = z - rng.range(0.3, d - 0.3), off = Math.max(Math.abs(x - cx) / h, Math.abs(zz - z + d / 2) / (d / 2));
+        if (off > 0.68 && b.open(f, x - 0.25, zz - 0.25, x + 0.25, zz + 0.25)) b.add(f, this.pick(look.tufts), x, zz, rng.range(0, 6.28), { scale: rng.range(0.7, 1.05), solid: false });
+      }
+      // The moon comes and goes.
+      this.hole(f, cx + rng.range(-3, 3), z - d * 0.3, rng.range(9, 13), rng.range(7, 10), 4, rng.range(0.7, 1), rng.range(0, 3)); this.hole(f, cx + rng.range(-3, 3), z - d * 0.78, rng.range(8, 12), rng.range(7, 10), 4, rng.range(0.6, 0.9), rng.range(0, 3));
+    }
+    for (const [i, l] of road.lanes.entries()) {
+      const z = this.lanesAt[i]!, px = this.posts[i]!;
+      this.lantern(f, px + 0.9, z - LANE / 2 - 0.7, 1.25, 8);
+      for (const r of l.arms) { const x = this.entries[r]!; this.lantern(f, x - 2.9, z - LANE + 0.7, 0.8, 5.5); }
+      const x0 = px - (f.t ? l.d : l.w) / 2, long = f.t ? l.d : l.w;
+      for (let x = x0 + 6; x < x0 + long - 4; x += 13) this.hole(f, x + rng.range(-2, 2), z - 3, rng.range(8, 12), rng.range(5, 8), 4, rng.range(0.6, 0.9), rng.range(0, 3));
+      for (let k = 0; k < long / 2; k++) { const x = x0 + rng.range(0.4, long - 0.4), zz = rng.chance(0.5) ? z - rng.range(0.2, 0.7) : z - LANE + rng.range(0.2, 0.7); if (b.open(f, x - 0.25, zz - 0.2, x + 0.25, zz + 0.2)) b.add(f, this.pick(look.tufts), x, zz, rng.range(0, 6.28), { scale: rng.range(0.6, 1), solid: false }); }
+    }
+    const top = this.top; for (let k = 0; k < 3; k++) this.hole(f, rng.range(-3, 3), top - 4 - k * 5.5, 12, 9, 4, 0.95, rng.range(0, 3));
+    for (let k = 0; k < 30; k++) { const x = rng.range(-7.6, 7.6), zz = top - rng.range(2, 17.5); if (Math.abs(x) > 2.6 && b.open(f, x - 0.25, zz - 0.25, x + 0.25, zz + 0.25)) b.add(f, this.pick(look.tufts), x, zz, rng.range(0, 6.28), { scale: rng.range(0.7, 1), solid: false }); }
+    // Whoever looks past the hedges by the river sees the river; up the lane, more snow.
+    if (this.area === AreaId.Weir || this.area === AreaId.School) b.anyWater = true;
+    if (this.area === AreaId.Snow) for (let u = SHEET / 2 - 16; u > -SHEET / 2; u -= 16) for (let x = -40; x <= 40; x += 16) b.add(f, 'snowfield', x, u, 0, { y: -0.09 });
+  }
+  /** The near edge of each lane, where its post stands, and the foot of the hill, in the plan's own metres. */
+  private readonly lanesAt: number[] = []; private readonly posts: number[] = []; private top = 0;
+  /** The hill goes up: its floor, walls, gate and doors two metres at a time. */
+  private raise(d: DungeonData, dx: number, dz: number) {
+    const f = this.root, { top } = this, { ground, roomOf, w } = d, own = this.road.hill.room + 1, high = (u: number) => STEP * Math.max(0, Math.min(9, Math.floor((top - u) / 2)));
+    const at = (x: number, z: number) => (f.t ? x - dx - f.ox : z - dz - f.oz), across = (x: number, z: number) => Math.abs(f.t ? z - dz - f.oz : x - dx - f.ox);
+    for (let c = 0; c < roomOf.length; c++) if (roomOf[c] === own) ground![c] = high(at(c % w + 0.5, Math.floor(c / w) + 0.5));
+    const p = d.pieces, field = p.piece; for (let i = 0; i < p.count; i++) if (across(p.x[i]!, p.z[i]!) < 9.5 && at(p.x[i]!, p.z[i]!) < top && d.pieceNames[field[i]!] !== 'snowfield') p.y[i]! += high(at(p.x[i]!, p.z[i]!) + 0.05);
+    for (const l of d.lights) if (at(l.x, l.z) < top && across(l.x, l.z) < 9.5) l.y += high(at(l.x, l.z));
+  }
 }
