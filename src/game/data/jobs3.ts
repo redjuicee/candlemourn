@@ -29,6 +29,8 @@ export const WAKE = {
   led: { every: 3, handful: 6, many: 3, two: 7 },
   /** A drip: how near it comes to her by itself, how fast, how long it lies; beside a lit lantern so many. */
   drip: { near: 3, took: 0.8, speed: 13, lies: 30, lit: 2 },
+  /** The time only counts while the candle burns: each bit of wax is good for so many seconds, and it holds no more than so many. Whoever just walks round and round sits in the dark. */
+  burns: { each: 3, holds: 30 },
   /** Wax for the first ring, and how much more for each after it. */
   ring: { first: 14, more: 9, square: 1.1 },
   /** What a ring gives besides: her hand surer by this share, a share of her health, swallows, and room to breathe: how far everybody near is on the floor, for how long. */
