@@ -93,3 +93,11 @@ Numbers are in `data/snowdead.ts`, what they do in `enemies/snow.ts`, who stands
 - What a wedge of geese does is on the floor in three pieces, each due as they get there; whoever has been hit by one is not hit by the next.
 - Neighbours, Lamplighters and geese take their hats off, the big one only looks up. Whoever walks into the light later does the same for as long as it falls.
 - Not built: the Lamplighter puts no braziers out, and nobody is quicker in the dark round him.
+
+## Built: what lies round it
+
+- The wall of the last floor is a circle (12.75 m, `bend` in `world/snow.ts`; wall style `round` lays none of its own) and its gates stand in it. What is behind it is no floor.
+- Over the walls the snow lies as deep as inside, on the same map (`laySnow`), so ways can be trodden there too: to every door, from every cottage in the fields, and two runners of a sledge here and there. `most` stays 0 there.
+- Hedges between the fields, a dozen cottages with somebody still up, trees; nothing that would stand before a floor.
+- Roofs: `cot_hip_l/r` round the corner of a house, `cot_nook_l/r` into the corner of a yard, instead of the last two metres of wall.
+- The lamp in the last window throws a bar over the floor nearly to the way in (`fx/perrin.ts`), and goes down with `lane.lamp`. The flakes follow `lane.snowing`.
