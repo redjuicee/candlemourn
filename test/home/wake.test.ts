@@ -1,6 +1,7 @@
 /** The Wake (docs/JOBS.md): it asks after two lights, wax makes rings, a ring asks and everything stands still, and it ends with her, or when she goes home. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { existsSync } from 'node:fs';
 import { Ev } from '../../src/core/events.ts';
 import { jobOpen } from '../../src/game/areas.ts';
 import { Brain, Corpse, Elite, Fighter, Health, Transform } from '../../src/game/components.ts';
@@ -8,7 +9,7 @@ import { JobId } from '../../src/game/data/jobs.ts';
 import { WAKE } from '../../src/game/data/jobs3.ts';
 import { die } from '../../src/game/damage.ts';
 import type { Game } from '../../src/game/game.ts';
-import { ModelId, modelsOfAll, Side } from '../../src/game/ids.ts';
+import { MODEL_FILES, ModelId, modelsOfAll, Side } from '../../src/game/ids.ts';
 import { JobNews } from '../../src/game/jobs/job.ts';
 import { chooseAtWake, DRIPS, drips, wake, WakeNews } from '../../src/game/jobs/wake.ts';
 import type { Simulation } from '../../src/game/run.ts';
@@ -25,6 +26,7 @@ test('it asks once two lights are out, wherever they were', () => {
 });
 test('whoever may come is loaded, and nobody who keeps a light', () => {
   const all = modelsOfAll(); for (const q of WAKE.guests) assert.ok(all.includes(q.model), String(q.model));
+  for (const m of modelsOfAll(true)) assert.ok(existsSync(new URL(`../../public/assets/char/${MODEL_FILES[m]}.glb`, import.meta.url)), `${MODEL_FILES[m]}.glb is asked for and is not there: the Wake would not begin`);
   for (const m of [ModelId.Osmer, ModelId.Hester, ModelId.Harvey, ModelId.Allbright, ModelId.FerryDog]) assert.ok(!all.includes(m)); assert.ok(modelsOfAll(true).includes(ModelId.FerryDog));
 });
 test('whoever is finished leaves wax, and it comes to her when she is near; by a lit lantern it is worth twice', () => {
