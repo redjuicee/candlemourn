@@ -117,7 +117,7 @@ export const RIDDLES: readonly Riddle[] = [
 
 /** The four bigger ones (systems/scenes.ts). `~` is a number or a name. */
 const NUMBERS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen'] as const;
-export const numberWord = (n: number) => NUMBERS[n] ?? String(n);
+export const numberWord = (n: number) => NUMBERS[n] ?? String(n); // alloc-ok: a card or a question at a time
 export const CAKE = {
   puffs: ['One puff. It is still in.', 'It is very low. One more would do it.'], turned: 'He says he will sit this one out.',
   /** After so many steps. */ danced: { 4: 'They had a fiddler. He was paid beforehand.', 9: 'It was to have been a Saturday.', 14: 'That is the whole dance. She had wanted the whole dance.' } as Readonly<Record<number, string>>,

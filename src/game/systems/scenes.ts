@@ -87,7 +87,7 @@ function chosen(g: Game, of: number, dt: number, x: number, z: number, choose: n
   return got;
 }
 function lays(of: number) { for (let i = 0; i < T.count; i++) if (T.of[i] === of && T.part[i]! > 0) { T.is[i] = Is.Waits; T.seen[i] = 1; T.held[i] = 0; } }
-const begun = (g: Game, i: number) => { dice = new Rng((g.dungeon.seed ^ Math.imul(turnOf(g) + 7, 0x2545f491) ^ Math.imul(T.of[i]!, 0x9e3779b1)) >>> 0); T.is[i] = Is.Busy; T.held[i] = 0; at.time = 0; };
+const begun = (g: Game, i: number) => { dice = new Rng((g.dungeon.seed ^ Math.imul(turnOf(g) + 7, 0x2545f491) ^ Math.imul(T.of[i]!, 0x9e3779b1)) >>> 0); T.is[i] = Is.Busy; T.held[i] = 0; at.time = 0; }; // alloc-ok: once in a night
 
 // ------------------------------------------------------------------------------------------- the cake
 
@@ -164,8 +164,8 @@ export function cards(g: Game, i: number, dt: number, x: number, z: number) {
   if (!p) return;
   if (p === 1) {
     const card = dice.int(1, C.most + 1); scene.mine += card;
-    if (scene.mine > C.aim) { hand(g, i, -1, CARDS.over.replace('~', numberWord(scene.mine))); return; }
-    score(g); step1(g, i, Did.Card, CARDS.card.replace('~', numberWord(card)));
+    if (scene.mine > C.aim) { hand(g, i, -1, CARDS.over.replace('~', numberWord(scene.mine))); return; } // alloc-ok: a card at a time
+    score(g); step1(g, i, Did.Card, CARDS.card.replace('~', numberWord(card))); // alloc-ok: a card at a time
   } else if (p === 2) hand(g, i, Math.sign(scene.mine - scene.hers), scene.mine > scene.hers ? CARDS.won : scene.mine < scene.hers ? CARDS.lost : CARDS.same);
   else { at.let++; hand(g, i, -1, CARDS.let); }
 }
@@ -213,7 +213,7 @@ export function well(g: Game, i: number, dt: number, x: number, z: number) {
   at.sent = true; at.read = g.time + C.read; scene.open = false;
   if (p === 3) step1(g, i, Did.Unsure, WELL.honest);
   else if (p === at.right) { scene.pot += C.each; step1(g, i, Did.Right, WELL.right[at.rights++] ?? ''); }
-  else { scene.pot = 0; step1(g, i, Did.Wrong, WELL.wrong.replace('~', q.right.charAt(0).toLowerCase() === q.right.charAt(0) || /^(None|One|Two|Three|Four|Five|Six|About|Fewer)/.test(q.right) ? q.right.toLowerCase() : q.right)); }
+  else { scene.pot = 0; step1(g, i, Did.Wrong, WELL.wrong.replace('~', q.right.charAt(0).toLowerCase() === q.right.charAt(0) || /^(None|One|Two|Three|Four|Five|Six|About|Fewer)/.test(q.right) ? q.right.toLowerCase() : q.right)); } // alloc-ok: three times in a night
 }
 function ask(g: Game, n: number) {
   const q = asks[n]!; at.asked = n; at.right = dice.int(1, 3); at.read = g.time + N.well.read * 0.5; scene.open = false;
@@ -229,20 +229,20 @@ function heard(g: Game, i: number, x: number, z: number) {
   if (pot > 0) pay(g, more(g, pot, n * 2), T.x[i]!, T.z[i]!);
   if (n > 2) dropLoot(g, x, z, levelOf(g), Rarity.Cherished); else if (n === 2) dropLoot(g, x, z, levelOf(g), Rarity.Kept);
 }
-const big = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const big = (s: string) => s.charAt(0).toUpperCase() + s.slice(1); // alloc-ok: once in a night
 /** Three things about tonight. The first is always what she has just heard. */
 function questions(g: Game): Question[] {
   const lv = g.level, d = g.dungeon, can: Question[] = [], other = (n: number, least: number, most: number) => { const m = n + (dice.chance(0.5) ? 1 : -1); return m < least ? n + 1 : m > most ? n - 1 : m; }, word = (n: number) => big(numberWord(n)); // alloc-ok: once in a night
   can.push({ asks: WELL.lamps, right: word(lv.lampsLit), wrong: word(other(lv.lampsLit, 0, d.lamps.length)) });
-  const k = lv.kills, about = (n: number) => WELL.about.replace('~', String(n));
-  can.push(k < 10 ? { asks: WELL.off, right: WELL.fewer, wrong: about(20 + Math.round(k / 5) * 5) } : { asks: WELL.off, right: about(Math.round(k / 5) * 5), wrong: dice.chance(0.5) ? about(Math.round((k * 1.8 + 10) / 5) * 5) : k < 25 ? about(60) : about(Math.round((k * 0.45) / 5) * 5) });
-  const here = PLACES[lv.place], i = find(Happen.well, 0), room = d.rooms[d.roomOf[Math.floor(T.z[i]!) * d.w + Math.floor(T.x[i]!)]! - 1], place = room ? PLACES[room.place] : here, rest = d.rooms.filter((r) => PLACES[r.place].title !== place.title);
-  if (rest.length) can.push({ asks: WELL.here, right: place.title, wrong: PLACES[rest[dice.int(0, rest.length)]!.place].title });
-  can.push({ asks: WELL.keeps, right: keeperOf(g.run.area).name, wrong: keeperOf((g.run.area + dice.int(1, AREA_COUNT)) % AREA_COUNT).name });
+  const k = lv.kills, about = (n: number) => WELL.about.replace('~', String(n)); // alloc-ok: once in a night
+  can.push(k < 10 ? { asks: WELL.off, right: WELL.fewer, wrong: about(20 + Math.round(k / 5) * 5) } : { asks: WELL.off, right: about(Math.round(k / 5) * 5), wrong: dice.chance(0.5) ? about(Math.round((k * 1.8 + 10) / 5) * 5) : k < 25 ? about(60) : about(Math.round((k * 0.45) / 5) * 5) }); // alloc-ok: once in a night
+  const here = PLACES[lv.place], i = find(Happen.well, 0), room = d.rooms[d.roomOf[Math.floor(T.z[i]!) * d.w + Math.floor(T.x[i]!)]! - 1], place = room ? PLACES[room.place] : here, rest = d.rooms.filter((r) => PLACES[r.place].title !== place.title); // alloc-ok: once in a night
+  if (rest.length) can.push({ asks: WELL.here, right: place.title, wrong: PLACES[rest[dice.int(0, rest.length)]!.place].title }); // alloc-ok: once in a night
+  can.push({ asks: WELL.keeps, right: keeperOf(g.run.area).name, wrong: keeperOf((g.run.area + dice.int(1, AREA_COUNT)) % AREA_COUNT).name }); // alloc-ok: once in a night
   const has = g.run.order;
-  if (has.length) { const a = has[dice.int(0, has.length)]!, not = KINDNESS_IDS.map((_, n) => n).filter((n) => !g.run.gifts[n]); can.push({ asks: WELL.left, right: KINDNESSES[KINDNESS_IDS[a]!].name, wrong: KINDNESSES[KINDNESS_IDS[not[dice.int(0, not.length)]!]!].name }); }
+  if (has.length) { const a = has[dice.int(0, has.length)]!, not = KINDNESS_IDS.map((_, n) => n).filter((n) => !g.run.gifts[n]); can.push({ asks: WELL.left, right: KINDNESSES[KINDNESS_IDS[a]!].name, wrong: KINDNESSES[KINDNESS_IDS[not[dice.int(0, not.length)]!]!].name }); } // alloc-ok: once in a night
   for (let n = can.length - 1; n > 0; n--) { const j = dice.int(0, n + 1), q = can[n]!; can[n] = can[j]!; can[j] = q; }
-  return [{ asks: WELL.drops, right: word(at.drops), wrong: word(other(at.drops, 1, 6)) }, can[0]!, can[1]!];
+  return [{ asks: WELL.drops, right: word(at.drops), wrong: word(other(at.drops, 1, 6)) }, can[0]!, can[1]!]; // alloc-ok: once in a night
 }
 
 // --------------------------------------------------------------------------------------- the likeness
