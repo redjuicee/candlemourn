@@ -77,7 +77,7 @@ export class Generator {
   }
   protected figure(f: Frame, room: number, p: VignetteFigure, x: number, z: number, r: number) {
     const model = p.kind === 'hound' ? HOUND : p.kind === 'chandler' ? CHANDLER : p.kind === 'tollman' ? TOLL : this.rng.chance(0.5) ? T_A : T_B;
-    const s = this.settle(wx(f, x, z), wz(f, x, z), BODY[model]!, false);
+    const s = this.seatFor(wx(f, x, z), wz(f, x, z), BODY[model]!, false);
     if (!s) return;
     const spec: SpawnSpec = { model, x: s[0], z: s[1], rot: wr(f, r), pack: 0, room, pose: p.clip === 'walk' ? 'wander' : 'idle' };
     if (p.clip === 'attack' || p.clip === 'circle' || p.clip === 'stuck') spec.clip = p.clip;
@@ -85,7 +85,7 @@ export class Generator {
     this.spawns.push(spec);
   }
   /** The nearest spot a body of this size fits, within 2 m. */
-  protected settle(X: number, Z: number, r: number, scenes: boolean): [number, number] | null {
+  protected seatFor(X: number, Z: number, r: number, scenes: boolean): [number, number] | null {
     if (this.b.fitsWorld(X, Z, r, scenes)) return [X, Z];
     for (let d = 0.15; d <= 2; d += 0.15) for (let k = 0; k < 12; k++) {
       const x = X + Math.sin(k * Math.PI / 6) * d, z = Z + Math.cos(k * Math.PI / 6) * d;

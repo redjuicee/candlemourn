@@ -12,10 +12,12 @@ import { WAKE } from '../data/jobs3.ts';
 import { die } from '../damage.ts';
 import type { Game, JobState, System } from '../game.ts';
 import { Rarity, Side } from '../ids.ts';
-import { rollItem } from '../keepsakes.ts';
+import { rollItem, treasuresOf } from '../keepsakes.ts';
 import { JOB_LIST } from '../jobs/index.ts';
 import { JobNews } from '../jobs/job.ts';
 import { ROAD_COUNTS } from '../jobs/longway.ts';
+import { road } from '../jobs/road.ts';
+import { WALKERS } from '../data/longway.ts';
 import { wake } from '../jobs/tally.ts';
 import { best, count, earn, foundCherished } from '../register.ts';
 import { findItem, type CherishedItem } from '../text.ts';
@@ -29,6 +31,12 @@ export const JOB_COUNTS = JOB_KEYS.map((k) => ({ done: `job.${k}.done`, best: `j
 export const stubsOf = (counts: Readonly<Record<string, number>>, job: number, round: number) => counts[JOB_COUNTS[job]!.round[round - 1]!] ?? 0;
 /** The road has rounds beyond the third: each is open once the one before it was walked to the end with somebody still behind her. */
 export const roundOpen = (counts: Readonly<Record<string, number>>, job: number, round: number) => round === 1 || (job === JobId.Home && round > 1 ? (counts[ROAD_COUNTS.furthest] ?? 0) >= round - 1 : stubsOf(counts, job, round - 1) > 0);
+/** The round she is on, counted on past the third for each step further on the road: what `toJob` wants to begin the same once more. */
+export const roundNow = (g: Game) => g.run.round + (g.run.job === JobId.Home ? road.further : 0);
+/** The round after this one, or 0 when there is none or it is not open. */
+export function roundAfter(g: Game) { const r = roundNow(g) + 1; return (r <= JOB_ROUNDS[g.run.job]! || g.run.job === JobId.Home) && roundOpen(g.home.register.counts, g.run.job, r) ? r : 0; }
+/** What the third round on the page of small jobs means: on the road the furthest that is open, once the third has been walked. */
+export const roundMeant = (counts: Readonly<Record<string, number>>, job: number, round: number) => (job === JobId.Home && round === JOB_ROUNDS[job] ? Math.max(round, (counts[ROAD_COUNTS.furthest] ?? 0) + 1) : round);
 const outSoFar = (g: Game) => { let n = 0; for (const c of g.home.candles) n += c; return n; };
 /** Whether the next time pays in full. */
 export const paysFull = (g: Game, job: number) => (g.home.register.counts[JOB_COUNTS[job]!.paid] ?? 0) <= outSoFar(g);
@@ -42,7 +50,7 @@ export const sitPay = (stubs: number, full: boolean) => Math.round(WAKE.pennies[
 export function sitUp(g: Game) {
   const j = g.level.job, { run, home, ps } = g;
   // Turned round on the road: what was picked up is half hers.
-  if (j && j.stage === 1 && JOB_LIST[run.job]!.settle) { ps.pennies = Math.min(PENNIES.most, ps.pennies + JOB_LIST[run.job]!.settle!(g, false)); return; }
+  if (j && j.stage === 1 && JOB_LIST[run.job]!.reckon) { ps.pennies = Math.min(PENNIES.most, ps.pennies + JOB_LIST[run.job]!.reckon!(g, false)); return; }
   if (!j || j.stage !== 1 || !JOB_LIST[run.job]!.endless) return;
   const id = JOB_COUNTS[run.job]!, counts = home.register.counts, score = Math.floor(JOB_LIST[run.job]!.score(g));
   j.stage = 2; j.since = 0; j.asks = 0; j.score = score;
@@ -82,19 +90,20 @@ function choose(g: Game, j: JobState, dt: number) {
 function end(g: Game, j: JobState, won: boolean) {
   const { run, home, ps } = g, job = JOB_LIST[run.job]!, id = JOB_COUNTS[run.job]!, counts = home.register.counts;
   j.stage = won ? 2 : 3; j.since = 0;
-  if (!won && job.settle) { j.pennies = job.settle(g, false); ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies); }
+  if (!won && job.reckon) { j.pennies = job.reckon(g, false); ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies); }
   if (won) {
     // Whoever is left goes with the others.
     for (let i = dead.count - 1; i >= 0; i--) { const e = dead.ids[i]!; if (Fighter.side[e] === Side.Dead && Health.hp[e]! > 0) die(g, e, g.player, 0, 1); }
     const k = run.round - 1, score = Math.max(0, Math.min(100, Math.round(job.score(g))));
     j.score = score; j.stubs = score >= JOBS.very[run.job]! ? 3 : score >= JOBS.well[run.job]! ? 2 : 1;
-    j.full = paysFull(g, run.job); j.pennies = payFor(j.stubs, run.round, j.full) + (job.settle?.(g, true) ?? 0);
+    j.full = paysFull(g, run.job); const could = roundAfter(g) > 0;
+    j.pennies = payFor(j.stubs, run.round, j.full) + (job.reckon?.(g, true) ?? 0);
     const share = j.full ? 1 : JOBS.again; j.years = Math.round(JOBS.years[j.stubs]! * share);
     ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies); earn(g, j.years);
     if (j.full) counts[id.paid] = outSoFar(g) + 1;
     const was = stubsOf(counts, run.job, run.round);
-    j.opened = was === 0 && run.round < JOB_ROUNDS[run.job]!;
     if (j.stubs > was) { counts[id.round[k]!] = j.stubs; count(g, id.stubs, j.stubs - was); }
+    j.opened = !could && run.round < JOB_ROUNDS[run.job]! && roundAfter(g) > 0;
     j.best = score > (counts[id.best] ?? 0); best(g, id.best, score);
     count(g, id.done); count(g, 'jobs.done');
     if (!counts[id.gift]) j.gift = present(g);
@@ -103,9 +112,9 @@ function end(g: Game, j: JobState, won: boolean) {
   home.saveVersion++; home.saveAtOnce++;
   g.events.emit(Ev.Job, -1, j.stubs, won ? JobNews.Done : JobNews.Lost);
 }
-/** The one thing that is only had here: into the bag, or the cupboard when that is full. Null when there is room in neither, and then it waits for the next time. */
+/** The one thing that is only had here, or on the road one of the good ones, once all twelve have been walked home: into the bag, or the cupboard when that is full. Null when there is room in neither, and then it waits for the next time. */
 function present(g: Game) {
-  const { ps } = g, base = findItem(JOB_GIFTS[g.run.job] ?? '') as CherishedItem | undefined;
+  const { ps } = g, all = g.run.job === JobId.Home && (g.home.register.counts[ROAD_COUNTS.all] ?? 0) >= WALKERS, good = treasuresOf(ps.cls), base = all ? good[g.rng.int(0, good.length)] : findItem(JOB_GIFTS[g.run.job] ?? '') as CherishedItem | undefined;
   if (!base) return null;
   const list = ps.bag.length < ps.bagMax ? ps.bag : ps.stash.length < ps.stashMax ? ps.stash : null;
   if (!list) return null;

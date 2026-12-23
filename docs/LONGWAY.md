@@ -1,6 +1,6 @@
 # The Long Way Home
 
-*A plan: nothing here is in the game until docs/JOBS.md says so.*
+*The plan as it was written. What was built, and where it differs, is in docs/JOBS.md.*
 
 The sixth on the map of the parish, and the longest: twelve to twenty minutes, never twice the same. It is asked for once **three lights** are out.
 
@@ -53,3 +53,12 @@ Plain, dry, tender, a little out of breath. *Mind the root.* / *Is it far? It wa
 ## Who does what
 
 1. `src/world/longway.ts` (the net of rooms out of every place's generator parts), arms, gates, the narrow place, what it looks like. 2. `src/game/jobs/longway.ts`, `data/longway.ts`: stretches, choosing, those behind her, gifts, the last gate, saving, bot. 3. `src/ui/nights/longway.ts`, `words/longway.ts`, `fx/longway.ts`, sound: posts, slips, the line of faces, the end, the register. `JobId.Home` 6, key `home`, events from `Ev.Job` with `c` from 60 on.
+
+## Shown, said, heard
+
+- `ui/nights/longway.ts` (`LongRoad`): the arms over their gates (pressed, or 1, 2, 3, which at a post are the arms' and not the flask's; none lies over another or over the small map, and a gate out of the picture has its arm at the edge), five faces down the left edge, the drawn road under the small map, one line at a time over whoever says it, the bench and the cart as a paper over the candle (1 to 6, and *Go on* puts it away). It reads `road` and calls `chooseArm`, `atBench`, `buy`, nothing else.
+- Who says what: `ui/nights/longsay.ts`. Nothing twice in one road. When a light goes out its own line comes first, then one of somebody else's. Lines are `WALKERS` in `words/longway.ts`, at most 72 letters.
+- Faces, marks and the little road: `ui/nights/longmarks.ts`. Bodies: `fx/places/walkerart.ts`. Colours of the lanterns stand in both, by walker.
+- The last page: `ui/nights/walked.ts` (who got there). The register: `ui/register/walked.ts`, there once she has been on the road.
+- The hum: `audio/kits/longway.ts`, `ROUND`: five lines of eight notes over the same chords. The first of them behind her begins, each other sings the line before; whoever's light is out is missed. It stops for a fight.
+- Pictures without the game: `src/ui/sandbox.html?state=road` (`arms=`, `who=`, `out=`, `says=`, `waits=`), `road-bench`, `road-cart`, `road-over`, `jobs`, `register&leaf=walked`.

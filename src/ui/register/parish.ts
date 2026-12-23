@@ -3,11 +3,11 @@
  * washed with a little colour and has its candle beside it, burning or burnt out; what is not open is a dotted outline; four places are ink only.
  * The Round is not even an outline before anybody may go there: there are hills where it will be.
  */
-import { JOB_KEYS } from '../../game/data/jobs.ts';
+import { JOB_KEYS, JobId, JOBS_SHOWN } from '../../game/data/jobs.ts';
 import { areaOpen, jobOpen } from '../../game/areas.ts';
 import { AreaId } from '../../game/ids.ts';
 import { NIGHTS_UI } from '../../game/words/nights.ts';
-import { PARISH as W, PARISH_AFTER, PARISH_PLACES, PARISH_UNSEEN as U } from '../../game/words/parish.ts';
+import { PARISH as W, PARISH_AFTER, PARISH_LONGWAY, PARISH_PLACES, PARISH_UNSEEN as U } from '../../game/words/parish.ts';
 
 /** How a place stands: nobody may go yet, its candle burns, or it has been put out so many times. */
 export const placeNow = (candles: readonly number[], a: number): 'shut' | 'burning' | 'out' => ((candles[a] ?? 0) > 0 ? 'out' : areaOpen(candles, a) ? 'burning' : 'shut');
@@ -108,7 +108,8 @@ export function parishMap(candles: readonly number[], counts: Readonly<Record<st
       + (n ? `<g class="won" transform="translate(${x} ${y + 26 + lines * 21})">${Array.from({ length: n }, (_, i) => `<path d="M${(i - (n - 1) / 2) * 15 - 4} 0h8v-9h-8zM${(i - (n - 1) / 2) * 15} -11c4-5 3-7 0-11-3 4-4 6 0 11z" fill="#9a3414" stroke="none"/>`).join('')}</g>` : '')
       + (open ? `<rect class="press" data-job="${id}" role="button" tabindex="-1" aria-label="${u.name}" x="${box[0]}" y="${box[1]}" width="${size[0]}" height="${size[1]}" rx="14"/>` : '') };
   };
-  const jobs = [job(1, 40, 10, toll(), 296, 288, U.toll, 24, [190, 188], [220, 150]), job(2, 70, -30, quarry(), 244, 492, U.quarry, 28, [130, 334], [232, 214]), job(3, 150, -24, orchard(), 604, 554, U.orchard, 24, [500, 444], [212, 170]), job(4, 165, -18, gate(), 966, 566, U.gate, 27, [860, 486], [300, 136]), job(5, -383, 33, wake(), 106, 324, U.wake, 18, [34, 214], [166, 140])];
+  /** Over the two hills behind the abbey, once it may be walked at all. */ const long = JOBS_SHOWN >= JobId.Home;
+  const jobs = [job(1, 40, 10, toll(), 296, 288, U.toll, 24, [190, 188], [220, 150]), job(2, 70, -30, quarry(), 244, 492, U.quarry, 28, [130, 334], [232, 214]), job(3, 150, -24, orchard(), 604, 554, U.orchard, 24, [500, 444], [212, 170]), job(4, 165, -18, gate(), 966, 566, U.gate, 27, [860, 486], [300, 136]), job(5, -383, 33, wake(), 106, 324, U.wake, 18, [34, 214], [166, 140]), ...(long ? [job(6, 716, 66, `<g transform="scale(.7)">${road()}</g>`, 772, 44, PARISH_LONGWAY, 30, [676, 20], [184, 134])] : [])];
   /** Whether there is a lane at all yet. */ const snowed = now[AreaId.Snow] !== 'shut';
   // Until Hester lets it go there is no water below the mill, only where it was.
   const runs = now[AreaId.Weir] === 'out', wet = '#8fa49a', bed = '#cbb98d';
@@ -117,7 +118,7 @@ export function parishMap(candles: readonly number[], counts: Readonly<Record<st
     + `<g filter="url(#nib)" fill="${FLESH}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">`
     + p(`M8 10H${WIDE - 8}V${HIGH - 8}H8z`, 'fill="none" stroke-width="2.6"') + p(`M15 17H${WIDE - 15}V${HIGH - 15}H15z`, 'fill="none" stroke-width="1"')
     + wash('M470 266c50-20 60-96 120-100 60-2 90 20 110 50 20 24 40 44 74 52-90 20-220 20-304-2z', '#8a7a4a', 0.3) + (now[AreaId.Field] === 'shut' ? '' : put(170, 0, wash(FIELD, '#d08a1c', 0.55))) + (now[AreaId.School] === 'shut' ? '' : wash('M918 452c-6-50 30-84 78-84 50 0 84 24 82 66-34 26-120 34-160 18z', '#eef0e6', 0.45))
-    + (snowed ? wash(DEEP, '#f3f4ee', 0.8) + p('M206 128c6 4 12 4 20-2', 'fill="none" stroke-width="2.2" stroke-dasharray="9 7" opacity=".8"') : hump(236, 112, 92, 58) + hump(290, 146, 84, 48) + hump(262, 72, 76, 34)) + hump(730, 122, 94, 62) + hump(782, 92, 80, 50) + hump(400, 530, 80, 38) + hump(1130, 268, 72, 30)
+    + (snowed ? wash(DEEP, '#f3f4ee', 0.8) + p('M206 128c6 4 12 4 20-2', 'fill="none" stroke-width="2.2" stroke-dasharray="9 7" opacity=".8"') : hump(236, 112, 92, 58) + hump(290, 146, 84, 48) + hump(262, 72, 76, 34)) + (long ? '' : hump(730, 122, 94, 62) + hump(782, 92, 80, 50)) + hump(400, 530, 80, 38) + hump(1130, 268, 72, 30)
     + p(ROAD, 'fill="none" stroke-width="2.2" stroke-dasharray="9 7" opacity=".8"')
     + each(river, ([d, w]) => p(d, `fill="none" stroke-width="${w + 4.5}"`)) + each(river, ([d, w, c]) => p(d, `fill="none" stroke="${c}" stroke-width="${w}"`))
     + p(SEA, `fill="${wet}" stroke="none"`) + p('M1275 520c-42 4-66 36-60 60-34 2-68 22-80 75', 'fill="none" stroke-width="2.6"') + p('M1275 532c-34 5-52 32-48 58M1204 592c-24 5-46 22-56 63', 'fill="none" stroke-width="1.1" opacity=".7"') + p(WAVES.map(([x, y]) => `M${x - 12} ${y}q6-6 12 0t12 0`).join(''), 'fill="none" stroke-width="1.5"')

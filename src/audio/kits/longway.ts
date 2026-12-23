@@ -26,6 +26,7 @@ export function longwayHeard(m: Mixer, g: Game, i: number): boolean {
     case News.Gate: m.playAt(post, x, z); return true;
     case News.Rested: m.play(sits, 1); return true;
     case News.Bought: m.play(sells, 1); return true;
+    case News.Pennies: m.play(sells, 0.55, 1.12); return true;
     case News.GotUp: m.play(joins, 1, 0.94); m.duck(0.3, 1.8); return true;
     case News.Crosses: m.playAt(OVER[Math.min(OVER.length - 1, Math.max(0, road.across.kind))]!, x + e.dx[i]! * 5, z + e.dz[i]! * 5, 1, 1, Math.max(0, e.w[i]! - 0.35), Group.Warn); return true;
     case News.Gust: if (b === 0) { m.play(gust, 1, 1, 0, 18000, 0, Group.Warn); m.heed(2.2); } else m.play(gone, 1); return true;

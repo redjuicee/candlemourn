@@ -36,7 +36,7 @@ export const roomsOf = (g: Game): readonly RoadRoom[] => g.dungeon.road!.rooms;
 
 const W = road.walkers, C = road.choices, X = road.across, T = road.steps;
 /** Private: `wave` how many have come, `led` an arm she was sent to by a click or a key, `entryX/Z` where she came in, `shut` whether the gate behind is shut again. */
-const S = { wave: 0, owed: 0, next: 0, count: 0, led: -1, shut: true, gate: -1, entryX: 0, entryZ: 0, dirX: 0, dirZ: 1, hill: 0, doors: 0, dog: 0, pups: 0, blowsAt: 0, stung: 0, find: false, asks: -1, buys: -1, sits: -2, resumes: false, blown: 0 };
+const S = { side: 0, crowded: 0, wave: 0, owed: 0, next: 0, count: 0, led: -1, shut: true, gate: -1, entryX: 0, entryZ: 0, dirX: 0, dirZ: 1, hill: 0, doors: 0, dog: 0, pups: 0, blowsAt: 0, stung: 0, find: false, asks: -1, buys: -1, sits: -2, resumes: false, blown: 0 };
 const clean = { ...S };
 const spot = new Float32Array(2);
 const emit = (g: Game, c: number, b: number, x: number, z: number, v = 0, w = 0) => { const i = g.events.emit(Ev.Job, -1, b, c, x, 0, z, v); g.events.w[i] = w; };
@@ -122,9 +122,23 @@ function treads(x: number, z: number) {
   if (T.count > 0 && (T.x[i]! - x) ** 2 + (T.z[i]! - z) ** 2 < 0.35 * 0.35) return;
   T.x[T.head] = x; T.z[T.head] = z; T.head = (T.head + 1) % STEPS; T.count = Math.min(STEPS, T.count + 1);
 }
-/** A line in her steps; in a fight a row by the wall, on both sides of the gate they came in by. */
+/** Where they stand while there is a fight: along the wall by the gate, on the side she is not. When she has come to them for a while they go over to the other. */
+const STAND = new Float32Array(BEHIND * 2);
+function stand(g: Game, dt: number) {
+  const L = R.line, dx = Transform.x[g.player]! - S.entryX, dz = Transform.z[g.player]! - S.entryZ, over = -S.dirZ * dx + S.dirX * dz, deep = S.dirX * dx + S.dirZ * dz, near = S.side !== 0 && deep < L.shy && over * S.side > 0;
+  S.crowded = near ? S.crowded + dt : 0;
+  if (S.side !== 0 && S.crowded < 0.6) return;
+  S.side = over > 0 ? -1 : 1; S.crowded = -2;
+  for (let n = 0; n < BEHIND; n++) {
+    const a = (L.beside + n * L.spread) * S.side, x = S.entryX - S.dirZ * a + S.dirX * L.wall, z = S.entryZ + S.dirX * a + S.dirZ * L.wall;
+    if (!g.nav.nearestFree(x, z, 0.35, spot)) { spot[0] = S.entryX; spot[1] = S.entryZ; }
+    STAND[n * 2] = spot[0]!; STAND[n * 2 + 1] = spot[1]!;
+  }
+}
+/** A line in her steps; in a fight a row by the wall, beside the gate they came in by. */
 function follow(g: Game, dt: number) {
   const back = road.stage === Stage.Fight && road.kind !== Room.Narrow && !(road.kind === Room.Last && road.ending === Ending.Wind), L = R.line;
+  if (back) stand(g, dt);
   let line = 0;
   for (let i = 0; i < BEHIND; i++) {
     W.px[i] = W.x[i]!; W.pz[i] = W.z[i]!;
@@ -134,7 +148,7 @@ function follow(g: Game, dt: number) {
     if (W.down[i]! > g.time) { W.pace[i] = 0; continue; }
     let tx: number, tz: number;
     if (road.stage === Stage.Hill && S.doors > i) { const q = g.dungeon.road!.hill.homes[i % 5]!; tx = q.x; tz = q.z; }
-    else if (back) { const side = (n % 2 ? 1 : -1) * Math.ceil(n / 2 + 0.5) * L.spread; tx = S.entryX - S.dirZ * side + S.dirX * L.wall; tz = S.entryZ + S.dirX * side + S.dirZ * L.wall; }
+    else if (back) { tx = STAND[n * 2]!; tz = STAND[n * 2 + 1]!; }
     else { at(L.first + L.apart * n); tx = spot[0]!; tz = spot[1]!; }
     const dx = tx - W.x[i]!, dz = tz - W.z[i]!, d = Math.sqrt(dx * dx + dz * dz);
     if (d < 0.08) { W.pace[i] = 0; continue; }
@@ -219,7 +233,7 @@ function trait(g: Game, model: number, not: number) { for (let k = 0; k < 40; k+
 function begins(g: Game) {
   const r = roomsOf(g)[road.room]!;
   road.stretch = r.row; road.way[r.row] = road.room; road.kind = road.asked = ROOM_KINDS.indexOf(r.kind); road.scene = Scene.None; road.touched = false; road.ending = -1; road.bench = 0; road.waits = -1; road.part = 0;
-  road.wares.fill(-1); road.sold.fill(0); S.wave = 0; S.owed = 0; S.count = 0; S.next = g.time; S.find = false; S.dog = 0; S.buys = S.asks = S.led = -1; S.sits = -2; X.on.fill(0);
+  road.wares.fill(-1); road.sold.fill(0); S.wave = 0; S.owed = 0; S.count = 0; S.next = g.time; S.find = false; S.side = 0; S.crowded = 0; S.dog = 0; S.buys = S.asks = S.led = -1; S.sits = -2; X.on.fill(0);
   const m = r.wait; S.entryX = r.enter.x; S.entryZ = r.enter.z; S.dirX = Math.round(Math.sin(r.enter.rot)); S.dirZ = Math.round(Math.cos(r.enter.rot));
   if (road.kind === Room.Unknown) {
     if (g.rng.chance(R.unknown.scene)) { road.scene = g.rng.int(0, 4); road.sceneX = m.x; road.sceneZ = m.z; }
@@ -276,7 +290,7 @@ function narrow(g: Game) {
     if (!X.on[i]) continue;
     const gone = (g.time - X.from[i]!) * speed, rad = N.radius[k]!; if (gone < 0) continue; if (gone > X.len[i]!) { X.on[i] = 0; continue; }
     const x = X.x[i]! + X.dx[i]! * gone, z = X.z[i]! + X.dz[i]! * gone;
-    brushWalkers(g, x, z, rad);
+    brushWalkers(g, x, z, rad * 0.8);
     if ((px - x) ** 2 + (pz - z) ** 2 < (rad + Motion.radius[p]!) ** 2 && Health.invuln[p]! <= g.time) { damage(g, p, -1, Health.max[p]! * N.hurts, HitFlag.Heavy, X.dx[i]!, X.dz[i]!, N.push); Health.invuln[p] = Math.max(Health.invuln[p]!, g.time + 0.9); emit(g, RoadNews.Knocks, i, x, z); }
   }
   if (past < 0.93) { S.next = g.time + 2.5; return; }
@@ -291,7 +305,7 @@ function wind(g: Game, dt: number) {
   const B = R.windEnd, p = g.player, G = road.gust, x = Transform.x[p]!, z = Transform.z[p]!;
   G.walked += Math.sqrt(Motion.vx[p]! ** 2 + Motion.vz[p]! ** 2) * dt;
   road.part = Math.min(1, road.since / B.seconds);
-  if (S.wave === 0 || (S.wave < 4 && road.since > S.wave * B.seconds / 4)) { S.wave++; crowd(g, Math.max(2, Math.round(manyNow() * B.crowd / 2.5)), false); }
+  if (S.wave === 0 || (S.wave < B.waves && road.since > S.wave * B.seconds / 4)) { S.wave++; crowd(g, Math.max(2, Math.round(manyNow() * B.crowd / 2.5)), false); }
   if (G.at === 0 && road.since > 3 && road.since < B.seconds - B.warns && g.time >= S.blowsAt) { G.at = g.time + B.warns; G.angle = g.rng.range(0, 6.283); G.walked = 0; emit(g, RoadNews.Gust, 0, x, z, G.angle, B.warns); }
   else if (G.at > 0 && g.time >= G.at) {
     G.at = 0; S.blowsAt = g.time + B.every - B.warns; emit(g, RoadNews.Gust, 1, x, z, G.angle);
@@ -476,10 +490,10 @@ export const homeJob: Job = {
   },
   goal(g) { const j = g.level.job!; j.goal = 0; j.n = road.stretch + 1; j.of = R.rows; j.bar = (road.stretch + road.part) / R.rows; j.danger = -1; },
   done: (g) => (road.stage === Stage.Hill && S.hill > 0 && allIn() && g.time - S.hill > R.hill.stays ? 1 : 0),
-  score: () => road.score, settle,
+  score: () => road.score, reckon,
 };
 /** The road is over (systems/jobs.ts): pennies of the evening, and what goes into the register. `won`: she got there. Returns the pennies. */
-function settle(g: Game, won: boolean): number {
+function reckon(g: Game, won: boolean): number {
   const { counts } = g.home.register, purse = Math.round(road.purse * (won ? 1 : R.kept));
   road.purse = 0; road.kept = null;
   if (!won) return purse;

@@ -14,7 +14,7 @@ import { Simulation } from '../../src/game/run.ts';
 import { newSave, readSave, toSave, type Save } from '../../src/game/save.ts';
 import { newGame } from '../../src/game/state.ts';
 import { jobSystems, systems } from '../../src/game/systems.ts';
-import { roundOpen, sitUp } from '../../src/game/systems/jobs.ts';
+import { roundAfter, roundMeant, roundNow, roundOpen, sitUp } from '../../src/game/systems/jobs.ts';
 import { WALKERS as TEXTS } from '../../src/game/words/longway.ts';
 import { ROAD_KINDS } from '../../src/world/roadnet.ts';
 import { generate } from '../../src/world/gen.ts';
@@ -115,6 +115,15 @@ test('the last gate ends each of its three ways; whoever burns goes in, is writt
 test('a step further is a round beyond the third, heavier, and kept', () => {
   const s = readSave(JSON.stringify({ ...newSave(0), job: { id: JobId.Home, round: 5, seed: 4 } }))!; assert.equal(s.job!.round, 5);
   const sim = start(4, 0, {}, 5); assert.equal(sim.g.run.round, 3); assert.equal(road.further, 2); assert.equal(toSave(sim.g).job!.round, 5); assert.ok(!roundOpen({ 'job.home.further': 3 }, JobId.Home, 5)); assert.ok(roundOpen({ 'job.home.further': 4 }, JobId.Home, 5));
+});
+test('the pages can ask for the same again, for the next, and on the page of small jobs for the furthest there is', () => {
+  const sim = start(4, 0, {}, 5), { g } = sim; assert.equal(roundNow(g), 5); assert.equal(roundAfter(g), 0); g.home.register.counts['job.home.further'] = 5; assert.equal(roundAfter(g), 6);
+  assert.equal(roundMeant({}, JobId.Home, 3), 3); assert.equal(roundMeant({ 'job.home.further': 7 }, JobId.Home, 3), 8); assert.equal(roundMeant({ 'job.home.further': 7 }, JobId.Home, 2), 2); assert.equal(roundMeant({ 'job.toll.r3': 3 }, JobId.Toll, 3), 3);
+});
+test('all twelve walked home: one of the good things, once', () => {
+  const sim = start(6, 0), { g } = sim, { counts } = g.home.register; for (const id of WALKED) counts[id] = 1;
+  for (let k = 0; k < 8; k++) { toPost(sim); through(sim); } toPost(sim); const h = g.dungeon.road!.hill; put(g, h.x, h.z); steps(sim, 40, () => g.level.job!.stage === 2);
+  assert.ok(g.level.job!.gift); assert.equal(counts['job.home.gift'], 1); assert.ok(g.level.job!.opened);
 });
 test('turning round on the road keeps half of what was found, and going out does too', () => {
   const sim = start(), { g } = sim; toPost(sim); road.purse = 40; sitUp(g); assert.equal(g.ps.pennies, 40 * ROAD.kept);

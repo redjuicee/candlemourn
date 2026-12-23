@@ -214,5 +214,13 @@
   {"file": "src/ui/register/farthing.ts", "fn": "dogLeaf", "why": "Farthing's leaf is turned to"},
   {"file": "src/ui/register/farthing.ts", "fn": "one", "why": "Farthing's leaf is turned to"},
   {"file": "src/ui/register/farthing.ts", "fn": "portrait", "why": "Farthing's leaf is turned to"},
-  {"file": "src/ui/register/farthing.ts", "fn": "ball", "why": "Farthing's leaf is turned to"}
+  {"file": "src/ui/register/farthing.ts", "fn": "ball", "why": "Farthing's leaf is turned to"},
+  {"file": "src/ui/nights/longway.ts", "fn": "thing", "why": "something at the bench or the cart has changed: a few times in a road, and nobody fights there"},
+  {"file": "src/ui/nights/longway.ts", "fn": "bench", "why": "she has come to a bench: once or twice in a road"},
+  {"file": "src/ui/nights/longway.ts", "fn": "cart", "why": "she has come to Tobit's cart, or bought from it"},
+  {"file": "src/ui/nights/longmarks.ts", "fn": "walkerFace", "why": "somebody else walks behind her: a dozen times in a road at the most"},
+  {"file": "src/ui/nights/walked.ts", "fn": "gotHome", "why": "the last page of the Long Way Home opens"},
+  {"file": "src/ui/register/walked.ts", "fn": "homeSoFar", "why": "the register opens"},
+  {"file": "src/ui/register/walked.ts", "fn": "walkedLeaf", "why": "the leaf of who was walked home is turned to"},
+  {"file": "src/ui/register/walked.ts", "fn": "one", "why": "the leaf of who was walked home is turned to"}
 ]

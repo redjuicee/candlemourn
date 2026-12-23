@@ -18,8 +18,8 @@ import type { JobFx } from './jobs.ts';
 import { Props } from './nights/props.ts';
 import { HOME, type Rgb } from './palette.ts';
 import { P, rnd, spread, type Spec } from './particles.ts';
-import { Barrels, LANTERN, LIGHTS, sheepGeometry, Walkers } from './places/walkerart.ts';
-import { drop, dust, ember, flash, goldMote, smoke, wisp } from './recipes.ts';
+import { Barrels, LANTERN, LIGHTS, sheepGeometry, TALL, Walkers } from './places/walkerart.ts';
+import { coin, drop, dust, ember, flash, goldMote, smoke, wisp } from './recipes.ts';
 import { makeNoise } from './textures.ts';
 
 const WHITE: Rgb = [1, 1, 1], FOAM: Rgb = [0.55, 0.72, 0.78], WARNS: Rgb = [2.4, 0.42, 0.07], GUST: Rgb = [0.34, 0.4, 0.5], TRODDEN: Rgb = [0.13, 0.16, 0.22], WET: Rgb = [0.02, 0.026, 0.03];
@@ -42,19 +42,20 @@ export class LongwayFx implements JobFx {
   attach(_g: Game) { this.lit.fill(0); this.sits.fill(0); this.gone.fill(0); this.panes.fill(0); this.doors.fill(0); this.blows = 0; const w = road.walkers; for (let i = 0; i < BEHIND; i++) { this.turn[i] = w.rot[i]!; if (w.who[i]! >= 0) { this.lit[i] = w.lit[i]!; this.sits[i] = 1 - w.lit[i]!; } } }
   event(g: Game, i: number): boolean {
     const b = g.events; if (b.type[i] !== Ev.Job || b.c[i]! < News.NextStretch) return false;
-    const { fx } = this, p = fx.parts, x = b.x[i]!, z = b.z[i]!, who = b.b[i]!, c = LIGHTS[who] ?? HOME;
+    const { fx } = this, p = fx.parts, x = b.x[i]!, z = b.z[i]!, y = floor(g, x, z), who = b.b[i]!, c = LIGHTS[who] ?? HOME;
     switch (b.c[i]) {
-      case News.Joined: case News.LitAgain: p.burst(own[who]!, 22, x, 0.95, z, 0.15, 1.5, 1); p.spawn(flash, x, 0.95, z, 0, 0, 0, 1.2); fx.stamp(D.Shock, x, 0, z, 3.2, 0, 1, 0.3, c, 0.7, 0, 0.7); fx.lights.flash(x, 1, z, c, 7, 6, 0.8); return true;
+      case News.Joined: case News.LitAgain: p.burst(own[who]!, 22, x, y + 0.95, z, 0.15, 1.5, 1); p.spawn(flash, x, y + 0.95, z, 0, 0, 0, 1.2); fx.stamp(D.Shock, x, y, z, 3.2, 0, 1, 0.3, c, 0.7, 0, 0.7); fx.lights.flash(x, 1, z, c, 7, 6, 0.8); return true;
       // One breath: what is left of the light goes up, and then the smoke.
       case News.WentOut: p.burst(own[who]!, 9, x, 0.95, z, 0.06, 0.5, 1.2); for (let k = 0; k < 9; k++) p.spawn(k < 5 ? wisp : smoke, x + spread(0.06), 1 + k * 0.03, z + spread(0.06), 0, 0.5, 0, 1, k * 0.13); p.ring(dust, 7, x, 0.12, z, 0.2, 0.7, 0.2, 0.7); fx.stamp(D.Dark, x, 0, z, 2.2, 0, 1, 0, WHITE, 0, 0.5, 1.2); return true;
       case News.Ducked: p.ring(dust, 6, x, 0.12, z, 0.25, 0.9, 0.2, 0.6); return true;
       case News.Rested: p.ring(goldMote, 18, x, 0.4, z, 0.5, 1.2, 1.4); return true;
+      case News.Pennies: p.burst(coin, Math.min(16, 4 + b.v[i]! / 4), x, 0.7, z, 0.4, 1.8, 3.2); return true;
       case News.Bought: p.burst(goldMote, 10, x, 1.1, z, 0.3, 0.9, 0.8); return true;
       case News.GotUp: p.burst(own[6]!, 46, x, 0.7, z, 0.5, 2.6, 2.4); fx.stamp(D.Shock, x, 0, z, 6, 0, 1, 0.4, LIGHTS[6]!, 1.1, 0, 0.9); fx.lights.flash(x, 1.4, z, LIGHTS[6]!, 14, 10, 1.1); return true;
       case News.Knocks: p.ring(dust, 9, x, 0.2, z, 0.3, 1.9, 0.6, 0.8); return true;
       case News.Gust: if (who === 1) { this.blows = 1; this.blowX = Math.sin(b.v[i]!); this.blowZ = Math.cos(b.v[i]!); } return true;
       // In at their own door: the window behind it is theirs from now on.
-      case News.Door: { p.burst(own[who]!, 16, x, 0.9, z, 0.2, 0.8, 1); const h = this.homes(g); let best = -1, d = 1e9; for (let k = 0; k < Math.min(DOORS, h.length); k++) { const q = (h[k]!.x - x) ** 2 + (h[k]!.z - z) ** 2; if (q < d && !this.doors[k]) { d = q; best = k; } } if (best >= 0) this.doors[best] = 1; return true; }
+      case News.Door: { p.burst(own[who]!, 16, x, y + 0.9, z, 0.2, 0.8, 1); const h = this.homes(g); let best = -1, d = 1e9; for (let k = 0; k < Math.min(DOORS, h.length); k++) { const q = (h[k]!.x - x) ** 2 + (h[k]!.z - z) ** 2; if (q < d && !this.doors[k]) { d = q; best = k; } } if (best >= 0) this.doors[best] = 1; return true; }
       default: return true;
     }
   }
@@ -72,20 +73,20 @@ export class LongwayFx implements JobFx {
       let to = w.rot[i]! - this.turn[i]!; to -= Math.round(to / 6.2832) * 6.2832; this.turn[i] = this.turn[i]! + to * near;
       this.one(g, i, who, x, z, this.turn[i]!, this.phase[i]!, this.wide[i]!, this.lit[i]! * (1 - this.gone[i]!), this.duck[i]!, this.sits[i]!, t);
       // A foot falls twice in a stride: dust, a print in the snow, a wet one by the river.
-      const step = Math.floor(this.phase[i]! / 3.1416); if (step !== this.foot[i]) { this.foot[i] = step; if (pace > 0.8) { const side = step ? 0.1 : -0.1, sx = Math.cos(this.turn[i]!) * side, sz = -Math.sin(this.turn[i]!) * side; if (cold || wet) fx.stamp(D.Print, x + sx, 0, z + sz, 0.16, Math.sin(this.turn[i]!), Math.cos(this.turn[i]!), 0, cold ? TRODDEN : WET, 1, cold ? 0.42 : 0.3, cold ? 6 : 2.4); else p.spawn(dust, x + sx, 0.06, z + sz, 0, 0.1, 0, 0.24); } }
+      const step = Math.floor(this.phase[i]! / 3.1416); if (step !== this.foot[i]) { this.foot[i] = step; if (pace > 0.8) { const side = step ? 0.1 : -0.1, sx = Math.cos(this.turn[i]!) * side, sz = -Math.sin(this.turn[i]!) * side; if (cold || wet) fx.stamp(D.Print, x + sx, floor(g, x, z), z + sz, 0.16, Math.sin(this.turn[i]!), Math.cos(this.turn[i]!), 0, cold ? TRODDEN : WET, 1, cold ? 0.42 : 0.3, cold ? 6 : 2.4); else p.spawn(dust, x + sx, floor(g, x, z) + 0.06, z + sz, 0, 0.1, 0, 0.24); } }
       if (!on && this.sits[i]! > 0.8 && rnd() < dt * 0.9) { const a = this.turn[i]!; p.spawn(wisp, x - Math.cos(a) * 0.34 + Math.sin(a) * 0.3, 0.42, z + Math.sin(a) * 0.34 + Math.cos(a) * 0.3, 0, 0.3, 0, 0.7); }
     }
     if (road.waits >= 0) this.one(g, BEHIND, road.waits, road.waitsX, road.waitsZ, Math.atan2(Transform.x[g.player]! - road.waitsX, Transform.z[g.player]! - road.waitsZ), t * 0.9, 0.06, 0.85 + 0.15 * Math.sin(t * 3), road.stage === Stage.Fight ? 0.3 : 0, 0, t);
     folk.end(warm); this.over(g, t, dt, warm); this.wind(g, dt); this.windows(g, t);
   }
   /** Somebody, and the light they carry: a glow, a pool on the ground, and for the first few of them a real light. */
-  private one(_g: Game, i: number, who: number, x: number, z: number, turn: number, phase: number, wide: number, lit: number, duck: number, sits: number, t: number) {
-    const { fx, folk } = this, q = folk.q, c = LIGHTS[who]!, turned = ((turn % 6.2832) + 6.2832) % 6.2832, flicker = 1 + 0.08 * Math.sin(t * 11 + i * 2.3) + 0.05 * Math.sin(t * 17.3 + i);
-    q[0] = x; q[1] = 0; q[2] = z; q[3] = duck; q[4] = who; q[5] = turned; q[6] = phase; q[7] = wide; q[8] = lit * flicker; q[9] = sits; folk.put();
+  private one(g: Game, i: number, who: number, x: number, z: number, turn: number, phase: number, wide: number, lit: number, duck: number, sits: number, t: number) {
+    const { fx, folk } = this, q = folk.q, y = floor(g, x, z), c = LIGHTS[who]!, turned = ((turn % 6.2832) + 6.2832) % 6.2832, flicker = 1 + 0.08 * Math.sin(t * 11 + i * 2.3) + 0.05 * Math.sin(t * 17.3 + i);
+    q[0] = x; q[1] = y; q[2] = z; q[3] = duck; q[4] = who; q[5] = turned; q[6] = phase; q[7] = wide; q[8] = lit * flicker; q[9] = sits; folk.put();
     if (lit < 0.03) return;
-    const s = Math.sin(turned), k = Math.cos(turned), lx = x + LANTERN[0] * k + LANTERN[2] * s, lz = z - LANTERN[0] * s + LANTERN[2] * k, ly = (LANTERN[1] - sits * 0.62) * (1 - duck * 0.34);
+    const s = Math.sin(turned), k = Math.cos(turned), lx = x + LANTERN[0] * k + LANTERN[2] * s, lz = z - LANTERN[0] * s + LANTERN[2] * k, ly = y + (LANTERN[1] * TALL[who]! - sits * 0.62) * (1 - duck * 0.34);
     fx.parts.show(P.Glow, c, 0.34 * lit * flicker, lx, ly, lz, 0, 1, 0, 0.62, 0.62, 0.1 + i * 0.07, 0.2);
-    const o = fx.decals.q; o[0] = lx; o[2] = lz; o[3] = 2.1; o[7] = 0.13 * lit * flicker; fx.decals.pool(D.Glow, c);
+    const o = fx.decals.q; o[0] = lx; o[2] = lz; o[3] = 2.1; o[7] = 0.13 * lit * flicker; if (y === 0) fx.decals.pool(D.Glow, c); else { o[1] = y; o[4] = o[6] = o[8] = o[9] = o[10] = 0; o[5] = o[11] = 1; fx.decals.lay(D.Glow, c); }
     if (this.near++ < REAL) { const l = fx.lights.q; l[0] = lx; l[1] = ly + 0.25; l[2] = lz; l[3] = 2.6 * lit * flicker; l[4] = 4.6; fx.lights.keep(KEY + i, c, LightFlag.NoShadow); }
   }
   /** The narrow place. Each lane is marked before anything comes along it, and stays so until it is over. */
@@ -122,5 +123,11 @@ export class LongwayFx implements JobFx {
       if (this.doors[k]) { const l = fx.lights.q; l[0] = wx; l[1] = y + 1.5; l[2] = wz; l[3] = 5 * m; l[4] = 6; fx.lights.keep(KEY + 20 + k, HOME, LightFlag.NoShadow); if (rnd() < dt * 1.5) fx.parts.spawn(ember, wx + spread(0.3), y + 1.6, wz + spread(0.3), 0, 0.5, 0, 0.5); }
     }
   }
+}
+/** How high the ground is there: only the hill at the end is anything but level, and it goes up smoothly. */
+function floor(g: Game, x: number, z: number): number {
+  const d = g.dungeon, h = d.ground; if (!h || (road.stage !== Stage.Hill && road.stretch < 8)) return 0;
+  const u = x - 0.5, v = z - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; if (i < 0 || j < 0 || i + 1 >= d.w || j + 1 >= d.h) return 0;
+  const o = j * d.w + i; return Math.max(0, (h[o]! * (1 - a) + h[o + 1]! * a) * (1 - b) + (h[o + d.w]! * (1 - a) + h[o + d.w + 1]! * a) * b);
 }
 const NONE: readonly { x: number; z: number; rot: number }[] = [];

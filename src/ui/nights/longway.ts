@@ -72,7 +72,7 @@ class Stop {
 }
 
 export class LongRoad {
-  /** Under the small map. */ readonly drawn: HTMLElement;
+  /** Under the small map: the road so far, and what has been found on it. */ readonly drawn: HTMLElement; private readonly found = h('p', 'found2 lk-price'); private readonly purse: Txt; private readonly jingle: Animation;
   private readonly root: HTMLElement; private readonly slip: Slip; private readonly p = new Projector(); private readonly say = new LongSay(); private g: Game | null = null;
   private readonly arms: Arm[] = []; private readonly stop: Stop; private left = false; private readonly deaf: Flag; private over = -1;
   private readonly column: HTMLElement; private readonly shown: Flag; private readonly faces: { el: HTMLElement; face: HTMLElement; on: Flag; out: Flag; home: Flag; who: number; pop: Animation }[] = [];
@@ -96,7 +96,7 @@ export class LongRoad {
     }
     this.stop = new Stop(root);
     const map = svg(`<svg viewBox="0 0 248 52" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="ground" d="${ROAD_LINE}"/>${BENDS.map(([x, y]) => `<circle class="bead" cx="${x}" cy="${y}" r="5.200"/>`).join('')}<g class="house"><path d="M${HOUSE_AT[0] - 10} ${HOUSE_AT[1] + 10}V${HOUSE_AT[1]}l10-9 10 9v10z"/><path class="pane" d="M${HOUSE_AT[0] - 3} ${HOUSE_AT[1] + 2}h6v5h-6z"/></g><circle class="here" cx="0" cy="0" r="8.500"/></svg>`);
-    this.beads = [...map.querySelectorAll<SVGElement>('.bead')]; this.here = map.querySelector<SVGElement>('.here')!; this.window2 = map.querySelector<SVGElement>('.house')!; this.drawn = h('div', 'roaddrawn', map);
+    this.beads = [...map.querySelectorAll<SVGElement>('.bead')]; this.here = map.querySelector<SVGElement>('.here')!; this.window2 = map.querySelector<SVGElement>('.house')!; this.drawn = h('div', 'roaddrawn', map, this.found); const f = h('span'); this.found.append(h('i', 'lk-penny'), f); this.purse = new Txt(f); this.jingle = ready(this.found, [{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
     window.addEventListener('keydown', (e) => this.key(e), true);
   }
   reset() { this.queue.length = 0; this.left2 = 0; this.quiet = 0; this.saysOn.set(false); this.waitOn.set(false); this.left = false; this.stop.show(false); this.deaf.set(false); this.over = -1; pointerOver(PART, false); for (const a of this.arms) { a.on.set(false); a.lit.set(false); } if (this.was) this.slip.hide(); }
@@ -105,7 +105,7 @@ export class LongRoad {
   private choose(i: number) { if (!this.atPost() || i >= road.choices.n) return; uiSound(UiSound.Click); chooseArm(i); this.left = true; }
   /** Before anybody else hears of it: 1, 2, 3 at a post are the arms, and at a stop whatever lies there. */
   private key(e: KeyboardEvent) {
-    const g = this.g; if (!g || !this.was || e.ctrlKey || e.metaKey || e.altKey || this.root.classList.contains('scene') || this.root.classList.contains('covered')) return;
+    const g = this.g; if (!g || !this.was || e.ctrlKey || e.metaKey || e.altKey || this.root.classList.contains('scene') || this.hidden) return;
     const n = /^(?:Digit|Numpad)([1-6])$/.exec(e.code); if (!n) return; const i = +n[1]! - 1; // alloc-ok: a key was pressed
     if (this.stop.open ? i < 6 : this.atPost() && i < road.choices.n) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { if (this.stop.open) this.stop.key(i); else this.choose(i); } }
   }
@@ -133,11 +133,12 @@ export class LongRoad {
         else if (e.v[i] === Room.Bench) this.another(Occasion.Bench, b % BEHIND, 1.6);
         break;
       case News.Joined: this.speaks(place, 0, 0, this.say.line(b, Occasion.Joins), 0.5); this.faces[place] && replay(this.faces[place]!.pop); break;
-      case News.WentOut: this.queue.length = 0; this.left2 = 0; this.speaks(-1, x, z, this.say.line(b, Occasion.Own), 0.2); this.another(Occasion.Other, place, 1.4); if (this.faces[place]) replay(this.faces[place]!.pop); break;
+      case News.WentOut: this.queue.length = 0; this.left2 = 0; this.saysOn.set(false); this.speaks(-1, x, z, this.say.line(b, Occasion.Own), 0.2); this.another(Occasion.Other, place, 1.4); if (this.faces[place]) replay(this.faces[place]!.pop); break;
       case News.LitAgain: if (this.faces[place]) replay(this.faces[place]!.pop); break;
       case News.Door: this.speaks(-1, x, z, this.say.line(b, Occasion.Door), 0); break;
       case News.Chosen: if (this.queue.length === 0 && this.quiet > 12) { const w = road.walkers; for (let k = 0; k < BEHIND; k++) { const at = (k + b + road.stretch) % BEHIND; if (w.who[at]! >= 0 && w.lit[at]) { this.speaks(at, 0, 0, this.say.going(), 0.4); break; } } } break;
       case News.Gate: if (road.kind === Room.Narrow) notices.say('', NARROWS[road.across.kind]!.over, 'aside'); break;
+      case News.Pennies: case News.Bought: replay(this.jingle); break;
       case News.Touched: { const t = SCENES[b]; if (t) notices.say('', place > 0 ? t.well : t.ill, 'aside'); break; }
       case News.GotUp: notices.say('', W.gotUp.replace('#', WALKERS[6]!.name), 'aside'); break; // alloc-ok: once in a road
       case News.Home: notices.say('', LASTS[Math.max(0, road.ending)]!.done, 'aside'); break;
@@ -153,14 +154,14 @@ export class LongRoad {
     }
     if (this.left2 <= 0) return;
     const w = road.walkers; if (this.place >= 0) { this.x = w.x[this.place]!; this.z = w.z[this.place]!; }
-    const u = screen.unit; this.p.at(this.x, OVER_HEAD, this.z);
+    const u = screen.unit; this.p.at(this.x, road.stage === Stage.Hill ? OVER_HEAD + 0.7 : OVER_HEAD, this.z);
     // Always in the picture, clear of the faces at the left and of the candle below.
     this.saysSpot.to(Math.max(230 * u + screen.hu * 7, Math.min(screen.w - 230 * u, this.p.x)), Math.max(90 * u, Math.min(screen.h - screen.hud - 30 * u, this.p.y)));
   }
 
   // ------------------------------------------------------------------------------------------------ the frame
   frame(v: View, g: Game, dt: number, covered: boolean) {
-    this.g = g; if (road.on !== this.was) { this.was = road.on; this.shown.set(road.on); this.drawn.classList.toggle('on', road.on); if (!road.on) this.reset(); }
+    this.g = g; this.hidden = covered; if (road.on !== this.was) { this.was = road.on; this.shown.set(road.on); this.drawn.classList.toggle('on', road.on); if (!road.on) this.reset(); }
     if (!road.on) return;
     this.p.read(v); this.signs(g, covered); this.stops(g, covered); this.line(); this.path(); this.talk(dt);
     const who = road.waits, on = who >= 0 && !covered; this.waitOn.set(on);
@@ -194,7 +195,7 @@ export class LongRoad {
     else this.open2 = -1;
     this.stop.show(open); this.deaf.set(open);
   }
-  private open2 = -1; private readonly leaves = () => { uiSound(UiSound.Close); this.left = true; };
+  private open2 = -1; private hidden = false; private readonly leaves = () => { uiSound(UiSound.Close); this.left = true; };
   /** Five faces, or as many as there are. */
   private line() {
     const w = road.walkers;
@@ -205,9 +206,8 @@ export class LongRoad {
   }
   /** The beads of the little road: where she has been, and where she is. */
   private path() {
+    this.purse.set(num(road.purse));
     const at = road.stage === Stage.Hill ? 9 : road.stretch; if (at === this.stretch) return; this.stretch = at;
     this.beads.forEach((b, i) => b.setAttribute('class', `bead${i < at ? ' been' : ''}`)); const [x, y] = at >= 9 ? [HOUSE_AT[0], HOUSE_AT[1] + 3] : BENDS[at]!; this.here.style.transform = `translate(${x}px,${y}px)`; this.window2.setAttribute('class', `house${at >= 9 ? ' lit' : ''}`); // alloc-ok: nine times in a road
   }
 }
-/** How the last gate is called tonight, for the pages. */
-export const lastName = () => LASTS[Math.max(0, Math.min(2, road.ending))]!.name;
