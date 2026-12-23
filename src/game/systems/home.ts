@@ -233,9 +233,10 @@ export function createHomeSystem(): System {
       return;
     }
   }
+  /** Farthing does not count: he bites nobody, and he sits for good by what he has fetched, out of her sight. */
   function awake(g: Game): boolean {
     const n = fighters.near(Transform.x[g.player]!, Transform.z[g.player]!, HOME.alone);
-    for (let i = 0; i < n; i++) { const e = fighters.found[i]!; if (Fighter.side[e] === Side.Dead && g.world.has(e, Brain) && Brain.state[e]! >= S.Alert && Brain.state[e] !== S.Return && Brain.state[e] !== S.Calm) return true; }
+    for (let i = 0; i < n; i++) { const e = fighters.found[i]!; if (Fighter.side[e] === Side.Dead && g.world.has(e, Brain) && Brain.kind[e] !== ModelId.FerryDog && Brain.state[e]! >= S.Alert && Brain.state[e] !== S.Return && Brain.state[e] !== S.Calm) return true; }
     return false;
   }
 
