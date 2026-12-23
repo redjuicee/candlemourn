@@ -111,8 +111,8 @@ export const WEIR_DEAD: boolean = true;
 export const FIELD_DEAD: boolean = true;
 /** Whose dead walk in an area: its own, or the abbey's until they are there. */
 const deadOf = (area: number) => ((area === AreaId.Weir && !WEIR_DEAD) || (area === AreaId.Field && !FIELD_DEAD) ? AreaId.Abbey : area);
-/** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). */
-export const modelsFor = (area: number): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => ONLY_IN.every((who, a) => a === deadOf(area) || !who.includes(id)));
+/** The ModelIds a night in `area` can need: only these are loaded. Whoever is asked for all the same is not drawn (engine/characters.ts). `dog`: Farthing is hers, and goes everywhere. */
+export const modelsFor = (area: number, dog = false): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => (dog && id === ModelId.FerryDog) || ONLY_IN.every((who, a) => a === deadOf(area) || !who.includes(id)));
 
 /** The seven places of the abbey, in the order of docs/LORE.md, the Late House, then the seven of the Weir and the seven of the Long Field in the same order. */
 export const PLACES = ['stair', 'well', 'pouring', 'belfry', 'names', 'ninth', 'keeping', 'house', 'landing', 'towpath', 'nets', 'lane', 'eels', 'race', 'wheelhouse',

@@ -46,6 +46,8 @@ import { JOB_WORDS, JOBS_UI } from '../game/words/jobs.ts';
 import { JobNews } from '../game/jobs/job.ts';
 import { DeedLines } from './register/lines.ts';
 import { TRADE_UI } from '../game/words/register.ts';
+import { dogTold } from './nights/farthing.ts';
+import { DogNews } from '../game/data/farthing.ts';
 import { ROPE_UI } from '../game/words/ropes.ts';
 import { Register } from './register/register.ts';
 import { points } from '../game/trade.ts';
@@ -195,7 +197,7 @@ class Interface implements Presenter {
       }
       this.world.hint = this.hints.up; this.world.title = this.notices.rank !== Rank.None; this.world.hush = this.speech.up || this.notices.rank !== Rank.None || this.hints.up || this.busy > 0;
       this.world.busy = this.busy > 0; this.world.covered = this.map.open || shell.reading || this.menu.open; this.world.frame(v, g, dt); this.hud.frame(g, dt); if (moments.told !== this.crowds) { this.crowds = moments.told; if (!this.speech.up && !this.hints.up) this.hud.many(moments.total, moments.told); } this.map.frame(g, dt); this.tonight.frame(g); this.corner.frame(g, dt);
-      if ((this.lampClock -= dt) <= 0) { this.lampClock = 0.5; this.nearLamp(g); this.atHome(g); if (this.world.byRope) this.hints.want('rope'); }
+      if ((this.lampClock -= dt) <= 0) { this.lampClock = 0.5; this.nearLamp(g); this.atHome(g); if (this.world.byRope) this.hints.want('rope'); if (this.world.byDog) this.hints.want('farthing'); }
       const why = g.home.saveFailed; this.unkept.set(why !== 0 && this.began); if (why !== this.kept && this.began && g.time > 12 && this.notices.rank === Rank.None) { this.kept = why; this.notices.say('', NOT_KEPT[why]!, 'aside'); }
       this.names.frame(g, dt); this.learning.frame(g, this.notices); this.panel.frame(g);
     }
@@ -260,6 +262,7 @@ class Interface implements Presenter {
       case Ev.Stare: if (c !== 1) this.hints.want('slates'); break;
       case Ev.HandBell: if (c === 1 && e.b[i]! > 0) this.hints.want('rung'); break;
       case Ev.Telegraph: if (e.b[i] === SkillId.InkThrow) this.hints.want('ink'); break;
+      case Ev.Farthing: dogTold(g, this.notices, i); if (c === DogNews.Petted) this.hints.done('farthing'); break;
       case Ev.Rope: if (e.v[i]! > 0) { this.hints.done('rope'); this.notices.say('', ROPE_UI.sat[c ? 1 : 0], 'aside'); } else this.notices.say('', ROPE_UI.nobody, 'aside'); break;
       case Ev.Job: {
         const w = JOB_WORDS[g.run.job]!; if (c === JobNews.Begins) this.notices.say(w.begin, w.rule, 'agreed'); else if (c === JobNews.Says) this.notices.say('', w.says[e.b[i]!] ?? '', 'aside'); else if (c === JobNews.Done) this.notices.say(JOBS_UI.overDone[e.b[i]!]!, '', 'agreed'); else if (c === JobNews.Who) { const b = w.bigs?.[e.b[i]!]; if (b) this.notices.say(b.name, b.line, 'agreed'); } else if (c === JobNews.Lost) this.notices.say(JOBS_UI.overLost, '', 'agreed');

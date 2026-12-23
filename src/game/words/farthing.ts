@@ -1,6 +1,6 @@
 /** Farthing at home, and out (systems/farthing.ts). He waited for Sim Tallis, who is not coming; he knows that now. House rules are in docs/LORE.md: nobody says so out loud. */
 export const FARTHING_UI = {
-  name: 'Farthing', under: 'He comes along, if you like.',
+  name: 'Farthing', /** Whoever fetches things at the School since he has gone home. */ other: "Somebody's Dog", under: 'He comes along, if you like.',
   /** On his collar. */
   tag: 'Farthing. If found, he is not lost.',
   /** Over him, the first few times she stands by him. */

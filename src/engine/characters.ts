@@ -14,6 +14,9 @@ import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
 import { redress } from './dresses.ts';
 import type { Presenter, View } from './view.ts';
+import { DogParts } from './dogparts.ts';
+import { headOf, Petting } from './petting.ts';
+import { farthing, isHers } from '../game/systems/farthing.ts';
 import type { Sky } from './sky.ts';
 import { coarser, rigFromGltf, type BakedClip, type Rig } from './rig.ts';
 import { hasStandIn, placeholderRig } from './placeholder.ts';
@@ -80,6 +83,8 @@ const OWN: readonly (readonly [number, number, number, number, number, number])[
 
 /** Her company, and what comes out of the dark with it: nothing about them glows, and what shows when they are struck or come and go is cold. Told to the shader as a glow of -1. */
 const COLD: ReadonlySet<number> = new Set([ModelId.Guest, ModelId.Horse]);
+/** Farthing stands in a little of the light that is there for her: a wet brown dog on a dark floor is not much to look at. */
+const HIS_LIGHT = 0.42;
 const HEROES: ReadonlySet<number> = new Set([ModelId.Mourner, ModelId.Ringer, ModelId.Sexton, ModelId.Teller, ModelId.Bidder, ModelId.Eater]);
 
 export class Characters implements Presenter {
@@ -109,6 +114,8 @@ export class Characters implements Presenter {
   private readonly ghostFill = uniform(new Color(0.1, 0.004, 0.004)) as N; private readonly ghostRim = uniform(new Color(0.95, 0.22, 0.07)) as N;
   private readonly outlines: Mesh[] = []; private readonly outlineRow = uniform(0, 'int') as N; private readonly outlineOn = uniform(0) as N;
   private pointedAt = 0;
+  /** What the ferryman's dog has on, and how each of the six bends down to him. */
+  private dog: DogParts | null = null; private readonly petting: (Petting | undefined)[] = []; private readonly his = new Float32Array(3);
   /** By ClassId: 1 where the hero's body has its second coat on. */
   private readonly second = new Uint8Array(CLASS_COUNT);
   /** Warm light of head flames and glowing wax. */
@@ -124,7 +131,7 @@ export class Characters implements Presenter {
     this.query = g.world.query(Transform, Model, Anim);
     const thin: (Uint16Array | null)[] = [];
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    await Promise.all(modelsFor(g.run.area).map(async (id) => {
+    await Promise.all(modelsFor(g.run.area, isHers(g.home.candles)).map(async (id) => {
       const file = MODEL_FILES[id];
       let rig: Rig | null = null;
       try {
@@ -138,6 +145,8 @@ export class Characters implements Presenter {
       rig ??= placeholderRig(id);
       this.rigs[id] = rig;
       dye(rig.geometry, id);
+      if (id === ModelId.FerryDog && rig.socket.has('bowl')) this.dog = new DogParts(rig, isHers(g.home.candles));
+      if (HEROES.has(id) && isHers(g.home.candles) && rig.socket.has('foreL')) this.petting[id] = new Petting(rig);
       if (v.quality.lightModels) { const less = await fewer(rig.geometry); if (less) rig.geometry.setIndex(new BufferAttribute(less, 1)); } else thin[id] = await fewer(rig.geometry, FALLEN_SHARE);
     }));
     const wax = this.material(solid(v.quality)), line = this.outline(v), hidden = this.silhouette(v);
@@ -299,6 +308,7 @@ export class Characters implements Presenter {
       mesh.base = from; mesh.count = Math.max(1, row - from); mesh.visible = row > from; mesh.casters = 0;
     }
     this.visible = row;
+    this.dog?.dye(g);
     this.marks(g, dt);
     this.tex.needsUpdate = true;
   }
@@ -346,7 +356,7 @@ export class Characters implements Presenter {
       data[o + 1] = ax * k * s; data[o + 9] = az * k * s;
     }
     data[o + 12] = hit; data[o + 13] = Math.max(Model.dissolve[e]!, this.gone[e]!); data[o + 14] = Model.flame[e]! * this.hush; data[o + 15] = Model.seed[e]!;
-    data[o + 16] = COLD.has(Model.id[e]!) || (Model.id[e] === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) ? -1 : Model.glow[e]!; data[o + 17] = e === p ? 1 : 0;
+    data[o + 16] = COLD.has(Model.id[e]!) || (Model.id[e] === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) ? -1 : Model.glow[e]!; data[o + 17] = e === p ? 1 : g.world.ref(e) === farthing.ref ? HIS_LIGHT : 0;
     // Whoever stands between the camera and the Mourner steps back into the dark a little.
     let veil = 0;
     if (e !== p && p >= 0) {
@@ -359,6 +369,8 @@ export class Characters implements Presenter {
     const back = (1 - alpha) * STEP, w = Anim.blend[e]!;
     this.sample(rig.clips[Anim.clip[e]!]!, Anim.time[e]! - back * Anim.rate[e]!, Anim.loop[e]!, rig.bones, o + HEAD * 4, 1);
     if (w < 1) this.sample(rig.clips[Anim.prevClip[e]!]!, Anim.prevTime[e]!, 0, rig.bones, o + HEAD * 4, 1 - w * w * (3 - 2 * w));
+    if (Model.id[e] === ModelId.FerryDog) this.dog?.fold(g, e, data, o + HEAD * 4);
+    else if (e === p && farthing.lean > 0) { const him = g.world.deref(farthing.ref), pet = this.petting[Model.id[e]!]; if (him >= 0 && pet) { headOf(him, e, s, this.his); pet.bend(data, o + HEAD * 4, farthing.lean, g.time, this.his[0]!, this.his[1]!, this.his[2]!); } }
   }
 
   /** Writes a clip's pose into a row. `k` < 1 mixes it over what is there. */

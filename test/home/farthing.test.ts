@@ -27,7 +27,7 @@ function night(save: Save, area = 0, seed = 3): Simulation {
 const run = (sim: Simulation, seconds: number, each?: () => boolean | void) => { for (let i = 0; i < seconds * 60; i++) { sim.step(1 / 60); if (each?.()) return true; } return false; };
 const far = (sim: Simulation) => { const e = bodyOf(sim.g), p = sim.g.player; return Math.hypot(Transform.x[e]! - Transform.x[p]!, Transform.z[e]! - Transform.z[p]!); };
 /** Nobody but the two of them. */
-const alone = (sim: Simulation) => { const { g } = sim, q = g.world.query(Fighter, Health); for (let i = q.count - 1; i >= 0; i--) if (q.ids[i] !== g.player) g.world.kill(q.ids[i]!); g.world.flush(); g.dungeon.packs.length = 0; };
+const alone = (sim: Simulation) => { const { g } = sim, q = g.world.query(Fighter, Health); for (let i = q.count - 1; i >= 0; i--) if (q.ids[i] !== g.player) g.world.kill(q.ids[i]!); g.world.flush(); g.dungeon.packs!.length = 0; };
 const put = (sim: Simulation, x: number, z: number) => { const p = sim.g.player; Transform.x[p] = Transform.px[p] = x; Transform.z[p] = Transform.pz[p] = z; };
 function heard(sim: Simulation) { const r = sim.g.events.reader(); return (what: number) => { let n = 0; while (r.next()) if (sim.g.events.type[r.i] === Ev.Farthing && sim.g.events.c[r.i] === what) n++; return n; }; }
 

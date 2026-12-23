@@ -1,6 +1,7 @@
 /** Words only the interface needs: hints and the list of keys. Everything else is in game/text.ts, and the same voice applies. */
 import { HEAVY_UI } from '../game/words/heavy.ts';
 import { Bar } from '../game/ids.ts';
+import { FARTHING_UI } from '../game/words/farthing.ts';
 import { SCHOOL_HINTS } from '../game/words/ropes.ts';
 import { CLASSES, CLASS_SAYS, HINTS, HOUSE_UI, type ClassSays } from '../game/text.ts';
 
@@ -47,6 +48,7 @@ export const HINT = {
   trade: { key: 'K', text: 'opens your trade. There is a point to spend.' },
   board: { key: '', text: HINTS.board },
   remembered: { key: '', text: HINTS.remembered },
+  farthing: { key: 'F', text: FARTHING_UI.hint },
   register: { key: 'B', text: 'opens the register. Somebody writes it all down.' },
 } as const satisfies Record<string, { key: string; text: string; own?: keyof ClassSays['hints'] }>;
 export type HintId = keyof typeof HINT;
