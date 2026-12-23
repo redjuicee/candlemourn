@@ -1,16 +1,16 @@
 /** What the people of the house say, and when it is said for the first time tonight. */
 import type { Game } from '../../game/game.ts';
-import { remarkOf, threadOf, type Remark } from '../../game/remarks.ts';
+import { remarkOf, talkOf, threadOf, type Remark } from '../../game/remarks.ts';
 import { nightsBegun } from '../../game/save.ts';
 import { idaEvening, NPC_KEYS, NPC_LINES, npcGreeting, npcLine, type EveningLine, type NpcMoment } from '../../game/text.ts';
 
-/** By NpcId: the night in which each of them was last spoken to, was last heard to say the night's own greeting, and went on with the thread of whoever is out; and what was said last. By whom as well: everybody has nights of their own. */
-const met = [0, 0, 0, 0, 0], greeted = [0, 0, 0, 0, 0], last = ['', '', '', '', ''];
+/** By NpcId: the night in which each of them was last spoken to, was last heard to say the night's own greeting, and went on with the thread of whoever is out, and had something to say about nothing much; and what was said last. By whom as well: everybody has nights of their own. */
+const met = [0, 0, 0, 0, 0], greeted = [0, 0, 0, 0, 0], talked = [0, 0, 0, 0, 0], last = ['', '', '', '', ''];
 let threaded = 0, n = 0;
 
 /**
  * What one of them says as she comes up. First what will not wait, then the night's own greeting, then whatever else has happened, one
- * thing at a time, and when there is nothing: the weather.
+ * thing at a time, and when there is nothing: one new thing a night, and then the weather.
  */
 export function greeting(g: Game, who: number): string {
   const { night } = g.home, { cls } = g.ps, now = night * 8 + cls, first = met[who] !== now, own = night <= NPC_LINES[NPC_KEYS[who - 1]!].greet.length && greeted[who] !== now;
@@ -20,6 +20,8 @@ export function greeting(g: Game, who: number): string {
   if (own) { greeted[who] = now; return (last[who] = npcGreeting(who, night, true, 0, cls)); }
   const thread = threaded === now ? null : threadOf(g, who);
   if (thread) { threaded = now; return tell(g, who, thread); }
+  const talk = talked[who] === now ? null : talkOf(g, who);
+  if (talk) { talked[who] = now; return tell(g, who, talk); }
   return (last[who] = pastime(who));
 }
 function tell(g: Game, who: number, r: Remark) { g.commands.said(r.key, r.mark); return (last[who] = r.line); }

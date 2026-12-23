@@ -4,6 +4,7 @@ import { Button } from '../game/game.ts';
 import { ENOUGH, HINT, HINT_IDS, hintText, nextHint, URGENT, type HintId } from './say.ts';
 import { placeOnBar } from '../game/data/skills.ts';
 import { SKILL_COUNT, type Place } from '../game/ids.ts';
+import { AGAIN_SAYS } from '../game/words/again.ts';
 import { FINISHED, FINISHED_SHOWN, NIGHT_OPENINGS, OSMER, OSMER_IN_ORDER, CLASSES, keeperOf, PLACES, UI, openingFor, pickLine, type OsmerMoment } from '../game/text.ts';
 import { Flag, Txt, h, ready, replay, svg } from './dom.ts';
 import { ICON } from './icons.ts';
@@ -127,6 +128,8 @@ export class Speech {
   cls = 0;
   /** AreaId: who is talking. */
   area = 0;
+  /** How often the candle here has burned down before tonight. */
+  met = 0;
   private left = 0;
   /** A line of his is up. */
   get up() { return this.left > 0; }
@@ -143,7 +146,9 @@ export class Speech {
     // The first thing he says without the wax is said to this one alone.
     const n = this.turn[moment]!, hers = m === 'phase3' ? 1 : 0;
     const who = keeperOf(this.area);
-    this.text.set(hers && n === 0 && line < 0 ? who.first[this.cls]! : pickLine(who.says[m], line >= 0 ? line : n - hers));
+    // Somebody who has been here before is greeted a little as if.
+    const again = m === 'enter' && line < 0 && this.met > 0 ? AGAIN_SAYS[this.area] : undefined;
+    this.text.set(again ? pickLine(again, this.met - 1 + n) : hers && n === 0 && line < 0 ? who.first[this.cls]! : pickLine(who.says[m], line >= 0 ? line : n - hers));
     this.turn[moment] = n + 1;
     this.left = 4.2; replay(this.anim);
   }

@@ -4,6 +4,7 @@ import { generate, buffersOf } from '../../src/world/gen.ts';
 import { NavCore } from '../../src/world/navcore.ts';
 import { VIGNETTES } from '../../src/game/data/vignettes.ts';
 import { AREA_PLACES, ModelId } from '../../src/game/ids.ts';
+import { INSCRIPTIONS } from '../../src/game/text.ts';
 import { Tile, type DungeonData } from '../../src/world/types.ts';
 
 const SEEDS = 240;
@@ -141,4 +142,21 @@ test('every scene that must be there is there, whole', () => {
     assert.deepEqual([lit, out], [11, 1]);
   });
   assert.ok(VIGNETTES.filter((v) => v.required).length > 15);
+});
+
+test('the vestry and the side table are in every abbey, open to walk up to, and nobody has got up in them', () => {
+  each((d, nav) => {
+    const walk = reach(d, nav, d.start.x, d.start.z, 0.5);
+    for (const [place, id, name] of [['names', 'names_coats', 'coat_pegs'], ['pouring', 'pouring_kept', 'table_laid']] as const) {
+      const at = d.inscriptions.filter((i) => i.place === place && INSCRIPTIONS[place][i.index]!.id === id);
+      assert.equal(at.length, 1, id);
+      const s = at[0]!;
+      assert.ok(walk(s.x, s.z, 0.6), `${id} cannot be read`);
+      let near = false;
+      for (let i = 0; i < d.pieces.count; i++) if (d.pieceNames[d.pieces.piece[i]!] === name && Math.hypot(d.pieces.x[i]! - s.x, d.pieces.z[i]! - s.z) < 4) near = true;
+      assert.ok(near, `${id}: no ${name}`);
+      assert.equal(d.rooms[d.roomOf[Math.floor(s.z) * d.w + Math.floor(s.x)]! - 1]!.place, place);
+      for (const p of d.spawns) assert.ok(Math.hypot(p.x - s.x, p.z - s.z) > 1, `somebody stands at ${id}`);
+    }
+  });
 });

@@ -75,6 +75,8 @@
 .letter.hester { color: #17302c; letter-spacing: -.008em; }
 .letter.harvey { color: #43230f; line-height: 1.42; letter-spacing: .02em; background: linear-gradient(168deg, #e9d6a6, #cfb67c); }
 .letter.pask { font-size: 1.8rem; font-style: italic; } .letter.cissy { color: #2f1f33; font-style: italic; letter-spacing: .02em; }
+.letter.perrin { color: #1f2838; letter-spacing: .01em; background: linear-gradient(168deg, #e6dcc4, #cdbf9c); }
+.letter.agnes { font-style: italic; color: #3b1f22; background: linear-gradient(168deg, #f3ead2, #e2d2ae); }
 .letter.ida { font-size: 2.1rem; color: #2a170a; background: linear-gradient(168deg, #f6ecd0, #e6d5a4); }
 .leafpage.letters .blank { padding-bottom: .8rem; }
 .missing { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.6rem 2.2rem; } .torn { display: block; } .torn svg { display: block; width: 100%; filter: drop-shadow(0 .2rem .3rem rgba(40,24,10,.4)); } .torn:nth-child(2n) { transform: rotate(3deg); } .torn:nth-child(3n) { transform: rotate(-4deg) scaleX(.94); }
@@ -86,3 +88,11 @@
 
 /* ------------------------------------------------------------------ said in the middle of a night */
 .notice.inbook { top: 19%; padding: 1.6rem 2rem 2rem; } .notice.inbook h2 { font-size: 2.9rem; letter-spacing: .04em; color: #f0d6a4; } .notice.inbook i { width: 26rem; margin: .4rem auto .3rem; } .notice.inbook p { font-size: 1.95rem; }
+
+/* ---- the parish: one drawing, always the whole of it (register/parish.ts) */
+.leafpage.parish { height: 100%; min-height: 0; } .leafpage.parish > svg { display: block; width: 100%; height: 100%; }
+.register .window:has(.leafpage.parish) { mask: none; overflow: hidden; padding: min(.8rem, .8vh) 0 0; }
+.parish text { font-size: 21px; font-style: italic; text-anchor: middle; fill: #2f2115; paint-order: stroke; stroke: rgba(204,187,146,.8); stroke-width: 4px; stroke-linejoin: round; } .parish .name { font-size: 28px; font-weight: 700; fill: var(--ink); } .parish .ink .name { font-size: 26px; font-weight: 400; }
+.parish .shut { opacity: .7; } .parish .spot.shut path { fill: none; stroke-dasharray: 5 5; stroke-width: 1.7; }
+.parish .count { font-size: 20px; font-weight: 700; fill: #7c2309; }
+.parish .title { font-size: 46px; font-variant-caps: small-caps; letter-spacing: .08em; fill: #5e1d08; } .parish .north { font-size: 20px; font-weight: 700; font-style: normal; } .parish .water { font-size: 21px; letter-spacing: .12em; fill: #22352f; stroke: none; }

@@ -2,7 +2,7 @@
 import { Ev } from '../core/events.ts';
 import { C, FOUND_COUNTS, KIND_NEEDS } from './data/deeds.ts';
 import { NOTICES } from './data/nights.ts';
-import { pays } from './foes.ts';
+import { lessons, pays } from './foes.ts';
 import type { Game } from './game.ts';
 import { AREA_KEYS, MODEL_FILES } from './ids.ts';
 import { yearOf } from './trade.ts';
@@ -23,7 +23,7 @@ export const kindOpen = (g: Game, k: number) => { const need = KIND_NEEDS[k]; re
 /** Years in the trade for the one who is out, as many times as tonight's notice says. */
 export function earn(g: Game, n: number) {
   const { trade } = g.home, was = yearOf(trade.earned);
-  trade.earned += n * (pays(g, 'years') ? NOTICES.years : 1);
+  trade.earned += n * lessons(g) * (pays(g, 'years') ? NOTICES.years : 1);
   const year = yearOf(trade.earned);
   if (year > was) { g.events.emit(Ev.Year, g.player, -1, year); g.home.saveVersion++; }
 }

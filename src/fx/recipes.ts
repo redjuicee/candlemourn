@@ -9,6 +9,8 @@ export const spark: Spec = { kind: P.Spark, color: EMBER, life: 0.42, size: 0.02
 export const hotSpark: Spec = { ...spark, color: FLAME_HOT, life: 0.55, size: 0.03, end: 0.01, stretch: 0.045 };
 export const ironSpark: Spec = { ...spark, color: [3.2, 2.5, 1.7], life: 0.3, drag: 3.5, stretch: 0.03 };
 export const ember: Spec = { kind: P.Glow, color: gain(EMBER, 1.5), life: 1.5, size: 0.05, end: 0.02, gravity: -0.9, drag: 1.6, wobble: 0.5, vary: 0.5 };
+/** Goes straight up, slowly, and takes its time. */
+export const goodnight: Spec = { ...ember, life: 2.1, size: 0.06, gravity: -1.7, drag: 1.1, wobble: 0.22 };
 export const emberFall: Spec = { ...ember, life: 1.1, gravity: 3.2, wobble: 0.25 };
 export const fire: Spec = { kind: P.Fire, color: FLAME, life: 0.5, size: 0.22, end: 0.42, gravity: -3.2, drag: 3, spin: 2, cover: 0.35, vary: 0.35 };
 export const fireSmall: Spec = { ...fire, life: 0.38, size: 0.15, end: 0.27, cover: 0.25 };
@@ -60,3 +62,11 @@ export const osmerSweep: Swing = { kind: A.Wax, color: MOLTEN, gain: 1.4, cover:
 export const osmerFrenzy: Swing = { kind: A.Fire, color: EMBER, gain: 0.9, cover: 0.3, from: 1.4, to: -1.4, r0: 0.45, h0: 1.7, r1: 1, h1: 1.1, sweep: 0.12, linger: 0.22, tail: 0.9 };
 export const osmerFrenzyBack: Swing = { ...osmerFrenzy, from: -1.4, to: 1.4 };
 export const waxWall: Swing = { kind: A.Wax, color: MOLTEN, gain: 1.2, cover: 0.9, from: 0, to: 6.2832, r0: 0.17, h0: 0, r1: 0.215, h1: 0.95, sweep: 0.01, linger: 0.75, tail: 50, grow: 4 };
+/** A piece of such a wall, by half its angle: made once for each angle there is. */
+const pieces: Swing[] = [];
+export function waxPiece(half: number): Swing {
+  for (let i = 0; i < pieces.length; i++) if (Math.abs(pieces[i]!.from - half) < 0.02) return pieces[i]!;
+  const s: Swing = { ...waxWall, from: half, to: -half, r0: 0.95, r1: 1.05, linger: 0.6, grow: 0.1 }; // alloc-ok: once for each angle
+  pieces.push(s); // alloc-ok: once for each angle
+  return s;
+}

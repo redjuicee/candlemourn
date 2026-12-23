@@ -45,6 +45,8 @@ Rules: every attack over 10% of the player's health is telegraphed at least 0.5 
 
 **Hester Quill** (the Weir, PLACES.md): rings of water from under her key with gaps that shift, and a wave across the whole floor with one dry way through; then the paddles of the wheel, lane by lane, while the drowned come up; then only her two hands. Lit lamps weaken him. About 90 seconds at the expected level.
 
+**The second time.** Whoever has put out one of the three candles before is met with one more move in the second or third part, never twice in twenty seconds, and with a line that half knows her (`src/game/enemies/again.ts`, `data/again.ts`, `words/again.ts`). Osmer pours four rings from the wall inwards, with two gaps that go round. Hester lets two waves cross, dry where both leave a way. Harvey whistles, and a row of corn walks over the field with one opening and the Gleaners behind it. The first meeting is as it was, step for step.
+
 ## 4. Keepsakes (loot)
 
 Eight places: Snuffer, Shroud, Lantern, Ring, and the four small ones worth half as much, Hood, Gloves, Boots, Brooch. Three rarities: *plain*, *kept*, *cherished*. Kept items have 1-2 affixes, cherished ones have a named effect that changes a skill (for example: Lance forks on the first enemy it kills; Wickstep's fire line lasts twice as long; Reap's third swing throws a wave). A run drops about 14 items, at least 2 cherished, and those two always change one of her own skills. Picking up by clicking or walking over; an upgrade arrow says at once whether it is better. The first things found fill the empty places. Pennies, merchants, the dipping pot and the cupboard are in the Late House ([HOME.md](HOME.md)).

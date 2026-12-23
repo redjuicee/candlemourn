@@ -27,7 +27,7 @@ export const mostOf = (id: AffixId, slot: number, level: number) => rolled(middl
 export const rollValue = (rng: Rng, id: AffixId, slot: number, level: number) => rolled(middle(id, slot, level) * rng.range(ROLL.low, ROLL.high));
 
 /** A first number after `steps` steps. */
-export const strengthened = (first: number, steps: number) => (steps > 0 ? neat(first * (1 + STRENGTHEN.share * steps)) : first);
+export const strengthened = (first: number, steps: number) => (steps > 0 ? neat(first * (1 + STRENGTHEN.share * Math.min(steps, STRENGTHEN.well) + STRENGTHEN.slow * Math.max(0, steps - STRENGTHEN.well))) : first);
 
 const line = (stat: AffixId, first: number, steps: number, better = 1): Affix => { const value = better === 1 ? strengthened(first, steps) : neat(strengthened(first, steps) * better); return { stat, value, text: AFFIXES[stat].stat.replace('#', String(value)) }; };
 
@@ -115,7 +115,7 @@ export const sellPrice = (it: Item) => Math.max(1, Math.floor(it.score * TRADE.s
 /** Pennies it costs on the shelf. */
 export const buyPrice = (it: Item) => Math.max(1, Math.ceil(it.score * TRADE.buy * (1 - haggle.off)));
 /** Pennies for the next step, or 0 when it can take no more. */
-export const strengthenPrice = (it: Item) => (it.steps >= STRENGTHEN.steps ? 0 : Math.round(STRENGTHEN.first * share(it.slot) * STRENGTHEN.more ** it.steps * (1 - haggle.off)));
+export const strengthenPrice = (it: Item) => (it.steps >= STRENGTHEN.steps ? 0 : Math.round(STRENGTHEN.first * share(it.slot) * STRENGTHEN.more ** Math.min(it.steps, STRENGTHEN.well) * STRENGTHEN.slowMore ** Math.max(0, it.steps - STRENGTHEN.well) * (1 - haggle.off)));
 /** Pennies for another line in place of one, or 0 when it has none that can go. */
 export const changePrice = (it: Item) => (it.affixes.length < 2 ? 0 : Math.round((CHANGE.cost + CHANGE.more * it.changed) * share(it.slot) * (1 - haggle.off)));
 /** The first line is what the slot always gives, so it stays. */

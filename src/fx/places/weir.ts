@@ -21,6 +21,7 @@ import { drop, dust, ironSpark, tollSweep } from '../recipes.ts';
 import { S } from '../solids.ts';
 import { makeNoise } from '../textures.ts';
 import { Lines, Net } from './net.ts';
+import { HESTER_MOVES } from '../../game/data/hester.ts';
 import { Wave } from './wave.ts';
 
 /** River water at night: what little light there is, and a green in it. */
@@ -46,8 +47,11 @@ const PRINTS = 44, PRINT_LIFE = 4.5, PADDLES = 14, POURS = 4;
 const REACH = 13, AXLE = 15.5, SWING = 0.46;
 const TURN = Math.asin(REACH / AXLE);
 
+/** One wave: how many of its warnings came, when the first and the second row land, and where its ends are. */
+class Told { readonly v = new Float64Array(12); rows = 0; by = 0; broken = 1; wave!: Wave }
+
 export class WeirFx {
-  readonly net: Net; readonly lines = new Lines(); readonly wave: Wave;
+  readonly net: Net; readonly lines = new Lines();
   private readonly fx: Fx;
   /** How wet each of them is, 0..1: what drips, and what their feet leave. */
   private readonly wet = new Float32Array(MAX_ENTITIES);
@@ -57,8 +61,8 @@ export class WeirFx {
   private readonly at = new Float32Array(3);
   /** The hands: how far they have closed. */
   private grip = 0;
-  // The wave, as its warnings said: how many of them came, when the first and the second row land, and where its ends are.
-  private readonly v = new Float64Array(12); private rows = 0; private by = 0; private broken = 1;
+  /** The waves, as their warnings said. The second is only there when two cross. */
+  private readonly waves: readonly [Told, Told] = [new Told(), new Told()];
   // Paddles on their way: near end of the lane, its way, when it strikes.
   private readonly pOn = new Uint8Array(PADDLES); private readonly px = new Float32Array(PADDLES); private readonly pz = new Float32Array(PADDLES); private readonly pdx = new Float32Array(PADDLES); private readonly pdz = new Float32Array(PADDLES); private readonly pw = new Float32Array(PADDLES); private readonly pAt = new Float64Array(PADDLES); private pNext = 0;
   /** Sluices that have just gone down: where, and how long the river still pours through. */
@@ -67,11 +71,11 @@ export class WeirFx {
   constructor(fx: Fx, v: View) {
     this.fx = fx;
     const noise = makeNoise();
-    this.net = new Net(noise); this.wave = new Wave(noise);
-    this.net.add(v.scene); this.lines.add(v.scene); this.wave.add(v.scene);
+    this.net = new Net(noise); this.waves[0].wave = new Wave(noise); this.waves[1].wave = new Wave(noise);
+    this.net.add(v.scene); this.lines.add(v.scene); for (const w of this.waves) w.wave.add(v.scene);
   }
   clear() {
-    this.wet.fill(0); this.fAge.fill(99); this.s.fill(0); this.s[2] = this.s[4] = -1; this.grip = 0; this.rows = 0; this.broken = 1; this.pOn.fill(0); this.gLeft.fill(0);
+    this.wet.fill(0); this.fAge.fill(99); this.s.fill(0); this.s[2] = this.s[4] = -1; this.grip = 0; for (const w of this.waves) { w.rows = 0; w.broken = 1; } this.pOn.fill(0); this.gLeft.fill(0);
   }
 
   /** Rings, a crown of water, and drops: somebody came through it, or something fell in. */
@@ -107,7 +111,7 @@ export class WeirFx {
       }
       case Ev.Step: this.step(g, i); break;
       case Ev.Telegraph: this.told(g, i); return false;
-      case Ev.TelegraphEnd: if (e >= 0 && !g.world.has(e, Corpse)) { const by = g.world.ref(e); if (this.by === by && g.time < this.v[8]! - 0.1) this.broken = 0; for (let k = 0; k < PADDLES; k++) if (this.pOn[k] && g.time < this.pAt[k]! - SWING) this.pOn[k] = 0; } return false;
+      case Ev.TelegraphEnd: if (e >= 0 && !g.world.has(e, Corpse)) { const by = g.world.ref(e); for (let k = 0; k < 2; k++) { const w = this.waves[k]!; if (w.by === by && g.time < w.v[8]! - 0.1) w.broken = 0; } for (let k = 0; k < PADDLES; k++) if (this.pOn[k] && g.time < this.pAt[k]! - SWING) this.pOn[k] = 0; } return false;
       case Ev.Death: {
         // A coat full of river, let go of.
         const m = b.c[i]!;
@@ -151,7 +155,7 @@ export class WeirFx {
 
   /** What Hester's warnings say about the water that is coming. */
   private told(g: Game, i: number) {
-    const b = g.events, skill = b.b[i]!, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!, long = b.v[i]!, lands = g.time + b.w[i]!, v = this.v;
+    const b = g.events, skill = b.b[i]!, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!, long = b.v[i]!, lands = g.time + b.w[i]!;
     if (skill === SkillId.HesterWheel) {
       const n = this.pNext; this.pNext = (n + 1) % PADDLES;
       this.pOn[n] = 1; this.px[n] = x + dx * long * 0.5; this.pz[n] = z + dz * long * 0.5; this.pdx[n] = dx; this.pdz[n] = dz; this.pw[n] = b.y[i]!; this.pAt[n] = lands;
@@ -160,11 +164,13 @@ export class WeirFx {
     if (skill !== SkillId.HesterWave) return;
     const by = b.a[i]! >= 0 ? g.world.ref(b.a[i]!) : 0;
     // Its rows come one after another in the same step: the first two are the two halves of the first, the third says which way it goes and how fast.
-    if (this.rows === 0 || g.time > v[9]!) { this.rows = 0; v[9] = g.time + 0.05; this.by = by; this.broken = 1; }
-    const n = this.rows++;
+    // All the rows of one, and then still more: another one crosses it.
+    const one = this.waves[0], w = one.rows >= HESTER_MOVES.wave.rows * 2 && g.time <= one.v[9]! ? this.waves[1] : one, v = w.v;
+    if (w.rows === 0 || g.time > v[9]!) { w.rows = 0; v[9] = g.time + 0.05; w.by = by; w.broken = 1; }
+    const n = w.rows++;
     if (n === 0) { v[0] = x; v[1] = z; v[2] = dx; v[3] = dz; v[4] = long; v[7] = lands; }
     else if (n === 1) { v[5] = (x - v[0]!) * v[2]! + (z - v[1]!) * v[3]!; v[6] = long; }
-    else if (n === 2) { const wx = x - v[0]!, wz = z - v[1]!, d = Math.max(0.01, Math.sqrt(wx * wx + wz * wz)); v[10] = d / Math.max(0.02, lands - v[7]!); this.wave.floor.value.set(v[0]! + v[2]! * v[5]! * 0.5, wx / d, v[1]! + v[3]! * v[5]! * 0.5, wz / d); }
+    else if (n === 2) { const wx = x - v[0]!, wz = z - v[1]!, d = Math.max(0.01, Math.sqrt(wx * wx + wz * wz)); v[10] = d / Math.max(0.02, lands - v[7]!); w.wave.floor.value.set(v[0]! + v[2]! * v[5]! * 0.5, wx / d, v[1]! + v[3]! * v[5]! * 0.5, wz / d); }
     v[8] = lands;
   }
 
@@ -256,9 +262,9 @@ export class WeirFx {
   private hands = 1;
 
   /** A wall of water, exactly where its warnings land: the crest is over the middle of a row when that row strikes. */
-  private crossing(g: Game, alpha: number, warm: boolean) {
-    const v = this.v, w = this.wave, fx = this.fx, p = fx.parts, now = g.time - (1 - alpha) / 60;
-    const on = this.rows > 2 && this.broken > 0 && now > v[7]! - 0.55 && now < v[8]! + 0.4;
+  private crossing(g: Game, alpha: number, warm: boolean, told: Told) {
+    const v = told.v, w = told.wave, fx = this.fx, p = fx.parts, now = g.time - (1 - alpha) / 60;
+    const on = told.rows > 2 && told.broken > 0 && now > v[7]! - 0.55 && now < v[8]! + 0.4;
     w.mesh.visible = on || warm;
     if (!on) { if (warm) w.how.value.set(0, 0, 0, 1); return; }
     const f = w.floor.value, speed = v[10]!, from = speed * (now - v[7]!), all = speed * (v[8]! - v[7]!);
@@ -345,7 +351,7 @@ export class WeirFx {
       const r = this.fr[i]!; d[0] = this.fx_[i]!; d[1] = this.fy[i]!; d[2] = this.fz[i]!; d[3] = r; d[4] = Math.sin(this.fa[i]!); d[5] = Math.cos(this.fa[i]!); d[6] = 0; d[7] = 1; d[8] = 0.62 * this.fWet[i]! * (1 - a / PRINT_LIFE); d[9] = 0; d[10] = i * 0.17; d[11] = 1;
       fx.decals.lay(D.Print, FOAM);
     }
-    this.throwing(v, g, alpha, warm); this.hooked(v, g, alpha); this.gripping(g); this.crossing(g, alpha, warm); this.paddles(g, alpha); this.pours(); this.mill(g);
+    this.throwing(v, g, alpha, warm); this.hooked(v, g, alpha); this.gripping(g); this.crossing(g, alpha, warm, this.waves[0]); this.crossing(g, alpha, warm, this.waves[1]); this.paddles(g, alpha); this.pours(); this.mill(g);
     if (warm) { const q = this.lines.q; q.fill(0); q[1] = q[4] = -60; q[3] = 1; q[7] = 0.01; this.lines.put(ROPE); }
     this.lines.end(warm);
   }

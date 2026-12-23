@@ -63,6 +63,8 @@ export const AREA_MARK: readonly string[] = [
 ];
 
 /** How heavy a notice is, a candle for each. */
+/** A chandler's weight, with the knob one lifts it by. */
+export const WEIGHT_MARK = '<svg viewBox="0 0 28 32"><path fill="currentColor" d="M14 1a4.500 4.500 0 0 1 3 7.800V12h6l3 19H2l3-19h6V8.800A4.500 4.500 0 0 1 14 1z"/><path d="M8.500 17h11" stroke="#1a100a" stroke-opacity=".55" stroke-width="1.800"/></svg>';
 export const CANDLE_MARK = `<svg viewBox="0 0 20 48"><path ${hot} d="M10 2c4 6 5.500 8 5.500 11.500a5.500 5 0 0 1-11 0C4.500 10 6 8 10 2z"/><path d="M10 14v7" stroke="currentColor" stroke-width="1.800"/><path fill="currentColor" d="M3 23c2-3 12-3 14 0v22H3z"/></svg>`;
 /** What is left of a candle in a sitting. Lit while there is any of it. */
 export const STUB_MARK = `<svg viewBox="0 0 28 40"><g class="lit"><path fill="#ff9a3c" d="M14 1c5 7 7 10 7 14.500a7 6.500 0 0 1-14 0C7 11 9 8 14 1z"/><path fill="#fff0b8" d="M14 9c2.500 3.500 3.500 5 3.500 7.500a3.500 3.500 0 0 1-7 0C10.500 14 11.500 12.500 14 9z"/></g><path d="M14 18v6" stroke="#1a120c" stroke-width="2"/><path class="wax" fill="#ecd9ae" d="M4 26c0-4 20-4 20 0l1 10H3z"/><path fill="#b59358" d="M1 35h26c0 6-26 6-26 0z"/></svg>`;

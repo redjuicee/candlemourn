@@ -38,7 +38,7 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   bought: { name: 'Bess Had Your Size', line: 'Buy things at the house.' },
   sold: { name: 'Have We Met', line: 'Sell things at the house.' },
   strengthened: { name: 'Another Coat', line: 'Have things dipped in Sister Maud\'s pot.' },
-  fiveCoats: { name: 'As Thick as a Candle', line: 'Give a thing all five of its coats.' },
+  fiveCoats: { name: 'As Thick as a Candle', line: 'Give a thing five coats of wax.' },
   changed: { name: 'Not That One', line: 'Have Maud change a line for another.' },
   evenings: { name: 'Drink Your Tea', line: 'Hear out one of the evenings by the fire.' },
   notices: { name: 'You Did Say', line: 'Do what a notice on the board asked.' },
@@ -84,5 +84,6 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   whole: { name: 'Never So Much as Flickered', line: 'Put out a candle without going out that night.' },
   dry: { name: 'Not a Drop', line: 'Put out a candle and drink no chrism that night.' },
   quick: { name: 'Home While It Is Hot', line: 'Put out a candle within ten minutes.' },
+  scale: { name: 'Honest Weight', line: 'Put out a candle with this many pennyweights on the scale.' },
   thread: { name: 'Hanging by the Wick', line: 'Put out a candle with hardly any health left.' },
 };

@@ -70,6 +70,8 @@ const played = await page.evaluate(async ([every, part]) => {
     await run('they are finished', 3, true);
     for (const c of [1, 14]) { g.run.notice = { area: 0, condition: c, pay: 0, slot: 0, pennies: 0 }; await run(`condition ${c}`, 1.5, false); } g.run.notice = null;
   };
+  // Whoever keeps a candle has met her before, and does what he only does then (enemies/again.ts).
+  for (const k of ['abbey', 'weir', 'field']) g.home.register.counts[`candles.${k}`] = 1;
   if (part === 'area') {
     const E = g.events, dead = g.run.area === 1 ? [21, 22, 23] : [25, 26, 27], Fi = C.Fighter, Mo = C.Model;
     const some = () => { const p = near(); for (const id of dead) for (let k = 0; k < 2; k++) { const e = cm.spawnEnemy(g, id, p.x + 2 + k, p.z + 1.5 - k * 2, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } };

@@ -81,6 +81,19 @@ export function cancelStrikes(g: Game, by: number) {
   if (any) g.events.emit(Ev.TelegraphEnd, by, -1, 0, Transform.x[by], 0, Transform.z[by]);
 }
 
+/** Whether a blow that is on its way lands within `seconds` where the player stands, or within `margin` of there. Only looks. */
+export function blowNear(g: Game, seconds: number, margin: number): boolean {
+  const p = g.player;
+  if (game !== g || p < 0) return false;
+  const px = Transform.x[p]!, pz = Transform.z[p]!;
+  for (let i = 0; i < MAX; i++) {
+    if (!live[i] || at[i]! - g.time > seconds) continue;
+    if (bound[i]) { const by = g.world.deref(owner[i]!); if (by < 0 || g.world.has(by, Corpse)) continue; }
+    for (let k = 0; k < 5; k++) if (inShape(shape[i]!, x[i]!, z[i]!, dx[i]!, dz[i]!, r[i]!, extra[i]!, px + (k === 1 ? margin : k === 2 ? -margin : 0), pz + (k === 3 ? margin : k === 4 ? -margin : 0))) return true;
+  }
+  return false;
+}
+
 /** Lands what is due. Called by both the enemy and the boss system; runs once a step. */
 export function stepStrikes(g: Game, addZone: AddZone) {
   if (game !== g || g.tick < lastTick) resetStrikes(g);

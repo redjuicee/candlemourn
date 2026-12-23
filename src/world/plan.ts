@@ -187,6 +187,22 @@ export class Generator {
   }
   protected readonly shut: [Frame, number, number, number, number][] = [];
 
+  /**
+   * A small place of its own off a hall, 4 m wide and 4 deep, its middle at z: off the far side (-1) or the near one (1). The room before
+   * it is kept free at once. It is built when all the halls are, so that the plan is the same with it as it was without.
+   */
+  protected nook(f: Frame, room: number, id: string, side: -1 | 1, h: number, z: number) {
+    const { b } = this, x0 = side < 0 ? -h - 4 : h, v = V[id]!;
+    b.claim(f, side < 0 ? -h : h - 1.5, z - 2, side < 0 ? -h + 1.5 : h, z + 2);
+    this.nooks.push(() => {
+      b.paint(f, room, x0, z - 2, x0 + 4, z + 2, 'plain');
+      // The wall it is set against is one the camera sees, and so is the one its left hand is on.
+      if (side < 0) this.scene(f, room, id, x0 + v.d / 2, z, 90, { mirror: f.t === 0 });
+      else this.scene(f, room, id, x0 + 2, z - 2 + v.d / 2);
+    });
+  }
+  protected readonly nooks: (() => void)[] = [];
+
   // ---------------------------------------------------------------- the plan
 
   build(): DungeonData {
@@ -250,6 +266,7 @@ export class Generator {
     b.paint(root, hub, H, -2, H + GAP, 2, 'plain');
     b.paint(root, hub, -door - 2, H, -door + 2, H + GAP, 'plain'); b.arch(root, -door, H + GAP, 0);
     this.ninth(H);
+    for (const n of this.nooks) n();
     return this.finish();
   }
 
@@ -422,6 +439,8 @@ export class Generator {
     this.chest(f, h + 2.6, ze, -HALF, 'pouring');
     this.stores(f, h + 0.7, ze - 2.4, 3, 'x'); this.stores(f, h + 1.2, ze + 2.4, 2, 'x');
     this.candles(f, h + 3.4, ze + 1.5, true, 0.55, 4);
+    // And a side table at the other end of the same wall, laid for one of them who is not in.
+    this.nook(f, room, 'pouring_kept_back', 1, h, ze >= -10 ? -L + 10 : -6);
     this.stores(f, h - 0.6, -L + 1, rng.int(2, 5), 'z');
     this.torch(f, -h, -13.2 + (left < -14 ? 0.2 : 0), 90, 0.7);
     this.candles(f, h - 0.7, -2.2, true, 0.5, 4.5); this.candles(f, h - 0.8, -L + 7.5, true, 0.45, 4);
@@ -494,6 +513,8 @@ export class Generator {
       if (k === 0) { for (const d of [-1.7, 0, 1.7]) b.add(f, d === 1.7 ? 'sarcophagus_open' : 'sarcophagus', -h - 2.6, z + d, HALF); this.candles(f, -h - 0.7, z - 2.3, true, 0.6, 4.5); }
       else { this.chest(f, -h - 3, z, HALF, 'names'); b.add(f, 'candelabrum', -h - 3.3, z - 1.8, 0, { lit: false }); b.add(f, 'candelabrum', -h - 3.3, z + 1.8, 0, { lit: false }); this.candles(f, -h - 1, z + 2.2, true, 0.5, 4); }
     });
+    // The vestry, in the bay next to the first chapel, which nobody else has asked for.
+    this.nook(f, room, 'names_vestry', -1, h, bay(1));
     // One on the near side, half way, for the queue that would not fit.
     const zn = bay(wrong + 1) - (bay(wrong + 1) % 2 ? 1 : 0);
     b.paint(f, room, h, zn - 3, h + 4, zn + 3, 'plain');

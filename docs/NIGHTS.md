@@ -88,12 +88,25 @@ From the second night on one or two small things lie aside from the way (at leas
 | `dog` | a hound told to stay: walk it to a stone in another hall | it is *A Dog That Likes You* from then on |
 | `stones` | three stones and a question; the answer is on a wall of the same hall (`RIDDLES`) | something cherished; a wrong one a few pennies |
 | `draught` | 30 s without her lantern, and everybody glows | five times the pennies for whoever is finished meanwhile |
-| `letter` | lies there | one more in the register (`counts.letters`, up to 12) |
+| `letter` | lies there | one more in the register (`counts.letters`, up to 24) |
+| `situp` | the abbey's own: a candle nearly down and a stool with nobody on it; within 3 m for 18 s, while she says three things people remember, and whoever is near comes to hear | all her Flame, pennies, a kept thing |
+| `eel` | the Weir's own: an eel in a bucket, to be carried to the water in another part; the third knock she takes on the way and he goes by himself | pennies, a kept thing |
+| `hiding` | the Long Field's own: somebody sits and counts, and three who hid from the stacking are somewhere in the same part; nothing marks them but a mote now and then | pennies, a kept thing |
 
 - **Which.** `tonights(cls, night, letters)` in `game/happenspots.ts`: two a night, never the same on two nights running, all eight within eight nights; every other night a letter instead of the second. **Where** is worked out from the abbey's own number before the first step (`layOut`).
+- **A place's own.** `OWN`, by place: a third on the list every third night from the third on (`ownTonight`), done when `happened.own.<class>` is tonight's number.
 - **State.** `things` in `systems/happenings.ts` (what, where, what it is up to, how far along), `Ev.Happen` (c: which, b: `Now`). What is done tonight is the number `happened.<class>` in the register (night * 4 and a bit for each), so nothing in the save had to change and nothing pays twice. Counted under `happen.<id>`.
 - **Another one:** add its id at the end of `HAPPEN_IDS`, words, a place in `layOut`, a function in `systems/happenings.ts`; `TURNS` and the order in `round()` say how they take turns.
 - **The test player** walks past them. `node test/bot/run.ts --night 4 --happens` does them.
+
+## 10. Heavier by choice
+
+Wax is reckoned in pennyweights, and there is a scale under the board. Once a candle has been put out, she may put one on; a candle put out with `n` on it gives her one more, up to five. Chosen on the board at home and on the last page (minus and plus, by mouse or key), it counts from the next night on until she takes it off again, each of the five for themselves. Tonight's (`g.run.heavy`) stays what it is, and a sitting keeps it on every stair. What she has asked for is `g.home.heavy`, through `g.commands.weigh(n)`.
+
+- **What it does:** `HEAVY` in `data/nights.ts`, asked for in `game/foes.ts` like everything else that weighs on a night. The dead have more health and hit harder, whoever keeps the candle has more health too and hits harder, though by less, everybody is a little quicker at three and at five, and one more is well remembered at two and at four. The blows grow faster than the count: by the time she has five, what she wears has long outgrown the first. What the scale adds never takes one blow past 85% of her full health.
+- **What it pays,** for each: 20% more pennies, 15% more years in the trade, a level on everything found, and kept and cherished things more often.
+- **Where it is seen:** under the map while there is any, and in the ledger's sums. The register counts `heavy.1` to `heavy.5`; the deed is `scale`.
+- **Try it:** `node test/bot/run.ts --heavy 5 --night 6`, bare-handed; `node test/bot/economy.ts --nights 8 --set PLAY.heavy=5` puts on whatever is to be had, night after night, with everything she has found.
 
 ## Balance
 

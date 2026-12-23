@@ -19,6 +19,7 @@ export const FIELD_INSCRIPTIONS: Readonly<Record<FieldPlace, readonly Inscriptio
     { id: 'gap_wages', hand: 'chalk', on: 'wall', lines: ['Hands wanted for the harvest. Four days.', '(the four has been gone over many times)'] },
     { id: 'gap_wheel', hand: 'scratched', on: 'wall', lines: ['Gone for the wheelwright.', 'Do not unload it, I will not be long.'] },
     { id: 'gap_bottle', hand: 'noticed', on: 'wall', lines: ['A jar of cider, stood in the shade.', 'The shade has not moved.'] },
+    { id: 'gap_dinner', hand: 'noticed', on: 'wall', lines: ['Dinner under the hedge. Five hats, six plates.', 'Nobody could say whose it was, so nobody cleared it.'] },
   ],
   headland: [
     { id: 'headland_thorn', hand: 'carved', on: 'wall', lines: ['N. and H.', 'Sat here. Will again.'] },
@@ -26,6 +27,7 @@ export const FIELD_INSCRIPTIONS: Readonly<Record<FieldPlace, readonly Inscriptio
     { id: 'headland_table', hand: 'noticed', on: 'wall', lines: ['The harvest supper, laid for thirty.', 'Nobody will sit down before Harvey does.'] },
     { id: 'headland_pegs', hand: 'chalk', on: 'wall', lines: ['Put it back where you got it.', 'One peg is empty. We know who has it.'] },
     { id: 'headland_birds', hand: 'scratched', on: 'wall', lines: ['The swallows did not go this year.', 'They did not go this year either.'] },
+    { id: 'headland_jacket', hand: 'noticed', on: 'wall', lines: ['A scarecrow in somebody\'s good jacket, buttoned right.', 'There is a peppermint in the pocket, for the sermon.'] },
   ],
   barn: [
     { id: 'barn_lamp', hand: 'carved', on: 'lamp', lines: ['For whoever is still at it.', 'No flame past the post. This one is allowed.'] },

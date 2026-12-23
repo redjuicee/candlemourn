@@ -56,7 +56,8 @@ export const SkillId = {
   Knock: 64, Ask: 65, Lift: 66, CloseRanks: 67, BlackHorse: 68, WholeVillage: 69, ExcuseMe: 70, Guest: 71,
   // Hester Quill (enemies/hester.ts).
   HesterMow: 72, HesterThrust: 73, HesterKey: 74, HesterWave: 75, HesterWheel: 76, HesterRush: 77, HesterHands: 78,
-  // Harvey Tull (enemies/harvey.ts). 79 to 89 are free.
+  // Harvey Tull (enemies/harvey.ts). 80 to 89 are free. HarveyWalk is the row that walks, for somebody he has met before.
+  HarveyWalk: 79,
   HarveyRow: 90, HarveyCut: 91, HarveyBack: 92, HarveyCorn: 93, HarveyThree: 94, HarveyOver: 95, HarveySwathe: 96,
 } as const;
 export type SkillId = (typeof SkillId)[keyof typeof SkillId];

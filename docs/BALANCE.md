@@ -196,3 +196,17 @@ Main 40304e5, nights 1 to 8 going abbey, Weir, Field, 8 seeds, all five classes;
 ## Happenings, and a notice from the board in the house
 
 Main a1be052, nights 1 to 9 round the three places, five classes, 4 seeds, 2,160 nights: walking past the happenings, doing them (`--set PLAY.happens=1`), beginning them and walking off (`PLAY.happens=2`), and doing them with a notice taken in the house every night (`PLAY.board=2`). Every night could be finished, no door home stayed shut, and no blow came unannounced. Doing them brings about 170 pennies more a night and takes 15 seconds.
+
+## Pennyweights on the scale
+
+`HEAVY` in `data/nights.ts` (docs/NIGHTS.md, 10). Nights 6 and 7 of the same eight Mourners, dressed by five nights before them, with five pennyweights on. Times she goes out in a night:
+
+| The dead hit harder by | The keeper by | Quicker by | Keeper's health | Average | Good |
+| --- | --- | --- | --- | --- | --- |
+| 80% | 80% | 12% | 70% | 0.4 | 0 |
+| 200% | 200% | 12% | 70% | 1.5 | 0.1 |
+| 300% | 300% | 12% | 70% | 3.1 | 0.75 |
+| 210% | 210% | 20% | 85% | 2.6 | 0.5 |
+| **210%** | **140%** | **20%** | **85%** | **2.0** | **0.5** |
+
+The first three rows are night 6 alone. A straight 16% for each pennyweight was hardly felt: what she wears by then takes it back, so blows grow faster than the count. Eight Mourners are few, so read it as a direction.

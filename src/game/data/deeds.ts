@@ -8,7 +8,7 @@
 import { CLASS_KEYS, ModelId, MODEL_FILES, type AreaId } from '../ids.ts';
 import { CHERISHED } from '../text.ts';
 import { HAPPEN_COUNTS, LETTERS, TURNS } from './happenings.ts';
-import { CLASS_KINDNESSES, CONDITION_IDS, KINDNESS_IDS, SHARED_KINDNESSES, TRAIT_IDS, type KindnessId } from './nights.ts';
+import { CLASS_KINDNESSES, CONDITION_IDS, HEAVY_IDS, KINDNESS_IDS, SHARED_KINDNESSES, TRAIT_IDS, type KindnessId } from './nights.ts';
 
 /** What a finished step gives: pennies; a point for the knacks; a cherished thing in the cupboard; a kindness that is on the dishes from now on. */
 export type Pay = number | 'point' | 'thing' | { readonly opens: KindnessId };
@@ -96,7 +96,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'together', chapter: 'finds', of: [C.together], steps: [[2, 100], [4, 'thing']] },
   { id: 'beloved', chapter: 'finds', of: [C.beloved], steps: [[1, 300], [6, 900]] },
   { id: 'fondest', chapter: 'finds', of: [C.fondest], steps: [[3, 300], [30, 'thing']] },
-  { id: 'letters', chapter: 'finds', of: ['letters'], steps: [[1, 50], [LETTERS, 'point']] },
+  { id: 'letters', chapter: 'finds', of: ['letters'], steps: [[1, 50], [LETTERS / 2, 'point'], [LETTERS, 'thing']] },
   { id: 'kindnesses', chapter: 'finds', of: [C.kindnesses], steps: [[10, 50], [100, 400]] },
   { id: 'kinds', chapter: 'finds', of: kinds(0, SHARED_KINDNESSES), each: true, steps: [[15, 100], [SHARED_KINDNESSES, 'point']] },
   { id: 'thrice', chapter: 'finds', of: [C.thrice], steps: [[1, 100]] },
@@ -111,6 +111,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'dry', chapter: 'long', of: [C.dry], steps: [[1, 125]] },
   { id: 'quick', chapter: 'long', of: [C.quick], steps: [[1, 125]] },
   { id: 'thread', chapter: 'long', of: [C.thread], steps: [[1, 125]] },
+  { id: 'scale', chapter: 'long', of: HEAVY_IDS.slice(1), each: true, steps: [[1, 100], [3, 'point'], [5, 'thing']] },
 ];
 
 /** One step of a row, as it is checked, kept and told. */

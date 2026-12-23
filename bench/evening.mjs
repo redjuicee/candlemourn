@@ -48,7 +48,9 @@ const button = async (css) => { const el = page.locator(css).first(); await el.w
 /** The ways on, on a last page that is opened again. Closed on the page after the third candle, that one comes again as well. */
 const ways = async () => { await button('.ending .onward button, .ending .leaf.on button'); await wait(400); if (await page.locator('.ending .leaf.on').count()) await press('.ending .leaf button'); await button('.ending .onward button'); };
 
-const save = (over) => ({ v: 5, cls: CLS, told: 1, pennies: 700, stash: [], candles: [1, 0, 0], register: { counts: {}, deeds: [] }, others: [], seed: 11, night: 1, nightsDone: 1, best: 500, repeat: false, worn: [], bag: [], shelf: [], soldBack: [], soldFor: [], bundle: [], tonight: {}, run: { area: 0, level: 9, xp: 0, gifts: [], stubs: 3 }, board: [], picked: -1, longest: 0, trade: { earned: 900, knacks: [] }, ...over });
+/** --again: whoever keeps the candle has met her before, and has one more move. */
+const AGAIN = a.includes('--again') ? { 'candles.abbey': 2, 'candles.weir': 1, 'candles.field': 1 } : {};
+const save = (over) => ({ v: 5, cls: CLS, told: 1, pennies: 700, stash: [], candles: [1, 0, 0], register: { counts: AGAIN, deeds: [] }, others: [], seed: 11, night: 1, nightsDone: 1, best: 500, repeat: false, worn: [], bag: [], shelf: [], soldBack: [], soldFor: [], bundle: [], tonight: {}, run: { area: 0, level: 9, xp: 0, gifts: [], stubs: 3 }, board: [], picked: -1, longest: 0, trade: { earned: 900, knacks: [] }, ...over });
 
 const oneNight = async () => {
   let was = null, r = null;

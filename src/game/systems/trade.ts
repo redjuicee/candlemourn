@@ -183,7 +183,7 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
       if (stronger ? price <= 0 : !Number.isInteger(c) || !canChange(it, c)) return REFUSED;
       if (ps.pennies < price) return REFUSED;
       ps.pennies -= price;
-      if (stronger) { strengthenItem(it); count(g, C.strengthened); if (it.steps >= STRENGTHEN.steps) count(g, C.fiveCoats); } else { changeLine(dice, it, c); count(g, C.changed); }
+      if (stronger) { strengthenItem(it); count(g, C.strengthened); if (it.steps === STRENGTHEN.well) count(g, C.fiveCoats); } else { changeLine(dice, it, c); count(g, C.changed); }
       if (a === Where.Worn) refreshStats(g);
       return stronger ? UiSound.Strengthen : UiSound.Change;
     }

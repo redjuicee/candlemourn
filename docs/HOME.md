@@ -23,7 +23,7 @@ That is where the door goes. **The Late House** is an inn over the hill, where t
 
 **What Ida is told, night by night** (six short beats, one each night, said once when you first come home that night; the last on night 6): she sat up for you as a child too; you went out for one night, eleven years ago; she never let the lantern's flame out in the house; *what was my name?* she asks once, lightly; and then you know it. Nobody says "mother" out loud. You did to Ida what the valley did to its dead, and you mend it. There is one evening for each night that anybody begins, whichever of the five it is (`nightsBegun`). That is the long story, told entirely by one person pouring tea.
 
-**What else they say** is in `src/game/words/house.ts`, and when is in `src/game/remarks.ts`. `remarkOf(g, who)` and `threadOf(g, who)` only read; a page shows the line and calls `commands.said(key, mark)`. What has been said is kept in the register's numbers as `said.<topic>.<who>`. The order as she comes up to somebody (`greeting` in `src/ui/pages/people.ts`): news of the other places, the night's own greeting, the thread of whoever is out, any other remark, the weather. A letter is found by `count(g, 'letters')`, and shows in the register's last leaf.
+**What else they say** is in `src/game/words/house.ts`, and when is in `src/game/remarks.ts`. `remarkOf(g, who)` and `threadOf(g, who)` only read; a page shows the line and calls `commands.said(key, mark)`. What has been said is kept in the register's numbers as `said.<topic>.<who>`. The order as she comes up to somebody (`greeting` in `src/ui/pages/people.ts`): news of the other places, the night's own greeting, any other remark, the thread of whoever is out, one new line a night about nothing much (`talkOf`, from the ninth night), the weather. A letter is found by `count(g, 'letters')`, and shows in the register's last leaf.
 
 ## The house
 
@@ -53,7 +53,7 @@ A weapon and some cherished things belong to one class. They can lie in anybody'
 | Brooch | flameGain (half) | fire, chrism, light, flameMax |
 
 - 6 new bases for each new slot (24), 8 new cherished ones, 2 for each new slot, with named effects that change play. Words in `text.ts`, pictures in the atlas.
-- An item carries `base` (its id in `text.ts`), `steps` (times strengthened, 0 to 5) and `changed` (lines changed).
+- An item carries `base` (its id in `text.ts`), `steps` (times strengthened, 0 to 15) and `changed` (lines changed).
 - The bag holds 20.
 - A thing for one of the four small places is worth half (`SLOT_SHARE` in `data/items.ts`): its numbers, its price and what Maud asks for it. All four together weigh as much as two of the old ones.
 - `src/game/keepsakes.ts` makes them and knows their prices: `sellPrice`, `buyPrice`, `strengthenPrice`, `changePrice`, `canChange`, `lineChoices`, `afterStrengthen`.
@@ -67,7 +67,7 @@ A weapon and some cherished things belong to one class. They can lie in anybody'
 | She buys for | score x 5 (a kept thing about 175) |
 | Shelves | Bess 5 (snuffer, shroud, hood, gloves, boots), Tobit 3 (ring, brooch, lantern), at today's item level, and never below what the night before ended with; new after each lamp and each night. No cherished things |
 | Bought back | the last 6 things sold, at the price paid. Bess and Tobit both buy anything, and both keep the same six |
-| Strengthen (Maud) | +8% of its first numbers a step, 5 steps; 130, 208, 333, 532, 852, half for the small places |
+| Strengthen (Maud) | +8% of its first numbers a step, 5 steps; 130, 208, 333, 532, 852, half for the small places. After them +5% a step up to the fifteenth, from 1,363, each 1.3 times the one before: what pennies are for once the rest is bought |
 | Change one line (Maud) | choose the line, get another of the same slot; 120, and 60 more each time on the same thing, half for the small places. Not the first line: that is what the slot always gives |
 | Cupboard (Ida) | 32 places, free |
 | Night n | see NIGHT in data/home.ts and OSMER_STATS.hp in data/enemies.ts, item level +1 a night; stops growing at night 8 |

@@ -133,6 +133,8 @@ test('every scene that must be there is there, whole', () => {
     for (const p of [...AREA_PLACES[2]!, 'house']) assert.ok(d.rooms.some((r) => r.place === p), p);
     for (const r of d.rooms) assert.ok(r.place === 'house' || AREA_PLACES[2]!.includes(r.place), r.place);
     assert.equal(new Set(d.inscriptions.map((i) => i.place)).size, 7);
+    // Two corners worth walking up to: six dinners and five hats, and the scarecrow in the good jacket.
+    for (const id of ['gap_dinner', 'headland_jacket']) assert.equal(d.inscriptions.filter((i) => INSCRIPTIONS[i.place][i.index]!.id === id).length, 1, id);
     for (const i of d.inscriptions) read.add(INSCRIPTIONS[i.place][i.index]!.id);
   });
   for (const p of AREA_PLACES[2]!) for (const i of INSCRIPTIONS[p]) assert.ok(read.has(i.id), `nobody ever reads ${i.id}`);

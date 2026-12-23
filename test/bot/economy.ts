@@ -26,7 +26,9 @@ import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
 import { answerAll } from '../../src/game/asked.ts';
 import { nextArea } from '../../src/game/areas.ts';
-import { CONDITION_IDS, KINDNESS, KINDNESS_IDS, SITTING, TRAIT_IDS } from '../../src/game/data/nights.ts';
+import { CONDITION_IDS, HEAVY, KINDNESS, KINDNESS_IDS, SITTING, TRAIT_IDS } from '../../src/game/data/nights.ts';
+import { openWeights } from '../../src/game/foes.ts';
+import { AGAIN } from '../../src/game/data/again.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import * as bidderData from '../../src/game/data/bidder.ts';
@@ -47,16 +49,16 @@ import { pct } from './summary.ts';
  * What --set can change: the game's own numbers, and what she does with the house.
  * home: 0 never, 1 once after each lamp, 2 also whenever she is under 85% health or out of Chrism and a lit lamp is within 30 m.
  * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things. gifts: whether she takes a kindness at each lamp. knacks: whether she spends her years in the trade.
- * weir: every which night, from the second on, is at the Weir (0: none). round: 1 goes round all three in turn, the Weir on the second night. field: from which night on (0 is the first) every one is at the Long Field. board: whether she takes one of the three notices, at random, which also says where; 2: she takes it at the board in the house, when she is there. happens: 1, she does the happenings she comes across; 2, she begins them and walks off. deeds: share of the pennies that deeds pay.
+ * weir: every which night, from the second on, is at the Weir (0: none). round: 1 goes round all three in turn, the Weir on the second night. field: from which night on (0 is the first) every one is at the Long Field. board: whether she takes one of the three notices, at random, which also says where; 2: she takes it at the board in the house, when she is there. happens: 1, she does the happenings she comes across; 2, she begins them and walks off. deeds: share of the pennies that deeds pay. heavy: how many pennyweights she puts on the scale, as soon as there are so many to be had, from night heavyFrom on.
  */
-const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, board: 0, deeds: 1, happens: 0 };
+const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, board: 0, deeds: 1, happens: 0, heavy: 0, heavyFrom: 2 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
-const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, HESTER: HESTER_STATS, HESTER_MOVES, HARVEY: HARVEY_STATS, HARVEY_MOVES, ...fieldData, DEEDS: Object.fromEntries(DEEDS.map((d) => [d.id, d])), TRAITS_DO, CONDITIONS_DO, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
+const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, AGAIN, HESTER: HESTER_STATS, HESTER_MOVES, HARVEY: HARVEY_STATS, HARVEY_MOVES, ...fieldData, DEEDS: Object.fromEntries(DEEDS.map((d) => [d.id, d])), TRAITS_DO, CONDITIONS_DO, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
 
 export interface Night {
   /** AreaId of where it was, the notice she took (its condition, or ''), pennies from deeds (in `earned` too), points she has spent on knacks. */
-  area: number; notice: string; deeds: number; knacks: number;
+  area: number; notice: string; deeds: number; knacks: number; heavy: number;
   /** Happenings: those begun, and those done or over with what they paid at once (`dinner done 72`). */
   aside: string[];
   /** Where and by whom she went out; hits nothing announced; seconds in each place; seconds of each part of the boss. */
@@ -92,7 +94,7 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
   const { ps, home, commands: ask } = g;
   if (PLAY.knacks) learnAtRandom(g, seed * 100 + n);
   const bot = new Bot(g, PROFILES[who]!, seed * 100 + n), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
-  const r: Night = { area: g.run.area, notice: g.run.notice ? CONDITION_IDS[g.run.notice.condition]! : '', deeds: 0, knacks: points(g).spent, died: [], sudden: [], time: {}, parts: [], night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], aside: [], stubs: SITTING.stubs, elites: [] };
+  const r: Night = { area: g.run.area, notice: g.run.notice ? CONDITION_IDS[g.run.notice.condition]! : '', deeds: 0, knacks: points(g).spent, heavy: g.run.heavy, died: [], sudden: [], time: {}, parts: [], night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], aside: [], stubs: SITTING.stubs, elites: [] };
   bot.gifts = PLAY.gifts > 0; bot.happens = PLAY.happens > 0; bot.leaves = PLAY.happens > 1; bot.likes = likes;
   const met = new Map<number, Night['elites']>(); let byElite: Night['elites'] | null = null, byAt = -9;
   let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
@@ -182,6 +184,7 @@ export function campaign(who: string, seed: number, nights: number, cls = 0, sit
     const { r, g } = playNight(who, seed, n, save, likes);
     out.push(r);
     if (r.ending !== 'finished' && n >= nights) break;
+    home.heavy = n + 2 < PLAY.heavyFrom ? 0 : Math.min(PLAY.heavy, openWeights(home.register.counts, home.candles));
     // Through the text and back, as the page does it.
     const kept = readSave(JSON.stringify(toSave(g)))!;
     const three = kept.board, dice = new Rng(seed * 101 + n);

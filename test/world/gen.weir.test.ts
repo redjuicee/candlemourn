@@ -36,8 +36,8 @@ function reach(d: DungeonData, nav: NavCore, x: number, z: number, radius: numbe
 test('the abbey is the one it was before the Weir, to the byte', () => {
   const h = createHash('sha256');
   for (const { abbey } of levels) h.update(JSON.stringify(abbey, (_k, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as Uint8Array) : v)));
-  // Twice since then something was added on purpose: the register's lectern in the Late House, and the board by its door.
-  assert.equal(h.digest('hex'), '22ef670bc0435a39fe8ad00232cbc8121b984b48ea9cf690339ba62f364da5ba');
+  // Three times since then something was added on purpose: the register's lectern in the Late House, the board by its door, and the vestry and the side table in the abbey.
+  assert.equal(h.digest('hex'), '7cdc6a598077404290a20c3d000375e90baf3316612fbd1b2a1f4001a613e109');
 });
 
 test('the same seed gives the same bytes, another seed another level', () => {
@@ -134,7 +134,7 @@ test('every scene that must be there is there, whole', () => {
   const count = (d: DungeonData, name: string) => { let n = 0; for (let i = 0; i < d.pieces.count; i++) if (d.pieceNames[d.pieces.piece[i]!] === name) n++; return n; };
   const read = new Set<string>();
   each((d) => {
-    assert.equal(count(d, 'vigil_lamp'), 3); assert.equal(count(d, 'sluice_gate'), 2); assert.equal(count(d, 'great_wheel'), 2); assert.ok(count(d, 'boy_cap') === 2);
+    assert.equal(count(d, 'vigil_lamp'), 3); assert.equal(count(d, 'sluice_gate'), 2); assert.equal(count(d, 'great_wheel'), 2); assert.equal(count(d, 'boy_cap'), 3); assert.equal(count(d, 'coat_pegs'), 2);
     for (const not of ['shoes', 'great_candle', 'wall_a', 'floor_a', 'arch', 'gate', 'pillar']) assert.equal(count(d, not), 0, not);
     assert.equal(count(d, 'chest'), d.chests.length); assert.equal(d.gateBraziers!.length, 3);
     for (const p of [...AREA_PLACES[1]!, 'house']) assert.ok(d.rooms.some((r) => r.place === p), p);
@@ -171,4 +171,19 @@ test('nets: nobody is noticed through one, and every blow goes through', () => {
     }
   });
   assert.ok(nets > SEEDS * 5, `${nets} nets`);
+});
+
+test('the eel man’s hut and the school porch: there every time, dry, to be walked up to, and nobody stands in them', () => {
+  for (let seed = 1; seed <= 240; seed++) {
+    const d = seed <= SEEDS ? levels[seed - 1]!.d : generate(seed, AreaId.Weir), nav = seed <= SEEDS ? levels[seed - 1]!.nav : new NavCore(d), go = reach(d, nav, d.start.x, d.start.z, 0.5);
+    for (const [place, id] of [['eels', 'eels_hut'], ['lane', 'lane_cap']] as const) {
+      const at = d.inscriptions.filter((i) => i.place === place && INSCRIPTIONS[place][i.index]!.id === id);
+      assert.equal(at.length, 1, `seed ${seed}: ${id}`);
+      const { x, z } = at[0]!, c = Math.floor(z) * d.w + Math.floor(x);
+      assert.ok(d.tile[c] === Tile.Floor && d.water![c] === 0 && d.rooms[d.roomOf[c]! - 1]!.place === place, `seed ${seed}: ${id} is not on its own floor`);
+      assert.ok(go(x, z, 0.8), `seed ${seed}: no way to ${id}`);
+      for (const s of d.spawns) assert.ok(Math.hypot(s.x - x, s.z - z) > 0.8, `seed ${seed}: somebody stands in ${id}`);
+    }
+    assert.ok(d.lights.length <= 95 && d.w <= 128 && d.h <= 128, `seed ${seed}: ${d.lights.length} lights, ${d.w} x ${d.h}`);
+  }
 });

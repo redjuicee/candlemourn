@@ -6,12 +6,14 @@
  * `audioPresenter.init` bakes every sound in workers and waits for them, so call it behind the
  * loading screen. The AudioContext is made there too but sleeps until the first click or key press anywhere.
  */
+import { BEAT, MANY, moments, NEARLY } from '../engine/moments.ts';
 import type { Presenter, View } from '../engine/view.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
 import { Anim, Corpse, Fighter, Health, Model, Transform } from '../game/components.ts';
 import { isBoss } from '../game/data/skills.ts';
 import type { Game } from '../game/game.ts';
-import { AreaId, classOfSkill, Clip, MODEL_FILES, ModelId, modelsFor, Rarity, Side, SkillId, TelegraphShape, UiSound, roleOf, type Place } from '../game/ids.ts';
+import { AreaId, Bar, classOfSkill, Clip, MODEL_FILES, ModelId, modelsFor, Rarity, Side, SkillId, TelegraphShape, UiSound, roleOf, type Place } from '../game/ids.ts';
+import { kitFor } from '../game/player/kits/index.ts';
 import { OSMER } from '../game/text.ts';
 import type { Query } from '../core/ecs.ts';
 import { onSetting, settings, silentPage } from '../ui/settings.ts';
@@ -37,7 +39,7 @@ const N = {
   hurt: id('hurt'), pin: id('pin'), low: id('low'), footStone: id('footStone'), footWax: id('footWax'), crit: id('crit'), burnTick: id('burnTick'), claws: id('claws'), footHeavy: id('footHeavy'), footSoft: id('footSoft'),
   swipeWax: id('swipeWax'), lunge: id('lunge'), leap: id('leap'), lob: id('lob'), splat: id('splat'), slamRise: id('slamRise'), slam: id('slam'), sweepIron: id('sweepIron'),
   osmerSweep: id('osmerSweep'), osmerFloor: id('osmerFloor'), osmerRise: id('osmerRise'), osmerGasp: id('osmerGasp'), osmerReach: id('osmerReach'), osmerSnuffout: id('osmerSnuffout'), osmerSummon: id('osmerSummon'), osmerStrike: id('osmerStrike'), phase: id('phase'), murmur: id('murmur'),
-  lampLit: id('lampLit'), lampOut: id('lampOut'), gate: id('gate'), chest: id('chest'), pickup: id('pickup'), levelUp: id('levelUp'), denied: id('denied'), wentOut: id('wentOut'), relit: id('relit'), greatOut: id('greatOut'), bell: id('bell'), houndBreath: id('houndBreath'),
+  lampLit: id('lampLit'), lampOut: id('lampOut'), gate: id('gate'), chest: id('chest'), pickup: id('pickup'), levelUp: id('levelUp'), denied: id('denied'), wentOut: id('wentOut'), relit: id('relit'), greatOut: id('greatOut'), bell: id('bell'), manyBell: id('manyBell'), greatReady: id('greatReady'), houndBreath: id('houndBreath'),
   penny: id('penny'), purse: id('purse'), doorOpen: id('doorOpen'), doorPass: id('doorPass'), bundleFall: id('bundleFall'), bundleGot: id('bundleGot'), footWood: id('footWood'),
 };
 const LOOT = [id('lootPlain'), id('lootKept'), id('lootCherished'), id('lootCherished')];
@@ -213,6 +215,7 @@ export class Sound implements Presenter {
     if ((this.check -= dt) <= 0) { this.check = 0.25; this.count(g, p); }
     if (this.beasts > 0 && (this.breath -= dt) <= 0) { this.breath = 1.6 + (g.tick % 17) * 0.12; const e = this.beasts - 1; if (g.world.isAlive(e)) m.playAt(N.houndBreath, Transform.x[e]!, Transform.z[e]!); }
     this.osmer(g, m);
+    this.answers(g, m);
     KITS[g.ps.cls]?.frame?.(m, g, dt);
     if (lv.state !== this.state) this.turn(g, s, lv.state);
     if (this.endAt > 0 && (this.endAt -= dt) <= 0) { s.music.set('song'); this.endAt = 0; this.bellIn = 25 * 6 * 0.345 + 8; }
@@ -235,8 +238,16 @@ export class Sound implements Presenter {
     const h = Math.max(0, Health.hp[p]! / Math.max(1, Health.max[p]!));
     if (h < this.hp && h > 0) for (let q = 1; q < 4; q++) if (this.hp > q / 4 && h <= q / 4) { m.play(N.pin, 0.9); break; }
     this.hp = h;
-    if (h > 0 && h < 0.3 && !g.ps.dead && g.level.state === 'playing') { if ((this.lowIn -= dt) <= 0) { this.lowIn = 0.75 + h * 1.6; m.play(N.low, 1); } } else this.lowIn = 0;
+    if (h > 0 && h < NEARLY && !g.ps.dead && g.level.state === 'playing') { if ((this.lowIn -= dt) <= 0) { this.lowIn = BEAT; m.play(N.low, 1); } } else this.lowIn = 0;
   }
+  /** Many finished at once: one low bell, lower the more there were. And the great skill, when it can be used again. */
+  private answers(g: Game, m: Mixer) {
+    if (moments.told !== this.told) { this.told = moments.told; const n = Math.min(20, moments.total) - MANY.from; m.play(N.manyBell, 0.75 + n * 0.017, 1.12 - n * 0.036); m.duck(0.7, 0.9); }
+    const { ps } = g, id = kitFor(ps.cls).bar[Bar.R]!, waits = ps.cooldown[id]! > 0.02;
+    if (this.waiting && !waits && ps.unlocked[id] && !ps.dead && !g.home.inside && g.level.state === 'playing') m.play(N.greatReady, 1, 1, 0, 18000, 0, Group.Ui);
+    this.waiting = waits;
+  }
+  private told = moments.told; private waiting = false;
   private count(g: Game, p: number) {
     const q = this.foes; let n = 0, beast = 0, best = 14; const px = p >= 0 ? Transform.x[p]! : 0, pz = p >= 0 ? Transform.z[p]! : 0;
     for (let i = 0; i < q.count; i++) {

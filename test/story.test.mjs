@@ -176,10 +176,13 @@ test('what the four say about what has happened: enough, short, said once, true 
   for (const id of ['weir', 'hester', 'field', 'harvey', 'three', 'beaten', 'sitting', 'remembered', 'beloved']) assert.deepEqual(Object.keys(h.REMARKS[id]), [...T.NPC_KEYS], id);
 });
 
-test('twelve letters: 25 to 45 words, different hands, and the last of them from the Late House', async () => {
-  const { LETTERS, LETTERS_UI } = await import('../src/game/words/letters.ts');
-  assert.equal(LETTERS.length, 12); assert.equal(new Set(LETTERS.map((l) => l.id)).size, 12); assert.ok(new Set(LETTERS.map((l) => l.hand)).size >= 8);
+test('two stories of twelve letters: 25 to 45 words, different hands, the first ends at the Late House, the second is signed once', async () => {
+  const { LETTERS, LETTERS_UI, STORY } = await import('../src/game/words/letters.ts');
+  assert.equal(LETTERS.length, 24); assert.equal(LETTERS.length, (await import('../src/game/data/happenings.ts')).LETTERS); assert.equal(new Set(LETTERS.map((l) => l.id)).size, 24); assert.ok(new Set(LETTERS.map((l) => l.hand)).size >= 8);
   for (const l of LETTERS) { const n = l.text.split(' ').length; assert.ok(n >= 25 && n <= 45, `${l.id} ${n}`); assert.ok(!/[\u2013\u2014]/.test(l.to + l.text + l.from), l.id); }
   // The lamps tell these, and nobody else does.
-  assert.deepEqual(LETTERS.filter((l) => /Linnet|scar|one hat|sit down/i.test(l.text)), []); assert.equal(LETTERS.at(-1).from, 'The Late House'); assert.ok(LETTERS_UI.name);
+  assert.deepEqual(LETTERS.filter((l) => /Linnet|scar|one hat|sit down/i.test(l.text)), []); assert.equal(LETTERS[STORY - 1].from, 'The Late House'); assert.ok(LETTERS_UI.name && LETTERS_UI.second);
+  // He never signs, and she never lets on until the last.
+  const two = LETTERS.slice(STORY); two.forEach((l, i) => assert.equal(l.hand, i % 2 ? 'agnes' : 'perrin', l.id));
+  assert.ok(two.every((l) => (l.hand === 'perrin') === (l.from === ''))); assert.deepEqual(two.filter((l) => /Perrin|Lowe/.test(l.to + l.text)).map((l) => l.id), ['bag']);
 });

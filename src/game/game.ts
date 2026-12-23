@@ -1,3 +1,4 @@
+import type { March } from './corn.ts';
 import type { World } from '../core/ecs.ts';
 import type { EventBus } from '../core/events.ts';
 import type { Rng } from '../core/math.ts';
@@ -78,6 +79,8 @@ export interface LevelState {
   water: Float32Array;
   /** The corn of the Long Field (game/corn.ts): how high each zone stands, 0..1; per cell what has gone down (Mown), empty elsewhere; how many cells ever did; where the ring is growing to; whether the last row goes down. */
   corn: Float32Array; mown: Uint8Array; felled: number; cornTo: number; rowDown: boolean;
+  /** A row of corn on its way over the Top Field (enemies/harvey.ts): marchAt() in corn.ts says how high it stands where. Only for the picture. */
+  march: March;
   /** Which light the Long Field has, for the mood: 0 the evening as it always is, 1 redder and lower (Harvey's second part and all after it), 2 the sun has set. */
   evening: number;
   place: Place; lampsLit: number;
@@ -114,6 +117,8 @@ export interface RunState {
   level: number; xp: number;
   /** It is morning: the last stub has burned down, or she went out on a notice that allows it once. `level.state` is 'ended' and the candle is not out. The next visit is an ordinary night. */
   over: boolean;
+  /** Pennyweights on the scale tonight, 0 to HEAVY.most (data/nights.ts). A sitting keeps them on every stair. */
+  heavy: number;
 }
 
 /** The Late House and everything that outlives a night. See docs/HOME.md. */
@@ -146,6 +151,8 @@ export interface HomeState {
   tonight: Tonight;
   /** Three pieces of paper for the night after this one; made by systems/notices.ts at the start of every night. `picked`: the one she said she would take, or -1. */
   board: Notice[]; picked: number;
+  /** Pennyweights she has put on the scale by the board, for the next night and those after it, until she takes them off again. */
+  heavy: number;
   /** How often each place's candle has been put out, by AreaId, by all of them together. */
   candles: number[];
   /** Longest sitting of the one who is out. */
@@ -190,6 +197,8 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   goDown(): void;
   /** At the board: notice `index` for the next night, or -1 for none. */
   pickNotice(index: number): void;
+  /** At the board and on the last page: so many pennyweights on the scale from the next night on. */
+  weigh(n: number): void;
   /** Takes the kindness on dish `index`. */
   takeKindness(index: number): void;
   /** Takes off what is worn in a slot, into the bag. */

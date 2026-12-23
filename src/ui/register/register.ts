@@ -12,7 +12,7 @@ import { CLASSES } from '../../game/text.ts';
 import { yearOf } from '../../game/trade.ts';
 import { CHAPTERS, DEEDS_TEXT } from '../../game/words/deeds.ts';
 import { KINDNESSES, NIGHTS_UI } from '../../game/words/nights.ts';
-import { LETTERS, LETTERS_UI } from '../../game/words/letters.ts';
+import { LETTERS, LETTERS_UI, STORY } from '../../game/words/letters.ts';
 import { DEAD_TEXT, REGISTER_UI as W } from '../../game/words/register.ts';
 import { Flag, h, svg } from '../dom.ts';
 import { keyCap, price } from '../look/look.ts';
@@ -23,10 +23,12 @@ import { CROSS } from '../pages/drawings.ts';
 import { paper } from '../paper.ts';
 import { pointerOver, uiSound } from '../shell.ts';
 import { KINDS, likeness } from './dead.ts';
+import { PARISH } from '../../game/words/parish.ts';
+import { parishMap } from './parish.ts';
 
 const PART = 128;
-type Leaf = 'near' | ChapterId | 'dead' | 'places' | 'letters';
-const LEAVES: readonly Leaf[] = ['near', ...CHAPTER_IDS, 'dead', 'places', 'letters'];
+type Leaf = 'near' | ChapterId | 'dead' | 'places' | 'letters' | 'parish';
+const LEAVES: readonly Leaf[] = ['near', ...CHAPTER_IDS, 'dead', 'places', 'letters', 'parish'];
 /** A blob of red wax with a flame pressed into it. */
 const SEAL = '<svg viewBox="0 0 64 64"><path d="M31 3c7-1 10 4 16 5 7 2 12 6 12 13 0 6 3 9 1 16-1 7-7 9-10 14-5 7-11 10-19 9-7 0-12-2-17-7-5-4-9-8-9-15 0-6-3-9 0-16 2-7 7-8 11-13 4-4 8-6 15-6z" fill="#7d1c10"/><path d="M31 5c6-1 9 4 15 5 6 2 10 5 10 11" fill="none" stroke="#d8644a" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><circle cx="32" cy="32" r="19" fill="#97281a"/><path d="M15 37a18 18 0 0 0 34 1" fill="none" stroke="#c44d36" stroke-width="2" opacity=".7"/><circle cx="32" cy="32" r="19" fill="none" stroke="#5a1009" stroke-width="2.4"/><path d="M32 17c6 8 9 11 9 17a9 9 0 0 1-18 0c0-6 3-9 9-17z" fill="#6d150c"/><path d="M32 27c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z" fill="#c44d36"/></svg>';
 /** A candle burned down to `k` of its length, in ink. */
@@ -43,6 +45,8 @@ function standing(g: Game, row: DeedRow): Standing {
 /** What is left under the pin of a letter that nobody has found. */
 const TORN = '<svg viewBox="0 0 120 70"><path d="M4 4h92l-9 7 3 8-14 4 1 9-17 2-3 10-15-1-6 10-13 1-7 9-12 4z" fill="#e6d8b2" stroke="#6d5434" stroke-width="1.400" stroke-linejoin="round"/><path d="M16 20h44M16 31h27" stroke="#4b3a28" stroke-width="1.600" stroke-linecap="round" opacity=".34"/><circle cx="13" cy="11" r="4.200" fill="#8a2f14"/><circle cx="11.800" cy="9.800" r="1.300" fill="#e08a62"/></svg>';
 const lettersIn = (g: Game) => Math.min(LETTERS.length, g.home.register.counts['letters'] ?? 0);
+/** How many letters the page speaks of: the first story, and both once that is whole. */
+const lettersOf = (n: number) => (n < STORY ? STORY : LETTERS.length);
 /** Why there is nothing to read about a place yet. */
 const shutFor = (g: Game, a: number) => (g.home.candles[a - 1] ? W.blank : W.closed[a]!);
 const shown = (g: Game, row: DeedRow) => row.area === undefined || areaOpen(g.home.candles, row.area) || total(g, row) > 0;
@@ -67,13 +71,13 @@ export class Register {
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', W.title); this.el.inert = true;
     root.append(this.el); this.on = new Flag(this.el, 'on');
   }
-  private name(l: Leaf) { return l === 'near' ? W.near : l === 'dead' ? W.dead : l === 'places' ? W.places : l === 'letters' ? LETTERS_UI.name : CHAPTERS[l].name; }
+  private name(l: Leaf) { return l === 'near' ? W.near : l === 'dead' ? W.dead : l === 'places' ? W.places : l === 'letters' ? LETTERS_UI.name : l === 'parish' ? PARISH.name : CHAPTERS[l].name; }
 
   show(g: Game, leaf?: Leaf) {
     this.g = g; this.open = true; this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Open);
     let all = 0, near = 0;
     for (const c of CHAPTER_IDS) { let n = 0, of = 0; for (const row of DEED_ROWS) if (row.chapter === c) { const s = standing(g, row); n += s.done; of += row.steps.length; if (s.next && s.share >= NEAR && shown(g, row)) near++; } all += n; this.counts.get(c)!.textContent = n ? `${n} / ${of}` : ''; this.tabs.get(c)!.classList.toggle('whole', n === of); }
-    const got = lettersIn(g); this.counts.get('letters')!.textContent = got ? `${got} / ${LETTERS.length}` : ''; this.tabs.get('letters')!.classList.toggle('whole', got === LETTERS.length);
+    const got = lettersIn(g); this.counts.get('letters')!.textContent = got ? `${got} / ${lettersOf(got)}` : ''; this.tabs.get('letters')!.classList.toggle('whole', got === LETTERS.length);
     this.counts.get('near')!.textContent = near ? String(near) : ''; this.sum.textContent = W.written.replace('#', String(all)).replace('~', String(DEEDS.length));
     this.turn(leaf ?? 'near', true);
   }
@@ -81,8 +85,8 @@ export class Register {
   turn(l: Leaf, quiet = false) {
     const g = this.g; if (!g) return; if (l !== this.leaf && !quiet) uiSound(UiSound.Leaf);
     this.leaf = l; this.slip.hide(); for (const [k, b] of this.tabs) { b.classList.toggle('at', k === l); b.setAttribute('aria-current', String(k === l)); }
-    this.head.textContent = this.name(l); this.under.textContent = l === 'near' ? W.nearUnder : l === 'dead' ? W.deadUnder : l === 'places' ? W.placesUnder : l === 'letters' ? LETTERS_UI.under : CHAPTERS[l].under;
-    this.page.className = `leafpage ${l === 'dead' || l === 'places' || l === 'letters' ? l : 'deeds'}`; this.page.replaceChildren(...(l === 'dead' ? this.dead(g) : l === 'places' ? this.places(g) : l === 'letters' ? this.letters(g) : l === 'near' ? this.near(g) : this.chapter(g, l)));
+    this.head.textContent = this.name(l); this.under.textContent = l === 'near' ? W.nearUnder : l === 'dead' ? W.deadUnder : l === 'places' ? W.placesUnder : l === 'letters' ? LETTERS_UI.under : l === 'parish' ? PARISH.under : CHAPTERS[l].under;
+    this.page.className = `leafpage ${l === 'dead' || l === 'places' || l === 'letters' || l === 'parish' ? l : 'deeds'}`; this.page.replaceChildren(...(l === 'dead' ? this.dead(g) : l === 'places' ? this.places(g) : l === 'letters' ? this.letters(g) : l === 'parish' ? [this.parish(g)] : l === 'near' ? this.near(g) : this.chapter(g, l)));
     this.window.scrollTop = 0;
   }
 
@@ -146,12 +150,14 @@ export class Register {
     return [three, h('table', 'five', h('thead', '', h('tr', '', h('th', '', W.who), ...[W.candles, W.finished, W.longest, W.years].map((t) => h('th', '', t)))), h('tbody', '', ...rows))];
   }
 
-  /** Those that were found, pinned in as they came, then a torn corner for each that was not. */
+  /** Those that were found, pinned in as they came, the second story under a line of its own, then a torn corner for each that was not. */
   private letters(g: Game) {
-    const n = lettersIn(g), found = LETTERS.slice(0, n).map((l) => h('article', `letter ${l.hand}`, h('p', 'to', l.to), h('p', 'text', l.text), h('p', 'from', l.from)));
-    const rest = LETTERS.slice(n).map(() => h('i', 'torn', svg(TORN)));
-    return [...(n ? [h('div', 'found', ...found)] : []), ...(rest.length ? [h('p', 'blank', LETTERS_UI.none), h('div', 'missing', ...rest)] : [])];
+    const n = lettersIn(g), pinned = (from: number, to: number) => h('div', 'found', ...LETTERS.slice(from, to).map((l) => h('article', `letter ${l.hand}`, h('p', 'to', l.to), h('p', 'text', l.text), ...(l.from ? [h('p', 'from', l.from)] : [])))); // alloc-ok: the page of letters is turned to
+    const rest = LETTERS.slice(n, lettersOf(n)).map(() => h('i', 'torn', svg(TORN)));
+    return [...(n ? [pinned(0, Math.min(n, STORY))] : []), ...(n >= STORY ? [h('p', 'blank', LETTERS_UI.second)] : []), ...(n > STORY ? [pinned(STORY, n)] : []), ...(rest.length ? [...(n < STORY ? [h('p', 'blank', LETTERS_UI.none)] : []), h('div', 'missing', ...rest)] : [])];
   }
+
+  private parish(g: Game) { const map = svg(parishMap(g.home.candles)); map.removeAttribute('aria-hidden'); return map; }
 
   // --------------------------------------------------------------------------------------- the keys
   leave() { if (!this.open) return; uiSound(UiSound.Close); this.close(); }

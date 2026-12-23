@@ -91,6 +91,13 @@ export class Weir extends Generator {
       this.b.add(f, p, lx, lz, (along === 'z' ? HALF : 0) + this.rng.range(-0.15, 0.15), { scale: p === 'crate' || p === 'barrel' ? this.rng.range(0.85, 1) : 0.75 });
     }
   }
+  /** A corner of 4 by 6 off the near side of a hall, boarded. It draws no lots, so that every hall stays as it was before there was one. */
+  private boards(f: Frame, room: number, x: number, z: number) {
+    const { b } = this;
+    b.paint(f, room, x, z, x + 4, z + 6, null);
+    for (let k = 0; k < 6; k++) b.add(f, k === 1 ? 'deck_b' : 'deck_a', x + 1 + (k % 2) * 2, z + 1 + (k >> 1) * 2);
+    b.bare(f, x, z, x + 4, z + 6);
+  }
   protected override wallsOf(p: Lamp): WallStyle { return p === 'names' ? 'lane' : p === 'belfry' ? 'mill' : 'paling'; }
   protected override recess(p: Lamp, f: Frame, z: number) {
     const { b } = this;
@@ -227,6 +234,10 @@ export class Weir extends Generator {
     this.candles(f, h + 1.2, ze - 2.3, false); this.candles(f, h + 1, ze + 2.3, true, 0.5, 4);
     this.candles(f, -h + 0.8, -8.9, true, 0.6, 4.5);
     this.write(f, 'belfry', 'eels_hatch', 2.7, -8);
+    // The eel man's hut, on the other half of the near side: his door looks at Alderman.
+    const zh = -24 - ze;
+    this.boards(f, room, h, zh - 3);
+    this.scene(f, room, 'eels_hut', h + 2, zh - 0.5, 0, { mirror: f.t === 1 });
     // Four pools. What is between them is the way round.
     for (const [x0, z0, x1, z1] of [[-10, -22, -2, -16], [2, -22, 10, -16], [-10, -8, -2, -2], [2, -8, 10, -2], [-12, -14, -6, -10], [6, -14, 12, -10]] as const) if (rng.chance(0.9)) b.flood(f, x0, z0, x1, z1, 2);
     this.pack(f, room, 6, -12, { h: 3, t: 2 });
@@ -255,6 +266,10 @@ export class Weir extends Generator {
     this.chest(f, h + 2.7, zn, -HALF, 'names');
     b.add(f, 'hull', h + 1.5, zn - 2.1, 0.05, { scale: 0.7 }); this.candles(f, h + 1, zn + 2.3, true, 0.5, 4);
     this.write(f, 'names', 'lane_school', h - 1.4, bay(1));
+    // The school porch, by the door with the chalk on it: small coats on a rail, and a cap that drips.
+    const zs = bay(1), coats = (this.boards(f, room, h, zs - 3), this.scene(f, room, 'lane_cap', h + 2, zs - 1, 0, { mirror: f.t === 1 }));
+    { const [x, z] = coats(1, -1.98, 0); b.add(f, 'coat_pegs', x, z, 0, { scale: 0.72 }); }
+    { const [x, z] = coats(-0.45, -1.25, 0); this.hole(f, x, z, 1.1, 1.1, 2, 0.9); }
     for (let i = 0; i < bays; i++) {
       const z = bay(i);
       if (b.open(f, h - 1.2, z - 0.6, h, z + 0.6)) this.candles(f, h - 0.7, z, i % 2 === 0, 0.6, 4.2);

@@ -12,7 +12,7 @@ import { play } from '../anim.ts';
 import { Anim, Brain, Corpse, Elite, Fighter, Health, Model, Motion, Transform } from '../components.ts';
 import { damage, spawnFighter } from '../damage.ts';
 import { ENEMIES, hpAt, powerAt, REMEMBERED } from '../data/enemies.ts';
-import { HAPPEN as N, HAPPEN_COUNTS, HAPPENED, Happen, Is, Now } from '../data/happenings.ts';
+import { HAPPEN as N, HAPPEN_COUNTS, HAPPENED, Happen, Is, Now, OWN_DONE, OWN_SLOT } from '../data/happenings.ts';
 import { growth } from '../data/home.ts';
 import { Kind, KINDNESS_MOST } from '../data/nights.ts';
 import { draught } from '../draught.ts';
@@ -20,7 +20,7 @@ import { spawnEnemy, wake } from '../enemies/index.ts';
 import { Mind, S } from '../enemies/mind.ts';
 import { deadHealth, deadPower, smallOne, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
-import { layOut, tonights, type Asked } from '../happenspots.ts';
+import { layOut, ownTonight, tonights, type Asked } from '../happenspots.ts';
 import { Clip, ModelId, Rarity, roleOf, Side } from '../ids.ts';
 import { count } from '../register.ts';
 import { fighters } from '../spatial.ts';
@@ -31,7 +31,7 @@ import { dropLoot, levelOf } from './loot.ts';
 import { pay } from './trade.ts';
 import { awake } from './wakeful.ts';
 
-const MOST = 8;
+const MOST = 12;
 /** Everything that belongs to tonight's, for whoever shows it. of: Happen, part: which of its things, is: Is, held: 0..1 while she stands by it, or how much of its time is gone. seen: she has been near. ref: its body, if it has one. */
 export const things = {
   count: 0, of: new Uint8Array(MOST), slot: new Uint8Array(MOST), part: new Uint8Array(MOST), is: new Uint8Array(MOST), seen: new Uint8Array(MOST),
@@ -51,6 +51,9 @@ const D = {
   /** The change: which lamp she is off to, how long she stops there, where she is on her way, and how much has been shaken out of her. */ leg: 0, stop: 0, at: 0, points: 0, asked: -1, again: 0, spilt: 0,
   /** Candles: seconds that each still burns. */ left0: 0, left1: 0,
   /** The dog: how long it has sat there. */ sat: 0,
+  /** The candle with nobody by it: seconds sat beside it, and how much has been said. */ up: 0, said: 0,
+  /** The eel: knocks he has had. */ knocks: 0,
+  /** Hiding: how many have been found. */ found: 0,
 };
 const fresh = { ...D };
 const guests = new Int32Array(16), called = new Int32Array(96), way = new Float32Array(POINTS * 2), order = new Uint8Array(3), lit = new Uint8Array(MAX_ENTITIES), spot = new Float32Array(2);
@@ -62,13 +65,14 @@ const find = (of: number, part: number) => { for (let i = 0; i < T.count; i++) i
 /** Written down at once: this one is over for tonight, whichever way. */
 function close(g: Game, i: number, done: boolean, v = 0) {
   const { counts } = g.home.register, key = HAPPENED[D.who]!, was = counts[key] ?? 0, tonight = g.home.night * 4;
-  counts[key] = (was >= tonight && was < tonight + 4 ? was : tonight) | (1 << T.slot[i]!);
+  if (T.slot[i] === OWN_SLOT) counts[OWN_DONE[D.who]!] = g.home.night;
+  else counts[key] = (was >= tonight && was < tonight + 4 ? was : tonight) | (1 << T.slot[i]!);
   for (let k = 0; k < T.count; k++) if (T.of[k] === T.of[i]) { T.is[k] = Is.Done; T.held[k] = 0; }
   if (done) count(g, HAPPEN_COUNTS[T.of[i]!]!);
   g.home.saveVersion++;
   say(g, i, done ? Now.Done : Now.Over, v);
 }
-const isDone = (g: Game, slot: number) => { const was = g.home.register.counts[HAPPENED[D.who]!] ?? 0, tonight = g.home.night * 4; return was >= tonight && was < tonight + 4 && (was & (1 << slot)) !== 0; };
+const isDone = (g: Game, slot: number) => { if (slot === OWN_SLOT) return g.home.register.counts[OWN_DONE[D.who]!] === g.home.night; const was = g.home.register.counts[HAPPENED[D.who]!] ?? 0, tonight = g.home.night * 4; return was >= tonight && was < tonight + 4 && (was & (1 << slot)) !== 0; };
 const more = (g: Game, n: number, each: number) => n + each * growth(g.home.night);
 
 // ------------------------------------------------------------------------------------- setting it out
@@ -98,21 +102,23 @@ function somebody(g: Game, model: number, x: number, z: number, rot: number, cli
 const evening = { init(g: Game) {
   D.laid = true; D.who = g.ps.cls;
   if (g.level.state !== 'playing') return;
-  const list = tonights(D.who, g.home.night, g.home.register.counts['letters'] ?? 0), { lays, asked } = layOut(g, list);
+  const list = [...tonights(D.who, g.home.night, g.home.register.counts['letters'] ?? 0), ...ownTonight(D.who, g.home.night, g.dungeon.area ?? 0)], { lays, asked } = layOut(g, list);
   T.asked = asked;
   for (const l of lays) {
     if (isDone(g, l.slot) || T.count >= MOST) continue;
     const i = T.count++;
     T.of[i] = l.of; T.slot[i] = l.slot; T.part[i] = l.part; T.x[i] = l.x; T.y[i] = floor(g, l.x, l.z); T.z[i] = l.z; T.rot[i] = l.rot; T.is[i] = Is.Waits; T.seen[i] = 0; T.held[i] = 0; T.ref[i] = 0;
     const { x, z, rot, of, part } = l;
-    if (of === Happen.boot && part === 0) { T.ref[i] = somebody(g, smallOne(g), x, z, rot, Clip.sit); const e = g.world.deref(T.ref[i]!); if (e >= 0) Model.flame[e] = 0.55; }
+    if (of === Happen.hiding && part === 0) { T.ref[i] = somebody(g, smallOne(g), x, z, rot, Clip.sit); const e = g.world.deref(T.ref[i]!); if (e >= 0) Health.invuln[e] = Infinity; }
+    else if (of === Happen.boot && part === 0) { T.ref[i] = somebody(g, smallOne(g), x, z, rot, Clip.sit); const e = g.world.deref(T.ref[i]!); if (e >= 0) Model.flame[e] = 0.55; }
     else if (of === Happen.gong) T.ref[i] = stands(g, ModelId.BellFrame, x, z, rot);
     else if (of === Happen.stones) T.ref[i] = stands(g, ModelId.Headstone, x, z, rot);
     else if (of === Happen.dog && part === 0) { T.ref[i] = somebody(g, ModelId.Wickhound, x, z, rot, Clip.sit); const e = g.world.deref(T.ref[i]!); if (e >= 0) { Model.flame[e] = 0; Motion.radius[e] = 0.38; } }
     else if (of === Happen.dog) T.ref[i] = stands(g, ModelId.Headstone, x, z, rot);
     else if (of === Happen.change) T.ref[i] = counter(g, x, z, rot);
     // Nobody has been sent for it yet.
-    if (part === 1 && (of === Happen.boot || of === Happen.dog)) T.is[i] = Is.Away;
+    if (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel)) T.is[i] = Is.Away;
+    if (part > 0 && of === Happen.hiding) T.is[i] = Is.Away;
   }
 } };
 
@@ -328,6 +334,66 @@ function letter(g: Game, i: number, x: number, z: number) {
   pay(g, N.letter.pennies, x, z);
 }
 
+/** The abbey's own. It has not long to go, and somebody ought to be there: she says what people remember, and whoever is near comes to hear it. Walked away from, it waits. */
+function sitUp(g: Game, i: number, dt: number, x: number, z: number) {
+  const C = N.situp;
+  if (T.is[i] === Is.Waits) {
+    if (!stood(g, i, C.hold, dt, x, z)) return;
+    T.is[i] = Is.Busy; D.up = 0; D.said = 0; say(g, i, Now.Begins);
+    for (let k = 0; k < brains.count; k++) { const e = brains.ids[k]!, d2 = (Transform.x[e]! - x) ** 2 + (Transform.z[e]! - z) ** 2; if (d2 < C.hear * C.hear && !g.world.has(e, Corpse) && Brain.state[e]! < S.Alert) wake(g, e, 1 + Math.sqrt(d2) * 0.1); }
+    return;
+  }
+  if (g.ps.dead || !beside(i, x, z, C.by)) return;
+  D.up += dt; T.held[i] = clamp(D.up / C.lasts, 0, 1);
+  if (D.said < C.says.length && D.up >= C.says[D.said]!) { D.said++; say(g, i, Now.Step, D.said); }
+  if (D.up < C.lasts) return;
+  close(g, i, true);
+  g.ps.flame = g.ps.flameMax;
+  pay(g, more(g, C.pennies, 6), T.x[i]!, T.z[i]!); dropLoot(g, x, z, levelOf(g), Rarity.Kept);
+}
+
+/** The Weir's own. He goes under her arm, bucket and all, to the water; at the third knock he sees to it himself (`listen`). */
+function eel(g: Game, i: number, dt: number, x: number, z: number) {
+  const C = N.eel, to = find(Happen.eel, 1);
+  if (to < 0) return;
+  if (T.is[i] === Is.Waits) { if (stood(g, i, C.hold, dt, x, z)) { T.is[i] = Is.Busy; T.is[to] = Is.Waits; T.seen[to] = 1; D.knocks = 0; say(g, i, Now.Begins); } return; }
+  const r = Transform.rot[g.player]!;
+  T.x[i] = x - Math.cos(r) * 0.42; T.z[i] = z + Math.sin(r) * 0.42; T.y[i] = Transform.y[g.player]!; T.rot[i] = r;
+  if (g.ps.dead || !beside(to, x, z, C.there)) return;
+  T.x[i] = T.x[to]!; T.z[i] = T.z[to]!;
+  close(g, i, true);
+  pay(g, more(g, C.pennies, 7), x, z); dropLoot(g, x, z, levelOf(g), Rarity.Kept);
+}
+
+/** The Long Field's own. Three hid from the stacking, and one has been counting ever since. They come out where they are found, and stay to see who is next. */
+function hiding(g: Game, i: number, dt: number, x: number, z: number) {
+  const C = N.hiding;
+  if (T.part[i] === 0) {
+    if (T.is[i] !== Is.Waits || !stood(g, i, C.hold, dt, x, z)) return;
+    T.is[i] = Is.Busy; D.found = 0;
+    for (let k = 0; k < T.count; k++) {
+      if (T.of[k] !== Happen.hiding || T.part[k] === 0) continue;
+      T.is[k] = Is.Waits; T.ref[k] = somebody(g, smallOne(g), T.x[k]!, T.z[k]!, T.rot[k]!, Clip.sit);
+      const e = g.world.deref(T.ref[k]!); if (e >= 0) { Health.invuln[e] = Infinity; Model.scale[e] = 0.92; Model.flame[e] = 0; }
+    }
+    say(g, i, Now.Begins);
+    return;
+  }
+  if (T.is[i] !== Is.Waits || g.ps.dead || !beside(i, x, z, C.found) || !g.nav.sight(x, z, T.x[i]!, T.z[i]!)) return;
+  T.is[i] = Is.Done; D.found++;
+  up(g, i, x, z);
+  if (D.found < C.many) { say(g, i, Now.Step, D.found); return; }
+  const her = find(Happen.hiding, 0);
+  up(g, her, T.x[i]!, T.z[i]!); close(g, i, true);
+  pay(g, more(g, C.pennies, 7), x, z); dropLoot(g, x, z, levelOf(g), Rarity.Kept);
+}
+/** Gets to its feet, with its light on, and looks that way. */
+function up(g: Game, i: number, x: number, z: number) {
+  const e = i >= 0 ? g.world.deref(T.ref[i]!) : -1;
+  if (e < 0) return;
+  Model.flame[e] = 1; Transform.rot[e] = Math.atan2(x - Transform.x[e]!, z - Transform.z[e]!); play(e, Clip.idle, 1, 0.4, true, true);
+}
+
 // ------------------------------------------------------------------------------------------- the system
 
 /** Nobody walks on while nobody is thinking for them. */
@@ -339,6 +405,10 @@ function listen(g: Game) {
   while (r.next()) {
     const k = r.i, type = ev.type[k], a = ev.a[k]!;
     if ((type !== Ev.Hit && type !== Ev.Death) || a < 0 || T.count === 0) continue;
+    if (a === g.player && type === Ev.Hit && ev.v[k]! > 0) {
+      const i = find(Happen.eel, 0);
+      if (i >= 0 && T.is[i] === Is.Busy) { if (++D.knocks < N.eel.knocks) say(g, i, Now.Step, D.knocks); else close(g, i, false); }
+    }
     const ref = g.world.ref(a);
     for (let i = 0; i < T.count; i++) {
       if (T.ref[i] !== ref || T.is[i] === Is.Done) continue;
@@ -380,6 +450,9 @@ export const happeningSystem: System = {
         case Happen.stones: stone(g, i, dt, x, z); break;
         case Happen.draught: dark(g, i, dt, x, z); break;
         case Happen.letter: letter(g, i, x, z); break;
+        case Happen.eel: if (T.part[i] === 0) eel(g, i, dt, x, z); break;
+        case Happen.hiding: hiding(g, i, dt, x, z); break;
+        case Happen.situp: sitUp(g, i, dt, x, z); break;
       }
     }
   },
