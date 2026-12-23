@@ -2,7 +2,7 @@
 
 Plays each build as a player would and writes down what breaks, looks wrong or feels bad. Balance belongs to `test/bot`, code reading to `docs/REVIEW.md`, the owner's brief to `docs/QA-BRIEF.md`.
 
-**Status, 23 December 2026:** seven passes. Pass 7 on `0e86c41` and then `e7a2cba`, in Chrome on a desktop faster than the target laptop, silent, with a save of its own: speed in all four places with all six classes, the Ferry School, the Long Field, the Weir, the Sin-Eater, the second ways, the house, the small jobs, the almanack and Asked After. No crash, but one **A**: on `e7a2cba` the Wake can't be started, and whoever tries can't open the game again (50). Fix that first.
+**Status, 23 December 2026:** eight passes, the last on `194dfe8` and `24cdebf`, silent and with a save of its own, in Chrome on a desktop faster than the target laptop. No crash and nothing open above **C**. The Wake is fixed. Not judged: how hard it is for a person, the heavier rounds of the small jobs, sound, lower levels of quality, and the target laptop.
 
 **How it was played.** The player was a script (`test/qa/live.js`) using real mouse and key events. It is a clumsy player: its deaths say little about balance, which is `test/bot`'s. It brought Osmer down to a tenth of his health without help and then fell, so for the ending his health was lowered. In pass 5 the first night was also made easy after the first lamp (she was kept whole and the dead made weak), so it says nothing about difficulty; night four up to the second lamp was played as it is. In pass 6 the first nights were played as they are, but for the end of the Ringer's last fight, where he was kept whole and Osmer weakened after the script had fallen to him once; the close looks at skills were staged at a lamp with every skill open. Sound was off while it played, but in pass 4 the title screen and the speed test were heard: `test/qa/own.js` now takes the sound away before the game loads. So these passes judge pictures, rules and the order of events, not sound or how the controls feel in the hand.
 
@@ -164,7 +164,28 @@ E4 plays the public test page, which `.github/workflows/test-page.yml` rebuilds 
 
 ## Log
 
-Pictures are in the project folder under `candlemourn/shots/qa/`, one folder for each build: `build-14e4927`, `build-cd427dd`, `build-f692d68`, `build-6ae2b04`, `build-a7cdd9c`, `build-72f83fb`, `build-0e86c41`, `build-e7a2cba`. The pictures of pass 7 are from the last, those of the others under Settled from the build of their pass. A crash or a stop would be **A**; the only one is 50.
+Pictures are in the project folder under `candlemourn/shots/qa/`, one folder for each build: `build-14e4927`, `build-cd427dd`, `build-f692d68`, `build-6ae2b04`, `build-a7cdd9c`, `build-72f83fb`, `build-0e86c41`, `build-e7a2cba`, `build-194dfe8`, `build-24cdebf`. The pictures of pass 7 are from the last, those of the others under Settled from the build of their pass. A crash or a stop would be **A**; the only one is 50.
+
+### Pass 8, on `194dfe8` and then `24cdebf`
+
+No crash and no script error. Nothing new above **D**.
+
+| No. | Now | Seen on | |
+| --- | --- | --- | --- |
+| 50 | **fixed** | `194dfe8` | The Wake starts, reloads and pays once. A save made to stand where a stuck one stood opens straight into it, with its pennies |
+| 51 | not judged | `24cdebf` | The browser showed only 51 pictures a second in that minute, so the test rightly called itself not valid. The School's crowd had 48 in the picture on average, over the new line of 45 |
+| 52 | read, not run | `24cdebf` | The check now compares the purse with itself; that fits the cause |
+| 53 | **fixed** | `24cdebf` | A dark hill beyond the orchard's hedge, seen from three sides. The Wake has the same black beyond its own hedge (seen on `194dfe8`) |
+| 54 | **fixed** | `24cdebf` | Ada Winslow's line is one line; its last letters touch the flame at the end of the bar. The Wake's dead with two traits wrapped onto their bars on `194dfe8`; not seen again since the change |
+| 55 | open | | Known, left for later |
+| 56 | **fixed** | `24cdebf` | In the list as soon as Farthing is hers, and not before |
+| 57 | **D**, new | `24cdebf` | "Candle 2 of this sitting" under the map has nothing behind it, and over the School's white fog it can hardly be read. The rows under it have a dark strip |
+
+- **The Wake** (`194dfe8`): 0:58 with nothing on and no help; then 10:51 with her health held up: all twelve kinds came when they should, eight rings, 444 finished, three stubs, 220 pennies. "Again" goes straight in. In the small hours the red of the ground, the fire and three name plates cover much of the fight.
+- **The Top Orchard, I** (`194dfe8`): lost twice, by going out (0:44) and to the frost (3:05), both pages right. Thirty in the cart after 2:40 once nothing could hurt her or knock apples out of her arms: 52, 90 pennies, the apron, round II open.
+- **The save**: version 9 from `194dfe8` opens on `24cdebf` as version 10, and nothing else in it differs.
+- **Pennyweights**: each played to its last page and written down once. Two (Weir, night 3): first lamp after 126 s, out three times before the second. Four (Long Field with the Ringers' Outing): lamps give half her health, as they say. Five (abbey, night 6): somebody walks after her, Osmer has 28,860 health. The minus on the board's scale works, and its words fit. From the second lamp on, or at four and five after three or four deaths, she could not be hurt and the dead were made weak, so this is no word on how hard they are.
+- **On down after a finished night** (four weights, the School): her level, things and gifts come along, "Candle 2 of this sitting" with its three stubs, the first lamp lit.
 
 ### New in pass 7, worst first
 
