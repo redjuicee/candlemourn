@@ -57,6 +57,8 @@ const ribbon: Spec = { ...feather, color: [0.75, 0.76, 0.8], size: 0.12, end: 0.
 const crape: Spec = { ...ribbon, color: [0.02, 0.02, 0.024] };
 /** Drawn in from all sides, into the bell. */
 const gathers: Spec = { ...R.gather, color: [BRONZE[0] * 1.4, BRONZE[1] * 1.4, BRONZE[2] * 1.4], life: 0.42, size: 0.05 };
+/** Sound that can be seen: bronze, and it flies straight. */
+const chimes: Spec = { ...R.glint, color: [BRONZE[0] * 1.8, BRONZE[1] * 1.8, BRONZE[2] * 1.8], life: 0.6, size: 0.11, end: 0.04 };
 const smoked: Spec = { ...R.wisp, color: [0.85, 0.7, 0.45], life: 1.6, size: 0.16, end: 0.65, cover: 0.42, gravity: -0.35 };
 const earthDust: Spec = { ...R.dust, color: [0.36, 0.26, 0.18], life: 0.8, size: 0.24, end: 0.7, cover: 0.45 };
 
@@ -200,8 +202,19 @@ export class Finds {
       }
         for (let k = 0; k < 1 + 2 * r; k++) fx.stamp(D.Shock, x, y, z, 1 + k * 0.8 + r, 0, 1, 0.12 + 0.1 * r, BRONZE, 0.5 + 0.4 * r, 0, 0.4 + 0.1 * k, k * 0.06); break;
       // It rang, and nobody is at the door.
-      case Find.ringOut: fx.stamp(D.Window, x, y, z, 0.55, 0, 1, 0.95, BRONZE, 0.6, 0, 0.7); p.spawn(R.glint, x, y + 1.1, z, 0, 0, 0, 1); p.ring(milky, 6, x, y + 0.8, z, 0.3, 0.8, 0.8); break;
-      case Find.ownAccord: p.burst(earthDust, 7, x, y + 0.2, z, 0.5, 0.9, 1.1); for (let k = 0; k < 5; k++) p.spawn(rest, x + spread(0.6), 0.2, z + spread(0.6), 0, 1, 0, 1, k * 0.06); break;
+      case Find.ringOut: {
+        // From where they went out, as far as it reaches: three strokes one after the other, a door with a light behind it, and a string of sound back to him.
+        for (let k = 0; k < 3; k++) fx.stamp(D.Shock, x, y, z, r * (1 - k * 0.12), 0, 1, 0.2 - k * 0.04, BRONZE, (1.1 - k * 0.25) * (0.5 + 0.5 * few), 0, 0.62, k * 0.13);
+        fx.stamp(D.Window, x, y, z, 0.8, 0, 1, 0.95, BRONZE, 0.95, 0, 1.1); p.spawn(R.paleFlare, x, y + 1.25, z, 0, 0, 0, 1.2); p.ring(chimes, 14 * few + 5, x, y + 1.1, z, 0.35, r * 1.1, 0.8);
+        const ex = fx.px - x, ez = fx.pz - z; for (let k = 0; k < 9; k++) p.spawn(chimes, x + ex * k / 9, y + 1.15 + 0.2 * Math.sin(k * 1.4), z + ez * k / 9, ex * 0.3, 0.2, ez * 0.3, 0.9, k * 0.035);
+        fx.lights.flash(x, y + 1.3, z, BRONZE, 1.6, r * 1.5, 0.45); break;
+      }
+      // The ground opens by itself, and somebody stands a lamp at the edge of it.
+      case Find.ownAccord:
+        fx.solids.chips(EARTH, 0, 20 * few + 6, x, y + 0.25, z, y, 0, 0, 2.6, 3.6, 0.13, 2.2); p.burst(earthDust, 12, x, y + 0.2, z, 0.7, 1.4, 1.2);
+        fx.stamp(D.Shock, x, y, z, r * 1.2, 0, 1, 0.24, EARTH, 1.4, 0.35, 0.5); fx.stamp(D.Shock, x, y, z, r * 1.15, 0, 1, 0.09, OIL, 1, 0, 1.9, 0.1); fx.stamp(D.Glow, x, y, z, r * 1.7, 0, 1, 0, OIL, 0.3, 0, 2.2, 0.1);
+        p.spawn(R.flare, x + r * 0.7, y + 0.35, z - r * 0.7, 0, 0, 0, 1.3, 0.12); for (let k = 0; k < 9; k++) p.spawn(rest, x + spread(r), 0.2, z + spread(r), 0, 1.2, 0, 1.2, k * 0.08);
+        fx.lights.flash(x, y + 1, z, HOME, 2, r * 3.2, 1.1); break;
       // Counted down to nothing.
       // She may be asked now: a light runs once round the top of it.
       case Find.allUp: if (r < 0) { p.ring(R.goldMote, 7, x, y + 1.15, z, 0.35, 0.5, 0.5, 1); p.spawn(R.glint, x, y + 1.3, z, 0, 0, 0, 1.3); fx.stamp(D.Shock, x, y, z, 0.9, 0, 1, 0.16, EMBER, 0.7, 0, 0.4); break; }
@@ -210,7 +223,11 @@ export class Finds {
       // Off home, to say who it was.
       case Find.oldHive: for (let k = 0; k < 6; k++) { const t = k / 6; p.spawn(pollen, x + dx * t, 0.8 + 0.3 * Math.sin(t * 9), z + dz * t, 0, 0.2, 0, 1, t * 0.4); } fx.stamp(D.Shock, x + dx, 0, z + dz, 0.8 + 0.6 * r, 0, 1, 0.12, HIVE, 0.4 + 0.3 * r, 0, 0.6, 0.35); break;
       // Up again, and brushed down.
-      case Find.standsUp: p.burst(R.dust, 6, x, y + 0.2, z, 0.35, 0.8, 0.8); p.ring(ribbon, 5, x, y + 1.6, z, 0.25, 0.5, 0.6); fx.stamp(D.Vigil, x, y, z, 1, 0, 1, 0, RIBBON, 0.5, 0.1, 0.9); break;
+      case Find.standsUp:
+        // Two boots set down, light round them on the floor, and whoever was in them is up again.
+        for (let k = -1; k <= 1; k += 2) fx.stamp(D.Print, x + 0.17 * k, y, z + 0.05, 0.24, 0, 1, k, CREAM, 1.3, 0.2, 2.4);
+        p.burst(R.dust, 8, x, y + 0.2, z, 0.45, 1, 0.8); fx.stamp(D.Glow, x, y, z, 1.5, 0, 1, 0, RIBBON, 0.42, 0, 1.5); fx.stamp(D.Shock, x, y, z, 1.35, 0, 1, 0.16, RIBBON, 1.2, 0, 0.7); fx.stamp(D.Vigil, x, y, z, 1.1, 0, 1, 0, RIBBON, 0.8, 0.1, 1.6);
+        for (let k = 0; k < 3; k++) p.ring(ribbon, 5, x, y + 0.3 + k * 0.65, z, 0.42, 0.25, 1.1); p.spawn(R.paleFlare, x, y + 1.6, z, 0, 0, 0, 1.3); fx.lights.flash(x, y + 1.2, z, RIBBON, 1.3, 4.5, 0.6); break;
       case Find.heldOut: if (r < 0) { p.burst(puff, 3, x, y + 1.15, z, 0.2, 0.5, 0.7); p.spawn(R.glint, x, y + 1.35, z, 0, 0, 0, 1 - r); fx.stamp(D.Shock, x, y, z, 1.1 - r, 0, 1, 0.14, CREAM, 0.6, 0, 0.35); }
         else if (r > 0.25) { p.burst(puff, 3 + 6 * r, x, y + 1.1, z, 0.25, 0.7, 0.9); fx.stamp(D.Shock, x, y, z, 1 + 2 * r, 0, 1, 0.2, CREAM, 0.7, 0.05, 0.5); } break;
       // Somebody waits here: one wide pool of light on the floor, that breathes.
