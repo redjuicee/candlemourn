@@ -110,6 +110,14 @@ What stood out and what became of it:
 
 `node bench/clear.mjs /tmp/x` makes pictures of the thick of it, to see whether she and the warnings can be told at a glance.
 
+## The evening of Dec 23: what comes late, garbage, and the twelve asked after
+
+Counted in the software renderer, so no frame times.
+
+- **First times** (`bench/firsts.mjs`): for each fight every frame is handed to the card and the script notes what is made, first drawn with, bound or sent after loading. Nothing, in the abbey with all six, at the Weir with the Mourner, the Ringer, the Sexton and the Teller, and with the Bidder in the abbey (her skills both ways), the Field and the School. Not run: the Bidder and the Sin-Eater at the Weir, the other five in the Field and at the School. The one small stutter that a real card showed with the Bidder is therefore not a late pipeline, texture, mesh, binding or sound; what made it is not known.
+- **Our own garbage a frame** in the heavy fight with all of `docs/NIGHTS.md` in it (`--q odd`, the least of four counts, limit 12 KB): the Teller in the abbey 15.1 KB before and 11.2 now, the Bidder there 12.0 and 9.8, the Teller at the Weir 10.5 and at the School 5.3 now. Single counts still reach 12 to 19. What went: fractions handed one by one to functions too long to be put in where they are called (`burst`, `ring`, `stamp`, `chips`, `flame`, `playAt`, `damage`, a kit's `patch`, the figures over heads). They go over in small arrays now, as `Particles.spawn` did.
+- **The twelve asked after** (`bench/asked.mjs`), each in their own hall with fifty of the dead round her, the Mourner, a 2:1 window: 6.6 to 9.4 KB of garbage (Edwin the most), 59 to 132 draw calls and 0.29 to 0.51 M triangles (the Field the most), nothing made late.
+
 ## Single long frames
 
 What was found that could make one, and is gone. Times on a busy four-core machine, so two to four times a laptop's.
