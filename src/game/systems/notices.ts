@@ -95,6 +95,8 @@ const burnedDown = (g: Game) => { const c = g.home.candles; let n = 0; for (let 
 export const threeNow = (g: Game) => g.home.register.counts['three'] === burnedDown(g);
 /** The same for the lamp of the Ferry School, the first time it has been turned down (words/lamp.ts). */
 export const lampNow = (g: Game) => g.home.register.counts['lampDown'] === burnedDown(g);
+/** And for the lamp in the last window of the Round. */
+export const windowNow = (g: Game) => g.home.register.counts['windowDown'] === burnedDown(g);
 /** Called by systems/trade.ts when a candle goes out, before the night is marked as finished. */
 export function candleOut(g: Game) {
   const { home, run } = g, was = home.candles.slice(), first = home.nightsDone < home.night;
@@ -102,6 +104,7 @@ export function candleOut(g: Game) {
   // All three, for the first time: one page more after the ending. The number says which ending it was (threeNow).
   if (allThree(home.candles) && !allThree(was)) best(g, 'three', burnedDown(g));
   if (run.area === AreaId.School && home.candles[AreaId.School] === 1) best(g, 'lampDown', burnedDown(g));
+  if (run.area === AreaId.Snow && home.candles[AreaId.Snow] === 1) best(g, 'windowDown', burnedDown(g));
   if (run.heavy > 0 && !run.leaf) { best(g, HEAVY_IDS[run.heavy]!, 1); best(g, HEAVIEST_IDS[run.area]![g.ps.cls]!, run.heavy); }
   // How sure of herself she is: the board has something to say about that (offered in foes.ts).
   if (!run.leaf) count(g, SURE_IDS[g.ps.cls]!);

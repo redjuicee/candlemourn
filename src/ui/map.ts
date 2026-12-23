@@ -75,7 +75,7 @@ class Chart {
   floor(x: number, z: number) { const d = this.d!; if (x < 0 || z < 0 || x >= d.w || z >= d.h) return false; const t = d.tile[z * d.w + x]!; return t === Tile.Floor || t === Tile.Gate; }
 
   private paint(d: DungeonData, g: CanvasRenderingContext2D, s: number) {
-    const { w, h: hh, tile } = d, field = d.corn !== undefined, weir = d.water !== undefined, school = d.area === AreaId.School, house = d.home ? d.home.room + 1 : -1;
+    const { w, h: hh, tile } = d, field = d.corn !== undefined, weir = d.water !== undefined, school = d.area === AreaId.School, snowy = d.area === AreaId.Snow, house = d.home ? d.home.room + 1 : -1;
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
       const t = tile[z * w + x]!; if (t !== Tile.Floor && t !== Tile.Gate && t !== Tile.Pit) continue;
       const n = noise(x * 0.31, z * 0.31) * 5 + noise(x * 1.7, z * 1.7) * 4 + (((x >> 1) + (z >> 1)) & 1) * 2.5, up = (d.ground?.[z * w + x] ?? 0) * 3;
@@ -83,6 +83,8 @@ class Chart {
       if (field && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const c = d.corn![z * w + x]!, k = c === 1 || c === 2 ? 1 : 0; g.fillStyle = `rgb(${92 + k * 62 + n * 1.5},${76 + k * 46 + n * 1.3},${50 + k * 8 + n})`; }
       // The school is boards walked pale, and a grey river.
       else if (school && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const wet = d.water![z * w + x]! > 0; g.fillStyle = wet ? `rgb(${64 + n},${82 + n * 1.4},${94 + n * 1.6})` : `rgb(${116 + n * 1.6},${114 + n * 1.6},${104 + n * 1.5})`; }
+      // The Round is snow, bluer where it has drifted, and the ice on it is darker and has lines in it. The brook is nearly black.
+      else if (snowy && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const wet = d.water !== undefined && d.water[z * w + x]! > 0, ice = d.ice?.[z * w + x] === 1; g.fillStyle = wet ? `rgb(${40 + n},${58 + n * 1.3},${78 + n * 1.6})` : ice ? `rgb(${98 + n * 2.4},${124 + n * 2.4},${146 + n * 2.4})` : `rgb(${146 + n * 2},${158 + n * 2},${182 + n * 1.8})`; }
       // The Weir is wet boards and cobbles, and the river comes up between them.
       else if (weir && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const wet = d.water![z * w + x]! > 0; g.fillStyle = wet ? `rgb(${30 + n},${82 + n * 1.6},${88 + n * 1.8})` : `rgb(${72 + n * 1.5},${78 + n * 1.4},${64 + n * 1.2})`; }
       else g.fillStyle = t === Tile.Pit ? '#07090c' : `rgb(${62 + n * 1.3 + up},${70 + n * 1.3 + up},${80 + n * 1.3 + up})`;
@@ -90,7 +92,7 @@ class Chart {
     }
     // A paler line where the water stops.
     if (weir) {
-      g.strokeStyle = school ? 'rgba(206,216,218,.6)' : 'rgba(150,205,196,.5)'; g.lineWidth = Math.max(0.8, s * 0.14); g.beginPath();
+      g.strokeStyle = snowy ? 'rgba(238,243,250,.75)' : school ? 'rgba(206,216,218,.6)' : 'rgba(150,205,196,.5)'; g.lineWidth = Math.max(0.8, s * 0.14); g.beginPath();
       const wet = (x: number, z: number) => d.water![z * w + x]! > 0;
       for (let z = 1; z < hh; z++) for (let x = 1; x < w; x++) if (this.floor(x, z)) {
         if (this.floor(x - 1, z) && wet(x, z) !== wet(x - 1, z)) { g.moveTo(x * s, z * s); g.lineTo(x * s, (z + 1) * s); }
@@ -98,10 +100,12 @@ class Chart {
       }
       g.stroke();
     }
-    // Flagstones, only just.
+    // Flagstones, only just: but nobody has seen the flags up the lane since it began.
+    if (!snowy) {
     g.strokeStyle = 'rgba(6,8,10,.28)'; g.lineWidth = Math.max(0.6, s * 0.09); g.beginPath();
     for (let z = 0; z < hh; z += 2) for (let x = 0; x < w; x += 2) if (this.floor(x, z)) { g.moveTo((x + 2) * s, z * s); g.lineTo(x * s, z * s); g.lineTo(x * s, (z + 2) * s); }
     g.stroke();
+    }
     g.globalCompositeOperation = 'source-atop';
     for (let i = 0; i + 2 < d.pillars.length; i += 3) {
       const x = d.pillars[i]! * s, z = d.pillars[i + 1]! * s, r = Math.max(0.5, d.pillars[i + 2]!) * s;
@@ -120,8 +124,8 @@ class Chart {
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
       if (!this.floor(x, z)) continue;
       const X = x * s, Z = z * s, north = !this.floor(x, z - 1), west = !this.floor(x - 1, z);
-      if (north) { g.fillStyle = field ? '#6f7850' : school ? '#d3d2c6' : weir ? '#8a7a60' : '#83909c'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X + s + 0.4, Z); g.lineTo(X + s + 0.4 - tall, Z - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
-      if (west) { g.fillStyle = field ? '#3a4229' : school ? '#5a5c5c' : weir ? '#443a2c' : '#3f4a56'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X, Z + s + 0.4); g.lineTo(X - tall, Z + s + 0.4 - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
+      if (north) { g.fillStyle = field ? '#6f7850' : school ? '#d3d2c6' : snowy ? '#eef1f4' : weir ? '#8a7a60' : '#83909c'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X + s + 0.4, Z); g.lineTo(X + s + 0.4 - tall, Z - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
+      if (west) { g.fillStyle = field ? '#3a4229' : school ? '#5a5c5c' : snowy ? '#4a5870' : weir ? '#443a2c' : '#3f4a56'; g.beginPath(); g.moveTo(X, Z); g.lineTo(X, Z + s + 0.4); g.lineTo(X - tall, Z + s + 0.4 - tall); g.lineTo(X - tall, Z - tall); g.fill(); }
     }
     g.lineCap = 'round'; g.lineWidth = Math.max(1, s * 0.2);
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {

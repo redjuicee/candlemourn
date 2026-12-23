@@ -299,6 +299,43 @@ export function lamp(k: number): Plate {
   stander(near, 300, 730, 408, { head: 'bun', dark: 0.88, light: [1130, 430], lean: 0.05 }); arm(near, [352, 432], [416, 420], [444, 372], 34, 0.86, [900, 400]);
   return { sheets: [sky, far, mid, near], flames };
 }
+// ------------------------------------------------------------------------------------------------ the lamp in the window
+/** What lies on top of something: bare paper with a pen round it, lumpy along the upper side. */
+function lies(s: Sheet, x0: number, y0: number, x1: number, y1: number, thick: number) {
+  const n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 26)), up: P[] = []; for (let i = 0; i <= n; i++) { const t = i / n; up.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - thick * (0.55 + s.rnd() * 0.5) * (i === 0 || i === n ? 0.25 : 1)]); }
+  const b = shape([[x0 - 3, y0 + 3, 1], ...up, [x1 + 3, y1 + 3, 1]], true, 4); s.flat(b, '#f1e7c8').wash(b, (X, Y) => clamp(s.dark(X, Y) * 0.34 - 0.06), 0.6, 0.1).outline(b, Math.max(1.2, Math.min(2.6, thick * 0.12)));
+}
+export function windowed(k: number): Plate {
+  const lights: Light[] = [{ x: 1010, y: 610, r: 210, k: 1.05 }, { x: 520, y: 190, r: 420, k: 0.4 }], [sky, far, mid, near] = sheets(k, 0.8, lights, 0, 0.22, 0.5, 1) as [Sheet, Sheet, Sheet, Sheet], flames: Flame[] = [];
+  wall(sky, ALL(), { cross: 28, d: (x, y) => clamp(sky.dark(x, y) - smooth(160, 460, y) * 0.26) }); stars(sky, 46, 300);
+  // The moon, now that there is one to be seen, and the hill with the lane going down it.
+  sky.flat(oval(430, 150, 44, 44), '#f3e6bf').outline(oval(430, 150, 44, 44), 1.8, { alpha: 0.6 });
+  const h1 = hill([[-20, 430], [240, 372], [520, 344], [840, 380], [1200, 330], [1620, 300]]); far.night = 0.5; far.bare(h1, '#e8dcb8').wash(h1, (x, y) => clamp(far.dark(x, y) * 0.55), 0.7, 0.2).hatch(h1, { angle: 10, d: (x, y) => clamp(far.dark(x, y) * 0.5) }).outline(h1, 2.2);
+  for (const [x, y, h] of [[150, 392, 70], [196, 386, 54], [700, 362, 60], [760, 370, 46]] as const) tree(far, x, y, h, 0.5);
+  const h2 = hill([[-20, 640], [180, 560], [420, 500], [700, 478], [1000, 500], [1300, 560], [1620, 600]]); mid.night = 0.42; mid.bare(h2, '#efe4c2').wash(h2, (x, y) => clamp(mid.dark(x, y) * 0.5), 0.7, 0.15).hatch(h2, { angle: -6, d: (x, y) => clamp(mid.dark(x, y) * 0.42) }).outline(h2, 2.4);
+  // Everybody has their boots off. One of them is still reading.
+  mid.night = 0.74;
+  for (const [x, y, w, lit] of [[560, 492, 30, 0], [470, 510, 36, 0], [640, 506, 34, 1], [330, 556, 48, 0], [520, 566, 50, 0], [160, 634, 66, 0], [400, 656, 70, 0]] as const) {
+    const d = w * 1.35, h = w * 0.72, r = w * 0.7; cottage(mid, x, y, w, d, lit === 1, 2.2); lies(mid, x + w / 2 - 2, y - h - r, x + w / 2 + d, y - h - r, w * 0.13); lies(mid, x - 2, y - h + 2, x + w / 2, y - h - r, w * 0.12); lies(mid, x - w * 0.25, y + 2, x + w + d + w * 0.3, y + 3, w * 0.13);
+    smoke(mid, x + w * 0.8 + d * 0.6, y - h - r * 1.5, 70 + w * 1.5, 0.95);
+  }
+  mid.line([[690, 520], [600, 536], [470, 546], [420, 600], [330, 660], [340, 720]], 2.6, { alpha: 0.7 }); for (let i = 0; i < 15; i++) { const t = i / 14, x = 1000 - t * 560, y = 700 - Math.sin(t * 2.4) * 70; mid.line([[x, y], [x - 9, y + 3]], 4.4, { alpha: 0.75 }); }
+  // The last house, and its window, with nothing in it but the night.
+  near.night = 0.86; const front = shape([[1080, -10, 1], [1078, 690, 1], [1620, 706, 1], [1620, -10, 1]]); near.solid(front, { angle: 0, cross: 82, w: 3.4, gap: 6.6 });
+  for (let y = 60; y < 680; y += 52) for (let x = 1090 + ((y / 52) % 2 | 0) * 46; x < 1600; x += 92) if (near.rnd() < 0.42) near.nick([[x, y], [x + 40 + near.rnd() * 30, y + 1]], 2, 0.3);
+  near.flat(box(1290, 210, 190, 200), INK, 0.95).outline(box(1290, 210, 190, 200), 7); near.nick([[1385, 214], [1385, 406]], 5, 0.85); near.nick([[1294, 306], [1476, 306]], 5, 0.85); near.nick([[1310, 232], [1340, 262]], 2, 0.45); near.nick([[1310, 250], [1326, 266]], 2, 0.35);
+  lies(near, 1268, 418, 1502, 418, 26); near.solid(box(1272, 418, 226, 16), { w: 2.8, angle: 0 }); smoke(near, 1350, 392, 150, 0.8); lies(near, 1060, 12, 1620, 12, 30);
+  near.solid(shape([[1112, 690, 1], [1112, 350, 1], [1150, 300], [1222, 300], [1246, 350, 1], [1246, 690, 1]]), { angle: 88, cross: 10, w: 3.6 }); near.nick([[1226, 500], [1226, 522]], 4, 0.8);
+  // The step, and what he sits on it with.
+  const step = shape([[930, 690, 1], [1300, 690, 1], [1318, 742, 1], [912, 742, 1]]); near.solid(step, { angle: 0, w: 3.4, d: (x, y) => clamp(near.dark(x, y) - 0.1) }); lies(near, 1240, 690, 1304, 690, 18);
+  const ground = shape([[-20, 790, 1], [240, 752], [560, 744], [900, 738], [1320, 736], [1620, 726, 1], [1620, 820, 1], [-20, 820, 1]]); near.flat(ground, '#f1e7c8').wash(ground, (x, y) => clamp(near.dark(x, y) * 0.4), 0.7, 0.15).outline(ground, 2.8);
+  sitter(near, 1120, 694, 330, [1000, 620], true);
+  // His cap, with what came down on it, and her letter on his knee.
+  const cap = shape([[1060, 390], [1078, 366], [1118, 356], [1152, 368], [1160, 392], [1130, 398], [1076, 400], [1040, 404]], true, 4); near.solid(cap, { w: 2.8, d: () => 0.72, angle: 12 }); lies(near, 1082, 366, 1146, 366, 13);
+  const letter = shape([[972, 566, 1], [1024, 544, 1], [1040, 580, 1], [988, 602, 1]]); near.flat(letter, '#fbf3d8').outline(letter, 2); for (const t of [0.24, 0.44, 0.64]) near.line([[980 + t * 14, 566 + t * 34], [1018 + t * 14, 551 + t * 34]], 1.4, { alpha: 0.75 });
+  near.line([[1024, 570], [1052, 548]], 3.4, { even: true }); lantern(near, 958, 606, 84, 3, flames, 300);
+  return { sheets: [sky, far, mid, near], flames };
+}
 // ------------------------------------------------------------------------------------------------ supper
 interface Look { readonly hair?: 'bun' | 'cap' | 'veil' | 'bald'; readonly wide?: number; readonly tilt?: number; readonly glasses?: boolean }
 /** Somebody at the table, from the front, down to the cloth. One is from the cloth to the top of the head. */
@@ -363,5 +400,5 @@ export function valley(k: number, _words: readonly string[], lit: readonly numbe
   return { sheets: [sky, far, mid, near], flames };
 }
 type Draws = (k: number, words: readonly string[]) => Plate;
-export type PlateId = 'custom' | 'fed' | 'notice' | 'house' | 'stair' | 'three' | 'lamp' | 'supper' | 'supperDown' | 'valley';
-export const PLATES: Readonly<Record<PlateId, Draws>> = { custom, fed, notice, house, stair, three, lamp, supper: (k, w) => supper(k, w), supperDown: (k, w) => supper(k, w, true), valley: (k, w) => valley(k, w, w.length ? w.map((v) => (v === '1' ? 1 : 0)) : undefined) };
+export type PlateId = 'custom' | 'fed' | 'notice' | 'house' | 'stair' | 'three' | 'lamp' | 'window' | 'supper' | 'supperDown' | 'valley';
+export const PLATES: Readonly<Record<PlateId, Draws>> = { custom, fed, notice, house, stair, three, lamp, window: windowed, supper: (k, w) => supper(k, w), supperDown: (k, w) => supper(k, w, true), valley: (k, w) => valley(k, w, w.length ? w.map((v) => (v === '1' ? 1 : 0)) : undefined) };
