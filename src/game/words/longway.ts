@@ -189,7 +189,7 @@ export const LONGWAY_UI = {
   joined: '# walks with you', wentOut: "#'s light has gone out", again: "#'s light is burning again", gotUp: '# got you up again', full: 'Five is as many as you can hear behind you.',
   bench: 'Sit a minute', benchLine: 'One or the other. There is not time for both.', rest: 'Rest', restLine: 'You get back a third of your life.', mend: 'Put a light right', mendLine: 'Choose whose. They come and sit down by you.', noneOut: 'All of them are burning.', on: 'Go on',
   cart: 'Tobit, with the cart', cartLine: 'I am not open. I am only going the same way.', cartPoor: 'I would let you have it. I would, only then I should have to know you.', cartSold: 'Sold', pennies: '#', purse: "Tonight's pennies: #",
-  home: 'Got home', homeOf: '# of %', none: 'Nobody', walkedFirst: '# got home for the first time.', further: 'The road, # time', furthest: 'The furthest: # stretches',
+  home: 'Got home', homeOf: '# of %', none: 'Nobody', firstTime: 'For the first time', further: 'the road, # time', furthest: 'Furthest: #',
   page: 'Walked home', pageUnder: 'Twelve who did not like to go by themselves.', unknown: 'Somebody at the back door', unknownLine: 'With a hat in their hands.', times: 'Home # times', once: 'Home once', met: 'Has walked with you. Not home yet.', whole: 'All twelve of them have been walked up.', gifts: 'While their light burns',
   keys: '1, 2, 3', exit: 'The road will wait at the last post.',
 } as const;

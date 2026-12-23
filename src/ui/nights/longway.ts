@@ -7,7 +7,7 @@ import './longway.css';
 import { Ev } from '../../core/events.ts';
 import type { View } from '../../engine/view.ts';
 import { Transform } from '../../game/components.ts';
-import { BEHIND, Ending, KIN_OF, Room, Scene } from '../../game/data/longway.ts';
+import { BEHIND, KIN_OF, Room, Scene } from '../../game/data/longway.ts';
 import type { Game } from '../../game/game.ts';
 import { UiSound } from '../../game/ids.ts';
 import { atBench, buy, canBuy, chooseArm, priceOf, RoadNews as News } from '../../game/jobs/longway.ts';
@@ -25,12 +25,12 @@ import type { Slip } from './pictures.ts';
 
 const PART = 1024, ARM_IDS = Object.keys(ARMS) as ArmId[];
 /** Metres over a gate and over somebody's hat; seconds a line stands, and the breath before the next. */
-const OVER_GATE = 3.1, OVER_HEAD = 2.0, STANDS = 4.4, BREATH = 0.7, WAITING = 6;
+const OVER_GATE = 3.1, OVER_HEAD = 2.25, STANDS = 4.4, BREATH = 0.7, WAITING = 6;
 
 /** One arm of the post. */
 class Arm {
   readonly el: HTMLButtonElement; readonly spot: Mover; readonly on: Flag; readonly lit: Flag; x = 0; y = 0;
-  private readonly mark = h('i', 'mark'); private readonly word = h('b'); private readonly line = h('span', 'line'); private kind = -1;
+  private readonly mark = h('i', 'rmark'); private readonly word = h('b'); private readonly line = h('span', 'line'); private kind = -1;
   constructor(root: HTMLElement, i: number, take: (i: number) => void, over: (on: boolean) => void) {
     const sheet = h('span', 'plank', this.mark, h('span', 'say', this.word, this.line), h('kbd', 'lk-key', String(i + 1)));
     this.el = h('button', 'roadarm', sheet); this.el.type = 'button'; this.el.tabIndex = -1; root.append(this.el);
@@ -78,9 +78,9 @@ export class LongRoad {
   private readonly column: HTMLElement; private readonly shown: Flag; private readonly faces: { el: HTMLElement; face: HTMLElement; on: Flag; out: Flag; home: Flag; who: number; pop: Animation }[] = [];
   private readonly waits: HTMLElement; private readonly waitOn: Flag; private readonly waitSpot: Mover; private readonly waitName: Txt; private readonly waitLine: Txt;
   private readonly bubble: HTMLElement; private readonly saysOn: Flag; private readonly saysSpot: Mover; private readonly saysText: Txt;
-  private readonly beads: SVGElement[] = []; private readonly here: SVGElement; private readonly window2: SVGElement; private stretch = -2; private marks = '';
+  private readonly beads: SVGElement[] = []; private readonly here: SVGElement; private readonly window2: SVGElement; private stretch = -2;
   /** Lines that wait: who says them, over whom (a place behind her, -1 at x, z), what, after how long. */
-  private readonly queue: { place: number; x: number; z: number; text: string; wait: number }[] = []; private place = -1; private x = 0; private z = 0; private left2 = 0; private breath = 0; private stopKey = ''; private was = false; /** Seconds since the last word. */ private quiet = 0;
+  private readonly queue: { place: number; x: number; z: number; text: string; wait: number }[] = []; private place = -1; private x = 0; private z = 0; private left2 = 0; private breath = 0; private was = false; /** Seconds since the last word. */ private quiet = 0;
 
   constructor(root: HTMLElement, slip: Slip) {
     this.root = root; this.slip = slip;
@@ -90,7 +90,7 @@ export class LongRoad {
     this.deaf = new Flag(root, 'atstop');
     this.column = h('div', 'behind'); this.shown = new Flag(this.column, 'on'); root.append(this.column);
     for (let i = 0; i < BEHIND; i++) {
-      const face = h('i', 'face'), el = h('div', 'one', h('span', 'round', face), h('i', 'flame', svg(LIT)), h('i', 'smoke', svg(SMOKE))); this.column.append(el);
+      const face = h('i', 'face'), el = h('div', 'one', h('span', 'round', face), h('i', 'rflame', svg(LIT)), h('i', 'rsmoke', svg(SMOKE))); this.column.append(el);
       const f = { el, face, on: new Flag(el, 'on'), out: new Flag(el, 'out'), home: new Flag(el, 'home'), who: -2, pop: ready(el, [{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,1.4,.4,1)' }) }; this.faces.push(f);
       el.addEventListener('pointerenter', () => this.tells(i)); el.addEventListener('pointerleave', () => slip.hide());
     }
@@ -99,7 +99,7 @@ export class LongRoad {
     this.beads = [...map.querySelectorAll<SVGElement>('.bead')]; this.here = map.querySelector<SVGElement>('.here')!; this.window2 = map.querySelector<SVGElement>('.house')!; this.drawn = h('div', 'roaddrawn', map);
     window.addEventListener('keydown', (e) => this.key(e), true);
   }
-  reset() { this.queue.length = 0; this.left2 = 0; this.quiet = 0; this.saysOn.set(false); this.waitOn.set(false); this.left = false; this.stopKey = ''; this.stop.show(false); this.deaf.set(false); this.over = -1; pointerOver(PART, false); for (const a of this.arms) { a.on.set(false); a.lit.set(false); } if (this.was) this.slip.hide(); }
+  reset() { this.queue.length = 0; this.left2 = 0; this.quiet = 0; this.saysOn.set(false); this.waitOn.set(false); this.left = false; this.stop.show(false); this.deaf.set(false); this.over = -1; pointerOver(PART, false); for (const a of this.arms) { a.on.set(false); a.lit.set(false); } if (this.was) this.slip.hide(); }
 
   private atPost() { return road.on && (road.stage === Stage.Rest || road.stage === Stage.Choose) && road.choices.n > 0; }
   private choose(i: number) { if (!this.atPost() || i >= road.choices.n) return; uiSound(UiSound.Click); chooseArm(i); this.left = true; }
@@ -126,7 +126,7 @@ export class LongRoad {
     const e = g.events, c = e.c[i]!, b = e.b[i]!, place = e.v[i]!, x = e.x[i]!, z = e.z[i]!; this.g = g; if (e.type[i] !== Ev.Job || !road.on) return;
     switch (c) {
       case News.NextStretch:
-        if (b === 0) this.say.begin(g.run.seed ?? 0); this.left = false; this.stopKey = '';
+        if (b === 0) this.say.begin(g.dungeon.seed); this.left = false;
         if (e.v[i] === Room.Last) { const t = LASTS[Math.max(0, road.ending)]!; notices.say(t.name, t.line, 'place'); }
         else if (e.v[i] === Room.Narrow) { const t = NARROWS[road.across.kind]!; notices.say(t.name, t.line, 'place'); }
         else if (road.scene > Scene.None) { const t = SCENES[road.scene]!; notices.say(t.name, t.line, 'place'); }
@@ -167,13 +167,13 @@ export class LongRoad {
     if (on) { this.waitName.set(WALKERS[who]!.name); this.waitLine.set(ARMS.walker.word); this.p.at(road.waitsX, 2.2, road.waitsZ); this.waitSpot.to(this.p.x, this.p.y); }
     else if (road.scene > Scene.None && !road.touched && !covered && road.stage >= Stage.Fight && road.stage < Stage.Hill) { const t = SCENES[road.scene]!; this.waitOn.set(true); this.waitName.set(t.name); this.waitLine.set(t.does); this.p.at(road.sceneX, 2.2, road.sceneZ); this.waitSpot.to(this.p.x, this.p.y); }
   }
-  /** The arms, each over its gate, and none over another; one whose gate is out of the picture stands at the edge it is behind. */
+  /** The arms, each over its gate, none over another and none over the small map; one whose gate is out of the picture stands at the edge it is behind. */
   private signs(g: Game, covered: boolean) {
-    const c = road.choices, on = this.atPost() && !covered && !g.ps.dead, n = on ? c.n : 0, u = screen.unit, half = 158 * u, top = 96 * u, low = screen.h - screen.hud - 26 * u, from = half + screen.hu * 8.5, to = screen.w - half - 12 * u, px = Transform.x[g.player]!, pz = Transform.z[g.player]!;
-    let near = -1, much = WAITING;
+    const c = road.choices, on = this.atPost() && !covered && !g.ps.dead, n = on ? c.n : 0, u = screen.unit, half = 174 * u, top = 100 * u, low = screen.h - screen.hud - 26 * u, from = half + screen.hu * 8.5, edge = screen.w - half - 12 * u, clear = edge - Math.min(280 * u, screen.h * 0.26, screen.w * 0.19) - 20 * u, px = Transform.x[g.player]!, pz = Transform.z[g.player]!;
+    let near = -1, much = WAITING, to = edge;
     for (let i = 0; i < 3; i++) {
       const a = this.arms[i]!; a.on.set(i < n); if (i >= n) { a.lit.set(false); continue; }
-      a.says(c.kind[i]!); this.p.at(c.x[i]!, OVER_GATE, c.z[i]!); a.x = Math.max(from, Math.min(to, this.p.x)); a.y = Math.max(top, Math.min(low, this.p.y));
+      a.says(c.kind[i]!); this.p.at(c.x[i]!, OVER_GATE, c.z[i]!); a.y = Math.max(top, Math.min(low, this.p.y)); if (a.y < 500 * u) to = clear; a.x = Math.max(from, Math.min(a.y < 500 * u ? clear : edge, this.p.x));
       const d = Math.hypot(c.x[i]! - px, c.z[i]! - pz); if (d < much) { much = d; near = i; }
     }
     // Two that would lie over each other move apart, and stay between the edges.
@@ -211,4 +211,3 @@ export class LongRoad {
 }
 /** How the last gate is called tonight, for the pages. */
 export const lastName = () => LASTS[Math.max(0, Math.min(2, road.ending))]!.name;
-void Ending;

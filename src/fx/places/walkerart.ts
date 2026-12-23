@@ -129,7 +129,7 @@ function walkerMaterial(noise: DataTexture) {
 
 // ------------------------------------------------------------------------------------------ what goes across
 
-/** A barrel on its side, rolling along x: turned by whoever draws it. */
+/** A barrel, standing; `Barrels` lays it down. */
 export function barrelGeometry(): BufferGeometry {
   const oak: Stuff = { c: [0.25, 0.13, 0.055], rough: 0.7, metal: 0 }, iron: Stuff = { c: [0.13, 0.12, 0.115], rough: 0.45, metal: 0.6 }, hoop = (y: number, r: number) => part(new TorusGeometry(r, 0.022, 5, 18).rotateX(1.5708).translate(0, y, 0), iron);
   const all = [part(lathe([[0.0001, -0.5], [0.4, -0.5], [0.43, -0.48], [0.5, -0.22], [0.525, 0], [0.5, 0.22], [0.43, 0.48], [0.4, 0.5], [0.0001, 0.5]], 18), oak), hoop(-0.36, 0.475), hoop(-0.14, 0.52), hoop(0.14, 0.52), hoop(0.36, 0.475), part(new BoxGeometry(0.1, 0.5, 0.05).translate(0.5, 0, 0), { ...oak, c: [0.14, 0.075, 0.035] })];
@@ -142,4 +142,25 @@ export function sheepGeometry(): BufferGeometry {
   const all = [part(ball.translate(0, 0.62, 0), wool), part(new SphereGeometry(0.13, 9, 7).scale(0.8, 0.95, 1.35).rotateX(0.35).translate(0, 0.78, 0.56), dark), part(new SphereGeometry(0.14, 9, 7).scale(0.9, 0.7, 0.8).translate(0, 0.91, 0.46), wool)];
   for (const s of [-1, 1]) { all.push(part(new SphereGeometry(0.05, 6, 5).scale(1.7, 0.6, 0.8).translate(s * 0.15, 0.85, 0.48), dark)); for (const z of [-0.28, 0.28]) all.push(part(new CylinderGeometry(0.035, 0.03, 0.4, 6).translate(s * 0.15, 0.2, z), dark)); }
   return mergeGeometries(all.map((g) => (g.index ? g.toNonIndexed() : g)))!;
+}
+
+const ROLL = ['n0', 'n1'] as const;
+/** Barrels: each rolls the way it goes. */
+export class Barrels {
+  readonly mesh: Mesh; private readonly inst: Instances; private readonly cap: number; private n = 0;
+  constructor(cap: number, noise: DataTexture) {
+    this.cap = cap; this.inst = new Instances(barrelGeometry(), cap, ROLL);
+    const m = new MeshStandardNodeMaterial(); m.name = 'fx barrels'; const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3'), stuff: N = varying(attribute('stuff', 'vec4'), 'fbStuff'), dye: N = varying(attribute('dye', 'vec3'), 'fbDye'), s: N = sin(n1.z), c: N = cos(n1.z);
+    // Its axis (y in the drawing) lies across the way it goes; it turns about that.
+    const lies = (v: N): N => { const f: N = v.x.mul(c).add(v.z.mul(s)), u: N = v.z.mul(c).sub(v.x.mul(s)); return vec3(n1.x.mul(f).add(n1.y.mul(v.y)), u, n1.y.mul(f).sub(n1.x.mul(v.y))); };
+    m.positionNode = lies(p).mul(n0.w).add(n0.xyz); const nw: N = varying(lies(nr), 'fbNormal'), unit: N = nw.div(max(nw.length(), 1e-4)); m.normalNode = transformNormalToView(unit);
+    const rest: N = varying(p, 'fbRest'), base: N = dye.mul(texture(noise, vec2(rest.x.add(rest.z).mul(2), rest.y.mul(0.5))).x.mul(0.5).add(0.72)); m.colorNode = base; m.roughnessNode = stuff.x; m.metalnessNode = stuff.y; m.emissiveNode = base.mul(vec3(0.24, 0.27, 0.34)).mul(unit.y.mul(0.35).add(0.65).max(0));
+    this.mesh = new Mesh(this.inst.geometry, m); this.mesh.name = 'fx barrels'; this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
+  }
+  add(s: Scene) { s.add(this.mesh); }
+  begin() { this.n = 0; }
+  /** x, y, z, size, the way it goes (dx, dz), how far it has turned. */
+  readonly q = new Float32Array(7);
+  put() { if (this.n >= this.cap) return; const d = this.inst.data, o = this.n++ * 8, q = this.q; for (let k = 0; k < 7; k++) d[o + k] = q[k]!; }
+  end(warm: boolean) { const n = Math.max(1, this.n); if (this.n === 0) this.inst.data[3] = 0; this.inst.upload(0, n); this.inst.flush(); this.inst.geometry.instanceCount = n; this.mesh.visible = warm || this.n > 0; }
 }
