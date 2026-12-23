@@ -320,6 +320,7 @@ export class Snow extends Generator {
       this.round.push(this.point(f, x, z, r, 'keeping'));
     }
     this.scene(f, room, 'last_gate', 0, -11.8);
+    b.solid(wx(f, 0, -ROUND), wz(f, 0, -ROUND), 1, 0.18, wr(f, 0));
     this.scene(f, room, 'last_seat', -10.1, 3.75, 110);
     this.bend(f);
     this.write(f, 'keeping', 'lastlane_lamp', -1.9, -11.6);

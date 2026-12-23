@@ -185,6 +185,15 @@ test('six gates evenly round the last floor, looking at its middle, with room to
   });
 });
 
+test('the wall goes round the last floor without a gap, and two roofs always meet', () => {
+  each((d, nav) => {
+    const g = d.gates5!, mx = g.reduce((n, p) => n + p.x / 6, 0), mz = g.reduce((n, p) => n + p.z / 6, 0), count = (name: string) => { let n = 0; for (let i = 0; i < d.pieces.count; i++) if (d.pieceNames[d.pieces.piece[i]!] === name) n++; return n; };
+    const way = Math.atan2(d.gates[1]!.x - mx, d.gates[1]!.z - mz);
+    for (let i = 0; i < 720; i++) { const a = i * Math.PI / 360, off = Math.abs(Math.atan2(Math.sin(a - way), Math.cos(a - way))); if (off > 0.2) assert.ok(!nav.free(mx + Math.sin(a) * 12.75, mz + Math.cos(a) * 12.75, 0.1), `a gap at ${i / 2} degrees`); }
+    assert.equal(count('cot_hip_l'), count('cot_hip_r')); assert.equal(count('cot_nook_l'), count('cot_nook_r'));
+  });
+});
+
 test('washing hides who is behind it', () => {
   let rows = Infinity;
   for (const { d } of levels) {
