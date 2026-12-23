@@ -6,7 +6,7 @@ export const RARITY = [{ cls: 'plain', name: UI.rarityPlain }, { cls: 'kept', na
 export const PW = {
   shut: 'Shut', bagFalls: 'What is in the bag falls where you do.', sums: 'What it comes to', worth: 'Worth',
   click: 'Click', right: 'X',
-  keepsakeKeys: 'Click wears it. Right click leaves it. Or drag.',
+  keepsakeKeys: 'Click wears it. Right click leaves it. F ties it up, to keep.',
   nothingHere: 'Nothing worn here yet',
   strengthenAll: 'Every line, a little more.',
   could: 'It may come back as', chooseLine: 'Choose the line to lose',

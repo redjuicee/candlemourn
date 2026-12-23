@@ -86,6 +86,8 @@ class Walker {
     if (on(PadB.A)) { if (this.cur && reachable(this.cur)) this.press(); else this.key('Enter'); this.look = 0.05; }
     else if (on(PadB.B) || on(PadB.Start)) { this.key('Escape'); this.look = 0.05; }
     else if (on(PadB.X)) this.cur?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    // A thread round it, on the pages of her things.
+    else if (on(PadB.Y)) this.cur?.dispatchEvent(new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true }));
     else if (on(PadB.Select)) shell.act?.('map');
     else if (on(PadB.LB)) this.leaf(-1); else if (on(PadB.RB)) this.leaf(1);
     if (Math.abs(pad.ry) > 0.3) { const s = this.cur ? scroller(this.cur) : scroller(document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.firstElementChild ?? null); if (s) { s.dispatchEvent(new Event('wheel')); s.scrollTop += pad.ry * dt * 1100; } }

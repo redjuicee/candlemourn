@@ -54,7 +54,7 @@ export abstract class Page {
   /** F, or the wheel pressed: a thread round something of hers, or off again. */
   tie(c: Cell) { if (!c.item || c.item.lent || c.where === Where.Shelf || c.where === Where.SoldBack) { this.no(); return; } this.g.commands.tie(c.where, c.index, c.item.uid); }
   /** For the foot of a sheet. */
-  protected tieKey(it: Item) { return ['F', it.tied ? HEAP_UI.untie : HEAP_UI.tie] as const; }
+  protected tieKey(it: Item) { return ['tie', it.tied ? HEAP_UI.untie : HEAP_UI.tie] as const; }
   sort() { /* nothing */ }
   /** Dropped on another place, or on nothing (null). */
   drop(_from: Cell, _to: Cell | null, _outside: boolean) { /* nothing */ }

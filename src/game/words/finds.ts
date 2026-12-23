@@ -153,7 +153,7 @@ export const SET_TEXT: Readonly<Record<SetId, SetText>> = {
   tallis: { whose: "Sim Tallis's things", under: 'who put them all off dry, and went back to say so', two: 'You get 12% more Flame.', three: 'Your step leaves a wash: whoever is near is thrown and slowed.', four: 'And half as strong again.' },
   lisle: { whose: "Noah Lisle's things", under: 'who said that he would wait here', two: 'You take 6% less from every blow.', three: 'Keep to one spot, and a ring of light grows round you and burns.', four: 'And half as hot again.' },
   rook: { whose: "Tansy Rook's things", under: 'who was only ever passing', two: 'You walk 6% faster.', three: 'Keep running, and you go right through them. It hurts them.', four: 'And half as hard again.' },
-  quay: { whose: "Old Esther Quay's things", under: 'who was given until Friday, eleven times', two: '6% more of your blows land double.', three: 'Under half your health, the less you have the harder you hit.', four: 'And half as hard again.' },
+  quay: { whose: "Old Esther Quay's things", under: 'who was given until Friday, eleven times', two: '6% more of your blows land double.', three: 'Under half your health you hit harder, the less you have of it. Nearly out, less gets through to you.', four: 'And half as hard again.' },
 };
 /** What Tobit has heard (game/rumours.ts). ~ is the thing; `where` by AreaId. */
 export const RUMOUR_UI = {
