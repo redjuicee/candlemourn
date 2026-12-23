@@ -260,7 +260,8 @@ function look(g: Game, e: number) {
   Mind.sees[e] = d < ctx.far && g.nav.spies(x, z, ctx.px, ctx.pz) ? 1 : 0;
   Mind.direct[e] = Mind.sees[e] && d < 16 && g.nav.lineClear(x, z, ctx.px, ctx.pz, Math.min(0.5, Motion.radius[e]!) * 0.85) ? 1 : 0;
   Mind.walk[e] = Mind.direct[e] ? d : g.nav.flow(x, z, scratch);
-  if (ctx.playerDead) return;
+  // Gone from sight, they go on looking for a while where she was.
+  if (ctx.playerDead || (ctx.lost && ctx.target === g.player)) return;
   if (Mind.sees[e] || (Mind.walk[e]! >= 0 && Mind.walk[e]! < 9)) Mind.sensed[e] = g.time;
 }
 const scratch = new Float32Array(2);
@@ -285,7 +286,7 @@ function settle(g: Game, e: number, state: number) {
 
 function asleep(g: Game, e: number, wounded: boolean) {
   if (wounded) rouse(g, e);
-  else if (!ctx.playerDead && (g.tick + e) % 6 === 0 && Mind.wakeAt[e] === 0 && notices(g, e)) rouse(g, e);
+  else if (!ctx.playerDead && !ctx.lost && (g.tick + e) % 6 === 0 && Mind.wakeAt[e] === 0 && notices(g, e)) rouse(g, e);
   if (Mind.wakeAt[e]! > 0 && g.time >= Mind.wakeAt[e]!) { stir(g, e); return; }
 
   const st = Brain.state[e]!, s = ENEMIES[Brain.kind[e]!]!;
