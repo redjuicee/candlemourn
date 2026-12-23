@@ -162,8 +162,8 @@ export class HallFx implements JobFx {
   private burn(v: View, S: NoticeSpec, t: number, warm: boolean) {
     const C = S.candles, W = this.wax!, d = W.inst.data, f = this.flame, { px, pz } = this.fx; let any = this.first;
     for (let i = 0, o = 0, k = 0; i < C.length; i += STRIDE, o += F, k++) {
-      const room = C[i + 4]!, when = C[i + 5]!, L = hall.now[room]!, on = L >= 1 ? 1 : smooth(when - 0.03, when + 0.03, L);
-      if (d[o + 5] !== on) { d[o + 5] = on; any = true; }
+      const room = C[i + 4]!, when = C[i + 5]!, L = hall.now[room]!, on = k === S.taken && hall.taken ? 0 : L >= 1 ? 1 : smooth(when - 0.03, when + 0.03, L);
+      if (d[o + 5] !== on) { d[o + 5] = on; any = true; if (k === S.taken) d[o + 3] = hall.taken ? 0 : C[i + 3]!; }
       if (on <= 0.02 || Math.abs(C[i]! - px) > FAR || Math.abs(C[i + 2]! - pz) > FAR) continue;
       f[0] = C[i]!; f[1] = C[i + 1]! + C[i + 3]! + 0.012; f[2] = C[i + 2]!; f[3] = 0.19 + d[o + 4]! * 0.7; f[4] = k * 0.618 % 1; f[5] = on * (room === HallRoom.Keeping ? 1 + 0.5 * this.beat : 1); v.flames.put(f, 0);
     }

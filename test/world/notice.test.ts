@@ -34,6 +34,7 @@ for (const seed of SEEDS) test(`seed ${seed}: six rooms and a road, one after an
   const last = N.rooms[2]!.leave, off = (p: { x: number; z: number }) => Math.hypot(p.x - last.x, p.z - last.z);
   assert.ok(off(N.niches[0]!) < off(N.niches.at(-1)!), 'from the far end');
   assert.ok(N.candles.length / STRIDE > 500 && N.candles.length % STRIDE === 0, `${N.candles.length / STRIDE} candles`);
+  assert.ok(Math.hypot(N.candles[N.taken * STRIDE]! - N.shelves[0]!.x, N.candles[N.taken * STRIDE + 2]! - N.shelves[0]!.z) < 2.2, 'the one he takes stands on the row');
   for (let i = 0; i < N.candles.length; i += STRIDE) assert.ok(N.candles[i]! > 0 && N.candles[i]! < d.w && N.candles[i + 2]! > 0 && N.candles[i + 2]! < d.h && N.candles[i + 4]! < 7);
 });
 test('the same seed gives the same abbey', () => assert.deepEqual(generate(5, 0, JobId.Notice), generate(5, 0, JobId.Notice)));
