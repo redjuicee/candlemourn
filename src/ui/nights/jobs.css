@@ -28,3 +28,5 @@
 .ways2 { display: flex; justify-content: center; gap: 2.4rem; } .ways2 .lk-btn { min-width: 19rem; min-height: 5.2rem; transition: opacity .4s; } .morning.early .ways2 .lk-btn { opacity: .4; }
 .parish .press { fill: rgba(190,90,30,0); stroke: none; cursor: pointer; transition: fill var(--calm, .2s); } .parish .press:hover { fill: rgba(190,90,30,.16); } .parish .unseen.work { opacity: 1; }
 @media (max-height: 720px) { .jobs .slipp .hand { display: none; } .jobs .scrap { min-height: 0; margin-top: 1rem; } }
+
+.plate.bare .long { display: none; }
