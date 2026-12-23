@@ -52,6 +52,7 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   notices: { name: 'You Did Say', line: 'Do what a notice on the board asked.' },
   conditions: { name: 'It Takes All Sorts', line: 'Do what different kinds of notice ask.' },
   heavy: { name: 'Somebody Has To', line: 'Do what a notice three candles heavy asked.' },
+  mended: { name: 'It Wanted Doing', line: 'Have things made better at the Late House.' },
   years: { name: 'You Must Have Got Better', line: 'Years in the trade, whichever of you has the most.' },
 
   'mourner.candle': { name: 'The One Who Sits', line: 'Put out a candle as the Mourner.' },

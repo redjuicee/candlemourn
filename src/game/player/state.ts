@@ -9,7 +9,9 @@ import { CHRISM, FLAME, OPENS_AT, PLAYER } from '../data/skills.ts';
 import { herFlame, herHand, herSkills } from '../foes.ts';
 import { heldSpeed } from '../held.ts';
 import type { Game } from '../game.ts';
+import { GIVES, Mend } from '../data/house.ts';
 import { haggle, pairOf, wornOf, worthOf } from '../keepsakes.ts';
+import { stands } from '../mending.ts';
 import { Bar, BAR_COUNT, ClassId } from '../ids.ts';
 import { foundSpeed } from '../systems/finds.ts';
 import { mul } from './boons.ts';
@@ -137,11 +139,15 @@ export function refreshStats(g: Game) {
   s[SPEED] = s[SPEED]! + T.boots.speed * know[Knack.boots]!; s[ARMOUR] = s[ARMOUR]! + T.calluses.armour * know[Knack.calluses]!;
   for (const at of T.first[ps.cls]!) mul[at] = mul[at]! * more; // alloc-ok: only when keepsakes or the level change
   for (const at of T.second[ps.cls]!) mul[at] = mul[at]! * most; // alloc-ok: only when keepsakes or the level change
+  // And what stands at the Late House (data/house.ts).
+  const H = GIVES, garden = stands(g, Mend.garden);
+  s[SPEED] = s[SPEED]! + H.rug.speed * stands(g, Mend.rug); s[DRAUGHT] = s[DRAUGHT]! + (garden > 1 ? H.garden.heals : 0);
+  haggle.wax = H.pot.off[stands(g, Mend.pot)]!;
   haggle.off = T.face.prices * know[Knack.face]!;
   ps.stepChargesMax = kit.step.charges + K.headstart.charges * has[Kind.headstart]!; ps.stepCharges = Math.min(ps.stepCharges, ps.stepChargesMax);
-  ps.chrismMax = CHRISM.charges + K.flask.more * has[Kind.flask]! + T.ear.swallows * know[Knack.ear]!;
+  ps.chrismMax = CHRISM.charges + K.flask.more * has[Kind.flask]! + T.ear.swallows * know[Knack.ear]! + (garden > 0 ? H.garden.chrism : 0);
 
-  ps.flameMax = Math.round((FLAME.max + of('flameMax') + K.oil.flame * has[Kind.oil]! + T.flask.flame * know[Knack.flask]!) * herFlame(g));
+  ps.flameMax = Math.round((FLAME.max + of('flameMax') + K.oil.flame * has[Kind.oil]! + T.flask.flame * know[Knack.flask]! + (stands(g, Mend.table) > 1 ? H.table.flame : 0)) * herFlame(g));
   ps.flame = Math.min(ps.flame, ps.flameMax);
   const sooner = 1 - of('cooldown') / 100, late = Math.pow(1 - K.evening.sooner, has[Kind.evening]!), c = ps.cooldownMax, ready = 1 - T.own.sooner * know[Knack.sooner]!;
   for (let at = 0; at < BAR_COUNT; at++) {
@@ -152,7 +158,7 @@ export function refreshStats(g: Game) {
   }
 
   if (e < 0) return;
-  const max = Math.round((kit.hp + kit.hpPerLevel * (ps.level - 1) + Math.round(of('health')) + K.bread.health * has[Kind.bread]!) * (1 + T.porridge.health * know[Knack.porridge]!)), was = Health.max[e]!;
+  const max = Math.round((kit.hp + kit.hpPerLevel * (ps.level - 1) + Math.round(of('health')) + K.bread.health * has[Kind.bread]!) * (1 + T.porridge.health * know[Knack.porridge]!)) + H.roof.health * stands(g, Mend.roof), was = Health.max[e]!;
   Health.max[e] = max;
   // More health arrives filled. Taking a shroud off and putting it on again is no way to heal.
   Health.hp[e] = clamp(max > was ? Health.hp[e]! * (max / Math.max(1, was)) : Health.hp[e]!, Math.min(1, Health.hp[e]!), max);

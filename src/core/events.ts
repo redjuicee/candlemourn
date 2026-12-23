@@ -125,6 +125,8 @@ export const Ev = {
   Caller: 61,
   /** A small job (game/jobs/job.ts, JobNews): c: what, b: which line, how many stubs or which job; from c 10 on each job's own */
   Job: 62,
+  /** Something about the Late House is made better (game/mending.ts). c: its place in MEND_IDS, b: 0 paid for just now, 1 it stands there and she sees it for the first time */
+  Mended: 66,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

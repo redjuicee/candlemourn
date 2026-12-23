@@ -9,15 +9,20 @@
 import { allThree } from './areas.ts';
 import { BY_CLASS, C } from './data/deeds.ts';
 import { SET_IDS } from './data/finds.ts';
+import { MEND_AT, MEND_IDS } from './data/house.ts';
 import { HEAVY, HEAVY_IDS } from './data/nights.ts';
 import type { Game } from './game.ts';
 import { CLASS_KEYS, Rarity } from './ids.ts';
 import { wornOf } from './keepsakes.ts';
 import { CANDLE_IDS } from './register.ts';
-import { NPC_KEYS } from './text.ts';
-import { REMARKS, THREAD_NIGHTS, THREADS, type RemarkId } from './words/house.ts';
+import { stands } from './mending.ts';
+import { NPC_KEYS, type NpcKey } from './text.ts';
+import { REMARKS, THREAD_NIGHTS, THREADS, type RemarkId, type WrittenId } from './words/house.ts';
+import { MENDED_SAID } from './words/mended.ts';
 import { LETTERS, STORY } from './words/letters.ts';
 
+/** By place in MEND_IDS: who says it. */
+const OWNERS = MEND_AT.map((m) => NPC_KEYS[m.who - 1]!);
 export interface Remark { readonly line: string; /** For commands.said. */ readonly key: number; readonly mark: number }
 interface Topic {
   readonly id: RemarkId;
@@ -55,6 +60,8 @@ export const TOPICS: readonly Topic[] = [
   { id: 'school', news: true, mark: (g) => met(g, 3, 'monitor', 'slate', 'ferry_dog') },
   { id: 'field', news: true, mark: (g) => met(g, 2, 'gleaner', 'crowman', 'mower') },
   { id: 'weir', news: true, mark: (g) => met(g, 1, 'drowned', 'eelwife', 'lockman') },
+  // What has been made better, on the evenings after: two lines for each step that stands, from whoever has that corner.
+  ...MEND_IDS.map((m, i): Topic => ({ id: `mended.${m}`, news: true, steps: true, mark: (g) => 2 * stands(g, i) })),
   { id: 'beaten', again: true, mark: (g) => (wasOut(g) ? counted(g, 'deaths') : 0) },
   { id: 'thursday', mark: (g) => (counted(g, 'letters') >= LETTERS.length ? 1 : 0) },
   { id: 'letters', mark: (g) => (counted(g, 'letters') >= STORY ? 1 : 0) },
@@ -78,11 +85,14 @@ const THREAD_AT = TOPICS.length * NPC_KEYS.length;
 export const remarkOf = (g: Game, who: number, news = false): Remark | null => first(g, who, news, false);
 /** What `who` says when nothing has happened, or null: each other, the weather, the places. */
 export const talkOf = (g: Game, who: number): Remark | null => first(g, who, false, true);
+/** The lines about the house are kept with the rest of what is said of it (words/mended.ts). */
+const MENDED_FROM = TOPICS.findIndex((t) => t.id === `mended.${MEND_IDS[0]}`);
+function linesFor(id: RemarkId, by: NpcKey, i: number): readonly string[] | undefined { const m = i - MENDED_FROM; return m >= 0 && m < MEND_IDS.length ? (OWNERS[m] === by ? MENDED_SAID[MEND_IDS[m]!] : undefined) : REMARKS[id as WrittenId][by]; }
 function first(g: Game, who: number, news: boolean, talk: boolean): Remark | null {
   const by = NPC_KEYS[who - 1];
   if (by === undefined) return null;
   for (let i = 0; i < TOPICS.length; i++) {
-    const t = TOPICS[i]!, lines = REMARKS[t.id][by];
+    const t = TOPICS[i]!, lines = linesFor(t.id, by, i);
     if (!lines || (news && !t.news) || talk !== (t.talk === true)) continue;
     const mark = t.mark(g), key = i * NPC_KEYS.length + who - 1, said = counted(g, SAID_IDS[key]!);
     if (t.again ? mark > said : said < (t.steps ? Math.min(mark, lines.length) : mark > 0 ? lines.length : 0)) return t.again ? { line: lines[(mark - 1) % lines.length]!, key, mark } : { line: lines[said]!, key, mark: said + 1 };
