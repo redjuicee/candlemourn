@@ -401,6 +401,7 @@ export class Characters implements Presenter {
     if (hit > 0.01 && e !== p && p >= 0) {
       const ax = Transform.x[e]! - Transform.x[p]!, az = Transform.z[e]! - Transform.z[p]!, d = Math.sqrt(ax * ax + az * az), k = (d > 0.05 ? 0.26 / d : 0) * hit * hit / Math.max(1, Motion.mass[e]!);
       data[o + 1] = ax * k * s; data[o + 9] = az * k * s;
+      if (!g.world.has(e, Corpse)) data[o + 7] = data[o + 7]! + this.bodies.heels(e, hit);
     }
     // The hero has weight, and those who are finished go down by what finished them.
     let dark = 0, holes = 0;

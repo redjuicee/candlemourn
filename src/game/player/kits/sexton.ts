@@ -242,7 +242,7 @@ function dig(g: Game, s: number, x: number, z: number, dx: number, dz: number, e
     hitStop(g, stamp ? HITSTOP.heavy : HITSTOP.light);
     if (stamp) warmHands(g, struck);
   }
-  if (stamp) shake(g, struck > 0 ? 0.16 : 0.08, 0.12);
+  if (stamp) shake(g, struck > 0 ? 0.24 : 0.09, 0.16);
   const i = g.events.emit(Ev.Impact, e, s, SkillId.Dig, cx, groundAt(g, cx, cz), cz, range);
   g.events.dx[i] = dx; g.events.dz[i] = dz;
 }

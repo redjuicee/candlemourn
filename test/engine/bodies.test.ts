@@ -90,3 +90,9 @@ test('a year in the trade lifts her head for a moment, and only a moment', () =>
   let most = 0; for (let i = 0; i < 60; i++) { b.frame(g, STEP); most = Math.max(most, b.glad()); }
   assert.equal(most, 1); for (let i = 0; i < 60; i++) b.frame(g, STEP); assert.equal(b.glad(), 0);
 });
+
+test('a heavy blow takes them off their heels, a light one and a big body do not', () => {
+  const { g, b, foe } = room(), hit = (mass: number, flags: number) => { const e = foe(mass); Health.hp[e] = Health.max[e] = 500; damage(g, e, g.player, 5, flags, 0, 1, 3); b.frame(g, STEP); return b.heels(e, 0.5); };
+  assert.ok(hit(1, HitFlag.Heavy) > 0.1); assert.equal(hit(1, 0), 0); assert.equal(hit(9, HitFlag.Heavy), 0);
+  const e = foe(); Health.hp[e] = Health.max[e] = 500; damage(g, e, g.player, 5, HitFlag.Heavy, 0, 1, 3); b.frame(g, STEP); assert.ok(b.heels(e, 0) === 0 && b.heels(e, 1) < 1e-6);
+});

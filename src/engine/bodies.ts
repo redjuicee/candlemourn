@@ -20,6 +20,8 @@ export const TICKS_BURN: readonly boolean[] = [true, true, true, false, true, fa
 
 /** `from`: slower than this (m/s) a body only folds. `high`: metres it rises for each m/s above that, up to `most`. `lean`: how far it bends the way it flies. */
 export const THROW = { from: 4, high: 0.05, most: 0.42, least: 0.16, longest: 0.44, lean: 0.34, turn: 0.75, turnMore: 0.16 } as const;
+/** Metres a heavy blow lifts one of mass 1 off its heels, and the heaviest it can lift. */
+export const HOP = { high: 0.2, heaviest: 2.2 } as const;
 /** Seconds to go black, seconds until the holes have come, and how much of the body they take. */
 export const CHAR = { dark: 0.3, eaten: 1.1, share: 0.2 } as const;
 /** How long and how far a rung body shakes. */
@@ -36,6 +38,8 @@ export class Bodies {
   /** Which way and how fast they were going when they were finished. */
   readonly dirX = new Float32Array(MAX_ENTITIES); readonly dirZ = new Float32Array(MAX_ENTITIES);
   readonly high = new Float32Array(MAX_ENTITIES); private readonly fast = new Float32Array(MAX_ENTITIES);
+  /** How high a heavy blow lifts one that stands. */
+  private readonly hop = new Float32Array(MAX_ENTITIES);
   /** How far they turn as they fall. */
   readonly turn = new Float32Array(MAX_ENTITIES);
   /** By ModelId: which way its death lies, from the front, or NaN for one that folds where it stands. */
@@ -47,7 +51,7 @@ export class Bodies {
   readonly out = new Float32Array(6);
   private world: Game['world'] | null = null; private news: EventReader | null = null;
 
-  init(g: Game) { this.world = g.world; this.news = g.events.reader(); this.her.fill(0); this.fate.fill(0); this.high.fill(0); this.turn.fill(0); }
+  init(g: Game) { this.world = g.world; this.news = g.events.reader(); this.her.fill(0); this.fate.fill(0); this.high.fill(0); this.turn.fill(0); this.hop.fill(0); }
 
   frame(g: Game, dt: number) {
     if (g.world !== this.world) this.init(g);
@@ -59,6 +63,8 @@ export class Bodies {
       if (e < 0) continue;
       if (ev.type[i] === Ev.Hit) {
         this.last[e] = ev.c[i]!;
+        // Struck hard and still standing: off the heels for as long as the blow shows, which is where the world stops with them.
+        this.hop[e] = e !== p && ev.c[i]! & (HitFlag.Heavy | HitFlag.Crit) && Motion.mass[e]! <= HOP.heaviest ? HOP.high / Math.max(1, Motion.mass[e]!) : 0;
         if (e !== p || ev.c[i]! & HitFlag.Burn) continue;
         const k = Math.min(LEAN.struckMost, 0.7 + LEAN.struck * ev.v[i]! / Math.max(1, Health.max[e]!));
         her[UX] = her[UX]! + ev.dx[i]! * k; her[UZ] = her[UZ]! + ev.dz[i]! * k;
@@ -85,6 +91,9 @@ export class Bodies {
 
   /** How far it goes in `t` seconds: what throws it dies away as in systems/movement.ts. */
   flies(e: number, t: number): number { return this.fast[e]! / 9 * (1 - Math.exp(-9 * t)); }
+
+  /** How far one that still stands is off its heels, `flash` being how much of the blow still shows. */
+  heels(e: number, flash: number): number { const h = this.hop[e]!; return h > 0 && flash > 0 ? h * Math.sin(Math.PI * flash) : 0; }
 
   /** How somebody who is finished lies, `t` seconds after: into `out`. False when there is nothing to change. */
   pose(e: number, t: number): boolean {
