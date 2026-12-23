@@ -17,6 +17,7 @@ import type { Sky } from './sky.ts';
 import type { Flames } from './flames.ts';
 import { Crop } from './crop.ts';
 import { LINE } from './ground.ts';
+import { Winter, trodden } from './snow.ts';
 import { Water } from './water.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -43,22 +44,22 @@ const BY_DAY = 0.62;
 /** Sky.night while the candle burns. */
 const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
-const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|notice_board|bundle|hanging_lamp|deck|cobble|shingle|bed|kerb|boy_cap|oars|hatch|reeds|wall_lantern|quay_rope|net_floats|stubble|track|thresh|poppies|grass_tuft|wall_lamp|plates|cider|straw_hat|straw_heap|grain_heap|board|sett|stage|hopscotch|quay_rail|pegs|school_cap|slate_pile|dinner|dog_dish|rest_mat|rushes|landing_stage|far_|hook_lamp|mitten_line)/;
+const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|notice_board|bundle|hanging_lamp|deck|cobble|shingle|bed|kerb|boy_cap|oars|hatch|reeds|wall_lantern|quay_rope|net_floats|stubble|track|thresh|poppies|grass_tuft|wall_lamp|plates|cider|straw_hat|straw_heap|grain_heap|board|sett|stage|hopscotch|quay_rail|pegs|school_cap|slate_pile|dinner|dog_dish|rest_mat|rushes|landing_stage|far_|hook_lamp|mitten_line|snowbed|lane_|yard_|ice_|brook|snow_lip|snow_heap|snowfield|last_lamp|eave_lamp|broom|far_cottage)/;
 /** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
-const FLOOR = /^(floor|house_floor|house_ragrug|rug|deck|cobble|shingle|bed|stubble|track|thresh|board|sett|stage)/;
-const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17, ferry_lantern: 0.2, wall_lantern: 0.18, gateway: 0.2, stake_lantern: 0.2, wall_lamp: 0.19, gateposts: 0.2, doorway: 0.2, stove: 0.34, deck_lantern: 0.2, hook_lamp: 0.19, lamp_post: 0.5 };
-const BROAD: Record<string, number> = { great_wheel: 9, far_bank: 16, far_bank_b: 11, landing_stage: 7 };
+const FLOOR = /^(floor|house_floor|house_ragrug|rug|deck|cobble|shingle|bed|stubble|track|thresh|board|sett|stage|snowbed|lane_[ab]|yard|ice_|brook|snowfield)/;
+const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17, ferry_lantern: 0.2, wall_lantern: 0.18, gateway: 0.2, stake_lantern: 0.2, wall_lamp: 0.19, gateposts: 0.2, doorway: 0.2, stove: 0.34, deck_lantern: 0.2, hook_lamp: 0.19, lamp_post: 0.5, snow_lantern: 0.21, eave_lamp: 0.2, lane_arch: 0.21, forge: 0.42, last_lamp: 0.26 };
+const BROAD: Record<string, number> = { great_wheel: 9, far_bank: 16, far_bank_b: 11, landing_stage: 7, snowfield: 12, last_house: 8, far_cottage: 6 };
 /** What lets one through: the abbey's grilles go up, Hester's sluices go down into the river. Metres. */
 const GATE_WAY: Record<string, number> = { gate: 3.55, sluice_gate: -2.75 };
-/** The gates of the Field and of the school swing on their left post instead: where that is from their middle, and how far they open, away from whoever comes. */
-const SWINGS = /^(field|school)_gate$/, HINGE = [-1.95, -0.2] as const, OPENS = 1.72;
+/** The gates of the Field, the school and the Round swing on their left post instead: where that is from their middle, and how far they open, away from whoever comes. */
+const SWINGS = /^(field|school|snow)_gate$/, HINGE = [-1.95, -0.2] as const, OPENS = 1.72;
 /** How fast a mill wheel turns by itself, and once she has let it go, in radians a second. */
 const MILL = 0.16, LET_GO = 0.75;
 /** Tobit's clock: what o'clock it is when she goes out, seconds there and back, and how far the pendulum goes. */
 const CLOCK_FROM = 9, BEAT = 1.7, SWING = 0.13;
 /** The tongues of a fire that is more than one wick: offset across and towards the camera, drop and size as shares of the flame's size. */
 const ONE = [0, 0, 0, 1] as const, FIRE = [0, 0, 0.02, 1, 0.13, 0.08, 0.05, 0.58, -0.12, 0.09, 0.04, 0.74, 0.04, 0.2, 0.1, 0.42] as const, PAIR = [0, 0, 0, 1, 0.07, 0.05, 0.02, 0.62, -0.08, 0.04, 0.02, 0.55] as const;
-const TONGUES: Record<string, readonly number[]> = { brazier: FIRE, great_candle: PAIR, vigil_lamp: PAIR, hearth: FIRE, lamp_post: PAIR };
+const TONGUES: Record<string, readonly number[]> = { brazier: FIRE, great_candle: PAIR, vigil_lamp: PAIR, hearth: FIRE, lamp_post: PAIR, forge: FIRE };
 /** Seconds from the end until somebody lights the first window over there, from one to the next, and how much longer the last one takes. */
 const WINDOWS = { first: PEAL.from, each: PEAL.every, last: PEAL.last - PEAL.every } as const;
 /** The warm light that falls out of an open door, and how fast the door opens. */
@@ -86,6 +87,7 @@ export class Dungeon implements Presenter {
   private readonly homeDoors: { batch: Batch; slot: number; lamp: number; light: number; open: number }[] = [];
   private water: Water | null = null;
   private crop: Crop | null = null;
+  /** The Round: how deep the snow lies, and what is coming down. */ private readonly winter: Winter | null;
   /** The mill wheels: which batch, how far round, and how fast. */
   private wheels: Batch | null = null; private readonly turned = new Float64Array(2);
   /** Tobit's clock at the Late House: its two hands, its pendulum, and how long that has been swinging. */
@@ -119,12 +121,12 @@ export class Dungeon implements Presenter {
   }
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece, area: number) {
     this.area = area; this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit;
-    this.usesStandIns = surfaces.generated;
+    this.usesStandIns = surfaces.generated; this.winter = area === AreaId.Snow ? new Winter(v) : null;
     this.material = this.makeMaterial(v.quality, false, v.time); this.ground = this.makeMaterial(v.quality, true, v.time);
   }
   /** Brings the finest level of the stone, once the door is open. */
   sharpen() { return this.surfaces.sharpen(); }
-  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : [])]; }
+  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.winter ? [this.winter.tex] : [])]; }
 
   private makeMaterial(quality: Quality, floor: boolean, time: N): MeshStandardNodeMaterial {
     const m = solid(quality), { detail } = quality;
@@ -138,7 +140,7 @@ export class Dungeon implements Presenter {
       DYES.forEach((d, i) => { c.assign(select(n.equal(i + 1), vec3(...d), c)); });
       return c;
     })(), 'vDye');
-    const rough: N = from(orm).toVar(), been: N = floor ? this.sky.ground(positionWorld).toVar() : null, base: N = floor ? this.earth(from(albedo).rgb.mul(dyed), rough, been) : from(albedo).rgb.mul(dyed);
+    const rough: N = from(orm).toVar(), been: N = floor ? this.sky.ground(positionWorld).toVar() : null, lies: N = floor && this.winter ? this.winter.depth(positionWorld).toVar() : null, white: N = lies ? saturate(extra.x.sub(8).abs().mul(4).oneMinus()).toVar() : null, base: N = lies ? trodden(from(albedo).rgb.mul(dyed), rough.r.sub(0.5).mul(0.3), lies, smoothstep(0.2, 0.8, been.x).mul(0.8), white) : floor ? this.earth(from(albedo).rgb.mul(dyed), rough, been) : from(albedo).rgb.mul(dyed);
     // Broad stains break up the repeat of the tiles, and drag damp and soot across several of them.
     const p: N = positionWorld;
     const stain: N = saturate(sin(p.x.mul(0.61).add(sin(p.z.mul(0.43)).mul(1.7))).mul(sin(p.z.mul(0.53).add(sin(p.x.mul(0.37).add(p.y)).mul(1.9)))).mul(0.5).add(0.5)).toVar();
@@ -176,6 +178,8 @@ export class Dungeon implements Presenter {
       const T: N = a.mul(s0.x).add(b.mul(s1.x)).toVar(), B: N = a.mul(s0.y).add(b.mul(s1.y)).toVar();
       const det: N = max(dot(T, T), dot(B, B)), k: N = select(det.greaterThan(1e-20), float(1).div(sqrt(max(det, 1e-20))), float(0));
       const r: N = T.mul(t.x.mul(k)).add(B.mul(t.y.mul(k))).add(n.mul(max(t.z, 0.05))).toVar();
+      // Where it has been trodden the light finds an edge on both sides.
+      if (lies) r.addAssign(cameraViewMatrix.mul(vec4(lies.y.negate(), 0, lies.z.negate(), 0)).xyz.mul(white).mul(0.85));
       return r.div(max(length(r), 1e-5));
     })();
     if (!floor) m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(smoothstep(0.3, 0.7, gone).mul(1.02));
@@ -216,6 +220,7 @@ export class Dungeon implements Presenter {
   init(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
   reset(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
   private flood(v: View, g: Game) {
+    this.winter?.lay(g.dungeon);
     this.water?.dispose(v); this.water = g.dungeon.water ? new Water(v, g, this.sky, g.dungeon) : null; this.crop?.dispose(v); this.crop = g.dungeon.corn ? new Crop(v, g, this.sky, this.kit, this.ground) : null;
     // The corn hides most of the ground it stands on, so the floor goes to the end again, behind it.
     if (this.crop) { for (const b of this.batches) if (FLOOR.test(b.name)) v.scene.add(b.mesh); this.crop.last(v); }
@@ -253,7 +258,7 @@ export class Dungeon implements Presenter {
         const size = (b.name === 'hearth' && b.piece.flames[f + 1]! > 1 ? CANDLE : FLAME_SIZE[b.name] ?? 0.2) * sc, tongues = size < 0.3 ? ONE : TONGUES[b.name] ?? ONE;
         for (let t = 0; t < tongues.length; t += 4) {
           const side = tongues[t]! * size * Math.SQRT1_2, near = tongues[t + 1]! * size * Math.SQRT1_2;
-          this.wicks.push({ x: pos.x + side + near, y: pos.y - tongues[t + 2]! * size, z: pos.z - side + near, size: size * tongues[t + 3]!, seed: (x * 12.9898 + z * 78.233 + f + t * 0.37) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle' || b.name === 'lamp_post', hall: lamp >= 0 || door >= 0 ? -1 : hallOf(x, z) });
+          this.wicks.push({ x: pos.x + side + near, y: pos.y - tongues[t + 2]! * size, z: pos.z - side + near, size: size * tongues[t + 3]!, seed: (x * 12.9898 + z * 78.233 + f + t * 0.37) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle' || b.name === 'lamp_post' || b.name === 'last_lamp', hall: lamp >= 0 || door >= 0 ? -1 : hallOf(x, z) });
         }
       }
       if (d.job?.id === JobId.Quarry && b.name === 'corner_low') { const stone = nearest(d.gates, x, z, 1.7); if (stone >= 0) this.stoneSlots.push({ batch: b, slot: k, stone, y }); }
@@ -296,7 +301,7 @@ export class Dungeon implements Presenter {
     // The great candle hangs its own light over the whole Keeping.
     this.greatLight = -1; this.greatAt.value.set(-99, -99, 0);
     // The landing lamp has the light the plan gave it.
-    const post = this.wicks.find((w) => w.batch.name === 'lamp_post'), its = post ? nearest(d.lights, post.x, post.z, 1.5) : -1;
+    const post = this.wicks.find((w) => w.batch.name === 'lamp_post' || w.batch.name === 'last_lamp'), its = post ? nearest(d.lights, post.x, post.z, 1.5) : -1;
     if (its >= 0) this.greatLight = this.ownLights[its] ?? -1;
     for (const w of this.wicks) if (w.great && !post && this.greatLight < 0) {
       const id = this.greatLight = v.lights.add(w.x, w.y - 0.6, w.z, 85, 40, 12, 19, LightFlag.Flicker);
@@ -386,6 +391,7 @@ export class Dungeon implements Presenter {
     if (this.wheels) this.turn(this.wheels, level.state === 'ended' ? 0 : level.bossPhase >= 2 ? LET_GO : MILL, dt);
     if (this.water) this.water.frame(v, g, dt);
     if (this.crop) this.crop.frame(v, g, dt, this.reach);
+    if (this.winter) this.winter.frame(v, g, dt);
     this.greatAt.value.z = this.great;
     if (this.greatLight >= 0) v.lights.level[this.greatLight] = this.great;
     const W = this.wickData, hush = v.lights.hush;
