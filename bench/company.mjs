@@ -61,7 +61,7 @@ await me.run(async () => {
     await throughLedger(); await shot('12-ways');
   });
   await part('the next night, nobody', async () => {
-    await reloads(async () => { await press('.ending .onward .other'); await wait(700); if (await page.locator('.board.on').count()) { await press('.board.on .slip, .board.on .notice', 0).catch(() => {}); await wait(300); await press('.board.on button.main:visible'); } }); await enter(); await until('home', (s) => s.inside && s.t > 0.3, 60);
+    await reloads(async () => { await press('.ending .onward .other'); await wait(700); if (await page.locator('.board.on').count()) { await press('.board.on .slip, .board.on .notice', 0).catch(() => {}); await wait(300); await press('.board.on button.main:visible'); } }); await loaded(); await wait(1500); if (await page.locator('button.start').isVisible()) { await press('button.start'); await wait(900); } await until('home', (s) => s.inside && s.t > 0.3, 60);
     const h = await theirs(); need(h.with === -1 && h.e < 0, `${h.with} is along`); const n = await page.evaluate((w) => window.candlemourn.g.home.register.counts[`with.${w}`], KEYS[who]); need(n === 1, `counted ${n} times`);
     const at = await doorway(9); await click(at.x, 1, at.z); await until('the page', () => page.locator('.attable.on').count(), 25); await wait(700); await shot('13-next');
   });
