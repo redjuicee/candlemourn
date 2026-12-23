@@ -16,6 +16,6 @@ export function areaAfter(area: number, candles: readonly number[]): number {
   return AreaId.Abbey;
 }
 export const nextArea = (g: { readonly run: { readonly area: number }; readonly home: { readonly candles: readonly number[] } }) => areaAfter(g.run.area, g.home.candles);
-/** Conditions that need somebody who only lives in one place. None does: the dogs went everywhere, and every place has a big one of its own to go on an outing (`bigOne` in foes.ts). */
-const ONLY_IN: Partial<Record<ConditionId, AreaId>> = {};
-export const happensIn = (id: ConditionId, area: number) => ONLY_IN[id] === undefined || ONLY_IN[id] === area;
+/** Conditions that would change nothing somewhere. None needs anybody who only lives in one place: the dogs went everywhere, and every place has a big one of its own to go on an outing (`bigOne` in foes.ts). But at the Ferry School it is four in the afternoon, and there is a fog there already. */
+const NOT_IN: Partial<Record<ConditionId, readonly AreaId[]>> = { fog: [AreaId.School], noMoon: [AreaId.School] };
+export const happensIn = (id: ConditionId, area: number) => !NOT_IN[id]?.includes(area as AreaId);
