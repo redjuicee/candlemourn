@@ -5,13 +5,16 @@
  * At most 70 characters a line. Nobody says what Ida is to you, and none of the others says her name.
  */
 import type { SetId } from '../data/finds.ts';
+import type { MendId } from '../data/house.ts';
 import type { ClassKey } from '../ids.ts';
 import type { EveningLine, NpcKey } from '../text.ts';
 
-export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'thursday' | 'letter' | 'sitting' | 'beloved' | 'remembered' | 'heavy' | 'coat' | 'known.abbey' | 'known.weir' | 'known.field' | 'school' | 'allbright' | 'known.school' | 'others' | 'weather' | 'places' | `set.${SetId}` | `first.${ClassKey}`;
+export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'thursday' | 'letter' | 'sitting' | 'beloved' | 'remembered' | 'heavy' | 'coat' | 'known.abbey' | 'known.weir' | 'known.field' | 'school' | 'allbright' | 'known.school' | 'others' | 'weather' | 'places' | `set.${SetId}` | `first.${ClassKey}` | `mended.${MendId}`;
+/** Those that are written here. What is said about the house itself is in words/mended.ts. */
+export type WrittenId = Exclude<RemarkId, `mended.${MendId}`>;
 
 /** Several lines under one name are said in turn; where a topic goes by steps (game/remarks.ts), the second waits for the second step. */
-export const REMARKS: Readonly<Record<RemarkId, Readonly<Partial<Record<NpcKey, readonly string[]>>>>> = {
+export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey, readonly string[]>>>>> = {
   // The Weir, once she has been there. All of these have to be true before its candle is out and after.
   weir: {
     ida: ["You're wet through. The other boots are by the fire."],

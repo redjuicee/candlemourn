@@ -27,6 +27,8 @@ import { buildItem, canBeLoved, classOf, fits, leastOf, mostOf, sellPrice, slotO
 import { refreshStats } from './player/state.ts';
 import { setSold } from './sold.ts';
 import { findItem, type AffixId } from './text.ts';
+import { GIVES } from './data/house.ts';
+import { delivered } from './mending.ts';
 import { honestKnacks, stubsWith } from './trade.ts';
 
 /** 2: five classes. 3: kindnesses, notices, sittings, years in the trade, the register. 4: two dozen more finds, belongings, beloved things. 5: the Long Field. 6: pennyweights on the scale. 7: the Ferry School, a fourth candle, Sim Tallis's things. 8: the Sin-Eater, and what came with them. 9: another way of every skill, and what came with that. Raise it whenever a thing is added that an older game would not know (an item, a line, a class): it drops what it doesn't know, and would write that down. */
@@ -141,7 +143,7 @@ export function withClass(s: Save, cls: number): Save {
 export function nextNight(s: Save, notice: Notice | null = null, leaf: Leaf | null = null): Save {
   s = homeAgain(s);
   if (notice && !areaOpen(s.candles, notice.area)) notice = null;
-  const next: Save = { ...s, seed: 0, night: s.run.over && s.nightsDone < s.night ? s.night : Math.min(NIGHTS, s.night + 1), repeat: false, shelf: [], tonight: untouched(), board: [], picked: -1, run: { ...freshRun(notice?.area ?? 0, s.heavy), notice } };
+  const next: Save = { ...s, register: { ...s.register, counts: delivered(s.register.counts, nightsBegun(s) + 1) }, seed: 0, night: s.run.over && s.nightsDone < s.night ? s.night : Math.min(NIGHTS, s.night + 1), repeat: false, shelf: [], tonight: untouched(), board: [], picked: -1, run: { ...freshRun(notice?.area ?? 0, s.heavy), notice } };
   return leaf ? withLeaf(next, leaf, 0) : next;
 }
 /** The night of a leaf (game/almanack.ts): its own abbey, in lent things, with one kindness. Hers wait in `run.leaf.own`. */
@@ -165,7 +167,7 @@ export const opened = (s: Save, date = ''): Save => (onLastPage(s) ? s : goingOn
 /** What follows when nobody is asked: the night that was left, or whatever follows one that is done. A sitting goes on down; else it is the notice she took, or a plain night. `date`: what day it is, in case she took the almanack's. */
 export const goingOn = (s: Save, date = ''): Save => (!isDone(s) ? s : s.run.depth > 0 && !s.run.over ? deeper(s, areaAfter(s.run.area, s.candles), s.run.level, s.run.xp) : nextNight(s, taken(s), leafTaken(s, date)));
 /** On down the next stair (docs/NIGHTS.md, 4): the next night at once, in `area`, with her level and every kindness. */
-export const deeper = (s: Save, area: number, level: number, xp: number): Save => { const n = nextNight(s); return { ...n, run: { ...s.run, area, notice: null, offered: 0, owed: [0, 0, 0, 0], depth: s.run.depth + 1, stubs: s.run.depth > 0 ? s.run.stubs : stubsWith(s.trade.knacks), level, xp: Math.floor(xp), over: false } }; };
+export const deeper = (s: Save, area: number, level: number, xp: number): Save => { const n = nextNight(s); return { ...n, run: { ...s.run, area, notice: null, offered: 0, owed: [0, 0, 0, 0], depth: s.run.depth + 1, stubs: s.run.depth > 0 ? s.run.stubs : stubsWith(s.trade.knacks, n.register.counts), level, xp: Math.floor(xp), over: false } }; };
 
 // ----------------------------------------------------------------------------------------- reading
 
@@ -260,7 +262,7 @@ function runOf(v: unknown, cls: number, weights: number): RunSave {
     if (k < 0 || had[k]! >= KINDNESS_MOST[k]! || (kindFor(k) >= 0 && kindFor(k) !== cls)) continue;
     had[k]!++; gifts.push(KINDNESS_IDS[k]!);
   }
-  return { area: whole(r.area, 0, AREA_COUNT - 1), notice: notice(r.notice), gifts, offered: whole(r.offered, 0, 15), owed: Array.from({ length: 4 }, (_, i) => whole(rows(r.owed, 4)[i], 0, 3)), finds: whole(r.finds, 0, 9), treasures: whole(r.treasures, 0, 9), depth: whole(r.depth, 0, NIGHTS), stubs: whole(r.stubs, 0, SITTING.stubs + KNACK.pocket.stubs, SITTING.stubs), level: whole(r.level, 1, 99), xp: whole(r.xp, 0, 1e9), over: r.over === true, heavy: whole(r.heavy, 0, leaf ? LEAF_HEAVY.most : weights), leaf };
+  return { area: whole(r.area, 0, AREA_COUNT - 1), notice: notice(r.notice), gifts, offered: whole(r.offered, 0, 15), owed: Array.from({ length: 4 }, (_, i) => whole(rows(r.owed, 4)[i], 0, 3)), finds: whole(r.finds, 0, 9), treasures: whole(r.treasures, 0, 9), depth: whole(r.depth, 0, NIGHTS), stubs: whole(r.stubs, 0, SITTING.stubs + KNACK.pocket.stubs + GIVES.table.stubs, SITTING.stubs), level: whole(r.level, 1, 99), xp: whole(r.xp, 0, 1e9), over: r.over === true, heavy: whole(r.heavy, 0, leaf ? LEAF_HEAVY.most : weights), leaf };
 }
 /** `points`: how many the register has given, to everybody. `weights`: how many pennyweights are to be had. */
 function own(raw: Loose, cls: number, points: number, weights: number): OwnSave {

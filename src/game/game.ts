@@ -265,6 +265,8 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   heard(): void;
   /** Somebody in the house has said what remarkOf or threadOf (game/remarks.ts) had for them. */
   said(key: number, mark: number): void;
+  /** At the Late House: pays for the next step of something (its place in MEND_IDS, data/house.ts), for `price`; and pins it to the purse, or takes it off again. */
+  mend(i: number, price?: number): void; saveFor(i: number): void;
   /** Stop talking. */
   leave(): void;
   /** The bell rope she stands by, in a hall of the Ferry School. */

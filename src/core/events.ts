@@ -129,6 +129,8 @@ export const Ev = {
   Way: 63,
   /** What a second way does besides its blows, for what is seen and heard. c: SkillId of the way (LanceWay and on), b: what, a: whose body or -1, x/y/z, dx/dz, v, w: written at the head of its kit */
   WayDone: 64,
+  /** Something about the Late House is made better (game/mending.ts). c: its place in MEND_IDS, b: 0 paid for just now, 1 it stands there and she sees it for the first time */
+  Mended: 66,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

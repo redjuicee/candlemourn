@@ -5,6 +5,8 @@ import { AREA_KEYS, MODEL_FILES, modelsOfPlace, modelsWith } from '../game/ids.t
  * fetching ahead all read it here, so that nothing is fetched that is not used, and nothing twice.
  */
 export const kitFiles = (area: number): readonly string[] => (area === 0 ? ['kit'] : ['kit', `kit_${AREA_KEYS[area]!}`]);
+/** What can be bought for the Late House. Loaded once something has been, and not before: nobody waits for a quilt that is not there. */
+export const MENDED_KIT = 'kit_mended';
 /** What the texture files of a place start with, behind the ones that all places share. */
 export const ownTextures = (area: number): string | null => (area === 0 ? null : `${AREA_KEYS[area]!}_`);
 const TEX = ['albedo', 'normal', 'orm'] as const;

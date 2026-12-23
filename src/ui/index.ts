@@ -35,6 +35,9 @@ import { Hints, Learning, NameFeed, Notices, Rank, Speech, memoryNotice, opening
 import { WorldLayer } from './world.ts';
 import { CONDITION_IDS, KINDNESS_IDS } from '../game/data/nights.ts';
 import { CONDITIONS, KINDNESSES } from '../game/words/nights.ts';
+import { MEND_IDS } from '../game/data/house.ts';
+import { stands } from '../game/mending.ts';
+import { MENDED } from '../game/words/mended.ts';
 import { Board, boardReading } from './nights/board.ts';
 import { watchCorner } from './nights/corner.ts';
 import { tell } from './nights/happenings.ts';
@@ -97,6 +100,7 @@ class Interface implements Presenter {
     this.board.onLeave = () => { this.ending.again(); this.morning.again(); };
     this.corner = new JobCorner(); this.map.el.append(this.corner.el); root.append(this.corner.big); this.jobs = new JobPage(root); this.jobOver = new JobOver(root, get, this.slip);
     this.board.onJobs = () => this.jobs.show(this.g); this.jobs.onLeave = () => { if (this.board.open) this.board.again(); };
+    this.board.onHouse = () => this.panel.mending(this.g);
     this.register.onJob = (id) => this.jobs.show(this.g, id);
     root.append(this.slip.el);
     this.who = new Who(root); this.menu = new Menu(root); this.map.prepare(g); this.already(g);
@@ -255,6 +259,7 @@ class Interface implements Presenter {
       case Ev.Remembered: this.names.rich(g, a); break;
       case Ev.Errand: if (c === 0) this.hints.want('errand'); break;
       case Ev.Caller: this.notices.say('', c === 0 ? HEAVY_UI.notDone : HEAVY_UI.back, 'aside'); break;
+      case Ev.Mended: if (e.b[i] === 1) { const t = MENDED[MEND_IDS[c]!]; if (t) { const s = t[Math.max(0, stands(g, c) - 1)]!; this.notices.say(s.name, s.gives, 'kindly'); } } break; // alloc-ok: on the evening after something was bought
       case Ev.Deed: this.deeds.put(c); this.hints.want('register'); break;
       case Ev.Year: this.notices.say('', c === 2 ? TRADE_UI.yearOne : TRADE_UI.yearMore.replace('#', String(c - 1)), 'aside'); this.hints.want('trade'); break; // alloc-ok: when a year begins
       case Ev.Way: { if (c !== 0) break; const w = WAYS_TEXT[g.ps.cls]![e.b[i]!]; if (w) this.notices.say(WAYS_UI.opened, WAYS_UI.openedMore.replace('~', w.name), 'agreed'); break; } // alloc-ok: when a way opens

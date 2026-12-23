@@ -44,14 +44,21 @@ export const SCHOOL_PIECES = [
   'pump', 'bell_post', 'landing_stage', 'ferry_boat', 'lamp_post', 'rushes', 'far_bank', 'far_bank_b', 'far_window', 'deck_lantern', 'hook_lamp',
 ] as const;
 export type SchoolPiece = (typeof SCHOOL_PIECES)[number];
-export type Piece = (typeof PIECES)[number] | WeirPiece | FieldPiece | SchoolPiece;
+/** What can be made better at the Late House (docs/HOME.md, "Mended"; data/house.ts), kit_mended.glb but for the bucket and the boards. No plan ever lays one: furnish.ts puts them there, and only those a level has got are named in its `pieceNames`. */
+export const MENDED_PIECES = [
+  'house_kettle', 'house_bucket', 'house_table', 'house_chair', 'house_cat', 'house_cat_up', 'house_dresser', 'house_plate', 'house_sign', 'house_boards', 'house_sill', 'house_ragrug', 'house_bed', 'house_quilt',
+  'house_case', 'house_case_tall', 'house_clock', 'house_hand', 'house_pendulum', 'house_picture_abbey', 'house_picture_weir', 'house_picture_field', 'house_picture_school', 'house_picture_all', 'house_bell',
+  'house_dips', 'house_plot', 'house_sprouts', 'house_beans', 'house_bloom', 'house_skeps',
+] as const;
+export type MendedPiece = (typeof MENDED_PIECES)[number];
+export type Piece = (typeof PIECES)[number] | WeirPiece | FieldPiece | SchoolPiece | MendedPiece;
 /** What the Weir may be built of, the Long Field, and the Ferry School: a piece has one number everywhere. */
 export const ALL_PIECES: readonly Piece[] = [...PIECES, ...WEIR_PIECES], FIELD_ALL: readonly Piece[] = [...ALL_PIECES, ...FIELD_PIECES], SCHOOL_ALL: readonly Piece[] = [...FIELD_ALL, ...SCHOOL_PIECES];
 /** How much lower the floor is under water. The surface stands a little under the dry floor. */
 export const SUNK = 0.2;
 /** Height of the river round everything. */
 export const RIVER = -0.75;
-export const PIECE_ID = Object.fromEntries(SCHOOL_ALL.map((p, i) => [p, i])) as { readonly [K in Piece]: number };
+export const PIECE_ID = Object.fromEntries([...SCHOOL_ALL, ...MENDED_PIECES].map((p, i) => [p, i])) as { readonly [K in Piece]: number };
 
 /** What one walks on, by PIECE_ID. */
 export const FLOORS: ReadonlySet<number> = new Set((['floor_a', 'floor_b', 'floor_c', 'floor_grate', 'deck_a', 'deck_b', 'cobble_a', 'cobble_b', 'shingle_a', 'shingle_b', 'bed',
@@ -65,6 +72,7 @@ export const SOLID: Partial<Record<Piece, readonly [number, number]>> = {
   great_candle: [1.55, 0], crate: [0.4, 0.4], barrel: [0.36, 0], rubble_a: [0.6, 0], rubble_b: [0.6, 0],
   door_frame: [0.7, 0.2], hearth: [1.45, 0.6], armchair: [0.45, 0.42], counter: [1, 0.32], shelf_clothes: [0.85, 0.24], shelf_things: [0.85, 0.2], dipping_pot: [0.6, 0],
   cupboard: [0.8, 0.34], table_laid: [0.82, 0.45], stool: [0.2, 0], firewood: [0.45, 0.25], dress_form: [0.25, 0],
+  house_bucket: [0.17, 0], house_table: [1.25, 0.46], house_chair: [0.21, 0.21], house_dresser: [0.7, 0.24], house_bed: [1, 0.48], house_case_tall: [0.42, 0.22], house_dips: [0.82, 0.12],
   hull: [2.1, 0.75], net_rack: [1, 0.3], net_floats: [0.55, 0], eel_tank: [1.2, 0.65], eel_traps: [0.7, 0.45], windlass: [0.75, 0.4], ferry_lantern: [0.18, 0], mill_gear: [0.9, 0.7],
   millstone: [0.65, 0], sacks: [0.65, 0.4], boot_rack: [0.8, 0.25], ferry_bell: [0.25, 0], sluice: [0.9, 0.3],
   thorn_bush: [0.75, 0], rick: [1.35, 0], rick_half: [1.25, 0], rick_long: [2.05, 1], stook: [0.6, 0.45], cart: [1.35, 0.8], tools_rack: [1.2, 0.2], grindstone: [0.55, 0.3], winnower: [0.95, 0.42],

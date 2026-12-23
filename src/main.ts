@@ -14,6 +14,8 @@ import { moments } from './engine/moments.ts';
 import { Mood } from './engine/mood.ts';
 import { asksWho, forgetEverything, Keeper, load, skipsTitle } from './engine/keep.ts';
 import { loadLevel } from './engine/level.ts';
+import { wantsMended } from './world/furnish.ts';
+import { asMended, roomOf } from './game/mending.ts';
 import { LightFlag, LightGrid } from './engine/lights.ts';
 import { Overlay, type FrameStats } from './engine/overlay.ts';
 import { Pipeline } from './engine/pipeline.ts';
@@ -81,8 +83,13 @@ async function boot() {
   // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall.
   const hall = benching && (area > 0 || job !== null) && !url.has('scene');
   const lights = new LightGrid();
+  // Pictures and tests can ask for a later night: ?still&night=3. And for the Late House as it is when some or all of it has been seen to: &house=all, &house=half, &house=cat,table.2.
+  const withJob = <T extends object | null>(s: T): T => (s && job ? { ...s, job } : s), late = quick ? Number(url.get('night')) || 1 : 1;
+  const asIf = quick && url.has('house') ? asMended(url.get('house')!) : null, early = quick ? readSave(JSON.stringify({ v: 2, cls: asClass, night: late, nightsDone: late - 1, ...(asIf ? { register: asIf.register } : {}) })) : null;
+  if (early && asIf?.candles) early.candles = asIf.candles;
+  const begun = withJob(quick ? early : kept ?? (asClass > 0 || job ? newSave(asClass) : null));
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
-  const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), job ? job.seed || Number(url.get('seed') ?? 0) || Math.floor(Math.random() * 1e6) + 1 : seed, area, job?.id);
+  const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), job ? job.seed || Number(url.get('seed') ?? 0) || Math.floor(Math.random() * 1e6) + 1 : seed, area, job?.id, roomOf(begun ?? newSave(0)));
   laying.catch(() => {});
   await progress(0.05, 'Finding the matches');
   const { renderer, info } = await createRenderer(canvas, lights, url.has('webgl'));
@@ -113,10 +120,7 @@ async function boot() {
   const { dungeon, nav } = await laying;
   if (hall) fightIn(dungeon, url.get('at'));
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
-  // Pictures and tests can ask for a later night: ?still&night=3.
-  const withJob = <T extends object | null>(s: T): T => (s && job ? { ...s, job } : s);
-  const late = quick ? Number(url.get('night')) || 1 : 1;
-  const g = newGame(dungeon, nav, seed, withJob(quick ? readSave(`{"v":2,"cls":${asClass},"night":${late},"nightsDone":${late - 1}}`) : kept ?? (asClass > 0 || job ? newSave(asClass) : null))), sim = new Simulation(g, arena ? (hall && job ? jobFight : arenaSystems)([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5), ...(url.has('odd') ? [oddNight(url.get('odd') === 'few')] : [])]) : job ? jobSystems : systems);
+  const g = newGame(dungeon, nav, seed, begun), sim = new Simulation(g, arena ? (hall && job ? jobFight : arenaSystems)([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5), ...(url.has('odd') ? [oddNight(url.get('odd') === 'few')] : [])]) : job ? jobSystems : systems);
 
   g.run.area = area;
   // Skills done the other way, all opened: &ways=right,q,w,e,r.
@@ -133,7 +137,7 @@ async function boot() {
     const all = expected() / 1e6, here = arrived() / 1e6;
     if (all > 1 && performance.now() - waited > 1500) title.progress(0.25 + 0.1 * (here / all), here < all ? `Carrying it all down the stairs, ${here.toFixed(0)} of ${all.toFixed(0)} MB` : 'Waking the wax');
   }, 400);
-  const [halls] = await Promise.all([Dungeon.load(view, sky, flames, area), crowd.init(view, g)]).finally(() => clearInterval(count));
+  const [halls] = await Promise.all([Dungeon.load(view, sky, flames, area, wantsMended(dungeon)), crowd.init(view, g)]).finally(() => clearInterval(count));
   sim.init();
   halls.init(view, g);
   // Effects hide behind the world through the pipeline's depth, and sit on the real bones.

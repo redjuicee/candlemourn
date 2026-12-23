@@ -13,6 +13,7 @@ import type { Game, Notice } from '../../game/game.ts';
 import { UiSound } from '../../game/ids.ts';
 import { jobOpen } from '../../game/areas.ts';
 import { JOBS_UI } from '../../game/words/jobs.ts';
+import { MEND_UI } from '../../game/words/mended.ts';
 import { CONDITIONS, NIGHTS_UI } from '../../game/words/nights.ts';
 import { Flag, h, svg } from '../dom.ts';
 import { button } from '../look/look.ts';
@@ -29,14 +30,14 @@ const PART = 64;
 const said = (g: Game) => (g.home as { picked?: number }).picked ?? -1;
 
 export class Board {
-  private readonly el: HTMLElement; private readonly on: Flag; private readonly after: Flag; private readonly row = h('div', 'pinned'); private readonly plain: HTMLButtonElement; private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement; private readonly jobs: HTMLButtonElement; private readonly note = h('p', 'note');
+  private readonly el: HTMLElement; private readonly on: Flag; private readonly after: Flag; private readonly row = h('div', 'pinned'); private readonly plain: HTMLButtonElement; private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement; private readonly jobs: HTMLButtonElement; private readonly wants: HTMLButtonElement; private readonly note = h('p', 'note');
   private readonly scales = new Scales(() => this.go.focus({ preventScroll: true })); private papers: HTMLButtonElement[] = []; /** Whether the last of the papers is the almanack's. */ private leaf = false; private g: Game | null = null; private at = 0; private home = false; private busy = false; open = false;
   constructor(root: HTMLElement) {
-    this.go = button('', () => this.take(), { main: true }); this.back = button(NIGHTS_UI.back, () => this.leave()); this.jobs = button(JOBS_UI.open, () => { if (!this.busy) this.onJobs(); });
+    this.go = button('', () => this.take(), { main: true }); this.back = button(NIGHTS_UI.back, () => this.leave()); this.jobs = button(JOBS_UI.open, () => { if (!this.busy) this.onJobs(); }); this.wants = button(MEND_UI.title, () => { if (!this.busy && this.home) { this.close(); this.onHouse(); } });
     this.plain = h('button', 'slipp plainone', h('b', '', NIGHTS_UI.plain), h('em', '', NIGHTS_UI.plainLine)); this.plain.type = 'button'; paper(this.plain); this.wire(this.plain, () => this.papers.length);
     const shut = h('button', 'shut', svg(CROSS)); shut.type = 'button'; shut.tabIndex = -1; shut.setAttribute('aria-label', NIGHTS_UI.back); shut.addEventListener('click', () => this.leave());
     const planks = h('div', 'planks', this.row, h('div', 'scrap', this.plain, this.note));
-    this.el = h('div', 'board', h('section', 'lk-page', shut, h('header', '', h('h2', 'lk-title', NIGHTS_UI.board), h('p', '', NIGHTS_UI.boardUnder)), planks, this.scales.el, h('footer', '', this.back, this.jobs, this.go)));
+    this.el = h('div', 'board', h('section', 'lk-page', shut, h('header', '', h('h2', 'lk-title', NIGHTS_UI.board), h('p', '', NIGHTS_UI.boardUnder)), planks, this.scales.el, h('footer', '', this.back, this.jobs, this.wants, this.go)));
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', NIGHTS_UI.board); this.el.inert = true; wood(planks);
     root.append(this.el); this.on = new Flag(this.el, 'on'); this.after = new Flag(this.el, 'after');
   }
@@ -57,7 +58,7 @@ export class Board {
     this.g = g; this.home = !after; this.busy = false; this.open = true;
     this.papers = g.home.board.map((n, i) => this.paperFor(n, i, g.ps.cls)); this.leaf = leafHangs(g); if (this.leaf) { const l = leafPaper(g, leafOn(today(), g.home.candles)), at = this.papers.length; this.wire(l, () => at); this.papers.push(l); }
     this.row.replaceChildren(...this.papers); this.row.classList.toggle('four', this.leaf); this.after.set(after); this.scales.show(g);
-    this.jobs.hidden = !jobOpen(g.home.candles, 1);
+    this.jobs.hidden = !jobOpen(g.home.candles, 1); this.wants.hidden = after;
     this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Open);
     const yes = said(g) === LEAF ? this.papers.length - 1 : said(g); this.mark(yes); this.pick(yes >= 0 && yes < this.papers.length ? yes : 0, true);
   }
@@ -82,6 +83,8 @@ export class Board {
   onLeave: () => void = () => {};
   /** The small jobs hang beside the notices (nights/jobs.ts), and are put away over it. */
   onJobs: () => void = () => {};
+  /** What the house still wants doing (pages/house.ts): only from the board itself, not from the last page. */
+  onHouse: () => void = () => {};
   again() { this.go.focus({ preventScroll: true }); }
   close() {
     if (!this.open) return;
@@ -93,9 +96,9 @@ export class Board {
     if (!this.busy && this.scales.key(e)) return true;
     const n = this.papers.length + 1, by = e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'ArrowDown' ? 1 : e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowUp' ? -1 : 0;
     if (by) { this.pick((this.at + by + n) % n); e.preventDefault(); }
-    else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (document.activeElement === this.back) this.leave(); else if (document.activeElement === this.jobs) this.onJobs(); else this.take(); } }
+    else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (document.activeElement === this.back) this.leave(); else if (document.activeElement === this.jobs) this.onJobs(); else if (document.activeElement === this.wants) this.wants.click(); else this.take(); } }
     else if (e.code === 'Escape' || e.code === 'Backspace') { e.preventDefault(); if (!e.repeat) this.leave(); }
-    else if (e.code === 'Tab') { e.preventDefault(); (document.activeElement === this.go ? this.back : document.activeElement === this.back && !this.jobs.hidden ? this.jobs : this.go).focus(); }
+    else if (e.code === 'Tab') { e.preventDefault(); const row = [this.go, this.back, this.jobs, this.wants].filter((b) => !b.hidden); row[(row.indexOf(document.activeElement as HTMLButtonElement) + 1) % row.length]!.focus(); }
     return true;
   }
 }

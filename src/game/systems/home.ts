@@ -15,6 +15,8 @@ import { PLAYER } from '../data/skills.ts';
 import { dragged, P, resetPlayerState } from '../player/state.ts';
 import { houseOpen } from '../almanack.ts';
 import { lampShare, lampsMend } from '../foes.ts';
+import { GIVES, Mend } from '../data/house.ts';
+import { stands, unwrap } from '../mending.ts';
 import { fighters } from '../spatial.ts';
 import { onLevelFloor } from './movement.ts';
 
@@ -33,6 +35,8 @@ export const HOME = {
   notice: 5.5, turn: 2.6,
   /** Seconds in which nothing hurts, once she is back in the abbey. */
   shield: 1.5,
+  /** Seconds from coming in to seeing what is new. */
+  look: 0.8,
   /** Seconds between two refusals of a door she keeps pushing at. */
   again: 1.4,
 } as const;
@@ -63,12 +67,14 @@ export function createHomeSystem(): System {
   let toPerson = 0, toDoor = 0, held = false;
   /** The door she is going through, and when the last refusal was. */
   let through = -1, refused = -9, wantLeave = false;
+  /** Whether she has looked round yet for what is new since the last evening (game/mending.ts), and for how long she has stood there. */
+  let looked = false, since = 0;
 
   return {
     name: 'home',
     init(g) {
       const h = g.dungeon.home;
-      people.fill(-1); doors.length = 0; open = 0; toPerson = toDoor = 0; held = wantLeave = false; through = -1; refused = -9;
+      people.fill(-1); doors.length = 0; open = 0; toPerson = toDoor = 0; held = wantLeave = false; through = -1; refused = -9; looked = false; since = 0;
       news = g.events.reader();
       g.commands.leave = () => { wantLeave = true; };
       if (!h) return;
@@ -101,6 +107,7 @@ export function createHomeSystem(): System {
       }
       if (level.state === 'ended') finish(g);
       if (level.state !== 'playing') return;
+      if (!looked && home.inside && (since += dt) > HOME.look) { looked = true; unwrap(g); }
       if (wantLeave) { wantLeave = false; quiet(g); }
       orders(g);
       P.led = held || (toDoor > 0 && (g.input.held & Button.Move) !== 0);
@@ -258,7 +265,7 @@ export function createHomeSystem(): System {
       home.inside = false;
       const d = home.cameBy >= 0 ? doors[home.cameBy]! : g.dungeon.start;
       put(g, d, d.place);
-      Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + HOME.shield);
+      Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + HOME.shield + GIVES.bell.shield * stands(g, Mend.bell));
       g.events.emit(Ev.Door, home.cameBy, -1, 2, d.x, 0, d.z);
     }
     through = -1;
