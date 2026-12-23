@@ -19,7 +19,7 @@
 .behind .out .round { filter: grayscale(1) brightness(.46); } .behind .out .rflame { opacity: 0; } .behind .out .rsmoke { opacity: 1; }
 .behind .home .round { border-color: #ffcf8a; } .out .behind { opacity: .3; } .scene .behind, .scene .roadarm, .scene .roadsays, .scene .roadstop { display: none; }
 
-.roaddrawn { display: none; width: 24.8rem; height: 5.2rem; margin-top: .2rem; } .roaddrawn.on { display: block; } .roaddrawn svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 .1rem .2rem #000) drop-shadow(0 0 .5rem #000); }
+.roaddrawn { display: none; justify-items: center; gap: .3rem; width: 24.8rem; margin-top: .2rem; } .roaddrawn.on { display: grid; } .roaddrawn .found2 { font-size: 1.8rem; font-style: normal; color: var(--bone); text-shadow: var(--over); } .roaddrawn svg { width: 100%; height: 5.2rem; overflow: visible; filter: drop-shadow(0 .1rem .2rem #000) drop-shadow(0 0 .5rem #000); }
 .roaddrawn .ground { stroke: #8d7650; stroke-width: 3; stroke-dasharray: 5 5; } .roaddrawn .bead { fill: #17110c; stroke: #8d7650; stroke-width: 2; } .roaddrawn .bead.been { fill: #d99a4a; stroke: #ffd796; }
 .roaddrawn .here { fill: rgba(255,170,70,.22); stroke: #ffd796; stroke-width: 2.4; transition: transform .8s var(--ease, ease); } .roaddrawn .house path { fill: #17110c; stroke: #b99b68; stroke-width: 2.2; } .roaddrawn .house .pane { stroke: none; fill: #6d5836; } .roaddrawn .house.lit .pane { fill: #ffd070; }
 .jobline .roaddrawn { order: 1; } .jobline .jobbar { order: 2; } .jobline:has(.roaddrawn.on) .jobbar { width: 18rem; height: .6rem; } .jobline:has(.roaddrawn.on) p { font-size: 1.9rem; }
