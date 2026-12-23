@@ -7,6 +7,7 @@
  */
 import { CLASS_KEYS, ModelId, MODEL_FILES, type AreaId } from '../ids.ts';
 import { CHERISHED } from '../text.ts';
+import { ALL_WAYS } from './ways.ts';
 import { HAPPEN_COUNTS, LETTERS, TURNS } from './happenings.ts';
 import { CLASS_KINDNESSES, CONDITION_IDS, HEAVY_IDS, KINDNESS_IDS, SHARED_KINDNESSES, TRAIT_IDS, type KindnessId } from './nights.ts';
 
@@ -96,6 +97,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'notices', chapter: 'trade', of: ['notices'], steps: [[1, 50], [10, 400], [40, 'thing']] },
   { id: 'conditions', chapter: 'trade', of: CONDITION_COUNTS, each: true, steps: [[6, 250], [CONDITION_IDS.length, 'point']] },
   { id: 'heavy', chapter: 'trade', of: [C.heavy], steps: [[5, 400]] },
+  { id: 'ways', chapter: 'trade', of: ALL_WAYS, each: true, steps: [[1, 75], [5, 300], [10, 'thing']] },
   { id: 'years', chapter: 'trade', of: [C.years], steps: [[5, 100], [20, 500], [40, 'thing']] },
 
   ...oneOf(0), ...oneOf(1), ...oneOf(2), ...oneOf(3), ...oneOf(4), ...oneOf(5),

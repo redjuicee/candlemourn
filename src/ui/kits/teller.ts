@@ -17,3 +17,6 @@ export const teller: readonly Fact[] = [
   (g, hit) => [`${hit(QUEEN.damagePerFlame * Math.max(QUEEN.least, g.ps.flame), true)} ${f.damage} ${W.over} ${QUEEN.life} s`, `${f.least} ${QUEEN.least} ${f.flame}`],
   (g) => [`${DRIFT.length} m`, `${g.ps.stepChargesMax} ${f.steps}`, `${DRIFT.stay} ${W.stay}`],
 ];
+
+/** The same for the other ways (game/ways.ts): null where there is none yet. */
+export const tellerWays: readonly (Fact | null)[] = [null, null, null, null, null, null];

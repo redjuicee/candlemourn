@@ -8,6 +8,9 @@ import { Transform } from '../../src/game/components.ts';
 import { HORSE, LIFT } from '../../src/game/data/bidder.ts';
 import { CRUST, LOAF, SECOND, SINS, TABLE } from '../../src/game/data/eater.ts';
 import { PEAL, SALLY } from '../../src/game/data/ringer.ts';
+import { ROPE_UP } from '../../src/game/data/ways_ringer.ts';
+import { SENT, WAIST } from '../../src/game/data/ways_sexton.ts';
+import { inEarth } from '../../src/game/player/kits/sexton_ways.ts';
 import { FILL, GRAVE, SPADEFUL } from '../../src/game/data/sexton.ts';
 import { CENSER, DAWNFALL, SNUFF } from '../../src/game/data/skills.ts';
 import { CRAPE, QUEEN, SMOKE } from '../../src/game/data/teller.ts';
@@ -17,6 +20,7 @@ import { company, mayKeep } from '../../src/game/player/kits/guests.ts';
 import { kitFor } from '../../src/game/player/kits/index.ts';
 import { owesFor } from '../../src/game/player/kits/eater.ts';
 import { humsOn } from '../../src/game/player/kits/ringer.ts';
+import { placeKept, wickOut } from '../../src/game/player/kits/mourner_ways.ts';
 import { smoked } from '../../src/game/player/kits/teller.ts';
 import { sins } from '../../src/game/player/sins.ts';
 import { fighters } from '../../src/game/spatial.ts';
@@ -49,6 +53,8 @@ export interface Use {
   always?: true;
   /** Also thought of when nobody is about. */
   calm?: true;
+  /** 1: only while the skill there is done the other way (game/ways.ts). Without one of these, the habit serves both. */
+  way?: 1;
 }
 export interface Habits {
   cls: number;
@@ -68,6 +74,12 @@ const mourner: Habits = {
     { at: Bar.E, aim: 'crowd', when: (m) => m.spare > m.cost && (m.wide >= 5 || m.boss) && m.d < 3 },
     { at: Bar.Q, hold: { longest: CENSER.longest, on: (m) => m.near >= 2 && m.spare > 0 }, when: (m) => m.near >= 3 && m.spare > m.cost + 8 },
     { at: Bar.Second, when: (m) => m.spare > m.cost && m.d < 11 && (m.d > 3.5 || m.lined() >= 2) },
+    // The other ways.
+    { at: Bar.R, way: 1, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && (m.wide >= 5 || (m.boss && m.flame > 55)) },
+    { at: Bar.Q, way: 1, when: (m) => m.spare > m.cost && (m.near >= 2 || (m.boss && m.d < 4)) },
+    { at: Bar.W, way: 1, when: (m) => m.spare > m.cost && m.d < 4 && (m.near >= 3 || m.boss) },
+    { at: Bar.E, way: 1, when: (m) => (placeKept(m.g) >= 0 ? m.near >= 3 || m.danger : m.spare > m.cost && m.d < 4 && (m.wide >= 3 || m.boss)) },
+    { at: Bar.Second, way: 1, when: (m) => (wickOut(m.g) ? m.wide >= 1 : m.spare > m.cost && m.d < 9 && (m.lined() >= 2 || m.d > 3 || m.boss)) },
   ],
 };
 /** Hums on everybody that a Peal would reach. */
@@ -86,6 +98,12 @@ const ringer: Habits = {
     { at: Bar.W, when: (m) => m.spare > m.cost && (m.near >= 3 || (m.boss && m.d < 3)) },
     { at: Bar.Q, when: (m) => m.spare > m.cost && (m.near >= 2 || (m.boss && m.d < 3)) },
     { at: Bar.E, when: (m) => m.spare > m.cost && m.d > 2.5 && m.d < SALLY.length && (m.wide >= 2 || m.d > 4) },
+    // The other ways.
+    { at: Bar.R, way: 1, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && m.hp > 0.35 && (m.wide >= 5 || (m.boss && m.d < 3 && m.flame > 55)) },
+    { at: Bar.Second, way: 1, always: true, when: (m) => (m.foe >= 0 && humsOn(m.g, m.foe) >= 3) || (humming(m.g) >= 6 && m.lined() >= 2) },
+    { at: Bar.W, way: 1, when: (m) => m.spare > m.cost && (m.near >= 3 || (m.boss && m.d < 3)) },
+    { at: Bar.Q, way: 1, when: (m) => m.spare > m.cost && (m.near >= 2 || (m.boss && m.d < 3)) },
+    { at: Bar.E, way: 1, aim: 'crowd', when: (m) => m.spare > m.cost && (m.danger || (m.d < ROPE_UP.length && m.wide >= 2) || m.boss) },
   ],
 };
 /** Digs where they stand, puts the stone between, and fills the graves when they are in them. */
@@ -97,6 +115,12 @@ const sexton: Habits = {
     { at: Bar.W, when: (m) => m.d < 3.2 && m.spare > m.cost * 0.6 && (m.near >= 3 || m.boss || m.most > 100) },
     { at: Bar.E, when: (m) => m.d < 8 && m.spare > m.cost && (m.lined() >= 2 || m.boss || m.most > 100) },
     { at: Bar.Second, when: (m) => m.spare > m.cost && m.d < SPADEFUL.reach && (m.d > 2.8 || m.near >= 3) },
+    // The other ways.
+    { at: Bar.R, way: 1, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && (m.wide >= 5 || (m.boss && m.d < 8 && m.flame > 55)) },
+    { at: Bar.Q, way: 1, when: (m) => m.d < GRAVE.reach && m.spare > m.cost * 0.6 && (m.wide >= 3 || m.boss || m.most > 100) },
+    { at: Bar.W, way: 1, when: (m) => m.d < SENT.length - 1 && m.spare > m.cost * 0.6 && (m.lined() >= 2 || m.near >= 3 || m.boss || m.most > 100) },
+    { at: Bar.E, way: 1, when: (m) => m.d < 7 && m.spare > m.cost && (m.lined() >= 2 || m.wide >= 3 || m.boss || m.most > 100) },
+    { at: Bar.Second, way: 1, when: (m) => m.spare > m.cost && m.d < WAIST.reach && !(m.foe >= 0 && inEarth(m.g, m.foe)) && (m.near >= 2 || m.d > 2.4 || m.boss) },
   ],
 };
 /** Keeps away: hives and the ribbon for a group or a heavy one, honey when many come, smoke on whoever has none. */

@@ -5,7 +5,7 @@
 import { BELONGINGS, CHERISHED, findItem, ITEMS } from '../game/text.ts';
 import type { Item } from '../game/game.ts';
 import { BELOVED, fondness } from '../game/data/finds.ts';
-import { Rarity } from '../game/ids.ts';
+import { CLASS_COUNT, Rarity } from '../game/ids.ts';
 import { h } from './dom.ts';
 import { forgeLook } from './look/smithy.ts';
 
@@ -30,6 +30,16 @@ async function hang(name: string, blob: Blob, a: Sheet) {
   style.setProperty(`--${name}`, `url("${sheet.src}")`); style.setProperty(`--${name}-size`, `${a.cols * 100}% ${a.rows * 100}%`);
   keep.push(sheet);
 }
+/** The other ways (tools/art/icons/build_ways.py): a sheet of their own, five for each class in the order of the bar. It comes with the keepsakes, once the door is open. */
+let ways: Promise<void> | null = null;
+export let keepWays: HTMLImageElement | null = null;
+const loadWays = () => (ways ??= (async () => {
+  try {
+    const img = new Image(); img.src = URL.createObjectURL(await fetch(`${FOLDER}ways.webp`).then((r) => r.blob())); await img.decode();
+    document.documentElement.style.setProperty('--ways', `url("${img.src}")`); keepWays = img;
+  } catch (e) { console.warn('The pictures of the other ways did not load', e); }
+})());
+export function wayPicture(cls: number, at: number) { const el = h('i', 'wpic'); el.style.backgroundPosition = `${(at - 1) * 25}% ${(cls / (CLASS_COUNT - 1)) * 100}%`; return el; }
 /** Never rejects: without its pictures the interface still works, only plainer. */
 export function loadPictures(): Promise<void> {
   return (loading ??= (async () => {
@@ -43,6 +53,7 @@ export function loadPictures(): Promise<void> {
 /** The keepsakes, once the door is open. Whatever shows one before that has its frame, and the picture comes into it by itself. */
 export function loadKeepsakes(): Promise<void> {
   return (rest ??= (async () => {
+    void loadWays();
     try { const [, a] = await fetchPictures(); await hang('atlas', await fetch(`${FOLDER}atlas.webp`).then((r) => r.blob()), a); } catch (e) { rest = null; console.warn('The pictures of the keepsakes did not load', e); }
   })());
 }

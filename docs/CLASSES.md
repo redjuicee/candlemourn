@@ -95,6 +95,54 @@ They. Bread and beer are handed over the body, sixpence with it, and what the de
 
 `ModelId.Table` is the table, the chair and the loaf in one file; `data/eater.ts` says which clip is which.
 
+## Another way of doing it
+
+Everybody has a second way of doing each of the five between the left button and the step: thirty in all. A way is another way to *play* the skill, about as strong as the first. It opens by using the skill among the dead (`WAY_NEEDS` in `data/ways.ts`), is said once ("There is another way of doing that."), and is chosen on the third page of the skills, at home or on the first stair, never in a fight. The bar shows a small mark on a skill done the other way, and its label has the other words and figures.
+
+**How it hangs together.** `ps.way[bar]` is 0 or 1; kits read the same array as `way[Bar.x]` from `player/way.ts`. A kit says what its ways cost in `Kit.ways` (by place on the bar; `null`: there is none yet, and the page leaves it out). Everything else about the skill stays where it was: its place, its id on the bar, its cooldown slot, what finds, knacks and kindnesses do to it. What a way does to somebody, leaves lying or tells the effects goes under its own number (`SkillId.LanceWay` to `TableWay`), so effects and sounds never have to ask. `Ev.Way` says one is open (c 0) or chosen (c 1); `Ev.WayDone` is for what an impact can't say. `game/ways.ts` has opening, choosing and saving (`ways`, a bit for each place, for each class, from version 9 of the save). For trying: `?ways=right,q` or `all` with `?still` or `?bench`, `--ways` with both test players, `takeWays(g, ...)` in a test.
+
+### The Mourner's
+
+`player/kits/mourner_ways.ts`, numbers in `data/ways_mourner.ts`. Blue where the first are red.
+
+- **Leave It In** (right). The wick stands in the ground and burns there; pressed again it comes home for nothing, through everybody on the way. Box of Three throws two short ones beside it.
+- **A Turn Round the House** (Q). The censer goes round her on its chain while she does something else. Who stands inside the chain is passed over.
+- **Lights Out** (W). Pinches out one flame: he can't see and hits whoever is next to him, his own too. The great ones only miss more.
+- **Keep My Place** (E). A candle that lures; each press after that she and the candle change places, with a small blast at both ends. The skill rests once the candle is out. More candles (A Row of Candles, the twin) stand beside it and stay.
+- **Small Mornings** (R). One small dawn under each of the nearest. Nobody pays for more than two of the others'.
+
+### The Ringer's
+
+`ringer_ways.ts`, `data/ways_ringer.ts`, `game/hush.ts`. Heather where the first are gold; copper would lie too near the red of a warning.
+
+- **Down the Lane** (right). One narrow stroke that comes back off the walls and bursts whoever hums.
+- **On Your Back** (Q). The bell on his back tolls at every third step, and not when he stands.
+- **Hush Now** (W). A round of leathers on the ground: nobody in it throws, he is hurt less there, hums don't fade, and it ends in a ring of what it took.
+- **Up the Rope** (E). Over everybody and down where he points.
+- **Cast in One Piece** (R). He stands and rings nine; a hard blow stops him. Every stroke he finished stays on him and takes most of one blow.
+
+### The Sexton's
+
+`sexton_ways.ts`, `data/ways_sexton.ts`. The pale blue of frozen ground where the first are moss.
+
+- **Up to the Waist** (right). Wet earth instead of hot ash: nothing burns, but the small ones stand in it for 2 s, and Dig bites them 50% harder. The big ones wade. Good Soil holds them a second longer.
+- **A Trench** (Q). Three small graves side by side across the way he looks; two trenches at most. Everything that works on a grave works on each.
+- **Send It On Ahead** (W). The stone runs 8.5 m, takes the small ones along and breaks where it stops: at the end, at a wall, or at one who keeps a candle. It draws nobody and takes no blows for him.
+- **The Old Road** (E). Opens with 70% of the blow and lies there for 6 s: he is 45% quicker on it, they are slowed and carried to its far end.
+- **Everybody Up** (R). Nothing opens round him. Eight shoves from below, one more for every twelve finished tonight, 22 at most, each under whoever near him has had the fewest. Nobody gets more than four. Graves that are open stay open; Dig It Again leaves the first two open where they came up.
+
+### Weighed
+
+The average test player, twelve nights each (`node test/bot/run.ts --class <c> --ways <w> --seeds 12 --who average --levels 0`): the middle night, and Osmer.
+
+| | the first | right | Q | W | E | R | all five |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mourner | 7:40, 1:53 | 7:18, 1:42 | 7:14, 1:43 | 8:04, 1:46 | 7:35, 1:32 | 7:42, 1:50 | 7:16, 1:33 |
+| Ringer | 7:32, 1:26 | 7:12, 1:18 | 7:43, 1:43 | 8:01, 1:43 | 7:35, 1:30 | 7:27, 1:27 | 7:19, 1:23 |
+| Sexton | 7:55, 1:49 | 7:37, 1:47 | 7:54, 1:52 | 7:54, 1:42 | 8:02, 1:51 | 7:30, 1:46 | 7:25, 1:39 |
+
+At most one of the twelve fell in any of these (the Mourner and the Ringer; the Sexton never).
+
 ## Choosing, and what is kept
 
 - The first time, a page asks *Who goes in tonight?* before the first night: six of them, name, what it plays like, what it has to do with Sallow. The Mourner stands third and is chosen already; the Sin-Eater stands last, by the back door, so one press goes on.

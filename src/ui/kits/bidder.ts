@@ -15,3 +15,6 @@ export const bidder: readonly Fact[] = [
   () => [`${VILLAGE.many} ${w.come}`, `${w.stay} ${VILLAGE.life} s`, `${f.least} ${VILLAGE.least} ${f.flame}`],
   (g) => [`${EXCUSE.length} m, ${w.places}`, `${g.ps.stepChargesMax} ${f.steps}`],
 ];
+
+/** The same for the other ways (game/ways.ts): null where there is none yet. */
+export const bidderWays: readonly (Fact | null)[] = [null, null, null, null, null, null];
