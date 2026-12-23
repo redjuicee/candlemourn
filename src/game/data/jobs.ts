@@ -7,7 +7,7 @@ export type JobId = (typeof JobId)[keyof typeof JobId];
 /** Without the Notice: this is what the saves and the pages count to. */
 export const JOB_COUNT = 6;
 /** How many of them the page of small jobs speaks of. The sixth is the Long Way Home; with 5 only ?job=home goes to it. */
-export const JOBS_SHOWN: number = 6;
+export const JOBS_SHOWN: number = 5;
 /** By JobId, for the address (?job=toll), the register and the test player. */
 export const JOB_KEYS = ['', 'toll', 'quarry', 'orchard', 'gate', 'wake', 'home', 'notice'] as const;
 /** Whose kit, dead and sounds a job borrows. */
