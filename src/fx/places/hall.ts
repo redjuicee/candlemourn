@@ -1,0 +1,174 @@
+/**
+ * What the Night of the Notice looks like beside the abbey's kit (docs/NOTICE.md): a thousand small candles, shelves of them, names in gold over the niches,
+ * bells that swing, banners, light in the windows, dusk before the door and a road in the morning behind it. What burns is written in `hall`
+ * (game/notice/hall.ts) by the rules; here it takes its time to go out.
+ */
+import { InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardNodeMaterial, PlaneGeometry, Vector2, type BufferGeometry } from 'three/webgpu';
+import { attribute, float, mix, smoothstep, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
+import { clamp, damp, smooth } from '../../core/math.ts';
+import type { View } from '../../engine/view.ts';
+import type { Game } from '../../game/game.ts';
+import { hall } from '../../game/notice/hall.ts';
+import { DOWN, HallRoom, NICHE, STRIDE, type NoticeSpec } from '../../world/hallnet.ts';
+import { Instances } from '../buffer.ts';
+import type { Fx } from '../index.ts';
+import type { JobFx } from '../jobs.ts';
+import { Props } from '../nights/props.ts';
+import type { Rgb } from '../palette.ts';
+import { rnd, spread } from '../particles.ts';
+import { smoke, wisp } from '../recipes.ts';
+import { makeNoise } from '../textures.ts';
+import { bannerGeometry, bellGeometry, capGeometry, copingGeometry, frameGeometry, HANGS, morningGeometry, nicheGeometry, NAME_COLUMNS, NAME_ROWS, namesTexture, runnerGeometry, shelfGeometry, windowGeometry } from './hallart.ts';
+import { beyondGeometry, houseGeometry } from './roadart.ts';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type N = any;
+const WHITE: Rgb = [1, 1, 1], SLATE: Rgb = [0.12, 0.13, 0.15], HEATH: Rgb = [0.060, 0.066, 0.052];
+const DYES: readonly Rgb[] = [[0.36, 0.045, 0.040], [0.055, 0.085, 0.24], [0.40, 0.33, 0.22]];
+/** Farther than that nobody sees them; how much of the picture's depth is reached upwards. */
+const FAR = 25, TILE = 16;
+/** How fast a room follows what is wished of it, a name goes, and the bells come to rest, a second. */
+const FOLLOWS = 0.9, GOES = 1.5, RESTS = 0.35;
+const F = 8;
+
+/** Wax only: the flames are everybody's (engine/flames.ts). */
+class Wax {
+  readonly mesh: Mesh; readonly inst: Instances; readonly n: number;
+  constructor(from: Float32Array) {
+    const pts = [1.9, 0, 1.75, 0.012, 1.15, 0.03, 1, 0.09, 0.97, 0.9, 0.9, 1, 0.55, 0.985, 0.0001, 0.94], l: Vector2[] = []; for (let i = 0; i < pts.length; i += 2) l.push(new Vector2(pts[i]!, pts[i + 1]!));
+    this.n = from.length / STRIDE; this.inst = new Instances(new LatheGeometry(l, 7), this.n, ['c0', 'c1']);
+    const d = this.inst.data; for (let i = 0; i < this.n; i++) { const o = i * F, q = i * STRIDE, tall = from[q + 3]!; d[o] = from[q]!; d[o + 1] = from[q + 1]!; d[o + 2] = from[q + 2]!; d[o + 3] = tall; d[o + 4] = 0.026 + 0.045 * Math.min(0.5, tall) + (i * 0.618 % 1) * 0.014; d[o + 5] = 1; d[o + 6] = i * 0.377 % 1; }
+    const m = new MeshStandardNodeMaterial(); m.name = 'fx hall wax';
+    const c0: N = attribute('c0', 'vec4'), c1: N = attribute('c1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3');
+    m.positionNode = vec3(p.x.mul(c1.x), p.y.mul(c0.w), p.z.mul(c1.x)).add(c0.xyz);
+    const nw: N = varying(nr, 'hwNormal'), up: N = varying(p.y, 'hwUp'), burns: N = varying(c1.y, 'hwBurns'), own: N = varying(c1.z, 'hwOwn');
+    m.normalNode = transformNormalToView(nw.div(nw.length().max(1e-4)));
+    m.colorNode = mix(vec3(0.66, 0.50, 0.29), vec3(0.80, 0.70, 0.52), own); m.roughnessNode = float(0.42); m.metalnessNode = float(0);
+    // Its own light goes a good way down into it.
+    m.emissiveNode = vec3(1.0, 0.36, 0.075).mul(up.mul(up).mul(1.0).add(0.10)).mul(burns);
+    this.mesh = new Mesh(this.inst.geometry, m); this.mesh.name = m.name; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.receiveShadow = false;
+    this.inst.geometry.instanceCount = this.n; this.inst.upload(0, this.n); this.inst.flush();
+  }
+}
+/** A name to every niche, all on one sheet: gold as long as it is there, and then the stone. */
+class Names {
+  readonly mesh: Mesh; readonly inst: Instances; readonly n: number;
+  constructor(spec: NoticeSpec) {
+    this.n = spec.niches.length; this.inst = new Instances(new PlaneGeometry(0.94, 0.235), Math.max(1, this.n), ['m0', 'm1']);
+    const d = this.inst.data; spec.niches.forEach((q, i) => { const o = i * F, off = NICHE.deep + 0.006; d.set([q.x + Math.sin(q.rot) * off, q.y, q.z + Math.cos(q.rot) * off, 1, i % NAME_COLUMNS, Math.floor(i / NAME_COLUMNS) % NAME_ROWS, Math.sin(q.rot), Math.cos(q.rot)], o); });
+    const m = new MeshStandardNodeMaterial(); m.name = 'fx hall names'; m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2;
+    const m0: N = attribute('m0', 'vec4'), m1: N = attribute('m1', 'vec4'), p: N = attribute('position', 'vec3'), at: N = attribute('uv', 'vec2');
+    m.positionNode = vec3(p.x.mul(m1.w), p.y, p.x.mul(m1.z).negate()).add(m0.xyz);
+    const nw: N = varying(vec3(m1.z, 0, m1.w), 'hnNormal'); m.normalNode = transformNormalToView(nw.div(nw.length().max(1e-4)));
+    const cell: N = varying(vec2(at.x.add(m1.x).div(NAME_COLUMNS), at.y.oneMinus().add(m1.y).div(NAME_ROWS)), 'hnCell'), there: N = varying(m0.w, 'hnThere'), t: N = smoothstep(0.28, 0.62, texture(namesTexture(), cell).r);
+    m.colorNode = vec3(0.95, 0.60, 0.19); m.roughnessNode = float(0.36); m.metalnessNode = float(0.5); m.emissiveNode = vec3(1.0, 0.50, 0.12).mul(there.mul(there)).mul(1.25);
+    m.opacityNode = t.mul(there);
+    this.mesh = new Mesh(this.inst.geometry, m); this.mesh.name = m.name; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
+    this.inst.geometry.instanceCount = Math.max(1, this.n); this.inst.upload(0, this.n); this.inst.flush();
+  }
+}
+/** Bronze as Props would have it, but turned about any axis. */
+function plain(g: BufferGeometry, name: string, n: number): InstancedMesh {
+  const m = new MeshStandardNodeMaterial(); m.name = name; const stuff: N = varying(attribute('stuff', 'vec4'), 'hbStuff'); m.colorNode = varying(attribute('dye', 'vec3'), 'hbDye'); m.roughnessNode = stuff.x; m.metalnessNode = stuff.y;
+  const mesh = new InstancedMesh(g, m, n); mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; return mesh;
+}
+export class HallFx implements JobFx {
+  private readonly fx: Fx; private readonly spec: NoticeSpec | null;
+  private readonly props: Props[] = []; private readonly shelf: Props; private readonly niche: Props; private readonly frame_: Props; private readonly banner: Props; private readonly coping: Props; private readonly cap: Props; private readonly window: Props; private readonly runner: Props; private readonly morning: Props; private readonly house: Props; private readonly beyond: Props;
+  private wax: Wax | null = null; private names: Names | null = null; private bells: InstancedMesh | null = null;
+  /** Where stone is laid along the low walls: x, z, turn, and 1 for a corner. */
+  private stones = new Float32Array(0); private readonly name = new Float32Array(80).fill(1);
+  /** Which way the row of rooms runs, and what is across it. */
+  private readonly way = new Float32Array(4);
+  private ringing = 1; private swing = 0; private beat = 0; private first = true;
+  private readonly flame = new Float32Array(6); private readonly m = new Matrix4(); private readonly turn = new Matrix4();
+
+  constructor(fx: Fx, v: View, g: Game) {
+    this.fx = fx; const n = makeNoise(), S = (this.spec = g.dungeon.notice ?? null), make = (name: string, geometry: BufferGeometry, cap: number, shadow: boolean) => { const p = new Props(`fx hall ${name}`, geometry, cap, n, shadow); p.add(v.scene); this.props.push(p); return p; };
+    this.shelf = make('shelf', shelfGeometry(), 8, false); this.niche = make('niche', nicheGeometry(), 80, false); this.frame_ = make('frame', frameGeometry(), 3, false); this.banner = make('banner', bannerGeometry(), 24, true); this.coping = make('coping', copingGeometry(), 90, false); this.cap = make('cap', capGeometry(), 40, false);
+    this.window = make('window', windowGeometry(), 6, false); this.runner = make('runner', runnerGeometry(), 40, false); this.morning = make('morning', morningGeometry(), 1, false); this.house = make('house', houseGeometry(), 1, false); this.beyond = make('heath', beyondGeometry(), 16, false);
+    if (!S) return;
+    this.wax = new Wax(S.candles); this.names = new Names(S); this.bells = plain(bellGeometry(), 'fx hall bells', Math.max(1, S.bells.length)); v.scene.add(this.wax.mesh, this.names.mesh, this.bells);
+    const d = g.dungeon, P = d.pieces, low = d.pieceNames.indexOf('wall_low'), stub = d.pieceNames.indexOf('corner_low'), list: number[] = [];
+    for (let i = 0; i < P.count; i++) if (P.piece[i] === low || P.piece[i] === stub) list.push(P.x[i]!, P.z[i]!, P.rot[i]!, P.piece[i] === stub ? 1 : 0);
+    this.stones = Float32Array.from(list);
+    const a = S.rooms[0]!, b = S.rooms[1]!, l = Math.max(1, Math.hypot(b.x - a.x, b.z - a.z)); this.way.set([(b.x - a.x) / l, (b.z - a.z) / l, -(b.z - a.z) / l, (b.x - a.x) / l]);
+    this.attach();
+  }
+  attach() { this.name.fill(1); for (let i = 0; i < this.name.length; i++) this.name[i] = hall.names[i]!; hall.now.set(hall.light); this.ringing = hall.bells; this.beat = 0; this.first = true; }
+  event() { return false; }
+
+  private put(p: Props, x: number, y: number, z: number, rot: number, own: Rgb, glow = 0, size = 1) { const q = p.q; q[0] = x; q[1] = y; q[2] = z; q[3] = size; q[4] = ((rot % 6.28319) + 6.28319) % 6.28319; q[5] = glow; p.put(own); }
+  private near(x: number, z: number, more: number, warm: boolean) { return warm || Math.max(Math.abs(x - this.fx.px), Math.abs(z - this.fx.pz)) < FAR + more; }
+
+  frame(v: View, g: Game, _alpha: number, warm: boolean) {
+    const S = this.spec, { fx, props, flame: f } = this, dt = fx.dt, t = fx.time; if (!S || !this.wax || !this.names || !this.bells) return;
+    for (let i = 0; i < hall.now.length; i++) { const to = hall.light[i]!, was = hall.now[i]!; hall.now[i] = Math.abs(to - was) < 0.002 ? to : was + clamp(to - was, -dt * FOLLOWS, dt * FOLLOWS) * 0.6 + (to - was) * Math.min(1, dt * 0.8); }
+    if (hall.beat > 0) { this.beat = hall.beat; hall.beat = 0; } this.beat = damp(this.beat, 0, 2.2, dt);
+    for (let i = 0; i < props.length; i++) props[i]!.begin();
+
+    for (let i = 0; i < S.shelves.length; i++) { const q = S.shelves[i]!; if (this.near(q.x, q.z, 2, warm)) this.put(this.shelf, q.x, 0, q.z, q.rot, WHITE); }
+    for (let i = 0; i < S.banners.length; i++) { const q = S.banners[i]!; if (this.near(q.x, q.z, 1, warm)) this.put(this.banner, q.x, 0, q.z, q.rot, DYES[q.dye]!); }
+    for (let i = 0; i < this.stones.length; i += 4) { const x = this.stones[i]!, z = this.stones[i + 1]!; if (this.near(x, z, 0, warm)) this.put(this.stones[i + 3] ? this.cap : this.coping, x, 0, z, this.stones[i + 2]!, WHITE); }
+    this.dying(S, dt);
+    for (let i = 0; i < S.niches.length; i++) {
+      const q = S.niches[i]!, k = this.name[i]! * hall.now[HallRoom.Names]!; if (!this.near(q.x, q.z, 0, warm)) continue;
+      this.put(this.niche, q.x, q.y - 0.14, q.z, q.rot, WHITE, k * (0.92 + 0.08 * Math.sin(t * 5.3 + i * 1.7)));
+      const s = Math.sin(q.rot), c = Math.cos(q.rot); f[0] = q.x + s * NICHE.deep * 0.6 + c * 0.17; f[1] = q.y + 0.27; f[2] = q.z + c * NICHE.deep * 0.6 - s * 0.17; f[3] = 0.2; f[4] = i * 0.37 % 1; f[5] = k; v.flames.put(f, 0);
+    }
+    // The middle of the Row has a carpet, and so has the way up to the great candle.
+    const [ax, az, bx, bz] = this.way as unknown as [number, number, number, number], turned = Math.atan2(ax, az);
+    for (let r = HallRoom.Names as number; r <= HallRoom.Keeping; r += 3) { const R = S.rooms[r]!, long = Math.max(R.w, R.d); for (let u = -long / 2 + 1; u < (r === HallRoom.Keeping ? long * 0.5 - 7 : long / 2); u += 2) { const x = R.x + ax * u, z = R.z + az * u; if (this.near(x, z, 1, warm)) this.put(this.runner, x, 0, z, turned, WHITE); } }
+    this.bell(S, g, dt, warm);
+    this.outside(v, S, warm, ax, az, bx, bz);
+    for (let i = 0; i < props.length; i++) props[i]!.end(warm);
+    this.burn(v, S, t, warm); this.first = false;
+  }
+  /** Names go over a second or so, the last of the light in the letters with them. */
+  private dying(S: NoticeSpec, dt: number) {
+    const N = this.names!, d = N.inst.data; let any = this.first;
+    for (let i = 0; i < S.niches.length; i++) {
+      const to = hall.names[i]!, was = this.name[i]!; if (to === was && !this.first) continue;
+      const now = to > was ? 1 : Math.max(to, was - dt * GOES); this.name[i] = now; d[i * F + 3] = now * now * (3 - 2 * now); any = true;
+      if (was > 0.5 && now <= 0.5) { const q = S.niches[i]!; for (let k = 0; k < 2; k++) this.fx.parts.spawn(wisp, q.x + Math.sin(q.rot) * 0.2 + spread(0.04), q.y + 0.4, q.z + Math.cos(q.rot) * 0.2 + spread(0.04), 0, 0.4, 0, 1.1, k * 0.15); }
+    }
+    if (any) { N.inst.upload(0, N.n); N.inst.flush(); }
+  }
+  private bell(S: NoticeSpec, _g: Game, dt: number, warm: boolean) {
+    this.ringing = hall.bells > this.ringing ? hall.bells : damp(this.ringing, hall.bells, RESTS, dt); this.swing += dt;
+    const { m, turn } = this, B = this.bells!; let seen = warm;
+    for (let i = 0; i < S.bells.length; i++) {
+      const q = S.bells[i]!, k = q.size; if (this.near(q.x, q.z, 3, warm)) { seen = true; this.put(this.frame_, q.x, 0, q.z, q.rot, WHITE, 0, k); }
+      const a = 0.52 * this.ringing * Math.sin(this.swing * (2.6 / Math.sqrt(k)) + i * 1.9);
+      m.makeRotationY(q.rot).multiply(turn.makeRotationX(a)); const e = m.elements; for (let j = 0; j < 11; j++) e[j] = e[j]! * k; e[12] = q.x; e[13] = HANGS * k; e[14] = q.z; B.setMatrixAt(i, m);
+    }
+    B.instanceMatrix.needsUpdate = seen; B.visible = seen;
+  }
+  /** Heath in the dusk before the door, windows with light in them; and after the eight steps a road, and a house where somebody is up. */
+  private outside(_v: View, S: NoticeSpec, warm: boolean, ax: number, az: number, bx: number, bz: number) {
+    const P = S.rooms[0]!, fx = this.fx, long = Math.max(ax * ax * P.w, az * az * P.d), wide = Math.max(bx * bx * P.w, bz * bz * P.d);
+    if (this.near(P.x, P.z, 14, warm)) {
+      for (let i = -2; i < 2; i++) for (let k = -2; k < 1; k++) { const u = long / 2 + 1 + (k + 0.5) * TILE - TILE * 0, s = (i + 0.5) * TILE; this.put(this.beyond, P.x + ax * (u - TILE * 0.5 + 6) + bx * s, -0.24, P.z + az * (u - TILE * 0.5 + 6) + bz * s, 0, HEATH); }
+      const rot = Math.atan2(-ax, -az); for (const s of WINDOWS) this.put(this.window, P.x + ax * (long / 2 - 0.005) + bx * s, 0, P.z + az * (long / 2 - 0.005) + bz * s, rot, WHITE, hall.now[HallRoom.Pouring]!);
+      void wide;
+    }
+    const o = S.out, dx = o.foot.x - o.top.x, dz = o.foot.z - o.top.z, l = Math.max(1, Math.hypot(dx, dz)), ex = dx / l, ez = dz / l;
+    if (this.near(o.top.x + ex * 20, o.top.z + ez * 20, 34, warm)) {
+      this.put(this.morning, o.top.x + ex, 0, o.top.z + ez, Math.atan2(ex, ez), WHITE);
+      const h = o.house, y = -8 * DOWN; this.put(this.house, h.x, y, h.z, h.rot, SLATE, 0.62 + 0.05 * Math.sin(fx.time * 4.1));
+      if (rnd() < fx.dt * 3.2) fx.parts.spawn(smoke, h.x + Math.cos(h.rot) * 1.25 - Math.sin(h.rot) * 1.7 + spread(0.05), y + 5.2, h.z - Math.sin(h.rot) * 1.25 - Math.cos(h.rot) * 1.7 + spread(0.05), 0.18, 0.7, 0.05, 1.5);
+    }
+  }
+  /** Which of them still burn, one by one as the light of their room goes down. */
+  private burn(v: View, S: NoticeSpec, t: number, warm: boolean) {
+    const C = S.candles, W = this.wax!, d = W.inst.data, f = this.flame, { px, pz } = this.fx; let any = this.first;
+    for (let i = 0, o = 0, k = 0; i < C.length; i += STRIDE, o += F, k++) {
+      const room = C[i + 4]!, when = C[i + 5]!, L = hall.now[room]!, on = L >= 1 ? 1 : smooth(when - 0.03, when + 0.03, L);
+      if (d[o + 5] !== on) { d[o + 5] = on; any = true; }
+      if (on <= 0.02 || Math.abs(C[i]! - px) > FAR || Math.abs(C[i + 2]! - pz) > FAR) continue;
+      f[0] = C[i]!; f[1] = C[i + 1]! + C[i + 3]! + 0.012; f[2] = C[i + 2]!; f[3] = 0.19 + d[o + 4]! * 0.7; f[4] = k * 0.618 % 1; f[5] = on * (room === HallRoom.Keeping ? 1 + 0.5 * this.beat : 1); v.flames.put(f, 0);
+    }
+    if (any || warm) { W.inst.upload(0, W.n); W.inst.flush(); } void t;
+  }
+}
+const WINDOWS = [-8.4, -5.4, 5.4, 8.4] as const;

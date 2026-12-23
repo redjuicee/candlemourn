@@ -50,13 +50,17 @@ export interface NoticeSpec {
   shelves: PointSpec[];
   /** Three bells, the right way up, in their frame: the middle under each, how large (1 is a metre and a half across), looking into the room. */
   bells: (PointSpec & { size: number })[];
+  /** Banners on their poles, and which of the abbey's three colours each has. */
+  banners: (PointSpec & { dye: number })[];
   /** Every small flame: x, y, z of its foot, how tall the candle is, its room, and when it goes out as `hall.light` of that room goes from 1 to 0 (the ones with a high number first). STRIDE each. */
   candles: Float32Array;
   /** The way down: the first and the last step, the end of the road, the house with smoke. */
   out: { top: PointSpec; foot: PointSpec; end: PointSpec; house: PointSpec };
 }
 export const STRIDE = 6;
+/** How high the low walls are, with the stone laid along the top of them. */
+export const COPING = 0.98;
 /** The shelf: how long, how deep, and how high its boards are. */
 export const SHELF = { long: 4, deep: 0.42, boards: [0.5, 1.12, 1.74] } as const;
 /** The niches: how wide each is, and how high the middle of its plate is, below and above. */
-export const NICHE = { wide: 1, foot: [0.62, 1.92], plate: [0.76, 2.06], high: 0.98, deep: 0.22 } as const;
+export const NICHE = { wide: 1, foot: [0.5, 1.8], plate: [0.64, 1.94], high: 1.3, deep: 0.26 } as const;
