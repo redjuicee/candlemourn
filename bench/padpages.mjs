@@ -19,7 +19,7 @@ const ALL = [
 const list = a.length ? a.map((s) => ALL.find(([k]) => k === s) ?? [s, 'esc']) : ALL;
 if (shots) fs.mkdirSync(shots, { recursive: true });
 // Built once, whole: a hundred little files for every page take minutes on a busy machine.
-const out = dist || `/tmp/padpages-${process.pid}`; if (!dist || !fs.existsSync(`${out}/src/ui/sandbox.html`)) await build({ configFile: false, logLevel: 'error', base: './', build: { target: 'es2023', outDir: out, emptyOutDir: false, chunkSizeWarningLimit: 9999, rolldownOptions: { input: 'src/ui/sandbox.html' } } });
+const out = dist || `/tmp/padpages-${process.pid}`; if (!dist || !fs.existsSync(`${out}/src/ui/sandbox.html`)) await build({ configFile: false, logLevel: 'error', base: '/', build: { target: 'es2023', outDir: out, emptyOutDir: false, chunkSizeWarningLimit: 9999, rolldownOptions: { input: 'src/ui/sandbox.html' } } });
 const server = await serve(out), base = `${server.url}src/ui/sandbox.html?state=`, browser = await chromium.launch({ executablePath: await spx.executablePath(), headless: true, args: [...spx.args.filter((x) => !/single-process|in-process-gpu|use-gl|use-angle|webgl|vulkan/i.test(x)), '--disable-gpu', '--no-sandbox'] });
 let bad = 0;
 const setup = () => {
@@ -34,7 +34,7 @@ const setup = () => {
     seen: (e) => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) return false; for (let p = e; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < 0.05) return false; } return true; },
     // Words that speak of what is not in the hand. Caps are drawn by ui/caps.ts and are looked at by themselves.
     words: (keys) => { const out = new Set(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement, t = n.textContent.trim(); if (t.length < 2 && !e.closest('.lk-key') || e.closest('script, style, .pads, .switch.key')) continue; const cap = e.closest('.lk-key'); if (!seen(e)) continue;
-      if (cap ? !keys && /^[A-Z]$|^(Esc|Space|Tab|Click|Enter|Left click|Right click|Wheel)$/.test(t) && !cap.querySelector('svg') : (keys ? /\b[Cc]lick\b(?!.*\bor\b)|XX/ : /\b[Cc]lick|\b(Enter|Esc|Tab|Space|Wheel|Arrows)\b|\bdrag\b/).test(t) || /(^|[.:] |Press |with )\b[QWERFGKBMN]\b([ .:,]|$)/.test(t)) out.add(t.slice(0, 90)); } return [...out]; } });
+      if (cap ? !keys && /^[A-Z]$|^(Esc|Space|Tab|Click|Enter|Left click|Right click|Wheel)$/.test(t) && !cap.querySelector('svg') : (keys ? /\b[Cc]lick\b(?!.*\bor\b)|XX/ : /\b[Cc]lick|\b(Enter|Esc|Tab|Space|Wheel|Arrows)\b|\bdrag\b/).test(t) || /(^|[.:] |Press |with )\b[QWERFGKBMN]\b([ :,]|$)/.test(t)) out.add(t.slice(0, 90)); } return [...out]; } });
 };
 const line = (what, ok, more) => { if (!ok) bad++; if (!ok || process.env.ALL) console.log(`  ${ok ? 'yes' : 'NO '} ${what}${more ? `: ${more}` : ''}`); };
 for (const [state, how] of list) {
