@@ -274,6 +274,7 @@ export const INSCRIPTIONS: Readonly<Record<PlaceId, readonly Inscription[]>> = {
     { id: 'pouring_small', hand: 'carved', on: 'wall', lines: ['Small moulds are on the low shelf.', 'Take your time over those.'] },
     { id: 'pouring_short', hand: 'chalk', on: 'wall', lines: ['Two short again on the third row.', 'Whoever it is, please just ask.'] },
     { id: 'pouring_name', hand: 'chalk', on: 'wall', lines: ['Say the name while it sets', 'or it sets crooked.'] },
+    { id: 'pouring_kept', hand: 'chalk', on: 'wall', lines: ['Maud, yours is under the plate.', 'We have said you are at chapel.'] },
   ],
   belfry: [
     { id: 'belfry_lamp', hand: 'carved', on: 'lamp', lines: ['Kept lit for the ringers,', 'who come down in the dark.'] },
@@ -291,6 +292,7 @@ export const INSCRIPTIONS: Readonly<Record<PlaceId, readonly Inscription[]>> = {
     { id: 'names_room', hand: 'chalk', on: 'wall', lines: ['Leave me the one beside him.', 'I am in no rush, tell him.'] },
     { id: 'names_wrong', hand: 'noticed', on: 'wall', lines: ['One niche gets a fresh candle every night.', 'It was cut for a man of six foot.'] },
     { id: 'names_kit', hand: 'chalk', on: 'wall', lines: ['Kit Marrow, six and three quarters.', 'The three quarters is to go on.'] },
+    { id: 'names_coats', hand: 'carved', on: 'wall', lines: ['Coats, lent to hired hands for the night.', 'Bring it back. That is, come back.'] },
   ],
   ninth: [
     { id: 'ninth_count', hand: 'chalk', on: 'wall', lines: ['1 2 3 4 5 6 7 8', '1 2 3 4'] },

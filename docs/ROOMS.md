@@ -229,6 +229,19 @@ candles_a         x   1.3  z    -1  rot    0  scale 0.5
 light: flame      x   1.2  z  -0.7  y 0.8  radius 3.5  strength 0.6
 ```
 
+### Kept back
+
+`pouring_kept_back`: 4 x 3 m, wall, always placed, keep clear, in a place of its own off the near side. Dinner kept back for Sister Maud, who left the week before. The others have been covering for her. Goes with (chalk): *Maud, yours is under the plate. / We have said you are at chapel.*
+
+```text
+table_laid        x     0  z  -0.6  rot    0
+candles_a         x  0.05  z -0.65  rot   20  y 0.75  scale 0.6
+stool             x  -0.5  z  0.25  rot   12
+barrel            x   1.5  z    -1  rot    0  scale 0.8
+drip_b            x  -1.3  z -1.45  rot    0
+light: flame      x     0  z  -0.4  y 1.5  radius 3.6  strength 0.9
+```
+
 ### Short again
 
 `pouring_short_row`: 10 x 2.4 m, wall, optional. Short again. A row of finished candles by the way out, thinner the nearer it gets to the door. Goes with (chalk): *Two short again on the third row. / Whoever it is, please just ask.*
@@ -454,6 +467,19 @@ rubble_a          x  0.75  z -0.85  rot  200  scale 0.4
 candles_a         x     0  z -0.15  rot    0  scale 0.4
 light: flame      x     0  z     0  y 0.4  radius 2.5  strength 0.4
 hound: idle       x   0.8  z   0.7  rot  210
+```
+
+### The vestry
+
+`names_vestry`: 4 x 3.6 m, wall, always placed, keep clear, in a place of its own off the far side. Everybody's coats on their pegs, clean linen on the shelf, a bench to change your boots on. Goes with (carved): *Coats, lent to hired hands for the night. / Bring it back. That is, come back.*
+
+```text
+coat_pegs         x  0.25  z  -1.8  rot    0
+shelf_clothes     x  -1.7  z  -0.2  rot   90
+stool             x   1.6  z  -1.3  rot   25
+candles_a         x   1.6  z  -1.3  rot   70  y 0.45  scale 0.6
+bench             x  1.65  z   0.3  rot  -90  scale 0.8
+light: flame      x   1.2  z  -0.9  y 1.3  radius 3.8  strength 0.9
 ```
 
 ## 6. The Ninth Stair

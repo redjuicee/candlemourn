@@ -18,7 +18,7 @@ export type KitPiece =
   | 'brazier' | 'vigil_lamp' | 'candles_a' | 'candles_b' | 'candles_c' | 'candelabrum' | 'wall_torch'
   | 'sarcophagus' | 'sarcophagus_open' | 'mould_rack' | 'vat' | 'bell_fallen'
   | 'bench' | 'lectern' | 'table' | 'rubble_a' | 'rubble_b' | 'chain' | 'drip_a' | 'drip_b'
-  | 'stool' | 'cupboard' | 'chest' | 'chest_open' | 'shoes' | 'great_candle' | 'banner' | 'bones' | 'crate' | 'barrel' | WeirPiece | FieldPiece;
+  | 'stool' | 'cupboard' | 'coat_pegs' | 'shelf_clothes' | 'table_laid' | 'chest' | 'chest_open' | 'shoes' | 'great_candle' | 'banner' | 'bones' | 'crate' | 'barrel' | WeirPiece | FieldPiece;
 
 export interface VignettePiece {
   readonly piece: KitPiece;
@@ -289,6 +289,19 @@ export const VIGNETTES: readonly Vignette[] = [
     figures: [{ kind: 'chandler', x: -2, z: -0.7, rot: 90, clip: 'idle' }],
   },
 
+  {
+    // Dinner kept back for Sister Maud, who left the week before. The others have been covering for her.
+    id: 'pouring_kept_back', place: 'pouring', w: 4, d: 3, against: 'wall', required: true, keepClear: true, inscription: 'pouring_kept',
+    pieces: [
+      { piece: 'table_laid', x: 0, z: -0.6, rot: 0 },
+      { piece: 'candles_a', x: 0.05, z: -0.65, y: 0.75, rot: 20, scale: 0.6 },
+      { piece: 'stool', x: -0.5, z: 0.25, rot: 12 },
+      { piece: 'barrel', x: 1.5, z: -1, rot: 0, scale: 0.8 },
+      { piece: 'drip_b', x: -1.3, z: -1.45, rot: 0 },
+    ],
+    lights: [{ x: 0, y: 1.5, z: -0.4, kind: 'flame', radius: 3.6, strength: 0.9 }],
+  },
+
   // ------------------------------------------------------------------ The Dumb Belfry
   {
     // The lamp stands in the middle of a clock of candles. Nine is out. The lamp lights it too.
@@ -461,6 +474,19 @@ export const VIGNETTES: readonly Vignette[] = [
     ],
     lights: [{ x: 0, y: 0.4, z: 0, kind: 'flame', radius: 2.5, strength: 0.4 }],
     figures: [{ kind: 'hound', x: 0.8, z: 0.7, rot: 210, clip: 'idle' }],
+  },
+
+  {
+    // The vestry. Everybody's coats on their pegs, clean linen on the shelf, a bench to change your boots on.
+    id: 'names_vestry', place: 'names', w: 4, d: 3.6, against: 'wall', required: true, keepClear: true, inscription: 'names_coats',
+    pieces: [
+      { piece: 'coat_pegs', x: 0.25, z: -1.8, rot: 0 },
+      { piece: 'shelf_clothes', x: -1.7, z: -0.2, rot: 90 },
+      { piece: 'stool', x: 1.6, z: -1.3, rot: 25 },
+      { piece: 'candles_a', x: 1.6, z: -1.3, y: 0.45, rot: 70, scale: 0.6 },
+      { piece: 'bench', x: 1.65, z: 0.3, rot: -90, scale: 0.8 },
+    ],
+    lights: [{ x: 1.2, y: 1.3, z: -0.9, kind: 'flame', radius: 3.8, strength: 0.9 }],
   },
 
   // ------------------------------------------------------------------ The Ninth Stair
