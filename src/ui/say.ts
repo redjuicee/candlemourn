@@ -84,8 +84,8 @@ export function nextHint(wanted: Readonly<Record<HintId, boolean>>, known: Reado
   return late;
 }
 
-/** What the keys do, for the page behind Esc. The skills are those of whoever is out. */
-export function keysOf(cls: number, dog = false, two = false): readonly (readonly [keys: string, what: string])[] {
+/** What the keys do, for the page behind Esc. The skills are those of whoever is out. `own`: she has given the keys out anew, so the second ones they had at first are not promised. */
+export function keysOf(cls: number, dog = false, two = false, own = false): readonly (readonly [keys: string, what: string])[] {
   const s = CLASSES[cls]!.skills, name = (at: number) => s[at]!.name;
   return [
     ['Left click', `walk, or ${name(Bar.Main)} whoever is there`],
@@ -93,8 +93,8 @@ export function keysOf(cls: number, dog = false, two = false): readonly (readonl
     ['Q', name(Bar.Q)], ['W', name(Bar.W)], ['E', name(Bar.E)], ['R', name(Bar.R)],
     ['Space', name(Bar.Step)],
     ['1', 'Chrism'],
-    ['Hold F', 'stand still and swing (or Shift)'],
-    ['I, Tab or C', 'keepsakes'],
+    ['Hold F', own ? 'stand still and swing' : 'stand still and swing (or Shift)'],
+    [own ? 'I' : 'I, Tab or C', 'keepsakes'],
     ['K', 'your years in the trade'], ['B', 'the register'],
     ['F', 'by a lamp: take the nearest dish'], ['F', 'by a bell rope: pull it (or click it)'], ...(dog ? [['F', 'by Farthing: say hello to him'] as const] : []), ...(two ? [['F', 'by whoever came along, when they have sat down: up with them'] as const] : []),
     ['G', 'names on the floor, on or off'],
@@ -106,16 +106,16 @@ export function keysOf(cls: number, dog = false, two = false): readonly (readonl
 }
 
 export const DEED_LINES = 'Lines from the register';
-export const DEED_LINES_NOTE = 'Said once it is quiet. B opens it.';
+export const DEED_LINES_NOTE = 'Said once it is quiet. [B] opens it.';
 export const LOOT_NAMES = 'Names on the floor';
-export const LOOT_NAMES_NOTE = 'G turns them on and off.';
+export const LOOT_NAMES_NOTE = '[G] turns them on and off.';
 export const QUALITY_NOTE = 'Takes hold the next time you go in.';
 export const NAME = 'Linnet';
 /** When the door will not open and it is not the browser's fault. */
 /** The map. */
 export const MAP_WORDS = { open: 'Map', keys: [['M', 'shuts it'], ['Wheel', 'closer, or further off']] } as const;
 export const MINIMAP = 'Map in the corner';
-export const MINIMAP_NOTE = 'M opens the large one.';
+export const MINIMAP_NOTE = '[M] opens the large one.';
 export const MAP_SIZE = 'Size of the corner map';
 export const FORGET = 'Begin again from nothing';
 export const FORGET_SURE = ['Everything you have and every night, gone?', 'Really gone. Press once more.'] as const;
@@ -140,7 +140,7 @@ export const DROPPED = 'What was in the bag lies where you fell. It can be fetch
 export const NIGHT_NAME = (n: number) => `${NIGHT} ${n}`; // alloc-ok: once when a night ends
 export const COMFORT = 'Easier on the eyes';
 
-export const MUTED = 'No sound', MUTED_NOTE = 'N turns it off and on at any time.', SOUND_OFF = 'Sound off. N brings it back.', SOUND_ON = 'Sound on.', SOUND_NONE = 'No sound here. The address of this page asks for none.';
+export const MUTED = 'No sound', MUTED_NOTE = '[N] turns it off and on at any time.', SOUND_OFF = 'Sound off. [N] brings it back.', SOUND_ON = 'Sound on.', SOUND_NONE = 'No sound here. The address of this page asks for none.';
 export const KEPT_NOTE = 'If you stop here, the night starts over. What you wear, carry and have put away is kept.';
 /** The page where one of the six is picked. */
 export const WHO_WORDS = { does: 'What they do', mouse: ['Left click', 'Right click'], opens: 'Opens at level', cannot: 'The coat will not come off its peg. Nothing has changed.',

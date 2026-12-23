@@ -75,3 +75,10 @@ test('with a controller no hint speaks of clicking, for any of the six', async (
   const { HINT_IDS, hintText, padHint } = await import('../../src/ui/say.ts');
   for (let c = 0; c < 6; c++) for (const id of HINT_IDS) { const s = padHint(id, c); assert.ok(!/\bclick/i.test(s), `${id}: ${s}`); assert.ok(s === hintText(id, c) || s.length > 10); }
 });
+test('a sentence says the key that does it now, or the button, and one about a key no button stands for is left out', async () => {
+  const kept = globalThis as unknown as Record<string, unknown>, had = kept['document']; kept['window'] ??= { addEventListener() {} }; kept['innerWidth'] ??= 1280; kept['innerHeight'] ??= 720; kept['document'] = { body: { classList: { toggle() {} } }, querySelectorAll: () => [] };
+  const { handText } = await import('../../src/ui/caps.ts'), { DEED_LINES_NOTE, LOOT_NAMES_NOTE, MINIMAP_NOTE, keysOf } = await import('../../src/ui/say.ts');
+  firstKeys(); assert.equal(handText(MINIMAP_NOTE), 'M opens the large one.'); bind('map', 'KeyC'); assert.equal(handText(MINIMAP_NOTE), 'C opens the large one.');
+  pad.used = true; assert.equal(handText(MINIMAP_NOTE), 'Select opens the large one.'); assert.equal(handText(LOOT_NAMES_NOTE), ''); assert.equal(handText(DEED_LINES_NOTE), 'Said once it is quiet. Left on the cross opens it.'); assert.equal(handText('Click takes it. Or drag.'), 'A takes it.');
+  pad.used = false; firstKeys(); assert.ok(!keysOf(0, true, true, true).some(([k, what]) => /Tab|Shift/.test(k + what))); kept['document'] = had;
+});

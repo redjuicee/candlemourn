@@ -51,7 +51,7 @@ for (const [state, how] of list) {
       const n = await page.evaluate(() => W.all().length); line('the keys go over it', been.size > 1 || n < 2 || !been.has('nothing'), [...been].join(' | '));
       const w2 = await page.evaluate(() => words(true)); line('with the keys, no word that only a mouse can do', true, w2.join(' | '));
     }
-    await page.evaluate(async (how) => { plug(true); await frames(3); stick(0.6, 0); await frames(1); stick(0, 0); await wait(400); }, how);
+    await page.evaluate(async (how) => { plug(true); await frames(3); stick(0.5, 0); await frames(3); stick(0, 0); const t = performance.now(); do await frames(4); while (how !== 'walks' && how !== 'stay' && !document.querySelector('.padat') && performance.now() - t < 6000); await frames(4); }, how);
     if (how !== 'walks' && how !== 'stay') {
       const r = await page.evaluate(async () => {
         const at = document.querySelector('.padat'), all = W.all(), box = all.map((e) => e.getBoundingClientRect()), got = new Set([Math.max(0, all.indexOf(at))]), todo = [...got];

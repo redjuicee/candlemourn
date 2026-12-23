@@ -33,6 +33,7 @@ import { Pages } from './pages/index.ts';
 import { Death, Ending, Naming } from './scenes.ts';
 import { actOf, codeOf } from '../engine/keys.ts';
 import { pad } from '../engine/pad.ts';
+import { handText } from './caps.ts';
 export { openTitle } from './title.ts';
 import { moments } from '../engine/moments.ts';
 import { changeSetting, onSetting, settings, silentPage } from './settings.ts';
@@ -163,7 +164,7 @@ class Interface implements Presenter {
     if (act === 'stand' && !e.repeat && !this.panel.open && this.noticeSign.reach) { this.noticePage.show(this.g); return; }
     if (act === 'map' && !has(Held.Map)) return;
     if (act === 'map' ? (e.repeat || this.map.toggle(), true) : this.map.key(e)) { this.hints.done('goal'); return; }
-    if (act === 'sound' && !e.repeat) { changeSetting('muted', !settings.muted); this.notices.say('', silentPage ? SOUND_NONE : settings.muted ? SOUND_OFF : SOUND_ON, 'aside'); return; }
+    if (act === 'sound' && !e.repeat) { changeSetting('muted', !settings.muted); this.notices.say('', silentPage ? SOUND_NONE : settings.muted ? handText(SOUND_OFF) : SOUND_ON, 'aside'); return; }
     if (act === 'names' && !e.repeat) { changeSetting('lootNames', !settings.lootNames); return; }
     if (e.code === 'Tab') { e.preventDefault(); return; }
     this.panel.key(e);
