@@ -183,14 +183,14 @@ function place(g: Game, reach: number) {
 
 /** Bees leave the key: one, one, three. The first goes to `meant`, the others to those beside, or to the same one when nobody is. */
 function knock(g: Game, swing: number, meant: number, flags: number) {
-  const x = Transform.x[g.player]!, z = Transform.z[g.player]!, yaw = Math.atan2(P.dirX, P.dirZ), one = wearing(g.ps, Find.oneBee), n = (one > 0 ? 1 : TELL.bees[swing]!) + (hasEffect(g.ps, EffectBit.moreBees) ? 1 : 0) + (has(g, Kind.strongYear) ? KINDNESS.strongYear.bees : 0);
+  const x = Transform.x[g.player]!, z = Transform.z[g.player]!, yaw = Math.atan2(P.dirX, P.dirZ), one = wearing(g.ps, Find.oneBee), extra = (hasEffect(g.ps, EffectBit.moreBees) ? 1 : 0) + (has(g, Kind.strongYear) ? KINDNESS.strongYear.bees : 0), n = one > 0 ? 1 : TELL.bees[swing]! + extra;
   let near = 0;
   if (meant >= 0 && n > 1) { near = collectCircle(g, Side.Mourner, Transform.x[meant]!, Transform.z[meant]!, TELL.beside); nearestFirst(near, Transform.x[meant]!, Transform.z[meant]!, n); }
   const ahead = g.nav.sight(x, z, x + P.dirX * 0.6, z + P.dirZ * 0.6) ? 0.6 : 0;
   for (let i = 0; i < n; i++) {
     // hits[0] is the one that is meant: nobody is nearer to him than he is.
     const t = i === 0 || near < 2 ? meant : hits[i % near]!, side = n === 1 ? (swing === 0 ? 0.12 : -0.12) : (i - (n - 1) / 2) * TELL.fan;
-    send(g, SkillId.Tell, x + P.dirX * ahead, z + P.dirZ * ahead, yaw + side, BEE.speed, TELL.reach + 0.8, t, TELL.damage[swing]! * (one > 0 ? FIND.oneBee.harder * one : 1) * mul[Bar.Main]!, flags | (swing === 2 ? Bee.Third : 0) | (one > 0 ? FIND.oneBee.hops * Bee.On : 0));
+    send(g, SkillId.Tell, x + P.dirX * ahead, z + P.dirZ * ahead, yaw + side, BEE.speed, TELL.reach + 0.8, t, TELL.damage[swing]! * (one > 0 ? FIND.oneBee.harder * one : 1) * mul[Bar.Main]!, flags | (swing === 2 ? Bee.Third : 0) | /* Whatever would send more of them sends the one farther. */ (one > 0 ? (FIND.oneBee.hops + extra) * Bee.On : 0));
   }
   // Brother Thrupp's Hive Key: the third is heard in every hive.
   const k = wearing(g.ps, Find.callHome);

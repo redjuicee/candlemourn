@@ -4,7 +4,7 @@ Original pictures for the interface, all made by script: the keepsakes, the skil
 
 | File in `public/assets/icons/` | What it is |
 | --- | --- |
-| `atlas.webp` | 219 pictures on a transparent ground, 8 across and 28 down, 128 x 128 each. New ones go after the old ones, so read the size from `atlas.json` and never write it down elsewhere |
+| `atlas.webp` | 243 pictures on a transparent ground, 8 across and 31 down, 128 x 128 each. New ones go after the old ones, so read the size from `atlas.json` and never write it down elsewhere |
 | `atlas.json` | where each one is, by the ids in `src/game/text.ts` |
 | `marks.webp`, `marks.json` | the skills, the slot marks and the things out of the same sheet, small enough to be there before the door opens; `python3 tools/art/icons/build_marks.py` after any change to them. The interface takes the keepsakes from the large sheet and these from the small one |
 | `title.webp` | the word Candlemourn, 1800 pixels wide, on a transparent ground |

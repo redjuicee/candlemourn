@@ -43,7 +43,7 @@ const thing = (g: Game): ItemBase | undefined => { const { counts } = g.home.reg
 export interface Heard { readonly thing: ItemBase; readonly area: number; readonly had: boolean }
 export function heardOf(g: Game): Heard | null {
   const it = thing(g), { counts } = g.home.register;
-  return it ? { thing: it, area: Math.min(AREA_COUNT - 1, counts[WHERE] ?? 0), had: counts[HAD] === 1 || owns(g, it.id) } : null;
+  return it ? { thing: it, area: Math.min(AREA_COUNT - 1, counts[WHERE] ?? 0), had: counts[HAD] === 1 || owns(g, it.id) } : null;  // alloc-ok: a page, or once a night
 }
 export function turnsUp(g: Game): ItemBase | null {
   const { counts } = g.home.register, it = thing(g);

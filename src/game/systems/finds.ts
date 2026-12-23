@@ -24,6 +24,7 @@ import { namedOne } from '../player/kits/guests.ts';
 import { fireMul, gainFlame, kit, P, refreshStats } from '../player/state.ts';
 import { collectCircle, hits, hitStop, shake, strike } from './combat.ts';
 import { awake } from './wakeful.ts';
+import { runs } from '../player/skills.ts';
 import { gaveBack } from '../player/turned.ts';
 
 /** What has to be remembered between one blow and the next. */
@@ -277,12 +278,14 @@ function ringOfLight(g: Game, k: number, x: number, z: number) {
   for (let i = 0; i < n; i++) { const t = hits[i]!; if (g.world.has(t, Corpse)) continue; burn(g, t, p, R.dps * k * Fighter.power[p]! * fireMul(g), R.every + 0.3); slow(g, t, isBoss(Model.id[t]!) ? 0.95 : R.slow, R.every + 0.1); }
   say(g, Find.ofLisle, p, M.ringX, M.ringZ, wide);
 }
+/** She can be bumped into again. What runs by itself, like a Sally, sees to that when it is over. */
+function solid(p: number) { if (Motion.ghost[p] === 1 && !runs(P.act)) Motion.ghost[p] = 0; }
 /** Tansy Rook's: on her feet for long enough, she goes through them. Whatever she does with her hands only holds it up for a moment. */
 function runThrough(g: Game, k: number, x: number, z: number) {
   const R = K.ofRook, p = g.player, d = Math.sqrt((x - M.x) ** 2 + (z - M.z) ** 2), free = P.act === SkillId.None, runs = free && d > 0.04 && d < 0.4;
   if (runs) { if (g.time - M.movedAt > R.stops) M.onFeet = g.time; M.movedAt = g.time; }
   const on = runs && g.time - M.onFeet >= R.after;
-  if (on !== M.through) { if (on) say(g, Find.ofRook, p, x, z, 0); else if (Motion.ghost[p] === 1) Motion.ghost[p] = 0; M.through = on; }
+  if (on !== M.through) { if (on) say(g, Find.ofRook, p, x, z, 0); else solid(p); M.through = on; }
   if (!on) return;
   if (Motion.ghost[p] === 0) Motion.ghost[p] = 1;
   const n = collectCircle(g, Side.Mourner, x, z, R.near), dx = (x - M.x) / d, dz = (z - M.z) / d;
@@ -322,7 +325,7 @@ export const findSystem: System = {
     }
     const l = worth(ps, Find.ofLisle), r = worth(ps, Find.ofRook);
     if (l > 0) ringOfLight(g, l, x, z);
-    if (r > 0) runThrough(g, r, x, z); else if (M.through) { M.through = false; if (Motion.ghost[p] === 1) Motion.ghost[p] = 0; }
+    if (r > 0) runThrough(g, r, x, z); else if (M.through) { M.through = false; solid(p); }
     M.x = x; M.z = z;
     // It takes a moment to be tucked in.
     const still = worth(ps, Find.stoodStill) > 0 && g.time - P.stillSince > K.stoodStill.after;
