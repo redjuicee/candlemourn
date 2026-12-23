@@ -32,7 +32,7 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   gleaners: { name: 'Leave Some for the Birds', line: 'Finish Gleaners.' },
   crowmen: { name: 'You Can Put Your Arms Down', line: 'Finish Crowmen.' },
   mowers: { name: 'The End of the Row', line: 'Finish Mowers.' },
-  three: { name: 'Three Candles', line: 'Put out the abbey\'s, the Weir\'s and the Long Field\'s.' },
+  three: { name: 'Three Candles', line: 'Put out all three candles.' },
   school: { name: 'All Nine', line: 'Turn down the lamp of the Ferry School.' },
   slates: { name: 'I Saw You Move', line: 'Finish Slates.' },
   monitors: { name: 'You May Sit Down Too', line: 'Finish Monitors.' },
