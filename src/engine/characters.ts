@@ -8,13 +8,14 @@ import { Anim, Corpse, Fighter, Folk, Model, Motion, Transform } from '../game/c
 import { clipLength } from '../game/anim.ts';
 import { wearsSecond } from '../game/coats.ts';
 import { kitFor } from '../game/player/kits/index.ts';
-import { CLASS_COUNT, Clip, MODEL_FILES, ModelId, Side, modelsOfAll, modelsOfPlace, modelsWith } from '../game/ids.ts';
+import { CLASS_COUNT, MODEL_FILES, ModelId, Side, modelsOfAll, modelsOfPlace, modelsWith } from '../game/ids.ts';
 import { JobId } from '../game/data/jobs.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
 import { redress } from './dresses.ts';
 import type { Presenter, View } from './view.ts';
+import { Clip } from '../game/ids.ts';
 import { Bodies } from './bodies.ts';
 import { Manners } from './manners.ts';
 import { DogParts } from './dogparts.ts';
