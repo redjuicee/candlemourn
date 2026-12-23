@@ -330,8 +330,9 @@ export class Fx implements Presenter {
     const b = g.events, p = this.parts, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!;
     const s = this.spot; s[0] = x; s[1] = y; s[2] = z; anchorTo(e >= 0 ? e : 0, Bone.Flame, s, 1);
     const ax = at[0]!, ay = at[1]!, az = at[2]!;
-    p.spawn(R.paleFlare, ax, ay, az, 0, 0, 0, 0.7 + 0.2 * k);
-    for (let s = 0; s < 5; s++) p.spawn(R.wisp, ax, ay, az, spread(0.06), 0.4, spread(0.06), 1, 0.08 + s * 0.09);
+    // All six from one place, so it is put down once (`go` in particles.ts).
+    const o = p.o; o[0] = ax; o[1] = ay; o[2] = az; o[3] = o[4] = o[5] = o[7] = 0; o[6] = 0.7 + 0.2 * k; p.go(R.paleFlare);
+    o[4] = 0.4; o[6] = 1; for (let n = 0; n < 5; n++) { o[3] = spread(0.06); o[5] = spread(0.06); o[7] = 0.08 + n * 0.09; p.go(R.wisp); }
     this.leave(R.soul, ax, ay, az);
     this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.2, 0.8, 5);
   }

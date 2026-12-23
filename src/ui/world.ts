@@ -39,17 +39,18 @@ export function itemOnFloor(g: Game, index: number): Item | null {
 
 /** World to screen, without making vectors. `read` once a frame, then `at` as often as needed. */
 export class Projector {
-  x = 0; y = 0; visible = false;
-  private readonly m = new Float32Array(16);
+  visible = false;
+  /** Where it was put: in an array, because a fraction in a field is a new object at every change. */
+  private readonly o = new Float64Array(2); private readonly m = new Float32Array(16);
+  get x() { return this.o[0]!; } get y() { return this.o[1]!; }
   read(v: View) {
     const p = v.camera.projectionMatrix.elements, w = v.camera.matrixWorldInverse.elements, m = this.m;
     for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) m[c * 4 + r] = p[r]! * w[c * 4]! + p[4 + r]! * w[c * 4 + 1]! + p[8 + r]! * w[c * 4 + 2]! + p[12 + r]! * w[c * 4 + 3]!;
   }
   at(x: number, y: number, z: number) {
     const m = this.m, w = m[3]! * x + m[7]! * y + m[11]! * z + m[15]!, k = w > 1e-3 ? 1 / w : 0;
-    this.x = ((m[0]! * x + m[4]! * y + m[8]! * z + m[12]!) * k * 0.5 + 0.5) * screen.w;
-    this.y = (0.5 - (m[1]! * x + m[5]! * y + m[9]! * z + m[13]!) * k * 0.5) * screen.h;
-    this.visible = k > 0 && this.x > -60 && this.y > -60 && this.x < screen.w + 60 && this.y < screen.h + 60;
+    const X = (this.o[0] = ((m[0]! * x + m[4]! * y + m[8]! * z + m[12]!) * k * 0.5 + 0.5) * screen.w), Y = (this.o[1] = (0.5 - (m[1]! * x + m[5]! * y + m[9]! * z + m[13]!) * k * 0.5) * screen.h);
+    this.visible = k > 0 && X > -60 && Y > -60 && X < screen.w + 60 && Y < screen.h + 60;
   }
 }
 

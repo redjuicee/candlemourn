@@ -126,4 +126,14 @@ export function wax(d: DungeonData, data: Uint8Array, n: number, per: number, pa
       });
     }
   }
+  // The Keeping is the dish the great candle stands in: tongues of wax from its foot, and a rim right round, broken where they walk in. The middle stays stone, for the fight.
+  const hall = d.rooms.find((r) => r.place === 'keeping'), id = d.pieceNames.indexOf('great_candle'), at = id < 0 ? -1 : d.pieces.piece.indexOf(id);
+  if (!hall || at < 0 || at >= d.pieces.count) return;
+  const mx = hall.x + hall.w / 2, mz = hall.z + hall.d / 2, cx = d.pieces.x[at]!, cz = d.pieces.z[at]!;
+  lay(hall.x, hall.z, hall.x + hall.w, hall.z + hall.d, (X, Z) => {
+    const q = Math.hypot(X - cx, Z - cz), a = Math.atan2(X - cx, Z - cz), out = Math.hypot(X - mx, Z - mz), round = Math.atan2(X - mx, Z - mz), rough = wave(X * 1.7, Z * 1.7);
+    const far = 4.5 + 1.1 * Math.sin(a * 5 + 0.8 + Math.sin(a * 2)) + 0.7 * Math.sin(a * 11 + 2) + rough * 0.25, pool = Math.min((far - q) / 1.1 + 0.4, (out - 5.2 - rough * 0.3) / 1.2);
+    const wide = 0.62 + 0.42 * Math.sin(round * 4 + 1) + 0.16 * Math.sin(round * 13), rim = (wide - Math.abs(out - 10.2 - 0.3 * Math.sin(round * 6))) / 0.8 + 0.45 + rough * 0.06, worn = smooth(0.3, 0.8, wave(X * 0.4 + 7, Z * 0.4));
+    return Math.max(pool, rim - worn * 0.9);
+  });
 }

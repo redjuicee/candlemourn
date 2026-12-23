@@ -334,7 +334,7 @@ export class Characters implements Presenter {
       if (total >= MAX_VISIBLE - 1 && e !== g.player) continue;
       const id = Model.id[e]!, list = lists[id]!;
       gone[e] = 0; total++;
-      if (this.sky.shades(Transform.x[e]!, Transform.z[e]!)) { const c = casters[id]!++; list[counts[id]!++] = list[c]!; list[c] = e; } else list[counts[id]!++] = e;
+      if (this.sky.shades(Transform.x[e]! | 0, Transform.z[e]! | 0)) { const c = casters[id]!++; list[counts[id]!++] = list[c]!; list[c] = e; } else list[counts[id]!++] = e;
       if (!lying && bodies < 128 && Transform.y[e]! < 1) {
         if (e === g.player) v.lights.carrier = bodies;
         const o = bodies++ * 3;

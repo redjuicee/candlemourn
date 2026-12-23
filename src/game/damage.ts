@@ -75,7 +75,9 @@ function struck(g: Game, target: number, source: number, flags: number): number 
     Motion.kz[target] = Motion.kz[target]! + dz * k;
     Fighter.poiseLeft[target] = Fighter.poiseLeft[target]! - dealt;
   }
-  const i = events.emit(Ev.Hit, target, source, flags | (onPlayer ? HitFlag.OnPlayer : 0), Transform.x[target], 1.1 * Model.scale[target]!, Transform.z[target], dealt);
+  const i = events.emit(Ev.Hit, target, source, flags | (onPlayer ? HitFlag.OnPlayer : 0));
+  // Written here and not handed over: each fraction that is handed over is a new object, and there are hundreds of blows a second.
+  events.x[i] = Transform.x[target]!; events.y[i] = 1.1 * Model.scale[target]!; events.z[i] = Transform.z[target]!; events.v[i] = dealt;
   events.dx[i] = dx; events.dz[i] = dz;
   if (onPlayer && Health.hp[target]! <= 0 && g.ps.effects & EffectBit.lastBreath && g.ps.breathsUsed < g.level.lampsLit) {
     g.ps.breathsUsed++;

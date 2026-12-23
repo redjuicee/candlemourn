@@ -17,10 +17,11 @@ export const facing = (dx: number, dz: number) => Math.atan2(dx, dz);
 
 /** Small deterministic generator (mulberry32). The simulation must use this, never Math.random. */
 export class Rng {
-  private s: number;
-  constructor(seed: number) { this.s = seed >>> 0; }
+  /** In an array: a number this large in a field is a new object at every change. */
+  private readonly s = new Uint32Array(1);
+  constructor(seed: number) { this.s[0] = seed; }
   next() {
-    let t = (this.s = (this.s + 0x6d2b79f5) >>> 0);
+    let t = (this.s[0] = this.s[0]! + 0x6d2b79f5) | 0;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
