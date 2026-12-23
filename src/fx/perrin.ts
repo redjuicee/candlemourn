@@ -174,7 +174,7 @@ export class PerrinFx {
       // To the left and the right by turns, further and further off, and out from the far end.
       const to = lane.dark > LAST.count - 1 - i ? 0 : 1, was = this.lit[i]!, now = (this.lit[i] = was + (to - was) * Math.min(1, fx.dt * 3)); if (now < 0.02) continue;
       const side = i % 2 ? 1 : -1, off = side * (7 + (i >> 1) * 4.2), out = 5 + ((i * 7) % 5) * 0.9, x = lane.stepX + ux * out + uz * off, z = lane.stepZ + uz * out - ux * off, y = 1.2 + ((i * 3) % 4) * 0.35;
-      p.show(P.Glow, WINDOW, 0.24 * now, x, y, z, 0, 1, 0, 0.42, 0.42, 0.1 + i * 0.12, 0.05); p.show(P.Glow, WINDOW, 0.045 * now, x, y, z, 0, 1, 0, 1.7, 1.7, 0.5, 0.1);
+      p.show(P.Glow, WINDOW, 0.8 * now, x - uz * 0.13, y, z + ux * 0.13, 0, 1, 0, 0.13, 0.2, 0.1 + i * 0.12, 0.03); p.show(P.Glow, WINDOW, 0.8 * now, x + uz * 0.13, y, z - ux * 0.13, 0, 1, 0, 0.13, 0.2, 0.16 + i * 0.12, 0.03); p.show(P.Glow, WINDOW, 0.02 * now, x, y, z, 0, 1, 0, 1.3, 1.3, 0.5, 0.1);
     }
   }
 }
