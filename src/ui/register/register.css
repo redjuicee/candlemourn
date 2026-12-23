@@ -49,7 +49,7 @@
 /* ---- the dead */
 .kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: min(1.2rem, 1.1vh) 2rem; margin-bottom: min(1.6rem, 1.4vh); }
 .register .kind { display: grid; grid-template-columns: min(13rem, 14vh) minmax(0, 1fr); align-items: center; gap: 1.4rem; margin: 0; padding: .4rem 0; }
-.register .print { display: block; width: 100%; aspect-ratio: 220 / 260; background-size: 1300% 100%; background-repeat: no-repeat; }
+.register .print { display: block; width: 100%; aspect-ratio: 220 / 260; background-repeat: no-repeat; }
 .register .kind figcaption { display: grid; gap: .3rem; line-height: 1.18; min-width: 0; } .register .kind b { font-size: 2.2rem; font-style: italic; } .register .kind .many { font-size: var(--t-s); color: var(--ink-2); } .register .kind strong { font-size: 2.8rem; line-height: 1; color: #5e1d08; font-variant-numeric: lining-nums; } .register .kind .line { font-size: var(--t-xs); font-style: italic; color: #37281a; }
 .register .nobody .print { background: none; border: .15rem dashed rgba(75,58,40,.35); border-radius: 50% 50% 8% 8%; } .register .nobody b, .register .nobody .line { border-bottom: .12rem solid rgba(60,42,24,.4); } .register .nobody .many { font-style: italic; opacity: .8; }
 

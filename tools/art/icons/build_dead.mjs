@@ -10,6 +10,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 const WHO = ['tallowed_a', 'wickhound', 'chandler', 'tollman', 'osmer', 'drowned', 'eelwife', 'lockman', 'hester', 'gleaner', 'crowman', 'mower', 'harvey', 'monitor', 'slate', 'ferry_dog', 'allbright', 'neighbour', 'lamplighter', 'coalman', 'goose', 'perrin'];
+/** Not theirs to be painted with: the dog's bowl stands beside it. */
+const ASIDE = new Set(['bowl']);
 const W = 220, H = 260, SS = 3, w = W * SS, hh = H * SS;
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
@@ -25,7 +27,7 @@ async function print(name) {
   const world = new Map(), place = (n, m) => { const p = pose.get(n) ?? {}, l = mul(m, trs(p.translation ?? n.getTranslation(), p.rotation ?? n.getRotation(), p.scale ?? n.getScale())); world.set(n, l); n.listChildren().forEach((k) => place(k, l)); };
   for (const s of root.listScenes()) for (const n of s.listChildren()) place(n, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   const node = root.listNodes().find((n) => n.getMesh() && n.getSkin()), skin = node.getSkin(), inv = skin.getInverseBindMatrices(), bones = skin.listJoints().map((j, i) => mul(world.get(j), inv.getElement(i, [])));
-  const aside = skin.listJoints().findIndex((j) => j.getName() === 'bowl');
+  const names = skin.listJoints().map((j) => j.getName());
   // Three quarters from the front, from a little above.
   const turn = -0.55, tip = 0.2, cy = Math.cos(turn), sy = Math.sin(turn), ct = Math.cos(tip), st = Math.sin(tip);
   const view = (x, y, z) => { const X = x * cy + z * sy, Z = -x * sy + z * cy; return [X, y * ct - Z * st, y * st + Z * ct]; };
@@ -35,9 +37,9 @@ async function print(name) {
     for (let i = 0; i < P.getCount(); i++) {
       P.getElement(i, v); N.getElement(i, q); const j = J.getElement(i, []), g = G.getElement(i, []); let x = 0, y = 0, z = 0, a = 0, b = 0, d = 0, sum = 0;
       for (let k = 0; k < 4; k++) { const m = bones[j[k]], f = g[k]; if (!f) continue; sum += f; x += f * (m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12]); y += f * (m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13]); z += f * (m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14]); a += f * (m[0] * q[0] + m[4] * q[1] + m[8] * q[2]); b += f * (m[1] * q[0] + m[5] * q[1] + m[9] * q[2]); d += f * (m[2] * q[0] + m[6] * q[1] + m[10] * q[2]); }
-      pts.push(view(x / sum, y / sum, z / sum)); deep.push(y / sum < -1 || (aside >= 0 && j[g.indexOf(Math.max(...g))] === aside)); const n = view(a, b, d), l = Math.hypot(...n) || 1; nor.push([n[0] / l, n[1] / l, n[2] / l]); if (C) C.getElement(i, c); tone.push(C ? (c[0] + c[1] + c[2]) / 3 : 1);
+      pts.push(view(x / sum, y / sum, z / sum)); deep.push(y / sum < -1 || ASIDE.has(names[j[0]])); const n = view(a, b, d), l = Math.hypot(...n) || 1; nor.push([n[0] / l, n[1] / l, n[2] / l]); if (C) C.getElement(i, c); tone.push(C ? (c[0] + c[1] + c[2]) / 3 : 1);
     }
-    // What somebody does not have in their hands yet waits far under the floor (Miss Allbright's lamp); the dog's bowl stands beside him.
+    // What somebody does not have in their hands yet waits far under the floor (Miss Allbright's lamp).
     for (let i = 0; i < I.getCount(); i++) if (!deep[base + I.getScalar(i - (i % 3))]) tris.push(base + I.getScalar(i));
   }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [i, [x, y]] of pts.entries()) { if (deep[i]) continue; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
