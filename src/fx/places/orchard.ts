@@ -9,7 +9,6 @@ import { Model, Transform } from '../../game/components.ts';
 import { ORCHARD as K } from '../../game/data/jobs2.ts';
 import type { Game } from '../../game/game.ts';
 import { Apple, coldAt, OrchardDoes as Does, picking as O } from '../../game/jobs/orchard.ts';
-import { Tile } from '../../world/types.ts';
 import { D } from '../decals.ts';
 import type { Fx } from '../index.ts';
 import { Props } from '../nights/props.ts';
@@ -78,9 +77,9 @@ export class OrchardFx {
 
   private apple(x: number, y: number, z: number, size: number, skin: number, turn: number) { const q = this.apples.q; q[0] = x; q[1] = y; q[2] = z; q[3] = size; q[4] = turn; q[5] = 0; this.apples.put(SKINS[skin & 3]!); }
 
-  frame(_v: View, g: Game, alpha: number, warm: boolean) {
+  frame(v: View, g: Game, alpha: number, warm: boolean) {
     const fx = this.fx, p = fx.parts, t = fx.time, dt = fx.dt, { frost, trees, lanterns, apples } = this;
-    if (!this.laid) { this.laid = true; const d = g.dungeon; frost.lay((x, z) => { const k = d.tile[Math.floor(z) * d.w + Math.floor(x)]; return k === Tile.Floor || k === Tile.Gate; }); for (let i = 0; i < L; i++) this.shine[i] = O.lit[i]!; } // alloc-ok: once, the first picture of it
+    if (!this.laid) { this.laid = true; frost.lay(g); frost.first(v.scene); for (let i = 0; i < L; i++) this.shine[i] = O.lit[i]!; }
     frost.frame(dt);
     (trees.hero.value as { set(x: number, y: number, z: number): void }).set(fx.px, 1, fx.pz); trees.time.value = t;
     lanterns.begin(); apples.begin();
@@ -118,8 +117,8 @@ export class OrchardFx {
         this.apple(lerp(O.fx[k]!, x, u), rolls ? 0.13 + Math.sin(u * 3.14) * 1.1 : 0.13 + (1 - u * u) * 2.1, lerp(O.fz[k]!, z, u), 1.1, k, u * 7);
       } else if (is === Apple.Lies) {
         const hop = O.tree[k]! >= 0 ? Math.max(0, Math.sin(Math.min(1, (age - K.apples.falls) * 4) * 3.14)) * 0.16 : 0;
-        this.apple(x, 0.13 + hop, z, 1.15, k, k);
-        fx.decals.push(D.Glow, x, 0, z, 0.62, 0, 1, 0, WARM, 0.20 + 0.07 * Math.sin(t * 2.6 + k), 0, 0);
+        this.apple(x, 0.15 + hop, z, 1.35, k, k);
+        fx.decals.push(D.Glow, x, 0, z, 0.62, 0, 1, 0, WARM, 0.30 + 0.09 * Math.sin(t * 2.6 + k), 0, 0);
       } else {
         const e = g.world.deref(O.by[k]!); if (e < 0) continue;
         const a = Transform.rot[e]!, ex = lerp(Transform.px[e]!, Transform.x[e]!, alpha), ez = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);

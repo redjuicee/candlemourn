@@ -6,7 +6,9 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, DataTex
 import { Discard, Fn, attribute, cameraPosition, cos, dot, float, fract, max, mix, positionWorld, saturate, sin, sqrt, texture, transformNormalToView, uniform, varying, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../../core/math.ts';
+import type { Game } from '../../game/game.ts';
 import { coldAt, picking } from '../../game/jobs/orchard.ts';
+import { Tile } from '../../world/types.ts';
 import { Instances } from '../buffer.ts';
 import { part, type Stuff } from '../nights/props.ts';
 import { ramp } from '../ramp.ts';
@@ -33,22 +35,22 @@ export class Frost {
     const m = new MeshStandardNodeMaterial(); m.name = 'fx frost'; m.metalness = 0;
     const o: N = this.over, p: N = attribute('position', 'vec3');
     m.positionNode = vec3(p.x.mul(o.z).add(o.x), 0.03, p.z.mul(o.z).add(o.y));
-    const at: N = positionWorld.xz, uv: N = at.sub(o.xy).div(o.z.mul(2)).add(0.5);
+    const at: N = positionWorld.xz, uv: N = at.sub(o.xy).div(max(o.z.mul(2), 1)).add(0.5);
     const here: N = texture(this.map, uv), big: N = texture(noise, at.mul(0.11)), mid: N = texture(noise, at.mul(0.43).add(0.31)), fine: N = texture(noise, at.mul(1.9).add(0.17)), blades: N = texture(noise, vec2(at.x.sub(at.y).mul(2.6), at.x.add(at.y).mul(0.75)));
     // It comes in along the blades: ferns first, then white.
     const ragged: N = mid.x.sub(0.5).mul(0.55).add(fine.z.mul(0.22)).add(blades.y.sub(0.5).mul(0.35)), ice: N = ramp(0.34, 0.62, here.x.add(ragged)), edge: N = ramp(0.22, 0.42, here.x.add(ragged)).mul(ice.oneMinus());
-    const speck: N = texture(noise, at.mul(3.1)), petal: N = ramp(0.70, 0.76, speck.y.add(here.y.mul(0.20)).add(mid.x.sub(0.5).mul(0.12))).mul(ramp(0.05, 0.4, here.y));
+    const speck: N = texture(noise, at.mul(3.1)), petal: N = ramp(0.80, 0.85, speck.y.add(here.y.mul(0.17)).add(mid.x.sub(0.5).mul(0.10))).mul(ramp(0.10, 0.5, here.y));
     const far: N = here.z;
     m.colorNode = Fn(() => {
       Discard(far.lessThan(mid.x.mul(0.6).add(0.12)));
-      const grass: N = mix(vec3(0.030, 0.046, 0.017), vec3(0.082, 0.098, 0.036), saturate(blades.x.mul(0.8).add(big.x.sub(0.5).mul(0.9)))).mul(fine.x.mul(0.6).add(0.65)).toVar();
+      const grass: N = mix(vec3(0.026, 0.050, 0.018), vec3(0.070, 0.112, 0.036), saturate(blades.x.mul(0.7).add(big.x.sub(0.5).mul(1.1)))).mul(fine.x.mul(0.45).add(0.75)).toVar();
       grass.assign(mix(grass, vec3(0.62, 0.47, 0.49), petal.mul(0.85)));
       const white: N = mix(vec3(0.30, 0.37, 0.44), vec3(0.78, 0.86, 0.94), saturate(blades.x.mul(0.75).add(fine.y.mul(0.5)).sub(0.08)));
       return mix(mix(grass, vec3(0.40, 0.50, 0.55), edge.mul(blades.y.mul(0.8))), white, ice.mul(0.92));
     })();
     m.roughnessNode = mix(float(0.95), mix(float(0.55), float(0.28), fine.x), ice);
     // A slope for every blade, so that lanterns lie on it.
-    const n: N = vec3(blades.x.sub(0.5).mul(0.9).add(fine.x.sub(0.5).mul(0.5)), 1, blades.y.sub(0.5).mul(0.9).add(fine.y.sub(0.5).mul(0.5)));
+    const n: N = vec3(blades.x.sub(0.5).mul(0.6).add(fine.x.sub(0.5).mul(0.3)), 1, blades.y.sub(0.5).mul(0.6).add(fine.y.sub(0.5).mul(0.3)));
     m.normalNode = transformNormalToView(n.div(sqrt(max(dot(n, n), 1e-4))));
     // It keeps a little of the sky for itself, and there are points in it that wink as one walks.
     const wink: N = ramp(0.93, 0.99, fract(speck.y.mul(7.3).add(speck.x.mul(3.1)).add(cameraPosition.x.add(cameraPosition.z).mul(0.05)))).mul(ramp(0.6, 0.72, speck.x));
@@ -56,18 +58,21 @@ export class Frost {
     this.mesh = new Mesh(g, m); this.mesh.name = 'fx frost'; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.castShadow = false; this.mesh.matrixAutoUpdate = false;
   }
   add(s: Scene) { s.add(this.mesh); }
-  /** On another ground: what never changes on it is worked out once. `floor`: whether one can stand there. */
-  lay(floor: (x: number, z: number) => boolean) {
+  /** On another ground: what never changes on it is worked out once. */
+  lay(g: Game) {
+    const d = g.dungeon;
     const half = picking.r + BEYOND, step_ = (half * 2) / MAP;
     (this.over.value as Vector4).set(picking.x, picking.z, half, 0);
     for (let j = 0, i = 0; j < MAP; j++) for (let k = 0; k < MAP; k++, i++) {
       const x = picking.x - half + (k + 0.5) * step_, z = picking.z - half + (j + 0.5) * step_, o = i * 4;
       let near = 99; for (let t = 0; t < picking.tx.length; t++) near = Math.min(near, Math.hypot(x - picking.tx[t]! + 0.7, z - picking.tz[t]! + 0.7));
-      let land = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (floor(x + a * 0.8, z + b * 0.8)) land++;
+      let land = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const u = Math.floor(x + a * 0.8), v = Math.floor(z + b * 0.8), k = u >= 0 && u < d.w && v >= 0 && v < d.h ? d.tile[v * d.w + u] : Tile.Void; if (k === Tile.Floor || k === Tile.Gate) land++; }
       this.ice[i] = coldAt(x, z) ? 1 : 0; this.data[o] = this.ice[i]! * 255; this.data[o + 1] = 255 * Math.max(0, 1 - near / 3.6); this.data[o + 2] = Math.min(255, land * 24); this.data[o + 3] = 255;
     }
     this.map.needsUpdate = true;
   }
+  /** Drawn before the floor it lies on, which is hidden under all of it and then costs nothing (the scene draws in the order of its list). */
+  first(s: Scene) { const c = s.children, at = c.findIndex((o) => /^kit (stubble|track|thresh)/.test(o.name)), i = c.indexOf(this.mesh); if (at >= 0 && i > at) { c.splice(i, 1); c.splice(at, 0, this.mesh); } } // alloc-ok: once, when the ground is laid
   frame(dt: number) {
     const half = picking.r + BEYOND, step_ = (half * 2) / MAP, { ice, data } = this, first = this.row, up = Math.min(1, dt * 4 * 1.1), down = Math.min(1, dt * 4 * 2.2);
     this.row = (first + 1) % 4;
@@ -93,7 +98,8 @@ function treeGeometry(): BufferGeometry {
     const g = new CylinderGeometry(r1, r0, a.distanceTo(b) * 1.06, 7, 3), p = g.getAttribute('position');
     for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (1 + rng.range(-0.13, 0.13)), p.getY(i), p.getZ(i) * (1 + rng.range(-0.13, 0.13)));
     g.computeVertexNormals();
-    const m = new Mesh(g); m.quaternion.setFromUnitVectors(up, dir.copy(b).sub(a).normalize()); m.position.copy(mid.copy(a).add(b).multiplyScalar(0.5)); m.updateMatrix(); g.applyMatrix4(m.matrix);
+    const m = new Mesh(g); m.quaternion.setFromUnitVectors(up, dir.copy(b).sub(a).normalize()); // shader-ok: no shader, and a limb has a length
+    m.position.copy(mid.copy(a).add(b).multiplyScalar(0.5)); m.updateMatrix(); g.applyMatrix4(m.matrix);
     list.push(part(g.toNonIndexed(), (_x, y) => bark(y)));
   };
   const at = new Vector3(TRUNK, 0, TRUNK), fork = new Vector3(TRUNK - 0.12, 1.25, TRUNK + 0.06), tips: Vector3[] = [];
@@ -107,11 +113,14 @@ function treeGeometry(): BufferGeometry {
   // Blossom: a dark heart to each bunch, and petals all round it.
   const at_: number[] = [], nor: number[] = [], dye: number[] = [], what: number[] = [];
   for (const t of tips) for (let c = 0; c < 2; c++) {
-    const cx = t.x + rng.range(-0.28, 0.28), cy = t.y + rng.range(-0.05, 0.22), cz = t.z + rng.range(-0.28, 0.28), r = rng.range(0.34, 0.52);
-    const heart = new IcosahedronGeometry(r * 0.72, 1), q = heart.getAttribute('position'); for (let i = 0; i < q.count; i++) q.setY(i, q.getY(i) * 0.75); heart.translate(cx, cy, cz);
-    list.push(part(heart, { c: [0.30, 0.24, 0.23], rough: 0.95, metal: 0, own: 0.5 }));
-    for (let n = 0; n < 46; n++) {
-      const h = rng.range(-0.75, 1), a = rng.next() * 6.283, k = Math.sqrt(Math.max(0, 1 - h * h)), nx = Math.sin(a) * k, ny = h, nz = Math.cos(a) * k, d = r * rng.range(0.82, 1.12), s = rng.range(0.055, 0.10);
+    const cx = t.x + rng.range(-0.28, 0.28), cy = t.y + rng.range(-0.05, 0.22), cz = t.z + rng.range(-0.28, 0.28), r = rng.range(0.40, 0.60);
+    const heart = new IcosahedronGeometry(r * 0.86, 2), q = heart.getAttribute('position');
+    // Lumps in it, the same wherever two corners meet.
+    for (let i = 0; i < q.count; i++) { const x = q.getX(i) / r, y = q.getY(i) / r, z = q.getZ(i) / r, k = 0.86 + 0.20 * Math.sin(x * 7 + c * 3 + t.x * 5) * Math.sin(y * 8 + t.z * 4) + 0.10 * Math.sin(z * 13 + x * 9); q.setXYZ(i, q.getX(i) * k, q.getY(i) * k * 0.78, q.getZ(i) * k); }
+    heart.computeVertexNormals(); heart.translate(cx, cy, cz);
+    list.push(part(heart, (_x, y) => { const low = Math.max(0, Math.min(1, (y - cy) / r + 0.5)); return { c: [0.22 + 0.30 * low, 0.155 + 0.26 * low, 0.165 + 0.25 * low], rough: 0.95, metal: 1, own: 0.8 }; }));
+    for (let n = 0; n < 96; n++) {
+      const h = rng.range(-0.75, 1), a = rng.next() * 6.283, k = Math.sqrt(Math.max(0, 1 - h * h)), nx = Math.sin(a) * k, ny = h, nz = Math.cos(a) * k, d = r * rng.range(0.74, 1.10), s = rng.range(0.034, 0.062);
       const px = cx + nx * d, py = cy + ny * d * 0.8, pz = cz + nz * d, tilt = rng.next() * 6.283, ux = Math.cos(a) * Math.cos(tilt) + rng.range(-0.3, 0.3), uy = Math.sin(tilt), uz = -Math.sin(a) * Math.cos(tilt) + rng.range(-0.3, 0.3);
       let vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux; const l = Math.hypot(vx, vy, vz) || 1; vx /= l; vy /= l; vz /= l;
       const pink = rng.next(), col = pink < 0.16 ? [0.70, 0.36, 0.40] : pink < 0.24 ? [0.20, 0.26, 0.10] : [0.80, 0.70, 0.68 + rng.next() * 0.06];
@@ -145,7 +154,9 @@ export class Trees {
       const ray: N = positionWorld.sub(cameraPosition), k: N = positionWorld.y.sub(1).div(max(ray.y.negate(), 0.05)), on: N = positionWorld.add(ray.mul(k)).sub(this.hero), d: N = sqrt(max(dot(on.xz, on.xz), 1e-4));
       const thin: N = ramp(2.1, 0.7, d).mul(ramp(1.2, 1.6, positionWorld.y)), dots: N = fract(sin(dot(positionWorld.xz.add(positionWorld.y).mul(23).floor(), vec2(12.9898, 78.233))).mul(43758.5));
       Discard(dots.lessThan(thin.mul(0.86)));
-      return mix(dye.mul(grain.x.mul(0.5).add(0.72)), vec3(0.62, 0.70, 0.78), cold.mul(stuff.z.mul(0.35).add(0.35)));
+      // What is behind the petals is petals too, further in (`metal` says which that is).
+      const spots: N = texture(noise, positionWorld.xz.mul(1.7).add(positionWorld.yy.mul(vec2(1.1, 2.3)))), inner: N = mix(dye.mul(0.75), vec3(0.74, 0.62, 0.61), ramp(0.50, 0.60, spots.y).mul(dye.y.mul(1.9))).toVar();
+      return mix(mix(dye.mul(grain.x.mul(0.5).add(0.72)), inner, stuff.y), vec3(0.62, 0.70, 0.78), cold.mul(stuff.z.mul(0.35).add(0.35)));
     })();
     m.roughnessNode = stuff.x;
     // Its lantern through the petals, and otherwise the little that the night has.

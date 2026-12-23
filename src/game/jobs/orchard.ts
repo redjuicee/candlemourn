@@ -272,8 +272,8 @@ function end(g: Game, dt: number) {
 
 export const orchard: Job = {
   id: JobId.Orchard, area: AreaId.Field,
-  init(g) { lie(g); news = g.events.reader(); },
-  enter(g) { lie(g); gather(g); while (news.next()); comes = g.time + 1.2; sends = g.time + 9; bites = 0; tips = 0; mowers = 0; said = 0; side = g.rng.next() * 6; }, // alloc-ok: once, as the job begins
+  init(g) { gather(g); news = g.events.reader(); lie(g); },
+  enter(g) { lie(g); while (news.next()) { /* what was before is over */ } comes = g.time + 1.2; sends = g.time + 9; bites = 0; tips = 0; mowers = 0; said = 0; side = g.rng.next() * 6; },
   step,
   goal(g) { const j = g.level.job!; j.goal = 0; j.n = O.cart; j.of = K.goal; j.bar = Math.min(1, O.cart / K.goal); j.danger = O.over === 1 ? 0 : 1 - O.left / K.night; },
   done: (g) => (O.over === 1 && g.time - O.at > K.ends ? 1 : O.over === 2 && g.time - O.at > 1 ? -1 : 0),
