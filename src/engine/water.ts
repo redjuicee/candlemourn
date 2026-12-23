@@ -2,6 +2,8 @@ import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DataTextu
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, length, max, mix, reflect, saturate, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Game } from '../game/game.ts';
 import { AreaId } from '../game/ids.ts';
+import { JobId } from '../game/data/jobs.ts';
+import { SEAGATE } from '../game/data/jobs2.ts';
 import type { DungeonData } from '../world/types.ts';
 import { Rng, clamp } from '../core/math.ts';
 import type { Query } from '../core/ecs.ts';
@@ -17,6 +19,9 @@ type N = any;
 
 /** How far under the dry floor the water stands, and how far it goes down when it runs out: just below its bed. */
 const TOP = -0.055, DOWN = SUNK + 0.05;
+/** The Sea Gate: all of it is one water, which stands at the river's height at ebb and `DEEP` over the floor when the tide is in. */
+const DEEP = SEAGATE.deep;
+const tidal = (d: DungeonData) => d.job?.id === JobId.Gate;
 /** The pond of rings round the camera: cells on a side (a power of two), metres to a cell. It wraps round, so it follows without being copied. */
 const POND = 128, STEP = 0.24;
 /** Metres a ring runs in a second, what is left of it after a sixtieth, and how steep a slope of 1 in the texture is. */
@@ -133,7 +138,8 @@ export class Water {
   /** `dt` in seconds of the picture. Nothing here makes anything. */
   frame(v: View, g: Game, dt: number) {
     const w = g.level.water, low = this.low[0].value as Vector4;
-    low.set(1 - w[1]!, 1 - w[2]!, 1 - w[3]!, 1 - w[4]!); (this.low[1].value as Vector2).set(1 - w[5]!, 0);
+    if (tidal(g.dungeon)) { const h = w[0]!, up = Math.min(1, h * 8); (this.low[1].value as Vector2).set(-(RIVER + (-0.04 - RIVER) * up + (DEEP + 0.04) * Math.max(0, (h - 0.125) / 0.875)) / DOWN, 0); } else {
+    low.set(1 - w[1]!, 1 - w[2]!, 1 - w[3]!, 1 - w[4]!); (this.low[1].value as Vector2).set(1 - w[5]!, 0); }
     // The middle of the picture lies a little ahead of what the camera looks at.
     const fx = v.focusX - 2, fz = v.focusZ - 2; (this.focus.value as Vector2).set(fx, fz);
     this.follow(Math.floor(fx / STEP) - POND / 2, Math.floor(fz / STEP) - POND / 2);
@@ -247,8 +253,9 @@ function sheet(d: DungeonData): BufferGeometry {
   const at: number[] = [], zone: number[] = [], idx: number[] = [], w = d.water!, quad = (x0: number, z0: number, x1: number, z1: number, y: number, z: number) => {
     const o = at.length / 3; at.push(x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0); zone.push(z, z, z, z); idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
   };
+  if (tidal(d)) quad(-40, -40, d.w + 40, d.h + 40, 0, 5); else {
   for (let z = 0; z < d.h; z++) for (let x = 0; x < d.w; x++) { const k = w[z * d.w + x]!; if (!k) continue; let e = x + 1; while (e < d.w && w[z * d.w + e] === k) e++; quad(x, z, e, z + 1, TOP, k); x = e - 1; }
-  quad(-40, -40, d.w + 40, d.h + 40, RIVER, 0);
+  quad(-40, -40, d.w + 40, d.h + 40, RIVER, 0); }
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.setAttribute('zone', new BufferAttribute(new Float32Array(zone), 1)); g.setIndex(idx);
   return g;
@@ -263,6 +270,8 @@ function banks(d: DungeonData): DataTexture {
       all += k; dry += wet[Z * w + X] ? 0 : k; land += d.roomOf[Z * w + X] ? k : 0;
     }
     const c = z * w + x, o = c * 4;
+    // The tide has no shore but the walls.
+    if (tidal(d)) { data[o] = d.roomOf[c] ? 0 : 255; data[o + 1] = 255 - (land / all) * 255; data[o + 2] = 0; data[o + 3] = 0; continue; }
     data[o] = wet[c] ? 0 : 255; data[o + 1] = (dry / all) * 255; data[o + 2] = d.roomOf[c] ? 255 : 0; data[o + 3] = (land / all) * 255;
   }
   const t = new DataTexture(data, w, h, RGBAFormat, UnsignedByteType);

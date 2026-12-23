@@ -32,6 +32,10 @@ export const FOUND: readonly CherishedItem[] = [
   // From the Ferry School.
   { id: 'allbright_bell', slot: 'brooch', name: "Miss Allbright's Bell Brooch", flavour: 'For the end of play. She never had to ring it twice.', effect: 'sitDown', effectText: 'Finish a big one, and everybody near sits down a moment.' },
   { id: 'farthing_ring', slot: 'ring', name: "Farthing's Name Tag", flavour: 'It says who to take him back to. He was always there already.', effect: 'bringsBack', effectText: 'Finish somebody far off, and a little health comes back.' },
+
+  // Given for a small job, and for nothing else (data/jobgifts.ts).
+  { id: 'marsh_apron', slot: 'shroud', name: "Dilly Marsh's Picking Apron", flavour: 'Two deep pockets. One was for the ones she had dropped.', effect: 'windfall', effectText: 'Every eighth one you finish leaves you an apple. It does you good.', pic: 'patched_shroud' },
+  { id: 'ferrier_boots', slot: 'boots', name: "Noll Ferrier's Sea Boots", flavour: 'Dry to the thigh. He went in to the waist, for a dog.', effect: 'letOut', effectText: 'Your great skill goes out like a tide, and takes everybody near along.', pic: 'leaking_boots' },
 ];
 
 /** Things that were one person's. The first of each is a lantern, so that anybody can carry it. */

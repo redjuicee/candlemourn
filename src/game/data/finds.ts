@@ -9,18 +9,19 @@ import { Kind, type KindnessId } from './nights.ts';
 import type { PlayerState } from '../game.ts';
 import type { AffixId } from '../text.ts';
 
-/** The first 24 are cherished things, 14 for everybody and two for each class; then what three of somebody's belongings do; then what came with the Ferry School, two more cherished things for everybody among them (CAME_LATER). */
+/** The first 24 are cherished things, 14 for everybody and two for each class; then what three of somebody's belongings do; then what came with the Ferry School, two more cherished things for everybody among them (CAME_LATER); then what is only given for a small job (data/jobgifts.ts). */
 export const FIND_IDS = [
   'washday', 'stoodStill', 'atTheDoor', 'brimful', 'insist', 'turnAbout', 'goodMiss', 'unawares', 'fallsOn', 'grip', 'dryFeet', 'goodRun', 'kettle', 'saveString',
   'longReach', 'carried', 'twoHums', 'ringHome', 'overShoulder', 'restful', 'callHome', 'smokedHoney', 'firstName', 'crowdIn',
   'ofVoss', 'ofWroe', 'ofSlate', 'ofThorpe', 'ofTasker', 'ofPellow',
   'sitDown', 'bringsBack', 'ofTallis',
+  'windfall', 'letOut',
 ] as const;
 export type FindId = (typeof FIND_IDS)[number];
 export const Find = Object.fromEntries(FIND_IDS.map((id, i) => [id, i])) as Readonly<Record<FindId, number>>;
 export const FIND_COUNT = FIND_IDS.length;
 /** Cherished things that are further on in the list than the first 24. */
-export const CAME_LATER: readonly FindId[] = ['sitDown', 'bringsBack'];
+export const CAME_LATER: readonly FindId[] = ['sitDown', 'bringsBack', 'windfall', 'letOut'];
 /** How much a find is worth to her now: 0 when she does not wear it. */
 export const worth = (ps: PlayerState, find: number) => ps.finds[find]!;
 
@@ -85,11 +86,15 @@ export const FIND = {
   bringsBack: { from: 6, health: 4, every: 0.5 },
   /** The wash behind her step. */
   ofTallis: { damage: 9, radius: 2.6, push: 6, slow: 0.5, seconds: 1.6 },
+  /** Every so many she finishes leaves her an apple: a share of her health, and Flame. */
+  windfall: { every: 8, mends: 0.05, flame: 8 },
+  /** What goes out from her with the great skill. */
+  letOut: { damage: 26, radius: 6.5, push: 13, stun: 0.7 },
 } as const;
 
 /** Which kindness each looks and sounds like (Ev.Find), for fx and audio; those that are not here make no show of themselves. */
 export const LIKE: Partial<Record<FindId, KindnessId>> = {
-  washday: 'chestnuts', crowdIn: 'elbows', ofVoss: 'soup', ofThorpe: 'chestnuts', atTheDoor: 'window', ofSlate: 'nettles', grip: 'elbows', fallsOn: 'thread', ofPellow: 'thread', goodMiss: 'firstFree', ofTasker: 'saidTwice', dryFeet: 'milk', ofTallis: 'milk', sitDown: 'soup',
+  washday: 'chestnuts', crowdIn: 'elbows', ofVoss: 'soup', ofThorpe: 'chestnuts', atTheDoor: 'window', ofSlate: 'nettles', grip: 'elbows', fallsOn: 'thread', ofPellow: 'thread', goodMiss: 'firstFree', ofTasker: 'saidTwice', dryFeet: 'milk', ofTallis: 'milk', sitDown: 'soup', letOut: 'milk',
 };
 /** The same by Find, as an index into KINDNESS_IDS, or -1. */
 export const LIKE_KIND = Int16Array.from(FIND_IDS, (id) => { const k = LIKE[id]; return k ? Kind[k] : -1; });
