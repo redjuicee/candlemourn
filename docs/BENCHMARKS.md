@@ -25,7 +25,7 @@ The second line of a result says it all in one, and the browser's console has th
 | Worst | none over 33 ms | every interval of the test, none left out. On a 60 Hz screen one missed refresh is 33.3 ms and breaks it |
 | Draw calls, triangles, GPU memory | under 300, 1.5 M, 1 GB | highest frame; memory is three.js's own count |
 | Living enemies | 60 | on average over the test |
-| Enemies in the picture | 60 | on average; the fewest is shown beside it |
+| Enemies in the picture | 60 | on average; the fewest is shown beside it. Between 45 and 60 the result reads "passed, but with fewer than 60 in view": the School has benches and water that keep some of them at the edge |
 
 A pass that needed fewer pixels says so in its first line: PASSED, BUT ONLY AT A REDUCED RENDER SCALE.
 

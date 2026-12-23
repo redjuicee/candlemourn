@@ -5,8 +5,8 @@
 import { tierFromProbe } from './quality.ts';
 
 export const CONTRACT = { frameMs: 16.7, share: 0.95, worstMs: 33, calls: 300, triangles: 1.5e6, memoryMB: 1024, enemies: 60, pixels: 1920 * 1080 } as const;
-/** Sixty are alive around her; of those as many are to be in the picture too. Where rows of benches or water keep some of them at its edge, not all can be. */
-const IN_PICTURE = CONTRACT.enemies * 0.75;
+/** Sixty are to be in the picture. Where rows of benches or water keep some of them at its edge not all can be: down to this many the rest still counts, and the result says that there were fewer. */
+const STILL_A_CROWD = CONTRACT.enemies * 0.75, CROWD = 'enemies in the picture';
 /** An interval this long missed 60 fps. A page's clock wobbles by about half a millisecond, so 16.7 itself cannot be the line. */
 const ON_TIME_MS = 17.7;
 /**
@@ -88,7 +88,7 @@ export function summarise(r: Raw): Summary {
   // Speed: says something only about a real card on a screen that can show 60 frames a second.
   const speed: [string, string, string, boolean][] = [
     [s.gpu ? 'work of a frame (CPU or GPU)' : 'work of a frame (CPU only)', `${pct(s.workShare)} under 16.7 ms`, '95%', s.workShare >= CONTRACT.share],
-    ['frames in time for 60 fps', `${pct(s.onTime)} within 16.7 ms`, '95%', s.onTime >= CONTRACT.share],
+    ['frames in time for 60 fps', `${pct(s.onTime)} in time`, '95%', s.onTime >= CONTRACT.share],
     ['frames over 33 ms', `${s.over33} of ${s.frames}, worst ${s.interval.max.toFixed(1)} ms`, 'none', s.over33 === 0],
   ];
   if (!r.software) for (const c of speed) check(...c);
@@ -96,7 +96,7 @@ export function summarise(r: Raw): Summary {
   check('triangles', `${(s.triangles / 1e6).toFixed(2)} M`, 'under 1.5 M', s.triangles > 0 && s.triangles < CONTRACT.triangles);
   check('GPU memory (estimate)', `${mb.toFixed(0)} MB`, 'under 1024 MB', mb < CONTRACT.memoryMB);
   if (s.frames > 0) check('living enemies', `${s.enemies.toFixed(1)} on average`, `at least ${CONTRACT.enemies}`, s.enemies >= CONTRACT.enemies);
-  if (Number.isFinite(s.seen.mean)) check('enemies in the picture', `${s.seen.mean.toFixed(1)} on average, ${s.seen.min} at the fewest`, `at least ${IN_PICTURE} on average`, s.seen.mean >= IN_PICTURE);
+  if (Number.isFinite(s.seen.mean)) check(CROWD, `${s.seen.mean.toFixed(1)} on average, ${s.seen.min} at the fewest`, `at least ${CONTRACT.enemies} on average`, s.seen.mean >= CONTRACT.enemies);
   // The test itself has to have been the test.
   const why: string[] = [];
   if (r.software) why.push('This browser draws without a graphics card, so the times mean nothing.');
@@ -105,7 +105,7 @@ export function summarise(r: Raw): Summary {
   if (enough && s.skillKinds < 7) why.push(`Only ${s.skillKinds} kinds of skill were used, not all 7.`);
   if (r.interrupted && !r.software) why.push('The tab was hidden or lost focus during the test. Run it again and leave it in front.');
   if (r.hz > 0 && r.hz < 57) why.push(`This screen shows ${r.hz.toFixed(0)} frames a second at most (a battery saver can do that), so it can't show 60.`);
-  const failed = s.checks.some((c) => !c.ok);
+  const failed = s.checks.some((c) => !c.ok && !(c.name === CROWD && s.seen.mean >= STILL_A_CROWD));
   s.verdict = failed && !why.length ? 'fail' : why.length ? 'invalid' : 'pass';
   s.notes.push(...why);
   if (r.sound === false) s.notes.push('The browser kept the sound asleep, so its share of the main thread is missing. Press any key right after the page opens.');
@@ -122,11 +122,11 @@ export function summarise(r: Raw): Summary {
 
 const f = (x: number, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : 'n/a');
 /** The two numbers that count, whatever the screen's rate. Every frame of the test is in them. */
-const contract = (s: Summary) => `${f(Math.floor(s.onTime * 1000) / 10)}% of frames within 16.7 ms (at least 95%), ${s.over33} of ${s.frames} over 33 ms (none)`;
+const contract = (s: Summary) => `${f(Math.floor(s.onTime * 1000) / 10)}% of frames in time for 60 fps, 16.7 ms (at least 95%), ${s.over33} of ${s.frames} over 33 ms (none)`;
 /** What was not measured comes back from the tab's store as null. */
 const pc = (x: number | null) => (x === null || !Number.isFinite(x) ? 'n/a' : `${(x * 100).toFixed(0)}%`);
 /** A pass at full size and one that needed fewer pixels are not the same news. */
-const title = (s: Summary) => (s.verdict === 'pass' && s.scale.mean < 0.995 ? `PASSED, BUT ONLY AT A REDUCED RENDER SCALE (${pc(s.scale.mean)} on average, ${pc(s.scale.min)} at the lowest)` : TITLE[s.verdict]);
+const title = (s: Summary) => (s.verdict === 'pass' && s.seen.mean < CONTRACT.enemies ? `PASSED, BUT WITH FEWER THAN ${CONTRACT.enemies} IN VIEW (${f(s.seen.mean, 0)} on average)` : s.verdict === 'pass' && s.scale.mean < 0.995 ? `PASSED, BUT ONLY AT A REDUCED RENDER SCALE (${pc(s.scale.mean)} on average, ${pc(s.scale.min)} at the lowest)` : TITLE[s.verdict]);
 const TITLE = { pass: 'PASSED', fail: 'FAILED', invalid: 'NOT A VALID MEASUREMENT' } as const;
 
 /** The result of one tier as plain text, to be copied. */
