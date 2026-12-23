@@ -250,7 +250,7 @@ function fight(g: Game, dt: number) {
   if (kind === Room.Narrow) { narrow(g); return; }
   if (kind === Room.Last && road.ending === Ending.Wind) { wind(g, dt); return; }
   if (kind === Room.Last && road.ending === Ending.Dog) { dog(g); return; }
-  const crowds = kind === Room.Last, waves = crowds ? R.crowdEnd.waves : kind === Room.Fight ? F.waves : 2, many = Math.round(manyNow() * (crowds ? R.crowdEnd.many : kind === Room.Walker ? R.few : kind === Room.Named ? R.named.company : 1) / waves);
+  const crowds = kind === Room.Last, waves = crowds ? R.crowdEnd.waves : kind === Room.Fight ? F.waves : kind === Room.Walker ? 3 : 2, many = Math.round(manyNow() * (crowds ? R.crowdEnd.many : kind === Room.Walker ? R.few : kind === Room.Named ? R.named.company : 1) / waves);
   if (S.wave < waves && (S.wave === 0 || people.up <= Math.floor(many * F.second) || (crowds && road.since > R.crowdEnd.gap * S.wave))) {
     crowd(g, Math.max(2, many), kind === Room.Fight ? S.wave === 1 && road.stretch >= F.bigFrom && g.rng.chance(0.5) : crowds && S.wave === waves - 1);
     if (kind === Room.Named && S.wave === 1) remembered(g);
