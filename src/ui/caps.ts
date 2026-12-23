@@ -35,8 +35,18 @@ export function paintCap(el: HTMLElement, name = el.dataset['k'] ?? '') {
 }
 /** One cap, that will always show what is so now. */
 export function cap(name: string, tag: 'kbd' | 'span' = 'kbd') { const el = h(tag, 'lk-key'); paintCap(el, name); return el; }
-/** A line that speaks of clicking. With a controller it speaks of its buttons. */
-export function handLine(el: HTMLElement, text: string) { el.dataset['said'] = text; el.textContent = pad.used ? text.replace('Right click', 'X').replace('Click', 'A').replace(' Or drag.', '') : text; return el; }
+/** Buttons of the controller in the middle of a sentence. */
+const PAD_WORD: Record<string, string> = { select: 'Select', start: 'Start', left: 'Left on the cross', right: 'Right on the cross', down: 'Down on the cross', up: 'Up on the cross' };
+/**
+ * A sentence as it is true for the hand that reads it. A key in it stands as '[M]' and becomes the key that does it now, or the button; a sentence
+ * about a key that no button stands for is left out with a controller. 'Click' and 'Right click' become A and X.
+ */
+export function handText(text: string) {
+  const keyed = !text.includes('[') ? text : text.split(/(?<=[.!?]) /).filter((s) => { const k = /\[(\w+)\]/.exec(s); return !k || !pad.used || PAD_OF[k[1]!] !== undefined; }).join(' ').replace(/\[(\w+)\]/g, (_, k: string) => { const w = capWord(k); return pad.used ? PAD_WORD[w] ?? w : w; }); // alloc-ok: only a sentence with a key in it, when a page or a hint comes up
+  return pad.used ? keyed.replace('Right click', 'X').replace('Click', 'A').replace(' Or drag.', '').replace('Your left button', 'A').replace('Your right button', 'X') : keyed; // alloc-ok: when a page, a hint or a row of dishes comes up, never from one frame to the next
+}
+/** A line that stays right when the hand changes, or a key does. */
+export function handLine(el: HTMLElement, text: string) { el.dataset['said'] = text; el.textContent = handText(text); return el; }
 /** The button itself, whatever is in the hand: for the page that lists them. */
 export function padCap(name: string) { const el = h('kbd', 'lk-key'); el.dataset['always'] = '1'; paintCap(el, name); return el; }
 export function repaintCaps() {
@@ -46,6 +56,6 @@ export function repaintCaps() {
 export const capWord = (name: string) => (pad.used ? PAD_OF[name] ?? name : ACT_OF[name] ? keyName(ACT_OF[name]!) : name);
 
 /** Goes up whenever a cap may say something else than before: for what builds its words by hand. */
-export const caps = { version: 0 };
-function anew() { caps.version++; document.body.classList.toggle('bypad', pad.used); repaintCaps(); }
+export const caps = { version: 0, /** Called when it does, by what is open just then and has to say it anew. */ changed: [] as (() => void)[] };
+function anew() { caps.version++; document.body.classList.toggle('bypad', pad.used); repaintCaps(); for (const f of caps.changed) f(); }
 pad.changed = anew; onSetting((k) => { if (k === 'keys') { useKeys(settings.keys); anew(); } });

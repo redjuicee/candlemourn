@@ -52,6 +52,7 @@ import { CLOCK, DRIP, DRIPS, TICKS } from '../world/furnish.ts';
 import { DOOR } from '../world/homespots.ts';
 import { ROOMS, SMALL } from './rooms.ts';
 import type { Night, SoundName } from './sounds.ts';
+import { pad } from '../engine/pad.ts';
 
 const N = {
   hammering: id('hammering'), doorBell: id('doorBell'), bucketDrop: id('bucketDrop'), clockTick: id('clockTick'),
@@ -181,6 +182,8 @@ export class Sound implements Presenter {
       this.baked = Promise.all([this.bank.fill((s) => this.onBaking?.(s)), built]).then(() => {});
       const wake = () => this.wake(), w = window;
       for (const e of ['pointerdown', 'keydown', 'touchend'] as const) w.addEventListener(e, wake, { capture: true, passive: true });
+      // A button of a controller counts too, where the browser lets it; where it doesn't, this asks again at the next one.
+      pad.awaited = () => { this.wake(); if (this.ctx?.state === 'running') pad.awaited = null; };
       document.addEventListener('visibilitychange', () => { if (this.ctx && this.touched) void (document.hidden ? this.ctx.suspend() : this.ctx.resume()); });
       shell.sound = (c) => this.ui(c); shell.tune = (t) => { this.tuned = t; }; shell.hum = () => { const s = this.stage; if (s && this.tuned && (this.ctx!.state === 'running' || this.awake)) { s.music.set(this.tuned); s.music.tick(s.mixer.ctx.currentTime); } };
       shell.murmur = () => { const m = this.stage?.mixer; if (m) this.murmur(m, this.voice); };

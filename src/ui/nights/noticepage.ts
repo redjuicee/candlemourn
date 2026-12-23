@@ -1,4 +1,5 @@
 /** The notice itself: where it hangs, the page of it, and the last page of that night (docs/NOTICE.md). */
+import { cap } from '../caps.ts';
 import './notice.css';
 import type { View } from '../../engine/view.ts';
 import { Transform } from '../../game/components.ts';
@@ -9,7 +10,6 @@ import { notice, pinned } from '../../game/notice/state.ts';
 import { CLASSES } from '../../game/text.ts';
 import { clock } from '../../game/words/jobs.ts';
 import { AFTER_FROM, IDA_AGAIN, MORNING, NOTICE_UI as W, PAPER } from '../../game/words/notice.ts';
-import { cap } from '../caps.ts';
 import { Flag, h, Mover } from '../dom.ts';
 import { button } from '../look/look.ts';
 import { paper } from '../paper.ts';
@@ -23,7 +23,7 @@ const PART = 8192, NEAR = 5.5, REACH = 2.6;
 export class NoticeSign {
   private readonly el: HTMLElement; private readonly on: Flag; private readonly lit: Flag; private readonly spot: Mover; private readonly p = new Projector(); private readonly say: (line: string) => boolean; private up = 0; private said = false;
   constructor(root: HTMLElement, read: () => void, say: (line: string) => boolean) {
-    this.say = say; this.el = h('div', 'sign rope nosign', h('div', '', h('b', '', W.sign), cap('F'), h('span', '', W.signUnder))); root.append(this.el); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'cap'); this.spot = new Mover(this.el);
+    this.say = say; this.el = h('div', 'sign rope nosign', h('div', '', h('b', '', W.sign), cap('take'), h('span', '', W.signUnder))); root.append(this.el); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'cap'); this.spot = new Mover(this.el);
     this.el.firstElementChild!.addEventListener('mousedown', (e) => { e.preventDefault(); if (this.on.value) read(); });
   }
   frame(v: View, g: Game, covered: boolean, dt: number) {

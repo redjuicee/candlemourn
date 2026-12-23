@@ -56,6 +56,13 @@ test('the controller is read into bits, a press once, and only what is plugged i
   one.connected = false; readPad(6); assert.equal(pad.down, 0); assert.equal(pad.lx, 0); pad.here = pad.used = false;
 });
 
+test('whoever waits for a hand hears of every press, and of no holding', () => {
+  const b = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), one = { connected: true, buttons: b, axes: [0, 0, 0, 0] }; let n = 0;
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { getGamepads: () => [one] } }); pad.here = true; pad.awaited = () => { n++; };
+  readPad(101); b[0]!.pressed = true; readPad(102); readPad(103); assert.equal(n, 1); b[1]!.pressed = true; readPad(104); assert.equal(n, 2); pad.awaited = null; b[1]!.pressed = false; readPad(105); b[1]!.pressed = true; readPad(106); assert.equal(n, 2);
+  one.connected = false; readPad(107); pad.here = pad.used = false; pad.pressed = 0;
+});
+
 test('over a page: to the nearest thing that way, a row before a corner', () => {
   const box = (x: number, y: number, w = 40, h = 20): Box => ({ left: x, right: x + w, top: y, bottom: y + h });
   const all = [box(100, 0), box(50, 60), box(0, 200), box(300, 4), box(0, 0)];
@@ -82,4 +89,11 @@ test('walked by hand while she strikes she stands, and is no faster at it', () =
 test('with a controller no hint speaks of clicking, for any of the six', async () => {
   const { HINT_IDS, hintText, padHint } = await import('../../src/ui/say.ts');
   for (let c = 0; c < 6; c++) for (const id of HINT_IDS) { const s = padHint(id, c); assert.ok(!/\bclick/i.test(s), `${id}: ${s}`); assert.ok(s === hintText(id, c) || s.length > 10); }
+});
+test('a sentence says the key that does it now, or the button, and one about a key no button stands for is left out', async () => {
+  const kept = globalThis as unknown as Record<string, unknown>, had = kept['document']; kept['window'] ??= { addEventListener() {} }; kept['innerWidth'] ??= 1280; kept['innerHeight'] ??= 720; kept['document'] = { body: { classList: { toggle() {} } }, querySelectorAll: () => [] };
+  const { handText } = await import('../../src/ui/caps.ts'), { DEED_LINES_NOTE, LOOT_NAMES_NOTE, MINIMAP_NOTE, keysOf } = await import('../../src/ui/say.ts');
+  firstKeys(); assert.equal(handText(MINIMAP_NOTE), 'M opens the large one.'); bind('map', 'KeyC'); assert.equal(handText(MINIMAP_NOTE), 'C opens the large one.');
+  pad.used = true; assert.equal(handText(MINIMAP_NOTE), 'Select opens the large one.'); assert.equal(handText(LOOT_NAMES_NOTE), ''); assert.equal(handText(DEED_LINES_NOTE), 'Said once it is quiet. Left on the cross opens it.'); assert.equal(handText('Click takes it. Or drag.'), 'A takes it.');
+  pad.used = false; firstKeys(); assert.ok(!keysOf(0, true, true, true).some(([k, what]) => /Tab|Shift/.test(k + what))); kept['document'] = had;
 });

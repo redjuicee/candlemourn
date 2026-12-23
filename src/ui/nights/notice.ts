@@ -68,8 +68,8 @@ export class NoticeNight {
     this.saysOn.set(false); this.shown.set(false); this.offerOn.set(false); this.offering.set(false); this.offer.inert = true; this.wasOn.set(false); this.dark.set(false); this.night.set(false); for (const f of this.parts) f.set(false); if (this.over) { this.over = false; } pointerOver(PART, false);
   }
 
-  /** Two are held out: whoever plays with a controller answers with the cross. */
-  get asks() { return this.left >= 0; }
+  /** Two are held out to her: a controller answers with the cross (ui/walk.ts). */
+  get asks() { return this.left >= 0 && !this.hidden && this.offerOn.value; }
   private choose(i: 0 | 1) { if (this.left < 0) return; uiSound(UiSound.Click); letGo(i); }
   /** Before anybody else hears of it: while two are held out, 1 and 2 are those two. */
   private key(e: KeyboardEvent) {

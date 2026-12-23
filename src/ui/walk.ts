@@ -79,7 +79,11 @@ class Walker {
   private onPage(dt: number) {
     const p = pad.pressed, on = (b: number) => (p & (1 << b)) !== 0; pad.pressed = 0;
     // It may have gone, or another page may have come up over it.
-    if ((this.look -= dt) <= 0) { this.look = LOOK; if (!this.cur || !reachable(this.cur) || this.under()) this.begin(); }
+    if ((this.look -= dt) <= 0) {
+      this.look = LOOK; // The keys were here before, or the page has painted it anew: the ring goes on again.
+      if (this.cur && !this.cur.classList.contains('padat')) this.cur = null;
+      if (!this.cur || !reachable(this.cur) || this.under()) this.begin();
+    }
     const x = Math.abs(pad.lx) > Math.abs(pad.ly) ? pad.lx : 0, y = x ? 0 : pad.ly, bits = pad.down;
     const dx = bits & (1 << PadB.Right) || x > 0.55 ? 1 : bits & (1 << PadB.Left) || x < -0.55 ? -1 : 0, dy = dx ? 0 : bits & (1 << PadB.Down) || y > 0.55 ? 1 : bits & (1 << PadB.Up) || y < -0.55 ? -1 : 0, dir = dx * 2 + dy * 3;
     if (dir === 0) this.held = 0; else if (dir !== this.held) { this.held = dir; this.wait = FIRST; this.step(dx, dy); } else if ((this.wait -= dt) <= 0) { this.wait = NEXT; this.step(dx, dy); }
@@ -96,14 +100,17 @@ class Walker {
   asked(now: number) {
     if (!pad.used || !shell.asks || this.page) return; readPad(now);
     // Looked for only when something is pressed that would choose or take.
-    if (!(pad.pressed & ((1 << PadB.Up) | (1 << PadB.Down) | (1 << PadB.Left) | (1 << PadB.Right) | (1 << PadB.A)))) return;
-    const p = pad.pressed, by = p & (1 << PadB.Right) || p & (1 << PadB.Down) ? 1 : p & (1 << PadB.Left) || p & (1 << PadB.Up) ? -1 : 0, all = [...document.querySelectorAll<HTMLButtonElement>(CHOICE)].filter((b) => !b.disabled);
+    const LEFT = 1 << PadB.Left, RIGHT = 1 << PadB.Right, UP = 1 << PadB.Up, DOWN = 1 << PadB.Down; if (!(pad.pressed & (LEFT | RIGHT | UP | DOWN | (1 << PadB.A)))) return;
+    const all = [...document.querySelectorAll<HTMLButtonElement>(CHOICE)].filter((b) => !b.disabled && !b.hidden);
     if (this.cur && !all.includes(this.cur as HTMLButtonElement)) this.point(null); if (!all.length) return;
+    // In the middle of a fight up on the cross is still a swallow: there only left and right choose.
+    const p = pad.pressed, takes = all[0]!.matches('.nocard') ? LEFT | RIGHT : LEFT | RIGHT | UP | DOWN, by = p & takes & (RIGHT | DOWN) ? 1 : p & takes & (LEFT | UP) ? -1 : 0;
     all.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
     // Two that are held out in the middle of a fight: left is the left one and right the right one, and that is all of it.
     if (by && all[0]!.matches('.nocard')) { pad.pressed &= ~((1 << PadB.Up) | (1 << PadB.Down) | (1 << PadB.Left) | (1 << PadB.Right)); const el = all[by > 0 ? all.length - 1 : 0]!; el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 })); return; }
     if (all[0]!.matches('.nocard')) return;
-    if (by) { pad.pressed &= ~((1 << PadB.Up) | (1 << PadB.Down) | (1 << PadB.Left) | (1 << PadB.Right)); const at = this.cur ? all.indexOf(this.cur as HTMLButtonElement) : by > 0 ? -1 : 0; this.point(all[(at + by + all.length) % all.length]!); uiSound(UiSound.Hover); }
+    // The first press goes to the end it points at.
+    if (by) { pad.pressed &= ~takes; const at = this.cur ? all.indexOf(this.cur as HTMLButtonElement) : -1; this.point(all[at < 0 ? (by > 0 ? all.length - 1 : 0) : (at + by + all.length) % all.length]!); uiSound(UiSound.Hover); }
     if (this.cur && p & (1 << PadB.A)) { pad.pressed &= ~(1 << PadB.A); this.press(); this.point(null); }
   }
 

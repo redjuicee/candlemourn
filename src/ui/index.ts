@@ -34,6 +34,7 @@ import { Death, Ending, Naming } from './scenes.ts';
 import { actOf, codeOf } from '../engine/keys.ts';
 import { photo } from '../engine/photo.ts';
 import { pad } from '../engine/pad.ts';
+import { handText } from './caps.ts';
 export { openTitle } from './title.ts';
 import { moments } from '../engine/moments.ts';
 import { changeSetting, onSetting, settings, silentPage } from './settings.ts';
@@ -165,7 +166,7 @@ class Interface implements Presenter {
     if (act === 'stand' && !e.repeat && !this.panel.open && this.noticeSign.reach) { this.noticePage.show(this.g); return; }
     if (act === 'map' && !has(Held.Map)) return;
     if (act === 'map' ? (e.repeat || this.map.toggle(), true) : this.map.key(e)) { this.hints.done('goal'); return; }
-    if (act === 'sound' && !e.repeat) { changeSetting('muted', !settings.muted); this.notices.say('', silentPage ? SOUND_NONE : settings.muted ? SOUND_OFF : SOUND_ON, 'aside'); return; }
+    if (act === 'sound' && !e.repeat) { changeSetting('muted', !settings.muted); this.notices.say('', silentPage ? SOUND_NONE : settings.muted ? handText(SOUND_OFF) : SOUND_ON, 'aside'); return; }
     if (act === 'photo' && !e.repeat) { shell.photo?.(); return; }
     if (act === 'names' && !e.repeat) { changeSetting('lootNames', !settings.lootNames); return; }
     if (e.code === 'Tab') { e.preventDefault(); return; }
@@ -175,10 +176,10 @@ class Interface implements Presenter {
   /** What a button of the controller opens, out in the night. On a page there is none of this: there it goes over the page (walk.ts). */
   private opens(what: 'pause' | 'map' | 'keepsakes' | 'trade' | 'register' | 'take' | 'lost'): boolean {
     if (!this.began) return false;
-    if (what === 'take') return this.world.takeDish(this.g);
+    if (what === 'take') { if (this.world.takeDish(this.g)) return true; if (this.panel.open || !this.noticeSign.reach) return false; this.noticePage.show(this.g); return true; }
     if (what === 'lost') { if (this.g.level.state === 'playing' && !this.g.ps.dead) { if (!this.who.open) this.menu.toggle(true, this.g); this.menu.under(PAD_LOST); } return true; }
     if (what === 'pause') this.menu.toggle(true, this.g);
-    else if (what === 'map') { this.map.toggle(); this.hints.done('goal'); }
+    else if (what === 'map') { if (!has(Held.Map)) return false; this.map.toggle(); this.hints.done('goal'); }
     else if (what === 'keepsakes') { this.panel.toggle(this.g); this.hints.done('panel'); }
     else if (what === 'trade') { this.panel.craft(this.g); this.hints.done('trade'); }
     else { this.map.toggle(false); this.hints.done('register'); this.register.show(this.g); }
@@ -239,7 +240,7 @@ class Interface implements Presenter {
     shell.reading = this.panel.open && !g.home.inside && !scene && !this.death.open;
     shell.paused = photo.on || this.menu.open || bookOpen() || this.who.open || this.table.open || ((this.board.open || this.register.open || this.jobs.open || this.noticePage.open) && !scene) || (shell.reading && !this.panel.stirred);
 
-    shell.asks = (this.longRoad.asks || this.notice.asks) && !shell.blocked; shell.page = shell.blocked || this.panel.open || this.map.open;
+    shell.asks = (this.longRoad.asks || (notice.on && this.notice.asks)) && !shell.blocked; shell.page = shell.blocked || this.panel.open || this.map.open;
 
     if (!scene) {
       const held = this.menu.open || shell.reading; if (held !== this.held) { this.held = held; this.root.classList.toggle('reading', shell.reading); this.notices.hold(this.held); this.speech.hold(this.held); }

@@ -4,8 +4,9 @@ import { UiSound } from '../game/ids.ts';
 import { UI } from '../game/text.ts';
 import { JOBS_UI } from '../game/words/jobs.ts';
 import { ALMANACK } from '../game/words/almanack.ts';
+import { keysLine } from '../engine/keys.ts';
 import { pad } from '../engine/pad.ts';
-import { caps as painted } from './caps.ts';
+import { caps as painted, handLine } from './caps.ts';
 import { fit, Flag, h, onResize } from './dom.ts';
 import { KeysPage } from './keyspage.ts';
 import { heading, keyCap } from './look/look.ts';
@@ -62,7 +63,7 @@ export class Menu {
     this.el = h('div', 'menu', ...this.pages);
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', UI.settings); this.el.inert = true;
     this.on = new Flag(this.el, 'on');
-    root.append(this.el); onResize(this.fits);
+    root.append(this.el); onResize(this.fits); painted.changed.push(() => { if (this.open) this.listed(); });
     this.show(0, true);
   }
 
@@ -71,10 +72,15 @@ export class Menu {
     if (want === this.open) return;
     this.g = g; this.open = want; this.on.set(want); this.el.inert = !want;
     shell.paused = want;
-    const cls = g?.ps.cls ?? 0, dog = g ? isHers(g.home.candles) : false, two = !!g && g.run.with >= 0, now = cls * 4 + Number(dog) * 2 + Number(two) + painted.version * 100; if (want && now !== this.keysFor) { this.keysFor = now; this.keys.replaceChildren(...(pad.used ? padKeysOf(cls).map(([key, what]) => h('li', '', h('span', 'k', keyCap(key)), h('span', '', what))) : keysOf(cls, dog, two).map(([key, what]) => h('li', '', h('span', 'k', ...caps(key)), h('span', '', what))))); } if (want) this.under(UI.paused);
+    if (want) { this.listed(); this.under(UI.paused); }
     uiSound(want ? UiSound.Open : UiSound.Close);
     this.forget.hidden = !shell.forget; this.leave.hidden = !g?.run.leaf; this.leaveJob.hidden = !g?.run.job; this.supper.hidden = !g || !supperBeen(g);
     if (want) this.show(0, true); else (document.activeElement as HTMLElement | null)?.blur();
+  }
+  /** The keys, or the buttons, of whoever is out. */
+  private listed() {
+    const g = this.g;
+    const cls = g?.ps.cls ?? 0, dog = g ? isHers(g.home.candles) : false, two = !!g && g.run.with >= 0, now = cls * 4 + Number(dog) * 2 + Number(two) + painted.version * 100; if (now !== this.keysFor) { this.keysFor = now; this.keys.replaceChildren(...(pad.used ? padKeysOf(cls).map(([key, what]) => h('li', '', h('span', 'k', keyCap(key)), h('span', '', what))) : keysOf(cls, dog, two, keysLine() !== '').map(([key, what]) => h('li', '', h('span', 'k', ...caps(key)), h('span', '', what))))); }
   }
   /** Escape: one page back, or out. */
   back() { if (this.page) this.show(this.page - 1); else this.toggle(false); }
@@ -110,7 +116,7 @@ export class Menu {
     b.addEventListener('blur', calm);
     return b;
   }
-  private row(label: string, control: HTMLElement, note?: string) { return h('div', 'setting', h('span', 'name', label, ...(note ? [h('small', '', note)] : [])), control); }
+  private row(label: string, control: HTMLElement, note?: string) { return h('div', 'setting', h('span', 'name', label, ...(note ? [handLine(h('small'), note)] : [])), control); }
 
   private slider(label: string, key: NumberKey) {
     const i = h('input'); i.type = 'range'; i.min = '0'; i.max = '100'; i.step = '5'; i.setAttribute('aria-label', label);
