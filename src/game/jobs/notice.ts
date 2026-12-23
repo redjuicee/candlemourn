@@ -307,7 +307,7 @@ export const noticeJob: Job = {
   id: JobId.Notice, area: AreaId.Abbey, plain: true, own: true,
   init(g) {
     const { cls } = g.ps, { counts } = g.home.register;
-    hall.reset(); Object.assign(S, clean); monks.fill(0); wish.goes = -1; wish.fell = 0;
+    hall.reset(); resetGifts(g); Object.assign(S, clean); monks.fill(0); wish.goes = -1; wish.fell = 0;
     Object.assign(notice, { on: true, cls, before: counts[TOLD] ?? 0, stage: Stage.Gather, since: 0, room: Room.Porch, door: -1, part: 0, seconds: 0, gone: 0, asks: -1, out: 0, hushed: false, lost: 0, goes: -1, until: 0, beats: 0, next: 0, pace: 1, kept: 0, wentOut: false, was: 0, best: false, longest: -1, gift: 0 });
     notice.held.fill(0); notice.held.fill(1, 0, Held.Gift); notice.went.fill(-1); notice.offer.fill(-1); notice.spared.fill(0);
     F.ref.fill(0); F.is.fill(0); F.at.fill(0); F.room.fill(-1);
@@ -319,7 +319,7 @@ export const noticeJob: Job = {
     g.commands.letGo = letGo;
     refreshStats(g); g.ps.chrism = g.ps.chrismMax;
   },
-  enter(g) { gather(g); resetGifts(g); openBand(); emit(g, News.Begins, g.player, notice.cls, Transform.x[g.player]!, Transform.z[g.player]!, notice.before); }, // alloc-ok: once, as it begins
+  enter(g) { gather(g); openBand(); emit(g, News.Begins, g.player, notice.cls, Transform.x[g.player]!, Transform.z[g.player]!, notice.before); }, // alloc-ok: once, as it begins
   step(g, dt) {
     notice.since += dt; notice.seconds += dt;
     keep(g, dt); stepGifts(g);

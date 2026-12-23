@@ -51,6 +51,7 @@ import { LEAF } from './game/data/almanack.ts';
 import { arenaSystems, jobFight, jobSystems, systems } from './game/systems.ts';
 import { road } from './game/jobs/road.ts';
 import { hall as burning } from './game/notice/hall.ts';
+import { notice } from './game/notice/state.ts';
 import { HALL_EDGE } from './world/hallnet.ts';
 import { ROAD_EDGE } from './world/roadnet.ts';
 import { jobArea, JobId, JOB_KEYS } from './game/data/jobs.ts';
@@ -359,7 +360,7 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ place: PLACE_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, along, damage, candle, chooseAtWake, road, hall: burning, longway: { chooseArm, atBench, buy },
+    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, along, damage, candle, chooseAtWake, road, notice, hall: burning, longway: { chooseArm, atBench, buy },
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);
