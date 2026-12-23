@@ -14,8 +14,8 @@ import { Tile, type DungeonData, type HomeSpec, type PointSpec } from './types.t
  */
 const OWN: Partial<Record<Place, Place>> = { stair: 'lanetop', well: 'green', pouring: 'smithy', belfry: 'gardens', names: 'row', ninth: 'stones', keeping: 'lastlane' };
 const DOORS = ['cot_door_a', 'cot_door_b', 'cot_door_c', 'cot_door_d', 'cot_door_e', 'cot_door_f'] as const;
-/** How far from the middle of the last floor its six gates stand. */
-const ROUND = 12;
+/** How far from the middle of the last floor its wall goes round, with six gates in it; and up to where the floor is walked on. */
+const ROUND = 12.75, WITHIN = 12.52;
 
 const MASONRY: Masonry = {
   floor(style, _i, _j, _nx, _nz, _lx, _x0, _x1, rng) {
@@ -32,7 +32,7 @@ const MASONRY: Masonry = {
   },
   low: () => 'snow_wall',
   // The Green and the last lane are open to the fields.
-  tall: (style, alongX) => style !== 'far' && (style !== 'open' || alongX),
+  tall: (style, alongX) => style !== 'far' && style !== 'round' && (style !== 'open' || alongX),
   pier: 'snow_corner', stub: 'snow_stub', arch: 'lane_arch', light: true, rows: /^(ice|brook)/,
 };
 
@@ -306,21 +306,22 @@ export class Snow extends Generator {
   }
 
   protected override keeping(south: number) {
-    const { b, root } = this, f = inside(root, 0, south - 13, 0), room = b.room(f, 'keeping', -13, -13, 13, 13, 'far');
+    const { b, root } = this, f = inside(root, 0, south - 13, 0), room = b.room(f, 'keeping', -13, -13, 13, 13, 'round');
     // A garden path to the gate. Two metres, or the slabs of the snow beside it would lie half over it.
     b.paint(f, room, -1, -13, 1, 13, 'trod');
     b.paint(f, room, -13, -13, 13, 13, 'snow');
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const [w, d] of [[6, 2], [4, 4], [2, 6]] as const) {
       const xa = sx * 13, za = sz * 13; b.erase(f, Math.min(xa, xa - sx * w), Math.min(za, za - sz * d), Math.max(xa, xa - sx * w), Math.max(za, za - sz * d));
     }
-    // Six gates evenly round the edge; the way in and the house lie between two of them.
+    // The wall goes round it, and in it are six gates, evenly; the way in and the house lie between two of them.
     for (let i = 0; i < 6; i++) {
       const a = Math.PI * (5 / 6 - i / 3), x = Math.sin(a) * ROUND, z = Math.cos(a) * ROUND, r = a + Math.PI;
-      b.add(f, 'garden_gate', x, z, r); b.solid(wx(f, x, z), wz(f, x, z), 1, 0.14, wr(f, r)); b.claim(f, x - 1.2, z - 1.2, x + 1.2, z + 1.2, true);
+      b.add(f, 'garden_gate', x, z, r); b.solid(wx(f, x, z), wz(f, x, z), 1, 0.18, wr(f, r)); b.claim(f, x - 1.2, z - 1.2, x + 1.2, z + 1.2, true);
       this.round.push(this.point(f, x, z, r, 'keeping'));
     }
     this.scene(f, room, 'last_gate', 0, -11.8);
-    this.scene(f, room, 'last_seat', -13 + 1.7, 4.2, 90);
+    this.scene(f, room, 'last_seat', -10.1, 3.75, 110);
+    this.bend(f);
     this.write(f, 'keeping', 'lastlane_lamp', -1.9, -11.6);
     this.write(f, 'keeping', 'lastlane_chair', 2.1, -11.6);
     for (const [x, z, r] of [[-7, -7, 45], [7, -7, -45], [-7, 7, 135], [7, 7, -135]] as const) {
@@ -329,12 +330,26 @@ export class Snow extends Generator {
     }
     this.arenaMid = { x: wx(f, 0, 0), z: wz(f, 0, 0) };
     this.boss = this.point(f, 2.9, -2.9, Math.PI, 'keeping');
-    for (const [x, z] of [[-12.2, -4.8], [12.2, 5.8]] as const) this.candles(f, x, z, true, 0.55, 4);
+    for (const [x, z] of [[-11.1, -4.3], [10.7, 5.1]] as const) this.candles(f, x, z, true, 0.55, 4);
     for (const [x, z] of [[0, -5], [-6, 3], [6, 4]] as const) this.gap(f, x, z);
     // The house at the back of it, over the wall, with the lamp in its window.
     b.put('last_house', wx(f, 0, -16), 0, wz(f, 0, -16), wr(f, 0), 1);
     b.put('last_lamp', wx(f, 1.5, -15.86), 1.28, wz(f, 1.5, -15.86), wr(f, 0), 1);
     b.light(f, 1.5, 1.9, -14.6, 'flame', 'lamp', 9, 1.4, 9);
+  }
+
+  /** The wall of the last floor, two metres at a time from gate to gate, and nothing to walk on behind it. */
+  private bend(f: Frame) {
+    const { b } = this, deg = Math.PI / 180;
+    // From, to and into how many, in degrees from the way in.
+    for (const [from, to, n] of [[9.6, 25.6, 2], [34.4, 85.6, 6], [94.4, 145.6, 6], [154.4, 175.4, 3]] as const) for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
+      const a = s * (from + (to - from) * (i + 0.5) / n) * deg, x = Math.sin(a) * ROUND, z = Math.cos(a) * ROUND, r = wr(f, a);
+      b.put('garden_wall', wx(f, x, z), i % 2 ? -0.03 : 0, wz(f, x, z), r, 1); b.solid(wx(f, x, z), wz(f, x, z), 1, 0.2, r);
+    }
+    for (let z = -12.5; z < 13; z++) for (let x = -12.5; x < 13; x++) {
+      if (Math.hypot(x, z) < WITHIN || (z > 0 && Math.abs(x) < 2)) continue;
+      const c = b.at(wx(f, x, z), wz(f, x, z)); b.tile[c] = Tile.Void; b.roomOf[c] = 0; b.low[c] = 1;
+    }
   }
 
   // ---------------------------------------------------------------- the fields round it
@@ -343,6 +358,12 @@ export class Snow extends Generator {
     const { b } = this, N = SHEET;
     this.bossAt = { x: this.boss.x, z: this.boss.z };
     for (const p of [...doors, ...this.lamps, ...this.chests]) for (let z = -1; z <= 1; z++) for (let x = -1; x <= 1; x++) this.ice[b.at(p.x + x, p.z + z)] = 0;
+    // Where a house has a corner towards the lane its two roofs meet on a hip, or one would stick out of the other.
+    const wall = (i: number) => b.piece[i] === PIECE_ID.cot_wall_a || b.piece[i] === PIECE_ID.cot_wall_b || b.piece[i] === PIECE_ID.cot_wall_c;
+    for (let i = 0; i < b.piece.length; i++) if (wall(i) && Math.abs(Math.sin(b.prot[i]!)) < 0.01) for (let k = 0; k < b.piece.length; k++) {
+      if (!wall(k) || Math.sin(b.prot[k]!) < 0.99 || Math.abs(b.px[i]! + 1 - b.px[k]!) > 0.15 || Math.abs(b.pz[i]! - b.pz[k]! - 1) > 0.15) continue;
+      b.piece[i] = PIECE_ID.cot_hip_r; b.piece[k] = PIECE_ID.cot_hip_l; break;
+    }
     // Snow has blown up along every edge of the ice.
     const wetOrIce = new Uint8Array(N * N);
     for (let i = 0; i < b.piece.length; i++) if (b.piece[i] === PIECE_ID.ice_a || b.piece[i] === PIECE_ID.brook_a || b.piece[i] === PIECE_ID.brook_step || b.piece[i] === PIECE_ID.brook_swept) for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]] as const) wetOrIce[b.at(b.px[i]! + x, b.pz[i]! + z)] = 1;
@@ -386,14 +407,24 @@ export class Snow extends Generator {
     };
     const taken: number[] = [], clear = (x: number, z: number, r: number) => { for (let i = 0; i < taken.length; i += 3) if (Math.hypot(x - taken[i]!, z - taken[i + 1]!) < r + taken[i + 2]!) return false; return true; };
     // The rest of the village: a few cottages behind, with somebody still up in most of them; none so near the last house that it would not be the last.
-    for (let tries = 0, n = 0; tries < 900 && n < 9; tries++) {
+    for (let tries = 0, n = 0; tries < 1400 && n < 12; tries++) {
       const r = b.rooms[rng.int(0, b.rooms.length)]!, x = Math.round(rng.range(r.x - 12, r.x + r.w + 6)), z = Math.round(rng.range(r.z - 12, r.z + r.d + 6));
       if (r === house || Math.hypot(x - this.arenaMid.x, z - this.arenaMid.z) < 26 || !stands(x, z, 4, 5) || !clear(x, z, 7)) continue;
       b.put('far_cottage', x, 0, z, rng.range(-0.25, 0.25) + (rng.chance(0.5) ? HALF : 0), 1); taken.push(x, z, 4); n++;
     }
+    // Hedges between the fields, in rows, with a gap where somebody's gate was.
+    for (let tries = 0, n = 0; tries < 700 && n < 44; tries++) {
+      const r = b.rooms[tries % b.rooms.length]!, across = rng.chance(0.5), x = Math.round(rng.range(r.x - 13, r.x + r.w + 4)), z = Math.round(rng.range(r.z - 13, r.z + r.d + 4)), long = rng.int(3, 8), hole = rng.int(1, 7);
+      if (r === house) continue;
+      for (let i = 0; i < long; i++) {
+        const hx = across ? x + i * 2 : x, hz = across ? z : z + i * 2;
+        if (i === hole || Math.hypot(hx - this.arenaMid.x, hz - this.arenaMid.z) < 17 || !stands(hx, hz, 1, 2) || !clear(hx, hz, 0.9)) { if (i > hole) break; continue; }
+        b.put('holly_hedge', hx, -0.06, hz, across ? 0 : HALF, 1); taken.push(hx, hz, 0.9); n++;
+      }
+    }
     for (let tries = 0, n = 0; tries < 2400 && n < 90; tries++) {
       const r = b.rooms[tries % b.rooms.length]!, x = rng.range(r.x - 9, r.x + r.w + 7), z = rng.range(r.z - 9, r.z + r.d + 7), tree = rng.chance(0.45);
-      if (r === house || Math.hypot(x - this.arenaMid.x, z - this.arenaMid.z) < 13 || !stands(x, z, 1, tree ? 3.4 : 0.6) || !clear(x, z, 1.4)) continue;
+      if (r === house || Math.hypot(x - this.arenaMid.x, z - this.arenaMid.z) < 14.4 || !stands(x, z, 1, tree ? 3.4 : 0.6) || !clear(x, z, 1.4)) continue;
       const scale = rng.range(0.8, 1.15);
       b.put(tree ? 'snow_tree' : rng.chance(0.4) ? 'holly' : 'snow_heap', x, -0.05, z, rng.range(0, 6.28), scale); taken.push(x, z, 1); n++;
     }

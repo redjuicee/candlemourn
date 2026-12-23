@@ -3,6 +3,7 @@ import { Discard, Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, dot, 
 import { sceneDistance } from '../fx/depth.ts';
 import { premultiplied } from '../fx/particles.ts';
 import type { Game } from '../game/game.ts';
+import { lane } from '../game/lane.ts';
 import { snow, snowDrawn } from '../game/systems/snow.ts';
 import { SNOW_CELL } from '../world/snow.ts';
 import type { View } from './view.ts';
@@ -81,15 +82,15 @@ export class Winter {
     this.tex.needsUpdate = true;
   }
   frame(v: View, g: Game, dt: number) {
-    const at = this.at.value, over = g.level.state === 'ended';
+    const at = this.at.value, still = g.level.state === 'ended' ? 0 : lane.snowing;
     at.x = v.focusX; at.y = v.focusZ; at.z += dt; if (at.z > 5000) at.z -= 5000;
     // Drawn all the same at home, with nothing in it: whatever is shown for the first time later would be made later.
-    const to = g.home.inside ? 0 : over ? 0 : 1; at.w = g.home.inside ? 0 : at.w + Math.max(-dt / 5, Math.min(dt, to - at.w));
+    const to = g.home.inside ? 0 : still; at.w = g.home.inside ? 0 : at.w + Math.max(-dt / 5, Math.min(dt, to - at.w));
     if ((this.wait -= dt) > 0) return;
     this.wait = EVERY;
     const { dirty: b, w, h } = snow;
     if (!snow.on) return;
-    if (snow.version !== this.version) { this.version = snow.version; this.data.fill(0); this.copy(snow.deep, w, 0, 0, w - 1, h - 1); snowDrawn(); }
+    if (snow.version !== this.version) { this.version = snow.version; this.data.fill(255); this.copy(snow.deep, w, 0, 0, w - 1, h - 1); snowDrawn(); }
     else if (b.x1 >= b.x0) { this.copy(snow.deep, w, b.x0, b.z0, b.x1, b.z1); snowDrawn(); }
   }
   dispose(v: View) { v.fxScene.remove(this.flakes); this.flakes.geometry.dispose(); (this.flakes.material as MeshBasicNodeMaterial).dispose(); this.tex.dispose(); }

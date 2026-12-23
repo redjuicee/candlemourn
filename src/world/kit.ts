@@ -51,7 +51,7 @@ export const SNOW_PIECES = [
   'cot_door_a', 'cot_door_b', 'cot_door_c', 'cot_door_d', 'cot_door_e', 'cot_door_f',
   'stile', 'finger_post', 'post_box', 'snow_seat', 'snowman', 'forge', 'anvil', 'cart_blocks', 'horseshoes', 'wash_row_a', 'wash_row_b', 'cabbages', 'privy', 'dog_stone',
   'garden_wall', 'garden_gate', 'log_pile', 'sledge', 'snow_heap', 'snow_lip', 'holly', 'broom', 'snow_lantern', 'eave_lamp',
-  'snow_tree', 'far_cottage', 'snowfield', 'last_house', 'last_lamp',
+  'snow_tree', 'far_cottage', 'snowfield', 'last_house', 'last_lamp', 'cot_hip_l', 'cot_hip_r',
 ] as const;
 export type SnowPiece = (typeof SNOW_PIECES)[number];
 /** What can be made better at the Late House (docs/HOME.md, "Mended"; data/house.ts), kit_mended.glb but for the bucket and the boards. No plan ever lays one: furnish.ts puts them there, and only those a level has got are named in its `pieceNames`. */

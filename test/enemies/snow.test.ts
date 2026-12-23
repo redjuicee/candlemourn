@@ -125,7 +125,8 @@ test('a knock, and somebody opens: hats off in the light, a hot brick, and once 
 });
 
 test('deep snow slows her and the small ones, feet tread it down, it snows over again in about a minute, and a brick is worth having', () => {
-  const h = step(0, []), { g, p } = h, x = Transform.x[p]!, z = Transform.z[p]!; assert.ok(snow.on);
+  // Beside the door: before it somebody has trodden a way.
+  const h = step(0, []), { g, p } = h; h.put(p, 2, 1.6); const x = Transform.x[p]!, z = Transform.z[p]!; assert.ok(snow.on);
   const walk = () => { h.put(p, 1.2, 0); h.run(0.1); const far = () => Math.hypot(Transform.x[p]! - x, Transform.z[p]! - z), a = far(); void a; Transform.x[p] = x; Transform.z[p] = z; let t = 0; const ux = Math.sin(h.q.rot), uz = Math.cos(h.q.rot); for (let i = 0; i < 40; i++) { Motion.vx[p] = ux * 5; Motion.vz[p] = uz * 5; movementSystem.step(g, STEP); snowSystem.step(g, STEP); t += STEP; g.tick++; } return far() / t; };
   laySnow(g.dungeon); assert.ok(snowAt(x, z) > 200); const deep = walk(); assert.ok(snowAt(x + Math.sin(h.q.rot) * 1.5, z + Math.cos(h.q.rot) * 1.5) < 100, 'a path'); const path = walk();
   assert.ok(deep < path - 0.2 && deep > 5 * SNOW.slow - 0.2 && path <= 5.05, `${deep} ${path}`);

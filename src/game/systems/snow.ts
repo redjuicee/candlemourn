@@ -82,6 +82,32 @@ for (const m of BIG) WADES[m] = 1;
 WADES[ModelId.Goose] = 1; WADES[ModelId.Perrin] = 1; WADES[ModelId.FerryDog] = 1;
 export const minds = (model: number): boolean => WADES[model] !== 1;
 
+const floorAt = (d: DungeonData, x: number, z: number): boolean => { const t = d.tile[Math.floor(z) * d.w + Math.floor(x)]; return t === 1 || t === 3; };
+/** Somebody's way from (x, z) along (dx, dz), never quite straight, till it comes out on another or has gone `long` metres. `out`: only over the walls; `left`: what still lies in it. */
+function way(d: DungeonData, x: number, z: number, dx: number, dz: number, long: number, half: number, out: boolean, left: number) {
+  const { most, w, h } = snow, reach = Math.ceil(half * PER);
+  for (let s = 0; s < long; s += 0.2) {
+    const off = 0.32 * Math.sin(s * 0.9 + x) + Math.sin(s * 0.31 + z) * Math.min(1, s * 0.08), px = x + dx * s + dz * off, pz = z + dz * s - dx * off, cx = Math.floor(px * PER), cz = Math.floor(pz * PER);
+    if (cx < 1 || cz < 1 || cx >= w - 1 || cz >= h - 1 || (s > 1 && floorAt(d, px, pz) === out)) return;
+    if (!out && s > 1.2 && most[cz * w + cx] === 0 && most[Math.floor((pz + dz * 0.8) * PER) * w + Math.floor((px + dx * 0.8) * PER)] === 0) return;
+    for (let v = Math.max(0, cz - reach); v <= Math.min(h - 1, cz + reach); v++) for (let u = Math.max(0, cx - reach); u <= Math.min(w - 1, cx + reach); u++) {
+      const e = Math.hypot((u + 0.5) * SNOW_CELL - px, (v + 0.5) * SNOW_CELL - pz), i = v * w + u;
+      if (e < half && floorAt(d, (u + 0.5) * SNOW_CELL, (v + 0.5) * SNOW_CELL) !== out && most[i]! > left) most[i] = left;
+    }
+  }
+}
+/** To every door that is used there is a way, inside and over the walls; and somebody has been across the fields with a sledge. */
+function paths(d: DungeonData) {
+  const P = d.pieces;
+  for (let i = 0, heaps = 0; i < P.count; i++) {
+    const n = d.pieceNames[P.piece[i]!]!, r = P.rot[i]!, dx = Math.sin(r), dz = Math.cos(r), x = P.x[i]!, z = P.z[i]!;
+    if (n.startsWith('cot_door')) way(d, x + dx * 0.5, z + dz * 0.5, dx, dz, 4.5, 0.62, false, 0);
+    else if (n === 'far_cottage') way(d, x + dx * 1.9, z + dz * 1.9, dx, dz, 9, 0.5, true, 0);
+    else if (n === 'last_house') way(d, x + dx * 0.5 - dz * 0.25, z + dz * 0.5 + dx * 0.25, dx, dz, 2.6, 0.6, true, 0);
+    else if (n === 'snow_heap' && !floorAt(d, x, z) && heaps++ % 5 === 0) for (const s of [-0.6, 0.6]) way(d, x + dx * 1.2 + dz * s, z + dz * 1.2 - dx * s, dx, dz, 15, 0.3, true, 90);
+  }
+}
+
 /** Lays it for a level, as deep as it has fallen: the lane is trodden and swept, and where a lamp burns none lies (world/snow.ts). */
 export function laySnow(d: DungeonData) {
   const w = Math.ceil(d.w * PER), h = Math.ceil(d.h * PER), house = d.home ? d.home.room + 1 : -1;
@@ -89,7 +115,8 @@ export function laySnow(d: DungeonData) {
   snow.w = w; snow.h = h; snow.on = true; snow.version++;
   for (let cz = 0; cz < h; cz++) for (let cx = 0; cx < w; cx++) {
     const t = Math.min(d.h - 1, Math.floor((cz + 0.5) * SNOW_CELL)) * d.w + Math.min(d.w - 1, Math.floor((cx + 0.5) * SNOW_CELL));
-    snow.most[cz * w + cx] = (d.tile[t] !== 1 && d.tile[t] !== 3) || d.roomOf[t] === house || d.ice?.[t] === 1 ? 0 : 255;
+    // Over the walls it lies as deep as anywhere, for the picture.
+    snow.most[cz * w + cx] = d.roomOf[t] === house || d.ice?.[t] === 1 ? 0 : 255;
   }
   // Down the lanes, on swept flags and in the brook there is none to begin with, and none stays.
   const P = d.pieces, bare = new Uint8Array(d.w * d.h);
@@ -100,10 +127,11 @@ export function laySnow(d: DungeonData) {
   // Nobody keeps to the edge of a lane, and it blows in from both sides: what is bare wanders up to 0.9 m either way. The brook does not.
   for (let cz = 0; cz < h; cz++) for (let cx = 0; cx < w; cx++) {
     const i = cz * w + cx, x = (cx + 0.5) * SNOW_CELL, z = (cz + 0.5) * SNOW_CELL;
-    if (snow.most[i] === 0) continue;
+    if (snow.most[i] === 0 || !floorAt(d, x, z)) continue;
     const u = x + 0.6 * Math.sin(z * 1.13 + 1.7 * Math.sin(x * 0.47)) + 0.3 * Math.sin(z * 3.1 + x), v = z + 0.6 * Math.sin(x * 1.21 + 1.6 * Math.sin(z * 0.53)) + 0.3 * Math.sin(x * 2.9 - z);
     if (bare[Math.floor(z) * d.w + Math.floor(x)] === 2 || bare[Math.floor(v) * d.w + Math.floor(u)] === 1) snow.most[i] = 0;
   }
+  paths(d);
   snow.deep.set(snow.most);
   snow.dirty.x0 = 0; snow.dirty.z0 = 0; snow.dirty.x1 = w - 1; snow.dirty.z1 = h - 1;
 }

@@ -20,7 +20,7 @@ export const wz = (f: Frame, x: number, z: number) => f.oz + (f.t ? x : z);
 export const wr = (f: Frame, r: number) => (f.t ? Math.PI / 2 - r : r);
 
 export type FloorStyle = 'plain' | 'nave' | 'court' | 'worn' | 'deck' | 'cobble' | 'shingle' | 'stubble' | 'track' | 'thresh' | 'board' | 'stage' | 'snow' | 'trod' | 'smith' | 'ice' | 'brook';
-export type WallStyle = 'plain' | 'arcade' | 'niches' | 'rough' | 'quay' | 'bank' | 'river' | 'paling' | 'logs' | 'mill' | 'wheel' | 'lane' | 'hedge' | 'open' | 'far' | 'barn' | 'rick' | 'boards' | 'shed' | 'cottages';
+export type WallStyle = 'plain' | 'arcade' | 'niches' | 'rough' | 'quay' | 'bank' | 'river' | 'paling' | 'logs' | 'mill' | 'wheel' | 'lane' | 'hedge' | 'open' | 'far' | 'barn' | 'rick' | 'boards' | 'shed' | 'cottages' | 'round';
 /** Which pieces an area builds with. `k` counts along a run of `n` lengths from its nearer end; `lx` runs across a floor from x0 to x1. */
 export interface Masonry {
   floor(style: FloorStyle, i: number, j: number, nx: number, nz: number, lx: number, x0: number, x1: number, rng: Rng): Piece;
@@ -263,7 +263,8 @@ export class Builder {
         const X = alongX ? x + a : far ? x - back : x + 1 + back, Z = alongX ? (far ? z - back : z + 1 + back) : z + a;
         const full = far && this.masonry.tall(style, alongX) && !(alongX ? hides(X - 0.6, Z) || hides(X + 0.6, Z) : hides(X, Z - 0.6) || hides(X, Z + 0.6));
         for (let k = 0; k < 2; k++) { const u = Math.min(len - 1, Math.floor(a - 1 + k + 0.01)); h[this.at(alongX ? x + Math.max(0, u) : x, alongX ? z : z + Math.max(0, u))] = full ? FULL : LOW; }
-        this.put(full ? this.masonry.wall(style, Math.min(i, n - 1 - i), n, rng) : this.masonry.low(style, rng), X, 0, Z, rot, 1);
+        // Whoever has a round room puts its wall there himself.
+        if (style !== 'round') this.put(full ? this.masonry.wall(style, Math.min(i, n - 1 - i), n, rng) : this.masonry.low(style, rng), X, 0, Z, rot, 1);
       }
       // A long wall is held up by piers, 6 m apart, counted from its middle.
       if (far && len >= 10 && !this.masonry.light) for (let u = (len / 2) % 6 || 6; u < len - 2; u += 6) {
@@ -295,7 +296,9 @@ export class Builder {
       if (n !== 1 && n !== 3 && !(n === 2 && a === d)) continue;
       if (this.jambs.has(this.at(x, z))) continue;
       const ca = this.at(x - 1, z - 1), cb = this.at(x, z - 1), cc = this.at(x - 1, z), cd = this.at(x, z);
-      let top = 0;
+      let top = 0, round = true;
+      for (const q of [ca, cb, cc, cd]) if (this.roomOf[q] && this.styles[this.roomOf[q]! - 1] !== 'round') round = false;
+      if (round) continue;
       if (a !== c) top = Math.max(top, c ? hN[cc]! : hS[ca]!);
       if (b !== d) top = Math.max(top, d ? hN[cd]! : hS[cb]!);
       if (a !== b) top = Math.max(top, b ? hW[cb]! : hE[ca]!);

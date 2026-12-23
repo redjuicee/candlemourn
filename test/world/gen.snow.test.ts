@@ -177,8 +177,8 @@ test('six gates evenly round the last floor, looking at its middle, with room to
     assert.equal(g.length, 6);
     for (let i = 0; i < 6; i++) {
       const p = g[i]!, q = g[(i + 1) % 6]!;
-      assert.ok(Math.abs(Math.hypot(p.x - mx, p.z - mz) - 12) < 0.01 && Math.abs(Math.hypot(p.x - q.x, p.z - q.z) - 12) < 0.01);
-      assert.ok((mx - p.x) * Math.sin(p.rot) + (mz - p.z) * Math.cos(p.rot) > 11.9);
+      assert.ok(Math.abs(Math.hypot(p.x - mx, p.z - mz) - 12.75) < 0.01 && Math.abs(Math.hypot(p.x - q.x, p.z - q.z) - 12.75) < 0.01);
+      assert.ok((mx - p.x) * Math.sin(p.rot) + (mz - p.z) * Math.cos(p.rot) > 12.6);
       assert.ok(open(p.x + Math.sin(p.rot) * 1.4, p.z + Math.cos(p.rot) * 1.4, 0.6), `gate ${i}`);
     }
     nav.setGate(0, false); nav.setGate(1, false);
@@ -203,7 +203,7 @@ test('washing hides who is behind it', () => {
 test('the snow lies deep in every place and is trodden down the lanes', () => {
   for (const { d } of levels.slice(0, 12)) {
     laySnow(d);
-    let deep = 0; for (const v of snow.deep) if (v) deep++;
+    let deep = 0; for (let i = 0; i < snow.deep.length; i++) if (snow.deep[i] && d.tile[Math.floor((Math.floor(i / snow.w) + 0.5) * SNOW_CELL) * d.w + Math.floor((i % snow.w + 0.5) * SNOW_CELL)] === Tile.Floor) deep++;
     assert.ok(deep * SNOW_CELL ** 2 > 1200, `seed ${d.seed}: ${deep * SNOW_CELL ** 2} m2`);
     const c = d.gates[1]!.cells[1]!; assert.equal(snowAt(c % d.w + 0.5, Math.floor(c / d.w) + 0.5), 0);
   }
