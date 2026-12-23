@@ -97,7 +97,7 @@ The four know where you have been (`src/game/remarks.ts`): the other places, who
 
 ### Who looks in
 
-One evening in three somebody stands inside the door and does not sit (`src/game/words/visitors.ts`): *Back left corner*, who has carried one corner of other people for forty years; *Somebody in a good coat*, early for the burying of a brother who is very well; *Somebody listening*, who kept the abbey's bells in tune until a kind note came. They take turns, five times each, and say two or three lines apiece. They trade in nothing, and nobody asks them to stay.
+One evening in three somebody stands inside the door and does not sit (`src/game/words/visitors.ts`): *Back left corner*, who has carried one corner of other people for forty years; *Somebody in a good coat*, early for the burying of a brother who is very well; *Somebody listening*, who kept the abbey's bells in tune until a kind note came. They take turns, six times each, and say two or three lines apiece. They trade in nothing, and nobody asks them to stay.
 
 ### The letters
 

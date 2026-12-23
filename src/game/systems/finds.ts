@@ -7,14 +7,15 @@
  * never often: stoodStill (v 0: it takes hold, else what it kept off her), turnAbout, goodRun (v 0..1), kettle (a: she), saveString (x/z the lamp,
  * v how many), brimful, unawares, firstName (a: who), insist (a: who, v how many times in a row), longReach (x/z, dx/dz, v how far). The kits say
  * carried, twoHums, ringHome, overShoulder, restful, callHome and smokedHoney (x/z, dx/dz where it has a way, v how far). Ev.Fond when a beloved
- * thing has got better.
+ * thing has got better. From the Ferry School: sitDown and ofTallis (x/z, v how far it reaches), bringsBack (a: she, dx/dz where from).
  */
 import { MAX_ENTITIES } from '../../core/ecs.ts';
 import { Ev, HitFlag, type EventReader } from '../../core/events.ts';
 import { Brain, Corpse, Fighter, Health, Model, Motion, Transform } from '../components.ts';
-import { burn, damage, stun } from '../damage.ts';
+import { burn, damage, slow, stun } from '../damage.ts';
 import { FIND as K, Find, FIND_COUNT, fond, worth } from '../data/finds.ts';
 import { isBoss } from '../data/skills.ts';
+import { isBig } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { Bar, Side, SkillId } from '../ids.ts';
 import { remember, worthOf } from '../keepsakes.ts';
@@ -173,6 +174,8 @@ function cast(g: Game, skill: number) {
     M.steps++; M.missUntil = g.time + kit.step.time + kit.step.grace + K.goodMiss.after;
     const k = worth(ps, Find.ofWroe);
     if (k > 0) hurry(g, K.ofWroe.faster * k, kit.step.time + K.ofWroe.lasts);
+    const w = worth(ps, Find.ofTallis);
+    if (w > 0) { const E = K.ofTallis, x = Transform.x[p]!, z = Transform.z[p]!; throwBack(g, Find.ofTallis, x, z, E.damage * w, E.radius, E.push * w, 0); const n = collectCircle(g, Side.Mourner, x, z, E.radius + 0.6); for (let i = 0; i < n; i++) if (!g.world.has(hits[i]!, Corpse)) slow(g, hits[i]!, E.slow, E.seconds * w); }
   } else if (at === Bar.Main) {
     M.turnUntil = M.turned && worth(ps, Find.turnAbout) > 0 ? g.time + K.turnAbout.lasts : 0; M.turned = false;
     if (M.turnUntil > 0) sayNow(g, Find.turnAbout, p, Transform.x[p]!, Transform.z[p]!, 0, 0.5);
@@ -216,6 +219,17 @@ function finished(g: Game, e: number, by: number) {
   if (k > 0 && by === p) { const t = next(g, e, K.fallsOn.reach); if (t >= 0) passOn(g, Find.fallsOn, e, t, K.fallsOn.damage * k * Fighter.power[p]!, K.fallsOn.push); }
   k = worth(ps, Find.ofThorpe);
   if (k > 0 && ++M.finished >= K.ofThorpe.every && !ps.dead) { const E = K.ofThorpe; M.finished = 0; throwBack(g, Find.ofThorpe, Transform.x[p]!, Transform.z[p]!, E.damage * k * fireMul(g), E.radius, E.push, 0, E.burnDps * k, E.burnFor); }
+  k = worth(ps, Find.sitDown);
+  if (k > 0 && isBig(Model.id[e]!)) {
+    const E = K.sitDown, x = Transform.x[e]!, z = Transform.z[e]!, n = collectCircle(g, Side.Mourner, x, z, E.radius);
+    for (let i = 0; i < n; i++) { const t = hits[i]!; if (t !== e && awake(g, t) && !isBoss(Model.id[t]!)) stun(g, t, Math.min(E.most, E.stun * k)); }
+    say(g, Find.sitDown, -1, x, z, E.radius);
+  }
+  k = worth(ps, Find.bringsBack);
+  if (k > 0 && !ps.dead && Health.hp[p]! < Health.max[p]!) {
+    const E = K.bringsBack, dx = Transform.x[p]! - Transform.x[e]!, dz = Transform.z[p]! - Transform.z[e]!;
+    if (dx * dx + dz * dz > E.from * E.from && g.time >= shown[Find.bringsBack]!) { shown[Find.bringsBack] = g.time + E.every; Health.hp[p] = Math.min(Health.max[p]!, Health.hp[p]! + E.health * k); const i = say(g, Find.bringsBack, p, Transform.x[e]!, Transform.z[e]!); g.events.dx[i] = dx; g.events.dz[i] = dz; }
+  }
   // What is beloved remembers.
   for (let s = 0; s < ps.equipped.length; s++) {
     const it = ps.equipped[s];

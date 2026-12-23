@@ -1,6 +1,6 @@
 /**
  * The map of the parish, drawn with a pen (words/parish.ts): a string of SVG, made when the leaf is turned to. What is open is inked and
- * washed with a little colour and has its candle beside it, burning or burnt out; what is not open is a dotted outline; five places are ink only.
+ * washed with a little colour and has its candle beside it, burning or burnt out; what is not open is a dotted outline; four places are ink only.
  */
 import { areaOpen } from '../../game/areas.ts';
 import { AreaId } from '../../game/ids.ts';
@@ -37,7 +37,11 @@ function wick(x: number, y: number, n: number) {
     ? p(`M0 ${top - 10}c-6-7 7-11 1-20-4-6 3-9 1-14`, 'fill="none" stroke-width="1.7" opacity=".55"')
     : `<circle cx="0" cy="${top - 13}" r="21" fill="#e88a2c" stroke="none" opacity=".22"/>${p(`M0 ${top - 25}c6 8 8 11 8 16a8 7 0 0 1-16 0c0-5 2-8 8-16z`, 'fill="#c8541c" stroke="none"')}${p(`M0 ${top - 15}c3 4 4 5 4 7a4 4 0 0 1-8 0c0-2 1-3 4-7z`, 'fill="#ffe29a" stroke="none"')}`}</g>`;
 }
-const often = (x: number, y: number, n: number) => `<text class="count" x="${x}" y="${y + 28}">${n === 0 ? W.burning : n === 1 ? W.once : W.times.replace('#', n.toLocaleString('en'))}</text>`;
+/** The one that is not a candle: it hangs on a post at the landing, and is turned down. */
+function lantern(x: number, y: number, n: number) {
+  return `<g class="wick ${n ? 'out' : 'lit'}" transform="translate(${x} ${y})">${n ? '' : '<circle cx="13" cy="-37" r="27" fill="#e88a2c" stroke="none" opacity=".22"/>'}${p('M-13 0v-66h26v7M-13-52l11-14', 'fill="none" stroke-width="3.4"')}${p('M-24 2h22', 'fill="none"')}${p('M4-24h18l-2-22H6z', n ? 'fill="#cdbb90"' : 'fill="#ffe29a"')}${p('M3-46c2-9 18-9 20 0zM3-24h20v4H3z', `fill="${INK}"`)}${n ? p('M13-27v-5', 'fill="none"') : p('M13-42c5 6 5 8 5 10a5 5 0 0 1-10 0c0-2 1-4 5-10z', 'fill="#c8541c" stroke="none"')}</g>`;
+}
+const often = (x: number, y: number, n: number, a: number) => { const [one, many] = a === AreaId.School ? [W.lampOnce, W.lampTimes] : [W.once, W.times]; return `<text class="count" x="${x}" y="${y + 28}">${n === 0 ? W.burning : n === 1 ? one : many.replace('#', n.toLocaleString('en'))}</text>`; };
 /** The same drawing somewhere else. */
 const put = (x: number, y: number, art: string) => `<g transform="translate(${x} ${y})">${art}</g>`;
 
@@ -64,12 +68,12 @@ const gate = () => p('M920 578v-52h11v52zM972 594v-54h11v54z') + p('M931 536h41v
 const UPPER = 'M618 262c10 28 20 44 52 58 30 14 46 24 60 44', POND = 'M728 362c8 14 18 20 36 26', LOWER = 'M764 388c44 22 80 60 146 82 66 20 130 8 186 52 14 12 24 22 34 32', MOUTH = 'M1130 554c22 16 40 24 80 46';
 const ROAD = 'M200 134c36 20 40 70 50 114M362 254c50 14 70 14 128 8M236 258c-60 24-72 70-62 120M330 420c60 50 120 70 190 76M700 520c80 22 190 22 290-14M838 318c40-30 30-100 112-130M1050 446c40 10 56 30 60 46';
 const SEA = 'M1275 520c-42 4-66 36-60 60-34 2-68 22-80 75h140z', WAVES: readonly P[] = [[1252, 552], [1240, 582], [1258, 608], [1180, 610]];
-/** Where the three candles stand, by AreaId. */
-const WICKS: readonly P[] = [[446, 200], [884, 352], [866, 148]];
+/** Where the three candles and the lamp stand, by AreaId. */
+const WICKS: readonly P[] = [[446, 200], [884, 352], [866, 148], [1096, 432]];
 
 /** The whole of it. `candles` are how many times each place's candle has been put out, by AreaId. */
 export function parishMap(candles: readonly number[]): string {
-  const now = [AreaId.Abbey, AreaId.Weir, AreaId.Field].map((a) => placeNow(candles, a)), n = (a: number) => candles[a] ?? 0;
+  const now = [AreaId.Abbey, AreaId.Weir, AreaId.Field, AreaId.School].map((a) => placeNow(candles, a)), n = (a: number) => candles[a] ?? 0;
   const drawn = (a: number, art: string) => `<g class="spot ${now[a]}">${art}</g>`, named = (a: number, x: number, y: number, most: number) => says(x, y, NIGHTS_UI.areas[a]!, now[a] === 'shut' ? W.shut : (now[a] === 'out' ? PARISH_AFTER : PARISH_PLACES)[a]!, most, now[a]);
   // Until Hester lets it go there is no water below the mill, only where it was.
   const runs = now[AreaId.Weir] === 'out', wet = '#8fa49a', bed = '#cbb98d';
@@ -77,22 +81,22 @@ export function parishMap(candles: readonly number[]): string {
   return `<svg class="parish" viewBox="0 0 ${WIDE} ${HIGH}" role="img" aria-label="${W.label}"><defs><filter id="nib" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="3.4" xChannelSelector="R" yChannelSelector="G"/></filter></defs>`
     + `<g filter="url(#nib)" fill="${FLESH}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">`
     + p(`M8 10H${WIDE - 8}V${HIGH - 8}H8z`, 'fill="none" stroke-width="2.6"') + p(`M15 17H${WIDE - 15}V${HIGH - 15}H15z`, 'fill="none" stroke-width="1"')
-    + wash('M470 266c50-20 60-96 120-100 60-2 90 20 110 50 20 24 40 44 74 52-90 20-220 20-304-2z', '#8a7a4a', 0.3) + (now[AreaId.Field] === 'shut' ? '' : put(170, 0, wash(FIELD, '#d08a1c', 0.55)))
+    + wash('M470 266c50-20 60-96 120-100 60-2 90 20 110 50 20 24 40 44 74 52-90 20-220 20-304-2z', '#8a7a4a', 0.3) + (now[AreaId.Field] === 'shut' ? '' : put(170, 0, wash(FIELD, '#d08a1c', 0.55))) + (now[AreaId.School] === 'shut' ? '' : wash('M918 452c-6-50 30-84 78-84 50 0 84 24 82 66-34 26-120 34-160 18z', '#eef0e6', 0.75))
     + hump(236, 112, 92, 58) + hump(290, 146, 84, 48) + hump(262, 72, 76, 34) + hump(730, 122, 94, 62) + hump(782, 92, 80, 50) + hump(400, 530, 80, 38) + hump(1130, 268, 72, 30)
     + p(ROAD, 'fill="none" stroke-width="2.2" stroke-dasharray="9 7" opacity=".8"')
     + each(river, ([d, w]) => p(d, `fill="none" stroke-width="${w + 4.5}"`)) + each(river, ([d, w, c]) => p(d, `fill="none" stroke="${c}" stroke-width="${w}"`))
     + p(SEA, `fill="${wet}" stroke="none"`) + p('M1275 520c-42 4-66 36-60 60-34 2-68 22-80 75', 'fill="none" stroke-width="2.6"') + p('M1275 532c-34 5-52 32-48 58M1204 592c-24 5-46 22-56 63', 'fill="none" stroke-width="1.1" opacity=".7"') + p(WAVES.map(([x, y]) => `M${x - 12} ${y}q6-6 12 0t12 0`).join(''), 'fill="none" stroke-width="1.5"')
     + p('M648 308l13 8M684 328l11 7M740 370l8 9M754 380l11 6', 'fill="none" stroke-width="1.4"') + (runs ? p('M808 416l14 13M858 450l16 9M934 478l17 1M1010 486l16 3M1064 504l14 9M1150 566l13 9M1180 584l13 6', 'fill="none" stroke-width="1.5"') : p('M818 424l4-3M828 434l5 1M880 460l5-3M900 468l2-4M1010 486l5-2M1050 500l5 1M1160 572l5-3', 'fill="none" stroke-width="1.6"'))
     + each([[790, 424], [838, 464], [688, 348], [900, 494], [1040, 524]] as const, reeds) + each([[404, 104], [428, 96], [410, 420], [436, 432], [386, 436], [60, 330], [86, 342], [64, 360], [800, 470], [826, 484], [1176, 436], [1202, 448], [1242, 236]] as const, tree)
-    + drawn(AreaId.Abbey, put(130, 0, abbey())) + drawn(AreaId.Weir, put(164, 4, weir())) + drawn(AreaId.Field, put(170, 0, field(now[AreaId.Field] !== 'shut')))
-    + lateHouse() + `<g class="unseen">${put(150, 0, school())}${put(40, 10, toll())}${put(70, -30, quarry())}${put(150, -24, orchard())}${put(165, -18, gate())}</g>`
+    + drawn(AreaId.Abbey, put(130, 0, abbey())) + drawn(AreaId.Weir, put(164, 4, weir())) + drawn(AreaId.Field, put(170, 0, field(now[AreaId.Field] !== 'shut'))) + drawn(AreaId.School, put(150, 0, school()))
+    + lateHouse() + `<g class="unseen">${put(40, 10, toll())}${put(70, -30, quarry())}${put(150, -24, orchard())}${put(165, -18, gate())}</g>`
     // The rose, and how far it is.
     + put(1222, 356, p('M0-40l7 33 25 7-25 7-7 33-7-33-25-7 25-7z') + p('M0-40v80l-7-33zM0-40l7 33L0 0zM-32 0h32l-7-7zM32 0H0l7 7z', `fill="${INK}" stroke-width="1"`))
     + p('M700 616h140M700 609v14M746 612v8M793 612v8M840 609v14', 'fill="none"') + p('M700 616h46v4h-46zM793 616h47v4h-47z', `fill="${INK}" stroke-width="1"`)
-    + each(WICKS, ([x, y], a) => (now[a] === 'shut' ? '' : wick(x, y, n(a)))) + '</g>'
+    + each(WICKS, ([x, y], a) => (now[a] === 'shut' ? '' : (a === AreaId.School ? lantern : wick)(x, y, n(a)))) + '</g>'
     + `<g fill="${INK}">`
     + says(116, 172, W.house, W.houseLine) + named(0, 510, 300, 25) + named(1, 640, 402, 22) + named(2, 1080, 208, 40)
-    + says(1046, 306, U.school.name, U.school.line, 31, 'ink') + says(296, 288, U.toll.name, U.toll.line, 24, 'ink') + says(244, 492, U.quarry.name, U.quarry.line, 28, 'ink') + says(604, 554, U.orchard.name, U.orchard.line, 24, 'ink') + says(966, 566, U.gate.name, U.gate.line, 27, 'ink')
-    + each(WICKS, ([x, y], a) => (now[a] === 'shut' ? '' : often(x, y, n(a))))
+    + named(3, 1062, 300, 31) + says(296, 288, U.toll.name, U.toll.line, 24, 'ink') + says(244, 492, U.quarry.name, U.quarry.line, 28, 'ink') + says(604, 554, U.orchard.name, U.orchard.line, 24, 'ink') + says(966, 566, U.gate.name, U.gate.line, 27, 'ink')
+    + each(WICKS, ([x, y], a) => (now[a] === 'shut' ? '' : often(x, y, n(a), a)))
     + `<text class="title" x="150" y="614">${W.title}</text><text x="150" y="639">${W.titleUnder}</text><text x="770" y="643">${W.scale}</text><text class="north" x="1222" y="308">${W.north}</text><text class="water" x="1212" y="642">${W.sea}</text></g></svg>`;
 }

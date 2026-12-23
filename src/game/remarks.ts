@@ -49,8 +49,10 @@ const REMEMBERED = 5;
 /** The first that has something to say is said. */
 export const TOPICS: readonly Topic[] = [
   { id: 'three', news: true, mark: (g) => (allThree(g.home.candles) ? 1 : 0) },
+  { id: 'allbright', news: true, mark: (g) => g.home.candles[3] ?? 0 },
   { id: 'harvey', news: true, mark: (g) => g.home.candles[2]! },
   { id: 'hester', news: true, mark: (g) => g.home.candles[1]! },
+  { id: 'school', news: true, mark: (g) => met(g, 3, 'monitor', 'slate', 'ferry_dog') },
   { id: 'field', news: true, mark: (g) => met(g, 2, 'gleaner', 'crowman', 'mower') },
   { id: 'weir', news: true, mark: (g) => met(g, 1, 'drowned', 'eelwife', 'lockman') },
   { id: 'beaten', again: true, mark: (g) => (wasOut(g) ? counted(g, 'deaths') : 0) },
@@ -62,7 +64,7 @@ export const TOPICS: readonly Topic[] = [
   { id: 'beloved', mark: (g) => (g.ps.equipped.some((it) => it?.rarity === Rarity.Beloved) ? 1 : 0) },
   ...CLASS_KEYS.map((c, i): Topic => ({ id: `first.${c}`, mark: (g) => (i === g.ps.cls ? counted(g, BY_CLASS[i]!.candles) : 0) })),
   { id: 'remembered', again: true, mark: (g) => (g.home.tonight.led !== 0 ? Math.ceil(counted(g, 'remembered') / REMEMBERED) : 0) },
-  { id: 'known.abbey', mark: known(0) }, { id: 'known.weir', mark: known(1) }, { id: 'known.field', mark: known(2) },
+  { id: 'known.abbey', mark: known(0) }, { id: 'known.weir', mark: known(1) }, { id: 'known.field', mark: known(2) }, { id: 'known.school', mark: known(3) },
   { id: 'heavy', steps: true, mark: (g) => step(heaviest(g), 1, 3, 5) },
   { id: 'coat', steps: true, mark: (g) => step(thickest(g), 6, 10, 15) },
   // Eight nights have a greeting of their own. After those: each other on the ninth, the weather on the tenth, a place on the eleventh, and round again.

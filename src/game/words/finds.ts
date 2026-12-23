@@ -28,6 +28,10 @@ export const FOUND: readonly CherishedItem[] = [
   { id: 'edric_hood', slot: 'hood', name: "Brother Edric's Sticky Hood", flavour: 'The honey was in the lectern. The rest was in here.', effect: 'smokedHoney', effectText: 'Honey smokes, so nobody gets out of it.', for: 'teller' },
   { id: 'dapper_staff', slot: 'snuffer', name: "Hew Dapper's Walking Staff", flavour: 'Remembered for the hat. The staff was just as good.', effect: 'firstName', effectText: 'Whoever you knock is hurt more by everybody.', for: 'bidder' },
   { id: 'loom_pin', slot: 'brooch', name: "Petra Loom's Hen Pin", flavour: 'Nine hens, named after nine sisters. All at once, always.', effect: 'crowdIn', effectText: 'Whoever you ask comes in hard, and knocks over who is near.', for: 'bidder' },
+
+  // From the Ferry School.
+  { id: 'allbright_bell', slot: 'brooch', name: "Miss Allbright's Bell Brooch", flavour: 'For the end of play. She never had to ring it twice.', effect: 'sitDown', effectText: 'Finish a big one, and everybody near sits down a moment.' },
+  { id: 'farthing_ring', slot: 'ring', name: "Farthing's Name Tag", flavour: 'It says who to take him back to. He was always there already.', effect: 'bringsBack', effectText: 'Finish somebody far off, and a little health comes back.' },
 ];
 
 /** Things that were one person's. The first of each is a lantern, so that anybody can carry it. */
@@ -61,6 +65,13 @@ export const BELONGINGS: readonly ItemBase[] = [
   { id: 'pellow_ring', slot: 'ring', of: 'pellow', name: "Ivy Pellow's Good Ring", flavour: 'Kept in the box. The box was the everyday one.' },
   { id: 'pellow_gloves', slot: 'gloves', of: 'pellow', name: "Ivy Pellow's White Gloves", flavour: 'For handling the plates, if it ever came to that.' },
   { id: 'pellow_brooch', slot: 'brooch', of: 'pellow', name: "Ivy Pellow's Best Brooch", flavour: 'She was going to wear it. She was waiting for a nice day.' },
+
+  { id: 'tallis_lamp', slot: 'lantern', of: 'tallis', name: "Sim Tallis's Bow Lamp", flavour: 'Hung low, so that he could see the step, and they could too.' },
+  { id: 'tallis_oilskin', slot: 'shroud', of: 'tallis', name: "Sim Tallis's Oilskin", flavour: 'It went round two of them, if they were small and got on.' },
+  { id: 'tallis_cap', slot: 'hood', of: 'tallis', name: "Sim Tallis's Cap", flavour: 'He took it off to nobody, and put it on them if it rained.' },
+  { id: 'tallis_gloves', slot: 'gloves', of: 'tallis', name: "Sim Tallis's Rope Gloves", flavour: 'Palms gone. He said that the rope knew him now.' },
+  { id: 'tallis_boots', slot: 'boots', of: 'tallis', name: "Sim Tallis's Sea Boots", flavour: 'Bought for the sea. He went over the river in them, and back.' },
+  { id: 'tallis_whistle', slot: 'brooch', of: 'tallis', name: "Sim Tallis's Whistle", flavour: 'One blast for the dog. Two, and he had seen you, sit still.' },
 ];
 
 /** whose: "Hanne Voss's things". two, three, four: what so many of them do. */
@@ -72,6 +83,7 @@ export const SET_TEXT: Readonly<Record<SetId, SetText>> = {
   thorpe: { whose: "Addy Thorpe's things", under: "who blew on everybody's soup", two: 'Fire hurts them 20% more.', three: 'Every tenth you finish, the oven door opens round you.', four: 'And half as hot again.' },
   tasker: { whose: "Old Fen Tasker's things", under: 'who was Old Fen at thirty', two: 'Skills are ready 10% sooner.', three: 'Every ten seconds a skill costs you no Flame.', four: 'And half as often again.' },
   pellow: { whose: "Ivy Pellow's things", under: 'whose good plates were never used', two: '8% more of your blows land double.', three: 'A blow that lands double lands on somebody else too.', four: 'And half as hard again.' },
+  tallis: { whose: "Sim Tallis's things", under: 'who put them all off dry, and went back to say so', two: 'You get 12% more Flame.', three: 'Your step leaves a wash: whoever is near is thrown and slowed.', four: 'And half as strong again.' },
 };
 /** On the sheet and where one is found. `#` is a number. */
-export const FINDS_UI = { beloved: 'Beloved', remembers: 'It remembers # so far', worn: '# of 4 worn' } as const;
+export const FINDS_UI = { beloved: 'Beloved', remembers: 'It remembers # so far', worn: '# of ~ worn' } as const;
