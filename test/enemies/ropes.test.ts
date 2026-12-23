@@ -64,3 +64,19 @@ test('with nobody to hear it a rope is only a rope, and fog lies in a hall until
   let n = -1; while (h.news.next()) if (g.events.type[h.news.i] === Ev.Rope) n = g.events.v[h.news.i]!; assert.equal(n, 0);
   assert.ok(foggy(g)); assert.equal(deadSight(g), FOG); g.level.lamps[0]!.lit = true; assert.equal(deadSight(g), 1);
 });
+
+test('a row of benches stops whoever walks, and neither eyes nor blows nor anything thrown', () => {
+  const rig = loadRig(false, AreaId.School);
+  for (const seed of [1, 2, 3, 4]) {
+    const d = rig.dungeon(seed), nav = rig.nav(d), P = d.pieces; let n = 0;
+    for (let i = 0; i < P.count; i++) {
+      if (!/form_desk/.test(d.pieceNames[P.piece[i]!]!)) continue;
+      const x = P.x[i]!, z = P.z[i]!, s = Math.sin(P.rot[i]!), c = Math.cos(P.rot[i]!), r = d.roomOf[Math.floor(z) * d.w + Math.floor(x)]!;
+      if (r === 0 || d.rooms[r - 1]!.place !== 'longroom' || !nav.free(x + s * 1.3, z + c * 1.3, 0.35) || !nav.free(x - s * 1.3, z - c * 1.3, 0.35)) continue;
+      n++;
+      assert.ok(!nav.lineClear(x + s * 1.3, z + c * 1.3, x - s * 1.3, z - c * 1.3, 0.35), 'one walks through it');
+      assert.ok(nav.sight(x + s * 1.3, z + c * 1.3, x - s * 1.3, z - c * 1.3) && nav.spies(x + s * 1.3, z + c * 1.3, x - s * 1.3, z - c * 1.3), 'one cannot see over it');
+    }
+    assert.ok(n >= 8, `seed ${seed}: ${n} benches`);
+  }
+});

@@ -1,6 +1,6 @@
 /** Every number of Miss Allbright, who has not closed the register (docs/PLACES-4.md). Damage is absolute, for the level she is met at, like Osmer's. */
 export const ALLBRIGHT_STATS = {
-  hp: 7900, radius: 0.75, mass: 60, level: 5, scale: 1.24,
+  hp: 7300, radius: 0.75, mass: 60, level: 5, scale: 1.24,
   /** While she teaches; looking down the page or turning the crank; and holding the lamp out over the water. */
   armor: 0.15, openArmor: -0.2, listenArmor: -0.35, lookArmor: 0,
   /** Metres per second and radians per second, and the same once she has the lamp in her hand. The clips' own speeds beside them. */

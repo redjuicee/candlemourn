@@ -76,10 +76,19 @@ Plain, dry, tender, a little brisk: somebody with thirty buttons to do up who is
 
 ## Miss Allbright as she is built
 
-`enemies/allbright.ts`, numbers in `data/allbright.ts`, words in `words/allbright.ts`, pictures in `fx/allbright.ts`. 7900 health; the test player needs 1:26 to 2:15 with any of the five.
+`enemies/allbright.ts`, numbers in `data/allbright.ts`, words in `words/allbright.ts`, pictures in `fx/allbright.ts`. 7300 health; the test player needs about 1:20 to 2:15 with any of the five.
 
 - **A page**: seven lines 3.5 m apart from the head of the page (the desk) to its foot, one every 0.52 s, each shown 1.2 s. The second page has two points in it and a red margin drawn where you stand, the third is written between the lines as well, from the foot up. At its foot she looks for the tenth name for 2.6 s.
 - **The beam** goes round in fifteen seconds and stops for nothing but the crank (and the register). It is announced piece by piece like every other blow. A Slate gets up behind it every 5 s, six at most. When she goes to look herself, they are told to go home and sit down.
 - **The lamp in her hand**: three swings, one after the other, the light held on you three times, and three seconds at the rail.
 - **From the second time on** she calls the register: ten squares, three calls, the last one always for the tenth. Whoever has strayed gets longer to walk it.
 - `level.lamp` is what everybody else may know: whether it burns, whether she has it, where the beam points and which way it goes, which square is called, how many windows have come on. At the end she hangs it up, sits down and rules the line; the windows come on by `data/windows.ts`, and the dark of the last page waits for the tenth.
+
+## What came of it: the dead
+
+Who stands where is `world/schoolcast.ts`, numbers `data/schooldead.ts`, minds `enemies/school.ts`, the rope `systems/ropes.ts`.
+- With Slates only, a hall played too quietly: the test player looks at whoever she hits, and the rest stood still. So the **Inkwell** is there after all: a Slate from the back row (its body, `Mind.ink`, a little taller) who throws whether she looks or not. The blot stays 6 s and slows. Of eight small ones in a crowd one has ink and one is a wickhound; every lamp calls at least one Monitor.
+- Slates: six about at once, three more for every lamp that burns, those she is not looking at first. A hand that is out is drawn back when she turns round, unless less than 0.2 s is left of it. A Monitor's bell keeps them coming for 4 s though she looks, at half their speed: stop his arm.
+- The rope (`Ev.Rope`): a click on it, or F close by. With nobody there to hear it, it has not been used. A Monitor who sees somebody sit rings as soon as he can, without waiting for the peace between bells.
+- `Ev.Stare`: one stops because she looks, one sets off, three stand right behind her.
+- The test player, eight seeds, night 1, against the Long Field: halls 78, 74 and 125 s (72, 80, 112), deaths alike, health lost in the halls three quarters to all of it.
