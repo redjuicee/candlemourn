@@ -1,21 +1,17 @@
-import { SCHOOL_VIGNETTES } from '../game/data/vignettes_school.ts';
-import type { Place } from '../game/ids.ts';
+import { AreaId, type Place } from '../game/ids.ts';
+import { INSCRIPTIONS } from '../game/text.ts';
 import { inside, MID, SHEET, wr, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
 import { FIELD_ALL, RIVER, type Piece } from './kit.ts';
 import { GAP, Generator, HALF, type Lamp, type Size } from './plan.ts';
+import { seat } from './schoolcast.ts';
 import { Tile, type DungeonData, type PointSpec } from './types.ts';
 
 /**
  * The Ferry School (docs/PLACES-4.md): the abbey's plan, order and numbers, in boards on the river bank, on a November afternoon.
  *
- * Not in gen.ts and not in BUILT: nobody can go there yet. Because ids.ts and text.ts do not know the place either, its rooms still
- * go by the abbey's names, and `SCHOOL_PLACES` says what each is to be called; what there is to read is kept in `reads`, by id, until
- * it has words. Everything is made of pieces that are there already: until it has a kit of its own, coats are the Weir's washing and the walls the mill's.
+ * Inside the plan the rooms keep the abbey's names, because the plan speaks of them; the last thing is to give them their own (`OWN`).
  */
-export const SCHOOL_AREA = 3;
-export const SCHOOL_PLACES: Partial<Record<Place, string>> = { stair: 'stage', well: 'yard', pouring: 'infants', belfry: 'cloaks', names: 'longroom', ninth: 'causeway', keeping: 'lamphead' };
-export interface Read { id: string; place: Place; x: number; z: number }
-const V = new Map(SCHOOL_VIGNETTES.map((v) => [v.id, v]));
+const OWN: Partial<Record<Place, Place>> = { stair: 'stage', well: 'yard', pouring: 'infants', belfry: 'cloaks', names: 'longroom', ninth: 'causeway', keeping: 'lamphead' };
 /** Water, as the Weir numbers it: 1 to 3 run out with that lamp, 4 goes down with each, 5 stays. */
 const INFANTS = 1, CLOAKS = 2, LONG = 3, YARD = 4, RIVERSIDE = 5;
 /** A punt rides so high that no water shows in it. */
@@ -39,33 +35,26 @@ const MASONRY: Masonry = {
 };
 
 export class School extends Generator {
-  override readonly area = SCHOOL_AREA;
+  override readonly area = AreaId.School;
   override readonly pieceNames = FIELD_ALL;
   protected override readonly gatePiece: Piece = 'field_gate';
   protected override readonly onTheWay: Readonly<Record<Lamp, readonly string[]>> = { pouring: ['infants_pegs', 'infants_rule'], belfry: ['cloaks_rule', 'cloaks_names'], names: ['longroom_sum', 'longroom_line'] };
-  /** What there is to read, in the level's own metres once it is built. */
-  readonly reads: Read[] = [];
-  /** The bell rope of each hall, by the way in, in the order of the lamps. DungeonData has no word for them yet. */
-  readonly ropes: PointSpec[] = [];
+  /** The bell rope of each hall, by the way in, in the order of the lamps. On the sheet until the level is cut out of it. */
+  private readonly ropes: PointSpec[] = [];
   private bossAt = { x: 0, z: 0 };
   constructor(seed: number) { super(seed, MASONRY); }
 
   override build(): DungeonData {
     const d = super.build(), dx = d.boss.x - this.bossAt.x, dz = d.boss.z - this.bossAt.z;
-    for (const r of [...this.reads, ...this.ropes]) { r.x += dx; r.z += dz; }
-    return d;
+    const own = <T extends { place: Place }>(p: T) => { p.place = OWN[p.place] ?? p.place; };
+    d.ropes = this.ropes.map((r) => ({ ...r, x: r.x + dx, z: r.z + dz }));
+    for (const list of [d.rooms, d.lamps, d.arenaLamps, d.chests, d.gateBraziers!, d.home!.doors, d.inscriptions, d.ropes, [d.start, d.boss, d.chrism]]) for (const p of list) own(p);
+    return seat(d);
   }
-  override scene(f: Frame, room: number, id: string, x: number, z: number, rot = 0, o: { mirror?: boolean; solid?: boolean } = {}) {
-    const v = V.get(id)!, map = this.b.scene(f, v, x, z, rot, o);
-    if (v.inscription) { const [ix, iz] = map(0, v.against === 'wall' ? Math.min(v.d / 2, 3.6 - v.d / 2) : v.d / 2, 0); this.write(f, v.place, v.inscription, ix, iz); }
-    if (v.figures) this.later.push(() => {
-      const first = this.spawns.length;
-      for (const p of v.figures!) { const [fx, fz, r] = map(p.x, p.z, p.rot); this.figure(f, room, p, fx, fz, r); }
-      this.closePack(f, room, first, x, z, { fixed: true });
-    });
-    return map;
+  override write(f: Frame, place: Place, id: string, x: number, z: number) {
+    const own = OWN[place] ?? place, index = INSCRIPTIONS[own].findIndex((i) => i.id === id);
+    if (index >= 0) this.inscriptions.push({ x: wx(f, x, z), z: wz(f, x, z), place: own, index });
   }
-  override write(f: Frame, place: Place, id: string, x: number, z: number) { this.reads.push({ id, place, x: wx(f, x, z), z: wz(f, x, z) }); }
 
   // ---------------------------------------------------------------- the same small jobs, with what there is here
 

@@ -4,9 +4,9 @@ import { AREA_KEYS, MODEL_FILES, modelsFor } from '../game/ids.ts';
  * Which files under public/assets a night in each place needs. The loaders, the page's first lines (vite.config.ts) and the quiet
  * fetching ahead all read it here, so that nothing is fetched that is not used, and nothing twice.
  */
-export const kitFiles = (area: number): readonly string[] => (area === 0 ? ['kit'] : ['kit', `kit_${AREA_KEYS[area]!}`]);
+export const kitFiles = (area: number): readonly string[] => (area === 0 ? ['kit'] : area === 3 ? ['kit', 'kit_weir', 'kit_field'] : ['kit', `kit_${AREA_KEYS[area]!}`]);
 /** What the texture files of a place start with, behind the ones that all places share. */
-export const ownTextures = (area: number): string | null => (area === 0 ? null : `${AREA_KEYS[area]!}_`);
+export const ownTextures = (area: number): string | null => (area === 0 ? null : area === 3 ? 'field_' : `${AREA_KEYS[area]!}_`);
 const TEX = ['albedo', 'normal', 'orm'] as const;
 export const filesFor = (area: number): string[] => [
   ...kitFiles(area).map((f) => `${f}.glb`), ...modelsFor(area).map((id) => `char/${MODEL_FILES[id]!}.glb`),
