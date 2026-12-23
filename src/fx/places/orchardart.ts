@@ -3,7 +3,7 @@
  * blossom, their lanterns and the apples. Each is one draw, there only on that job.
  */
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, DataTexture, IcosahedronGeometry, LinearFilter, Mesh, MeshStandardNodeMaterial, RGBAFormat, SphereGeometry, TorusGeometry, Vector3, Vector4, type Scene } from 'three/webgpu';
-import { Discard, Fn, attribute, cameraPosition, cos, dot, float, fract, max, mix, positionWorld, saturate, sin, sqrt, texture, transformNormalToView, uniform, varying, vec2, vec3 } from 'three/tsl';
+import { Discard, Fn, attribute, cameraPosition, cos, dot, float, fract, max, mix, positionWorld, saturate, screenCoordinate, sin, sqrt, texture, transformNormalToView, uniform, varying, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../../core/math.ts';
 import type { Game } from '../../game/game.ts';
@@ -152,8 +152,12 @@ export class Trees {
     m.colorNode = Fn(() => {
       // The line of sight, down to where she stands.
       const ray: N = positionWorld.sub(cameraPosition), k: N = positionWorld.y.sub(1).div(max(ray.y.negate(), 0.05)), on: N = positionWorld.add(ray.mul(k)).sub(this.hero), d: N = sqrt(max(dot(on.xz, on.xz), 1e-4));
-      const thin: N = ramp(2.1, 0.7, d).mul(ramp(1.2, 1.6, positionWorld.y)), dots: N = fract(sin(dot(positionWorld.xz.add(positionWorld.y).mul(23).floor(), vec2(12.9898, 78.233))).mul(43758.5));
+      // Clear where she stands, and half as thick as far as anybody of the dead can strike from, or they come out of the petals unseen.
+      const high: N = ramp(1.2, 1.6, positionWorld.y), thin: N = ramp(2.1, 0.7, d).mul(high), dots: N = fract(sin(dot(positionWorld.xz.add(positionWorld.y).mul(23).floor(), vec2(12.9898, 78.233))).mul(43758.5));
       Discard(dots.lessThan(thin.mul(0.86)));
+      // The same holes through every layer of petals, or there would always be another one behind.
+      const q: N = screenCoordinate.xy.floor(), grid: N = fract(fract(q.x.mul(0.06711056).add(q.y.mul(0.00583715))).mul(52.9829189));
+      Discard(grid.lessThan(ramp(6.5, 3.4, d).mul(high).mul(0.55)));
       // What is behind the petals is petals too, further in (`metal` says which that is).
       const spots: N = texture(noise, positionWorld.xz.mul(1.7).add(positionWorld.yy.mul(vec2(1.1, 2.3)))), inner: N = mix(dye.mul(0.75), vec3(0.90, 0.61, 0.54), ramp(0.50, 0.60, spots.y).mul(dye.y.mul(1.9))).toVar();
       return mix(mix(dye.mul(grain.x.mul(0.5).add(0.72)), inner, stuff.y), vec3(0.62, 0.70, 0.78), cold.mul(stuff.z.mul(0.35).add(0.35)));

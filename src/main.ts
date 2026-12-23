@@ -1,3 +1,5 @@
+import { forced, placeOf } from './game/askedafter.ts';
+import { ASKED } from './game/data/asked.ts';
 import { Matrix4, RenderTarget, Scene, UnsignedByteType } from 'three/webgpu';
 import { clamp } from './core/math.ts';
 import { arrived, expected, ForPlayer } from './engine/arrive.ts';
@@ -8,6 +10,7 @@ import { CrowdLight } from './engine/crowdlight.ts';
 import { DynamicResolution } from './engine/drs.ts';
 import { Dungeon } from './engine/dungeon.ts';
 import { fetchAhead, prepareAhead } from './engine/files.ts';
+import { chooseAtWake, wake as candle } from './game/jobs/wake.ts';
 import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
 import { moments } from './engine/moments.ts';
@@ -34,26 +37,29 @@ import { spawnHester } from './game/enemies/hester.ts';
 import { boss } from './game/enemies/keepers.ts';
 import { STEP } from './game/game.ts';
 import { Simulation } from './game/run.ts';
-import { AREA_KEYS, AreaId, CLASS_KEYS } from './game/ids.ts';
+import { PLACE_KEYS, AreaId, CLASS_KEYS } from './game/ids.ts';
 import { WHO } from './game/text.ts';
-import { newSave, readSave, withClass } from './game/save.ts';
+import { newSave, readSave, withClass, type Save } from './game/save.ts';
+import { readyOpening, tellOpening, told } from './ui/story/story.ts';
 import { newGame } from './game/state.ts';
 import { nextArea } from './game/areas.ts';
 import { leafOn } from './game/almanack.ts';
 import { today } from './engine/today.ts';
 import { LEAF } from './game/data/almanack.ts';
-import { arenaSystems, jobSystems, systems } from './game/systems.ts';
+import { arenaSystems, jobFight, jobSystems, systems } from './game/systems.ts';
 import { JOB_AREA, JOB_KEYS } from './game/data/jobs.ts';
 import { crown } from './game/systems/elites.ts';
 import { HEAVY } from './game/data/nights.ts';
 import { deadAt, fightIn, heavyFight, oddNight } from './game/systems/heavy.ts';
 import { draught } from './game/draught.ts';
+import { farthing, isHers } from './game/systems/farthing.ts';
 import { things } from './game/systems/happenings.ts';
 import { give, offer } from './game/systems/kindness.ts';
 import { dropLoot } from './game/systems/loot.ts';
+import { giveWays, waysNamed } from './game/ways.ts';
 import { audioParts, audioPresenter } from './audio/index.ts';
 import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
-import { askWho, onSetting, openTitle, settings, shell, uiPresenter } from './ui/index.ts';
+import { askWho, onSetting, openTitle, paintRest, settings, shell, uiPresenter } from './ui/index.ts';
 import { Ev, type EventReader } from './core/events.ts';
 
 const { Fighter, Health, Model, Transform } = components;
@@ -63,6 +69,9 @@ const canvas = document.getElementById('view') as HTMLCanvasElement;
 const title = openTitle();
 /** Shows progress and lets the browser paint it. */
 const progress = (share: number, text: string) => { title.progress(share, text); return new Promise<void>((r) => setTimeout(r, 0)); };
+
+/** For pictures: &dog=0 to 6 brings Farthing, who has learned so many things; with all six he wears the second scarf. */
+function withDog(s: Save, dog: string | null): Save { if (dog !== null) { const n = clamp(Math.floor(Number(dog) || 0), 0, 6); s.candles = s.candles.map(() => 1); Object.assign(s.register.counts, { 'dog.learned': n, 'dog.met': 1, 'dog.nights': n * 2, 'dog.fetched': n * 14, 'dog.petted': n * 3, ...(n > 5 ? { 'dog.scarf': 2, 'dog.scarves': 12 } : {}) }); } return s; }
 
 async function boot() {
   // First, because a row of speed tests writes into `url` whose turn it is.
@@ -76,16 +85,19 @@ async function boot() {
   const wanted = url.get('class') ?? '', named = (CLASS_KEYS as readonly string[]).indexOf(wanted), asClass = named >= 0 ? named : Number(wanted) || 0;
   const kept = keeps && url.has('class') ? withClass(had ?? newSave(0), asClass) : had, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : kept?.seed || Math.floor(Math.random() * 1e6) + 1);
   // Tonight's place is in the save. ?area=weir or ?area=field asks for one, to look at or to play.
-  const place = (AREA_KEYS as readonly string[]).indexOf(url.get('area') ?? '');
+  // Somebody who was asked after, by number, 0 to 11, in the place where they are: ?asked=3.
+  if (/^\d+$/.test(url.get('asked') ?? '')) forced.who = clamp(Number(url.get('asked')), 0, ASKED.length - 1);
+  const place = forced.who >= 0 ? placeOf(forced.who) : (PLACE_KEYS as readonly string[]).indexOf(url.get('area') ?? '');
   // A small job is in the save too; ?job=toll goes straight there, and &round=3 to a heavier one.
   const work = JOB_KEYS.indexOf((url.get('job') || '-') as 'toll'), job = work > 0 ? { id: work, round: clamp(Number(url.get('round')) || 1, 1, 3), seed: 0 } : kept?.job ?? null, area = job ? JOB_AREA[job.id]! : place >= 0 ? place : kept?.run.area ?? 0;
   // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall.
-  const hall = benching && area > 0 && !url.has('scene');
+  const hall = benching && (area > 0 || job !== null) && !url.has('scene');
   const lights = new LightGrid();
   // Pictures and tests can ask for a later night: ?still&night=3. And for the Late House as it is when some or all of it has been seen to: &house=all, &house=half, &house=cat,table.2.
   const withJob = <T extends object | null>(s: T): T => (s && job ? { ...s, job } : s), late = quick ? Number(url.get('night')) || 1 : 1;
   const asIf = quick && url.has('house') ? asMended(url.get('house')!) : null, early = quick ? readSave(JSON.stringify({ v: 2, cls: asClass, night: late, nightsDone: late - 1, ...(asIf ? { register: asIf.register } : {}) })) : null;
   if (early && asIf?.candles) early.candles = asIf.candles;
+  if (early) withDog(early, url.get('dog'));
   const begun = withJob(quick ? early : kept ?? (asClass > 0 || job ? newSave(asClass) : null));
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
   const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), job ? job.seed || Number(url.get('seed') ?? 0) || Math.floor(Math.random() * 1e6) + 1 : seed, area, job?.id, roomOf(begun ?? newSave(0)));
@@ -119,10 +131,11 @@ async function boot() {
   const { dungeon, nav } = await laying;
   if (hall) fightIn(dungeon, url.get('at'));
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
-  // Pictures and tests can ask for a later night: ?still&night=3.
-  const g = newGame(dungeon, nav, seed, begun), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5), ...(url.has('odd') ? [oddNight(url.get('odd') === 'few')] : [])]) : job ? jobSystems : systems);
+  const g = newGame(dungeon, nav, seed, begun), sim = new Simulation(g, arena ? (hall && job ? jobFight : arenaSystems)([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5), ...(url.has('odd') ? [oddNight(url.get('odd') === 'few')] : [])]) : job ? jobSystems : systems);
 
   g.run.area = area;
+  // Skills done the other way, all opened: &ways=right,q,w,e,r.
+  if (quick && url.has('ways')) { giveWays(g); g.home.ways = waysNamed(url.get('ways')!); }
   // And with something on the scale: &heavy=5.
   if (quick) g.run.heavy = Math.max(0, Math.min(HEAVY.most, Math.floor(Number(url.get('heavy')) || 0)));
 
@@ -147,7 +160,7 @@ async function boot() {
   shell.lootItem = (i) => g.ps.floorItems[i];
   g.commands.restart = g.commands.nextNight = g.commands.toJob = () => location.reload();
   const keeper = keeps ? new Keeper(g) : null;
-  prepareAhead(area);
+  prepareAhead(area, isHers(g.home.candles));
   /** Where the next night may be: what hangs on her nail, or the next stair once this candle is out. Its files come while she reads. */
   let ahead = area;
   let leafed = -1;
@@ -161,6 +174,8 @@ async function boot() {
   const presenters: Presenter[] = bare ? [halls, crowd, ...extras] : [halls, crowd, ...extras, audioPresenter];
   await progress(0.35, 'Tuning the wicks');
   for (const p of extras) await p.init(view, g);
+  // For a picture or a count everything is there from the start. A player goes in first, and the rest comes behind.
+  if (quick) await Promise.all([halls.sharpen(), extras.includes(uiPresenter) && paintRest(g)]);
   rig.snap(Transform.x[g.player] ?? dungeon.start.x, Transform.z[g.player] ?? dungeon.start.z);
 
   // ---- sizes ----------------------------------------------------------------------------------
@@ -318,10 +333,10 @@ async function boot() {
 
   /** Whether the sound really runs. A browser may keep it asleep until somebody presses something. */
   const sounding = () => audioParts.stage?.mixer.ctx.state === 'running';
-  const about = (adapter: string, hz: number) => ({ place: AREA_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
+  const about = (adapter: string, hz: number) => ({ place: PLACE_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments,
+    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, candle, chooseAtWake,
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);
@@ -350,9 +365,18 @@ async function boot() {
   // The door stands open behind the title: one ordinary frame of the first stair.
   if (quick) title.close(); else {
     present(0); draw();
+    // Behind the title: the stone's finest level, then the pictures of the pages.
+    void halls.sharpen().then(() => paintRest(g));
+    /** The other five come only while somebody is being picked. Each is drawn once, out of sight, so that nothing is made later: the frame after it is the one that is seen. */
+    const bring = async (cls: number) => { if (crowd.has(cls)) return; await crowd.hero(view, cls); present(0); showAll(); pipeline.render(scene, fxScene, camera); present(0); draw(); await gpuIdle(renderer); };
+    const bringAll = async () => { paintRest(g, true); for (let c = 0; c < CLASS_KEYS.length && crowd.only < 0; c++) await bring(c); };
+    if (first) bringAll().catch(() => {}); // whoever is picked is asked for once more
+    // The very first time, how it began: five pages (ui/story), the first of which is drawn while the title is up.
+    const tells = first && !told(); if (tells) readyOpening();
     const ask = skipsTitle() ? title.close() : (await title.ready(keeps && !first ? WHO.other : '')) || first;
     // From here on this tab is the one that keeps the night, so whoever is picked now can be written down.
-    if ((keeper?.enter() ?? true) && ask) await askWho(g);
+    if ((keeper?.enter() ?? true) && ask) { if (!first) bringAll().catch(() => {}); if (tells) await tellOpening(); await askWho(g); }
+    crowd.only = g.ps.cls; await bring(g.ps.cls);
   }
   if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {

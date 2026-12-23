@@ -68,6 +68,7 @@ export class NightSounds {
         m.playAt(DOES[c] ?? some, x, z);
         return true;
       case Ev.Find: { const k = LIKE_KIND[c] ?? -1; if (k >= 0) { m.playAt(DOES[k] ?? some, x, z); m.playAt(does, x, z, 0.8); } else if (Math.abs(now - quietly) > 0.6) { quietly = now; m.playAt(does, x, z, 0.4); } return true; }
+      case Ev.Way: if (g.events.c[i] === 0) { m.play(year, 1, 1.12, 0, 18000, now + 0.2); m.duck(0.4, 2); } return true;
       case Ev.Year: m.play(year, 1, 1, 0, 18000, now + 0.3); m.duck(0.35, 2.2); return true;
       case Ev.Fond: m.play(fonder, 1); m.duck(0.5, 1.6); return true;
       // It is written down once the fight has had its say.

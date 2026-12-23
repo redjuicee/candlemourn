@@ -27,7 +27,7 @@ import { awake } from './wakeful.ts';
 
 /** What has to be remembered between one blow and the next. */
 const M = {
-  washAt: 0, freeAt: 0, finished: 0, fallen: 0, /** Where she keeps to, and since when; when the next stone may come down. */ heldX: 0, heldZ: 0, heldFrom: 0, heldMore: 0, stoneAt: 0,
+  washAt: 0, freeAt: 0, finished: 0, fallen: 0, /** Where she keeps to, and since when; when the next stone may come down. */ heldX: 0, heldZ: 0, heldFrom: 0, heldMore: 0, stoneAt: 0, /** What the last blows took from her, and has not been given back; how many stand close to her. */ owed: 0, close: 0,
   /** Steps taken, the last one a blow was missed in, and until when a miss still counts. */
   steps: 0, missedIn: 0, missUntil: 0,
   /** How much faster she goes, and until when. */
@@ -73,6 +73,9 @@ export function foundDealt(g: Game, target: number, source: number, amount: numb
     if (row[target]! > 1) sayNow(g, Find.insist, target, Transform.x[target]!, Transform.z[target]!, row[target]!, 0.1);
     rowOn[target] = ref; rowAt[target] = g.time; row[target] = Math.min(K.insist.most, row[target]! + 1);
   }
+  k = worth(ps, Find.roundTheBack);
+  if (k > 0) { const r = Transform.rot[target]!; if (Math.sin(r) * (Transform.x[target]! - Transform.x[source]!) + Math.cos(r) * (Transform.z[target]! - Transform.z[source]!) > 0) { amount *= 1 + K.roundTheBack.more * k; sayNow(g, Find.roundTheBack, target, Transform.x[target]!, Transform.z[target]!, 0, 0.25); } }
+  if (M.owed > 0) { if (worth(ps, Find.givenBack) > 0) { amount += M.owed; sayNow(g, Find.givenBack, target, Transform.x[target]!, Transform.z[target]!, 0, 0.4); } M.owed = 0; }
   if (g.time < M.turnUntil) amount *= 1 + K.turnAbout.more * worth(ps, Find.turnAbout);
   if (g.time < M.runUntil) amount *= 1 + M.runMore;
   if (M.heldMore > 0) amount *= 1 + M.heldMore;
@@ -80,6 +83,8 @@ export function foundDealt(g: Game, target: number, source: number, amount: numb
 }
 /** What is left of a blow meant for her. */
 export function foundBorne(g: Game, amount: number): number {
+  const w = worth(g.ps, Find.wideCoat);
+  if (w > 0 && M.close > 0) { amount *= 1 - Math.min(K.wideCoat.most, K.wideCoat.each * w * M.close); sayNow(g, Find.wideCoat, g.player, Transform.x[g.player]!, Transform.z[g.player]!, M.close, 0.6); }
   const k = worth(g.ps, Find.stoodStill);
   if (k <= 0 || g.time - P.stillSince <= K.stoodStill.after) return amount;
   const off = amount * Math.min(K.stoodStill.most, K.stoodStill.less * k);
@@ -194,6 +199,8 @@ function hit(g: Game, a: number, b: number, flags: number, dealt: number) {
   if (a === p) {
     let k = worth(ps, Find.washday);
     if (k > 0 && g.time >= M.washAt) { const E = K.washday; M.washAt = g.time + E.every; throwBack(g, Find.washday, Transform.x[p]!, Transform.z[p]!, E.damage * k, E.radius, E.push, E.stun); }
+    k = worth(ps, Find.givenBack);
+    if (k > 0) M.owed = Math.min(Health.max[p]! * K.givenBack.most * k, M.owed + dealt * K.givenBack.times * k);
     k = worth(ps, Find.ofSlate);
     if (k > 0 && b >= 0 && awake(g, b)) {
       const E = K.ofSlate, dx = Transform.x[b]! - Transform.x[p]!, dz = Transform.z[b]! - Transform.z[p]!, d = Math.sqrt(dx * dx + dz * dz) || 1;
@@ -260,6 +267,7 @@ export const findSystem: System = {
     if (g.home.inside || g.home.passing > 0) { while (news!.next()) { /* nothing in there counts */ } M.x = x; M.z = z; M.ran = 0; return; }
     listen(g);
     if (ps.found === 0 || ps.dead) return;
+    if (g.tick % 10 === 0) M.close = worth(ps, Find.wideCoat) > 0 ? collectCircle(g, Side.Mourner, x, z, K.wideCoat.near) : 0;
     const h = worth(ps, Find.holdsFast), H = K.holdsFast;
     if (h <= 0 || (x - M.heldX) ** 2 + (z - M.heldZ) ** 2 > H.near * H.near) { M.heldX = x; M.heldZ = z; M.heldFrom = g.time; M.heldMore = 0; }
     else {

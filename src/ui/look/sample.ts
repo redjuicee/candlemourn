@@ -1,11 +1,11 @@
 /** Every piece of the look on one page: /src/ui/look/sample.html on the dev server. */
 import { CHERISHED, ITEMS } from '../../game/text.ts';
 import type { Item } from '../../game/game.ts';
-import { keepsakePicture, loadPictures, setMark, slotMark } from '../atlas.ts';
+import { keepsakePicture, loadKeepsakes, loadPictures, setMark, slotMark } from '../atlas.ts';
 import { h, measure } from '../dom.ts';
 import { button, cell, forgeLook, heading, keyCap, price, rule, tabs } from './look.ts';
 measure(1);
-await Promise.all([loadPictures(), forgeLook()]);
+await Promise.all([loadPictures(), loadKeepsakes(), forgeLook()]);
 const pic = (i: number, r: number) => keepsakePicture({ line: (r === 2 ? CHERISHED : ITEMS)[i]!.flavour } as Item), row = (...c: Node[]) => h('div', 'r', ...c), no = () => { /* only a picture */ };
 const off = button('Not enough', no); off.disabled = true;
 const at = button('Chosen', no, { cls: 'at' }), mark = slotMark(); setMark(mark, 1); const picked = cell(1, pic(6, 1), 'button'); picked.classList.add('at');

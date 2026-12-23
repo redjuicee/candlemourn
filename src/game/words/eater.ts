@@ -33,7 +33,8 @@ export const EATER: ClassWords = {
 };
 
 /** For the note over a skill. */
-export const EATER_FACTS = { sin: 'a sin from each', sins: 'sins', now: 'carried now', each: 'for each sin', harder: 'harder for each', worse: 'worse for each', owes: 'owed for', pieces: 'pieces', carried: 'carried for', less: 'less taken', back: 'of it goes back', sit: 'they sit', chair: 'a chair for', second: 'a second' } as const;
+export const EATER_FACTS = { sin: 'a sin from each', sins: 'sins', now: 'carried now', each: 'for each sin', harder: 'harder for each', worse: 'worse for each', owes: 'owed for', pieces: 'pieces', carried: 'carried for', less: 'less taken', back: 'of it goes back', sit: 'they sit', chair: 'a chair for', second: 'a second',
+  stops: 'they stop for', after: 'goes off after', onto: 'of it on the nearest', eaten: 'for each one eaten', round: 'round the table' } as const;
 /** What is said to this one, and of its skills. Checked by test/story.test.mjs; what each line is for stands at ClassSays in text.ts. */
 export const EATER_SAYS: ClassSays = {
   sent: 'You were sent for, for one night, round the back, to eat one supper.',

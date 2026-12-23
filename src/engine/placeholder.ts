@@ -96,5 +96,5 @@ export function placeholderRig(model: number): Rig {
   const socket: Rig['socket'] = new Map();
   let flames = 0;
   spec.forEach((b, i) => socket.set(b.name === 'flame' && flames++ ? `flame${flames - 1}` : b.name, { bone: i, x: b.at[0], y: b.at[1], z: b.at[2] }));
-  return { geometry, bones: spec.length, ...borrow(baked), socket, height: model === ModelId.Wickhound ? 0.95 : model === ModelId.Osmer ? 3.2 : model === ModelId.Tollman ? 2.9 : 1.8, triangles: idx.length / 3 };
+  return { geometry, bones: spec.length, parent: new Int16Array(spec.length).fill(-1), ...borrow(baked), socket, height: model === ModelId.Wickhound ? 0.95 : model === ModelId.Osmer ? 3.2 : model === ModelId.Tollman ? 2.9 : 1.8, triangles: idx.length / 3 };
 }

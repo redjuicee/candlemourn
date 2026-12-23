@@ -17,6 +17,7 @@ import { DUST, type Rgb } from '../palette.ts';
 import { rnd, spread, type Spec } from '../particles.ts';
 import * as R from '../recipes.ts';
 import type { KitFx } from './kit.ts';
+import { wayDone, wayFrame, wayImpact, wayPatch } from './ringer_ways.ts';
 
 /** Sound: paler than any flame, so that a ring is never taken for a warning. */
 const GOLD: Rgb = [1.75, 1.2, 0.5];
@@ -169,10 +170,14 @@ export const ringer: KitFx = {
         break;
       }
       case SkillId.Backstroke: break;
+      default: wayImpact(fx, i, g);
     }
   },
+  done(fx, g, i) { wayDone(fx, i, g); },
+  patch(fx, _g, e, x, y, z, age, left) { wayPatch(fx, e, x, y, z, age, left); },
 
   frame(fx, g, alpha) {
+    wayFrame(fx, g);
     const p = fx.parts, dt = fx.dt, t = fx.time;
     // The hums. Nearest cells first is good enough: there is room for more rings than anybody can count.
     const n = fighters.near(fx.px, fx.pz, 15, seen), faint = 1 / (1 + Math.max(0, choir - 4) * 0.045);

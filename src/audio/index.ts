@@ -24,14 +24,19 @@ import { Music, type MusicState } from './music.ts';
 import { bidder } from './kits/bidder.ts';
 import { field } from './kits/field.ts';
 import type { KitSounds } from './kits/kit.ts';
+import { dogHeard, hisPaw } from './kits/farthing.ts';
+import { isHers } from '../game/systems/farthing.ts';
 import { NightSounds, tonightsAir, type Tonight } from './kits/nights.ts';
 import { before, warn, type PlaceSounds } from './kits/place.ts';
 import { eater } from './kits/eater.ts';
+import { mourner } from './kits/mourner.ts';
 import { ringer } from './kits/ringer.ts';
 import { school } from './kits/school.ts';
 import { sexton } from './kits/sexton.ts';
 import { teller } from './kits/teller.ts';
 import { jobHeard, jobRoom } from './kits/jobs.ts';
+import { JobId } from '../game/data/jobs.ts';
+import { wakeSounds } from './kits/wake.ts';
 import { weir } from './kits/weir.ts';
 import { Mend } from '../game/data/house.ts';
 import { stands } from '../game/mending.ts';
@@ -62,12 +67,12 @@ const FALL = list({ [ModelId.Wickhound]: 'fallHound', [ModelId.Chandler]: 'fallM
 const NOTICE = list({ [ModelId.Wickhound]: 'noticeHound', [ModelId.Chandler]: 'noticeMonk', [ModelId.Tollman]: 'noticeIron' }, 'noticeWax');
 
 /** How the other classes sound, by ClassId. The Mourner's own are in this file. */
-const KITS: readonly (KitSounds | null)[] = [null, ringer, sexton, teller, bidder, eater];
+const KITS: readonly (KitSounds | null)[] = [mourner, ringer, sexton, teller, bidder, eater];
 /** How the other places sound, by AreaId. The abbey's own are in this file. */
 const PLACES: readonly (PlaceSounds | null)[] = [null, weir, field, school];
 const SMALL_ID = SMALL.map((n) => id(n));
 /** What a night needs baked. */
-const nightOf = (g: Game): Night => { const who = modelsFor(g.run.area); return { area: g.run.area, abbeys: who.includes(ModelId.TallowedA) || who.includes(ModelId.Osmer), cls: g.ps.cls, job: g.run.job }; };
+const nightOf = (g: Game): Night => { const who = modelsFor(g.run.area), all = g.run.job === JobId.Wake; return { all, area: g.run.area, abbeys: all || who.includes(ModelId.TallowedA) || who.includes(ModelId.Osmer), cls: g.ps.cls, job: g.run.job, dog: isHers(g.home.candles) }; };
 
 /** The place's own sound for a body, or the usual one. */
 const own = (theirs: Int16Array | undefined, model: number, usual: readonly number[]) => { const k = theirs ? theirs[model] ?? -1 : -1; return k >= 0 ? k : usual[model] ?? usual[0]!; };
@@ -170,12 +175,13 @@ export class Sound implements Presenter {
       const wake = () => this.wake(), w = window;
       for (const e of ['pointerdown', 'keydown', 'touchend'] as const) w.addEventListener(e, wake, { capture: true, passive: true });
       document.addEventListener('visibilitychange', () => { if (this.ctx && this.touched) void (document.hidden ? this.ctx.suspend() : this.ctx.resume()); });
-      shell.sound = (c) => this.ui(c); shell.murmur = () => { const m = this.stage?.mixer; if (m) this.murmur(m, this.voice); };
+      shell.sound = (c) => this.ui(c); shell.tune = (t) => { this.tuned = t; }; shell.hum = () => { const s = this.stage; if (s && this.tuned && (this.ctx!.state === 'running' || this.awake)) { s.music.set(this.tuned); s.music.tick(s.mixer.ctx.currentTime); } };
+      shell.murmur = () => { const m = this.stage?.mixer; if (m) this.murmur(m, this.voice); };
       onSetting((k) => { if (k.startsWith('vol') || k === 'muted') this.volumes(); });
     }
     return this.baked;
   }
-  private arrive(g: Game) { this.here = PLACES[g.run.area] ?? null; this.here?.begin(g); this.stage?.bed(1, 1); }
+  private arrive(g: Game) { this.here = g.run.job === JobId.Wake ? wakeSounds : PLACES[g.run.area] ?? null; this.here?.begin(g); this.stage?.bed(1, 1); }
   /** Builds the whole mix while the loading screen is still up. It stays asleep, whatever the browser would allow. */
   private build() {
     try { this.ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: RATE }); } catch { try { this.ctx = new AudioContext(); } catch { return; } }
@@ -191,7 +197,7 @@ export class Sound implements Presenter {
   private awake = false;
   /** The first press of anything wakes it; later ones only bring a sleeping context back. */
   private wake() { this.touched = true; if (this.ctx?.state === 'suspended' && !document.hidden) void this.ctx.resume(); }
-  private touched = false; private lastTime = 0;
+  private touched = false; private lastTime = 0; private tuned: '' | 'after' | 'song' = '';
   private volumes() {
     const m = this.stage?.mixer; if (!m) return; const s = settings, a = s.muted || silentPage ? 0 : s.volMaster, low = this.pausedFor ? 0.6 : 1;
     m.volume(Group.Sound, a * s.volSound); m.volume(Group.Room, a * s.volRoom * low); m.volume(Group.Music, a * s.volMusic * low); m.volume(Group.Voice, a * s.volVoice); m.volume(Group.Ui, a * s.volSound); m.volume(Group.Warn, a * s.volSound);
@@ -278,7 +284,7 @@ export class Sound implements Presenter {
     this.near = this.heat > 0.15 ? Math.min(1, 0.25 + n / 26) : Math.min(0.25, n * 0.03);
   }
   private mood(g: Game): MusicState {
-    const lv = g.level;
+    const lv = g.level; if (this.tuned) return this.tuned;
     if (lv.state === 'dead' || g.ps.dead) return 'dead';
     if (g.home.inside) return 'home';
     if (lv.state === 'naming') return 'naming';
@@ -296,7 +302,7 @@ export class Sound implements Presenter {
 
   private event(g: Game, s: SoundStage, type: number, i: number) {
     const ev = g.events, m = s.mixer, a = ev.a[i]!, b = ev.b[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, v = ev.v[i]!, mine = a === g.player;
-    if (jobHeard(m, g, i) || this.nights.event(m, g, i) || this.here?.event(m, g, i)) return;
+    if (jobHeard(m, g, i) || dogHeard(m, g, i) || this.nights.event(m, g, i) || this.here?.event(m, g, i)) return;
     const here = this.here;
     switch (type) {
       case Ev.Hit: {
@@ -315,11 +321,13 @@ export class Sound implements Presenter {
         break;
       }
       case Ev.Cast: this.cast(m, c, b, x, z, ev.w[i]!); break;
+      case Ev.WayDone: s.impact(c, x, z, 100 + b); break;
       case Ev.Impact: if (!here?.impact(m, a, c, x, z, v)) s.impact(c, x, z, b); break;
       case Ev.ProjectileEnd: if (c === SkillId.Lance) m.playAt(N.lanceBurst, x, z, 0.7); break;
       case Ev.Telegraph: if (!here?.warned(m, a, a >= 0 ? Model.id[a]! : -1, b, c, x, z, ev.w[i]!, v)) this.warned(m, b, c, x, z, ev.w[i]!); break;
       case Ev.Step: {
         const k = a >= 0 ? Model.id[a]! : 0;
+        if (k === ModelId.FerryDog && a >= 0 && !g.world.has(a, Fighter)) { m.playAt(hisPaw, x, z); break; }
         if (this.place !== 'house' && here?.step(m, g, a, k, mine, c, x, z)) break;
         if (mine) m.play(this.place === 'house' ? N.footWood : this.place === 'pouring' || this.place === 'keeping' ? N.footWax : N.footStone, 1, 1, c ? 0.05 : -0.05);
         else if (k === ModelId.Tollman) m.playAt(N.footHeavy, x, z); else if (isBoss(k)) m.playAt(N.footHeavy, x, z, 0.7, 0.85); else m.playAt(k === ModelId.Wickhound ? N.claws : N.footSoft, x, z, 0.8);

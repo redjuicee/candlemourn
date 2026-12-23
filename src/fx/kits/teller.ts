@@ -18,6 +18,7 @@ import { P, rnd, spread, type Spec } from '../particles.ts';
 import * as R from '../recipes.ts';
 import { S } from '../solids.ts';
 import type { KitFx } from './kit.ts';
+import { frame2, impact2 } from './teller2.ts';
 
 /** Yellower than any fire, so that nothing of hers reads as a flame or as a warning. */
 const GOLD: Rgb = [2.1, 1.32, 0.24], PALE: Rgb = [1.9, 1.65, 1.0], HONEY: Rgb = [1.9, 0.98, 0.1], COMB: Rgb = [1.35, 1.25, 0.36], AMBER: Rgb = [0.75, 0.4, 0.05], BODY: Rgb = [0.075, 0.05, 0.028], CRAPE_BLACK: Rgb = [0.075, 0.065, 0.085], STRAW: Rgb = [0.72, 0.52, 0.22], NONE: Rgb = [0, 0, 0], GREY: Rgb = [0.4, 0.38, 0.32];
@@ -38,10 +39,10 @@ const straws: Spec = { ...drip, color: STRAW, size: 0.03, life: 0.9, gravity: 7,
 /** Bees that may be drawn in one frame: the rest of the sprites belong to the flames. */
 const MOST = 430;
 /** The next swarm: middle x, y, z; radius, half its height; how many; a number of its own; how fast it goes round; the way it flies (x, z), how long a line it is. */
-const w = new Float32Array(12);
+export const w = new Float32Array(12);
 
 /** Draws the swarm that is described in `w`. Two or three sprites a bee. */
-function swarm(fx: Fx) {
+export function swarm(fx: Fx) {
   const p = fx.parts, q = p.q, t = fx.time, n = w[5]!, seed = w[6]! * 40, rate = w[7]!, r = w[3]!, h = w[4]!;
   for (let i = 0; i < n; i++) {
     if (p.flames > MOST) return;
@@ -62,7 +63,7 @@ function swarm(fx: Fx) {
   }
 }
 /** Motes and strays that a swarm loses, about `rate` a second. */
-function shed(fx: Fx, rate: number) {
+export function shed(fx: Fx, rate: number) {
   if (rnd() < rate * fx.dt * fx.parts.share) fx.parts.spawn(rnd() < 0.8 ? mote : fleck, w[0]! + spread(w[3]!), w[1]! + spread(w[4]!), w[2]! + spread(w[3]!), spread(0.5), 0.1, spread(0.5));
 }
 
@@ -132,6 +133,7 @@ export const teller: KitFx = {
           fx.stamp(D.Shock, x, y, z, r * 1.05, 0, 1, 0.3, GOLD, 0.7, 0.15, 0.55); fx.lights.flash(x, y + 2, z, GOLD, 3, r * 1.4, 0.4);
         }
         break;
+      default: impact2(fx, g, i);
     }
   },
 
@@ -226,6 +228,7 @@ export const teller: KitFx = {
     }
 
     if (queen.on) theQueen(fx, g);
+    frame2(fx, g, alpha);
 
     // Whoever smells of smoke trails a little of it.
     owed[0] = owed[0]! + fx.dt * p.share * 3.2;
@@ -239,7 +242,7 @@ export const teller: KitFx = {
   },
 };
 
-const tallOf = (e: number) => (Model.id[e] === ModelId.Tollman || Model.id[e] === ModelId.Lockman ? 2.5 : Model.id[e] === ModelId.Osmer || Model.id[e] === ModelId.Hester ? 2.9 : Model.id[e] === ModelId.Wickhound ? 0.85 : 1.65) * Model.scale[e]!;
+export const tallOf = (e: number) => (Model.id[e] === ModelId.Tollman || Model.id[e] === ModelId.Lockman ? 2.5 : Model.id[e] === ModelId.Osmer || Model.id[e] === ModelId.Hester ? 2.9 : Model.id[e] === ModelId.Wickhound ? 0.85 : 1.65) * Model.scale[e]!;
 
 /** A funnel of them, closing in as they sting harder, and in the middle of it one that is bigger than the others. */
 function theQueen(fx: Fx, g: Game) {
@@ -260,6 +263,6 @@ function theQueen(fx: Fx, g: Game) {
   fx.decals.push(D.Glow, x, 0, z, QUEEN.radius, 0, 1, 0, GOLD, 0.03 + 0.05 * t, 0, 0, 0.4);
   // The edge of it on the floor: a gold ring that beats inwards.
   const beat = (g.time - queen.from) * 1.6 % 1;
-  fx.decals.push(D.Vigil, x, 0, z, QUEEN.radius * (1 - 0.25 * beat), 0, 1, 0, GOLD, 0.55, 0.05, up * (1 - beat * 0.7), 0.2);
+  fx.decals.push(D.Vigil, x, 0, z, QUEEN.radius * (1 - 0.25 * beat), 0, 1, 0, GOLD, 0.55 - 0.3 * fx.press, 0.05, up * (1 - beat * 0.7), 0.2);
   fx.lights.hold(3950, x, y + 0.6, z, GOLD, 0.8 + 1.1 * t, QUEEN.radius * 1.3, LightFlag.NoShadow);
 }

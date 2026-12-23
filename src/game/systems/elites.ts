@@ -47,7 +47,8 @@ const NOT_FOR: Partial<Record<number, readonly number[]>> = {
   [ModelId.Monitor]: [Trait.letGo],
   [ModelId.FerryDog]: [Trait.plates, Trait.twice, Trait.stove, Trait.cold, Trait.backDoor, Trait.lookedAfter, Trait.toldNot, Trait.late, Trait.knewAll, Trait.letGo, Trait.temper],
 };
-export const suits = (model: number, trait: number) => !(NOT_FOR[model] ?? []).includes(trait);
+const NOBODY: readonly number[] = [];
+export const suits = (model: number, trait: number) => !(NOT_FOR[model] ?? NOBODY).includes(trait);
 /** For the first one anybody meets. */
 const EASY = [Trait.late, Trait.toldNot, Trait.letGo] as const;
 
@@ -82,7 +83,9 @@ export function leadersFor(g: Game): Leader[] {
     const k = able.splice(i, 1)[0]!;
     last = rooms[k.room]!.place;
     // One of those who are there even when no lamp burns yet.
-    const at = rng.int(0, Math.max(1, Math.floor(k.count * 0.6)));
+    let at = rng.int(0, Math.max(1, Math.floor(k.count * 0.6)));
+    // Never the Ferryman's Dog: whoever stands next to him.
+    for (let n = 0; n < k.count && spawns[k.first + at]!.model === ModelId.FerryDog; n++) at = (at + 1) % k.count;
     add(k.id, at, spawns[k.first + at]!.model);
   }
   // With enough on the scale the last of them has two traits for certain, and one whom she meets in a hall does not let go of her. Nobody comes apart who has to come back.
@@ -91,8 +94,10 @@ export function leadersFor(g: Game): Leader[] {
   const calls = onScale(g, ON_SCALE.caller) ? out.find((l) => l.pack >= 0) : undefined;
   if (calls) {
     calls.calls = true;
-    while (calls.trait === Trait.twins) calls.trait = next(modelOf(calls), calls.trait2);
-    while (calls.trait2 === Trait.twins) calls.trait2 = next(modelOf(calls), calls.trait);
+    // Asked again a few times and no longer: whom nothing else suits would keep the night from ever beginning.
+    const alone = (not: number) => { for (let n = 0; n < 3; n++) { const t = next(modelOf(calls), not); if (t !== Trait.twins) return t; } return not === Trait.late ? 0 : Trait.late; };
+    if (calls.trait === Trait.twins) calls.trait = alone(calls.trait2);
+    if (calls.trait2 === Trait.twins) calls.trait2 = alone(calls.trait);
   }
   return out;
 }

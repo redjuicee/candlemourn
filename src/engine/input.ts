@@ -2,6 +2,7 @@ import { Vector3, type PerspectiveCamera } from 'three/webgpu';
 import type { Query } from '../core/ecs.ts';
 import { Corpse, Doorway, Fighter, Folk, Loot, Model, Transform } from '../game/components.ts';
 import { Button, type Game } from '../game/game.ts';
+import { BOWL } from '../game/data/farthing.ts';
 import { Side } from '../game/ids.ts';
 
 /** Mouse and keyboard to `g.input`. The pointer is turned into a floor point again every frame, because the camera moves under it. */
@@ -74,7 +75,7 @@ export class Input {
       const kk = (camera.position.y - 1) / down, hx = camera.position.x + r.x * kk, hz = camera.position.z + r.z * kk;
       if (g.home.inside) for (let n = 0; n < this.folk.count; n++) { const e = this.folk.ids[n]!, dx = hx - Transform.x[e]!, dz = hz - Transform.z[e]!, d = (dx * dx + dz * dz) / 0.64; if (d < bestD) { bestD = d; best = e; } }
       if (best < 0) for (let n = 0; n < this.doors.count; n++) {
-        const e = this.doors.ids[n]!, at = Doorway.index[e]!, dx = hx - Transform.x[e]!, dz = hz - Transform.z[e]!, d = (dx * dx + dz * dz) / 0.81;
+        const e = this.doors.ids[n]!, at = Doorway.index[e]!, low = at === BOWL, dx = (low ? i.aimX : hx) - Transform.x[e]!, dz = (low ? i.aimZ : hz) - Transform.z[e]!, d = (dx * dx + dz * dz) / (low ? 0.36 : 0.81); // a bowl stands on the floor
         if (d < bestD && (at >= 3 ? g.home.inside : g.level.lamps[at]?.lit === true)) { bestD = d; best = e; }
       }
     }

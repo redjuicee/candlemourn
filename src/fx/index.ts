@@ -20,12 +20,15 @@ import { House } from './house.ts';
 import { Nights } from './nights/index.ts';
 import { forJob, type JobFx } from './jobs.ts';
 import { FieldFx, WARN_FIELD } from './places/field.ts';
+import { FarthingFx } from './farthing.ts';
 import { SchoolFx } from './places/school.ts';
+import { JobId } from '../game/data/jobs.ts';
 import { WeirFx } from './places/weir.ts';
 import { herDog } from './nights/kind.ts';
 import { bidder } from './kits/bidder.ts';
 import type { KitFx } from './kits/kit.ts';
 import { eater } from './kits/eater.ts';
+import { mourner } from './kits/mourner.ts';
 import { ringer } from './kits/ringer.ts';
 import { sexton } from './kits/sexton.ts';
 import { teller } from './kits/teller.ts';
@@ -79,12 +82,13 @@ const spreadOf = (seed: number, i: number) => ((seed * 7.7 + i * 0.618) % 1) * 2
 const STONE: Rgb = [0.13, 0.125, 0.12], EARTH: Rgb = [0.16, 0.1, 0.055], BLACK: Rgb = [0, 0, 0];
 
 /** How the other classes look when they do something, by ClassId. The Mourner's own are in this file. */
-const KITS: readonly (KitFx | null)[] = [null, ringer, sexton, teller, bidder, eater];
+const KITS: readonly (KitFx | null)[] = [mourner, ringer, sexton, teller, bidder, eater];
 
 export class Fx implements Presenter {
   readonly name = 'effects';
   parts!: Particles; decals!: Decals; /** Over fire and smoke: warnings, and where the Mourner stands. */ over!: Decals; arcs!: Arcs; solids!: Solids; numbers!: Numbers;
   readonly lights = new FxLights();
+  /** Farthing, once he is hers. */ dog!: FarthingFx;
   /** Doors, pennies, the bundle and the Late House. */ house!: House;
   /** Dishes, kindnesses, the well-remembered, stubs of candle. */ nights!: Nights;
   /** Only in its own place: the water, the net and the river of the Weir. */ weir: WeirFx | null = null;
@@ -146,11 +150,13 @@ export class Fx implements Presenter {
     this.parts.share = this.solids.share = v.quality.particles;
     v.fxScene.add(this.decals.mesh, this.over.mesh, this.arcs.mesh, this.parts.mesh, this.numbers.mesh);
     v.scene.add(this.solids.mesh);
-    this.house = new House(this);
+    this.house = new House(this); this.dog = new FarthingFx(this);
     this.nights = new Nights(this, v);
-    if (g.run.area === AreaId.Weir) this.weir = new WeirFx(this, v);
+    // Everybody comes to the Wake, and brings what is seen of them elsewhere.
+    const everybody = g.run.job === JobId.Wake;
+    if (g.run.area === AreaId.Weir || everybody) this.weir = new WeirFx(this, v);
     if (g.run.area === AreaId.Field) { this.field = new FieldFx(this); this.warn = WARN_FIELD; }
-    if (g.run.area === AreaId.School) { this.school = new SchoolFx(this, v); this.warn = WARN_FIELD; }
+    if (g.run.area === AreaId.School || everybody) { this.school = new SchoolFx(this, v, !everybody); this.warn = WARN_FIELD; }
     this.allbright = forAllbright(this, g.run.area); this.job = forJob(this, v, g);
     this.attach(g);
   }
@@ -182,6 +188,8 @@ export class Fx implements Presenter {
 
   /** Leaves a mark that ages from 0 to 1 over `life` seconds. */
   stamp(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, life: number, delay = 0) {
+    // The more of them stand round her, the less the rings of everybody's blows may shine: the warnings, which are drawn over all of it, stay as they are.
+    if (kind === D.Shock) gain *= 1 - 0.4 * this.press;
     const i = this.sNext; this.sNext = (this.sNext + 1) % STAMPS;
     this.sKind[i] = kind; this.sX[i] = x; this.sY[i] = y; this.sZ[i] = z; this.sR[i] = r; this.sDx[i] = dx; this.sDz[i] = dz; this.sLen[i] = len;
     this.sColor[i] = color; this.sGain[i] = gain; this.sCover[i] = cover; this.sAge[i] = -delay; this.sLife[i] = life; this.sSeed[i] = rnd();
@@ -506,12 +514,13 @@ export class Fx implements Presenter {
     const r = this.reader, b = g.events, p = this.parts;
     while (r.next()) {
       const i = r.i, x = b.x[i]!, z = b.z[i]!;
-      if ((this.job !== null && this.job.event(g, i)) || this.house.event(g, i, this.px, this.py, this.pz) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
+      if (this.dog.event(g, i) || (this.job !== null && this.job.event(g, i)) || this.house.event(g, i, this.px, this.py, this.pz) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
       switch (b.type[i]) {
         case Ev.Hit: this.onHit(g, i); break;
         case Ev.Death: this.onDeath(g, i); break;
         case Ev.Cast: this.onCast(g, i); break;
         case Ev.Impact: this.onImpact(g, i); break;
+        case Ev.WayDone: KITS[classOfSkill(b.c[i]!)]?.done?.(this, g, i); break;
         case Ev.Telegraph: this.onTelegraph(g, i); break;
         case Ev.TelegraphEnd: this.onTelegraphEnd(g, i); break;
         case Ev.ProjectileEnd: {
@@ -920,7 +929,7 @@ export class Fx implements Presenter {
     return d2 > 2 ? 1 : 1 - 0.75 * l[2]! * (1 - smooth(0.25, 2, d2));
   }
   /** How hard the hero is pressed, 0..1, from how many stand close by. */
-  private press = 0; private close = 0;
+  press = 0; private close = 0;
 
   private air(v: View) {
     if (!fxOptions.air) return;
@@ -953,6 +962,7 @@ export class Fx implements Presenter {
     this.showWicks(v, g);
     this.house.frame(v, g, this.dt);
     this.nights.frame(g, alpha, warm);
+    this.dog.frame(g);
     this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g, warm); this.job?.frame(v, g, alpha, warm);
     this.air(v);
     parts.end(warm); decals.end(warm); this.over.end(warm); arcs.end(warm); solids.end(warm); numbers.end(warm);

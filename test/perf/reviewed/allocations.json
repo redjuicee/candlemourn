@@ -1,7 +1,19 @@
 [
+  {"file": "src/ui/story/stage.ts", "fn": "byHand", "why": "a page of the story is turned, with the night standing still under it"},
+  {"file": "src/ui/story/stage.ts", "fn": "draw", "why": "a page of the story is turned, with the night standing still under it"},
+  {"file": "src/ui/story/stage.ts", "fn": "drawAhead", "why": "a page of the story is turned, with the night standing still under it"},
+  {"file": "src/ui/story/stage.ts", "fn": "called", "why": "a page of the story is turned, with the night standing still under it"},
+  {"file": "src/ui/story/stage.ts", "fn": "show", "why": "a page of the story is turned, with the night standing still under it"},
+  {"file": "src/ui/story/stage.ts", "fn": "clear", "why": "a page of the story is turned, with the night standing still under it"},
+  {"file": "src/ui/story/stage.ts", "fn": "fire", "why": "a page of the story is turned, with the night standing still under it"},
+  {"file": "src/ui/story/story.ts", "fn": "turn", "why": "a page of the story is turned, with the night standing still under it"},
+  {"file": "src/ui/story/story.ts", "fn": "tell", "why": "a page of the story is turned, with the night standing still under it"},
+  {"file": "src/ui/story/story.ts", "fn": "story", "why": "a page of the story is turned, with the night standing still under it"},
+  {"file": "src/ui/story/supper.ts", "fn": "sitDown", "why": "the last evening, once in all the nights"},
+  {"file": "src/ui/story/supper.ts", "fn": "page", "why": "the last evening, once in all the nights"},
+  {"file": "src/ui/settings.ts", "fn": "readStored", "why": "read once, the first time she is at home"},
   {"file": "src/engine/dresses.ts", "fn": "swapped", "why": "a coat is changed for the other one, by hand, on its page"},
   {"file": "src/engine/dresses.ts", "fn": "redress", "why": "a coat is changed for the other one, by hand, on its page"},
-  {"file": "src/game/coats.ts", "fn": "candlesOut", "why": "the page where one is picked opens"},
   {"file": "src/ui/who.ts", "fn": "cloth", "why": "the page where one is picked opens"},
   {"file": "src/ui/who.ts", "fn": "look", "why": "the page where one is picked opens"},
   {"file": "src/ui/who.ts", "fn": "picture", "why": "the page where one is picked opens"},
@@ -197,5 +209,9 @@
   {"file": "src/ui/nights/almanack.ts", "fn": "copyCard", "why": "the last page of a leaf is written"},
   {"file": "src/ui/nights/almanack.ts", "fn": "ledgerRows", "why": "the last page of a leaf is written"},
   {"file": "src/ui/nights/almanack.ts", "fn": "toldLines", "why": "the last page of a leaf is written"},
-  {"file": "src/ui/register/almanack.ts", "fn": "almanackSheet", "why": "the page of the almanack is turned to"}
+  {"file": "src/ui/register/almanack.ts", "fn": "almanackSheet", "why": "the page of the almanack is turned to"},
+  {"file": "src/ui/register/farthing.ts", "fn": "dogLeaf", "why": "Farthing's leaf is turned to"},
+  {"file": "src/ui/register/farthing.ts", "fn": "one", "why": "Farthing's leaf is turned to"},
+  {"file": "src/ui/register/farthing.ts", "fn": "portrait", "why": "Farthing's leaf is turned to"},
+  {"file": "src/ui/register/farthing.ts", "fn": "ball", "why": "Farthing's leaf is turned to"}
 ]

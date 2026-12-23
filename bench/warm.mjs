@@ -4,7 +4,7 @@
 // then the start of a later night in a page of its own, and lists every pipeline, texture, target and buffer made on the way.
 //   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later|ringer|sexton|teller|bidder|eater]
 // --area weir|field|school plays that place instead: its dead, everything its effects can do, its lamps and gates, who keeps its candle in all three parts, and the end.
-// --job toll|quarry|orchard|gate plays a small job: three dishes, everything it has news of (Ev.Job), a minute of it, and the last page.
+// --job toll|quarry|orchard|gate|wake plays a small job: three dishes, everything it has news of (Ev.Job), a minute of it, and the last page.
 import { launch, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, has = (k) => a.includes(`--${k}`);
 const SPY = () => {
@@ -32,7 +32,7 @@ if (opt('part') && opt('part') !== part) continue;
 const page = await browser.newPage({ viewport: { width: 128, height: 72 } }), errors = [];
 page.on('pageerror', (e) => errors.push(String(e.stack ?? e))); page.on('console', (m) => { if (process.env.SAY && m.text().startsWith('scene')) console.log(((Date.now() - t0) / 1000).toFixed(0), m.text()); if (m.type() === 'error') errors.push(m.text().slice(0, 400)); });
 await page.addInitScript(SPY);
-await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3' : part === 'first' ? '' : part === 'area' ? `&area=${opt('area')}` : part === 'job' ? `&job=${opt('job')}` : `&class=${part}`}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
+await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3&dog=6' : part === 'first' ? '' : part === 'area' ? `&area=${opt('area')}` : part === 'job' ? `&job=${opt('job')}` : `&class=${part}`}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}`);
 await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, { timeout: 240000, polling: 200 });
 await page.waitForTimeout(1500);
 const played = await page.evaluate(async ([every, part]) => {
@@ -80,9 +80,11 @@ const played = await page.evaluate(async ([every, part]) => {
     await run('all it has news of', 8, false, (i) => { if (i % 12) return; const n = i / 12, p = marks[n % marks.length], c = [1, 4, ...Array.from({ length: 20 }, (_, k) => 10 + k)][n % 22], e = g.events.emit(62, c === 4 ? g.player : -1, n % 3, c, p.x, 0.5, p.z, 1); g.events.dx[e] = 1; g.events.w[e] = 0.8; });
     for (const l of g.level.arenaLamps) { go(l, 0.9); await run('a fire', 1.6, false); }
     await run('at work', 50, true, (i) => { if (i % 600 === 0) go(marks[(i / 600) % marks.length], 1.5); });
+    // The Wake: a ring and its question, and the ninth minute with everybody in it.
+    if (g.run.job === 5) { cm.candle.wax = 500; await run('a ring', 1.5, false); cm.chooseAtWake(0); await run('it is chosen', 1, false); j.seconds = 540; await run('everybody', 45, true, (i) => { if (j.asks > 0.6) cm.chooseAtWake(1); if (i % 600 === 0) go(marks[(i / 600) % marks.length], 1.5); }); }
     await pages();
     g.ps.godMode = false; H.invuln[g.player] = 0; await run('going out', 8, false, () => { if (!g.ps.dead) { H.invuln[g.player] = 0; H.hp[g.player] = 0; g.ps.dead = true; } });
-    return { loading, seen, draws: Math.round(n / every), facts: { died: j.stage === 3, visited: true, state: g.level.state, seconds: Math.round(j.seconds), steps: g.tick } };
+    return { loading, seen, draws: Math.round(n / every), facts: { died: j.stage === (g.run.job === 5 ? 2 : 3), visited: true, state: g.level.state, seconds: Math.round(j.seconds), steps: g.tick } };
   }
   if (part === 'area') {
     const E = g.events, dead = g.run.area === 1 ? [21, 22, 23] : g.run.area === 2 ? [25, 26, 27] : [29, 30, 31], school = g.run.area === 3, Fi = C.Fighter, Mo = C.Model;
@@ -122,8 +124,11 @@ const played = await page.evaluate(async ([every, part]) => {
   }
   if (part === 'later') {
     await run('the mat', 2, false); const inside = g.home.inside; await visit(false);
+    // Farthing goes along on this night: petted, in every scarf, with a penny in his mouth, wet, and knocked down.
+    const F = cm.farthing, him = () => g.world.deref(F.ref), pet = async () => { const e = him(), p = near(); T.x[e] = T.px[e] = p.x + 0.3; T.z[e] = T.pz[e] = p.z + 1.1; g.commands.dog(1); await run('Farthing, petted', 4, false); };
+    for (const what of [7, 3, 4, 5]) { g.commands.dog(what); await run('Farthing, a scarf', 0.4, false); } await pet();
     const p = near(); for (let id = 1; id <= 5; id++) { const e = cm.spawnEnemy(g, id, p.x + 1.5 + id * 0.5, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); }
-    g.ps.godMode = true; await run('every enemy', 4, false); await run('every skill', 9, true);
+    g.ps.godMode = true; await run('every enemy', 4, false); await run('every skill', 9, true); F.wet = 1; await run('Farthing, wet', 6, false); await pet(); g.events.emit(4, him(), 0, 30, T.x[him()], 0, T.z[him()], 2); await run('Farthing, down', 3, false);
     const l = g.dungeon.lamps[0]; go(l, 1.1); await run('lamp', 4, false); await run('its room', 4, true);
     await visit(true);
     return { loading, seen, draws: Math.round(n / every), facts: { inside, visited, night: g.home.night, lamps: g.level.lampsLit, steps: g.tick } };

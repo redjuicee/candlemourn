@@ -47,5 +47,10 @@ export async function arrive(url: string): Promise<ArrayBuffer | null> {
   let buf: ArrayBuffer | null = null;
   for (let go = 0; go < 2 && !buf; go++) try { buf = await once(url); } catch (e) { console.warn(`${url} did not arrive`, e); }
   if (!buf && !import.meta.env?.DEV) throw new ForPlayer(`Part of the game did not arrive (${url.split('/').pop()}). Check your connection, then try again.`);
-  return buf;
+  return buf && unpacked(buf);
+}
+/** Models are packed once more when the game is built (vite.config.ts): a third of their bytes. While developing they are not. */
+async function unpacked(buf: ArrayBuffer): Promise<ArrayBuffer> {
+  const [a, b] = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+  return a === 0x1f && b === 0x8b ? new Response(new Response(buf).body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : buf;
 }

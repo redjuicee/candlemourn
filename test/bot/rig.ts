@@ -2,7 +2,7 @@
 import type { DungeonData, Nav } from '../../src/world/types.ts';
 import type { Game, System } from '../../src/game/game.ts';
 import { Simulation } from '../../src/game/run.ts';
-import { newSave } from '../../src/game/save.ts';
+import { newSave, type Save } from '../../src/game/save.ts';
 import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
 import { generate } from '../../src/world/gen.ts';
@@ -26,8 +26,9 @@ export async function trySettings(settings: readonly string[]) {
   }
 }
 
-/** `area`: AreaId of the place that is played. */
-export function loadRig(pretend = false, area = 0): Rig {
+const withDog = (s: Save, dog: number): Save => (dog < 0 ? s : { ...s, candles: s.candles.map(() => 1), register: { counts: { 'dog.learned': dog, 'dog.met': 1 }, deeds: [] } });
+/** `area`: AreaId of the place that is played. `dog`: Farthing goes along and has learned so many things, -1 for without him. */
+export function loadRig(pretend = false, area = 0, dog = -1): Rig {
   const dungeon = pretend ? standinDungeon : (seed: number) => generate(seed, area), nav = pretend ? gridNav : createLocalNav;
   let last: Game | null = null;
   return {
@@ -35,7 +36,7 @@ export function loadRig(pretend = false, area = 0): Rig {
     make(seed, level, cls = 0, night = 1, heavy = 0) {
       // Component arrays are shared by every game in the process, so the last one has to be cleared away first.
       last?.world.reset();
-      const d = level ?? dungeon(seed), g = newGame(d, nav(d), seed, cls > 0 || night > 1 ? { ...newSave(cls), night, nightsDone: night - 1 } : null), list: System[] = pretend ? Object.values(standinSystems()) : systems;
+      const d = level ?? dungeon(seed), g = newGame(d, nav(d), seed, cls > 0 || night > 1 || dog >= 0 ? withDog({ ...newSave(cls), night, nightsDone: night - 1 }, dog) : null), list: System[] = pretend ? Object.values(standinSystems()) : systems;
       last = g;
       g.run.area = area; g.run.heavy = heavy;
       const sim = new Simulation(g, list);

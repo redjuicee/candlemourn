@@ -5,6 +5,7 @@
 import { BIG, CONDITIONS_DO as C } from './data/enemies.ts';
 import { DEEPEST_FINDS, growth, longRoad, NIGHT, pastEasy } from './data/home.ts';
 import { CONDITION_IDS, HEAVY, HEAVY_IDS, ON_SCALE, PAY_IDS, SITTING, SURE_CANDLES, WEIGHT, type ConditionId, type PayId } from './data/nights.ts';
+import { LEAF_MERCY, Tally } from './data/almanack.ts';
 import { GIVES, Mend } from './data/house.ts';
 import type { Game } from './game.ts';
 import { hung, stands } from './mending.ts';
@@ -58,11 +59,16 @@ const thin = (g: Game) => (under(g, 'thinSkin') ? C.thinSkin.both : 1);
 /** The dead: times the health and the damage they have on the first night. */
 export const deadHealth = (g: Game, model: number) => (1 + NIGHT.hp * growth(strengthOf(g))) * deep(g, SITTING.each.hp) * long(g, NIGHT.long.hp) * (1 + HEAVY.hp[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.hp : under(g, 'outing') && isBig(model) ? C.outing.hp : 1);
 export const deadPower = (g: Game) => (1 + NIGHT.damage * growth(strengthOf(g))) * (1 + NIGHT.later.damage * pastEasy(strengthOf(g))) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * thin(g) * (1 + HEAVY.damage[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.damage : 1);
+/** The Bidder's guests (player/kits/guests.ts): they stand where the scale is felt first, so with things on it they last longer and hit a little harder. Without any it is 1. */
+export const companyHealth = (g: Game) => 1 + HEAVY.company.health * HEAVY.damage[g.run.heavy]!;
+export const companyPower = (g: Game) => 1 + HEAVY.company.power * HEAVY.hp[g.run.heavy]!;
 /** Whoever keeps the candle. */
 export const bossHealth = (g: Game) => (1 + NIGHT.osmerHp * growth(strengthOf(g))) * deep(g, SITTING.each.boss) * long(g, NIGHT.long.boss) * (1 + HEAVY.boss[g.run.heavy]!);
 export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(strengthOf(g))) * (1 + NIGHT.later.keeper * pastEasy(strengthOf(g))) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * (1 + HEAVY.keeper[g.run.heavy]!) * thin(g) * (1 - GIVES.pictures.less * hung(g));
+/** The almanack's night is the same for everybody, and most of those who take a leaf are not that good: from the third time out on it hits a little less hard each time. */
+const spared = (g: Game) => { const { leaf } = g.run, out = leaf ? leaf.tally[Tally.Out]! - LEAF_MERCY.after : 0; return out > 0 ? Math.max(LEAF_MERCY.least, 1 - LEAF_MERCY.each * out) : 1; };
 /** Asked at every blow: after midnight they hit harder by the minute. */
-export const lateness = (g: Game) => (under(g, 'midnight') ? 1 + Math.min(C.midnight.most, C.midnight.more * Math.max(0, (g.level.seconds - C.midnight.from) / 60)) : 1);
+export const lateness = (g: Game) => spared(g) * (under(g, 'midnight') ? 1 + Math.min(C.midnight.most, C.midnight.more * Math.max(0, (g.level.seconds - C.midnight.from) / 60)) : 1);
 /** How fast they walk and how soon they are rested. Never how long a blow is announced. */
 export const deadSpeed = (g: Game) => (under(g, 'coffee') ? C.coffee.speed : 1);
 /** The river fog of the Ferry School: it lies in a hall until the hall's lamp takes, and outside until the first one does. */

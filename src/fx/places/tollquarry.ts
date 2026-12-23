@@ -51,7 +51,7 @@ export class TollFx implements JobFx {
     for (let i = 0; i < COINS; i++) {
       const left = coins.till[i]! - t; if (left <= 0) continue;
       const age = t - coins.from[i]!, up = age < 0.35 ? 0.55 * Math.sin(age / 0.35 * Math.PI) : 0.05 + 0.035 * Math.sin(t * 2.6 + i), on = left < 3 && (t * 6) % 2 < 0.7 ? 0.25 : 1, x = coins.x[i]!, z = coins.z[i]!;
-      d.push(D.Glow, x, 0, z, 0.62, 0, 1, 0, HOME, 0.42 * on, 0, 0);
+      const o = d.q; o[0] = x; o[2] = z; o[3] = 0.62; o[7] = 0.42 * on; d.pool(D.Glow, HOME);
       const a = t * 1.9 + i * 1.7;
       q[0] = x; q[1] = 0.17 + up; q[2] = z; q[3] = q[4] = 0.15; q[5] = 0.03; q[6] = 0; q[7] = 1; q[8] = 0; q[9] = 1.9 * on; q[10] = 0.02; q[11] = a; q[12] = i * 0.13; fx.solids.put(S.Plate, PENNY);
     }

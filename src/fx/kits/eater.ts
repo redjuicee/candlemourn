@@ -3,10 +3,11 @@
  * with a breath of plum behind it. Nothing of theirs is orange, and nothing is wet.
  */
 import type { Query, World } from '../../core/ecs.ts';
-import { Corpse, Model, Motion, Status, Transform } from '../../game/components.ts';
+import { Corpse, Model, Motion, Status, Transform, Zone } from '../../game/components.ts';
 import { HEAD, SINS, TABLE } from '../../game/data/eater.ts';
 import type { Game } from '../../game/game.ts';
-import { SkillId } from '../../game/ids.ts';
+import { Bar, SkillId } from '../../game/ids.ts';
+import { way } from '../../game/player/way.ts';
 import { bowlOut, carriesFor, owesFor } from '../../game/player/kits/eater.ts';
 import { sins } from '../../game/player/sins.ts';
 import type { Swing } from '../arcs.ts';
@@ -16,6 +17,7 @@ import { DUST, type Rgb } from '../palette.ts';
 import { Homing, P, rnd, spread, type Spec } from '../particles.ts';
 import * as R from '../recipes.ts';
 import type { KitFx } from './kit.ts';
+import { frame2, impact2, strewn } from './eater2.ts';
 
 const PLUM: Rgb = [1.15, 0.26, 0.95], DEEP: Rgb = [0.5, 0.1, 0.46], PEWTER: Rgb = [0.92, 0.98, 1.12], FAINT: Rgb = [0.42, 0.44, 0.52], SOOT: Rgb = [0.022, 0.016, 0.026], BREAD: Rgb = [0.42, 0.27, 0.13], CRUMB: Rgb = [0.6, 0.42, 0.2], LINEN: Rgb = [1.2, 1.16, 1.05], BLACK: Rgb = [0, 0, 0];
 
@@ -49,7 +51,7 @@ export const eater: KitFx = {
       case SkillId.Second: fx.stamp(D.Shock, x, y, z, 1.2, 0, 1, 0.14, PEWTER, 0.9, 0, 0.35); break;
       case SkillId.LetLie: p.burst(seep, 4, x + dx * 0.4, y + 1, z + dz * 0.4, 0.12, 0.5, 0.2, dx * 2, dz * 2); break;
       case SkillId.OnMyHead: p.ring(glint, 9, x, y + 0.2, z, 1.4, -1.6, 0.5); break;
-      case SkillId.Table:
+      case SkillId.Table: if (way[Bar.R]) { fx.stamp(D.Dark, x, y, z, 2.6, 0, 1, 0, BLACK, 0, 0.55, Math.max(0.25, wait) + 0.3); break; }
         // The cloth is shaken out: pale, along the whole of it, before the dark comes up.
         for (let k = 0; k < 7; k++) { const d = (k + 0.5) * (TABLE.length / 7); fx.stamp(D.Glow, x + dx * d, y, z + dz * d, 1.1, 0, 1, 0, LINEN, 0.32, 0, 0.6, wait * 0.3 + k * 0.045); }
         fx.stamp(D.Dark, x, y, z, 3.4, 0, 1, 0, BLACK, 0, 0.6, Math.max(0.25, wait) + 0.3);
@@ -87,7 +89,7 @@ export const eater: KitFx = {
         break;
       case SkillId.Table: laid(fx, x, y, z, dx, dz, r, kind, b.w[i]!); break;
       case SkillId.Leave: if (kind === 0) { p.ring(R.dust, 6, x, y + 0.12, z, 0.3, 1.1, 0.2, 0.7); fx.stamp(D.Shock, x, y, z, 1.2, 0, 1, 0.12, FAINT, 1, 0, 0.35); } else { p.burst(soot, 5, x, y + 0.4, z, 0.25, 0.5, 0.3); p.burst(R.dust, 4, x, y + 0.2, z, 0.25, 0.9, 0.3); } break;
-      default:
+      default: impact2(fx, g, i);
     }
   },
   ended(fx, g, i) { const b = g.events; fx.parts.burst(crumb, 5, b.x[i]!, b.y[i]!, b.z[i]!, 0.06, 1.3, 1); },
@@ -99,11 +101,12 @@ export const eater: KitFx = {
   },
   patch(fx, g, e, x, y, z, age, left) {
     const there = Math.min(1, age * 6, left * 2.5);
+    if (Zone.skill[e] === SkillId.CrustWay) { strewn(fx, e, x, y, z, there); return; }
     fx.decals.push(D.Dark, x, y, z, 1.5, 0, 1, 0, BLACK, 0, 0.55 * there, 0.3);
     fx.decals.push(D.Life, x, y, z, 0.62, Math.SQRT1_2, Math.SQRT1_2, 0, PEWTER, 0.55 * there, 0.2 * there, Math.min(1, left / 5), 0, Math.min(1, left / 5));
     if (rnd() < fx.dt * 9) fx.parts.spawn(seep, x + spread(0.25), y + 0.3, z + spread(0.25), 0, 0.3, 0); void g; void e;
   },
-  frame(fx, g, alpha) { bowl(fx, g); carried(fx, g); marks(fx, g, alpha); },
+  frame(fx, g, alpha) { bowl(fx, g); carried(fx, g); marks(fx, g, alpha); frame2(fx, g, alpha); },
   /** The chair, broken. */
   fell(fx, g, i) { const b = g.events, x = b.x[i]!, z = b.z[i]!; fx.solids.chips(DUST, 0, 7, x, 0.4, z, 0, 0, 0, 1.8, 2.6, 0.08); fx.parts.burst(R.dust, 5, x, 0.3, z, 0.3, 1, 0.3); },
 };
@@ -142,8 +145,9 @@ function carried(fx: Fx, g: Game) {
   const n = sins.count, p = fx.parts, new_ = Math.max(0, 1 - (g.time - sins.ateAt) * 4), heavy = n >= SINS.heavy;
   for (let k = 0; k < n; k++) {
     const a = fx.time * (k & 1 ? 0.9 : -0.75) + k * 2.399, r = 0.62 + (k % 3) * 0.11, h = 0.7 + ((k * 0.618) % 1) * 0.95 + Math.sin(fx.time * 1.7 + k) * 0.06, x = fx.px + Math.cos(a) * r, z = fx.pz + Math.sin(a) * r, s = 0.058 + (k === n - 1 ? new_ * 0.05 : 0);
-    p.show(P.Glow, DEEP, heavy ? 1.25 : 0.8, x, fx.py + h, z, 0, 1, 0, s * 2.1, s * 2.1, k * 0.3, 0.12);
-    p.show(P.Drop, SOOT, 1, x, fx.py + h, z, 0, 1, 0, s, s, k * 0.37, 0.05, 1);
+    const q = p.q; q[0] = x; q[1] = fx.py + h; q[2] = z; q[3] = q[5] = 0; q[4] = 1;
+    q[6] = q[7] = s * 2.1; if (heavy) q[8] = 1.25; else q[8] = 0.8; q[9] = k * 0.3; q[10] = 0.12; q[11] = 0; p.put(P.Glow, DEEP);
+    q[6] = q[7] = s; q[8] = 1; q[9] = k * 0.37; q[10] = 0.05; q[11] = 1; p.put(P.Drop, SOOT);
   }
   if (heavy) { fx.decals.push(D.Dark, fx.px, fx.py, fx.pz, 1.5 + 0.1 * Math.sin(fx.time * 2), 0, 1, 0, BLACK, 0, 0.42, 0.3); if (rnd() < fx.dt * 6) p.spawn(seep, fx.px + spread(0.3), fx.py + 0.4 + rnd(), fx.pz + spread(0.3), 0, 0.3, 0); }
   if (sins.headUntil <= 0) return;
@@ -156,14 +160,16 @@ function carried(fx: Fx, g: Game) {
 /** Whoever owes has a crumb over them; whoever carries the loaf is bent under something dark. */
 function marks(fx: Fx, g: Game, alpha: number) {
   if (world !== g.world) { world = g.world; bodies = g.world.query(Model, Transform, Status); } // alloc-ok: once for each world
+  const q = fx.parts.q, f = fx.decals.q;
   for (let i = 0; i < bodies.count; i++) {
     const e = bodies.ids[i]!, owes = owesFor(g, e), has = carriesFor(g, e);
     if ((owes <= 0 && has <= 0) || g.world.has(e, Corpse) || Model.hidden[e]) continue;
     const x = Transform.px[e]! + (Transform.x[e]! - Transform.px[e]!) * alpha, y = Transform.y[e]!, z = Transform.pz[e]! + (Transform.z[e]! - Transform.pz[e]!) * alpha, r = Motion.radius[e]!, top = y + (r > 0.8 ? 2.9 : 2) * Model.scale[e]!;
-    if (owes > 0) { const s = 0.05 * Math.min(1, owes); for (let k = 0; k < 2; k++) { const a = fx.time * 2 + e + k * 3.14; fx.parts.show(P.Glow, LINEN, 0.75, x + Math.cos(a) * 0.13, top, z + Math.sin(a) * 0.13, 0, 1, 0, s, s, e * 0.1 + k, 0.1); } }
+    if (owes > 0) { const s = 0.05 * Math.min(1, owes); for (let k = 0; k < 2; k++) { const a = fx.time * 2 + e + k * 3.14; q[0] = x + Math.cos(a) * 0.13; q[1] = top; q[2] = z + Math.sin(a) * 0.13; q[3] = q[5] = 0; q[4] = 1; q[6] = q[7] = s; q[8] = 0.75; q[9] = e * 0.1 + k; q[10] = 0.1; q[11] = 0; fx.parts.put(P.Glow, LINEN); } }
     if (has > 0) {
-      fx.parts.show(P.Drop, SOOT, 1, x, y + (top - y) * 0.72, z, 0, 1, 0, 0.16, 0.13, e * 0.3, 0.05, 1);
-      fx.decals.push(D.Life, x, y, z, r + 0.24, Math.SQRT1_2, Math.SQRT1_2, 0, DEEP, 1.3, 0.35, has, 0, has);
+      q[0] = x; q[1] = y + (top - y) * 0.72; q[2] = z; q[3] = q[5] = 0; q[4] = 1; q[6] = 0.16; q[7] = 0.13; q[8] = 1; q[9] = e * 0.3; q[10] = 0.05; q[11] = 1; fx.parts.put(P.Drop, SOOT);
+      // Quieter in a crowd, so that the pale one in the middle stays hers.
+      f[0] = x; f[1] = y; f[2] = z; f[3] = r + 0.24; f[4] = f[5] = Math.SQRT1_2; f[6] = 0; f[7] = 1.3 - 0.55 * fx.press; f[8] = 0.35; f[9] = f[11] = has; f[10] = 0; fx.decals.lay(D.Life, DEEP);
       if (rnd() < fx.dt * 5) fx.parts.spawn(seep, x + spread(0.2), y + 1.2, z + spread(0.2), 0, -0.2, 0);
     }
   }

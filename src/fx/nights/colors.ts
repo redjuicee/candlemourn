@@ -27,3 +27,11 @@ export const CROWNS: readonly Rgb[] = [
   [0.18, 1.05, 0.75], // letGo: deep water
   [2.2, 0.8, 0.85], // temper: raw pink, not the orange of a warning
 ];
+
+/** Those who were asked after (data/asked.ts, same order): the light somebody at home would know them by, brighter than any crown. */
+export const ASKED_LIGHTS: readonly Rgb[] = [
+  [2.4, 1.1, 1.5], [1.1, 1.3, 2.5], [2.3, 1.9, 0.5], // a pink glove, nine o'clock, brass buttons
+  [2.4, 1.3, 0.35], [0.4, 2.1, 1.6], [2.2, 2.2, 2.0], // a supper kept warm, a wet net, the back lamp
+  [2.5, 0.7, 0.6], [1.6, 1.2, 2.3], [1.3, 2.3, 0.5], // a Sunday dress, dusk on the far field, cut grass
+  [2.5, 2.1, 0.9], [2.1, 0.7, 2.2], [0.7, 1.8, 2.4], // the sun out, a party hat, a desk lamp's green glass
+];

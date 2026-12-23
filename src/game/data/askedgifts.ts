@@ -1,0 +1,18 @@
+/** What each of the twelve leaves the first time (data/asked.ts, same order): the id of a cherished thing that is had nowhere else. No imports but types. */
+import type { EffectId } from '../text.ts';
+import type { FindId } from './finds.ts';
+
+export const ASKED_GIFTS: readonly string[] = ['winnie_gloves', 'crispin_hood', 'miriam_button', 'edwin_boots', 'peg_ring', 'silas_lantern', 'ada_shroud', 'gabriel_coat', 'luke_brooch', 'constance_whistle', 'toby_hood', 'grace_lantern'];
+/** Most of them do two things at once that other things do one of. By the effect of the thing: which finds it is worth, how much, and which effects it has. */
+export const TWO_IN_ONE = {
+  backForIt: { finds: [['turnAbout', 1], ['goodMiss', 1]], bits: [] },
+  lightsOut: { finds: [], bits: ['openHood', 'softTread'] },
+  lookedIn: { finds: [['ofWroe', 1], ['goodRun', 1]], bits: [] },
+  oneThrow: { finds: [['grip', 1], ['fallsOn', 1.25]], bits: [] },
+  sundayHat: { finds: [['stoodStill', 1], ['washday', 1.25]], bits: [] },
+  wonTheBet: { finds: [['windfall', 1.25], ['ofThorpe', 1]], bits: [] },
+  sunsOut: { finds: [['atTheDoor', 1], ['sitDown', 1.25]], bits: [] },
+  statues: { finds: [['holdsFast', 1.25], ['kettle', 1]], bits: [] },
+  untilFriday: { finds: [['saveString', 1.25], ['brimful', 1.25]], bits: [] },
+} as const satisfies Record<string, { readonly finds: readonly (readonly [FindId, number])[]; readonly bits: readonly EffectId[] }>;
+export type TwoId = keyof typeof TWO_IN_ONE;

@@ -20,8 +20,12 @@ import { NIGHTS_UI } from '../game/words/nights.ts';
 import { REGISTER_UI } from '../game/words/register.ts';
 import { DOOR, LECTERN } from '../world/homespots.ts';
 import { boardReading } from './nights/board.ts';
+import { isNews, isOut, LANTERN, NEWS_OF, wentTo } from './nights/news.ts';
 import { Remembered } from './nights/remembered.ts';
 import { RopeSign } from './nights/ropes.ts';
+import { isHers } from '../game/systems/farthing.ts';
+import { FARTHING_UI } from '../game/words/farthing.ts';
+import { DogSign } from './nights/farthing.ts';
 
 /** Items on the floor live in `ps.floorItems` once the combat side is in; before that, whoever set `shell.lootItem`. */
 export function itemOnFloor(g: Game, index: number): Item | null {
@@ -130,12 +134,12 @@ const LANES = [0, 17, -14, 8, -20];
 const LABELS = 12;
 const RARITY = ['plain', 'kept', 'cherished', 'beloved'] as const;
 class Label {
-  readonly el: HTMLElement; readonly spot: Mover; private readonly name: Txt; private readonly better: Flag; private readonly theirs: Flag; private readonly on: Flag; readonly lit: Flag;
+  readonly el: HTMLElement; readonly spot: Mover; private readonly name: Txt; private readonly better: Flag; private readonly theirs: Flag; private readonly on: Flag; readonly lit: Flag; /** Something is hitting somebody right behind it. */ readonly thin: Flag;
   entity = -1; item: Item | null = null; width = 0; lift = 0; shown = 0; private rarity = -1; private slot = -1; private whose = 0; private readonly mark = slotMark();
   constructor(root: HTMLElement) {
     const name = h('span');
     this.el = h('div', 'label', h('div', 'tab', this.mark, name, svg(ICON.up))); root.append(this.el);
-    this.spot = new Mover(this.el); this.name = new Txt(name); this.better = new Flag(this.el, 'better'); this.theirs = new Flag(this.el, 'theirs'); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'lit');
+    this.spot = new Mover(this.el); this.name = new Txt(name); this.better = new Flag(this.el, 'better'); this.theirs = new Flag(this.el, 'theirs'); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'lit'); this.thin = new Flag(this.el, 'thin');
   }
   show(entity: number, item: Item | null, text: string, rarity: number, better: boolean, width: number) {
     this.entity = entity; this.item = item; this.width = width;
@@ -206,11 +210,14 @@ class LootLabels {
     if (!on) for (const l of this.labels) l.item = null;
   }
 
-  /** Keeps clear of the skills, the hint (when there is one), the name of whoever is under the pointer, and the other labels. */
-  frame(g: Game, p: Projector, dt: number, who: Hover, hint: boolean) {
+  /** Keeps clear of her while somebody is being hit, of the skills, the hint (when there is one), the name of whoever is under the pointer, and the other labels. */
+  frame(g: Game, p: Projector, dt: number, who: Hover, hint: boolean, busy: boolean) {
     if ((this.timer -= dt) <= 0) { this.timer = 0.12; this.choose(g); }
     const hover = g.input.hover ? g.world.deref(g.input.hover) : -1, step = 29 * screen.unit;
     let lowX = 0, lowY = -1;
+    // The box she stands in, warnings at her feet and all: nothing is written across that in a fight.
+    p.at(Transform.x[g.player] ?? 0, 0.8, Transform.z[g.player] ?? 0);
+    const hx = p.x, top = p.y - screen.h * 0.115, foot = p.y + screen.h * 0.1, half = screen.h * 0.085, p0 = p.y;
     for (let i = 0; i < this.count; i++) {
       const l = this.labels[i]!, e = l.entity;
       if (e < 0 || !g.world.isAlive(e)) { l.hide(); continue; }
@@ -219,6 +226,7 @@ class LootLabels {
       const x = p.x, w = l.width * screen.unit * 0.5, off = Math.abs(x - screen.w / 2) - w, floor = screen.h - screen.hud - (hint ? 58 : 8) * screen.unit - step;
       if (y > floor && off < screen.hu * 46) y = floor;
       if (who.shown && Math.abs(who.x - x) < w + who.half && y + step > who.top && y < who.bottom) y = who.top - step;
+      if (busy && Math.abs(hx - x) < w + half && y + step > top && y < foot) y = top - step;
       // Stack upwards out of the way of every label already placed, and look at them all again after each move.
       for (let guard = 0, j = 0; j < i && guard < 300; j++, guard++) {
         const o = this.labels[j]!;
@@ -227,7 +235,7 @@ class LootLabels {
           if (who.shown && Math.abs(who.x - x) < w + who.half && y + step > who.top && y < who.bottom) y = who.top - step;
         }
       }
-      l.spot.to(x, y); l.lit.set(e === hover);
+      l.spot.to(x, y); l.lit.set(e === hover); l.thin.set(busy && e !== hover && Math.abs(hx - x) < screen.h * 0.42 && Math.abs(y - p0) < screen.h * 0.3);
       if (y > lowY) { lowY = y; lowX = x; }
     }
     if (this.extra > 0) this.moreSpot.to(lowX, lowY + step);
@@ -262,7 +270,7 @@ class Hover {
     else this.hold -= dt;
     if (this.hold <= 0 || this.e < 0 || g.world.deref(this.handle) !== this.e) { this.on.set(false); this.shown = false; this.e = -1; return; }
     const i = this.e;
-    const name = NAMES[Model.id[i]!]!;
+    const name = Model.id[i] === ModelId.FerryDog && isHers(g.home.candles) ? FARTHING_UI.other : NAMES[Model.id[i]!]!;
     const share = Math.max(0, Health.hp[i]! / Math.max(1, Health.max[i]!)); if (was !== this.handle || this.lag < share) this.lag = share; else this.lag = Math.max(share, this.lag - dt * (0.1 + (this.lag - share) * 2.4));
     this.name.set(name); this.bar.set(share); this.soft.set(this.lag);
     p.at(Transform.x[i]!, HEIGHT[Model.id[i]!]! * Math.max(0.5, Model.scale[i]!), Transform.z[i]!);
@@ -339,22 +347,28 @@ const TALL = [0, 1.75, 2.15, 2.1, 2.15, 2.35, 2.5, 1.75], NEAR_THEM = 4.6;
 /** Doorway.index of the coats and of the board (systems/home.ts), and where the board hangs, seen from the door. */
 const AT_COATS = 4, AT_BOARD = 5, AT_BOOK = 6, BOARD_X = -1.15, BOARD_Z = 0.12, BOOK_X = LECTERN.x - DOOR.x, BOOK_Z = LECTERN.z - DOOR.z;
 class Signs {
+  /** A small lantern hangs there for as long as nobody has been to look. */
+  private readonly fresh: Flag[] = []; private readonly news = new Uint8Array(8); private look = -9;
   private readonly on: Flag[] = []; private readonly lit: Flag[] = []; private readonly spot: Mover[] = []; private readonly name: Txt[] = []; private readonly what: Txt[] = [];
   constructor(root: HTMLElement) {
     // 0 is the door, 5 the coats, 6 the board, 7 the register.
-    for (let i = 0; i <= 7; i++) { const n = h('b'), w = h('span'), el = h('div', 'sign', h('div', '', n, w)); root.append(el); this.on.push(new Flag(el, 'on')); this.lit.push(new Flag(el, 'lit')); this.spot.push(new Mover(el)); this.name.push(new Txt(n)); this.what.push(new Txt(w)); }
+    for (let i = 0; i <= 7; i++) { const n = h('b'), w = h('span'), el = h('div', 'sign', ...(NEWS_OF[i] ? [h('i', 'fresh', svg(LANTERN))] : []), h('div', '', n, w)); root.append(el); this.fresh.push(new Flag(el, 'news')); this.on.push(new Flag(el, 'on')); this.lit.push(new Flag(el, 'lit')); this.spot.push(new Mover(el)); this.name.push(new Txt(n)); this.what.push(new Txt(w)); }
   }
-  frame(g: Game, p: Projector, title: boolean) {
+  frame(g: Game, p: Projector, title: boolean, large: boolean) {
     const home = g.dungeon.home; if (!home) return;
     const { inside, talking, told, passing } = g.home, x = Transform.x[g.player] ?? 0, z = Transform.z[g.player] ?? 0, over = g.input.hover ? g.world.deref(g.input.hover) : -1, quiet = title || talking > 0 || passing > 0 || g.home.coats || g.home.booking || boardReading(g), hung = g.home.board.length > 0;
     const spot = over >= 0 && g.world.has(over, Doorway), who = over >= 0 && g.world.has(over, Folk) ? Folk.npc[over]! : spot && Doorway.index[over] === AT_COATS ? 5 : spot && Doorway.index[over] === AT_BOARD ? 6 : spot && Doorway.index[over] === AT_BOOK ? 7 : 0;
+    // What is not spoken of yet says nothing by itself, only under the pointer (nights/news.ts). Asked twice a second.
+    if (Math.abs(g.time - this.look) > 0.5) { this.look = g.time; for (let i = 4; i <= 7; i++) { const id = NEWS_OF[i]!; this.news[i] = !inside ? 0 : isNews(g, id) ? 2 : isOut(g, id) ? 1 : 0; } }
+    if (inside && (talking === 4 || g.home.coats || g.home.booking || g.home.reading)) { wentTo(g, talking === 4 ? 'strengthen' : g.home.coats ? 'coats' : g.home.booking ? 'register' : 'board'); this.look = -9; }
+    const { news } = this;
     // Never two on top of each other: the nearest one speaks for itself first.
     let near = 0, best = NEAR_THEM;
-    if (inside && !quiet) for (let i = 1; i <= 5; i++) { const at = i === 5 ? home.pegs : home.people[i]!, d = Math.hypot(at.x - x, at.z - z); if (d < best) { best = d; near = i; } }
-    if (inside && !quiet && hung && Math.hypot(home.door.x + BOARD_X - x, home.door.z + BOARD_Z - z) < Math.min(best, 2.6)) near = 6;
-    if (inside && !quiet && Math.hypot(home.door.x + BOOK_X - x, home.door.z + BOOK_Z - z) < Math.min(best, 2.2)) near = 7;
+    if (inside && !quiet) for (let i = 1; i <= 5; i++) { if (i > 3 && news[i] === 0) continue; const at = i === 5 ? home.pegs : home.people[i]!, d = Math.hypot(at.x - x, at.z - z); if (d < best) { best = d; near = i; } }
+    if (inside && !quiet && hung && news[6]! > 0 && Math.hypot(home.door.x + BOARD_X - x, home.door.z + BOARD_Z - z) < Math.min(best, 2.6)) near = 6;
+    if (inside && !quiet && news[7]! > 0 && Math.hypot(home.door.x + BOOK_X - x, home.door.z + BOOK_Z - z) < Math.min(best, 2.2)) near = 7;
     for (let i = 1; i <= 7; i++) {
-      const show = inside && !quiet && (i === who || (i === near && !(who >= 6 && near >= 6))); this.on[i]!.set(show); if (!show) continue;
+      const show = inside && !quiet && (i === who || (i === near && !(who >= 6 && near >= 6))); const hangs = i > 3 && news[i] === 2 && inside && !large; this.on[i]!.set(show); this.fresh[i]!.set(hangs); if (!show && !hangs) continue;
       if (i === 6) { this.name[6]!.set(NIGHTS_UI.board); this.what[6]!.set(NIGHTS_UI.boardUnder); this.lit[6]!.set(who === 6); p.at(home.door.x + BOARD_X, TALL[6]!, home.door.z + BOARD_Z); this.spot[6]!.to(p.x, p.y); continue; }
       if (i === 7) { this.name[7]!.set(REGISTER_UI.title); this.what[7]!.set(REGISTER_UI.under); this.lit[7]!.set(who === 7); p.at(home.door.x + BOOK_X, TALL[7]!, home.door.z + BOOK_Z); this.spot[7]!.to(p.x, p.y); continue; }
       const at = i === 5 ? home.pegs : home.people[i]!; this.name[i]!.set(i === 5 ? WHO.coats : npcName(i, told)); this.what[i]!.set(i === 5 ? WHO.coatsWhat : TRADES[i]!); this.lit[i]!.set(i === who);
@@ -373,17 +387,19 @@ class Signs {
 export class WorldLayer {
   readonly projector = new Projector();
   /** Set each frame by the interface: a hint is up; the walls are to keep quiet. */
-  hint = false; hush = false; /** A title stands over the middle of the picture. */ title = false;
+  hint = false; hush = false; /** Something is being said over the middle of the picture. */ title = false; /** And it is said large. */ large = false;
   /** Somebody is being hit just now; a page or the large map lies over everything. */ busy = false; covered = false;
   private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall; private readonly lost: Lost; private readonly signs: Signs; private readonly dishes: Dishes; private readonly remembered: Remembered; private readonly aside: Aside;
-  private readonly visitor: Visitor; private readonly rope: RopeSign;
+  private readonly visitor: Visitor; private readonly rope: RopeSign; private readonly dog: DogSign;
   constructor(root: HTMLElement, g: Game) {
-    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.aside = new Aside(root); this.visitor = new Visitor(root); this.rope = new RopeSign(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
+    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.aside = new Aside(root); this.visitor = new Visitor(root); this.rope = new RopeSign(root); this.dog = new DogSign(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
   }
   /** A kindness was taken: index into KINDNESS_IDS. */
   took(kind: number) { this.dishes.took(kind); }
   /** F: takes the dish that is meant, or the nearest, or pulls the bell rope she stands by. False when there is neither. */
-  takeDish(g: Game) { return this.dishes.take(g) || this.rope.pull(g); }
+  takeDish(g: Game) { return this.dishes.take(g) || this.rope.pull(g) || this.dog.pet(g); }
+  /** He is there, and would like it. */
+  get byDog() { return this.dog.offers; }
   /** She stands near a bell rope that would do something. */
   get byRope() { return this.rope.offers; }
   hit(target: number, x: number, y: number, z: number, amount: number, flags: number) {
@@ -395,8 +411,8 @@ export class WorldLayer {
   frame(v: View, g: Game, dt: number) {
     const p = this.projector;
     p.read(v);
-    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title); this.aside.frame(g, p, this.title || this.covered); this.visitor.frame(g, p, dt, this.title || this.covered); this.rope.frame(g, p, this.covered); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
+    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint, this.busy); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title, this.large); this.aside.frame(g, p, this.title || this.covered); this.visitor.frame(g, p, dt, this.title || this.covered); this.rope.frame(g, p, this.covered); this.dog.frame(g, p, this.covered || this.title); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
   }
-  clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); this.visitor.clear(); this.rope.clear(); }
+  clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); this.visitor.clear(); this.rope.clear(); this.dog.clear(); }
   rehearse(on: boolean) { this.loot.rehearse(on); }
 }

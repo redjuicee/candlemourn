@@ -14,18 +14,19 @@ import { Flag, Scale, TURN, Txt, h, num, onResize, ready, replay, screen, svg } 
 import { BOSS_PINS } from './look/sizes.ts';
 import { hang, setPiece } from './look/smithy.ts';
 import { HUD_WORDS as WORDS } from './say.ts';
-import { skillPicture } from './atlas.ts';
+import { skillPicture, wayPicture } from './atlas.ts';
+import { WAYS_TEXT } from '../game/words/ways.ts';
 import { burden } from './kits/eater.ts';
-import { FACTS } from './kits/index.ts';
+import { FACTS, WAY_FACTS } from './kits/index.ts';
 import { settings } from './settings.ts';
 import { pointerOver } from './shell.ts';
 
 /** One place on the bar: the skill that lies on it, its key, and its picture and words. */
-interface TileSpec { id: number; at: number; key: string; picture: string; text: SkillText }
+interface TileSpec { id: number; at: number; key: string; picture: string; text: SkillText; /** Done the other way (game/ways.ts). */ other: boolean; cls: number }
 /** The places left of the candle and right of it, in the order they stand there. */
 const LEFT = [Bar.Drink, Bar.Step, Bar.Main, Bar.Second] as const, RIGHT = [Bar.Q, Bar.W, Bar.E, Bar.R] as const;
 const KEY = ['mouse-left', 'mouse-right', 'Q', 'W', 'E', 'R', 'Space', '1'] as const;
-const specOf = (cls: number, at: number): TileSpec => ({ id: kitFor(cls).bar[at]!, at, key: KEY[at]!, picture: SKILL_PICTURES[cls]![at]!, text: at === Bar.Drink ? SKILLS.chrism : CLASSES[cls]!.skills[at]! });
+const specOf = (cls: number, at: number, ways: number): TileSpec => { const text = (ways >> at) & 1 ? WAYS_TEXT[cls]![at] : null; return { id: kitFor(cls).bar[at]!, at, key: KEY[at]!, picture: SKILL_PICTURES[cls]![at]!, text: text ?? (at === Bar.Drink ? SKILLS.chrism : CLASSES[cls]!.skills[at]!), other: !!text, cls }; };
 const FLAME = '<svg viewBox="0 0 16 22"><path fill="currentColor" d="M8 0c5 6 7 9 7 13.500a7 7 0 0 1-14 0C1 9 3 6 8 0z"/></svg>';
 const mouse = (right: boolean) => `<svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="1.5" width="15" height="21" rx="7.5"/><path d="M10 2v8M3 10h14"/><path fill="currentColor" stroke="none" d="${right ? 'M10 1.5a7.5 7.5 0 0 1 7.5 7.5v1H10z' : 'M10 1.5A7.5 7.5 0 0 0 2.5 9v1H10z'}"/></svg>`;
 
@@ -58,7 +59,7 @@ class Tile {
   constructor(spec: TileSpec, game: () => Game | null) {
     this.spec = spec;
     const flask = spec.id === SkillId.Chrism, left = h('b', 'left'), cost = h('span', 'cost'), glint = h('i', 'glint'), oil = h('i');
-    const picture = flask ? h('div', 'oil', oil, this.sweep.el, glint) : h('div', 'picture', skillPicture(spec.picture), this.sweep.el, glint);
+    const picture = flask ? h('div', 'oil', oil, this.sweep.el, glint) : h('div', 'picture', spec.other ? wayPicture(spec.cls, spec.at) : skillPicture(spec.picture), this.sweep.el, glint);
     const niche = h('div', 'niche', picture, h('i', 'frame'), left, cost);
     const key = h('span', 'lk-key');
     if (spec.key.startsWith('mouse')) { key.classList.add('mouse'); key.append(svg(mouse(spec.key === 'mouse-right'))); } else key.textContent = spec.key;
@@ -73,6 +74,7 @@ class Tile {
       for (let i = 0; i < 3; i++) { const p = h('i'); row.append(p); this.pipEls.push(p); this.pips.push(new Flag(p, 'on')); }
       niche.append(row);
     }
+    if (spec.other) { this.el.classList.add('other'); niche.append(h('i', 'way')); }
     if (flask) { this.el.classList.add('chrism'); this.oil = new Scale(oil, 'y'); }
     this.left = new Txt(left); this.cost = new Txt(cost);
     this.cooling = new Flag(this.el, 'cooling'); this.poor = new Flag(this.el, 'poor'); this.locked = new Flag(this.el, 'locked');
@@ -111,7 +113,7 @@ const KEY_NAME: Record<string, string> = { 'mouse-left': WORDS.leftClick, 'mouse
 function about(el: HTMLElement, spec: TileSpec, g: Game) {
   const { ps } = g, t = spec.text, id = spec.id, p = g.player, power = p >= 0 ? Fighter.power[p] || 1 : 1, hit = (n: number, fire = false) => String(Math.round(n * power * (mul[spec.at] ?? 1) * (fire ? 1 + ps.stats[1]! / 100 : 1))), facts: string[] = [];
   const f = WORDS.facts;
-  if (spec.at !== Bar.Drink) facts.push(...(FACTS[ps.cls]?.[spec.at]?.(g, hit) ?? []));
+  if (spec.at !== Bar.Drink) facts.push(...((spec.other ? WAY_FACTS : FACTS)[ps.cls]?.[spec.at]?.(g, hit) ?? []));
   if (id === SkillId.Chrism) facts.push(`+${Math.round(CHRISM.heal * (100 + ps.stats[10]!))}% ${f.health}`, `${ps.chrism} / ${ps.chrismMax} ${f.left}`);
   const small: string[] = [], cd = ps.cooldownMax[id]!, cost = ps.cost[id]!;
   if (!ps.unlocked[id]) small.push(`${WORDS.opens} ${OPENS_AT[spec.at] ?? 0}`);
@@ -185,16 +187,16 @@ export class Hud {
   painted: Promise<unknown> = Promise.resolve();
 
   /** The two halves of the bar, and what lays a class's skills on them. */
-  private readonly rows: HTMLElement[]; private readonly fill: (cls: number) => void; private cls = -1;
+  private readonly rows: HTMLElement[]; private readonly fill: (cls: number, ways: number) => void; private cls = -1; private ways = 0;
 
   constructor(root: HTMLElement, cls = 0) {
     const game = () => this.g;
     this.rows = [h('div', 'row a'), h('div', 'row b')];
-    this.fill = (cls) => {
-      this.cls = cls; this.tiles.length = 0; this.byId.length = 0;
-      [LEFT, RIGHT].forEach((places, n) => this.rows[n]!.replaceChildren(...places.map((at) => { const s = specOf(cls, at), t = new Tile(s, game); this.tiles.push(t); this.byId[s.id] = t; return t.el; })));
+    this.fill = (cls, ways) => {
+      this.cls = cls; this.ways = ways; this.tiles.length = 0; this.byId.length = 0;
+      [LEFT, RIGHT].forEach((places, n) => this.rows[n]!.replaceChildren(...places.map((at) => { const s = specOf(cls, at, ways), t = new Tile(s, game); this.tiles.push(t); this.byId[s.id] = t; return t.el; })));
     };
-    this.fill(cls);
+    this.fill(cls, 0);
     const level = h('b'), xp = h('i', 'fill'), pennies = h('b');
     this.tip = h('i', 'wick');
     const seal = h('div', 'seal', level), purse = h('div', 'purse', h('i'), pennies), beam = h('div', 'beam'), arms = h('div', 'arms');
@@ -230,7 +232,8 @@ export class Hud {
 
   frame(g: Game, dt: number) {
     this.g = g;
-    if (g.ps.cls !== this.cls) this.fill(g.ps.cls);
+    let ways = 0; for (let at = 0; at < g.ps.way.length; at++) ways |= g.ps.way[at]! << at;
+    if (g.ps.cls !== this.cls || ways !== this.ways) this.fill(g.ps.cls, ways);
     const { ps } = g, p = g.player, hp = p >= 0 ? Math.max(0, Health.hp[p]!) : 1, max = p >= 0 ? Math.max(1, Health.max[p]!) : 1, burn = ps.flame / Math.max(1, ps.flameMax);
     this.candle.draw(dt, hp / max, ps.dead ? 0 : burn, this.hurt);
     this.hurt = 0;

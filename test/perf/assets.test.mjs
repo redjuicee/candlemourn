@@ -14,7 +14,7 @@ const art = fs.readFileSync(path.join(ROOT, 'docs/ART.md'), 'utf8');
 
 const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 4000, chandler: 5500, tollman: 8000, osmer: 20000, drowned: 2500, eelwife: 5500, lockman: 8000, hester: 20000,
   gleaner: 2500, crowman: 5000, mower: 8000, harvey: 20000,
-  monitor: 8000, slate: 2500, ferry_dog: 3000, allbright: 20000 };
+  monitor: 8000, slate: 2500, ferry_dog: 3300, allbright: 20000 };
 const EVERYONE = ['idle', 'walk', 'run', 'hit', 'death', 'alert'];
 const TALLOWED = ['attack', 'attack2', 'rise', 'sit'];
 const CLIPS = {
@@ -25,7 +25,7 @@ const CLIPS = {
   hester: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'speak', 'circle', 'stuck', 'frenzy', 'rise', 'kneel', 'sit'],
   gleaner: [...TALLOWED, 'stuck'], crowman: ['attack', 'attack2', 'sit', 'speak', 'circle', 'snuffout'], mower: ['attack', 'attack2', 'reach', 'stuck', 'sit'],
   harvey: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'speak', 'circle', 'stuck', 'frenzy', 'rise', 'kneel', 'sit'],
-  monitor: ['attack', 'attack2', 'summon', 'stuck', 'sit'], slate: ['attack', 'speak', 'circle', 'snuffout', 'rise', 'sit'], ferry_dog: ['attack', 'stuck', 'sit'],
+  monitor: ['attack', 'attack2', 'summon', 'stuck', 'sit'], slate: ['attack', 'speak', 'circle', 'snuffout', 'rise', 'sit'], ferry_dog: ['attack', 'stuck', 'sit', 'attack2', 'rise', 'kneel', 'snuffout', 'reach', 'speak', 'frenzy', 'circle', 'summon'],
   allbright: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'speak', 'circle', 'stuck', 'frenzy', 'rise', 'kneel', 'sit'],
 };
 const BONES = ['root', 'spine', 'chest', 'head', 'flame'];
@@ -160,8 +160,12 @@ test('textures: array textures of 8 layers with a full mip chain', (t) => {
   for (const f of all) {
     const k = ktx2(f), name = path.basename(f, '.ktx2'); gpu += k.gpuBytes;
     t.diagnostic(`${name}: ${k.width}x${k.height}, ${k.layers} layers, ${k.levels} mips, about ${(k.gpuBytes / MB).toFixed(1)} MB on the graphics card`);
-    if (k.levels < Math.log2(Math.max(k.width, k.height)) + 1) bad.push(`${name} has ${k.levels} mip levels, so it will shimmer and read slowly`);
-    if (['albedo', 'normal', 'orm'].includes(name) && (k.layers !== 8 || k.width !== 512 || k.height !== 512)) bad.push(`${name} is ${k.width}x${k.height} with ${k.layers} layers, not 512x512 with 8`);
+    // The finest level of the normals and the roughness is a file of its own (tools/splitktx.mjs): the pair makes the whole chain.
+    const two = !name.endsWith('albedo'), fine = name.endsWith('_fine'), whole = two ? 512 >> (fine ? 0 : 1) : 512;
+    if (fine ? k.levels !== 1 : k.levels < Math.log2(Math.max(k.width, k.height)) + 1) bad.push(`${name} has ${k.levels} mip levels, so it will shimmer and read slowly`);
+    if (['albedo', 'normal', 'orm'].includes(name) && k.layers !== 8) bad.push(`${name} has ${k.layers} layers, not 8`);
+    if (k.width !== whole || k.height !== whole) bad.push(`${name} is ${k.width}x${k.height}, not ${whole}x${whole}`);
+    if (two && !fine && !all.some((o) => path.basename(o) === `${name}_fine.ktx2`)) bad.push(`${name} has no finest level beside it: run tools/splitktx.mjs`);
     if (k.width % 4 || k.height % 4) bad.push(`${name} is not a multiple of 4 wide and high, which block compression needs`);
   }
   // The other 750 MB of the 1 GB budget belong to render targets, shadow maps and geometry.

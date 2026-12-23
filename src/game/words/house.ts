@@ -9,9 +9,9 @@ import type { MendId } from '../data/house.ts';
 import type { ClassKey } from '../ids.ts';
 import type { EveningLine, NpcKey } from '../text.ts';
 
-export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'thursday' | 'letter' | 'sitting' | 'beloved' | 'remembered' | 'heavy' | 'coat' | 'known.abbey' | 'known.weir' | 'known.field' | 'school' | 'allbright' | 'known.school' | 'others' | 'weather' | 'places' | `set.${SetId}` | `first.${ClassKey}` | `mended.${MendId}`;
+export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'thursday' | 'letter' | 'sitting' | 'beloved' | 'remembered' | 'heavy' | 'coat' | 'known.abbey' | 'known.weir' | 'known.field' | 'school' | 'allbright' | 'known.school' | 'dog' | 'scarf' | 'others' | 'weather' | 'places' | `set.${SetId}` | `first.${ClassKey}` | `mended.${MendId}` | `asked.${string}`;
 /** Those that are written here. What is said about the house itself is in words/mended.ts. */
-export type WrittenId = Exclude<RemarkId, `mended.${MendId}`>;
+export type WrittenId = Exclude<RemarkId, `mended.${MendId}` | `asked.${string}`>;
 
 /** Several lines under one name are said in turn; where a topic goes by steps (game/remarks.ts), the second waits for the second step. */
 export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey, readonly string[]>>>>> = {
@@ -58,6 +58,17 @@ export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey,
     bess: ["I let out Sim Tallis's coat for him. It was all in the arms.", 'Nine coats I cut for that school, one winter. All with room to grow.'],
     tobit: ["There's a slate I won't sell. The sum's wrong, and it's my hand.", 'Somebody saw me up the lane once, in a fog. I never got his name.'],
     maud: ['Yes, you can light one off another. It is the same flame after.', 'No, hers was not like the others. She only wanted them to see.'],
+  },
+  // Farthing has come home with her (words/farthing.ts), and Bess has had her tape round him. Tobit was in the boat once, and does not know it.
+  dog: {
+    ida: ["There's been a saucer down by that door for years. Well. There.", 'He can have the warm side. I only ever use the one.'],
+    bess: ["He's had the end off my tape. No, leave him. It was only the end."],
+    tobit: ["That's a ferry dog. Now, how would I know that's a ferry dog?"],
+    maud: ['No wax on him at all. I looked. I was glad to see it.'],
+  },
+  scarf: {
+    ida: ['He goes and looks at himself in the kettle.'],
+    bess: ['He stood for it like a gentleman. Twice round, and no pins.'],
   },
   // She went out, and is back.
   beaten: {

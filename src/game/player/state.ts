@@ -2,10 +2,12 @@
 import { clamp } from '../../core/math.ts';
 import { Fighter, Health, Transform } from '../components.ts';
 import { AFFIX_IDS, EffectBit, STAT_CAP } from '../data/items.ts';
+import { TWO_IN_ONE, type TwoId } from '../data/askedgifts.ts';
 import { Find, FIND_COUNT, worth, SET_FOUR, SET_IDS, SETS, type FindId } from '../data/finds.ts';
 import { KINDNESS, Kind } from '../data/nights.ts';
 import { KNACK, Knack } from '../data/trade.ts';
 import { CHRISM, FLAME, OPENS_AT, PLAYER } from '../data/skills.ts';
+import { byRings } from '../jobs/tally.ts';
 import { herFlame, herHand, herSkills } from '../foes.ts';
 import { heldSpeed } from '../held.ts';
 import type { Game } from '../game.ts';
@@ -16,6 +18,8 @@ import { Bar, BAR_COUNT, ClassId } from '../ids.ts';
 import { foundSpeed } from '../systems/finds.ts';
 import { mul } from './boons.ts';
 import { sins } from './sins.ts';
+import { way } from './way.ts';
+import { WAY_NEEDS, WAY_USES } from '../data/ways.ts';
 import type { Kit } from './kit.ts';
 import { kitFor } from './kits/index.ts';
 
@@ -104,6 +108,12 @@ export function gainFlame(g: Game, n: number, fed = true) {
   ps.flame = Math.min(ps.flameMax, ps.flame + n);
 }
 
+/** Which skills are done the other way tonight: those she has chosen and that have opened for her. */
+function wearWays(g: Game) {
+  const { ps, home } = g, { counts } = home.register;
+  for (let at = 0; at < BAR_COUNT; at++) way[at] = (home.ways >> at) & 1 && kit.ways?.[at] && (counts[WAY_USES[ps.cls]![at]!] ?? 0) >= WAY_NEEDS[ps.cls]![at]! ? 1 : 0;
+}
+
 /** Recomputes everything that depends on level and keepsakes. Called when either changes, not every step. */
 export function refreshStats(g: Game) {
   const { ps } = g, s = ps.stats, e = g.player;
@@ -117,6 +127,8 @@ export function refreshStats(g: Game) {
     ps.effects |= EffectBit[it.effect as keyof typeof EffectBit] ?? 0;
     const f = Find[it.effect as FindId];
     if (f !== undefined) ps.finds[f] = Math.max(ps.finds[f]!, worthOf(it));
+    const two = TWO_IN_ONE[it.effect as TwoId];
+    if (two) { for (const b of two.bits) ps.effects |= EffectBit[b]; for (const q of two.finds) ps.finds[Find[q[0]]] = Math.max(ps.finds[Find[q[0]]]!, q[1]); } // alloc-ok: only when keepsakes or the level change
   }
   // Two of somebody's things add to her stats, three do something, four do it harder.
   for (const id of SET_IDS) { // alloc-ok: only when keepsakes or the level change
@@ -149,9 +161,10 @@ export function refreshStats(g: Game) {
 
   ps.flameMax = Math.round((FLAME.max + of('flameMax') + K.oil.flame * has[Kind.oil]! + T.flask.flame * know[Knack.flask]! + (stands(g, Mend.table) > 1 ? H.table.flame : 0)) * herFlame(g));
   ps.flame = Math.min(ps.flame, ps.flameMax);
+  wearWays(g);
   const sooner = 1 - of('cooldown') / 100, late = Math.pow(1 - K.evening.sooner, has[Kind.evening]!), c = ps.cooldownMax, ready = 1 - T.own.sooner * know[Knack.sooner]!;
   for (let at = 0; at < BAR_COUNT; at++) {
-    const id = kit.bar[at]!, n = kit.numbers[at]!;
+    const id = kit.bar[at]!, n = (way[at] ? kit.ways?.[at] : null) ?? kit.numbers[at]!;
     // The right button and the Chrism are as quick as their clips; nothing worn changes that.
     c[id] = at === Bar.Step ? kit.step.recharge * sooner : at === Bar.Second || at === Bar.Drink ? n.cooldown : n.cooldown * sooner * (at === Bar.E || at === Bar.R ? late : 1) * (T.sooner[ps.cls]!.includes(at) ? ready : 1);
     ps.cost[id] = n.cost; ps.unlocked[id] = ps.level >= OPENS_AT[at]! ? 1 : 0;
@@ -164,5 +177,5 @@ export function refreshStats(g: Game) {
   Health.hp[e] = clamp(max > was ? Health.hp[e]! * (max / Math.max(1, was)) : Health.hp[e]!, Math.min(1, Health.hp[e]!), max);
   Health.armor[e] = of('armour') / 100;
   Fighter.level[e] = ps.level;
-  Fighter.power[e] = (1 + PLAYER.powerPerLevel * (ps.level - 1)) * (1 + of('damage') / 100) * (1 + T.sleeves.damage * know[Knack.sleeves]!) * herHand(g);
+  Fighter.power[e] = (1 + PLAYER.powerPerLevel * (ps.level - 1)) * (1 + of('damage') / 100) * (1 + T.sleeves.damage * know[Knack.sleeves]!) * herHand(g) * byRings(g);
 }

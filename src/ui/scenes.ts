@@ -2,20 +2,23 @@ import type { Game } from '../game/game.ts';
 import { heaviestHere } from '../game/foes.ts';
 import { HEAVY_UI } from '../game/words/heavy.ts';
 import { PEAL } from '../game/data/windows.ts';
-import { AreaId, UiSound } from '../game/ids.ts';
+import { AREA_COUNT, AreaId, UiSound } from '../game/ids.ts';
+import { readSave, SAVE_KEY } from '../game/save.ts';
 import { lampNow, threeNow } from '../game/systems/notices.ts';
 import { THREE } from '../game/words/harvey.ts';
 import { LAMP } from '../game/words/lamp.ts';
-import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, keeperOf, KEEPERS, UI, darkFor, type KeeperWords } from '../game/text.ts';
+import { DEATH_FIRST, DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, keeperOf, KEEPERS, UI, darkFor, type KeeperWords } from '../game/text.ts';
 import { Candle } from './candle.ts';
 import { Flag, Txt, h, onResize, ready, replay, screen, svg } from './dom.ts';
 import { forgeLook } from './look/smithy.ts';
+import { Stage } from './story/stage.ts';
 import { button } from './look/look.ts';
 import { paper } from './paper.ts';
 import { Transform } from '../game/components.ts';
 import { BROKEN, CARRIES, DROPPED, DROPPED_OUTSIDE, NIGHT_NAME } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 import { nextArea } from '../game/areas.ts';
+import { candlesOut } from '../game/coats.ts';
 import { stubPlaces } from '../game/trade.ts';
 import { NIGHTS_UI } from '../game/words/nights.ts';
 import { DEED_SAID, REGISTER_UI } from '../game/words/register.ts';
@@ -50,7 +53,7 @@ export class Death {
   show() {
     if (this.open) return;
     this.open = true; this.age = 0; this.times++; this.wait(true);
-    this.line.set(deathLine(this.n++, this.game().level.lampsLit)); this.count();
+    { const { register } = this.game().home; this.line.set((register.counts['deaths'] ?? 0) <= 1 && candlesOut(this.game()) === 0 ? DEATH_FIRST : deathLine(this.n++, this.game().level.lampsLit)); } this.count();
     this.on.set(true); this.el.inert = false;
   }
   /** In a sitting: how many stubs of candle that leaves. The game counts the one that has just gone when she goes out, or when she gets up. */
@@ -146,7 +149,7 @@ export class Ending {
   private readonly game: () => Game; private readonly deaths: () => number;
   private readonly slip: Slip; private readonly board: () => void; private readonly ways = h('div', 'onward');
   /** One page more, once: the first time all three candles are out, and the first time the lamp at the landing is turned down. */
-  private readonly leaf: HTMLElement; private readonly leafOn: Flag; private readonly turn: HTMLButtonElement; private leafed = false; private leafBits: HTMLElement[] = [];
+  private readonly stage = new Stage(1.1); private readonly leaf: HTMLElement; private readonly leafOn: Flag; private readonly turn: HTMLButtonElement; private leafed = false; private leafBits: HTMLElement[] = [];
   /** `board`: brings up the notices for another night. */
   /** Opens the register over it. */
   private readonly read: () => void;
@@ -155,7 +158,7 @@ export class Ending {
     const dark = h('p', 'dark'); this.dark = new Txt(dark);
     this.page = h('div', 'entries');
     this.book = h('div', 'book', h('div', 'window', this.page)); paper(this.book);
-    this.turn = button(THREE.turn, () => { if (this.part !== 3) return; uiSound(UiSound.Click); this.turn.blur(); this.leafOn.set(false); this.leaf.inert = true; this.finish(); }, { main: true });
+    this.turn = button(THREE.turn, () => { if (this.part !== 3) return; uiSound(UiSound.Click); this.turn.blur(); this.leafOn.set(false); this.leaf.inert = true; this.finish(); setTimeout(() => { if (this.part !== 3) this.stage.clear(); }, 1800); }, { main: true });
     this.leaf = h('div', 'book leaf'); paper(this.leaf); this.leaf.inert = true;
     this.el = h('div', 'ending', dark, h('div', 'spread', this.book, this.leaf, this.ways)); this.el.inert = true; root.append(this.el);
     this.on = new Flag(this.el, 'on'); this.bookOn = new Flag(this.book, 'on'); this.leafOn = new Flag(this.leaf, 'on');
@@ -199,7 +202,7 @@ export class Ending {
 
   frame(dt: number) {
     if (!this.open) return;
-    this.t += dt; this.next -= dt;
+    this.t += dt; this.next -= dt; if (this.part === 3) this.stage.frame(dt);
     if (this.t >= darkAt(this.game())) this.on.set(true);
     if (this.part === 0 && this.next <= 0) {
       const g = this.game(), dark = darkFor(g.ps.cls, g.run.area); // alloc-ok: once every few seconds, over the dark
@@ -220,7 +223,7 @@ export class Ending {
       this.page.style.transform = `translateY(${-this.shift.toFixed(1)}px)`;
     }
   }
-  private showLeaf(page: typeof THREE | typeof LAMP) { const bits = [h('h2', '', page.title), ...page.lines.map((l) => h('p', '', l)), this.turn]; for (const b of this.leafBits) b.remove(); this.leafBits = bits; this.leaf.append(...bits); this.part = 3; this.leafed = true; this.leaf.inert = false; this.leafOn.set(true); this.turn.focus({ preventScroll: true }); } // alloc-ok: once in all the nights
+  private showLeaf(page: typeof THREE | typeof LAMP) { const bits = [h('div', 'plate1', this.stage.el), h('div', 'words1', h('h2', '', page.title), ...page.lines.map((l) => h('p', '', l)), this.turn)]; for (const b of this.leafBits) b.remove(); this.leafBits = bits; this.leaf.append(...bits); this.part = 3; this.leafed = true; this.leaf.inert = false; this.leafOn.set(true); this.turn.focus({ preventScroll: true }); this.stage.clear(); void this.stage.show(page === LAMP ? 'lamp' : 'three', [], page.seen); } // alloc-ok: once in all the nights
   /** The ledger moves aside, and what one can do now stands beside it. */
   private finish() {
     this.part = 2;
@@ -260,6 +263,9 @@ async function canDraw() {
   } catch { return false; }
 }
 
+/** By AreaId, '1' where the light is still burning, out of what was kept. This is before there is a game. */
+function lightsLeft(): string[] { let out: readonly number[] = []; try { out = readSave(localStorage.getItem(SAVE_KEY))?.candles ?? []; } catch { /* nothing is kept, then */ } return Array.from({ length: AREA_COUNT }, (_, a) => ((out[a] ?? 0) > 0 ? '0' : '1')); }
+
 /** The middle of the painted flame, as shares of the lettering's width and height (atlas.json, title.flame). */
 const FLAME_X = 39.1, FLAME_Y = 29.1;
 
@@ -271,6 +277,8 @@ const FLAME_X = 39.1, FLAME_Y = 29.1;
 export class Title {
   private readonly el: HTMLElement; private readonly text: HTMLElement | null; private readonly lit: HTMLElement | null = null;
   private p = 0; private shown = 0; private drawn = -1; private raf = 0; private last = 0; private started = false;
+  /** The valley at night, and a light in each of the four places she has not been to put it out. */
+  private readonly valley = new Stage(0.8);
   constructor() {
     this.el = document.getElementById('loading') ?? h('div'); this.text = document.getElementById('loading-text');
     const h1 = this.el.querySelector('h1'), cold = h1?.querySelector('img'), bar = this.el.querySelector<HTMLElement>('#loading-bar i');
@@ -282,6 +290,7 @@ export class Title {
     h1?.after(h('p', 'meaning', UI.meaning));
     this.el.classList.add('dressed'); this.el.classList.toggle('calm', settings.reducedFlashes); document.body.classList.add('atdoor');
     void forgeLook();
+    this.valley.el.classList.add('valley'); this.valley.el.classList.toggle('calm', settings.reducedFlashes); this.el.prepend(this.valley.el); if (!/[?&](bench|still)\b/.test(location.search)) void this.valley.show('valley', lightsLeft()).then(() => { this.valley.el.classList.add('on'); });
     this.last = performance.now();
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
@@ -290,7 +299,8 @@ export class Title {
       this.shown += (this.p - this.shown) * Math.min(1, dt * 5);
       const r = Math.round(4 + this.shown * 72);
       if (r !== this.drawn && this.lit) { this.drawn = r; this.lit.style.setProperty('--r', `${r}%`); }
-      if (!this.started && this.shown < 0.999) this.raf = requestAnimationFrame(tick); else this.el.classList.add('full');
+      if (this.el.classList.contains('ready')) this.valley.frame(dt); if (this.shown >= 0.999) this.el.classList.add('full');
+      if (!this.started) this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
   }
@@ -309,7 +319,7 @@ export class Title {
   close() {
     if (this.started) return;
     this.started = true; this.el.classList.add('done'); document.body.classList.remove('atdoor');
-    setTimeout(() => { cancelAnimationFrame(this.raf); this.el.remove(); }, 1200);
+    setTimeout(() => { cancelAnimationFrame(this.raf); this.valley.clear(); this.el.remove(); }, 1200);
   }
   /** Something stopped the game from starting. Says why in words; the error itself belongs in the console. */
   async broke() { this.fail((await canDraw()) ? BROKEN : UI.noGraphics); }

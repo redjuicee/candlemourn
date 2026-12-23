@@ -2,6 +2,7 @@ import { Rng } from '../core/math.ts';
 import { VIGNETTES, type Vignette, type VignetteFigure } from '../game/data/vignettes.ts';
 import { FIELD_VIGNETTES } from '../game/data/vignettes_field.ts';
 import { SCHOOL_VIGNETTES } from '../game/data/vignettes_school.ts';
+import { SNOW_VIGNETTES } from '../game/data/vignettes_snow.ts';
 import { WEIR_VIGNETTES } from '../game/data/vignettes_weir.ts';
 import { ModelId, type Place } from '../game/ids.ts';
 import { INSCRIPTIONS } from '../game/text.ts';
@@ -25,7 +26,7 @@ const T_A = ModelId.TallowedA, T_B = ModelId.TallowedB, HOUND = ModelId.Wickhoun
 const BODY: Record<number, number> = { [T_A]: 0.5, [T_B]: 0.5, [HOUND]: 0.55, [CHANDLER]: 0.5, [TOLL]: 1.2 };
 /** Who stands where one of the abbey's dead would. The plan is made with the abbey's; the last thing before handing over is to look them up here. */
 export type Cast = Readonly<Record<number, number>>;
-const V = Object.fromEntries([...VIGNETTES, ...WEIR_VIGNETTES, ...FIELD_VIGNETTES, ...SCHOOL_VIGNETTES].map((v) => [v.id, v])) as Record<string, Vignette>;
+const V = Object.fromEntries([...VIGNETTES, ...WEIR_VIGNETTES, ...FIELD_VIGNETTES, ...SCHOOL_VIGNETTES, ...SNOW_VIGNETTES].map((v) => [v.id, v])) as Record<string, Vignette>;
 export type Lamp = 'pouring' | 'belfry' | 'names';
 export interface Mix { t?: number; h?: number; c?: number; b?: number }
 export interface PackOpt { minLamps?: number; wave?: number; fixed?: boolean; pose?: SpawnSpec['pose']; face?: number }
@@ -659,7 +660,7 @@ export class Generator {
     return {
       seed: this.seed, ...(this.area ? { area: this.area } : {}), w, h, tile, blocked, opaque, roomOf, rooms: b.rooms, pieceNames: [...this.pieceNames],
       pieces: {
-        count: n, piece: Uint8Array.from(b.piece), x: Float32Array.from(b.px, (v) => v + dx), y: Float32Array.from(b.py), z: Float32Array.from(b.pz, (v) => v + dz),
+        count: n, piece: Uint16Array.from(b.piece), x: Float32Array.from(b.px, (v) => v + dx), y: Float32Array.from(b.py), z: Float32Array.from(b.pz, (v) => v + dz),
         rot: Float32Array.from(b.prot), scale: Float32Array.from(b.pscale), lit: Uint8Array.from(b.plit),
       },
       solids: Float32Array.from(s), ground, pillars: Float32Array.from(b.pillars), lights, skyHoles: move(this.sky), spawns: move(this.spawns), packs: move(this.packs), gates,

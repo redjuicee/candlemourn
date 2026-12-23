@@ -88,3 +88,58 @@ export const TELLER_SHOTS: Readonly<Record<number, Partial<Shot>>> = {
 export const TELLER_PATCHES: Readonly<Record<number, Partial<Patch>>> = {
   [SkillId.Smoke]: { slow: SMOKE.slow },
 };
+
+// ------------------------------------------------------------------- the other ways (game/ways.ts)
+
+/** Smoke, drawn round herself: nobody knows where she is until one of her bees has told on her. */
+export const SHROUD = {
+  cost: 14, contact: 0.2, total: 0.45,
+  life: 4,
+  /** How much of her there is not to be seen, 0..1. */
+  thin: 0.32,
+  /** From one puff to the next, and at least this long after she has been found out. */
+  rest: 5.5, after: 1.2,
+  /** Bees that leave out of the smoke hit this much harder, and carry it along: everybody this near to where they arrive smells of it. */
+  first: 1.7, carries: 2.4,
+} as const;
+
+/** Skep, on her back: it goes where she goes. */
+export const PACKED = {
+  cost: 26, cooldown: 9.5, contact: 0.3, total: 0.55,
+  life: 9, reach: 6, bees: 2, every: 0.55, first: 0.3, damage: 3.8, speed: 12,
+  /** Whoever comes this near has them in his face: speed left, and a push away from her. */
+  face: 2, slow: 0.65, push: 1.6,
+} as const;
+
+/** Honey, on herself: what hits her stays there. */
+export const SMEARED = {
+  cost: 18, cooldown: 11, contact: 0.26, total: 0.55,
+  life: 6,
+  /** Share of every blow that the honey takes; whoever strikes her by hand from this near is stuck this long, with this much of his speed, and stung. */
+  less: 0.5, hand: 4.2, stuck: 2, speed: 0.03, boss: 0.7, damage: 14,
+  /** Those who only touch her. */
+  touch: 1.7, drags: 0.45,
+} as const;
+
+/** Black Ribbon, tied between two: what one feels the other feels. */
+export const TIED = {
+  cost: 26, cooldown: 11, contact: 0.28, total: 0.55,
+  reach: 10.5, life: 6, hop: 7,
+  /** The little it does by itself, a second, to each; the share of every blow that goes along it; and what one feels twice when there is nobody to tie him to. */
+  dps: 5, every: 0.25, share: 0.55, alone: 0.3,
+  /** When one is finished: seconds added, and how often the free end is tied to the next. */
+  more: 2, moves: 6,
+  /** It is no longer than this, and pulls at this many m/s. */
+  long: 3.6, pull: 5,
+  most: 3,
+} as const;
+
+/** The Queen, at her side. The Teller says whom, each time. */
+export const COURT = {
+  least: 40, cooldown: 28, contact: 0.55, total: 1.1, gutter: 2.5,
+  life: 8.5, every: 0.34, first: 0.35, reach: 11, slack: 2.6,
+  /** For each Flame that is burnt, by one sting; the last one is this many. */
+  damagePerFlame: 0.09, last: 4,
+  /** From him she goes straight on to so many more, each this near to the last one, with this share of it; and they come to him at so many m/s, to see what she wants. */
+  on: 6, near: 4, share: 0.75, push: 1.5, pull: 4.5,
+} as const;

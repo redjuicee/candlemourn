@@ -203,12 +203,17 @@ def handbell(b, r, d, s=1.0, bone='weapon'):
 
 # ---------------------------------------------------------------- Farthing
 
+BOWL = V(1.6, 0, 0)                          # where his bowl is modelled; the game stands it at the hearth
+
+
 def ferry_dog():
     """The ferryman's. He had been told to wait there, and he has only one ear to be told with, so he makes sure."""
     J = [('root', None, (0, 0, 0)), ('hips', 'root', (0, .50, -.27)), ('spine', 'hips', (0, .52, -.10)), ('chest', 'spine', (0, .52, .07)),
          ('neck', 'chest', (0, .56, .24)), ('head', 'neck', (0, .655, .40)), ('jaw', 'head', (0, .620, .445)), ('mouth', 'head', (0, .600, .585)), ('flame', 'head', (0, .842, .365)),
          ('earL', 'head', (.066, .735, .385)), ('earR', 'head', (-.060, .735, .385)), ('tag', 'neck', (0, .515, .345)),
-         ('tail1', 'hips', (0, .53, -.37)), ('tail2', 'tail1', (0, .505, -.53)), ('tail3', 'tail2', (0, .47, -.68))]
+         ('tail1', 'hips', (0, .53, -.37)), ('tail2', 'tail1', (0, .505, -.53)), ('tail3', 'tail2', (0, .47, -.68)),
+         # What comes off or goes on: engine/dogparts.ts folds away whichever of these is not wanted. The bowl stands apart, out of everybody's light.
+         ('waxH', 'head', (0, .700, .415)), ('waxC', 'chest', (0, .52, .07)), ('waxP', 'hips', (0, .50, -.27)), ('scarf', 'neck', (0, .575, .262)), ('scarfT', 'scarf', (.048, .500, .318)), ('bowl', 'root', BOWL)]
     limbs, balls = {}, {}
     for s, n in ((1, 'L'), (-1, 'R')):
         m = V(s, 1, 1)
@@ -216,7 +221,7 @@ def ferry_dog():
               ('leg' + n, 'hips', V(.078, .475, -.285) * m), ('shin' + n, 'leg' + n, V(.103, .300, -.195) * m), ('foot' + n, 'shin' + n, V(.094, .165, -.385) * m)]
         limbs['hand' + n], limbs['foot' + n] = Limb('arm' + n, 'fore' + n, 'hand' + n, (.1 * s, -.5, -1)), Limb('leg' + n, 'shin' + n, 'foot' + n, (.1 * s, -.5, 1))
         balls['hand' + n], balls['foot' + n] = V(.096 * s, 0, .225), V(.096 * s, 0, -.330)
-    rig = Rig(J, limbs, [Spring('earL', (.03, -.13, .01), 60, .5, 6, 60), Spring('tag', (0, -.05, .015), 40, 1, 4, 50), Spring('tail2', (0, -.03, -.15), 80, .15, 7, 45), Spring('tail3', (0, -.05, -.12), 50, .25, 6, 50)], balls=balls)
+    rig = Rig(J, limbs, [Spring('earL', (.03, -.13, .01), 60, .5, 6, 60), Spring('tag', (0, -.05, .015), 40, 1, 4, 50), Spring('tail2', (0, -.03, -.15), 80, .15, 7, 45), Spring('tail3', (0, -.05, -.12), 50, .25, 6, 50), Spring('scarfT', (0, -.12, .02), 45, 1, 5, 55)], balls=balls)
     b = rig.names; jp = {n: rig.rest[i] for i, n in enumerate(b)}
     c = Field(.007, 17, 3)          # broad in front, wet through
     c.ell((0, .465, .165), (.108, .135, .165), 'chest', rot(-10), .05).ell((0, .505, .0), (.100, .100, .16), 'spine', None, .06).ell((0, .505, -.14), (.088, .085, .13), 'spine', None, .05).ell((0, .485, -.275), (.095, .100, .125), 'hips', rot(8), .05)
@@ -238,16 +243,26 @@ def ferry_dog():
     c.cone(hc + (.055, .040, -.028), hc + (.086, .012, -.030), .030, .034, 'earL', .015).cone(hc + (.086, .012, -.030), hc + (.092, -.075, -.018), .036, .028, 'earL', .01).cone(hc + (.092, -.075, -.018), hc + (.088, -.115, -.012), .024, .008, 'earL', .01)
     c.cone(hc + (-.055, .040, -.028), hc + (-.080, .050, -.034), .026, .015, 'earR', .012)          # nobody knows. He never minded
     top = V(0, .800, .362); w = Field(.004, 14, 5)
-    w.ell((0, .752, .378), (.058, .032, .060), 'head', None, .02).cone((0, .755, .372), top, .034, .025, 'head', .025); crater(w, top, .021, k=.012)
-    for q, l in ((25, .035), (95, .05), (170, .07), (250, .055), (320, .03)): a = math.radians(q); d = V(math.sin(a), 0, math.cos(a)); strand(w, [top + d * .020 - UP * .01, top + d * .052 - UP * .040, top + d * .072 - UP * (.055 + l)], .017, ['head'], .012)
-    w.chain([V(.012, .628, .20), V(-.010, .622, .10), V(-.022, .608, .02)], [.024, .042, .020], ['chest', 'chest'], .03).ell((.030, .588, -.245), (.040, .020, .052), 'hips', rot(0, 20, -18), .02)
-    for x, z, y, l, bn in ((.05, .165, .625, .06, 'chest'), (-.055, .085, .622, .15, 'chest'), (.040, .070, .618, .015, 'chest'), (.060, -.235, .588, .07, 'hips')): s = 1 if x > 0 else -1; strand(w, [V(x * .4, y - .003, z), V(x * 1.3, y - .030, z - .008), V(s * .106, y - .072, z - .004), V(s * .112, y - .072 - l, z)], .018, [bn], .016)
+    w.ell((0, .752, .378), (.058, .032, .060), 'waxH', None, .02).cone((0, .755, .372), top, .034, .025, 'waxH', .025); crater(w, top, .021, k=.012)
+    for q, l in ((25, .035), (95, .05), (170, .07), (250, .055), (320, .03)): a = math.radians(q); d = V(math.sin(a), 0, math.cos(a)); strand(w, [top + d * .020 - UP * .01, top + d * .052 - UP * .040, top + d * .072 - UP * (.055 + l)], .017, ['waxH'], .012)
+    w.chain([V(.012, .628, .20), V(-.010, .622, .10), V(-.022, .608, .02)], [.024, .042, .020], ['waxC', 'waxC'], .03).ell((.030, .588, -.245), (.040, .020, .052), 'waxP', rot(0, 20, -18), .02)
+    for x, z, y, l, bn in ((.05, .165, .625, .06, 'waxC'), (-.055, .085, .622, .15, 'waxC'), (.040, .070, .618, .015, 'waxC'), (.060, -.235, .588, .07, 'waxP')): s = 1 if x > 0 else -1; strand(w, [V(x * .4, y - .003, z), V(x * 1.3, y - .030, z - .008), V(s * .106, y - .072, z - .004), V(s * .112, y - .072 - l, z)], .018, [bn], .016)
     wetfur = (WETCOAT * 1.05, .40, 0, 0, .05)
     ms = [mesh_field(c, 1960, b, wax_paint([wetfur, (V(.300, .230, .165), .5, 0, 0, .1), (V(.008, .007, .007), .22, 0, 0, 0)], height=.6, seed=6), .0105, .022, (0, 1, 2), .010),
           mesh_field(w, 640, b, wax_paint([None], PALEWAX, height=.7, soot=(top + UP * .01, .045), seed=3), .0095, .02)]
     n0, n1 = V(0, .578, .272), unit(V(0, .62, .78)); x, y, _ = frame(n1); ms.append(hard(*tube([n0 + (x * math.cos(a) + y * math.sin(a)) * (.094 + .004 * math.sin(3 * a)) for a in np.linspace(0, 2 * math.pi, 13)], [.0135] * 13, 4, False), 'neck', b, V(.30, .22, .12), .8))
     t = jp['tag'] + (0, -.012, .024); ms.append(hard(*lathe([(-.004, 0), (-.004, .026), (.004, .026), (.005, 0)], t - UP * .02, t - UP * .02 + V(0, .15, 1), 9), 'tag', b, V(.42, .17, .06), .3, .8, wear=.15))
-    ms.append(wick(top + UP * .006, b, 'head', .045, .008))
+    ms.append(wick(top + UP * .006, b, 'waxH', .045, .008))
+    # Bess's scarf: once round and one end hanging. Stripes are marked by having no blue in them (engine/dogparts.ts gives both their colours).
+    WOOL, STRIPE = V(.80, .80, .80), V(.80, .80, .02); s0, s1 = V(0, .568, .240), unit(V(0, .56, .82)); x, y, _ = frame(s1); N = 16
+    at = lambda a: s0 + (x * math.cos(a) + y * math.sin(a)) * (.101 + .004 * math.sin(2 * a + .6)) + s1 * .010 * math.sin(3 * a)
+    for i in range(N):
+        a0, a1 = 2 * math.pi * i / N, 2 * math.pi * (i + 1) / N; ms.append(hard(*tube([at(a0 - .03), at((a0 + a1) / 2), at(a1 + .03)], [.027, .031, .027], 5, False), 'scarf', b, STRIPE if i % 4 == 1 else WOOL, .92, 0, var=.12))
+    e0 = V(.050, .496, .322); ms.append(hard(*boxmesh((.046, .502, .318), (.044, .040, .042), rot(10, 0, 20)), 'scarf', b, WOOL, .92, 0, var=.12))
+    for i in range(5): ms.append(hard(*boxmesh(e0 + V(.004 * i, -.014 - .029 * i, .004 - .004 * i), (.040 + .002 * i, .0295, .015), rot(8, 14, 6)), 'scarfT', b, STRIPE if i in (1, 3) else WOOL, .92, 0, var=.12))
+    ms.append(hard(*lathe([(0, 0), (0, .118), (.012, .132), (.058, .140), (.070, .136), (.066, .122), (.022, .104), (.018, 0)], BOWL, BOWL + V(0, 1, 0), 14), 'bowl', b, V(.34, .27, .19), .45, split=40))
+    ms.append(hard(*lathe([(.030, .1375), (.030, .1405), (.046, .1425), (.046, .1385)], BOWL, BOWL + V(0, 1, 0), 14), 'bowl', b, V(.05, .10, .19), .4, split=40))
+    ms.append(hard(*lathe([(.046, 0), (.046, .114)], BOWL, BOWL + V(0, 1, 0), 14), 'bowl', b, V(.10, .13, .15), .08, split=40))
     return rig, Mesh.join(ms)
 
 

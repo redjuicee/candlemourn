@@ -10,6 +10,7 @@ import { Brain, Corpse, Fighter, Health, Model, Motion, Transform } from '../com
 import { damage } from '../damage.ts';
 import { ALLIES } from '../data/enemies.ts';
 import type { Game } from '../game.ts';
+import { unseen } from '../player/unseen.ts';
 import { ModelId, Side, TelegraphShape } from '../ids.ts';
 import { ctx, her, Mind, S } from './mind.ts';
 
@@ -81,7 +82,7 @@ export function mean(a: number) {
   ctx.px = Transform.x[a]!; ctx.pz = Transform.z[a]!; ctx.pr = Motion.radius[a]!; ctx.pvx = Motion.vx[a]!; ctx.pvz = Motion.vz[a]!;
   ctx.fx = Math.sin(Transform.rot[a]!); ctx.fz = Math.cos(Transform.rot[a]!); ctx.target = a;
 }
-export function meanHer() { ctx.px = her.x; ctx.pz = her.z; ctx.pr = her.r; ctx.pvx = her.vx; ctx.pvz = her.vz; ctx.fx = her.fx; ctx.fz = her.fz; ctx.target = her.e; }
+export function meanHer() { ctx.px = ctx.lost ? unseen.x : her.x; ctx.pz = ctx.lost ? unseen.z : her.z; ctx.pr = her.r; ctx.pvx = her.vx; ctx.pvz = her.vz; ctx.fx = her.fx; ctx.fz = her.fz; ctx.target = her.e; }
 
 /** What `strikeAllies` is asked, in the order of `strike`: x, z, dx, dz, size, second, damage, push. In an array, so that nothing is boxed. */
 export const blow = new Float64Array(8);

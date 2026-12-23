@@ -44,6 +44,16 @@ export const SCHOOL_PIECES = [
   'pump', 'bell_post', 'landing_stage', 'ferry_boat', 'lamp_post', 'rushes', 'far_bank', 'far_bank_b', 'far_window', 'deck_lantern', 'hook_lamp',
 ] as const;
 export type SchoolPiece = (typeof SCHOOL_PIECES)[number];
+/** The Round's own (docs/ART.md, kit_snow.glb), numbered on after everything else, past 255: `PieceList.piece` has two bytes. */
+export const SNOW_PIECES = [
+  'snowbed_a', 'snowbed_b', 'lane_a', 'lane_b', 'yard_a', 'yard_b', 'ice_a', 'brook_a', 'brook_step', 'brook_swept',
+  'cot_wall_a', 'cot_wall_b', 'cot_wall_c', 'holly_hedge', 'snow_wall', 'snow_corner', 'snow_stub', 'lane_arch', 'snow_gate',
+  'cot_door_a', 'cot_door_b', 'cot_door_c', 'cot_door_d', 'cot_door_e', 'cot_door_f',
+  'stile', 'finger_post', 'post_box', 'snow_seat', 'snowman', 'forge', 'anvil', 'cart_blocks', 'horseshoes', 'wash_row_a', 'wash_row_b', 'cabbages', 'privy', 'dog_stone',
+  'garden_wall', 'garden_gate', 'log_pile', 'sledge', 'snow_heap', 'snow_lip', 'holly', 'broom', 'snow_lantern', 'eave_lamp',
+  'snow_tree', 'far_cottage', 'snowfield', 'last_house', 'last_lamp',
+] as const;
+export type SnowPiece = (typeof SNOW_PIECES)[number];
 /** What can be made better at the Late House (docs/HOME.md, "Mended"; data/house.ts), kit_mended.glb but for the bucket and the boards. No plan ever lays one: furnish.ts puts them there, and only those a level has got are named in its `pieceNames`. */
 export const MENDED_PIECES = [
   'house_kettle', 'house_bucket', 'house_table', 'house_chair', 'house_cat', 'house_cat_up', 'house_dresser', 'house_plate', 'house_sign', 'house_boards', 'house_sill', 'house_ragrug', 'house_bed', 'house_quilt',
@@ -51,18 +61,21 @@ export const MENDED_PIECES = [
   'house_dips', 'house_plot', 'house_sprouts', 'house_beans', 'house_bloom', 'house_skeps',
 ] as const;
 export type MendedPiece = (typeof MENDED_PIECES)[number];
-export type Piece = (typeof PIECES)[number] | WeirPiece | FieldPiece | SchoolPiece | MendedPiece;
+export type Piece = (typeof PIECES)[number] | WeirPiece | FieldPiece | SchoolPiece | MendedPiece | SnowPiece;
 /** What the Weir may be built of, the Long Field, and the Ferry School: a piece has one number everywhere. */
 export const ALL_PIECES: readonly Piece[] = [...PIECES, ...WEIR_PIECES], FIELD_ALL: readonly Piece[] = [...ALL_PIECES, ...FIELD_PIECES], SCHOOL_ALL: readonly Piece[] = [...FIELD_ALL, ...SCHOOL_PIECES];
 /** How much lower the floor is under water. The surface stands a little under the dry floor. */
 export const SUNK = 0.2;
 /** Height of the river round everything. */
 export const RIVER = -0.75;
-export const PIECE_ID = Object.fromEntries([...SCHOOL_ALL, ...MENDED_PIECES].map((p, i) => [p, i])) as { readonly [K in Piece]: number };
+/** What the Round is built of. The mended things keep their numbers in between; no plan lays one. */
+export const SNOW_ALL: readonly Piece[] = [...SCHOOL_ALL, ...MENDED_PIECES, ...SNOW_PIECES];
+export const PIECE_ID = Object.fromEntries(SNOW_ALL.map((p, i) => [p, i])) as { readonly [K in Piece]: number };
 
 /** What one walks on, by PIECE_ID. */
 export const FLOORS: ReadonlySet<number> = new Set((['floor_a', 'floor_b', 'floor_c', 'floor_grate', 'deck_a', 'deck_b', 'cobble_a', 'cobble_b', 'shingle_a', 'shingle_b', 'bed',
-  'stubble_a', 'stubble_b', 'stubble_c', 'track_a', 'track_b', 'thresh_a', 'thresh_b', 'board_a', 'board_b', 'sett_a', 'sett_b', 'stage_a', 'stage_b', 'stage_new'] as const).map((p) => PIECE_ID[p]));
+  'stubble_a', 'stubble_b', 'stubble_c', 'track_a', 'track_b', 'thresh_a', 'thresh_b', 'board_a', 'board_b', 'sett_a', 'sett_b', 'stage_a', 'stage_b', 'stage_new',
+  'snowbed_a', 'snowbed_b', 'lane_a', 'lane_b', 'yard_a', 'yard_b', 'ice_a', 'brook_a', 'brook_step', 'brook_swept'] as const).map((p) => PIECE_ID[p]));
 
 /** Half width and half depth of a solid box, or a radius when the second number is 0. Missing: walk through it. */
 export const SOLID: Partial<Record<Piece, readonly [number, number]>> = {
@@ -78,6 +91,8 @@ export const SOLID: Partial<Record<Piece, readonly [number, number]>> = {
   thorn_bush: [0.75, 0], rick: [1.35, 0], rick_half: [1.25, 0], rick_long: [2.05, 1], stook: [0.6, 0.45], cart: [1.35, 0.8], tools_rack: [1.2, 0.2], grindstone: [0.55, 0.3], winnower: [0.95, 0.42],
   corn_sacks: [0.65, 0.4], grain_heap: [0.75, 0], trough: [0.85, 0.32], cider: [0.25, 0], nan_chair: [0.28, 0], crow_post: [0.14, 0], stake_lantern: [0.12, 0],
   form_desk: [0.8, 0.38], low_bench: [0.62, 0.14], high_desk: [0.56, 0.38], blackboard: [0.95, 0.3], globe: [0.3, 0], stove: [0.5, 0], boot_shelf: [0.8, 0.18], teacher_chair: [0.26, 0], pump: [0.65, 0.5], bell_post: [0.2, 0], lamp_post: [0.62, 0], deck_lantern: [0.16, 0],
+  stile: [0.9, 0.35], finger_post: [0.16, 0], post_box: [0.3, 0.25], snow_seat: [0.8, 0.22], snowman: [0.5, 0], forge: [1.1, 0.6], anvil: [0.35, 0], cart_blocks: [1.35, 0.8], horseshoes: [1, 0.12], cabbages: [1.3, 0.3], privy: [0.65, 0.65],
+  dog_stone: [0.25, 0.12], garden_wall: [1, 0.22], log_pile: [0.9, 0.32], sledge: [0.6, 0.3], holly: [0.65, 0], snow_lantern: [0.16, 0],
 };
 /** Pieces with a wick; everything else ignores the lit flag. */
-export const WICKS: ReadonlySet<Piece> = new Set<Piece>(['brazier', 'vigil_lamp', 'candles_a', 'candles_b', 'candles_c', 'candelabrum', 'wall_torch', 'vat', 'bell_fallen', 'great_candle', 'hearth', 'dipping_pot', 'hanging_lamp', 'ferry_lantern', 'wall_lantern', 'gateway', 'stake_lantern', 'wall_lamp', 'gateposts', 'doorway', 'stove', 'deck_lantern', 'hook_lamp', 'lamp_post']);
+export const WICKS: ReadonlySet<Piece> = new Set<Piece>(['brazier', 'vigil_lamp', 'candles_a', 'candles_b', 'candles_c', 'candelabrum', 'wall_torch', 'vat', 'bell_fallen', 'great_candle', 'hearth', 'dipping_pot', 'hanging_lamp', 'ferry_lantern', 'wall_lantern', 'gateway', 'stake_lantern', 'wall_lamp', 'gateposts', 'doorway', 'stove', 'deck_lantern', 'hook_lamp', 'lamp_post', 'snow_lantern', 'eave_lamp', 'lane_arch', 'forge', 'last_lamp']);

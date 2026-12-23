@@ -1,8 +1,12 @@
 import fs from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
-import { filesFor } from './src/engine/files.ts';
+import zlib from 'node:zlib';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { filesFor, filesWith } from './src/engine/files.ts';
 import { JOB_AREA, JOB_KEYS } from './src/game/data/jobs.ts';
-import { AREA_KEYS } from './src/game/ids.ts';
+import { AREA_KEYS, CLASS_KEYS } from './src/game/ids.ts';
 import { SAVE_KEY } from './src/game/save.ts';
 
 /**
@@ -17,8 +21,8 @@ function early(): Plugin {
     transformIndexHtml: { order: 'post', handler(html, { bundle }) {
       const code = Object.values(bundle ?? {}).filter((c) => c.type === 'chunk' && !c.isEntry && /^(main|three)$/.test(c.name)).map((c) => `./${c.fileName}`);
       const there = (f: string) => fs.existsSync(`public/assets/${f}`), all = AREA_KEYS.map((_, a) => filesFor(a).filter(there)), everywhere = all[0]!.filter((f) => all.every((l) => l.includes(f)));
-      const own = all.map((l) => l.filter((f) => !everywhere.includes(f))), art = [...everywhere, ...['icons/atlas.json', 'icons/atlas.webp'].filter(there)];
-      const look = `(()=>{let a=0;try{const q=new URLSearchParams(location.search),j=${JSON.stringify(JOB_AREA)},w=${JSON.stringify(JOB_KEYS)}.indexOf(q.get('job')),k=w>0?j[w]:${JSON.stringify(AREA_KEYS)}.indexOf(q.get('area')),s=JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)}));a=k>=0?k:!s?0:s.job?j[s.job.id]??0:s.run?.over||s.nightsDone>=s.night&&!s.repeat?-1:s.run?.area??0}catch{}for(const f of ${JSON.stringify(own)}[a]||[]){const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='';l.fetchPriority='low';l.href='./assets/'+f;document.head.append(l)}})()`;
+      const own = all.map((l) => l.filter((f) => !everywhere.includes(f))), art = [...everywhere, ...['icons/atlas.json', 'icons/marks.json', 'icons/marks.webp'].filter(there)];
+      const look = `(()=>{let a=0,c=0;try{const q=new URLSearchParams(location.search),j=${JSON.stringify(JOB_AREA)},w=${JSON.stringify(JOB_KEYS)}.indexOf(q.get('job')),k=w>0?j[w]:${JSON.stringify(AREA_KEYS)}.indexOf(q.get('area')),s=JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)})),n=q.get('class')||'';c=n?Math.max(0,${JSON.stringify(CLASS_KEYS)}.indexOf(n))||+n||0:s?.cls||0;a=k>=0?k:!s?0:s.job?j[s.job.id]??0:s.run?.over||s.nightsDone>=s.night&&!s.repeat?-1:s.run?.area??0}catch{}for(const f of [...${JSON.stringify(own)}[a]||[],...${JSON.stringify(CLASS_KEYS.map((_, c) => filesWith(c).filter(there)))}[c]||[]]){const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='';l.fetchPriority='low';l.href='./assets/'+f;document.head.append(l)}})()`;
       // Straight after the character set, which has to stand in the first kilobyte, and before the style sheet, which would hold it up.
       return { html: html.replace('<meta charset="utf-8">', (m) => `${m}\n<script>${look}</script>`), tags: [
         ...code.map((href) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href }, injectTo: 'head' as const })),
@@ -30,10 +34,31 @@ function early(): Plugin {
   };
 }
 
+/**
+ * Packs the models once more. Their own packing (tools/pack.mjs) leaves the lists of names and clips as they are and a good deal of air in the rest;
+ * the page that serves them packs only text. The kits' texture coordinates are whole fractions of 1/4096 (half a millimetre) first, or their last digits are noise that nothing packs. src/engine/arrive.ts unpacks them, and takes them as they are when they are not packed.
+ */
+function tighter(): Plugin {
+  let out = 'dist';
+  return {
+    name: 'candlemourn-tighter', apply: 'build', configResolved(c) { out = c.build.outDir; },
+    async closeBundle() {
+      const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+      await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
+      const rounded = async (b: Uint8Array) => {
+        const doc = await io.readBinary(b);
+        for (const a of doc.getRoot().listAccessors()) { const t = a.getArray(); if (t instanceof Float32Array && a.getType() === 'VEC2') a.setArray(t.map((x) => Math.round(x * 4096) / 4096)); }
+        return io.writeBinary(doc);
+      };
+      for (const f of fs.readdirSync(`${out}/assets`, { recursive: true, encoding: 'utf8' })) if (f.endsWith('.glb')) { const b = fs.readFileSync(`${out}/assets/${f}`); if (b[0] !== 0x1f) fs.writeFileSync(`${out}/assets/${f}`, zlib.gzipSync(f.startsWith('kit') ? await rounded(b) : b, { level: 9 })); }
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
   worker: { format: 'es' },
-  plugins: [early()],
+  plugins: [early(), tighter()],
   build: {
     target: 'es2023', chunkSizeWarningLimit: 1200,
     // three.js changes far less often than the game, so returning players keep it.

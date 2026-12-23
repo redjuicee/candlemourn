@@ -122,14 +122,16 @@ export class Dungeon implements Presenter {
     this.usesStandIns = surfaces.generated;
     this.material = this.makeMaterial(v.quality, false, v.time); this.ground = this.makeMaterial(v.quality, true, v.time);
   }
+  /** Brings the finest level of the stone, once the door is open. */
+  sharpen() { return this.surfaces.sharpen(); }
   get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : [])]; }
 
   private makeMaterial(quality: Quality, floor: boolean, time: N): MeshStandardNodeMaterial {
     const m = solid(quality), { detail } = quality;
-    const { albedo, normal, orm } = this.surfaces;
+    const { albedo, normal, orm, soft } = this.surfaces;
     const st: N = uv(), extra: N = attribute('uv1', 'vec2'), paint: N = attribute('color', 'vec4');
     const layer: N = extra.x.add(0.5).floor().toInt();
-    const from = (t: unknown, p: N = st): N => texture(t, p).depth(layer);
+    const from = (t: unknown, p: N = st): N => t === albedo ? texture(t, p).depth(layer) : texture(t, p).depth(layer).bias(soft);
     // Which dye is settled per corner, so the pixels only multiply.
     const dyed: N = varying(Fn(() => {
       const n: N = extra.x.sub(extra.x.add(0.5).floor()).mul(16).add(0.5).floor().toVar(), c: N = vec3(1).toVar();
