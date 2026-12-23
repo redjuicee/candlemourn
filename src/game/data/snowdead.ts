@@ -85,6 +85,8 @@ export const SNOW = {
   every: 60, falls: 4,
   /** What deep snow leaves of the speed of everybody small, and how deep it has to lie for the whole of it, 0..255. */
   slow: 0.82, full: 150,
+  /** There are tracks, and they lead to her: whoever has woken looks for her so many times as long. */
+  tracks: 2,
   /** A lamp that has taken keeps a round this wide clear. */
   lamp: 4,
 } as const;

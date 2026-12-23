@@ -184,7 +184,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       if (k.minLamps > 0 && k.room === here && d2 < LEVEL.unseen * LEVEL.unseen) continue;
       cursor[i] = 0;
       quota[i] = k.fixed ? k.count : Math.ceil(k.count * Math.min(1, 0.62 + 0.19 * lit));
-      quota[i] = packSize(g, quota[i]!) + (onTop[i] ? 1 : 0);
+      quota[i] = byThrees(g, k, packSize(g, quota[i]!)) + (onTop[i] ? 1 : 0);
     }
   }
   /** One more in each of the halls, with whoever are most there already: a big one, or somebody who throws. */
@@ -233,10 +233,17 @@ export function createLevelSystem(hooks: LevelHooks): System {
       return;
     }
   }
+  /** Up the lane nobody goes home alone: when the first `n` of a pack would leave a row of Neighbours short, the others of it come too. */
+  function byThrees(g: Game, k: PackSpec, n: number): number {
+    if (g.dungeon.area !== AreaId.Snow || n >= k.count) return n;
+    let of = 0;
+    for (let i = 0; i < k.count; i++) { if (i >= n && of % 3 === 0) return i; if (g.dungeon.spawns[k.first + i]!.model === ModelId.Neighbour) of++; }
+    return k.count;
+  }
   /** Who comes tonight in the place of `model`: the notice may turn one into another, or into nobody (-1). */
   function tonight(g: Game, model: number, pack: number, at: number): number {
     const D = CONDITIONS_DO.dogs, small = isSmall(model), n = packs[pack]!.count;
-    if (small && n > 1 && under(g, 'dogs')) { const r = g.rng.next(); return r < D.turned ? ModelId.Wickhound : r < D.turned + D.gone ? -1 : model; }
+    if (small && n > 1 && under(g, 'dogs')) { const r = g.rng.next(); return r < D.turned ? (g.dungeon.area === AreaId.Snow ? ModelId.Goose : ModelId.Wickhound) : r < D.turned + D.gone ? -1 : model; }
     // The one in front of the pack, or the next when somebody else leads it.
     if (n >= CONDITIONS_DO.outing.from && hasBig[pack] === 0 && at === (leads[pack]! >= 0 && leaders[leads[pack]!]!.at === 0 ? 1 : 0) && under(g, 'outing')) return bigOne(g);
     return model;
@@ -303,7 +310,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
     if (b) g.events.emit(Ev.BrazierLit, g.player, -1, 7 + level.lampsLit, b.x, 0, b.z);
     for (let k = 0; k < d.gates.length; k++) if (d.gates[k]!.lamps > 0 && level.lampsLit >= d.gates[k]!.lamps && !level.gatesOpen[k]) setGate(g, k, true);
     // The later the lamp, the more of them: about half, three quarters, all.
-    for (let k = 0; k < packs.length; k++) if (packs[k]!.wave === i && cursor[k]! < 0) { cursor[k] = 0; quota[k] = packSize(g, Math.ceil(packs[k]!.count * Math.min(1, 0.32 + 0.23 * level.lampsLit))); if (level.lampsLit === level.lamps.length) thirdHall(k); }
+    for (let k = 0; k < packs.length; k++) if (packs[k]!.wave === i && cursor[k]! < 0) { cursor[k] = 0; quota[k] = byThrees(g, packs[k]!, packSize(g, Math.ceil(packs[k]!.count * Math.min(1, 0.32 + 0.23 * level.lampsLit)))); if (level.lampsLit === level.lamps.length) thirdHall(k); }
     wakeAt[i] = g.time + LEVEL.hush;
   }
   /** The last of the halls: whoever is remembered best gets up with the others, one of the small ones near the front. */

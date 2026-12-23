@@ -32,6 +32,8 @@ import { clearMind, ctx, enter, isSmall, isTallowed, Mind, readWorld, resetCtx, 
 import { facePlayer, faceTravel, gait, halt, heading, lurch, move, steer, turnTo, wish } from './move.ts';
 import { mower } from './mower.ts';
 import { resetSchool, school, stepSchool } from './school.ts';
+import { snow } from '../systems/snow.ts';
+import { SNOW } from '../data/snowdead.ts';
 import { resetSnow, snowDead, stepSnow } from './snow.ts';
 import { cancelStrikes, resetStrikes, stepStrikes, type EnemyHooks } from './strikes.ts';
 import { tallowed } from './tallowed.ts';
@@ -218,7 +220,7 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
 
   // Lost you, or you are finished yourself: back to the chore.
   if (st !== S.Attack && st !== S.Stuck && st !== S.Hold && st !== S.MakeOff && st !== S.Sit) {
-    if (ctx.playerDead ? g.time - Mind.sensed[e]! > 1.5 + Model.seed[e]! * 2 : Mind.follows[e] === 0 && (g.time - Mind.sensed[e]! > PERCEPTION.forget || d > ctx.far)) {
+    if (ctx.playerDead ? g.time - Mind.sensed[e]! > 1.5 + Model.seed[e]! * 2 : Mind.follows[e] === 0 && (g.time - Mind.sensed[e]! > PERCEPTION.forget * (snow.on ? SNOW.tracks : 1) || d > ctx.far)) {
       ground(e);
       // Wherever a scarecrow stands is where it has always stood.
       if (Brain.kind[e] === ModelId.Crowman) { Brain.homeX[e] = Transform.x[e]!; Brain.homeZ[e] = Transform.z[e]!; settle(g, e, S.Idle); return; }
