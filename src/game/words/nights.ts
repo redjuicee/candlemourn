@@ -75,6 +75,13 @@ export const KINDNESSES: Readonly<Record<KindnessId, KindnessText>> = {
   shoulders: { name: 'Shoulder to Shoulder', line: 'Close Ranks mends you while it holds.', from: 'Nobody said a word. They just stood closer.' },
   andAgain: { name: 'And Again', line: 'Lift Together heaves twice.', from: 'It got stuck in every doorway.' },
   theyStayed: { name: 'They Stayed', line: 'Two of The Whole Village do not go home.', from: 'There was washing up to do.' },
+
+  saidProperly: { name: 'Said Properly', line: 'Your third blow goes all the way round you.', from: 'All the words, with the hat off.' },
+  morningsBread: { name: "This Morning's Bread", line: 'Crust breaks into six.', from: 'Usually you get what is left.' },
+  deepDish: { name: 'A Deep Dish', line: 'Second Helping calls from further, and mends you.', from: 'With the good spoon in it.' },
+  twoLoaves: { name: 'Two Loaves', line: 'Let It Lie leaves a second one at your feet.', from: 'She always did make one too many.' },
+  broadBack: { name: 'A Broad Back', line: 'Each blow On My Head mends you a little.', from: 'He carried the piano. Up, and then down again.' },
+  secondSitting: { name: 'Second Sitting', line: 'The Whole Table is eaten from twice.', from: 'There were more of them than chairs.' },
 };
 
 /** under: what follows the name ("Marta Vane, who kept the good plates"). line: what to do about it, for its slip. */

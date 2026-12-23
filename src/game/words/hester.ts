@@ -97,6 +97,7 @@ export const HESTER: KeeperWords = {
     'You can put the spade down. He is only late.',
     'Bees. One stung him, just here. No. Was it here?',
     'Did you ask him to come? What did he say?',
+    'He left his supper. You are not to eat it. It is his.',
   ],
   memories: [
     'He had her hands. Everybody said so.',

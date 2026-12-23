@@ -1,4 +1,4 @@
-/* "Who goes in tonight?" (who.ts). Five niches of iron on one slab; whoever is chosen is the one whose lantern is lit. */
+/* "Who goes in tonight?" (who.ts). Six niches of iron on one slab; whoever is chosen is the one whose lantern is lit. */
 .goes { inset: 0; z-index: 40; display: grid; place-items: center; opacity: 0; visibility: hidden; pointer-events: none; background: radial-gradient(90% 80% at 50% 40%, rgba(10, 7, 5, .72), rgba(3, 2, 2, .93)); transition: opacity .35s, visibility 0s .35s; }
 .goes.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .35s; }
 .goes.atdoor { background: radial-gradient(90% 80% at 50% 40%, rgba(10, 7, 5, .86), #030202 78%); }
@@ -10,7 +10,7 @@
 .goes .shut:hover { color: var(--bone); }
 .goes [hidden] { display: none !important; }
 
-.goes .five { --p: min(38rem, 40vh); display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.6rem; margin-top: min(1.6rem, 1.4vh); }
+.goes .five { --p: min(38rem, 40vh); display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.2rem; margin-top: min(1.6rem, 1.4vh); }
 .goes .one { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 0 .6rem; border: 0; background: none; color: var(--dim); font: inherit; cursor: pointer; text-shadow: var(--over); transition: color var(--calm); }
 .goes .one:focus { outline: none; }
 .goes .one b { max-width: 100%; margin-top: .9rem; font-size: min(2.4rem, 3.4vh); line-height: 1.15; font-weight: 700; color: var(--tallow); }

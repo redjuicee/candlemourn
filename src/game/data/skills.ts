@@ -4,6 +4,7 @@
  */
 import { classOfSkill, eighthOf, ModelId, SKILL_COUNT, SkillId } from '../ids.ts';
 import { BIDDER_PATCHES, BIDDER_SHOTS } from './bidder.ts';
+import { EATER_PATCHES, EATER_SHOTS } from './eater.ts';
 import { RINGER_PATCHES, RINGER_SHOTS } from './ringer.ts';
 import { SEXTON_PATCHES, SEXTON_SHOTS } from './sexton.ts';
 import { TELLER_PATCHES, TELLER_SHOTS } from './teller.ts';
@@ -191,8 +192,8 @@ export interface Shot {
 }
 const shot: Shot = { push: 0, flags: 0, gravity: 0, burnDps: 0, burnFor: 0, splash: 0, through: 1, leaves: 0, leavesRadius: 0, leavesLife: 0, leavesDps: 0 };
 /** The shots and patches of the other classes, from their own files. */
-const OTHER_SHOTS: Readonly<Record<number, Partial<Shot>>> = { ...RINGER_SHOTS, ...SEXTON_SHOTS, ...TELLER_SHOTS, ...BIDDER_SHOTS };
-const OTHER_PATCHES: Readonly<Record<number, Partial<Patch>>> = { ...RINGER_PATCHES, ...SEXTON_PATCHES, ...TELLER_PATCHES, ...BIDDER_PATCHES };
+const OTHER_SHOTS: Readonly<Record<number, Partial<Shot>>> = { ...RINGER_SHOTS, ...SEXTON_SHOTS, ...TELLER_SHOTS, ...BIDDER_SHOTS, ...EATER_SHOTS };
+const OTHER_PATCHES: Readonly<Record<number, Partial<Patch>>> = { ...RINGER_PATCHES, ...SEXTON_PATCHES, ...TELLER_PATCHES, ...BIDDER_PATCHES, ...EATER_PATCHES };
 /** By SkillId. */
 export const SHOTS: readonly Shot[] = Array.from({ length: SKILL_COUNT }, (_, id) => {
   const own = OTHER_SHOTS[id];

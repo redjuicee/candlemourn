@@ -150,7 +150,7 @@ test("Berrit Oake's Ring: once for each lamp lit, a killing blow leaves her stan
 test('Goose Cloak and Kitchen Lamp are announced to the enemies, who do the rest', () => {
   const { g } = arena(1, 7, []); wear(g, 'houndsAfraid'); wear(g, 'slowWax');
   assert.ok(hasEffect(g.ps, EffectBit.houndsAfraid) && hasEffect(g.ps, EffectBit.slowWax));
-  assert.equal(CHERISHED.length, Object.keys(EffectBit).length + FOUND.length);
+  assert.equal(CHERISHED.length, Object.keys(EffectBit).length + FOUND.length + 5, 'and the five of the Sin-Eater, which are finds');
 });
 
 // --------------------------------------------------------------------------- the eight from the small places

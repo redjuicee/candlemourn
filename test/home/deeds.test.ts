@@ -22,7 +22,7 @@ const at = (id: string) => DEED_AT.get(id)!, done = (g: Game, id: string) => isD
 
 test('about seventy deeds in six chapters: words for each, short and plain, and steps that grow', () => {
   assert.deepEqual(Object.keys(CHAPTERS), [...CHAPTER_IDS]); assert.deepEqual(Object.keys(DEEDS_TEXT).sort(), DEED_ROWS.map((r) => r.id).sort());
-  assert.ok(DEED_ROWS.length >= 55 && DEEDS.length <= 150, `${DEED_ROWS.length} rows, ${DEEDS.length} steps`); assert.equal(new Set(DEEDS.map((d) => d.id)).size, DEEDS.length);
+  assert.ok(DEED_ROWS.length >= 55 && DEEDS.length <= 160, `${DEED_ROWS.length} rows, ${DEEDS.length} steps`); assert.equal(new Set(DEEDS.map((d) => d.id)).size, DEEDS.length);
   assert.equal(new Set(Object.values(DEEDS_TEXT).map((t) => t.name)).size, DEED_ROWS.length);
   for (const [id, t] of Object.entries(DEEDS_TEXT)) { assert.ok(t.name.length <= 32, t.name); assert.ok(t.line.length <= 58, t.line); assert.match(t.line, /\.$/, id); }
   assert.ok(!/[\u2013\u2014]/.test(JSON.stringify([DEEDS_TEXT, CHAPTERS])), 'a dash');
@@ -106,7 +106,7 @@ test('an old save has done what it has done: candles, nights and evenings count 
   const s = savedNight(6); s.told = 3; s.others[2] = { ...savedNight(4, null, 2) }; s.others[2]!.longest = 4; s.trade.earned = 3000;
   const n = night(readSave(JSON.stringify(s)), 5), { g } = n; n.run(8);
   for (const id of ['abbey', 'abbey.2', 'mourner.candle', 'sexton.candle', 'funeral', 'evenings', 'nights', 'deepest', 'years']) assert.ok(done(g, id), id);
-  assert.ok(!done(g, 'ringer.candle')); assert.equal(CLASS_COUNT, 5);
+  assert.ok(!done(g, 'ringer.candle')); assert.ok(!done(g, 'eater.candle')); assert.equal(CLASS_COUNT, 6);
 });
 
 test('trade at the house is counted where it is done, and only when it is done', () => {

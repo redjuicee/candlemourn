@@ -24,6 +24,7 @@ import { WeirFx } from './places/weir.ts';
 import { herDog } from './nights/kind.ts';
 import { bidder } from './kits/bidder.ts';
 import type { KitFx } from './kits/kit.ts';
+import { eater } from './kits/eater.ts';
 import { ringer } from './kits/ringer.ts';
 import { sexton } from './kits/sexton.ts';
 import { teller } from './kits/teller.ts';
@@ -77,7 +78,7 @@ const spreadOf = (seed: number, i: number) => ((seed * 7.7 + i * 0.618) % 1) * 2
 const STONE: Rgb = [0.13, 0.125, 0.12], EARTH: Rgb = [0.16, 0.1, 0.055], BLACK: Rgb = [0, 0, 0];
 
 /** How the other classes look when they do something, by ClassId. The Mourner's own are in this file. */
-const KITS: readonly (KitFx | null)[] = [null, ringer, sexton, teller, bidder];
+const KITS: readonly (KitFx | null)[] = [null, ringer, sexton, teller, bidder, eater];
 
 export class Fx implements Presenter {
   readonly name = 'effects';

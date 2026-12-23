@@ -27,6 +27,7 @@ import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import * as bidderData from '../../src/game/data/bidder.ts';
 import * as ringerData from '../../src/game/data/ringer.ts';
+import * as eaterData from '../../src/game/data/eater.ts';
 import * as sextonData from '../../src/game/data/sexton.ts';
 import * as tellerData from '../../src/game/data/teller.ts';
 import { kitFor } from '../../src/game/player/kits/index.ts';
@@ -46,7 +47,7 @@ import { pct } from './summary.ts';
 const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, heavy: 0 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
-const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
+const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, ...eaterData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
 
 export interface Night {
   night: number; ending: Ending; seconds: number; boss: number; tries: number; deaths: number;

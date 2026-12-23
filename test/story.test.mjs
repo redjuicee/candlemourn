@@ -41,15 +41,15 @@ test('the finished: enough, no duplicates, nobody alone in a tie', () => {
 test('flavour lines, items and effects are all different', () => {
   const all = [...T.ITEMS, ...T.CHERISHED, ...T.BELONGINGS];
   for (const key of ['id', 'name', 'flavour']) assert.equal(new Set(all.map((i) => i[key])).size, all.length, key);
-  assert.equal(new Set(T.CHERISHED.map((c) => c.effect)).size, 32 + 24 + 2);
-  assert.equal(new Set(T.CHERISHED.map((c) => c.effectText)).size, 32 + 24 + 2);
+  assert.equal(new Set(T.CHERISHED.map((c) => c.effect)).size, 32 + 24 + 2 + 5);
+  assert.equal(new Set(T.CHERISHED.map((c) => c.effectText)).size, 32 + 24 + 2 + 5);
   // Six people, four things each in four places, and a ferryman's six in six, one of them a lantern; and every picture that is borrowed is there.
   assert.equal(T.BELONGINGS.length, 24 + 6);
   for (const who of new Set(T.BELONGINGS.map((b) => b.of))) { const things = T.BELONGINGS.filter((b) => b.of === who); assert.equal(new Set(things.map((b) => b.slot)).size, who === 'tallis' ? 6 : 4, who); assert.ok(things.some((b) => b.slot === 'lantern'), who); }
   for (const i of all) if (i.pic) assert.ok(T.ITEMS.some((b) => b.id === i.pic && b.slot === i.slot), i.id);
-  // Four weapons and five cherished things for each of the four who came after the Mourner.
-  assert.equal(T.ITEMS.length, 28 + 24 + 4 * 4);
-  for (const who of ['ringer', 'sexton', 'teller', 'bidder']) { assert.equal(T.ITEMS.filter((i) => i.for === who).length, 4, who); assert.equal(T.CHERISHED.filter((i) => i.for === who).length, 5, who); }
+  // Four weapons and five cherished things for each of the five who came after the Mourner.
+  assert.equal(T.ITEMS.length, 28 + 24 + 4 * 5);
+  for (const who of ['ringer', 'sexton', 'teller', 'bidder', 'eater']) { assert.equal(T.ITEMS.filter((i) => i.for === who).length, 4, who); assert.equal(T.CHERISHED.filter((i) => i.for === who).length, 5, who); }
   for (const slot of ['snuffer', 'shroud', 'lantern', 'ring', 'hood', 'gloves', 'boots', 'brooch']) {
     assert.ok(T.ITEMS.filter((i) => i.slot === slot).length >= 6, slot);
     assert.ok(T.CHERISHED.filter((i) => i.slot === slot).length >= 2, slot);
@@ -93,8 +93,8 @@ test('six evenings by the fire, and her name is the last thing in them', () => {
   assert.equal(T.npcName(4, 0), 'Sister Maud');
 });
 
-test('each of the five is spoken to: a greeting from everybody, one line of Osmer, one at the end', () => {
-  assert.equal(T.CLASS_SAYS.length, 5); assert.equal(T.FOR_CLASS[1], 'For the Ringer');
+test('each of the six is spoken to: a greeting from everybody, one line of Osmer, one at the end', () => {
+  assert.equal(T.CLASS_SAYS.length, 6); assert.equal(T.FOR_CLASS[1], 'For the Ringer');
   const relation = /\b(mothers?|mum|mam|ma|daughters?|sons?|parents?|child|children)\b/i, all = [];
   T.CLASS_SAYS.forEach((c, cls) => {
     for (const k of ['sent', 'trade', 'osmer', 'end']) { assert.ok(c[k].length > 10, `${cls} ${k}`); all.push(c[k]); }
@@ -118,7 +118,7 @@ test('house labels: eight places, numbers where they belong, one opening for eac
   for (const [k, v] of Object.entries(T.HOUSE_UI)) if (typeof v === 'string') assert.ok(v.length > 0 && v.split('#').length <= 2, k);
 });
 
-test('whoever keeps a candle has something for every moment, a first line for each of the five, three memories and something to be told', () => {
+test('whoever keeps a candle has something for every moment, a first line for each of the six, three memories and something to be told', () => {
   for (const k of T.KEEPERS) {
     assert.deepEqual(Object.keys(k.says), Object.keys(T.OSMER)); assert.equal(k.phases.length, 3); assert.equal(k.first.length, T.CLASSES.length); assert.equal(k.memories.length, 3); assert.equal(k.last.length, 2);
     for (const line of k.first) assert.ok(line.length > 10, line);
@@ -158,7 +158,7 @@ test('scenes use real pieces, real inscriptions and stay in their footprint', ()
 test('more nights: every kindness, trait, condition and pay has its words, and they fit', async () => {
   const d = await import('../src/game/data/nights.ts'), w = await import('../src/game/words/nights.ts');
   assert.deepEqual(Object.keys(w.KINDNESSES), [...d.KINDNESS_IDS]); assert.deepEqual(Object.keys(w.TRAITS), [...d.TRAIT_IDS]); assert.deepEqual(Object.keys(w.CONDITIONS), [...d.CONDITION_IDS]); assert.deepEqual(Object.keys(w.PAYS), [...d.PAY_IDS]);
-  assert.equal(d.KINDNESS_COUNT, d.SHARED_KINDNESSES + 5 * d.CLASS_KINDNESSES); assert.equal(d.CONDITION_WEIGHT.length, d.CONDITION_IDS.length);
+  assert.equal(d.KINDNESS_COUNT, d.SHARED_KINDNESSES + 6 * d.CLASS_KINDNESSES); assert.equal(d.CONDITION_WEIGHT.length, d.CONDITION_IDS.length);
   for (const k of Object.values(w.KINDNESSES)) { assert.ok(k.name.length <= 28, k.name); assert.ok(k.line.length <= 60, k.line); assert.ok(k.from.length <= 60, k.from); }
   for (const c of Object.values(w.CONDITIONS)) assert.ok(c.line.length <= 60, c.line);
   assert.ok(!/[\u2013\u2014]/.test(JSON.stringify(w)), 'a dash');
@@ -167,10 +167,10 @@ test('more nights: every kindness, trait, condition and pay has its words, and t
 test('what the four say about what has happened: enough, short, said once, true of anybody, and never what she is to you', async () => {
   const h = await import('../src/game/words/house.ts');
   const lines = [...strings(h.REMARKS)].map(([, s]) => s), told = [...h.THREADS.flatMap((t) => t.lines), ...h.IDA_LATER.flat().map((l) => l.line)], every = [...lines, ...told];
-  assert.ok(lines.length >= 85, `${lines.length}`); assert.equal(h.THREADS.length, 5); assert.equal(h.IDA_LATER.length, T.IDA_EVENINGS.length + 3);
+  assert.ok(lines.length >= 85, `${lines.length}`); assert.equal(h.THREADS.length, 6); assert.equal(h.IDA_LATER.length, T.IDA_EVENINGS.length + 3);
   assert.deepEqual(every.filter((s) => s.length > 70), []); assert.deepEqual(every.filter((s) => /[\u2013\u2014]/.test(s)), []);
   const before = new Set([...strings(T.NPC_LINES)].map(([, s]) => s).concat(T.IDA_EVENINGS.flat().map((l) => l.line))); assert.deepEqual(every.filter((s, i) => before.has(s) || every.indexOf(s) !== i), []);
-  assert.deepEqual(every.filter((s) => /\b(mothers?|mum|mam|ma|daughters?|sons?|parents?|child|children|small ones|Ida|mourner|ringer|sexton|teller|bidder|snuffer|souls?|ancient|evil|darkness)\b/i.test(s)), []);
+  assert.deepEqual(every.filter((s) => /\b(mothers?|mum|mam|ma|daughters?|sons?|parents?|child|children|small ones|Ida|mourner|ringer|sexton|teller|bidder|sin-eater|snuffer|souls?|ancient|evil|darkness)\b/i.test(s)), []);
   for (const e of h.IDA_LATER) { assert.ok(e.length >= 3 && e.length <= 6); assert.ok(e.every((l) => l.by !== 'you'), 'she has said her two words'); }
   // Everybody has something to say about each of the other places, and about being beaten.
   for (const id of ['weir', 'hester', 'field', 'harvey', 'school', 'allbright', 'known.school', 'three', 'beaten', 'sitting', 'remembered', 'beloved']) assert.deepEqual(Object.keys(h.REMARKS[id]), [...T.NPC_KEYS], id);

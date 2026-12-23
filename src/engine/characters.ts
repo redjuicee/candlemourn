@@ -71,14 +71,14 @@ class Crowd extends Mesh { base = 0; tall = 1; casters = 0; whole = 0; private a
 }
 
 /** Whoever can be played has no outline of her own. */
-/** By ClassId: madder red, verdigris, moss, honey, undertaker's white. What shows of the hero behind others: the body, then the edge. */
+/** By ClassId: madder red, verdigris, moss, honey, undertaker's white, sour plum. What shows of the hero behind others: the body, then the edge. */
 const OWN: readonly (readonly [number, number, number, number, number, number])[] = [
-  [0.10, 0.004, 0.004, 0.95, 0.22, 0.07], [0.004, 0.055, 0.038, 0.18, 0.85, 0.52], [0.022, 0.05, 0.008, 0.5, 0.82, 0.18], [0.10, 0.055, 0.004, 1.05, 0.7, 0.12], [0.02, 0.034, 0.075, 0.5, 0.68, 1.1],
+  [0.10, 0.004, 0.004, 0.95, 0.22, 0.07], [0.004, 0.055, 0.038, 0.18, 0.85, 0.52], [0.022, 0.05, 0.008, 0.5, 0.82, 0.18], [0.10, 0.055, 0.004, 1.05, 0.7, 0.12], [0.02, 0.034, 0.075, 0.5, 0.68, 1.1], [0.05, 0.008, 0.045, 0.85, 0.3, 0.78],
 ];
 
 /** Her company, and what comes out of the dark with it: nothing about them glows, and what shows when they are struck or come and go is cold. Told to the shader as a glow of -1. */
 const COLD: ReadonlySet<number> = new Set([ModelId.Guest, ModelId.Horse]);
-const HEROES: ReadonlySet<number> = new Set([ModelId.Mourner, ModelId.Ringer, ModelId.Sexton, ModelId.Teller, ModelId.Bidder]);
+const HEROES: ReadonlySet<number> = new Set([ModelId.Mourner, ModelId.Ringer, ModelId.Sexton, ModelId.Teller, ModelId.Bidder, ModelId.Eater]);
 
 export class Characters implements Presenter {
   readonly name = 'characters';

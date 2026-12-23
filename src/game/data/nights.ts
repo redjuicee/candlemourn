@@ -13,6 +13,7 @@ export const KINDNESS_IDS = [
   'widerSpade', 'roomForTwo', 'familyStone', 'bothWays', 'goodSoil', 'digAgain',
   'strongYear', 'wetLeaves', 'threeSkeps', 'comb', 'wholeRow', 'longLiveHer',
   'sundayBest', 'andYourSister', 'pairOfHorses', 'shoulders', 'andAgain', 'theyStayed',
+  'saidProperly', 'morningsBread', 'deepDish', 'twoLoaves', 'broadBack', 'secondSitting',
 ] as const;
 export type KindnessId = (typeof KINDNESS_IDS)[number];
 export const KINDNESS_COUNT = KINDNESS_IDS.length;
@@ -43,6 +44,7 @@ export const KINDNESS = {
   widerSpade: { arc: 1.4, further: 0.35 }, roomForTwo: { wide: 1.75 }, familyStone: { damage: 24, stun: 0.4, every: 0.5 }, bothWays: {}, goodSoil: { hold: 1.6, boss: 0.7 }, digAgain: {},
   strongYear: { bees: 1 }, wetLeaves: { wide: 1.5, longer: 1.75 }, threeSkeps: { more: 1 }, comb: { dps: 9, every: 0.5 }, wholeRow: { many: 3 }, longLiveHer: { longer: 2 },
   sundayBest: { more: 0.5 }, andYourSister: { brings: 1, keeps: 2 }, pairOfHorses: { apart: 2.4 }, shoulders: { mends: 0.05 }, andAgain: { after: 0.36 }, theyStayed: { many: 2 },
+  saidProperly: { further: 0.6 }, morningsBread: { many: 6 }, deepDish: { wide: 1.45, mends: 0.01, most: 10 }, twoLoaves: {}, broadBack: { mends: 0.02 }, secondSitting: { after: 0.7, share: 0.6 },
 } as const;
 
 /** What the well-remembered do (docs/NIGHTS.md, 2). 0 is nothing. */

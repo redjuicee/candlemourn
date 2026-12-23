@@ -3,6 +3,7 @@
  * `loud` is the loudest 50 ms in dBFS after baking, so the balance of the whole game reads down one column.
  */
 import { BIDDER_SOUNDS } from './kits/bidder.sounds.ts';
+import { EATER_SOUNDS } from './kits/eater.sounds.ts';
 import { FIELD_SOUNDS } from './kits/field.sounds.ts';
 import { MOMENT_SOUNDS, NIGHTS_SOUNDS } from './kits/nights.sounds.ts';
 import { RINGER_SOUNDS } from './kits/ringer.sounds.ts';
@@ -46,7 +47,7 @@ const V = { ah: [640, 1090, 2400], oh: [430, 780, 2350], oo: [320, 680, 2250], e
 const whoosh = (b: Bench, d: number, f: number, gain = 1) => b.noise({ a: d * 0.42, d: d * 0.75, type: 'bp', f0: f * 0.55, f1: b.vary(f * 1.55), f2: f * 0.6, q: 1.5, gain }).noise({ t: d * 0.12, a: d * 0.3, d: d * 0.5, type: 'bp', f0: f * 2.4, f1: f * 4.2, f2: f * 1.8, q: 0.9, gain: gain * 0.22 });
 
 export const SOUNDS = S({
-  ...RINGER_SOUNDS, ...SEXTON_SOUNDS, ...TELLER_SOUNDS, ...BIDDER_SOUNDS, ...NIGHTS_SOUNDS,
+  ...RINGER_SOUNDS, ...SEXTON_SOUNDS, ...TELLER_SOUNDS, ...BIDDER_SOUNDS, ...EATER_SOUNDS, ...NIGHTS_SOUNDS,
   // ---------------------------------------------------------------- the Mourner's own
   swing: { len: 0.34, takes: 4, loud: -27, prio: 5, room: 0.12, make(b) { whoosh(b, 0.26, 620); b.modes({ t: 0.1, f: [2950, 4270], g: [1, 0.5], d: 0.12, a: 0.03, gain: 0.02 }); } },
   swingHeavy: { len: 0.55, takes: 3, loud: -23, prio: 6, room: 0.18, make(b) { whoosh(b, 0.42, 360); b.noise({ a: 0.18, d: 0.3, type: 'lp', f0: 160, f1: 320, gain: 1.4 }); b.modes({ t: 0.16, f: [1980, 2890], d: 0.2, a: 0.04, gain: 0.02 }); } },
@@ -226,7 +227,7 @@ const BOTH_BANKS: readonly SoundName[] = ['footCobble', 'footWade', 'footWadeSof
 export interface Night { area: number; abbeys: boolean; cls: number }
 /** Whether a sound (by its place in SOUND_NAMES) is made for that night. */
 export const needs = (i: number, q: Night) => (NEEDED[i]! < 0 ? q.abbeys || !ABBEYS.includes(SOUND_NAMES[i]!) : NEEDED[i] === q.area || (q.area === 3 && BOTH_BANKS.includes(SOUND_NAMES[i]!)));
-const KIT = [{}, RINGER_SOUNDS, SEXTON_SOUNDS, TELLER_SOUNDS, BIDDER_SOUNDS] as const;
+const KIT = [{}, RINGER_SOUNDS, SEXTON_SOUNDS, TELLER_SOUNDS, BIDDER_SOUNDS, EATER_SOUNDS] as const;
 /** What only somebody who is not going in tonight would make. It is baked last, and nobody waits for it: before the first step they can still change places. */
 export const canWait = (name: string, cls: number) => KIT.some((k, i) => i !== cls && name in k);
 

@@ -10,9 +10,10 @@ import { herFlame, herHand, herSkills } from '../foes.ts';
 import { heldSpeed } from '../held.ts';
 import type { Game } from '../game.ts';
 import { haggle, pairOf, wornOf, worthOf } from '../keepsakes.ts';
-import { Bar, BAR_COUNT } from '../ids.ts';
+import { Bar, BAR_COUNT, ClassId } from '../ids.ts';
 import { foundSpeed } from '../systems/finds.ts';
 import { mul } from './boons.ts';
+import { sins } from './sins.ts';
 import type { Kit } from './kit.ts';
 import { kitFor } from './kits/index.ts';
 
@@ -81,7 +82,7 @@ export function dragged(g: Game, by: number): boolean {
 
 const FIRE = AFFIX_IDS.indexOf('fire'), FLAME_GAIN = AFFIX_IDS.indexOf('flameGain'), SPEED = AFFIX_IDS.indexOf('speed'), ARMOUR = AFFIX_IDS.indexOf('armour'), LIGHT = AFFIX_IDS.indexOf('light'), CRITICAL = AFFIX_IDS.indexOf('critical'), DRAUGHT = AFFIX_IDS.indexOf('chrism');
 export const fireMul = (g: Game) => (1 + g.ps.stats[FIRE]! / 100) * herSkills(g);
-export const speedMul = (g: Game) => (1 + g.ps.stats[SPEED]! / 100) * heldSpeed(worth(g.ps, Find.dryFeet) > 0) * (g.ps.found > 0 ? foundSpeed(g) : 1);
+export const speedMul = (g: Game) => (1 + g.ps.stats[SPEED]! / 100) * heldSpeed(worth(g.ps, Find.dryFeet) > 0) * (g.ps.found > 0 ? foundSpeed(g) : 1) * (g.ps.cls === ClassId.Eater ? sins.walk : 1);
 
 /**
  * Fills the lantern. What blows and the finished give (`fed`) goes in through a narrow neck: past FLAME.gulp at

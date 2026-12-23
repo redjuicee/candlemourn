@@ -26,6 +26,7 @@ import { field } from './kits/field.ts';
 import type { KitSounds } from './kits/kit.ts';
 import { NightSounds, tonightsAir, type Tonight } from './kits/nights.ts';
 import { before, warn, type PlaceSounds } from './kits/place.ts';
+import { eater } from './kits/eater.ts';
 import { ringer } from './kits/ringer.ts';
 import { school } from './kits/school.ts';
 import { sexton } from './kits/sexton.ts';
@@ -49,12 +50,12 @@ const UI = [id('uiHover'), id('uiClick'), id('uiOpen'), id('uiClose'), id('uiEqu
 const GREET = [-1, id('idaMurmur'), id('bessMurmur'), id('tobitMurmur'), id('maudMurmur')];
 /** By ModelId: what a blow sounds like on it, how it falls, how it notices. */
 const list = (a: Partial<Record<number, SoundName>>, other: SoundName) => Array.from({ length: MODEL_FILES.length }, (_, i) => id(a[i] ?? other));
-const HIT = list({ [ModelId.Wickhound]: 'hitHound', [ModelId.Chandler]: 'hitCloth', [ModelId.Tollman]: 'hitIron', [ModelId.Osmer]: 'hitOsmer', [ModelId.Guest]: 'hitCloth' }, 'hitWax');
+const HIT = list({ [ModelId.Wickhound]: 'hitHound', [ModelId.Chandler]: 'hitCloth', [ModelId.Tollman]: 'hitIron', [ModelId.Osmer]: 'hitOsmer', [ModelId.Guest]: 'hitCloth', [ModelId.Table]: 'eaterChairHit' }, 'hitWax');
 const FALL = list({ [ModelId.Wickhound]: 'fallHound', [ModelId.Chandler]: 'fallMonk', [ModelId.Tollman]: 'fallIron' }, 'fallWax');
 const NOTICE = list({ [ModelId.Wickhound]: 'noticeHound', [ModelId.Chandler]: 'noticeMonk', [ModelId.Tollman]: 'noticeIron' }, 'noticeWax');
 
 /** How the other classes sound, by ClassId. The Mourner's own are in this file. */
-const KITS: readonly (KitSounds | null)[] = [null, ringer, sexton, teller, bidder];
+const KITS: readonly (KitSounds | null)[] = [null, ringer, sexton, teller, bidder, eater];
 /** How the other places sound, by AreaId. The abbey's own are in this file. */
 const PLACES: readonly (PlaceSounds | null)[] = [null, weir, field, school];
 const SMALL_ID = SMALL.map((n) => id(n));

@@ -37,7 +37,7 @@ export const HOME = {
 } as const;
 /** Index of the house's own door among the doors, after the three of the abbey. */
 export const HOUSE_DOOR = 3;
-/** Doorway.index of the five coats: they are clicked like a door and walked up to like a person. */
+/** Doorway.index of the six coats: they are clicked like a door and walked up to like a person. */
 export const COATS = 4;
 /** Their number among the people she can be on her way to. */
 const AT_COATS = 5, AT_BOARD = 6, AT_BOOK = 7;
