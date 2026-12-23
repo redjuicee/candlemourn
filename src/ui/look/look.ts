@@ -1,4 +1,5 @@
 /** Small builders for the shared look. Everything is a plain element; frame.css does the rest. */
+import { cap } from '../caps.ts';
 import { h } from '../dom.ts';
 export { forgeLook } from './smithy.ts';
 
@@ -10,7 +11,7 @@ export function button(text: string, onClick: () => void, o: { main?: boolean; s
   b.append(h('span', '', text)); b.addEventListener('click', onClick);
   return b;
 }
-export const keyCap = (text: string) => h('kbd', 'lk-key', text);
+export const keyCap = (text: string) => cap(text);
 /** A dark square in the frame of its rarity (-1: an empty place). Put a picture or a slot mark in it. */
 export function cell(rarity: number, content?: Node, tag: 'button' | 'span' = 'span') {
   const c = h(tag, `lk-cell ${rarity < 0 ? 'empty' : RARITY_CLASS[rarity] ?? 'r0'}`); if (content) c.append(content);

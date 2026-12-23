@@ -24,11 +24,15 @@ export interface Settings {
   frameGraph: boolean;
   /** The map in the corner, and how large: 0.8 to 1.4. */
   minimap: boolean; mapSize: number;
+  /** The controller shakes with blows, as strongly as the picture does (`shake`). */
+  rumble: boolean;
+  /** Which key does what, as engine/keys.ts writes it; '' is the first ones. */
+  keys: string;
 }
 
 export const DEFAULTS: Readonly<Settings> = {
   volMaster: 0.8, volSound: 0.8, volMusic: 0.7, volRoom: 0.7, volVoice: 0.8, muted: false,
-  quality: 'auto', dynamicRes: true, damageNumbers: true, lootNames: true, deedLines: true, shake: 1, reducedFlashes: false, textSize: 1, frameGraph: false, minimap: true, mapSize: 1,
+  quality: 'auto', dynamicRes: true, damageNumbers: true, lootNames: true, deedLines: true, shake: 1, reducedFlashes: false, textSize: 1, frameGraph: false, minimap: true, mapSize: 1, rumble: true, keys: '',
 };
 
 const KEY = 'candlemourn.settings.1';

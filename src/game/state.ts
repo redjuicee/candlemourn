@@ -54,7 +54,7 @@ export function newGame(dungeon: DungeonData, nav: Nav, seed: number, save: Save
   road.on = false; road.further = 0; road.kept = road.resumes = null;
   const g: Game = {
     world: new World(), events: new EventBus(), rng: new Rng(seed), time: 0, tick: 0, dungeon, nav,
-    input: { aimX: 0, aimZ: 0, hover: 0, held: 0, pressed: 0 }, player: -1,
+    input: { aimX: 0, aimZ: 0, hover: 0, held: 0, pressed: 0, stickX: 0, stickZ: 0, pad: false }, player: -1,
     ps: newPlayerState(), level: newLevelState(dungeon), home: newHomeState(), run: newRun(),
     commands: Object.fromEntries(COMMANDS.map((c) => [c, nothing])) as unknown as Commands, hitStop: 1, hitStopFor: 0,
   };

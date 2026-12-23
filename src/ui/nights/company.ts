@@ -2,6 +2,7 @@
  * Whoever comes along (docs/COMPANY.md): the page at the long table, where one of the other five says yes; the small face over the left end
  * of the beam; and what they say, over their heads. Reads game/along.ts and `run.with`. The page only asks: `g.commands.askAlong` does it.
  */
+import { cap } from '../caps.ts';
 import './company.css';
 import { along, alongAt, hasToSay, heardOf, knows, nightsWith, offersCompany } from '../../game/along.ts';
 import { Health, Transform } from '../../game/components.ts';
@@ -145,7 +146,7 @@ export class CompanySign {
   private readonly on: Flag; private readonly key: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly line: Txt;
   private readonly tOn: Flag; private readonly tLit: Flag; private readonly tSpot: Mover;
   constructor(root: HTMLElement) {
-    const n = h('b'), w = h('span'), el = h('div', 'sign his theirs', h('div', '', n, h('kbd', 'lk-key', 'F'), w)), t = h('div', 'sign', h('div', '', h('b', '', W.sign), h('span', '', W.signUnder))); root.append(el, t);
+    const n = h('b'), w = h('span'), el = h('div', 'sign his theirs', h('div', '', n, cap('take'), w)), t = h('div', 'sign', h('div', '', h('b', '', W.sign), h('span', '', W.signUnder))); root.append(el, t);
     this.on = new Flag(el, 'on'); this.key = new Flag(el, 'key'); this.spot = new Mover(el); this.name = new Txt(n); this.line = new Txt(w); this.tOn = new Flag(t, 'on'); this.tLit = new Flag(t, 'lit'); this.tSpot = new Mover(t);
   }
   frame(g: Game, p: Projector, covered: boolean, quiet: boolean, over: boolean, head: number, foot: number) {

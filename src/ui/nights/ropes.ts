@@ -1,4 +1,5 @@
 /** Over the bell rope of a hall of the Ferry School: what it is, and whether it would do anything now. A click on it does it, or F close by (systems/ropes.ts). */
+import { cap } from '../caps.ts';
 import { Transform } from '../../game/components.ts';
 import { ROPE } from '../../game/data/schooldead.ts';
 import type { Game } from '../../game/game.ts';
@@ -13,7 +14,7 @@ export class RopeSign {
   /** One stands near that would do something: for the hint. */
   offers = false;
   constructor(root: HTMLElement) {
-    const line = h('span'), el = h('div', 'sign rope', h('div', '', h('b', '', ROPE_UI.name), h('kbd', 'lk-key', 'F'), line)); root.append(el);
+    const line = h('span'), el = h('div', 'sign rope', h('div', '', h('b', '', ROPE_UI.name), cap('take'), line)); root.append(el);
     this.on = new Flag(el, 'on'); this.lit = new Flag(el, 'lit'); this.cap = new Flag(el, 'cap'); this.spot = new Mover(el); this.line = new Txt(line);
   }
   frame(g: Game, p: Projector, covered: boolean) {

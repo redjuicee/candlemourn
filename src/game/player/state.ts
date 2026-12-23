@@ -47,6 +47,8 @@ export const P = {
   pressX: 0, pressZ: 0, wasX: 0, wasZ: 0, balked: false,
   /** The Late House has the reins (systems/home.ts): the held button leads to a person or a door, not to the pointer. */
   led: false,
+  /** She is being walked by hand, by a stick or by keys (player.ts, byHand). */
+  steered: false,
   /** The worker's path: whether one was asked for, for where, when, the version seen, the next corner. */
   asked: false, askX: 0, askZ: 0, askAt: -1, version: 0, usable: false, corner: 0,
   /** Checks that walking gets somewhere. */

@@ -3,6 +3,7 @@
  * walks behind her, down the left edge, each with their light; the road so far, under the small map; what they say; the bench and Tobit's cart; and who got
  * home, for the last page. Nothing of it is there on any other night.
  */
+import { cap } from '../caps.ts';
 import './longway.css';
 import { Ev } from '../../core/events.ts';
 import type { View } from '../../engine/view.ts';
@@ -32,7 +33,7 @@ class Arm {
   readonly el: HTMLButtonElement; readonly spot: Mover; readonly on: Flag; readonly lit: Flag; x = 0; y = 0;
   private readonly mark = h('i', 'rmark'); private readonly word = h('b'); private readonly line = h('span', 'line'); private kind = -1;
   constructor(root: HTMLElement, i: number, take: (i: number) => void, over: (on: boolean) => void) {
-    const sheet = h('span', 'plank', this.mark, h('span', 'say', this.word, this.line), h('kbd', 'lk-key', String(i + 1)));
+    const sheet = h('span', 'plank', this.mark, h('span', 'say', this.word, this.line), cap(`arm${i + 1}`));
     this.el = h('button', 'roadarm', sheet); this.el.type = 'button'; this.el.tabIndex = -1; root.append(this.el);
     this.spot = new Mover(this.el); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'lit');
     this.el.addEventListener('pointerenter', () => over(true)); this.el.addEventListener('pointerleave', () => over(false));
@@ -53,7 +54,7 @@ class Stop {
   show(open: boolean) { if (open === this.open) return; this.open = open; this.on.set(open); this.el.inert = !open; pointerOver(PART * 2, open); if (open) uiSound(UiSound.Open); }
   /** One thing: a drawing, a name, a line, whether it can be had. */
   private thing(i: number, art: SVGSVGElement, name: string, line: string, can: boolean, take: () => void, more: HTMLElement[] = [], cls = '') {
-    const b = h('button', `thing ${cls}`, h('kbd', 'lk-key', String(i + 1)), h('i', 'pic', art), h('b', '', name), h('span', 'line', line), ...more); b.type = 'button'; b.tabIndex = -1; b.disabled = !can;
+    const b = h('button', `thing ${cls}`, cap(`pick${i + 1}`), h('i', 'pic', art), h('b', '', name), h('span', 'line', line), ...more); b.type = 'button'; b.tabIndex = -1; b.disabled = !can;
     b.addEventListener('mousedown', (e) => { if (e.button === 0 && can) take(); }); this.takes[i] = can ? take : () => uiSound(UiSound.Error); return b;
   }
   bench(leave: () => void) {
@@ -101,6 +102,8 @@ export class LongRoad {
   }
   reset() { this.queue.length = 0; this.left2 = 0; this.quiet = 0; this.saysOn.set(false); this.waitOn.set(false); this.left = false; this.stop.show(false); this.deaf.set(false); this.over = -1; pointerOver(PART, false); for (const a of this.arms) { a.on.set(false); a.lit.set(false); } if (this.was) this.slip.hide(); }
 
+  /** There is something to press while she can still walk. */
+  get asks() { return this.stop.open || (this.g !== null && !this.hidden && this.atPost()); }
   private atPost() { return road.on && (road.stage === Stage.Rest || road.stage === Stage.Choose) && road.choices.n > 0; }
   private choose(i: number) { if (!this.atPost() || i >= road.choices.n) return; uiSound(UiSound.Click); chooseArm(i); this.left = true; }
   /** Before anybody else hears of it: 1, 2, 3 at a post are the arms, and at a stop whatever lies there. */

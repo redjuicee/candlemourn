@@ -1,4 +1,5 @@
 /** Over Farthing and over his bowl: what a click there would do. F close by does the first. He is always near her, so it is said only when she points at him, or the first few times. */
+import { cap } from '../caps.ts';
 import { Doorway, Transform } from '../../game/components.ts';
 import { BOWL, DOG, DogNews, DogAsk } from '../../game/data/farthing.ts';
 import type { Game } from '../../game/game.ts';
@@ -15,7 +16,7 @@ export class DogSign {
   /** Everything is right for it: for the hint. */
   offers = false;
   constructor(root: HTMLElement) {
-    const n = h('b'), w = h('span'), el = h('div', 'sign his', h('div', '', n, h('kbd', 'lk-key', 'F'), w)); root.append(el);
+    const n = h('b'), w = h('span'), el = h('div', 'sign his', h('div', '', n, cap('take'), w)); root.append(el);
     this.on = new Flag(el, 'on'); this.lit = new Flag(el, 'lit'); this.key = new Flag(el, 'key'); this.spot = new Mover(el); this.name = new Txt(n); this.line = new Txt(w);
   }
   frame(g: Game, p: Projector, covered: boolean) {

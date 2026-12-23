@@ -9,7 +9,7 @@ import type { HomeSpec, PointSpec } from '../../world/types.ts';
 import { play } from '../anim.ts';
 import { Anim, Brain, Doorway, Fighter, Folk, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { S } from '../enemies/mind.ts';
-import { Button, type Game, type System } from '../game.ts';
+import { Button, steers, type Game, type System } from '../game.ts';
 import { Clip, ModelId, NpcId, Side, UiSound } from '../ids.ts';
 import { COMPANY } from '../data/company.ts';
 import { PLAYER } from '../data/skills.ts';
@@ -164,6 +164,8 @@ export function createHomeSystem(): System {
   function orders(g: Game) {
     const { input, world } = g;
     if (!(input.held & Button.Move)) held = false;
+    // Walked by hand, she goes where she is walked.
+    if (steers(g)) { held = false; toPerson = toDoor = 0; return; }
     // On the way there, a hand that is dragged off somewhere else, or an end of the way, gives the button back.
     if (held && !(input.pressed & Button.Move) && (toPerson > 0 || toDoor > 0) && (P.balked || dragged(g, PLAYER.dragged))) { held = false; toPerson = toDoor = 0; }
     const at = input.hover ? world.deref(input.hover) : -1;

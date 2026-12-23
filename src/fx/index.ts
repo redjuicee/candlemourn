@@ -5,7 +5,7 @@ import { damp, lerp, lerpAngle, saturate, smooth, TAU } from '../core/math.ts';
 import { LightFlag } from '../engine/lights.ts';
 import { moments } from '../engine/moments.ts';
 import type { Presenter, View } from '../engine/view.ts';
-import { Anim, Corpse, Fighter, Health, Loot, Model, Projectile, Status, Transform, Zone } from '../game/components.ts';
+import { Anim, Corpse, Fighter, Health, Loot, Model, Motion, Projectile, Status, Transform, Zone } from '../game/components.ts';
 import type { Game } from '../game/game.ts';
 import { isBoss } from '../game/data/skills.ts';
 import { ARC_DEPTH, AreaId, classOfSkill, Clip, ModelId, Rarity, Side, SkillId, TelegraphShape } from '../game/ids.ts';
@@ -88,6 +88,8 @@ const STONE: Rgb = [0.13, 0.125, 0.12], EARTH: Rgb = [0.16, 0.1, 0.055], BLACK: 
 /** How the other classes look when they do something, by ClassId. The Mourner's own are in this file. */
 const KITS: readonly (KitFx | null)[] = [mourner, ringer, sexton, teller, bidder, eater];
 
+/** The ring under whoever a controller means: bone, so that no warning is mistaken for it. */
+const AIMED: Rgb = [0.95, 0.86, 0.66];
 export class Fx implements Presenter {
   readonly name = 'effects';
   parts!: Particles; decals!: Decals; /** Over fire and smoke: warnings, and where the Mourner stands. */ over!: Decals; arcs!: Arcs; solids!: Solids; numbers!: Numbers;
@@ -945,7 +947,16 @@ export class Fx implements Presenter {
     this.press = damp(this.press, g.ps.dead || g.level.state !== 'playing' ? 0 : 0.1 + 0.9 * saturate((this.close - 2) / 8), 3, dt);
     if (this.press > 0.12) this.decals.push(D.Dark, this.px, this.py, this.pz, 1.35, 0, 1, 0, BLACK, 0, 0.6 * this.press, 0);
     this.life(g);
+    if (g.input.pad) this.aimedAt(g);
   }
+  /** With a controller there is no pointer to see: whoever her next blow is meant for has a thin pale ring underfoot, with four points on it. It swells a little when it goes to somebody else. */
+  private aimedAt(g: Game) {
+    const e = g.input.hover ? g.world.deref(g.input.hover) : -1; if (e < 0 || !g.world.has(e, Fighter)) { this.aimed[0] = 0; return; }
+    if (this.aimed[0] !== g.input.hover) { this.aimed[0] = g.input.hover; this.aimed[1] = 0; }
+    const k = (this.aimed[1] = damp(this.aimed[1]!, 1, 14, this.dt));
+    this.over.push(D.Mark, Transform.x[e]!, Transform.y[e]!, Transform.z[e]!, (Motion.radius[e]! + 0.34) * (1.7 - 0.4 * k), 0, 1, 4, AIMED, 0.95 * k, 0.35 * k, (this.time * 0.12) % 1, 0, 0.6);
+  }
+  private readonly aimed = new Float64Array(2);
   /** Health as an arc at the hero's feet: cold and pale among all that fire, thick, white and beating when there is hardly any left. */
   private life(g: Game) {
     const dt = this.dt, e = g.player, on = e >= 0 && !g.ps.dead && g.level.state === 'playing' && !g.home.inside, now = e >= 0 ? saturate(Health.hp[e]! / Math.max(1, Health.max[e]!)) : 1, v = this.lifeOf;

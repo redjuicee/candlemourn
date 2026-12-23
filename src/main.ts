@@ -15,6 +15,7 @@ import { atBench, buy, chooseArm } from './game/jobs/longway.ts';
 import { chooseAtWake, wake as candle } from './game/jobs/wake.ts';
 import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
+import { pad, rumble } from './engine/pad.ts';
 import { moments } from './engine/moments.ts';
 import { Mood } from './engine/mood.ts';
 import { asksWho, forgetEverything, Keeper, load, skipsTitle } from './engine/keep.ts';
@@ -65,6 +66,7 @@ import { dropLoot } from './game/systems/loot.ts';
 import { giveWays, waysNamed } from './game/ways.ts';
 import { audioParts, audioPresenter } from './audio/index.ts';
 import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
+import { walker } from './ui/walk.ts';
 import { askWho, onSetting, openTitle, paintRest, settings, shell, uiPresenter } from './ui/index.ts';
 import { Ev, type EventReader } from './core/events.ts';
 
@@ -185,6 +187,7 @@ async function boot() {
   const presenters: Presenter[] = bare ? [halls, crowd, ...extras] : [halls, crowd, ...extras, audioPresenter];
   await progress(0.35, 'Tuning the wicks');
   for (const p of extras) await p.init(view, g);
+  walker.listen();
   // For a picture or a count everything is there from the start. A player goes in first, and the rest comes behind.
   if (quick) await Promise.all([halls.sharpen(), extras.includes(uiPresenter) && paintRest(g)]);
   rig.snap(Transform.x[g.player] ?? dungeon.start.x, Transform.z[g.player] ?? dungeon.start.z);
@@ -222,6 +225,7 @@ async function boot() {
   if (benching) clock.every = 1;
   input.blocked = quick;
   input.onWheel = (d) => rig.zoom(d * 1.2);
+  input.onAct = (what) => shell.act?.(what) ?? false;
   input.onKey = (code) => { if (code === 'F3') overlay.toggle(); };
   if (url.has('debug') || settings.frameGraph) overlay.toggle(true);
   onSetting((k) => {
@@ -262,7 +266,8 @@ async function boot() {
     while (news.next()) {
       const i = news.i, ev = g.events, type = ev.type[i]!;
       if (type === Ev.Shake) rig.shake(ev.v[i]! * settings.shake, ev.w[i]! || 0.25);
-      else if (type === Ev.Hit && ev.b[i] === g.player && ev.a[i] !== g.player) rig.nudge(ev.dx[i]!, ev.dz[i]!, nudgeOf(ev.c[i]!) * settings.shake);
+      else if (type === Ev.Hit && ev.b[i] === g.player && ev.a[i] !== g.player) { rig.nudge(ev.dx[i]!, ev.dz[i]!, nudgeOf(ev.c[i]!) * settings.shake); if (pad.used) shakeHands(0.1, 0.35, 60); }
+      else if (type === Ev.Hit && pad.used && ev.a[i] === g.player) shakeHands(0.35 + 2 * ev.v[i]! / Math.max(1, Health.max[g.player]!), 0.3, 160);
       else if (type === Ev.Death && ev.b[i] === g.player && ev.a[i] !== g.player) rig.nudge(ev.dx[i]!, ev.dz[i]!, NUDGE.last * settings.shake);
     }
     if (!shell.paused) moments.frame(g, dt, settings.reducedFlashes || settings.shake === 0);
@@ -287,6 +292,8 @@ async function boot() {
     lights.update(view.focusX, view.focusZ, seconds);
     pipeline.setScale(drs.scale);
   };
+  /** In the hands what the picture does: as strong as the shaking is set to, and not at all when it is switched off. */
+  const shakeHands = (heavy: number, light: number, ms: number) => { if (settings.rumble) rumble(heavy * settings.shake, light * settings.shake, ms); };
   const draw = () => { clock.begin(drs.scale); pipeline.render(scene, fxScene, camera); clock.end(); };
 
   // ---- warm-up --------------------------------------------------------------------------------
@@ -322,7 +329,7 @@ async function boot() {
     const last = clockwork[T_LAST]!, ms = last ? now - last : 16.7, began = performance.now();
     clockwork[T_LAST] = now;
     if (resizeAt > 0 && began >= resizeAt) { resizeAt = 0; resized = began; resize(); }
-    if (!quick) { input.blocked = shell.blocked || shell.paused; input.offUi = shell.overPanel; input.frame(g, camera); }
+    if (!quick) { input.blocked = shell.blocked || shell.paused || (pad.used && shell.page); input.offUi = shell.overPanel; input.paged = shell.page; if (pad.used) walker.asked(now); input.frame(g, camera, now); }
     simulate(ms / 1000);
     if (keeper) { keeper.frame(now); lookAhead(); }
     const simmed = performance.now();
@@ -415,6 +422,7 @@ async function boot() {
     const adapter = cardName(info), hz = await refreshRate();
     bench.page(plan, g, () => about(adapter, hz), () => { void renderer.setAnimationLoop(null); });
   }
+  walker.running = true;
   await renderer.setAnimationLoop(frame);
 }
 

@@ -6,6 +6,7 @@
  * dot into the mask, and only that corner of the picture is put together again. A frame is one drawImage
  * of the level and one for each mark.
  */
+import { cap } from './caps.ts';
 import { along, alongAt } from '../game/along.ts';
 import type { Query } from '../core/ecs.ts';
 import { DOOR, LECTERN } from '../world/homespots.ts';
@@ -327,11 +328,11 @@ export class MapView {
     this.ringEl = h('div', 'ring');
     for (let i = 0; i < 3; i++) { const s = svg(ICON.lamp), c = h('i', '', s); c.style.left = `${50 + (Math.cos(CUPS[i]!) * (ROUND + 9)) / RING * 100}%`; c.style.top = `${50 + (Math.sin(CUPS[i]!) * (ROUND + 9)) / RING * 100}%`; cupsEl.append(c); this.lamps.push(new Flag(c, 'lit')); this.litUp.push(ready(s, [{ transform: 'scale(2.6)', opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' })); }
     const round = h('button', 'round', this.small.el); round.type = 'button'; round.tabIndex = -1; round.setAttribute('aria-label', MAP_WORDS.open);
-    this.el = h('div', 'mini', h('div', 'dial', round, this.ringEl, cupsEl, night, h('kbd', 'lk-key', 'M')), h('div', 'where', place, goal));
+    this.el = h('div', 'mini', h('div', 'dial', round, this.ringEl, cupsEl, night, cap('M')), h('div', 'where', place, goal));
     round.addEventListener('click', () => this.toggle());
     round.addEventListener('pointerenter', () => pointerOver(4, true)); round.addEventListener('pointerleave', () => pointerOver(4, false));
     const sp = h('h2'), sg = h('p');
-    this.sheet = h('div', 'chart', this.large.el, h('div', 'cartouche', sp, sg), h('p', 'legend', ...MAP_WORDS.keys.map(([k, t]) => h('span', '', h('kbd', 'lk-key', k), t))));
+    this.sheet = h('div', 'chart', this.large.el, h('div', 'cartouche', sp, sg), h('p', 'legend', ...MAP_WORDS.keys.map(([k, t]) => h('span', '', cap(k), t))));
     root.append(this.sheet, this.el);
     this.on = new Flag(this.sheet, 'on'); this.bigPlaces = new Flag(this.el, 'under');
     this.place = new Txt(place); this.goal = new Txt(goal); this.night = new Txt(night); this.sheetPlace = new Txt(sp); this.sheetGoal = new Txt(sg);
@@ -356,10 +357,9 @@ export class MapView {
   toggle(want = !this.open) { if (want === this.open) return; this.open = want; this.on.set(want); this.tick = 0; pointerOver(4, false); uiSound(want ? UiSound.Open : UiSound.Close); }
   /** Returns true when the key was ours. */
   key(e: KeyboardEvent) {
-    if (e.code === 'KeyM') { if (!e.repeat) this.toggle(); return true; }
     if (!this.open) return false;
-    if (e.code === 'Equal' || e.code === 'NumpadAdd') { this.scale(1.25); return true; }
-    if (e.code === 'Minus' || e.code === 'NumpadSubtract') { this.scale(0.8); return true; }
+    if (e.code === 'Equal' || e.code === 'NumpadAdd' || e.code === 'PageDown') { this.scale(1.25); return true; }
+    if (e.code === 'Minus' || e.code === 'NumpadSubtract' || e.code === 'PageUp') { this.scale(0.8); return true; }
     return false;
   }
   /** Forget what has been seen: another night, another plan. */

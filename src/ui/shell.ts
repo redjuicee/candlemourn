@@ -11,6 +11,12 @@ export const shell = {
   paused: false,
   blocked: false,
   overPanel: false,
+  /** A page is up that a controller walks over instead of the floor (walk.ts). True until the interface has said otherwise. */
+  page: true,
+  /** She is asked something she can answer walking about: the arms of a post, a bench, a cart. */
+  asks: false,
+  /** Set by the interface: does what one of its keys does, for the controller. False when there was nothing to do. 'lost': the cable was pulled. */
+  act: null as ((what: 'pause' | 'map' | 'keepsakes' | 'trade' | 'register' | 'take' | 'lost') => boolean) | null,
   /** Her keepsakes are open in the abbey: the night waits, but goes on for a step whenever something was asked of it. */
   reading: false,
   /** Turns the item index of a Loot entity into the item. Set by whoever wires the game together. */

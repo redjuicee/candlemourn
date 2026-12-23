@@ -2,6 +2,7 @@
  * The register (docs/NIGHTS.md, 6): the book on its lectern in the Late House, also B, and a button on the last page. Chapters down the
  * side, deeds with a bar and a seal, the dead by kind, places and candles. It is made when it is opened and never by the frame.
  */
+import { actOf } from '../../engine/keys.ts';
 import { findItem } from '../../game/text.ts';
 import { HOW_MANY, timesFound } from '../../game/askedafter.ts';
 import { ASKED, EACH } from '../../game/data/asked.ts';
@@ -89,7 +90,7 @@ export class Register {
     const sheet = h('span', 'sheet'); paper(sheet); const desk = h('div', 'desk', side, h('div', 'leaf', sheet, h('header', '', this.head, this.under), this.window)); wood(desk);
     this.el = h('div', 'register', h('section', 'lk-page wax', shut, h('header', 'over', h('h2', 'lk-title', W.title), h('p', '', W.under)), desk,
       h('footer', '', this.sum, h('span', 'keys', keyCap('\u2191'), keyCap('\u2193'), W.turns, keyCap('B'), W.shuts))));
-    this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', W.title); this.el.inert = true;
+    this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', W.title); this.el.dataset['turns'] = ''; this.el.inert = true;
     root.append(this.el); this.on = new Flag(this.el, 'on');
   }
   private name(l: Leaf) { return l === 'near' ? W.near : l === 'dead' ? W.dead : l === 'places' ? W.places : l === 'letters' ? LETTERS_UI.name : l === 'asked' ? ASKED_UI.title : l === 'walked' ? LONGWAY_UI.page : l === 'farthing' ? FARTHING_UI.name : l === 'parish' ? PARISH.name : l === 'almanack' ? ALMANACK.register : CHAPTERS[l].name; }
@@ -211,7 +212,7 @@ export class Register {
     const by = e.code === 'ArrowDown' || e.code === 'KeyS' ? 1 : e.code === 'ArrowUp' || e.code === 'KeyW' ? -1 : 0, far = e.code === 'PageDown' || e.code === 'Space' || e.code === 'ArrowRight' ? 0.8 : e.code === 'PageUp' || e.code === 'ArrowLeft' ? -0.8 : 0;
     if (by) { let at = LEAVES.indexOf(this.leaf); do at = (at + by + LEAVES.length) % LEAVES.length; while (LEAVES[at] === 'farthing' && this.g && !isHers(this.g.home.candles)); this.turn(LEAVES[at]!); }
     else if (far) this.window.scrollBy({ top: far * this.window.clientHeight });
-    else if ((e.code === 'Escape' || e.code === 'KeyB' || e.code === 'Backspace') && !e.repeat) this.leave();
+    else if ((e.code === 'Escape' || actOf(e.code) === 'register' || e.code === 'Backspace') && !e.repeat) this.leave();
     e.preventDefault(); return true;
   }
 }
