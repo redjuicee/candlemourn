@@ -5,8 +5,9 @@
  */
 import { Builder } from '../src/world/build.ts';
 import { generate } from '../src/world/gen.ts';
+import { roomySeed } from '../src/game/data/extras.ts';
 
-const NIGHTS = Number(process.argv[2] ?? 20), PLAYERS = 40, keep = Builder.prototype.scene;
+const NIGHTS = Number(process.argv[2] ?? 20), PLAYERS = 12, keep = Builder.prototype.scene;
 let here = new Set<string>();
 Builder.prototype.scene = function (this: Builder, ...a: Parameters<typeof keep>) { here.add(a[1].id); return keep.apply(this, a); };
 for (let area = 0; area < 5; area++) {
@@ -14,7 +15,7 @@ for (let area = 0; area < 5; area++) {
   for (let who = 0; who < PLAYERS; who++) {
     const seen = new Set<string>();
     for (let n = 0; n < NIGHTS; n++) {
-      here = new Set(); generate(1 + who * 977 + n * 31337 % 999983, area);
+      here = new Set(); generate(roomySeed(1 + who * 977 + n * 31337 % 999983, n), area);
       for (const id of here) { seen.add(id); all.add(id); }
       always = always ? new Set([...always].filter((id) => here.has(id))) : new Set(here);
       after[n]! += seen.size / PLAYERS;

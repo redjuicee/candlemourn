@@ -108,8 +108,8 @@ export class ExtrasFx {
       case Extra.Infirmary: {
         // They stand open and tremble, bang wide in the gust, and are shut for good when she has been at them.
         const k = g.time - X.gust[i]!, blow = k > K.gust.warn && k < K.gust.warn + K.gust.blows ? 1 : 0, coming = k < K.gust.warn ? k / K.gust.warn : 0;
-        const open = since >= 0 ? 1.9 * (1 - smooth(0, 0.35, since)) : 1.75 + 0.05 * Math.sin(t * 1.7) + coming * 0.16 * Math.sin(t * 31) + blow * (0.35 + 0.12 * Math.sin(t * 40));
-        this.put(l, i, 0.35, 1.78, -3.72, 1, -open, 0, WHITE); this.put(l, i, 1.65, 1.78, -3.72, 1, Math.PI + open, 0, WHITE); break;
+        const open = since >= 0 ? 2.5 * (1 - smooth(0, 0.35, since)) : 2.5 + 0.06 * Math.sin(t * 1.7) + coming * 0.16 * Math.sin(t * 31) - blow * (0.3 + 0.14 * Math.sin(t * 40)), other = X.ux[i] ? Math.PI : 0;
+        this.put(l, i, 0.35, 1.78, -3.72, 1, other - open, 0, WHITE); this.put(l, i, 1.65, 1.78, -3.72, 1, Math.PI + other + open, 0, WHITE); break;
       }
       case Extra.Loft: { const f = K.loft.falls, k = since < 0 ? 0 : Math.min(1, since / f), y = 3.0 - 2.72 * k * k; this.put(l, i, K.loft.x, y, K.loft.z, 1, 0.012 * Math.sin(t * 0.9) * (1 - k) + (k >= 1 ? 0.05 : 0), 0, WHITE); break; }
       case Extra.Eels: {
@@ -130,14 +130,15 @@ export class ExtrasFx {
       }
       case Extra.Well: { const k = since < 0 ? 0 : smooth(0, 0.5, since); this.put(l, i, 0, 0.32 + 0.5 * k + 0.02 * Math.sin(t * 1.4), -1.35, 1, 0.3 * Math.sin(t * 0.7), 0, WHITE); break; }
       case Extra.Maps: for (let k = 0; k < MARKS.length; k++) { const m = MARKS[k]!, on = (X.marks[i]! >> k) & 1; this.put(l, i, m[0], 0.02, m[1], 1.25, k, on, WHITE); if (on) { const q = this.fx.parts.q; q[0] = this.wx(i, m[0], m[1]); q[1] = 0.32; q[2] = this.wz(i, m[0], m[1]); q[3] = 0; q[5] = 0; q[6] = 0.075; q[7] = 0.24; q[8] = 1; q[9] = k * 0.19; burn(this.fx, HOT); this.fx.lights.hold(7710 + i * 8 + k, q[0]!, 0.6, q[2]!, FLAME, 1.6, 3); } } break;
-      case Extra.Font: { const k = since < 0 ? 0 : smooth(0, 0.3, since), gone = since < 0 ? 0 : smooth(1.5, 6, since); for (let n = 0; n < 6; n++) { const a = (n / 6) * TAU, r = 0.05 * k + 0.05 * k * ((n * 0.618) % 1); this.put(l, i, Math.sin(a + 0.52) * r, 0.955 - 0.03 * k - 0.05 * gone, -1.35 + Math.cos(a + 0.52) * r, 1 - 0.22 * k - 0.3 * gone, a + 0.25 * k * (n % 2 ? 1 : -1), 0, WHITE); } break; }
+      case Extra.Font: { const k = since < 0 ? 0 : smooth(0, 0.3, since), gone = since < 0 ? 0 : smooth(1.5, 6, since); for (let n = 0; n < 6; n++) { const a = (n / 6) * TAU, r = 0.05 * k + 0.05 * k * ((n * 0.618) % 1); this.put(l, i, Math.sin(a + 0.52) * r, 0.955 - 0.03 * k - 0.05 * gone, -1.35 + Math.cos(a + 0.52) * r, 1 - 0.22 * k - 0.3 * gone, a + (X.ux[i] ? TAU / 6 : 0) + 0.25 * k * (n % 2 ? 1 : -1), 0, WHITE); } break; }
       case Extra.Logs: {
         const f = X.front[i]!;
-        if (since >= 0 && f < 0) { this.put(l, i, 0.1, 0.21, -3.2, 1, 0.07, 0, WHITE); break; }
-        for (let n = 0, row = 0; row < 3; row++) for (let k = 0; k < 4 - row; k++, n++) {
-          const z0 = -2.92 - k * 0.44 - row * 0.22 + 0.0, y0 = 0.21 + row * 0.37;
+        if (since >= 0 && f < 0) { this.put(l, i, 0.1, 0.21, -3.6, 1, 0.07, 0, WHITE); break; }
+        // Three, two between them, and three again: eight, and the last of the lowest row stays.
+        for (let n = 0, row = 0; row < 3; row++) for (let k = 0; k < (row === 1 ? 2 : 3); k++, n++) {
+          const z0 = -2.78 - k * 0.42 - (row === 1 ? 0.21 : 0), y0 = 0.21 + row * 0.36;
           if (since < 0) { this.put(l, i, 0.05 * ((n * 7) % 3) - 0.05, y0, z0, 1, 0.02 * ((n % 3) - 1), 0, WHITE); continue; }
-          if (n === 3) { this.put(l, i, 0.1, 0.21, -3.2, 1, 0.07, 0, WHITE); continue; }
+          if (n === 2) { this.put(l, i, 0.1, 0.21, -3.6, 1, 0.07, 0, WHITE); continue; }
           const z = f - 4 - n * 0.62, z1 = Math.max(z0, z), roll = z1 > z0 ? 1 : 0, fall = Math.max(0.21, y0 - Math.max(0, z1 - z0) * 0.9), hop = roll * 0.12 * Math.abs(Math.sin(z1 * 2.1 + n));
           this.put(l, i, 0.1 * Math.sin(n * 2.4), fall + hop, z1, z1 > 3 ? 0.98 - 0.98 * smooth(6.5, 7.9, z1) : 1, 0.12 * Math.sin(z1 * 0.8 + n) * roll + (roll && Math.floor(z1 * 1.5 + n) % 2 ? Math.PI : 0), 0, WHITE);
         }

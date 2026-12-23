@@ -606,3 +606,24 @@ brazier           x     0  z     0  rot    0  scale 1.4
 candles_a         x     0  z  -0.9  rot    0  scale 0.6  unlit
 light: flame      x     0  z     0  y 2  radius 9  strength 1.5
 ```
+
+## Rooms one has not seen
+
+Before this there were 28 to 33 scenes in a place, and all but one of them stood there every night: after the first night nothing was new (`node bench/roomcount.ts` counts it). From the third night in a place on, that is once two candles of it are out, there may be one or two rooms that were not there before, behind a doorway of a hall or of the way to it. Two for each place; in 20 nights one sees both, each on about every second night.
+
+- **How.** `ROOMY` is added to the seed of such a night (`src/game/data/extras.ts`), so the save and a page that is opened again keep it, and the rest of the plan is what the same seed gives without it. `src/world/extras.ts` looks for a far wall with nothing on it and room enough behind it; where there is none there is no room. The scenes are data in `src/game/data/vignettes_extras.ts`; what no kit has is made in `src/fx/places/extraart.ts`, two draws for a room.
+- **Rules.** 8 x 8 m. One thing to look at, one thing to do (F or a click), once a night. Nothing that belongs to a night (happenings, who was asked after, lamps, chests) is ever in one. The almanack's nights have none, since everybody has the same one there.
+- **To see them.** `?rooms&seed=1&area=weir`, and `node bench/extras.mjs /tmp/out`. `node test/bot/extras.ts` walks them.
+
+| Room | To look at | To do, or to be wary of |
+| --- | --- | --- |
+| The infirmary (abbey) | five beds made and one turned back | the window bangs open every nine seconds and has some of her Flame and pushes her; shut it, and the warm room heals a third |
+| The drying loft (abbey) | a year of candles over the floor, on one rope | let go: it comes down on whoever is under it, her too |
+| The eel house (Weir) | tanks, and baskets that move | open them: everybody slides, and is slow for eight seconds |
+| The lock house (Weir) | the paddle nobody has wound for eleven years | the top water goes through the room and out of the door, with whoever stands in the way |
+| The threshing floor (Long Field) | four who thresh one sheaf, a foot deep in chaff | tip the lantern over and stand back |
+| The reapers' well (Long Field) | a well with a straw roof, hats in the grass | drink; five were lying there waiting for their turn |
+| The map room (School) | the whole river on the floor, with the five places on it | walk to all five: a prize, and an end of candle lit at each |
+| The music room (School) | benches, and a harmonium | play: they sit for seven seconds |
+| The little chapel (Round) | a font that has frozen over | knock on the ice: it goes right across the floor, and there is warm water under it |
+| The woodshed (Round) | a winter's logs behind one peg | draw it, and stand to one side |
