@@ -114,7 +114,7 @@ export function trodden(c: N, grain: N, lies: N, way: N, white: N, lane: N): N {
 /** What the wind has made of snow nobody has walked on: long low waves across it and small ones on them. How the ground leans at a point, x and z. */
 export function drift(p: N): N {
   const u: N = p.x.mul(0.86).add(p.y.mul(0.51)).toVar(), v: N = p.y.mul(0.86).sub(p.x.mul(0.51)).toVar();
-  const long: N = sin(u.mul(1.15).add(sin(v.mul(0.55)).mul(1.7)).add(sin(v.mul(0.21)).mul(2.3))).mul(0.17), small: N = sin(u.mul(5.7).add(sin(v.mul(1.3).add(u.mul(0.6))).mul(1.9))).mul(sin(v.mul(0.83).add(u.mul(0.37))).mul(0.045).add(0.055));
+  const long: N = sin(u.mul(1.15).add(sin(v.mul(0.55)).mul(1.7)).add(sin(v.mul(0.21)).mul(2.3))).mul(0.25), small: N = sin(u.mul(5.7).add(sin(v.mul(1.3).add(u.mul(0.6))).mul(1.9))).mul(sin(v.mul(0.83).add(u.mul(0.37))).mul(0.045).add(0.055));
   return vec2(0.86, 0.51).mul(long.add(small)); // the same way the waves run
 }
 /** Here and there a crystal turned just so. Each has its place in the snow and shines only as one looks from where it points, so they come and go as she walks and stand still when she does. 0..1. */
@@ -122,5 +122,5 @@ export function glint(p: N): N {
   const q: N = p.mul(24).toVar(), c: N = q.floor().mod(289).toVar(), h: N = fract(sin(dot(c, vec2(12.9898, 78.233))).mul(4375.85)).toVar(), k: N = fract(h.mul(61.7));
   const turn: N = fract(k.add(cameraPosition.x.mul(0.23)).add(cameraPosition.z.mul(0.17))).sub(0.5).abs();
   const f: N = q.sub(q.floor()).sub(0.5);
-  return smoothstep(0.90, 0.94, h).mul(smoothstep(0.02, 0.10, turn).oneMinus()).mul(smoothstep(0.02, 0.16, dot(f, f)).oneMinus());
+  return smoothstep(0.94, 0.97, h).mul(smoothstep(0.02, 0.10, turn).oneMinus()).mul(smoothstep(0.02, 0.16, dot(f, f)).oneMinus());
 }

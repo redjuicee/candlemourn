@@ -191,7 +191,7 @@ export class Dungeon implements Presenter {
       if (lies && detail) { const w: N = drift(p.xz).mul(this.fresh(lies, white, lane)).toVar(); r.addAssign(cameraViewMatrix.mul(vec4(w.x, 0, w.y, 0)).xyz); }
       return r.div(max(length(r), 1e-5));
     })();
-    if (lies && detail) m.outputNode = Fn(() => vec4(output.rgb.mul(glint(p.xz).mul(this.fresh(lies, white, lane)).mul(4).add(1)), 1))();
+    if (lies && detail) m.outputNode = Fn(() => vec4(output.rgb.mul(glint(p.xz).mul(this.fresh(lies, white, lane)).mul(smoothstep(0.03, 0.40, output.g)).mul(5).add(1)), 1))();
     // A texel of the stone is smaller than a pixel here and there, and then a highlight is a white dot that jumps from one pixel to the next as the
     // camera moves. Where the surface turns much from pixel to pixel the light is spread over as much more of it (Kaplanyan and Hill's rule for it).
     if (detail && this.area !== AreaId.Field) {

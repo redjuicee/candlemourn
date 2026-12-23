@@ -17,6 +17,7 @@ import { redress } from './dresses.ts';
 import { Feet } from './feet.ts';
 import type { Presenter, View } from './view.ts';
 import { Clip } from '../game/ids.ts';
+import { isSmall } from '../game/enemies/mind.ts';
 import { Bodies } from './bodies.ts';
 import { Manners } from './manners.ts';
 import { DogParts } from './dogparts.ts';
@@ -429,6 +430,8 @@ export class Characters implements Presenter {
     // Whoever lies there is long and flat; whoever is melting takes their spot with them.
     const f = this.feet.at, lies = g.world.has(e, Corpse);
     f[0] = data[o + 3]!; f[1] = lies ? 0 : Transform.y[e]!; f[2] = data[o + 11]!; f[3] = lies ? 0.95 * s : (g.world.has(e, Motion) ? Motion.radius[e]! : 0.4) * 1.15 + 0.6; f[4] = (lies ? 0.55 : 0.95) * (1 - Math.min(1, data[o + 13]!));
+    // Whoever is still lying under the snow or the floor is not given away by it.
+    if (Anim.clip[e] === Clip.rise && isSmall(Model.id[e]!)) f[4] = f[4]! * Math.min(1, Anim.time[e]! * 1.6);
     this.feet.put();
     const back = (1 - alpha) * STEP, w = Anim.blend[e]!;
     const at = this.pose; at[0] = Anim.time[e]! - back * Anim.rate[e]!; at[1] = 1;
