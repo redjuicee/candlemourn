@@ -45,3 +45,9 @@ test('every opener opens its own, and the mouse has none of this', () => {
   const o = player(); for (const [b, what] of [[PadB.Start, 'pause'], [PadB.Select, 'map'], [PadB.Down, 'keepsakes'], [PadB.Right, 'trade'], [PadB.Left, 'register']] as const) { o.hold(); o.frame(); o.acts.length = 0; o.hold(b); o.frame(); assert.deepEqual(o.acts, [what]); }
   o.end(); o.input.frame(o.g, o.camera, 1); assert.equal(o.g.input.pad, false); assert.equal(o.g.input.stickX, 0); firstKeys(); walkingKeys(); firstKeys();
 });
+test('B steps with the sticks left alone too, and in the middle of a string of blows', () => {
+  for (const striking of [false, true]) {
+    const o = player(), { g, p } = o; spawnTallowed(g, Transform.x[p]! + 1.6, Transform.z[p]!); o.play(0.1); if (striking) { o.hold(PadB.A); o.play(0.5); }
+    const n = g.ps.stepCharges, x = Transform.x[p]!, z = Transform.z[p]!; assert.ok(n > 0); if (striking) o.hold(PadB.A, PadB.B); else o.hold(PadB.B); o.play(0.4); assert.equal(g.ps.stepCharges, n - 1); assert.ok(Math.hypot(Transform.x[p]! - x, Transform.z[p]! - z) > 1); o.end();
+  }
+});
