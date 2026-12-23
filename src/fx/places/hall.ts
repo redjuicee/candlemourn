@@ -60,7 +60,7 @@ class Names {
     const m0: N = attribute('m0', 'vec4'), m1: N = attribute('m1', 'vec4'), p: N = attribute('position', 'vec3'), at: N = attribute('uv', 'vec2');
     m.positionNode = vec3(p.x.mul(m1.w), p.y, p.x.mul(m1.z).negate()).add(m0.xyz);
     const nw: N = varying(vec3(m1.z, 0, m1.w), 'hnNormal'); m.normalNode = transformNormalToView(nw.div(nw.length().max(1e-4)));
-    const cell: N = varying(vec2(at.x.add(m1.x).div(NAME_COLUMNS), at.y.oneMinus().add(m1.y).div(NAME_ROWS)), 'hnCell'), there: N = varying(m0.w, 'hnThere'), t: N = smoothstep(0.28, 0.62, texture(namesTexture(), cell).r);
+    const cell: N = varying(vec2(at.x.add(m1.x).div(NAME_COLUMNS), at.y.oneMinus().add(m1.y).div(NAME_ROWS)), 'hnCell'), there: N = varying(m0.w, 'hnThere'), t: N = smoothstep(0.28, 0.62, texture(namesTexture(), cell).r); // shader-ok: two numbers that are never zero
     m.colorNode = vec3(0.95, 0.60, 0.19); m.roughnessNode = float(0.36); m.metalnessNode = float(0.5); m.emissiveNode = vec3(1.0, 0.50, 0.12).mul(there.mul(there)).mul(1.25);
     m.opacityNode = t.mul(there);
     this.mesh = new Mesh(this.inst.geometry, m); this.mesh.name = m.name; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
