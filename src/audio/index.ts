@@ -173,7 +173,8 @@ export class Sound implements Presenter {
       const wake = () => this.wake(), w = window;
       for (const e of ['pointerdown', 'keydown', 'touchend'] as const) w.addEventListener(e, wake, { capture: true, passive: true });
       document.addEventListener('visibilitychange', () => { if (this.ctx && this.touched) void (document.hidden ? this.ctx.suspend() : this.ctx.resume()); });
-      shell.sound = (c) => this.ui(c); shell.murmur = () => { const m = this.stage?.mixer; if (m) this.murmur(m, this.voice); };
+      shell.sound = (c) => this.ui(c); shell.tune = (t) => { this.tuned = t; }; shell.hum = () => { const s = this.stage; if (s && this.tuned && (this.ctx!.state === 'running' || this.awake)) { s.music.set(this.tuned); s.music.tick(s.mixer.ctx.currentTime); } };
+      shell.murmur = () => { const m = this.stage?.mixer; if (m) this.murmur(m, this.voice); };
       onSetting((k) => { if (k.startsWith('vol') || k === 'muted') this.volumes(); });
     }
     return this.baked;
@@ -194,7 +195,7 @@ export class Sound implements Presenter {
   private awake = false;
   /** The first press of anything wakes it; later ones only bring a sleeping context back. */
   private wake() { this.touched = true; if (this.ctx?.state === 'suspended' && !document.hidden) void this.ctx.resume(); }
-  private touched = false; private lastTime = 0;
+  private touched = false; private lastTime = 0; private tuned: '' | 'after' | 'song' = '';
   private volumes() {
     const m = this.stage?.mixer; if (!m) return; const s = settings, a = s.muted || silentPage ? 0 : s.volMaster, low = this.pausedFor ? 0.6 : 1;
     m.volume(Group.Sound, a * s.volSound); m.volume(Group.Room, a * s.volRoom * low); m.volume(Group.Music, a * s.volMusic * low); m.volume(Group.Voice, a * s.volVoice); m.volume(Group.Ui, a * s.volSound); m.volume(Group.Warn, a * s.volSound);
@@ -281,7 +282,7 @@ export class Sound implements Presenter {
     this.near = this.heat > 0.15 ? Math.min(1, 0.25 + n / 26) : Math.min(0.25, n * 0.03);
   }
   private mood(g: Game): MusicState {
-    const lv = g.level;
+    const lv = g.level; if (this.tuned) return this.tuned;
     if (lv.state === 'dead' || g.ps.dead) return 'dead';
     if (g.home.inside) return 'home';
     if (lv.state === 'naming') return 'naming';

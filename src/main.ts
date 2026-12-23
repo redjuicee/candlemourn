@@ -37,6 +37,7 @@ import { Simulation } from './game/run.ts';
 import { AREA_KEYS, AreaId, CLASS_KEYS } from './game/ids.ts';
 import { WHO } from './game/text.ts';
 import { newSave, readSave, withClass, type Save } from './game/save.ts';
+import { readyOpening, tellOpening, told } from './ui/story/story.ts';
 import { newGame } from './game/state.ts';
 import { nextArea } from './game/areas.ts';
 import { leafOn } from './game/almanack.ts';
@@ -365,9 +366,11 @@ async function boot() {
     const bring = async (cls: number) => { if (crowd.has(cls)) return; await crowd.hero(view, cls); present(0); showAll(); pipeline.render(scene, fxScene, camera); present(0); draw(); await gpuIdle(renderer); };
     const bringAll = async () => { paintRest(g, true); for (let c = 0; c < CLASS_KEYS.length && crowd.only < 0; c++) await bring(c); };
     if (first) bringAll().catch(() => {}); // whoever is picked is asked for once more
+    // The very first time, how it began: five pages (ui/story), the first of which is drawn while the title is up.
+    const tells = first && !told(); if (tells) readyOpening();
     const ask = skipsTitle() ? title.close() : (await title.ready(keeps && !first ? WHO.other : '')) || first;
     // From here on this tab is the one that keeps the night, so whoever is picked now can be written down.
-    if ((keeper?.enter() ?? true) && ask) { if (!first) bringAll().catch(() => {}); await askWho(g); }
+    if ((keeper?.enter() ?? true) && ask) { if (!first) bringAll().catch(() => {}); if (tells) await tellOpening(); await askWho(g); }
     crowd.only = g.ps.cls; await bring(g.ps.cls);
   }
   if (still) { await api.advance(0.1); api.ready = true; return; }

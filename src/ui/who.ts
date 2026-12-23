@@ -70,7 +70,7 @@ export class Who {
     this.five.forEach(({ el, night, best, look }, c) => {
       look(wearsSecond(g, c));
       const o = out[c], now = c === g.ps.cls && !atDoor;
-      night.textContent = o || now ? withNumber(WHO.night, o?.night ?? g.home.night) : WHO.never; night.classList.toggle('never', !o && !now); el.classList.toggle('now', now);
+      night.textContent = o || now ? withNumber(WHO.night, o?.night ?? g.home.night) : WHO_WORDS.begin[c]!; night.title = !o && !now ? WHO.never : ''; night.classList.toggle('first', !o && !now && c === ClassId.Mourner); night.classList.toggle('never', !o && !now); el.classList.toggle('now', now);
       best.className = `best lk-cell ${o?.best ? RARITY_CLASS[o.best.rarity] : ''}`; best.hidden = !o?.best; best.replaceChildren(...(o?.best ? [keepsakePicture(o.best)] : [])); best.title = o?.best ? `${WHO.best}: ${o.best.name}` : '';
     });
     this.door.set(atDoor); this.on.set(true); this.el.inert = false; this.shut.hidden = this.back.hidden = atDoor;

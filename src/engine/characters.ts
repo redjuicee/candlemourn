@@ -136,7 +136,8 @@ export class Characters implements Presenter {
   async init(v: View, g: Game) {
     this.query = g.world.query(Transform, Model, Anim);
     this.wax = this.material(solid(v.quality)); this.line = this.outline(v);
-    await Promise.all([this.fetch(v, modelsOfPlace(g.run.area, isHers(g.home.candles))), this.hero(v, g.ps.cls)]);
+    this.hers = isHers(g.home.candles);
+    await Promise.all([this.fetch(v, modelsOfPlace(g.run.area, this.hers)), this.hero(v, g.ps.cls)]);
     this.ghost = new Mesh(this.rigs[kitFor(g.ps.cls).model]!.geometry, this.silhouette(v));
     this.ghost.name = 'the player behind others'; this.ghost.frustumCulled = false; this.ghost.matrixAutoUpdate = false; this.ghost.renderOrder = 27; v.fxScene.add(this.ghost);
   }
@@ -144,6 +145,8 @@ export class Characters implements Presenter {
   hero(v: View, cls: number): Promise<void> { return (this.here[cls] ??= this.fetch(v, modelsWith(cls)).then(() => { this.stands[cls] = this.rigs[kitFor(cls).model] ? 1 : 0; }).catch((e: unknown) => { this.here[cls] = undefined; throw e; })); }
   /** Set once she has gone in: whoever of the others is still on the way is left outside. */
   only = -1;
+  /** Farthing goes along (systems/farthing.ts). */
+  private hers = false;
   has(cls: number) { return this.stands[cls] === 1; }
   private readonly stands = new Uint8Array(CLASS_COUNT);
 
@@ -165,8 +168,8 @@ export class Characters implements Presenter {
       rig ??= placeholderRig(id);
       this.rigs[id] = rig;
       dye(rig.geometry, id);
-      if (id === ModelId.FerryDog && rig.socket.has('bowl')) this.dog = new DogParts(rig, isHers(g.home.candles));
-      if (HEROES.has(id) && isHers(g.home.candles) && rig.socket.has('foreL')) this.petting[id] = new Petting(rig);
+      if (id === ModelId.FerryDog && rig.socket.has('bowl')) this.dog = new DogParts(rig, this.hers);
+      if (HEROES.has(id) && this.hers && rig.socket.has('foreL')) this.petting[id] = new Petting(rig);
       if (v.quality.lightModels) { const less = await fewer(rig.geometry); if (less) rig.geometry.setIndex(new BufferAttribute(less, 1)); } else thin[id] = await fewer(rig.geometry, FALLEN_SHARE);
     }));
     const { wax, line } = this;

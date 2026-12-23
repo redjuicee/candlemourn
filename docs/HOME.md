@@ -158,3 +158,7 @@ The interface only reads state and calls `g.commands`. Commands wait in one queu
 | `b-words` | `src/game/text.ts`, `docs/LORE.md`, `tools/art/icons/**`, `public/assets/icons/**`, `src/audio/**`, `src/fx/**` for doors, pennies and dipping |
 
 `src/ui/index.ts` is shared by `b-hud` and `b-panels`: small edits, and `b-hud` settles clashes.
+
+## What is spoken of when
+
+The first evening there are the fire and the two who buy and sell. With the first candle come the pot, the board and the small jobs, with the second the coats and the register, with the third the scale, with the fourth the almanack (`isOut` in `src/ui/nights/news.ts`). Each is said once, in one line, at most two in a visit, and a small lantern hangs over whatever is new until somebody has been to look. Nothing is locked: whoever clicks on it earlier finds it.
