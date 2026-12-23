@@ -13,12 +13,24 @@ From the second different candle on, whoever is not out tonight sits at the long
 | Bidder | a knock with the staff | throws a stone out of a pocket, from 7 m, and somebody is pushed |
 | Sin-Eater | the blackthorn | eats one's hurt: gives the player a little health back |
 
-- **As strong as.** About a quarter of what an average player does. It grows with the player's own power, and 3% for each night they have been along together, ten nights at most.
+- **As strong as.** About a quarter of what an average player does. It grows with the player's own power, and 1.5% for each night they have been along together, ten nights at most.
 - **Where.** 2 to 4 m behind, out of the way, through nobody but the player. Left behind or stuck, they come round another way. They step out of the signs on the floor, mostly.
 - **Whom the dead want.** Her first: company counts as farther away than it stands, and a blow from it is answered only sometimes.
 - **When their light goes out** they sit down where they are and wait. Stand by them for two seconds, or press F, and they get up with half their health. A lamp that is lit gets them up as well.
 - **When she goes out** they are home before her, and at her side when she is up again.
 - **In a sitting** they come down the next stair too. Not on the almanack's night, and not to a small job.
+
+## Going out with the same one again
+
+`with.<class>` counts the nights; `KNOWN` in `data/company.ts` says after which of them something comes of it: 1, 3, 6 and 10. A stub of candle burns for each under their picture on the page, with a line about what comes next.
+
+- **There is something to say.** The page says who has something to say, *Sit down a moment* begins it, and it goes on a line at a press: three to five lines between the two of them (`words/table.ts`). First what they left at home, then about each other's trade (a pair of lines for each of the thirty pairs) and what they will do from now on, then what they are afraid of, at last what they would like to be asked. None of them can say whose they were; somebody has trimmed the candle, licked the pan, weeded round the hole, and that is all they know. Nobody says that there is more than one small one. `g.commands.hearOut(cls)` says it has been heard and works at once, because nothing moves while the page is up; `heard.<class>` in the register counts how many of the four.
+- **After three nights, a third thing** (`THIRDS`), by itself: the Mourner fills her lantern when it is low, the Ringer rings her up once a night when she would have gone out (`last.rung` keeps which night), the Sexton digs a trench that slows whoever stands in it, the Teller's bees go to a chest nearby that is still shut, the Bidder has a word with three or more who crowd her, the Sin-Eater eats what burns or slows her.
+- **After ten nights** the last talk ends with something of theirs in the cupboard (`COMPANY_GIFTS`: two finds in one, anybody can wear it, had nowhere else), and the register has a deed, *You Know How I Take My Tea*, for one of them and for all six.
+
+**Struck together.** Her blow and theirs on the same one within half a second: half of both comes on top, at most once in 4 s and never more than `COMPANY.both.most` at power 1. Two sparks cross, a ring on the floor. `CompanyNews.Together`.
+
+**How their bodies come.** While she stands about at home and somebody could be asked, the five are fetched one after another and each drawn once out of sight (`quietly` in `main.ts`); whoever is asked is there already then. Only what is new is drawn for it (`crowd.showOf`), not the whole place again as before.
 
 **What is kept.** `run.with` (ClassId, -1 for nobody) in the run of the save, read leniently: a save without it has nobody along. `with.<class>` in the register counts nights that were finished together. The version of the save stays 9.
 

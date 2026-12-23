@@ -65,7 +65,7 @@ export const COMPANY = {
   hp: 0.95, armor: 0.3, radius: 0.36, mass: 2, poise: 0.5,
   /** Times the damage above: the one number to turn when company is worth too much. */ much: 0.75,
   /** What they do more for every night along, and for how many nights at the most. */
-  each: 0.03, nights: 10,
+  each: 0.015, nights: 10,
   /** Share of a blow that whoever keeps a candle feels: that one is hers. */ keeper: 0.65,
   /** Share of a blow that counts against somebody's balance: two of them must not hold anybody fast. */ jolt: 0.15,
   /** Metres a second: beside her, running, left behind, out of a sign; and the speeds the clips are drawn at. */

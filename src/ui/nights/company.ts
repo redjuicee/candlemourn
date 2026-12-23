@@ -82,7 +82,7 @@ export class TablePage {
     this.lines.append(h('p', t.they ? 'theirs' : 'yours', h('b', '', t.they ? CLASSES[c]!.name : W.you), h('span', '', t.text))); // alloc-ok: a line at a press
     this.on1.firstElementChild!.textContent = this.said < this.talk.length ? W.on : W.up; this.on1.focus({ preventScroll: true });
   }
-  private stop() { this.talk = []; this.said = 0; this.told.hidden = true; this.said1.hidden = false; this.el.classList.remove('talking'); }
+  private stop() { this.talk = []; this.said = 0; this.told.hidden = true; this.said1.hidden = false; this.el.classList.remove('talking'); } // alloc-ok: a page opens or closes
   private pick(c: number, quiet = false) {
     if (this.busy || this.talk.length) return;
     if (c !== this.at && !quiet) uiSound(UiSound.Hover);
