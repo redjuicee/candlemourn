@@ -2,6 +2,7 @@
  * What there is to see of the Long Way Home beside its ground (docs/LONGWAY.md, state game/jobs/road.ts): whoever walks behind her, each with a lantern of
  * their own colour; a light going out and coming on again; their footsteps; what rolls, trots or washes over the narrow places; the wind; and the windows at the end.
  */
+import { DOOR } from '../world/roadnet.ts';
 import { Ev } from '../core/events.ts';
 import { LightFlag } from '../engine/lights.ts';
 import type { View } from '../engine/view.ts';
@@ -33,7 +34,7 @@ export class LongwayFx implements JobFx {
   /** By place behind her: how far into the stride, how much of one, how bright, how far down, how far seated; where the last foot fell. */
   private readonly phase = new Float32Array(BEHIND); private readonly wide = new Float32Array(BEHIND); private readonly lit = new Float32Array(BEHIND); private readonly duck = new Float32Array(BEHIND); private readonly sits = new Float32Array(BEHIND); private readonly foot = new Float32Array(BEHIND); private readonly turn = new Float32Array(BEHIND); private readonly gone = new Float32Array(BEHIND);
   /** The windows: how lit each is. */
-  private readonly panes = new Float32Array(DOORS); private readonly doors = new Uint8Array(DOORS); private near = 0; private blows = 0; private blowX = 0; private blowZ = 0;
+  readonly panes = new Float32Array(DOORS); private readonly doors = new Uint8Array(DOORS); private near = 0; private blows = 0; private blowX = 0; private blowZ = 0;
   constructor(fx: Fx, v: View) {
     this.fx = fx; const n = makeNoise(); this.folk = new Walkers(BEHIND + 1, n); this.folk.add(v.scene);
     this.barrel = new Barrels(CROSSING, n); this.sheep = new Props('fx sheep', sheepGeometry(), CROSSING * 3, n, true); this.barrel.add(v.scene); this.sheep.add(v.scene);
@@ -115,9 +116,10 @@ export class LongwayFx implements JobFx {
     if (road.stage !== Stage.Hill) return;
     const h = this.homes(g), { fx } = this, dt = fx.dt;
     for (let k = 0; k < Math.min(DOORS, h.length); k++) {
-      const q = h[k]!; this.panes[k] = this.panes[k]! + ((this.doors[k] ? 1 : 0.1) - this.panes[k]!) * Math.min(1, dt * 1.6); const m = this.panes[k]! * (1 + 0.04 * Math.sin(t * 5 + k * 1.9)), s = Math.sin(q.rot), c = Math.cos(q.rot);
-      fx.decals.push(D.Window, q.x + s * 1.1, 0, q.z + c * 1.1, 0.62, s, c, 1.1, HOME, 0.75 * m, 0, 0.7); fx.parts.show(P.Glow, HOME, 0.3 * m, q.x, 1.2, q.z, 0, 1, 0, 1.5, 1.5, 0.3 + k * 0.05, 0.5);
-      if (this.doors[k]) { const l = fx.lights.q; l[0] = q.x + s * 0.7; l[1] = 1.5; l[2] = q.z + c * 0.7; l[3] = 5 * m; l[4] = 6; fx.lights.keep(KEY + 20 + k, HOME, LightFlag.NoShadow); if (rnd() < dt * 1.5) fx.parts.spawn(ember, q.x + spread(0.3), 1.6, q.z + spread(0.3), 0, 0.5, 0, 0.5); }
+      const q = h[k]!; this.panes[k] = this.panes[k]! + ((this.doors[k] ? 1 : 0) - this.panes[k]!) * Math.min(1, dt * 1.6); const m = this.panes[k]! * (1 + 0.04 * Math.sin(t * 5 + k * 1.9)), s = Math.sin(q.rot), c = Math.cos(q.rot);
+      const W = DOOR + 0.95, wx = q.x + c * W, wz = q.z - s * W, d = g.dungeon, y = d.ground?.[Math.floor(q.z) * d.w + Math.floor(q.x)] ?? 0; if (m < 0.02) continue;
+      fx.decals.push(D.Window, wx + s * 0.3, y, wz + c * 0.3, 0.62, s, c, 1.1, HOME, 0.75 * m, 0, 0.7); fx.parts.show(P.Glow, HOME, 0.3 * m, wx - s * 0.75, y + 1.5, wz - c * 0.75, 0, 1, 0, 1.5, 1.5, 0.3 + k * 0.05, 0.5);
+      if (this.doors[k]) { const l = fx.lights.q; l[0] = wx; l[1] = y + 1.5; l[2] = wz; l[3] = 5 * m; l[4] = 6; fx.lights.keep(KEY + 20 + k, HOME, LightFlag.NoShadow); if (rnd() < dt * 1.5) fx.parts.spawn(ember, wx + spread(0.3), y + 1.6, wz + spread(0.3), 0, 0.5, 0, 0.5); }
     }
   }
 }

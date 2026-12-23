@@ -14,7 +14,7 @@ import { ALL_PIECES, FIELD_ALL, PIECES, SCHOOL_ALL, SNOW_ALL, type Piece } from 
 import { Generator, HALF } from './plan.ts';
 import { MASONRY as SCHOOL } from './school.ts';
 import { MASONRY as SNOW } from './snow.ts';
-import { ROAD_EDGE } from './roadnet.ts';
+import { DOOR, ROAD_EDGE } from './roadnet.ts';
 import type { DungeonData, PointSpec } from './types.ts';
 import { MASONRY as WEIR } from './weir.ts';
 
@@ -55,20 +55,20 @@ export interface RoadSpec {
   rooms: RoadRoom[]; lanes: RoadLane[];
   /** After the last gate: the way up, the gate at the top (index into `gates`; it is at the end of everything and only opens to look at), and the doors they go home to, one after another. */
   hill: { room: number; x: number; z: number; w: number; d: number; gate: number;
-    /** Where somebody stands before each door, looking away from it. `arenaLamps[i]` is the window beside door i: dark until `level.arenaLamps[i].lit`. */
+    /** Where somebody stands before each door, looking away from it. The house (fx/places/roadart.ts) has its middle DOOR to the left hand of whoever looks at the door, and its window beyond that. */
     homes: PointSpec[] };
 }
 
 /** Whose dead and whose sounds; what it is built of; the road, what lies beside it, and what edges it. */
-interface Look { style: Masonry; names: readonly Piece[]; gate: Piece; place: Place; road: FloorStyle; verge: FloorStyle; walls: WallStyle; lane: WallStyle;
+interface Look { style: Masonry; names: readonly Piece[]; gate: Piece; place: Place; road: FloorStyle; verge: FloorStyle; walls: WallStyle; lane: WallStyle; planks: FloorStyle;
   /** Its lantern on a post, and how high that burns; what grows or lies along the edge, and what is big enough to walk round. */
   lamp: Piece; high: number; tufts: readonly Piece[]; things: readonly (readonly [Piece, number])[] }
 const LOOKS: readonly Look[] = [
-  { style: ABBEY, names: PIECES, gate: 'gate', place: 'well', road: 'nave', verge: 'worn', walls: 'rough', lane: 'arcade', lamp: 'candelabrum', high: 1.85, tufts: ['rubble_b', 'rubble_a', 'bones', 'rubble_b'], things: [['crate', 0.6], ['barrel', 0.5], ['pillar_broken', 0.8], ['sarcophagus', 1.2], ['bench', 0.9]] },
-  { style: WEIR, names: ALL_PIECES, gate: 'sluice_gate', place: 'towpath', road: 'cobble', verge: 'shingle', walls: 'paling', lane: 'logs', lamp: 'ferry_lantern', high: 2.05, tufts: ['reeds_a', 'reeds_b', 'reeds_a', 'post_low'], things: [['net_floats', 0.7], ['eel_traps', 0.8], ['barrel', 0.5], ['sacks', 0.7], ['oars', 0.8], ['boot_rack', 0.9]] },
-  { style: FIELD, names: FIELD_ALL, gate: 'field_gate', place: 'headland', road: 'track', verge: 'stubble', walls: 'hedge', lane: 'hedge', lamp: 'stake_lantern', high: 1.65, tufts: ['grass_tuft', 'grass_tuft', 'grass_tuft', 'poppies'], things: [['stook', 0.8], ['corn_sacks', 0.8], ['trough', 0.9], ['cart_wheel', 0.6], ['thorn_bush', 0.9], ['crow_post', 0.5], ['rick_half', 1.4]] },
-  { style: SCHOOL, names: SCHOOL_ALL, gate: 'school_gate', place: 'yard', road: 'stage', verge: 'court', walls: 'shed', lane: 'shed', lamp: 'deck_lantern', high: 1.65, tufts: ['slate_pile', 'rubble_b', 'school_cap'], things: [['low_bench', 0.7], ['crate', 0.6], ['barrel', 0.5], ['boot_shelf', 0.9], ['globe', 0.5]] },
-  { style: SNOW, names: SNOW_ALL, gate: 'snow_gate', place: 'lanetop', road: 'plain', verge: 'snow', walls: 'hedge', lane: 'hedge', lamp: 'snow_lantern', high: 1.65, tufts: ['snow_heap'], things: [['log_pile', 1], ['sledge', 0.8], ['snowman', 0.7], ['holly', 0.8], ['cabbages', 1.3], ['barrel', 0.5]] },
+  { style: ABBEY, names: PIECES, gate: 'gate', place: 'well', road: 'nave', verge: 'worn', walls: 'rough', lane: 'arcade', planks: 'plain', lamp: 'candelabrum', high: 1.85, tufts: ['rubble_b', 'rubble_a', 'bones', 'rubble_b'], things: [['crate', 0.6], ['barrel', 0.5], ['pillar_broken', 0.8], ['sarcophagus', 1.2], ['bench', 0.9]] },
+  { style: WEIR, names: ALL_PIECES, gate: 'sluice_gate', place: 'towpath', road: 'cobble', verge: 'shingle', walls: 'paling', lane: 'logs', planks: 'plain', lamp: 'ferry_lantern', high: 2.05, tufts: ['reeds_a', 'reeds_b', 'reeds_a', 'post_low'], things: [['net_floats', 0.7], ['eel_traps', 0.8], ['barrel', 0.5], ['sacks', 0.7], ['oars', 0.8], ['boot_rack', 0.9]] },
+  { style: FIELD, names: FIELD_ALL, gate: 'field_gate', place: 'headland', road: 'track', verge: 'stubble', walls: 'hedge', lane: 'hedge', planks: 'thresh', lamp: 'stake_lantern', high: 1.65, tufts: ['grass_tuft', 'grass_tuft', 'grass_tuft', 'poppies'], things: [['stook', 0.8], ['corn_sacks', 0.8], ['trough', 0.9], ['cart_wheel', 0.6], ['thorn_bush', 0.9], ['crow_post', 0.5], ['rick_half', 1.4]] },
+  { style: SCHOOL, names: SCHOOL_ALL, gate: 'school_gate', place: 'yard', road: 'stage', verge: 'court', walls: 'shed', lane: 'shed', planks: 'stage', lamp: 'deck_lantern', high: 1.65, tufts: ['slate_pile', 'rubble_b', 'school_cap'], things: [['low_bench', 0.7], ['crate', 0.6], ['barrel', 0.5], ['boot_shelf', 0.9], ['globe', 0.5]] },
+  { style: SNOW, names: SNOW_ALL, gate: 'snow_gate', place: 'lanetop', road: 'plain', verge: 'snow', walls: 'hedge', lane: 'hedge', planks: 'plain', lamp: 'snow_lantern', high: 1.65, tufts: ['snow_heap'], things: [['log_pile', 1], ['sledge', 0.8], ['snowman', 0.7], ['holly', 0.8], ['cabbages', 1.3], ['barrel', 0.5]] },
 ];
 const WHAT: readonly Narrow[] = ['barrels', 'tide', 'flock', 'tide', 'barrels'];
 
@@ -121,7 +121,7 @@ export class Road extends Generator {
     const { root: f, rng, road } = this, kinds = dealRoad(rng);
     // Their sizes first: a row is as deep as its deepest, and one goes in at the middle and out a little to one side.
     let z = SHEET / 2 - 8, first = 0;
-    const deep = NET.map((_, i) => (i === 0 ? 16 : i === 8 ? 20 : rng.int(8, 10) * 2)), rows: { z: number; d: number }[] = [];
+    const deep = NET.map((_, i) => (i === 0 ? 16 : i === 8 || kinds[i]!.includes('narrow') ? 20 : rng.int(8, 10) * 2)), rows: { z: number; d: number }[] = [];
     for (let row = 0; row < 9; row++) {
       rows.push({ z, d: deep[row]! });
       const n = NET[row]!;
@@ -151,8 +151,9 @@ export class Road extends Generator {
   /** One room, its near edge at z, and the floor of its way in and its way out. Lane and gates follow when the whole row stands. */
   private stretch(f: Frame, row: number, col: number, kind: RoadKind, cx: number, z: number, w: number, d: number, next: number): RoadRoom {
     const { b, rng, look } = this, h = w / 2, room = b.room(f, look.place, cx - h, z - d, cx + h, z, look.walls);
+    const narrow = kind === 'narrow' ? this.narrowed(f, room, cx, z, w, d) : undefined;
     // The road bends a little on its way through, and is laid before what lies beside it.
-    const bend = row === 8 ? 0 : rng.int(-1, 2) * 2;
+    const bend = row === 8 || kind === 'narrow' ? 0 : rng.int(-1, 2) * 2;
     let px = cx;
     if (row > 0) b.paint(f, room, cx - 2, z, cx + 2, z + GAP, look.road);
     for (let u = 0; u < d; u += 2) {
@@ -166,11 +167,14 @@ export class Road extends Generator {
       b.erase(f, x0, z0, x0 + cut[0], z0 + cut[1]);
       if (cut[0] + cut[1] === 6) b.erase(f, sx < 0 ? cx - h : cx + h - 2, sz < 0 ? z - d : z - 2, sx < 0 ? cx - h + 2 : cx + h, sz < 0 ? z - d + 2 : z);
     }
+    // And here and there the hedge comes in a step, never on the side where somebody waits, nor before a gate.
+    if (!narrow) {
+      const u = z - (d > 16 ? 2 * rng.int(3, d / 2 - 4) : 6); b.erase(f, cx + h - 2, u - 4, cx + h, u);
+    }
     const n = row < 8 ? NET[row + 1]! : 0, X = wx(f, cx, z - d / 2), Z = wz(f, cx, z - d / 2), P = (x: number, zz: number, rot: number) => this.point(f, x, zz, rot, look.place);
     if (row === 0) this.start = P(cx, z - 3, Math.PI);
     b.claim(f, cx - 2.5, z - 4, cx + 2.5, z + GAP, true); b.claim(f, cx + bend - 2.5, z - d - OUT, cx + bend + 2.5, z - d + 3.5, true);
     this.lots.push({ cx, z, w, d, bend, kind, room }); this.exits.push(cx + bend); this.entries.push(cx);
-    const narrow = kind === 'narrow' ? this.narrowed(f, room, cx, z, w, d) : undefined;
     return {
       ...(narrow ? { narrow } : {}), row, col, kind, x: X, z: Z, w: f.t ? d : w, d: f.t ? w : d, r: Math.min(w, d) / 2 - 2.2, room, arms: Array.from({ length: n }, (_, i) => next + i), gates: [], in: -1, out: -1, lane: row < 8 ? row : -1,
       enter: P(cx, z - 1.5, Math.PI), wait: P(cx - h + (kind === 'cart' ? 4 : 2.7), z - Math.round(d * 0.55), HALF),
@@ -182,14 +186,15 @@ export class Road extends Generator {
     const { b } = this, what = WHAT[this.area]!, h = w / 2, lines: RoadLine[] = [], P = (x: number, u: number) => this.point(f, x, u, Math.PI, this.look.place);
     const line = (ax: number, az: number, bx: number, bz: number, wide: number) => lines.push({ x0: wx(f, ax, az), z0: wz(f, ax, az), x1: wx(f, bx, bz), z1: wz(f, bx, bz), w: wide });
     if (what === 'barrels') { for (const x of [-3, 0, 3]) line(cx + x, z - d + 1.5, cx + x, z - 1.5, 1.6); return { what, lines, safe: [P(cx - h + 1.8, z - d * 0.35), P(cx + h - 1.8, z - d * 0.5), P(cx - h + 1.8, z - d * 0.7)] }; }
+    const across = [4, 2 * Math.round(d / 4), d - 4].map((u) => z - u);
     for (let i = 0; i < 3; i++) {
       // In at one side and out at the other, each time the other way about. What crosses has a bay at either end to come out of and go into.
-      const u = z - 5 - i * Math.floor((d - 10) / 2), s = i % 2 ? -1 : 1;
+      const u = across[i]!, s = i % 2 ? -1 : 1;
       for (const [x0, x1] of [[-h - 2, -h], [h, h + 2]] as const) b.paint(f, room, cx + x0, u - 2, cx + x1, u + 2, this.look.verge);
       line(cx - s * (h + 1), u, cx + s * (h + 1), u, what === 'tide' ? 3.4 : 2.6);
-      if (what === 'tide') { b.anyWater = true; for (let v = u - 2; v < u + 2; v++) for (let x = -h - 2; x < h + 2; x++) b.wet[b.at(wx(f, cx + x + 0.5, v + 0.5), wz(f, cx + x + 0.5, v + 0.5))] = i + 1; }
+      if (what === 'tide') { b.anyWater = true; b.paint(f, room, cx - 2, u - 2, cx + 2, u + 2, this.look.planks); for (let v = u - 2; v < u + 2; v++) for (let x = -h - 2; x < h + 2; x++) if (x < -2 || x >= 2) b.wet[b.at(wx(f, cx + x + 0.5, v + 0.5), wz(f, cx + x + 0.5, v + 0.5))] = i + 1; }
     }
-    return { what, lines, safe: [P(cx, z - 1.5), P(cx, z - 5 - Math.floor((d - 10) / 2) / 2), P(cx, z - 5 - Math.floor((d - 10) / 2) * 1.5), P(cx, z - d + 1.5)] };
+    return { what, lines, safe: [P(cx, z - 1), P(cx, (across[0]! + across[1]!) / 2), P(cx, (across[1]! + across[2]!) / 2), P(cx, z - d + 1)] };
   }
   private readonly lots: { cx: number; z: number; w: number; d: number; bend: number; kind: RoadKind; room: number }[] = [];
   /** Where each room is left and entered, in the plan's own x, in the order of `road.rooms`. */
@@ -228,8 +233,8 @@ export class Road extends Generator {
     b.claim(f, -2.5, z - L, 2.5, z + GAP, true);
     const homes = HOMES.map(([x, u], i) => this.point(f, x, z + u, i < 3 ? HALF : 0, look.place));
     // Three doors along the far side and two beside the gate at the top: where the camera sees them.
-    for (const h of homes) { this.arenaLamps.push({ ...h }); b.solid(h.x - Math.sin(h.rot) * 1.3, h.z - Math.cos(h.rot) * 1.3, 2.1, 0.5, h.rot); }
-    for (const [i, [x, u]] of HOMES.entries()) { const on = i < 3; b.claim(f, on ? -8 : x - 2.2, on ? z + u - 2.2 : z - L, on ? -6 : x + 2.2, on ? z + u + 2.2 : z - L + 2, true); b.light(f, on ? -6.6 : x + 0.95, 1.5, on ? z + u + (f.t ? 0.95 : -0.95) : z - L + 1.4, 'flame', 'lamp', 6.5, 1.0, 9); }
+    for (const h of homes) { b.solid(h.x - Math.sin(h.rot) * 1.3, h.z - Math.cos(h.rot) * 1.3, 2.1, 0.5, h.rot); h.x -= Math.cos(h.rot) * DOOR; h.z += Math.sin(h.rot) * DOOR; }
+    for (const [i, [x, u]] of HOMES.entries()) { const on = i < 3; b.claim(f, on ? -8 : x - 2.2, on ? z + u - 2.2 : z - L, on ? -6 : x + 2.2, on ? z + u + 2.2 : z - L + 2, true); }
     road.hill = { room, x: wx(f, 0, z - L / 2), z: wz(f, 0, z - L / 2), w: f.t ? L : 16, d: f.t ? 16 : L, gate: this.shutGate(f, 0, z - L), homes };
     b.paint(f, room, -2, z - L - 2, 2, z - L, look.road);
   }
