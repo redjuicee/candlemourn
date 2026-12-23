@@ -16,7 +16,7 @@ export const EXTRA_SCENES = ['infirmary', 'loft', 'eelhouse', 'lockhouse', 'chaf
 export const ROOMY = 0x1000000;
 export const EXTRA_FROM = 2;
 /** By Extra: which of them are open. The others are there only when they are asked for (?rooms adds `EVERY` as well), until somebody has looked at them in the game. */
-export const EXTRA_OPEN: readonly boolean[] = [true, true, false, false, true, true, false, false, true, true];
+export const EXTRA_OPEN: readonly boolean[] = [true, true, true, true, true, true, true, true, true, true];
 export const EVERY = 0x2000000;
 /** The seed without what it says about rooms: what the rest of the plan goes by. */
 export const plainSeed = (seed: number) => (seed >= ROOMY && seed < EVERY + ROOMY * 2 ? seed % ROOMY : seed);

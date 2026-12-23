@@ -56,15 +56,16 @@ const awake = () => page.evaluate(() => new Promise((r) => { const { g } = windo
 const click = async (x, y, z) => { await awake(); await point(x, y, z); await wait(50); await page.mouse.down(); await wait(90); await page.mouse.up(); };
 /** Walks somewhere with the button held, fighting whoever comes near, as one does. */
 const walk = async (x, z, near, seconds, stop = () => false) => {
-  const over = patience(seconds); let down = false;
+  const over = patience(seconds); let down = false, pressed = 0, again = 0;
   try {
     for (;;) {
       const s = await look(); if (stop(s)) return s;
       if (Math.hypot(s.x - x, s.z - z) < near) return s;
-      if (over(s)) throw new Error(`could not get to ${x.toFixed(1)}, ${z.toFixed(1)} in ${seconds} s, stands at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} in ${s.place}; ${await page.evaluate(([x, z]) => { const { g } = window.candlemourn, i = g.input; return JSON.stringify({ foe: window.J.foes(3.4)[0], way: window.J.way(x, z), held: i.held, hover: i.hover, aim: [i.aimX, i.aimZ], act: g.ps.act, going: g.ps.going, goal: [g.ps.goalX, g.ps.goalZ], stage: window.__cm.road?.stage, over: document.querySelectorAll('.over, .on').length }); }, [x, z])}`);
+      if (over(s)) throw new Error(`could not get to ${x.toFixed(1)}, ${z.toFixed(1)} in ${seconds} s, stands at ${s.x.toFixed(1)}, ${s.z.toFixed(1)} in ${s.place}, pressed again ${again} times; ${await page.evaluate(([x, z]) => { const { g } = window.candlemourn, i = g.input; return JSON.stringify({ foe: window.J.foes(3.4)[0], way: window.J.way(x, z), held: i.held, hover: i.hover, aim: [i.aimX, i.aimZ], act: g.ps.act, going: g.ps.going, goal: [g.ps.goalX, g.ps.goalZ], stage: window.__cm.road?.stage, under: ((p) => { const e = document.elementFromPoint(p[0], p[1]); return e && `${e.tagName}.${e.className} in ${e.parentElement?.className}`; })(window.J.screen(i.aimX, 0, i.aimZ)), job: window.candlemourn.g.level.state }); }, [x, z])}`);
       const { foe, way } = await page.evaluate(([x, z, easy]) => { if (easy) window.J.weaken(7); return { foe: window.J.foes(3.4)[0], way: window.J.way(x, z) }; }, [x, z, done.includes('a kill') || !!from || page.strong]);
       if (foe) await point(foe.x, 0.8, foe.z); else { const d = Math.hypot(way[0] - s.x, way[1] - s.z) || 1, k = Math.min(1, 5 / d); await point(s.x + (way[0] - s.x) * k, 0, s.z + (way[1] - s.z) * k); }
-      if (!down) { await page.mouse.down(); down = true; } else await wait(40);
+      // Pressed where something of the page lay over the floor, it does not count: again, as anybody would.
+      if (!down) { await page.mouse.down(); down = true; pressed = Date.now(); } else if (Date.now() - pressed > 4000 && !(await page.evaluate(() => window.candlemourn.g.input.held))) { again++; await page.mouse.up(); await page.mouse.down(); pressed = Date.now(); } else await wait(40);
     }
   } finally { if (down) await page.mouse.up(); }
 };
