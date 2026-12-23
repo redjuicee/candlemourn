@@ -8,6 +8,8 @@
  *
  * `uiPresenter` is an ordinary Presenter. See shell.ts for what the main loop has to respect.
  */
+import { ASKED_TEXT } from '../game/words/asked.ts';
+import { tellAsked } from './nights/asked.ts';
 import { houseOpen } from '../game/almanack.ts';
 import { FINDS_UI } from '../game/words/finds.ts';
 import type { Presenter, View } from '../engine/view.ts';
@@ -269,6 +271,7 @@ class Interface implements Presenter {
       case Ev.Happen: tell(g, this.notices, i); break;
       case Ev.Remembered: this.names.rich(g, a); break;
       case Ev.Errand: if (c === 0) this.hints.want('errand'); break;
+      case Ev.Asked: { const t = ASKED_TEXT[e.v[i]!]; if (t) tellAsked(this.notices, t.name, c, e.b[i]!); break; }
       case Ev.Caller: this.notices.say('', c === 0 ? HEAVY_UI.notDone : HEAVY_UI.back, 'aside'); break;
       case Ev.Mended: if (e.b[i] === 1) { const t = MENDED[MEND_IDS[c]!]; if (t) { const s = t[Math.max(0, stands(g, c) - 1)]!; this.notices.say(s.name, s.gives, 'kindly'); } } break; // alloc-ok: on the evening after something was bought
       case Ev.Deed: this.deeds.put(c); break;

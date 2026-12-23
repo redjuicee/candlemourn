@@ -2,6 +2,8 @@
  * The board by the door of the Late House, and the same three papers on the last page: where to go next, on what terms, and for what.
  * One of them is taken, or none. In the house it is for saying which one it will be; the last page then has that one on top.
  */
+import { onSlip, placeOf } from '../../game/askedafter.ts';
+import { ASKED_TEXT, ASKED_UI } from '../../game/words/asked.ts';
 import { CONDITION_IDS, CONDITION_WEIGHT, PAY_IDS } from '../../game/data/nights.ts';
 import { leafOn } from '../../game/almanack.ts';
 import { LEAF } from '../../game/data/almanack.ts';
@@ -30,13 +32,13 @@ const PART = 64;
 const said = (g: Game) => (g.home as { picked?: number }).picked ?? -1;
 
 export class Board {
-  private readonly el: HTMLElement; private readonly on: Flag; private readonly after: Flag; private readonly row = h('div', 'pinned'); private readonly plain: HTMLButtonElement; private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement; private readonly jobs: HTMLButtonElement; private readonly wants: HTMLButtonElement; private readonly note = h('p', 'note');
+  private readonly el: HTMLElement; private readonly on: Flag; private readonly after: Flag; private readonly row = h('div', 'pinned'); private readonly plain: HTMLButtonElement; private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement; private readonly jobs: HTMLButtonElement; private readonly wants: HTMLButtonElement; private readonly note = h('p', 'note'); /** Who is being looked for. It is for reading, not for taking: she may take any night there. */ private readonly asked = h('div', 'askedslip');
   private readonly scales = new Scales(() => this.go.focus({ preventScroll: true })); private papers: HTMLButtonElement[] = []; /** Whether the last of the papers is the almanack's. */ private leaf = false; private g: Game | null = null; private at = 0; private home = false; private busy = false; open = false;
   constructor(root: HTMLElement) {
     this.go = button('', () => this.take(), { main: true }); this.back = button(NIGHTS_UI.back, () => this.leave()); this.jobs = button(JOBS_UI.open, () => { if (!this.busy) this.onJobs(); }); this.wants = button(MEND_UI.title, () => { if (!this.busy && this.home) { this.close(); this.onHouse(); } });
     this.plain = h('button', 'slipp plainone', h('b', '', NIGHTS_UI.plain), h('em', '', NIGHTS_UI.plainLine)); this.plain.type = 'button'; paper(this.plain); this.wire(this.plain, () => this.papers.length);
     const shut = h('button', 'shut', svg(CROSS)); shut.type = 'button'; shut.tabIndex = -1; shut.setAttribute('aria-label', NIGHTS_UI.back); shut.addEventListener('click', () => this.leave());
-    const planks = h('div', 'planks', this.row, h('div', 'scrap', this.plain, this.note));
+    const planks = h('div', 'planks', this.row, h('div', 'scrap', this.plain, this.asked, this.note));
     this.el = h('div', 'board', h('section', 'lk-page', shut, h('header', '', h('h2', 'lk-title', NIGHTS_UI.board), h('p', '', NIGHTS_UI.boardUnder)), planks, this.scales.el, h('footer', '', this.back, this.jobs, this.wants, this.go)));
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', NIGHTS_UI.board); this.el.inert = true; wood(planks);
     root.append(this.el); this.on = new Flag(this.el, 'on'); this.after = new Flag(this.el, 'after');
@@ -58,6 +60,7 @@ export class Board {
     this.g = g; this.home = !after; this.busy = false; this.open = true;
     this.papers = g.home.board.map((n, i) => this.paperFor(n, i, g.ps.cls)); this.leaf = leafHangs(g); if (this.leaf) { const l = leafPaper(g, leafOn(today(), g.home.candles)), at = this.papers.length; this.wire(l, () => at); this.papers.push(l); }
     this.row.replaceChildren(...this.papers); this.row.classList.toggle('four', this.leaf); this.after.set(after); this.scales.show(g);
+    const who = onSlip(g), t = ASKED_TEXT[who]; this.asked.hidden = !t; if (t) this.asked.replaceChildren(h('i', 'pin'), h('span', '', ASKED_UI.slip), h('b', '', t.name), h('em', '', t.line), h('p', '', t.slip), h('u', '', ASKED_UI.near.replace('~', NIGHTS_UI.areas[placeOf(who)] ?? '')));
     this.jobs.hidden = !jobOpen(g.home.candles, 1); this.wants.hidden = after;
     this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Open);
     const yes = said(g) === LEAF ? this.papers.length - 1 : said(g); this.mark(yes); this.pick(yes >= 0 && yes < this.papers.length ? yes : 0, true);

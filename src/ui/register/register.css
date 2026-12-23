@@ -133,3 +133,12 @@
 .farthing .scarf .lk-price { color: var(--ink); }
 .farthing .scarf:disabled { cursor: default; opacity: .62; }
 @media (max-aspect-ratio: 14/10) { .farthing .two { grid-template-columns: 1fr; } }
+
+.leafpage.asked { display: grid; grid-template-columns: 1fr 1fr; gap: min(2rem, 2vh) 3.4rem; }
+.leafpage.asked h4 { margin: 0 0 .7rem; font-size: 2.2rem; font-style: italic; border-bottom: .1rem solid currentColor; }
+.leafpage.asked article { display: grid; grid-template-columns: 3.4rem 1fr; gap: 1.2rem; margin-bottom: 1.1rem; font-size: 1.65rem; line-height: 1.25; }
+.leafpage.asked article svg { width: 3.4rem; }
+.leafpage.asked article.unmet svg { opacity: .35; }
+.leafpage.asked article b { display: block; font-size: 1.95rem; }
+.leafpage.asked article.unmet b { opacity: .6; font-weight: 400; font-style: italic; }
+.leafpage.asked article p { margin: .15rem 0 0; }

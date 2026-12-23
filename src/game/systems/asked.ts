@@ -57,7 +57,7 @@ function place(g: Game) {
   A.x = spot[0]!; A.z = spot[1]!;
 }
 function put(g: Game, x: number, z: number, share: number): number {
-  const D = ASKED[A.who]!, e = spawnEnemy(g, D.model, x, z, Math.atan2(her.x - x, her.z - z), -1, 'idle', 1 + g.level.lampsLit);
+  const D = ASKED[A.who]!, e = spawnEnemy(g, D.model, x, z, Math.atan2(her.x - x, her.z - z), -1, 'idle', 1 + g.level.lampsLit, D.quirk === Quirk.drawer ? 'ink' : '');
   if (e < 0) return -1;
   crown(g, e, D.trait, D.trait2, ASKED_NAME - A.who, -1); stronger(e, D.hp, D.damage, D.scale);
   Model.hidden[e] = 0; Mind.again[e] = 1;

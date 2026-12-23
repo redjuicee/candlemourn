@@ -6,6 +6,8 @@
  * lines have been told; for something that happens again and again (`again`), up to which time of it. Those belong to all four together:
  * when one of them has remarked on it, the others let it be.
  */
+import { nightMark, PAID, timesFound } from './askedafter.ts';
+import { ASKED } from './data/asked.ts';
 import { DOG } from './data/farthing.ts';
 import { allThree } from './areas.ts';
 import { BY_CLASS, C } from './data/deeds.ts';
@@ -19,6 +21,7 @@ import { CANDLE_IDS } from './register.ts';
 import { stands } from './mending.ts';
 import { NPC_KEYS, type NpcKey } from './text.ts';
 import { REMARKS, THREAD_NIGHTS, THREADS, type RemarkId, type WrittenId } from './words/house.ts';
+import { ASKED_TEXT } from './words/asked.ts';
 import { MENDED_SAID } from './words/mended.ts';
 import { LETTERS, STORY } from './words/letters.ts';
 
@@ -63,6 +66,8 @@ export const TOPICS: readonly Topic[] = [
   { id: 'weir', news: true, mark: (g) => met(g, 1, 'drowned', 'eelwife', 'lockman') },
   // What has been made better, on the evenings after: two lines for each step that stands, from whoever has that corner.
   ...MEND_IDS.map((m, i): Topic => ({ id: `mended.${m}`, news: true, steps: true, mark: (g) => 2 * stands(g, i) })),
+  // Whoever brought somebody up says how it was taken, the evening after they were found (words/asked.ts).
+  ...ASKED.map((a, i): Topic => ({ id: `asked.${a.id}`, news: true, mark: (g) => (timesFound(g.home.register.counts, i) > 0 && counted(g, PAID) !== nightMark(g) ? 1 : 0) })),
   { id: 'dog', mark: (g) => (counted(g, DOG.met) > 0 ? 1 : 0) }, { id: 'scarf', mark: (g) => (counted(g, DOG.scarves) > 0 ? 1 : 0) },
   { id: 'beaten', again: true, mark: (g) => (wasOut(g) ? counted(g, 'deaths') : 0) },
   { id: 'thursday', mark: (g) => (counted(g, 'letters') >= LETTERS.length ? 1 : 0) },
@@ -89,7 +94,8 @@ export const remarkOf = (g: Game, who: number, news = false): Remark | null => f
 export const talkOf = (g: Game, who: number): Remark | null => first(g, who, false, true);
 /** The lines about the house are kept with the rest of what is said of it (words/mended.ts). */
 const MENDED_FROM = TOPICS.findIndex((t) => t.id === `mended.${MEND_IDS[0]}`);
-function linesFor(id: RemarkId, by: NpcKey, i: number): readonly string[] | undefined { const m = i - MENDED_FROM; return m >= 0 && m < MEND_IDS.length ? (OWNERS[m] === by ? MENDED_SAID[MEND_IDS[m]!] : undefined) : REMARKS[id as WrittenId][by]; }
+const ASKED_FROM = TOPICS.findIndex((t) => t.id === `asked.${ASKED[0]!.id}`), ASKED_SAID: readonly (readonly string[])[] = ASKED_TEXT.map((t) => [t.after]);
+function linesFor(id: RemarkId, by: NpcKey, i: number): readonly string[] | undefined { const m = i - MENDED_FROM, a = i - ASKED_FROM; if (a >= 0 && a < ASKED.length) return ASKED_TEXT[a]!.by === by ? ASKED_SAID[a] : undefined; return m >= 0 && m < MEND_IDS.length ? (OWNERS[m] === by ? MENDED_SAID[MEND_IDS[m]!] : undefined) : REMARKS[id as WrittenId][by]; }
 function first(g: Game, who: number, news: boolean, talk: boolean): Remark | null {
   const by = NPC_KEYS[who - 1];
   if (by === undefined) return null;

@@ -1,3 +1,5 @@
+import { forced, placeOf } from './game/askedafter.ts';
+import { ASKED } from './game/data/asked.ts';
 import { Matrix4, RenderTarget, Scene, UnsignedByteType } from 'three/webgpu';
 import { clamp } from './core/math.ts';
 import { arrived, expected, ForPlayer } from './engine/arrive.ts';
@@ -83,7 +85,9 @@ async function boot() {
   const wanted = url.get('class') ?? '', named = (CLASS_KEYS as readonly string[]).indexOf(wanted), asClass = named >= 0 ? named : Number(wanted) || 0;
   const kept = keeps && url.has('class') ? withClass(had ?? newSave(0), asClass) : had, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : kept?.seed || Math.floor(Math.random() * 1e6) + 1);
   // Tonight's place is in the save. ?area=weir or ?area=field asks for one, to look at or to play.
-  const place = (AREA_KEYS as readonly string[]).indexOf(url.get('area') ?? '');
+  // Somebody who was asked after, by number, 0 to 11, in the place where they are: ?asked=3.
+  if (/^\d+$/.test(url.get('asked') ?? '')) forced.who = clamp(Number(url.get('asked')), 0, ASKED.length - 1);
+  const place = forced.who >= 0 ? placeOf(forced.who) : (AREA_KEYS as readonly string[]).indexOf(url.get('area') ?? '');
   // A small job is in the save too; ?job=toll goes straight there, and &round=3 to a heavier one.
   const work = JOB_KEYS.indexOf((url.get('job') || '-') as 'toll'), job = work > 0 ? { id: work, round: clamp(Number(url.get('round')) || 1, 1, 3), seed: 0 } : kept?.job ?? null, area = job ? JOB_AREA[job.id]! : place >= 0 ? place : kept?.run.area ?? 0;
   // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall.
