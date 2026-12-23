@@ -26,6 +26,8 @@ for (let n = 0; n < stairs; n++) {
     if (g.level.boss === 0 && g.level.bossPhase === 0) cm.keeper().spawn(g, mid.x, mid.z);
     const q = g.world.query(C.Fighter, C.Model), boss = () => { for (let i = 0; i < q.count; i++) if (C.Model.id[q.ids[i]] === cm.keeper().model) return q.ids[i]; return -1; };
     for (const share of [0.6, 0.3, 0]) { const e = boss(); if (e >= 0) H.hp[e] = Math.max(1, H.max[e] * share); await run(8, true); }
+    // Some keepers do not come to her: she goes to them.
+    for (let k = 0; k < 4; k++) { const e = boss(); if (e < 0 || H.hp[e] <= 0) break; await run(8, true, (i) => { const b = i % 90 ? -1 : boss(); if (b >= 0 && H.hp[b] > 0) { H.hp[b] = 1; go({ x: T.x[b], z: T.z[b] }, 1); } }); }
     g.commands.finishCandle(); for (let k = 0; k < 30 && g.level.state !== 'ended'; k++) await run(1, false);
     await run(3, false);
     return { area: g.run.area, night: g.home.night, state: g.level.state, done: g.home.nightsDone, depth: g.run.depth, failed: g.home.saveFailed, bag: g.ps.bag.length, entities: g.world.live, sent: performance.getEntriesByType('resource').reduce((s, e) => s + e.transferSize, 0) >> 10 };

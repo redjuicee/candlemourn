@@ -57,6 +57,7 @@ export class Projector {
 
 const KIND = ['n', 'n crit', 'n burn', 'n mine', 'n heal'] as const;
 const POOL = 40, CROWD = 8, LIFE = 0.6;
+const LIFE_MS = Math.round(LIFE * 1000);
 
 /**
  * Numbers are placed once, inside a layer that follows the floor as the camera moves, and rise by a
@@ -66,8 +67,9 @@ class Numbers {
   private readonly layer: Mover;
   private readonly text: Txt[] = []; private readonly spot: Mover[] = []; private readonly rise: Animation[] = []; private readonly pop: Animation[] = [];
   private readonly els: HTMLElement[] = [];
-  private readonly age = new Float32Array(POOL).fill(9); private readonly value = new Float32Array(POOL); private readonly target = new Int32Array(POOL).fill(-1);
-  private readonly kind = new Uint8Array(POOL).fill(255); private readonly px = new Float32Array(POOL); private readonly py = new Float32Array(POOL);
+  /** When each was written, in whole milliseconds, and where, in whole pixels: small whole numbers are never heap objects. */
+  private readonly born = new Int32Array(POOL).fill(-9000); private now = 0; private readonly clock = new Float64Array(1); private readonly value = new Float32Array(POOL); private readonly target = new Int32Array(POOL).fill(-1);
+  private readonly kind = new Uint8Array(POOL).fill(255); private readonly px = new Int32Array(POOL); private readonly py = new Int32Array(POOL);
   private active = 0; private lane = 0;
   private refX = 0; private refZ = 0; private refSX = 0; private refSY = 0; private ox = 0; private oy = 0;
 
@@ -90,8 +92,9 @@ class Numbers {
 
   frame(p: Projector, v: View, dt: number) {
     if (this.active > 0) {
+      const now = (this.now = Math.floor(this.clock[0] = this.clock[0]! + dt * 1000));
       let n = 0;
-      for (let i = 0; i < POOL; i++) if (this.age[i]! < LIFE) { this.age[i] = this.age[i]! + dt; if (this.age[i]! < LIFE) n++; else this.target[i] = -1; }
+      for (let i = 0; i < POOL; i++) if (now - this.born[i]! < LIFE_MS) n++; else this.target[i] = -1;
       this.active = n;
     }
     if (this.active === 0) { this.refX = v.focusX; this.refZ = v.focusZ; p.at(this.refX, 1, this.refZ); this.refSX = p.x; this.refSY = p.y; this.ox = this.oy = 0; }
@@ -103,26 +106,26 @@ class Numbers {
   /** The numbers of `add`, so that none becomes a heap object on the way. */
   private readonly q = new Float64Array(4);
   private adding(p: Projector, target: number, kind: number) {
-    const q = this.q, amount = q[3]!;
+    const q = this.q, amount = q[3]!, now = this.now;
     // The same body hit again at once: one number that grows.
-    const window = kind === 2 ? 0.5 : 0.22;
-    for (let i = 0; i < POOL; i++) if (this.target[i] === target && this.kind[i] === kind && this.age[i]! < window) return this.grow(i, kind === 2);
+    const window = kind === 2 ? 500 : 220;
+    for (let i = 0; i < POOL; i++) if (this.target[i] === target && this.kind[i] === kind && now - this.born[i]! < window) return this.grow(i, kind === 2);
     p.at(q[0]!, q[1]!, q[2]!);
     if (!p.visible) return;
     const sx = p.x - this.ox, sy = p.y - this.oy;
     if (this.active > CROWD) {
-      const near = 46 * screen.unit;
-      for (let i = 0; i < POOL; i++) if (this.kind[i] === kind && this.age[i]! < 0.3 && Math.abs(this.px[i]! - sx) < near && Math.abs(this.py[i]! - sy) < near * 0.6) return this.grow(i, kind === 2);
+      const near = Math.round(46 * screen.unit), low = Math.round(near * 0.6), X = Math.round(sx), Y = Math.round(sy);
+      for (let i = 0; i < POOL; i++) if (this.kind[i] === kind && now - this.born[i]! < 300 && Math.abs(this.px[i]! - X) < near && Math.abs(this.py[i]! - Y) < low) return this.grow(i, kind === 2);
     }
     let slot = -1, old = 0;
-    for (let i = 0; i < POOL; i++) if (this.age[i]! > old) { old = this.age[i]!; slot = i; if (old >= LIFE) break; }
-    if (slot < 0 || (old < LIFE && (kind === 0 || kind === 2))) return;
-    if (this.age[slot]! >= LIFE) this.active++;
+    for (let i = 0; i < POOL; i++) if (now - this.born[i]! > old) { old = now - this.born[i]!; slot = i; if (old >= LIFE_MS) break; }
+    if (slot < 0 || (old < LIFE_MS && (kind === 0 || kind === 2))) return;
+    if (old >= LIFE_MS) this.active++;
     if (this.kind[slot] !== kind) { this.kind[slot] = kind; this.els[slot]!.className = KIND[kind]!; }
     // Neighbours step sideways, so three hits in a row do not print over each other.
     this.lane = (this.lane + 1) % 5;
     const side = LANES[this.lane]! * screen.unit;
-    this.age[slot] = 0; this.value[slot] = amount; this.target[slot] = target; this.px[slot] = sx; this.py[slot] = sy;
+    this.born[slot] = now; this.value[slot] = amount; this.target[slot] = target; this.px[slot] = Math.round(sx); this.py[slot] = Math.round(sy);
     this.text[slot]!.set(num(amount));
     this.spot[slot]!.to(sx + side, sy);
     replay(this.rise[slot]!);
@@ -131,9 +134,9 @@ class Numbers {
     this.value[i] = this.value[i]! + this.q[3]!;
     this.text[i]!.set(num(this.value[i]!));
     if (quiet) return;
-    this.age[i] = 0.05; replay(this.rise[i]!, 50); replay(this.pop[i]!);
+    this.born[i] = this.now - 50; replay(this.rise[i]!, 50); replay(this.pop[i]!);
   }
-  clear() { for (let i = 0; i < POOL; i++) { this.age[i] = 9; this.target[i] = -1; this.rise[i]!.finish(); } this.active = 0; }
+  clear() { for (let i = 0; i < POOL; i++) { this.born[i] = this.now - 9000; this.target[i] = -1; this.rise[i]!.finish(); } this.active = 0; }
 }
 const LANES = [0, 17, -14, 8, -20];
 
