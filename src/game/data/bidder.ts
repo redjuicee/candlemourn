@@ -4,7 +4,7 @@
  */
 import type { Patch, Shot } from './skills.ts';
 
-export const BIDDER = { hp: 135, hpPerLevel: 26, speed: 5.4 } as const;
+export const BIDDER = { hp: 145, hpPerLevel: 29, speed: 5.4 } as const;
 
 /** The left button, by blow: a rap, a rap, and a push with both hands. */
 export const KNOCK = {
