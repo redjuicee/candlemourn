@@ -86,6 +86,9 @@ test('petted, he leans on her: three health the first time in a hall, nothing af
   g.commands.dog(DogAsk.Pet); run(sim, 1.6); assert.equal(Math.round(Health.hp[p]!), 53); assert.equal(g.home.register.counts[DOG.petted], 2);
   g.input.aimX = Transform.x[p]! + 4; g.input.aimZ = Transform.z[p]! + 1; g.input.pressed = g.input.held = Button.Move; const x = Transform.x[p]!, z = Transform.z[p]!; run(sim, 0.5); assert.ok(Math.hypot(Transform.x[p]! - x, Transform.z[p]! - z) > 0.8, 'she goes at once');
   assert.ok(farthing.doing !== Do.Pet);
+  // With the mouse: a click on him, held for a moment as hands do, and she stays where she is.
+  g.input.held = 0; run(sim, 30, () => farthing.still > 2 && farthing.doing === Do.Sit && mayPet(g)); const e = bodyOf(g); g.input.aimX = Transform.x[e]!; g.input.aimZ = Transform.z[e]!; g.input.pressed = g.input.held = Button.Move;
+  const px = Transform.x[p]!, pz = Transform.z[p]!; run(sim, 0.15); g.input.held = 0; run(sim, 1.6); assert.equal(farthing.doing, Do.Pet); assert.ok(farthing.lean > 0.5 && Math.hypot(Transform.x[p]! - px, Transform.z[p]! - pz) < 0.05);
 });
 test('in a fight he barks at one, who looks at him for two seconds; nobody can hurt him, and he hurts nobody', () => {
   for (const learned of [0, 2]) {

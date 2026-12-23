@@ -57,7 +57,7 @@ export const bodyOf = (g: Game) => (H.ref === 0 ? -1 : g.world.deref(H.ref));
 
 const fresh = {
   inside: false, placed: false, tired: 0, met: 0,
-  /** What is wanted, by command or click; on her way to him or to the bowl. */ ask: 0, toBowl: false, toHim: false,
+  /** What is wanted, by command or click; on her way to the bowl. */ ask: 0, toBowl: false, /** The button that meant him is still down: it does not send her anywhere. */ held: false,
   /** She has stood since; it has been quiet since; the fight began at. */ stoodAt: 0, calmAt: 0, fightAt: -1, barkAt: 0, second: 0,
   stuck: 0, straight: true, spared: 0, errand: 0, nose: 0, faceX: 0, faceZ: 0, toX: 0, toZ: 0, coin: -1, thing: 0, side: 1, shaken: 0, played: 0, halls: 0, most: 0, coins: 0, lampAt: 0, pets: 0, again: 0, dug: false, pointing: 0, shownN: 0, tail: 0,
   path: -1, corner: 0, usable: false, askedAt: 0,
@@ -126,7 +126,7 @@ function atHome(g: Game, asleep: boolean) {
 /** She has gone in or out, or the night has begun: where he is now. */
 function place(g: Game) {
   const inside = g.home.inside, first = !F.placed;
-  F.placed = true; F.inside = inside; letGo(g, false); F.toBowl = F.toHim = false; H.lean = 0; F.stoodAt = F.calmAt = g.time; F.stuck = 0;
+  F.placed = true; F.inside = inside; letGo(g, false); F.toBowl = false; H.lean = 0; F.stoodAt = F.calmAt = g.time; F.stuck = 0;
   let e = bodyOf(g);
   if (!inside && stays(g)) { if (e >= 0) g.world.kill(e); H.ref = 0; return; }
   const was = e;
@@ -353,7 +353,7 @@ function bark(g: Game, e: number): boolean {
 }
 /** Somebody big has struck where he stands. */
 function knocked(g: Game, e: number) {
-  letGo(g, false); begin(g, Do.Down); H.lean = 0; F.toHim = false; Motion.vx[e] = Motion.vz[e] = 0;
+  letGo(g, false); begin(g, Do.Down); H.lean = 0; Motion.vx[e] = Motion.vz[e] = 0;
   play(e, Clip.death, 1.3, 0.08, false, true); say(g, DogNews.Down);
 }
 
@@ -460,12 +460,12 @@ function answer(g: Game, ask: number) {
 function clicked(g: Game, e: number, still: boolean) {
   const { input } = g;
   if (!(input.pressed & Button.Move) || input.held & Button.Stand) return;
-  F.toBowl = F.toHim = false;
+  F.toBowl = false;
   const over = input.hover ? g.world.deref(input.hover) : -1;
   if (over >= 0 && g.world.has(over, Doorway) && Doorway.index[over] === BOWL) { F.toBowl = true; return; }
   if (over >= 0 || !still || !mayPet(g) || H.doing === Do.Fetch || H.doing === Do.Bring) return;
   const dx = input.aimX - Transform.x[e]!, dz = input.aimZ - Transform.z[e]!, up = Math.max(0, Math.min(0.6, -(dx + dz) * 0.5));
-  if ((dx + up) ** 2 + (dz + up) ** 2 < N.meant * N.meant) { F.ask = DogAsk.Pet; P.going = false; }
+  if ((dx + up) ** 2 + (dz + up) ** 2 < N.meant * N.meant) { F.ask = DogAsk.Pet; P.going = false; F.held = true; }
 }
 
 function listen(g: Game, e: number) {
@@ -508,13 +508,17 @@ export const farthingSystem: System = {
     if (ask > DogAsk.Pet) answer(g, ask);
     if (e < 0) { if (g.home.inside && !stays(g)) F.placed = false; return; }
     const { home } = g, v = Motion.vx[p]! ** 2 + Motion.vz[p]! ** 2, still = v < 0.05 && !g.ps.dead;
+    // A press has her on her way already: whether she stood is what was true before it.
+    const stood = H.still > 0.35;
     if (!still) F.stoodAt = g.time;
     H.still = g.time - F.stoodAt; H.warms = false;
     if (Model.dissolve[e]! > 0) Model.dissolve[e] = Math.max(0, Model.dissolve[e]! - dt / N.come);
     if (g.tick % 6 === 0) { const c = home.inside || peace(g, H.calm ? N.peace : N.fight); if (c !== H.calm) { H.calm = c; F.calmAt = g.time; if (!c) { F.fightAt = g.time; F.barkAt = Math.max(F.barkAt, g.time + N.first); } } }
     if (H.lean > 0 && H.doing !== Do.Pet && H.doing !== Do.Roll) H.lean = Math.max(0, H.lean - dt * 5);
     if (home.passing > 0) { halt(e, dt); if (home.inside || H.doing === Do.Heel) gait(e); return; }
-    clicked(g, e, H.still > 0.35);
+    if (F.held) P.led = F.held = (g.input.held & Button.Move) !== 0;
+    clicked(g, e, stood);
+    if (F.held) P.led = true;
     if (F.toBowl) { const b = g.world.deref(H.bowl); if (b < 0 || !home.inside) F.toBowl = false; else if ((Transform.x[b]! - Transform.x[p]!) ** 2 + (Transform.z[b]! - Transform.z[p]!) ** 2 < 2.9) { F.toBowl = false; P.going = false; answer(g, DogAsk.Bowl); } }
     if (ask === DogAsk.Pet) answer(g, ask);
     if (F.ask === DogAsk.Pet) { F.ask = 0; answer(g, DogAsk.Pet); }
@@ -545,6 +549,8 @@ export const farthingSystem: System = {
           if (errand(g, e)) return;
           if (wantsToDig(g, e)) return;
           const what = sniff(g); if (what >= 0) { point(g, what); return; }
+          // Nothing. He has another go in a while.
+          F.errand = g.time + 1.2;
         }
         const other = dogAt(g, 0);
         if (other >= 0 && H.still > 4 && g.time - F.played > 45 && g.time - F.calmAt > 6) { begin(g, Do.Play); say(g, DogNews.Plays); return; }
