@@ -145,6 +145,12 @@ Seconds, bold blows and distances as above.
 - `perrin`: `idle` 3.2 loop (looks up and down the lane, pats the bag at 2.05), `walk` 1.00 loop (1.4 m/s), `run` 0.70 loop (2.9 m/s), `speak` 2.4 loop, `hit` 0.3, `alert` 0.6 (a hand to his cap), `attack` 1.2 (into the bag at 0.20, five letters in his left hand from 0.33, gone from it at **0.60**, 0.7 m ahead of him at the height of his chest), `reach` 1.1 (knocks at 0.30 and **0.50**, 0.6 m ahead and 1.4 up), `kneel` 2.6 loop (one knee down, an address by the lantern: when to hit him), `circle` 3.2 loop (lost, the lantern held out: **turns round once by himself**), `summon` 1.5 (arms before his face from 0.30, flung open at **0.80**), `attack2` 1.1 (the stick, right to left, straight ahead at **0.55**, 1.5 m), `sit` 3.0 loop (in the snow, a letter on his knee; writes until 1.74, then looks up: when to hit him), `rise` 1.3 (from there: the letter is put away at 0.30, the stick picked up at 0.54).
 - `perrin`, the end: `snuffout` 2.0 (no stick; the letter is in his hands from the first frame, he reads it, and has it against his chest from 1.74; stays) and `death` 2.8 (sits down on a step 0.36 high by 1.06, takes his cap off at 1.67, has it on his knee from 2.25; stays). The front edge of that step is where he stands.
 
+## What the ground does by itself
+
+- Everybody stands in a soft dark of their own (`engine/feet.ts`): most of it is taken out of the night's light and a little out of the flames'. Not in the Field, where the sun does it.
+- Snow nobody has walked on leans in long low waves and glints here and there where light falls on it (`drift` and `glint` in `engine/snow.ts`), on medium and high. Glints stand still while one stands still.
+- Where the grain of the stone is finer than a pixel its highlight is spread, not a white dot. Not in the Field: its light is as it was.
+
 ## Dungeon kit: `public/assets/kit.glb`
 
 One file, one mesh per piece, node names as below, all pieces sharing one material. Origin at the piece's floor centre unless noted. Pieces are drawn instanced.

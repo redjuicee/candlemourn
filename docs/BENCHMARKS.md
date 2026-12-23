@@ -112,6 +112,38 @@ What stood out and what became of it:
 
 `node bench/clear.mjs /tmp/x` makes pictures of the thick of it, to see whether she and the warnings can be told at a glance.
 
+## The night to Dec 24, last batch: what the picture spends its time on
+
+Counted and worked out; **no graphics card, no frame times.** The heavy fight, 76 of the dead, the Sexton, high, 10 s (`bench/count.mjs`), 23 passes everywhere:
+
+| | Abbey | Weir | Field |
+| --- | --- | --- | --- |
+| Draw calls / triangles at most | 94 / 0.80 M | 130 / 0.69 M | 121 / 1.01 M |
+| Sprites cover / marks on the floor cover, in whole pictures | 3.5 / 4.3 | 3.5 / 3.0 | 3.7 / 3.6 |
+
+Readings of textures for a picture of 1920x1080 at high, by reading the passes; the most there can be, where eight flames meet:
+
+| Pass | Pixels | Readings a pixel | In all |
+| --- | --- | --- | --- |
+| Scene | 2.1 M | up to 60: eight flames at 5 each, stone 5, the moon's shadow 5 to 10 | 120 M |
+| Haze | 0.5 M | 12 steps, each the sky and four flames at 5: 250 | 130 M, now 105 M |
+| Ambient occlusion and its blur | 0.5 M | 24 | 12 M |
+| Effects | 2.1 M, seven to eight deep | 2 | 32 M |
+| Combine, bloom, grade, last | 2.1 M and less | 4 to 13 | 45 M |
+
+Two savings that are not seen:
+
+- **A depth without a matrix.** Every pixel of every spark, puff and mark on the floor asked how far the wall behind it is, by a whole matrix and three divisions, and they lie seven deep; so did each of the 14 readings of the ambient occlusion. A camera's matrix has six numbers that are not nought. One division and one sum now (`Pipeline.metres`), the same to the last digit (`test/engine/unproject.test.ts`). All tiers have it, low most.
+- **Haze looks up one ray of a flame's shadow, not two** (`LightGrid.shadow`, `coarse`). It is blurred twice afterwards.
+
+What was put in for it, one reading on every pixel of floor: `engine/feet.ts`, a sheet of 25 KB sent each frame. Medium and high also have the stone's highlights spread where its texture is finer than a pixel (four derivatives), and the snow's lean and glint (sums only). Low has neither.
+
+**Peaks in the abbey, found.** With a fight that is the same every time (`bench/peaks.mjs --plain`; the sampler makes the browser compile anew and the next count pays for it):
+
+- `num()` kept every number ever written in a list, at its own place. A blow of 9000 made the list 9000 long, and each harder blow made it anew: this was the unexplained peak of the figures over heads (6 KB a frame for the Sexton, 14 and more for the Bidder). Large ones share 512 places now.
+- The first body to fall in a new way (burnt, rung, thrown) sent `Characters.write` back to slow code for a second, where every fraction of a hundred poses is an object. Falling is a function of its own now (`fall`).
+- The Sexton in the abbey, least, middle and most KB a frame: 7.1, 11.0, 21.5 before, 10.5, 12.0, 14.6 now (the first twelve stretches, which are the dearest).
+
 ## The evening of Dec 23: what comes late, garbage, and the twelve asked after
 
 Counted in the software renderer, so no frame times.
