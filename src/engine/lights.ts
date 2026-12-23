@@ -271,7 +271,7 @@ export class LightGrid {
    * Shader side: visits each light that reaches `pos`. `visit` receives the vector to the light and
    * its colour, already attenuated and shadowed.
    */
-  forEach(pos: N, options: { characters?: boolean; limit?: number; minDistance?: number }, visit: (toLight: N, radiance: N) => void) {
+  forEach(pos: N, options: { characters?: boolean; limit?: number; minDistance?: number; /** One ray of the shadow map instead of two and what lies between them. */ coarse?: boolean }, visit: (toLight: N, radiance: N) => void) {
     const cell: N = floor((pos as N).xz.sub(this.origin).div(CELL)).toVar();
     const inside: N = cell.x.greaterThanEqual(0).and(cell.y.greaterThanEqual(0)).and(cell.x.lessThan(GRID)).and(cell.y.lessThan(GRID));
     const limit: N = options.limit === undefined ? this.perCell : int(options.limit);
@@ -289,25 +289,24 @@ export class LightGrid {
           const f: N = d2.div(r2).toVar();
           const fall: N = saturate(f.mul(f).oneMinus());
           const soft: N = options.minDistance === undefined ? B.w.abs() : max(B.w.abs(), options.minDistance);
-          const radiance: N = B.xyz.mul(fall.mul(fall).mul(entry.g).div(d2.add(soft).max(1e-4))).mul(this.shadow(id, toLight, A.w, B.w, options.characters === true));
+          const radiance: N = B.xyz.mul(fall.mul(fall).mul(entry.g).div(d2.add(soft).max(1e-4))).mul(this.shadow(id, toLight, A.w, B.w, options.characters === true, options.coarse === true));
           visit(toLight, radiance);
         });
       });
     });
   }
 
-  private shadow(id: N, toLight: N, radius: N, enabled: N, characters: boolean): N {
+  private shadow(id: N, toLight: N, radius: N, enabled: N, characters: boolean, coarse: boolean): N {
     return Fn(() => {
       const v: N = toLight.xz.negate().toVar();
       const dist: N = max(v.length(), 0.02).toVar();
       const safeX: N = v.x.abs().lessThan(1e-4).select(float(1e-4), v.x);
       const turnPos: N = (atan(v.y, safeX) as N).div(TAU).add(0.5).mul(ANGLES).sub(0.5).toVar();
+      const past = (s: N): N => saturate(s.add(0.3).sub(dist).div(dist.mul(0.09).add(0.12)).add(0.5)); // shader-ok: at least 0.12
+      if (coarse) return enabled.greaterThan(0).select(past((textureLoad(this.polarTex, ivec2(int(floor(turnPos.add(0.5))).add(ANGLES).mod(ANGLES), id)) as N).r.mul(radius)), float(1));
       const base: N = floor(turnPos).toVar();
       const a0: N = int(base).add(ANGLES).mod(ANGLES), a1: N = int(base).add(ANGLES + 1).mod(ANGLES);
       const s0: N = (textureLoad(this.polarTex, ivec2(a0, id)) as N).mul(radius).toVar(), s1: N = (textureLoad(this.polarTex, ivec2(a1, id)) as N).mul(radius).toVar();
-      const penumbra: N = dist.mul(0.09).add(0.12);
-      const bias = 0.3;
-      const past = (s: N): N => saturate(s.add(bias).sub(dist).div(penumbra).add(0.5));
       const lit: N = mix(past(s0.r), past(s1.r), turnPos.sub(base)).toVar();
       if (characters) {
         // The light hangs above heads, so a body's shadow is short: it lets go of the floor behind it.
@@ -318,11 +317,14 @@ export class LightGrid {
     })();
   }
 
-  /** Diffuse light arriving at a point, for fog and particles. */
+  /**
+   * Diffuse light arriving at a point, for fog and particles. In the haze this is asked twelve times for every other pixel, more often than the
+   * floor asks. The edge of a shadow in the air is blurred twice afterwards, so the nearest ray will do: 6 m off, the rays are 15 cm apart and the edge 66 cm wide.
+   */
   irradianceAt(pos: N, limit: number): N {
     return Fn(() => {
       const sum: N = vec3(0).toVar();
-      this.forEach(pos, { limit, minDistance: 1.2 }, (_l, radiance) => { sum.addAssign(radiance); });
+      this.forEach(pos, { limit, minDistance: 1.2, coarse: true }, (_l, radiance) => { sum.addAssign(radiance); });
       return sum;
     })();
   }
