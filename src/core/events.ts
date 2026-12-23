@@ -115,6 +115,8 @@ export const Ev = {
   Fetched: 53,
   /** Three of the Slates have touched her: she is out. a: she, x/z, w: seconds */
   Out: 54,
+  /** The bell rope of a hall of the Ferry School (systems/ropes.ts). a: who rang, b: which rope (the hall's lamp, 0 to 2), v: how many sat down, x/z: the rope */
+  Rope: 55,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 
