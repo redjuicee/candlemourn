@@ -68,8 +68,8 @@ const orchard = () => each([[392, 520], [424, 514], [456, 519], [488, 514], [374
 const gate = () => p('M920 578v-52h11v52zM972 594v-54h11v54z') + p('M931 536h41v44l-41-8zM931 550l41 4M945 537v38M958 538v40', '') + p('M936 526h32M952 526v-14M944 512h16', 'fill="none"') + p('M918 526h15M970 540h15', 'fill="none" stroke-width="4"');
 
 /** The lych gate, a candle under it, and who has come already. */
-const wake = () => p('M452 250v-34M508 250v-34M462 250v-30M498 250v-30', 'fill="none" stroke-width="3.4"') + p('M438 218l16-26h52l16 26z', 'fill="#a9785a"') + p('M448 209h64M455 200h50', 'fill="none" stroke-width="1.1"') + p('M466 246h28v-7h-28z') + p('M477 239v-13h6v13z', 'fill="#f3e2b4"') + p('M480 225c4-5 3-7 0-11-3 4-4 6 0 11z', 'fill="#c8551d" stroke="none"')
-  + each([[430, 252], [444, 258], [518, 258], [533, 251], [545, 256]] as const, ([x, y]) => p(`M${x - 5} ${y}c0-12 2-15 5-15s5 3 5 15z`) + p(`M${x} ${y - 23}a4 4 0 1 0 .1 0z`));
+const wake = () => p('M452 250v-34M508 250v-34M462 250v-30M498 250v-30', 'fill="none" stroke-width="3.4"') + p('M438 218l16-26h52l16 26z', 'fill="#a9785a"') + p('M448 209h64M455 200h50', 'fill="none" stroke-width="1.1"') + p('M466 246h28v-7h-28z') + p('M477 239v-13h6v13z', 'fill="#f3e2b4"') + p('M480 225c4-5 3-7 0-11-3 4-4 6 0 11z', 'fill="#c8551d" stroke="none"') // alloc-ok: when the map of the parish is opened
+  + each([[430, 252], [444, 258], [518, 258], [533, 251], [545, 256]] as const, ([x, y]) => p(`M${x - 5} ${y}c0-12 2-15 5-15s5 3 5 15z`) + p(`M${x} ${y - 23}a4 4 0 1 0 .1 0z`)); // alloc-ok: when the map of the parish is opened
 
 /** One of them alone. */
 export const jobDrawing = (job: number) => { const [art, box] = ([[toll, '184 180 150 86'], [quarry, '84 366 200 136'], [orchard, '356 474 200 90'], [gate, '898 498 104 112'], [wake, '418 184 138 82']] as const)[job - 1]!; return `<svg viewBox="${box}"><g fill="${FLESH}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${art()}</g></svg>`; };

@@ -7,6 +7,7 @@ import { Fighter, Health } from '../components.ts';
 import type { Query } from '../../core/ecs.ts';
 import { PENNIES } from '../data/home.ts';
 import { JOB_KEYS, JOB_ROUNDS, JOBS } from '../data/jobs.ts';
+import { C } from '../data/deeds.ts';
 import { WAKE } from '../data/jobs3.ts';
 import { die } from '../damage.ts';
 import type { Game, JobState, System } from '../game.ts';
@@ -52,7 +53,7 @@ export function sitUp(g: Game) {
   }
   const was = stubsOf(counts, run.job, 1);
   if (j.stubs > was) { counts[id.round[0]!] = j.stubs; count(g, id.stubs, j.stubs - was); }
-  j.best = score > (counts[id.best] ?? 0); best(g, id.best, score); best(g, 'job.wake.rings', wake.rings); best(g, 'job.wake.finished', wake.finished);
+  j.best = score > (counts[id.best] ?? 0); best(g, id.best, score); best(g, C.wakeMinutes, Math.floor(score / 60)); best(g, C.wakeRings, wake.rings); best(g, C.wakeGuests, wake.finished);
   if (j.stubs > 0 && !counts[id.gift] && (j.gift = present(g))) counts[id.gift] = 1;
   home.saveVersion++; home.saveAtOnce++;
   g.events.emit(Ev.Job, -1, j.stubs, JobNews.Done);

@@ -81,5 +81,5 @@ test('in full once for every candle, then a third; rounds open one after another
   const again = win(first.save, 1), k = again.g.level.job!; assert.equal(k.full, false); assert.equal(k.gift, null); assert.equal(k.pennies, payFor(k.stubs, 1, false)); assert.ok(k.pennies < j.pennies / 2);
   assert.equal(again.save.pennies, first.save.pennies + k.pennies);
 });
-test('the four things to keep are there, and come from nowhere else', () => { assert.equal(JOB_GIFTS.length, JOB_KEYS.length); assert.equal(new Set(JOB_GIFTS).size, JOB_GIFTS.length); });
+test('the four things to keep are there, and come from nowhere else; the Wake gives its own in the register', () => { const has = JOB_GIFTS.slice(1).filter((id) => id !== ''); assert.equal(JOB_GIFTS.length, JOB_KEYS.length); assert.equal(has.length, 4); assert.equal(new Set(has).size, 4); });
 

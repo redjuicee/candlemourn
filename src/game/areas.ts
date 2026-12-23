@@ -8,7 +8,12 @@ export const BUILT: readonly AreaId[] = [AreaId.Abbey, AreaId.Weir, AreaId.Field
 /** Whether one may go there: the abbey always, each other once the candle before it has been put out. */
 export const areaOpen = (candles: readonly number[], area: number) => BUILT.includes(area as AreaId) && (area === 0 || candles[area - 1]! > 0);
 /** Whether anybody asks her for a small job yet: once the light it hangs on is out. Round 2 and 3 follow the one before (counts by JOB_COUNTS). */
-export const jobOpen = (candles: readonly number[], job: number) => job > 0 && (JOB_AFTER[job]! >= 0 ? candles[JOB_AFTER[job]!]! > 0 : candles.reduce((n, c) => n + c, 0) >= JOB_AFTER_ANY[job]!);
+export function jobOpen(candles: readonly number[], job: number): boolean {
+  if (job <= 0) return false;
+  const after = JOB_AFTER[job]!; if (after >= 0) return candles[after]! > 0;
+  let n = 0; for (let i = 0; i < candles.length; i++) n += candles[i]!;
+  return n >= JOB_AFTER_ANY[job]!;
+}
 /** Open, and nobody has put its candle out yet: the board always has something to say about it. The abbey is where it began. */
 export const isNew = (candles: readonly number[], area: number) => area > 0 && areaOpen(candles, area) && !(candles[area]! > 0);
 /** The three candles, which are the three that somebody asked Osmer for. The lamp of the Ferry School is not one of them. */

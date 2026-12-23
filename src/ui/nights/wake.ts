@@ -31,12 +31,12 @@ export class WakePick {
   private mark(i: number) { if (i === this.at) return; this.at = i; for (let k = 0; k < MOST; k++) this.cards[k]!.lit.set(k === i); if (i >= 0) uiSound(UiSound.Hover); }
   private take(i: number) { const j = this.g?.level.job; if (!this.open || !j || j.asks < WAKE.choose.deaf || i < 0 || i >= wake.offered) return; uiSound(UiSound.Click); chooseAtWake(i); }
   private show(g: Game) {
-    this.title.textContent = WAKE_UI.nth.replace('#', num(wake.rings));
+    this.title.textContent = WAKE_UI.nth.replace('#', num(wake.rings)); // alloc-ok: once a ring, while everything stands still
     for (let i = 0; i < MOST; i++) {
       const c = this.cards[i]!, k = wake.kinds[i]!; c.el.hidden = i >= wake.offered; if (c.el.hidden) continue;
       const t = KINDNESSES[KINDNESS_IDS[k]!], own = kindFor(k), most = KINDNESS_MOST[k]!, had = g.run.gifts[k]!;
-      c.name.textContent = t.name; c.line.textContent = t.line; c.whose.textContent = own >= 0 ? CLASSES[own]!.name : ''; placeKind(c.pic, k); c.el.className = `pick${own >= 0 ? ` c${own}` : ''}`;
-      c.pips.replaceChildren(...(most > 1 ? Array.from({ length: Math.min(5, most) }, (_, n) => h('i', n < had ? 'on' : n === had ? 'next' : '')) : []));
+      c.name.textContent = t.name; c.line.textContent = t.line; c.whose.textContent = own >= 0 ? CLASSES[own]!.name : ''; placeKind(c.pic, k); c.el.className = `pick${own >= 0 ? ` c${own}` : ''}`; // alloc-ok: once a ring, while everything stands still
+      c.pips.replaceChildren(...(most > 1 ? Array.from({ length: Math.min(5, most) }, (_, n) => h('i', n < had ? 'on' : n === had ? 'next' : '')) : [])); // alloc-ok: once a ring, while everything stands still
     }
   }
   frame(g: Game) {

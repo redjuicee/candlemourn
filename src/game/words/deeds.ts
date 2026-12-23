@@ -40,6 +40,9 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   bellStopped: { name: 'Thank You, That Will Do', line: 'Stop a Monitor before his bell has sounded.' },
   fetched: { name: 'He Only Wanted You to Look', line: 'Have back what the ferryman\'s dog went off with.' },
   slateFree: { name: 'Not a Mark on You', line: 'Light a lamp there with no chalk hand since the last.' },
+  wake: { name: 'Until It Is Light', line: 'Sit up at the Wake, by the minute.' },
+  wakeRings: { name: 'A Tall One', line: 'Make the candle at the Wake so many rings taller.' },
+  wakeGuests: { name: 'A Good Turnout', line: 'Finish this many at one Wake.' },
   allFour: { name: 'Every Light There Is', line: 'Put out all three candles and the lamp in one sitting.' },
 
   pennies: { name: 'For Whoever Sat Up', line: 'Take the pennies they leave you.' },

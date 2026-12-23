@@ -37,12 +37,12 @@ export function bierGeometry(): BufferGeometry {
   // One sheet over all of it: head, folded hands, feet, and what hangs over the sides.
   const sheet = new PlaneGeometry(1.06, 2.1, 22, 44).rotateX(-Math.PI / 2).translate(0, 0, 0.15), p = sheet.getAttribute('position'), hump = (v: number, at: number, w: number) => Math.exp(-(((v - at) / w) ** 2));
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), wide = 0.13 + 0.15 * hump(z, -0.28, 0.32) + 0.06 * hump(z, 0.4, 0.5), high = 0.25 * hump(z, -0.68, 0.13) + 0.24 * hump(z, -0.2, 0.36) + 0.15 * hump(z, 0.4, 0.45) + 0.24 * hump(z, 1.0, 0.12);
+    const x = p.getX(i), z = p.getZ(i), wide = 0.17 + 0.17 * hump(z, -0.28, 0.32) + 0.06 * hump(z, 0.4, 0.5), high = 0.36 * hump(z, -0.68, 0.14) + 0.34 * hump(z, -0.2, 0.34) + 0.24 * hump(z, 0.4, 0.45) + 0.36 * hump(z, 1.0, 0.13);
     const fold = 0.012 * Math.sin(z * 17 + x * 9) * (0.4 + Math.abs(x) * 1.6), side = Math.max(0, Math.abs(x) - 0.46) * 1.9;
     p.setY(i, 0.755 + high * Math.exp(-((x / wide) ** 2) * 0.9) + fold - side); if (side > 0) p.setX(i, Math.sign(x) * (0.46 + (Math.abs(x) - 0.46) * 0.35));
   }
   sheet.computeVertexNormals(); list.push(part(sheet, LINEN));
-  for (let i = 0; i < 7; i++) list.push(part(new SphereGeometry(0.055, 6, 5).scale(1, 0.6, 1).translate(rng.range(-0.16, 0.16), 1.0 + rng.range(-0.015, 0.01), rng.range(-0.36, -0.02)), POPPY));
+  for (let i = 0; i < 7; i++) list.push(part(new SphereGeometry(0.055, 6, 5).scale(1, 0.6, 1).translate(rng.range(-0.16, 0.16), 1.1 + rng.range(-0.015, 0.01), rng.range(-0.36, -0.02)), POPPY));
   return all(list);
 }
 /** One ring of it: wax that ran over its edge while it was the top one. */
