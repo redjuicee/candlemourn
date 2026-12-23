@@ -82,3 +82,12 @@ test('five: somebody walks after her, comes back once in another part of the pla
   });
 
 });
+
+test('beside a lamp: somebody awake who means her harm keeps it from mending her, the Ferryman\'s Dog does not', () => {
+  for (const [model, mends] of [[ModelId.FerryDog, true], [ModelId.Slate, false]] as const) {
+    const n = night(weighed(3, 0, 3), 5, 3), { g, p } = n; n.leave(); n.run(0.1); g.ps.godMode = true; g.ps.xpNext = 1e9; n.light(0); n.run(2, n.calm);
+    const e = spawnEnemy(g, model, T.x[p]! + 3, T.z[p]!, 0, -1, 'idle', 1); wake(g, e); g.ps.godMode = false; Health.hp[p] = Health.max[p]! * 0.4;
+    n.run(5, () => { for (const o of n.foes()) if (o !== e) n.finish(o); Brain.state[e] = S.Sit; Brain.timer[e] = 9; Health.invuln[p] = g.time + 1; });
+    assert.equal(Health.hp[p]! > Health.max[p]! * 0.5, mends, `${model}: ${Health.hp[p]! / Health.max[p]!}`);
+  }
+});
