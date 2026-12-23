@@ -15,6 +15,7 @@
  * road (the Long Way Home at a post: arms=3, who=0,4,7 behind her, out=1,2, says=), road-bench, road-cart (purse=), road-over (won=0),
  * notice-paper (told=1), notice-porch, notice-hall, notice-asks, notice-gift, notice-offer (offer=2,8 goes=1), notice-beat (beat=3), notice-late, notice-bar, notice-dark, notice-over (kept=143),
  *   notice-back (all of it gone and then that night is over): the Night of the Notice; went=0,8,2 what she has lost, sat=2 how many have forgotten; register&leaf=notice,
+ * wake (the bell has rung and three are held out),
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
  */
@@ -44,6 +45,7 @@ import { askWho, changeSetting, openTitle, uiParts, uiPresenter } from './index.
 import type { HintId } from './say.ts';
 import { shell } from './shell.ts';
 import { nearestOf, walker } from './walk.ts';
+import { pad } from '../engine/pad.ts';
 import { DEED_NIGHT, DEED_ROWS, DEEDS } from '../game/data/deeds.ts';
 import { total } from '../game/systems/deeds.ts';
 import { said } from '../game/remarks.ts';
@@ -54,6 +56,8 @@ import { BELONGINGS, buyPrice, canBeLoved, fits, makeHeavy, changeLine, changePr
 import type { PotPage } from './pages/pot.ts';
 import type { TalkPage } from './pages/talk.ts';
 import { newJob } from '../game/systems/jobs.ts';
+import { wake } from '../game/jobs/tally.ts';
+import { JOB_KEYS } from '../game/data/jobs.ts';
 import { BEST_BY, HELD_BY, HELD_COUNT, LAST_BY, TOLD, TOLD_BY } from '../game/data/notice.ts';
 import { notice, NoticeNews, Stage as NStage } from '../game/notice/state.ts';
 import { KIN_OF } from '../game/data/longway.ts';
@@ -325,6 +329,8 @@ function act(t: number) {
     if (state === 'ledger') uiParts.ending.skip(1);
     if (state === 'bill' || state === 'board' || state === 'three') uiParts.ending.skip(2);
     if (state === 'board') uiParts.board.show(g, true);
+    // wake: the bell has rung and three are held out (offers=2 for two)
+    if (state === 'wake') { uiParts.notices.clear(); run.job = JOB_KEYS.indexOf('wake'); lv.job = Object.assign(newJob(), { stage: 1, asks: 5 }); wake.offered = n('offers', 3); wake.rings = 2; [0, 5, 11].forEach((k, i) => { wake.kinds[i] = k; }); }
     if (state === 'jobs') { home.inside = true; uiParts.jobs.show(g, n('job', 0)); }
     if (state === 'dishes' && q.has('take')) g.commands.takeKindness(n('take', 0));
     if (state === 'talk-end') (uiParts.panel.pages.talk as TalkPage).skip();
@@ -337,7 +343,7 @@ function frame(now: number) {
   if (start < 0) start = last = now;
   const dt = Math.min(0.1, (now - last) / 1000), t = (now - start) / 1000; last = now;
   if (!shell.paused) { g.time += dt; for (let i = 0; i < 64; i++) if (ps.cooldown[i]! > 0) ps.cooldown[i] = Math.max(0, ps.cooldown[i]! - dt); }
-  act(t);
+  act(t); if (pad.used) walker.asked(now);
   uiPresenter.frame(fake, g, 1, dt);
   if (loud) audioPresenter.frame(fake, g, 1, dt);
   if (t > n('t', 2.2) && ++drawn > 14) flags.ready = true;

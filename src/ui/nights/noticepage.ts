@@ -1,4 +1,5 @@
 /** The notice itself: where it hangs, the page of it, and the last page of that night (docs/NOTICE.md). */
+import { cap } from '../caps.ts';
 import './notice.css';
 import type { View } from '../../engine/view.ts';
 import { Transform } from '../../game/components.ts';
@@ -22,7 +23,7 @@ const PART = 8192, NEAR = 5.5, REACH = 2.6;
 export class NoticeSign {
   private readonly el: HTMLElement; private readonly on: Flag; private readonly lit: Flag; private readonly spot: Mover; private readonly p = new Projector();
   constructor(root: HTMLElement, read: () => void) {
-    this.el = h('div', 'sign rope nosign', h('div', '', h('b', '', W.sign), h('kbd', 'lk-key', 'F'), h('span', '', W.signUnder))); root.append(this.el); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'cap'); this.spot = new Mover(this.el);
+    this.el = h('div', 'sign rope nosign', h('div', '', h('b', '', W.sign), cap('take'), h('span', '', W.signUnder))); root.append(this.el); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'cap'); this.spot = new Mover(this.el);
     this.el.firstElementChild!.addEventListener('mousedown', (e) => { e.preventDefault(); if (this.on.value) read(); });
   }
   frame(v: View, g: Game, covered: boolean) {

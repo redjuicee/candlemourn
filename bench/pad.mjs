@@ -19,7 +19,7 @@ await page.addInitScript(() => {
   window.towards = (x, z, right) => { const cm = window.__cm, m = cm.view.camera.matrixWorld.elements, dx = x - cm.T.x[cm.g.player], dz = z - cm.T.z[cm.g.player], n = Math.hypot(dx, dz), l = Math.hypot(m[0], m[2]); stick((dx * m[0] + dz * m[2]) / n / l, (dz * m[0] - dx * m[2]) / n / l, right); return n; };
   window.put = (x, z) => { const cm = window.__cm, p = cm.g.player, s = new Float32Array(2); cm.g.nav.nearestFree(x, z, 0.5, s); cm.T.x[p] = cm.T.px[p] = s[0]; cm.T.z[p] = cm.T.pz[p] = s[1]; };
   // Nobody awake about: it is about the buttons.
-  window.clear = () => { const cm = window.__cm, { g, T } = cm, c = window.candlemourn.components, q = g.world.query(c.Brain), p = g.player; for (let i = q.count - 1; i >= 0; i--) { const e = q.ids[i]; if (Math.hypot(T.x[e] - T.x[p], T.z[e] - T.z[p]) < 18 && !g.world.has(e, c.Corpse)) cm.damage(g, e, p, 1e9, 0, 0, 1, 0); } };
+  window.clear = (r = 18) => { const cm = window.__cm, { g, T } = cm, c = window.candlemourn.components, q = g.world.query(c.Brain), p = g.player; for (let i = q.count - 1; i >= 0; i--) { const e = q.ids[i]; if (Math.hypot(T.x[e] - T.x[p], T.z[e] - T.z[p]) < r && !g.world.has(e, c.Corpse)) cm.damage(g, e, p, 1e9, 0, 0, 1, 0); } };
   window.until = async (f, s = 60) => { const t = performance.now(); while (performance.now() - t < s * 1000) { if (f()) return true; await frames(1); /* No card here: a few steps more for each picture, with whatever is held down. */ if (window.__cm?.g.tick > 0 && !document.querySelector('.menu.on')) for (let k = 0; k < 9; k++) { window.__cm.stepOnly(); if (k % 3 === 2) await new Promise((r) => setTimeout(r, 0)); if (f()) return true; } } return false; };
 });
 const at = () => `${((Date.now() - t0) / 1000).toFixed(0)} s`, ok = (what, x) => console.log(`${x ? 'yes' : 'NO '}  ${what}  (${at()})`), shot = async (n, world = false) => { if (world) await page.evaluate(() => window.__cm.advance(0)); await page.screenshot({ path: `${out}/${n}.png`, timeout: 90000 }); await page.evaluate(() => document.getElementById('mirror')?.remove()); }, run = (f, x) => page.evaluate(f, x);
@@ -57,7 +57,7 @@ try {
   // The dishes: nobody takes one in a fight, and that counts by pictures, not by steps: wait until their row says so itself.
   const row = () => run(() => { const { g } = window.__cm, b = document.querySelector('.dishes'); return `offers ${g.run.offers.length} row ${b?.className} pages ${window.__cm.g.home.inside}`; });
   await run(async () => { const { g } = window.__cm; await until(() => g.run.offers.length > 0, 20); });
-  const clear = () => run(() => window.clear());
+  const clear = () => run(() => window.clear(45)); // whoever comes along later would make it a fight again, and in a fight there are no dishes
   await run(() => { const { g } = window.__cm, o = g.run.offers[0]; if (o) put(o.x + 1.5, o.z + 0.4); }); await clear();
   const dish = await run(async (A) => { const { g } = window.__cm, gifts = g.run.offers.length; if (!gifts) return 'none were set out'; const quiet = await until(() => document.querySelector('.dishes.on') && !document.querySelector('.dishes.fight') && document.querySelector('.dishes .lk-key'), 60); if (g.run.offers.length < gifts) return 'one was taken by standing'; if (!quiet) return 'the row never came'; await tap(A); return (await until(() => g.run.offers.length < gifts || g.run.takes === 0, 20)) || 'A did nothing'; }, A);
   ok(`A takes a dish ${dish === true ? '' : `(${dish}; ${await row()})`}`, dish === true);

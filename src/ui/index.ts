@@ -237,7 +237,7 @@ class Interface implements Presenter {
     shell.reading = this.panel.open && !g.home.inside && !scene && !this.death.open;
     shell.paused = this.menu.open || bookOpen() || this.who.open || this.table.open || ((this.board.open || this.register.open || this.jobs.open || this.noticePage.open) && !scene) || (shell.reading && !this.panel.stirred);
 
-    shell.asks = this.longRoad.asks && !shell.blocked; shell.page = shell.blocked || this.panel.open || this.map.open;
+    shell.asks = (this.longRoad.asks || (notice.on && this.notice.asks)) && !shell.blocked; shell.page = shell.blocked || this.panel.open || this.map.open;
 
     if (!scene) {
       const held = this.menu.open || shell.reading; if (held !== this.held) { this.held = held; this.root.classList.toggle('reading', shell.reading); this.notices.hold(this.held); this.speech.hold(this.held); }

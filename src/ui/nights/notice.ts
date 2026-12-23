@@ -17,6 +17,7 @@ import { AROUND, GIFTS, MONKS, NOTICE_UI as W, NUN, OSMER_THEN, ROOMS, SIX } fro
 import { Flag, h, Mover, ready, replay, Scale, screen, Txt } from '../dom.ts';
 import { pointerOver, uiSound } from '../shell.ts';
 import type { Notices, Speech } from '../words.ts';
+import { cap } from '../caps.ts';
 import { Projector } from '../world.ts';
 import { faceOf, heldName, heldPicture, heldWas } from './noticebits.ts';
 
@@ -30,7 +31,7 @@ const BUSY_AT = 4;
 class Card {
   readonly el: HTMLButtonElement; readonly goes: Flag; private readonly pic = h('span', 'npicbox'); private readonly name = h('b'); private readonly tag = h('em');
   constructor(i: number, press: () => void) {
-    this.el = h('button', 'nocard', h('kbd', 'lk-key', String(i + 1)), this.pic, h('span', 'say', this.name, this.tag)); this.el.type = 'button'; this.el.tabIndex = -1; this.goes = new Flag(this.el, 'letgo');
+    this.el = h('button', 'nocard', cap(`arm${i + 1}`), this.pic, h('span', 'say', this.name, this.tag)); this.el.type = 'button'; this.el.tabIndex = -1; this.goes = new Flag(this.el, 'letgo');
     this.el.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); if (e.button === 0) press(); });
   }
   says(cls: number, k: number) { this.pic.replaceChildren(heldPicture(cls, k)); this.name.textContent = heldName(cls, k); this.tag.textContent = heldWas(cls, k); this.el.setAttribute('aria-label', `${W.offer}: ${heldName(cls, k)}`); } // alloc-ok: when two are held out
@@ -67,6 +68,8 @@ export class NoticeNight {
     this.saysOn.set(false); this.shown.set(false); this.offerOn.set(false); this.offering.set(false); this.offer.inert = true; this.wasOn.set(false); this.dark.set(false); this.night.set(false); for (const f of this.parts) f.set(false); if (this.over) { this.over = false; } pointerOver(PART, false);
   }
 
+  /** Two are held out to her: a controller chooses with the cross and A (ui/walk.ts). */
+  get asks() { return this.left >= 0 && !this.hidden && this.offerOn.value; }
   private choose(i: 0 | 1) { if (this.left < 0) return; uiSound(UiSound.Click); letGo(i); }
   /** Before anybody else hears of it: while two are held out, 1 and 2 are those two. */
   private key(e: KeyboardEvent) {

@@ -14,7 +14,7 @@ const ALL = [
   ['trade-page', 'esc'], ['trade-page-pot', 'esc'], ['register', 'esc'], ...['abbey', 'others', 'trade', 'company', 'finds', 'long', 'dead', 'places', 'letters', 'asked', 'walked', 'notice', 'parish'].map((l) => [`register&much=0.6&letters=24&asked=5&leaf=${l}`, 'esc']),
   ['register&past=20&leaf=almanack', 'esc'], ['chart&real=3', 'esc'], ['board-home&open=5&heavy=2', 'esc'], ['board&open=4', 'esc'], ['jobs&candles=3,2,1,1,1', 'esc'], ['table&nights=0,1,3,6,10,0&heard=0,0,3,2,4,0', 'esc'], ['table&nights=0,1,3,6,10,0&heard=0,0,1,1,1,0&one=ringer&lines=1', 'esc'],
   ['notice-paper', 'esc'], ['notice-paper&told=1', 'esc'], ['notice-offer', 'walks'], ['notice-over', 'press'], ['road', 'walks'], ['road-bench', 'walks'], ['road-cart', 'walks'], ['road-over', 'press'], ['road-over&won=0', 'press'],
-  ['dishes', 'walks'], ['death', 'press'], ['ending', 'press'], ['ledger', 'press'], ['bill', 'press'], ['three', 'press'], ['morning', 'press'], ['ledger&leaf=2026-12-23', 'press'], ['naming', 'stay'], ['fight', 'walks'],
+  ['dishes', 'walks'], ['death', 'press'], ['ending', 'press'], ['ledger', 'press'], ['bill', 'press'], ['three', 'press'], ['morning', 'press'], ['ledger&leaf=2026-12-23', 'press'], ['wake', 'press'], ['naming', 'stay'], ['fight', 'walks'],
 ];
 const list = a.length ? a.map((s) => ALL.find(([k]) => k === s) ?? [s, 'esc']) : ALL;
 if (shots) fs.mkdirSync(shots, { recursive: true });
@@ -33,7 +33,7 @@ const setup = () => {
     nameOf: (e) => (e ? `${e.tagName.toLowerCase()}.${String(e.className).replace(/\s*padat/, '').slice(0, 40)} "${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 28)}"` : 'nothing'),
     seen: (e) => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) return false; for (let p = e; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < 0.05) return false; } return true; },
     // Words that speak of what is not in the hand. Caps are drawn by ui/caps.ts and are looked at by themselves.
-    words: (keys) => { const out = new Set(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement, t = n.textContent.trim(); if (!t || e.closest('script, style, .pads, .switch.key')) continue; const cap = e.closest('.lk-key'); if (!seen(e)) continue;
+    words: (keys) => { const out = new Set(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement, t = n.textContent.trim(); if (t.length < 2 && !e.closest('.lk-key') || e.closest('script, style, .pads, .switch.key')) continue; const cap = e.closest('.lk-key'); if (!seen(e)) continue;
       if (cap ? !keys && /^[A-Z]$|^(Esc|Space|Tab|Click|Enter|Left click|Right click|Wheel)$/.test(t) && !cap.querySelector('svg') : (keys ? /\b[Cc]lick\b(?!.*\bor\b)|XX/ : /\b[Cc]lick|\b(Enter|Esc|Tab|Space|Wheel|Arrows)\b|\bdrag\b/).test(t) || /(^|[.:] |Press |with )\b[QWERFGKBMN]\b([ .:,]|$)/.test(t)) out.add(t.slice(0, 90)); } return [...out]; } });
 };
 const line = (what, ok, more) => { if (!ok) bad++; if (!ok || process.env.ALL) console.log(`  ${ok ? 'yes' : 'NO '} ${what}${more ? `: ${more}` : ''}`); };
@@ -62,6 +62,12 @@ for (const [state, how] of list) {
         return { at: nameOf(at), n: all.length, lost, went: where.size };
       });
       line('the choice rests on something', r.at !== 'nothing' || r.n === 0, `${r.at}, of ${r.n}`); line('everything can be got to', r.lost.length === 0, r.lost.slice(0, 8).join(' | ')); if (r.n > 1) line('the stick goes over it', r.went > 1, `${r.went}`);
+    }
+    // What is asked while she can still walk: left on the cross is the first, right goes on, A takes it.
+    if (/^(notice-offer|road$|road-bench|road-cart)/.test(state)) {
+      const r = await page.evaluate(async () => { let hit = null; const all = [...document.querySelectorAll('.roadarm.on, .roadstop.on button, .nooffer.on .nocard')].filter((b) => !b.disabled && !b.hidden).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left); for (const e of all) for (const k of ['mousedown', 'click']) e.addEventListener(k, () => { hit = e; }, true);
+        const at = () => all.indexOf(document.querySelector('.padat')), ring = () => at(); await tap(14); const first = ring(); await tap(15); const next = ring(); await tap(0); return { n: all.length, first, next, hit: all.indexOf(hit), ring: ring() }; });
+      line('the cross chooses and A takes', r.n > 1 && r.first === 0 && r.next === 1 && r.hit === 1 && r.ring < 0, JSON.stringify(r)); await page.waitForTimeout(200);
     }
     const words = await page.evaluate(() => words(false)); line('no word of a mouse or of a key', words.length === 0, words.join(' | '));
     if (shots) await page.screenshot({ path: `${shots}/${state.replace(/[^\w.-]+/g, '_')}.png` });
