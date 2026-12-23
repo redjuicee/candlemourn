@@ -5,7 +5,7 @@ import { Fn, cameraViewMatrix, cameraProjectionMatrix, instancedDynamicBufferAtt
 type N = any;
 
 /** Every standing flame: torches, braziers, candles and the wicks on the dead. One draw call. */
-export const MAX_FLAMES = 768;
+export const MAX_FLAMES = 1024;
 export class Flames {
   /** x, y, z of the wick, height in metres. */
   private readonly a = new InstancedBufferAttribute(new Float32Array(MAX_FLAMES * 4), 4).setUsage(DynamicDrawUsage) as InstancedBufferAttribute;

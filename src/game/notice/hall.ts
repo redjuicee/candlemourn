@@ -10,6 +10,8 @@ const ROOMS = HALL_ROOMS.length;
 export const hall = {
   /** By room (HallRoom): how much of it burns, 1 all, 0 nothing. On the way down its small candles go out one by one, and the big lights sink with them. In the Keeping at 0 there is only her lantern. The road has the morning and does not mind. */
   light: new Float32Array(ROOMS).fill(1),
+  /** The same as it is seen just now, on its way there. The picture writes it (fx/places/hall.ts), the lights, the air and the sounds go by it. */
+  now: new Float32Array(ROOMS).fill(1),
   /** By niche, in the order of `dungeon.notice.niches`: 1 its name is there, 0 it is gone. */
   names: new Uint8Array(NAMES_MOST).fill(1),
   /** How many of them have gone. */
@@ -23,7 +25,7 @@ export const hall = {
   /** Puts out name i, and the light in its niche. */
   out(i: number) { if (i >= 0 && i < NAMES_MOST && hall.names[i]) { hall.names[i] = 0; hall.gone++; } },
   /** Everything burns again. Once, when it begins. */
-  reset() { hall.light.fill(1); hall.names.fill(1); hall.gone = 0; hall.bells = 1; hall.beat = 0; hall.taken = 0; },
+  reset() { hall.light.fill(1); hall.now.fill(1); hall.names.fill(1); hall.gone = 0; hall.bells = 1; hall.beat = 0; hall.taken = 0; },
 };
 /** Which room somebody is in, by `roomOf`; -1 for none. No allocation. */
 export function hallRoomAt(d: { roomOf: Uint8Array; w: number; notice?: { rooms: readonly { room: number }[] } }, x: number, z: number): number {

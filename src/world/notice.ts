@@ -3,8 +3,9 @@
  * its doors open, is in hallnet.ts. It is laid out of the abbey's own kit; whatever is not broken in it is made in code (fx/places/hallart.ts).
  */
 import { ABBEY, wx, wz, type Masonry } from './build.ts';
-import { DOWN, HALL_ROOMS, HallRoom as R, NICHE, SHELF, STRIDE, type NoticeRoom, type NoticeSpec } from './hallnet.ts';
+import { COPING, DOWN, HALL_ROOMS, HallRoom as R, NICHE, SHELF, STRIDE, type NoticeRoom, type NoticeSpec } from './hallnet.ts';
 import { Generator, HALF } from './plan.ts';
+import { Rng } from '../core/math.ts';
 import type { DungeonData, PointSpec } from './types.ts';
 import type { Place } from '../game/ids.ts';
 
@@ -28,7 +29,7 @@ const ROAD = { from: 25, to: 57, half: 7 } as const;
 export class Notice extends Generator {
   protected override readonly homeless = true;
   private readonly asked: number;
-  private readonly spec: NoticeSpec = { rooms: [], spots: { five: [], sit: [], rise: [], monks: [], nun: null!, osmer: [], walk: [] }, niches: [], shelves: [], bells: [], candles: new Float32Array(0), out: null! };
+  private readonly spec: NoticeSpec = { rooms: [], spots: { five: [], sit: [], rise: [], monks: [], nun: null!, osmer: [], walk: [] }, niches: [], shelves: [], bells: [], banners: [], candles: new Float32Array(0), out: null! };
   private readonly flames: number[] = [];
   /** Everything of ours that has a place, to be moved along when the sheet is cut to size. */
   private readonly ours: { x: number; z: number }[] = [];
@@ -67,6 +68,13 @@ export class Notice extends Generator {
     const d = this.finish(), dx = d.start.x - was.x, dz = d.start.z - was.z;
     for (const p of this.ours) { p.x += dx; p.z += dz; }
     for (let i = 0; i < this.flames.length; i += STRIDE) { this.flames[i]! += dx; this.flames[i + 2]! += dz; }
+    // And along the low walls one looks over, in twos and threes.
+    const P = d.pieces, low = d.pieceNames.indexOf('wall_low'), rng = new Rng(this.seed);
+    for (let i = 0; i < P.count; i++) if (P.piece[i] === low) {
+      const x = P.x[i]!, z = P.z[i]!, a = P.rot[i]!, own = d.roomOf[Math.floor(z + Math.cos(a) * 0.5) * d.w + Math.floor(x + Math.sin(a) * 0.5)]! - 1, room = spec.rooms.findIndex((r) => r.room === own);
+      if (room < 0 || room > R.Keeping || !rng.chance(0.72)) continue;
+      for (let k = 0, n = rng.int(1, 4), at = rng.range(-0.8, 0.4); k < n; k++) { const u = at + k * 0.17; this.flames.push(x + Math.cos(a) * u - Math.sin(a) * 0.24, COPING, z - Math.sin(a) * u - Math.cos(a) * 0.24, rng.range(0.08, 0.34), room, rng.range(0.08, 0.97)); }
+    }
     spec.candles = Float32Array.from(this.flames);
     d.job = { id: 7, x: d.boss.x, z: d.boss.z, r: 9, marks: [] }; d.notice = spec; d.seed = this.asked;
     return d;
@@ -101,7 +109,7 @@ export class Notice extends Generator {
     this.spec.shelves.push(this.at(i, x, z, HALF)); b.solid(wx(f, x + 0.24, z), wz(f, x + 0.24, z), f.t ? L / 2 : 0.24, f.t ? 0.24 : L / 2, 0); b.claim(f, x, z - L / 2, x + 0.6, z + L / 2);
     SHELF.boards.forEach((y, k) => { const n = 13; for (let q = 0; q < n; q++) { if (gap && k === 1 && q === 8) continue; const u = (q + 0.5) / n; this.flame(i, x + 0.22 + rng.range(-0.02, 0.02), y + 0.025, z - turn * (u - 0.5) * (L - 0.24), 0.10 + u * (k === 2 ? 0.52 : 0.36)); } });
   }
-  private banner(x: number, z: number, rot: number) { this.b.add(this.root, 'banner', x, z, rot); this.b.claim(this.root, x - 0.5, z - 0.5, x + 0.5, z + 0.5); }
+  private banner(i: number, x: number, z: number, rot: number) { const q = { ...this.at(i, x, z, rot), dye: this.spec.banners.length % 3 }; this.ours[this.ours.length - 1] = q; this.spec.banners.push(q); this.b.claim(this.root, x - 0.5, z - 0.5, x + 0.5, z + 0.5); }
   private rises(i: number, z: number) {
     const [w, d] = SIZE[i]!, out: { p: PointSpec; far: number }[] = [], { b, root: f, rng } = this;
     if (i !== R.Porch) for (let u = 2.6; u < d - 2; u += 1.55) for (let x = -w / 2 + 1.4; x < w / 2 - 1; x += 1.55) {
@@ -116,7 +124,7 @@ export class Notice extends Generator {
     const { b, root: f, rng } = this, i = R.Porch, far = z - 18;
     for (const s of [-1, 1]) {
       b.add(f, 'brazier', s * 3.6, far + 1.7); b.claim(f, s * 3.6 - 0.6, far + 1, s * 3.6 + 0.6, far + 2.4); b.light(f, s * 3.6, 1.5, far + 1.9, 'flame', 'brazier', 10, 1.35, 9);
-      for (const u of [5, 9.5, 14]) this.banner(s * 3.3, z - u, HALF);
+      for (const u of [5, 9.5, 14]) this.banner(i, s * 3.3, z - u, HALF);
       this.along(i, s * 2.6, z - 3, s * 2.6, far + 3, 0.55, 0.12, [0.1, 0.3]);
       b.add(f, 'bench', s * 7, z - 9, HALF * -s); b.claim(f, s * 7 - 0.5, z - 10, s * 7 + 0.5, z - 8);
       this.torch(f, s * 7, far, 0, 0.9);
@@ -148,7 +156,7 @@ export class Notice extends Generator {
     for (const u of [8, 14, 20]) b.light(f, -h + 1.1, 1.9, z - u, 'flame', 'torch', 7.5, 0.95, 6);
     for (const s of [-1, 1]) this.branch(i, s * 2.9, far + 1, 0.9);
     this.along(i, -h + 0.4, far + 0.45, h - 0.4, far + 0.45, 0.4);
-    for (const s of [-8, 8]) this.banner(s, far + 0.7, 0);
+    for (const s of [-8, 8]) this.banner(i, s, far + 0.7, 0);
     S.nun = this.at(i, -h + 1.7, z - 14.3, -HALF);
     S.osmer.push(this.at(i, -h + 1.5, z - 20.6, -HALF));
     S.walk.push(this.at(i, -h + 1.6, z - 17.6, Math.PI), this.at(i, -h + 1.6, z - 20.6, -HALF), this.at(i, -5.4, far + 4.1, Math.PI));
@@ -166,7 +174,7 @@ export class Notice extends Generator {
     this.along(i, -h + 0.42, first, -h + 0.42, first - n, 0.46, 0.1, [0.1, 0.34]);
     for (const u of [7, 14.5, 22, 29.5]) { b.add(f, 'bench', h - 2, z - u, -HALF); b.claim(f, h - 2.4, z - u - 1, h - 1.6, z - u + 1); this.branch(i, h - 1.4, z - u - 2.6, 0.85, 6.5); }
     this.along(i, -h + 0.4, far + 0.45, h - 0.4, far + 0.45, 0.42);
-    for (const s of [-1, 1]) { this.banner(s * 4.6, far + 0.8, 0); this.branch(i, s * 3, far + 0.9, 0.9, 6.5); }
+    for (const s of [-1, 1]) { this.banner(i, s * 4.6, far + 0.8, 0); this.branch(i, s * 3, far + 0.9, 0.9, 6.5); }
     this.people(i, [[-1.7, z - 4, 2.8], [1.7, z - 4, -2.8], [-3, z - 6, 2.4], [2.8, z - 6, -2.8], [0.2, z - 7, Math.PI]], [33.2, 31.9, 30.6, 29.3, 28].map((u) => [-h + 1.05, z - u, HALF] as const));
     void rng; this.spec.spots.osmer.push(this.at(i, 0, far + 2.4, 0));
   }
@@ -196,7 +204,7 @@ export class Notice extends Generator {
       for (const s of [-1.72, 1.72]) for (let q = 0; q < 2; q++) this.flame(i, s + rng.range(-0.12, 0.12), y, u + rng.range(-0.4, 0.4), rng.range(0.1, 0.36));
     }
     for (let x = -1.5; x < 2; x++) { const u = far - 8.5; b.ground[b.at(wx(f, x, u), wz(f, x, u))] = -0.2; b.put('floor_a', wx(f, x, u - 1), 0, wz(f, x, u - 1), 0, 0.5); }
-    for (const s of [-1, 1]) { this.branch(i, s * 2.9, far + 0.8, 1.1); this.torch(f, s * 4.6, far, 0, 0.8); this.banner(s * 5.2, z - 1.2, HALF); }
+    for (const s of [-1, 1]) { this.branch(i, s * 2.9, far + 0.8, 1.1); this.torch(f, s * 4.6, far, 0, 0.8); this.banner(i, s * 5.2, z - 1.2, HALF); }
     b.light(f, 0, 2.2, far - 5, 'flame', 'torch', 6.5, 0.8, 5);
     this.torch(f, -h, z - 5, 90, 0.9); this.along(i, -h + 0.4, z - 1, -h + 0.4, far + 0.6, 0.4); this.along(i, -h + 0.4, far + 0.4, h - 0.4, far + 0.4, 0.4); this.along(i, h - 0.4, z - 1, h - 0.4, far + 0.6, 0.5);
     this.people(i, [[-1.6, z - 2.6, 2.8], [1.6, z - 2.6, -2.8], [-3, z - 4.4, 2.4], [3, z - 4.4, -2.4], [0, z - 5.4, Math.PI]], [[-4.9, z - 3.4, HALF], [-4.9, z - 6.6, HALF], [-4.2, far + 1.2, 0], [4.4, far + 1.2, 0], [-1.3, far - 5.5, HALF]]);
@@ -213,7 +221,7 @@ export class Notice extends Generator {
     b.paint(f, spec.rooms[R.Keeping]!.room, -h - 4, cz - 2, -h, cz + 2, 'plain'); b.claim(f, -h - 4, cz - 2.4, -h + 2.4, cz + 2.4, true);
     const gate = this.door(-h, cz, 90); spec.rooms[R.Keeping]!.out = gate;
     b.add(f, 'great_candle', 0, cz - 9); b.claim(f, -2, cz - 11, 2, cz - 7); this.ring(i, 0, cz - 9, 1.75, 30, [0.1, 0.5]); this.ring(i, 0, cz - 9, 2.05, 26, [0.08, 0.3]);
-    this.shelf(i, -h, cz + 5); for (const s of [-1, 1]) { this.branch(i, s * 3.6, cz - 11, 0.9); this.banner(s * 5.6, cz - 12.2, 0); }
+    this.shelf(i, -h, cz + 5); for (const s of [-1, 1]) { this.branch(i, s * 3.6, cz - 11, 0.9); this.banner(i, s * 5.6, cz - 12.2, 0); }
     for (const [x, u] of [[-8.6, -8.6], [8.6, -8.6], [-8.6, 8.6], [8.6, 8.6]] as const) this.branch(i, x, cz + u, 1.1, 8);
     this.along(i, -6.6, cz - h + 0.4, 6.6, cz - h + 0.4, 0.36); this.along(i, -h + 0.4, cz - 6.6, -h + 0.4, cz - 2.8, 0.36); this.along(i, h - 0.4, cz + 6.6, h - 0.4, cz - 6.6, 0.42); this.along(i, -6.6, cz + h - 0.4, -2.8, cz + h - 0.4, 0.4); this.along(i, 2.8, cz + h - 0.4, 6.6, cz + h - 0.4, 0.4);
     this.boss = this.point(f, 0, cz - 5.9, Math.PI, 'keeping'); this.chrism = { ...this.boss };

@@ -33,9 +33,9 @@ const taken: Spec = { kind: P.Glow, color: WAX, life: 1.3, size: 0.06, end: 0.03
 const TURN = 1.15, WIDE = 0.78;
 
 export class NoticeFx implements JobFx {
-  private readonly fx: Fx; private round = 0; private tail = 0; private low = 0;
-  constructor(fx: Fx) { this.fx = fx; }
-  attach(_g: Game) { this.round = this.tail = this.low = 0; }
+  private readonly fx: Fx; /** The ground of it: candles, names, bells (places/hall.ts). */ private readonly hall: JobFx; private round = 0; private tail = 0; private low = 0;
+  constructor(fx: Fx, hall: JobFx) { this.fx = fx; this.hall = hall; }
+  attach(g: Game) { this.hall.attach(g); this.round = this.tail = this.low = 0; }
   event(g: Game, i: number): boolean {
     const b = g.events; if (b.type[i] !== Ev.Notice) return false;
     const { fx } = this, p = fx.parts, x = b.x[i]!, z = b.z[i]!, c = b.b[i]!, v = b.v[i]!, dx = b.dx[i]!, dz = b.dz[i]!;
@@ -80,7 +80,8 @@ export class NoticeFx implements JobFx {
       default: { const e = a >= 0 && g.world.isAlive(a) ? a : g.player; if (e >= 0) p.burst(spec, 5, Transform.x[e]!, 1.1, Transform.z[e]!, 0.3, 0.7, -0.6); }
     }
   }
-  frame(_v: View, g: Game, _alpha: number, _warm: boolean) {
+  frame(v: View, g: Game, alpha: number, warm: boolean) {
+    this.hall.frame(v, g, alpha, warm);
     if (!notice.on || g.player < 0) return;
     const { fx } = this, p = fx.parts, dt = fx.dt, { five, held } = notice; this.round = (this.round + dt * TURN) % 6.2832;
     // What she carries goes round her, each in its own place, for as long as she can hold on to it.
