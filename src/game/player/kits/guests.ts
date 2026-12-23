@@ -3,6 +3,7 @@
  * but her, and step out of the dark beside her when they are left behind. They have no Brain: what they think is in the arrays here,
  * by place in the company (0..12). Stepped from the kit, once a step. What the dead do about them is in game/enemies/allies.ts.
  */
+import { companyHealth } from '../../foes.ts';
 import { MAX_ENTITIES, type World } from '../../../core/ecs.ts';
 import { Ev } from '../../../core/events.ts';
 import { angleDelta, clamp, TAU, turn } from '../../../core/math.ts';
@@ -89,7 +90,7 @@ export function invite(g: Game, x: number, z: number, life: number, much: number
   announce(g, SkillId.Ask, e, x, z, 1);
   return i;
 }
-const healthOf = (g: Game, i: number) => Health.max[g.player]! * GUEST.hp * (village[i] ? VILLAGE.hp : 1);
+const healthOf = (g: Game, i: number) => Health.max[g.player]! * GUEST.hp * (village[i] ? VILLAGE.hp : 1) * companyHealth(g);
 function announce(g: Game, skill: SkillId, e: number, x: number, z: number, size: number) { g.events.emit(Ev.Impact, e, -1, skill, x, 0, z, size); }
 
 /** A free place near her, `side` radians from where she faces. The answer is in `spot`. */

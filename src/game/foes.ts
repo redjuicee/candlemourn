@@ -31,6 +31,9 @@ export function heavyBlow(g: Game, amount: number, full: number, armor: number, 
   return Math.min(amount, Math.max(amount / (1 + (keeper ? HEAVY.keeper : HEAVY.damage)[g.run.heavy]!), (full * HEAVY.blow) / Math.max(0.05, 1 - armor)));
 }
 
+/** Whoever stands in front of her for her sake is tougher by a part of what the scale adds, or nobody would come to stand there. */
+export const companyHealth = (g: Game) => Math.sqrt(1 + HEAVY.damage[g.run.heavy]!);
+
 /** What the stairs of a sitting have made of the dead: `each` for every candle put out before this one. */
 const deep = (g: Game, each: number) => (g.run.depth > 0 ? SITTING.first * each ** g.run.depth : 1);
 
