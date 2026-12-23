@@ -1,4 +1,4 @@
-import { roomySeed, ROOMY } from './game/data/extras.ts';
+import { EVERY, roomySeed, ROOMY } from './game/data/extras.ts';
 import { forced, placeOf } from './game/askedafter.ts';
 import { ASKED } from './game/data/asked.ts';
 import { Matrix4, RenderTarget, Scene, UnsignedByteType } from 'three/webgpu';
@@ -109,7 +109,7 @@ async function boot() {
   // ?notice goes to the Night of the Notice. A small job is in the save too; ?job=toll goes straight there, and &round=3 to a heavier one.
   const work = url.has('notice') ? JobId.Notice : JOB_KEYS.indexOf((url.get('job') || '-') as 'toll'), job = work > 0 ? { id: work, round: clamp(Number(url.get('round')) || 1, 1, 3), seed: 0 } : kept?.job ?? null, jobSeed = job ? job.seed || Number(url.get('seed') ?? 0) || Math.floor(Math.random() * 1e6) + 1 : 0, area = job ? (job.id === JobId.Home && place >= 0 ? place : jobArea(job.id, jobSeed, kept?.candles)) : place >= 0 ? place : kept?.run.area ?? 0;
   // From the third night in a place on there may be a room that was not there before (data/extras.ts); it goes by the seed. ?seed=3&rooms has them at once.
-  const seed = fixed ? fixed + (url.has('rooms') && fixed < ROOMY ? ROOMY : 0) : roomySeed(Math.floor(Math.random() * 1e6) + 1, kept?.candles[area] ?? 0);
+  const seed = fixed ? fixed + (url.has('rooms') && fixed < ROOMY ? ROOMY + EVERY : 0) : roomySeed(Math.floor(Math.random() * 1e6) + 1, kept?.candles[area] ?? 0);
   // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall.
   const hall = benching && (area > 0 || job !== null) && !url.has('scene');
   const lights = new LightGrid();

@@ -130,7 +130,7 @@ export class ExtrasFx {
       }
       case Extra.Well: { const k = since < 0 ? 0 : smooth(0, 0.5, since); this.put(l, i, 0, 0.32 + 0.5 * k + 0.02 * Math.sin(t * 1.4), -1.35, 1, 0.3 * Math.sin(t * 0.7), 0, WHITE); break; }
       case Extra.Maps: for (let k = 0; k < MARKS.length; k++) { const m = MARKS[k]!, on = (X.marks[i]! >> k) & 1; this.put(l, i, m[0], 0.02, m[1], 1.25, k, on, WHITE); if (on) { const q = this.fx.parts.q; q[0] = this.wx(i, m[0], m[1]); q[1] = 0.32; q[2] = this.wz(i, m[0], m[1]); q[3] = 0; q[5] = 0; q[6] = 0.075; q[7] = 0.24; q[8] = 1; q[9] = k * 0.19; burn(this.fx, HOT); this.fx.lights.hold(7710 + i * 8 + k, q[0]!, 0.6, q[2]!, FLAME, 1.6, 3); } } break;
-      case Extra.Font: { const k = since < 0 ? 0 : smooth(0, 0.3, since), gone = since < 0 ? 0 : smooth(1.5, 6, since); for (let n = 0; n < 6; n++) { const a = (n / 6) * TAU, r = 0.05 * k + 0.05 * k * ((n * 0.618) % 1); this.put(l, i, Math.sin(a + 0.52) * r, 0.955 - 0.03 * k - 0.05 * gone, -1.35 + Math.cos(a + 0.52) * r, 1 - 0.22 * k - 0.3 * gone, a + (X.ux[i] ? TAU / 6 : 0) + 0.25 * k * (n % 2 ? 1 : -1), 0, WHITE); } break; }
+      case Extra.Font: { const k = since < 0 ? 0 : smooth(0, 0.3, since), gone = since < 0 ? 0 : smooth(1.5, 6, since); for (let n = 0; n < 6; n++) { const a = (n / 6) * TAU, own = (n * 0.618) % 1, r = k * (0.02 + 0.09 * own); this.put(l, i, Math.sin(a + 0.52) * r, 0.955 - 0.03 * k - 0.05 * gone, -1.35 + Math.cos(a + 0.52) * r, 1 - k * (0.14 + 0.2 * own) - 0.3 * gone, a + (X.ux[i] ? TAU / 6 : 0) + k * (own - 0.5) * 0.9, 0, WHITE); } break; }
       case Extra.Logs: {
         const f = X.front[i]!;
         if (since >= 0 && f < 0) { this.put(l, i, 0.1, 0.21, -3.6, 1, 0.07, 0, WHITE); break; }

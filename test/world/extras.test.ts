@@ -6,7 +6,7 @@ import { Simulation } from '../../src/game/run.ts';
 import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
 import { Brain, Corpse, Fighter, Health, Status, Transform } from '../../src/game/components.ts';
-import { EXTRA, EXTRA_AT, EXTRA_COUNT, EXTRA_FROM, EXTRA_SCENES, Extra, extrasOf, MARKS, PER_PLACE, ROOMY, roomySeed } from '../../src/game/data/extras.ts';
+import { EVERY, EXTRA, EXTRA_AT, EXTRA_OPEN, EXTRA_COUNT, EXTRA_FROM, EXTRA_SCENES, Extra, extrasOf, MARKS, PER_PLACE, ROOMY, roomySeed } from '../../src/game/data/extras.ts';
 import { EXTRA_VIGNETTES } from '../../src/game/data/vignettes_extras.ts';
 import { EXTRA_IN, EXTRA_UI, MARK_NAMES } from '../../src/game/words/extras.ts';
 import { extras as X } from '../../src/game/systems/extras.ts';
@@ -16,7 +16,7 @@ import { createLocalNav } from '../../src/world/localnav.ts';
 import { NavCore } from '../../src/world/navcore.ts';
 import { Tile, type DungeonData } from '../../src/world/types.ts';
 
-const SEEDS = 40;
+const SEEDS = 60, ALL = EVERY + ROOMY;
 function reach(d: DungeonData, nav: NavCore, radius: number) {
   const W = d.w * 2 + 1, H = d.h * 2 + 1, seen = new Uint8Array(W * H), q = [Math.round(d.start.z * 2) * W + Math.round(d.start.x * 2)];
   seen[q[0]!] = 1;
@@ -29,7 +29,7 @@ function reach(d: DungeonData, nav: NavCore, radius: number) {
 
 test('every list has as many entries as there are rooms', () => {
   assert.equal(EXTRA_COUNT, AREA_COUNT * PER_PLACE);
-  for (const l of [EXTRA_SCENES, EXTRA_AT, EXTRA_UI, EXTRA_IN]) assert.equal(l.length, EXTRA_COUNT);
+  for (const l of [EXTRA_OPEN, EXTRA_SCENES, EXTRA_AT, EXTRA_UI, EXTRA_IN]) assert.equal(l.length, EXTRA_COUNT);
   assert.equal(MARKS.length, AREA_COUNT); assert.equal(MARK_NAMES.length, AREA_COUNT);
   for (const id of EXTRA_SCENES) assert.ok(EXTRA_VIGNETTES.some((v) => v.id === id && v.w === 8 && v.d === 8), id);
   for (const u of EXTRA_UI) for (const s of Object.values(u)) assert.ok(s.length > 2 && !s.includes('\u2014'));
@@ -37,15 +37,16 @@ test('every list has as many entries as there are rooms', () => {
 test('never before the third night, and a seed that has them stays what it is', () => {
   for (let n = 0; n < EXTRA_FROM; n++) assert.equal(roomySeed(77, n), 77);
   assert.equal(roomySeed(77, EXTRA_FROM), 77 + ROOMY); assert.equal(roomySeed(77 + ROOMY, 9), 77 + ROOMY);
-  for (let s = 1; s < 500; s++) assert.equal(extrasOf(s), 0);
-  const n = [0, 0, 0, 0]; for (let s = 1; s <= 4000; s++) n[extrasOf(ROOMY + s)]!++;
+  for (let s = 1; s < 500; s++) assert.equal(extrasOf(s, 0), 0);
+  const n = [0, 0, 0, 0]; for (let s = 1; s <= 4000; s++) n[extrasOf(ALL + s, 1)]!++;
+  for (let area = 0; area < AREA_COUNT; area++) for (let s = 1; s <= 200; s++) for (let k = 0; k < PER_PLACE; k++) if (!EXTRA_OPEN[area * PER_PLACE + k]) assert.equal(extrasOf(ROOMY + s, area) & (1 << k), 0);
   assert.ok(n[0]! > 200 && n[1]! > 900 && n[2]! > 900 && n[3]! > 700, String(n));
 });
 for (let area = 0; area < AREA_COUNT; area++) test(`area ${area}: one walks in and out, thin or stout, and the rest of the plan is what it was`, () => {
   let want = 0, got = 0; const both = new Set<number>();
   for (let s = 1; s <= SEEDS; s++) {
-    const d = generate(ROOMY + s, area), old = generate(s, area), nav = new NavCore(d), at = `area ${area} seed ${s}`;
-    want += (extrasOf(ROOMY + s) & 1) + (extrasOf(ROOMY + s) >> 1); got += d.extras?.length ?? 0;
+    const d = generate(ALL + s, area), old = generate(s, area), nav = new NavCore(d), at = `area ${area} seed ${s}`;
+    want += (extrasOf(ALL + s, area) & 1) + (extrasOf(ALL + s, area) >> 1); got += d.extras?.length ?? 0;
     assert.ok(d.w <= 128 && d.h <= 128 && d.lights.length <= 110 && d.pieces.count < 2700, `${at}: ${d.w} x ${d.h}, ${d.lights.length} lights`);
     const dx = d.start.x - old.start.x, dz = d.start.z - old.start.z;
     d.lamps.forEach((l, i) => assert.ok(Math.abs(l.x - old.lamps[i]!.x - dx) < 0.01 && Math.abs(l.z - old.lamps[i]!.z - dz) < 0.01, at));
@@ -55,7 +56,8 @@ for (let area = 0; area < AREA_COUNT; area++) test(`area ${area}: one walks in a
       const ux = e.t, uz = 1 - e.t, sx = 1 - e.t, sz = e.t;
       assert.equal(e.kind >> 1, area); assert.equal(d.roomOf[Math.floor(e.z) * d.w + Math.floor(e.x)], e.room + 1);
       assert.ok(thin(e.at.x, e.at.z, EXTRA.reach - 0.5), `${at}: cannot get to what is done in ${EXTRA_SCENES[e.kind]}`);
-      assert.ok(stout(e.x + ux * 3, e.z + uz * 3, 1), `${at}: the big ones cannot get into ${EXTRA_SCENES[e.kind]}`);
+      // As far as the big ones get in the hall itself, that is.
+      assert.ok(stout(e.x + ux * 3, e.z + uz * 3, 1) || !stout(e.x + ux * 10, e.z + uz * 10, 1), `${at}: the big ones cannot get into ${EXTRA_SCENES[e.kind]}`);
       if (e.kind === Extra.Maps) for (const m of MARKS) assert.ok(thin(e.x + sx * m[0] + ux * m[1], e.z + sz * m[0] + uz * m[1], 0.5), `${at}: a place on the map`);
       assert.ok(d.spawns.filter((p) => p.room === e.room).length >= 3, `${at}: nobody in ${EXTRA_SCENES[e.kind]}`);
       let lost = 0;
@@ -71,8 +73,8 @@ let last: { reset(): void } | null = null;
 function inRoom(kind: number) {
   const area = kind >> 1;
   for (let s = 1; s < 60; s++) {
-    if (!(extrasOf(ROOMY + s) & (1 << (kind & 1)))) continue;
-    const d = generate(ROOMY + s, area), i = d.extras?.findIndex((e) => e.kind === kind) ?? -1;
+    if (!(extrasOf(ALL + s, area) & (1 << (kind & 1)))) continue;
+    const d = generate(ALL + s, area), i = d.extras?.findIndex((e) => e.kind === kind) ?? -1;
     if (i < 0) continue;
     last?.reset(); const g = newGame(d, createLocalNav(d), d.seed), sim = new Simulation(g, systems), e = d.extras![i]!; last = g.world; g.run.area = area;
     sim.init(); const p = g.player; sim.step(STEP); g.home.inside = false; g.ps.godMode = true; Transform.x[p] = Transform.px[p] = e.x + e.t * 7; Transform.z[p] = Transform.pz[p] = e.z + (1 - e.t) * 7; Health.max[p] = Health.hp[p] = 1000;

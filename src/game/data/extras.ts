@@ -15,14 +15,20 @@ export const EXTRA_SCENES = ['infirmary', 'loft', 'eelhouse', 'lockhouse', 'chaf
  */
 export const ROOMY = 0x1000000;
 export const EXTRA_FROM = 2;
+/** By Extra: which of them are open. The others are there only when they are asked for (?rooms adds `EVERY` as well), until somebody has looked at them in the game. */
+export const EXTRA_OPEN: readonly boolean[] = [true, true, false, false, true, true, false, false, true, true];
+export const EVERY = 0x2000000;
+/** The seed without what it says about rooms: what the rest of the plan goes by. */
+export const plainSeed = (seed: number) => (seed >= ROOMY && seed < EVERY + ROOMY * 2 ? seed % ROOMY : seed);
 /** The seed of a new night in a place where so many candles are out. */
 export const roomySeed = (seed: number, candles: number) => (seed > 0 && seed < ROOMY && candles >= EXTRA_FROM ? seed + ROOMY : seed);
-/** Which of its place's two a night has, as two bits. The rest of the plan has no say in it, nor it in the plan. */
-export function extrasOf(seed: number): number {
+/** Which of the two of `area` a night has, as two bits. The rest of the plan has no say in it, nor it in the plan. */
+export function extrasOf(seed: number, area: number): number {
   if (seed < ROOMY) return 0;
-  let h = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  const at = area * PER_PLACE, may = seed >= EVERY ? 3 : (EXTRA_OPEN[at] ? 1 : 0) | (EXTRA_OPEN[at + 1] ? 2 : 0);
+  let h = Math.imul((seed % ROOMY) ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
   const r = (h >>> 0) / 4294967296;
-  return r < 0.32 ? 1 : r < 0.64 ? 2 : r < 0.9 ? 3 : 0;
+  return (r < 0.32 ? 1 : r < 0.64 ? 2 : r < 0.9 ? 3 : 0) & may;
 }
 
 /** Where, in the room's own metres (0, 0 is its middle, the back wall is at z -4, the doorway at z 4), she has to stand to do it. */
@@ -32,7 +38,7 @@ export const MARKS: readonly (readonly [number, number])[] = [[-2.3, 1.7], [0.9,
 export const EXTRA = {
   /** Metres from which F reaches it, and how near to it a click has to be to mean it. */ reach: 1.9, meant: 1.1,
   /** The infirmary: a gust every so many seconds while she is about, how long it is heard coming, how long it blows; half its width; what it takes of the flame, and how hard it pushes; what a warm room gives back. */
-  gust: { every: 9, warn: 1.3, blows: 1.1, half: 1.0, flame: 14, push: 5.5, slow: 0.45, heals: 0.35 },
+  gust: { every: 9, warn: 1.3, blows: 1.1, half: 1.0, flame: 14, push: 6.5, heals: 0.35 },
   /** The drying loft: seconds until they are down, how far they reach, in blows of hers; share of her own life, if she stands there. */
   loft: { falls: 0.55, x: 0, z: 0.2, radius: 2.5, damage: 9, stun: 2.2, hers: 0.16 },
   /** The eel house: how long everybody slides, and how slow they are afterwards. */

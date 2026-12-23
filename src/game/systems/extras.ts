@@ -142,7 +142,7 @@ function draught(g: Game, i: number, near: boolean) {
   if (ticked[i] === 1 || Math.abs(across(i, x, z) - 1) > G.half || along < -4 || along > 6) return;
   ticked[i] = 1;
   g.ps.flame = Math.max(0, g.ps.flame - G.flame);
-  damage(g, p, -1, 1, HitFlag.OnPlayer, X.ux[i]!, X.uz[i]!, G.push); slow(g, p, G.slow, 0.9);
+  damage(g, p, -1, 1, HitFlag.OnPlayer, X.ux[i]!, X.uz[i]!, G.push);
 }
 
 export const extraSystem: System = {

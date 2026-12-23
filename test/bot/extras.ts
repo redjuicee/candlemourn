@@ -3,7 +3,7 @@
  *   node test/bot/extras.ts [--seeds 40] [--on 0,1,2,3,4] [--who average] [--class mourner]
  */
 import { Health, Transform } from '../../src/game/components.ts';
-import { EXTRA_SCENES, Extra, MARKS, ROOMY } from '../../src/game/data/extras.ts';
+import { EXTRA_SCENES, EVERY, Extra, MARKS, ROOMY } from '../../src/game/data/extras.ts';
 import { STEP } from '../../src/game/game.ts';
 import { refreshStats } from '../../src/game/player/state.ts';
 import { extras as X } from '../../src/game/systems/extras.ts';
@@ -18,9 +18,9 @@ const seeds = Number(arg('seeds', '40')), who = arg('who', 'average'), cls = cla
 for (const area of arg('on', '0,1,2,3,4').split(',').map(Number)) {
   const rig = loadRig(false, area), rows = [0, 1].map(() => ({ walks: 0, stuck: [] as number[], seconds: 0, outs: 0, lost: 0 }));
   for (let s = 1; s <= seeds; s++) {
-    const d = rig.dungeon(ROOMY + s);
+    const d = rig.dungeon(EVERY + ROOMY + s);
     for (let i = 0; i < (d.extras?.length ?? 0); i++) {
-      const sim = rig.make(ROOMY + s, d, cls, 4), { g } = sim, e = d.extras![i]!, row = rows[e.kind & 1]!, p = g.player, bot = new Bot(g, PROFILES[who]!, s);
+      const sim = rig.make(EVERY + ROOMY + s, d, cls, 4), { g } = sim, e = d.extras![i]!, row = rows[e.kind & 1]!, p = g.player, bot = new Bot(g, PROFILES[who]!, s);
       dress(g, 4, s); sim.step(STEP); g.home.inside = false; g.ps.level = 4; refreshStats(g);
       const at = (x: number, z: number) => ({ x: e.x + (1 - e.t) * x + e.t * z, z: e.z + e.t * x + (1 - e.t) * z }), out = at(0, 9.2), spot = new Float32Array(2);
       g.nav.nearestFree(out.x, out.z, 0.6, spot); Transform.x[p] = Transform.px[p] = spot[0]!; Transform.z[p] = Transform.pz[p] = spot[1]!;

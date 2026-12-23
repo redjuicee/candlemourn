@@ -5,7 +5,7 @@ import { SCHOOL_VIGNETTES } from '../game/data/vignettes_school.ts';
 import { SNOW_VIGNETTES } from '../game/data/vignettes_snow.ts';
 import { WEIR_VIGNETTES } from '../game/data/vignettes_weir.ts';
 import { EXTRA_VIGNETTES } from '../game/data/vignettes_extras.ts';
-import { ROOMY } from '../game/data/extras.ts';
+import { plainSeed } from '../game/data/extras.ts';
 import { ModelId, type Place } from '../game/ids.ts';
 import { INSCRIPTIONS } from '../game/text.ts';
 import { ABBEY, Builder, frame, inside, SHEET, wr, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
@@ -45,8 +45,7 @@ export class Generator {
   protected readonly later: (() => void)[] = [];
 
   constructor(seed: number, style: Masonry = ABBEY, sheet = SHEET) {
-    this.seed = seed; if (seed >= ROOMY && seed < ROOMY * 2) seed -= ROOMY;
-    this.rng = new Rng((seed * 2654435761) >>> 0); this.b = new Builder(this.rng, style, sheet);
+    this.seed = seed; this.rng = new Rng((plainSeed(seed) * 2654435761) >>> 0); this.b = new Builder(this.rng, style, sheet);
     this.root = frame(0, 0, this.rng.chance(0.5) ? 1 : 0);
   }
   /** What another area has of its own. */

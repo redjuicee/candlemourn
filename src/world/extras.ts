@@ -4,7 +4,7 @@
  * and where there is no place for one there is none.
  */
 import { Rng } from '../core/math.ts';
-import { Extra, EXTRA_AT, EXTRA_SCENES, extrasOf, PER_PLACE } from '../game/data/extras.ts';
+import { Extra, EXTRA_AT, EXTRA_SCENES, extrasOf, PER_PLACE, plainSeed } from '../game/data/extras.ts';
 import { EXTRA_SOLIDS } from '../game/data/vignettes_extras.ts';
 import type { FloorStyle, Frame, WallStyle } from './build.ts';
 import { frame, wr, wx, wz } from './build.ts';
@@ -17,9 +17,9 @@ const HALF = 4, WAY = 4, STONE = 4;
 const LOOKS: readonly (readonly [WallStyle, FloorStyle])[] = [['plain', 'plain'], ['plain', 'worn'], ['paling', 'deck'], ['mill', 'deck'], ['barn', 'thresh'], ['hedge', 'court'], ['boards', 'board'], ['boards', 'board'], ['cottages', 'smith'], ['cottages', 'smith']];
 
 export function layExtras(gen: Generator, most: number): ExtraSpec[] {
-  const has = extrasOf(gen.seed), out: ExtraSpec[] = [];
+  const has = extrasOf(gen.seed, gen.area), out: ExtraSpec[] = [];
   if (!has) return out;
-  const { b } = gen, N = b.sheet, M = b.mid, rng = new Rng((Math.imul(gen.seed, 2654435761) ^ 0x7e4a) >>> 0), empty = (x: number, z: number) => { const c = b.at(x, z); return b.tile[c] === Tile.Void && !b.seeThrough[c]; };
+  const { b } = gen, N = b.sheet, M = b.mid, rng = new Rng((Math.imul(plainSeed(gen.seed), 2654435761) ^ 0x7e4a) >>> 0), empty = (x: number, z: number) => { const c = b.at(x, z); return b.tile[c] === Tile.Void && !b.seeThrough[c]; };
   for (let k = 0; k < PER_PLACE; k++) {
     if (!(has & (1 << k))) continue;
     const kind = gen.area * PER_PLACE + k;
@@ -33,7 +33,7 @@ export function layExtras(gen: Generator, most: number): ExtraSpec[] {
         const along = t ? r.d : r.w, X = r.x, Z = r.z;
         for (let u = 2; u <= along - 2; u += 2) {
           const f = frame(t ? X : X + u, t ? Z + u : Z, t);
-          for (const cx of [0, -2, 2]) if (fits(f, cx) && spanned(f, cx)) { spots.push({ f, cx, room: r.id, good: rng.next() + (along > 12 ? 0.25 : 0) }); break; }
+          const cx = 0; if (fits(f, cx) && spanned(f, cx)) spots.push({ f, cx, room: r.id, good: rng.next() + (along > 12 ? 0.25 : 0) });
         }
       }
     }
