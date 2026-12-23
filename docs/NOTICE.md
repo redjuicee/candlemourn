@@ -50,3 +50,19 @@ When Ida's sixth evening has been (her name is known) and she is at home, someth
 3. `src/ui/nights/notice.ts`, `words/notice.ts`, `fx/nights/notice.ts`, sound: the paper on the door, the lines, the bar that forgets, the choice between two, the last page, the leaf in the register, music that loses its voices one after another.
 
 Loaded only when it is played; one night's files stay under 14 MB. `?notice` goes there.
+
+## Built: words, pages, sound, effects
+
+- **Words** `src/game/words/notice.ts`: every list by ClassId, by room or by `Held`; `test/home/notice_words.test.ts` counts them. The nun is not Maud: Maud left the week before, and this one has had the ladle since. Osmer says eight things.
+- **Pages** `src/ui/nights/notice.ts` (lines over heads, one at a time; the five at the left edge; two of which one goes; what it was), `noticepage.ts` (the sign on the door, its page, the last page), `src/ui/register/notice.ts`. The bar asks `has` itself (`hud.ts`), and four classes on the root (`no-numbers`, `no-map`, `no-names`, `no-bar`) come from it too, so all of it is back when `notice.on` is false. Of two, the first goes when nobody says anything, and is drawn as going from the start. 1 and 2 are those two while they are held out; 1 pressed again is the draught as always.
+- **Sound** `src/audio/kits/notice.ts`: the band is silent that night. The song is whole, nine notes to a line, by six: string (Mourner), bell (Ringer), spade on stone (Sexton), hum (Teller), staff (Bidder), low voice (Sin-Eater). Whoever is next in `TUNE` has the tune when the one who had it forgets. The Keeping has a candle's heart and a lantern, the stair eight notes, and the ninth is heard indoors, with a kettle.
+- **Effects** `src/fx/nights/notice.ts`, over the hall's own (`fx/places/hall.ts`).
+- **To look at it**: `src/ui/sandbox.html?state=notice-offer` and the others listed in `sandbox.ts`; `node bench/noticepage.mjs <out>` also checks that all of the bar is back; `node bench/noticenight.mjs <out>` goes through the real thing.
+
+## Built: the ground
+
+- `world/notice.ts` lays it (JobId.Notice, `?notice`), `world/hallnet.ts` says what is on it: rooms, gate `i` out of room `i`, spots, niches in the order they go out, shelves, bells, candles, the way down. The plan lies either way over the diagonal, by the seed.
+- `game/notice/hall.ts` says what burns: `hall.light[room]` 1 to 0 (its candles go out one by one, big lights and air sink with them), `hall.out(i)` for a name, `hall.bells`, `hall.beat`, `hall.taken`. Wishes only: `hall.now` is how it looks.
+- What is whole is made in code (`fx/places/hallart.ts`, `hall.ts`): no file was added. About 1,100 candles are one draw of wax and one of flames; 64 names are one draw; shelves, niches, banners, coping, carpet, bells, windows and the morning are one each.
+- The air is `DUSK_BLUE`, `GOLDEN`, `GONE` and `GREY` in `engine/mood.ts`.
+- Pictures: `node bench/hall.mjs <dir> porch,pouring,names,belfry,ninth,keeping,alone,road`.
