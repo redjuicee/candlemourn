@@ -15,6 +15,7 @@ import { isBoss } from '../data/skills.ts';
 import { signOver } from '../enemies/strikes.ts';
 import { companyHealth, companyPower } from '../foes.ts';
 import type { Game, System } from '../game.ts';
+import { COMPANY_TEXT } from '../words/company.ts';
 import { BODY_OF, Clip, ModelId, roleOf, Side, UiSound } from '../ids.ts';
 import { count } from '../register.ts';
 import { fighters } from '../spatial.ts';
@@ -27,9 +28,11 @@ const Do = { Keep: 0, One: 1, Two: 2, Go: 3, Home: 4 } as const;
 const fresh = {
   doing: 0 as number, t: 0, struck: false, foe: 0, rest1: 0, rest2: 0, stuck: 0, straight: true, inside: false, /** Home before her, until she is up again. */ away: false, came: false,
   /** The sign that was looked at last (the moment it lands), and whether it was seen. */ sign: 0, seen: false,
-  ask: -1, help: 0, stone: 0, stoneTill: 0, spoke: -99, door: false, first: 0, counted: false, awayX: 0, awayZ: 0, heading: 0, lamps: 0, hurt: -99,
+  ask: -1, help: 0, stone: 0, stoneTill: 0, spoke: -99, door: false, first: 0, counted: false, awayX: 0, awayZ: 0, heading: 0, lamps: 0, hurt: -99, /** The place has been remarked on. */ placed: false,
 };
 const A = { ...fresh };
+/** How often each kind of sentence has been said since she came in here. */
+const used = new Uint8Array(8);
 const out = new Float32Array(2), spot = new Float32Array(2), sign = new Float64Array(3);
 let news: EventReader | null = null, patches: Query;
 
@@ -38,10 +41,13 @@ const tell = (g: Game, what: number, e: number, b = -1, v = 0) => g.events.emit(
 export const nightsWith = (g: Game, cls: number) => g.home.register.counts[WITH_IDS[cls]!] ?? 0;
 const power = (g: Game) => N.much * Fighter.power[g.player]! * (1 + N.each * Math.min(N.nights, nightsWith(g, along.cls))) * companyPower(g);
 
-/** One sentence, and then nothing for a while. */
+/** One sentence, and then nothing for a while. Nothing is said twice in a night, and in a sitting hardly anything (every candle counts as a night together, so the two of a kind take turns). */
 function say(g: Game, what: number, always = false) {
   if (!always && g.time < A.spoke + N.quietFor) return;
-  A.spoke = g.time; along.says = what; along.line = (nightsWith(g, along.cls) + what + A.lamps) % 2; along.till = g.time + N.says;
+  const { depth, area } = g.run, place = what === Say.Place;
+  if (used[what]! >= (depth > 0 || place ? 1 : 2) || (depth > 1 && (what === Say.Stair || what === Say.Lamp || what === Say.Door))) return;
+  if (place && (area < 1 || area > COMPANY_TEXT[along.cls]!.says[Say.Place]!.length)) return;
+  A.spoke = g.time; along.says = what; along.line = place ? area - 1 : (nightsWith(g, along.cls) + what + used[what]!) % 2; along.till = g.time + N.says; used[what] = used[what]! + 1;
   tell(g, News.Says, alongAt(g.world), what, along.line);
 }
 
@@ -90,7 +96,7 @@ function arrive(g: Game) {
   if (e < 0) return;
   const { inside } = g.home;
   A.inside = inside;
-  if (inside) { atTable(g, e); if (A.came) say(g, Say.Home, true); return; }
+  if (inside) { atTable(g, e); return; }
   beside(g, e); tell(g, News.Comes, e, -1, A.came ? 0 : 1);
   if (!A.came) { A.came = true; A.first = g.time + 1.6; }
 }
@@ -238,6 +244,8 @@ function listen(g: Game) {
     const t = ev.type[r.i];
     if (t === Ev.BrazierLit && ev.c[r.i]! < 3 && g.level.bossPhase === 0) { A.lamps++; const e = alongAt(g.world); if (e < 0 || A.inside) continue; if (along.down) rise(g, e, N.lamp); else Health.hp[e] = Math.max(Health.hp[e]!, Health.max[e]! * N.lamp); say(g, Say.Lamp); }
     else if (t === Ev.PlayerRespawn) A.away = false;
+    // The last door has fallen shut behind her: in with them, on their feet, whichever side of it they were on.
+    else if (t === Ev.GateClose) { const e = alongAt(g.world); if (e < 0 || A.inside || A.doing === Do.Go || (!along.down && g.nav.lineClear(Transform.x[g.player]!, Transform.z[g.player]!, Transform.x[e]!, Transform.z[e]!, 0.3))) continue; if (along.down) rise(g, e, N.up); beside(g, e); tell(g, News.Comes, e, -1, 0); }
   }
 }
 function agreed(g: Game) {
@@ -251,7 +259,7 @@ function agreed(g: Game) {
 export const companySystem: System = {
   name: 'company',
   init(g) {
-    Object.assign(A, fresh); along.world = g.world; along.ref = 0; along.cls = -1; along.down = false; along.up = 0; along.till = -1;
+    Object.assign(A, fresh); used.fill(0); along.world = g.world; along.ref = 0; along.cls = -1; along.down = false; along.up = 0; along.till = -1;
     // The last page opened again: that night has been counted.
     A.counted = g.level.state === 'ended';
     news = g.events.reader(); patches = g.world.query(Transform, Zone);
@@ -288,6 +296,7 @@ export const companySystem: System = {
     const calm = state !== 'playing';
     if (calm) { A.foe = 0; A.doing = Do.Keep; Health.invuln[e] = g.time + 1; ease(e, dt); gait(e); return; }
     if (A.first > 0 && g.time >= A.first) { A.first = 0; say(g, Say.Stair, true); }
+    if (!A.placed && (g.run.depth > 1 || roleOf(g.level.place) !== 'start') && g.time > A.spoke + N.quietFor) { A.placed = true; say(g, Say.Place); }
     if (!A.door && (roleOf(g.level.place) === 'way')) { A.door = true; say(g, Say.Door, true); }
     if (Health.hurtAt[e]! > g.time - dt * 1.5 && Health.hp[e]! < Health.max[e]! * 0.5 && g.time > A.hurt + 45) { A.hurt = g.time; say(g, Say.Hurt); }
     if (g.time - Health.hurtAt[e]! > N.calm && A.foe === 0) Health.hp[e] = Math.min(Health.max[e]!, Health.hp[e]! + Health.max[e]! * N.mends * dt);

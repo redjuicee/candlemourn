@@ -9,7 +9,7 @@ export const CompanyNews = {
   /** A sentence. b: Say, v: which of its lines. */ Says: 5,
   /** Somebody has said yes at the table. b: ClassId. */ Agreed: 6,
 } as const;
-export const Say = { Stair: 0, Lamp: 1, Hurt: 2, Down: 3, Up: 4, Door: 5, Home: 6 } as const;
+export const Say = { Stair: 0, Lamp: 1, Hurt: 2, Down: 3, Up: 4, Door: 5, /** Over the dark, once the candle is out (ui/scenes.ts). */ Home: 6, /** Once in every place but the abbey. */ Place: 7 } as const;
 
 /** Shape: an arc before them, a line, a ring round them, a ring round the one they mean, that one alone, a stone, a mouthful of her hurt. */
 export const Shape = { Arc: 0, Line: 1, Round: 2, There: 3, One: 4, Stone: 5, Mend: 6 } as const;

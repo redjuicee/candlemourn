@@ -5,7 +5,7 @@
 import './company.css';
 import { along, alongAt, offersCompany } from '../../game/along.ts';
 import { Health, Transform } from '../../game/components.ts';
-import { COMPANY, CompanyNews } from '../../game/data/company.ts';
+import { COMPANY, CompanyNews, Say } from '../../game/data/company.ts';
 import type { Game } from '../../game/game.ts';
 import { ClassId, CLASS_COUNT, CLASS_KEYS, UiSound } from '../../game/ids.ts';
 import { nightsWith } from '../../game/systems/company.ts';
@@ -138,3 +138,5 @@ export class CompanySign {
 }
 /** What is said in the middle of the picture: only that somebody has got up from the table. */
 export function companyTold(g: Game, n: Notices, i: number) { const ev = g.events; if (ev.c[i] === CompanyNews.Agreed) n.say(W.along.replace('~', CLASSES[ev.b[i]!]!.name), '', 'aside'); } // alloc-ok: once in a night
+/** Over the dark, once the candle is out: the last thing that is said tonight by whoever came along. Twice in a sitting, and not again. */
+export function saidAfter(g: Game): string[] { const c = g.run.with; return c < 0 || c === g.ps.cls || g.run.depth > 1 ? [] : [W.wayHome.replace('~', CLASSES[c]!.name).replace('#', COMPANY_TEXT[c]!.says[Say.Home]![nightsWith(g, c) % 2]!)]; } // alloc-ok: once, over the dark
