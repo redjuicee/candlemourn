@@ -102,6 +102,8 @@ const played = await page.evaluate(async ([every, part]) => {
     });
     const gate = g.dungeon.gates[0]; if (gate) { go(gate, 2.5); await run('the last gate', 3, false); }
     const A = g.dungeon.arenaLamps, mid = g.dungeon.boss ?? { x: A[0].x, z: A[0].z };
+    // As for somebody who has been here often, on a heavy night: everything they have (data/more.ts).
+    g.home.register.counts[`candles.${['abbey', 'weir', 'field', 'school', 'snow'][g.run.area]}`] = 2; g.run.heavy = 3;
     go(mid, 3); await run('who keeps the candle', 14, false);
     const boss = () => { const q = g.world.query(Fi, Mo); for (let i = 0; i < q.count; i++) if ([6, 24, 28, 32, 39].includes(Mo.id[q.ids[i]])) return q.ids[i]; return -1; }, met = boss() >= 0;
     for (const share of [0.6, 0.3]) { const e = boss(); if (e >= 0) H.hp[e] = H.max[e] * share; await run(`below ${share}`, 16, false); }
