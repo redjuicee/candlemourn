@@ -11,6 +11,8 @@ import { field } from '../../src/audio/kits/field.ts';
 import { FIELD_SOUNDS } from '../../src/audio/kits/field.sounds.ts';
 import { Ground, groundOf, type PlaceSounds } from '../../src/audio/kits/place.ts';
 import { school } from '../../src/audio/kits/school.ts';
+import { GATE_SOUNDS, ORCHARD_SOUNDS } from '../../src/audio/kits/jobs.sounds.ts';
+import { JobId } from '../../src/game/data/jobs.ts';
 import { SCHOOL_SOUNDS } from '../../src/audio/kits/school.sounds.ts';
 import { SMALL_SOUNDS } from '../../src/audio/kits/small.sounds.ts';
 import { weir } from '../../src/audio/kits/weir.ts';
@@ -93,12 +95,13 @@ test('no blow of theirs comes without its warning', () => {
 test('nothing is baked for a place where it is never heard', () => {
   const names = (area: number) => new Set(SOUND_NAMES.filter((_, i) => needs(i, { area, abbeys: modelsFor(area).includes(ModelId.TallowedA), cls: 0 })));
   assert.ok(!names(AreaId.Abbey).has('hookSweep') && !names(AreaId.Abbey).has('scytheOne') && names(AreaId.Abbey).has('osmerFloor')); assert.ok(names(AreaId.School).has('ropeRing') && names(AreaId.School).has('footCobble') && !names(AreaId.School).has('hookSweep') && !names(AreaId.Weir).has('ropeRing')); assert.ok(names(AreaId.Weir).has('hookSweep') && !names(AreaId.Weir).has('scytheOne') && !names(AreaId.Weir).has('osmerFloor'));
+  for (const n of [...Object.keys(ORCHARD_SOUNDS), ...Object.keys(GATE_SOUNDS)]) for (const area of [0, 1, 2, 3]) assert.ok(!(names(area) as Set<string>).has(n), `${n} only on its job`);
   for (const n of Object.keys(SMALL_SOUNDS)) for (const area of [0, 1, 2, 3]) assert.ok((names(area) as Set<string>).has(n), `${n} everywhere`);
 });
 
 test('every new recipe comes out clean: something to hear, no more than there is room for, silent at both ends', () => {
-  const mine = new Set([...Object.keys(WEIR_SOUNDS), ...Object.keys(FIELD_SOUNDS), ...Object.keys(SCHOOL_SOUNDS), ...Object.keys(SMALL_SOUNDS), '@bed', '@glass', '@reed', '@drone', '@harm']), done = new Set<string>();
-  for (const area of [1, 2, 3]) for (const job of jobs(22050, { area, abbeys: false, cls: 0 }, mine)) {
+  const mine = new Set([...Object.keys(WEIR_SOUNDS), ...Object.keys(FIELD_SOUNDS), ...Object.keys(SCHOOL_SOUNDS), ...Object.keys(SMALL_SOUNDS), ...Object.keys(ORCHARD_SOUNDS), ...Object.keys(GATE_SOUNDS), '@bed', '@glass', '@reed', '@drone', '@harm']), done = new Set<string>();
+  for (const [area, on] of [[1, 0], [2, 0], [3, 0], [2, JobId.Orchard], [1, JobId.Gate]] as const) for (const job of jobs(22050, { area, abbeys: false, cls: 0, job: on }, mine)) {
     const b = job(); if (!mine.has(b.name) || done.has(b.name + b.take)) continue; done.add(b.name + b.take);
     let peak = 0, sum = 0; for (const v of b.data) { peak = Math.max(peak, Math.abs(v)); sum += v; }
     assert.ok(peak > 0.005 && peak <= 0.951, `${b.name} ${b.take} peaks at ${peak}`); assert.ok(Math.abs(sum / b.data.length) < 0.004, `${b.name} ${b.take} leans to one side`);

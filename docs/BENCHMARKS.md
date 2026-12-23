@@ -8,7 +8,7 @@ The three places side by side, loading and long evenings: `docs/PERFORMANCE.md`.
 
 | Address | What it plays |
 | --- | --- |
-| `?bench=heavy` | the abbey, the Mourner, high, 30 s. `&area=weir` or `field`, `&class=ringer` (sexton, teller, bidder), `&tier=low` or `medium` for another. |
+| `?bench=heavy` | the abbey, the Mourner, high, 30 s. `&area=weir` or `field`, `&class=ringer` (sexton, teller, bidder, eater), `&tier=low` or `medium` for another. |
 | `?bench=all` | **20 s of each place with each of the five, 15 fights in about 8 minutes**, and one table at the end. `&tier=low` for another tier, `&seconds=10` to go faster. "Stop here" shows what there is so far |
 | `?bench=tiers` | the abbey on low, medium and high, about two minutes |
 
@@ -49,6 +49,7 @@ DIST=/tmp/dbg node bench/alloc.mjs playOnly 600   # who allocates (or drawOnly 2
 node bench/tris.mjs --class all      # what 40 s of the heavy fight draws in a wide window for each hero, the fallen included, and the memory
 node bench/garbage.mjs --draw        # garbage a frame for each hero, ours alone and with three.js
 node bench/long.mjs --class ringer   # single long frames of the main thread: a fight and the rare things (lamps, chests, doors, pages), the shortest of three runs
+node bench/leaf.mjs                     # a leaf of the almanack with a real mouse: board, lent things, closed and opened again, score, copy, home
 node bench/sitting.mjs --stairs 9       # a long evening: stair after stair with a real save, then a long stay; sizes of saves and memory
 # warm, tris, garbage, long and load take --area weir|field
 node bench/strip.mjs /tmp/x/hit --n 12 --every 0.03   # a strip of pictures from one run, for looking at motion

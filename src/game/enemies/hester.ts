@@ -8,7 +8,7 @@ import { FLOOR, HESTER_MOVES as MV, HESTER_STATS as ST } from '../data/hester.ts
 import { bossHealth, bossPower } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { AGAIN } from '../data/again.ts';
-import { met } from './again.ts';
+import { knows, soon } from './again.ts';
 import { ARC_DEPTH, Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { spawnEnemy, wake } from './index.ts';
 import { crossed, emit, hold, thump } from './osmer.ts';
@@ -348,7 +348,7 @@ function cross(g: Game, e: number) {
     lay(g, e, SkillId.HesterWave, at, w + m.gap, true, 1, FLOOR - w - m.gap, deep / 2, delay, m.damage, m.push);
     lay(g, e, SkillId.HesterWave, at, w - m.gap, true, -1, FLOOR + w - m.gap, deep / 2, delay, m.damage, m.push);
   }
-  B.waterFrom = g.time; B.kind = 0; B.crossAt = g.time + m.again;
+  B.waterFrom = g.time; B.kind = 0; B.crossAt = g.time + soon(g, m.again);
   B.waterUntil = g.time + m.warn + (m.rows - 1) * m.every; B.waterAt = B.waterUntil + m.rest;
   say(g, Moment.LampsOut, false);
 }
@@ -384,7 +384,7 @@ function nextPhase(g: Game, e: number, phase: number, from: number) {
   if (phase === 2) {
     // The lever is at her left hand, wherever she stands: the wheel hears it.
     play(e, Clip.snuffout, 1, 0.2, false, true);
-    B.until = g.time + MV.lever.length + 0.2; B.waterAt = B.until + MV.wheel.first; if (met(g) > 0) B.crossAt = B.until + AGAIN.hester.first; B.callAt = B.until + MV.call.first;
+    B.until = g.time + MV.lever.length + 0.2; B.waterAt = B.until + MV.wheel.first; if (knows(g)) B.crossAt = B.until + AGAIN.hester.first; B.callAt = B.until + MV.call.first;
     say(g, Moment.Phase2, true);
   } else {
     play(e, Clip.rise, 1, 0.2, false, true);

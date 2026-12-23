@@ -1,5 +1,5 @@
-"""Everything the four bring with them: the guests who carry, the hearse horse, and the things they set down (a headstone, a hive, a bell in its frame, a grave).
-Usage: python3.13 tools/art/company.py [guest horse headstone skep bell_frame grave] [--preview DIR] [--no-export]"""
+"""Everything the four bring with them: the guests who carry, the hearse horse, and the things they set down (a headstone, a hive, a bell in its frame, a grave, a long table).
+Usage: python3.13 tools/art/company.py [guest horse headstone skep bell_frame grave table] [--preview DIR] [--no-export]"""
 import math, os, sys
 import bpy  # brings mathutils, which the light in the corners needs
 import numpy as np
@@ -195,7 +195,70 @@ def grave():
     for p in P: p.skin('root')
     return b, P, frozen, []
 
-CAST = dict(guest=(guest, 1500), horse=(horse, 2500), headstone=(headstone, 600), skep=(skep, 600), bell_frame=(bell_frame, 600), grave=(grave, 1400))
+# ------------------------------------------------------------------------------------------------ the long table, an overturned chair, a dark loaf
+
+LONG, BAYS, LINEN = 11.0, 5, V(.27, .305, .375)
+
+def table():
+    """One file, three things, told apart by the clip it stands in: `idle` the table (`rise` lays it, bay after bay, away from whoever lays it; `death` clears it), `sit` a chair on its side, `stuck` the dark loaf."""
+    import heroes as HM
+    bay = LONG / BAYS; mid = [-LONG / 2 + bay * (i + .5) for i in range(BAYS)]; b = still(['root'] + [f'bay{i + 1}' for i in range(BAYS)] + ['chair', 'loaf'], [(0, 0, 0)] + [(0, 0, z) for z in mid] + [(0, 0, 0)] * 2); P = []; rng = np.random.default_rng(6); top, wide = .64, .50; lathe = rg.lathe
+    pewter = lambda q: q.paint(V(.23, .245, .27), .34, .6).edges(.9, .4)
+    for i, z0 in enumerate(mid):
+        B = []; a, c = z0 - bay / 2, z0 + bay / 2
+        # the cloth: flat on the boards, and hanging; no two bays hang alike
+        X = [-wide - .035, -wide - .025, -wide - .005, -wide * .82, 0, wide * .82, wide + .005, wide + .025, wide + .035]; Y = [top - .30, top - .15, top, top + .012, top + .014, top + .012, top, top - .15, top - .30]; Z = np.linspace(a, c, 9); Q = np.zeros((9, 9, 3))
+        for r, z in enumerate(Z):
+            for k in range(9): w = .035 * sin(z * 7.3 + (k > 4) * 2) * (k in (0, 8)) + .014 * sin(z * 7.3 + (k > 4) * 2) * (k in (1, 7)); Q[r, k] = V(X[k] + w, Y[k] - (.035 * sin(z * 3.1 + k) if k in (0, 8) else 0), z)
+        q = rg.sheet(Q, .010, deg=60)
+        if q.vnormals()[4 * 9 + 4, 1] < 0: q = rg.sheet(Q, .010, deg=60, flip=True)
+        kit.cloth(q, LINEN, 3, inner=.4); x = np.abs(q.v[:, 0]); q.shade(np.where(q.v[:, 1] < top - .05, lerp(.72, 1.05, .5 + .5 * np.sin(q.v[:, 2] * 7.3)), 1)); q.mix(V(.17, .015, .105), smooth(.10, .075, x) * (q.v[:, 1] > top) * .0); q.mix(LINEN * .55, (np.abs(((q.v[:, 2] - a) / bay * 2) % 1 - .5) > .46) * .35 * (q.v[:, 1] > top - .02)); B.append(q)
+        for s in (1, -1):
+            B += [box((s * .36, 0, z0 - .55 + .02 * s), (s * .34, top - .02, z0 - .55), .034, .034), box((s * .36, 0, z0 + .62), (s * .34, top - .02, z0 + .62), .034, .034)]
+            e = .03 * rng.uniform(-1, 1); B += [box((s * (1.0 + e), .285, a + .03), (s * (1.0 - e), .285, c - .03), .13, .020, up=(0, 1, 0))] + [box((s * 1.0 - .09 * s * k, 0, z), (s * 1.0 - .06 * s * k, .27, z), .022, .022) for z in (a + .22, c - .22) for k in (1, -1)]
+        for q in B[1:]: q.paint(OAK * 1.35, .72).mottle(9, .45, i).edges(1.1, .4)
+        # what stands on it: a plate and a cup to each place, bread down the middle, a light in every second bay
+        o = top + .016
+        for s in (1, -1):
+            for z in (z0 - .55, z0, z0 + .55):
+                z += rng.uniform(-.06, .06); B.append(pewter(lathe([(0, .004), (.085, .004), (.118, .016), (.110, .020), (.080, .010), (0, .010)][::1], 10, (s * .335, o, z), deg=40))); B.append(pewter(lathe([(.028, 0), (.036, .05), (.040, .095), (.030, .092), (.020, .055), (0, .055)], 7, (s * (.30 + rng.uniform(-.03, .03)), o, z + .165), deg=60)))
+                if rng.random() < .55: B.append(rg.ellipsoid((s * .335, o + .030, z), (.050, .026, .040), 7, 4).paint(V(.25, .115, .036) * rng.uniform(.7, 1.2), .8).edges(.6, .4))
+        B.append(HM.loaf(V(rng.uniform(-.04, .04), o, z0 - .30), (.145, .115), i, 1.1, 12)); B.append(HM.loaf(V(rng.uniform(-.04, .04), o, z0 + .60), (.120, .095), i + 5, .95, 11))
+        if i % 2 == 0:
+            B.append(lathe([(0, 0), (.062, 0), (.056, .016), (.016, .030), (.013, .13), (.034, .142), (.030, .152), (0, .150)], 8, (0, o, z0 + .18), deg=45).paint(M.BRASS * .8, .4, .8).edges(1, .3)); B.append(rg.tube([(0, o + .15, z0 + .18), (0, o + .26, z0 + .18)], .017, 6).paint(V(.42, .36, .24), .6, 0, .7)); B.append(rg.tube([(0, o + .262, z0 + .18), (0, o + .285, z0 + .18), (0, o + .325, z0 + .18)], [.008, .017, .003], 6).paint(V(1, .6, .25), .5, 0, .5, 1.))
+        else: j = lathe([(0, 0), (.055, 0), (.082, .06), (.078, .12), (.045, .175), (.052, .205), (.040, .200), (0, .15)], 10, (0, o, z0 + .16), deg=60).paint(V(.085, .055, .042), .35).mottle(12, .3, i).edges(.6, .4); j.mix(V(.23, .17, .10), (j.v[:, 1] > o + .125) * .7); B += [j, rg.tube([(.050, o + .185, z0 + .16), (.105, o + .16, z0 + .16), (.105, o + .10, z0 + .16), (.075, o + .07, z0 + .16)], .012, 5).paint(V(.085, .055, .042), .4)]
+        for q in B: P.append(q.skin(f'bay{i + 1}'))
+    # the ends of it hang down too
+    for z, n, s in ((-LONG / 2, 'bay1', -1), (LONG / 2, f'bay{BAYS}', 1)):
+        Q = np.array([[(x, y + (.02 * sin(x * 9) if y < top - .2 else 0), z + s * (.004 + w * (1 + .6 * sin(x * 11)))) for x in np.linspace(-wide - .02, wide + .02, 7)] for y, w in ((top + .010, 0), (top - .10, .018), (top - .30, .030))]); q = rg.sheet(Q, .010, deg=60, flip=s > 0); kit.cloth(q, LINEN * .9, 5, inner=.4); P.append(q.skin(n))
+    # a ladder-back, as it was left
+    C = []; w = OAK * 1.7; bx = lambda a, c, x=.022, y=.022: C.append(box(V(*a), V(*c), x, y).paint(w, .65).mottle(11, .4, len(C)).edges(1.1, .4))
+    for s in (1, -1): bx((s * .20, 0, .19), (s * .19, .45, .18)); bx((s * .20, 0, -.20), (s * .185, 1.02, -.27)); bx((s * .195, .20, .185), (s * .195, .20, -.205), .015, .015)
+    for y, z in ((.60, -.225), (.77, -.243), (.94, -.262)): bx((-.19, y, z), (.19, y, z), .012, .045)
+    bx((-.195, .24, .187), (.195, .24, .187), .015, .015); q = rg.grid(np.array([[(x, .462 - .012 * (1 - abs(x) / .2) * (1 - abs(z) / .2), z) for x in np.linspace(-.215, .215, 6)] for z in np.linspace(.205, -.21, 6)]), deg=70); q = q if q.vnormals()[14, 1] > 0 else q.flipped(); q.paint(STRAW * .75, .9); q.shade(1 + .35 * np.sin(np.maximum(np.abs(q.v[:, 0]), np.abs(q.v[:, 2])) * 150)); C += [q, box(V(0, .443, -.21), V(0, .443, .205), .215, .012).paint(STRAW * .5, .9)]
+    for q in C: q.moved(rg.ry(28) @ rg.rx(-84) @ rg.rz(7), V(.06, .0, .34)); 
+    low = min(q.v[:, 1].min() for q in C)
+    for q in C: q.v[:, 1] -= low; P.append(q.skin('chair'))
+    # and the loaf: black through and through, and it does not get any staler
+    L = HM.loaf(V(0, 0, 0), (.34, .235), 2, 1., 18); d = np.minimum(np.abs(L.v[:, 0] + L.v[:, 2]), np.abs(L.v[:, 0] - L.v[:, 2])); L.paint(V(.016, .011, .017), .42).mottle(9, .7, 5).edges(1.6, .5); L.mix(V(.19, .016, .120), smooth(.075, .02, d) * smooth(.10, .19, L.v[:, 1]) * .9); P.append(L.skin('loaf'))
+    for k in range(7): a = k * 2.4; r = .36 + .10 * (k % 3); P.append(rg.ellipsoid((sin(a) * r, .012, cos(a) * r), (.030, .018, .024), 5, 3).paint(V(.030, .017, .026), .6).skin('loaf'))
+    return b, P, laid, []
+
+def laid(b):
+    """Whatever is not meant stands far under the floor. The bays come down one after another, each with a little weight in it."""
+    n = len(b.rig.names); g = b.rig.index; I = np.tile(np.eye(3), (n, 1, 1)); bays = [g[f'bay{i + 1}'] for i in range(BAYS)]
+    def at(show, drop=None, tip=None):
+        R, X = I.copy(), b.rig.rest.copy()
+        for k in range(1, n):
+            if k not in show: X[k] = X[k] + V(0, -40, 0)
+        for j, k in enumerate(bays):
+            if drop is not None: X[k] = X[k] + V(0, drop[j], 0); R[k] = rg.rx(tip[j])
+        return R, X
+    def lay(u): return -40. if u < 0 else 1.5 * (1 - u) ** 2 if u < 1 else .05 * max(0., sin(pi * (u - 1) / .8)) if u < 1.8 else 0.   # falls, touches, lifts a hand's width, lies
+    ts = np.arange(19) / 30; rise = [at(bays, [lay((t - .055 * j) / .16) for j in range(BAYS)], [-14 * (1 - smooth(0, 1, (t - .055 * j) / .16)) for j in range(BAYS)]) for t in ts]; te = np.arange(16) / 30; gone = [at(bays, [-1.4 * smooth(0, 1, (t - .04 * j) / .34) for j in range(BAYS)], [0] * BAYS) for t in te]
+    two = np.array([0, 1.]); return [('idle', two, [at(bays)] * 2), ('rise', ts, rise), ('death', te, gone), ('sit', two, [at([g['chair']])] * 2), ('stuck', two, [at([g['loaf']])] * 2)]
+
+CAST = dict(table=(table, 11000), guest=(guest, 1500), horse=(horse, 2500), headstone=(headstone, 600), skep=(skep, 600), bell_frame=(bell_frame, 600), grave=(grave, 1400))
 
 if __name__ == '__main__':
     a = sys.argv[1:]; out = a[a.index('--preview') + 1] if '--preview' in a else None

@@ -1,6 +1,6 @@
 # Interface pictures
 
-Original pictures for the interface, all made by script: the keepsakes, the skills of the five and Chrism, eight marks for the empty slots, three things of the house (a penny, a bundle, a door), and the title lettering. Nothing is downloaded and nothing is traced.
+Original pictures for the interface, all made by script: the keepsakes, the skills of the six and Chrism, eight marks for the empty slots, three things of the house (a penny, a bundle, a door), and the title lettering. Nothing is downloaded and nothing is traced.
 
 | File in `public/assets/icons/` | What it is |
 | --- | --- |

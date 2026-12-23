@@ -35,6 +35,29 @@ The sting does not add up on one body, so more of it helps against many and hard
 
 `node test/bot/bench.ts [--class ringer] [--level 1,3,5] [--set teller.BEE.sting=4]` measures damage and clearing times in an open room. It says how hard somebody hits, not how a night goes. `economy.ts --set` takes the class tables too, and `KIT.bidder.hp` for health, which a kit copies when it is made.
 
+### The sixth: the Sin-Eater
+
+Measured on `t-eater`, December 23: the first four nights with shopping, 6 seeds for the Eater and 4 for the Mourner beside it, so read a few percent as nothing.
+
+| | Night: careless, average, good | Osmer | Deaths |
+| --- | --- | --- | --- |
+| Mourner, the same nights | 6:45, 7:16, 6:51 | 1:22, 1:39, 1:35 | 0.4, 0.0, 0.0 |
+| Sin-Eater | 6:32, 6:43, 6:16 | 1:21, 1:30, 1:32 | 0.5, 0.0, 0.0 |
+
+- **The night is a little shorter than the Mourner's**: 3% for the careless, 8% for the average, 9% for the good. Osmer the same, 1 to 9%.
+- **The bottom is not shown to be lower.** docs/CLASSES.md asks for a higher top and a lower bottom. The good one gains the most, but 12 deaths in 24 careless nights against 6 in 16 are too few to tell apart. In a night the careless one's lowest health was 17 to 26%, the Mourner's 14 to 28%.
+- **Three rounds, each lighter than the last.** The second, with 112 health, was about 10% shorter than the Mourner's nights, with 5 deaths in 24 careless nights where there are 12 now.
+
+| Number | First | Second | Now |
+| --- | --- | --- | --- |
+| `EATER.hp`, `hpPerLevel` | 128, 21 | 112, 17 | 106, 16 |
+| `COMMONS.damage` | 9.6, 9.6, 17 | the same | 9.2, 9.2, 16 |
+| `SECOND.damage`, `stun` | 13, 0.6 | 9, 0.5 | the same |
+| `HEAD.damage`, `back` | 16, 0.9 | 15, 0.8 | 14, 0.65 |
+| `TABLE.damagePerFlame`, `each` | 0.62, 6.5 | 0.5, 5 | 0.46, 4.5 |
+
+What a sin is worth and what it costs has not been touched yet: `SINS.harder` (5% more damage for each carried) and `SINS.worse` (3% more taken). If a person finds the bowl too safe, start with `worse`.
+
 ## The Mourner alone
 
 Round 3, measured on main at `f692d68`: 40 seeds for each kind of player, stubborn too, and 500 levels checked without playing.
@@ -110,6 +133,7 @@ node test/bot/run.ts                                60 seeds x 3 players, and 50
 node test/bot/run.ts --seeds 24 --levels 0 --brief  one line for each player (about 45 seconds)
 node test/bot/run.ts --set enemies.OSMER_STATS.hp=4200,skills.PLAYER.hp=130   try numbers without editing anything
 node test/bot/run.ts --lamp 0.5 --arena-lamp 0.1     lamps that give back this share of health instead of what the game gives
+node test/bot/leaf.ts 2027-01-01 20 average        leaves of the almanack (NIGHTS.md, 12), the five taking turns: with nights as heavy as the fifth, the average player goes out 0.8 times in 9.7 minutes and comes to about 800 pennies
 node test/bot/run.ts --rest 0.85                     she goes back to a lit lamp when she has less than this
 node test/bot/economy.ts                            several nights in a row with a home, see ECONOMY.md
 node test/bot/run.ts --who stubborn                 can somebody who never dodges win?
@@ -199,19 +223,32 @@ Main a1be052, nights 1 to 9 round the three places, five classes, 4 seeds, 2,160
 
 ## Pennyweights on the scale
 
-`HEAVY` in `data/nights.ts` (docs/NIGHTS.md, 10). Nights 6 and 7 of the same eight Mourners, dressed by five nights before them, with five pennyweights on. Times she goes out in a night:
+`HEAVY`, `ON_SCALE` and `WEIGHT` in `data/nights.ts` (docs/NIGHTS.md, 10). `node test/bot/scale.ts` lets each class live through ordinary nights first, with nothing on the scale, and then plays one of the nights 4 to 8 again in each place with each number on it, in what she has found by then. Times she goes out in a night, and in how many nights she doesn't:
 
-| The dead hit harder by | The keeper by | Quicker by | Keeper's health | Average | Good |
-| --- | --- | --- | --- | --- | --- |
-| 80% | 80% | 12% | 70% | 0.4 | 0 |
-| 200% | 200% | 12% | 70% | 1.5 | 0.1 |
-| 300% | 300% | 12% | 70% | 3.1 | 0.75 |
-| 210% | 210% | 20% | 85% | 2.6 | 0.5 |
-| **210%** | **140%** | **20%** | **85%** | **2.0** | **0.5** |
+| Who | On the scale | Out in a night | Nights without | abbey | weir | field | school | mourner | ringer | sexton | teller | bidder | Minutes | Nights |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| good | 0 | **0.08** | 93% | 0.2 | 0.0 | 0.1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.2 | 0.2 | 7.6 | 59 |
+| good | 1 | **0.15** | 90% | 0.2 | 0.2 | 0.0 | 0.2 | 0.2 | 0.1 | 0.0 | 0.2 | 0.3 | 8.2 | 60 |
+| good | 2 | **0.27** | 78% | 0.3 | 0.0 | 0.3 | 0.5 | 0.2 | 0.2 | 0.0 | 0.7 | 0.3 | 9.2 | 60 |
+| good | 3 | **0.51** | 64% | 0.9 | 0.4 | 0.1 | 0.6 | 0.2 | 0.2 | 0.1 | 0.8 | 1.2 | 9.9 | 59 |
+| good | 4 | **0.95** | 48% | 1.5 | 0.7 | 0.6 | 1.0 | 0.8 | 0.4 | 0.1 | 1.5 | 2.0 | 11.4 | 40 |
+| good | 5 | **1.52** | 42% | 2.3 | 1.5 | 0.7 | 1.6 | 1.5 | 0.4 | 0.4 | 1.9 | 3.5 | 12.1 | 40 |
+| average | 0 | **0.15** | 87% | 0.3 | 0.1 | 0.0 | 0.2 | 0.0 | 0.1 | 0.2 | 0.2 | 0.2 | 7.6 | 60 |
+| average | 1 | **0.33** | 72% | 0.5 | 0.3 | 0.3 | 0.3 | 0.2 | 0.0 | 0.2 | 0.8 | 0.5 | 8.2 | 60 |
+| average | 2 | **1.02** | 48% | 1.4 | 0.5 | 1.1 | 1.0 | 0.9 | 0.5 | 0.5 | 1.0 | 2.2 | 9.4 | 60 |
+| average | 3 | **1.67** | 37% | 2.2 | 1.1 | 1.9 | 1.5 | 1.6 | 1.0 | 0.8 | 1.5 | 3.5 | 10.1 | 60 |
+| average | 4 | **2.60** | 20% | 4.1 | 1.8 | 1.8 | 2.7 | 3.0 | 0.6 | 2.1 | 3.2 | 4.0 | 11.2 | 40 |
+| average | 5 | **4.05** | 3% | 4.3 | 4.4 | 3.2 | 4.3 | 4.9 | 2.1 | 3.1 | 4.0 | 6.4 | 12.5 | 39 |
+| careless | 0 | **1.55** | 42% | 2.3 | 1.5 | 1.1 | 1.3 | 1.5 | 2.6 | 1.0 | 0.4 | 2.2 | 7.6 | 40 |
 
-The first three rows are night 6 alone. A straight 16% for each pennyweight was hardly felt: what she wears by then takes it back, so blows grow faster than the count. Eight Mourners are few, so read it as a direction.
+What it was meant to be: a good player never goes out without the scale, about one night in three with two on, every other night with three, once or twice a night with five; an average one one night in five without it, every other night with one, twice a night with three; a careless one once or twice without it. After going out eight times in a night the test player gives up, and that counts as eight; three nights in which it got stuck somewhere are left out. A few dozen nights are few, and what each Mourner happens to have found weighs as much as her class: read a row as a direction, and a single cell as less than that.
 
-### All five classes, better things, and eight instead of five
+- **What changed.** Until now the scale was only numbers (at five the blows were 210% harder and everybody 20% quicker), and without it the average player never went out at all, the good one hardly even with five on. Now most of it is behaviour, blows grow by less than two thirds of that, and nobody is quicker.
+- **Later nights.** Without the scale nobody who paid any attention went out after the third night: things found grew faster than blows. `NIGHT.later` adds 12% to every blow (11% for the keeper's) for each night after the third, up to the eighth. The first three are what they were. Four good Mourners sat up after the fifth night and all put out nine candles in 42 to 61 minutes, and nine was as many as they were asked for.
+- **The Mower's** three blows were what ended people in the Long Field more than anything else, and were cut by a tenth.
+- **The Bidder** goes out most of the five wherever it is heavy: she stands closest, and the test player does not make much of her company. She has a tenth more health now. A person may do better with her; if not, this is the class to look at next.
+
+### The scale as it was before (only numbers), with all five classes
 
 Main a82e370 and 8e8c535, December 23. `PLAY.heavy=5` keeps so many on, `PLAY.climbs=1` puts one more on after a night with at most one going out and takes one off after four, `PLAY.gives=10` gives a night up after ten.
 

@@ -9,7 +9,7 @@ An isometric action RPG for the browser. In the valley of Sallow three candles d
 ![The Long Field in the evening](docs/pictures/field.jpg)
 
 - Three places, each with its own dead and somebody who keeps its candle.
-- Five trades: the Mourner, the Ringer, the Sexton, the Teller and the Bidder.
+- Six trades: the Mourner, the Ringer, the Sexton, the Teller, the Bidder and the Sin-Eater.
 - 66 kindnesses left at the lamps, notices on a board, and a stair that always goes on down.
 - A house that is open late, with four people in it, a cupboard, a shop, a dipping pot and a register.
 

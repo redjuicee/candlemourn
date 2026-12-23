@@ -1,12 +1,15 @@
 import { cornSystem } from './corn.ts';
+import { callerSystem } from './systems/caller.ts';
 import { bossSystems, spawnBoss } from './enemies/keepers.ts';
 import { createEnemySystem, spawnEnemy, wakePack } from './enemies/index.ts';
 import type { System } from './game.ts';
 import { playerSystem, spawnPlayer } from './player/player.ts';
+import { almanackSystem } from './systems/almanack.ts';
 import { addZone, combatSystem, fireProjectile } from './systems/combat.ts';
 import { findSystem } from './systems/finds.ts';
 import { corpseSystem } from './systems/corpses.ts';
 import { deedSystem } from './systems/deeds.ts';
+import { jobSystem } from './systems/jobs.ts';
 import { kindnessSystem } from './systems/kindness.ts';
 import { happeningSystem } from './systems/happenings.ts';
 import { eliteSystem } from './systems/elites.ts';
@@ -25,8 +28,13 @@ const mourner: System = { name: 'spawn player', init(g) { spawnPlayer(g); }, ste
 
 /** The simulation, in step order. See docs/ARCHITECTURE.md. */
 export const systems: System[] = [
-  mourner, playerSystem, createHomeSystem(), ropeSystem, kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), combatSystem, statusSystem, movementSystem, lootSystem, tradeSystem, noticeSystem, eliteSystem, happeningSystem, cornSystem,
-  createLevelSystem({ spawnEnemy, spawnBoss, dropLoot, wakePack }), corpseSystem, deedSystem, visitorSystem,
+  mourner, playerSystem, createHomeSystem(), ropeSystem, kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), combatSystem, statusSystem, movementSystem, lootSystem, tradeSystem, noticeSystem, almanackSystem, eliteSystem, happeningSystem, cornSystem,
+  createLevelSystem({ spawnEnemy, spawnBoss, dropLoot, wakePack }), callerSystem, corpseSystem, deedSystem, visitorSystem,
+];
+
+/** A small job: no halls, no house, no keeper of a candle (systems/jobs.ts). What the dead leave is the job's to pay. */
+export const jobSystems: System[] = [
+  mourner, playerSystem, kindnessSystem, jobSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), combatSystem, statusSystem, movementSystem, lootSystem, eliteSystem, corpseSystem,
 ];
 
 /** The same without a level to run: for the arena and the benchmark, which bring their own crowd. */

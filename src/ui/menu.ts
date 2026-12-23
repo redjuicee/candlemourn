@@ -1,6 +1,8 @@
 import type { Game } from '../game/game.ts';
 import { UiSound } from '../game/ids.ts';
 import { UI } from '../game/text.ts';
+import { JOBS_UI } from '../game/words/jobs.ts';
+import { ALMANACK } from '../game/words/almanack.ts';
 import { fit, Flag, h, onResize } from './dom.ts';
 import { heading, keyCap } from './look/look.ts';
 import { changeSetting, onSetting, settings, type Settings } from './settings.ts';
@@ -19,13 +21,17 @@ function caps(keys: string): (Node | string)[] {
 export class Menu {
   private readonly on: Flag; private readonly el: HTMLElement; private readonly pages: HTMLElement[] = [];
   private page = 0; private g: Game | null = null;
+  /** Out of a night of the almanack's, which nobody has to finish. */ private readonly leave: HTMLElement;
   private readonly forget: HTMLElement; private readonly keys = h('ul', 'keylist'); private keysFor = -1;
+  /** Out on a small job: home, and nothing is lost by it. */
+  private readonly leaveJob = this.sure(JOBS_UI.home, [JOBS_UI.lostLine], () => this.g?.commands.toJob(0, 0));
   open = false;
 
   constructor(root: HTMLElement) {
     const word = h('img', 'lettering'); word.src = `${import.meta.env.BASE_URL}assets/icons/title.webp`; word.alt = 'Candlemourn'; word.width = 1800; word.height = 483;
+    this.leave = this.sure(ALMANACK.leave, [ALMANACK.leaveSure], () => this.g?.commands.nextNight(-1));
     const front = h('div', 'page front lk-page wax',
-      h('section', '', word, h('p', 'under', UI.paused), h('p', 'under small', KEPT_NOTE), this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.sure(UI.restart, [UI.sureRestart], () => this.g?.commands.restart())),
+      h('section', '', word, h('p', 'under', UI.paused), h('p', 'under small', KEPT_NOTE), this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.sure(UI.restart, [UI.sureRestart], () => this.g?.commands.restart()), this.leave, this.leaveJob),
       h('section', 'keys', heading(UI.controls), this.keys));
     this.forget = this.sure(FORGET, FORGET_SURE, () => shell.forget?.());
     const set = h('div', 'page settings lk-page wax', h('h2', 'lk-title', UI.settings),
@@ -52,7 +58,7 @@ export class Menu {
     shell.paused = want;
     const cls = g?.ps.cls ?? 0; if (want && cls !== this.keysFor) { this.keysFor = cls; this.keys.replaceChildren(...keysOf(cls).map(([key, what]) => h('li', '', h('span', 'k', ...caps(key)), h('span', '', what)))); }
     uiSound(want ? UiSound.Open : UiSound.Close);
-    this.forget.hidden = !shell.forget;
+    this.forget.hidden = !shell.forget; this.leave.hidden = !g?.run.leaf; this.leaveJob.hidden = !g?.run.job;
     if (want) this.show(0, true); else (document.activeElement as HTMLElement | null)?.blur();
   }
   /** Escape: one page back, or out. */

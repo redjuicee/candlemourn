@@ -18,7 +18,7 @@ export const FIELD_CAST: Cast = { [ModelId.TallowedA]: ModelId.Gleaner, [ModelId
 /** Corn, as in game/corn.ts, which this side does not load. */
 const STANDING = 1, ROW = 2, RING = 3, BEYOND = 4;
 
-const MASONRY: Masonry = {
+export const MASONRY: Masonry = {
   floor(style, _i, _j, _nx, _nz, _lx, _x0, _x1, rng) {
     if (style === 'thresh') return rng.chance(0.4) ? 'thresh_b' : 'thresh_a';
     if (style === 'stubble' || style === 'court' || style === 'nave') { const k = rng.next(); return k < 0.12 ? 'stubble_c' : k < 0.42 ? 'stubble_b' : 'stubble_a'; }

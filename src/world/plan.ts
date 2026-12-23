@@ -49,6 +49,8 @@ export class Generator {
   readonly pieceNames: readonly Piece[] = PIECES;
   readonly cast: Cast | null = null;
   protected readonly gatePiece: Piece = 'gate';
+  /** The ground of a small job (world/jobs.ts) has no Late House. */
+  protected readonly homeless: boolean = false;
   /** When every wall stands and nobody does yet. */
   protected dress(_doors: readonly PointSpec[]) {}
   /** When the Late House has its place as well: whatever may only stand where neither of the two is seen from the other. */
@@ -616,9 +618,8 @@ export class Generator {
     for (const f of this.later) f();
     this.thinLights();
     if (this.cast) for (const p of this.spawns) p.model = this.cast[p.model] ?? p.model;
-    const home: HomeSpec = { ...layHouse(b), doors };
-    this.sky.push(...windows(home));
-    this.housed(home);
+    const home: HomeSpec | null = this.homeless ? null : { ...layHouse(b), doors };
+    if (home) { this.sky.push(...windows(home)); this.housed(home); }
 
     let x0 = SHEET, z0 = SHEET, x1 = 0, z1 = 0;
     for (let z = 0; z < SHEET; z++) for (let x = 0; x < SHEET; x++) if (b.tile[z * SHEET + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); z0 = Math.min(z0, z); z1 = Math.max(z1, z + 1); }
@@ -653,8 +654,8 @@ export class Generator {
     for (let i = 0; i < b.pillars.length; i += 3) { b.pillars[i]! += dx; b.pillars[i + 1]! += dz; }
     const gates: GateSpec[] = this.gates.map((g) => ({ x: g.x + dx, z: g.z + dz, rot: g.rot, lamps: g.lamps, cells: Int32Array.from(g.cells, ([x, z]) => Math.floor(z + dz) * w + Math.floor(x + dx)) }));
     const lights: LightSpec[] = move(b.lights).map(({ rank, ...l }) => { void rank; return l; });
-    move([this.start, this.boss, this.chrism, home.mat, home.door, home.hearth, home.pegs, home.coats]);
-    move(home.people); move(home.stand); move(home.doors);
+    move([this.start, this.boss, this.chrism]);
+    if (home) { move([home.mat, home.door, home.hearth, home.pegs, home.coats]); move(home.people); move(home.stand); move(home.doors); }
     return {
       seed: this.seed, ...(this.area ? { area: this.area } : {}), w, h, tile, blocked, opaque, roomOf, rooms: b.rooms, pieceNames: [...this.pieceNames],
       pieces: {
@@ -663,7 +664,7 @@ export class Generator {
       },
       solids: Float32Array.from(s), ground, pillars: Float32Array.from(b.pillars), lights, skyHoles: move(this.sky), spawns: move(this.spawns), packs: move(this.packs), gates,
       lamps: move(this.lamps), arenaLamps: move(this.arenaLamps), gateBraziers: move(this.braziers), chests: move(this.chests), inscriptions: move(this.inscriptions),
-      start: this.start, boss: this.boss, chrism: this.chrism, home, ...(wet ? { water: wet } : {}), ...(veil ? { veil } : {}), ...(corn ? { corn } : {}),
+      start: this.start, boss: this.boss, chrism: this.chrism, ...(home ? { home } : {}), ...(wet ? { water: wet } : {}), ...(veil ? { veil } : {}), ...(corn ? { corn } : {}),
     };
   }
   protected each(f: Frame, x0: number, z0: number, x1: number, z1: number, fn: (c: number) => void) {

@@ -18,7 +18,7 @@ const BODY = 0.45;
 /** Path slot of the worker that the test player asks in. The Mourner uses 0. */
 const WAY = 7;
 
-interface Goal { key: string; x: number; z: number; near: number; stay: number }
+export interface Goal { key: string; x: number; z: number; near: number; stay: number }
 
 export class Bot {
   readonly g: Game;
@@ -50,6 +50,10 @@ export class Bot {
   /** Whether she walks off as soon as one has begun. */
   leaves = false;
   toGoal = Infinity;
+  /** On a small job (test/bot/jobs.ts): where she would like to be, and whether that is worth leaving a fight for. */
+  job: ((x: number, z: number) => (Goal & { urgent: boolean }) | null) | null = null;
+  /** The same for a job that is run about in (test/bot/jobs2.ts): she goes there through them, and stands and fights there. */
+  work: ((b: Bot, x: number, z: number, near: number) => Goal | null) | null = null;
 
   private nextLook = 0;
   private held = 0;
@@ -141,6 +145,9 @@ export class Bot {
     // 2. Flesh.
     if (hp < p.healAt && g.ps.chrism > 0 && this.ready(Bar.Drink)) { this.press |= Button.Drink; this.nextLook = g.time + this.delay(); }
 
+    const errand = this.job?.(x, z) ?? null;
+    if (errand?.urgent) { this.doing = 'job: ' + errand.key; this.setGoal(errand); this.walk(x, z); return; }
+
     // 3. The dead.
     let target = -1, best = Infinity, near3 = 0, near7 = 0, cx = 0, cz = 0;
     for (let i = 0; i < n; i++) {
@@ -166,6 +173,15 @@ export class Bot {
         if (target >= 0 && this.dist(target, x, z) < 6) { this.fight(target, x, z, near3, near7, cx, cz, true); return; }
         this.stop(); return;
       }
+    }
+
+    // A small job has something that cannot wait for everybody to be finished first (jobs2.ts): she goes there through them, and stands and fights there.
+    const now = this.work?.(this, x, z, near3);
+    if (now) {
+      this.doing = now.key; this.setGoal(now);
+      if (Math.hypot(now.x - x, now.z - z) > now.near) { this.walk(x, z); return; }
+      if (target >= 0 && this.dist(target, x, z) < 6) { this.fight(target, x, z, near3, near7, cx, cz, true); return; }
+      this.stop(); return;
     }
 
     // 5. Too hurt to trade blows. Nobody runs for ever, for nothing gets better by it: after a few seconds she turns round.
@@ -351,6 +367,7 @@ export class Bot {
 
   /** Where to go when nobody is about. A thing on the floor first, then what is in this room, then the next lamp, then the stair. */
   private chooseGoal(x: number, z: number) {
+    if (this.job) { const q = this.job(x, z); this.doing = 'job'; if (q) this.setGoal(q); else this.goal = null; return; }
     const { g, p, eyes } = this, d = g.dungeon, lv = g.level;
     if (this.kindness(x, z)) return;
     if (this.fetch) { this.doing = 'fetch her things'; this.setGoal({ key: 'pile' + this.fetch.x.toFixed(1), x: this.fetch.x, z: this.fetch.z, near: 1, stay: 0 }); return; }

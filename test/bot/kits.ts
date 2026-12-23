@@ -6,6 +6,7 @@
  */
 import { Transform } from '../../src/game/components.ts';
 import { HORSE, LIFT } from '../../src/game/data/bidder.ts';
+import { CRUST, LOAF, SECOND, SINS, TABLE } from '../../src/game/data/eater.ts';
 import { PEAL, SALLY } from '../../src/game/data/ringer.ts';
 import { FILL, GRAVE, SPADEFUL } from '../../src/game/data/sexton.ts';
 import { CENSER, DAWNFALL, SNUFF } from '../../src/game/data/skills.ts';
@@ -14,8 +15,10 @@ import { Button, type Game } from '../../src/game/game.ts';
 import { Bar, CLASS_KEYS } from '../../src/game/ids.ts';
 import { company, mayKeep } from '../../src/game/player/kits/guests.ts';
 import { kitFor } from '../../src/game/player/kits/index.ts';
+import { owesFor } from '../../src/game/player/kits/eater.ts';
 import { humsOn } from '../../src/game/player/kits/ringer.ts';
 import { smoked } from '../../src/game/player/kits/teller.ts';
+import { sins } from '../../src/game/player/sins.ts';
 import { fighters } from '../../src/game/spatial.ts';
 
 /** The button for each place on the bar. */
@@ -118,9 +121,20 @@ const bidder: Habits = {
     { at: Bar.E, when: (m) => m.spare > m.cost && m.d < HORSE.length - 3 && (m.lined() >= 2 || m.wide >= 4 || m.boss || m.most > 100) },
   ],
 };
+/** Fills the bowl while it goes well, puts it down when it does not, and lays the table when it is full. */
+const eater: Habits = {
+  cls: 5, near: 2.8, wide: SECOND.radius, shot: CRUST.reach, parting: Bar.Second,
+  uses: [
+    { at: Bar.E, always: true, when: (m) => (sins.headUntil > 0 ? sins.blows >= 5 || (sins.blows > 0 && sins.headUntil - m.g.time < 0.7) : m.flame >= m.cost && ((m.hp < 0.6 && m.near >= 2) || m.near >= 5 || (m.danger && m.boss && m.d < 3))) },
+    { at: Bar.R, always: true, when: (m) => m.flame >= (m.save ? 55 : 40) && ((m.wide >= 5 && m.d < TABLE.length - 3 && (sins.count >= 5 || m.wide >= 9)) || (m.boss && m.d < 5 && sins.count >= 8)) },
+    { at: Bar.W, always: true, when: (m) => m.flame >= m.cost && m.d < LOAF.reach && ((m.hp < 0.45 && sins.count >= 4) || (sins.count >= SINS.heavy && !m.save && (m.wide >= 3 || m.boss || m.most > 100))) },
+    { at: Bar.Q, when: (m) => m.spare > m.cost && (m.wide >= 3 || (m.boss && m.d < 4)) && sins.count < SINS.most - 1 },
+    { at: Bar.Second, when: (m) => m.spare > m.cost && m.d < CRUST.reach && m.foe >= 0 && owesFor(m.g, m.foe) < 1 && (m.d > 2.8 || m.near >= 2 || m.most > 100) },
+  ],
+};
 
 /** By ClassId. */
-export const HABITS: readonly Habits[] = [mourner, ringer, sexton, teller, bidder];
+export const HABITS: readonly Habits[] = [mourner, ringer, sexton, teller, bidder, eater];
 /** ClassId of a name like `ringer`. */
 export function classNamed(name: string): number {
   const cls = (CLASS_KEYS as readonly string[]).indexOf(name);

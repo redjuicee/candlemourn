@@ -8,10 +8,13 @@
  * dishes (dishes=5, held=0.6, takes=2, near=1), remembered (two of them, one under the pointer), sitting (stubs in the corner), board (on the last page), board-home, morning,
  * written (deed= places in DEEDS, 4,12,20: the line in the middle of a night),
  * register (leaf=abbey, others, trade, company, finds, long, dead, places, letters; letters=5 of the two dozen; much=0.2 of a long life), trade-page and trade-page-pot (years=, spent=),
+ * leaf=2026-12-23: with the almanack's leaf of that date, tally=187,4,2,702,1 and counted=0; past=20 leaves in the register,
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
  */
 import { openWeights } from '../game/foes.ts';
+import { daysOn, leafOn, scoreOf } from '../game/almanack.ts';
+import { today } from '../engine/today.ts';
 import { PerspectiveCamera } from 'three';
 import { flatDungeon, flatNav } from '../../test/harness.ts';
 import { Ev, HitFlag } from '../core/events.ts';
@@ -37,7 +40,7 @@ import { total } from '../game/systems/deeds.ts';
 import { said } from '../game/remarks.ts';
 import { forgetAll, learn, points } from '../game/trade.ts';
 import { AFFIX_IDS } from '../game/data/items.ts';
-import { BELONGINGS, buyPrice, canBeLoved, fits, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
+import { BELONGINGS, buyPrice, canBeLoved, fits, makeHeavy, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
 import type { PotPage } from './pages/pot.ts';
 import type { TalkPage } from './pages/talk.ts';
 
@@ -114,8 +117,17 @@ for (let i = 0; i < n('gifts', /^(dishes|sitting|morning|bill|ledger|board|keeps
 if (q.has('notice')) run.notice = { area: 0, condition: CONDITION_IDS.indexOf(q.get('notice') as never), pay: 0, slot: -1, pennies: 260 };
 home.board = q.has('noboard') ? [] : [{ area: n('area', 0), condition: n('c0', 6), pay: 4, slot: 2, pennies: 0 }, { area: n('a1', 0), condition: n('c1', 5), pay: 3, slot: -1, pennies: 0 }, { area: n('a2', 0), condition: n('c2', 0), pay: 0, slot: -1, pennies: 260 }].map((b, i) => ({ ...b, pay: n(`p${i}`, b.pay) }));
 void PAY_IDS;
+// leaf=2026-12-23: a night with that leaf of the almanack, or, at the board, one that counted already (had=540). past=20: so many of the last days have a score.
+if (state.startsWith('board')) { home.nightsDone = n('done', 3); home.picked = n('picked', -1); }
+if (q.has('past')) { const r4 = new Rng(4); let many = 0; for (let i = 0; i < 60 && many < n('past', 20); i++) if (r4.next() < 0.7) { const row = [0, 0, 0, 0, 0]; for (let k = r4.next() < 0.3 ? 2 : 1; k > 0; k--) row[Math.floor(r4.next() * 5)] = 380 + Math.floor(r4.next() * 460); home.almanack[daysOn(q.get('day') ?? today(), -i)] = row; many++; } home.register.counts['almanack'] = many; home.register.counts['almanack.best'] = Math.max(...Object.values(home.almanack).flat()); }
+if (q.has('had')) home.almanack[today()] = Array.from({ length: 5 }, (_, c) => (c === cls ? n('had', 540) : 0));
+if (/^\d/.test(q.get('leaf') ?? '')) {
+  const l = leafOn(q.get('leaf')!, [1, 1, 1, 1]), tally = (q.get('tally') ?? '187,4,2,702,1').split(',').map(Number);
+  run.leaf = { date: l.date, day: l.day, tries: 0, tally, score: scoreOf(tally).reduce((a, b) => a + b, 0), counted: q.get('counted') !== '0', pay: (q.get('pay') ?? '') as never, own: { worn: [], bag: [], bundle: [] } };
+  run.notice = l.notice; run.area = l.area; give(l.kind); home.almanack[l.date] = Array.from({ length: 5 }, (_, c) => (c === cls ? (run.leaf!.counted ? run.leaf!.score : 540) : 0)); home.register.counts['almanack'] ??= 7;
+}
 // heavy=2 lies on the scale, tonight and at the board; open=3 may
-run.heavy = home.heavy = n('heavy', 0); if (q.has('open')) { home.candles[0] = 1; for (let i = 1; i < n('open', 1); i++) home.register.counts[`heavy.${i}`] = 1; }
+run.heavy = home.heavy = n('heavy', run.leaf ? 2 : 0); if (q.has('sure')) home.register.counts[`sure.${CLASS_KEYS[cls]}`] = 2; if (q.has('dense')) for (const it of [...ps.equipped, ...ps.bag]) if (it) makeHeavy(it); if (q.has('open')) { home.candles[0] = 1; for (let i = 1; i < n('open', 1); i++) home.register.counts[`heavy.${i}`] = 1; }
 if (q.has('picked')) Object.assign(home, { picked: n('picked', 1) });
 if (state === 'sitting' || state === 'morning' || q.has('depth')) { run.depth = n('depth', state === 'morning' ? 7 : 2); run.stubs = n('stubs', state === 'morning' ? 0 : 2); home.longest = 5; }
 if (state === 'dishes') {
@@ -223,8 +235,11 @@ function act(t: number) {
     if (q.has('real')) { uiParts.map.walk(n('walked', 0.5)); for (let i = 0; i < d.lamps.length; i++) lv.lamps[i]!.lit = i < lv.lampsLit; if (d.home && q.get('spot') === 'house') { g.home.inside = true; lv.place = 'house'; } if (q.has('bundle')) g.home.bundle = { x: d.start.x + 3, z: d.start.z - 4, items: [] }; }
     if (state === 'chart') uiParts.map.toggle(true);
     // who: at the coats in the house, two of the others have been out. who-first: before the first night. pick=2 chooses one.
+    if (state.startsWith('who') && q.has('candles')) home.candles = q.get('candles')!.split(',').map(Number);
     if (state === 'who') { const own = { ...toSave(g), cls: undefined }; home.others = home.others.map((_, c) => (c !== cls && (c === 0 || c === 3) ? { ...own, night: 3 - (c >> 1), worn: own.worn.map((w, i) => (i === 0 ? null : w)) } : null)); home.coats = true; }
     if (state === 'who-first') { ps.equipped.fill(null); ps.bag.length = 0; ps.pennies = 0; home.soldBack.length = 0; void askWho(g); }
+    // candles=12&second: everybody in their second coat.
+    if (state.startsWith('who') && q.has('second')) setTimeout(() => { for (const k of CLASS_KEYS) { document.querySelector<HTMLElement>(`.goes .one.${k}`)?.click(); document.querySelector<HTMLElement>('.goes .coat2')?.click(); } }, 30);
     if (state.startsWith('who') && q.has('pick')) setTimeout(() => document.querySelector<HTMLElement>(`.goes .one.${CLASS_KEYS[n('pick', 0)]}`)?.click(), 60);
     if (state === 'remembered') { g.input.hover = g.world.ref(foes[n('over', 0)]!); lv.finished.push(3, Elite.name[foes[0]!]!); }
     if (state === 'dishes') { if (q.has('held')) run.offers[n('near', 1)]!.held = n('held', 0.6); const o = run.offers[n('near', 1)]; if (o && q.has('near')) { g.input.aimX = o.x; g.input.aimZ = o.z; } else g.input.aimX = -99; }

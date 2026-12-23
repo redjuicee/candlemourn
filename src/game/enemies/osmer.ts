@@ -8,7 +8,7 @@ import { bossHealth, bossPower, smallOne } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { AGAIN } from '../data/again.ts';
 import { ARC_DEPTH, Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
-import { met } from './again.ts';
+import { knows, soon } from './again.ts';
 import { spawnEnemy, wake } from './index.ts';
 import { cancelStrikes, landed, resetStrikes, stepStrikes, strike, type EnemyHooks } from './strikes.ts';
 
@@ -223,7 +223,7 @@ function start(g: Game, e: number, move: number) {
     case A.Pour: {
       const m = AGAIN.osmer;
       play(e, Clip.attack2, m.contact / m.warn, 0.15, false, true);
-      B.pourAt = now + m.again; B.way = g.rng.chance(0.5) ? 1 : -1; B.aim = g.rng.range(0, TAU);
+      B.pourAt = now + soon(g, m.again); B.way = g.rng.chance(0.5) ? 1 : -1; B.aim = g.rng.range(0, TAU);
       pour(g, e, 0);
       B.turnAt = now + m.warn; B.until = B.turnAt + (m.count - 1) * m.beat; B.rest = MV.floorRest;
       return;
@@ -369,7 +369,7 @@ function nextPhase(g: Game, e: number, phase: number, from: number) {
     B.darkFirst = nearestLamp(g); B.darkCount = g.level.arenaLamps.length;
     B.until = g.time + MV.snuffout.at + MV.snuffout.every * B.darkCount + 0.3;
     B.summonAt = B.until + MV.summon.first;
-    if (met(g) > 0) B.pourAt = B.until + AGAIN.osmer.first;
+    if (knows(g)) B.pourAt = B.until + AGAIN.osmer.first;
     say(g, Moment.Phase2, true);
   } else {
     play(e, Clip.speak, 1, 0.3, true);

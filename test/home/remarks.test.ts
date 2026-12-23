@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { C } from '../../src/game/data/deeds.ts';
 import type { Game } from '../../src/game/game.ts';
-import { ClassId, NpcId, Rarity } from '../../src/game/ids.ts';
+import { CLASS_COUNT, ClassId, NpcId, Rarity } from '../../src/game/ids.ts';
 import { remarkOf, SAID_IDS, said, talkOf, threadOf, TOPICS } from '../../src/game/remarks.ts';
 import { readSave, toSave } from '../../src/game/save.ts';
 import { idaEvening, IDA_EVENINGS, NPC_LINES } from '../../src/game/text.ts';
@@ -57,7 +57,7 @@ test('letters, somebody\'s things, something beloved, and the first candle of ea
 });
 
 test('each of the five has a thread of four, told by one of them, not before its night', () => {
-  for (let cls = 0; cls < 5; cls++) {
+  for (let cls = 0; cls < CLASS_COUNT; cls++) {
     const { g } = at(1), t = THREADS[cls]!, who = ['ida', 'bess', 'tobit', 'maud'].indexOf(t.who) + 1; g.ps.cls = cls;
     THREAD_NIGHTS.forEach((night, i) => { g.home.night = night - 1; assert.equal(threadOf(g, who), null, `${cls} ${night}`); g.home.night = night; assert.equal(threadOf(g, who % 4 + 1), null); const r = threadOf(g, who)!; assert.equal(r.line, t.lines[i]); assert.ok(said(g, r.key, r.mark)); assert.ok(!said(g, r.key, r.mark)); });
     g.home.night = 90; assert.equal(threadOf(g, who), null);
@@ -69,7 +69,7 @@ test('it is said through the queue, only in the house, and kept in the save', ()
   g.home.inside = false; g.commands.said(r.key, r.mark); step(); assert.ok(remarkOf(g, Tobit));
   g.home.inside = true; const was = g.home.saveVersion; g.commands.said(r.key, r.mark); step(); assert.equal(remarkOf(g, Tobit), null); assert.ok(g.home.saveVersion > was);
   assert.equal(readSave(JSON.stringify(toSave(g)))!.register.counts['said.weir.tobit'], 1);
-  for (const id of SAID_IDS) assert.ok(id.length <= 40, id); assert.ok(!said(g, 999, 1)); assert.ok(!said(g, 0, 0.5)); assert.equal(SAID_IDS.length, TOPICS.length * 4 + 5);
+  for (const id of SAID_IDS) assert.ok(id.length <= 40, id); assert.ok(!said(g, 999, 1)); assert.ok(!said(g, 0, 0.5)); assert.equal(SAID_IDS.length, TOPICS.length * 4 + CLASS_COUNT);
 });
 
 test('coming up to somebody: news first, then the greeting of the night, then the rest, and never the same thing twice in a row', () => {

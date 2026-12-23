@@ -1,7 +1,8 @@
 import { angleDelta, TAU } from '../../core/math.ts';
 import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
-import { Brain, Motion, Transform } from '../components.ts';
+import { Brain, Model, Motion, Transform } from '../components.ts';
 import { CROWD } from '../data/enemies.ts';
+import { WEIGHT } from '../data/nights.ts';
 import type { Game } from '../game.ts';
 import { ctx, isTallowed, Mind, S } from './mind.ts';
 
@@ -10,6 +11,7 @@ import { ctx, isTallowed, Mind, S } from './mind.ts';
  * nearest ones the inner ring, whoever comes later the next one out, each as close as possible to the side
  * they are already on. When the near side is full the rest are sent round it, and that is what makes twenty
  * of them close in from everywhere instead of standing in line.
+ * With a pennyweight on the scale (WEIGHT.company) one in three makes for the side of her where the others are not, few as they may be.
  */
 const RINGS = CROWD.ringRadius.length;
 const first = new Int32Array(RINGS + 1);
@@ -47,9 +49,13 @@ export function assignPlaces(g: Game, q: Query) {
     const x = ctx.px + slotX[i]!, z = ctx.pz + slotZ[i]!;
     slotFree[i] = g.nav.free(x, z, 0.4) && g.nav.lineClear(ctx.px, ctx.pz, x, z, 0.3) ? 1 : 0;
   }
+  // Where most of them are, as seen from her. Whoever goes round goes there last of all.
+  let mx = 0, mz = 0;
+  if (ctx.company && n > 1) for (let i = 0; i < n; i++) { const e = list[i]!; if (goesRound(e)) continue; const d = Math.max(0.1, Mind.dist[e]!); mx += (Transform.x[e]! - ctx.px) / d; mz += (Transform.z[e]! - ctx.pz) / d; }
+  const round = mx * mx + mz * mz > 0.2;
   let ring = 0;
   for (let i = 0; i < n; i++) {
-    const e = list[i]!, own = Math.atan2(Transform.x[e]! - ctx.px, Transform.z[e]! - ctx.pz);
+    const e = list[i]!, own = round && goesRound(e) ? Math.atan2(-mx, -mz) : Math.atan2(Transform.x[e]! - ctx.px, Transform.z[e]! - ctx.pz);
     let best = -1;
     for (; ring < RINGS; ring++) {
       let cost = 1e9;
@@ -67,6 +73,9 @@ export function assignPlaces(g: Game, q: Query) {
     Mind.ring[e] = ring; Mind.angle[e] = slotAngle[best]!;
   }
 }
+
+/** One in three, and always the same one. */
+const goesRound = (e: number) => Model.seed[e]! < WEIGHT.company.behind;
 
 /** Where a place is for this body: broad ones stand a little farther out. */
 export function placeRadius(e: number) {

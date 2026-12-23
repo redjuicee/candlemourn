@@ -11,9 +11,9 @@ import type { Rgb } from '../palette.ts';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
 /** What a part is made of: its colour, then roughness, metal, how much of it takes the colour the instance brings, and how much it glows. */
-interface Stuff { c: Rgb; rough: number; metal: number; own?: number; glow?: number }
+export interface Stuff { c: Rgb; rough: number; metal: number; own?: number; glow?: number }
 
-function part(g: BufferGeometry, s: Stuff | ((x: number, y: number, z: number) => Stuff)): BufferGeometry {
+export function part(g: BufferGeometry, s: Stuff | ((x: number, y: number, z: number) => Stuff)): BufferGeometry {
   const p = g.getAttribute('position'), n = p.count, dye = new Float32Array(n * 3), what = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { const m = typeof s === 'function' ? s(p.getX(i), p.getY(i), p.getZ(i)) : s; dye.set(m.c, i * 3); what.set([m.rough, m.metal, m.own ?? 0, m.glow ?? 0], i * 4); }
   g.deleteAttribute('uv'); g.setAttribute('dye', new BufferAttribute(dye, 3)); g.setAttribute('stuff', new BufferAttribute(what, 4));

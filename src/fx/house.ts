@@ -4,6 +4,7 @@ import { damp, saturate } from '../core/math.ts';
 import { LightFlag } from '../engine/lights.ts';
 import type { View } from '../engine/view.ts';
 import type { Game } from '../game/game.ts';
+import { houseOpen } from '../game/almanack.ts';
 import { NpcId, UiSound } from '../game/ids.ts';
 import type { HomeSpec } from '../world/types.ts';
 import { D, type Decals } from './decals.ts';
@@ -45,7 +46,7 @@ export class House {
     if (a && b) { this.potX = (a.x + b.x) / 2; this.potZ = (a.z + b.z) / 2; }
     if (pot >= 0) for (let i = 0; i < d.pieces.count; i++) if (d.pieces.piece[i] === pot) { this.potX = d.pieces.x[i]!; this.potZ = d.pieces.z[i]!; }
     // Doors that were open before this night's effects began just stand open.
-    for (let i = 0; i < h.doors.length && i < DOORS; i++) if (g.level.lamps[i]?.lit) this.open[i] = 1;
+    for (let i = 0; i < h.doors.length && i < DOORS; i++) if (houseOpen(g, i)) this.open[i] = 1;
   }
 
   /** True when the event was one of its own. */
@@ -135,7 +136,7 @@ export class House {
     for (let i = 0; i < h.doors.length && i < DOORS; i++) {
       const d = h.doors[i]!;
       if (this.opens[i]! >= 0) { this.opens[i] = this.opens[i]! - dt; continue; }
-      const k = (this.open[i] = damp(this.open[i]!, g.level.lamps[i]?.lit ? 1 : 0, 3, dt));
+      const k = (this.open[i] = damp(this.open[i]!, houseOpen(g, i) ? 1 : 0, 3, dt));
       if (k > 0.02) this.standing(v, i, d.x, d.z, Math.sin(d.rot), Math.cos(d.rot), k, dt);
     }
     if (Math.abs(h.hearth.x - v.focusX) > 22 || Math.abs(h.hearth.z - v.focusZ) > 22) return;

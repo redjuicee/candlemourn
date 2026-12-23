@@ -1,11 +1,11 @@
-"""The four who go in beside the Mourner: the Ringer, the Sexton, the Teller, the Bidder. docs/CLASSES.md says who they are.
-Usage: python3.13 tools/art/heroes.py [ringer sexton teller bidder] [--preview DIR] [--clips a,b] [--turn] [--no-export]"""
+"""The four who go in beside the Mourner: the Ringer, the Sexton, the Teller, the Bidder, the Sin-Eater. docs/CLASSES.md says who they are.
+Usage: python3.13 tools/art/heroes.py [ringer sexton teller bidder eater] [--preview DIR] [--clips a,b] [--turn] [--no-export]"""
 import math, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mourner as M
 from lib import rig as rg, hero_kit as kit
-from lib.rig import V, smooth, fbm, norm, lerp
+from lib.rig import V, smooth, fbm, noise, norm, lerp
 
 pi, sin, cos = math.pi, math.sin, math.cos
 BRASS, IRON, STEEL, BONE, LEATHER, WOOD = M.BRASS, M.IRON, M.STEEL, M.BONE, M.LEATHER, M.WOOD
@@ -184,7 +184,83 @@ def bidder():
               rg.Chains(b.rig, [dict(bones=['chain', 'lantern'], tip=b.lamp_y - V(0, .36, 0), freq=.8, damp=.6, drag=.12, soft=1., hang=1., limit=100), dict(bones=['crape1', 'crape2'], tip=b.on((0, .50, -.06)), freq=.25, damp=.9, drag=1.6, hang=0., limit=175, grav=11)], floor=.05)]
     return b, P, chains, 1.08
 
-HEROES = dict(ringer=ringer, sexton=sexton, teller=teller, bidder=bidder)
+# ------------------------------------------------------------------------------------------------ the Sin-Eater
+
+SOOT, PEWTER, PLUM, MAPLE, CRUST = V(.0195, .020, .0275), V(.108, .121, .150), V(.098, .0075, .070), V(.36, .190, .072), V(.25, .115, .036)
+TWEED = PEWTER * V(1.12, 1., .84)   # a warmer grey than the cloak, so that the cap stays what it is in either coat
+
+def patch(p, rows, cols, u0, u1, v0, v1, col, skin, off=.007, n=5, seed=0):
+    """A piece of other cloth sewn on a sheet of `rows` by `cols`: across from u0 to u1 and along from v0 to v1 (0..1), with its stitches."""
+    G, N = p.v[:rows * cols].reshape(rows, cols, 3), p.vnormals()[:rows * cols].reshape(rows, cols, 3)
+    def at(A, u, v):
+        x, y = u * (cols - 1), v * (rows - 1); i, j = min(int(y), rows - 2), min(int(x), cols - 2); a, b = x - j, y - i; return (A[i, j] * (1 - a) + A[i, j + 1] * a) * (1 - b) + (A[i + 1, j] * (1 - a) + A[i + 1, j + 1] * a) * b
+    tilt = .10 * (noise(np.array([[seed * 1.7, 0, 0]]), 1.3, 3)[0] - .5); Q = np.array([[at(G, lerp(u0, u1, s) + tilt * (t - .5) * (v1 - v0), lerp(v0, v1, t)) + norm(at(N, lerp(u0, u1, s), lerp(v0, v1, t))) * off for s in np.linspace(0, 1, n)] for t in np.linspace(0, 1, n)])
+    q = rg.sheet(Q, .006, deg=75); kit.cloth(q, col, seed); e = np.maximum(np.abs(q.uv[:, 0] * 2 - 1), np.abs(q.uv[:, 1] * 2 - 1)); q.mix(BONE * .9, (e > .95) * (np.round((q.uv[:, 0] + q.uv[:, 1]) * (n - 1)) % 2 == 0) * .22); return skin(q)
+
+def loaf(c, r, seed=0, dark=1., n=12):
+    """A round loaf with a cross cut in it."""
+    p = rg.lathe([(0, .0), (r[0] * .82, .0), (r[0], r[1] * .30), (r[0] * .94, r[1] * .62), (r[0] * .66, r[1] * .90), (r[0] * .30, r[1]), (0, r[1] * 1.02)], n, c, deg=80, disp=lambda t, u: r[0] * .05 * np.sin(t * 3 + seed)); p.paint(CRUST * dark, .75).mottle(16, .5, seed).edges(.6, .4)
+    d = p.v - V(*c); cut = np.minimum(np.abs(d[:, 0] + d[:, 2]), np.abs(d[:, 0] - d[:, 2])); p.mix(V(.50, .36, .20) * dark, smooth(r[0] * .17, r[0] * .05, cut) * smooth(r[1] * .5, r[1] * .8, d[:, 1]) * .9); return p
+
+def eater():
+    PN = dict(hemFL=48, hemSL=100, hemBL=153, hemBR=207, hemSR=260, hemFR=312); HR, HY = .205, .118   # the bowl: how wide and how deep
+    fd = norm(kit.HAND - kit.FORE); probe = V(.205 + .052, 1.465, -.01) + kit.HAND; bowl = probe + fd * .07 + V(-.045, .055, .075)
+    b = kit.Build(.052, .012, PN, r1=.285, r2=.41, y2=.50, lamp=('hips', (-.395, .96, -.17), .17), extra=[('bowl', 'handL', tuple(bowl)), ('bag', 'hips', (.335, 1.00, -.235))], tip=(0, .95, 0)); P = []
+    P += [kit.trunk([(.90, .205, .165, 0), (.985, .200, .165, .004), (1.06, .204, .170, .010), (1.16, .214, .172, .012), (1.27, .230, .168, .004), (1.37, .240, .162, -.004), (1.46, .215, .135, -.008), (1.53, .11, .10, -.01)], PLUM * .55, folds=.7), kit.under(b, SOOT * .9, .185, .145, .62)]
+    ap = P[0]; ap.mix(PEWTER * .8, smooth(.05, .03, np.abs(ap.v[:, 0])) * (ap.v[:, 2] > 0) * .55)   # a shirt where the waistcoat does not meet
+    rad = ([.12, .35, .62, .88, .96], [.505, .455, .385, .312, .292]); rows, cols = 11, 7; y2 = b.y2; clothes = [SOOT * 1.75, SOOT * 1.45, SOOT * 1.65, SOOT * 1.5, SOOT * 1.7, SOOT * 1.8]
+    bits = dict(hemFL=((.40, .82, .10, .32, TWEED * .62, 1), (.18, .50, .50, .66, V(.052, .031, .020), 2)), hemSL=((.25, .72, .30, .52, V(.058, .034, .021), 3),), hemBL=((.15, .62, .08, .30, PLUM * .6, 4), (.45, .85, .52, .70, TWEED * .55, 5)), hemBR=((.30, .80, .24, .46, TWEED * .7, 6),), hemSR=((.20, .66, .06, .26, V(.050, .029, .019), 7),), hemFR=((.22, .62, .34, .54, TWEED * .55, 8), (.45, .82, .05, .20, PLUM * .55, 9)))
+    for k, n in enumerate(PN):
+        skin = lambda q, n=n: q.skin_chain(['hips', n + '1', n + '2'], np.interp(q.v[:, 1], [y2 - .16, y2 + .08, y2 + .22, .93], [2, 1.1, .95, 0]))
+        q = kit.panel(b, n, k, rad, .175 + (.05 if 'F' in n else 0), clothes[k], PLUM * 1.25, None, half=36, rows=rows, cols=cols, wave=.030, flare=.045, ragged=.06, dirt=.45, dark=(-.15, .8), seed=40)
+        if 'F' in n: u = q.uv[:, 0] if n == 'hemFL' else 1 - q.uv[:, 0]; q.mix(PLUM, smooth(.30, .17, u) * (q.uv[:, 2] < .5) * .95)   # the front is turned back
+        P.append(q); P += [patch(q, rows, cols, u0, u1, v0, v1, c, skin, seed=s) for u0, u1, v0, v1, c, s in bits[n]]
+    # the cape of it, broad as a door, open in front, and a collar that has been turned up since October
+    cp = kit.cape(b, SOOT * 1.9, 1.24, 1.30, 1.60, .010, rows=9, cols=40, seed=52, ragged=.05, fold=.62, lining=PLUM * 1.1, painted=.36); th = np.arctan2(cp.v[:, 0], cp.v[:, 2]); out = cp.uv[:, 2] < .5; cp.mix(PLUM, smooth(.30, .20, np.abs(th) - .10 * smooth(1.5, 1.2, cp.v[:, 1])) * out * .95); cp.mix(PLUM * .25, smooth(.045, .02, np.abs(th)) * out); P.append(cp)
+    def on_cape(q): x = q.v[:, 0]; a = smooth(.15 + b.dx * .6, .32 + b.dx, np.abs(x)) * .86; return q.skin_top2(['chest', 'armL', 'armR'], np.stack([1 - a, a * (x > 0), a * (x <= 0)], 1))
+    full = np.concatenate([cp.v[:360].reshape(9, 40, 3), cp.v[:360].reshape(9, 40, 3)[:, :1]], 1); nn = cp.vnormals()[:360].reshape(9, 40, 3); nn = np.concatenate([nn, nn[:, :1]], 1)
+    class wide:
+        v = full.reshape(-1, 3)
+        @staticmethod
+        def vnormals(): return nn.reshape(-1, 3)
+    for u0, u1, v0, v1, c, s in ((.13, .24, .10, .46, TWEED * .78, 11), (.40, .50, .30, .62, V(.075, .044, .026), 12), (.52, .62, .06, .34, PLUM * .6, 13), (.72, .84, .28, .62, TWEED * .6, 14)): P.append(patch(wide, 9, 41, u0, u1, v0, v1, c, on_cape, .009, 5, s))
+    a = np.radians(np.linspace(-142, 142, 17)); col = rg.sheet(np.array([[(sin(t) * r * (1.05 - .05 * cos(t)), y - .055 * smooth(1.9, 2.5, abs(t)) * (y > 1.56) , -cos(t) * r * .92 - .006) for t in a] for y, r in ((1.505, .165), (1.565, .172), (1.625, .196), (1.675, .222))]), .016, deg=75, flip=True); rg.outward(col); d_ = col.v - V(0, 0, -.006); io = np.einsum('ij,ij->i', col.vnormals() * V(1, 0, 1), d_ * V(1, 0, 1)); kit.cloth(col, SOOT * 1.9, 53, inner=1.); col.mix(PLUM * 1.35, (io < 0) * .97); col.mix(PLUM, smooth(1.655, 1.67, col.v[:, 1]) * .8); P.append(col.skin2('chest', 'neck', .25))
+    P.append(kit.roll(1.560, .118, .046, PEWTER * 1.15, sq=.92, seed=5, sag=.045, z=.0)); P[-1].mix(PLUM * .8, (np.floor(np.arctan2(P[-1].v[:, 0], P[-1].v[:, 2]) * 2.6 + P[-1].v[:, 1] * 9) % 3 == 0) * .7)
+    for u0, u1, s in ((.010, .056, 21), (.944, .990, 22)): P.append(patch(wide, 9, 41, u0, u1, .0, .94, PLUM * 1.1, on_cape, .016, 9, s))   # and its two lapels
+    # a face that has been out in all weathers and minds nobody, and grey hair cut with the bread knife
+    f = kit.face(kit.SKIN * 1.12, c=(0, 1.665, .048), r=(.084, .118, .092), nose=.028); y, z, x = f.v[:, 1] - 1.665, f.v[:, 2] - .048, np.abs(f.v[:, 0]); f.shade(1 - .40 * np.exp(-((x - .040) / .020) ** 2 - ((y + .012) / .012) ** 2) * (z > 0)); f.shade(1 - .45 * np.exp(-(x / .030) ** 2 - ((y + .072) / .008) ** 2) * (z > 0)); f.mix(kit.SKIN * V(1.45, .95, .95), np.exp(-((x - .052) / .022) ** 2 - ((y + .030) / .020) ** 2) * (z > 0) * .5); P.append(f)
+    hair = rg.sculpt(lambda p: rg.smax(rg.smin(rg.sd_ball(p, V(0, 1.668, -.006), (.104, .108, .112)), rg.smin(rg.sd_ball(p, V(.082, 1.622, .0), (.036, .060, .048)), rg.sd_ball(p, V(-.082, 1.622, .0), (.036, .060, .048)), .02), .03), p[..., 2] - .058 - .2 * np.maximum(1.66 - p[..., 1], 0) * 0, .02), (-.15, 1.50, -.14), (.15, 1.80, .10), .015, 200); hair.paint(V(.30, .31, .33), .9).mottle(30, .4, 3).edges(.6, .8); hair.shade(1 + .25 * np.sin(np.arctan2(hair.v[:, 0], -hair.v[:, 2]) * 22)); P.append(hair.skin('head'))
+    # the cap: eight pieces and a button, worn soft, pulled to one side
+    cc = V(.012, 0, .004); wav = lambda t, r: smooth(.10, .20, r) * (-.020 * np.cos(t) + .016 * np.sin(t)); cap = disc_hat([(.122, 1.690), (.127, 1.716), (.172, 1.722), (.208, 1.740), (.214, 1.760), (.186, 1.792), (.128, 1.815), (.055, 1.826), (.0, 1.828)], 32, tuple(cc), wav, .012, 70); r = np.hypot(cap.v[:, 0] - cc[0], cap.v[:, 2] - cc[2]); th = np.arctan2(cap.v[:, 0] - cc[0], cap.v[:, 2] - cc[2]); kit.cloth(cap, TWEED * .66, 7, inner=.4); up_ = cap.v[:, 1] > 1.745; cap.shade(np.where(up_ & (np.abs(((th / pi * 4) % 1) - .5) > .42), .50, 1.)); cap.shade(np.where((np.floor(th * 8 / pi * 2) % 2 == 0) & up_, 1.10, .95)); cap.mix(SOOT * 1.5, smooth(1.722, 1.712, cap.v[:, 1]) * .85); P.append(cap.skin('head'))
+    P.append(rg.ellipsoid(cc + V(0, 1.830, 0), (.022, .014, .022), 7, 4).paint(TWEED * .5, .8).skin('head'))
+    a = np.radians(np.linspace(-62, 62, 11)); pk = rg.sheet(np.array([[(cc[0] + sin(t) * lerp(.122, .150, k), 1.706 - .012 * k - .040 * k * k - .012 * abs(sin(t)) * k, cc[2] + cos(t) * .120 + k * (.108 * max(0., 1 - (t / 1.10) ** 2) ** .6)) for t in a] for k in (0, .5, 1)]), .012, deg=70); 
+    if pk.vnormals()[:33, 1].mean() < 0: pk = pk.flipped()
+    kit.cloth(pk, TWEED * .5, 8); pk.shade(1 - .35 * (pk.uv[:, 1] > .9)); P.append(pk.skin('head'))
+    # legs, rolled at the shin, and bare feet
+    L = kit.leg(b, SOOT * 1.9, 1.10, kit.SKIN * .95, .40, cuff=SOOT * 2.4, mud=.35); f = L[1]; ax = V(.12 + b.hx, 0, 0); k = smooth(.12, .20, f.v[:, 1]); sl = 1 - .24 * k; f.v[:, 0] = ax[0] + (f.v[:, 0] - ax[0]) * sl; f.v[:, 2] = f.v[:, 2] * sl; toe = smooth(.115, .160, f.v[:, 2]); f.shade(1 - .45 * toe * (np.sin((f.v[:, 0] - ax[0]) * 170) > .55)); f.mix(V(.075, .055, .042), smooth(.10, .0, f.v[:, 1]) * .65); P += kit.both(L)
+    A = kit.arm(b, SOOT * 2.0, 1.26, cuff=PLUM * 1.1, fore=PEWTER * .85, hand=kit.SKIN * 1.12, puff=.012, end=.135); P += kit.both(A)
+    P += kit.belt(LEATHER * 1.7, .212, .176, .985, .036, M.STEEL * .7, 1.2)
+    # the bowl. It is washed before anybody else touches it, and burned after
+    o = V(*bowl); B = rg.lathe([(0, .0), (.070, .0), (.076, .012), (HR * .72, .040), (HR * .93, HY * .72), (HR, HY), (HR * .985, HY + .010), (HR * .90, HY + .002), (HR * .82, HY * .70), (HR * .60, .046), (0, .034)], 24, o, deg=48); y = B.v[:, 1] - o[1]; r = np.hypot(B.v[:, 0] - o[0], B.v[:, 2] - o[2]); ins = B.uv[:, 1] > .68; B.paint(MAPLE, .55).mottle(14, .35, 4).edges(.6, .4); B.shade(1 + .20 * np.sin(np.arctan2(B.v[:, 0] - o[0], B.v[:, 2] - o[2]) * 3 + y * 60)); B.mix(MAPLE * 1.55, smooth(HR * .92, HR * .97, r) * smooth(HY * .9, HY, y)); B.shade(np.where(ins, .55, 1)); B.mix(IRON * .8, np.exp(-((y - HY * .62) / .008) ** 2) * (~ins) * .8); P.append(B.skin('bowl'))
+    sin_ = rg.lathe([(HR * .885, HY * .800), (HR * .70, HY * .815), (HR * .35, HY * .80), (0, HY * .81)], 20, o, deg=80, disp=lambda t, u: .003 * np.sin(t * 5)); sin_.paint(V(.020, .010, .017), .16).mix(PLUM * .5, smooth(HR * .75, HR * .88, np.hypot(sin_.v[:, 0] - o[0], sin_.v[:, 2] - o[2])) * .8); sin_.ao_floor = .4
+    if sin_.vnormals()[:, 1].mean() < 0: sin_ = sin_.flipped()
+    P.append(sin_.skin('bowl')); P.append(loaf(o + V(.055, HY * .55, -.045), (.080, .085), 3, 1.05).skin('bowl'))
+    # a linen bag for what is not to be eaten at once, and the end of a loaf looking out of it
+    bg = V(.355, .86, -.255); q = rg.sculpt(lambda p: rg.smin(rg.sd_ball(p, bg + V(0, -.045, 0), (.075, .100, .125)), rg.sd_ball(p, bg + V(0, .055, 0), (.060, .060, .105)), .05), bg - .20, bg + .20, .017, 260); q.paint(V(.30, .27, .21), .95).mottle(16, .4, 6).edges(.7, .8); P.append(q.skin('bag')); l2 = rg.tube([bg + V(.0, .05, -.02), bg + V(.01, .14, -.035), bg + V(.02, .20, -.055), bg + V(.025, .225, -.065)], [.050, .054, .046, .018], 9, deg=80).paint(CRUST * 1.1, .8).mottle(18, .5, 3).edges(.6, .4); P.append(l2.skin('bag'))
+    st = kit.strap([(.335, 1.00, -.235), (.255, 1.18, -.262), (.115, 1.40, -.245), (-.06, 1.53, -.150), (-.150, 1.553, -.02), (-.135, 1.50, .125)], .020, .012, (.2, 1, -.6), LEATHER * 2.3); P.append(st.skin_chain(['hips', 'spine', 'chest'], np.interp(st.v[:, 1], [.98, 1.10, 1.20, 1.33], [0, .9, 1.1, 2])))
+    P += kit.lantern(b, 1.06, links=3)
+    # the blackthorn, cut in a hedge nobody owned: knuckles all the way up, and the root of it for a head
+    BT = V(.060, .034, .030); ys = np.linspace(-.34, .86, 15); wob = lambda y: V(.016 * sin(y * 6.0 + .5), y, .014 * sin(y * 4.3)); rr = np.interp(ys, [-.34, .2, .86], [.0155, .0215, .0255]) * (1 + .20 * (np.arange(15) % 3 == 1)); s = rg.tube([wob(y) for y in ys], rr, 8, deg=70).paint(BT, .38).mottle(20, .5, 6).edges(1.1, .4); P.append(b.weapon(s))
+    for i, y in enumerate((-.12, .16, .33, .50, .66, .78)): t = i * 2.4; c = wob(y); P.append(b.weapon(rg.tube([c, c + V(sin(t) * .034, .012, cos(t) * .034), c + V(sin(t) * .044, .018, cos(t) * .044)], [.016, .013, .006], 5).paint(BT * 1.8, .45).edges(.9, .4)))
+    kn = rg.sculpt(lambda p: rg.smin(rg.smin(rg.sd_ball(p, V(.010, .925, .0), (.054, .062, .052)), rg.sd_ball(p, V(.050, .960, .010), (.032, .030, .030)), .03), rg.smin(rg.sd_ball(p, V(-.034, .900, .030), .030), rg.sd_ball(p, V(-.010, .975, -.028), .026), .02), .025), (-.10, .80, -.10), (.12, 1.04, .10), .012, 260); kn.paint(BT * 1.5, .34).mottle(22, .5, 8).edges(1.3, .5); P.append(b.weapon(kn)); P += [kit.ferrule(b, -.36, -.29, .021, IRON * 1.2), kit.wrap(b, -.07, .09, .0245, PLUM * .9, 9)]
+    chains = [kit.hems(b, .485, .19, rad=.13, keep=.17, freq=1.55, damp=.42, drag=1.0), kit.lamp(b, (-1, 0, -.35), .36, .17), rg.Chains(b.rig, [dict(bones=['bag'], tip=(.355, .74, -.255), freq=1.0, damp=.6, drag=.1, rad=.12, hang=.8, limit=60, out=V(.8, 0, -.7), keep=.33)], legs=1., floor=.05)]
+    b.extra = carried; b.palmL = fd; return b, P, chains, 1.02
+
+def carried(bp, P, R, X):
+    """The bowl stands on the left fist and stays level, whatever the arm does; channel `bw` tips it (pitch, yaw, roll)."""
+    g = bp.rig.index; h, w = g['handL'], g['bowl']; f = R[g['chest']][:, 2] * V(1, 0, 1); yaw = np.degrees(math.atan2(f[0], f[2])); Q = rg.ry(yaw) @ rg.euler(P.get('bw', V(0, 0, 0))); at = X[h] + R[h] @ norm(kit.HAND - kit.FORE) * .07 + Q @ V(-.045, .055, .075); at[1] = max(at[1], .006); R[w] = Q; X[w] = at
+
+HEROES = dict(ringer=ringer, sexton=sexton, teller=teller, bidder=bidder, eater=eater)
 
 def grown(model, B, k):
     """The whole body k times as large, clips and all."""

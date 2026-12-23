@@ -28,7 +28,7 @@ import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
 import { answerAll } from '../../src/game/asked.ts';
 import { nextArea } from '../../src/game/areas.ts';
-import { CONDITION_IDS, HEAVY, KINDNESS, KINDNESS_IDS, SITTING, TRAIT_IDS } from '../../src/game/data/nights.ts';
+import { CONDITION_IDS, HEAVY, KINDNESS, KINDNESS_IDS, SITTING, TRAIT_IDS, WEIGHT } from '../../src/game/data/nights.ts';
 import { openWeights } from '../../src/game/foes.ts';
 import { AGAIN } from '../../src/game/data/again.ts';
 import { generate } from '../../src/world/gen.ts';
@@ -36,6 +36,7 @@ import { createLocalNav } from '../../src/world/localnav.ts';
 import * as bidderData from '../../src/game/data/bidder.ts';
 import * as fieldData from '../../src/game/data/fielddead.ts';
 import * as ringerData from '../../src/game/data/ringer.ts';
+import * as eaterData from '../../src/game/data/eater.ts';
 import * as sextonData from '../../src/game/data/sexton.ts';
 import * as tellerData from '../../src/game/data/teller.ts';
 import { kitFor } from '../../src/game/player/kits/index.ts';
@@ -56,7 +57,7 @@ import { pct } from './summary.ts';
 export const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, school: 0, board: 0, deeds: 1, happens: 0, heavy: 0, heavyFrom: 2, climbs: 0, gives: 10 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
-const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, AGAIN, HESTER: HESTER_STATS, HESTER_MOVES, HARVEY: HARVEY_STATS, HARVEY_MOVES, ...fieldData, ALLBRIGHT: ALLBRIGHT_STATS, ALLBRIGHT_MOVES, ...schoolData, DEEDS: Object.fromEntries(DEEDS.map((d) => [d.id, d])), TRAITS_DO, CONDITIONS_DO, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
+const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, ...eaterData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, WEIGHT, AGAIN, HESTER: HESTER_STATS, HESTER_MOVES, HARVEY: HARVEY_STATS, HARVEY_MOVES, ...fieldData, ALLBRIGHT: ALLBRIGHT_STATS, ALLBRIGHT_MOVES, ...schoolData, DEEDS: Object.fromEntries(DEEDS.map((d) => [d.id, d])), TRAITS_DO, CONDITIONS_DO, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
 
 export interface Night {
   /** AreaId of where it was, the notice she took (its condition, or ''), pennies from deeds (in `earned` too), points she has spent on knacks. */
@@ -86,7 +87,8 @@ export interface Night {
 
 /** The level of tonight, in the place it is in, once there is more than one. */
 const place = (seed: number, area: number) => (generate as (seed: number, area?: number) => ReturnType<typeof generate>)(seed, area);
-let last: Game | null = null;
+/** The game that was played last, for looking into it. */
+export let last: Game | null = null;
 /** Who of the dead is up within 14 m, for TRACE: model, state, metres, whether she can see it, hidden. */
 function nearby(g: Game): string {
   const x = Transform.x[g.player]!, z = Transform.z[g.player]!, q = g.world.query(Brain, Fighter), out: string[] = [];
@@ -94,14 +96,14 @@ function nearby(g: Game): string {
   return out.join(' | ');
 }
 /** One night from this save on, `n` nights after the first. Tells what happened, and what the game keeps of it. */
-export function playNight(who: string, seed: number, n: number, save: Save | null, likes: ((kind: number) => number) | null = null): { r: Night; g: Game } {
+export function playNight(who: string, seed: number, n: number, save: Save | null, likes: ((kind: number) => number) | null = null, level = seed * 100 + n, most = PLAY.gives): { r: Night; g: Game } {
   last?.world.reset();
-  const d = place(seed * 100 + n, save?.run.area ?? 0), g: Game = newGame(d, createLocalNav(d), seed * 100 + n, save), sim = new Simulation(g, systems);
+  const d = place(level, save?.run.area ?? 0), g: Game = newGame(d, createLocalNav(d), level, save), sim = new Simulation(g, systems);
   last = g;
   sim.init();
   const { ps, home, commands: ask } = g;
-  if (PLAY.knacks) learnAtRandom(g, seed * 100 + n);
-  const bot = new Bot(g, PROFILES[who]!, seed * 100 + n), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
+  if (PLAY.knacks) learnAtRandom(g, level);
+  const bot = new Bot(g, PROFILES[who]!, level), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
   const r: Night = { area: g.run.area, notice: g.run.notice ? CONDITION_IDS[g.run.notice.condition]! : '', deeds: 0, knacks: points(g).spent, heavy: g.run.heavy, died: [], sudden: [], time: {}, parts: [], night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], aside: [], stubs: SITTING.stubs, elites: [] };
   bot.gifts = PLAY.gifts > 0; bot.happens = PLAY.happens > 0; bot.leaves = PLAY.happens > 1; bot.likes = likes;
   const met = new Map<number, Night['elites']>(); let byElite: Night['elites'] | null = null, byAt = -9;
@@ -175,7 +177,7 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
     end = rec.step(STEP);
     // In a sitting going out costs a stub, and with the last one it is over.
     if (g.run.over) end = rec.end('out of stubs', '');
-    if (!end && PLAY.gives > 0 && rec.r.deaths.length >= PLAY.gives) end = rec.end('gave up', '');
+    if (!end && most > 0 && rec.r.deaths.length >= most) end = rec.end('gave up', '');
     if (process.env.TRACE && end && end !== 'finished') console.log(who, seed, n + 1, end, 'at', Transform.x[g.player]!.toFixed(1), Transform.z[g.player]!.toFixed(1), g.level.place, 'lamps', g.level.lampsLit, 'doing', bot.doing, JSON.stringify(bot.goal), 'fetch', !!bot.fetch, 'near:', nearby(g));
   }
   const q = rec.r;
@@ -186,7 +188,7 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
 }
 
 /** `nights` ordinary nights, and then on down after the last of them for as long as her stubs of candle last, or `sit` candles more. */
-export function campaign(who: string, seed: number, nights: number, cls = 0, sit = 0, likes: ((kind: number) => number) | null = null): Night[] {
+export function campaign(who: string, seed: number, nights: number, cls = 0, sit = 0, likes: ((kind: number) => number) | null = null, keep: (save: Save, night: number) => void = () => {}): Night[] {
   const out: Night[] = [];
   let save: Save | null = cls > 0 ? newSave(cls) : null;
   for (let n = 0; n < nights + sit; n++) {
@@ -197,11 +199,17 @@ export function campaign(who: string, seed: number, nights: number, cls = 0, sit
     g.home.heavy = n + 2 < PLAY.heavyFrom ? 0 : Math.min(PLAY.climbs ? (r.ending === 'gave up' || r.deaths > 3 ? Math.max(0, r.heavy - 1) : r.deaths > 1 ? r.heavy : r.heavy + 1) : PLAY.heavy, could);
     // Through the text and back, as the page does it.
     const kept = readSave(JSON.stringify(toSave(g)))!;
+    keep(kept, n + 1);
     const three = kept.board, dice = new Rng(seed * 101 + n);
     if (n + 1 < nights) { save = nextNight(kept, PLAY.board > 1 ? taken(kept) : PLAY.board && three.length ? three[dice.int(0, three.length)]! : null); if (save.run.notice) continue; if (PLAY.weir > 0 && (n + 1) % PLAY.weir === 0 && save.candles[0]! > 0) save.run.area = AreaId.Weir; const to = PLAY.school > 0 && n + 1 >= PLAY.school ? AreaId.School : PLAY.field > 0 && n + 1 >= PLAY.field ? AreaId.Field : PLAY.round > 0 ? (n + 1) % (PLAY.round > 1 ? PLAY.round : 3) : -1; if (to === 0 || (to > 0 && save.candles[to - 1]! > 0)) save.run.area = to as AreaId; }
     else save = deeper(kept, nextArea(g), g.ps.level, g.ps.xp);
   }
   return out;
+}
+/** One of them from a save, in the level of this number (test/bot/scale.ts). `n`: nights before it, `most`: after going out so many times she has had enough of it. */
+export function oneNight(who: string, seed: number, n: number, save: Save | null, _gone = 0, most = Infinity): { r: Night; kept: () => Save } {
+  const { r, g } = playNight(who, 0, n, save, null, seed, most);
+  return { r, kept: () => readSave(JSON.stringify(toSave(g)))! };
 }
 
 /** She takes the first of these she is offered, and otherwise anything. With a `-` in front of it she takes that one only when there is nothing else. */
@@ -212,7 +220,7 @@ export function trySet(list: string[]) {
   if (PLAY.deeds !== 1) for (const d of DEEDS as unknown as { pay: unknown }[]) if (typeof d.pay === 'number') d.pay = Math.round(d.pay * PLAY.deeds);
 }
 
-if (!isMainThread && workerData?.economy) {
+if (!isMainThread && workerData?.economy === true) {
   trySet(workerData.settings as string[]);
   parentPort!.on('message', (j: { who: string; seed: number }) => parentPort!.postMessage({ who: j.who, seed: j.seed, nights: campaign(j.who, j.seed, workerData.nights as number, workerData.cls as number, workerData.sit as number, liking(workerData.wants as string[])) }));
   parentPort!.postMessage('ready');

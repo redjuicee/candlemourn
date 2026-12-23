@@ -1,6 +1,6 @@
 /**
  * What those who keep a candle do from the second meeting on (enemies/again.ts): one move each, in the second and third part. Damage is absolute, like the rest of theirs.
- * `first` is how long after the second part has begun, `again` the least time from one to the next: never more than one in twenty seconds.
+ * `first` is how long after the second part has begun, `again` the least time from one to the next: never more than one in twenty seconds, whatever is on the scale (WEIGHT.known).
  */
 export const AGAIN = {
   /**

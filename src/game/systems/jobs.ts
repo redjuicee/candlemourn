@@ -1,0 +1,108 @@
+/**
+ * The frame of a small job (docs/JOBS.md): three kindnesses at the start, then the job itself (game/jobs/<key>.ts), then its end, the pay, and the page for
+ * it. Nothing of the night she left is touched: that waits in HomeState.waits, and Commands.toJob(0) takes her back to it.
+ */
+import { Ev } from '../../core/events.ts';
+import { Fighter, Health } from '../components.ts';
+import type { Query } from '../../core/ecs.ts';
+import { JOB_KEYS, JOBS } from '../data/jobs.ts';
+import { die } from '../damage.ts';
+import type { Game, JobState, System } from '../game.ts';
+import { Rarity, Side } from '../ids.ts';
+import { rollItem } from '../keepsakes.ts';
+import { JOB_LIST } from '../jobs/index.ts';
+import { JobNews } from '../jobs/job.ts';
+import { best, count, earn, foundCherished } from '../register.ts';
+import { findItem, type CherishedItem } from '../text.ts';
+import { clearOffers, offer } from './kindness.ts';
+import { levelOf } from './loot.ts';
+import { JOB_GIFTS } from '../data/jobgifts.ts';
+
+/** Numbers in the register, by JobId: how often done, the best score, the stubs of all rounds together, those of each round, the gift, and how many candles were out at the last full pay. */
+export const JOB_COUNTS = JOB_KEYS.map((k) => ({ done: `job.${k}.done`, best: `job.${k}.best`, stubs: `job.${k}.stubs`, round: [1, 2, 3].map((r) => `job.${k}.r${r}`), gift: `job.${k}.gift`, paid: `job.${k}.paid` }));
+/** Best stubs in one round of a job, 0 when nobody has done it. */
+export const stubsOf = (counts: Readonly<Record<string, number>>, job: number, round: number) => counts[JOB_COUNTS[job]!.round[round - 1]!] ?? 0;
+export const roundOpen = (counts: Readonly<Record<string, number>>, job: number, round: number) => round === 1 || stubsOf(counts, job, round - 1) > 0;
+const outSoFar = (g: Game) => { let n = 0; for (const c of g.home.candles) n += c; return n; };
+/** Whether the next time pays in full. */
+export const paysFull = (g: Game, job: number) => (g.home.register.counts[JOB_COUNTS[job]!.paid] ?? 0) <= outSoFar(g);
+export const payFor = (stubs: number, round: number, full: boolean) => Math.round(JOBS.pennies[stubs]! * JOBS.pay[round - 1]! * (full ? 1 : JOBS.again));
+
+export const newJob = (): JobState => ({ stage: 0, picks: JOBS.picks, seconds: 0, since: 0, goal: 0, n: 0, of: 0, bar: 0, danger: -1, who: 0, stubs: 0, score: 0, pennies: 0, years: 0, full: false, gift: null, best: false, opened: false });
+
+let had = 0, waited = 0, dead: Query;
+
+function begin(g: Game, j: JobState) {
+  j.stage = 1; j.picks = 0; j.seconds = 0;
+  clearOffers(g);
+  JOB_LIST[g.run.job]!.enter(g);
+  g.events.emit(Ev.Job, -1, g.run.job, JobNews.Begins);
+}
+/** The three dishes, three times, where she stands. */
+function choose(g: Game, j: JobState, dt: number) {
+  const { run, dungeon: { start } } = g;
+  if (run.offers.length === 0 && had === run.order.length && waited === 0) offer(g, start.x, start.z, -1, JOBS.dishes, 1);
+  waited += dt;
+  if (run.order.length > had) { had = run.order.length; waited = 0; if (--j.picks <= 0) { begin(g, j); return; } }
+  if (waited > JOBS.waits) begin(g, j);
+}
+function end(g: Game, j: JobState, won: boolean) {
+  const { run, home, ps } = g, job = JOB_LIST[run.job]!, id = JOB_COUNTS[run.job]!, counts = home.register.counts;
+  j.stage = won ? 2 : 3; j.since = 0;
+  if (won) {
+    // Whoever is left goes with the others.
+    for (let i = dead.count - 1; i >= 0; i--) { const e = dead.ids[i]!; if (Fighter.side[e] === Side.Dead && Health.hp[e]! > 0) die(g, e, g.player, 0, 1); }
+    const k = run.round - 1, score = Math.max(0, Math.min(100, Math.round(job.score(g))));
+    j.score = score; j.stubs = score >= JOBS.very[run.job]! ? 3 : score >= JOBS.well[run.job]! ? 2 : 1;
+    j.full = paysFull(g, run.job); j.pennies = payFor(j.stubs, run.round, j.full);
+    const share = j.full ? 1 : JOBS.again; j.years = Math.round(JOBS.years[j.stubs]! * share);
+    ps.pennies += j.pennies; earn(g, j.years);
+    if (j.full) counts[id.paid] = outSoFar(g) + 1;
+    const was = stubsOf(counts, run.job, run.round);
+    j.opened = was === 0 && run.round < JOBS.rounds;
+    if (j.stubs > was) { counts[id.round[k]!] = j.stubs; count(g, id.stubs, j.stubs - was); }
+    j.best = score > (counts[id.best] ?? 0); best(g, id.best, score);
+    count(g, id.done); count(g, 'jobs.done');
+    if (!counts[id.gift]) j.gift = present(g);
+    if (j.gift) counts[id.gift] = 1;
+  }
+  home.saveVersion++; home.saveAtOnce++;
+  g.events.emit(Ev.Job, -1, j.stubs, won ? JobNews.Done : JobNews.Lost);
+}
+/** The one thing that is only had here: into the bag, or the cupboard when that is full. Null when there is room in neither, and then it waits for the next time. */
+function present(g: Game) {
+  const { ps } = g, base = findItem(JOB_GIFTS[g.run.job] ?? '') as CherishedItem | undefined;
+  if (!base) return null;
+  const list = ps.bag.length < ps.bagMax ? ps.bag : ps.stash.length < ps.stashMax ? ps.stash : null;
+  if (!list) return null;
+  const it = rollItem(g.rng, base, Rarity.Cherished, levelOf(g) + 1);
+  list.push(it); ps.itemsVersion++; foundCherished(g, it.base);
+  return it;
+}
+
+export const jobSystem: System = {
+  name: 'job',
+  init(g) {
+    had = 0; waited = 0; dead = g.world.query(Fighter, Health);
+    g.level.job = g.run.job ? newJob() : null;
+    if (g.run.job) JOB_LIST[g.run.job]!.init?.(g);
+  },
+  step(g, dt) {
+    const j = g.level.job, { level, ps } = g;
+    if (!j || g.player < 0) return;
+    const job = JOB_LIST[g.run.job]!;
+    if (j.stage === 0) { choose(g, j, dt); job.goal(g); return; }
+    if (j.stage === 1) {
+      j.seconds += dt; level.seconds += dt;
+      if (ps.dead) { end(g, j, false); level.state = 'dead'; return; }
+      job.step(g, dt); job.goal(g);
+      const how = job.done(g);
+      if (how !== 0) end(g, j, how > 0);
+      return;
+    }
+    // Nothing hurts any more, and after a moment there is the page for it.
+    j.since += dt;
+    if (!ps.dead) Health.invuln[g.player] = Infinity;
+    if (j.since >= JOBS.after && level.state !== 'ended') level.state = 'ended';
+  },
+};

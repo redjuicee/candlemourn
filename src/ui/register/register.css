@@ -96,3 +96,5 @@
 .parish .shut { opacity: .7; } .parish .spot.shut path { fill: none; stroke-dasharray: 5 5; stroke-width: 1.7; }
 .parish .count { font-size: 20px; font-weight: 700; fill: #7c2309; }
 .parish .title { font-size: 46px; font-variant-caps: small-caps; letter-spacing: .08em; fill: #5e1d08; } .parish .north { font-size: 20px; font-weight: 700; font-style: normal; } .parish .water { font-size: 21px; letter-spacing: .12em; fill: #22352f; stroke: none; }
+/* A dozen chapters on a small window. */
+@media (max-height: 640px) { .chapters { gap: .25rem; padding-top: 1.4rem; } .chapter { padding-top: .35rem; padding-bottom: .5rem; } .chapter.dead { margin-top: .6rem; } }

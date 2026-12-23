@@ -22,7 +22,8 @@ import { play } from '../anim.ts';
 import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { damage, slow, spawnFighter, stun } from '../damage.ts';
 import { DROPS } from '../data/items.ts';
-import { Condition, KINDNESS as K, KINDNESS_COUNT, KINDNESS_MOST, Kind, kindFor, PAY_IDS, SHARED_KINDNESSES } from '../data/nights.ts';
+import { under } from '../foes.ts';
+import { KINDNESS as K, KINDNESS_COUNT, KINDNESS_MOST, Kind, kindFor, PAY_IDS, SHARED_KINDNESSES } from '../data/nights.ts';
 import { isBoss, PLAYER } from '../data/skills.ts';
 import { Mind, S } from '../enemies/mind.ts';
 import { Button, type Game, type Offer, type System } from '../game.ts';
@@ -87,6 +88,8 @@ let news: EventReader | null = null;
 const last = (g: Game) => g.run.depth === 0 && g.level.lamps.length > 0 && g.level.lampsLit >= g.level.lamps.length;
 /** Whether this one could do anything for her tonight. */
 function matters(g: Game, k: number): boolean {
+  // A small job has neither lamps nor anything lying about.
+  if (g.run.job && (k === Kind.twoCups || k === Kind.stairs)) return false;
   if (k === Kind.twoCups) return !last(g) && g.run.notice?.pay !== TWO_AT_LAMPS;
   if (k === Kind.stairs) return !(last(g) && g.home.tonight.fromDead > DROPS.most - 2);
   // He has nothing that reaches so far but his last ring.
@@ -97,7 +100,7 @@ function offeredAlready(g: Game, k: number) { const o = g.run.offers; for (let i
 
 /** Draws up to `many` different ones into `drawn`. One of the class's own at most; from the second lamp on, and in a sitting, always one while there are any. */
 function draw(g: Game, many: number): number {
-  const sure = g.level.lampsLit >= 2 || g.run.depth > 0;
+  const sure = g.run.job > 0 || g.level.lampsLit >= 2 || g.run.depth > 0;
   let n = 0;
   const own = pick(g, true);
   if (own > 0 && (sure || g.rng.chance(OWN_EARLY))) drawn[n++] = pool[g.rng.int(0, own)]!;
@@ -122,7 +125,7 @@ export const anyKind = (g: Game): number => (draw(g, 1) > 0 ? drawn[0]! : -1);
 /** Sets out `many` dishes round (x, z), of which `takes` may be taken. What the same lamp had set out before is gone. */
 export function offer(g: Game, x: number, z: number, by: number, many: number, takes: number) {
   const { run } = g;
-  if (run.notice?.condition === Condition.nobody) return;
+  if (under(g, 'nobody')) return;
   away(g, by);
   const n = draw(g, Math.min(many, drawn.length)), spec = by >= 0 ? g.dungeon.lamps[by] : g.dungeon.start, rot = spec ? spec.rot : 0;
   if (n === 0) return;

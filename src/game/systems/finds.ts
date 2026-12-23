@@ -27,7 +27,7 @@ import { awake } from './wakeful.ts';
 
 /** What has to be remembered between one blow and the next. */
 const M = {
-  washAt: 0, freeAt: 0, finished: 0,
+  washAt: 0, freeAt: 0, finished: 0, fallen: 0, /** Where she keeps to, and since when; when the next stone may come down. */ heldX: 0, heldZ: 0, heldFrom: 0, heldMore: 0, stoneAt: 0,
   /** Steps taken, the last one a blow was missed in, and until when a miss still counts. */
   steps: 0, missedIn: 0, missUntil: 0,
   /** How much faster she goes, and until when. */
@@ -75,6 +75,7 @@ export function foundDealt(g: Game, target: number, source: number, amount: numb
   }
   if (g.time < M.turnUntil) amount *= 1 + K.turnAbout.more * worth(ps, Find.turnAbout);
   if (g.time < M.runUntil) amount *= 1 + M.runMore;
+  if (M.heldMore > 0) amount *= 1 + M.heldMore;
   return amount;
 }
 /** What is left of a blow meant for her. */
@@ -170,6 +171,7 @@ function listen(g: Game) {
 
 function cast(g: Game, skill: number) {
   const { ps } = g, at = kit.bar.indexOf(skill), p = g.player;
+  if (at === Bar.R) { const k = worth(ps, Find.letOut), E = K.letOut; if (k > 0) throwBack(g, Find.letOut, Transform.x[p]!, Transform.z[p]!, E.damage * k, E.radius, E.push, E.stun); }
   if (at === Bar.Step) {
     M.steps++; M.missUntil = g.time + kit.step.time + kit.step.grace + K.goodMiss.after;
     const k = worth(ps, Find.ofWroe);
@@ -209,6 +211,8 @@ function hit(g: Game, a: number, b: number, flags: number, dealt: number) {
   if (k > 0 && ps.flame >= ps.flameMax * K.brimful.over) { burn(g, a, p, K.brimful.dps * k * Fighter.power[p]! * fireMul(g), K.brimful.seconds); sayNow(g, Find.brimful, a, Transform.x[a]!, Transform.z[a]!, 0, 0.25); }
   k = worth(ps, Find.grip);
   if (k > 0 && P.act === kit.bar[Bar.Main] && P.swing === 2 && !isBoss(Model.id[a]!)) { stun(g, a, K.grip.stun * k * (Motion.mass[a]! >= 5 ? K.grip.big : 1)); say(g, Find.grip, a, Transform.x[a]!, Transform.z[a]!); }
+  k = worth(ps, Find.wedge);
+  if (k > 0 && g.time >= M.stoneAt && P.act === kit.bar[Bar.Main] && P.swing === 2) { const E = K.wedge; M.stoneAt = g.time + E.every; throwBack(g, Find.wedge, Transform.x[a]!, Transform.z[a]!, E.damage * k, E.radius, E.push, E.stun); }
   k = worth(ps, Find.ofPellow);
   if (k > 0 && flags & HitFlag.Crit) { const t = next(g, a, K.ofPellow.reach); if (t >= 0) passOn(g, Find.ofPellow, a, t, dealt * K.ofPellow.share * k, 2); }
 }
@@ -219,6 +223,13 @@ function finished(g: Game, e: number, by: number) {
   if (k > 0 && by === p) { const t = next(g, e, K.fallsOn.reach); if (t >= 0) passOn(g, Find.fallsOn, e, t, K.fallsOn.damage * k * Fighter.power[p]!, K.fallsOn.push); }
   k = worth(ps, Find.ofThorpe);
   if (k > 0 && ++M.finished >= K.ofThorpe.every && !ps.dead) { const E = K.ofThorpe; M.finished = 0; throwBack(g, Find.ofThorpe, Transform.x[p]!, Transform.z[p]!, E.damage * k * fireMul(g), E.radius, E.push, 0, E.burnDps * k, E.burnFor); }
+  k = worth(ps, Find.windfall);
+  if (k > 0 && ++M.fallen >= K.windfall.every && !ps.dead) {
+    M.fallen = 0; gainFlame(g, K.windfall.flame * k, false);
+    const got = Math.min(Health.max[p]! * K.windfall.mends * k, Health.max[p]! - Health.hp[p]!);
+    if (got > 0) { Health.hp[p] = Health.hp[p]! + got; g.events.emit(Ev.Heal, p, -1, 0, Transform.x[p], 1.1, Transform.z[p], got); }
+    say(g, Find.windfall, e, Transform.x[e]!, Transform.z[e]!);
+  }
   k = worth(ps, Find.sitDown);
   if (k > 0 && isBig(Model.id[e]!)) {
     const E = K.sitDown, x = Transform.x[e]!, z = Transform.z[e]!, n = collectCircle(g, Side.Mourner, x, z, E.radius);
@@ -249,6 +260,12 @@ export const findSystem: System = {
     if (g.home.inside || g.home.passing > 0) { while (news!.next()) { /* nothing in there counts */ } M.x = x; M.z = z; M.ran = 0; return; }
     listen(g);
     if (ps.found === 0 || ps.dead) return;
+    const h = worth(ps, Find.holdsFast), H = K.holdsFast;
+    if (h <= 0 || (x - M.heldX) ** 2 + (z - M.heldZ) ** 2 > H.near * H.near) { M.heldX = x; M.heldZ = z; M.heldFrom = g.time; M.heldMore = 0; }
+    else {
+      const was = M.heldMore, most = H.most * h; M.heldMore = Math.min(most, H.each * h * (g.time - M.heldFrom));
+      if (was < most && M.heldMore >= most) say(g, Find.holdsFast, p, M.heldX, M.heldZ, H.near);
+    }
     if (worth(ps, Find.goodRun) > 0) {
       const d = Math.sqrt((x - M.x) ** 2 + (z - M.z) ** 2);
       // Only what is walked: a step is no run, and being put somewhere is none either.

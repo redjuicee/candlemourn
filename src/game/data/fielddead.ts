@@ -19,8 +19,8 @@ export const CROWMAN_SPEC: EnemySpec = {
 export const MOWER_SPEC: EnemySpec = {
   name: 'Mower', hp: 310, armor: 0.4, radius: 0.85, mass: 9, xp: 40, poise: 115, stagger: 0.7,
   walk: 1.1, run: 1.9, walkClip: 1.3, runClip: 2.5, turn: 2.2, notice: 0, behind: 0.5,
-  attack: { damage: 26, windup: 0.85, contact: 0.6, recover: 0.3, reach: 3.2, spread: 1.2, push: 6, rest0: 1.2, rest1: 2 },
-  attack2: { damage: 26, windup: 0.75, contact: 0.6, recover: 0.3, reach: 3.2, spread: 1.2, push: 6, rest0: 1.2, rest1: 2 },
+  attack: { damage: 23, windup: 0.85, contact: 0.6, recover: 0.3, reach: 3.2, spread: 1.2, push: 6, rest0: 1.2, rest1: 2 },
+  attack2: { damage: 23, windup: 0.75, contact: 0.6, recover: 0.3, reach: 3.2, spread: 1.2, push: 6, rest0: 1.2, rest1: 2 },
 };
 
 export const GLEANER = {
@@ -58,7 +58,7 @@ export const MOWER = {
   /** He steps into the second and the third: metres, in the last seconds before they land. */
   step: 0.8, stepFor: 0.35,
   /** Right round him, the scythe let out through his hands. */
-  three: { damage: 35, windup: 1.15, contact: 1, recover: 0.72, reach: 3.7, spread: 0, push: 9, rest0: 1.2, rest1: 2 } as AttackSpec,
+  three: { damage: 31, windup: 1.15, contact: 1, recover: 0.72, reach: 3.7, spread: 0, push: 9, rest0: 1.2, rest1: 2 } as AttackSpec,
   /** Then the point is in the ground, for so long, and his apron does not help him. */
   stuck: 1.4, stuckArmor: 0,
   /** A blow that comes from behind him does this many times as much. `behind`: how far round it has to come from, as a cosine. */

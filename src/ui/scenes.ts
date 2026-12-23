@@ -1,4 +1,5 @@
 import type { Game } from '../game/game.ts';
+import { heaviestHere } from '../game/foes.ts';
 import { HEAVY_UI } from '../game/words/heavy.ts';
 import { PEAL } from '../game/data/windows.ts';
 import { AreaId, UiSound } from '../game/ids.ts';
@@ -21,6 +22,8 @@ import { DEED_SAID, REGISTER_UI } from '../game/words/register.ts';
 import { writtenTonight } from '../game/systems/deeds.ts';
 import { AREA_MARK, WAY_BOARD, WAY_DOWN } from './nights/marks.ts';
 import { gifts, type Slip } from './nights/pictures.ts';
+import { copyCard, dayName, ledgerRows } from './nights/almanack.ts';
+import { ALMANACK } from '../game/words/almanack.ts';
 import { stubMarks, stubsLeft } from './nights/tonight.ts';
 import { settings } from './settings.ts';
 
@@ -174,7 +177,7 @@ export class Ending {
     const { level: lv, run } = this.game(), box = this.page; box.replaceChildren();
     const back = lv.seconds === 0, seen = new Set<number>(), names: string[] = [];
     for (const i of lv.finished) if (!seen.has(i)) { seen.add(i); const l = FINISHED_READ_BACK[i]; if (l) names.push(l); }
-    box.append(h('h2', '', ENDING.listTitle, h('span', 'nth', NIGHT_NAME(this.game().home.night))));
+    box.append(h('h2', '', ENDING.listTitle, h('span', 'nth', run.leaf ? dayName(run.leaf.date) : NIGHT_NAME(this.game().home.night))));
     const entry = (s: string, cls = '') => { const c = s.indexOf(','); return h('p', `entry ${cls}`, h('b', '', c > 0 ? s.slice(0, c) : s), c > 0 ? s.slice(c) : ''); };
     for (const n of names) box.append(entry(n));
     keeperOf(run.area).last.forEach((n, i) => box.append(entry(n, i ? 'last girl' : 'last')));
@@ -184,6 +187,8 @@ export class Ending {
     else box.append(h('h3', '', UI.billTitle), row(UI.billTime, `${mins}:${String(secs).padStart(2, '0')}`), row(UI.billFinished, String(lv.kills)), row(UI.billNamed, String(names.length)),
       row(UI.billOut, String(this.deaths())), row(UI.billLamps, String(lv.lampsLit)), row(run.depth > 0 ? NIGHTS_UI.sitting : UI.billCandles, String(run.depth + 1)), row(UI.billOwed, UI.billOwedValue, 'owed'));
     if (run.heavy > 0) box.lastElementChild!.before(row(HEAVY_UI.title, HEAVY_UI.names[run.heavy]!));
+    const most = heaviestHere(this.game()); if (most > 0 && most !== run.heavy) box.lastElementChild!.before(row(HEAVY_UI.most, HEAVY_UI.names[most]!));
+    box.append(...ledgerRows(this.game(), row));
     // What was finished as the candle went out was said to nobody.
     const lines = writtenTonight(this.game()); this.inBook = lines > 0; if (lines > 0) box.append(row(DEED_SAID.tonight, String(lines)));
     if (run.order.length) box.append(h('h3', '', NIGHTS_UI.given), h('div', 'given', ...gifts(run, this.slip)));
@@ -219,7 +224,7 @@ export class Ending {
   /** The ledger moves aside, and what one can do now stands beside it. */
   private finish() {
     this.part = 2;
-    const g = this.game(), { run, home } = g, sits = run.depth > 0;
+    const g = this.game(), { run, home } = g, sits = run.depth > 0, { leaf } = run;
     // Somebody comes back from before there was a register: it is written up while the page opens.
     const lines = writtenTonight(g); if (!this.inBook && lines > 0) { this.inBook = true; [...this.page.querySelectorAll('.sum')].pop()?.after(h('p', 'sum in', h('span', '', DEED_SAID.tonight), h('i'), h('b', '', String(lines)))); }
     const way = (cls: string, picture: string, name: string, fn: () => void, ...lines: (HTMLElement | string)[]) => {
@@ -228,10 +233,10 @@ export class Ending {
     };
     const left = h('em', 'remains', ...stubMarks(g, sits ? run.stubs : stubPlaces(g)), h('span', 'nextis', svg(AREA_MARK[nextArea(g)] ?? AREA_MARK[0]!, 'areamark'), `${NIGHTS_UI.nextIs}: ${NIGHTS_UI.areas[nextArea(g)]}`));
     const down = way('down', WAY_DOWN, NIGHTS_UI.goDown, () => g.commands.goDown(), sits ? NIGHTS_UI.goDeeper : NIGHTS_UI.goDownLine.replace('~', NIGHTS_UI.stubsAre[stubPlaces(g)] ?? String(stubPlaces(g))), left);
-    const other = way('other', WAY_BOARD, NIGHTS_UI.another, () => { if (home.board.length) this.board(); else g.commands.nextNight(); }, home.board.length ? NIGHTS_UI.anotherLine : NIGHTS_UI.anotherPlain, h('em', '', `${NIGHT_NAME(home.night + 1)}. ${CARRIES}`));
-    const same = sits ? null : button(NIGHTS_UI.same, () => { uiSound(UiSound.Click); g.commands.restart(); });
+    const other = way('other', WAY_BOARD, NIGHTS_UI.another, () => { if (home.board.length) this.board(); else g.commands.nextNight(); }, home.board.length ? NIGHTS_UI.anotherLine : NIGHTS_UI.anotherPlain, h('em', '', `${NIGHT_NAME(home.night + (leaf ? 0 : 1))}. ${leaf ? ALMANACK.home : CARRIES}`));
+    const same = sits ? null : button(leaf ? ALMANACK.again : NIGHTS_UI.same, () => { uiSound(UiSound.Click); g.commands.restart(); });
     const book = button(REGISTER_UI.open, () => { uiSound(UiSound.Click); this.read(); });
-    this.ways.replaceChildren(h('div', 'said', ...keeperOf(run.area).after.map((l) => h('p', '', l))), down, other, h('div', 'small2', ...(same ? [same] : []), book)); this.ways.inert = false; this.el.classList.add('done'); this.at(0);
+    this.ways.replaceChildren(h('div', 'said', ...(leaf ? ALMANACK.after : keeperOf(run.area).after).map((l) => h('p', '', l))), leaf ? copyCard(g) : down, other, h('div', 'small2', ...(same ? [same] : []), book)); this.ways.inert = false; this.el.classList.add('done'); this.at(0);
   }
   private at(i: number) { const all = [...this.ways.querySelectorAll('button')]; all[(i + all.length) % all.length]?.focus({ preventScroll: true }); }
   /** The board was put away again. */
