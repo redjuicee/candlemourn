@@ -29,7 +29,7 @@ export const drips = { n: new Int16Array(DRIPS), x: new Float32Array(DRIPS), z: 
 /** What the picture needs to know. */
 export { wake };
 
-const S = { next: 0, led: 0, known: 0, owed: 0, wanted: -1, bag: 0 };
+const S = { /** Seconds the candle has been out. They don't count for her, but they do for whoever comes. */ dark: 0, told: 0, next: 0, led: 0, known: 0, owed: 0, wanted: -1, bag: 0 };
 const guests = W.guests, NAMES: number[][] = [], KIND: Partial<Record<number, string>> = { [ModelId.Gleaner]: 'gleaner', [ModelId.Drowned]: 'drowned', [ModelId.TallowedA]: 'tallowed', [ModelId.Slate]: 'slate' };
 let news: EventReader | null = null, all: Query;
 const needOf = (n: number) => Math.round(W.ring.first + W.ring.more * n + W.ring.square * n * n);
@@ -84,7 +84,7 @@ function gather(g: Game, x: number, z: number, dt: number) {
     if (drips.goes[i] === 0) { if (age > D.lies) { drips.n[i] = 0; continue; } if (age < 0.35 || d > D.near) continue; }
     drips.goes[i] = drips.goes[i]! + dt;
     if (d > D.took) { const go = Math.min(d, D.speed * Math.min(1, 0.3 + drips.goes[i]! * 2) * dt); drips.x[i] = drips.x[i]! + dx / d * go; drips.z[i] = drips.z[i]! + dz / d * go; continue; }
-    wake.wax += drips.n[i]!; drips.n[i] = 0;
+    wake.wax += drips.n[i]!; wake.light = Math.min(W.burns.holds, wake.light + drips.n[i]! * W.burns.each); drips.n[i] = 0;
     g.events.emit(Ev.Job, g.player, i, WakeNews.Got, x, 0.9, z, Math.min(1, wake.wax / wake.need));
   }
 }
@@ -116,7 +116,7 @@ function remembered(g: Game, t: number) {
 function trait(g: Game, model: number, not: number) { for (let k = 0; k < 40; k++) { const t = g.rng.int(1, TRAIT_IDS.length); if (t !== not && suits(model, t)) return t; } return 0; }
 
 function come(g: Game, dt: number) {
-  const j = g.level.job!, t = j.seconds / 60, C = W.crowd;
+  const t = (g.level.job!.seconds + S.dark) / 60, C = W.crowd;
   // A new kind has walked over.
   while (S.known < guests.length && t >= guests[S.known]!.at) {
     const who = guests[S.known++]!.model;
@@ -150,8 +150,8 @@ function lanterns(g: Game, x: number, z: number, dt: number) {
 export const wakeJob: Job = {
   id: JobId.Wake, area: AreaId.Field, endless: true,
   init(g) {
-    Object.assign(S, { next: 0, led: 0, known: 0, owed: 0, wanted: -1 });
-    drips.n.fill(0); wake.rings = wake.wax = wake.finished = wake.offered = 0; wake.need = needOf(0); wake.till.fill(0); wake.kinds.fill(-1);
+    Object.assign(S, { dark: 0, told: 0, next: 0, led: 0, known: 0, owed: 0, wanted: -1 });
+    drips.n.fill(0); wake.rings = wake.wax = wake.finished = wake.offered = 0; wake.need = needOf(0); wake.till.fill(0); wake.kinds.fill(-1); wake.light = W.burns.holds;
     for (const l of g.level.arenaLamps) { l.lit = false; l.progress = 0; }
     if (NAMES.length === 0) for (let m = 0; m < 40; m++) NAMES.push(KIND[m] ? FINISHED.flatMap((f, i) => ((f.kind as string) === KIND[m] ? [i] : [])) : []);
     all = g.world.query(Brain); news = g.events.reader();
@@ -164,6 +164,9 @@ export const wakeJob: Job = {
       if (ev.type[i] !== Ev.Death || a === g.player || Fighter.side[a] !== Side.Dead) continue;
       j.finished = ++wake.finished; drop(g, ev.x[i]!, ev.z[i]!, waxIn(ev.c[i]!));
     }
+    // Burned down: the time stands still until somebody brings it wax.
+    wake.light = Math.max(0, wake.light - dt);
+    if (wake.light === 0) { j.seconds -= dt; S.dark += dt; if (g.time > S.told) { S.told = g.time + 25; say(g, 9); } }
     come(g, dt); lanterns(g, x, z, dt); gather(g, x, z, dt);
     if (wake.wax >= wake.need && j.asks === 0) ring(g);
   },

@@ -70,7 +70,7 @@ export const JOB_WORDS: readonly JobWords[] = [
     name: 'The Wake', task: 'Sit up with them', what: 'Somebody lies before the lych gate, and the whole parish means to come. They come from every side, and they do not stop. Sit up as long as you can.', asks: 'Nobody ought to lie there by themselves. It is only until it is light.',
     begin: 'Sit up with them', rule: 'Bring the wax to the candle. It has no end but yours.',
     goals: ['%, ring #'], timed: true,
-    says: ['That is a ring. You could sit a little longer.', 'Some have walked over from the abbey.', 'That is river water on the grass.', 'The school is out.', 'That is all four roads.', 'Somebody they all remember.', 'They have come as a family.', 'It does not get any earlier.', 'Wax that falls by a lit lantern is worth twice.'],
+    says: ['That is a ring. You could sit a little longer.', 'Some have walked over from the abbey.', 'That is river water on the grass.', 'The school is out.', 'That is all four roads.', 'Somebody they all remember.', 'They have come as a family.', 'It does not get any earlier.', 'Wax that falls by a lit lantern is worth twice.', 'The candle has burned down. The clock waits until there is wax.'],
     danger: '', after: ['You sat up a while. Somebody was glad of it.', 'You sat up until the kettle was cold.', 'You sat up half the night, and nobody lay there alone.', 'You sat up until they had run out of things to say.'], best: 'Sat up #',
   },
 ];
