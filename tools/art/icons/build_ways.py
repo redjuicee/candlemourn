@@ -18,7 +18,7 @@ CELL, BIG = 128, 4
 CLASSES = ['mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater']
 NAMES = [['lance', 'censer', 'snuff', 'vigil', 'dawnfall']] + [[f'{c}_{n}' for n in range(1, 6)] for c in CLASSES[1:]]
 #: What glows gets this hue (0..1) and at least this much of it; the colour of the sign's rim. The coats of `SWAPS` (engine/dresses.ts), brighter.
-OTHER = [(0.605, 0.72, (120, 170, 255)), (0.045, 0.78, (255, 150, 92)), (0.555, 0.6, (128, 205, 235)),
+OTHER = [(0.605, 0.72, (120, 170, 255)), (0.875, 0.36, (232, 160, 218)), (0.555, 0.6, (128, 205, 235)),
          (0.265, 0.42, (178, 214, 120)), (0.115, 0.5, (255, 214, 140)), (0.47, 0.5, (130, 232, 205))]
 
 

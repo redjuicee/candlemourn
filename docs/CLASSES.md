@@ -61,14 +61,6 @@ Hum: a mark on a body, 0 to 3, that fades 5 s after the last. Kept in the kit's 
 - **Drift** (Space). 5 m as a cloud. The ones she passes are stung, and three bees stay and go for the nearest.
 - `moreBees`: Tell sends one more each time. `newHive`: whoever is finished under a Black Ribbon leaves a small hive for 4 s. `winterHoney`: she heals 3% a second in her own honey.
 
-The other ways (`kits/teller2.ts`, numbers beside the first ones in `data/teller.ts`; green where the first are gold):
-
-- **Round Yourself** (right, 14). Smoke drawn round herself, 4 s: the dead go on to where they last saw her and raise no hand (`player/unseen.ts`, read by `enemies/mind.ts`). The first of her bees to arrive hits 70% harder, tells on her, and carries the smoke along: everybody within 2.4 m of him smells of it.
-- **On Your Shoulders** (Q). The hive on her back, 9 s: two bees every 0.55 s to the nearest within 6 m, and whoever comes within 2 m has them in his face, slower and pushed off.
-- **All Over** (W). Honey on herself, 6 s: half of every blow stays in it; whoever strikes her by hand sticks for 2 s and is stung. Her ring, the Sticky Hood and Comb and All work on it.
-- **A Bow Between Two** (E). Tied to him and the nearest, 6 s: 55% of every blow one of them takes from her side the other takes too, once; it is 3.6 m long and pulls. When one is finished the free end goes to the next, up to six times. With nobody to tie him to he feels 30% of it again.
-- **Lady at Your Side** (R). The Queen flies with her for 8.5 s and stings whoever the pointer means three times a second, then up to six more from one to the next, and draws them to him; the last time four times as hard. The hives send there.
-
 ## The Bidder
 
 The company is the class. **Guests** are Fighters on her side (`ModelId.Guest`), with health, a walk and a blow of their own.
@@ -81,14 +73,6 @@ The company is the class. **Guests** are Fighters on her side (`ModelId.Guest`),
 - **The Whole Village** (R). Eight more guests for 10 s, all of them quicker.
 - **Excuse Me** (Space). 4.5 m; if a guest stands about where she points, they change places.
 - `oneMore`: five. `warmWelcome`: each blow of a guest gives a little Flame. `longFarewell`: a guest who falls bursts and stuns the nearest.
-
-The other ways (`kits/bidder2.ts`, `guests.ts`; ivory where the first are cold):
-
-- **The Big Cousin** (right, 20). One great guest instead of four: 3.8 times the health, slow wide blows. Asked again he comes down with both fists where the Bidder points and has a third of his health back. Fallen, the next is 5 s on the way. `oneMore` and And Your Sister bring a second.
-- **Up You Get** (Q). They carry him for 4.5 s: faster, through everybody, 60% of every blow doesn't reach him, and their feet do the rest. A second press, or the end, sets him down with a heave.
-- **Side by Side** (W). A row, never fewer than five (neighbours step in at half a guest), walks 10 m ahead for 4.5 s and pushes along whoever is small enough.
-- **In the Saddle** (E). He rides for 3 s where he looks, 10.5 m a second, over everybody once every 1.1 s. Only the step gets him down sooner.
-- **One by One** (R). For 20 s every knock that lands brings one more out of the dark beside the one who got it, blow first, for 4.5 s.
 
 **Guests and the dead.** At most 13 on her side at once, however it is reached. They count towards 60 on the screen in the speed test. No flame on them, ever; linen shirts, black coats, a white band on the arm, a cold pale ring under each. They have no outline when pointed at and never take a click. They leave a gap for her to walk through and never block a door: she passes through her own.
 
@@ -109,7 +93,67 @@ They. Bread and beer are handed over the body, sixpence with it, and what the de
 - **Leave the Table** (Space). 4 m. A chair on its side stays 2 s, and the dead go for it.
 - Their five cherished effects are finds (`FIND_IDS`), because the 32 bits of the old list are taken: `sixpence`, `owesToo`, `fullBowl`, `thirdHelping`, `noWaste`.
 
-The other ways (`kits/eater2.ts`; the green of old copper where the first are plum):
+`ModelId.Table` is the table, the chair and the loaf in one file; `data/eater.ts` says which clip is which.
+
+## Another way of doing it
+
+Everybody has a second way of doing each of the five between the left button and the step: thirty in all. A way is another way to *play* the skill, about as strong as the first. It opens by using the skill among the dead (`WAY_NEEDS` in `data/ways.ts`), is said once ("There is another way of doing that."), and is chosen on the third page of the skills, at home or on the first stair, never in a fight. The bar shows a small mark on a skill done the other way, and its label has the other words and figures.
+
+**How it hangs together.** `ps.way[bar]` is 0 or 1; kits read the same array as `way[Bar.x]` from `player/way.ts`. A kit says what its ways cost in `Kit.ways` (by place on the bar; `null`: there is none yet, and the page leaves it out). Everything else about the skill stays where it was: its place, its id on the bar, its cooldown slot, what finds, knacks and kindnesses do to it. What a way does to somebody, leaves lying or tells the effects goes under its own number (`SkillId.LanceWay` to `TableWay`), so effects and sounds never have to ask. `Ev.Way` says one is open (c 0) or chosen (c 1); `Ev.WayDone` is for what an impact can't say. `game/ways.ts` has opening, choosing and saving (`ways`, a bit for each place, for each class, from version 9 of the save). For trying: `?ways=right,q` or `all` with `?still` or `?bench`, `--ways` with both test players, `takeWays(g, ...)` in a test.
+
+### The Mourner's
+
+`player/kits/mourner_ways.ts`, numbers in `data/ways_mourner.ts`. Blue where the first are red.
+
+- **Leave It In** (right). The wick stands in the ground and burns there; pressed again it comes home for nothing, through everybody on the way. Box of Three throws two short ones beside it.
+- **A Turn Round the House** (Q). The censer goes round her on its chain while she does something else. Who stands inside the chain is passed over.
+- **Lights Out** (W). Pinches out one flame: he can't see and hits whoever is next to him, his own too. The great ones only miss more.
+- **Keep My Place** (E). A candle that lures; each press after that she and the candle change places, with a small blast at both ends. The skill rests once the candle is out. More candles (A Row of Candles, the twin) stand beside it and stay.
+- **Small Mornings** (R). One small dawn under each of the nearest. Nobody pays for more than two of the others'.
+
+### The Ringer's
+
+`ringer_ways.ts`, `data/ways_ringer.ts`, `game/hush.ts`. Heather where the first are gold; copper would lie too near the red of a warning.
+
+- **Down the Lane** (right). One narrow stroke that comes back off the walls and bursts whoever hums.
+- **On Your Back** (Q). The bell on his back tolls at every third step, and not when he stands.
+- **Hush Now** (W). A round of leathers on the ground: nobody in it throws, he is hurt less there, hums don't fade, and it ends in a ring of what it took.
+- **Up the Rope** (E). Over everybody and down where he points.
+- **Cast in One Piece** (R). He stands and rings nine; a hard blow stops him. Every stroke he finished stays on him and takes most of one blow.
+
+### The Sexton's
+
+`sexton_ways.ts`, `data/ways_sexton.ts`. The pale blue of frozen ground where the first are moss.
+
+- **Up to the Waist** (right). Wet earth instead of hot ash: nothing burns, but the small ones stand in it for 2.2 s, and Dig bites them 60% harder. The big ones wade. Good Soil holds them a second longer.
+- **A Trench** (Q). Three small graves side by side across the way he looks; two trenches at most. Everything that works on a grave works on each.
+- **Send It On Ahead** (W). The stone runs 8.5 m, takes the small ones along and breaks where it stops: at the end, at a wall, or at one who keeps a candle. It draws nobody and takes no blows for him.
+- **The Old Road** (E). Opens with 70% of the blow and lies there for 6 s: he is 45% quicker on it, they are slowed and carried to its far end.
+- **Everybody Up** (R). Nothing opens round him. Nine shoves from below, one more for every ten finished tonight, 24 at most, each under whoever near him has had the fewest. Nobody gets more than four. Graves that are open stay open; Dig It Again leaves the first two open where they came up.
+
+### The Teller's
+
+`kits/teller2.ts`, numbers beside the first ones in `data/teller.ts`; whom the dead have lost sight of is `player/unseen.ts`. Green where the first are gold.
+
+- **Round Yourself** (right, 14). Smoke drawn round herself, 4 s: the dead go on to where they last saw her and raise no hand (`player/unseen.ts`, read by `enemies/mind.ts`). The first of her bees to arrive hits 70% harder, tells on her, and carries the smoke along: everybody within 2.4 m of him smells of it.
+- **On Your Shoulders** (Q). The hive on her back, 9 s: two bees every 0.55 s to the nearest within 6 m, and whoever comes within 2 m has them in his face, slower and pushed off.
+- **All Over** (W). Honey on herself, 6 s: half of every blow stays in it; whoever strikes her by hand sticks for 2 s and is stung. Her ring, the Sticky Hood and Comb and All work on it.
+- **A Bow Between Two** (E). Tied to him and the nearest, 6 s: 55% of every blow one of them takes from her side the other takes too, once; it is 3.6 m long and pulls. When one is finished the free end goes to the next, up to six times. With nobody to tie him to he feels 30% of it again.
+- **Lady at Your Side** (R). The Queen flies with her for 8.5 s and stings whoever the pointer means three times a second, then up to six more from one to the next, and draws them to him; the last time four times as hard. The hives send there.
+
+### The Bidder's
+
+`kits/bidder2.ts` and `kits/guests.ts`, numbers in `data/bidder.ts`. Ivory where the first are cold.
+
+- **The Big Cousin** (right, 20). One great guest instead of four: 3.8 times the health, slow wide blows. Asked again he comes down with both fists where the Bidder points and has a third of his health back. Fallen, the next is 5 s on the way. `oneMore` and And Your Sister bring a second.
+- **Up You Get** (Q). They carry him for 4.5 s: faster, through everybody, 60% of every blow doesn't reach him, and their feet do the rest. A second press, or the end, sets him down with a heave.
+- **Side by Side** (W). A row, never fewer than five (neighbours step in at half a guest), walks 10 m ahead for 4.5 s and pushes along whoever is small enough.
+- **In the Saddle** (E). He rides for 3 s where he looks, 10.5 m a second, over everybody once every 1.1 s. Only the step gets him down sooner.
+- **One by One** (R). For 20 s every knock that lands brings one more out of the dark beside the one who got it, blow first, for 4.5 s.
+
+### The Sin-Eater's
+
+`kits/eater2.ts`, numbers in `data/eater.ts`. The green of old copper where the first are plum.
 
 - **Crumbs** (right, 11). Broken over the ground, 2.2 m wide, 4 s, three at most: whoever comes to it sits down to eat for a second, once, and owes.
 - **Your Round** (Q). The bowl poured out over everybody within 4.6 m: harder by every sin it held, and then it is empty. They all owe for it, so it comes back from those who are finished.
@@ -117,7 +161,11 @@ The other ways (`kits/eater2.ts`; the green of old copper where the first are pl
 - **On Theirs, Then** (E). 4.5 s: 60% less, and each blow falls on the heads of the five nearest the lantern lights, with 40% of what was meant. The fuller the lantern, the farther.
 - **Table for One** (R). A small round table stands 12 s. Whoever dies within 4.4 m is eaten: a sin, 3% health, and it goes round the table by Flame and by sins.
 
-`ModelId.Table` is the table, the chair and the loaf in one file; `data/eater.ts` says which clip is which.
+### Weighed
+
+The average test player, twelve nights each (`node test/bot/run.ts --class <c> --ways <w> --seeds 12 --who average --levels 0`): the middle night, and Osmer. Nobody died unless it says so.
+
+TABLE
 
 ## Choosing, and what is kept
 

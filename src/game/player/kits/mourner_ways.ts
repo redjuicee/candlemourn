@@ -215,6 +215,12 @@ export function keepPlace(g: Game): number {
   spend(g, PLACE.cost); W.restedAt = g.time + (P.free > 0 ? 0 : g.ps.godMode ? 0 : g.ps.cooldownMax[SkillId.Vigil]!);
   const x = Transform.x[e]!, z = Transform.z[e]!, free = g.nav.free(x + P.dirX * 1.1, z + P.dirZ * 1.1, 0.4) && g.nav.sight(x, z, x + P.dirX * 1.1, z + P.dirZ * 1.1), cx = free ? x + P.dirX * 1.1 : x, cz = free ? z + P.dirZ * 1.1 : z;
   const candle = g.world.ref(addZone(g, SkillId.VigilWay, Side.Mourner, e, cx, cz, PLACE.radius, PLACE.life + lasts(g), PLACE.dps * mul[Bar.E]! * power(g), 0, 0, 0));
+  // Whoever has more than one to plant sets the rest beside it. Those stay where they are.
+  const row = has(g, Kind.rowOfCandles), more = (row ? KINDNESS.rowOfCandles.many - 1 : 0) + (hasEffect(g.ps, EffectBit.vigilTwin) ? 1 : 0), apart = row ? KINDNESS.rowOfCandles.apart : EFFECT.vigilTwin.apart;
+  for (let k = 0; k < more; k++) {
+    const o = apart * (1 + (k >> 1)) * (k & 1 ? -1 : 1), bx = cx + P.dirZ * o, bz = cz - P.dirX * o;
+    if (g.nav.free(bx, bz, 0.2) && g.nav.sight(cx, cz, bx, bz)) addZone(g, SkillId.VigilWay, Side.Mourner, e, bx, bz, PLACE.radius, PLACE.life + lasts(g), PLACE.dps * mul[Bar.E]! * power(g), 0, 0, 0);
+  }
   if (P.free === 0) { W.candle = candle; g.ps.cooldown[SkillId.Vigil] = Math.min(PLACE.rest, 0.5); }
   const i = g.events.emit(Ev.WayDone, e, 0, SkillId.VigilWay, cx, 0, cz, PLACE.radius);
   g.events.dx[i] = P.dirX; g.events.dz[i] = P.dirZ;
