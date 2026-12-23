@@ -46,6 +46,7 @@ import { total } from '../game/systems/deeds.ts';
 import { said } from '../game/remarks.ts';
 import { forgetAll, learn, points } from '../game/trade.ts';
 import { AFFIX_IDS } from '../game/data/items.ts';
+import { hearSay } from '../game/rumours.ts';
 import { BELONGINGS, buyPrice, canBeLoved, fits, makeHeavy, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
 import type { PotPage } from './pages/pot.ts';
 import type { TalkPage } from './pages/talk.ts';
@@ -154,6 +155,8 @@ if (q.has('much') || /^(register|trade-page|ledger|bill)/.test(state)) {
   DEEDS.forEach((dd, i) => { if (total(g, dd.row) >= dd.need) { home.register.deeds.push(dd.id); c[DEED_NIGHT[i]!] = (1 + Math.floor(r3.next() * 12)) * 10 + Math.floor(r3.next() * 5); } });
 }
 
+// seen=1, from night=5 on: what Tobit has heard; seen=2 and she has it
+if (q.has('seen')) { hearSay(g); if (n('seen', 1) > 1) home.register.counts['seen.had'] = 1; }
 if (q.has('years')) home.trade.earned = n('years', 0) * 700;
 { const r4 = new Rng(4); for (let i = 0; i < n('spent', state.startsWith('trade-page') ? 12 : 0) && points(g).free > 0; ) { if (learn(g, Math.floor(r4.next() * 14))) i++; else if (r4.next() < 0.02) break; } }
 // ---- a picture that is dark in the way the game is dark

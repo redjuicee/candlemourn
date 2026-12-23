@@ -117,7 +117,7 @@ export const FIND = {
   /** Whoever goes out humming: how wide, how much of what Peal does for each hum, and what is left of her own. */
   ringOut: { radius: 3.2, share: 0.55, own: 0.65 },
   /** Every so many leave a grave, for so long; her own stay for this share. */
-  ownAccord: { every: 5, life: 5.5, own: 0.5 },
+  ownAccord: { every: 5, life: 6, own: 0.6 },
   /** Asked for again, the stone goes off so much harder; by itself, so much less. Seconds until it can be asked. */
   allUp: { harder: 1.9, quiet: 0.35, again: 0.9 },
   /** One bee: how often it goes on, how far, how hard at first and what is left of it each time. */
