@@ -28,7 +28,7 @@ import { anyKind, give } from './kindness.ts';
 import { dropLoot, levelOf } from './loot.ts';
 import { cake, cards, clearScenes, found, likeness, sets, stay, well } from './scenes.ts';
 import { pay } from './trade.ts';
-import { beside, close, find, floor, isDone, more, MOST, quiet, say, somebody, stands, stood, things, coat, up } from './aside.ts';
+import { beside, close, find, firm, floor, isDone, more, MOST, quiet, say, somebody, stands, stood, things, coat, up } from './aside.ts';
 
 const T = things;
 export { things };
@@ -389,7 +389,8 @@ export const happeningSystem: System = {
     if (T.count === 0 || g.home.inside || g.home.passing > 0 || g.level.state !== 'playing') { if (g.level.state === 'naming' || g.level.state === 'ended') draught.left = 0; still(g); return; }
     const x = Transform.x[p]!, z = Transform.z[p]!, late = roleOf(g.level.place) === 'keep';
     for (let i = 0; i < T.count; i++) {
-      const is = T.is[i]!;
+      const is = T.is[i]!, of = T.of[i]!;
+      if (T.part[i] === 0 && !g.ps.dead && !Motion.ghost[p]) { if (of === Happen.cake) firm(g, i, N.cake.body, dt); else if (of === Happen.cards) firm(g, i, N.cards.body, dt); else if (of === Happen.well) firm(g, i, N.well.body, dt); }
       if (is === Is.Done || is === Is.Away) continue;
       if (!T.seen[i] && (g.tick + i) % 8 === 0 && beside(i, x, z, N.seen) && g.nav.sight(x, z, T.x[i]!, T.z[i]!)) T.seen[i] = 1;
       // The last door shuts behind her: what was going on goes on without her.

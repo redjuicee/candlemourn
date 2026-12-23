@@ -7,7 +7,7 @@ import { stampOf, strengthOf } from '../almanack.ts';
 import { play } from '../anim.ts';
 import { Anim, Brain, Fighter, Model, Motion, Transform } from '../components.ts';
 import { spawnFighter } from '../damage.ts';
-import { HAPPEN as N, HAPPEN_COUNTS, HAPPENED, Is, Now, OWN_DONE, OWN_SLOT, RARE_DONE, RARE_SLOT } from '../data/happenings.ts';
+import { ACROSS, HAPPEN as N, HAPPEN_COUNTS, HAPPENED, Is, Now, OWN_DONE, OWN_SLOT, RARE_DONE, RARE_SLOT } from '../data/happenings.ts';
 import { growth } from '../data/home.ts';
 import { Mind } from '../enemies/mind.ts';
 import type { Game } from '../game.ts';
@@ -85,6 +85,14 @@ export function quiet(g: Game, x: number, z: number, r: number): boolean {
   return true;
 }
 export const beside = (i: number, x: number, z: number, r: number) => (T.x[i]! - x) ** 2 + (T.z[i]! - z) ** 2 < r * r;
+
+/** It stands there, and she goes round it: thing `i` has a body `r` wide, her own reckoned in. A little to one side always, so that nobody runs against it for ever. */
+export function firm(g: Game, i: number, r: number, dt: number) {
+  const p = g.player, dx = Transform.x[p]! - T.x[i]!, dz = Transform.z[p]! - T.z[i]!, d = Math.sqrt(dx * dx + dz * dz);
+  if (d >= r) return;
+  const ux = d > 0.01 ? dx / d : ACROSS, uz = d > 0.01 ? dz / d : ACROSS, out = Math.min(r - d, 9 * dt), x = Transform.x[p]! + (ux + uz * 0.35) * out, z = Transform.z[p]! + (uz - ux * 0.35) * out;
+  if (g.nav.free(x, z, 0.35)) { Transform.x[p] = x; Transform.z[p] = z; }
+}
 
 /** Gets to its feet, with its light on, and looks that way. */
 export function up(g: Game, i: number, x: number, z: number) {

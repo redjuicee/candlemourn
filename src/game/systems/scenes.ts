@@ -40,7 +40,7 @@ export const scene = {
 };
 /** Where the ones who are fetched stand, in metres along the row. */
 const ROW = [-1.65, -0.55, 1.65] as const;
-const at = { time: 0, next: 0, puffs: 0, guests: 0, turned: 0, found: 0, hand: 0, read: 0, wins: 0, let: 0, drops: 0, asked: 0, right: 0, rights: 0, way: 0, came: 0, sent: false };
+const at = { time: 0, next: 0, puffs: 0, guests: 0, turned: 0, found: 0, hand: 0, read: 0, wins: 0, let: 0, drops: 0, asked: 0, right: 0, rights: 0, way: 0, came: 0, sent: false, wait: 0 };
 const fresh = { ...at }, blank = { said: '', done: '', name: '', line: '', open: false, flame: 1, danced: 0, place: 0, late: 0, mine: 0, hers: 0, stake: 0, shown: false, pot: 0, inRow: 0, drawn: 0 };
 const who = new Int32Array(GUESTS), doing = new Uint8Array(GUESTS), step = new Int32Array(GUESTS), trail = new Float32Array(POINTS * 2), spot = new Float32Array(2);
 interface Question { asks: string; right: string; wrong: string }
@@ -281,11 +281,13 @@ export function likeness(g: Game, i: number, dt: number, x: number, z: number) {
     // Too far behind to know the way: she has it from where the trail begins now.
     if (at.way - step[part]! >= POINTS - 2) step[part] = at.way - POINTS + 3;
     const last = at.way - Math.ceil((L.behind * (part - 1)) / EACH), n = (step[part]! % POINTS) * 2;
-    if (step[part]! >= last) { Motion.vx[e] = Motion.vz[e] = 0; if (Anim.clip[e] !== Clip.idle) play(e, Clip.idle, 1, 0.2, true); } else if (to(e, trail[n]! - ex, trail[n + 1]! - ez, 0.3, dt)) step[part] = step[part]! + 1;
+    if (step[part]! >= last) { Motion.vx[e] = Motion.vz[e] = 0; if (Anim.clip[e] !== Clip.idle) play(e, Clip.idle, 1, 0.2, true); } else if (to(e, trail[n]! - ex, trail[n + 1]! - ez, 0.3, dt, Math.min(7, 2 + (last - step[part]!) * EACH * 1.5))) step[part] = step[part]! + 1;
+    going++;
   }
   const p = g.player, still = beside(mark, x, z, L.on) && Motion.vx[p]! ** 2 + Motion.vz[p]! ** 2 < 0.36 && quiet(g, x, z, N.peace);
-  if (!still) { if (scene.drawn > 0.25) step1(g, mark, Did.Moved, LIKENESS.moved); scene.drawn = T.held[mark] = 0; return; }
-  if (going > 0) return;
+  if (!still) { if (scene.drawn > 0.25) step1(g, mark, Did.Moved, LIKENESS.moved); scene.drawn = T.held[mark] = at.wait = 0; return; }
+  // He waits for whoever is still coming, but not for ever.
+  if (going > 0 && scene.drawn === 0 && (at.wait += dt) < L.patience) return;
   T.held[mark] = scene.drawn = scene.drawn + dt / L.still;
   if (scene.drawn < 1) return;
   const n = scene.inRow, { counts } = g.home.register;
@@ -295,9 +297,9 @@ export function likeness(g: Game, i: number, dt: number, x: number, z: number) {
   pay(g, more(g, L.pennies + n * L.each, 5), x, z); if (n >= L.many) kindness(g, x, z); else if (n > 0) dropLoot(g, x, z, levelOf(g), Rarity.Kept);
 }
 /** A step that way; true when they are there. */
-function to(e: number, dx: number, dz: number, near: number, dt: number): boolean {
+function to(e: number, dx: number, dz: number, near: number, dt: number, least = 1.4): boolean {
   const d = Math.sqrt(dx * dx + dz * dz);
   if (d < near) { Motion.vx[e] = Motion.vz[e] = 0; if (near < 0.2) play(e, Clip.idle, 1, 0.25, true); return true; }
-  const v = Math.min(5.6, Math.max(1.4, d * 4)); Motion.vx[e] = dx / d * v; Motion.vz[e] = dz / d * v; Transform.rot[e] = turn(Transform.rot[e]!, Math.atan2(dx, dz), 9 * dt); play(e, v > 3 ? Clip.run : Clip.walk, v > 3 ? 1.1 : 1.2, 0.15, true);
+  const v = Math.min(7, Math.max(least, d * 4)); Motion.vx[e] = dx / d * v; Motion.vz[e] = dz / d * v; Transform.rot[e] = turn(Transform.rot[e]!, Math.atan2(dx, dz), 9 * dt); play(e, v > 3 ? Clip.run : Clip.walk, v > 3 ? 1.1 : 1.2, 0.15, true);
   return false;
 }

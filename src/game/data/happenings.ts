@@ -63,13 +63,13 @@ export const HAPPEN = {
   hiding: { hold: 0.8, /** Of them, and how far from her they went, as the crow flies. */ many: 3, from: 8, to: 26, found: 1.7, pennies: 55 },
   hopscotch: { hold: 0.7, /** Seconds for each square. */ each: 3.2, /** So near its middle is in it, and so near another's is in that one. */ on: 0.45, wrong: 0.3, pennies: 55 },
   /** A cake with its candle lit: guests come one by one to put it out, out of kindness, and she turns them round by standing in their way; in between there are steps on the floor to be danced. */
-  cake: { hold: 0.8, lasts: 44, /** Free floor all round. */ room: 1.5, guests: 9, first: 2.5, every: 4.4, from: 7.5, speed: 1.75, /** So near it one can blow. */ blows: 1.15, puff: 0.34, /** So near a guest she is in the way. */ turns: 1.25, /** The steps go round it at `ring`; each waits for `step` seconds. */ ring: 2.1, places: 8, on: 0.5, step: 3.2, whole: 14, leave: 13, pennies: 45, each: 3 },
+  cake: { hold: 0.8, /** How wide it is, for her. */ body: 0.88, lasts: 44, /** Free floor all round. */ room: 1.5, guests: 9, first: 2.5, every: 4.4, from: 7.5, speed: 1.75, /** So near it one can blow. */ blows: 1.15, puff: 0.34, /** So near a guest she is in the way. */ turns: 1.25, /** The steps go round it at `ring`; each waits for `step` seconds. */ ring: 2.1, places: 8, on: 0.5, step: 3.2, whole: 14, leave: 13, pennies: 45, each: 3 },
   /** Three round a lamp, and a game that goes to nine. `stake` for each of three hands, of what was found tonight. */
-  cards: { hold: 0.9, /** Seconds to choose by standing on it, and before that to read what it says. */ choose: 1.1, read: 1.7, on: 0.8, hands: 3, stake: 10, buttons: 6, most: 5, aim: 9, leave: 9, pennies: 30 },
+  cards: { hold: 0.9, body: 0.85, /** Seconds to choose by standing on it, and before that to read what it says. */ choose: 1.1, read: 1.7, on: 0.8, hands: 3, stake: 10, buttons: 6, most: 5, aim: 9, leave: 9, pennies: 30 },
   /** Three questions. A right one goes in the pot, a wrong one empties it, and not knowing costs nothing. */
-  well: { hold: 0.9, choose: 1.1, read: 1.5, on: 0.8, listen: 1.2, drop: 1.1, each: 30, leave: 10 },
+  well: { hold: 0.9, body: 1.05, choose: 1.1, read: 1.5, on: 0.8, listen: 1.2, drop: 1.1, each: 30, leave: 10 },
   /** Somebody who draws whoever stands still. */
-  likeness: { hold: 0.9, many: 3, from: 7, to: 24, near: 1.6, still: 5, on: 0.7, behind: 1.1, pennies: 25, each: 20 },
+  likeness: { hold: 0.9, many: 3, from: 7, to: 24, near: 1.6, still: 5, /** So long he waits for whoever is still on the way. */ patience: 9, on: 0.7, behind: 1.1, pennies: 25, each: 20 },
 } as const;
 /** The way across the picture, for what stands side by side, and towards whoever looks at it. */
 export const ACROSS = Math.SQRT1_2;
