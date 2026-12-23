@@ -113,7 +113,7 @@ export class Water {
       // Walls and banks stand in it upside down: a dark hem along every edge.
       const hem: N = smoothstep(0.1, 0.62, wide).mul(mix(float(0.45), float(0.8), river)).oneMinus().toVar();
       const shine: N = heaven.mul(gloss).mul(hem).mul(inMoon.mul(1.1).add(0.8)).mul(fade).toVar();
-      const inside: N = vec3(0.10, 0.17, 0.17).mul(fade).mul(sky.night).mul(0.42).add(vec3(0.62, 0.95, 0.85).mul(inMoon).mul(mix(float(0.55), float(0.3), river))).toVar();
+      const inside: N = (pale ? vec3(0.155, 0.168, 0.170) : vec3(0.10, 0.17, 0.17)).mul(fade).mul(sky.night).mul(0.42).add((pale ? vec3(0.80, 0.88, 0.88) : vec3(0.62, 0.95, 0.85)).mul(inMoon).mul(mix(float(0.55), float(0.3), river))).toVar();
       v.lights.forEach(p, { characters: true }, (l: N, light: N) => {
         const L: N = l.div(max(length(l), 0.02)).toVar(), H: N = L.add(V).toVar(); H.divAssign(max(length(H), 0.01));
         const nh: N = saturate(dot(n, H)).toVar(), k: N = nh.pow(plain ? 240 : 90).toVar();
@@ -229,7 +229,7 @@ function flotsam(corks: boolean): InstancedBufferGeometry {
     rings.forEach(([r, y], i) => { const below = rings[Math.max(0, i - 1)]!, above = rings[Math.min(rings.length - 1, i + 1)]!, slope = below[0] - above[0], rise = above[1] - below[1]; for (let j = 0; j < N; j++) { const a = (j / N) * Math.PI * 2; corner(Math.sin(a) * r, y, Math.cos(a) * r, Math.sin(a) * rise, Math.max(slope, 0.001), Math.cos(a) * rise, rings[i]![2], k); } });
     for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < N; j++) { const a = first + i * N + j, b = first + i * N + ((j + 1) % N); idx.push(a, b, b + N, a, b + N, a + N); }
   };
-  const REED = [0.62, 0.52, 0.24], DARK = [0.27, 0.26, 0.10], GLASS = corks ? [0.34, 0.24, 0.15] : [0.07, 0.42, 0.24], ROPE = [0.48, 0.38, 0.22], LEAF = corks ? [0.44, 0.30, 0.11] : [0.34, 0.46, 0.15], BARK = [0.22, 0.165, 0.11], FELT = [0.30, 0.20, 0.115], BAND = [0.52, 0.42, 0.24];
+  const REED = [0.62, 0.52, 0.24], DARK = [0.27, 0.26, 0.10], GLASS = corks ? [0.20, 0.135, 0.085] : [0.07, 0.42, 0.24], ROPE = [0.48, 0.38, 0.22], LEAF = corks ? [0.44, 0.30, 0.11] : [0.34, 0.46, 0.15], BARK = [0.22, 0.165, 0.11], FELT = [0.30, 0.20, 0.115], BAND = [0.52, 0.42, 0.24];
   for (let i = 0; i < 5; i++) { const a = rng.range(-0.3, 0.3), x = rng.range(-0.12, 0.12), z = rng.range(-0.3, 0.1); stick(x, z, x + Math.sin(a) * 0.9, z + Math.cos(a) * 0.9, 0.034, 0.03, i % 3 ? REED : DARK, 0); }
   dome([[0.17, -0.06, GLASS], [0.17, 0.05, GLASS], [0.12, 0.13, GLASS], [0.05, 0.17, ROPE], [0.0, 0.18, ROPE]], 1); stick(0.1, 0.1, 0.55, 0.4, 0.016, 0.015, ROPE, 1);
   for (let i = 0; i < 9; i++) { const a = rng.range(0, 6.28), x = rng.range(-0.45, 0.45), z = rng.range(-0.45, 0.45); stick(x, z, x + Math.sin(a) * 0.2, z + Math.cos(a) * 0.2, 0.05, 0.016, i % 4 ? LEAF : REED, 2); }

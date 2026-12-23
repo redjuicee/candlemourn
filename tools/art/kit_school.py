@@ -796,15 +796,15 @@ def bank(name, seed, half, houses, trees, stair=None):
     p = Piece(name, ground=False, ao_reach=0.8)
     n, m = int(round(half * 1.08)), 7 if half > 9 else 5
     # It widens as it goes back, and goes on past the edge of the picture.
-    zs, ys, wide = (1.6, 0.9, -1.2, -4.6, -9.0, -15.0, -24.0), (-0.25, 0.22, 0.32, 1.1, 1.5, 2.6, 3.4), (1.0, 1.0, 1.1, 1.3, 1.6, 1.9, 2.2)
+    zs, ys, wide = (1.6, 0.9, -1.2, -4.6, -9.0, -15.0, -24.0), (-0.25, 0.22, 0.32, 1.1, 1.5, 2.6, 3.4), (1.06, 1.08, 1.18, 1.35, 1.6, 1.9, 2.2)
     v = []
     for j in range(m):
         for i in range(n + 1):
             x = -half + 2 * half * i / n
             edge = min(1, (half - abs(x)) / 3.0)
-            v.append((x * wide[j], -0.25 + (ys[j] + 0.25) * edge + (r.uniform(-0.10, 0.16) if 0 < j else 0) * edge, zs[j] + r.uniform(-0.3, 0.3) * edge))
+            v.append((x * wide[j] + r.uniform(-0.7, 0.7), -0.25 + (ys[j] + 0.25) * edge + (r.uniform(-0.10, 0.16) if 0 < j else 0) * edge, zs[j] + r.uniform(-0.3, 0.3) * edge))
     f = [t for j in range(m - 1) for i in range(n) for a in [j * (n + 1) + i] for t in ((a, a + 1, a + n + 2), (a, a + n + 2, a + n + 1))]
-    p.add(orient(Part(v, f, 'cloth_bone', dye=CHARCOAL, soot=lambda v: np.clip(0.30 - v[:, 2] * 0.03, 0.3, 0.8), tint=0.3, wear=0, angle=80), (0, 1, 0)))
+    p.add(orient(Part(v, f, 'sett', soot=lambda v: np.clip(0.62 - v[:, 2] * 0.02, 0.6, 1.0), tint=0.1, wear=0, angle=80, uvscale=0.6), (0, 1, 0)))
     for x, z, w, h, ry in houses:
         house(p, x, z, w, h, r, ry)
     for x, z, s in trees:
