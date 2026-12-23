@@ -21,7 +21,7 @@ import { small } from './small.ts';
 
 /** Paler than a dish and greener than the moon: nothing else in the night has it. */
 const ASIDE: Rgb = [1.15, 1.45, 1.05];
-const PAPER: Rgb = [0.78, 0.72, 0.58], WOOD: Rgb = [0.2, 0.125, 0.07], PEWTER: Rgb = [0.34, 0.35, 0.37], SACK: Rgb = [0.3, 0.24, 0.15], BLACK: Rgb = [0, 0, 0], EEL_SKIN: Rgb = [0.045, 0.06, 0.05];
+const PAPER: Rgb = [0.78, 0.72, 0.58], WOOD: Rgb = [0.2, 0.125, 0.07], PEWTER: Rgb = [0.34, 0.35, 0.37], SACK: Rgb = [0.3, 0.24, 0.15], BLACK: Rgb = [0, 0, 0], EEL_SKIN: Rgb = [0.045, 0.06, 0.05], EEL_WATER: Rgb = [0.1, 0.16, 0.16];
 /** What lies two rooms on, by AreaId: boot leather, a cup, a collar. */
 const LOST: readonly Rgb[] = [[0.16, 0.09, 0.05], [0.7, 0.68, 0.62], [0.32, 0.08, 0.06]];
 const mote: Spec = { ...R.mote, color: [1.5, 1.8, 1.4], life: 2.1, size: 0.034, gravity: -0.3 };
@@ -121,16 +121,20 @@ export class Happenings {
   /** A candle that is nearly down, and the stool somebody put there for whoever was coming. */
   private alone(i: number, x: number, y: number, z: number, is: number) {
     const { solids: s } = this.fx, r = T.rot[i]!, sx = x - Math.sin(r) * 0.75, sz = z - Math.cos(r) * 0.75;
-    this.candle(x, y, z, 2.2 - 1.2 * (is === Is.Done ? 1 : T.held[i]!), is === Is.Done ? 0 : 1, i, false);
+    this.candle(x, y, z, 1.5 - 0.7 * (is === Is.Done ? 1 : T.held[i]!), is === Is.Done ? 0 : 1, i, false);
     s.show(S.Plank, WOOD, 1, 0, sx, y + 0.4, sz, 0.2, 0.025, 0.2, 0, 1, 0, r, 0.3);
     for (let k = -1; k <= 1; k += 2) s.show(S.Plank, WOOD, 0.8, 0, sx + Math.cos(r) * 0.14 * k, y + 0.19, sz - Math.sin(r) * 0.14 * k, 0.022, 0.19, 0.16, 0, 1, 0, r, 0.5);
   }
   /** A bucket with a hoop round it, water to the brim, and as much of him as there is room for. */
   private bucket(x: number, y: number, z: number, r: number) {
     const { fx } = this, s = fx.solids;
-    s.show(S.Candle, WOOD, 1.6, 0, x, y + 0.17, z, 0.17, 0.17, 0.17, 0, 1, 0, r, 0.3);
-    s.show(S.Candle, PEWTER, 0.8, 0, x, y + 0.24, z, 0.178, 0.018, 0.178, 0, 1, 0, r, 0.6);
-    for (let k = 0; k < 6; k++) { const a = fx.time * 0.8 + k * 0.62, m = 0.1 - k * 0.006; s.show(S.Glob, EEL_SKIN, 1.4, 0, x + Math.sin(a) * m, y + 0.35 + 0.012 * Math.sin(a * 3), z + Math.cos(a) * m, 0.05 - k * 0.005, 0.035, 0.05 - k * 0.005, 0, 1, 0, a, 0.5); }
+    for (let k = 0; k < 8; k++) {
+      const a = r + (k / 8) * TAU, sx = Math.sin(a), sz = Math.cos(a);
+      s.show(S.Plank, WOOD, 1 + 0.25 * (k & 1), 0, x + sx * 0.165, y + 0.17, z + sz * 0.165, 0.069, 0.17, 0.013, 0, 1, 0, a, k * 0.11);
+      s.show(S.Plank, PEWTER, 0.8, 0, x + sx * 0.176, y + 0.24, z + sz * 0.176, 0.075, 0.015, 0.008, 0, 1, 0, a, 0.6);
+    }
+    s.show(S.Plate, EEL_WATER, 1, 0, x, y + 0.29, z, 0.16, 0.16, 0.008, 1, 0, 0, -Math.PI / 2, 0.4);
+    for (let k = 0; k < 6; k++) { const a = fx.time * 0.8 + k * 0.62, m = 0.1 - k * 0.006; s.show(S.Glob, EEL_SKIN, 1.4, 0, x + Math.sin(a) * m, y + 0.315 + 0.012 * Math.sin(a * 3), z + Math.cos(a) * m, 0.05 - k * 0.005, 0.035, 0.05 - k * 0.005, 0, 1, 0, a, 0.5); }
   }
   /** Boards on trestles, a bench down each side, eleven plates, and three ends of candle down the middle. */
   private table(i: number, x: number, y: number, z: number) {
