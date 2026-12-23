@@ -18,7 +18,7 @@ import { ARM, armGeometry, beyondGeometry, cartGeometry, houseGeometry, moundGeo
 
 const WHITE: Rgb = [1, 1, 1];
 /** By AreaId: slates, tiles from the kiln by the weir, thatch, lead, snow. */
-const ROOFS: readonly Rgb[] = [[0.085, 0.095, 0.115], [0.17, 0.085, 0.06], [0.24, 0.185, 0.10], [0.11, 0.115, 0.125], [0.55, 0.62, 0.72]];
+const ROOFS: readonly Rgb[] = [[0.085, 0.095, 0.115], [0.17, 0.085, 0.06], [0.125, 0.092, 0.048], [0.11, 0.115, 0.125], [0.42, 0.48, 0.57]];
 /** What lies beyond the hedges: earth, nothing (there is the river), a field at night, the river, nothing (there is snow). */
 const BEYOND: readonly (Rgb | null)[] = [[0.050, 0.054, 0.058], null, [0.070, 0.078, 0.036], null, null];
 /** What the hill is made of. */
@@ -58,7 +58,7 @@ export class RoadFx implements JobFx {
     const near = warm || Math.max(Math.abs(r.hill.x - x), Math.abs(r.hill.z - z)) < FAR + 8;
     if (near) { const h = r.hill, along = h.d > h.w, q = mound.q; q[0] = h.x + (along ? 0 : h.w / 2); q[1] = 0; q[2] = h.z + (along ? h.d / 2 : 0); q[3] = 1; q[4] = along ? 0 : Math.PI / 2; q[5] = 0; mound.put(EARTH[g.dungeon.area ?? 0] ?? EARTH[0]!); }
     if (near) for (let i = 0; i < r.hill.homes.length; i++) {
-      const h = r.hill.homes[i]!, k = this.folk.panes[i]!, s = Math.sin(h.rot), c = Math.cos(h.rot), d = g.dungeon, y = d.ground![Math.floor(h.z) * d.w + Math.floor(h.x)]!, X = h.x + c * DOOR - s * 1.02, Z = h.z - s * DOOR - c * 1.02;
+      const h = r.hill.homes[i]!, k = this.folk.panes[i]!, s = Math.sin(h.rot), c = Math.cos(h.rot), d = g.dungeon, y = d.ground![Math.floor(h.z) * d.w + Math.floor(h.x)]!, X = h.x + c * DOOR - s * 0.72, Z = h.z - s * DOOR - c * 0.72;
       const q = house.q; q[0] = X; q[1] = y; q[2] = Z; q[3] = 1; q[4] = h.rot + 6.2832; q[5] = k * (0.92 + 0.06 * Math.sin(fx.time * 5.1 + i * 2)); house.put(ROOFS[g.dungeon.area ?? 0] ?? ROOFS[AreaId.Abbey]!);
       // Somebody has seen to the fire as well.
       if (k > 0.3 && rnd() < fx.dt * 2.2 * k) p.spawn(smoke, X + c * 1.25 - s * 1.7 + spread(0.05), y + 5.2, Z - s * 1.25 - c * 1.7 + spread(0.05), 0.15, 0.7, 0.05, 1.2);
