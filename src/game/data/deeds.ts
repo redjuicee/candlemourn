@@ -34,7 +34,7 @@ export const C = {
   years: 'years', kindnesses: 'kindnesses', thrice: 'thrice', worn: 'worn', wornCherished: 'worn.cherished', together: 'worn.together', beloved: 'found.beloved', fondest: 'fondest', night: 'night', deepest: 'deepest', whole: 'whole', dry: 'dry', quick: 'quick', lastStub: 'lastStub', thread: 'thread', busiest: 'busiest',
   /** At the Ferry School: ropes pulled with somebody there to sit down, a Monitor stopped before the bell, what the dog had, lamps lit with no hand on her since the last. All four lights in one sitting. */
   ropes: 'rope', bellStopped: 'bell.stopped', fetched: 'fetched', slateFree: 'slate.free', allFour: 'allFour',
-  /** In the Round: doors that were opened to a knock, and hats taken off in the light of one. */ doors: 'doors', hats: 'hats',
+  /** In the Round: doors that were opened to a knock, and hats taken off in the light of one (counted in systems/knock.ts). */ doors: 'knock', hats: 'knock.hats',
   /** The Wake: the longest she sat up, in whole minutes, the tallest candle, and the most who were finished at one. */ wakeMinutes: 'job.wake.minutes', wakeRings: 'job.wake.rings', wakeGuests: 'job.wake.finished',
   /** The almanack: dates that counted, and the most that one came to. */ leaves: 'almanack', leafBest: 'almanack.best',
   /** Not for anybody to read: the last night (night * 10 + ClassId) on which somebody went out, or drank. */

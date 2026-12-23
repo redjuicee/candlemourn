@@ -22,6 +22,7 @@ import { DOOR, LECTERN } from '../world/homespots.ts';
 import { boardReading } from './nights/board.ts';
 import { isNews, isOut, LANTERN, NEWS_OF, wentTo } from './nights/news.ts';
 import { Remembered } from './nights/remembered.ts';
+import { DoorSign } from './nights/doors.ts';
 import { RopeSign } from './nights/ropes.ts';
 import { isHers } from '../game/systems/farthing.ts';
 import { FARTHING_UI } from '../game/words/farthing.ts';
@@ -253,7 +254,7 @@ NAMES[ModelId.Drowned] = DEAD_NAMES.drowned; NAMES[ModelId.Eelwife] = DEAD_NAMES
 NAMES[ModelId.Gleaner] = DEAD_NAMES.gleaner; NAMES[ModelId.Crowman] = DEAD_NAMES.crowman; NAMES[ModelId.Mower] = DEAD_NAMES.mower;
 const HEIGHT = [2, 2.05, 2.05, 1.35, 2.3, 3.3, 3.6]; HEIGHT[ModelId.Drowned] = 1.85; HEIGHT[ModelId.Eelwife] = 2.15; HEIGHT[ModelId.Lockman] = 3.1; HEIGHT[ModelId.Gleaner] = 1.6; HEIGHT[ModelId.Crowman] = 2.6; HEIGHT[ModelId.Mower] = 2.9;
 NAMES[ModelId.Monitor] = DEAD_NAMES.monitor; NAMES[ModelId.Slate] = DEAD_NAMES.slate; NAMES[ModelId.FerryDog] = DEAD_NAMES.ferry_dog; HEIGHT[ModelId.Monitor] = 2.75; HEIGHT[ModelId.Slate] = 1.75; HEIGHT[ModelId.FerryDog] = 1.1;
-NAMES[ModelId.Neighbour] = DEAD_NAMES.neighbour; NAMES[ModelId.Lamplighter] = DEAD_NAMES.lamplighter; NAMES[ModelId.Coalman] = DEAD_NAMES.coalman; NAMES[ModelId.Goose] = DEAD_NAMES.goose; HEIGHT[ModelId.Lamplighter] = 2.6; HEIGHT[ModelId.Coalman] = 2.8; HEIGHT[ModelId.Goose] = 1.2;
+NAMES[ModelId.Neighbour] = DEAD_NAMES.neighbour; NAMES[ModelId.Lamplighter] = DEAD_NAMES.lamplighter; NAMES[ModelId.Coalman] = DEAD_NAMES.coalman; NAMES[ModelId.Goose] = DEAD_NAMES.goose; HEIGHT[ModelId.Neighbour] = 1.9; HEIGHT[ModelId.Lamplighter] = 2.7; HEIGHT[ModelId.Coalman] = 2.6; HEIGHT[ModelId.Goose] = 1.15;
 
 class Hover {
   private readonly on: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly bar: Scale; private readonly soft: Scale; private lag = 1;
@@ -391,18 +392,20 @@ export class WorldLayer {
   hint = false; hush = false; /** Something is being said over the middle of the picture. */ title = false; /** And it is said large. */ large = false;
   /** Somebody is being hit just now; a page or the large map lies over everything. */ busy = false; covered = false;
   private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall; private readonly lost: Lost; private readonly signs: Signs; private readonly dishes: Dishes; private readonly remembered: Remembered; private readonly aside: Aside;
-  private readonly visitor: Visitor; private readonly rope: RopeSign; private readonly dog: DogSign;
+  private readonly visitor: Visitor; private readonly rope: RopeSign; private readonly door: DoorSign; private readonly dog: DogSign;
   constructor(root: HTMLElement, g: Game) {
-    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.aside = new Aside(root); this.visitor = new Visitor(root); this.rope = new RopeSign(root); this.dog = new DogSign(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
+    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.aside = new Aside(root); this.visitor = new Visitor(root); this.rope = new RopeSign(root); this.door = new DoorSign(root); this.dog = new DogSign(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
   }
   /** A kindness was taken: index into KINDNESS_IDS. */
   took(kind: number) { this.dishes.took(kind); }
   /** F: takes the dish that is meant, or the nearest, or pulls the bell rope she stands by. False when there is neither. */
-  takeDish(g: Game) { return this.dishes.take(g) || this.rope.pull(g) || this.dog.pet(g); }
+  takeDish(g: Game) { return this.dishes.take(g) || this.rope.pull(g) || this.door.knock(g) || this.dog.pet(g); }
   /** He is there, and would like it. */
   get byDog() { return this.dog.offers; }
   /** She stands near a bell rope that would do something. */
   get byRope() { return this.rope.offers; }
+  /** She stands near a door that somebody would open. */
+  get byDoor() { return this.door.offers; }
   hit(target: number, x: number, y: number, z: number, amount: number, flags: number) {
     if (!settings.damageNumbers) return;
     const mine = (flags & HitFlag.OnPlayer) !== 0;
@@ -412,8 +415,8 @@ export class WorldLayer {
   frame(v: View, g: Game, dt: number) {
     const p = this.projector;
     p.read(v);
-    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint, this.busy); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title, this.large); this.aside.frame(g, p, this.title || this.covered); this.visitor.frame(g, p, dt, this.title || this.covered); this.rope.frame(g, p, this.covered); this.dog.frame(g, p, this.covered || this.title); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
+    this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint, this.busy); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title, this.large); this.aside.frame(g, p, this.title || this.covered); this.visitor.frame(g, p, dt, this.title || this.covered); this.rope.frame(g, p, this.covered); this.door.frame(g, p, this.covered); this.dog.frame(g, p, this.covered || this.title); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
   }
-  clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); this.visitor.clear(); this.rope.clear(); this.dog.clear(); }
+  clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); this.visitor.clear(); this.rope.clear(); this.door.clear(); this.dog.clear(); }
   rehearse(on: boolean) { this.loot.rehearse(on); }
 }

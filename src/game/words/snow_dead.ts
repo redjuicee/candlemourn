@@ -35,6 +35,8 @@ export const FINISHED_SNOW: readonly Finished[] = [
   { name: 'Isaac Bellamy', line: 'who was afraid of the dark, and did it for that', kind: 'lamplighter' },
   { name: 'Felix Hartnoll', line: 'who had no lamp by his own door', kind: 'lamplighter' },
   { name: 'Gideon Pell', line: 'who came by at dusk, and was how we knew', kind: 'lamplighter' },
+  { name: 'Seth Barlow', line: 'who knew who was up late, and never said', kind: 'lamplighter' },
+  { name: 'Orla Fitch', line: 'who had a good word for each, but the ninth', kind: 'lamplighter' },
 
   // Always asked in.
   { name: 'Bartholomew Cotter', line: 'who was always asked in, and never sat down', kind: 'coalman' },
@@ -49,6 +51,8 @@ export const FINISHED_SNOW: readonly Finished[] = [
   { name: 'Magnus Rigby', line: 'who was owed by the whole Row, and said so to none', kind: 'coalman' },
   { name: 'Nathan Cleave', line: 'who had cold hands all his life', kind: 'coalman' },
   { name: 'Obed Farrant', line: 'who left two sacks where one was paid for', kind: 'coalman' },
+  { name: 'Barnaby Cole', line: 'who was called that before he took up the trade', kind: 'coalman' },
+  { name: 'Mabel Stoke', line: 'who carried two up the hill, and a bun', kind: 'coalman' },
 
   // Nobody ever told the geese.
   { name: 'The Bailiff', line: 'who had the vicar up a wall until noon', kind: 'goose' },
@@ -59,4 +63,26 @@ export const FINISHED_SNOW: readonly Finished[] = [
   { name: 'Dumpling', line: 'who thought that she was a hen, and was kind', kind: 'goose' },
   { name: 'The Loud One', line: 'who was right about the fire', kind: 'goose' },
   { name: 'Admiral', line: 'who took the pond, and held it', kind: 'goose' },
+  { name: 'Baroness', line: 'who chased the post for eleven years', kind: 'goose' },
+  { name: 'Gerald', line: 'who turned out to be laying', kind: 'goose' },
+  { name: 'Mrs Pym', line: 'who was named after somebody, and it was noticed', kind: 'goose' },
+  { name: 'Stuffing', line: 'who was meant for a feast, and came to it', kind: 'goose' },
+  { name: 'The Reverend', line: 'who hissed at bells', kind: 'goose' },
+  { name: 'Little Annie', line: 'who was the largest by some way', kind: 'goose' },
 ];
+
+/** Over a door of the Round as she comes near (systems/knock.ts), and what is said when somebody opens. */
+export const DOOR_UI = {
+  name: 'A Door',
+  /** Not knocked at yet; knocked at once, before the lamp; and again. */
+  ready: 'Knock, and somebody opens.', waits: 'They have only just sat down. Again, when the lamp burns.', done: 'Twice is neighbourly. Three times is a nuisance.',
+  /** Said as the light falls out: before the lamp, after it. With somebody there to take a hat off, and with nobody. */
+  opened: ['Somebody opens. Hats off, all of them.', 'Somebody opens, and says nothing about the hour.'],
+  brick: 'Somebody opens. There is a hot brick in your hands.',
+} as const;
+export const SNOW_HINTS = {
+  neighbours: 'They hold on to each other. Hit the middle one hard.',
+  coalman: 'Three swings, and the sack is empty. Then he is cold.',
+  geese: 'They only go straight. Step to the side.',
+  knock: 'knocks. In the light from a door they take their hats off.',
+} as const;

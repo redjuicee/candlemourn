@@ -3,6 +3,7 @@ import { HEAVY_UI } from '../game/words/heavy.ts';
 import { Bar } from '../game/ids.ts';
 import { FARTHING_UI } from '../game/words/farthing.ts';
 import { SCHOOL_HINTS } from '../game/words/ropes.ts';
+import { SNOW_HINTS } from '../game/words/snow_dead.ts';
 import { CLASSES, CLASS_SAYS, HINTS, HOUSE_UI, type ClassSays } from '../game/text.ts';
 
 /**
@@ -24,6 +25,10 @@ export const HINT = {
   reap: { key: '', text: '', own: 'main' },
   rope: { key: 'F', text: SCHOOL_HINTS.rope },
   ink: { key: '', text: SCHOOL_HINTS.ink },
+  neighbours: { key: '', text: SNOW_HINTS.neighbours },
+  geese: { key: '', text: SNOW_HINTS.geese },
+  coalman: { key: '', text: SNOW_HINTS.coalman },
+  knock: { key: 'F', text: SNOW_HINTS.knock },
   dish: { key: '', text: 'Somebody left these for you. They last until the candle is out.' },
   bundle: { key: '', text: HINTS.bundle },
   bundleOnce: { key: '', text: HINTS.bundleOnce },

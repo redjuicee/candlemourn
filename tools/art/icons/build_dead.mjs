@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const WHO = ['tallowed_a', 'wickhound', 'chandler', 'tollman', 'osmer', 'drowned', 'eelwife', 'lockman', 'hester', 'gleaner', 'crowman', 'mower', 'harvey', 'monitor', 'slate', 'ferry_dog', 'allbright'];
+const WHO = ['tallowed_a', 'wickhound', 'chandler', 'tollman', 'osmer', 'drowned', 'eelwife', 'lockman', 'hester', 'gleaner', 'crowman', 'mower', 'harvey', 'monitor', 'slate', 'ferry_dog', 'allbright', 'neighbour', 'lamplighter', 'coalman', 'goose', 'perrin'];
 const W = 220, H = 260, SS = 3, w = W * SS, hh = H * SS;
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });

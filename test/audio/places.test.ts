@@ -14,7 +14,7 @@ import { school } from '../../src/audio/kits/school.ts';
 import { GATE_SOUNDS, ORCHARD_SOUNDS } from '../../src/audio/kits/jobs.sounds.ts';
 import { JobId } from '../../src/game/data/jobs.ts';
 import { SCHOOL_SOUNDS } from '../../src/audio/kits/school.sounds.ts';
-import { lies, snowKit } from '../../src/audio/kits/snow.ts';
+import { snowKit } from '../../src/audio/kits/snow.ts';
 import { SNOW_SOUNDS } from '../../src/audio/kits/snow.sounds.ts';
 import { Music } from '../../src/audio/music.ts';
 import { ROOMS, SMALL } from '../../src/audio/rooms.ts';
@@ -23,6 +23,7 @@ import { weir } from '../../src/audio/kits/weir.ts';
 import { WEIR_SOUNDS } from '../../src/audio/kits/weir.sounds.ts';
 import type { Mixer } from '../../src/audio/mixer.ts';
 import { jobs, needs, NOTES, SOUND_NAMES } from '../../src/audio/sounds.ts';
+import { laySnow, snow } from '../../src/game/systems/snow.ts';
 import { generate } from '../../src/world/gen.ts';
 import { Tile } from '../../src/world/types.ts';
 import { flatNav } from '../harness.ts';
@@ -87,20 +88,19 @@ test('a fight at the school: they stop when she looks round, the bell is announc
 /** A night up the lane, without the lane: enough of a game for the kit to hear. */
 const lane = () => { const a = arena(5, []); a.g.run.area = AreaId.Snow; a.g.dungeon.area = AreaId.Snow; snowKit.begin(a.g); return a.g; };
 test('up the lane: deep snow creaks, a trodden path does not, ice is ice, and each of them walks as they are', () => {
-  const g = lane(), ear = listener(AreaId.Snow), was = lies.at, mine = () => { ear.heard.clear(); snowKit.step(ear.m, g, 0, ModelId.Mourner, true, 0, 20, 20); return [...ear.heard.keys()].join(); };
-  try {
-    assert.equal(mine(), 'footSnow'); lies.at = () => 0; assert.equal(mine(), 'footTrodden');
-    const { w, h } = g.dungeon; (g.dungeon as { ice?: Uint8Array }).ice = new Uint8Array(w * h).fill(1); assert.equal(mine(), 'footIce');
-  } finally { lies.at = was; }
+  const g = lane(), ear = listener(AreaId.Snow), mine = () => { ear.heard.clear(); snowKit.step(ear.m, g, 0, ModelId.Mourner, true, 0, 20, 20); return [...ear.heard.keys()].join(); };
+  laySnow(g.dungeon); assert.equal(mine(), 'footSnow'); snow.deep.fill(0); assert.equal(mine(), 'footTrodden');
+  g.dungeon.ice = new Uint8Array(g.dungeon.w * g.dungeon.h).fill(1); assert.equal(mine(), 'footIce'); snow.on = false;
   for (const [model, name] of [[ModelId.Neighbour, 'stepSnow'], [ModelId.Lamplighter, 'footPole'], [ModelId.Coalman, 'footCoalman'], [ModelId.Goose, 'stepGoose'], [ModelId.Perrin, 'footPerrin'], [ModelId.TallowedA, 'stepSnow']] as const) { ear.heard.clear(); assert.ok(snowKit.step(ear.m, g, 1, model, false, 0, 20, 20)); assert.deepEqual([...ear.heard.keys()], [name]); }
 });
 
 test('up the lane: a door is knocked at and opened and shut, a row that has lost one calls out, and at the end the boots come off, once each', () => {
   const g = lane(), ear = listener(AreaId.Snow), news = g.events.reader(), stage = { mixer: ear.m, bed() {}, music: { lamps: 0 } };
-  g.events.emit(69 as Ev, g.player, 0, 0, 20, 0, 20, 3); tell(snowKit, g, ear, news); for (const n of ['knockThree', 'latch', 'hatsOff', 'hotBrick']) assert.ok(ear.heard.has(n), n);
-  g.events.emit(69 as Ev, g.player, 0, 1, 20, 0, 20, 0); tell(snowKit, g, ear, news); assert.ok(ear.heard.has('shutAgain'));
+  g.events.emit(Ev.Knock, g.player, 0, 0, 20, 0, 20, 3); tell(snowKit, g, ear, news); for (const n of ['knockThree', 'latch', 'hatsOff', 'hotBrick']) assert.ok(ear.heard.has(n), n);
+  g.events.emit(Ev.Knock, g.player, 0, 1, 20, 0, 20, 0); tell(snowKit, g, ear, news); assert.ok(ear.heard.has('shutAgain'));
   g.events.emit(Ev.Death, 5, 0, ModelId.Neighbour, 20, 0, 20); tell(snowKit, g, ear, news); assert.equal(ear.heard.get('whereAre'), 1);
   g.events.emit(Ev.Death, 5, 0, ModelId.Goose, 20, 0, 20); tell(snowKit, g, ear, news); assert.equal(ear.heard.get('whereAre'), 1);
+  for (let i = 0; i < 4; i++) snowKit.impact(ear.m, 7, SkillId.CoalSack, 20, 20); assert.equal(ear.heard.get('handsBeat'), 1, 'after three swings the sack is empty');
   g.level.state = 'ended'; g.level.seconds = 100; for (let t = 0; t < 16; t += 0.05) { ear.tick(900 + t); snowKit.frame(stage as never, g, 0.05); } assert.equal(ear.heard.get('bootsOff'), 6); assert.ok(snowKit.songAt > 12);
 });
 

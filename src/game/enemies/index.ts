@@ -32,6 +32,7 @@ import { clearMind, ctx, enter, isSmall, isTallowed, Mind, readWorld, resetCtx, 
 import { facePlayer, faceTravel, gait, halt, heading, lurch, move, steer, turnTo, wish } from './move.ts';
 import { mower } from './mower.ts';
 import { resetSchool, school, stepSchool } from './school.ts';
+import { resetSnow, snowDead, stepSnow } from './snow.ts';
 import { cancelStrikes, resetStrikes, stepStrikes, type EnemyHooks } from './strikes.ts';
 import { tallowed } from './tallowed.ts';
 import { tollman } from './tollman.ts';
@@ -99,7 +100,7 @@ export function createEnemySystem(hooks: EnemyHooks): System {
     name: 'enemies',
     init(g) {
       brains = g.world.query(Brain); zones = g.world.query(Zone);
-      resetCtx(); resetCrowd(); called.fill(0); resetStrikes(g); resetWays(); resetErrands(); resetWeir(g); resetField(g); resetSchool(g);
+      resetCtx(); resetCrowd(); called.fill(0); resetStrikes(g); resetWays(); resetErrands(); resetWeir(g); resetField(g); resetSchool(g); resetSnow(g);
     },
     step(g, dt) {
       if (g.time < ctx.time) { resetCtx(); resetCrowd(); resetWays(); resetErrands(); }
@@ -109,6 +110,7 @@ export function createEnemySystem(hooks: EnemyHooks): System {
       stepWeir(g);
       stepField(g, brains);
       stepSchool(g);
+      stepSnow(g);
       assignPlaces(g, brains);
       const calm = g.level.state === 'naming' || g.level.state === 'ended';
       for (let i = brains.count - 1; i >= 0; i--) {
@@ -240,7 +242,7 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
   else if (k === ModelId.Lockman) lockman(g, e);
   else if (k === ModelId.Crowman) crowman(g, e);
   else if (k === ModelId.Mower) mower(g, e);
-  else school(g, e, hooks.fireProjectile);
+  else if (!snowDead(g, e)) school(g, e, hooks.fireProjectile);
 }
 
 /** Down on the floor until `till`, whatever it was doing, and awake afterwards. The bell rope does this, and nothing the player has. */
@@ -253,6 +255,17 @@ export function sitDown(g: Game, e: number, till: number) {
   const dx = ctx.px - Transform.x[e]!, dz = ctx.pz - Transform.z[e]!; Mind.dist[e] = Math.sqrt(dx * dx + dz * dz);
   enter(e, S.Seated);
   play(e, Clip.sit, 1.6 + Model.seed[e]! * 0.5, 0.12, false, true);
+}
+
+/**
+ * Somebody has opened a door of the Round, and the light of it falls on this one: it stops, takes its hat off, and hits nobody until `till`
+ * (systems/knock.ts). The same as sitting down, but on its feet, and the Neighbours keep hold of each other.
+ */
+export function hatOff(g: Game, e: number, till: number) {
+  if (Brain.state[e] !== S.Seated) {
+    sitDown(g, e, till);
+    if (Brain.kind[e] !== ModelId.Goose) play(e, Clip.sit, 1.4 + Model.seed[e]! * 0.4, 0.12, false, true);
+  } else if (Mind.sitTill[e]! < till) Mind.sitTill[e] = till;
 }
 
 /** Undoes what a move may have left on the body. */

@@ -97,7 +97,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       if (d.area === AreaId.Field) decks.gleaner.push(...decks.tallowed);
       // Half the village had sat in those rows.
       if (d.area === AreaId.School) decks.slate.push(...decks.tallowed);
-      // And everybody has been somebody's neighbour.
+      // The lane went up from the village.
       if (d.area === AreaId.Snow) decks.neighbour.push(...decks.tallowed);
       for (const k in deck) deck[k as FinishedKind] = 0;
       wakeAt.fill(0); formed = 0; placeIn = d.start.place; placeFor = 0; namedAt = -10; unnamed = 0; nextName = 0; wantRespawn = false; chrismTaken = false; sealed = false; lastLamp = -1; mended = 0;

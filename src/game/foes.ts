@@ -16,10 +16,10 @@ import { AREA_KEYS, AreaId, CLASS_KEYS, FIELD_DEAD, ModelId, roleOf, WEIR_DEAD }
 export const under = (g: Game, id: ConditionId) => { const n = g.run.notice; return n !== null && (CONDITION_IDS[n.condition] === id || (n.with !== undefined && CONDITION_IDS[n.with] === id)); };
 export const pays = (g: Game, id: PayId) => g.run.notice !== null && g.run.leaf === null && PAY_IDS[g.run.notice.pay] === id;
 /** One of the small ones, and one of the big ones, of the place where she is: for whatever calls somebody up. */
-export const smallOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Drowned : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Gleaner : g.dungeon.area === AreaId.School ? ModelId.Slate : ModelId.TallowedA);
-export const bigOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Lockman : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Mower : g.dungeon.area === AreaId.School ? ModelId.Monitor : ModelId.Tollman);
+export const smallOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Drowned : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Gleaner : g.dungeon.area === AreaId.School ? ModelId.Slate : g.dungeon.area === AreaId.Snow ? ModelId.Neighbour : ModelId.TallowedA);
+export const bigOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Lockman : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Mower : g.dungeon.area === AreaId.School ? ModelId.Monitor : g.dungeon.area === AreaId.Snow ? ModelId.Coalman : ModelId.Tollman);
 /** One who throws, of the place where she is. At the school that is a Slate with an inkwell: the level lays it out with the clip 'ink'. */
-export const throwingOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Eelwife : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Crowman : g.dungeon.area === AreaId.School ? ModelId.Slate : ModelId.Chandler);
+export const throwingOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Eelwife : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Crowman : g.dungeon.area === AreaId.School ? ModelId.Slate : g.dungeon.area === AreaId.Snow ? ModelId.Lamplighter : ModelId.Chandler);
 export const isBig = (model: number) => BIG.includes(model);
 
 /** Pennyweights: how many may be put on the scale. One when a candle has been put out at all, and one more than any that was put out with some on it. */
@@ -81,7 +81,9 @@ export function foggy(g: Game): boolean {
   return (r === 'start' || r === 'hub') && g.level.lampsLit === 0;
 }
 /** Share of the usual distance from which they notice her, and how far off they still know where she is. */
-export const deadSight = (g: Game) => (foggy(g) ? FOG : 1) * (under(g, 'fog') ? C.fog.sight : under(g, 'quiet') ? C.quiet.sight : 1);
+/** Snow swallows noise: up the lane they notice her from less far. Whoever has, follows her tracks. */
+export const HUSHED = 0.75;
+export const deadSight = (g: Game) => (foggy(g) ? FOG : g.dungeon.area === AreaId.Snow ? HUSHED : 1) * (under(g, 'fog') ? C.fog.sight : under(g, 'quiet') ? C.quiet.sight : 1);
 export const deadFar = (g: Game, usual: number) => (under(g, 'fog') ? Math.min(usual, C.fog.far) : usual);
 /** How far the news goes through a pack from the one she woke. */
 export const deadHear = (g: Game) => (under(g, 'quiet') ? C.quiet.hears : Infinity);

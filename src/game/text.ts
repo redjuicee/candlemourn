@@ -15,9 +15,9 @@ import { DEAD_NAMES_FIELD, FINISHED_FIELD } from './words/fielddead.ts';
 import { DEAD_NAMES_WEIR, FINISHED_WEIR } from './words/weir.ts';
 import { FINISHED_MORE } from './words/names.ts';
 import { DEAD_NAMES_SCHOOL, FINISHED_SCHOOL } from './words/school_dead.ts';
+import { DEAD_NAMES_SNOW, FINISHED_SNOW } from './words/snow_dead.ts';
 import { FIELD_INSCRIPTIONS, FIELD_PLACES, type FieldPlace } from './words/field.ts';
 import { SNOW_INSCRIPTIONS, SNOW_PLACES, type SnowPlace } from './words/snow.ts';
-import { DEAD_NAMES_SNOW, FINISHED_SNOW } from './words/snow_dead.ts';
 import { SCHOOL_INSCRIPTIONS, SCHOOL_PLACES, type SchoolPlace } from './words/school.ts';
 
 /**
@@ -211,7 +211,7 @@ export function related(a: number, b: number): boolean {
   return p !== undefined && q !== undefined && ((p.tie !== undefined && p.tie === q.tie) || FAMILY[a] === FAMILY[b]);
 }
 /** The last word of a name, or nothing in common for dogs and brothers, who have no surname. */
-const FAMILY: readonly string[] = FINISHED.map((f) => (f.kind === 'hound' || f.kind === 'chandler' ? f.name : f.name.slice(f.name.lastIndexOf(' ') + 1)));
+const FAMILY: readonly string[] = FINISHED.map((f) => (f.kind === 'hound' || f.kind === 'chandler' || f.kind === 'goose' ? f.name : f.name.slice(f.name.lastIndexOf(' ') + 1)));
 
 /** The end screen reads them back without the last word. It has been said once already. */
 export const FINISHED_READ_BACK: readonly string[] = FINISHED.map((f) => `${f.name}, ${f.line}.`);
