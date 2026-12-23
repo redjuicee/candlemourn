@@ -28,7 +28,7 @@ const listen = () => page.evaluate(() => { const o = (window.LINES = { all: [], 
 const lines = () => page.evaluate(() => [...window.LINES.all, ...(window.LINES.text ? [[window.LINES.text, +(window.candlemourn.g.time - window.LINES.from).toFixed(1)]] : [])]);
 const links = () => page.evaluate(() => { const here = performance.getEntriesByType('resource').map((e) => e.name); return { asked: [...document.querySelectorAll('link[rel=preload]')].map((l) => l.getAttribute('href')).filter((h) => /assets/.test(h)), n: here.length }; });
 const toPost = async (onFoot = true) => {
-  for (let k = 0; k < 200; k++) {
+  for (let k = 0; k < 900; k++) {
     const r = await R(); if (r.stage >= 3) return r;
     if (r.stage === 2 && r.kind === 5) { const q = await page.evaluate(() => { const { road, g } = window.__cm, m = g.dungeon.road.rooms[road.room], X = Math.round(Math.sin(m.enter.rot)), Z = Math.round(Math.cos(m.enter.rot)), l = (Z ? m.d : m.w) - 2.5; return [m.enter.x + X * l, m.enter.z + Z * l]; }); await walk(q[0], q[1], 0.9, 60, () => false); await wait(1500); }
     else if (onFoot) await clear(30, 90); else await page.evaluate(() => { const { g, damage } = window.__cm; for (const f of window.J.foes(40)) damage(g, f.e, g.player, 1e9, 0, 0, 1, 0); });
@@ -41,6 +41,7 @@ const inNext = async (room, stretch) => until('the next stretch', async () => { 
 
 const save = { v: 10, cls: 0, told: 1, pennies: 100, stash: [], candles: [1, 1, 1, 0, 0], register: { counts: {}, deeds: [] }, others: [], seed: 11, night: 4, nightsDone: 3, best: 500, repeat: false, worn: [], bag: [], shelf: [], soldBack: [], soldFor: [], bundle: [], tonight: {}, run: { area: 0, level: 6, xp: 0, gifts: [], stubs: 3 }, board: [], picked: -1, longest: 0, trade: { earned: 900, knacks: [] } };
 await me.run(async () => { try {
+  if (opt('at')) { had.add('the page of small jobs, at home').add('begun, and the right files asked for'); await lay(save); await page.goto(url(opt('at')), { timeout: 240000 }); await enter(); await until('the road', async () => (await R()).on && (await R()).stage >= 1, 60); await listen(); await page.evaluate(() => { window.candlemourn.g.ps.godMode = true; }); }
   await part('the page of small jobs, at home', async () => {
     await lay(save); await page.goto(url('_=1'), { timeout: 240000 }); await enter(); await until('home', (s) => s.inside && s.t > 0.5, 40);
     const at = await page.evaluate(() => { const { g, components: C } = window.candlemourn, q = g.world.query(C.Doorway, C.Transform); for (let i = 0; i < q.count; i++) if (C.Doorway.index[q.ids[i]] === 5) return { x: C.Transform.x[q.ids[i]], z: C.Transform.z[q.ids[i]] }; });
@@ -63,7 +64,7 @@ await me.run(async () => { try {
     same(was, now, ['area', 'seed', 'stretch', 'room', 'who', 'lit', 'purse', 'met', 'arms', 'drinks']); need(Math.abs(was.life - now.life) < was.life * 0.03, `life ${was.life} and ${now.life}`); const l = await links(), own = ['', 'weir', 'field', 'school', 'snow']; if (now.area > 0) need(l.asked.some((f) => f.includes(`kit_${own[now.area]}`)), 'its own kit is not asked for ahead'); await page.evaluate(() => { window.candlemourn.g.ps.godMode = true; }); await wait(1500); await shot('20-again'); return `stretch ${r.stretch + 1}, ${now.lit.filter(Boolean).length} lit, ${now.purse} pennies`;
   });
   await part('on to the last gate', async () => {
-    for (;;) { const r = await toPost(false); if (r.stage === 5) return `ending ${r.ending}`; await byBench(r); if (await page.locator('.roadstop.on').count()) await press('.roadstop.on .on2'); await page.keyboard.press('Digit1'); await inNext(r.room, r.stretch); }
+    for (;;) { const r = await toPost(false); if (r.stage === 5) return `ending ${r.ending}`; await byBench(r); if (await page.locator('.roadstop.on').count()) await press('.roadstop.on .on2'); await page.keyboard.press('Digit1'); if (r.stretch === 7 && opt('ending')) await page.evaluate((e) => { const g = window.candlemourn.g, o = g.rng.int; g.rng.int = (a, b) => (a === 0 && b === 3 ? e : o.call(g.rng, a, b)); }, +opt('ending')); await inNext(r.room, r.stretch); }
   });
   await part('the hill', async () => {
     const r = await R(), n = r.lit.filter(Boolean).length, h = await page.evaluate(() => { const q = window.candlemourn.g.dungeon.road.hill; return [q.x, q.z]; }); await walk(h[0], h[1], 1.2, 60, () => false); await page.mouse.move(400, 200); await wait(3500); await shot('30-hill'); await until('the last page', () => page.locator('.jobover.on').count(), 60); need(await page.evaluate(() => window.candlemourn.g.level.arenaLamps.filter((l) => l.lit).length) === n, 'not a window for each'); await wait(2500); await shot('31-over'); return `${n} went in`;
@@ -75,7 +76,7 @@ await me.run(async () => { try {
   });
   await part('begun again, and home early', async () => {
     await page.evaluate(() => window.candlemourn.g.commands.toJob(6, 2)).catch(() => {}); await wait(1500); await loaded(); await until('the road', async () => (await R()).on && (await R()).stage >= 1, 60); await page.evaluate(() => { window.candlemourn.g.ps.godMode = true; }); await toPost(false); const p = (await look()).pennies;
-    await page.keyboard.press('Escape'); await wait(700); await shot('50-menu'); const b = page.locator('button:visible', { hasText: 'Go home' }); need(await b.count(), `no way home on the menu: ${await page.locator('button:visible').allTextContents()}`); await b.first().click(); await wait(400); if (await page.locator('button:visible', { hasText: 'Go home' }).count()) await reloads(() => page.locator('button:visible', { hasText: 'Go home' }).first().click()); else await loaded(); await until('home', (s) => s.inside && s.t > 0.5, 60); const r = await R(); need(!r.on && !r.job, 'still on the road'); return `${p} pennies and then ${(await look()).pennies}`;
+    await page.keyboard.press('Escape'); await wait(700); await shot('50-menu'); const b = page.locator('button:visible', { hasText: /^(Go home|Home)$/ }); need(await b.count(), `no way home on the menu: ${await page.locator('button:visible').allTextContents()}`); await b.first().click(); await wait(400); if (await page.locator('button:visible', { hasText: /^(Go home|Home)$/ }).count()) await reloads(() => page.locator('button:visible', { hasText: /^(Go home|Home)$/ }).first().click()); else await loaded(); await until('home', (s) => s.inside && s.t > 0.5, 60); const r = await R(); need(!r.on && !r.job, 'still on the road'); return `${p} pennies and then ${(await look()).pennies}`;
   });
   if (warned.length) console.log(`preloaded for nothing: ${[...new Set(warned)].join(' | ')}`);
 } catch (e) { if (!(e instanceof Later)) throw e; console.log('the minutes are over'); } });

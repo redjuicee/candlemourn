@@ -12,7 +12,7 @@ import { Rarity, Slot } from '../game/ids.ts';
 /** Cloth and leather under lantern light, which bleaches: dark and full (docs/ART.md). */
 export const DYES = {
   wool: [0.27, 0.225, 0.15], white: [0.42, 0.41, 0.38], soot: [0.016, 0.015, 0.018], slate: [0.07, 0.078, 0.095], rust: [0.2, 0.05, 0.012], straw: [0.24, 0.14, 0.022],
-  leaf: [0.055, 0.13, 0.02], bottle: [0.01, 0.085, 0.06], blue: [0.012, 0.058, 0.25], plum: [0.1, 0.012, 0.075], brown: [0.095, 0.05, 0.024], rose: [0.28, 0.055, 0.075], red: [0.21, 0.012, 0.014],
+  leaf: [0.055, 0.13, 0.02], bottle: [0.01, 0.085, 0.06], blue: [0.012, 0.058, 0.25], plum: [0.1, 0.012, 0.075], brown: [0.095, 0.05, 0.024], rose: [0.115, 0.017, 0.03], red: [0.21, 0.012, 0.014],
 } as const satisfies Record<string, readonly [number, number, number]>;
 export type Dye = keyof typeof DYES;
 /** What a lantern is made of, and what its light is like, times the ordinary one: small steps, since the whole room is lit by it. Never blue: that is a vigil's. */
