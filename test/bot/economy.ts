@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { Ev } from '../../src/core/events.ts';
-import { Fighter, Health, Loot, Model, Transform } from '../../src/game/components.ts';
+import { Brain, Corpse, Fighter, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
 import { CONDITIONS_DO, OSMER_STATS, TRAITS_DO } from '../../src/game/data/enemies.ts';
 import { DEEDS } from '../../src/game/data/deeds.ts';
 import { CHANGE, DEATH, NIGHT, PENNIES, STRENGTHEN, TRADE } from '../../src/game/data/home.ts';
@@ -18,7 +18,7 @@ import { ALLBRIGHT_MOVES, ALLBRIGHT_STATS } from '../../src/game/data/allbright.
 import * as schoolData from '../../src/game/data/schooldead.ts';
 import { DROPS } from '../../src/game/data/items.ts';
 import { STEP, Where, type Game, type Item } from '../../src/game/game.ts';
-import { AreaId, CLASS_KEYS, NpcId, SLOT_COUNT, type Place } from '../../src/game/ids.ts';
+import { AreaId, CLASS_KEYS, MODEL_FILES, NpcId, SLOT_COUNT, type Place } from '../../src/game/ids.ts';
 import { buyPrice, sellPrice, strengthenPrice } from '../../src/game/keepsakes.ts';
 import { Simulation } from '../../src/game/run.ts';
 import { Rng } from '../../src/core/math.ts';
@@ -53,7 +53,7 @@ import { pct } from './summary.ts';
  * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things. gifts: whether she takes a kindness at each lamp. knacks: whether she spends her years in the trade.
  * weir: every which night, from the second on, is at the Weir (0: none). round: 1 goes round all three in turn, the Weir on the second night. field: from which night on (0 is the first) every one is at the Long Field; school: the same for the Ferry School. round: 4 takes the school in. board: whether she takes one of the three notices, at random, which also says where; 2: she takes it at the board in the house, when she is there. happens: 1, she does the happenings she comes across; 2, she begins them and walks off. deeds: share of the pennies that deeds pay. heavy: how many pennyweights she puts on the scale, as soon as there are so many to be had, from night heavyFrom on. climbs: 1, she puts one more on after a night in which she went out once at most, and takes one off after one with four or more. gives: after going out so often in one night she has had enough of it (0: never).
  */
-const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, school: 0, board: 0, deeds: 1, happens: 0, heavy: 0, heavyFrom: 2, climbs: 0, gives: 10 };
+export const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, school: 0, board: 0, deeds: 1, happens: 0, heavy: 0, heavyFrom: 2, climbs: 0, gives: 10 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
 const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, AGAIN, HESTER: HESTER_STATS, HESTER_MOVES, HARVEY: HARVEY_STATS, HARVEY_MOVES, ...fieldData, ALLBRIGHT: ALLBRIGHT_STATS, ALLBRIGHT_MOVES, ...schoolData, DEEDS: Object.fromEntries(DEEDS.map((d) => [d.id, d])), TRAITS_DO, CONDITIONS_DO, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
@@ -87,6 +87,12 @@ export interface Night {
 /** The level of tonight, in the place it is in, once there is more than one. */
 const place = (seed: number, area: number) => (generate as (seed: number, area?: number) => ReturnType<typeof generate>)(seed, area);
 let last: Game | null = null;
+/** Who of the dead is up within 14 m, for TRACE: model, state, metres, whether she can see it, hidden. */
+function nearby(g: Game): string {
+  const x = Transform.x[g.player]!, z = Transform.z[g.player]!, q = g.world.query(Brain, Fighter), out: string[] = [];
+  for (let i = 0; i < q.count; i++) { const e = q.ids[i]!, d = Math.hypot(Transform.x[e]! - x, Transform.z[e]! - z); if (d < 14 && !g.world.has(e, Corpse)) out.push(`${MODEL_FILES[Model.id[e]!]} state ${Brain.state[e]} ${d.toFixed(1)}m hp ${Health.hp[e]!.toFixed(0)} sight ${g.nav.sight(x, z, Transform.x[e]!, Transform.z[e]!)} hidden ${Model.hidden[e]} ghost ${Motion.ghost[e]} at ${Transform.x[e]!.toFixed(1)},${Transform.z[e]!.toFixed(1)}`); }
+  return out.join(' | ');
+}
 /** One night from this save on, `n` nights after the first. Tells what happened, and what the game keeps of it. */
 export function playNight(who: string, seed: number, n: number, save: Save | null, likes: ((kind: number) => number) | null = null): { r: Night; g: Game } {
   last?.world.reset();
@@ -170,7 +176,7 @@ export function playNight(who: string, seed: number, n: number, save: Save | nul
     // In a sitting going out costs a stub, and with the last one it is over.
     if (g.run.over) end = rec.end('out of stubs', '');
     if (!end && PLAY.gives > 0 && rec.r.deaths.length >= PLAY.gives) end = rec.end('gave up', '');
-    if (process.env.TRACE && end && end !== 'finished') console.log(who, seed, n + 1, end, 'at', Transform.x[g.player]!.toFixed(1), Transform.z[g.player]!.toFixed(1), g.level.place, 'lamps', g.level.lampsLit, 'doing', bot.doing, JSON.stringify(bot.goal), 'fetch', !!bot.fetch);
+    if (process.env.TRACE && end && end !== 'finished') console.log(who, seed, n + 1, end, 'at', Transform.x[g.player]!.toFixed(1), Transform.z[g.player]!.toFixed(1), g.level.place, 'lamps', g.level.lampsLit, 'doing', bot.doing, JSON.stringify(bot.goal), 'fetch', !!bot.fetch, 'near:', nearby(g));
   }
   const q = rec.r;
   r.ending = q.ending; r.seconds = q.seconds - r.housed; r.boss = q.boss.seconds; r.tries = q.boss.tries; r.deaths = q.deaths.length; r.purse = ps.pennies + ps.bag.reduce((s, it) => s + sellPrice(it), 0); r.first = q.halls[0] ? q.time[q.halls[0]] : 0; r.low = q.bossLow; r.worst = q.worstSecond; r.unannounced = q.unannounced;
@@ -214,7 +220,7 @@ if (!isMainThread && workerData?.economy) {
   const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
   const settings = arg('set', '').split(',').filter(Boolean), nights = Number(arg('nights', '5')), whos = arg('who', 'careless,average,good').split(','), sit = Number(arg('sit', '0')), cls = classNamed(arg('class', 'mourner')), wants = arg('likes', '').split(',').filter(Boolean);
   if (settings.length) console.log(`Trying: ${settings.join(', ')}`);
-  const jobs = Array.from({ length: Number(arg('seeds', '12')) }, (_, i) => whos.map((who) => ({ who, seed: i + 1 }))).flat(), done: { who: string; seed: number; nights: Night[] }[] = [];
+  const jobs = Array.from({ length: Number(arg('seeds', '12')) }, (_, i) => whos.map((who) => ({ who, seed: i + Number(arg('from', '1')) }))).flat(), done: { who: string; seed: number; nights: Night[] }[] = [];
   let next = 0;
   // Stopped early, it still tells what it has.
   process.on('SIGTERM', () => { report(); process.exit(0); });

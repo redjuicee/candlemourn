@@ -234,7 +234,9 @@ export class Bot {
 
   private fight(e: number, x: number, z: number, near3: number, near7: number, cx: number, cz: number, stand: boolean) {
     const { g, p } = this, { ps } = g, ref = g.world.ref(e), d = this.dist(e, x, z), boss = isBoss(Model.id[e]!);
-    this.doing = boss ? 'fight Osmer' : 'fight'; this.walkAt = g.time;
+    this.doing = boss ? 'fight Osmer' : 'fight';
+    // The clock for being stuck stands still while she fights, but not while she walks round a corner to somebody.
+    const since = this.walkAt; this.walkAt = g.time;
     if (ref !== this.target || Health.hp[e]! < this.targetHp - 0.01) { this.targetSince = g.time; this.targetHp = Health.hp[e]!; }
     else if (g.time - this.targetSince > 7 && !boss) { this.ignore.set(ref, g.time + 8); this.target = 0; return; }
     const fresh = this.target !== ref; this.target = ref;
@@ -278,6 +280,7 @@ export class Bot {
     // Round a corner: walk there rather than into the wall.
     if (d > reach && !g.nav.lineClear(x, z, Transform.x[e]!, Transform.z[e]!, BODY * 0.8)) {
       this.goal = { key: 'enemy' + ref, x: Transform.x[e]!, z: Transform.z[e]!, near: 1.5, stay: 0 };
+      if (this.mode === 'walk') this.walkAt = since;
       this.walk(x, z); this.targetHp = Health.hp[e]!;
       return;
     }
