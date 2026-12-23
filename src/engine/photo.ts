@@ -52,13 +52,13 @@ class Photo {
   drawn(canvas: HTMLCanvasElement) {
     if (!this.wants) return;
     this.wants = false;
-    canvas.toBlob((blob) => {
+    canvas.toBlob((blob) => { // alloc-ok: when somebody presses Enter
       if (!blob) { this.say('The picture could not be kept.'); return; }
-      const url = URL.createObjectURL(blob), t = new Date(), two = (n: number) => String(n).padStart(2, '0');
-      const a = Object.assign(document.createElement('a'), { href: url, download: `candlemourn-${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}-${two(t.getHours())}${two(t.getMinutes())}${two(t.getSeconds())}.png` });
+      const url = URL.createObjectURL(blob), t = new Date(), two = (n: number) => String(n).padStart(2, '0'); // alloc-ok: the same
+      const a = Object.assign(document.createElement('a'), { href: url, download: `candlemourn-${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}-${two(t.getHours())}${two(t.getMinutes())}${two(t.getSeconds())}.png` }); // alloc-ok: the same
       a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); this.say('Kept.');
     }, 'image/png');
   }
-  private say(text: string) { const l = this.line!; l.textContent = text; l.classList.add('on'); clearTimeout(this.timer); this.timer = setTimeout(() => l.classList.remove('on'), 4500) as unknown as number; }
+  private say(text: string) { const l = this.line!; l.textContent = text; l.classList.add('on'); clearTimeout(this.timer); this.timer = setTimeout(() => l.classList.remove('on'), 4500) as unknown as number; } // alloc-ok: when there is something to say
 }
 export const photo = new Photo();

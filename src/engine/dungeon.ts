@@ -1,6 +1,7 @@
-import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type MeshStandardNodeMaterial } from 'three/webgpu';
+import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Mesh, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Feet } from './feet.ts';
+import { deepMaterial, deeps } from './deeps.ts';
 import type { Game } from '../game/game.ts';
 import { JobId } from '../game/data/jobs.ts';
 import { AreaId } from '../game/ids.ts';
@@ -112,6 +113,7 @@ export class Dungeon implements Presenter {
   private readonly material: MeshStandardNodeMaterial;
   /** The same for the floor, which never dissolves: without holes the card can skip what bodies and walls already hide. */
   private readonly ground: MeshStandardNodeMaterial;
+  private deep: Mesh | null = null; private below: MeshBasicNodeMaterial | null = null;
   private readonly eye = uniform(new Vector3()) as N;
   /** 1 in the Late House, where nothing tall stands between the camera and her: a lamp half gone would leave its flame in the air. */
   private readonly home = uniform(0) as N;
@@ -295,6 +297,9 @@ export class Dungeon implements Presenter {
     // Drawn in this order (see Pipeline.render): the floor last, because walls and bodies hide so much of it.
     this.batches = [...batchOf.filter((b) => b.count > 0 && !FLOOR.test(b.name)), ...batchOf.filter((b) => b.count > 0 && FLOOR.test(b.name))];
     for (const b of this.batches) v.scene.add(b.mesh);
+    // And under the abbey what it stands on, behind all of it.
+    if (this.deep) { v.scene.remove(this.deep); this.deep.geometry.dispose(); this.deep = null; }
+    if (this.area === AreaId.Abbey && !d.job && d.seed !== 0) { this.deep = deeps(d, this.below ??= deepMaterial(this.surfaces.albedo, this.sky, v.time)); if (this.deep) v.scene.add(this.deep); }
     this.bundle = batchOf.find((b) => b.name === 'bundle' && b.count > 0) ?? null; this.bundleX = NaN;
     if (this.bundle) this.bundle.shown[0] = 0;
     this.across = batchOf.find((b) => b.name === 'far_window' && b.count > 0) ?? null; this.over = 0; if (this.across) this.across.burns.fill(0);
