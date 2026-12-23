@@ -231,7 +231,7 @@ function clean(raw: Loose): Save {
     others: Array.from({ length: CLASS_COUNT }, (_, c) => { const o = others[c]; return c !== cls && loose(o) ? own(o, c, given, weights) : null; }), ...own(raw, cls, given, weights),
   };
 }
-function jobOf(v: unknown): JobSave | null { if (!loose(v)) return null; const id = whole(v.id, 0, JOB_COUNT); return id > 0 ? { id, round: whole(v.round, 1, id === JobId.Home ? 99 : JOB_ROUNDS[id]!), seed: whole(v.seed, 0, 0xffffffff), ...(id === JobId.Home ? { road: readRoad(v.road) } : {}) } : null; }
+function jobOf(v: unknown): JobSave | null { if (!loose(v)) return null; const id = v.id === JobId.Notice ? JobId.Notice : whole(v.id, 0, JOB_COUNT); return id > 0 ? { id, round: whole(v.round, 1, id === JobId.Home ? 99 : JOB_ROUNDS[id]!), seed: whole(v.seed, 0, 0xffffffff), ...(id === JobId.Home ? { road: readRoad(v.road) } : {}) } : null; }
 /** Numbers and ids only, and not too many of them. What the ids mean is the register's business. */
 function register(v: unknown): Save['register'] {
   const r = loose(v) ? v : {}, counts: Record<string, number> = {};

@@ -139,6 +139,8 @@ export const Ev = {
   Knock: 69,
   /** Whoever comes along (systems/company.ts). a: they, or -1, b, v and w by what it is, c: CompanyNews in game/data/company.ts, x/y/z: where */
   Company: 70,
+  /** The Night of the Notice (game/notice/state.ts, where every NoticeNews is written down). a: whose body, or -1, b, v and w by what it is, c: NoticeNews, x/z: where */
+  Notice: 73,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 
