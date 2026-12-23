@@ -5,6 +5,7 @@ import { Rng } from '../../src/core/math.ts';
 import { jobArea, JobId } from '../../src/game/data/jobs.ts';
 import { generate } from '../../src/world/gen.ts';
 import { dealRoad, NET } from '../../src/world/longway.ts';
+import { FIELD_PIECES, PIECES, SCHOOL_PIECES, SNOW_PIECES, WEIR_PIECES } from '../../src/world/kit.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import { ROAD_EDGE, ROAD_KINDS } from '../../src/world/roadnet.ts';
 import { Tile, type DungeonData } from '../../src/world/types.ts';
@@ -70,4 +71,16 @@ test('a body gets all the way up, the same seed gives the same road, and it is q
 test('it runs only where a light is out, and everywhere before that', () => {
   const seen = new Set<number>(); for (let s = 1; s < 60; s++) { seen.add(jobArea(JobId.Home, s)); assert.ok([0, 2, 4].includes(jobArea(JobId.Home, s, [1, 0, 3, 0, 1]))); assert.equal(jobArea(JobId.Toll, s), 2); }
   assert.equal(seen.size, 5);
+});
+test('it is built of what every place has and what its own has, which is all that is loaded; and there is no more of it than the picture bears', () => {
+  const own: readonly (readonly string[])[] = [[], WEIR_PIECES, FIELD_PIECES, SCHOOL_PIECES, SNOW_PIECES], ours = new Set<string>(PIECES);
+  for (let seed = 1; seed <= 40; seed++) {
+    const d = road(seed), P = d.pieces, may = new Set<string>(own[seed % 5]);
+    for (let i = 0; i < P.count; i++) { const n = d.pieceNames[P.piece[i]!]!; assert.ok(ours.has(n) || may.has(n), `${n} in area ${seed % 5}`); }
+    // As much as is ever near her at once: what is drawn goes by that.
+    for (const r of d.road!.rooms) { let near = 0; for (let i = 0; i < P.count; i++) if (Math.abs(P.x[i]! - r.x) < 22 && Math.abs(P.z[i]! - r.z) < 22) near++; assert.ok(near < 900, `${seed}: ${near} near a ${r.kind}`); }
+    // A tide lies in three beds with planks over them; nowhere else is there water on the ground.
+    const tide = d.road!.rooms.filter((r) => r.narrow?.what === 'tide'); let wet = 0; for (const w of d.water ?? []) if (w) wet++;
+    assert.equal(wet > 0, tide.length > 0); for (const r of tide) assert.equal(d.water![Math.floor(r.z) * d.w + Math.floor(r.x)], 0);
+  }
 });
