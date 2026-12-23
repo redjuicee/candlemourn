@@ -1,6 +1,6 @@
 /* Kindnesses, the well-remembered, sittings and the board (docs/NIGHTS.md). Lettering in rem, so all of it follows the window and the text size. */
 .kpic { display: block; background-image: var(--kind); background-size: var(--kind-size, 900% 800%); }
-.c0 { --own: #ff9a3c; } .c1 { --own: #ecd382; } .c2 { --own: #aed465; } .c3 { --own: #ffc53d; } .c4 { --own: #b3d2f2; }
+.c0 { --own: #ff9a3c; } .c1 { --own: #ecd382; } .c2 { --own: #aed465; } .c3 { --own: #ffc53d; } .c4 { --own: #b3d2f2; } .c5 { --own: #d98fd0; }
 
 /* ------------------------------------------------------------------ over the dishes. WIDE and TALL in dishes.ts are these sizes */
 .dishes { inset: 0; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }

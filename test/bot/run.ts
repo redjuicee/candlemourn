@@ -4,7 +4,7 @@
  *                         [--set skills.PLAYER.hp=140,enemies.OSMER_STATS.hp=2000]   try other numbers without editing the game
  *                         [--lamp 0.5] [--arena-lamp 0.1] [--rest 0.8]               lamps that give back this share of health instead; rest by a lamp below this share
  *                         [--area weir]                                              where: abbey, weir, field
- *                         [--class ringer]                                           who is played: mourner, ringer, sexton, teller, bidder
+ *                         [--class ringer]                                           who is played: mourner, ringer, sexton, teller, bidder, eater
  *                         [--knacks 40]                                              so many points of her years in the trade spent at random
  *                         [--night 4] [--happens]                                    which night, bare-handed; she does the happenings she comes across
  *                         [--heavy 3]                                                so many pennyweights on the scale

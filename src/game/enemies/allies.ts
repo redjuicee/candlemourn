@@ -51,7 +51,7 @@ export function pick(g: Game, e: number): number {
   const x = Transform.x[e]! - her.x, z = Transform.z[e]! - her.z, mine = Math.sqrt(x * x + z * z) - her.r - ALLIES.nearer;
   let best = -1, least = Math.min(ALLIES.look, mine);
   for (let i = 0; i < allies.count; i++) {
-    const a = allies.ids[i]!, d = far(e, a) - (Model.id[a] === ModelId.Headstone ? ALLIES.stone : 0);
+    const a = allies.ids[i]!, d = far(e, a) - (Model.id[a] === ModelId.Headstone || Model.id[a] === ModelId.Table ? ALLIES.stone : 0);
     if (d < least) { least = d; best = a; }
   }
   return best >= 0 && clear(g, e, best) ? take(g, e, best) : keep(g, e, -1);

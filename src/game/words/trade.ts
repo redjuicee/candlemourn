@@ -54,4 +54,11 @@ export const KNACKS_TEXT: Readonly<Record<KnackId, KnackText>> = {
   byHeart: { name: 'Names by Heart', line: sooner('Close Ranks and Black Horse') },
   comeAlong: { name: 'Come Along, Then', line: same('One you knocked and finished walks with you for a while.') },
   liftHome: { name: 'Room on the Cart', line: same('The Black Horse brings a guest.') },
+
+  teeth: { name: 'Strong Teeth', line: harder('Say Grace', true) },
+  slicing: { name: 'Cut Thick', line: harder('Crust and Second Helping') },
+  hide: { name: 'A Thick Skin', line: longer('On My Head holds', 5) },
+  quickEater: { name: 'Eats Quickly', line: sooner('On My Head and The Whole Table') },
+  restOfIt: { name: 'And the Rest of It', line: same('Whoever carries your loaf and is finished leaves it to two.') },
+  goesOver: { name: 'Mind the Chair', line: same('The chair you leave goes over with a bang, and feeds you.') },
 };

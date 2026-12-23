@@ -45,6 +45,16 @@ i, em { font-style: normal; }
 .hud .middle::before { content: ""; position: absolute; left: calc(var(--hu) * -16); bottom: calc(var(--hu) * -4); width: calc(var(--hu) * 32); height: calc(var(--hu) * 26); background: radial-gradient(50% 50% at 50% 50%, rgba(255,150,60,.22), transparent); }
 .hud .middle { left: 50%; bottom: calc(var(--hu) * 6.2); width: 0; display: flex; justify-content: center; }
 .hud .middle canvas { flex: none; display: block; }
+/* The Sin-Eater's bowl: maple with a pewter lip, over the end of the Flame. */
+.hud .bowl { left: calc(50% + var(--hu) * 44.6); bottom: calc(var(--hu) * 13.6); width: calc(var(--hu) * 9.4); display: grid; justify-items: center; visibility: hidden; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.hud .bowl.on { visibility: visible; }
+.bowl .maple { position: relative; width: 100%; height: calc(var(--hu) * 5.4); overflow: hidden; border-radius: 12% 12% 50% 50% / 8% 8% 92% 92%; background: linear-gradient(100deg, #2a180c, #7a5230 38%, #a87848 52%, #5a3a1f 78%, #1d1008); box-shadow: 0 calc(var(--hu) * .4) calc(var(--hu) * .8) rgba(0,0,0,.8), inset 0 0 0 calc(var(--hu) * .16) #1a0e07; }
+.bowl .deep { position: absolute; inset: calc(var(--hu) * .7) calc(var(--hu) * .55) calc(var(--hu) * .4); border-radius: 6% 6% 50% 50% / 4% 4% 94% 94%; transform-origin: 50% 100%; background: linear-gradient(#c06ab4, #5d2456 14%, #2a1128 55%, #0d060d); transition: transform .16s ease-out; }
+.bowl .lip { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--hu) * .7); background: linear-gradient(90deg, #55565e, #d4d7e0 34%, #8c8f99 60%, #3b3c43); }
+.bowl b { position: absolute; top: calc(var(--hu) * 1.5); font-weight: 700; font-size: max(14px, calc(var(--hu) * 2.9 * var(--tf))); color: #fff; paint-order: stroke fill; -webkit-text-stroke: calc(var(--hu) * .4) #14070f; }
+.bowl em { margin-top: calc(var(--hu) * .35); font-size: max(12px, calc(var(--hu) * 1.7 * var(--tf))); font-weight: 700; white-space: nowrap; color: #ecc8e6; text-shadow: 0 0 calc(var(--hu) * .5) #000, 0 calc(var(--hu) * .1) calc(var(--hu) * .2) #000; }
+.bowl.heavy .maple { box-shadow: 0 0 calc(var(--hu) * 1.6) calc(var(--hu) * .3) rgba(190,70,170,.55), inset 0 0 0 calc(var(--hu) * .16) #1a0e07; }
+.bowl.kept .lip { background: linear-gradient(90deg, #a9acb8, #fff 34%, #d8dbe6 60%, #8c8f99); }
 /* Health and Flame: long pours of wax in the two arms. Red wax for the one, burning wax for the other, and each its own side. */
 .vital { height: calc(var(--hu) * 2.9); width: calc(var(--hu) * 36); bottom: calc(var(--hu) * 16.05); }
 .vital.health { right: calc(50% + var(--hu) * 7.1); --from: right; }
@@ -183,6 +193,9 @@ i, em { font-style: normal; }
 
 /* Soot creeping in from the edges when the wax is low. */
 .edge { inset: 0; opacity: 0; background: radial-gradient(74% 76% at 50% 48%, transparent 50%, rgba(4,4,7,.5) 74%, rgba(2,2,4,.9) 100%); }
+/* A full bowl: it is dark on both sides of whoever carries it. */
+.edge.laden { background: radial-gradient(82% 90% at 50% 46%, transparent 52%, rgba(22,8,22,.42) 80%, rgba(12,4,13,.8) 100%); transition: opacity .7s; }
+.edge.laden.on { opacity: 1; }
 /* Two knocks and a rest, as long as BEAT in engine/moments.ts, which the sound keeps to as well. Over the moment she is mended. */
 .edge.low { opacity: .8; animation: heart 1.25s linear infinite; }
 .edge.hurt { transition: none; background: radial-gradient(75% 75% at 50% 48%, transparent 62%, rgba(150,40,12,.5)); }

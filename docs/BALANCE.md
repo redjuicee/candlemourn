@@ -35,6 +35,29 @@ The sting does not add up on one body, so more of it helps against many and hard
 
 `node test/bot/bench.ts [--class ringer] [--level 1,3,5] [--set teller.BEE.sting=4]` measures damage and clearing times in an open room. It says how hard somebody hits, not how a night goes. `economy.ts --set` takes the class tables too, and `KIT.bidder.hp` for health, which a kit copies when it is made.
 
+### The sixth: the Sin-Eater
+
+Measured on `t-eater`, December 23: the first four nights with shopping, 6 seeds for the Eater and 4 for the Mourner beside it, so read a few percent as nothing.
+
+| | Night: careless, average, good | Osmer | Deaths |
+| --- | --- | --- | --- |
+| Mourner, the same nights | 6:45, 7:16, 6:51 | 1:22, 1:39, 1:35 | 0.4, 0.0, 0.0 |
+| Sin-Eater | 6:32, 6:43, 6:16 | 1:21, 1:30, 1:32 | 0.5, 0.0, 0.0 |
+
+- **The night is a little shorter than the Mourner's**: 3% for the careless, 8% for the average, 9% for the good. Osmer the same, 1 to 9%.
+- **The bottom is not shown to be lower.** docs/CLASSES.md asks for a higher top and a lower bottom. The good one gains the most, but 12 deaths in 24 careless nights against 6 in 16 are too few to tell apart. In a night the careless one's lowest health was 17 to 26%, the Mourner's 14 to 28%.
+- **Three rounds, each lighter than the last.** The second, with 112 health, was about 10% shorter than the Mourner's nights, with 5 deaths in 24 careless nights where there are 12 now.
+
+| Number | First | Second | Now |
+| --- | --- | --- | --- |
+| `EATER.hp`, `hpPerLevel` | 128, 21 | 112, 17 | 106, 16 |
+| `COMMONS.damage` | 9.6, 9.6, 17 | the same | 9.2, 9.2, 16 |
+| `SECOND.damage`, `stun` | 13, 0.6 | 9, 0.5 | the same |
+| `HEAD.damage`, `back` | 16, 0.9 | 15, 0.8 | 14, 0.65 |
+| `TABLE.damagePerFlame`, `each` | 0.62, 6.5 | 0.5, 5 | 0.46, 4.5 |
+
+What a sin is worth and what it costs has not been touched yet: `SINS.harder` (5% more damage for each carried) and `SINS.worse` (3% more taken). If a person finds the bowl too safe, start with `worse`.
+
 ## The Mourner alone
 
 Round 3, measured on main at `f692d68`: 40 seeds for each kind of player, stubborn too, and 500 levels checked without playing.

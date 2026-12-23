@@ -72,7 +72,7 @@ test('kept, each one\'s own, and never more than there are', () => {
 });
 
 test('older saves have nothing on the scale, and may put one on', () => {
-  for (const v of [2, 3, 4, 5, 6]) { const s = readSave(fs.readFileSync(new URL(`./old/v${v}.json`, import.meta.url), 'utf8'))!; assert.equal(s.v, SAVE_VERSION); assert.deepEqual([s.heavy, s.run.heavy, s.others[1]!.heavy, s.others[1]!.run.heavy], [v < 6 ? 0 : 1, 0, 0, 0]); assert.equal(openWeights(s.register.counts, s.candles), 1); }
+  for (const v of [2, 3, 4, 5, 6, 7]) { const s = readSave(fs.readFileSync(new URL(`./old/v${v}.json`, import.meta.url), 'utf8'))!; assert.equal(s.v, SAVE_VERSION); assert.deepEqual([s.heavy, s.run.heavy, s.others[1]!.heavy, s.others[1]!.run.heavy], [v < 6 ? 0 : 1, 0, 0, 0]); assert.equal(openWeights(s.register.counts, s.candles), 1); }
 });
 
 test('the words say the numbers', () => {

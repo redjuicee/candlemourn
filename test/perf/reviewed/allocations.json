@@ -1,4 +1,10 @@
 [
+  {"file": "src/engine/dresses.ts", "fn": "swapped", "why": "a coat is changed for the other one, by hand, on its page"},
+  {"file": "src/engine/dresses.ts", "fn": "redress", "why": "a coat is changed for the other one, by hand, on its page"},
+  {"file": "src/game/coats.ts", "fn": "candlesOut", "why": "the page where one is picked opens"},
+  {"file": "src/ui/who.ts", "fn": "cloth", "why": "the page where one is picked opens"},
+  {"file": "src/ui/who.ts", "fn": "look", "why": "the page where one is picked opens"},
+  {"file": "src/ui/who.ts", "fn": "picture", "why": "the page where one is picked opens"},
   {"file": "src/game/coats.ts", "fn": "everybody", "why": "the page where one is picked opens"},
   {"file": "src/game/save.ts", "fn": "outAs", "why": "the page where one is picked opens"},
   {"file": "src/game/save.ts", "fn": "neverOut", "why": "the page where one is picked opens"},

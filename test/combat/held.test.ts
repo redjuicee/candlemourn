@@ -31,7 +31,7 @@ test('a keepsake behind a wall: she goes as near as she can, and the button stee
   press(g, Button.Move, 26, 20, e); a.run(0.2); assert.equal(P.loot, 0, 'given up as soon as the way is known'); a.run(1.5); assert.ok(Math.abs(a.x() - 21.5) < 0.3, `${a.x()}`); drags(a, 'after the keepsake');
 });
 test('somebody behind a wall: the same, near and far', () => {
-  for (const cls of [ClassId.Mourner, ClassId.Ringer, ClassId.Sexton, ClassId.Teller, ClassId.Bidder]) {
+  for (const cls of [ClassId.Mourner, ClassId.Ringer, ClassId.Sexton, ClassId.Teller, ClassId.Bidder, ClassId.Eater]) {
     const a = walled(cls), { g } = a, e = post(g, 26, 20); press(g, Button.Move, 26, 20, e); a.run(0.2); assert.equal(P.target, 0); a.run(1); drags(a, `class ${cls}`); assert.equal(Health.hp[e], 1000);
   }
 });

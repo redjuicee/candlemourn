@@ -1,5 +1,5 @@
 /**
- * The other four, standing, in the manner of the Mourner in drawings.ts: dark against the light of their own lantern.
+ * The other five, standing, in the manner of the Mourner in drawings.ts: dark against the light of their own lantern.
  * Every part that can hold a keepsake is a group with its Slot number, so the page can light the part it is talking about.
  */
 import { MOURNER } from './drawings.ts';
@@ -78,7 +78,20 @@ ${part(4, `<path d="M120 62c-14 2-21 14-21 28 0 17 9 30 21 34 12-4 21-17 21-34 0
 ${part(0, `<path d="M196 58V394" stroke="#121110" stroke-width="8" stroke-linecap="round"/><path d="M198 60V392" stroke="#a3947e" stroke-width="2" stroke-linecap="round"/><circle cx="196" cy="50" r="10" fill="#d9cfba"/><path d="M203 45a9 9 0 0 1-3 13" fill="none" stroke="#fff" stroke-width="2"/><path d="M196 66c10-10 26-8 26 6" fill="none" stroke="#5d534b" stroke-width="4"/><path d="M192 74c-18 8-22 34-18 66 4-2 7-6 8-10 3 4 6 5 9 4-4-26 0-44 5-58z" fill="#e9e1cf"/><path d="M190 76c-10 22-9 52-2 84 4-1 6-4 7-8 3 3 5 3 7 1-5-26-6-50-4-74z" fill="#0f1014"/><path d="M196 78c-4 24-3 48 2 72" fill="none" stroke="#8d97a6" stroke-width="1.200"/>`)}
 ${part(5, hand(64, 184, false) + hand(194, 198, true))}${ring(194, 210)}${brooch(148, 150)}${lantern('pb', 222, 72, 0.7)}`);
 
+const E: Dye = { cloth: ['#0e0b0e', '#1d181c', '#39323a', '#6d6470'], head: ['#121012', '#2a262b', '#77707c'], edge: '#d8b4d2', deep: '#0a080a' };
+/** Broad and low: a wrapped head under a flat cap, a patched cloak to the ankles with a plum lining, a blackthorn, and a maple bowl held close. */
+const EATER = figure('pe', E, [176, 150], `
+<g data-part="6"><path d="M78 380h36v13c0 3-3 5-7 5H72c-6 0-8-6-3-9 6-3 9-4 9-9z" fill="#3a2a1b"/><path d="M128 380h36c0 5 3 6 9 9 5 3 3 9-3 9h-35c-4 0-7-2-7-5z" fill="#5b4228"/><path d="M164 382c2 5 6 7 10 8" fill="none" stroke="#d9a86a" stroke-width="1.6"/></g>
+${part(1, `<path d="M88 108c-34 22-50 92-58 194-2 30-4 56-6 74 30 16 62 20 96 20s66-4 96-20c-2-18-4-44-6-74-8-102-24-172-58-194z" fill="url(#pe-c)"/>${folds(E, 'M66 176c-14 60-22 124-24 196M92 226c-8 50-12 100-12 158M150 226c8 50 12 100 12 158M178 180c12 60 18 122 20 190', 'M72 176c-14 60-22 124-24 196M156 226c8 50 12 100 12 158M184 182c12 58 18 120 20 186')}
+<path d="M122 128c-10 60-16 160-14 266h24c4-104 2-206-2-266z" fill="#4a1c40"/><path d="M130 130c4 62 6 160 2 262" fill="none" stroke="#b05a9c" stroke-width="1.600" stroke-opacity=".7"/>
+<path d="M46 268l26-6 4 30-27 4zM160 320l28-3 3 26-28 4zM74 336l22 1-2 24-22-2z" fill="#575058" fill-opacity=".55" stroke="#93899a" stroke-width="1" stroke-dasharray="4 4" stroke-opacity=".8"/>
+<path d="M86 106c-12 12-18 24-20 36 34 20 74 20 108 0-2-12-8-24-20-36-20 12-48 12-68 0z" fill="#262026"/><path d="M154 108c12 10 17 22 19 33" fill="none" stroke="#d8b4d2" stroke-width="1.700" stroke-opacity=".75"/>`)}
+${part(4, `<path d="M120 42c-24 0-36 18-36 42 0 22 14 40 36 40s36-18 36-40c0-24-12-42-36-42z" fill="url(#pe-h)"/><path d="M120 64c-14 0-21 9-21 23 0 16 9 28 21 28s21-12 21-28c0-14-7-23-21-23z" fill="#0b0809"/><path d="M141 84c0 16-9 29-21 31" fill="none" stroke="#c99a6c" stroke-width="1.600"/><path d="M80 54c4-18 20-28 42-28s38 10 42 26c4 7-6 11-18 10-20-4-34-3-48 2-12 4-22-1-18-10z" fill="#2e2a2f"/><path d="M146 30c12 5 18 12 20 22" fill="none" stroke="#d8b4d2" stroke-width="1.600" stroke-opacity=".7"/><path d="M96 60c-6 18-6 38 2 54" fill="none" stroke="#6b636f" stroke-width="1.400" stroke-opacity=".6"/>`)}
+${part(0, `<path d="M40 176c-3 60 2 140-2 216" fill="none" stroke="#1b1412" stroke-width="10" stroke-linecap="round"/><path d="M43 180c-3 60 2 138-1 208" fill="none" stroke="#7b5f49" stroke-width="2.200" stroke-linecap="round"/><path d="M26 164c2-14 24-16 29-4 4 11-5 20-15 20-9 0-16-7-14-16z" fill="#2a1e19"/><path d="M50 158c4 6 3 13-2 17" fill="none" stroke="#c79a72" stroke-width="1.800"/><path d="M37 226l-11-6M41 266l12-6M38 312l-11-6M41 350l11-5" stroke="#1b1412" stroke-width="6" stroke-linecap="round"/>`)}
+<g><path d="M126 196c4 30 22 40 44 40s40-10 44-40z" fill="#5e3f24"/><ellipse cx="170" cy="196" rx="44" ry="10" fill="#1a1016"/><path d="M126 196a44 10 0 0 0 88 0" fill="none" stroke="#d6a56a" stroke-width="2"/><path d="M206 212c-6 12-16 19-28 22" fill="none" stroke="#e8bd84" stroke-width="1.800" stroke-opacity=".8"/></g>
+${part(5, hand(42, 206, false) + hand(166, 230, true))}${ring(166, 242)}${brooch(120, 148)}${lantern('pe', 196, 262, 0.78)}`);
+
 /** By ClassId. */
-export const FIGURES: readonly string[] = [MOURNER, RINGER, SEXTON, TELLER, BIDDER];
+export const FIGURES: readonly string[] = [MOURNER, RINGER, SEXTON, TELLER, BIDDER, EATER];
 /** The same figure for a second place on the page: each keeps its own colours when another one goes. */
-export const figureFor = (cls: number, tag: string) => (FIGURES[cls] ?? MOURNER).replace(/(id="|url\(#)(p[mrstb])-/g, `$1$2${tag}-`);
+export const figureFor = (cls: number, tag: string) => (FIGURES[cls] ?? MOURNER).replace(/(id="|url\(#)(p[mrstbe])-/g, `$1$2${tag}-`);

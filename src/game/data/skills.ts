@@ -2,8 +2,9 @@
  * Every number of the Mourner and her skills. Metres, seconds, and damage at power 1 (level 1, no keepsakes).
  * `contact` and `total` are clip times from docs/ART.md: change them there first.
  */
-import { classOfSkill, ModelId, SKILL_COUNT, SkillId } from '../ids.ts';
+import { classOfSkill, eighthOf, ModelId, SKILL_COUNT, SkillId } from '../ids.ts';
 import { BIDDER_PATCHES, BIDDER_SHOTS } from './bidder.ts';
+import { EATER_PATCHES, EATER_SHOTS } from './eater.ts';
 import { RINGER_PATCHES, RINGER_SHOTS } from './ringer.ts';
 import { SEXTON_PATCHES, SEXTON_SHOTS } from './sexton.ts';
 import { TELLER_PATCHES, TELLER_SHOTS } from './teller.ts';
@@ -51,7 +52,7 @@ export const OPENS_AT = [1, 1, 2, 3, 4, 5, 1, 1] as const;
 /** What the Mourner has on her bar, by place. */
 export const MOURNER_BAR = [SkillId.Reap, SkillId.Lance, SkillId.Censer, SkillId.Snuff, SkillId.Vigil, SkillId.Dawnfall, SkillId.Wickstep, SkillId.Chrism] as const;
 /** The place of a player's skill on the bar, or -1. */
-export const placeOnBar = (skill: number) => (skill === SkillId.Chrism ? 7 : skill < 8 ? MOURNER_BAR.indexOf(skill as 1) : classOfSkill(skill) >= 0 && (skill & 7) < 7 ? skill & 7 : -1);
+export const placeOnBar = (skill: number) => (skill === SkillId.Chrism ? 7 : skill < 8 ? MOURNER_BAR.indexOf(skill as 1) : classOfSkill(skill) >= 0 && eighthOf(skill) < 7 ? eighthOf(skill) : -1);
 /** The level at which a skill is learned, by SkillId. */
 export const UNLOCK: Readonly<Record<number, number>> = Object.fromEntries(Array.from({ length: SKILL_COUNT }, (_, id) => [id, placeOnBar(id)] as const).filter(([, at]) => at >= 0).map(([id, at]) => [id, OPENS_AT[at]!]));
 
@@ -191,8 +192,8 @@ export interface Shot {
 }
 const shot: Shot = { push: 0, flags: 0, gravity: 0, burnDps: 0, burnFor: 0, splash: 0, through: 1, leaves: 0, leavesRadius: 0, leavesLife: 0, leavesDps: 0 };
 /** The shots and patches of the other classes, from their own files. */
-const OTHER_SHOTS: Readonly<Record<number, Partial<Shot>>> = { ...RINGER_SHOTS, ...SEXTON_SHOTS, ...TELLER_SHOTS, ...BIDDER_SHOTS };
-const OTHER_PATCHES: Readonly<Record<number, Partial<Patch>>> = { ...RINGER_PATCHES, ...SEXTON_PATCHES, ...TELLER_PATCHES, ...BIDDER_PATCHES };
+const OTHER_SHOTS: Readonly<Record<number, Partial<Shot>>> = { ...RINGER_SHOTS, ...SEXTON_SHOTS, ...TELLER_SHOTS, ...BIDDER_SHOTS, ...EATER_SHOTS };
+const OTHER_PATCHES: Readonly<Record<number, Partial<Patch>>> = { ...RINGER_PATCHES, ...SEXTON_PATCHES, ...TELLER_PATCHES, ...BIDDER_PATCHES, ...EATER_PATCHES };
 /** By SkillId. */
 export const SHOTS: readonly Shot[] = Array.from({ length: SKILL_COUNT }, (_, id) => {
   const own = OTHER_SHOTS[id];

@@ -7,7 +7,7 @@ import { ALLBRIGHT_MOVES as MV, ALLBRIGHT_STATS, squareAlong, squareAside, SQUAR
 import { Moment, OSMER_MOMENTS } from '../../src/game/data/enemies.ts';
 import { AllbrightAct, allbrightMind, AllbrightMode, spawnAllbright } from '../../src/game/enemies/allbright.ts';
 import { inShape } from '../../src/game/enemies/index.ts';
-import { AreaId, Clip, ModelId, SkillId, TelegraphShape } from '../../src/game/ids.ts';
+import { AreaId, CLASS_COUNT, Clip, ModelId, SkillId, TelegraphShape } from '../../src/game/ids.ts';
 import { CANDLE_IDS } from '../../src/game/register.ts';
 import { KEEPERS, OSMER } from '../../src/game/text.ts';
 import { fightBot, type BotOptions } from './bot.ts';
@@ -43,7 +43,7 @@ test('she has something to say for every moment, and it is a lamp', () => {
   const k = KEEPERS[AreaId.School]!;
   assert.deepEqual(Object.keys(k.says), Object.keys(OSMER));
   for (const [m, lines] of Object.entries(k.says)) assert.ok(lines.length >= 2, m);
-  assert.equal(k.first.length, 5); assert.equal(k.tells.length, 3);
+  assert.equal(k.first.length, CLASS_COUNT); assert.equal(k.tells.length, 3);
   assert.ok(!/candle/i.test(JSON.stringify(k)), 'there are three candles, and this is not one');
 });
 

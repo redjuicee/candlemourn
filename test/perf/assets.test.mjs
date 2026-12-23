@@ -75,10 +75,11 @@ for (const id of [...Object.keys(TRIS), ...Object.keys(PEOPLE)]) test(`character
   assert.equal(bad.length, 0, `\n  ${bad.join('\n  ')}`);
 });
 
-/** The four beside the Mourner, and what they bring: [triangles, most kB, bones it needs, clips it needs]. */
+/** The five beside the Mourner, and what they bring: [triangles, most kB, bones it needs, clips it needs]. */
 const SKILLS = CLIPS.mourner, SPINE = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'handL', 'handR', 'weapon', 'lantern', 'flame'], ALIKE = ['idle', 'walk', 'run', 'hit', 'death'];
 const COMPANY = {
   ringer: [14000, 420, [...SPINE, 'bell'], [...ALIKE, ...SKILLS]], sexton: [14000, 420, SPINE, [...ALIKE, ...SKILLS]], teller: [14000, 420, [...SPINE, 'skep'], [...ALIKE, ...SKILLS]], bidder: [14000, 420, SPINE, [...ALIKE, ...SKILLS]],
+  eater: [14000, 420, [...SPINE, 'bowl', 'bag'], [...ALIKE, ...SKILLS]], table: [11000, 220, ['root', 'chair', 'loaf'], ['idle', 'rise', 'death', 'sit', 'stuck']],
   guest: [1500, 100, ['root', 'head', 'handL', 'handR'], [...ALIKE, 'attack', 'attack2', 'alert']], horse: [2500, 100, ['root', 'head'], ['idle', 'run']],
   headstone: [600, 40, ['root'], ['idle']], skep: [600, 40, ['root'], ['idle']], bell_frame: [600, 40, ['root', 'bell'], ['idle']], grave: [1400, 60, ['root'], ['idle']],
 };
