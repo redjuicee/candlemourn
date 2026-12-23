@@ -159,6 +159,16 @@ export const WEIR_VIGNETTES: readonly Vignette[] = [
     lights: [{ x: -0.2, y: 1.5, z: 0, kind: 'night', radius: 6, strength: 0.7 }],
     figures: [{ kind: 'chandler', x: 0.2, z: 0.9, rot: 180, clip: 'attack' }],
   },
+  {
+    // The eel man's hut, open to the tank. He lived by himself, and had company on the days there was no school.
+    id: 'eels_hut', place: 'eels', w: 4, d: 5, against: 'wall', required: true, keepClear: true, inscription: 'eels_hut',
+    pieces: [
+      { piece: 'cupboard', x: 1.05, z: -2.05, rot: 0 }, { piece: 'eel_traps', x: -0.95, z: -2, rot: 4, scale: 0.7 }, { piece: 'bench', x: 1.6, z: 1, rot: -90 }, { piece: 'sacks', x: 1.6, z: 0.55, y: TOP.bench, rot: 90, scale: 0.4 },
+      { piece: 'table', x: 0.95, z: -0.7, rot: 90, scale: 0.8 }, { piece: 'candles_a', x: 0.95, z: -1.1, y: 0.64, rot: 40, scale: 0.55 },
+      { piece: 'stool', x: 0.05, z: -1.05, rot: 20 }, { piece: 'stool', x: 0.05, z: -0.3, rot: 70, scale: 0.68 },
+    ],
+    lights: [{ x: 0.7, y: 1.5, z: -0.9, kind: 'flame', radius: 4.5, strength: 0.9 }],
+  },
 
   // ------------------------------------------------------------------ The Drowned Lane
   {
@@ -205,6 +215,15 @@ export const WEIR_VIGNETTES: readonly Vignette[] = [
     id: 'lane_dog', place: 'lane', w: 3, d: 2.6, against: 'wall',
     pieces: [{ piece: 'cottage_c', x: 0, z: -1.3, rot: 0 }, { piece: 'bones', x: 0.9, z: 0.1, rot: 40, scale: 0.6 }],
     figures: [{ kind: 'hound', x: 0.2, z: 0.7, rot: 180, clip: 'idle' }],
+  },
+  {
+    // The school porch. Coats on the rail (weir.ts hangs them), and one cap that came by water when it had been told not to.
+    id: 'lane_cap', place: 'lane', w: 4, d: 4, against: 'wall', required: true, keepClear: true, inscription: 'lane_cap',
+    pieces: [
+      { piece: 'cottage_a', x: 1, z: -2, rot: 0 }, { piece: 'post_low', x: -0.45, z: -1.4, rot: 0 }, { piece: 'boy_cap', x: -0.45, z: -1.4, y: 0.93, rot: 20 },
+      { piece: 'bench', x: 1.05, z: -1.1, rot: 0, scale: 0.75 }, { piece: 'candles_a', x: 1.5, z: -1.1, y: 0.34, rot: 0, scale: 0.5 },
+    ],
+    lights: [{ x: 0.6, y: 1.5, z: -0.8, kind: 'flame', radius: 4.2, strength: 0.9 }, { x: -0.45, y: 0.5, z: -1, kind: 'night', radius: 1.6, strength: 1 }],
   },
 
   // ------------------------------------------------------------------ The Race

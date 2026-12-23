@@ -341,6 +341,7 @@ export const INSCRIPTIONS: Readonly<Record<PlaceId, readonly Inscription[]>> = {
     { id: 'lane_door', hand: 'scratched', on: 'wall', lines: ['We are all right.', 'We are all right.  Is anybody'] },
     { id: 'lane_chair', hand: 'noticed', on: 'wall', lines: ['Chairs on the table, table on the bed.', 'They left it tidy for the river.'] },
     { id: 'lane_shop', hand: 'carved', on: 'wall', lines: ['Candles, string, and advice.', 'The advice is by the pound.'] },
+    { id: 'lane_cap', hand: 'noticed', on: 'wall', lines: ['A cap on the last peg, marked Wat.', 'The boards under it are wet. He swam.'] },
   ],
   eels: [
     { id: 'eels_lamp', hand: 'carved', on: 'lamp', lines: ['Lamp for the night catch.', 'They come up to look at it. Do not wave.'] },
@@ -349,6 +350,7 @@ export const INSCRIPTIONS: Readonly<Record<PlaceId, readonly Inscription[]>> = {
     { id: 'eels_hatch', hand: 'chalk', on: 'wall', lines: ['Stand off the hatch', 'when somebody shouts, or when nobody does.'] },
     { id: 'eels_big', hand: 'noticed', on: 'wall', lines: ['One tank has a name on it: Alderman.', 'He was only ever going to be looked at.'] },
     { id: 'eels_wind', hand: 'scratched', on: 'wall', lines: ['It turns easy when it is empty.', 'It has not turned easy since.'] },
+    { id: 'eels_hut', hand: 'noticed', on: 'wall', lines: ['One bed, one blanket, and two stools.', 'One of the stools is a boy\'s height.'] },
   ],
   race: [
     { id: 'race_rule', hand: 'carved', on: 'wall', lines: ['No child on the wall.', 'Not for a ball. Not for a hat.'] },
