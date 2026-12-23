@@ -23,6 +23,10 @@ export const shell = {
   becomes: null as ((cls: number) => boolean) | null,
   /** Set by the audio: Osmer says a line in a scene of ours. The music makes way. */
   murmur: null as (() => void) | null,
+  /** Set by the audio: a page of the story is up and has its own music, whatever the night is doing. '' gives it back. */
+  tune: null as ((t: '' | 'after' | 'song') => void) | null,
+  /** Set by the audio: keeps that music going while nothing else calls for it. Called by the frame. */
+  hum: null as (() => void) | null,
 };
 export const uiSound = (c: number) => { shell.sound?.(c); };
 

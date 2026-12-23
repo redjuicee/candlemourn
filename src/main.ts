@@ -35,6 +35,7 @@ import { Simulation } from './game/run.ts';
 import { AREA_KEYS, AreaId, CLASS_KEYS } from './game/ids.ts';
 import { WHO } from './game/text.ts';
 import { newSave, readSave, withClass } from './game/save.ts';
+import { readyOpening, tellOpening, told } from './ui/story/story.ts';
 import { newGame } from './game/state.ts';
 import { nextArea } from './game/areas.ts';
 import { leafOn } from './game/almanack.ts';
@@ -345,9 +346,11 @@ async function boot() {
   // The door stands open behind the title: one ordinary frame of the first stair.
   if (quick) title.close(); else {
     present(0); draw();
+    // The very first time, how it began: five pages (ui/story), the first of which is drawn while the title is up.
+    const tells = first && !told(); if (tells) readyOpening();
     const ask = skipsTitle() ? title.close() : (await title.ready(keeps && !first ? WHO.other : '')) || first;
     // From here on this tab is the one that keeps the night, so whoever is picked now can be written down.
-    if ((keeper?.enter() ?? true) && ask) await askWho(g);
+    if ((keeper?.enter() ?? true) && ask) { if (tells) await tellOpening(); await askWho(g); }
   }
   if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {

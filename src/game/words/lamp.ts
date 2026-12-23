@@ -11,4 +11,6 @@ export const LAMP = {
     'Put your head round the door, and say that you are in.',
   ],
   turn: 'Turn the page',
+  /** The picture over it. */
+  seen: 'She stands by the lamp, which is out. Across the water nine small ones are going in at a lit door.',
 } as const;

@@ -11,6 +11,7 @@ import { bigOne, isBig, lampShare, lampsMend, onScale, packSize, throwingOne, un
 import type { Game, System } from '../game.ts';
 import { AreaId, Clip, MODEL_FILES, ModelId, Rarity, Side, SkillId, roleOf, type Place } from '../ids.ts';
 import { fighters } from '../spatial.ts';
+import { count, NAMED_IDS } from '../register.ts';
 import { drain } from '../water.ts';
 import { walksAfter } from './caller.ts';
 import { crown, lastOf, leadersFor, packOf, type Leader } from './elites.ts';
@@ -137,7 +138,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       if (!kind) continue;
       level.kills++; unnamed++;
       // Somebody who is remembered twice over has a name of their own, and it is always said, once both halves are gone.
-      if (known >= 0) { if (lastOf(g, a[i]!) && !level.finished.includes(known)) { level.finished.push(known); namedAt = g.time; unnamed = 0; } continue; }
+      if (known >= 0) { if (lastOf(g, a[i]!) && !level.finished.includes(known)) { level.finished.push(known); count(g, NAMED_IDS[known]!); namedAt = g.time; unnamed = 0; } continue; }
       // The first one always, so that the player learns what the lines are; a big one always, because he is somebody.
       if (level.finished.length > 0 && !isBig(c[i]!) && (g.time - namedAt < LEVEL.namePause || unnamed < nextName)) continue;
       const pile = decks[kind], at = deck[kind];
@@ -147,7 +148,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       const next = pile[at]!;
       deck[kind]++;
       namedAt = g.time; unnamed = 0; nextName = g.rng.int(LEVEL.named0, LEVEL.named1 + 1);
-      level.finished.push(next);
+      level.finished.push(next); count(g, NAMED_IDS[next]!);
     }
   }
 

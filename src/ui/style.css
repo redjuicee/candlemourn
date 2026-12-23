@@ -11,6 +11,7 @@
 @import "./nights/jobs.css";
 @import "./nights/almanack.css";
 @import "./register/register.css";
+@import "./story/story.css";
 :root {
   color-scheme: dark;
   font-size: clamp(8.75px, min(100vw / 192, 100vh / 108), 24px);

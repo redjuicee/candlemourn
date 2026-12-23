@@ -94,7 +94,7 @@ const loaded = async () => {
   await page.waitForFunction(() => window.candlemourn || window.__cmError, null, { timeout: 150000, polling: 100 }); const bad = await page.evaluate(() => window.__cmError); need(!bad, `did not start: ${bad}`);
   if (!draw) await page.evaluate(() => { const p = window.candlemourn.view.pipeline, f = p.render; let at = 0; p.render = function (...x) { const now = performance.now(); if (now - at < 1600 && !window.J.show) return; at = now; window.J.show = false; f.apply(this, x); }; });
 };
-const goIn = async (cls = 'mourner') => { await loaded(); await page.locator('button.start').waitFor({ state: 'visible', timeout: 90000 }); await wait(500); await press('button.start'); await wait(900); if (await page.locator('.goes.on').count()) { await shot('00-who'); if (cls !== 'mourner') await press(`.goes .one.${cls}`); await press('.goes .main'); } return until('the game going on', (s) => s.t > 0.4, 30); };
+const goIn = async (cls = 'mourner') => { await loaded(); await page.locator('button.start').waitFor({ state: 'visible', timeout: 90000 }); await wait(500); await press('button.start'); await wait(900); if (await page.locator('.story.on').count()) { if (page.opening) await page.opening(); else await page.keyboard.press('Escape'); await page.locator('.story:not(.on)').waitFor({ state: 'attached' }); await wait(900); } if (await page.locator('.goes.on').count()) { await shot('00-who'); if (cls !== 'mourner') await press(`.goes .one.${cls}`); await press('.goes .main'); } return until('the game going on', (s) => s.t > 0.4, 30); };
 /** The last blow is hers, the rest is haste. */
 const finishKeeper = async (upTo = 9) => {
   let s = await look(); const over = patience(110);

@@ -34,7 +34,7 @@ let failed = '';
 try {
   await part('a first visit: asked, and changed on the spot', async () => {
     const c = await visitor(), p = await open(c); need(!(await p.locator('button.other').count()), 'nobody has been in: no second way');
-    await start(p); await p.locator('.goes.on').waitFor(); await wait(700); await p.screenshot({ path: `${shots}/1-first.png` });
+    await start(p); await p.locator('.story.on').waitFor(); await wait(600); await p.keyboard.press('Escape'); await p.locator('.goes.on').waitFor(); await wait(700); await p.screenshot({ path: `${shots}/1-first.png` });
     let s = await look(p); need(s.t === 0 && s.cls === 0, 'the night has begun already');
     await p.keyboard.press('ArrowRight'); await wait(200); await p.evaluate(() => { window.same = true; }); await p.keyboard.press('Enter');
     s = await going(p, 3); need(s.model === 13 && s.hp === s.max, `body ${s.model}, health ${s.hp} of ${s.max}`); need(await p.evaluate(() => window.same), 'the page was loaded again');

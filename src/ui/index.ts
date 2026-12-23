@@ -51,6 +51,9 @@ import { Register } from './register/register.ts';
 import { points } from '../game/trade.ts';
 import { met } from '../game/enemies/again.ts';
 import { HEAVY_UI } from '../game/words/heavy.ts';
+import { supperDue } from '../game/supper.ts';
+import { bookOpen } from './story/story.ts';
+import { sitDown } from './story/supper.ts';
 
 export { settings, onSetting, changeSetting } from './settings.ts';
 export { shell } from './shell.ts';
@@ -180,10 +183,10 @@ class Interface implements Presenter {
     // Or to the book.
     if (g.home.booking !== this.atBook) { this.atBook = g.home.booking; if (this.atBook && !scene) { this.panel.toggle(g, false); this.register.show(g); } else if (!this.atBook && this.register.open && !scene) this.register.close(); }
     if (g.ps.cls !== this.dressed) { this.dressed = g.ps.cls; this.speech.cls = g.ps.cls; this.already(g); }
-    shell.blocked = scene || this.death.open || this.menu.open || this.who.open || this.board.open || this.register.open || this.jobs.open;
+    shell.blocked = scene || this.death.open || this.menu.open || this.who.open || this.board.open || this.register.open || this.jobs.open || bookOpen();
     // In the abbey the night waits while she looks through her things. At home nothing hurries her.
     shell.reading = this.panel.open && !g.home.inside && !scene && !this.death.open;
-    shell.paused = this.menu.open || this.who.open || ((this.board.open || this.register.open || this.jobs.open) && !scene) || (shell.reading && !this.panel.stirred);
+    shell.paused = this.menu.open || bookOpen() || this.who.open || ((this.board.open || this.register.open || this.jobs.open) && !scene) || (shell.reading && !this.panel.stirred);
 
     if (!scene) {
       const held = this.menu.open || shell.reading; if (held !== this.held) { this.held = held; this.root.classList.toggle('reading', shell.reading); this.notices.hold(this.held); this.speech.hold(this.held); }
@@ -284,6 +287,8 @@ class Interface implements Presenter {
   private atHome(g: Game) {
     const h = g.dungeon.home; if (!h) return;
     if (g.home.inside) {
+      // Once in all the nights: she sees that the table is laid, and then it is supper.
+      if (supperDue(g)) { if (++this.laid > 3) { this.laid = 0; void sitDown(g); } return; }
       // Two things in one visit are enough: the rest is still there next time.
       let said = 0;
       for (let i = 0; i < AT_HOME.length && said < 2; i++) {
@@ -304,7 +309,7 @@ class Interface implements Presenter {
     const x = Transform.x[g.player]!, z = Transform.z[g.player]!;
     for (let i = 0; i < doors.length; i++) if (g.level.lamps[i]?.lit && Math.hypot(doors[i]!.x - x, doors[i]!.z - z) < 5) { this.shut = g.run.leaf; this.notices.say('', ALMANACK.shut, 'aside'); return; }
   }
-  private shut: LeafRun | null = null;
+  private laid = 0; private shut: LeafRun | null = null;
   /** Which of AT_HOME this visit is for. */
   private taught = 0;
   private announce(it: Item | null | undefined) {
