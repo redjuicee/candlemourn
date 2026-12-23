@@ -45,6 +45,10 @@ const NOT_FOR: Partial<Record<number, readonly number[]>> = {
   [ModelId.Crowman]: [Trait.backDoor, Trait.letGo],
   [ModelId.Slate]: [Trait.backDoor, Trait.letGo, Trait.late],
   [ModelId.Monitor]: [Trait.letGo],
+  // Two of him would not know which arm to take; and geese are geese.
+  [ModelId.Neighbour]: [Trait.backDoor, Trait.letGo, Trait.late, Trait.twins],
+  [ModelId.Lamplighter]: [Trait.backDoor, Trait.letGo],
+  [ModelId.Goose]: [Trait.cold, Trait.backDoor, Trait.letGo, Trait.lookedAfter, Trait.knewAll, Trait.late, Trait.twins],
   [ModelId.FerryDog]: [Trait.plates, Trait.twice, Trait.stove, Trait.cold, Trait.backDoor, Trait.lookedAfter, Trait.toldNot, Trait.late, Trait.knewAll, Trait.letGo, Trait.temper],
 };
 const NOBODY: readonly number[] = [];

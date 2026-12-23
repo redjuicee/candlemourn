@@ -135,6 +135,8 @@ export const Ev = {
   Farthing: 67,
   /** One of those somebody at home has asked for (systems/asked.ts). a: who, or -1, b: 1 the first time she is found, c: AskedNews, x/z: where, v: place in ASKED */
   Asked: 68,
+  /** A door of the Round (systems/knock.ts). a: who knocked, b: which door, c: 0 it is opened (v: how many take their hats off, w: seconds it stands open), 1 it is shut again, x/z: its step, dx/dz: the way the light falls */
+  Knock: 69,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

@@ -16,7 +16,7 @@ import { UiSound } from '../../game/ids.ts';
 import { jobOpen } from '../../game/areas.ts';
 import { JOBS_UI } from '../../game/words/jobs.ts';
 import { MEND_UI } from '../../game/words/mended.ts';
-import { CONDITIONS, NIGHTS_UI } from '../../game/words/nights.ts';
+import { conditionIn, NIGHTS_UI } from '../../game/words/nights.ts';
 import { Flag, h, svg } from '../dom.ts';
 import { button } from '../look/look.ts';
 import { CROSS } from '../pages/drawings.ts';
@@ -48,7 +48,7 @@ export class Board {
     b.addEventListener('click', () => this.pick(which())); b.addEventListener('dblclick', () => this.take());
   }
   private paperFor(n: Notice, i: number, cls: number) {
-    const c = CONDITION_IDS[n.condition] ?? 'dogs', t = CONDITIONS[c], weight = CONDITION_WEIGHT[n.condition] ?? 1, pay = PAY_IDS[n.pay] ?? 'pennies';
+    const c = CONDITION_IDS[n.condition] ?? 'dogs', t = conditionIn(c, n.area), weight = CONDITION_WEIGHT[n.condition] ?? 1, pay = PAY_IDS[n.pay] ?? 'pennies';
     const b = h('button', `slipp n${i}`, h('i', 'pin'), h('span', 'where', svg(AREA_MARK[n.area] ?? AREA_MARK[0]!), NIGHTS_UI.areas[n.area] ?? ''), h('span', 'print', svg(CONDITION_MARK[c])), h('b', '', t.name), h('span', 'terms', t.line), h('span', 'hand', t.hand),
       h('span', 'weight', ...Array.from({ length: weight }, () => svg(CANDLE_MARK)), h('em', '', NIGHTS_UI.candles[weight] ?? '')), h('span', 'pays', svg(PAY_MARK[pay]), h('span', '', payOf(n, cls))), h('span', 'stamp', NIGHTS_UI.taken));
     b.type = 'button'; b.setAttribute('aria-label', `${NIGHTS_UI.areas[n.area] ?? ''}. ${t.name}. ${t.line} ${NIGHTS_UI.candles[weight]}. ${NIGHTS_UI.pays}: ${payOf(n, cls)}`);

@@ -6,7 +6,7 @@ import type { Game, Notice } from '../../game/game.ts';
 import { CLASSES } from '../../game/text.ts';
 import { ALMANACK as W, DAYS, LEAF_PAY_TEXT, MONTHS, MOONS } from '../../game/words/almanack.ts';
 import { HEAVY_UI } from '../../game/words/heavy.ts';
-import { CONDITIONS, KINDNESSES, NIGHTS_UI } from '../../game/words/nights.ts';
+import { conditionIn, KINDNESSES, NIGHTS_UI } from '../../game/words/nights.ts';
 import { h, svg } from '../dom.ts';
 import { button } from '../look/look.ts';
 import { paper } from '../paper.ts';
@@ -31,11 +31,11 @@ export function moonPicture(m: number): string {
 
 /** The leaf as it hangs on the board. */
 export function leafPaper(g: Game, leaf: Leaf): HTMLButtonElement {
-  const p = partsOf(leaf.date)!, had = scoreFor(g.home.almanack, leaf.date, g.ps.cls), kind = KINDNESSES[KINDNESS_IDS[leaf.kind]!], conditions = conditionsOf(leaf.notice).map((c) => CONDITIONS[c]), area = NIGHTS_UI.areas[leaf.area] ?? '', heavy = HEAVY_UI.names[leaf.heavy]!;
+  const p = partsOf(leaf.date)!, had = scoreFor(g.home.almanack, leaf.date, g.ps.cls), kind = KINDNESSES[KINDNESS_IDS[leaf.kind]!], conditions = conditionsOf(leaf.notice).map((c) => conditionIn(c, leaf.area)), area = NIGHTS_UI.areas[leaf.area] ?? '', heavy = HEAVY_UI.names[leaf.heavy]!;
   const sheet = h('span', 'sheet'), gives = W.gives.replace('~', kind.name); paper(sheet);
   const b = h('button', `slipp leaflet${had ? ' had' : ''}`, sheet, h('i', 'pin'), h('span', 'top', W.title), h('span', 'day', h('strong', '', String(p.d)), h('span', '', h('b', '', DAYS[p.weekday]!), h('small', '', `${MONTHS[p.m - 1]} ${p.y}`), h('small', '', `${MOONS[leaf.moon]}.`)), h('span', 'moon', svg(moonPicture(leaf.moon)))),
     h('span', 'saint', leaf.saint), h('span', 'advice', leaf.advice), h('span', 'to', svg(AREA_MARK[leaf.area] ?? AREA_MARK[0]!), h('span', '', h('b', '', area), h('small', '', heavy), h('i', 'heavies', ...Array.from({ length: leaf.heavy }, () => svg(WEIGHT_MARK))))),
-    ...conditionsOf(leaf.notice).map((c) => h('span', 'cond2', svg(CONDITION_MARK[c]), h('span', '', h('b', '', CONDITIONS[c].name), h('small', '', CONDITIONS[c].line)))),
+    ...conditionsOf(leaf.notice).map((c) => h('span', 'cond2', svg(CONDITION_MARK[c]), h('span', '', h('b', '', conditionIn(c, leaf.area).name), h('small', '', conditionIn(c, leaf.area).line)))),
     h('span', 'small3', gives), h('span', 'pays2', `${W.pays}.`), h('span', 'stamp', had ? fill(W.counted, had) : NIGHTS_UI.taken));
   b.type = 'button'; b.setAttribute('aria-label', `${W.title}. ${dayName(leaf.date)}. ${leaf.saint}. ${leaf.advice} ${area}. ${conditions.map((c) => `${c.name}. ${c.line}`).join(' ')} ${heavy}. ${gives} ${W.lent}`);
   return b;
@@ -47,7 +47,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 export function toldLines(g: Game): string[] {
   const { leaf } = g.run, { cls } = g.ps; if (!leaf) return [];
   const on = leafOn(leaf.date, g.home.candles), n = g.run.notice ?? on.notice, area = NIGHTS_UI.areas[g.run.area]!, t = leaf.tally;
-  return [fill(W.told.head, dayName(leaf.date, true)), `${area}. ${conditionsOf(n).map((c) => CONDITIONS[c].name).join(', and ')}. ${HEAVY_UI.names[g.run.heavy]}.`,
+  return [fill(W.told.head, dayName(leaf.date, true)), `${area}. ${conditionsOf(n).map((c) => conditionIn(c, g.run.area).name).join(', and ')}. ${HEAVY_UI.names[g.run.heavy]}.`,
     `${CLASSES[cls]!.name}, ${clock(t[Tally.Seconds]!)}, ${fill(W.told.finished, t[Tally.Finished]!)}, ${outs(t[Tally.Out]!)}`, fill(W.told.sum, leaf.score)];
 }
 

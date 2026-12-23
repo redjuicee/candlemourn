@@ -9,13 +9,13 @@
 import { nightMark, PAID, timesFound } from './askedafter.ts';
 import { ASKED } from './data/asked.ts';
 import { DOG } from './data/farthing.ts';
-import { allThree } from './areas.ts';
+import { allThree, isNew } from './areas.ts';
 import { BY_CLASS, C } from './data/deeds.ts';
 import { SET_IDS } from './data/finds.ts';
 import { MEND_AT, MEND_IDS } from './data/house.ts';
 import { HEAVY, HEAVY_IDS } from './data/nights.ts';
 import type { Game } from './game.ts';
-import { CLASS_KEYS, Rarity } from './ids.ts';
+import { AreaId, CLASS_KEYS, Rarity } from './ids.ts';
 import { wornOf } from './keepsakes.ts';
 import { CANDLE_IDS } from './register.ts';
 import { stands } from './mending.ts';
@@ -58,9 +58,12 @@ const REMEMBERED = 5;
 /** The first that has something to say is said. */
 export const TOPICS: readonly Topic[] = [
   { id: 'three', news: true, mark: (g) => (allThree(g.home.candles) ? 1 : 0) },
+  { id: 'perrin', news: true, mark: (g) => g.home.candles[AreaId.Snow] ?? 0 },
   { id: 'allbright', news: true, mark: (g) => g.home.candles[3] ?? 0 },
   { id: 'harvey', news: true, mark: (g) => g.home.candles[2]! },
   { id: 'hester', news: true, mark: (g) => g.home.candles[1]! },
+  { id: 'snow', news: true, mark: (g) => met(g, AreaId.Snow, 'neighbour', 'lamplighter', 'coalman', 'goose') },
+  { id: 'thaw', news: true, mark: (g) => (isNew(g.home.candles, AreaId.Snow) && !met(g, AreaId.Snow, 'neighbour', 'lamplighter', 'coalman', 'goose') ? 1 : 0) },
   { id: 'school', news: true, mark: (g) => met(g, 3, 'monitor', 'slate', 'ferry_dog') },
   { id: 'field', news: true, mark: (g) => met(g, 2, 'gleaner', 'crowman', 'mower') },
   { id: 'weir', news: true, mark: (g) => met(g, 1, 'drowned', 'eelwife', 'lockman') },
@@ -78,7 +81,7 @@ export const TOPICS: readonly Topic[] = [
   { id: 'beloved', mark: (g) => (g.ps.equipped.some((it) => it?.rarity === Rarity.Beloved) ? 1 : 0) },
   ...CLASS_KEYS.map((c, i): Topic => ({ id: `first.${c}`, mark: (g) => (i === g.ps.cls ? counted(g, BY_CLASS[i]!.candles) : 0) })),
   { id: 'remembered', again: true, mark: (g) => (g.home.tonight.led !== 0 ? Math.ceil(counted(g, 'remembered') / REMEMBERED) : 0) },
-  { id: 'known.abbey', mark: known(0) }, { id: 'known.weir', mark: known(1) }, { id: 'known.field', mark: known(2) }, { id: 'known.school', mark: known(3) },
+  { id: 'known.abbey', mark: known(0) }, { id: 'known.weir', mark: known(1) }, { id: 'known.field', mark: known(2) }, { id: 'known.school', mark: known(3) }, { id: 'known.snow', mark: (g) => (counted(g, 'candles.snow') >= 2 ? 1 : 0) },
   { id: 'heavy', steps: true, mark: (g) => step(heaviest(g), 1, 3, 5) },
   { id: 'coat', steps: true, mark: (g) => step(thickest(g), 6, 10, 15) },
   // Eight nights have a greeting of their own. After those: each other on the ninth, the weather on the tenth, a place on the eleventh, and round again.

@@ -12,7 +12,8 @@
  * Down at the Weir the same tunes go in a slow three, on low strings and wet glasses. In the Long Field they
  * lie over a drone, on a reed, and whatever beats there beats one, two, and wide. At the Ferry School they are on a
  * harmonium with a key that sticks, played by somebody with a class to keep an eye on. With every lamp that takes, one hand
- * more is wanted elsewhere; at the very end all of it is there.
+ * more is wanted elsewhere; at the very end all of it is there. Up the lane, in the snow, a bass walks from gate to gate
+ * and somebody whistles a round of his own over it, which never gets its last note until he is in.
  */
 import { Rng } from '../core/math.ts';
 import { AreaId, type Place } from '../game/ids.ts';
@@ -44,9 +45,9 @@ const TONES = [50, 52, 53, 55, 57, 60, 62, 64, 65] as const;
 const PULSE = [[1, 0, 0, 0.55, 0, 0], [1, 0, 0.5, 0.75, 0, 0.4], [1, 0.4, 0.55, 0.85, 0.4, 0.6]] as const;
 
 /** How long an eighth is in each place, by AreaId. The song and the house keep their own. */
-const PACE = [EIGHTH, 0.4, 0.375, 0.36] as const;
+const PACE = [EIGHTH, 0.4, 0.375, 0.36, 0.33] as const;
 /** What brings the three scores to the same loudness (test/qa/ears.mjs --area=). */
-const LEVEL = [1, 1.25, 1.33, 1.3] as const;
+const LEVEL = [1, 1.25, 1.33, 1.3, 1.3] as const;
 /** The Weir: the first of three, and two that lean on it. */
 const THREE = [[1, 0, 0.42, 0, 0.5, 0], [1, 0, 0.6, 0.3, 0.68, 0], [1, 0.36, 0.7, 0.42, 0.78, 0.5]] as const;
 /** The river under her: up and over and down again, in semitones over the root. */
@@ -60,6 +61,16 @@ const SKIP = [[1, 0, 0, 0.7, 0, 0.45], [1, 0, 0.5, 0.82, 0, 0.6], [1, 0, 0.62, 0
 const BEAM = [0, 3, 7, 10, 7] as const, BEAM_AT = [-0.45, -0.15, 0.2, 0.45, 0.1] as const;
 /** The key that sticks, a shade flat because everybody hits it. */
 const STICKS = 65;
+
+/**
+ * The Round: the tune he whistles, four lines of nine, long and short by turns as hers is. The ninth is the gate at the end of the lane, and he never gets to
+ * it: every line stops with a foot in the air. In E, a step above everything of hers, until the last time, when it is in her key and all there.
+ */
+const ROUND = [[64, 67, 69, 71, 69, 67, 66, 62, 64], [64, 67, 69, 71, 74, 71, 69, 67, 66], [71, 74, 76, 74, 71, 69, 71, 69, 67], [64, 67, 69, 71, 69, 67, 66, 62, 64]] as const;
+/** Two steps to a bar, and what lies between them: the bass walks root, fifth, and up to the next gate. */
+const STEPS = [0, 7, 12, 7, 3, 7, 10, 7] as const;
+/** A brisk walk, a trot, and somebody with nine more to do before dark. */
+const TROT = [[1, 0, 0, 0.8, 0, 0], [1, 0, 0.45, 0.88, 0, 0.55], [1, 0, 0.62, 0.95, 0.4, 0.72]] as const;
 
 const STAIR = [50, 53, 55, 57, 60, 57, 55, 52] as const;
 /** Which note of a bar starts on each eighth: long, short, long, short. */
@@ -100,7 +111,7 @@ export class Music {
     if (state === 'home' || was === 'home') return this.cross(state, now);
     const g = this.out.gain;
     if (quiet || state === 'song') { g.cancelScheduledValues(now); g.setTargetAtTime(0.0001, now, quiet ? 0.5 : 0.25); g.setTargetAtTime(1, now + (state === 'dead' ? 3.2 : 1.6), 0.6); }
-    if (state === 'song') { this.song = 0; this.step = 0; this.bar = 0; this.next = now + 3; }
+    if (state === 'song') { this.whistles = true; this.song = 0; this.step = 0; this.bar = 0; this.next = now + 3; }
     else if (was === 'none') { this.step = 0; this.next = now + 0.4; }
     if (state.startsWith('boss')) { this.bar = 0; this.step = 0; }
   }
@@ -153,9 +164,11 @@ export class Music {
     const { step, bar, rng } = this, st = this.state;
     if (st === 'song') return this.sing(t);
     if (st === 'home') return this.kitchen(t);
+    // The Round's own tune, once, by somebody who is in: it has its ninth note now.
+    if (st === 'after' && this.area === AreaId.Snow && step === 0 && bar === 2 && this.whistles) { this.whistles = false; this.whistle(t, 3, 9, 0.17, 10, 1.25); }
     if (st === 'after') { if (step === 0 && bar % 4 === 0) { this.note('low', 38, t, 0.4); this.note('solo', 54, t + 0.5, 0.12); this.note('solo', 57, t + 1.1, 0.12); } return; }
     if (st === 'dead' || st === 'naming') { if (step === 0 && bar % 3 === 0) this.note('low', st === 'dead' ? 33 : 38, t, 0.32, 0, 0, 0.8, 500); return; }
-    if (this.area === AreaId.Weir) return this.river(t); if (this.area === AreaId.Field) return this.evening(t); if (this.area === AreaId.School) return this.lesson(t);
+    if (this.area === AreaId.Weir) return this.river(t); if (this.area === AreaId.Field) return this.evening(t); if (this.area === AreaId.School) return this.lesson(t); if (this.area === AreaId.Snow) return this.round(t);
     if (st === 'stair') {
       // Eight footsteps going up, and a gap.
       const k = (bar % 8) * 2 + (step >= 3 ? 1 : 0);
@@ -355,6 +368,67 @@ export class Music {
     if (step === 0 && bar % 6 === 0) this.hymn(t, (bar / 6) % 4, 8, 0.17, 0, 1); if (step === 0 && bar % 3 === 0) this.note('low', part ? 33 : 38, t, 0.32, 0, 0, 0.7, 900);
   }
 
+  /** Set when her song begins, so that his comes after it once. */ private whistles = false;
+  /** So many notes of a line of his tune, from this step on. */
+  private whistle(t: number, line: number, count: number, gain: number, shift = 12, slow = 1, ins: Instrument = 'whistle') {
+    let at = t; const s = ROUND[line % ROUND.length]!;
+    for (let i = 0; i < count; i++) { const long = i % 2 === 0, d = (long ? 2 : 1) * this.beat * slow; this.note(ins, s[i]! + shift, at, gain * (long ? 1 : 0.8), d * (i === 8 ? 3 : i === count - 1 ? 1.5 : 0.94), 0.12, 0.8, ins === 'whistle' ? 3600 : 2300); at += d; }
+    this.sinceSong = 0; this.rest = (at - t) + 3;
+  }
+  /** The Round. Two feet, one after the other; a gate every fourth bar; and over it, when he thinks that nobody is about, the tune. */
+  private round(t: number) {
+    const { step, bar, rng, beat, lamps } = this, st = this.state, line = WALK[this.place], root = line[Math.floor(bar / 2) % line.length]!, foot = (bar % 4) * 2 + (step >= 3 ? 1 : 0);
+    if (st === 'stair') {
+      // Stones across a brook: one note to a stone, and one of them has been swept.
+      const k = (bar % 8) * 2 + (step >= 3 ? 1 : 0); if (step === 0 && bar % 4 === 0) this.note('low', 40, t, 0.24, 0, 0, 0.5, 600);
+      if (step % 3 === 0 && k < 8) { this.note('pluck', STAIR[k]! + 2, t, k === 4 ? 0.2 : 0.13, 0, k % 2 ? 0.25 : -0.25, 0.9, k === 4 ? 0 : 1500); if (k === 4) this.note('pluck', STAIR[k]! + 14, t, 0.1, 0, 0, 1); }
+      return;
+    }
+    if (st === 'walk') {
+      if (step === 0 && bar % 4 === 0) this.note('low', root, t, 0.25, 0, 0, 0.45, 800);
+      // He stops at the gate, looks at the front of it, and knocks. Where the lamps have taken there is one house fewer to try.
+      const stands = bar % 8 === 7;
+      if (stands) { if (step === 0 || step === 2) this.drum(t, false, step ? 0.2 : 0.16); }
+      else if (step % 3 === 0) this.note('pluck', root + STEPS[foot]!, t, step ? 0.15 : 0.2, 0, step ? 0.14 : -0.14, 0.3, 1300);
+      if (step !== 0 || this.rest > 0 || stands) return;
+      if (this.sinceSong > 22 - lamps * 3 && rng.chance(0.45)) {
+        // Hers, some of the time. He will have heard it from the abbey, on his way over.
+        if (rng.chance(0.25)) this.fragment(t, rng.int(0, 2), 8, 'whistle', 0.09, 14, 1.1); else this.whistle(t, rng.int(0, 4), rng.chance(0.7) ? 8 : 5, 0.11, 12, 1.1);
+        return;
+      }
+      if (rng.chance(0.35)) { this.melody = Math.max(1, Math.min(TONES.length - 1, this.melody + rng.int(-2, 3))); this.note('solo', TONES[this.melody]! + 2, t, 0.13, 0, rng.range(-0.3, 0.3), 0.6, 2000); this.rest = rng.range(4, 8); }
+      return;
+    }
+    const heat = st === 'fight' ? this.heat : 0.85;
+    if (st === 'fight' || st === 'boss1') {
+      const p = TROT[heat > 0.78 ? 2 : heat > 0.5 ? 1 : 0]![step]!, n = root + (step % 3 === 0 ? STEPS[foot]! : step === 5 ? (bar % 2 ? 5 : 3) : 12);
+      if (step === 0 && bar % 2 === 0) this.note('low', root, t, 0.38 + 0.12 * heat, 0, -0.1, 0.45);
+      if (p > 0) { this.note('short', n, t, 0.48 * p * (0.6 + 0.4 * heat), 0, step < 3 ? -0.24 : 0.24, 0.2); if (heat > 0.6) this.note('short', n + 12, t, 0.18 * p, 0, step < 3 ? 0.24 : -0.24, 0.2); if (step % 3 === 0) this.note('pluck', n, t, 0.2 * p, 0, step ? 0.14 : -0.14, 0.2, 1800); }
+      // Two boots. The left one comes down harder; that is the side he has the bag on.
+      if (step === 0) this.drum(t, heat > 0.7, 0.55 + 0.25 * heat); else if (step === 3) this.drum(t, false, 0.34 + 0.18 * heat); else if (step === 5 && heat > 0.75 && bar % 2) this.drum(t, false, 0.3);
+      if (st === 'fight') { if (step === 0 && heat > 0.6 && bar % 4 === 1) { this.note('solo', root + 25, t, 0.12, 0, 0.3, 0.5); this.note('solo', root + 24, t + 0.04, 0.12, 0, -0.3, 0.5); } return; }
+      // From gate to gate: the tune, and at every third one he knocks, and everybody hears it.
+      if (step === 0 && bar % 8 === 0) { const l = (bar / 8) % 4; this.whistle(t, l, 8, 0.13); this.whistle(t, l, 8, 0.2, 0, 1, 'solo'); }
+      if (bar % 12 === 11 && step < 3) this.drum(t, true, 0.7);
+      return;
+    }
+    if (st === 'boss2') {
+      // Nobody can see three metres. The feet go on, and stop, and are somewhere else; the tune begins in one key and is found again in another.
+      const gone = bar % 5 === 4, at = (bar * 7) % 3 - 1;
+      if (step === 0 && bar % 2 === 0) { this.note('low', 40 + (bar % 8 > 5 ? 1 : 0), t, 0.42, 0, 0, 0.7, 700); this.note('low', 47, t + 2 * beat, 0.2, 0, 0.2, 0.7, 700); }
+      if (!gone) { if (step % 3 === 0) { this.note('short', 40 + at + STEPS[foot]!, t, step ? 0.34 : 0.46, 0, at * 0.6, 0.5, 1900); this.drum(t, false, step ? 0.4 : 0.68); } else if (step === 5) this.note('short', 52 + at, t, 0.18, 0, -at * 0.6, 0.5); }
+      else if (step === 0) this.note('solo', 53, t, 0.14, 0, 0.3, 0.8, 1300);
+      if (step === 0 && bar % 5 === 1) this.whistle(t, bar % 4, 4, 0.12, 12 + at, 1.2);
+      return;
+    }
+    // Up to the window, which is four steps, and put back, which is a bar of nothing. He tries it with the tune, slowly. He has all of it but the end.
+    const part = bar % 4;
+    if (part < 2 && step % 3 === 0) { const k = part * 2 + (step ? 1 : 0); this.note('short', 40 + [0, 3, 5, 7][k]!, t, 0.28 + k * 0.05, 0, 0, 0.5, 1700); this.drum(t, false, 0.4 + k * 0.07); }
+    if (part === 2 && step === 0) this.drum(t, true, 0.62);
+    if (step === 0 && part === 0) this.note('low', 40, t, 0.32, 0, 0, 0.6, 900);
+    if (step === 0 && bar % 8 === 2) { const l = Math.floor(bar / 8) % 4; this.whistle(t, l, 8, 0.12, 12, 1.3); this.whistle(t, l, 8, 0.2, 0, 1.3, 'solo'); }
+  }
+
   /**
    * All of it, to the ninth note, by the fire. Twice through, the second time with one bowed string under it,
    * then a while of nothing but a chord turned over now and then, and again from the start.
@@ -395,7 +469,7 @@ export class Music {
       if (this.area === AreaId.School && step === 0) { const third = last || (under !== 38 && under !== 33 && under !== 31) ? 16 : 15, g = verse ? 0.075 : 0.05; this.note('harm', under + 12, t, g, 2.1, -0.2, 0.5, 1800); this.note('harm', under + 19, t, g * 0.8, 2.1, 0, 0.5, 1800); this.note('harm', under + 12 + third, t, g * 0.7, 2.1, 0.2, 0.5, 2000); }
       let n = -1, d = 0;
       if (inLine < 2) { const k = LILT[step]!; if (k >= 0) { n = s[inLine * 4 + k]!; d = k % 2 ? 1 : 2; } } else if (step === 0) { n = s[8]!; d = 5; }
-      if (n >= 0) { this.note('hum', n, t, 0.3, d * EIGHTH * 1.05, 0.05, 0.75, 3200); if (verse) { this.note('solo', n - 12, t, 0.2, d * EIGHTH * 1.1, -0.15, 0.6); if (this.area !== AreaId.Abbey) this.note(this.area === AreaId.Weir ? 'glass' : this.area === AreaId.School ? 'harm' : 'reed', n, t, 0.09, d * EIGHTH * 1.2, 0.3, 0.8, 2600); } }
+      if (n >= 0) { this.note('hum', n, t, 0.3, d * EIGHTH * 1.05, 0.05, 0.75, 3200); if (verse) { this.note('solo', n - 12, t, 0.2, d * EIGHTH * 1.1, -0.15, 0.6); if (this.area !== AreaId.Abbey) this.note(this.area === AreaId.Weir ? 'glass' : this.area === AreaId.School ? 'harm' : this.area === AreaId.Snow ? 'whistle' : 'reed', this.area === AreaId.Snow ? n + 12 : n, t, 0.09, d * EIGHTH * 1.2, 0.3, 0.8, 2600); } }
     }
     if (step === 5) { this.song++; if (this.song >= 25) { this.state = 'after'; this.bar = 1; } }
   }
