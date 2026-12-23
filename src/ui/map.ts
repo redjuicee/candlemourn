@@ -24,6 +24,8 @@ import { noise } from './look/forge.ts';
 import { CUPS, RING, ROUND } from './look/sizes.ts';
 import { hang } from './look/smithy.ts';
 import { JOB_WORDS } from '../game/words/jobs.ts';
+import { JobId } from '../game/data/jobs.ts';
+import { sea } from '../game/jobs/gate.ts';
 import { MAP_WORDS } from './say.ts';
 import { onSetting, settings } from './settings.ts';
 import { pointerOver, uiSound } from './shell.ts';
@@ -412,7 +414,8 @@ export class MapView {
       if (g.home.inside || lv.place === 'house') f.put('open', home.door.x, home.door.z);
     }
     for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!; if (l.lit || this.near(l.x, l.z)) f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
-    if (lv.bossPhase > 0) for (let i = 0; i < lv.arenaLamps.length; i++) { const l = lv.arenaLamps[i]!; f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
+    if (g.run.job === JobId.Gate) for (let i = 0; i < 3; i++) f.put(sea.done[i] ? 'lit' : 'dark', sea.wx[i]!, sea.wz[i]!);
+    if (lv.bossPhase > 0 || g.run.job > 0) for (let i = 0; i < lv.arenaLamps.length; i++) { const l = lv.arenaLamps[i]!; f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
     const loot = this.loot!, dead = this.dead!;
     const keeper = lv.boss ? g.world.deref(lv.boss) : -1, q = f.q, w = d.w;
     for (let i = 0; i < loot.count; i++) {
