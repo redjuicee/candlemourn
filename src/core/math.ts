@@ -5,6 +5,8 @@ export const saturate = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 export const smooth = (a: number, b: number, x: number) => { const t = saturate((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Frame-rate independent approach: moves `a` towards `b` with rate `k` per second. */
 export const damp = (a: number, b: number, k: number, dt: number) => b + (a - b) * Math.exp(-k * dt);
+/** Length of (x, z). `Math.hypot` answers with a new object each time, and takes objects. */
+export const far = (x: number, z: number) => Math.sqrt(x * x + z * z);
 /** Shortest signed difference from angle a to angle b. */
 export const angleDelta = (a: number, b: number) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return d; };
 export const lerpAngle = (a: number, b: number, t: number) => a + angleDelta(a, b) * t;

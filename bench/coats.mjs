@@ -47,8 +47,10 @@ try {
     await toCoats(p); await wait(600); await p.screenshot({ path: `${shots}/4-coats.png` });
     await p.keyboard.press('Escape'); await until(p, 'the page put down', (s) => !s.who && !s.coats); await toCoats(p);
     await p.keyboard.press('ArrowLeft'); await wait(150); await p.keyboard.press('ArrowLeft'); await wait(150);
+    // An old save is told in her first seconds what she had done already, and one of those deeds pays a hundred pennies: how far that has come depends on how fast this computer is.
+    const purse = (await look(p)).pennies; need(purse >= 321, `she has ${purse} pennies`);
     await Promise.all([p.waitForEvent('load'), p.keyboard.press('Enter')]); await loaded(p);
-    s = await going(p, 1); need(s.night === 1 && s.pennies === 321 && !s.bag.length, 'he has somebody else\'s things'); need(things(s.save) === had, 'something is gone'); need(s.save.others[0].night === 3, 'her night is gone');
+    s = await going(p, 1); need(s.night === 1, `he begins on night ${s.night}`); need(s.pennies >= purse, `the purse they share had ${purse} pennies and has ${s.pennies}`); need(!s.bag.length, `he has somebody else's things: ${s.bag}`); need(things(s.save) === had, 'something is gone'); need(s.save.others[0].night === 3, 'her night is gone');
     await p.reload(); await loaded(p); await start(p, 'button.other'); await p.locator('.goes.on').waitFor(); await wait(500); await p.screenshot({ path: `${shots}/5-again.png` });
     await p.locator('.goes .one.mourner').click(); await Promise.all([p.waitForEvent('load'), p.locator('.goes .main').click()]); await loaded(p);
     s = await going(p, 0); need(s.night === 3 && s.inside && things(s.save) === had, 'she is not whole again'); need(s.worn[0] === 'ash_snuffer' && s.bag.length === 2, 'her things'); await c.close();

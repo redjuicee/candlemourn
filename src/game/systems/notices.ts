@@ -59,7 +59,7 @@ const strongSlots = (g: Game) => Array.from({ length: SLOT_COUNT }, (_, s) => s)
 const NOTICES_STEPS = 2;
 
 /** Beside the three: somebody who has been asked after, once there have been candles enough. */
-function hangSlip(g: Game) { const who = slipFor(g, g.dungeon.seed), { counts } = g.home.register; if (who >= 0) counts[SLIP] = who + 1; else if (counts[SLIP]) delete counts[SLIP]; }
+function hangSlip(g: Game) { const who = slipFor(g, g.dungeon.seed), { counts } = g.home.register, slip = SLIP[g.ps.cls]!; if (who >= 0) counts[slip] = who + 1; else if (counts[slip]) delete counts[slip]; }
 
 // ------------------------------------------------------------------------------------- the pay
 

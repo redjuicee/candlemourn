@@ -82,7 +82,7 @@ class Weir implements PlaceSounds {
   }
 
   event(m: Mixer, g: Game, i: number) {
-    const ev = g.events, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, now = m.ctx.currentTime;
+    const ev = g.events, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!;
     switch (ev.type[i]) {
       case Ev.Splash: m.playAt(c === 0 ? rise : riseBoards, x, z); return true;
       case Ev.Held: if (c === 1) { m.playAt(hold, x, z); m.duck(0.7, 0.2); } else if (ev.v[i]! < 1) m.playAt(letGo, x, z); return true;
@@ -91,8 +91,8 @@ class Weir implements PlaceSounds {
         else if (c === 3) m.playAt(haul, x, z); else if (c === 4) m.play(cut, 1); else m.play(off, 1);
         return true;
       // The lamp has its say first, then the water goes.
-      case Ev.BrazierLit: if (c <= 2) m.playAt(sluice, x, z, 1, 1, now + 1.3); return false;
-      case Ev.BossPhase: if (c === 3) m.playAt(gone, x, z, 1, 1, now + 0.55); return false;
+      case Ev.BrazierLit: if (c <= 2) m.playAt(sluice, x, z, 1, 1, m.ctx.currentTime + 1.3); return false;
+      case Ev.BossPhase: if (c === 3) m.playAt(gone, x, z, 1, 1, m.ctx.currentTime + 0.55); return false;
       default: return false;
     }
   }

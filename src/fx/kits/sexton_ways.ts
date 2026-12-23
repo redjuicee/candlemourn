@@ -56,7 +56,8 @@ export function wayImpact(fx: Fx, i: number, _g: Game) {
   }
 }
 /** The old road while it lies open: broken ground with the cold standing in it, and all of it going one way. */
-export function wayPatch(fx: Fx, e: number, x: number, y: number, z: number, age: number, left: number) {
+export function wayPatch(fx: Fx, e: number) {
+  const s0 = fx.spot, x = s0[0]!, y = s0[1]!, z = s0[2]!, age = s0[3]!, left = s0[4]!;
   const dx = Zone.dx[e]!, dz = Zone.dz[e]!, len = Zone.len[e]!, k = smooth(0.1, 0.6, age) * smooth(0, 0.7, left), p = fx.parts, id = (e * 0.137) % 1;
   for (let s = 0.7; s < len; s += 1.35) fx.decals.push(D.Scorch, x + dx * s, y, z + dz * s, OLD_ROAD.half * 1.05, 0, 1, 0, BLACK, 0.01, 0.62 * k, 0.2, (id + s * 0.31) % 1);
   // Two ruts, and something that runs down them all the time.

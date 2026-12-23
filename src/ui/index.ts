@@ -8,6 +8,7 @@
  *
  * `uiPresenter` is an ordinary Presenter. See shell.ts for what the main loop has to respect.
  */
+import { far } from '../core/math.ts';
 import { ASKED_TEXT } from '../game/words/asked.ts';
 import { tellAsked } from './nights/asked.ts';
 import { houseOpen } from '../game/almanack.ts';
@@ -231,10 +232,10 @@ class Interface implements Presenter {
     switch (type) {
       case Ev.Hit:
         this.busy = 2.5;
-        if (a < 0 || a === g.player || Fighter.side[a] === Side.Dead) this.world.hit(a, e.x[i]!, e.y[i]!, e.z[i]!, e.v[i]!, c);
+        if (a < 0 || a === g.player || Fighter.side[a] === Side.Dead) this.world.hit(e, i);
         if (c & HitFlag.OnPlayer) { this.hud.hit(e.v[i]! / Math.max(1, Health.max[a]!), settings.reducedFlashes); this.hints.want('wickstep'); }
         break;
-      case Ev.Heal: this.world.heal(e.x[i]!, e.y[i]!, e.z[i]!, e.v[i]!); break;
+      case Ev.Heal: this.world.heal(e, i); break;
       case Ev.Denied: this.hud.denied(c); break;
       case Ev.LevelUp: this.hud.levelled(); if (g.ps.level >= OPENS_AT[Bar.Q]) this.hints.want('censer'); break;
       case Ev.Cast:
@@ -327,13 +328,13 @@ class Interface implements Presenter {
     if (g.run.offers.length > 0) { this.hints.want('dish'); return; }
     this.taught = 0; if (g.home.night === 2 && g.level.lampsLit === 0) this.hints.want('secondNight');
     const x = Transform.x[g.player]!, z = Transform.z[g.player]!;
-    for (let i = 0; i < h.doors.length; i++) { const d = h.doors[i]!; if (houseOpen(g, i) && Math.hypot(d.x - x, d.z - z) < 6) { this.hints.done('door'); this.hints.want('doorUse'); return; } }
+    for (let i = 0; i < h.doors.length; i++) { const d = h.doors[i]!; if (houseOpen(g, i) && far(d.x - x, d.z - z) < 6) { this.hints.done('door'); this.hints.want('doorUse'); return; } }
   }
   /** With a leaf of the almanack: why the door beside a lamp stays shut. Said once. */
   private dark(g: Game, doors: readonly { x: number; z: number }[]) {
     if (this.shut === g.run.leaf || this.notices.rank !== Rank.None) return;
     const x = Transform.x[g.player]!, z = Transform.z[g.player]!;
-    for (let i = 0; i < doors.length; i++) if (g.level.lamps[i]?.lit && Math.hypot(doors[i]!.x - x, doors[i]!.z - z) < 5) { this.shut = g.run.leaf; this.notices.say('', ALMANACK.shut, 'aside'); return; }
+    for (let i = 0; i < doors.length; i++) if (g.level.lamps[i]?.lit && far(doors[i]!.x - x, doors[i]!.z - z) < 5) { this.shut = g.run.leaf; this.notices.say('', ALMANACK.shut, 'aside'); return; }
   }
   private laid = 0; private shut: LeafRun | null = null;
   /** Which of AT_HOME this visit is for. */
@@ -345,7 +346,7 @@ class Interface implements Presenter {
   /** An unlit lamp close by calls for its hint. */
   private nearLamp(g: Game) {
     const x = Transform.x[g.player]!, z = Transform.z[g.player]!;
-    for (let i = 0; i < g.level.lamps.length; i++) { const l = g.level.lamps[i]!; if (!l.lit && Math.hypot(l.x - x, l.z - z) < 9) { this.hints.want('lamp'); return; } }
+    for (let i = 0; i < g.level.lamps.length; i++) { const l = g.level.lamps[i]!; if (!l.lit && far(l.x - x, l.z - z) < 9) { this.hints.want('lamp'); return; } }
   }
 }
 
