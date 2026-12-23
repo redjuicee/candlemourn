@@ -9,9 +9,9 @@ import { farthing } from '../game/systems/farthing.ts';
 import { GLADLY, type Bodies } from './bodies.ts';
 import type { Petting } from './petting.ts';
 
-export const Manner = { LooksRound: 0, WringsSleeve: 1, LooksUp: 2, LooksBehind: 3, WarmsHand: 4 } as const;
+export const Manner = { LooksRound: 0, ShakesSleeve: 1, LooksUp: 2, LooksBehind: 3, WarmsHand: 4 } as const;
 /** By AreaId. */
-export const MANNER_OF: readonly number[] = [Manner.LooksRound, Manner.WringsSleeve, Manner.LooksUp, Manner.LooksBehind, Manner.WarmsHand];
+export const MANNER_OF: readonly number[] = [Manner.LooksRound, Manner.ShakesSleeve, Manner.LooksUp, Manner.LooksBehind, Manner.WarmsHand];
 /** By Manner: how long it takes, in seconds. */
 export const MANNER_LASTS: readonly number[] = [4.2, 4.6, 5.4, 2.8, 5];
 /** Seconds of standing before the first, and from one to the next. */
@@ -62,9 +62,11 @@ export class Manners {
       case Manner.LooksBehind: her.look(d, o, 0.1 * k, 1.15 * k); break;
       // Right back, and slowly along: there is a great deal of sky in the Field.
       case Manner.LooksUp: her.stoop(d, o, -0.1 * k); her.look(d, o, -0.55 * k, 0.4 * k * Math.sin(at * 0.9)); break;
-      case Manner.WringsSleeve: {
-        her.stoop(d, o, 0.12 * k); her.look(d, o, 0.35 * k, -0.25 * k);
-        her.atSleeve(d, o); her.to[0] = her.to[0]! + 0.1 + Math.sin(at * 5) * 0.03; her.to[1] = her.to[1]! - 0.06 + Math.cos(at * 5) * 0.05; her.to[2] = her.to[2]! + 0.1;
+      case Manner.ShakesSleeve: {
+        // Held away from her, and shaken: three short flicks, a look at it, and three more.
+        const beat = at % 1.5, flick = beat < 0.75 ? Math.sin(beat / 0.25 * Math.PI) * (1 - beat / 0.75) : 0;
+        her.stoop(d, o, 0.06 * k); her.look(d, o, 0.28 * k, 0.45 * k);
+        her.atShoulder(d, o); her.to[0] = her.to[0]! + 0.16; her.to[1] = her.to[1]! - 0.24 + flick * 0.09; her.to[2] = her.to[2]! + 0.36 + flick * 0.03;
         her.reach(d, o, k);
         break;
       }
