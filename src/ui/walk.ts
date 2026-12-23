@@ -106,6 +106,8 @@ class Walker {
   private step(dx: number, dy: number) {
     const el = this.cur;
     if (dx && el instanceof HTMLInputElement && el.type === 'range') { const was = el.value; if (dx > 0) el.stepUp(); else el.stepDown(); if (el.value !== was) { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } return; }
+    // A page of the story: on, or back one.
+    if (dx && !el && this.key(dx > 0 ? 'ArrowRight' : 'ArrowLeft')) return;
     // A page with nothing to choose from may still turn or roll.
     if (!this.go(dx, dy) && !el) this.key(dx > 0 ? 'ArrowRight' : dx < 0 ? 'ArrowLeft' : dy > 0 ? 'ArrowDown' : 'ArrowUp');
   }
@@ -137,6 +139,7 @@ class Walker {
   }
   /** Turns a leaf: the next tag of a rail, or whatever the page does with those keys. */
   private leaf(by: number) {
+    if (!this.cur && this.key(by > 0 ? 'ArrowRight' : 'ArrowLeft')) return;
     const all = this.all(), tabs = all.filter((e) => e.matches('[role=tab], .lk-tab')); this.look = 0.05;
     if (tabs.length > 1) { const at = tabs.findIndex((t) => t.matches('[aria-selected=true], [aria-pressed=true], .on')), to = tabs[(at + by + tabs.length) % tabs.length]!; this.point(to); this.press(); return; }
     const turns = document.querySelector('[data-turns]:not([inert])'); this.key(turns ? (by > 0 ? 'ArrowDown' : 'ArrowUp') : by > 0 ? 'PageDown' : 'PageUp');
