@@ -25,6 +25,8 @@ That is where the door goes. **The Late House** is an inn over the hill, where t
 
 **What else they say** is in `src/game/words/house.ts`, and when is in `src/game/remarks.ts`. `remarkOf(g, who)` and `threadOf(g, who)` only read; a page shows the line and calls `commands.said(key, mark)`. What has been said is kept in the register's numbers as `said.<topic>.<who>`. The order as she comes up to somebody (`greeting` in `src/ui/pages/people.ts`): news of the other places, the night's own greeting, any other remark, the thread of whoever is out, one new line a night about nothing much (`talkOf`, from the ninth night), the weather. A letter is found by `count(g, 'letters')`, and shows in the register's last leaf.
 
+**At the long table**, from the second different candle on, one of the other five can be asked to come down too: [COMPANY.md](COMPANY.md).
+
 ## The house
 
 - One room, 12 x 10 m, always the same, always the same way round to the camera (tall walls only on the two far sides). It is part of the level's own grid, 30 m clear of the abbey (22 at least, in one plan of a hundred) so that neither shows at the edge of the other's picture, so nothing loads and nobody can walk there. `DungeonData.home` says where things are.

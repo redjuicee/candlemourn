@@ -21,6 +21,7 @@ import { Nights } from './nights/index.ts';
 import { forJob, type JobFx } from './jobs.ts';
 import { FieldFx, WARN_FIELD } from './places/field.ts';
 import { FarthingFx } from './farthing.ts';
+import { CompanyFx } from './company.ts';
 import { SchoolFx } from './places/school.ts';
 import { JobId } from '../game/data/jobs.ts';
 import { WeirFx } from './places/weir.ts';
@@ -89,6 +90,7 @@ export class Fx implements Presenter {
   parts!: Particles; decals!: Decals; /** Over fire and smoke: warnings, and where the Mourner stands. */ over!: Decals; arcs!: Arcs; solids!: Solids; numbers!: Numbers;
   readonly lights = new FxLights();
   /** Farthing, once he is hers. */ dog!: FarthingFx;
+  /** One of the others, who comes along. */ along!: CompanyFx;
   /** Doors, pennies, the bundle and the Late House. */ house!: House;
   /** Dishes, kindnesses, the well-remembered, stubs of candle. */ nights!: Nights;
   /** Only in its own place: the water, the net and the river of the Weir. */ weir: WeirFx | null = null;
@@ -150,7 +152,7 @@ export class Fx implements Presenter {
     this.parts.share = this.solids.share = v.quality.particles;
     v.fxScene.add(this.decals.mesh, this.over.mesh, this.arcs.mesh, this.parts.mesh, this.numbers.mesh);
     v.scene.add(this.solids.mesh);
-    this.house = new House(this); this.dog = new FarthingFx(this);
+    this.house = new House(this); this.dog = new FarthingFx(this); this.along = new CompanyFx(this);
     this.nights = new Nights(this, v);
     // Everybody comes to the Wake, and brings what is seen of them elsewhere.
     const everybody = g.run.job === JobId.Wake;
@@ -529,7 +531,7 @@ export class Fx implements Presenter {
     const r = this.reader, b = g.events, p = this.parts;
     while (r.next()) {
       const i = r.i, x = b.x[i]!, z = b.z[i]!;
-      if (this.dog.event(g, i) || (this.job !== null && this.job.event(g, i)) || this.house.event(g, i, this) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
+      if (this.dog.event(g, i) || this.along.event(g, i) || (this.job !== null && this.job.event(g, i)) || this.house.event(g, i, this) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
       switch (b.type[i]) {
         case Ev.Hit: this.onHit(g, i); break;
         case Ev.Death: this.onDeath(g, i); break;

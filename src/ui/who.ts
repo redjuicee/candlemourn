@@ -23,6 +23,8 @@ const ON_KEY = ['', '', 'Q', 'W', 'E', 'R', 'Space'] as const;
 /** How they stand from left to right: the Mourner in the middle, and at the end, by the back door, the one nobody wrote down. */
 const STANDS: readonly number[] = [ClassId.Ringer, ClassId.Sexton, ClassId.Mourner, ClassId.Teller, ClassId.Bidder, ClassId.Eater];
 /** The shape of a niche, for any size of box. */
+/** Under a name of its own for every page: while the page it stands on is hidden it cuts everything away. */
+export const gothic = (id: string) => GOTHIC.replace('"gothic"', `"${id}"`); // alloc-ok: when a page is built
 const GOTHIC = '<svg width="0" height="0" style="position:absolute"><clipPath id="gothic" clipPathUnits="objectBoundingBox"><path d="M0 1V.3C0 .15 .25 .1 .5 0C.75 .1 1 .15 1 .3V1z"/></clipPath></svg>';
 
 interface One { el: HTMLButtonElement; night: HTMLElement; best: HTMLElement; look: (second: boolean) => void }
@@ -147,7 +149,7 @@ export class Who {
 }
 
 /** The painted picture where there is one, over the drawn figure, which stays when there is none. `look` changes to the one in the second coat, and neither is fetched before. */
-function portrait(c: number): { box: HTMLElement; look: (second: boolean) => void } {
+export function portrait(c: number): { box: HTMLElement; look: (second: boolean) => void } {
   const box = h('span', 'portrait', svg(figureFor(c, 'w'), 'drawn')), pictures: (HTMLImageElement | null)[] = [null, null];
   const look = (second: boolean) => {
     const k = second ? 1 : 0, img = pictures[k] ??= picture(k);

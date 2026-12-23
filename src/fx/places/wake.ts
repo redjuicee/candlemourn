@@ -1,4 +1,5 @@
 /** What the Wake looks like: the bier under its candle that grows a ring at a time, the lych gate, and wax that comes to her hand. Reads `wake`, `drips` (jobs/wake.ts) and Ev.Job. */
+import { Hill } from './hill.ts';
 import { Ev } from '../../core/events.ts';
 import type { View } from '../../engine/view.ts';
 import { WAKE as W } from '../../game/data/jobs3.ts';
@@ -19,7 +20,7 @@ const WHITE: Rgb = [1, 1, 1];
 const STUB = 2, MOST = 26;
 
 export class WakeFx implements JobFx {
-  private readonly fx: Fx; private readonly lych: Props; private readonly bier: Props; private readonly foot: Props; private readonly rings: Props; private readonly wax: Props;
+  private readonly fx: Fx; private readonly lych: Props; private readonly bier: Props; private readonly foot: Props; private readonly rings: Props; private readonly wax: Props; private readonly hill: Hill;
   /** How high the candle is drawn, in rings; how it flares; which light is its. */
   private high = STUB; private flare = 0; private x = 0; private z = 0; private turn = 0; private cx = 0; private cz = 0;
   constructor(fx: Fx, v: View) {
@@ -27,10 +28,11 @@ export class WakeFx implements JobFx {
     this.lych = new Props('fx lych gate', lychGeometry(), 1, n, true); this.bier = new Props('fx bier', bierGeometry(), 1, n, true); this.foot = new Props('fx candle foot', footGeometry(), 1, n, true);
     this.rings = new Props('fx candle rings', ringGeometry(), MOST, n, true); this.wax = new Props('fx wax', dripGeometry(), DRIPS, n, false);
     for (const p of [this.lych, this.bier, this.foot, this.rings, this.wax]) p.add(v.scene);
+    this.hill = new Hill(n); this.hill.add(v.scene);
   }
   attach(g: Game) {
     const m = g.dungeon.job!.marks, dx = m[3]!.x - m[0]!.x, dz = m[3]!.z - m[0]!.z, d = Math.hypot(dx, dz) || 1;
-    this.x = m[0]!.x; this.z = m[0]!.z; this.turn = Math.atan2(-dx, -dz); this.cx = this.x + dx / d * 1.6; this.cz = this.z + dz / d * 1.6; this.high = STUB + wake.rings; this.flare = 0;
+    this.x = m[0]!.x; this.z = m[0]!.z; this.turn = Math.atan2(-dx, -dz); this.cx = this.x + dx / d * 1.6; this.cz = this.z + dz / d * 1.6; this.high = STUB + wake.rings; this.flare = 0; this.hill.lay(this.cx, this.cz);
   }
   event(g: Game, i: number): boolean {
     const b = g.events; if (b.type[i] !== Ev.Job || b.c[i]! < News.Drip) return false;

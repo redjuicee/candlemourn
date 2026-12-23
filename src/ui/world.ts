@@ -27,6 +27,8 @@ import { RopeSign } from './nights/ropes.ts';
 import { isHers } from '../game/systems/farthing.ts';
 import { FARTHING_UI } from '../game/words/farthing.ts';
 import { DogSign } from './nights/farthing.ts';
+import { CompanySign } from './nights/company.ts';
+import { TABLE } from '../game/systems/home.ts';
 
 /** Items on the floor live in `ps.floorItems` once the combat side is in; before that, whoever set `shell.lootItem`. */
 export function itemOnFloor(g: Game, index: number): Item | null {
@@ -395,14 +397,14 @@ export class WorldLayer {
   hint = false; hush = false; /** Something is being said over the middle of the picture. */ title = false; /** And it is said large. */ large = false;
   /** Somebody is being hit just now; a page or the large map lies over everything. */ busy = false; covered = false;
   private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall; private readonly lost: Lost; private readonly signs: Signs; private readonly dishes: Dishes; private readonly remembered: Remembered; private readonly aside: Aside;
-  private readonly visitor: Visitor; private readonly rope: RopeSign; private readonly dog: DogSign;
+  private readonly visitor: Visitor; private readonly rope: RopeSign; private readonly dog: DogSign; private readonly along: CompanySign;
   constructor(root: HTMLElement, g: Game) {
-    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.aside = new Aside(root); this.visitor = new Visitor(root); this.rope = new RopeSign(root); this.dog = new DogSign(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
+    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.aside = new Aside(root); this.visitor = new Visitor(root); this.rope = new RopeSign(root); this.dog = new DogSign(root); this.along = new CompanySign(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
   }
   /** A kindness was taken: index into KINDNESS_IDS. */
   took(kind: number) { this.dishes.took(kind); }
   /** F: takes the dish that is meant, or the nearest, or pulls the bell rope she stands by. False when there is neither. */
-  takeDish(g: Game) { return this.dishes.take(g) || this.rope.pull(g) || this.dog.pet(g); }
+  takeDish(g: Game) { return this.along.help(g) || this.dishes.take(g) || this.rope.pull(g) || this.dog.pet(g); }
   /** He is there, and would like it. */
   get byDog() { return this.dog.offers; }
   /** She stands near a bell rope that would do something. */
@@ -419,7 +421,8 @@ export class WorldLayer {
     const p = this.projector;
     p.read(v);
     this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint, this.busy); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title, this.large); this.aside.frame(g, p, this.title || this.covered); this.visitor.frame(g, p, dt, this.title || this.covered); this.rope.frame(g, p, this.covered); this.dog.frame(g, p, this.covered || this.title); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
+    const over = g.input.hover ? g.world.deref(g.input.hover) : -1; this.along.frame(g, p, this.covered, this.title || g.home.talking > 0 || g.home.coats || g.home.booking || g.home.reading, over >= 0 && g.world.has(over, Doorway) && Doorway.index[over] === TABLE, this.dishes.head, this.dishes.foot);
   }
-  clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); this.visitor.clear(); this.rope.clear(); this.dog.clear(); }
+  clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); this.visitor.clear(); this.rope.clear(); this.dog.clear(); this.along.clear(); }
   rehearse(on: boolean) { this.loot.rehearse(on); }
 }

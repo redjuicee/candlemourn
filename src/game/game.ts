@@ -159,6 +159,8 @@ export interface RunState {
   heavy: number;
   /** Tonight is the almanack's, or null. */
   leaf: LeafRun | null;
+  /** ClassId of whoever comes along tonight (systems/company.ts), or -1. A sitting keeps them on every stair. */
+  with: number;
 }
 
 /** The Late House and everything that outlives a night. See docs/HOME.md. */
@@ -177,6 +179,8 @@ export interface HomeState {
   reading: boolean;
   /** She stands at the register on its lectern (bookAt in systems/home.ts). */
   booking: boolean;
+  /** She stands at the long table, where one of the others might come along (systems/company.ts). */
+  asking: boolean;
   /** What each of them has out, by NpcId. Sold things wait in soldBack, newest first, each with what she was paid for it at the same place in soldFor (changed only in game/sold.ts). */
   shelf: Item[][]; soldBack: Item[]; soldFor: number[];
   /** What she dropped when she last went out, or null. */
@@ -274,7 +278,9 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   /** The bell rope she stands by, in a hall of the Ferry School. */
   pullRope(): void;
   /** Farthing: DogAsk in data/farthing.ts. Pets him, asks him to stay or to come, puts a scarf on him. */
-  dog(what: number): void }
+  dog(what: number): void;
+  /** At the long table: `cls` comes along tonight, for what they ask. And: up with whoever has sat down, when she stands near. */
+  askAlong(cls: number): void; helpUp(): void }
 
 export interface Game {
   world: World; events: EventBus; rng: Rng;

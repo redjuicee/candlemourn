@@ -21,6 +21,8 @@ export const shell = {
   forget: null as (() => void) | null,
   /** Set by whoever keeps the save: somebody else goes in (ClassId). False when it could not be done, and then nothing has changed. */
   becomes: null as ((cls: number) => boolean) | null,
+  /** Set by whoever draws: brings the body of somebody who comes along tonight (ClassId), and settles when it can be drawn. */
+  fetches: null as ((cls: number) => Promise<void>) | null,
   /** Set by the audio: Osmer says a line in a scene of ours. The music makes way. */
   murmur: null as (() => void) | null,
   /** Set by the audio: a page of the story is up and has its own music, whatever the night is doing. '' gives it back. */

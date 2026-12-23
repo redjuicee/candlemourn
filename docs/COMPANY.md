@@ -1,0 +1,33 @@
+# Company: one of the others comes down too
+
+From the second different candle on, whoever is not out tonight sits at the long table in the Late House. Go up to the table and the page *At the long table* asks who might come along: one of the five, for one night (or one sitting), for a few pennies that go where they say (the Ringer wants a loaf). *I could come down with you.*
+
+**What it is.** One body more on her side, with two plain things it knows how to do, and somebody to hear a dry sentence from. It is not a second hero: it carries nothing, finds nothing, uses no kit of its class (those keep state for the one who is played), and has a brain and numbers of its own in `data/company.ts`.
+
+| | One | Two |
+| --- | --- | --- |
+| Mourner | a cut with the scythe | a lance: a line 8 m long |
+| Ringer | a swing | the bell: a ring of 3.4 m that slows |
+| Sexton | the spade | a headstone, which the dead go for, 4 s |
+| Teller | bees, from 6 m | smoke that slows |
+| Bidder | a knock with the staff | throws a stone out of a pocket, from 7 m, and somebody is pushed |
+| Sin-Eater | the blackthorn | eats one's hurt: gives the player a little health back |
+
+- **As strong as.** About a quarter of what an average player does. It grows with the player's own power, and 3% for each night they have been along together, ten nights at most.
+- **Where.** 2 to 4 m behind, out of the way, through nobody but the player. Left behind or stuck, they come round another way. They step out of the signs on the floor, mostly.
+- **Whom the dead want.** Her first: company counts as farther away than it stands, and a blow from it is answered only sometimes.
+- **When their light goes out** they sit down where they are and wait. Stand by them for two seconds, or press F, and they get up with half their health. A lamp that is lit gets them up as well.
+- **When she goes out** they are home before her, and at her side when she is up again.
+- **In a sitting** they come down the next stair too. Not on the almanack's night, and not to a small job.
+
+**What is kept.** `run.with` (ClassId, -1 for nobody) in the run of the save, read leniently: a save without it has nobody along. `with.<class>` in the register counts nights that were finished together. The version of the save stays 9.
+
+**Who does what.** `game/along.ts` says whose body it is, for whoever must know (damage, allies, the renderer). `systems/company.ts` is the whole of it: asking, coming, walking, fighting, sitting down. `Ev.Company` tells the rest (`CompanyNews` in `data/company.ts`). With nobody asked nothing is spawned, nothing thrown with the dice and nothing drawn.
+
+**Pictures and tests.** `?with=ringer` with `?still` or `?bench`; `--with ringer` with the test player.
+
+**Weighed** (`node test/bot/run.ts --seeds 8 --who careless --levels 0 --brief`, the Mourner, first night; eight seeds, so give or take a third). In the abbey alone 7:29 and out 1.0 times. With the Ringer 6:57 and 1.1, the Teller 6:37 and 0.9, the Bidder 7:08 and 0.9, the Sin-Eater 7:06 and 0.75; the Sexton had 6:36 and 0.4 and was given a lighter spade and a slower stone after that. In the Field alone 7:08 and 0.75 times, with the Ringer 6:25 and 0.4, the Teller 6:20 and 0.6. An average player does not go out in the abbey anyway. `COMPANY.much` is the one number to turn. Not weighed: late nights, pennyweights, long sittings, the Weir and the School.
+
+**Walked** 28 nights in the four places with the average player, with Farthing and with somebody asked after: never in a wall, and 10 s was the longest more than 8 m away. When the last door falls shut they come in with her. The door only looks at where she is.
+
+**In the page** `node bench/company.mjs` does all of it with a real mouse (`--quick` for the short way). A computer that draws in software waits long while a body comes: nearly all of it is the one picture that is drawn behind the page.

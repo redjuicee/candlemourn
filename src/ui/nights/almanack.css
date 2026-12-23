@@ -17,7 +17,8 @@
 .pinned .leaflet .to b, .pinned .leaflet .cond2 b { display: inline; margin-right: .8rem; font-size: 2.05rem; line-height: 1.05; font-style: normal; } .leaflet .to small, .leaflet .cond2 small { font-size: var(--t-xs); } .leaflet .to small, .leaflet .cond2 small { display: block; }
 .leaflet .small3 { padding-top: min(.5rem, .4vh); border-top: .1rem solid rgba(40,26,14,.55); font-size: var(--t-xs); line-height: 1.18; }
 .leaflet .pays2 { font-size: var(--t-s); line-height: 1.1; font-weight: 700; color: #8d2411; }
-.leaflet.had .pays2, .leaflet.promised .pays2 { visibility: hidden; } .leaflet .stamp { left: 50%; top: auto; bottom: 4.5%; transform: translate(-50%, 0) rotate(-6deg); background: rgba(228,214,180,.9); } .leaflet .heavies { display: none; } .pinned .leaflet .to .heavies svg { width: 1.5rem; height: 1.7rem; margin-left: .3rem; vertical-align: -.1rem; } .leaflet.had .stamp { opacity: .92; } .leaflet.had.promised .stamp { opacity: .92; }
+/* The stamp takes the place of the pay, so that it lies on no line. */
+.leaflet.had .pays2, .leaflet.promised .pays2 { display: none; } .leaflet .stamp { position: relative !important; left: auto; top: auto; justify-self: center; transform: rotate(-4deg); background: rgba(228,214,180,.9); } .leaflet .heavies { display: none; } .pinned .leaflet .to .heavies svg { width: 1.5rem; height: 1.7rem; margin-left: .3rem; vertical-align: -.1rem; } .leaflet.had .stamp { opacity: .92; } .leaflet.had.promised .stamp { opacity: .92; }
 
 /* under the round map: two conditions one beside the other, or one under the other where there is no room */
 .agreed.two { display: grid; gap: 0; } .agreed .one { display: flex; align-items: center; gap: .7rem; }
