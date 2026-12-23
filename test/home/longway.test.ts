@@ -16,7 +16,7 @@ import { newGame } from '../../src/game/state.ts';
 import { jobSystems, systems } from '../../src/game/systems.ts';
 import { roundAfter, roundMeant, roundNow, roundOpen, sitUp } from '../../src/game/systems/jobs.ts';
 import { WALKERS as TEXTS } from '../../src/game/words/longway.ts';
-import { ROAD_KINDS } from '../../src/world/longway.ts';
+import { ROAD_KINDS } from '../../src/world/roadnet.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import { walk } from '../bot/longway.ts';

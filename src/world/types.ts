@@ -1,5 +1,5 @@
 import type { Place } from '../game/ids.ts';
-import type { RoadSpec } from './longway.ts';
+import type { RoadSpec } from './roadnet.ts';
 
 /** Everything the generator hands over. Produced in the worker, transferred once, then read-only except `tile` under gates. */
 export const Tile = { Void: 0, Floor: 1, Wall: 2, Gate: 3, Pit: 4 } as const;

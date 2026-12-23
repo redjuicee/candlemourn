@@ -75,3 +75,11 @@ What it is meant to be is in docs/LONGWAY.md. `JOBS_SHOWN` in `data/jobs.ts` say
 - **Pay**: a fifth of the score for each light that gets there (two is well, four very well), and the purse. Whoever turns round or goes out has half the purse. Register: `job.home.*` (`further`, `walked`, `most`, `all`, `met`) and `walked.0` to `walked.11`. From round III on every road that ends with somebody behind her opens one a step further (`Save.job.round` above 3, `road.further`).
 
 `node test/bot/longway.ts [--seeds 12] [--round 1,2,3] [--class all] [--tell]` walks it, `node bench/road.mjs out` takes its pictures.
+## The Long Way Home: its ground (`world/longway.ts`, `?job=home&seed=3`, `&area=snow` for a place)
+All nine stretches lie in one level of about 290 by 71 metres, as a net of 1, 2, 2, 3, 2, 2, 3, 2, 1 rooms, in the kit of any place whose light is out (`jobArea` in `data/jobs.ts`).
+- **A room, a lane, a row.** Every room has one way out of its own (`rooms[i].out`) into a lane across. The post stands in the lane, and each of its arms points at the gate of one room of the next row (`gates`, in the order of `arms`, left to right in the picture). So any room of a row leads to every room of the next, and to no other: two ways that cross would not do in one plane.
+- **Who stands next to whom** is `dealRoad`: never the same kind twice in a row on any way, somebody to walk first and in the third stretch, the bench and the cart once each in stretches four to seven, always an arm with somebody on it.
+- **Narrow places** (`narrow`): barrels come down three tracks along the road (abbey, the Round); a flock crosses three times (Field); a tide crosses three times over planks (Weir, School), where `water` zones 1 to 3 are its three beds. Whatever crosses has a bay at either end.
+- **The hill** goes up 13 cm every two metres (`Road.raise`). `hill.homes` are the doorsteps; `arenaLamps` are the windows, dark until somebody has gone in.
+- The sheet is bigger than any other level's (`ROAD_EDGE` in `world/roadnet.ts`), and so is the light cookie (`new Sky(side)` in `main.ts`).
+- Posts, arms, Tobit's cart and the houses are made in code (`fx/places/roadart.ts`); the lanterns, benches and hedges come from the kits.

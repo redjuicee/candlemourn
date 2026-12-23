@@ -1,10 +1,10 @@
 /** What stands on the Long Way Home and is made in code: the finger post and its arms, Tobit's cart, and the houses at the top of the hill. */
-import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three/webgpu';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, PlaneGeometry, SphereGeometry, TorusGeometry } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../../core/math.ts';
 import { part, type Stuff } from '../nights/props.ts';
 
-const OAK: Stuff = { c: [0.120, 0.086, 0.054], rough: 0.78, metal: 0 }, DARK: Stuff = { c: [0.066, 0.048, 0.034], rough: 0.82, metal: 0 }, IRON: Stuff = { c: [0.090, 0.082, 0.078], rough: 0.5, metal: 0.5 }, PAINT: Stuff = { c: [0.50, 0.46, 0.37], rough: 0.7, metal: 0 };
+const OAK: Stuff = { c: [0.120, 0.086, 0.054], rough: 0.78, metal: 0 }, DARK: Stuff = { c: [0.066, 0.048, 0.034], rough: 0.82, metal: 0 }, IRON: Stuff = { c: [0.090, 0.082, 0.078], rough: 0.5, metal: 0.5 }, PAINT: Stuff = { c: [0.27, 0.245, 0.195], rough: 0.7, metal: 0 };
 const TIN: Stuff = { c: [0.34, 0.33, 0.32], rough: 0.36, metal: 0.7 }, COPPER: Stuff = { c: [0.46, 0.20, 0.085], rough: 0.36, metal: 0.6 }, RED: Stuff = { c: [0.36, 0.062, 0.040], rough: 0.9, metal: 0 }, CREAM: Stuff = { c: [0.52, 0.45, 0.32], rough: 0.92, metal: 0 }, CLOTH: Stuff = { c: [0.10, 0.13, 0.19], rough: 0.95, metal: 0 }, STONE: Stuff = { c: [0.20, 0.20, 0.19], rough: 0.9, metal: 0 };
 const all = (list: BufferGeometry[]) => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)))!;
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, s: Stuff, turn = 0, lean = 0) => part(new BoxGeometry(w, h, d).rotateZ(lean).rotateY(turn).translate(x, y, z), s);
@@ -14,6 +14,16 @@ function plate(pts: readonly (readonly [number, number])[], thick: number): Buff
   for (let i = 1; i < n - 1; i++) { for (const k of [0, i, i + 1]) put(pts[k]![0], pts[k]![1], h); for (const k of [0, i + 1, i]) put(pts[k]![0], pts[k]![1], -h); }
   for (let i = 0; i < n; i++) { const a = pts[i]!, b = pts[(i + 1) % n]!; put(a[0], a[1], h); put(a[0], a[1], -h); put(b[0], b[1], -h); put(a[0], a[1], h); put(b[0], b[1], -h); put(b[0], b[1], h); }
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(v), 3)); g.computeVertexNormals(); return g;
+}
+
+/** Sixteen metres of what lies beyond the hedges, seen by nobody but in passing: hummocks and a few stones. It takes the colour it brings; its edges are level, so that one goes on in the next. */
+export function beyondGeometry(): BufferGeometry {
+  const rng = new Rng(61), g = new PlaneGeometry(16, 16, 16, 16).rotateX(-Math.PI / 2), p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), edge = Math.max(Math.abs(x), Math.abs(z)) > 7.9; p.setY(i, edge ? 0 : rng.range(-0.05, 0.16)); if (!edge) { p.setX(i, x + rng.range(-0.3, 0.3)); p.setZ(i, z + rng.range(-0.3, 0.3)); } }
+  const flat = g.toNonIndexed(); flat.computeVertexNormals();
+  const list = [part(flat, (x, _y, z) => { const k = 0.8 + 0.25 * Math.sin(x * 1.3 + z * 0.4) * Math.sin(z * 1.1 - x * 0.7); return { c: [k, k, k], rough: 0.97, metal: 0, own: 1 }; })];
+  for (let i = 0; i < 46; i++) { const s = rng.range(0.08, 0.26); list.push(part(new SphereGeometry(s, 5, 4).scale(1.3, 0.7, 1).rotateY(rng.range(0, 6)).translate(rng.range(-7.5, 7.5), 0, rng.range(-7.5, 7.5)), { c: [1.5, 1.45, 1.4], rough: 0.95, metal: 0, own: 1 })); }
+  return all(list);
 }
 
 /** How high the first arm is, and how much lower each other. */
@@ -26,7 +36,7 @@ export function postGeometry(): BufferGeometry {
 }
 /** One arm. It points along +z from the post, and its board stands on edge; the end is cut to a point. */
 export function armGeometry(): BufferGeometry {
-  const L = ARM.long, h = 0.135, board = plate([[-0.22, -h], [L - 0.17, -h], [L, 0], [L - 0.17, h], [-0.22, h]], 0.05).rotateY(-Math.PI / 2);
+  const L = ARM.long, h = 0.16, board = plate([[-0.22, -h], [L - 0.17, -h], [L, 0], [L - 0.17, h], [-0.22, h]], 0.05).rotateY(-Math.PI / 2);
   const list = [part(board, PAINT)];
   // A dark line painted round the board, and the iron it hangs in.
   for (const s of [-1, 1]) for (const y of [-h + 0.022, h - 0.022]) list.push(part(new BoxGeometry(0.004, 0.014, L - 0.06).translate(s * 0.027, y, L / 2 - 0.12), DARK));

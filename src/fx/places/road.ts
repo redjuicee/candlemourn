@@ -14,30 +14,35 @@ import type { Rgb } from '../palette.ts';
 import { rnd, spread } from '../particles.ts';
 import { smoke } from '../recipes.ts';
 import { makeNoise } from '../textures.ts';
-import { ARM, armGeometry, cartGeometry, houseGeometry, postGeometry } from './roadart.ts';
+import { ARM, armGeometry, beyondGeometry, cartGeometry, houseGeometry, postGeometry } from './roadart.ts';
 
 const WHITE: Rgb = [1, 1, 1];
 /** By AreaId: slates, tiles from the kiln by the weir, thatch, lead, snow. */
 const ROOFS: readonly Rgb[] = [[0.085, 0.095, 0.115], [0.17, 0.085, 0.06], [0.24, 0.185, 0.10], [0.11, 0.115, 0.125], [0.55, 0.62, 0.72]];
-/** Farther than that nobody sees them. */
-const FAR = 30, HOUSES = 5;
+/** What lies beyond the hedges: earth, nothing (there is the river), a field at night, the river, nothing (there is snow). */
+const BEYOND: readonly (Rgb | null)[] = [[0.050, 0.054, 0.058], null, [0.070, 0.078, 0.036], null, null];
+/** Farther than that nobody sees them. Tiles of what lies beyond, and how low it lies. */
+const FAR = 30, HOUSES = 5, TILE = 16, TILES = 36, LOW = -0.22;
 
 export class RoadFx implements JobFx {
-  private readonly fx: Fx; private readonly post: Props; private readonly arm: Props; private readonly cart: Props; private readonly house: Props;
+  private readonly fx: Fx; private readonly post: Props; private readonly arm: Props; private readonly cart: Props; private readonly house: Props; private readonly beyond: Props;
   /** Whoever walks, what crosses, and how bright each window is: the one who draws the people (fx/longway.ts). */
   private readonly folk: LongwayFx;
   constructor(fx: Fx, v: View) {
     this.fx = fx; this.folk = new LongwayFx(fx, v); const n = makeNoise();
     this.post = new Props('fx finger post', postGeometry(), 8, n, true); this.arm = new Props('fx finger post arms', armGeometry(), 24, n, true); this.cart = new Props('fx cart', cartGeometry(), 1, n, true); this.house = new Props('fx houses', houseGeometry(), HOUSES, n, true);
-    for (const p of [this.post, this.arm, this.cart, this.house]) p.add(v.scene);
+    this.beyond = new Props('fx beyond', beyondGeometry(), TILES, n, false);
+    for (const p of [this.beyond, this.post, this.arm, this.cart, this.house]) p.add(v.scene);
   }
   attach(g: Game) { this.folk.attach(g); }
   event(g: Game, i: number) { return this.folk.event(g, i); }
   frame(v: View, g: Game, alpha: number, warm: boolean) {
     this.folk.frame(v, g, alpha, warm);
-    const { fx, post, arm, cart, house } = this, r = g.dungeon.road; if (!r) return;
+    const { fx, post, arm, cart, house, beyond } = this, r = g.dungeon.road; if (!r) return;
     const p = fx.parts, x = fx.px, z = fx.pz;
-    post.begin(); arm.begin(); cart.begin(); house.begin();
+    post.begin(); arm.begin(); cart.begin(); house.begin(); beyond.begin();
+    const ground = BEYOND[g.dungeon.area ?? 0];
+    if (ground) for (let tz = Math.floor((z - FAR) / TILE); tz <= Math.floor((z + FAR) / TILE); tz++) for (let tx = Math.floor((x - FAR) / TILE); tx <= Math.floor((x + FAR) / TILE); tx++) { const q = beyond.q; q[0] = (tx + 0.5) * TILE; q[1] = LOW; q[2] = (tz + 0.5) * TILE; q[3] = 1; q[4] = 0; q[5] = 0; beyond.put(ground); }
     for (let i = 0; i < r.lanes.length; i++) {
       const l = r.lanes[i]!, a = l.post; if (!warm && Math.max(Math.abs(a.x - x), Math.abs(a.z - z)) > FAR) continue;
       let q = post.q; q[0] = a.x; q[1] = 0; q[2] = a.z; q[3] = 1; q[4] = 0; q[5] = 0; post.put(WHITE);
@@ -54,6 +59,6 @@ export class RoadFx implements JobFx {
       // Somebody has seen to the fire as well.
       if (k > 0.3 && rnd() < fx.dt * 2.2 * k) p.spawn(smoke, X + c * 1.25 - s * 1.7 + spread(0.05), y + 5.2, Z - s * 1.25 - c * 1.7 + spread(0.05), 0.15, 0.7, 0.05, 1.2);
     }
-    post.end(warm); arm.end(warm); cart.end(warm); house.end(warm);
+    post.end(warm); arm.end(warm); cart.end(warm); house.end(warm); beyond.end(warm);
   }
 }
