@@ -1,9 +1,7 @@
 /**
  * Sound. Reads the simulation, plays baked samples; no files are loaded.
  *
- *   import { JobId } from '../game/data/jobs.ts';
-import { wakeSounds } from './kits/wake.ts';
-import { audioPresenter, onBaking } from './audio/index.ts';
+ *   import { audioPresenter, onBaking } from './audio/index.ts';
  *
  * `audioPresenter.init` bakes every sound in workers and waits for them, so call it behind the
  * loading screen. The AudioContext is made there too but sleeps until the first click or key press anywhere.
@@ -37,6 +35,8 @@ import { school } from './kits/school.ts';
 import { sexton } from './kits/sexton.ts';
 import { teller } from './kits/teller.ts';
 import { jobHeard, jobRoom } from './kits/jobs.ts';
+import { JobId } from '../game/data/jobs.ts';
+import { wakeSounds } from './kits/wake.ts';
 import { weir } from './kits/weir.ts';
 import { Mend } from '../game/data/house.ts';
 import { stands } from '../game/mending.ts';
