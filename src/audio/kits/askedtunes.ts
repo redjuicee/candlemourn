@@ -26,6 +26,9 @@ export const TUNES: readonly Tune[] = [
   /* Constance: in, in, and out. */ t(Bell, 0.26, [12, 12, 7], [1, 1, 2], [7, 7, 12, 16], [1, 1, 1, 3]),
   /* Toby, who stops just short of the end. */ t(Box, 0.24, [0, 2, 4, 7, 11], [1, 1, 1, 1, 1], [7, 11, 12], [1, 1, 4]),
   /* Grace takes four, and gives four back. */ t(Box, 0.28, [9, 5, 2, 0], [1, 1, 1, 2], [0, 2, 5, 9, 12], [1, 1, 1, 1, 3]),
+  /* Eunice, arm in arm: two and two. */ t(Hum, 0.36, [0, 4, 0, 5], [1, 1, 1, 2], [0, 4, 5, 9], [1, 1, 1, 3]),
+  /* Jonas goes from one to the next, and there is always a next. */ t(Bell, 0.3, [0, 4, 9, 14], [1, 1, 1, 2], [14, 9, 4, 12], [1, 1, 1, 3]),
+  /* Binns, one step at a time, with a sack on his back. */ t(Pluck, 0.4, [-5, -3, 0], [1, 1, 2], [-5, 0, 2, 4], [1, 1, 1, 3]),
 ];
 /** From `from` metres on they are heard, every `every` seconds; after they are found the answer comes `after` a moment. */
 export const HUM = { from: 19, every: 7.5, after: 1.3, near: 2.2, found: 0.9 } as const;
