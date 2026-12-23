@@ -239,9 +239,9 @@ def ferry_dog():
     top = V(0, .800, .362); w = Field(.004, 14, 5)
     w.ell((0, .752, .378), (.058, .032, .060), 'head', None, .02).cone((0, .755, .372), top, .034, .025, 'head', .025); crater(w, top, .021, k=.012)
     for q, l in ((25, .035), (95, .05), (170, .07), (250, .055), (320, .03)): a = math.radians(q); d = V(math.sin(a), 0, math.cos(a)); strand(w, [top + d * .020 - UP * .01, top + d * .052 - UP * .040, top + d * .072 - UP * (.055 + l)], .017, ['head'], .012)
-    ridge = [V(0, .625, .20), V(.006, .618, .08), V(-.006, .606, -.06), V(0, .598, -.18)]; w.chain(ridge, [.026, .034, .032, .016], ['chest', 'chest', 'spine'], .03)
-    for x, z, l, bn in ((.05, .17, .09, 'chest'), (-.055, .10, .13, 'chest'), (.055, .02, .11, 'spine'), (-.05, -.05, .08, 'spine'), (.045, -.11, .07, 'spine')): s = 1 if x > 0 else -1; strand(w, [V(x * .4, .622, z), V(x * 1.3, .592, z), V(s * .108, .552, z), V(s * .114, .552 - l, z)], .017, [bn], .012)
-    wetfur = (WETCOAT * 1.15, .30, 0, 0, .05)
+    w.chain([V(.012, .628, .20), V(-.010, .622, .10), V(-.022, .608, .02)], [.024, .042, .020], ['chest', 'chest'], .03).ell((.030, .588, -.245), (.040, .020, .052), 'hips', rot(0, 20, -18), .02)
+    for x, z, y, l, bn in ((.05, .165, .625, .06, 'chest'), (-.055, .085, .622, .15, 'chest'), (.040, .070, .618, .015, 'chest'), (.060, -.235, .588, .07, 'hips')): s = 1 if x > 0 else -1; strand(w, [V(x * .4, y - .003, z), V(x * 1.3, y - .030, z - .008), V(s * .106, y - .072, z - .004), V(s * .112, y - .072 - l, z)], .018, [bn], .016)
+    wetfur = (WETCOAT * 1.05, .40, 0, 0, .05)
     ms = [mesh_field(c, 1960, b, wax_paint([wetfur, (V(.170, .130, .095), .5, 0, 0, .1), (V(.008, .007, .007), .22, 0, 0, 0)], height=.6, seed=6), .0105, .022, (0, 1, 2), .010),
           mesh_field(w, 640, b, wax_paint([None], PALEWAX, height=.7, soot=(top + UP * .01, .045), seed=3), .0095, .02)]
     n0, n1 = V(0, .578, .272), unit(V(0, .62, .78)); x, y, _ = frame(n1); ms.append(hard(*tube([n0 + (x * math.cos(a) + y * math.sin(a)) * (.094 + .004 * math.sin(3 * a)) for a in np.linspace(0, 2 * math.pi, 13)], [.0135] * 13, 4, False), 'neck', b, V(.30, .22, .12), .8))
@@ -253,7 +253,8 @@ def ferry_dog():
 # ---------------------------------------------------------------- Miss Allbright
 
 STICK = .98                                  # of the pointer, in front of her fist
-BOOK_AT = V(.248, 1.262, .035)               # the register under her arm: its cover looks out, its back is in front
+BOOK_AT = V(.252, 1.215, .095)               # the register under her arm: its cover looks out, its back is in front
+SHELF, OPEN = V(1.1, 0, 0), -177              # it is modelled lying open and out of everybody's light, or its pages would be as dark as a shut book; the clips take it back ('book@') and shut it
 LAMP_LONG = .42                              # from the ring to the foot of the lamp
 
 
@@ -263,7 +264,7 @@ def allbright():
     J = [('root', None, (0, 0, 0)), ('hips', 'root', (0, 1.02, -.01)), ('spine', 'hips', (0, 1.16, -.015)), ('chest', 'spine', (0, 1.36, -.01)),
          ('neck', 'chest', (0, 1.585, .0)), ('head', 'neck', (0, 1.655, .015)), ('jaw', 'head', (0, 1.725, .045)), ('flame', 'head', (0, 2.035, -.050)),
          ('armR', 'chest', (-.178, 1.505, -.005)), ('foreR', 'armR', (-.285, 1.235, -.03)), ('handR', 'foreR', (-.258, 1.035, .195)), ('weapon', 'handR', rf), ('lamp', 'handR', (-1.0, 1.0, .0)),
-         ('armL', 'chest', (.178, 1.505, -.005)), ('foreL', 'armL', (.322, 1.255, -.035)), ('handL', 'foreL', (.262, 1.070, .185)), ('book', 'chest', BOOK_AT), ('cover', 'book', BOOK_AT + V(.017, 0, .115)),
+         ('armL', 'chest', (.178, 1.505, -.005)), ('foreL', 'armL', (.322, 1.255, -.035)), ('handL', 'foreL', (.318, 1.085, .165)), ('book', 'chest', BOOK_AT + SHELF), ('cover', 'book', BOOK_AT + SHELF + V(.017, 0, .115)),
          *legs((.085, .98, -.01), (.090, .535, .045), (.095, .095, -.010)),
          ('skirtF', 'hips', (0, 1.00, .09)), ('skirtB', 'hips', (0, 1.00, -.12)), ('hem1', 'skirtF', (0, .45, .20)), ('hem2', 'skirtB', (0, .45, -.24)), ('chain', 'chest', (.03, 1.44, .150))]
     rig = LampRig(J, {'R': (rf, d0), 'L': (V(.25, 1.07, .26), V(1, 0, 0))}, dict(LIMBS, handR=Limb('armR', 'foreR', 'handR', (-1, -.4, -.7)), handL=Limb('armL', 'foreL', 'handL', (1, -.3, -.7))),
@@ -290,11 +291,12 @@ def allbright():
     for s in (-1, 1): w.ell(at(s * .78, -.12, .0), (.014, .036, .026), 'head', hR, .010); w.cone(at(s * .52, -.16, .62), at(s * .42, -.52, .56), .020, .016, 'head', .02)
     w.cone(at(-.24, -.72, .64), at(.24, -.72, .64), .021, .021, 'jaw', .015).ell(at(0, -.86, .50), (.048, .034, .046), 'jaw', None, .02)
     top = V(0, 1.985, -.050); crater(w, top, .036); w.cone((0, 1.90, -.045), top - UP * .008, .055, .040, 'head', .03)
-    wax_runs(w, top, .036, ((15, .10), (62, .16), (110, .13), (160, .22), (205, .17), (255, .20), (305, .12), (345, .07)), thick=.021)
-    for x, z, l in ((-.70, .42, .11), (.74, .34, .15)): strand(w, [at(x * .8, .55, z), at(x * 1.02, .05, z), at(x * .98, -.4, z - .05), at(x * .94, -.4, z - .10) - UP * l], .020, ['head', 'head', ('head', 'neck')], .014)
+    wax_runs(w, top, .036, ((40, .07), (98, .13), (150, .17), (212, .09), (262, .15), (318, .05)), thick=.017)
+    w.cone(at(-.20, -.56, .82), at(.18, -.55, .84), .0055, .0055, 'head', .008, 1, True)
+    for x, z, l in ((-.70, .38, .07), (.74, .30, .13)): strand(w, [at(x * .86, .50, z), at(x * 1.02, .05, z), at(x * .98, -.4, z - .05), at(x * .94, -.4, z - .10) - UP * l], .0155, ['head', 'head', ('head', 'neck')], .014)
     ar = Field(.002, 18, 8)             # chalk to the elbows
     for n in 'LR': f, h = jp['fore' + n], jp['hand' + n]; ar.cone(f * .80 + h * .20, f * .45 + h * .55, .046, .043, 'fore' + n, .03).cone(f * .45 + h * .55, h, .043, .029, 'fore' + n, .02)
-    fist(ar, rf, d0, jp['handR'], 'handR', 1.12, .023, 0, .008); open_hand(ar, jp['handL'], V(-.15, -.02, 1), V(0, 1, 0), 'handL', 'handL', 1.14, 1, .22, 1.05, .06, 0, .008)
+    fist(ar, rf, d0, jp['handR'], 'handR', 1.12, .023, 0, .008); open_hand(ar, jp['handL'], V(-.28, .22, 1), V(-1, 0, -.2), 'handL', 'handL', 1.10, 1, .12, 1.0, .07, 0, .008)
     hr = Field(.004, 26, 6)             # grey, scraped back, and what is left of it on top with a pencil through it
     hr.ell(hc + (0, .035, -.022), (.112, .108, .116), 'head', None, .02).ell(hc + (0, -.030, .115), (.080, .108, .075), 'head', None, .02, 1, True).ell((0, 1.895, -.055), (.074, .046, .072), 'head', rot(-14), .012)
     for q in range(5): a = math.radians(-70 + q * 35); hr.cone(hc + (math.sin(a) * .100, .02, .035 - .06 * abs(math.sin(a))), hc + (math.sin(a) * .050, .098, -.060), .017, .015, 'head', .012)
@@ -303,13 +305,13 @@ def allbright():
     dust = lambda P, f, a, d: smooth(noise(P * (1, .5, 1), f, 31), .52, .85) * smooth(d, a, 0)
     ms = [mesh_field(w, 4300, b, wax_paint([None, DARK], PALEWAX, height=1.7, soot=(top + UP * .02, .07), seed=5), .0092, .022, (0, 1)), mesh_field(ar, 2700, b, wax_paint([(CHALK * .90, .92, 0, 0, .25)], height=1.0, seed=7), .0092, .02),
           mesh_field(bo, 760, b, wax_paint([cloth(WHITE * 1.1, .8)], height=1.5, seed=9), .014, .03), mesh_field(ft, 380, b, wax_paint([cloth(INK_DEEP * 1.6, .35)], height=.4, seed=6), .014, .03),
-          mesh_field(hr, 1300, b, wax_paint([cloth(HAIR * .62, .7, .3), cloth(HAIR * .2, .8)], height=1.6, seed=6), .0105, .02, (0, 1))]
+          mesh_field(hr, 1300, b, wax_paint([cloth(V(.215, .222, .240), .62, .3), cloth(HAIR * .15, .8)], height=1.6, seed=6), .0105, .02, (0, 1))]
     k = mesh_field(ca, 2100, b, wax_paint([cloth(GREY * 1.45, .95)], height=1.3, seed=8), .0125, .03); q = dust(k.P, 9, .20, np.minimum(np.linalg.norm(k.P - jp['foreR'], axis=1), np.linalg.norm(k.P - jp['foreL'], axis=1)))[:, None]; k.C = k.C * (1 - .8 * q) + CHALK * .8 * .8 * q; ms.append(k)
     sk = skirt.mesh(15, 52, b, sw, SLATE * 1.30, SLATE_DEEP * .6, ragged=.010, rough=.86, seed=6, trans=.06); y = sk.P[:, 1] + .07 * (noise(sk.P, 7, 12) - .5); wet_ = 1 - smooth(y, .10, .19)
     sk.C *= (1 - .55 * wet_)[:, None]; sk.M[:, 0] -= .45 * wet_; q = dust(sk.P, 8, .20, np.linalg.norm((sk.P - V(-.24, .90, .16)) * (1, .75, 1), axis=1))[:, None] * (sk.M[:, 3:4] > 0); sk.C = sk.C * (1 - q) + CHALK * .55 * q; ms.append(sk)     # where she wipes her hand
     card = Loft([(1.555, 0, -.004, .115, .092), (1.505, 0, -.008, .190, .108), (1.40, 0, .0, .200, .152), (1.24, 0, -.004, .182, .148), (1.10, 0, -.01, .196, .176), (.98, 0, -.01, .226, .212), (.83, 0, -.01, .258, .248)], 7, .028, 1.1)
-    P, T = loft_panel(card, 15, 345, .84, 1.50, .012, 13, 34, lambda s, t: -.014 * t * (1 - abs(2 * s - 1)) + .006 * t * math.sin(23 * s)); k = sheet(P, T, sw, b, GREY * 1.35, .95, 7, .3, .08); rib = smooth(k.P[:, 1], .905, .885); k.C *= (1 - .45 * rib)[:, None]; ms.append(k)
-    for a0, a1 in ((13, 21), (339, 347)): P, T = loft_panel(card, a0, a1, .835, 1.51, .022, 12, 3); ms.append(sheet(P, T, sw, b, GREY * .80, .95, 9, .2, .05, False))      # its edges
+    P, T = loft_panel(card, 15, 345, .84, 1.548, .012, 13, 34, lambda s, t: -.014 * t * (1 - abs(2 * s - 1)) + .006 * t * math.sin(23 * s)); k = sheet(P, T, sw, b, GREY * 1.35, .95, 7, .3, .08); rib = smooth(k.P[:, 1], .905, .885); k.C *= (1 - .45 * rib)[:, None]; ms.append(k)
+    for a0, a1 in ((13, 21), (339, 347)): P, T = loft_panel(card, a0, a1, .835, 1.545, .022, 12, 3); ms.append(sheet(P, T, sw, b, GREY * .80, .95, 9, .2, .05, False))      # its edges
     for s in (1, -1):               # two pockets, one of them full of chalk
         P, T = loft_panel(card, s * 52 - 19, s * 52 + 19, .885, 1.015, .028, 4, 6); ms.append(sheet(P, T, sw, b, GREY * 1.05, .95, 11, .2, .05, False))
         if s < 0:
@@ -323,9 +325,9 @@ def allbright():
         ms.append(hard(*tube([at(s * .58, .0, .98), at(s * .80, .02, .45), at(s * .82, .0, .02)], [.0035] * 3, 4), 'head', b, BRASS * 1.2, .3, .8))
     ms.append(hard(*tube([at(-.12, .0, 1.03), at(0, .06, 1.08), at(.12, .0, 1.03)], [.0038] * 3, 4), 'head', b, BRASS * 1.3, .25, .8))
     pc = V(0, 1.895, -.055); pd = unit(V(1, .18, -.25)); ms.append(hard(*tube([pc - pd * .125, pc + pd * .105], [.0075, .0075], 6), 'head', b, RED * 1.3, .5)); ms.append(hard(*tube([pc - pd * .150, pc - pd * .125], [.0015, .0072], 6), 'head', b, PALEWOOD, .7))
-    o = jp['chain']; ms.append(hard(*lathe([(-.006, .0), (-.006, .024), (.006, .024), (.008, 0)], o + (0, -.12, .018), o + (0, -.12, .018) + V(0, .1, 1), 10), 'chain', b, BRASS * 1.1, .25, .85, wear=.2)); ms.append(hard(*tube([o + (-.055, .10, -.045), o + (-.03, -.02, .008), o + (0, -.095, .016), o + (.03, -.02, .008), o + (.05, .10, -.045)], [.0032] * 5, 3), 'chain', b, BRASS, .3, .8))
+    o = jp['chain']; ms.append(hard(*lathe([(-.006, .0), (-.006, .024), (.006, .024), (.008, 0)], o + (0, -.12, .018), o + (0, -.12, .018) + V(0, .1, 1), 10), 'chain', b, BRASS * 1.1, .25, .85, wear=.2)); ms.append(hard(*tube([o + (-.095, .125, -.105), o + (-.062, .055, -.018), o + (-.03, -.03, .012), o + (0, -.095, .016), o + (.02, -.03, .012), o + (.035, .055, -.018), o + (.05, .125, -.105)], [.0032] * 7, 3), 'chain', b, BRASS, .3, .8))
     # the pointer
-    ms.append(hard(*lathe([(-.19, .0), (-.185, .015), (-.16, .016), (-.15, .011), (.20, .0125), (STICK - .06, .0085), (STICK - .058, .0115), (STICK - .012, .0105), (STICK, 0)], rf, rf + d0, 7), 'weapon', b, PALEWOOD * 1.1, .45, wear=.06))
+    ms.append(hard(*lathe([(-.19, .0), (-.185, .020), (-.16, .022), (-.15, .016), (.20, .0175), (STICK - .08, .0125), (STICK - .078, .017), (STICK - .012, .0155), (STICK, 0)], rf, rf + d0, 7), 'weapon', b, PALEWOOD * 1.1, .45, wear=.06))
     ms += register(b) + lantern(b, jp['lamp'])
     ms.append(wick(top + UP * .012, b, 'head', .062, .0095))
     rig.tips = {'tip': ('weapon', rf + d0 * STICK), 'lamp': ('lamp', jp['lamp'] - UP * .24)}; rig.loose = ('weapon', 'lamp', 'book', 'cover')
@@ -334,10 +336,12 @@ def allbright():
 
 def register(b):
     """Boards, spine, pages; ten lines on the first page, a red margin, and nothing written against the last."""
-    c = BOOK_AT; h = V(.017, .165, .115); ms = []
-    box = lambda at, s, bone, col, **k: ms.append(hard(*boxmesh(c + V(*at), V(*s)), bone, b, col, **k))
-    leather = V(.030, .046, .040); box((-.0155, 0, 0), (.0035, .165, .115), 'book', leather * 1.3, rough=.6, wear=.05); box((.0, 0, .113), (.0175, .165, .0045), 'book', V(.10, .026, .018), rough=.55, wear=.05); box((.0, 0, -.004), (.0125, .157, .108), 'book', V(.50, .44, .33), rough=.9)
-    box((.0155, 0, 0), (.0035, .165, .115), 'cover', leather * 1.3, rough=.6, wear=.05); box((.0200, .055, .0), (.0012, .032, .062), 'cover', V(.48, .43, .33), rough=.9)
+    c = BOOK_AT + SHELF; hinge = c + V(.017, 0, .115); ms = []
+
+    def box(at, s, bone, col, **k):
+        P, T = boxmesh(c + V(*at), V(*s)); P = P if bone == 'book' else hinge + (P - hinge) @ rot(0, OPEN, 0).T; ms.append(hard(P, T, bone, b, col, **k))
+    leather = V(.050, .092, .082); box((-.0155, 0, 0), (.0035, .165, .115), 'book', leather * 1.3, rough=.6, wear=.05); box((.0, 0, .113), (.0175, .165, .0045), 'book', V(.10, .026, .018), rough=.55, wear=.05); box((.0, 0, -.004), (.0125, .157, .108), 'book', V(.50, .44, .33), rough=.9)
+    box((.0155, 0, 0), (.0035, .165, .115), 'cover', leather * 1.3, rough=.6, wear=.05); box((.0200, .055, .0), (.0012, .032, .062), 'cover', V(.48, .43, .33), rough=.9); box((.0117, 0, .002), (.0006, .157, .108), 'cover', V(.44, .39, .29), rough=.9)
     page = np.stack([V(0, 0, 1), V(0, 1, 0), V(1, 0, 0)], 1); page[:, 0] *= -1       # read with its back to her left: x runs from the spine to the edge
     ink = V(.03, .035, .06); p0 = c + V(.0132, 0, 0)
     ms.append(flat([(-.070, -.150), (-.070, .150)], .0045, p0, page, 'book', b, RED * 1.6)); rng = np.random.default_rng(4)

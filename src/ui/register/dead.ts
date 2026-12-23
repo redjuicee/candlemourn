@@ -4,7 +4,7 @@ import { DEAD_TEXT } from '../../game/words/register.ts';
 import { h } from '../dom.ts';
 
 export interface Kind { readonly id: keyof typeof DEAD_TEXT; readonly tile: number; readonly area: AreaId; /** Numbers of the register, added up. */ readonly of: readonly string[]; readonly keeper?: boolean }
-const TILES = 13;
+const TILES = 17;
 export const KINDS: readonly Kind[] = [
   { id: 'tallowed', tile: 0, area: AreaId.Abbey, of: ['kill.tallowed_a', 'kill.tallowed_b'] }, { id: 'wickhound', tile: 1, area: AreaId.Abbey, of: ['kill.wickhound'] },
   { id: 'chandler', tile: 2, area: AreaId.Abbey, of: ['kill.chandler'] }, { id: 'tollman', tile: 3, area: AreaId.Abbey, of: ['kill.tollman'] }, { id: 'osmer', tile: 4, area: AreaId.Abbey, of: ['kill.osmer'], keeper: true },

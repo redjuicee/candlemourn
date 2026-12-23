@@ -13,7 +13,8 @@ const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
 const art = fs.readFileSync(path.join(ROOT, 'docs/ART.md'), 'utf8');
 
 const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 4000, chandler: 5500, tollman: 8000, osmer: 20000, drowned: 2500, eelwife: 5500, lockman: 8000, hester: 20000,
-  gleaner: 2500, crowman: 5000, mower: 8000, harvey: 20000 };
+  gleaner: 2500, crowman: 5000, mower: 8000, harvey: 20000,
+  monitor: 8000, slate: 2500, ferry_dog: 3000, allbright: 20000 };
 const EVERYONE = ['idle', 'walk', 'run', 'hit', 'death', 'alert'];
 const TALLOWED = ['attack', 'attack2', 'rise', 'sit'];
 const CLIPS = {
@@ -24,6 +25,8 @@ const CLIPS = {
   hester: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'speak', 'circle', 'stuck', 'frenzy', 'rise', 'kneel', 'sit'],
   gleaner: [...TALLOWED, 'stuck'], crowman: ['attack', 'attack2', 'sit', 'speak', 'circle', 'snuffout'], mower: ['attack', 'attack2', 'reach', 'stuck', 'sit'],
   harvey: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'speak', 'circle', 'stuck', 'frenzy', 'rise', 'kneel', 'sit'],
+  monitor: ['attack', 'attack2', 'summon', 'stuck', 'sit'], slate: ['attack', 'speak', 'circle', 'snuffout', 'rise', 'sit'], ferry_dog: ['attack', 'stuck', 'sit'],
+  allbright: ['attack', 'attack2', 'reach', 'snuffout', 'summon', 'speak', 'circle', 'stuck', 'frenzy', 'rise', 'kneel', 'sit'],
 };
 const BONES = ['root', 'spine', 'chest', 'head', 'flame'];
 /** The four of the Late House never fight, fall or carry a flame on their heads: they need fewer clips and bones than the rest. */
