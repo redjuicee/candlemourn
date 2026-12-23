@@ -24,15 +24,15 @@ export const HEAVY_UI = {
 export const DOES: readonly string[] = [
   '',
   'The dead come in threes, wake their neighbours, and one goes round behind you.',
-  'One more in every hall, big or throwing, and somebody well remembered twice over.',
-  'The wounded run for company and come back with it. What burns on the floor burns half as long again.',
+  'One more in every hall, big or throwing, and somebody remembered twice over.',
+  'The wounded run for company and bring it back. What burns on the floor burns longer.',
   'Whoever keeps the candle knows you already, and shows it. Lamps mend half.',
   'Somebody walks after you from hall to hall. Once is not enough for them.',
 ];
 const share = (n: number) => `${Math.round(n * 100)}%`;
 const many = <V>(fn: (n: number) => V): readonly V[] => Array.from({ length: HEAVY.most + 1 }, (_, n) => fn(n));
-const all = many((n) => DOES.slice(1, n + 1).join(' ')), plain = many((n) => `And the dead have ${share(HEAVY.hp[n]!)} more health and hit ${share(HEAVY.damage[n]!)} harder.`);
-const pays = many((n) => `For you: ${share(HEAVY.pennies * n)} more pennies, ${share(HEAVY.years * n)} more years, better finds${n >= HEAVY.coat ? ', and cherished things one coat ahead' : ''}.`);
+const all = many((n) => DOES.slice(1, n + 1).join(' ')), plain = many((n) => `${n > 1 ? 'The lighter ones still hold. The' : 'And the'} dead have ${share(HEAVY.hp[n]!)} more health and hit ${share(HEAVY.damage[n]!)} harder.`);
+const pays = many((n) => `For you: ${share(HEAVY.pennies * n)} more pennies, ${share(HEAVY.years * n)} more years, better finds${n >= HEAVY.coat ? ', cherished ones a coat ahead' : ''}.`);
 /** What so many do to the dead: every line, and the plain rest of it. Made once: a page may ask from inside a frame. */
 export const weighs = (n: number) => all[n]!;
 export const weighsPlain = (n: number) => plain[n]!;

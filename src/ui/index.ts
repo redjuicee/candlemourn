@@ -283,7 +283,7 @@ class Interface implements Presenter {
   private taught = 0;
   private announce(it: Item | null | undefined) {
     if (!it || it.rarity < Rarity.Cherished || this.told.has(it)) return;
-    this.told.add(it); this.notices.say(it.heavy ? `${it.name}, ${HEAVY_UI.heavy}` : it.name, it.effectText, 'treasure');
+    this.told.add(it); this.notices.say(it.heavy ? `${it.name}, ${HEAVY_UI.heavy}` : it.name, it.effectText, 'treasure'); // alloc-ok: when something cherished is found
   }
   /** An unlit lamp close by calls for its hint. */
   private nearLamp(g: Game) {

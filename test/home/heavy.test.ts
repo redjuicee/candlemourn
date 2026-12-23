@@ -101,7 +101,7 @@ test('the most there ever was, by place and class', () => {
 
 test('a line for every one of them, and the plain numbers', () => {
   assert.equal(HEAVY_UI.names.length, HEAVY.most + 1); assert.equal(HEAVY_UI.shut.length, HEAVY.most); assert.equal(HEAVY_UI.putOn.length, HEAVY.most + 1); assert.equal(DOES.length, HEAVY.most + 1);
-  for (const l of DOES.slice(1)) assert.ok(l.length > 20 && l.length <= 104 && l.endsWith('.') && !l.includes('\u2014'), `${l.length}: ${l}`);
+  for (const l of DOES.slice(1)) assert.ok(l.length > 20 && l.length <= 88 && l.endsWith('.') && !l.includes('\u2014'), `${l.length}: ${l}`);
   assert.equal(weighs(1), DOES[1]); for (let k = 1; k <= HEAVY.most; k++) { assert.ok(weighs(HEAVY.most).includes(DOES[k]!)); assert.ok(weighsPlain(k).includes(`${Math.round(HEAVY.hp[k]! * 100)}%`) && weighsPlain(k).includes(`${Math.round(HEAVY.damage[k]! * 100)}%`)); assert.equal(weighsPay(k).includes('coat'), k >= HEAVY.coat); }
   assert.ok(weighsPay(5).startsWith('For you: 100% more pennies, 75% more years, better finds'));
 });
