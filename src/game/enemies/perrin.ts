@@ -21,7 +21,7 @@ const A = { None: 0, Gate: 1, Letters: 2, Post: 3, Knock: 4, Read: 5, Stick: 6, 
 
 /** The order never changes within a part, so it can be learned. */
 const ROUND: readonly (readonly number[])[] = [
-  [A.Gate, A.Letters, A.Gate, A.Post, A.Read, A.Gate, A.Knock, A.Letters, A.Read],
+  [A.Gate, A.Letters, A.Post, A.Read, A.Gate, A.Knock, A.Letters, A.Read],
   [A.Snow, A.Letters, A.Gate, A.Post, A.Read],
   [A.Steps, A.Window, A.Sit, A.Post, A.Steps, A.Window, A.Sit, A.Letters],
 ];

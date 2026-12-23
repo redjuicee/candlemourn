@@ -1,8 +1,8 @@
 /** Every number of Perrin Lowe, who has one more (docs/PLACES-5.md). Damage is absolute, for the level he is met at, like Osmer's. */
 export const PERRIN_STATS = {
-  hp: 7600, radius: 0.7, mass: 60, level: 6, scale: 1.22,
+  hp: 6800, radius: 0.7, mass: 60, level: 6, scale: 1.22,
   /** On his round; reading an address by his lantern; in the snow, where whoever has followed his tracks has earned it; lost in it; and sitting with the pencil. */
-  armor: 0.1, readArmor: -0.25, snowArmor: 0, lostArmor: -0.4, sitArmor: -0.4,
+  armor: 0, readArmor: -0.4, snowArmor: -0.1, lostArmor: -0.5, sitArmor: -0.5,
   /** Metres per second and radians per second, the same when he hurries, and the clips' own speeds. */
   walk: 2, haste: 3.6, walkClip: 1.3, runClip: 2.6, turn: 2.6, hasteTurn: 3.6,
   wake: 9.5, enter: 2.6, leash: 10.4,
@@ -44,7 +44,7 @@ export const PERRIN_MOVES = {
   /** In the snow with the letter on his knee and a pencil. */
   sit: { seconds: 3.6 },
   /** Least pause between moves by part, and how long he waits for you to come within reach. */
-  breath: [0.45, 0.6, 0.5], patience: 1.3, near: 2.7,
+  breath: [0.35, 0.45, 0.4], patience: 1.3, near: 2.7,
 };
 
 /** After the lamp in the window has been turned down, in seconds from then: he signs, takes his cap off, the light goes, the windows down the lane go out one after another, and it stops snowing. */
