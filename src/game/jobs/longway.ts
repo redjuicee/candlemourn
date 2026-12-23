@@ -16,7 +16,7 @@ import { crown, suits } from '../systems/elites.ts';
 import { dropLoot, levelOf } from '../systems/loot.ts';
 import { FINISHED } from '../text.ts';
 import { wake } from '../enemies/index.ts';
-import type { RoadRoom } from '../../world/longway.ts';
+import type { RoadRoom } from '../../world/roadnet.ts';
 import { stands, type Job } from './job.ts';
 import { arrive, everybody, gather, keep, people } from './people.ts';
 import { CROSSING, lights, road, Stage, STEPS, type RoadSave } from './road.ts';
