@@ -102,11 +102,11 @@ export class AllbrightFx {
   private beam(x: number, z: number, angle: number, k: number) {
     const fx = this.fx, p = fx.parts, dx = Math.sin(angle), dz = Math.cos(angle), reach = ALLBRIGHT_MOVES.beam.reach, flick = 1 + 0.05 * Math.sin(fx.time * 13) + 0.04 * Math.sin(fx.time * 21.3), b = k * flick;
     // In the air, from the lamp down to the end of the deck; and where it lies on the boards.
-    p.show(P.Beam, LAMP, 0.55 * b, x + dx * 0.3, 2.7, z + dz * 0.3, dx, -0.2, dz, 1.5, reach * 1.05, 0.31);
-    p.show(P.Beam, LAMP_HOT, 0.4 * b, x + dx * 0.3, 2.7, z + dz * 0.3, dx, -0.2, dz, 0.55, reach * 0.9, 0.77);
-    for (let i = 0; i < 7; i++) { const d = 2 + i * 1.7; fx.decals.push(D.Glow, x + dx * d, 0, z + dz * d, 0.75 + d * 0.13, 0, 1, 0, LAMP, 0.42 * b * (1 - i * 0.07), 0, 0, i * 0.2); }
-    for (let i = 0; i < 3; i++) { const d = 3 + i * 3.8; fx.lights.hold(KEY + i, x + dx * d, 1.5, z + dz * d, LAMP, 1.5 * b, 4.4, LightFlag.NoShadow); }
-    p.show(P.Glow, LAMP_HOT, 0.3 * b, x, 2.9, z, 0, 1, 0, 1, 1, 0.5, 0.6);
+    p.show(P.Beam, LAMP, 0.26 * b, x + dx * 0.3, 2.7, z + dz * 0.3, dx, -0.2, dz, 1.5, reach * 1.05, 0.31);
+    p.show(P.Beam, LAMP_HOT, 0.15 * b, x + dx * 0.3, 2.7, z + dz * 0.3, dx, -0.2, dz, 0.55, reach * 0.9, 0.77);
+    for (let i = 0; i < 11; i++) { const d = 1.2 + i * 1.08; fx.decals.push(D.Glow, x + dx * d, 0, z + dz * d, 0.75 + d * 0.16, 0, 1, 0, LAMP, 0.085 * b * (1 - i * 0.035), 0, 0, i * 0.2); }
+    for (let i = 0; i < 3; i++) { const d = 3 + i * 3.8; fx.lights.hold(KEY + i, x + dx * d, 1.5, z + dz * d, LAMP, 1.15 * b, 4.4, LightFlag.NoShadow); }
+    p.show(P.Glow, LAMP_HOT, 0.14 * b, x, 2.75, z, 0, 1, 0, 0.8, 0.8, 0.5, 0.6);
     const s = this.s; s[3] = Math.min(4, s[3]! + fx.dt * 34 * p.share * k);
     while (s[3]! >= 1) { s[3] = s[3]! - 1; const d = 1.5 + rnd() * (reach - 2), off = spread(d * 0.13); p.spawn(lit, x + dx * d + dz * off, 0.4 + rnd() * 1.9, z + dz * d - dx * off, spread(0.2), spread(0.1), spread(0.2)); }
   }
