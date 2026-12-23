@@ -44,3 +44,5 @@ export interface RoadSpec {
     /** Where somebody stands before each door, looking away from it. The house (fx/places/roadart.ts) has its middle DOOR to the left hand of whoever looks at the door, and its window beyond that: `arenaLamps[i]`, lit once somebody has gone in. */
     homes: PointSpec[] };
 }
+/** How much higher each two metres of the hill are than the last. */
+export const STEP = 0.13;
