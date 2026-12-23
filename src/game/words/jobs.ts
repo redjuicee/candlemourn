@@ -44,7 +44,7 @@ export const JOB_WORDS: readonly JobWords[] = [
     bigs: [
       { name: 'Barnabas Rudd', line: 'who carried the altar step up by himself, and would not be thanked' },
       { name: 'Hulda Crane', line: 'who split the great stone with one wedge, and told everybody twice' },
-      { name: 'Rafe Ockley', line: 'who was late up every evening, going back for the other hammer' },
+      { name: 'Josiah Ockley', line: 'who was late up every evening, going back for the other hammer' },
     ],
     after: ['They are still down there. So was somebody, nearly.', 'All three are out. It took what it took.', 'All three are out, and nobody dropped anybody.', 'All three are out. You are hardly dusty.'], best: 'Never under # in the hundred',
   },
