@@ -129,6 +129,12 @@ export const WALKERS: readonly WalkerText[] = [
   },
 ];
 
+/** Said by anybody at all, going from one stretch to the next. */
+export const ON_THE_WAY = [
+  'Is it far? It was never far. It was only that you had to go.', 'Mind the root.', 'I had forgotten that gate.', 'Whose dog is that? Oh. It is a bush.', 'You can smell somebody\'s supper from here.', 'Are we all here? Say so if you are not.',
+  'It gets lighter along this bit. It does not, but it feels it.', 'I used to run this. I used to run it with a jug.', 'Listen. No, it was us.', 'Do not walk so fast on my account. Well, a little slower, then.', 'There is a stone in my shoe. Leave it. It has come this far.', 'It is a good night for it.',
+] as const;
+
 /** Said over the narrow places as she comes to them, and once everybody is over: barrels on the hill, a flock, the tide on the planks. */
 export const NARROWS = [
   { name: "The brewer's hill", line: 'They come down by themselves. Go when one is past.', over: 'All over. That was nine barrels, and nobody to pay for them.' },
