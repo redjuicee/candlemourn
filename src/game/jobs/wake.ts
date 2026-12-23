@@ -111,7 +111,7 @@ function remembered(g: Game, t: number) {
   for (let k = 0; k < 24 && i < 0; k++) { const at = g.rng.int(0, guests.length), q = guests[at]!; if (t >= q.at && NAMES[q.model]!.length > 0) i = at; }
   const e = step(g, Math.max(0, i), t); if (e < 0) return;
   const model = Brain.kind[e]!, of = NAMES[model === ModelId.TallowedB ? ModelId.TallowedA : model]!, one = trait(g, model, 0), two = trait(g, model, one);
-  crown(g, e, one, t > 5 ? two : 0, of.length ? of[g.rng.int(0, of.length)]! : -1, -1);
+  crown(g, e, one, t > W.led.two ? two : 0, of.length ? of[g.rng.int(0, of.length)]! : -1, -1);
 }
 function trait(g: Game, model: number, not: number) { for (let k = 0; k < 40; k++) { const t = g.rng.int(1, TRAIT_IDS.length); if (t !== not && suits(model, t)) return t; } return 0; }
 
@@ -124,7 +124,7 @@ function come(g: Game, dt: number) {
     if (who === ModelId.TallowedA) say(g, 1); else if (who === ModelId.Drowned) say(g, 2); else if (who === ModelId.Slate) say(g, 3); else if (who === ModelId.Monitor) say(g, 4);
   }
   const led = Math.floor(t / W.led.every);
-  if (led > S.led) { S.led = led; let many = 1; for (const m of W.led.handful) if (Math.abs(m - led * W.led.every) <= 1) many = W.led.many; say(g, many > 1 ? 6 : 5); S.owed += many; } // alloc-ok: once in three minutes
+  if (led > S.led) { S.led = led; const past = led - W.led.handful / W.led.every, many = past < 0 ? 1 : W.led.many + past; say(g, many > 1 ? 6 : 5); S.owed += many; }
   if ((S.next -= dt) > 0) return;
   S.next = Math.max(W.gap.least, W.gap.from - W.gap.less * t);
   let heft = 0, bodies = 0, far = 0, big = 0;

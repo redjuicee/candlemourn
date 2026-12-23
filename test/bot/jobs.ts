@@ -64,11 +64,11 @@ export interface Played { won: boolean; seconds: number; score: number; stubs: n
 /** What the Wake came to, the last time it was played. */
 export const tale = { rings: 0, finished: 0, at: [] as number[], /** What hurt her, by ModelId; the last is whoever is gone by then. */ by: new Float64Array(64) };
 let last: Simulation | null = null;
-export function playJob(job: number, round: number, seed: number, who: string, cls = 0, night = 1): Played {
+export function playJob(job: number, round: number, seed: number, who: string, cls = 0, night = 1, ready: (g: Game) => void = () => {}): Played {
   last?.g.world.reset();
   const d = generate(seed, JOB_AREA[job]!, job), g = newGame(d, createLocalNav(d), seed, { ...newSave(cls), night, nightsDone: night - 1, job: { id: job, round, seed } }), sim = new Simulation(g, jobSystems);
   sim.init(); last = sim;
-  dress(g, night, seed);
+  dress(g, night, seed); ready(g);
   const p = PROFILES[who]!, bot = new Bot(g, p, seed), how = HOW[job], j = g.level.job!;
   bot.job = (x, z) => (j.stage === 1 && how ? how(g, p, x, z) : null);
   let least = 1, picked = 0; tale.at = []; tale.by.fill(0); const news = g.events.reader();

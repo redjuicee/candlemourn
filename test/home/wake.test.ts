@@ -51,7 +51,7 @@ test('they come in a heavier crowd by the minute, never more than there may be; 
   const go = (minute: number, s: number) => { j.seconds = minute * 60; run(sim, s, () => { Health.hp[g.player] = Health.max[g.player]!; for (const e of dead(g)) seen.add(Brain.kind[e]!); most = Math.max(most, dead(g).length); }); };
   go(0, 20); const early = dead(g).length; assert.ok(early >= 4 && early <= 9, `${early}`); assert.equal(crowned().length, 0);
   go(3, 8); assert.ok(crowned().length >= 1); assert.ok(crowned().some((e) => Elite.name[e]! >= 0));
-  for (const e of dead(g)) g.world.kill(e); go(6, 25); assert.ok(crowned().length >= 4, `${crowned().length}`);
+  for (const e of dead(g)) g.world.kill(e); go(6, 25); assert.ok(crowned().length >= 3, `${crowned().length}`);
   for (let k = 0; k < 6; k++) { for (const e of dead(g)) g.world.kill(e); go(9, 20); }
   assert.ok(most <= 60, `${most}`); for (const q of WAKE.guests) assert.ok(seen.has(q.model), `nobody of ${q.model}`);
 });

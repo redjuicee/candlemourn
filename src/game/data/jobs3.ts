@@ -24,9 +24,9 @@ export const WAKE = {
   /** Seconds between two steps out of the dark, and how many at once: at first, and less and less. */
   gap: { from: 1.1, less: 0.09, least: 0.2 },
   /** Health and damage: times a + b t + c t squared (t in minutes). They come tired, and end as nobody can stand them. */
-  hp: [0.9, 0.03, 0.012], power: [0.6, 0.045, 0.0085],
-  /** Somebody well remembered every so many minutes; a handful of them at these. */
-  led: { every: 3, handful: [6, 10, 13, 16, 19], many: 4 },
+  hp: [0.9, 0.02, 0.0125], power: [0.6, 0.03, 0.0095],
+  /** Somebody well remembered every so many minutes; a handful of them from the sixth on, and one more each time. Two traits from minute `two`. */
+  led: { every: 3, handful: 6, many: 3, two: 7 },
   /** A drip: how near it comes to her by itself, how fast, how long it lies; beside a lit lantern so many. */
   drip: { near: 3, took: 0.8, speed: 13, lies: 30, lit: 2 },
   /** Wax for the first ring, and how much more for each after it. */
