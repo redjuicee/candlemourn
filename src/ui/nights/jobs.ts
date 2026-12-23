@@ -8,10 +8,10 @@ import { JOB_GIFTS } from '../../game/data/jobgifts.ts';
 import type { Game } from '../../game/game.ts';
 import { UiSound } from '../../game/ids.ts';
 import { wake } from '../../game/jobs/tally.ts';
-import { endOf, furtherName, gotHome, idaAsks } from './walked.ts';
+import { endOf, furtherName, gotHome, roadName, idaAsks } from './walked.ts';
 import { homeSoFar } from '../register/walked.ts';
 import { JobId } from '../../game/data/jobs.ts';
-import { JOB_COUNTS, payFor, paysFull, roundOpen, sitPay, stubsOf } from '../../game/systems/jobs.ts';
+import { JOB_COUNTS, roundAfter, roundMeant, roundNow, payFor, paysFull, roundOpen, sitPay, stubsOf } from '../../game/systems/jobs.ts';
 import { clock, JOB_WORDS, JOBS_UI as W, WAKE_UI } from '../../game/words/jobs.ts';
 import { PARISH_LONGWAY, PARISH_UNSEEN } from '../../game/words/parish.ts';
 import { Flag, h, num, ready, replay, Scale, svg, Txt } from '../dom.ts';
@@ -101,7 +101,7 @@ export class JobPage {
     }) : []), ...(can ? [h('p', '', h('b', '', JOB_ROUNDS[id] === 1 ? WAKE_UI.noEnd : W.roundLines[r - 1]!), h('span', '', `${W.pays} ${W.pennies.replace('#', JOB_ROUNDS[id] === 1 ? `${sitPay(0, paysFull(g, id))} to ${sitPay(3, paysFull(g, id))}` : `${payFor(1, r, paysFull(g, id))} to ${payFor(3, r, paysFull(g, id))}`)}, ${JOB_ROUNDS[id] === 1 ? `${WAKE_UI.pays}, ` : ''}${paysFull(g, id) ? W.full : W.part}.`), h('em', '', !JOB_GIFTS[id] ? '' : counts[JOB_COUNTS[id]!.gift] ? W.had : W.first))] : []));
     this.note.textContent = can && g.level.state === 'playing' && g.level.lampsLit > 0 ? W.tonight : ''; this.go.disabled = !can; (can ? this.go : this.back).focus({ preventScroll: true });
   }
-  private take() { const g = this.g; if (!this.open || this.busy || !g || !this.can()) return; this.busy = true; uiSound(UiSound.Title); this.el.classList.add('leaving'); g.commands.toJob(this.at, this.round); }
+  private take() { const g = this.g; if (!this.open || this.busy || !g || !this.can()) return; this.busy = true; uiSound(UiSound.Title); this.el.classList.add('leaving'); g.commands.toJob(this.at, roundMeant(g.home.register.counts, this.at, this.round)); }
   leave() { if (!this.open || this.busy) return; uiSound(UiSound.Close); this.close(); this.onLeave(); }
   onLeave: () => void = () => {};
   close() { if (!this.open) return; this.open = false; this.on.set(false); this.el.inert = true; pointerOver(PART, false); (document.activeElement as HTMLElement | null)?.blur(); }
@@ -137,8 +137,8 @@ export class JobOver {
       ...(j.best && won && !w.timed ? [h('p', 'said2', W.isBest)] : []), ...(j.opened ? [h('p', 'said2 opened', W.opened.replace('#', W.rounds[run.round]!))] : []),
       ...(j.gift ? [h('div', 'gift2', h('span', '', W.keep), h('b', '', j.gift.name), h('em', '', j.gift.effectText), h('p', '', j.gift.line))] : []));
     const leave = (f: () => void) => () => { if (this.age < UP_AFTER) return; uiSound(UiSound.Title); f(); };
-    this.again = button(W.again, leave(() => g.commands.toJob(run.job, run.round)), { main: !won }); this.home = button(W.home, leave(() => g.commands.toJob(0)), { main: won });
-    const next = j.stubs > 0 && run.round < JOB_ROUNDS[run.job]! ? [button(`${W.round} ${W.rounds[run.round]}`, leave(() => g.commands.toJob(run.job, run.round + 1)))] : [];
+    this.again = button(W.again, leave(() => g.commands.toJob(run.job, roundNow(g))), { main: !won }); this.home = button(W.home, leave(() => g.commands.toJob(0)), { main: won });
+    const on = j.stubs > 0 ? roundAfter(g) : 0, next = on > 0 ? [button(on > 3 ? roadName(on) : `${W.round} ${W.rounds[on - 1]}`, leave(() => g.commands.toJob(run.job, on)))] : [];
     this.foot.replaceChildren(this.again, ...next, this.home);
   }
   key(e: KeyboardEvent) {

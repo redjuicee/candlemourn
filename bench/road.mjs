@@ -3,7 +3,7 @@ import { launch, open, serve } from './browser.mjs';
 import fs from 'node:fs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = a[0] ?? '/tmp/road', seed = opt('seed', '3');
 fs.mkdirSync(out, { recursive: true });
-const site = await serve('dist'), browser = await launch(false);
+const site = await serve(opt('dist', 'dist')), browser = await launch(false);
 /** In the page: plays on, putting her where she is wanted and everybody on the floor, until `till` says so or the seconds are over. */
 const play = `window.go = (seconds, till, kill = true) => { const cm = window.__cm, { road, g, T, H } = cm, c = window.candlemourn.components; g.ps.godMode = true; const q = g.world.query(c.Brain);
   for (let i = 0; i < seconds * 60; i++) { cm.stepOnly(); if (till && till(road, g)) return true; const r = g.dungeon.road.rooms[road.room], X = Math.round(Math.sin(r.enter.rot)), Z = Math.round(Math.cos(r.enter.rot));
