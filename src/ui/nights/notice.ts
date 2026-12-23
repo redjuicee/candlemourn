@@ -72,6 +72,8 @@ export class NoticeNight {
   private key(e: KeyboardEvent) {
     if (!notice.on || this.left < 0 || this.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
     const i = e.code === 'Digit1' || e.code === 'Numpad1' ? 0 : e.code === 'Digit2' || e.code === 'Numpad2' ? 1 : -1; if (i < 0) return;
+    // 1 is the draught as well: once the first of them has been let go, it is that again.
+    if (i === 0 && notice.goes === 0) return;
     e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.choose(i as 0 | 1);
   }
 
