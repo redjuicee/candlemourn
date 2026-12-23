@@ -14,4 +14,5 @@ export const PARISH_UNSEEN = {
   quarry: { name: 'The Quarry', line: 'Half of it is the abbey. The other half is a hole.' },
   orchard: { name: 'The Top Orchard', line: 'They will tell you the good apples are bruised.' },
   gate: { name: 'The Sea Gate', line: 'Shut eleven years. The tide still tries the handle.' },
+  wake: { name: 'The Wake', line: 'Before the lych gate. Somebody ought to sit up.' },
 } as const;

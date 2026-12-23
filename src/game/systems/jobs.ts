@@ -6,13 +6,15 @@ import { Ev } from '../../core/events.ts';
 import { Fighter, Health } from '../components.ts';
 import type { Query } from '../../core/ecs.ts';
 import { PENNIES } from '../data/home.ts';
-import { JOB_KEYS, JOBS } from '../data/jobs.ts';
+import { JOB_KEYS, JOB_ROUNDS, JOBS } from '../data/jobs.ts';
+import { WAKE } from '../data/jobs3.ts';
 import { die } from '../damage.ts';
 import type { Game, JobState, System } from '../game.ts';
 import { Rarity, Side } from '../ids.ts';
 import { rollItem } from '../keepsakes.ts';
 import { JOB_LIST } from '../jobs/index.ts';
 import { JobNews } from '../jobs/job.ts';
+import { wake } from '../jobs/wake.ts';
 import { best, count, earn, foundCherished } from '../register.ts';
 import { findItem, type CherishedItem } from '../text.ts';
 import { clearOffers, offer } from './kindness.ts';
@@ -29,7 +31,30 @@ const outSoFar = (g: Game) => { let n = 0; for (const c of g.home.candles) n += 
 export const paysFull = (g: Game, job: number) => (g.home.register.counts[JOB_COUNTS[job]!.paid] ?? 0) <= outSoFar(g);
 export const payFor = (stubs: number, round: number, full: boolean) => Math.round(JOBS.pennies[stubs]! * JOBS.pay[round - 1]! * (full ? 1 : JOBS.again));
 
-export const newJob = (): JobState => ({ stage: 0, picks: JOBS.picks, seconds: 0, since: 0, goal: 0, n: 0, of: 0, bar: 0, danger: -1, who: 0, stubs: 0, score: 0, pennies: 0, years: 0, full: false, gift: null, best: false, opened: false });
+export const newJob = (): JobState => ({ stage: 0, picks: JOBS.picks, seconds: 0, since: 0, goal: 0, n: 0, of: 0, bar: 0, danger: -1, who: 0, stubs: 0, score: 0, pennies: 0, years: 0, full: false, gift: null, best: false, opened: false, asks: 0, finished: 0 });
+
+/** The Wake is over: she went out, or went home early, and either way it counts for as long as it was. */
+export function sitUp(g: Game) {
+  const j = g.level.job, { run, home, ps } = g;
+  if (!j || j.stage !== 1 || !JOB_LIST[run.job]!.endless) return;
+  const id = JOB_COUNTS[run.job]!, counts = home.register.counts, score = Math.floor(JOB_LIST[run.job]!.score(g));
+  j.stage = 2; j.since = 0; j.asks = 0; j.score = score;
+  j.stubs = score >= JOBS.very[run.job]! ? 3 : score >= JOBS.well[run.job]! ? 2 : score >= WAKE.first ? 1 : 0;
+  j.full = paysFull(g, run.job); const share = j.full ? 1 : JOBS.again;
+  // Somebody who only looked in has not sat up.
+  if (score >= 60) {
+    j.pennies = Math.round(WAKE.pennies[j.stubs]! * share); ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies);
+    j.years = Math.round(JOBS.years[j.stubs]! * share); earn(g, j.years);
+    if (j.full) counts[id.paid] = outSoFar(g) + 1;
+    count(g, id.done); count(g, 'jobs.done');
+  }
+  const was = stubsOf(counts, run.job, 1);
+  if (j.stubs > was) { counts[id.round[0]!] = j.stubs; count(g, id.stubs, j.stubs - was); }
+  j.best = score > (counts[id.best] ?? 0); best(g, id.best, score); best(g, 'job.wake.rings', wake.rings); best(g, 'job.wake.finished', wake.finished);
+  if (j.stubs > 0 && !counts[id.gift] && (j.gift = present(g))) counts[id.gift] = 1;
+  home.saveVersion++; home.saveAtOnce++;
+  g.events.emit(Ev.Job, -1, j.stubs, JobNews.Done);
+}
 
 let had = 0, waited = 0, dead: Query;
 
@@ -60,7 +85,7 @@ function end(g: Game, j: JobState, won: boolean) {
     ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies); earn(g, j.years);
     if (j.full) counts[id.paid] = outSoFar(g) + 1;
     const was = stubsOf(counts, run.job, run.round);
-    j.opened = was === 0 && run.round < JOBS.rounds;
+    j.opened = was === 0 && run.round < JOB_ROUNDS[run.job]!;
     if (j.stubs > was) { counts[id.round[k]!] = j.stubs; count(g, id.stubs, j.stubs - was); }
     j.best = score > (counts[id.best] ?? 0); best(g, id.best, score);
     count(g, id.done); count(g, 'jobs.done');
@@ -95,6 +120,7 @@ export const jobSystem: System = {
     if (j.stage === 0) { choose(g, j, dt); job.goal(g); return; }
     if (j.stage === 1) {
       j.seconds += dt; level.seconds += dt;
+      if (ps.dead && job.endless) { sitUp(g); return; }
       if (ps.dead) { end(g, j, false); level.state = 'dead'; return; }
       job.step(g, dt); job.goal(g);
       const how = job.done(g);

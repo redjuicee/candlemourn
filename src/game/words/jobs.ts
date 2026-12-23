@@ -64,4 +64,14 @@ export const JOB_WORDS: readonly JobWords[] = [
     danger: 'The tide', reads: -1,
     after: ['It is still shut. The tide will try the handle again.', 'It is open. Eleven years went out of it in one go.', 'It is open, and the river has not looked back.', 'It is open. You stood and watched it go, and your feet are dry.'], best: '# in the hundred',
   },
+  {
+    name: 'The Wake', task: 'Sit up with them', what: 'Somebody lies before the lych gate, and the whole parish means to come. They come from every side, and they do not stop. Sit up as long as you can.', asks: 'Nobody ought to lie there by themselves. It is only until it is light.',
+    begin: 'Sit up with them', rule: 'Bring the wax to the candle. It has no end but yours.',
+    goals: ['Ring #: % of wax'],
+    says: ['That is a ring. You could sit a little longer.', 'Some have walked over from the abbey.', 'That is river water on the grass.', 'The school is out.', 'That is all four roads.', 'Somebody they all remember.', 'They have come as a family.', 'It does not get any earlier.', 'Wax that falls by a lit lantern is worth twice.'],
+    danger: '', after: ['You sat up a while. Somebody was glad of it.', 'You sat up until the kettle was cold.', 'You sat up half the night, and nobody lay there alone.', 'You sat up until they had run out of things to say.'], best: 'Sat up #',
+  },
 ];
+/** Seconds as she would read them off a clock. */
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+export const WAKE_UI = { ring: 'A ring taller', choose: 'Choose one.', over: 'Sat up', finished: 'Finished', candle: 'The candle', rings: '# rings', ring1: '1 ring', noEnd: 'It goes on until you go out. That is no shame.', pays: 'by how long you sit up' } as const;

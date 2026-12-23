@@ -124,6 +124,9 @@ function pick(g: Game, own: boolean): number {
 /** One that somebody could still give her, drawn as for a dish; -1 when there is none. */
 export const anyKind = (g: Game): number => (draw(g, 1) > 0 ? drawn[0]! : -1);
 
+/** Up to `many` different ones that could do something for her, into `out`: for whoever asks her without dishes (jobs/wake.ts). How many there are. */
+export function drawKinds(g: Game, many: number, out: Int32Array): number { const n = draw(g, many); for (let i = 0; i < n; i++) out[i] = drawn[i]!; return n; }
+
 /** How many stand by a lamp that has just caught: one more by the first of a night, when there is a new kettle to come home to. */
 const howMany = (g: Game) => K.dishes.many + (g.level.lampsLit <= 1 ? GIVES.kettle.dishes * stands(g, Mend.kettle) : 0);
 

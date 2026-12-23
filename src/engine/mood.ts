@@ -28,7 +28,9 @@ const PIT: Look = { fog: new Color(0.092, 0.096, 0.112), density: 0.017, haze: 0
 const BLOSSOM: Look = { fog: new Color(0.085, 0.082, 0.140), density: 0.013, haze: 0.2, tint: new Color(1.02, 0.96, 1.34), night: 1.5, saturation: 1, vignette: 0.34, exposure: 1.08, near: 1, moon: new Color(0.74, 0.78, 1).multiplyScalar(4.4), shafts: 0.3 };
 /** The Sea Gate: salt green and wet, with the wind off the water. */
 const SALT: Look = { fog: new Color(0.040, 0.094, 0.108), density: 0.018, haze: 0.26, tint: new Color(0.84, 1.04, 1.04), night: 1.2, saturation: 0.96, vignette: 0.36, exposure: 1.06, near: 1, moon: new Color(0.62, 0.90, 0.98).multiplyScalar(5), shafts: 0.6 };
-const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT];
+/** The Wake: the middle of the night on the green, clear and still, with one warm thing in it. */
+const VIGIL: Look = { fog: new Color(0.052, 0.058, 0.098), density: 0.012, haze: 0.18, tint: new Color(0.90, 0.96, 1.30), night: 1.4, saturation: 1, vignette: 0.36, exposure: 1.08, near: 1, moon: new Color(0.62, 0.74, 1).multiplyScalar(4), shafts: 0.25 };
+const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL];
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
 /**

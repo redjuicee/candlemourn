@@ -1,6 +1,6 @@
 /** Which of the places there are tonight (docs/PLACES.md). */
 import type { ConditionId } from './data/nights.ts';
-import { JOB_AFTER } from './data/jobs.ts';
+import { JOB_AFTER, JOB_AFTER_ANY } from './data/jobs.ts';
 import { AREA_COUNT, AreaId } from './ids.ts';
 
 /** Places that are built. The board and the stair speak of no other. */
@@ -8,7 +8,7 @@ export const BUILT: readonly AreaId[] = [AreaId.Abbey, AreaId.Weir, AreaId.Field
 /** Whether one may go there: the abbey always, each other once the candle before it has been put out. */
 export const areaOpen = (candles: readonly number[], area: number) => BUILT.includes(area as AreaId) && (area === 0 || candles[area - 1]! > 0);
 /** Whether anybody asks her for a small job yet: once the light it hangs on is out. Round 2 and 3 follow the one before (counts by JOB_COUNTS). */
-export const jobOpen = (candles: readonly number[], job: number) => job > 0 && candles[JOB_AFTER[job]!]! > 0;
+export const jobOpen = (candles: readonly number[], job: number) => job > 0 && (JOB_AFTER[job]! >= 0 ? candles[JOB_AFTER[job]!]! > 0 : candles.reduce((n, c) => n + c, 0) >= JOB_AFTER_ANY[job]!);
 /** Open, and nobody has put its candle out yet: the board always has something to say about it. The abbey is where it began. */
 export const isNew = (candles: readonly number[], area: number) => area > 0 && areaOpen(candles, area) && !(candles[area]! > 0);
 /** The three candles, which are the three that somebody asked Osmer for. The lamp of the Ferry School is not one of them. */

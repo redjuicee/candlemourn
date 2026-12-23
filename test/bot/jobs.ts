@@ -4,12 +4,13 @@
  * How each job is played is one line in HOW: where she would like to be now, and whether that is worth leaving a fight for.
  */
 import { Fighter, Health, Transform } from '../../src/game/components.ts';
-import { JOB_AREA, JOB_KEYS, TOLL } from '../../src/game/data/jobs.ts';
+import { JOB_AREA, JOB_KEYS, JobId, TOLL } from '../../src/game/data/jobs.ts';
 import { STEP, type Game } from '../../src/game/game.ts';
 import { Rarity, Side, SLOT_COUNT } from '../../src/game/ids.ts';
 import { findsOf, rollItem, slotOf, strengthenItem } from '../../src/game/keepsakes.ts';
 import { refreshStats } from '../../src/game/player/state.ts';
 import { COINS, coins } from '../../src/game/jobs/toll.ts';
+import { chooseAtWake, DRIPS, drips, wake } from '../../src/game/jobs/wake.ts';
 import { Simulation } from '../../src/game/run.ts';
 import { newSave } from '../../src/game/save.ts';
 import { newGame } from '../../src/game/state.ts';
@@ -38,8 +39,17 @@ const toll: How = (g, p, x, z) => {
   if (p.skills > 0.5) for (const [i, l] of g.level.arenaLamps.entries()) if (!l.lit && Math.hypot(l.x - x, l.z - z) < 11 && near === 0 && j.seconds > 4) return { key: `fire${i}`, x: l.x, z: l.z, near: TOLL.fire.near - 0.5, stay: 0, urgent: true };
   return { key: 'wait', x: m.x + (g.dungeon.job!.x - m.x) * 0.35, z: m.z + (g.dungeon.job!.z - m.z) * 0.35, near: 1.5, stay: 0, urgent: false };
 };
+/** Wax a few steps off, when it is not in the thick of them; a lantern when nobody is near; else the open grass between the bier and the lanterns. */
+const vigil: How = (g, p, x, z) => {
+  const m = g.dungeon.job!, near = crowdAt(g, x, z, 4);
+  let best = -1, least = 3 + 7 * p.skills;
+  for (let i = 0; i < DRIPS; i++) if (drips.n[i]! > 0) { const r = Math.hypot(drips.x[i]! - x, drips.z[i]! - z); if (r < least && (near < 3 || r < 4)) { least = r; best = i; } }
+  if (best >= 0 && least > 2.6) return { key: `wax${best}`, x: drips.x[best]!, z: drips.z[best]!, near: 2, stay: 0, urgent: true };
+  if (p.skills > 0.5 && near === 0) for (const [i, l] of g.level.arenaLamps.entries()) if (!l.lit && Math.hypot(l.x - x, l.z - z) < 7) return { key: `lamp${i}`, x: l.x, z: l.z, near: 1.4, stay: 0, urgent: true };
+  return { key: 'wait', x: m.x + 3, z: m.z + 4, near: 4, stay: 0, urgent: false };
+};
 /** By JobId. */
-export const HOW: (How | null)[] = [null, toll, null, null, null];
+export const HOW: (How | null)[] = [null, toll, null, null, null, vigil];
 
 /** Nobody asks her before she has been out for a night: she wears what so many nights leave (docs/ECONOMY.md), strengthened a little by Maud, with a year in the trade for each. */
 export function dress(g: Game, night: number, seed: number) {
@@ -50,6 +60,8 @@ export function dress(g: Game, night: number, seed: number) {
   ps.itemsVersion++; refreshStats(g); Health.hp[g.player] = Health.max[g.player]!;
 }
 export interface Played { won: boolean; seconds: number; score: number; stubs: number; least: number; why: string }
+/** What the Wake came to, the last time it was played. */
+export const tale = { rings: 0, finished: 0 };
 let last: Simulation | null = null;
 export function playJob(job: number, round: number, seed: number, who: string, cls = 0, night = 1): Played {
   last?.g.world.reset();
@@ -59,12 +71,14 @@ export function playJob(job: number, round: number, seed: number, who: string, c
   const p = PROFILES[who]!, bot = new Bot(g, p, seed), how = HOW[job], j = g.level.job!;
   bot.job = (x, z) => (j.stage === 1 && how ? how(g, p, x, z) : null);
   let least = 1, picked = 0;
-  for (let i = 0; i < 60 * 480 && g.level.state !== 'ended'; i++) {
+  for (let i = 0; i < 60 * (job === JobId.Wake ? 1500 : 480) && g.level.state !== 'ended'; i++) {
     if (j.stage === 0 && g.run.offers.length && g.time > picked) { g.commands.takeKindness(g.rng.int(0, g.run.offers.length)); picked = g.time + 1; }
+    if (j.asks > 0) { if (j.asks > 0.6) chooseAtWake(g.rng.int(0, wake.offered)); sim.step(STEP); continue; }
     if (j.stage > 0) bot.step();
     sim.step(STEP);
     if (j.stage === 1) least = Math.min(least, Health.hp[g.player]! / Health.max[g.player]!);
   }
+  tale.rings = wake.rings; tale.finished = wake.finished;
   return { won: j.stage === 2, seconds: j.seconds, score: j.score, stubs: j.stubs, least, why: j.stage === 2 ? '' : g.ps.dead ? 'went out' : 'lost' };
 }
 

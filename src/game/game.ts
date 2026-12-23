@@ -122,6 +122,8 @@ export interface JobState {
   who: number;
   /** Once it is over: stubs (0 to 3), how it went (0 to 100), what it paid, whether in full; what she got for the first time; whether it is her best, and whether another round has opened. */
   stubs: number; score: number; pennies: number; years: number; full: boolean; gift: Item | null; best: boolean; opened: boolean;
+  /** The Wake: seconds she has been asked to choose (0: she is not, and time goes on; above it, everything else stands still), and how many she has finished. */
+  asks: number; finished: number;
 }
 
 /** One dish by a lamp, with a kindness on it: `kind` is an index into KINDNESS_IDS. `by`: the vigil lamp, -1 the first stair. held: 0..1 while she stands by it. */

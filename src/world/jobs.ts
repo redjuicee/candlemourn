@@ -14,9 +14,9 @@ import { FIELD_ALL, ALL_PIECES, PIECES, type Piece } from './kit.ts';
 import { Generator, HALF } from './plan.ts';
 import type { DungeonData, PointSpec } from './types.ts';
 
-const OF: readonly Masonry[] = [ABBEY, FIELD, ABBEY, FIELD, WEIR];
+const OF: readonly Masonry[] = [ABBEY, FIELD, ABBEY, FIELD, WEIR, FIELD];
 /** Each stands in the place of its kit that sounds most like it: for the music, the air and the steps. */
-const PLACE: readonly Place[] = ['well', 'headland', 'well', 'stackyard', 'race'];
+const PLACE: readonly Place[] = ['well', 'headland', 'well', 'stackyard', 'race', 'headland'];
 
 export class JobGround extends Generator {
   override readonly area: number;
@@ -34,7 +34,7 @@ export class JobGround extends Generator {
 
   override build(): DungeonData {
     const f = this.root;
-    switch (this.job) { case JobId.Toll: this.toll(f); break; case JobId.Quarry: this.quarry(f); break; case JobId.Orchard: this.orchard(f); break; default: this.gateOf(f); }
+    switch (this.job) { case JobId.Toll: this.toll(f); break; case JobId.Quarry: this.quarry(f); break; case JobId.Orchard: this.orchard(f); break; case JobId.Wake: this.green(f); break; default: this.gateOf(f); }
     const was = { x: this.mid.x, z: this.mid.z };
     this.boss = { ...this.mid }; this.chrism = { ...this.mid };
     const d = this.finish(), dx = d.boss.x - was.x, dz = d.boss.z - was.z;
@@ -161,6 +161,24 @@ export class JobGround extends Generator {
     for (const x of [-6.8, 6.8]) this.candles(f, x, -R + 3.2, true, 1.1, 6);
     for (const [x, z] of [[-12.6, 5], [12.6, -4], [-4, 12.6], [4.2, 12.6], [12.4, 6]] as const) this.candles(f, x, z, true, 0.8, 5);
     for (const [p, r, scale] of [['punt', 1.8, 1], ['eel_traps', 0.7, 1], ['net_floats', 0.7, 1], ['oars', 0.8, 1], ['post_low', 0.4, 1], ['post_low', 0.4, 1], ['post_tall', 0.4, 1], ['boot_rack', 0.8, 1]] as const) for (let k = 0; k < 30; k++) { const a = rng.next() * 6.283, d = rng.range(8, 12.2); if (this.stand(f, p, Math.sin(a) * d, Math.cos(a) * d, rng.next() * 6.283, r, scale)) break; }
+    this.moon(f, 9, 0.85);
+  }
+  /**
+   * The Wake: the green in Sallow, before the lych gate. marks: 0 the bier with its candle, in the middle, 1 to 4 where the four roads come in.
+   * arenaLamps: four lanterns on posts. Bier, candle and gate are made in code (fx/places/wakeart.ts).
+   */
+  private green(f: Frame) {
+    const { b, rng } = this, R = 14, room = this.round(f, R, 'thresh', 'hedge');
+    b.paint(f, room, -2, R - 2, 2, R + 6, 'track'); b.paint(f, room, R - 2, -2, R + 6, 2, 'track'); b.paint(f, room, -R - 6, -2, -R + 2, 2, 'track'); b.paint(f, room, -2, -R - 6, 2, -R + 2, 'track');
+    b.solid(wx(f, 0, 0), wz(f, 0, 0), f.t ? 1.25 : 0.7, f.t ? 0.7 : 1.25, 0); b.claim(f, -3, -3, 3, 3, true);
+    this.start = this.point(f, 0, 5.2, Math.PI, this.place); b.claim(f, -2, 3, 2, 8, true);
+    b.light(f, 0, 3.1, 0, 'flame', 'lamp', 9, 1.5);
+    this.mark(f, 0, 0); this.mark(f, 0, R + 4.4); this.mark(f, R + 4.4, 0); this.mark(f, 0, -R - 4.4); this.mark(f, -R - 4.4, 0);
+    for (const [x, z] of [[-7.6, -6.4], [7.6, -6.4], [-7.6, 6.4], [7.6, 6.4]] as const) { b.add(f, 'brazier', x, z, 0, { lit: true }); b.claim(f, x - 1, z - 1, x + 1, z + 1, true); this.arenaLamps.push(this.point(f, x, z, 0, this.place)); }
+    // Whoever was asked brought something: benches along the hedge, a table with what there is to eat, and flowers.
+    for (const [q, x, z, r] of [['bench', -4.6, 12.1, 0], ['bench', 4.6, 12.1, 0], ['bench', 12.1, -4.6, HALF], ['table', -11.8, 5, HALF], ['stool', -10.6, 5.9, 0.4], ['cider', -11.7, 4.2, 0.3], ['corn_sacks', 10.6, 8, 0.6], ['cart_wheel', -9.4, -9, 0.6]] as const) this.stand(f, q, x, z, r, 0.6);
+    for (const [x, z] of [[3.6, 13.1], [-3.6, 13.1], [13.1, 3.6], [-13.1, -3.6], [3.6, -13.1], [-3.6, -13.1]] as const) this.candles(f, x, z, true, 0.7, 4.5);
+    for (let k = 0; k < 110; k++) { const a = rng.next() * 6.283, d = rng.range(2.4, 13.4), x = Math.sin(a) * d, z = Math.cos(a) * d; if (Math.abs(x) > 2.2 && Math.abs(z) > 2.2) b.add(f, d > 9 && rng.chance(0.3) ? 'poppies' : 'grass_tuft', x, z, rng.next() * 6.283, { scale: rng.range(0.6, 1.15), solid: false }); }
     this.moon(f, 9, 0.85);
   }
 }
