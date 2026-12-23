@@ -84,5 +84,6 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   whole: { name: 'Never So Much as Flickered', line: 'Put out a candle without going out that night.' },
   dry: { name: 'Not a Drop', line: 'Put out a candle and drink no chrism that night.' },
   quick: { name: 'Home While It Is Hot', line: 'Put out a candle within ten minutes.' },
+  scale: { name: 'Honest Weight', line: 'Put out a candle with this many pennyweights on the scale.' },
   thread: { name: 'Hanging by the Wick', line: 'Put out a candle with hardly any health left.' },
 };

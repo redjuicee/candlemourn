@@ -163,3 +163,17 @@ They only write `g.input` and call `g.commands`. They act on what a person could
 First night, seeds 1 to 4, average and good player, one kindness at random at each lamp against none (`--gifts none`): the night is 1 to 13% shorter (6% on average over the five classes), Osmer 8 to 28% shorter (18% on average). Four seeds are few: differences of a few percent between classes mean nothing.
 
 Each was also tried alone against twenty Tallowed and against one big body that stands still, in the empty room. What came out far ahead was cut: Chestnuts 16 to 12, Small Lights 14 to 10 a second, Somebody at the Window 24 to 18, the dog 11 to 9, Full Circles comes back with three quarters. Soup went from 8 health to 15. That test says nothing about kindnesses for skills its simple player does not use.
+
+## Pennyweights on the scale
+
+`HEAVY` in `data/nights.ts` (docs/NIGHTS.md, 10). Nights 6 and 7 of the same eight Mourners, dressed by five nights before them, with five pennyweights on. Times she goes out in a night:
+
+| The dead hit harder by | The keeper by | Quicker by | Keeper's health | Average | Good |
+| --- | --- | --- | --- | --- | --- |
+| 80% | 80% | 12% | 70% | 0.4 | 0 |
+| 200% | 200% | 12% | 70% | 1.5 | 0.1 |
+| 300% | 300% | 12% | 70% | 3.1 | 0.75 |
+| 210% | 210% | 20% | 85% | 2.6 | 0.5 |
+| **210%** | **140%** | **20%** | **85%** | **2.0** | **0.5** |
+
+The first three rows are night 6 alone. A straight 16% for each pennyweight was hardly felt: what she wears by then takes it back, so blows grow faster than the count. Eight Mourners are few, so read it as a direction.

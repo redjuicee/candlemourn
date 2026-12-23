@@ -12,6 +12,7 @@ import { CROSS } from '../pages/drawings.ts';
 import { paper } from '../paper.ts';
 import { pointerOver, uiSound } from '../shell.ts';
 import { AREA_MARK, CANDLE_MARK, CONDITION_MARK, PAY_MARK } from './marks.ts';
+import { Scales } from './scale.ts';
 import { payOf } from './tonight.ts';
 import { wood } from './wood.ts';
 
@@ -21,13 +22,13 @@ const said = (g: Game) => (g.home as { picked?: number }).picked ?? -1;
 
 export class Board {
   private readonly el: HTMLElement; private readonly on: Flag; private readonly after: Flag; private readonly row = h('div', 'pinned'); private readonly plain: HTMLButtonElement; private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement; private readonly note = h('p', 'note');
-  private papers: HTMLButtonElement[] = []; private g: Game | null = null; private at = 0; private home = false; private busy = false; open = false;
+  private readonly scales = new Scales(() => this.go.focus({ preventScroll: true })); private papers: HTMLButtonElement[] = []; private g: Game | null = null; private at = 0; private home = false; private busy = false; open = false;
   constructor(root: HTMLElement) {
     this.go = button('', () => this.take(), { main: true }); this.back = button(NIGHTS_UI.back, () => this.leave());
     this.plain = h('button', 'slipp plainone', h('b', '', NIGHTS_UI.plain), h('em', '', NIGHTS_UI.plainLine)); this.plain.type = 'button'; paper(this.plain); this.wire(this.plain, () => this.papers.length);
     const shut = h('button', 'shut', svg(CROSS)); shut.type = 'button'; shut.tabIndex = -1; shut.setAttribute('aria-label', NIGHTS_UI.back); shut.addEventListener('click', () => this.leave());
     const planks = h('div', 'planks', this.row, h('div', 'scrap', this.plain, this.note));
-    this.el = h('div', 'board', h('section', 'lk-page', shut, h('header', '', h('h2', 'lk-title', NIGHTS_UI.board), h('p', '', NIGHTS_UI.boardUnder)), planks, h('footer', '', this.back, this.go)));
+    this.el = h('div', 'board', h('section', 'lk-page', shut, h('header', '', h('h2', 'lk-title', NIGHTS_UI.board), h('p', '', NIGHTS_UI.boardUnder)), planks, this.scales.el, h('footer', '', this.back, this.go)));
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', NIGHTS_UI.board); this.el.inert = true; wood(planks);
     root.append(this.el); this.on = new Flag(this.el, 'on'); this.after = new Flag(this.el, 'after');
   }
@@ -46,7 +47,7 @@ export class Board {
   /** `after`: on the last page, where taking one is the next night. Otherwise in the house, where it is a promise. */
   show(g: Game, after: boolean) {
     this.g = g; this.home = !after; this.busy = false; this.open = true;
-    this.papers = g.home.board.map((n, i) => this.paperFor(n, i, g.ps.cls)); this.row.replaceChildren(...this.papers); this.after.set(after);
+    this.papers = g.home.board.map((n, i) => this.paperFor(n, i, g.ps.cls)); this.row.replaceChildren(...this.papers); this.after.set(after); this.scales.show(g);
     this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Open);
     const yes = said(g); this.mark(yes); this.pick(yes >= 0 && yes < this.papers.length ? yes : 0, true);
   }
@@ -76,6 +77,7 @@ export class Board {
   }
   key(e: KeyboardEvent): boolean {
     if (!this.open) return false;
+    if (!this.busy && this.scales.key(e)) return true;
     const n = this.papers.length + 1, by = e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'ArrowDown' ? 1 : e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowUp' ? -1 : 0;
     if (by) { this.pick((this.at + by + n) % n); e.preventDefault(); }
     else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (document.activeElement === this.back) this.leave(); else this.take(); } }

@@ -10,7 +10,7 @@ import { createLocalNav } from '../../src/world/localnav.ts';
 import { gridNav } from './field.ts';
 import { standinDungeon, standinSystems } from './standin.ts';
 
-export interface Rig { pretend: boolean; dungeon(seed: number): DungeonData; nav(d: DungeonData): Nav; make(seed: number, level?: DungeonData, cls?: number, night?: number): Simulation }
+export interface Rig { pretend: boolean; dungeon(seed: number): DungeonData; nav(d: DungeonData): Nav; make(seed: number, level?: DungeonData, cls?: number, night?: number, heavy?: number): Simulation }
 
 /**
  * Tries other numbers without touching anybody's files: `skills.PLAYER.hp=140`, `enemies.ENEMIES.1.hp=30`. The first word is a file
@@ -32,12 +32,12 @@ export function loadRig(pretend = false, area = 0): Rig {
   let last: Game | null = null;
   return {
     pretend, dungeon, nav,
-    make(seed, level, cls = 0, night = 1) {
+    make(seed, level, cls = 0, night = 1, heavy = 0) {
       // Component arrays are shared by every game in the process, so the last one has to be cleared away first.
       last?.world.reset();
       const d = level ?? dungeon(seed), g = newGame(d, nav(d), seed, cls > 0 || night > 1 ? { ...newSave(cls), night, nightsDone: night - 1 } : null), list: System[] = pretend ? Object.values(standinSystems()) : systems;
       last = g;
-      g.run.area = area;
+      g.run.area = area; g.run.heavy = heavy;
       const sim = new Simulation(g, list);
       sim.init();
       return sim;

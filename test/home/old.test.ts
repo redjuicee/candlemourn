@@ -11,7 +11,7 @@ import { deedLine } from '../../src/ui/register/lines.ts';
 import { night } from './night.ts';
 
 const things = (s: Save) => [...s.worn, ...s.bag, ...s.stash].filter((it): it is SavedItem => it !== null).map((it) => [it.b, it.l, it.s]);
-for (const v of [2, 3, 4]) test(`a save of version ${v}`, () => {
+for (const v of [2, 3, 4, 5]) test(`a save of version ${v}`, () => {
   const text = fs.readFileSync(new URL(`./old/v${v}.json`, import.meta.url), 'utf8'), was = JSON.parse(text) as Save, s = readSave(text)!;
   assert.equal(was.v, v); assert.equal(s.v, SAVE_VERSION);
   assert.deepEqual(things(s), things(was)); assert.deepEqual([s.pennies, s.night, s.nightsDone, s.seed, s.told], [was.pennies, was.night, was.nightsDone, was.seed, was.told]);
@@ -27,7 +27,7 @@ for (const v of [2, 3, 4]) test(`a save of version ${v}`, () => {
 });
 
 test('opened on its last page, all of it is in the register before the page has been read', () => {
-  for (const v of [2, 3, 4]) {
+  for (const v of [2, 3, 4, 5]) {
     const s = readSave(fs.readFileSync(new URL(`./old/v${v}.json`, import.meta.url), 'utf8'))!; s.nightsDone = s.night;
     const n = night(opened(s), s.seed || 5), { g } = n; assert.equal(g.level.state, 'ended'); n.run(0.2); const at = g.home.register.deeds.length; assert.ok(at > 7, String(at)); n.run(8); assert.equal(g.home.register.deeds.length, at);
   }

@@ -1,5 +1,6 @@
 /** Every number of the Late House: pennies, trade, the dipping pot, dying and the later nights. docs/HOME.md says why, docs/ECONOMY.md what they do over five nights. */
 import { ITEM_LEVEL } from './items.ts';
+import { HEAVY } from './nights.ts';
 
 /** What each night after the first adds, as a share of the first. The shares add up, they don't multiply. */
 export const NIGHT = {
@@ -23,8 +24,8 @@ export const growth = (night: number) => Math.max(0, Math.min(NIGHT.last, night)
 export const longRoad = (night: number) => Math.max(0, Math.min(1, (night - NIGHT.last) / (NIGHT.long.until - NIGHT.last)));
 /** A sitting makes what is found better for this many candles, and no further. */
 export const DEEPEST_FINDS = 5;
-/** The highest level anything can have. The shelves stop DEEPEST_FINDS below it. */
-export const TOP_ITEM_LEVEL = ITEM_LEVEL + NIGHT.items * (NIGHT.last - 1) + DEEPEST_FINDS;
+/** The highest level anything can have. The shelves stop far below it. */
+export const TOP_ITEM_LEVEL = ITEM_LEVEL + NIGHT.items * (NIGHT.last - 1) + DEEPEST_FINDS + HEAVY.items * HEAVY.most;
 
 /** Years in the trade (docs/NIGHTS.md, 5): what each thing is worth. */
 export const YEARS = { finished: 1, big: 6, remembered: 10, lamp: 25, candle: 100, deeper: 20, /** Times the candles a notice is heavy. */ notice: 40 } as const;
