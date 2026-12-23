@@ -10,6 +10,8 @@ export interface BakedClip { frames: number; seconds: number; data: Float32Array
 export interface Rig {
   geometry: BufferGeometry;
   bones: number;
+  /** By bone: the one it hangs on, or -1. */
+  parent: Int16Array;
   /** By clip id. A model without a clip borrows another one (see `borrow`). */
   clips: BakedClip[];
   own: Uint8Array;
@@ -117,7 +119,8 @@ export function rigFromGltf(root: Object3D, animations: AnimationClip[], name: s
   bones.forEach((bone, i) => { v.setFromMatrixPosition(m.copy(boneInverses[i]!).invert()); socket.set(bone.name, { bone: i, x: v.x, y: v.y, z: v.z }); });
   // Bind space can be quantised or scaled; measure the height on the first idle frame.
   const { clips, own } = borrow(baked);
-  return { geometry, bones: bones.length, clips, own, socket, height: posedHeight(geometry, clips[Clip.idle]!), triangles: (src.index?.count ?? n) / 3 };
+  const parent = Int16Array.from(bones, (b) => bones.indexOf(b.parent as (typeof bones)[number]));
+  return { geometry, bones: bones.length, parent, clips, own, socket, height: posedHeight(geometry, clips[Clip.idle]!), triangles: (src.index?.count ?? n) / 3 };
 }
 
 function posedHeight(g: BufferGeometry, clip: BakedClip) {

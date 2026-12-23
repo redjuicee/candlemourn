@@ -5,6 +5,7 @@
 import { Ev } from '../../core/events.ts';
 import { Fighter, Health } from '../components.ts';
 import type { Query } from '../../core/ecs.ts';
+import { PENNIES } from '../data/home.ts';
 import { JOB_KEYS, JOBS } from '../data/jobs.ts';
 import { die } from '../damage.ts';
 import type { Game, JobState, System } from '../game.ts';
@@ -56,7 +57,7 @@ function end(g: Game, j: JobState, won: boolean) {
     j.score = score; j.stubs = score >= JOBS.very[run.job]! ? 3 : score >= JOBS.well[run.job]! ? 2 : 1;
     j.full = paysFull(g, run.job); j.pennies = payFor(j.stubs, run.round, j.full);
     const share = j.full ? 1 : JOBS.again; j.years = Math.round(JOBS.years[j.stubs]! * share);
-    ps.pennies += j.pennies; earn(g, j.years);
+    ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies); earn(g, j.years);
     if (j.full) counts[id.paid] = outSoFar(g) + 1;
     const was = stubsOf(counts, run.job, run.round);
     j.opened = was === 0 && run.round < JOBS.rounds;

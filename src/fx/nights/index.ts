@@ -60,6 +60,7 @@ export class Nights {
       case Ev.Impact: if (b.a[i] === g.player) this.finds.worked(g); return false;
       case Ev.Fond: this.finds.fond(); return true;
       case Ev.Year: this.finds.year(g); return true;
+      case Ev.Way: if (g.events.c[i] === 0) this.finds.year(g); return true;
       case Ev.Deed: this.finds.deed(); return true;
       case Ev.Remembered: this.crowned.comes(g, b.a[i]!); return true;
       case Ev.TraitDone: this.crowned.does(g, i); return true;

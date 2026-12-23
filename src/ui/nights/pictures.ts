@@ -10,18 +10,24 @@ import { h, screen } from '../dom.ts';
 
 interface Sheet { cols: number; rows: number; kindnesses: Record<string, readonly [number, number]> }
 const FOLDER = new URL(`${import.meta.env.BASE_URL}assets/icons/`, document.baseURI).href;
-let sheet: Sheet | null = null, loading: Promise<void> | null = null;
+let sheet: Sheet | null = null, loading: Promise<void> | null = null, painting: Promise<void> | null = null;
 /** Held, or the browser may throw the decoded sheet away. */
 export let keepKind: HTMLImageElement | null = null;
-/** Never rejects: without its pictures a dish still has its words. */
+/** Where each one is on it: before the door opens. Never rejects: without its pictures a dish still has its words. */
 export function loadKind(): Promise<void> {
   return (loading ??= (async () => {
+    try { sheet = await fetch(`${FOLDER}kind.json`).then((r) => r.json() as Promise<Sheet>); } catch (e) { console.warn('The list of the kindnesses did not load', e); }
+  })());
+}
+/** The pictures themselves, once it is open: the first dish stands behind the first lamp. */
+export function paintKind(): Promise<void> {
+  return (painting ??= (async () => {
     try {
-      const [s, blob] = await Promise.all([fetch(`${FOLDER}kind.json`).then((r) => r.json() as Promise<Sheet>), fetch(`${FOLDER}kind.webp`).then((r) => r.blob())]), img = new Image();
+      const blob = await fetch(`${FOLDER}kind.webp`).then((r) => r.blob()), img = new Image(); await loadKind();
       img.src = URL.createObjectURL(blob); await img.decode();
-      const { style } = document.documentElement; style.setProperty('--kind', `url("${img.src}")`); style.setProperty('--kind-size', `${s.cols * 100}% ${s.rows * 100}%`);
-      keepKind = img; sheet = s;
-    } catch (e) { console.warn('The pictures of the kindnesses did not load', e); }
+      const { style } = document.documentElement; style.setProperty('--kind', `url("${img.src}")`); if (sheet) style.setProperty('--kind-size', `${sheet.cols * 100}% ${sheet.rows * 100}%`);
+      keepKind = img;
+    } catch (e) { painting = null; console.warn('The pictures of the kindnesses did not load', e); }
   })());
 }
 

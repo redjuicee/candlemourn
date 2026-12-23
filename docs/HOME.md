@@ -39,6 +39,21 @@ On the wall by Ida's chair, this side of her cupboard, hang six coats, one for e
 
 `shell.becomes(cls)` does it. Before the first step of a night (`g.tick` 0), when the other one has no abbey under way and is on the same night, the coat is changed on the spot (`changeHere` in `game/coats.ts`). Otherwise the save is written with the other one in it, in one go, and the page is loaded again past the title. The rooms that were left start over the next time; what lay on their floor goes into the bag of whoever left them, and what the bag can't hold into their bundle. If the save can't be written nothing changes, and the page says why. `?class=ringer` in the address goes in as that one without asking.
 
+## Farthing
+
+Once the lamp of the Ferry School has been turned down (`isHers`: a candle at the School) the ferryman's dog has followed her home. Sim Tallis is not coming; nobody says so, him least of all. From then on he goes with everybody who goes in, on every kind of night and on small jobs. `src/game/systems/farthing.ts`, numbers in `data/farthing.ts`, words in `words/farthing.ts`.
+
+- **Company, and no weapon.** He is an entity without `Fighter`: nothing can be after him, nothing of hers counts him, bodies pass him by, the pointer never rests on him. The test player's night takes as long with him as without (`node test/bot/run.ts --dog 6`).
+- **What he does by himself**: goes a little behind her, sits when she stands, lies down when she goes on standing (and beside her when she is out), shakes himself after water, fetches what lies 5.5 to 24 m from her (one thing at a time; pennies that rolled off, plain things, later kept ones; never what she put down herself: `putThere` in `systems/loot.ts`), and points, one paw up, at whoever is under the water or in the corn, at kept things, happenings and chests she has not seen.
+- **He goes round** whatever burns or sticks on the floor (`Zone`). Two dogs, hers from the kindness and he, run round her in rings when nothing has happened for a while.
+- **In a fight** he barks every 12 s at one of them, who looks at him for 2 s or until something hits it (`Mind.heeds`). A blow of a big one lays him down for 10 s; he gets up when she comes near.
+- **Petting**: F, or a click on him while she stands and nobody is awake. He leans on her; three health, once in every hall. Again, and he rolls over. Any step of hers ends it.
+- **Six things he learns** for nights out, things fetched and times petted together (`LEARNS`). The last one is a scarf: three of Bess's, 200 pennies each.
+- **At home** he sleeps by the hearth. A click on his bowl (`Doorway.index` 8) and he stays in or comes along. Staying in, he is not there at all outside.
+- **Kept** as numbers in the register (`DOG`), so no save version knows about him. His leaf in the register is `ui/register/farthing.ts`.
+- `farthing` (state) and `Ev.Farthing` (`DogNews`) are for whoever shows him. `g.commands.dog(what)` is all that the interface may ask. `?still&dog=6` takes pictures with him; `bench/warm.mjs --part later` has him along.
+- Whoever fetches things at the School from then on is somebody's dog, with no name.
+
 ## Things to wear
 
 Eight places. `Slot`: Snuffer 0, Shroud 1, Lantern 2, Ring 3, **Hood 4, Gloves 5, Boots 6, Brooch 7**. The first four keep their numbers so nothing old breaks.
@@ -73,6 +88,36 @@ A weapon and some cherished things belong to one class. They can lie in anybody'
 | Night n | see NIGHT in data/home.ts and OSMER_STATS.hp in data/enemies.ts, item level +1 a night; stops growing at night 8 |
 
 Pennies are picked up by themselves (they fly to her), and are never lost.
+
+## Mended
+
+Pennies and evenings make the house better, and one sees it. Sixteen things, 21 steps, 60,600 pennies for all of it, for all six together. Each is bought from whoever has that corner (the tab *The house* on their pages) or from the board, is made overnight, and stands there **on the evening after**. Nobody must have any of it: what it gives is small, and once.
+
+| Id | Whose | Pennies | What it gives |
+| --- | --- | --- | --- |
+| `kettle` | Ida | 900 | A new kettle: One more kindness to choose from by the first lamp of a night. |
+| `roof` | Ida | 1,500 | The roof mended: 5 more health. |
+| `table` | Ida | 1,200, 4,000 | A longer table: One more stub of candle in a sitting. Chairs at both ends: 5 more Flame. |
+| `dresser` | Ida | 4,500 | A dresser with plates: A night teaches 3% more. |
+| `cat` | Ida | 300 | A cat: Nothing at all. |
+| `sign` | Ida | 600 | The sign over the door: 2% more pennies. |
+| `window` | Bess | 1,000 | Glass in the back window: Your light reaches 3% further. |
+| `lamp` | Bess | 800 | A second lamp for Bess: What Bess has out is one level better. |
+| `rug` | Bess | 800 | A rag rug: You walk 1% quicker. |
+| `bed` | Bess | 2,000, 5,000 | A bed for whoever comes late: Somebody looks in every second evening. A quilt for it: Whoever looks in leaves 40 pennies under the pillow. |
+| `case` | Tobit | 2,500, 6,500 | A glass case: Tobit has one more thing out, and a better one. A tall glass case: Another one, and both of them better still. |
+| `clock` | Tobit | 2,500 | A clock that goes: 60 pennies for a candle put out within ten minutes. |
+| `pictures` | Tobit | 3,000 | Pictures on the wall: Keepers hurt you 1% less for each one that hangs. |
+| `bell` | Tobit | 500 | A bell over the door: Nothing hurts you for longer when you step back out. |
+| `pot` | Maud | 4,000, 12,000 | A bigger pot: A coat of wax costs 5% less. A rack along the wall: A coat of wax costs 10% less. |
+| `garden` | Maud | 2,000, 5,000 | A garden outside: One more drop of chrism. Two skeps for the garden: Chrism mends you a little more. |
+
+- **Numbers** are in `src/game/data/house.ts` (`MENDS`, `GIVES`), words in `words/mended.ts`, the doing in `src/game/mending.ts`: `stands(g, Mend.kettle)` is how many steps of it stand tonight, and whoever it concerns asks that (foes.ts, trade.ts, player/state.ts, systems/kindness.ts and so on). `commands.mend(i, price)` pays, `commands.saveFor(i)` pins one thing to the purse on every page.
+- **Kept** among the register's numbers: `house.<id>` steps paid for, `.on` while the last one is being made, `.new` until somebody has seen it, `house.pin`, `house.garden.from`. No field of its own in the save. `delivered` (called by `nextNight`) turns `.on` into what stands, so that nothing changes while the page is open.
+- **The furniture** is put into the level once, when it has come from the worker and before the nav is made: `furnish` in `src/world/furnish.ts`, from `roomOf(save)`. What stands on the floor is solid. A plan never lays any of it, so all houses out of `gen.ts` stay the same. Until the roof and the window are paid for there are a bucket and boards.
+- **What changes by itself:** one more plate for every sixth deed; a picture for each keeper laid to rest and one of everybody; the garden, in three heights, two nights each; the cat, never in the same place two evenings running. The clock's hands say how long she has been out, from nine o'clock.
+- **Ev.Mended:** b 0 paid for, b 1 seen for the first time: hammering, gold off the thing, its name and what it gives. Whoever has that corner says two lines for each step (topics `mended.<id>` in `game/remarks.ts`).
+- **To look at it:** `?still&night=9&house=all`, `&house=half`, `&house=` (bare), or a list: `&house=cat,table.2`.
 
 ## Dying
 
@@ -113,3 +158,7 @@ The interface only reads state and calls `g.commands`. Commands wait in one queu
 | `b-words` | `src/game/text.ts`, `docs/LORE.md`, `tools/art/icons/**`, `public/assets/icons/**`, `src/audio/**`, `src/fx/**` for doors, pennies and dipping |
 
 `src/ui/index.ts` is shared by `b-hud` and `b-panels`: small edits, and `b-hud` settles clashes.
+
+## What is spoken of when
+
+The first evening there are the fire and the two who buy and sell. With the first candle come the pot, the board and the small jobs, with the second the coats and the register, with the third the scale, with the fourth the almanack (`isOut` in `src/ui/nights/news.ts`). Each is said once, in one line, at most two in a visit, and a small lantern hangs over whatever is new until somebody has been to look. Nothing is locked: whoever clicks on it earlier finds it.

@@ -12,6 +12,8 @@
  */
 import { SITTING } from './data/nights.ts';
 import { CLASS_KNACK_IDS, COLUMN_FROM, FORGET, KNACK, Knack, knack, KNACK_COLUMN, KNACK_COUNT, KNACK_MOST, SHARED_KNACK_IDS, SHARED_KNACKS, TRADE_YEARS as Y, type KnackId } from './data/trade.ts';
+import { GIVES, Mend } from './data/house.ts';
+import { built } from './mending.ts';
 import type { Game } from './game.ts';
 import { CLASS_KEYS, NpcId } from './ids.ts';
 import { refreshStats } from './player/state.ts';
@@ -92,7 +94,7 @@ export function honestKnacks(said: readonly number[], earned: number, given: num
   return fair ? n : n.map(() => 0);
 }
 
-/** How many stubs of candle a sitting begins with for whoever has these knacks: One in the Pocket gives another. */
-export const stubsWith = (knacks: ArrayLike<number>) => SITTING.stubs + KNACK.pocket.stubs * (knacks[Knack.pocket] ?? 0);
+/** How many stubs of candle a sitting begins with for whoever has these knacks: One in the Pocket gives another, and so does a longer table at the Late House. */
+export const stubsWith = (knacks: ArrayLike<number>, counts: Readonly<Record<string, number>>) => SITTING.stubs + KNACK.pocket.stubs * (knacks[Knack.pocket] ?? 0) + (built(counts, Mend.table) > 0 ? GIVES.table.stubs : 0);
 /** How many places for stubs the interface draws: all there were, and never fewer than still burn. */
-export const stubPlaces = (g: Game) => Math.max(stubsWith(g.home.trade.knacks), g.run.stubs);
+export const stubPlaces = (g: Game) => Math.max(stubsWith(g.home.trade.knacks, g.home.register.counts), g.run.stubs);

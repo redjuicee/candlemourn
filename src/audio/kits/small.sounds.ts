@@ -21,4 +21,12 @@ export const SMALL_SOUNDS = {
   fonder: { len: 2.4, takes: 1, gap: 0.5, loud: -22, prio: 8, room: 0.4, make(b) { b.noise({ a: 0.08, d: 0.3, type: 'bp', f0: 620, f1: 1300, q: 0.8, gain: 0.35, flutter: 0.4 }); for (const [i, n] of [62, 65, 67].entries()) b.tone({ t: 0.1 + i * 0.17, a: 0.014, d: 1.5, f0: midi(n + 12), gain: 0.26, vib: 0.003, vibRate: 4.6 }).tone({ t: 0.1 + i * 0.17, a: 0.01, d: 0.7, f0: midi(n + 12) * 2, gain: 0.05 }); warm(b, 0.1, [50, 57], 0.12, 1.8, 0.12, 0); } },
   /** A find that does its own small thing. */
   findDoes: { len: 0.6, takes: 3, gap: 0.12, loud: -27, prio: 4, room: 0.25, make(b) { b.modes({ f: [b.vary(620, 0.04), 1470, 2350], g: [1, 0.4, 0.15], d: 0.22, a: 0.004, gain: 0.6 }); b.noise({ a: 0.02, d: 0.14, type: 'bp', f0: 900, f1: 1700, q: 0.8, gain: 0.3 }); } },
+  /** Somebody was at it before she came in: five on one nail, three on another, and the hammer put down. */
+  hammering: { len: 2.7, takes: 1, gap: 2, loud: -22, prio: 8, room: 0.3, make(b) { for (const [t, f] of [[0, 330], [0.26, 340], [0.52, 352], [0.78, 366], [1.02, 392], [1.46, 300], [1.72, 312], [1.96, 334]] as const) { wood(b, t, f, 0.05, 0.9); thud(b, t, 118, 0.05, 0.6); b.modes({ t, f: [b.vary(2350, 0.03), 3900], d: 0.05, gain: 0.16 }); } wood(b, 2.38, 210, 0.07, 0.5); wood(b, 2.45, 240, 0.05, 0.3); } },
+  /** The small one over the door. It means well. */
+  doorBell: { len: 1.6, takes: 2, gap: 0.4, loud: -27, prio: 6, room: 0.25, make(b) { for (const [t, g] of [[0, 1], [0.15, 0.7], [0.31, 0.45], [0.5, 0.2]] as const) b.modes({ t, f: [b.vary(1720, 0.01), 3480, 4760], g: [1, 0.4, 0.2], d: 0.75, gain: 0.35 * g, a: 0.002 }); } },
+  /** Rain, into a bucket. */
+  bucketDrop: { len: 0.5, takes: 4, loud: -34, prio: 1, room: 0.2, make(b) { const f = b.vary(640, 0.14); b.tone({ a: 0.002, d: 0.1, f0: f, f1: f * 1.9, glide: 0.08, gain: 0.7 }); b.modes({ f: [310, 730], d: 0.07, gain: 0.2 }); } },
+  /** One beat of a clock that only wanted winding. */
+  clockTick: { len: 0.2, takes: 2, loud: -38, prio: 1, room: 0.15, make(b, k) { wood(b, 0, k ? 880 : 1050, 0.022, 0.8); wood(b, 0.012, 420, 0.03, 0.3); } },
 } satisfies Record<string, SoundSpec>;

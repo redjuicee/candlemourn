@@ -12,6 +12,9 @@ export const LEAVES = { kept: 60, shown: 28, week: 7 } as const;
 /** Every leaf is as heavy as this night, whoever has it and however far they have got; the lent things are such as one has on by the night `things`, with so many coats, and so many of the eight are cherished. */
 export const LEAF_NIGHT = { night: 5, things: 4, coats: 3, cherished: 2 } as const;
 
+/** After she has gone out `after` times every blow of the dead is `each` lighter for each time more, down to `least` of what it was. What it costs her is in the score already. */
+export const LEAF_MERCY = { after: 2, each: 0.1, least: 0.3 } as const;
+
 /** Two conditions that go together. The one that changes the light comes first, for only the first is asked about that. */
 export const PAIRS: readonly (readonly [ConditionId, ConditionId])[] = [
   ['fog', 'quiet'], ['fog', 'outing'], ['fog', 'coffee'], ['fog', 'lampsUnwell'], ['noMoon', 'dogs'], ['noMoon', 'anybody'], ['noMoon', 'quiet'],

@@ -114,6 +114,15 @@ test('dying in front of Osmer opens the door again', () => {
   assert.ok(go(r, d.boss.x, d.boss.z, 6) < 6.5); assert.equal(g.level.gatesOpen[1], 0);
 });
 
+test('whoever has changed places with a candle outside finds the door open again, and it shuts behind her once more', () => {
+  const d = generate(7), r = start(d), { g } = r.s, p = g.player, q = d.gates[1]!, l = Math.hypot(d.boss.x - q.x, d.boss.z - q.z), x = q.x - ((d.boss.x - q.x) / l) * 2.5, z = q.z - ((d.boss.z - q.z) / l) * 2.5;
+  for (const l of d.lamps) { go(r, l.x, l.z, 1.9); wait(r, 1.5); }
+  go(r, d.boss.x, d.boss.z, 6); wait(r, 0.2); assert.equal(g.level.gatesOpen[1], 0);
+  Transform.x[p] = Transform.px[p] = x; Transform.z[p] = Transform.pz[p] = z; wait(r, 0.5);
+  assert.notEqual(g.level.place, 'keeping'); assert.equal(g.level.gatesOpen[1], 1);
+  assert.ok(go(r, d.boss.x, d.boss.z, 6) < 6.5); assert.equal(g.level.gatesOpen[1], 0);
+});
+
 test('chests open once and leave two keepsakes on free floor', () => {
   const d = generate(4), r = start(d);
   d.chests.forEach((c, i) => { assert.ok(go(r, c.x, c.z, 1.6) < 1.9, `chest ${i}: ${Math.hypot(Transform.x[r.s.g.player]! - c.x, Transform.z[r.s.g.player]! - c.z)}`); wait(r, 0.2); });

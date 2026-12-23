@@ -9,6 +9,8 @@ import { isBoss, PLAYER } from '../../src/game/data/skills.ts';
 import { Bar, ModelId, roleOf } from '../../src/game/ids.ts';
 import { Happen, HAPPEN_IDS, Is } from '../../src/game/data/happenings.ts';
 import { things } from '../../src/game/systems/happenings.ts';
+import { DogAsk } from '../../src/game/data/farthing.ts';
+import { farthing, mayPet } from '../../src/game/systems/farthing.ts';
 import { ropes, ready, sits } from '../../src/game/systems/ropes.ts';
 import { Eyes } from './eyes.ts';
 import { BUTTON_AT, HABITS, said, type Habits, type Moment, type Use } from './kits.ts';
@@ -200,6 +202,9 @@ export class Bot {
       const m = this.moment(-1, x, z, 0, 0), u = this.kit.uses.find((q) => q.calm && this.fits(q, m));
       if (u) { this.stop(); this.press |= BUTTON_AT[u.at]!; this.nextLook = g.time + 0.5; return; }
     }
+    // She has a dog. Not in every hall, but in most.
+    if (farthing.lean > 0) { this.doing = 'pet the dog'; this.stop(); return; }
+    if (farthing.still > 0.4 && mayPet(g) && this.once(`pet.${g.level.place}`, 0.6)) { this.decided.set(`pet.${g.level.place}`, false); this.stop(); g.commands.dog(DogAsk.Pet); this.nextLook = g.time + 0.8; return; }
     if (g.time < this.lookUntil) { this.doing = 'look about'; this.stop(); return; }
     this.sortBag();
     this.homeward = -1;
@@ -241,7 +246,7 @@ export class Bot {
     };
   }
   private fits(u: Use, m: Moment) {
-    if (!this.ready(u.at)) return false;
+    if (!this.ready(u.at) || (u.way ?? 0) !== (this.g.ps.way[u.at] && this.kit.uses.some((q) => q.at === u.at && q.way) ? 1 : 0)) return false;
     m.cost = this.g.ps.cost[this.own.bar[u.at]!]!;
     return u.when(m);
   }
@@ -275,7 +280,7 @@ export class Bot {
       return;
     }
     // Somebody who fights from afar gives ground before the nearest gets to her: a few steps, a blow or two, and again. Out of a throng she leaps.
-    if (this.own.start > 4 && !stand && !boss && d < this.own.start * 0.36 && g.time > this.stayUntil) {
+    if (this.own.start > 4 && !this.kit.among?.(g) && !stand && !boss && d < this.own.start * 0.36 && g.time > this.stayUntil) {
       this.stayUntil = g.time + 1.1;
       const l = d || 1, s = this.spot(x, z, x + ((x - Transform.x[e]!) / l) * 3, z + ((z - Transform.z[e]!) / l) * 3);
       if (s) {
@@ -295,6 +300,7 @@ export class Bot {
       this.walk(x, z); this.targetHp = Health.hp[e]!;
       return;
     }
+    if (this.kit.among?.(g) && d > 1.3) { this.doing = 'among them'; this.moveTo(near7 > 1 ? cx / near7 : Transform.x[e]!, near7 > 1 ? cz / near7 : Transform.z[e]!); return; }
     // Click her target: when it changes, and again now and then as people do.
     if (this.mode !== 'fight' || fresh || g.time - this.clickAt > 0.45) { this.press |= Button.Move; this.clickAt = g.time; }
     this.mode = 'fight'; this.held = Button.Move;
