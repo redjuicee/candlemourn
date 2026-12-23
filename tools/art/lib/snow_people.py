@@ -84,7 +84,7 @@ def neighbour():
     k.cone(at(-.72, -.62, .30), at(0, -1.12, .58), .030, .026, 'head', .02).cone(at(.72, -.62, .30), at(0, -1.12, .58), .030, .026, 'head', .02).ell(at(0, -1.12, .62), (.034, .028, .028), 'head', None, .012)
     k.cone(hc + (0, -.03, -.10), hc + (.01, -.14, -.165), .060, .016, 'tails', .03)
     ft = Field()
-    for s, n in ((1, 'L'), (-1, 'R')): ft.ell(jp['foot' + n] + (s * .01, -.022, .075), (.054, .046, .118), 'foot' + n, None, .03).cone(jp['shin' + n], jp['foot' + n], .055, .050, 'shin' + n, .03)
+    for s, n in ((1, 'L'), (-1, 'R')): ft.ell(jp['foot' + n] + (s * .01, -.022, .075), (.054, .046, .118), 'foot' + n, None, .03).cone(jp['shin' + n] * .55 + jp['foot' + n] * .45, jp['foot' + n], .046, .050, 'shin' + n, .03)
     ms = [mesh_field(w, 640, b, wax_paint([None, DARK], COLDWAX, height=1.2, soot=(top + UP * .02, .07), seed=2), .0125, .022, (0, 1)),
           snowed(mesh_field(k, 260, b, wax_paint([cloth(PLUM * 1.7, .85), DARK], height=1.1, seed=4), .0125, .02, (0, 1)), 1.33, much=.7),
           mesh_field(mt, 250, b, wax_paint([cloth(WOOL * .9, .95), cloth(RED, .95)], height=.6, seed=8), .0125, .02, (0, 1)),
@@ -269,7 +269,7 @@ def wing(b, jp, s, n):
     ms = [mesh_field(f, 210, b, wax_paint([(V(.120, .124, .140), .85, 0, 0, .15)], height=.3, seed=4), .0100, .025)]
     for i in range(12):
         inner = i < 6; x = .02 + i * .050 if inner else .30 + (i - 6) * .030; a = math.radians(4 + i * 3 if inner else 26 + (i - 6) * 10); l = .235 if inner else .255 + .012 * (i - 6); c = o + V(s * x, -.006 - .0022 * i, -.03); d = V(s * math.sin(a), 0, -math.cos(a)); q = unit(np.cross(UP, d)) * .032
-        P = [c - q * .6, c + q * .6, c + d * l * .8 - q, c + d * l * .8 + q, c + d * l]; T = [(0, 1, 2), (1, 3, 2), (2, 3, 4)]; P = np.array(P + [p - UP * .003 for p in P]); T = np.array(T + [(a_ + 5, c_ + 5, b_ + 5) for a_, b_, c_ in T]); C = np.array([V(.055, .058, .070)] * 2 + [V(.10, .105, .12)] * 2 + [V(.50, .50, .50)] + [V(.40, .40, .40)] * 5)
+        P = [c - q * .6, c + q * .6, c + d * l * .8 - q, c + d * l * .8 + q, c + d * l]; T = [(0, 1, 2), (1, 3, 2), (2, 3, 4)]; P = np.array(P + [p - UP * .003 for p in P]); T = np.array(T + [(a_ + 5, c_ + 5, b_ + 5) for a_, b_, c_ in T]); C = np.array([V(.055, .058, .070)] * 2 + [V(.10, .105, .12)] * 2 + [V(.50, .50, .50)] + [V(.075, .078, .092)] * 2 + [V(.12, .125, .14)] * 2 + [V(.46, .46, .46)])
         ms.append(hard(P, T, ('wing' if inner else 'tip') + n, b, C, .8, trans=.25, split=80, var=.15))
     return ms
 
