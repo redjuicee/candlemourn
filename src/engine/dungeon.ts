@@ -45,7 +45,7 @@ const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
 const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|notice_board|bundle|hanging_lamp|deck|cobble|shingle|bed|kerb|boy_cap|oars|hatch|reeds|wall_lantern|quay_rope|net_floats|stubble|track|thresh|poppies|grass_tuft|wall_lamp|plates|cider|straw_hat|straw_heap|grain_heap|board|sett|stage|hopscotch|quay_rail|pegs|school_cap|slate_pile|dinner|dog_dish|rest_mat|rushes|landing_stage|far_|hook_lamp|mitten_line)/;
 /** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
-const FLOOR = /^(floor|house_floor|rug|deck|cobble|shingle|bed|stubble|track|thresh|board|sett|stage)/;
+const FLOOR = /^(floor|house_floor|house_ragrug|rug|deck|cobble|shingle|bed|stubble|track|thresh|board|sett|stage)/;
 const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17, ferry_lantern: 0.2, wall_lantern: 0.18, gateway: 0.2, stake_lantern: 0.2, wall_lamp: 0.19, gateposts: 0.2, doorway: 0.2, stove: 0.34, deck_lantern: 0.2, hook_lamp: 0.19, lamp_post: 0.5 };
 const BROAD: Record<string, number> = { great_wheel: 9, far_bank: 16, far_bank_b: 11, landing_stage: 7 };
 /** What lets one through: the abbey's grilles go up, Hester's sluices go down into the river. Metres. */
@@ -54,6 +54,8 @@ const GATE_WAY: Record<string, number> = { gate: 3.55, sluice_gate: -2.75 };
 const SWINGS = /^(field|school)_gate$/, HINGE = [-1.95, -0.2] as const, OPENS = 1.72;
 /** How fast a mill wheel turns by itself, and once she has let it go, in radians a second. */
 const MILL = 0.16, LET_GO = 0.75;
+/** Tobit's clock: what o'clock it is when she goes out, seconds there and back, and how far the pendulum goes. */
+const CLOCK_FROM = 9, BEAT = 1.7, SWING = 0.13;
 /** The tongues of a fire that is more than one wick: offset across and towards the camera, drop and size as shares of the flame's size. */
 const ONE = [0, 0, 0, 1] as const, FIRE = [0, 0, 0.02, 1, 0.13, 0.08, 0.05, 0.58, -0.12, 0.09, 0.04, 0.74, 0.04, 0.2, 0.1, 0.42] as const, PAIR = [0, 0, 0, 1, 0.07, 0.05, 0.02, 0.62, -0.08, 0.04, 0.02, 0.55] as const;
 const TONGUES: Record<string, readonly number[]> = { brazier: FIRE, great_candle: PAIR, vigil_lamp: PAIR, hearth: FIRE, lamp_post: PAIR };
@@ -86,6 +88,8 @@ export class Dungeon implements Presenter {
   private crop: Crop | null = null;
   /** The mill wheels: which batch, how far round, and how fast. */
   private wheels: Batch | null = null; private readonly turned = new Float64Array(2);
+  /** Tobit's clock at the Late House: its two hands, its pendulum, and how long that has been swinging. */
+  private hands: Batch | null = null; private pendulum: Batch | null = null; private beat = 0;
   /** The other bank of the school's river: its windows, which come on one after the other when everything is over, and for how long it has been. */
   private across: Batch | null = null; private over = 0;
   /** What she dropped, where she dropped it. */
@@ -109,8 +113,8 @@ export class Dungeon implements Presenter {
   visible = 0;
   readonly usesStandIns: boolean;
 
-  static async load(v: View, sky: Sky, flames: Flames, area = 0) {
-    const [surfaces, kit] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy, area), loadKit(v.quality.lightModels, area)]);
+  static async load(v: View, sky: Sky, flames: Flames, area = 0, mended = false) {
+    const [surfaces, kit] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy, area), loadKit(v.quality.lightModels, area, mended)]);
     return new Dungeon(v, sky, flames, surfaces, kit, area);
   }
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece, area: number) {
@@ -262,6 +266,7 @@ export class Dungeon implements Presenter {
     if (this.bundle) this.bundle.shown[0] = 0;
     this.across = batchOf.find((b) => b.name === 'far_window' && b.count > 0) ?? null; this.over = 0; if (this.across) this.across.burns.fill(0);
     this.wheels = batchOf.find((b) => b.name === 'great_wheel' && b.count > 0) ?? null;
+    this.hands = batchOf.find((b) => b.name === 'house_hand' && b.count > 0) ?? null; this.pendulum = batchOf.find((b) => b.name === 'house_pendulum' && b.count > 0) ?? null;
     this.gateLift.length = 0; d.gates.forEach(() => this.gateLift.push(0));
     this.lampLevel = lamps.map(() => 0);
 
@@ -371,6 +376,11 @@ export class Dungeon implements Presenter {
     if (this.dirty || Math.abs(v.focusX - this.lastX) + Math.abs(v.focusZ - this.lastZ) > 1) { this.gather(v); this.lastX = v.focusX; this.lastZ = v.focusZ; this.dirty = false; }
 
     if (this.across && level.state === 'ended') this.homecoming(this.across, dt);
+    if (this.hands && this.pendulum && g.home.inside) {
+      // It says how long she has been out, from nine o'clock on, which is when mourners go.
+      const t = CLOCK_FROM + level.seconds / 3600; this.beat = (this.beat + dt / BEAT) % 1;
+      this.tilt(this.hands, t * Math.PI * 2, (t / 12) * Math.PI * 2); const a = SWING * Math.sin(this.beat * Math.PI * 2); this.tilt(this.pendulum, a, a);
+    }
     if (this.wheels) this.turn(this.wheels, level.state === 'ended' ? 0 : level.bossPhase >= 2 ? LET_GO : MILL, dt);
     if (this.water) this.water.frame(v, g, dt);
     if (this.crop) this.crop.frame(v, g, dt, this.reach);
@@ -411,6 +421,16 @@ export class Dungeon implements Presenter {
       for (let j = 0; j < 3; j++) { const X = src[q + j]!, Y = src[q + 4 + j]!; out[o + j] = X * c + Y * s; out[o + 4 + j] = Y * c - X * s; }
     }
     b.mesh.instanceMatrix.clearUpdateRanges(); b.mesh.instanceMatrix.addUpdateRange(0, n * 16); b.mesh.instanceMatrix.needsUpdate = true;
+  }
+  /** Turns the pieces of a batch clockwise about their own z, the first by `a` and any other by `b`. Only for what is all in the picture or none of it. */
+  private tilt(q: Batch, a: number, b: number) {
+    if (q.mesh.count !== q.count) return;
+    const out = q.mesh.instanceMatrix.array as Float32Array, src = q.matrices;
+    for (let k = 0; k < q.count; k++) {
+      const o = k * 16, c = Math.cos(k ? b : a), s = Math.sin(k ? b : a);
+      for (let j = 0; j < 3; j++) { const X = src[o + j]!, Y = src[o + 4 + j]!; out[o + j] = X * c - Y * s; out[o + 4 + j] = Y * c + X * s; }
+    }
+    q.mesh.instanceMatrix.clearUpdateRanges(); q.mesh.instanceMatrix.addUpdateRange(0, q.count * 16); q.mesh.instanceMatrix.needsUpdate = true;
   }
   /** Which mill wheels are in the picture. */
   private readonly near = new Uint8Array(16);

@@ -6,7 +6,7 @@ export const Tile = { Void: 0, Floor: 1, Wall: 2, Gate: 3, Pit: 4 } as const;
 export interface RoomInfo { id: number; place: Place; x: number; z: number; w: number; d: number }
 /** One placed kit piece. `piece` indexes `DungeonData.pieceNames`. y is up, rot in radians. */
 export interface PieceList {
-  count: number; piece: Uint8Array; x: Float32Array; y: Float32Array; z: Float32Array; rot: Float32Array; scale: Float32Array;
+  count: number; piece: Uint8Array | Uint16Array; x: Float32Array; y: Float32Array; z: Float32Array; rot: Float32Array; scale: Float32Array;
   /** 0 where a piece has wicks and nobody has lit them. 1 for everything else. */
   lit?: Uint8Array;
 }

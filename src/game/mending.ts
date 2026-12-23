@@ -82,3 +82,13 @@ export function roomOf(s: Evening): Room {
   let nights = s.night; for (const o of s.others) if (o) nights += o.night;
   return { steps: MEND_IDS.map((_, i) => built(counts, i)), plates: platesFor(deeds.length), pictures: picturesOf(s.candles), grown: Math.max(0, Math.min(GROWS.heights - 1, Math.floor((nights - (counts[PLANTED] ?? nights)) / GROWS.nights))), evening: nights * 7 + s.cls * 3 };
 }
+
+/** For pictures and tests: what belongs in a save for the house to be `all`, `half`, or a list of things done, each with how many steps: `cat,table.2`. Everybody laid to rest and some deeds done, when it is all or half. */
+export function asMended(which: string): { candles?: number[]; register: { counts: Counts; deeds: string[] } } {
+  const counts: Counts = {}, whole = which === 'all', half = which === 'half';
+  MEND_IDS.forEach((id, i) => { const n = MEND_AT[i]!.prices.length; if (whole) counts[PAID[i]!] = n; else if (half && i % 2 === 0) counts[PAID[i]!] = 1; });
+  if (!whole && !half) for (const w of which.split(',')) { const [id, n] = w.split('.'), i = MEND_IDS.indexOf(id as (typeof MEND_IDS)[number]); if (i >= 0) counts[PAID[i]!] = Math.min(MEND_AT[i]!.prices.length, Number(n) || 1); }
+  if (whole) counts[PLANTED] = 0;
+  return { ...(whole ? { candles: [1, 1, 1, 1] } : half ? { candles: [1, 1, 0, 0] } : {}), register: { counts, deeds: DEEDS_DONE.slice(0, whole ? 90 : half ? 30 : 0) } };
+}
+const DEEDS_DONE: readonly string[] = Array.from({ length: 90 }, (_, i) => `seen.${i}`);
