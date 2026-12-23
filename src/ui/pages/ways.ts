@@ -2,7 +2,7 @@
  * Another way of doing it (game/ways.ts): every skill of the bar from the right button to R twice, side by side, and she takes up one or the other.
  * The third page of the rail over her keepsakes. What is still closed says how often it wants to be used first.
  */
-import { cap } from '../caps.ts';
+import { cap, handLine } from '../caps.ts';
 import { hasTwo } from '../../game/data/ways.ts';
 import { OPENS_AT } from '../../game/data/skills.ts';
 import { BAR_COUNT } from '../../game/ids.ts';
@@ -25,7 +25,7 @@ export class WaysPage extends Page {
 
   constructor(host: Host) {
     super(host, 'pg-ways', W.tab);
-    this.el.append(rail(host, 2), this.head(this.title, this.said), this.list, h('div', 'go', this.note), h('p', 'keys', W.keys));
+    this.el.append(rail(host, 2), this.head(this.title, this.said), this.list, h('div', 'go', this.note), handLine(h('p', 'keys'), W.keys));
   }
   private half(at: number, way: 0 | 1, name: string, picture: HTMLElement): Half {
     const line = h('span', 'line'), state = h('span', 'state'), el = h('button', `oneway nav w${way}`, h('span', 'lancet', picture), h('span', 'words', h('b', '', name), line, state));

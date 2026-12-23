@@ -91,6 +91,8 @@ class Walker {
   /** Something asks while she can still walk: the cross chooses, A takes. Called before her own buttons are read. */
   asked(now: number) {
     if (!pad.used || !shell.asks || this.page) return; readPad(now);
+    // Looked for only when something is pressed that would choose or take.
+    if (!(pad.pressed & ((1 << PadB.Up) | (1 << PadB.Down) | (1 << PadB.Left) | (1 << PadB.Right) | (1 << PadB.A)))) return;
     const p = pad.pressed, by = p & (1 << PadB.Right) || p & (1 << PadB.Down) ? 1 : p & (1 << PadB.Left) || p & (1 << PadB.Up) ? -1 : 0, all = [...document.querySelectorAll<HTMLButtonElement>(CHOICE)].filter((b) => !b.disabled);
     if (this.cur && !all.includes(this.cur as HTMLButtonElement)) this.point(null); if (!all.length) return;
     all.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
