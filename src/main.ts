@@ -49,6 +49,7 @@ import { draught } from './game/draught.ts';
 import { things } from './game/systems/happenings.ts';
 import { give, offer } from './game/systems/kindness.ts';
 import { dropLoot } from './game/systems/loot.ts';
+import { giveWays, waysNamed } from './game/ways.ts';
 import { audioParts, audioPresenter } from './audio/index.ts';
 import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
 import { askWho, onSetting, openTitle, settings, shell, uiPresenter } from './ui/index.ts';
@@ -118,6 +119,8 @@ async function boot() {
   const g = newGame(dungeon, nav, seed, withJob(quick ? readSave(`{"v":2,"cls":${asClass},"night":${late},"nightsDone":${late - 1}}`) : kept ?? (asClass > 0 || job ? newSave(asClass) : null))), sim = new Simulation(g, arena ? arenaSystems([heavyFight(Number(url.get('crowd') ?? (benching ? 76 : 60)), 5, benching ? 7.5 : 9.5), ...(url.has('odd') ? [oddNight(url.get('odd') === 'few')] : [])]) : job ? jobSystems : systems);
 
   g.run.area = area;
+  // Skills done the other way, all opened: &ways=right,q,w,e,r.
+  if (quick && url.has('ways')) { giveWays(g); g.home.ways = waysNamed(url.get('ways')!); }
   // And with something on the scale: &heavy=5.
   if (quick) g.run.heavy = Math.max(0, Math.min(HEAVY.most, Math.floor(Number(url.get('heavy')) || 0)));
 

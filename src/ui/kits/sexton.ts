@@ -13,3 +13,6 @@ export const sexton: readonly Fact[] = [
   (g, hit) => [`${hit(FILL.damagePerFlame * Math.max(FILL.least, g.ps.flame), true)} ${f.damage}`, `${f.least} ${FILL.least} ${f.flame}`],
   (g) => [`${UNDER.length} m`, `${g.ps.stepChargesMax} ${f.steps}`],
 ];
+
+/** The same for the other ways (game/ways.ts): null where there is none yet. */
+export const sextonWays: readonly (Fact | null)[] = [null, null, null, null, null, null];

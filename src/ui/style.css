@@ -116,6 +116,14 @@ i, em { font-style: normal; }
 .cost { position: absolute; right: calc(var(--hu) * .5); bottom: calc(var(--hu) * .75); min-width: calc(var(--hu) * 2.1); padding: calc(var(--hu) * .2) calc(var(--hu) * .35) calc(var(--hu) * .1); text-align: center; font-size: max(12px, calc(var(--hu) * 1.7 * var(--tf))); line-height: 1; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; color: #ffc371; background: rgba(9,6,4,.86); border-radius: calc(var(--hu) * .4); box-shadow: 0 0 0 calc(var(--hu) * .1) rgba(150,104,50,.7); pointer-events: none; }
 .cost:empty { display: none; }
 .skill:hover .frame { filter: brightness(1.35); }
+/* Done another way: a small bone mark on the frame, two paths that part. */
+.skill .way { position: absolute; left: 50%; top: calc(var(--hu) * -.75); width: calc(var(--hu) * 2.3); height: calc(var(--hu) * 2.3); margin-left: calc(var(--hu) * -1.15); border-radius: 50%; background: radial-gradient(#3a2a1a, #14100d 72%); box-shadow: 0 0 0 calc(var(--hu) * .12) #c9a868, 0 0 calc(var(--hu) * .6) #000; }
+.skill .way::after { content: ""; position: absolute; inset: 18%; background: #ffe9c0; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22v-8C12 9 6 9 5 3M12 14c0-5 6-5 7-11M2 6l3-4 4 3M22 6l-3-4-4 3'/%3E%3C/svg%3E") center / 100% 100%; }
+.skill.locked .way { opacity: .5; }
+.wpic { display: block; background: var(--ways) 0 0 / 500% 600%; }
+.picture .wpic { position: absolute; left: 50%; top: 57%; width: calc(var(--hu) * 6.3); height: calc(var(--hu) * 6.3); margin: calc(var(--hu) * -3.15); }
+.skill.poor .wpic { filter: grayscale(1) brightness(.5) sepia(.6) hue-rotate(175deg); }
+.skill.locked .wpic { filter: grayscale(1) brightness(.4); }
 .skill.poor .picture { background: radial-gradient(85% 60% at 50% 72%, #25303c, #10151b 50%, #0a0c0f 82%); }
 .skill.poor .pic { filter: grayscale(1) brightness(.5) sepia(.6) hue-rotate(175deg); }
 .skill.poor .cost { color: var(--moon); opacity: .75; }

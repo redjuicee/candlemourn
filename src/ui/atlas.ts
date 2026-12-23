@@ -5,7 +5,7 @@
 import { BELONGINGS, CHERISHED, findItem, ITEMS } from '../game/text.ts';
 import type { Item } from '../game/game.ts';
 import { BELOVED, fondness } from '../game/data/finds.ts';
-import { Rarity } from '../game/ids.ts';
+import { CLASS_COUNT, Rarity } from '../game/ids.ts';
 import { h } from './dom.ts';
 import { forgeLook } from './look/smithy.ts';
 
@@ -19,6 +19,16 @@ let loading: Promise<void> | null = null;
 let parcel: Promise<[Atlas, Blob]> | null = null;
 /** Sends for the sheet and its list, once. The page does so on its first line, long before anything needs them. */
 export const fetchPictures = () => (parcel ??= Promise.all([fetch(`${FOLDER}atlas.json`).then((r) => r.json() as Promise<Atlas>), fetch(`${FOLDER}atlas.webp`).then((r) => r.blob())]));
+/** The other ways (tools/art/icons/build_ways.py): a sheet of their own, five for each class in the order of the bar. */
+let ways: Promise<void> | null = null;
+export let keepWays: HTMLImageElement | null = null;
+const loadWays = () => (ways ??= (async () => {
+  try {
+    const img = new Image(); img.src = URL.createObjectURL(await fetch(`${FOLDER}ways.webp`).then((r) => r.blob())); await img.decode();
+    document.documentElement.style.setProperty('--ways', `url("${img.src}")`); keepWays = img;
+  } catch (e) { console.warn('The pictures of the other ways did not load', e); }
+})());
+export function wayPicture(cls: number, at: number) { const el = h('i', 'wpic'); el.style.backgroundPosition = `${(at - 1) * 25}% ${(cls / (CLASS_COUNT - 1)) * 100}%`; return el; }
 /** Never rejects: without its pictures the interface still works, only plainer. */
 export function loadPictures(): Promise<void> {
   return (loading ??= (async () => {
@@ -26,7 +36,7 @@ export function loadPictures(): Promise<void> {
       const [a, blob] = await fetchPictures(), sheet = new Image();
       // Used from memory under one address: the browser may otherwise load and unpack it a second time for the styles.
       sheet.src = URL.createObjectURL(blob);
-      await Promise.all([sheet.decode(), forgeLook()]);
+      await Promise.all([sheet.decode(), forgeLook(), loadWays()]);
       const { style } = document.documentElement;
       style.setProperty('--atlas', `url("${sheet.src}")`); style.setProperty('--atlas-size', `${a.cols * 100}% ${a.rows * 100}%`);
       keep = sheet; atlas = a;

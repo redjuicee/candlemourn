@@ -6,6 +6,7 @@ import { TRADE_YEARS } from '../../game/data/trade.ts';
 import { NpcId, UiSound } from '../../game/ids.ts';
 import { canLearn, forgetPrice, knack, knacksOf, opens, points, years } from '../../game/trade.ts';
 import { TRADE_UI as W } from '../../game/words/register.ts';
+import { WAYS_UI } from '../../game/words/ways.ts';
 import { CLASSES } from '../../game/text.ts';
 import { h, svg } from '../dom.ts';
 import { tabs } from '../look/look.ts';
@@ -15,9 +16,10 @@ import { Page, type Host } from './page.ts';
 import { button, price } from './parts.ts';
 
 const FULL = TRADE_YEARS.full;
-/** The two pages that belong together: the rail over both. */
-export function rail(host: Host, at: 0 | 1) {
-  const t = tabs([W.worn, W.tab], (i) => { t.set(at); if (i !== at) { uiSound(UiSound.Click); host.to(i ? 'craft' : 'keepsakes'); } }); t.set(at);
+const RAIL = ['keepsakes', 'craft', 'ways'] as const;
+/** The three pages that belong together: the rail over all of them. */
+export function rail(host: Host, at: 0 | 1 | 2) {
+  const t = tabs([W.worn, W.tab, WAYS_UI.tab], (i) => { t.set(at); if (i !== at) { uiSound(UiSound.Click); host.to(RAIL[i]!); } }); t.set(at);
   for (const b of t.el.children) { b.classList.add('nav'); (b as HTMLElement).tabIndex = -1; }
   t.el.append(h('kbd', 'lk-key', at ? 'I' : 'K')); return t.el;
 }

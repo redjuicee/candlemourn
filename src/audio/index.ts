@@ -27,6 +27,7 @@ import type { KitSounds } from './kits/kit.ts';
 import { NightSounds, tonightsAir, type Tonight } from './kits/nights.ts';
 import { before, warn, type PlaceSounds } from './kits/place.ts';
 import { eater } from './kits/eater.ts';
+import { mourner } from './kits/mourner.ts';
 import { ringer } from './kits/ringer.ts';
 import { school } from './kits/school.ts';
 import { sexton } from './kits/sexton.ts';
@@ -56,7 +57,7 @@ const FALL = list({ [ModelId.Wickhound]: 'fallHound', [ModelId.Chandler]: 'fallM
 const NOTICE = list({ [ModelId.Wickhound]: 'noticeHound', [ModelId.Chandler]: 'noticeMonk', [ModelId.Tollman]: 'noticeIron' }, 'noticeWax');
 
 /** How the other classes sound, by ClassId. The Mourner's own are in this file. */
-const KITS: readonly (KitSounds | null)[] = [null, ringer, sexton, teller, bidder, eater];
+const KITS: readonly (KitSounds | null)[] = [mourner, ringer, sexton, teller, bidder, eater];
 /** How the other places sound, by AreaId. The abbey's own are in this file. */
 const PLACES: readonly (PlaceSounds | null)[] = [null, weir, field, school];
 const SMALL_ID = SMALL.map((n) => id(n));
@@ -301,6 +302,7 @@ export class Sound implements Presenter {
         break;
       }
       case Ev.Cast: this.cast(m, c, b, x, z, ev.w[i]!); break;
+      case Ev.WayDone: s.impact(c, x, z, 100 + b); break;
       case Ev.Impact: if (!here?.impact(m, a, c, x, z, v)) s.impact(c, x, z, b); break;
       case Ev.ProjectileEnd: if (c === SkillId.Lance) m.playAt(N.lanceBurst, x, z, 0.7); break;
       case Ev.Telegraph: if (!here?.warned(m, a, a >= 0 ? Model.id[a]! : -1, b, c, x, z, ev.w[i]!, v)) this.warned(m, b, c, x, z, ev.w[i]!); break;

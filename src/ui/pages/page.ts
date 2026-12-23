@@ -10,7 +10,7 @@ import { HOUSE_UI } from '../../game/text.ts';
 import { PW } from './words.ts';
 
 export interface Host { g: Game; close(): void; redraw(): void; to(page: PageName): void }
-export type PageName = 'keepsakes' | 'trade' | 'pot' | 'cupboard' | 'talk' | 'craft';
+export type PageName = 'keepsakes' | 'trade' | 'pot' | 'cupboard' | 'talk' | 'craft' | 'ways';
 
 export abstract class Page {
   readonly el = h('section', 'pg lk-page wax');
