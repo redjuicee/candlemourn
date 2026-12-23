@@ -5,11 +5,10 @@
  * A deed has one step or several. What is kept in a save is the id of each finished step: `tallowed`, `tallowed.2`, `tallowed.3`
  * (HomeState.register.deeds), so rows may be moved about, but an id stays what it is and steps are only added at the end.
  */
-import { BEST, TOLD, TOLD_BY } from './notice.ts';
-import { NOTICE_OPEN } from '../notice/state.ts';
 import { CLASS_KEYS, ModelId, MODEL_FILES, ROUND_OPEN, type AreaId } from '../ids.ts';
 import { CHERISHED } from '../text.ts';
 import { FRIENDS } from './company.ts';
+import { BEST, NOTICE_OPEN, TOLD, TOLD_BY } from './notice.ts';
 import { ALL_WAYS } from './ways.ts';
 import { MEND_COUNTS } from './house.ts';
 import { HAPPEN_COUNTS, LETTERS, TURNS } from './happenings.ts';
@@ -69,14 +68,13 @@ export const DEEDS_SNOW: readonly DeedRow[] = [
   { id: 'doors', chapter: 'others', area: 4, of: [C.doors], steps: [[3, 100], [30, 400]] },
   { id: 'hats', chapter: 'others', area: 4, of: [C.hats], steps: [[25, 150]] },
 ];
-/** The first steps come in heaps on the first nights, a dozen in two evenings, and are worth a word more than money. What takes weeks pays properly. */
-/** The Night of the Notice's three. In the book from the day it hangs on the door (NOTICE_OPEN). */
+/** The Night of the Notice's three, in the book from the day it hangs there (NOTICE_OPEN). Words in words/notice.ts. */
 export const DEEDS_NOTICE: readonly DeedRow[] = [
-  { id: 'notice', chapter: 'long', of: [TOLD], steps: [[1, 300]] },
+  { id: 'notice', chapter: 'long', of: [TOLD], steps: [[1, 200]] },
   { id: 'heldOn', chapter: 'long', of: [BEST], steps: [[90, 200], [150, 'thing']] },
-  { id: 'sixRead', chapter: 'long', of: TOLD_BY, each: true, steps: [[3, 300], [CLASS_KEYS.length, 'point']] },
+  { id: 'sixRead', chapter: 'long', of: TOLD_BY, each: true, steps: [[3, 300], [6, 'thing']] },
 ];
-
+/** The first steps come in heaps on the first nights, a dozen in two evenings, and are worth a word more than money. What takes weeks pays properly. */
 export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'abbey', chapter: 'abbey', of: ['candles.abbey'], steps: [[1, 'point'], [5, 300], [20, 'thing'], [50, 1500]] },
   { id: 'tallowed', chapter: 'abbey', of: model(ModelId.TallowedA, ModelId.TallowedB), steps: [[100, 40], [500, 250], [2000, 600]] },

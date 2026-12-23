@@ -1,7 +1,7 @@
 /** The words of the register (docs/NIGHTS.md, 6), by the ids of game/data/deeds.ts. A line says what to do and never how often: the page has the number. */
 import type { ChapterId } from '../data/deeds.ts';
+import { NOTICE_OPEN } from '../data/notice.ts';
 import { ROUND_OPEN } from '../ids.ts';
-import { NOTICE_OPEN } from '../notice/state.ts';
 import { NOTICE_DEEDS } from './notice.ts';
 
 export const CHAPTERS: Readonly<Record<ChapterId, { readonly name: string; readonly under: string }>> = {

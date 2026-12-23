@@ -173,7 +173,7 @@ export const KEEPS: readonly { readonly name: string; readonly line: string }[] 
   { name: 'A Pocketful of Good Earth', line: 'There is something in it. You have been told to wait for April.' },
   { name: 'The Bee That Stayed', line: 'It was asleep in your cuff. It has not told you anything.' },
   { name: 'A List, Folded Small', line: 'Six names, in your own hand. You have never met any of them.' },
-  { name: 'Half a Crust, in a Handkerchief', line: 'You do not leave half. You must have been called away.' },
+  { name: 'Half a Crust in a Handkerchief', line: 'You do not leave half. You must have been called away.' },
 ];
 
 /** The leaf in the register. # is a number or a time. */

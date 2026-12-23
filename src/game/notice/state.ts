@@ -2,7 +2,7 @@
  * How the Night of the Notice stands (docs/NOTICE.md): written only by its rules (jobs/notice.ts), read by its pages, its picture, its sounds, and by the few
  * places in the game that ask what she still has (damage.ts, player/state.ts). It is a small job of its own, JobId.Notice, so the night she left waits as it does for the others.
  */
-import { FIVE, HELD_COUNT } from '../data/notice.ts';
+import { FIVE, HELD_COUNT, NOTICE_OPEN } from '../data/notice.ts';
 import type { Game } from '../game.ts';
 
 /**
@@ -39,8 +39,7 @@ export const notice = {
   /** How often each was held out and kept: what `longest` goes by. */ spared: new Uint8Array(HELD_COUNT),
 };
 
-/** Whether the notice hangs in the Late House at all. Until this is true only ?notice goes there. */
-export const NOTICE_OPEN: boolean = false;
+export { NOTICE_OPEN };
 /** It hangs inside the door, since the evening on which Ida said a name. */
 export const pinned = (g: Game) => NOTICE_OPEN && g.home.inside && g.home.told >= 6 && g.run.job === 0 && !g.run.leaf;
 

@@ -77,7 +77,7 @@ export function noticeOver(g: Game, gift: Item | null): HTMLElement[] {
     ...(went.length ? [h('div', 'wentrow', ...went)] : []),
     ...(final >= 0 ? [sum(MORNING.last, heldName(cls, final)), h('p', 'said2', heldWas(cls, final))] : []),
     sum(MORNING.beside, who >= 0 ? CLASSES[who]!.name : MORNING.none),
-    ...(gift ? [h('div', 'gift2', h('span', '', MORNING.keep), h('b', '', gift.name), h('em', '', gift.effectText), h('p', '', gift.line))] : notice.best && notice.was > 0 ? [h('p', 'said2 more', MORNING.stronger)] : []),
+    ...(gift ? [h('div', 'gift2', h('span', '', notice.was > 0 ? MORNING.stronger : MORNING.keep), h('b', '', gift.name), h('em', '', gift.effectText), h('p', '', gift.line))] : []),
   ];
 }
 

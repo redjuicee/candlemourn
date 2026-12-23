@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as W from '../../src/game/words/notice.ts';
 import { DEED_ROWS, DEEDS_NOTICE } from '../../src/game/data/deeds.ts';
 import { DEEDS_TEXT } from '../../src/game/words/deeds.ts';
-import { NOTICE_OPEN } from '../../src/game/notice/state.ts';
+import { NOTICE_OPEN } from '../../src/game/data/notice.ts';
 import { CLASSES } from '../../src/game/text.ts';
 import { BAR_COUNT } from '../../src/game/ids.ts';
 
