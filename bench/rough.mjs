@@ -1,5 +1,5 @@
 // Treats the game badly and checks that it copes: a missing file, a line that goes dead, a window dragged
-// about, odd shapes and scalings, a crowd that falls all at once, a hidden tab, a lost graphics card. Pictures of the odd shapes go to bench/out.
+// about, odd shapes and scalings, a crowd that falls all at once, a hidden tab, a lost graphics card, storage that is forbidden or full, an hour away. Pictures of the odd shapes go to bench/out.
 //   npx vite build && node bench/rough.mjs [--webgl] [--only shapes,lost]
 import fs from 'node:fs';
 import { launch, open, serve } from './browser.mjs';
@@ -68,5 +68,35 @@ await part('lost', async () => {
   await page.evaluate((webgl) => { const r = window.__cm.view.renderer; if (webgl) r.backend.gl.getExtension('WEBGL_lose_context').loseContext(); else r.onDeviceLost({ api: 'WebGPU', message: 'test', reason: null }); }, gl);
   const w = await words(page, 10000); say('graphics card lost', /graphics card/.test(w.text) && !!w.button, w.text);
   await page.screenshot({ path: 'bench/out/rough-lost.png' }); await page.click('#trouble button'); await page.waitForFunction(() => !document.getElementById('trouble'), null, { timeout: 15000 }); say('trying again reloads', true); await page.close();
+});
+// The real page, as somebody has it who comes for the first time: past the title, and into the first night.
+const inside = (page) => page.waitForFunction(() => window.__cmError || (window.__cm?.ready && window.__cm.g.tick > 5), null, { timeout: 240000, polling: 200 });
+const firstNight = async (page, more = '') => { await page.goto(`${site.url}?${q}&class=ringer${more}`); await page.locator('button.start').click({ timeout: 240000 }); await inside(page); };
+await part('kept', async () => {
+  // The browser forbids storage altogether, or has no room left: the night after this one has to come all the same, with whoever went in.
+  for (const [name, how] of [['storage forbidden', () => { for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new DOMException('no', 'SecurityError'); } }); }],
+    ['storage full', () => { Storage.prototype.setItem = () => { throw new DOMException('no', 'QuotaExceededError'); }; }]]) {
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 180 } }), page = await ctx.newPage(), wrong = []; page.on('pageerror', (e) => wrong.push(String(e))); await page.addInitScript(how);
+    await firstNight(page);
+    const was = await page.evaluate(async () => { const cm = window.__cm, { g } = cm; g.ps.godMode = true; g.commands.finishCandle(); for (let k = 0; k < 40 && g.level.state !== 'ended'; k++) for (let i = 0; i < 60; i++) await cm.tick(false, false); window.__old = 1; const r = { night: g.home.night, done: g.home.nightsDone, state: g.level.state, said: g.home.saveFailed }; setTimeout(() => g.commands.nextNight(), 50); return r; });
+    await page.waitForFunction(() => !window.__old, null, { timeout: 60000 }); await inside(page);
+    const now = await page.evaluate(() => { const { g } = window.__cm; return { night: g.home.night, cls: g.ps.cls, title: !!document.querySelector('#loading:not(.done)') }; });
+    say(name, was.state === 'ended' && was.said === 1 && now.night === was.night + 1 && now.cls === 1 && !now.title && !wrong.length, `${JSON.stringify(was)} ${JSON.stringify(now)} ${wrong[0] ?? ''}`); await ctx.close();
+  }
+});
+await part('hour', async () => {
+  // Away for an hour in another tab: no frames, no workers' answers taken, the clock an hour on when it comes back.
+  const page = await browser.newPage({ viewport: { width: 320, height: 180 } }), wrong = []; page.on('pageerror', (e) => wrong.push(String(e)));
+  await page.addInitScript(() => { const now = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), date = Date.now; let ahead = 0; performance.now = () => now() + ahead; Date.now = () => date() + ahead; window.requestAnimationFrame = (f) => raf((t) => f(t + ahead)); window.__later = (ms) => { ahead += ms; }; let hid = false; Object.defineProperty(document, 'hidden', { get: () => hid }); window.__hide = (h) => { hid = h; document.dispatchEvent(new Event('visibilitychange')); }; });
+  await firstNight(page); const state = () => page.evaluate(() => { const { g, drs } = window.__cm; return { t: g.time, hp: window.__cm.H.hp[g.player], scale: drs.scale, x: window.__cm.T.x[g.player], paused: document.body.className }; });
+  await page.waitForTimeout(1500); const before = await state(); await page.evaluate(() => { window.__hide(true); window.__later(3600e3); }); await page.waitForTimeout(200); await page.evaluate(() => window.__hide(false)); await page.waitForTimeout(1500); const after = await state();
+  say('an hour in another tab', !wrong.length && after.t - before.t < 3 && after.hp >= before.hp && after.scale >= before.scale - 0.05, `the game went on by ${(after.t - before.t).toFixed(2)} s ${wrong[0] ?? ''}`); await page.close();
+});
+await part('later', async () => {
+  // What comes behind the open door never comes: the finest stone, the keepsakes' pictures, the others who may be picked, the next place.
+  const page = await browser.newPage({ viewport: { width: 320, height: 180 } }), wrong = []; page.on('pageerror', (e) => wrong.push(String(e)));
+  await page.route(/_fine\.ktx2|normal_fine|orm_fine|icons\/(atlas|ways)\.webp|icons\/kind/, (r) => r.abort()); await firstNight(page); await page.waitForTimeout(4000);
+  const r = await page.evaluate(() => ({ tick: window.__cm.g.tick, trouble: document.querySelector('#trouble p')?.textContent ?? null })); await page.waitForTimeout(2000); const tick = await page.evaluate(() => window.__cm.g.tick);
+  say('nothing comes behind the door', !wrong.length && tick > r.tick && !r.trouble, `${JSON.stringify(r)} ${wrong[0] ?? ''}`); await page.close();
 });
 await browser.close(); site.close(); console.log(bad ? `FAILED: ${bad}` : 'PASSED'); process.exit(bad ? 1 : 0);

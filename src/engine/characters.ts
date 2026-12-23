@@ -396,15 +396,18 @@ export class Characters implements Presenter {
     // The wax goes flat as it melts.
     if (data[o + 13]! > 0 && g.world.has(e, Corpse)) { const flat = 1 - 0.75 * data[o + 13]!; data[o + 5] = s * flat; }
     const back = (1 - alpha) * STEP, w = Anim.blend[e]!;
-    this.sample(rig.clips[Anim.clip[e]!]!, Anim.time[e]! - back * Anim.rate[e]!, Anim.loop[e]!, rig.bones, o + HEAD * 4, 1);
-    if (w < 1) this.sample(rig.clips[Anim.prevClip[e]!]!, Anim.prevTime[e]!, 0, rig.bones, o + HEAD * 4, 1 - w * w * (3 - 2 * w));
+    const at = this.pose; at[0] = Anim.time[e]! - back * Anim.rate[e]!; at[1] = 1;
+    this.sample(rig.clips[Anim.clip[e]!]!, Anim.loop[e]!, rig.bones, o + HEAD * 4);
+    if (w < 1) { at[0] = Anim.prevTime[e]!; at[1] = 1 - w * w * (3 - 2 * w); this.sample(rig.clips[Anim.prevClip[e]!]!, 0, rig.bones, o + HEAD * 4); }
     if (Model.id[e] === ModelId.FerryDog) this.dog?.fold(g, e, data, o + HEAD * 4);
     else if (e === p && farthing.lean > 0) { const him = g.world.deref(farthing.ref), pet = this.petting[Model.id[e]!]; if (him >= 0 && pet) { headOf(him, e, s, this.his); pet.bend(data, o + HEAD * 4, farthing.lean, g.time, this.his[0]!, this.his[1]!, this.his[2]!); } }
   }
 
+  /** For `sample`: the time in the clip, and how much of it (under 1 mixes it over what is there). Two fractions for each of the hundred, handed over in place. */
+  private readonly pose = new Float64Array(2);
   /** Writes a clip's pose into a row. `k` < 1 mixes it over what is there. */
-  private sample(c: BakedClip, time: number, loop: number, bones: number, o: number, k: number) {
-    let t = time;
+  private sample(c: BakedClip, loop: number, bones: number, o: number) {
+    const k = this.pose[1]!; let t = this.pose[0]!;
     if (loop) { t %= c.seconds; if (t < 0) t += c.seconds; } else if (t < 0) t = 0; else if (t > c.seconds) t = c.seconds;
     const f = (t / c.seconds) * (c.frames - 1), f0 = Math.min(c.frames - 1, f | 0), f1 = Math.min(c.frames - 1, f0 + 1), a = f - f0, n = bones * 12, A = f0 * n, B = f1 * n, d = c.data, out = this.data;
     if (k >= 1) for (let i = 0; i < n; i++) { const p = d[A + i]!; out[o + i] = p + (d[B + i]! - p) * a; }
