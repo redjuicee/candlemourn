@@ -3,7 +3,7 @@
 All pieces by default; with names (or patterns), only those are rebuilt into tools/art/out for looking at.
 With --pack beside names, the rest comes from the last full run and the file is written too.
 With --weir all of this speaks of the Weir's own pieces, kit_weir.glb; with --field of the Long Field's, kit_field.glb;
-with --school of the Ferry School's, kit_school.glb; with --mended of what is bought for the Late House, kit_mended.glb.
+with --school of the Ferry School's, kit_school.glb; with --snow of the Round's, kit_snow.glb; with --mended of what is bought for the Late House, kit_mended.glb.
 Set-up: pip install bpy==5.3.1 numpy scipy Pillow. The same input always gives the same file."""
 import fnmatch
 import os
@@ -25,6 +25,7 @@ from kit_house import HOUSE, HOUSE_LIMIT  # noqa: E402
 from kit_mended import BROKEN, BROKEN_LIMIT, MENDED, MENDED_LIMIT  # noqa: E402
 from kit_field import FIELD, FIELD_LIMIT  # noqa: E402
 from kit_school import SCHOOL, SCHOOL_LIMIT  # noqa: E402
+from kit_snow import SNOW, SNOW_LIMIT  # noqa: E402
 from kit_weir import WEIR, WEIR_LIMIT  # noqa: E402
 
 OUT = os.path.join(HERE, 'out')
@@ -39,15 +40,15 @@ LIMIT = dict(floor_a=120, floor_b=120, floor_c=120, floor_grate=200, wall_a=700,
 def main():
     global LIMIT, DST
     os.makedirs(OUT, exist_ok=True)
-    weir, field, school, mended = ('--' + k in sys.argv for k in ('weir', 'field', 'school', 'mended'))
-    want = [a for a in sys.argv[1:] if a not in ('--weir', '--field', '--school', '--mended')]
-    file = 'kit_weir' if weir else 'kit_field' if field else 'kit_school' if school else 'kit_mended' if mended else 'kit'
-    if weir or field or school or mended:
-        LIMIT, DST = WEIR_LIMIT if weir else FIELD_LIMIT if field else SCHOOL_LIMIT if school else MENDED_LIMIT, DST.replace('kit.glb', f'{file}.glb')
+    weir, field, school, mended, snow = ('--' + k in sys.argv for k in ('weir', 'field', 'school', 'mended', 'snow'))
+    want = [a for a in sys.argv[1:] if a not in ('--weir', '--field', '--school', '--mended', '--snow')]
+    file = 'kit_weir' if weir else 'kit_field' if field else 'kit_school' if school else 'kit_mended' if mended else 'kit_snow' if snow else 'kit'
+    if weir or field or school or mended or snow:
+        LIMIT, DST = WEIR_LIMIT if weir else FIELD_LIMIT if field else SCHOOL_LIMIT if school else SNOW_LIMIT if snow else MENDED_LIMIT, DST.replace('kit.glb', f'{file}.glb')
     cache = f'{OUT}/{file}.pkl'
     have = {m['name']: m for m in pickle.load(open(cache, 'rb'))} if want and os.path.exists(cache) else {}
     built = {}
-    for make in WEIR if weir else FIELD if field else SCHOOL if school else MENDED if mended else STONE + PROPS + HOUSE + BROKEN:
+    for make in WEIR if weir else FIELD if field else SCHOOL if school else MENDED if mended else SNOW if snow else STONE + PROPS + HOUSE + BROKEN:
         t = time.time()
         if want and make.__name__ in have and not any(fnmatch.fnmatch(make.__name__, w) for w in want):
             built[make.__name__] = have[make.__name__]

@@ -22,7 +22,7 @@ import { DEAD_NAMES, dealFinished } from '../../src/game/text.ts';
 import { generate } from '../../src/world/gen.ts';
 import { outdoors } from '../../src/world/snowcast.ts';
 import { loadRig } from '../bot/rig.ts';
-import { AreaId, Clip, ModelId, SkillId } from '../../src/game/ids.ts';
+import { AreaId, Clip, ModelId, SkillId, roleOf } from '../../src/game/ids.ts';
 import { arena, dist, run } from './util.ts';
 
 const { Neighbour, Lamplighter, Coalman, Goose } = ModelId;
@@ -138,7 +138,7 @@ test('deep snow slows her and the small ones, feet tread it down, it snows over 
 
 test('on ice she goes on for a moment, turns nearly as well as ever, and a push goes far', () => {
   const h = step(0, []), { g, p } = h, d = g.dungeon, hub = d.ice!.indexOf(1); assert.ok(hub > 0);
-  let sx = 0, sz = 0, n = 0; for (let i = 0; i < d.ice!.length; i++) if (d.ice![i] === 1) { sx += i % d.w; sz += Math.floor(i / d.w); n++; } const cx = sx / n + 0.5, cz = sz / n + 0.5, ice = d.ice!;
+  let sx = 0, sz = 0, n = 0; for (let i = 0; i < d.ice!.length; i++) if (d.ice![i] === 1 && roleOf(d.rooms[d.roomOf[i]! - 1]!.place) === 'hub') { sx += i % d.w; sz += Math.floor(i / d.w); n++; } const cx = sx / n + 0.5, cz = sz / n + 0.5, ice = d.ice!;
   const go = (icy: boolean, how: 'stop' | 'turn' | 'push') => {
     d.ice = icy ? ice : new Uint8Array(ice.length); const out = new Float32Array(2); g.nav.nearestFree(cx - 1, cz, 0.5, out); Transform.x[p] = out[0]!; Transform.z[p] = out[1]!; Motion.vx[p] = Motion.vz[p] = Motion.kx[p] = Motion.kz[p] = 0; for (let i = 0; i < 30; i++) movementSystem.step(g, STEP);
     const at = [Transform.x[p]!, Transform.z[p]!] as const; let far = 0;

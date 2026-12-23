@@ -82,6 +82,8 @@ for (const m of BIG) WADES[m] = 1;
 WADES[ModelId.Goose] = 1; WADES[ModelId.Perrin] = 1; WADES[ModelId.FerryDog] = 1;
 export const minds = (model: number): boolean => WADES[model] !== 1;
 
+/** Floors of the kit of the Round that nothing lies on (world/kit.ts), 2 m square. */
+const BARE = /^(lane_[ab]|yard_|brook_)/;
 /** Lays it for a level: everywhere there is floor, but where there is a roof or ice. */
 export function laySnow(d: DungeonData) {
   const w = Math.ceil(d.w * PER), h = Math.ceil(d.h * PER), house = d.home ? d.home.room + 1 : -1;
@@ -90,6 +92,13 @@ export function laySnow(d: DungeonData) {
   for (let cz = 0; cz < h; cz++) for (let cx = 0; cx < w; cx++) {
     const t = Math.min(d.h - 1, Math.floor((cz + 0.5) * SNOW_CELL)) * d.w + Math.min(d.w - 1, Math.floor((cx + 0.5) * SNOW_CELL));
     snow.most[cz * w + cx] = (d.tile[t] !== 1 && d.tile[t] !== 3) || d.roomOf[t] === house || d.ice?.[t] === 1 ? 0 : 255;
+  }
+  // Down the lanes, on swept flags and in the brook there is none to begin with, and none stays.
+  const P = d.pieces;
+  for (let i = 0; i < P.count; i++) {
+    if (!BARE.test(d.pieceNames[P.piece[i]!]!)) continue;
+    const x0 = Math.round((P.x[i]! - 1) * PER), z0 = Math.round((P.z[i]! - 1) * PER);
+    for (let cz = Math.max(0, z0); cz < Math.min(h, z0 + 5); cz++) for (let cx = Math.max(0, x0); cx < Math.min(w, x0 + 5); cx++) snow.most[cz * w + cx] = 0;
   }
   snow.deep.set(snow.most);
   snow.dirty.x0 = 0; snow.dirty.z0 = 0; snow.dirty.x1 = w - 1; snow.dirty.z1 = h - 1;

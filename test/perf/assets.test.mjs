@@ -5,7 +5,9 @@ import path from 'node:path';
 import test from 'node:test';
 import { glb, ktx2, meshInfo, readGlb, readKtx2 } from './lib/assets.mjs';
 import { ROOT } from './lib/source.mjs';
-import { FIELD_PIECES, WEIR_PIECES } from '../../src/world/kit.ts';
+import { FIELD_PIECES, SNOW_PIECES, WEIR_PIECES } from '../../src/world/kit.ts';
+import { AREA_COUNT, PLACE_KEYS } from '../../src/game/ids.ts';
+import { filesAfter, filesFor } from '../../src/engine/files.ts';
 
 const MB = 1024 * 1024, ASSETS = path.join(ROOT, 'public/assets');
 const files = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true, recursive: true }).filter((f) => f.isFile()).map((f) => path.join(f.parentPath, f.name)) : []);
@@ -50,8 +52,12 @@ test('the check itself: reads triangles, influences and texture memory', () => {
 });
 
 test('the whole download stays under 25 MB', (t) => {
-  const all = files(ASSETS), total = all.reduce((s, f) => s + fs.statSync(f).size, 0);
-  if (!all.length) return t.skip('no assets in this checkout yet');
+  const every = files(ASSETS), size = (list) => list.reduce((s, f) => s + fs.statSync(f).size, 0), of = (area) => [...filesFor(area), ...filesAfter(area)];
+  if (!every.length) return t.skip('no assets in this checkout yet');
+  // A place that is still shut (AREA_COUNT) is fetched by nobody. It counts from the day it opens, and until then it has a limit of its own.
+  const open = new Set(PLACE_KEYS.slice(0, AREA_COUNT).flatMap((_, a) => of(a))), shut = PLACE_KEYS.slice(AREA_COUNT).map((_, i) => new Set(of(AREA_COUNT + i).filter((f) => !open.has(f)))), key = (f) => path.relative(ASSETS, f).split(path.sep).join('/');
+  const all = every.filter((f) => !shut.some((s) => s.has(key(f)))), total = size(all);
+  for (const [i, s] of shut.entries()) { const more = size(every.filter((f) => s.has(key(f)))); t.diagnostic(`${PLACE_KEYS[AREA_COUNT + i]}, still shut: ${(more / MB).toFixed(1)} MB more`); assert.ok(more < 5 * MB, `${PLACE_KEYS[AREA_COUNT + i]}: ${(more / MB).toFixed(1)} MB`); }
   t.diagnostic(`${(total / MB).toFixed(1)} MB in ${all.length} files`);
   assert.ok(total < 25 * MB, `${(total / MB).toFixed(1)} MB`);
 });
@@ -141,7 +147,7 @@ test('dungeon kit: every piece is there and under its ceiling', (t) => {
   assert.equal(bad.length, 0, `\n  ${bad.join('\n  ')}`);
 });
 
-for (const [whose, file, LIMIT, PIECES] of [['Weir', 'kit_weir', 'WEIR_LIMIT', WEIR_PIECES], ['Long Field', 'kit_field', 'FIELD_LIMIT', FIELD_PIECES]]) test(`the ${whose}'s kit: the pieces the plan knows, each under the ceiling its script gives it, as for the abbey`, () => {
+for (const [whose, file, LIMIT, PIECES] of [['Weir', 'kit_weir', 'WEIR_LIMIT', WEIR_PIECES], ['Long Field', 'kit_field', 'FIELD_LIMIT', FIELD_PIECES], ['Round', 'kit_snow', 'SNOW_LIMIT', SNOW_PIECES]]) test(`the ${whose}'s kit: the pieces the plan knows, each under the ceiling its script gives it, as for the abbey`, () => {
   const ceilings = new Map([...fs.readFileSync(path.join(ROOT, `tools/art/${file}.py`), 'utf8').split(`${LIMIT} = dict(`)[1].split(')')[0].matchAll(/(\w+)=(\d+)/g)].map((m) => [m[1], Number(m[2])]));
   const j = glb(path.join(ASSETS, `${file}.glb`)), pieces = piecesOf(j), bad = [];
   assert.deepEqual([...pieces.keys()].sort(), [...PIECES].sort());

@@ -5,6 +5,7 @@
     python3 tools/art/textures.py --weir     the four the Weir adds, then encode those (tex/weir_*.ktx2)
     python3 tools/art/textures.py --field    the four of the Long Field (tex/field_*.ktx2)
     python3 tools/art/textures.py --school   the four of the Ferry School (tex/school_*.ktx2)
+    python3 tools/art/textures.py --snow     the four of the Round (tex/snow_*.ktx2)
 
 A layer is a height field in metres first. Normal, occlusion and most of the roughness and colour come
 from it: dirt sits where the height is low, polish where it is high, streaks run down from joints.
@@ -20,9 +21,9 @@ from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from layout import FIELD_LAYERS, LAYERS as COMMON, SCHOOL_LAYERS, SLABS, TILE, WEIR_LAYERS, bricks  # noqa: E402
+from layout import FIELD_LAYERS, LAYERS as COMMON, SCHOOL_LAYERS, SLABS, SNOW_LAYERS, TILE, WEIR_LAYERS, bricks  # noqa: E402
 
-LAYERS = COMMON + WEIR_LAYERS + FIELD_LAYERS + SCHOOL_LAYERS
+LAYERS = COMMON + WEIR_LAYERS + FIELD_LAYERS + SCHOOL_LAYERS + SNOW_LAYERS
 
 OUT = os.path.join(HERE, 'out')
 TEX = os.path.join(HERE, '..', '..', 'public', 'assets', 'tex')
@@ -781,7 +782,57 @@ def slate():
     return c, h, np.clip(0.50 + 0.12 * mid + 0.16 * wipe, 0.2, 1), 0.0, None
 
 
-STRENGTH = {'lime': 1.2, 'tarred': 1.3, 'sett': 1.15, 'slate': 1.1, 'straw': 1.0, 'earth': 1.15, 'redbrick': 1.2, 'board': 1.4, 'wet': 1.4, 'tar': 1.3, 'moss': 1.15, 'mud': 1.1, 'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
+def snow():
+    """New snow, blown a little: soft swells, a fine grain, and a crust in places."""
+    big, mid, fine = fbm(2, 2, 321, 4), fbm(5, 5, 322, 5, 0.5), fbm(120, 120, 323, 3, 0.7)
+    blown = fbm(3, 9, 324, 4, 0.5)
+    h = 0.0075 * big + 0.0050 * mid + 0.0022 * blown + 0.0006 * fine
+    crust = smooth(0.15, 0.55, fbm(4, 4, 325, 5) + 0.2 * blown)
+    cav = np.clip((blur(h, 0.05) - h) / 0.006, 0, 1)
+    c = tint(col(0.560, 0.590, 0.640), (col(0.640, 0.660, 0.690), crust * 0.7), (col(0.400, 0.450, 0.540), cav * 0.55))
+    c *= (1 + 0.045 * fine + 0.05 * mid)[..., None]
+    return c, h, np.clip(0.80 - 0.18 * crust + 0.05 * fine, 0.4, 1), 0.0, None
+
+
+def cob():
+    """Lime over rough stone and straw, warm, with the stones showing through as swells and a crack or two."""
+    big, mid, fine = fbm(2, 2, 331, 4), fbm(5, 5, 332, 5), fbm(60, 60, 333, 4, 0.65)
+    lump = fbm(9, 7, 334, 3, 0.45)
+    h = 0.0058 * lump + 0.0024 * mid + 0.0008 * fine
+    old = smooth(0.25, 0.6, fbm(3, 3, 335, 6, 0.6) + 0.2 * big)
+    cav = np.clip((blur(h, 0.03) - h) / 0.004, 0, 1)
+    c = tint(col(0.330, 0.305, 0.262), (col(0.400, 0.378, 0.335), smooth(0, 0.6, lump) * 0.7), (col(0.215, 0.180, 0.135), old * 0.6), (col(0.150, 0.140, 0.125), cav * 0.45))
+    c *= (1 + 0.10 * fine)[..., None]
+    return c, h, np.clip(0.90 + 0.05 * mid, 0.5, 1), 0.0, None
+
+
+def trodden():
+    """What a lane is when it has been walked since Monday: packed, grey, scuffed, with the stones coming through."""
+    big, mid, fine = fbm(2, 2, 341, 4), fbm(7, 7, 342, 5, 0.55), fbm(70, 70, 343, 4, 0.7)
+    scuff = fbm(11, 11, 344, 3, 0.5)
+    bare = smooth(0.22, 0.52, fbm(4, 4, 345, 6, 0.6) + 0.25 * scuff)
+    h = 0.0060 * scuff + 0.0038 * mid + 0.0014 * fine - 0.004 * bare
+    cav = np.clip((blur(h, 0.03) - h) / 0.004, 0, 1)
+    c = tint(col(0.270, 0.285, 0.310), (col(0.400, 0.420, 0.450), smooth(0, 0.5, scuff) * 0.6), (col(0.110, 0.104, 0.098), bare * 0.85), (col(0.150, 0.155, 0.170), cav * 0.5))
+    c *= (1 + 0.16 * fine)[..., None]
+    return c, h, np.clip(0.72 - 0.30 * smooth(0.1, 0.5, big) * (1 - bare) + 0.06 * fine, 0.25, 1), 0.0, None
+
+
+def ice():
+    """Black ice with the pond under it: white cracks that meet, air caught in rows, and dust of snow blown over."""
+    wu, wv = warp(0.16, 3, 351, 4)
+    big, mid, fine = fbm(2, 2, 352, 4), fbm(5, 5, 353, 5, 0.5, wu, wv), fbm(80, 80, 354, 3, 0.6)
+    line = lambda k, s, w: smooth(w, 0.0, np.abs(fbm(k, k, s, 3, 0.4, wu, wv)))
+    crack = np.maximum(line(2, 355, 0.014), 0.6 * line(4, 356, 0.018))
+    dust = smooth(0.12, 0.60, fbm(3, 7, 357, 5) + 0.3 * big)
+    bub = np.clip(-pits(700, 358, 0.004, 0.014, 0.004) / 0.004, 0, 1)
+    h = 0.0011 * mid + 0.0010 * dust - 0.0012 * crack
+    c = tint(col(0.030, 0.052, 0.074), (col(0.058, 0.092, 0.118), smooth(-0.1, 0.5, mid) * 0.7), (col(0.34, 0.42, 0.48), crack * 0.75), (col(0.22, 0.29, 0.34), bub * 0.45), (col(0.50, 0.55, 0.62), dust * 0.55))
+    c *= (1 + 0.05 * fine)[..., None]
+    return c, h, np.clip(0.10 + 0.42 * dust + 0.25 * crack + 0.04 * mid, 0.06, 1), 0.0, None
+
+
+STRENGTH = {'snow': 0.9, 'cob': 1.1, 'trodden': 1.1, 'ice': 1.0, 'lime': 1.2, 'tarred': 1.3, 'sett': 1.15, 'slate': 1.1, 'straw': 1.0, 'earth': 1.15, 'redbrick': 1.2, 'board': 1.4, 'wet': 1.4, 'tar': 1.3, 'moss': 1.15, 'mud': 1.1, 'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
 
 
 def save(name):
@@ -842,9 +893,9 @@ def encode(first=0, count=len(COMMON), prefix=''):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    want, weir, field, school = [a for a in sys.argv[1:] if a in LAYERS], '--weir' in sys.argv, '--field' in sys.argv, '--school' in sys.argv
+    want, weir, field, school, white = [a for a in sys.argv[1:] if a in LAYERS], '--weir' in sys.argv, '--field' in sys.argv, '--school' in sys.argv, '--snow' in sys.argv
     if '--encode' not in sys.argv:
-        for name in want or (SCHOOL_LAYERS if school else FIELD_LAYERS if field else WEIR_LAYERS if weir else COMMON):
+        for name in want or (SNOW_LAYERS if white else SCHOOL_LAYERS if school else FIELD_LAYERS if field else WEIR_LAYERS if weir else COMMON):
             save(name)
     if not want:
-        encode(*((len(COMMON + WEIR_LAYERS + FIELD_LAYERS), len(SCHOOL_LAYERS), 'school_') if school else (len(COMMON + WEIR_LAYERS), len(FIELD_LAYERS), 'field_') if field else (len(COMMON), len(WEIR_LAYERS), 'weir_') if weir else ()))
+        encode(*((len(LAYERS) - len(SNOW_LAYERS), len(SNOW_LAYERS), 'snow_') if white else (len(COMMON + WEIR_LAYERS + FIELD_LAYERS), len(SCHOOL_LAYERS), 'school_') if school else (len(COMMON + WEIR_LAYERS), len(FIELD_LAYERS), 'field_') if field else (len(COMMON), len(WEIR_LAYERS), 'weir_') if weir else ()))

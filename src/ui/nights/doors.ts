@@ -3,7 +3,7 @@ import { Transform } from '../../game/components.ts';
 import { DOOR } from '../../game/data/snowdead.ts';
 import type { Game } from '../../game/game.ts';
 import { doorAt, doors, willOpen } from '../../game/systems/knock.ts';
-import { DOOR_UI } from '../../game/words/snow_dead.ts';
+import { DOOR_UI } from '../../game/words/doors.ts';
 import { Flag, h, Mover, screen, Txt } from '../dom.ts';
 import type { Projector } from '../world.ts';
 

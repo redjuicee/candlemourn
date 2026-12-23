@@ -57,7 +57,7 @@ import { dogTold } from './nights/farthing.ts';
 import { DogNews } from '../game/data/farthing.ts';
 import { ROPE_UI } from '../game/words/ropes.ts';
 import { doors } from '../game/systems/knock.ts';
-import { DOOR_UI } from '../game/words/snow_dead.ts';
+import { DOOR_UI } from '../game/words/doors.ts';
 import { Register } from './register/register.ts';
 import { points } from '../game/trade.ts';
 import { met } from '../game/enemies/again.ts';

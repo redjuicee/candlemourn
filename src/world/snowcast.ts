@@ -37,8 +37,14 @@ function arms(d: DungeonData, a: SpawnSpec, b: SpawnSpec, c: SpawnSpec) {
 }
 function stands(d: DungeonData, a: SpawnSpec, x: number, z: number): boolean {
   for (let k = 0; k < 4; k++) {
-    const i = Math.floor(z + (k & 1 ? 0.4 : -0.4)) * d.w + Math.floor(x + (k & 2 ? 0.4 : -0.4));
+    const i = Math.floor(z + (k & 1 ? 0.5 : -0.5)) * d.w + Math.floor(x + (k & 2 ? 0.5 : -0.5));
     if (d.blocked[i] !== 0 || d.roomOf[i] !== d.roomOf[Math.floor(a.z) * d.w + Math.floor(a.x)]) return false;
+  }
+  // Troughs, posts and carts are not always as big as their cells.
+  const S = d.solids;
+  if (S) for (let i = 0; i + 4 < S.length; i += 5) {
+    const dx = x - S[i]!, dz = z - S[i + 1]!, w = S[i + 2]!, h = S[i + 3]!, c = Math.cos(S[i + 4]!), n = Math.sin(S[i + 4]!);
+    if (h === 0 ? dx * dx + dz * dz < (w + 0.4) ** 2 : Math.abs(dx * c - dz * n) < w + 0.4 && Math.abs(dx * n + dz * c) < h + 0.4) return false;
   }
   return true;
 }

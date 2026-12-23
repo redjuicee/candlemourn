@@ -1,10 +1,10 @@
 // What the heaviest fight asks of a graphics card, counted: draw calls, triangles, passes, memory, and how much of the picture its sparks,
 // smoke and marks on the floor cover. 76 of the dead alive in every place and every small job, for each of the six.
-//   npx vite build && node bench/count.mjs [--on abbey,weir,field,school,toll,quarry,orchard,gate] [--class all|ringer,eater] [--tier high] [--seconds 20] [--json out.json] [--dist dist]
+//   npx vite build && node bench/count.mjs [--on abbey,weir,field,school,snow,toll,quarry,orchard,gate] [--class all|ringer,eater] [--tier high] [--seconds 20] [--json out.json] [--dist dist]
 // --squares counts sprites as whole squares, as they were drawn before Dec 23.
 import fs from 'node:fs'; import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
-const PLACES = ['abbey', 'weir', 'field', 'school'], six = ['mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater'], on = opt('on', [...PLACES, 'toll', 'quarry', 'orchard', 'gate', 'wake'].join()).split(','), who = opt('class', 'all'), tier = opt('tier', 'high'), rows = [];
+const PLACES = ['abbey', 'weir', 'field', 'school', 'snow'], six = ['mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater'], on = opt('on', [...PLACES.slice(0, 4), 'toll', 'quarry', 'orchard', 'gate', 'wake'].join()).split(','), who = opt('class', 'all'), tier = opt('tier', 'high'), rows = [];
 const site = await serve(opt('dist', 'dist')), browser = await launch(a.includes('--webgl'));
 try {
   for (const at of on) for (const cls of who === 'all' ? six : who.split(',')) {

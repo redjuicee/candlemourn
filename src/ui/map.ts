@@ -84,7 +84,7 @@ class Chart {
       // The school is boards walked pale, and a grey river.
       else if (school && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const wet = d.water![z * w + x]! > 0; g.fillStyle = wet ? `rgb(${64 + n},${82 + n * 1.4},${94 + n * 1.6})` : `rgb(${116 + n * 1.6},${114 + n * 1.6},${104 + n * 1.5})`; }
       // The Round is snow, bluer where it has drifted, and the ice on it is darker and has lines in it. The brook is nearly black.
-      else if (snowy && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const wet = d.water !== undefined && d.water[z * w + x]! > 0, ice = d.ice?.[z * w + x] === 1; g.fillStyle = wet ? `rgb(${40 + n},${58 + n * 1.3},${78 + n * 1.6})` : ice ? `rgb(${98 + n * 2.4},${124 + n * 2.4},${146 + n * 2.4})` : `rgb(${146 + n * 2},${158 + n * 2},${182 + n * 1.8})`; }
+      else if (snowy && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const wet = d.water !== undefined && d.water[z * w + x]! > 0, ice = d.ice?.[z * w + x] === 1; g.fillStyle = wet ? `rgb(${40 + n},${58 + n * 1.3},${78 + n * 1.6})` : ice ? `rgb(${58 + n * 1.6},${84 + n * 1.8},${112 + n * 2})` : `rgb(${124 + n * 1.8},${137 + n * 1.8},${163 + n * 1.7})`; }
       // The Weir is wet boards and cobbles, and the river comes up between them.
       else if (weir && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const wet = d.water![z * w + x]! > 0; g.fillStyle = wet ? `rgb(${30 + n},${82 + n * 1.6},${88 + n * 1.8})` : `rgb(${72 + n * 1.5},${78 + n * 1.4},${64 + n * 1.2})`; }
       else g.fillStyle = t === Tile.Pit ? '#07090c' : `rgb(${62 + n * 1.3 + up},${70 + n * 1.3 + up},${80 + n * 1.3 + up})`;
