@@ -199,6 +199,8 @@ export const ringer: Kit = {
 
 /** What is left of his own Peal when the others ring for him. */
 const ownPeal = (g: Game) => (worth(g.ps, Find.ringOut) > 0 ? FIND.ringOut.own : 1);
+/** Whether the Peal he holds is all there. */
+export const gathered = () => M.holding && P.t >= PEAL.contact + FIND.holdIt.full;
 /** He has the button down: it gathers. Let go, it rings, and the rest of the blow is as it always is. */
 function holdPeal(g: Game, held: boolean, dt: number): boolean {
   const H = FIND.holdIt, k = worth(g.ps, Find.holdIt);

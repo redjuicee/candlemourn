@@ -158,7 +158,7 @@
 .pages .pg-trade .hers h3 { margin-bottom: calc(min(1rem, 1vh) - min(1.6rem, 1.5vh)); }
 .pages .marks { display: flex; gap: .6rem; margin-top: auto; } .pages .marks .below { flex: 1 1 auto; justify-content: center; white-space: nowrap; opacity: .62; } .pages .marks .below.on { opacity: 1; color: #ffd9a0; }
 .pages .sellplain { width: 100%; }
-.pages .cell.maygo .lk-cell { box-shadow: 0 0 0 .2rem rgba(226, 171, 88, .85); }
+.pages .cell.maygo { outline: .2rem solid #ffcf86; outline-offset: .15rem; border-radius: .4rem; }
 .pages .lk-cell .knot { position: absolute; right: 5%; bottom: 6%; width: 34%; z-index: 2; filter: drop-shadow(0 .1rem .2rem #000); }
 .pages .sheet .bound { display: flex; align-items: center; gap: .8rem; margin-top: .8rem !important; color: #e88a70; } .pages .sheet .bound svg { flex: none; width: 2.2rem; }
 .pages .sellplain > span:empty { display: none; }

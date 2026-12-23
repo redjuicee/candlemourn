@@ -2,8 +2,8 @@
  * What the things that turn a skill into another do to a night (data/finds.ts, TURNS and the three belongings that ask for a way of playing), against a good
  * ordinary set of the same worth: node test/bot/turned.ts [--class n] [--seeds 2] [--who average,good] [--night 4]
  */
-import { FIND, TURNS, type FindId } from '../../src/game/data/finds.ts';
-import { PEAL } from '../../src/game/data/ringer.ts';
+import { TURNS, type FindId } from '../../src/game/data/finds.ts';
+import { gathered } from '../../src/game/player/kits/ringer.ts';
 import { type Game } from '../../src/game/game.ts';
 import { Bar, CLASS_KEYS, Rarity, SLOT_COUNT } from '../../src/game/ids.ts';
 import { BELONGINGS, buildItem, slotOf } from '../../src/game/keepsakes.ts';
@@ -30,7 +30,7 @@ function dress(g: Game, wear: readonly string[]) {
   refreshStats(g); g.ps.flame = g.ps.flameMax;
 }
 /** For somebody who has read the line: Peal is held until it is all there, and the bowl for two helpings more. */
-for (const h of [HABITS[1]!, HABITS[5]!]) for (const u of h.uses as unknown as { at: number; way?: number; hold?: { longest: number; on: () => boolean } }[]) if (!u.way && u.at === (h.cls === 1 ? Bar.Second : Bar.Q)) u.hold = { longest: h.cls === 1 ? PEAL.contact + FIND.holdIt.full + 0.06 : 1.7, on: () => holds };
+for (const h of [HABITS[1]!, HABITS[5]!]) for (const u of h.uses as unknown as { at: number; way?: number; hold?: { longest: number; on: () => boolean } }[]) if (!u.way && u.at === (h.cls === 1 ? Bar.Second : Bar.Q)) u.hold = { longest: 1.7, on: () => holds && !(h.cls === 1 && gathered()) };
 let holds = false;
 
 const rig = loadRig(false, +arg('area', '0')), only = arg('class', '');
