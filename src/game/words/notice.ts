@@ -7,14 +7,14 @@
 
 /** The paper itself, as it was written. A line with `out` was written and then struck through, not very hard. */
 export const PAPER: { readonly head: string; readonly lines: readonly { readonly text: string; readonly out?: true }[]; readonly foot: string } = {
-  head: 'Wanted, a whole funeral, for one night.',
+  head: 'Wanted, for one night, a whole funeral.',
   lines: [
     { text: 'One to sit. One to ring. One to dig.' },
     { text: 'One to tell the bees, and one to go round the doors.' },
     { text: 'It is a small one. It should not take long.', out: true },
     { text: 'Good candles, and supper after. Come up before dark.' },
   ],
-  foot: 'Ask on the stair.',
+  foot: 'Ask at the Long Vigil.',
 };
 
 export const NOTICE_UI = {

@@ -64,7 +64,7 @@ export const WALKERS: readonly WalkerText[] = [
     door: ['Here we are, then. Mind the gap. There is no gap. Mind it anyway.', 'There is nothing to pay. There never was, coming this way.'],
   },
   {
-    name: 'Winifred Threlfall', line: 'who told the bees everything, and nobody else much', gift: 'My bees sting whoever stands too near you.',
+    name: 'Winifred Threlfall', line: 'who walked her hives up to the heather every August', gift: 'Her bees sting whoever stands too near you.',
     joins: ['They would like to come as well. They will be no trouble to you.', 'Do not flap at them. They only want to know who you are.'],
     other: ['I have told them. They have gone quiet about it.', 'Two of them have stopped behind to sit with that one.', 'Somebody will come up with a light. They always know, with a light.'],
     own: ['They will go on with you a bit. Then they will come back to me.', 'It is warm enough here. You would be surprised how warm they are.'],
@@ -80,7 +80,7 @@ export const WALKERS: readonly WalkerText[] = [
     door: ['It feels wrong not to knock. Would you mind if I knocked?', 'I shall sleep until they stop me.'],
   },
   {
-    name: 'Selina Ormerod', line: 'who was there for all of them, at the other end', gift: 'Once on this road, I get you up again.',
+    name: 'Selina Ormerod', line: 'who was there for all of them, at the other end', gift: 'Once on this road, she gets you up again.',
     joins: ['Hold my bag. Not like that. There, now we are friends.', 'I have walked this road at every hour there is. Never with company.'],
     other: ['That one is only winded. I know the look. Up in the morning.', 'I had that one out in the world in ten minutes. No patience, even then.', 'Breathe out. In looks after itself. That goes for all of you.'],
     own: ['Do not fuss. I tell people not to fuss for a living.', 'I am all right. I am sitting down. It is a very good idea, sitting down.'],
@@ -104,7 +104,7 @@ export const WALKERS: readonly WalkerText[] = [
     door: ['That is the last note. No, it goes on a little. There.', 'Good night. Good night. That was in three parts.'],
   },
   {
-    name: 'Wilf Tiddy', line: 'who lit the lane, and saw himself home in the dark', gift: 'A light that has gone out comes back by itself, two stretches on.',
+    name: 'Wilf Tiddy', line: 'who trimmed every lamp in the lane, and talked to them', gift: 'A light that has gone out comes back by itself, two stretches on.',
     joins: ['Mine is all right. I will just do yours. There.', 'I know which ones smoke. You get to know them.'],
     other: ['I will do that one again in a bit. It only wants a rest.', 'It is the wick, not the oil. It is nearly always the wick.', 'I have the matches. I have eleven. That is plenty.'],
     own: ['Well, that is funny. No, it is. You will see it later on.', 'I can see all right. I never had a light myself, going home.'],

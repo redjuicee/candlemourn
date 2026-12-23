@@ -23,7 +23,7 @@ export const FINISHED_FIELD: readonly Finished[] = [
   { name: 'Old Joan Pettit', line: 'who was bent double, and danced', kind: 'gleaner' },
   { name: 'Ellen Vane', line: 'who found three rings, and gave them back', kind: 'gleaner' },
   { name: 'Kezzy Bright', line: 'who put the baby down in the shade of a stook', kind: 'gleaner' },
-  { name: 'Ruth Applegarth', line: 'who had pockets sewn inside her pockets', kind: 'gleaner' },
+  { name: 'Ruth Applegarth', line: 'who tied her hat on with a stocking', kind: 'gleaner' },
   { name: 'Wilf Sorley', line: 'who was sent to help, and found a hedgehog', kind: 'gleaner' },
   { name: 'Etta Mossop', line: 'who wore her mother\'s apron, twice round', kind: 'gleaner' },
   { name: 'Clary Benbow', line: 'who picked the poppies out, and kept them', kind: 'gleaner' },

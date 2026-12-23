@@ -21,7 +21,7 @@ That is where the door goes. **The Late House** is an inn over the hill, where t
 | `tobit` | **Tobit Fenn** | small things: rings, brooches, lanterns; buys anything | A pawnbroker who never forgets a thing and never remembers a face. |
 | `maud` | **Sister Maud** | strengthening and changing (the dipping pot) | Poured candles at the Long Vigil and left the week before it went wrong. She has not decided what that makes her. |
 
-**What Ida is told, night by night** (six short beats, one each night, said once when you first come home that night; the last on night 6): she sat up for you as a child too; you went out for one night, eleven years ago; she never let the lantern's flame out in the house; *what was my name?* she asks once, lightly; and then you know it. Nobody says "mother" out loud. You did to Ida what the valley did to its dead, and you mend it. There is one evening for each night that anybody begins, whichever of the five it is (`nightsBegun`). That is the long story, told entirely by one person pouring tea.
+**What Ida is told, night by night** (six short beats, one each night, said once when you first come home that night; the last on night 6): she sat up for you as a child too; you went out for one night, eleven years ago; she never let the lantern's flame out in the house; *what was my name?* she asks once, lightly; and then you know it. Nobody says "mother" out loud. You did to Ida what the valley did to its dead, and you mend it. There is one evening for each night that anybody begins, whichever of the six it is (`nightsBegun`). That is the long story, told entirely by one person pouring tea.
 
 **What else they say** is in `src/game/words/house.ts`, and when is in `src/game/remarks.ts`. `remarkOf(g, who)` and `threadOf(g, who)` only read; a page shows the line and calls `commands.said(key, mark)`. What has been said is kept in the register's numbers as `said.<topic>.<who>`. The order as she comes up to somebody (`greeting` in `src/ui/pages/people.ts`): news of the other places, the night's own greeting, any other remark, the thread of whoever is out, one new line a night about nothing much (`talkOf`, from the ninth night), the weather. A letter is found by `count(g, 'letters')`, and shows in the register's last leaf.
 
@@ -35,7 +35,7 @@ That is where the door goes. **The Late House** is an inn over the hill, where t
 - **A new night** after the first starts on the mat of the Late House, by the fire.
 - Coming home mends her fully and fills the flask. The dead lose interest and go back to what they were doing. The clock on the bill stops.
 
-## Five coats
+## Six coats
 
 On the wall by Ida's chair, this side of her cupboard, hang six coats, one for each of the six (docs/CLASSES.md). They are clicked like a door and walked up to like a person: `HomeSpec.pegs` is where they hang, `HomeSpec.coats` where she stops, `Doorway.index` 4, and `g.home.coats` is true while she stands there. The page *Who goes in tonight?* (`src/ui/who.ts`) opens by itself and closes with `commands.leave()`. It is the same page as before the first night (`asksWho` in `engine/keep.ts`) and behind "Somebody else tonight" on the title page.
 
@@ -80,7 +80,7 @@ Everything that came after the first evening, in the order a player meets it. *H
 | Skills done the other way | when the skill has done its work often enough | A line in the middle, once; on the page of the trade |
 | Farthing | the candle of the Ferry School | He is there. A line of his own, F to say hello |
 | The Wake, the Long Way Home | two and three candles, wherever (`JOB_AFTER_ANY`) | On the page of small jobs |
-| The Night of the Notice | shut (`NOTICE_OPEN`) | |
+| The Night of the Notice | once Ida has her name back | The paper on the inside of the door, a line about it, its sign |
 | A controller | whenever a button on it is pressed | Every hint says the button from then on; all of them behind Esc, *Keys and controller* |
 
 ## Things to wear
@@ -110,7 +110,7 @@ A weapon and some cherished things belong to one class. They can lie in anybody'
 | She sells for | score x 0.5 |
 | She buys for | score x 5 (a kept thing about 175) |
 | Shelves | Bess 5 (snuffer, shroud, hood, gloves, boots), Tobit 3 (ring, brooch, lantern), at today's item level, and never below what the night before ended with; new after each lamp and each night. No cherished things |
-| Bought back | the last 6 things sold, at the price paid. Bess and Tobit both buy anything, and both keep the same six |
+| Bought back | the last 12 things sold, at the price paid. Bess and Tobit both buy anything, and both keep the same twelve |
 | Strengthen (Maud) | +8% of its first numbers a step, 5 steps; 130, 208, 333, 532, 852, half for the small places. After them +5% a step up to the fifteenth, from 1,363, each 1.3 times the one before: what pennies are for once the rest is bought |
 | Change one line (Maud) | choose the line, get another of the same slot; 120, and 60 more each time on the same thing, half for the small places. Not the first line: that is what the slot always gives |
 | Cupboard (Ida) | 32 places, free |
@@ -190,4 +190,4 @@ The interface only reads state and calls `g.commands`. Commands wait in one queu
 
 ## What is spoken of when
 
-The first evening there are the fire and the two who buy and sell. With the first candle come the pot, the board and the small jobs, with the second the coats and the register, with the third the scale, with the fourth the almanack (`isOut` in `src/ui/nights/news.ts`). Each is said once, in one line, at most two in a visit, and a small lantern hangs over whatever is new until somebody has been to look. Nothing is locked: whoever clicks on it earlier finds it.
+The first evening there are the fire and the two who buy and sell. With the first candle come the pot, the board and the small jobs, with the second the coats, with the third the register and the scale, with the fourth the almanack (`isOut` in `src/ui/nights/news.ts`). Each is said once, in one line, at most two in a visit, and a small lantern hangs over whatever is new until somebody has been to look. Nothing is locked: whoever clicks on it earlier finds it.

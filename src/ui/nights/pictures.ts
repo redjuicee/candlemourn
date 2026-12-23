@@ -51,7 +51,7 @@ const LIST = new Uint8Array(KINDNESS_COUNT);
 /** One of them in a row: its picture, how many of it, and its slip when the pointer rests on it. */
 export function gift(k: number, n: number, slip: Slip): HTMLElement {
   const own = kindFor(k), el = h('span', `gift${own >= 0 ? ` own c${own}` : ''}`, kindPicture(k), ...(n > 1 ? [h('b', '', String(n))] : []));
-  el.setAttribute('aria-label', `${KINDNESSES[KINDNESS_IDS[k]!].name}. ${KINDNESSES[KINDNESS_IDS[k]!].line}`);
+  el.setAttribute('aria-label', `${KINDNESSES[KINDNESS_IDS[k]!].name}. ${handText(KINDNESSES[KINDNESS_IDS[k]!].line)}`);
   el.addEventListener('pointerenter', () => slip.show(el, k, n)); el.addEventListener('pointerleave', () => slip.hide());
   return el;
 }

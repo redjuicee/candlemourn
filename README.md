@@ -10,13 +10,13 @@ An isometric action RPG for the browser. In the valley of Sallow three candles d
 
 - Five places, each with its own dead and somebody who keeps a light in it: an abbey, a weir, a field at harvest, a school with a lamp, and a lane where it has not stopped snowing.
 - Six trades: the Mourner, the Ringer, the Sexton, the Teller, the Bidder and the Sin-Eater, with two ways of doing nearly everything they do. Whoever isn't out can come along.
-- 66 kindnesses left at the lamps, notices on a board, fifteen of the dead whom somebody asks after, and a stair that always goes on down.
+- 72 kindnesses left at the lamps, notices on a board, fifteen of the dead whom somebody asks after, and a stair that always goes on down.
 - An almanack with the same night for everybody, six small jobs, the longest of them a road with somebody walking behind you, and a scale for those who want it harder.
 - A house that is open late and wants mending, with four people in it, a cupboard, a shop, a dipping pot and a register. Later on, a dog. Later still, a notice on the inside of the door.
 
 ## Keys
 
-Left button walks and strikes, right button, Q, W, E and R are the skills, Space steps, 1 drinks. I keepsakes, K the trade, B the register, M the map, F takes what stands before you, P stops everything for a picture, Esc pauses. All of them can be changed. A controller works as well, on every page. Every key can be changed in the settings, and there is a press for walking with W A S D.
+Left button walks and strikes, right button, Q, W, E and R are the skills, Space steps, 1 drinks. I keepsakes, K the trade, B the register, M the map, F takes what stands before you, P is for pictures, Esc pauses. Any but Esc can be changed in the settings, and one press there makes W A S D walk.
 
 P puts everything away but the picture and stops the night: drag and wheel move the eye, Enter keeps a PNG, P or Esc goes back.
 

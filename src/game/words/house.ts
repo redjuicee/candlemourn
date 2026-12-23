@@ -1,5 +1,5 @@
 /**
- * What the four of the Late House say about things that have happened, by the topics of game/remarks.ts; the five short threads, one
+ * What the four of the Late House say about things that have happened, by the topics of game/remarks.ts; the six short threads, one
  * for each class; and what Ida tells by the fire once she has her name back. House rules are in docs/LORE.md; no imports but types.
  *
  * At most 70 characters a line. Nobody says what Ida is to you, and none of the others says her name.
@@ -127,7 +127,7 @@ export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey,
     tobit: ["I can't put a price on that. I've tried. I keep writing down names."],
     maud: ['It is warm, that one. No, it was warm when you came in.'],
   },
-  // The first candle each of the five has put out.
+  // The first candle each of the six has put out.
   'first.mourner': { bess: ['You sit well. Most people fidget, and it shows in the seat.'], tobit: ['You put candles out? I sell the other end of that trade.'] },
   'first.ringer': { ida: ['I heard that. I stood at the sink and counted.'], bess: ['You ring from the legs. The rest of them ruin their shoulders.'] },
   'first.sexton': { tobit: ["I've had that spade in twice. It never stops long."], maud: ['I never saw where they went after. You did. Was it dry?'] },

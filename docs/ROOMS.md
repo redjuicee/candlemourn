@@ -613,7 +613,7 @@ Before this there were 28 to 33 scenes in a place, and all but one of them stood
 
 - **How.** `ROOMY` is added to the seed of such a night (`src/game/data/extras.ts`), so the save and a page that is opened again keep it, and the rest of the plan is what the same seed gives without it. `src/world/extras.ts` looks for a far wall with nothing on it and room enough behind it; where there is none there is no room. The scenes are data in `src/game/data/vignettes_extras.ts`; what no kit has is made in `src/fx/places/extraart.ts`, two draws for a room.
 - **Rules.** 8 x 8 m. One thing to look at, one thing to do (F or a click), once a night. Nothing that belongs to a night (happenings, who was asked after, lamps, chests) is ever in one. The almanack's nights have none, since everybody has the same one there.
-- **Open or not.** `EXTRA_OPEN` in `src/game/data/extras.ts`: a room is only open once somebody has looked at it in the game. The two of the Weir and the two of the School are walked and tested, and wait for that.
+- **Open or not.** `EXTRA_OPEN` in `src/game/data/extras.ts`: a room is only open once somebody has looked at it in the game. All ten are.
 - **To see them.** `?rooms&seed=1&area=weir` has them all, open or not, and `node bench/extras.mjs /tmp/out`. `node test/bot/extras.ts` walks them.
 
 | Room | To look at | To do, or to be wary of |
