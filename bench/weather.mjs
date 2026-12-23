@@ -15,6 +15,7 @@ try {
         // Somewhere near the middle that can be stood on.
         let best = [r.x + r.w / 2, r.z + r.d / 2], far = 1e9; const w = g.nav.walkable ?? null; for (let x = r.x + 2; x < r.x + r.w - 2; x++) for (let z = r.z + 2; z < r.z + r.d - 2; z++) { const q = (x - r.x - r.w / 2) ** 2 + (z - r.z - r.d / 2) ** 2; if (q < far && !d.opaque[(z | 0) * d.w + (x | 0)] && (!w || w[(z | 0) * d.w + (x | 0)])) { far = q; best = [x + 0.5, z + 0.5]; } }
         const put = () => { T.x[p] = T.px[p] = best[0]; T.z[p] = T.pz[p] = best[1]; }; put(); for (let i = 0; i < 150; i++) { cm.stepOnly(); if (i < 20) put(); }
+        const sign = (kind, x, z, size) => { const k = g.events.emit(5, -1, cm.slam, kind, best[0] + x, 0, best[1] + z, size); g.events.w[k] = 3; g.events.dx[k] = 0.6; g.events.dz[k] = 0.8; }; sign(0, 3.4, -2.2, 2.2); sign(2, -4, 1, 5);
         const i = cm.view.renderer.info; i.autoReset = false; await cm.advance(1.4); i.reset(); await cm.advance(0); const n = [i.render.drawCalls / 2, Math.round(i.render.triangles / 2)];
         if (flash) { const s = cm.weather; for (let k = 0; k < 4000 && s.flash < 0.9; k++) await cm.tick(false, false); await cm.advance(0); }
         i.autoReset = true; return `draws ${n[0]} tris ${n[1]} place ${g.level.place}`;

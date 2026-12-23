@@ -43,7 +43,7 @@ import { spawnHester } from './game/enemies/hester.ts';
 import { boss } from './game/enemies/keepers.ts';
 import { STEP } from './game/game.ts';
 import { Simulation } from './game/run.ts';
-import { PLACE_KEYS, AreaId, CLASS_KEYS } from './game/ids.ts';
+import { PLACE_KEYS, AreaId, CLASS_KEYS, SkillId } from './game/ids.ts';
 import { WHO } from './game/text.ts';
 import { isDone, newSave, readSave, withClass, type Save } from './game/save.ts';
 import { readyOpening, tellOpening, told } from './ui/story/story.ts';
@@ -383,7 +383,7 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ place: PLACE_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, weather: overhead, inPicture, dead: deadAt(area), keeper: () => boss(g), more: moreMind, spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, along, damage, candle, chooseAtWake, road, hall: burning, notice, F: components.Fighter, longway: { chooseArm, atBench, buy },
+    ready: !still, weather: overhead, slam: SkillId.TollSlam, inPicture, dead: deadAt(area), keeper: () => boss(g), more: moreMind, spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, along, damage, candle, chooseAtWake, road, hall: burning, notice, F: components.Fighter, longway: { chooseArm, atBench, buy },
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);

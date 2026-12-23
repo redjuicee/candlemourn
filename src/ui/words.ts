@@ -84,7 +84,7 @@ export class Notices {
 }
 
 /** `weather`: the word for it, said once, at the first stair. */
-export function placeNotice(n: Notices, p: Place, weather = '') { n.say(PLACES[p].title, weather ? `${PLACES[p].under}. ${weather}` : PLACES[p].under, 'place'); }
+export function placeNotice(n: Notices, p: Place, weather = '') { n.say(PLACES[p].title, weather ? `${PLACES[p].under}. ${weather}` : PLACES[p].under, 'place'); } // alloc-ok: when she comes to a place for the first time in a night
 /** nth: which lamp of the night this is, from 1. */
 export function memoryNotice(n: Notices, nth: number, area: number) { const m = keeperOf(area).memories[nth - 1]; if (m) n.say('', m, 'memory'); }
 
