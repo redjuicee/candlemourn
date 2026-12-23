@@ -31,7 +31,7 @@ export class Story {
     this.go = button('', () => { const { then } = this; this.then = null; if (!then) { this.finish(); return; } if (!this.ready) { this.then = then; return; } uiSound(UiSound.Title); then(); }, { main: true }); this.go.hidden = true;
     this.past = h('button', 'past0', keyCap('Esc'), h('span', '', OPENING_UI.skip)); this.past.type = 'button'; this.past.addEventListener('click', (e) => { e.stopPropagation(); this.finish(); });
     this.leaf = h('div', 'leaf0', h('div', 'plate0', this.stage.el), h('div', 'under0', this.who, this.text, this.go), this.roll);
-    this.el = h('div', 'story', this.leaf, this.wicks, this.more, this.past); paper(this.el); this.el.style.clipPath = '';
+    this.el = h('div', 'tale', this.leaf, this.wicks, this.more, this.past); paper(this.el); this.el.style.clipPath = '';
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.text.setAttribute('aria-live', 'polite'); this.el.inert = true;
     this.el.addEventListener('click', (e) => { if (!(e.target as Element).closest('button')) this.next(); });
     // Before anybody else: while the book is open no key means anything but this.

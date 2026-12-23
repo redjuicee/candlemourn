@@ -223,7 +223,7 @@ export class Ending {
       this.page.style.transform = `translateY(${-this.shift.toFixed(1)}px)`;
     }
   }
-  private showLeaf(page: typeof THREE | typeof LAMP) { const bits = [this.stage.el, h('h2', '', page.title), ...page.lines.map((l) => h('p', '', l)), this.turn]; for (const b of this.leafBits) b.remove(); this.leafBits = bits; this.leaf.append(...bits); this.part = 3; this.leafed = true; this.leaf.inert = false; this.leafOn.set(true); this.turn.focus({ preventScroll: true }); this.stage.clear(); void this.stage.show(page === LAMP ? 'lamp' : 'three', [], page.seen); } // alloc-ok: once in all the nights
+  private showLeaf(page: typeof THREE | typeof LAMP) { const bits = [h('div', 'plate1', this.stage.el), h('div', 'words1', h('h2', '', page.title), ...page.lines.map((l) => h('p', '', l)), this.turn)]; for (const b of this.leafBits) b.remove(); this.leafBits = bits; this.leaf.append(...bits); this.part = 3; this.leafed = true; this.leaf.inert = false; this.leafOn.set(true); this.turn.focus({ preventScroll: true }); this.stage.clear(); void this.stage.show(page === LAMP ? 'lamp' : 'three', [], page.seen); } // alloc-ok: once in all the nights
   /** The ledger moves aside, and what one can do now stands beside it. */
   private finish() {
     this.part = 2;

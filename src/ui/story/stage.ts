@@ -51,7 +51,7 @@ let px = 0, py = 0;
 if (typeof window !== 'undefined') window.addEventListener('pointermove', (e) => { px = (e.clientX / innerWidth) * 2 - 1; py = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
 
 export class Stage {
-  readonly el = h('div', 'stage'); private layers: { el: HTMLElement; depth: number }[] = []; private x = 0; private y = 0; private t = 0; private asked = 0; private still = false;
+  readonly el = h('div', 'etching'); private layers: { el: HTMLElement; depth: number }[] = []; private x = 0; private y = 0; private t = 0; private asked = 0; private still = false;
   /** How far the sheets come apart, in hundredths of the width, and how slowly they drift. */
   private readonly apart: number;
   constructor(apart = 1.5) { this.apart = apart; this.el.setAttribute('role', 'img'); }

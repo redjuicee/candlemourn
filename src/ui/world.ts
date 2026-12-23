@@ -361,7 +361,7 @@ class Signs {
     if (inside && !quiet && hung && news[6]! > 0 && Math.hypot(home.door.x + BOARD_X - x, home.door.z + BOARD_Z - z) < Math.min(best, 2.6)) near = 6;
     if (inside && !quiet && news[7]! > 0 && Math.hypot(home.door.x + BOOK_X - x, home.door.z + BOOK_Z - z) < Math.min(best, 2.2)) near = 7;
     for (let i = 1; i <= 7; i++) {
-      const show = inside && !quiet && (i === who || (i === near && !(who >= 6 && near >= 6))); const hangs = i > 3 && news[i] === 2 && inside && !title; this.on[i]!.set(show); this.fresh[i]!.set(hangs); if (!show && !hangs) continue;
+      const show = inside && !quiet && (i === who || (i === near && !(who >= 6 && near >= 6))); const hangs = i > 3 && news[i] === 2 && inside; this.on[i]!.set(show); this.fresh[i]!.set(hangs); if (!show && !hangs) continue;
       if (i === 6) { this.name[6]!.set(NIGHTS_UI.board); this.what[6]!.set(NIGHTS_UI.boardUnder); this.lit[6]!.set(who === 6); p.at(home.door.x + BOARD_X, TALL[6]!, home.door.z + BOARD_Z); this.spot[6]!.to(p.x, p.y); continue; }
       if (i === 7) { this.name[7]!.set(REGISTER_UI.title); this.what[7]!.set(REGISTER_UI.under); this.lit[7]!.set(who === 7); p.at(home.door.x + BOOK_X, TALL[7]!, home.door.z + BOOK_Z); this.spot[7]!.to(p.x, p.y); continue; }
       const at = i === 5 ? home.pegs : home.people[i]!; this.name[i]!.set(i === 5 ? WHO.coats : npcName(i, told)); this.what[i]!.set(i === 5 ? WHO.coatsWhat : TRADES[i]!); this.lit[i]!.set(i === who);
