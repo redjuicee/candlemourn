@@ -67,7 +67,7 @@ export class PerrinFx {
         // Through the door and across the floor: whoever stood there has had hers.
         for (let i = 0; i < N; i++) {
           if (!(lane.called & (1 << i))) continue;
-          const gx = lane.gates[i * 2]!, gz = lane.gates[i * 2 + 1]!, l = Math.max(1, Math.hypot(x - gx, z - gz)), ux = (x - gx) / l, uz = (z - gz) / l;
+          const gx = lane.gates[i * 2]!, gz = lane.gates[i * 2 + 1]!, l = Math.max(1, Math.sqrt((x - gx) ** 2 + (z - gz) ** 2)), ux = (x - gx) / l, uz = (z - gz) / l;
           for (let k = 0; k < 7 * share; k++) { const d = rnd() * l, off = spread((l - d) * 0.45), px = gx + ux * d + uz * off, pz = gz + uz * d - ux * off; p.spawn(k % 2 ? leaf : powder, px, y + 0.3, pz, ux * 5, 1.2, uz * 5, 1); }
           for (let k = 0; k < 9 * share; k++) p.spawn(leaf, gx + spread(0.4), y + 1 + rnd() * 0.5, gz + spread(0.4), ux * 7 + spread(1.5), 0.8, uz * 7 + spread(1.5), 1, rnd() * 0.1);
         }
