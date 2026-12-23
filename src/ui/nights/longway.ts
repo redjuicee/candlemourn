@@ -76,12 +76,12 @@ export class LongRoad {
   /** Under the small map: the road so far, and what has been found on it. */ readonly drawn: HTMLElement; private readonly found = h('p', 'found2 lk-price'); private readonly purse: Txt; private readonly jingle: Animation;
   private readonly root: HTMLElement; private readonly slip: Slip; private readonly p = new Projector(); private readonly say = new LongSay(); private g: Game | null = null;
   private readonly arms: Arm[] = []; private readonly stop: Stop; private left = false; private readonly deaf: Flag; private over = -1;
-  private readonly column: HTMLElement; private readonly shown: Flag; private readonly faces: { el: HTMLElement; face: HTMLElement; on: Flag; out: Flag; home: Flag; who: number; pop: Animation }[] = [];
+  private readonly column: HTMLElement; private readonly shown: Flag; private readonly faces: { el: HTMLElement; face: HTMLElement; on: Flag; out: Flag; home: Flag; wanted: Flag; who: number; pop: Animation }[] = [];
   private readonly waits: HTMLElement; private readonly waitOn: Flag; private readonly waitSpot: Mover; private readonly waitName: Txt; private readonly waitLine: Txt;
   private readonly bubble: HTMLElement; private readonly saysOn: Flag; private readonly saysSpot: Mover; private readonly saysText: Txt;
   private readonly beads: SVGElement[] = []; private readonly here: SVGElement; private readonly window2: SVGElement; private stretch = -2;
   /** Lines that wait: who says them, over whom (a place behind her, -1 at x, z), what, after how long. */
-  private readonly queue: { place: number; x: number; z: number; text: string; wait: number }[] = []; private place = -1; private x = 0; private z = 0; private left2 = 0; private breath = 0; private was = false; /** Seconds since the last word. */ private quiet = 0;
+  private readonly queue: { place: number; x: number; z: number; text: string; wait: number }[] = []; private place = -1; private x = 0; private z = 0; private left2 = 0; private breath = 0; private was = false; /** Seconds since the last word. */ private quiet = 0; private calls = -1;
 
   constructor(root: HTMLElement, slip: Slip) {
     this.root = root; this.slip = slip;
@@ -92,7 +92,7 @@ export class LongRoad {
     this.column = h('div', 'behind'); this.shown = new Flag(this.column, 'on'); root.append(this.column);
     for (let i = 0; i < BEHIND; i++) {
       const face = h('i', 'face'), el = h('div', 'one', h('span', 'round', face), h('i', 'rflame', svg(LIT)), h('i', 'rsmoke', svg(SMOKE))); this.column.append(el);
-      const f = { el, face, on: new Flag(el, 'on'), out: new Flag(el, 'out'), home: new Flag(el, 'home'), who: -2, pop: ready(el, [{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,1.4,.4,1)' }) }; this.faces.push(f);
+      const f = { el, face, on: new Flag(el, 'on'), out: new Flag(el, 'out'), home: new Flag(el, 'home'), wanted: new Flag(el, 'wanted'), who: -2, pop: ready(el, [{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,1.4,.4,1)' }) }; this.faces.push(f);
       el.addEventListener('pointerenter', () => this.tells(i)); el.addEventListener('pointerleave', () => slip.hide());
     }
     this.stop = new Stop(root);
@@ -137,6 +137,9 @@ export class LongRoad {
         break;
       case News.Joined: this.speaks(place, 0, 0, this.say.line(b, Occasion.Joins), 0.5); this.faces[place] && replay(this.faces[place]!.pop); break;
       case News.WentOut: this.queue.length = 0; this.left2 = 0; this.saysOn.set(false); this.speaks(-1, x, z, this.say.line(b, Occasion.Own), 0.2); this.another(Occasion.Other, place, 1.4); if (this.faces[place]) replay(this.faces[place]!.pop); break;
+      // Before anything else that waits to be said: there is not much time.
+      case News.Wants: this.queue.length = 0; if (this.left2 <= 0 || this.calls !== place) { this.left2 = this.breath = 0; this.speaks(place, 0, 0, this.say.call(), 0); this.calls = place; } if (this.faces[place]) replay(this.faces[place]!.pop); break;
+      case News.Ducked: if (this.faces[place]) replay(this.faces[place]!.pop); break;
       case News.LitAgain: if (this.faces[place]) replay(this.faces[place]!.pop); break;
       case News.Door: this.speaks(-1, x, z, this.say.line(b, Occasion.Door), 0); break;
       case News.Chosen: if (this.queue.length === 0 && this.quiet > 12) { const w = road.walkers; for (let k = 0; k < BEHIND; k++) { const at = (k + b + road.stretch) % BEHIND; if (w.who[at]! >= 0 && w.lit[at]) { this.speaks(at, 0, 0, this.say.going(), 0.4); break; } } } break;
@@ -203,8 +206,8 @@ export class LongRoad {
   private line() {
     const w = road.walkers;
     for (let i = 0; i < BEHIND; i++) {
-      const f = this.faces[i]!, who = w.who[i]!; if (who !== f.who) { f.who = who; if (who >= 0) { f.face.replaceChildren(svg(walkerFace(who))); f.el.style.setProperty('--own', LIGHT_OF[who]!); f.el.className = `one ${kinClass(who)}${f.on.value ? ' on' : ''}${f.out.value ? ' out' : ''}${f.home.value ? ' home' : ''}`; f.el.setAttribute('aria-label', WALKERS[who]!.name); } } // alloc-ok: when somebody else walks there
-      f.on.set(who >= 0); f.out.set(who >= 0 && !w.lit[i]); f.home.set(w.home[i] === 1);
+      const f = this.faces[i]!, who = w.who[i]!; if (who !== f.who) { f.who = who; if (who >= 0) { f.face.replaceChildren(svg(walkerFace(who))); f.el.style.setProperty('--own', LIGHT_OF[who]!); f.el.className = `one ${kinClass(who)}${f.on.value ? ' on' : ''}${f.out.value ? ' out' : ''}${f.home.value ? ' home' : ''}${f.wanted.value ? ' wanted' : ''}`; f.el.setAttribute('aria-label', WALKERS[who]!.name); } } // alloc-ok: when somebody else walks there
+      f.on.set(who >= 0); f.out.set(who >= 0 && !w.lit[i]); f.home.set(w.home[i] === 1); f.wanted.set(road.wanted[i] === 1);
     }
   }
   /** The beads of the little road: where she has been, and where she is. */

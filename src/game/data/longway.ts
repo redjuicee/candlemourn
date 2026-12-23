@@ -76,20 +76,24 @@ export const ROAD = {
   named: { hp: 2, power: 0.85, company: 0.45, two: 5 },
   /** The walkers: how far apart in line, how fast they go, how long one is safe once it has ducked and after how long it has breath to duck again, how wide each is to a blow, how far from the wall they stand, how far from the gate and from each other; when she is less than `shy` metres into the room on their side they go over to the other. */
   line: { first: 1.5, apart: 1.05, speed: 6.6, ducks: 1, again: 5, safe: 2.2, radius: 0.22, wall: 0.4, spread: 0.8, beside: 2, shy: 5.5 },
+  /** One of the small dead turns from her and goes for the last light in line. By round: from which stretch on, how often, how many at once. `after`: not in the first seconds of a stretch; `from`: only one that far from her; `near`: how near is there; `takes`: how long it has to stand there; `shy`, `fast` as in enemies/chore.ts. */
+  strays: { first: [3, 1, 0], every: [12, 9, 8], most: [1, 2, 2], after: 6, from: 3, near: 1, takes: 1.5, shy: 2, fast: 0.8 },
+  /** From this round and this stretch on the wind is up in every fight, and so often: heard and walked through as at the last gate (windEnd). */
+  windy: { round: 3, first: 2, every: 19, after: 9 },
   /** A bench: this share of her life. The road itself gives a little at every post. */
-  rest: 0.34, post: 0.2,
+  rest: 0.34, post: 0.12,
   /** Pennies: a fight, and a little more for each stretch; one with a name; what a purse holds. Whoever goes out keeps this share, and so does whoever goes home early. */
-  pennies: { fight: 14, each: 2, named: 24, purse: [18, 40] }, kept: 0.5,
+  pennies: { fight: 14, each: 2, named: 24, /** For each light that is brought over a narrow place. */ over: 9, purse: [18, 40] }, kept: 0.5,
   /** Tobit's cart, by Ware: what each costs. A swallow; a pie (share of her life); a whetstone (her hand harder for the rest of the road); a light put right. */
   wares: { price: [26, 18, 34, 38], pie: 0.45, stone: 0.12 },
   /** *Not on the map*: how likely it is one of its own four and not just another of the kinds; how likely that one goes well; what it gives. How near she has to come. */
   unknown: { scene: 0.55, well: 0.65, eats: 0.3, near: 1.8 },
   /** The narrow place: how often something comes along each of its lines, how long it is seen before; by Across how fast it goes and how wide it is; what it does to her (a share of her life) and how it pushes. */
-  narrow: { every: 3.9, warns: 1.2, speed: [6.5, 6, 5], radius: [0.6, 1, 1.2], hurts: 0.09, push: 5 },
+  narrow: { every: 2.6, warns: 1.2, speed: [6.5, 6, 5], radius: [0.6, 1, 1.2], hurts: 0.09, push: 5, /** How high the tide stands in its beds between two waves, and how fast it comes up and runs off, a second. */ ebb: 0.35, rises: 1.1, falls: 0.4 },
   /** The crowd at the last gate, in waves. The dog. The wind: how long, how often, how long one hears it coming, how far she has to have walked meanwhile, and how many come with it, in how many waves. */
   crowdEnd: { waves: 5, many: 1.5, gap: 22 }, dogEnd: { hp: 13, power: 1.25, scale: 1.75, pups: 2, every: 16 }, windEnd: { seconds: 80, every: 11, warns: 2.6, walks: 5, crowd: 0.3, waves: 2 },
   /** The hill: seconds from the last gate to the last door, and between two doors. */
-  hill: { doors: 1.6, stays: 3 },
+  hill: { doors: 1.6, stays: 4.2 },
   /** Score for each light that gets there. */
   each: 20,
 } as const;

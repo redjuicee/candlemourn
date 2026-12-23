@@ -13,6 +13,7 @@ import { homeSoFar } from '../register/walked.ts';
 import { JobId } from '../../game/data/jobs.ts';
 import { JOB_COUNTS, roundAfter, roundMeant, roundNow, payFor, paysFull, roundOpen, sitPay, stubsOf } from '../../game/systems/jobs.ts';
 import { clock, JOB_WORDS, JOBS_UI as W, WAKE_UI } from '../../game/words/jobs.ts';
+import { ROUND_LINES } from '../../game/words/longway.ts';
 import { PARISH_LONGWAY, PARISH_UNSEEN } from '../../game/words/parish.ts';
 import { Flag, h, num, ready, replay, Scale, svg, Txt } from '../dom.ts';
 import { button } from '../look/look.ts';
@@ -98,9 +99,9 @@ export class JobPage {
   private turn(r: number) {
     const g = this.g!, { counts } = g.home.register, id = this.at, can = this.can(); this.round = r;
     this.rounds.replaceChildren(...(can && JOB_ROUNDS[id]! > 1 ? W.rounds.map((name, i) => {
-      const open = roundOpen(counts, id, i + 1), b = h('button', `${i + 1 === r ? 'at' : ''}`, h('b', '', name), h('span', '', ...stubs(stubsOf(counts, id, i + 1)))); b.type = 'button'; b.tabIndex = -1; b.disabled = !open; b.setAttribute('aria-label', `${W.round} ${i + 1}. ${open ? W.roundLines[i] : W.roundShut}`);
+      const open = roundOpen(counts, id, i + 1), b = h('button', `${i + 1 === r ? 'at' : ''}`, h('b', '', name), h('span', '', ...stubs(stubsOf(counts, id, i + 1)))); b.type = 'button'; b.tabIndex = -1; b.disabled = !open; b.setAttribute('aria-label', `${W.round} ${i + 1}. ${open ? (id === JobId.Home ? ROUND_LINES : W.roundLines)[i] : W.roundShut}`);
       b.addEventListener('click', () => { uiSound(UiSound.Hover); this.turn(i + 1); }); return b;
-    }) : []), ...(can ? [h('p', '', h('b', '', JOB_ROUNDS[id] === 1 ? WAKE_UI.noEnd : W.roundLines[r - 1]!), h('span', '', `${W.pays} ${W.pennies.replace('#', JOB_ROUNDS[id] === 1 ? `${sitPay(0, paysFull(g, id))} to ${sitPay(3, paysFull(g, id))}` : `${payFor(1, r, paysFull(g, id))} to ${payFor(3, r, paysFull(g, id))}`)}, ${JOB_ROUNDS[id] === 1 ? `${WAKE_UI.pays}, ` : ''}${paysFull(g, id) ? W.full : W.part}.`), h('em', '', !JOB_GIFTS[id] ? '' : counts[JOB_COUNTS[id]!.gift] ? W.had : W.first))] : []));
+    }) : []), ...(can ? [h('p', '', h('b', '', JOB_ROUNDS[id] === 1 ? WAKE_UI.noEnd : (id === JobId.Home ? ROUND_LINES : W.roundLines)[r - 1]!), h('span', '', `${W.pays} ${W.pennies.replace('#', JOB_ROUNDS[id] === 1 ? `${sitPay(0, paysFull(g, id))} to ${sitPay(3, paysFull(g, id))}` : `${payFor(1, r, paysFull(g, id))} to ${payFor(3, r, paysFull(g, id))}`)}, ${JOB_ROUNDS[id] === 1 ? `${WAKE_UI.pays}, ` : ''}${paysFull(g, id) ? W.full : W.part}.`), h('em', '', !JOB_GIFTS[id] ? '' : counts[JOB_COUNTS[id]!.gift] ? W.had : W.first))] : []));
     this.note.textContent = can && g.level.state === 'playing' && g.level.lampsLit > 0 ? W.tonight : ''; this.go.disabled = !can; (can ? this.go : this.back).focus({ preventScroll: true });
   }
   private take() { const g = this.g; if (!this.open || this.busy || !g || !this.can()) return; this.busy = true; uiSound(UiSound.Title); this.el.classList.add('leaving'); g.commands.toJob(this.at, roundMeant(g.home.register.counts, this.at, this.round)); }

@@ -61,6 +61,7 @@ import { has, notice } from '../game/notice/state.ts';
 import { Held } from '../game/data/notice.ts';
 import { JobId } from '../game/data/jobs.ts';
 import { clock, JOB_WORDS, JOBS_UI, WAKE_UI } from '../game/words/jobs.ts';
+import { ROUND_LINES } from '../game/words/longway.ts';
 import { JobNews } from '../game/jobs/job.ts';
 import { DeedLines } from './register/lines.ts';
 import { WAYS_TEXT, WAYS_UI } from '../game/words/ways.ts';
@@ -325,7 +326,7 @@ class Interface implements Presenter {
       case Ev.Rope: if (e.v[i]! > 0) { this.hints.done('rope'); this.notices.say('', ROPE_UI.sat[c ? 1 : 0], 'aside'); } else this.notices.say('', ROPE_UI.nobody, 'aside'); break;
       case Ev.Knock: if (c === 0) { this.hints.done('knock'); const l = doors.lamp[e.b[i]!]!; this.notices.say('', e.v[i]! > 0 ? DOOR_UI.opened[l >= 0 && g.level.lamps[l]!.lit ? 1 : 0] : DOOR_UI.brick, 'aside'); } break;
       case Ev.Job: {
-        if (g.run.job === JobId.Notice) break; const w = JOB_WORDS[g.run.job]!; if (c >= JobNews.Own) this.longRoad.event(g, i, this.notices); else if (c === JobNews.Begins) this.notices.say(w.begin, w.rule, 'agreed'); else if (c === JobNews.Says) this.notices.say('', w.says[e.b[i]!] ?? '', 'aside'); else if (c === JobNews.Done) this.notices.say(w.timed ? `${WAKE_UI.over} ${clock(g.level.job!.score)}` : JOBS_UI.overDone[e.b[i]!]!, '', 'agreed'); else if (c === JobNews.Who) { const b = w.bigs?.[e.b[i]!]; if (b) this.notices.say(b.name, b.line, 'agreed'); } else if (c === JobNews.Lost) this.notices.say(JOBS_UI.overLost, '', 'agreed'); // alloc-ok: once, when it is over
+        if (g.run.job === JobId.Notice) break; const w = JOB_WORDS[g.run.job]!; if (c >= JobNews.Own) this.longRoad.event(g, i, this.notices); else if (c === JobNews.Begins) this.notices.say(w.begin, g.run.job === JobId.Home && g.run.round > 1 ? ROUND_LINES[g.run.round - 1]! : w.rule, 'agreed'); else if (c === JobNews.Says) this.notices.say('', w.says[e.b[i]!] ?? '', 'aside'); else if (c === JobNews.Done) this.notices.say(w.timed ? `${WAKE_UI.over} ${clock(g.level.job!.score)}` : JOBS_UI.overDone[e.b[i]!]!, '', 'agreed'); else if (c === JobNews.Who) { const b = w.bigs?.[e.b[i]!]; if (b) this.notices.say(b.name, b.line, 'agreed'); } else if (c === JobNews.Lost) this.notices.say(JOBS_UI.overLost, '', 'agreed'); // alloc-ok: once, when it is over
         break;
       }
       case Ev.Notice: this.notice.event(g, i, this.notices); break;

@@ -26,20 +26,20 @@ const WHITE: Rgb = [1, 1, 1], FOAM: Rgb = [0.55, 0.72, 0.78], WARNS: Rgb = [2.4,
 /** One mote in each one's colour. */
 const own: readonly Spec[] = LIGHTS.map((color) => ({ kind: P.Glow, color, life: 0.9, size: 0.05, end: 0.012, gravity: -0.8, drag: 1.6, wobble: 0.3, vary: 0.45 }));
 const straw: Spec = { ...smoke, color: [0.24, 0.23, 0.26], life: 0.9, size: 0.5, end: 1.5, gravity: 0, drag: 0.4, cover: 0.2 };
-/** Metres between two steps of theirs; a key of the lights that nobody else holds (index.ts); at most so many real lights among them. */
-const STRIDE = 0.62, KEY = 6200, REAL = 3, DOORS = 12;
+/** LOOKS: seconds they stand on their doorstep and look round at her before they go in. Metres between two steps of theirs; a key of the lights that nobody else holds (index.ts); at most so many real lights among them. */
+const STRIDE = 0.62, KEY = 6200, REAL = 3, DOORS = 12, LOOKS = 1.5;
 
 export class LongwayFx implements JobFx {
   private readonly fx: Fx; private readonly folk: Walkers; private readonly barrel: Barrels; private readonly sheep: Props;
   /** By place behind her: how far into the stride, how much of one, how bright, how far down, how far seated; where the last foot fell. */
-  private readonly phase = new Float32Array(BEHIND); private readonly wide = new Float32Array(BEHIND); private readonly lit = new Float32Array(BEHIND); private readonly duck = new Float32Array(BEHIND); private readonly sits = new Float32Array(BEHIND); private readonly foot = new Float32Array(BEHIND); private readonly turn = new Float32Array(BEHIND); private readonly gone = new Float32Array(BEHIND);
+  private readonly phase = new Float32Array(BEHIND); private readonly wide = new Float32Array(BEHIND); private readonly lit = new Float32Array(BEHIND); private readonly duck = new Float32Array(BEHIND); private readonly sits = new Float32Array(BEHIND); private readonly foot = new Float32Array(BEHIND); private readonly turn = new Float32Array(BEHIND); private readonly gone = new Float32Array(BEHIND); /** Seconds on their own doorstep. */ private readonly turns = new Float32Array(BEHIND);
   /** The windows: how lit each is. */
-  readonly panes = new Float32Array(DOORS); private readonly doors = new Uint8Array(DOORS); private near = 0; private blows = 0; private blowX = 0; private blowZ = 0;
+  readonly panes = new Float32Array(DOORS); private readonly doors = new Uint8Array(DOORS); /** Seconds until whoever stands before it is in. */ private readonly opens = new Float32Array(DOORS); private near = 0; private blows = 0; private blowX = 0; private blowZ = 0;
   constructor(fx: Fx, v: View) {
     this.fx = fx; const n = makeNoise(); this.folk = new Walkers(BEHIND + 1, n); this.folk.add(v.scene);
     this.barrel = new Barrels(CROSSING, n); this.sheep = new Props('fx sheep', sheepGeometry(), CROSSING * 3, n, true); this.barrel.add(v.scene); this.sheep.add(v.scene);
   }
-  attach(_g: Game) { this.lit.fill(0); this.sits.fill(0); this.gone.fill(0); this.panes.fill(0); this.doors.fill(0); this.blows = 0; const w = road.walkers; for (let i = 0; i < BEHIND; i++) { this.turn[i] = w.rot[i]!; if (w.who[i]! >= 0) { this.lit[i] = w.lit[i]!; this.sits[i] = 1 - w.lit[i]!; } } }
+  attach(_g: Game) { this.lit.fill(0); this.sits.fill(0); this.gone.fill(0); this.turns.fill(0); this.opens.fill(0); this.panes.fill(0); this.doors.fill(0); this.blows = 0; const w = road.walkers; for (let i = 0; i < BEHIND; i++) { this.turn[i] = w.rot[i]!; if (w.who[i]! >= 0) { this.lit[i] = w.lit[i]!; this.sits[i] = 1 - w.lit[i]!; } } }
   event(g: Game, i: number): boolean {
     const b = g.events; if (b.type[i] !== Ev.Job || b.c[i]! < News.NextStretch) return false;
     const { fx } = this, p = fx.parts, x = b.x[i]!, z = b.z[i]!, y = floor(g, x, z), who = b.b[i]!, c = LIGHTS[who] ?? HOME;
@@ -55,7 +55,7 @@ export class LongwayFx implements JobFx {
       case News.Knocks: p.ring(dust, 9, x, 0.2, z, 0.3, 1.9, 0.6, 0.8); return true;
       case News.Gust: if (who === 1) { this.blows = 1; this.blowX = Math.sin(b.v[i]!); this.blowZ = Math.cos(b.v[i]!); } return true;
       // In at their own door: the window behind it is theirs from now on.
-      case News.Door: { p.burst(own[who]!, 16, x, y + 0.9, z, 0.2, 0.8, 1); const h = this.homes(g); let best = -1, d = 1e9; for (let k = 0; k < Math.min(DOORS, h.length); k++) { const q = (h[k]!.x - x) ** 2 + (h[k]!.z - z) ** 2; if (q < d && !this.doors[k]) { d = q; best = k; } } if (best >= 0) this.doors[best] = 1; return true; }
+      case News.Door: { p.burst(own[who]!, 16, x, y + 0.9, z, 0.2, 0.8, 1); const h = this.homes(g); let best = -1, d = 1e9; for (let k = 0; k < Math.min(DOORS, h.length); k++) { const q = (h[k]!.x - x) ** 2 + (h[k]!.z - z) ** 2; if (q < d && !this.doors[k]) { d = q; best = k; } } if (best >= 0) { this.doors[best] = 1; this.opens[best] = LOOKS + 0.3; } return true; }
       default: return true;
     }
   }
@@ -67,11 +67,14 @@ export class LongwayFx implements JobFx {
     for (let i = 0; i < BEHIND; i++) {
       const who = w.who[i]!; if (who < 0) { this.lit[i] = this.wide[i] = this.gone[i] = 0; continue; }
       const x = w.px[i]! + (w.x[i]! - w.px[i]!) * alpha, z = w.pz[i]! + (w.z[i]! - w.pz[i]!) * alpha, on = w.lit[i] === 1, down = w.down[i]! > g.time && on, pace = w.pace[i]!;
-      // In at the door: they are gone in half a second, and nothing of them is left outside.
-      if (w.home[i]) { this.gone[i] = Math.min(1, this.gone[i]! + dt * 2.2); if (this.gone[i]! >= 1) continue; } else this.gone[i] = 0;
+      // At the door they turn round once more, hold up their light and bow; then they are gone in half a second, and nothing of them is left outside.
+      let faces = w.rot[i]!, bows = 0; if (w.home[i]) { this.turns[i] = this.turns[i]! + dt; const s = this.turns[i]!; if (s < LOOKS) { faces = Math.atan2(Transform.x[g.player]! - x, Transform.z[g.player]! - z); bows = s > 0.45 && s < 1.15 ? Math.sin((s - 0.45) / 0.7 * 3.1416) * 0.5 : 0; } } else this.turns[i] = 0;
+      if (w.home[i] && this.turns[i]! > LOOKS) { this.gone[i] = Math.min(1, this.gone[i]! + dt * 2.2); if (this.gone[i]! >= 1) continue; } else this.gone[i] = 0;
       this.wide[i] = this.wide[i]! + (Math.min(1, pace / 3.2) - this.wide[i]!) * near; this.phase[i] = (this.phase[i]! + pace * dt * (3.1416 / STRIDE) * 0.62) % 6.2832; this.lit[i] = this.lit[i]! + ((on ? 1 : 0) - this.lit[i]!) * Math.min(1, dt * (on ? 3 : 7)); this.duck[i] = this.duck[i]! + ((down ? 1 : 0) - this.duck[i]!) * Math.min(1, dt * 14); this.sits[i] = this.sits[i]! + ((on ? 0 : 1) - this.sits[i]!) * Math.min(1, dt * 3.4);
-      let to = w.rot[i]! - this.turn[i]!; to -= Math.round(to / 6.2832) * 6.2832; this.turn[i] = this.turn[i]! + to * near;
-      this.one(g, i, who, x, z, this.turn[i]!, this.phase[i]!, this.wide[i]!, this.lit[i]! * (1 - this.gone[i]!), this.duck[i]!, this.sits[i]!, t);
+      let to = faces - this.turn[i]!; to -= Math.round(to / 6.2832) * 6.2832; this.turn[i] = this.turn[i]! + to * near;
+      this.one(g, i, who, x, z, this.turn[i]!, this.phase[i]!, this.wide[i]!, this.lit[i]! * (1 - this.gone[i]!) * (road.wanted[i] ? 0.72 + 0.28 * Math.sin(t * 19 + i) * Math.sin(t * 7.3) - 0.3 * road.tug[i]! : 1), Math.max(bows, this.duck[i]!), this.sits[i]!, t);
+      // Somebody has set out for this light: the ground says so, and how near they are to having it.
+      if (road.wanted[i] && on && !down) fx.over.push(D.WarnCircle, x, floor(g, x, z), z, 0.85, 0, 1, 0, WARNS, 0.75, 0.2, Math.min(1, road.tug[i]!), i * 0.13, 0.5);
       // A foot falls twice in a stride: dust, a print in the snow, a wet one by the river.
       const step = Math.floor(this.phase[i]! / 3.1416); if (step !== this.foot[i]) { this.foot[i] = step; if (pace > 0.8) { const side = step ? 0.1 : -0.1, sx = Math.cos(this.turn[i]!) * side, sz = -Math.sin(this.turn[i]!) * side; if (cold || wet) fx.stamp(D.Print, x + sx, floor(g, x, z), z + sz, 0.16, Math.sin(this.turn[i]!), Math.cos(this.turn[i]!), 0, cold ? TRODDEN : WET, 1, cold ? 0.42 : 0.3, cold ? 6 : 2.4); else p.spawn(dust, x + sx, floor(g, x, z) + 0.06, z + sz, 0, 0.1, 0, 0.24); } }
       if (!on && this.sits[i]! > 0.8 && rnd() < dt * 0.9) { const a = this.turn[i]!; p.spawn(wisp, x - Math.cos(a) * 0.34 + Math.sin(a) * 0.3, 0.42, z + Math.sin(a) * 0.34 + Math.cos(a) * 0.3, 0, 0.3, 0, 0.7); }
@@ -117,10 +120,10 @@ export class LongwayFx implements JobFx {
     if (road.stage !== Stage.Hill) return;
     const h = this.homes(g), { fx } = this, dt = fx.dt;
     for (let k = 0; k < Math.min(DOORS, h.length); k++) {
-      const q = h[k]!; this.panes[k] = this.panes[k]! + ((this.doors[k] ? 1 : 0) - this.panes[k]!) * Math.min(1, dt * 1.6); const m = this.panes[k]! * (1 + 0.04 * Math.sin(t * 5 + k * 1.9)), s = Math.sin(q.rot), c = Math.cos(q.rot);
+      const q = h[k]!; if (this.opens[k]! > 0) this.opens[k] = this.opens[k]! - dt; const lit = this.doors[k] === 1 && this.opens[k]! <= 0; this.panes[k] = this.panes[k]! + ((lit ? 1 : 0) - this.panes[k]!) * Math.min(1, dt * 1.6); const m = this.panes[k]! * (1 + 0.04 * Math.sin(t * 5 + k * 1.9)), s = Math.sin(q.rot), c = Math.cos(q.rot);
       const W = DOOR + 0.95, wx = q.x + c * W, wz = q.z - s * W, d = g.dungeon, y = d.ground?.[Math.floor(q.z) * d.w + Math.floor(q.x)] ?? 0; if (m < 0.02) continue;
       fx.decals.push(D.Window, wx + s * 0.3, y, wz + c * 0.3, 0.62, s, c, 1.1, HOME, 0.75 * m, 0, 0.7); fx.parts.show(P.Glow, HOME, 0.3 * m, wx - s * 0.75, y + 1.5, wz - c * 0.75, 0, 1, 0, 1.5, 1.5, 0.3 + k * 0.05, 0.5);
-      if (this.doors[k]) { const l = fx.lights.q; l[0] = wx; l[1] = y + 1.5; l[2] = wz; l[3] = 5 * m; l[4] = 6; fx.lights.keep(KEY + 20 + k, HOME, LightFlag.NoShadow); if (rnd() < dt * 1.5) fx.parts.spawn(ember, wx + spread(0.3), y + 1.6, wz + spread(0.3), 0, 0.5, 0, 0.5); }
+      if (lit) { const l = fx.lights.q; l[0] = wx; l[1] = y + 1.5; l[2] = wz; l[3] = 5 * m; l[4] = 6; fx.lights.keep(KEY + 20 + k, HOME, LightFlag.NoShadow); if (rnd() < dt * 1.5) fx.parts.spawn(ember, wx + spread(0.3), y + 1.6, wz + spread(0.3), 0, 0.5, 0, 0.5); }
     }
   }
 }

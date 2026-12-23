@@ -32,6 +32,8 @@ export const road = {
     /** Ducks they have left on this stretch; until when they are down and nothing reaches them; stretches since the light went out. */ ducks: new Uint8Array(BEHIND), down: new Float64Array(BEHIND), out: new Uint8Array(BEHIND),
     /** Up the hill: 1 through their own door. */ home: new Uint8Array(BEHIND),
   },
+  /** By place behind her: whether one of the dead has set out for that light, and how nearly it has it (0 to 1). */
+  wanted: new Uint8Array(BEHIND), tug: new Float32Array(BEHIND),
   /** Somebody who wants walking stands here, or -1. */
   waits: -1, waitsX: 0, waitsZ: 0,
   /** How strong each walker's gift is now, 0 for none (by walker). What Nobody gives stands under that gift's own name; `today`: which. By Kin: how many lit. */
