@@ -82,6 +82,15 @@ export class MoreFx {
     return false;
   }
 
+  /** The boat itself: a dark shape as wide as its way, a lantern at the bow, and the water opening on both sides of it. It is where the floor is hit just now, and goes through without stopping. */
+  private boat(g: Game) {
+    const m = moreMind, B = MORE.boat, fx = this.fx, p = fx.parts; if (m.kind !== MoreKind.Boat || g.level.bossPhase <= 0) return;
+    const deep = (B.floor * 2) / B.rows, w = -B.floor + ((g.time - m.from - B.warn) / B.each + 0.5) * deep; if (w < -B.floor - 5 || w > B.floor + 5) return;
+    const k = saturate((B.floor + 4 - Math.abs(w)) / 3), x = m.cx + m.uz * m.ax + m.ux * w, z = m.cz - m.ux * m.ax + m.uz * w;
+    for (let i = 0; i < 4; i++) fx.decals.push(D.Dark, x - m.ux * i * 1.25, 0, z - m.uz * i * 1.25, i === 0 ? 1.1 : 1.75, 0, 1, 0, LAMP, 0, 0.8 * k, 0);
+    p.show(P.Glow, LAMP_HOT, 0.8 * k, x, 1.7, z, 0, 1, 0, 0.5, 0.5, 0.2); fx.lights.hold(KEY + 1, x, 1.7, z, LAMP, 3 * k, 6, LightFlag.NoShadow);
+    for (let side = -1; side <= 1; side += 2) for (let i = 0; i < 2; i++) { const out = side * (1.1 + rnd() * 0.6), back = rnd() * 1.4; p.spawn(i ? spray : splash, x + m.uz * out - m.ux * back, 0.12, z - m.ux * out - m.uz * back, m.uz * side * 2.4 + m.ux, 1.6 + rnd(), -m.ux * side * 2.4 + m.uz, 1.1); }
+  }
   /** Miss Allbright has a piece of chalk: strokes in each of her nine squares, so that one can count along, and two feet where somebody is to stand still. */
   private chalk(g: Game) {
     const over = this.fx.over, m = moreMind, N = MORE.nine;
@@ -100,7 +109,7 @@ export class MoreFx {
 
   /** The light that is left out of it. After the warnings, so that it lies over the dark of them. */
   frame(g: Game) {
-    this.chalk(g);
+    this.chalk(g); this.boat(g);
     const fx = this.fx, m = moreMind, here = g.level.bossPhase > 0 && g.time < m.safeTill && g.time >= m.safeFrom;
     this.on = saturate(this.on + (here ? fx.dt * 6 : -fx.dt * 6));
     if (this.on < 0.02) return;
