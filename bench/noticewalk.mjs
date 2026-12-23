@@ -26,3 +26,5 @@ try {
     console.log(name, JSON.stringify(s), `${((Date.now() - t0) / 1000).toFixed(0)} s`);
     if (!only.length || only.includes(name)) { await page.waitForTimeout(700); await page.screenshot({ path: `${out}/${name}.png`, timeout: 120000 }); }
   }
+  if (log.length) console.log([...new Set(log)].slice(0, 12).join('\n'));
+} finally { await browser.close(); site.close(); }
