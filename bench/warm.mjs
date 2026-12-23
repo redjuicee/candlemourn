@@ -3,6 +3,7 @@
 // level, a death, the house and everybody in it, every page of the interface, the boss and the ending,
 // then the start of a later night in a page of its own, and lists every pipeline, texture, target and buffer made on the way.
 //   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later|ringer|sexton|teller|bidder|eater] [--q "weather=1&rooms"]
+// --short with --area: one lamp, all that shows, the rooms and the way home and out, but not whoever keeps the candle: for a second look at a place, as in each of its weathers.
 // --area weir|field|school|snow plays that place instead: its dead, everything its effects can do, its lamps and gates, who keeps its candle in all three parts, and the end.
 // The rooms that are only there on some nights are gone into too, when the address has them (--q rooms). The Long Way Home and the Night of the Notice: bench/road.mjs --late, bench/noticecount.mjs.
 // --job toll|quarry|orchard|gate|wake plays a small job: three dishes, everything it has news of (Ev.Job), a minute of it, and the last page.
@@ -19,7 +20,7 @@ await page.addInitScript(SPY);
 await page.goto(`${site.url}?still&ui${part === 'later' ? '&night=3&dog=6' : part === 'first' ? '' : part === 'area' ? `&area=${opt('area')}` : part === 'job' ? `&job=${opt('job')}` : `&class=${part}`}&seed=${opt('seed', 1)}&tier=${opt('tier', 'high')}${has('webgl') ? '&webgl' : ''}${opt('q') ? `&${opt('q')}` : ''}`);
 await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, { timeout: 240000, polling: 200 });
 await page.waitForTimeout(1500);
-const played = await page.evaluate(async ([every, part]) => {
+const played = await page.evaluate(async ([every, part, short]) => {
   const cm = window.__cm, { g } = cm, C = window.candlemourn.components, T = C.Transform, H = C.Health, seen = [], loading = window.__made.length;
   let n = 0, visited = false;
   const run = async (name, seconds, scripted, each) => { window.__scene = name; seen.push(name); console.log(`scene ${name}`); for (let i = 0; i < seconds * 60; i++) { each?.(i); await cm.tick(scripted, i < 2 || n++ % every === 0); } };
@@ -74,7 +75,7 @@ const played = await page.evaluate(async ([every, part]) => {
     const E = g.events, dead = g.run.area === 1 ? [21, 22, 23] : g.run.area === 2 ? [25, 26, 27] : g.run.area === 4 ? [35, 36, 37, 38] : [29, 30, 31], school = g.run.area === 3, Fi = C.Fighter, Mo = C.Model;
     const some = () => { const p = near(); for (const id of dead) for (let k = 0; k < 2; k++) { const e = cm.spawnEnemy(g, id, p.x + 2 + k, p.z + 1.5 - k * 2, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } };
     g.ps.godMode = true; await run('the first room', 1.5, false);
-    for (const l of g.dungeon.lamps) { go(l, 1.1); some(); await run('lamp', 4, false); await run('its room', 5, true); }
+    for (const l of short ? g.dungeon.lamps.slice(0, 1) : g.dungeon.lamps) { go(l, 1.1); some(); await run('lamp', 4, false); await run('its room', 5, true); }
     for (const l of g.level.lamps) if (!l.lit) { l.lit = true; g.level.lampsLit++; }
     for (const x of g.dungeon.extras ?? []) { go(x); await run(`room ${x.kind}`, 2, false); go(x.at); await run(`room ${x.kind}`, 0.1, false); g.commands.doExtra(); await run(`done in room ${x.kind}`, 9, false); }
     // Whatever the fight did not happen to show: every event the effects of a place answer to, one after another.
@@ -84,6 +85,7 @@ const played = await page.evaluate(async ([every, part]) => {
       if (school) { const e = E.emit([52, 53, 54, 55, 56][n % 5], g.player, 1, [n % 2, n % 4, 0, n % 2, n % 3][n % 5], p.x + 0.5, 1.8, p.z, 6); E.w[e] = 1; }
       if (n % 5 === 0) for (const s of school ? [38, 80, 82, 83, 84, 85, 87, 88, 89] : [25, 26, 29, 30, 31, 9, 10, 11, 12, 13, 14, 15]) { const t = E.emit(5, g.player, s, 2, p.x, 1.2, p.z, 3); E.dx[t] = 1; E.w[t] = 0.1; const h = E.emit(4, g.player, 2, s, p.x, 0, p.z, 3); E.dx[h] = 1; }
     });
+    if (short) { await visit(true); return { loading, seen, draws: Math.round(n / every), facts: { died: true, visited: true, met: true, area: g.run.area, lamps: g.level.lampsLit, state: 'ended', steps: g.tick } }; }
     const gate = g.dungeon.gates[0]; if (gate) { go(gate, 2.5); await run('the last gate', 3, false); }
     const A = g.dungeon.arenaLamps, mid = g.dungeon.boss ?? { x: A[0].x, z: A[0].z };
     // As for somebody who has been here often, on a heavy night: everything they have (data/more.ts).
@@ -154,7 +156,7 @@ const played = await page.evaluate(async ([every, part]) => {
   { const e = boss(); if (e >= 0) H.hp[e] = 1; }
   await run('his end', 12, true); g.commands.finishCandle(); await run('the ending', 10, false);
   return { loading, seen, draws: Math.round(n / every), facts: { died, met, visited, state: g.level.state, lamps: g.level.lampsLit, level: g.ps.level, steps: g.tick } };
-}, [+opt('every', 12), part]).catch((e) => ({ error: String(e) }));
+}, [+opt('every', 12), part, has('short')]).catch((e) => ({ error: String(e) }));
 const made = await page.evaluate(() => window.__made);
 await page.close();
 if (played.error) { console.error(played.error, errors.slice(0, 5)); bad = true; continue; }

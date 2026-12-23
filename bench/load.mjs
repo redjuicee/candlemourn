@@ -1,5 +1,5 @@
 // How much is downloaded and how long a new visitor waits, at a given speed of their line.
-//   npx vite build && node bench/load.mjs [--mbps 50] [--ping 30] [--tier low] [--area weir|field] [--dist dist]
+//   npx vite build && node bench/load.mjs [--mbps 50] [--ping 30] [--tier low] [--area weir|field] [--rest: and what comes behind the door] [--dist dist]
 // The times after the download include compiling shaders and preparing on this computer. Without a
 // graphics card that part says little about a player's.
 import { launch, serve } from './browser.mjs';
@@ -17,10 +17,12 @@ await page.addInitScript(() => {
 const unused = new Set(); page.on('console', (m) => { const f = /resource \S+?\/(assets\/\S+) was preloaded/.exec(m.text()); if (f) unused.add(f[1]); });
 await page.goto(`${site.url}?tier=${opt('tier', 'low')}&seed=1&area=${opt('area', 'abbey')}`, { timeout: 120000 });
 await page.waitForFunction(() => window.__t.playable, null, { timeout: 300000, polling: 200 });
+const door = total, many = files.size;
+if (a.includes('--rest')) { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(12000); }
 const { t, says } = await page.evaluate(() => ({ t: window.__t, says: window.__says }));
 await browser.close(); site.close();
 const twice = [...files].filter(([, n]) => n > 0);
-console.log(`${(total / 1e6).toFixed(1)} MB in ${twice.length} files at ${mbps} Mbit/s`);
+console.log(`${(door / 1e6).toFixed(2)} MB in ${many} files at ${mbps} Mbit/s${a.includes('--rest') ? `, ${(total / 1e6).toFixed(2)} MB with all that comes behind the open door, in ${twice.length} files` : ''}`);
 console.log(`first paint ${(t.paint / 1000).toFixed(1)} s, title and candle ${(t.title / 1000).toFixed(1)} s, playable ${(t.playable / 1000).toFixed(1)} s`);
 console.log(JSON.stringify(says));
 for (const [f, n] of times) if (n > 1 && !f.startsWith('blob:')) console.log(`FETCHED ${n} TIMES: ${f}`);

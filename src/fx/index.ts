@@ -723,61 +723,49 @@ export class Fx implements Presenter {
   }
 
   private showBodies(v: View, g: Game, alpha: number) {
-    const q = this.bodies, now = g.time, f = this.f, at_ = this.where, hx = this.px, hz = this.pz;
+    const q = this.bodies, p = this.parts, now = g.time, dt = this.dt, f = this.f, at_ = this.where, hx = this.px, hz = this.pz;
     let lit = 0, close = 0;
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, x = Transform.px[e]! + (Transform.x[e]! - Transform.px[e]!) * alpha, y = Transform.py[e]! + (Transform.y[e]! - Transform.py[e]!) * alpha, z = Transform.pz[e]! + (Transform.z[e]! - Transform.pz[e]!) * alpha;
       if (Math.abs(x - v.focusX) > 18 || Math.abs(z - v.focusZ) > 18) continue;
-      const model = Model.id[e]!, dead = g.world.has(e, Corpse);
+      const model = Model.id[e]!, k = Model.scale[e]!, seed = Model.seed[e]!, dead = g.world.has(e, Corpse);
+      // A sixth of a second after the fall the wick is out, and there is nothing left to show.
+      if (dead && e !== g.player && Corpse.t[e]! > 0.17) continue;
       at_[0] = x; at_[1] = y; at_[2] = z;
-      if (e === g.player) this.hero(g, e, alpha);
+      if (e === g.player) { this.px = x; this.py = y; this.pz = z; this.mourner(g, e, x, y, z, lerpAngle(Transform.prot[e]!, Transform.rot[e]!, alpha)); }
       else if (model === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) { if (!dead) herDog(this, e, at_, alpha); }
       else if (!Model.hidden[e]) {
         if (!dead && Fighter.side[e] === Side.Dead && (x - hx) * (x - hx) + (z - hz) * (z - hz) < 30) close += isBig(model) ? 2 : 1;
         const burning = Model.flame[e]! * v.lights.hush * (1 - Model.dissolve[e]!) * (dead ? saturate(1 - Corpse.t[e]! * 6) : 1);
         if (burning > 0.02) {
-          f[4] = burning; this.wick(v, g, e, alpha);
+          anchorTo(e, Bone.Flame, at_, alpha);
+          f[0] = at[0]!; f[1] = at[1]!; f[2] = at[2]!; f[5] = 1; f[6] = seed; f[7] = (Transform.px[e]! - Transform.x[e]!) * 6; f[8] = (Transform.pz[e]! - Transform.z[e]!) * 6;
+          if (model === ModelId.Osmer) this.osmer(v, g, e, at[0]!, at[1]!, at[2]!, k, burning);
+          else if (model === ModelId.Hester) hesterFlame(this, g, e, at[0]!, at[1]!, at[2]!, k, burning, dt);
+          else if (model === ModelId.Wickhound) {
+            const rot = Transform.rot[e]!, s = Math.sin(rot), c = Math.cos(rot), ax = at[0]!, ay = at[1]!, az = at[2]!;
+            f[3] = 0.055 * k; f[5] = 0.9;
+            for (let w = 0; w < 3; w++) { const o = 0.12 - w * 0.24; f[0] = ax + s * o; f[1] = ay - w * 0.03; f[2] = az + c * o; f[4] = (0.2 - w * 0.03) * k * burning; f[6] = (seed + w * 0.31) % 1; this.burn(P.Flame, WICK_HOUND, 0, 0.25); }
+          } else if (model === ModelId.Chandler) { f[3] = 0.1 * k; f[4] = 0.24 * k * burning; f[5] = 0.85; this.burn(P.Flame, WICK_CHANDLER, 0, 0.25); f[3] = f[4] = 0.42; f[5] = 0.08; this.burn(P.Glow, MOLTEN, 0.3, 0); }
+          else { const big = isBig(model); f[3] = (big ? 0.13 : 0.075) * k; f[4] = (big ? 0.46 : 0.26) * k * burning; this.burn(P.Flame, big ? WICK_TOLLMAN : model === ModelId.TallowedB ? WICK_B : FLAME, 0, 0.25); }
           if (lit < fxOptions.headLights && model !== ModelId.Osmer) { lit++; this.lights.hold(e + 1, at[0]!, at[1]! + 0.15, at[2]!, FLAME, 0.34 * burning, 3.2, LightFlag.NoShadow | LightFlag.Flicker); }
         }
       }
       if (dead) continue;
       if (this.weir !== null) this.weir.body(g, e, at_);
-      if (Status.burnUntil[e]! > now) this.afire(g, e);
-      if (Status.stunUntil[e]! > now && e !== g.player) this.dizzy(e);
+      if (Status.burnUntil[e]! > now) {
+        const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound || model === ModelId.Goose ? 0.55 : isBig(model) ? 1.9 : isBoss(model) ? 2.2 : 1.15) * k, wide = (isBig(model) || isBoss(model) ? 0.5 : 0.24) * k;
+        f[3] = 0.25 * k * left; f[4] = 0.85 * k * left; f[5] = 0.6 * (e === g.player ? 1 : this.atFeet(x, z)); f[7] = f[8] = 0;
+        for (let s = 0; s < 3; s++) { const side = (s - 1) * wide * 0.8 + spreadOf(seed, s) * 0.1; /* on the side the camera sees */ f[0] = x + 0.32 * k + side; f[1] = y + tall * (0.12 + 0.2 * ((s + 1) % 3)); f[2] = z + 0.32 * k - side; f[6] = (seed + s * 0.37) % 1; this.burn(P.Flame, FLAME, 0, 0.25); }
+        this.owed[e] = this.owed[e]! + dt * 15 * p.share;
+        while (this.owed[e]! >= 1) { this.owed[e] = this.owed[e]! - 1; const o = p.o; o[0] = x + 0.2 + spread(wide); o[1] = y + rnd() * tall; o[2] = z + 0.2 + spread(wide); o[3] = spread(0.3); o[4] = 0.5; o[5] = spread(0.3); o[6] = 1; o[7] = 0; p.go(rnd() < 0.7 ? R.fireSmall : R.ember); }
+      }
+      if (Status.stunUntil[e]! > now && e !== g.player) {
+        const top = y + (isBig(model) ? 2.7 : 1.75) * k, q2 = p.q;
+        for (let s = 0; s < 3; s++) { const a = this.time * 3.4 + s * 2.094; q2[0] = x + Math.cos(a) * 0.42 * k; q2[1] = top + Math.sin(a * 1.7) * 0.06; q2[2] = z + Math.sin(a) * 0.42 * k; q2[3] = q2[5] = q2[11] = 0; q2[4] = 1; q2[6] = q2[7] = 0.07; q2[8] = 0.8; q2[9] = s * 0.3; q2[10] = 0.1; p.put(P.Glow, SOUL); }
+      }
     }
     this.close = close;
-  }
-  // What each of them has on is a function of its own that takes no fractions: in one long function the browser stops folding the small ones in, and every
-  // fraction handed to them is an object (10 KB a frame with a hall on fire). They stand at `where`; how high the wick burns comes in f[4].
-  private wick(v: View, g: Game, e: number, alpha: number) {
-    const f = this.f, burning = f[4]!, model = Model.id[e]!, k = Model.scale[e]!, seed = Model.seed[e]!;
-    anchorTo(e, Bone.Flame, this.where, alpha);
-    f[0] = at[0]!; f[1] = at[1]!; f[2] = at[2]!; f[5] = 1; f[6] = seed; f[7] = (Transform.px[e]! - Transform.x[e]!) * 6; f[8] = (Transform.pz[e]! - Transform.z[e]!) * 6;
-    if (model === ModelId.Osmer) this.osmer(v, g, e, at[0]!, at[1]!, at[2]!, k, burning);
-    else if (model === ModelId.Hester) hesterFlame(this, g, e, at[0]!, at[1]!, at[2]!, k, burning, this.dt);
-    else if (model === ModelId.Wickhound) {
-      const rot = Transform.rot[e]!, s = Math.sin(rot), c = Math.cos(rot), ax = at[0]!, ay = at[1]!, az = at[2]!;
-      f[3] = 0.055 * k; f[5] = 0.9;
-      for (let w = 0; w < 3; w++) { const o = 0.12 - w * 0.24; f[0] = ax + s * o; f[1] = ay - w * 0.03; f[2] = az + c * o; f[4] = (0.2 - w * 0.03) * k * burning; f[6] = (seed + w * 0.31) % 1; this.burn(P.Flame, WICK_HOUND, 0, 0.25); }
-    } else if (model === ModelId.Chandler) { f[3] = 0.1 * k; f[4] = 0.24 * k * burning; f[5] = 0.85; this.burn(P.Flame, WICK_CHANDLER, 0, 0.25); f[3] = f[4] = 0.42; f[5] = 0.08; this.burn(P.Glow, MOLTEN, 0.3, 0); }
-    else { const big = isBig(model); f[3] = (big ? 0.13 : 0.075) * k; f[4] = (big ? 0.46 : 0.26) * k * burning; this.burn(P.Flame, big ? WICK_TOLLMAN : model === ModelId.TallowedB ? WICK_B : FLAME, 0, 0.25); }
-  }
-  private afire(g: Game, e: number) {
-    const f = this.f, p = this.parts, at_ = this.where, x = at_[0]!, y = at_[1]!, z = at_[2]!, model = Model.id[e]!, k = Model.scale[e]!, seed = Model.seed[e]!, now = g.time;
-    const left = saturate((Status.burnUntil[e]! - now) * 3), tall = (model === ModelId.Wickhound || model === ModelId.Goose ? 0.55 : isBig(model) ? 1.9 : isBoss(model) ? 2.2 : 1.15) * k, wide = (isBig(model) || isBoss(model) ? 0.5 : 0.24) * k;
-    f[3] = 0.25 * k * left; f[4] = 0.85 * k * left; f[5] = 0.6 * (e === g.player ? 1 : this.atFeet(x, z)); f[7] = f[8] = 0;
-    for (let s = 0; s < 3; s++) { const side = (s - 1) * wide * 0.8 + spreadOf(seed, s) * 0.1; /* on the side the camera sees */ f[0] = x + 0.32 * k + side; f[1] = y + tall * (0.12 + 0.2 * ((s + 1) % 3)); f[2] = z + 0.32 * k - side; f[6] = (seed + s * 0.37) % 1; this.burn(P.Flame, FLAME, 0, 0.25); }
-    this.owed[e] = this.owed[e]! + this.dt * 15 * p.share;
-    while (this.owed[e]! >= 1) { this.owed[e] = this.owed[e]! - 1; const o = p.o; o[0] = x + 0.2 + spread(wide); o[1] = y + rnd() * tall; o[2] = z + 0.2 + spread(wide); o[3] = spread(0.3); o[4] = 0.5; o[5] = spread(0.3); o[6] = 1; o[7] = 0; p.go(rnd() < 0.7 ? R.fireSmall : R.ember); }
-  }
-  private hero(g: Game, e: number, alpha: number) {
-    const at_ = this.where; this.px = at_[0]!; this.py = at_[1]!; this.pz = at_[2]!;
-    this.mourner(g, e, at_[0]!, at_[1]!, at_[2]!, lerpAngle(Transform.prot[e]!, Transform.rot[e]!, alpha));
-  }
-  private dizzy(e: number) {
-    const p = this.parts, at_ = this.where, x = at_[0]!, y = at_[1]!, z = at_[2]!, model = Model.id[e]!, k = Model.scale[e]!;
-    const top = y + (isBig(model) ? 2.7 : 1.75) * k, q2 = p.q;
-    for (let s = 0; s < 3; s++) { const a = this.time * 3.4 + s * 2.094; q2[0] = x + Math.cos(a) * 0.42 * k; q2[1] = top + Math.sin(a * 1.7) * 0.06; q2[2] = z + Math.sin(a) * 0.42 * k; q2[3] = q2[5] = q2[11] = 0; q2[4] = 1; q2[6] = q2[7] = 0.07; q2[8] = 0.8; q2[9] = s * 0.3; q2[10] = 0.1; p.put(P.Glow, SOUL); }
   }
   /** Where the body being looked at stands. */
   private readonly where = new Float32Array(3);

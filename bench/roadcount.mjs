@@ -24,7 +24,7 @@ for (const at of opt('on', 'abbey').split(',')) {
     for (let k = 0; k < 12 && !ended; k++) {
       if (!await go(240, () => road.stage >= 3)) break; g.input.held = g.input.pressed = 0; await go(1, () => false);
       if (road.stage >= 5) { ended = true; break; }
-      const c = road.choices; let i = 0; for (let m = 0; m < c.n; m++) if (c.kind[m] === 2) i = m; for (let m = 0; m < c.n; m++) if (c.kind[m] === 5 && k % 2) i = m; longway.chooseArm(i); if (!await go(40, () => road.stage === 1 || road.stage === 2)) break;
+      const c = road.choices; let i = 0; for (let m = 0; m < c.n; m++) if (c.kind[m] === 2) i = m; for (let m = 0; m < c.n; m++) if (c.kind[m] === 5 && k % 2) i = m; let n = 0; if (!await go(40, () => { if (road.stage !== 0 && n++ % 180 === 0) { if (n > 1) console.log(`scene asked again, she is at ${T.x[g.player].toFixed(1)},${T.z[g.player].toFixed(1)}`); longway.chooseArm(i); } return road.stage === 1 || road.stage === 2; })) break;
     }
     if (await go(200, () => road.stage === 5)) { const h = g.dungeon.road.hill; put(h.x, h.z); await go(20, () => false); ended = true; }
     const made = {}; for (const x of window.__made.slice(loading)) { const k = `${x.at} | ${x.kind} | ${x.what}`; made[k] = (made[k] ?? 0) + 1; }

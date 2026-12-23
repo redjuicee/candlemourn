@@ -1,14 +1,14 @@
-// Pictures of the Night of the Notice, several in one page load. Build first.   node bench/hall.mjs <outdir> [names of the views, by commas] [--seed 3] [--dist dist]
+// Pictures of the Night of the Notice, several in one page load. Build first.   node bench/hall.mjs <outdir> [names of the views, by commas] [--seed 3] [--tier low] [--webgl] [--dist dist]
 import { launch, open, serve } from './browser.mjs';
 import fs from 'node:fs';
 const a = process.argv.slice(2), out = a[0] ?? '/tmp/a-hall', only = (a[1] && !a[1].startsWith('--') ? a[1] : '').split(',').filter(Boolean), seed = a.includes('--seed') ? a[a.indexOf('--seed') + 1] : 3, W = a.includes('--big') ? 1120 : 960, H = W * 9 / 16, tier = a.includes('--tier') ? a[a.indexOf('--tier') + 1] : 'high';
 fs.mkdirSync(out, { recursive: true });
 /** By name: which room, metres along the way from its middle and to the right hand of whoever comes, and what of `hall` is changed first. */
 const VIEWS = { porch: [0, 0, 0], door: [0, 6.5, 0], pouring: [1, -3, 0], row: [1, 6, 2], names: [2, -5, 0], plates: [2, 3, 3], dying: [2, 8, 0, 'for (let i = 0; i < 34; i++) hall.out(i); hall.light[2] = 0.55'], belfry: [3, 0, 0], ninth: [4, 0, 0], keeping: [5, 3, 0], beside: [5, 0, 4], sinking: [5, 0, 0, 'hall.light[5] = 0.4'], alone: [5, 0, 0, 'hall.light[5] = 0'], steps: [6, -14, 0], road: [6, -5, 0], home: [6, 4, 0] };
-const site = await serve(a.includes('--dist') ? a[a.indexOf('--dist') + 1] : 'dist'), browser = await launch(false);
+const site = await serve(a.includes('--dist') ? a[a.indexOf('--dist') + 1] : 'dist'), browser = await launch(a.includes('--webgl'));
 try {
   const said = setInterval(async () => { const p = browser.contexts()[0]?.pages()[0]; if (p) console.log('waiting', await p.evaluate(() => [document.querySelector('#loading')?.innerText?.slice(0, 200), String(window.__cmError ?? '')]).catch((e) => String(e))); }, 30000);
-  const t0 = Date.now(), { page, log } = await open(browser, `${site.url}?still&notice&tier=${tier}&seed=${seed}`, W, H); clearInterval(said); console.log('open', ((Date.now() - t0) / 1000).toFixed(0), log.filter((l) => !/preload/.test(l)).join(' | ').slice(0, 1500));
+  const t0 = Date.now(), { page, log } = await open(browser, `${site.url}?still&notice&tier=${tier}&seed=${seed}${a.includes('--webgl') ? '&webgl' : ''}`, W, H); clearInterval(said); console.log('open', ((Date.now() - t0) / 1000).toFixed(0), log.filter((l) => !/preload/.test(l)).join(' | ').slice(0, 1500));
   for (const name of only.length ? only : Object.keys(VIEWS)) {
     const [room, along, side, js] = VIEWS[name];
     const s = await page.evaluate(async ([room, along, side, js]) => {
