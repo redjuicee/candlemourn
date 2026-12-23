@@ -39,9 +39,9 @@ export class PerrinFx {
   private readonly post = new Float64Array(LETTERS * Q); private next = 0;
   /** How bright each gate's light is; then each window down the lane. */
   /** How plainly his lantern says that this is the time. */ private open = 0; private stepWas = 0;
-  private readonly on = new Float32Array(ROUNDS.gates); private readonly lit = new Float32Array(LAST.count).fill(1);
+  private readonly on = new Float32Array(ROUNDS.gates); /** Where he has been. */ private readonly up = new Float32Array(ROUNDS.gates); private readonly lit = new Float32Array(LAST.count).fill(1);
   constructor(fx: Fx, v: View) { this.fx = fx; this.white = new White(makeNoise()); v.fxScene.add(this.white.mesh); }
-  attach(g: Game) { this.events = g.events.reader(); this.post.fill(-99); this.on.fill(0); this.lit.fill(1); this.open = this.stepWas = 0; }
+  attach(g: Game) { this.events = g.events.reader(); this.post.fill(-99); this.on.fill(0); this.up.fill(0); this.lit.fill(1); this.open = this.stepWas = 0; }
 
   /** His blows as they land. `wide`: half the width of a line. True when it was one of his. */
   blow(skill: number, who: number, x: number, y: number, z: number, dx: number, dz: number, r: number, wide: number): boolean {
@@ -175,8 +175,15 @@ export class PerrinFx {
     for (let i = 0; i < N; i++) {
       const read = open && (lane.called & (1 << i)) !== 0 && since > i * 0.07, passing = open && Math.abs(since - i * 0.07) < 0.06, to = read ? 1 : passing ? 0.6 : 0;
       on[i] = on[i]! + (to - on[i]!) * Math.min(1, fx.dt * (to > on[i]! ? 16 : 5));
-      const k = on[i]!; if (k < 0.02) continue;
-      const x = lane.gates[i * 2]!, z = lane.gates[i * 2 + 1]!, b = k * (1 + 0.06 * Math.sin(fx.time * 8 + i));
+      const k = on[i]!, x = lane.gates[i * 2]!, z = lane.gates[i * 2 + 1]!, up = this.up[i]! + ((lane.been >> i & 1) - this.up[i]!) * Math.min(1, fx.dt * 1.6);
+      if (up > 0.01) {
+        // He has been here, and there is somebody up. When the last letter is all he has, they go to bed.
+        if (this.up[i]! === 0) { fx.lights.flash(x, 1.4, z, LAMP_HOT, 3, 5, 1.2); fx.parts.burst(powder, 6, x, 1.1, z, 0.3, 0.6, 0.4); }
+        const w = up * (1 - k) * (1 + 0.05 * Math.sin(fx.time * 5 + i * 2)); fx.parts.show(P.Glow, WINDOW, 0.34 * w, x, 1.35, z, 0, 1, 0, 0.42, 0.42, 0.2 + i * 0.1, 0.2); fx.decals.push(D.Glow, x, 0, z, 2, 0, 1, 0, LAMP, 0.26 * w, 0, 0, i * 0.3);
+      }
+      this.up[i] = up > 0.01 ? up : 0;
+      if (k < 0.02) continue;
+      const b = k * (1 + 0.06 * Math.sin(fx.time * 8 + i));
       fx.parts.show(P.Glow, LAMP_HOT, 0.5 * b, x, 1.5, z, 0, 1, 0, 0.7, 0.9, 0.2 + i * 0.1, 0.3); fx.parts.show(P.Beam, LAMP, 0.22 * b, x, 0, z, 0, 1, 0, 0.9, 3.6, i * 0.17);
       fx.decals.push(D.Glow, x, 0, z, 3.4, 0, 1, 0, LAMP, 0.35 * b, 0, 0, i * 0.3); fx.lights.hold(KEY + 1 + i, x, 1.5, z, LAMP, 1.5 * b, 5, LightFlag.NoShadow);
     }

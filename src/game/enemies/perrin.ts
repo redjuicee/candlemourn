@@ -267,7 +267,7 @@ function act(g: Game, e: number, dt: number) {
     case A.Gate:
       if (!B.there) {
         if (!arrived(e, now, ST.haste, dt)) return;
-        B.there = true; B.until = now + MV.gate.pause;
+        B.there = true; B.until = now + MV.gate.pause; lane.been |= 1 << B.gate;
       }
       hold(e, dt); turnTo(e, Transform.x[p]!, Transform.z[p]!, dt, 1.6); stand(e);
       break;
@@ -564,7 +564,7 @@ function nextPhase(g: Game, e: number, phase: number, from: number) {
   g.level.bossPhase = phase;
   emit(g, Ev.BossPhase, e, phase);
   if (phase === 2) { play(e, Clip.alert, 1, 0.2, false, true); say(g, Moment.Phase2, true); }
-  else { lane.letter = 1; B.home = true; play(e, Clip.speak, 1, 0.2, true, true); say(g, Moment.Phase3, true); }
+  else { lane.letter = 1; lane.been = 0; B.home = true; play(e, Clip.speak, 1, 0.2, true, true); say(g, Moment.Phase3, true); }
 }
 
 // ---------------------------------------------------------------------------------------------
