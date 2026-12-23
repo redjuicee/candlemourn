@@ -61,7 +61,7 @@ export function spawnEnemy(g: Game, model: number, x: number, z: number, rot: nu
   if (model === ModelId.Wickhound) Model.flame[e] = HOUND.dim;
   const st = pose === 'lying' ? S.Lie : pose === 'wander' || clip === 'circle' ? S.Wander : clip === 'attack' ? S.Work : S.Idle;
   Mind.pose[e] = st;
-  if (clip === 'ink' && model === ModelId.Slate) Mind.ink[e] = 1;
+  if (model === ModelId.Slate) { Mind.turnAt[e] = 0; Mind.ink[e] = clip === 'ink' ? 1 : 0; }
   settle(g, e, st);
   return e;
 }
