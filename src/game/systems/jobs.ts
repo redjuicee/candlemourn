@@ -42,7 +42,7 @@ export const sitPay = (stubs: number, full: boolean) => Math.round(WAKE.pennies[
 export function sitUp(g: Game) {
   const j = g.level.job, { run, home, ps } = g;
   // Turned round on the road: what was picked up is half hers.
-  if (j && j.stage === 1 && JOB_LIST[run.job]!.settle) { ps.pennies = Math.min(PENNIES.most, ps.pennies + JOB_LIST[run.job]!.settle!(g, false)); return; }
+  if (j && j.stage === 1 && JOB_LIST[run.job]!.reckon) { ps.pennies = Math.min(PENNIES.most, ps.pennies + JOB_LIST[run.job]!.reckon!(g, false)); return; }
   if (!j || j.stage !== 1 || !JOB_LIST[run.job]!.endless) return;
   const id = JOB_COUNTS[run.job]!, counts = home.register.counts, score = Math.floor(JOB_LIST[run.job]!.score(g));
   j.stage = 2; j.since = 0; j.asks = 0; j.score = score;
@@ -82,13 +82,13 @@ function choose(g: Game, j: JobState, dt: number) {
 function end(g: Game, j: JobState, won: boolean) {
   const { run, home, ps } = g, job = JOB_LIST[run.job]!, id = JOB_COUNTS[run.job]!, counts = home.register.counts;
   j.stage = won ? 2 : 3; j.since = 0;
-  if (!won && job.settle) { j.pennies = job.settle(g, false); ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies); }
+  if (!won && job.reckon) { j.pennies = job.reckon(g, false); ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies); }
   if (won) {
     // Whoever is left goes with the others.
     for (let i = dead.count - 1; i >= 0; i--) { const e = dead.ids[i]!; if (Fighter.side[e] === Side.Dead && Health.hp[e]! > 0) die(g, e, g.player, 0, 1); }
     const k = run.round - 1, score = Math.max(0, Math.min(100, Math.round(job.score(g))));
     j.score = score; j.stubs = score >= JOBS.very[run.job]! ? 3 : score >= JOBS.well[run.job]! ? 2 : 1;
-    j.full = paysFull(g, run.job); j.pennies = payFor(j.stubs, run.round, j.full) + (job.settle?.(g, true) ?? 0);
+    j.full = paysFull(g, run.job); j.pennies = payFor(j.stubs, run.round, j.full) + (job.reckon?.(g, true) ?? 0);
     const share = j.full ? 1 : JOBS.again; j.years = Math.round(JOBS.years[j.stubs]! * share);
     ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies); earn(g, j.years);
     if (j.full) counts[id.paid] = outSoFar(g) + 1;

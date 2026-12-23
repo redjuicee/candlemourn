@@ -48,7 +48,7 @@ export const WALKERS: readonly WalkerText[] = [
     door: ['Left, right, and in. That is us.', 'Can I do one loud one? Just on the step.'],
   },
   {
-    name: 'Ann and Lucy Coll', line: "who mended nets, and finished each other's sentences", gift: 'What you throw flies twice.',
+    name: 'Ann and Lucy Coll', line: "who mended nets, and finished each other's sentences", gift: 'Every fourth skill of yours is said twice.',
     joins: ['We would have come sooner, only she', 'I could not find the other one, and she was behind me.'],
     other: ['That one was only saying. What was it? I had the first half.', 'Do not look round. They hate it when you look round. I looked round.', 'Tell them to keep their feet up. They know. Tell them anyway.'],
     own: ['We are both here. That is most of it. Go on.', 'It is only dark. We have had words in the dark for years.'],
