@@ -23,8 +23,8 @@ export const MORE = {
   close: { ...row, parts: [3], rest: 1.8, skill: SkillId.HesterClose, calls: 2, near: 3.1, warn: 2.1, next: 1.9, off: 3.7, offWarn: 1.45, pace: 3.2, damage: 22, push: 7 },
   /** Harvey takes the field from the outside in, as one does: three times round, `each` seconds from one stroke to the next, and last what is left in the middle. What is cut is safe. */
   round: { ...row, parts: [1], first: 5, rest: 2.2, skill: SkillId.HarveyRound, strokes: [8, 6, 4], out: 12.7, warn: 1.5, each: 0.27, damage: 28, push: 5 },
-  /** Harvey threshes: one side of him and then the other, `count` times, with you beside the line between. Over it, and back, and over it. */
-  flail: { ...row, parts: [3], rest: 1.8, skill: SkillId.HarveyFlail, count: 4, warn: 1.4, every: 1.15, reach: 11, beside: 1.25, damage: 24, push: 2 },
+  /** Harvey threshes: one side of him and then the other, `count` times, with you beside the line between. Over it, and back, and over it. He waits for it until you are `near`: from further off one would thresh nobody. */
+  flail: { ...row, parts: [3], rest: 1.8, skill: SkillId.HarveyFlail, count: 4, warn: 1.4, every: 1.15, reach: 11, near: 7.5, beside: 1.25, damage: 24, push: 2 },
   /** Miss Allbright counts nine: three rows of three, `size` metres each, in the order one reads in. Then she sees that there is somebody else. Whoever has been counted may go. */
   nine: { ...row, parts: [1, 3], rest: 2, skill: SkillId.AllbrightNine, size: 4.1, every: 0.42, warn: 1.6, damage: 24, push: 3, tenth: 1.75, tenthWarn: 1.15 },
   /** Grandmother's footsteps. A round one under you: go. A ring round you: stand still. One after the other, never two at once. */

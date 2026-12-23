@@ -54,10 +54,13 @@ export function moreDue(g: Game, who: number, other: number): number {
   const now = g.time, of = MORE_OF[who]!;
   if (X.ask >= 0) { const k = X.ask; X.ask = -1; return k; }
   if (now < X.last + APART || now < other + APART) return -1;
-  const a = now >= due[of[0]]!, b = now >= due[of[1]]!;
+  const a = now >= due[of[0]]!, b = now >= due[of[1]]! && (of[1] !== K.Flail || near(g, MORE.flail.near));
   // Of two that might be, the one she has not seen for longer.
   return a && b ? (was[of[0]]! < was[of[1]]! ? of[0] : of[1]) : a ? of[0] : b ? of[1] : -1;
 }
+
+/** Whether whoever keeps the light stands within `d` metres of her. */
+function near(g: Game, d: number) { const e = g.world.deref(g.level.boss), p = g.player; return e >= 0 && (Transform.x[e]! - Transform.x[p]!) ** 2 + (Transform.z[e]! - Transform.z[p]!) ** 2 < d * d; }
 
 const rot = (e: number, x: number, z: number) => Math.atan2(x - Transform.x[e]!, z - Transform.z[e]!);
 /** `cx`, `cz`: the middle of the floor. `ux`, `uz`: which way the river runs, where there is one. */
