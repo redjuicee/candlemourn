@@ -134,7 +134,7 @@ class Ails {
     const p = g.player; if (p < 0) return; const has = g.world.has(p, Status);
     for (let i = 0; i < AILS.length; i++) {
       const left = i === KIND ? brick.till - g.time : has ? (i === 0 ? (Status.burn[p]! > 0 ? Status.burnUntil[p]! : 0) : i === 1 ? (Status.slow[p]! > 0 && Status.slow[p]! < 1 ? Status.slowUntil[p]! : 0) : Status.stunUntil[p]!) - g.time : 0, on = left > 0.05;
-      if (i === 1 && on) this.word[1]!.set(g.run.area === AreaId.School ? WORDS.slowedAtSchool : WORDS.slowed);
+      if (i === 1 && on) this.word[1]!.set(g.run.area === AreaId.Abbey ? WORDS.slowed : WORDS.slowedAtSchool);
       this.on[i]!.set(on); if (!on) { this.full[i] = 0; continue; }
       if (left > this.full[i]!) this.full[i] = left; this.bar[i]!.set(left / this.full[i]!);
     }
