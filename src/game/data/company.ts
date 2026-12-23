@@ -8,11 +8,17 @@ export const CompanyNews = {
   /** The light goes out; they are up again; they go home. */ Down: 2, Up: 3, Goes: 4,
   /** A sentence. b: Say, v: which of its lines. */ Says: 5,
   /** Somebody has said yes at the table. b: ClassId. */ Agreed: 6,
+  /** Her blow and theirs on the same one, almost at once. a: who was hit, b: ClassId, v: how much more it came to. */ Together: 7,
+  /** They have been heard out at the table. b: ClassId, v: which of the four it was. */ Heard: 8,
 } as const;
 export const Say = { Stair: 0, Lamp: 1, Hurt: 2, Down: 3, Up: 4, Door: 5, /** Over the dark, once the candle is out (ui/scenes.ts). */ Home: 6, /** Once in every place but the abbey. */ Place: 7 } as const;
 
-/** Shape: an arc before them, a line, a ring round them, a ring round the one they mean, that one alone, a stone, a mouthful of her hurt. */
-export const Shape = { Arc: 0, Line: 1, Round: 2, There: 3, One: 4, Stone: 5, Mend: 6 } as const;
+/**
+ * Shape: an arc before them, a line, a ring round them, a ring round the one they mean, that one alone, a stone, a mouthful of her hurt.
+ * And the third things: some of their light for her lantern, up again when she would have gone out, a trench, bees that go to what is
+ * shut away, a word with whoever crowds her, and whatever burns or holds her eaten.
+ */
+export const Shape = { Arc: 0, Line: 1, Round: 2, There: 3, One: 4, Stone: 5, Mend: 6, Light: 7, Rings: 8, Trench: 9, Finds: 10, Word: 11, Clean: 12 } as const;
 export interface Does {
   shape: number; clip: number;
   /** Begins when the gap between two skins is at most this. */ from: number;
@@ -33,6 +39,23 @@ export const WAYS_ALONG: readonly Way[] = [
   { apart: 0.6, one: { ...arc, clip: Clip.reap1, damage: 30, total: 0.62 }, two: { ...arc, shape: Shape.Mend, clip: Clip.drink, from: 4, size: 6, damage: 0, contact: 0.35, total: 0.8, rest: 11 } },
 ];
 
+/** The third thing each of them does, by ClassId, once they have been out together THIRD_AFTER times. `rest`: seconds; for the Ringer's it is once in a night. */
+export const THIRD_AFTER = 3;
+export const THIRDS: readonly Does[] = [
+  { ...arc, shape: Shape.Light, clip: Clip.vigil, from: 6, size: 6, damage: 0, push: 0, contact: 0.3, total: 0.7, rest: 22 },
+  { ...arc, shape: Shape.Rings, clip: Clip.lance, from: 0, size: 4, damage: 0, push: 7, contact: 0, total: 0.8, rest: 0 },
+  { ...arc, shape: Shape.Trench, clip: Clip.reap3, from: 4, size: 3, half: 0.9, damage: 0, push: 0, contact: 0.3, total: 0.75, rest: 13, slow: 0.45, slowFor: 3.5 },
+  { ...arc, shape: Shape.Finds, clip: Clip.lance, from: 0, size: 16, damage: 0, push: 0, contact: 0.26, total: 0.6, rest: 9 },
+  { ...arc, shape: Shape.Word, clip: Clip.snuff, from: 5, size: 3, damage: 0, push: 3, contact: 0.3, total: 0.7, rest: 16, slowFor: 0.9 },
+  { ...arc, shape: Shape.Clean, clip: Clip.drink, from: 6, size: 6, damage: 0, push: 0, contact: 0.3, total: 0.7, rest: 12 },
+];
+/** Nights together after which there is something said at the table: four times with each of them. */
+export const KNOWN: readonly number[] = [1, 3, 6, 10];
+/** Kept in the register, by ClassId: how many of the four have been heard. The last one leaves something behind (COMPANY_GIFTS in data/askedgifts.ts). */
+export const HEARD_IDS: readonly string[] = ['heard.mourner', 'heard.ringer', 'heard.sexton', 'heard.teller', 'heard.bidder', 'heard.eater'];
+/** The candle (night and sitting) for which the Ringer has rung already, and how many of them she knows as well as anybody can. */
+export const RUNG = 'last.rung', FRIENDS = 'company.known';
+
 export const COMPANY = {
   /** So many different candles have to be out before anybody at the table offers. */
   candles: 2,
@@ -42,7 +65,7 @@ export const COMPANY = {
   hp: 0.95, armor: 0.3, radius: 0.36, mass: 2, poise: 0.5,
   /** Times the damage above: the one number to turn when company is worth too much. */ much: 0.75,
   /** What they do more for every night along, and for how many nights at the most. */
-  each: 0.03, nights: 10,
+  each: 0.008, nights: 10,
   /** Share of a blow that whoever keeps a candle feels: that one is hers. */ keeper: 0.65,
   /** Share of a blow that counts against somebody's balance: two of them must not hold anybody fast. */ jolt: 0.15,
   /** Metres a second: beside her, running, left behind, out of a sign; and the speeds the clips are drawn at. */
@@ -54,6 +77,10 @@ export const COMPANY = {
   /** How much farther off they seem to the dead than they are, and how often one of those turns on them for a blow. */ quiet: 2.5, cross: 0.2,
   /** Out of a fight for so long they mend themselves, by this share a second. */ calm: 5, mends: 0.05,
   /** Sitting: she stands this near, so long, and they get up with this share, safe for so long. A lamp gives more. */ reach: 1.7, help: 2, up: 0.5, safe: 1.6, lamp: 0.75,
+  /** Struck together: so close after one another, not again for so long, this share of both on top, and no more than so much at power 1. */
+  both: { within: 0.5, every: 4, more: 0.5, most: 45 },
+  /** The third things: Flame that is given and from which share of it down; health when she is rung up, and peace after it; how many have to crowd her for a word. */
+  light: { flame: 30, below: 0.35 }, rings: { up: 0.35, safe: 1.6 }, word: 3,
   come: 0.35, go: 0.6,
   stone: { hp: 0.6, life: 4, radius: 0.45 }, mend: { below: 0.7, share: 0.05 },
   /** A sentence stands for so long, and is not followed by another before that. */ says: 4.6, quietFor: 20,

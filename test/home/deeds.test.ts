@@ -13,6 +13,7 @@ import { spawnEnemy } from '../../src/game/enemies/index.ts';
 import { CLASS_COUNT, ModelId, NpcId, Rarity, ROUND_OPEN } from '../../src/game/ids.ts';
 import { CANDLE_IDS, count, KILL_IDS, kindOpen } from '../../src/game/register.ts';
 import { nextNight, readSave } from '../../src/game/save.ts';
+import { FRIENDS } from '../../src/game/data/company.ts';
 import { MEND_COUNTS } from '../../src/game/data/house.ts';
 import { have, isDone, total } from '../../src/game/systems/deeds.ts';
 import { offer } from '../../src/game/systems/kindness.ts';
@@ -46,7 +47,7 @@ test('the Round has five of its own, written down only from the day it is open',
 
 test('nothing is asked for that nobody counts', () => {
   const later = ['kill.gleaner', 'kill.crowman', 'kill.mower'];
-  const known = new Set<string>([...Object.values(C), ...KILL_IDS, ...CANDLE_IDS, ...TRAIT_COUNTS, ...CONDITION_COUNTS, ...Object.values(FOUND_COUNTS), ...KINDNESS_IDS.map((k) => `kindness.${k}`), ...BY_CLASS.flatMap((c) => Object.values(c)), 'lamps', 'remembered', 'pennies', 'notices', 'sittings', 'deaths', 'found.cherished', HOW_MANY, ...HAPPEN_COUNTS, ...HEAVY_IDS, ...ALL_WAYS, ...MEND_COUNTS, ...later]);
+  const known = new Set<string>([FRIENDS, ...Object.values(C), ...KILL_IDS, ...CANDLE_IDS, ...TRAIT_COUNTS, ...CONDITION_COUNTS, ...Object.values(FOUND_COUNTS), ...KINDNESS_IDS.map((k) => `kindness.${k}`), ...BY_CLASS.flatMap((c) => Object.values(c)), 'lamps', 'remembered', 'pennies', 'notices', 'sittings', 'deaths', 'found.cherished', HOW_MANY, ...HAPPEN_COUNTS, ...HEAVY_IDS, ...ALL_WAYS, ...MEND_COUNTS, ...later]);
   for (const r of DEED_ROWS) for (const id of r.of) assert.ok(known.has(id), `${r.id}: ${id}`);
 });
 

@@ -169,6 +169,8 @@ export class Characters implements Presenter {
   only = -1;
   /** Whoever comes along (systems/company.ts) is let in as well. */
   along = -1;
+  /** Somebody at the long table might come along yet: whoever is on the way is let in (main.ts). */
+  guests = false;
   /** Farthing goes along (systems/farthing.ts). */
   private hers = false;
   has(cls: number) { return this.stands[cls] === 1; }
@@ -182,7 +184,7 @@ export class Characters implements Presenter {
       let rig: Rig | null = null;
       try {
         const buf = await arrive(`./assets/char/${file}.glb`);
-        if (this.only >= 0 && !modelsWith(this.only).includes(id as ModelId) && (this.along < 0 || !modelsWith(this.along).includes(id as ModelId))) return;
+        if (this.only >= 0 && !this.guests && !modelsWith(this.only).includes(id as ModelId) && (this.along < 0 || !modelsWith(this.along).includes(id as ModelId))) return;
         // A dev server answers missing files with its index page, so check for the glTF magic.
         if (buf && buf.byteLength > 20 && new DataView(buf).getUint32(0, true) === 0x46546c67) { const gltf = await loader.parseAsync(buf, ''); rig = rigFromGltf(gltf.scene, gltf.animations, file); }
       } catch (e) { if (e instanceof ForPlayer) throw e; console.warn(`character ${file} could not be read`, e); }
@@ -363,6 +365,11 @@ export class Characters implements Presenter {
 
   /** For the loading screen: one of everybody, in the shadows too, or what a kind of body needs there is made when the first of them steps into the light. */
   showAll() { for (const m of this.meshes) if (m) { m.count = m.casters = Math.max(1, m.count); m.castShadow = true; } }
+
+  /** The same for one of the six alone, who has just come: what has been drawn before need not be drawn again for it. */
+  showOf(cls: number) {
+    for (const id of modelsWith(cls)) for (const m of [this.meshes[id], this.lying[id], this.outlines[id]]) { if (!m) continue; m.visible = true; if (m instanceof Crowd) { m.count = Math.max(1, m.count); if (m.whole > 0) { m.casters = m.count; m.castShadow = true; } } }
+  }
 
   /** The two overlays: whoever the pointer is on, and the hero behind others. */
   private marks(g: Game, dt: number) {

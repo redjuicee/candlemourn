@@ -4,6 +4,7 @@ import { EFFECT, EffectBit } from './data/items.ts';
 import { FROM_CLASS } from './data/enemies.ts';
 import { CROWMAN, MOWER } from './data/fielddead.ts';
 import { LOCKMAN } from './data/weir.ts';
+import { COMPANY } from './data/company.ts';
 import { KINDNESS, Kind } from './data/nights.ts';
 import { isBoss } from './data/skills.ts';
 import { borne, dealt as boon, ends, hers } from './player/boons.ts';
@@ -84,6 +85,12 @@ function struck(g: Game, target: number, source: number, flags: number): number 
     Health.hp[target] = Health.max[target]! * KINDNESS.oneMoreLog.health;
     Health.invuln[target] = g.time + KINDNESS.oneMoreLog.peace;
     events.emit(Ev.Kind, target, -1, Kind.oneMoreLog, Transform.x[target], 0, Transform.z[target], 4);
+    events.emit(Ev.Heal, target, -1, 0, Transform.x[target], 1.1, Transform.z[target], Health.hp[target]);
+  }
+  // The Ringer rings her up again, once in a night (systems/company.ts).
+  if (onPlayer && Health.hp[target]! <= 0 && along.rings && along.world === world) {
+    along.rings = false; along.rang = true;
+    Health.hp[target] = Health.max[target]! * COMPANY.rings.up; Health.invuln[target] = g.time + COMPANY.rings.safe;
     events.emit(Ev.Heal, target, -1, 0, Transform.x[target], 1.1, Transform.z[target], Health.hp[target]);
   }
   if (Health.hp[target]! <= 0) die(g, target, source, dx, dz);

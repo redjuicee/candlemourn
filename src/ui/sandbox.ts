@@ -8,11 +8,13 @@
  * dishes (dishes=5, held=0.6, takes=2, near=1), remembered (two of them, one under the pointer), sitting (stubs in the corner), board (on the last page), board-home, morning,
  * written (deed= places in DEEDS, 4,12,20: the line in the middle of a night),
  * register (leaf=abbey, others, trade, company, finds, long, dead, places, letters; letters=5 of the two dozen; much=0.2 of a long life), trade-page and trade-page-pot (years=, spent=),
+ * table (nights=0,1,3,6,10,0 heard=0,0,3,2,4,0 one=ringer lines=3: the page at the long table, by class),
  * asked=5: so many of those who were asked after are found, and the next is on the slip (register&leaf=asked, board),
  * leaf=2026-12-23: with the almanack's leaf of that date, tally=187,4,2,702,1 and counted=0; past=20 leaves in the register,
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
  */
+import { CompanyNews, HEARD_IDS, WITH_IDS } from '../game/data/company.ts';
 import { FOUND_IDS, HOW_MANY, SLIP } from '../game/askedafter.ts';
 import { openWeights } from '../game/foes.ts';
 import { daysOn, leafOn, scoreOf } from '../game/almanack.ts';
@@ -267,6 +269,13 @@ function act(t: number) {
     if (state === 'naming-said') uiParts.naming.skip(0, true);
     if (state === 'naming-end') uiParts.naming.skip(60, true);
     if (q.has('hint')) uiParts.hints.want(q.get('hint') as HintId);
+    // nights=3,10,...: how many together, by class; heard=: how many of the talks; one=ringer; lines=: how far into the talk.
+    if (state === 'table' && q.has('told')) { g.home.register.counts[WITH_IDS[n('told', 1)]!] = n('nights', 0); setTimeout(() => events.emit(Ev.Company, -1, n('told', 1), CompanyNews.Agreed), 1200); }
+    else if (state === 'table') {
+      const count = g.home.register.counts, of = (key: string) => (q.get(key) ?? '').split(',').map(Number); g.home.candles.fill(1); g.home.inside = true; g.home.asking = true;
+      WITH_IDS.forEach((id, c) => { count[id] = of('nights')[c] || 0; count[HEARD_IDS[c]!] = of('heard')[c] || 0; });
+      setTimeout(() => { const press = (sel: string) => document.querySelector<HTMLButtonElement>(sel)?.click(); if (q.has('one')) press(`.attable .one.${q.get('one')}`); if (q.has('lines')) { [...document.querySelectorAll<HTMLButtonElement>('.attable .said .press button')].find((b) => !b.hidden)?.click(); for (let i = 1; i < n('lines', 1); i++) press('.attable .told button'); } }, 900);
+    }
     if (state === 'ledger') uiParts.ending.skip(1);
     if (state === 'bill' || state === 'board' || state === 'three') uiParts.ending.skip(2);
     if (state === 'board') uiParts.board.show(g, true);

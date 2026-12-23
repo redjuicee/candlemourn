@@ -284,7 +284,8 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   /** Farthing: DogAsk in data/farthing.ts. Pets him, asks him to stay or to come, puts a scarf on him. */
   dog(what: number): void;
   /** At the long table: `cls` comes along tonight, for what they ask. And: up with whoever has sat down, when she stands near. */
-  askAlong(cls: number): void; helpUp(): void }
+  askAlong(cls: number): void; helpUp(): void;
+  /** At the long table: what `cls` had to say has been heard. */ hearOut(cls: number): void }
 
 export interface Game {
   world: World; events: EventBus; rng: Rng;
