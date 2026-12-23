@@ -112,6 +112,15 @@ export function layOut(g: Game, list: readonly number[]): { lays: Lay[]; asked: 
         const b = find(0.8, (s) => s.place !== a.place && ground.steps(s) > N.from && ground.steps(s) < N.to);
         if (b) { put(0, a); put(1, b); return; }
       }
+    } else if (of === Happen.eel) {
+      // From somewhere dry to the water that stays longest, if there is a way on foot that is long enough.
+      const wet = (s: Spot) => d.water?.[Math.floor(s.z) * d.w + Math.floor(s.x)] ?? 0;
+      for (let tries = 0; tries < 12; tries++) {
+        const a = find(0.9, (s) => hall(s) && wet(s) === 0); if (!a) return;
+        ground.flood(a.x, a.z);
+        const far = (s: Spot) => ground.steps(s) > H.eel.from && ground.steps(s) < H.eel.to, b = find(0.8, (s) => wet(s) >= 4 && far(s)) ?? find(0.8, (s) => wet(s) > 0 && far(s));
+        if (b) { put(0, a); put(1, b); return; }
+      }
     } else if (of === Happen.breath) {
       for (let tries = 0; tries < 40; tries++) {
         const a = find(0.7, hall); if (!a) return;

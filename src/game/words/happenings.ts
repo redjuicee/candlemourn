@@ -52,9 +52,15 @@ export const HAPPENINGS: Readonly<Record<HappenId, HappenText>> = {
     name: 'A candle with nobody by it', line: 'It has not long to go. Sit up with it.', busy: 'Stay by it. People will want to hear.',
     begins: 'You say what there is to say.', done: 'That was all of it. You put it out, and it stays out.', over: 'It went out by itself. Somebody had sat with it a while.',
   },
+  eel: {
+    name: 'An eel, in a bucket', line: 'Somebody meant to put him back.', busy: '',
+    begins: 'He is heavier than the bucket. Don\'t get knocked.', done: 'In he goes. He doesn\'t look round. They don\'t.', over: 'He has gone by himself. He knew the way.',
+  },
 };
 /** What the dog wants to see, and what she is sent for. */
 export const THERE = { dog: ['A small stone', 'Nobody cut a name on it. Somebody knew.'], boot: [['The other boot', 'Laced, and polished.'], ['A cup', 'It goes with a saucer.'], ['A dog\'s collar', 'The name on it has worn off.']] } as const;
+/** The water he is to go back to, and what he makes of a knock. */
+export const EEL = { there: ['The water', 'He can smell it from here.'], knocked: ['He did not care for that.', 'There is more of the water on you than on him.'] } as const;
 export const COUNTED = ['One.', 'Two.', 'Three.'] as const;
 
 /** What is said beside the candle nobody sat with. One of these a night, in this order. */

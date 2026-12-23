@@ -21,7 +21,7 @@ import { small } from './small.ts';
 
 /** Paler than a dish and greener than the moon: nothing else in the night has it. */
 const ASIDE: Rgb = [1.15, 1.45, 1.05];
-const PAPER: Rgb = [0.78, 0.72, 0.58], WOOD: Rgb = [0.2, 0.125, 0.07], PEWTER: Rgb = [0.34, 0.35, 0.37], SACK: Rgb = [0.3, 0.24, 0.15], BLACK: Rgb = [0, 0, 0];
+const PAPER: Rgb = [0.78, 0.72, 0.58], WOOD: Rgb = [0.2, 0.125, 0.07], PEWTER: Rgb = [0.34, 0.35, 0.37], SACK: Rgb = [0.3, 0.24, 0.15], BLACK: Rgb = [0, 0, 0], EEL_SKIN: Rgb = [0.045, 0.06, 0.05];
 /** What lies two rooms on, by AreaId: boot leather, a cup, a collar. */
 const LOST: readonly Rgb[] = [[0.16, 0.09, 0.05], [0.7, 0.68, 0.62], [0.32, 0.08, 0.06]];
 const mote: Spec = { ...R.mote, color: [1.5, 1.8, 1.4], life: 2.1, size: 0.034, gravity: -0.3 };
@@ -78,7 +78,7 @@ export class Happenings {
 
   /** There is something here. A pool of pale light, a mote now and then, and over what she was sent for a line of light to find it by. */
   private invites(i: number) {
-    const { fx } = this, x = T.x[i]!, y = T.y[i]!, z = T.z[i]!, id = (i * 0.37 + 0.2) % 1, breath = 0.8 + 0.2 * Math.sin(fx.time * 1.7 + id * 9), of = T.of[i]!, sent = T.part[i] === 1 && (of === Happen.boot || of === Happen.dog);
+    const { fx } = this, x = T.x[i]!, y = T.y[i]!, z = T.z[i]!, id = (i * 0.37 + 0.2) % 1, breath = 0.8 + 0.2 * Math.sin(fx.time * 1.7 + id * 9), of = T.of[i]!, sent = T.part[i] === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel);
     fx.decals.push(D.Glow, x, y, z, of === Happen.dinner ? 2.4 : 1.3, 0, 1, 0, ASIDE, (sent ? 0.16 : 0.1) * breath, 0, 0, id);
     if (sent) fx.parts.show(P.Beam, ASIDE, 0.4 * breath, x, y + 0.1, z, 0, 1, 0, 0.22, 2.6, id, 0.4);
     if (rnd() < fx.dt * 1.5 * fx.parts.share) { const a = rnd() * TAU; fx.parts.spawn(mote, x + Math.cos(a) * 0.7, y + 0.1, z + Math.sin(a) * 0.7, 0, 0.35, 0); }
@@ -92,6 +92,7 @@ export class Happenings {
       case Happen.breath: this.candle(x, y, z, 1.4, is === Is.Done ? 1 : T.held[i]!, i, is === Is.Done); break;
       case Happen.letter: if (is === Is.Waits) fx.solids.show(S.Plank, PAPER, 1.5, 0, x, y + 0.03, z, 0.17, 0.008, 0.115, 0, 1, 0, 0.7, 0.4); break;
       case Happen.change: this.sack(g, i, is); break;
+      case Happen.eel: if (T.part[i] === 0 && is !== Is.Done) this.bucket(x, y + (is === Is.Busy ? 0.55 : 0), z, T.rot[i]!); break;
       case Happen.situp: this.alone(i, x, y, z, is); break;
       case Happen.draught:
         if (is !== Is.Waits) break;
@@ -121,6 +122,13 @@ export class Happenings {
     this.candle(x, y, z, 2.2 - 1.2 * (is === Is.Done ? 1 : T.held[i]!), is === Is.Done ? 0 : 1, i, false);
     s.show(S.Plank, WOOD, 1, 0, sx, y + 0.4, sz, 0.2, 0.025, 0.2, 0, 1, 0, r, 0.3);
     for (let k = -1; k <= 1; k += 2) s.show(S.Plank, WOOD, 0.8, 0, sx + Math.cos(r) * 0.14 * k, y + 0.19, sz - Math.sin(r) * 0.14 * k, 0.022, 0.19, 0.16, 0, 1, 0, r, 0.5);
+  }
+  /** A bucket with a hoop round it, water to the brim, and as much of him as there is room for. */
+  private bucket(x: number, y: number, z: number, r: number) {
+    const { fx } = this, s = fx.solids;
+    s.show(S.Candle, WOOD, 1.6, 0, x, y + 0.17, z, 0.17, 0.17, 0.17, 0, 1, 0, r, 0.3);
+    s.show(S.Candle, PEWTER, 0.8, 0, x, y + 0.24, z, 0.178, 0.018, 0.178, 0, 1, 0, r, 0.6);
+    for (let k = 0; k < 6; k++) { const a = fx.time * 0.8 + k * 0.62, m = 0.1 - k * 0.006; s.show(S.Glob, EEL_SKIN, 1.4, 0, x + Math.sin(a) * m, y + 0.35 + 0.012 * Math.sin(a * 3), z + Math.cos(a) * m, 0.05 - k * 0.005, 0.035, 0.05 - k * 0.005, 0, 1, 0, a, 0.5); }
   }
   /** Boards on trestles, a bench down each side, eleven plates, and three ends of candle down the middle. */
   private table(i: number, x: number, y: number, z: number) {

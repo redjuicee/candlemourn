@@ -14,7 +14,7 @@ import { dogAt } from '../../src/game/systems/dog.ts';
 import { S } from '../../src/game/enemies/mind.ts';
 import { things as H } from '../../src/game/systems/happenings.ts';
 import { INSCRIPTIONS } from '../../src/game/text.ts';
-import { HAPPENINGS, REMEMBER, RIDDLES, THERE } from '../../src/game/words/happenings.ts';
+import { EEL, HAPPENINGS, REMEMBER, RIDDLES, THERE } from '../../src/game/words/happenings.ts';
 import { night, savedNight } from './night.ts';
 import { everything } from './util.ts';
 
@@ -140,6 +140,16 @@ test('a candle with nobody by it: whoever sits up with it hears three things, it
   const b = night(h.kept(), 5); b.leave(); b.run(0.1); assert.equal(at(Happen.situp), -1);
 });
 
+test('an eel in a bucket: he goes where she goes, back into the water, and at the third knock he goes by himself', () => {
+  for (const seed of [3, 5, 8]) {
+    const h = on(Happen.eel, 1, seed), { g } = h, i = at(Happen.eel), w = at(Happen.eel, 1); assert.ok(g.dungeon.water![Math.floor(H.z[w]!) * g.dungeon.w + Math.floor(H.x[w]!)]! > 0); assert.equal(H.is[w], Is.Away);
+    h.to(); h.run(1.5, h.calm); assert.equal(h.said(Now.Begins), 1); assert.equal(H.is[i], Is.Busy); assert.equal(H.is[w], Is.Waits); const had = g.ps.pennies; h.to(1); h.run(0.2, h.calm); assert.equal(h.counted(), 1); assert.ok(g.ps.pennies >= had + N.eel.pennies);
+  }
+  const b = on(Happen.eel, 1), { g } = b, i = at(Happen.eel); b.to(); b.run(1.5, b.calm); b.go(b.d.start.x, b.d.start.z); b.run(0.1); assert.ok(Math.hypot(H.x[i]! - T.x[b.p]!, H.z[i]! - T.z[b.p]!) < 0.6);
+  for (let k = 0; k < N.eel.knocks; k++) { assert.equal(H.is[i], Is.Busy); g.ps.godMode = false; Health.hp[b.p] = Health.max[b.p]!; Health.invuln[b.p] = 0; damage(g, b.p, -1, 5, 0, 0, 0, 0); b.run(0.1); }
+  assert.equal(H.is[i], Is.Done); assert.equal(b.counted(), 0); assert.equal(H.is[at(Happen.eel, 1)], Is.Done);
+});
+
 test('a letter is picked up in passing, and counted for the register', () => {
   const h = on(Happen.letter); h.to(); h.run(0.1); assert.equal(h.counted(), 1); assert.equal(h.g.home.register.counts['letters'], 1); assert.equal(readSave(JSON.stringify(toSave(h.g)))!.register.counts['letters'], 1);
 });
@@ -149,6 +159,6 @@ test('whoever walks past pays nothing and gets nothing: nobody is woken, no list
 });
 
 test('words for each, short and plain, and for each place where they differ', () => {
-  const all: string[] = []; const walk = (v: unknown) => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') for (const q of Object.values(v)) walk(q); }; walk(HAPPENINGS); walk(THERE); walk(REMEMBER); walk(RIDDLES.map((r) => [r.asks, r.right, r.wrong]));
+  const all: string[] = []; const walk = (v: unknown) => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') for (const q of Object.values(v)) walk(q); }; walk(HAPPENINGS); walk(THERE); walk(REMEMBER); walk(EEL); walk(RIDDLES.map((r) => [r.asks, r.right, r.wrong]));
   assert.deepEqual(Object.keys(HAPPENINGS), [...HAPPEN_IDS]); for (const s of all) { assert.ok(s.length <= 62, s); assert.ok(!/[\u2013\u2014]/.test(s), s); }
 });

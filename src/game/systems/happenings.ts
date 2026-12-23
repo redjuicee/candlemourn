@@ -52,6 +52,7 @@ const D = {
   /** Candles: seconds that each still burns. */ left0: 0, left1: 0,
   /** The dog: how long it has sat there. */ sat: 0,
   /** The candle with nobody by it: seconds sat beside it, and how much has been said. */ up: 0, said: 0,
+  /** The eel: knocks he has had. */ knocks: 0,
 };
 const fresh = { ...D };
 const guests = new Int32Array(16), called = new Int32Array(96), way = new Float32Array(POINTS * 2), order = new Uint8Array(3), lit = new Uint8Array(MAX_ENTITIES), spot = new Float32Array(2);
@@ -114,7 +115,7 @@ const evening = { init(g: Game) {
     else if (of === Happen.dog) T.ref[i] = stands(g, ModelId.Headstone, x, z, rot);
     else if (of === Happen.change) T.ref[i] = counter(g, x, z, rot);
     // Nobody has been sent for it yet.
-    if (part === 1 && (of === Happen.boot || of === Happen.dog)) T.is[i] = Is.Away;
+    if (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel)) T.is[i] = Is.Away;
   }
 } };
 
@@ -348,6 +349,19 @@ function sitUp(g: Game, i: number, dt: number, x: number, z: number) {
   pay(g, more(g, C.pennies, 6), T.x[i]!, T.z[i]!); dropLoot(g, x, z, levelOf(g), Rarity.Kept);
 }
 
+/** The Weir's own. He goes under her arm, bucket and all, to the water; at the third knock he sees to it himself (`listen`). */
+function eel(g: Game, i: number, dt: number, x: number, z: number) {
+  const C = N.eel, to = find(Happen.eel, 1);
+  if (to < 0) return;
+  if (T.is[i] === Is.Waits) { if (stood(g, i, C.hold, dt, x, z)) { T.is[i] = Is.Busy; T.is[to] = Is.Waits; T.seen[to] = 1; D.knocks = 0; say(g, i, Now.Begins); } return; }
+  const r = Transform.rot[g.player]!;
+  T.x[i] = x - Math.cos(r) * 0.42; T.z[i] = z + Math.sin(r) * 0.42; T.y[i] = Transform.y[g.player]!; T.rot[i] = r;
+  if (g.ps.dead || !beside(to, x, z, C.there)) return;
+  T.x[i] = T.x[to]!; T.z[i] = T.z[to]!;
+  close(g, i, true);
+  pay(g, more(g, C.pennies, 7), x, z); dropLoot(g, x, z, levelOf(g), Rarity.Kept);
+}
+
 // ------------------------------------------------------------------------------------------- the system
 
 /** Nobody walks on while nobody is thinking for them. */
@@ -359,6 +373,10 @@ function listen(g: Game) {
   while (r.next()) {
     const k = r.i, type = ev.type[k], a = ev.a[k]!;
     if ((type !== Ev.Hit && type !== Ev.Death) || a < 0 || T.count === 0) continue;
+    if (a === g.player && type === Ev.Hit && ev.v[k]! > 0) {
+      const i = find(Happen.eel, 0);
+      if (i >= 0 && T.is[i] === Is.Busy) { if (++D.knocks < N.eel.knocks) say(g, i, Now.Step, D.knocks); else close(g, i, false); }
+    }
     const ref = g.world.ref(a);
     for (let i = 0; i < T.count; i++) {
       if (T.ref[i] !== ref || T.is[i] === Is.Done) continue;
@@ -400,6 +418,7 @@ export const happeningSystem: System = {
         case Happen.stones: stone(g, i, dt, x, z); break;
         case Happen.draught: dark(g, i, dt, x, z); break;
         case Happen.letter: letter(g, i, x, z); break;
+        case Happen.eel: if (T.part[i] === 0) eel(g, i, dt, x, z); break;
         case Happen.situp: sitUp(g, i, dt, x, z); break;
       }
     }

@@ -378,10 +378,10 @@ export class Bot {
     for (let i = 0; i < things.count; i++) {
       const of = things.of[i]!, is = things.is[i]!, part = things.part[i]!;
       if (!things.seen[i] || is === Is.Away || is === Is.Done) continue;
-      const begun = is === Is.Busy || (part === 1 && (of === Happen.boot || of === Happen.dog)), k = `aside${of}.${part}.${is}`;
+      const begun = is === Is.Busy || (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel)), k = `aside${of}.${part}.${is}`;
       if (this.done.has(k)) continue;
       // Carried, burning, or a matter of staying about.
-      if (is === Is.Busy && ((of === Happen.boot && (part === 1 || things.is[i + 1] !== Is.Busy)) || of === Happen.breath || of === Happen.dog || of === Happen.gong || of === Happen.draught)) continue;
+      if (is === Is.Busy && ((of === Happen.boot && (part === 1 || things.is[i + 1] !== Is.Busy)) || (of === Happen.eel && part === 0) || of === Happen.breath || of === Happen.dog || of === Happen.gong || of === Happen.draught)) continue;
       if (of === Happen.stones && things.asked && part !== things.asked.right) continue;
       const d = begun ? 0 : Math.hypot(things.x[i]! - x, things.z[i]! - z);
       if (d < least) { least = d; best = i; key = k; }
