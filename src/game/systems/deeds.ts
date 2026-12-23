@@ -9,6 +9,7 @@
 import { Ev, type EventReader } from '../../core/events.ts';
 import { Fighter, Health, Model, Transform } from '../components.ts';
 import { BY_CLASS, C, DEED, DEED_AT, DEED_NIGHT, DEEDS, type DeedRow } from '../data/deeds.ts';
+import { Mind } from '../enemies/mind.ts';
 import { growth, NIGHT, PENNIES } from '../data/home.ts';
 import { ITEM_LEVEL } from '../data/items.ts';
 import { placeOnBar } from '../data/skills.ts';
@@ -136,7 +137,7 @@ export const deedSystem: System = {
       else if (type === Ev.Heal) { if (c === SkillId.Chrism && ev.a[i] === g.player) counts[C.drank] = stamp(g); }
       else if (type === Ev.HandBell) { if (c === 0) { bellBy = ev.a[i]!; bellAt = g.time + ev.w[i]! + 0.2; } else if (c === 1 && ev.a[i] === bellBy) bellBy = -1; }
       else if (type === Ev.Fetched) { if (c === 1) count(g, C.fetched); }
-      else if (type === Ev.Hit) { if (ev.a[i] === g.player && ev.b[i]! >= 0 && Fighter.side[g.player] !== Fighter.side[ev.b[i]!] && Model.id[ev.b[i]!] === ModelId.Slate) touched++; }
+      else if (type === Ev.Hit) { if (ev.a[i] === g.player && ev.b[i]! >= 0 && Fighter.side[g.player] !== Fighter.side[ev.b[i]!] && Model.id[ev.b[i]!] === ModelId.Slate && Mind.ink[ev.b[i]!] === 0) touched++; }
       else if (type === Ev.BrazierLit) { if (run.area === AreaId.School && c >= 0 && c < 3) { if (touched === 0 && slates >= SLATES_NEAR) count(g, C.slateFree); touched = slates = 0; } }
       else if (type === Ev.Fond) best(g, C.fondest, c);
       else if (type === Ev.Year) best(g, C.years, c);

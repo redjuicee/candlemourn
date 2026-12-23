@@ -30,6 +30,7 @@ export const D = {
   /** Rings on water, lit by what stands near. t: age 0..1, len: how much foam the first of them carries. */ Ripple: 18,
   /** Wet hands round somebody's hem. len: how many pairs, t: how far they have closed, 0..1. */ Grip: 19,
   /** A wet foot on dry ground, r long, along dir. */ Print: 20,
+  /** A square in chalk, r from its middle to its sides, with `len` strokes in it (one to ten). t: how fresh, 0..1. */ Chalk: 21,
 } as const;
 export type D = (typeof D)[keyof typeof D];
 
@@ -243,6 +244,15 @@ export class Decals {
       }).ElseIf(kind.lessThan(12.5), () => { // Dark
         const g: N = saturate(rn.oneMinus());
         a.assign(ramp(0, 0.6, g).mul(cover));
+      }).ElseIf(kind.greaterThan(20.5), () => { // Chalk: four lines a hand has drawn, and strokes to be counted, in fives
+        const rough: N = (texture(noiseTex, hit.xz.mul(1.9).add(off)) as N).level(0).toVar(), sway: N = n.x.sub(0.5).mul(0.05).toVar();
+        const side: N = abs(max(abs(lx.add(sway)), abs(lz.sub(sway))).sub(R)).toVar();
+        const two: N = step(5.5, len).toVar(), upper: N = step(0, lz).toVar(), many: N = mix(len, mix(len.sub(5), float(5), upper), two).toVar();
+        const u: N = lx.div(0.105).add(many.mul(0.5)).toVar(), v: N = lz.sub(two.mul(upper.mul(2).sub(1)).mul(0.13)).toVar();
+        const stroke: N = abs(fract(u).sub(0.5).add(v.mul(0.5))).mul(0.105).toVar(), here: N = step(0, u).mul(step(u, many)).mul(ramp(0.09, 0.075, abs(v)));
+        const line: N = max(ramp(0.032, 0.014, side), ramp(0.026, 0.012, stroke).mul(here)).toVar();
+        a.assign(line.mul(ramp(0.25, 0.6, rough.x.mul(0.6).add(rough.z.mul(0.5)))).mul(mix(0.6, 0.95, t)).mul(cover));
+        rgb.assign(vLit.mul(base).mul(a));
       }).ElseIf(kind.greaterThan(19.5), () => { // Print: the ball of the foot and the heel
         const u: N = lx.div(R).toVar(), w: N = lz.div(R).toVar(), ball: N = u.mul(u).mul(9).add(w.sub(0.3).mul(w.sub(0.3)).mul(3.6)).toVar(), heel: N = u.mul(u).mul(14).add(w.add(0.55).mul(w.add(0.55)).mul(9));
         const e: N = max(ramp(1, 0.55, ball.add(n.x.sub(0.5).mul(0.9))), ramp(1, 0.5, heel.add(n.y.sub(0.5).mul(0.6)))).toVar();

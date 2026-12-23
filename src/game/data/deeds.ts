@@ -31,7 +31,7 @@ export const C = {
   chests: 'chests', atOnce: 'atOnce', bought: 'bought', sold: 'sold', strengthened: 'strengthened', fiveCoats: 'fiveCoats', changed: 'changed', evenings: 'evenings', heavy: 'notices.heavy',
   years: 'years', kindnesses: 'kindnesses', thrice: 'thrice', worn: 'worn', wornCherished: 'worn.cherished', together: 'worn.together', beloved: 'found.beloved', fondest: 'fondest', night: 'night', deepest: 'deepest', whole: 'whole', dry: 'dry', quick: 'quick', lastStub: 'lastStub', thread: 'thread', busiest: 'busiest',
   /** At the Ferry School: ropes pulled with somebody there to sit down, a Monitor stopped before the bell, what the dog had, lamps lit with no hand on her since the last. All four lights in one sitting. */
-  ropes: 'ropes', bellStopped: 'bell.stopped', fetched: 'fetched', slateFree: 'slate.free', allFour: 'allFour',
+  ropes: 'rope', bellStopped: 'bell.stopped', fetched: 'fetched', slateFree: 'slate.free', allFour: 'allFour',
   /** Not for anybody to read: the last night (night * 10 + ClassId) on which somebody went out, or drank. */
   wentOut: 'last.out', drank: 'last.drank',
   /** Nor this: the places whose light was put out in this sitting, a bit for each. */ satIn: 'last.places',
