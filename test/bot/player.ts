@@ -34,6 +34,8 @@ export class Bot {
   /** Why it has no way forward, or ''. */
   noRoute = '';
   stuckCount = 0;
+  /** Going round a corner to somebody: since when about here, where, and his health then. */
+  private roundX = 1e9; private roundZ = 1e9; private roundAt = 0; private roundHp = 0;
   /** Times the map had no way to a place that can be reached. */
   noAnswer = 0;
   /** Order in which it visits the three lamps. */
@@ -301,6 +303,10 @@ export class Bot {
     // Round a corner: walk there rather than into the wall.
     if (d > reach && !g.nav.lineClear(x, z, Transform.x[e]!, Transform.z[e]!, BODY * 0.8)) {
       this.goal = { key: 'enemy' + ref, x: Transform.x[e]!, z: Transform.z[e]!, near: 1.5, stay: 0 };
+      // Seen, lost, seen again: two steps there and two back, for good. After some seconds of it anybody lets him be and goes on.
+      if (Math.hypot(x - this.roundX, z - this.roundZ) > 2 || Health.hp[e]! < this.roundHp - 0.01) { this.roundX = x; this.roundZ = z; this.roundAt = g.time; }
+      this.roundHp = Health.hp[e]!;
+      if (g.time - this.roundAt > 6) { this.ignore.set(ref, g.time + 10); this.target = 0; this.roundAt = g.time; return; }
       if (this.mode === 'walk') this.walkAt = since;
       this.walk(x, z); this.targetHp = Health.hp[e]!;
       return;
