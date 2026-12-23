@@ -190,7 +190,7 @@ function close(g: Game, e: number) {
     if (X.n === m.calls * 2 - 1) done(g, m.offWarn); else X.next += m.offWarn;
     return;
   }
-  const far = Math.sqrt((Transform.x[p]! - x) ** 2 + (Transform.z[p]! - z) ** 2), wait = Math.max(X.n ? m.next : m.warn, (far - m.near) / m.pace + 0.8);
+  const far = Math.sqrt((Transform.x[p]! - x) ** 2 + (Transform.z[p]! - z) ** 2), wait = Math.max(X.n ? m.next : m.warn, (far - m.near) / m.pace + 1.1);
   strike(g, e, m.skill, SHAPE.Ring, x, z, 0, 1, m.far, m.near, wait, m.damage, 0, true);
   play(e, Clip.circle, 1, 0.3, true, true);
   X.next = g.time + wait;
