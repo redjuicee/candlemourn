@@ -140,7 +140,10 @@ export const teller: KitFx = {
   ended(fx, g, i) {
     const b = g.events, p = fx.parts, x = b.x[i]!, z = b.z[i]!, y = Math.max(0.9, b.y[i]!);
     if (b.c[i] === SkillId.Honey) return;
-    p.burst(dart, b.c[i] === SkillId.Sting ? 3 : 6, x, y, z, 0.05, 2.2, 0.8); p.burst(stray, 2, x, y, z, 0.08, 1, 0.5);
+    // A bee that arrives goes in: the gold flies on the way it flew, and there is a crack of light where it went.
+    const own = b.c[i] !== SkillId.Sting, fast = own ? 0.14 : 0, e = b.a[i]!, on = e >= 0 && fast > 0, vx = on ? Projectile.vx[e]! * fast : 0, vz = on ? Projectile.vz[e]! * fast : 0;
+    p.burst(dart, own ? 9 : 3, x, y, z, 0.05, 2.4, 0.9, vx, vz); if (own) p.spawn(R.flare, x, y, z, 0, 0, 0, 0.55);
+    p.burst(stray, 2, x, y, z, 0.08, 1, 0.5);
   },
 
   shot(fx, e, x, y, z, dx, dz, speed) {

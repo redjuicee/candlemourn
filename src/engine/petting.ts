@@ -11,14 +11,14 @@ const R = new Float64Array(9), A = new Float64Array(3), B = new Float64Array(3),
 
 export class Petting {
   private readonly back: number[]; private readonly head: number[]; private readonly right: number[]; private readonly left: number[]; private readonly fore: number[];
-  private readonly spine: Float64Array; private readonly neck: Float64Array; private readonly armR: Float64Array; private readonly armL: Float64Array; private readonly foreL: Float64Array; private readonly handL: Float64Array;
-  private readonly of: { neck: number; armR: number; armL: number; foreL: number; handL: number; spine: number };
+  private readonly spine: Float64Array; private readonly neck: Float64Array; private readonly armR: Float64Array; private readonly armL: Float64Array; private readonly foreL: Float64Array; private readonly handL: Float64Array; private readonly foreR: Float64Array;
+  private readonly of: { neck: number; armR: number; armL: number; foreL: number; handL: number; spine: number; foreR: number };
   constructor(rig: Rig) {
     const at = (n: string) => { const s = rig.socket.get(n)!; return Float64Array.of(s.x, s.y, s.z); }, id = (n: string) => rig.socket.get(n)!.bone;
     const under = (n: string) => { const top = id(n), out: number[] = []; for (let b = 0; b < rig.bones; b++) { let p = b; while (p >= 0 && p !== top) p = rig.parent[p]!; if (p === top) out.push(b); } return out; };
     this.back = under('spine'); this.head = under('neck'); this.right = under('armR'); this.left = under('armL'); this.fore = under('foreL');
-    this.spine = at('spine'); this.neck = at('neck'); this.armR = at('armR'); this.armL = at('armL'); this.foreL = at('foreL'); this.handL = at('handL');
-    this.of = { neck: id('neck'), armR: id('armR'), armL: id('armL'), foreL: id('foreL'), handL: id('handL'), spine: id('spine') };
+    this.spine = at('spine'); this.neck = at('neck'); this.armR = at('armR'); this.armL = at('armL'); this.foreL = at('foreL'); this.handL = at('handL'); this.foreR = at('foreR');
+    this.of = { neck: id('neck'), armR: id('armR'), armL: id('armL'), foreL: id('foreL'), handL: id('handL'), spine: id('spine'), foreR: id('foreR') };
   }
   /** `o`: her first bone in `d`. `k` 0..1 how far down she is, `t` seconds, (x, y, z) his head in her own space. */
   bend(d: Float32Array, o: number, k: number, t: number, x: number, y: number, z: number) {
@@ -27,9 +27,17 @@ export class Petting {
     where(d, o, this.of.neck, this.neck, A); pitch(NOD * s); spin(d, o, this.head, A);
     // What she carries in her right hand stays upright.
     where(d, o, this.of.armR, this.armR, A); pitch(-BEND * s * 0.92); spin(d, o, this.right, A);
-    // The left arm, in two pieces: the elbow out and back, the palm down on his head, and along it.
+    // The palm down on his head, and along it.
+    this.to[0] = x + stroke * 0.05; this.to[1] = y + 0.03 - Math.abs(stroke) * 0.015; this.to[2] = z - 0.01 + Math.cos(t * 5.2) * 0.02;
+    this.reach(d, o, s);
+  }
+  /** Where `reach` goes, in her own space: metres to her left, up and forwards. */
+  readonly to = new Float64Array(3);
+  /** The left hand goes to `to`, in two pieces with the elbow out and back. `s` 0..1 how far it has got. */
+  reach(d: Float32Array, o: number, s: number) {
+    const to = this.to;
     where(d, o, this.of.armL, this.armL, A); where(d, o, this.of.foreL, this.foreL, B); where(d, o, this.of.handL, this.handL, C);
-    T[0] = C[0]! + (x + stroke * 0.05 - C[0]!) * s; T[1] = C[1]! + (y + 0.03 - Math.abs(stroke) * 0.015 - C[1]!) * s; T[2] = C[2]! + (z - 0.01 + Math.cos(t * 5.2) * 0.02 - C[2]!) * s;
+    T[0] = C[0]! + (to[0]! - C[0]!) * s; T[1] = C[1]! + (to[1]! - C[1]!) * s; T[2] = C[2]! + (to[2]! - C[2]!) * s;
     const u = Math.hypot(B[0]! - A[0]!, B[1]! - A[1]!, B[2]! - A[2]!), l = Math.hypot(C[0]! - B[0]!, C[1]! - B[1]!, C[2]! - B[2]!);
     let dx = T[0]! - A[0]!, dy = T[1]! - A[1]!, dz = T[2]! - A[2]!; const far = Math.max(1e-4, Math.hypot(dx, dy, dz)), r = Math.max(Math.abs(u - l) + 0.01, Math.min(far, (u + l) * 0.985));
     dx /= far; dy /= far; dz /= far;
@@ -43,6 +51,20 @@ export class Petting {
     T[0] = A[0]! + dx * r; T[1] = A[1]! + dy * r; T[2] = A[2]! + dz * r;
     between(C, T, B); spin(d, o, this.fore, B);
   }
+  /** Bends her at the hips, and lets what is in her right hand stay upright. Radians, forwards. */
+  stoop(d: Float32Array, o: number, a: number) {
+    where(d, o, this.of.spine, this.spine, A); pitch(a); spin(d, o, this.back, A);
+    where(d, o, this.of.armR, this.armR, A); pitch(-a * 0.92); spin(d, o, this.right, A);
+  }
+  /** Turns her head: `down` forwards, `aside` to her left, both in radians. */
+  look(d: Float32Array, o: number, down: number, aside: number) {
+    where(d, o, this.of.neck, this.neck, A);
+    if (down !== 0) { pitch(down); spin(d, o, this.head, A); }
+    if (aside !== 0) { const c = Math.cos(aside), s = Math.sin(aside); R[0] = c; R[1] = 0; R[2] = s; R[3] = 0; R[4] = 1; R[5] = 0; R[6] = -s; R[7] = 0; R[8] = c; spin(d, o, this.head, A); }
+  }
+  /** Where her right elbow and her mouth are now, into `to`: for a left hand that means to go there. */
+  atSleeve(d: Float32Array, o: number) { where(d, o, this.of.foreR, this.foreR, this.to); }
+  atMouth(d: Float32Array, o: number) { where(d, o, this.of.neck, this.neck, this.to); }
 }
 /** Where a point of the bind pose is now. */
 function where(d: Float32Array, o: number, bone: number, p: Float64Array, out: Float64Array) { const b = o + bone * 12; for (let r = 0; r < 3; r++) out[r] = d[b + r * 4]! * p[0]! + d[b + r * 4 + 1]! * p[1]! + d[b + r * 4 + 2]! * p[2]! + d[b + r * 4 + 3]!; }

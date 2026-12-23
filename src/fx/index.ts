@@ -1,3 +1,4 @@
+import { Fate, type Bodies } from '../engine/bodies.ts';
 import { MAX_ENTITIES, type Query } from '../core/ecs.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
 import { damp, lerp, lerpAngle, saturate, smooth, TAU } from '../core/math.ts';
@@ -138,6 +139,8 @@ export class Fx implements Presenter {
   /** The frame in which Osmer last broke the floor. */
   private burstAt = -1;
   private gutter = 0;
+  /** How the finished fall (engine/bodies.ts), and the events of this night. Without a crowd (the test room) everybody falls the same way. */
+  private how: Bodies | null = null; private on: Game['events'] | null = null;
   private lowFlame = 0;
   private great = -1; private greatX = 0; private greatY = 0; private greatZ = 0; private greatLevel = 1;
   /** Where the player is drawn. */
@@ -284,12 +287,34 @@ export class Fx implements Presenter {
     if (isBoss(model)) return;
     if (e >= 0 && Fighter.side[e] === Side.Mourner) { if (e !== g.player) KITS[g.ps.cls]?.fell?.(this, g, i); return; }
     const y = e >= 0 ? Transform.y[e]! : 0, big = isBig(model), low = model === ModelId.Wickhound || model === ModelId.Goose, k = big ? 2 : low ? 0.75 : 1, mid = y + (big ? 1.5 : low ? 0.5 : 1);
-    this.solids.chips(WAX, 0.7, 7 * k, x, mid, z, y, dx * 3.5, dz * 3.5, 2.2, 3.4, big ? 0.17 : 0.11, 2.8);
-    p.burst(R.moltenDrop, 8 * k, x, mid, z, 0.2, 2.2, 2.6, dx * 2, dz * 2);
-    p.burst(R.dust, 3 * k, x, y + 0.35, z, 0.25, 0.9, 0.3, dx, dz, k);
-    p.burst(R.paleMote, 5 * k, x, mid, z, 0.3, 0.7, 0.8);
+    const how = e >= 0 && this.how !== null ? this.how.fate[e]! : Fate.Cut;
+    if (how === Fate.Burnt) this.burntUp(i, k, y, mid);
+    else {
+      this.solids.chips(WAX, 0.7, 7 * k, x, mid, z, y, dx * 3.5, dz * 3.5, 2.2, 3.4, big ? 0.17 : 0.11, 2.8);
+      p.burst(R.moltenDrop, 8 * k, x, mid, z, 0.2, 2.2, 2.6, dx * 2, dz * 2);
+      p.burst(R.dust, 3 * k, x, y + 0.35, z, 0.25, 0.9, 0.3, dx, dz, k);
+      p.burst(R.paleMote, 5 * k, x, mid, z, 0.3, 0.7, 0.8);
+      // Rung: the dust jumps off them all round before they know it.
+      if (how === Fate.Rung) { p.ring(R.dust, 9 * k, x, mid, z, 0.22 * k, 1.7, 0.2, 0.5); p.ring(R.paleMote, 10 * k, x, mid + 0.25, z, 0.25 * k, 1.5, 0.3); }
+      if (e >= 0 && this.how !== null) this.comesDown(e, i, k, y);
+    }
     this.goesOut(e, i, g, k, y);
     if (big) { this.stamp(D.Shock, x, y, z, 2.6, 0, 1, 0.3, DUST, 0.35, 0.35, 0.6); p.ring(R.dust, 14, x, y + 0.2, z, 0.5, 2.6, 0.4); }
+  }
+  /** Fire finished them: no chips and no crack, but soot, a last lick of flame, and embers that go on for a while. */
+  private burntUp(i: number, k: number, y: number, mid: number) {
+    const b = this.on!, p = this.parts, x = b.x[i]!, z = b.z[i]!;
+    p.burst(R.soot, 4 * k, x, mid, z, 0.2 * k, 0.5, 0.9, 0, 0, 0.9 * k);
+    p.burst(R.emberFall, 5 * k, x, mid, z, 0.25 * k, 0.8, 0.6);
+    for (let s = 0; s < 3 * k; s++) p.spawn(R.fireSmall, x + spread(0.18 * k), y + 0.3 + rnd() * mid * 0.8, z + spread(0.18 * k), 0, 0.5, 0, 1.1, s * 0.07);
+    for (let s = 0; s < 9 * k; s++) p.spawn(R.ember, x + spread(0.35 * k), y + 0.15 + rnd() * 0.5, z + spread(0.35 * k), spread(0.15), 0.35, spread(0.15), 0.9, 0.35 + s * 0.13 / k);
+    for (let s = 0; s < 4; s++) p.spawn(R.soot, x + spread(0.2), y + 0.4, z + spread(0.2), 0, 0.5, 0, 0.8 * k, 0.5 + s * 0.35);
+  }
+  /** Somebody who left the floor comes down on it again. */
+  private comesDown(e: number, i: number, k: number, y: number) {
+    const air = this.how!.aloft(e); if (air <= 0) return;
+    const b = this.on!, far = this.how!.flies(e, air), x = b.x[i]! + this.how!.dirX[e]! * far, z = b.z[i]! + this.how!.dirZ[e]! * far;
+    this.parts.ring(R.dust, 8 * k, x, y + 0.1, z, 0.25, 1.5, 0.25, 0.75, air);
   }
   /** The other half of it: what the flame does. Apart, so that the compiler has room to put everything both call into them. */
   private goesOut(e: number, i: number, g: Game, k: number, y: number) {
@@ -535,6 +560,7 @@ export class Fx implements Presenter {
 
   private events(v: View, g: Game) {
     const r = this.reader, b = g.events, p = this.parts;
+    this.how = v.crowd?.bodies ?? null; this.on = b;
     while (r.next()) {
       const i = r.i, x = b.x[i]!, z = b.z[i]!;
       if (this.dog.event(g, i) || this.along.event(g, i) || (this.job !== null && this.job.event(g, i)) || this.house.event(g, i, this) || this.nights.event(g, i) || (this.round !== null && this.round.event(g, i)) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
@@ -590,7 +616,6 @@ export class Fx implements Presenter {
         case Ev.Alert: { const e = b.a[i]!; if (e >= 0 && g.world.isAlive(e)) { anchor(e, Bone.Flame, Transform.x[e]!, Transform.y[e]!, Transform.z[e]!, Transform.rot[e]!); p.spawn(R.flare, at[0]!, at[1]! + 0.1, at[2]!, 0, 0, 0, 0.8); p.burst(R.ember, 3, at[0]!, at[1]!, at[2]!, 0.05, 0.8, 1); } break; }
       }
     }
-    void v;
   }
 
   private bossPhase(g: Game, phase: number) {

@@ -6,6 +6,7 @@
  * `audioPresenter.init` bakes every sound in workers and waits for them, so call it behind the
  * loading screen. The AudioContext is made there too but sleeps until the first click or key press anywhere.
  */
+import { Fate, type Bodies } from '../engine/bodies.ts';
 import { BEAT, MANY, moments, NEARLY } from '../engine/moments.ts';
 import type { Presenter, View } from '../engine/view.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
@@ -56,7 +57,7 @@ const N = {
   swipeWax: id('swipeWax'), lunge: id('lunge'), leap: id('leap'), lob: id('lob'), splat: id('splat'), slamRise: id('slamRise'), slam: id('slam'), sweepIron: id('sweepIron'),
   osmerSweep: id('osmerSweep'), osmerFloor: id('osmerFloor'), osmerRise: id('osmerRise'), osmerGasp: id('osmerGasp'), osmerReach: id('osmerReach'), osmerSnuffout: id('osmerSnuffout'), osmerSummon: id('osmerSummon'), osmerStrike: id('osmerStrike'), phase: id('phase'), murmur: id('murmur'),
   lampLit: id('lampLit'), lampOut: id('lampOut'), gate: id('gate'), chest: id('chest'), pickup: id('pickup'), levelUp: id('levelUp'), denied: id('denied'), wentOut: id('wentOut'), relit: id('relit'), greatOut: id('greatOut'), bell: id('bell'), manyBell: id('manyBell'), greatReady: id('greatReady'), houndBreath: id('houndBreath'),
-  penny: id('penny'), purse: id('purse'), doorOpen: id('doorOpen'), doorPass: id('doorPass'), bundleFall: id('bundleFall'), bundleGot: id('bundleGot'), footWood: id('footWood'),
+  penny: id('penny'), purse: id('purse'), doorOpen: id('doorOpen'), doorPass: id('doorPass'), bundleFall: id('bundleFall'), bundleGot: id('bundleGot'), footWood: id('footWood'), burntUp: id('burntUp'),
 };
 const LOOT = [id('lootPlain'), id('lootKept'), id('lootCherished'), id('lootCherished')];
 const UI = [id('uiHover'), id('uiClick'), id('uiOpen'), id('uiClose'), id('uiEquip'), id('denied'), id('title'), id('coins'), id('dip'), id('dipChange'), id('cupboard'), id('pointSpent'), id('pointsBack'), id('leaf')];
@@ -222,7 +223,7 @@ export class Sound implements Presenter {
     // Before the first press time stands still in there, and anything played would pile up on the first instant.
     if (!s || (this.ctx!.state !== 'running' && !this.awake)) { while (r.next()) { /* nobody is listening yet */ } return; }
     const m = s.mixer, ev = g.events, p = g.player, lv = g.level;
-    m.x = v.focusX; m.z = v.focusZ;
+    m.x = v.focusX; m.z = v.focusZ; this.bodies = v.crowd?.bodies ?? null;
     const held = shell.paused || shell.reading; if (held !== this.pausedFor) { this.pausedFor = held; this.volumes(); }
     const air = tonightsAir(g); if (lv.place !== this.place || air !== this.air) { this.place = lv.place; this.air = air; this.voice = g.run.area === AreaId.Weir ? 1.28 : g.run.area === AreaId.School ? 1.36 : g.run.area === AreaId.Snow ? 1.1 : 1; s.enter(lv.place, air); }
     while (r.next()) this.event(g, s, ev.type[r.i]!, r.i);
@@ -312,11 +313,16 @@ export class Sound implements Presenter {
     if (c & HitFlag.Crit) m.playAt(N.crit, x, z);
     this.heat = Math.min(1, this.heat + 0.035);
   }
+  /** How the finished fall. */
+  private bodies: Bodies | null = null;
   private finished(g: Game, m: Mixer, i: number) {
     const ev = g.events, a = ev.a[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, mine = a === g.player, here = this.here;
     if (mine || isBoss(c)) return;
     if (a >= 0 && Fighter.side[a] === Side.Mourner) { KITS[g.ps.cls]?.fell?.(m, x, z); return; }
-    m.playAt(own(here?.fall, c, FALL), x, z); m.playAt(N.finish, x, z, 0.75, 1, m.ctx.currentTime + 0.06); this.heat = Math.min(1, this.heat + 0.05);
+    // Whoever was thrown is heard when they come down, and whoever burnt goes up first.
+    const how = a >= 0 ? this.bodies : null, air = how !== null ? how.aloft(a) : 0, burnt = how !== null && how.fate[a] === Fate.Burnt;
+    if (burnt) m.playAt(N.burntUp, x, z);
+    m.playAt(own(here?.fall, c, FALL), x, z, burnt ? 0.7 : 1, 1, m.ctx.currentTime + (burnt ? 0.22 : air)); m.playAt(N.finish, x, z, 0.75, 1, m.ctx.currentTime + 0.06); this.heat = Math.min(1, this.heat + 0.05);
   }
   private event(g: Game, s: SoundStage, type: number, i: number) {
     const ev = g.events, m = s.mixer, a = ev.a[i]!, b = ev.b[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, v = ev.v[i]!, mine = a === g.player;
