@@ -294,4 +294,4 @@ Twenty to sixty fights a line, so a difference of six points is chance. None got
 | good, nothing on the scale (45) | 0% -> 0% | 253 -> 262 |
 | good, three on the scale (45) | 7% -> 13% | 400 -> 398 |
 
-None got stuck. No place stands out: the most is one fight in twelve more.
+None got stuck. No place stands out: the most is one fight in twelve more. Afterwards Perrin's letters across the floor were taken apart (one set at a time and never two): at the tightest moment there are 473 places to be instead of 17.

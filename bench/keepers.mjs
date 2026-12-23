@@ -23,7 +23,7 @@ try {
       const got = await page.evaluate(async (kind) => {
         const cm = window.__cm, { g, T } = cm; let t = 0; cm.more.ask = kind;
         for (let i = 0; i < 60 * 40; i++) {
-          cm.stepOnly(); if (i % 30 === 0) await new Promise((f) => setTimeout(f, 0));
+          cm.stepOnly(); if (i % 120 === 0) await new Promise((f) => setTimeout(f, 0));
           const e = window.who(); if (e < 0) continue;
           if (g.level.bossPhase === 0) { window.put(T.x[e] + 1, T.z[e] + 4); continue; }
           // She goes to and fro, or there would be no tracks.
@@ -34,10 +34,8 @@ try {
       }, kind);
       let at = 0.05;
       for (const [i, to] of times.entries()) {
-        // Signs come up by the clock on the wall, so somebody has to wait for them.
-        await page.evaluate(() => window.__cm.advance(0.05)); await page.waitForTimeout(700); at += 0.05;
-        // She takes a step now and then, as whoever plays does.
-        await page.evaluate(async (s) => { const cm = window.__cm; for (let k = 0; k < Math.round((s - 0.1) * 60); k++) { cm.stepOnly(); const t = cm.g.time, a = t * 0.67, r = 4.4 + Math.sin(t * 0.46) * 1.6, dx = window.mid.x + Math.sin(a) * r, dz = window.mid.z + Math.cos(a) * r, q = cm.g.player, ox = dx - cm.T.x[q], oz = dz - cm.T.z[q], d = Math.hypot(ox, oz) || 1, v = Math.min(d, 0.07); window.put(cm.T.x[q] + ox / d * v, cm.T.z[q] + oz / d * v); } await cm.advance(0.1); }, Math.max(0.1, to - at)); at = Math.max(at, to);
+        // She takes a step now and then, as whoever plays does; and everything that shows goes on with it, or the camera would stay behind.
+        await page.evaluate(async (s) => { const cm = window.__cm; for (let k = 0; k < Math.round(s * 60); k++) { const t = cm.g.time, a = t * 0.67, r = 4.4 + Math.sin(t * 0.46) * 1.6, dx = window.mid.x + Math.sin(a) * r, dz = window.mid.z + Math.cos(a) * r, q = cm.g.player, ox = dx - cm.T.x[q], oz = dz - cm.T.z[q], d = Math.hypot(ox, oz) || 1, v = Math.min(d, 0.07); window.put(cm.T.x[q] + ox / d * v, cm.T.z[q] + oz / d * v); await cm.tick(false, false); } await cm.advance(0.02); }, Math.max(0.05, to - at)); at = Math.max(at, to);
         await page.screenshot({ path: `${out}/${PLACES[p]}_${kind}_${i}.png`, timeout: 120000 });
         console.log(sec(), PLACES[p], kind, to, got, await page.evaluate(() => { const i = window.__cm.view.renderer.info.render; return `draws ${i.drawCalls} tris ${i.triangles}`; }));
       }
