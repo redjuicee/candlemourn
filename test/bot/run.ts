@@ -7,6 +7,7 @@
  *                         [--class ringer]                                           who is played: mourner, ringer, sexton, teller, bidder
  *                         [--knacks 40]                                              so many points of her years in the trade spent at random
  *                         [--night 4] [--happens]                                    which night, bare-handed; she does the happenings she comes across
+ *                         [--heavy 3]                                                so many pennyweights on the scale
  *                         [--gifts none]                                             she takes no kindness at any lamp
  */
 import { writeFileSync } from 'node:fs';
@@ -35,7 +36,7 @@ async function work() {
 async function main() {
   const arg = (name: string, or: string) => { const i = process.argv.indexOf('--' + name); return i < 0 ? or : process.argv[i + 1] ?? or; };
   const standin = process.argv.includes('--standin'), from = Number(arg('from', '1')), seeds = Number(arg('seeds', '60')), levels = Number(arg('levels', '500'));
-  const extra = { lamp: Number(arg('lamp', '-1')), arenaLamp: Number(arg('arena-lamp', '-1')), rest: Number(arg('rest', '0')), cls: classNamed(arg('class', 'mourner')), gifts: arg('gifts', 'any') !== 'none', knacks: Number(arg('knacks', '0')), night: Number(arg('night', '1')), happens: process.argv.includes('--happens') };
+  const extra = { lamp: Number(arg('lamp', '-1')), arenaLamp: Number(arg('arena-lamp', '-1')), rest: Number(arg('rest', '0')), cls: classNamed(arg('class', 'mourner')), gifts: arg('gifts', 'any') !== 'none', knacks: Number(arg('knacks', '0')), night: Number(arg('night', '1')), heavy: Number(arg('heavy', '0')), happens: process.argv.includes('--happens') };
   if (extra.lamp >= 0) console.log(`Trying: a vigil lamp gives back ${extra.lamp * 100}% health`);
   if (extra.arenaLamp >= 0) console.log(`Trying: a lamp in the Keeping gives back ${extra.arenaLamp * 100}% health`);
   if (extra.rest > 0) console.log(`Trying: she goes back to a lit lamp when she has less than ${extra.rest * 100}% health`);

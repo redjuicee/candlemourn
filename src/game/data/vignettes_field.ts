@@ -29,6 +29,17 @@ export const FIELD_VIGNETTES: readonly Vignette[] = [
     id: 'gap_wages', place: 'gap', w: 4, d: 3, against: 'wall', inscription: 'gap_wages',
     pieces: [{ piece: 'crow_post', x: 0, z: -1.05, rot: 0 }, { piece: 'corn_sacks', x: 1.2, z: -0.9, rot: -8, scale: 0.85 }, { piece: 'poppies', x: -1.2, z: -0.9, rot: 70 }],
   },
+  {
+    // Dinner under the hedge. Six plates, and a hat put down beside five of them.
+    id: 'gap_dinner', place: 'gap', w: 4, d: 2.4, against: 'wall', required: true, inscription: 'gap_dinner',
+    pieces: [
+      { piece: 'plates', x: -1.2, z: -0.65, y: 0.02, rot: 10 }, { piece: 'plates', x: 0, z: -0.7, y: 0.02, rot: 80 }, { piece: 'plates', x: 1.2, z: -0.65, y: 0.02, rot: 200 },
+      { piece: 'plates', x: -1.2, z: 0.35, y: 0.02, rot: 140 }, { piece: 'plates', x: 0, z: 0.4, y: 0.02, rot: 300 }, { piece: 'plates', x: 1.2, z: 0.35, y: 0.02, rot: 40 },
+      { piece: 'straw_hat', x: -1.7, z: -0.7, y: 0.02, rot: 20 }, { piece: 'straw_hat', x: -0.5, z: -0.85, y: 0.02, rot: 130 }, { piece: 'straw_hat', x: 1.7, z: -0.75, y: 0.02, rot: 250 },
+      { piece: 'straw_hat', x: -1.7, z: 0.45, y: 0.02, rot: 310 }, { piece: 'straw_hat', x: 0.5, z: 0.6, y: 0.02, rot: 75 }, { piece: 'cider', x: 0.6, z: -0.15, rot: 30, scale: 0.8 },
+    ],
+    lights: [{ x: 0, y: 1.5, z: 0.2, kind: 'flame', radius: 4, strength: 0.4 }],
+  },
 
   // ------------------------------------------------------------------ The Headland
   {
@@ -57,6 +68,11 @@ export const FIELD_VIGNETTES: readonly Vignette[] = [
     id: 'headland_tools', place: 'headland', w: 6, d: 3, against: 'wall', inscription: 'headland_pegs',
     pieces: [{ piece: 'tools_rack', x: -0.6, z: -0.95, rot: 0 }, { piece: 'grindstone', x: 1.9, z: -0.6, rot: 12 }, { piece: 'poppies', x: -2.5, z: -1, rot: 200 }],
     figures: [{ kind: 'tallowed', x: -2.3, z: 0, rot: 90, clip: 'walk', pace: 3.2 }],
+  },
+  {
+    // The scarecrow has the good jacket on. Whoever it belongs to is at work in the other one. world/field.ts stands it in the middle.
+    id: 'headland_jacket', place: 'headland', w: 2.6, d: 2.4, against: 'open', required: true, inscription: 'headland_jacket',
+    pieces: [{ piece: 'poppies', x: 0.8, z: -0.7, rot: 40 }, { piece: 'grass_tuft', x: -0.8, z: -0.6, rot: 0 }],
   },
   {
     // The way up to the last of it, shut with a field gate. A brazier for each lamp.

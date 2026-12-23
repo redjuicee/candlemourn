@@ -5,6 +5,8 @@ import { Anim, Brain, Fighter, Health, Model, Motion, Status, Transform } from '
 import { endRow, raiseCorn } from '../corn.ts';
 import { spawnFighter } from '../damage.ts';
 import { ENEMIES, Moment, OSMER_VOICE as VOICE } from '../data/enemies.ts';
+import { AGAIN } from '../data/again.ts';
+import { met } from './again.ts';
 import { HARVEY_MOVES as MV, HARVEY_STATS as ST, TOP } from '../data/harvey.ts';
 import { bossHealth, bossPower } from '../foes.ts';
 import type { Game, System } from '../game.ts';
@@ -15,7 +17,7 @@ import { cancelStrikes, stepStrikes, strike, type EnemyHooks } from './strikes.t
 
 /** What he is about. */
 const M = { Wait: 0, Enter: 1, Breath: 2, Act: 3, Rest: 4, Turn: 5, Naming: 6, Over: 7, Alone: 8 } as const;
-const A = { None: 0, Rows: 1, Cut: 2, Corn: 3, Call: 4, Three: 5, Over: 6, Swathe: 7, Back: 8 } as const;
+const A = { None: 0, Rows: 1, Cut: 2, Corn: 3, Call: 4, Three: 5, Over: 6, Swathe: 7, Back: 8, /** Only for somebody he has met before. */ Walk: 9 } as const;
 /** Going into the corn, going along in it, coming out. */
 const In = { Into: 0, Along: 1, Out: 2 } as const;
 
@@ -34,6 +36,8 @@ const B = {
   aim: 0, toX: 0, toZ: 0, dash: 0, stride: 0,
   /** The lanes of a run: how many, how often he has reaped in rows. In the corn: which stage, since when, where on the round (from the side across from the row), and how many cuts are still to come. */
   lanes: 0, rows: 0, corn: 0, stage: 0, from: 0, to: 0, passes: 0, low: false,
+  /** When the row may walk, never at a first meeting. */
+  walkAt: Infinity,
   callAt: 0, calls: 0, speakAt: 0, idleAt: 0, lowAt: 0, lostSince: 0, endAt: 0, saidEnd: false,
 };
 /** By lane: a spot on it, which way, where he starts and stops, where the cut starts and stops (metres from the spot), when he starts, and for how long he goes. */
@@ -66,7 +70,7 @@ export function spawnHarvey(g: Game, x: number, z: number): number {
 
 function settle(g: Game) {
   const e = B.e;
-  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.callAt = Infinity; B.calls = 0; B.rows = 0; B.corn = 0;
+  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.callAt = Infinity; B.calls = 0; B.rows = 0; B.corn = 0; B.walkAt = Infinity; g.level.march.until = 0;
   Health.hp[e] = Health.max[e]!; Health.armor[e] = ST.armor; Health.invuln[e] = 0;
   Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
   Model.flame[e] = 0.5; Model.glow[e] = 0; Transform.y[e] = Transform.py[e] = 0;
@@ -178,6 +182,7 @@ function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: numbe
   if (d > near) walk(e, ux, uz, Math.min(speed, (d - near) * 2 + 0.2), dt); else hold(e, dt);
   stand(e);
   if (now < B.until) return;
+  if (now > B.walkAt && now > B.callAt && helping(g) <= MV.call.most - MV.call.count) { start(g, e, A.Walk); return; }
   if (now > B.callAt) { if (helping(g) <= MV.call.most - MV.call.count) { start(g, e, A.Call); return; } B.callAt = now + 4; }
   const round = ROUND[B.phase - 1]!, next = round[B.beat % round.length]!, waited = now - B.at;
   if (next !== A.Corn && next !== A.Rows) {
@@ -209,6 +214,12 @@ function start(g: Game, e: number, move: number) {
     case A.Call:
       play(e, Clip.summon, 1, 0.2, false, true);
       B.callAt = now + MV.call.every; B.until = now + MV.call.length;
+      say(g, Moment.Summon, true);
+      return;
+    case A.Walk:
+      play(e, Clip.summon, 1, 0.2, false, true);
+      B.walkAt = now + AGAIN.harvey.again; B.callAt = now + MV.call.every;
+      walkRow(g, e);
       say(g, Moment.Summon, true);
       return;
     case A.Three:
@@ -244,6 +255,11 @@ function act(g: Game, e: number, dt: number) {
       if (now >= B.until && B.rest > 0) { gasp(g, e, B.rest); return; }
       break;
     case A.Call: hold(e, dt); if (crossed(t0, t1, MV.call.at)) call(g); break;
+    case A.Walk:
+      hold(e, dt);
+      if (crossed(t0, t1, AGAIN.harvey.behind)) behind(g);
+      if (t1 > MV.call.length && Anim.clip[e] === Clip.summon) play(e, Clip.idle, 1, 0.3, true);
+      break;
     case A.Three: {
       const m = MV.three;
       for (let i = 0; i < 3; i++) if (crossed(t0, t1, m.first + i * m.every)) { thump(g, e, i === 2 ? 0.35 : 0.2); if (i < 2) wide(g, e, i + 1); else Anim.rate[e] = 1; }
@@ -471,7 +487,7 @@ function inCorn(g: Game, e: number, dt: number) {
 
 function nextPhase(g: Game, e: number, phase: number, from: number) {
   cancelStrikes(g, e);
-  upright(e);
+  upright(e); B.walkAt = Infinity; g.level.march.until = Math.min(g.level.march.until, g.time + 0.25);
   B.phase = phase; B.beat = 0; B.mode = M.Turn; B.at = g.time; B.act = A.None; B.turnAt = 0;
   Health.hp[e] = Math.max(Health.hp[e]!, Health.max[e]! * (from - ST.spill));
   Health.invuln[e] = g.time + ST.safe;
@@ -480,6 +496,7 @@ function nextPhase(g: Game, e: number, phase: number, from: number) {
   if (phase === 2) {
     play(e, Clip.snuffout, 1, 0.2, false, true);
     B.until = g.time + MV.sun.length; B.callAt = B.until + MV.call.first;
+    if (met(g) > 0) B.walkAt = B.until + AGAIN.harvey.first;
     say(g, Moment.Phase2, true);
   } else {
     // He wipes the blade, looks at you, and there is no more hurry. The corn goes down by itself.
@@ -499,9 +516,41 @@ function call(g: Game) {
     const e = spawnEnemy(g, own ? ModelId.Gleaner : ModelId.TallowedA, spot[0]!, spot[1]!, a + Math.PI, -1, 'lying', m.level);
     if (e < 0) return;
     wake(g, e, i * 0.2);
-    for (let k = 0; k < helpers.length; k++) if (g.world.deref(helpers[k]!) < 0 || !g.world.has(g.world.deref(helpers[k]!), Brain)) { helpers[k] = g.world.ref(e); B.calls++; break; }
+    mark(g, e);
   }
 }
+/** The last row gets up and crosses the field. Everything it will come over is shown before it sets out, and so is the opening. */
+function walkRow(g: Game, e: number) {
+  const m = AGAIN.harvey, p = g.player, ux = -Math.sin(B.row), uz = -Math.cos(B.row), at = (Transform.x[p]! - B.cx) * uz - (Transform.z[p]! - B.cz) * ux, his = (Transform.x[e]! - B.cx) * uz - (Transform.z[e]! - B.cz) * ux, deep = (TOP.cuts * 2) / m.rows;
+  let gap = 0;
+  // Not where he stands himself: nobody is to be kept out of it by him.
+  for (let i = 0; i < 12; i++) { const side = g.rng.chance(0.5) ? 1 : -1, by = g.rng.range(m.near, m.far); gap = at + side * by; if (Math.abs(gap) > m.edge) gap = clamp(at - side * by, -m.edge, m.edge); if (Math.abs(gap - his) > m.clear) break; }
+  for (let i = 0; i < m.rows; i++) {
+    const w = -TOP.cuts + (i + 0.5) * deep, near = Math.max(0, Math.abs(w) - deep / 2), half = Math.sqrt(TOP.cuts * TOP.cuts - near * near), delay = m.warn + i * m.every;
+    for (let side = -1; side <= 1; side += 2) {
+      const from = gap + side * m.gap, long = half - side * from;
+      if (long > 0.4) strike(g, e, SkillId.HarveyWalk, TelegraphShape.Line, B.cx + uz * from + ux * w, B.cz - ux * from + uz * w, uz * side, -ux * side, long, deep / 2, delay, m.damage, m.push, true);
+    }
+  }
+  const r = g.level.march;
+  r.x = B.cx; r.z = B.cz; r.ux = ux; r.uz = uz; r.start = TOP.cuts - deep / 2; r.speed = deep / m.every; r.round = TOP.cuts; r.gap = gap; r.wide = m.gap;
+  r.from = g.time + m.warn; r.until = r.from + m.rows * m.every;
+  B.turnAt = 0; B.until = g.time + m.warn + (m.rows - 1) * m.every;
+}
+/** Those he whistled for, side by side behind it. */
+function behind(g: Game) {
+  const m = MV.call, own = ENEMIES[ModelId.Gleaner] !== undefined;
+  for (let i = 0; i < m.count; i++) {
+    const a = B.row + (i - (m.count - 1) / 2) * 0.34;
+    if (!g.nav.nearestFree(B.cx + Math.sin(a) * m.radius, B.cz + Math.cos(a) * m.radius, 0.5, spot)) continue;
+    const e = spawnEnemy(g, own ? ModelId.Gleaner : ModelId.TallowedA, spot[0]!, spot[1]!, B.row + Math.PI, -1, 'lying', m.level);
+    if (e < 0) return;
+    wake(g, e, AGAIN.harvey.warn - AGAIN.harvey.behind + i * 0.15);
+    mark(g, e);
+  }
+}
+/** Remembers one of those he has whistled for. */
+function mark(g: Game, e: number) { for (let k = 0; k < helpers.length; k++) if (g.world.deref(helpers[k]!) < 0 || !g.world.has(g.world.deref(helpers[k]!), Brain)) { helpers[k] = g.world.ref(e); B.calls++; break; } }
 function helping(g: Game) {
   let n = 0;
   for (let i = 0; i < helpers.length; i++) { const e = g.world.deref(helpers[i]!); if (e >= 0 && g.world.has(e, Brain)) n++; }
@@ -540,7 +589,7 @@ function restart(g: Game) {
 
 function startNaming(g: Game, e: number) {
   cancelStrikes(g, e);
-  upright(e);
+  upright(e); B.walkAt = Infinity; g.level.march.until = Math.min(g.level.march.until, g.time + 0.25);
   B.mode = M.Naming; B.endAt = g.time + ST.thanks;
   g.level.state = 'naming'; raiseCorn(g, 0);
   Motion.kx[e] = Motion.kz[e] = 0;

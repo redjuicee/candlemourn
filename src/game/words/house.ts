@@ -8,9 +8,9 @@ import type { SetId } from '../data/finds.ts';
 import type { ClassKey } from '../ids.ts';
 import type { EveningLine, NpcKey } from '../text.ts';
 
-export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'letter' | 'sitting' | 'beloved' | 'remembered' | `set.${SetId}` | `first.${ClassKey}`;
+export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'thursday' | 'letter' | 'sitting' | 'beloved' | 'remembered' | 'heavy' | 'coat' | 'known.abbey' | 'known.weir' | 'known.field' | 'others' | 'weather' | 'places' | `set.${SetId}` | `first.${ClassKey}`;
 
-/** Several lines under one name are said in turn. */
+/** Several lines under one name are said in turn; where a topic goes by steps (game/remarks.ts), the second waits for the second step. */
 export const REMARKS: Readonly<Record<RemarkId, Readonly<Partial<Record<NpcKey, readonly string[]>>>>> = {
   // The Weir, once she has been there. All of these have to be true before its candle is out and after.
   weir: {
@@ -85,6 +85,59 @@ export const REMARKS: Readonly<Record<RemarkId, Readonly<Partial<Record<NpcKey, 
   'first.bidder': { ida: ['You asked, and they came. Well, they would.'], maud: ['They all came? Every one? And who stood at the back?'] },
   letter: { ida: ["There was a letter in your coat. I've put it in the book.", 'Another letter. I had to iron it. It is in with the rest.', "I read that last one. I'm sorry. No, I'm not."] },
   letters: { ida: ["That's all twelve. The last one went astray. It got there."] },
+  thursday: { ida: ['He had his soup standing up. He said he was expected Thursday.'] },
+  // A candle put out with one on the scale, with three, and with five.
+  heavy: {
+    ida: ["You had one on the scale. I've cut the bread thicker.", 'That was three on the scale. I had the door open by midnight.', 'Five, that was. I sat out on the step. It was a nice night.'],
+    bess: ['You carried more than a lantern home. It shows at the knee.', 'Three pennyweights. It hangs on you like a wet coat.', 'Five on the scale. I have let out your shoulders. Do not ask.'],
+    tobit: ["That scale was a grocer's. It always did weigh a bit heavy.", "Somebody's had three weights off that scale. I'd like them back.", "All five of the little weights, gone. Somebody's strong, or daft."],
+    maud: ['A pennyweight is not much. It is about one birthday.', 'Yes, they burn slower with more on. So do people.', 'No, I never put on more than five. The dish tips.'],
+  },
+  // Something she wears has been in the pot six times, ten times, fifteen times.
+  coat: {
+    ida: ["There's wax on my good chair. No, stop where you are. You're warm."],
+    bess: ['Six coats on that, she tells me. I cut one, and it fits.', 'Ten coats. You will be wanting a bigger hook.'],
+    tobit: ["What's that under all the wax? No, don't tell me. A spoon?", "I can't find the scratches on that any more. I'm quite lost."],
+    maud: ['Past five they go on thin. No, thin is not the same as weak.', 'Ten coats. Who is in there? No, I can see that it is you.', 'Fifteen. That is the lot. It is more coat than thing now.'],
+  },
+  // From the second candle on, whoever keeps it half knows her.
+  'known.abbey': {
+    ida: ['He half knew you, did he? Not the face, I expect. The step.'],
+    bess: ['So he looked twice. People do, at a coat they have met before.'],
+    tobit: ["That abbot has half placed you? He's doing better than I am."],
+    maud: ['Did he know me? Some mornings. He always knew the tray.'],
+  },
+  'known.weir': {
+    ida: ['Hester thought she knew you? She was always good with faces.'],
+    bess: ['She had an eye, that miller. Most of it was on the boy.'],
+    tobit: ['Somebody by the river knows your boots. That makes two of us.'],
+    maud: ['No, she would not forget a visitor. She had so few, after.'],
+  },
+  'known.field': {
+    ida: ["Harvey knew you, then. He'd never say. He'd look at the horse."],
+    bess: ['He whistled at you? He whistled at everybody. It was friendly.'],
+    tobit: ['He took you for one of the hands. I took you for the postman.'],
+    maud: ['He half knew me once, at market. I half knew him. We left it.'],
+  },
+  // When there is no news, one a night, once the greetings of the first eight nights are used up: about each other, the weather, the places.
+  others: {
+    ida: ["Bess has measured the cat. She says it's for nothing particular.", 'Tobit paid me twice for his supper. I put one by for his wife.', "I took Maud a cup at six. She said no, she hadn't. So I sat down."],
+    bess: ['Tobit asked me who I was. I said, I am your trousers.', 'Maud will not be measured. I have had her by eye for years.', 'She by the fire has one good shawl. It goes on whoever sits down.'],
+    tobit: ['Bess Harrow? Never met the woman. Lovely buttonholes.', 'I made an offer on that pot. The sister said it was in use.', "I tell her at the fire she keeps it well. Every night, first time."],
+    maud: ['No, I do not mind him asking. It is nice to be asked who I am.', 'Bess says I am a long plain seam. Yes, I think it was kind.', 'There is a cup by me at six. No, nobody says anything about it.'],
+  },
+  weather: {
+    ida: ["It's blowing itself tired out there. Let it.", "There'll be a frost. There's a hot brick in your bed."],
+    bess: ['Rain like that finds every seam. It has found none of mine.', 'It is wool weather. It was wool weather in July as well.'],
+    tobit: ["Is it a nice evening? I've only the barometer, and it's for sale.", "I've sold three umbrellas today. Or one umbrella, three times."],
+    maud: ['Yes, that was thunder. No, it is a long way off now.', 'Damp gets into a wick. You do not know until you light it.'],
+  },
+  places: {
+    ida: ["You can see the abbey from the back bedroom. I don't, much.", "I've not been over the hill in years. Is the bench still there?"],
+    bess: ['In Sallow they ask for plain. Then they ask to see the lining.', 'I walked to the mill once, for sacks. Good cloth. Bad road.'],
+    tobit: ['I had a man in from Sallow. Or a hat. One of them talked.', "There's a milestone in my yard. It says four. It doesn't say what."],
+    maud: ['It was warm, the Pouring Hall. Nobody ever tells you that.', 'Which way is the abbey? Behind me. I sit so that it is.'],
+  },
 };
 
 /** On which nights of each class the next line of its thread is due. */

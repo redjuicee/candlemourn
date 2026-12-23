@@ -21,7 +21,8 @@ import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
 import { answerAll } from '../../src/game/asked.ts';
 import { nextArea } from '../../src/game/areas.ts';
-import { KINDNESS, KINDNESS_IDS, SITTING } from '../../src/game/data/nights.ts';
+import { openWeights } from '../../src/game/foes.ts';
+import { HEAVY, KINDNESS, KINDNESS_IDS, SITTING } from '../../src/game/data/nights.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import * as bidderData from '../../src/game/data/bidder.ts';
@@ -40,11 +41,12 @@ import { pct } from './summary.ts';
  * What --set can change: the game's own numbers, and what she does with the house.
  * home: 0 never, 1 once after each lamp, 2 also whenever she is under 85% health or out of Chrism and a lit lamp is within 30 m.
  * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things. gifts: whether she takes a kindness at each lamp. knacks: whether she spends her years in the trade.
+ * heavy: how many pennyweights she puts on the scale, as soon as there are so many to be had.
  */
-const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1 };
+const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, heavy: 0 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
-const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
+const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
 
 export interface Night {
   night: number; ending: Ending; seconds: number; boss: number; tries: number; deaths: number;
@@ -149,6 +151,7 @@ export function campaign(who: string, seed: number, nights: number, cls = 0, sit
     r.level = ps.level; r.gifts = g.run.order.map((k) => KINDNESS_IDS[k]!); r.stubs = g.run.depth > 0 ? SITTING.stubs - gone : SITTING.stubs;
     out.push(r);
     if (r.ending !== 'finished' && n >= nights) break;
+    home.heavy = Math.min(PLAY.heavy, openWeights(home.register.counts, home.candles));
     // Through the text and back, as the page does it.
     const kept = readSave(JSON.stringify(toSave(g)))!;
     save = n + 1 < nights ? nextNight(kept) : deeper(kept, nextArea(g), ps.level, ps.xp);

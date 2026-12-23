@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Rng } from '../../src/core/math.ts';
 import { Health } from '../../src/game/components.ts';
-import { PENNIES, TOP_ITEM_LEVEL } from '../../src/game/data/home.ts';
+import { PENNIES, STRENGTHEN, TOP_ITEM_LEVEL } from '../../src/game/data/home.ts';
 import { Where, type Item } from '../../src/game/game.ts';
 import { NpcId, Rarity } from '../../src/game/ids.ts';
 import { mostOf } from '../../src/game/keepsakes.ts';
@@ -44,7 +44,7 @@ test('a save that was written in by hand buys little', () => {
   cheat.pennies = 1e300; cheat.night = -4; cheat.told = 1e9; cheat.nightsDone = 1e9; cheat.bag = Array.from({ length: 150 }, () => ({ b: 'curtain_ring', l: 900, a: [['critical', 1e6], ['damage', 1e6], ['damage', 5], ['armour', 40], ['fire', 1e6], ['health', 9]] as [string, number][], s: 99, c: -3 }));
   cheat.shelf = [[], [], cheat.bag, [s.stash[0]!]]; cheat.worn = [s.worn[1]!, null];
   const r = readSave(JSON.stringify(cheat))!; assert.deepEqual([r.pennies, r.night, r.told, r.nightsDone, r.bag.length], [PENNIES.most, 1, 99, 1, 20]);
-  const it = r.bag[0]!; assert.deepEqual(it.a, [['critical', mostOf('critical', 3, TOP_ITEM_LEVEL)], ['damage', mostOf('damage', 3, TOP_ITEM_LEVEL)], ['fire', mostOf('fire', 3, TOP_ITEM_LEVEL)]]); assert.deepEqual([it.l, it.s, it.c], [TOP_ITEM_LEVEL, 5, 0]);
+  const it = r.bag[0]!; assert.deepEqual(it.a, [['critical', mostOf('critical', 3, TOP_ITEM_LEVEL)], ['damage', mostOf('damage', 3, TOP_ITEM_LEVEL)], ['fire', mostOf('fire', 3, TOP_ITEM_LEVEL)]]); assert.deepEqual([it.l, it.s, it.c], [TOP_ITEM_LEVEL, STRENGTHEN.steps, 0]);
   assert.ok(r.shelf.every((q) => q.length === 0), 'no rings with Bess, nothing cherished with Tobit'); assert.ok(r.worn.every((q) => q === null), 'a shroud is no snuffer');
   const soldFor = JSON.parse(JSON.stringify(s)) as Save; soldFor.soldFor = [0, -5]; assert.ok(readSave(JSON.stringify(soldFor))!.soldFor.every((n) => n > 0));
 });

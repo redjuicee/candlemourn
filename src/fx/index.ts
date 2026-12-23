@@ -2,11 +2,12 @@ import { MAX_ENTITIES, type Query } from '../core/ecs.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
 import { damp, lerp, lerpAngle, saturate, smooth, TAU } from '../core/math.ts';
 import { LightFlag } from '../engine/lights.ts';
+import { moments } from '../engine/moments.ts';
 import type { Presenter, View } from '../engine/view.ts';
 import { Anim, Corpse, Fighter, Health, Loot, Model, Projectile, Status, Transform, Zone } from '../game/components.ts';
 import type { Game } from '../game/game.ts';
 import { isBoss } from '../game/data/skills.ts';
-import { AreaId, classOfSkill, Clip, ModelId, Rarity, Side, SkillId, TelegraphShape } from '../game/ids.ts';
+import { ARC_DEPTH, AreaId, classOfSkill, Clip, ModelId, Rarity, Side, SkillId, TelegraphShape } from '../game/ids.ts';
 import { isBig } from '../game/foes.ts';
 import { clipLength } from '../game/anim.ts';
 import { anchor, anchorTo, at, Bone } from './anchors.ts';
@@ -352,6 +353,8 @@ export class Fx implements Presenter {
         // Eight spokes land in one frame: they share one burst, and it stays small, because between them the floor is safe.
         if (this.burstAt === this.frames) break;
         this.burstAt = this.frames;
+        // A ring that closes in: the wall of it is in blow().
+        if (b.b[i] === TelegraphShape.Arc) { this.stamp(D.Shock, x, y, z, r * 1.04, 0, 1, 0.2, MOLTEN, 0.6, 0.3, 0.6); this.lights.flash(x, y + 1.3, z, MOLTEN, 3, 9, 0.3); break; }
         const spokes = k >= 0 && this.wShape[k] === TelegraphShape.Line, size = spokes ? 2.2 : r > 0 ? r : 5;
         this.stamp(D.Shock, x, y, z, size * 1.1, 0, 1, 0.3, MOLTEN, 0.9, 0.4, 0.8);
         if (ring) { p.ring(R.moltenDrop, 34, x, y + 0.2, z, size * 0.8, 1.6, 5, 1.5); p.ring(R.dust, 16, x, y + 0.2, z, size * 0.8, 1.2, 0.6, 1.5); this.lights.flash(x, y + 1.3, z, MOLTEN, 5, 12, 0.35); break; }
@@ -466,6 +469,7 @@ export class Fx implements Presenter {
         for (let s = 0; s < 7; s++) this.seam(x, floor, z, dx, dz, ((s + 0.5) / 7) * r, 0.5);
         break;
       case SkillId.OsmerFloor:
+        if (this.wShape[k] === TelegraphShape.Arc) { this.pour(x, floor, z, yaw, r, this.wLen[k]!); break; }
         // One spoke of eight: a run of broken stone along it. The burst in the middle is shared.
         if (this.wShape[k] === TelegraphShape.Line) for (let s = 0; s < 4; s++) { const d = 1.8 + s * 2.6; if (d > r) break; this.seam(x, floor, z, dx, dz, d, 0.62); p.burst(R.moltenDrop, 2, x + dx * d, floor + 0.15, z + dz * d, 0.3, 1.2, 3.4, 0, 0, 1.3, d * 0.012); }
         break;
@@ -474,6 +478,12 @@ export class Fx implements Presenter {
     }
   }
   private frenzy = false;
+  /** A piece of a ring of wax standing up out of the floor: its ends are the gaps. */
+  private pour(x: number, y: number, z: number, yaw: number, r: number, half: number) {
+    const p = this.parts, mid = r - ARC_DEPTH / 2;
+    this.arcs.play(R.waxPiece(half), x, y, z, yaw, mid);
+    for (let s = 0; s < (4 + r * 1.6) * p.share; s++) { const a = yaw + spread(half * 0.97), q = Math.sin(a), c = Math.cos(a), d = mid + spread(ARC_DEPTH * 0.4); p.spawn(R.moltenDrop, x + q * d, y + 0.1, z + c * d, -q * 1.4, 2 + rnd() * 2, -c * 1.4, 1.3, rnd() * 0.06); if (s % 3 === 0) p.spawn(R.dust, x + q * d, y + 0.15, z + c * d, -q, 0.5, -c, 1.1); }
+  }
   /** A swing already at its middle. */
   smear(s: Swing, x: number, y: number, z: number, yaw: number, reach: number, owner: number) { this.arcs.play(s, x, y, z, yaw, reach, -s.sweep * 0.45, owner); }
   private seam(x: number, y: number, z: number, dx: number, dz: number, d: number, size: number) {
@@ -877,7 +887,7 @@ export class Fx implements Presenter {
   /** Several warnings on one spot share their glow, or the middle would be one bright blot. */
   private alone(i: number): number {
     // Half the floor at once is a lot of heat: of the river only the edges glow.
-    if (this.wSkill[i] === SkillId.HesterWave || this.wSkill[i] === SkillId.HesterWheel) return 0.25;
+    if (this.wSkill[i] === SkillId.HesterWave || this.wSkill[i] === SkillId.HesterWheel || this.wSkill[i] === SkillId.HarveyWalk) return 0.25;
     let n = 0;
     for (let k = 0; k < WARNINGS; k++) { if (!this.wOn[k]) continue; const dx = this.wX[k]! - this.wX[i]!, dz = this.wZ[k]! - this.wZ[i]!; if (dx * dx + dz * dz < 9) n++; }
     return n > 1 ? 1.3 / n : 1;
@@ -902,6 +912,9 @@ export class Fx implements Presenter {
     while (this.airOwed[0]! >= 1) { this.airOwed[0] = this.airOwed[0]! - 1; this.parts.spawn(R.airDust, v.focusX + spread(9), 0.3 + rnd() * 2.6, v.focusZ + spread(9), spread(0.12), spread(0.05), spread(0.12)); }
   }
 
+  /** Many at once: from each of them a small ring of embers goes up. */
+  private goodnight(x: number, y: number, z: number) { this.parts.ring(R.goodnight, 12, x, y + 0.25, z, 0.55, 0.35, 1.5, 1, 0.1 + rnd() * 0.15); }
+
   dt = 0;
   frame(v: View, g: Game, alpha: number, dt: number) {
     this.dt = Math.min(dt, 0.1);
@@ -911,6 +924,7 @@ export class Fx implements Presenter {
     parts.begin(this.dt); decals.begin(t); this.over.begin(t); arcs.begin(t); solids.begin(t); numbers.begin(t); lights.step(this.dt);
     this.room(g);
     this.events(v, g);
+    for (let i = 0; i < moments.fell; i++) this.goodnight(moments.x[i]!, moments.y[i]!, moments.z[i]!);
     arcs.follow(g.world, alpha);
     this.showMarks(g);
     this.showZones(g);

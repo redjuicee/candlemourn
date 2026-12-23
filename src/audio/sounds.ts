@@ -4,7 +4,7 @@
  */
 import { BIDDER_SOUNDS } from './kits/bidder.sounds.ts';
 import { FIELD_SOUNDS } from './kits/field.sounds.ts';
-import { NIGHTS_SOUNDS } from './kits/nights.sounds.ts';
+import { MOMENT_SOUNDS, NIGHTS_SOUNDS } from './kits/nights.sounds.ts';
 import { RINGER_SOUNDS } from './kits/ringer.sounds.ts';
 import { SEXTON_SOUNDS } from './kits/sexton.sounds.ts';
 import { SMALL_SOUNDS } from './kits/small.sounds.ts';
@@ -210,6 +210,7 @@ export const SOUNDS = S({
   tobitMurmur: { len: 1.2, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 124, [[0, 0.16, V.oh, V.eh, 0.94], [0.21, 0.13, V.eh, V.ah, 1.06], [0.4, 0.4, V.oo, V.eh, 1.2]], k, 0.2, 0.62); } },
   maudMurmur: { len: 1.5, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 192, [[0, 0.2, V.oh, V.oo, 1], [0.27, 0.16, V.ah, V.oh, 0.99], [0.5, 0.2, V.eh, V.oh, 0.98], [0.8, 0.34, V.oo, V.mm, 0.96]], k, 0.34, 0.34); } },
   ...SMALL_SOUNDS, ...WEIR_SOUNDS, ...FIELD_SOUNDS,
+  ...MOMENT_SOUNDS,
 });
 export type SoundName = keyof typeof SOUNDS;
 export const SOUND_NAMES = Object.keys(SOUNDS) as SoundName[];

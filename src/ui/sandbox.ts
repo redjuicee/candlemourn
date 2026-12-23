@@ -7,10 +7,11 @@
  * trade (Bess), trade-tobit, trade-poor, trade-full, pot, pot-line, pot-done, pot-changed, cupboard, cupboard-empty, talk, talk-end,
  * dishes (dishes=5, held=0.6, takes=2, near=1), remembered (two of them, one under the pointer), sitting (stubs in the corner), board (on the last page), board-home, morning,
  * written (deed= places in DEEDS, 4,12,20: the line in the middle of a night),
- * register (leaf=abbey, others, trade, company, finds, long, dead, places, letters; letters=5 of the twelve; much=0.2 of a long life), trade-page and trade-page-pot (years=, spent=),
+ * register (leaf=abbey, others, trade, company, finds, long, dead, places, letters; letters=5 of the two dozen; much=0.2 of a long life), trade-page and trade-page-pot (years=, spent=),
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
  */
+import { openWeights } from '../game/foes.ts';
 import { PerspectiveCamera } from 'three';
 import { flatDungeon, flatNav } from '../../test/harness.ts';
 import { Ev, HitFlag } from '../core/events.ts';
@@ -99,6 +100,7 @@ Object.assign(g.commands, {
   sort(w: number) { (w === 2 ? ps.stash : ps.bag).sort((a, b) => a.slot - b.slot || b.score - a.score); moved(); },
   takeKindness(i: number) { const o = run.offers[i]; if (!o) return; give(o.kind); run.takes--; if (run.takes <= 0) run.offers = []; else run.offers.splice(i, 1); run.version++; events.emit(Ev.Kindness, g.player, run.gifts[o.kind]!, o.kind, o.x, 0, o.z); },
   nextNight() { location.reload(); }, ...{ pickNotice(i: number) { Object.assign(home, { picked: i }); } }, goDown() { location.reload(); },
+  weigh(i: number) { if (i >= 0 && i <= openWeights(home.register.counts, home.candles)) home.heavy = i; },
   learn(i: number) { if (learn(g, i)) moved(); }, forgetAll() { if (forgetAll(g)) moved(); },
   heard() { home.told++; }, said(key: number, mark: number) { said(g, key, mark); }, leave() { home.talking = 0; },
   respawn() { ps.dead = false; lv.state = 'playing'; }, finishCandle() { lv.state = 'ended'; }, restart() { location.reload(); },
@@ -112,6 +114,8 @@ for (let i = 0; i < n('gifts', /^(dishes|sitting|morning|bill|ledger|board|keeps
 if (q.has('notice')) run.notice = { area: 0, condition: CONDITION_IDS.indexOf(q.get('notice') as never), pay: 0, slot: -1, pennies: 260 };
 home.board = q.has('noboard') ? [] : [{ area: n('area', 0), condition: n('c0', 6), pay: 4, slot: 2, pennies: 0 }, { area: n('a1', 0), condition: n('c1', 5), pay: 3, slot: -1, pennies: 0 }, { area: n('a2', 0), condition: n('c2', 0), pay: 0, slot: -1, pennies: 260 }].map((b, i) => ({ ...b, pay: n(`p${i}`, b.pay) }));
 void PAY_IDS;
+// heavy=2 lies on the scale, tonight and at the board; open=3 may
+run.heavy = home.heavy = n('heavy', 0); if (q.has('open')) { home.candles[0] = 1; for (let i = 1; i < n('open', 1); i++) home.register.counts[`heavy.${i}`] = 1; }
 if (q.has('picked')) Object.assign(home, { picked: n('picked', 1) });
 if (state === 'sitting' || state === 'morning' || q.has('depth')) { run.depth = n('depth', state === 'morning' ? 7 : 2); run.stubs = n('stubs', state === 'morning' ? 0 : 2); home.longest = 5; }
 if (state === 'dishes') {
@@ -240,6 +244,7 @@ function act(t: number) {
   }
   if (step === 1 && t > 0.6 && ++frames > 7) {
     step = 2;
+    if (q.has('candles')) home.candles = q.get('candles')!.split(',').map(Number); // leaf=parish&candles=7,3,1: how often each has been put out
     if (state === 'register' && q.has('leaf')) uiParts.register.turn(q.get('leaf') as never);
     if (state === 'naming') uiParts.naming.skip(1.2, false);
     if (state === 'naming-said') uiParts.naming.skip(0, true);

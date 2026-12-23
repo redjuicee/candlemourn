@@ -20,7 +20,7 @@ import { Trait, TRAIT_IDS } from '../data/nights.ts';
 import { spawnEnemy, wake } from '../enemies/index.ts';
 import { hasTrait, landed, setPuddle, strike } from '../enemies/strikes.ts';
 import { enter, her, isTallowed, Mind, S } from '../enemies/mind.ts';
-import { isBig, smallOne, under } from '../foes.ts';
+import { isBig, moreRemembered, smallOne, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { Clip, ModelId, Rarity, Side, SkillId, TelegraphShape, roleOf } from '../ids.ts';
 import { TRAIT_COUNTS } from '../data/deeds.ts';
@@ -49,7 +49,7 @@ const EASY = [Trait.late, Trait.toldNot, Trait.letGo] as const;
 /** How many come tonight, the one of the third hall among them. */
 export function howMany(g: Game): number {
   if (g.home.night < 2 && g.run.depth === 0) return 1;
-  return Math.min(REMEMBERED.most, REMEMBERED.many + Math.floor((g.home.night - 2) / 2)) * (under(g, 'anybody') ? CONDITIONS_DO.anybody.times : 1);
+  return Math.min(REMEMBERED.most, REMEMBERED.many + Math.floor((g.home.night - 2) / 2)) * (under(g, 'anybody') ? CONDITIONS_DO.anybody.times : 1) + moreRemembered(g);
 }
 
 export function leadersFor(g: Game): Leader[] {

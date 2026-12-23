@@ -104,3 +104,11 @@ export const NIGHTS_SOUNDS = {
   /** Fog, and somewhere out in it a bell with a cloth round it. */
   nightFog: { len: 4.4, takes: 1, loud: -23, prio: 7, room: 0.8, make(b) { b.noise({ a: 1.1, hold: 0.4, d: 2, type: 'lp', f0: 260, f1: 480, f2: 220, gain: 1 }); for (const [t, g] of [[0.5, 1], [2.1, 0.6]] as const) b.modes({ t, f: [174, 349, 415, 523], g: [1, 0.5, 0.25, 0.1], d: [2, 1.1, 0.7, 0.4], a: 0.012, gain: 0.5 * g }); } },
 } satisfies Record<string, SoundSpec>;
+
+/** What a fight says back (engine/moments.ts). Last in the list of sounds: what a sound is made of hangs on its place in it. */
+export const MOMENT_SOUNDS = {
+  /** Many at once: a big bell touched, not rung, by somebody who does not want to wake anyone. Played slower the more there were. */
+  manyBell: { len: 3.4, takes: 1, loud: -24, prio: 7, room: 0.7, make(b) { b.modes({ f: [98, 196, 233, 294, 392, 523], g: [1, 0.8, 0.45, 0.3, 0.25, 0.08], d: [3.2, 2.2, 1.7, 1.2, 0.8, 0.4], gain: 0.5, a: 0.008, spread: 0.002 }); } },
+  /** The great skill can be used again: a wick takes, and two notes come with it. */
+  greatReady: { len: 1.1, takes: 1, loud: -29, prio: 5, room: 0.3, make(b) { wick(b, 0, 0.5); glow(b, 0.03, [69, 76], 0.05, 0.85, 0.2, 0.09); } },
+} satisfies Record<string, SoundSpec>;

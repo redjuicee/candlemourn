@@ -47,19 +47,24 @@ test('selling the plain things leaves the rest, and nothing worn can be sold', (
   g.commands.sell(0); g.commands.sell(0); g.commands.sell(0); g.commands.sell(-1); step(); assert.equal(ps.bag.length, 0); assert.deepEqual(ps.equipped, worn);
 });
 
-test('strengthening: every step shows on every line, costs what it says, and stops at five', () => {
+test('strengthening: every step shows on every line, costs what it says, slows down after five, and stops at fifteen', () => {
   for (let slot = 0; slot < 8; slot++) for (const level of [1, 8, 15]) {
     const { g, step } = home(slot + 1), { ps } = g, it = thing(g, slot, Rarity.Kept, level); ps.equipped[slot] = it; ps.pennies = 5000; g.home.talking = NpcId.Maud;
     const first = it.first.slice(); let spent = 0;
-    for (let n = 0; n < STRENGTHEN.steps; n++) {
+    for (let n = 0; n < STRENGTHEN.well; n++) {
       const was = it.affixes.map((a) => a.value), price = strengthenPrice(it); spent += price;
       g.commands.strengthen(Where.Worn, slot); step();
       it.affixes.forEach((a, i) => { assert.ok(a.value >= was[i]!, `${a.stat} ${was[i]} -> ${a.value}`); assert.equal(a.text, AFFIXES[a.stat as keyof typeof AFFIXES].stat.replace('#', String(a.value))); assert.ok(!/\d\.\d\d/.test(a.text)); });
       assert.ok(it.affixes.some((a, i) => a.value > was[i]!), 'something to see for the money');
       assert.equal(ps.pennies, 5000 - spent);
     }
-    assert.equal(it.steps, 5); assert.deepEqual(it.first, first); assert.ok(it.affixes.every((a, i) => Math.abs(a.value / first[i]! - 1.4) < 0.1)); assert.equal(strengthenPrice(it), 0);
-    g.commands.strengthen(Where.Worn, slot); step(); assert.equal(ps.pennies, 5000 - spent); assert.equal(it.steps, 5);
+    assert.equal(it.steps, 5); assert.deepEqual(it.first, first); assert.ok(it.affixes.every((a, i) => Math.abs(a.value / first[i]! - 1.4) < 0.1)); assert.equal(ps.pennies, 5000 - spent); ps.pennies = 100;
+    // Too dear for this purse; with a fuller one it goes on, slower and dearer, to fifteen.
+    g.commands.strengthen(Where.Worn, slot); step(); assert.equal(ps.pennies, 100); assert.equal(it.steps, 5);
+    ps.pennies = 900_000; let last = 0;
+    for (let n = STRENGTHEN.well; n < STRENGTHEN.steps; n++) { const price = strengthenPrice(it), had = ps.pennies; assert.ok(price > last); last = price; g.commands.strengthen(Where.Worn, slot); step(); assert.equal(ps.pennies, had - price); }
+    assert.equal(it.steps, 15); assert.ok(it.affixes.every((a, i) => Math.abs(a.value / first[i]! - 1.9) < 0.12)); assert.equal(strengthenPrice(it), 0);
+    const had = ps.pennies; g.commands.strengthen(Where.Worn, slot); step(); assert.equal(ps.pennies, had); assert.equal(it.steps, 15);
   }
   const { g } = home(); assert.deepEqual([0, 1, 2, 3, 4].map((steps) => strengthenPrice({ ...thing(g, Slot.Snuffer), steps })), [130, 208, 333, 532, 852]);
 });

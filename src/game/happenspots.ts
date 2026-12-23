@@ -7,7 +7,7 @@
  */
 import { Rng } from '../core/math.ts';
 import type { DungeonData } from '../world/types.ts';
-import { HAPPEN as H, Happen, LETTERS, NIGHTS_ROUND, TURNS } from './data/happenings.ts';
+import { HAPPEN as H, Happen, LETTERS, NIGHTS_ROUND, OWN, OWN_EVERY, TURNS } from './data/happenings.ts';
 import type { Game } from './game.ts';
 import { roleOf, type Place } from './ids.ts';
 import { INSCRIPTIONS } from './text.ts';
@@ -32,6 +32,9 @@ export function tonights(cls: number, night: number, letters: number): number[] 
   const all = round(cls, Math.floor((night - 2) / NIGHTS_ROUND)), i = (night - 2) % NIGHTS_ROUND;
   return [all[i * 2]!, i % 2 === 1 && letters < LETTERS ? Happen.letter : all[i * 2 + 1]!];
 }
+
+/** What belongs to this place alone, from the third night on and every third night. Goes after the two of `tonights`. */
+export const ownTonight = (cls: number, night: number, area: number): number[] => (night >= 3 && (night + cls) % OWN_EVERY === 0 && OWN[area] !== undefined ? [OWN[area]!] : []);
 
 /** One thing of a happening: `slot` its place on tonight's list, `part` which of its things. */
 export interface Lay { of: number; slot: number; part: number; x: number; z: number; rot: number; place: Place }
@@ -108,6 +111,25 @@ export function layOut(g: Game, list: readonly number[]): { lays: Lay[]; asked: 
         ground.flood(a.x, a.z);
         const b = find(0.8, (s) => s.place !== a.place && ground.steps(s) > N.from && ground.steps(s) < N.to);
         if (b) { put(0, a); put(1, b); return; }
+      }
+    } else if (of === Happen.eel) {
+      // From somewhere dry to the water that stays longest, if there is a way on foot that is long enough.
+      const wet = (s: Spot) => d.water?.[Math.floor(s.z) * d.w + Math.floor(s.x)] ?? 0;
+      for (let tries = 0; tries < 12; tries++) {
+        const a = find(0.9, (s) => hall(s) && wet(s) === 0); if (!a) return;
+        ground.flood(a.x, a.z);
+        const far = (s: Spot) => ground.steps(s) > H.eel.from && ground.steps(s) < H.eel.to, b = find(0.8, (s) => wet(s) >= 4 && far(s)) ?? find(0.8, (s) => wet(s) > 0 && far(s));
+        if (b) { put(0, a); put(1, b); return; }
+      }
+    } else if (of === Happen.hiding) {
+      for (let tries = 0; tries < 20; tries++) {
+        const a = find(0.9, hall); if (!a) return;
+        const some = [a];
+        while (some.length <= H.hiding.many) {
+          const b = find(0.8, (s) => { const m = Math.hypot(s.x - a.x, s.z - a.z); return s.place === a.place && m > H.hiding.from && m < H.hiding.to && some.every((q) => (q.x - s.x) ** 2 + (q.z - s.z) ** 2 > H.apart * H.apart); });
+          if (!b) break; some.push(b);
+        }
+        if (some.length > H.hiding.many) { some.forEach((s, part) => put(part, s)); return; }
       }
     } else if (of === Happen.breath) {
       for (let tries = 0; tries < 40; tries++) {

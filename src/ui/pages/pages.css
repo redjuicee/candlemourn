@@ -62,6 +62,8 @@
 .pages .beads { display: inline-flex; gap: .5rem; margin-top: .5rem; }
 .pages .beads i { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #0b0908; box-shadow: inset 0 .1rem .2rem #000, 0 0 0 .1rem #5d5344; }
 .pages .beads i.on { background: radial-gradient(circle at 35% 30%, #fffbe9, #ecd19a 55%, #8f6a37); box-shadow: 0 .1rem .2rem #000; }
+.pages .coats i.red, .pages .beads i.red { background: radial-gradient(circle at 35% 30%, #ffd9c4, #b8372a 50%, #571410); }
+.pages .coats i.gold, .pages .beads i.gold { background: radial-gradient(circle at 35% 30%, #fffdf0, #f2b43c 45%, #8a4c0c); box-shadow: 0 0 .45rem rgba(255, 180, 70, .75), 0 0 0 .1rem rgba(0, 0, 0, .55); }
 .pages .beads.big { gap: 1rem; }
 .pages .beads.big i { width: 1.8rem; height: 1.8rem; }
 .pages .ghost { position: absolute; left: 0; top: 0; visibility: hidden; z-index: 40; }
@@ -261,7 +263,7 @@
 .knack.at { outline: .2rem solid var(--bone); outline-offset: .1rem; z-index: 1; }
 .knack .wicks { display: flex; gap: .2rem; } .wickstep { width: 1.25rem; height: 2.35rem; overflow: visible; } .wickstep .lit { opacity: 0; } .wickstep .wax { fill: #5a5040; } .wickstep.on .lit { opacity: 1; } .wickstep.on .wax { fill: #ecd9ae; } .wickstep.on { filter: drop-shadow(0 0 .5rem rgba(255,140,50,.8)); }
 .pages .pg-craft .go { justify-content: space-between; } .pg-craft .go .lk-btn .lk-price { margin-left: .6rem; } .pg-craft .go .sure { color: #ffd9a0; } .pages .pg-craft .keys { color: var(--faint); font-size: var(--t-xs); text-align: center; }
-.pages .toyears { position: absolute; right: 29rem; top: calc(var(--pad) + 1.4rem); z-index: 3; }
+.pages .toyears { position: absolute; right: calc(29rem + 3.2rem); top: calc(var(--pad) + 1.4rem); z-index: 3; }
 @media (max-height: 800px) { .knack .then { display: none; } .knack.at .then { display: block; } .knack.at .now { display: none; } .knack { min-height: 7rem; } .knack.some.all.at .now { display: block; } }
 /* The rail over her keepsakes says what they are, so the title need not. */
 .pages .pg-keepsakes .whose h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .pages .pg-keepsakes .top { margin-bottom: min(1rem, 1vh); } .pages .pg-keepsakes .aside { font-size: 2.2rem; color: var(--bone); }

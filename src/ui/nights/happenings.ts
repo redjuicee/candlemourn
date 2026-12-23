@@ -3,7 +3,7 @@ import { Transform } from '../../game/components.ts';
 import { HAPPEN_IDS, Happen, Is, Now } from '../../game/data/happenings.ts';
 import type { Game } from '../../game/game.ts';
 import { things as T } from '../../game/systems/happenings.ts';
-import { COUNTED, HAPPENINGS, RIDDLES, THERE, type Said } from '../../game/words/happenings.ts';
+import { COUNTED, EEL, FOUND, HAPPENINGS, REMEMBER, RIDDLES, THERE, type Said } from '../../game/words/happenings.ts';
 import { Flag, h, Mover, Txt } from '../dom.ts';
 import type { Projector } from '../world.ts';
 import type { Notices } from '../words.ts';
@@ -11,7 +11,7 @@ import type { Notices } from '../words.ts';
 const NEAR = 6;
 const here = (s: Said, area: number) => (typeof s === 'string' ? s : s[area]!);
 /** How high over it the words stand, by Happen. */
-const TALL: readonly number[] = [1.75, 1.7, 2.5, 2.7, 1.1, 1.35, 1.7, 1.5, 0.7];
+const TALL: readonly number[] = [1.75, 1.7, 2.5, 2.7, 1.1, 1.35, 1.7, 1.5, 0.7, 1.15, 0.95, 1.75];
 
 export class Aside {
   private readonly on: Flag; private readonly lit: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly line: Txt;
@@ -26,7 +26,9 @@ export class Aside {
       for (let i = 0; i < T.count; i++) {
         const is = T.is[i]!, of = T.of[i]!;
         // What she carries, and what is over, has nothing to say. Of the two candles the one that is out speaks.
-        if ((is !== Is.Waits && is !== Is.Busy) || (is === Is.Busy && ((of === Happen.boot && T.part[i] === 1) || of === Happen.breath || of === Happen.draught))) continue;
+        if ((is !== Is.Waits && is !== Is.Busy) || (is === Is.Busy && ((of === Happen.boot && T.part[i] === 1) || of === Happen.breath || of === Happen.draught || (of === Happen.eel && T.part[i] === 0)))) continue;
+        // Whoever hides does not say so.
+        if (of === Happen.hiding && T.part[i]! > 0) continue;
         const dx = T.x[i]! - x, dz = T.z[i]! - z, d = dx * dx + dz * dz; if (d < least) { least = d; best = i; }
       }
     }
@@ -35,6 +37,7 @@ export class Aside {
     if (of === Happen.stones && T.asked) { this.name.set(T.asked.names[T.part[best]!]!); this.line.set(RIDDLES[T.asked.riddle]!.asks); }
     else if (T.part[best] === 1 && of === Happen.boot) { const l = THERE.boot[area]!; this.name.set(l[0]); this.line.set(l[1]); }
     else if (T.part[best] === 1 && of === Happen.dog) { this.name.set(THERE.dog[0]); this.line.set(THERE.dog[1]); }
+    else if (T.part[best] === 1 && of === Happen.eel) { this.name.set(EEL.there[0]); this.line.set(EEL.there[1]); }
     else { this.name.set(here(t.name, area)); this.line.set(here(T.is[best] === Is.Busy ? t.busy : t.line, area)); }
     this.lit.set(T.held[best]! > 0 && T.is[best] === Is.Waits);
     p.at(T.x[best]!, T.y[best]! + TALL[of]!, T.z[best]!); this.spot.to(p.x, p.y);
@@ -48,6 +51,9 @@ export function tell(g: Game, n: Notices, i: number) {
   let s = '';
   if (what === Now.Begins) s = here(t.begins, area); else if (what === Now.Done) s = here(t.done, area); else if (what === Now.Over) s = here(t.over, area);
   else if (of === Happen.change && ev.v[i]! < 3) s = COUNTED[ev.v[i]! - 1]!;
+  else if (of === Happen.hiding) s = FOUND[ev.v[i]! - 1]!;
+  else if (of === Happen.eel) s = EEL.knocked[ev.v[i]! - 1]!;
+  else if (of === Happen.situp) s = REMEMBER[g.home.night % REMEMBER.length]![ev.v[i]! - 1]!;
   else if (of === Happen.boot) s = THERE.boot[area]![0];
   if (s) n.say(of === Happen.letter ? here(t.name, area) : '', s, 'aside');
 }

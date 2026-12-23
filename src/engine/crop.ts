@@ -3,7 +3,7 @@ import { Fn, attribute, cameraViewMatrix, float, fract, length, max, min, mix, p
 import { Rng, clamp } from '../core/math.ts';
 import type { Query } from '../core/ecs.ts';
 import { Corpse, Fighter, Model, Motion, Transform } from '../game/components.ts';
-import { CORN, Mown } from '../game/corn.ts';
+import { CORN, marchAt, Mown } from '../game/corn.ts';
 import type { Game } from '../game/game.ts';
 import { solid } from './cheap.ts';
 import type { KitPiece } from './kit.ts';
@@ -149,6 +149,8 @@ export class Crop {
     while (s[0]! >= 1 / 60) { s[0] = s[0]! - 1 / 60; this.tread(g); if (s[1]! > 0) { this.rise(); ran = true; } }
     if (ran) this.bend.needsUpdate = true;
     if (s[5] !== level.felled) { s[5] = level.felled; s[4] = this.clock + FALLS + 0.1; }
+    // A row that walks is in another place in every picture, and has to be cleared away after it.
+    if (g.time < level.march.until) s[4] = this.clock + 0.1;
     const h = level.corn, sum = h[1]! + h[2]! * 3 + h[3]! * 7 + (g.home.inside ? 100 : 0);
     if (Math.abs(v.focusX - s[2]!) + Math.abs(v.focusZ - s[3]!) > 1 || this.clock < s[4]! || sum !== s[6] || reach !== s[7]) { s[2] = v.focusX; s[3] = v.focusZ; s[6] = sum; s[7] = reach; this.gather(v, g, reach); }
   }
@@ -202,7 +204,7 @@ export class Crop {
   /** The camera looks along (-x, -z), so what it sees of the ground is a rectangle turned 45 degrees: every metre in it is asked. */
   private gather(v: View, g: Game, reach: number) {
     const { level } = g, d = g.dungeon, { w, h } = d, corn = d.corn!, mown = level.mown, high = level.corn, C = this.cells.array as Float32Array, K = this.looks.array as Float32Array, tiles = this.beyond;
-    const span = Math.ceil(24 * reach), X = Math.floor(v.focusX), Z = Math.floor(v.focusZ), side = 15.5 * reach, ahead = 13.5 * reach, back = 9.5 * reach, home = g.home.inside;
+    const span = Math.ceil(24 * reach), X = Math.floor(v.focusX), Z = Math.floor(v.focusZ), side = 15.5 * reach, ahead = 13.5 * reach, back = 9.5 * reach, home = g.home.inside, marching = g.time < level.march.until;
     let n = 0; const count = this.count; count.fill(0);
     // The camera stands on the side of larger x and z: from there backwards, so that what is near is drawn first and hides the rest before it costs anything.
     if (!home) for (let z = Z + span; z >= Z - span; z--) for (let x = X + span; x >= X - span; x--) {
@@ -211,6 +213,12 @@ export class Crop {
       if (right < -side - 1.5 || right > side + 0.5 || on < -back - 0.2 || on > ahead + 1) continue;
       // Past the edge of the plan it goes on as it was at the edge.
       const i = clamp(z, 0, h - 1) * w + clamp(x, 0, w - 1), inside = x >= 0 && z >= 0 && x < w && z < h, zone = corn[i]!;
+      const walks = marching && inside ? marchAt(level.march, g.time, x + 0.5, z + 0.5) : 0;
+      if (walks > 0.05 && n < MOST && walks >= (mown[i] === 0 ? high[zone]! : 0)) {
+        const o = n * 4, r = hash(x, z);
+        C[o] = x; C[o + 1] = z; C[o + 2] = walks * (0.9 + 0.2 * r); C[o + 3] = 0; K[o] = r; K[o + 1] = (r * 57.31) % 1; K[o + 2] = K[o + 3] = 0;
+        n++;
+      } else
       if (zone && high[zone]! > 0.02 && n < MOST && (inside || zone === CORN.beyond)) {
         const o = n * 4, r = hash(x, z), flat = inside ? mown[i]! : 0;
         let f = 0;

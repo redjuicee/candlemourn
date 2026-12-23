@@ -3,18 +3,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Corpse, Fighter, Health } from '../../src/game/components.ts';
 import { damage } from '../../src/game/damage.ts';
-import { HAPPEN_COUNTS, HAPPEN_IDS, Happen, Is } from '../../src/game/data/happenings.ts';
+import { HAPPEN_COUNTS, HAPPEN_IDS, Happen, Is, OWN } from '../../src/game/data/happenings.ts';
 import { STEP } from '../../src/game/game.ts';
 import { tonights } from '../../src/game/happenspots.ts';
 import { Side } from '../../src/game/ids.ts';
+import { generate } from '../../src/world/gen.ts';
 import { things } from '../../src/game/systems/happenings.ts';
 import { Bot } from './player.ts';
 import { PROFILES } from './profiles.ts';
 import { loadRig } from './rig.ts';
 
 function walked(of: number, happens: boolean) {
-  let night = 2; while (!tonights(0, night, 0).includes(of)) night++;
-  const sim = loadRig().make(5, undefined, 0, night), { g } = sim, bot = new Bot(g, PROFILES['good']!, 1), all = g.world.query(Fighter, Health); bot.happens = happens; g.ps.godMode = true;
+  const area = Math.max(0, OWN.indexOf(of)); let night = OWN.includes(of) ? 3 : 2; while (!OWN.includes(of) && !tonights(0, night, 0).includes(of)) night++;
+  const sim = loadRig().make(5, area > 0 ? generate(5, area) : undefined, 0, night), { g } = sim, bot = new Bot(g, PROFILES['good']!, 1), all = g.world.query(Fighter, Health); bot.happens = happens; g.ps.godMode = true;
   let i = -1;
   for (let t = 0; t < 150; t += STEP) {
     bot.step(); sim.step(STEP);

@@ -8,8 +8,8 @@ import { areaOpen, happensIn, isNew } from '../areas.ts';
 import { Transform } from '../components.ts';
 import { growth, NIGHT, STRENGTHEN, YEARS } from '../data/home.ts';
 import { ITEM_LEVEL } from '../data/items.ts';
-import { CONDITION_IDS, CONDITION_WEIGHT, KINDNESS_IDS, NOTICES, PAY_FROM, PAY_IDS } from '../data/nights.ts';
-import { deeperFinds, pays, under } from '../foes.ts';
+import { CONDITION_IDS, CONDITION_WEIGHT, HEAVY_IDS, KINDNESS_IDS, NOTICES, PAY_FROM, PAY_IDS } from '../data/nights.ts';
+import { deeperFinds, openWeights, pays, under } from '../foes.ts';
 import type { Game, Item, Notice, System } from '../game.ts';
 import { AREA_COUNT, Rarity, SLOT_COUNT } from '../ids.ts';
 import { rollItem, slotOf, strengthenItem, treasuresOf } from '../keepsakes.ts';
@@ -52,7 +52,7 @@ function cherishedSlots(g: Game): number[] {
   return bare.length ? bare : able;
 }
 /** Slots with something in them that has room for two more steps. */
-const strongSlots = (g: Game) => Array.from({ length: SLOT_COUNT }, (_, s) => s).filter((s) => (g.ps.equipped[s]?.steps ?? 99) <= STRENGTHEN.steps - NOTICES_STEPS);
+const strongSlots = (g: Game) => Array.from({ length: SLOT_COUNT }, (_, s) => s).filter((s) => (g.ps.equipped[s]?.steps ?? 99) <= STRENGTHEN.well - NOTICES_STEPS);
 const NOTICES_STEPS = 2;
 
 // ------------------------------------------------------------------------------------- the pay
@@ -76,7 +76,7 @@ function settleUp(g: Game, n: Notice) {
     hand(g, rollItem(g.rng, base, Rarity.Cherished, ITEM_LEVEL + NIGHT.items * growth(home.night) + deeperFinds(g)));
   } else if (id === 'strengthened') {
     // What was meant may have been changed for something else, or been to Maud since: then the least worked on of what she wears.
-    const room = (it: Item | null | undefined) => (it ? STRENGTHEN.steps - it.steps : 0);
+    const room = (it: Item | null | undefined) => (it ? STRENGTHEN.well - it.steps : 0);
     let it = ps.equipped[n.slot] ?? null;
     if (room(it) === 0) for (const q of ps.equipped) if (room(q) > room(it)) it = q;
     if (it && room(it) > 0) { for (let i = 0; i < NOTICES_STEPS && room(it) > 0; i++) strengthenItem(it); ps.itemsVersion++; refreshStats(g); } else pay(g, NOTICES.pennies * CONDITION_WEIGHT[n.condition]!, x, z, true);
@@ -92,6 +92,7 @@ export function candleOut(g: Game) {
   home.candles[run.area] = (home.candles[run.area] ?? 0) + 1;
   // All three, for the first time: one page more after the ending. The number says which ending it was (threeNow).
   if (home.candles.every((n) => n > 0) && !was.every((n) => n > 0)) best(g, 'three', burnedDown(g));
+  if (run.heavy > 0) best(g, HEAVY_IDS[run.heavy]!, 1);
   count(g, CANDLE_IDS[run.area]!); earn(g, YEARS.candle + YEARS.deeper * run.depth);
   // Sitting the same night twice is no way to be paid twice.
   if (run.notice && first) settleUp(g, run.notice);
@@ -130,6 +131,8 @@ export const noticeSystem: System = {
     news = g.events.reader();
     // At once: the night stands still while the board is read, and by its next step she has turned away.
     g.commands.pickNotice = (i) => { const { home } = g; if (home.reading && Number.isInteger(i) && i >= -1 && i < home.board.length) { home.picked = i; home.saveVersion++; } };
+    // The scale stands by the board: at home, and on the last page. For the night after this one.
+    g.commands.weigh = (n) => { const { home, level } = g; if ((home.reading || level.state === 'ended') && Number.isInteger(n) && n >= 0 && n <= openWeights(home.register.counts, home.candles) && n !== home.heavy) { home.heavy = n; home.saveVersion++; } };
     if (g.home.board.length === 0) { g.home.board = writeBoard(g); g.home.picked = -1; g.home.saveVersion++; }
   },
   step(g) {

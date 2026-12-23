@@ -8,7 +8,7 @@ import { DROPS, ITEM_LEVEL, PICKUP, SLOT_IDS, SLOT_SHARE } from '../data/items.t
 import { Kind } from '../data/nights.ts';
 import { UNLOCK } from '../data/skills.ts';
 import { answerAll, answers, Ask, ask, forgetAsked, missing, placeOf, REFUSED, SILENT } from '../asked.ts';
-import { deeperFinds } from '../foes.ts';
+import { deeperFinds, luckCherished, luckKept } from '../foes.ts';
 import type { Game, Item, System } from '../game.ts';
 import { Rarity, SkillId, SLOT_COUNT, UiSound } from '../ids.ts';
 import { BELONGINGS, canBeLoved, findsOf, fits, hasBases, rollItem, slotOf, treasuresOf } from '../keepsakes.ts';
@@ -118,7 +118,7 @@ function pickSlot(g: Game): number {
 /** Drops one keepsake at (x, z). `level` is that of a first night; later ones add to it. Its rarity is at least `minRarity`; the pacing of the run may raise it. Returns the loot entity or -1. */
 export function dropLoot(g: Game, x: number, z: number, level: number, minRarity: number): number {
   const { tonight } = g.home;
-  let rarity: number = g.rng.chance(DROPS.cherished) ? Rarity.Cherished : g.rng.chance(DROPS.kept) ? Rarity.Kept : Rarity.Plain;
+  let rarity: number = g.rng.chance(DROPS.cherished * luckCherished(g)) ? Rarity.Cherished : g.rng.chance(DROPS.kept * luckKept(g)) ? Rarity.Kept : Rarity.Plain;
   if (tonight.found < DROPS.neverPlain) rarity = Math.max(rarity, Rarity.Kept);
   const sure = DROPS.cherishedAt.includes(tonight.found + 1);
   if (sure) rarity = Rarity.Cherished;
