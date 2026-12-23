@@ -76,7 +76,7 @@ export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey,
     ida: ["He got there, then. I'd kept his bowl out. I can put it away now.", "Nineteen years, and he put it at the bottom. Well. It got there."],
     bess: ['I patched one shoulder for him every winter. The bag wore it through.', 'She had a good shawl made, for Thursdays. She did not say what for.'],
     tobit: ["There's a pencil in the drawer, bitten flat. It's not for sale.", "I bought a goose off that lane once. I'd like to say I sold it."],
-    maud: ['She only borrowed the light for one evening. It did not mind.', 'Yes, I had a letter from him once. It was about somebody else\'s parcel.'],
+    maud: ['She only borrowed the light for one evening. It did not mind.', 'I had a letter from him once. It was about somebody else\'s parcel.'],
   },
   // Farthing has come home with her (words/farthing.ts), and Bess has had her tape round him. Tobit was in the boat once, and does not know it.
   dog: {
