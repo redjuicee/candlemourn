@@ -16,14 +16,14 @@ from school_rig import LampRig
 
 INK, INK_DEEP = V(.026, .033, .052), V(.008, .010, .016)
 SLATE, SLATE_DEEP = V(.050, .072, .100), V(.014, .020, .030)
-BOARD, CHALK = V(.285, .335, .375), V(.86, .87, .84)
+BOARD, CHALK = V(.235, .290, .335), V(.86, .87, .84)
 PALEWOOD, WOOD, DARKWOOD = V(.42, .32, .19), V(.150, .085, .040), V(.050, .030, .018)
 CREAM, WHITE = V(.52, .46, .35), V(.60, .58, .53)
-GREY, GREY_DEEP = V(.150, .155, .165), V(.050, .052, .058)
+GREY = V(.215, .210, .200)
 HAIR = V(.46, .45, .43)
 RED = V(.270, .018, .014)
 BRASS, IRON = V(.40, .25, .075), V(.036, .038, .042)
-WETCOAT, WETDEEP = V(.078, .040, .017), V(.020, .010, .006)
+WETCOAT = V(.150, .066, .024)
 PALEWAX = (.98, 1.0, .98)     # wax in fog
 
 
@@ -119,7 +119,7 @@ def slate():
     c, R, (x, y) = SLATE_C, SLATE_R, SLATE_W; q = lambda *p: c + R @ V(*p)
     ms.append(hard(*boxmesh(c, (x - .02, y - .02, .007), R), 'slate', b, BOARD, .8, var=.35))
     for p, s in (((0, y - .014, 0), (x, .017, .013)), ((0, .014 - y, 0), (x, .017, .013)), ((x - .014, 0, 0), (.017, y - .028, .012)), ((.014 - x, 0, 0), (.017, y - .028, .012))): ms.append(hard(*boxmesh(q(*p), s, R), 'slate', b, PALEWOOD * 1.25, .7, wear=.08))
-    ms += write_on('10', -.075, .020, .098, .0130, c, R, 'slate', b, .0085) + write_on('-9', -.080, -.092, .098, .0130, c, R, 'slate', b, .0085) + [flat([(-.105, -.112), (.085, -.106)], .010, c, R, 'slate', b, CHALK, .0085)]
+    ms += write_on('10', -.056, .016, .108, .0185, c, R, 'slate', b, .0085) + write_on('-9', -.092, -.104, .098, .0185, c, R, 'slate', b, .0085) + [flat([(-.125, -.121), (.105, -.116)], .015, c, R, 'slate', b, CHALK, .0085)]
     ms.append(wick(top + UP * .008, b, 'head', .055, .009))
     return rig, Mesh.join(ms)
 
@@ -162,6 +162,7 @@ def monitor():
     for n in 'LR': f, h = jp['fore' + n], jp['hand' + n]; hd.cone(f * .28 + h * .72, h, .048, .040, 'fore' + n, .02)
     hr = Field(.005, 14, 6)        # whiskers one could hide a pencil in
     for s in (-1, 1):
+        hr.cone(at(s * .13, .22, .98), at(s * .46, .27, .90), .021, .027, 'head', .012).cone(at(s * .46, .27, .90), at(s * .80, .10, .70), .027, .013, 'head', .012)      # and a pair of eyebrows
         hr.cone(at(s * .70, .20, .16), at(s * .74, -.38, .40), .026, .045, 'head', .02).cone(at(s * .74, -.38, .40), at(s * .80, -.92, .46), .045, .024, 'head', .02).cone(at(s * .05, -.50, 1.04), at(s * .46, -.60, .84), .024, .028, 'head', .015).cone(at(s * .46, -.60, .84), at(s * .82, -.44, .62), .024, .009, 'head', .012)
         hr.ell(at(s * .42, -.05, -.74), (.058, .085, .044), 'head', hR, .03)
     c0, cR = V(0, 1.985, .030), rot(-6, 0, 5); ht = Field(.003, 9, 8)       # a tall hat that has been sat on, once
@@ -169,7 +170,7 @@ def monitor():
     ht.ell(c0 + cR @ V(0, .268, 0), (.132, .016, .132), 'hat', cR, .012).ell(c0 + cR @ V(.165, .155, .07), (.055, .050, .075), 'hat', cR, .03, 0, True)
     flap = hanging(top=(.92, 1.10), cz=-.03, chest=(1.18, 1.40))
     ms = [mesh_field(w, 2100, b, wax_paint([None, DARK], PALEWAX, height=2.1, soot=(top + UP * .02, .08), seed=2), .0125, .025, (0, 1)), mesh_field(hd, 1150, b, wax_paint([None], PALEWAX, height=1.2, seed=7), .0105, .02),
-          mesh_field(hr, 460, b, wax_paint([cloth(HAIR * 1.25, .8, .4)], height=1.8, seed=6), .0125, .02), mesh_field(bo, 1150, b, wax_paint([cloth(INK * 1.6), cloth(INK_DEEP * 1.3, .6)], height=1.6, seed=3), .016, .035, (0, 1), .008),
+          mesh_field(hr, 580, b, wax_paint([cloth(HAIR * 1.25, .8, .4)], height=1.8, seed=6), .0125, .02), mesh_field(bo, 1150, b, wax_paint([cloth(INK * 1.6), cloth(INK_DEEP * 1.3, .6)], height=1.6, seed=3), .016, .035, (0, 1), .008),
           mesh_field(tr, 330, b, wax_paint([cloth(INK_DEEP * 2.2)], height=1.0, seed=4), .018, .03), mesh_field(bt, 380, b, wax_paint([cloth(INK_DEEP * 1.2, .28)], height=.5, seed=5), .016, .03),
           mesh_field(ht, 760, b, wax_paint([cloth(INK_DEEP * 1.9, .30)], height=1.9, seed=8), .0125, .02),
           coat.mesh(12, 30, b, flap, INK * 1.7, INK_DEEP, ragged=.015, rough=.8, seed=6, fade_in=.35, trans=.06, tears=((180, 9, .34),))]
@@ -242,7 +243,7 @@ def ferry_dog():
     w.chain([V(.012, .628, .20), V(-.010, .622, .10), V(-.022, .608, .02)], [.024, .042, .020], ['chest', 'chest'], .03).ell((.030, .588, -.245), (.040, .020, .052), 'hips', rot(0, 20, -18), .02)
     for x, z, y, l, bn in ((.05, .165, .625, .06, 'chest'), (-.055, .085, .622, .15, 'chest'), (.040, .070, .618, .015, 'chest'), (.060, -.235, .588, .07, 'hips')): s = 1 if x > 0 else -1; strand(w, [V(x * .4, y - .003, z), V(x * 1.3, y - .030, z - .008), V(s * .106, y - .072, z - .004), V(s * .112, y - .072 - l, z)], .018, [bn], .016)
     wetfur = (WETCOAT * 1.05, .40, 0, 0, .05)
-    ms = [mesh_field(c, 1960, b, wax_paint([wetfur, (V(.170, .130, .095), .5, 0, 0, .1), (V(.008, .007, .007), .22, 0, 0, 0)], height=.6, seed=6), .0105, .022, (0, 1, 2), .010),
+    ms = [mesh_field(c, 1960, b, wax_paint([wetfur, (V(.300, .230, .165), .5, 0, 0, .1), (V(.008, .007, .007), .22, 0, 0, 0)], height=.6, seed=6), .0105, .022, (0, 1, 2), .010),
           mesh_field(w, 640, b, wax_paint([None], PALEWAX, height=.7, soot=(top + UP * .01, .045), seed=3), .0095, .02)]
     n0, n1 = V(0, .578, .272), unit(V(0, .62, .78)); x, y, _ = frame(n1); ms.append(hard(*tube([n0 + (x * math.cos(a) + y * math.sin(a)) * (.094 + .004 * math.sin(3 * a)) for a in np.linspace(0, 2 * math.pi, 13)], [.0135] * 13, 4, False), 'neck', b, V(.30, .22, .12), .8))
     t = jp['tag'] + (0, -.012, .024); ms.append(hard(*lathe([(-.004, 0), (-.004, .026), (.004, .026), (.005, 0)], t - UP * .02, t - UP * .02 + V(0, .15, 1), 9), 'tag', b, V(.42, .17, .06), .3, .8, wear=.15))
