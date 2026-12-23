@@ -89,8 +89,12 @@ From the second night on one or two small things lie aside from the way (at leas
 | `stones` | three stones and a question; the answer is on a wall of the same hall (`RIDDLES`) | something cherished; a wrong one a few pennies |
 | `draught` | 30 s without her lantern, and everybody glows | five times the pennies for whoever is finished meanwhile |
 | `letter` | lies there | one more in the register (`counts.letters`, up to 24) |
+| `situp` | the abbey's own: a candle nearly down and a stool with nobody on it; within 3 m for 18 s, while she says three things people remember, and whoever is near comes to hear | all her Flame, pennies, a kept thing |
+| `eel` | the Weir's own: an eel in a bucket, to be carried to the water in another part; the third knock she takes on the way and he goes by himself | pennies, a kept thing |
+| `hiding` | the Long Field's own: somebody sits and counts, and three who hid from the stacking are somewhere in the same part; nothing marks them but a mote now and then | pennies, a kept thing |
 
 - **Which.** `tonights(cls, night, letters)` in `game/happenspots.ts`: two a night, never the same on two nights running, all eight within eight nights; every other night a letter instead of the second. **Where** is worked out from the abbey's own number before the first step (`layOut`).
+- **A place's own.** `OWN`, by place: a third on the list every third night from the third on (`ownTonight`), done when `happened.own.<class>` is tonight's number.
 - **State.** `things` in `systems/happenings.ts` (what, where, what it is up to, how far along), `Ev.Happen` (c: which, b: `Now`). What is done tonight is the number `happened.<class>` in the register (night * 4 and a bit for each), so nothing in the save had to change and nothing pays twice. Counted under `happen.<id>`.
 - **Another one:** add its id at the end of `HAPPEN_IDS`, words, a place in `layOut`, a function in `systems/happenings.ts`; `TURNS` and the order in `round()` say how they take turns.
 - **The test player** walks past them. `node test/bot/run.ts --night 4 --happens` does them.
