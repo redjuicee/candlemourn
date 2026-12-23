@@ -10,6 +10,7 @@ import { SEXTON, SEXTON_SAYS } from './words/sexton.ts';
 import { TELLER, TELLER_SAYS } from './words/teller.ts';
 import { DEAD_NAMES_FIELD, FINISHED_FIELD } from './words/fielddead.ts';
 import { DEAD_NAMES_WEIR, FINISHED_WEIR } from './words/weir.ts';
+import { FINISHED_MORE } from './words/names.ts';
 import { FIELD_INSCRIPTIONS, FIELD_PLACES, type FieldPlace } from './words/field.ts';
 
 /**
@@ -189,6 +190,7 @@ export const FINISHED: readonly Finished[] = [
   // The river's. Only at the Weir.
   ...FINISHED_WEIR,
   ...FINISHED_FIELD,
+  ...FINISHED_MORE,
 ];
 
 /** What is shown at the edge of the screen. FINISHED_SHOWN[i] belongs to FINISHED[i]. */
