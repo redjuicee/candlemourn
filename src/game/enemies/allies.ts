@@ -17,7 +17,7 @@ import { ctx, her, Mind, S } from './mind.ts';
 export const allies = { count: 0, ids: new Int32Array(32) };
 let all: Query, news: EventReader | null = null;
 
-export function resetAllies(g: Game) { all = g.world.query(Fighter, Health, Transform); news = new EventReader(g.events); allies.count = 0; } // alloc-ok: once a night
+export function resetAllies(g: Game) { all = g.world.query(Fighter, Health, Transform); news = new EventReader(g.events); allies.count = 0; wanted.ref = 0; } // alloc-ok: once a night
 
 export const isAlly = (g: Game, e: number) => e >= 0 && e !== g.player && g.world.isAlive(e) && g.world.has(e, Fighter) && Fighter.side[e] === Side.Mourner && !g.world.has(e, Corpse);
 
@@ -34,6 +34,19 @@ export function findAllies(g: Game) {
   }
 }
 
+/**
+ * Something of hers that some of the dead have come for, however far off it stands: the gate of the Toll House (jobs/toll.ts). `ref`: its handle, 0 for nothing.
+ * Those of pack `pack` go for it. The small ones among them turn on her for `cross` seconds after she has hurt them, as long as she is near.
+ */
+export const wanted = { ref: 0, pack: 900, cross: 2.4, near: 6 };
+function wants(g: Game, e: number): number {
+  const w = g.world.deref(wanted.ref);
+  if (w < 0 || !isAlly(g, w)) return keep(g, e, -1);
+  if (g.time - Health.hurtAt[e]! < wanted.cross && Motion.mass[e]! < 4 && (Transform.x[e]! - her.x) ** 2 + (Transform.z[e]! - her.z) ** 2 < wanted.near * wanted.near) return keep(g, e, -1);
+  // It is never out of their minds, so they never give up and go home.
+  Mind.sensed[e] = g.time;
+  return keep(g, e, w);
+}
 /** Whom this one is after: an ally, or -1 for her. */
 export function pick(g: Game, e: number): number {
   const st = Brain.state[e]!;
@@ -42,6 +55,7 @@ export function pick(g: Game, e: number): number {
   if (allies.count === 0 || ctx.playerDead || st < S.Alert || st === S.Return || st === S.Calm) { Mind.ally[e] = Mind.hitBy[e] = 0; return -1; }
   // A blow that has begun is seen through, and so is a run in.
   if (st === S.Attack || st === S.Rush || st === S.Baulk || st === S.Stuck || st === S.Hold) return keep(g, e, now);
+  if (wanted.ref !== 0 && Brain.pack[e] === wanted.pack) return wants(g, e);
   const by = g.world.deref(Mind.hitBy[e]!);
   Mind.hitBy[e] = 0;
   if (now < 0 && isAlly(g, by) && far(e, by) < ALLIES.look && clear(g, e, by)) return take(g, e, by);
@@ -51,7 +65,7 @@ export function pick(g: Game, e: number): number {
   const x = Transform.x[e]! - her.x, z = Transform.z[e]! - her.z, mine = Math.sqrt(x * x + z * z) - her.r - ALLIES.nearer;
   let best = -1, least = Math.min(ALLIES.look, mine);
   for (let i = 0; i < allies.count; i++) {
-    const a = allies.ids[i]!, d = far(e, a) - (Model.id[a] === ModelId.Headstone ? ALLIES.stone : 0);
+    const a = allies.ids[i]!, d = far(e, a) - (Model.id[a] === ModelId.Headstone || Model.id[a] === ModelId.Table ? ALLIES.stone : 0);
     if (d < least) { least = d; best = a; }
   }
   return best >= 0 && clear(g, e, best) ? take(g, e, best) : keep(g, e, -1);

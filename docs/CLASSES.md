@@ -1,6 +1,6 @@
-# The five
+# The six
 
-Who goes in tonight. All of them were sent for by the same notice, on the same evening eleven years ago: Osmer asked for **a whole funeral**. One to sit up, one to ring, one to dig, one to tell the bees, one to go round the doors. None of them came back out remembering that they had ever been anybody's. Ida brought all five up, in the years when things were left on the step of the Late House, and she sits up for all five. So her evenings are true for whichever of them is listening: *a small one who only slept if somebody sat up*. Nobody ever says there is more than one.
+Who goes in tonight. All of them were sent for by the same notice, on the same evening eleven years ago: Osmer asked for **a whole funeral**. One to sit up, one to ring, one to dig, one to tell the bees, one to go round the doors. The sixth nobody had put on it, because nobody ever writes that one down: there is a knock at the back door, and everybody knows. None of them came back out remembering that they had ever been anybody's. Ida brought all six up, in the years when things were left on the step of the Late House, and she sits up for all six. So her evenings are true for whichever of them is listening: *a small one who only slept if somebody sat up*. Nobody ever says there is more than one.
 
 | | Fights | Close or far | What it has to do with Sallow |
 | --- | --- | --- | --- |
@@ -9,12 +9,13 @@ Who goes in tonight. All of them were sent for by the same notice, on the same e
 | **The Sexton** | opens the ground and shuts it again | middle | her grave is dug and was never used |
 | **The Teller** | a swarm that does the work | far, fragile | nobody told the bees; the abbey's good candles were their wax |
 | **The Bidder** | company that walks along and takes the blows | middle, weak alone | nobody was ever asked to her funeral |
+| **The Sin-Eater** | eats what the dead have done and carries it: hits harder, is hit harder | close, risky, for good players | bread was put out for her at the back door, and Osmer took it in again |
 
 Everybody has the same bar (`Bar` in `src/game/ids.ts`): left button, right button, Q (level 2), W (3), E (4), R (5), Space (a step), 1 (Chrism, the same for all). Everybody's R burns the whole lantern, at least 40, and leaves them in the dark a while, like Dawnfall. Everybody carries the lantern: Flame is the one fuel, light is how much of it there is.
 
 **Balance.** A night is as long and as hard for each of them: about 7 to 9 minutes for the test player, about a minute and a half for Osmer, and between the Mourner's worst and best in `docs/BALANCE.md`. Damage on one body with everything running should end within 15% of hers at the same level; in a crowd each may shine in its own way. Numbers start in `src/game/data/<class>.ts`.
 
-**To be told apart in one glance.** Each has a silhouette and one colour of its own, on the body and in the effects. Warm orange heads are always the dead. None of the five may use the orange of the enemies' warnings for its own marks on the floor.
+**To be told apart in one glance.** Each has a silhouette and one colour of its own, on the body and in the effects. Warm orange heads are always the dead. None of the six may use the orange of the enemies' warnings for its own marks on the floor.
 
 | | Colour | Silhouette |
 | --- | --- | --- |
@@ -23,6 +24,7 @@ Everybody has the same bar (`Bar` in `src/game/ids.ts`): left button, right butt
 | Sexton | wet earth and moss, green-grey ash | bent, wide hat, rolled sleeves, a long spade; lantern on the hat's brim or chest strap |
 | Teller | straw and black, honey gold sparks | bee veil under a broad straw hat, skirts, a straw skep on the back, a long iron key; lantern on the hip |
 | Bidder | black and bone white, cold white | tall, top hat with crape ribbons falling behind, tailcoat, tall ribboned staff; lantern on the staff's hook |
+| Sin-Eater | soot and pewter, a sour plum lining | broad, a long patched cloak, a flat cap, a blackthorn, a big maple bowl held close; lantern behind the hip |
 
 ## The Ringer
 
@@ -76,11 +78,28 @@ The company is the class. **Guests** are Fighters on her side (`ModelId.Guest`),
 
 **What the dead do about them** is in `game/enemies` for every ally alike (guests, headstones): one of the dead picks somebody on her side when that one is nearer than she is or has just hit it, and keeps to it a while; their blows hurt whoever of her side stands in the shape. The right to strike (tokens) is shared by all of them, so more company never means more blows in the air. Osmer always means her, but his blows hurt everybody.
 
+## The Sin-Eater
+
+They. Bread and beer are handed over the body, sixpence with it, and what the dead one did is eaten and carried off. Then the bowl is burned. No one in Sallow would look at them in the street, and everybody sent for them. Ida always gave them a chair. Tender and dry; never disgusting, and nobody's religion is mocked.
+
+**Sins** are the class: 0 to 12, one small dark mote round them for each, and a bowl beside the Flame that fills. Each is 5% more damage from them and 3% more to them. From nine on they walk a tenth slower and the edges of the picture darken. Out of a fight for 3.5 s, one goes off every 6 s. The numbers everybody asks for are in `player/sins.ts`; `damage.ts` multiplies by them, fire included.
+
+- **Say Grace** (left). A blackthorn: two taps and a heavy third that eats one from everybody it hits. Feeds Flame.
+- **Crust** (right, 10). Thrown up to 9 m; breaks on the first and goes on to three near him. Whoever had some *owes* for 6 s: finished in that time, two sins and 2% health.
+- **Second Helping** (Q). The bowl is held out: everybody within 6.5 m is drawn in and stumbles, a sin from each. The big ones hardly move.
+- **Let It Lie** (W). Half of what they carry goes down as a dark loaf where they point. It lies for 5 s; whoever comes near carries it for 5 s, slowed and hurt by how much it was, and passes it on once when finished.
+- **On My Head** (E). 3.5 s: 70% less, and every blow becomes a sin. At the end, or on a second press, all of it goes out in a ring by how much was meant for them.
+- **The Whole Table** (R). Eleven metres of table are laid through them. All along it they sit down for 1.6 s, the big ones too, the keepers not; then all is eaten at once, by Flame and by sins, which are then none. 3% health for each who sat, eight at most.
+- **Leave the Table** (Space). 4 m. A chair on its side stays 2 s, and the dead go for it.
+- Their five cherished effects are finds (`FIND_IDS`), because the 32 bits of the old list are taken: `sixpence`, `owesToo`, `fullBowl`, `thirdHelping`, `noWaste`.
+
+`ModelId.Table` is the table, the chair and the loaf in one file; `data/eater.ts` says which clip is which.
+
 ## Choosing, and what is kept
 
-- The first time, a page asks *Who goes in tonight?* before the first night: five of them, name, what it plays like, what it has to do with Sallow. The Mourner stands in the middle and is chosen already, so one press goes on.
-- In the Late House: five coats on five pegs by the door. Clicking them opens the same page. Whoever is out keeps their night; another one's night goes on where it was, or begins.
-- One save (`src/game/save.ts`, version 2). Everybody shares the cupboard, the pennies and Ida's evenings. Each has worn things, bag, bundle, shelves and nights of their own. An old save is the Mourner's, whole.
+- The first time, a page asks *Who goes in tonight?* before the first night: six of them, name, what it plays like, what it has to do with Sallow. The Mourner stands third and is chosen already; the Sin-Eater stands last, by the back door, so one press goes on.
+- In the Late House: six coats on six pegs by the door. Clicking them opens the same page. Whoever is out keeps their night; another one's night goes on where it was, or begins.
+- One save (`src/game/save.ts`; the sixth came with version 8). Everybody shares the cupboard, the pennies and Ida's evenings. Each has worn things, bag, bundle, shelves and nights of their own. An old save is the Mourner's, whole.
 - A weapon belongs to one class (`Item.cls`). It can lie in anybody's bag and in the cupboard, and be sold, strengthened and changed by anybody; only its own can hold it. What is found is always for whoever is out.
 
 ## Who owns which file

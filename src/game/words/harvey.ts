@@ -97,6 +97,7 @@ export const HARVEY: KeeperWords = {
     'You dig? So you know about one more row.',
     'Did anybody tell the bees? I said I would, after.',
     'You ask people in. She asked me in. I said after.',
+    'Is that supper you have there? Leave it. I am coming.',
   ],
   memories: [
     'She told him the weather every morning, and was always wrong.',

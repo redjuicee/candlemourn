@@ -5,7 +5,7 @@ import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
 const site = await serve(opt('dist', 'dist')), browser = await launch(a.includes('--webgl')), who = opt('class', 'mourner'), sum = {}, where = opt('area', '') ? `&area=${opt('area')}${opt('at') ? `&at=${opt('at')}` : ''}` : '&scene=arena';
 try {
-  for (const cls of who === 'all' ? ['mourner', 'ringer', 'sexton', 'teller', 'bidder'] : who.split(',')) {
+  for (const cls of who === 'all' ? ['mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater'] : who.split(',')) {
   const { page, log } = await open(browser, `${site.url}?still&bench${where}&seed=1&class=${cls}&tier=${opt('tier', 'high')}${a.includes('--webgl') ? '&webgl' : ''}`, +opt('w', 640), +opt('h', 320));
   const rows = await page.evaluate(async (seconds) => {
     const cm = window.__cm, r = cm.view.renderer, out = [];

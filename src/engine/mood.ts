@@ -20,6 +20,15 @@ const LATE: Look = { fog: new Color(0.17, 0.074, 0.050), density: 0.014, haze: 0
 const DUSK: Look = { fog: new Color(0.055, 0.066, 0.105), density: 0.016, haze: 0.14, tint: new Color(0.86, 0.98, 1.34), night: 1.25, saturation: 0.9, vignette: 0.40, exposure: 1.02, near: 1, moon: new Color(0.55, 0.36, 0.46).multiplyScalar(0.7), shafts: 0.05 };
 /** Four in the afternoon in November, on the river: white air with dark things in it. What is near is plain; what is far is a shape first. */
 const SCHOOL: Look = { fog: new Color(0.80, 0.84, 0.84), density: 0.011, haze: 0.30, tint: new Color(2.0, 1.52, 1.02), night: 2.0, saturation: 0.9, vignette: 0.22, exposure: 1.04, near: 1, moon: new Color(0.90, 0.96, 1).multiplyScalar(3.4), shafts: 0.35, wall: 17, from: 9 };
+/** The small jobs are done at night, each under its own (by JobId). The road by the Toll House: clear, blue, a big moon and the frost not come yet. */
+const ROAD: Look = { fog: new Color(0.045, 0.062, 0.112), density: 0.013, haze: 0.2, tint: new Color(0.84, 0.98, 1.34), night: 1.35, saturation: 0.96, vignette: 0.36, exposure: 1.08, near: 1, moon: new Color(0.60, 0.74, 1).multiplyScalar(3.6), shafts: 0.25 };
+/** The Quarry: a hole with stone dust in the air, paler and drier than the abbey. */
+const PIT: Look = { fog: new Color(0.092, 0.096, 0.112), density: 0.017, haze: 0.27, tint: new Color(1.08, 1.02, 0.96), night: 1.25, saturation: 0.86, vignette: 0.38, exposure: 1.06, near: 1, moon: new Color(0.80, 0.86, 1).multiplyScalar(5.2), shafts: 0.9 };
+/** The Top Orchard: a cold violet under white blossom. */
+const BLOSSOM: Look = { fog: new Color(0.085, 0.082, 0.140), density: 0.013, haze: 0.2, tint: new Color(1.02, 0.96, 1.34), night: 1.5, saturation: 1, vignette: 0.34, exposure: 1.08, near: 1, moon: new Color(0.74, 0.78, 1).multiplyScalar(4.4), shafts: 0.3 };
+/** The Sea Gate: salt green and wet, with the wind off the water. */
+const SALT: Look = { fog: new Color(0.040, 0.094, 0.108), density: 0.018, haze: 0.26, tint: new Color(0.84, 1.04, 1.04), night: 1.2, saturation: 0.96, vignette: 0.36, exposure: 1.06, near: 1, moon: new Color(0.62, 0.90, 0.98).multiplyScalar(5), shafts: 0.6 };
+const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT];
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
 /**
@@ -84,7 +93,7 @@ export class Mood {
 
   /** Before the camera moves. */
   before(g: Game, rig: CameraRig, dt: number) {
-    this.outside = OUTSIDE[g.run.area] ?? ABBEY;
+    this.outside = g.run.job ? AT_WORK[g.run.job]! : OUTSIDE[g.run.area] ?? ABBEY;
     if (g.world !== this.world) this.late = g.level.evening;
     this.late += clamp(g.level.evening - this.late, -dt / SINKS, dt / SINKS);
     if (this.late > 0 && this.outside === FIELD) this.outside = this.sinking(this.late);
@@ -94,7 +103,7 @@ export class Mood {
     // When she has turned the landing lamp down, the fog goes, and there is the other bank.
     if (this.outside === SCHOOL && g.level.state === 'ended') has = 1;
     this.lit = g.world !== this.world ? has : damp(this.lit, has, has > this.lit ? BRIGHTENS : LEAVES, dt);
-    this.lantern = g.home.inside ? LANTERN_AT_HOME : g.run.area === AreaId.Field ? lerp(LANTERN_BY_DAY, 1, Math.max(0, this.late - 1)) : g.run.area === AreaId.School ? LANTERN_IN_FOG : 1;
+    this.lantern = g.home.inside ? LANTERN_AT_HOME : g.run.job ? 1 : g.run.area === AreaId.Field ? lerp(LANTERN_BY_DAY, 1, Math.max(0, this.late - 1)) : g.run.area === AreaId.School ? LANTERN_IN_FOG : 1;
     if (g.world !== this.world) { this.world = g.world; this.stubs = g.run.stubs; this.since[0] = 99; this.since[1] = g.run.depth > 0 && g.level.seconds < 1 ? 0 : 99; }
     const c = g.run.notice ? g.run.notice.condition : -1, t = this.since;
     this.weather = g.home.inside ? CLEAR_NIGHT : c === Condition.noMoon ? NO_MOON : c === Condition.fog ? FOG : CLEAR_NIGHT;

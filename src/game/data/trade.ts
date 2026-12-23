@@ -25,6 +25,7 @@ export const CLASS_KNACK_IDS = [
   ['clay', 'edges', 'shoring', 'barrow', 'comesUp', 'stoneWants'],
   ['knuckles', 'straw', 'dryWeather', 'blackThread', 'getOut', 'turnedOut'],
   ['fed', 'gloves', 'elbowRoom', 'byHeart', 'comeAlong', 'liftHome'],
+  ['teeth', 'slicing', 'hide', 'quickEater', 'restOfIt', 'goesOver'],
 ] as const;
 export type KnackId = (typeof SHARED_KNACK_IDS)[number] | (typeof CLASS_KNACK_IDS)[number][number];
 /** Places on the page. The class's own have the same six places for everybody: read them with `knack(g, Knack.way)`. */
@@ -39,7 +40,7 @@ export const KNACK_COLUMN: readonly (0 | 1 | 2)[] = [0, 0, 0, 1, 1, 0, 2, 2, 0, 
 
 /**
  * What one step gives. All of a class's page together (forty of its forty-five steps): she hits about 1.45 times as hard and lasts about 1.35
- * times as long, which is a hero about 1.6 times as strong against a crowd. NIGHT.long (data/home.ts) gives the dead about a third of that back over the same nights.
+ * times as long, which is a hero about 1.6 times as strong against a crowd. NIGHT.long (data/home.ts) lets the dead go on growing as well, by night 40.
  */
 export const KNACK = {
   sleeves: { damage: 0.04 }, porridge: { health: 0.045 }, flask: { flame: 8 }, boots: { speed: 3 }, calluses: { armour: 2 },
@@ -48,9 +49,9 @@ export const KNACK = {
   /** The class's own numbers: first and second, by step, and how much sooner two of its skills are ready. */
   own: { harder: 0.05, sooner: 0.07 },
   /** Which places on the bar they are for, by ClassId: harder (first, second), sooner. The Bidder's first is her guests, whom kits/guests.ts asks for. */
-  first: [[0], [0], [0], [0], []] as readonly (readonly number[])[], second: [[2, 3], [1, 2], [1, 2], [2, 3], [0, 2]] as readonly (readonly number[])[], sooner: [[4, 5], [3, 4], [3, 4], [4, 5], [3, 4]] as readonly (readonly number[])[],
-  /** Seconds longer: Vigil, Passing Bell, Open Grave, Skep, Close Ranks. */
-  longer: [1, 1.2, 1.5, 1.5, 0.6] as readonly number[],
+  first: [[0], [0], [0], [0], [], [0]] as readonly (readonly number[])[], second: [[2, 3], [1, 2], [1, 2], [2, 3], [0, 2], [1, 2]] as readonly (readonly number[])[], sooner: [[4, 5], [3, 4], [3, 4], [4, 5], [3, 4], [4, 5]] as readonly (readonly number[])[],
+  /** Seconds longer: Vigil, Passing Bell, Open Grave, Skep, Close Ranks, On My Head. */
+  longer: [1, 1.2, 1.5, 1.5, 0.6, 0.5] as readonly number[],
 
   // The two of each class that change how a skill works.
   cinders: { radius: 1.1, life: 2.5, dps: 9 }, pinched: { radius: 4.2, damage: 34, push: 7, stun: 0.5 },
@@ -58,6 +59,7 @@ export const KNACK = {
   comesUp: { radius: 2.2, damage: 16, push: 6, stun: 0.6 }, stoneWants: { life: 5 },
   getOut: { bees: 2 }, turnedOut: { bees: 6 },
   comeAlong: { seconds: 9, rest: 4 }, liftHome: { brings: 1 },
+  restOfIt: {}, goesOver: { radius: 2.6, damage: 18, push: 7, eats: 3 },
 } as const;
 /** How much longer the class's own thing lasts, in seconds. */
 export const lasts = (g: Game) => KNACK.longer[g.ps.cls]! * knack(g, Knack.longer);

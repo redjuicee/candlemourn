@@ -67,6 +67,8 @@ export interface DungeonData {
   scarecrows?: PointSpec[];
   /** The Ferry School: the bell rope of each hall, by the way in, in the order of `lamps` (systems/ropes.ts). */
   ropes?: PointSpec[];
+  /** The ground of a small job (world/jobs.ts): which, its middle and how far it goes, and the spots the job knows by their number. */
+  job?: { id: number; x: number; z: number; r: number; marks: PointSpec[] };
   /** x, z, radius for each round light blocker (pillars, statues). */
   pillars: Float32Array;
   lights: LightSpec[];
@@ -88,7 +90,7 @@ export interface DungeonData {
 }
 
 /** `people` by NpcId (0 unused), each facing where they look; `stand` is where she stops to talk to them. `doors` are the abbey's, one beside each vigil lamp, in the order of `lamps`. */
-export interface HomeSpec { room: number; mat: PointSpec; door: PointSpec; hearth: PointSpec; /** The five coats on their pegs, and where she stops to look at them. */ pegs: PointSpec; coats: PointSpec; people: PointSpec[]; stand: PointSpec[]; doors: PointSpec[] }
+export interface HomeSpec { room: number; mat: PointSpec; door: PointSpec; hearth: PointSpec; /** The six coats on their pegs, and where she stops to look at them. */ pegs: PointSpec; coats: PointSpec; people: PointSpec[]; stand: PointSpec[]; doors: PointSpec[] }
 
 /** Main-thread view of the navigation worker (world/nav.ts). Nothing here allocates per call. */
 export interface Nav {

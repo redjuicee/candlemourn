@@ -6,11 +6,13 @@ import { play } from '../anim.ts';
 import { Brain, Corpse, Elite, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { CONDITIONS_DO, ENEMIES } from '../data/enemies.ts';
 import { isSmall, Mind, S } from '../enemies/mind.ts';
-import { bigOne, isBig, lampsMend, packSize, under } from '../foes.ts';
+import { ON_SCALE, WEIGHT } from '../data/nights.ts';
+import { bigOne, isBig, lampShare, lampsMend, onScale, packSize, throwingOne, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { AreaId, Clip, MODEL_FILES, ModelId, Rarity, Side, SkillId, roleOf, type Place } from '../ids.ts';
 import { fighters } from '../spatial.ts';
 import { drain } from '../water.ts';
+import { walksAfter } from './caller.ts';
 import { crown, lastOf, leadersFor, packOf, type Leader } from './elites.ts';
 import { onLevelFloor } from './movement.ts';
 import { dealFinished, related, type FinishedKind } from '../text.ts';
@@ -63,6 +65,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
   let peaceful = false;
   /** The well-remembered: who they are, which of them leads which pack, and which packs have a big one of their own already. */
   let leaders: Leader[] = [], leads = new Int16Array(0), hasBig = new Uint8Array(0), models: number[] = [];
+  /** By pack: who comes on top of them because of the scale (WEIGHT.more), or 0. */
+  let onTop = new Uint8Array(0);
   /** Those who will get up once more: where, who, how strong they were, when, and the body that lies there until then. */
   const up = { n: 0, x: new Float32Array(AGAIN), z: new Float32Array(AGAIN), rot: new Float32Array(AGAIN), model: new Uint8Array(AGAIN), level: new Uint8Array(AGAIN), pack: new Int32Array(AGAIN), at: new Float64Array(AGAIN), body: new Int32Array(AGAIN) };
   let morningAt = 0;
@@ -78,6 +82,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       leaders = leadersFor(g); leads = packOf(leaders, packs); up.n = 0; morningAt = 0;
       models = d.spawns.map((s) => s.model);
       hasBig = Uint8Array.from(packs, (k) => (d.spawns.slice(k.first, k.first + k.count).some((s) => isBig(s.model)) ? 1 : 0));
+      onTop = new Uint8Array(packs.length); if (onScale(g, ON_SCALE.more)) oneMore(g);
       // A sitting goes on with a full lantern.
       if (g.run.depth > 0) g.ps.flame = g.ps.flameMax;
       const rng = new Rng(d.seed ^ 0x5a110);
@@ -170,7 +175,17 @@ export function createLevelSystem(hooks: LevelHooks): System {
       if (k.minLamps > 0 && k.room === here && d2 < LEVEL.unseen * LEVEL.unseen) continue;
       cursor[i] = 0;
       quota[i] = k.fixed ? k.count : Math.ceil(k.count * Math.min(1, 0.62 + 0.19 * lit));
-      quota[i] = packSize(g, quota[i]!);
+      quota[i] = packSize(g, quota[i]!) + (onTop[i] ? 1 : 0);
+    }
+  }
+  /** One more in each of the halls, with whoever are most there already: a big one, or somebody who throws. */
+  function oneMore(g: Game) {
+    const { rooms } = g.dungeon, rng = new Rng((g.dungeon.seed ^ Math.imul(g.home.night, 0x51ed270b)) >>> 0);
+    for (const l of g.level.lamps) {
+      let best = -1;
+      for (let i = 0; i < packs.length; i++) if (packs[i]!.wave < 0 && rooms[packs[i]!.room]!.place === l.place && (best < 0 || packs[i]!.count > packs[best]!.count)) best = i;
+      const big = rng.chance(WEIGHT.more.big);
+      if (best >= 0) onTop[best] = big ? bigOne(g) : throwingOne(g);
     }
   }
   /** Makes a few of those that were called. */
@@ -183,6 +198,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
         // More of them than there are places for: the rest stand beside those.
         const at = cursor[i]!, more = at >= k.count, s = spawns[k.first + at % k.count]!, who = leads[i]! >= 0 && leaders[leads[i]!]!.at === at ? leads[i]! : -1;
         cursor[i] = at + 1;
+        if (onTop[i] && at === quota[i]! - 1) { left--; besides(g, onTop[i]!, s, k.id, lv); continue; }
         const model = who >= 0 ? s.model : tonight(g, s.model, i, at);
         if (model < 0) continue;
         left--;
@@ -198,6 +214,16 @@ export function createLevelSystem(hooks: LevelHooks): System {
       }
     }
   }
+  /** Whoever comes on top of a pack stands a step or two beside the last of them. */
+  function besides(g: Game, model: number, s: SpawnSpec, pack: number, level: number) {
+    const turn = g.rng.range(0, Math.PI * 2);
+    for (let i = 0; i < 8; i++) {
+      const a = turn + i * 2.399, by = 1.3 + i * 0.2;
+      if (!g.nav.nearestFree(s.x + Math.sin(a) * by, s.z + Math.cos(a) * by, ENEMIES[model]!.radius + 0.05, out) || !g.nav.lineClear(s.x, s.z, out[0]!, out[1]!, 0.2)) continue;
+      hooks.spawnEnemy(g, model, out[0]!, out[1]!, s.rot, pack, 'idle', level, model === ModelId.Slate ? 'ink' : undefined);
+      return;
+    }
+  }
   /** Who comes tonight in the place of `model`: the notice may turn one into another, or into nobody (-1). */
   function tonight(g: Game, model: number, pack: number, at: number): number {
     const D = CONDITIONS_DO.dogs, small = isSmall(model), n = packs[pack]!.count;
@@ -210,6 +236,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   function lead(g: Game, e: number, i: number) {
     const l = leaders[i]!, kind = KIND[Model.id[e]!], pile = kind ? decks[kind] : null, name = pile && pile.length > deck[kind!] ? pile.pop()! : -1;
     crown(g, e, l.trait, l.trait2, name, l.bit);
+    if (l.calls) walksAfter(g, e, l.bit);
   }
   /** Second Helpings: this one will get up again where it fell. Not one that has done so already, nor what Osmer called. */
   function later(g: Game, e: number) {
@@ -262,7 +289,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
     g.events.emit(Ev.BrazierLit, g.player, -1, i, l.x, 0, l.z);
     // It likes company: whoever lit it goes on whole, with a full lantern and a full flask.
     ps.flame = ps.flameMax; ps.chrism = Math.max(ps.chrism, ps.chrismMax);
-    if (lampsMend(g)) mend(g, Health.max[g.player]!);
+    mend(g, Health.max[g.player]! * lampShare(g));
     const b = d.gateBraziers?.[level.lampsLit - 1];
     if (b) g.events.emit(Ev.BrazierLit, g.player, -1, 7 + level.lampsLit, b.x, 0, b.z);
     for (let k = 0; k < d.gates.length; k++) if (d.gates[k]!.lamps > 0 && level.lampsLit >= d.gates[k]!.lamps && !level.gatesOpen[k]) setGate(g, k, true);
@@ -286,7 +313,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   }
   /** Beside a burning lamp in a quiet room wounds close by themselves. It is announced once, when she is whole. */
   function rest(g: Game, x: number, z: number, dt: number) {
-    const e = g.player, max = Health.max[e]!, hp = Health.hp[e]!, R = LEVEL.rest;
+    const e = g.player, max = Health.max[e]! * lampShare(g), hp = Health.hp[e]!, R = LEVEL.rest;
     if (!lampsMend(g)) return;
     if (hp >= max || g.time - Health.hurtAt[e]! < R.after || !beside(g, x, z)) { mended = 0; return; }
     if (g.tick % 6 === 0) peaceful = !awake(g, x, z);
@@ -302,7 +329,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   }
   function awake(g: Game, x: number, z: number): boolean {
     const n = fighters.near(x, z, LEVEL.rest.peace);
-    for (let i = 0; i < n; i++) { const e = fighters.found[i]!; if (Fighter.side[e] === Side.Dead && g.world.has(e, Brain) && Brain.state[e]! >= S.Alert && Brain.state[e] !== S.Return) return true; }
+    for (let i = 0; i < n; i++) { const e = fighters.found[i]!; if (Fighter.side[e] === Side.Dead && g.world.has(e, Brain) && Brain.kind[e] !== ModelId.FerryDog && Brain.state[e]! >= S.Alert && Brain.state[e] !== S.Return) return true; }
     return false;
   }
   /** The hush is over: the whole hall, and those who got up, turn to the lamp. */

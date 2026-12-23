@@ -12,12 +12,13 @@ import { play } from '../anim.ts';
 import { Anim, Brain, Corpse, Elite, Fighter, Health, Model, Motion, Transform } from '../components.ts';
 import { damage, spawnFighter } from '../damage.ts';
 import { ENEMIES, hpAt, powerAt, REMEMBERED } from '../data/enemies.ts';
-import { HAPPEN as N, HAPPEN_COUNTS, HAPPENED, Happen, HOPS, hopX, hopZ, Is, Now, OWN_DONE, OWN_SLOT } from '../data/happenings.ts';
+import { HAPPEN as N, HAPPEN_COUNTS, HAPPENED, Happen, HOPS, hopX, hopZ, Is, LETTERS, Now, OWN_DONE, OWN_SLOT } from '../data/happenings.ts';
 import { growth } from '../data/home.ts';
 import { Kind, KINDNESS_MOST } from '../data/nights.ts';
 import { draught } from '../draught.ts';
 import { spawnEnemy, wake } from '../enemies/index.ts';
 import { Mind, S } from '../enemies/mind.ts';
+import { stampOf, strengthOf, turnOf } from '../almanack.ts';
 import { deadHealth, deadPower, smallOne, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { layOut, ownTonight, tonights, type Asked } from '../happenspots.ts';
@@ -65,16 +66,16 @@ const find = (of: number, part: number) => { for (let i = 0; i < T.count; i++) i
 
 /** Written down at once: this one is over for tonight, whichever way. */
 function close(g: Game, i: number, done: boolean, v = 0) {
-  const { counts } = g.home.register, key = HAPPENED[D.who]!, was = counts[key] ?? 0, tonight = g.home.night * 4;
-  if (T.slot[i] === OWN_SLOT) counts[OWN_DONE[D.who]!] = g.home.night;
+  const { counts } = g.home.register, key = HAPPENED[D.who]!, was = counts[key] ?? 0, tonight = stampOf(g) * 4;
+  if (T.slot[i] === OWN_SLOT) counts[OWN_DONE[D.who]!] = stampOf(g);
   else counts[key] = (was >= tonight && was < tonight + 4 ? was : tonight) | (1 << T.slot[i]!);
   for (let k = 0; k < T.count; k++) if (T.of[k] === T.of[i]) { T.is[k] = Is.Done; T.held[k] = 0; }
   if (done) count(g, HAPPEN_COUNTS[T.of[i]!]!);
   g.home.saveVersion++;
   say(g, i, done ? Now.Done : Now.Over, v);
 }
-const isDone = (g: Game, slot: number) => { if (slot === OWN_SLOT) return g.home.register.counts[OWN_DONE[D.who]!] === g.home.night; const was = g.home.register.counts[HAPPENED[D.who]!] ?? 0, tonight = g.home.night * 4; return was >= tonight && was < tonight + 4 && (was & (1 << slot)) !== 0; };
-const more = (g: Game, n: number, each: number) => n + each * growth(g.home.night);
+const isDone = (g: Game, slot: number) => { if (slot === OWN_SLOT) return g.home.register.counts[OWN_DONE[D.who]!] === stampOf(g); const was = g.home.register.counts[HAPPENED[D.who]!] ?? 0, tonight = stampOf(g) * 4; return was >= tonight && was < tonight + 4 && (was & (1 << slot)) !== 0; };
+const more = (g: Game, n: number, each: number) => n + each * growth(strengthOf(g));
 
 // ------------------------------------------------------------------------------------- setting it out
 
@@ -103,7 +104,7 @@ function somebody(g: Game, model: number, x: number, z: number, rot: number, cli
 const evening = { init(g: Game) {
   D.laid = true; D.who = g.ps.cls;
   if (g.level.state !== 'playing') return;
-  const list = [...tonights(D.who, g.home.night, g.home.register.counts['letters'] ?? 0), ...ownTonight(D.who, g.home.night, g.dungeon.area ?? 0)], { lays, asked } = layOut(g, list);
+  const list = [...tonights(D.who, turnOf(g), g.run.leaf ? LETTERS : g.home.register.counts['letters'] ?? 0), ...ownTonight(D.who, turnOf(g), g.dungeon.area ?? 0)], { lays, asked } = layOut(g, list);
   T.asked = asked;
   for (const l of lays) {
     if (isDone(g, l.slot) || T.count >= MOST) continue;
@@ -136,7 +137,7 @@ function stood(g: Game, i: number, hold: number, dt: number, x: number, z: numbe
 }
 function quiet(g: Game, x: number, z: number, r: number): boolean {
   const n = fighters.near(x, z, r);
-  for (let i = 0; i < n; i++) if (awake(g, fighters.found[i]!)) return false;
+  for (let i = 0; i < n; i++) { const e = fighters.found[i]!; if (Brain.kind[e] !== ModelId.FerryDog && awake(g, e)) return false; }
   return true;
 }
 const beside = (i: number, x: number, z: number, r: number) => (T.x[i]! - x) ** 2 + (T.z[i]! - z) ** 2 < r * r;

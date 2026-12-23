@@ -3,6 +3,7 @@ The ids are those of src/game/data/nights.ts; the comment beside each is what it
 from lib import *
 import bidder
 from bidder import hat
+from eater import bowl as maple_bowl, bread as loaf, burnt, crumb, crust, motes, soots, sour, stick, tweed, white
 from keepsakes import bell, coat, hanger_peg
 from ringer import bell_metal, big_bell, hoop, patina, sound
 from sexton import clods, earth, heap, moss_, pit, rock, spade, turf
@@ -1159,6 +1160,94 @@ def _():  # There was washing up to do.
     for x, z, r in ((0.3, 0.44, 0.08), (0.5, 0.7, 0.06), (0.26, 0.86, 0.045)):
         ball(r, s, xf=T(x, -0.3, z), seg=18)
     return dict(pitch=18)
+
+
+# ------------------------------------------------------------------ the Sin-Eater's
+
+@kind('saidProperly')
+def _():  # All the words, with the hat off.
+    stick((-0.86, -1.1), (0.34, 0.72), 0.085, 1.2)
+    tw = tweed()
+    xf = T(0.42, -0.3, -0.62) @ R(-10) @ R(-16, 'X') @ S(1.15)
+    lathe(curve_prof([(0.001, 0.3), (0.3, 0.29), (0.56, 0.2), (0.66, 0.09), (0.56, 0.0), (0.42, -0.05)], 40), tw, xf=xf)
+    ball(0.05, tw, xf=xf @ T(0, 0, 0.31))
+    plate([(-0.42, -0.3), (0.42, -0.3), (0.36, -0.62), (0, -0.74), (-0.36, -0.62)], 0.05, tw, xf=xf @ T(0, 0, 0) @ R(90, 'X') @ S(0.95), bevel=0.02)
+    obj = picture()
+    r = np.hypot((X + 0.05) / 1.0, (Z + 0.1) / 0.9)
+    a = np.degrees(np.arctan2(Z + 0.1, X + 0.05)) % 360
+    all_round = np.exp(-((r - 1.12) / (0.04 + 0.08 * (a / 360))) ** 2) * (0.45 + 0.75 * a / 360) * step(1.0, 0.9, a / 360) * step(0, 0.12, a / 360) * (0.7 + 0.5 * noise(X * 4, Z * 4, 5))
+    return over(obj, sour(all_round))
+
+
+@kind('morningsBread')
+def _():  # Usually you get what is left.
+    loaf(T(-0.3, 0.1, 0.32) @ R(-24, 'X') @ R(-8), 1.02, seed=4)
+    for x, z, k, a in ((0.72, 0.5, 0.24, 30), (0.98, 0.06, 0.21, 140), (0.66, -0.36, 0.25, 250), (0.1, -0.66, 0.24, 80), (-0.5, -0.72, 0.25, 200), (-1.02, -0.5, 0.21, 320)):
+        c = T(x, -0.3, z) @ R(a)
+        ball(k, crust(), xf=c, sx=1.2, sy=0.9, sz=0.8, bumps=0.12, seed=int(a), seg=24)
+        ball(k * 0.8, crumb(), xf=c @ T(-k * 0.42, -k * 0.35, 0), sx=1.0, sy=0.9, sz=0.7, bumps=0.1, seed=int(a) + 1, seg=24)
+    return dict(pitch=14, rim=1.2)
+
+
+@kind('deepDish')
+def _():  # With the good spoon in it.
+    dish = mat('deep', (0.16, 0.2, 0.3), 0.2, vary=0.25, bump=0.06, coat=0.8)
+    lathe(curve_prof([(0.001, -0.62), (0.52, -0.62), (0.72, -0.5), (0.86, -0.1), (0.9, 0.3), (0.98, 0.34), (0.98, 0.38), (0.84, 0.36), (0.78, -0.08), (0.6, -0.44), (0.001, -0.5)], 60), dish, xf=T(0, 0, -0.24))
+    ring(0.93, 0.02, white(), xf=T(0, 0, 0.12), wide=1.2)
+    pie = mat('stew', (0.3, 0.12, 0.045), 0.3, vary=0.4, bump=0.8, bump_scale=10, coat=0.5)
+    lathe([(0.001, 0.1), (0.5, 0.08), (0.84, 0.0)], pie, xf=T(0, 0, 0.0), wob=0.04)
+    g = rng(8)
+    for i in range(14):
+        a, r = g.uniform(0, 6.28), g.uniform(0.1, 0.66)
+        ball(float(g.uniform(0.07, 0.13)), pie if i % 3 else crust(), xf=T(math.cos(a) * r, math.sin(a) * r, 0.08), sz=0.6, seg=16)
+    p = pewter()
+    tube([(0.18, -0.2, 0.05), (0.52, -0.3, 0.6), (0.86, -0.34, 1.14)], [0.05, 0.036, 0.06], p, n=24)
+    ball(0.085, p, xf=T(0.9, -0.34, 1.2) @ R(32), sx=0.8, sy=0.4, sz=1.4, seg=20)
+    return dict(pitch=24, rim=1.2)
+
+
+@kind('twoLoaves')
+def _():  # She always did make one too many.
+    loaf(T(0.36, 0.34, 0.34) @ R(-26, 'X') @ R(10), 0.98, seed=6)
+    loaf(T(-0.3, -0.42, -0.42) @ R(-26, 'X') @ R(-14), 1.12, burnt(), mat('sourcut2', (0.4, 0.02, 0.24), 0.5, vary=0.3, bump=0.2, emit=(0.9, 0.17, 0.42), emit_k=1.4), 9)
+    return dict(pitch=20, rim=1.6)
+
+
+@kind('broadBack')
+def _():  # He carried the piano. Up, and then down again.
+    robe([(0.74, 0.2, 0.2, 0), (0.56, 0.62, 0.36, 0), (0.3, 0.92, 0.46, 0), (-0.3, 0.94, 0.48, 0), (-1.1, 0.88, 0.46, 0)], soots(), pleats=6, amp=0.045, xf=T(0, 0.2, -0.26))
+    o = oak()
+    xf = T(0, -0.12, 0.62) @ R(-7)
+    box(1.72, 0.6, 0.5, o, xf=xf, bevel=0.03)
+    box(1.6, 0.1, 0.1, white(), xf=xf @ T(0, -0.33, -0.12), bevel=0.01)
+    k = mat('ebony', (0.02, 0.018, 0.02), 0.3, bump=0.05, coat=0.5)
+    for i in range(11):
+        if i % 7 not in (2, 6):
+            box(0.07, 0.07, 0.09, k, xf=xf @ T(-0.7 + i * 0.14, -0.39, -0.08), bevel=0.008)
+    for s in (1, -1):
+        ball(0.03, brass(), xf=xf @ T(s * 0.62, -0.32, 0.12), seg=14)
+        tube([(s * 0.86, 0.0, -0.5), (s * 1.02, -0.2, 0.0), (s * 0.84, -0.34, 0.42)], [0.2, 0.17, 0.12], soots(), n=20)
+        ball(0.14, mat('hand', (0.52, 0.33, 0.24), 0.6, vary=0.2, sss=0.2), xf=T(s * 0.8, -0.42, 0.42), seg=20)
+    return dict(pitch=10, rim=1.4)
+
+
+@kind('secondSitting')
+def _():  # There were more of them than chairs.
+    g, w = pewter(), white()
+    lathe([(0.001, -0.04), (1.12, -0.04), (1.12, -0.09), (0.001, -0.09)], w, xf=T(0, 0, -0.42), seg=96)
+    for i, (x, y) in enumerate(((-0.5, -0.3), (0.5, -0.3))):
+        lathe(curve_prof([(0.001, 0), (0.28, 0), (0.42, 0.07), (0.44, 0.06)], 12), g, xf=T(x, y, -0.44), solid=0.03)
+        lathe(curve_prof([(0.001, 0), (0.24, 0), (0.36, 0.07), (0.38, 0.06)], 12), g, xf=T(x + 0.02, y, -0.36) @ R(4), solid=0.03)
+        loaf(T(x + 0.02, y, -0.2) @ S(0.36), 1.0, seed=i + 2)
+    mug(T(0, 0.3, -0.44), mat('mugs', (0.12, 0.2, 0.28), 0.25, vary=0.2, bump=0.06, coat=0.7), r=0.2, h=0.4)
+    o = oak()
+    for s in (1, -1):       # two more chairs, brought in from somewhere
+        xf = T(s * 0.62, 0.6, 0.2) @ R(s * 6)
+        for x in (-0.26, 0.26):
+            tube([(x, 0, -0.7), (x, 0, 0.2), (x, 0.05, 0.82)], 0.045, o, xf=xf, n=10)
+        for z in (0.28, 0.5, 0.72):
+            box(0.52, 0.035, 0.1, o, xf=xf @ T(0, 0.03, z), bevel=0.012)
+    return dict(pitch=26, rim=1.2)
 
 
 if __name__ == '__main__':

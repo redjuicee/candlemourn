@@ -19,7 +19,7 @@ const DEG = Math.PI / 180;
 /** Local metres from the far corner; rot in degrees, 0 faces +z, 90 faces +x. */
 interface Thing { p: Piece; x: number; z: number; rot?: number; y?: number; scale?: number }
 const HEARTH = { x: 4, z: 0 };
-/** The five coats, by the fire: this side of the cupboard, which would hide them from the camera. */
+/** The six coats, by the fire: this side of the cupboard, which would hide them from the camera. */
 const PEGS = { x: 0, z: 2.95 };
 const THINGS: readonly Thing[] = [
   // The hearth, and Ida's corner round it.

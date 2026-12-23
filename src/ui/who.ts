@@ -1,12 +1,13 @@
 /**
- * "Who goes in tonight?": the five of them side by side, and below them what the chosen one does. It comes up before the first
- * night, from the title page, and at the five coats in the Late House. It only asks: `shell.becomes` does the changing.
+ * "Who goes in tonight?": the six of them side by side, and below them what the chosen one does. It comes up before the first
+ * night, from the title page, and at the six coats in the Late House. It only asks: `shell.becomes` does the changing.
  */
 import type { Game } from '../game/game.ts';
-import { everybody } from '../game/coats.ts';
+import { candlesOut, everybody, otherCoat, SECOND_COAT, wearsSecond } from '../game/coats.ts';
 import { OPENS_AT } from '../game/data/skills.ts';
 import { ClassId, CLASS_COUNT, CLASS_KEYS, UiSound } from '../game/ids.ts';
 import { CLASSES, SKILL_PICTURES, WHO, withNumber } from '../game/text.ts';
+import { DRESSES, DRESS_WORDS } from '../game/words/dresses.ts';
 import { keepsakePicture, skillPicture } from './atlas.ts';
 import { Flag, h, screen, svg } from './dom.ts';
 import { button, heading, keyCap, RARITY_CLASS } from './look/look.ts';
@@ -19,38 +20,39 @@ import { pointerOver, shell, uiSound } from './shell.ts';
 const PART = 4;
 const ON_KEY = ['', '', 'Q', 'W', 'E', 'R', 'Space'] as const;
 
-/** How they stand from left to right: the Mourner in the middle. */
-const STANDS: readonly number[] = [ClassId.Ringer, ClassId.Sexton, ClassId.Mourner, ClassId.Teller, ClassId.Bidder];
+/** How they stand from left to right: the Mourner in the middle, and at the end, by the back door, the one nobody wrote down. */
+const STANDS: readonly number[] = [ClassId.Ringer, ClassId.Sexton, ClassId.Mourner, ClassId.Teller, ClassId.Bidder, ClassId.Eater];
 /** The shape of a niche, for any size of box. */
 const GOTHIC = '<svg width="0" height="0" style="position:absolute"><clipPath id="gothic" clipPathUnits="objectBoundingBox"><path d="M0 1V.3C0 .15 .25 .1 .5 0C.75 .1 1 .15 1 .3V1z"/></clipPath></svg>';
 
-interface One { el: HTMLButtonElement; night: HTMLElement; best: HTMLElement }
+interface One { el: HTMLButtonElement; night: HTMLElement; best: HTMLElement; look: (second: boolean) => void }
 
 export class Who {
   private readonly el: HTMLElement; private readonly on: Flag; private readonly door: Flag;
   private readonly five: One[] = []; private readonly name = h('h3', 'name'); private readonly trade = h('em', 'trade'); private readonly plays = h('p'); private readonly sallow = h('p', 'sallow');
   private readonly skills = h('div', 'skills'); private readonly tip = h('div', 'lk-tip'); private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement; private readonly shut: HTMLButtonElement;
-  private readonly note = h('p', 'note'); private readonly tally = h('div', 'tally');
+  private readonly coat: HTMLButtonElement; private readonly note = h('p', 'note'); private readonly tally = h('div', 'tally');
   private g: Game | null = null; private at = 0; private atDoor = false; private busy = false; private answer: (() => void) | null = null;
   open = false;
 
   constructor(root: HTMLElement) {
     const row = h('div', 'five'); row.setAttribute('role', 'radiogroup'); row.setAttribute('aria-label', WHO.title);
     for (let c = 0; c < CLASS_COUNT; c++) {
-      const night = h('span', 'nth'), best = h('span', 'best'), frame = h('span', 'niche5', h('i', 'arch'), portrait(c), best);
+      const night = h('span', 'nth'), best = h('span', 'best'), picture = portrait(c), frame = h('span', 'niche5', h('i', 'arch'), picture.box, best);
       const el = h('button', `one ${CLASS_KEYS[c]}`, frame, h('b', '', CLASSES[c]!.name), h('em', '', CLASSES[c]!.under), night);
       el.type = 'button'; el.setAttribute('role', 'radio');
       el.addEventListener('click', () => this.pick(c));
       // Twice on the same one is an answer, as it is everywhere.
       el.addEventListener('dblclick', () => this.choose());
-      this.five.push({ el, night, best });
+      this.five.push({ el, night, best, look: picture.look });
     }
     row.append(...STANDS.map((c) => this.five[c]!.el));
     this.go = button('', () => this.choose(), { main: true }); this.back = button(WHO.stay, () => this.leave());
     this.shut = h('button', 'shut', svg(CROSS)); this.shut.type = 'button'; this.shut.setAttribute('aria-label', WHO.stay); this.shut.addEventListener('click', () => this.leave());
+    this.coat = h('button', 'coat2', h('i', 'cloth')); this.coat.type = 'button'; this.coat.append(h('span')); this.coat.addEventListener('click', () => this.turn());
     this.el = h('div', 'goes', h('section', 'lk-page wax', h('h2', 'lk-title', WHO.title), this.shut, row,
       h('div', 'chosen',
-        h('div', 'words', h('div', 'whose', this.name, this.trade, this.tally), this.plays, this.sallow),
+        h('div', 'words', h('div', 'whose', this.name, this.trade, this.tally, this.coat), this.plays, this.sallow),
         h('div', 'does', heading(WHO_WORDS.does), this.skills)),
       h('footer', '', this.note, h('div', 'ways', this.back, this.go))), this.tip);
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', WHO.title); this.el.inert = true;
@@ -62,7 +64,8 @@ export class Who {
   show(g: Game, atDoor: boolean) {
     this.g = g; this.atDoor = atDoor; this.busy = false; this.open = true;
     const out = everybody(g);
-    this.five.forEach(({ el, night, best }, c) => {
+    this.five.forEach(({ el, night, best, look }, c) => {
+      look(wearsSecond(g, c));
       const o = out[c], now = c === g.ps.cls && !atDoor;
       night.textContent = o || now ? withNumber(WHO.night, o?.night ?? g.home.night) : WHO.never; night.classList.toggle('never', !o && !now); el.classList.toggle('now', now);
       best.className = `best lk-cell ${o?.best ? RARITY_CLASS[o.best.rarity] : ''}`; best.hidden = !o?.best; best.replaceChildren(...(o?.best ? [keepsakePicture(o.best)] : [])); best.title = o?.best ? `${WHO.best}: ${o.best.name}` : '';
@@ -80,6 +83,7 @@ export class Who {
     this.five.forEach(({ el }, i) => { el.setAttribute('aria-checked', String(i === c)); el.classList.toggle('at', i === c); el.tabIndex = i === c ? 0 : -1; });
     this.name.textContent = w.name; this.trade.textContent = w.under; [this.plays.textContent, this.sallow.textContent] = w.about;
     this.tally.replaceChildren(...(o ? [h('span', '', withNumber(WHO.night, o.night)), ...(o.best ? [h('span', `lk-r${o.best.rarity}`, o.best.name)] : [])] : []));
+    this.cloth();
     this.skills.replaceChildren(...w.skills.map((s, at) => {
       const pic = skillPicture(SKILL_PICTURES[c]![at]!), b = h('span', 'deed', h('span', 'lk-cell r0', pic.hidden ? h('b', '', s.name[0]!) : pic), h('span', 'under', s.name));
       b.addEventListener('pointerenter', () => this.explain(b, c, at)); b.addEventListener('pointerleave', () => this.hideTip());
@@ -88,6 +92,18 @@ export class Who {
     this.go.firstElementChild!.textContent = this.atDoor ? WHO.goIn : same ? WHO.stay : WHO.take; this.back.hidden = this.atDoor || same;
     this.say(this.atDoor ? WHO.first : same ? WHO.keeps : WHO.leaves);
     if (this.open) this.go.focus({ preventScroll: true });
+  }
+  /** The second coat of whoever is chosen: only another colour, and there once ten candles are out. */
+  private cloth() {
+    const g = this.g!, c = this.at, out = candlesOut(g), open = out >= SECOND_COAT, on = open && wearsSecond(g, c), b = this.coat;
+    b.disabled = !open; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.dataset['who'] = CLASS_KEYS[c]!;
+    b.lastElementChild!.textContent = open ? DRESSES[c]!.name : withNumber(DRESS_WORDS.so, out);
+    b.title = open ? (on ? DRESS_WORDS.back : DRESS_WORDS.wear) : DRESS_WORDS.opens;
+  }
+  private turn() {
+    const g = this.g!, c = this.at;
+    if (!this.open || this.busy || !otherCoat(g, c)) return;
+    const on = wearsSecond(g, c); this.five[c]!.look(on); uiSound(UiSound.Equip); this.cloth(); this.say(on ? DRESSES[c]!.line : this.atDoor ? WHO.first : c === g.ps.cls ? WHO.keeps : WHO.leaves);
   }
   private say(text: string, bad = false) { this.note.textContent = text; this.note.classList.toggle('bad', bad); }
 
@@ -119,18 +135,27 @@ export class Who {
     if (!this.open) return false;
     const by = e.code === 'ArrowRight' || e.code === 'KeyD' ? 1 : e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 0;
     if (by) { this.pick(STANDS[(STANDS.indexOf(this.at) + by + CLASS_COUNT) % CLASS_COUNT]!); e.preventDefault(); }
-    else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (document.activeElement === this.back) this.leave(); else this.choose(); } }
+    else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) { const at = document.activeElement; if (at === this.back) this.leave(); else if (at === this.coat) this.turn(); else this.choose(); } }
     else if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) this.leave(); }
     // Tab goes round inside the page, never behind it.
-    else if (e.code === 'Tab') { e.preventDefault(); const all = [this.go, this.back].filter((b) => !b.hidden); all[(all.indexOf(document.activeElement as HTMLButtonElement) + 1) % all.length]!.focus(); }
+    else if (e.code === 'Tab') { e.preventDefault(); const all = [this.go, this.back, this.coat].filter((b) => !b.hidden && !b.disabled); all[(all.indexOf(document.activeElement as HTMLButtonElement) + 1) % all.length]!.focus(); }
     return true;
   }
 }
 
-/** The painted picture where there is one, over the drawn figure, which stays when there is none. */
-function portrait(c: number): HTMLElement {
-  const box = h('span', 'portrait', svg(figureFor(c, 'w'), 'drawn')), img = h('img');
-  img.alt = ''; img.decoding = 'async'; img.addEventListener('load', () => { if (img.naturalWidth > 1) { box.append(img); box.classList.add('painted'); } }); img.addEventListener('error', () => img.remove());
-  img.src = `${import.meta.env.BASE_URL}assets/icons/who_${CLASS_KEYS[c]}.webp`;
-  return box;
+/** The painted picture where there is one, over the drawn figure, which stays when there is none. `look` changes to the one in the second coat, which is not fetched before. */
+function portrait(c: number): { box: HTMLElement; look: (second: boolean) => void } {
+  const box = h('span', 'portrait', svg(figureFor(c, 'w'), 'drawn')), pictures: (HTMLImageElement | null)[] = [null, null];
+  const look = (second: boolean) => {
+    const k = second ? 1 : 0, img = pictures[k] ??= picture(k);
+    pictures.forEach((p) => { if (p) p.hidden = p !== img; });
+  };
+  const picture = (k: number) => {
+    const img = h('img');
+    img.alt = ''; img.decoding = 'async'; img.addEventListener('load', () => { if (img.naturalWidth > 1) { box.append(img); box.classList.add('painted'); } }); img.addEventListener('error', () => img.remove());
+    img.src = `${import.meta.env.BASE_URL}assets/icons/who_${CLASS_KEYS[c]}${k ? '_2' : ''}.webp`;
+    return img;
+  };
+  look(false);
+  return { box, look };
 }

@@ -69,7 +69,10 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   'bidder.candle': { name: 'The One Who Asks', line: 'Put out a candle as the Bidder.' },
   'bidder.last': { name: 'Everybody Came', line: 'Finish them in the moments after The Whole Village.' },
   'bidder.six': { name: 'Nobody Left Out', line: 'Be given all six of the Bidder\'s own kindnesses.' },
-  funeral: { name: 'A Whole Funeral', line: 'Put out a candle as each of the five.' },
+  'eater.candle': { name: 'The One at the Back Door', line: 'Put out a candle as the Sin-Eater.' },
+  'eater.last': { name: 'You May Get Down Now', line: 'Finish them in the moments after The Whole Table.' },
+  'eater.six': { name: 'Asked In', line: 'Be given all six of the Sin-Eater\'s own kindnesses.' },
+  funeral: { name: 'A Whole Funeral', line: 'Put out a candle as each of the six.' },
 
   cherished: { name: 'Somebody Kept This', line: 'Find cherished things.' },
   different: { name: 'No Two Alike', line: 'Find different cherished things.' },
@@ -94,4 +97,7 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   quick: { name: 'Home While It Is Hot', line: 'Put out a candle within ten minutes.' },
   scale: { name: 'Honest Weight', line: 'Put out a candle with this many pennyweights on the scale.' },
   thread: { name: 'Hanging by the Wick', line: 'Put out a candle with hardly any health left.' },
+  leaves: { name: 'The Same Dark as Everybody', line: 'Take the almanack\'s leaf, and put its candle out.' },
+  leafBest: { name: 'To the Penny', line: 'Have one leaf of the almanack come to this many pennies.' },
+  leafFive: { name: 'All Down the Column', line: 'Put out a leaf\'s candle with different ones of the five.' },
 };

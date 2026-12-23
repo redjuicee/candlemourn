@@ -5,7 +5,8 @@ import type { Game } from '../game.ts';
 import { PATCHES } from '../data/skills.ts';
 import { ModelId, Side } from '../ids.ts';
 import { CONDITIONS_DO, CROWD, HOUND, PERCEPTION, VIEW } from '../data/enemies.ts';
-import { deadFar, deadSight, deadSpeed, under } from '../foes.ts';
+import { deadFar, deadSight, deadSpeed, onScale, under } from '../foes.ts';
+import { ON_SCALE, WEIGHT } from '../data/nights.ts';
 
 /** Private states of a Brain. Sleeping ones come first: anything below `Alert` has not noticed the player. */
 export const S = {
@@ -22,6 +23,10 @@ export const S = {
   Sit: 30,
   /** The bell rope has been pulled: on the floor until Mind.sitTill (systems/ropes.ts). */
   Seated: 31,
+  /** One of the wounded, on the way to somebody who has not heard yet (enemies/errand.ts). */
+  Errand: 32,
+  /** Something to do that is not her, given by a small job (enemies/chore.ts). */
+  Chore: 33,
 } as const;
 
 /** What only the enemies need to know about an enemy, beside Brain. Same layout as a component. */
@@ -53,6 +58,10 @@ export const Mind = {
   t0: f(), t1: f(), heading: f(), turnAt: f(), count: new Uint8Array(MAX_ENTITIES),
   /** Until when it sits because of the bell rope; 0 is not at all. */
   sitTill: f(),
+  /** Whom one of the wounded is running for (handle), and 1 when it has been already: nobody goes twice. */
+  friend: new Int32Array(MAX_ENTITIES), ran: new Uint8Array(MAX_ENTITIES),
+  /** 1: never loses sight of her, wherever she goes (systems/caller.ts). */
+  follows: new Uint8Array(MAX_ENTITIES),
   /** One of the Slates with an inkwell. */
   ink: new Uint8Array(MAX_ENTITIES),
   /** Way home. */
@@ -72,7 +81,7 @@ export function clearMind(e: number) {
   const m = Mind;
   m.vx[e] = m.vz[e] = m.flinch[e] = m.wakeAt[e] = m.hurt[e] = m.t0[e] = m.t1[e] = m.heading[e] = m.turnAt[e] = m.gait[e] = m.yieldUntil[e] = m.hitAt[e] = m.endAt[e] = m.angle[e] = m.homeRot[e] = 0; m.touched[e] = -100;
   m.sees[e] = m.direct[e] = m.standing[e] = m.skill[e] = m.landed[e] = m.count[e] = m.wayCount[e] = m.wayAt[e] = m.pose[e] = 0;
-  m.ally[e] = m.allyUntil[e] = m.hitBy[e] = m.ember[e] = m.again[e] = m.sitTill[e] = m.ink[e] = 0; m.quick[e] = m.rest[e] = 1;
+  m.ally[e] = m.allyUntil[e] = m.hitBy[e] = m.ember[e] = m.again[e] = m.sitTill[e] = m.ink[e] = m.friend[e] = m.ran[e] = m.follows[e] = 0; m.quick[e] = m.rest[e] = 1;
   m.sensed[e] = -100; m.hurt[e] = -50; m.walk[e] = -1; m.ring[e] = -1; m.side[e] = 1; m.pathSlot[e] = -1;
 }
 
@@ -91,6 +100,8 @@ export const ctx = {
   houndsAfraid: false, slowWax: false,
   /** What the notice makes of them (game/foes.ts): how fast, how well they see, how far they keep her in mind, how many dogs run in at once. */
   speed: 1, sight: 1, far: PERCEPTION.tooFar as number, dogs: HOUND.rushers as number,
+  /** What is on the scale (WEIGHT in data/nights.ts): they come in company, and the wounded run for more of it. */
+  company: false, errands: false,
   itemsSeen: -1,
   lastX: 0, lastZ: 0, started: false,
 };
@@ -120,7 +131,8 @@ export function readWorld(g: Game, dt: number, zones: Query, brains: Query) {
   }
   c.lantern = g.ps.lanternRadius; c.orbit = clamp(c.lantern + HOUND.outside, HOUND.min, HOUND.max);
   c.speed = deadSpeed(g); c.sight = deadSight(g); c.far = deadFar(g, PERCEPTION.tooFar); c.dogs = under(g, 'dogs') ? CONDITIONS_DO.dogs.rushers : HOUND.rushers;
-  c.maxTokens = g.level.bossPhase > 0 ? CROWD.tokensWithOsmer : CROWD.tokens;
+  c.company = onScale(g, ON_SCALE.company); c.errands = onScale(g, ON_SCALE.errand) && g.level.bossPhase === 0;
+  c.maxTokens = g.level.bossPhase > 0 ? CROWD.tokensWithOsmer : CROWD.tokens + (c.company ? WEIGHT.company.tokens : 0);
   if (c.itemsSeen !== g.ps.itemsVersion) {
     c.itemsSeen = g.ps.itemsVersion; c.houndsAfraid = c.slowWax = false;
     for (let i = 0; i < g.ps.equipped.length; i++) {

@@ -2,6 +2,7 @@ import type { FindId, SetId } from './data/finds.ts';
 import { BELONGINGS, FOUND } from './words/finds.ts';
 import type { ClassKey } from './ids.ts';
 import { BIDDER, BIDDER_SAYS } from './words/bidder.ts';
+import { EATER, EATER_SAYS } from './words/eater.ts';
 import { ALLBRIGHT } from './words/allbright.ts';
 import { HARVEY } from './words/harvey.ts';
 import { HESTER } from './words/hester.ts';
@@ -491,7 +492,7 @@ export const OSMER_IN_ORDER: readonly OsmerMoment[] = ['named', 'end'];
 /** Under his name, one for each phase. */
 export const BOSS_PHASES: readonly string[] = ['the Keeper', 'the Pourer', 'the Father'];
 
-/** The only word anybody who goes in says in the abbey, whichever of the five it is. It goes before OSMER.named. The other one is in IDA_EVENINGS. */
+/** The only word anybody who goes in says in the abbey, whichever of the six it is. It goes before OSMER.named. The other one is in IDA_EVENINGS. */
 export const PLAYER_SAYS = 'Linnet.';
 
 // ---------------------------------------------------------------------------------------------
@@ -571,7 +572,7 @@ export const ITEMS: readonly ItemBase[] = [
   { id: 'glass_curl', slot: 'brooch', name: 'Curl Under Glass', flavour: 'Everyone knew whose it was, so nobody wrote it down.' },
   { id: 'plough_medal', slot: 'brooch', name: 'Ploughing Medal', flavour: 'First prize. There was the one plough.' },
   { id: 'jam_pin', slot: 'brooch', name: 'Bent Shawl Pin', flavour: 'Bent opening a jar. She said the jam was worth it.' },
-  ...RINGER.weapons, ...SEXTON.weapons, ...TELLER.weapons, ...BIDDER.weapons,
+  ...RINGER.weapons, ...SEXTON.weapons, ...TELLER.weapons, ...BIDDER.weapons, ...EATER.weapons,
 ];
 
 export type EffectId =
@@ -609,7 +610,7 @@ export const CHERISHED: readonly CherishedItem[] = [
   { id: 'crewe_boots', slot: 'boots', name: "Barnaby Crewe's Boots", flavour: 'He had stopped to do them up. He had always stopped.', effect: 'lateGuest', effectText: 'Stand still for a second, and your next blow lands twice.' },
   { id: 'ward_spoon', slot: 'brooch', name: "Clemence Ward's Spoon Brooch", flavour: 'Made out of the other spoon, when she was ready to.', effect: 'secondCup', effectText: 'Chrism fills some of your Flame as well.' },
   { id: 'pottinger_pin', slot: 'brooch', name: "Lew Pottinger's Watch Pin", flavour: 'There is no watch on it. He liked to come in and ask.', effect: 'borrowedTime', effectText: 'Skills are ready sooner while one of the dead burns near you.' },
-  ...RINGER.cherished, ...SEXTON.cherished, ...TELLER.cherished, ...BIDDER.cherished, ...FOUND,
+  ...RINGER.cherished, ...SEXTON.cherished, ...TELLER.cherished, ...BIDDER.cherished, ...EATER.cherished, ...FOUND,
 ];
 export { BELONGINGS };
 
@@ -1135,13 +1136,13 @@ const MOURNER: ClassWords = {
   weapons: ITEMS.filter((i) => i.for === 'mourner'), cherished: CHERISHED.filter((i) => i.for === 'mourner'),
 };
 /** By ClassId (game/ids.ts). */
-export const CLASSES: readonly ClassWords[] = [MOURNER, RINGER, SEXTON, TELLER, BIDDER];
+export const CLASSES: readonly ClassWords[] = [MOURNER, RINGER, SEXTON, TELLER, BIDDER, EATER];
 /** By ClassId. */
-export const CLASS_SAYS: readonly ClassSays[] = [MOURNER_SAYS, RINGER_SAYS, SEXTON_SAYS, TELLER_SAYS, BIDDER_SAYS];
+export const CLASS_SAYS: readonly ClassSays[] = [MOURNER_SAYS, RINGER_SAYS, SEXTON_SAYS, TELLER_SAYS, BIDDER_SAYS, EATER_SAYS];
 /** Name of a skill's picture in the atlas, by class and place on the bar. */
 export const SKILL_PICTURES: readonly (readonly string[])[] = [
   ['reap', 'lance', 'censer', 'snuff', 'vigil', 'dawnfall', 'wickstep', 'chrism'],
-  ...['ringer', 'sexton', 'teller', 'bidder'].map((c) => [0, 1, 2, 3, 4, 5, 6].map((n) => `${c}_${n}`).concat('chrism')),
+  ...['ringer', 'sexton', 'teller', 'bidder', 'eater'].map((c) => [0, 1, 2, 3, 4, 5, 6].map((n) => `${c}_${n}`).concat('chrism')),
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -1331,13 +1332,13 @@ export const UI = {
   more: 'more',
 } as const;
 
-/** The page where one of the five is picked (ui/who.ts). */
+/** The page where one of the six is picked (ui/who.ts). */
 export const WHO = {
   title: 'Who goes in tonight?',
   /** On the title page, for those who come back. */
   other: 'Somebody else tonight',
   /** Over the coats by the fire, and what they are for. */
-  coats: 'Five coats, five pegs', coatsWhat: 'somebody else could go in',
+  coats: 'Six coats, six pegs', coatsWhat: 'somebody else could go in',
   goIn: 'Go in', take: 'Take this coat', stay: 'Stay as you are',
   /** Under the picture: tonight's night, or that nobody has worn this coat yet. */
   night: 'Night #', never: 'Not been in yet', now: 'Out now', best: 'Best thing worn', bare: 'Nothing on worth a name',
@@ -1369,7 +1370,7 @@ export const HINTS = {
   bundle: 'What was in your bag is lying down there. The map shows where.',
   bundleOnce: 'It only waits once. Go out again and it is gone.',
   secondNight: 'They are heavier tonight. The things they leave are better.',
-  coats: 'Five coats by the fire. Another of them could go in.',
+  coats: 'Six coats by the fire. Another of them could go in.',
   board: 'There is a board by the door. People ask for things, and pay.',
   remembered: 'That one is well remembered. Harder to put out, and worth it.',
 } as const;

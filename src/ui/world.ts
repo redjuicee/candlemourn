@@ -2,6 +2,7 @@ import type { Query } from '../core/ecs.ts';
 import type { Game, Item } from '../game/game.ts';
 import type { View } from '../engine/view.ts';
 import { HitFlag } from '../core/events.ts';
+import { houseOpen } from '../game/almanack.ts';
 import { fits } from '../game/keepsakes.ts';
 import { Corpse, Doorway, Elite, Folk, Health, Loot, Model, Transform } from '../game/components.ts';
 import { ModelId } from '../game/ids.ts';
@@ -333,7 +334,7 @@ class Lost {
   }
 }
 
-/** Four people, five coats, the board and a door: who they are and what they are for, over their heads as she comes near. */
+/** Four people, six coats, the board and a door: who they are and what they are for, over their heads as she comes near. */
 const TALL = [0, 1.75, 2.15, 2.1, 2.15, 2.35, 2.5, 1.75], NEAR_THEM = 4.6;
 /** Doorway.index of the coats and of the board (systems/home.ts), and where the board hangs, seen from the door. */
 const AT_COATS = 4, AT_BOARD = 5, AT_BOOK = 6, BOARD_X = -1.15, BOARD_Z = 0.12, BOOK_X = LECTERN.x - DOOR.x, BOOK_Z = LECTERN.z - DOOR.z;
@@ -360,7 +361,7 @@ class Signs {
       p.at(at.x, TALL[i]!, at.z); this.spot[i]!.to(p.x, p.y);
     }
     let at = null as { x: number; z: number } | null;
-    if (!quiet) { if (inside) { if (Math.hypot(home.door.x - x, home.door.z - z) < 3.4) at = home.door; } else for (let i = 0; i < home.doors.length; i++) { const d = home.doors[i]!; if (g.level.lamps[i]?.lit && Math.hypot(d.x - x, d.z - z) < 6) at = d; } }
+    if (!quiet) { if (inside) { if (Math.hypot(home.door.x - x, home.door.z - z) < 3.4) at = home.door; } else for (let i = 0; i < home.doors.length; i++) { const d = home.doors[i]!; if (houseOpen(g, i) && Math.hypot(d.x - x, d.z - z) < 6) at = d; } }
     // The board hangs beside the door: one of the two speaks at a time.
     if (inside && !quiet && (who === 6 || (near === 6 && !spot))) at = null;
     this.on[0]!.set(at !== null && !g.ps.dead); if (!at) return;

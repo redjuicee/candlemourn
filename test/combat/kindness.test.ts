@@ -22,6 +22,8 @@ import { humsOn } from '../../src/game/player/kits/ringer.ts';
 import { hives, ribbons, smoked } from '../../src/game/player/kits/teller.ts';
 import { P } from '../../src/game/player/state.ts';
 import { addZone, fireProjectile } from '../../src/game/systems/combat.ts';
+import { sins } from '../../src/game/player/sins.ts';
+import { carriesFor } from '../../src/game/player/kits/eater.ts';
 import { chairs, give, has, kindnessSystem, lights } from '../../src/game/systems/kindness.ts';
 import { dogAt, DogDo, dogs } from '../../src/game/systems/dog.ts';
 import { dropLoot } from '../../src/game/systems/loot.ts';
@@ -29,7 +31,7 @@ import { home } from '../home/util.ts';
 import { arena, post, press, release, tap } from './arena.ts';
 
 clipLength[ModelId.Guest]![Clip.attack] = 0.8;
-const M = ClassId.Mourner, R = ClassId.Ringer, S = ClassId.Sexton, T = ClassId.Teller, B = ClassId.Bidder;
+const M = ClassId.Mourner, R = ClassId.Ringer, S = ClassId.Sexton, T = ClassId.Teller, B = ClassId.Bidder, E = ClassId.Eater;
 const seen = new Set<string>();
 /** An empty room, everything open, no luck; with `n` of a kindness. */
 function room(id: KindnessId | null, cls: number = M, n = 1, enemies: Parameters<typeof arena>[2] = []) {
@@ -292,6 +294,17 @@ test('They Stayed: two of the village do not go home, and never more than two', 
   const left = (id: KindnessId | null) => { const r = room(id, B); r.run(0.6); r.g.ps.flame = 100; use(r, Bar.R, 24, 20, VILLAGE.life + 2.5); const once = company.all; use(r, Bar.R, 24, 20, VILLAGE.life + 2.5); return [once, company.all] as const; };
   assert.deepEqual(left(null), [GUEST.first, GUEST.first]); assert.deepEqual(left('theyStayed'), [GUEST.first + 2, GUEST.first + 2]);
 });
+
+// ------------------------------------------------------------------------------------- the Sin-Eater's (every number in eater.test.ts)
+
+/** Three blows of the left button. */
+const three = (r: Room) => { for (let k = 0; k < 3; k++) use(r, Bar.Main, 22, 20, 0.7); };
+test('Said Properly: the third blow goes all the way round', () => { const hit = (id: KindnessId | null) => { const r = room(id, E), a = post(r.g, 21.6, 20, 1e5), b = post(r.g, 17.6, 20, 1e5); three(r); return [lost(a) > 0, lost(b) > 0]; }; assert.deepEqual(hit(null), [true, false]); assert.deepEqual(hit('saidProperly'), [true, true]); });
+test("This Morning's Bread: a crust breaks into six", () => { const hit = (id: KindnessId | null) => { const r = room(id, E); post(r.g, 25, 20, 1e5); const all = [-1.9, -1.2, -0.5, 0.5, 1.2, 1.9].map((a) => post(r.g, 25 + Math.cos(a) * 3, 20 + Math.sin(a) * 3, 1e5)); use(r, Bar.Second, 25, 20); return all.filter((e) => lost(e) > 0).length; }; assert.equal(hit(null), 3); assert.equal(hit('morningsBread'), 6); });
+test('A Deep Dish: calls from further off, and mends', () => { const hit = (id: KindnessId | null) => { const r = room(id, E), e = post(r.g, 28.5, 20, 1e5); Health.hp[r.p] = 50; use(r, Bar.Q, 24, 20); return [lost(e) > 0, Health.hp[r.p]! > 50]; }; assert.deepEqual(hit(null), [false, false]); assert.deepEqual(hit('deepDish'), [true, true]); });
+test('Two Loaves: another one at their feet', () => { const hit = (id: KindnessId | null) => { const r = room(id, E), e = post(r.g, 21.8, 20, 1e5), f = post(r.g, 27, 20, 1e5); use(r, Bar.W, 27, 20, 0.8); return [carriesFor(r.g, e) > 0, carriesFor(r.g, f) > 0]; }; assert.deepEqual(hit(null), [false, true]); assert.deepEqual(hit('twoLoaves'), [true, true]); });
+test('A Broad Back: every blow On My Head mends', () => { const hit = (id: KindnessId | null) => { const r = room(id, E); use(r, Bar.E, 24, 20, 0.5); Health.hp[r.p] = 50; damage(r.g, r.p, -1, 1, 0, 0, 0, 0); r.run(0.05); assert.equal(sins.count, 1); return Health.hp[r.p]! - 50; }; assert.ok(hit(null) < 0); near(hit('broadBack'), Health.max[room('broadBack', E).p]! * K.broadBack.mends, 0.35); });
+test('Second Sitting: the table is eaten from twice', () => { const hit = (id: KindnessId | null) => { const r = room(id, E), e = post(r.g, 24, 21, 1e5); r.g.ps.flame = 100; use(r, Bar.R, 26, 20, 3.6); return lost(e); }; near(hit('secondSitting') / hit(null), 1 + K.secondSitting.share, 0.05); });
 
 // ----------------------------------------------------------------------------------------- all together
 

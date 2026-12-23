@@ -8,6 +8,7 @@ import { CROWD, ENEMIES, FLINCH, hpAt, HOUND, PACE, PERCEPTION, powerAt, SCALING
 import { GLEANER } from '../data/fielddead.ts';
 import { ROPE } from '../data/schooldead.ts';
 import { UNDER } from '../data/weir.ts';
+import { WEIGHT } from '../data/nights.ts';
 import { deadHealth, deadHear, deadPower, isBig } from '../foes.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
 import type { Game, System } from '../game.ts';
@@ -19,7 +20,9 @@ import { chandler } from './chandler.ts';
 import { assignPlaces, resetCrowd } from './crowd.ts';
 import { crowman } from './crowman.ts';
 import { drowned } from './drowned.ts';
+import { errand, resetErrands, runsFor } from './errand.ts';
 import { eelwife } from './eelwife.ts';
+import { runErrand } from './chore.ts';
 import { inCorn, resetField, rustle, stepField } from './field.ts';
 import { gleaner } from './gleaner.ts';
 import { hound } from './hound.ts';
@@ -31,6 +34,7 @@ import { resetSchool, school, stepSchool } from './school.ts';
 import { cancelStrikes, resetStrikes, stepStrikes, type EnemyHooks } from './strikes.ts';
 import { tallowed } from './tallowed.ts';
 import { tollman } from './tollman.ts';
+import { along, releaseWay, resetWays } from './way.ts';
 import { resetWeir, splash, stepWeir } from './weir.ts';
 
 export type { AddZone, EnemyHooks, FireProjectile } from './strikes.ts';
@@ -73,6 +77,8 @@ export function wake(g: Game, e: number, delay = 0) {
   if (Mind.wakeAt[e] === 0 || Mind.wakeAt[e]! > at) Mind.wakeAt[e] = at;
 }
 let brains: Query;
+/** Everybody with a mind, for whoever looks for one who has not heard yet. */
+export const sleepers = (): Query => brains;
 
 /** Tells a pack: those nearest to (x, z) hear it first, and nobody farther off than `reach`. `under`: also whoever lies hidden, under the water or in the corn, who do not get up for a noise. */
 export function wakePack(g: Game, pack: number, x: number, z: number, delay = 0, reach = Infinity, under = true) {
@@ -92,10 +98,10 @@ export function createEnemySystem(hooks: EnemyHooks): System {
     name: 'enemies',
     init(g) {
       brains = g.world.query(Brain); zones = g.world.query(Zone);
-      resetCtx(); resetCrowd(); resetStrikes(g); resetWays(); resetWeir(g); resetField(g); resetSchool(g);
+      resetCtx(); resetCrowd(); called.fill(0); resetStrikes(g); resetWays(); resetErrands(); resetWeir(g); resetField(g); resetSchool(g);
     },
     step(g, dt) {
-      if (g.time < ctx.time) { resetCtx(); resetCrowd(); resetWays(); }
+      if (g.time < ctx.time) { resetCtx(); resetCrowd(); resetWays(); resetErrands(); }
       readWorld(g, dt, zones, brains);
       if (g.tick % 6 === 0 && g.player >= 0) g.nav.setGoal(ctx.px, ctx.pz);
       stepStrikes(g, hooks.addZone);
@@ -198,11 +204,13 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
     return;
   }
   if ((g.tick + e) % 8 === 0) look(g, e);
+  if (st === S.Chore) { runErrand(g, e, wounded); return; }
   if (st === S.Return) { goHome(g, e, wounded); return; }
+  if (st === S.Errand) { errand(g, e); return; }
 
   // Lost you, or you are finished yourself: back to the chore.
   if (st !== S.Attack && st !== S.Stuck && st !== S.Hold && st !== S.MakeOff && st !== S.Sit) {
-    if (ctx.playerDead ? g.time - Mind.sensed[e]! > 1.5 + Model.seed[e]! * 2 : g.time - Mind.sensed[e]! > PERCEPTION.forget || d > ctx.far) {
+    if (ctx.playerDead ? g.time - Mind.sensed[e]! > 1.5 + Model.seed[e]! * 2 : Mind.follows[e] === 0 && (g.time - Mind.sensed[e]! > PERCEPTION.forget || d > ctx.far)) {
       ground(e);
       // Wherever a scarecrow stands is where it has always stood.
       if (Brain.kind[e] === ModelId.Crowman) { Brain.homeX[e] = Transform.x[e]!; Brain.homeZ[e] = Transform.z[e]!; settle(g, e, S.Idle); return; }
@@ -214,6 +222,7 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
   // Struck, but not hard enough to stagger: it stops and jerks. `flash` is only near 1 just after a real blow, never from fire.
   if (Model.flash[e]! > 0.85 && !isBig(k) && st !== S.Attack && st !== S.Hold && g.time > Mind.flinch[e]! + 0.1) { Mind.flinch[e] = g.time + FLINCH; play(e, Clip.hit, 0.3 / FLINCH, 0.04, false, true); }
   if (g.time < Mind.flinch[e]! && st !== S.Attack && st !== S.Hold) { halt(e, 40); return; }
+  if (ctx.errands && (g.tick + e) % 6 === 0 && runsFor(g, e)) return;
   if (k === ModelId.Drowned) drowned(g, e);
   else if (k === ModelId.Gleaner) gleaner(g, e, hooks.fireProjectile);
   else if (isTallowed(k)) tallowed(g, e);
@@ -338,7 +347,25 @@ function notices(g: Game, e: number): boolean {
 /** This one has noticed; the rest of the pack hears of it. */
 function rouse(g: Game, e: number) {
   wake(g, e);
+  if (ctx.company) callNext(g, e);
   wakePack(g, Brain.pack[e]!, Transform.x[e]!, Transform.z[e]!, 0, deadHear(g), false);
+}
+
+/** Packs that have passed it on already: each does so once, or a blow into the middle of one would wake the whole place. */
+const called = new Uint8Array(256);
+/** With a pennyweight on the scale (WEIGHT.company) it does not stay with one pack: the nearest one with nothing in between that has heard nothing yet hears it a moment later. */
+function callNext(g: Game, e: number) {
+  const C = WEIGHT.company, x = Transform.x[e]!, z = Transform.z[e]!, own = Brain.pack[e]!;
+  if (own < 0 || called[own & 255]) return;
+  called[own & 255] = 1;
+  let best = Math.min(C.hears, deadHear(g)) ** 2, next = -1;
+  for (let i = 0; i < brains.count; i++) {
+    const o = brains.ids[i]!, k = Brain.pack[o]!;
+    if (k < 0 || k === own || Brain.state[o]! >= S.Alert || Mind.wakeAt[o]! > 0 || Model.hidden[o] === 1) continue;
+    const d = (Transform.x[o]! - x) ** 2 + (Transform.z[o]! - z) ** 2;
+    if (d < best && g.nav.lineClear(x, z, Transform.x[o]!, Transform.z[o]!, 0.1)) { best = d; next = k; }
+  }
+  if (next >= 0) wakePack(g, next, x, z, C.later, Infinity, false);
 }
 
 function stir(g: Game, e: number) {
@@ -357,12 +384,6 @@ function stir(g: Game, e: number) {
 // ---------------------------------------------------------------------------------------------
 // The way back
 
-/** Worker path slots that only the enemies use; the player has the low ones. */
-const WAY_SLOTS = 3, FIRST_WAY = 5, WAY_POINTS = 12;
-const wayOwner = new Int32Array(WAY_SLOTS).fill(-1), wayVersion = new Int32Array(WAY_SLOTS), waySince = new Float32Array(WAY_SLOTS);
-function resetWays() { wayOwner.fill(-1); }
-function releaseWay(e: number) { const s = Mind.pathSlot[e]!; if (s >= 0) { if (wayOwner[s] === e) wayOwner[s] = -1; Mind.pathSlot[e] = -1; } }
-
 function goHome(g: Game, e: number, wounded: boolean) {
   const d = Mind.dist[e]!;
   if (!ctx.playerDead && (wounded || ((g.tick + e) % 6 === 0 && d < ctx.lantern + 3 && Mind.sees[e]))) { releaseWay(e); Mind.sensed[e] = g.time; enter(e, S.Hunt); return; }
@@ -372,39 +393,9 @@ function goHome(g: Game, e: number, wounded: boolean) {
   if (h < 0.5) { releaseWay(e); Fighter.poiseLeft[e] = Fighter.poise[e]!; Mind.turnAt[e] = 0; settle(g, e, Mind.pose[e] === S.Lie ? S.Idle : Mind.pose[e]!); return; }
   // Too long about it: this is home now.
   if (Brain.timer[e]! > 45) { releaseWay(e); Brain.homeX[e] = x; Brain.homeZ[e] = z; return; }
-  let tx = hx, tz = hz, go = true;
-  if (Mind.wayAt[e]! < Mind.wayCount[e]!) {
-    const o = e * WAY_POINTS * 2 + Mind.wayAt[e]! * 2;
-    tx = Mind.way[o]!; tz = Mind.way[o + 1]!;
-    if ((tx - x) * (tx - x) + (tz - z) * (tz - z) < 0.5) Mind.wayAt[e] = Mind.wayAt[e]! + 1;
-  } else if ((g.tick + e) % 10 === 0 || Mind.pathSlot[e]! >= 0) {
-    if (g.nav.lineClear(x, z, hx, hz, Motion.radius[e]!)) { releaseWay(e); Mind.t1[e] = 1; } else { Mind.t1[e] = 0; go = askWay(g, e, x, z, hx, hz); }
-  } else go = Mind.t1[e] === 1;
-  const wx = tx - x, wz = tz - z, w = Math.max(0.01, Math.sqrt(wx * wx + wz * wz));
-  heading.x = wx / w; heading.z = wz / w;
+  const go = along(g, e, hx, hz);
   lurch(e); move(g, e, heading.x, heading.z, go ? Math.min(s.walk * 1.25 * Mind.gait[e]!, 0.3 + h * 2) : 0, 6);
   faceTravel(e, 0.6); gait(e);
-}
-
-/** Queues for one of the worker's path slots and copies the answer. Returns whether there is something to walk along. */
-function askWay(g: Game, e: number, x: number, z: number, hx: number, hz: number): boolean {
-  let s = Mind.pathSlot[e]!;
-  if (s < 0) {
-    for (let i = 0; i < WAY_SLOTS; i++) if (wayOwner[i]! < 0 || g.time - waySince[i]! > 2) {
-      if (wayOwner[i]! >= 0) Mind.pathSlot[wayOwner[i]!] = -1;
-      s = i; wayOwner[i] = e; waySince[i] = g.time; Mind.pathSlot[e] = i; wayVersion[i] = g.nav.path(FIRST_WAY + i).version;
-      g.nav.requestPath(FIRST_WAY + i, x, z, hx, hz, Motion.radius[e]!);
-      break;
-    }
-    if (s < 0) return false;
-  }
-  const p = g.nav.path(FIRST_WAY + s);
-  if (p.version === wayVersion[s]) return false;
-  const n = Math.min(WAY_POINTS, p.count);
-  for (let i = 0; i < n * 2; i++) Mind.way[e * WAY_POINTS * 2 + i] = p.points[i]!;
-  Mind.wayCount[e] = n; Mind.wayAt[e] = 0;
-  releaseWay(e);
-  return n > 0;
 }
 
 // ---------------------------------------------------------------------------------------------

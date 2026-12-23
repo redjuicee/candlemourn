@@ -119,6 +119,12 @@ export const Ev = {
   Rope: 55,
   /** The Slates (enemies/school.ts). a: who, c: 0 it was on its way and stands because she looks at it, 1 it goes, 2 she has turned round and at least three stand right behind her (a: the nearest), x/y/z, v: how far from her */
   Stare: 56,
+  /** Three pennyweights: one of the wounded runs for company (c 0), and has got there (c 1). a: who, b: to whom, x/y/z */
+  Errand: 60,
+  /** Five of them: somebody was finished who will come back (c 0, x/z: where), and is back (c 1, a: who, x/z) */
+  Caller: 61,
+  /** A small job (game/jobs/job.ts, JobNews): c: what, b: which line, how many stubs or which job; from c 10 on each job's own */
+  Job: 62,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

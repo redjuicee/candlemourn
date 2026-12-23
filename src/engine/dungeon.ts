@@ -1,6 +1,7 @@
 import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Game } from '../game/game.ts';
+import { JobId } from '../game/data/jobs.ts';
 import { AreaId } from '../game/ids.ts';
 import { PEAL } from '../game/data/windows.ts';
 import type { DungeonData, LightSpec } from '../world/types.ts';
@@ -69,6 +70,8 @@ export class Dungeon implements Presenter {
   /** Per wick what `Flames.put` reads: x, y, z, size, seed, brightness. */
   private wickData = new Float32Array(0);
   private readonly gateLift: number[] = [];
+  /** The blocks of the Quarry: which pieces make up each, and how high it was drawn last (level.stones). */
+  private stoneSlots: { batch: Batch; slot: number; stone: number; y: number }[] = []; private readonly stoneUp = new Float32Array(16);
   private gateSlots: { batch: Batch; slot: number; gate: number; y: number; way: number; /** where it stands and how it is turned, for one that swings */ x: number; z: number; rot: number }[] = [];
   private chestSlots: { batch: Batch; slot: number; chest: number; open: boolean }[] = [];
   private lampLights: { id: number; lamp: number }[] = [];
@@ -214,7 +217,7 @@ export class Dungeon implements Presenter {
 
   private build(v: View, d: DungeonData) {
     for (const b of this.batches) { v.scene.remove(b.mesh); b.mesh.dispose(); }
-    this.batches = []; this.wicks = []; this.gateSlots = []; this.chestSlots = []; this.homeDoors.length = 0; this.lampLights = []; this.hallLights.length = 0; this.dirty = true;
+    this.batches = []; this.wicks = []; this.gateSlots = []; this.stoneSlots = []; this.stoneUp.fill(0); this.chestSlots = []; this.homeDoors.length = 0; this.lampLights = []; this.hallLights.length = 0; this.dirty = true;
     const { pieces: P, pieceNames } = d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {
@@ -247,6 +250,7 @@ export class Dungeon implements Presenter {
           this.wicks.push({ x: pos.x + side + near, y: pos.y - tongues[t + 2]! * size, z: pos.z - side + near, size: size * tongues[t + 3]!, seed: (x * 12.9898 + z * 78.233 + f + t * 0.37) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle' || b.name === 'lamp_post', hall: lamp >= 0 || door >= 0 ? -1 : hallOf(x, z) });
         }
       }
+      if (d.job?.id === JobId.Quarry && b.name === 'corner_low') { const stone = nearest(d.gates, x, z, 1.7); if (stone >= 0) this.stoneSlots.push({ batch: b, slot: k, stone, y }); }
       if (GATE_WAY[b.name] !== undefined || SWINGS.test(b.name)) { const gate = nearest(d.gates, x, z, 3); if (gate >= 0) this.gateSlots.push({ batch: b, slot: k, gate, y, way: GATE_WAY[b.name] ?? 0, x, z, rot }); }
       if (b.name === 'door_light' && d.home) { const lamp = nearest(d.home.doors, x, z, 0.5); if (lamp >= 0) { b.shown[k] = 0; b.burns[k * 2] = 0; this.homeDoors.push({ batch: b, slot: k, lamp, light: -1, open: LATE }); } }
       if (b.name === 'chest' || b.name === 'chest_open') { const chest = nearest(d.chests, x, z, 1.5); if (chest >= 0) this.chestSlots.push({ batch: b, slot: k, chest, open: b.name === 'chest_open' }); }
@@ -318,9 +322,15 @@ export class Dungeon implements Presenter {
       const s = i < lampCount ? level.lamps[i]! : level.arenaLamps[i - lampCount]!;
       this.lampLevel[i] = damp(this.lampLevel[i]!, s.lit ? 1 : s.progress * 0.3, s.lit ? 4 : 7, dt);
     }
-    for (let i = 0; i < this.lampLights.length; i++) { const l = this.lampLights[i]!; v.lights.level[l.id] = this.lampLevel[l.lamp]! * (this.area === AreaId.Field ? BY_DAY : 1); }
+    for (let i = 0; i < this.lampLights.length; i++) { const l = this.lampLights[i]!; v.lights.level[l.id] = this.lampLevel[l.lamp]! * (this.area === AreaId.Field && !g.run.job ? BY_DAY : 1); }
     for (let i = 0; i < this.hallLights.length; i++) { const l = this.hallLights[i]!; if (level.lamps[l.lamp]!.lit) v.lights.level[l.id] = 1 + this.lampLevel[l.lamp]! * STANDS_UP; }
     for (let i = 0; i < this.doorLights.length; i++) { const l = this.doorLights[i]!; v.lights.level[l.id] = damp(v.lights.level[l.id]!, level.lampsLit >= l.after ? 1 : 0, 3, dt); }
+    if (level.stones) for (let k = 0; k < level.stones.length; k++) {
+      const up = level.stones[k]!; if (up === this.stoneUp[k]) continue;
+      this.stoneUp[k] = up; this.dirty = true;
+      for (let i = 0; i < this.stoneSlots.length; i++) { const s = this.stoneSlots[i]!; if (s.stone === k) s.batch.matrices[s.slot * 16 + 13] = s.y + up; }
+      if (up <= 0) v.lights.invalidateShadows(g.dungeon.gates[k]!.x, g.dungeon.gates[k]!.z);
+    }
     for (let i = 0; i < this.gateSlots.length; i++) {
       const s = this.gateSlots[i]!, open = level.gatesOpen[s.gate] ? 1 : 0, was = this.gateLift[s.gate]!;
       if (was === open) continue;
@@ -340,7 +350,7 @@ export class Dungeon implements Presenter {
       if (lost) { sack.x[0] = sack.matrices[12] = lost.x; sack.z[0] = sack.matrices[14] = lost.z; }
     }
     for (let i = 0; i < this.homeDoors.length; i++) {
-      const q = this.homeDoors[i]!, want = level.lamps[q.lamp]!.lit ? 1 : LATE;
+      const q = this.homeDoors[i]!, want = level.lamps[q.lamp]!.lit && g.run.leaf === null ? 1 : LATE;
       if (q.open === want) continue;
       q.open += Math.min(1, dt / 0.9) * (want - q.open > 0 ? 1 : -1); q.open = Math.max(LATE, Math.min(1, q.open));
       const o = Math.max(0, q.open), k = o * o * (3 - 2 * o);

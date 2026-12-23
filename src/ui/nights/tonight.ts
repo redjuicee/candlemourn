@@ -1,12 +1,15 @@
 /** Under the round map: what was agreed for tonight, the stubs of a sitting, and what she has been given. Hovering says the rest. */
-import { CONDITION_IDS, PAY_IDS } from '../../game/data/nights.ts';
+import { PAY_IDS } from '../../game/data/nights.ts';
+import { under } from '../../game/foes.ts';
+import { ALMANACK } from '../../game/words/almanack.ts';
+import { conditionsOf, dayName } from './almanack.ts';
 import type { Game, Notice } from '../../game/game.ts';
 import { Slot } from '../../game/ids.ts';
 import { slotName } from '../../game/text.ts';
 import { CHERISHED_PAIR, CONDITIONS, NIGHTS_UI, PAYS } from '../../game/words/nights.ts';
 import { Flag, h, ready, replay, svg, Txt } from '../dom.ts';
 import { pointerOver } from '../shell.ts';
-import { HEAVY_UI, weighs, weighsPay } from '../../game/words/heavy.ts';
+import { DOES, HEAVY_UI, weighsPay } from '../../game/words/heavy.ts';
 import { CONDITION_MARK, STUB_MARK, WEIGHT_MARK } from './marks.ts';
 import { points, stubPlaces, yearOf } from '../../game/trade.ts';
 import { TRADE_UI } from '../../game/words/register.ts';
@@ -41,14 +44,15 @@ export class Tonight {
     this.stubs.append(this.three, nth); this.nth = new Txt(nth); this.clock = new Txt(clock); this.late = new Flag(clock, 'late');
     this.el.append(this.stubs, h('div', 'cond', this.said, clock), this.heavy, this.spend, this.row); this.sitting = new Flag(this.stubs, 'on');
     for (const e of [this.stubs, this.said, this.heavy, this.row, this.spend]) { e.addEventListener('pointerenter', () => pointerOver(PART, true)); e.addEventListener('pointerleave', () => { pointerOver(PART, false); slip.hide(); }); }
-    this.said.addEventListener('pointerenter', () => { const n = this.g?.run.notice, c = n ? CONDITION_IDS[n.condition] : undefined; if (n && c) slip.say(this.said, CONDITIONS[c].name, CONDITIONS[c].line, `${NIGHTS_UI.pays}: ${payOf(n, this.g!.ps.cls)}`); });
-    this.heavy.hidden = true; this.heavy.addEventListener('pointerenter', () => { if (this.weight > 0) slip.say(this.heavy, HEAVY_UI.names[this.weight]!, weighs(this.weight), weighsPay(this.weight)); });
+    this.said.addEventListener('pointerenter', () => { const g = this.g, n = g?.run.notice; if (!g || !n) return; const [c, d] = conditionsOf(n), leaf = g.run.leaf; if (!c) return;
+      if (leaf) slip.say(this.said, dayName(leaf.date), ...[c, ...(d ? [d] : [])].map((k) => `${CONDITIONS[k].name}: ${CONDITIONS[k].line}`), ALMANACK.lent); else slip.say(this.said, CONDITIONS[c].name, CONDITIONS[c].line, `${NIGHTS_UI.pays}: ${payOf(n, g.ps.cls)}`); });
+    this.heavy.hidden = true; this.heavy.addEventListener('pointerenter', () => { if (this.weight > 0) slip.say(this.heavy, HEAVY_UI.names[this.weight]!, ...DOES.slice(1, this.weight + 1), weighsPay(this.weight)); });
     this.stubs.addEventListener('pointerenter', () => { const g = this.g; if (g) slip.say(this.stubs, nthCandle(g), stubsLeft(g), NIGHTS_UI.stubLine); });
   }
   /** Rare: another night, or something was given. */
   private agreed(g: Game) {
-    const n = (this.notice = g.run.notice), c = n ? CONDITION_IDS[n.condition] : undefined;
-    this.said.replaceChildren(...(c ? [svg(CONDITION_MARK[c]), h('span', '', CONDITIONS[c].name)] : [])); this.said.hidden = !c; this.clock.set(''); this.second = -1; this.late.set(false);
+    const n = (this.notice = g.run.notice), all = n ? conditionsOf(n) : [];
+    this.said.replaceChildren(...(all.length > 1 ? all.map((c) => h('span', 'one', svg(CONDITION_MARK[c]), CONDITIONS[c].name)) : all.flatMap((c) => [svg(CONDITION_MARK[c]), h('span', '', CONDITIONS[c].name)]))); this.said.classList.toggle('two', all.length > 1); this.said.hidden = all.length === 0; this.clock.set(''); this.second = -1; this.late.set(false);
   }
   /** Once in a night: what lies on the scale, while something does. */
   private weighed(n: number) { this.weight = n; this.heavy.hidden = n === 0; this.heavy.replaceChildren(...(n > 0 ? [svg(WEIGHT_MARK), h('span', '', HEAVY_UI.names[n]!)] : [])); } // alloc-ok: once in a night
@@ -81,7 +85,7 @@ export class Tonight {
     this.sitting.set(run.depth > 0);
     if (run.depth !== this.depth) { this.depth = run.depth; if (run.depth > 0) this.nth.set(nthCandle(g)); }
     if (run.stubs !== this.stub) this.stand(g); // alloc-ok: when a stub burns down
-    if (run.notice !== null && CONDITION_IDS[run.notice.condition] === 'midnight') { const left = Math.max(0, MIDNIGHT - Math.floor(g.level.seconds)); if (left !== this.second) { this.second = left; this.clock.set(left > 0 ? CLOCK[left]! : NIGHTS_UI.late); this.late.set(left <= 60); } }
+    if (run.notice !== null && under(g, 'midnight')) { const left = Math.max(0, MIDNIGHT - Math.floor(g.level.seconds)); if (left !== this.second) { this.second = left; this.clock.set(left > 0 ? CLOCK[left]! : NIGHTS_UI.late); this.late.set(left <= 60); } }
   }
   clear() { this.version = -1; this.points = this.seen = -1; this.notice = undefined; this.weight = -1; this.stub = -1; this.depth = -1; this.slip.hide(); pointerOver(PART, false); }
 }

@@ -1,4 +1,5 @@
 /** Words only the interface needs: hints and the list of keys. Everything else is in game/text.ts, and the same voice applies. */
+import { HEAVY_UI } from '../game/words/heavy.ts';
 import { Bar } from '../game/ids.ts';
 import { SCHOOL_HINTS } from '../game/words/ropes.ts';
 import { CLASSES, CLASS_SAYS, HINTS, HOUSE_UI, type ClassSays } from '../game/text.ts';
@@ -17,6 +18,7 @@ export const HINT = {
   arenaLamps: { key: '', text: 'Stand by the lamps to light them. Nobody is as strong in the light.' },
   slates: { key: '', text: SCHOOL_HINTS.slates },
   rung: { key: '', text: SCHOOL_HINTS.rung },
+  errand: { key: '', text: HEAVY_UI.errand },
   walk: { key: '', text: HINTS.walk },
   reap: { key: '', text: '', own: 'main' },
   rope: { key: 'F', text: SCHOOL_HINTS.rope },
@@ -114,7 +116,7 @@ export const NOT_KEPT = ['', HOUSE_UI.saveFailed, 'A newer night is already kept
 export const NOT_KEPT_MARK = 'This night is not being kept';
 /** What the slips over the skills say. */
 export const HUD_WORDS = {
-  leftClick: 'Left click', rightClick: 'Right click', pennies: 'Pennies', opens: 'Opens at level',
+  leftClick: 'Left click', rightClick: 'Right click', pennies: 'Pennies', sins: 'What you carry: how much harder you hit, and how much harder you are hit', opens: 'Opens at level',
   burning: 'Alight', slowed: 'Stuck in wax', /** In the Ferry School, where it is ink and other people's hands. */ slowedAtSchool: 'Held back', stunned: 'Seeing stars',
   facts: { damage: 'damage', flame: 'Flame', burn: 'more over', turn: 'each turn', held: 'Flame a second', second: 'a second', stands: 'stands', finishes: 'finishes below', least: 'at least', steps: 'steps', health: 'health', left: 'left', costs: 'Costs', rest: 'between' },
 } as const;
@@ -126,5 +128,5 @@ export const COMFORT = 'Easier on the eyes';
 
 export const MUTED = 'No sound', MUTED_NOTE = 'N turns it off and on at any time.', SOUND_OFF = 'Sound off. N brings it back.', SOUND_ON = 'Sound on.', SOUND_NONE = 'No sound here. The address of this page asks for none.';
 export const KEPT_NOTE = 'If you stop here, the night starts over. What you wear, carry and have put away is kept.';
-/** The page where one of the five is picked. */
+/** The page where one of the six is picked. */
 export const WHO_WORDS = { does: 'What they do', mouse: ['Left click', 'Right click'], opens: 'Opens at level', cannot: 'The coat will not come off its peg. Nothing has changed.' } as const;

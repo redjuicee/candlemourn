@@ -7,11 +7,12 @@ import { LOCKMAN } from './data/weir.ts';
 import { KINDNESS, Kind } from './data/nights.ts';
 import { isBoss } from './data/skills.ts';
 import { borne, dealt as boon, ends, hers } from './player/boons.ts';
+import { sins } from './player/sins.ts';
 import { heavyBlow } from './foes.ts';
 import { ROPE } from './data/schooldead.ts';
 import { Mind } from './enemies/mind.ts';
 import type { Game } from './game.ts';
-import { Clip, ModelId, Side } from './ids.ts';
+import { ClassId, Clip, ModelId, Side } from './ids.ts';
 import { play } from './anim.ts';
 import { foundBorne, foundDealt, foundFree, foundMissed } from './systems/finds.ts';
 import { stepIn } from './systems/movement.ts';
@@ -34,6 +35,8 @@ export function damage(g: Game, target: number, source: number, amount: number, 
     if (g.ps.found > 0) amount = foundDealt(g, target, source, amount, flags);
     if (g.run.order.length > 0) amount = ends(g, target, flags) ? Health.hp[target]! / Math.max(0.05, 1 - Health.armor[target]!) + 1 : boon(g, target, amount);
   }
+  // Whatever the Sin-Eater carries counts both ways.
+  if (g.ps.cls === ClassId.Eater) { if (onPlayer) amount *= sins.takes; else if (Fighter.side[target] === Side.Dead && hers(g, source)) amount *= sins.deals; }
   // Fire comes in small ticks, so only real blows have a floor of 1.
   if (isBoss(Model.id[target]!)) amount *= FROM_CLASS[g.ps.cls]!;
   const big = Model.id[target] === ModelId.Lockman ? LOCKMAN : Model.id[target] === ModelId.Mower ? MOWER : null;

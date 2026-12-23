@@ -10,6 +10,7 @@ import type { Query } from '../core/ecs.ts';
 import { DOOR, LECTERN } from '../world/homespots.ts';
 import { clamp, smooth } from '../core/math.ts';
 import { Brain, Corpse, Elite, Loot, Model, Transform } from '../game/components.ts';
+import { houseOpen } from '../game/almanack.ts';
 import { S } from '../game/enemies/mind.ts';
 import type { Game } from '../game/game.ts';
 import { Happen, Is } from '../game/data/happenings.ts';
@@ -23,6 +24,10 @@ import { ICON } from './icons.ts';
 import { noise } from './look/forge.ts';
 import { CUPS, RING, ROUND } from './look/sizes.ts';
 import { hang } from './look/smithy.ts';
+import { JOB_WORDS } from '../game/words/jobs.ts';
+import { JobId } from '../game/data/jobs.ts';
+import { sea } from '../game/jobs/gate.ts';
+import { coins } from '../game/jobs/toll.ts';
 import { MAP_WORDS } from './say.ts';
 import { onSetting, settings } from './settings.ts';
 import { pointerOver, uiSound } from './shell.ts';
@@ -367,7 +372,7 @@ export class MapView {
     if (home.bundle) { this.gx = home.bundle.x; this.gz = home.bundle.z; this.has = true; return; }
     let best = 1e9;
     for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!, dx = l.x - x, dz = l.z - z, r = Math.sqrt(dx * dx + dz * dz); if (!l.lit && r < best) { best = r; this.gx = l.x; this.gz = l.z; this.has = true; } }
-    if (this.has) return;
+    if (this.has || g.run.job) return;
     if (roleOf(lv.place) === 'way' || roleOf(lv.place) === 'keep') { this.gx = d.boss.x; this.gz = d.boss.z; this.has = lv.state === 'playing'; if (lv.boss) { const e = g.world.deref(lv.boss); if (e >= 0) { this.gx = Transform.x[e]!; this.gz = Transform.z[e]!; } } return; }
     for (let i = 0; i < d.rooms.length; i++) if (roleOf(d.rooms[i]!.place) === 'way') { for (let j = 0; j < this.chart.names.length; j++) { const n = this.chart.names[j]!; if (roleOf(n.place) === 'way') { this.gx = n.x; this.gz = n.z; this.has = true; } } return; }
   }
@@ -382,8 +387,8 @@ export class MapView {
       this.lampsLit = lv.lampsLit; this.placeNow = '';
     }
     if (lv.place !== this.placeNow) {
-      this.placeNow = lv.place; this.place.set(PLACES[lv.place].title); this.sheetPlace.set(PLACES[lv.place].title); replay(this.found);
-      const text = lv.place === 'house' ? PLACES.house.under : roleOf(lv.place) === 'keep' ? PLACES[lv.place].under : lv.lampsLit <= 0 ? UI.lampsLeft3 : lv.lampsLit === 1 ? UI.lampsLeft2 : lv.lampsLit === 2 ? UI.lampsLeft1 : NIGHTS_UI.wayOpen[g.run.area] ?? UI.lampsLeft0;
+      this.placeNow = lv.place; const title = g.run.job ? JOB_WORDS[g.run.job]!.name : PLACES[lv.place].title; this.place.set(title); this.sheetPlace.set(title); replay(this.found);
+      const text = g.run.job ? '' : lv.place === 'house' ? PLACES.house.under : roleOf(lv.place) === 'keep' ? PLACES[lv.place].under : lv.lampsLit <= 0 ? UI.lampsLeft3 : lv.lampsLit === 1 ? UI.lampsLeft2 : lv.lampsLit === 2 ? UI.lampsLeft1 : NIGHTS_UI.wayOpen[g.run.area] ?? UI.lampsLeft0;
       this.goal.set(text); this.sheetGoal.set(text);
     }
     if (g.home.night !== this.nightNow) { this.nightNow = g.home.night; this.night.set(num(this.nightNow)); }
@@ -407,11 +412,16 @@ export class MapView {
     for (let i = 0; i < d.gates.length; i++) { const j = i * 4, q = this.gates; if (this.near(q[j]!, q[j + 1]!)) f.gate(q[j]!, q[j + 1]!, q[j + 2]!, q[j + 3]!, lv.gatesOpen[i] === 1); }
     for (let i = 0; i < d.chests.length; i++) { const c = d.chests[i]!; if (!lv.chestsOpen[i] && this.near(c.x, c.z)) f.put('chest', c.x, c.z); }
     if (home) {
-      for (let i = 0; i < home.doors.length; i++) { const p = home.doors[i]!; if (this.near(p.x, p.z)) f.put(lv.lamps[i]?.lit ? 'open' : 'shut', p.x, p.z); }
+      for (let i = 0; i < home.doors.length; i++) { const p = home.doors[i]!; if (this.near(p.x, p.z)) f.put(houseOpen(g, i) ? 'open' : 'shut', p.x, p.z); }
       if (g.home.inside || lv.place === 'house') f.put('open', home.door.x, home.door.z);
     }
     for (let i = 0; i < lv.lamps.length; i++) { const l = lv.lamps[i]!; if (l.lit || this.near(l.x, l.z)) f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
-    if (lv.bossPhase > 0) for (let i = 0; i < lv.arenaLamps.length; i++) { const l = lv.arenaLamps[i]!; f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
+    if (g.run.job === JobId.Toll && lv.job) {
+      const m = d.job!.marks[0]!, how = lv.job.danger; if (how < 0.35) f.put('goal', m.x, m.z, 1, 0.8 + 0.3 * beat); f.put(how > 0 ? 'open' : 'shut', m.x, m.z, 1, 1.15);
+      for (let i = 0; i < coins.till.length; i++) if (coins.till[i]! > g.time) f.put('kept', coins.x[i]!, coins.z[i]!, 1, 0.6);
+    }
+    if (g.run.job === JobId.Gate) for (let i = 0; i < 3; i++) f.put(sea.done[i] ? 'lit' : 'dark', sea.wx[i]!, sea.wz[i]!);
+    if (lv.bossPhase > 0 || g.run.job > 0) for (let i = 0; i < lv.arenaLamps.length; i++) { const l = lv.arenaLamps[i]!; f.put(l.lit ? 'lit' : 'dark', l.x, l.z); }
     const loot = this.loot!, dead = this.dead!;
     const keeper = lv.boss ? g.world.deref(lv.boss) : -1, q = f.q, w = d.w;
     for (let i = 0; i < loot.count; i++) {

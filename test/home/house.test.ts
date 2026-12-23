@@ -190,3 +190,13 @@ test('the register on its lectern: walked up to like the board, one of the three
   g.commands.leave(); r.run(0.1); assert.ok(!g.home.booking);
   r.click(at.x, at.z, r.door(BOOK)); r.run(0.5); assert.ok(g.home.booking); r.click(h.pegs.x, h.pegs.z, r.door(4)); r.run(7); assert.ok(g.home.coats && !g.home.booking);
 });
+
+test('Farthing by the door, with what he has fetched, does not keep it shut; one of the others does', () => {
+  for (const [model, state, opens] of [[ModelId.FerryDog, S.Sit, true], [ModelId.FerryDog, S.Hunt, true], [ModelId.TallowedA, S.Hunt, false]] as const) {
+    const r = start(5), { g } = r, q = r.light(0), s = Math.sin(q.rot), c = Math.cos(q.rot);
+    r.go(q.x + s * 2, q.z + c * 2);
+    const e = spawnEnemy(g, model, q.x + s * 6, q.z + c * 6, 0, 0, 'idle', 1); g.world.flush();
+    r.click(q.x, q.z, r.door(0)); r.run(4, () => { Brain.state[e] = state; });
+    assert.equal(g.home.inside, opens, `${model} ${state}`);
+  }
+});

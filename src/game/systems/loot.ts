@@ -9,22 +9,23 @@ import { Kind } from '../data/nights.ts';
 import { UNLOCK } from '../data/skills.ts';
 import { areaOpen } from '../areas.ts';
 import { answerAll, answers, Ask, ask, forgetAsked, missing, placeOf, REFUSED, SILENT } from '../asked.ts';
-import { deeperFinds, luckCherished, luckKept } from '../foes.ts';
+import { strengthOf } from '../almanack.ts';
+import { deeperFinds, denseFinds, luckCherished, luckKept } from '../foes.ts';
 import type { Game, Item, System } from '../game.ts';
 import { AreaId, Rarity, SkillId, SLOT_COUNT, UiSound } from '../ids.ts';
-import { BELONGINGS, canBeLoved, findsOf, fits, hasBases, rollItem, slotOf, treasuresOf } from '../keepsakes.ts';
+import { BELONGINGS, canBeLoved, findsOf, fits, hasBases, makeHeavy, rollItem, slotOf, treasuresOf } from '../keepsakes.ts';
 import { P, refreshStats } from '../player/state.ts';
 import { foundCherished } from '../register.ts';
 import { CHERISHED, type CherishedItem, type EffectId, type ItemBase } from '../text.ts';
 
 /** An effect is no use before its skill is learned, so those wait their turn. */
 const NEEDS: Partial<Record<EffectId | FindId, number>> = { carried: SkillId.Vigil, restful: SkillId.OpenGrave, smokedHoney: SkillId.Honey, vigilTwin: SkillId.Vigil, snuffChain: SkillId.Snuff, censerPull: SkillId.Censer, dawnEcho: SkillId.Dawnfall,
-  walkingBell: SkillId.PassingBell, deepGrave: SkillId.OpenGrave, secondStone: SkillId.Headstone, newHive: SkillId.Crape, winterHoney: SkillId.Honey };
+  walkingBell: SkillId.PassingBell, deepGrave: SkillId.OpenGrave, secondStone: SkillId.Headstone, newHive: SkillId.Crape, winterHoney: SkillId.Honey, noWaste: SkillId.LetLie };
 
 /** The effects that change one of her own skills. */
 export const CHANGES_SKILL: ReadonlySet<EffectId | FindId> = new Set<EffectId | FindId>(['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho', 'sureFoot', 'warmHands', 'lateGuest', 'secondCup',
   'longHum', 'walkingBell', 'lastToll', 'deepGrave', 'secondStone', 'sharedPlot', 'moreBees', 'newHive', 'winterHoney', 'oneMore', 'warmWelcome', 'longFarewell',
-  'turnAbout', 'insist', 'goodRun', 'grip', 'longReach', 'carried', 'twoHums', 'ringHome', 'overShoulder', 'restful', 'callHome', 'smokedHoney', 'firstName', 'crowdIn']);
+  'turnAbout', 'insist', 'goodRun', 'grip', 'longReach', 'carried', 'twoHums', 'ringHome', 'overShoulder', 'restful', 'callHome', 'smokedHoney', 'firstName', 'crowdIn', 'sixpence', 'owesToo', 'fullBowl', 'thirdHelping', 'noWaste']);
 
 let lying: Query, news: EventReader | null = null;
 /** Dropping so far: worth gathered, worth needed. How many have dropped, and for which slots, is in g.home.tonight. */
@@ -77,10 +78,11 @@ function makeCherished(g: Game, level: number, sure: boolean): Item | null {
   }
   if (!best) return null;
   dealt.add(best.id);
-  return rollItem(g.rng, best, lovedToday(g) && canBeLoved(best) && g.rng.chance(BELOVED.chance) ? Rarity.Beloved : Rarity.Cherished, level);
+  const it = rollItem(g.rng, best, lovedToday(g) && canBeLoved(best) && g.rng.chance(BELOVED.chance) ? Rarity.Beloved : Rarity.Cherished, level);
+  return denseFinds(g) ? makeHeavy(it) : it;
 }
 /** Whether a beloved thing may turn up at all: from the fifth night, or a sitting's third candle. */
-const lovedToday = (g: Game) => g.home.night >= BELOVED.night || g.run.depth >= BELOVED.depth;
+const lovedToday = (g: Game) => strengthOf(g) >= BELOVED.night || g.run.depth >= BELOVED.depth;
 
 /** One of somebody's belongings that she has not got: of somebody of whom she has something already, if there is one, more often than not. Null when there is none left. */
 function pickBelonging(g: Game): ItemBase | null {
@@ -96,6 +98,8 @@ function pickBelonging(g: Game): ItemBase | null {
 }
 function owns(g: Game, id: string): boolean {
   const { equipped, bag, stash, floorItems } = g.ps, { soldBack, bundle } = g.home, same = (it: Item | null) => it !== null && it.base === id; // alloc-ok: a few times in a run
+  // What waits at home while she is out in lent things.
+  const own = g.run.leaf?.own; if (own && (own.worn.some((it) => it?.b === id) || own.bag.some((it) => it.b === id))) return true; // alloc-ok: a few times in a run
   return equipped.some(same) || bag.some(same) || stash.some(same) || floorItems.some(same) || soldBack.some(same) || (bundle !== null && bundle.items.some(same)); // alloc-ok: a few times in a run
 }
 /** Makes the cherished keepsake with a given effect. For tests and for a debug key. */
@@ -128,9 +132,9 @@ export function dropLoot(g: Game, x: number, z: number, level: number, minRarity
   const { run } = g;
   if (run.finds > 0) { rarity = Math.max(rarity, Rarity.Kept); run.finds--; }
   if (run.treasures > 0) { rarity = Rarity.Cherished; run.treasures--; if (run.gifts[Kind.stairs]) g.events.emit(Ev.Kind, -1, -1, Kind.stairs, x, 0, z); }
-  const lv = Math.max(1, Math.round(level)) + NIGHT.items * growth(g.home.night) + deeperFinds(g);
+  const lv = Math.max(1, Math.round(level)) + NIGHT.items * growth(strengthOf(g)) + deeperFinds(g);
   let item = rarity === Rarity.Cherished ? makeCherished(g, lv, sure) : null;
-  if (!item && rarity >= Rarity.Kept && (g.home.night > 1 || g.level.lampsLit > 0) && g.rng.chance(BELONGING.chance)) { const b = pickBelonging(g); if (b) item = rollItem(g.rng, b, Rarity.Kept, lv); }
+  if (!item && rarity >= Rarity.Kept && (strengthOf(g) > 1 || g.level.lampsLit > 0) && g.rng.chance(BELONGING.chance)) { const b = pickBelonging(g); if (b) item = rollItem(g.rng, b, Rarity.Kept, lv); }
   if (!item) item = rollItem(g.rng, pickBase(g, pickSlot(g)) ?? findsOf(g.ps.cls)[0]!, Math.min(rarity, Rarity.Kept), lv);
   const e = lay(g, item, x, z, true);
   if (e >= 0) { tonight.found++; tonight.slots[item.slot] = tonight.slots[item.slot]! + 1; g.home.saveVersion++; if (item.rarity >= Rarity.Cherished) foundCherished(g, item.base, item.rarity === Rarity.Beloved); }
@@ -204,7 +208,7 @@ export const lootSystem: System = {
     const { events: ev, ps } = g, { tonight } = g.home, r = news;
     while (r && r.next()) {
       const i = r.i;
-      if (ev.type[i] !== Ev.Death || ev.a[i] === g.player) continue;
+      if (ev.type[i] !== Ev.Death || ev.a[i] === g.player || g.run.job) continue;
       const worth = DROPS.worth[ev.c[i]!] ?? 0;
       if (worth <= 0 || tonight.fromDead >= DROPS.most) continue;
       gathered += worth;
