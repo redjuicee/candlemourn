@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
-import { forced, FOUND_IDS, goOut, HOW_MANY, nightMark, onSlip, OUT, PAID, placeOf, SLIP, whoTonight } from '../../src/game/askedafter.ts';
+import { forced, FOUND_IDS, goOut, HOW_MANY, onSlip, OUT, PAID, placeOf, SLIP, whoTonight } from '../../src/game/askedafter.ts';
 import { Brain, Corpse, Fighter, Health, Model, Transform } from '../../src/game/components.ts';
 import { ASKED, ASKED_PAY, EACH, Quirk, QUIRKS } from '../../src/game/data/asked.ts';
 import { ASKED_GIFTS, TWO_IN_ONE } from '../../src/game/data/askedgifts.ts';
@@ -15,7 +15,7 @@ import { treasuresOf } from '../../src/game/keepsakes.ts';
 import { refreshStats } from '../../src/game/player/state.ts';
 import { remarkOf, said } from '../../src/game/remarks.ts';
 import { Simulation } from '../../src/game/run.ts';
-import { nextNight, type Save } from '../../src/game/save.ts';
+import { nextNight, withClass, type Save } from '../../src/game/save.ts';
 import { newGame } from '../../src/game/state.ts';
 import { AskedNews, tonightsOne as ONE } from '../../src/game/systems/asked.ts';
 import { systems } from '../../src/game/systems.ts';
@@ -28,7 +28,7 @@ import { night, savedNight } from './night.ts';
 const after = (n: number, open = 4): Save => { const s = savedNight(n); s.candles = [2, 1, 1, 1].map((v, a) => (a < open ? v : 0)); return s; };
 /** The night of one of them, with her beside them and nobody else about. */
 function meet(who: number, save = after(8), seed = 5) {
-  save.run.area = placeOf(who); save.register.counts[OUT] = who + 1;
+  save.run.area = placeOf(who); save.register.counts[OUT[0]!] = who + 1;
   const r = night(save, seed, placeOf(who)), { g } = r; r.leave(); g.ps.godMode = true;
   const beside = () => { r.go(ONE.x, ONE.z); r.run(0.3); const e = g.world.deref(ONE.e); for (const o of r.foes()) if (o !== e) r.finish(o); return e; };
   let e = beside(); assert.ok(e >= 0, ASKED[who]!.id); wake(g, e, 0);
@@ -63,13 +63,13 @@ test('a night with nobody there is the night it always was, step for step', () =
 });
 
 test('the slip: from the second candle, of a place that is open, and whoever goes there finds them', () => {
-  const none = night(savedNight(2)); assert.equal(onSlip(none.g), -1); assert.ok(!(SLIP in none.g.home.register.counts));
+  const none = night(savedNight(2)); assert.equal(onSlip(none.g), -1); assert.ok(!(SLIP[0]! in none.g.home.register.counts));
   const seen = new Set<number>(); for (let n = 3; n < 15; n++) { const r = night(after(n, 1), 5); r.run(0.05); const who = onSlip(r.g); assert.ok(who >= 0 && who < 2 * EACH, `${who}`); seen.add(who); } assert.ok(seen.size > 2);
-  assert.deepEqual(goOut({ [SLIP]: 5, x: 1 }, 1), { [OUT]: 5, x: 1 }); assert.deepEqual(goOut({ [SLIP]: 5, x: 1 }, 0), { x: 1 }); const c = { x: 1 }; assert.equal(goOut(c, 0), c);
+  assert.deepEqual(goOut({ [SLIP[0]!]: 5, x: 1 }, 1, 0), { [OUT[0]!]: 5, x: 1 }); assert.deepEqual(goOut({ [SLIP[0]!]: 5, x: 1 }, 0, 0), { x: 1 }); const c = { x: 1 }; assert.equal(goOut(c, 0, 0), c);
   // Not again on the same night, not further down a sitting, not on the almanack's.
-  const m = meet(4); assert.equal(whoTonight(m.g), 4); m.g.run.depth = 1; assert.equal(whoTonight(m.g), -1); m.g.run.depth = 0; m.counts[PAID] = nightMark(m.g); assert.equal(whoTonight(m.g), -1);
+  const m = meet(4); assert.equal(whoTonight(m.g), 4); m.g.run.depth = 1; assert.equal(whoTonight(m.g), -1); m.g.run.depth = 0; m.counts[PAID[0]!] = m.g.home.night; assert.equal(whoTonight(m.g), -1);
   // One nobody mentioned, now and then, and the same one for the same night.
-  let some = 0; const plain = night(after(9)); delete plain.g.home.register.counts[OUT]; for (let n = 1; n <= 200; n++) { plain.g.home.night = n; const who = whoTonight(plain.g); assert.equal(who, whoTonight(plain.g)); if (who >= 0) { some++; assert.equal(placeOf(who), 0); } } assert.ok(some > 20 && some < 65, `${some}`);
+  let some = 0; const plain = night(after(9)); delete plain.g.home.register.counts[OUT[0]!]; for (let n = 1; n <= 200; n++) { plain.g.home.night = n; const who = whoTonight(plain.g); assert.equal(who, whoTonight(plain.g)); if (who >= 0) { some++; assert.equal(placeOf(who), 0); } } assert.ok(some > 20 && some < 65, `${some}`);
   forced.who = 7; try { plain.g.run.area = 2; assert.equal(whoTonight(plain.g), 7); plain.g.run.area = 1; assert.equal(whoTonight(plain.g), -1); } finally { forced.who = -1; }
 });
 
@@ -109,4 +109,15 @@ test('two things in one: both are worth something as soon as it is worn', () => 
   const r = night(after(4)), { g } = r;
   for (const id of ASKED_GIFTS) { const base = findItem(id)!; for (let s = 0; s < g.ps.equipped.length; s++) g.ps.equipped[s] = null; const effect = CHERISHED.find((c) => c.id === base.id)!.effect; g.ps.equipped[0] = { effect, affixes: [], rarity: Rarity.Cherished, count: -1, of: null, steps: 0 } as never; refreshStats(g); const two = TWO_IN_ONE[effect as keyof typeof TWO_IN_ONE]; assert.ok(two ? g.ps.found === two.finds.length && (two.bits.length === 0 || g.ps.effects !== 0) : g.ps.found === 1, id); }
 });
-test('nights go on: the slip is used up when she goes out', () => { const r = night(after(6)); r.run(0.05); const who = onSlip(r.g); assert.ok(who >= 0); const s = nextNight(r.kept(), { area: placeOf(who), condition: 0, pay: 0, slot: -1, pennies: 1 }); assert.equal(s.register.counts[OUT], who + 1); assert.ok(!(SLIP in s.register.counts)); });
+test('nights go on: the slip is used up when she goes out', () => { const r = night(after(6)); r.run(0.05); const who = onSlip(r.g); assert.ok(who >= 0); const s = nextNight(r.kept(), { area: placeOf(who), condition: 0, pay: 0, slot: -1, pennies: 1 }); assert.equal(s.register.counts[OUT[0]!], who + 1); assert.ok(!(SLIP[0]! in s.register.counts)); });
+
+test('a night that did not count is followed by another of the same number: whoever is on the slip is there all the same', () => {
+  const m = meet(0), { counts } = m; counts[PAID[0]!] = m.g.home.night; const s = m.kept(); s.run.over = true; s.nightsDone = s.night - 1; s.register.counts[SLIP[0]!] = 2 + 1;
+  const n = nextNight(s, null); assert.equal(n.night, s.night); assert.equal(whoTonight(night(n, 4, 0).g), 2);
+});
+
+test('somebody else goes in: a slip and a night of their own, and nobody is found twice by going to and fro', () => {
+  const m = meet(0); m.g.home.register.counts[PAID[0]!] = m.g.home.night; const hers = m.kept(); hers.register.counts[SLIP[0]!] = 5;
+  const his = { ...withClass(hers, 1), night: 8, nightsDone: 7 }; his.register = { ...his.register, counts: { ...goOut({ ...his.register.counts, [SLIP[1]!]: 2 }, 0, 1), [PAID[1]!]: 8 } };
+  const back = withClass(his, 0); assert.equal(back.register.counts[SLIP[0]!], 5); assert.equal(whoTonight(night(back, 5, 0).g), -1);
+});
