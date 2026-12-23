@@ -19,8 +19,8 @@ export const wx = (f: Frame, x: number, z: number) => f.ox + (f.t ? z : x);
 export const wz = (f: Frame, x: number, z: number) => f.oz + (f.t ? x : z);
 export const wr = (f: Frame, r: number) => (f.t ? Math.PI / 2 - r : r);
 
-export type FloorStyle = 'plain' | 'nave' | 'court' | 'worn' | 'deck' | 'cobble' | 'shingle' | 'stubble' | 'track' | 'thresh';
-export type WallStyle = 'plain' | 'arcade' | 'niches' | 'rough' | 'quay' | 'bank' | 'river' | 'paling' | 'logs' | 'mill' | 'wheel' | 'lane' | 'hedge' | 'open' | 'far' | 'barn' | 'rick';
+export type FloorStyle = 'plain' | 'nave' | 'court' | 'worn' | 'deck' | 'cobble' | 'shingle' | 'stubble' | 'track' | 'thresh' | 'board' | 'stage';
+export type WallStyle = 'plain' | 'arcade' | 'niches' | 'rough' | 'quay' | 'bank' | 'river' | 'paling' | 'logs' | 'mill' | 'wheel' | 'lane' | 'hedge' | 'open' | 'far' | 'barn' | 'rick' | 'boards' | 'shed';
 /** Which pieces an area builds with. `k` counts along a run of `n` lengths from its nearer end; `lx` runs across a floor from x0 to x1. */
 export interface Masonry {
   floor(style: FloorStyle, i: number, j: number, nx: number, nz: number, lx: number, x0: number, x1: number, rng: Rng): Piece;
@@ -202,11 +202,11 @@ export class Builder {
       if (p.y !== undefined) opt.y = p.y;
       if (p.scale !== undefined) opt.scale = p.scale;
       this.add(f, p.piece, x, z, r, opt);
-      if (back && (p.piece === 'wall_arch' || p.piece === 'wall_niches' || p.piece === 'cottage_a' || p.piece === 'cottage_b' || p.piece === 'cottage_c')) this.takeWall(f, x, z, rot, 1);
-      if (p.piece === 'arch' || p.piece === 'gateway' || p.piece === 'gateposts') this.jamb(f, x, z, rot);
+      if (back && (p.piece === 'wall_arch' || p.piece === 'wall_niches' || p.piece === 'cottage_a' || p.piece === 'cottage_b' || p.piece === 'cottage_c' || p.piece === 'window_wall' || p.piece === 'lime_wall_b')) this.takeWall(f, x, z, rot, 1);
+      if (p.piece === 'arch' || p.piece === 'gateway' || p.piece === 'gateposts' || p.piece === 'doorway') this.jamb(f, x, z, rot);
       if (p.piece === 'floor_grate') this.pave(Math.round(wx(f, x, z)), Math.round(wz(f, x, z)), 1);
     }
-    const fire = v.pieces.some((p) => p.piece === 'brazier' && p.lit !== false);
+    const fire = v.pieces.some((p) => (p.piece === 'brazier' || p.piece === 'stove') && p.lit !== false);
     for (const l of v.lights ?? []) {
       const [x, z] = map(l.x, l.z, 0);
       this.light(f, x, l.y, z, l.kind, l.kind === 'night' ? 'cold' : l.kind === 'wax' ? 'vat' : fire ? 'brazier' : 'candle', l.radius, l.strength, 3);
@@ -231,7 +231,7 @@ export class Builder {
     for (let i = 0; i < this.piece.length; i++) {
       // A wall belongs to the floor before its face, a slab to the cell north-west of its middle.
       const r = this.prot[i]!, x = this.px[i]!, z = this.pz[i]!, y = this.py[i]!;
-      if (y < -0.5 || this.piece[i] === PIECE_ID.kerb_stone || this.piece[i] === PIECE_ID.kerb_timber) continue;
+      if (y < -0.5 || this.piece[i] === PIECE_ID.kerb_stone || this.piece[i] === PIECE_ID.kerb_timber || this.piece[i] === PIECE_ID.kerb_board) continue;
       const c = FLOORS.has(this.piece[i]!) ? this.at(x - 0.5, z - 0.5) : this.at(x + Math.sin(r) * 0.3, z + Math.cos(r) * 0.3);
       if (this.wet[c] || this.wet[this.at(x, z)]) this.py[i] = y - depth;
     }
