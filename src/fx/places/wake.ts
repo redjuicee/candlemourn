@@ -30,7 +30,7 @@ export class WakeFx implements JobFx {
   }
   attach(g: Game) {
     const m = g.dungeon.job!.marks, dx = m[3]!.x - m[0]!.x, dz = m[3]!.z - m[0]!.z, d = Math.hypot(dx, dz) || 1;
-    this.x = m[0]!.x; this.z = m[0]!.z; this.turn = Math.atan2(-dx, -dz); this.cx = this.x + dx / d * 1.2; this.cz = this.z + dz / d * 1.2; this.high = STUB + wake.rings; this.flare = 0;
+    this.x = m[0]!.x; this.z = m[0]!.z; this.turn = Math.atan2(-dx, -dz); this.cx = this.x + dx / d * 1.6; this.cz = this.z + dz / d * 1.6; this.high = STUB + wake.rings; this.flare = 0;
   }
   event(g: Game, i: number): boolean {
     const b = g.events; if (b.type[i] !== Ev.Job || b.c[i]! < News.Drip) return false;

@@ -76,4 +76,4 @@ export const JOB_WORDS: readonly JobWords[] = [
 ];
 /** Seconds as she would read them off a clock. */
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-export const WAKE_UI = { ring: 'A ring taller', choose: 'Choose one.', over: 'Sat up', finished: 'Finished', candle: 'The candle', rings: '# rings', ring1: '1 ring', noEnd: 'It goes on until you go out. That is no shame.', pays: 'by how long you sit up' } as const;
+export const WAKE_UI = { ring: 'A ring taller', nth: 'Ring #', choose: 'The candle is a ring taller. Choose one.', over: 'Sat up', finished: 'Finished', candle: 'The candle', rings: '# rings', ring1: '1 ring', noEnd: 'It goes on until you go out. That is no shame.', pays: 'by how long you sit up' } as const;

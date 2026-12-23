@@ -31,7 +31,7 @@ export class WakePick {
   private mark(i: number) { if (i === this.at) return; this.at = i; for (let k = 0; k < MOST; k++) this.cards[k]!.lit.set(k === i); if (i >= 0) uiSound(UiSound.Hover); }
   private take(i: number) { const j = this.g?.level.job; if (!this.open || !j || j.asks < WAKE.choose.deaf || i < 0 || i >= wake.offered) return; uiSound(UiSound.Click); chooseAtWake(i); }
   private show(g: Game) {
-    this.title.textContent = `${WAKE_UI.ring}. ${wake.rings === 1 ? WAKE_UI.ring1 : WAKE_UI.rings.replace('#', num(wake.rings))}.`;
+    this.title.textContent = WAKE_UI.nth.replace('#', num(wake.rings));
     for (let i = 0; i < MOST; i++) {
       const c = this.cards[i]!, k = wake.kinds[i]!; c.el.hidden = i >= wake.offered; if (c.el.hidden) continue;
       const t = KINDNESSES[KINDNESS_IDS[k]!], own = kindFor(k), most = KINDNESS_MOST[k]!, had = g.run.gifts[k]!;

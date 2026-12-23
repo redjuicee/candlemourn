@@ -168,17 +168,17 @@ export class JobGround extends Generator {
    * arenaLamps: four lanterns on posts. Bier, candle and gate are made in code (fx/places/wakeart.ts).
    */
   private green(f: Frame) {
-    const { b, rng } = this, R = 14, room = this.round(f, R, 'thresh', 'hedge');
+    const { b, rng } = this, R = 14, room = this.round(f, R, 'stubble', 'hedge');
     b.paint(f, room, -2, R - 2, 2, R + 6, 'track'); b.paint(f, room, R - 2, -2, R + 6, 2, 'track'); b.paint(f, room, -R - 6, -2, -R + 2, 2, 'track'); b.paint(f, room, -2, -R - 6, 2, -R + 2, 'track');
-    b.solid(wx(f, 0, 0), wz(f, 0, 0), f.t ? 1.25 : 0.7, f.t ? 0.7 : 1.25, 0); b.claim(f, -3, -3, 3, 3, true);
+    b.solid(wx(f, 0, 0), wz(f, 0, 0), f.t ? 1.25 : 0.7, f.t ? 0.7 : 1.25, 0); b.solid(wx(f, 0, -1.6), wz(f, 0, -1.6), 0.45, 0, 0); b.claim(f, -3, -3, 3, 3, true);
     this.start = this.point(f, 0, 5.2, Math.PI, this.place); b.claim(f, -2, 3, 2, 8, true);
-    b.light(f, 0, 3.1, 0, 'flame', 'lamp', 9, 1.5);
+    b.light(f, 0, 3.1, -1.6, 'flame', 'lamp', 9, 1.5);
     this.mark(f, 0, 0); this.mark(f, 0, R + 4.4); this.mark(f, R + 4.4, 0); this.mark(f, 0, -R - 4.4); this.mark(f, -R - 4.4, 0);
     for (const [x, z] of [[-7.6, -6.4], [7.6, -6.4], [-7.6, 6.4], [7.6, 6.4]] as const) { b.add(f, 'brazier', x, z, 0, { lit: true }); b.claim(f, x - 1, z - 1, x + 1, z + 1, true); this.arenaLamps.push(this.point(f, x, z, 0, this.place)); }
     // Whoever was asked brought something: benches along the hedge, a table with what there is to eat, and flowers.
     for (const [q, x, z, r] of [['bench', -4.6, 12.1, 0], ['bench', 4.6, 12.1, 0], ['bench', 12.1, -4.6, HALF], ['table', -11.8, 5, HALF], ['stool', -10.6, 5.9, 0.4], ['cider', -11.7, 4.2, 0.3], ['corn_sacks', 10.6, 8, 0.6], ['cart_wheel', -9.4, -9, 0.6]] as const) this.stand(f, q, x, z, r, 0.6);
     for (const [x, z] of [[3.6, 13.1], [-3.6, 13.1], [13.1, 3.6], [-13.1, -3.6], [3.6, -13.1], [-3.6, -13.1]] as const) this.candles(f, x, z, true, 0.7, 4.5);
-    for (let k = 0; k < 110; k++) { const a = rng.next() * 6.283, d = rng.range(2.4, 13.4), x = Math.sin(a) * d, z = Math.cos(a) * d; if (Math.abs(x) > 2.2 && Math.abs(z) > 2.2) b.add(f, d > 9 && rng.chance(0.3) ? 'poppies' : 'grass_tuft', x, z, rng.next() * 6.283, { scale: rng.range(0.6, 1.15), solid: false }); }
+    for (let k = 0; k < 170; k++) { const a = rng.next() * 6.283, d = rng.range(2.4, 13.4), x = Math.sin(a) * d, z = Math.cos(a) * d; if (Math.abs(x) > 2.2 && Math.abs(z) > 2.2) b.add(f, d > 9 && rng.chance(0.3) ? 'poppies' : 'grass_tuft', x, z, rng.next() * 6.283, { scale: rng.range(0.6, 1.15), solid: false }); }
     this.moon(f, 9, 0.85);
   }
 }
