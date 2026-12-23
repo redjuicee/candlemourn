@@ -69,7 +69,7 @@ const UPPER = 'M618 262c10 28 20 44 52 58 30 14 46 24 60 44', POND = 'M728 362c8
 const ROAD = 'M200 134c36 20 40 70 50 114M362 254c50 14 70 14 128 8M236 258c-60 24-72 70-62 120M330 420c60 50 120 70 190 76M700 520c80 22 190 22 290-14M838 318c40-30 30-100 112-130M1050 446c40 10 56 30 60 46';
 const SEA = 'M1275 520c-42 4-66 36-60 60-34 2-68 22-80 75h140z', WAVES: readonly P[] = [[1252, 552], [1240, 582], [1258, 608], [1180, 610]];
 /** Where the three candles and the lamp stand, by AreaId. */
-const WICKS: readonly P[] = [[446, 200], [884, 352], [866, 148], [1096, 432]];
+const WICKS: readonly P[] = [[446, 200], [884, 352], [866, 148], [1108, 432]];
 
 /** The whole of it. `candles` are how many times each place's candle has been put out, by AreaId. */
 export function parishMap(candles: readonly number[]): string {
@@ -81,7 +81,7 @@ export function parishMap(candles: readonly number[]): string {
   return `<svg class="parish" viewBox="0 0 ${WIDE} ${HIGH}" role="img" aria-label="${W.label}"><defs><filter id="nib" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="3.4" xChannelSelector="R" yChannelSelector="G"/></filter></defs>`
     + `<g filter="url(#nib)" fill="${FLESH}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">`
     + p(`M8 10H${WIDE - 8}V${HIGH - 8}H8z`, 'fill="none" stroke-width="2.6"') + p(`M15 17H${WIDE - 15}V${HIGH - 15}H15z`, 'fill="none" stroke-width="1"')
-    + wash('M470 266c50-20 60-96 120-100 60-2 90 20 110 50 20 24 40 44 74 52-90 20-220 20-304-2z', '#8a7a4a', 0.3) + (now[AreaId.Field] === 'shut' ? '' : put(170, 0, wash(FIELD, '#d08a1c', 0.55))) + (now[AreaId.School] === 'shut' ? '' : wash('M918 452c-6-50 30-84 78-84 50 0 84 24 82 66-34 26-120 34-160 18z', '#eef0e6', 0.75))
+    + wash('M470 266c50-20 60-96 120-100 60-2 90 20 110 50 20 24 40 44 74 52-90 20-220 20-304-2z', '#8a7a4a', 0.3) + (now[AreaId.Field] === 'shut' ? '' : put(170, 0, wash(FIELD, '#d08a1c', 0.55))) + (now[AreaId.School] === 'shut' ? '' : wash('M918 452c-6-50 30-84 78-84 50 0 84 24 82 66-34 26-120 34-160 18z', '#eef0e6', 0.45))
     + hump(236, 112, 92, 58) + hump(290, 146, 84, 48) + hump(262, 72, 76, 34) + hump(730, 122, 94, 62) + hump(782, 92, 80, 50) + hump(400, 530, 80, 38) + hump(1130, 268, 72, 30)
     + p(ROAD, 'fill="none" stroke-width="2.2" stroke-dasharray="9 7" opacity=".8"')
     + each(river, ([d, w]) => p(d, `fill="none" stroke-width="${w + 4.5}"`)) + each(river, ([d, w, c]) => p(d, `fill="none" stroke="${c}" stroke-width="${w}"`))
