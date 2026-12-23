@@ -43,7 +43,7 @@ try {
       while (!until(n) && t < 400) {
         if (n.door >= 0 && n.stage !== 7) { const N = g.dungeon.notice, r = N.rooms[Math.min(N.rooms.length - 1, n.room + 1)]; put(r.x, r.z); }
         if (n.stage === 7) { const e = g.dungeon.notice.out.end, x = T.x[g.player], z = T.z[g.player], d = far(e.x - x, e.z - z) || 1; put(x + (e.x - x) / d * Math.min(d, 1.2), z + (e.z - z) / d * Math.min(d, 1.2)); }
-        if (n.stage === 3 && n.since > 10) finish(); await cm.advance(0.5); t += 0.5;
+        if (n.stage === 3 && n.since > 10) finish(); for (let i = 0; i < 30; i++) await cm.tick(false, false); t += 0.5; // nothing is drawn on the way: in software that is seconds each time
       }
       if (after) await cm.advance(after); return { t, stage: n.stage, room: n.room, lost: n.lost, seconds: Math.round(n.seconds), kept: Math.round(n.kept), root: document.getElementById('ui').className };
     }, [when, after]);
