@@ -1,9 +1,9 @@
 import {
-  Color, DepthTexture, FloatType, HalfFloatType, LinearFilter, Matrix4, NearestFilter, NodeMaterial, QuadMesh, RenderTarget, RGBAFormat, RGFormat, UnsignedByteType, Vector2, Vector3, Vector4,
+  Color, DepthTexture, FloatType, HalfFloatType, LinearFilter, Matrix4, NearestFilter, NodeMaterial, QuadMesh, RenderTarget, RGBAFormat, RGFormat, UnsignedByteType, Vector2, Vector3, Vector4, WebGPUCoordinateSystem,
   type PerspectiveCamera, type Scene, type Texture, type WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Fn, If, Loop, abs, acesFilmicToneMapping, cos, cross, dot, exp, float, floor, getViewPosition, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, vec2, vec3, vec4,
+  Fn, If, Loop, abs, acesFilmicToneMapping, cos, cross, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, vec2, vec3, vec4,
 } from './tsl.ts';
 import type { Quality } from './quality.ts';
 import type { LightGrid } from './lights.ts';
@@ -65,7 +65,9 @@ export class Pipeline {
   private readonly passes: { quad: QuadMesh; to: Buf | null }[] = [];
   private readonly depth: DepthTexture;
 
-  readonly projInv = uniform(new Matrix4()) as N;
+  /** Out of a depth: x and y give 1 over the distance along the camera's axis. And out of a place in the picture: how far aside a metre away. The four numbers of the camera that are not nought, in place of a whole matrix for every reading. */
+  private readonly away = uniform(new Vector2()) as N;
+  private readonly aside = uniform(new Vector4()) as N;
   readonly viewInv = uniform(new Matrix4()) as N;
   readonly camPos = uniform(new Vector3()) as N;
   private readonly projScale = uniform(1) as N;
@@ -136,7 +138,10 @@ export class Pipeline {
 
   render(scene: Scene, fxScene: Scene, camera: PerspectiveCamera) {
     const r = this.renderer;
-    this.projInv.value.copy(camera.projectionMatrixInverse);
+    const e = camera.projectionMatrixInverse.elements, a = this.away.value as Vector2, b = this.aside.value as Vector4;
+    // WebGPU's depth runs from 0 to 1, WebGL's from -1, kept as 0 to 1.
+    if (camera.coordinateSystem === WebGPUCoordinateSystem) a.set(e[11]!, e[15]!); else a.set(e[11]! * 2, e[15]! - e[11]!);
+    b.set(e[0]! * 2, e[5]! * -2, e[12]! - e[0]!, e[13]! + e[5]!);
     this.viewInv.value.copy(camera.matrixWorld);
     this.camPos.value.setFromMatrixPosition(camera.matrixWorld);
     this.projScale.value = camera.projectionMatrix.elements[5]! * 0.5;
@@ -161,8 +166,16 @@ export class Pipeline {
   /** View position of the pixel under p, taken at that pixel's centre so depth and direction always agree. */
   private viewPos(p: N): N {
     const i: N = p.clamp(0, 0.99999).mul(this.sceneBuf.px).floor().toVar();
-    return getViewPosition(i.add(0.5).div(this.sceneBuf.px), (textureLoad(this.depth, ivec2(i)) as N).r, this.projInv);
+    return this.unproject(i.add(0.5).div(this.sceneBuf.px), (textureLoad(this.depth, ivec2(i)) as N).r);
   }
+  /** Metres along the camera's axis. */
+  private metres(d: N): N { return float(1).div(d.mul(this.away.x).add(this.away.y)); } // shader-ok: runs from 1 over the near plane to 1 over the far one
+  private unproject(p: N, d: N): N {
+    const far: N = this.metres(d).toVar();
+    return vec3(p.mul(this.aside.xy).add(this.aside.zw), -1).mul(far);
+  }
+  /** Metres to what is drawn under a pixel of the effects. Asked by every one of their pixels, and they lie several deep. */
+  private behind(): N { return this.metres((textureLoad(this.depth, ivec2((screenCoordinate as N).xy.div(this.fxBuf.px).clamp(0, 0.99999).mul(this.sceneBuf.px))) as N).r); }
 
   /**
    * For materials in `fxScene`: 0 where the fragment is behind the world, rising to 1 once it is
@@ -170,14 +183,12 @@ export class Pipeline {
    * `vertexNode` must pass their view-space z as a varying.
    */
   /** For effects: metres along the camera's axis to the opaque surface behind the current fragment. */
-  sceneDistance(): N { return Fn(() => this.viewPos((screenCoordinate as N).xy.div(this.fxBuf.px)).z.negate())(); }
+  sceneDistance(): N { return Fn(() => this.behind())(); }
   /** For effects: 0 where the picture shows the Mourner, 1 everywhere else. Characters write it into the scene's unused alpha. */
   notHero(): N { return Fn(() => this.sceneBuf.at((screenCoordinate as N).xy.div(this.fxBuf.px)).a)(); }
   softDepth(distance: number | N, viewZ: N = positionView.z): N {
     return Fn(() => {
-      const p: N = (screenCoordinate as N).xy.div(this.fxBuf.px);
-      const behind: N = this.viewPos(p).z;
-      return saturate(viewZ.sub(behind).div(distance));
+      return saturate(viewZ.add(this.behind()).div(distance));
     })();
   }
 

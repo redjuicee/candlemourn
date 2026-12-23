@@ -364,6 +364,8 @@ async function boot() {
       sim.step(STEP); clockwork[T_BANK] = 0; present(STEP);
       if (drawn) { pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
     },
+    /** The window has another size and nothing runs that would notice: for bench/places.mjs. */
+    resize,
     /** One step alone, for bench/spikes.mjs. */
     stepOnly() { sim.step(STEP); clockwork[T_BANK] = 0; },
     /** Main-thread cost and garbage of the parts of a frame, without letting the GPU get in the way. */

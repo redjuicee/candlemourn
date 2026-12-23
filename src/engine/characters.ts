@@ -14,6 +14,7 @@ import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
 import { redress } from './dresses.ts';
+import { Feet } from './feet.ts';
 import type { Presenter, View } from './view.ts';
 import { Clip } from '../game/ids.ts';
 import { Bodies } from './bodies.ts';
@@ -313,7 +314,7 @@ export class Characters implements Presenter {
     const q = this.query, { counts, casters, lists, fallen, gone, rigs } = this;
     this.hush = v.lights.hush;
     this.bodies.frame(g, dt); this.manners.frame(g, dt);
-    counts.fill(0); casters.fill(0); this.rowOf.fill(-1);
+    counts.fill(0); casters.fill(0); this.rowOf.fill(-1); this.feet.begin(v.focusX, v.focusZ);
     let total = 0, bodies = 0, down = 0, living = 0, near = 0;
     v.lights.carrier = -1;
     // First everyone who is alive, then, in a pass of their own, whoever is still falling: a blow that finishes
@@ -358,6 +359,7 @@ export class Characters implements Presenter {
       mesh.base = from; mesh.count = Math.max(1, row - from); mesh.visible = row > from; mesh.casters = 0;
     }
     this.visible = row;
+    this.feet.end();
     this.dog?.dye(g);
     this.marks(g, dt);
     this.tex.needsUpdate = true;
@@ -432,6 +434,10 @@ export class Characters implements Presenter {
     // The wax goes flat as it melts.
     if (data[o + 13]! > 0 && g.world.has(e, Corpse)) { const flat = 1 - 0.75 * data[o + 13]!; data[o + 5] = s * flat; }
     if (holes > data[o + 13]!) data[o + 13] = holes;
+    // Whoever lies there is long and flat; whoever is melting takes their spot with them.
+    const f = this.feet.at, lies = g.world.has(e, Corpse);
+    f[0] = data[o + 3]!; f[1] = lies ? 0 : Transform.y[e]!; f[2] = data[o + 11]!; f[3] = lies ? 0.95 * s : (g.world.has(e, Motion) ? Motion.radius[e]! : 0.4) * 1.15 + 0.6; f[4] = (lies ? 0.55 : 0.95) * (1 - Math.min(1, data[o + 13]!));
+    this.feet.put();
     const back = (1 - alpha) * STEP, w = Anim.blend[e]!;
     const at = this.pose; at[0] = Anim.time[e]! - back * Anim.rate[e]!; at[1] = 1;
     this.sample(rig.clips[Anim.clip[e]!]!, Anim.loop[e]!, rig.bones, o + HEAD * 4);
@@ -441,6 +447,8 @@ export class Characters implements Presenter {
     else if (e === p) { const pet = this.petting[Model.id[e]!]; if (pet) this.manners.write(pet, data, o + HEAD * 4); }
   }
 
+  /** The dark each of them stands in: for the floor to read. */
+  readonly feet = new Feet();
   /** For `sample`: the time in the clip, and how much of it (under 1 mixes it over what is there). Two fractions for each of the hundred, handed over in place. */
   private readonly pose = new Float64Array(2);
   /** Writes a clip's pose into a row. `k` < 1 mixes it over what is there. */

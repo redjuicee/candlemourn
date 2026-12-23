@@ -1,5 +1,6 @@
 import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
+import type { Feet } from './feet.ts';
 import type { Game } from '../game/game.ts';
 import { JobId } from '../game/data/jobs.ts';
 import { AreaId } from '../game/ids.ts';
@@ -110,6 +111,8 @@ export class Dungeon implements Presenter {
   private readonly eye = uniform(new Vector3()) as N;
   /** 1 in the Late House, where nothing tall stands between the camera and her: a lamp half gone would leave its flame in the air. */
   private readonly home = uniform(0) as N;
+  /** The dark that bodies stand in. Not in the Field: the sun does that there. */
+  private readonly feet: Feet | null;
   private readonly surfaces: Surfaces;
   private readonly kit: (name: string) => KitPiece;
   private readonly sky: Sky;
@@ -125,11 +128,11 @@ export class Dungeon implements Presenter {
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece, area: number) {
     this.area = area; this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit;
     this.usesStandIns = surfaces.generated; this.winter = area === AreaId.Snow ? new Winter(v) : null;
-    this.material = this.makeMaterial(v.quality, false, v.time); this.ground = this.makeMaterial(v.quality, true, v.time);
+    this.material = this.makeMaterial(v.quality, false, v.time); this.feet = area === AreaId.Field ? null : v.crowd.feet; this.ground = this.makeMaterial(v.quality, true, v.time);
   }
   /** Brings the finest level of the stone, once the door is open. */
   sharpen() { return this.surfaces.sharpen(); }
-  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.winter ? [this.winter.tex] : [])]; }
+  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.winter ? [this.winter.tex] : []), ...(this.feet ? [this.feet.tex] : [])]; }
 
   private makeMaterial(quality: Quality, floor: boolean, time: N): MeshStandardNodeMaterial {
     const m = solid(quality), { detail } = quality;
@@ -160,11 +163,13 @@ export class Dungeon implements Presenter {
       const rim: N = sin(p.x.mul(2.3).add(p.y.mul(1.9))).mul(sin(p.z.mul(2.1).sub(p.y.mul(1.3)))).mul(0.3);
       return nearer.mul(smoothstep(0.9, 2.9, length(positionView.xy.sub(f.xy).mul(vec2(1, 0.85))).add(rim)).oneMinus()).mul(this.home.oneMinus());
     })().toVar();
+    // Most of it out of the light that comes from everywhere, a little out of all the rest.
+    const stood: N = floor && this.feet ? this.feet.open(p).toVar() : float(1);
     const dim: N = gone.mul(0.8).oneMinus(), fire: N = attribute('burn', 'vec2'), burn: N = vec2(max(fire.x, 0), fire.y), iron: N = saturate(extra.x.sub(5).abs().mul(4).oneMinus());
-    m.colorNode = base.mul(iron.mul(0.9).add(1)).mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim);
+    m.colorNode = base.mul(iron.mul(0.9).add(1)).mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim).mul(stood.mul(0.6).add(0.4));
     m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)).add(soot.mul(0.25)), rough.g.mul(0.5).add(0.16), floor && this.area === AreaId.Abbey ? this.poured(rough, been) : wax).clamp(0.1, 1);
     m.metalnessNode = rough.b.mul(soot.mul(0.5).oneMinus()).mul(iron.mul(0.55).oneMinus());
-    m.aoNode = min(rough.r, paint.r);
+    m.aoNode = min(rough.r, paint.r).mul(stood);
     m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(burn.x).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1)
       // Iron that carries a flame is lit by it from close by, closer than any light of the grid.
       .add(vec3(1, 0.44, 0.13).mul(iron).mul(base.mul(1.4).add(0.02)).mul(burn.x).mul(float(0.55).div(burn.y.sub(p.y).mul(1.7).pow2().add(1))).mul(dim))
@@ -185,6 +190,12 @@ export class Dungeon implements Presenter {
       if (lies) r.addAssign(cameraViewMatrix.mul(vec4(lies.y.negate(), 0, lies.z.negate(), 0)).xyz.mul(white.add(lane)).mul(0.85));
       return r.div(max(length(r), 1e-5));
     })();
+    // A texel of the stone is smaller than a pixel here and there, and then a highlight is a white dot that jumps from one pixel to the next as the
+    // camera moves. Where the surface turns much from pixel to pixel the light is spread over as much more of it (Kaplanyan and Hill's rule for it).
+    if (detail) {
+      const turn: N = max(dot(dFdx(normalView), dFdx(normalView)), dot(dFdy(normalView), dFdy(normalView))) as N, r: N = (m.roughnessNode as N).toVar();
+      m.roughnessNode = sqrt(sqrt(r.mul(r).mul(r).mul(r).add(min(turn.mul(0.5), 0.12)))).min(1);
+    }
     if (!floor) m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(smoothstep(0.3, 0.7, gone).mul(1.02));
     m.maskShadowNode = bool(true);
     return m;
