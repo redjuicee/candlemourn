@@ -18,7 +18,7 @@ try {
         if (lit) { let most = -1; for (let z = r.z + 2; z < r.z + r.d - 2; z++) for (let x = r.x + 2; x < r.x + r.w - 2; x++) { let n = 0; for (let b = -3; b <= 3; b++) for (let c = -3; c <= 3; c++) if (cm.sky.shades(x + c, z + b)) n++; n -= Math.hypot(x - mx, z - mz) * 0.1; if (n > most) { most = n; best[0] = x; best[1] = z; } } mx = best[0]; mz = best[1]; }
         g.nav.nearestFree(mx, mz, 0.5, best);
         const put = () => { T.x[p] = T.px[p] = best[0]; T.z[p] = T.pz[p] = best[1]; }; put(); cm.rig.snap(best[0], best[1]); for (let i = 0; i < 60; i++) { cm.stepOnly(); if (i < 20) put(); }
-        if (flash) for (let k = 0; k < 4000 && cm.weather.flash < 0.9; k++) { cm.stepOnly(); if (k % 6 === 0) cm.presentOnly(1); }
+        if (flash) cm.weather.next = 0; if (flash) for (let k = 0; k < 4000 && cm.weather.flash < 0.9; k++) { cm.stepOnly(); if (k % 6 === 0) cm.presentOnly(1); }
         const sign = (kind, x, z, size) => { const k = g.events.emit(5, -1, cm.slam, kind, best[0] + x, 0, best[1] + z, size); g.events.w[k] = 3; g.events.dx[k] = 0.6; g.events.dz[k] = 0.8; }; sign(0, 3.4, -2.2, 2.2); sign(2, -4, 1, 5);
         // Three pictures are drawn: two, and one that is read back.
         const i = cm.view.renderer.info; i.autoReset = false; i.reset(); await cm.advance(flash ? 0.05 : 1.3); const n = [Math.round(i.render.drawCalls / 3), Math.round(i.render.triangles / 3)]; i.autoReset = true;

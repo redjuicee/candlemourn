@@ -14,7 +14,7 @@ export interface WeatherRow {
 /** By AreaId; the first of each is weather 1. */
 export const WEATHERS: readonly (readonly WeatherRow[])[] = [
   [
-    { id: 'thunder', on: false, word: 'Thunder.', falls: 'rain', wind: 1.15, cutoff: 1.1, rain: 0.30, thunder: true },
+    { id: 'thunder', on: true, word: 'Thunder.', falls: 'rain', wind: 1.15, cutoff: 1.1, rain: 0.30, thunder: true },
     { id: 'frost', on: true, word: 'Clear, and cold.', falls: '', wind: 0.6, cutoff: 1.5, rain: 0 },
   ],
   [
