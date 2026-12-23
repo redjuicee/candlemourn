@@ -320,9 +320,10 @@ function drop(g: Game, e: number, skill: number, radius: number, delay: number, 
   strike(g, e, skill, TelegraphShape.Circle, Transform.x[p]!, Transform.z[p]!, 0, 1, radius, 0, delay, amount, push, true);
 }
 function point(g: Game, e: number) {
-  const m = MV.point;
-  play(e, Clip.attack, m.contact / m.windup, 0.12, false, true);
-  drop(g, e, SkillId.AllbrightPoint, m.radius, m.windup, m.damage, m.push);
+  // Right by the post, with the light going round, there are only two ways to go: she is given time for one of them.
+  const m = MV.point, dx = Transform.x[g.player]! - B.cx, dz = Transform.z[g.player]! - B.cz, windup = m.windup + (B.beam && dx * dx + dz * dz < 4 ? 0.45 : 0);
+  play(e, Clip.attack, m.contact / windup, 0.12, false, true);
+  drop(g, e, SkillId.AllbrightPoint, m.radius, windup, m.damage, m.push);
   if (g.rng.chance(VOICE.sweep)) say(g, Moment.Sweep, false);
 }
 /** The middle one of the three lies beside you, so that you stand between two of them. */

@@ -1,5 +1,6 @@
 /** Words only the interface needs: hints and the list of keys. Everything else is in game/text.ts, and the same voice applies. */
 import { Bar } from '../game/ids.ts';
+import { SCHOOL_HINTS } from '../game/words/ropes.ts';
 import { CLASSES, CLASS_SAYS, HINTS, HOUSE_UI, type ClassSays } from '../game/text.ts';
 
 /**
@@ -14,8 +15,12 @@ export const HINT = {
   arms: { key: 'Space', text: 'gets you out of their arms.' },
   lowFlame: { key: '', text: '', own: 'low' },
   arenaLamps: { key: '', text: 'Stand by the lamps to light them. Nobody is as strong in the light.' },
+  slates: { key: '', text: SCHOOL_HINTS.slates },
+  rung: { key: '', text: SCHOOL_HINTS.rung },
   walk: { key: '', text: HINTS.walk },
   reap: { key: '', text: '', own: 'main' },
+  rope: { key: 'F', text: SCHOOL_HINTS.rope },
+  ink: { key: '', text: SCHOOL_HINTS.ink },
   bundle: { key: '', text: HINTS.bundle },
   bundleOnce: { key: '', text: HINTS.bundleOnce },
   loose: { key: '', text: HINTS.loose },
@@ -74,7 +79,7 @@ export function keysOf(cls: number): readonly (readonly [keys: string, what: str
     ['Hold F', 'stand still and swing (or Shift)'],
     ['I, Tab or C', 'keepsakes'],
     ['K', 'your years in the trade'], ['B', 'the register'],
-    ['F', 'by a lamp: take the nearest dish'],
+    ['F', 'by a lamp: take the nearest dish'], ['F', 'by a bell rope: pull it (or click it)'],
     ['G', 'names on the floor, on or off'],
     ['M', 'map'],
     ['N', 'sound, on or off'],
@@ -110,7 +115,7 @@ export const NOT_KEPT_MARK = 'This night is not being kept';
 /** What the slips over the skills say. */
 export const HUD_WORDS = {
   leftClick: 'Left click', rightClick: 'Right click', pennies: 'Pennies', opens: 'Opens at level',
-  burning: 'Alight', slowed: 'Stuck in wax', stunned: 'Seeing stars',
+  burning: 'Alight', slowed: 'Stuck in wax', /** In the Ferry School, where it is ink and other people's hands. */ slowedAtSchool: 'Held back', stunned: 'Seeing stars',
   facts: { damage: 'damage', flame: 'Flame', burn: 'more over', turn: 'each turn', held: 'Flame a second', second: 'a second', stands: 'stands', finishes: 'finishes below', least: 'at least', steps: 'steps', health: 'health', left: 'left', costs: 'Costs', rest: 'between' },
 } as const;
 export const READING = 'Reading';
