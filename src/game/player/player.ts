@@ -253,7 +253,7 @@ function byHand(g: Game) {
   const { input } = g;
   if (!steers(g) || g.home.passing > 0) { if (P.steered) { P.steered = false; if (P.target === 0 && P.loot === 0 && !(input.held & Button.Move)) P.going = false; } return; }
   P.steered = true;
-  if (input.held & Button.Move) { P.going = false; return; }
+  if (input.held & Button.Move || netted()) { P.going = false; return; }
   P.target = 0; P.loot = 0; P.fighting = false; P.going = true; P.asked = P.usable = false;
   // A little way ahead, for whoever asks where she is going.
   P.goalX = Transform.x[g.player]! + input.stickX * 0.6; P.goalZ = Transform.z[g.player]! + input.stickZ * 0.6;

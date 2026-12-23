@@ -109,10 +109,10 @@ class Walker {
   }
   /** Everything that can be pressed on the page on top. */
   private all(): HTMLElement[] {
-    const by = new Map<Element, HTMLElement[]>(); for (const el of document.querySelectorAll<HTMLElement>(WHAT)) { if (!reachable(el)) continue; const p = pageOf(el), list = by.get(p); if (list) list.push(el); else by.set(p, [el]); }
+    const by = new Map<Element, HTMLElement[]>(); for (const el of document.querySelectorAll<HTMLElement>(WHAT)) { if (!reachable(el)) continue; const p = pageOf(el); if (p.matches('.hud, .mini')) continue; const list = by.get(p); if (list) list.push(el); else by.set(p, [el]); }
     let best: HTMLElement[] = [], most = -1;
     // A page before what only stands about in the corners; of two pages the one that came later in the document lies over the other.
-    let n = 0; for (const [p, list] of by) { n++; const rank = (p.matches('[role=dialog], .pages, #loading') || list.some((e) => e.closest('[role=dialog]')) ? 1000 : p.matches('.hud, .mini') ? 0 : 500) + n; if (rank > most) { most = rank; best = list; } }
+    let n = 0; for (const [p, list] of by) { n++; const rank = (p.matches('[role=dialog], .pages, #loading') || list.some((e) => e.closest('[role=dialog]')) ? 1000 : 500) + n; if (rank > most) { most = rank; best = list; } }
     // A cell inside a button, or a button inside a cell, is one thing.
     return best.filter((e) => !best.some((o) => o !== e && o.contains(e)));
   }

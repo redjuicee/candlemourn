@@ -21,7 +21,7 @@ const PAD_OPENS = [PadB.Start, 'pause', PadB.Select, 'map', PadB.Down, 'keepsake
 /** What A is doing for as long as it is down. */
 const Hand = { Nothing: 0, Strikes: 1, Takes: 2 } as const;
 /** The controller's help: how far off somebody can be meant, how wide the hand points when it is aimed, walked, or left alone (cosines), and how near a thing has to be for A to be about it. */
-const HELP = { far: 11, aimed: 0.88, walked: 0.72, still: 0.2, close: 3.2, thing: 2.8, person: 3.2, busy: 6 };
+const HELP = { far: 11, aimed: 0.88, walked: 0.72, still: 0.2, close: 3.2, thing: 2.8, person: 3.2, busy: 6, foot: 1.4, room: 4 };
 export class Input {
   /** Pointer in device coordinates, -1..1. */
   nx = 0; ny = 0;
@@ -35,7 +35,7 @@ export class Input {
   /** Walking keys that are down, and whether the button now down began, or went on, while she was walked by them. */
   private way = 0; private onFoot = false;
   // The controller: which way the hand points, whom it means, what A is about, and the buttons that went down out here and not on a page.
-  private handX = 0; private handZ = 1; private meant = 0; private does: number = Hand.Nothing; private thing = 0; private armed = 0;
+  private handX = 0; private handZ = 1; private meant = 0; private does: number = Hand.Nothing; private thing = 0; private armed = 0; private turned = 0;
   private readonly ray = new Vector3();
   private enemies: Query | null = null; private loot: Query | null = null; private folk: Query | null = null; private doors: Query | null = null;
   onWheel: (d: number) => void = () => {};
@@ -128,13 +128,15 @@ export class Input {
     if (aims) { this.push(g, camera, pad.rx, pad.ry, 1); this.handX = i.stickX; this.handZ = i.stickZ; }
     i.stickX = i.stickZ = 0;
     if (pace > 0) { this.push(g, camera, pad.lx, pad.ly, pace); if (!aims) { this.handX = i.stickX / pace; this.handZ = i.stickZ / pace; } }
-    else if (!aims && this.does !== Hand.Strikes) { this.handX = Math.sin(Transform.rot[e]!); this.handZ = Math.cos(Transform.rot[e]!); }
+    // Hands off: it stays where it pointed last, until she turns by herself.
+    else if (!aims && this.turned !== Transform.rot[e]!) { this.handX = Math.sin(Transform.rot[e]!); this.handZ = Math.cos(Transform.rot[e]!); }
+    this.turned = Transform.rot[e]!;
 
     const foe = g.home.inside ? -1 : this.whom(g, x, z, aims ? HELP.aimed : pace > 0 ? HELP.walked : HELP.still, !aims && pace === 0), fx = foe < 0 ? 0 : Transform.x[foe]! - x, fz = foe < 0 ? 0 : Transform.z[foe]! - z, d = foe < 0 ? Infinity : Math.sqrt(fx * fx + fz * fz);
     this.meant = world.ref(foe);
     i.hover = this.meant; i.aimX = foe < 0 ? x + this.handX * 4 : x + fx; i.aimZ = foe < 0 ? z + this.handZ * 4 : z + fz;
     // Out of a fight, what lies or stands beside her is what A is about, and says so.
-    const near = d > HELP.busy ? this.beside(g, x, z) : -1; if (near >= 0 && this.does !== Hand.Strikes) i.hover = world.ref(near);
+    const near = d > HELP.busy ? this.beside(g, x, z, HELP.thing) : d > HELP.room ? this.beside(g, x, z, HELP.foot) : -1; if (near >= 0 && this.does !== Hand.Strikes) i.hover = world.ref(near);
 
     const p = pad.pressed, on = pad.down; pad.pressed = 0; this.armed = (this.armed | p) & on;
     for (let k = 0; k < PAD_OPENS.length; k += 2) if (p & (1 << (PAD_OPENS[k] as number))) { this.onAct(PAD_OPENS[k + 1] as 'map'); return; }
@@ -142,8 +144,8 @@ export class Input {
     for (let k = 0; k < PAD_DOES.length; k += 2) { const b = 1 << PAD_DOES[k]!; if (this.armed & b) held |= PAD_DOES[k + 1]!; if (p & b) pressed |= PAD_DOES[k + 1]!; }
     const A = 1 << PadB.A;
     if (p & A) {
-      if (d <= HELP.busy) this.does = Hand.Strikes;
-      else if (this.onAct('take')) this.does = Hand.Nothing;
+      if (d <= HELP.busy && near < 0) this.does = Hand.Strikes;
+      else if (d > HELP.busy && this.onAct('take')) this.does = Hand.Nothing;
       else if (near >= 0) { this.does = Hand.Takes; this.thing = world.ref(near); pressed |= Button.Move; }
       else this.does = g.home.inside ? Hand.Nothing : Hand.Strikes;
     }
@@ -167,14 +169,14 @@ export class Input {
     return best;
   }
   /** The nearest thing to take, person to talk to or door to go through within reach, or -1; what lies before her sooner than what lies behind. */
-  private beside(g: Game, x: number, z: number): number {
+  private beside(g: Game, x: number, z: number, reach: number): number {
     this.loot ??= g.world.query(Loot, Transform); this.folk ??= g.world.query(Folk, Transform); this.doors ??= g.world.query(Doorway, Transform); // alloc-ok: once
     let best = -1, least = Infinity;
     for (let kind = 0; kind < 3; kind++) {
       const q = kind === 0 ? this.loot : kind === 1 ? this.folk : this.doors; if (kind === 1 && !g.home.inside) continue;
       for (let n = 0; n < q.count; n++) {
         const e = q.ids[n]!; if (kind === 2) { const at = Doorway.index[e]!; if (!(at >= 3 ? g.home.inside : g.level.lamps[at]?.lit === true)) continue; }
-        const s = meantBy(Transform.x[e]! - x, Transform.z[e]! - z, this.handX, this.handZ, -1, kind === 0 ? HELP.thing : HELP.person); if (s < least) { least = s; best = e; }
+        const s = meantBy(Transform.x[e]! - x, Transform.z[e]! - z, this.handX, this.handZ, -1, kind === 0 ? reach : Math.min(HELP.person, reach + 0.4)); if (s < least) { least = s; best = e; }
       }
     }
     return best;
