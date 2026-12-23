@@ -14,7 +14,7 @@
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
  */
-import { HEARD_IDS, WITH_IDS } from '../game/data/company.ts';
+import { CompanyNews, HEARD_IDS, WITH_IDS } from '../game/data/company.ts';
 import { FOUND_IDS, HOW_MANY, SLIP } from '../game/askedafter.ts';
 import { openWeights } from '../game/foes.ts';
 import { daysOn, leafOn, scoreOf } from '../game/almanack.ts';
@@ -270,7 +270,8 @@ function act(t: number) {
     if (state === 'naming-end') uiParts.naming.skip(60, true);
     if (q.has('hint')) uiParts.hints.want(q.get('hint') as HintId);
     // nights=3,10,...: how many together, by class; heard=: how many of the talks; one=ringer; lines=: how far into the talk.
-    if (state === 'table') {
+    if (state === 'table' && q.has('told')) { g.home.register.counts[WITH_IDS[n('told', 1)]!] = n('nights', 0); setTimeout(() => events.emit(Ev.Company, -1, n('told', 1), CompanyNews.Agreed), 1200); }
+    else if (state === 'table') {
       const count = g.home.register.counts, of = (key: string) => (q.get(key) ?? '').split(',').map(Number); g.home.candles.fill(1); g.home.inside = true; g.home.asking = true;
       WITH_IDS.forEach((id, c) => { count[id] = of('nights')[c] || 0; count[HEARD_IDS[c]!] = of('heard')[c] || 0; });
       setTimeout(() => { const press = (sel: string) => document.querySelector<HTMLButtonElement>(sel)?.click(); if (q.has('one')) press(`.attable .one.${q.get('one')}`); if (q.has('lines')) { [...document.querySelectorAll<HTMLButtonElement>('.attable .said .press button')].find((b) => !b.hidden)?.click(); for (let i = 1; i < n('lines', 1); i++) press('.attable .told button'); } }, 900);

@@ -173,6 +173,6 @@ export class CompanySign {
   clear() { this.on.set(false); this.tOn.set(false); }
 }
 /** What is said in the middle of the picture: only that somebody has got up from the table. */
-export function companyTold(g: Game, n: Notices, i: number) { const ev = g.events; if (ev.c[i] === CompanyNews.Agreed) n.say(W.along.replace('~', CLASSES[ev.b[i]!]!.name), '', 'aside'); } // alloc-ok: once in a night
+export function companyTold(g: Game, n: Notices, i: number) { const ev = g.events; if (ev.c[i] === CompanyNews.Agreed) { const c = ev.b[i]!; n.say(W.along.replace('~', CLASSES[c]!.name), knows(g, c) >= 2 ? THIRD_TEXT[c]! : W.both, 'aside'); } } // alloc-ok: once in a night
 /** Over the dark, once the candle is out: the last thing that is said tonight by whoever came along. Twice in a sitting, and not again. */
 export function saidAfter(g: Game): string[] { const c = g.run.with; return c < 0 || c === g.ps.cls || g.run.depth > 1 ? [] : [W.wayHome.replace('~', CLASSES[c]!.name).replace('#', COMPANY_TEXT[c]!.says[Say.Home]![nightsWith(g, c) % 2]!)]; } // alloc-ok: once, over the dark

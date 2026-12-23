@@ -19,7 +19,7 @@ export const COMPANY_UI = {
   nextOne: ['Go down together once, and there will be something to say.', 'One more night, and they have another thing they do for you.', 'One more night, and they will tell you something.', 'One more night, and they have something for you.', ''],
   /** Somebody has something to say: under their picture, and to press. What is left with her: ~ is a thing. */
   due: 'Has something to say', sit: 'Sit down a moment', on: 'Go on', up: 'Get up again', you: 'You', gave: '~ is in your cupboard',
-  /** Over the dead, when both have hit the same one at once. */ both: 'together',
+  /** Under it, until there is a third thing to be told of. */ both: 'Strike the same one at the same time, and both blows tell.',
   down: 'has sat down', help: 'Stand by them', does: 'Helps with',
 } as const;
 
