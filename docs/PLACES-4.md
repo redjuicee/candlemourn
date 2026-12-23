@@ -72,4 +72,11 @@ Plain, dry, tender, a little brisk: somebody with thirty buttons to do up who is
 8. **Sound**: hand bell, chalk, stove, water under boards.
 9. **Last, one builder alone**: ids, `AREA_COUNT`, `BUILT`, the board, the register, saves (a fourth number in `candles`, missing means 0), balance, sixty frames.
 
-**Open.** None of the three throws. If the rooms play too quietly, add the *Inkwell* (stands at the back, throws a blot that stays on the floor) before making anybody stronger.
+## What came of it: the dead
+
+Who stands where is `world/schoolcast.ts`, numbers `data/schooldead.ts`, minds `enemies/school.ts`, the rope `systems/ropes.ts`.
+- With Slates only, a hall played too quietly: the test player looks at whoever she hits, and the rest stood still. So the **Inkwell** is there after all: a Slate from the back row (its body, `Mind.ink`, a little taller) who throws whether she looks or not. The blot stays 6 s and slows. Of eight small ones in a crowd one has ink and one is a wickhound; every lamp calls at least one Monitor.
+- Slates: six about at once, three more for every lamp that burns, those she is not looking at first. A hand that is out is drawn back when she turns round, unless less than 0.2 s is left of it. A Monitor's bell keeps them coming for 4 s though she looks, at half their speed: stop his arm.
+- The rope (`Ev.Rope`): a click on it, or F close by. With nobody there to hear it, it has not been used. A Monitor who sees somebody sit rings as soon as he can, without waiting for the peace between bells.
+- `Ev.Stare`: one stops because she looks, one sets off, three stand right behind her.
+- The test player, eight seeds, night 1, against the Long Field: halls 78, 74 and 125 s (72, 80, 112), deaths alike, health lost in the halls three quarters to all of it.

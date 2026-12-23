@@ -52,7 +52,7 @@ export const HINT_IDS = Object.keys(HINT) as HintId[];
 /** The words of a hint for whoever is out. */
 export function hintText(id: HintId, cls: number): string { const h: { text: string; own?: keyof ClassSays['hints'] } = HINT[id]; return h.own ? CLASS_SAYS[cls]!.hints[h.own] : h.text; }
 /** These push a calmer one aside, and never step back. */
-export const URGENT: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep', 'net', 'arms', 'lowFlame', 'arenaLamps']);
+export const URGENT: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep', 'net', 'arms', 'lowFlame', 'arenaLamps', 'slates']);
 /** Shown this often, a hint has had its say: it waits behind all that have not. */
 export const ENOUGH = 2;
 /** Which of those that are wanted now is shown next. `times`: how often each has been. */
