@@ -2,7 +2,7 @@
 import { BAR_COUNT, CLASS_COUNT } from '../ids.ts';
 
 /** Whether the notice hangs in the Late House at all, and its three deeds stand in the register. Until this is true only ?notice goes there. */
-export const NOTICE_OPEN: boolean = true;
+export const NOTICE_OPEN: boolean = false;
 
 /** The six rooms in order, as in dungeon.notice.rooms. */
 export const Room = { Porch: 0, Hall: 1, Names: 2, Belfry: 3, Stair: 4, Keeping: 5 } as const;
