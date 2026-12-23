@@ -1,4 +1,4 @@
-/** The Weir, the Long Field and the Ferry School as they are heard: everything asked for is baked that night, every blow has its warning, every floor its step, and every recipe comes out clean. */
+/** The Weir, the Long Field, the Ferry School and the Round as they are heard: everything asked for is baked that night, every blow has its warning, every floor its step, and every recipe comes out clean. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
@@ -14,11 +14,15 @@ import { school } from '../../src/audio/kits/school.ts';
 import { GATE_SOUNDS, ORCHARD_SOUNDS } from '../../src/audio/kits/jobs.sounds.ts';
 import { JobId } from '../../src/game/data/jobs.ts';
 import { SCHOOL_SOUNDS } from '../../src/audio/kits/school.sounds.ts';
+import { lies, snowKit } from '../../src/audio/kits/snow.ts';
+import { SNOW_SOUNDS } from '../../src/audio/kits/snow.sounds.ts';
+import { Music } from '../../src/audio/music.ts';
+import { ROOMS, SMALL } from '../../src/audio/rooms.ts';
 import { SMALL_SOUNDS } from '../../src/audio/kits/small.sounds.ts';
 import { weir } from '../../src/audio/kits/weir.ts';
 import { WEIR_SOUNDS } from '../../src/audio/kits/weir.sounds.ts';
 import type { Mixer } from '../../src/audio/mixer.ts';
-import { jobs, needs, SOUND_NAMES } from '../../src/audio/sounds.ts';
+import { jobs, needs, NOTES, SOUND_NAMES } from '../../src/audio/sounds.ts';
 import { generate } from '../../src/world/gen.ts';
 import { Tile } from '../../src/world/types.ts';
 import { flatNav } from '../harness.ts';
@@ -80,6 +84,48 @@ test('a fight at the school: they stop when she looks round, the bell is announc
   assert.equal(ear.heard.get('window'), 10);
 });
 
+/** A night up the lane, without the lane: enough of a game for the kit to hear. */
+const lane = () => { const a = arena(5, []); a.g.run.area = AreaId.Snow; a.g.dungeon.area = AreaId.Snow; snowKit.begin(a.g); return a.g; };
+test('up the lane: deep snow creaks, a trodden path does not, ice is ice, and each of them walks as they are', () => {
+  const g = lane(), ear = listener(AreaId.Snow), was = lies.at, mine = () => { ear.heard.clear(); snowKit.step(ear.m, g, 0, ModelId.Mourner, true, 0, 20, 20); return [...ear.heard.keys()].join(); };
+  try {
+    assert.equal(mine(), 'footSnow'); lies.at = () => 0; assert.equal(mine(), 'footTrodden');
+    const { w, h } = g.dungeon; (g.dungeon as { ice?: Uint8Array }).ice = new Uint8Array(w * h).fill(1); assert.equal(mine(), 'footIce');
+  } finally { lies.at = was; }
+  for (const [model, name] of [[ModelId.Neighbour, 'stepSnow'], [ModelId.Lamplighter, 'footPole'], [ModelId.Coalman, 'footCoalman'], [ModelId.Goose, 'stepGoose'], [ModelId.Perrin, 'footPerrin'], [ModelId.TallowedA, 'stepSnow']] as const) { ear.heard.clear(); assert.ok(snowKit.step(ear.m, g, 1, model, false, 0, 20, 20)); assert.deepEqual([...ear.heard.keys()], [name]); }
+});
+
+test('up the lane: a door is knocked at and opened and shut, a row that has lost one calls out, and at the end the boots come off, once each', () => {
+  const g = lane(), ear = listener(AreaId.Snow), news = g.events.reader(), stage = { mixer: ear.m, bed() {}, music: { lamps: 0 } };
+  g.events.emit(69 as Ev, g.player, 0, 0, 20, 0, 20, 3); tell(snowKit, g, ear, news); for (const n of ['knockThree', 'latch', 'hatsOff', 'hotBrick']) assert.ok(ear.heard.has(n), n);
+  g.events.emit(69 as Ev, g.player, 0, 1, 20, 0, 20, 0); tell(snowKit, g, ear, news); assert.ok(ear.heard.has('shutAgain'));
+  g.events.emit(Ev.Death, 5, 0, ModelId.Neighbour, 20, 0, 20); tell(snowKit, g, ear, news); assert.equal(ear.heard.get('whereAre'), 1);
+  g.events.emit(Ev.Death, 5, 0, ModelId.Goose, 20, 0, 20); tell(snowKit, g, ear, news); assert.equal(ear.heard.get('whereAre'), 1);
+  g.level.state = 'ended'; g.level.seconds = 100; for (let t = 0; t < 16; t += 0.05) { ear.tick(900 + t); snowKit.frame(stage as never, g, 0.05); } assert.equal(ear.heard.get('bootsOff'), 6); assert.ok(snowKit.songAt > 12);
+});
+
+test('every room up the lane has the snow and the wind in it, and small sounds that are baked there', () => {
+  for (const p of AREA_PLACES[AreaId.Snow] ?? ['lanetop', 'green', 'smithy', 'gardens', 'row', 'stones', 'lastlane'] as const) {
+    const a = ROOMS[p]; assert.ok(a.near! > 0 && a.far! > 0, p); let n = 0;
+    for (const s of SMALL) if ((a[s] ?? 0) > 0) { n++; assert.ok(needs(SOUND_NAMES.indexOf(s), { area: AreaId.Snow, abbeys: false, cls: 0 }), `${s} in ${p}`); } assert.ok(n >= 4, p);
+  }
+});
+
+/** What the band writes for `seconds`, as notes: nothing is played. */
+function score(area: number, state: 'walk' | 'song', seconds: number) {
+  const notes: { t: number; hz: number }[] = [], node = () => new Proxy({}, { get: (_o, k) => (k === 'gain' || k === 'pan' || k === 'frequency' || k === 'Q' || k === 'playbackRate' ? { value: 0, setTargetAtTime() {}, setValueAtTime() {}, cancelScheduledValues() {} } : () => {}), set: () => true });
+  const ctx = { currentTime: 0, createGain: node, createBiquadFilter: node, createStereoPanner: node, createBufferSource: () => { const at = { rate: 1, buffer: null as unknown }; return { set buffer(b: unknown) { at.buffer = b; }, playbackRate: { set value(v: number) { at.rate = v; } }, connect() {}, stop() {}, start(t: number) { const b = at.buffer as { whistle?: number }; if (b.whistle) notes.push({ t, hz: Math.round(b.whistle + 12 * Math.log2(at.rate)) }); } }; } };
+  const band = Object.fromEntries(Object.entries(NOTES).map(([k, list]) => [k, list.map((n) => (k === 'whistle' ? { whistle: n } : {}))]));
+  const m = new Music({ ctx, musicDuck: {}, musicSend: {} } as never, { night: { area, abbeys: false, cls: 0 }, band, drum: [{}, {}] } as never); m.place = 'row'; m.set(state);
+  for (let t = 0; t < seconds; t += 0.1) { ctx.currentTime = t; m.tick(t); } return notes;
+}
+test('his tune: never more than eight of it while he is out, and all nine of it once, after her song', () => {
+  const runs = (list: { t: number }[]) => { const out: number[] = []; list.sort((a, b) => a.t - b.t).forEach((n, i) => { if (i > 0 && n.t - list[i - 1]!.t < 1.2) out[out.length - 1]!++; else out.push(1); }); return out; };
+  const out = runs(score(AreaId.Snow, 'walk', 400)); assert.ok(out.length >= 4, `${out.length} times in seven minutes`); assert.ok(out.every((n) => n <= 8), out.join());
+  const end = score(AreaId.Snow, 'song', 90).sort((a, b) => a.t - b.t).slice(-9); assert.deepEqual(end.map((n) => n.hz - 74), [0, 3, 5, 7, 5, 3, 2, -2, 0]); assert.ok(end[0]!.t > 50);
+  assert.equal(score(AreaId.School, 'song', 90).length, 0);
+});
+
 test('no blow of theirs comes without its warning', () => {
   const at = (kit: PlaceSounds, area: number, model: number, name: string, k: number, shape: number, lands: number, size: number) => {
     const ear = listener(area); ear.tick(100); assert.ok(kit.warned(ear.m, -1, model, k, shape, 0, 0, lands, size), `${name} is known`); assert.ok(ear.heard.size > 0, `${name} is announced`);
@@ -88,20 +134,21 @@ test('no blow of theirs comes without its warning', () => {
     if (/^(Drowned|NetThrow|Hook|Hester)/.test(name)) at(weir, AreaId.Weir, ModelId.Hester, name, k, name === 'HesterKey' ? TelegraphShape.Arc : TelegraphShape.Line, 1.25, 3);
     // Theirs may still be on their way (SkillId); whatever there is has to be known.
     if (/^(Gleaner|Crowman|Mower|Harvey)/.test(name)) { const night = { area: 2, abbeys: false, cls: 0 }; assert.ok(needs(SOUND_NAMES.indexOf('scytheOne'), night)); field.begin({ dungeon: {}, level: { felled: 0 } } as unknown as Game); at(field, AreaId.Field, ModelId.Harvey, name, k, TelegraphShape.Line, 1.25, 3); }
+    if (/^(Neighbour|Lamp(Light|Poke)|Coal|Geese|Perrin)/.test(name)) at(snowKit, AreaId.Snow, ModelId.Perrin, name, k, TelegraphShape.Line, 1.25, 3);
     if (/^(Monitor|Slate|Allbright)/.test(name) && name !== 'MonitorBell' && name !== 'AllbrightBeam') at(school, AreaId.School, ModelId.Allbright, name, k, TelegraphShape.Line, 1.25, 3); // his arm going up is an event of its own, and the beam is heard coming (below)
   }
 });
 
 test('nothing is baked for a place where it is never heard', () => {
   const names = (area: number) => new Set(SOUND_NAMES.filter((_, i) => needs(i, { area, abbeys: modelsFor(area).includes(ModelId.TallowedA), cls: 0 })));
-  assert.ok(!names(AreaId.Abbey).has('hookSweep') && !names(AreaId.Abbey).has('scytheOne') && names(AreaId.Abbey).has('osmerFloor')); assert.ok(names(AreaId.School).has('ropeRing') && names(AreaId.School).has('footCobble') && !names(AreaId.School).has('hookSweep') && !names(AreaId.Weir).has('ropeRing')); assert.ok(names(AreaId.Weir).has('hookSweep') && !names(AreaId.Weir).has('scytheOne') && !names(AreaId.Weir).has('osmerFloor'));
+  assert.ok(!names(AreaId.Abbey).has('hookSweep') && !names(AreaId.Abbey).has('scytheOne') && names(AreaId.Abbey).has('osmerFloor')); assert.ok(names(AreaId.School).has('ropeRing') && names(AreaId.School).has('footCobble') && !names(AreaId.School).has('hookSweep') && !names(AreaId.Weir).has('ropeRing')); assert.ok(names(AreaId.Snow).has('latch') && names(AreaId.Snow).has('footWade') && !names(AreaId.Snow).has('bellRing') && ![0, 1, 2, 3].some((a) => names(a).has('latch'))); assert.ok(!needs(SOUND_NAMES.indexOf('latch'), { area: 2, abbeys: true, cls: 0, all: true }), 'the Wake was baked before there was a lane'); assert.ok(names(AreaId.Weir).has('hookSweep') && !names(AreaId.Weir).has('scytheOne') && !names(AreaId.Weir).has('osmerFloor'));
   for (const n of [...Object.keys(ORCHARD_SOUNDS), ...Object.keys(GATE_SOUNDS)]) for (const area of [0, 1, 2, 3]) assert.ok(!(names(area) as Set<string>).has(n), `${n} only on its job`);
   for (const n of Object.keys(SMALL_SOUNDS)) for (const area of [0, 1, 2, 3]) assert.ok((names(area) as Set<string>).has(n), `${n} everywhere`);
 });
 
 test('every new recipe comes out clean: something to hear, no more than there is room for, silent at both ends', () => {
-  const mine = new Set([...Object.keys(WEIR_SOUNDS), ...Object.keys(FIELD_SOUNDS), ...Object.keys(SCHOOL_SOUNDS), ...Object.keys(SMALL_SOUNDS), ...Object.keys(ORCHARD_SOUNDS), ...Object.keys(GATE_SOUNDS), '@bed', '@glass', '@reed', '@drone', '@harm']), done = new Set<string>();
-  for (const [area, on] of [[1, 0], [2, 0], [3, 0], [2, JobId.Orchard], [1, JobId.Gate]] as const) for (const job of jobs(22050, { area, abbeys: false, cls: 0, job: on }, mine)) {
+  const mine = new Set([...Object.keys(WEIR_SOUNDS), ...Object.keys(FIELD_SOUNDS), ...Object.keys(SCHOOL_SOUNDS), ...Object.keys(SNOW_SOUNDS), ...Object.keys(SMALL_SOUNDS), ...Object.keys(ORCHARD_SOUNDS), ...Object.keys(GATE_SOUNDS), '@whistle', '@bed', '@glass', '@reed', '@drone', '@harm']), done = new Set<string>();
+  for (const [area, on] of [[1, 0], [2, 0], [3, 0], [4, 0], [2, JobId.Orchard], [1, JobId.Gate]] as const) for (const job of jobs(22050, { area, abbeys: false, cls: 0, job: on }, mine)) {
     const b = job(); if (!mine.has(b.name) || done.has(b.name + b.take)) continue; done.add(b.name + b.take);
     let peak = 0, sum = 0; for (const v of b.data) { peak = Math.max(peak, Math.abs(v)); sum += v; }
     assert.ok(peak > 0.005 && peak <= 0.951, `${b.name} ${b.take} peaks at ${peak}`); assert.ok(Math.abs(sum / b.data.length) < 0.004, `${b.name} ${b.take} leans to one side`);

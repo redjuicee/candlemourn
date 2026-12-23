@@ -6,7 +6,7 @@ export const RATE = 44100;
 export class Bank {
   /** By index in SOUND_NAMES, then take. */
   readonly sounds: AudioBuffer[][] = SOUND_NAMES.map(() => []);
-  readonly band: Record<Instrument, AudioBuffer[]> = { solo: [], low: [], short: [], hum: [], pluck: [], glass: [], reed: [], drone: [], harm: [] };
+  readonly band: Record<Instrument, AudioBuffer[]> = { solo: [], low: [], short: [], hum: [], pluck: [], glass: [], reed: [], drone: [], harm: [], whistle: [] };
   readonly drum: AudioBuffer[] = []; readonly rooms: AudioBuffer[] = []; /** The near strip and the far one of a place outdoors. */ readonly beds: AudioBuffer[] = [];
   air: AudioBuffer | null = null; flame: AudioBuffer | null = null; rain: AudioBuffer | null = null;
   bytes = 0; failed = 0;
