@@ -41,10 +41,10 @@ export const SEAGATE = {
   deep: 0.78, slow: 0.62, comes: 1.3, stands: 0.55, goes: 2.3,
   /** The score: `at` for `from` seconds, `second` less for each one more; `wet` at the most when the wave took her along. */
   score: { at: 80, from: 115, second: 0.55, wet: 70 },
-  /** Things that lie there at ebb: how many, how near, what a fish is worth to her (share of her health, Flame) and what a purse is, in pennies. */
-  finds: { count: 5, near: 1.1, purse: 0.3, health: 0.1, flame: 14, pennies: [6, 9, 12] },
+  /** Things that lie there at ebb: how many, how near, what a fish is worth to her (share of her health, Flame) and what a purse is, in pennies, of which there are a few and no more. */
+  finds: { count: 5, near: 1.1, purse: 0.3, most: 4, health: 0.1, flame: 14, pennies: [6, 9, 12] },
   /** Who comes with the tide and who at ebb, and the share of their usual strength they strike with. */
-  crowd: { flood: [8, 9, 10], more: 1, most: [19, 21, 23], ebb: [4, 4, 5], every: 4, power: 0.42, lockman: 2, lockmen: [1, 2, 3], eelwife: 3 },
+  crowd: { flood: [8, 9, 10], more: 1, most: [19, 21, 23], ebb: [4, 4, 5], every: 4, power: 0.38, lockman: 2, lockmen: [1, 2, 3], eelwife: 3 },
   /** The end. The sea draws back first and it goes quiet; then it comes, `speed` metres a second, from `from` metres behind her; it lasts, and then there is nothing but what is left of it. */
   end: { quiet: 7, speed: 15, from: 24, past: 30, stone: 1.75, after: 6, high: 0.55, swept: 0.35, carries: 15 },
 } as const;

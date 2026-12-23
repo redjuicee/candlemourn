@@ -9,7 +9,6 @@ import { Group, soundId as id, type Mixer } from '../mixer.ts';
 
 const lit = id('lanternLit'), out = id('lanternOut'), falls = id('appleFalls'), got = id('appleGot'), into = id('appleIn'), ten = id('appleTen'), lost = id('appleLost'), taken = id('appleTaken'), bite = id('frostBite'), creeps = id('frostCreeps'), frozen = id('frostHasIt'), allIn = id('orchardIn');
 const tooth = id('chainTooth'), slips = id('chainSlips'), round = id('wheelRound'), bell = id('tideBell'), comes = id('tideComes'), goes = id('tideGoes'), fish = id('fishBack'), draws = id('seaDraws'), breaks = id('seaBreaks');
-const COINS = id('coins');
 const s = { next: 0 };
 
 /** Ev.Job from JobNews.Own on. False: nobody here knows it. */
@@ -39,7 +38,7 @@ export function jobHeard(m: Mixer, g: Game, i: number): boolean {
     case GateDoes.Comes: m.play(comes, 1); return true;
     case GateDoes.Goes: m.play(goes, 1); return true;
     case GateDoes.Fish: m.play(fish, 1); return true;
-    case GateDoes.Purse: m.play(COINS, 1); return true;
+    case GateDoes.Purse: return true;
     case GateDoes.Draws: m.play(draws, 1); m.duck(0.12, 7); return true;
     case GateDoes.Breaks: m.play(breaks, 1); m.duck(0.05, 6); return true;
     default: return true;

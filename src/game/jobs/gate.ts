@@ -105,14 +105,17 @@ function drag(g: Game, dt: number) {
   const v = (G_.tide === Tide.Comes ? -K.comes : G_.tide === Tide.High ? K.stands : K.goes) * G_.high;
   const e = g.player;
   if (!g.ps.dead && !onStone(e)) {
-    if (!foundFree(g)) { pull(e, v, dt); const k = 1 - (1 - K.slow) * G_.high; Status.slow[e] = Status.slowUntil[e]! > g.time ? Math.min(Status.slow[e]!, k) : k; Status.slowUntil[e] = Math.max(Status.slowUntil[e]!, g.time + 0.1); }
+    if (!foundFree(g)) { pull(g, e, v, dt); const k = 1 - (1 - K.slow) * G_.high; Status.slow[e] = Status.slowUntil[e]! > g.time ? Math.min(Status.slow[e]!, k) : k; Status.slowUntil[e] = Math.max(Status.slowUntil[e]!, g.time + 0.1); }
   }
   // The Drowned are at home in it: it takes nobody else's side.
   const folk = everybody();
-  for (let i = 0; i < folk.count; i++) { const o = folk.ids[i]!; if (Model.id[o] !== ModelId.Drowned && !Motion.ghost[o]) pull(o, v * 0.5, dt); }
+  for (let i = 0; i < folk.count; i++) { const o = folk.ids[i]!; if (Model.id[o] !== ModelId.Drowned && !Motion.ghost[o]) pull(g, o, v * 0.5, dt); }
 }
-/** A pull of v metres a second: a knock that is given again as fast as it dies away (KNOCK_DECAY in systems/movement.ts). */
-function pull(e: number, v: number, dt: number) { const k = v * 9 * dt; Motion.kx[e] = Motion.kx[e]! + G_.ux * k; Motion.kz[e] = Motion.kz[e]! + G_.uz * k; }
+/** Carries a body along, `v` metres a second, where there is room for it. Not a knock: those are over in a tenth of a second (systems/movement.ts). */
+function pull(g: Game, e: number, v: number, dt: number) {
+  const x = Transform.x[e]! + G_.ux * v * dt, z = Transform.z[e]! + G_.uz * v * dt;
+  if (g.nav.free(x, z, Motion.radius[e]!)) { Transform.x[e] = x; Transform.z[e] = z; }
+}
 export const onStone = (e: number) => (Transform.x[e]! - G_.stoneX) ** 2 + (Transform.z[e]! - G_.stoneZ) ** 2 < K.end.stone ** 2;
 /** How deep it is over the floor, in metres. */
 export const depth = () => G_.high * K.deep;
@@ -195,7 +198,7 @@ function lay(g: Game) {
     if (i >= F.count) continue;
     const a = g.rng.next() * 6.283, far = G_.r * (0.25 + 0.6 * g.rng.next());
     if (!g.nav.nearestFree(G_.x + Math.sin(a) * far, G_.z + Math.cos(a) * far, 0.4, out)) continue;
-    G_.is[i] = g.rng.chance(F.purse) ? Lies.Purse : Lies.Fish; G_.lx[i] = out[0]!; G_.lz[i] = out[1]!; G_.lay[i] = g.time;
+    G_.is[i] = G_.purses < F.most && g.rng.chance(F.purse) ? Lies.Purse : Lies.Fish; G_.lx[i] = out[0]!; G_.lz[i] = out[1]!; G_.lay[i] = g.time;
   }
 }
 function finds(g: Game, px: number, pz: number, awake: boolean) {
@@ -210,7 +213,10 @@ function finds(g: Game, px: number, pz: number, awake: boolean) {
       G_.fish++; ps.flame = Math.min(ps.flameMax, ps.flame + F.flame);
       mend(g, F.health);
       tell(g, GateDoes.Fish, e, i, G_.lx[i]!, G_.lz[i]!, 0.2); once(g, Line.fish);
-    } else { G_.purses++; tell(g, GateDoes.Purse, e, i, G_.lx[i]!, G_.lz[i]!, 0.2, F.pennies[G_.round]!); }
+    } else {
+      G_.purses++; ps.pennies += F.pennies[G_.round]!; g.events.emit(Ev.Pennies, e, -1, 0, G_.lx[i], 0.3, G_.lz[i], F.pennies[G_.round]!);
+      tell(g, GateDoes.Purse, e, i, G_.lx[i]!, G_.lz[i]!, 0.2);
+    }
   }
 }
 
