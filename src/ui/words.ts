@@ -252,7 +252,8 @@ export class Hints {
       else if (this.age > 14) { this.wanted[now] = false; this.drop(); }
       // One that has been read twice already makes room as soon as there is anything else to say.
       else if (this.age > 3 && this.times[now] > ENOUGH && !URGENT.has(now) && nextHint(this.wanted, this.known, this.times) !== now) { this.drop(); this.rest = 0.3; }
-      else if (!URGENT.has(now)) for (let i = 0; i < HINT_IDS.length; i++) { const id = HINT_IDS[i]!; if (URGENT.has(id) && this.wanted[id] && !this.known[id]) { this.drop(); this.rest = 0.3; break; } }
+      // What hits her pushes nothing aside that is just telling her how not to be hit.
+      else if (!URGENT.has(now)) for (let i = 0; i < HINT_IDS.length; i++) { const id = HINT_IDS[i]!; if (URGENT.has(id) && this.wanted[id] && !this.known[id] && !(now === 'sign' && id === 'wickstep')) { this.drop(); this.rest = 0.3; break; } }
       return;
     }
     this.quiet += dt; if ((this.rest -= dt) > 0 || hush) return;
