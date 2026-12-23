@@ -659,7 +659,7 @@ export class Generator {
     return {
       seed: this.seed, ...(this.area ? { area: this.area } : {}), w, h, tile, blocked, opaque, roomOf, rooms: b.rooms, pieceNames: [...this.pieceNames],
       pieces: {
-        count: n, piece: Uint16Array.from(b.piece), x: Float32Array.from(b.px, (v) => v + dx), y: Float32Array.from(b.py), z: Float32Array.from(b.pz, (v) => v + dz),
+        count: n, piece: Uint8Array.from(b.piece), x: Float32Array.from(b.px, (v) => v + dx), y: Float32Array.from(b.py), z: Float32Array.from(b.pz, (v) => v + dz),
         rot: Float32Array.from(b.prot), scale: Float32Array.from(b.pscale), lit: Uint8Array.from(b.plit),
       },
       solids: Float32Array.from(s), ground, pillars: Float32Array.from(b.pillars), lights, skyHoles: move(this.sky), spawns: move(this.spawns), packs: move(this.packs), gates,

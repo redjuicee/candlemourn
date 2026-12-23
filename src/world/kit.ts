@@ -14,10 +14,6 @@ export const PIECES = [
   'bundle',
   // On the wall beside the door of the house.
   'notice_board',
-  // What can be made better at the house (data/house.ts), put there by furnish.ts and never by a plan.
-  'house_kettle', 'house_bucket', 'house_table', 'house_chair', 'house_cat', 'house_cat_up', 'house_dresser', 'house_plate', 'house_sign', 'house_boards', 'house_sill', 'house_ragrug', 'house_bed', 'house_quilt',
-  'house_case', 'house_case_tall', 'house_clock', 'house_hand', 'house_pendulum', 'house_picture_abbey', 'house_picture_weir', 'house_picture_field', 'house_picture_school', 'house_picture_all', 'house_bell',
-  'house_dips', 'house_plot', 'house_sprouts', 'house_beans', 'house_bloom', 'house_skeps',
 ] as const;
 /** The Weir's own (docs/ART.md, kit_weir.glb), numbered on after the abbey's. */
 export const WEIR_PIECES = [
@@ -48,14 +44,21 @@ export const SCHOOL_PIECES = [
   'pump', 'bell_post', 'landing_stage', 'ferry_boat', 'lamp_post', 'rushes', 'far_bank', 'far_bank_b', 'far_window', 'deck_lantern', 'hook_lamp',
 ] as const;
 export type SchoolPiece = (typeof SCHOOL_PIECES)[number];
-export type Piece = (typeof PIECES)[number] | WeirPiece | FieldPiece | SchoolPiece;
+/** What can be made better at the Late House (docs/HOME.md, "Mended"; data/house.ts), kit_mended.glb but for the bucket and the boards. No plan ever lays one: furnish.ts puts them there, and only those a level has got are named in its `pieceNames`. */
+export const MENDED_PIECES = [
+  'house_kettle', 'house_bucket', 'house_table', 'house_chair', 'house_cat', 'house_cat_up', 'house_dresser', 'house_plate', 'house_sign', 'house_boards', 'house_sill', 'house_ragrug', 'house_bed', 'house_quilt',
+  'house_case', 'house_case_tall', 'house_clock', 'house_hand', 'house_pendulum', 'house_picture_abbey', 'house_picture_weir', 'house_picture_field', 'house_picture_school', 'house_picture_all', 'house_bell',
+  'house_dips', 'house_plot', 'house_sprouts', 'house_beans', 'house_bloom', 'house_skeps',
+] as const;
+export type MendedPiece = (typeof MENDED_PIECES)[number];
+export type Piece = (typeof PIECES)[number] | WeirPiece | FieldPiece | SchoolPiece | MendedPiece;
 /** What the Weir may be built of, the Long Field, and the Ferry School: a piece has one number everywhere. */
 export const ALL_PIECES: readonly Piece[] = [...PIECES, ...WEIR_PIECES], FIELD_ALL: readonly Piece[] = [...ALL_PIECES, ...FIELD_PIECES], SCHOOL_ALL: readonly Piece[] = [...FIELD_ALL, ...SCHOOL_PIECES];
 /** How much lower the floor is under water. The surface stands a little under the dry floor. */
 export const SUNK = 0.2;
 /** Height of the river round everything. */
 export const RIVER = -0.75;
-export const PIECE_ID = Object.fromEntries(SCHOOL_ALL.map((p, i) => [p, i])) as { readonly [K in Piece]: number };
+export const PIECE_ID = Object.fromEntries([...SCHOOL_ALL, ...MENDED_PIECES].map((p, i) => [p, i])) as { readonly [K in Piece]: number };
 
 /** What one walks on, by PIECE_ID. */
 export const FLOORS: ReadonlySet<number> = new Set((['floor_a', 'floor_b', 'floor_c', 'floor_grate', 'deck_a', 'deck_b', 'cobble_a', 'cobble_b', 'shingle_a', 'shingle_b', 'bed',

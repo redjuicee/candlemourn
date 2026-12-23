@@ -24,7 +24,7 @@ import { NOTICE_BOARD, DOOR, LECTERN } from '../../src/world/homespots.ts';
 import { furnish, thingsOf, warmest, wantsMended } from '../../src/world/furnish.ts';
 import { HOUSE } from '../../src/world/home.ts';
 import { generate } from '../../src/world/gen.ts';
-import { PIECE_ID, PIECES, type Piece } from '../../src/world/kit.ts';
+import { MENDED_PIECES, type Piece } from '../../src/world/kit.ts';
 import { NavCore } from '../../src/world/navcore.ts';
 import { night } from './night.ts';
 import { home, thing } from './util.ts';
@@ -127,7 +127,7 @@ test('the furniture: it comes and goes with what is paid for; plates, pictures, 
   let last = ''; for (let k = 2; k < 40; k++) { const w = warmest(roomOf(saved('cat', { night: k }))), here = `${w.x} ${w.z}`; assert.notEqual(here, last, `night ${k}`); last = here; }
   // Every piece that can come is one the kit has, and all of the kit's are used.
   const used = new Set<string>(); for (let k = 2; k < 40; k++) for (const w of ['', 'all']) for (const p of names(w, { night: k, candles: [1, 1, 1, 1] })) used.add(p); used.add('house_sprouts');
-  for (const p of PIECES.slice(PIECES.indexOf('house_kettle'))) assert.ok(used.has(p), p);
+  for (const p of MENDED_PIECES) assert.ok(used.has(p), p);
 });
 
 test('nothing is in anybody\'s way, bare or whole, and the rest of the level is as it was', () => {
@@ -141,9 +141,9 @@ test('nothing is in anybody\'s way, bare or whole, and the rest of the level is 
     const spots = [...h.people.slice(1).map((p) => [p.x - ox, p.z - oz] as const), [LECTERN.x, LECTERN.z] as const, [NOTICE_BOARD.x, NOTICE_BOARD.z] as const, [DOOR.x + VISIT.x, VISIT.z] as const];
     for (const t of thingsOf(roomOf(saved(which, { night: 9 + k })))) for (const [x, z] of spots) if (/table|chair|bed|tall|dips|bucket|dresser/.test(t.p)) assert.ok(Math.hypot(t.x - x, t.z - z) > 0.55, say(`${t.p} on ${x} ${z}`));
     // The abbey, its doors and its lamps are untouched.
-    assert.deepEqual(d.tile, before.tile); assert.deepEqual(d.blocked, before.blocked); assert.deepEqual(h.doors, before.home!.doors); assert.equal(wantsMended(d), which !== '');
+    assert.deepEqual(d.tile, before.tile); assert.deepEqual(d.blocked, before.blocked); assert.deepEqual(h.doors, before.home!.doors); assert.equal(wantsMended(d), which !== ''); assert.deepEqual(d.pieceNames.slice(0, before.pieceNames.length), before.pieceNames); assert.ok(d.pieceNames.length < 256);
     const far = (e: typeof d) => { let n = 0; for (let i = 0; i < e.pieces.count; i++) if (e.pieces.x[i]! < ox - 2 || e.pieces.z[i]! < oz - 2 || e.pieces.x[i]! > ox + HOUSE.w + 5 || e.pieces.z[i]! > oz + HOUSE.d + 2) n++; return n; }; assert.equal(far(d), far(before), say('the abbey'));
-    const count = (p: Piece) => { let n = 0; for (let i = 0; i < d.pieces.count; i++) if (d.pieces.piece[i] === PIECE_ID[p] && d.pieces.x[i]! > ox && d.pieces.z[i]! > oz && d.pieces.x[i]! < ox + HOUSE.w && d.pieces.z[i]! < oz + HOUSE.d) n++; return n; }; if (which === 'all') { assert.equal(count('table_laid'), 0); assert.equal(count('kettle'), 0); assert.equal(count('house_table'), 1); }
+    const count = (p: Piece) => { let n = 0; for (let i = 0; i < d.pieces.count; i++) if (d.pieceNames[d.pieces.piece[i]!] === p && d.pieces.x[i]! > ox && d.pieces.z[i]! > oz && d.pieces.x[i]! < ox + HOUSE.w && d.pieces.z[i]! < oz + HOUSE.d) n++; return n; }; if (which === 'all') { assert.equal(count('table_laid'), 0); assert.equal(count('kettle'), 0); assert.equal(count('house_table'), 1); }
   }
   assert.equal(STEPS, 21); assert.ok(T);
 });

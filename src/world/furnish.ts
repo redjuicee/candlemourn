@@ -1,7 +1,7 @@
 import { GROWS, Mend, MEND_IDS, PLATES } from '../game/data/house.ts';
 import type { Room } from '../game/mending.ts';
 import { DOOR } from './homespots.ts';
-import { PIECE_ID, SOLID, type Piece } from './kit.ts';
+import { MENDED_PIECES, SOLID, type Piece } from './kit.ts';
 import type { DungeonData, LightSpec } from './types.ts';
 
 /**
@@ -86,15 +86,15 @@ export function thingsOf(room: Room): Put[] {
 }
 
 /** Whether a night needs the file these things are in: not until something has been bought. */
-export const wantsMended = (d: DungeonData) => { for (let i = 0; i < d.pieces.count; i++) if (MENDED.has(d.pieces.piece[i]!)) return true; return false; };
-const MENDED: ReadonlySet<number> = new Set(Object.entries(PIECE_ID).filter(([p]) => /^house_(kettle|table|chair|cat|dresser|sign|sill|ragrug|bed|case|clock|picture|bell|dips|plot)/.test(p)).map(([, i]) => i));
+export const wantsMended = (d: DungeonData) => d.pieceNames.some((n) => MENDED.has(n));
+const MENDED: ReadonlySet<string> = new Set(MENDED_PIECES.filter((p) => p !== 'house_bucket' && p !== 'house_boards'));
 
 /** Puts it all there. Call it once, before the nav is made. A level without a house is left as it is. */
 export function furnish(d: DungeonData, room: Room): DungeonData {
   const { home, pieces: P } = d;
   if (!home || !d.solids) return d;
   const ox = home.mat.x - DOOR.x, oz = home.mat.z - 1.35, { steps } = room, things = thingsOf(room), solids = Array.from(d.solids), gone = new Set<number>(), scale = P.scale.slice();
-  const find = (p: Piece, x: number, z: number) => { for (let i = 0; i < P.count; i++) if (P.piece[i] === PIECE_ID[p] && Math.abs(P.x[i]! - ox - x) < 0.1 && Math.abs(P.z[i]! - oz - z) < 0.1) return i; return -1; };
+  const find = (p: Piece, x: number, z: number) => { for (let i = 0; i < P.count; i++) if (d.pieceNames[P.piece[i]!] === p && Math.abs(P.x[i]! - ox - x) < 0.1 && Math.abs(P.z[i]! - oz - z) < 0.1) return i; return -1; };
   const solidAt = (x: number, z: number) => { for (let i = 0; i < solids.length; i += 5) if (Math.abs(solids[i]! - ox - x) < 0.06 && Math.abs(solids[i + 1]! - oz - z) < 0.06) return i; return -1; };
   const away = (p: Piece, x: number, z: number) => { const i = find(p, x, z); if (i >= 0) gone.add(i); const s = solidAt(x, z); if (s >= 0) solids.splice(s, 5); };
   // What makes room.
@@ -104,8 +104,12 @@ export function furnish(d: DungeonData, room: Room): DungeonData {
 
   const kept: number[] = []; for (let i = 0; i < P.count; i++) if (!gone.has(i)) kept.push(i);
   const n = kept.length + things.length, all = (from: ArrayLike<number>, more: (t: Put) => number) => Float32Array.from([...kept.map((i) => from[i]!), ...things.map(more)]);
+  // Only what this house has got is added to the names of the level's pieces, behind those of the place.
+  const names = [...d.pieceNames], numberOf = (p: Piece) => { const at = names.indexOf(p); return at >= 0 ? at : names.push(p) - 1; };
+  const added = things.map((t) => numberOf(t.p));
+  d.pieceNames = names;
   d.pieces = {
-    count: n, piece: Uint16Array.from([...kept.map((i) => P.piece[i]!), ...things.map((t) => PIECE_ID[t.p])]), x: all(P.x, (t) => ox + t.x), y: all(P.y, (t) => t.y ?? 0), z: all(P.z, (t) => oz + t.z), rot: all(P.rot, (t) => (t.rot ?? 0) * DEG), scale: all(scale, (t) => t.scale ?? 1),
+    count: n, piece: Uint8Array.from([...kept.map((i) => P.piece[i]!), ...added]), x: all(P.x, (t) => ox + t.x), y: all(P.y, (t) => t.y ?? 0), z: all(P.z, (t) => oz + t.z), rot: all(P.rot, (t) => (t.rot ?? 0) * DEG), scale: all(scale, (t) => t.scale ?? 1),
     ...(P.lit ? { lit: Uint8Array.from([...kept.map((i) => P.lit![i]!), ...things.map(() => 1)]) } : {}),
   };
   for (const t of things) {
@@ -134,9 +138,9 @@ export function whereIs(d: DungeonData, i: number, out: Float32Array): boolean {
   const ox = home.mat.x - DOOR.x, oz = home.mat.z - 1.35;
   if (i === Mend.roof) { out[0] = ox + DRIP.x; out[1] = 0.3; out[2] = oz + DRIP.z; return true; }
   if (i === Mend.lamp) { out[0] = ox + 9.15; out[1] = 2.2; out[2] = oz + 1.75; return true; }
-  const seen = SIGHTS[i]!, name = PIECE_ID[seen[0]], up = seen[1];
+  const seen = SIGHTS[i]!, up = seen[1];
   for (let k = 0; k < P.count; k++) {
-    const p = P.piece[k]!; if (p !== name && !(i === Mend.cat && p === PIECE_ID.house_cat_up) && !(i === Mend.pictures && p >= PIECE_ID.house_picture_abbey && p < name)) continue;
+    const p = d.pieceNames[P.piece[k]!]!; if (p !== seen[0] && !(i === Mend.cat && p === 'house_cat_up') && !(i === Mend.pictures && p.startsWith('house_picture'))) continue;
     out[0] = P.x[k]!; out[1] = P.y[k]! + up; out[2] = P.z[k]!; return true;
   }
   return false;
