@@ -16,13 +16,14 @@ import * as R from '../recipes.ts';
 import { S } from '../solids.ts';
 import { shed, swarm, tallOf, w } from './teller.ts';
 
-const GOLD: Rgb = [2.1, 1.32, 0.24], PALE: Rgb = [1.9, 1.65, 1.0], HONEY: Rgb = [1.9, 0.98, 0.1], COMB: Rgb = [1.35, 1.25, 0.36], AMBER: Rgb = [0.75, 0.4, 0.05], BODY: Rgb = [0.075, 0.05, 0.028], RIBBON: Rgb = [0.1, 0.075, 0.15], GREY: Rgb = [0.4, 0.42, 0.46], NONE: Rgb = [0, 0, 0];
+/** The green of her other coat: rings, threads and flashes of these ways are never the gold of the first. */
+const GOLD: Rgb = [1.15, 1.6, 0.3], PALE: Rgb = [1.55, 1.8, 1.0], HONEY: Rgb = [1.9, 0.98, 0.1], COMB: Rgb = [1.35, 1.25, 0.36], AMBER: Rgb = [0.75, 0.4, 0.05], BODY: Rgb = [0.075, 0.05, 0.028], RIBBON: Rgb = [0.1, 0.075, 0.15], GREY: Rgb = [0.4, 0.42, 0.46], NONE: Rgb = [0, 0, 0];
 
-const dart: Spec = { kind: P.Spark, color: [2.4, 1.6, 0.42], life: 0.28, size: 0.02, end: 0.006, gravity: 3, drag: 3.5, stretch: 0.035, vary: 0.4 };
+const dart: Spec = { kind: P.Spark, color: [1.5, 2.1, 0.45], life: 0.28, size: 0.02, end: 0.006, gravity: 3, drag: 3.5, stretch: 0.035, vary: 0.4 };
 const stray: Spec = { kind: P.Drop, color: BODY, life: 0.7, size: 0.05, end: 0.03, gravity: -1.6, drag: 1.4, wobble: 0.7, vary: 0.4, soft: 0.08 };
-const mote: Spec = { kind: P.Glow, color: [1.5, 0.95, 0.2], life: 0.4, size: 0.036, end: 0.008, drag: 2, wobble: 0.12, vary: 0.4 };
+const mote: Spec = { kind: P.Glow, color: [0.95, 1.35, 0.25], life: 0.4, size: 0.036, end: 0.008, drag: 2, wobble: 0.12, vary: 0.4 };
 /** Thick and near: it has to hide somebody. */
-const veil: Spec = { kind: P.Smoke, color: [0.33, 0.44, 0.66], life: 1.2, size: 0.5, end: 1.1, gravity: -0.25, drag: 1.2, spin: 0.7, cover: 0.62, wobble: 0.3, soft: 0.35 };
+const veil: Spec = { kind: P.Smoke, color: [0.34, 0.5, 0.46], life: 1.2, size: 0.5, end: 1.1, gravity: -0.25, drag: 1.2, spin: 0.7, cover: 0.62, wobble: 0.3, soft: 0.35 };
 const torn: Spec = { ...veil, life: 0.8, size: 0.3, end: 1.2, cover: 0.45, drag: 2.6 };
 const carried: Spec = { ...veil, life: 1.3, size: 0.35, end: 1.15, cover: 0.34 };
 const drip: Spec = { kind: P.Drop, color: [0.95, 0.52, 0.06], life: 0.75, size: 0.055, end: 0.035, gravity: 11, drag: 0.6, vary: 0.5, soft: 0.08 };

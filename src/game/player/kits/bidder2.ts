@@ -27,7 +27,7 @@ import { besideHer, company, greats, hands, invite, inviteGreat, lift, mayKeep, 
 const ARMOUR = AFFIX_IDS.indexOf('armour');
 /** Carried on their shoulders; in the saddle; the village on its way. Until when, 0 when not. Read by the effects. */
 export const litter = { until: 0, from: 0, next: 0 };
-export const saddle = { on: false, from: 0, until: 0, ref: 0, yaw: 0, stride: 0 };
+export const saddle = { on: false, from: 0, until: 0, ref: 0, yaw: 0 };
 export const village = { until: 0, much: 0, came: 0 };
 /** How high off the floor he is now. */
 export const height = { now: 0 };
@@ -152,7 +152,7 @@ export function mount(g: Game) {
   Transform.x[e] = Transform.px[e] = x; Transform.z[e] = Transform.pz[e] = z; Transform.y[e] = Transform.py[e] = floorAt(g, x, z); Transform.rot[e] = Transform.prot[e] = saddle.yaw;
   Model.id[e] = ModelId.Horse; Model.scale[e] = 1; Model.seed[e] = 0.5; Model.dissolve[e] = 0.8; Anim.rate[e] = 1; Anim.blend[e] = 1;
   play(e, Clip.run, SADDLE.speed / HORSE.clip, 0, true, true);
-  saddle.on = true; saddle.ref = world.ref(e); saddle.from = g.time; saddle.until = g.time + SADDLE.life; saddle.stride = 0;
+  saddle.on = true; saddle.ref = world.ref(e); saddle.from = g.time; saddle.until = g.time + SADDLE.life;
   Motion.ghost[p] = 1; Health.invuln[p] = Math.max(Health.invuln[p]!, g.time + 0.35);
   trodden.fill(-9);
   // Room on the Cart: one gets down beside him, to stay if there is room.

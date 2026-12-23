@@ -25,6 +25,12 @@ export const eater: KitSounds = {
       case SkillId.OnMyHead: m.playAt(kind === 0 ? lid : kind === 1 ? kept : back, x, z); if (kind === 2) m.duck(0.6, 0.4); break;
       case SkillId.Table: if (kind === 1) { m.playAt(dined, x, z); m.duck(0.3, 1.2); } break;
       case SkillId.Leave: if (kind === 1) m.playAt(chairGoes, x, z, 0.7); break;
+      // The other ways: the same things from the same kitchen, heard from the other side.
+      case SkillId.CrustWay: if (kind === 1) m.playAt(carry, x, z, 0.5, 1.4); else { m.playAt(breaks, x, z, 1, 0.8); m.playAt(breaks, x, z, 0.6, 1.3); } break;
+      case SkillId.SecondWay: m.playAt(drunk, x, z, 1, 0.75); m.playAt(back, x, z, 0.7, 1.2); m.duck(0.6, 0.4); break;
+      case SkillId.LetLieWay: if (kind === 1) { m.playAt(back, x, z, 1, 0.85); m.playAt(drunk, x, z, 0.7, 0.6); m.duck(0.6, 0.4); } else m.playAt(carry, x, z, 1, 0.75); break;
+      case SkillId.OnMyHeadWay: if (kind === 0) m.playAt(lid, x, z, 1, 1.25); else if (kind === 1) m.playAt(kept, x, z, 0.8, 0.7); break;
+      case SkillId.TableWay: if (kind === 0) m.playAt(loaf, x, z, 1.1, 0.7); else if (kind === 1) m.playAt(sin, x, z); else if (kind === 3) m.playAt(tap, x, z, 0.8, 0.8); else m.playAt(chairGoes, x, z, 0.7); break;
       default:
     }
   },
