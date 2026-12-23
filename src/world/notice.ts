@@ -31,7 +31,7 @@ const ROAD = { from: 25, to: 57, half: 7 } as const;
 export class Notice extends Generator {
   protected override readonly homeless = true;
   private readonly asked: number;
-  private readonly spec: NoticeSpec = { rooms: [], spots: { five: [], sit: [], rise: [], monks: [], nun: null!, osmer: [], walk: [] }, niches: [], shelves: [], bells: [], banners: [], candles: new Float32Array(0), out: null! };
+  private readonly spec: NoticeSpec = { rooms: [], spots: { five: [], sit: [], rise: [], monks: [], nun: null!, osmer: [], walk: [] }, niches: [], shelves: [], bells: [], taken: -1, banners: [], candles: new Float32Array(0), out: null! };
   private readonly flames: number[] = [];
   /** Everything of ours that has a place, to be moved along when the sheet is cut to size. */
   private readonly ours: { x: number; z: number }[] = [];
@@ -109,7 +109,7 @@ export class Notice extends Generator {
   private shelf(i: number, x: number, z: number, gap = 0) {
     const { b, root: f, rng } = this, L = SHELF.long, turn = f.t ? -1 : 1;
     this.spec.shelves.push(this.at(i, x, z, HALF)); b.solid(wx(f, x + 0.24, z), wz(f, x + 0.24, z), f.t ? L / 2 : 0.24, f.t ? 0.24 : L / 2, 0); b.claim(f, x, z - L / 2, x + 0.6, z + L / 2);
-    SHELF.boards.forEach((y, k) => { const n = 13; for (let q = 0; q < n; q++) { if (gap && k === 1 && q === 8) continue; const u = (q + 0.5) / n; this.flame(i, x + 0.22 + rng.range(-0.02, 0.02), y + 0.025, z - turn * (u - 0.5) * (L - 0.24), 0.10 + u * (k === 2 ? 0.52 : 0.36)); } });
+    SHELF.boards.forEach((y, k) => { const n = 13; for (let q = 0; q < n; q++) { if (gap && k === 1 && q === 8) continue; if (this.spec.taken < 0 && k === 1 && q === 7) this.spec.taken = this.flames.length / STRIDE; const u = (q + 0.5) / n; this.flame(i, x + 0.22 + rng.range(-0.02, 0.02), y + 0.025, z - turn * (u - 0.5) * (L - 0.24), 0.10 + u * (k === 2 ? 0.52 : 0.36)); } });
   }
   private banner(i: number, x: number, z: number, rot: number) { const q = { ...this.at(i, x, z, rot), dye: this.spec.banners.length % 3 }; this.ours[this.ours.length - 1] = q; this.spec.banners.push(q); this.b.claim(this.root, x - 0.5, z - 0.5, x + 0.5, z + 0.5); }
   private rises(i: number, z: number) {
@@ -142,7 +142,7 @@ export class Notice extends Generator {
     const { b, root: f, rng, spec } = this, i = R.Pouring, L = 28, far = z - L, h = 10;
     for (const s of [-1, 1]) for (const u of [5, 11, 17, 23]) this.column(i, s * 6.2, z - u);
     // The shelves with the row of everybody's candles, down the wall one sees.
-    for (const u of [20.2, 14, 7.8]) this.shelf(i, -h, z - u, u === 20.2 ? 1 : 0);
+    for (const u of [20.2, 14, 7.8]) this.shelf(i, -h, z - u, u === 14 ? 1 : 0);
     const S = spec.spots;
     // Two vats by the far end, and the tables with the moulds down the near aisle and between the pillars.
     for (const s of [-1, 1]) {

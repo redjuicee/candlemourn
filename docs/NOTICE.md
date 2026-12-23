@@ -58,3 +58,11 @@ Loaded only when it is played; one night's files stay under 14 MB. `?notice` goe
 - **Sound** `src/audio/kits/notice.ts`: the band is silent that night. The song is whole, nine notes to a line, by six: string (Mourner), bell (Ringer), spade on stone (Sexton), hum (Teller), staff (Bidder), low voice (Sin-Eater). Whoever is next in `TUNE` has the tune when the one who had it forgets. The Keeping has a candle's heart and a lantern, the stair eight notes, and the ninth is heard indoors, with a kettle.
 - **Effects** `src/fx/nights/notice.ts`, over the hall's own (`fx/places/hall.ts`).
 - **To look at it**: `src/ui/sandbox.html?state=notice-offer` and the others listed in `sandbox.ts`; `node bench/noticepage.mjs <out>` also checks that all of the bar is back; `node bench/noticenight.mjs <out>` goes through the real thing.
+
+## Built: the ground
+
+- `world/notice.ts` lays it (JobId.Notice, `?notice`), `world/hallnet.ts` says what is on it: rooms, gate `i` out of room `i`, spots, niches in the order they go out, shelves, bells, candles, the way down. The plan lies either way over the diagonal, by the seed.
+- `game/notice/hall.ts` says what burns: `hall.light[room]` 1 to 0 (its candles go out one by one, big lights and air sink with them), `hall.out(i)` for a name, `hall.bells`, `hall.beat`, `hall.taken`. Wishes only: `hall.now` is how it looks.
+- What is whole is made in code (`fx/places/hallart.ts`, `hall.ts`): no file was added. About 1,100 candles are one draw of wax and one of flames; 64 names are one draw; shelves, niches, banners, coping, carpet, bells, windows and the morning are one each.
+- The air is `DUSK_BLUE`, `GOLDEN`, `GONE` and `GREY` in `engine/mood.ts`.
+- Pictures: `node bench/hall.mjs <dir> porch,pouring,names,belfry,ninth,keeping,alone,road`.

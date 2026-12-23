@@ -50,6 +50,8 @@ export interface NoticeSpec {
   shelves: PointSpec[];
   /** Three bells, the right way up, in their frame: the middle under each, how large (1 is a metre and a half across), looking into the room. */
   bells: (PointSpec & { size: number })[];
+  /** Which of `candles` he takes from the row (`hall.taken`). */
+  taken: number;
   /** Banners on their poles, and which of the abbey's three colours each has. */
   banners: (PointSpec & { dye: number })[];
   /** Every small flame: x, y, z of its foot, how tall the candle is, its room, and when it goes out as `hall.light` of that room goes from 1 to 0 (the ones with a high number first). STRIDE each. */

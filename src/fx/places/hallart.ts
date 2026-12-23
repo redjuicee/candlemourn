@@ -103,15 +103,22 @@ export function morningGeometry(): BufferGeometry {
   }
   const flat = g.toNonIndexed(); flat.computeVertexNormals();
   list.push(part(flat, (x, _y, z) => {
-    const side = Math.abs(x - bend(z)), t = 0.86 + 0.16 * Math.sin(x * 2.1 + z * 0.7) * Math.sin(z * 1.7 - x), k = Math.max(0, Math.min(1, (side - 1.5) / 0.9)), rut = side > 0.5 && side < 1.05 ? 0.78 : 1;
-    return { c: [(0.235 * rut * (1 - k) + 0.150 * k) * t, (0.200 * rut * (1 - k) + 0.185 * k) * t, (0.150 * rut * (1 - k) + 0.085 * k) * t], rough: 0.96, metal: 0 };
+    const side = Math.abs(x - bend(z)), t = 0.86 + 0.16 * Math.sin(x * 2.1 + z * 0.7) * Math.sin(z * 1.7 - x), k = Math.max(0, Math.min(1, (side - 1.5) / 0.9)), rut = side > 0.5 && side < 1.05 ? 0.78 : 1, dry = Math.max(0, Math.sin(x * 0.45 + 1.2) * Math.sin(z * 0.31 + x * 0.12) + 0.25);
+    return { c: [(0.200 * rut * (1 - k) + (0.120 + dry * 0.09) * k) * t, (0.172 * rut * (1 - k) + (0.140 + dry * 0.05) * k) * t, (0.130 * rut * (1 - k) + 0.082 * k) * t], rough: 0.96, metal: 0 };
   }));
   // Tufts by the road, grey with dew, and a low dry wall on both hands with gaps in it.
-  for (let i = 0; i < 520; i++) {
-    const z = rng.range(9, 52), s = rng.chance(0.5) ? 1 : -1, x = bend(z) + s * (1.8 + rng.next() * rng.next() * 11), h = rng.range(0.12, 0.34), a = rng.range(0, 6.28), c = rng.range(0.8, 1.25), y = low + (Math.abs(x) > 8 ? (Math.abs(x) - 8) * 0.1 : 0) + 0.12;
-    for (let q = 0; q < 3; q++) { const b = a + q * 2.1, lean = rng.range(0.06, 0.16), bg = new BufferGeometry(); bg.setAttribute('position', new BufferAttribute(new Float32Array([x - Math.cos(b) * 0.035, y, z + Math.sin(b) * 0.035, x + Math.cos(b) * 0.035, y, z - Math.sin(b) * 0.035, x + Math.sin(b) * lean, y + h, z + Math.cos(b) * lean]), 3)); bg.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3)); list.push(part(bg, { c: [0.25 * c, 0.30 * c, 0.17 * c], rough: 0.9, metal: 0 })); }
+  for (let i = 0; i < 1500; i++) {
+    const z = rng.range(9, 52), s = rng.chance(0.5) ? 1 : -1, x = bend(z) + s * (1.8 + rng.next() * rng.next() * 11), h = rng.range(0.10, 0.42), a = rng.range(0, 6.28), c = rng.range(0.8, 1.25), y = low + (Math.abs(x) > 8 ? (Math.abs(x) - 8) * 0.1 : 0) + 0.12;
+    for (let q = 0; q < 3; q++) { const b = a + q * 2.1, lean = rng.range(0.06, 0.16), bg = new BufferGeometry(); bg.setAttribute('position', new BufferAttribute(new Float32Array([x - Math.cos(b) * 0.03, y, z + Math.sin(b) * 0.03, x + Math.cos(b) * 0.03, y, z - Math.sin(b) * 0.03, x + Math.sin(b) * lean, y + h, z + Math.cos(b) * lean]), 3)); bg.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3)); list.push(part(bg, { c: [0.20 * c, 0.215 * c, 0.115 * c], rough: 0.9, metal: 0 })); }
   }
-  for (const s of [-1, 1]) for (let z = 11; z < 50; z += 0.62) { if ((s < 0 && z > 27 && z < 40) || (z > 21 && z < 23.4)) continue; const h = rng.range(0.55, 0.68); for (let q = 0; q < 2; q++) { const c = rng.range(0.8, 1.15); list.push(part(new BoxGeometry(rng.range(0.4, 0.5), h / 2 - 0.02, rng.range(0.52, 0.62)).rotateY(rng.range(-0.08, 0.08)).translate(s * 6.1 + rng.range(-0.04, 0.04), low + 0.2 + h / 2 * (q + 0.5), z), { c: [0.27 * c, 0.27 * c, 0.255 * c], rough: 0.93, metal: 0 })); } }
+  for (const s of [-1, 1]) for (let z = 11; z < 50; z += 0.62) { if ((z > 26.5 && z < 35) || (z > 21 && z < 23.4)) continue; const h = rng.range(0.55, 0.68); for (let q = 0; q < 2; q++) { const c = rng.range(0.8, 1.15); list.push(part(new BoxGeometry(rng.range(0.4, 0.5), h / 2 - 0.02, rng.range(0.52, 0.62)).rotateY(rng.range(-0.08, 0.08)).translate(s * 6.1 + rng.range(-0.04, 0.04), low + 0.2 + h / 2 * (q + 0.5), z), { c: [0.27 * c, 0.27 * c, 0.255 * c], rough: 0.93, metal: 0 })); } }
+  // Thorns that have lost their leaves, a stone that says how far it is, and a heap of what was left over from the wall.
+  const branch = (x: number, y: number, z: number, dx: number, dy: number, dz: number, long: number, thick: number, deep: number) => {
+    const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l; const X = x + dx * long, Y = y + dy * long, Z = z + dz * long, c = new CylinderGeometry(thick * 0.6, thick, long, 5, 1, true).translate(0, long / 2, 0).rotateZ(-Math.acos(Math.max(-1, Math.min(1, dy)))).rotateY(Math.atan2(-dz, dx)).translate(x, y, z);
+    list.push(part(c, { c: [0.085, 0.074, 0.062], rough: 0.95, metal: 0 })); if (deep > 0) for (let i = 0, n = deep > 1 ? 3 : 2; i < n; i++) branch(X, Y, Z, dx + rng.range(-0.9, 0.9), dy + rng.range(-0.15, 0.6), dz + rng.range(-0.9, 0.9), long * rng.range(0.55, 0.85), thick * 0.58, deep - 1);
+  };
+  for (const [x, z] of [[-8.6, 13], [8.2, 17.5], [-9.4, 23.5], [9.6, 25], [-8, 44], [8.8, 43]] as const) branch(x, low + 0.1, z, rng.range(-0.2, 0.2), 1, rng.range(-0.2, 0.2), rng.range(1, 1.4), 0.15, 4);
+  list.push(part(new CylinderGeometry(0.2, 0.24, 0.75, 9).scale(1.1, 1, 0.6).translate(2.7, low + 0.42, 13.5), { c: [0.33, 0.33, 0.31], rough: 0.9, metal: 0 })); for (let i = 0; i < 9; i++) list.push(part(new SphereGeometry(rng.range(0.14, 0.27), 6, 4).scale(1.2, 0.7, 1).translate(rng.range(4.6, 5.7), low + 0.2, rng.range(21, 23.4)), { c: [0.25, 0.25, 0.235], rough: 0.95, metal: 0 }));
   return all(list.map((q) => (q.index ? q.toNonIndexed() : q)));
 }
 
