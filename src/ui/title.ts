@@ -69,7 +69,7 @@ export class Title {
   ready(other = '', left = ''): Promise<boolean> {
     this.p = 1;
     if (this.text) this.text.textContent = TITLE.ready;
-    const meaning = left ? this.el.querySelector('.meaning') : null; if (meaning) { meaning.textContent = left; meaning.classList.add('left'); }
+    const meaning = left ? this.el.querySelector('.meaning') : null; if (meaning) { meaning.textContent = left; meaning.classList.add('wasat'); }
     const b = h('button', 'start lk-btn main', left ? TITLE.goOn : TITLE.start); b.type = 'button';
     const o = other ? h('button', 'other lk-btn', other) : null; if (o) o.type = 'button';
     this.el.append(b, ...(o ? [o] : [])); this.el.classList.add('ready'); b.focus({ preventScroll: true });

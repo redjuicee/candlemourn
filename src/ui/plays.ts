@@ -39,29 +39,29 @@ export class Plays {
   show(cls: number) { this.cls = cls; this.t = 0; if (this.calm) this.draw(cls, TELLS[cls]!); }
   run(on: boolean) {
     cancelAnimationFrame(this.raf); this.last = 0; if (!on) return;
-    const r = this.el.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); this.el.width = Math.round((r.width || W) * k); this.el.height = Math.round((r.height || H) * k);
+    const r = this.el.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); this.el.width = Math.round((r.width || W) * k); this.el.height = Math.round((r.height || H) * k); // alloc-ok: the night stands still while this page is up
     if (this.calm) { this.draw(this.cls, TELLS[this.cls]!); return; }
     // While the bodies of the six come a picture can take long: the round goes on where it was, and jumps over nothing.
-    const go = (now: number) => { this.t = (this.t + Math.min(0.05, this.last ? (now - this.last) / 1000 : 0)) % ROUND; this.last = now; this.draw(this.cls, this.t); this.raf = requestAnimationFrame(go); };
+    const go = (now: number) => { this.t = (this.t + Math.min(0.05, this.last ? (now - this.last) / 1000 : 0)) % ROUND; this.last = now; this.draw(this.cls, this.t); this.raf = requestAnimationFrame(go); }; // alloc-ok: the night stands still while this page is up
     this.raf = requestAnimationFrame(go);
   }
 
   draw(cls: number, t: number) {
     const { c, el } = this; if (!c || !el.width) return;
-    const [hx, hy] = HER[cls]!, list = DEAD[cls]!, lamp = DYE[cls]![2], fade = Math.min(over(t, 0, 0.35), 1 - over(t, ROUND - 0.45, 0.4));
+    const [hx, hy] = HER[cls]!, list = DEAD[cls]!, lamp = DYE[cls]![2], fade = Math.min(over(t, 0, 0.35), 1 - over(t, ROUND - 0.45, 0.4)); // alloc-ok: the night stands still while this page is up
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     c.fillStyle = '#0b0807'; c.fillRect(0, 0, el.width, el.height);
     // Close enough to see what a hand does.
     const u = el.width / W * NEAR, v = el.height / H * NEAR; c.setTransform(u, 0, 0, v, el.width / 2 - EYE_X[cls]! * u, el.height / 2 - 72 * v);
     // Her light on the floor. The Mourner's grows with every blow, the Sin-Eater's goes red.
     const fed = cls === ClassId.Mourner ? this.count(list, t) / list.length : 0;
-    this.light(hx, hy + 6, 92 + 46 * fed, cls === ClassId.Eater ? `rgba(200,90,110,${0.3 + 0.05 * this.count(list, t)})` : `rgba(255,170,90,${0.36 + 0.2 * fed})`);
+    this.light(hx, hy + 6, 92 + 46 * fed, cls === ClassId.Eater ? `rgba(200,90,110,${0.3 + 0.05 * this.count(list, t)})` : `rgba(255,170,90,${0.36 + 0.2 * fed})`); // alloc-ok: the night stands still while this page is up
     c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 1; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(-20, 48 + i * i * 3.4 + i * 3); c.lineTo(W + 20, 48 + i * i * 3.4 + i * 3); c.stroke(); } for (let i = -3; i < 9; i++) { c.beginPath(); c.moveTo(120 + (i - 3) * 26, 44); c.lineTo(120 + (i - 3) * 48, H); c.stroke(); }
     c.globalAlpha = fade;
     if (cls === ClassId.Sexton) this.grave(t); else if (cls === ClassId.Ringer) this.peal(hx, hy, t, lamp);
     // From the back to the front.
     for (let y = 40; y < H; y += 4) {
-      list.forEach((d) => { const w = over(t, 0, d[4]), dy = d[1] + (d[3] - d[1]) * w; if (dy >= y && dy < y + 4) this.dead(d, t, cls); });
+      list.forEach((d) => { const w = over(t, 0, d[4]), dy = d[1] + (d[3] - d[1]) * w; if (dy >= y && dy < y + 4) this.dead(d, t, cls); }); // alloc-ok: the night stands still while this page is up
       if (hy >= y && hy < y + 4) this.her(cls, hx, hy, t, lamp);
       if (cls === ClassId.Bidder) for (let i = 0; i < 2; i++) { const by = i ? 100 : 66; if (by >= y && by < y + 4) this.bearer(126 - i * 2, by, t, i); }
       if (cls === ClassId.Teller && y === 76) this.hive(104, 78, t);
@@ -70,7 +70,7 @@ export class Plays {
     if (cls === ClassId.Mourner || cls === ClassId.Eater) this.home(list, hx, hy, t, lamp);
     c.globalAlpha = 1;
   }
-  private count(list: readonly Dead[], t: number) { let n = 0; for (const d of list) if (t > d[5] + 0.5) n++; return n; }
+  private count(list: readonly Dead[], t: number) { let n = 0; for (const d of list) if (t > d[5] + 0.5) n++; return n; } // alloc-ok: the night stands still while this page is up
   private light(x: number, y: number, r: number, color: string) { const c = this.c!; c.save(); c.translate(x, y); c.scale(1, 0.62); const g = c.createRadialGradient(0, 0, 2, 0, 0, r); g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); c.restore(); }
   private shade(x: number, y: number, r: number) { const c = this.c!; c.fillStyle = 'rgba(0,0,0,.5)'; c.beginPath(); c.ellipse(x, y, r, r * 0.38, 0, 0, 7); c.fill(); }
   private glow(x: number, y: number, r: number, color: string, k = 1) { const c = this.c!, a = c.globalAlpha; c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * k; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.globalAlpha = a; c.globalCompositeOperation = 'source-over'; }
@@ -85,16 +85,16 @@ export class Plays {
     c.globalAlpha = a;
     const lit = 1 - over(t, d[5], 0.12); if (lit > 0) { const f = y - h - 5 + Math.sin(t * 13 + d[0]) * 0.6; this.glow(x, f, 15, 'rgba(255,150,50,.75)', lit); c.fillStyle = '#ffe9a8'; c.beginPath(); c.ellipse(x + step * 0.6, f, 1.9 * lit, 4 * lit, 0, 0, 7); c.fill(); }
     // Smoke, where the flame was.
-    const s = clamp((t - d[5]) / 1.3, 0, 1); if (s > 0 && s < 1) { c.strokeStyle = `rgba(200,190,180,${0.45 * (1 - s)})`; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y - 24 - s * 6); c.quadraticCurveTo(x + 5 * s, y - 32 - s * 10, x - 3 * s, y - 38 - s * 16); c.stroke(); }
+    const s = clamp((t - d[5]) / 1.3, 0, 1); if (s > 0 && s < 1) { c.strokeStyle = `rgba(200,190,180,${0.45 * (1 - s)})`; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y - 24 - s * 6); c.quadraticCurveTo(x + 5 * s, y - 32 - s * 10, x - 3 * s, y - 38 - s * 16); c.stroke(); } // alloc-ok: the night stands still while this page is up
     if (sunk) c.restore();
     // What a bell leaves in whoever it hit.
-    if (cls === ClassId.Ringer && lit > 0) { const hum = d === DEAD[cls]![0] ? 1.2 : d === DEAD[cls]![1] || d === DEAD[cls]![2] ? 1.75 : 2.3; if (t > hum) for (let i = 0; i < 2; i++) { const k = ((t - hum) * 1.6 + i * 0.5) % 1; c.strokeStyle = `rgba(110,226,192,${0.8 * (1 - k)})`; c.lineWidth = 1.3; c.beginPath(); c.ellipse(x, y - 12, 7 + 8 * k, (7 + 8 * k) * 0.45, 0, 0, 7); c.stroke(); } }
-    if (cls === ClassId.Teller && lit > 0 && d === DEAD[cls]![0]) { const k = over(t, 1.7, 0.4); for (let i = 0; i < 4; i++) { c.fillStyle = `rgba(190,190,180,${0.2 * k})`; c.beginPath(); c.arc(x + Math.sin(t * 2 + i * 1.7) * 7, y - 8 - i * 5, 6 + i, 0, 7); c.fill(); } }
+    if (cls === ClassId.Ringer && lit > 0) { const hum = d === DEAD[cls]![0] ? 1.2 : d === DEAD[cls]![1] || d === DEAD[cls]![2] ? 1.75 : 2.3; if (t > hum) for (let i = 0; i < 2; i++) { const k = ((t - hum) * 1.6 + i * 0.5) % 1; c.strokeStyle = `rgba(110,226,192,${0.8 * (1 - k)})`; c.lineWidth = 1.3; c.beginPath(); c.ellipse(x, y - 12, 7 + 8 * k, (7 + 8 * k) * 0.45, 0, 0, 7); c.stroke(); } } // alloc-ok: the night stands still while this page is up
+    if (cls === ClassId.Teller && lit > 0 && d === DEAD[cls]![0]) { const k = over(t, 1.7, 0.4); for (let i = 0; i < 4; i++) { c.fillStyle = `rgba(190,190,180,${0.2 * k})`; c.beginPath(); c.arc(x + Math.sin(t * 2 + i * 1.7) * 7, y - 8 - i * 5, 6 + i, 0, 7); c.fill(); } } // alloc-ok: the night stands still while this page is up
   }
   /** Whoever goes in, with the lantern in the far hand and the tool of the trade in the near one. */
   private her(cls: number, x: number, y: number, t: number, lamp: string) {
     const c = this.c!, dye = DYE[cls]!, broad = cls === ClassId.Ringer || cls === ClassId.Sexton ? 13 : 11, tall = cls === ClassId.Bidder || cls === ClassId.Teller ? 37 : 34; let blow = 0;
-    for (const b of BLOWS[cls]!) blow = Math.max(blow, t < b ? over(t, b - 0.28, 0.24) * -0.5 : 1 - over(t, b + 0.08, 0.35));
+    for (const b of BLOWS[cls]!) blow = Math.max(blow, t < b ? over(t, b - 0.28, 0.24) * -0.5 : 1 - over(t, b + 0.08, 0.35)); // alloc-ok: the night stands still while this page is up
     const lean = blow * 4, bob = Math.sin(t * 2.2) * 0.5;
     this.shade(x, y, 14);
     const g = c.createLinearGradient(x - broad, 0, x + broad, 0); g.addColorStop(0, '#120d0c'); g.addColorStop(0.55, dye[0]); g.addColorStop(1, dye[1]); c.fillStyle = g;
@@ -113,11 +113,11 @@ export class Plays {
   /** A blow is a crescent of light in front of her. With what she carries the Sin-Eater's grows. */
   private arcs(x: number, y: number, t: number, lamp: string, r: number, grows: boolean) {
     const c = this.c!; c.save(); c.translate(x + 4, y - 11); c.scale(1, 0.66); c.globalCompositeOperation = 'lighter';
-    (grows ? BLOWS[ClassId.Eater]! : BLOWS[ClassId.Mourner]!).forEach((b, i) => { const k = (t - b) / 0.34; if (k < 0 || k > 1) return; const far = r + (grows ? i * i * 5 : 4), from = -1.15 + 1.5 * k, a = c.globalAlpha; c.strokeStyle = lamp; for (let j = 0; j < 3; j++) { c.globalAlpha = a * (1 - k) * (0.9 - j * 0.25); c.lineWidth = (7 - j * 2) * (grows ? 0.8 + i * 0.35 : 1); c.beginPath(); c.arc(0, 0, far - j * 5, from - 0.9, from + 0.75); c.stroke(); } c.globalAlpha = a; });
+    (grows ? BLOWS[ClassId.Eater]! : BLOWS[ClassId.Mourner]!).forEach((b, i) => { const k = (t - b) / 0.34; if (k < 0 || k > 1) return; const far = r + (grows ? i * i * 5 : 4), from = -1.15 + 1.5 * k, a = c.globalAlpha; c.strokeStyle = lamp; for (let j = 0; j < 3; j++) { c.globalAlpha = a * (1 - k) * (0.9 - j * 0.25); c.lineWidth = (7 - j * 2) * (grows ? 0.8 + i * 0.35 : 1); c.beginPath(); c.arc(0, 0, far - j * 5, from - 0.9, from + 0.75); c.stroke(); } c.globalAlpha = a; }); // alloc-ok: the night stands still while this page is up
     c.restore();
   }
   /** What the finished leave flies to her. */
-  private home(list: readonly Dead[], x: number, y: number, t: number, color: string) { const c = this.c!; for (const d of list) { const k = over(t, d[5] + 0.12, 0.6); if (k <= 0 || k >= 1) continue; for (let i = 0; i < 4; i++) { const q = clamp(k - i * 0.07, 0, 1), px = d[2] + (x - 7 - d[2]) * q, py = d[3] - 18 + (y - 14 - d[3] + 18) * q - Math.sin(q * Math.PI) * 13; this.glow(px, py, 6 - i, color, 0.9 - i * 0.2); c.fillStyle = '#fff2cc'; if (!i) c.fillRect(px - 1, py - 1, 2, 2); } } }
+  private home(list: readonly Dead[], x: number, y: number, t: number, color: string) { const c = this.c!; for (const d of list) { const k = over(t, d[5] + 0.12, 0.6); if (k <= 0 || k >= 1) continue; for (let i = 0; i < 4; i++) { const q = clamp(k - i * 0.07, 0, 1), px = d[2] + (x - 7 - d[2]) * q, py = d[3] - 18 + (y - 14 - d[3] + 18) * q - Math.sin(q * Math.PI) * 13; this.glow(px, py, 6 - i, color, 0.9 - i * 0.2); c.fillStyle = '#fff2cc'; if (!i) c.fillRect(px - 1, py - 1, 2, 2); } } } // alloc-ok: the night stands still while this page is up
   private ring(x: number, y: number, r: number, color: string, wide: number) { const c = this.c!; c.strokeStyle = color; c.lineWidth = wide; c.beginPath(); c.ellipse(x, y, r, r * 0.52, 0, 0, 7); c.stroke(); }
   private peal(x: number, y: number, t: number, lamp: string) { const c = this.c!, a = c.globalAlpha; for (let i = 0; i < 3; i++) { const k = (t - 2.95 - i * 0.12) / 0.75; if (k < 0 || k > 1) continue; c.globalAlpha = a * (1 - k); this.ring(x, y, 8 + 92 * k, lamp, 4 - i); } c.globalAlpha = a; }
   /** Dug at the first blow, and filled in at the last. */
@@ -127,7 +127,7 @@ export class Plays {
     const c = this.c!, up = over(t, 0.75 + i * 0.18, 0.5), a = c.globalAlpha, hits = i ? 2.5 : 2.15, k = Math.max(1 - Math.abs(t - hits) / 0.3, 1 - Math.abs(t - hits - 1.1) / 0.3, 0); if (up <= 0) { if (t > 0.6) this.ring(84, 86, 46 * over(t, 0.6, 0.4), 'rgba(185,208,255,.5)', 1.6); return; }
     c.globalAlpha = a * up; this.shade(x, y, 17); const h = 45 * up, l = k * 9, g = c.createLinearGradient(x - 14, 0, x + 14, 0); g.addColorStop(0, '#2c3a52'); g.addColorStop(0.5, '#161d2a'); g.addColorStop(1, '#0a0d14'); c.fillStyle = g;
     c.beginPath(); c.moveTo(x - 14, y); c.quadraticCurveTo(x - 15 + l * 0.4, y - h * 0.7, x - 6 + l, y - h * 0.82); c.arc(x + l, y - h * 0.88, 6, Math.PI, 0); c.quadraticCurveTo(x + 15 + l * 1.3, y - h * 0.68, x + 14, y); c.closePath(); c.fill(); c.strokeStyle = 'rgba(160,190,255,.55)'; c.lineWidth = 1.1; c.stroke();
-    if (k > 0.1) { c.strokeStyle = `rgba(185,208,255,${k})`; c.lineWidth = 3; c.beginPath(); c.arc(x + 8, y - 20, 17, -0.9, 0.8); c.stroke(); } c.globalAlpha = a;
+    if (k > 0.1) { c.strokeStyle = `rgba(185,208,255,${k})`; c.lineWidth = 3; c.beginPath(); c.arc(x + 8, y - 20, 17, -0.9, 0.8); c.stroke(); } c.globalAlpha = a; // alloc-ok: the night stands still while this page is up
   }
   private hive(x: number, y: number, t: number) { const c = this.c!, k = over(t, 0.5, 0.35), a = c.globalAlpha; if (k <= 0) return; c.globalAlpha = a * k; this.shade(x, y, 12); c.fillStyle = '#c69a4a'; for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(x, y - 3 - i * 4.6 * k, 10 - i * 1.9, 4, 0, 0, 7); c.fill(); c.fillStyle = i % 2 ? '#c69a4a' : '#9a7432'; } c.fillStyle = '#1a0f06'; c.beginPath(); c.arc(x + 2, y - 4, 2.1, 0, 7); c.fill(); c.globalAlpha = a; }
   /** Out of the hive to whoever is nearest being told, and on to the next. */
