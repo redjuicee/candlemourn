@@ -23,7 +23,7 @@ import { openWeights } from './foes.ts';
 import type { Game, Item, LeafRun, Notice } from './game.ts';
 import { BELOVED } from './data/finds.ts';
 import { AREA_COUNT, CLASS_COUNT, ClassId, Rarity, SLOT_COUNT } from './ids.ts';
-import { JOB_AREA, JOB_COUNT, JOB_ROUNDS, JobId, JOBS } from './data/jobs.ts';
+import { JOB_AREA, JOB_ROUNDS, JobId, JOBS } from './data/jobs.ts';
 import { readRoad, road, type RoadSave } from './jobs/road.ts';
 import { buildItem, canBeLoved, classOf, fits, leastOf, mostOf, sellPrice, slotOf } from './keepsakes.ts';
 import { refreshStats } from './player/state.ts';
