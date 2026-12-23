@@ -1,7 +1,7 @@
 /** The small jobs: their frame, their ground, their pay, and that the night she left waits as it was. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { JOB_AREA, JOB_COUNT, JOB_KEYS, JOBS } from '../../src/game/data/jobs.ts';
+import { JOB_AREA, JOB_COUNT, JobId, JOB_KEYS, JOBS } from '../../src/game/data/jobs.ts';
 import { rollItem, treasuresOf } from '../../src/game/keepsakes.ts';
 import { AREA_COUNT, ModelId, modelsFor, Rarity, Side } from '../../src/game/ids.ts';
 import { Fighter, Health } from '../../src/game/components.ts';
@@ -26,8 +26,9 @@ const choose = (sim: Simulation) => run(sim, 20, () => { if (sim.g.run.offers.le
 const slay = (sim: Simulation) => { const q = sim.g.world.query(Fighter, Health); for (let i = 0; i < q.count; i++) { const e = q.ids[i]!; if (Fighter.side[e] === Side.Dead) Health.hp[e] = Math.min(Health.hp[e]!, 1); } };
 export { choose, run, slay };
 
-test('each job has a round piece of ground, and she can walk from its start to every mark', () => {
-  for (let job = 1; job <= JOB_COUNT; job++) for (let seed = 1; seed <= 12; seed++) {
+// The Long Way Home is no round piece of ground but a road: test/world/longway.test.ts.
+test('each job but the longest has a round piece of ground, and she can walk from its start to every mark', () => {
+  for (let job = 1; job <= JOB_COUNT; job++) for (let seed = 1; job !== JobId.Home && seed <= 12; seed++) {
     const d = generate(seed, JOB_AREA[job]!, job), nav = createLocalNav(d), at = new Float32Array(2);
     assert.equal(d.job!.id, job); assert.equal(d.home, undefined); assert.equal(d.area ?? 0, JOB_AREA[job]);
     assert.ok(d.job!.r >= 9 && d.job!.r <= 16);

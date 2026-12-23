@@ -23,7 +23,7 @@ import { openWeights } from './foes.ts';
 import type { Game, Item, LeafRun, Notice } from './game.ts';
 import { BELOVED } from './data/finds.ts';
 import { AREA_COUNT, CLASS_COUNT, ClassId, Rarity, SLOT_COUNT } from './ids.ts';
-import { JOB_AREA, JOB_COUNT, JOB_ROUNDS, JOBS } from './data/jobs.ts';
+import { jobArea, JOB_COUNT, JOB_ROUNDS, JOBS } from './data/jobs.ts';
 import { buildItem, canBeLoved, classOf, fits, leastOf, mostOf, sellPrice, slotOf } from './keepsakes.ts';
 import { refreshStats } from './player/state.ts';
 import { setSold } from './sold.ts';
@@ -295,7 +295,7 @@ function own(raw: Loose, cls: number, points: number, weights: number): OwnSave 
 function toWork(g: Game, s: Save, job: JobSave) {
   const { ps, home, run, level } = g;
   home.waits = { run: s.run, seed: s.seed, bundle: s.bundle, tonight: s.tonight };
-  const { gifts: _none, ...fresh } = freshRun(JOB_AREA[job.id]!);
+  const { gifts: _none, ...fresh } = freshRun(jobArea(job.id, job.seed, s.candles));
   Object.assign(run, fresh); run.job = job.id; run.round = job.round;
   run.order = []; run.gifts.fill(0); run.offers = []; run.takes = 0; run.version++;
   home.bundle = null; level.state = 'playing'; level.chestsOpen.fill(0);

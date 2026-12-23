@@ -73,6 +73,12 @@ export const JOB_WORDS: readonly JobWords[] = [
     says: ['That is a ring. You could sit a little longer.', 'Some have walked over from the abbey.', 'That is river water on the grass.', 'The school is out.', 'That is all four roads.', 'Somebody they all remember.', 'They have come as a family.', 'It does not get any earlier.', 'Wax that falls by a lit lantern is worth twice.', 'The candle has burned down. The clock waits until there is wax.'],
     danger: '', after: ['You sat up a while. Somebody was glad of it.', 'You sat up until the kettle was cold.', 'You sat up half the night, and nobody lay there alone.', 'You sat up until they had run out of things to say.'], best: 'Sat up #',
   },
+  {
+    name: 'The Long Way Home', task: 'Walk them up', what: 'Some do not like to go by themselves. It is only the one road. It is only that it is long.', asks: 'Walk them up, would you. It is only the one road.',
+    begin: 'Walk them up', rule: 'Read the post, and choose. Whoever is behind you comes too.',
+    goals: ['Stretch # of %'], says: [], danger: '', reads: -1,
+    after: ['You did not get there. They sat down by the road, and they are in no hurry.', 'You got there. So did somebody.', 'You got there, and there are lights in the windows.', 'All of you got there, and somebody has put the kettle on.'], best: '# in the hundred',
+  },
 ];
 /** Seconds as she would read them off a clock. */
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; // alloc-ok: once a second, under the small map
