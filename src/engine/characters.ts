@@ -18,6 +18,7 @@ import type { Presenter, View } from './view.ts';
 import { DogParts } from './dogparts.ts';
 import { headOf, Petting } from './petting.ts';
 import { farthing, isHers } from '../game/systems/farthing.ts';
+import { isAlong } from '../game/along.ts';
 import type { Sky } from './sky.ts';
 import { coarser, rigFromGltf, type BakedClip, type Rig } from './rig.ts';
 import { hasStandIn, placeholderRig } from './placeholder.ts';
@@ -86,6 +87,8 @@ const OWN: readonly (readonly [number, number, number, number, number, number])[
 const COLD: ReadonlySet<number> = new Set([ModelId.Guest, ModelId.Horse]);
 /** Farthing stands in a little of the light that is there for her: a wet brown dog on a dark floor is not much to look at. */
 const HIS_LIGHT = 0.42;
+/** So does whoever comes along, a little more of it: a face she knows, and not one of the dead. */
+const THEIR_LIGHT = 0.6;
 const HEROES: ReadonlySet<number> = new Set([ModelId.Mourner, ModelId.Ringer, ModelId.Sexton, ModelId.Teller, ModelId.Bidder, ModelId.Eater]);
 
 export class Characters implements Presenter {
@@ -138,14 +141,16 @@ export class Characters implements Presenter {
     this.query = g.world.query(Transform, Model, Anim);
     this.wax = this.material(solid(v.quality)); this.line = this.outline(v);
     this.hers = isHers(g.home.candles);
-    await Promise.all([this.fetch(v, g.run.job === JobId.Wake ? modelsOfAll(this.hers) : modelsOfPlace(g.run.area, this.hers)), this.hero(v, g.ps.cls)]);
+    await Promise.all([this.fetch(v, g.run.job === JobId.Wake ? modelsOfAll(this.hers) : modelsOfPlace(g.run.area, this.hers)), this.hero(v, g.ps.cls), g.run.with >= 0 ? this.hero(v, (this.along = g.run.with)) : null]);
     this.ghost = new Mesh(this.rigs[kitFor(g.ps.cls).model]!.geometry, this.silhouette(v));
     this.ghost.name = 'the player behind others'; this.ghost.frustumCulled = false; this.ghost.matrixAutoUpdate = false; this.ghost.renderOrder = 27; v.fxScene.add(this.ghost);
   }
   /** One of the six and what comes with her: loaded for whoever goes in tonight. The others only while somebody is being picked, before anything moves. What is new has to be drawn once before it is needed (main.ts). */
-  hero(v: View, cls: number): Promise<void> { return (this.here[cls] ??= this.fetch(v, modelsWith(cls)).then(() => { this.stands[cls] = this.rigs[kitFor(cls).model] ? 1 : 0; }).catch((e: unknown) => { this.here[cls] = undefined; throw e; })); }
+  hero(v: View, cls: number): Promise<void> { return (this.here[cls] ??= this.fetch(v, modelsWith(cls).filter((id) => !this.meshes[id])).then(() => { this.stands[cls] = this.rigs[kitFor(cls).model] ? 1 : 0; /* Left outside once she had gone in, and sent for after all: from the start. */ if (!this.stands[cls]) this.here[cls] = undefined; }).catch((e: unknown) => { this.here[cls] = undefined; throw e; })); }
   /** Set once she has gone in: whoever of the others is still on the way is left outside. */
   only = -1;
+  /** Whoever comes along (systems/company.ts) is let in as well. */
+  along = -1;
   /** Farthing goes along (systems/farthing.ts). */
   private hers = false;
   has(cls: number) { return this.stands[cls] === 1; }
@@ -159,7 +164,7 @@ export class Characters implements Presenter {
       let rig: Rig | null = null;
       try {
         const buf = await arrive(`./assets/char/${file}.glb`);
-        if (this.only >= 0 && !modelsWith(this.only).includes(id as ModelId)) return;
+        if (this.only >= 0 && !modelsWith(this.only).includes(id as ModelId) && (this.along < 0 || !modelsWith(this.along).includes(id as ModelId))) return;
         // A dev server answers missing files with its index page, so check for the glTF magic.
         if (buf && buf.byteLength > 20 && new DataView(buf).getUint32(0, true) === 0x46546c67) { const gltf = await loader.parseAsync(buf, ''); rig = rigFromGltf(gltf.scene, gltf.animations, file); }
       } catch (e) { if (e instanceof ForPlayer) throw e; console.warn(`character ${file} could not be read`, e); }
@@ -295,7 +300,7 @@ export class Characters implements Presenter {
     for (let falling = 0; falling < 2; falling++) for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, lying = g.world.has(e, Corpse);
       // Her coat on a chair stands there as somebody like her; what is seen of it is the chair (fx/nights).
-      if (Model.hidden[e] || (falling === 1) !== lying || !rigs[Model.id[e]!] || (e !== g.player && HEROES.has(Model.id[e]!))) continue;
+      if (Model.hidden[e] || (falling === 1) !== lying || !rigs[Model.id[e]!] || (e !== g.player && HEROES.has(Model.id[e]!) && !isAlong(g.world, e))) continue;
       const dx = Transform.x[e]! - v.focusX, dz = Transform.z[e]! - v.focusZ;
       if (dx * dx + dz * dz > CULL * CULL) continue;
       if (lying && Corpse.t[e]! > FALLING) { fallen[down++] = e; continue; }
@@ -380,7 +385,7 @@ export class Characters implements Presenter {
       data[o + 1] = ax * k * s; data[o + 9] = az * k * s;
     }
     data[o + 12] = hit; data[o + 13] = Math.max(Model.dissolve[e]!, this.gone[e]!); data[o + 14] = Model.flame[e]! * this.hush; data[o + 15] = Model.seed[e]!;
-    data[o + 16] = COLD.has(Model.id[e]!) || (Model.id[e] === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) ? -1 : Model.glow[e]!; data[o + 17] = e === p ? 1 : g.world.ref(e) === farthing.ref && !g.home.inside ? HIS_LIGHT : 0;
+    data[o + 16] = COLD.has(Model.id[e]!) || (Model.id[e] === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) ? -1 : Model.glow[e]!; data[o + 17] = e === p ? 1 : g.world.ref(e) === farthing.ref && !g.home.inside ? HIS_LIGHT : isAlong(g.world, e) ? THEIR_LIGHT : 0;
     // Whoever stands between the camera and the Mourner steps back into the dark a little.
     let veil = 0;
     if (e !== p && p >= 0) {

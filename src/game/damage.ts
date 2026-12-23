@@ -13,6 +13,7 @@ import { ROPE } from './data/schooldead.ts';
 import { DOOR } from './data/snowdead.ts';
 import { brick } from './systems/brick.ts';
 import { Mind } from './enemies/mind.ts';
+import { along, isAlong } from './along.ts';
 import type { Game } from './game.ts';
 import { AreaId, ClassId, Clip, ModelId, Side } from './ids.ts';
 import { play } from './anim.ts';
@@ -27,7 +28,14 @@ const FINISHING = { push: 1.45, least: 4.5 } as const;
  * dx, dz: unit push direction; push: knockback speed in m/s before mass.
  */
 export function damage(g: Game, target: number, source: number, amount: number, flags: number, dx: number, dz: number, push: number): number {
-  const { world, events } = g;
+  blow[0] = amount; blow[1] = dx; blow[2] = dz; blow[3] = push;
+  return struck(g, target, source, flags);
+}
+/** How much, which way and how hard, on their way from `damage` to `struck`: a fraction handed to a function this long becomes a heap object. */
+const blow = new Float64Array(4);
+function struck(g: Game, target: number, source: number, flags: number): number {
+  const { world, events } = g, dx = blow[1]!, dz = blow[2]!, push = blow[3]!;
+  let amount = blow[0]!;
   if (!world.isAlive(target) || !world.has(target, Health) || world.has(target, Corpse)) return 0;
   const onPlayer = target === g.player;
   if (onPlayer && g.ps.found > 0 && Health.invuln[target]! > g.time && !g.ps.dead) foundMissed(g, flags);
@@ -88,6 +96,8 @@ export function die(g: Game, e: number, by: number, dx: number, dz: number) {
   Health.hp[e] = 0;
   // The dog that likes her only lies down (systems/dog.ts).
   if (Model.id[e] === ModelId.Wickhound && Fighter.side[e] === Side.Mourner) return;
+  // Whoever comes along sits down (systems/company.ts).
+  if (isAlong(world, e)) { along.down = true; return; }
   const i = events.emit(Ev.Death, e, by, Model.id[e], Transform.x[e], 0, Transform.z[e]);
   events.dx[i] = dx; events.dz[i] = dz;
   if (e === g.player) { if (!g.ps.dead) { g.ps.dead = true; events.emit(Ev.PlayerDead, e); play(e, Clip.death, 1, 0.08); } return; }

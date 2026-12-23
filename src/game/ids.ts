@@ -140,8 +140,10 @@ const ONLY_WITH: readonly (readonly ModelId[])[] = [
 ];
 /** The ModelIds a night in `area` needs whoever goes in, and those `cls` adds. */
 export const modelsOfPlace = (area: number, dog = false): ModelId[] => modelsFor(area, dog).filter((id) => !ONLY_WITH.some((who) => who.includes(id)));
-/** Who may come to the Wake (jobs/wake.ts): everybody's dead, and none of those who keep a light. */
-export const modelsOfAll = (dog = false): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => (id !== ModelId.FerryDog || dog) && id !== ModelId.Osmer && id !== ModelId.Hester && id !== ModelId.Harvey && id !== ModelId.Allbright && !ONLY_WITH.some((who) => who.includes(id)));
+/** Who may come to the Wake (jobs/wake.ts): everybody's dead, none of those who keep a light, and nobody from a place that is not open yet: there may be no file of them. */
+export const modelsOfAll = (dog = false): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => (id !== ModelId.FerryDog || dog) && !ONLY_IN.some((who, a) => a >= AREA_COUNT && who.includes(id)) && id !== ModelId.Osmer && id !== ModelId.Hester && id !== ModelId.Harvey && id !== ModelId.Allbright && !ONLY_WITH.some((who) => who.includes(id)));
+/** Whose body each of the six has, by ClassId. */
+export const BODY_OF: readonly ModelId[] = [ModelId.Mourner, ModelId.Ringer, ModelId.Sexton, ModelId.Teller, ModelId.Bidder, ModelId.Eater];
 export const modelsWith = (cls: number): readonly ModelId[] => ONLY_WITH[cls] ?? ONLY_WITH[0]!;
 
 /** The seven places of the abbey, in the order of docs/LORE.md, the Late House, then the seven of the Weir and the seven of the Long Field in the same order. */

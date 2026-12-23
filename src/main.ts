@@ -136,6 +136,8 @@ async function boot() {
   g.run.area = area;
   // Skills done the other way, all opened: &ways=right,q,w,e,r.
   if (quick && url.has('ways')) { giveWays(g); g.home.ways = waysNamed(url.get('ways')!); }
+  // One of the others along: &with=ringer.
+  if (quick && url.has('with')) { const w = (CLASS_KEYS as readonly string[]).indexOf(url.get('with')!); if (w !== g.ps.cls) g.run.with = w; }
   // And with something on the scale: &heavy=5.
   if (quick) g.run.heavy = Math.max(0, Math.min(HEAVY.most, Math.floor(Number(url.get('heavy')) || 0)));
 
@@ -362,13 +364,15 @@ async function boot() {
   (window as unknown as { __cm: typeof api }).__cm = api;
   (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
   if (benching) window.dispatchEvent(new Event('pointerdown'));
+  /** The other five come only while somebody is being picked. Each is drawn once, out of sight, so that nothing is made later: the frame after it is the one that is seen. */
+  const bring = async (cls: number) => { if (crowd.has(cls)) return; await crowd.hero(view, cls); present(0); showAll(); pipeline.render(scene, fxScene, camera); present(0); draw(); await gpuIdle(renderer); };
+  // Somebody at the long table says yes: their body comes while the page is up, and is drawn once behind it.
+  shell.fetches = async (cls) => { crowd.along = cls; await bring(cls); };
   // The door stands open behind the title: one ordinary frame of the first stair.
   if (quick) title.close(); else {
     present(0); draw();
     // Behind the title: the stone's finest level, then the pictures of the pages.
     void halls.sharpen().then(() => paintRest(g));
-    /** The other five come only while somebody is being picked. Each is drawn once, out of sight, so that nothing is made later: the frame after it is the one that is seen. */
-    const bring = async (cls: number) => { if (crowd.has(cls)) return; await crowd.hero(view, cls); present(0); showAll(); pipeline.render(scene, fxScene, camera); present(0); draw(); await gpuIdle(renderer); };
     const bringAll = async () => { paintRest(g, true); for (let c = 0; c < CLASS_KEYS.length && crowd.only < 0; c++) await bring(c); };
     if (first) bringAll().catch(() => {}); // whoever is picked is asked for once more
     // The very first time, how it began: five pages (ui/story), the first of which is drawn while the title is up.

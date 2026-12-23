@@ -94,6 +94,31 @@ export function blowNear(g: Game, seconds: number, margin: number): boolean {
   return false;
 }
 
+/** A sign on the floor that is about to be a blow where somebody stands: its number, and which way is out, or -1. `berth`: how much wider than it is; out: x, z, and the moment it lands. Only looks. */
+export function signOver(g: Game, px: number, pz: number, seconds: number, berth: number, way: Float64Array): number {
+  if (game !== g) return -1;
+  let best = -1, soon = g.time + seconds;
+  for (let i = 0; i < MAX; i++) {
+    if (!live[i] || at[i]! > soon) continue;
+    if (bound[i]) { const by = g.world.deref(owner[i]!); if (by < 0 || g.world.has(by, Corpse)) continue; }
+    let ux = px - x[i]!, uz = pz - z[i]!;
+    const kind = shape[i]!, d = Math.sqrt(ux * ux + uz * uz) || 1, R = r[i]!, in0 = extra[i]!;
+    if (kind === TelegraphShape.Circle || kind === TelegraphShape.Ring || kind === TelegraphShape.Arc) {
+      const from = kind === TelegraphShape.Ring ? in0 : kind === TelegraphShape.Arc ? R - ARC_DEPTH : 0;
+      if (d > R + berth || d < from - berth) continue;
+      if (kind === TelegraphShape.Arc && ux * dx[i]! + uz * dz[i]! < Math.cos(in0) * d - berth) continue;
+      const sign = from > 0.5 && d - from < R - d ? -1 : 1; ux *= sign / d; uz *= sign / d;
+    } else {
+      const along = ux * dx[i]! + uz * dz[i]!, across = ux * dz[i]! - uz * dx[i]!, half = kind === TelegraphShape.Line ? in0 : Math.tan(Math.min(1.4, in0)) * Math.max(0, along);
+      if (along < -berth || along > R + berth || Math.abs(across) > half + berth) continue;
+      const side = across >= 0 ? 1 : -1, out = kind === TelegraphShape.Cone && R - along < half - Math.abs(across);
+      if (out) { ux = dx[i]!; uz = dz[i]!; } else { ux = dz[i]! * side; uz = -dx[i]! * side; }
+    }
+    best = i; soon = at[i]!; way[0] = ux; way[1] = uz; way[2] = soon;
+  }
+  return best;
+}
+
 /** Lands what is due. Called by both the enemy and the boss system; runs once a step. */
 export function stepStrikes(g: Game, addZone: AddZone) {
   if (game !== g || g.tick < lastTick) resetStrikes(g);

@@ -57,6 +57,17 @@ export class Kindnesses {
     this.tOn[i] = 1; this.tx[i] = x; this.ty[i] = y; this.tz[i] = z; this.tTo[i] = to >= 0 ? g.world.ref(to) : 0; this.ex[i] = ex; this.ey[i] = 1; this.ez[i] = ez; this.tColor[i] = c;
   }
 
+  /** Chestnuts, by far the most often seen: where, how wide and how small it is stand in `fx.spot`. */
+  private pops() {
+    const fx = this.fx, p = fx.parts, s = fx.spot, x = s[0]!, y = s[1]!, z = s[2]!, r = s[3]!, few = s[4]!;
+    // It pops: a crack of light, brown shells flying, a small ring as wide as it reaches.
+    const R0 = r > 0 ? r : KINDNESS.chestnuts.radius;
+    p.spawn(goldFlare, x, y + 0.7, z, 0, 0, 0, 0.35 + 0.6 * few); p.burst(R.fireSmall, 4 * few, x, y + 0.6, z, 0.12, 2, 0.6); p.ring(goldSpark, 4 + 9 * few, x, y + 0.6, z, 0.2, R0 * 3, 1.6, 0.9); p.burst(R.ember, 4, x, y + 0.6, z, 0.2, 1.5, 1);
+    fx.solids.chips(SHELL_BROWN, 0.5, 3 + 4 * few, x, y + 0.7, z, y, 0, 0, 4, 3.4, 0.1, 1.8);
+    fx.stamp(D.Shock, x, y, z, R0 * 1.05, 0, 1, 0.12, HERS, 0.34 * few, 0.04, 0.24);
+    if (few > 0.4) fx.lights.flash(x, y + 1, z, HERS, 1.1 * few, R0 * 1.5, 0.2);
+  }
+
   /** `k`: which kindness; a find borrows the look of one. */
   event(g: Game, i: number, k: number) {
     const b = g.events, fx = this.fx, p = fx.parts, a = b.a[i]!, dx = b.dx[i]!, dz = b.dz[i]!, r = b.v[i]!, who = a >= 0 && g.world.isAlive(a) ? a : -1, y = who >= 0 ? Transform.y[who]! : 0;
@@ -66,15 +77,7 @@ export class Kindnesses {
     let few = 1;
     if (k === Kind.chestnuts || k === Kind.thread || k === Kind.window || k === Kind.smallLights || k === Kind.nettles || k === Kind.elbows) { few = 1 / (1 + this.m[3]! * 0.45); this.m[3] = Math.min(12, this.m[3]! + 1); }
     switch (k) {
-      case Kind.chestnuts: {
-        // It pops: a crack of light, brown shells flying, a small ring as wide as it reaches.
-        const R0 = r > 0 ? r : KINDNESS.chestnuts.radius;
-        p.spawn(goldFlare, x, y + 0.7, z, 0, 0, 0, 0.35 + 0.6 * few); p.burst(R.fireSmall, 4 * few, x, y + 0.6, z, 0.12, 2, 0.6); p.ring(goldSpark, 4 + 9 * few, x, y + 0.6, z, 0.2, R0 * 3, 1.6, 0.9); p.burst(R.ember, 4, x, y + 0.6, z, 0.2, 1.5, 1);
-        fx.solids.chips(SHELL_BROWN, 0.5, 3 + 4 * few, x, y + 0.7, z, y, 0, 0, 4, 3.4, 0.1, 1.8);
-        fx.stamp(D.Shock, x, y, z, R0 * 1.05, 0, 1, 0.12, HERS, 0.34 * few, 0.04, 0.24);
-        if (few > 0.4) fx.lights.flash(x, y + 1, z, HERS, 1.1 * few, R0 * 1.5, 0.2);
-        break;
-      }
+      case Kind.chestnuts: { const s = fx.spot; s[0] = x; s[1] = y; s[2] = z; s[3] = r; s[4] = few; this.pops(); break; }
       case Kind.thread: {
         // From whoever was struck to the next, and a knot of light where it holds.
         const from = b.y[i]! > 0 ? b.y[i]! : 1, far = r > 0 ? r : 3, tx = who >= 0 ? Transform.x[who]! : x + dx * far, tz = who >= 0 ? Transform.z[who]! : z + dz * far;

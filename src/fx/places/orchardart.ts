@@ -18,6 +18,8 @@ type N = any;
 
 /** Cells of the map of the frost, along one side, and metres of ground beyond the hedge that it still covers. */
 const MAP = 96, BEYOND = 5;
+/** Metres of the hill beyond that, dark and white over, so that nobody stands at the edge of nothing. */
+const HILL = 46;
 
 /** The grass, and what is on it. The frost grows and melts by itself in a small map on the main thread, a quarter of it each frame. */
 export class Frost {
@@ -34,19 +36,21 @@ export class Frost {
     g.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const m = new MeshStandardNodeMaterial(); m.name = 'fx frost'; m.metalness = 0;
     const o: N = this.over, p: N = attribute('position', 'vec3');
-    m.positionNode = vec3(p.x.mul(o.z).add(o.x), 0.03, p.z.mul(o.z).add(o.y));
+    m.positionNode = vec3(p.x.mul(o.z.add(HILL)).add(o.x), 0.03, p.z.mul(o.z.add(HILL)).add(o.y));
     const at: N = positionWorld.xz, uv: N = at.sub(o.xy).div(max(o.z.mul(2), 1)).add(0.5);
     const here: N = texture(this.map, uv), big: N = texture(noise, at.mul(0.11)), mid: N = texture(noise, at.mul(0.43).add(0.31)), fine: N = texture(noise, at.mul(1.9).add(0.17)), blades: N = texture(noise, vec2(at.x.sub(at.y).mul(2.6), at.x.add(at.y).mul(0.75)));
     // It comes in along the blades: ferns first, then white.
     const ragged: N = mid.x.sub(0.5).mul(0.55).add(fine.z.mul(0.22)).add(blades.y.sub(0.5).mul(0.35)), ice: N = ramp(0.34, 0.62, here.x.add(ragged)), edge: N = ramp(0.22, 0.42, here.x.add(ragged)).mul(ice.oneMinus());
     const speck: N = texture(noise, at.mul(3.1)), petal: N = ramp(0.80, 0.85, speck.y.add(here.y.mul(0.17)).add(mid.x.sub(0.5).mul(0.10))).mul(ramp(0.10, 0.5, here.y));
-    const far: N = here.z;
+    const far: N = here.z, land: N = ramp(0.0, 0.16, far.sub(mid.x.mul(0.6).add(0.05))), away: N = ramp(0.0, 0.62, positionWorld.xz.sub(o.xy).length().sub(o.z.mul(0.8)).div(HILL)).oneMinus();
     m.colorNode = Fn(() => {
-      Discard(far.lessThan(mid.x.mul(0.6).add(0.12)));
       const grass: N = mix(vec3(0.026, 0.050, 0.018), vec3(0.070, 0.112, 0.036), saturate(blades.x.mul(0.7).add(big.x.sub(0.5).mul(1.1)))).mul(fine.x.mul(0.45).add(0.75)).toVar();
       grass.assign(mix(grass, vec3(0.72, 0.47, 0.44), petal.mul(0.85)));
       const white: N = mix(vec3(0.30, 0.37, 0.44), vec3(0.78, 0.86, 0.94), saturate(blades.x.mul(0.75).add(fine.y.mul(0.5)).sub(0.08)));
-      return mix(mix(grass, vec3(0.40, 0.50, 0.55), edge.mul(blades.y.mul(0.8))), white, ice.mul(0.92));
+      const near: N = mix(mix(grass, vec3(0.40, 0.50, 0.55), edge.mul(blades.y.mul(0.8))), white, ice.mul(0.92));
+      // Old plough lines under grass, whiter where it is higher, and gone into the night a long way before the end of it.
+      const hill: N = mix(vec3(0.030, 0.044, 0.026), vec3(0.075, 0.092, 0.088), saturate(big.x.sub(0.30).mul(1.1).add(sin(at.x.mul(0.62).add(at.y.mul(0.38)).add(mid.x.mul(1.2))).mul(0.22)))).mul(fine.x.mul(0.3).add(0.85));
+      return mix(hill.mul(away), near, land);
     })();
     m.roughnessNode = mix(float(0.95), mix(float(0.55), float(0.28), fine.x), ice);
     // A slope for every blade, so that lanterns lie on it.

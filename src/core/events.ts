@@ -137,6 +137,8 @@ export const Ev = {
   Asked: 68,
   /** A door of the Round (systems/knock.ts). a: who knocked, b: which door, c: 0 it is opened (v: how many take their hats off, w: seconds it stands open), 1 it is shut again, x/z: its step, dx/dz: the way the light falls */
   Knock: 69,
+  /** Whoever comes along (systems/company.ts). a: they, or -1, b, v and w by what it is, c: CompanyNews in game/data/company.ts, x/y/z: where */
+  Company: 70,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

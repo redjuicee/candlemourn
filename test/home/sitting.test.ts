@@ -159,7 +159,7 @@ test('years in the trade: one, six, ten, twenty-five, a hundred, so many for eac
 test('the register: kindnesses, going out, what is found, pennies; kept with the house, whoever is out', () => {
   const r = night(savedNight(3)), { g } = r; r.leave(); g.events.emit(Ev.Kindness, r.p, 1, Kind.soup); g.events.emit(Ev.Kindness, r.p, 2, Kind.soup); g.events.emit(Ev.ChestOpen, r.p, -1, 0, 5, 0, 5); r.fall(); r.run(0.1); dropLoot(g, r.d.start.x, r.d.start.z, 3, Rarity.Cherished);
   assert.deepEqual(['kindness.soup', 'deaths', 'pennies', 'found.cherished'].map((k) => counts(g)[k]), [2, 1, 25, 1]);
-  const s = r.kept(); assert.deepEqual(s.register.counts, counts(g)); assert.deepEqual(nextNight(s).register, { ...s.register, counts: goOut(s.register.counts, 0) }); assert.equal(nextNight(s).trade.earned, s.trade.earned);
+  const s = r.kept(); assert.deepEqual(s.register.counts, counts(g)); assert.deepEqual(nextNight(s).register, { ...s.register, counts: goOut(s.register.counts, 0, s.cls) }); assert.equal(nextNight(s).trade.earned, s.trade.earned);
   // Reopened in the middle of the night: what was counted is not counted again.
   const again = night(s); again.g.ps.godMode = true; again.leave(); again.light(0); const once = { ...counts(again.g) }, half = night(again.kept()); half.g.ps.godMode = true; half.leave(); half.light(0); assert.equal(counts(half.g)['lamps'], 1); assert.equal(counts(half.g)['remembered'], once['remembered']); assert.equal(counts(half.g)['pennies'], once['pennies']); assert.equal(Math.floor(half.g.home.trade.earned), Math.floor(again.g.home.trade.earned));
 });

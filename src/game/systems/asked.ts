@@ -11,7 +11,7 @@ import { ASKED, ASKED_PAY as PAY, ASKED_WHEN as W, Quirk, QUIRKS as Q } from '..
 import { ASKED_GIFTS } from '../data/askedgifts.ts';
 import { ENEMIES } from '../data/enemies.ts';
 import { growth } from '../data/home.ts';
-import { FOUND_IDS, HOW_MANY, nightMark, PAID, timesFound, whoTonight } from '../askedafter.ts';
+import { FOUND_IDS, HOW_MANY, PAID, timesFound, whoTonight } from '../askedafter.ts';
 import { Brain, Corpse, Fighter, Health, Model, Motion, Transform } from '../components.ts';
 import { spawnEnemy, wake } from '../enemies/index.ts';
 import { enter, her, Mind, S } from '../enemies/mind.ts';
@@ -194,7 +194,7 @@ function finished(g: Game, x: number, z: number) {
   A.over = true;
   if (A.held > 0) { g.ps.chrism += A.held; A.held = 0; say(g, AskedNews.Gave, -1, x, z); }
   const { home } = g, { counts } = home.register, first = timesFound(counts, A.who) === 0;
-  count(g, FOUND_IDS[A.who]!); if (first) count(g, HOW_MANY); count(g, 'asked.times'); counts[PAID] = nightMark(g);
+  count(g, FOUND_IDS[A.who]!); if (first) count(g, HOW_MANY); count(g, 'asked.times'); counts[PAID[g.ps.cls]!] = home.night;
   pay(g, PAY.pennies + PAY.more * growth(strengthOf(g)), x, z); earn(g, PAY.years);
   if (first) {
     const base = findItem(ASKED_GIFTS[A.who] ?? '');

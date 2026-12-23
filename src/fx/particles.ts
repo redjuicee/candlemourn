@@ -128,7 +128,14 @@ export class Particles {
 
   /** A loose ball of particles: `speed` in every direction plus a shared push. */
   burst(s: Spec, n: number, x: number, y: number, z: number, radius: number, speed: number, up = 0, px = 0, pz = 0, scale = 1, delay = 0) {
-    const count = Math.ceil(n * this.share);
+    const c = this.c;
+    c[0] = n; c[1] = x; c[2] = y; c[3] = z; c[4] = radius; c[5] = speed; c[6] = up; c[7] = px; c[8] = pz; c[9] = scale; c[10] = delay;
+    this.bursting(s);
+  }
+  /** What `burst` and `ring` let fly: how many, place, radius, speed, up, push, scale, delay. */
+  private readonly c = new Float64Array(11);
+  private bursting(s: Spec) {
+    const c = this.c, x = c[1]!, y = c[2]!, z = c[3]!, radius = c[4]!, speed = c[5]!, up = c[6]!, px = c[7]!, pz = c[8]!, scale = c[9]!, delay = c[10]!, count = Math.ceil(c[0]! * this.share);
     for (let i = 0; i < count; i++) {
       const a = rnd() * 6.2832, h = spread(1), r = Math.sqrt(Math.max(0, 1 - h * h)), k = 0.35 + 0.65 * rnd(), sx = Math.cos(a) * r, sz = Math.sin(a) * r;
       this.spawn(s, x + sx * radius, y + h * radius, z + sz * radius, sx * speed * k + px * k, h * speed * k + up * (0.4 + 0.6 * rnd()), sz * speed * k + pz * k, scale, delay);
@@ -137,7 +144,12 @@ export class Particles {
 
   /** A flat ring moving outwards (negative speed: inwards) along the floor. */
   ring(s: Spec, n: number, x: number, y: number, z: number, radius: number, speed: number, up = 0, scale = 1, delay = 0) {
-    const count = Math.ceil(n * this.share), a0 = rnd() * 6.2832;
+    const c = this.c;
+    c[0] = n; c[1] = x; c[2] = y; c[3] = z; c[4] = radius; c[5] = speed; c[6] = up; c[9] = scale; c[10] = delay;
+    this.ringing(s);
+  }
+  private ringing(s: Spec) {
+    const w = this.c, x = w[1]!, y = w[2]!, z = w[3]!, radius = w[4]!, speed = w[5]!, up = w[6]!, scale = w[9]!, delay = w[10]!, count = Math.ceil(w[0]! * this.share), a0 = rnd() * 6.2832;
     for (let i = 0; i < count; i++) {
       const a = a0 + (i / count) * 6.2832 + spread(0.15), k = 0.75 + 0.5 * rnd(), c = Math.cos(a), q = Math.sin(a);
       this.spawn(s, x + c * radius, y, z + q * radius, c * speed * k, up * rnd(), q * speed * k, scale, delay);

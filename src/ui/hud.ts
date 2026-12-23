@@ -18,6 +18,7 @@ import { skillPicture, wayPicture } from './atlas.ts';
 import { WAYS_TEXT } from '../game/words/ways.ts';
 import { burden } from './kits/eater.ts';
 import { FACTS, WAY_FACTS } from './kits/index.ts';
+import { CompanyFace } from './nights/company.ts';
 import { settings } from './settings.ts';
 import { pointerOver } from './shell.ts';
 
@@ -180,7 +181,7 @@ export class Hud {
   private readonly candle = new Candle({ width: 44, wax: 82, flame: 50, pan: true, pins: true });
   private readonly health = new Vital('health', true, HEART); private readonly fire = new Vital('fire', false, FLAME);
   private readonly level: Txt; private readonly xp: Scale; private readonly tip: HTMLElement;
-  private readonly bowl = new Bowl(); private readonly laden: Flag; private readonly low: Flag; private readonly crowd: Txt; private readonly said: Animation; private readonly lowHud: Flag; private readonly dim: Flag; private readonly edge: HTMLElement; private readonly hurtEdge: Animation;
+  private readonly bowl = new Bowl(); private readonly along = new CompanyFace(); private readonly laden: Flag; private readonly low: Flag; private readonly crowd: Txt; private readonly said: Animation; private readonly lowHud: Flag; private readonly dim: Flag; private readonly edge: HTMLElement; private readonly hurtEdge: Animation;
   private readonly levelUp: Animation; private readonly pennies: Txt; private readonly pay: Animation; private readonly ails: Ails;
   private hurt = 0; private g: Game | null = null; private purse = -1; private owed = 0; private dry = 0; private tipAt = -1;
   /** Settles when the ironwork is there. */
@@ -206,7 +207,7 @@ export class Hud {
     this.edge = h('div', 'edge');
     const hurt = h('div', 'edge hurt');
     const crowd = h('p', 'crowd'); this.crowd = new Txt(crowd);
-    const laden = h('div', 'edge laden'); this.laden = new Flag(laden, 'on'); this.el.append(this.bowl.el);
+    const laden = h('div', 'edge laden'); this.laden = new Flag(laden, 'on'); this.el.append(this.bowl.el, this.along.el);
     root.append(this.edge, laden, hurt, this.el, crowd);
     this.said = ready(crowd, [{ opacity: 0 }, { opacity: 1, offset: 0.12, easing: 'linear' }, { opacity: 1, offset: 0.72 }, { opacity: 0 }], { duration: 3400 });
     this.ails = new Ails(this.el);
@@ -246,7 +247,7 @@ export class Hud {
     if (this.purse < 0 || ps.pennies < this.purse) { this.purse = ps.pennies; this.pennies.set(num(ps.pennies)); }
     else if (this.purse < ps.pennies && (this.owed += dt) > 0.05) { if (this.owed > 0.2) replay(this.pay); this.owed = 0; this.purse += Math.max(1, Math.ceil((ps.pennies - this.purse) / 6)); this.pennies.set(num(this.purse)); }
     const eats = ps.cls === ClassId.Eater; this.bowl.frame(eats); this.laden.set(eats && !ps.dead && sins.count >= SINS.heavy);
-    this.ails.frame(g);
+    this.ails.frame(g); this.along.frame(g);
     // A held right button that has run dry: the Flame trembles once, for the simulation only answers a press.
     const right = kitFor(ps.cls).bar[Bar.Second]!, short = (g.input.held & Button.Second) !== 0 && !ps.dead && !g.home.inside && ps.unlocked[right] === 1 && ps.flame < ps.cost[right]!;
     if (!short) this.dry = 0; else if (this.dry < DRY && (this.dry += dt) >= DRY) this.fire.refuse();

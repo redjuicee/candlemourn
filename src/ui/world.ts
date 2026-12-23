@@ -1,3 +1,4 @@
+import { far } from '../core/math.ts';
 import type { Query } from '../core/ecs.ts';
 import type { Game, Item } from '../game/game.ts';
 import type { View } from '../engine/view.ts';
@@ -27,6 +28,8 @@ import { RopeSign } from './nights/ropes.ts';
 import { isHers } from '../game/systems/farthing.ts';
 import { FARTHING_UI } from '../game/words/farthing.ts';
 import { DogSign } from './nights/farthing.ts';
+import { CompanySign } from './nights/company.ts';
+import { TABLE } from '../game/systems/home.ts';
 
 /** Items on the floor live in `ps.floorItems` once the combat side is in; before that, whoever set `shell.lootItem`. */
 export function itemOnFloor(g: Game, index: number): Item | null {
@@ -96,16 +99,20 @@ class Numbers {
     this.layer.to(this.ox, this.oy);
   }
 
-  add(p: Projector, target: number, x: number, y: number, z: number, amount: number, kind: number) {
+  add(p: Projector, target: number, x: number, y: number, z: number, amount: number, kind: number) { const q = this.q; q[0] = x; q[1] = y; q[2] = z; q[3] = amount; this.adding(p, target, kind); }
+  /** The numbers of `add`, so that none becomes a heap object on the way. */
+  private readonly q = new Float64Array(4);
+  private adding(p: Projector, target: number, kind: number) {
+    const q = this.q, amount = q[3]!;
     // The same body hit again at once: one number that grows.
     const window = kind === 2 ? 0.5 : 0.22;
-    for (let i = 0; i < POOL; i++) if (this.target[i] === target && this.kind[i] === kind && this.age[i]! < window) return this.grow(i, amount, kind === 2);
-    p.at(x, y, z);
+    for (let i = 0; i < POOL; i++) if (this.target[i] === target && this.kind[i] === kind && this.age[i]! < window) return this.grow(i, kind === 2);
+    p.at(q[0]!, q[1]!, q[2]!);
     if (!p.visible) return;
     const sx = p.x - this.ox, sy = p.y - this.oy;
     if (this.active > CROWD) {
       const near = 46 * screen.unit;
-      for (let i = 0; i < POOL; i++) if (this.kind[i] === kind && this.age[i]! < 0.3 && Math.abs(this.px[i]! - sx) < near && Math.abs(this.py[i]! - sy) < near * 0.6) return this.grow(i, amount, kind === 2);
+      for (let i = 0; i < POOL; i++) if (this.kind[i] === kind && this.age[i]! < 0.3 && Math.abs(this.px[i]! - sx) < near && Math.abs(this.py[i]! - sy) < near * 0.6) return this.grow(i, kind === 2);
     }
     let slot = -1, old = 0;
     for (let i = 0; i < POOL; i++) if (this.age[i]! > old) { old = this.age[i]!; slot = i; if (old >= LIFE) break; }
@@ -120,8 +127,8 @@ class Numbers {
     this.spot[slot]!.to(sx + side, sy);
     replay(this.rise[slot]!);
   }
-  private grow(i: number, amount: number, quiet: boolean) {
-    this.value[i] = this.value[i]! + amount;
+  private grow(i: number, quiet: boolean) {
+    this.value[i] = this.value[i]! + this.q[3]!;
     this.text[i]!.set(num(this.value[i]!));
     if (quiet) return;
     this.age[i] = 0.05; replay(this.rise[i]!, 50); replay(this.pop[i]!);
@@ -304,7 +311,7 @@ class Wall {
     if ((this.timer -= dt) <= 0) {
       this.timer = 0.15;
       let best = -1, d = NEAR;
-      if (!hush) for (let i = 0; i < list.length; i++) { const s = list[i]!, r = Math.hypot(s.x - px, s.z - pz) - (i === this.at ? LEAVE - NEAR : 0); if (r < d) { d = r; best = i; } }
+      if (!hush) for (let i = 0; i < list.length; i++) { const s = list[i]!, r = far(s.x - px, s.z - pz) - (i === this.at ? LEAVE - NEAR : 0); if (r < d) { d = r; best = i; } }
       if (best !== this.at && this.on.value) { this.on.set(false); this.timer = 0.35; if (best < 0) this.at = -1; return; }
       if (best >= 0 && !this.on.value) {
         const s = list[best]!, words: Inscription | undefined = INSCRIPTIONS[s.place][s.index];
@@ -366,9 +373,9 @@ class Signs {
     const { news } = this;
     // Never two on top of each other: the nearest one speaks for itself first.
     let near = 0, best = NEAR_THEM;
-    if (inside && !quiet) for (let i = 1; i <= 5; i++) { if (i > 3 && news[i] === 0) continue; const at = i === 5 ? home.pegs : home.people[i]!, d = Math.hypot(at.x - x, at.z - z); if (d < best) { best = d; near = i; } }
-    if (inside && !quiet && hung && news[6]! > 0 && Math.hypot(home.door.x + BOARD_X - x, home.door.z + BOARD_Z - z) < Math.min(best, 2.6)) near = 6;
-    if (inside && !quiet && news[7]! > 0 && Math.hypot(home.door.x + BOOK_X - x, home.door.z + BOOK_Z - z) < Math.min(best, 2.2)) near = 7;
+    if (inside && !quiet) for (let i = 1; i <= 5; i++) { if (i > 3 && news[i] === 0) continue; const at = i === 5 ? home.pegs : home.people[i]!, d = far(at.x - x, at.z - z); if (d < best) { best = d; near = i; } }
+    if (inside && !quiet && hung && news[6]! > 0 && far(home.door.x + BOARD_X - x, home.door.z + BOARD_Z - z) < Math.min(best, 2.6)) near = 6;
+    if (inside && !quiet && news[7]! > 0 && far(home.door.x + BOOK_X - x, home.door.z + BOOK_Z - z) < Math.min(best, 2.2)) near = 7;
     for (let i = 1; i <= 7; i++) {
       const show = inside && !quiet && (i === who || (i === near && !(who >= 6 && near >= 6))); const hangs = i > 3 && news[i] === 2 && inside && !large; this.on[i]!.set(show); this.fresh[i]!.set(hangs); if (!show && !hangs) continue;
       if (i === 6) { this.name[6]!.set(NIGHTS_UI.board); this.what[6]!.set(NIGHTS_UI.boardUnder); this.lit[6]!.set(who === 6); p.at(home.door.x + BOARD_X, TALL[6]!, home.door.z + BOARD_Z); this.spot[6]!.to(p.x, p.y); continue; }
@@ -377,7 +384,7 @@ class Signs {
       p.at(at.x, TALL[i]!, at.z); this.spot[i]!.to(p.x, p.y);
     }
     let at = null as { x: number; z: number } | null;
-    if (!quiet) { if (inside) { if (Math.hypot(home.door.x - x, home.door.z - z) < 3.4) at = home.door; } else for (let i = 0; i < home.doors.length; i++) { const d = home.doors[i]!; if (houseOpen(g, i) && Math.hypot(d.x - x, d.z - z) < 6) at = d; } }
+    if (!quiet) { if (inside) { if (far(home.door.x - x, home.door.z - z) < 3.4) at = home.door; } else for (let i = 0; i < home.doors.length; i++) { const d = home.doors[i]!; if (houseOpen(g, i) && far(d.x - x, d.z - z) < 6) at = d; } }
     // The board hangs beside the door: one of the two speaks at a time.
     if (inside && !quiet && (who === 6 || (near === 6 && !spot))) at = null;
     this.on[0]!.set(at !== null && !g.ps.dead); if (!at) return;
@@ -392,31 +399,34 @@ export class WorldLayer {
   hint = false; hush = false; /** Something is being said over the middle of the picture. */ title = false; /** And it is said large. */ large = false;
   /** Somebody is being hit just now; a page or the large map lies over everything. */ busy = false; covered = false;
   private readonly numbers: Numbers; private readonly loot: LootLabels; private readonly hover: Hover; private readonly wall: Wall; private readonly lost: Lost; private readonly signs: Signs; private readonly dishes: Dishes; private readonly remembered: Remembered; private readonly aside: Aside;
-  private readonly visitor: Visitor; private readonly rope: RopeSign; private readonly door: DoorSign; private readonly dog: DogSign;
+  private readonly visitor: Visitor; private readonly rope: RopeSign; private readonly door: DoorSign; private readonly dog: DogSign; private readonly along: CompanySign;
   constructor(root: HTMLElement, g: Game) {
-    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.aside = new Aside(root); this.visitor = new Visitor(root); this.rope = new RopeSign(root); this.door = new DoorSign(root); this.dog = new DogSign(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
+    this.wall = new Wall(root); this.numbers = new Numbers(root); this.loot = new LootLabels(root, g); this.hover = new Hover(root); this.lost = new Lost(root); this.signs = new Signs(root); this.aside = new Aside(root); this.visitor = new Visitor(root); this.rope = new RopeSign(root); this.door = new DoorSign(root); this.dog = new DogSign(root); this.along = new CompanySign(root); this.remembered = new Remembered(root); this.dishes = new Dishes(root);
   }
   /** A kindness was taken: index into KINDNESS_IDS. */
   took(kind: number) { this.dishes.took(kind); }
   /** F: takes the dish that is meant, or the nearest, or pulls the bell rope she stands by. False when there is neither. */
-  takeDish(g: Game) { return this.dishes.take(g) || this.rope.pull(g) || this.door.knock(g) || this.dog.pet(g); }
+  takeDish(g: Game) { return this.dishes.take(g) || this.rope.pull(g) || this.door.knock(g) || this.along.help(g) || this.dog.pet(g); }
   /** He is there, and would like it. */
   get byDog() { return this.dog.offers; }
   /** She stands near a bell rope that would do something. */
   get byRope() { return this.rope.offers; }
   /** She stands near a door that somebody would open. */
   get byDoor() { return this.door.offers; }
-  hit(target: number, x: number, y: number, z: number, amount: number, flags: number) {
+  /** Somebody was hit, or healed: event `i` says where and how much. */
+  hit(e: Game['events'], i: number) {
     if (!settings.damageNumbers) return;
+    const target = e.a[i]!, flags = e.c[i]!, x = e.x[i]!, y = e.y[i]!, z = e.z[i]!, amount = e.v[i]!;
     const mine = (flags & HitFlag.OnPlayer) !== 0;
     this.numbers.add(this.projector, target, x, mine ? y + 0.8 : y + 0.5, z, amount, mine ? 3 : flags & HitFlag.Burn ? 2 : flags & HitFlag.Crit ? 1 : 0);
   }
-  heal(x: number, y: number, z: number, amount: number) { if (settings.damageNumbers) this.numbers.add(this.projector, -2, x, y + 1.6, z, amount, 4); }
+  heal(e: Game['events'], i: number) { if (settings.damageNumbers) this.numbers.add(this.projector, -2, e.x[i]!, e.y[i]! + 1.6, e.z[i]!, e.v[i]!, 4); }
   frame(v: View, g: Game, dt: number) {
     const p = this.projector;
     p.read(v);
     this.numbers.frame(p, v, dt); this.hover.frame(g, p, dt); this.loot.frame(g, p, dt, this.hover, this.hint, this.busy); this.wall.frame(g, p, dt, this.hush); this.lost.frame(g, p); this.signs.frame(g, p, this.title, this.large); this.aside.frame(g, p, this.title || this.covered); this.visitor.frame(g, p, dt, this.title || this.covered); this.rope.frame(g, p, this.covered); this.door.frame(g, p, this.covered); this.dog.frame(g, p, this.covered || this.title); this.remembered.frame(g, p, dt); this.dishes.frame(g, p, dt, this.busy, this.covered, this.title);
+    const over = g.input.hover ? g.world.deref(g.input.hover) : -1; this.along.frame(g, p, this.covered, this.title || g.home.talking > 0 || g.home.coats || g.home.booking || g.home.reading, over >= 0 && g.world.has(over, Doorway) && Doorway.index[over] === TABLE);
   }
-  clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); this.visitor.clear(); this.rope.clear(); this.door.clear(); this.dog.clear(); }
+  clear() { this.numbers.clear(); this.remembered.clear(); this.dishes.clear(); this.aside.clear(); this.visitor.clear(); this.rope.clear(); this.door.clear(); this.dog.clear(); this.along.clear(); }
   rehearse(on: boolean) { this.loot.rehearse(on); }
 }

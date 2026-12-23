@@ -7,6 +7,7 @@ import { playerSystem, spawnPlayer } from './player/player.ts';
 import { askedSystem } from './systems/asked.ts';
 import { almanackSystem } from './systems/almanack.ts';
 import { addZone, combatSystem, fireProjectile } from './systems/combat.ts';
+import { companySystem } from './systems/company.ts';
 import { farthingSystem } from './systems/farthing.ts';
 import { findSystem } from './systems/finds.ts';
 import { corpseSystem } from './systems/corpses.ts';
@@ -32,7 +33,7 @@ const mourner: System = { name: 'spawn player', init(g) { spawnPlayer(g); }, ste
 
 /** The simulation, in step order. See docs/ARCHITECTURE.md. */
 export const systems: System[] = [
-  mourner, playerSystem, createHomeSystem(), ropeSystem, knockSystem, kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), farthingSystem, combatSystem, statusSystem, movementSystem, snowSystem, lootSystem, tradeSystem, noticeSystem, almanackSystem, eliteSystem, askedSystem, happeningSystem, cornSystem,
+  mourner, playerSystem, createHomeSystem(), ropeSystem, knockSystem, kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), farthingSystem, companySystem, combatSystem, statusSystem, movementSystem, snowSystem, lootSystem, tradeSystem, noticeSystem, almanackSystem, eliteSystem, askedSystem, happeningSystem, cornSystem,
   createLevelSystem({ spawnEnemy, spawnBoss, dropLoot, wakePack }), callerSystem, corpseSystem, deedSystem, visitorSystem,
 ];
 
@@ -46,5 +47,5 @@ export const jobFight = (extra: System[]): System[] => [jobSystems[0]!, ...extra
 
 /** The same without a level to run: for the arena and the benchmark, which bring their own crowd. */
 export const arenaSystems = (extra: System[]): System[] => [
-  mourner, ...extra, playerSystem, kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), combatSystem, statusSystem, movementSystem, snowSystem, lootSystem, eliteSystem, cornSystem, corpseSystem,
+  mourner, ...extra, playerSystem, kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), companySystem, combatSystem, statusSystem, movementSystem, snowSystem, lootSystem, eliteSystem, cornSystem, corpseSystem,
 ];

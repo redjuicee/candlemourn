@@ -95,8 +95,9 @@
 /* ------------------------------------------------------------------ the well-remembered */
 .plate { left: 0; top: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; }
 .plate.on { visibility: visible; opacity: 1; transition: opacity .25s; }
-.plate .inner { position: absolute; left: -17rem; bottom: 0; width: 34rem; display: grid; justify-items: center; text-align: center; padding-bottom: .6rem; }
-.plate .inner::before { content: ""; position: absolute; inset: -1.4rem -3rem -.4rem; z-index: -1; background: radial-gradient(50% 50% at 50% 56%, rgba(5,4,3,.82), rgba(5,4,3,.5) 58%, transparent); }
+/* Wide enough for one line under the name; what is told when one points at them keeps to a column. */
+.plate .inner { position: absolute; left: -29rem; bottom: 0; width: 58rem; display: grid; justify-items: center; text-align: center; padding-bottom: .6rem; }
+.plate .inner::before { content: ""; position: absolute; inset: -1.4rem 9rem -.4rem; z-index: -1; background: radial-gradient(50% 50% at 50% 56%, rgba(5,4,3,.82), rgba(5,4,3,.5) 58%, transparent); }
 .plate .title { display: flex; align-items: center; gap: .9rem; }
 .plate .marks { display: flex; gap: .4rem; color: #ffcf8a; --cut: #17100b; --hot: #ff7a2a; }
 .plate .marks svg { width: 3rem; height: 3rem; filter: drop-shadow(0 0 .3rem #000); }
@@ -108,7 +109,7 @@
 .plate .long svg { position: absolute; top: -1.9rem; width: 1.9rem; height: 2.85rem; transform-origin: 50% 90%; animation: lick 1.1s ease-in-out infinite; filter: drop-shadow(0 0 .8rem rgba(255,130,40,.8)); }
 .plate .long .l { left: -1.9rem; } .plate .long .r { right: -1.9rem; animation-delay: -.45s; }
 .calm .plate .long svg { animation: none; }
-.plate p { display: none; margin-top: .8rem; font-size: var(--t-xs); line-height: 1.2; color: #ffc9a0; text-shadow: 0 0 .4rem #000, 0 .1rem .2rem #000; }
+.plate p { display: none; width: 34rem; margin-top: .8rem; font-size: var(--t-xs); line-height: 1.2; color: #ffc9a0; text-shadow: 0 0 .4rem #000, 0 .1rem .2rem #000; }
 .plate.over p { display: block; }
 .names .burning { display: none; }
 .names p.rich { padding: .5rem 1.2rem .6rem 6rem; font-size: 2.2rem; color: #ffd999; background: linear-gradient(90deg, transparent, rgba(66,26,8,.92) 18%); box-shadow: 0 .15rem 0 -.05rem rgba(255,150,60,.7), 0 -.15rem 0 -.05rem rgba(255,150,60,.35); }
