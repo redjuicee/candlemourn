@@ -226,7 +226,8 @@ function dishes(g: Game, dt: number) {
 const CLICK = 0.7, REACH = 1.05;
 function quiet(g: Game, x: number, z: number, r: number): boolean {
   const n = fighters.near(x, z, r);
-  for (let i = 0; i < n; i++) if (awake(g, fighters.found[i]!)) return false;
+  // Farthing only wants what she has: with him about she may still choose.
+  for (let i = 0; i < n; i++) { const e = fighters.found[i]!; if (Brain.kind[e] !== ModelId.FerryDog && awake(g, e)) return false; }
   return true;
 }
 /** She has been put somewhere else: what stands at her feet was not chosen. */
