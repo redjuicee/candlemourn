@@ -26,7 +26,7 @@ export const ALMANACK = {
   counted: 'Counted: #', forNothing: 'You have had today\'s. Again, for nothing.', take: 'Take the leaf', promise: 'For the next night, whatever the date is by then. Your own things wait at home.', carries: 'Everything on you is lent. What you find comes home with you.',
   /** On the last page. The rows in the order of Tally. */
   ledger: 'The almanack', rows: ['Seen off', 'Well remembered', 'Seen to, off the way', 'Home in good time', 'Not going out'], sum: 'In all', best: 'Your best this week', already: 'What counted', nothing: 'This one was for nothing. The first one counts.', dates: 'Leaves so far',
-  after: ['The same dark, for everybody who had the leaf.', 'Tell somebody how it went.'], copy: 'Copy it out', copied: 'Copied', select: 'Press Ctrl and C', again: 'The same leaf, for nothing', home: 'Back to your own things',
+  after: ['The same dark, for everybody who had the leaf.', 'Tell somebody how it went.'], copy: 'Copy it out', copied: 'Copied', select: 'Press Ctrl and C', again: 'The same leaf, for nothing', home: 'Back to your own things', leave: 'Go home without finishing', leaveSure: 'It will not have counted. Go home?',
   /** What a friend is sent. */
   told: { head: 'Candlemourn, the almanack for ~', whole: 'never went out', out: ['', 'went out once', 'went out twice', 'went out # times'], finished: '# seen off', sum: '# pennies' },
   /** At the first stair. The leaf's own two conditions stand under it. */

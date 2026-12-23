@@ -9,8 +9,8 @@ export const LEAF = 100;
 /** At most so many dates are kept, and so many are shown in the register. */
 export const LEAVES = { kept: 60, shown: 28, week: 7 } as const;
 
-/** Every leaf is as heavy as this night, whoever has it and however far they have got; the lent things are of the level of the night before, with so many coats, and so many of the eight are cherished. */
-export const LEAF_NIGHT = { night: 4, coats: 3, cherished: 2 } as const;
+/** Every leaf is as heavy as this night, whoever has it and however far they have got; the lent things are such as one has on by the night `things`, with so many coats, and so many of the eight are cherished. */
+export const LEAF_NIGHT = { night: 6, things: 4, coats: 3, cherished: 2 } as const;
 
 /** Two conditions that go together. The one that changes the light comes first, for only the first is asked about that. */
 export const PAIRS: readonly (readonly [ConditionId, ConditionId])[] = [

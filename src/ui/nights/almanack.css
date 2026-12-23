@@ -17,7 +17,7 @@
 .pinned .leaflet .to b, .pinned .leaflet .cond2 b { display: inline; margin-right: .8rem; font-size: 2.05rem; line-height: 1.05; font-style: normal; } .leaflet .to small, .leaflet .cond2 small { font-size: var(--t-xs); } .leaflet .cond2 small { display: block; }
 .leaflet .small3 { padding-top: min(.5rem, .4vh); border-top: .1rem solid rgba(40,26,14,.55); font-size: var(--t-xs); line-height: 1.18; }
 .leaflet .pays2 { font-size: var(--t-s); line-height: 1.1; font-weight: 700; color: #8d2411; }
-.leaflet .stamp { left: 50%; top: auto; bottom: 4.5%; transform: translate(-50%, 0) rotate(-6deg); background: rgba(228,214,180,.9); } .leaflet .heavies { display: none; } .pinned .leaflet .to .heavies svg { width: 1.5rem; height: 1.7rem; margin-left: .3rem; vertical-align: -.1rem; } .leaflet.had .stamp { opacity: .92; } .leaflet.had.promised .stamp { opacity: .92; }
+.leaflet.had .pays2, .leaflet.promised .pays2 { visibility: hidden; } .leaflet .stamp { left: 50%; top: auto; bottom: 4.5%; transform: translate(-50%, 0) rotate(-6deg); background: rgba(228,214,180,.9); } .leaflet .heavies { display: none; } .pinned .leaflet .to .heavies svg { width: 1.5rem; height: 1.7rem; margin-left: .3rem; vertical-align: -.1rem; } .leaflet.had .stamp { opacity: .92; } .leaflet.had.promised .stamp { opacity: .92; }
 
 /* under the round map: two conditions one beside the other, or one under the other where there is no room */
 .agreed.two { display: grid; gap: 0; } .agreed .one { display: flex; align-items: center; gap: .7rem; }
@@ -42,6 +42,6 @@
 .calsum { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 3rem; font-size: var(--t-m); font-style: italic; } .calsum b { font-style: normal; }
 @media (max-height: 760px) { .leaflet .top { font-size: 1.7rem; } }
 /* Hardly any room: the saint and the advice while one looks along the board, and what it does to the night once it is pointed at. */
-@media (max-height: 640px) { .pinned .slipp.leaflet { row-gap: .3rem; padding-top: 3.2rem; } .leaflet .top { display: none; } .leaflet .day strong { font-size: 5.6rem; } .pinned .leaflet .day b { font-size: 2.2rem; } .leaflet .day small + small { display: none; } .leaflet .saint, .leaflet .advice { font-size: var(--t-s); line-height: 1.1; } .leaflet .to svg, .leaflet .cond2 svg { width: 2.4rem; height: 2.4rem; } .leaflet .to, .leaflet .cond2 { grid-template-columns: 2.4rem minmax(0, 1fr); } .pinned .leaflet .to b, .pinned .leaflet .cond2 b { font-size: var(--t-s); }
+@media (max-height: 640px) { .pinned .slipp.leaflet { row-gap: .3rem; padding-top: 3.2rem; padding-bottom: 2.2rem; } .leaflet.had .small3, .leaflet.promised .small3 { visibility: hidden; } .leaflet .top { display: none; } .leaflet .day strong { font-size: 5.6rem; } .pinned .leaflet .day b { font-size: 2.2rem; } .leaflet .day small + small { display: none; } .leaflet .saint, .leaflet .advice { font-size: var(--t-s); line-height: 1.1; } .leaflet .to svg, .leaflet .cond2 svg { width: 2.4rem; height: 2.4rem; } .leaflet .to, .leaflet .cond2 { grid-template-columns: 2.4rem minmax(0, 1fr); } .pinned .leaflet .to b, .pinned .leaflet .cond2 b { font-size: var(--t-s); }
   .leaflet .to small { display: none; } .leaflet .heavies { display: inline; }
   .leaflet:not(.at) .cond2 small, .leaflet:not(.at) .small3, .leaflet.at .saint, .leaflet.at .advice, .leaflet .pays2 { display: none; } }

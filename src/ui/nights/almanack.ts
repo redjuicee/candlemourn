@@ -36,7 +36,7 @@ export function leafPaper(g: Game, leaf: Leaf): HTMLButtonElement {
   const b = h('button', `slipp leaflet${had ? ' had' : ''}`, sheet, h('i', 'pin'), h('span', 'top', W.title), h('span', 'day', h('strong', '', String(p.d)), h('span', '', h('b', '', DAYS[p.weekday]!), h('small', '', `${MONTHS[p.m - 1]} ${p.y}`), h('small', '', `${MOONS[leaf.moon]}.`)), h('span', 'moon', svg(moonPicture(leaf.moon)))),
     h('span', 'saint', leaf.saint), h('span', 'advice', leaf.advice), h('span', 'to', svg(AREA_MARK[leaf.area] ?? AREA_MARK[0]!), h('span', '', h('b', '', area), h('small', '', heavy), h('i', 'heavies', ...Array.from({ length: leaf.heavy }, () => svg(WEIGHT_MARK))))),
     ...conditionsOf(leaf.notice).map((c) => h('span', 'cond2', svg(CONDITION_MARK[c]), h('span', '', h('b', '', CONDITIONS[c].name), h('small', '', CONDITIONS[c].line)))),
-    h('span', 'small3', gives), h('span', 'pays2', had ? W.forNothing : `${W.pays}.`), h('span', 'stamp', had ? fill(W.counted, had) : NIGHTS_UI.taken));
+    h('span', 'small3', gives), h('span', 'pays2', `${W.pays}.`), h('span', 'stamp', had ? fill(W.counted, had) : NIGHTS_UI.taken));
   b.type = 'button'; b.setAttribute('aria-label', `${W.title}. ${dayName(leaf.date)}. ${leaf.saint}. ${leaf.advice} ${area}. ${conditions.map((c) => `${c.name}. ${c.line}`).join(' ')} ${heavy}. ${gives} ${W.lent}`);
   return b;
 }

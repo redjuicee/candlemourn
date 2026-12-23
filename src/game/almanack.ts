@@ -64,7 +64,7 @@ export function leafOn(date: string, candles: readonly number[]): Leaf {
 
 /** The eight things that are lent, by slot. The same for everybody of that class. */
 export function lentThings(date: string, cls: number): Item[] {
-  const rng = new Rng((leafOn(date, []).seed ^ Math.imul(cls + 1, 0x85ebca6b)) >>> 0), level = ITEM_LEVEL + NIGHT.items * (LEAF_NIGHT.night - 2), out: Item[] = [], fine = new Set<number>(), had = new Set<string>();
+  const rng = new Rng((leafOn(date, []).seed ^ Math.imul(cls + 1, 0x85ebca6b)) >>> 0), level = ITEM_LEVEL + NIGHT.items * (LEAF_NIGHT.things - 2), out: Item[] = [], fine = new Set<number>(), had = new Set<string>();
   const treasures = treasuresOf(cls);
   while (fine.size < LEAF_NIGHT.cherished) { const slot = rng.int(0, SLOT_COUNT); if (treasures.some((c) => slotOf(c) === slot)) fine.add(slot); }
   for (let s = 0; s < SLOT_COUNT; s++) {

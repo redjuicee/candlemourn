@@ -63,7 +63,7 @@ export class Board {
     if (this.busy) return; if (i !== this.at && !quiet) uiSound(UiSound.Hover);
     this.at = i; const all = [...this.papers, this.plain]; all.forEach((p, j) => { p.classList.toggle('at', i === j); p.setAttribute('aria-checked', String(i === j)); p.tabIndex = -1; });
     const none = i >= this.papers.length, leaf = this.leaf && i === this.papers.length - 1; this.go.firstElementChild!.textContent = none ? NIGHTS_UI.takePlain : leaf ? ALMANACK.take : NIGHTS_UI.take;
-    this.note.textContent = leaf ? (this.home ? ALMANACK.promise : ALMANACK.carries) : this.home ? NIGHTS_UI.tomorrow : NIGHTS_UI.carries; this.go.focus({ preventScroll: true });
+    this.note.textContent = leaf ? (this.papers[i]!.classList.contains('had') ? ALMANACK.forNothing : this.home ? ALMANACK.promise : ALMANACK.carries) : this.home ? NIGHTS_UI.tomorrow : NIGHTS_UI.carries; this.go.focus({ preventScroll: true });
   }
   private take() {
     const g = this.g; if (!this.open || this.busy || !g) return;

@@ -125,7 +125,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'thread', chapter: 'long', of: [C.thread], steps: [[1, 125]] },
   { id: 'scale', chapter: 'long', of: HEAVY_IDS.slice(1), each: true, steps: [[1, 100], [3, 'point'], [5, 'thing']] },
   { id: 'leaves', chapter: 'long', of: [C.leaves], steps: [[1, 100], [20, 600]] },
-  { id: 'leafBest', chapter: 'long', of: [C.leafBest], steps: [[600, 200], [800, 'thing']] },
+  { id: 'leafBest', chapter: 'long', of: [C.leafBest], steps: [[600, 200], [900, 'thing']] },
   { id: 'leafFive', chapter: 'long', of: BY_CLASS.map((c) => c.leaves), each: true, steps: [[3, 300], [5, 'point']] },
 ];
 
