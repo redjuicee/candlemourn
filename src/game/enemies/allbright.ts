@@ -614,8 +614,8 @@ function startNaming(g: Game, e: number) {
   g.level.state = 'naming';
   Motion.kx[e] = Motion.kz[e] = 0;
   if (g.player >= 0) Health.invuln[g.player] = Infinity;
-  // She goes to the post with it, on the side of the river. She does not hang it up before she has been told.
-  B.toX = B.cx; B.toZ = B.cz - DECK.crank; B.there = false;
+  // She goes to the post with it, to the side from which she has the water on her right. She does not hang it up before she has been told.
+  B.toX = B.cx + DECK.crank; B.toZ = B.cz; B.there = false;
   play(e, Clip.stuck, 1, 0.4, true, true);
   emit(g, Ev.BossDead, e, 0);
   say(g, Moment.Named, true);
@@ -628,9 +628,9 @@ function gather(g: Game) {
   const own = ENEMIES[ModelId.Slate] !== undefined;
   for (let i = 0; i < company.length; i++) {
     company[i] = 0;
-    const front = i < 5, x = front ? (i - 2) * 1.7 : (i - 6.5) * 1.7, z = front ? 5 : 6.7;
+    const front = i < 5, z = front ? (i - 2) * 1.7 : (i - 6.5) * 1.7, x = front ? -4.6 : -6.3;
     if (!g.nav.nearestFree(B.cx + x, B.cz + z, 0.4, spot)) continue;
-    const e = spawnEnemy(g, own ? ModelId.Slate : ModelId.TallowedA, spot[0]!, spot[1]!, Math.PI, -1, 'idle', 1);
+    const e = spawnEnemy(g, own ? ModelId.Slate : ModelId.TallowedA, spot[0]!, spot[1]!, Math.PI / 2, -1, 'idle', 1);
     if (e < 0) return;
     Model.dissolve[e] = 1; company[i] = g.world.ref(e);
   }
@@ -652,9 +652,9 @@ function naming(g: Game, e: number, dt: number) {
     if (crossed(t0, t1, SITS)) play(e, Clip.sit, 1, 0.25, false, true);
     return;
   }
-  // Round the post to the far side of it, from where she sees all nine.
+  // Round the post, until she has all nine before her.
   if (!B.there) reached(g, e, dt, 7);
-  else { hold(e, dt); Transform.rot[e] = turn(Transform.rot[e]!, 0, 2.5 * dt); stand(e); }
+  else { hold(e, dt); Transform.rot[e] = turn(Transform.rot[e]!, -Math.PI / 2, 2.5 * dt); stand(e); }
   if (!B.saidEnd && now > B.endAt) { B.saidEnd = true; say(g, Moment.End, true); }
   if (!finishAsked) return;
   finishAsked = false;

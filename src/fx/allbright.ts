@@ -26,7 +26,7 @@ const crumb: Spec = { kind: P.Drop, color: [1.45, 1.45, 1.38], life: 0.55, size:
 const lit: Spec = { kind: P.Glow, color: [1.7, 1.15, 0.55], life: 1.1, size: 0.02, end: 0.014, gravity: 0.03, drag: 0.6, wobble: 0.4, vary: 0.5 };
 const wood: Swing = { ...snuffDown, color: CHALK, gain: 1.2, cover: 0.2, sweep: 0.1 };
 /** The lamp at the end of her arm: one way, and back. */
-const out: Swing = { kind: A.Fire, color: LAMP, gain: 1.1, cover: 0.15, from: 1.3, to: -1.3, r0: 0.62, h0: 1.35, r1: 1, h1: 0.95, sweep: 0.24, linger: 0.34, tail: 0.95 }, home: Swing = { ...out, from: -1.25, to: 1.25 };
+const out: Swing = { kind: A.Fire, color: LAMP, gain: 0.7, cover: 0.1, from: 1.3, to: -1.3, r0: 0.62, h0: 1.35, r1: 1, h1: 0.95, sweep: 0.24, linger: 0.34, tail: 0.95 }, home: Swing = { ...out, from: -1.25, to: 1.25 };
 
 const S = Math.SQRT1_2;
 /** Keys of the lights that are held, far from those of bodies and bolts. */

@@ -76,7 +76,7 @@ export class CameraRig {
     const deck = g.dungeon.arenaLamps;
     if (g.dungeon.area === AreaId.School && deck.length > 0) {
       let x = 0, z = 0; for (let i = 0; i < deck.length; i++) { x += deck[i]!.x / deck.length; z += deck[i]!.z / deck.length; }
-      this.candleX = x - 9; this.candleZ = z - 8;
+      this.candleX = x - 7.6; this.candleZ = z - 6.2;
       return;
     }
     // At the Weir it is the wheel she stands under that everybody looks at.
