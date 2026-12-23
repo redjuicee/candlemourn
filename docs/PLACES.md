@@ -41,7 +41,7 @@ What the lamps give back: 1. *She told him the weather every morning, and was al
 
 ## The weather
 
-Each place has three weathers, and its own face is the first of them. Which one it is comes out of the night's seed (`settle` in `src/game/weather.ts`, once, before anything is loaded), so the same night has the same weather, and an almanack's night has it for everybody. The first night in each place is as the place is; so are jobs, the Late House, the Night of the Notice, and nights with no moon or with fog. The rules never ask.
+Each place has three weathers, and its own face is the first of them. Which one it is comes out of the night's seed (`settle` in `src/game/weather.ts`, once, before anything is loaded), so the same night has the same weather, and an almanack's night has it for everybody who has been there before. The first night in each place is as the place is; so are jobs, the Late House, the Night of the Notice, and nights with no moon or with fog. The rules never ask.
 
 | Place | 1 | 2 |
 | --- | --- | --- |
