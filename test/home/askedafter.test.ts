@@ -10,6 +10,9 @@ import { CAME_LATER } from '../../src/game/data/finds.ts';
 import { wake } from '../../src/game/enemies/index.ts';
 import { S } from '../../src/game/enemies/mind.ts';
 import { STEP } from '../../src/game/game.ts';
+import { ASKED_SNOW } from '../../src/game/data/asked.ts';
+import { ASKED_SNOW_TEXT } from '../../src/game/words/asked.ts';
+import { conditionIn, CONDITIONS } from '../../src/game/words/nights.ts';
 import { AREA_COUNT, CLASS_COUNT, NpcId, Rarity } from '../../src/game/ids.ts';
 import { treasuresOf } from '../../src/game/keepsakes.ts';
 import { refreshStats } from '../../src/game/player/state.ts';
@@ -110,3 +113,10 @@ test('two things in one: both are worth something as soon as it is worn', () => 
   for (const id of ASKED_GIFTS) { const base = findItem(id)!; for (let s = 0; s < g.ps.equipped.length; s++) g.ps.equipped[s] = null; const effect = CHERISHED.find((c) => c.id === base.id)!.effect; g.ps.equipped[0] = { effect, affixes: [], rarity: Rarity.Cherished, count: -1, of: null, steps: 0 } as never; refreshStats(g); const two = TWO_IN_ONE[effect as keyof typeof TWO_IN_ONE]; assert.ok(two ? g.ps.found === two.finds.length && (two.bits.length === 0 || g.ps.effects !== 0) : g.ps.found === 1, id); }
 });
 test('nights go on: the slip is used up when she goes out', () => { const r = night(after(6)); r.run(0.05); const who = onSlip(r.g); assert.ok(who >= 0); const s = nextNight(r.kept(), { area: placeOf(who), condition: 0, pay: 0, slot: -1, pennies: 1 }); assert.equal(s.register.counts[OUT], who + 1); assert.ok(!(SLIP in s.register.counts)); });
+
+test('three more wait up the lane, in a list of their own, with a word for each and nobody\'s name twice', () => {
+  assert.equal(ASKED_SNOW.length, EACH); assert.equal(ASKED_SNOW_TEXT.length, EACH); const ids = new Set(ASKED.map((a) => a.id)), names = new Set(ASKED_TEXT.map((t) => t.name));
+  for (const a of ASKED_SNOW) assert.ok(!ids.has(a.id) && !ASKED.includes(a)); for (const t of ASKED_SNOW_TEXT) { assert.ok(!names.has(t.name)); assert.match(t.line, /^who /); assert.ok(t.does.length <= 72 && t.slip.length <= 130 && t.after.length <= 140, t.name); assert.ok(!/[\u2013\u2014]/.test(Object.values(t).join())); }
+  // What a night is called up the lane: only the name of it, never what it does.
+  for (const id of ['fog', 'noMoon', 'warm'] as const) { assert.notEqual(conditionIn(id, 4).name, CONDITIONS[id].name); assert.equal(conditionIn(id, 4).line, CONDITIONS[id].line); assert.equal(conditionIn(id, 3), CONDITIONS[id]); }
+});

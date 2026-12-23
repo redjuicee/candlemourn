@@ -37,6 +37,13 @@ test('the Ferry School: chalk first, then the lamp, and the three candles stay t
   c['candles.school'] = 2; assert.deepEqual(all(g, Tobit), REMARKS['known.school'].tobit);
 });
 
+test('the Round: nobody has a word about it while there is no way there; snow first, then who was in it', () => {
+  const { g, c } = at(); g.home.candles[3] = 1; for (const id of ['allbright', 'school'] as const) for (const w of ['ida', 'bess', 'tobit', 'maud']) c[`said.${id}.${w}`] = 9;
+  for (const who of FOUR) assert.equal(remarkOf(g, who), null, 'not open yet');
+  c['kill.goose'] = 1; assert.deepEqual(all(g, Tobit), REMARKS.snow.tobit); g.home.candles[4] = 1; assert.deepEqual(all(g, Ida), [...REMARKS.perrin.ida!, ...REMARKS.snow.ida!]); c['candles.snow'] = 2; assert.deepEqual(all(g, Maud).at(-1), REMARKS['known.snow'].maud![0]);
+  for (const t of [REMARKS.thaw, REMARKS.snow, REMARKS.perrin, REMARKS['known.snow']]) for (const l of Object.values(t).flat()) { assert.ok(l.length <= 72, l); assert.ok(!/[\u2013\u2014]/.test(l)); }
+});
+
 test('what comes again is remarked on by one of them, once each time', () => {
   const { g, c } = at(); c['deaths'] = 1; c[C.wentOut] = 4 * 10 + g.ps.cls;
   assert.equal(all(g, Bess).length, 1); for (const who of FOUR) assert.equal(remarkOf(g, who), null, 'the others let it be');

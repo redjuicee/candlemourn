@@ -17,6 +17,10 @@ test('a place is an outline, then has a candle burning, then one burnt out with 
 test('the fourth is a lamp: it hangs there lit, and is turned down', () => {
   const map = parishMap([7, 2, 1, 1]); assert.ok(map.includes(PARISH.lampOnce)); assert.ok(map.includes('Somebody')); assert.equal(count(map, /class="wick out"/g), 4); assert.ok(parishMap([7, 2, 1, 12]).includes('turned down 12 times'));
 });
+test('the fifth is a lane that nobody draws before there is a way there: hills till then, and a window once he is in', () => {
+  const shut = parishMap([7, 2, 1, 1]), open = parishMap([7, 2, 1, 1, 1]); assert.doesNotMatch(shut, /The Round|spot shut/); assert.equal(shut, parishMap([7, 2, 1, 1, 0]));
+  assert.ok(open.includes('The Round')); assert.ok(open.includes(PARISH_AFTER[4]!.split(' ').slice(0, 4).join(' '))); assert.equal(count(open, /class="wick out"/g), 5); assert.equal(count(open, new RegExp(PARISH.lampOnce, 'g')), 2); assert.doesNotMatch(open, /undefined|NaN/);
+});
 test('five places nobody can go to yet are there from the first night', () => {
   const map = parishMap([0, 0, 0]); assert.equal(Object.keys(PARISH_UNSEEN).length, 5);
   for (const { name } of Object.values(PARISH_UNSEEN)) assert.ok(map.includes(name), name);

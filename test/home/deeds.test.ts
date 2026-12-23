@@ -5,18 +5,18 @@ import test from 'node:test';
 import { ALL_WAYS } from '../../src/game/data/ways.ts';
 import { Ev } from '../../src/core/events.ts';
 import { Health } from '../../src/game/components.ts';
-import { BY_CLASS, C, CHAPTER_IDS, CONDITION_COUNTS, DEED_AT, DEED_NIGHT, DEED_ROWS, DEEDS, FOUND_COUNTS, KIND_NEEDS, TRAIT_COUNTS } from '../../src/game/data/deeds.ts';
+import { BY_CLASS, C, CHAPTER_IDS, CONDITION_COUNTS, DEED_AT, DEED_NIGHT, DEED_ROWS, DEEDS, DEEDS_SNOW, FOUND_COUNTS, KIND_NEEDS, TRAIT_COUNTS } from '../../src/game/data/deeds.ts';
 import { HAPPEN_COUNTS } from '../../src/game/data/happenings.ts';
 import { Kind, KINDNESS_IDS, kindFor, HEAVY_IDS } from '../../src/game/data/nights.ts';
 import type { Game } from '../../src/game/game.ts';
 import { spawnEnemy } from '../../src/game/enemies/index.ts';
-import { CLASS_COUNT, ModelId, NpcId, Rarity } from '../../src/game/ids.ts';
+import { CLASS_COUNT, ModelId, NpcId, Rarity, ROUND_OPEN } from '../../src/game/ids.ts';
 import { CANDLE_IDS, count, KILL_IDS, kindOpen } from '../../src/game/register.ts';
 import { nextNight, readSave } from '../../src/game/save.ts';
 import { MEND_COUNTS } from '../../src/game/data/house.ts';
 import { have, isDone, total } from '../../src/game/systems/deeds.ts';
 import { offer } from '../../src/game/systems/kindness.ts';
-import { CHAPTERS, DEEDS_TEXT } from '../../src/game/words/deeds.ts';
+import { CHAPTERS, DEEDS_SNOW_TEXT, DEEDS_TEXT } from '../../src/game/words/deeds.ts';
 import { points } from '../../src/game/trade.ts';
 import { night, savedNight } from './night.ts';
 import { thing } from './util.ts';
@@ -36,6 +36,12 @@ test('about seventy deeds in six chapters: words for each, short and plain, and 
   }
   // Two for a point were too few to notice, twenty would be a second trade.
   const pay = (p: string) => DEEDS.filter((d) => d.pay === p).length; assert.ok(pay('point') >= 7 && pay('point') <= 12, `${pay('point')} points`); assert.ok(pay('thing') >= 10);
+});
+
+test('the Round has five of its own, written down only from the day it is open', () => {
+  assert.equal(DEEDS_SNOW.length, 5); assert.deepEqual(DEEDS_SNOW.map((r) => r.id), Object.keys(DEEDS_SNOW_TEXT)); const known = new Set<string>([...Object.values(C), ...KILL_IDS, 'candles.snow']);
+  for (const r of DEEDS_SNOW) { assert.equal(r.area, 4); assert.equal(DEED_ROWS.includes(r), ROUND_OPEN); for (const id of r.of) assert.ok(known.has(id), id); }
+  for (const t of Object.values(DEEDS_SNOW_TEXT)) { assert.ok(t.name.length <= 32 && t.line.length <= 58, t.name); assert.ok(!DEED_ROWS.some((r) => !DEEDS_SNOW.includes(r) && DEEDS_TEXT[r.id]!.name === t.name)); }
 });
 
 test('nothing is asked for that nobody counts', () => {
