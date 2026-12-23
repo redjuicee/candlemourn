@@ -11,6 +11,7 @@ import { ALLBRIGHT_MOVES, squareAlong, squareAside, SQUARES } from '../game/data
 import type { Game } from '../game/game.ts';
 import { AreaId, SkillId } from '../game/ids.ts';
 import { RIVER } from '../world/kit.ts';
+import { anchor, at, Bone } from './anchors.ts';
 import { A, type Swing } from './arcs.ts';
 import { D } from './decals.ts';
 import type { Fx } from './index.ts';
@@ -27,8 +28,7 @@ const wood: Swing = { ...snuffDown, color: CHALK, gain: 1.2, cover: 0.2, sweep: 
 /** The lamp at the end of her arm: one way, and back. */
 const out: Swing = { kind: A.Fire, color: LAMP, gain: 1.1, cover: 0.15, from: 1.3, to: -1.3, r0: 0.62, h0: 1.35, r1: 1, h1: 0.95, sweep: 0.24, linger: 0.34, tail: 0.95 }, home: Swing = { ...out, from: -1.25, to: 1.25 };
 
-/** Where the windows are, from the lamp: across the water, straight on for whoever looks. `ROW`: metres from one to the next. */
-const BANK = 25, ROW = 2.5, HIGH = [1.6, 2.3, 1.5, 1.9, 2.6, 1.6, 2.1, 1.5, 2.4] as const, S = Math.SQRT1_2;
+const S = Math.SQRT1_2;
 /** Keys of the lights that are held, far from those of bodies and bolts. */
 const KEY = 91000;
 
@@ -38,7 +38,7 @@ export class AllbrightFx {
   /** How bright the beam is, how bright the lamp in her hand, how far the squares are there, what is still owed to the air; then the ten windows. */
   private readonly s = new Float32Array(5); private readonly on = new Float32Array(10);
   constructor(fx: Fx) { this.fx = fx; }
-  attach() { this.s.fill(0); this.on.fill(0); }
+  attach() { this.s.fill(0); this.on.fill(0); this.piece = -2; }
 
   /** Her blows as they land. `wide`: half the width of a line. True when it was one of hers. */
   blow(g: Game, skill: number, who: number, x: number, y: number, z: number, dx: number, dz: number, r: number, wide: number): boolean {
@@ -113,11 +113,14 @@ export class AllbrightFx {
 
   /** The lamp she carries. */
   private hand(g: Game, k: number) {
-    const fx = this.fx, p = fx.parts, l = g.level.lamp, y = 1.25, b = k * l.lit * (1 + 0.06 * Math.sin(fx.time * 11));
-    fx.flame(l.x, y - 0.12, l.z, 0.085, 0.3 * b, 1, 0.63);
-    p.show(P.Glow, LAMP_HOT, 0.34 * b, l.x, y, l.z, 0, 1, 0, 0.75, 0.75, 0.63, 0.4); p.show(P.Glow, LAMP, 0.07 * b, l.x, y, l.z, 0, 1, 0, 2.2, 2.2, 0.2, 0.8);
-    fx.decals.push(D.Glow, l.x, 0, l.z, 3.4, 0, 1, 0, LAMP, 0.3 * b, 0, 0, 0.4);
-    fx.lights.hold(KEY + 4, l.x, y + 0.4, l.z, LAMP, 2.2 * b, 8.5, LightFlag.Flicker);
+    const fx = this.fx, p = fx.parts, l = g.level.lamp, e = g.world.deref(g.level.boss), b = k * l.lit * (1 + 0.06 * Math.sin(fx.time * 11));
+    if (e < 0) return;
+    // The flame is modelled in its glass: this is only what comes out of it.
+    anchor(e, Bone.Lantern, Transform.x[e]!, Transform.y[e]!, Transform.z[e]!, Transform.rot[e]!);
+    const x = at[0]!, y = at[1]!, z = at[2]!;
+    p.show(P.Glow, LAMP_HOT, 0.4 * b, x, y, z, 0, 1, 0, 0.5, 0.5, 0.63, 0.4); p.show(P.Glow, LAMP, 0.07 * b, x, y, z, 0, 1, 0, 2, 2, 0.2, 0.8);
+    fx.decals.push(D.Glow, x, 0, z, 3.4, 0, 1, 0, LAMP, 0.3 * b, 0, 0, 0.4);
+    fx.lights.hold(KEY + 4, x, y + 0.4, z, LAMP, 2.2 * b, 8.5, LightFlag.Flicker);
   }
 
   /** Ten squares in chalk. They light up in their order, and the count stops at the one she calls. */
@@ -135,18 +138,20 @@ export class AllbrightFx {
     }
   }
 
-  /** Nine across the water, one after the other, and then, lower down and by itself, the one at the ferry house. */
+  /** What the windows of the other bank (pieces `far_window`, lit by engine/dungeon.ts) throw into the fog and on to the river. */
   private windows(g: Game) {
-    const fx = this.fx, p = fx.parts, l = g.level.lamp, on = this.on, dt = fx.dt;
-    for (let i = 0; i < 10; i++) {
-      const k = (on[i] = l.windows > i ? Math.min(1, on[i]! + dt * 1.6) : 0); if (k <= 0) continue;
-      const ferry = i === 9, across = ferry ? -5.7 * ROW : (i - 4) * ROW + ((i * 7) % 3 - 1) * 0.35, far = ferry ? BANK - 6 : BANK + ((i * 5) % 4) * 0.8, y = ferry ? 0.7 : HIGH[i]!, x = l.x - S * far + S * across, z = l.z - S * far - S * across, e = smooth(0, 1, k), b = e * (1 + 0.04 * Math.sin(fx.time * 7 + i * 2.1)), first = 1 + 1.4 * saturate(1 - Math.abs(k - 0.5) * 2);
-      const w = ferry ? 0.42 : 0.3;
-      // Two panes, a glow round them, and a streak on the river.
-      p.show(P.Glow, WINDOW, 0.9 * b * first, x, y, z, 0, 1, 0, w, w * 1.25, 0.1 + i * 0.09, 0.05); p.show(P.Glow, WINDOW, 0.11 * b * first, x, y, z, 0, 1, 0, 2.1, 2.1, 0.5, 0.1);
-      p.show(P.Beam, WINDOW, 0.13 * b, x + S * 1.4, RIVER + 0.12, z + S * 1.4, S, 0.02, S, 0.24, 4.6, 0.2 + i * 0.07);
+    const fx = this.fx, p = fx.parts, l = g.level.lamp, on = this.on, d = g.dungeon.pieces, dt = fx.dt;
+    if (this.piece === -2) this.piece = g.dungeon.pieceNames.indexOf('far_window');
+    if (this.piece < 0) return;
+    for (let i = 0, n = 0; i < d.count && n < 10; i++) {
+      if (d.piece[i] !== this.piece) continue;
+      const k = (on[n] = l.windows > n ? Math.min(1, on[n]! + dt * 1.4) : 0); n++; if (k <= 0) continue;
+      const x = d.x[i]!, y = d.y[i]!, z = d.z[i]!, b = smooth(0, 1, k) * (1 + 0.04 * Math.sin(fx.time * 7 + i * 2.1)), first = 1 + 1.6 * saturate(1 - Math.abs(k - 0.5) * 2);
+      p.show(P.Glow, WINDOW, 0.3 * b * first, x, y, z, 0, 1, 0, 0.9, 0.9, 0.1 + n * 0.09, 0.05); p.show(P.Glow, WINDOW, 0.06 * b * first, x, y, z, 0, 1, 0, 2.6, 2.6, 0.5, 0.1);
+      p.show(P.Beam, WINDOW, 0.16 * b, x + S * 1.6, RIVER + 0.12, z + S * 1.6, S, 0.02, S, 0.26, 5, 0.2 + n * 0.07);
     }
   }
+  private piece = -2;
 }
 const leaf: Spec = { kind: P.Straw, color: [1.1, 1.08, 0.98], life: 2.4, size: 0.2, end: 0.19, gravity: 1.4, drag: 1.9, spin: 5, cover: 0.95, vary: 0.4, wobble: 0.9, soft: 0.05 };
 /** Only where she is. */

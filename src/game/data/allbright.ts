@@ -4,7 +4,7 @@ export const ALLBRIGHT_STATS = {
   /** While she teaches; looking down the page or turning the crank; and holding the lamp out over the water. */
   armor: 0.15, openArmor: -0.2, listenArmor: -0.35, lookArmor: 0,
   /** Metres per second and radians per second, and the same once she has the lamp in her hand. The clips' own speeds beside them. */
-  walk: 1.7, haste: 3.2, walkClip: 1.2, turn: 2.4, hasteTurn: 3,
+  walk: 1.7, haste: 3.2, walkClip: 1.3, runClip: 2.5, turn: 2.4, hasteTurn: 3,
   wake: 9.5, enter: 2.6, leash: 7,
   /** Shares of her health at which the next part begins: the pins of the bar are cut for these (ui/look/sizes.ts). */
   phase2: 0.68, phase3: 0.36, safe: 2.2, spill: 0.1,
@@ -12,7 +12,7 @@ export const ALLBRIGHT_STATS = {
 };
 
 /** The deck round the lamp, from its middle: how far it goes along its sides, how far where a corner is cut off, and how much room the post wants. */
-export const DECK = { half: 13, post: 1.75, /** Where she stands to turn the lamp. */ crank: 1.95, /** Where she holds it out over the water. */ rail: 9.6, /** Where the others get up. */ edge: 10.8 };
+export const DECK = { half: 13, post: 1.75, /** Where she stands to turn the lamp: at arm's length. */ crank: 0.78, /** Where she holds it out over the water. */ rail: 9.6, /** Where the others get up. */ edge: 10.8 };
 /** How far the deck reaches to either side, `away` metres from its middle. */
 export const deckAt = (away: number): number => { const a = away < 0 ? -away : away; return a < 7 ? 13 : a < 9 ? 11 : a < 11 ? 9 : 7; };
 
@@ -34,15 +34,15 @@ export const ALLBRIGHT_MOVES = {
   beam: { damage: 8, speed: 0.42, half: 0.15, warn: 1.3, beat: 0.5, reach: 12.7, push: 0, rise: 5, first: 3, behind: 0.55, most: 6, level: 4 },
   /** She goes to the lamp, stops it and turns it back. `length`: how long she has both hands on the crank, `at`: when it begins the other way. */
   crank: { length: 2.7, at: 1.4, patience: 4.5 },
-  /** Three steps after you, and then the lamp swung at the end of its arm; and back again for whoever is still close. `steps`: seconds from its beginning. */
-  steps: { damage: 32, steps: [0.5, 1, 1.5], step: 1.75, turn: 1, reach: 4.4, half: 1.2, shown: 1.0, push: 9, recover: 0.7 },
-  back: { damage: 28, windup: 0.9, contact: 0.6, reach: 4.2, half: 1.15, near: 4.4, push: 8, recover: 0.6 },
+  /** Three steps after you with the lamp at the end of her arm: right to left, left to right, and over her head and down. Each is shown `lead` seconds before it lands, `every` after the last. */
+  steps: { damage: [20, 20, 32], contact: [0.5, 1, 1.5], lead: 0.95, every: 0.72, step: 1.7, turn: [0.9, 0.8, 0.6], reach: [3.3, 3.3, 4.3], half: [1, 1, 0.8], push: 7, recover: 0.7 },
+  back: { damage: 28, windup: 1.05, contact: 0.6, reach: 4.2, half: 1.15, near: 4.4, push: 8, recover: 0.6 },
   /** She holds the lamp up to see who it is: its light falls on you `count` times, `every` seconds apart. */
   light: { damage: 25, count: 3, every: 0.7, warn: 1.1, radius: 2, push: 4, recover: 0.5 },
   /** To the rail, and there she holds it out over the water and hears nothing else. */
   listen: { seconds: 3, patience: 4 },
   /** The lamp is reached and turned for the first time; and it is lifted off its post. `at`: when that happens, `patience`: the longest way there. */
-  lamp: { patience: 2.6, length: 1.8, at: 0.9 },
+  lamp: { patience: 3, length: 2, at: 1.17 },
   /** Least pause between moves by part, and how long she walks after you before she takes what reaches. */
   breath: [0.6, 0.6, 0.55], patience: 1.4, near: 2.6,
 };
