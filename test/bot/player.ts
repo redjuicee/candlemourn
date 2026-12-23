@@ -48,7 +48,9 @@ export class Bot {
   /** Whether she goes and does the happenings she comes across (docs/NIGHTS.md, 9), or walks past them. */
   happens = false;
   toGoal = Infinity;
-  /** What a small job asks of her at this moment, before any fight, or null. Set from outside. */
+  /** On a small job (test/bot/jobs.ts): where she would like to be, and whether that is worth leaving a fight for. */
+  job: ((x: number, z: number) => (Goal & { urgent: boolean }) | null) | null = null;
+  /** The same for a job that is run about in (test/bot/jobs2.ts): she goes there through them, and stands and fights there. */
   work: ((b: Bot, x: number, z: number, near: number) => Goal | null) | null = null;
 
   private nextLook = 0;
@@ -140,6 +142,9 @@ export class Bot {
 
     // 2. Flesh.
     if (hp < p.healAt && g.ps.chrism > 0 && this.ready(Bar.Drink)) { this.press |= Button.Drink; this.nextLook = g.time + this.delay(); }
+
+    const errand = this.job?.(x, z) ?? null;
+    if (errand?.urgent) { this.doing = 'job: ' + errand.key; this.setGoal(errand); this.walk(x, z); return; }
 
     // 3. The dead.
     let target = -1, best = Infinity, near3 = 0, near7 = 0, cx = 0, cz = 0;
@@ -357,6 +362,7 @@ export class Bot {
 
   /** Where to go when nobody is about. A thing on the floor first, then what is in this room, then the next lamp, then the stair. */
   private chooseGoal(x: number, z: number) {
+    if (this.job) { const q = this.job(x, z); this.doing = 'job'; if (q) this.setGoal(q); else this.goal = null; return; }
     const { g, p, eyes } = this, d = g.dungeon, lv = g.level;
     if (this.kindness(x, z)) return;
     if (this.fetch) { this.doing = 'fetch her things'; this.setGoal({ key: 'pile' + this.fetch.x.toFixed(1), x: this.fetch.x, z: this.fetch.z, near: 1, stay: 0 }); return; }

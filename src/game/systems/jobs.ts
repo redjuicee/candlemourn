@@ -28,7 +28,7 @@ const outSoFar = (g: Game) => { let n = 0; for (const c of g.home.candles) n += 
 export const paysFull = (g: Game, job: number) => (g.home.register.counts[JOB_COUNTS[job]!.paid] ?? 0) <= outSoFar(g);
 export const payFor = (stubs: number, round: number, full: boolean) => Math.round(JOBS.pennies[stubs]! * JOBS.pay[round - 1]! * (full ? 1 : JOBS.again));
 
-export const newJob = (): JobState => ({ stage: 0, picks: JOBS.picks, seconds: 0, since: 0, goal: 0, n: 0, of: 0, bar: 0, danger: -1, stubs: 0, score: 0, pennies: 0, years: 0, full: false, gift: null, best: false, opened: false });
+export const newJob = (): JobState => ({ stage: 0, picks: JOBS.picks, seconds: 0, since: 0, goal: 0, n: 0, of: 0, bar: 0, danger: -1, who: 0, stubs: 0, score: 0, pennies: 0, years: 0, full: false, gift: null, best: false, opened: false });
 
 let had = 0, waited = 0, dead: Query;
 
