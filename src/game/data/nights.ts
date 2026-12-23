@@ -72,8 +72,8 @@ export const SITTING = { stubs: 3, pennies: 0.25, items: 1, first: 1.15, each: {
  * Blows grow faster than the count, for so does what she wears by the time there are five: then a good test player goes out every other night, an average one twice a night (docs/BALANCE.md).
  */
 export const HEAVY = {
-  most: 5, hp: [0, 0.18, 0.36, 0.54, 0.72, 0.9] as readonly number[], damage: [0, 0.16, 0.4, 0.8, 1.35, 2.1] as readonly number[], boss: [0, 0.14, 0.28, 0.45, 0.65, 0.85] as readonly number[], keeper: [0, 0.16, 0.35, 0.6, 1, 1.4] as readonly number[],
-  quicker: [0, 0, 0, 0.08, 0.08, 0.2] as readonly number[], remembered: [2, 4] as readonly number[], blow: 0.85,
+  most: 8, hp: [0, 0.18, 0.36, 0.54, 0.72, 0.9, 1.1, 1.3, 1.5] as readonly number[], damage: [0, 0.16, 0.4, 0.8, 1.35, 2.1, 3.1, 4.4, 6] as readonly number[], boss: [0, 0.14, 0.28, 0.45, 0.65, 0.85, 1.05, 1.25, 1.45] as readonly number[], keeper: [0, 0.16, 0.35, 0.6, 1, 1.4, 2, 2.7, 3.6] as readonly number[],
+  quicker: [0, 0, 0, 0.08, 0.08, 0.2, 0.2, 0.25, 0.3] as readonly number[], remembered: [2, 4, 6, 8] as readonly number[], blow: 0.85,
   pennies: 0.2, items: 1, kept: 0.1, cherished: 0.2, years: 0.15,
 } as const;
 /** Numbers of the register: a candle has been put out with this many on the scale. By pennyweights; the first is never written. */
