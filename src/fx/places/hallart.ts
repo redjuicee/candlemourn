@@ -2,7 +2,7 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, ExtrudeGeometry, LatheGeometry, LinearFilter, LinearMipmapLinearFilter, PlaneGeometry, Shape, SphereGeometry, TorusGeometry, Vector2 } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../../core/math.ts';
-import { DOWN, NICHE, SHELF } from '../../world/hallnet.ts';
+import { CROWN, DOWN, NICHE, SHELF } from '../../world/hallnet.ts';
 import { part, type Stuff } from '../nights/props.ts';
 
 const OAK: Stuff = { c: [0.170, 0.108, 0.060], rough: 0.62, metal: 0 }, WORN: Stuff = { c: [0.225, 0.150, 0.085], rough: 0.5, metal: 0 }, IRON: Stuff = { c: [0.080, 0.070, 0.062], rough: 0.5, metal: 0.5 }, GOLD: Stuff = { c: [0.78, 0.50, 0.17], rough: 0.34, metal: 0.75 };
@@ -51,6 +51,14 @@ export function bellGeometry(): BufferGeometry {
   const list = [part(body, (_x, y) => ({ ...BRONZE, c: y > -0.46 && y < -0.36 || y > -1.2 && y < -1.1 ? [0.86, 0.56, 0.22] : BRONZE.c }))];
   for (const a of [0, 1, 2]) list.push(part(new TorusGeometry(0.1, 0.035, 5, 10, Math.PI).rotateY(a * Math.PI / 3).translate(0, -0.17, 0), BRONZE));
   list.push(box(0.1, 0.24, 0.1, 0, -0.03, 0, IRON), part(new CylinderGeometry(0.03, 0.04, 1.1, 6).translate(0, -0.95, 0), IRON), part(new SphereGeometry(0.12, 10, 8).translate(0, -1.52, 0), IRON));
+  return all(list);
+}
+
+/** An iron ring for candles, its cups at y = 0, on three rods and a chain that goes up out of the light. */
+export function crownGeometry(): BufferGeometry {
+  const { r, n } = CROWN, list: BufferGeometry[] = [part(new TorusGeometry(r, 0.028, 5, 30).rotateX(Math.PI / 2).translate(0, -0.07, 0), IRON), part(new TorusGeometry(r * 0.42, 0.02, 4, 18).rotateX(Math.PI / 2).translate(0, -0.07, 0), IRON)];
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; list.push(part(new CylinderGeometry(0.085, 0.045, 0.05, 8).translate(Math.sin(a) * r, -0.02, Math.cos(a) * r), IRON)); if (i % 3 === 0) list.push(part(new CylinderGeometry(0.012, 0.012, Math.hypot(r, 1.05), 4).rotateX(-Math.atan2(r, 1.05)).translate(0, 0.455, r / 2).rotateY(a), IRON), part(new CylinderGeometry(0.018, 0.018, r, 4).rotateX(Math.PI / 2).translate(0, -0.07, r / 2).rotateY(a), IRON)); }
+  for (let k = 0; k < 9; k++) list.push(part(new TorusGeometry(0.045, 0.013, 4, 8).scale(0.7, 1.35, 1).rotateY(k % 2 ? Math.PI / 2 : 0).translate(0, 1.02 + k * 0.098, 0), IRON));
   return all(list);
 }
 
