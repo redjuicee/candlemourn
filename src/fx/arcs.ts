@@ -68,8 +68,13 @@ export class Arcs {
 
   /** Starts a swing. `owner`: handle of the entity it follows, or 0 to stay where it began. `delay` may be negative to join late. */
   play(s: Swing, x: number, y: number, z: number, yaw: number, scale = 1, delay = 0, owner = 0) {
-    const i = this.next; this.next = (this.next + 1) % LIVE;
-    this.swing[i] = s; this.start[i] = this.now.value + delay; this.x[i] = x; this.y[i] = y; this.z[i] = z; this.yaw[i] = yaw; this.scale[i] = scale; this.sd[i] = rnd(); this.owner[i] = owner;
+    const q = this.w;
+    q[0] = x; q[1] = y; q[2] = z; q[3] = yaw; q[4] = scale; q[5] = delay;
+    this.begun(s, owner);
+  }
+  private begun(s: Swing, owner: number) {
+    const q = this.w, i = this.next; this.next = (this.next + 1) % LIVE;
+    this.swing[i] = s; this.start[i] = this.now.value + q[5]!; this.x[i] = q[0]!; this.y[i] = q[1]!; this.z[i] = q[2]!; this.yaw[i] = q[3]!; this.scale[i] = q[4]!; this.sd[i] = rnd(); this.owner[i] = owner;
   }
 
   /** Keeps swings on the characters that made them. Owners are entity handles, so a reused id never drags an old swing. */

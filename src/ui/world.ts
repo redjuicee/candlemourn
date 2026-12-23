@@ -95,11 +95,15 @@ class Numbers {
     this.layer.to(this.ox, this.oy);
   }
 
-  add(p: Projector, target: number, x: number, y: number, z: number, amount: number, kind: number) {
+  add(p: Projector, target: number, x: number, y: number, z: number, amount: number, kind: number) { const q = this.q; q[0] = x; q[1] = y; q[2] = z; q[3] = amount; this.adding(p, target, kind); }
+  /** The numbers of `add`, so that none becomes a heap object on the way. */
+  private readonly q = new Float64Array(4);
+  private adding(p: Projector, target: number, kind: number) {
+    const q = this.q, amount = q[3]!;
     // The same body hit again at once: one number that grows.
     const window = kind === 2 ? 0.5 : 0.22;
     for (let i = 0; i < POOL; i++) if (this.target[i] === target && this.kind[i] === kind && this.age[i]! < window) return this.grow(i, amount, kind === 2);
-    p.at(x, y, z);
+    p.at(q[0]!, q[1]!, q[2]!);
     if (!p.visible) return;
     const sx = p.x - this.ox, sy = p.y - this.oy;
     if (this.active > CROWD) {

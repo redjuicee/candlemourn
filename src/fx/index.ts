@@ -188,11 +188,19 @@ export class Fx implements Presenter {
 
   /** Leaves a mark that ages from 0 to 1 over `life` seconds. */
   stamp(kind: D, x: number, y: number, z: number, r: number, dx: number, dz: number, len: number, color: Rgb, gain: number, cover: number, life: number, delay = 0) {
+    const q = this.print;
+    q[0] = x; q[1] = y; q[2] = z; q[3] = r; q[4] = dx; q[5] = dz; q[6] = len; q[7] = gain; q[8] = cover; q[9] = life; q[10] = delay;
+    this.imprint(kind, color);
+  }
+  /** What `imprint` puts down: place, radius, direction, length, gain, cover, life, delay (see `Particles.spawn`). */
+  private readonly print = new Float64Array(11);
+  private imprint(kind: D, color: Rgb) {
+    const q = this.print; let gain = q[7]!;
     // The more of them stand round her, the less the rings of everybody's blows may shine: the warnings, which are drawn over all of it, stay as they are.
     if (kind === D.Shock) gain *= 1 - 0.4 * this.press;
     const i = this.sNext; this.sNext = (this.sNext + 1) % STAMPS;
-    this.sKind[i] = kind; this.sX[i] = x; this.sY[i] = y; this.sZ[i] = z; this.sR[i] = r; this.sDx[i] = dx; this.sDz[i] = dz; this.sLen[i] = len;
-    this.sColor[i] = color; this.sGain[i] = gain; this.sCover[i] = cover; this.sAge[i] = -delay; this.sLife[i] = life; this.sSeed[i] = rnd();
+    this.sKind[i] = kind; this.sX[i] = q[0]!; this.sY[i] = q[1]!; this.sZ[i] = q[2]!; this.sR[i] = q[3]!; this.sDx[i] = q[4]!; this.sDz[i] = q[5]!; this.sLen[i] = q[6]!;
+    this.sColor[i] = color; this.sGain[i] = gain; this.sCover[i] = q[8]!; this.sAge[i] = -q[10]!; this.sLife[i] = q[9]!; this.sSeed[i] = rnd();
   }
 
   /** Seconds until this body's blow lands, from the clip it is playing; 0 when it cannot be known. */
@@ -210,7 +218,9 @@ export class Fx implements Presenter {
   }
 
   /** A light that lifts off the finished and goes to whoever takes it. */
-  leave(s: typeof R.soul, x: number, y: number, z: number) {
+  leave(s: typeof R.soul, x: number, y: number, z: number) { const q = this.print; q[0] = x; q[1] = y; q[2] = z; this.leaving(s); }
+  private leaving(s: typeof R.soul) {
+    const x = this.print[0]!, y = this.print[1]!, z = this.print[2]!;
     const vx = spread(1.6), vz = spread(1.6);
     for (let i = 0; i < 6; i++) this.parts.spawn(s, x, y, z, vx, 1.6, vz, 1 - i * 0.13, i * 0.022);
   }
@@ -597,8 +607,14 @@ export class Fx implements Presenter {
     this.parts.put(kind, color);
   }
   flame(x: number, y: number, z: number, w: number, h: number, gain: number, id: number, leanX = 0, leanZ = 0, color: Rgb = FLAME) {
+    const q = this.print;
+    q[0] = x; q[1] = y; q[2] = z; q[3] = w; q[4] = h; q[5] = gain; q[6] = id; q[7] = leanX; q[8] = leanZ;
+    this.burning(color);
+  }
+  private burning(color: Rgb) {
+    const q = this.print, w = q[3]!, h = q[4]!, id = q[6]!;
     const f = 1 + 0.07 * Math.sin(this.time * 11.3 + id * 40) + 0.05 * Math.sin(this.time * 19.7 + id * 71);
-    this.parts.show(P.Flame, color, gain * f, x, y, z, leanX, 1, leanZ, w, h * f, id, Math.min(0.3, w), 0.25);
+    this.parts.show(P.Flame, color, q[5]! * f, q[0]!, q[1]!, q[2]!, q[7]!, 1, q[8]!, w, h * f, id, Math.min(0.3, w), 0.25);
   }
 
   private showWicks(v: View, g: Game) {
