@@ -35,18 +35,27 @@ export const FIELD_PIECES = [
   'nan_chair', 'straw_hat', 'crow_post', 'stake_lantern', 'wall_lamp',
 ] as const;
 export type FieldPiece = (typeof FIELD_PIECES)[number];
-export type Piece = (typeof PIECES)[number] | WeirPiece | FieldPiece;
-/** What the Weir may be built of, and what the Long Field may: a piece has one number everywhere. */
-export const ALL_PIECES: readonly Piece[] = [...PIECES, ...WEIR_PIECES], FIELD_ALL: readonly Piece[] = [...ALL_PIECES, ...FIELD_PIECES];
+/** The Ferry School's own (docs/ART.md, kit_school.glb), numbered on after the Field's. */
+export const SCHOOL_PIECES = [
+  'board_a', 'board_b', 'sett_a', 'sett_b', 'stage_a', 'stage_b', 'stage_new', 'kerb_board', 'hopscotch',
+  'lime_wall_a', 'lime_wall_b', 'window_wall', 'shed_wall', 'low_wall', 'quay_rail', 'corner_post', 'stub_post', 'doorway', 'school_gate',
+  'form_desk', 'low_bench', 'high_desk', 'blackboard', 'globe', 'stove', 'coat_row_a', 'coat_row_b', 'pegs', 'mitten_line', 'towel_line',
+  'school_cap', 'slate_pile', 'dinner', 'dog_dish', 'rest_mat', 'teacher_chair', 'boot_shelf',
+  'pump', 'bell_post', 'landing_stage', 'ferry_boat', 'lamp_post', 'rushes', 'far_bank', 'far_window', 'deck_lantern', 'hook_lamp',
+] as const;
+export type SchoolPiece = (typeof SCHOOL_PIECES)[number];
+export type Piece = (typeof PIECES)[number] | WeirPiece | FieldPiece | SchoolPiece;
+/** What the Weir may be built of, the Long Field, and the Ferry School: a piece has one number everywhere. */
+export const ALL_PIECES: readonly Piece[] = [...PIECES, ...WEIR_PIECES], FIELD_ALL: readonly Piece[] = [...ALL_PIECES, ...FIELD_PIECES], SCHOOL_ALL: readonly Piece[] = [...FIELD_ALL, ...SCHOOL_PIECES];
 /** How much lower the floor is under water. The surface stands a little under the dry floor. */
 export const SUNK = 0.2;
 /** Height of the river round everything. */
 export const RIVER = -0.75;
-export const PIECE_ID = Object.fromEntries(FIELD_ALL.map((p, i) => [p, i])) as { readonly [K in Piece]: number };
+export const PIECE_ID = Object.fromEntries(SCHOOL_ALL.map((p, i) => [p, i])) as { readonly [K in Piece]: number };
 
 /** What one walks on, by PIECE_ID. */
 export const FLOORS: ReadonlySet<number> = new Set((['floor_a', 'floor_b', 'floor_c', 'floor_grate', 'deck_a', 'deck_b', 'cobble_a', 'cobble_b', 'shingle_a', 'shingle_b', 'bed',
-  'stubble_a', 'stubble_b', 'stubble_c', 'track_a', 'track_b', 'thresh_a', 'thresh_b'] as const).map((p) => PIECE_ID[p]));
+  'stubble_a', 'stubble_b', 'stubble_c', 'track_a', 'track_b', 'thresh_a', 'thresh_b', 'board_a', 'board_b', 'sett_a', 'sett_b', 'stage_a', 'stage_b', 'stage_new'] as const).map((p) => PIECE_ID[p]));
 
 /** Half width and half depth of a solid box, or a radius when the second number is 0. Missing: walk through it. */
 export const SOLID: Partial<Record<Piece, readonly [number, number]>> = {
@@ -60,6 +69,7 @@ export const SOLID: Partial<Record<Piece, readonly [number, number]>> = {
   millstone: [0.65, 0], sacks: [0.65, 0.4], boot_rack: [0.8, 0.25], ferry_bell: [0.25, 0], sluice: [0.9, 0.3],
   thorn_bush: [0.75, 0], rick: [1.35, 0], rick_half: [1.25, 0], rick_long: [2.05, 1], stook: [0.6, 0.45], cart: [1.35, 0.8], tools_rack: [1.2, 0.2], grindstone: [0.55, 0.3], winnower: [0.95, 0.42],
   corn_sacks: [0.65, 0.4], grain_heap: [0.75, 0], trough: [0.85, 0.32], cider: [0.25, 0], nan_chair: [0.28, 0], crow_post: [0.14, 0], stake_lantern: [0.12, 0],
+  form_desk: [0.8, 0.38], low_bench: [0.62, 0.14], high_desk: [0.56, 0.38], blackboard: [0.95, 0.3], globe: [0.3, 0], stove: [0.5, 0], boot_shelf: [0.8, 0.18], teacher_chair: [0.26, 0], pump: [0.65, 0.5], bell_post: [0.2, 0], lamp_post: [0.62, 0], deck_lantern: [0.16, 0],
 };
 /** Pieces with a wick; everything else ignores the lit flag. */
-export const WICKS: ReadonlySet<Piece> = new Set<Piece>(['brazier', 'vigil_lamp', 'candles_a', 'candles_b', 'candles_c', 'candelabrum', 'wall_torch', 'vat', 'bell_fallen', 'great_candle', 'hearth', 'dipping_pot', 'hanging_lamp', 'ferry_lantern', 'wall_lantern', 'gateway', 'stake_lantern', 'wall_lamp', 'gateposts']);
+export const WICKS: ReadonlySet<Piece> = new Set<Piece>(['brazier', 'vigil_lamp', 'candles_a', 'candles_b', 'candles_c', 'candelabrum', 'wall_torch', 'vat', 'bell_fallen', 'great_candle', 'hearth', 'dipping_pot', 'hanging_lamp', 'ferry_lantern', 'wall_lantern', 'gateway', 'stake_lantern', 'wall_lamp', 'gateposts', 'doorway', 'stove', 'deck_lantern', 'hook_lamp', 'lamp_post']);

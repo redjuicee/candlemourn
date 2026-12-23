@@ -4,6 +4,7 @@
     python3 tools/art/textures.py slab wax   only these layers, no encoding (for looking at)
     python3 tools/art/textures.py --weir     the four the Weir adds, then encode those (tex/weir_*.ktx2)
     python3 tools/art/textures.py --field    the four of the Long Field (tex/field_*.ktx2)
+    python3 tools/art/textures.py --school   the four of the Ferry School (tex/school_*.ktx2)
 
 A layer is a height field in metres first. Normal, occlusion and most of the roughness and colour come
 from it: dirt sits where the height is low, polish where it is high, streaks run down from joints.
@@ -19,9 +20,9 @@ from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from layout import FIELD_LAYERS, LAYERS as COMMON, SLABS, TILE, WEIR_LAYERS, bricks  # noqa: E402
+from layout import FIELD_LAYERS, LAYERS as COMMON, SCHOOL_LAYERS, SLABS, TILE, WEIR_LAYERS, bricks  # noqa: E402
 
-LAYERS = COMMON + WEIR_LAYERS + FIELD_LAYERS
+LAYERS = COMMON + WEIR_LAYERS + FIELD_LAYERS + SCHOOL_LAYERS
 
 OUT = os.path.join(HERE, 'out')
 TEX = os.path.join(HERE, '..', '..', 'public', 'assets', 'tex')
@@ -730,7 +731,57 @@ def board():
     return c, h * 1.25, np.clip(0.84 + 0.08 * mid, 0.4, 1), 0.0, None
 
 
-STRENGTH = {'straw': 1.0, 'earth': 1.15, 'redbrick': 1.2, 'board': 1.4, 'wet': 1.4, 'tar': 1.3, 'moss': 1.15, 'mud': 1.1, 'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
+def lime():
+    """Limewash over boards, a coat a year: brushed along, thin on the ridges, gone where shoulders went, green where it stays wet."""
+    w, h, _, _, _ = wood()
+    big, mid, fine = fbm(2, 2, 281, 4), fbm(5, 9, 282, 5), fbm(3, 150, 283, 2)
+    brush = fbm(2, 60, 284, 3, 0.6)
+    ridge = np.clip((h - blur(h, 0.012)) / 0.0018, -1, 1)
+    off = smooth(0.30, 0.62, fbm(3, 8, 285, 6, 0.6) + 0.25 * big + 0.10 * ridge)                  # where it has come away
+    h = 0.45 * h + 0.0007 * brush + 0.0022 * (1 - off)
+    c = tint(col(0.360, 0.368, 0.352), (col(0.290, 0.306, 0.306), smooth(-0.2, 0.5, mid) * 0.7), (col(0.430, 0.430, 0.405), smooth(0.1, 0.6, brush) * 0.5), (col(0.200, 0.226, 0.196), smooth(0.20, 0.65, -big + 0.4 * mid) * 0.45),
+             (np.clip(w * 1.5, 0, 0.3), off * 0.85), (col(0.10, 0.095, 0.085), np.clip(-ridge, 0, 1) * 0.35))
+    c *= (1 + 0.06 * fine)[..., None]
+    return c, h, np.clip(0.86 + 0.06 * mid - 0.10 * off, 0.5, 1), 0.0, None
+
+
+def tarred():
+    """Tar on oak, walked on for sixty years: black where nobody goes, brown and nearly polished where everybody did."""
+    w, h, _, _, _ = wood()
+    big, mid, fine = fbm(2, 2, 291, 4), fbm(4, 11, 292, 5), fbm(5, 180, 293, 2)
+    ridge = np.clip((h - blur(h, 0.012)) / 0.0018, -1, 1)
+    worn = smooth(-0.10, 0.50, big + 0.55 * mid + 0.22 * ridge)
+    c = tint(col(0.026, 0.024, 0.024), (col(0.044, 0.038, 0.034), smooth(0, 0.6, mid) * 0.6), (col(0.118, 0.090, 0.064), worn * 0.72), (col(0.178, 0.146, 0.108), worn * np.clip(ridge, 0, 1) * 0.55), (col(0.010, 0.009, 0.009), np.clip(-ridge, 0, 1) * 0.7))
+    c *= (1 + 0.12 * fine)[..., None]
+    return c, 0.85 * h, np.clip(0.50 + 0.14 * mid - 0.10 * worn + 0.12 * np.clip(-ridge, 0, 1), 0.2, 1), 0.0, None
+
+
+def sett():
+    """River stone, rounded by carts, and rained on since morning."""
+    big, mid, fine = fbm(2, 2, 301, 5), fbm(6, 6, 302, 5), fbm(52, 52, 303, 4, 0.6)
+    wu, wv = warp(0.2, 4, 304, 4)
+    bed = fbm(3, 7, 305, 5, 0.55, wu, wv)
+    pit = pits(1500, 306, 0.0015, 0.008, 0.0035)
+    h = 0.0032 * mid + 0.0013 * bed + 0.0008 * fine + pit
+    wet_ = smooth(-0.35, 0.25, -mid + 0.5 * big)
+    c = tint(col(0.094, 0.104, 0.114), (col(0.130, 0.136, 0.136), smooth(0, 0.5, bed) * 0.6), (col(0.070, 0.064, 0.060), smooth(0.1, 0.6, big) * 0.6), (col(0.040, 0.047, 0.055), wet_ * 0.62), (col(0.040, 0.054, 0.030), smooth(0.35, 0.65, fbm(5, 5, 307, 5)) * 0.4))
+    c *= (1 + 0.28 * fine + 0.15 * mid)[..., None]
+    return c, h, np.clip(mix(0.72, 0.26, wet_) + 0.06 * fine, 0.16, 1), 0.0, None
+
+
+def slate():
+    """Split, not sawn: thin steps, blue black, and never quite wiped."""
+    wu, wv = warp(0.10, 3, 311, 4)
+    big, mid, fine = fbm(2, 2, 312, 4), fbm(5, 5, 313, 5), fbm(60, 60, 314, 3)
+    step = np.floor((fbm(2, 3, 315, 5, 0.5, wu, wv) + 1) * 5) / 5
+    wipe = smooth(0.0, 0.55, fbm(2, 14, 316, 4) + 0.4 * big)
+    h = 0.0024 * step + 0.0006 * mid + 0.0003 * fine
+    c = tint(col(0.040, 0.047, 0.060), (col(0.060, 0.068, 0.082), smooth(-0.1, 0.5, mid) * 0.6), (col(0.150, 0.158, 0.165), wipe * 0.20), (col(0.050, 0.042, 0.046), smooth(0.2, 0.6, big) * 0.5))
+    c *= (1 + 0.12 * fine)[..., None]
+    return c, h, np.clip(0.50 + 0.12 * mid + 0.16 * wipe, 0.2, 1), 0.0, None
+
+
+STRENGTH = {'lime': 1.2, 'tarred': 1.3, 'sett': 1.15, 'slate': 1.1, 'straw': 1.0, 'earth': 1.15, 'redbrick': 1.2, 'board': 1.4, 'wet': 1.4, 'tar': 1.3, 'moss': 1.15, 'mud': 1.1, 'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
 
 
 def save(name):
@@ -789,9 +840,9 @@ def encode(first=0, count=len(COMMON), prefix=''):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    want, weir, field = [a for a in sys.argv[1:] if a in LAYERS], '--weir' in sys.argv, '--field' in sys.argv
+    want, weir, field, school = [a for a in sys.argv[1:] if a in LAYERS], '--weir' in sys.argv, '--field' in sys.argv, '--school' in sys.argv
     if '--encode' not in sys.argv:
-        for name in want or (FIELD_LAYERS if field else WEIR_LAYERS if weir else COMMON):
+        for name in want or (SCHOOL_LAYERS if school else FIELD_LAYERS if field else WEIR_LAYERS if weir else COMMON):
             save(name)
     if not want:
-        encode(*((len(COMMON + WEIR_LAYERS), len(FIELD_LAYERS), 'field_') if field else (len(COMMON), len(WEIR_LAYERS), 'weir_') if weir else ()))
+        encode(*((len(COMMON + WEIR_LAYERS + FIELD_LAYERS), len(SCHOOL_LAYERS), 'school_') if school else (len(COMMON + WEIR_LAYERS), len(FIELD_LAYERS), 'field_') if field else (len(COMMON), len(WEIR_LAYERS), 'weir_') if weir else ()))
