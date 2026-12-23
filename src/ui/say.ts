@@ -146,3 +146,31 @@ export const KEPT_NOTE = 'If you stop here, the night starts over. What you wear
 export const WHO_WORDS = { does: 'What they do', mouse: ['Left click', 'Right click'], opens: 'Opens at level', cannot: 'The coat will not come off its peg. Nothing has changed.',
   /** By ClassId, under whoever has never been out: which to begin with, and what to expect of the others, in a word. */
   begin: ['A good one to begin with', 'Slow and heavy', 'Patient', 'From afar', 'In company', 'For the brave'] } as const;
+
+/** The controller has been unplugged, or its battery has run down. */
+export const PAD_LOST = 'The controller is gone. The night waits for you.';
+/** What a hint says instead while a controller is held: whole sentences, without a cap in front. The others are the same for everybody. */
+export const PAD_HINTS: Partial<Record<HintId, string>> = {
+  walk: 'The left stick walks you. The right one points.', stand: 'Hold A, and you stand and swing.',
+  net: 'Hold A where you stand. Two blows open the net.', doorUse: 'A by the door takes you home. The way back stays open.', house: 'A by one of them, to talk. The door on the mat takes you back.', keepsake: 'A picks it up.',
+};
+/** The hint for whoever holds a controller. What a class says of its two hands stays its own; only the hand is called by its button. */
+export const padHint = (id: HintId, cls: number) => PAD_HINTS[id] ?? hintText(id, cls).replace(/^Click one of them/, 'Press A').replace(/^Right click/, 'Press X'); // alloc-ok: when a hint comes up
+/** The leaf with the keys and the controller. */
+export const KEYS_UI = {
+  title: 'Keys and controller', keys: 'Keys', pad: 'Controller', press: 'Press a key', change: 'Press one, and then the key you would like. If the key had another use, the two change places.',
+  walk: 'Walk with the keys', walkNote: 'W A S D walks, and the skills move up beside it.', first: 'Back to the first ones', no: 'That key has to stay what it is.',
+  rumble: 'Shaking in the hands', rumbleNote: 'As strong as the shaking of the picture.', none: 'Plug one in and press a button on it.', here: 'It is plugged in.',
+  drink: 'Chrism', stand: 'Stand still and swing, and take what is beside you', keepsakes: 'Keepsakes', trade: 'Years in the trade', register: 'The register', map: 'Map', names: 'Names on the floor', sound: 'Sound',
+  up: 'Walk up', left: 'Walk left', down: 'Walk down', right: 'Walk right',
+} as const;
+/** What the controller does, for the page behind the pause. The caps are names of ui/caps.ts. */
+export function padKeysOf(cls: number): readonly (readonly [cap: string, what: string])[] {
+  const s = CLASSES[cls]!.skills, name = (at: number) => s[at]!.name;
+  return [
+    ['walk', 'walk'], ['aim', 'point somewhere else'], ['Click', `${name(Bar.Main)}, take, open, talk`], ['Right click', name(Bar.Second)], ['Space', name(Bar.Step)],
+    ['Q', name(Bar.Q)], ['W', name(Bar.W)], ['E', name(Bar.E)], ['R', name(Bar.R)], ['1', 'Chrism, also up on the cross'],
+    ['I', 'keepsakes'], ['K', 'your years in the trade'], ['B', 'the register'], ['M', 'map'], ['pause', 'pause'],
+    ['Esc', 'on a page: back'], ['LB', 'on a page: turn the leaf, with the one opposite'],
+  ];
+}

@@ -16,7 +16,7 @@ import { birdLight } from '../birds.ts';
 import { draughtLight } from '../draught.ts';
 import { herLight } from '../foes.ts';
 import { netted } from '../held.ts';
-import { Button, type Game, type System } from '../game.ts';
+import { Button, steers, type Game, type System } from '../game.ts';
 import { Bar, BAR_COUNT, Clip, Side, SkillId } from '../ids.ts';
 import { burningNear, shake } from '../systems/combat.ts';
 import { P, dragged, gainFlame, kit, refreshStats, resetPlayerState, speedMul, wearKit } from './state.ts';
@@ -78,6 +78,7 @@ export const playerSystem: System = {
     kit.before?.(g, dt);
     stepSaid(g);
     readOrders(g, dt);
+    byHand(g);
     if (Status.stunUntil[e]! > g.time) {
       if (P.act !== SkillId.None) endAction(g);
       Motion.vx[e] = 0; Motion.vz[e] = 0;
@@ -246,6 +247,20 @@ function readOrders(g: Game, dt: number) {
   if (P.loot !== 0 && world.deref(P.loot) < 0) { P.loot = 0; P.going = false; }
 }
 
+/**
+ * Walked by hand: straight on, with no way to be found and nobody to walk up to. While the button that strikes is down she strikes, and
+ * a stick only says where; so she is no faster at it than a mouse. Let go, she stands at once.
+ */
+function byHand(g: Game) {
+  const { input } = g;
+  if (!steers(g) || g.home.passing > 0) { if (P.steered) { P.steered = false; if (P.target === 0 && P.loot === 0 && !(input.held & Button.Move)) P.going = false; } return; }
+  P.steered = true;
+  if (input.held & Button.Move || netted()) { P.going = false; return; }
+  P.target = 0; P.loot = 0; P.fighting = false; P.going = true; P.asked = P.usable = false;
+  // A little way ahead, for whoever asks where she is going.
+  P.goalX = Transform.x[g.player]! + input.stickX * 0.6; P.goalZ = Transform.z[g.player]! + input.stickZ * 0.6;
+}
+
 /** Whether the held pointer has left the enemy it was pressed on, for long enough to mean it. */
 function strayed(g: Game): boolean {
   const { input } = g, t = g.world.deref(P.target);
@@ -278,6 +293,7 @@ function beginSkills(g: Game) {
       P.buf = 0;
       const h = world.deref(input.hover);
       if (kit.aim?.(g, skill)) { /* it has seen to it */ }
+      else if (skill === kit.bar[Bar.Step] && steers(g)) { P.dirX = Math.sin(Transform.rot[e]!); P.dirZ = Math.cos(Transform.rot[e]!); aimAt(g, Transform.x[e]! + input.stickX, Transform.z[e]! + input.stickZ); }
       else if (skill !== kit.bar[Bar.Step] && isFoe(g, h)) aimAt(g, Transform.x[h]!, Transform.z[h]!);
       else { P.dirX = Math.sin(Transform.rot[e]!); P.dirZ = Math.cos(Transform.rot[e]!); aimAt(g, input.aimX, input.aimZ); }
       startSkill(g, skill);
@@ -345,11 +361,20 @@ function walk(g: Game, dt: number) {
   else play(e, v < 2.6 ? Clip.walk : Clip.run, v < 2.6 ? v / 1.6 : v / kit.speed, 0.1, true);
 }
 
+/** How fast she goes just now, in metres a second. */
+const paceOf = (g: Game, share: number) => kit.speed * share * speedMul(g) * (hasEffect(g.ps, EffectBit.lampwalk) && g.ps.flame > g.ps.flameMax * EFFECT.lampwalk.over ? 1 + EFFECT.lampwalk.speed : 1);
+
 /** Sets speed and facing towards the goal: straight when nothing is in the way, otherwise by the worker's path. */
 function walkTo(g: Game, dt: number, share: number) {
   const e = g.player, { nav } = g, r = PLAYER.radius, x = Transform.x[e]!, z = Transform.z[e]!;
   Motion.vx[e] = 0; Motion.vz[e] = 0;
   if (!P.going) return;
+  if (P.steered && steers(g)) {
+    const { stickX, stickZ } = g.input, v = paceOf(g, share);
+    Motion.vx[e] = stickX * v; Motion.vz[e] = stickZ * v;
+    Transform.rot[e] = turn(Transform.rot[e]!, Math.atan2(stickX, stickZ), PLAYER.turnRun * dt);
+    return;
+  }
   let tx = P.goalX, tz = P.goalZ, last = true;
   if (nav.lineClear(x, z, tx, tz, r)) P.asked = P.usable = false;
   else {
@@ -380,9 +405,7 @@ function walkTo(g: Game, dt: number, share: number) {
   }
   const dx = tx - x, dz = tz - z, d = Math.sqrt(dx * dx + dz * dz);
   if (last && d < 0.06) { P.going = false; return; }
-  let speed = kit.speed * share * speedMul(g);
-  if (hasEffect(g.ps, EffectBit.lampwalk) && g.ps.flame > g.ps.flameMax * EFFECT.lampwalk.over) speed *= 1 + EFFECT.lampwalk.speed;
-  const v = last ? Math.min(speed, d / dt) : speed, k = d > 1e-4 ? v / d : 0;
+  const speed = paceOf(g, share), v = last ? Math.min(speed, d / dt) : speed, k = d > 1e-4 ? v / d : 0;
   Motion.vx[e] = dx * k; Motion.vz[e] = dz * k;
   if (d > 0.1) Transform.rot[e] = turn(Transform.rot[e]!, Math.atan2(dx, dz), PLAYER.turnRun * dt);
   // Running on the spot against a crowd or a corner: give up, unless the button is still held.

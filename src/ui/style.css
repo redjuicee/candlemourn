@@ -496,3 +496,17 @@ input[type=range]:focus-visible { outline: .15rem solid rgba(255,154,60,.75); ou
   #loading.dressed #loading-text { margin-top: .6rem; height: 3rem; }
   #loading .start { margin-top: .6rem; min-height: 4rem; font-size: 2.1rem; }
 }
+
+/* The controller (ui/walk.ts, ui/caps.ts): what the choice rests on, and shapes in place of key caps. */
+.padat { outline: .3rem solid #ffd9a0 !important; outline-offset: .3rem; box-shadow: 0 0 0 .55rem rgba(20,12,6,.75), 0 0 2.4rem .4rem rgba(255,150,60,.45); }
+.bypad, .bypad * { cursor: none !important; }
+.lk-key.onpad { min-width: 0; padding: 0 .2rem; } .lk-key.onpad::before { display: none; }
+.lk-key.onpad svg { display: block; width: auto; height: 2.7rem; color: #ead9b4; filter: drop-shadow(0 .1rem .1rem rgba(0,0,0,.7)); }
+.tag .lk-key.onpad svg { width: auto; height: max(16px, calc(var(--hu) * 2.7)); }
+.lk-key.nocap { display: none !important; }
+/* The leaf with everybody's own keys. */
+.foot2 { display: flex; gap: 2rem; } .foot2 .item { width: auto; margin-top: 1rem; padding-right: 2rem; }
+.keyrows { display: grid; grid-template-columns: 1fr; } .keyrows .setting { grid-template-columns: 1fr 14rem; min-height: 3.6rem; padding: .1rem 0; font-size: var(--t-s); }
+.switch.key { width: 14rem; min-height: 3rem; color: var(--tallow); } .switch.key.asks { color: #1a120b; background: #ffcf8d; border-color: #ffe6bd; }
+.switch.wide { min-width: 26rem; } .keynote { margin: 0 0 1rem; font-size: var(--t-xs); font-style: italic; color: var(--dim); } .keynote.bad { color: #ff9a72; }
+.keys2 .keylist li { min-height: 3.3rem; font-size: 1.75rem; grid-template-columns: 6rem 1fr; }

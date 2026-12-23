@@ -2,6 +2,7 @@
  * Years in the trade (docs/NIGHTS.md, 5): a tally stick with a notch for every year, and three columns of knacks with a wick for every step.
  * It is the second page of her keepsakes (K), and Maud's pot leads to it: only there can all of it be boiled out again.
  */
+import { cap, handLine } from '../caps.ts';
 import { TRADE_YEARS } from '../../game/data/trade.ts';
 import { NpcId, UiSound } from '../../game/ids.ts';
 import { canLearn, forgetPrice, knack, knacksOf, opens, points, years } from '../../game/trade.ts';
@@ -21,7 +22,7 @@ const RAIL = ['keepsakes', 'craft', 'ways'] as const;
 export function rail(host: Host, at: 0 | 1 | 2) {
   const t = tabs([W.worn, W.tab, WAYS_UI.tab], (i) => { t.set(at); if (i !== at) { uiSound(UiSound.Click); host.to(RAIL[i]!); } }); t.set(at);
   for (const b of t.el.children) { b.classList.add('nav'); (b as HTMLElement).tabIndex = -1; }
-  t.el.append(h('kbd', 'lk-key', at ? 'I' : 'K')); return t.el;
+  t.el.append(cap(at ? 'tabI' : 'tabK')); return t.el;
 }
 /** One wick: a stump of candle, lit when the step is learned. */
 const WICK = '<svg viewBox="0 0 16 30"><path class="lit" fill="#ff9a3c" d="M8 1c4 5.500 5.500 7.500 5.500 10.500a5.500 5 0 0 1-11 0C2.500 8.500 4 6.500 8 1z"/><path class="lit" fill="#fff0b8" d="M8 6.500c2 2.800 2.800 4 2.800 5.600a2.800 2.700 0 0 1-5.600 0C5.200 10.500 6 9.300 8 6.500z"/><path d="M8 13v5" stroke="#8d7f68" stroke-width="1.600"/><path class="wax" d="M2.500 19c0-2.600 11-2.600 11 0v10h-11z"/></svg>';
@@ -41,7 +42,7 @@ export class CraftPage extends Page {
     this.forget = button(W.forget, 'small', () => this.boil()); this.forgetWord = this.forget.querySelector('span')!; this.forget.append(this.forgetPrice);
     this.el.append(rail(host, 1), this.head(this.title, this.said),
       h('div', 'years', this.stick, h('div', 'going', h('span', 'track', this.into), this.left)), h('div', 'spend', this.free),
-      h('div', 'columns', ...this.cols.map((c) => c.el)), h('div', 'go', this.note, this.forget), h('p', 'keys', W.keys));
+      h('div', 'columns', ...this.cols.map((c) => c.el)), h('div', 'go', this.note, this.forget), handLine(h('p', 'keys'), W.keys));
   }
   /** Whoever is out has knacks of their own. */
   private fill(cls: number) {

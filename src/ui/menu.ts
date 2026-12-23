@@ -4,10 +4,13 @@ import { UiSound } from '../game/ids.ts';
 import { UI } from '../game/text.ts';
 import { JOBS_UI } from '../game/words/jobs.ts';
 import { ALMANACK } from '../game/words/almanack.ts';
+import { pad } from '../engine/pad.ts';
+import { caps as painted } from './caps.ts';
 import { fit, Flag, h, onResize } from './dom.ts';
+import { KeysPage } from './keyspage.ts';
 import { heading, keyCap } from './look/look.ts';
 import { changeSetting, onSetting, settings, type Settings } from './settings.ts';
-import { DEED_LINES, DEED_LINES_NOTE, COMFORT, FORGET, FORGET_SURE, KEPT_NOTE, keysOf, LOOT_NAMES, LOOT_NAMES_NOTE, MAP_SIZE, MAP_SIZES, MINIMAP, MINIMAP_NOTE, MUTED, MUTED_NOTE, QUALITY_NOTE, READING } from './say.ts';
+import { KEYS_UI, padKeysOf, DEED_LINES, DEED_LINES_NOTE, COMFORT, FORGET, FORGET_SURE, KEPT_NOTE, keysOf, LOOT_NAMES, LOOT_NAMES_NOTE, MAP_SIZE, MAP_SIZES, MINIMAP, MINIMAP_NOTE, MUTED, MUTED_NOTE, QUALITY_NOTE, READING } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 import { OPENING_UI } from '../game/words/opening.ts';
 import { SUPPER } from '../game/words/supper.ts';
@@ -16,7 +19,7 @@ import { tellOpening } from './story/story.ts';
 import { sitDown } from './story/supper.ts';
 
 type NumberKey = 'volMaster' | 'volSound' | 'volMusic' | 'volRoom' | 'volVoice' | 'shake';
-type SwitchKey = 'deedLines' | 'muted' | 'minimap' | 'dynamicRes' | 'damageNumbers' | 'lootNames' | 'reducedFlashes' | 'frameGraph';
+type SwitchKey = 'deedLines' | 'muted' | 'minimap' | 'dynamicRes' | 'damageNumbers' | 'lootNames' | 'reducedFlashes' | 'frameGraph' | 'rumble';
 
 /** Pause (with the keys beside it) and settings: one sheet of paper each. */
 /** "Q  W  E  R" as four caps, "Hold F" as a word and a cap; a click stays words. */
@@ -34,12 +37,15 @@ export class Menu {
   /** The last evening, for those who have had it. */
   private readonly supper = this.item(SUPPER.again, () => { if (this.g) { uiSound(UiSound.Open); void sitDown(this.g); } });
   open = false;
+  /** What stands under the name while the night waits. */ private readonly said = h('p', 'under', UI.paused);
+  under(text: string) { this.said.textContent = text; }
+  private readonly own = new KeysPage(this.toggleRow(KEYS_UI.rumble, 'rumble', KEYS_UI.rumbleNote));
 
   constructor(root: HTMLElement) {
     const word = h('img', 'lettering'); word.src = `${import.meta.env.BASE_URL}assets/icons/title.webp`; word.alt = 'Candlemourn'; word.width = 1800; word.height = 483;
     this.leave = this.sure(ALMANACK.leave, [ALMANACK.leaveSure], () => this.g?.commands.nextNight(-1));
     const front = h('div', 'page front lk-page wax',
-      h('section', '', word, h('p', 'under', UI.paused), h('p', 'under small', KEPT_NOTE), this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.sure(UI.restart, [UI.sureRestart], () => this.g?.commands.restart()), this.leave, this.leaveJob, this.item(OPENING_UI.again, () => { uiSound(UiSound.Open); void tellOpening(); }), this.supper),
+      h('section', '', word, this.said, h('p', 'under small', KEPT_NOTE), this.item(UI.resume, () => this.toggle(false)), this.item(UI.settings, () => this.show(1)), this.sure(UI.restart, [UI.sureRestart], () => this.g?.commands.restart()), this.leave, this.leaveJob, this.item(OPENING_UI.again, () => { uiSound(UiSound.Open); void tellOpening(); }), this.supper),
       h('section', 'keys', heading(UI.controls), this.keys));
     this.forget = this.sure(FORGET, FORGET_SURE, () => shell.forget?.());
     const set = h('div', 'page settings lk-page wax', h('h2', 'lk-title', UI.settings),
@@ -50,8 +56,9 @@ export class Menu {
         h('section', '',
           heading(READING), this.choice(UI.textSize, 'textSize', [[0.85, 'A'], [1, 'A'], [1.15, 'A'], [1.3, 'A']]), this.toggleRow(UI.damageNumbers, 'damageNumbers'), this.toggleRow(LOOT_NAMES, 'lootNames', LOOT_NAMES_NOTE), this.toggleRow(DEED_LINES, 'deedLines', DEED_LINES_NOTE), this.toggleRow(MINIMAP, 'minimap', MINIMAP_NOTE), this.choice(MAP_SIZE, 'mapSize', [[0.85, MAP_SIZES[0]], [1, MAP_SIZES[1]], [1.25, MAP_SIZES[2]]]),
           heading(COMFORT), this.slider(UI.shake, 'shake'), this.toggleRow(UI.lessFlash, 'reducedFlashes'), this.forget)),
-      this.item(UI.back, () => this.show(0)));
-    this.pages = [front, set];
+      h('div', 'foot2', this.item(KEYS_UI.title, () => { this.own.show(this.g?.ps.cls ?? 0); this.show(2); }), this.item(UI.back, () => this.show(0))));
+    const keys = h('div', 'page settings keys2 lk-page wax', h('h2', 'lk-title', KEYS_UI.title), h('div', 'halves', this.own.left, this.own.right), this.item(UI.back, () => this.show(1)));
+    this.pages = [front, set, keys];
     this.el = h('div', 'menu', ...this.pages);
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', UI.settings); this.el.inert = true;
     this.on = new Flag(this.el, 'on');
@@ -64,14 +71,15 @@ export class Menu {
     if (want === this.open) return;
     this.g = g; this.open = want; this.on.set(want); this.el.inert = !want;
     shell.paused = want;
-    const cls = g?.ps.cls ?? 0, dog = g ? isHers(g.home.candles) : false, two = !!g && g.run.with >= 0, now = cls * 4 + Number(dog) * 2 + Number(two); if (want && now !== this.keysFor) { this.keysFor = now; this.keys.replaceChildren(...keysOf(cls, dog, two).map(([key, what]) => h('li', '', h('span', 'k', ...caps(key)), h('span', '', what)))); }
+    const cls = g?.ps.cls ?? 0, dog = g ? isHers(g.home.candles) : false, two = !!g && g.run.with >= 0, now = cls * 4 + Number(dog) * 2 + Number(two) + painted.version * 100; if (want && now !== this.keysFor) { this.keysFor = now; this.keys.replaceChildren(...(pad.used ? padKeysOf(cls).map(([key, what]) => h('li', '', h('span', 'k', keyCap(key)), h('span', '', what))) : keysOf(cls, dog, two).map(([key, what]) => h('li', '', h('span', 'k', ...caps(key)), h('span', '', what))))); } if (want) this.under(UI.paused);
     uiSound(want ? UiSound.Open : UiSound.Close);
     this.forget.hidden = !shell.forget; this.leave.hidden = !g?.run.leaf; this.leaveJob.hidden = !g?.run.job; this.supper.hidden = !g || !supperBeen(g);
     if (want) this.show(0, true); else (document.activeElement as HTMLElement | null)?.blur();
   }
   /** Escape: one page back, or out. */
-  back() { if (this.page) this.show(0); else this.toggle(false); }
+  back() { if (this.page) this.show(this.page - 1); else this.toggle(false); }
   show(i: number, quiet = false) {
+    this.own.stop();
     this.page = i;
     this.pages.forEach((p, n) => { p.hidden = n !== i; }); this.fits();
     if (!quiet) uiSound(UiSound.Click);

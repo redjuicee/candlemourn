@@ -12,6 +12,7 @@ import { kitFor } from '../game/player/kits/index.ts';
 import { CLASSES, keeperOf, SKILL_PICTURES, SKILLS, UI, type SkillText } from '../game/text.ts';
 import { wordFor } from '../game/words/moments.ts';
 import { Candle } from './candle.ts';
+import { cap } from './caps.ts';
 import { Flag, Scale, TURN, Txt, h, num, onResize, ready, replay, screen, svg } from './dom.ts';
 import { BOSS_PINS } from './look/sizes.ts';
 import { hang, setPiece } from './look/smithy.ts';
@@ -31,7 +32,6 @@ const LEFT = [Bar.Drink, Bar.Step, Bar.Main, Bar.Second] as const, RIGHT = [Bar.
 const KEY = ['mouse-left', 'mouse-right', 'Q', 'W', 'E', 'R', 'Space', '1'] as const;
 const specOf = (cls: number, at: number, ways: number): TileSpec => { const text = (ways >> at) & 1 ? WAYS_TEXT[cls]![at] : null; return { id: kitFor(cls).bar[at]!, at, key: KEY[at]!, picture: SKILL_PICTURES[cls]![at]!, text: text ?? (at === Bar.Drink ? SKILLS.chrism : CLASSES[cls]!.skills[at]!), other: !!text, cls }; };
 const FLAME = '<svg viewBox="0 0 16 22"><path fill="currentColor" d="M8 0c5 6 7 9 7 13.500a7 7 0 0 1-14 0C1 9 3 6 8 0z"/></svg>';
-const mouse = (right: boolean) => `<svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="1.5" width="15" height="21" rx="7.5"/><path d="M10 2v8M3 10h14"/><path fill="currentColor" stroke="none" d="${right ? 'M10 1.5a7.5 7.5 0 0 1 7.5 7.5v1H10z' : 'M10 1.5A7.5 7.5 0 0 0 2.5 9v1H10z'}"/></svg>`;
 
 /** Whole tenths of a second as text, made once. */
 const TENTHS = Array.from({ length: 31 }, (_, i) => (i / 10).toFixed(1));
@@ -64,8 +64,7 @@ class Tile {
     const flask = spec.id === SkillId.Chrism, left = h('b', 'left'), cost = h('span', 'cost'), glint = h('i', 'glint'), oil = h('i');
     const picture = flask ? h('div', 'oil', oil, this.sweep.el, glint) : h('div', 'picture', spec.other ? wayPicture(spec.cls, spec.at) : skillPicture(spec.picture), this.sweep.el, glint);
     const niche = h('div', 'niche', picture, h('i', 'frame'), left, cost);
-    const key = h('span', 'lk-key');
-    if (spec.key.startsWith('mouse')) { key.classList.add('mouse'); key.append(svg(mouse(spec.key === 'mouse-right'))); } else key.textContent = spec.key;
+    const key = cap(spec.key, 'span');
     const tip = h('div', 'lk-tip about');
     this.el = h('div', 'skill', niche, h('div', 'tag', key), tip);
     left.dataset['word'] = UI.locked;
@@ -122,7 +121,7 @@ function about(el: HTMLElement, spec: TileSpec, g: Game) {
   if (!ps.unlocked[id]) small.push(`${WORDS.opens} ${OPENS_AT[spec.at] ?? 0}`);
   if (cost > 0) small.push(`${f.costs} ${Math.round(cost)} ${f.flame}`);
   if (cd > 0) small.push(`${Number(cd.toFixed(1))} s ${f.rest}`);
-  el.replaceChildren(h('h4', '', t.name, h('span', 'lk-key', KEY_NAME[spec.key] ?? spec.key)), h('p', '', t.line), h('div', 'facts', ...facts.map((x) => h('span', '', x))), ...(small.length ? [h('div', 'facts cool', ...small.map((x) => h('span', '', x)))] : []));
+  el.replaceChildren(h('h4', '', t.name, cap(KEY_NAME[spec.key] ?? spec.key, 'span')), h('p', '', t.line), h('div', 'facts', ...facts.map((x) => h('span', '', x))), ...(small.length ? [h('div', 'facts cool', ...small.map((x) => h('span', '', x)))] : []));
 }
 
 /** What is wrong with her just now, and for how much longer; and the hot brick out of a door of the Round, which is the opposite of wrong. */

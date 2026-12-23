@@ -2,6 +2,7 @@
  * The Wake asks (jobs/wake.ts): a ring is full, everything stands still, and three kindnesses lie side by side in the middle of the picture. 1, 2, 3 or the
  * mouse. Nothing counts in the first half second, so that a blow meant for somebody is not a choice; until then the three are pale.
  */
+import { cap } from '../caps.ts';
 import { WAKE } from '../../game/data/jobs3.ts';
 import { KINDNESS_IDS, KINDNESS_MOST, kindFor } from '../../game/data/nights.ts';
 import type { Game } from '../../game/game.ts';
@@ -21,7 +22,7 @@ export class WakePick {
   private readonly cards: { el: HTMLButtonElement; lit: Flag; pic: HTMLElement; whose: HTMLElement; name: HTMLElement; line: HTMLElement; pips: HTMLElement }[] = [];
   constructor(root: HTMLElement) {
     for (let i = 0; i < MOST; i++) {
-      const pic = h('i', 'kpic'), whose = h('em'), name = h('b'), line = h('span', 'line'), pips = h('span', 'pips'), el = h('button', 'pick', h('kbd', 'lk-key', String(i + 1)), pic, whose, name, line, pips); el.type = 'button'; el.tabIndex = -1;
+      const pic = h('i', 'kpic'), whose = h('em'), name = h('b'), line = h('span', 'line'), pips = h('span', 'pips'), el = h('button', 'pick', cap(`pick${i + 1}`), pic, whose, name, line, pips); el.type = 'button'; el.tabIndex = -1;
       el.addEventListener('pointerenter', () => { if (this.open) this.mark(i); }); el.addEventListener('mousedown', (e) => { e.preventDefault(); if (e.button === 0) this.take(i); });
       this.cards.push({ el, lit: new Flag(el, 'lit'), pic, whose, name, line, pips }); this.row.append(el);
     }

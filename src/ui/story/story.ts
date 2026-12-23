@@ -3,6 +3,7 @@
  * from the pause as often as anybody likes; and Supper, the last evening, with the names after it (ui/story/supper.ts fills it).
  * It lies over everything and stands in the page itself, not in #ui, because the first time there is no game behind it yet.
  */
+import { handLine } from '../caps.ts';
 import { UiSound } from '../../game/ids.ts';
 import { OPENING_NOTICE, OPENING_PAGES, OPENING_UI } from '../../game/words/opening.ts';
 import { h } from '../dom.ts';
@@ -21,7 +22,7 @@ const TOLD_KEY = 'candlemourn.told.1';
 export const told = () => readStored(TOLD_KEY, { told: false }).told;
 
 export class Story {
-  readonly el: HTMLElement; readonly stage = new Stage(); private readonly leaf: HTMLElement; private readonly who = h('span', 'who0'); private readonly text = h('p'); private readonly wicks = h('div', 'wicks'); private readonly more = h('span', 'on0', OPENING_UI.on);
+  readonly el: HTMLElement; readonly stage = new Stage(); private readonly leaf: HTMLElement; private readonly who = h('span', 'who0'); private readonly text = h('p'); private readonly wicks = h('div', 'wicks'); private readonly more = handLine(h('span', 'on0'), OPENING_UI.on);
   readonly roll = h('div', 'roll'); private readonly go: HTMLButtonElement; private readonly past: HTMLButtonElement;
   private pages: readonly StoryPage[] = []; private at = 0; private age = 0; private shown: PlateId | '' = ''; private turning = false; private raf = 0; private last = 0; private ends: (() => void) | null = null; private tune: '' | 'after' | 'song' = ''; private byItself = true; private then: (() => void) | null = null;
   open = false;

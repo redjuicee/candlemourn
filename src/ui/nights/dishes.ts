@@ -2,6 +2,7 @@
  * The dishes round a lamp: over them, side by side, one label for each, with a thread down to the dish it speaks of. They never cover
  * each other, whatever way the dishes lie. While somebody is being fought the words step back and only the pictures stay.
  */
+import { cap } from '../caps.ts';
 import { Transform } from '../../game/components.ts';
 import { KINDNESS, KINDNESS_IDS, KINDNESS_MOST, kindFor } from '../../game/data/nights.ts';
 import type { Game } from '../../game/game.ts';
@@ -32,7 +33,7 @@ class Card {
     const name = h('b'), line = h('p'), whose = h('em'), ring = svg(RING), long = h('i'), pips = h('span', 'howmany');
     for (let i = 0; i < 3; i++) { const p = h('i'); pips.append(p); this.pips.push(p); }
     this.go = ring.querySelector('.go')!;
-    const face = h('button', 'face', h('span', 'medal', ring, this.picture), h('span', 'said', h('span', 'top', whose, pips), name, line), h('kbd', 'lk-key', 'F')); face.type = 'button'; face.tabIndex = -1;
+    const face = h('button', 'face', h('span', 'medal', ring, this.picture), h('span', 'said', h('span', 'top', whose, pips), name, line), cap('take')); face.type = 'button'; face.tabIndex = -1;
     this.turn = h('i', 'turn', long); const thread = h('i', 'thread', this.turn);
     this.el = h('div', 'dish', face); root.append(thread, this.el);
     this.spot = new Mover(this.el); this.threadAt = new Mover(thread); this.long = new Scale(long, 'y');

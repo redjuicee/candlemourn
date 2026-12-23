@@ -31,12 +31,14 @@ import { MapView } from './map.ts';
 import { Menu } from './menu.ts';
 import { Pages } from './pages/index.ts';
 import { Death, Ending, Naming } from './scenes.ts';
+import { actOf, codeOf } from '../engine/keys.ts';
+import { pad } from '../engine/pad.ts';
 export { openTitle } from './title.ts';
 import { moments } from '../engine/moments.ts';
 import { changeSetting, onSetting, settings, silentPage } from './settings.ts';
 import { shell } from './shell.ts';
 import { Who } from './who.ts';
-import { NOT_KEPT, NOT_KEPT_MARK, SOUND_NONE, SOUND_OFF, SOUND_ON } from './say.ts';
+import { NOT_KEPT, NOT_KEPT_MARK, PAD_LOST, SOUND_NONE, SOUND_OFF, SOUND_ON } from './say.ts';
 import { Hints, Learning, NameFeed, Notices, Rank, Speech, memoryNotice, opening, placeNotice } from './words.ts';
 import { WorldLayer } from './world.ts';
 import { CONDITION_IDS, KINDNESS_IDS } from '../game/data/nights.ts';
@@ -130,6 +132,7 @@ class Interface implements Presenter {
     window.addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => measure(settings.textSize), 120) as unknown as number; });
     onSetting((k) => { if (k === 'textSize') measure(settings.textSize); if (k === 'reducedFlashes') root.classList.toggle('calm', settings.reducedFlashes); });
     window.addEventListener('keydown', (e) => this.key(e));
+    shell.act = (what) => this.opens(what); pad.lost = () => { this.opens('lost'); };
     // Looking away stops the night: another window, another tab, or leaving full screen with Esc.
     const away = () => { if (this.began && !this.who.open && this.g.level.state === 'playing' && !this.g.ps.dead) this.menu.toggle(true, this.g); };
     window.addEventListener('blur', away);
@@ -146,15 +149,29 @@ class Interface implements Presenter {
     if (this.naming.key(e) || (this.death.open && !this.menu.open && e.code !== 'Escape' && this.death.key(e))) return;
     if (e.code === 'Escape') { e.preventDefault(); if (e.repeat) return; if (this.menu.open) this.menu.back(); else if (this.panel.open) this.panel.toggle(this.g, false); else if (this.map.open) this.map.toggle(false); else this.menu.toggle(true, this.g); return; }
     if (this.menu.key(e)) return;
-    if ((e.code === 'KeyI' || e.code === 'Tab' || e.code === 'KeyC') && !e.repeat) { e.preventDefault(); if ((this.panel.showing === 'craft' || this.panel.showing === 'ways') && !this.g.home.talking) this.panel.to('keepsakes'); else this.panel.toggle(this.g); if (this.panel.open) this.hints.done('panel'); return; }
-    if (e.code === 'KeyK' && !e.repeat) { e.preventDefault(); this.panel.craft(this.g); this.hints.done('trade'); return; }
-    if (e.code === 'KeyF' && !e.repeat && !this.panel.open && this.world.takeDish(this.g)) return;
-    if (e.code === 'KeyB' && !e.repeat) { e.preventDefault(); if (this.panel.open) this.panel.toggle(this.g, false); this.map.toggle(false); this.hints.done('register'); this.register.show(this.g); return; }
-    if (this.map.key(e)) { this.hints.done('goal'); return; }
-    if (e.code === 'KeyN' && !e.repeat) { changeSetting('muted', !settings.muted); this.notices.say('', silentPage ? SOUND_NONE : settings.muted ? SOUND_OFF : SOUND_ON, 'aside'); return; }
-    if (e.code === 'KeyG' && !e.repeat) { changeSetting('lootNames', !settings.lootNames); return; }
+    const act = actOf(e.code); // the keys as they are given out (engine/keys.ts)
+    if (act === 'keepsakes' && !e.repeat) { e.preventDefault(); if ((this.panel.showing === 'craft' || this.panel.showing === 'ways') && !this.g.home.talking) this.panel.to('keepsakes'); else this.panel.toggle(this.g); if (this.panel.open) this.hints.done('panel'); return; }
+    if (act === 'trade' && !e.repeat) { e.preventDefault(); this.panel.craft(this.g); this.hints.done('trade'); return; }
+    if (e.code === codeOf('stand') && !e.repeat && !this.panel.open && this.world.takeDish(this.g)) return;
+    if (act === 'register' && !e.repeat) { e.preventDefault(); if (this.panel.open) this.panel.toggle(this.g, false); this.map.toggle(false); this.hints.done('register'); this.register.show(this.g); return; }
+    if (act === 'map' ? (e.repeat || this.map.toggle(), true) : this.map.key(e)) { this.hints.done('goal'); return; }
+    if (act === 'sound' && !e.repeat) { changeSetting('muted', !settings.muted); this.notices.say('', silentPage ? SOUND_NONE : settings.muted ? SOUND_OFF : SOUND_ON, 'aside'); return; }
+    if (act === 'names' && !e.repeat) { changeSetting('lootNames', !settings.lootNames); return; }
     if (e.code === 'Tab') { e.preventDefault(); return; }
     this.panel.key(e);
+  }
+
+  /** What a button of the controller opens, out in the night. On a page there is none of this: there it goes over the page (walk.ts). */
+  private opens(what: 'pause' | 'map' | 'keepsakes' | 'trade' | 'register' | 'take' | 'lost'): boolean {
+    if (!this.began) return false;
+    if (what === 'take') return this.world.takeDish(this.g);
+    if (what === 'lost') { if (this.g.level.state === 'playing' && !this.g.ps.dead) { if (!this.who.open) this.menu.toggle(true, this.g); this.menu.under(PAD_LOST); } return true; }
+    if (what === 'pause') this.menu.toggle(true, this.g);
+    else if (what === 'map') { this.map.toggle(); this.hints.done('goal'); }
+    else if (what === 'keepsakes') { this.panel.toggle(this.g); this.hints.done('panel'); }
+    else if (what === 'trade') { this.panel.craft(this.g); this.hints.done('trade'); }
+    else { this.map.toggle(false); this.hints.done('register'); this.register.show(this.g); }
+    return true;
   }
 
   /** The player has gone in: show where they are and say the first lines. Called by itself on the first frame that runs. */
@@ -210,6 +227,8 @@ class Interface implements Presenter {
     // In the abbey the night waits while she looks through her things. At home nothing hurries her.
     shell.reading = this.panel.open && !g.home.inside && !scene && !this.death.open;
     shell.paused = this.menu.open || bookOpen() || this.who.open || this.table.open || ((this.board.open || this.register.open || this.jobs.open) && !scene) || (shell.reading && !this.panel.stirred);
+
+    shell.asks = this.longRoad.asks && !shell.blocked; shell.page = shell.blocked || this.panel.open || this.map.open;
 
     if (!scene) {
       const held = this.menu.open || shell.reading; if (held !== this.held) { this.held = held; this.root.classList.toggle('reading', shell.reading); this.notices.hold(this.held); this.speech.hold(this.held); }

@@ -1,4 +1,5 @@
 /** Over a door of the Round: whether anybody would open it now. A click on it does it, or F close by (systems/knock.ts). */
+import { cap } from '../caps.ts';
 import { Transform } from '../../game/components.ts';
 import { DOOR } from '../../game/data/snowdead.ts';
 import type { Game } from '../../game/game.ts';
@@ -13,7 +14,7 @@ export class DoorSign {
   /** One stands near that would open: for the hint. */
   offers = false;
   constructor(root: HTMLElement) {
-    const line = h('span'), el = h('div', 'sign rope', h('div', '', h('b', '', DOOR_UI.name), h('kbd', 'lk-key', 'F'), line)); root.append(el);
+    const line = h('span'), el = h('div', 'sign rope', h('div', '', h('b', '', DOOR_UI.name), cap('take'), line)); root.append(el);
     this.on = new Flag(el, 'on'); this.lit = new Flag(el, 'lit'); this.cap = new Flag(el, 'cap'); this.spot = new Mover(el); this.line = new Txt(line);
   }
   frame(g: Game, p: Projector, covered: boolean) {

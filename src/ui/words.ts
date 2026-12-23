@@ -1,8 +1,10 @@
+import { pad } from '../engine/pad.ts';
+import { capWord, paintCap } from './caps.ts';
 import { far } from '../core/math.ts';
 import type { Game } from '../game/game.ts';
 import { Elite, Health, Transform } from '../game/components.ts';
 import { Button } from '../game/game.ts';
-import { BREATH, ENOUGH, HINT, HINT_IDS, hintText, nextHint, URGENT, type HintId } from './say.ts';
+import { BREATH, ENOUGH, HINT, HINT_IDS, hintText, nextHint, PAD_HINTS, padHint, URGENT, type HintId } from './say.ts';
 import { placeOnBar } from '../game/data/skills.ts';
 import { SKILL_COUNT, type Place } from '../game/ids.ts';
 import { AGAIN_SAYS } from '../game/words/again.ts';
@@ -186,7 +188,7 @@ const WITH_HIM: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep', 'lo
  * been done. What has been learned is remembered between visits.
  */
 export class Hints {
-  private readonly on: Flag; private readonly text: Txt; private readonly key: Txt; private readonly keyOn: Flag;
+  private readonly on: Flag; private readonly text: Txt; private readonly key: HTMLElement; private readonly keyOn: Flag;
   private readonly known: Record<HintId, boolean>;
   private readonly wanted: Record<HintId, boolean>;
   /** How often each has been shown, over all visits. */
@@ -196,7 +198,7 @@ export class Hints {
   private now: HintId | '' = ''; private age = 0; private rest = 0; private dirty = false; private walked = 0; private lastX = NaN; private lastZ = NaN;
   constructor(root: HTMLElement) {
     const key = h('kbd', 'lk-key'), text = h('span'), el = h('div', 'hint', key, text); root.append(el);
-    this.on = new Flag(el, 'on'); this.text = new Txt(text); this.key = new Txt(key); this.keyOn = new Flag(key, 'on');
+    this.on = new Flag(el, 'on'); this.text = new Txt(text); this.key = key; this.keyOn = new Flag(key, 'on');
     const none = {} as Record<HintId, boolean>; for (const id of HINT_IDS) none[id] = false;
     const never = {} as Record<HintId, number>; for (const id of HINT_IDS) never[id] = 0;
     this.known = readStored(HINT_KEY, none); this.times = readStored(TIMES_KEY, never); this.wanted = { ...none }; this.fresh = { ...FRESH };
@@ -258,7 +260,7 @@ export class Hints {
     if (id === '') return;
     this.now = id; this.age = 0; this.quiet = 0; this.times[id]++; this.dirty = true;
     const { key } = HINT[id];
-    this.keyOn.set(key !== ''); this.key.set(key); this.text.set(hintText(id, ps.cls));
+    this.keyOn.set(key !== '' && !(pad.used && PAD_HINTS[id])); paintCap(this.key, key); this.text.set(pad.used ? padHint(id, ps.cls) : hintText(id, ps.cls)); // alloc-ok: when a hint comes up
     this.on.set(true);
   }
 }
@@ -272,7 +274,7 @@ export class Learning {
     for (let i = 0; i < u.length; i++) if (u[i] !== this.had[i]) {
       this.had[i] = u[i]!;
       const at = placeOnBar(i), t = ON_KEY[at] ? CLASSES[g.ps.cls]!.skills[at] : undefined;
-      if (u[i] && t) n.say(t.learned ?? t.name, `${t.name}, on ${ON_KEY[at]}. ${t.line}`, 'learned');
+      if (u[i] && t) n.say(t.learned ?? t.name, `${t.name}, on ${capWord(ON_KEY[at]!)}. ${t.line}`, 'learned');
     }
   }
   reset() { this.started = false; }

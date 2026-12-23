@@ -2,6 +2,7 @@
  * Another way of doing it (game/ways.ts): every skill of the bar from the right button to R twice, side by side, and she takes up one or the other.
  * The third page of the rail over her keepsakes. What is still closed says how often it wants to be used first.
  */
+import { cap, handLine } from '../caps.ts';
 import { hasTwo } from '../../game/data/ways.ts';
 import { OPENS_AT } from '../../game/data/skills.ts';
 import { BAR_COUNT } from '../../game/ids.ts';
@@ -24,7 +25,7 @@ export class WaysPage extends Page {
 
   constructor(host: Host) {
     super(host, 'pg-ways', W.tab);
-    this.el.append(rail(host, 2), this.head(this.title, this.said), this.list, h('div', 'go', this.note), h('p', 'keys', W.keys));
+    this.el.append(rail(host, 2), this.head(this.title, this.said), this.list, h('div', 'go', this.note), handLine(h('p', 'keys'), W.keys));
   }
   private half(at: number, way: 0 | 1, name: string, picture: HTMLElement): Half {
     const line = h('span', 'line'), state = h('span', 'state'), el = h('button', `oneway nav w${way}`, h('span', 'lancet', picture), h('span', 'words', h('b', '', name), line, state));
@@ -39,7 +40,7 @@ export class WaysPage extends Page {
       const other = WAYS_TEXT[cls]![at]; if (!hasTwo(at) || !other || !wayMade(cls, at)) continue;
       const own = CLASSES[cls]!.skills[at]!, a = this.half(at, 0, own.name, skillPicture(SKILL_PICTURES[cls]![at]!)), b = this.half(at, 1, other.name, wayPicture(cls, at));
       a.line.textContent = own.line; b.line.textContent = other.line;
-      this.rows.push({ at, el: h('div', 'pair', h('kbd', 'lk-key', KEYS[at]!), a.el, b.el), two: [a, b] });
+      this.rows.push({ at, el: h('div', 'pair', cap(KEYS[at]!), a.el, b.el), two: [a, b] });
     }
     this.list.replaceChildren(...this.rows.map((r) => r.el));
     this.el.classList.remove('c0', 'c1', 'c2', 'c3', 'c4', 'c5'); this.el.classList.add(`c${cls}`);

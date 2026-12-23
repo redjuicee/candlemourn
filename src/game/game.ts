@@ -16,7 +16,13 @@ export interface InputState {
   hover: number;
   /** Bit per Button: held now / went down since the last step. */
   held: number; pressed: number;
+  /** Walking by hand, by a stick or by keys: a direction on the floor, 0 to 1 long. Both 0 unless somebody pushes. */
+  stickX: number; stickZ: number;
+  /** The controller is what is being played with: whoever is meant gets a mark on the floor (fx/index.ts). */
+  pad: boolean;
 }
+/** Whether she is being walked by hand. */
+export const steers = (g: Game) => g.input.stickX !== 0 || g.input.stickZ !== 0;
 /** By place on the bar (Bar in ids.ts), not by skill: every class has its own behind them. */
 export const Button = { Move: 1, Second: 2, Q: 4, W: 8, E: 16, R: 32, Step: 64, Drink: 128, Stand: 256 } as const;
 

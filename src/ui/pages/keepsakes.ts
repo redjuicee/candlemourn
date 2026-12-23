@@ -1,4 +1,5 @@
 /** What she wears and carries. The fight stays visible on the left. */
+import { handLine } from '../caps.ts';
 import { Where, type Item } from '../../game/game.ts';
 import { SLOT_COUNT, UiSound } from '../../game/ids.ts';
 import { fits } from '../../game/keepsakes.ts';
@@ -36,7 +37,7 @@ export class KeepsakesPage extends Page {
         h('div', 'her', side(LEFT, 'l'), this.stand, side(RIGHT, 'r')),
         h('div', 'ledger', h('h3', 'lk-head', PW.sums), list),
         h('div', 'carried', h('h3', 'lk-head', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el), this.tonight),
-      h('p', 'keys', PW.keepsakeKeys));
+      handLine(h('p', 'keys'), PW.keepsakeKeys));
   }
   /** Whoever is out stands in the middle, and the first place is called after what they carry. */
   private figure(cls: number) {

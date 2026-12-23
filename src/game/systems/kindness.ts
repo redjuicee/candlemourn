@@ -26,7 +26,7 @@ import { under } from '../foes.ts';
 import { KINDNESS as K, KINDNESS_COUNT, KINDNESS_MOST, Kind, kindFor, PAY_IDS, SHARED_KINDNESSES } from '../data/nights.ts';
 import { isBoss, PLAYER } from '../data/skills.ts';
 import { Mind, S } from '../enemies/mind.ts';
-import { Button, type Game, type Offer, type System } from '../game.ts';
+import { Button, steers, type Game, type Offer, type System } from '../game.ts';
 import { Bar, ClassId, ModelId, Side, SkillId, UiSound } from '../ids.ts';
 import { guard, hers } from '../player/boons.ts';
 import { dragged, fireMul, kit, P, refreshStats } from '../player/state.ts';
@@ -198,7 +198,8 @@ function dishes(g: Game, dt: number) {
   if (takes !== run.takes) { run.takes = takes; run.version++; }
 
   if (wanted >= 0) { const w = wanted; wanted = -1; if (w < o.length) { take(g, w); return; } }
-  if (input.pressed & Button.Move) {
+  if (steers(g)) { if (held) P.led = false; toKind = -1; held = false; }
+  else if (input.pressed & Button.Move) {
     // Let go and pressed again within one step: the hand is hers again all the same.
     if (held) P.led = false;
     toKind = -1; held = false;
