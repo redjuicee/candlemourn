@@ -22,7 +22,7 @@ import { openWeights } from './foes.ts';
 import type { Game, Item, LeafRun, Notice } from './game.ts';
 import { BELOVED } from './data/finds.ts';
 import { AREA_COUNT, CLASS_COUNT, ClassId, Rarity, SLOT_COUNT } from './ids.ts';
-import { JOB_AREA, JOB_COUNT, JOBS } from './data/jobs.ts';
+import { JOB_AREA, JOB_COUNT, JOB_ROUNDS, JOBS } from './data/jobs.ts';
 import { buildItem, canBeLoved, classOf, fits, leastOf, mostOf, sellPrice, slotOf } from './keepsakes.ts';
 import { refreshStats } from './player/state.ts';
 import { setSold } from './sold.ts';
@@ -228,7 +228,7 @@ function clean(raw: Loose): Save {
     others: Array.from({ length: CLASS_COUNT }, (_, c) => { const o = others[c]; return c !== cls && loose(o) ? own(o, c, given, weights) : null; }), ...own(raw, cls, given, weights),
   };
 }
-function jobOf(v: unknown): JobSave | null { if (!loose(v)) return null; const id = whole(v.id, 0, JOB_COUNT); return id > 0 ? { id, round: whole(v.round, 1, JOBS.rounds), seed: whole(v.seed, 0, 0xffffffff) } : null; }
+function jobOf(v: unknown): JobSave | null { if (!loose(v)) return null; const id = whole(v.id, 0, JOB_COUNT); return id > 0 ? { id, round: whole(v.round, 1, JOB_ROUNDS[id]!), seed: whole(v.seed, 0, 0xffffffff) } : null; }
 /** Numbers and ids only, and not too many of them. What the ids mean is the register's business. */
 function register(v: unknown): Save['register'] {
   const r = loose(v) ? v : {}, counts: Record<string, number> = {};

@@ -22,6 +22,7 @@ import { forJob, type JobFx } from './jobs.ts';
 import { FieldFx, WARN_FIELD } from './places/field.ts';
 import { FarthingFx } from './farthing.ts';
 import { SchoolFx } from './places/school.ts';
+import { JobId } from '../game/data/jobs.ts';
 import { WeirFx } from './places/weir.ts';
 import { herDog } from './nights/kind.ts';
 import { bidder } from './kits/bidder.ts';
@@ -151,9 +152,11 @@ export class Fx implements Presenter {
     v.scene.add(this.solids.mesh);
     this.house = new House(this); this.dog = new FarthingFx(this);
     this.nights = new Nights(this, v);
-    if (g.run.area === AreaId.Weir) this.weir = new WeirFx(this, v);
+    // Everybody comes to the Wake, and brings what is seen of them elsewhere.
+    const everybody = g.run.job === JobId.Wake;
+    if (g.run.area === AreaId.Weir || everybody) this.weir = new WeirFx(this, v);
     if (g.run.area === AreaId.Field) { this.field = new FieldFx(this); this.warn = WARN_FIELD; }
-    if (g.run.area === AreaId.School) { this.school = new SchoolFx(this, v); this.warn = WARN_FIELD; }
+    if (g.run.area === AreaId.School || everybody) { this.school = new SchoolFx(this, v, !everybody); this.warn = WARN_FIELD; }
     this.allbright = forAllbright(this, g.run.area); this.job = forJob(this, v, g);
     this.attach(g);
   }

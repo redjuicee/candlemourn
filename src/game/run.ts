@@ -3,6 +3,7 @@ import { stepAnim } from './anim.ts';
 import { Anim, Corpse, Fighter, Health, Model, Transform } from './components.ts';
 import type { Game, System } from './game.ts';
 import { Side } from './ids.ts';
+import { hold } from './jobs/wake.ts';
 import { fighters } from './spatial.ts';
 
 /** Speed of the world during hit-stop. Not zero, so that nothing looks broken and nobody divides by it. */
@@ -30,6 +31,9 @@ export class Simulation {
 
   step(dt: number) {
     const { g } = this, q = this.moving;
+    // She is choosing at the Wake: everything else stands still, and is drawn where it is.
+    const j = g.level.job;
+    if (j !== null && j.asks > 0) { for (let i = 0; i < q.count; i++) { const e = q.ids[i]!; Transform.px[e] = Transform.x[e]!; Transform.py[e] = Transform.y[e]!; Transform.pz[e] = Transform.z[e]!; Transform.prot[e] = Transform.rot[e]!; } g.tick++; fighters.rebuild(this.targets); hold(g, dt); g.input.pressed = 0; return; }
     // Hit-stop: the world all but stands still for a few steps. Input is still read, so nothing pressed is lost.
     if (g.hitStopFor > 0) { g.hitStopFor -= dt; dt *= STOPPED; }
     for (let i = 0; i < q.count; i++) {

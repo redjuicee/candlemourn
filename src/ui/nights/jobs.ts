@@ -3,11 +3,13 @@
  * small map while one is on; and the last page of it.
  */
 import { jobOpen } from '../../game/areas.ts';
-import { JOB_COUNT, JOBS } from '../../game/data/jobs.ts';
+import { JOB_COUNT, JOB_ROUNDS, JOBS } from '../../game/data/jobs.ts';
+import { JOB_GIFTS } from '../../game/data/jobgifts.ts';
 import type { Game } from '../../game/game.ts';
 import { UiSound } from '../../game/ids.ts';
-import { JOB_COUNTS, payFor, paysFull, roundOpen, stubsOf } from '../../game/systems/jobs.ts';
-import { JOB_WORDS, JOBS_UI as W } from '../../game/words/jobs.ts';
+import { wake } from '../../game/jobs/tally.ts';
+import { JOB_COUNTS, payFor, paysFull, roundOpen, sitPay, stubsOf } from '../../game/systems/jobs.ts';
+import { clock, JOB_WORDS, JOBS_UI as W, WAKE_UI } from '../../game/words/jobs.ts';
 import { PARISH_UNSEEN } from '../../game/words/parish.ts';
 import { Flag, h, num, ready, replay, Scale, svg, Txt } from '../dom.ts';
 import { button } from '../look/look.ts';
@@ -43,9 +45,9 @@ export class JobCorner {
     if (w.bigs && j.who !== this.who) { this.who = j.who; this.name.set(w.bigs[j.who]?.name ?? w.danger); }
     if (j.stage === 0) { if (this.stage !== 0 || j.picks !== this.picks) { this.picks = j.picks; this.line.set(j.picks > 1 ? W.choose.replace('#', num(j.picks)) : W.chooseLast); } } // alloc-ok: three times, before it begins
     else if (this.stage !== 1 || j.n !== this.n || j.of !== this.of || j.goal !== this.goal) { // alloc-ok: when a number on it changes, which is a few times a second at the most
-      if (this.stage === 1 && j.n > this.n && j.of < 60) replay(this.beat);
+      if (this.stage === 1 && j.n > this.n && (j.of < 60 || w.timed)) replay(this.beat);
       this.n = j.n; this.of = j.of; this.goal = j.goal; if (this.text !== w.goals[j.goal]) this.text = w.goals[j.goal]!;
-      this.line.set(this.text.replace('#', num(j.n)).replace('%', num(j.of))); // alloc-ok: as above
+      this.line.set(this.text.replace('#', num(j.n)).replace('%', w.timed ? clock(j.of) : num(j.of))); // alloc-ok: as above
     }
     this.stage = j.stage; this.bar.set(j.stage === 0 ? 1 - j.picks / JOBS.picks : j.bar); const reads = w.reads ?? 1; this.two.set(j.stage === 1 && j.danger >= 0);
     if (j.danger !== this.danger) { this.danger = j.danger; this.second.set(j.danger); this.low.set(reads > 0 ? j.danger >= 0 && j.danger < 0.35 : reads < 0 && j.danger > 0.7); }
@@ -54,9 +56,9 @@ export class JobCorner {
   }
 }
 
-/** Four papers on the board, and which round of it. */
+/** Five papers on the board, and which round of it. */
 export class JobPage {
-  private readonly el: HTMLElement; private readonly on: Flag; private readonly row = h('div', 'pinned four'); private readonly rounds = h('div', 'rounds'); private readonly note = h('p', 'note'); private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement;
+  private readonly el: HTMLElement; private readonly on: Flag; private readonly row = h('div', 'pinned five'); private readonly rounds = h('div', 'rounds'); private readonly note = h('p', 'note'); private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement;
   private papers: HTMLButtonElement[] = []; private g: Game | null = null; private at = 1; private round = 1; private busy = false; open = false;
   constructor(root: HTMLElement) {
     this.go = button(W.go, () => this.take(), { main: true }); this.back = button(W.back, () => this.leave());
@@ -69,7 +71,7 @@ export class JobPage {
   private paperFor(g: Game, id: number) {
     const { counts } = g.home.register, w = JOB_WORDS[id]!, open = jobOpen(g.home.candles, id), done = counts[JOB_COUNTS[id]!.done] ?? 0, all = counts[JOB_COUNTS[id]!.stubs] ?? 0;
     const b = h('button', `slipp n${(id - 1) % 3}${open ? '' : ' closed'}`, h('i', 'pin'), h('span', 'where', w.name), h('span', 'print', svg(jobDrawing(id))), h('b', '', open ? w.task : W.shut), h('span', 'terms', open ? w.what : LINES[id - 1]!.line), h('span', 'hand', open ? w.asks : ''),
-      h('span', 'won', ...(open ? stubs(all, 9) : [])), h('span', 'pays', ...(open ? [h('span', '', done ? `${done === 1 ? W.once : W.done.replace('#', String(done))}. ${w.best.replace('#', String(counts[JOB_COUNTS[id]!.best] ?? 0))}.` : W.never)] : [])));
+      h('span', 'won', ...(open ? stubs(all, 3 * JOB_ROUNDS[id]!) : [])), h('span', 'pays', ...(open ? [h('span', '', done ? `${done === 1 ? W.once : W.done.replace('#', String(done))}. ${w.best.replace('#', w.timed ? clock(counts[JOB_COUNTS[id]!.best] ?? 0) : String(counts[JOB_COUNTS[id]!.best] ?? 0))}.` : W.never)] : [])));
     b.type = 'button'; b.tabIndex = -1; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', `${w.name}. ${open ? `${w.task}. ${w.what}` : W.shut}`);
     const sheet = h('span', 'sheet'); paper(sheet); b.prepend(sheet);
     b.addEventListener('click', () => this.pick(id)); b.addEventListener('dblclick', () => this.take());
@@ -86,14 +88,14 @@ export class JobPage {
   private pick(id: number, quiet = false) {
     if (this.busy || !this.g) return; if (id !== this.at && !quiet) uiSound(UiSound.Hover);
     this.at = id; this.papers.forEach((p, i) => { p.classList.toggle('at', i === id - 1); p.setAttribute('aria-checked', String(i === id - 1)); });
-    let r = 1; const { counts } = this.g.home.register; while (r < JOBS.rounds && roundOpen(counts, id, r + 1)) r++; this.turn(r);
+    let r = 1; const { counts } = this.g.home.register; while (r < JOB_ROUNDS[id]! && roundOpen(counts, id, r + 1)) r++; this.turn(r);
   }
   private turn(r: number) {
     const g = this.g!, { counts } = g.home.register, id = this.at, can = this.can(); this.round = r;
-    this.rounds.replaceChildren(...(can ? W.rounds.map((name, i) => {
+    this.rounds.replaceChildren(...(can && JOB_ROUNDS[id]! > 1 ? W.rounds.map((name, i) => {
       const open = roundOpen(counts, id, i + 1), b = h('button', `${i + 1 === r ? 'at' : ''}`, h('b', '', name), h('span', '', ...stubs(stubsOf(counts, id, i + 1)))); b.type = 'button'; b.tabIndex = -1; b.disabled = !open; b.setAttribute('aria-label', `${W.round} ${i + 1}. ${open ? W.roundLines[i] : W.roundShut}`);
       b.addEventListener('click', () => { uiSound(UiSound.Hover); this.turn(i + 1); }); return b;
-    }) : []), ...(can ? [h('p', '', h('b', '', W.roundLines[r - 1]!), h('span', '', `${W.pays} ${W.pennies.replace('#', `${payFor(1, r, paysFull(g, id))} to ${payFor(3, r, paysFull(g, id))}`)}, ${paysFull(g, id) ? W.full : W.part}.`), h('em', '', counts[JOB_COUNTS[id]!.gift] ? W.had : W.first))] : []));
+    }) : []), ...(can ? [h('p', '', h('b', '', JOB_ROUNDS[id] === 1 ? WAKE_UI.noEnd : W.roundLines[r - 1]!), h('span', '', `${W.pays} ${W.pennies.replace('#', JOB_ROUNDS[id] === 1 ? `${sitPay(0, paysFull(g, id))} to ${sitPay(3, paysFull(g, id))}` : `${payFor(1, r, paysFull(g, id))} to ${payFor(3, r, paysFull(g, id))}`)}, ${JOB_ROUNDS[id] === 1 ? `${WAKE_UI.pays}, ` : ''}${paysFull(g, id) ? W.full : W.part}.`), h('em', '', !JOB_GIFTS[id] ? '' : counts[JOB_COUNTS[id]!.gift] ? W.had : W.first))] : []));
     this.note.textContent = can && g.level.state === 'playing' && g.level.lampsLit > 0 ? W.tonight : ''; this.go.disabled = !can; (can ? this.go : this.back).focus({ preventScroll: true });
   }
   private take() { const g = this.g; if (!this.open || this.busy || !g || !this.can()) return; this.busy = true; uiSound(UiSound.Title); this.el.classList.add('leaving'); g.commands.toJob(this.at, this.round); }
@@ -104,7 +106,7 @@ export class JobPage {
     if (!this.open) return false;
     const c = e.code, by = c === 'ArrowRight' || c === 'KeyD' ? 1 : c === 'ArrowLeft' || c === 'KeyA' ? -1 : 0, up = c === 'ArrowUp' || c === 'KeyW' ? 1 : c === 'ArrowDown' || c === 'KeyS' ? -1 : 0;
     if (by) { this.pick((this.at - 1 + by + JOB_COUNT) % JOB_COUNT + 1); e.preventDefault(); }
-    else if (up && this.can() && !this.busy) { const r = this.round + up; if (r >= 1 && r <= JOBS.rounds && roundOpen(this.g!.home.register.counts, this.at, r)) { uiSound(UiSound.Hover); this.turn(r); } e.preventDefault(); }
+    else if (up && this.can() && !this.busy) { const r = this.round + up; if (r >= 1 && r <= JOB_ROUNDS[this.at]! && roundOpen(this.g!.home.register.counts, this.at, r)) { uiSound(UiSound.Hover); this.turn(r); } e.preventDefault(); }
     else if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { e.preventDefault(); if (!e.repeat) { if (document.activeElement === this.back) this.leave(); else this.take(); } }
     else if (c === 'Escape' || c === 'Backspace') { e.preventDefault(); if (!e.repeat) this.leave(); }
     else if (c === 'Tab') { e.preventDefault(); (document.activeElement === this.go || this.go.disabled ? this.back : this.go).focus(); }
@@ -127,13 +129,13 @@ export class JobOver {
     const sum = (a: string, b: string, cls = '') => h('p', `sum ${cls}`, h('span', '', a), h('i'), h('b', '', b));
     const best = g.home.register.counts[JOB_COUNTS[run.job]!.best] ?? 0;
     this.el.classList.toggle('lost', !won); this.slip.hide();
-    this.book.replaceChildren(h('p', 'place2', `${w.name}, ${W.rounds[run.round - 1]}`), h('h2', '', won ? W.overDone[j.stubs]! : W.overLost), h('div', 'burned', ...stubs(j.stubs)), h('p', 'under', w.after[j.stubs]!),
-      ...(won ? [sum(w.best.replace('#', String(j.score)), j.best ? '' : `${W.best} ${best}`, j.best ? 'bare' : ''), sum(W.paid, W.pennies.replace('#', String(j.pennies)), 'owed')] : [h('p', 'said2', W.lostLine)]), sum(W.time, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`),
-      ...(j.best && won ? [h('p', 'said2', W.isBest)] : []), ...(j.opened ? [h('p', 'said2 opened', W.opened.replace('#', W.rounds[run.round]!))] : []),
+    this.book.replaceChildren(h('p', 'place2', w.timed ? w.name : `${w.name}, ${W.rounds[run.round - 1]}`), h('h2', '', w.timed ? `${WAKE_UI.over} ${clock(j.score)}` : won ? W.overDone[j.stubs]! : W.overLost), h('div', 'burned', ...stubs(j.stubs)), h('p', 'under', w.after[j.stubs]!),
+      ...(w.timed ? [sum(j.best ? W.isBest2 : W.best, j.best ? '' : clock(best), j.best ? 'bare' : ''), sum(WAKE_UI.finished, num(j.finished)), sum(WAKE_UI.candle, wake.rings === 1 ? WAKE_UI.ring1 : WAKE_UI.rings.replace('#', num(wake.rings))), ...(j.pennies ? [sum(W.paid, W.pennies.replace('#', String(j.pennies)), 'owed')] : [])] : won ? [sum(w.best.replace('#', String(j.score)), j.best ? '' : `${W.best} ${best}`, j.best ? 'bare' : ''), sum(W.paid, W.pennies.replace('#', String(j.pennies)), 'owed')] : [h('p', 'said2', W.lostLine)]), ...(w.timed ? [] : [sum(W.time, clock(s))]),
+      ...(j.best && won && !w.timed ? [h('p', 'said2', W.isBest)] : []), ...(j.opened ? [h('p', 'said2 opened', W.opened.replace('#', W.rounds[run.round]!))] : []),
       ...(j.gift ? [h('div', 'gift2', h('span', '', W.keep), h('b', '', j.gift.name), h('em', '', j.gift.effectText), h('p', '', j.gift.line))] : []));
     const leave = (f: () => void) => () => { if (this.age < UP_AFTER) return; uiSound(UiSound.Title); f(); };
     this.again = button(W.again, leave(() => g.commands.toJob(run.job, run.round)), { main: !won }); this.home = button(W.home, leave(() => g.commands.toJob(0)), { main: won });
-    const next = j.stubs > 0 && run.round < JOBS.rounds ? [button(`${W.round} ${W.rounds[run.round]}`, leave(() => g.commands.toJob(run.job, run.round + 1)))] : [];
+    const next = j.stubs > 0 && run.round < JOB_ROUNDS[run.job]! ? [button(`${W.round} ${W.rounds[run.round]}`, leave(() => g.commands.toJob(run.job, run.round + 1)))] : [];
     this.foot.replaceChildren(this.again, ...next, this.home);
   }
   key(e: KeyboardEvent) {

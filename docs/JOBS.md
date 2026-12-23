@@ -1,6 +1,6 @@
 # Small jobs
 
-Four places on the map of the parish that are not a night: one round piece of ground, two to four minutes, one rule each, and home again. "Small jobs. Paid on the day."
+Five places on the map of the parish that are not a night: one round piece of ground, two to four minutes, one rule each, and home again. "Small jobs. Paid on the day."
 
 | Job (`JobId`, `?job=`) | Kit and dead of | Opens after | The rule |
 | --- | --- | --- | --- |
@@ -8,6 +8,7 @@ Four places on the map of the parish that are not a night: one round piece of gr
 | The Quarry (2, `quarry`) | the abbey | the Weir's | Three to carry out |
 | The Top Orchard (3, `orchard`) | the Long Field | the Field's | Bring them in |
 | The Sea Gate (4, `gate`) | the Weir | the School's lamp | Let the tide out |
+| The Wake (5, `wake`) | the Long Field, then everybody's | any two lights | Sit up with them |
 
 `?job=toll` goes straight there, `&round=2` or `3` to a heavier one (with `&still` for pictures). `node test/bot/jobs.ts --job toll` plays them.
 
@@ -41,5 +42,23 @@ Twelve lanterns hang in twelve trees. An apple falls now and then under each tha
 
 ## The Sea Gate (`jobs/gate.ts`, state `sea`, numbers `SEAGATE` in `data/jobs2.ts`)
 Three capstans, eight seconds each, and the Drowned turn them back. The tide is in and out in 24 seconds (`level.water[0]` is how high it stands, for wading, steps and the picture): it slows, pulls landwards as it comes and seawards as it goes, and brings the Drowned and Lockmen. With the tide in a wheel hardly turns, and a blow takes her hand off it. At ebb fish and purses lie on the stones. When the third wheel is round it goes quiet for `end.quiet` seconds; then everything goes out in one wave, and the high stone is the one dry place. The score is the time it took; whoever is taken along does not get past `score.wet`.
+
+## The Wake (`jobs/wake.ts`, state `wake` in `jobs/tally.ts`, numbers `WAKE` in `data/jobs3.ts`)
+It has one round (`JOB_ROUNDS`) and no end but hers (`Job.endless`): `sitUp` in `systems/jobs.ts` settles it when she goes out, and when she goes home early (`engine/keep.ts`), and that is never "not done". The score is the seconds; stubs at four, seven and ten minutes.
+- **Who comes**: up four roads and out of the grass by the hedge. The Field's dead first, the abbey's from the second minute, the Weir's from the fourth, the School's from the sixth, all by the eighth (`modelsOfAll` in `ids.ts` loads them, `fx/index.ts` and `audio/kits/wake.ts` show and sound them). Every third minute one with a trait and a name, from the sixth a handful.
+- **Wax**: whoever is finished leaves some; it comes to her within three metres, and is worth twice if it falls by a lit lantern. A full ring sets `level.job.asks`: from then on `Simulation.step` runs only `hold`, until `chooseAtWake(i)`. Nothing counts in the first half second (`ui/nights/wake.ts`: 1, 2, 3 or the mouse). When there is no kindness left a ring heals all of her.
+- **The time only counts while the candle burns** (`WAKE.burns`, `wake.light`): each bit of wax that reaches her is good for four seconds, and it holds forty-five. Without that, walking round and round the bier without one blow lasted 9 minutes in the middle and sometimes for ever (36 tries, six classes: 3 of them went past 40 minutes with nobody finished); now it is forty-five seconds, and less than a minute pays nothing. Those who come go on growing meanwhile.
+- **Register**: besides the usual numbers `job.wake.minutes`, `.rings` and `.finished`, which three deeds read. It has no gift of its own.
+
+`node test/bot/wake.ts --class all --seeds 7 [--ways all]`, middle of seven, dressed for night 4:
+
+| | careless | average | good |
+| --- | --- | --- | --- |
+| Mourner | 3:21 | 5:24 | 8:19 |
+| Ringer | 3:57 | 5:51 | 8:15 |
+| Sexton | 3:40 | 5:25 | 7:12 |
+| Teller | 3:24 | 5:21 | 6:30 |
+| Bidder | 4:36 | 5:26 | 8:48 |
+| Eater | 3:54 | 6:12 | 7:02 |
 
 Pictures: `fx/jobs.ts` picks the presenter (`fx/places/orchard.ts`, `seagate.ts`; what is made in code is in `orchardart.ts`, `gateart.ts`). Sounds: `audio/kits/jobs.ts`. The test player: `test/bot/jobs2.ts`, which also prints a table (`--job orchard --round 1,2,3`).
