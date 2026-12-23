@@ -13,7 +13,8 @@
 .hud .along { left: calc(50% - var(--hu) * 53.6); bottom: calc(var(--hu) * 13.2); width: calc(var(--hu) * 7.6); display: grid; justify-items: center; gap: calc(var(--hu) * .7); visibility: hidden; }
 .hud .along.on { visibility: visible; }
 .along .round { width: calc(var(--hu) * 6.6); height: calc(var(--hu) * 6.6); border-radius: 50%; overflow: hidden; border: calc(var(--hu) * .32) solid #7c6238; box-shadow: 0 0 0 calc(var(--hu) * .16) #0b0806, 0 calc(var(--hu) * .4) calc(var(--hu) * .8) rgba(0, 0, 0, .8); background: #17110d; }
-.along .face { display: block; width: 100%; height: 100%; background: no-repeat 50% 9% / 215%; }
+.along .face { display: block; width: 100%; height: 100%; background: no-repeat 60% 19% / 229%; }
+[data-who=mourner] .face { background-position: 74% 19%; } [data-who=ringer] .face { background-position: 60% 29%; } [data-who=sexton] .face { background-position: 58% 19%; } [data-who=teller] .face { background-position: 53% 17%; } [data-who=bidder] .face { background-position: 62% 14%; } [data-who=eater] .face { background-position: 54% 17%; }
 .along .bar { position: relative; width: 100%; height: calc(var(--hu) * 1.05); overflow: hidden; border-radius: 9rem; background: #160807; box-shadow: 0 0 0 calc(var(--hu) * .18) #0b0806, 0 0 0 calc(var(--hu) * .3) #7c6238; }
 .along .bar i { position: absolute; inset: 0; transform-origin: 0 50%; border-radius: inherit; }
 .along .wax { background: linear-gradient(#e8674a, #b8301c 55%, #7c150c); }
