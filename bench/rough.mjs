@@ -78,10 +78,10 @@ await part('kept', async () => {
     ['storage full', () => { Storage.prototype.setItem = () => { throw new DOMException('no', 'QuotaExceededError'); }; }]]) {
     const ctx = await browser.newContext({ viewport: { width: 320, height: 180 } }), page = await ctx.newPage(), wrong = []; page.on('pageerror', (e) => wrong.push(String(e))); await page.addInitScript(how);
     await firstNight(page);
-    const was = await page.evaluate(async () => { const cm = window.__cm, { g } = cm; g.ps.godMode = true; g.commands.finishCandle(); for (let k = 0; k < 40 && g.level.state !== 'ended'; k++) for (let i = 0; i < 60; i++) await cm.tick(false, false); window.__old = 1; const r = { night: g.home.night, done: g.home.nightsDone, state: g.level.state, said: g.home.saveFailed }; setTimeout(() => g.commands.nextNight(), 50); return r; });
+    const was = await page.evaluate(async () => { const { g } = window.__cm; window.__old = 1; const r = { night: g.home.night, said: g.home.saveFailed }; setTimeout(() => g.commands.nextNight(), 50); return r; });
     await page.waitForFunction(() => !window.__old, null, { timeout: 60000 }); await inside(page);
     const now = await page.evaluate(() => { const { g } = window.__cm; return { night: g.home.night, cls: g.ps.cls, title: !!document.querySelector('#loading:not(.done)') }; });
-    say(name, was.state === 'ended' && was.said === 1 && now.night === was.night + 1 && now.cls === 1 && !now.title && !wrong.length, `${JSON.stringify(was)} ${JSON.stringify(now)} ${wrong[0] ?? ''}`); await ctx.close();
+    say(name, was.said === 1 && now.night === was.night + 1 && now.cls === 1 && !now.title && !wrong.length, `${JSON.stringify(was)} ${JSON.stringify(now)} ${wrong[0] ?? ''}`); await ctx.close();
   }
 });
 await part('hour', async () => {

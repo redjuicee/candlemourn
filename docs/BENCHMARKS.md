@@ -50,6 +50,8 @@ node bench/tris.mjs --class all      # what 40 s of the heavy fight draws in a w
 node bench/count.mjs                 # draws, triangles, passes, sprites and what they cover, in every place and job, for each of the six; --tier, --on orchard,gate
 node bench/clear.mjs /tmp/x --class bidder --tier low   # pictures of the thick of it
 node bench/first.mjs --class eater   # a first visit with a real mouse: when the door opens, what is fetched, whether anything is made late
+node bench/peaks.mjs --dist /tmp/dbg --on snow --class teller   # the peaks of our own garbage and who makes them; needs --minify false
+node bench/programs.mjs --area abbey,snow   # shaders and pipelines made before the door opens, and which of them twice
 node bench/garbage.mjs --draw        # garbage a frame for each hero, ours alone and with three.js
 node bench/firsts.mjs --list         # what is made, first drawn with, bound or sent for the first time in the middle of a fight, every place and class; --q ways=right,q,w,e,r
 node bench/asked.mjs                 # each of the fifteen asked after in a crowd of fifty: garbage, draws, triangles, anything made late
@@ -117,6 +119,34 @@ Counted in the software renderer, so no frame times.
 - **First times** (`bench/firsts.mjs`): for each fight every frame is handed to the card and the script notes what is made, first drawn with, bound or sent after loading. Nothing, in the abbey with all six, at the Weir with the Mourner, the Ringer, the Sexton and the Teller, and with the Bidder in the abbey (her skills both ways), the Field and the School. Not run: the Bidder and the Sin-Eater at the Weir, the other five in the Field and at the School. The one small stutter that a real card showed with the Bidder is therefore not a late pipeline, texture, mesh, binding or sound; what made it is not known.
 - **Our own garbage a frame** in the heavy fight with all of `docs/NIGHTS.md` in it (`--q odd`, the least of four counts, limit 12 KB): the Teller in the abbey 15.1 KB before and 11.2 now, the Bidder there 12.0 and 9.8, the Teller at the Weir 10.5 and at the School 5.3 now. Single counts still reach 12 to 19. What went: fractions handed one by one to functions too long to be put in where they are called (`burst`, `ring`, `stamp`, `chips`, `flame`, `playAt`, `damage`, a kit's `patch`, the figures over heads). They go over in small arrays now, as `Particles.spawn` did.
 - **The twelve asked after** (`bench/asked.mjs`), each in their own hall with fifty of the dead round her, the Mourner, a 2:1 window: 6.6 to 9.4 KB of garbage (Edwin the most), 59 to 132 draw calls and 0.29 to 0.51 M triangles (the Field the most), nothing made late.
+
+## The night to Dec 24: peaks of garbage, the first code, bad luck
+
+Counted in the software renderer on four shared server cores with a load of about 20. No frame times.
+
+**Peaks.** `bench/peaks.mjs` counts the heavy fight in twelve stretches of 250 frames, everything of the nights in it (`odd`) and the Ringer along, high level, and says who made the heaviest stretch. KB a frame of our own, least, middle and most:
+
+| | Before | Now |
+| --- | --- | --- |
+| The Round: Mourner | 3.3, 5.4, 10.2 | not counted again |
+| Ringer | 3.6, 6.0, 11.0 | not counted again |
+| Sexton | 4.2, 5.7, 13.5 | 3.4, 4.1, 9.1 |
+| Teller | 4.1, 6.5, 12.7 | not counted again |
+| Bidder | 5.5, 8.6, 14.1 | 4.2, 5.3, 10.2 |
+| Sin-Eater | 3.5, 5.1, 13.1 | 2.8, 3.8, 9.4 |
+| The abbey: Sexton | | 8.1, 11.2, 17.9 |
+| Bidder | | 8.1, 10.6, 28.2 |
+| Sin-Eater | | 8.4, 10.0, 12.4 |
+
+- What was ours and is gone: the lights and coals that lie in the snow (nine flames each, 3.7 KB when several lay there), whose breath it is, how far the next wall is (0.6 KB in every fight), the glow of the crowd, the clods round a grave, and the two fractions of every pose (0.9 KB, after the counts of this table).
+- What makes the highest single stretches now is the browser's compiler: when a thing happens for the first time in a page, a function that had been compiled without it is run slowly for a while, and then every fraction in it is an object. In the Bidder's 28 KB no function of ours made more than 3.8. It comes once for each function, not again and again, and is a few MB in all. **14 KB is held in the Round and not in the abbey.**
+
+**First code.** The title page came with the whole interface and the game's words, 423 KB packed, before anything could be dressed. It is a file of its own now (`src/ui/title.ts`), 10 KB; the rest comes behind it as before, 738 KB and three.js 329. `test/perf/files.test.ts` fails when somebody lets the game back in.
+
+**Bad luck.** `node bench/rough.mjs --only kept,hour,later`:
+
+- **Storage forbidden or full**: the page was loaded again for the second night, and it was the first one again, for ever. What cannot be written down goes along with the tab now (`src/engine/carry.ts`, in the page's place in the history), with whoever went in, straight past the title. Closing the tab still loses it, and the game says so.
+- **The graphics card lost twice within ten minutes**: the tier is noted as too much for the card, so the next start draws less, and it says so. A tier somebody chose is left alone.
 
 ## Single long frames
 
