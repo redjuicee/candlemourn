@@ -59,6 +59,8 @@ node bench/long.mjs --class ringer   # single long frames of the main thread: a 
 node bench/leaf.mjs                     # a leaf of the almanack with a real mouse: board, lent things, closed and opened again, score, copy, home
 node bench/sitting.mjs --stairs 9       # a long evening: stair after stair with a real save, then a long stay; sizes of saves and memory
 # warm, tris, long and load take --area weir|field|school; garbage takes --on with places and jobs
+node bench/roadcount.mjs --on abbey,field --round 3   # the Long Way Home: draws and triangles of every stretch, and whether anything is made late
+node bench/hours.mjs --nights 10        # night after night, jobs, home and out in one tab: heap, listeners, three.js's counts; nothing may grow
 node bench/strip.mjs /tmp/x/hit --n 12 --every 0.03   # a strip of pictures from one run, for looking at motion
 DIST=/tmp/dbg node bench/alloc.mjs presentOnly 600   # who allocates; build with --minify false --outDir /tmp/dbg
 ```
@@ -111,6 +113,63 @@ What stood out and what became of it:
 - WebGL 2 at low: the School, all four jobs and the Sin-Eater make 0 pipelines, shaders, textures and targets after loading; on WebGPU at high the first night, nor buffers.
 
 `node bench/clear.mjs /tmp/x` makes pictures of the thick of it, to see whether she and the warnings can be told at a glance.
+
+## Dec 24, before the morning: what all of the night costs together
+
+**Software drawing, 4 cores at 2.1 GHz shared with other work at a load of 20 to 40: counts only, no frame times and no frame rate.** Everything of the night is in it: weather, company, habits, new rooms, the road, the Notice.
+
+**Draws and triangles at high** (`bench/count.mjs --q "odd&with=ringer&weather=2"`, the Mourner with the Ringer along, second weather, 12 s; `bench/roadcount.mjs --round 3`; `bench/noticecount.mjs`). Limits 300 and 1.5 M.
+
+| | Most draws | Most triangles |
+| --- | --- | --- |
+| Abbey / Weir / Field | 93 / 136 / 122 | 0.85 / 0.79 / 1.06 M |
+| School / the Round, thick snow | 71 / 108 | 0.54 / 0.58 M |
+| The road through the Field, fullest stretch / last gate | 104 / 97 | 0.65 / 0.72 M |
+| The road through the abbey with the Ringer along, the same | 110 / 95 | 0.64 / 0.54 M |
+| The Notice: feast / Keeping / way out | 94 / 60 / 58 | 0.49 / 0.45 / 0.44 M |
+
+On the road and at the Notice there were 1 to 8 and 7 to 29 of the dead up when it was counted. Memory by three.js's own count is 53 to 64 MB at these small windows, 45 to 48 of it textures. At 1920x1080 it was not counted again (142 MB in the afternoon; the largest thing that is new, the sheet of roofs for the rain, is 0.1 MB).
+
+**Our own garbage in the hardest fights** (`bench/peaks.mjs --plain --n 12 --q "odd&with=ringer&weather=1"`: every kindness as often as it can be taken, the Ringer along, first weather), KB a frame, least, middle, most of twelve stretches. Aim 14, limit 16.
+
+| | Abbey | Weir | Field | School | The Round |
+| --- | --- | --- | --- | --- | --- |
+| Mourner | 10.3, 11.6, 18.5 | 9.2, 10.8, 12.1 | 8.9, 9.7, 28.8 | 4.1, 5.1, 6.7 | |
+| Ringer | 10.2, 11.1, 12.2 | 8.2, 9.1, 11.4 | 8.7, 9.6, 10.8 | | |
+| Sexton | 10.8, 12.0, 14.9 | 9.1, 10.9, 15.6 | 9.1, 9.9, 13.6 | | |
+| Teller | 10.9, 13.1, 16.7 | 10.6, 12.0, 28.8 | 12.1, 12.8, 13.4 | | 7.2, 9.5, 12.5 |
+| Bidder | 8.8, 10.5, 11.9 | 9.4, 10.3, 12.4 | 9.9, 10.9, 12.6 | | |
+| Sin-Eater | 19.0, 20.2, 22.0 before, 12.3, 13.4, 13.7 now | 8.8, 9.5, 10.2 | 8.7, 9.3, 10.3 | | |
+
+Empty places were not counted.
+
+- **The Sin-Eater in the abbey, mended.** `Fx.showBodies` made one object for each of the fallen in every picture, 8.6 KB a frame: how much of a wick is left went to a small function that the browser does not fold in there. Whoever has lain for a sixth of a second has no wick and nothing else to show, and is passed over now, in every fight.
+- That fight has 700 of the fallen because Hot Chestnuts, taken three times, kills as fast as this test sends new ones: 180 a second, each setting off the next. A night's crowd comes to an end, this test's does not. With five kindnesses (`odd=few`): 5.9, 8.8, 11.2.
+- **Over the limit in single stretches**: the Mourner and the Teller in the abbey (18.5 and 16.7), and the Mourner in the Field and the Teller at the Weir with 28.8 in one stretch of twelve, all in the first six, when the browser is still compiling. The 28.8 are 17.4 KB over their neighbours both times, 4.4 MB at once, which is the size of this test's unpacked code; that it is a copy of it is a guess. On the machine at its fullest the Teller had 37 and 66 in two stretches in the abbey, and 11 to 16 in the other ten. Not found out further.
+- The Notice's feast: 10.9 KB once the browser has compiled it (57 in the first five seconds, 18 in the next).
+- A controller plugged in adds 18 bytes a picture of our own, 1.2 KB in browsers that make its list anew at every look (`bench/padbytes.ts`). It was not in the fights above.
+
+**Loading.** Packed as the page sends it, in MB; before the door opens with one hero, and everything a night there fetches.
+
+| | Abbey | Weir | Field | School | The Round |
+| --- | --- | --- | --- | --- | --- |
+| Art before the door | 3.9 | 4.8 | 5.1 | 4.5 | 4.7 |
+| Behind the door | 2.5 | 3.8 | 4.0 | 3.5 | 3.5 |
+
+A night in the Field is 7.1 MB until "Go in" and 11.7 with all that comes behind the open door (`bench/load.mjs --rest --area field`); one in the abbey 5.9 and 11.1; with all six heroes, every picture and all the code an abbey night is at most 12.8 (limit 14). Everything there is: 24.4 MB (limit 30). The title stands after 0.5 s from 10 KB of code of its own. The game's code behind it grew from 738 to 863 KB packed in this night; the plates of the story and the Notice's art are files of their own and come when they are wanted. The road's rules, pages and art (about 40 KB) could be too.
+
+**Nothing late.** `bench/warm.mjs --short --area ... --q "weather=1&rooms"` on WebGPU at high, a lamp, everything the effects of a place can show, its rooms of some nights and what is done in them, home and out: 0 pipelines, shaders, textures and targets in all five with the first weather, and with the second in the Weir, the School, the abbey and the Field; on WebGL 2 at low 0 as well at the Weir in the rain. Not run: the Round in its second weather, and who keeps the candle, whom `--short` leaves out. The road from the first stretch to the last page through the Field and the abbey, and the Notice from the Porch to the road: 0 of everything.
+
+**Hours in one tab** (`bench/hours.mjs`, new: nights, jobs and the Notice one after another with the door home and out in each): on low, one page after another. After four times in and out of the Late House with a fight after each, three.js held no more shapes, textures, targets or programs than before, in any of them.
+
+| | Abbey | Weir | Field | The toll | School | The Round |
+| --- | --- | --- | --- | --- | --- | --- |
+| Heap, MB, and grown over the four | 21.8, 0.8 | 22.3, 0.3 | 22.5, 0.8 | 19.2, 0.5 | 22.4, 0.8 | 23.1, 0.9 |
+| Shapes / textures / programs of three.js | 114 / 29 / 42 | 134 / 34 / 50 | 129 / 29 / 44 | 60 / 27 / 38 | 129 / 34 / 46 | 144 / 31 / 44 |
+
+Fourteen times in and out in one page: 18.1 MB after the first, 18.7 after the second, 19.3 after the ninth, 19.5 after the last; 5,160 parts of the page from the second on, 421 listeners always. **Not finished**: the ten nights in a row, the Wake, the road and the Notice in this test (the time ran out; `--from` goes on)
+
+**Low on WebGL 2**: looked at, at 800x450 and 960x540: the Weir in the rain, the Round in its still night, and four halls of the Notice. Everything stands where it does on high, signs on wet stone and on ice are plain, and the stone is wet; streaks of rain are not drawn on low, by design (`WeatherAir`). 25 to 49 draws, 0.09 to 0.29 M triangles, 51 MB. The abbey's, the Field's and the School's weathers were not looked at on low, nor the road.
 
 ## The night to Dec 24, last batch: what the picture spends its time on
 
