@@ -333,7 +333,7 @@ class Lost {
   }
 }
 
-/** Four people, five coats, the board and a door: who they are and what they are for, over their heads as she comes near. */
+/** Four people, six coats, the board and a door: who they are and what they are for, over their heads as she comes near. */
 const TALL = [0, 1.75, 2.15, 2.1, 2.15, 2.35, 2.5, 1.75], NEAR_THEM = 4.6;
 /** Doorway.index of the coats and of the board (systems/home.ts), and where the board hangs, seen from the door. */
 const AT_COATS = 4, AT_BOARD = 5, AT_BOOK = 6, BOARD_X = -1.15, BOARD_Z = 0.12, BOOK_X = LECTERN.x - DOOR.x, BOOK_Z = LECTERN.z - DOOR.z;

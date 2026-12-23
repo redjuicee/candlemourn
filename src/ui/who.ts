@@ -1,6 +1,6 @@
 /**
- * "Who goes in tonight?": the five of them side by side, and below them what the chosen one does. It comes up before the first
- * night, from the title page, and at the five coats in the Late House. It only asks: `shell.becomes` does the changing.
+ * "Who goes in tonight?": the six of them side by side, and below them what the chosen one does. It comes up before the first
+ * night, from the title page, and at the six coats in the Late House. It only asks: `shell.becomes` does the changing.
  */
 import type { Game } from '../game/game.ts';
 import { everybody } from '../game/coats.ts';
@@ -19,8 +19,8 @@ import { pointerOver, shell, uiSound } from './shell.ts';
 const PART = 4;
 const ON_KEY = ['', '', 'Q', 'W', 'E', 'R', 'Space'] as const;
 
-/** How they stand from left to right: the Mourner in the middle. */
-const STANDS: readonly number[] = [ClassId.Ringer, ClassId.Sexton, ClassId.Mourner, ClassId.Teller, ClassId.Bidder];
+/** How they stand from left to right: the Mourner in the middle, and at the end, by the back door, the one nobody wrote down. */
+const STANDS: readonly number[] = [ClassId.Ringer, ClassId.Sexton, ClassId.Mourner, ClassId.Teller, ClassId.Bidder, ClassId.Eater];
 /** The shape of a niche, for any size of box. */
 const GOTHIC = '<svg width="0" height="0" style="position:absolute"><clipPath id="gothic" clipPathUnits="objectBoundingBox"><path d="M0 1V.3C0 .15 .25 .1 .5 0C.75 .1 1 .15 1 .3V1z"/></clipPath></svg>';
 
