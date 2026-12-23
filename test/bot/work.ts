@@ -1,7 +1,7 @@
 /**
  * The small jobs as somebody comes to them who has really lived through her nights: in the things, the years and the night of a save.
  *   SAVES=/tmp/saves node test/bot/economy.ts --class eater --nights 40 ...        first, keeps every night's save
- *   node test/bot/work.ts /tmp/saves [--jobs toll,quarry,orchard,gate] [--rounds 1,2,3] [--nights 3,6,10,20,30,40] [--seeds 2] [--set jobs.TOLL.radius=2] [--out rows.json]
+ *   node test/bot/work.ts /tmp/saves [--jobs toll,quarry,orchard,gate] [--rounds 1,2,3] [--nights 3,6,10,20,30,40] [--seeds 2] [--picks 0] [--set jobs.TOLL.radius=2] [--out rows.json]
  * One process, one core; test/bot/jobs.ts and jobs2.ts play them in things made up for the night.
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ import { trySettings } from './rig.ts';
 export interface WorkRow { who: string; cls: string; night: number; job: string; round: number; seed: number; end: 'done' | 'went out' | 'lost' | 'never over'; seconds: number; score: number; stubs: number; least: number; pennies: number; power: number; health: number }
 let last: Simulation | null = null;
 /** `text` is a save of somebody between two nights. */
-export function workFrom(text: string, job: number, round: number, seed: number, who: string) {
+export function workFrom(text: string, job: number, round: number, seed: number, who: string, picks = 3) {
   last?.g.world.reset();
   const s = readSave(text)!; s.job = { id: job, round, seed };
   const d = generate(seed, JOB_AREA[job]!, job), g = newGame(d, createLocalNav(d), seed, readSave(JSON.stringify(s))!), sim = new Simulation(g, jobSystems);
@@ -31,9 +31,9 @@ export function workFrom(text: string, job: number, round: number, seed: number,
   const p = PROFILES[who]!, bot = new Bot(g, p, seed), how = HOW[job], j = g.level.job!;
   if (how) bot.job = (x, z) => (j.stage === 1 ? how(g, p, x, z) : null);
   bot.work = WORK[job]!;
-  let least = 1, picked = 0; const had = g.ps.pennies;
+  let least = 1, picked = 0, taken = 0; const had = g.ps.pennies;
   for (let i = 0; i < 60 * 600 && g.level.state !== 'ended'; i++) {
-    if (j.stage === 0 && g.run.offers.length && g.time > picked) { g.commands.takeKindness(g.rng.int(0, g.run.offers.length)); picked = g.time + 1; }
+    if (j.stage === 0 && taken < picks && g.run.offers.length && g.time > picked) { g.commands.takeKindness(g.rng.int(0, g.run.offers.length)); picked = g.time + 1; taken++; }
     if (j.stage === 1) bot.step(); else g.input.held = g.input.pressed = 0;
     sim.step(STEP);
     if (j.stage === 1) least = Math.min(least, Health.hp[g.player]! / Health.max[g.player]!);
@@ -49,7 +49,7 @@ if (import.meta.main) {
     const [cls, who, seed, night] = f.replace('.json', '').split('-') as [string, string, string, string];
     if (!nights.includes(+night) || !whos.includes(who) || !list('classes', cls).includes(cls)) continue;
     const text = readFileSync(`${dir}/${f}`, 'utf8');
-    for (const job of jobs) for (const round of rounds) for (let k = 0; k < seeds; k++) { const no = +seed * 1000 + +night * 10 + k; rows.push({ who, cls, night: +night, job, round, seed: no, ...workFrom(text, JOB_KEYS.indexOf(job as 'toll'), round, no, who) }); }
+    for (const job of jobs) for (const round of rounds) for (let k = 0; k < seeds; k++) { const no = +seed * 1000 + +night * 10 + k; rows.push({ who, cls, night: +night, job, round, seed: no, ...workFrom(text, JOB_KEYS.indexOf(job as 'toll'), round, no, who, Number(arg('picks', '3'))) }); }
   }
   const show = (name: string, a: WorkRow[]) => { const n = (f: (r: WorkRow) => number) => a.reduce((s, r) => s + f(r), 0) / Math.max(1, a.length); return `${name.padEnd(8)}${String(Math.round(100 * n((r) => (r.end === 'done' ? 1 : 0)))).padStart(4)}%`; };
   for (const job of jobs) for (const round of rounds) for (const who of whos) {

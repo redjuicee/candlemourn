@@ -10,6 +10,8 @@ import { Simulation } from '../../src/game/run.ts';
 import { newSave, readSave } from '../../src/game/save.ts';
 import { newGame } from '../../src/game/state.ts';
 import { jobSystems } from '../../src/game/systems.ts';
+import { CLASS_COUNT } from '../../src/game/ids.ts';
+import { classNamed } from './kits.ts';
 import { Bot, type Goal } from './player.ts';
 import { dress } from './jobs.ts';
 import { PROFILES } from './profiles.ts';
@@ -46,13 +48,16 @@ export function doGate(b: Bot, x: number, z: number, crowd: number): Goal | null
 export const WORK: readonly (Bot['work'])[] = [null, null, null, doOrchard, doGate];
 export interface JobRun { who: string; seed: number; won: boolean; seconds: number; score: number; stubs: number; hurt: number; note: string }
 let last: Simulation | null = null;
-export function playJob(job: number, round: number, seed: number, who: string, cls = 0, night = 4, watch?: (b: Bot) => void): JobRun {
+export function playJob(job: number, round: number, seed: number, who: string, cls = 0, night = 4, watch?: (b: Bot) => void, picks = 3): JobRun {
   last?.g.world.reset();
   const d = generate(seed, JOB_AREA[job]!, job), g = newGame(d, createLocalNav(d), seed, readSave(JSON.stringify({ ...newSave(cls), night, nightsDone: night - 1, job: { id: job, round, seed } }))!), sim = new Simulation(g, jobSystems);
   sim.init(); last = sim; dress(g, night, seed);
   const bot = new Bot(g, PROFILES[who]!, seed); bot.work = WORK[job]!;
   let lost = 0, was = 0;
+  // She takes one of three three times over before it begins, as everybody does (`picks`: how often). Until Dec 23 she stood there until it began without her.
+  let picked = 0, taken = 0;
   for (let i = 0; i < 60 * 600 && g.level.state !== 'ended'; i++) {
+    if (g.level.job!.stage === 0 && taken < picks && g.run.offers.length && g.time > picked) { g.commands.takeKindness(g.rng.int(0, g.run.offers.length)); picked = g.time + 1; taken++; }
     if (g.level.job!.stage < 2) bot.step(); else { g.input.held = g.input.pressed = 0; }
     sim.step(1 / 60); watch?.(bot);
     const hp = Health.hp[g.player]!; if (hp < was) lost += was - hp; was = hp;
@@ -63,10 +68,10 @@ export function playJob(job: number, round: number, seed: number, who: string, c
 
 if (import.meta.main) {
   const arg = (n: string, or: string) => { const i = process.argv.indexOf('--' + n); return i < 0 ? or : process.argv[i + 1]!; };
-  const job = JOB_KEYS.indexOf(arg('job', 'orchard') as 'toll'), seeds = Number(arg('seeds', '6')), brief = process.argv.includes('--brief');
+  const job = JOB_KEYS.indexOf(arg('job', 'orchard') as 'toll'), seeds = Number(arg('seeds', '6')), named = arg('class', ''), which = named === '' ? -1 : /^\d+$/.test(named) ? Number(named) : classNamed(named), brief = process.argv.includes('--brief');
   for (const round of arg('round', '1').split(',').map(Number)) for (const who of arg('who', 'careless,average,good').split(',')) {
     const all: JobRun[] = [];
-    for (let s = 1; s <= seeds; s++) { const r = playJob(job, round, s, who, Number(arg('class', String((s - 1) % 5))), Number(arg('night', '4'))); all.push(r); if (!brief) console.log(`  ${who} ${s}: ${r.won ? 'done' : 'LOST'} ${r.seconds.toFixed(0)} s, score ${r.score}, hurt ${r.hurt.toFixed(1)}, ${r.note}`); }
+    for (let s = 1; s <= seeds; s++) { const r = playJob(job, round, s, who, which < 0 ? (s - 1) % CLASS_COUNT : which, Number(arg('night', '4')), undefined, Number(arg('picks', '3'))); all.push(r); if (!brief) console.log(`  ${who} ${s}: ${r.won ? 'done' : 'LOST'} ${r.seconds.toFixed(0)} s, score ${r.score}, hurt ${r.hurt.toFixed(1)}, ${r.note}`); }
     const won = all.filter((r) => r.won), mean = (f: (r: JobRun) => number, of = won) => (of.reduce((n, r) => n + f(r), 0) / Math.max(1, of.length));
     console.log(`${JOB_KEYS[job]} ${'I'.repeat(round)} ${who}: ${won.length}/${all.length} done, ${mean((r) => r.seconds, all).toFixed(0)} s, stubs ${mean((r) => r.stubs).toFixed(1)}, score ${mean((r) => r.score).toFixed(0)}, hurt ${mean((r) => r.hurt, all).toFixed(1)}`);
   }
