@@ -47,8 +47,8 @@ The picture of the kindness *A Bigger Flask* has a red cross on its pocket (`too
 ### 4. Average and good players are hardly ever in danger (C13)
 In 420 first nights by average and good players nobody needed a second try at a boss, and only about one night in thirty had a death at all. From the third night to the ninth it is the same by the balance tester's count, and in the rows of 16 and 20 nights the lowest an average Mourner's health gets in a night is about half. That may be right for a gentle game. If it should be exciting, one more step of difficulty for whoever wants it is safer than making everything harder: careless players already go out up to 2.8 times on a first night.
 
-### 5. The Long Field isn't dark (V1)
-The brief asks for dark gothic with strong contrast. The third place is a golden evening in a wheat field. It is well made, it belongs to the story and it is a welcome change after two dark places, but it departs from the brief, so **the owner should see it and say yes or no**. A thing to watch there: the Teller's straw hat and yellow light are nearly the colour of the corn.
+### 5. Settled: the Long Field stays golden (V1)
+The brief asks for dark gothic, and the third place is a golden evening in a wheat field. The owner was asked on 2026-12-23 and chose to keep it golden, so it no longer counts against the brief. Don't darken it. One thing to watch there: the Teller's straw hat and yellow light are nearly the colour of the corn.
 
 ### 6. The Teller is still a little quick against Osmer (B8)
 24 first nights each, the winning try:
@@ -165,7 +165,7 @@ From the play test's pictures of `cd427dd` on a real card, every room, and the b
 
 | # | The brief | Test | Result |
 | --- | --- | --- | --- |
-| V1 | Dark gothic, strong contrast, light tells the story | Someone new can say where to go next | PASS for the abbey and the Weir. The Long Field is a bright evening, which the owner has to like (finding 5). The hero is found at once in all three, in the builders' pictures of sixty |
+| V1 | Dark gothic, strong contrast, light tells the story | Someone new can say where to go next | PASS. The abbey and the Weir are dark. The Long Field is a golden evening, which the owner chose to keep on 2026-12-23. The hero is found at once in all three, in the builders' pictures of sixty |
 | V2 | Physically based materials | Stone, iron and wax differ under one light | PASS. Wet stone against wax is clear |
 | V3 | HDR, filmic tone mapping, grading | Half-float targets, ACES, a grade | PASS. Big flames now keep their colour |
 | V4 | Cascaded shadows, one key light | Two cascades on high, no seam while walking | NOT YET. The new pictures show two kinds of shadow and no seam; not watched in motion |
@@ -238,7 +238,7 @@ The owner's words: "refine it as u deem needed and make it really polished and o
 | # | What came in | It passes when | Result |
 | --- | --- | --- | --- |
 | C1 | The Weir, with its dead and Hester | Every class can finish a night there; look, dead and boss are its own | PASS. 90 of 90 first nights, 7:05 to 8:35, Hester in 1:25 to 2:12 |
-| C2 | The Long Field, with its dead and Harvey | The same | PASS. 90 of 90, 6:35 to 8:13, Harvey in 1:17 to 2:16. The look is the owner's to judge (finding 5) |
+| C2 | The Long Field, with its dead and Harvey | The same | PASS. 90 of 90, 6:35 to 8:13, Harvey in 1:17 to 2:16. The owner chose to keep the golden look on 2026-12-23 |
 | C3 | Kindnesses at the lamps | Three to choose from, each does what its line says, nobody has to stop fighting to read | PASS. All 66 lines agree with their numbers, each one is wired up and named in a test, and they wait until nobody is awake near |
 | C4 | Going on after a boss | She keeps her level, Flame and kindnesses, the next stair is heavier, closing the page loses nothing | PASS by the tests, run again here. An average player burns 7 to 10 candles in about an hour, by the balance tester |
 | C5 | Years in the trade | A point a year, all 14 lines for each class do something, points can be taken back | PASS. All are wired up. The fortieth year begins after about 90 nights |
