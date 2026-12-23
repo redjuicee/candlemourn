@@ -27,8 +27,9 @@ const SPY = () => {
 };
 const site = await serve(opt('dist', 'dist')), browser = await launch(has('webgl')), t0 = Date.now();
 let bad = false;
+let ran = 0;
 for (const part of opt('job') ? ['job'] : opt('area') ? ['area'] : ['first', 'later', 'ringer', 'sexton', 'teller', 'bidder', 'eater']) {
-if (opt('part') && opt('part') !== part) continue;
+if (opt('part') && opt('part') !== part) continue; ran++;
 const page = await browser.newPage({ viewport: { width: 128, height: 72 } }), errors = [];
 page.on('pageerror', (e) => errors.push(String(e.stack ?? e))); page.on('console', (m) => { if (process.env.SAY && m.text().startsWith('scene')) console.log(((Date.now() - t0) / 1000).toFixed(0), m.text()); if (m.type() === 'error') errors.push(m.text().slice(0, 400)); });
 await page.addInitScript(SPY);
@@ -181,5 +182,6 @@ const facts = played.facts, wrong = late.some((x) => x.kind !== 'buffer') || err
 bad ||= wrong; console.log(wrong ? 'FAILED' : 'nothing is compiled or created after loading');
 }
 await browser.close(); site.close();
+if (!ran) { bad = true; console.log(`There is no part ${opt('part')} here: with --area or --job leave --part out.`); }
 console.log(bad ? 'FAILED' : 'PASSED');
 process.exit(bad ? 1 : 0);
