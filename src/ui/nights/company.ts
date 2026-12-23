@@ -116,7 +116,7 @@ export class TablePage {
   }
   key(e: KeyboardEvent): boolean {
     if (!this.open) return false;
-    if (this.talk.length) { if (e.code === 'Escape' || e.code === 'Tab') e.preventDefault(); if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) this.more(); } return true; }
+    if (this.talk.length) { if (e.code === 'Escape' || e.code === 'Tab') e.preventDefault(); /* as the cross in the corner does */ if (e.code === 'Escape' && !e.repeat) { this.leave(); return true; } if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) this.more(); } return true; }
     const by = e.code === 'ArrowRight' || e.code === 'KeyD' ? 1 : e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 0;
     if (by) { e.preventDefault(); let i = STANDS.indexOf(this.at); do i = (i + by + CLASS_COUNT) % CLASS_COUNT; while (STANDS[i] === this.g!.ps.cls); this.pick(STANDS[i]!); }
     else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (document.activeElement === this.back) this.leave(); else if (document.activeElement === this.sit) this.listen(); else void this.choose(); } }

@@ -18,11 +18,14 @@ await page.addInitScript(() => {
   // Points a stick at a place in the world, as somebody would who sees the picture.
   window.towards = (x, z, right) => { const cm = window.__cm, m = cm.view.camera.matrixWorld.elements, dx = x - cm.T.x[cm.g.player], dz = z - cm.T.z[cm.g.player], n = Math.hypot(dx, dz), l = Math.hypot(m[0], m[2]); stick((dx * m[0] + dz * m[2]) / n / l, (dz * m[0] - dx * m[2]) / n / l, right); return n; };
   window.put = (x, z) => { const cm = window.__cm, p = cm.g.player, s = new Float32Array(2); cm.g.nav.nearestFree(x, z, 0.5, s); cm.T.x[p] = cm.T.px[p] = s[0]; cm.T.z[p] = cm.T.pz[p] = s[1]; };
+  // Without a card the picture is what takes the time, and nobody looks at it but when one is kept.
+  window.undrawn = () => { window.__cm.pipeline.render = () => {}; };
   // Nobody awake about: it is about the buttons.
   window.clear = (r = 18) => { const cm = window.__cm, { g, T } = cm, c = window.candlemourn.components, q = g.world.query(c.Brain), p = g.player; for (let i = q.count - 1; i >= 0; i--) { const e = q.ids[i]; if (Math.hypot(T.x[e] - T.x[p], T.z[e] - T.z[p]) < r && !g.world.has(e, c.Corpse)) cm.damage(g, e, p, 1e9, 0, 0, 1, 0); } };
-  window.until = async (f, s = 60) => { const t = performance.now(); while (performance.now() - t < s * 1000) { if (f()) return true; await frames(1); /* No card here: a few steps more for each picture, with whatever is held down. */ if (window.__cm?.g.tick > 0 && !document.querySelector('.menu.on')) for (let k = 0; k < 9; k++) { window.__cm.stepOnly(); if (k % 3 === 2) await new Promise((r) => setTimeout(r, 0)); if (f()) return true; } } return false; };
+  // By pictures as well as by seconds: what the interface does it does from one picture to the next, and a busy machine draws one in two seconds.
+  window.until = async (f, s = 60) => { const t = performance.now(); let drawn = 0; while (performance.now() - t < s * 1000 || (drawn < 60 && performance.now() - t < 180000)) { drawn++; if (f()) return true; await frames(1); /* No card here: a few steps more for each picture, with whatever is held down. */ if (window.__cm?.g.tick > 0 && !document.querySelector('.menu.on')) for (let k = 0; k < 9; k++) { window.__cm.stepOnly(); if (k % 3 === 2) await new Promise((r) => setTimeout(r, 0)); if (f()) return true; } } return false; };
 });
-const at = () => `${((Date.now() - t0) / 1000).toFixed(0)} s`, ok = (what, x) => console.log(`${x ? 'yes' : 'NO '}  ${what}  (${at()})`), shot = async (n, world = false) => { if (world) await page.evaluate(() => window.__cm.advance(0)); await page.screenshot({ path: `${out}/${n}.png`, timeout: 90000 }); await page.evaluate(() => document.getElementById('mirror')?.remove()); }, run = (f, x) => page.evaluate(f, x);
+const at = () => `${((Date.now() - t0) / 1000).toFixed(0)} s`, ok = (what, x) => console.log(`${x ? 'yes' : 'NO '}  ${what}  (${at()})`), shot = async (n, world = false) => { if (world) await page.evaluate(async () => { const p = window.__cm.pipeline; delete p.render; await window.__cm.advance(0); window.undrawn(); }); await page.screenshot({ path: `${out}/${n}.png`, timeout: 90000 }); await page.evaluate(() => document.getElementById('mirror')?.remove()); }, run = (f, x) => page.evaluate(f, x);
 const A = 0, B = 1;
 if (from > 1) await page.addInitScript(() => localStorage.setItem('candlemourn.told.1', JSON.stringify({ told: true })));
 try {
@@ -37,7 +40,7 @@ try {
   await run(async () => { stick(1, 0); await frames(4); stick(0, 0); await frames(4); }); ok(`who goes in: ${await run(() => document.querySelector('.padat')?.className)}`, true); await shot('3-who');
   }
   for (let i = 0; i < 6 && await run(() => !!document.querySelector('.goes.on')); i++) { await run(async (A) => { const go = document.querySelector('.padat'); await tap(A); }, A); await page.waitForTimeout(700); if (await run(() => !!document.querySelector('.goes.on') && !document.querySelector('.padat.main'))) await run(async () => { stick(0, 1); await frames(4); stick(0, 0); await frames(4); }); }
-  await page.waitForFunction(() => window.__cm?.g.tick > 5 && !document.querySelector('.goes.on'), null, { timeout: 90000 }); ok('she stands at the first stair', true);
+  await page.waitForFunction(() => window.__cm?.g.tick > 5 && !document.querySelector('.goes.on'), null, { timeout: 90000 }); ok('she stands at the first stair', true); await run(() => undrawn());
   if (upto < 2) throw 0;
   if (from < 3) {
   // Walking, and the first of them.
