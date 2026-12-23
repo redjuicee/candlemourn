@@ -23,11 +23,11 @@ test('what each pennyweight does to the dead, and what it pays', () => {
   assert.deepEqual([deadSpeed(g), luckKept(g), luckCherished(g), lessons(g)], [1, 1, 1, 1]);
   for (let k = 0; k <= HEAVY.most; k++) {
     g.run.heavy = k;
-    near(deadHealth(g, ModelId.TallowedA), was.hp * (1 + HEAVY.hp[k]!)); near(deadPower(g), was.hit * (1 + HEAVY.damage[k]!)); near(bossHealth(g), was.boss * (1 + HEAVY.boss[k]!)); near(bossPower(g), was.keeper * (1 + HEAVY.damage[k]!));
+    near(deadHealth(g, ModelId.TallowedA), was.hp * (1 + HEAVY.hp[k]!)); near(deadPower(g), was.hit * (1 + HEAVY.damage[k]!)); near(bossHealth(g), was.boss * (1 + HEAVY.boss[k]!)); near(bossPower(g), was.keeper * (1 + HEAVY.keeper[k]!));
     near(pennyShare(g), was.pennies * (1 + 0.2 * k)); near(lessons(g), 1 + 0.15 * k); assert.equal(deeperFinds(g), was.finds + k); assert.ok(k === 0 || (luckKept(g) > 1 && luckCherished(g) > 1));
     assert.equal(howMany(g), was.many + (k >= 2 ? 1 : 0) + (k >= 4 ? 1 : 0)); assert.equal(leadersFor(g).length, howMany(g));
     near(deadSpeed(g), 1 + HEAVY.quicker[k]!);
-    if (k > 0) for (const t of [HEAVY.hp, HEAVY.damage, HEAVY.boss]) assert.ok(t[k]! > t[k - 1]!);
+    if (k > 0) for (const t of [HEAVY.hp, HEAVY.damage, HEAVY.boss, HEAVY.keeper]) assert.ok(t[k]! > t[k - 1]!);
   }
   assert.ok(g.home.trade.earned === 0); g.run.heavy = 5; n.leave(); n.run(0.2); const e = n.foes()[0]!; n.finish(e); n.run(0.1); near(g.home.trade.earned, YEARS.finished * 1.75);
 });
@@ -40,7 +40,7 @@ test('no blow of theirs is made the end of her by the scale alone', () => {
   near(hit(full * 0.2), 0.2 * by * (1 - armor));
   for (const plain of [0.5, 0.7, 0.8]) { const lost = hit((full * plain) / (1 - armor)); assert.ok(lost <= HEAVY.blow + 1e-3, `${plain}: ${lost}`); }
   // What would have been the end of her without it still is, and without it nothing is spared.
-  near(heavyBlow(g, by * full * 0.95, full, 0), full * 0.95); g.run.heavy = 0; assert.equal(heavyBlow(g, 9 * full, full, 0), 9 * full);
+  near(heavyBlow(g, by * full * 0.95, full, 0, false), full * 0.95); near(heavyBlow(g, (1 + HEAVY.keeper[5]!) * full * 0.95, full, 0, true), full * 0.95); g.run.heavy = 0; assert.equal(heavyBlow(g, 9 * full, full, 0, true), 9 * full);
 });
 
 test('one at first, and one more for each candle that was put out with the last of them on', () => {
@@ -77,5 +77,5 @@ test('older saves have nothing on the scale, and may put one on', () => {
 
 test('the words say the numbers', () => {
   assert.equal(HEAVY_UI.names.length, HEAVY.most + 1); assert.equal(HEAVY_UI.shut.length, HEAVY.most);
-  assert.equal(weighs(1), 'The dead: 18% more health, 16% harder.'); assert.equal(weighs(5), 'The dead: 90% more health, 240% harder, quicker, two more well remembered.'); assert.equal(weighsPay(5), 'For you: 100% more pennies, 75% more years, better finds.');
+  assert.equal(weighs(1), 'The dead: 18% more health, 16% harder.'); assert.equal(weighs(5), 'The dead: 90% more health, 210% harder, quicker, two more well remembered.'); assert.equal(weighsPay(5), 'For you: 100% more pennies, 75% more years, better finds.');
 });

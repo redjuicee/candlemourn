@@ -27,7 +27,7 @@ export function damage(g: Game, target: number, source: number, amount: number, 
   const onPlayer = target === g.player;
   if (onPlayer && g.ps.found > 0 && Health.invuln[target]! > g.time && !g.ps.dead) foundMissed(g, flags);
   if (Health.invuln[target]! > g.time || (onPlayer && (g.ps.godMode || g.ps.dead))) return 0;
-  if (onPlayer) { amount = borne(g, amount, flags); if (amount < 0) return 0; if (g.ps.found > 0) amount = foundBorne(g, amount); if (g.world.has(source, Fighter) && !(flags & HitFlag.Burn)) amount = heavyBlow(g, amount, Health.max[target]!, Health.armor[target]!); }
+  if (onPlayer) { amount = borne(g, amount, flags); if (amount < 0) return 0; if (g.ps.found > 0) amount = foundBorne(g, amount); if (g.world.has(source, Fighter) && !(flags & HitFlag.Burn)) amount = heavyBlow(g, amount, Health.max[target]!, Health.armor[target]!, isBoss(Model.id[source]!)); }
   else if ((g.run.order.length > 0 || g.ps.found > 0) && Fighter.side[target] === Side.Dead && hers(g, source)) {
     if (g.ps.found > 0) amount = foundDealt(g, target, source, amount, flags);
     if (g.run.order.length > 0) amount = ends(g, target, flags) ? Health.hp[target]! / Math.max(0.05, 1 - Health.armor[target]!) + 1 : boon(g, target, amount);

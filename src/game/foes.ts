@@ -25,10 +25,10 @@ export function openWeights(counts: Readonly<Record<string, number>>, candles: r
 }
 /** How many more of the well-remembered the scale brings. */
 export const moreRemembered = (g: Game) => { const at = HEAVY.remembered; let n = 0; for (let i = 0; i < at.length; i++) if (g.run.heavy >= at[i]!) n++; return n; };
-/** What the scale has added to a blow never takes it past HEAVY.blow of her full health, so that it is not the end of her all by itself. `armor`: the share she is spared. */
-export function heavyBlow(g: Game, amount: number, full: number, armor: number): number {
+/** What the scale has added to a blow never takes it past HEAVY.blow of her full health, so that it is not the end of her all by itself. `armor`: the share she is spared; `keeper`: it comes from whoever keeps the candle. */
+export function heavyBlow(g: Game, amount: number, full: number, armor: number, keeper: boolean): number {
   if (g.run.heavy === 0) return amount;
-  return Math.min(amount, Math.max(amount / (1 + HEAVY.damage[g.run.heavy]!), (full * HEAVY.blow) / Math.max(0.05, 1 - armor)));
+  return Math.min(amount, Math.max(amount / (1 + (keeper ? HEAVY.keeper : HEAVY.damage)[g.run.heavy]!), (full * HEAVY.blow) / Math.max(0.05, 1 - armor)));
 }
 
 /** What the stairs of a sitting have made of the dead: `each` for every candle put out before this one. */
@@ -42,7 +42,7 @@ export const deadHealth = (g: Game, model: number) => (1 + NIGHT.hp * growth(g.h
 export const deadPower = (g: Game) => (1 + NIGHT.damage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * thin(g) * (1 + HEAVY.damage[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.damage : 1);
 /** Whoever keeps the candle. */
 export const bossHealth = (g: Game) => (1 + NIGHT.osmerHp * growth(g.home.night)) * deep(g, SITTING.each.boss) * long(g, NIGHT.long.boss) * (1 + HEAVY.boss[g.run.heavy]!);
-export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * (1 + HEAVY.damage[g.run.heavy]!) * thin(g);
+export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * (1 + HEAVY.keeper[g.run.heavy]!) * thin(g);
 /** Asked at every blow: after midnight they hit harder by the minute. */
 export const lateness = (g: Game) => (under(g, 'midnight') ? 1 + Math.min(C.midnight.most, C.midnight.more * Math.max(0, (g.level.seconds - C.midnight.from) / 60)) : 1);
 /** How fast they walk and how soon they are rested. Never how long a blow is announced. */

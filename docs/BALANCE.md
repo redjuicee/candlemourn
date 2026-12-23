@@ -166,14 +166,14 @@ Each was also tried alone against twenty Tallowed and against one big body that 
 
 ## Pennyweights on the scale
 
-`HEAVY` in `data/nights.ts` (docs/NIGHTS.md, 10). Night 6 of the same eight Mourners, dressed by five nights before it, five pennyweights on. Times she goes out in the night:
+`HEAVY` in `data/nights.ts` (docs/NIGHTS.md, 10). Nights 6 and 7 of the same eight Mourners, dressed by five nights before them, with five pennyweights on. Times she goes out in a night:
 
-| Blows harder by | Quicker by | Keeper's health | Average | Good |
-| --- | --- | --- | --- | --- |
-| 80% | 12% | 70% | 0.4 | 0 |
-| 200% | 12% | 70% | 1.5 | 0.1 |
-| 300% | 12% | 70% | 3.1 | 0.75 |
-| 260% | 12% | 70% | 2.1 | 0.4 |
-| **240%** | **20%** | **100%** | **1.9** | **0.75** |
+| The dead hit harder by | The keeper by | Quicker by | Keeper's health | Average | Good |
+| --- | --- | --- | --- | --- | --- |
+| 80% | 80% | 12% | 70% | 0.4 | 0 |
+| 200% | 200% | 12% | 70% | 1.5 | 0.1 |
+| 300% | 300% | 12% | 70% | 3.1 | 0.75 |
+| 210% | 210% | 20% | 85% | 2.6 | 0.5 |
+| **210%** | **140%** | **20%** | **85%** | **2.0** | **0.5** |
 
-A straight 16% for each was hardly felt: what she wears by then takes it back. Eight runs a row, so read them as a direction.
+The first three rows are night 6 alone. A straight 16% for each pennyweight was hardly felt: what she wears by then takes it back, so blows grow faster than the count. Eight Mourners are few, so read it as a direction.
