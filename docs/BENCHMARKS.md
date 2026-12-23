@@ -16,13 +16,13 @@ Places side by side, loading and long evenings: `docs/PERFORMANCE.md`.
 
 It plays the same fight every time: 76 of the dead around the Mourner, a new one for each that falls, all seven skills fired from a script, the Censer held down as a player holds it. Of those 76, about 62 stand inside the picture: the contract speaks of 60 on the screen. Interface and sound run as they do for a player. Five seconds to settle, thirty measured. The inside of the picture is always drawn at the pixels of 1920x1080 (1152x648 on low), whatever the window; dynamic resolution then lowers that as in play, and the result says how far.
 
-The second line of a result says it all in one, and the browser's console has the same line: place, class, tier, average, 95%, 99% and longest time between frames, when the longest came and how much of it was the game's own work, sixtieths of a second dropped, resolution scale on average and at its lowest, draw calls, triangles. A long frame with little of the game's work in it was made by the graphics card, the browser or another program. In the big table `!` marks a missed limit and `*` a run that says nothing; the reasons stand below.
+The second line of a result says it all in one, and the browser's console has the same line: place, class, tier, average, 95%, 99% and longest time between frames, when the longest came and how much of it was the game's own work, the two numbers of the contract (share of frames within 16.7 ms, frames over 33 ms), sixtieths of a second dropped, resolution scale on average and at its lowest, draw calls, triangles. A long frame with little of the game's work in it was made by the graphics card, the browser or another program. In the big table `!` marks a missed limit and `*` a run that says nothing; the reasons stand below.
 
 | Judged | Limit | How |
 | --- | --- | --- |
 | Work of a frame | 95% under 16.7 ms | the longer of main thread and GPU time. A 60 Hz screen rounds every interval to a refresh, so the interval says nothing about room |
-| Frames shown on time | 95% | intervals under 17.7 ms: 16.7 and the wobble of a page's clock |
-| Worst | none over 33 ms | every interval. On a 60 Hz screen one missed refresh is 33.3 ms and breaks it |
+| Frames in time for 60 fps | 95% | intervals under 17.7 ms: 16.7 and the wobble of a page's clock, whatever the screen's rate. A screen of 144 or 165 Hz has no refresh at 16.7 ms and shows 14 ms of work after 20.8 or 18.2: that interval counts as in time only when the frame's CPU and GPU work are known and both fitted in 16.7 |
+| Worst | none over 33 ms | every interval of the test, none left out. On a 60 Hz screen one missed refresh is 33.3 ms and breaks it |
 | Draw calls, triangles, GPU memory | under 300, 1.5 M, 1 GB | highest frame; memory is three.js's own count |
 | Living enemies | 60 | on average over the test |
 | Enemies in the picture | 60 | on average; the fewest is shown beside it |
