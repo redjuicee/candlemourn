@@ -55,7 +55,7 @@ export interface RoadSpec {
   rooms: RoadRoom[]; lanes: RoadLane[];
   /** After the last gate: the way up, the gate at the top (index into `gates`; it is at the end of everything and only opens to look at), and the doors they go home to, one after another. */
   hill: { room: number; x: number; z: number; w: number; d: number; gate: number;
-    /** Where somebody stands before each door, looking away from it. The house (fx/places/roadart.ts) has its middle DOOR to the left hand of whoever looks at the door, and its window beyond that. */
+    /** Where somebody stands before each door, looking away from it. The house (fx/places/roadart.ts) has its middle DOOR to the left hand of whoever looks at the door, and its window beyond that: `arenaLamps[i]`, lit once somebody has gone in. */
     homes: PointSpec[] };
 }
 
@@ -233,7 +233,7 @@ export class Road extends Generator {
     b.claim(f, -2.5, z - L, 2.5, z + GAP, true);
     const homes = HOMES.map(([x, u], i) => this.point(f, x, z + u, i < 3 ? HALF : 0, look.place));
     // Three doors along the far side and two beside the gate at the top: where the camera sees them.
-    for (const h of homes) { b.solid(h.x - Math.sin(h.rot) * 1.3, h.z - Math.cos(h.rot) * 1.3, 2.1, 0.5, h.rot); h.x -= Math.cos(h.rot) * DOOR; h.z += Math.sin(h.rot) * DOOR; }
+    for (const h of homes) { b.solid(h.x - Math.sin(h.rot) * 1.3, h.z - Math.cos(h.rot) * 1.3, 2.1, 0.5, h.rot); h.x -= Math.cos(h.rot) * DOOR; h.z += Math.sin(h.rot) * DOOR; this.arenaLamps.push({ ...h, x: h.x + Math.cos(h.rot) * (DOOR + 0.95) - Math.sin(h.rot) * 0.7, z: h.z - Math.sin(h.rot) * (DOOR + 0.95) - Math.cos(h.rot) * 0.7 }); }
     for (const [i, [x, u]] of HOMES.entries()) { const on = i < 3; b.claim(f, on ? -8 : x - 2.2, on ? z + u - 2.2 : z - L, on ? -6 : x + 2.2, on ? z + u + 2.2 : z - L + 2, true); }
     road.hill = { room, x: wx(f, 0, z - L / 2), z: wz(f, 0, z - L / 2), w: f.t ? L : 16, d: f.t ? 16 : L, gate: this.shutGate(f, 0, z - L), homes };
     b.paint(f, room, -2, z - L - 2, 2, z - L, look.road);
