@@ -288,7 +288,7 @@ export class Fx implements Presenter {
   /** The other half of it: what the flame does. Apart, so that the compiler has room to put everything both call into them. */
   private goesOut(e: number, i: number, g: Game, k: number, y: number) {
     const b = g.events, p = this.parts, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!;
-    anchor(e >= 0 ? e : 0, Bone.Flame, x, y, z, e >= 0 ? Transform.rot[e]! : 0);
+    const s = this.spot; s[0] = x; s[1] = y; s[2] = z; anchorTo(e >= 0 ? e : 0, Bone.Flame, s, 1);
     const ax = at[0]!, ay = at[1]!, az = at[2]!;
     p.spawn(R.paleFlare, ax, ay, az, 0, 0, 0, 0.7 + 0.2 * k);
     for (let s = 0; s < 5; s++) p.spawn(R.wisp, ax, ay, az, spread(0.06), 0.4, spread(0.06), 1, 0.08 + s * 0.09);
