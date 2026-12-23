@@ -166,6 +166,10 @@ E4 plays the public test page, which `.github/workflows/test-page.yml` rebuilds 
 
 Pictures are in the project folder under `candlemourn/shots/qa/`, one folder for each build: `build-14e4927`, `build-cd427dd`, `build-f692d68`, `build-6ae2b04`, `build-a7cdd9c`, `build-72f83fb`, `build-0e86c41`, `build-e7a2cba`, `build-194dfe8`, `build-24cdebf`. The pictures of pass 7 are from the last, those of the others under Settled from the build of their pass. A crash or a stop would be **A**; the only one is 50.
 
+### Pass 9, on `254cd7c`: paused after its first step
+
+Asking somebody at the long table does not stop the page on a real card: 0.52 to 0.54 s from the press until they stand there, longest gap between two pictures 18 ms (Ringer), 24 (Sexton) and 30 (Teller), none over 33. Paid once each. The Bidder and the Sin-Eater were not timed to the end, and nothing else of company has been looked at yet.
+
 ### Pass 8, on `194dfe8` and then `24cdebf`
 
 No crash and no script error. Nothing new above **D**.
