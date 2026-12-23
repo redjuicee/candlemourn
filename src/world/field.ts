@@ -161,6 +161,7 @@ export class Field extends Generator {
     const turned = rng.chance(0.75), zq = zA + 1;
     if (turned) this.scene(root, room, 'gap_cart', x0 + 2, zq, 90); else this.candles(root, x0 + 0.9, zq + 2, true);
     this.scene(root, room, 'gap_wages', x0 + 1.5, zB + 4, 90);
+    this.scene(root, room, 'gap_dinner', x0 + 1.2, zB + 8.6, 90);
     this.torch(root, x0, zB + 9, 90, 0.8);
     this.stores(root, x1 - 0.8, zB + 2, rng.int(1, 4), 'z');
     // A little of it comes in over the corner, and runs along the near side.
@@ -194,6 +195,12 @@ export class Field extends Generator {
     this.stores(root, H - 0.8, H - 4.2, 3, 'z');
     b.sow(root, H - 3, -H, H, -3, STANDING); b.sow(root, -door + 3, H - 1, H - 8, H, STANDING);
     this.posts(root, [[H - 2.2, 4.4], [-H + 2.2, -4.6], [4.6, H - 2.2]], 2);
+    // The one in the good jacket, by the corn if there is room, and never on anybody's way.
+    const by = ([[H - 4.4, -5], [H - 4.4, -3.4], [-H + 2.6, -4], [-H + 2.6, -2.4], [H - 4.4, 4.4], [5, H - 3.6]] as const).find(([x, z]) => b.open(root, x - 1.3, z - 1.2, x + 1.3, z + 1.2, 0.4));
+    if (by) {
+      this.scene(root, room, 'headland_jacket', by[0], by[1]);
+      this.crows.push(this.point(root, by[0], by[1] - 0.2, HALF / 2, 'well')); b.solid(wx(root, by[0], by[1] - 0.2), wz(root, by[0], by[1] - 0.2), 0.3, 0, 0);
+    }
     for (let i = 1; i <= 3; i++) this.pack(root, room, (i - 2) * 5.5, 5.6 - (i === 2 ? 0.8 : 0), i === 3 ? { t: 4, c: 1 } : { t: 3 }, { minLamps: i, fixed: true, pose: 'idle' });
     return room;
   }
