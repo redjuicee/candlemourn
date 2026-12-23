@@ -10,15 +10,15 @@
 .jobbig.low .what { color: #ffb08a; } .jobbig.low .track i:not(.soft) { background: linear-gradient(#ff9d6a, #c8451d 50%, #7d1c0a); } .jobbig.low .track { animation: joblow 1s ease-in-out infinite alternate; } @keyframes joblow { to { box-shadow: 0 0 0 .15rem #d86a3a, 0 0 0 .3rem #0a0705, 0 0 2.4rem rgba(255,90,30,.6); } } .calm .jobbig.low .track { animation: none; }
 .work .cups, .work .dial .night, .work .where span { display: none; }
 .pinned.four { grid-auto-columns: minmax(0, 33rem); gap: min(2.6rem, 1.6vw); }
-.jobs { z-index: 47; } .jobs .print { width: min(20rem, 13vw); height: min(10.5rem, 13vh); } .jobs .print svg { height: 100%; }
-.jobs .pinned .slipp { grid-template-rows: auto auto auto auto 1fr auto auto; } .jobs .slipp .terms { font-size: 1.85rem; } .jobs .slipp.closed { opacity: .82; } .jobs .slipp.closed .print { opacity: .45; }
-.jobs .slipp .won { display: flex; margin-top: .8rem; justify-content: center; gap: .3rem; width: 100%; min-height: 3.4rem; padding-top: .8rem; border-top: .1rem dashed rgba(75,58,40,.55); } .jobs .closed .won { border: 0; } .jobs .won svg { width: 1.8rem; height: 2.6rem; opacity: .3; } .jobs .won svg .lit { opacity: 0; } .jobs .won svg.on, .jobs .won svg.on .lit { opacity: 1; }
-.jobs .slipp .pays { font-size: 1.6rem; min-height: 4rem; text-align: center; }
-.jobs .scrap { min-height: 9rem; margin-top: 3rem; } .rounds { display: flex; align-items: center; gap: 1.4rem; }
+.board.jobs { z-index: 47; } .board.jobs .print { width: min(20rem, 13vw); height: min(10.5rem, 13vh); } .board.jobs .print svg { height: 100%; }
+.board.jobs .pinned .slipp { grid-template-rows: auto auto auto auto 1fr auto auto; } .board.jobs .slipp .terms { font-size: 1.85rem; } .board.jobs .slipp.closed { opacity: .82; } .board.jobs .slipp.closed .print { opacity: .45; }
+.board.jobs .slipp .won { display: flex; margin-top: .8rem; justify-content: center; gap: .3rem; width: 100%; min-height: 3.4rem; padding-top: .8rem; border-top: .1rem dashed rgba(75,58,40,.55); } .board.jobs .closed .won { border: 0; } .board.jobs .won svg { width: 1.8rem; height: 2.6rem; opacity: .3; } .board.jobs .won svg .lit { opacity: 0; } .board.jobs .won svg.on, .board.jobs .won svg.on .lit { opacity: 1; }
+.board.jobs .slipp .pays { font-size: 1.6rem; min-height: 4rem; text-align: center; }
+.board.jobs .scrap { min-height: 9rem; margin-top: 3rem; } .rounds { display: flex; align-items: center; gap: 1.4rem; }
 .rounds button { display: grid; justify-items: center; gap: .2rem; min-width: 9rem; padding: .7rem 1rem .8rem; border: .1rem solid #6d5133; border-radius: .6rem; font: inherit; color: var(--bone); background: rgba(16,10,6,.82); cursor: pointer; } .rounds button b { font-size: 2.4rem; line-height: 1; } .rounds button:hover:not(:disabled) { border-color: #ffb46a; } .rounds button.at { border-color: #ffb46a; box-shadow: 0 0 1.6rem rgba(255,140,50,.4), inset 0 0 1.4rem rgba(255,140,50,.22); } .rounds button:disabled { opacity: .38; cursor: default; }
 .rounds button span { display: flex; gap: .2rem; } .rounds svg { width: 1.5rem; height: 2.2rem; color: #b79a6c; opacity: .4; } .rounds svg .lit { opacity: 0; } .rounds svg.on, .rounds svg.on .lit { opacity: 1; }
 .rounds p { display: grid; max-width: 62rem; margin-left: 1.6rem; font-size: var(--t-s); line-height: 1.3; color: #d9c7a4; text-shadow: 0 .1rem .3rem #000; } .rounds p b { font-size: var(--t-m); font-style: italic; color: var(--bone); } .rounds p em { color: #ffc988; }
-.jobs .note { min-height: 2.6rem; text-align: center; font-size: var(--t-s); font-style: italic; color: var(--dim); }
+.board.jobs .note { min-height: 2.6rem; text-align: center; font-size: var(--t-s); font-style: italic; color: var(--dim); }
 .board footer .lk-btn[hidden] { display: none; }
 .jobover .place2 { text-align: center; font-size: 2.1rem; font-variant-caps: small-caps; letter-spacing: .1em; color: var(--ink-2); } .jobover .mbox { width: min(78rem, 94vw); }
 .jobover .burned { gap: 1.2rem; margin: 1.6rem 0 1.2rem; } .jobover .burned svg { width: 4.6rem; height: 6.6rem; margin: 0; opacity: .28; } .jobover .burned svg.on, .jobover .burned svg.on .lit { opacity: 1; } .jobover .burned svg.on { filter: drop-shadow(0 0 1rem rgba(255,140,50,.7)); }
@@ -27,6 +27,6 @@
 .gift2 { display: grid; justify-items: center; gap: .3rem; margin-top: 1.8rem; padding: 1.3rem 2rem 1.5rem; text-align: center; border: .15rem solid #a5441a; border-radius: .4rem; background: rgba(255,236,190,.35); } .gift2 span, .gift2 p { font-size: var(--t-s); font-style: italic; color: var(--ink-2); } .gift2 b { font-size: 2.8rem; font-style: italic; color: #7c2309; } .gift2 em { font-size: 2rem; font-style: normal; font-weight: 700; }
 .ways2 { display: flex; justify-content: center; gap: 2.4rem; } .ways2 .lk-btn { min-width: 19rem; min-height: 5.2rem; transition: opacity .4s; } .morning.early .ways2 .lk-btn { opacity: .4; }
 .parish .press { fill: rgba(190,90,30,0); stroke: none; cursor: pointer; transition: fill var(--calm, .2s); } .parish .press:hover { fill: rgba(190,90,30,.16); } .parish .unseen.work { opacity: 1; }
-@media (max-height: 720px) { .jobs .slipp .hand { display: none; } .jobs .scrap { min-height: 0; margin-top: 1rem; } }
+@media (max-height: 720px) { .board.jobs .slipp .hand { display: none; } .board.jobs .scrap { min-height: 0; margin-top: 1rem; } }
 
 .plate.bare .long { display: none; }
