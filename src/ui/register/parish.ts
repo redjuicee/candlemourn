@@ -67,7 +67,7 @@ const LANE = 'M228 126c36 4 66-2 98-10 44-11 70-8 98-46', DEEP = 'M214 132c10-40
 /** The last lane, and everybody's roof with snow on it. The houses get further apart as it goes up. */
 const lane = (out: boolean) => { const white = '#f3f1e6';
   return p(LANE, 'fill="none" stroke-width="2" stroke-dasharray="2 5"') + p('M330 128c10-4 34-5 44 0-8 6-36 6-44 0z', 'fill="#c3d0d0"')
-    + each([[242, 110, 15, 11, 19], [276, 100, 15, 11, 20], [312, 92, 16, 11, 21], [284, 132, 14, 10, 18], [352, 84, 15, 11, 19], [392, 112, 14, 10, 18]] as const, ([x, y, w, h, d]) => house(x, y, w, h, d, p(`M${x + w + 5} ${y - 8}h4v5h-4z`, out ? `fill="${INK}"` : 'fill="#e39a3c" stroke-width="1.3"'), white))
+    + each([[242, 110, 15, 11, 19], [276, 100, 15, 11, 20], [312, 92, 16, 11, 21], [284, 132, 14, 10, 18], [352, 84, 15, 11, 19], [384, 114, 14, 10, 18]] as const, ([x, y, w, h, d]) => house(x, y, w, h, d, p(`M${x + w + 5} ${y - 8}h4v5h-4z`, out ? `fill="${INK}"` : 'fill="#e39a3c" stroke-width="1.3"'), white))
     + house(424, 66, 19, 14, 26, p('M450 58h7v7h-7z', out ? `fill="${INK}"` : 'fill="#ffdf8e" stroke-width="1.6"') + p('M462 38c-5-7 6-10 1-17', 'fill="none" stroke-width="1.5" opacity=".6"') + door(429, 66, 7, 11), white)
     + p('M404 74v-9M411 72v-9M418 70v-9M402 68l18-4', 'fill="none" stroke-width="1.5"')
     // Until he is in, it goes on.
@@ -93,7 +93,7 @@ const UPPER = 'M618 262c10 28 20 44 52 58 30 14 46 24 60 44', POND = 'M728 362c8
 const ROAD = 'M200 134c36 20 40 70 50 114M362 254c50 14 70 14 128 8M236 258c-60 24-72 70-62 120M330 420c60 50 120 70 190 76M700 520c80 22 190 22 290-14M838 318c40-30 30-100 112-130M1050 446c40 10 56 30 60 46';
 const SEA = 'M1275 520c-42 4-66 36-60 60-34 2-68 22-80 75h140z', WAVES: readonly P[] = [[1252, 552], [1240, 582], [1258, 608], [1180, 610]];
 /** Where the three candles and the lamp stand, by AreaId. */
-const WICKS: readonly P[] = [[446, 200], [884, 352], [866, 148], [1108, 432], [500, 82]];
+const WICKS: readonly P[] = [[446, 200], [884, 352], [866, 148], [1108, 432], [495, 78]];
 
 /** The whole of it. `candles` are how many times each place's candle has been put out, by AreaId. */
 export function parishMap(candles: readonly number[], counts: Readonly<Record<string, number>> = {}): string {
@@ -129,7 +129,7 @@ export function parishMap(candles: readonly number[], counts: Readonly<Record<st
     + each(WICKS, ([x, y], a) => (now[a] === 'shut' ? '' : (a === AreaId.School ? lantern : a === AreaId.Snow ? sill : wick)(x, y, n(a)))) + '</g>'
     + `<g fill="${INK}">`
     + says(116, 172, W.house, W.houseLine) + named(0, 510, 300, 25) + named(1, 640, 402, 22) + named(2, 1080, 208, 40)
-    + named(3, 1062, 300, 31) + (snowed ? named(4, 340, 162, 32) : '') + each(jobs, (j) => j.says)
+    + named(3, 1062, 300, 31) + (snowed ? named(4, 328, 157, 25) : '') + each(jobs, (j) => j.says)
     + each(WICKS, ([x, y], a) => (now[a] === 'shut' ? '' : often(x, y, n(a), a)))
     + `<text class="title" x="150" y="614">${W.title}</text><text x="150" y="639">${W.titleUnder}</text><text x="770" y="643">${W.scale}</text><text class="north" x="1222" y="308">${W.north}</text><text class="water" x="1212" y="642">${W.sea}</text></g></svg>`;
 }

@@ -5,7 +5,7 @@ import { Ev } from '../../src/core/events.ts';
 import { Model, Transform } from '../../src/game/components.ts';
 import { spawnEnemy, wake } from '../../src/game/enemies/index.ts';
 import type { Game, System } from '../../src/game/game.ts';
-import { AREA_PLACES, AreaId, modelsFor, ModelId, SkillId, TelegraphShape } from '../../src/game/ids.ts';
+import { AREA_PLACES, AreaId, Clip, modelsFor, ModelId, SkillId, TelegraphShape } from '../../src/game/ids.ts';
 import { newGame } from '../../src/game/state.ts';
 import { field } from '../../src/audio/kits/field.ts';
 import { FIELD_SOUNDS } from '../../src/audio/kits/field.sounds.ts';
@@ -102,6 +102,12 @@ test('up the lane: a door is knocked at and opened and shut, a row that has lost
   g.events.emit(Ev.Death, 5, 0, ModelId.Goose, 20, 0, 20); tell(snowKit, g, ear, news); assert.equal(ear.heard.get('whereAre'), 1);
   for (let i = 0; i < 4; i++) snowKit.impact(ear.m, 7, SkillId.CoalSack, 20, 20); assert.equal(ear.heard.get('handsBeat'), 1, 'after three swings the sack is empty');
   g.level.state = 'ended'; g.level.seconds = 100; for (let t = 0; t < 16; t += 0.05) { ear.tick(900 + t); snowKit.frame(stage as never, g, 0.05); } assert.equal(ear.heard.get('bootsOff'), 6); assert.ok(snowKit.songAt > 12);
+});
+
+test('Perrin: what he does with his hands is heard, and the gate holds only at the last', () => {
+  const g = lane(), ear = listener(AreaId.Snow), news = g.events.reader(), does = (clip: number) => { ear.heard.clear(); snowKit.gesture(ear.m, clip, 20, 20); return [...ear.heard.keys()].join(); };
+  assert.equal(does(Clip.kneel), 'readsFront'); assert.equal(does(Clip.sit), 'pencilOut'); assert.equal(does(Clip.circle), 'perrinCough'); assert.equal(does(Clip.reach), ''); assert.equal(does(Clip.walk), '');
+  g.events.emit(Ev.BossPhase, 5, 0, 2); tell(snowKit, g, ear, news); assert.ok(ear.heard.has('whiteOut')); g.events.emit(Ev.BossPhase, 5, 0, 3); tell(snowKit, g, ear, news); assert.ok(ear.heard.has('bagEmpty')); assert.equal(does(Clip.reach), 'gateHolds');
 });
 
 test('every room up the lane has the snow and the wind in it, and small sounds that are baked there', () => {
