@@ -2,7 +2,37 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. **Pass 11:** happenings, letters and what the house says at `a1be052`. **Pass 12:** the scale, the new boss moves, visitors and the parish at `a82e370`, 2026-12-23. **Pass 13:** the Ferry School at `8e8c535`, the same day. **Pass 14:** the sixth class, the almanack and the small jobs at `34eb28e`, the same day. **Pass 15:** second ways, the Late House, Farthing and the Wake at `e9cc425`, the same day. **Pass 16:** Asked After at `e7a2cba`, the same evening. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. **Pass 11:** happenings, letters and what the house says at `a1be052`. **Pass 12:** the scale, the new boss moves, visitors and the parish at `a82e370`, 2026-12-23. **Pass 13:** the Ferry School at `8e8c535`, the same day. **Pass 14:** the sixth class, the almanack and the small jobs at `34eb28e`, the same day. **Pass 15:** second ways, the Late House, Farthing and the Wake at `e9cc425`, the same day. **Pass 16:** Asked After at `e7a2cba`, the same evening. **Pass 17:** the evening's second release at `24cdebf`. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+
+## Pass 17: the evening's second release, main at `24cdebf`
+
+"Run" = reproduced. "Read" = from the code only. Compared with `e7a2cba`. No patch: nothing in the game has to be fixed.
+
+**In short:** nothing here can spoil a save. The fixes are in whole and do what they should. One thing in the speed test asks for a decision by the owner.
+
+### A. To settle
+
+1. **The speed test now passes with 45 of the dead in the picture; the brief says 60 on screen** (read). `engine/verdict.ts`, `IN_PICTURE = CONTRACT.enemies * 0.75`, and `docs/BENCHMARKS.md` still says 60. Where benches or water keep some of them at the edge there is a reason for it, but it makes the contract itself smaller, and a "pass" from now on does not say what the brief asks. Either the owner says yes to 45, or the test sets more of them down in those halls. Until then the table should show which places were below 60, and the doc has to give the number that is used.
+2. **On a screen of 144 or 165 Hz, "within 16.7 ms" can also be a frame shown after 20.8 or 18.2** (read). It counts only when the work of the frame, CPU and card, is known and fitted into 16.7, and the doc explains it well. The line on the result does not: "95% within 16.7 ms" reads as shown within 16.7. Fix: say "in time for 60 fps" there too, or show the plain share beside it.
+
+### B. What pass 16 missed
+
+**The Wake did not begin at `e7a2cba`** (run now): it asked for the bodies of the fifth place, which have no files. I had checked the Wake's saves on that build but not opened it in the browser. `194dfe8` is right: those of places that are not open are left out, a test looks for each file, and the Wake runs through in `bench/warm.mjs --job wake` with nothing made late.
+
+### C. Checked and holds
+
+- **The patch of pass 16** (read and run): merged line for line. An older page that finds a save of version 10 leaves it alone and says so; with a save of version 9 the same page wrote over it and the gloves were gone. A save made earlier this evening, with the numbers under their old names, keeps its things, finds and pennies.
+- **Older saves** (run): 661 full saves of versions 1 to 9 read whole into 10; 461 were also played for nine seconds, kept, and sent round all six classes.
+- **Closing the page** (run): 5,759 visits over all four places, with 499 changes of class, 82 finds among the twelve, the almanack, and 604 visits to small jobs, 360 of them to the Wake. Nothing lost, nothing paid twice, and whoever was on a slip was there each of 57 times.
+- **`bench/coats.mjs`** (read): the one failure of pass 15 is explained: a deed of the old save is paid while she stands at the coats, or not yet, by how fast the computer is.
+- **Fractions in small arrays** (read): `damage`, the mixer, particles, chips, stamps, patches, the numbers over heads. Each reads what it was given before anything else can write there.
+- **Garbage** (run). The heavy fight of `bench/garbage.mjs --q odd` in the abbey, least of four counts, before and now: the Teller 17.9 and 12.3 KB, the Bidder 12.7 and 11.3; now also the Ringer 10.5 and the Mourner 9.4. These are WebGL 2 and higher than the lead's, the step down is the same. The highest single counts now are 12 to 20 (the Bidder), so the limit of 16 is kept on the whole and not by each count. In the real halls with sixty awake and five pennyweights the gain is small: at most 15.6 KB, 15.8 before.
+- **In the browser** (run): four of the twelve met and fought, no page errors.
+- `npm test`: 1,041 pass. `test/perf`: 153 pass.
+
+### Not checked
+
+The frame rate on a real card, WebGPU, the sounds, the new hill behind the orchard, and whole nights by the test player on this commit (192 finished on the last one, and the numbers of seven of the twelve have changed).
 
 ## Pass 16: Asked After, main at `e7a2cba`
 
