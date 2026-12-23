@@ -154,7 +154,7 @@ export class LongRoad {
     }
     if (this.left2 <= 0) return;
     const w = road.walkers; if (this.place >= 0) { this.x = w.x[this.place]!; this.z = w.z[this.place]!; }
-    const u = screen.unit; this.p.at(this.x, OVER_HEAD, this.z);
+    const u = screen.unit; this.p.at(this.x, road.stage === Stage.Hill ? OVER_HEAD + 0.7 : OVER_HEAD, this.z);
     // Always in the picture, clear of the faces at the left and of the candle below.
     this.saysSpot.to(Math.max(230 * u + screen.hu * 7, Math.min(screen.w - 230 * u, this.p.x)), Math.max(90 * u, Math.min(screen.h - screen.hud - 30 * u, this.p.y)));
   }
