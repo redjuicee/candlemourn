@@ -18,8 +18,8 @@ export const WEATHERS: readonly (readonly WeatherRow[])[] = [
     { id: 'frost', on: false, word: 'Clear, and cold.', falls: '', wind: 0.6, cutoff: 1.5, rain: 0 },
   ],
   [
-    { id: 'rain', on: false, word: 'Rain.', falls: 'rain', wind: 0.8, cutoff: 0.9, rain: 0.36 },
-    { id: 'wind', on: false, word: 'A high wind.', falls: 'leaf', wind: 1.9, cutoff: 1.35, rain: 0 },
+    { id: 'rain', on: true, word: 'Rain.', falls: 'rain', wind: 0.8, cutoff: 0.9, rain: 0.36 },
+    { id: 'wind', on: true, word: 'A high wind.', falls: 'leaf', wind: 1.9, cutoff: 1.35, rain: 0 },
   ],
   [
     { id: 'clouds', on: false, word: 'Clouds going over.', falls: 'seed', wind: 0.9, cutoff: 1, rain: 0 },
@@ -31,7 +31,7 @@ export const WEATHERS: readonly (readonly WeatherRow[])[] = [
   ],
   [
     { id: 'thick', on: false, word: 'Thick snow.', falls: 'snow', wind: 1.9, cutoff: 1.4, rain: 0 },
-    { id: 'still', on: false, word: 'Quite still.', falls: '', wind: 0.35, cutoff: 0.9, rain: 0 },
+    { id: 'still', on: true, word: 'Quite still.', falls: '', wind: 0.35, cutoff: 0.9, rain: 0 },
   ],
 ];
 /** Rooms with a roof on them, where it does not rain and what falls outside is heard through boards. The abbey's vault has holes, and those are asked one by one. */

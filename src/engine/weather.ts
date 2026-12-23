@@ -93,7 +93,7 @@ export class WeatherAir {
       const to: N = cameraViewMatrix.mul(vec4(fx.add(lean.x.mul(y.add(long))), y.add(long), fz.add(lean.y.mul(y.add(long))), 1)).toVar();
       const way: N = to.xy.sub(from.xy).toVar(), side: N = vec2(way.y.negate(), way.x).div(max(length(way), 0.01));
       const streak: N = vec4(mix(from.xyz, to.xyz, c.y.mul(0.5).add(0.5)).add(vec3(side.mul(c.x).mul(0.0115), 0)), 1);
-      const wide: N = life.mul(0.13).add(0.03), splash: N = cameraViewMatrix.mul(vec4(fx.add(c.x.mul(wide)), 0.035, fz.add(c.y.mul(wide)), 1));
+      const wide: N = life.mul(0.085).add(0.02), splash: N = cameraViewMatrix.mul(vec4(fx.add(c.x.mul(wide)), 0.035, fz.add(c.y.mul(wide)), 1));
       const view: N = select(ring, splash, streak).toVar();
       where.assign(vec4(c.xy, view.z.negate(), select(ring, life, float(-1))));
       const here: N = this.reaches(vec3(fx, 0, fz)).toVar();
@@ -108,7 +108,7 @@ export class WeatherAir {
       const behind: N = sceneDistance().sub(where.z).toVar(), d: N = length(where.xy).toVar();
       const line: N = where.x.abs().oneMinus().mul(smoothstep(-1, -0.4, where.y)).mul(smoothstep(-0.2, 1, where.y).oneMinus()).mul(0.34).mul(saturate(behind.mul(6)));
       // A ring lies on something, or it is not there: over the river the water has rings of its own.
-      const hoop: N = smoothstep(0.5, 0.8, d).mul(smoothstep(0.82, 1, d).oneMinus()).mul(0.42).mul(smoothstep(0.12, 0.22, behind.abs()).oneMinus());
+      const hoop: N = smoothstep(0.5, 0.8, d).mul(smoothstep(0.82, 1, d).oneMinus()).mul(0.30).mul(smoothstep(0.12, 0.22, behind.abs()).oneMinus());
       const a: N = select(where.w.lessThan(0), line, hoop).mul(lit.w).toVar();
       return vec4(lit.xyz.mul(a), a.mul(0.5));
     })();
