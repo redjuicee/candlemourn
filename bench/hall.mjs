@@ -9,12 +9,12 @@ const site = await serve(a.includes('--dist') ? a[a.indexOf('--dist') + 1] : 'di
 try {
   const said = setInterval(async () => { const p = browser.contexts()[0]?.pages()[0]; if (p) console.log('waiting', await p.evaluate(() => [document.querySelector('#loading')?.innerText?.slice(0, 200), String(window.__cmError ?? '')]).catch((e) => String(e))); }, 30000);
   const t0 = Date.now(), { page, log } = await open(browser, `${site.url}?still&notice&tier=${tier}&seed=${seed}`, W, H); clearInterval(said); console.log('open', ((Date.now() - t0) / 1000).toFixed(0), log.filter((l) => !/preload/.test(l)).join(' | ').slice(0, 1500));
-  for (const [name, [room, along, side, js]] of Object.entries(VIEWS)) {
-    if (only.length && !only.includes(name)) continue;
+  for (const name of only.length ? only : Object.keys(VIEWS)) {
+    const [room, along, side, js] = VIEWS[name];
     const s = await page.evaluate(async ([room, along, side, js]) => {
       const cm = window.__cm, { g, T, hall } = cm, N = g.dungeon.notice, r = N.rooms[room], n = room === 6 ? N.out.end : N.rooms[Math.min(room + 1, 5)], o = room === 5 ? N.rooms[4] : room === 6 ? N.out.top : r, e = room === 5 ? r : n, l = Math.hypot(e.x - o.x, e.z - o.z) || 1, ax = (e.x - o.x) / l, az = (e.z - o.z) / l;
       for (let i = 0; i < 6; i++) { g.level.gatesOpen[i] = 1; g.nav.setGate(i, true); }
-      if (js) (0, eval)(`((hall) => { ${js} })`)(hall);
+      hall.reset(); if (js) (0, eval)(`((hall) => { ${js} })`)(hall); hall.now.set(hall.light);
       const x = r.x + ax * along - az * side, z = r.z + az * along + ax * side, at = new Float32Array(2); g.nav.nearestFree(x, z, 0.45, at); T.x[g.player] = T.px[g.player] = at[0]; T.z[g.player] = T.pz[g.player] = at[1]; g.ps.godMode = true;
       for (let i = 0; i < 90; i++) cm.stepOnly(); const i = cm.view.renderer.info; i.autoReset = false; i.reset(); await cm.advance(1.0); /* two frames */ return { room, draws: i.render.drawCalls / 2, tris: Math.round(i.render.triangles / 2), mb: Math.round(i.memory.total / 1048576), flames: cm.view.flames.count };
     }, [room, along, side, js]);
