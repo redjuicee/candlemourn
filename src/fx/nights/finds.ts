@@ -4,8 +4,8 @@
  */
 import { saturate, smooth, TAU } from '../../core/math.ts';
 import { LightFlag } from '../../engine/lights.ts';
-import { Transform } from '../../game/components.ts';
-import { BELOVED, Find } from '../../game/data/finds.ts';
+import { Health, Transform } from '../../game/components.ts';
+import { BELOVED, FIND, Find, worth } from '../../game/data/finds.ts';
 import type { Game } from '../../game/game.ts';
 import { Rarity } from '../../game/ids.ts';
 import { anchor, at, Bone } from '../anchors.ts';
@@ -100,6 +100,15 @@ export class Finds {
   private worn(g: Game) {
     const fx = this.fx, p = fx.parts, w = this.w;
     if (this.seen !== g.ps.itemsVersion) this.wear(g);
+    // Old Esther Quay's: the less she has, the higher the light in her hand burns, for as long as that is so.
+    const nearly = g.ps.dead ? 0 : worth(g.ps, Find.ofQuay) > 0 ? saturate(1 - Health.hp[g.player]! / Math.max(1, Health.max[g.player]!) / FIND.ofQuay.under) : 0;
+    if (nearly > 0.05) {
+      this.lantern(g);
+      const beat = nearly * (0.85 + 0.15 * Math.sin(fx.time * 7.3));
+      p.show(P.Glow, OIL, 0.5 * beat, at[0]!, at[1]! + 0.1, at[2]!, 0, 1, 0, 0.9 + 0.7 * nearly, 0.9 + 0.7 * nearly, 0.7, 0.35);
+      if (rnd() < fx.dt * 16 * nearly) p.spawn(R.fireSmall, at[0]! + spread(0.05), at[1]! + 0.12, at[2]! + spread(0.05), 0, 0.9 + nearly, 0, 0.5 + 0.4 * nearly);
+      if (rnd() < fx.dt * 9 * nearly) p.spawn(R.ember, at[0]! + spread(0.1), at[1]! + 0.2, at[2]! + spread(0.1), spread(0.4), 1.4, spread(0.4), 1);
+    }
     if (w[0]! + w[1]! + w[3]! <= 0 || g.ps.dead) return;
     if (w[0]! > 0) {
       this.lantern(g);
