@@ -395,7 +395,8 @@ export class Bot {
 
   /** The nearest happening she has seen and not given up. What is asked of her by one that has begun comes first, however far off it is. */
   private aside(x: number, z: number): boolean {
-    let best = -1, least = 30, key = '';
+    // Once she has turned towards one she goes on, even where the way there leads off first.
+    let best = -1, least = this.goal?.key.startsWith('aside') ? 60 : 30, key = '';
     for (let i = 0; i < things.count; i++) {
       const of = things.of[i]!, is = things.is[i]!, part = things.part[i]!;
       if (!things.seen[i] || is === Is.Away || is === Is.Done) continue;
