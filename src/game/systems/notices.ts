@@ -29,7 +29,7 @@ const heavy = (next: number): readonly number[] => (next < 4 ? [1, 2, 2] : [1, 2
 
 /** Three notices for the night after this one. The same three for the same abbey, night and class; what she wears and which places are open decide what can be promised. */
 export function writeBoard(g: Game): Notice[] {
-  const { home, ps } = g, next = home.night + 1, rng = new Rng((g.dungeon.seed ^ Math.imul(home.night, 0x9e3779b1) ^ Math.imul(ps.cls + 1, 0x85ebca6b)) >>> 0), out: Notice[] = [];
+  const { home, ps } = g, next = home.night + (g.run.leaf ? 0 : 1), rng = new Rng((g.dungeon.seed ^ Math.imul(home.night, 0x9e3779b1) ^ Math.imul(ps.cls + 1, 0x85ebca6b)) >>> 0), out: Notice[] = [];
   const areas = Array.from({ length: AREA_COUNT }, (_, a) => a).filter((a) => areaOpen(home.candles, a)), fresh = areas.find((a) => isNew(home.candles, a));
   const newOne = fresh === undefined ? -1 : rng.int(0, NOTICES.many), usedPay = new Set<number>(), usedCondition = new Set<number>([g.run.notice?.condition ?? -1]);
   const weights = heavy(next).slice();
@@ -54,7 +54,7 @@ function cherishedSlots(g: Game): number[] {
   return bare.length ? bare : able;
 }
 /** Slots with something in them that has room for two more steps. */
-const strongSlots = (g: Game) => Array.from({ length: SLOT_COUNT }, (_, s) => s).filter((s) => (g.ps.equipped[s]?.steps ?? 99) <= STRENGTHEN.well - NOTICES_STEPS);
+const strongSlots = (g: Game) => Array.from({ length: SLOT_COUNT }, (_, s) => s).filter((s) => ((g.run.leaf ? g.run.leaf.own.worn[s]?.s : g.ps.equipped[s]?.steps) ?? 99) <= STRENGTHEN.well - NOTICES_STEPS);
 const NOTICES_STEPS = 2;
 
 // ------------------------------------------------------------------------------------- the pay

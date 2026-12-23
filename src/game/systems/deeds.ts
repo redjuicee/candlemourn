@@ -66,7 +66,7 @@ function lookBack(g: Game) {
   for (let c = 0; c < CLASS_COUNT; c++) {
     const o = c === ps.cls ? home : home.others[c];
     if (!o) continue;
-    best(g, BY_CLASS[c]!.candles, o.nightsDone); best(g, BY_CLASS[c]!.sitting, o.longest); best(g, C.deepest, o.longest); best(g, C.night, o.nightsDone);
+    best(g, BY_CLASS[c]!.candles, o.nightsDone); best(g, BY_CLASS[c]!.sitting, o.longest); best(g, C.deepest, o.longest); best(g, C.night, o.nightsDone - (c === ps.cls && g.run.leaf ? 1 : 0));
     if (o.trade.earned > 0) best(g, C.years, yearOf(o.trade.earned));
   }
 }

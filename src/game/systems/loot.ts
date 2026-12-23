@@ -97,6 +97,8 @@ function pickBelonging(g: Game): ItemBase | null {
 }
 function owns(g: Game, id: string): boolean {
   const { equipped, bag, stash, floorItems } = g.ps, { soldBack, bundle } = g.home, same = (it: Item | null) => it !== null && it.base === id; // alloc-ok: a few times in a run
+  // What waits at home while she is out in lent things.
+  const own = g.run.leaf?.own; if (own && (own.worn.some((it) => it?.b === id) || own.bag.some((it) => it.b === id))) return true; // alloc-ok: a few times in a run
   return equipped.some(same) || bag.some(same) || stash.some(same) || floorItems.some(same) || soldBack.some(same) || (bundle !== null && bundle.items.some(same)); // alloc-ok: a few times in a run
 }
 /** Makes the cherished keepsake with a given effect. For tests and for a debug key. */
