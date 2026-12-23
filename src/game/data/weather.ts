@@ -22,15 +22,15 @@ export const WEATHERS: readonly (readonly WeatherRow[])[] = [
     { id: 'wind', on: true, word: 'A high wind.', falls: 'leaf', wind: 1.9, cutoff: 1.35, rain: 0 },
   ],
   [
-    { id: 'clouds', on: false, word: 'Clouds going over.', falls: 'seed', wind: 0.9, cutoff: 1, rain: 0 },
-    { id: 'waves', on: false, word: 'Wind in the corn.', falls: 'seed', wind: 1.7, cutoff: 1.25, rain: 0 },
+    { id: 'clouds', on: true, word: 'Clouds going over.', falls: 'seed', wind: 0.9, cutoff: 1, rain: 0 },
+    { id: 'waves', on: true, word: 'Wind in the corn.', falls: 'seed', wind: 1.7, cutoff: 1.25, rain: 0 },
   ],
   [
     { id: 'lowfog', on: false, word: 'Low fog.', falls: '', wind: 0.7, cutoff: 0.9, rain: 0 },
-    { id: 'rain', on: false, word: 'Rain.', falls: 'rain', wind: 0.9, cutoff: 1, rain: 0.34 },
+    { id: 'rain', on: true, word: 'Rain.', falls: 'rain', wind: 0.9, cutoff: 1, rain: 0.34 },
   ],
   [
-    { id: 'thick', on: false, word: 'Thick snow.', falls: 'snow', wind: 1.9, cutoff: 1.4, rain: 0 },
+    { id: 'thick', on: true, word: 'Thick snow.', falls: 'snow', wind: 1.9, cutoff: 1.4, rain: 0 },
     { id: 'still', on: true, word: 'Quite still.', falls: '', wind: 0.35, cutoff: 0.9, rain: 0 },
   ],
 ];
