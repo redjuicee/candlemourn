@@ -1,3 +1,4 @@
+import type { TwoId } from './data/askedgifts.ts';
 import type { FindId, SetId } from './data/finds.ts';
 import { BELONGINGS, FOUND } from './words/finds.ts';
 import type { ClassKey } from './ids.ts';
@@ -583,7 +584,7 @@ export type EffectId =
   | 'moreBees' | 'newHive' | 'winterHoney' | 'oneMore' | 'warmWelcome' | 'longFarewell';
 
 export interface CherishedItem extends ItemBase {
-  readonly effect: EffectId | FindId;
+  readonly effect: EffectId | FindId | TwoId;
   /** Plain language, no numbers: the numbers live in src/game/data and may be tuned. */
   readonly effectText: string;
 }
