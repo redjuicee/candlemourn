@@ -291,12 +291,12 @@ export class Happenings {
   /** The notice, on the inside of the door (docs/NOTICE.md). Until somebody has read it to the end it has a little light of its own, so that it is seen from the hearth. */
   private notice(g: Game) {
     const h = g.dungeon.home; if (!h) return;
-    const { solids: s, lights, parts, dt } = this.fx, x = h.door.x + 0.12, y = 1.62, z = h.door.z + 0.2, fresh = !g.home.register.counts[TOLD], b = fresh ? 0.75 + 0.25 * Math.sin(g.time * 1.7) : 0;
-    s.show(S.Plank, PAPER, 1.4, 0.22 * b, x, y, z, 0.2, 0.27, 0.006, 0, 0, 1, 0.05, 0.4); s.show(S.Plank, INK, 1, 0, x - 0.01, y + 0.15, z + 0.01, 0.12, 0.012, 0.004, 0, 0, 1, 0.05, 0.4);
-    for (let i = 0; i < 4; i++) s.show(S.Plank, INK, 1, 0, x, y + 0.06 - i * 0.07, z + 0.01, 0.15 - (i & 1) * 0.03, 0.007, 0.004, 0, 0, 1, 0.05, 0.3);
+    const { solids: s, lights, parts, dt } = this.fx, x = h.door.x - 0.04, y = 1.43, z = h.door.z + 0.015, fresh = !g.home.register.counts[TOLD], b = fresh ? 0.75 + 0.25 * Math.sin(g.time * 1.7) : 0;
+    s.show(S.Plank, PAPER, 1.4, 0.22 * b, x, y, z, 0.17, 0.225, 0.006, 0, 0, 1, 0.05, 0.4); s.show(S.Plank, INK, 1, 0, x - 0.01, y + 0.145, z + 0.01, 0.11, 0.012, 0.004, 0, 0, 1, 0.05, 0.4);
+    for (let i = 0; i < 4; i++) s.show(S.Plank, INK, 1, 0, x, y + 0.06 - i * 0.07, z + 0.01, 0.13 - (i & 1) * 0.03, 0.007, 0.004, 0, 0, 1, 0.05, 0.3);
     if (!fresh) return;
     lights.hold(7131, x, y, z + 0.7, NOTICED, 0.9 * b, 3.4, LightFlag.NoShadow);
-    if ((this.waits -= dt) <= 0) { this.waits = 0.5; parts.spawn(R.goldMote, x + spread(0.25), y + spread(0.25), z + 0.06, 0, 0.12, 0.05, 0.7); }
+    if ((this.waits -= dt) <= 0) { this.waits = 0.5; parts.spawn(R.goldMote, x + spread(0.25), y + spread(0.25), z + 0.1, 0, 0.12, 0.05, 0.7); }
   }
   /** On the wall by the door of the Late House, with two pins. */
   private hangs(g: Game) {
