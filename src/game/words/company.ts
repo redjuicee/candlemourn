@@ -10,7 +10,7 @@ export const COMPANY_UI = {
   ask: 'Come down with me', poor: 'You are short of pennies', leave: 'Go alone', shut: 'Close', going: 'Looking for the other boot', cannot: 'Nobody can find the other boot. Ask again.',
   /** ~ is a name. */
   along: '~ is coming with you', already: 'Coming with you',
-  nights: ['Has not been down with you', 'Down with you once', 'Down with you # times'],
+  nights: ['Not been down yet', 'Down with you once', 'Down with you # times'],
   pennies: '# pennies', leafed: 'Nobody goes along on a night from the almanack.',
   down: 'has sat down', help: 'Stand by them', does: 'Helps with',
 } as const;

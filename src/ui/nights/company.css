@@ -1,5 +1,6 @@
 /* Whoever comes along (company.ts): the page at the long table is the one of the coats, a little lower; and a small face over the left end of the beam. */
 .goes.attable .five { --p: min(30rem, 32vh); grid-template-columns: repeat(5, 1fr); width: min(120rem, 100%); margin-inline: auto; }
+.goes.attable .portrait, .goes.attable .arch::before, .goes.attable .arch::after { clip-path: url(#gothic5); }
 .goes.attable .one.now .nth { color: var(--ember); }
 .goes.attable .said { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem 4rem; margin-top: min(2rem, 2vh); padding-top: min(1.6rem, 1.6vh); border-top: .1rem solid rgba(214, 178, 110, .22); }
 .goes.attable .called { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1.4rem; }

@@ -16,7 +16,7 @@ import { Flag, h, Mover, Scale, svg, Txt } from '../dom.ts';
 import { button, price } from '../look/look.ts';
 import { CROSS } from '../pages/drawings.ts';
 import { pointerOver, shell, uiSound } from '../shell.ts';
-import { portrait } from '../who.ts';
+import { gothic, portrait } from '../who.ts';
 import type { Notices } from '../words.ts';
 import type { Projector } from '../world.ts';
 
@@ -42,7 +42,7 @@ export class TablePage {
     row.append(...STANDS.map((c) => this.ones[c]!.el));
     this.go = button('', () => void this.choose(), { main: true }); this.back = button(W.leave, () => this.leave());
     const shut = h('button', 'shut', svg(CROSS)); shut.type = 'button'; shut.setAttribute('aria-label', W.shut); shut.addEventListener('click', () => this.leave());
-    this.el = h('div', 'goes attable', h('section', 'lk-page wax', h('h2', 'lk-title', W.title), shut, row,
+    this.el = h('div', 'goes attable', svg(gothic('gothic5')), h('section', 'lk-page wax', h('h2', 'lk-title', W.title), shut, row,
       h('div', 'said', h('div', 'words', h('div', 'called', this.name, this.trade), this.says, this.does), h('div', 'answer', this.fee, h('div', 'press', this.go, this.back), this.under))));
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', W.title); this.el.inert = true;
     root.append(this.el); this.on = new Flag(this.el, 'on');
