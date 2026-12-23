@@ -25,8 +25,8 @@ import { crown, FOAM, splash, spray } from './weir.ts';
 
 const WHITE: Rgb = [1, 1, 1], LAMP: Rgb = [2.0, 0.95, 0.30], SEA: Rgb = [0.30, 0.85, 1.05], CLOTH: Rgb = [0.24, 0.15, 0.09], MOON: Rgb = [0.55, 0.80, 0.95], BACK: Rgb = [1.5, 0.30, 0.10];
 /** White water, thrown high, and what is left of it in the air. */
-const lash: Spec = { kind: P.Drop, color: [0.55, 0.70, 0.72], life: 1.1, size: 0.075, end: 0.04, gravity: 11, drag: 0.5, vary: 0.6, soft: 0.06 };
-const cloud: Spec = { ...spray, color: [0.34, 0.46, 0.50], life: 1.9, size: 0.9, end: 3.4, gravity: 0.5, drag: 1.5, cover: 0.42 };
+const lash: Spec = { kind: P.Drop, color: [0.55, 0.70, 0.72], life: 1.1, size: 0.045, end: 0.02, gravity: 11, drag: 0.5, vary: 0.6, soft: 0.06 };
+const cloud: Spec = { ...spray, color: [0.30, 0.46, 0.53], life: 1.9, size: 0.8, end: 2.9, gravity: 0.5, drag: 1.5, cover: 0.25 };
 const mist: Spec = { kind: P.Smoke, color: [0.26, 0.34, 0.38], life: 5, size: 1.6, end: 4.2, gravity: -0.02, drag: 0.6, cover: 0.10, wobble: 0.3, soft: 1 };
 const glitter: Spec = { ...mote, color: [0.7, 1.05, 1.2], life: 1.8, size: 0.03, gravity: -0.3 };
 /** How far a leaf goes up when it is round, and in the end. */
@@ -158,7 +158,7 @@ export class SeaGateFx {
     }
     const run = G.end === 2 ? saturate((G.front + K.end.from) / 5) * smooth(K.end.past, K.end.past - 5, G.front) : 0;
     w.mesh.visible = run > 0.01; if (run <= 0.01) return;
-    (w.floor.value as Vector4).set(G.x, G.ux, G.z, G.uz); (w.how.value as Vector4).set(G.front, 2.35 * run, 0, -6); (w.ends.value as Vector4).set(-19, 19, t, 0);
+    (w.floor.value as Vector4).set(G.x, G.ux, G.z, G.uz); (w.how.value as Vector4).set(G.front, 2.95 * run, 0, -6); (w.ends.value as Vector4).set(-19, 19, t, 0);
     const o = this.owed; o[3] = Math.min(40, o[3]! + dt * p.share * 420);
     while (o[3]! >= 1) {
       o[3] = o[3]! - 1; const s = spread(17), back = rnd() * rnd() * 5, x = G.x + G.uz * s + G.ux * (G.front - back + 0.7), z = G.z - G.ux * s + G.uz * (G.front - back + 0.7), u = K.end.speed * (0.45 + rnd() * 0.5);

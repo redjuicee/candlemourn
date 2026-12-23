@@ -243,7 +243,7 @@ function letGo(g: Game, dt: number, px: number, pz: number) {
   }
   if (G_.end === 2) {
     const was = G_.front;
-    G_.front += E.speed * dt; G_.high = E.high * smooth(-6, 8, G_.front);
+    G_.front += E.speed * dt; G_.high = E.high * smooth(-10, 5, G_.front);
     if (g.tick % 6 === 0) shake(g, 0.75, 0.3);
     for (let i = 0; i < folk.count; i++) {
       const e = folk.ids[i]!, along = (Transform.x[e]! - G_.x) * G_.ux + (Transform.z[e]! - G_.z) * G_.uz;
