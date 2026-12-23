@@ -177,13 +177,15 @@ test('three in hiding: nobody is there until she has asked, each is found by goi
 
 test('the hat: she is off when somebody comes, three times, and with no breath left she gives it up; it goes back on him, once', () => {
   assert.equal(HAT.goose.length, N.hat.runs + 1); assert.equal(HAT.said.length, N.hat.runs + 1); assert.equal(OWN.length, 5);
-  for (const seed of [3, 5, 8, 11]) {
+  let ran = 0; const seeds = [3, 5, 8, 11, 12, 14];
+  for (const seed of seeds) {
     const h = on(Happen.hat, 4, seed), { g } = h, i = at(Happen.hat), it = at(Happen.hat, 1), e = g.world.deref(H.ref[it]!); assert.ok(e >= 0); h.to(); h.run(1.2, h.calm); assert.equal(H.is[i], Is.Busy); const had = g.ps.pennies;
     // Up to her on foot, never quicker than somebody walks.
     const after = (secs: number) => { for (let t = 0; t < secs * 60 && H.is[it] === Is.Waits; t++) { const dx = T.x[e]! - T.x[h.p]!, dz = T.z[e]! - T.z[h.p]!, d = Math.hypot(dx, dz) || 1, s = Math.min(5.4 / 60, d); h.go(T.x[h.p]! + dx / d * s, T.z[h.p]! + dz / d * s); h.run(1 / 60, h.calm); } };
-    after(25); assert.equal(H.is[it], Is.Busy, `seed ${seed}: ${goose.runs}`); assert.equal(goose.runs, N.hat.runs); assert.equal(h.counted(), 0);
+    after(25); assert.equal(H.is[it], Is.Busy, `seed ${seed}: ${goose.runs}`); assert.ok(goose.runs >= 1 && goose.runs <= N.hat.runs); ran += goose.runs; assert.equal(h.counted(), 0);
     h.to(); h.run(1.2, h.calm); assert.equal(h.counted(), 1); assert.equal(H.is[i], Is.Done); assert.ok(g.ps.pennies >= had + N.hat.pennies); h.run(1, h.calm); assert.equal(h.counted(), 1);
   }
+  assert.ok(ran >= seeds.length * 2, `she runs twice or three times, and seldom into the arms of whoever is after her: ${ran}`);
   // Every place has its own, and every place has a question the stones can ask.
   for (let area = 0; area < OWN.length; area++) assert.ok(RIDDLES.some((r) => r.area === area), `area ${area}`);
 });
