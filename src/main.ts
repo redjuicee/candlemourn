@@ -10,6 +10,7 @@ import { Dungeon } from './engine/dungeon.ts';
 import { fetchAhead, prepareAhead } from './engine/files.ts';
 import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
+import { moments } from './engine/moments.ts';
 import { Mood } from './engine/mood.ts';
 import { asksWho, forgetEverything, Keeper, load, skipsTitle } from './engine/keep.ts';
 import { loadLevel } from './engine/level.ts';
@@ -194,7 +195,8 @@ async function boot() {
 
   const simulate = (dt: number) => {
     if (shell.paused) return;
-    let bank = clockwork[T_BANK]! + Math.min(dt, 0.1), steps = 0;
+    // The speed test keeps its pace, or its seconds would not be those of the last one.
+    let bank = clockwork[T_BANK]! + (benching ? Math.min(dt, 0.1) : moments.clock(Math.min(dt, 0.1))), steps = 0;
     while (bank >= STEP && steps < 5) { if (benching) bench.drive(g); sim.step(STEP); bank -= STEP; steps++; }
     clockwork[T_BANK] = steps === 5 ? 0 : bank;
   };
@@ -215,7 +217,8 @@ async function boot() {
     const alpha = clamp(clockwork[T_BANK]! / STEP, 0, 1), seconds = (clockwork[T_SECONDS] = clockwork[T_SECONDS]! + dt);
     time.value = seconds;
     while (news.next()) if (g.events.type[news.i] === Ev.Shake) rig.shake(g.events.v[news.i]! * settings.shake, g.events.w[news.i]! || 0.25);
-    mood.before(g, rig, dt);
+    if (!shell.paused) moments.frame(g, dt, settings.reducedFlashes || settings.shake === 0);
+    mood.before(g, rig, dt); mood.lift = moments.lift;
     rig.frame(view, g, alpha, dt, seconds);
     halls.reach = rig.reach * spread;
     flames.begin(); glow.begin(view.focusX, view.focusZ);
@@ -301,7 +304,7 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ place: AREA_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things,
+    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments,
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);

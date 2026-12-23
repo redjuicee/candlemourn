@@ -31,6 +31,8 @@ const LIT: readonly Lit[] = [
   { night: new Color(1.34, 1.20, 0.98), moon: new Color(1.14, 1.16, 1.12), fog: new Color(1.1, 1.0, 0.8), density: 0.65, saturation: 1.12, vignette: 0.12, exposure: 1.05 },
 ];
 const WHITE = new Color(1, 1, 1);
+/** What is added while the last of a hall goes. */
+const UP = { exposure: 0.16, night: 0.3, vignette: 0.1 } as const;
 /** How quickly it comes, a second, and how quickly it is left behind. */
 const BRIGHTENS = 1.5, LEAVES = 1.1;
 /** What her lantern is worth where the sun still shines. */
@@ -70,6 +72,8 @@ export class Mood {
   private readonly dusk: Look = { ...FIELD, fog: FIELD.fog.clone(), tint: FIELD.tint.clone(), moon: FIELD.moon.clone() }; private late = 0;
   /** How much of its lamp's light the place she is in has, 0..1. */
   private lit = 0; private readonly by = new Color();
+  /** The light comes up for a moment, 0..1 (engine/moments.ts). */
+  lift = 0;
   /** How brightly her lantern burns in this air. */
   lantern = 1;
   /** Seconds since a stub burned down and since she stepped on to a further stair, far beyond their time when neither is so. */
@@ -120,9 +124,9 @@ export class Mood {
     const l = this.home ? HOUSE : this.outside, w = this.wash, a = this.weather, b = LIT[OUTSIDE.indexOf(l)] ?? LIT[2]!, k = this.home ? 0 : this.lit * (1 - Math.min(1, this.late)), t = this.by;
     (sky.color.value as Color).copy(l.moon).multiplyScalar(a.moon).multiply(t.lerpColors(WHITE, b.moon, k)); pipeline.shaftStrength.value = l.shafts;
     (pipeline.fogTint.value as Color).copy(l.fog).multiply(a.fog).multiply(t.lerpColors(WHITE, b.fog, k)); pipeline.fogDensity.value = l.density * a.density * lerp(1, b.density, k); pipeline.fogLightStrength.value = l.haze * a.haze; pipeline.fogWall.value = a.wall; pipeline.fogFrom.value = a.from;
-    pipeline.saturation.value = l.saturation * a.saturation * lerp(1, b.saturation, k); pipeline.vignette.value = l.vignette + a.vignette - b.vignette * k;
-    const over = w * w * (3 - 2 * w), up = 0.18 + 0.82 * smooth(0, COMES_UP, this.since[1]!);
+    pipeline.saturation.value = l.saturation * a.saturation * lerp(1, b.saturation, k); pipeline.vignette.value = l.vignette + a.vignette - b.vignette * k - UP.vignette * this.lift;
+    const over = w * w * (3 - 2 * w), up = (0.18 + 0.82 * smooth(0, COMES_UP, this.since[1]!)) * (1 + UP.exposure * this.lift);
     pipeline.exposure.value = l.exposure * lerp(1, b.exposure, k) * a.exposure * (1 - DARK * over) * up * (this.since[0]! < DIP * 2 ? this.since[2]! : 1); pipeline.wash.value = calm ? 0 : over * GLOW;
-    sky.tint.value.copy(l.tint).multiply(t.lerpColors(WHITE, b.night, k)); sky.night.value *= l.night * a.night; rig.closer = l.near;
+    sky.tint.value.copy(l.tint).multiply(t.lerpColors(WHITE, b.night, k)); sky.night.value *= l.night * a.night * (1 + UP.night * this.lift); rig.closer = l.near;
   }
 }
