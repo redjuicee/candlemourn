@@ -82,6 +82,8 @@ export class Pipeline {
   /** On a foggy night: how much thicker it is away from where the camera looks, and from how far off. */
   readonly fogWall = uniform(0) as N;
   readonly fogFrom = uniform(7) as N;
+  /** How fast it thins out upwards. */
+  readonly fogFall = uniform(0.42) as N;
   readonly fogTint = uniform(new Color(0.05, 0.085, 0.145)) as N;
   readonly shaftStrength = uniform(1.5) as N;
   readonly fogLightStrength = uniform(0.22) as N;
@@ -267,7 +269,7 @@ export class Pipeline {
       Loop({ start: int(0), end: int(fogSteps), type: 'int', condition: '<', name: 'fogStep' }, ({ fogStep }: N) => {
         const q: N = this.camPos.add(dir.mul(t0.add(float(fogStep).add(jitter).mul(stepLen)))).toVar();
         const drift: N = sin(q.x.mul(0.55).add(this.time.mul(0.23))).mul(sin(q.z.mul(0.47).sub(this.time.mul(0.17)))).mul(sin(q.x.mul(0.19).sub(q.z.mul(0.23)).add(q.y.mul(0.8)))).mul(0.45).add(0.75);
-        const density: N = exp(max(q.y, 0).mul(-0.42)).mul(drift).add(0.10).mul(this.fogDensity).mul(smoothstep(0, 7, length(q.xz.sub(sky.focus)).sub(this.fogFrom)).mul(this.fogWall).add(1)).toVar();
+        const density: N = exp(max(q.y, 0).mul(this.fogFall).negate()).mul(drift).add(0.10).mul(this.fogDensity).mul(smoothstep(0, 7, length(q.xz.sub(sky.focus)).sub(this.fogFrom)).mul(this.fogWall).add(1)).toVar();
         const inLight: N = sky.irradianceAt(q).mul(phase).mul(this.shaftStrength).toVar();
         if (fogLights > 0) inLight.addAssign(lights.irradianceAt(q, fogLights).mul(this.fogLightStrength));
         inLight.addAssign(this.fogTint);

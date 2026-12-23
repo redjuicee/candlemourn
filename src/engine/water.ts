@@ -13,6 +13,7 @@ import { RIVER, SUNK } from '../world/kit.ts';
 import { solid } from './cheap.ts';
 import type { View } from './view.ts';
 import type { Sky } from './sky.ts';
+import { tonight, weatherNow } from '../game/weather.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -26,6 +27,9 @@ const tidal = (d: DungeonData) => d.job?.id === JobId.Gate;
 const POND = 128, STEP = 0.24;
 /** Metres a ring runs in a second, what is left of it after a sixtieth, and how steep a slope of 1 in the texture is. */
 const SPEED = 2.1, FADE = 0.978, STEEP = 0.5;
+/** Drops of rain on the pond in a sixtieth of a second. */
+const DROPS = 5;
+const windy = () => tonight.area === AreaId.Weir && tonight.id === 2;
 /** Where the moon is seen in it: to the right and far, above whatever is being fought. */
 const MOON: readonly [number, number, number] = [-0.40, 0.76, -0.51];
 
@@ -65,7 +69,7 @@ export class Water {
   private readonly people: Query;
 
   constructor(v: View, g: Game, sky: Sky, d: DungeonData) {
-    this.people = g.world.query(Transform, Motion, Fighter, Model);
+    this.people = g.world.query(Transform, Motion, Fighter, Model); this.rains = weatherNow()?.falls === 'rain' && v.quality.tier !== 'low';
     this.pond = new DataTexture(this.slopes, POND, POND, RGFormat, UnsignedByteType);
     this.pond.wrapS = this.pond.wrapT = RepeatWrapping; this.pond.magFilter = this.pond.minFilter = LinearFilter; this.slopes.fill(128); this.pond.needsUpdate = true;
     this.shore = banks(d);
@@ -102,10 +106,11 @@ export class Water {
       const near: N = mix(bank.x, bank.z, river).toVar(), wide: N = mix(bank.y, bank.w, river).toVar();
       // Laid out as the camera sees it, across and away, and longer across: so the light lies on it in strokes and not in nets.
       const lie: N = vec2(x.x.sub(x.y), x.x.add(x.y)).mul(Math.SQRT1_2).toVar();
-      const s1: N = texture(small, lie.mul(vec2(0.115, 0.215)).add(vec2(t.mul(0.011), t.mul(0.019)))).xy.sub(0.502);
-      const s2: N = texture(small, lie.mul(vec2(0.31, 0.63)).add(vec2(t.mul(-0.027), t.mul(0.021)))).xy.sub(0.502).toVar();
+      /** A high wind drives it. */ const by = windy() ? 3.4 : 1;
+      const s1: N = texture(small, lie.mul(vec2(0.115, 0.215)).add(vec2(t.mul(0.011 * by), t.mul(0.019 * by)))).xy.sub(0.502);
+      const s2: N = texture(small, lie.mul(vec2(0.31, 0.63)).add(vec2(t.mul(windy() ? 0.05 : -0.027), t.mul(0.021 * by)))).xy.sub(0.502).toVar();
       const ring: N = texture(this.pond, x.div(POND * STEP)).xy.sub(0.502).mul(smoothstep(11.5, 14.6, max(x.x.sub(this.focus.x).abs(), x.y.sub(this.focus.y).abs())).oneMinus()).toVar();
-      const own: N = s1.mul(0.25).add(s2.mul(0.18)).mul(mix(float(0.62), float(1), river)).toVar();
+      const own: N = s1.mul(windy() ? 0.44 : 0.25).add(s2.mul(windy() ? 0.30 : 0.18)).mul(mix(float(0.62), float(1), river)).toVar();
       const slope: N = vec2(own.x.add(own.y), own.y.sub(own.x)).mul(Math.SQRT1_2).add(ring.mul(STEEP * 2)).toVar();
       const n: N = vec3(slope.x.negate(), 1, slope.y.negate()).toVar(); n.divAssign(length(n)); // shader-ok: its middle number is 1
       const V: N = cameraPosition.sub(p).toVar(); V.divAssign(max(length(V), 0.01));
@@ -146,8 +151,19 @@ export class Water {
     const st = this.state;
     st[0] = Math.min(0.05, st[0]! + dt);
     let ran = false;
-    while (st[0]! >= 1 / 60) { st[0] = st[0]! - 1 / 60; this.push(g); if (st[1]! > 0) { this.run(); ran = true; } }
+    while (st[0]! >= 1 / 60) { st[0] = st[0]! - 1 / 60; this.push(g); if (this.rains) this.drops(); if (st[1]! > 0) { this.run(); ran = true; } }
     if (ran) { this.write(); this.pond.needsUpdate = true; }
+  }
+  /** Rain on it, not in the simplest picture: so many drops in a second, wherever, each a small dent with a rim. Its own row of numbers, so that nobody else's are used up. */
+  private readonly rains: boolean; private seed = 1;
+  private drops() {
+    const { now } = this, M = POND - 1;
+    for (let i = 0; i < DROPS; i++) {
+      this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
+      const x = (this.seed >>> 9) & M, z = (this.seed >>> 18) & M, o = z * POND + x, by = 0.030 + ((this.seed >>> 25) & 7) * 0.006;
+      now[o] = now[o]! - by; const a = z * POND + ((x + 1) & M), b = ((z + 1) & M) * POND + x; now[a] = now[a]! - by * 0.5; now[b] = now[b]! - by * 0.5;
+    }
+    this.state[1] = 240;
   }
   /** Clears the rows and columns the pond comes to stand on when it moves along. */
   private follow(x: number, z: number) {
@@ -209,7 +225,7 @@ function adrift(v: View, focus: N, corks: boolean): MeshStandardNodeMaterial {
   const turn: N = own.z.mul(6.2832).add(sin(t.mul(0.21).add(own.w.mul(40))).mul(0.9)).add(t.mul(own.w.sub(0.5)).mul(0.1)).toVar(), c: N = turn.cos(), s: N = turn.sin();
   const round = (a: N): N => vec3(a.x.mul(c).add(a.z.mul(s)), a.y, a.z.mul(c).sub(a.x.mul(s)));
   m.positionNode = Fn(() => {
-    const go: N = own.xy.mul(ROUND).add(vec2(0.55, 0.84).mul(t.mul(own.w.mul(0.5).add(0.75)).mul(GOES))).add(vec2(sin(t.mul(0.13).add(own.z.mul(9))), sin(t.mul(0.11).add(own.w.mul(17)))).mul(0.5)).sub(focus).toVar();
+    const go: N = own.xy.mul(ROUND).add(vec2(0.55, 0.84).mul(t.mul(own.w.mul(0.5).add(0.75)).mul(windy() ? GOES * 2.6 : GOES))).add(vec2(sin(t.mul(0.13).add(own.z.mul(9))), sin(t.mul(0.11).add(own.w.mul(17)))).mul(0.5)).sub(focus).toVar();
     const p: N = go.sub(go.div(ROUND).floor().mul(ROUND)).sub(ROUND / 2).toVar();
     const mine: N = kind.sub(own.w.mul(4.35).floor()).abs().lessThan(0.5).select(float(1), float(0)), size: N = own.z.mul(0.6).add(1.15).mul(mine);
     const q: N = round(at.mul(size));

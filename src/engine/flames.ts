@@ -13,6 +13,8 @@ export class Flames {
   private readonly b = new InstancedBufferAttribute(new Float32Array(MAX_FLAMES * 4), 4).setUsage(DynamicDrawUsage) as InstancedBufferAttribute;
   private readonly mesh: Mesh;
   count = 0;
+  /** How far the wind leans them, in shares of their height, along x and z. Nothing on a still night. */
+  readonly wind = new Float32Array(2);
 
   constructor(scene: Scene, time: N, softDepth: (d: number, z?: N) => N) {
     const m = new NodeMaterial();
@@ -55,7 +57,7 @@ export class Flames {
   put(from: Float32Array, o: number) {
     if (this.count >= MAX_FLAMES || from[o + 5]! <= 0.01) return;
     const i = this.count++ * 4, a = this.a.array, b = this.b.array, k = from[o + 5]!;
-    a[i] = from[o]!; a[i + 1] = from[o + 1]!; a[i + 2] = from[o + 2]!; a[i + 3] = from[o + 3]! * (0.4 + 0.6 * k); b[i] = from[o + 4]!; b[i + 1] = k; b[i + 2] = b[i + 3] = 0;
+    a[i] = from[o]!; a[i + 1] = from[o + 1]!; a[i + 2] = from[o + 2]!; a[i + 3] = from[o + 3]! * (0.4 + 0.6 * k); b[i] = from[o + 4]!; b[i + 1] = k; b[i + 2] = this.wind[0]! * a[i + 3]!; b[i + 3] = this.wind[1]! * a[i + 3]!;
   }
   end() { this.mesh.count = Math.max(1, this.count); this.mesh.visible = this.count > 0; this.a.needsUpdate = true; this.b.needsUpdate = true; }
 }

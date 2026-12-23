@@ -83,7 +83,8 @@ export class Notices {
   clear() { this.queue.length = 0; this.left = 0; this.rank = Rank.None; this.anim.finish(); }
 }
 
-export function placeNotice(n: Notices, p: Place) { n.say(PLACES[p].title, PLACES[p].under, 'place'); }
+/** `weather`: the word for it, said once, at the first stair. */
+export function placeNotice(n: Notices, p: Place, weather = '') { n.say(PLACES[p].title, weather ? `${PLACES[p].under}. ${weather}` : PLACES[p].under, 'place'); }
 /** nth: which lamp of the night this is, from 1. */
 export function memoryNotice(n: Notices, nth: number, area: number) { const m = keeperOf(area).memories[nth - 1]; if (m) n.say('', m, 'memory'); }
 

@@ -43,6 +43,7 @@ import { Who } from './who.ts';
 import { NOT_KEPT, NOT_KEPT_MARK, ON_ALREADY, PAD_LOST, SOUND_NONE, SOUND_OFF, SOUND_ON } from './say.ts';
 import { Hints, Learning, NameFeed, Notices, Rank, Speech, memoryNotice, opening, placeNotice } from './words.ts';
 import { WorldLayer } from './world.ts';
+import { weatherNow } from '../game/weather.ts';
 import { CONDITION_IDS, KINDNESS_IDS } from '../game/data/nights.ts';
 import { conditionIn, KINDNESSES } from '../game/words/nights.ts';
 import { MEND_IDS } from '../game/data/house.ts';
@@ -187,7 +188,7 @@ class Interface implements Presenter {
   }
 
   /** The player has gone in: show where they are and say the first lines. Called by itself on the first frame that runs. */
-  private begin(g: Game) { this.began = true; this.speech.cls = g.ps.cls; this.speech.area = g.run.area; this.speech.met = met(g); this.place = g.level.place; this.seen.add(this.place); if (g.level.state === 'ended') return; if (g.run.job === JobId.Notice) { this.root.classList.add('work'); return; } if (g.run.job) { const w = JOB_WORDS[g.run.job]!; this.root.classList.add('work'); this.notices.say(w.name, w.asks, 'place'); return; } placeNotice(this.notices, g.level.place); this.agreed(g); if (g.level.boss === 0 && g.level.lampsLit === 0 && g.run.depth === 0) opening(this.notices, g.home.night, g.ps.cls); if (g.home.night > 1 && points(g).free > 0) this.hints.want('trade'); }
+  private begin(g: Game) { this.began = true; this.speech.cls = g.ps.cls; this.speech.area = g.run.area; this.speech.met = met(g); this.place = g.level.place; this.seen.add(this.place); if (g.level.state === 'ended') return; if (g.run.job === JobId.Notice) { this.root.classList.add('work'); return; } if (g.run.job) { const w = JOB_WORDS[g.run.job]!; this.root.classList.add('work'); this.notices.say(w.name, w.asks, 'place'); return; } placeNotice(this.notices, g.level.place, weatherNow()?.word); this.agreed(g); if (g.level.boss === 0 && g.level.lampsLit === 0 && g.run.depth === 0) opening(this.notices, g.home.night, g.ps.cls); if (g.home.night > 1 && points(g).free > 0) this.hints.want('trade'); }
 
   /** What was said yes to at the board, or how deep the sitting has got: said once, after the name of the place. */
   private agreed(g: Game) {
