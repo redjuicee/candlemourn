@@ -91,7 +91,7 @@ export function parishMap(candles: readonly number[], counts: Readonly<Record<st
       + (n ? `<g class="won" transform="translate(${x} ${y + 26 + lines * 21})">${Array.from({ length: n }, (_, i) => `<path d="M${(i - (n - 1) / 2) * 15 - 4} 0h8v-9h-8zM${(i - (n - 1) / 2) * 15} -11c4-5 3-7 0-11-3 4-4 6 0 11z" fill="#9a3414" stroke="none"/>`).join('')}</g>` : '')
       + (open ? `<rect class="press" data-job="${id}" role="button" tabindex="-1" aria-label="${u.name}" x="${box[0]}" y="${box[1]}" width="${size[0]}" height="${size[1]}" rx="14"/>` : '') };
   };
-  const jobs = [job(1, 40, 10, toll(), 296, 288, U.toll, 24, [190, 188], [220, 150]), job(2, 70, -30, quarry(), 244, 492, U.quarry, 28, [130, 334], [232, 214]), job(3, 150, -24, orchard(), 604, 554, U.orchard, 24, [500, 444], [212, 170]), job(4, 165, -18, gate(), 966, 566, U.gate, 27, [860, 486], [300, 136]), job(5, -383, 33, wake(), 104, 324, U.wake, 30, [34, 214], [166, 140])];
+  const jobs = [job(1, 40, 10, toll(), 296, 288, U.toll, 24, [190, 188], [220, 150]), job(2, 70, -30, quarry(), 244, 492, U.quarry, 28, [130, 334], [232, 214]), job(3, 150, -24, orchard(), 604, 554, U.orchard, 24, [500, 444], [212, 170]), job(4, 165, -18, gate(), 966, 566, U.gate, 27, [860, 486], [300, 136]), job(5, -383, 33, wake(), 106, 324, U.wake, 18, [34, 214], [166, 140])];
   // Until Hester lets it go there is no water below the mill, only where it was.
   const runs = now[AreaId.Weir] === 'out', wet = '#8fa49a', bed = '#cbb98d';
   const river = [[UPPER, 13, wet], [LOWER, 19, runs ? wet : bed], [MOUTH, 27, runs ? wet : bed], [POND, 34, wet]] as const;
@@ -104,7 +104,7 @@ export function parishMap(candles: readonly number[], counts: Readonly<Record<st
     + each(river, ([d, w]) => p(d, `fill="none" stroke-width="${w + 4.5}"`)) + each(river, ([d, w, c]) => p(d, `fill="none" stroke="${c}" stroke-width="${w}"`))
     + p(SEA, `fill="${wet}" stroke="none"`) + p('M1275 520c-42 4-66 36-60 60-34 2-68 22-80 75', 'fill="none" stroke-width="2.6"') + p('M1275 532c-34 5-52 32-48 58M1204 592c-24 5-46 22-56 63', 'fill="none" stroke-width="1.1" opacity=".7"') + p(WAVES.map(([x, y]) => `M${x - 12} ${y}q6-6 12 0t12 0`).join(''), 'fill="none" stroke-width="1.5"')
     + p('M648 308l13 8M684 328l11 7M740 370l8 9M754 380l11 6', 'fill="none" stroke-width="1.4"') + (runs ? p('M808 416l14 13M858 450l16 9M934 478l17 1M1010 486l16 3M1064 504l14 9M1150 566l13 9M1180 584l13 6', 'fill="none" stroke-width="1.5"') : p('M818 424l4-3M828 434l5 1M880 460l5-3M900 468l2-4M1010 486l5-2M1050 500l5 1M1160 572l5-3', 'fill="none" stroke-width="1.6"'))
-    + each([[790, 424], [838, 464], [688, 348], [900, 494], [1040, 524]] as const, reeds) + each([[404, 104], [428, 96], [410, 420], [436, 432], [386, 436], [58, 392], [86, 402], [62, 420], [800, 470], [826, 484], [1176, 436], [1202, 448], [1242, 236]] as const, tree)
+    + each([[790, 424], [838, 464], [688, 348], [900, 494], [1040, 524]] as const, reeds) + each([[404, 104], [428, 96], [410, 420], [436, 432], [386, 436], [56, 446], [84, 456], [60, 474], [800, 470], [826, 484], [1176, 436], [1202, 448], [1242, 236]] as const, tree)
     + drawn(AreaId.Abbey, put(130, 0, abbey())) + drawn(AreaId.Weir, put(164, 4, weir())) + drawn(AreaId.Field, put(170, 0, field(now[AreaId.Field] !== 'shut'))) + drawn(AreaId.School, put(150, 0, school()))
     + lateHouse() + each(jobs, (j) => j.art)
     // The rose, and how far it is.
