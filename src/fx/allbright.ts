@@ -119,8 +119,8 @@ export class AllbrightFx {
     anchor(e, Bone.Lantern, Transform.x[e]!, Transform.y[e]!, Transform.z[e]!, Transform.rot[e]!);
     const x = at[0]!, y = at[1]!, z = at[2]!;
     p.show(P.Glow, LAMP_HOT, 0.4 * b, x, y, z, 0, 1, 0, 0.5, 0.5, 0.63, 0.4); p.show(P.Glow, LAMP, 0.07 * b, x, y, z, 0, 1, 0, 2, 2, 0.2, 0.8);
-    fx.decals.push(D.Glow, x, 0, z, 3.4, 0, 1, 0, LAMP, 0.3 * b, 0, 0, 0.4);
-    fx.lights.hold(KEY + 4, x, y + 0.4, z, LAMP, 2.2 * b, 8.5, LightFlag.Flicker);
+    fx.decals.push(D.Glow, x, 0, z, 3.6, 0, 1, 0, LAMP, 0.15 * b, 0, 0, 0.4);
+    fx.lights.hold(KEY + 4, x, y + 0.4, z, LAMP, 1.8 * b, 8.5, LightFlag.Flicker);
   }
 
   /** Ten squares in chalk. They light up in their order, and the count stops at the one she calls. */

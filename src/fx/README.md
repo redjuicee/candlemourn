@@ -40,6 +40,7 @@
 | `house.ts` | none of its own | pennies, doors, the bundle, the hearth, the dipping pot. All of it goes through the meshes above, so there is nothing new to warm up |
 | `places/weir.ts` | 3, only at the Weir and only while they show | water, drips, wet feet, the hands at the hem, the net (`net.ts`, with its lines), the river over Hester's floor (`wave.ts`), her paddles, the sluices |
 | `places/field.ts` | none of its own | straw, chaff, dust, clods, birds, burning corn, scythes. What a blow there looks like is one line in `BLOWS`, by the name of its SkillId |
+| `allbright.ts` | none of its own | chalk lines and red margins, the beam (from `level.lamp`), the lamp in her hand, the squares of the register, what the ten windows throw on the river |
 | `nights/finds.ts` | none of its own | what each find does, a beloved thing getting better, a year in the trade, a deed |
 | `recipes.ts`, `palette.ts` | | how each effect looks: tune here |
 | `ramp.ts` | | use instead of `smoothstep`, whose falling form is undefined on some graphics cards |

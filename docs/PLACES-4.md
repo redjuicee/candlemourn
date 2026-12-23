@@ -73,3 +73,13 @@ Plain, dry, tender, a little brisk: somebody with thirty buttons to do up who is
 9. **Last, one builder alone**: ids, `AREA_COUNT`, `BUILT`, the board, the register, saves (a fourth number in `candles`, missing means 0), balance, sixty frames.
 
 **Open.** None of the three throws. If the rooms play too quietly, add the *Inkwell* (stands at the back, throws a blot that stays on the floor) before making anybody stronger.
+
+## Miss Allbright as she is built
+
+`enemies/allbright.ts`, numbers in `data/allbright.ts`, words in `words/allbright.ts`, pictures in `fx/allbright.ts`. 7900 health; the test player needs 1:26 to 2:15 with any of the five.
+
+- **A page**: seven lines 3.5 m apart from the head of the page (the desk) to its foot, one every 0.52 s, each shown 1.2 s. The second page has two points in it and a red margin drawn where you stand, the third is written between the lines as well, from the foot up. At its foot she looks for the tenth name for 2.6 s.
+- **The beam** goes round in fifteen seconds and stops for nothing but the crank (and the register). It is announced piece by piece like every other blow. A Slate gets up behind it every 5 s, six at most. When she goes to look herself, they are told to go home and sit down.
+- **The lamp in her hand**: three swings, one after the other, the light held on you three times, and three seconds at the rail.
+- **From the second time on** she calls the register: ten squares, three calls, the last one always for the tenth. Whoever has strayed gets longer to walk it.
+- `level.lamp` is what everybody else may know: whether it burns, whether she has it, where the beam points and which way it goes, which square is called, how many windows have come on. At the end she hangs it up, sits down and rules the line; the windows come on by `data/windows.ts`, and the dark of the last page waits for the tenth.
