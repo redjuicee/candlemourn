@@ -109,6 +109,18 @@ Wax is reckoned in pennyweights, and there is a scale under the board. Once a ca
 - **Where it is seen:** under the map while there is any, and in the ledger's sums. The register counts `heavy.1` to `heavy.5`; the deed is `scale`.
 - **Try it:** `node test/bot/run.ts --heavy 5 --night 6`, bare-handed; `node test/bot/economy.ts --nights 8 --set PLAY.heavy=5` puts on whatever is to be had, night after night, with everything she has found.
 
+## 12. The almanack
+
+One set night for every date, the same for everybody: a printed leaf on the board from the second night on, "Tonight, everywhere", beside the three notices.
+
+- **What a date is.** `leafOn(date, candles)` in `game/almanack.ts` works it out from the date alone (`2026-12-23`, the player's own calendar day, `engine/today.ts`) with whole numbers and the game's own dice: the seed, the place, a pair of conditions that go together (`PAIRS`), one to three pennyweights, one kindness, the moon, a saint and a line of advice. If the place is not open yet, it is the abbey with the same seed and all the rest. `test/home/almanack.test.ts` has forty dates written down: whoever changes `PAIRS`, `LEAF_KINDS`, `BUILT` or the order of the draws changes everybody's nights.
+- **Lent.** She goes in with eight things of the almanack's (`lentThings`: by date and class), at the first level, in a night as heavy as `LEAF_NIGHT.night` whatever her own number is (`strengthOf(g)` is what everybody asks who used to ask `home.night` how heavy it is). Hers wait in `run.leaf.own`. The house is dark that night: the doors beside the lamps stay shut, so nobody buys or mends anything. `homeAgain(save)` puts her own things back on when she leaves, with what she found, and nothing lent (`Item.lent`, `o: 1` in a save) comes with her.
+- **A night beside the others.** It does not make her own nights heavier, counts for no best time and opens no weight on the scale. What is written down with a night's number gets a number of the leaf's own (`stampOf`).
+- **The score** is in pennies (`SCORE`): one for each of the dead, 15 for each of the well-remembered, 30 for each happening, up to 240 for the time, up to 150 for not going out. `run.leaf.tally` goes on when the page is opened again: the time runs on, and nobody counts twice. The first finished try of a date counts for each class and is paid, a penny for a penny; after that it is for nothing. The menu has a way home without finishing, which counts for nothing either.
+- **Besides:** after 3, 7, 14 and 30 dates in all something cherished, a point, something of somebody's, a coat from Maud's pot. Three deeds: `leaves`, `leafBest`, `leafFive`.
+- **Kept:** `almanack` in the save, scores by date and ClassId, the newest sixty dates; missing is none. The register has the last four weeks as a sheet of a calendar. The last page has the score line by line and a few lines to copy for a friend, with nothing in them about who is playing.
+- **Try it:** `node test/bot/leaf.ts 2026-12-20 10 average`; `node bench/leaf.mjs` plays one in the page; `sandbox.html?state=bill&leaf=2026-12-23&t=11`, `state=register&leaf=almanack&past=20`.
+
 ## Balance
 
 A plain night stays 7.5 to 9 minutes for the test player. With kindnesses the hero is stronger from the first lamp on, so the dead of later halls and nights take it back: `NIGHT` in data/home.ts is tuned with the test player taking kindnesses at random. A sitting should last a good player 30 to 60 minutes.
