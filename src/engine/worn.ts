@@ -61,7 +61,7 @@ export const lightOf = (look: number): readonly [number, number, number] => (loo
 /** How large each of the six was made in the end (tools/art/heroes.py): heights below are from before. */
 const SIZE = [1, 1.045, 1, 0.97, 1.08, 1.02] as const;
 /** Where the hem ends and how far up the colour goes, and how far out the edge of the cape begins, in metres. 9: there is none. */
-const HEM = [[0.1, 0.34], [0.4, 0.62], [0.33, 0.56], [0.1, 0.34], [0.27, 0.5], [0.42, 0.6]] as const;
+const HEM = [[0.14, 0.46], [0.4, 0.62], [0.33, 0.56], [0.14, 0.46], [0.27, 0.5], [0.42, 0.6]] as const;
 const EDGE = [9, 0.37, 0.27, 0.36, 0.37, 0.42] as const;
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
