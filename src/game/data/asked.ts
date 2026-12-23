@@ -24,8 +24,8 @@ export const ASKED: readonly AskedFor[] = [
   { id: 'toby', model: ModelId.Slate, trait: Trait.toldNot, trait2: Trait.temper, quirk: Quirk.statues, hp: 6.5, damage: 1.1, scale: 1.2 },
   { id: 'grace', model: ModelId.Slate, trait: Trait.cold, trait2: Trait.knewAll, quirk: Quirk.drawer, hp: 6.2, damage: 1.1, scale: 1.2 },
   { id: 'eunice', model: ModelId.Neighbour, trait: Trait.lookedAfter, trait2: Trait.knewAll, quirk: Quirk.arm, hp: 6, damage: 1, scale: 1.15 },
-  { id: 'jonas', model: ModelId.Lamplighter, trait: Trait.late, trait2: Trait.stove, quirk: Quirk.lamps, hp: 5, damage: 1, scale: 1.12 },
-  { id: 'binns', model: ModelId.Coalman, trait: Trait.toldNot, trait2: Trait.temper, quirk: Quirk.coat, hp: 1.4, damage: 0.7, scale: 1.12 },
+  { id: 'jonas', model: ModelId.Lamplighter, trait: Trait.late, trait2: Trait.temper, quirk: Quirk.lamps, hp: 4, damage: 0.65, scale: 1.12 },
+  { id: 'binns', model: ModelId.Coalman, trait: Trait.toldNot, trait2: Trait.temper, quirk: Quirk.coat, hp: 1.15, damage: 0.65, scale: 1.12 },
 ];
 export const EACH = 3;
 
@@ -52,7 +52,7 @@ export const QUIRKS = {
   /** So many times, `stride` metres further each time, and only within `inner` of where she is by then is it good to be. `warn` for the first, `then` for those after it, while she walks there. */
   arm: { every: 8.5, warn: 1.4, then: 1.15, times: 3, stride: 2.4, inner: 2.2, radius: 7, damage: 11 },
   /** Two rounds of `many` / 2, `out` metres round the place where she stood; the second has one in the middle as well. */
-  lamps: { every: 7.5, warn: 1.2, then: 1, many: 8, out: 2.75, radius: 1.35, damage: 14 },
+  lamps: { every: 8, warn: 1.4, then: 1.1, many: 8, out: 2.75, radius: 1.3, damage: 12 },
   /** One blow all round, and coals that come down further out `later` after it. Then it hangs open for `open` seconds. */
-  coat: { armor: 0.72, bare: 0, every: 7, open: 3, warn: 1.3, radius: 4.2, damage: 13, push: 7, coals: 6, out: 6, coal: 1.2, later: 0.6, hot: 8 },
+  coat: { armor: 0.6, bare: 0, every: 7, open: 3, warn: 1.3, radius: 4.2, damage: 13, push: 7, coals: 6, out: 6, coal: 1.2, later: 0.6, hot: 8 },
 } as const;

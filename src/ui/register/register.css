@@ -55,8 +55,8 @@
 
 /* ---- places and candles */
 .leafpage.places { display: grid; gap: min(2.6rem, 2.4vh); }
-.three3 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6rem; }
-.stand { display: grid; justify-items: center; margin: 0; text-align: center; } .stand svg { height: min(24rem, 25vh); width: auto; } .stand figcaption { display: grid; gap: .3rem; font-size: var(--t-s); line-height: 1.25; color: var(--ink-2); max-width: 30rem; } .stand b { font-size: 2.6rem; font-style: italic; color: var(--ink); } .stand strong { font-size: 2.4rem; color: #5e1d08; }
+.three3 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2rem; }
+.stand { display: grid; justify-items: center; margin: 0; text-align: center; } .stand svg { height: min(24rem, 25vh); width: auto; } .stand figcaption { display: grid; gap: .3rem; font-size: var(--t-s); line-height: 1.25; color: var(--ink-2); max-width: 30rem; } .stand b { font-size: 2.2rem; font-style: italic; color: var(--ink); } .stand strong { font-size: 2.4rem; color: #5e1d08; }
 .stand.shut3 svg { opacity: .28; } .stand.shut3 b { opacity: .6; }
 .five { width: 100%; border-collapse: collapse; font-size: 2rem; font-variant-numeric: lining-nums tabular-nums; } .five th { text-align: left; font-weight: 400; } .five thead th { padding: .3rem 1rem .5rem; font-size: var(--t-s); font-variant-caps: small-caps; letter-spacing: .07em; color: var(--ink-2); border-bottom: .15rem solid rgba(60,42,24,.5); }
 .five td, .five thead th + th { text-align: right; } .five tbody th { font-style: italic; font-weight: 700; } .five tbody th, .five td { padding: min(.7rem, .7vh) 1rem; border-bottom: .1rem solid rgba(60,42,24,.26); } .five .none { color: rgba(60,42,24,.6); }
@@ -135,13 +135,13 @@
 @media (max-aspect-ratio: 14/10) { .farthing .two { grid-template-columns: 1fr; } }
 
 /* A row for each place: its name, and the three of them side by side. */
-.leafpage.asked { display: grid; align-content: start; gap: min(1.2rem, 1.2vh); }
+.leafpage.asked { display: grid; align-content: start; gap: min(.7rem, .7vh); }
 .askedplace { display: grid; grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr)); gap: 0 2.4rem; }
 .askedplace h4, .askedplace .blank { grid-column: 1 / -1; }
-.leafpage.asked h4 { margin: 0 0 min(.7rem, .7vh); font-size: 2.2rem; font-style: italic; border-bottom: .1rem solid currentColor; }
-.leafpage.asked article { display: grid; grid-template-columns: 3.4rem 1fr; gap: 1.2rem; align-items: start; margin-bottom: min(.8rem, .8vh); font-size: 1.65rem; line-height: 1.25; }
+.leafpage.asked h4 { margin: 0 0 min(.5rem, .5vh); font-size: 2.1rem; line-height: 1.2; font-style: italic; border-bottom: .1rem solid currentColor; }
+.leafpage.asked article { display: grid; grid-template-columns: 3.4rem 1fr; gap: 1.2rem; align-items: start; margin-bottom: min(.6rem, .6vh); font-size: 1.6rem; line-height: 1.2; }
 .leafpage.asked article svg { width: 3.4rem; }
 .leafpage.asked article.unmet svg { opacity: .35; }
-.leafpage.asked article b { display: block; font-size: 1.95rem; }
+.leafpage.asked article b { display: block; font-size: 1.85rem; }
 .leafpage.asked article.unmet b { opacity: .6; font-weight: 400; font-style: italic; }
 .leafpage.asked article p { margin: .15rem 0 0; }
