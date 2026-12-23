@@ -17,7 +17,7 @@ const BLACK: Rgb = [0, 0, 0];
 const SWING: readonly Swing[] = OWN.map((color, c) => ({ ...(c & 1 ? reap1 : reap2), color, gain: 0.85, linger: 0.14 }));
 const bit: readonly Spec[] = OWN.map((color) => ({ kind: P.Glow, color, life: 0.4, size: 0.045, end: 0.015, gravity: 1.2, drag: 2.4, vary: 0.5 }));
 /** Slower to fall than a spark, and there for as long as it takes to look. */
-const bee: Spec = { ...bit[ClassId.Teller]!, life: 1, size: 0.05, end: 0.03, gravity: 0, drag: 0 };
+const bee: Spec = { ...bit[ClassId.Teller]!, life: 1.1, size: 0.075, end: 0.045, gravity: 0, drag: 0 };
 const cloud: Spec = { ...smoke, color: [0.2, 0.19, 0.15], life: 2.2, size: 0.5, end: 1.3, gravity: -0.12, cover: 0.3 };
 
 export class CompanyFx {
