@@ -10,6 +10,9 @@ import os from 'node:os';
 import path from 'node:path';
 
 const WHO = ['tallowed_a', 'wickhound', 'chandler', 'tollman', 'osmer', 'drowned', 'eelwife', 'lockman', 'hester', 'gleaner', 'crowman', 'mower', 'harvey', 'monitor', 'slate', 'ferry_dog', 'allbright'];
+// --round: with the five of the Round, into dead_round.webp. dead.webp has to stay as wide as TILES in src/ui/register/dead.ts says until that place is open.
+const ROUND = process.argv.includes('--round'), FILE = `public/assets/icons/dead${ROUND ? '_round' : ''}.webp`;
+if (ROUND) WHO.push('neighbour', 'lamplighter', 'coalman', 'goose', 'perrin');
 const W = 220, H = 260, SS = 3, w = W * SS, hh = H * SS;
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
@@ -75,4 +78,4 @@ async function print(name) {
 const all = Buffer.alloc(W * WHO.length * H * 4);
 for (const [i, n] of WHO.entries()) { const p = await print(n); for (let y = 0; y < H; y++) p.copy(all, (y * W * WHO.length + i * W) * 4, y * W * 4, (y + 1) * W * 4); console.log(n); }
 const raw = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dead-')), 'dead.rgba'); fs.writeFileSync(raw, all);
-execFileSync('python3', ['-I', '-c', `from PIL import Image; import sys; Image.frombytes('RGBA', (${W * WHO.length}, ${H}), open(sys.argv[1], 'rb').read()).save(sys.argv[2], quality=88, method=6)`, raw, 'public/assets/icons/dead.webp']);
+execFileSync('python3', ['-I', '-c', `from PIL import Image; import sys; Image.frombytes('RGBA', (${W * WHO.length}, ${H}), open(sys.argv[1], 'rb').read()).save(sys.argv[2], quality=88, method=6)`, raw, FILE]);

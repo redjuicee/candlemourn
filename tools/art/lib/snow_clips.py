@@ -68,6 +68,9 @@ def neighbour(rig):
 
     def wade(u, ch): k = wave(u, 1, .02); add(ch, 'hips@', -.034 * k, -.020 - .016 * wave(u, 2, .10), .015); add(ch, 'hips', 7, 3 * wave(u, 1, .25), 4.5 * k); add(ch, 'chest', 3 + 1.5 * wave(u, 2, .1), -2 * wave(u, 1, .25), -1.5 * k); add(ch, 'neck', -4, 0, 0); add(ch, 'head', -4 + 2 * wave(u, 2, .1), 0, -3 * k); j = V(-.034 * k, -.012 * wave(u, 2, .2) - .015, .045); ch['handR>'] = HR + j; ch['handL>'] = HL + j
     f, v = stride(.90, .56, .62, .075, {'footL': 0, 'footR': .5}, (20, -10), 16, .015, wade); C.append(Clip('walk', .90, loop=True, extra=f, base=rest, speed=v))
+
+    def hurry(u, ch): wade(u, ch); add(ch, 'hips', 7, 0, 1.5 * wave(u, 1, .02)); add(ch, 'hips@', 0, -.02, .03); add(ch, 'neck', -4, 0, 0); add(ch, 'head', -4, 0, 0); add(ch, 'handR>', 0, -.03, .07); add(ch, 'handL>', 0, -.03, .07)
+    f, v = stride(.5333, .72, .54, .10, {'footL': 0, 'footR': .5}, (30, -10), 24, .015, hurry); C.append(Clip('run', .5333, loop=True, extra=f, base=rest, speed=v))
     C.append(Clip('hit', .3, [(0, rest), (.06, {'hips@': (0, -.03, -.06), 'hips': (-7, 6, 4), 'spine': (-5, 5, 0), 'chest': (-9, 8, 4), 'neck': (-8, 0, 0), 'head': (-15, -8, 9), 'handR>': HR + V(-.10, .14, .04), 'handL>': HL + V(.08, .10, .0)}), (.17, {'chest': (5, 1, 0), 'spine': (1, 0, 0), 'head': (9, 2, -3), 'neck': (2, 0, 0), 'hips@': (0, -.02, -.01), **both(HR + V(0, -.02, .02))}), (.3, rest)], base=rest))
     # who is that
     C.append(Clip('alert', .6, [(0, rest), (.12, {'hips@': (0, -.02, -.01), 'head': (6, 0, 0)}), (.26, {'hips@': (0, .012, .05), 'hips': (8, 0, 0), 'chest': (2, 0, 0), 'neck': (-10, 0, 0), 'head': (-14, 0, 8), **both(HR + V(0, .05, .03))}), (.42, {'neck': (-10, 0, 0), 'head': (-14, 0, 8), 'hips': (8, 0, 0), 'hips@': (0, .01, .05)}), (.6, rest)], base=rest))
@@ -77,10 +80,18 @@ def neighbour(rig):
         (.80, {**IN, 'hips@': (0, -.10, .22), 'hips': (17, 0, 0), 'spine': (8, 0, 0), 'chest': (8, 0, 0), 'neck': (-10, 0, 0), 'head': (-14, 0, 0), 'footL%': (0, 0, .34, 0, 0), 'footR%': (0, .015, -.05, 26, 0)}), (.92, {**both((-.07, .95, .70)), 'hips@': (0, -.105, .22), 'hips': (18, 0, 0)}), (1.10, {**both((-.20, .92, .42)), 'handR^': PR, 'handL^': PL, 'hips@': (0, -.05, .09), 'hips': (6, 0, 0), 'spine': (2, 0, 0), 'chest': (3, 0, 0), 'neck': (0, 0, 0), 'head': (0, 0, 0), 'footL%': (0, .04, .12, 4, 0), 'footR%': (0, 0, 0, 0, 0)}), (1.3, rest)], base=rest, contact=.80))
     # come along
     C.append(Clip('reach', .8, [(0, rest), (.14, {**both((-.34, .98, .10)), 'hips@': (0, -.04, -.05), 'hips': (-3, 0, 0), 'head': (4, 0, 0)}), (.30, {**both((-.27, 1.06, .62)), 'handR^': (-1, -.2, -.1), 'handL^': (1, -.2, -.1), 'hips@': (0, -.05, .14), 'hips': (13, 0, 0), 'spine': (6, 0, 0), 'chest': (6, 0, 0), 'neck': (-8, 0, 0), 'head': (-10, 0, 0), 'footR%': (0, 0, .22, 0, 0), 'footL%': (0, .01, -.04, 20, 0)}), (.40, {**both((-.055, 1.00, .66)), 'hips@': (0, -.05, .15)}), (.56, {**both((-.055, .94, .44)), 'hips@': (0, -.06, .06), 'hips': (3, 0, 0), 'spine': (0, 0, 0), 'chest': (0, 0, 0), 'neck': (0, 0, 0), 'head': (4, 0, 0), 'footR%': (0, 0, .22, 0, 0), 'footL%': (0, 0, 0, 0, 0)}), (.68, {'footR%': (0, .04, .08, 0, 0), 'handR^': PR, 'handL^': PL}), (.8, rest)], base=rest, contact=.40))
-    # on either side of her there was somebody
+    c = C[-1]; C.append(Clip('attack2', .8, base=rest, contact=.40)); C[-1].tracks = c.tracks      # the same: alone it is all one of them can do
+    # has you, and pats your arm
+    kept = {**rest, **both((-.075, .97, .47)), 'handR^': (-1, -.3, -.2), 'handL^': (1, -.3, -.2), 'hips@': (0, -.04, .03), 'hips': (5, 0, 0), 'chest': (4, 0, 0), 'neck': (-4, 0, 0), 'head': (-6, 0, 10)}
+    def pats(t, ch): u = t / 1.2; k = max(0, wave(u, 2)) ** 2; add(ch, 'handR>', 0, .055 * k, .01 * k); add(ch, 'hips@', .012 * wave(u), .005 * wave(u, 2, .1), 0); add(ch, 'hips', 0, 0, 1.5 * wave(u, 1, .03)); add(ch, 'head', 3 * wave(u, 2), 5 * wave(u, 1, .2), 0)
+    C.append(Clip('stuck', 1.2, [(0, kept)], True, pats, base=kept))
+    # on either side of her there was somebody. The game turns her round
     lone = {**rest, **both((-.52, .98, .20)), 'handR^': (-1, -.7, -.6), 'handL^': (1, -.7, -.6), 'hips@': (0, -.03, 0), 'hips': (5, 0, 0), 'chest': (3, 0, 0), 'neck': (-3, 0, 0), 'head': (-4, 0, 0)}
-    def looks(t, ch): u = t / 2.4; add(ch, 'head', 3 * wave(u, 4), 30 * wave(u, 2), 5 * wave(u, 2, .1)); add(ch, 'neck', 0, 12 * wave(u, 2), 0); add(ch, 'handR>', 0, .05 * wave(u, 2, .1), .06 * wave(u, 2)); add(ch, 'handL>', 0, -.05 * wave(u, 2, .1), -.06 * wave(u, 2)); add(ch, 'hips@', .012 * wave(u, 4), .010 * wave(u, 8, .1), 0); spun(rig, ch, 360 * u, paces(u))
-    C.append(Clip('stuck', 2.4, [(0, lone)], True, looks, base=lone))
+
+    def looks(t, ch):
+        u = t / 2.4; add(ch, 'head', 3 * wave(u, 4), 38 * wave(u, 2), 5 * wave(u, 2, .1)); add(ch, 'neck', 0, 14 * wave(u, 2), 0); add(ch, 'chest', 0, 10 * wave(u, 2, -.05), 0); add(ch, 'handR>', 0, .05 * wave(u, 2, .1), .08 * wave(u, 2)); add(ch, 'handL>', 0, -.05 * wave(u, 2, .1), -.08 * wave(u, 2)); add(ch, 'hips@', .020 * wave(u, 4), .010 * wave(u, 8, .1), 0); add(ch, 'hips', 0, 0, 3 * wave(u, 4))
+        for f, ph in (('footL%', 0), ('footR%', .5)): w = max(0, wave(u, 4, ph)); add(ch, f, 0, .05 * w, .02 * w, 8 * w, 0)
+    C.append(Clip('circle', 2.4, [(0, lone)], True, looks, base=lone))
     seat = {**rest, 'hips@': (0, -.545, -.10), 'hips': (-8, 0, 3), 'spine': (6, 0, 0), 'chest': (12, 0, 2), 'neck': (8, 0, 0), 'head': (18, 8, 8), 'handR>': (-.17, .40, .30), 'handL>': (.16, .39, .33), 'handR^': (-1, -.1, -.3), 'handL^': (1, -.1, -.3), 'footL%': (.03, .05, .27, -28, 8), 'footR%': (-.02, .05, .20, -24, -8), 'skirtF': (-36, 0, 0)}
     # out of a heap of snow by the way
     C.append(Clip('rise', 1.2, [(0, seat), (.22, {**seat, 'head': (-6, -10, 0), 'neck': (0, 0, 0), 'chest': (8, 0, 0)}), (.45, {'hips@': (0, -.50, .0), 'hips': (24, 0, -4), 'spine': (12, 0, 0), 'chest': (8, 0, 0), 'handR>': (-.34, .16, .26), 'handL>': (.34, .18, .30), 'footL%': (.02, 0, .10, 0, 5), 'footR%': (-.02, .02, .04, 6, -5)}), (.78, {'hips@': (0, -.14, .03), 'hips': (18, 0, 2), 'spine': (8, 0, 0), 'chest': (6, 0, 0), 'head': (-8, 0, 0), **both((-.24, .74, .30)), 'footL%': (0, 0, 0, 0, 0), 'footR%': (0, 0, 0, 0, 0), 'handR^': PR, 'handL^': PL, 'skirtF': (0, 0, 0)}), (.98, {'hips@': (0, .010, 0), 'hips': (-2, 0, 0), 'spine': (-2, 0, 0), 'chest': (-2, 0, 0), 'head': (-4, 0, 0)}), (1.2, rest)], base=rest))
@@ -198,6 +209,8 @@ def lamplighter(rig):
         add(ch, 'hips@', -.022 * wave(u, 1, .02), -.045 - .024 * wave(u, 2, .10), .02); add(ch, 'hips', 6, 8 * wave(u, 1, .25), 3 * wave(u, 1, .02)); add(ch, 'spine', 3, -5 * wave(u, 1, .25), 0); add(ch, 'chest', 1 + 1.5 * wave(u, 2, .1), -5 * wave(u, 1, .24), -2 * wave(u)); add(ch, 'neck', -5, 0, 0); add(ch, 'head', -4 + 2 * wave(u, 2, .1), 0, 0)
         ch.update(pole(SH + V(-.02 * wave(u, 1, .02), -.045 - .022 * wave(u, 2, .14), .05), (-.06, .60 + .04 * wave(u, 2, .3), -.78), (0, .7, .6))); s_ = wave(u, 1, .22); ch['handL>'] = HL + V(.01, .02 + .02 * wave(u, 2, .2), .06 - .22 * s_)
     f, v = stride(1.10, 1.12, .60, .13, {'footL': 0, 'footR': .5}, (28, -16), 24, .025, lope); C.append(Clip('walk', 1.10, loop=True, extra=f, base=rest, speed=v))
+    def stalk(u, ch): lope(u, ch); add(ch, 'hips', 7, 0, 0); add(ch, 'spine', 3, 0, 0); add(ch, 'hips@', 0, -.03, .03); add(ch, 'neck', -4, 0, 0); add(ch, 'head', -6, 0, 0); add(ch, 'gripR', 0, -.05, .14); add(ch, 'handL>', 0, .06, -.02)
+    f, v = stride(.80, 1.30, .50, .18, {'footL': 0, 'footR': .5}, (36, -16), 28, .025, stalk); C.append(Clip('run', .80, loop=True, extra=f, base=rest, speed=v))
     C.append(Clip('hit', .3, [(0, rest), (.06, {'hips@': (0, -.03, -.06), 'spine': (-6, 5, 0), 'chest': (-8, 10, 4), 'neck': (-6, 0, 0), 'head': (-16, -8, 9), 'hat': (-7, 0, 6), **pole(RF + V(-.04, .08, -.02), (-.14, 1, -.10)), 'handL>': HL + V(.12, .20, .08)}), (.17, {'chest': (6, 2, 0), 'spine': (2, 0, 0), 'head': (7, 0, -3), 'neck': (3, 0, 0), 'hips@': (0, -.02, -.01), 'hat': (3, 0, -2)}), (.3, rest)], base=rest))
     C.append(Clip('alert', .6, [(0, rest), (.14, {'hips@': (0, -.02, 0), 'head': (8, 0, 0), **pole(RF + V(0, .10, .02), (0, 1, .06))}), (.26, {**pole(RF + V(0, -.005, 0), (0, 1, 0)), 'hips@': (0, .012, .02), 'chest': (0, 0, 0), 'neck': (-6, 0, 0), 'head': (-10, 0, -6)}), (.42, {'neck': (-6, 0, 0), 'head': (-10, 0, -6), 'chest': (0, 0, 0)}), (.6, rest)], base=rest))
     # down with it, slowly, and it is lit. He is careful with this part
@@ -232,6 +245,7 @@ def coalman(rig):
 
     def plod(u, ch): k = wave(u, 1, .02); d = V(-.040 * k, -.025 - .022 * wave(u, 2, .10), .03); add(ch, 'hips@', *d); add(ch, 'hips', 5, 5 * wave(u, 1, .25), 4 * k); add(ch, 'spine', 2, -3 * wave(u, 1, .25), 0); add(ch, 'chest', 2 * wave(u, 2, .1), -3 * wave(u, 1, .24), -2 * k); add(ch, 'head', -6 + 2 * wave(u, 2, .1), 0, -2 * k); d = d + V(-.015 * k, -.035, .085); add(ch, 'handR>', *d); add(ch, 'sack=', *d, 3 * wave(u, 2, .2), 0, 4 * wave(u, 1, .1), 0); add(ch, 'handL>', d[0], d[1], d[2] - .13 * wave(u, 1, .22))
     f, v = stride(1.20, .78, .64, .09, {'footL': 0, 'footR': .5}, (18, -10), 16, .035, plod); C.append(Clip('walk', 1.20, loop=True, extra=f, base=rest, speed=v))
+    f, v = stride(.8667, .92, .57, .12, {'footL': 0, 'footR': .5}, (24, -12), 22, .035, plod); C.append(Clip('run', .8667, loop=True, extra=f, base=rest, speed=v))
     C.append(Clip('hit', .3, [(0, rest), (.07, {'hips@': (0, -.07, -.04), 'spine': (4, 5, 0), 'chest': (2, 10, 4), 'neck': (-12, 0, 0), 'head': (-20, -8, 8), 'handL>': SIDE + V(.06, .16, .05), 'sack=': (*(ON + V(.02, .0, -.05)), 58, 0, 6, 1), 'handR>': rest['handR>'] + V(.02, 0, -.05)}), (.17, {'chest': (12, 4, 2), 'spine': (12, 0, 0), 'head': (-10, 0, -3), 'hips@': (0, -.07, .02)}), (.3, rest)], base=rest))
     C.append(Clip('alert', .6, [(0, rest), (.14, {'head': (-8, 0, 0)}), (.30, {'hips@': (0, -.03, .0), 'spine': (6, 0, 0), 'chest': (4, 4, 2), 'neck': (-10, 0, 0), 'head': (-22, 0, 6), 'handL>': (.34, 1.22, .42)}), (.42, {'head': (-22, 0, 6), 'neck': (-10, 0, 0), 'handL>': (.34, 1.20, .42)}), (.6, rest)], base=rest))
 
@@ -278,6 +292,7 @@ def goose(rig):
     C.append(Clip('hit', .3, [(0, rest), (.06, {**neck(-24, 20, 20, -10, 0, 22), 'hips@': (0, -.02, -.04), 'hips': (-12, 8, 6), **out(24, 10, 40, 30)}), (.17, {**neck(12, 6, 0, -14, 0, 8), 'hips@': (0, -.02, -.01), 'hips': (4, 0, 0), 'wingL': (70, 85, 0), 'wingR': (70, -85, 0)}), (.3, rest)], base=rest))
     # they were here first
     C.append(Clip('alert', .7, [(0, rest), (.14, {**neck(-14, -2, 6, 6), 'hips@': (0, .010, -.015), 'hips': (-12, 0, 0), **out(28, 6, 45, 20)}), (.26, {**neck(-10, -4, 6, 4, 0, 6), **out(36, 12, 30, 5)}), (.42, {**neck(34, 30, 8, -58, 0, 30), 'hips@': (0, -.010, .03), 'hips': (2, 0, 0), **out(30, 14, 28, 0)}), (.50, neck(32, 32, 8, -56, 10, 26)), (.58, neck(34, 30, 8, -58, -8, 30)), (.7, {**neck(40, 32, 10, -72, 0, 20), **out(24, 10, 20, 0), 'hips@': (0, -.012, .02), 'hips': (4, 0, 0)})], base=rest))
+    c = C[-1]; C.append(Clip('attack', .7, base=rest, contact=.70)); C[-1].tracks = c.tracks      # that is how it begins: then `run`
     low = {**rest, **neck(46, 34, 10, -80, 0, 22), 'hips': (6, 0, 0), 'hips@': (0, -.012, .02), **out(12, 0, 14)}
 
     def flap(n, a=30, c=8):

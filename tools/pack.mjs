@@ -5,6 +5,7 @@ import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extension
 import { dedup, quantize, reorder, resample, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import fs from 'node:fs';
+import { lighten } from './repack.mjs';
 
 const [, , src, dst] = process.argv;
 await MeshoptEncoder.ready; await MeshoptDecoder.ready;
@@ -13,6 +14,7 @@ const doc = await io.read(src);
 // Vertex colours are linear, and most of this world sits below 0.05: 8 bits would show steps there, so they keep 12.
 // The kit's UVs run past 0..1 and its layer index is an integer, so texture coordinates keep 16 bits or stay float.
 await doc.transform(dedup(), weld(), resample(), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeColor: 12, quantizeTexcoord: 16, quantizeWeight: 8, quantizationVolume: 'mesh' }));
+lighten(doc);
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
 await io.write(dst, doc);
 let tris = 0;
