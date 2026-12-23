@@ -57,7 +57,7 @@ export const STAT_CAP: Partial<Record<AffixId, number>> = { armour: 40, speed: 2
 
 export const DROPS = {
   /** What a finished enemy adds towards the next drop, by ModelId. */
-  worth: [0, 1, 1, 1.3, 2, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 7, 0, 1, 2, 7] as readonly number[],
+  worth: [0, 1, 1, 1.3, 2, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 7, 0, 1, 2, 7, 0, 7, 1, 2] as readonly number[],
   /** Worth needed for each drop in turn. The first comes with the third Tallowed; the last value repeats. The whole abbey is worth about 310. */
   every: [3, 7, 12, 18, 24, 28, 31] as readonly number[],
   /** Each need is varied by this much either way. */

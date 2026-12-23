@@ -109,6 +109,12 @@ export const Ev = {
   Deed: 45,
   /** A happening (systems/happenings.ts). c: Happen, b: Now in game/data/happenings.ts, a: whose body, or -1, x/z, v: which step, or how many */
   Happen: 51,
+  /** The Monitor of the Ferry School (enemies/school.ts). a: who, c: 0 the arm is up (w: seconds until it sounds), 1 it sounds (b: how many hurry), x/y/z, v: how far it is heard */
+  HandBell: 52,
+  /** The Ferryman's Dog. a: who (-1 when it is gone already), b: 0 a penny, 1 a dish, c: 0 it has it and runs, 1 she has it from him, 2 he puts it down and sits by it, 3 he has given it up, x/z: where */
+  Fetched: 53,
+  /** Three of the Slates have touched her: she is out. a: she, x/z, w: seconds */
+  Out: 54,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 
