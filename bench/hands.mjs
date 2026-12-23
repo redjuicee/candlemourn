@@ -10,7 +10,7 @@ import { launch, serve } from './browser.mjs';
 export const KEEPERS = [6, 24, 28, 32, 39];
 export const KEY = 'candlemourn.save.1';
 
-export async function hands({ gpu = false, W = 960, H = 540, shots, dist = 'dist', draw = false, from, how = {} }) {
+export async function hands({ gpu = false, W = 960, H = 540, shots, dist = 'dist', draw = false, from, how = {}, /** Minutes a page may take to load. */ loads = 2.5 }) {
 const began = Date.now();
 fs.mkdirSync(shots, { recursive: true });
 const site = await serve(dist), browser = await launch(!gpu), context = await browser.newContext({ viewport: { width: W, height: H }, ...how }), page = await context.newPage(), log = [], done = [];
@@ -91,7 +91,7 @@ const press = async (css, n = 0, button = 'left') => {
 const talk = async (n, page_) => { const p = await page.evaluate((n) => window.candlemourn.g.dungeon.home.people[n], n); await click(p.x, 1, p.z); await until(`standing with person ${n}`, (s) => s.talking === n, 25); await page.locator(`.${page_}.on`).waitFor({ state: 'visible', timeout: 60000 }); await wait(350); };
 const leave = async () => { await page.keyboard.press('Escape'); await until('talking to nobody', (s) => s.talking === 0); await wait(200); };
 const loaded = async () => {
-  await page.waitForFunction(() => window.candlemourn || window.__cmError, null, { timeout: 150000, polling: 100 }); const bad = await page.evaluate(() => window.__cmError); need(!bad, `did not start: ${bad}`);
+  await page.waitForFunction(() => window.candlemourn || window.__cmError, null, { timeout: loads * 60000, polling: 250 }); const bad = await page.evaluate(() => window.__cmError); need(!bad, `did not start: ${bad}`);
   if (!draw) await page.evaluate(() => { const p = window.candlemourn.view.pipeline, f = p.render; let at = 0; p.render = function (...x) { const now = performance.now(); if (now - at < 1600 && !window.J.show) return; at = now; window.J.show = false; f.apply(this, x); }; });
 };
 const goIn = async (cls = 'mourner') => { await loaded(); await page.locator('button.start').waitFor({ state: 'visible', timeout: 90000 }); await wait(500); await press('button.start'); await wait(900); if (await page.locator('.tale.on').count()) { if (page.opening) await page.opening(); else await page.keyboard.press('Escape'); await page.locator('.tale:not(.on)').waitFor({ state: 'attached' }); await wait(900); } if (await page.locator('.goes.on').count()) { await shot('00-who'); if (cls !== 'mourner') await press(`.goes .one.${cls}`); await press('.goes .main'); } return until('the game going on', (s) => s.t > 0.4, 30); };
